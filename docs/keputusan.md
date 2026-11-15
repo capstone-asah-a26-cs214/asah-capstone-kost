@@ -13,10 +13,12 @@ Disusun dari `CLAUDE.md` bagian 4 (Stack) dan bagian 10 (Keputusan tim) pada 15 
 | Model generatif | Gemini lewat API key, dipanggil hanya dari layanan `ml` | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
 | Sesi login | Tabel sesi di PostgreSQL dengan cookie httpOnly bertanda tangan | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
 | Hosting | Google Cloud Run, tiga layanan | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
-| Perintah `web` (dev, build, test) | Belum diisi (`<ISI>` di CLAUDE.md) | terbuka | Belum ditetapkan; pemilik spec `project-foundation`: Azim; Fawwaz, Darren, Andi |
-| Perintah `api` (dev, test) | Belum diisi (`<ISI>` di CLAUDE.md) | terbuka | Belum ditetapkan; pemilik spec `project-foundation`: Azim; Fawwaz, Darren, Andi |
-| Perintah `ml` (dev, test, pipeline) | Belum diisi (`<ISI>` di CLAUDE.md) | terbuka | Belum ditetapkan; pemilik spec `project-foundation`: Azim; Fawwaz, Darren, Andi |
-| Cara klasifikasi pertanyaan | Model ringan yang dilatih untuk intent dengan data latih dan uji terpisah. Gemini hanya menyusun jawaban. | asumsi | Andi dan checklist Asah |
+| Bahasa `web` dan `api` | JavaScript | asumsi | Fawwaz dan Darren |
+| Login pengelola | Masuk dengan username; kata sandi di-hash dengan argon2id; sesi berlaku 7 hari | asumsi | Fawwaz dan Darren |
+| Perintah `web` (dev, build, test) | Uji dengan Vitest. dev: `npm run dev`; build: `npm run build`; test: `npm test`. `<ISI>` di CLAUDE.md belum diganti. | asumsi | Fawwaz dan Darren |
+| Perintah `api` (dev, test) | Uji dengan Vitest dan Supertest. dev: `npm run dev`; test: `npm test`. `<ISI>` di CLAUDE.md belum diganti. | asumsi | Fawwaz dan Darren |
+| Perintah `ml` (dev, test, pipeline) | Uji dengan pytest. dev: `uvicorn app.main:app --reload`; test: `pytest`; pipeline: `python -m pipelines.<nama>`. `<ISI>` di CLAUDE.md belum diganti. | asumsi | Fawwaz dan Darren |
+| Cara klasifikasi pertanyaan | Model ringan yang dilatih untuk intent dengan data latih dan uji terpisah. Gemini hanya menyusun jawaban. | asumsi | Andi |
 | Pemisahan endpoint klasifikasi dan chatbot | Endpoint klasifikasi dan chatbot terpisah | asumsi | Andi dan checklist Asah |
 | Sumber kamar paling diminati | Tabel data acuan yang diisi pengelola. Definisi dan periodenya belum ditentukan. | asumsi | PIC |
 | Nilai status kamar | Tiga nilai: tersedia, terisi, belum terkonfirmasi | dikonfirmasi | Sudah dikonfirmasi; sumber: Project Plan, tabel fitur dan rencana pengujian |

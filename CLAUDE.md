@@ -66,7 +66,7 @@ Aturan tambahan:
 
 | No | Spec | Isi | Pemilik |
 | --- | --- | --- | --- |
-| 1 | project-foundation | Kerangka repo, skema database, kontrak API, Dockerfile, /healthz | Azim; Fawwaz, Darren, Andi |
+| 1 | project-foundation | Kerangka repo, skema database, kontrak API, Dockerfile, /health | Azim; Fawwaz, Darren, Andi |
 | 2 | admin-auth | Login dan logout pengelola | Fawwaz |
 | 3 | room-management | Kelola data dan foto kamar, pembaruan ketersediaan | Fawwaz; data Bondan |
 | 4 | public-catalog | Katalog, detail, tautan dan QR Code, tombol WhatsApp, alamat dan peta | Darren; peta Azim |
@@ -216,28 +216,36 @@ Jangan membuat, mengusulkan sebagai task, atau menyisipkan:
 
 ## 10. Keputusan tim
 
+Daftar lengkap ada di `docs/keputusan.md`. Ringkasannya:
+
+Sudah dikonfirmasi:
+
+- Status kamar: tiga nilai (tersedia, terisi, belum terkonfirmasi).
+
 Sudah dipakai sebagai bawaan (tandai asumsi sampai dikonfirmasi):
 
 - Klasifikasi pertanyaan: model ringan yang dilatih untuk intent dengan data
-  latih dan uji terpisah. Gemini hanya menyusun jawaban. Endpoint klasifikasi
-  dan chatbot terpisah. Perlu konfirmasi Andi dan checklist Asah.
+  latih dan uji terpisah. Gemini hanya menyusun jawaban. Perlu konfirmasi Andi.
+- Endpoint klasifikasi dan chatbot terpisah. Perlu konfirmasi Andi dan
+  checklist Asah.
 - Kamar paling diminati: tabel data acuan yang diisi pengelola. Definisi dan
   periodenya perlu konfirmasi PIC.
-- Status kamar: tiga nilai.
+- Prediksi harga: tetap fitur tambahan. Pekerjaan dataset harga di jadwal dan
+  endpoint-nya hanya berjalan bila spec `price-prediction` dibuka. Perlu
+  konfirmasi Andi.
 
 Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 
 - Sumber dataset harga. Hanya dataset publik berlisensi jelas; tanpa scraping.
 - Objek clustering: data primer kamar atau dataset pembanding. Satu dataset
   untuk kedua konfigurasi.
-- Prediksi harga dan endpoint-nya: hanya jika spec tambahannya dikerjakan.
 
 ## 11. Siap deploy ke Google Cloud Run
 
 - Tiga layanan: `kost-web`, `kost-api`, `kost-ml`. Satu Dockerfile di tiap
   folder layanan.
 - Setiap layanan mendengarkan `0.0.0.0` pada port dari env `PORT` dan punya
-  endpoint `GET /healthz`.
+  endpoint `GET /health`.
 - Stateless: tidak ada sesi di memori proses dan tidak ada berkas yang
   disimpan di disk container.
 - `kost-web` meneruskan path `/api` ke `kost-api`, supaya cookie sesi berada di
@@ -245,11 +253,15 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 - Rahasia berasal dari environment variable (di Cloud Run dari Secret Manager):
   `DATABASE_URL`, `SUPABASE_SERVICE_KEY`, `SESSION_SECRET`, `GEMINI_API_KEY`,
   `ML_SERVICE_TOKEN`.
+- `DATABASE_URL` memakai connection string pooler Supabase. Mode pooler
+  diputuskan di spec `gcp-deployment`.
 - Konfigurasi biasa: `PUBLIC_BASE_URL`, `WEB_ORIGIN`, `API_BASE_URL`,
-  `ML_BASE_URL`, `GEMINI_MODEL`, `WHATSAPP_NUMBER`.
+  `ML_BASE_URL`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`, `WHATSAPP_NUMBER`,
+  `KOST_ADDRESS`, `KOST_MAP_LAT`, `KOST_MAP_LNG`, `SUPABASE_URL`,
+  `SUPABASE_STORAGE_BUCKET`.
 - QR Code dibuat dari `PUBLIC_BASE_URL`.
 - Endpoint model di `kost-ml` meminta header token layanan. `/docs` dan
-  `/healthz` tetap terbuka.
+  `/health` tetap terbuka.
 - Panggilan ke Gemini diberi batas waktu.
 - Sediakan `.env.example` tanpa nilai rahasia. `.env` masuk `.gitignore`.
 - Log ditulis ke stdout, tanpa secret dan tanpa data pribadi.
