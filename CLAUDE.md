@@ -66,70 +66,106 @@ Aturan tambahan:
 
 | No | Spec | Isi | Pemilik |
 | --- | --- | --- | --- |
-| 1 | project-foundation | Kerangka repo, skema database, kontrak API, Dockerfile, /health | Azim; Fawwaz, Darren, Andi |
-| 2 | admin-auth | Login dan logout pengelola | Fawwaz |
+| 1 | project-foundation | Kerangka repo, model koleksi Firestore, security rules, kontrak API, mekanisme server bersama, Dockerfile, /health | Azim; Fawwaz, Darren, Andi |
+| 2 | admin-auth | Login dan logout pengelola dengan Firebase Authentication dan cookie sesi | Fawwaz |
 | 3 | room-management | Kelola data dan foto kamar, pembaruan ketersediaan | Fawwaz; data Bondan |
 | 4 | public-catalog | Katalog, detail, tautan dan QR Code, tombol WhatsApp, alamat dan peta | Darren; peta Azim |
-| 5 | room-dashboard | Dashboard ringkasan kamar | Bondan; tampilan Azim; API Fawwaz |
-| 6 | popular-rooms | Kamar paling diminati | Darren; tim data |
+| 5 | room-dashboard | Dashboard ringkasan kamar | Bondan; tampilan Azim; modul server Fawwaz |
+| 6 | popular-rooms | "Paling banyak ditanyakan": pencatatan klik WhatsApp dan tampilannya | Darren; tim data |
 | 7 | room-data-analysis | Data bersih, kamus data, laporan analisis | Bondan, Abhista |
 | 8 | chatbot-question-dataset | Dataset pertanyaan dan kategori intent | Abhista; ditinjau Andi |
 | 9 | clustering-comparison | Perbandingan dua konfigurasi clustering | Andi, Abhista, Bondan |
 | 10 | question-classification | Klasifikasi pertanyaan dan evaluasinya | Andi |
 | 11 | model-service-chatbot | FastAPI, chatbot generatif, fallback, widget chat | Andi, Azim; Fawwaz, Darren |
-| 12 | gcp-deployment | Tiga layanan di Cloud Run dengan URL publik | Azim, Fawwaz, Darren |
+| 12 | gcp-deployment | Dua layanan di Cloud Run: `kost-web` publik dan `kost-ml` privat | Azim, Fawwaz, Darren |
 
 Spec tambahan, hanya setelah seluruh alur wajib stabil: `room-filter` (Azim),
-`interaction-analytics` (Fawwaz), `price-prediction` (Andi).
+`interaction-analytics` (Fawwaz; jumlah kunjungan dan rasio klik, karena
+pencatatan klik WhatsApp sudah wajib di spec 6), `price-prediction` (Andi;
+tidak dibuka di repo ini, lihat bagian 10).
 
-Urutan: spec 1 lebih dulu. Spec 2 sampai 5 dan 7 sampai 10 berjalan paralel.
-Spec 6, 11, dan 12 menyusul. Seluruh alur wajib harus terhubung di akhir
-minggu ketiga; minggu keempat hanya untuk pengujian, demo, perbaikan, dan
-dokumentasi.
+Urutan: spec 1 lebih dulu. Task pertama setelah spec 1 adalah uji nyata: satu
+halaman kamar dideploy, tautannya dibagikan di WhatsApp, dan pratinjaunya
+diperiksa. Task itu juga membuktikan `generateMetadata` dan Cache Components.
+Setelah itu spec 2 sampai 5 dan 7 sampai 10 berjalan paralel. Spec 6, 11, dan
+12 menyusul. Seluruh alur wajib harus terhubung di akhir minggu ketiga; minggu
+keempat hanya untuk pengujian, demo, perbaikan, dan dokumentasi.
 
 ## 4. Stack
 
-Pilihan bawaan, belum dikonfirmasi seluruh tim. Cocokkan dengan Checklist Tech
-Stack Asah sebelum dipakai.
+Ditetapkan pemilik repo pada 15 November 2026. Repo ini repo pribadi sebagai
+pembanding versi tim, jadi stack-nya sengaja menyimpang dari Project Plan.
+Catatan penyimpangan ada di `docs/keputusan.md`.
 
-- `web`: React dengan Vite.
-- `api`: Node.js dengan Express. Validasi skema di sisi server dengan Zod.
-- `ml`: Python, FastAPI, scikit-learn, pandas.
-- Database: PostgreSQL di Supabase. Foto: Supabase Storage.
-- Model generatif: Gemini lewat API key, dipanggil hanya dari layanan `ml`.
-- Sesi login: tabel sesi di PostgreSQL dengan cookie httpOnly bertanda tangan.
-- Hosting: Google Cloud Run, tiga layanan.
+- `web`: Next.js (App Router) dengan TypeScript, dirender di server. Frontend
+  dan backend satu basis kode. Tidak ada folder `api/` dan tidak ada Express.
+- Tampilan: Tailwind CSS, mobile-first.
+- Validasi: Zod, satu skema untuk form dan server.
+- `ml`: Python, FastAPI, scikit-learn, pandas. Berjalan di Cloud Run sebagai
+  layanan privat. Hanya service account `kost-web` yang boleh memanggilnya,
+  dengan ID token. Tidak ada token bersama.
+- Database: Firestore (database default). Kode kamar menjadi ID dokumen.
+- Foto: Cloud Storage lewat modul adaptor. Foto diperkecil dan dikonversi saat
+  diunggah.
+- Login pengelola: Firebase Authentication di browser, lalu server menukarnya
+  menjadi cookie sesi httpOnly.
+- Model generatif: Gemini di Vertex AI lewat service account, dipanggil hanya
+  dari layanan `ml`.
+- Hosting: Google Cloud Run, dua layanan. Tidak ada Secret Manager, Supabase,
+  nginx, atau kunci rahasia. `FIREBASE_WEB_API_KEY` adalah pengenal publik.
+- Uji: Vitest, Playwright dengan layar HP untuk alur utama, pytest untuk `ml`.
+- Lokal: Firebase Emulator Suite.
 
 Jangan menambah framework, database, atau layanan baru tanpa diminta.
 
-Perintah:
+Perintah (berlaku setelah spec `project-foundation` diimplementasikan):
 
-- web: `<ISI perintah dev, build, test>`
-- api: `<ISI perintah dev, test>`
-- ml: `<ISI perintah dev, test, pipeline>`
+- web: `npm run dev`, `npm run build`, `npm test` (Vitest),
+  `npm run test:e2e` (Playwright), `npm run create-admin` (akun pengelola
+  dan claim admin)
+- ml: `uvicorn app.main:app --reload`, `pytest`, `python -m pipelines.<nama>`,
+  `python -m app.export_openapi` (menulis `docs/openapi.json`)
+- lokal: `firebase emulators:start`
 
 ## 5. Struktur repo
 
 ```
-web/              frontend React; halaman publik dan pengelola di folder terpisah
-api/              backend: routes, services, repositories, validators
-ml/app/           layanan FastAPI
-ml/pipelines/     skrip cleaning, pelatihan, evaluasi yang bisa dijalankan ulang
-ml/notebooks/     eksplorasi dan laporan
-ml/artifacts/     model tersimpan
-data/clean/       data kamar bersih (CSV atau JSON)
-data/simulated/   data simulasi berlabel
+web/                 layanan kost-web (Next.js)
+web/app/             route saja: halaman publik, halaman pengelola, route API
+web/components/      komponen tampilan
+web/lib/server/      kode khusus server: Firestore, Storage, sesi, klien ml
+web/lib/schemas/     skema Zod, dipakai form dan server
+web/scripts/         skrip Admin SDK: akun pengelola dan claim admin
+web/tests/           uji Vitest
+web/e2e/             uji Playwright
+ml/app/              layanan FastAPI
+ml/pipelines/        skrip cleaning, pelatihan, evaluasi yang bisa dijalankan ulang
+ml/notebooks/        eksplorasi dan laporan
+ml/artifacts/        model tersimpan
+data/clean/          data kamar bersih (CSV atau JSON)
+data/simulated/      data simulasi berlabel
 data/data-dictionary.md
-docs/             use case, project plan, keputusan, kontrak API, bukti uji
-.kiro/specs/      satu folder per spec
+docs/                use case, project plan, keputusan, kontrak API, bukti uji
+docs/openapi.json    skema OpenAPI kost-ml hasil ekspor
+.kiro/specs/         satu folder per spec
+firebase.json, firestore.rules, storage.rules   emulator dan security rules
 ```
 
-- `web` tidak mengimpor kode dari `api` atau `ml`. Komunikasi hanya lewat HTTP
+- Hanya kode server di `web/lib/server` yang menyentuh Firestore dan Storage.
+  Security rules menolak semua akses klien.
+- Halaman publik dan halaman pengelola berada di folder route terpisah.
+- Server Action pengelola ditulis di berkas `actions.ts` di bawah
+  `web/app/pengelola/(panel)/` dan semuanya dibungkus `adminAction()`.
+- Unggah foto lewat route handler, bukan Server Action.
+- `web` mengambil fakta kamar lalu mengirimnya ke `ml`. `ml` tidak menyentuh
+  database.
+- `web` dan `ml` tidak saling mengimpor kode. Komunikasi hanya lewat HTTP
   sesuai kontrak.
-- Hanya `api` yang berbicara dengan database dan Storage.
 - Hanya `ml` yang berbicara dengan Gemini.
-- Akses Storage lewat satu modul adaptor di `api`.
+- Akses Storage lewat satu modul adaptor di `web/lib/server`.
 - Ubah `docs/api-contract.md` lebih dulu, baru kode yang memakainya.
+- `/docs` milik `kost-ml` tidak terbuka untuk umum, jadi skema OpenAPI-nya
+  diekspor ke `docs/openapi.json`. Ekspor ulang setiap endpoint `ml` berubah.
 - Logika yang dinilai (cleaning, pelatihan, evaluasi) ditulis sebagai skrip di
   `ml/pipelines`. Notebook hanya memanggil skrip dan menampilkan hasil.
 
@@ -150,26 +186,48 @@ Jangan membuat, mengusulkan sebagai task, atau menyisipkan:
 
 - Mobile-first. Setiap layar diuji pada lebar 360 px dan menampilkan status
   memuat, berhasil, dan gagal.
+- Halaman publik dirender di server. Setiap halaman kamar punya judul,
+  deskripsi, dan gambar pratinjau sendiri untuk tautan yang dibagikan.
+- Setelah pengelola menyimpan, halaman terkait langsung diperbarui.
 - Katalog, halaman pengelola, dan dashboard tetap berfungsi saat layanan `ml`
   atau Gemini mati.
 - Status kamar: tersedia, terisi, belum terkonfirmasi. Kamar belum
   terkonfirmasi tidak ditampilkan sebagai tersedia. Setiap perubahan status
   mencatat waktu pembaruan.
-- Kode kamar unik. Tipe kamar boleh sama untuk beberapa kamar.
+- Kode kamar unik. Tipe kamar boleh sama untuk beberapa kamar. Kamar dibuat
+  dengan `create()` Firestore, yang gagal bila kode sudah ada. Kode tidak bisa
+  diubah setelah kamar dibuat.
 - Sistem menolak data kosong, harga negatif, kode kamar duplikat, serta format
   atau ukuran foto yang tidak sesuai, dengan pesan yang menjelaskan apa yang
   harus diperbaiki.
-- Endpoint pengelolaan menolak permintaan tanpa sesi yang sah.
+- Setiap halaman, aksi, dan route handler pengelola memeriksa cookie sesi dan
+  claim admin di server. Tanpa keduanya, permintaan ditolak.
+- Semua Server Action pengelola dibungkus satu fungsi `adminAction()` yang
+  memeriksa cookie sesi dan claim admin. Ada test yang memanggil setiap aksi
+  tanpa sesi dan memastikan semuanya ditolak.
+- Unggah foto lewat route handler, bukan Server Action. Foto diperkecil di
+  browser sebelum dikirim; server tetap memvalidasi format dan ukuran.
+- Route `/foto/...` hanya melayani foto kamar terverifikasi, kecuali ada sesi
+  pengelola.
 - Tombol WhatsApp hanya membuka percakapan dengan pesan template berisi kode
   dan tipe kamar. Pesan masih bisa diedit dan tidak terkirim otomatis.
 - Tautan berbagi dan QR Code selalu mengarah ke URL publik, tidak pernah ke
   halaman pengelola.
 - Alamat teks tetap tampil saat preview peta gagal dimuat.
 - Dashboard dan katalog memakai sumber data kamar yang sama.
-- Kamar paling diminati hanya berasal dari data acuan yang disetujui pengelola,
-  lengkap dengan sumber dan periodenya. Bukan dari klik, clustering, data
-  simulasi, atau jumlah kamar tersedia. Jika data acuan belum ada, tampilkan
+- "Paling banyak ditanyakan" menggantikan "kamar paling diminati". Isinya
+  jumlah klik tombol WhatsApp per kamar dalam 30 hari terakhir, dengan
+  keterangan sumber dan periode di layar. Jumlah klik tidak disebut sebagai
+  jumlah penyewaan atau peminatan, dan tidak diganti hasil clustering, data
+  simulasi, atau jumlah kamar tersedia. Jika belum ada klik, tampilkan
   keterangan yang jelas.
+- Pencatatan klik WhatsApp adalah fitur wajib. Klik dari sesi pengelola tidak
+  dihitung. Yang disimpan hanya kode kamar dan tanggal, tanpa data pengunjung.
+  Tombol WhatsApp tetap membuka percakapan walaupun pencatatan gagal.
+- `POST /api/chat` membatasi panjang pesan, jumlah pesan per pengunjung, dan
+  jumlah pesan per hari untuk semua pengunjung. Saat batas tercapai,
+  jawabannya pesan error yang jelas.
+- Widget chat mengirim permintaan pemanasan ke `kost-ml` saat dibuka.
 - Chatbot hanya menjawab dari fakta kamar terverifikasi. Pertanyaan ambigu
   dijawab dengan klarifikasi. Data tidak tersedia, keyakinan rendah, timeout,
   atau kuota habis dijawab dengan FAQ statis dan arahan ke pengelola. Chatbot
@@ -212,11 +270,23 @@ Jangan membuat, mengusulkan sebagai task, atau menyisipkan:
   hanya berasal dari pipeline yang benar-benar dijalankan. Jika sebuah metrik
   tidak bisa dihitung, tulis alasannya.
 - Jangan menyesuaikan data uji demi mengejar skor.
-- Hasil clustering tidak dipakai sebagai peringkat kamar paling diminati.
+- Hasil clustering tidak dipakai sebagai peringkat "Paling banyak ditanyakan".
 
 ## 10. Keputusan tim
 
 Daftar lengkap ada di `docs/keputusan.md`. Ringkasannya:
+
+Ditetapkan pemilik repo:
+
+- Stack di bagian 4. Stack ini menyimpang dari Project Plan dengan sengaja,
+  karena repo ini repo pribadi pembanding versi tim.
+- Design spec `project-foundation` (16 November 2026), termasuk bucket foto
+  privat, login email dan kata sandi, kode kamar yang tidak bisa diubah, dan
+  path halaman berbahasa Indonesia.
+- "Paling banyak ditanyakan" dari klik WhatsApp menggantikan "kamar paling
+  diminati". Pencatatan klik WhatsApp wajib.
+- Dataset Mamikost tidak dipakai. Prediksi harga tetap di luar cakupan: spec
+  tambahan `price-prediction` tidak dibuka.
 
 Sudah dikonfirmasi:
 
@@ -228,41 +298,53 @@ Sudah dipakai sebagai bawaan (tandai asumsi sampai dikonfirmasi):
   latih dan uji terpisah. Gemini hanya menyusun jawaban. Perlu konfirmasi Andi.
 - Endpoint klasifikasi dan chatbot terpisah. Perlu konfirmasi Andi dan
   checklist Asah.
-- Kamar paling diminati: tabel data acuan yang diisi pengelola. Definisi dan
-  periodenya perlu konfirmasi PIC.
-- Prediksi harga: tetap fitur tambahan. Pekerjaan dataset harga di jadwal dan
-  endpoint-nya hanya berjalan bila spec `price-prediction` dibuka. Perlu
-  konfirmasi Andi.
+- Rincian bertanda [turunan] di `design.md` spec `project-foundation`,
+  misalnya angka batas chat dan jumlah kamar di "Paling banyak ditanyakan".
+  Perlu konfirmasi pemilik repo.
 
 Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 
-- Sumber dataset harga. Hanya dataset publik berlisensi jelas; tanpa scraping.
+- Sumber dataset harga. Hanya diperlukan bila `price-prediction` dibuka.
+  Hanya dataset publik berlisensi jelas; tanpa scraping; bukan Mamikost.
 - Objek clustering: data primer kamar atau dataset pembanding. Satu dataset
   untuk kedua konfigurasi.
 
 ## 11. Siap deploy ke Google Cloud Run
 
-- Tiga layanan: `kost-web`, `kost-api`, `kost-ml`. Satu Dockerfile di tiap
-  folder layanan.
+- Dua layanan: `kost-web` (publik, Next.js dengan output standalone) dan
+  `kost-ml` (privat). Satu Dockerfile di tiap folder layanan.
+- Memori `kost-web` 1 GiB, karena foto diolah di memori.
 - Setiap layanan mendengarkan `0.0.0.0` pada port dari env `PORT` dan punya
   endpoint `GET /health`.
 - Stateless: tidak ada sesi di memori proses dan tidak ada berkas yang
   disimpan di disk container.
-- `kost-web` meneruskan path `/api` ke `kost-api`, supaya cookie sesi berada di
-  origin yang sama dan tidak diblokir sebagai cookie pihak ketiga di HP.
-- Rahasia berasal dari environment variable (di Cloud Run dari Secret Manager):
-  `DATABASE_URL`, `SUPABASE_SERVICE_KEY`, `SESSION_SECRET`, `GEMINI_API_KEY`,
-  `ML_SERVICE_TOKEN`.
-- `DATABASE_URL` memakai connection string pooler Supabase. Mode pooler
-  diputuskan di spec `gcp-deployment`.
-- Konfigurasi biasa: `PUBLIC_BASE_URL`, `WEB_ORIGIN`, `API_BASE_URL`,
-  `ML_BASE_URL`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`, `WHATSAPP_NUMBER`,
-  `KOST_ADDRESS`, `KOST_MAP_LAT`, `KOST_MAP_LNG`, `SUPABASE_URL`,
-  `SUPABASE_STORAGE_BUCKET`.
-- QR Code dibuat dari `PUBLIC_BASE_URL`.
-- Endpoint model di `kost-ml` meminta header token layanan. `/docs` dan
-  `/health` tetap terbuka.
-- Panggilan ke Gemini diberi batas waktu.
+- Tiap layanan memakai service account sendiri. Akses ke Firestore, Cloud
+  Storage, Firebase Authentication, dan Vertex AI memakai service account
+  itu, tanpa berkas kunci.
+- `kost-ml` hanya menerima panggilan dari service account `kost-web`, dengan
+  ID token. Tidak ada token bersama. Akibatnya `/docs` dan `/health` milik
+  `kost-ml` juga tidak terbuka untuk umum.
+- Tidak ada kunci rahasia di environment variable dan tidak ada Secret
+  Manager.
+- Akun pengelola dibuat dan diberi claim admin lewat skrip Admin SDK
+  (`npm run create-admin`), bukan lewat aplikasi. Email dan kata sandi tidak
+  pernah ditulis di repo.
+- Konfigurasi `kost-web`: `PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`,
+  `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`,
+  `ML_BASE_URL`, `ML_TIMEOUT_SECONDS`, `WHATSAPP_NUMBER`, `KOST_ADDRESS`,
+  `KOST_MAP_LAT`, `KOST_MAP_LNG`.
+- Konfigurasi `kost-ml`: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`,
+  `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`.
+- `FIREBASE_WEB_API_KEY` adalah pengenal publik proyek yang memang terlihat
+  di browser, bukan kunci rahasia. Kunci rahasia tidak boleh ada.
+- Konfigurasi dibaca di server saat request, supaya satu image bisa dipakai
+  di semua lingkungan. Jangan memakai `NEXT_PUBLIC_*` untuk nilai lingkungan.
+- Variabel emulator (`FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST`,
+  `FIREBASE_STORAGE_EMULATOR_HOST`) hanya untuk lokal dan test. Jangan pernah
+  dipasang di Cloud Run. `kost-web` menolak mulai bila salah satunya
+  terpasang di Cloud Run.
+- QR Code dan tautan pratinjau dibuat dari `PUBLIC_BASE_URL`.
+- Panggilan ke `kost-ml` dan ke Gemini diberi batas waktu.
 - Sediakan `.env.example` tanpa nilai rahasia. `.env` masuk `.gitignore`.
 - Log ditulis ke stdout, tanpa secret dan tanpa data pribadi.
 
@@ -271,9 +353,13 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 - Jangan menulis hasil uji, skor model, catatan demo, atau masukan PIC yang
   tidak berasal dari eksekusi atau kejadian nyata.
 - Jangan commit secret, kredensial, atau data pribadi.
-- Jangan menaruh kunci Supabase service, kunci Gemini, atau token layanan di
-  kode frontend.
-- Jangan menjalankan perintah deploy, menghapus data, atau mengubah skema
-  database yang sudah berisi data tanpa persetujuan eksplisit.
+- Jangan menaruh kunci, token, atau kredensial apa pun di kode yang sampai ke
+  browser. Pengecualian hanya `FIREBASE_WEB_API_KEY` dan
+  `FIREBASE_AUTH_DOMAIN`, yang memang pengenal publik.
+- Jangan membuat atau menyimpan berkas kunci service account.
+- Jangan memasang variabel emulator di Cloud Run.
+- Jangan menjalankan perintah deploy, menghapus data, atau mengubah bentuk
+  dokumen Firestore atau security rules pada proyek yang sudah berisi data
+  tanpa persetujuan eksplisit.
 - Jangan mengklaim sebuah fitur selesai jika indikatornya di
   `docs/project-plan.md` belum terpenuhi. Laporkan status sebenarnya.

@@ -1,31 +1,98 @@
 # Keputusan Tim — Katalog Online Kamar Kost Umik Susi (A26-CS214)
 
-Disusun dari `CLAUDE.md` bagian 4 (Stack) dan bagian 10 (Keputusan tim) pada 15 November 2026, lalu diperbarui pada tanggal yang sama dengan keputusan atas pertentangan antara PDF sumber dan `CLAUDE.md`. Status memakai tiga nilai: dikonfirmasi, asumsi, terbuka. Baris berstatus dikonfirmasi mencantumkan sumbernya di kolom terakhir. "Belum ditetapkan" berarti belum ada nama yang ditunjuk untuk mengonfirmasi; pemilik spec dari `CLAUDE.md` bagian 3 dicantumkan hanya sebagai petunjuk.
+Disusun dari `CLAUDE.md` bagian 4 (Stack) dan bagian 10 (Keputusan tim) pada 15 November 2026, lalu diperbarui 16 November 2026 dengan keputusan pemilik repo atas design spec `project-foundation`. Status memakai tiga nilai: dikonfirmasi, asumsi, terbuka. Baris berstatus dikonfirmasi mencantumkan sumbernya di kolom terakhir. "Belum ditetapkan" berarti belum ada nama yang ditunjuk untuk mengonfirmasi; pemilik spec dari `CLAUDE.md` bagian 3 dicantumkan hanya sebagai petunjuk.
+
+## Penyimpangan dari Project Plan
+
+Repo ini menyimpang dari Project Plan dengan sengaja.
+
+Alasan yang dinyatakan pemilik repo: repo ini repo pribadi sebagai pembanding versi tim, jadi tidak terikat Project Plan.
+
+Penyimpangan menyangkut stack dan satu fitur: "kamar paling diminati" diganti "Paling banyak ditanyakan". Cakupan fitur lain, aturan data, dan aturan model di `CLAUDE.md` tidak diubah.
+
+Kolom "Alasan" di tabel berikut hanya memuat aturan yang ditetapkan pemilik repo. Bila tidak ada aturan khusus, yang berlaku adalah alasan umum di atas.
+
+| Hal | Project Plan | Repo ini | Alasan |
+| --- | --- | --- | --- |
+| Frontend dan backend | React untuk frontend dan Node.js untuk backend (tabel sumber daya, baris "Aplikasi web, database, dan foto"). | Next.js (App Router) dengan TypeScript, dirender di server. Frontend dan backend satu basis kode. Tanpa folder `api/` dan tanpa Express. | Halaman publik dirender di server, dan setiap halaman kamar punya judul, deskripsi, dan gambar pratinjau sendiri untuk tautan yang dibagikan. Setelah pengelola menyimpan, halaman terkait langsung diperbarui. |
+| Database | PostgreSQL yang dikelola Supabase. | Firestore (database default). Kode kamar menjadi ID dokumen. | Tidak dinyatakan khusus. |
+| Foto | Supabase Storage. | Cloud Storage lewat modul adaptor, bucket privat. Foto diperkecil dan dikonversi saat diunggah. | Tidak dinyatakan khusus. |
+| Login pengelola | "Autentikasi di sisi server", tanpa menyebut penyedia. | Firebase Authentication di browser, lalu server menukarnya menjadi cookie sesi httpOnly. | Setiap halaman dan aksi pengelola memeriksa cookie dan claim admin di server. |
+| Model generatif | Gemini API melalui API key; "kunci API disimpan di server". | Gemini di Vertex AI lewat service account, dipanggil hanya dari `ml`. | Tidak ada kunci rahasia. |
+| Akses layanan model | Layanan AI dapat diakses melalui URL publik, dan dokumentasi API dapat dipakai untuk pengujian mandiri. Aksesnya dibatasi sesuai kebutuhan backend. | `kost-ml` privat. Hanya service account `kost-web` yang boleh memanggilnya, dengan ID token. `/docs` tidak terbuka untuk umum; skemanya diekspor ke `docs/openapi.json`. | Tidak ada token bersama. |
+| Alur fakta kamar untuk chatbot | Layanan model mengambil fakta kamar yang sudah terverifikasi. | `web` mengambil fakta kamar lalu mengirimnya ke `ml`. `ml` tidak menyentuh database. | Hanya kode server di `web/lib/server` yang menyentuh Firestore dan Storage. Security rules menolak semua akses klien. |
+| Jumlah layanan dan rahasia | Frontend, backend, dan layanan model terpisah; memakai "secret environment". | Dua layanan Cloud Run: `kost-web` (publik, output standalone) dan `kost-ml` (privat). | Tidak ada Secret Manager, Supabase, nginx, atau kunci rahasia. |
+| Kamar paling diminati | Fitur wajib. Peringkat harus bisa ditelusuri ke data acuan yang disetujui pengelola. Ukuran penyewaan tidak boleh diganti jumlah klik, dan jumlah klik tidak disebut sebagai jumlah penyewaan. | "Paling banyak ditanyakan": jumlah klik tombol WhatsApp per kamar dalam 30 hari terakhir, dengan keterangan sumber dan periode di layar. Tidak disebut penyewaan atau peminatan. | Ditetapkan pemilik repo, 16 November 2026. Alasan khusus tidak dinyatakan. |
+| Pencatatan klik WhatsApp | Bagian dari "Analitik interaksi katalog", fitur tambahan. | Fitur wajib. Klik dari sesi pengelola tidak dihitung. | Menjadi dasar "Paling banyak ditanyakan". |
+| Dataset harga | Dataset harga "bersumber dari data Mamikost". | Dataset Mamikost tidak dipakai. Prediksi harga tetap spec tambahan yang tidak dibuka. | Ditetapkan pemilik repo, 16 November 2026. Alasan khusus tidak dinyatakan. |
+| Alat uji dan lingkungan lokal | Tidak menyebut alat. | Vitest, Playwright dengan layar HP untuk alur utama, pytest untuk `ml`. Lokal memakai Firebase Emulator Suite. | Bukan penyimpangan; dicatat sebagai pilihan stack. |
+
+Akibat untuk pelaporan:
+
+- Indikator dan rencana pengujian di `docs/project-plan.md` yang menyebut "endpoint pengelolaan", "backend", "skema database", atau layanan AI di URL publik tidak bisa dipenuhi dalam bentuk yang sama. Bukti uji harus menyebut mekanisme yang benar-benar dipakai di repo ini.
+- Indikator "Kamar paling diminati" di Project Plan tidak diklaim terpenuhi. Yang dilaporkan adalah "Paling banyak ditanyakan" dengan sumber dan periodenya.
+- Hasil repo ini tidak dilaporkan sebagai pemenuhan Project Plan versi tim.
+
+## Daftar keputusan
+
+### Stack
 
 | Keputusan | Pilihan saat ini | Status | Siapa yang harus mengonfirmasi |
 | --- | --- | --- | --- |
-| Frontend (`web`) | React dengan Vite | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
-| Backend (`api`) | Node.js dengan Express | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
-| Validasi skema di sisi server | Zod | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
-| Layanan model (`ml`) | Python, FastAPI, scikit-learn, pandas | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
-| Database | PostgreSQL di Supabase | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
-| Penyimpanan foto | Supabase Storage | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
-| Model generatif | Gemini lewat API key, dipanggil hanya dari layanan `ml` | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
-| Sesi login | Tabel sesi di PostgreSQL dengan cookie httpOnly bertanda tangan | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
-| Hosting | Google Cloud Run, tiga layanan | asumsi | Seluruh tim; cocokkan dengan Checklist Tech Stack Asah |
-| Bahasa `web` dan `api` | JavaScript | asumsi | Fawwaz dan Darren |
-| Login pengelola | Masuk dengan username; kata sandi di-hash dengan argon2id; sesi berlaku 7 hari | asumsi | Fawwaz dan Darren |
-| Perintah `web` (dev, build, test) | Uji dengan Vitest. dev: `npm run dev`; build: `npm run build`; test: `npm test`. `<ISI>` di CLAUDE.md belum diganti. | asumsi | Fawwaz dan Darren |
-| Perintah `api` (dev, test) | Uji dengan Vitest dan Supertest. dev: `npm run dev`; test: `npm test`. `<ISI>` di CLAUDE.md belum diganti. | asumsi | Fawwaz dan Darren |
-| Perintah `ml` (dev, test, pipeline) | Uji dengan pytest. dev: `uvicorn app.main:app --reload`; test: `pytest`; pipeline: `python -m pipelines.<nama>`. `<ISI>` di CLAUDE.md belum diganti. | asumsi | Fawwaz dan Darren |
+| Frontend dan backend (`web`) | Next.js (App Router) dengan TypeScript, dirender di server. Satu basis kode; tanpa folder `api/` dan tanpa Express. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Tampilan | Tailwind CSS, mobile-first | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Validasi | Zod, satu skema untuk form dan server | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Layanan model (`ml`) | Python, FastAPI, scikit-learn, pandas, di Cloud Run sebagai layanan privat. Hanya service account `kost-web` yang boleh memanggilnya, dengan ID token. Tanpa token bersama. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Database | Firestore (database default). Kode kamar menjadi ID dokumen. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Penyimpanan foto | Cloud Storage lewat modul adaptor. Foto diperkecil dan dikonversi saat diunggah. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Model generatif | Gemini di Vertex AI lewat service account, dipanggil hanya dari layanan `ml` | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Login pengelola | Firebase Authentication di browser, lalu server menukarnya menjadi cookie sesi httpOnly. Setiap halaman dan aksi pengelola memeriksa cookie dan claim admin di server. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Hosting | Google Cloud Run, dua layanan: `kost-web` (publik, output standalone) dan `kost-ml` (privat). Tanpa Secret Manager, Supabase, atau nginx. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Kunci | Tidak ada kunci rahasia. `FIREBASE_WEB_API_KEY` diterima sebagai pengenal publik. Menggantikan rumusan "tidak ada API key". | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Batas akses data | Hanya kode server di `web/lib/server` yang menyentuh Firestore dan Storage. Security rules menolak semua akses klien. `web` mengambil fakta kamar lalu mengirimnya ke `ml`; `ml` tidak menyentuh database. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Alat uji | Vitest, Playwright dengan layar HP untuk alur utama, pytest untuk `ml` | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+| Lingkungan lokal | Firebase Emulator Suite | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 15 November 2026 |
+
+### Design `project-foundation`
+
+| Keputusan | Pilihan saat ini | Status | Siapa yang harus mengonfirmasi |
+| --- | --- | --- | --- |
+| Usulan design | Delapan belas usulan di `design.md` diterima semua. Daftarnya ada di `design.md` bagian "Design Decisions". | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Penyajian foto | Bucket privat; foto disajikan route `/foto/...` di `kost-web`. Menggantikan keputusan lama "bucket baca publik". | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Metode masuk dan masa sesi | Email dan kata sandi lewat Firebase Authentication. Sesi berlaku 7 hari. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Identitas kamar | Kamar diidentifikasi dengan kode unik, yang menjadi ID dokumen. Kode tidak bisa diubah setelah kamar dibuat. Nama kamar opsional sebagai label. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Path halaman | Bahasa Indonesia (`/kamar/{code}`, `/pengelola`). Route API tetap bahasa Inggris. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Judul bagian `design.md` | Nama baku Kiro dalam bahasa Inggris; isi tetap bahasa Indonesia. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Pengaman emulator | `kost-web` menolak mulai bila variabel emulator terpasang di Cloud Run. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Pembungkus aksi pengelola | Semua Server Action pengelola dibungkus satu fungsi `adminAction()` yang memeriksa cookie sesi dan claim admin. Ada test yang memanggil setiap aksi tanpa sesi dan memastikan semuanya ditolak. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Unggah foto | Lewat route handler, bukan Server Action. Foto diperkecil di browser sebelum dikirim; server tetap memvalidasi format dan ukuran. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Memori `kost-web` | 1 GiB | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Akses route foto | Route `/foto/...` hanya melayani foto kamar terverifikasi, kecuali ada sesi pengelola. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Batas chat | `POST /api/chat` punya batas panjang pesan, batas jumlah pesan per pengunjung, dan pesan error yang jelas saat batas tercapai. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Pengenal pengunjung chat | Cookie berisi ID acak dengan penghitung harian di Firestore, tanpa data pribadi, ditambah batas harian untuk semua pengunjung sebagai pengaman biaya. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Pemanasan layanan model | Widget chat mengirim permintaan pemanasan ke `kost-ml` saat dibuka. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Pembuatan kamar | Kamar dibuat dengan `create()` Firestore, yang gagal bila kode sudah ada. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Akun pengelola | Dibuat dan diberi claim admin lewat skrip Admin SDK. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Dokumentasi API `ml` | `openapi.json` `kost-ml` diekspor ke `docs/`. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Uji nyata setelah fondasi | Task pertama setelah fondasi: satu halaman kamar dideploy, tautannya dibagikan di WhatsApp, dan pratinjaunya diperiksa. Task itu juga membuktikan `generateMetadata` dan Cache Components. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Cakupan fondasi | Spec `project-foundation` mengerjakan mekanisme server. Kriteria layar ditulis di requirements fondasi, tetapi dikerjakan spec pemiliknya. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Rincian turunan design | Tiga belas rincian bertanda [turunan] di `design.md`, antara lain: 20 pesan per pengunjung per hari; 500 pesan per hari untuk semua pengunjung; hari dihitung dalam WIB; tiga kamar teratas di "Paling banyak ditanyakan"; klik berulang dihitung semua; "terverifikasi" pada route foto berarti kamar aktif dan `verified`; path dan nama route baru. | asumsi | Pemilik repo |
+| Perintah `web` (dev, build, test, skrip) | dev: `npm run dev`; build: `npm run build`; test: `npm test` (Vitest) dan `npm run test:e2e` (Playwright); akun pengelola: `npm run create-admin`. Berlaku setelah spec `project-foundation` diimplementasikan. | asumsi | Pemilik repo |
+| Perintah `ml` dan lokal (dev, test, pipeline, ekspor, emulator) | dev: `uvicorn app.main:app --reload`; test: `pytest`; pipeline: `python -m pipelines.<nama>`; ekspor: `python -m app.export_openapi`; emulator: `firebase emulators:start`. Berlaku setelah spec `project-foundation` diimplementasikan. | asumsi | Pemilik repo |
+
+### Fitur, data, dan model
+
+| Keputusan | Pilihan saat ini | Status | Siapa yang harus mengonfirmasi |
+| --- | --- | --- | --- |
+| Nilai status kamar | Tiga nilai: tersedia, terisi, belum terkonfirmasi | dikonfirmasi | Sudah dikonfirmasi; sumber: Project Plan, tabel fitur dan rencana pengujian |
+| Porsi AI | Chatbot, klasifikasi pertanyaan, clustering, dan layanan FastAPI adalah pekerjaan wajib. Syarat: katalog tetap berjalan tanpa layanan model. | dikonfirmasi | Sudah dikonfirmasi; sumber: Project Plan |
+| "Paling banyak ditanyakan" | Menggantikan "kamar paling diminati". Isinya jumlah klik tombol WhatsApp per kamar dalam 30 hari terakhir, dengan keterangan sumber dan periode di layar. Data acuan yang diisi pengelola tidak dipakai lagi. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Pencatatan klik WhatsApp | Fitur wajib. Klik dari sesi pengelola tidak dihitung. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Dataset Mamikost | Tidak dipakai. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Kedudukan prediksi harga | Tetap di luar cakupan: spec tambahan `price-prediction` tetap terdaftar tetapi tidak dibuka. Endpoint-nya tidak dibuat. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| Sumber dataset harga | Belum dipilih, dan hanya diperlukan bila `price-prediction` dibuka. Batasnya: hanya dataset publik berlisensi jelas; tanpa scraping; bukan Mamikost. | terbuka | Belum ditetapkan; pemilik spec `price-prediction`: Andi |
 | Cara klasifikasi pertanyaan | Model ringan yang dilatih untuk intent dengan data latih dan uji terpisah. Gemini hanya menyusun jawaban. | asumsi | Andi |
 | Pemisahan endpoint klasifikasi dan chatbot | Endpoint klasifikasi dan chatbot terpisah | asumsi | Andi dan checklist Asah |
-| Sumber kamar paling diminati | Tabel data acuan yang diisi pengelola. Definisi dan periodenya belum ditentukan. | asumsi | PIC |
-| Nilai status kamar | Tiga nilai: tersedia, terisi, belum terkonfirmasi | dikonfirmasi | Sudah dikonfirmasi; sumber: Project Plan, tabel fitur dan rencana pengujian |
-| Identitas kamar | Kamar diidentifikasi dengan kode unik. Nama kamar opsional sebagai label. | asumsi | Belum ditetapkan; pemilik spec `room-management`: Fawwaz; data Bondan |
-| Sumber dataset harga | Belum dipilih. Batasnya: hanya dataset publik berlisensi jelas; tanpa scraping. | terbuka | Belum ditetapkan; pemilik spec `price-prediction`: Andi |
 | Objek clustering | Belum dipilih: data primer kamar atau dataset pembanding. Satu dataset untuk kedua konfigurasi. | terbuka | Belum ditetapkan; pemilik spec `clustering-comparison`: Andi, Abhista, Bondan |
-| Kedudukan prediksi harga | Tetap fitur tambahan. Pekerjaan dataset harga di jadwal hanya berjalan bila spec tambahan `price-prediction` dibuka; endpoint-nya juga hanya dibuat saat itu. | asumsi | Andi |
 | Letak logika cleaning | Ditulis sebagai skrip di `ml/pipelines` dan dipanggil dari notebook, sehingga notebook tetap bisa dijalankan ulang. | asumsi | Bondan |
 | Letak template prompt | Disimpan di layanan `ml`. Kata "backend" di Project Plan dibaca sebagai sisi server. | asumsi | Andi |
-| Porsi AI | Project Plan yang mengikat: chatbot, klasifikasi pertanyaan, clustering, dan layanan FastAPI adalah pekerjaan wajib. Syarat: katalog tetap berjalan tanpa layanan model. | dikonfirmasi | Sudah dikonfirmasi; sumber: Project Plan |
