@@ -1,6 +1,6 @@
 # Keputusan Tim — Katalog Online Kamar Kost Umik Susi (A26-CS214)
 
-Disusun dari `CLAUDE.md` bagian 4 (Stack) dan bagian 10 (Keputusan tim) pada 15 November 2026, lalu diperbarui 16 November 2026 dengan keputusan pemilik repo atas design spec `project-foundation`. Status memakai tiga nilai: dikonfirmasi, asumsi, terbuka. Baris berstatus dikonfirmasi mencantumkan sumbernya di kolom terakhir. "Belum ditetapkan" berarti belum ada nama yang ditunjuk untuk mengonfirmasi; pemilik spec dari `CLAUDE.md` bagian 3 dicantumkan hanya sebagai petunjuk.
+Disusun dari `CLAUDE.md` bagian 4 (Stack) dan bagian 10 (Keputusan tim) pada 15 November 2026, lalu diperbarui 16 November 2026 dengan keputusan pemilik repo atas design spec `project-foundation` dan atas 15 selisih yang muncul saat requirements spec itu ditulis ulang. Status memakai tiga nilai: dikonfirmasi, asumsi, terbuka. Baris berstatus dikonfirmasi mencantumkan sumbernya di kolom terakhir. "Belum ditetapkan" berarti belum ada nama yang ditunjuk untuk mengonfirmasi; pemilik spec dari `CLAUDE.md` bagian 3 dicantumkan hanya sebagai petunjuk.
 
 ## Penyimpangan dari Project Plan
 
@@ -76,9 +76,36 @@ Akibat untuk pelaporan:
 | Dokumentasi API `ml` | `openapi.json` `kost-ml` diekspor ke `docs/`. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
 | Uji nyata setelah fondasi | Task pertama setelah fondasi: satu halaman kamar dideploy, tautannya dibagikan di WhatsApp, dan pratinjaunya diperiksa. Task itu juga membuktikan `generateMetadata` dan Cache Components. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
 | Cakupan fondasi | Spec `project-foundation` mengerjakan mekanisme server. Kriteria layar ditulis di requirements fondasi, tetapi dikerjakan spec pemiliknya. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
-| Rincian turunan design | Tiga belas rincian bertanda [turunan] di `design.md`, antara lain: 20 pesan per pengunjung per hari; 500 pesan per hari untuk semua pengunjung; hari dihitung dalam WIB; tiga kamar teratas di "Paling banyak ditanyakan"; klik berulang dihitung semua; "terverifikasi" pada route foto berarti kamar aktif dan `verified`; path dan nama route baru. | asumsi | Pemilik repo |
+| Rincian turunan design | Enam belas rincian bertanda [turunan] di `design.md` (T1 sampai T16), antara lain: 20 pesan per pengunjung per hari; 500 pesan per hari untuk semua pengunjung; hari dihitung dalam WIB; tiga kamar teratas di "Paling banyak ditanyakan"; klik berulang dihitung semua; "terverifikasi" pada route foto berarti kamar aktif dan `verified`; path dan nama route baru; nilai bawaan batas waktu (T14); isi daftar izin bentuk publik kamar (T15); perilaku aksi tukar token, route foto, dan route klik saat sesi tidak bisa diperiksa (T16). | asumsi | Pemilik repo |
 | Perintah `web` (dev, build, test, skrip) | dev: `npm run dev`; build: `npm run build`; test: `npm test` (Vitest) dan `npm run test:e2e` (Playwright); akun pengelola: `npm run create-admin`. Berlaku setelah spec `project-foundation` diimplementasikan. | asumsi | Pemilik repo |
 | Perintah `ml` dan lokal (dev, test, pipeline, ekspor, emulator) | dev: `uvicorn app.main:app --reload`; test: `pytest`; pipeline: `python -m pipelines.<nama>`; ekspor: `python -m app.export_openapi`; emulator: `firebase emulators:start`. Berlaku setelah spec `project-foundation` diimplementasikan. | asumsi | Pemilik repo |
+
+### Requirements `project-foundation`
+
+Keputusan atas 15 selisih antara `requirements.md` dan `design.md`. Nomor di kolom pertama sama dengan nomor selisih di `requirements.md` bagian "Keputusan atas selisih dengan design".
+
+| No | Keputusan | Pilihan saat ini | Status | Siapa yang harus mengonfirmasi |
+| --- | --- | --- | --- | --- |
+| 1 | Impor Admin SDK di luar `web/lib/server` | `web/scripts`, `web/tests`, dan `web/e2e` dikecualikan. Syaratnya: kode aplikasi tidak boleh mengimpor apa pun dari ketiga folder itu, dan itu ditegakkan aturan lint. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 2 | `kost-ml` saat `GEMINI_MODEL` kosong | Berhenti saat mulai. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 3 | Uji pengaman emulator | Tidak diuji di Cloud Run. Buktinya test dengan `K_SERVICE` tiruan dan container lokal. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 4 | Body `GET /health` milik `kost-web` | Datar, tanpa pembungkus `data`, sebagai pengecualian yang ditulis di kontrak. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 5 | Field kamar yang dikirim ke publik | Daftar izin: hanya field yang ditampilkan katalog, ditambah penanda simulasi. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 6 | Kamar draf di ringkasan dashboard | Semua kamar aktif dihitung, termasuk draf. Dashboard menampilkan jumlah kamar draf sebagai angka terpisah, supaya bisa dicocokkan dengan jumlah kamar di katalog. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 7 | Firebase Authentication tidak terjangkau saat sesi diperiksa | Ditolak dengan 503 dan pesan coba lagi. Tidak diarahkan ke halaman masuk. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 8 | Header `Origin` kosong pada route pengelola | Ditolak 403. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 9 | Pola ID cookie `visitor` | UUID versi 4. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 10 | Kedua batas chat tercapai bersamaan | Batas harian semua pengunjung didahulukan (`CHAT_DAILY_LIMIT_REACHED`). | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 11 | `fallback_reason` saat `ML_BASE_URL` kosong | `ml_unavailable`. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 12 | Nilai bawaan batas waktu | Gemini 10 detik dan `kost-ml` 15 detik, bertanda [turunan]. Diukur ulang setelah `kost-ml` di-deploy. | asumsi | Pemilik repo, setelah pengukuran |
+| 13 | Aturan seri "Paling banyak ditanyakan" | Bila seri melewati tiga kamar, daftar dipotong tiga menurut kode kamar. Kamar dengan nol klik dalam periode tidak ditampilkan. Bila belum ada klik sama sekali, tampil keterangan bahwa data belum ada. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 14 | Sumber nama kost | Konstanta di satu modul server, bukan environment variable. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+| 15 | Alur utama Playwright | Spec `project-foundation` menguji halaman yang sudah ada. Alur penuh dari masuk sampai katalog menampilkan perubahan menjadi kriteria spec 2 sampai 4. | dikonfirmasi | Sudah dikonfirmasi; sumber: pemilik repo, 16 November 2026 |
+
+Catatan:
+
+- `docs/api-contract.md` masih v0.4 dan belum memuat keputusan 4, 7, 8, 9, dan 10. Kontrak disesuaikan sebelum task yang mengimplementasikannya dikerjakan.
+- Keputusan 1 mempersempit kalimat di `CLAUDE.md` bagian 5, "Hanya kode server di `web/lib/server` yang menyentuh Firestore dan Storage": skrip akun pengelola dan test juga memakai Admin SDK. Untuk kode aplikasi, kalimat itu tetap berlaku.
 
 ### Fitur, data, dan model
 

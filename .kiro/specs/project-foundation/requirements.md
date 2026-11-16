@@ -1,251 +1,631 @@
 # Requirements — project-foundation
 
-> **Status:** usang. Ditulis 15 November 2026 untuk stack lama (React, Express, PostgreSQL di Supabase, tiga layanan). Berkas ini ditulis ulang setelah `design.md` yang baru disetujui. Isi di bawah tidak berlaku untuk stack sekarang.
+> **Status:** ditulis ulang 16 November 2026 dari `design.md` yang disetujui pada tanggal yang sama. Kelima belas selisih dengan design sudah diputuskan pemilik repo pada 16 November 2026 dan diterapkan di berkas ini dan di `design.md`. Persetujuan akhir fase requirements belum dinyatakan. Versi lama untuk stack React, Express, dan PostgreSQL di Supabase ada di commit `9d41b0b`.
 >
-> **Sumber:** `design.md` di folder ini (sudah disetujui), `docs/api-contract.md` v0.2, `CLAUDE.md` bagian 5, 8, dan 11, serta indikator dan rencana pengujian di `docs/project-plan.md` (baris "REST API model melalui FastAPI", "Aplikasi web online", dan "Serving model dan aplikasi online").
+> **Catatan urutan:** atas permintaan pemilik repo, design ditulis dan disetujui lebih dulu. Berkas ini menurunkan kriteria dari design itu. Rincian yang saya butuhkan supaya kriteria bisa diuji tetapi tidak ada di design diajukan sebagai selisih, lalu diputuskan pemilik repo. Hasilnya ada di bagian "Keputusan atas selisih dengan design".
 >
-> **Format:** acceptance criteria memakai EARS. Kata kunci `WHEN`, `IF`, `THEN`, `WHILE`, dan `SHALL` tetap berbahasa Inggris. Subjek "THE SYSTEM" diganti nama layanan atau bagian yang diuji, supaya jelas siapa yang harus memenuhi.
+> **Sumber:** `design.md` di folder ini, `docs/api-contract.md` v0.4 (lima keputusan belum tertulis di sana; lihat bagian "Kontrak yang belum disesuaikan"), `docs/keputusan.md`, `CLAUDE.md` bagian 5, 7, 8, 11, dan 12, serta tabel indikator (bagian B) dan rencana pengujian (bagian F) di `docs/project-plan.md`.
 >
-> **Hasil uji:** belum ada. Tidak ada kriteria di berkas ini yang sudah diuji.
+> **Format:** acceptance criteria memakai EARS. Kata kunci `WHEN`, `IF`, `THEN`, `WHILE`, dan `SHALL` tetap berbahasa Inggris. Subjek "THE SYSTEM" diganti nama layanan, route, atau modul yang diuji, supaya jelas siapa yang harus memenuhi.
+>
+> **Penanda:**
+>
+> - **[turunan]**: angka atau nama dari rincian T1 sampai T16 di `design.md`, berstatus asumsi sampai dikonfirmasi pemilik repo.
+> - **[belum terverifikasi]**: bergantung pada perilaku yang belum ditemukan di dokumentasi resmi dan dibuktikan saat task dikerjakan.
+> - **[layar: `nama-spec`]**: kriteria tampilan. Ditulis di sini karena memakai mekanisme fondasi, tetapi dikerjakan dan diuji spec yang disebut.
+> - **[nyata]**: tidak bisa dibuktikan di Firebase Emulator Suite atau di mesin lokal. Daftarnya ada di bagian "Belum bisa diuji di emulator".
+> - **(Keputusan n)**: mengikuti keputusan pemilik repo atas selisih nomor n; lihat bagian "Keputusan atas selisih dengan design".
+>
+> **Hasil uji:** belum ada. Tidak ada kriteria di berkas ini yang sudah diuji, karena repo belum berisi kode.
 
 ## Cakupan
 
-Termasuk: kerangka monorepo, konfigurasi, endpoint `/health`, skema database, kontrak API sebagai acuan, bentuk error dasar, perlindungan layanan model, container, penerusan `/api`, serta perintah dev dan uji.
+Termasuk: kerangka repo dan batas server, konfigurasi, pengaman emulator, `GET /health`, koleksi Firestore dan security rules, repository kamar, sesi pengelola, `adminAction()`, skrip akun pengelola, unggah dan penyajian foto, batas chat, pemanasan dan klien `kost-ml`, pencatatan klik WhatsApp, pembacaan "Paling banyak ditanyakan", pembaruan halaman setelah simpan, metadata halaman kamar, dasar `kost-ml`, container, lingkungan lokal, dan uji nyata setelah fondasi.
 
 Tidak termasuk:
 
-- Semua fitur bisnis. Endpoint bisnis di kontrak diimplementasikan spec pemiliknya.
-- Skrip akun pengelola awal dan hash kata sandi. Spec ini hanya membuat tabelnya; skripnya milik spec `admin-auth`.
-- Deploy ke Cloud Run. Hal yang baru bisa dibuktikan saat deploy dicatat di bagian akhir.
+- Tampilan layar fitur bisnis. Yang ditulis di sini hanya kriteria layar yang melekat pada mekanisme fondasi, bertanda **[layar]**. Kriteria layar lain ditulis spec pemiliknya.
+- Isi jawaban chatbot, `POST /classify`, dan `POST /chat` milik `kost-ml` (spec 10 dan 11).
+- Deploy ke Cloud Run (spec 12), kecuali uji nyata di Requirement 22.
+- Prediksi harga, filter katalog, dan analitik kunjungan.
 
 ## Istilah
 
 | Istilah | Arti |
 | --- | --- |
-| `kost-web`, `kost-api`, `kost-ml` | Tiga layanan di folder `web`, `api`, `ml`. |
-| Bentuk error tunggal | Body error berisi `error.code`, `error.message`, dan `error.details` bila ada, sesuai `docs/api-contract.md` bagian 1.5. |
-| Variabel wajib | Environment variable yang harus terisi supaya layanan mau mulai. Daftarnya ada di Requirement 2. |
-| Perintah migrasi | Satu perintah di folder `api` yang menerapkan semua berkas di `api/db/migrations`. |
-| Daftar terbuka `kost-ml` | Path yang tidak butuh token: `/health`, `/docs`, dan dokumen OpenAPI yang dipakai `/docs`. |
+| Kamar publik | Kamar dengan `isActive` benar dan `verificationStatus` bernilai `verified`. |
+| Sesi pengelola yang sah | Cookie `__session` yang lolos verifikasi, tidak dicabut, dan memuat claim `admin`. |
+| Sesi tidak bisa diperiksa | Firebase Authentication tidak terjangkau saat cookie `__session` diperiksa, sehingga sah atau tidaknya tidak diketahui. Ini bukan "tanpa sesi". |
+| Kode aplikasi | Berkas di `web/app`, `web/components`, dan `web/lib`, serta `web/instrumentation.ts`, `web/proxy.ts`, dan `web/next.config.ts`. |
+| Aksi panel | Server Action yang diekspor dari berkas `actions.ts` di bawah `web/app/pengelola/(panel)/`. |
+| Hari WIB | Tanggal kalender dalam UTC+7. Hari berganti pada pukul 17.00 UTC. |
+| Jendela 30 hari | Hari WIB ini dan 29 hari sebelumnya. |
+| Bentuk error kontrak | Body berisi `error.code`, `error.message`, dan `error.details` bila ada, sesuai `docs/api-contract.md` bagian 1.3. |
+| Variabel emulator | `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST`, dan `FIREBASE_STORAGE_EMULATOR_HOST`. |
 
-## Requirement 1 — Kerangka monorepo
+## Requirement 1 — Kerangka repo dan batas server
 
-**User story:** Sebagai anggota tim, saya ingin tiap layanan punya folder dan dependensi sendiri, supaya spec lain bisa dikerjakan paralel tanpa saling menunggu.
+**User story:** Sebagai anggota tim, saya ingin batas antara kode server, kode browser, dan layanan model dijaga oleh alat, supaya spec lain bisa dikerjakan paralel tanpa membuka akses data ke browser.
 
 Acceptance criteria:
 
-- **1.1** THE repo SHALL memuat folder `web`, `api`, dan `ml` dengan susunan di `design.md` bagian 4, dan masing-masing punya berkas dependensi sendiri: `web/package.json`, `api/package.json`, `ml/requirements.txt`.
-- **1.2** WHEN dependensi satu layanan dipasang dan layanan itu dijalankan dari foldernya sendiri, THE layanan SHALL mulai tanpa membaca berkas dari folder layanan lain.
-- **1.3** THE kode di `web` SHALL tidak mengimpor berkas dari `api` atau `ml`.
-- **1.4** THE kode di `api` SHALL menaruh query SQL hanya di `api/src/repositories` dan akses Supabase Storage hanya di satu modul adaptor di `api/src/adapters`.
-- **1.5** THE repo SHALL tidak memuat pemanggilan Gemini di luar folder `ml`.
-- **1.6** THE `web` SHALL memisahkan halaman publik dan halaman pengelola ke dua folder berbeda.
+- **1.1** THE repo SHALL memuat folder `web` dan `ml` dengan susunan di `design.md` bagian "Kerangka repo", masing-masing dengan berkas dependensi sendiri (`web/package.json` dan `ml/requirements.txt`), dan tidak memuat folder `api/` di akar repo.
+- **1.2** THE folder `web/app` SHALL menaruh halaman publik di bawah `(public)/` dan halaman pengelola di bawah `pengelola/`, dan tidak memuat modul selain berkas route, berkas metadata, dan `actions.ts`.
+- **1.3** THE setiap modul di `web/lib/server` SHALL ditandai `server-only`.
+- **1.4** IF sebuah modul `web/lib/server` diimpor dari komponen klien, THEN THE `npm run build` SHALL gagal.
+- **1.5** IF sebuah berkas di luar `web/lib/server`, `web/scripts`, `web/tests`, dan `web/e2e` mengimpor Admin SDK atau pustaka Google Cloud, THEN THE pemeriksaan lint SHALL gagal dan menyebut berkas itu. (Keputusan 1)
+- **1.6** THE modul `firebase` SHALL menjadi satu-satunya modul `web/lib/server` yang menginisialisasi Admin SDK, dan THE modul `storage` SHALL menjadi satu-satunya modul yang menyentuh bucket.
+- **1.7** THE `web/lib/schemas` SHALL tidak mengimpor apa pun dari `web/lib/server`.
+- **1.8** THE `web/lib/firebase-client.ts` SHALL hanya diimpor komponen form masuk.
+- **1.9** THE kode di `web` dan `ml` SHALL tidak saling mengimpor.
+- **1.10** THE repo SHALL tidak memuat pemanggilan Gemini atau Vertex AI di luar folder `ml`.
+- **1.11** THE folder `ml` SHALL tidak memuat kode yang membaca atau menulis Firestore atau Cloud Storage.
+- **1.12** IF kode aplikasi mengimpor apa pun dari `web/scripts`, `web/tests`, atau `web/e2e`, THEN THE pemeriksaan lint SHALL gagal dan menyebut berkas itu. (Keputusan 1)
 
-## Requirement 2 — Konfigurasi dan rahasia
+## Requirement 2 — Konfigurasi tanpa kunci rahasia
 
-**User story:** Sebagai anggota tim, saya ingin konfigurasi tiap layanan jelas dan rahasia tidak pernah masuk repo atau frontend, supaya layanan aman dijalankan di lokal maupun di Cloud Run.
+**User story:** Sebagai anggota tim, saya ingin konfigurasi tiap layanan jelas dan bebas kunci rahasia, supaya satu image bisa dipakai di semua lingkungan dan tidak ada rahasia yang bisa bocor dari repo atau browser.
 
-Variabel wajib saat mulai:
+Variabel saat mulai:
 
 | Layanan | Wajib | Opsional |
 | --- | --- | --- |
-| `kost-web` | `API_BASE_URL` | `PORT` |
-| `kost-api` | `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_STORAGE_BUCKET`, `SESSION_SECRET`, `ML_BASE_URL`, `ML_SERVICE_TOKEN`, `PUBLIC_BASE_URL`, `WEB_ORIGIN`, `KOST_ADDRESS` | `PORT`, `WHATSAPP_NUMBER`, `KOST_MAP_LAT`, `KOST_MAP_LNG` |
-| `kost-ml` | `ML_SERVICE_TOKEN`, `GEMINI_API_KEY`, `GEMINI_MODEL` | `PORT`, `GEMINI_TIMEOUT_SECONDS` |
+| `kost-web` | `PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`, `KOST_ADDRESS` | `PORT`, `ML_BASE_URL`, `ML_TIMEOUT_SECONDS`, `WHATSAPP_NUMBER`, `KOST_MAP_LAT`, `KOST_MAP_LNG` |
+| `kost-ml` | `GEMINI_MODEL` | `PORT`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `GEMINI_TIMEOUT_SECONDS` |
 
 Acceptance criteria:
 
-- **2.1** THE tiap layanan SHALL menyediakan `.env.example` yang memuat semua nama variabel pada tabel di atas, tanpa nilai rahasia.
-- **2.2** IF satu variabel wajib kosong atau tidak ada saat layanan dimulai, THEN THE layanan SHALL berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabel itu, tanpa menampilkan nilai variabel mana pun.
-- **2.3** WHEN semua variabel wajib terisi, THE layanan SHALL mulai dan menjawab `GET /health`.
-- **2.4** WHEN variabel opsional `WHATSAPP_NUMBER`, `KOST_MAP_LAT`, atau `KOST_MAP_LNG` kosong, THE `kost-api` SHALL tetap mulai.
-- **2.5** THE repo SHALL mengabaikan berkas `.env` lewat `.gitignore` dan tetap melacak `.env.example`.
-- **2.6** WHEN `web` dibangun, THE hasil build SHALL tidak memuat nilai `DATABASE_URL`, `SUPABASE_SERVICE_KEY`, `SESSION_SECRET`, `GEMINI_API_KEY`, atau `ML_SERVICE_TOKEN`.
-- **2.7** WHILE berjalan, THE tiap layanan SHALL menulis log ke stdout dan tidak menulis nilai rahasia, isi cookie, atau isi pesan pengguna ke log.
+- **2.1** THE tiap layanan SHALL menyediakan `.env.example` yang memuat semua nama variabel pada tabel di atas, tanpa nilai.
+- **2.2** IF satu variabel wajib `kost-web` kosong atau tidak ada saat server mulai, THEN THE `kost-web` SHALL berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabel itu, tanpa menampilkan nilai variabel mana pun. Penghentian proses dari `instrumentation.ts` pada server standalone **[belum terverifikasi]**.
+- **2.3** IF `GEMINI_MODEL` kosong saat `kost-ml` mulai, THEN THE `kost-ml` SHALL berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabel itu. (Keputusan 2)
+- **2.4** WHEN semua variabel wajib terisi dan semua variabel opsional kosong, THE layanan SHALL mulai dan menjawab `GET /health`.
+- **2.5** WHILE `kost-ml` berjalan tanpa kredensial Vertex AI, THE `kost-ml` SHALL tetap mulai dan menjawab `GET /health`.
+- **2.6** THE kode `web` SHALL tidak membaca variabel berawalan `NEXT_PUBLIC_`.
+- **2.7** WHEN satu hasil build `kost-web` dijalankan dua kali dengan nilai `PUBLIC_BASE_URL` yang berbeda, THE `kost-web` SHALL memakai nilai yang diberikan saat berjalan, tanpa build ulang.
+- **2.8** THE hasil build dan HTML yang dikirim `kost-web` SHALL tidak memuat kunci, token, atau kredensial selain `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN`, dan kedua nilai itu SHALL hanya dikirim ke halaman `/pengelola/masuk`.
+- **2.9** THE repo, image, dan daftar variabel SHALL tidak memuat berkas kunci service account, kunci rahasia, token bersama, atau rujukan ke Secret Manager.
+- **2.10** THE repo SHALL mengabaikan berkas `.env` lewat `.gitignore` dan tetap melacak `.env.example`.
+- **2.11** WHILE berjalan, THE tiap layanan SHALL menulis log ke stdout dan tidak menulis cookie, token, email, atau isi pesan pengguna ke log.
+- **2.12** THE batas chat, batas foto, dan jumlah kamar di "Paling banyak ditanyakan" SHALL berupa konstanta di kode, bukan environment variable.
 
-## Requirement 3 — Endpoint `/health`
+## Requirement 3 — Pengaman emulator
+
+**User story:** Sebagai pemilik repo, saya ingin `kost-web` menolak mulai bila variabel emulator terpasang di Cloud Run, supaya Admin SDK tidak pernah menerima token tanpa tanda tangan di lingkungan sungguhan.
+
+Acceptance criteria:
+
+- **3.1** IF `K_SERVICE` terisi dan salah satu variabel emulator terpasang saat `kost-web` mulai, THEN THE `kost-web` SHALL berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabel emulator itu, sebelum melayani permintaan apa pun. **[turunan]**
+- **3.2** THE pemeriksaan 3.1 SHALL berlaku untuk masing-masing dari ketiga variabel emulator secara terpisah.
+- **3.3** IF modul `config` dipakai saat `K_SERVICE` terisi dan salah satu variabel emulator terpasang, THEN THE modul `config` SHALL melempar error dan tidak mengembalikan konfigurasi.
+- **3.4** WHILE `K_SERVICE` kosong dan variabel emulator terpasang, THE `kost-web` SHALL mulai dan memakai emulator.
+- **3.5** WHEN `K_SERVICE` terisi dan tidak ada variabel emulator yang terpasang, THE `kost-web` SHALL mulai seperti biasa.
+- **3.6** THE pesan penolakan SHALL tidak menampilkan nilai variabel mana pun.
+- **3.7** **[nyata]** WHILE berjalan di Cloud Run, THE `kost-web` SHALL melihat `K_SERVICE` terisi dan tidak ada variabel emulator yang terpasang. Diperiksa di Requirement 22. Pengaman ini tidak diuji dengan memasang variabel emulator di Cloud Run, karena `CLAUDE.md` bagian 12 melarangnya; buktinya terbatas pada test dengan `K_SERVICE` tiruan dan container lokal. (Keputusan 3)
+
+## Requirement 4 — `GET /health`
 
 **User story:** Sebagai anggota tim yang men-deploy, saya ingin tiap layanan punya endpoint kesehatan yang ringan, supaya saya tahu layanan hidup tanpa bergantung pada layanan lain.
 
-Acceptance criteria:
-
-- **3.1** WHEN `kost-api` atau `kost-ml` menerima `GET /health`, THE layanan SHALL menjawab 200 dengan `status` bernilai `ok`, `service` berisi nama layanannya, `version`, dan `time`.
-- **3.2** WHEN `kost-web` menerima `GET /health`, THE `kost-web` SHALL menjawab 200 dengan `status` bernilai `ok` dan `service` bernilai `kost-web`, tanpa meneruskan permintaan ke `kost-api`.
-- **3.3** THE `GET /health` SHALL dijawab tanpa cookie sesi dan tanpa header `X-Service-Token`.
-- **3.4** WHILE database tidak terjangkau, THE `kost-api` SHALL tetap menjawab `GET /health` dengan 200.
-- **3.5** WHILE `kost-ml` tidak terjangkau, THE `kost-api` SHALL tetap menjawab `GET /health` dengan 200.
-- **3.6** WHILE Gemini tidak terjangkau, THE `kost-ml` SHALL tetap menjawab `GET /health` dengan 200, dan tidak memanggil Gemini untuk menjawabnya.
-- **3.7** WHEN `kost-web` menerima `GET /api/health`, THE permintaan SHALL dijawab oleh `kost-api` dengan `service` bernilai `kost-api`.
-- **3.8** IF `kost-api` atau `kost-ml` menerima `GET /healthz`, THEN THE layanan SHALL memperlakukannya sebagai path tak dikenal dan tidak menjawab sebagai endpoint kesehatan.
-
-## Requirement 4 — Migrasi skema
-
-**User story:** Sebagai pengembang backend, saya ingin skema database dibuat dari berkas migrasi dengan satu perintah, supaya semua anggota dan lingkungan memakai skema yang sama.
+Kondisi lulus dari Project Plan: baris "Serving model dan aplikasi online" (request, respons, dan kode error sesuai kontrak).
 
 Acceptance criteria:
 
-- **4.1** WHEN perintah migrasi dijalankan pada database kosong, THE perintah SHALL membuat tabel `rooms`, `room_photos`, `admin_users`, `sessions`, `popular_room_references`, dan `popular_room_reference_items` dengan kolom dan tipe di `design.md` bagian 5, lalu selesai dengan kode keluar nol.
-- **4.2** WHEN perintah migrasi dijalankan lagi pada database yang sudah dimigrasi, THE perintah SHALL selesai dengan kode keluar nol tanpa mengubah skema dan tanpa mengubah data.
-- **4.3** IF database tidak terjangkau saat perintah migrasi dijalankan, THEN THE perintah SHALL berhenti dengan kode keluar bukan nol dan pesan yang jelas, tanpa menampilkan isi `DATABASE_URL`.
-- **4.4** THE skema SHALL tidak memuat tabel atau kolom untuk penghuni, kontak keluarga, pembayaran, booking, atau riwayat percakapan chatbot.
-- **4.5** THE tabel `admin_users` SHALL tidak memuat kolom email atau nomor telepon, dan THE tabel `sessions` SHALL tidak memuat kolom alamat IP atau user agent.
-- **4.6** WHEN migrasi selesai, THE keenam tabel SHALL memakai Row Level Security tanpa policy.
-- **4.7** IF tabel dibaca lewat API otomatis Supabase dengan kunci anon, THEN THE database SHALL tidak mengembalikan satu baris pun.
+- **4.1** WHEN `kost-web` menerima `GET /health`, THE `kost-web` SHALL menjawab 200 dengan body JSON datar, tanpa pembungkus `data`, berisi `status` bernilai `ok`, `service` bernilai `kost-web`, `version`, dan `time`. Field-nya mengikuti `docs/api-contract.md` bagian 2.1. (Keputusan 4)
+- **4.2** THE `GET /health` milik `kost-web` SHALL dijawab tanpa cookie sesi dan tanpa membaca Firestore, Cloud Storage, Firebase Authentication, atau `kost-ml`.
+- **4.3** WHILE Firestore, Cloud Storage, atau `kost-ml` tidak terjangkau, THE `kost-web` SHALL tetap menjawab `GET /health` dengan 200.
+- **4.4** WHEN `kost-ml` menerima `GET /health`, THE `kost-ml` SHALL menjawab 200 dengan `status` bernilai `ok`, `service` bernilai `kost-ml`, `version`, dan `time`, tanpa memanggil Gemini.
+- **4.5** WHILE Gemini tidak terjangkau, THE `kost-ml` SHALL tetap menjawab `GET /health` dengan 200.
+- **4.6** IF `kost-web` atau `kost-ml` menerima `GET /healthz`, THEN THE layanan SHALL memperlakukannya sebagai path tak dikenal.
+- **4.7** **[nyata]** IF pemanggil tanpa izin memanggil `GET /health` milik `kost-ml` di Cloud Run, THEN THE Cloud Run SHALL menolaknya sebelum sampai ke `kost-ml`.
 
-## Requirement 5 — Batasan tabel kamar
+## Requirement 5 — Koleksi Firestore dan security rules
 
-**User story:** Sebagai pengembang fitur kamar, saya ingin database sendiri menolak data kamar yang tidak sah, supaya katalog tidak pernah menampilkan data rusak walaupun ada kesalahan di kode.
+**User story:** Sebagai pemilik repo, saya ingin browser tidak pernah bisa membaca atau menulis database dan bucket secara langsung, supaya satu-satunya pintu ke data adalah kode server yang sudah memeriksa hak akses.
 
-Acceptance criteria:
-
-- **5.1** IF sebuah kamar disimpan dengan `code` yang sudah dipakai kamar lain, THEN THE database SHALL menolaknya.
-- **5.2** WHEN dua kamar disimpan dengan `room_type` yang sama dan `code` yang berbeda, THE database SHALL menerima keduanya.
-- **5.3** IF `monthly_price` bernilai negatif, THEN THE database SHALL menolak baris itu.
-- **5.4** IF `house_location`, `status`, `status_source`, `data_source`, atau `verification_status` berisi nilai di luar daftar di `design.md` bagian 5.1, THEN THE database SHALL menolak baris itu.
-- **5.5** IF `verification_status` bernilai `verified` dan `monthly_price` kosong, THEN THE database SHALL menolak baris itu.
-- **5.6** WHEN `verification_status` bernilai `draft` dan `monthly_price` kosong, THE database SHALL menerima baris itu.
-- **5.7** IF `code`, `room_type`, `house_location`, `has_ac`, `status_source`, atau `data_source` tidak diisi, THEN THE database SHALL menolak baris itu.
-- **5.8** IF `code` atau `room_type` berisi teks kosong, THEN THE database SHALL menolak baris itu.
-- **5.9** WHEN sebuah kamar disimpan tanpa `status`, `verification_status`, `is_active`, dan `facilities`, THE database SHALL mengisinya dengan `unconfirmed`, `draft`, `true`, dan daftar kosong.
-- **5.10** WHEN sebuah kamar disimpan, THE database SHALL mengisi `created_at`, `updated_at`, dan `status_updated_at` dengan waktu saat itu.
-- **5.11** THE kolom `monthly_price` dan `has_ac` SHALL tidak punya nilai bawaan.
-
-## Requirement 6 — Batasan tabel lain
-
-**User story:** Sebagai pengembang fitur foto, login, dan kamar paling diminati, saya ingin relasi dan keunikan dijaga database, supaya tidak ada data yatim atau ganda.
+Kondisi lulus dari Project Plan: baris "Aplikasi web online" (data tersimpan permanen) dan baris risiko "data yang diakses tanpa izin".
 
 Acceptance criteria:
 
-- **6.1** IF sebuah foto disimpan dengan `room_id` yang tidak ada, THEN THE database SHALL menolaknya.
-- **6.2** IF sebuah foto disimpan dengan `storage_path` yang sudah dipakai, `mime_type` selain `image/jpeg`, `image/png`, atau `image/webp`, atau `size_bytes` tidak lebih dari nol, THEN THE database SHALL menolaknya.
-- **6.3** IF sebuah kamar yang masih dirujuk foto atau isi data acuan dihapus, THEN THE database SHALL menolak penghapusan itu.
-- **6.4** IF sebuah akun disimpan dengan `username` yang sudah dipakai, atau tanpa `password_hash`, THEN THE database SHALL menolaknya.
-- **6.5** IF sebuah sesi disimpan dengan `token_hash` yang sudah dipakai, tanpa `expires_at`, atau dengan `admin_user_id` yang tidak ada, THEN THE database SHALL menolaknya.
-- **6.6** IF sebuah data acuan disimpan dengan `period_end` lebih awal dari `period_start`, THEN THE database SHALL menolaknya.
-- **6.7** IF sebuah data acuan disimpan dengan `approval_status` bernilai `approved` dan `approved_at` kosong, atau dengan `approval_status` di luar `draft` dan `approved`, THEN THE database SHALL menolaknya.
-- **6.8** IF kamar yang sama dimasukkan dua kali ke satu data acuan, THEN THE database SHALL menolak entri kedua.
-- **6.9** IF isi data acuan disimpan dengan `rank` kurang dari 1, atau dengan `room_id` atau `reference_id` yang tidak ada, THEN THE database SHALL menolaknya.
-- **6.10** WHEN dua kamar dalam satu data acuan diberi `rank` yang sama, THE database SHALL menerima keduanya.
+- **5.1** IF klien tanpa login membaca atau menulis dokumen di koleksi mana pun, THEN THE `firestore.rules` SHALL menolaknya.
+- **5.2** IF klien yang sudah login, termasuk akun dengan claim `admin`, membaca atau menulis dokumen di koleksi mana pun, THEN THE `firestore.rules` SHALL menolaknya.
+- **5.3** IF klien dengan atau tanpa login membaca atau menulis objek di bucket foto, THEN THE `storage.rules` SHALL menolaknya.
+- **5.4** WHEN kode di `web/lib/server` membaca atau menulis lewat Admin SDK, THE Firestore dan Cloud Storage SHALL melayaninya.
+- **5.5** THE spec ini SHALL hanya menulis ke koleksi `rooms`, `whatsappClickDays`, `chatQuotaDays`, dan `chatVisitorQuotas`, dengan field di `design.md` bagian "Data Models".
+- **5.6** THE Firestore SHALL tidak memuat koleksi atau field untuk akun, sesi, penghuni, kontak keluarga, pembayaran, booking, riwayat percakapan chatbot, catatan klik per pengunjung, atau event kunjungan halaman.
+- **5.7** WHEN sebuah dokumen ditulis, THE kode server SHALL mengisi field waktu dengan waktu server, bukan waktu dari browser.
+- **5.8** **[nyata]** IF objek foto diminta langsung dari Cloud Storage tanpa kredensial, THEN THE bucket SHALL menolaknya.
 
-## Requirement 7 — Kontrak API sebagai acuan
+## Requirement 6 — Repository kamar
 
-**User story:** Sebagai pemilik spec lain, saya ingin satu dokumen kontrak yang lengkap dan selalu lebih dulu dari kode, supaya frontend, backend, dan layanan model bisa dikerjakan terpisah.
+**User story:** Sebagai pengembang fitur kamar, saya ingin satu modul yang selalu memvalidasi sebelum menulis, supaya data rusak tidak pernah masuk walaupun Firestore tidak punya batasan sendiri.
 
-Acceptance criteria:
-
-- **7.1** THE `docs/api-contract.md` SHALL memuat endpoint publik, endpoint pengelola, dan endpoint layanan model, dan untuk tiap endpoint menyebut skema request, skema response, kode error, dan spec pemiliknya.
-- **7.2** WHEN sebuah perubahan kode mengubah path, field, atau kode error, THE `docs/api-contract.md` SHALL sudah diubah pada commit yang sama atau lebih awal, dengan baris baru di riwayat perubahan.
-- **7.3** THE `kost-api` SHALL menaruh semua endpointnya di bawah `/api`, kecuali `GET /health`.
-- **7.4** IF `kost-api` atau `kost-ml` menerima permintaan ke endpoint kontrak yang belum diimplementasikan, THEN THE layanan SHALL menjawab 404 `NOT_FOUND` dalam bentuk error tunggal.
-- **7.5** WHEN `/docs` milik `kost-ml` dibuka, THE daftar endpoint di sana SHALL tidak memuat path atau field yang bertentangan dengan `docs/api-contract.md`.
-
-## Requirement 8 — Bentuk error dasar
-
-**User story:** Sebagai pengembang frontend, saya ingin semua error dari server punya bentuk yang sama dan pesan yang menjelaskan apa yang harus diperbaiki, supaya layar bisa menampilkan status gagal dengan jelas.
-
-Kriteria di bagian ini diuji lewat route uji di dalam test, karena spec ini belum punya endpoint bisnis.
+Kondisi lulus dari Project Plan: baris "Pengelolaan data dan foto kamar" (menolak data kosong, harga negatif, dan kode duplikat; tipe kamar boleh sama; pesan menjelaskan apa yang harus diperbaiki) dan baris "Pembaruan ketersediaan kamar" (setiap perubahan status punya waktu pembaruan).
 
 Acceptance criteria:
 
-- **8.1** WHEN `kost-api` atau `kost-ml` menjawab dengan status 400 ke atas, THE layanan SHALL mengirim body JSON dalam bentuk error tunggal, dengan `error.code` dari tabel di `docs/api-contract.md` bagian 1.6 dan `error.message` berbahasa Indonesia.
-- **8.2** IF body permintaan bukan JSON yang sah, THEN THE `kost-api` SHALL menjawab 400 `BAD_REQUEST`.
-- **8.3** IF path permintaan tidak dikenal, THEN THE `kost-api` SHALL menjawab 404 `NOT_FOUND`.
-- **8.4** IF isi permintaan gagal divalidasi skema Zod, THEN THE `kost-api` SHALL menjawab 422 `VALIDATION_ERROR` dengan satu entri `details` untuk tiap kolom yang salah.
-- **8.5** IF isi permintaan ke `kost-ml` gagal divalidasi, THEN THE `kost-ml` SHALL menjawab 422 `VALIDATION_ERROR` dalam bentuk error tunggal, bukan bentuk bawaan FastAPI.
-- **8.6** IF terjadi kesalahan tak terduga saat memproses permintaan, THEN THE layanan SHALL menjawab 500 `INTERNAL_ERROR` tanpa stack trace, query, nilai rahasia, atau isi cookie di body.
-- **8.7** IF `kost-api` tidak terjangkau saat `kost-web` meneruskan permintaan `/api`, THEN THE `kost-web` SHALL menjawab 502 atau 504 dalam bentuk error tunggal.
+- **6.1** WHEN repository menerima data kamar baru yang sah, THE repository SHALL menulis dokumen `rooms/{code}` dengan `create()`, dengan `status` bernilai `unconfirmed`, `verificationStatus` bernilai `draft`, `isActive` bernilai `true`, `photos` kosong, serta `createdAt`, `updatedAt`, dan `statusUpdatedAt` berisi waktu server.
+- **6.2** WHEN sebuah kode kamar diterima, THE repository SHALL membuang spasi tepi dan menjadikan hurufnya besar sebelum memakainya sebagai ID dokumen.
+- **6.3** IF kode kamar setelah dirapikan tidak berupa 1 sampai 20 karakter huruf, angka, dan tanda hubung, THEN THE repository SHALL menolaknya dengan `VALIDATION_ERROR` pada kolom kode.
+- **6.4** IF kode kamar setelah dirapikan sudah dipakai, THEN THE repository SHALL menolak dengan `DUPLICATE_ROOM_CODE` dan pesan yang menyebut kode itu, dan kamar yang sudah ada SHALL tidak berubah.
+- **6.5** WHEN dua permintaan buat dengan kode yang sama setelah dirapikan tiba bersamaan, THE repository SHALL menghasilkan tepat satu kamar, dan permintaan yang lain SHALL gagal dengan `DUPLICATE_ROOM_CODE`.
+- **6.6** WHEN dua kamar disimpan dengan `roomType` yang sama dan kode yang berbeda, THE repository SHALL menerima keduanya.
+- **6.7** IF `monthlyPrice` negatif atau bukan bilangan bulat, THEN THE repository SHALL menolak dengan `VALIDATION_ERROR` pada kolom harga.
+- **6.8** IF `roomType`, `houseLocation`, `hasAc`, `statusSource`, atau `dataSource` tidak diisi, atau `roomType` berisi teks kosong, THEN THE repository SHALL menolak dengan `VALIDATION_ERROR` dan satu entri `details` untuk tiap kolom, masing-masing dengan pesan yang menjelaskan apa yang harus diperbaiki.
+- **6.9** IF `houseLocation`, `status`, `statusSource`, `dataSource`, atau `verificationStatus` berisi nilai di luar daftar di `design.md` bagian "`rooms/{code}`", THEN THE repository SHALL menolak dengan `VALIDATION_ERROR`.
+- **6.10** IF sebuah kamar hendak disimpan dengan `verificationStatus` bernilai `verified` dan `monthlyPrice` kosong, THEN THE repository SHALL menolak dengan `VALIDATION_ERROR` pada kolom harga.
+- **6.11** WHEN sebuah kamar disimpan dengan `verificationStatus` bernilai `draft` dan `monthlyPrice` kosong, THE repository SHALL menerimanya.
+- **6.12** THE repository dan skema SHALL tidak mengisi nilai bawaan untuk `monthlyPrice`, `hasAc`, `statusSource`, dan `dataSource`.
+- **6.13** WHEN `status` sebuah kamar diubah, THE repository SHALL menulis `status` dan `statusUpdatedAt` dalam satu penulisan.
+- **6.14** WHEN field selain `status` diubah, THE repository SHALL memperbarui `updatedAt` dan tidak mengubah `statusUpdatedAt`.
+- **6.15** THE repository SHALL tidak menyediakan operasi yang mengubah kode kamar atau menghapus dokumen kamar.
+- **6.16** WHEN sebuah kamar dinonaktifkan, THE repository SHALL mengisi `isActive` dengan `false` dan mempertahankan dokumennya.
+- **6.17** IF permintaan ubah merujuk kode yang tidak ada, THEN THE repository SHALL menjawab `NOT_FOUND` dan tidak membuat dokumen baru.
+- **6.18** IF Firestore tidak terjangkau, THEN THE repository SHALL gagal dengan `SERVICE_UNAVAILABLE` dan tidak melaporkan berhasil.
+- **6.19** THE repository SHALL memvalidasi setiap penulisan dengan skema Zod dari `web/lib/schemas`, yaitu skema yang sama dengan yang dipakai form.
+- **6.20** THE skema, kode, test, dan data contoh SHALL tidak memakai Rp600 ribu sebagai nilai bawaan atau harga contoh.
 
-## Requirement 9 — Perlindungan layanan model
+## Requirement 7 — Pembacaan publik dan sumber data bersama
 
-**User story:** Sebagai pemilik layanan model, saya ingin endpoint model hanya bisa dipanggil `kost-api`, supaya kuota Gemini dan model tidak dipakai pihak lain.
+**User story:** Sebagai calon penghuni, saya ingin katalog hanya menampilkan kamar yang sudah disetujui pengelola, supaya saya tidak melihat data draf atau data pengelola.
 
-Acceptance criteria:
-
-- **9.1** IF `kost-ml` menerima permintaan ke path di luar daftar terbuka tanpa header `X-Service-Token`, THEN THE `kost-ml` SHALL menjawab 401 `UNAUTHENTICATED`.
-- **9.2** IF header `X-Service-Token` berisi nilai yang tidak sama dengan `ML_SERVICE_TOKEN`, THEN THE `kost-ml` SHALL menjawab 401 `UNAUTHENTICATED` tanpa menyebut nilai yang benar.
-- **9.3** WHEN header `X-Service-Token` berisi nilai yang benar, THE `kost-ml` SHALL meneruskan permintaan ke penanganan path itu.
-- **9.4** WHEN `kost-ml` menerima permintaan ke path di daftar terbuka tanpa token, THE `kost-ml` SHALL melayaninya.
-- **9.5** WHEN `/docs` dibuka di browser, THE `kost-ml` SHALL menampilkan dokumentasi yang bisa dipakai mencoba endpoint, termasuk tempat mengisi `X-Service-Token`.
-- **9.6** WHEN `kost-api` memanggil `kost-ml`, THE `kost-api` SHALL menyertakan header `X-Service-Token` berisi `ML_SERVICE_TOKEN`.
-
-## Requirement 10 — Container
-
-**User story:** Sebagai anggota tim yang men-deploy, saya ingin tiap layanan bisa dibangun menjadi image dan berjalan sesuai aturan Cloud Run, supaya spec `gcp-deployment` tinggal men-deploy.
-
-Acceptance criteria:
-
-- **10.1** WHEN image dibangun dari `web/Dockerfile`, `api/Dockerfile`, atau `ml/Dockerfile`, THE proses build SHALL selesai tanpa error.
-- **10.2** WHEN container dijalankan dengan `PORT` berisi sebuah nomor port, THE layanan SHALL mendengarkan `0.0.0.0` pada port itu dan menjawab `GET /health` dari luar container.
-- **10.3** IF `PORT` tidak diisi, THEN THE layanan SHALL mendengarkan port 8080.
-- **10.4** WHEN container dijalankan dengan sistem berkas hanya-baca, kecuali direktori sementara, THE layanan SHALL tetap mulai dan menjawab `GET /health`.
-- **10.5** THE tiap image SHALL tidak memuat berkas `.env`.
-- **10.6** THE image `kost-ml` SHALL memuat isi `ml/artifacts`, dan THE `kost-ml` SHALL tidak mengunduh artefak model saat mulai.
-- **10.7** THE `kost-api` SHALL tidak menyimpan sesi di memori proses.
-
-## Requirement 11 — Penerusan `/api`
-
-**User story:** Sebagai pengelola yang login lewat HP, saya ingin halaman dan API berada di satu alamat, supaya sesi login saya tidak diblokir browser.
+Kondisi lulus dari Project Plan: baris "Katalog dan detail kamar" (semua kamar aktif yang sudah disetujui muncul dan detailnya sama dengan isi database; data kosong dijelaskan), baris "Dashboard ringkasan kamar" (jumlah total sama dengan jumlah kamar aktif; rincian status bisa direkonsiliasi dengan daftar kamar), dan baris "Ketersediaan dan dashboard" (kamar belum terkonfirmasi tidak ditampilkan sebagai tersedia).
 
 Acceptance criteria:
 
-- **11.1** WHEN `kost-web` menerima permintaan dengan path berawalan `/api/`, THE `kost-web` SHALL meneruskannya ke `API_BASE_URL` dengan path, query, metode, dan body yang sama.
-- **11.2** WHEN jawaban `kost-api` memuat header `Set-Cookie`, THE `kost-web` SHALL meneruskan header itu ke browser tanpa perubahan.
-- **11.3** WHEN `kost-web` meneruskan permintaan, THE `kost-web` SHALL mengisi header `Host` dengan host `kost-api`.
-- **11.4** WHEN `kost-web` menerima permintaan ke berkas statis yang ada, THE `kost-web` SHALL menyajikan berkas itu.
-- **11.5** WHEN `kost-web` menerima permintaan ke path yang bukan `/health`, bukan berawalan `/api/`, dan bukan berkas statis, THE `kost-web` SHALL menjawab 200 dengan `index.html`.
-- **11.6** WHILE `kost-api` tidak terjangkau, THE `kost-web` SHALL tetap menyajikan `index.html` dan berkas statis.
-- **11.7** WHEN sebuah berkas 5 MB diunggah lewat path berawalan `/api/`, THE `kost-web` SHALL meneruskannya tanpa menolak karena ukuran.
-- **11.8** WHEN server dev Vite menerima permintaan dengan path berawalan `/api/`, THE server dev SHALL meneruskannya ke `kost-api` lokal dengan path yang sama.
+- **7.1** WHEN `listPublicRooms` dipanggil, THE modul `rooms` SHALL mengembalikan semua kamar publik dan tidak satu pun kamar draf atau tidak aktif.
+- **7.2** THE fungsi baca publik SHALL mengembalikan objek yang hanya memuat field pada daftar izin di `design.md` bagian "Bentuk publik kamar"; field lain di dokumen kamar, termasuk field yang ditambahkan kelak, SHALL tidak ikut. (Keputusan 5) Isi daftarnya **[turunan]**.
+- **7.3** IF `getPublicRoom` dipanggil dengan kode yang tidak dikenal, kode kamar draf, atau kode kamar tidak aktif, THEN THE modul `rooms` SHALL mengembalikan hasil "tidak ada" yang sama untuk ketiganya.
+- **7.4** WHILE sebuah kamar publik berstatus `unconfirmed`, THE fungsi baca publik SHALL mengembalikannya dengan status `unconfirmed` dan tidak menghitungnya sebagai kamar tersedia.
+- **7.5** WHILE `dataSource` atau `statusSource` sebuah kamar bernilai `simulated`, THE fungsi baca publik SHALL menyertakan penanda simulasi pada kamar itu.
+- **7.6** WHEN tidak ada kamar publik, THE `listPublicRooms` SHALL mengembalikan daftar kosong, bukan error.
+- **7.7** WHEN ringkasan dashboard dihitung, THE modul `rooms` SHALL menghitungnya dari pembacaan koleksi `rooms` yang sama dengan daftar kamar, sehingga jumlah total sama dengan jumlah kamar aktif, termasuk yang masih draf, dan jumlah tersedia, terisi, dan belum terkonfirmasi bila dijumlahkan sama dengan jumlah total. (Keputusan 6)
+- **7.8** IF Firestore tidak terjangkau, THEN THE fungsi baca SHALL gagal dengan `SERVICE_UNAVAILABLE`, dan tidak mengembalikan daftar kosong seolah-olah tidak ada kamar.
+- **7.9** **[layar: `public-catalog`, `room-dashboard`]** IF fungsi baca gagal, THEN THE halaman SHALL menampilkan status gagal dengan pesan yang jelas.
+- **7.10** THE ringkasan dashboard SHALL memuat jumlah kamar aktif yang masih draf sebagai angka terpisah, sehingga jumlah total dikurangi jumlah draf sama dengan jumlah kamar yang dikembalikan `listPublicRooms` dari isi koleksi yang sama. (Keputusan 6)
+- **7.11** **[layar: `room-dashboard`]** THE dashboard SHALL menampilkan jumlah kamar draf sebagai angka terpisah dari jumlah total. (Keputusan 6)
 
-## Requirement 12 — Perintah dev dan uji
+## Requirement 8 — Sesi pengelola
 
-**User story:** Sebagai anggota tim, saya ingin tiap layanan dijalankan dan diuji dengan satu perintah, supaya hasil uji bisa diulang siapa pun.
+**User story:** Sebagai pengelola, saya ingin masuk dengan email dan kata sandi lalu tetap masuk selama seminggu di HP saya, supaya saya bisa memperbarui kamar tanpa masuk berulang kali, dan orang lain tidak bisa membuka halaman pengelola.
 
-Perintah mengikuti `docs/keputusan.md` dan masih berstatus asumsi.
+Kondisi lulus dari Project Plan: baris "Login dan logout pengelola" (kredensial valid berhasil masuk; kredensial salah ditolak; logout mengakhiri sesi sehingga halaman terlindungi tidak bisa dipakai lagi tanpa login).
 
 Acceptance criteria:
 
-- **12.1** WHEN `npm run dev` dijalankan di `web` atau `api`, atau `uvicorn app.main:app --reload` di `ml`, THE layanan SHALL mulai di lokal dan menjawab `GET /health`.
-- **12.2** WHEN `npm run build` dijalankan di `web`, THE perintah SHALL menghasilkan berkas statis yang siap disajikan.
-- **12.3** WHEN `npm test` dijalankan di `web` atau `api`, atau `pytest` di `ml`, THE perintah SHALL menjalankan semua test layanan itu dan selesai dengan kode keluar nol hanya jika semua test lulus.
-- **12.4** IF satu test gagal, THEN THE perintah test SHALL selesai dengan kode keluar bukan nol.
-- **12.5** THE `README.md` di akar repo SHALL menjelaskan cara memasang dependensi, mengisi `.env`, menjalankan migrasi, menjalankan tiap layanan, dan menjalankan test.
-- **12.6** WHEN sebuah task spec ini ditandai selesai, THE acceptance criteria yang dirujuk task itu SHALL punya test otomatis yang lulus atau catatan pemeriksaan manual di `docs/testing/`.
+- **8.1** WHEN aksi tukar token menerima ID token yang sah, dengan waktu login paling lama 5 menit lalu dan claim `admin`, THE `kost-web` SHALL memasang cookie `__session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, berlaku 7 hari) dan mengalihkan ke `/pengelola`.
+- **8.2** IF ID token tidak sah atau kedaluwarsa, THEN THE `kost-web` SHALL menolak dan tidak memasang cookie.
+- **8.3** IF waktu login pada ID token lebih dari 5 menit lalu, THEN THE `kost-web` SHALL menolak dan tidak memasang cookie.
+- **8.4** IF akun pada ID token tidak punya claim `admin`, THEN THE `kost-web` SHALL menolak dan tidak memasang cookie.
+- **8.5** IF halaman panel diminta tanpa sesi pengelola yang sah, THEN THE `kost-web` SHALL mengalihkan ke `/pengelola/masuk` sebelum membaca data pengelola apa pun.
+- **8.6** WHEN aksi keluar dijalankan, THE `kost-web` SHALL mencabut token pengguna, menghapus cookie `__session`, dan mengalihkan ke `/pengelola/masuk`.
+- **8.7** IF cookie yang dibuat sebelum aksi keluar dipakai lagi, THEN THE `kost-web` SHALL menolaknya.
+- **8.8** THE halaman, aksi panel, dan route handler pengelola SHALL memeriksa sesi lewat satu fungsi `getSession`, yang memverifikasi cookie, memeriksa pencabutan, dan memeriksa claim `admin`, dan yang membedakan tiga hasil: sesi sah, tanpa sesi yang sah, dan sesi tidak bisa diperiksa.
+- **8.9** IF sesi tidak bisa diperiksa saat halaman panel diminta, THEN THE `kost-web` SHALL menjawab dengan status 503 dan halaman gagal berisi pesan untuk mencoba lagi, tanpa membaca data pengelola, tanpa mengalihkan ke `/pengelola/masuk`, dan tanpa menghapus cookie. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. (Keputusan 7)
+- **8.10** WHEN permintaan ke `/pengelola/...` selain `/pengelola/masuk` tiba tanpa cookie `__session`, THE `proxy.ts` SHALL mengalihkannya ke `/pengelola/masuk`.
+- **8.11** THE `proxy.ts` SHALL tidak dipasang pada path `/api/...`, dan pemeriksaan di `proxy.ts` SHALL tidak menggantikan pemeriksaan 8.5.
+- **8.12** **[layar: `admin-auth`]** IF email atau kata sandi salah, THEN THE form masuk SHALL menampilkan pesan gagal yang jelas, dan tidak ada cookie yang terpasang.
+- **8.13** **[layar: `admin-auth`]** THE form masuk SHALL menyimpan status login Firebase hanya di memori dan membuangnya setelah cookie terpasang.
+- **8.14** **[nyata]** IF ID token atau cookie sesi bertanda tangan palsu atau tanpa tanda tangan, THEN THE `kost-web` SHALL menolaknya.
+- **8.15** **[nyata]** IF klien mencoba mendaftarkan akun baru lewat Firebase Authentication, THEN THE proyek SHALL menolaknya. Cara mematikan pendaftaran **[belum terverifikasi]**.
+- **8.16** IF Firebase Authentication tidak terjangkau saat aksi tukar token dijalankan, THEN THE `kost-web` SHALL mengembalikan hasil gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan pesan untuk mencoba lagi, dan tidak memasang cookie. **[turunan]**
+
+## Requirement 9 — `adminAction()` dan `requireAdminRequest()`
+
+**User story:** Sebagai pemilik repo, saya ingin setiap aksi dan route pengelola melewati satu pemeriksaan yang sama dan dijaga test, supaya tidak ada aksi baru yang lupa diperiksa.
+
+Kondisi lulus dari Project Plan: baris "Login dan logout pengelola" (pengunjung tidak dapat mengakses endpoint pengelolaan tanpa autentikasi) dan baris "Login, logout dan hak akses" (akses admin tanpa sesi ditolak). Di repo ini "endpoint pengelolaan" berarti aksi panel dan route handler pengelola.
+
+Acceptance criteria:
+
+- **9.1** THE setiap ekspor dari berkas `actions.ts` di bawah `web/app/pengelola/(panel)/` SHALL merupakan hasil `adminAction()`, termasuk aksi keluar. Pola mengekspor hasil pembungkus dari berkas `'use server'` **[belum terverifikasi]**.
+- **9.2** THE direktif `'use server'` SHALL hanya ada di berkas `actions.ts` di bawah `web/app/pengelola/(panel)/` dan di `web/app/pengelola/masuk/actions.ts`. **[turunan]**
+- **9.3** IF sebuah aksi panel dipanggil tanpa cookie sesi, THEN THE `adminAction()` SHALL mengembalikan hasil gagal dengan `code` bernilai `UNAUTHENTICATED`, tidak menjalankan `handler`, dan tidak membaca atau menulis Firestore maupun Storage.
+- **9.4** IF sebuah aksi panel dipanggil dengan cookie yang tidak sah atau sudah dicabut, THEN THE `adminAction()` SHALL berperilaku seperti 9.3 dan menghapus cookie itu.
+- **9.5** IF sebuah aksi panel dipanggil dengan sesi akun tanpa claim `admin`, THEN THE `adminAction()` SHALL berperilaku seperti 9.3.
+- **9.6** IF masukan aksi gagal divalidasi skema Zod, THEN THE `adminAction()` SHALL mengembalikan `VALIDATION_ERROR` dengan kesalahan per kolom dan tidak menjalankan `handler`.
+- **9.7** WHEN `handler` selesai dengan berhasil, THE `adminAction()` SHALL memanggil fungsi `revalidate` dan mengembalikan hasil berhasil beserta datanya.
+- **9.8** IF `handler` melempar kesalahan tak terduga, THEN THE `adminAction()` SHALL mengembalikan `INTERNAL_ERROR` dengan `message` berbahasa Indonesia, tanpa stack trace, token, atau isi cookie.
+- **9.9** THE hasil setiap aksi panel SHALL berbentuk sama: berhasil dengan data, atau gagal dengan `code` dari `docs/api-contract.md` bagian 1.3, `message` berbahasa Indonesia, dan kesalahan per kolom bila ada.
+- **9.10** WHEN `npm test` dijalankan, THE test SHALL memuat setiap berkas `actions.ts` panel dan memanggil setiap ekspornya dalam tiga keadaan (tanpa cookie, dengan cookie tidak sah, dan dengan akun tanpa claim `admin`), dan SHALL lulus hanya bila setiap panggilan mengembalikan `UNAUTHENTICATED` dan isi Firestore serta Storage di emulator tidak berubah.
+- **9.11** IF ada ekspor `actions.ts` panel yang bukan hasil `adminAction()`, atau ada direktif `'use server'` di luar dua tempat pada 9.2, THEN THE test SHALL gagal.
+- **9.12** WHEN sebuah aksi baru ditambahkan ke berkas `actions.ts` panel, THE test pada 9.10 SHALL ikut mengujinya tanpa perubahan pada test.
+- **9.13** IF route handler pengelola menerima permintaan tanpa header `Origin`, atau dengan header `Origin` yang tidak cocok dengan host, THEN THE `requireAdminRequest()` SHALL menjawab 403 `FORBIDDEN` sebelum memeriksa sesi. (Keputusan 8)
+- **9.14** IF route handler pengelola menerima permintaan tanpa sesi pengelola yang sah, THEN THE `requireAdminRequest()` SHALL menjawab 401 `UNAUTHENTICATED`, dan tidak ada data yang berubah.
+- **9.15** IF sesi tidak bisa diperiksa saat sebuah aksi panel dipanggil, THEN THE `adminAction()` SHALL mengembalikan hasil gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan `message` untuk mencoba lagi, tidak menjalankan `handler`, tidak membaca atau menulis Firestore maupun Storage, dan tidak menghapus cookie. (Keputusan 7)
+- **9.16** IF sesi tidak bisa diperiksa saat route handler pengelola dipanggil, THEN THE `requireAdminRequest()` SHALL menjawab 503 `SERVICE_UNAVAILABLE` dengan `message` untuk mencoba lagi, dan tidak ada data yang berubah. (Keputusan 7)
+
+## Requirement 10 — Skrip akun pengelola
+
+**User story:** Sebagai pemilik proyek, saya ingin membuat akun pengelola dan memberi claim admin lewat satu skrip, supaya tidak ada pintu pendaftaran di aplikasi dan tidak ada kredensial yang tertulis di repo.
+
+Acceptance criteria:
+
+- **10.1** WHEN `npm run create-admin` dijalankan dan email yang diketik belum punya akun, THE skrip SHALL membuat akun tanpa kata sandi, memasang claim `admin`, dan mencetak tautan atur kata sandi ke terminal. **[turunan]**
+- **10.2** WHEN email yang diketik sudah punya akun, THE skrip SHALL memasang claim `admin` pada akun itu tanpa membuat akun kedua.
+- **10.3** THE skrip SHALL menerima email hanya lewat ketikan saat berjalan, tidak lewat argumen perintah. **[turunan]**
+- **10.4** THE skrip SHALL tidak menulis email, kata sandi, atau tautan ke berkas atau log.
+- **10.5** WHEN skrip dijalankan, THE skrip SHALL menampilkan proyek yang dituju dan meminta konfirmasi sebelum menulis.
+- **10.6** IF konfirmasi ditolak atau email tidak berformat sah, THEN THE skrip SHALL berhenti tanpa mengubah apa pun.
+- **10.7** WHILE variabel emulator terpasang, THE skrip SHALL menulis ke emulator dan menyatakannya di layar.
+- **10.8** THE `kost-web` SHALL tidak menyediakan halaman, aksi, atau route yang membuat akun atau memasang claim `admin`.
+- **10.9** **[nyata]** WHEN skrip dijalankan terhadap proyek sungguhan dengan kredensial Google milik pemilik proyek, THE akun yang dibuat SHALL bisa mengatur kata sandi lewat tautan itu lalu masuk di `/pengelola/masuk`, tanpa berkas kunci service account.
+
+## Requirement 11 — Unggah foto
+
+**User story:** Sebagai pengelola, saya ingin mengunggah foto kamar dari HP dan langsung tahu bila fotonya ditolak, supaya katalog hanya berisi foto yang layak tampil.
+
+Kondisi lulus dari Project Plan: baris "Pengelolaan data dan foto kamar" (format foto tidak valid ditolak), baris "Pengelolaan data dan foto" di rencana pengujian (foto dengan format atau ukuran yang tidak sesuai ditolak; sistem menjelaskan apa yang harus diperbaiki), dan baris risiko hosting (batas ukuran unggahan).
+
+Acceptance criteria:
+
+- **11.1** WHEN `POST /api/admin/rooms/{code}/photos` menerima satu berkas JPEG, PNG, atau WebP paling besar 5 MB untuk kamar yang ada dan punya kurang dari 8 foto, dengan sesi pengelola yang sah, THE route SHALL menjawab 201 dengan `id`, `alt_text`, `width`, `height`, `created_at`, dan `urls` sesuai `docs/api-contract.md` bagian 3.1.
+- **11.2** THE route SHALL memeriksa dalam urutan: `Origin`, sesi dan claim admin, kamar, ukuran, format, jumlah foto; permintaan yang gagal di lebih dari satu pemeriksaan SHALL mendapat error dari pemeriksaan yang paling awal.
+- **11.3** IF berkas lebih dari 5 MB, THEN THE route SHALL menjawab 413 `PAYLOAD_TOO_LARGE` dengan pesan yang menyebut batas ukuran, dan menghentikan penerimaan begitu batas terlewati, walaupun header ukuran menyatakan lebih kecil.
+- **11.4** IF isi berkas bukan JPEG, PNG, atau WebP, apa pun ekstensi dan `Content-Type` yang dikirim, THEN THE route SHALL menjawab 415 `UNSUPPORTED_MEDIA_TYPE` dengan pesan yang menyebut format yang diterima.
+- **11.5** IF kamar sudah punya 8 foto, THEN THE route SHALL menjawab 409 `PHOTO_LIMIT_REACHED` dengan pesan yang menyebut batas jumlah.
+- **11.6** WHEN dua unggahan untuk kamar yang punya 7 foto tiba bersamaan, THE route SHALL menyimpan paling banyak satu, sehingga jumlah foto kamar itu tidak lebih dari 8.
+- **11.7** IF bagian `file` tidak ada atau `alt_text` lebih dari 150 karakter, THEN THE route SHALL menjawab 422 `VALIDATION_ERROR`.
+- **11.8** IF body bukan multipart yang sah, THEN THE route SHALL menjawab 400 `BAD_REQUEST`.
+- **11.9** IF kode kamar tidak dikenal, THEN THE route SHALL menjawab 404 `NOT_FOUND`.
+- **11.10** WHEN sebuah foto diterima, THE modul `photos` SHALL memperbaiki orientasi, membuang metadata EXIF, dan menyimpan tiga turunan: `thumb.webp` dengan lebar paling besar 480 px, `large.webp` dengan lebar paling besar 1280 px, dan `og.jpg` berukuran 1200 × 630 px.
+- **11.11** THE modul `photos` SHALL tidak menyimpan berkas asli, dan SHALL mengolah foto di memori tanpa menulis ke disk.
+- **11.12** WHEN turunan tersimpan, THE route SHALL menambahkan entri foto dengan ID acak ke dokumen kamar dalam transaksi yang memeriksa batas 8.
+- **11.13** IF unggahan ditolak pada pemeriksaan mana pun, THEN THE Storage SHALL tidak memuat objek baru dan dokumen kamar SHALL tidak berubah.
+- **11.14** IF penulisan ke Firestore gagal setelah objek tersimpan, THEN THE route SHALL mencoba menghapus objek itu dan menjawab dengan error.
+- **11.15** IF Cloud Storage gagal, THEN THE route SHALL menjawab 502 `UPSTREAM_ERROR`, dan data kamar SHALL tetap bisa dibaca dan diubah.
+- **11.16** WHEN unggahan berhasil, THE route SHALL memanggil fungsi `revalidate` yang sama dengan aksi panel.
+- **11.17** THE `kost-web` SHALL tidak menyediakan Server Action yang menerima berkas foto.
+- **11.18** **[layar: `room-management`]** WHEN pengelola memilih foto, THE form unggah SHALL memperkecilnya di browser sampai sisi terpanjang paling besar 1600 px dan mengodekannya ulang sebagai JPEG sebelum mengirim. **[turunan]**
+- **11.19** **[layar: `room-management`]** IF browser tidak bisa membaca berkas yang dipilih, THEN THE form unggah SHALL menampilkan pesan dan tidak mengirim apa pun.
+- **11.20** **[layar: `room-management`]** THE form unggah SHALL menampilkan status memuat, berhasil, dan gagal, dan pada status gagal SHALL menampilkan `message` dari server.
+- **11.21** **[nyata]** WHEN foto 5 MB diunggah ke `kost-web` di Cloud Run dengan memori 1 GiB, THE `kost-web` SHALL menyelesaikan olah foto tanpa kehabisan memori. Batas body route handler di Next.js 16.4 **[belum terverifikasi]**.
+
+## Requirement 12 — Route `/foto/...`
+
+**User story:** Sebagai pengelola, saya ingin foto kamar yang belum saya setujui tidak bisa dibuka orang lain, supaya foto draf tidak tersebar sebelum kamarnya tampil di katalog.
+
+Acceptance criteria:
+
+- **12.1** WHEN `GET /foto/{code}/{photo_id}/{file}` diminta untuk kamar publik, dengan `photo_id` yang terdaftar di kamar itu dan `file` bernilai `thumb.webp`, `large.webp`, atau `og.jpg`, THE route SHALL menjawab 200 dengan isi berkas, `Content-Type` yang sesuai, dan `Cache-Control: public` berumur panjang.
+- **12.2** WHEN foto kamar draf atau tidak aktif diminta dengan sesi pengelola yang sah, THE route SHALL menjawab 200 dengan `Cache-Control: private, no-store`.
+- **12.3** IF foto kamar draf atau tidak aktif diminta tanpa sesi pengelola yang sah, THEN THE route SHALL menjawab 404 `NOT_FOUND` tanpa mengirim isi berkas.
+- **12.4** IF path tidak sesuai pola, kode kamar tidak dikenal, `photo_id` tidak terdaftar di kamar itu, atau `file` di luar tiga nama pada 12.1, THEN THE route SHALL menjawab 404 `NOT_FOUND` dengan status dan body yang sama dengan 12.3.
+- **12.5** WHEN kamar yang diminta adalah kamar publik, THE route SHALL menjawab tanpa memanggil Firebase Authentication.
+- **12.6** WHEN sebuah kamar publik diubah menjadi draf atau dinonaktifkan, THE route SHALL menjawab permintaan berikutnya tanpa sesi untuk foto kamar itu dengan 404.
+- **12.7** IF Cloud Storage gagal, THEN THE route SHALL menjawab 502 `UPSTREAM_ERROR`; IF Firestore tidak terjangkau, THEN THE route SHALL menjawab 503 `SERVICE_UNAVAILABLE`.
+- **12.8** THE route SHALL membaca "kamar terverifikasi" sebagai kamar publik: aktif dan `verified`. **[turunan]**
+- **12.9** IF foto kamar draf atau tidak aktif diminta dengan cookie `__session` dan sesi tidak bisa diperiksa, THEN THE route SHALL menjawab 404 `NOT_FOUND` dengan status dan body yang sama dengan 12.3. **[turunan]**
+
+## Requirement 13 — Batas `POST /api/chat`
+
+**User story:** Sebagai pemilik repo, saya ingin chatbot dibatasi per pengunjung dan per hari, supaya biaya Gemini terkendali, dan pengunjung yang terkena batas tahu apa yang terjadi dan ke mana harus bertanya.
+
+Kondisi lulus dari Project Plan: baris risiko hosting (batas jumlah permintaan diuji) dan baris "Chatbot FAQ generatif" (gangguan menghasilkan respons fallback dan arahan kepada pengelola).
+
+Acceptance criteria:
+
+- **13.1** IF body bukan JSON yang sah, THEN THE `POST /api/chat` SHALL menjawab 400 `BAD_REQUEST`.
+- **13.2** IF `message` kosong setelah spasi tepi dibuang, atau lebih dari 500 karakter, THEN THE `POST /api/chat` SHALL menjawab 422 `VALIDATION_ERROR` dengan entri `details` untuk `message`; pesan tepat 500 karakter SHALL diterima.
+- **13.3** IF `history` memuat lebih dari 6 entri, entri dengan `role` di luar `user` dan `assistant`, atau `content` lebih dari 500 karakter, atau body memuat field yang tidak dikenal, THEN THE `POST /api/chat` SHALL menjawab 422 `VALIDATION_ERROR`.
+- **13.4** WHEN request tidak membawa cookie `visitor`, atau isinya bukan UUID versi 4 berhuruf kecil, THE `POST /api/chat` SHALL membuat UUID versi 4 baru dan memasangnya sebagai cookie `visitor` dengan `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api/chat`, berumur 24 jam. **[turunan]** (Keputusan 9)
+- **13.5** WHEN request lolos validasi dan kedua batas belum tercapai, THE `POST /api/chat` SHALL menambah penghitung `chatQuotaDays/{tanggal}` dan `chatVisitorQuotas/{visitorId}_{tanggal}` dalam satu transaksi sebelum memanggil `kost-ml`.
+- **13.6** IF seorang pengunjung sudah mengirim 20 pesan pada hari WIB itu, THEN THE `POST /api/chat` SHALL menjawab pesan berikutnya dengan 429 `RATE_LIMITED`. **[turunan]**
+- **13.7** IF semua pengunjung bersama-sama sudah mengirim 500 pesan pada hari WIB itu, THEN THE `POST /api/chat` SHALL menjawab pesan berikutnya dengan 429 `CHAT_DAILY_LIMIT_REACHED`. **[turunan]**
+- **13.8** WHEN menjawab 429, THE `POST /api/chat` SHALL mengirim `message` yang menyebut batas mana yang tercapai, kapan bisa mencoba lagi, dan arahan ke tombol WhatsApp pengelola.
+- **13.9** IF request ditolak karena batas, THEN THE `POST /api/chat` SHALL tidak memanggil `kost-ml` dan tidak menambah penghitung.
+- **13.10** THE `POST /api/chat` SHALL menghitung setiap request yang lolos validasi, termasuk yang dijawab dengan jawaban cadangan, dan tidak menghitung request yang gagal validasi.
+- **13.11** WHEN beberapa request dari satu pengunjung tiba bersamaan, THE `POST /api/chat` SHALL memanggil `kost-ml` paling banyak 20 kali untuk pengunjung itu dan paling banyak 500 kali untuk semua pengunjung dalam satu hari WIB.
+- **13.12** WHEN hari WIB berganti, THE `POST /api/chat` SHALL menghitung dari nol untuk hari yang baru.
+- **13.13** IF Firestore tidak terjangkau, THEN THE `POST /api/chat` SHALL tidak memanggil `kost-ml` dan menjawab 200 dengan `reply_type` bernilai `fallback` dan `fallback_reason` bernilai `no_data`.
+- **13.14** WHEN memanggil `kost-ml`, THE `kost-web` SHALL mengirim hanya fakta kamar publik yang `dataSource`-nya bukan `simulated`, tanpa data pengelola, kamar draf, pengenal pengunjung, atau data pribadi.
+- **13.15** THE `kost-web` SHALL menyimpan untuk batas chat hanya ID acak, tanggal, jumlah pesan, dan waktu, tanpa alamat IP, user agent, atau isi pesan, dan SHALL tidak menyimpan percakapan.
+- **13.16** **[layar: `model-service-chatbot`]** WHEN widget chat menerima 429, THE widget SHALL menampilkan `message` dari server dan tetap menyediakan jalan ke tombol WhatsApp.
+- **13.17** IF batas per pengunjung dan batas harian semua pengunjung sama-sama tercapai, THEN THE `POST /api/chat` SHALL menjawab 429 `CHAT_DAILY_LIMIT_REACHED`, bukan `RATE_LIMITED`. (Keputusan 10)
+
+## Requirement 14 — Pemanasan dan klien `kost-ml`
+
+**User story:** Sebagai calon penghuni, saya ingin katalog tetap berjalan dan chatbot tetap menjawab sesuatu saat layanan model bermasalah, supaya saya selalu punya jalan untuk bertanya ke pengelola.
+
+Kondisi lulus dari Project Plan: baris "Chatbot FAQ generatif" (gangguan API menghasilkan respons fallback dan arahan kepada pengelola) dan baris "Porsi AI" di `docs/keputusan.md` (katalog tetap berjalan tanpa layanan model).
+
+Acceptance criteria:
+
+- **14.1** WHEN `POST /api/chat/warmup` diterima, THE `kost-web` SHALL memanggil `GET /health` milik `kost-ml` dengan batas waktu pendek dan menjawab 204 tanpa body.
+- **14.2** IF `kost-ml` tidak terjangkau, menolak, atau lambat, atau `ML_BASE_URL` kosong, THEN THE `POST /api/chat/warmup` SHALL tetap menjawab 204.
+- **14.3** THE `POST /api/chat/warmup` SHALL tidak membaca Firestore, tidak memanggil Gemini, dan tidak mengubah penghitung batas chat.
+- **14.4** IF `kost-ml` tidak terjangkau, menolak panggilan, melewati `ML_TIMEOUT_SECONDS`, atau memberi jawaban apa pun selain 2xx yang bentuknya dikenal, THEN THE `POST /api/chat` SHALL menjawab 200 dengan `reply_type` bernilai `fallback`, `fallback_reason` bernilai `ml_unavailable`, `intent` bernilai `null`, dan `suggest_contact` bernilai `true`.
+- **14.5** WHILE `ML_BASE_URL` kosong, THE `POST /api/chat` SHALL menjawab seperti 14.4 tanpa mencoba sambungan jaringan. (Keputusan 11)
+- **14.6** WHEN `ML_BASE_URL` memakai HTTPS, THE `ml-client` SHALL menyertakan header `Authorization: Bearer <ID token>` dengan audience URL `kost-ml`; WHEN `ML_BASE_URL` tidak memakai HTTPS, THE `ml-client` SHALL tidak menyertakan token.
+- **14.7** WHEN mengirim fakta kamar ke `kost-ml`, THE `ml-client` SHALL memetakan field `camelCase` ke `snake_case` sesuai `docs/api-contract.md` bagian 4.4.
+- **14.8** THE batas waktu `kost-web` menunggu `kost-ml` SHALL lebih panjang daripada batas waktu `kost-ml` menunggu Gemini. (Keputusan 12)
+- **14.9** THE katalog, halaman pengelola, dan dashboard SHALL tidak memanggil `kost-ml`.
+- **14.10** WHILE `kost-ml` atau Gemini mati, THE katalog, halaman pengelola, dashboard, tombol WhatsApp, dan route foto SHALL tetap berfungsi.
+- **14.11** THE kode `kost-ml` SHALL tidak memeriksa token bersama atau header token layanan.
+- **14.12** **[layar: `model-service-chatbot`]** WHEN widget chat dibuka, THE widget SHALL mengirim `POST /api/chat/warmup` satu kali tanpa menunggu jawabannya.
+- **14.13** **[nyata]** IF pemanggil selain service account `kost-web` memanggil `kost-ml` di Cloud Run, THEN THE Cloud Run SHALL menolaknya, dan WHEN `kost-web` memanggil dengan ID token-nya, THE `kost-ml` SHALL melayaninya. Kode status penolakan **[belum terverifikasi]**.
+- **14.14** **[nyata]** WHEN pemanasan dikirim saat `kost-ml` tidak punya instans hidup, THE `kost-ml` SHALL menghidupkan instans.
+- **14.15** **[nyata]** IF Gemini di Vertex AI melewati batas waktu, kehabisan kuota, atau error, THEN THE batas waktu berjenjang SHALL membuat gangguan itu berakhir sebagai jawaban cadangan dari `kost-ml`, bukan batas waktu di `kost-web`. Tidak ada emulator Vertex AI; di test Gemini diganti tiruan.
+- **14.16** WHILE `ML_TIMEOUT_SECONDS` kosong, THE `kost-web` SHALL memakai batas waktu 15 detik, dan WHILE `GEMINI_TIMEOUT_SECONDS` kosong, THE `kost-ml` SHALL memakai batas waktu 10 detik. **[turunan]** (Keputusan 12)
+- **14.17** **[nyata]** WHEN `kost-ml` sudah di-deploy, THE nilai bawaan pada 14.16 SHALL diukur ulang terhadap waktu jawab `kost-ml` dan Gemini sungguhan, dan hasil pengukuran beserta nilai yang dipakai SHALL dicatat di `docs/testing/`. (Keputusan 12)
+
+## Requirement 15 — Pencatatan klik WhatsApp
+
+**User story:** Sebagai pemilik, saya ingin tahu kamar mana yang paling sering ditanyakan lewat WhatsApp, tanpa menyimpan data pengunjung dan tanpa mengganggu tombol WhatsApp.
+
+Kondisi lulus dari Project Plan: baris "Tombol WhatsApp" (tombol membuka nomor pengelola dengan pesan template berisi kode dan tipe kamar; pesan bisa diedit) dan baris "WhatsApp dan lokasi" (pesan tidak terkirim otomatis). Pencatatan klik di Project Plan berstatus tambahan; di repo ini wajib (lihat `docs/keputusan.md`).
+
+Acceptance criteria:
+
+- **15.1** WHEN `POST /api/whatsapp-clicks` menerima `room_code` kamar publik, tanpa sesi pengelola yang sah, dan header `Origin` tidak ada atau cocok dengan host, THE route SHALL menambah `counts.{kode}` pada dokumen `whatsappClickDays/{tanggal WIB}` dengan penambahan atomik dan mengisi `updatedAt`.
+- **15.2** THE route SHALL selalu menjawab 204 tanpa body, dengan jawaban yang sama baik klik dihitung maupun tidak.
+- **15.3** IF body tidak sah, THEN THE route SHALL tidak menghitung klik.
+- **15.4** IF `room_code` tidak dikenal, atau merujuk kamar draf atau tidak aktif, THEN THE route SHALL tidak menghitung klik.
+- **15.5** IF request membawa sesi pengelola yang sah, THEN THE route SHALL tidak menghitung klik.
+- **15.6** IF header `Origin` ada dan tidak cocok dengan host, THEN THE route SHALL tidak menghitung klik.
+- **15.7** IF Firestore tidak terjangkau, THEN THE route SHALL tetap menjawab 204.
+- **15.8** WHEN N klik yang sah untuk satu kamar tiba pada satu hari WIB, termasuk yang bersamaan dan yang berulang dari pengunjung yang sama, THE hitungan kamar itu pada hari itu SHALL bertambah tepat N. **[turunan]**
+- **15.9** THE dokumen `whatsappClickDays` SHALL hanya memuat `counts` dan `updatedAt`, tanpa alamat IP, user agent, cookie, atau pengenal pengunjung.
+- **15.10** THE `kost-web` SHALL tidak mengubah atau menghapus dokumen klik untuk hari yang sudah lewat.
+- **15.11** THE `kost-web` dan `kost-ml` SHALL tidak menyediakan endpoint yang mengirim pesan WhatsApp.
+- **15.12** **[layar: `public-catalog`]** THE tombol WhatsApp SHALL berupa tautan biasa ke percakapan dengan nomor dari `WHATSAPP_NUMBER` dan pesan template berisi kode dan tipe kamar, yang masih bisa diedit dan tidak terkirim otomatis.
+- **15.13** **[layar: `public-catalog`]** WHEN tombol WhatsApp ditekan, THE halaman SHALL mengirim `POST /api/whatsapp-clicks` dengan `navigator.sendBeacon` tanpa menunggu jawabannya. **[turunan]**
+- **15.14** **[layar: `public-catalog`]** IF pencatatan gagal atau JavaScript mati, THEN THE tombol WhatsApp SHALL tetap membuka percakapan.
+- **15.15** IF request membawa cookie `__session` dan sesi tidak bisa diperiksa, THEN THE route SHALL tidak menghitung klik dan tetap menjawab 204. **[turunan]**
+
+## Requirement 16 — "Paling banyak ditanyakan"
+
+**User story:** Sebagai calon penghuni, saya ingin melihat kamar yang paling sering ditanyakan beserta asal angkanya, supaya saya tidak mengira angka itu jumlah penyewaan.
+
+Kondisi lulus dari Project Plan: baris "Kamar paling diminati" di rencana pengujian (urutan, pembaruan, kondisi data kosong, penanganan nilai seri; jumlah klik tidak disebut sebagai jumlah penyewaan). Indikator "Kamar paling diminati" di Project Plan menuntut data acuan yang disetujui pengelola dan **tidak diklaim terpenuhi** oleh requirement ini (lihat `docs/keputusan.md`, "Akibat untuk pelaporan").
+
+Acceptance criteria:
+
+- **16.1** WHEN `getMostAskedRooms` dipanggil, THE modul `whatsapp-clicks` SHALL membaca dokumen klik dalam jendela 30 hari dan menjumlahkannya per kamar.
+- **16.2** THE `getMostAskedRooms` SHALL hanya memasukkan kamar publik; klik milik kamar yang kini draf atau tidak aktif SHALL tidak tampil.
+- **16.3** THE `getMostAskedRooms` SHALL mengembalikan paling banyak tiga kamar **[turunan]**, terurut dari jumlah terbesar, dan SHALL tidak mengembalikan kamar dengan nol klik dalam jendela 30 hari. (Keputusan 13)
+- **16.4** WHEN dua kamar punya jumlah klik yang sama, THE `getMostAskedRooms` SHALL memberi keduanya peringkat yang sama dan mengurutkannya menurut kode kamar dari yang paling awal. (Keputusan 13)
+- **16.5** THE `getMostAskedRooms` SHALL mengembalikan jumlah klik tiap kamar, tanggal awal dan akhir periode, dan keterangan sumber.
+- **16.6** IF tidak ada klik dalam jendela 30 hari, THEN THE `getMostAskedRooms` SHALL mengembalikan daftar kosong dengan periode yang sama. (Keputusan 13)
+- **16.7** WHEN klik baru tercatat, THE `getMostAskedRooms` SHALL memperhitungkannya pada pemanggilan berikutnya, dan setiap angka yang dikembalikan SHALL bisa dihitung ulang dari dokumen harian.
+- **16.8** WHEN sebuah hari keluar dari jendela 30 hari, THE `getMostAskedRooms` SHALL tidak lagi menghitung klik hari itu.
+- **16.9** THE `getMostAskedRooms` SHALL tidak memakai hasil clustering, data simulasi, atau jumlah kamar tersedia sebagai dasar urutan.
+- **16.10** **[layar: `popular-rooms`]** THE bagian itu SHALL berjudul "Paling banyak ditanyakan" dan selalu menampilkan keterangan sumber (jumlah klik tombol WhatsApp di katalog ini) dan periodenya.
+- **16.11** **[layar: `popular-rooms`]** THE bagian itu SHALL tidak menyebut jumlah klik sebagai jumlah penyewaan, peminat, kamar terlaris, atau kamar paling diminati.
+- **16.12** **[layar: `popular-rooms`]** IF daftar kosong, THEN THE bagian itu SHALL menampilkan keterangan bahwa belum ada data klik untuk periode itu. (Keputusan 13)
+- **16.13** IF lebih dari tiga kamar memenuhi syarat karena jumlah klik yang seri, THEN THE `getMostAskedRooms` SHALL tetap mengembalikan tiga kamar: yang jumlah kliknya lebih besar lebih dulu, lalu di antara yang seri yang kode kamarnya lebih awal. (Keputusan 13)
+
+## Requirement 17 — Pembaruan langsung setelah simpan
+
+**User story:** Sebagai pengelola, saya ingin perubahan yang saya simpan langsung terlihat di katalog, supaya calon penghuni tidak melihat data lama.
+
+Kondisi lulus dari Project Plan: baris "Pengelolaan data dan foto kamar" (perubahan langsung tercermin pada katalog setelah dimuat ulang) dan baris "Pengelolaan data dan foto" di rencana pengujian (data tetap ada setelah halaman dimuat ulang).
+
+Acceptance criteria:
+
+- **17.1** WHEN aksi simpan atau unggah foto berhasil, THE fungsi `revalidate` SHALL menjalankan `revalidatePath` untuk katalog, halaman kamar yang berubah, dan halaman pengelola.
+- **17.2** WHEN katalog atau halaman kamar diminta setelah aksi simpan berhasil, THE `kost-web` SHALL menampilkan data baru tanpa build ulang.
+- **17.3** WHEN sebuah kamar publik diubah menjadi draf atau dinonaktifkan, THE permintaan berikutnya ke `/kamar/{code}` SHALL dijawab halaman tidak ditemukan, dan katalog SHALL tidak lagi memuat kamar itu.
+- **17.4** THE fungsi baca Firestore SHALL tidak memakai `'use cache'`, dan data kamar SHALL tidak disimpan di cache lintas request.
+- **17.5** THE `next.config.ts` SHALL mengaktifkan `cacheComponents`, dan bagian halaman yang membaca data SHALL berada di dalam batas Suspense dengan tampilan memuat.
+- **17.6** **[nyata]** WHILE `kost-web` berjalan dengan lebih dari satu instans di Cloud Run, THE permintaan setelah aksi simpan SHALL menampilkan data baru dari instans mana pun.
+
+## Requirement 18 — Metadata halaman kamar dan tautan publik
+
+**User story:** Sebagai pengelola, saya ingin tautan kamar yang saya bagikan di WhatsApp menampilkan judul, deskripsi, dan foto kamar itu, supaya calon penghuni tahu isinya sebelum membuka.
+
+Kondisi lulus dari Project Plan: baris "Share Katalog Kost" (setiap kamar punya tautan detail yang bisa dibuka langsung; QR Code mengarah ke halaman tanpa login) dan baris "Share katalog, tautan dan QR Code" (tautan lewat URL publik; pengguna tidak diarahkan ke halaman admin; tautan salah menampilkan pesan yang jelas).
+
+Acceptance criteria:
+
+- **18.1** WHEN `/kamar/{code}` diminta untuk kamar publik, THE HTML awal SHALL memuat judul berisi kode dan tipe kamar diikuti nama kost, deskripsi yang disusun dari fakta kamar, dan gambar pratinjau. (Keputusan 14)
+- **18.2** THE deskripsi pratinjau SHALL tidak memuat status hunian.
+- **18.3** WHEN kamar punya foto, THE gambar pratinjau SHALL berupa URL absolut dari `PUBLIC_BASE_URL` ke turunan `og.jpg` foto pertama; IF kamar belum punya foto, THEN THE gambar pratinjau SHALL memakai gambar cadangan.
+- **18.4** WHILE kamar membawa penanda simulasi, THE deskripsi pratinjau SHALL menyebutnya sebagai simulasi.
+- **18.5** IF `/kamar/{code}` diminta untuk kode yang tidak dikenal, kamar draf, atau kamar tidak aktif, THEN THE `kost-web` SHALL menjawab halaman tidak ditemukan yang sama untuk ketiganya, tanpa metadata kamar.
+- **18.6** WHEN `/kamar/{code}` diminta dengan user agent perayap pratinjau tautan, THE HTML awal SHALL memuat metadata pada 18.1 tanpa menjalankan JavaScript. Perlakuan Next.js terhadap perayap WhatsApp **[belum terverifikasi]**.
+- **18.7** THE metadata dan isi halaman kamar SHALL memakai satu pembacaan Firestore per request.
+- **18.8** THE tautan berbagi, QR Code, dan URL gambar pratinjau SHALL berawalan `PUBLIC_BASE_URL` dan hanya menunjuk path publik, tidak pernah `/pengelola`.
+- **18.9** THE `robots.ts` SHALL melarang perayapan `/pengelola`.
+- **18.10** **[layar: `public-catalog`]** THE halaman tidak ditemukan SHALL menampilkan pesan yang jelas dan tautan kembali ke katalog.
+- **18.11** THE nama kost SHALL berasal dari satu konstanta di modul `site`, bukan dari environment variable, dan dipakai untuk judul halaman dan untuk `site.name` yang dikirim ke `kost-ml`. (Keputusan 14)
+
+## Requirement 19 — Dasar `kost-ml`
+
+**User story:** Sebagai pemilik spec model, saya ingin kerangka `kost-ml` dengan bentuk error dan dokumentasi yang sudah baku, supaya endpoint klasifikasi dan chatbot tinggal ditambahkan.
+
+Kondisi lulus dari Project Plan: baris "REST API model melalui FastAPI" (input tidak valid menghasilkan kode error yang tepat; dokumentasi API bisa dipakai untuk pengujian mandiri). Bagian "endpoint dapat diakses secara online" tidak dipenuhi dalam bentuk yang sama, karena `kost-ml` privat; dokumentasinya `docs/openapi.json`.
+
+Acceptance criteria:
+
+- **19.1** IF isi permintaan ke `kost-ml` gagal divalidasi, atau memuat field yang tidak dikenal, THEN THE `kost-ml` SHALL menjawab 422 `VALIDATION_ERROR` dalam bentuk error kontrak, bukan bentuk bawaan FastAPI.
+- **19.2** IF body permintaan bukan JSON yang sah, THEN THE `kost-ml` SHALL menjawab 400 `BAD_REQUEST` dalam bentuk error kontrak.
+- **19.3** IF terjadi kesalahan tak terduga, THEN THE `kost-ml` SHALL menjawab 500 `INTERNAL_ERROR` tanpa stack trace atau isi pesan pengguna di body.
+- **19.4** IF `kost-ml` menerima permintaan ke path yang belum diimplementasikan, THEN THE `kost-ml` SHALL menjawab 404 `NOT_FOUND` dalam bentuk error kontrak.
+- **19.5** WHEN `python -m app.export_openapi` dijalankan di folder `ml`, THE perintah SHALL menulis `docs/openapi.json` tanpa memanggil Gemini dan tanpa kredensial. **[turunan]**
+- **19.6** IF `docs/openapi.json` berbeda dari skema yang dihasilkan aplikasi, THEN THE `pytest` SHALL gagal.
+- **19.7** THE `kost-ml` SHALL tidak mendaftarkan endpoint prediksi harga, dan THE folder `data` dan `ml` SHALL tidak memuat data dari Mamikost.
+- **19.8** **[nyata]** WHILE `kost-ml` berjalan di Cloud Run, THE `/docs` SHALL tidak terbuka untuk umum, dan pengembang yang diberi izin SHALL bisa membukanya lewat `gcloud run services proxy`.
+
+## Requirement 20 — Container dan dasar deploy
+
+**User story:** Sebagai anggota tim yang men-deploy, saya ingin tiap layanan bisa dibangun menjadi image yang mengikuti aturan Cloud Run, supaya spec `gcp-deployment` tinggal men-deploy.
+
+Kondisi lulus dari Project Plan: baris "Aplikasi web online". Akses lewat URL publik baru bisa dibuktikan di Requirement 22 dan spec 12.
+
+Acceptance criteria:
+
+- **20.1** WHEN image dibangun dari `web/Dockerfile` atau `ml/Dockerfile` tanpa kredensial dan tanpa sambungan ke Firestore, THE proses build SHALL selesai tanpa error.
+- **20.2** WHEN container dijalankan dengan `PORT` berisi sebuah nomor port, THE layanan SHALL mendengarkan `0.0.0.0` pada port itu dan menjawab `GET /health` dari luar container.
+- **20.3** WHEN sebuah halaman dibuka dari container `kost-web`, THE `kost-web` SHALL menyajikan berkas `public` dan `.next/static`.
+- **20.4** THE tiap image SHALL tidak memuat berkas `.env` atau berkas kunci.
+- **20.5** THE image `kost-ml` SHALL memuat isi `ml/artifacts`, dan THE `kost-ml` SHALL tidak mengunduh artefak saat mulai.
+- **20.6** WHEN container `kost-web` dimulai ulang, THE cookie sesi yang masih berlaku SHALL tetap diterima, dan tidak ada data yang hilang karena tersimpan di memori proses atau disk container.
+- **20.7** WHEN foto diunggah ke `kost-web` yang berjalan di container terhadap emulator, THE olah foto SHALL berhasil membuat ketiga turunan.
+- **20.8** **[nyata]** WHILE berjalan di Cloud Run tanpa berkas kunci, THE `kost-web` SHALL bisa membaca dan menulis Firestore dan bucket foto, memverifikasi token dan membuat cookie sesi, serta memanggil `kost-ml`, dan THE `kost-ml` SHALL bisa memanggil Gemini, masing-masing dengan service account sendiri. Peran untuk Firebase Authentication **[belum terverifikasi]**.
+
+## Requirement 21 — Lingkungan lokal dan perintah uji
+
+**User story:** Sebagai anggota tim, saya ingin tiap layanan dijalankan dan diuji dengan satu perintah tanpa menyentuh sumber daya sungguhan, supaya hasil uji bisa diulang siapa pun.
+
+Kondisi lulus dari Project Plan: bagian F, catatan pengujian (fitur, versi, perangkat, langkah, hasil yang diharapkan, hasil aktual, status, bukti).
+
+Acceptance criteria:
+
+- **21.1** WHEN `firebase emulators:start` dijalankan, THE emulator Authentication, Firestore, dan Storage SHALL berjalan dengan project ID berawalan `demo-`.
+- **21.2** WHEN `npm run dev` dijalankan di `web`, atau `uvicorn app.main:app --reload` di `ml`, THE layanan SHALL mulai di lokal pada port selain 8080 dan menjawab `GET /health`.
+- **21.3** WHEN `npm test` atau `npm run test:e2e` dijalankan di `web`, atau `pytest` di `ml`, THE perintah SHALL selesai dengan kode keluar nol hanya jika semua test lulus.
+- **21.4** THE test SHALL membuat akun pengelola di emulator saat disiapkan, mengganti pemanggilan Gemini dengan tiruan, dan berjalan tanpa kredensial Google.
+- **21.5** THE test Playwright spec ini SHALL berjalan pada lebar layar 360 px terhadap hasil build yang dijalankan bersama emulator, dan menguji halaman yang dibuat spec ini: paling sedikit halaman kamar untuk kamar publik dan halaman tidak ditemukan. (Keputusan 15)
+- **21.6** THE `README.md` di akar repo SHALL menjelaskan cara memasang dependensi, menyiapkan `.env`, menjalankan emulator (termasuk kebutuhan Java), menjalankan tiap layanan, menjalankan test, dan menjalankan `npm run create-admin`.
+- **21.7** WHEN sebuah task spec ini ditandai selesai, THE acceptance criteria yang dirujuk task itu SHALL punya test otomatis yang lulus atau catatan pemeriksaan di `docs/testing/`; kriteria **[nyata]** yang belum dibuktikan SHALL dicatat "belum diuji", bukan lulus.
+- **21.8** **[layar: `admin-auth`, `room-management`, `public-catalog`]** THE test Playwright alur utama SHALL berjalan pada lebar layar 360 px dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya. (Keputusan 15)
+
+## Requirement 22 — Uji nyata setelah fondasi
+
+**User story:** Sebagai pemilik repo, saya ingin satu halaman kamar diuji di lingkungan sungguhan sebelum spec lain dimulai, supaya asumsi tentang pratinjau tautan dan Cache Components terbukti atau gugur lebih awal.
+
+Kondisi lulus dari Project Plan: baris "Share katalog, tautan dan QR Code" (tautan dibagikan lewat WhatsApp dan membuka halaman yang benar lewat URL publik).
+
+Semua kriteria di bagian ini **[nyata]**. Task-nya diletakkan sebagai penutup `tasks.md` spec ini **[turunan]**.
+
+Acceptance criteria:
+
+- **22.1** IF pemilik repo belum memberi persetujuan eksplisit untuk deploy, THEN THE task ini SHALL tidak dijalankan dan dicatat "belum diuji".
+- **22.2** WHEN persetujuan diberikan, THE satu halaman `/kamar/{code}` SHALL di-deploy ke Cloud Run dan bisa dibuka dari HP lewat URL publik tanpa login.
+- **22.3** WHEN tautan halaman itu dibagikan di WhatsApp, THE pratinjau SHALL menampilkan judul, deskripsi, dan gambar kamar itu. Pemeriksaan ini dilakukan manusia.
+- **22.4** WHEN data kamar itu diubah di Firestore, THE permintaan berikutnya ke halaman itu SHALL menampilkan data baru, termasuk metadata dari `generateMetadata`, tanpa build ulang dan tanpa deploy ulang.
+- **22.5** WHEN build dan halaman berjalan dengan `cacheComponents` aktif, THE `generateMetadata` yang membaca data saat request SHALL tidak menimbulkan error build atau error saat berjalan. **[belum terverifikasi]**
+- **22.6** WHILE halaman berjalan di Cloud Run, THE `K_SERVICE` SHALL terisi dan tidak ada variabel emulator yang terpasang (3.7).
+- **22.7** WHEN uji selesai, THE hasilnya SHALL dicatat apa adanya di `docs/testing/`, termasuk bila gagal: versi, perangkat, langkah, hasil yang diharapkan, hasil aktual, status, dan bukti.
 
 ## Keterlacakan
 
+Requirement ke design dan sumber lain:
+
 | Requirement | Bagian `design.md` | Sumber lain |
 | --- | --- | --- |
-| 1 | 3, 4 | `CLAUDE.md` bagian 5 |
-| 2 | 7 | `CLAUDE.md` bagian 11 dan 12; Project Plan, risiko hosting publik |
-| 3 | 7, 8, 9, 11.1 nomor 1 | `CLAUDE.md` bagian 7 dan 11 |
-| 4 | 5.7, 5.8 | `CLAUDE.md` bagian 8; Project Plan, baris "Aplikasi web online" |
-| 5 | 5.1 | Project Plan, baris "Pengelolaan data dan foto kamar" dan "Pembaruan ketersediaan kamar" |
-| 6 | 5.2 sampai 5.6 | Project Plan, baris "Kamar paling diminati" di rencana pengujian |
-| 7 | 6 | `docs/api-contract.md`; `CLAUDE.md` bagian 5 |
-| 8 | 9 | `docs/api-contract.md` bagian 1.5 dan 1.6; Project Plan, baris "REST API model melalui FastAPI" |
-| 9 | 3, 6 | `CLAUDE.md` bagian 11; Project Plan, baris "REST API model melalui FastAPI" |
-| 10 | 7 | `CLAUDE.md` bagian 11 |
-| 11 | 8 | `CLAUDE.md` bagian 11 |
-| 12 | 10, 11.1 nomor 13 | `docs/keputusan.md`; Project Plan, bagian F |
+| 1 | Architecture: Kerangka repo; Components: Modul server | `CLAUDE.md` bagian 5 |
+| 2 | Architecture: Dasar deploy (konfigurasi, pemeriksaan saat mulai) | `CLAUDE.md` bagian 11 dan 12 |
+| 3 | Architecture: Dasar deploy (pemeriksaan saat mulai); T1 | `CLAUDE.md` bagian 11 dan 12 |
+| 4 | Components: Peta halaman dan route | Kontrak 2.1 dan 4.2 |
+| 5 | Data Models: Ringkasan koleksi, Security rules, Yang sengaja tidak ada | `CLAUDE.md` bagian 8 |
+| 6 | Data Models: `rooms/{code}`, Penjaga data | `CLAUDE.md` bagian 7 dan 8; Project Plan B dan F |
+| 7 | Data Models: Cara baca, Bentuk publik kamar; Components: Peta halaman; T15 | `CLAUDE.md` bagian 7; Project Plan B dan F |
+| 8 | Components: Alur login pengelola; T16 | Project Plan B dan F |
+| 9 | Components: `adminAction()`; T2 | `CLAUDE.md` bagian 7; kontrak 1.3 |
+| 10 | Components: Skrip akun pengelola; T10 | `CLAUDE.md` bagian 11 |
+| 11 | Components: Unggah foto; Data Models: Foto; T3 | Kontrak 3.1; `CLAUDE.md` bagian 7 |
+| 12 | Components: Route `/foto/...`; T4 | Kontrak 2.5 |
+| 13 | Components: Chat: batas dan pemanasan; T5, T6 | Kontrak 2.2 dan 1.5 |
+| 14 | Components: Chat, Hubungan `kost-web` ke `kost-ml`; T7, T14 | Kontrak 2.3 dan 4.1 |
+| 15 | Components: Klik WhatsApp; Data Models: `whatsappClickDays`; T8 | Kontrak 2.4 |
+| 16 | Components: Klik WhatsApp dan "Paling banyak ditanyakan"; T9, T13 | `CLAUDE.md` bagian 7 dan 9 |
+| 17 | Architecture: Render dan revalidasi | `CLAUDE.md` bagian 7 |
+| 18 | Components: Peta halaman (metadata), Modul server (`site`) | `CLAUDE.md` bagian 7 dan 11 |
+| 19 | Components: Ekspor OpenAPI; T11 | Kontrak 1.3 dan 4.5 |
+| 20 | Architecture: Dasar deploy | `CLAUDE.md` bagian 11 |
+| 21 | Architecture: Pengembangan lokal; Testing Strategy | `docs/keputusan.md` (perintah, asumsi) |
+| 22 | Testing Strategy: Uji nyata setelah fondasi; T12 | `CLAUDE.md` bagian 3 dan 12 |
 
-## Selisih dengan design yang perlu disetujui
+Sifat di `design.md` bagian "Correctness Properties" ke kriteria:
 
-Butir berikut muncul saat kriteria dibuat bisa diuji, dan belum tertulis di `design.md`. Bila disetujui, `design.md` diperbarui sebelum `tasks.md` ditulis.
+| Sifat | Kriteria |
+| --- | --- |
+| P1 Batas server | 1.3, 1.4, 1.5, 1.6, 1.7, 1.12 |
+| P2 Akses pengelola | 8.5, 8.9, 9.3, 9.4, 9.5, 9.10, 9.11, 9.13, 9.14, 9.15, 9.16 |
+| P3 Pembacaan publik | 7.1, 7.2, 7.3 |
+| P4 Keunikan kode | 6.2, 6.4, 6.5 |
+| P5 Validasi sebelum tulis | 6.7, 6.9, 6.10, 6.19, 11.5, 11.6 |
+| P6 Status dan waktu | 6.13, 6.14 |
+| P7 Foto | 12.3, 12.4, 12.9 |
+| P8 Unggahan | 11.10, 11.11, 11.13 |
+| P9 Batas chat | 13.6, 13.7, 13.9, 13.11, 13.17 |
+| P10 Hitungan klik | 15.1, 15.5, 15.8, 15.9, 15.15 |
+| P11 "Paling banyak ditanyakan" | 16.1, 16.2, 16.3, 16.7, 16.13 |
+| P12 Ketahanan | 14.4, 14.9, 14.10 |
+| P13 Pengaman emulator | 3.1, 3.2, 3.3 |
+| P14 Rahasia dan data pribadi | 2.8, 2.9, 2.11, 9.8, 19.3 |
+| P15 Pembaruan langsung | 17.1, 17.2, 17.3 |
+| P16 Tautan publik | 18.3, 18.8 |
 
-1. **Daftar variabel wajib dan opsional** (Requirement 2). Design hanya membagi rahasia dan konfigurasi biasa. Di sini `WHATSAPP_NUMBER`, `KOST_MAP_LAT`, dan `KOST_MAP_LNG` dibuat opsional, karena kontrak mengizinkan nilainya kosong sampai dikonfirmasi pengelola.
-2. **`GEMINI_API_KEY` wajib saat `kost-ml` mulai** (Requirement 2). Akibatnya `kost-ml` tidak bisa dijalankan di lokal tanpa kunci. Pilihan lain: kunci opsional, dan chatbot langsung memakai jawaban cadangan bila kosong.
-3. **`PORT` bawaan 8080** bila tidak diisi (10.3).
-4. **Teks kosong ditolak database** untuk `code` dan `room_type` (5.8).
-5. **Kamar yang masih dirujuk tidak bisa dihapus** dari database (6.3).
-6. **Pemeriksaan token di `kost-ml` berlaku untuk semua path di luar daftar terbuka** (9.1), termasuk path tak dikenal. Jadi path tak dikenal tanpa token dijawab 401, bukan 404.
-7. **Spec ini hanya mendaftarkan `/health`.** Endpoint kontrak lain dijawab 404 sampai spec pemiliknya mengimplementasikan (7.4).
-8. **Uji sistem berkas hanya-baca** sebagai bukti stateless (10.4).
-9. **Skrip akun pengelola awal** dipindahkan ke spec `admin-auth`. Folder `api/db/seeds` tetap dibuat.
+## Kriteria layar yang dikerjakan spec lain
 
-## Baru bisa dibuktikan di spec 12
+Kriteria berikut tidak menjadi syarat selesai spec ini.
 
-- `/health` dan `/api/health` terjangkau dari URL publik Cloud Run.
-- Penerusan `/api` antar dua layanan Cloud Run: header `Host` milik `kost-api` dan HTTPS ke upstream (11.3). Di spec ini hanya diuji secara lokal.
-- Rahasia dibaca dari Secret Manager.
-- Mode pooler Supabase untuk `DATABASE_URL`.
+| Spec | Kriteria |
+| --- | --- |
+| `admin-auth` | 8.12, 8.13, 21.8 |
+| `room-management` | 11.18, 11.19, 11.20, 21.8 |
+| `public-catalog` | 7.9, 15.12, 15.13, 15.14, 18.10, 21.8 |
+| `room-dashboard` | 7.9, 7.11 |
+| `popular-rooms` | 16.10, 16.11, 16.12 |
+| `model-service-chatbot` | 13.16, 14.12 |
+
+## Keputusan atas selisih dengan design
+
+Lima belas butir berikut muncul saat kriteria dibuat bisa diuji dan belum tertulis di `design.md`. Semuanya diputuskan pemilik repo pada 16 November 2026, lalu diterapkan di berkas ini dan di `design.md`. Catatannya ada di `docs/keputusan.md`.
+
+| No | Selisih | Keputusan pemilik repo | Kriteria |
+| --- | --- | --- | --- |
+| 1 | Impor Admin SDK di luar `web/lib/server` | `web/scripts`, `web/tests`, dan `web/e2e` dikecualikan. Syaratnya: kode aplikasi tidak boleh mengimpor apa pun dari ketiga folder itu, dan itu ditegakkan aturan lint. | 1.5, 1.12 |
+| 2 | `kost-ml` saat `GEMINI_MODEL` kosong | Berhenti saat mulai. | 2.3 |
+| 3 | Pengaman emulator di Cloud Run | Tidak diuji di Cloud Run. Buktinya test dengan `K_SERVICE` tiruan dan container lokal. | 3.7 |
+| 4 | Bentuk body `GET /health` milik `kost-web` | Datar, tanpa pembungkus `data`, sebagai pengecualian dari kontrak 1.2. | 4.1 |
+| 5 | Field khusus pengelola | Daftar izin: hanya field yang ditampilkan katalog, ditambah penanda simulasi. | 7.2 |
+| 6 | Kamar draf di ringkasan dashboard | Semua kamar aktif dihitung, termasuk draf. Jumlah kamar draf ditampilkan sebagai angka terpisah, supaya bisa dicocokkan dengan jumlah kamar di katalog. | 7.7, 7.10, 7.11 |
+| 7 | Firebase Authentication tidak terjangkau saat sesi diperiksa | Ditolak dengan 503 dan pesan coba lagi. Tidak diarahkan ke halaman masuk. | 8.8, 8.9, 9.15, 9.16 |
+| 8 | Header `Origin` kosong pada route pengelola | Ditolak 403. | 9.13 |
+| 9 | Pola ID cookie `visitor` | UUID versi 4. | 13.4 |
+| 10 | Kedua batas chat tercapai bersamaan | Batas harian semua pengunjung didahulukan. | 13.17 |
+| 11 | `fallback_reason` saat `ML_BASE_URL` kosong | `ml_unavailable`. | 14.5 |
+| 12 | Nilai bawaan batas waktu | Gemini 10 detik dan `kost-ml` 15 detik, bertanda **[turunan]**. Diukur ulang setelah `kost-ml` di-deploy. | 14.8, 14.16, 14.17 |
+| 13 | Nilai seri di batas tiga kamar | Dipotong tiga kamar menurut kode. Kamar dengan nol klik dalam periode tidak ditampilkan. Bila belum ada klik sama sekali, tampil keterangan bahwa data belum ada. | 16.3, 16.4, 16.6, 16.12, 16.13 |
+| 14 | Sumber nama kost | Konstanta di satu modul server. | 18.1, 18.11 |
+| 15 | Alur utama Playwright | Spec ini menguji halaman yang sudah ada. Alur penuh menjadi kriteria spec 2 sampai 4. | 21.5, 21.8 |
+
+Rincian yang saya turunkan dari keputusan itu. Semuanya asumsi sampai dikonfirmasi pemilik repo:
+
+- **Isi daftar izin bentuk publik** (7.2, keputusan 5). Daftar field-nya saya susun di `design.md` bagian "Bentuk publik kamar" (T15). Layar katalog belum dirancang, jadi daftar itu bisa bertambah lewat perubahan design.
+- **Angka batas waktu** (14.16, keputusan 12). Angka 10 dan 15 detik belum diukur (T14).
+- **Sesi tidak bisa diperiksa di tempat lain.** Keputusan 7 hanya menyebut pemeriksaan sesi pengelola. Saya menambahkan tiga perilaku (T16): aksi tukar token gagal dengan `SERVICE_UNAVAILABLE` (8.16); route foto menjawab 404 untuk kamar yang bukan kamar publik, supaya "tidak ada" dan "tidak boleh" tetap tidak bisa dibedakan (12.9); route klik tidak menghitung klik (15.15).
+- **Status 503 untuk halaman** (8.9). Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. Untuk aksi panel dan route handler, kode `SERVICE_UNAVAILABLE` tidak bergantung pada hal itu.
+- **Akibat keputusan 7 untuk aksi keluar.** Aksi keluar dibungkus `adminAction()`, jadi selama Firebase Authentication tidak terjangkau pengelola tidak bisa keluar (9.15).
+
+## Kontrak yang belum disesuaikan
+
+`docs/api-contract.md` masih v0.4 dan tidak diubah bersama berkas ini, karena perubahan kontrak belum diminta. Lima keputusan belum tertulis di sana. Kontrak harus disesuaikan sebelum task yang mengimplementasikan kriteria terkait dikerjakan.
+
+| Keputusan | Bagian kontrak | Yang perlu ditulis |
+| --- | --- | --- |
+| 4 | 1.2 dan 2.1 | Body `GET /health` milik `kost-web` datar, sebagai pengecualian dari bentuk `{ "data": ... }`. |
+| 7 | 1.3 dan 3.1 | `SERVICE_UNAVAILABLE` juga dipakai saat Firebase Authentication tidak terjangkau ketika sesi diperiksa. |
+| 8 | 1.3 dan 3.1 | `FORBIDDEN` juga untuk permintaan tanpa header `Origin` pada route pengelola. |
+| 9 | 2.2 | Pola cookie `visitor`: UUID versi 4. |
+| 10 | 2.2 | Bila kedua batas tercapai, kodenya `CHAT_DAILY_LIMIT_REACHED`. |
+
+## Belum bisa diuji di emulator
+
+Kriteria bertanda **[nyata]**. Semuanya dicatat "belum diuji" sampai dibuktikan di proyek sungguhan, dan butuh persetujuan eksplisit bila menyangkut deploy.
+
+| Kriteria | Alasan | Dibuktikan di |
+| --- | --- | --- |
+| 3.7 | `K_SERVICE` hanya ada di Cloud Run. Pengaman tidak diuji dengan memasang variabel emulator di sana. | Requirement 22 |
+| 4.7, 14.13, 19.8 | Emulator tidak meniru IAM: penolakan pemanggil tanpa izin, ID token dan audience, serta `/docs` yang tertutup. | Spec 12 |
+| 5.8 | Emulator Storage tidak meniru IAM bucket. | Spec 12 |
+| 8.14 | Emulator Authentication menerima token tanpa tanda tangan. | Spec 12 |
+| 8.15 | Pendaftaran akun adalah pengaturan proyek sungguhan; caranya belum terverifikasi. | Spec 12 |
+| 10.9 | Butuh proyek sungguhan dan kredensial Google pemilik proyek. | Spec 12 |
+| 11.21 | Batas memori 1 GiB hanya berlaku di Cloud Run. | Spec 12 |
+| 14.14 | Cold start dan pemanasan hanya terjadi di Cloud Run. | Spec 12 |
+| 14.15 | Vertex AI tidak punya emulator. | Spec 11 dan 12 |
+| 14.17 | Waktu jawab `kost-ml` dan Gemini sungguhan baru ada setelah deploy. | Spec 11 dan 12 |
+| 17.6 | Lebih dari satu instans hanya ada di Cloud Run. | Spec 12 |
+| 20.8 | Peran service account tidak ditiru emulator. | Spec 12 |
+| 22.1 sampai 22.7 | Butuh deploy, WhatsApp sungguhan, dan pemeriksaan manusia. | Task penutup spec ini |
+
+Catatan:
+
+- Kriteria 8.1 sampai 8.7 bisa diuji di emulator, tetapi hanya membuktikan alurnya, bukan pemeriksaan tanda tangan (8.14).
+- Kriteria 2.2, 3.1, 20.1 sampai 20.7 tidak bergantung pada emulator dan diuji di mesin lokal atau container lokal.
+- Emulator tidak memeriksa indeks Firestore. Tidak ada kriteria di berkas ini yang bergantung pada indeks komposit.
+- Kebijakan kedaluwarsa otomatis untuk `chatVisitorQuotas` tidak punya kriteria di sini; keputusannya ada di spec 12.

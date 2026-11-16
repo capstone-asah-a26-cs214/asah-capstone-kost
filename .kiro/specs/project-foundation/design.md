@@ -1,6 +1,6 @@
 # Design — project-foundation
 
-> **Status:** disetujui pemilik repo, 16 November 2026. Design sebelumnya (React, Express, PostgreSQL di Supabase, tiga layanan) tidak berlaku lagi; isinya ada di commit `41fd504`.
+> **Status:** disetujui pemilik repo, 16 November 2026. Design sebelumnya (React, Express, PostgreSQL di Supabase, tiga layanan) tidak berlaku lagi; isinya ada di commit `41fd504`. Diperbarui 16 November 2026 dengan keputusan pemilik repo atas 15 selisih dari `requirements.md`; daftarnya ada di bagian "Design Decisions".
 >
 > **Catatan urutan:** atas permintaan pemilik repo, design ditulis lebih dulu. Ini menyimpang dari urutan di `CLAUDE.md` bagian 2. `requirements.md` di folder ini ditulis ulang dari design ini.
 >
@@ -210,7 +210,8 @@ Konfigurasi:
 | `kost-ml` | `GEMINI_MODEL` | `PORT`, `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `GEMINI_TIMEOUT_SECONDS` |
 
 - `FIREBASE_WEB_API_KEY` adalah pengenal publik proyek, bukan kunci rahasia. Nilai ini dan `FIREBASE_AUTH_DOMAIN` dibaca server lalu diteruskan ke halaman masuk. Tidak ada variabel `NEXT_PUBLIC_*`, supaya satu image bisa dipakai di semua lingkungan.
-- Bila `ML_BASE_URL` kosong, chatbot langsung memakai jawaban cadangan. Bila `kost-ml` tidak punya kredensial Vertex AI, layanan tetap mulai dan menjawab dengan jawaban cadangan.
+- Bila `ML_BASE_URL` kosong, chatbot langsung memakai jawaban cadangan dengan `fallback_reason` bernilai `ml_unavailable`, tanpa mencoba sambungan. Bila `kost-ml` tidak punya kredensial Vertex AI, layanan tetap mulai dan menjawab dengan jawaban cadangan.
+- Nilai bawaan batas waktu **[turunan]**: `ML_TIMEOUT_SECONDS` 15 detik dan `GEMINI_TIMEOUT_SECONDS` 10 detik. Angka ini belum diukur, dan diukur ulang setelah `kost-ml` di-deploy.
 - Batas chat, batas foto, dan jumlah kamar di "Paling banyak ditanyakan" adalah konstanta di kode, bukan environment variable.
 - Tiap layanan punya `.env.example` yang hanya memuat nama variabel.
 
@@ -221,6 +222,8 @@ Pemeriksaan saat mulai **[turunan]**:
 - Bila `K_SERVICE` terisi (penanda Cloud Run) dan salah satu dari `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST`, atau `FIREBASE_STORAGE_EMULATOR_HOST` terpasang, proses berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabelnya. Alasannya: dengan variabel emulator Auth, Admin SDK menerima token tanpa tanda tangan.
 - Proses dihentikan dengan `process.exit(1)` secara eksplisit. Perilaku server standalone bila `instrumentation.ts` gagal **[belum terverifikasi]**.
 - Modul `config` mengulang pemeriksaan emulator setiap kali dipakai, sebagai lapis kedua.
+- `kost-ml` juga berhenti saat mulai bila `GEMINI_MODEL` kosong, dengan kode keluar bukan nol dan pesan yang menyebut nama variabelnya.
+- Pengaman emulator tidak diuji di Cloud Run, karena mengujinya berarti memasang variabel emulator di sana. Buktinya test dengan `K_SERVICE` tiruan dan container lokal.
 
 ### Pengembangan lokal
 
@@ -262,7 +265,7 @@ Route handler (rinciannya di `docs/api-contract.md`):
 
 | Route | Akses | Kegunaan |
 | --- | --- | --- |
-| `GET /health` | Publik | Pemeriksaan hidup. Tidak menyentuh Firestore, Storage, atau `kost-ml`. |
+| `GET /health` | Publik | Pemeriksaan hidup. Tidak menyentuh Firestore, Storage, atau `kost-ml`. Body datar, tanpa pembungkus `data`. |
 | `POST /api/chat` | Publik, dibatasi | Pertanyaan chatbot. |
 | `POST /api/chat/warmup` | Publik | Pemanasan `kost-ml`. |
 | `POST /api/whatsapp-clicks` | Publik | Mencatat klik tombol WhatsApp. |
@@ -273,7 +276,7 @@ Berkas metadata: `robots.ts` (melarang perayapan `/pengelola`) dan `opengraph-im
 
 Metadata halaman kamar (`generateMetadata` di `/kamar/{code}`):
 
-- Judul: kode dan tipe kamar, diikuti nama kost.
+- Judul: kode dan tipe kamar, diikuti nama kost dari konstanta di modul `site`.
 - Deskripsi: disusun dari fakta kamar. Status hunian tidak dimasukkan, karena aplikasi pesan menyimpan pratinjau dan status cepat berubah.
 - Gambar pratinjau: turunan `og.jpg` foto sampul sebagai URL absolut dari `PUBLIC_BASE_URL`. Bila kamar belum punya foto, dipakai gambar cadangan.
 - Kamar simulasi diberi keterangan simulasi di deskripsi.
@@ -289,8 +292,8 @@ Semua modul di `web/lib/server` ditandai `server-only`, sehingga build gagal bil
 | Modul | Tanggung jawab |
 | --- | --- |
 | `config` | Membaca dan memvalidasi environment variable. Menolak berjalan bila variabel emulator terpasang di Cloud Run. |
-| `firebase` | Inisialisasi Admin SDK dengan Application Default Credentials. Satu-satunya berkas yang mengimpor Admin SDK. |
-| `auth` | `createSession`, `getSession`, `requireAdmin`, `destroySession`. |
+| `firebase` | Inisialisasi Admin SDK dengan Application Default Credentials. Satu-satunya berkas kode aplikasi yang mengimpor Admin SDK. |
+| `auth` | `createSession`, `getSession`, `requireAdmin`, `destroySession`. `getSession` membedakan tiga hasil: sesi sah, tanpa sesi yang sah, dan sesi tidak bisa diperiksa. |
 | `admin-action` | `adminAction()` untuk Server Action dan `requireAdminRequest()` untuk route handler pengelola. Keduanya memakai `getSession` yang sama. |
 | `rooms` | Repository kamar: baca, buat, ubah, ubah status, ringkasan dashboard. Memisahkan bentuk publik dan bentuk pengelola. |
 | `photos` | Validasi dan olah foto, lalu memanggil `storage`. |
@@ -298,7 +301,7 @@ Semua modul di `web/lib/server` ditandai `server-only`, sehingga build gagal bil
 | `whatsapp-clicks` | `recordWhatsappClick` dan `getMostAskedRooms`. |
 | `chat-quota` | Pengenal pengunjung dan penghitung batas chat. |
 | `day` | Tanggal kalender WIB untuk batas harian dan jendela 30 hari. |
-| `site` | Alamat, titik peta, dan nomor WhatsApp dari konfigurasi. |
+| `site` | Alamat, titik peta, dan nomor WhatsApp dari konfigurasi. Nama kost berupa konstanta di modul ini, bukan environment variable. |
 | `ml-client` | Memanggil `kost-ml`: ID token, batas waktu, pemetaan ke `snake_case`, jawaban cadangan, pemanasan. |
 | `revalidate` | Satu fungsi yang dipanggil setiap aksi simpan untuk memperbarui halaman terkait. |
 
@@ -310,7 +313,8 @@ Di luar `web/lib/server`:
 Cara menjaga batas:
 
 - `server-only` di tiap modul server.
-- Aturan lint yang melarang impor Admin SDK dan pustaka Google Cloud di luar `web/lib/server`.
+- Aturan lint yang melarang impor Admin SDK dan pustaka Google Cloud di luar `web/lib/server`, `web/scripts`, `web/tests`, dan `web/e2e`. Tiga folder terakhir tidak pernah ikut ke bundel browser; skrip akun pengelola dan test butuh Admin SDK untuk menulis ke Firebase Authentication dan mengisi emulator.
+- Aturan lint yang melarang kode aplikasi mengimpor apa pun dari `web/scripts`, `web/tests`, dan `web/e2e`. Kode aplikasi berarti `web/app`, `web/components`, `web/lib`, `instrumentation.ts`, `proxy.ts`, dan `next.config.ts`.
 - Security rules tolak-semua sebagai lapis terakhir bila ada kode klien yang mencoba membaca langsung.
 
 ### `adminAction()`
@@ -320,6 +324,7 @@ Semua Server Action pengelola dibungkus satu fungsi.
 - Bentuk: `adminAction(schema, handler)` mengembalikan fungsi async yang diekspor dari `actions.ts`.
 - Urutan kerja: memeriksa cookie sesi, pencabutan, dan claim `admin`; memvalidasi masukan dengan skema Zod; menjalankan `handler`; memanggil `revalidate` bila berhasil.
 - Bila pemeriksaan sesi gagal, `handler` tidak dijalankan, tidak ada data yang dibaca atau ditulis, dan hasilnya gagal dengan `code` bernilai `UNAUTHENTICATED`. Cookie yang tidak sah dihapus.
+- Bila sesi tidak bisa diperiksa karena Firebase Authentication tidak terjangkau, `handler` tidak dijalankan, tidak ada data yang dibaca atau ditulis, cookie tidak dihapus, dan hasilnya gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan pesan untuk mencoba lagi.
 - Hasil selalu satu bentuk: berhasil dengan data, atau gagal dengan `code`, `message` berbahasa Indonesia, dan kesalahan per kolom. Kode gagal memakai daftar di `docs/api-contract.md` bagian 1.3.
 
 Aturan letak **[turunan]**:
@@ -336,7 +341,7 @@ Test yang menjaganya:
 - Test gagal bila ada ekspor yang bukan hasil `adminAction()`, atau ada direktif `'use server'` di luar dua tempat yang diizinkan.
 - Aksi baru dari spec lain ikut teruji tanpa mengubah test, karena test membaca berkasnya sendiri.
 
-Route handler pengelola memakai `requireAdminRequest()`, yang juga memeriksa header `Origin`. Server Action sudah diperiksa `Origin`-nya oleh Next.js; route handler tidak.
+Route handler pengelola memakai `requireAdminRequest()`, yang juga memeriksa header `Origin`. Server Action sudah diperiksa `Origin`-nya oleh Next.js; route handler tidak. Permintaan tanpa header `Origin`, atau dengan `Origin` yang tidak cocok dengan host, dijawab 403 `FORBIDDEN` sebelum sesi diperiksa. Bila sesi tidak bisa diperiksa, jawabannya 503 `SERVICE_UNAVAILABLE`.
 
 ### Alur login pengelola
 
@@ -369,6 +374,7 @@ Rincian:
 - **Penukaran.** Server memverifikasi ID token, menolak token yang login-nya lebih dari 5 menit lalu, dan menolak akun tanpa claim `admin`. Akun tanpa claim tidak pernah mendapat cookie.
 - **Cookie.** Nama `__session`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, masa berlaku 7 hari. Cookie dibuat dan ditandatangani Firebase, jadi tidak ada rahasia sesi yang harus disimpan.
 - **Pemeriksaan.** `getSession` memverifikasi cookie, memeriksa pencabutan, dan memeriksa claim `admin`. Halaman memakainya lewat `requireAdmin()`, Server Action lewat `adminAction()`, dan route handler lewat `requireAdminRequest()`. Pemeriksaan di layout atau di `proxy.ts` tidak dianggap cukup.
+- **Sesi tidak bisa diperiksa.** Bila Firebase Authentication tidak terjangkau, `getSession` tidak menganggap permintaan itu tanpa sesi. Halaman panel menampilkan halaman gagal dengan status 503 dan pesan untuk mencoba lagi, tanpa mengalihkan ke `/pengelola/masuk` dan tanpa menghapus cookie. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. Aksi tukar token gagal dengan `SERVICE_UNAVAILABLE` tanpa memasang cookie **[turunan]**.
 - **`proxy.ts`.** Hanya mengalihkan permintaan ke `/pengelola/...` yang tidak membawa cookie. Ini kenyamanan, bukan pengaman.
 - **Keluar.** Server mencabut token pengguna dan menghapus cookie. Pencabutan mengakhiri semua sesi akun itu, bukan hanya sesi di perangkat ini.
 - **Pendaftaran.** Pendaftaran akun dari klien dimatikan di pengaturan proyek **[belum terverifikasi]** caranya. Walaupun begitu, pengaman yang sebenarnya adalah claim `admin`.
@@ -413,14 +419,15 @@ Batas body untuk route handler dan untuk `proxy.ts` di Next.js 16.4 **[belum ter
 - Selain itu jawabannya 404. "Tidak ada" dan "tidak boleh" dijawab sama.
 - "Terverifikasi" pada aturan pemilik repo saya baca sebagai kamar publik: aktif dan `verified` **[turunan]**.
 - Pemeriksaan sesi hanya dilakukan bila kamar bukan kamar publik, supaya foto katalog tidak memanggil Firebase Authentication.
+- Bila kamar bukan kamar publik dan sesi tidak bisa diperiksa, jawabannya tetap 404 **[turunan]**, supaya "tidak ada" dan "tidak boleh" tetap tidak bisa dibedakan.
 
 ### Chat: batas dan pemanasan
 
 `POST /api/chat`:
 
 1. Memvalidasi body. Pesan lebih dari 500 karakter ditolak dengan 422.
-2. Mengenali pengunjung dari cookie `visitor`. Bila tidak ada atau tidak sesuai pola, dibuat ID acak baru.
-3. Dalam satu transaksi Firestore: membaca penghitung harian dan penghitung pengunjung, menolak bila salah satu batas tercapai, atau menambah keduanya.
+2. Mengenali pengunjung dari cookie `visitor` berisi UUID versi 4. Bila cookie tidak ada atau isinya bukan UUID versi 4, dibuat UUID baru.
+3. Dalam satu transaksi Firestore: membaca penghitung harian lebih dulu dan menolak dengan `CHAT_DAILY_LIMIT_REACHED` bila batasnya tercapai, tanpa membaca penghitung pengunjung; lalu membaca penghitung pengunjung dan menolak dengan `RATE_LIMITED` bila batasnya tercapai; selain itu menambah keduanya. Jadi bila kedua batas tercapai, yang dilaporkan batas harian.
 4. Membaca fakta kamar publik, membuang kamar dengan `dataSource` bernilai `simulated`, lalu memanggil `kost-ml`.
 5. Menjawab 200, termasuk saat memakai jawaban cadangan.
 
@@ -443,7 +450,7 @@ Pencatatan klik:
 
 - Tombol WhatsApp adalah tautan biasa ke percakapan dengan pesan template. Saat ditekan, browser juga mengirim `POST /api/whatsapp-clicks` dengan `navigator.sendBeacon` **[turunan]**.
 - Percakapan tetap terbuka walaupun pencatatan gagal atau JavaScript mati.
-- Server menghitung klik hanya bila kamar itu kamar publik, request tidak membawa sesi pengelola yang sah, dan `Origin` cocok dengan host.
+- Server menghitung klik hanya bila kamar itu kamar publik, request tidak membawa sesi pengelola yang sah, dan header `Origin` tidak ada atau cocok dengan host. Bila request membawa cookie sesi dan sesi tidak bisa diperiksa, klik tidak dihitung **[turunan]**.
 - Hitungan disimpan dengan penambahan atomik pada dokumen hari itu. Yang disimpan hanya kode kamar dan angka. Tidak ada alamat IP, user agent, cookie, atau pengenal pengunjung.
 - Route selalu menjawab 204 dan tidak menunjukkan apakah klik dihitung.
 - Klik berulang dari pengunjung yang sama dihitung semua **[turunan]**.
@@ -452,7 +459,7 @@ Pembacaan "Paling banyak ditanyakan" (`getMostAskedRooms`):
 
 - Membaca dokumen klik untuk hari ini dan 29 hari sebelumnya (WIB), lalu menjumlahkan per kamar.
 - Hanya kamar publik yang masuk daftar.
-- Mengembalikan paling banyak tiga kamar dengan minimal satu klik, diurutkan dari jumlah terbesar **[turunan]**. Kamar dengan jumlah sama mendapat peringkat yang sama dan diurutkan menurut kode kamar.
+- Mengembalikan paling banyak tiga kamar dengan minimal satu klik, diurutkan dari jumlah terbesar **[turunan]**. Kamar dengan jumlah sama mendapat peringkat yang sama dan diurutkan menurut kode kamar. Bila nilai seri membuat lebih dari tiga kamar memenuhi syarat, daftar tetap dipotong tiga menurut urutan itu. Kamar dengan nol klik dalam periode tidak pernah masuk daftar. Ini aturan seri yang disepakati pemilik repo.
 - Mengembalikan juga jumlah klik tiap kamar, tanggal awal dan akhir periode, dan keterangan sumber.
 - Bila tidak ada klik dalam periode itu, hasilnya daftar kosong dengan periode yang sama.
 
@@ -470,7 +477,7 @@ Yang tidak dipakai lagi: data acuan yang diisi dan disetujui pengelola, koleksi 
 - `kost-ml` di-deploy dengan autentikasi wajib. Service account `kost-web` diberi peran pemanggil pada layanan itu.
 - `ml-client` meminta ID token dengan audience URL `kost-ml`, lalu mengirimnya di header `Authorization`. Tidak ada token bersama dan tidak ada pemeriksaan token di kode `kost-ml`.
 - Di lokal, `ML_BASE_URL` menunjuk `http://127.0.0.1`. `ml-client` hanya menyertakan ID token bila `ML_BASE_URL` memakai HTTPS. Bila konfigurasi produksi salah, panggilan ditolak Cloud Run dan chatbot memakai jawaban cadangan.
-- Batas waktu berjenjang: `kost-web` menunggu `kost-ml` lebih lama daripada `kost-ml` menunggu Gemini. Dengan begitu gangguan Gemini berakhir sebagai jawaban cadangan dari `kost-ml`, bukan batas waktu di `kost-web`.
+- Batas waktu berjenjang: `kost-web` menunggu `kost-ml` lebih lama daripada `kost-ml` menunggu Gemini. Dengan begitu gangguan Gemini berakhir sebagai jawaban cadangan dari `kost-ml`, bukan batas waktu di `kost-web`. Nilai bawaannya 15 dan 10 detik **[turunan]**.
 - Bila `kost-ml` tidak terjangkau, menolak, atau melewati batas waktu, `POST /api/chat` tetap menjawab 200 dengan jawaban cadangan dan arahan ke pengelola.
 - Katalog, halaman pengelola, dan dashboard tidak memanggil `kost-ml`.
 
@@ -589,7 +596,27 @@ Firestore tidak punya batasan seperti SQL, dan Admin SDK melewati security rules
 - Jumlah kamar sekitar 20. Katalog dan dashboard membaca seluruh koleksi `rooms` sekali, lalu menyaring dan menghitung di server.
 - Dengan begitu katalog dan dashboard memakai sumber data yang sama, angka dashboard selalu cocok dengan daftar kamar, dan tidak perlu indeks komposit.
 - Halaman detail dan route foto membaca satu dokumen.
-- Fungsi baca untuk publik mengembalikan objek yang sudah disaring: tanpa field khusus pengelola dan tanpa kamar draf atau tidak aktif.
+- Fungsi baca untuk publik mengembalikan objek yang sudah disaring: hanya field pada daftar izin di bagian "Bentuk publik kamar", dan tanpa kamar draf atau tidak aktif.
+- Ringkasan dashboard menghitung semua kamar aktif, termasuk yang masih draf: jumlah total, jumlah per status, dan jumlah kamar draf sebagai angka terpisah. Jumlah total dikurangi jumlah draf sama dengan jumlah kamar di katalog. Kamar tidak aktif tidak dihitung.
+
+### Bentuk publik kamar
+
+Fungsi baca publik menyusun objek dari daftar izin, bukan dengan membuang field tertentu. Field baru di dokumen kamar tidak ikut terbuka sampai ditambahkan ke daftar ini.
+
+Daftar izin **[turunan]**:
+
+| Field | Asal |
+| --- | --- |
+| `code` | ID dokumen. |
+| `name`, `roomType`, `monthlyPrice`, `facilities`, `houseLocation`, `hasAc` | Field dokumen dengan nama yang sama. |
+| `status`, `statusUpdatedAt` | Field dokumen dengan nama yang sama. |
+| `photos` | Tiap entri hanya `id`, `altText`, `width`, dan `height`. |
+| `isDataSimulated` | Benar bila `dataSource` bernilai `simulated`. |
+| `isStatusSimulated` | Benar bila `statusSource` bernilai `simulated`. |
+
+Yang tidak ikut: `dataSource`, `statusSource`, `verificationStatus`, `isActive`, `createdAt`, `updatedAt`, dan `createdAt` tiap foto.
+
+Daftar ini saya susun dari field yang dikirim ke `kost-ml` di kontrak 4.4, ditambah foto dan penanda simulasi data. Layar katalog belum dirancang. Bila spec `public-catalog` butuh field lain, daftar ini diubah lebih dulu.
 
 ### Security rules
 
@@ -612,9 +639,9 @@ Sifat berikut harus benar untuk semua masukan dan keadaan data, bukan hanya untu
 
 | No | Sifat |
 | --- | --- |
-| P1 | **Batas server.** Tidak ada berkas di luar `web/lib/server` yang mengimpor Admin SDK atau pustaka Google Cloud, dan tidak ada modul `web/lib/server` yang masuk ke bundel browser. |
-| P2 | **Akses pengelola.** Untuk setiap Server Action panel dan setiap route handler pengelola, permintaan tanpa cookie sesi yang sah dan claim `admin` tidak mengubah data dan tidak mengembalikan data pengelola. |
-| P3 | **Pembacaan publik.** Untuk isi koleksi `rooms` apa pun, fungsi baca publik hanya mengembalikan kamar publik dan tidak pernah mengembalikan field khusus pengelola. |
+| P1 | **Batas server.** Tidak ada berkas di luar `web/lib/server`, `web/scripts`, `web/tests`, dan `web/e2e` yang mengimpor Admin SDK atau pustaka Google Cloud. Kode aplikasi tidak mengimpor apa pun dari tiga folder terakhir. Tidak ada modul `web/lib/server` yang masuk ke bundel browser. |
+| P2 | **Akses pengelola.** Untuk setiap Server Action panel dan setiap route handler pengelola, permintaan tanpa cookie sesi yang sah dan claim `admin` tidak mengubah data dan tidak mengembalikan data pengelola. Hal yang sama berlaku saat sesi tidak bisa diperiksa. |
+| P3 | **Pembacaan publik.** Untuk isi koleksi `rooms` apa pun, fungsi baca publik hanya mengembalikan kamar publik dan tidak pernah mengembalikan field di luar daftar izin bentuk publik. |
 | P4 | **Keunikan kode.** Untuk dua permintaan buat kamar yang kodenya sama setelah dirapikan, termasuk yang bersamaan, tepat satu berhasil. Yang lain gagal dengan `DUPLICATE_ROOM_CODE` dan kamar pertama tidak berubah. |
 | P5 | **Validasi sebelum tulis.** Setiap dokumen kamar yang ditulis repository memenuhi skema: harga tidak negatif, kamar `verified` punya harga, nilai pilihan sah, dan foto paling banyak 8. |
 | P6 | **Status dan waktu.** Setiap perubahan `status` mengisi `statusUpdatedAt` dalam penulisan yang sama. |
@@ -622,7 +649,7 @@ Sifat berikut harus benar untuk semua masukan dan keadaan data, bukan hanya untu
 | P8 | **Unggahan.** Berkas yang gagal validasi tidak meninggalkan objek di Storage. Berkas asli tidak pernah disimpan, dan turunan tidak memuat metadata EXIF. |
 | P9 | **Batas chat.** Dalam satu hari WIB, jumlah panggilan ke `kost-ml` untuk satu ID pengunjung tidak lebih dari 20 dan untuk semua pengunjung tidak lebih dari 500. Request yang ditolak tidak memanggil `kost-ml`. |
 | P10 | **Hitungan klik.** Hitungan satu kamar pada satu hari sama dengan jumlah request klik yang sah untuk kamar itu pada hari itu. Request dengan sesi pengelola tidak mengubah hitungan. Dokumen klik hanya memuat kode kamar dan angka. |
-| P11 | **"Paling banyak ditanyakan".** Daftar hanya memuat kamar publik dengan minimal satu klik dalam jendela 30 hari, terurut dari jumlah terbesar, dan setiap angka bisa dihitung ulang dari dokumen harian. |
+| P11 | **"Paling banyak ditanyakan".** Daftar memuat paling banyak tiga kamar, semuanya kamar publik dengan minimal satu klik dalam jendela 30 hari, terurut dari jumlah terbesar lalu kode kamar, dan setiap angka bisa dihitung ulang dari dokumen harian. |
 | P12 | **Ketahanan.** Katalog, halaman pengelola, dan dashboard tidak memanggil `kost-ml`. Untuk setiap jenis gangguan `kost-ml`, `POST /api/chat` menjawab 200 dengan jawaban cadangan. |
 | P13 | **Pengaman emulator.** Konfigurasi yang memuat `K_SERVICE` dan salah satu variabel emulator tidak pernah menghasilkan server yang melayani permintaan. |
 | P14 | **Rahasia dan data pribadi.** Tidak ada log atau body error yang memuat cookie, token, email, atau isi pesan pengguna, dan tidak ada kunci rahasia di konfigurasi. |
@@ -636,7 +663,7 @@ Sifat berikut harus benar untuk semua masukan dan keadaan data, bukan hanya untu
 | `kost-ml` mati, menolak, atau lambat | Hanya chatbot | `POST /api/chat` menjawab 200 dengan jawaban cadangan dan arahan ke pengelola. Pemanasan tetap menjawab 204. |
 | Gemini timeout, kuota habis, atau error | Hanya chatbot | `kost-ml` menjawab dengan FAQ statis dan alasan cadangannya. |
 | Batas chat per pengunjung tercapai | Pengunjung itu saja | 429 `RATE_LIMITED` dengan pesan yang menyebut batasnya dan arahan ke WhatsApp. |
-| Batas chat harian tercapai | Chatbot, sampai hari berganti | 429 `CHAT_DAILY_LIMIT_REACHED` dengan pesan yang jelas dan arahan ke WhatsApp. Katalog tidak terdampak. |
+| Batas chat harian tercapai | Chatbot, sampai hari berganti | 429 `CHAT_DAILY_LIMIT_REACHED` dengan pesan yang jelas dan arahan ke WhatsApp. Katalog tidak terdampak. Kode ini juga dipakai bila kedua batas tercapai. |
 | Firestore tidak terjangkau | Halaman yang membaca data, chat, klik | Halaman menampilkan status gagal dengan pesan jelas. Chat memakai jawaban cadangan. Klik tidak tercatat. `GET /health` tetap 200. |
 | Pencatatan klik gagal | Hitungan saja | Route tetap 204. Percakapan WhatsApp tetap terbuka. |
 | Cloud Storage tidak terjangkau | Unggah, hapus, dan tampil foto | Unggah gagal dengan pesan jelas; data kamar tetap bisa dibaca dan diubah. Foto yang gagal dimuat diganti gambar pengganti. |
@@ -644,21 +671,24 @@ Sifat berikut harus benar untuk semua masukan dan keadaan data, bukan hanya untu
 | Input tidak sah | Aksi itu saja | Hasil gagal dengan daftar kolom yang harus diperbaiki. |
 | Kode kamar sudah dipakai | Aksi buat kamar | `DUPLICATE_ROOM_CODE` dengan pesan yang menyebut kodenya. Kamar yang sudah ada tidak berubah. |
 | Tanpa sesi sah atau tanpa claim admin | Halaman, aksi, atau route itu saja | Halaman dialihkan ke `/pengelola/masuk`; aksi mengembalikan `UNAUTHENTICATED`; route menjawab 401. Tidak ada data yang berubah. |
+| Firebase Authentication tidak terjangkau saat sesi diperiksa | Halaman, aksi, dan route pengelola | Halaman menampilkan halaman gagal dengan status 503 dan pesan coba lagi, tanpa pengalihan ke `/pengelola/masuk`; aksi mengembalikan `SERVICE_UNAVAILABLE`; route menjawab 503. Cookie tidak dihapus dan tidak ada data yang berubah. Katalog tidak terdampak. |
 | Kode kamar tidak dikenal, draf, atau tidak aktif | Halaman itu saja | Halaman tidak ditemukan, dengan tautan kembali ke katalog. |
 | Variabel wajib kosong, atau variabel emulator terpasang di Cloud Run | Seluruh `kost-web` | Proses menolak mulai dengan pesan yang menyebut nama variabelnya. |
+| `GEMINI_MODEL` kosong | Seluruh `kost-ml`, sehingga hanya chatbot | `kost-ml` menolak mulai dengan pesan yang menyebut nama variabelnya. Chatbot memakai jawaban cadangan. |
 
 ## Testing Strategy
 
 Daftar ini adalah rencana. Belum ada yang dijalankan, sehingga belum ada hasil uji.
 
 - **Vitest** (`web/tests`): skema Zod, pemetaan data, modul `config` termasuk pengaman emulator dengan `K_SERVICE` tiruan, dan repository terhadap emulator. Dokumentasi Next.js menyatakan Vitest belum mendukung Server Component async; bagian itu diuji lewat Playwright.
-- **Uji semua aksi tanpa sesi:** test yang dijelaskan di bagian `adminAction()`, ditambah route unggah foto tanpa sesi dan dengan `Origin` asing.
+- **Uji semua aksi tanpa sesi:** test yang dijelaskan di bagian `adminAction()`, ditambah route unggah foto tanpa sesi dan dengan `Origin` asing atau tanpa header `Origin`.
 - **Uji repository:** `create()` dengan kode yang sudah ada, termasuk dua permintaan bersamaan; perubahan status; batas 8 foto.
-- **Uji batas chat dan klik:** pesan ke-21 dari satu pengunjung, pesan setelah batas harian, klik dengan dan tanpa sesi pengelola, klik untuk kamar draf, pergantian hari WIB, dan jendela 30 hari.
+- **Uji sesi tidak bisa diperiksa:** dengan Firebase Authentication yang dibuat tidak terjangkau, halaman panel, setiap aksi panel, dan route unggah menolak tanpa mengubah data, tanpa pengalihan ke halaman masuk, dan tanpa menghapus cookie.
+- **Uji batas chat dan klik:** pesan ke-21 dari satu pengunjung, pesan setelah batas harian, kedua batas tercapai bersamaan, klik dengan dan tanpa sesi pengelola, klik untuk kamar draf, pergantian hari WIB, dan jendela 30 hari.
 - **Uji foto:** berkas bukan gambar, berkas terlalu besar, foto ke-9, turunan tanpa EXIF, dan route `/foto/...` untuk kamar publik, draf tanpa sesi, dan draf dengan sesi.
-- **Playwright** (`web/e2e`), layar HP 360 px, terhadap hasil build yang dijalankan bersama emulator: alur utama dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya.
+- **Playwright** (`web/e2e`), layar HP 360 px, terhadap hasil build yang dijalankan bersama emulator. Di spec ini Playwright menguji halaman yang sudah ada: halaman kamar dan halaman tidak ditemukan. Alur utama dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya menjadi kriteria spec 2 sampai 4, karena layarnya dibuat di sana.
 - **Uji rules:** klien tanpa login dan klien dengan login sama-sama ditolak membaca dan menulis Firestore dan Storage.
-- **Uji batas server:** build gagal bila modul `web/lib/server` diimpor dari komponen klien.
+- **Uji batas server:** build gagal bila modul `web/lib/server` diimpor dari komponen klien; lint gagal bila Admin SDK diimpor di luar folder yang diizinkan, atau bila kode aplikasi mengimpor dari `web/scripts`, `web/tests`, atau `web/e2e`.
 - **Uji metadata:** HTML awal halaman kamar memuat judul, deskripsi, dan gambar pratinjau, termasuk saat diminta dengan user agent perayap pratinjau.
 - **pytest** (`ml/tests`): `GET /health`, validasi request, bentuk error, jawaban cadangan dengan Gemini tiruan, dan kesamaan `docs/openapi.json` dengan skema aplikasi.
 - **Container:** tiap image terbangun, berjalan dengan `PORT` tertentu, dan menjawab `GET /health`.
@@ -710,6 +740,28 @@ Stack di bagian "Overview", ditambah empat aturan:
 - Task pertama setelah fondasi adalah uji nyata pratinjau WhatsApp.
 - Fondasi mengerjakan mekanisme server; tampilan layar dikerjakan spec pemiliknya.
 
+### Keputusan atas selisih dari requirements, 16 November 2026
+
+Lima belas rincian yang belum ada di design ini diajukan saat `requirements.md` ditulis ulang, lalu diputuskan pemilik repo.
+
+| No | Hal | Keputusan |
+| --- | --- | --- |
+| 1 | Impor Admin SDK di luar `web/lib/server` | `web/scripts`, `web/tests`, dan `web/e2e` dikecualikan. Kode aplikasi tidak boleh mengimpor apa pun dari ketiga folder itu; ditegakkan aturan lint. |
+| 2 | `kost-ml` saat `GEMINI_MODEL` kosong | Berhenti saat mulai. |
+| 3 | Pengaman emulator di Cloud Run | Tidak diuji di Cloud Run; buktinya test dengan `K_SERVICE` tiruan dan container lokal. |
+| 4 | Body `GET /health` milik `kost-web` | Datar, sebagai pengecualian dari bentuk `{ "data": ... }`. |
+| 5 | Field khusus pengelola | Daftar izin: hanya field yang ditampilkan katalog, ditambah penanda simulasi. |
+| 6 | Kamar draf di ringkasan dashboard | Semua kamar aktif dihitung, termasuk draf; jumlah draf menjadi angka terpisah. |
+| 7 | Firebase Authentication tidak terjangkau saat sesi diperiksa | Ditolak dengan 503 dan pesan coba lagi; tidak diarahkan ke halaman masuk. |
+| 8 | Header `Origin` kosong pada route pengelola | Ditolak 403. |
+| 9 | Pola ID cookie `visitor` | UUID versi 4. |
+| 10 | Kedua batas chat tercapai bersamaan | Batas harian semua pengunjung didahulukan. |
+| 11 | `fallback_reason` saat `ML_BASE_URL` kosong | `ml_unavailable`. |
+| 12 | Nilai bawaan batas waktu | Gemini 10 detik, `kost-ml` 15 detik, bertanda **[turunan]**; diukur ulang setelah `kost-ml` di-deploy. |
+| 13 | Nilai seri di batas tiga kamar | Dipotong tiga menurut kode; kamar dengan nol klik tidak ditampilkan; bila belum ada klik sama sekali, tampil keterangan bahwa data belum ada. |
+| 14 | Sumber nama kost | Konstanta di satu modul server (`site`). |
+| 15 | Alur utama Playwright | Spec ini menguji halaman yang sudah ada; alur penuh menjadi kriteria spec 2 sampai 4. |
+
 ### Usulan yang diterima
 
 | No | Hal | Pilihan | Catatan 16 November |
@@ -747,11 +799,14 @@ Rincian berikut saya pilih supaya aturan 16 November bisa diuji. Angka dan nama 
 | T6 | Hari | Tanggal kalender WIB untuk batas chat dan klik; 30 hari berarti hari ini dan 29 hari sebelumnya |
 | T7 | Pemanasan | `POST /api/chat/warmup` memanggil `GET /health` milik `kost-ml`; selalu 204 |
 | T8 | Klik WhatsApp | `POST /api/whatsapp-clicks` lewat `navigator.sendBeacon`; selalu 204; klik berulang dihitung semua; satu dokumen per hari |
-| T9 | "Paling banyak ditanyakan" | Tiga kamar teratas dengan minimal satu klik; jumlah klik ditampilkan; nilai sama berbagi peringkat |
+| T9 | "Paling banyak ditanyakan" | Tiga kamar teratas dengan minimal satu klik; jumlah klik ditampilkan; nilai sama berbagi peringkat; bila seri melewati tiga kamar, daftar dipotong menurut kode (aturan seri sudah diputuskan pemilik repo) |
 | T10 | Skrip akun pengelola | `npm run create-admin`; email diketik saat berjalan; akun tanpa kata sandi; tautan atur kata sandi dicetak ke terminal |
 | T11 | Ekspor OpenAPI | `python -m app.export_openapi`; test membandingkan berkas dengan skema aplikasi |
 | T12 | Uji nyata | Diletakkan sebagai penutup `tasks.md` spec ini |
 | T13 | Spec 6 | Slug tetap `popular-rooms`; isinya "Paling banyak ditanyakan" |
+| T14 | Batas waktu | Nilai bawaan `ML_TIMEOUT_SECONDS` 15 detik dan `GEMINI_TIMEOUT_SECONDS` 10 detik; belum diukur |
+| T15 | Daftar izin bentuk publik | Isi daftar field di bagian "Bentuk publik kamar"; dua penanda simulasi `isDataSimulated` dan `isStatusSimulated` |
+| T16 | Sesi tidak bisa diperiksa | Di luar halaman, aksi, dan route pengelola: aksi tukar token gagal dengan `SERVICE_UNAVAILABLE`; route foto menjawab 404 untuk kamar yang bukan kamar publik; route klik tidak menghitung klik |
 
 ### Dipertahankan dari design lama
 
@@ -790,13 +845,14 @@ Render dan cache:
 
 Keamanan:
 
-- **Variabel emulator di produksi** mematikan pemeriksaan tanda tangan token. Dijaga pengaman saat mulai. Pengaman itu bergantung pada `K_SERVICE`; di lingkungan sungguhan selain Cloud Run pengaman tidak aktif.
+- **Variabel emulator di produksi** mematikan pemeriksaan tanda tangan token. Dijaga pengaman saat mulai. Pengaman itu bergantung pada `K_SERVICE`; di lingkungan sungguhan selain Cloud Run pengaman tidak aktif. Pengaman tidak diuji di Cloud Run sungguhan.
 - **Aksi di luar pembungkus.** `adminAction()` hanya melindungi aksi yang memakainya. Test menjaga letak `'use server'`; bila aturan letak itu dilonggarkan, test harus ikut diubah.
 - **Pendaftaran akun terbuka secara bawaan** di Firebase Authentication. Harus dimatikan; claim `admin` tetap pengaman utama.
 - **Claim melekat di cookie** sampai cookie kedaluwarsa atau token dicabut. Mencabut hak pengelola harus disertai pencabutan token. Skrip untuk itu belum ada.
 - **`FIREBASE_WEB_API_KEY`** terlihat di browser. Perlu pembatasan kunci dan kuota di proyek.
 - **IAM adalah satu-satunya pengaman `kost-ml`.** Bila layanan itu tanpa sengaja di-deploy publik, tidak ada lapis kedua.
 - **Route publik tanpa pemeriksaan `Origin` bawaan.** Route handler tidak mendapat pemeriksaan yang dimiliki Server Action. Route unggah dan klik memeriksanya sendiri; header itu bisa dipalsukan oleh klien selain browser.
+- **Folder yang dikecualikan dari aturan impor.** `web/scripts`, `web/tests`, dan `web/e2e` boleh mengimpor Admin SDK. Pengamannya aturan lint kedua: kode aplikasi tidak boleh mengimpor dari sana. Bila aturan itu dimatikan, Admin SDK bisa terseret ke kode aplikasi di luar `web/lib/server`.
 
 Chat dan klik:
 
@@ -824,6 +880,8 @@ Operasi:
 - **Cold start `kost-ml`.** Pemanasan mengurangi risikonya, tetapi pesan yang dikirim segera setelah widget dibuka masih bisa mendapat jawaban cadangan.
 - **Audience ID token** harus URL `run.app`; domain kustom tidak didukung. Ingress `internal` butuh jalur VPC, jadi `kost-ml` memakai ingress terbuka dengan IAM.
 - **Peran IAM untuk Firebase Authentication** dan kode status penolakan Cloud Run **[belum terverifikasi]**.
+- **Firebase Authentication tidak terjangkau.** Halaman, aksi, dan route pengelola berhenti melayani sampai layanan itu pulih, termasuk aksi keluar. Katalog tidak terdampak. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**.
+- **Batas waktu belum diukur.** Nilai bawaan 15 dan 10 detik dipilih tanpa pengukuran. Bila cold start `kost-ml` lebih lama dari itu, pesan pertama mendapat jawaban cadangan.
 - **Lokasi Firestore** tidak bisa diubah setelah database dibuat. Dipilih sebelum uji nyata setelah fondasi.
 - **Build standalone di Windows** bisa butuh Developer Mode karena symlink. Build untuk deploy dilakukan di Docker.
 - **Emulator** tidak memeriksa tanda tangan token, tidak memeriksa indeks, dan tidak meniru IAM, serta butuh Java di mesin pengembang.
@@ -833,3 +891,4 @@ Dokumen:
 
 - **Indikator Project Plan** yang menyebut endpoint pengelolaan, backend, layanan AI di URL publik, atau "kamar paling diminati" dari data acuan tidak bisa diklaim terpenuhi dalam bentuk yang sama.
 - **`docs/use-case.md`** masih menyebut "kamar yang paling diminati". Berkas itu tidak saya ubah.
+- **`docs/api-contract.md` v0.4** belum memuat lima keputusan atas selisih requirements (nomor 4, 7, 8, 9, dan 10). Daftarnya ada di `requirements.md` bagian "Kontrak yang belum disesuaikan". Berkas itu tidak saya ubah karena belum diminta.
