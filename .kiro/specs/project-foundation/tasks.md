@@ -1,0 +1,491 @@
+# Tasks — project-foundation
+
+> **Status:** ditulis 17 November 2026 dari `requirements.md` dan `design.md` di folder ini. Disetujui pemilik repo pada 17 November 2026, bersama `requirements.md` dan `design.md`. Belum ada task yang dikerjakan, sehingga belum ada hasil uji.
+>
+> **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026.
+>
+> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo. **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
+
+## Aturan kerja
+
+- Satu task per giliran: ubah kode, jalankan test, laporkan berkas yang berubah dan hasil test, lalu centang. Task berikutnya menunggu diminta.
+- Satu task satu commit. Pesan commit berbahasa Inggris.
+- Task tidak dicentang bila test-nya gagal atau belum dijalankan.
+- Nomor di baris `Requirements:` merujuk kriteria di `requirements.md`.
+- Kriteria yang dirujuk sebuah task harus punya test otomatis yang lulus, atau catatan pemeriksaan di `docs/testing/`, sebelum task dicentang (21.7).
+- Bila sebuah hal **[belum terverifikasi]** ternyata tidak berjalan seperti di design, task berhenti dan dilaporkan. Design diperbarui dulu, baru kode.
+- Angka dan nama bertanda **[turunan]** dipakai apa adanya dari `design.md`. Bila pemilik repo mengubahnya, `requirements.md` dan `design.md` diperbarui dulu.
+
+## Alat yang belum siap di laptop
+
+Diperiksa di laptop ini pada 17 November 2026. Dipasang pemilik repo, bukan lewat task.
+
+| Alat | Dibutuhkan mulai | Catatan |
+| --- | --- | --- |
+| Java JDK 11 atau lebih baru dan firebase CLI | Task 8 | Belum terpasang. Tanpa keduanya task yang memakai emulator tidak bisa dijalankan. |
+| gcloud CLI dan login gcloud | Task 23 | Belum terpasang. Cara memasang ada di `docs/setup-gcp.md`. Tanpa itu task 23 tidak dimulai (22.8). |
+| Python 3.12 | Task 50 | Versi ditetapkan pemilik repo. Belum terpasang; yang ada 3.8 dan 3.11. |
+| Docker | Tidak dipakai | Tidak dipasang (keputusan pemilik repo). Kriteria container dicatat "diuji lewat Cloud Build saat deploy", dan hasilnya ditulis hanya setelah deploy itu dijalankan. |
+
+## A. Kerangka (irisan tipis)
+
+Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup untuk menyajikan satu halaman kamar publik dari Cloud Run.
+
+- [ ] **1. Sesuaikan `docs/api-contract.md` menjadi v0.5**
+  - Tulis lima keputusan yang belum ada di kontrak: body `GET /health` milik `kost-web` datar (bagian 1.2 dan 2.1); `SERVICE_UNAVAILABLE` saat Firebase Authentication tidak terjangkau ketika sesi diperiksa (1.3 dan 3.1); `FORBIDDEN` untuk permintaan tanpa header `Origin` pada route pengelola (1.3 dan 3.1); pola cookie `visitor` UUID versi 4 (2.2); kode `CHAT_DAILY_LIMIT_REACHED` bila kedua batas tercapai (2.2).
+  - Tambah baris riwayat perubahan. Hapus bagian "Kontrak yang belum disesuaikan" dari `requirements.md` dan catatan serupa di `design.md` dan `docs/keputusan.md`.
+  - Bukti: tinjauan pemilik repo. Tidak ada kode.
+  - _Requirements: 4.1, 8.9, 9.13, 9.15, 9.16, 13.4, 13.17_
+
+- [ ] **2. Scaffold `web`**
+  - Next.js App Router, TypeScript, Tailwind CSS, tanpa `src/`. `next.config.ts` dengan output standalone dan `cacheComponents: true`. `app/layout.tsx`, `app/globals.css`, folder `(public)/` dan `pengelola/`.
+  - `package.json` dengan skrip `dev` (port selain 8080), `build`, `lint`, `test`, dan `test:e2e`. Hapus `web/.gitkeep`.
+  - Versi Next.js dicocokkan dengan dokumentasi yang diperiksa design (16.4) saat dipasang; bila berbeda, dilaporkan.
+  - Bukti: `npm run build` selesai tanpa kredensial dan tanpa sambungan ke Firestore; `npm run dev` mulai.
+  - _Requirements: 1.1, 1.2, 17.5, 21.2_
+
+- [ ] **3. Vitest**
+  - Konfigurasi Vitest di `web`, folder `web/tests`, dan satu test pertama supaya perintahnya terbukti.
+  - Modul bertanda `server-only` harus bisa dimuat di test; caranya **[belum terverifikasi]**.
+  - Bukti: `npm test` keluar dengan kode nol bila lulus dan bukan nol bila ada test yang gagal.
+  - _Requirements: 21.3_
+
+- [ ] **4. Penjaga batas impor**
+  - Aturan lint: impor Admin SDK dan pustaka Google Cloud hanya boleh di `web/lib/server`, `web/scripts`, `web/tests`, dan `web/e2e`; kode aplikasi tidak boleh mengimpor dari tiga folder terakhir; `web/lib/schemas` tidak boleh mengimpor dari `web/lib/server`; `web/lib/firebase-client.ts` hanya boleh diimpor komponen form masuk.
+  - Test statis: setiap modul di `web/lib/server` ditandai `server-only`; `web/app` hanya memuat berkas route, berkas metadata, dan `actions.ts`.
+  - Bukti: test yang menjalankan lint pada contoh pelanggaran dan memastikan lint gagal sambil menyebut berkasnya. Untuk 1.4: satu percobaan build dengan modul server yang sengaja diimpor dari komponen klien, hasilnya dicatat di `docs/testing/`, lalu impor itu dibuang.
+  - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.7, 1.8, 1.12_
+
+- [ ] **5. Modul `config` dan `.env.example`**
+  - `web/lib/server/config.ts`: membaca dan memvalidasi variabel pada tabel Requirement 2; melempar error yang menyebut nama variabel tanpa menampilkan nilai; menolak bila `K_SERVICE` terisi dan salah satu dari tiga variabel emulator terpasang, diperiksa setiap kali modul dipakai.
+  - `web/.env.example` berisi nama variabel tanpa nilai. Periksa `.gitignore`: `.env` diabaikan, `.env.example` dilacak.
+  - Test Vitest: tiap variabel wajib kosong; tiap variabel emulator dengan `K_SERVICE` tiruan, satu per satu; variabel emulator tanpa `K_SERVICE`; `K_SERVICE` tanpa variabel emulator; pesan tidak memuat nilai; kode `web` tidak membaca `NEXT_PUBLIC_*`.
+  - _Requirements: 2.1, 2.2, 2.6, 2.10, 3.2, 3.3, 3.4, 3.5, 3.6_
+
+- [ ] **6. Pemeriksaan saat mulai di `instrumentation.ts`**
+  - Memanggil `config` satu kali saat server mulai dan menghentikan proses dengan `process.exit(1)` bila gagal.
+  - Penghentian proses dari `instrumentation.ts` pada server standalone **[belum terverifikasi]**. Dibuktikan dengan menjalankan hasil build: variabel wajib kosong; `K_SERVICE` tiruan dengan tiap variabel emulator; semua variabel wajib terisi dan opsional kosong.
+  - Bukti: kode keluar dan pesan tiap percobaan dicatat di `docs/testing/`. Ini satu-satunya bukti 3.1 di luar test modul, karena Docker lokal tidak dipasang dan pengaman tidak diuji di Cloud Run.
+  - _Requirements: 2.2, 2.4, 3.1, 3.2, 3.4, 3.5_
+
+- [ ] **7. `GET /health` milik `kost-web`**
+  - `web/app/health/route.ts`: 200, body datar berisi `status`, `service`, `version`, dan `time`, sesuai kontrak v0.5. Tidak mengimpor modul yang menyentuh Firestore, Storage, Authentication, atau `kost-ml`.
+  - Test: bentuk body; dijawab tanpa cookie; tetap 200 tanpa emulator; `GET /healthz` dijawab sebagai path tak dikenal.
+  - _Requirements: 4.1, 4.2, 4.3, 4.6_
+
+- [ ] **8. Emulator dan security rules**
+  - `firebase.json` untuk emulator Authentication, Firestore, dan Storage dengan project ID berawalan `demo-`. `firestore.rules` dan `storage.rules` menolak semua akses klien.
+  - Test rules: klien tanpa login, klien dengan login, dan klien dengan claim `admin` ditolak membaca dan menulis Firestore dan Storage.
+  - Butuh Java dan firebase CLI.
+  - _Requirements: 5.1, 5.2, 5.3, 21.1_
+
+- [ ] **9. Modul `firebase` dan penyiapan test terhadap emulator**
+  - `web/lib/server/firebase.ts`: inisialisasi Admin SDK dengan Application Default Credentials; satu-satunya modul kode aplikasi yang mengimpor Admin SDK.
+  - Penyiapan Vitest yang menyambung ke emulator dan mengosongkan data di antara test, tanpa kredensial Google.
+  - Test: tulis dan baca lewat Admin SDK dilayani walaupun rules menolak klien.
+  - _Requirements: 1.6, 5.4, 21.4_
+
+- [ ] **10. Skema Zod kamar**
+  - `web/lib/schemas/room.ts`: perapian kode (spasi tepi dibuang, huruf besar), pola 1 sampai 20 karakter, kolom wajib, nilai pilihan, harga bilangan bulat tidak negatif, harga wajib saat `verified` dan boleh kosong saat `draft`, tanpa nilai bawaan untuk `monthlyPrice`, `hasAc`, `statusSource`, dan `dataSource`.
+  - Pesan kesalahan per kolom berbahasa Indonesia dan menjelaskan apa yang harus diperbaiki.
+  - Test Vitest untuk tiap aturan. Data contoh di test tidak memakai Rp600 ribu.
+  - _Requirements: 6.2, 6.3, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 6.20_
+
+- [ ] **11. Repository: buat kamar**
+  - `web/lib/server/rooms.ts`, fungsi buat: validasi dengan skema, lalu `create()` pada `rooms/{code}` dengan nilai awal `unconfirmed`, `draft`, `isActive` benar, `photos` kosong, dan tiga field waktu dari waktu server.
+  - Kode sudah dipakai menjadi `DUPLICATE_ROOM_CODE` dengan pesan yang menyebut kodenya. Firestore tidak terjangkau menjadi `SERVICE_UNAVAILABLE`.
+  - Test terhadap emulator: kamar sah; kode duplikat tidak mengubah kamar lama; dua permintaan bersamaan menghasilkan tepat satu kamar; tipe sama dengan kode berbeda diterima.
+  - _Requirements: 5.7, 6.1, 6.4, 6.5, 6.6, 6.18, 6.19_
+
+- [ ] **12. Repository: ubah data kamar dan verifikasi**
+  - Fungsi ubah untuk field selain `status`, termasuk `verificationStatus`: validasi dengan skema, memperbarui `updatedAt`, tidak menyentuh `statusUpdatedAt`.
+  - Test: `verified` tanpa harga ditolak; kode yang tidak ada menjawab `NOT_FOUND` tanpa membuat dokumen; `statusUpdatedAt` tidak berubah.
+  - _Requirements: 6.10, 6.14, 6.17, 6.19_
+
+- [ ] **13. Fungsi baca publik**
+  - `getPublicRoom` dan `listPublicRooms`: hanya kamar aktif dan `verified`; objek disusun dari daftar izin di `design.md` bagian "Bentuk publik kamar", ditambah `isDataSimulated` dan `isStatusSimulated`.
+  - Test terhadap emulator: draf dan tidak aktif tidak ikut; field di luar daftar izin tidak ikut, termasuk field tambahan yang sengaja ditulis ke dokumen; kode tidak dikenal, draf, dan tidak aktif menghasilkan "tidak ada" yang sama; `unconfirmed` tetap `unconfirmed`; daftar kosong bukan error; Firestore tidak terjangkau menjadi `SERVICE_UNAVAILABLE`.
+  - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.8_
+
+- [ ] **14. Modul `site`**
+  - `web/lib/server/site.ts`: nama kost sebagai satu konstanta; alamat, titik peta, dan nomor WhatsApp dari `config`.
+  - Test: nama kost tidak dibaca dari environment variable.
+  - _Requirements: 18.11_
+
+- [ ] **15. Adaptor `storage`**
+  - `web/lib/server/storage.ts`: simpan, hapus, dan buka aliran baca pada bucket dari `STORAGE_BUCKET`; satu-satunya modul yang menyentuh bucket.
+  - Test terhadap emulator Storage: simpan lalu baca; hapus; objek tidak ada.
+  - _Requirements: 1.6, 5.4_
+
+- [ ] **16. Modul `photos`: validasi dan olah foto**
+  - `web/lib/server/photos.ts`: mengenali JPEG, PNG, dan WebP dari isi berkas; memeriksa ukuran paling besar 5 MB; memperbaiki orientasi; membuang EXIF; membuat `thumb.webp` (lebar paling besar 480 px), `large.webp` (lebar paling besar 1280 px), dan `og.jpg` (1200 × 630 px). Semuanya di memori. Berkas asli tidak disimpan.
+  - Pustaka olah gambar: `sharp` (diterima pemilik repo). Di laptop `sharp` dipasang `npm install` biasa untuk test; untuk image syaratnya ada di task 22.
+  - Test: tiga turunan dengan ukuran yang benar; turunan tanpa EXIF; foto berorientasi miring; berkas bukan gambar dan berkas terlalu besar ditolak.
+  - _Requirements: 11.10, 11.11_
+
+- [ ] **17. Route `/foto/...` untuk kamar publik**
+  - `web/app/foto/[...path]/route.ts`: membaca dokumen kamar; kamar publik dengan `photo_id` terdaftar dan nama berkas yang sah dijawab 200 dengan `Content-Type` yang sesuai dan `Cache-Control: public` berumur panjang, tanpa memanggil Firebase Authentication.
+  - Semua keadaan lain dijawab 404 `NOT_FOUND` dengan status dan body yang sama. Pada tahap ini kamar draf dan tidak aktif selalu 404; cabang sesi pengelola ditambahkan di task 40.
+  - Test: kamar publik; path salah; kode tidak dikenal; `photo_id` asing; nama berkas lain; kamar yang ditarik dari katalog; Storage gagal menjadi 502; Firestore tidak terjangkau menjadi 503.
+  - _Requirements: 12.1, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8_
+
+- [ ] **18. Halaman `/kamar/{code}` minimal dan halaman tidak ditemukan**
+  - `web/app/(public)/kamar/[code]/page.tsx`: dirender di server; bagian yang membaca data berada di dalam Suspense dengan tampilan memuat; tanpa `'use cache'`; satu pembacaan Firestore per request, dipakai bersama metadata.
+  - Isi halaman sebatas yang dibutuhkan uji nyata: kode, tipe, harga, foto, dan label simulasi yang jelas. Layar detail lengkap tetap milik spec `public-catalog`.
+  - `app/not-found.tsx`, `error.tsx`, dan `global-error.tsx`: pesan jelas dan tautan kembali ke katalog. Kode tidak dikenal, draf, dan tidak aktif dijawab halaman tidak ditemukan yang sama.
+  - Dokumentasi Next.js menyebut pengalihan dan `notFound` dari dalam Suspense terjadi setelah sebagian halaman terkirim **[belum terverifikasi]**; status HTTP halaman tidak ditemukan dicatat.
+  - Bukti lewat Playwright di task 20.
+  - _Requirements: 17.3, 17.4, 17.5, 18.5, 18.7_
+
+- [ ] **19. `generateMetadata`, gambar cadangan, dan `robots.ts`**
+  - Judul: kode dan tipe kamar diikuti nama kost. Deskripsi: harga per bulan di awal, lalu fakta kamar; tanpa status hunian; menyebut simulasi bila kamar membawa penanda simulasi.
+  - Gambar pratinjau: URL absolut dari `PUBLIC_BASE_URL` ke `og.jpg` foto pertama; `app/opengraph-image` sebagai cadangan bila kamar belum punya foto.
+  - `app/robots.ts` melarang perayapan `/pengelola`.
+  - `generateMetadata` yang membaca data saat request dengan `cacheComponents` aktif **[belum terverifikasi]**. Bila build atau halaman error, task berhenti dan dilaporkan.
+  - Test: fungsi penyusun judul dan deskripsi (Vitest); semua URL berawalan `PUBLIC_BASE_URL` dan tidak pernah menunjuk `/pengelola`.
+  - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.8, 18.9_
+
+- [ ] **20. Playwright pada layar 360 px**
+  - Konfigurasi Playwright di `web/e2e` terhadap hasil build yang dijalankan bersama emulator.
+  - Uji: halaman kamar publik; halaman tidak ditemukan untuk kode tidak dikenal, draf, dan tidak aktif; HTML awal memuat judul, deskripsi, dan gambar pratinjau, termasuk saat diminta dengan user agent perayap pratinjau WhatsApp; data kamar diubah di emulator lalu halaman dan metadatanya berubah tanpa build ulang; kamar yang dijadikan draf dijawab halaman tidak ditemukan.
+  - Satu hasil build dijalankan dua kali dengan `PUBLIC_BASE_URL` berbeda, dan URL gambar pratinjau mengikuti nilai saat berjalan.
+  - Perlakuan Next.js terhadap perayap WhatsApp **[belum terverifikasi]**. Bila metadata tidak ada di HTML awal untuk user agent itu, cadangannya opsi `htmlLimitedBots`, dan hasilnya dicatat.
+  - _Requirements: 2.7, 17.2, 17.3, 18.6, 21.3, 21.5_
+
+- [ ] **21. Skrip kamar contoh simulasi**
+  - `data/simulated/sample-room.json`: satu kamar dengan `dataSource` dan `statusSource` bernilai `simulated`, berlabel simulasi di dalam berkas. Kode `CONTOH-01`. Harga Rp750.000, ditetapkan pemilik repo sebagai data simulasi, bukan tarif Kost Umik Susi.
+  - `web/scripts/seed-sample-room.ts` dan `npm run seed-sample-room`: menampilkan proyek yang dituju dan meminta konfirmasi; menulis kamar lewat repository; mengolah satu foto lewat `photos` dan menyimpannya lewat `storage`; menandai kamar `verified`. Path foto diberikan saat skrip dijalankan. Berkas foto tidak di-commit kecuali pemilik repo menyatakan boleh.
+  - Entri di `data/data-dictionary.md` untuk berkas simulasi itu.
+  - Menjalankan modul bertanda `server-only` dari skrip **[belum terverifikasi]**.
+  - Bukti: skrip dijalankan terhadap emulator; halaman `/kamar/CONTOH-01` menampilkan kamar dengan label simulasi dan foto.
+  - _Requirements: 6.20, 7.5, 18.4, 22.9_
+
+- [ ] **22. `web/Dockerfile`**
+  - Build output standalone; `public` dan `.next/static` disalin; `HOSTNAME` dipasang `0.0.0.0`.
+  - `sharp` dipasang di dalam build container lewat `npm ci`. `node_modules` lokal tidak pernah disalin: `.dockerignore` mengecualikan `node_modules`, `.next`, `.env`, dan berkas kunci. Tahap akhir image memuat `sharp` satu kali saat dibangun, supaya build gagal bila binernya tidak ikut.
+  - Docker lokal tidak dipasang, jadi image tidak dibangun di task ini. Kriteria di bawah dicatat "diuji lewat Cloud Build saat deploy"; hasilnya ditulis di task 23, setelah deploy benar-benar dijalankan.
+  - Bukti di task ini: test statis atas isi `Dockerfile` dan `.dockerignore` (tidak ada `COPY` atas `node_modules`; `node_modules` dan `.env` dikecualikan), dan `npm run build` standalone di laptop selesai tanpa kredensial.
+  - Task dicentang setelah bukti di atas lulus. Kriteria 20.1 sampai 20.4 baru dinyatakan terbukti setelah task 23.
+  - _Requirements: 20.1, 20.2, 20.3, 20.4_
+
+## B. Uji nyata
+
+### Prasyarat manual (dikerjakan pemilik repo)
+
+Task 23 tidak dimulai sebelum pemilik repo mengonfirmasi semua butir ini siap (22.8). Semuanya dijalankan pemilik repo sendiri. Perintah persis dan cara memeriksa tiap langkah ada di `docs/setup-gcp.md`. Saya tidak menjalankan dan tidak mencentang butir ini.
+
+- [ ] P1. Proyek Google Cloud tersedia.
+- [ ] P2. Billing aktif pada proyek itu.
+- [ ] P3. Budget alert terpasang.
+- [ ] P4. Database Firestore (default) dibuat di `asia-southeast2`.
+- [ ] P5. Login gcloud di laptop ini, termasuk Application Default Credentials untuk skrip kamar contoh.
+- [ ] Q1. API yang dibutuhkan aktif: Cloud Run, Cloud Build, Artifact Registry, Firestore, Cloud Storage, Firebase.
+- [ ] Q2. Bucket foto privat tersedia, dan namanya dipakai untuk `STORAGE_BUCKET`. Bucket Cloud Storage biasa, tidak ditautkan ke Firebase Storage.
+- [ ] Q3. Service account `kost-web` dengan `roles/datastore.user` dan `roles/storage.objectUser` pada bucket foto. Tanpa berkas kunci.
+- [ ] Q4. Nilai `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN`. Keduanya wajib saat mulai (2.2) walaupun login belum dipakai di irisan ini, jadi Firebase harus sudah ditambahkan ke proyek.
+- [ ] Q5. Satu foto contoh yang boleh dipakai, untuk kamar contoh.
+- [ ] Q6. HP dengan WhatsApp untuk pemeriksaan.
+
+### Task
+
+- [ ] **23. Uji nyata pratinjau tautan kamar di WhatsApp** **[nyata]**
+  - Langkah a: catat tanggal pemilik repo mengonfirmasi P1 sampai P5 dan Q1 sampai Q6. Tanpa konfirmasi, task tidak dimulai dan dicatat "belum diuji".
+  - Langkah b: minta persetujuan eksplisit untuk deploy dan untuk memasang rules. Tanpa persetujuan, task tidak dijalankan dan dicatat "belum diuji". Tiap perintah ditunjukkan lebih dulu.
+  - Langkah c: pastikan aturan tolak-semua di `firestore.rules` berlaku di proyek itu, dengan memasangnya lewat firebase CLI lalu memeriksanya di konsol. Perilaku bawaan rules untuk database yang dibuat lewat gcloud **[belum terverifikasi]**, jadi langkah ini tidak dilewati.
+  - Langkah d: deploy `kost-web` ke Cloud Run di `asia-southeast2`, memori 1 GiB, akses publik, service account `kost-web`, variabel wajib terisi, `ML_BASE_URL` kosong, tanpa variabel emulator. Image dibangun Cloud Build dari `web/Dockerfile`. Izin akun build di proyek baru **[belum terverifikasi]**; bila build ditolak karena izin, berhenti dan laporkan.
+  - Langkah d2: catat hasil Cloud Build dan jalannya container sebagai bukti 20.1 sampai 20.4: build selesai tanpa kredensial, termasuk langkah yang memuat `sharp`; layanan menjawab `GET /health` dari luar pada `PORT` yang diberikan Cloud Run; berkas statis tersaji; isi image tanpa `.env`.
+  - Langkah d3: jalankan `npm run seed-sample-room` terhadap proyek itu, setelah disetujui.
+  - Langkah e: periksa layanan mulai dan `GET /health` menjawab 200; periksa daftar variabel layanan tidak memuat variabel emulator.
+  - Langkah f (manusia): buka `/kamar/CONTOH-01` di HP lewat URL Cloud Run tanpa login. Ambil tangkapan layar.
+  - Langkah g (manusia): bagikan tautan itu di WhatsApp. Periksa pratinjau menampilkan judul, harga, dan foto. Ambil tangkapan layar tanpa nomor telepon, nama kontak, atau isi percakapan pribadi.
+  - Langkah h: ubah data kamar contoh, lalu minta halaman lagi. Halaman dan metadata di HTML berubah tanpa build ulang dan tanpa deploy ulang. Perubahan metadata diperiksa dari HTML, karena WhatsApp menyimpan pratinjau yang sudah pernah tampil.
+  - Langkah i: catat di `docs/testing/` apa adanya: versi, perangkat, langkah, hasil yang diharapkan, hasil aktual, status, dan tangkapan layar. Hasil langkah f dan g ditulis hanya dari tangkapan layar yang diberikan pemilik repo.
+  - Yang juga tercatat dari uji ini: `kost-web` membaca Firestore dan bucket tanpa berkas kunci. Ini hanya sebagian dari 20.8; sisanya tetap di spec 12.
+  - Setelah uji, layanan dibiarkan berjalan atau dihapus menurut keputusan pemilik repo. Penghapusan butuh persetujuan.
+  - _Requirements: 3.7, 20.1, 20.2, 20.3, 20.4, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 22.8, 22.9, 22.10, 22.11_
+
+### Gerbang
+
+Bila pratinjau di langkah g tidak menampilkan judul, harga, atau foto, atau data yang diubah di langkah h tidak tampil tanpa build ulang: berhenti, catat hasilnya, dan laporkan. Task 24 dan seterusnya tidak dikerjakan sampai pemilik repo memutuskan kelanjutannya (22.10).
+
+## C. Sesi pengelola dan aksi
+
+- [ ] **24. Akun pengelola untuk test dan `createSession`**
+  - Pembantu test yang membuat akun dengan dan tanpa claim `admin` di emulator Authentication. Tidak ada kata sandi sungguhan di repo.
+  - `web/lib/server/auth.ts`, `createSession`: memverifikasi ID token; menolak login lebih dari 5 menit lalu; menolak akun tanpa claim `admin`; membuat cookie `__session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 7 hari). Firebase Authentication tidak terjangkau menjadi `SERVICE_UNAVAILABLE` tanpa cookie.
+  - Test terhadap emulator untuk tiap cabang.
+  - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.16, 21.4_
+
+- [ ] **25. `getSession`, `requireAdmin`, dan `destroySession`**
+  - `getSession` memverifikasi cookie, pencabutan, dan claim `admin`, dan mengembalikan tiga hasil: sesi sah, tanpa sesi yang sah, sesi tidak bisa diperiksa.
+  - `destroySession` mencabut token pengguna dan menghapus cookie.
+  - Test: tiga hasil itu; cookie yang dibuat sebelum keluar ditolak.
+  - _Requirements: 8.6, 8.7, 8.8_
+
+- [ ] **26. `adminAction()`**
+  - `web/lib/server/admin-action.ts`: memeriksa sesi, memvalidasi masukan dengan skema Zod, menjalankan `handler`, lalu memanggil `revalidate`. Hasil selalu satu bentuk.
+  - Test: tanpa cookie; cookie tidak sah atau dicabut (cookie dihapus); akun tanpa claim; masukan tidak sah; `handler` melempar error (tanpa stack trace, token, atau isi cookie); sesi tidak bisa diperiksa (`SERVICE_UNAVAILABLE`, cookie tidak dihapus). Di tiap kegagalan `handler` tidak dijalankan dan isi emulator tidak berubah.
+  - Pemanggilan `revalidate` memakai fungsi dari task 36; sampai task itu selesai, test memakai tiruan.
+  - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.15_
+
+- [ ] **27. `requireAdminRequest()`**
+  - Untuk route handler pengelola: tanpa header `Origin` atau `Origin` tidak cocok dijawab 403 sebelum sesi diperiksa; tanpa sesi sah 401; sesi tidak bisa diperiksa 503. Body dalam bentuk error kontrak.
+  - Test untuk tiap cabang dan urutannya.
+  - _Requirements: 9.13, 9.14, 9.16_
+
+- [ ] **28. Aksi tukar token**
+  - `web/app/pengelola/masuk/actions.ts`: menerima ID token, memanggil `createSession`, memasang cookie, dan mengalihkan ke `/pengelola`. Satu-satunya aksi di luar `adminAction()`.
+  - Halaman dan form masuk tetap milik spec `admin-auth`.
+  - Test: ID token dari emulator ditukar menjadi cookie; tiap penolakan tidak memasang cookie.
+  - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.16_
+
+- [ ] **29. Aksi keluar di `actions.ts` panel**
+  - `web/app/pengelola/(panel)/actions.ts`: aksi keluar sebagai hasil `adminAction()`; mencabut token, menghapus cookie, dan mengalihkan ke `/pengelola/masuk`.
+  - Pola mengekspor hasil pembungkus dari berkas `'use server'` **[belum terverifikasi]**. Dibuktikan di task ini lewat build dan pemanggilan aksi; bila tidak berjalan, task berhenti dan dilaporkan.
+  - _Requirements: 8.6, 9.1, 9.2_
+
+- [ ] **30. Test penjaga semua aksi panel**
+  - Test yang menemukan sendiri setiap berkas `actions.ts` di bawah `web/app/pengelola/(panel)/`, memanggil setiap ekspornya tanpa cookie, dengan cookie tidak sah, dan dengan akun tanpa claim `admin`, lalu memastikan hasilnya `UNAUTHENTICATED` dan isi Firestore serta Storage di emulator tidak berubah.
+  - Test gagal bila ada ekspor yang bukan hasil `adminAction()`, atau ada `'use server'` di luar dua tempat yang diizinkan.
+  - Bukti tambahan: satu aksi percobaan ditambahkan tanpa pembungkus, test gagal, lalu aksi itu dibuang.
+  - _Requirements: 9.10, 9.11, 9.12_
+
+- [ ] **31. `proxy.ts`**
+  - Mengalihkan permintaan ke `/pengelola/...` selain `/pengelola/masuk` yang tidak membawa cookie `__session`. Tidak dipasang pada `/api/...`.
+  - Test: pengalihan; `/pengelola/masuk` tidak dialihkan; `/api/...` tidak tersentuh.
+  - _Requirements: 8.10, 8.11_
+
+- [ ] **32. Halaman panel minimal dan halaman gagal 503**
+  - `web/app/pengelola/(panel)/page.tsx` sebagai kerangka yang memanggil `requireAdmin()` sebelum membaca data (diterima pemilik repo). Isinya tetap milik spec `room-dashboard`.
+  - Tanpa sesi sah: dialihkan ke `/pengelola/masuk`. Sesi tidak bisa diperiksa: halaman gagal dengan status 503 dan pesan coba lagi, tanpa pengalihan dan tanpa menghapus cookie.
+  - Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**.
+  - Test Playwright: tanpa cookie; cookie palsu yang lolos `proxy.ts`; Firebase Authentication dibuat tidak terjangkau.
+  - _Requirements: 8.5, 8.9_
+
+- [ ] **33. Skrip `create-admin`**
+  - `web/scripts/create-admin.ts` dan `npm run create-admin`: email diketik saat berjalan; menampilkan proyek yang dituju dan meminta konfirmasi; membuat akun tanpa kata sandi bila belum ada; memasang claim `admin`; mencetak tautan atur kata sandi ke terminal. Tidak menulis email, kata sandi, atau tautan ke berkas atau log.
+  - Test terhadap emulator: akun baru; akun yang sudah ada tidak digandakan; konfirmasi ditolak; email tidak sah; pernyataan "menulis ke emulator" tampil.
+  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
+
+## D. Repository lanjutan dan revalidasi
+
+- [ ] **34. Repository: ubah status dan nonaktifkan**
+  - Ubah status menulis `status` dan `statusUpdatedAt` dalam satu penulisan. Nonaktifkan mengisi `isActive` dengan `false` dan mempertahankan dokumen.
+  - Test statis: repository tidak punya operasi yang mengubah kode kamar atau menghapus dokumen kamar.
+  - _Requirements: 6.13, 6.15, 6.16_
+
+- [ ] **35. Daftar kamar pengelola dan ringkasan dashboard**
+  - Fungsi daftar semua kamar dalam bentuk pengelola, dan ringkasan yang dihitung dari pembacaan koleksi yang sama: total kamar aktif termasuk draf, jumlah per status, dan jumlah draf sebagai angka terpisah.
+  - Test: jumlah per status bila dijumlahkan sama dengan total; total dikurangi draf sama dengan jumlah `listPublicRooms` dari isi koleksi yang sama; kamar tidak aktif tidak dihitung.
+  - _Requirements: 7.7, 7.10_
+
+- [ ] **36. Modul `revalidate`**
+  - Satu fungsi yang menjalankan `revalidatePath` untuk katalog, halaman kamar yang berubah, dan halaman pengelola. Dipakai `adminAction()`.
+  - Test: path yang direvalidasi untuk satu kode kamar.
+  - _Requirements: 9.7, 17.1_
+
+## E. Unggah foto
+
+- [ ] **37. Repository: tambah foto dengan batas 8**
+  - Fungsi yang menambahkan entri foto ber-ID acak ke dokumen kamar dalam transaksi yang memeriksa batas 8.
+  - Test: foto ke-9 ditolak; dua penambahan bersamaan pada kamar dengan 7 foto menghasilkan paling banyak 8.
+  - _Requirements: 11.6, 11.12_
+
+- [ ] **38. Route unggah: pemeriksaan dan kode error**
+  - `web/app/api/admin/rooms/[code]/photos/route.ts`: urutan `Origin`, sesi dan claim admin, kamar, ukuran, format, jumlah foto. Penerimaan dihentikan begitu melewati 5 MB walaupun header ukuran menyatakan lebih kecil.
+  - Test: 400 body bukan multipart; 403; 401; 404 kode tidak dikenal; 413; 415 dengan ekstensi dan `Content-Type` palsu; 409 foto ke-9; 422 tanpa bagian `file` dan `alt_text` terlalu panjang; permintaan yang gagal di dua pemeriksaan mendapat error yang paling awal; tidak ada objek baru dan dokumen kamar tidak berubah di tiap penolakan.
+  - Test statis: tidak ada Server Action yang menerima berkas.
+  - Batas body route handler di Next.js 16.4 **[belum terverifikasi]**.
+  - _Requirements: 11.2, 11.3, 11.4, 11.5, 11.7, 11.8, 11.9, 11.13, 11.17_
+
+- [ ] **39. Route unggah: simpan, penghapusan balik, dan revalidasi**
+  - Unggahan sah: tiga turunan disimpan, entri foto ditambahkan lewat fungsi task 37, `revalidate` dipanggil, jawaban 201 sesuai kontrak 3.1.
+  - Penulisan Firestore gagal setelah objek tersimpan: objek dicoba dihapus dan route menjawab error. Cloud Storage gagal: 502, dan data kamar tetap bisa dibaca dan diubah.
+  - Test untuk tiap cabang, termasuk dua unggahan bersamaan pada kamar dengan 7 foto.
+  - _Requirements: 11.1, 11.6, 11.12, 11.13, 11.14, 11.15, 11.16_
+
+- [ ] **40. Route `/foto/...`: cabang sesi pengelola**
+  - Kamar draf atau tidak aktif dengan sesi pengelola yang sah dijawab 200 dengan `Cache-Control: private, no-store`. Dengan cookie tetapi sesi tidak bisa diperiksa, jawabannya 404 yang sama.
+  - Test: draf dengan sesi; draf tanpa sesi; draf dengan sesi yang tidak bisa diperiksa; kamar publik tetap tidak memanggil Firebase Authentication.
+  - _Requirements: 12.2, 12.3, 12.5, 12.9_
+
+## F. Klik WhatsApp dan "Paling banyak ditanyakan"
+
+- [ ] **41. Modul `day`**
+  - Tanggal kalender WIB dan jendela 30 hari (hari ini dan 29 hari sebelumnya).
+  - Test: pergantian hari pada pukul 17.00 UTC; batas jendela.
+  - _Requirements: 13.12, 16.8_
+
+- [ ] **42. Pencatatan klik WhatsApp**
+  - Skema klik di `web/lib/schemas`. `recordWhatsappClick` di `web/lib/server/whatsapp-clicks.ts`. `web/app/api/whatsapp-clicks/route.ts` yang selalu menjawab 204.
+  - Klik dihitung hanya untuk kamar publik, tanpa sesi pengelola yang sah, dengan `Origin` tidak ada atau cocok. Penambahan atomik pada `whatsappClickDays/{tanggal WIB}`.
+  - Test: klik sah; body tidak sah; kamar tidak dikenal, draf, dan tidak aktif; sesi pengelola; cookie sesi yang tidak bisa diperiksa; `Origin` asing; Firestore tidak terjangkau tetap 204; N klik bersamaan dan berulang bertambah tepat N; dokumen hanya memuat `counts` dan `updatedAt`; dokumen hari yang sudah lewat tidak berubah.
+  - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 15.15_
+
+- [ ] **43. `getMostAskedRooms`**
+  - Membaca dokumen klik dalam jendela 30 hari, menjumlahkan per kamar, hanya kamar publik, paling banyak tiga **[turunan]**, tanpa kamar nol klik, dengan aturan seri dari keputusan 13. Mengembalikan jumlah klik, tanggal awal dan akhir periode, dan keterangan sumber.
+  - Jumlah kamar berupa konstanta di kode.
+  - Test: urutan; seri di dalam dan di batas tiga; kamar yang kini draf tidak tampil; daftar kosong dengan periode yang sama; klik baru terhitung pada pemanggilan berikutnya; hari yang keluar dari jendela tidak dihitung; angka bisa dihitung ulang dari dokumen harian.
+  - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.13_
+
+## G. Chat: batas, pemanasan, dan klien `kost-ml`
+
+- [ ] **44. Skema chat dan validasi `POST /api/chat`**
+  - Skema di `web/lib/schemas`. `web/app/api/chat/route.ts` sebatas validasi: body bukan JSON menjadi 400; `message` kosong atau lebih dari 500 karakter, `history` lebih dari 6 entri, `role` asing, `content` terlalu panjang, dan field tidak dikenal menjadi 422.
+  - Test untuk tiap kasus, termasuk pesan tepat 500 karakter diterima.
+  - _Requirements: 13.1, 13.2, 13.3_
+
+- [ ] **45. Modul `chat-quota`**
+  - Cookie `visitor` berisi UUID versi 4 (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api/chat`, 24 jam). Satu transaksi yang membaca batas harian lebih dulu, lalu batas pengunjung, lalu menambah keduanya. Angka batas 20 dan 500 **[turunan]** berupa konstanta di kode.
+  - Pesan 429 menyebut batas mana yang tercapai, kapan bisa mencoba lagi, dan arahan ke tombol WhatsApp.
+  - Test: cookie baru bila tidak ada atau polanya salah; pesan ke-21; pesan setelah batas harian; kedua batas tercapai menjawab `CHAT_DAILY_LIMIT_REACHED`; request yang ditolak tidak menambah penghitung; request bersamaan tidak melewati batas; pergantian hari WIB mulai dari nol; dokumen hanya memuat ID acak, tanggal, jumlah, dan waktu.
+  - _Requirements: 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 13.10, 13.11, 13.12, 13.15, 13.17_
+
+- [ ] **46. Modul `ml-client`**
+  - Memanggil `kost-ml` dengan batas waktu dari `ML_TIMEOUT_SECONDS` (bawaan 15 detik **[turunan]**); menyertakan ID token dengan audience URL `kost-ml` hanya bila `ML_BASE_URL` memakai HTTPS; memetakan fakta kamar ke `snake_case` sesuai kontrak 4.4; `ML_BASE_URL` kosong langsung menjadi jawaban cadangan tanpa sambungan jaringan.
+  - Test dengan server `kost-ml` tiruan: tidak terjangkau, menolak, lambat, jawaban bukan 2xx, jawaban 2xx dengan bentuk asing; ada atau tidaknya header `Authorization`; pemetaan field; nilai bawaan `kost-web` lebih panjang daripada nilai bawaan `kost-ml` (konstanta `kost-ml` diperiksa di task 50).
+  - _Requirements: 14.4, 14.5, 14.6, 14.7, 14.8, 14.16_
+
+- [ ] **47. `POST /api/chat`: rangkaian penuh**
+  - Validasi, lalu `chat-quota`, lalu fakta kamar publik tanpa kamar ber-`dataSource` `simulated`, lalu `ml-client`. Jawaban 200 termasuk saat memakai jawaban cadangan.
+  - Firestore tidak terjangkau: `kost-ml` tidak dipanggil, jawaban cadangan dengan `fallback_reason` bernilai `no_data`.
+  - Test dengan `kost-ml` tiruan: isi request ke `kost-ml` tidak memuat kamar draf, kamar simulasi, data pengelola, atau pengenal pengunjung; penghitung bertambah sebelum `kost-ml` dipanggil; request yang ditolak batas tidak sampai ke `kost-ml`; jawaban cadangan saat `kost-ml` mati tetap dihitung.
+  - _Requirements: 13.5, 13.9, 13.10, 13.11, 13.13, 13.14, 14.4, 14.5_
+
+- [ ] **48. `POST /api/chat/warmup`**
+  - Memanggil `GET /health` milik `kost-ml` dengan batas waktu pendek dan selalu menjawab 204 tanpa body.
+  - Test: `kost-ml` hidup, mati, lambat, dan `ML_BASE_URL` kosong; tidak ada pembacaan Firestore; penghitung batas chat tidak berubah.
+  - _Requirements: 14.1, 14.2, 14.3_
+
+- [ ] **49. Uji ketahanan saat `kost-ml` mati**
+  - Test statis: `ml-client` hanya diimpor route chat dan route pemanasan.
+  - Test dengan `kost-ml` dimatikan: halaman kamar, route foto, route klik, dan halaman panel minimal tetap berfungsi. Katalog dan dashboard diuji ulang oleh spec pemiliknya saat layarnya ada.
+  - _Requirements: 14.9, 14.10_
+
+## H. Dasar `kost-ml`
+
+- [ ] **50. Scaffold `ml` dan konfigurasi**
+  - Python 3.12, ditetapkan pemilik repo. Belum terpasang di laptop pada 17 November 2026; task ini tidak dimulai sebelum terpasang.
+  - `ml/app` dengan FastAPI, `ml/requirements.txt`, `ml/.env.example`, `ml/tests` dengan pytest. Konfigurasi: `GEMINI_MODEL` wajib, dan proses berhenti dengan kode bukan nol serta pesan yang menyebut namanya bila kosong; `GEMINI_TIMEOUT_SECONDS` bawaan 10 detik **[turunan]**. Layanan tetap mulai tanpa kredensial Vertex AI.
+  - Bukti: `uvicorn app.main:app --reload` mulai pada port selain 8080; `pytest` keluar bukan nol bila ada test yang gagal; test berjalan tanpa kredensial Google dengan Gemini tiruan.
+  - _Requirements: 1.1, 2.1, 2.3, 2.4, 2.5, 14.16, 21.2, 21.3, 21.4_
+
+- [ ] **51. `GET /health` milik `kost-ml`**
+  - 200 dengan `status`, `service` bernilai `kost-ml`, `version`, dan `time`, tanpa memanggil Gemini. `GET /healthz` dijawab sebagai path tak dikenal.
+  - _Requirements: 4.4, 4.5, 4.6_
+
+- [ ] **52. Bentuk error kontrak di `kost-ml`**
+  - Penangan error: 422 `VALIDATION_ERROR` untuk validasi dan field tidak dikenal; 400 `BAD_REQUEST` untuk body bukan JSON; 404 `NOT_FOUND` untuk path yang belum ada; 500 `INTERNAL_ERROR` tanpa stack trace atau isi pesan pengguna. Log ke stdout tanpa isi pesan pengguna.
+  - Test pytest untuk tiap bentuk. Karena `POST /classify` dan `POST /chat` belum ada, validasi diuji lewat model request yang dipasang hanya di test.
+  - _Requirements: 2.11, 19.1, 19.2, 19.3, 19.4_
+
+- [ ] **53. Ekspor OpenAPI**
+  - `python -m app.export_openapi` menulis `docs/openapi.json` tanpa memanggil Gemini dan tanpa kredensial. Test pytest gagal bila berkas itu berbeda dari skema aplikasi.
+  - Test: tidak ada endpoint prediksi harga yang terdaftar.
+  - _Requirements: 19.5, 19.6, 19.7_
+
+- [ ] **54. `ml/Dockerfile`**
+  - Image berbasis Python 3.12; memuat dependensi dan isi `ml/artifacts`; mendengarkan `0.0.0.0` pada `PORT`; tanpa `.env` dan berkas kunci; tidak mengunduh artefak saat mulai.
+  - Docker lokal tidak dipasang, jadi image tidak dibangun di task ini. Kriteria di bawah dicatat "diuji lewat Cloud Build saat deploy". Spec ini tidak men-deploy `kost-ml`, jadi hasilnya baru ditulis saat `kost-ml` di-deploy di spec 12.
+  - Bukti di task ini: test statis atas isi `Dockerfile` dan `.dockerignore`, dan layanan mulai di laptop dengan `PORT` yang diberikan.
+  - _Requirements: 20.1, 20.2, 20.4, 20.5_
+
+## I. Penutup
+
+- [ ] **55. Pemeriksaan statis lintas layanan**
+  - Test yang memeriksa isi repo: `web` dan `ml` tidak saling mengimpor; tidak ada pemanggilan Gemini atau Vertex AI di luar `ml`; `ml` tidak memuat kode Firestore atau Cloud Storage; `kost-ml` tidak memeriksa token bersama; tidak ada endpoint yang mengirim pesan WhatsApp; tidak ada halaman, aksi, atau route yang membuat akun atau memasang claim `admin`; nama koleksi yang ditulis kode hanya empat koleksi di design; `'use cache'` tidak dipakai pada fungsi baca; `data` dan `ml` tidak memuat data Mamikost.
+  - _Requirements: 1.9, 1.10, 1.11, 5.5, 5.6, 10.8, 14.11, 15.11, 17.4, 19.7_
+
+- [ ] **56. Uji hasil build standalone `kost-web` terhadap emulator**
+  - Hasil build standalone dijalankan di laptop terhadap emulator, tanpa container: unggah foto menghasilkan tiga turunan; setelah proses dimulai ulang cookie sesi yang masih berlaku tetap diterima dan data tidak hilang.
+  - Bagian container dari dua kriteria ini dicatat "diuji lewat Cloud Build saat deploy" dan baru terbukti saat sesi dan unggah foto diuji di Cloud Run pada spec 12. Variabel emulator dilarang di Cloud Run, jadi uji terhadap emulator tidak bisa dipindah ke sana.
+  - _Requirements: 20.6, 20.7_
+
+- [ ] **57. Pemeriksaan rahasia, log, dan konstanta**
+  - Test yang memindai hasil build dan HTML halaman yang ada: tidak ada kunci, token, atau kredensial, dan nilai `FIREBASE_WEB_API_KEY` serta `FIREBASE_AUTH_DOMAIN` tidak muncul di halaman selain `/pengelola/masuk`. Halaman masuk dibuat spec `admin-auth`, jadi separuh kriteria 2.8 (nilai itu memang dikirim ke halaman masuk) dibuktikan di sana.
+  - Pemindaian repo dan image: tidak ada berkas kunci, token bersama, atau rujukan Secret Manager.
+  - Test log `kost-web`: jalur error tidak menulis cookie, token, email, atau isi pesan pengguna.
+  - Test statis: batas chat, batas foto, dan jumlah kamar "Paling banyak ditanyakan" berupa konstanta di kode, bukan environment variable.
+  - _Requirements: 2.8, 2.9, 2.11, 2.12_
+
+- [ ] **58. `README.md`**
+  - Cara memasang dependensi, menyiapkan `.env`, menjalankan emulator termasuk kebutuhan Java, menjalankan tiap layanan, menjalankan test, dan menjalankan `npm run create-admin`.
+  - Bukti: langkah di README diikuti dari awal di laptop ini, dan hasilnya dicatat.
+  - _Requirements: 21.6_
+
+- [ ] **59. Catatan bukti per kriteria**
+  - Satu berkas di `docs/testing/` yang memetakan tiap kriteria spec ini ke test otomatis atau catatan pemeriksaannya. Kriteria **[nyata]** yang belum dibuktikan dicatat "belum diuji", bukan lulus.
+  - Perbarui `docs/STATUS.md`.
+  - _Requirements: 21.7_
+
+## Cakupan requirement
+
+| Requirement | Task |
+| --- | --- |
+| 1 Kerangka repo dan batas server | 2, 4, 9, 15, 50, 55 |
+| 2 Konfigurasi tanpa kunci rahasia | 5, 6, 20, 50, 52, 57 |
+| 3 Pengaman emulator | 5, 6, 23 |
+| 4 `GET /health` | 1, 7, 51 |
+| 5 Koleksi Firestore dan security rules | 8, 9, 11, 15, 55 |
+| 6 Repository kamar | 10, 11, 12, 21, 34 |
+| 7 Pembacaan publik dan sumber data bersama | 13, 21, 35 |
+| 8 Sesi pengelola | 1, 24, 25, 28, 29, 31, 32 |
+| 9 `adminAction()` dan `requireAdminRequest()` | 1, 26, 27, 29, 30, 36 |
+| 10 Skrip akun pengelola | 33, 55 |
+| 11 Unggah foto | 16, 37, 38, 39 |
+| 12 Route `/foto/...` | 17, 40 |
+| 13 Batas `POST /api/chat` | 1, 41, 44, 45, 47 |
+| 14 Pemanasan dan klien `kost-ml` | 46, 47, 48, 49, 50, 55 |
+| 15 Pencatatan klik WhatsApp | 42, 55 |
+| 16 "Paling banyak ditanyakan" | 41, 43 |
+| 17 Pembaruan langsung setelah simpan | 2, 18, 20, 36, 55 |
+| 18 Metadata halaman kamar dan tautan publik | 14, 18, 19, 20, 21 |
+| 19 Dasar `kost-ml` | 52, 53, 55 |
+| 20 Container dan dasar deploy | 22, 23, 54, 56 |
+| 21 Lingkungan lokal dan perintah uji | 2, 3, 8, 9, 20, 24, 50, 58, 59 |
+| 22 Uji nyata setelah kerangka | 21, 23 |
+
+## Kriteria yang tidak dikerjakan spec ini
+
+Kriteria **[layar]**, dikerjakan dan diuji spec pemiliknya:
+
+| Spec | Kriteria |
+| --- | --- |
+| `admin-auth` | 8.12, 8.13, 21.8; juga separuh 2.8 (lihat task 57) |
+| `room-management` | 11.18, 11.19, 11.20, 21.8 |
+| `public-catalog` | 7.9, 15.12, 15.13, 15.14, 18.10, 21.8 |
+| `room-dashboard` | 7.9, 7.11 |
+| `popular-rooms` | 16.10, 16.11, 16.12 |
+| `model-service-chatbot` | 13.16, 14.12 |
+
+Kriteria **[nyata]** yang tidak dibuktikan task 23. Dicatat "belum diuji" di task 59 sampai dibuktikan:
+
+| Kriteria | Dibuktikan di |
+| --- | --- |
+| 4.7, 5.8, 8.14, 8.15, 10.9, 11.21, 14.13, 14.14, 17.6, 19.8, 20.8 | Spec 12 |
+| 14.15, 14.17 | Spec 11 dan 12 |
+
+## Yang saya putuskan saat menyusun task
+
+Diterima pemilik repo secara tersurat pada 17 November 2026:
+
+- **Kontrak v0.5 menjadi task 1.**
+- **Halaman panel minimal** (task 32). Design menaruh `/pengelola` di spec `room-dashboard`, tetapi 8.5, 8.9, dan 8.10 butuh satu halaman panel untuk diuji. Yang dibuat hanya kerangka dengan `requireAdmin()`.
+- **Region Cloud Run** `asia-southeast2`, sama dengan Firestore.
+- **`sharp` untuk olah gambar**, dengan syarat dipasang di dalam build container dan tidak pernah disalin dari `node_modules` lokal.
+- **Gerbang juga berlaku untuk langkah h task 23.**
+- **Rules tolak-semua dipastikan berlaku sebelum kamar contoh ditulis** (langkah c task 23), dan **bucket foto tidak ditautkan ke Firebase Storage**. Keduanya disetujui lewat rencana kerja.
+
+Ikut disetujui bersama berkas ini, tetapi tidak disebut satu per satu:
+
+- **Nomor task datar**, 1 sampai 59, supaya tidak tertukar dengan nomor kriteria seperti 1.1.
+- **Repository buat dan ubah kamar masuk kerangka** (task 11 dan 12), supaya kamar contoh ditulis lewat jalur yang memvalidasi, bukan langsung ke Firestore.
+- **Halaman `/pengelola/masuk` tidak dibuat di spec ini.** Aksi tukar token diuji tanpa form.
+- **Alat**: ESLint untuk aturan impor dan pustaka uji rules Firebase untuk task 8. Tidak ada framework, database, atau layanan baru.
+- **Perintah baru** `npm run seed-sample-room` dan kode kamar contoh `CONTOH-01`.
+
+Yang saya turunkan dari keputusan "Docker lokal tidak dipasang" dan masih asumsi:
+
+- **Task 22 dan 54 dicentang tanpa image dibangun.** Buktinya di task itu hanya test statis dan build di laptop. Kriteria container baru dinyatakan terbukti setelah deploy: `kost-web` di task 23, `kost-ml` di spec 12.
+- **Task 56 berubah** menjadi uji hasil build standalone terhadap emulator, karena Cloud Build tidak menjalankan container dan Cloud Run tidak boleh memakai emulator.
+- **`sharp` dimuat satu kali saat image dibangun**, supaya biner yang tidak ikut ketahuan di Cloud Build.

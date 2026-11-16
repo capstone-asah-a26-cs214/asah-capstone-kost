@@ -86,10 +86,14 @@ Spec tambahan, hanya setelah seluruh alur wajib stabil: `room-filter` (Azim),
 pencatatan klik WhatsApp sudah wajib di spec 6), `price-prediction` (Andi;
 tidak dibuka di repo ini, lihat bagian 10).
 
-Urutan: spec 1 lebih dulu. Task pertama setelah spec 1 adalah uji nyata: satu
-halaman kamar dideploy, tautannya dibagikan di WhatsApp, dan pratinjaunya
-diperiksa. Task itu juga membuktikan `generateMetadata` dan Cache Components.
-Setelah itu spec 2 sampai 5 dan 7 sampai 10 berjalan paralel. Spec 6, 11, dan
+Urutan: spec 1 lebih dulu. Di dalam spec 1, task pertama setelah kerangka
+(irisan tipis) adalah uji nyata: satu halaman kamar contoh berlabel data
+simulasi dideploy ke Cloud Run dan dibuka di HP, tautannya dibagikan di
+WhatsApp, dan pratinjaunya diperiksa (judul, harga, foto). Task itu juga
+membuktikan `generateMetadata` dan Cache Components. Hasilnya dicatat di
+`docs/testing/` dengan tangkapan layar. Jika pratinjau gagal, berhenti dan
+laporkan sebelum task berikutnya. Rinciannya ada di `docs/keputusan.md`.
+Setelah spec 1 selesai, spec 2 sampai 5 dan 7 sampai 10 berjalan paralel. Spec 6, 11, dan
 12 menyusul. Seluruh alur wajib harus terhubung di akhir minggu ketiga; minggu
 keempat hanya untuk pengujian, demo, perbaikan, dan dokumentasi.
 

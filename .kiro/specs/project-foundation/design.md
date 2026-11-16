@@ -1,6 +1,6 @@
 # Design — project-foundation
 
-> **Status:** disetujui pemilik repo, 16 November 2026. Design sebelumnya (React, Express, PostgreSQL di Supabase, tiga layanan) tidak berlaku lagi; isinya ada di commit `41fd504`. Diperbarui 16 November 2026 dengan keputusan pemilik repo atas 15 selisih dari `requirements.md`; daftarnya ada di bagian "Design Decisions".
+> **Status:** disetujui pemilik repo, 16 November 2026. Perubahan 17 November 2026 disetujui pemilik repo pada tanggal itu. Design sebelumnya (React, Express, PostgreSQL di Supabase, tiga layanan) tidak berlaku lagi; isinya ada di commit `41fd504`. Diperbarui 16 November 2026 dengan keputusan pemilik repo atas 15 selisih dari `requirements.md`; daftarnya ada di bagian "Design Decisions". Diperbarui 17 November 2026: uji nyata menjadi task pertama setelah kerangka, dan deskripsi pratinjau memuat harga.
 >
 > **Catatan urutan:** atas permintaan pemilik repo, design ditulis lebih dulu. Ini menyimpang dari urutan di `CLAUDE.md` bagian 2. `requirements.md` di folder ini ditulis ulang dari design ini.
 >
@@ -34,7 +34,7 @@ Di luar cakupan:
 
 - Tampilan layar fitur bisnis: isi katalog, form kamar dan form unggah, dashboard, bagian "Paling banyak ditanyakan", widget chat. Spec pemiliknya memakai mekanisme dari spec ini.
 - Isi jawaban chatbot, klasifikasi, clustering, dan analisis data.
-- Deploy ke Cloud Run (spec 12), kecuali satu uji nyata setelah fondasi (bagian "Testing Strategy").
+- Deploy ke Cloud Run (spec 12), kecuali satu uji nyata setelah kerangka (bagian "Testing Strategy").
 - Spec tambahan: filter, analitik kunjungan, prediksi harga. Prediksi harga tidak dibuka di repo ini.
 
 ### Keputusan yang dipakai
@@ -190,6 +190,13 @@ Akibat:
 
 Build `kost-web` tidak boleh butuh kredensial atau sambungan ke Firestore. Semua pembacaan data dan konfigurasi terjadi saat server berjalan.
 
+Pustaka olah gambar dan cara membangun image (ditetapkan pemilik repo, 17 November 2026):
+
+- Pustaka olah gambar adalah `sharp`.
+- `sharp` dipasang di dalam build container lewat `npm ci`, supaya binernya cocok dengan sistem di image. `node_modules` dari mesin pengembang tidak pernah disalin ke image; `.dockerignore` mengecualikannya.
+- Tahap akhir image memuat `sharp` satu kali saat dibangun. Bila binernya tidak ikut di output standalone, build gagal di situ, bukan saat foto pertama diunggah **[turunan]**.
+- Docker lokal tidak dipasang. Image dibangun Cloud Build saat deploy, dan kriteria container dicatat "diuji lewat Cloud Build saat deploy".
+
 Service account dan peran:
 
 | Service account | Peran | Untuk |
@@ -223,7 +230,7 @@ Pemeriksaan saat mulai **[turunan]**:
 - Proses dihentikan dengan `process.exit(1)` secara eksplisit. Perilaku server standalone bila `instrumentation.ts` gagal **[belum terverifikasi]**.
 - Modul `config` mengulang pemeriksaan emulator setiap kali dipakai, sebagai lapis kedua.
 - `kost-ml` juga berhenti saat mulai bila `GEMINI_MODEL` kosong, dengan kode keluar bukan nol dan pesan yang menyebut nama variabelnya.
-- Pengaman emulator tidak diuji di Cloud Run, karena mengujinya berarti memasang variabel emulator di sana. Buktinya test dengan `K_SERVICE` tiruan dan container lokal.
+- Pengaman emulator tidak diuji di Cloud Run, karena mengujinya berarti memasang variabel emulator di sana. Buktinya test dengan `K_SERVICE` tiruan, termasuk pada hasil build standalone yang dijalankan di laptop. Bukti dari container lokal tidak ada, karena Docker lokal tidak dipasang.
 
 ### Pengembangan lokal
 
@@ -277,7 +284,7 @@ Berkas metadata: `robots.ts` (melarang perayapan `/pengelola`) dan `opengraph-im
 Metadata halaman kamar (`generateMetadata` di `/kamar/{code}`):
 
 - Judul: kode dan tipe kamar, diikuti nama kost dari konstanta di modul `site`.
-- Deskripsi: disusun dari fakta kamar. Status hunian tidak dimasukkan, karena aplikasi pesan menyimpan pratinjau dan status cepat berubah.
+- Deskripsi: disusun dari fakta kamar dan memuat harga per bulan, ditulis di awal deskripsi supaya tidak terpotong di pratinjau. Status hunian tidak dimasukkan, karena aplikasi pesan menyimpan pratinjau dan status cepat berubah.
 - Gambar pratinjau: turunan `og.jpg` foto sampul sebagai URL absolut dari `PUBLIC_BASE_URL`. Bila kamar belum punya foto, dipakai gambar cadangan.
 - Kamar simulasi diberi keterangan simulasi di deskripsi.
 - Kode tidak dikenal, kamar draf, dan kamar tidak aktif dijawab sama: halaman tidak ditemukan.
@@ -404,7 +411,7 @@ Di server:
 
 - Urutan pemeriksaan: `Origin`, sesi dan claim admin, kamar ada, ukuran paling besar 5 MB, jenis berkas dari isinya (JPEG, PNG, WebP), jumlah foto kurang dari 8.
 - Ukuran diperiksa dari header dan dari jumlah byte yang benar-benar diterima. Unggahan dihentikan begitu melewati batas.
-- Server memperbaiki orientasi, membuang metadata EXIF, lalu membuat tiga turunan. Berkas asli tidak disimpan. Olah foto dilakukan di memori, tanpa menulis ke disk.
+- Server memperbaiki orientasi, membuang metadata EXIF, lalu membuat tiga turunan. Berkas asli tidak disimpan. Olah foto dilakukan di memori, tanpa menulis ke disk. Pustakanya `sharp`, dengan syarat pemasangan di bagian "Dasar deploy".
 - Turunan disimpan lewat adaptor `storage`, lalu entri foto ditambahkan ke dokumen kamar dalam transaksi yang memeriksa batas 8.
 - Bila penulisan ke Firestore gagal setelah objek tersimpan, server mencoba menghapus objek itu.
 - Setelah berhasil, fungsi `revalidate` dipanggil.
@@ -691,23 +698,52 @@ Daftar ini adalah rencana. Belum ada yang dijalankan, sehingga belum ada hasil u
 - **Uji batas server:** build gagal bila modul `web/lib/server` diimpor dari komponen klien; lint gagal bila Admin SDK diimpor di luar folder yang diizinkan, atau bila kode aplikasi mengimpor dari `web/scripts`, `web/tests`, atau `web/e2e`.
 - **Uji metadata:** HTML awal halaman kamar memuat judul, deskripsi, dan gambar pratinjau, termasuk saat diminta dengan user agent perayap pratinjau.
 - **pytest** (`ml/tests`): `GET /health`, validasi request, bentuk error, jawaban cadangan dengan Gemini tiruan, dan kesamaan `docs/openapi.json` dengan skema aplikasi.
-- **Container:** tiap image terbangun, berjalan dengan `PORT` tertentu, dan menjawab `GET /health`.
+- **Container:** Docker lokal tidak dipasang. Tiap image dibangun Cloud Build dan dijalankan Cloud Run saat deploy, dan kriterianya dicatat "diuji lewat Cloud Build saat deploy": `kost-web` di uji nyata setelah kerangka, `kost-ml` di spec 12. Hal yang tidak bergantung pada container (pengaman emulator, sesi yang bertahan setelah proses dimulai ulang, olah foto) diuji pada hasil build standalone di laptop, terhadap emulator bila perlu.
 - Bukti uji disimpan di `docs/testing/`.
 
-### Uji nyata setelah fondasi
+### Uji nyata setelah kerangka
 
-Task pertama setelah fondasi adalah uji di lingkungan sungguhan, sebelum spec 2 sampai 11 dimulai:
+Task pertama setelah kerangka adalah uji di lingkungan sungguhan, sebelum mekanisme fondasi lain dan spec 2 sampai 11 dikerjakan. Letak ini ditetapkan pemilik repo pada 17 November 2026.
 
-- Satu halaman kamar di-deploy ke Cloud Run.
-- Tautannya dibagikan di WhatsApp, lalu pratinjaunya diperiksa: judul, deskripsi, dan gambar kamar itu.
-- Task yang sama membuktikan `generateMetadata` dengan data yang dibaca saat request dan perilaku Cache Components: halaman kamar berubah setelah datanya diubah, tanpa build ulang.
-- Hasilnya dicatat di `docs/testing/` apa adanya, termasuk bila gagal.
+Kerangka berarti irisan tipis fondasi yang cukup untuk menyajikan satu halaman kamar publik dari Cloud Run. Isinya disetujui pemilik repo bersama `tasks.md`:
+
+- scaffold `web`, modul `config` dengan pengaman emulator, `instrumentation.ts`, dan `GET /health`;
+- emulator dan security rules, modul `firebase`, skema kamar, repository buat dan ubah kamar, dan fungsi baca publik;
+- modul `site`, adaptor `storage`, modul `photos`, dan route `/foto/...` untuk kamar publik;
+- halaman `/kamar/{code}` minimal dengan `generateMetadata`, gambar pratinjau cadangan, dan halaman tidak ditemukan;
+- skrip kamar contoh dan `web/Dockerfile`.
+
+Sesi pengelola, `adminAction()`, route unggah foto, chat, klik WhatsApp, dan `kost-ml` dikerjakan setelah uji ini.
+
+Kamar contoh:
+
+- Satu kamar dengan `dataSource` dan `statusSource` bernilai `simulated`. Datanya disimpan di `data/simulated`, dan kamar itu berlabel simulasi di halaman dan di deskripsi pratinjau. Harganya Rp750.000, ditetapkan pemilik repo sebagai data simulasi, bukan tarif Kost Umik Susi.
+- Kamar dan fotonya ditulis lewat skrip di `web/scripts` yang memakai repository, modul `photos`, dan adaptor `storage`, karena route unggah belum ada pada tahap ini. Skrip menampilkan proyek yang dituju dan meminta konfirmasi sebelum menulis.
+- Menjalankan modul bertanda `server-only` dari skrip **[belum terverifikasi]**.
+- Foto contoh hanya foto yang boleh dipakai.
+
+Prasyarat manual, dijalankan pemilik repo sendiri menurut `docs/setup-gcp.md`:
+
+- P1 sampai P5: proyek Google Cloud, billing, budget alert, database Firestore di `asia-southeast2`, dan login gcloud.
+- Q1 sampai Q6: API yang dibutuhkan, bucket foto privat, service account `kost-web` dengan perannya, nilai konfigurasi Firebase untuk browser, satu foto contoh yang boleh dipakai, dan HP dengan WhatsApp.
+
+Task tidak dimulai sebelum pemilik repo mengonfirmasi semuanya siap. Bucket foto adalah bucket Cloud Storage biasa dengan akses seragam dan pencegahan akses publik; bucket itu tidak ditautkan ke Firebase Storage, sehingga tidak ada jalur klien ke sana.
+
+Isi uji:
+
+- Aturan tolak-semua di `firestore.rules` dipastikan berlaku di proyek itu sebelum kamar contoh ditulis, karena nilai konfigurasi Firebase untuk browser bersifat publik. Perilaku bawaan rules untuk database yang dibuat lewat gcloud **[belum terverifikasi]**.
+- Halaman kamar contoh di-deploy ke Cloud Run di `asia-southeast2` dan dibuka di HP lewat URL Cloud Run. Image dibangun Cloud Build; hasil build dan jalannya container menjadi bukti kriteria container `kost-web`.
+- Tautannya dibagikan di WhatsApp, lalu pratinjaunya diperiksa: judul, harga, dan foto kamar itu.
+- Data kamar itu diubah, lalu halaman diminta lagi. Ini membuktikan `generateMetadata` dengan data yang dibaca saat request dan perilaku Cache Components: halaman dan metadatanya berubah tanpa build ulang.
+- Hasilnya dicatat di `docs/testing/` apa adanya, termasuk bila gagal, dengan tangkapan layar halaman di HP dan pratinjau di WhatsApp. Tangkapan layar tidak memuat nomor telepon, nama kontak, atau isi percakapan pribadi.
+- Bila pratinjau tidak menampilkan judul, harga, atau foto, atau data yang diubah tidak tampil tanpa build ulang, pekerjaan berhenti dan hasilnya dilaporkan. Task berikutnya menunggu keputusan pemilik repo.
 
 Catatan:
 
-- Task ini butuh deploy, jadi butuh persetujuan eksplisit sesuai `CLAUDE.md` bagian 12, dan butuh proyek dengan penagihan aktif.
-- Pemeriksaan pratinjau di WhatsApp dilakukan manusia. Saya tidak menulis hasilnya tanpa pemeriksaan itu.
-- Task ini saya letakkan sebagai penutup `tasks.md` spec ini **[turunan]**.
+- Task ini butuh deploy, jadi butuh persetujuan eksplisit sesuai `CLAUDE.md` bagian 12.
+- Pemeriksaan di HP dan di WhatsApp dilakukan manusia. Saya tidak menulis hasilnya tanpa pemeriksaan dan tangkapan layar itu.
+- Aplikasi pesan menyimpan pratinjau. Perubahan metadata setelah data diubah diperiksa dari HTML halaman, bukan dari pratinjau yang sudah pernah tampil.
+- Uji ini tidak membuktikan kriteria **[nyata]** lain, misalnya IAM `kost-ml` dan tanda tangan token. Itu tetap di spec 12.
 
 Hal lain yang tidak bisa diuji di emulator didaftar di `requirements.md`.
 
@@ -737,8 +773,28 @@ Stack di bagian "Overview", ditambah empat aturan:
 - `openapi.json` `kost-ml` diekspor ke `docs/`.
 - "Kamar paling diminati" diganti "Paling banyak ditanyakan" dari klik WhatsApp 30 hari terakhir; pencatatan klik wajib; klik sesi pengelola tidak dihitung.
 - Dataset Mamikost tidak dipakai; prediksi harga tetap spec tambahan yang tidak dibuka.
-- Task pertama setelah fondasi adalah uji nyata pratinjau WhatsApp.
+- Task pertama setelah fondasi adalah uji nyata pratinjau WhatsApp. Letaknya diubah pada 17 November 2026; lihat subbagian berikut.
 - Fondasi mengerjakan mekanisme server; tampilan layar dikerjakan spec pemiliknya.
+
+### Ditetapkan pemilik repo, 17 November 2026
+
+- Uji nyata pratinjau WhatsApp menjadi task pertama setelah kerangka (irisan tipis), bukan penutup `tasks.md`.
+- Prasyarat manual dikerjakan pemilik repo sendiri: proyek Google Cloud, billing, budget alert, Firestore di `asia-southeast2`, dan login gcloud. Task uji nyata tidak dimulai sebelum pemilik repo mengonfirmasi prasyarat itu siap.
+- Irisan tipis memakai satu kamar contoh berlabel data simulasi.
+- Uji nyata mencakup: halaman `/kamar/{code}` terbuka di HP lewat URL Cloud Run, tautannya dibagikan di WhatsApp, dan pratinjau menampilkan judul, harga, serta foto.
+- Hasil uji dicatat di `docs/testing/` dengan tangkapan layar, bukan disimpulkan.
+- Bila pratinjau gagal, pekerjaan berhenti dan dilaporkan sebelum task berikutnya dikerjakan.
+
+Saat `requirements.md`, design ini, dan `tasks.md` disetujui pada hari yang sama, pemilik repo juga menetapkan:
+
+- Tiga tambahan saya diterima: harga di awal deskripsi pratinjau; larangan data pribadi di tangkapan layar; gerbang juga berlaku bila data yang diubah tidak tampil tanpa build ulang.
+- Prasyarat Q1 sampai Q6 dijalankan pemilik repo sendiri. Perintahnya ditulis di `docs/setup-gcp.md` dan tidak saya jalankan.
+- Kontrak v0.5 menjadi task 1, halaman panel minimal `/pengelola` dibuat di spec ini sebagai kerangka, dan `kost-web` di-deploy ke Cloud Run di `asia-southeast2`.
+- `sharp` diterima, dengan syarat dipasang di dalam build container dan tidak pernah disalin dari `node_modules` lokal.
+- Harga kamar contoh Rp750.000, berlabel data simulasi.
+- Versi Python untuk `ml`: 3.12.
+- Docker lokal tidak dipasang. Kriteria container dicatat "diuji lewat Cloud Build saat deploy", bukan "belum diuji".
+- Aturan tolak-semua dipastikan berlaku di proyek sungguhan sebelum kamar contoh ditulis, dan bucket foto tidak ditautkan ke Firebase Storage. Keduanya usulan saya yang disetujui lewat rencana kerja.
 
 ### Keputusan atas selisih dari requirements, 16 November 2026
 
@@ -748,7 +804,7 @@ Lima belas rincian yang belum ada di design ini diajukan saat `requirements.md` 
 | --- | --- | --- |
 | 1 | Impor Admin SDK di luar `web/lib/server` | `web/scripts`, `web/tests`, dan `web/e2e` dikecualikan. Kode aplikasi tidak boleh mengimpor apa pun dari ketiga folder itu; ditegakkan aturan lint. |
 | 2 | `kost-ml` saat `GEMINI_MODEL` kosong | Berhenti saat mulai. |
-| 3 | Pengaman emulator di Cloud Run | Tidak diuji di Cloud Run; buktinya test dengan `K_SERVICE` tiruan dan container lokal. |
+| 3 | Pengaman emulator di Cloud Run | Tidak diuji di Cloud Run; buktinya test dengan `K_SERVICE` tiruan. Bukti dari container lokal dibuang pada 17 November 2026, karena Docker lokal tidak dipasang. |
 | 4 | Body `GET /health` milik `kost-web` | Datar, sebagai pengecualian dari bentuk `{ "data": ... }`. |
 | 5 | Field khusus pengelola | Daftar izin: hanya field yang ditampilkan katalog, ditambah penanda simulasi. |
 | 6 | Kamar draf di ringkasan dashboard | Semua kamar aktif dihitung, termasuk draf; jumlah draf menjadi angka terpisah. |
@@ -787,7 +843,7 @@ Lima belas rincian yang belum ada di design ini diajukan saat `requirements.md` 
 
 ### Rincian turunan
 
-Rincian berikut saya pilih supaya aturan 16 November bisa diuji. Angka dan nama bisa diubah tanpa mengubah bentuk design.
+Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka dan nama bisa diubah tanpa mengubah bentuk design. T12, T17, dan T18 bukan lagi turunan sejak 17 November 2026; barisnya dipertahankan supaya nomor lain tidak bergeser.
 
 | No | Aturan asal | Rincian |
 | --- | --- | --- |
@@ -802,11 +858,13 @@ Rincian berikut saya pilih supaya aturan 16 November bisa diuji. Angka dan nama 
 | T9 | "Paling banyak ditanyakan" | Tiga kamar teratas dengan minimal satu klik; jumlah klik ditampilkan; nilai sama berbagi peringkat; bila seri melewati tiga kamar, daftar dipotong menurut kode (aturan seri sudah diputuskan pemilik repo) |
 | T10 | Skrip akun pengelola | `npm run create-admin`; email diketik saat berjalan; akun tanpa kata sandi; tautan atur kata sandi dicetak ke terminal |
 | T11 | Ekspor OpenAPI | `python -m app.export_openapi`; test membandingkan berkas dengan skema aplikasi |
-| T12 | Uji nyata | Diletakkan sebagai penutup `tasks.md` spec ini |
+| T12 | Uji nyata | Task pertama setelah kerangka. Ditetapkan pemilik repo pada 17 November 2026; menggantikan letak "penutup `tasks.md`" yang dulu saya turunkan |
 | T13 | Spec 6 | Slug tetap `popular-rooms`; isinya "Paling banyak ditanyakan" |
 | T14 | Batas waktu | Nilai bawaan `ML_TIMEOUT_SECONDS` 15 detik dan `GEMINI_TIMEOUT_SECONDS` 10 detik; belum diukur |
 | T15 | Daftar izin bentuk publik | Isi daftar field di bagian "Bentuk publik kamar"; dua penanda simulasi `isDataSimulated` dan `isStatusSimulated` |
 | T16 | Sesi tidak bisa diperiksa | Di luar halaman, aksi, dan route pengelola: aksi tukar token gagal dengan `SERVICE_UNAVAILABLE`; route foto menjawab 404 untuk kamar yang bukan kamar publik; route klik tidak menghitung klik |
+| T17 | Uji nyata setelah kerangka | Isi irisan tipis di bagian "Uji nyata setelah kerangka"; kamar contoh dan fotonya ditulis lewat skrip di `web/scripts` yang memakai repository, `photos`, dan `storage`. Disetujui pemilik repo bersama `tasks.md`, 17 November 2026 |
+| T18 | Pratinjau menampilkan harga | Harga per bulan ditulis di awal deskripsi pratinjau, bukan di judul. Diterima pemilik repo, 17 November 2026 |
 
 ### Dipertahankan dari design lama
 
@@ -839,9 +897,9 @@ Rincian berikut saya pilih supaya aturan 16 November bisa diuji. Angka dan nama 
 Render dan cache:
 
 - **Cache per instans.** Bila kelak data kamar di-cache tanpa cache handler bersama, instans lain menyajikan data lama. Design ini menghindarinya dengan tidak memakai cache.
-- **Aturan Cache Components.** Dokumentasi menyebut `generateMetadata` yang membaca data tanpa cache bisa menjadi error bila sisa halaman bisa dirender statis, dan pengalihan dari dalam Suspense terjadi setelah sebagian halaman terkirim **[belum terverifikasi]**. Dibuktikan di uji nyata setelah fondasi.
-- **Build tanpa data.** Bila ada halaman yang tanpa sengaja membaca Firestore saat build, build di Docker gagal atau membekukan data. Harus diuji dengan build tanpa kredensial.
-- **Pratinjau tautan di WhatsApp.** Perayap pratinjau tidak menjalankan JavaScript, jadi metadata harus ada di HTML awal. Halaman dokumentasi Next.js tidak menyebut WhatsApp di daftar bot bawaannya **[belum terverifikasi]**. Cadangan: opsi `htmlLimitedBots`. Ukuran dan format gambar yang diterima WhatsApp juga belum saya verifikasi. Dibuktikan di uji nyata setelah fondasi.
+- **Aturan Cache Components.** Dokumentasi menyebut `generateMetadata` yang membaca data tanpa cache bisa menjadi error bila sisa halaman bisa dirender statis, dan pengalihan dari dalam Suspense terjadi setelah sebagian halaman terkirim **[belum terverifikasi]**. Dibuktikan di uji nyata setelah kerangka.
+- **Build tanpa data.** Bila ada halaman yang tanpa sengaja membaca Firestore saat build, build image gagal atau membekukan data. Harus diuji dengan build tanpa kredensial.
+- **Pratinjau tautan di WhatsApp.** Perayap pratinjau tidak menjalankan JavaScript, jadi metadata harus ada di HTML awal. Halaman dokumentasi Next.js tidak menyebut WhatsApp di daftar bot bawaannya **[belum terverifikasi]**. Cadangan: opsi `htmlLimitedBots`. Ukuran dan format gambar yang diterima WhatsApp juga belum saya verifikasi. Dibuktikan di uji nyata setelah kerangka.
 
 Keamanan:
 
@@ -874,7 +932,7 @@ Operasi:
 
 - **Batas body route handler dan `proxy.ts`** di Next.js 16.4 **[belum terverifikasi]**.
 - **Ekspor hasil pembungkus dari berkas `'use server'`** dan **penghentian proses dari `instrumentation.ts`** **[belum terverifikasi]**.
-- **Olah foto di Cloud Run.** Pustaka olah gambar butuh biner asli yang harus ikut di output standalone. Memori 1 GiB belum dibuktikan cukup untuk beberapa unggahan bersamaan.
+- **Olah foto di Cloud Run.** `sharp` butuh biner asli yang harus cocok dengan sistem di image dan ikut di output standalone. Karena itu `sharp` dipasang di dalam build container dan dimuat satu kali saat image dibangun. Unggah foto di Cloud Run sendiri baru terbukti di spec 12. Memori 1 GiB belum dibuktikan cukup untuk beberapa unggahan bersamaan.
 - **Perkecil di browser.** Browser lama atau format seperti HEIC bisa gagal dibaca; pengelola harus memilih foto lain.
 - **Tulis ke Storage dan Firestore tidak atomik.** Bila penghapusan balik juga gagal, tersisa objek tanpa dokumen. Perlu pembersihan.
 - **Cold start `kost-ml`.** Pemanasan mengurangi risikonya, tetapi pesan yang dikirim segera setelah widget dibuka masih bisa mendapat jawaban cadangan.
@@ -882,8 +940,8 @@ Operasi:
 - **Peran IAM untuk Firebase Authentication** dan kode status penolakan Cloud Run **[belum terverifikasi]**.
 - **Firebase Authentication tidak terjangkau.** Halaman, aksi, dan route pengelola berhenti melayani sampai layanan itu pulih, termasuk aksi keluar. Katalog tidak terdampak. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**.
 - **Batas waktu belum diukur.** Nilai bawaan 15 dan 10 detik dipilih tanpa pengukuran. Bila cold start `kost-ml` lebih lama dari itu, pesan pertama mendapat jawaban cadangan.
-- **Lokasi Firestore** tidak bisa diubah setelah database dibuat. Dipilih sebelum uji nyata setelah fondasi.
-- **Build standalone di Windows** bisa butuh Developer Mode karena symlink. Build untuk deploy dilakukan di Docker.
+- **Lokasi Firestore** tidak bisa diubah setelah database dibuat. Ditetapkan pemilik repo pada 17 November 2026: `asia-southeast2`. Database dibuat pemilik repo sebelum uji nyata setelah kerangka.
+- **Build standalone di Windows** bisa butuh Developer Mode karena symlink. Build untuk deploy dilakukan Cloud Build, bukan di laptop.
 - **Emulator** tidak memeriksa tanda tangan token, tidak memeriksa indeks, dan tidak meniru IAM, serta butuh Java di mesin pengembang.
 - **Versi berbeda saat rilis.** Browser yang masih memuat versi lama bisa gagal memanggil Server Action versi baru sampai halaman dimuat ulang.
 

@@ -1,6 +1,6 @@
 # Requirements — project-foundation
 
-> **Status:** ditulis ulang 16 November 2026 dari `design.md` yang disetujui pada tanggal yang sama. Kelima belas selisih dengan design sudah diputuskan pemilik repo pada 16 November 2026 dan diterapkan di berkas ini dan di `design.md`. Persetujuan akhir fase requirements belum dinyatakan. Versi lama untuk stack React, Express, dan PostgreSQL di Supabase ada di commit `9d41b0b`.
+> **Status:** ditulis ulang 16 November 2026 dari `design.md` yang disetujui pada tanggal yang sama. Kelima belas selisih dengan design sudah diputuskan pemilik repo pada 16 November 2026 dan diterapkan di berkas ini dan di `design.md`. Pada 17 November 2026 pemilik repo mengubah letak dan isi uji nyata serta cara membuktikan kriteria container (Requirement 3, 18, 20, dan 22); rinciannya ada di bagian "Perubahan 17 November 2026". Berkas ini disetujui pemilik repo pada 17 November 2026, termasuk perubahan itu. Versi lama untuk stack React, Express, dan PostgreSQL di Supabase ada di commit `9d41b0b`.
 >
 > **Catatan urutan:** atas permintaan pemilik repo, design ditulis dan disetujui lebih dulu. Berkas ini menurunkan kriteria dari design itu. Rincian yang saya butuhkan supaya kriteria bisa diuji tetapi tidak ada di design diajukan sebagai selisih, lalu diputuskan pemilik repo. Hasilnya ada di bagian "Keputusan atas selisih dengan design".
 >
@@ -10,17 +10,18 @@
 >
 > **Penanda:**
 >
-> - **[turunan]**: angka atau nama dari rincian T1 sampai T16 di `design.md`, berstatus asumsi sampai dikonfirmasi pemilik repo.
+> - **[turunan]**: angka atau nama dari rincian T1 sampai T16 di `design.md` (tanpa T12), berstatus asumsi sampai dikonfirmasi pemilik repo. T12, T17, dan T18 sudah ditetapkan atau diterima pemilik repo pada 17 November 2026.
 > - **[belum terverifikasi]**: bergantung pada perilaku yang belum ditemukan di dokumentasi resmi dan dibuktikan saat task dikerjakan.
 > - **[layar: `nama-spec`]**: kriteria tampilan. Ditulis di sini karena memakai mekanisme fondasi, tetapi dikerjakan dan diuji spec yang disebut.
 > - **[nyata]**: tidak bisa dibuktikan di Firebase Emulator Suite atau di mesin lokal. Daftarnya ada di bagian "Belum bisa diuji di emulator".
 > - **(Keputusan n)**: mengikuti keputusan pemilik repo atas selisih nomor n; lihat bagian "Keputusan atas selisih dengan design".
+> - **(Keputusan 17 November 2026)**: mengikuti keputusan pemilik repo tentang uji nyata; lihat bagian "Perubahan 17 November 2026".
 >
 > **Hasil uji:** belum ada. Tidak ada kriteria di berkas ini yang sudah diuji, karena repo belum berisi kode.
 
 ## Cakupan
 
-Termasuk: kerangka repo dan batas server, konfigurasi, pengaman emulator, `GET /health`, koleksi Firestore dan security rules, repository kamar, sesi pengelola, `adminAction()`, skrip akun pengelola, unggah dan penyajian foto, batas chat, pemanasan dan klien `kost-ml`, pencatatan klik WhatsApp, pembacaan "Paling banyak ditanyakan", pembaruan halaman setelah simpan, metadata halaman kamar, dasar `kost-ml`, container, lingkungan lokal, dan uji nyata setelah fondasi.
+Termasuk: kerangka repo dan batas server, konfigurasi, pengaman emulator, `GET /health`, koleksi Firestore dan security rules, repository kamar, sesi pengelola, `adminAction()`, skrip akun pengelola, unggah dan penyajian foto, batas chat, pemanasan dan klien `kost-ml`, pencatatan klik WhatsApp, pembacaan "Paling banyak ditanyakan", pembaruan halaman setelah simpan, metadata halaman kamar, dasar `kost-ml`, container, lingkungan lokal, dan uji nyata setelah kerangka.
 
 Tidak termasuk:
 
@@ -100,7 +101,7 @@ Acceptance criteria:
 - **3.4** WHILE `K_SERVICE` kosong dan variabel emulator terpasang, THE `kost-web` SHALL mulai dan memakai emulator.
 - **3.5** WHEN `K_SERVICE` terisi dan tidak ada variabel emulator yang terpasang, THE `kost-web` SHALL mulai seperti biasa.
 - **3.6** THE pesan penolakan SHALL tidak menampilkan nilai variabel mana pun.
-- **3.7** **[nyata]** WHILE berjalan di Cloud Run, THE `kost-web` SHALL melihat `K_SERVICE` terisi dan tidak ada variabel emulator yang terpasang. Diperiksa di Requirement 22. Pengaman ini tidak diuji dengan memasang variabel emulator di Cloud Run, karena `CLAUDE.md` bagian 12 melarangnya; buktinya terbatas pada test dengan `K_SERVICE` tiruan dan container lokal. (Keputusan 3)
+- **3.7** **[nyata]** WHILE berjalan di Cloud Run, THE `kost-web` SHALL melihat `K_SERVICE` terisi dan tidak ada variabel emulator yang terpasang. Diperiksa di Requirement 22. Pengaman ini tidak diuji dengan memasang variabel emulator di Cloud Run, karena `CLAUDE.md` bagian 12 melarangnya; buktinya terbatas pada test dengan `K_SERVICE` tiruan, termasuk pada hasil build standalone yang dijalankan di laptop. Docker lokal tidak dipasang, jadi tidak ada bukti dari container lokal. (Keputusan 3; Keputusan 17 November 2026)
 
 ## Requirement 4 — `GET /health`
 
@@ -417,7 +418,7 @@ Kondisi lulus dari Project Plan: baris "Share Katalog Kost" (setiap kamar punya 
 
 Acceptance criteria:
 
-- **18.1** WHEN `/kamar/{code}` diminta untuk kamar publik, THE HTML awal SHALL memuat judul berisi kode dan tipe kamar diikuti nama kost, deskripsi yang disusun dari fakta kamar, dan gambar pratinjau. (Keputusan 14)
+- **18.1** WHEN `/kamar/{code}` diminta untuk kamar publik, THE HTML awal SHALL memuat judul berisi kode dan tipe kamar diikuti nama kost, deskripsi yang disusun dari fakta kamar dan memuat harga per bulan, dan gambar pratinjau. Harga ditulis di awal deskripsi. (Keputusan 14; harga dan letaknya: Keputusan 17 November 2026)
 - **18.2** THE deskripsi pratinjau SHALL tidak memuat status hunian.
 - **18.3** WHEN kamar punya foto, THE gambar pratinjau SHALL berupa URL absolut dari `PUBLIC_BASE_URL` ke turunan `og.jpg` foto pertama; IF kamar belum punya foto, THEN THE gambar pratinjau SHALL memakai gambar cadangan.
 - **18.4** WHILE kamar membawa penanda simulasi, THE deskripsi pratinjau SHALL menyebutnya sebagai simulasi.
@@ -452,6 +453,8 @@ Acceptance criteria:
 
 Kondisi lulus dari Project Plan: baris "Aplikasi web online". Akses lewat URL publik baru bisa dibuktikan di Requirement 22 dan spec 12.
 
+Cara membuktikan (Keputusan 17 November 2026): Docker lokal tidak dipasang. Kriteria container dicatat "diuji lewat Cloud Build saat deploy": image dibangun Cloud Build dan dijalankan Cloud Run. Untuk `kost-web` itu terjadi di uji nyata (Requirement 22); untuk `kost-ml` di spec 12. Hasilnya ditulis hanya setelah deploy itu benar-benar dijalankan.
+
 Acceptance criteria:
 
 - **20.1** WHEN image dibangun dari `web/Dockerfile` atau `ml/Dockerfile` tanpa kredensial dan tanpa sambungan ke Firestore, THE proses build SHALL selesai tanpa error.
@@ -459,8 +462,8 @@ Acceptance criteria:
 - **20.3** WHEN sebuah halaman dibuka dari container `kost-web`, THE `kost-web` SHALL menyajikan berkas `public` dan `.next/static`.
 - **20.4** THE tiap image SHALL tidak memuat berkas `.env` atau berkas kunci.
 - **20.5** THE image `kost-ml` SHALL memuat isi `ml/artifacts`, dan THE `kost-ml` SHALL tidak mengunduh artefak saat mulai.
-- **20.6** WHEN container `kost-web` dimulai ulang, THE cookie sesi yang masih berlaku SHALL tetap diterima, dan tidak ada data yang hilang karena tersimpan di memori proses atau disk container.
-- **20.7** WHEN foto diunggah ke `kost-web` yang berjalan di container terhadap emulator, THE olah foto SHALL berhasil membuat ketiga turunan.
+- **20.6** WHEN proses `kost-web` dimulai ulang, THE cookie sesi yang masih berlaku SHALL tetap diterima, dan tidak ada data yang hilang karena tersimpan di memori proses atau disk. Diuji pada hasil build standalone terhadap emulator; pada container dicatat "diuji lewat Cloud Build saat deploy" di spec 12. (Keputusan 17 November 2026)
+- **20.7** WHEN foto diunggah ke `kost-web` yang berjalan dari hasil build standalone terhadap emulator, THE olah foto SHALL berhasil membuat ketiga turunan. Pada container, pustaka olah gambar harus bisa dimuat saat image dibangun Cloud Build, dan unggah foto sungguhan dibuktikan di spec 12 bersama 11.21. (Keputusan 17 November 2026)
 - **20.8** **[nyata]** WHILE berjalan di Cloud Run tanpa berkas kunci, THE `kost-web` SHALL bisa membaca dan menulis Firestore dan bucket foto, memverifikasi token dan membuat cookie sesi, serta memanggil `kost-ml`, dan THE `kost-ml` SHALL bisa memanggil Gemini, masing-masing dengan service account sendiri. Peran untuk Firebase Authentication **[belum terverifikasi]**.
 
 ## Requirement 21 — Lingkungan lokal dan perintah uji
@@ -480,23 +483,27 @@ Acceptance criteria:
 - **21.7** WHEN sebuah task spec ini ditandai selesai, THE acceptance criteria yang dirujuk task itu SHALL punya test otomatis yang lulus atau catatan pemeriksaan di `docs/testing/`; kriteria **[nyata]** yang belum dibuktikan SHALL dicatat "belum diuji", bukan lulus.
 - **21.8** **[layar: `admin-auth`, `room-management`, `public-catalog`]** THE test Playwright alur utama SHALL berjalan pada lebar layar 360 px dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya. (Keputusan 15)
 
-## Requirement 22 — Uji nyata setelah fondasi
+## Requirement 22 — Uji nyata setelah kerangka
 
-**User story:** Sebagai pemilik repo, saya ingin satu halaman kamar diuji di lingkungan sungguhan sebelum spec lain dimulai, supaya asumsi tentang pratinjau tautan dan Cache Components terbukti atau gugur lebih awal.
+**User story:** Sebagai pemilik repo, saya ingin satu halaman kamar diuji di lingkungan sungguhan segera setelah kerangka berdiri, sebelum mekanisme fondasi lain dan spec lain dikerjakan, supaya asumsi tentang pratinjau tautan dan Cache Components terbukti atau gugur lebih awal.
 
 Kondisi lulus dari Project Plan: baris "Share katalog, tautan dan QR Code" (tautan dibagikan lewat WhatsApp dan membuka halaman yang benar lewat URL publik).
 
-Semua kriteria di bagian ini **[nyata]**. Task-nya diletakkan sebagai penutup `tasks.md` spec ini **[turunan]**.
+Semua kriteria di bagian ini **[nyata]**. Task-nya adalah task pertama setelah kerangka di `tasks.md` spec ini. (Keputusan 17 November 2026; menggantikan letak "penutup `tasks.md`" yang sebelumnya bertanda [turunan].) "Kerangka" berarti irisan tipis fondasi yang cukup untuk menyajikan satu halaman kamar publik dari Cloud Run. Isi irisan itu ada di `design.md` bagian "Uji nyata setelah kerangka" dan disetujui bersama `tasks.md`.
 
 Acceptance criteria:
 
 - **22.1** IF pemilik repo belum memberi persetujuan eksplisit untuk deploy, THEN THE task ini SHALL tidak dijalankan dan dicatat "belum diuji".
-- **22.2** WHEN persetujuan diberikan, THE satu halaman `/kamar/{code}` SHALL di-deploy ke Cloud Run dan bisa dibuka dari HP lewat URL publik tanpa login.
-- **22.3** WHEN tautan halaman itu dibagikan di WhatsApp, THE pratinjau SHALL menampilkan judul, deskripsi, dan gambar kamar itu. Pemeriksaan ini dilakukan manusia.
+- **22.2** WHEN persetujuan diberikan, THE satu halaman `/kamar/{code}` SHALL di-deploy ke Cloud Run dan bisa dibuka dari HP lewat URL Cloud Run tanpa login.
+- **22.3** WHEN tautan halaman itu dibagikan di WhatsApp, THE pratinjau SHALL menampilkan judul, harga, dan foto kamar itu. Pemeriksaan ini dilakukan manusia. (Keputusan 17 November 2026)
 - **22.4** WHEN data kamar itu diubah di Firestore, THE permintaan berikutnya ke halaman itu SHALL menampilkan data baru, termasuk metadata dari `generateMetadata`, tanpa build ulang dan tanpa deploy ulang.
 - **22.5** WHEN build dan halaman berjalan dengan `cacheComponents` aktif, THE `generateMetadata` yang membaca data saat request SHALL tidak menimbulkan error build atau error saat berjalan. **[belum terverifikasi]**
 - **22.6** WHILE halaman berjalan di Cloud Run, THE `K_SERVICE` SHALL terisi dan tidak ada variabel emulator yang terpasang (3.7).
-- **22.7** WHEN uji selesai, THE hasilnya SHALL dicatat apa adanya di `docs/testing/`, termasuk bila gagal: versi, perangkat, langkah, hasil yang diharapkan, hasil aktual, status, dan bukti.
+- **22.7** WHEN uji selesai, THE hasilnya SHALL dicatat apa adanya di `docs/testing/`, termasuk bila gagal: versi, perangkat, langkah, hasil yang diharapkan, hasil aktual, status, dan bukti berupa tangkapan layar halaman di HP dan tangkapan layar pratinjau di WhatsApp. THE hasil SHALL tidak ditulis dari kesimpulan tanpa tangkapan layar, dan THE tangkapan layar SHALL tidak memuat nomor telepon, nama kontak, atau isi percakapan pribadi. (Keputusan 17 November 2026)
+- **22.8** IF pemilik repo belum mengonfirmasi bahwa prasyarat manual siap, THEN THE task ini SHALL tidak dimulai dan dicatat "belum diuji". Prasyarat itu adalah P1 sampai P5 (proyek Google Cloud, billing, budget alert, database Firestore di `asia-southeast2`, dan login gcloud) dan Q1 sampai Q6 (API yang dibutuhkan, bucket foto, service account `kost-web`, nilai konfigurasi Firebase, foto contoh, dan HP dengan WhatsApp). Semuanya dijalankan pemilik repo sendiri menurut `docs/setup-gcp.md`. (Keputusan 17 November 2026)
+- **22.9** THE kamar yang dipakai uji ini SHALL berupa satu kamar contoh dengan `dataSource` dan `statusSource` bernilai `simulated`, yang datanya disimpan di `data/simulated`, yang berlabel simulasi di halaman dan di deskripsi pratinjau, dan yang harganya Rp750.000 sebagai data simulasi, bukan tarif Kost Umik Susi. (Keputusan 17 November 2026)
+- **22.10** IF pratinjau tidak menampilkan judul, harga, atau foto kamar itu, atau data yang diubah pada 22.4 tidak tampil tanpa build ulang, THEN THE pekerjaan SHALL berhenti dan hasilnya dilaporkan, dan THE task berikutnya SHALL tidak dikerjakan sampai pemilik repo memutuskan kelanjutannya. (Keputusan 17 November 2026)
+- **22.11** WHEN kamar contoh akan ditulis ke proyek sungguhan, THE aturan tolak-semua di `firestore.rules` SHALL sudah berlaku di proyek itu, karena nilai konfigurasi Firebase untuk browser bersifat publik. Pemasangan rules butuh persetujuan eksplisit. (Keputusan 17 November 2026)
 
 ## Keterlacakan
 
@@ -521,11 +528,11 @@ Requirement ke design dan sumber lain:
 | 15 | Components: Klik WhatsApp; Data Models: `whatsappClickDays`; T8 | Kontrak 2.4 |
 | 16 | Components: Klik WhatsApp dan "Paling banyak ditanyakan"; T9, T13 | `CLAUDE.md` bagian 7 dan 9 |
 | 17 | Architecture: Render dan revalidasi | `CLAUDE.md` bagian 7 |
-| 18 | Components: Peta halaman (metadata), Modul server (`site`) | `CLAUDE.md` bagian 7 dan 11 |
+| 18 | Components: Peta halaman (metadata), Modul server (`site`); T18 | `CLAUDE.md` bagian 7 dan 11 |
 | 19 | Components: Ekspor OpenAPI; T11 | Kontrak 1.3 dan 4.5 |
 | 20 | Architecture: Dasar deploy | `CLAUDE.md` bagian 11 |
 | 21 | Architecture: Pengembangan lokal; Testing Strategy | `docs/keputusan.md` (perintah, asumsi) |
-| 22 | Testing Strategy: Uji nyata setelah fondasi; T12 | `CLAUDE.md` bagian 3 dan 12 |
+| 22 | Testing Strategy: Uji nyata setelah kerangka; T12, T17 | `CLAUDE.md` bagian 3 dan 12; `docs/keputusan.md` |
 
 Sifat di `design.md` bagian "Correctness Properties" ke kriteria:
 
@@ -569,7 +576,7 @@ Lima belas butir berikut muncul saat kriteria dibuat bisa diuji dan belum tertul
 | --- | --- | --- | --- |
 | 1 | Impor Admin SDK di luar `web/lib/server` | `web/scripts`, `web/tests`, dan `web/e2e` dikecualikan. Syaratnya: kode aplikasi tidak boleh mengimpor apa pun dari ketiga folder itu, dan itu ditegakkan aturan lint. | 1.5, 1.12 |
 | 2 | `kost-ml` saat `GEMINI_MODEL` kosong | Berhenti saat mulai. | 2.3 |
-| 3 | Pengaman emulator di Cloud Run | Tidak diuji di Cloud Run. Buktinya test dengan `K_SERVICE` tiruan dan container lokal. | 3.7 |
+| 3 | Pengaman emulator di Cloud Run | Tidak diuji di Cloud Run. Buktinya test dengan `K_SERVICE` tiruan. Bukti dari container lokal dibuang pada 17 November 2026, karena Docker lokal tidak dipasang. | 3.7 |
 | 4 | Bentuk body `GET /health` milik `kost-web` | Datar, tanpa pembungkus `data`, sebagai pengecualian dari kontrak 1.2. | 4.1 |
 | 5 | Field khusus pengelola | Daftar izin: hanya field yang ditampilkan katalog, ditambah penanda simulasi. | 7.2 |
 | 6 | Kamar draf di ringkasan dashboard | Semua kamar aktif dihitung, termasuk draf. Jumlah kamar draf ditampilkan sebagai angka terpisah, supaya bisa dicocokkan dengan jumlah kamar di katalog. | 7.7, 7.10, 7.11 |
@@ -590,6 +597,36 @@ Rincian yang saya turunkan dari keputusan itu. Semuanya asumsi sampai dikonfirma
 - **Sesi tidak bisa diperiksa di tempat lain.** Keputusan 7 hanya menyebut pemeriksaan sesi pengelola. Saya menambahkan tiga perilaku (T16): aksi tukar token gagal dengan `SERVICE_UNAVAILABLE` (8.16); route foto menjawab 404 untuk kamar yang bukan kamar publik, supaya "tidak ada" dan "tidak boleh" tetap tidak bisa dibedakan (12.9); route klik tidak menghitung klik (15.15).
 - **Status 503 untuk halaman** (8.9). Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. Untuk aksi panel dan route handler, kode `SERVICE_UNAVAILABLE` tidak bergantung pada hal itu.
 - **Akibat keputusan 7 untuk aksi keluar.** Aksi keluar dibungkus `adminAction()`, jadi selama Firebase Authentication tidak terjangkau pengelola tidak bisa keluar (9.15).
+
+## Perubahan 17 November 2026
+
+Diputuskan pemilik repo pada 17 November 2026 saat `tasks.md` diminta, lalu diterapkan di berkas ini, di `design.md`, dan di `docs/keputusan.md`.
+
+| Hal | Keputusan pemilik repo | Kriteria |
+| --- | --- | --- |
+| Letak uji nyata | Task pertama setelah kerangka (irisan tipis), bukan penutup `tasks.md`. | Requirement 22 |
+| Prasyarat manual | Proyek Google Cloud, billing, budget alert, Firestore di `asia-southeast2`, dan login gcloud dikerjakan pemilik repo. Task uji nyata tidak dimulai sebelum pemilik repo mengonfirmasi semuanya siap. | 22.8 |
+| Kamar yang dipakai | Satu kamar contoh berlabel data simulasi. | 22.9 |
+| Isi uji | Halaman `/kamar/{code}` terbuka di HP lewat URL Cloud Run, tautannya dibagikan di WhatsApp, dan pratinjau menampilkan judul, harga, serta foto. | 22.2, 22.3, 18.1 |
+| Bukti | Dicatat di `docs/testing/` dengan tangkapan layar, bukan disimpulkan. | 22.7 |
+| Bila pratinjau gagal | Berhenti dan laporkan sebelum mengerjakan task berikutnya. | 22.10 |
+
+Keputusan kedua pada hari yang sama, saat ketiga berkas spec disetujui:
+
+| Hal | Keputusan pemilik repo | Kriteria |
+| --- | --- | --- |
+| Tiga tambahan saya | Diterima: harga di awal deskripsi pratinjau; larangan data pribadi di tangkapan layar; gerbang juga berlaku bila data yang diubah tidak tampil tanpa build ulang. | 18.1, 22.7, 22.10 |
+| Prasyarat Q1 sampai Q6 | Dijalankan pemilik repo sendiri, menurut `docs/setup-gcp.md`. | 22.8 |
+| Harga kamar contoh | Rp750.000, berlabel data simulasi. | 22.9 |
+| Docker lokal | Tidak dipasang. Kriteria container dicatat "diuji lewat Cloud Build saat deploy", bukan "belum diuji". | 3.7, 20.1 sampai 20.7 |
+| Pustaka olah gambar | `sharp`, dipasang di dalam build container dan tidak pernah disalin dari `node_modules` lokal. | 20.7 |
+| Rules di proyek sungguhan | Aturan tolak-semua dipastikan berlaku sebelum kamar contoh ditulis (usulan saya, disetujui lewat rencana kerja). | 22.11 |
+
+Yang saya turunkan dari keputusan "Docker lokal tidak dipasang". Cloud Build hanya membangun image, dan variabel emulator dilarang di Cloud Run, jadi tiga hal tidak bisa dibuktikan di sana:
+
+- **Pengaman emulator di container** (3.1, 3.7). Buktinya tinggal test dengan `K_SERVICE` tiruan pada hasil build standalone di laptop.
+- **Cookie sesi setelah mulai ulang** (20.6) dan **olah foto** (20.7). Logikanya diuji pada hasil build standalone terhadap emulator. Bagian container-nya baru terbukti saat sesi dan unggah foto diuji di Cloud Run pada spec 12.
+- **Image `kost-ml`** (20.1, 20.2, 20.4, 20.5). Spec ini tidak men-deploy `kost-ml`, jadi buktinya baru ada di spec 12.
 
 ## Kontrak yang belum disesuaikan
 
@@ -621,11 +658,12 @@ Kriteria bertanda **[nyata]**. Semuanya dicatat "belum diuji" sampai dibuktikan 
 | 14.17 | Waktu jawab `kost-ml` dan Gemini sungguhan baru ada setelah deploy. | Spec 11 dan 12 |
 | 17.6 | Lebih dari satu instans hanya ada di Cloud Run. | Spec 12 |
 | 20.8 | Peran service account tidak ditiru emulator. | Spec 12 |
-| 22.1 sampai 22.7 | Butuh deploy, WhatsApp sungguhan, dan pemeriksaan manusia. | Task penutup spec ini |
+| 22.1 sampai 22.11 | Butuh deploy, WhatsApp sungguhan, dan pemeriksaan manusia. | Task uji nyata setelah kerangka di spec ini |
 
 Catatan:
 
 - Kriteria 8.1 sampai 8.7 bisa diuji di emulator, tetapi hanya membuktikan alurnya, bukan pemeriksaan tanda tangan (8.14).
-- Kriteria 2.2, 3.1, 20.1 sampai 20.7 tidak bergantung pada emulator dan diuji di mesin lokal atau container lokal.
+- Kriteria 2.2 dan 3.1 tidak bergantung pada emulator dan diuji di laptop pada hasil build standalone.
+- Kriteria 20.1 sampai 20.5 dicatat "diuji lewat Cloud Build saat deploy", karena Docker lokal tidak dipasang: `kost-web` di Requirement 22, `kost-ml` di spec 12. Kriteria 20.6 dan 20.7 diuji pada hasil build standalone terhadap emulator; bagian container-nya menyusul di spec 12.
 - Emulator tidak memeriksa indeks Firestore. Tidak ada kriteria di berkas ini yang bergantung pada indeks komposit.
 - Kebijakan kedaluwarsa otomatis untuk `chatVisitorQuotas` tidak punya kriteria di sini; keputusannya ada di spec 12.
