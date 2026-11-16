@@ -1,7 +1,7 @@
 # CLAUDE.md — Katalog Online Kamar Kost Umik Susi (A26-CS214)
 
 Panduan kerja untuk Claude di repo ini. Baca seluruhnya sebelum mengubah apa pun.
-Bagian bertanda `<ISI>` belum diputuskan tim: tanyakan, jangan menebak.
+Hal yang belum diputuskan ditandai `<ISI>`: tanyakan, jangan menebak.
 
 ## 1. Proyek
 
@@ -51,6 +51,8 @@ Berhenti dan minta persetujuan di akhir setiap fase.
 
 Aturan tambahan:
 
+- Di awal setiap sesi, baca `docs/STATUS.md`. Di akhir setiap sesi kerja,
+  perbarui berkas itu.
 - Perubahan kecil (teks, warna, typo) tidak perlu spec.
 - Jika permintaan menyentuh keputusan yang masih terbuka (bagian 10) atau
   daftar larangan (bagian 6), berhenti dan tanyakan.
