@@ -46,10 +46,11 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 17 November 2026: build, lint, dan dev lulus dengan Next.js 16.4.6; catatan 2-1 sampai 2-4 di `docs/testing/project-foundation.md`. Keempat kriteria di bawah baru terpenuhi sebagian; sisanya dikerjakan task 4, 7, 18, dan 50. Skrip `test` baru jalan setelah task 3 dan `test:e2e` setelah task 20. Opsi `partialPrefetching` belum dipasang dan menunggu keputusan pemilik repo.
   - _Requirements: 1.1, 1.2, 17.5, 21.2_
 
-- [ ] **3. Vitest**
+- [x] **3. Vitest**
   - Konfigurasi Vitest di `web`, folder `web/tests`, dan satu test pertama supaya perintahnya terbukti.
-  - Modul bertanda `server-only` harus bisa dimuat di test; caranya **[belum terverifikasi]**.
+  - Modul bertanda `server-only` harus bisa dimuat di test. Caranya sudah dibuktikan pada 17 November 2026: alias `server-only` ke modul kosong di `web/vitest.config.mts`. Tanpa alias itu test gagal.
   - Bukti: `npm test` keluar dengan kode nol bila lulus dan bukan nol bila ada test yang gagal.
+  - Hasil 17 November 2026: kode keluar 0 saat semua lulus dan 1 saat satu test sengaja dibuat gagal; catatan 3-A sampai 3-E di `docs/testing/project-foundation.md`. Bagian `test:e2e` dan `pytest` dari 21.3 dikerjakan task 20 dan 50.
   - _Requirements: 21.3_
 
 - [ ] **4. Penjaga batas impor**

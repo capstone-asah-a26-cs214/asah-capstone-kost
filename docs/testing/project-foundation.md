@@ -57,3 +57,36 @@ Kriteria yang disentuh task 2 dan keadaannya:
 | 1.2 | Sebagian. Folder `(public)/` dan `pengelola/` ada. Test statis isi `web/app` dibuat di task 4. |
 | 17.5 | Sebagian. `cacheComponents: true` terpasang (catatan 2-1 menampilkan "Cache Components enabled"). Batas Suspense baru ada saat halaman yang membaca data dibuat (task 18). |
 | 21.2 | Sebagian. `npm run dev` mulai di port 3000 (catatan 2-3). `GET /health` dibuat di task 7; bagian `ml` di task 50. |
+
+## Task 3 — Vitest (17 November 2026)
+
+Versi terpasang menurut `web/package-lock.json`: `vitest` 5.1.0, `vite` 8.3.8,
+`server-only` 0.0.1.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 3-A | `npm test`, konfigurasi tanpa penanganan `server-only` | Belum diketahui; ini percobaan untuk hal yang **[belum terverifikasi]** | Kode keluar 1. Kedua test gagal dengan "This module cannot be imported from a Client Component module. It should only be used from a Server Component." dari `node_modules/server-only/index.js`. | Gagal, seperti yang diperiksa |
+| 3-B | `npm test`, `server-only` dialihkan ke modul kosong `web/tests/stubs/server-only.ts` lewat `resolve.alias` | Modul bertanda `server-only` bisa dimuat | Kode keluar 0. 1 berkas test, 2 test lulus. | Lulus |
+| 3-C | `npm test` dengan satu test tambahan yang sengaja gagal (`expect(1).toBe(2)`) | Kode keluar bukan nol | Kode keluar 1. 1 gagal, 2 lulus. | Lulus |
+| 3-D | `npm test` setelah test gagal itu dihapus | Kode keluar nol | Kode keluar 0. 2 test lulus. | Lulus |
+| 3-E | `npm run lint` dan `npm run build` pada keadaan akhir | Tetap lulus setelah berkas test ditambahkan | Keduanya kode keluar 0. | Lulus |
+
+Catatan:
+
+- **Cara memuat modul `server-only` di test.** Paket `server-only` melempar
+  error kecuali dimuat dengan kondisi `react-server` (terlihat di
+  `package.json` paket itu), dan Vitest tidak memasang kondisi itu secara
+  bawaan (catatan 3-A). Yang dipakai: alias di `web/vitest.config.mts`
+  yang mengalihkan `server-only` ke modul kosong. Kondisi `react-server` tidak
+  dicoba, karena alias sudah berhasil.
+- **Akibat alias itu.** Di dalam Vitest, penanda `server-only` tidak menjaga
+  apa pun. Menurut design, penjaganya build Next.js; itu belum dibuktikan dan
+  dijadwalkan di task 4 (kriteria 1.4).
+- **Test gagal pada catatan 3-C** dibuat sementara di
+  `web/tests/temp-failing.test.ts`, lalu dihapus dan tidak ikut di-commit.
+- **Nama berkas konfigurasi.** Dengan nama `vitest.config.ts`, Vite
+  menampilkan peringatan tentang sintaks ESM pada berkas yang dimuat sebagai
+  CommonJS. Berkas diganti nama menjadi `vitest.config.mts`, dan peringatan
+  itu tidak muncul lagi.
+- **Yang belum dibuktikan dari 21.3:** `npm run test:e2e` (task 20) dan
+  `pytest` di `ml` (task 50).
