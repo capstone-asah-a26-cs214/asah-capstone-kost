@@ -159,6 +159,7 @@ Catatan:
 ### Render dan revalidasi
 
 - `cacheComponents: true`, mengikuti model cache utama di dokumentasi Next.js 16.
+- `partialPrefetching: true` (ditetapkan pemilik repo, 17 November 2026). Tautan mengambil lebih dulu satu kerangka halaman per route; isi yang bergantung pada URL menyusul setelah berpindah halaman, dari dalam batas Suspense. Next.js 16.4.6 menampilkan peringatan bila `cacheComponents` aktif tanpa opsi ini.
 - Data kamar tidak disimpan di cache lintas request. Tidak ada `'use cache'` pada pembacaan Firestore.
 - Kerangka halaman dirender lebih dulu; bagian yang membaca data berada di dalam batas Suspense, dengan tampilan memuat.
 - Setiap aksi simpan yang berhasil, termasuk unggah foto, memanggil satu fungsi di modul `revalidate`. Fungsi itu menjalankan `revalidatePath` untuk katalog, halaman kamar yang berubah, dan halaman pengelola.

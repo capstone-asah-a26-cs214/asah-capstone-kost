@@ -90,3 +90,18 @@ Catatan:
   itu tidak muncul lagi.
 - **Yang belum dibuktikan dari 21.3:** `npm run test:e2e` (task 20) dan
   `pytest` di `ml` (task 50).
+
+## Keputusan `partialPrefetching: true` (17 November 2026)
+
+Ditetapkan pemilik repo setelah peringatan pada catatan task 2. Dipasang di
+`web/next.config.ts`.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| P-1 | `npm run build`, lalu mencari kata `partialPrefetching` di keluarannya | Peringatan tidak muncul | Kode keluar 0. Nol baris memuat `partialPrefetching`. Keluaran memuat "Cache Components enabled" dan "Partial Prefetching enabled". | Lulus |
+| P-2 | `npm run dev`, `GET http://localhost:3000/`, lalu mencari kata yang sama di keluarannya | Peringatan tidak muncul | Jawaban 200. Nol baris memuat `partialPrefetching`. Keluaran memuat "Partial Prefetching enabled". Proses dihentikan setelahnya. | Lulus |
+
+Telemetri Next.js dimatikan di laptop ini dengan `npx next telemetry disable`
+(permintaan pemilik repo). `npx next telemetry status` menjawab "No data will
+be collected from your machine." Pengaturan itu tersimpan di profil pengguna,
+bukan di repo, jadi tidak ikut ke mesin lain.

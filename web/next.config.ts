@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   // Room data is read from Firestore on every request; nothing opts into
   // 'use cache' (see design.md, "Render dan revalidasi").
   cacheComponents: true,
+  // Links prefetch one reusable App Shell per route; URL-specific content
+  // streams in after navigation. Owner decision, 17 November 2026.
+  partialPrefetching: true,
 };
 
 export default nextConfig;
