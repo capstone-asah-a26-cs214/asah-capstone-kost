@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 17 November 2026. Berkas ini dibaca di awal sesi dan diperbarui di
+Diperbarui 17 November 2026 (setelah task 8). Berkas ini dibaca di awal sesi dan diperbarui di
 akhir setiap sesi kerja (`CLAUDE.md`, bagian "Cara bekerja").
 
 ## Ringkasan
@@ -13,8 +13,8 @@ menyimpang dari Project Plan; rinciannya ada di `docs/keputusan.md`, bagian
 ## Stack
 
 Yang sudah ada di repo: kerangka `web`, Vitest, aturan lint batas impor, modul
-`config`, pemeriksaan saat mulai, dan `GET /health`. Sisanya baru tertulis di
-dokumen.
+`config`, pemeriksaan saat mulai, `GET /health`, konfigurasi emulator, dan
+security rules tolak-semua. Sisanya baru tertulis di dokumen.
 
 - `web`: Next.js (App Router) dan TypeScript, dirender di server, tanpa Express.
   Terpasang: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3.
@@ -30,21 +30,47 @@ dokumen.
 - Model generatif: Gemini di Vertex AI, hanya dipanggil dari `ml`.
 - Hosting: Cloud Run di `asia-southeast2`, dua layanan: `kost-web` publik dan
   `kost-ml` privat. Image dibangun Cloud Build.
-- Uji: Vitest (terpasang, 5.1.0), Playwright, pytest.
+- Uji: Vitest (terpasang, 5.1.0), Playwright, pytest. Uji rules:
+  `@firebase/rules-unit-testing` 6.0.0 dan `firebase` 13.4.0 (dependensi
+  pengembangan).
+- Perintah test `web` (keputusan pemilik repo, 17 November 2026): `npm test`
+  hanya test unit; `npm run test:emulator` menjalankan `web/tests/emulator`
+  lewat `firebase emulators:exec`; `npm run test:all` menjalankan keduanya.
+  **Task baru boleh dicentang setelah `npm run test:all` lulus.**
 - Lint: ESLint 9.39.5 dengan `eslint-config-next`, diterima sementara
   (`docs/keputusan.md`).
-- Lokal: Firebase Emulator Suite. Docker tidak dipasang.
+- Lokal: Firebase Emulator Suite, project `demo-kost-umik-susi` **[turunan]**.
+  Docker tidak dipasang.
 
 ## Status spec
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 7 selesai dan dicentang, dari 59 task. | Requirements, design, dan tasks: ya, 17 November 2026. Kontrak v0.5: ya, 17 November 2026. |
+| `project-foundation` | Implementasi. Task 1 sampai 8 selesai dan dicentang, dari 59 task. | Requirements, design, dan tasks: ya, 17 November 2026. Kontrak v0.5: ya, 17 November 2026. |
 | Sebelas spec lain | Belum dibuat. Daftarnya di `CLAUDE.md`, bagian "Daftar spec dan pemilik". | Belum |
 
 ## Pekerjaan terakhir dan langkah berikutnya
 
-Sesi 17 November 2026, bagian keempat. Pekerjaannya terputus satu kali karena
+Sesi 17 November 2026, bagian kelima: task 8. Java 21.0.13 dan firebase CLI
+15.36.0 kini terpasang dan berjalan. Dua commit: task 8 dan berkas ini.
+
+- `firebase.json`, `.firebaserc`, `firestore.rules`, dan `storage.rules` di
+  akar repo. Log emulator diabaikan git.
+- Test emulator dipisah sesuai keputusan pemilik repo; aturan centang setelah
+  `npm run test:all` dicatat di `CLAUDE.md` bagian 2, `docs/keputusan.md`,
+  `requirements.md` 21.3, `design.md`, dan `tasks.md`. Daftar perintah di
+  `CLAUDE.md` bagian 4 ikut diperbarui.
+- Hasil (catatan 8-1 sampai 8-c di `docs/testing/project-foundation.md`):
+  `firebase emulators:start` menjalankan ketiga emulator; `npm run test:all`
+  kode keluar 0 (unit 7 berkas, 114 test; emulator 1 berkas, 98 test); lint
+  dan build kode keluar 0. Rules yang sengaja dibuat longgar membuat test
+  gagal; konfigurasi emulator tanpa emulator gagal dengan pesan jelas; test
+  unit yang gagal menghentikan `test:all` sebelum emulator dinyalakan.
+- Dua percobaan gagal ikut dicatat: percobaan rules longgar pertama tidak sah
+  karena PowerShell menulis BOM, dan build pertama gagal di pemeriksaan jenis
+  test (sudah diperbaiki lewat `web/vitest.shared.ts`).
+
+Sesi sebelumnya, bagian keempat. Pekerjaannya terputus satu kali karena
 batas pemakaian, lalu dilanjutkan. Tujuh commit:
 
 1. Kontrak v0.5 disetujui pemilik repo; task 1 dicentang. Keputusan ESLint
@@ -62,8 +88,8 @@ batas pemakaian, lalu dilanjutkan. Tujuh commit:
 Di luar repo: telemetri Next.js dimatikan permanen di laptop ini dengan
 `npx next telemetry disable`.
 
-Hasil uji pada keadaan akhir, semuanya dijalankan di laptop ini dan dicatat di
-`docs/testing/project-foundation.md`:
+Hasil uji pada akhir bagian keempat (sebelum task 8), semuanya dijalankan di
+laptop ini dan dicatat di `docs/testing/project-foundation.md`:
 
 - `npm test`: 6 berkas test, 102 test lulus, kode keluar 0.
 - `npm run lint`: kode keluar 0.
@@ -83,14 +109,16 @@ Hasil uji pada keadaan akhir, semuanya dijalankan di laptop ini dan dicatat di
 
 Berikutnya, berurutan:
 
-1. Task 8 (emulator dan security rules). **Butuh Java JDK 11 atau lebih baru
-   dan firebase CLI, yang belum terpasang.** Task 8 sampai 9, dan task lain
-   yang memakai emulator, tidak bisa dimulai sebelum keduanya ada.
+1. Task 9 (modul `firebase` dan penyiapan test terhadap emulator). Konfigurasi
+   dasar emulator untuk Vitest sudah ada dari task 8.
 2. Task 10 (skema Zod kamar) tidak butuh emulator, jadi bisa dikerjakan lebih
    dulu bila diminta.
-3. Pemilik repo menjalankan `docs/setup-gcp.md`. Bisa dikerjakan kapan saja
+3. Temuan `npm audit` dari `@grpc/grpc-js` (dependensi pengembangan
+   `firebase` 13.4.0) belum ditangani; dibahas lagi saat `firebase` menjadi
+   dependensi halaman masuk.
+4. Pemilik repo menjalankan `docs/setup-gcp.md`. Bisa dikerjakan kapan saja
    sebelum task 23.
-4. Task 23 (uji nyata). Tidak dimulai sebelum pemilik repo mengonfirmasi P1
+5. Task 23 (uji nyata). Tidak dimulai sebelum pemilik repo mengonfirmasi P1
    sampai P5 dan Q1 sampai Q6 siap dan menyetujui deploy.
 
 ## Hal yang perlu diketahui dari task 4 sampai 7
@@ -147,10 +175,11 @@ Diperiksa di laptop ini pada 17 November 2026.
 - Python: yang terpasang 3.8.0 (32-bit) dan 3.11.5 (64-bit, Anaconda).
   Python 3.12, versi yang ditetapkan untuk `ml`, belum terpasang. Perintah
   `python` gagal dijalankan.
-- gcloud CLI dan firebase CLI belum terpasang. Cara memasangnya ada di
-  `docs/setup-gcp.md`, langkah 0.
-- Java belum terpasang. Emulator butuh Java (`design.md`, bagian
-  "Pengembangan lokal").
+- gcloud CLI belum terpasang. Cara memasangnya ada di `docs/setup-gcp.md`,
+  langkah 0.
+- Sudah terpasang (diperiksa 17 November 2026, bagian kelima): OpenJDK
+  21.0.13 (Temurin) dan firebase CLI 15.36.0 (global). Jar emulator dan UI
+  sudah diunduh ke cache firebase CLI.
 - Docker tidak terpasang dan tidak akan dipasang (keputusan pemilik repo).
 - Login gcloud dan Firebase belum ada.
 - Proyek Google Cloud, billing, budget alert, dan Firestore belum bisa
