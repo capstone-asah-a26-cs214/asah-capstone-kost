@@ -60,10 +60,11 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 17 November 2026: 50 test lulus; lint gagal dan menyebut berkas pada contoh pelanggaran; build gagal saat modul `server-only` diimpor komponen klien. Catatan 4-1 sampai 4-4 di `docs/testing/project-foundation.md`. Test 1.3 baru bermakna setelah `web/lib/server` berisi modul (task 5). Letak komponen form masuk untuk 1.8 **[asumsi]**: berkas bernama `login-form.tsx` di bawah `web/components`.
   - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.7, 1.8, 1.12_
 
-- [ ] **5. Modul `config` dan `.env.example`**
+- [x] **5. Modul `config` dan `.env.example`**
   - `web/lib/server/config.ts`: membaca dan memvalidasi variabel pada tabel Requirement 2; melempar error yang menyebut nama variabel tanpa menampilkan nilai; menolak bila `K_SERVICE` terisi dan salah satu dari tiga variabel emulator terpasang, diperiksa setiap kali modul dipakai.
   - `web/.env.example` berisi nama variabel tanpa nilai. Periksa `.gitignore`: `.env` diabaikan, `.env.example` dilacak.
   - Test Vitest: tiap variabel wajib kosong; tiap variabel emulator dengan `K_SERVICE` tiruan, satu per satu; variabel emulator tanpa `K_SERVICE`; `K_SERVICE` tanpa variabel emulator; pesan tidak memuat nilai; kode `web` tidak membaca `NEXT_PUBLIC_*`.
+  - Hasil 17 November 2026: 91 test lulus, setelah dua test yang keliru di percobaan pertama diperbaiki; catatan 5-1 sampai 5-4 di `docs/testing/project-foundation.md`. Variabel opsional yang salah bentuk juga ditolak **[turunan]**.
   - _Requirements: 2.1, 2.2, 2.6, 2.10, 3.2, 3.3, 3.4, 3.5, 3.6_
 
 - [ ] **6. Pemeriksaan saat mulai di `instrumentation.ts`**

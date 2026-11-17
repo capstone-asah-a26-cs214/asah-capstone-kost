@@ -137,3 +137,52 @@ Catatan:
 - **1.8 memakai asumsi.** Komponen form masuk dianggap berkas bernama
   `login-form.tsx` di bawah `web/components`. Design tidak menyebut path-nya.
 - **`.gitkeep` di `web/app`** diterima test 1.2, karena bukan modul.
+
+## Task 5 — Modul `config` dan `.env.example` (17 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 5-1 | `npm test`, percobaan pertama | Semua lulus | Kode keluar 1. 2 dari 91 test gagal; keduanya kesalahan di test, bukan di modul `config` (lihat catatan). | Gagal |
+| 5-2 | `npm test` setelah kedua test diperbaiki | Semua lulus | Kode keluar 0. 4 berkas test, 91 test lulus. | Lulus |
+| 5-3 | `npm run lint` | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| 5-4 | `npm run build` | Tetap selesai tanpa environment variable | Kode keluar 0. Modul `config` belum dipanggil saat build; itu baru terjadi di task 6. | Lulus |
+
+Yang diuji di `web/tests/config.test.ts`:
+
+- Tiap variabel wajib hilang, satu per satu, dan tiap variabel wajib berisi
+  spasi saja: error yang menyebut nama itu (2.2).
+- Semua variabel wajib terisi dan semua opsional kosong: konfigurasi sah,
+  dengan `ML_TIMEOUT_SECONDS` bawaan 15 detik (2.4).
+- Variabel opsional yang terisi tetapi salah bentuk ditolak dengan nama
+  variabelnya **[turunan]**.
+- `K_SERVICE` tiruan dengan tiap variabel emulator, satu per satu: error yang
+  menyebut nama variabel emulator itu (3.2, 3.3). Pemeriksaan ini jalan lebih
+  dulu daripada pemeriksaan variabel wajib, dan diulang setiap kali
+  `getConfig()` dipanggil.
+- Variabel emulator tanpa `K_SERVICE`: konfigurasi sah dan memakai emulator
+  (3.4). `K_SERVICE` tanpa variabel emulator: konfigurasi sah (3.5).
+- Setiap nilai diberi penanda, dan pesan error diperiksa tidak memuat penanda
+  itu (2.2, 3.6).
+- `web/.env.example` memuat dua belas nama dari tabel Requirement 2, tanpa
+  nilai (2.1).
+- `.gitignore` mengabaikan `web/.env`, `web/.env.local`, dan `.env`, dan tidak
+  mengabaikan `web/.env.example` (2.10).
+- Tidak ada `NEXT_PUBLIC_` di kode `web` di luar `web/tests` (2.6).
+
+Catatan:
+
+- **Dua test yang gagal pada catatan 5-1.**
+  1. Test nilai `ML_TIMEOUT_SECONDS=0` memeriksa bahwa pesan tidak memuat
+     "0". Pesannya memang memuat "0" karena menjelaskan aturan ("harus angka
+     lebih dari 0"). Pemeriksaan itu dibuang; kebocoran nilai sudah diuji
+     dengan penanda.
+  2. Test `.gitignore` memakai kode keluar `git check-ignore -q`. Perintah itu
+     juga keluar dengan 0 untuk path yang cocok dengan pola negasi
+     `!.env.example`, padahal `git status` menampilkan `web/.env.example`
+     sebagai berkas belum dilacak, bukan diabaikan. Test diganti membaca pola
+     yang cocok dan memperlakukan pola berawalan `!` sebagai tidak diabaikan.
+- **Test 1.3 dari task 4** sekarang memeriksa satu modul,
+  `web/lib/server/config.ts`, dan lulus.
+- **Modul `config` ditulis tanpa Zod.** Zod baru dipasang di task 10 untuk
+  skema kamar.
+- **`PORT` tidak dibaca modul `config`.** Server Next.js membacanya sendiri.

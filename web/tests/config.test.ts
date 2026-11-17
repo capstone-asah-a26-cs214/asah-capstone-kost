@@ -1,0 +1,238 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  ConfigError,
+  DEFAULT_ML_TIMEOUT_SECONDS,
+  EMULATOR_VARIABLES,
+  OPTIONAL_VARIABLES,
+  REQUIRED_VARIABLES,
+  getConfig,
+} from "@/lib/server/config";
+import { listFiles, webRoot } from "./helpers/repo-files";
+
+// Fake values only. Each one carries a marker so a test can prove that no
+// value ever appears in an error message.
+const MARK = "VALUE-MARKER";
+const requiredEnv = {
+  PUBLIC_BASE_URL: `https://kost.example.test/${MARK}`,
+  GOOGLE_CLOUD_PROJECT: `demo-kost-${MARK}`,
+  FIREBASE_WEB_API_KEY: `fake-web-key-${MARK}`,
+  FIREBASE_AUTH_DOMAIN: `demo-kost-${MARK}.example.test`,
+  STORAGE_BUCKET: `demo-kost-${MARK}-photos`,
+  KOST_ADDRESS: `Jalan Contoh ${MARK}`,
+};
+const emulatorEnv = {
+  FIRESTORE_EMULATOR_HOST: `127.0.0.1:8080-${MARK}`,
+  FIREBASE_AUTH_EMULATOR_HOST: `127.0.0.1:9099-${MARK}`,
+  FIREBASE_STORAGE_EMULATOR_HOST: `127.0.0.1:9199-${MARK}`,
+};
+
+function captureError(env: Record<string, string | undefined>): ConfigError {
+  try {
+    getConfig(env);
+  } catch (error) {
+    expect(error).toBeInstanceOf(ConfigError);
+    return error as ConfigError;
+  }
+  throw new Error("getConfig did not throw");
+}
+
+describe("required variables (2.2)", () => {
+  it.each(REQUIRED_VARIABLES)("rejects the configuration when %s is missing", (name) => {
+    const env: Record<string, string | undefined> = { ...requiredEnv };
+    delete env[name];
+    const error = captureError(env);
+    expect(error.message).toContain(name);
+    expect(error.variables).toEqual([name]);
+  });
+
+  it.each(REQUIRED_VARIABLES)("treats a blank %s as missing", (name) => {
+    const error = captureError({ ...requiredEnv, [name]: "   " });
+    expect(error.variables).toEqual([name]);
+  });
+
+  it("names every missing variable in one message", () => {
+    const error = captureError({});
+    for (const name of REQUIRED_VARIABLES) expect(error.message).toContain(name);
+    expect(error.variables).toEqual([...REQUIRED_VARIABLES]);
+  });
+
+  it("accepts all required variables with every optional one empty (2.4)", () => {
+    const config = getConfig({ ...requiredEnv });
+    expect(config.publicBaseUrl).toBe(requiredEnv.PUBLIC_BASE_URL);
+    expect(config.mlBaseUrl).toBeNull();
+    expect(config.mlTimeoutSeconds).toBe(DEFAULT_ML_TIMEOUT_SECONDS);
+    expect(config.whatsappNumber).toBeNull();
+    expect(config.kostMapLat).toBeNull();
+    expect(config.kostMapLng).toBeNull();
+    expect(config.isCloudRun).toBe(false);
+    expect(config.usesEmulator).toBe(false);
+  });
+});
+
+describe("optional variables", () => {
+  it("reads optional values when they are set", () => {
+    const config = getConfig({
+      ...requiredEnv,
+      ML_BASE_URL: "http://127.0.0.1:8000/",
+      ML_TIMEOUT_SECONDS: "20",
+      WHATSAPP_NUMBER: "620000000000",
+      KOST_MAP_LAT: "-7.3",
+      KOST_MAP_LNG: "112.7",
+    });
+    expect(config.mlBaseUrl).toBe("http://127.0.0.1:8000");
+    expect(config.mlTimeoutSeconds).toBe(20);
+    expect(config.whatsappNumber).toBe("620000000000");
+    expect(config.kostMapLat).toBe(-7.3);
+    expect(config.kostMapLng).toBe(112.7);
+  });
+
+  it.each([
+    ["PUBLIC_BASE_URL", "kost.example.test"],
+    ["PUBLIC_BASE_URL", "ftp://kost.example.test"],
+    ["ML_BASE_URL", "not a url"],
+    ["ML_TIMEOUT_SECONDS", "abc"],
+    ["ML_TIMEOUT_SECONDS", "0"],
+    ["ML_TIMEOUT_SECONDS", "-5"],
+    ["KOST_MAP_LAT", "91"],
+    ["KOST_MAP_LAT", "1e2"],
+    ["KOST_MAP_LNG", "-181"],
+  ])("rejects %s=%s and names the variable", (name, value) => {
+    const error = captureError({ ...requiredEnv, [name]: value });
+    expect(error.variables).toEqual([name]);
+    expect(error.message).toContain(name);
+  });
+});
+
+describe("emulator guard (3.2, 3.3, 3.4, 3.5)", () => {
+  it.each(EMULATOR_VARIABLES)(
+    "throws when K_SERVICE is set together with %s",
+    (name) => {
+      const error = captureError({
+        ...requiredEnv,
+        K_SERVICE: "kost-web",
+        [name]: emulatorEnv[name],
+      });
+      expect(error.variables).toEqual([name]);
+      expect(error.message).toContain(name);
+      expect(error.message).toContain("Cloud Run");
+    },
+  );
+
+  it("names all emulator variables that are set on Cloud Run", () => {
+    const error = captureError({ ...requiredEnv, ...emulatorEnv, K_SERVICE: "kost-web" });
+    expect(error.variables).toEqual([...EMULATOR_VARIABLES]);
+  });
+
+  it("checks the guard before required variables", () => {
+    const error = captureError({ K_SERVICE: "kost-web", ...emulatorEnv });
+    expect(error.variables).toEqual([...EMULATOR_VARIABLES]);
+  });
+
+  it("re-checks on every call instead of caching the first result", () => {
+    const env: Record<string, string | undefined> = { ...requiredEnv, K_SERVICE: "kost-web" };
+    expect(getConfig(env).isCloudRun).toBe(true);
+    env.FIREBASE_AUTH_EMULATOR_HOST = emulatorEnv.FIREBASE_AUTH_EMULATOR_HOST;
+    expect(() => getConfig(env)).toThrow(ConfigError);
+  });
+
+  it("uses the emulators when K_SERVICE is not set", () => {
+    const config = getConfig({ ...requiredEnv, ...emulatorEnv });
+    expect(config.usesEmulator).toBe(true);
+    expect(config.isCloudRun).toBe(false);
+  });
+
+  it("starts normally on Cloud Run without emulator variables", () => {
+    const config = getConfig({ ...requiredEnv, K_SERVICE: "kost-web" });
+    expect(config.isCloudRun).toBe(true);
+    expect(config.usesEmulator).toBe(false);
+  });
+
+  it("ignores emulator variables that are set but blank", () => {
+    const config = getConfig({
+      ...requiredEnv,
+      K_SERVICE: "kost-web",
+      FIRESTORE_EMULATOR_HOST: "",
+    });
+    expect(config.usesEmulator).toBe(false);
+  });
+});
+
+describe("messages never show values (2.2, 3.6)", () => {
+  it.each([
+    ["a missing variable", { ...requiredEnv, KOST_ADDRESS: undefined }],
+    ["an emulator variable on Cloud Run", { ...requiredEnv, ...emulatorEnv, K_SERVICE: `kost-web-${MARK}` }],
+    ["an invalid value", { ...requiredEnv, ML_TIMEOUT_SECONDS: `x-${MARK}` }],
+  ])("for %s", (_label, env) => {
+    const error = captureError(env);
+    expect(error.message).not.toContain(MARK);
+    expect(String(error)).not.toContain(MARK);
+  });
+});
+
+describe(".env.example (2.1)", () => {
+  const lines = readFileSync(path.join(webRoot, ".env.example"), "utf8")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== "" && !line.startsWith("#"));
+
+  it("lists every required and optional variable", () => {
+    const names = lines.map((line) => line.split("=")[0]);
+    expect(names.sort()).toEqual([...REQUIRED_VARIABLES, ...OPTIONAL_VARIABLES].sort());
+  });
+
+  it("holds no values", () => {
+    expect(lines.filter((line) => !/^[A-Z0-9_]+=$/.test(line))).toEqual([]);
+  });
+});
+
+describe(".gitignore (2.10)", () => {
+  const repoRoot = path.resolve(webRoot, "..");
+  // `git check-ignore` also reports paths that match a negated pattern
+  // ("!.env.example"), so the matching pattern is inspected instead of the
+  // exit code. Output: "<source>:<line>:<pattern>	<path>", empty fields when
+  // nothing matches.
+  const isIgnored = (file: string) => {
+    const output = execFileSync(
+      "git",
+      ["check-ignore", "--no-index", "--verbose", "--non-matching", file],
+      { cwd: repoRoot, encoding: "utf8" },
+    );
+    const pattern = output.split("	")[0].split(":").slice(2).join(":");
+    return pattern !== "" && !pattern.startsWith("!");
+  };
+
+  it("ignores .env files", () => {
+    expect(isIgnored("web/.env")).toBe(true);
+    expect(isIgnored("web/.env.local")).toBe(true);
+    expect(isIgnored(".env")).toBe(true);
+  });
+
+  it("tracks .env.example", () => {
+    expect(isIgnored("web/.env.example")).toBe(false);
+  });
+});
+
+describe("no NEXT_PUBLIC_ variables in web code (2.6)", () => {
+  it("finds none in application code", () => {
+    const files = [
+      ...listFiles("app"),
+      ...listFiles("components"),
+      ...listFiles("lib"),
+      ...listFiles("scripts"),
+      "instrumentation.ts",
+      "proxy.ts",
+      "next.config.ts",
+    ].filter((file) => /\.(ts|tsx|js|jsx|mjs|cjs)$/.test(file));
+    const offenders = files.filter((file) => {
+      try {
+        return readFileSync(path.join(webRoot, file), "utf8").includes("NEXT_PUBLIC_");
+      } catch {
+        return false; // instrumentation.ts and proxy.ts may not exist yet
+      }
+    });
+    expect(offenders).toEqual([]);
+  });
+});
