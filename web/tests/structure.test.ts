@@ -67,3 +67,32 @@ describe("every module in web/lib/server is marked server-only (1.3)", () => {
     expect(hasServerOnlyMarker('// import "server-only";\nexport const a = 1;\n')).toBe(false);
   });
 });
+
+describe("lib/server/firebase.ts is the only application module using the Admin SDK (1.6)", () => {
+  const ADMIN_SDK_IMPORT =
+    /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["'](?:firebase-admin|@google-cloud\/firestore)(?:\/[^"']*)?["']/;
+  const applicationFiles = () =>
+    ["app", "components", "lib"]
+      .flatMap((dir) => listFiles(dir))
+      .concat(["instrumentation.ts", "proxy.ts", "next.config.ts"].filter((file) =>
+        existsSync(path.join(webRoot, file)),
+      ))
+      .filter((file) => /\.(ts|tsx|mts|cts|js|mjs|cjs|jsx)$/.test(file));
+
+  it("finds Admin SDK imports only in lib/server/firebase.ts", () => {
+    const importing = applicationFiles().filter((file) =>
+      ADMIN_SDK_IMPORT.test(readFileSync(path.join(webRoot, file), "utf8")),
+    );
+    expect(importing).toEqual(["lib/server/firebase.ts"]);
+  });
+
+  it("recognises the import forms it looks for", () => {
+    expect(ADMIN_SDK_IMPORT.test('import { getAuth } from "firebase-admin/auth";')).toBe(true);
+    expect(ADMIN_SDK_IMPORT.test("import admin from 'firebase-admin';")).toBe(true);
+    expect(ADMIN_SDK_IMPORT.test('const m = await import("firebase-admin/app");')).toBe(true);
+    expect(ADMIN_SDK_IMPORT.test('const f = require("@google-cloud/firestore");')).toBe(true);
+    expect(ADMIN_SDK_IMPORT.test('import "firebase-admin";')).toBe(true);
+    expect(ADMIN_SDK_IMPORT.test('import { x } from "firebase-admin-lookalike";')).toBe(false);
+    expect(ADMIN_SDK_IMPORT.test('import { getAuth } from "firebase/auth";')).toBe(false);
+  });
+});

@@ -447,3 +447,94 @@ Kriteria yang disentuh task 8:
 | 5.3 | Terbukti di emulator, di dua bucket (8-4, 8-a2). |
 | 21.1 | Terbukti (8-1). |
 | 21.3 | Sebagian. `npm test`, `npm run test:emulator`, dan `npm run test:all` keluar 0 hanya bila semua test lulus (8-3 sampai 8-5, 8-a, 8-b, 8-c). `test:e2e` di task 20 dan `pytest` di task 50. |
+
+## Task 9 — Modul `firebase` dan penyiapan test terhadap emulator (17 November 2026)
+
+Paket baru: `firebase-admin` 14.5.1 (dependensi `web`). Lingkungan lain sama
+dengan task 8. Semua test emulator memakai `demo-kost-umik-susi`; tidak ada
+proyek Google Cloud yang disentuh dan tidak ada kredensial Google di laptop ini.
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 9-1 | `npm run test:all` (percobaan pertama) | Kode keluar 0 | Kode keluar 0. Unit: 7 berkas, 117 test lulus. Emulator: 2 berkas, 108 test lulus. Muncul `MetadataLookupWarning` (lihat "Catatan"). | Lulus, dengan peringatan |
+| 9-2 | `npm run lint` (percobaan pertama) | Tanpa pelanggaran | Kode keluar 1: `react-hooks/rules-of-hooks` menganggap helper test `useCleanEmulator` sebagai React Hook. Helper diganti nama `clearEmulatorBeforeEach`. | Gagal, diperbaiki |
+| 9-3 | `npm run lint` setelah perbaikan | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| 9-4 | `npm run test:all` pada kode akhir | Kode keluar 0, tanpa peringatan metadata | Kode keluar 0. Unit: 7 berkas, 117 test lulus. Emulator: 2 berkas, 108 test lulus. Tidak ada `MetadataLookupWarning`. | Lulus |
+| 9-5 | `npm run build` | Selesai tanpa kredensial | Kode keluar 0. | Lulus |
+
+Isi `web/tests/emulator/firebase-admin.test.ts` (10 test):
+
+- App memakai project dari `GOOGLE_CLOUD_PROJECT` (`demo-kost-umik-susi`),
+  dibuat sekali lalu dipakai ulang.
+- Tanpa kredensial Google (21.4): `GOOGLE_APPLICATION_CREDENTIALS` tidak ada,
+  folder `CLOUDSDK_CONFIG` kosong, dan deteksi metadata server dimatikan.
+- Firestore lewat Admin SDK (5.4): tulis, baca, ubah, dan hapus. Waktu dari
+  `serverTimestamp()` terbaca sebagai `Timestamp`. Dokumen yang sama ditolak
+  untuk klien tanpa login dan klien dengan claim `admin`.
+- Authentication lewat Admin SDK (5.4): buat akun, pasang claim `admin`, baca
+  kembali.
+- Pengosongan: `clearFirestore()` menghapus dokumen termasuk subkoleksi;
+  `clearAuth()` menghapus akun; test setelah test yang meninggalkan data
+  mulai dalam keadaan kosong.
+
+Test unit baru (ikut `npm test`):
+
+- `structure.test.ts`: di kode aplikasi (`app`, `components`, `lib`,
+  `instrumentation.ts`, `proxy.ts`, `next.config.ts`), hanya
+  `lib/server/firebase.ts` yang mengimpor `firebase-admin` atau
+  `@google-cloud/firestore` (1.6), ditambah test bentuk impor yang dikenali.
+- `firebase-config.test.ts`: konfigurasi emulator memakai
+  `fileParallelism: false`.
+
+### Percobaan negatif
+
+Dijalankan pada kode akhir; setiap perubahan sementara dikembalikan dari salinan.
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 9-a | `npx vitest run --config vitest.emulator.config.mts` tanpa emulator | Gagal dengan pesan jelas | Kode keluar 1, "Emulator tests need the Firebase emulators. Missing: …". | Lulus |
+| 9-b | Isi helper pengosongan dimatikan, lalu `firebase-admin.test.ts` lewat `emulators:exec` | Test "starts each test empty" gagal | Kode keluar 1; 1 gagal, 9 lulus; yang gagal tepat test itu. | Lulus |
+| 9-c | `fileParallelism: false` dihapus dari `vitest.shared.ts` | Test konfigurasi gagal | Kode keluar 1; 1 gagal, 12 lulus. | Lulus |
+| 9-d | Berkas sementara `lib/server/zz-probe.ts` yang mengimpor `firebase-admin/firestore` | Test 1.6 gagal dan menyebut berkasnya | Kode keluar 1; daftar yang didapat memuat `lib/server/zz-probe.ts`. Berkas dihapus. | Lulus |
+
+### Catatan
+
+- **`MetadataLookupWarning`** muncul di 9-1. Dilacak dengan
+  `--trace-warnings`: klien gRPC Firestore (`google-gax` `createStub`, lalu
+  `GoogleAuth.getUniverseDomain`) mencoba mendeteksi metadata server GCE
+  karena tidak ada kredensial, dan gagal dengan `ETIMEDOUT, ENOTFOUND`.
+  Peringatan tetap muncul saat `credential: applicationDefault()` dibuang
+  sementara, jadi pilihan itu bukan penyebabnya. Test emulator kini memasang
+  `METADATA_SERVER_DETECTION=none` (dikenali `gcp-metadata`) di
+  `tests/emulator/setup.ts`. Peringatannya hilang dan durasi test emulator
+  turun dari 17,1 menjadi 12,4 detik. Di Cloud Run deteksi itu tetap berjalan
+  seperti biasa; variabel ini hanya dipasang di proses test.
+- **`applicationDefault()` tanpa berkas kredensial** berjalan di emulator
+  (butir **[belum terverifikasi]** di rencana task ini). Firestore dan
+  Authentication emulator tidak meminta token.
+- **`settings({ host })` tidak bisa mengalahkan `FIRESTORE_EMULATOR_HOST`.**
+  Dibaca dari `@google-cloud/firestore` (`validateAndApplySettings`): variabel
+  itu selalu didahulukan. Karena itu test "Firestore tidak terjangkau" di task
+  11 dan 12 direncanakan mengubah variabel itu sementara saat instans dibuat.
+- **`npm audit`** setelah `firebase-admin` dipasang: masih 5 temuan tingkat
+  tinggi yang sama dengan task 8 (`@grpc/grpc-js` lewat `firebase`, dependensi
+  pengembangan). `npm audit --omit=dev`: 0 temuan, jadi `firebase-admin` tidak
+  membawa temuan ke dependensi produksi.
+- **Peringatan Vite `configLoader: 'native'`** muncul di setiap jalan Vitest
+  sejak susunan `vitest.shared.ts` di task 8 (impor tanpa ekstensi dan sintaks
+  ESM di berkas yang dimuat sebagai CommonJS). Tidak tercatat di catatan task
+  8. Tidak memengaruhi hasil; belum diubah.
+- Data uji dikosongkan lewat endpoint REST emulator
+  (`DELETE /emulator/v1/projects/{id}/databases/(default)/documents` dan
+  `.../accounts`). Berkas test emulator berjalan satu per satu karena memakai
+  emulator yang sama.
+
+Kriteria yang disentuh task 9:
+
+| Kriteria | Keadaan setelah task 9 |
+| --- | --- |
+| 1.6 | Bagian `firebase` terbukti (test statis 1.6, 9-d). Bagian `storage` di task 15. |
+| 5.4 | Firestore dan Authentication terbukti di emulator. Cloud Storage lewat Admin SDK di task 15. |
+| 21.4 | Sebagian. Tanpa kredensial Google: terbukti. Akun pengelola di emulator: task 24. Gemini tiruan: spec `model-service-chatbot`. |

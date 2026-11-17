@@ -89,10 +89,11 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 17 November 2026: `firebase emulators:start` menjalankan ketiga emulator untuk `demo-kost-umik-susi`; `npm run test:all` lulus (unit 114 test, emulator 98 test); dengan rules yang sengaja dibuat longgar, test Firestore dan Storage gagal di kedua bucket; tanpa emulator konfigurasi emulator gagal dengan pesan jelas; test unit yang gagal menghentikan `test:all` sebelum emulator dinyalakan. Catatan 8-1 sampai 8-c di `docs/testing/project-foundation.md`. Pengaturan Vitest bersama ada di `web/vitest.shared.ts`, karena pemeriksaan jenis Next.js menolak impor `.mts`. `npm audit` melaporkan 5 temuan tingkat tinggi dari `@grpc/grpc-js` di dependensi pengembangan `firebase`; dicatat, belum ditangani.
   - _Requirements: 5.1, 5.2, 5.3, 21.1, 21.3_
 
-- [ ] **9. Modul `firebase` dan penyiapan test terhadap emulator**
+- [x] **9. Modul `firebase` dan penyiapan test terhadap emulator**
   - `web/lib/server/firebase.ts`: inisialisasi Admin SDK dengan Application Default Credentials; satu-satunya modul kode aplikasi yang mengimpor Admin SDK.
   - Penyiapan Vitest yang menyambung ke emulator dan mengosongkan data di antara test, tanpa kredensial Google. Konfigurasi dasar `web/vitest.emulator.config.mts` dan pemeriksaan variabel emulator di `web/tests/emulator/setup.ts` sudah dibuat di task 8; task ini menambah sambungan Admin SDK dan pengosongan data.
   - Test: tulis dan baca lewat Admin SDK dilayani walaupun rules menolak klien.
+  - Hasil 17 November 2026: `npm run test:all` lulus (unit 117 test, emulator 108 test); Admin SDK menulis dan membaca Firestore dan Authentication emulator tanpa kredensial Google, sementara klien ditolak; hanya `lib/server/firebase.ts` di kode aplikasi yang mengimpor Admin SDK. Catatan 9-1 sampai 9-d di `docs/testing/project-foundation.md`. Percobaan lint pertama gagal karena nama helper test mirip React Hook, sudah diperbaiki. Test emulator kini berjalan satu berkas per giliran dan memasang `METADATA_SERVER_DETECTION=none`. Bagian akun pengelola dari 21.4 di task 24.
   - _Requirements: 1.6, 5.4, 21.4_
 
 - [ ] **10. Skema Zod kamar**

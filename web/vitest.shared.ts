@@ -38,6 +38,9 @@ export const emulatorConfig: ViteUserConfig = {
     environment: "node",
     include: [`${EMULATOR_TESTS_DIR}/**/*.test.ts`],
     exclude: [...configDefaults.exclude],
+    // All files share one set of emulators and clear their data, so they run
+    // one at a time.
+    fileParallelism: false,
     // Fails the run when the emulator host variables are missing.
     setupFiles: [`${EMULATOR_TESTS_DIR}/setup.ts`],
     testTimeout: 30_000,

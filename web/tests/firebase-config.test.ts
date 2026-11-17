@@ -78,6 +78,10 @@ describe("unit and emulator tests are collected separately", () => {
     expect(emulatorConfig.test?.setupFiles).toEqual(["tests/emulator/setup.ts"]);
   });
 
+  it("runs emulator test files one at a time, since they share and clear the emulators", () => {
+    expect(emulatorConfig.test?.fileParallelism).toBe(false);
+  });
+
   it("shares the module aliases between both configs", () => {
     expect(emulatorConfig.resolve).toBe(unitConfig.resolve);
   });
