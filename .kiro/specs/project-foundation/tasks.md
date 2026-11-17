@@ -1,6 +1,6 @@
 # Tasks — project-foundation
 
-> **Status:** ditulis 17 November 2026 dari `requirements.md` dan `design.md` di folder ini. Disetujui pemilik repo pada 17 November 2026, bersama `requirements.md` dan `design.md`. Belum ada task yang dikerjakan, sehingga belum ada hasil uji.
+> **Status:** ditulis 17 November 2026 dari `requirements.md` dan `design.md` di folder ini. Disetujui pemilik repo pada 17 November 2026, bersama `requirements.md` dan `design.md`. Keadaan 17 November 2026: task 2 dan 3 selesai; task 1 sudah ditulis dan menunggu tinjauan pemilik repo. Hasil uji ada di `docs/testing/project-foundation.md`.
 >
 > **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026.
 >

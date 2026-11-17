@@ -12,12 +12,14 @@ menyimpang dari Project Plan; rinciannya ada di `docs/keputusan.md`, bagian
 
 ## Stack
 
-Baru tertulis di dokumen. Repo belum berisi kode.
+Yang sudah ada di repo hanya kerangka `web` (task 2) dan Vitest (task 3).
+Sisanya baru tertulis di dokumen.
 
 - `web`: Next.js (App Router) dan TypeScript, dirender di server, tanpa Express.
-- Tampilan: Tailwind CSS, mobile-first.
-- Validasi: Zod.
-- `ml`: Python 3.12, FastAPI, scikit-learn, pandas.
+  Terpasang: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3.
+- Tampilan: Tailwind CSS, mobile-first. Terpasang: 4.3.5.
+- Validasi: Zod. Belum dipasang.
+- `ml`: Python 3.12, FastAPI, scikit-learn, pandas. Belum ada kode.
 - Database: Firestore di `asia-southeast2`.
 - Foto: Cloud Storage, bucket privat, lewat modul adaptor. Olah gambar dengan
   `sharp`, dipasang di dalam build container.
@@ -25,51 +27,66 @@ Baru tertulis di dokumen. Repo belum berisi kode.
 - Model generatif: Gemini di Vertex AI, hanya dipanggil dari `ml`.
 - Hosting: Cloud Run di `asia-southeast2`, dua layanan: `kost-web` publik dan
   `kost-ml` privat. Image dibangun Cloud Build.
-- Uji: Vitest, Playwright, pytest.
+- Uji: Vitest (terpasang, 5.1.0), Playwright, pytest.
+- Lint: ESLint 9.39.5 dengan `eslint-config-next`.
 - Lokal: Firebase Emulator Suite. Docker tidak dipasang.
 
 ## Status spec
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | `requirements.md` (22 requirement, 262 kriteria), `design.md`, dan `tasks.md` (59 task) sudah ditulis. Belum ada task yang dikerjakan. | Requirements, design, dan tasks: ya, 17 November 2026. |
+| `project-foundation` | Implementasi. Dari 59 task: task 2 dan 3 selesai; task 1 sudah ditulis tetapi belum dicentang, karena buktinya tinjauan pemilik repo. | Requirements, design, dan tasks: ya, 17 November 2026. |
 | Sebelas spec lain | Belum dibuat. Daftarnya di `CLAUDE.md`, bagian "Daftar spec dan pemilik". | Belum |
 
 ## Pekerjaan terakhir dan langkah berikutnya
 
-Sesi 17 November 2026, dua bagian:
+Sesi 17 November 2026, bagian ketiga. Lima commit:
 
-1. Pemilik repo memindahkan uji nyata pratinjau WhatsApp menjadi task pertama
-   setelah kerangka (irisan tipis). `requirements.md`, `design.md`, dan
-   `docs/keputusan.md` diselaraskan, lalu `tasks.md` ditulis: 59 task, uji
-   nyata di task 23.
-2. Pemilik repo menyetujui ketiga berkas spec dan memberi keputusan baru:
-   prasyarat Q1 sampai Q6 dijalankan sendiri; `sharp` dengan syarat dipasang
-   di build container; harga kamar contoh Rp750.000 (data simulasi); Python
-   3.12; Docker lokal tidak dipasang; `CLAUDE.md` bagian 3 diselaraskan.
-   Keputusan itu diterapkan di ketiga berkas spec dan di `docs/keputusan.md`.
-   `docs/setup-gcp.md` ditulis: perintah untuk P1 sampai P5 dan Q1 sampai Q6.
-   Perintahnya belum pernah dijalankan.
+1. `CLAUDE.md` bagian 4 ditambah Python 3.12 dan `sharp` beserta syarat
+   pemasangannya.
+2. Task 1: `docs/api-contract.md` menjadi v0.5 dan memuat keputusan 4, 7, 8,
+   9, dan 10. Catatan "kontrak belum disesuaikan" dihapus dari
+   `requirements.md`, `design.md`, dan `docs/keputusan.md`. Tidak ada endpoint
+   yang ditambah atau dihapus.
+3. Task 2: kerangka `web`. Berkas ditulis tangan, bukan lewat
+   `create-next-app`.
+4. Task 3: Vitest, dengan alias yang mengalihkan `server-only` ke modul kosong.
+5. Berkas ini.
 
-Belum ada test yang dijalankan, karena repo belum berisi kode. Setiap kriteria
-di `requirements.md` punya task atau tercantum di daftar "tidak dikerjakan
-spec ini" (diperiksa dengan mencocokkan nomor kriteria kedua berkas).
+Hasil uji, semuanya dijalankan di laptop ini dan dicatat di
+`docs/testing/project-foundation.md`:
+
+- `npm run build`: kode keluar 0, tanpa environment variable dan tanpa
+  kredensial. Keluaran standalone terbentuk; tidak ada error symlink.
+- `npm run lint`: kode keluar 0.
+- `npm run dev`: mulai di port 3000; `GET /` menjawab 200.
+- `npm test`: 2 test lulus, kode keluar 0. Dengan satu test yang sengaja
+  dibuat gagal, kode keluar 1.
+- `npm run test:e2e` belum bisa dijalankan: Playwright dipasang di task 20.
+- `GET /health` menjawab 404: route-nya dibuat di task 7.
+
+Kriteria yang dirujuk task 2 dan 3 (1.1, 1.2, 17.5, 21.2, 21.3) baru terpenuhi
+sebagian. Sisanya dikerjakan task 4, 7, 18, 20, dan 50; rinciannya di catatan
+uji.
 
 Berikutnya, berurutan:
 
-1. Task 1: `docs/api-contract.md` (masih v0.4) disesuaikan dengan keputusan 4,
-   7, 8, 9, dan 10. Belum dimulai; menunggu diminta.
-2. Task 2 sampai 22 (kerangka), satu task per giliran. Task 8 butuh Java dan
-   firebase CLI.
-3. Pemilik repo menjalankan `docs/setup-gcp.md`. Bisa dikerjakan kapan saja
+1. Pemilik repo meninjau `docs/api-contract.md` v0.5. Setelah itu task 1 bisa
+   dicentang.
+2. Task 4 (penjaga batas impor). Tidak butuh alat baru.
+3. Task 5 sampai 7. Task 8 butuh Java dan firebase CLI, yang belum terpasang.
+4. Pemilik repo menjalankan `docs/setup-gcp.md`. Bisa dikerjakan kapan saja
    sebelum task 23.
-4. Task 23 (uji nyata). Tidak dimulai sebelum pemilik repo mengonfirmasi P1
+5. Task 23 (uji nyata). Tidak dimulai sebelum pemilik repo mengonfirmasi P1
    sampai P5 dan Q1 sampai Q6 siap dan menyetujui deploy.
 
 ## Keputusan yang masih terbuka
 
 Semua merujuk `docs/keputusan.md`.
 
+- Terbuka, baru: opsi `partialPrefetching` di `web/next.config.ts`. Belum
+  dipasang; build dan dev menampilkan peringatan. Sebaiknya diputuskan sebelum
+  halaman yang punya tautan dibuat (task 18).
 - Terbuka (bagian "Fitur, data, dan model"): objek clustering; sumber dataset
   harga, yang hanya diperlukan bila `price-prediction` dibuka.
 - Asumsi yang menunggu konfirmasi pemilik repo: rincian T1 sampai T16 tanpa
@@ -82,6 +99,24 @@ Semua merujuk `docs/keputusan.md`.
 - Hal yang belum terverifikasi di dokumentasi: `design.md`, bagian "Risks and
   Open Verification"; dan butir bertanda [belum terverifikasi] di
   `docs/setup-gcp.md`.
+
+## Hal yang perlu diketahui dari task 2 dan 3
+
+- TypeScript 6.0.3 dan ESLint 9.39.5 dipilih npm, bukan versi terbaru (7.0.2
+  dan 10.15.0), karena versi terbaru memunculkan peringatan peer dependency.
+  npm menandai ESLint 9.39.5 "no longer supported".
+- `web/AGENTS.md` ditulis `next dev` sendiri dan ikut di-commit, supaya tidak
+  muncul terus sebagai perubahan. Isinya menunjuk dokumentasi Next.js di
+  `web/node_modules/next/dist/docs/`.
+- Halaman `/` masih halaman sementara berisi satu kalimat. Katalog sebenarnya
+  milik spec `public-catalog`.
+- Next.js mengumpulkan telemetri anonim secara bawaan. Build pertama di sesi
+  ini berjalan sebelum telemetri dimatikan; perintah sesudahnya memakai
+  `NEXT_TELEMETRY_DISABLED=1`. Untuk mematikannya seterusnya di laptop ini:
+  `npx next telemetry disable` di folder `web`.
+- Di dalam Vitest, penanda `server-only` tidak menjaga apa pun karena
+  dialihkan ke modul kosong. Bukti bahwa build menolak modul server yang
+  terimpor ke kode browser dijadwalkan di task 4.
 
 ## Belum siap
 
@@ -100,8 +135,6 @@ Diperiksa di laptop ini pada 17 November 2026.
 - Proyek Google Cloud, billing, budget alert, dan Firestore belum bisa
   diperiksa dari laptop ini, karena gcloud belum terpasang. Repo tidak memuat
   ID proyek.
-- Remote GitHub `origin` sudah ada, dan `main` melacak `origin/main`. Catatan
-  sebelumnya di berkas ini, bahwa remote belum dibuat, sudah tidak berlaku.
 
 ## Catatan perangkat
 
