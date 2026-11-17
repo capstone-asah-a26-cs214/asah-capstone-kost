@@ -1,6 +1,6 @@
 # Tasks — project-foundation
 
-> **Status:** ditulis 17 November 2026 dari `requirements.md` dan `design.md` di folder ini. Disetujui pemilik repo pada 17 November 2026, bersama `requirements.md` dan `design.md`. Keadaan 17 November 2026: task 2 dan 3 selesai; task 1 sudah ditulis dan menunggu tinjauan pemilik repo. Hasil uji ada di `docs/testing/project-foundation.md`.
+> **Status:** ditulis 17 November 2026 dari `requirements.md` dan `design.md` di folder ini. Disetujui pemilik repo pada 17 November 2026, bersama `requirements.md` dan `design.md`. Kotak centang tiap task menunjukkan keadaan terakhir. Hasil uji ada di `docs/testing/project-foundation.md`.
 >
 > **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026.
 >
@@ -31,11 +31,11 @@ Diperiksa di laptop ini pada 17 November 2026. Dipasang pemilik repo, bukan lewa
 
 Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup untuk menyajikan satu halaman kamar publik dari Cloud Run.
 
-- [ ] **1. Sesuaikan `docs/api-contract.md` menjadi v0.5**
+- [x] **1. Sesuaikan `docs/api-contract.md` menjadi v0.5**
   - Tulis lima keputusan yang belum ada di kontrak: body `GET /health` milik `kost-web` datar (bagian 1.2 dan 2.1); `SERVICE_UNAVAILABLE` saat Firebase Authentication tidak terjangkau ketika sesi diperiksa (1.3 dan 3.1); `FORBIDDEN` untuk permintaan tanpa header `Origin` pada route pengelola (1.3 dan 3.1); pola cookie `visitor` UUID versi 4 (2.2); kode `CHAT_DAILY_LIMIT_REACHED` bila kedua batas tercapai (2.2).
   - Tambah baris riwayat perubahan. Hapus bagian "Kontrak yang belum disesuaikan" dari `requirements.md` dan catatan serupa di `design.md` dan `docs/keputusan.md`.
   - Bukti: tinjauan pemilik repo. Tidak ada kode.
-  - Keadaan 17 November 2026: kontrak v0.5 sudah ditulis dan ketiga catatan sudah dihapus. Kotak ini belum dicentang karena buktinya tinjauan pemilik repo, dan tinjauan itu belum ada.
+  - Hasil 17 November 2026: kontrak v0.5 ditulis, ketiga catatan dihapus, dan pemilik repo menyetujui v0.5 pada hari yang sama.
   - _Requirements: 4.1, 8.9, 9.13, 9.15, 9.16, 13.4, 13.17_
 
 - [x] **2. Scaffold `web`**
