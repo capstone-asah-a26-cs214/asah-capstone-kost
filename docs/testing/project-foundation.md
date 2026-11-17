@@ -283,3 +283,50 @@ Berkas itu tidak dibuat di repo.
 | --- | --- | --- | --- |
 | 6-t | `npm test` | Kode keluar 0. 5 berkas test, 96 test lulus. `web/tests/startup-check.test.ts` memeriksa: konfigurasi sah tidak menghentikan proses; variabel wajib kosong dan variabel emulator di Cloud Run memanggil `process.exit(1)` dengan pesan yang menyebut nama variabel tanpa nilai; `register()` menjalankan pemeriksaan pada runtime Node.js dan melewatinya pada runtime lain. | Lulus |
 | 6-l | `npm run lint` | Kode keluar 0. | Lulus |
+
+## Task 7 — `GET /health` milik `kost-web` (17 November 2026)
+
+`web/app/health/route.ts` hanya mengimpor `web/package.json` (untuk
+`version`). Ia tidak mengimpor apa pun dari `web/lib/server`.
+
+### Build
+
+| No | Perintah (di `web`) | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| 7-1 | `npm run build` | Kode keluar 0, tanpa peringatan. Tabel route: `/` dan `/_not-found` statis, `/health` dinamis ("server-rendered on demand"). Karena dinamis, `connection()` tidak dipasang. | Lulus |
+
+### Server standalone
+
+Dijalankan dengan `node .next/standalone/server.js` di port 3100, keenam
+variabel wajib berisi nilai palsu, tanpa emulator. Pemeriksaan
+`netstat` menunjukkan tidak ada proses yang mendengarkan port 8080, 9099,
+atau 9199.
+
+| No | Permintaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 7-2 | `GET /health` | 200, body datar sesuai kontrak 2.1 | 200. `{"status":"ok","service":"kost-web","version":"0.1.0","time":"2026-11-17T14:02:00.285Z"}`. `Cache-Control: no-store`, tanpa `Set-Cookie`. | Lulus |
+| 7-3 | `GET /health` kedua, kira-kira satu detik kemudian | `time` berbeda, jadi jawaban tidak dibekukan saat build | `time` bernilai `2026-11-17T14:02:01.676Z`. | Lulus |
+| 7-4 | `GET /healthz` | Path tak dikenal | 404. | Lulus |
+| 7-5 | `POST /health` | Bukan 200 | 405. | Lulus |
+| 7-6 | `GET /health` dengan cookie `__session` palsu | Tetap 200; cookie tidak dibaca | 200. | Lulus |
+| 7-7 | `GET /health` setelah `Content-Type` dipasang eksplisit | `application/json; charset=utf-8`, sesuai kontrak 1.2 | `content-type: application/json; charset=utf-8`. | Lulus |
+
+Pada 7-2 sampai 7-6 `Content-Type` yang terkirim masih `application/json`
+tanpa `charset`, karena `Response.json()` memasangnya begitu. Kontrak bagian
+1.2 menuntut `application/json; charset=utf-8`, jadi header itu dipasang
+eksplisit, lalu build, test, dan 7-7 dijalankan ulang.
+
+### Test otomatis
+
+| No | Perintah | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| 7-t | `npm test` | Kode keluar 0. 6 berkas test, 102 test lulus. `web/tests/health.test.ts` memeriksa: 200; tepat empat field tanpa `data`; `status`, `service`, dan `version` sesuai; `time` ISO 8601 UTC di antara waktu sebelum dan sesudah panggilan; `Content-Type` dengan `charset=utf-8`; `Cache-Control: no-store`; tanpa `Set-Cookie`; berkas route hanya mengimpor `@/package.json`; fungsi `GET` tidak menerima argumen request; tidak ada folder `app/healthz`. | Lulus |
+| 7-l | `npm run lint` | Kode keluar 0. | Lulus |
+
+Dengan 6-f dan 7-2, bagian `GET /health` dari 2.4 juga terbukti untuk
+`kost-web`: semua variabel wajib terisi, semua opsional kosong, layanan mulai
+dan menjawab `GET /health`. Bagian `kost-ml` dari 2.4 dikerjakan di task 50.
+
+Yang belum dibuktikan untuk 4.3: Firestore, Cloud Storage, dan `kost-ml` yang
+"tidak terjangkau" di sini berarti memang tidak ada. Route tidak mengimpor
+modul yang menyentuh layanan itu, sehingga keadaannya tidak berpengaruh.

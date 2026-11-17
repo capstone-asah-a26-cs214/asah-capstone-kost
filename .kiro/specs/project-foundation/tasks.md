@@ -74,9 +74,10 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 17 November 2026: delapan percobaan pada server standalone sesuai harapan; tidak ada permintaan yang dijawab sebelum proses berhenti; `register()` tidak dijalankan saat build; 96 test lulus. Catatan 6-1 sampai 6-l di `docs/testing/project-foundation.md`. Pemeriksaan ditaruh di `web/lib/server/startup-check.ts`. Akibatnya `npm run dev` tanpa `web/.env.local` juga berhenti. Bagian `GET /health` dari 2.4 dibuktikan di task 7.
   - _Requirements: 2.2, 2.4, 3.1, 3.2, 3.4, 3.5_
 
-- [ ] **7. `GET /health` milik `kost-web`**
+- [x] **7. `GET /health` milik `kost-web`**
   - `web/app/health/route.ts`: 200, body datar berisi `status`, `service`, `version`, dan `time`, sesuai kontrak v0.5. Tidak mengimpor modul yang menyentuh Firestore, Storage, Authentication, atau `kost-ml`.
   - Test: bentuk body; dijawab tanpa cookie; tetap 200 tanpa emulator; `GET /healthz` dijawab sebagai path tak dikenal.
+  - Hasil 17 November 2026: build menandai `/health` dinamis; pada server standalone tanpa emulator `GET /health` menjawab 200 dengan body sesuai kontrak dan `time` yang berubah, `GET /healthz` 404; 102 test lulus. Catatan 7-1 sampai 7-l di `docs/testing/project-foundation.md`. `version` diambil dari `web/package.json` **[turunan]**.
   - _Requirements: 4.1, 4.2, 4.3, 4.6_
 
 - [ ] **8. Emulator dan security rules**
