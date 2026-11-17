@@ -107,12 +107,13 @@ Catatan penyimpangan ada di `docs/keputusan.md`.
   dan backend satu basis kode. Tidak ada folder `api/` dan tidak ada Express.
 - Tampilan: Tailwind CSS, mobile-first.
 - Validasi: Zod, satu skema untuk form dan server.
-- `ml`: Python, FastAPI, scikit-learn, pandas. Berjalan di Cloud Run sebagai
+- `ml`: Python 3.12, FastAPI, scikit-learn, pandas. Berjalan di Cloud Run sebagai
   layanan privat. Hanya service account `kost-web` yang boleh memanggilnya,
   dengan ID token. Tidak ada token bersama.
 - Database: Firestore (database default). Kode kamar menjadi ID dokumen.
 - Foto: Cloud Storage lewat modul adaptor. Foto diperkecil dan dikonversi saat
-  diunggah.
+  diunggah, dengan `sharp`. `sharp` dipasang di dalam build container dan
+  tidak pernah disalin dari `node_modules` lokal.
 - Login pengelola: Firebase Authentication di browser, lalu server menukarnya
   menjadi cookie sesi httpOnly.
 - Model generatif: Gemini di Vertex AI lewat service account, dipanggil hanya
