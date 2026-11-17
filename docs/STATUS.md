@@ -12,13 +12,16 @@ menyimpang dari Project Plan; rinciannya ada di `docs/keputusan.md`, bagian
 
 ## Stack
 
-Yang sudah ada di repo hanya kerangka `web` (task 2) dan Vitest (task 3).
-Sisanya baru tertulis di dokumen.
+Yang sudah ada di repo: kerangka `web`, Vitest, aturan lint batas impor, modul
+`config`, pemeriksaan saat mulai, dan `GET /health`. Sisanya baru tertulis di
+dokumen.
 
 - `web`: Next.js (App Router) dan TypeScript, dirender di server, tanpa Express.
   Terpasang: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3.
+  `next.config.ts`: output standalone, `cacheComponents: true`,
+  `partialPrefetching: true`.
 - Tampilan: Tailwind CSS, mobile-first. Terpasang: 4.3.5.
-- Validasi: Zod. Belum dipasang.
+- Validasi: Zod. Belum dipasang (task 10).
 - `ml`: Python 3.12, FastAPI, scikit-learn, pandas. Belum ada kode.
 - Database: Firestore di `asia-southeast2`.
 - Foto: Cloud Storage, bucket privat, lewat modul adaptor. Olah gambar dengan
@@ -28,95 +31,113 @@ Sisanya baru tertulis di dokumen.
 - Hosting: Cloud Run di `asia-southeast2`, dua layanan: `kost-web` publik dan
   `kost-ml` privat. Image dibangun Cloud Build.
 - Uji: Vitest (terpasang, 5.1.0), Playwright, pytest.
-- Lint: ESLint 9.39.5 dengan `eslint-config-next`.
+- Lint: ESLint 9.39.5 dengan `eslint-config-next`, diterima sementara
+  (`docs/keputusan.md`).
 - Lokal: Firebase Emulator Suite. Docker tidak dipasang.
 
 ## Status spec
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Dari 59 task: task 2 dan 3 selesai; task 1 sudah ditulis tetapi belum dicentang, karena buktinya tinjauan pemilik repo. | Requirements, design, dan tasks: ya, 17 November 2026. |
+| `project-foundation` | Implementasi. Task 1 sampai 7 selesai dan dicentang, dari 59 task. | Requirements, design, dan tasks: ya, 17 November 2026. Kontrak v0.5: ya, 17 November 2026. |
 | Sebelas spec lain | Belum dibuat. Daftarnya di `CLAUDE.md`, bagian "Daftar spec dan pemilik". | Belum |
 
 ## Pekerjaan terakhir dan langkah berikutnya
 
-Sesi 17 November 2026, bagian ketiga. Lima commit:
+Sesi 17 November 2026, bagian keempat. Pekerjaannya terputus satu kali karena
+batas pemakaian, lalu dilanjutkan. Tujuh commit:
 
-1. `CLAUDE.md` bagian 4 ditambah Python 3.12 dan `sharp` beserta syarat
-   pemasangannya.
-2. Task 1: `docs/api-contract.md` menjadi v0.5 dan memuat keputusan 4, 7, 8,
-   9, dan 10. Catatan "kontrak belum disesuaikan" dihapus dari
-   `requirements.md`, `design.md`, dan `docs/keputusan.md`. Tidak ada endpoint
-   yang ditambah atau dihapus.
-3. Task 2: kerangka `web`. Berkas ditulis tangan, bukan lewat
-   `create-next-app`.
-4. Task 3: Vitest, dengan alias yang mengalihkan `server-only` ke modul kosong.
-5. Berkas ini.
+1. Kontrak v0.5 disetujui pemilik repo; task 1 dicentang. Keputusan ESLint
+   9.39.5 (dan TypeScript 6.0.3) dicatat di `docs/keputusan.md` dengan
+   alasannya, ditandai untuk ditinjau saat konfigurasi lint Next.js mendukung
+   ESLint 10.
+2. `partialPrefetching: true`. Peringatannya tidak muncul lagi di build dan
+   dev.
+3. Task 4: aturan lint batas impor dan test susunan folder.
+4. Task 5: modul `config` dan `web/.env.example`.
+5. Task 6: pemeriksaan konfigurasi saat server mulai.
+6. Task 7: `GET /health`.
+7. Berkas ini.
 
-Hasil uji, semuanya dijalankan di laptop ini dan dicatat di
+Di luar repo: telemetri Next.js dimatikan permanen di laptop ini dengan
+`npx next telemetry disable`.
+
+Hasil uji pada keadaan akhir, semuanya dijalankan di laptop ini dan dicatat di
 `docs/testing/project-foundation.md`:
 
-- `npm run build`: kode keluar 0, tanpa environment variable dan tanpa
-  kredensial. Keluaran standalone terbentuk; tidak ada error symlink.
+- `npm test`: 6 berkas test, 102 test lulus, kode keluar 0.
 - `npm run lint`: kode keluar 0.
-- `npm run dev`: mulai di port 3000; `GET /` menjawab 200.
-- `npm test`: 2 test lulus, kode keluar 0. Dengan satu test yang sengaja
-  dibuat gagal, kode keluar 1.
-- `npm run test:e2e` belum bisa dijalankan: Playwright dipasang di task 20.
-- `GET /health` menjawab 404: route-nya dibuat di task 7.
-
-Kriteria yang dirujuk task 2 dan 3 (1.1, 1.2, 17.5, 21.2, 21.3) baru terpenuhi
-sebagian. Sisanya dikerjakan task 4, 7, 18, 20, dan 50; rinciannya di catatan
-uji.
+- `npm run build`: kode keluar 0, tanpa environment variable dan tanpa
+  peringatan.
+- Lint gagal dan menyebut berkasnya pada contoh pelanggaran Admin SDK (1.5).
+- Build gagal saat modul `server-only` diimpor komponen klien (1.4).
+- Server standalone: berhenti dengan kode keluar 1 untuk variabel wajib
+  kosong dan untuk tiap variabel emulator dengan `K_SERVICE` tiruan; mulai
+  dalam tiga keadaan sah lainnya. Saat berhenti, tidak ada permintaan yang
+  mendapat jawaban HTTP (diukur tiga kali).
+- `GET /health` di server standalone tanpa emulator: 200, body datar sesuai
+  kontrak, `time` berubah tiap permintaan. `GET /healthz`: 404.
+- Percobaan yang gagal juga dicatat: dua test yang keliru di task 5 (sudah
+  diperbaiki), peringatan Edge Runtime di versi pertama `instrumentation.ts`
+  (sudah diperbaiki), dan dua skrip pemeriksa yang tidak menghasilkan data.
 
 Berikutnya, berurutan:
 
-1. Pemilik repo meninjau `docs/api-contract.md` v0.5. Setelah itu task 1 bisa
-   dicentang.
-2. Task 4 (penjaga batas impor). Tidak butuh alat baru.
-3. Task 5 sampai 7. Task 8 butuh Java dan firebase CLI, yang belum terpasang.
-4. Pemilik repo menjalankan `docs/setup-gcp.md`. Bisa dikerjakan kapan saja
+1. Task 8 (emulator dan security rules). **Butuh Java JDK 11 atau lebih baru
+   dan firebase CLI, yang belum terpasang.** Task 8 sampai 9, dan task lain
+   yang memakai emulator, tidak bisa dimulai sebelum keduanya ada.
+2. Task 10 (skema Zod kamar) tidak butuh emulator, jadi bisa dikerjakan lebih
+   dulu bila diminta.
+3. Pemilik repo menjalankan `docs/setup-gcp.md`. Bisa dikerjakan kapan saja
    sebelum task 23.
-5. Task 23 (uji nyata). Tidak dimulai sebelum pemilik repo mengonfirmasi P1
+4. Task 23 (uji nyata). Tidak dimulai sebelum pemilik repo mengonfirmasi P1
    sampai P5 dan Q1 sampai Q6 siap dan menyetujui deploy.
+
+## Hal yang perlu diketahui dari task 4 sampai 7
+
+- **`npm run dev` sekarang butuh `web/.env.local`.** Tanpa variabel wajib,
+  server dev berhenti dengan kode keluar 1. Contoh isi dengan nilai palsu ada
+  di catatan uji task 6. Berkas itu diabaikan git dan tidak dibuat di repo.
+- **Asumsi: komponen form masuk** adalah berkas bernama `login-form.tsx` di
+  bawah `web/components`. Aturan lint 1.8 memakai nama itu. Spec `admin-auth`
+  bisa mengubahnya.
+- **Turunan:** variabel opsional yang terisi tetapi salah bentuk
+  (`ML_TIMEOUT_SECONDS`, `KOST_MAP_LAT`, `KOST_MAP_LNG`, `ML_BASE_URL`, serta
+  `PUBLIC_BASE_URL` yang bukan URL) ditolak saat mulai. `version` di
+  `GET /health` diambil dari `web/package.json`.
+- **Pemeriksaan saat mulai ada di `web/lib/server/startup-check.ts`**, bukan
+  langsung di `instrumentation.ts`, supaya Turbopack tidak memperingatkan
+  pemakaian `process.exit` di runtime Edge.
+- **Server sempat menerima sambungan sebelum berhenti.** Server standalone
+  mencetak "Ready" dan membuka port, lalu `register()` gagal dan proses
+  berhenti. Sambungan yang masuk di jeda itu diputus tanpa jawaban.
+- **`Content-Type` `GET /health`** dipasang eksplisit
+  `application/json; charset=utf-8`, karena `Response.json()` tidak
+  menyertakan `charset` sedangkan kontrak 1.2 menuntutnya.
+- **Batas aturan lint:** nama modul yang dihitung saat berjalan tidak
+  tertangkap.
+- **`web/AGENTS.md`** sudah dibaca; tidak ada yang bertentangan dengan
+  `CLAUDE.md`. Isinya menyuruh membaca dokumentasi di
+  `web/node_modules/next/dist/docs/`, dan itu yang dipakai di task 6 dan 7.
 
 ## Keputusan yang masih terbuka
 
 Semua merujuk `docs/keputusan.md`.
 
-- Terbuka, baru: opsi `partialPrefetching` di `web/next.config.ts`. Belum
-  dipasang; build dan dev menampilkan peringatan. Sebaiknya diputuskan sebelum
-  halaman yang punya tautan dibuat (task 18).
 - Terbuka (bagian "Fitur, data, dan model"): objek clustering; sumber dataset
   harga, yang hanya diperlukan bila `price-prediction` dibuka.
+- Ditinjau ulang nanti: ESLint 10 saat konfigurasi lint Next.js mendukungnya.
 - Asumsi yang menunggu konfirmasi pemilik repo: rincian T1 sampai T16 tanpa
   T12 (`design.md`, bagian "Design Decisions", subbagian "Rincian turunan"),
-  nilai bawaan batas waktu (keputusan 12), perintah `web` dan `ml`, dan
-  rincian yang diturunkan dari "Docker lokal tidak dipasang" (`tasks.md`,
-  bagian "Yang saya putuskan saat menyusun task").
+  nilai bawaan batas waktu (keputusan 12), perintah `web` dan `ml`, rincian
+  yang diturunkan dari "Docker lokal tidak dipasang" (`tasks.md`, bagian "Yang
+  saya putuskan saat menyusun task"), dan asumsi baru dari task 4 dan 5 di
+  bagian sebelumnya.
 - Asumsi yang menunggu konfirmasi anggota tim: cara klasifikasi pertanyaan,
   pemisahan endpoint, letak logika cleaning, letak template prompt.
 - Hal yang belum terverifikasi di dokumentasi: `design.md`, bagian "Risks and
   Open Verification"; dan butir bertanda [belum terverifikasi] di
   `docs/setup-gcp.md`.
-
-## Hal yang perlu diketahui dari task 2 dan 3
-
-- TypeScript 6.0.3 dan ESLint 9.39.5 dipilih npm, bukan versi terbaru (7.0.2
-  dan 10.15.0), karena versi terbaru memunculkan peringatan peer dependency.
-  npm menandai ESLint 9.39.5 "no longer supported".
-- `web/AGENTS.md` ditulis `next dev` sendiri dan ikut di-commit, supaya tidak
-  muncul terus sebagai perubahan. Isinya menunjuk dokumentasi Next.js di
-  `web/node_modules/next/dist/docs/`.
-- Halaman `/` masih halaman sementara berisi satu kalimat. Katalog sebenarnya
-  milik spec `public-catalog`.
-- Next.js mengumpulkan telemetri anonim secara bawaan. Build pertama di sesi
-  ini berjalan sebelum telemetri dimatikan; perintah sesudahnya memakai
-  `NEXT_TELEMETRY_DISABLED=1`. Untuk mematikannya seterusnya di laptop ini:
-  `npx next telemetry disable` di folder `web`.
-- Di dalam Vitest, penanda `server-only` tidak menjaga apa pun karena
-  dialihkan ke modul kosong. Bukti bahwa build menolak modul server yang
-  terimpor ke kode browser dijadwalkan di task 4.
 
 ## Belum siap
 
