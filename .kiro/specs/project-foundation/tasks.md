@@ -67,10 +67,11 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 17 November 2026: 91 test lulus, setelah dua test yang keliru di percobaan pertama diperbaiki; catatan 5-1 sampai 5-4 di `docs/testing/project-foundation.md`. Variabel opsional yang salah bentuk juga ditolak **[turunan]**.
   - _Requirements: 2.1, 2.2, 2.6, 2.10, 3.2, 3.3, 3.4, 3.5, 3.6_
 
-- [ ] **6. Pemeriksaan saat mulai di `instrumentation.ts`**
+- [x] **6. Pemeriksaan saat mulai di `instrumentation.ts`**
   - Memanggil `config` satu kali saat server mulai dan menghentikan proses dengan `process.exit(1)` bila gagal.
   - Penghentian proses dari `instrumentation.ts` pada server standalone **[belum terverifikasi]**. Dibuktikan dengan menjalankan hasil build: variabel wajib kosong; `K_SERVICE` tiruan dengan tiap variabel emulator; semua variabel wajib terisi dan opsional kosong.
   - Bukti: kode keluar dan pesan tiap percobaan dicatat di `docs/testing/`. Ini satu-satunya bukti 3.1 di luar test modul, karena Docker lokal tidak dipasang dan pengaman tidak diuji di Cloud Run.
+  - Hasil 17 November 2026: delapan percobaan pada server standalone sesuai harapan; tidak ada permintaan yang dijawab sebelum proses berhenti; `register()` tidak dijalankan saat build; 96 test lulus. Catatan 6-1 sampai 6-l di `docs/testing/project-foundation.md`. Pemeriksaan ditaruh di `web/lib/server/startup-check.ts`. Akibatnya `npm run dev` tanpa `web/.env.local` juga berhenti. Bagian `GET /health` dari 2.4 dibuktikan di task 7.
   - _Requirements: 2.2, 2.4, 3.1, 3.2, 3.4, 3.5_
 
 - [ ] **7. `GET /health` milik `kost-web`**

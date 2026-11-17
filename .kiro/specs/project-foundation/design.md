@@ -228,7 +228,8 @@ Pemeriksaan saat mulai **[turunan]**:
 - `web/instrumentation.ts` memanggil modul `config` satu kali saat server mulai.
 - Bila variabel wajib kosong, proses berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabelnya, tanpa menampilkan nilai apa pun.
 - Bila `K_SERVICE` terisi (penanda Cloud Run) dan salah satu dari `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST`, atau `FIREBASE_STORAGE_EMULATOR_HOST` terpasang, proses berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabelnya. Alasannya: dengan variabel emulator Auth, Admin SDK menerima token tanpa tanda tangan.
-- Proses dihentikan dengan `process.exit(1)` secara eksplisit. Perilaku server standalone bila `instrumentation.ts` gagal **[belum terverifikasi]**.
+- Proses dihentikan dengan `process.exit(1)` secara eksplisit. Pemeriksaannya ada di `web/lib/server/startup-check.ts` dan dimuat dari `instrumentation.ts` hanya pada runtime Node.js, supaya Turbopack tidak memperingatkan pemakaian API Node.js di runtime Edge.
+- Dibuktikan 17 November 2026 pada server standalone di laptop (`docs/testing/project-foundation.md`, task 6): proses berhenti dengan kode keluar 1 dan tidak ada permintaan yang mendapat jawaban. Server sempat mencetak "Ready" dan menerima sambungan sebelum berhenti; sambungan itu diputus tanpa jawaban. `register()` tidak dijalankan saat `next build`.
 - Modul `config` mengulang pemeriksaan emulator setiap kali dipakai, sebagai lapis kedua.
 - `kost-ml` juga berhenti saat mulai bila `GEMINI_MODEL` kosong, dengan kode keluar bukan nol dan pesan yang menyebut nama variabelnya.
 - Pengaman emulator tidak diuji di Cloud Run, karena mengujinya berarti memasang variabel emulator di sana. Buktinya test dengan `K_SERVICE` tiruan, termasuk pada hasil build standalone yang dijalankan di laptop. Bukti dari container lokal tidak ada, karena Docker lokal tidak dipasang.

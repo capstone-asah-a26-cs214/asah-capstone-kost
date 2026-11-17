@@ -186,3 +186,100 @@ Catatan:
 - **Modul `config` ditulis tanpa Zod.** Zod baru dipasang di task 10 untuk
   skema kamar.
 - **`PORT` tidak dibaca modul `config`.** Server Next.js membacanya sendiri.
+
+## Task 6 — Pemeriksaan saat mulai (17 November 2026)
+
+`web/instrumentation.ts` memanggil `checkConfigAtStartup()` dari
+`web/lib/server/startup-check.ts` hanya pada runtime Node.js. Fungsi itu
+memanggil `getConfig()` dan, bila gagal, menulis pesan ke stderr lalu
+`process.exit(1)`.
+
+Semua nilai di bawah nilai palsu. Belum ada kode yang menghubungi Google.
+
+### Build
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 6-1 | `npm run build` tanpa environment variable, dengan versi pertama `instrumentation.ts` (semua kode di satu berkas) | Selesai | Kode keluar 0, tetapi dengan peringatan Turbopack: "A Node.js API is used (process.exit at line: 16) which is not supported in the Edge Runtime." | Lulus dengan peringatan |
+| 6-2 | `npm run build` tanpa environment variable, setelah pemeriksaan dipindah ke `lib/server/startup-check.ts` dan dimuat dengan `import()` di dalam cabang `NEXT_RUNTIME === "nodejs"`, sesuai pola di dokumentasi Next.js | Selesai tanpa peringatan | Kode keluar 0, tanpa peringatan, dan tanpa pesan "kost-web tidak bisa mulai". | Lulus |
+
+Dari 6-2: `register()` tidak dijalankan saat `next build`. Seandainya
+dijalankan, build tanpa variabel wajib akan mencetak pesan itu dan berhenti.
+Jadi build tetap tidak butuh konfigurasi, dan pemeriksaan tidak perlu
+dilewati saat build.
+
+### Server standalone
+
+Perintah: `node .next/standalone/server.js` dengan `PORT=3100` dan
+`HOSTNAME=127.0.0.1`, ditambah variabel di kolom "Keadaan". "Wajib lengkap"
+berarti keenam variabel wajib diisi nilai palsu (`demo-kost`,
+`http://localhost:3100`, dan sejenisnya).
+
+| No | Keadaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 6-a | Tanpa variabel apa pun | Berhenti, kode bukan nol, pesan menyebut nama variabel wajib | Kode keluar 1. "kost-web tidak bisa mulai. Variabel wajib belum diisi: PUBLIC_BASE_URL, GOOGLE_CLOUD_PROJECT, FIREBASE_WEB_API_KEY, FIREBASE_AUTH_DOMAIN, STORAGE_BUCKET, KOST_ADDRESS. Lihat web/.env.example untuk daftar variabel." | Lulus |
+| 6-b | Wajib lengkap kecuali `KOST_ADDRESS` | Berhenti, pesan menyebut `KOST_ADDRESS` | Kode keluar 1. "Variabel wajib belum diisi: KOST_ADDRESS." | Lulus |
+| 6-c | Wajib lengkap, `K_SERVICE=kost-web`, `FIRESTORE_EMULATOR_HOST` | Berhenti, pesan menyebut variabel itu | Kode keluar 1. "Variabel emulator tidak boleh terpasang di Cloud Run: FIRESTORE_EMULATOR_HOST." | Lulus |
+| 6-d | Sama, dengan `FIREBASE_AUTH_EMULATOR_HOST` | Sama | Kode keluar 1. Pesan menyebut `FIREBASE_AUTH_EMULATOR_HOST`. | Lulus |
+| 6-e | Sama, dengan `FIREBASE_STORAGE_EMULATOR_HOST` | Sama | Kode keluar 1. Pesan menyebut `FIREBASE_STORAGE_EMULATOR_HOST`. | Lulus |
+| 6-f | Wajib lengkap, semua opsional kosong | Mulai dan melayani | `GET /` menjawab 200. | Lulus |
+| 6-g | Wajib lengkap, ketiga variabel emulator, tanpa `K_SERVICE` | Mulai | `GET /` menjawab 200. | Lulus |
+| 6-h | Wajib lengkap, `K_SERVICE=kost-web`, tanpa variabel emulator | Mulai | `GET /` menjawab 200. | Lulus |
+
+Tidak ada pesan pada 6-a sampai 6-e yang memuat nilai variabel.
+
+### Apakah ada permintaan yang dilayani sebelum proses berhenti
+
+Pada 6-a sampai 6-e server lebih dulu mencetak "Ready in 0ms", baru kemudian
+pesan gagal. Karena itu diperiksa apakah ada permintaan yang sempat dijawab.
+
+Cara: sebuah skrip Node di luar repo mengirim `GET /` ke port 3100 setiap
+5 milidetik selama 4 detik, mulai sebelum server dijalankan. Server dijalankan
+dengan keadaan 6-d. Diulang tiga kali, ditambah satu kontrol dengan
+konfigurasi sah.
+
+| No | Keadaan | Jawaban HTTP | Sambungan ditolak | Sambungan diputus | Kode keluar server |
+| --- | --- | --- | --- | --- | --- |
+| 6-r1 | 6-d | 0 | 210 | 56 | 1 |
+| 6-r2 | 6-d | 0 | 239 | 27 | 1 |
+| 6-r3 | 6-d | 0 | 237 | 31 | 1 |
+| 6-r0 | Konfigurasi sah (kontrol) | 254 kali 200 | 106 | 0 | Dihentikan setelah 6 detik |
+
+Dari pengukuran ini: port sempat menerima sambungan, tetapi tidak ada satu
+pun yang mendapat jawaban HTTP; sambungan itu diputus saat proses berhenti.
+Kontrol menunjukkan pemeriksa memang bisa menerima jawaban.
+
+Dua percobaan sebelumnya tidak dipakai:
+
+- Yang pertama memakai `curl --retry-connrefused --retry-delay 0` dan
+  dihentikan karena terlalu lama. `--retry-delay 0` ternyata berarti jeda
+  bawaan curl yang makin panjang, bukan tanpa jeda.
+- Yang kedua membaca hasil pemeriksa sebelum pemeriksa selesai, sehingga
+  hasilnya kosong. Itu kesalahan skrip, bukan hasil server.
+
+### `npm run dev` tanpa konfigurasi
+
+| No | Perintah | Hasil aktual |
+| --- | --- | --- |
+| 6-dev | `npx next dev --port 3000` tanpa variabel dan tanpa `web/.env.local` | Kode keluar 1, dengan pesan yang sama dengan 6-a. |
+
+Akibatnya pengembangan lokal butuh `web/.env.local` (diabaikan git). Contoh
+isi dengan nilai palsu:
+
+```
+PUBLIC_BASE_URL=http://localhost:3000
+GOOGLE_CLOUD_PROJECT=demo-kost
+FIREBASE_WEB_API_KEY=fake-web-key
+FIREBASE_AUTH_DOMAIN=demo-kost.firebaseapp.com
+STORAGE_BUCKET=demo-kost.appspot.com
+KOST_ADDRESS=Alamat contoh
+```
+
+Berkas itu tidak dibuat di repo.
+
+### Test otomatis
+
+| No | Perintah | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| 6-t | `npm test` | Kode keluar 0. 5 berkas test, 96 test lulus. `web/tests/startup-check.test.ts` memeriksa: konfigurasi sah tidak menghentikan proses; variabel wajib kosong dan variabel emulator di Cloud Run memanggil `process.exit(1)` dengan pesan yang menyebut nama variabel tanpa nilai; `register()` menjalankan pemeriksaan pada runtime Node.js dan melewatinya pada runtime lain. | Lulus |
+| 6-l | `npm run lint` | Kode keluar 0. | Lulus |

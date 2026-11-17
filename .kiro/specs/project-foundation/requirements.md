@@ -77,7 +77,7 @@ Variabel saat mulai:
 Acceptance criteria:
 
 - **2.1** THE tiap layanan SHALL menyediakan `.env.example` yang memuat semua nama variabel pada tabel di atas, tanpa nilai.
-- **2.2** IF satu variabel wajib `kost-web` kosong atau tidak ada saat server mulai, THEN THE `kost-web` SHALL berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabel itu, tanpa menampilkan nilai variabel mana pun. Penghentian proses dari `instrumentation.ts` pada server standalone **[belum terverifikasi]**.
+- **2.2** IF satu variabel wajib `kost-web` kosong atau tidak ada saat server mulai, THEN THE `kost-web` SHALL berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabel itu, tanpa menampilkan nilai variabel mana pun. Penghentian proses dari `instrumentation.ts` pada server standalone dibuktikan 17 November 2026 (`docs/testing/project-foundation.md`, task 6).
 - **2.3** IF `GEMINI_MODEL` kosong saat `kost-ml` mulai, THEN THE `kost-ml` SHALL berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabel itu. (Keputusan 2)
 - **2.4** WHEN semua variabel wajib terisi dan semua variabel opsional kosong, THE layanan SHALL mulai dan menjawab `GET /health`.
 - **2.5** WHILE `kost-ml` berjalan tanpa kredensial Vertex AI, THE `kost-ml` SHALL tetap mulai dan menjawab `GET /health`.
