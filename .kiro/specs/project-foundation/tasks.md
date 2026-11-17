@@ -38,11 +38,12 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Keadaan 17 November 2026: kontrak v0.5 sudah ditulis dan ketiga catatan sudah dihapus. Kotak ini belum dicentang karena buktinya tinjauan pemilik repo, dan tinjauan itu belum ada.
   - _Requirements: 4.1, 8.9, 9.13, 9.15, 9.16, 13.4, 13.17_
 
-- [ ] **2. Scaffold `web`**
+- [x] **2. Scaffold `web`**
   - Next.js App Router, TypeScript, Tailwind CSS, tanpa `src/`. `next.config.ts` dengan output standalone dan `cacheComponents: true`. `app/layout.tsx`, `app/globals.css`, folder `(public)/` dan `pengelola/`.
   - `package.json` dengan skrip `dev` (port selain 8080), `build`, `lint`, `test`, dan `test:e2e`. Hapus `web/.gitkeep`.
   - Versi Next.js dicocokkan dengan dokumentasi yang diperiksa design (16.4) saat dipasang; bila berbeda, dilaporkan.
   - Bukti: `npm run build` selesai tanpa kredensial dan tanpa sambungan ke Firestore; `npm run dev` mulai.
+  - Hasil 17 November 2026: build, lint, dan dev lulus dengan Next.js 16.4.6; catatan 2-1 sampai 2-4 di `docs/testing/project-foundation.md`. Keempat kriteria di bawah baru terpenuhi sebagian; sisanya dikerjakan task 4, 7, 18, dan 50. Skrip `test` baru jalan setelah task 3 dan `test:e2e` setelah task 20. Opsi `partialPrefetching` belum dipasang dan menunggu keputusan pemilik repo.
   - _Requirements: 1.1, 1.2, 17.5, 21.2_
 
 - [ ] **3. Vitest**
