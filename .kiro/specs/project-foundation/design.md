@@ -868,6 +868,7 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T16 | Sesi tidak bisa diperiksa | Di luar halaman, aksi, dan route pengelola: aksi tukar token gagal dengan `SERVICE_UNAVAILABLE`; route foto menjawab 404 untuk kamar yang bukan kamar publik; route klik tidak menghitung klik |
 | T17 | Uji nyata setelah kerangka | Isi irisan tipis di bagian "Uji nyata setelah kerangka"; kamar contoh dan fotonya ditulis lewat skrip di `web/scripts` yang memakai repository, `photos`, dan `storage`. Disetujui pemilik repo bersama `tasks.md`, 17 November 2026 |
 | T18 | Pratinjau menampilkan harga | Harga per bulan ditulis di awal deskripsi pratinjau, bukan di judul. Diterima pemilik repo, 17 November 2026 |
+| T19 | Skema kamar (task 10) | Huruf kode hanya A sampai Z; `roomType` dan `name` paling panjang 50 karakter; `facilities` paling banyak 20 butir, masing-masing 1 sampai 50 karakter; field tak dikenal ditolak; `name` kosong disimpan null; `monthlyPrice` yang tidak dikirim saat membuat kamar berarti belum diisi (null), bukan nilai bawaan; masalah pada masukan secara keseluruhan dilaporkan pada kolom `input` |
 
 ### Dipertahankan dari design lama
 

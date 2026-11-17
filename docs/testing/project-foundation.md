@@ -538,3 +538,79 @@ Kriteria yang disentuh task 9:
 | 1.6 | Bagian `firebase` terbukti (test statis 1.6, 9-d). Bagian `storage` di task 15. |
 | 5.4 | Firestore dan Authentication terbukti di emulator. Cloud Storage lewat Admin SDK di task 15. |
 | 21.4 | Sebagian. Tanpa kredensial Google: terbukti. Akun pengelola di emulator: task 24. Gemini tiruan: spec `model-service-chatbot`. |
+
+## Task 10 — Skema Zod kamar (17 November 2026)
+
+Paket baru: `zod` 4.6.7 (dependensi `web`). `npm audit --omit=dev`: 0 temuan.
+Tidak ada emulator yang dibutuhkan test task ini; `npm run test:all` tetap
+dijalankan karena aturan centang.
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 10-1 | `npx vitest run tests/room-schema.test.ts` (percobaan pertama) | Semua lulus | Kode keluar 0, 82 test lulus. | Lulus |
+| 10-2 | `npm run lint` (percobaan pertama) | Tanpa pelanggaran | Kode keluar 0 dengan 6 peringatan `no-unused-vars` dari destructuring di test. Diganti helper `omit`. | Lulus, dengan peringatan |
+| 10-3 | `npm run lint` setelah perbaikan | Tanpa pelanggaran dan peringatan | Kode keluar 0, tanpa peringatan. | Lulus |
+| 10-4 | `npm run test:all` pada kode akhir | Kode keluar 0 | Kode keluar 0. Unit: 8 berkas, 199 test lulus. Emulator: 2 berkas, 108 test lulus. | Lulus |
+| 10-5 | `npm run build` | Selesai | Kode keluar 0, tanpa peringatan. | Lulus |
+
+Isi `web/tests/room-schema.test.ts` (82 test):
+
+- Kode (6.2, 6.3): spasi tepi dibuang dan huruf dijadikan besar; 1 dan 20
+  karakter diterima, 21 ditolak, panjang dihitung setelah dirapikan; ditolak:
+  kosong, spasi saja, spasi di tengah, `_`, `/`, `rooms/B-01`, `.`, `#`,
+  `É`, dan spasi tak terputus. Pesan menyebut karakter yang boleh.
+- Kolom wajib (6.8): tanpa `roomType`, `houseLocation`, `hasAc`,
+  `statusSource`, atau `dataSource` masing-masing ditolak dengan satu entri
+  hanya untuk kolom itu; kamar hampir kosong menghasilkan lima entri dengan
+  lima pesan berbeda; `roomType` berisi spasi saja ditolak; `facilities` wajib
+  dikirim, boleh kosong, dan butir kosong ditolak pada `facilities.1`.
+- Nilai pilihan (6.9): nilai asing dan huruf besar yang salah ditolak; semua
+  nilai pada daftar diterima.
+- Harga (6.7): negatif, pecahan, NaN, tak hingga, `2^53`, teks, boolean, dan
+  array ditolak pada `monthlyPrice`; 0 dan bilangan bulat diterima.
+- Harga dan verifikasi (6.10, 6.11): draf tanpa harga diterima; `verified`
+  tanpa harga ditolak pada `monthlyPrice`; `verified` dengan harga 0 diterima.
+- Tanpa nilai bawaan (6.12): `hasAc`, `statusSource`, dan `dataSource` yang
+  tidak dikirim ditolak; harga yang tidak dikirim menjadi null, bukan angka;
+  perubahan hanya memuat kolom yang dikirim; sumber skema tidak memakai
+  `.default(`, `.prefault(`, atau `.catch(`.
+- Field tetap dan tak dikenal: `status`, `verificationStatus`, `isActive`,
+  `photos`, `createdAt`, dan field asing ditolak saat membuat kamar; `code`,
+  `status`, `isActive`, `photos`, dan field waktu ditolak di perubahan;
+  perubahan kosong ditolak.
+- Batas panjang **[turunan]** T19.
+- Pesan: setiap kolom kamar kosong mendapat pesan berbahasa Indonesia, tanpa
+  kata bawaan Zod seperti "expected" atau "invalid".
+- 6.20: harga contoh dari wawancara tidak muncul di skema, modul error, dan
+  berkas test itu sendiri.
+
+### Percobaan negatif
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 10-a | Aturan harga `verified` di `checkVerifiedPrice` dimatikan | Test 6.10 gagal | Kode keluar 1; 1 gagal, 81 lulus: "rejects a verified room without a price, on the price field". | Lulus |
+| 10-b | `hasAc` diberi `.default(false)` | Test nilai bawaan gagal | Kode keluar 1; 8 gagal, 74 lulus, termasuk "does not fill hasAc when it is missing" dan "uses no .default() in the schema source". | Lulus |
+
+Berkas dikembalikan dari salinan dan dicocokkan dengan `cmp` setelah tiap
+percobaan.
+
+### Catatan
+
+- Rincian **[turunan]** baru ditulis sebagai T19 di `design.md`, bagian
+  "Rincian turunan".
+- Skema hanya menerima harga sebagai angka. Form di spec `room-management`
+  harus mengubah isian teks menjadi angka sebelum memanggil skema.
+- Batas `lib/schemas` tidak mengimpor `lib/server` (1.7) sudah diuji di
+  `lint-boundaries.test.ts` sejak task 4, dan tetap lulus.
+
+Kriteria yang disentuh task 10, di tingkat skema. Bukti di tingkat repository
+(penulisan ke Firestore) menyusul di task 11 dan 12:
+
+| Kriteria | Keadaan setelah task 10 |
+| --- | --- |
+| 6.2, 6.3, 6.7, 6.8, 6.9 | Terbukti di skema. |
+| 6.10, 6.11 | Terbukti di skema dan di `checkVerifiedPrice`. |
+| 6.12 | Terbukti di skema. Repository di task 11. |
+| 6.20 | Terbukti untuk berkas task ini. |

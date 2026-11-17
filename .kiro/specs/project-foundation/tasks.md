@@ -96,10 +96,11 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 17 November 2026: `npm run test:all` lulus (unit 117 test, emulator 108 test); Admin SDK menulis dan membaca Firestore dan Authentication emulator tanpa kredensial Google, sementara klien ditolak; hanya `lib/server/firebase.ts` di kode aplikasi yang mengimpor Admin SDK. Catatan 9-1 sampai 9-d di `docs/testing/project-foundation.md`. Percobaan lint pertama gagal karena nama helper test mirip React Hook, sudah diperbaiki. Test emulator kini berjalan satu berkas per giliran dan memasang `METADATA_SERVER_DETECTION=none`. Bagian akun pengelola dari 21.4 di task 24.
   - _Requirements: 1.6, 5.4, 21.4_
 
-- [ ] **10. Skema Zod kamar**
+- [x] **10. Skema Zod kamar**
   - `web/lib/schemas/room.ts`: perapian kode (spasi tepi dibuang, huruf besar), pola 1 sampai 20 karakter, kolom wajib, nilai pilihan, harga bilangan bulat tidak negatif, harga wajib saat `verified` dan boleh kosong saat `draft`, tanpa nilai bawaan untuk `monthlyPrice`, `hasAc`, `statusSource`, dan `dataSource`.
   - Pesan kesalahan per kolom berbahasa Indonesia dan menjelaskan apa yang harus diperbaiki.
   - Test Vitest untuk tiap aturan. Data contoh di test tidak memakai Rp600 ribu.
+  - Hasil 17 November 2026: 82 test skema lulus pada percobaan pertama; `npm run test:all` lulus (unit 199 test, emulator 108 test); mematikan aturan harga `verified` atau menambah nilai bawaan pada `hasAc` membuat test gagal. Catatan 10-1 sampai 10-b di `docs/testing/project-foundation.md`. Lint pertama memberi 6 peringatan di test, sudah dibersihkan. Batas panjang dan penolakan field tak dikenal **[turunan]** T19.
   - _Requirements: 6.2, 6.3, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 6.20_
 
 - [ ] **11. Repository: buat kamar**
