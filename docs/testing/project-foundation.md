@@ -105,3 +105,35 @@ Telemetri Next.js dimatikan di laptop ini dengan `npx next telemetry disable`
 (permintaan pemilik repo). `npx next telemetry status` menjawab "No data will
 be collected from your machine." Pengaturan itu tersimpan di profil pengguna,
 bukan di repo, jadi tidak ikut ke mesin lain.
+
+## Task 4 — Penjaga batas impor (17 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 4-1 | `npm test` | Test batas impor dan susunan folder lulus | Kode keluar 0. 3 berkas test, 50 test lulus. | Lulus |
+| 4-2 | `npm run lint` pada repo apa adanya | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| 4-3 | `npm run lint` dengan berkas sementara `components/temp-violation.tsx` yang mengimpor `firebase-admin/firestore` | Lint gagal dan menyebut berkasnya (1.5) | Kode keluar 1. Keluaran menyebut `web\components\temp-violation.tsx`, baris 1, aturan `no-restricted-imports`, dengan pesan "The Admin SDK and Google Cloud libraries may only be imported under lib/server, scripts, tests, and e2e". | Lulus |
+| 4-4 | `npm run build` dengan modul sementara `lib/server/temp-probe.ts` bertanda `server-only`, diimpor komponen klien sementara `components/temp-probe.tsx`, yang dipasang di halaman `/` | Build gagal (1.4) | Kode keluar 1. Pesan: "'server-only' cannot be imported from a Client Component module", menunjuk `./lib/server/temp-probe.ts:1:1`, dengan jejak impor lewat `./components/temp-probe.tsx` dan `./app/(public)/page.tsx`. | Lulus |
+
+Catatan:
+
+- **Berkas sementara** pada catatan 4-3 dan 4-4 sudah dihapus, dan halaman `/`
+  dikembalikan dengan `git checkout`. `git status` sesudahnya hanya memuat
+  berkas task 4.
+- **Isi test batas impor** (`web/tests/lint-boundaries.test.ts`). Test
+  menjalankan ESLint lewat API-nya pada potongan kode, seolah-olah disimpan di
+  path tertentu. Yang diperiksa: Admin SDK dan pustaka Google Cloud ditolak di
+  delapan letak di luar folder yang diizinkan dan diterima di `lib/server`,
+  `scripts`, `tests`, dan `e2e` (1.5); impor dari `scripts`, `tests`, dan `e2e`
+  ditolak di kode aplikasi (1.12); `lib/schemas` ditolak mengimpor
+  `lib/server` (1.7); `lib/firebase-client` ditolak di luar komponen form
+  masuk (1.8). Bentuk impor yang diuji: `import`, `import type`, `export from`,
+  `import()` dan `require()` dengan nama modul yang ditulis langsung.
+- **Yang tidak tertangkap lint:** nama modul yang dihitung saat berjalan.
+- **1.3 belum punya bahan.** `web/lib/server` belum berisi modul, jadi test
+  "setiap modul ditandai `server-only`" lulus tanpa memeriksa berkas apa pun.
+  Test itu baru bermakna mulai task 5. Yang sudah diuji sekarang hanya
+  pengenal penandanya.
+- **1.8 memakai asumsi.** Komponen form masuk dianggap berkas bernama
+  `login-form.tsx` di bawah `web/components`. Design tidak menyebut path-nya.
+- **`.gitkeep` di `web/app`** diterima test 1.2, karena bukan modul.

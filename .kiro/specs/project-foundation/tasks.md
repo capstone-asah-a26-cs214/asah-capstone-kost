@@ -53,10 +53,11 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 17 November 2026: kode keluar 0 saat semua lulus dan 1 saat satu test sengaja dibuat gagal; catatan 3-A sampai 3-E di `docs/testing/project-foundation.md`. Bagian `test:e2e` dan `pytest` dari 21.3 dikerjakan task 20 dan 50.
   - _Requirements: 21.3_
 
-- [ ] **4. Penjaga batas impor**
+- [x] **4. Penjaga batas impor**
   - Aturan lint: impor Admin SDK dan pustaka Google Cloud hanya boleh di `web/lib/server`, `web/scripts`, `web/tests`, dan `web/e2e`; kode aplikasi tidak boleh mengimpor dari tiga folder terakhir; `web/lib/schemas` tidak boleh mengimpor dari `web/lib/server`; `web/lib/firebase-client.ts` hanya boleh diimpor komponen form masuk.
   - Test statis: setiap modul di `web/lib/server` ditandai `server-only`; `web/app` hanya memuat berkas route, berkas metadata, dan `actions.ts`.
   - Bukti: test yang menjalankan lint pada contoh pelanggaran dan memastikan lint gagal sambil menyebut berkasnya. Untuk 1.4: satu percobaan build dengan modul server yang sengaja diimpor dari komponen klien, hasilnya dicatat di `docs/testing/`, lalu impor itu dibuang.
+  - Hasil 17 November 2026: 50 test lulus; lint gagal dan menyebut berkas pada contoh pelanggaran; build gagal saat modul `server-only` diimpor komponen klien. Catatan 4-1 sampai 4-4 di `docs/testing/project-foundation.md`. Test 1.3 baru bermakna setelah `web/lib/server` berisi modul (task 5). Letak komponen form masuk untuk 1.8 **[asumsi]**: berkas bernama `login-form.tsx` di bawah `web/components`.
   - _Requirements: 1.2, 1.3, 1.4, 1.5, 1.7, 1.8, 1.12_
 
 - [ ] **5. Modul `config` dan `.env.example`**
