@@ -10,7 +10,7 @@
 
 - Satu task per giliran: ubah kode, jalankan test, laporkan berkas yang berubah dan hasil test, lalu centang. Task berikutnya menunggu diminta.
 - Satu task satu commit. Pesan commit berbahasa Inggris.
-- Task tidak dicentang bila test-nya gagal atau belum dijalankan.
+- Task tidak dicentang bila test-nya gagal atau belum dijalankan. Mulai task 8, task baru boleh dicentang setelah `npm run test:all` di `web` lulus, bukan hanya `npm test` (keputusan pemilik repo, 17 November 2026).
 - Nomor di baris `Requirements:` merujuk kriteria di `requirements.md`.
 - Kriteria yang dirujuk sebuah task harus punya test otomatis yang lulus, atau catatan pemeriksaan di `docs/testing/`, sebelum task dicentang (21.7).
 - Bila sebuah hal **[belum terverifikasi]** ternyata tidak berjalan seperti di design, task berhenti dan dilaporkan. Design diperbarui dulu, baru kode.
@@ -80,15 +80,18 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 17 November 2026: build menandai `/health` dinamis; pada server standalone tanpa emulator `GET /health` menjawab 200 dengan body sesuai kontrak dan `time` yang berubah, `GET /healthz` 404; 102 test lulus. Catatan 7-1 sampai 7-l di `docs/testing/project-foundation.md`. `version` diambil dari `web/package.json` **[turunan]**.
   - _Requirements: 4.1, 4.2, 4.3, 4.6_
 
-- [ ] **8. Emulator dan security rules**
+- [x] **8. Emulator dan security rules**
   - `firebase.json` untuk emulator Authentication, Firestore, dan Storage dengan project ID berawalan `demo-`. `firestore.rules` dan `storage.rules` menolak semua akses klien.
+  - `.firebaserc` dengan project bawaan `demo-kost-umik-susi` **[turunan]**, supaya `firebase emulators:start` tanpa flag memakai project demo.
+  - Pemisahan test (keputusan pemilik repo, 17 November 2026): test emulator di `web/tests/emulator/` dengan `web/vitest.emulator.config.mts`; `npm test` tidak mengumpulkannya; `npm run test:emulator` lewat `firebase emulators:exec`; `npm run test:all` menjalankan keduanya berurutan.
   - Test rules: klien tanpa login, klien dengan login, dan klien dengan claim `admin` ditolak membaca dan menulis Firestore dan Storage.
   - Butuh Java dan firebase CLI.
-  - _Requirements: 5.1, 5.2, 5.3, 21.1_
+  - Hasil 17 November 2026: `firebase emulators:start` menjalankan ketiga emulator untuk `demo-kost-umik-susi`; `npm run test:all` lulus (unit 114 test, emulator 98 test); dengan rules yang sengaja dibuat longgar, test Firestore dan Storage gagal di kedua bucket; tanpa emulator konfigurasi emulator gagal dengan pesan jelas; test unit yang gagal menghentikan `test:all` sebelum emulator dinyalakan. Catatan 8-1 sampai 8-c di `docs/testing/project-foundation.md`. Pengaturan Vitest bersama ada di `web/vitest.shared.ts`, karena pemeriksaan jenis Next.js menolak impor `.mts`. `npm audit` melaporkan 5 temuan tingkat tinggi dari `@grpc/grpc-js` di dependensi pengembangan `firebase`; dicatat, belum ditangani.
+  - _Requirements: 5.1, 5.2, 5.3, 21.1, 21.3_
 
 - [ ] **9. Modul `firebase` dan penyiapan test terhadap emulator**
   - `web/lib/server/firebase.ts`: inisialisasi Admin SDK dengan Application Default Credentials; satu-satunya modul kode aplikasi yang mengimpor Admin SDK.
-  - Penyiapan Vitest yang menyambung ke emulator dan mengosongkan data di antara test, tanpa kredensial Google.
+  - Penyiapan Vitest yang menyambung ke emulator dan mengosongkan data di antara test, tanpa kredensial Google. Konfigurasi dasar `web/vitest.emulator.config.mts` dan pemeriksaan variabel emulator di `web/tests/emulator/setup.ts` sudah dibuat di task 8; task ini menambah sambungan Admin SDK dan pengosongan data.
   - Test: tulis dan baca lewat Admin SDK dilayani walaupun rules menolak klien.
   - _Requirements: 1.6, 5.4, 21.4_
 

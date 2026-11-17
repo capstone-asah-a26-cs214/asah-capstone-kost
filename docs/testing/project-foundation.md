@@ -330,3 +330,120 @@ dan menjawab `GET /health`. Bagian `kost-ml` dari 2.4 dikerjakan di task 50.
 Yang belum dibuktikan untuk 4.3: Firestore, Cloud Storage, dan `kost-ml` yang
 "tidak terjangkau" di sini berarti memang tidak ada. Route tidak mengimpor
 modul yang menyentuh layanan itu, sehingga keadaannya tidak berpengaruh.
+
+## Task 8 — Emulator dan security rules (17 November 2026)
+
+Lingkungan tambahan untuk catatan ini: OpenJDK 21.0.13 (Temurin), firebase CLI
+15.36.0 (terpasang global), `@firebase/rules-unit-testing` 6.0.0 dan
+`firebase` 13.4.0 (dependensi pengembangan `web`), Vitest 5.1.0. Unduhan
+pertama oleh firebase CLI: `cloud-firestore-emulator-v1.22.0.jar`,
+`cloud-storage-rules-runtime-v1.1.3.jar`, dan `ui-v1.15.0.zip`. Project ID
+emulator `demo-kost-umik-susi` **[turunan]**. Tidak ada proyek Google Cloud
+yang disentuh.
+
+Sebelum dijalankan, environment shell diperiksa: tidak ada variabel berawalan
+`GOOGLE_`, `FIREBASE`, `FIRESTORE`, atau `GCLOUD`, dan tidak ada `K_SERVICE`.
+
+### Emulator (21.1)
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 8-1 | `firebase emulators:start` di akar repo, tanpa flag; dihentikan setelah siap | Authentication, Firestore, dan Storage berjalan dengan project ID berawalan `demo-` | "Detected demo project ID "demo-kost-umik-susi"". "All emulators ready" setelah 36 detik (termasuk unduhan UI). Tabel: Authentication 127.0.0.1:9099, Firestore 127.0.0.1:8080, Storage 127.0.0.1:9199, UI 127.0.0.1:4000. `GET` ke 9099, 8080, dan 4000 menjawab 200; ke 9199 menjawab 501. Setelah dihentikan, tidak ada proses `java` dan tidak ada port emulator yang masih terbuka. | Lulus |
+| 8-2 | `git status --short --ignored` setelah 8-1 dan 8-3 | Berkas log emulator tidak terlacak | `firebase-debug.log`, `firestore-debug.log`, dan `web/firestore-debug.log` muncul sebagai diabaikan (`!!`). | Lulus |
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 8-3 | `npm test` | Hanya test unit; `tests/emulator` tidak dikumpulkan | Kode keluar 0. 7 berkas test, 114 test lulus. `security-rules.test.ts` tidak ada di daftar. | Lulus |
+| 8-4 | `npm run test:emulator` | Emulator dinyalakan untuk `demo-kost-umik-susi`, test rules lulus | Kode keluar 0. 1 berkas test, 98 test lulus; "Script exited successfully (code 0)", lalu emulator dimatikan. firebase CLI menemukan `firebase.json` di akar repo walaupun dijalankan dari `web`. | Lulus |
+| 8-5 | `npm run test:all` | Keduanya berurutan, kode keluar 0 | Kode keluar 0. Unit: 7 berkas, 114 test lulus. Emulator: 1 berkas, 98 test lulus. | Lulus |
+| 8-6 | `npm run lint` | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| 8-7 | `npm run build` | Selesai tanpa kredensial | Kode keluar 0. Route `/`, `/_not-found` statis, `/health` dinamis. | Lulus |
+
+Isi `web/tests/emulator/security-rules.test.ts` (98 test):
+
+- Rules dibaca dari `firestore.rules` dan `storage.rules` di repo, lalu dimuat
+  ke emulator lewat `initializeTestEnvironment`.
+- Tiga konteks: tanpa login, login tanpa claim, login dengan claim
+  `admin: true`.
+- Firestore (5.1, 5.2), 72 test: baca dokumen, daftar koleksi, buat dokumen
+  baru, timpa, ubah, dan hapus dokumen yang sudah diisi. Koleksi yang diuji:
+  `rooms`, `whatsappClickDays`, `chatQuotaDays`, `chatVisitorQuotas`, satu
+  koleksi asing, satu subkoleksi, dan satu query collection group.
+- Storage (5.3), 24 test: baca URL unduhan dan metadata, daftar isi bucket,
+  unggah objek baru, timpa, ubah metadata, dan hapus objek bergaya foto. Diuji
+  di bucket bawaan `gs://demo-kost-umik-susi` dan bucket lain
+  `gs://demo-kost-umik-susi-photos`.
+- `assertFails` hanya lulus untuk error izin, sehingga sambungan putus tidak
+  dihitung sebagai penolakan. Satu test kontrol membaca data yang sama dengan
+  rules dimatikan, dan berhasil. Satu test terakhir memastikan data yang
+  diisi tidak berubah dan tidak ada dokumen atau objek baru.
+
+`web/tests/firebase-config.test.ts` (ikut `npm test`) memeriksa:
+
+- project bawaan `.firebaserc` berawalan `demo-` dan satu-satunya project;
+- ketiga emulator ada di `firebase.json`, portnya berbeda dan bukan 3000;
+- kedua berkas rules dirujuk dan ada;
+- isi skrip `test`, `test:emulator`, dan `test:all`;
+- konfigurasi unit mengecualikan `tests/emulator/**`, dan konfigurasi emulator
+  hanya mengumpulkan folder itu, dengan pemeriksaan variabel lebih dulu.
+
+### Percobaan negatif
+
+Dijalankan pada kode akhir. Setiap perubahan sementara dikembalikan, dan hash
+berkasnya dicocokkan dengan salinan sebelum diubah.
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 8-a1 | `firestore.rules` sementara menjadi `allow read, write: if true`, lalu `npm run test:all` | Gagal di test Firestore | Kode keluar 1. Unit 114 lulus; emulator 73 gagal, 25 lulus. Yang gagal: 72 test Firestore dan test "data tidak berubah", dengan pesan "Expected request to fail, but it succeeded". Tidak ada "unexpected error". | Lulus |
+| 8-a2 | `storage.rules` sementara menjadi `allow read, write: if true`, lalu `npm run test:all` | Gagal di test Storage, di kedua bucket | Kode keluar 1. Emulator 25 gagal, 73 lulus: 24 test Storage (3 konteks × 4 test × 2 bucket) dan test "data tidak berubah". Termasuk 6 test unggah objek baru. | Lulus |
+| 8-b | `npx vitest run --config vitest.emulator.config.mts` tanpa emulator | Gagal dengan pesan jelas, tidak lulus diam-diam | Kode keluar 1. "Emulator tests need the Firebase emulators. Missing: FIRESTORE_EMULATOR_HOST, FIREBASE_AUTH_EMULATOR_HOST, …"; "no tests". | Lulus |
+| 8-c | Berkas test unit sementara yang sengaja gagal, lalu `npm run test:all` | Berhenti di `npm test`; emulator tidak dinyalakan | Kode keluar 1. "1 failed, 114 passed"; tidak ada baris "Starting emulators". Berkas sementara dihapus. | Lulus |
+
+Percobaan yang gagal dan sudah diperbaiki, dicatat apa adanya:
+
+- **Percobaan 8-a pertama tidak sah.** `firestore.rules` diubah dengan
+  `Set-Content -Encoding utf8` di Windows PowerShell 5.1. Perintah itu menulis
+  BOM, sehingga emulator menolak rules ("Error compiling rules: L1:1 token
+  recognition error"). Akibatnya `beforeAll` gagal dan 98 test dilewati, bukan
+  diuji. Kode keluar memang 1, tetapi karena alasan yang salah. Percobaan
+  diulang dengan penulisan tanpa BOM (8-a1 dan 8-a2).
+- **Build pertama gagal di pemeriksaan TypeScript.** Next.js memeriksa jenis
+  semua berkas `.ts`, termasuk test. Ada dua error:
+  - `UploadTask` versi compat bukan `Promise`. Diperbaiki dengan `.then()`.
+  - Impor berakhiran `.mts` ditolak (TS5097). Diperbaiki dengan memindahkan
+    pengaturan bersama ke `web/vitest.shared.ts`, sehingga kedua berkas
+    konfigurasi Vitest tinggal satu baris. `tsconfig.json` tidak diubah.
+
+  Setelah perbaikan, 8-3 sampai 8-7 dan semua percobaan negatif dijalankan
+  ulang. Hasil di atas berasal dari jalan ulang itu.
+
+### Catatan
+
+- **`npm audit`** setelah pemasangan melaporkan 5 temuan tingkat tinggi. Semuanya
+  berasal dari `@grpc/grpc-js` yang dibawa `firebase` 13.4.0, lewat
+  `@firebase/firestore`, dan hanya ada di dependensi pengembangan. Yang
+  disebut: `getAuthContext` bisa mengembalikan sertifikat yang tidak sah
+  sebagai sah, dan pesan error penangan dikirim ke klien. `npm audit fix
+  --force` tidak dijalankan. Dibahas lagi saat `firebase` menjadi dependensi
+  halaman masuk (spec `admin-auth`).
+- **`testEnv.clearStorage()`** di pustaka uji hanya menghapus objek di tingkat
+  atas bucket bawaan (dibaca dari `index.cjs.js`). Test memakai pembersih
+  rekursif sendiri untuk kedua bucket.
+- **Storage rules berlaku untuk bucket mana pun di emulator**, bukan hanya
+  bucket bawaan (8-a2). Bucket foto sungguhan tidak ditautkan ke Firebase
+  Storage, jadi `storage.rules` tidak dipasang di sana. Penolakan akses tanpa
+  kredensial di bucket itu tetap kriteria 5.8 **[nyata]**.
+- **PowerShell** menampilkan `NativeCommandError` saat stderr firebase CLI
+  (progres unduhan) dialihkan. Kode keluarnya tetap 0.
+
+Kriteria yang disentuh task 8:
+
+| Kriteria | Keadaan setelah task 8 |
+| --- | --- |
+| 5.1 | Terbukti di emulator (8-4, 8-a1). |
+| 5.2 | Terbukti di emulator, termasuk claim `admin` (8-4, 8-a1). |
+| 5.3 | Terbukti di emulator, di dua bucket (8-4, 8-a2). |
+| 21.1 | Terbukti (8-1). |
+| 21.3 | Sebagian. `npm test`, `npm run test:emulator`, dan `npm run test:all` keluar 0 hanya bila semua test lulus (8-3 sampai 8-5, 8-a, 8-b, 8-c). `test:e2e` di task 20 dan `pytest` di task 50. |

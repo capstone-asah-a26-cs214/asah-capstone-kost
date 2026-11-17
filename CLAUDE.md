@@ -56,7 +56,9 @@ Aturan tambahan:
 - Perubahan kecil (teks, warna, typo) tidak perlu spec.
 - Jika permintaan menyentuh keputusan yang masih terbuka (bagian 10) atau
   daftar larangan (bagian 6), berhenti dan tanyakan.
-- Jangan menandai task selesai jika test gagal atau belum dijalankan.
+- Jangan menandai task selesai jika test gagal atau belum dijalankan. Sebuah
+  task baru boleh dicentang setelah `npm run test:all` di `web` lulus, bukan
+  hanya `npm test`.
 - Tandai setiap asumsi sebagai asumsi. Jangan menuliskannya sebagai fakta UMKM.
 - Jika requirement berubah, perbarui `requirements.md` dulu, lalu `design.md`
   dan `tasks.md`, baru kode.
@@ -127,7 +129,9 @@ Jangan menambah framework, database, atau layanan baru tanpa diminta.
 
 Perintah (berlaku setelah spec `project-foundation` diimplementasikan):
 
-- web: `npm run dev`, `npm run build`, `npm test` (Vitest),
+- web: `npm run dev`, `npm run build`, `npm test` (Vitest, test unit tanpa
+  emulator), `npm run test:emulator` (Vitest untuk `web/tests/emulator` lewat
+  `firebase emulators:exec`), `npm run test:all` (keduanya berurutan),
   `npm run test:e2e` (Playwright), `npm run create-admin` (akun pengelola
   dan claim admin)
 - ml: `uvicorn app.main:app --reload`, `pytest`, `python -m pipelines.<nama>`,

@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Deny every read and write from client SDKs, in every bucket (requirement
+// 5.3). Photos are served by kost-web through the /foto/... route.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

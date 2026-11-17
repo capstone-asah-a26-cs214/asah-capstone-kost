@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Deny every read and write from client SDKs (requirements 5.1 and 5.2).
+// Only server code in web/lib/server touches Firestore, through the Admin SDK,
+// which is not subject to these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

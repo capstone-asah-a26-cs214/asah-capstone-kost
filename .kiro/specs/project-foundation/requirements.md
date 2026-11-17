@@ -476,7 +476,7 @@ Acceptance criteria:
 
 - **21.1** WHEN `firebase emulators:start` dijalankan, THE emulator Authentication, Firestore, dan Storage SHALL berjalan dengan project ID berawalan `demo-`.
 - **21.2** WHEN `npm run dev` dijalankan di `web`, atau `uvicorn app.main:app --reload` di `ml`, THE layanan SHALL mulai di lokal pada port selain 8080 dan menjawab `GET /health`.
-- **21.3** WHEN `npm test` atau `npm run test:e2e` dijalankan di `web`, atau `pytest` di `ml`, THE perintah SHALL selesai dengan kode keluar nol hanya jika semua test lulus.
+- **21.3** WHEN `npm test`, `npm run test:emulator`, `npm run test:all`, atau `npm run test:e2e` dijalankan di `web`, atau `pytest` di `ml`, THE perintah SHALL selesai dengan kode keluar nol hanya jika semua test lulus. `npm test` hanya mengumpulkan test unit yang tidak butuh emulator; `npm run test:emulator` menjalankan test di `web/tests/emulator` lewat `firebase emulators:exec` dengan project ID berawalan `demo-`; `npm run test:all` menjalankan keduanya berurutan. (Keputusan pemilik repo, 17 November 2026)
 - **21.4** THE test SHALL membuat akun pengelola di emulator saat disiapkan, mengganti pemanggilan Gemini dengan tiruan, dan berjalan tanpa kredensial Google.
 - **21.5** THE test Playwright spec ini SHALL berjalan pada lebar layar 360 px terhadap hasil build yang dijalankan bersama emulator, dan menguji halaman yang dibuat spec ini: paling sedikit halaman kamar untuk kamar publik dan halaman tidak ditemukan. (Keputusan 15)
 - **21.6** THE `README.md` di akar repo SHALL menjelaskan cara memasang dependensi, menyiapkan `.env`, menjalankan emulator (termasuk kebutuhan Java), menjalankan tiap layanan, menjalankan test, dan menjalankan `npm run create-admin`.

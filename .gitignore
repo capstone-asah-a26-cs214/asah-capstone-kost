@@ -14,6 +14,13 @@ venv/
 env/
 ENV/
 
+# Firebase CLI and emulator logs
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+database-debug.log*
+.firebase/
+
 # Next.js
 .next/
 next-env.d.ts
