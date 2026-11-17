@@ -107,6 +107,7 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - `web/lib/server/rooms.ts`, fungsi buat: validasi dengan skema, lalu `create()` pada `rooms/{code}` dengan nilai awal `unconfirmed`, `draft`, `isActive` benar, `photos` kosong, dan tiga field waktu dari waktu server.
   - Kode sudah dipakai menjadi `DUPLICATE_ROOM_CODE` dengan pesan yang menyebut kodenya. Firestore tidak terjangkau menjadi `SERVICE_UNAVAILABLE`.
   - Test terhadap emulator: kamar sah; kode duplikat tidak mengubah kamar lama; dua permintaan bersamaan menghasilkan tepat satu kamar; tipe sama dengan kode berbeda diterima.
+  - Keadaan 17 November 2026, **belum dicentang**: `createRoom` dan 12 test emulatornya lulus (kamar sah, kode duplikat, 10 permintaan bersamaan, tipe sama, masukan tidak sah). 6.18 gagal: saat Firestore tidak terjangkau, klien Firestore mencoba ulang `Commit` sampai 10 menit (bawaan `total_timeout_millis` 600000), sehingga `createRoom` tidak gagal dengan `SERVICE_UNAVAILABLE` dalam waktu wajar. Menunggu keputusan pemilik repo tentang batas waktu panggilan Firestore. Catatan 11-1 sampai 11-m3 di `docs/testing/project-foundation.md`. Berkas task ini belum di-commit.
   - _Requirements: 5.7, 6.1, 6.4, 6.5, 6.6, 6.18, 6.19_
 
 - [ ] **12. Repository: ubah data kamar dan verifikasi**

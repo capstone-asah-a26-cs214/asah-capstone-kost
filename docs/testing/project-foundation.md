@@ -614,3 +614,74 @@ Kriteria yang disentuh task 10, di tingkat skema. Bukti di tingkat repository
 | 6.10, 6.11 | Terbukti di skema dan di `checkVerifiedPrice`. |
 | 6.12 | Terbukti di skema. Repository di task 11. |
 | 6.20 | Terbukti untuk berkas task ini. |
+
+## Task 11 — Repository: buat kamar (17 November 2026, belum selesai)
+
+Task ini **tidak dicentang**. Bagian `createRoom` terhadap emulator lulus,
+tetapi kriteria 6.18 (Firestore tidak terjangkau) gagal: klien Firestore
+mencoba ulang sampai sekitar 10 menit sebelum menyerah. Pekerjaan berhenti di
+sini sesuai rencana yang disetujui ("berhenti dan melapor sebelum mengubah
+design"). Berkas task ini (`web/lib/server/errors.ts`,
+`web/lib/server/rooms.ts`, `web/tests/emulator/rooms-create.test.ts`,
+`web/tests/emulator/rooms-unreachable.test.ts`) belum di-commit.
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 11-1 | `firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi "npx vitest run --config vitest.emulator.config.mts tests/emulator/rooms-create.test.ts tests/emulator/rooms-unreachable.test.ts"` | Semua lulus | Kode keluar 1. 13 lulus, 2 gagal. `rooms-create.test.ts`: 12 test lulus. `rooms-unreachable.test.ts`: 2 test gagal karena "Test timed out in 30000ms" (test kontrol pembacaan biasa ke port tertutup, dan `createRoom`); 1 lulus (masukan tidak sah tetap `VALIDATION_ERROR`). | Gagal |
+| 11-2 | `npm test` dengan berkas task 11 di pohon kerja | Lulus | Kode keluar 0. 8 berkas, 199 test lulus. | Lulus |
+| 11-3 | `npm run lint` dengan berkas task 11 | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+
+`npm run test:all` tidak dijalankan ulang setelah 11-1, karena test emulator
+yang gagal itu ikut terkumpul dan hasilnya sudah diketahui dari 11-1.
+
+Yang lulus di `rooms-create.test.ts` (12 test):
+
+- 6.1 dan 5.7: dokumen `rooms/B-01` memuat isi kamar, `status`
+  `unconfirmed`, `verificationStatus` `draft`, `isActive` benar, `photos`
+  kosong, dan tiga field waktu bertipe `Timestamp` yang sama persis, dalam
+  rentang jam laptop (emulator berjalan di laptop yang sama).
+- 6.2: `"  b-02 "` disimpan sebagai `B-02`.
+- 6.11, 6.12: draf tanpa harga tersimpan dengan `monthlyPrice` null.
+- 5.7: `createdAt` dan `status` dari pemanggil ditolak `VALIDATION_ERROR`,
+  tanpa dokumen tertulis.
+- 6.4: kode `b-01` setelah `B-01` ada menghasilkan `DUPLICATE_ROOM_CODE`
+  dengan pesan "Kode kamar B-01 sudah dipakai. Pakai kode lain.", dan dokumen
+  pertama tidak berubah.
+- 6.5: sepuluh permintaan bersamaan dengan lima variasi penulisan `C-07`:
+  tepat satu berhasil, sembilan `DUPLICATE_ROOM_CODE`, satu dokumen.
+- 6.6: dua kamar bertipe `Standar` dengan kode berbeda diterima.
+- 6.19: empat masukan tidak sah ditolak `VALIDATION_ERROR` dengan kolom yang
+  tepat, tanpa dokumen tertulis; kode `B-01/notes/x` tidak menulis path
+  `rooms/B-01/notes/x`.
+
+### Pengukuran Firestore tidak terjangkau
+
+Skrip Node terpisah (`firebase-admin` 14.5.1 dari `web/node_modules`) ke port
+127.0.0.1 yang tertutup, tanpa emulator dan tanpa jaringan luar, dengan
+`METADATA_SERVER_DETECTION=none`, dibatasi `timeout 590`:
+
+| No | Operasi | Hasil aktual |
+| --- | --- | --- |
+| 11-m1 | `doc().get()` | Ditolak gRPC 14 `UNAVAILABLE` ("connect ECONNREFUSED") setelah 45,1 detik. |
+| 11-m2 | `doc().create()` | Belum selesai setelah lebih dari 545 detik; skrip dihentikan batas 590 detik. |
+| 11-m3 | `runTransaction` | Tidak sempat diukur karena 11-m2 belum selesai. |
+
+Penyebabnya dibaca dari
+`@google-cloud/firestore-api/build/src/v1/firestore_client_config.json`:
+`Commit` mencoba ulang `RESOURCE_EXHAUSTED` dan `UNAVAILABLE` dengan
+`total_timeout_millis` 600000 (10 menit) dan batas per percobaan 60 detik.
+`GetDocument` dan `BeginTransaction` memakai batas total yang sama. Di atas
+itu, `Firestore._retry` mencoba sampai 5 kali (`MAX_REQUEST_RETRIES`).
+
+### Yang perlu diputuskan
+
+Tanpa batas waktu sendiri, aksi buat kamar bisa menggantung sampai sekitar 10
+menit saat Firestore tidak terjangkau. Batas permintaan bawaan Cloud Run 300
+detik **[belum terverifikasi]**, jadi permintaan bisa diputus Cloud Run lebih
+dulu, bukan dijawab `SERVICE_UNAVAILABLE`. 6.18 menuntut kegagalan
+`SERVICE_UNAVAILABLE`. Design belum menetapkan batas waktu untuk Firestore;
+batas waktu di `CLAUDE.md` bagian 11 hanya untuk `kost-ml` dan Gemini.
+Keputusan yang dibutuhkan, dicatat di `docs/STATUS.md`: berapa batas waktu
+panggilan Firestore, dan dengan cara apa.
