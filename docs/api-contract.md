@@ -1,6 +1,6 @@
 # Kontrak API — Katalog Online Kamar Kost Umik Susi (A26-CS214)
 
-> **Status:** v0.4, 16 November 2026, disetujui pemilik repo. Bagian dari spec `project-foundation`. Frontend dan backend satu basis kode Next.js, sehingga kontrak hanya memuat route API `kost-web` dan kontrak `kost-web` ke `kost-ml`.
+> **Status:** v0.5, 17 November 2026. Versi 0.4 disetujui pemilik repo pada 16 November 2026. Versi 0.5 menuliskan lima keputusan pemilik repo dari 16 November 2026 (riwayatnya di bagian 6) dan menunggu tinjauan pemilik repo. Bagian dari spec `project-foundation`. Frontend dan backend satu basis kode Next.js, sehingga kontrak hanya memuat route API `kost-web` dan kontrak `kost-web` ke `kost-ml`.
 >
 > Belum ada endpoint yang diimplementasikan. Kolom "Pemilik" menyebut spec yang mengimplementasikannya. Ubah berkas ini lebih dulu, baru kode yang memakainya.
 >
@@ -25,7 +25,7 @@ Halaman dan Server Action bukan bagian kontrak ini. Keduanya dijelaskan di `desi
 - Waktu memakai ISO 8601 dalam UTC, misalnya `2026-11-15T03:00:00Z`.
 - Harga adalah bilangan bulat rupiah per bulan.
 - Field yang tidak dikenal di body request ditolak dengan 422.
-- Response berhasil dari `kost-web` berbentuk `{ "data": ... }`, atau 204 tanpa body. Response berhasil dari `kost-ml` berupa objek langsung, karena hanya dipakai `kost-web`.
+- Response berhasil dari `kost-web` berbentuk `{ "data": ... }`, atau 204 tanpa body. Pengecualian: body `GET /health` datar, tanpa pembungkus `data` (bagian 2.1). Response berhasil dari `kost-ml` berupa objek langsung, karena hanya dipakai `kost-web`.
 
 ### 1.3 Bentuk dan kode error
 
@@ -52,7 +52,7 @@ Sama untuk kedua layanan:
 | --- | --- | --- | --- |
 | 400 | `BAD_REQUEST` | Body bukan JSON atau multipart yang sah. | Route API, `kost-ml` |
 | 401 | `UNAUTHENTICATED` | Tanpa sesi sah atau tanpa claim admin. | Server Action, route pengelola |
-| 403 | `FORBIDDEN` | Header `Origin` tidak cocok dengan host. | Route pengelola |
+| 403 | `FORBIDDEN` | Header `Origin` tidak ada, atau tidak cocok dengan host. | Route pengelola |
 | 404 | `NOT_FOUND` | Data atau berkas tidak ada. | Route API, Server Action |
 | 409 | `DUPLICATE_ROOM_CODE` | Kode kamar sudah dipakai. | Server Action |
 | 409 | `PHOTO_LIMIT_REACHED` | Jumlah foto kamar sudah mencapai batas. | Route pengelola |
@@ -63,10 +63,15 @@ Sama untuk kedua layanan:
 | 429 | `CHAT_DAILY_LIMIT_REACHED` | Batas pesan chat hari ini untuk semua pengunjung sudah tercapai. | `POST /api/chat` |
 | 500 | `INTERNAL_ERROR` | Kesalahan tak terduga di layanan. | Semua |
 | 502 | `UPSTREAM_ERROR` | Cloud Storage atau layanan lain menjawab dengan error. | Route API, Server Action |
-| 503 | `SERVICE_UNAVAILABLE` | Firestore tidak terjangkau, atau model belum siap. | Semua |
+| 503 | `SERVICE_UNAVAILABLE` | Firestore tidak terjangkau, sesi pengelola tidak bisa diperiksa karena Firebase Authentication tidak terjangkau, atau model belum siap. | Semua |
 | 504 | `UPSTREAM_TIMEOUT` | Layanan lain tidak menjawab dalam batas waktu. | `kost-ml` |
 
 Server Action tidak mengembalikan status HTTP. Kolom HTTP untuk baris Server Action hanya menunjukkan padanannya; yang dipakai adalah `code`, `message`, dan `details`.
+
+Catatan untuk route dan aksi pengelola:
+
+- Sesi yang tidak sah dan sesi yang tidak bisa diperiksa adalah dua hal berbeda. Sesi tidak sah, kedaluwarsa, atau tanpa claim admin dijawab `UNAUTHENTICATED`. Bila Firebase Authentication tidak terjangkau saat sesi diperiksa, jawabannya `SERVICE_UNAVAILABLE` dengan `message` untuk mencoba lagi; tidak ada data yang dibaca atau diubah, dan cookie sesi tidak dihapus.
+- Pada route pengelola, permintaan tanpa header `Origin` ditolak sama seperti `Origin` yang tidak cocok: 403 `FORBIDDEN`, sebelum sesi diperiksa. Aturan ini tidak berlaku untuk `POST /api/whatsapp-clicks`, yang punya aturannya sendiri (bagian 2.4).
 
 ### 1.4 Nilai pilihan
 
@@ -93,7 +98,7 @@ Pemilik: `project-foundation`.
 
 Request: tanpa body, tanpa sesi.
 
-Response 200:
+Response 200. Body datar, tanpa pembungkus `data`. Ini satu-satunya response berhasil `kost-web` yang tidak memakai bentuk `{ "data": ... }`. Field-nya sama dengan `GET /health` milik `kost-ml` (bagian 4.2).
 
 | Field | Tipe | Keterangan |
 | --- | --- | --- |
@@ -101,6 +106,17 @@ Response 200:
 | `service` | string | `kost-web`. |
 | `version` | string | Versi atau penanda build. |
 | `time` | string | Waktu server. |
+
+Contoh bentuk (nilai `version` dan `time` hanya ilustrasi):
+
+```json
+{
+  "status": "ok",
+  "service": "kost-web",
+  "version": "0.1.0",
+  "time": "2026-11-15T03:00:00Z"
+}
+```
 
 Route ini tidak menyentuh Firestore, Cloud Storage, atau `kost-ml`. Tidak ada `/healthz`.
 
@@ -120,7 +136,8 @@ Server tidak menyimpan percakapan. Riwayat dikirim ulang oleh browser bila diper
 Pengenal pengunjung **[turunan]**:
 
 - Pengunjung dikenali dari cookie `visitor` berisi ID acak. Cookie ini `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api/chat`, berumur 24 jam, dan tidak ditandatangani.
-- Bila request tidak membawa cookie itu, atau isinya tidak sesuai pola, server membuat ID baru dan memasangnya di response.
+- Pola ID: UUID versi 4 berhuruf kecil, misalnya `3f2b8c1e-9a4d-4e7b-8f21-6c0d5a9e1b34` (nilai ilustrasi).
+- Bila request tidak membawa cookie itu, atau isinya bukan UUID versi 4 berhuruf kecil, server membuat UUID versi 4 baru dan memasangnya di response.
 - ID ini tidak dikaitkan dengan data lain. Yang disimpan hanya ID, tanggal, dan jumlah pesan.
 
 Batas **[turunan]**:
@@ -133,6 +150,7 @@ Batas **[turunan]**:
 
 - Yang dihitung adalah request yang lolos validasi, termasuk yang akhirnya dijawab dengan jawaban cadangan.
 - Request yang ditolak karena batas tidak memanggil `kost-ml`.
+- Batas harian semua pengunjung diperiksa lebih dulu. Bila kedua batas sama-sama tercapai, jawabannya 429 `CHAT_DAILY_LIMIT_REACHED`, bukan `RATE_LIMITED`.
 - `message` pada kedua error 429 menyebut batas mana yang tercapai, kapan bisa mencoba lagi, dan mengarahkan ke tombol WhatsApp pengelola.
 
 Response 200, `data`:
@@ -152,8 +170,8 @@ Error:
 | --- | --- | --- |
 | 400 | `BAD_REQUEST` | Body bukan JSON yang sah. |
 | 422 | `VALIDATION_ERROR` | Pesan kosong atau terlalu panjang. |
-| 429 | `RATE_LIMITED` | Batas per pengunjung tercapai. |
-| 429 | `CHAT_DAILY_LIMIT_REACHED` | Batas harian semua pengunjung tercapai. |
+| 429 | `RATE_LIMITED` | Batas per pengunjung tercapai, dan batas harian semua pengunjung belum. |
+| 429 | `CHAT_DAILY_LIMIT_REACHED` | Batas harian semua pengunjung tercapai, termasuk bila batas per pengunjung juga tercapai. |
 
 Catatan:
 
@@ -249,7 +267,7 @@ Request: `multipart/form-data`.
 
 Browser memperkecil foto sebelum mengirim: sisi terpanjang paling besar 1600 px, dikodekan ulang sebagai JPEG **[turunan]**. Server tidak mengandalkan itu dan tetap memeriksa format dan ukuran.
 
-Urutan pemeriksaan: `Origin`, sesi dan claim admin, kamar, ukuran, format, jumlah foto.
+Urutan pemeriksaan: `Origin`, sesi dan claim admin, kamar, ukuran, format, jumlah foto. Permintaan tanpa header `Origin` ditolak di langkah pertama, sebelum sesi diperiksa.
 
 Response 201, `data`:
 
@@ -267,14 +285,14 @@ Error:
 | --- | --- | --- |
 | 400 | `BAD_REQUEST` | Body bukan multipart yang sah. |
 | 401 | `UNAUTHENTICATED` | Tanpa sesi sah atau tanpa claim admin. |
-| 403 | `FORBIDDEN` | `Origin` tidak cocok dengan host. |
+| 403 | `FORBIDDEN` | Header `Origin` tidak ada, atau tidak cocok dengan host. |
 | 404 | `NOT_FOUND` | Kode kamar tidak dikenal. |
 | 409 | `PHOTO_LIMIT_REACHED` | Kamar sudah punya 8 foto. |
 | 413 | `PAYLOAD_TOO_LARGE` | Berkas lebih dari 5 MB. |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Bukan JPEG, PNG, atau WebP. |
 | 422 | `VALIDATION_ERROR` | Bagian `file` tidak ada, atau `alt_text` terlalu panjang. |
 | 502 | `UPSTREAM_ERROR` | Cloud Storage gagal. |
-| 503 | `SERVICE_UNAVAILABLE` | Firestore tidak terjangkau. |
+| 503 | `SERVICE_UNAVAILABLE` | Firestore tidak terjangkau, atau sesi tidak bisa diperiksa karena Firebase Authentication tidak terjangkau. Tidak ada data yang berubah. |
 
 Catatan: setelah foto tersimpan, halaman terkait diperbarui dengan cara yang sama seperti setelah Server Action.
 
@@ -402,3 +420,4 @@ Tetap tidak ada:
 | 0.2 | 15 November 2026 | `/healthz` diganti `/health` tanpa alias. Tambah `status_source`, `is_status_simulated`, dan `simulated_status_count`. Keputusan desain yang sudah dipilih tidak lagi bertanda usulan. |
 | 0.3 | 15 November 2026 | Stack diganti pemilik repo. Kontrak dipersempit menjadi route API publik `kost-web` dan kontrak `kost-web` ke `kost-ml`. Endpoint katalog dan pengelola dihapus. `X-Service-Token` diganti ID token Cloud Run. Tambah `GET /foto/...`. |
 | 0.4 | 16 November 2026 | Disetujui pemilik repo. Tambah `POST /api/chat/warmup`, `POST /api/whatsapp-clicks`, dan `POST /api/admin/rooms/{code}/photos`. `POST /api/chat` mendapat batas per pengunjung dan batas harian, cookie `visitor`, dan kode `CHAT_DAILY_LIMIT_REACHED`. `GET /foto/...` hanya melayani kamar publik, kecuali ada sesi pengelola. Tambah kode `FORBIDDEN` dan rujukan `docs/openapi.json`. |
+| 0.5 | 17 November 2026 | Menuliskan lima keputusan pemilik repo dari 16 November 2026 (nomor 4, 7, 8, 9, dan 10 di `docs/keputusan.md`). Body `GET /health` milik `kost-web` datar (1.2 dan 2.1). `SERVICE_UNAVAILABLE` juga dipakai saat Firebase Authentication tidak terjangkau ketika sesi diperiksa (1.3 dan 3.1). `FORBIDDEN` juga untuk permintaan tanpa header `Origin` pada route pengelola (1.3 dan 3.1). Pola cookie `visitor` adalah UUID versi 4 berhuruf kecil (2.2). Bila kedua batas chat tercapai, kodenya `CHAT_DAILY_LIMIT_REACHED` (2.2). Tidak ada endpoint yang ditambah atau dihapus. Menunggu tinjauan pemilik repo. |

@@ -4,7 +4,7 @@
 >
 > **Catatan urutan:** atas permintaan pemilik repo, design ditulis dan disetujui lebih dulu. Berkas ini menurunkan kriteria dari design itu. Rincian yang saya butuhkan supaya kriteria bisa diuji tetapi tidak ada di design diajukan sebagai selisih, lalu diputuskan pemilik repo. Hasilnya ada di bagian "Keputusan atas selisih dengan design".
 >
-> **Sumber:** `design.md` di folder ini, `docs/api-contract.md` v0.4 (lima keputusan belum tertulis di sana; lihat bagian "Kontrak yang belum disesuaikan"), `docs/keputusan.md`, `CLAUDE.md` bagian 5, 7, 8, 11, dan 12, serta tabel indikator (bagian B) dan rencana pengujian (bagian F) di `docs/project-plan.md`.
+> **Sumber:** `design.md` di folder ini, `docs/api-contract.md` (v0.5 sejak 17 November 2026; kelima keputusan atas selisih yang menyangkut kontrak, yaitu nomor 4, 7, 8, 9, dan 10, sudah tertulis di sana), `docs/keputusan.md`, `CLAUDE.md` bagian 5, 7, 8, 11, dan 12, serta tabel indikator (bagian B) dan rencana pengujian (bagian F) di `docs/project-plan.md`.
 >
 > **Format:** acceptance criteria memakai EARS. Kata kunci `WHEN`, `IF`, `THEN`, `WHILE`, dan `SHALL` tetap berbahasa Inggris. Subjek "THE SYSTEM" diganti nama layanan, route, atau modul yang diuji, supaya jelas siapa yang harus memenuhi.
 >
@@ -627,18 +627,6 @@ Yang saya turunkan dari keputusan "Docker lokal tidak dipasang". Cloud Build han
 - **Pengaman emulator di container** (3.1, 3.7). Buktinya tinggal test dengan `K_SERVICE` tiruan pada hasil build standalone di laptop.
 - **Cookie sesi setelah mulai ulang** (20.6) dan **olah foto** (20.7). Logikanya diuji pada hasil build standalone terhadap emulator. Bagian container-nya baru terbukti saat sesi dan unggah foto diuji di Cloud Run pada spec 12.
 - **Image `kost-ml`** (20.1, 20.2, 20.4, 20.5). Spec ini tidak men-deploy `kost-ml`, jadi buktinya baru ada di spec 12.
-
-## Kontrak yang belum disesuaikan
-
-`docs/api-contract.md` masih v0.4 dan tidak diubah bersama berkas ini, karena perubahan kontrak belum diminta. Lima keputusan belum tertulis di sana. Kontrak harus disesuaikan sebelum task yang mengimplementasikan kriteria terkait dikerjakan.
-
-| Keputusan | Bagian kontrak | Yang perlu ditulis |
-| --- | --- | --- |
-| 4 | 1.2 dan 2.1 | Body `GET /health` milik `kost-web` datar, sebagai pengecualian dari bentuk `{ "data": ... }`. |
-| 7 | 1.3 dan 3.1 | `SERVICE_UNAVAILABLE` juga dipakai saat Firebase Authentication tidak terjangkau ketika sesi diperiksa. |
-| 8 | 1.3 dan 3.1 | `FORBIDDEN` juga untuk permintaan tanpa header `Origin` pada route pengelola. |
-| 9 | 2.2 | Pola cookie `visitor`: UUID versi 4. |
-| 10 | 2.2 | Bila kedua batas tercapai, kodenya `CHAT_DAILY_LIMIT_REACHED`. |
 
 ## Belum bisa diuji di emulator
 

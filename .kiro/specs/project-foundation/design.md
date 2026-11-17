@@ -949,4 +949,3 @@ Dokumen:
 
 - **Indikator Project Plan** yang menyebut endpoint pengelolaan, backend, layanan AI di URL publik, atau "kamar paling diminati" dari data acuan tidak bisa diklaim terpenuhi dalam bentuk yang sama.
 - **`docs/use-case.md`** masih menyebut "kamar yang paling diminati". Berkas itu tidak saya ubah.
-- **`docs/api-contract.md` v0.4** belum memuat lima keputusan atas selisih requirements (nomor 4, 7, 8, 9, dan 10). Daftarnya ada di `requirements.md` bagian "Kontrak yang belum disesuaikan". Berkas itu tidak saya ubah karena belum diminta.

@@ -35,6 +35,7 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Tulis lima keputusan yang belum ada di kontrak: body `GET /health` milik `kost-web` datar (bagian 1.2 dan 2.1); `SERVICE_UNAVAILABLE` saat Firebase Authentication tidak terjangkau ketika sesi diperiksa (1.3 dan 3.1); `FORBIDDEN` untuk permintaan tanpa header `Origin` pada route pengelola (1.3 dan 3.1); pola cookie `visitor` UUID versi 4 (2.2); kode `CHAT_DAILY_LIMIT_REACHED` bila kedua batas tercapai (2.2).
   - Tambah baris riwayat perubahan. Hapus bagian "Kontrak yang belum disesuaikan" dari `requirements.md` dan catatan serupa di `design.md` dan `docs/keputusan.md`.
   - Bukti: tinjauan pemilik repo. Tidak ada kode.
+  - Keadaan 17 November 2026: kontrak v0.5 sudah ditulis dan ketiga catatan sudah dihapus. Kotak ini belum dicentang karena buktinya tinjauan pemilik repo, dan tinjauan itu belum ada.
   - _Requirements: 4.1, 8.9, 9.13, 9.15, 9.16, 13.4, 13.17_
 
 - [ ] **2. Scaffold `web`**

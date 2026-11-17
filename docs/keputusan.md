@@ -120,7 +120,7 @@ Keputusan atas 15 selisih antara `requirements.md` dan `design.md`. Nomor di kol
 
 Catatan:
 
-- `docs/api-contract.md` masih v0.4 dan belum memuat keputusan 4, 7, 8, 9, dan 10. Kontrak disesuaikan sebelum task yang mengimplementasikannya dikerjakan. Penyesuaian itu menjadi task 1 di `tasks.md` spec `project-foundation`.
+- `docs/api-contract.md` menjadi v0.5 pada 17 November 2026 (task 1 spec `project-foundation`) dan sudah memuat keputusan 4, 7, 8, 9, dan 10. Versi 0.5 menunggu tinjauan pemilik repo.
 - `CLAUDE.md` bagian 3 diselaraskan pada 17 November 2026 atas permintaan pemilik repo: uji nyata adalah task pertama setelah kerangka di dalam spec 1. Pada hari yang sama, juga atas permintaan pemilik repo, bagian 4 ditambah versi Python (3.12) dan `sharp` beserta syarat pemasangannya. Bagian lain `CLAUDE.md` tidak diubah.
 - Keputusan 1 mempersempit kalimat di `CLAUDE.md` bagian 5, "Hanya kode server di `web/lib/server` yang menyentuh Firestore dan Storage": skrip akun pengelola dan test juga memakai Admin SDK. Untuk kode aplikasi, kalimat itu tetap berlaku.
 
