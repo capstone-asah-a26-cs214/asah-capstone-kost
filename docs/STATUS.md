@@ -111,9 +111,22 @@ ditulis di repo (`setup-gcp.md` langkah 1); semuanya ada di percakapan sesi ini.
      untuk skrip kamar contoh: requirement 11.10, `design.md` bagian unggah
      foto dan P8, serta task 16 dan 21. Tidak ada kode yang berubah.
 
-Yang tidak disentuh: security rules (masih bawaan dari pembuatan lewat gcloud;
-dipasang di task 23 langkah c), deploy, akun pengelola, `kost-ml`, dan
-`run.invoker`.
+5. **Rules Firestore dipasang lebih awal.** Pemilik repo mendapati bahwa rules
+   Firestore di proyek sungguhan terbuka. Dengan persetujuan eksplisitnya,
+   `firestore.rules` (tolak semua akses klien) dipasang lewat
+   `firebase deploy --only firestore:rules --project <ID proyek>`. Hanya rules
+   Firestore yang terpasang: rules Storage, indexes, dan yang lain tidak ikut.
+   Keluarannya memuat "rules file firestore.rules compiled successfully",
+   "released rules firestore.rules to cloud.firestore", dan "Deploy complete!".
+   Kode keluarnya 0, tanpa assertion. firebase CLI hanya memeriksa
+   `firestore.googleapis.com`, yang sudah menyala, jadi tidak ada API baru
+   yang diaktifkan. Pemeriksaan di konsol (tab Rules Firestore) belum
+   dilakukan Claude.
+
+Yang tidak disentuh: rules Storage (bucket tidak ditautkan ke Firebase
+Storage), deploy Cloud Run, akun pengelola, `kost-ml`, dan `run.invoker`.
+Task 23 langkah c tetap memeriksa rules Firestore lagi sebelum kamar contoh
+ditulis, dan kotaknya belum dicentang.
 
 Sesi 18 November 2026, bagian pertama: keputusan pemilik repo untuk 6.18, lalu task 11. Tiga
 commit dan berkas ini:
