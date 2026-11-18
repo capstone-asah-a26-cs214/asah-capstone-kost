@@ -884,3 +884,35 @@ Yang dibuktikan `rooms-public.test.ts` (10 test):
 | --- | --- |
 | 7.1 sampai 7.6, 7.12 | Terbukti di emulator. |
 | 7.8, 6.21 | Terbukti untuk `getPublicRoom` dan `listPublicRooms` di emulator dengan port tertutup. |
+
+## Task 14 — Modul `site` (18 November 2026)
+
+Berkas: `web/lib/server/site.ts` (`KOST_NAME`, `getSiteInfo`) dan
+`web/tests/site.test.ts` (baru). Nilai di test palsu; tidak ada alamat, titik
+peta, atau nomor WhatsApp sungguhan.
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 14-1 | `npx vitest run tests/site.test.ts` | Lulus | 6 lulus. | Lulus |
+| 14-2 | `npx eslint .` dan `npx tsc --noEmit` | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| 14-3 | `npm run test:all` | Lulus | Kode keluar 0. Unit 10 berkas, 233 test (sebelumnya 227). Emulator 6 berkas, 155 test. | Lulus |
+
+Yang dibuktikan:
+
+- **18.11:**
+  - nama kost tetap "Kost Umik Susi" walaupun `KOST_NAME`, `SITE_NAME`, `KOST_SITE_NAME`, dan `NEXT_PUBLIC_KOST_NAME` dipasang;
+  - sumber `site.ts` tidak memuat `process.env` atau `import.meta.env`.
+- Alamat, titik peta, dan nomor WhatsApp mengikuti `getConfig()`, yang dibaca ulang setiap kali dipanggil.
+- Titik peta hanya terisi bila kedua koordinat ada **[turunan]**. Tanpa WhatsApp, nilainya `null`.
+
+### Percobaan negatif
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 14-a | Nama dibaca dari `process.env.KOST_NAME ?? KOST_NAME` | Test 18.11 gagal | 2 gagal, 4 lulus: test env dan test sumber. Berkas dikembalikan dari salinan, lalu 14-3 dijalankan. | Lulus |
+
+| Kriteria | Keadaan setelah task 14 |
+| --- | --- |
+| 18.11 | Sumber nama terbukti. Pemakaian untuk judul halaman diuji di task 19; untuk `site.name` ke `kost-ml`, di spec `model-service-chatbot`. |

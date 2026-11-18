@@ -125,9 +125,10 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 18 November 2026: `getPublicRoom` dan `listPublicRooms` di `rooms.ts`; `npm run test:all` lulus (unit 227 test, emulator 155 test); keduanya ke port tertutup gagal `SERVICE_UNAVAILABLE` setelah 10,0 detik. `statusUpdatedAt` dikembalikan sebagai string ISO 8601 UTC dan daftar diurutkan menurut kode, keduanya **[turunan]** di `design.md`. Catatan 13-1 sampai 13-a di `docs/testing/project-foundation.md`.
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.8, 7.12_
 
-- [ ] **14. Modul `site`**
+- [x] **14. Modul `site`**
   - `web/lib/server/site.ts`: nama kost sebagai satu konstanta; alamat, titik peta, dan nomor WhatsApp dari `config`.
   - Test: nama kost tidak dibaca dari environment variable.
+  - Hasil 18 November 2026: `KOST_NAME` dan `getSiteInfo`; `npm run test:all` lulus (unit 233 test, emulator 155 test). Titik peta hanya terisi bila kedua koordinat ada **[turunan]**. Catatan 14-1 sampai 14-a di `docs/testing/project-foundation.md`.
   - _Requirements: 18.11_
 
 - [ ] **15. Adaptor `storage`**
