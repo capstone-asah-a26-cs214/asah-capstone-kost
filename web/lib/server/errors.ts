@@ -40,6 +40,9 @@ export class AppError extends Error {
 export const FIRESTORE_UNAVAILABLE_MESSAGE =
   "Layanan data sedang tidak bisa dihubungi. Coba lagi beberapa saat lagi.";
 
+export const STORAGE_UNAVAILABLE_MESSAGE =
+  "Penyimpanan foto sedang tidak bisa dihubungi. Coba lagi beberapa saat lagi.";
+
 // gRPC status codes used by the Firestore client.
 const GRPC_DEADLINE_EXCEEDED = 4;
 const GRPC_NOT_FOUND = 5;

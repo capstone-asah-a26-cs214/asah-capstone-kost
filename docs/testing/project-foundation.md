@@ -963,3 +963,42 @@ Yang dibuktikan:
 | --- | --- |
 | 1.6 | Terbukti untuk bucket. Bagian Admin SDK sudah terbukti di task 9. |
 | 5.4 | Terbukti untuk Cloud Storage di emulator. Bagian Firestore sudah terbukti di task 9 dan 11. |
+
+## Batas waktu Cloud Storage, kriteria 5.9 (18 November 2026)
+
+Keputusan pemilik repo setelah task 15: baca 10 detik, tulis 30 detik, **[turunan]** T21. Batas waktu tercapai atau Storage gagal menjadi `UPSTREAM_ERROR`. Dicatat di `requirements.md` (5.9), `design.md`, dan `docs/keputusan.md` (commit `545077d`).
+
+Berkas:
+- `web/lib/server/deadline.ts` (baru): `withDeadline`, diambil dari `firestore-call.ts` tanpa mengubah perilakunya.
+- `web/lib/server/firestore-call.ts`: memakai `withDeadline`.
+- `web/lib/server/errors.ts`: `STORAGE_UNAVAILABLE_MESSAGE`.
+- `web/lib/server/storage.ts`: konstanta batas waktu dan pembungkus baca serta tulis.
+- `web/tests/storage-deadline.test.ts` (baru, unit).
+- `web/tests/emulator/storage-unreachable.test.ts` (baru).
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| S-1 | `npx vitest run tests/firestore-call.test.ts` setelah refaktor | Lulus tanpa perubahan test | 17 lulus. | Lulus |
+| S-2 | `npx vitest run tests/storage-deadline.test.ts` | Lulus | 11 lulus. | Lulus |
+| S-3 | `firebase emulators:exec ... "vitest run ... storage-unreachable.test.ts --reporter=verbose"`, jalan pertama | Lulus | 1 lulus, 3 gagal ("expected 'fulfilled' to be 'rejected'"). **Test saya salah sasaran:** klien `@google-cloud/storage` mengambil alamat JSON API dari `STORAGE_EMULATOR_HOST` saat dibuat (`storage.js` baris 463, mendahului `apiEndpoint`), jadi permintaan baca dan hapus sampai ke emulator sungguhan. Hanya unggahan yang memakai `apiEndpoint`. Variabel itu kini dilepas hanya selama klien test dibuat. | Gagal |
+| S-4 | Sama, setelah perbaikan | Lulus | 4 lulus. Ke server yang menerima koneksi tetapi tidak menjawab: `openObjectStream` gagal `UPSTREAM_ERROR` setelah 10 031 ms, `saveObject` setelah 30 013 ms, `deleteObject` setelah 30 007 ms. Ke port tertutup: `openObjectStream` gagal `UPSTREAM_ERROR` setelah 10 004 ms, bukan `null`; pustaka terus mencoba ulang sampai batas waktu. | Lulus |
+| S-5 | `npx eslint .`, `npx tsc --noEmit` | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| S-6 | `npm run test:all` | Lulus | Kode keluar 0. Unit 11 berkas, 246 test (sebelumnya 235). Emulator 8 berkas, 166 test (sebelumnya 162). | Lulus |
+
+### Percobaan negatif
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| S-a | `saveObject` tanpa `storageWrite` | Test batas waktu tulis gagal | 1 gagal ("Test timed out in 45000ms"), 3 dilewati karena `-t saveObject`. Kode dikembalikan, lalu S-6 dijalankan. | Lulus |
+
+### Catatan
+
+- Aliran isi setelah objek dibuka tidak dibatasi waktu, karena status jawaban sudah terkirim (`design.md`, baris modul `storage`).
+- Server penerima tanpa jawaban di test hanya mendengarkan `127.0.0.1` di port acak, dan ditutup setelah test.
+
+| Kriteria | Keadaan |
+| --- | --- |
+| 5.9 | Terbukti di test unit (fake timers) dan di emulator: tidak menjawab, dan port tertutup. Angka belum diukur di Cloud Run. |
+| 6.21 | Tetap terbukti; pembungkus Firestore kini memakai `withDeadline` bersama. |
