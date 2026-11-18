@@ -8,7 +8,7 @@ import {
   PHOTO_NOT_FOUND_MESSAGE,
   photoObjectPath,
   PUBLIC_PHOTO_CACHE_CONTROL,
-} from "@/lib/server/photos";
+} from "@/lib/server/photo-files";
 import { getPublicRoom } from "@/lib/server/rooms";
 import { openObjectStream } from "@/lib/server/storage";
 

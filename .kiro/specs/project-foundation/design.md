@@ -161,6 +161,7 @@ Catatan:
 - `cacheComponents: true`, mengikuti model cache utama di dokumentasi Next.js 16.
 - `partialPrefetching: true` (ditetapkan pemilik repo, 17 November 2026). Tautan mengambil lebih dulu satu kerangka halaman per route; isi yang bergantung pada URL menyusul setelah berpindah halaman, dari dalam batas Suspense. Next.js 16.4.6 menampilkan peringatan bila `cacheComponents` aktif tanpa opsi ini.
 - Data kamar tidak disimpan di cache lintas request. Tidak ada `'use cache'` pada pembacaan Firestore.
+- Pembacaan kamar untuk halaman memanggil `connection()` dari `next/server` sebelum membaca Firestore, supaya pembacaan menunggu request sungguhan. Tanpa itu Next.js 16.4.6 menjalankan pembacaan saat prerender URL dan menolak ID acak klien Firestore (`blocking-prerender-random`; ditemukan di task 18).
 - Kerangka halaman dirender lebih dulu; bagian yang membaca data berada di dalam batas Suspense, dengan tampilan memuat.
 - Setiap aksi simpan yang berhasil, termasuk unggah foto, memanggil satu fungsi di modul `revalidate`. Fungsi itu menjalankan `revalidatePath` untuk katalog, halaman kamar yang berubah, dan halaman pengelola.
 
@@ -307,6 +308,8 @@ Semua modul di `web/lib/server` ditandai `server-only`, sehingga build gagal bil
 | `admin-action` | `adminAction()` untuk Server Action dan `requireAdminRequest()` untuk route handler pengelola. Keduanya memakai `getSession` yang sama. |
 | `rooms` | Repository kamar: baca, buat, ubah, ubah status, ringkasan dashboard. Memisahkan bentuk publik dan bentuk pengelola. |
 | `photos` | Validasi dan olah foto, lalu memanggil `storage`. |
+| `photo-files` | Nama, tipe, dan path objek turunan foto, tanpa `sharp`, supaya route `/foto/...` tidak memuat pustaka olah gambar (task 18). |
+| `room-page` | `loadPublicRoom`: pembacaan kamar untuk `/kamar/{code}`, dibungkus `cache()` dari React dan didahului `connection()`, sehingga metadata dan halaman berbagi satu pembacaan per request. |
 | `storage` | Adaptor Cloud Storage. Satu-satunya modul yang menyentuh bucket: simpan, hapus, buka aliran baca. Setiap panggilan dibungkus batas waktu sendiri: baca 10 detik (membuka objek), tulis 30 detik (simpan dan hapus), **[turunan]** T21. Batas waktu tercapai atau Storage gagal menjadi `UPSTREAM_ERROR` dengan pesan untuk mencoba lagi; pengaturan percobaan ulang pustaka tidak diubah. Membuka objek yang tidak ada menghasilkan "tidak ada", bukan error. Menghapus objek yang sudah tidak ada dianggap berhasil (diterima pemilik repo, 18 November 2026). Aliran isi setelah objek dibuka tidak dibatasi waktu, karena status jawaban sudah terkirim. |
 | `whatsapp-clicks` | `recordWhatsappClick` dan `getMostAskedRooms`. |
 | `chat-quota` | Pengenal pengunjung dan penghitung batas chat. |
@@ -923,7 +926,10 @@ Firestore:
 Render dan cache:
 
 - **Cache per instans.** Bila kelak data kamar di-cache tanpa cache handler bersama, instans lain menyajikan data lama. Design ini menghindarinya dengan tidak memakai cache.
-- **Aturan Cache Components.** Dokumentasi menyebut `generateMetadata` yang membaca data tanpa cache bisa menjadi error bila sisa halaman bisa dirender statis, dan pengalihan dari dalam Suspense terjadi setelah sebagian halaman terkirim **[belum terverifikasi]**. Dibuktikan di uji nyata setelah kerangka.
+- **Aturan Cache Components.** Dokumentasi menyebut `generateMetadata` yang membaca data tanpa cache bisa menjadi error bila sisa halaman bisa dirender statis, dan pengalihan dari dalam Suspense terjadi setelah sebagian halaman terkirim **[belum terverifikasi]**. Dibuktikan di uji nyata setelah kerangka. Hasil task 18 pada build standalone di laptop:
+  - `notFound()` dari dalam Suspense menjawab status 200 dengan `<meta name="robots" content="noindex">`;
+  - HTML awal berisi tampilan memuat, dan halaman tidak ditemukan baru tampil setelah JavaScript berjalan;
+  - kode tidak dikenal, draf, dan tidak aktif menghasilkan HTML yang sama, selain offset dan ID acak.
 - **Build tanpa data.** Bila ada halaman yang tanpa sengaja membaca Firestore saat build, build image gagal atau membekukan data. Harus diuji dengan build tanpa kredensial.
 - **Pratinjau tautan di WhatsApp.** Perayap pratinjau tidak menjalankan JavaScript, jadi metadata harus ada di HTML awal. Halaman dokumentasi Next.js tidak menyebut WhatsApp di daftar bot bawaannya **[belum terverifikasi]**. Cadangan: opsi `htmlLimitedBots`. Ukuran dan format gambar yang diterima WhatsApp juga belum saya verifikasi. Dibuktikan di uji nyata setelah kerangka.
 
@@ -958,7 +964,7 @@ Operasi:
 
 - **Batas body route handler dan `proxy.ts`** di Next.js 16.4 **[belum terverifikasi]**.
 - **Ekspor hasil pembungkus dari berkas `'use server'`** dan **penghentian proses dari `instrumentation.ts`** **[belum terverifikasi]**.
-- **Olah foto di Cloud Run.** `sharp` butuh biner asli yang harus cocok dengan sistem di image dan ikut di output standalone. Karena itu `sharp` dipasang di dalam build container dan dimuat satu kali saat image dibangun. Unggah foto di Cloud Run sendiri baru terbukti di spec 12. Memori 1 GiB belum dibuktikan cukup untuk beberapa unggahan bersamaan.
+- **Olah foto di Cloud Run.** `sharp` butuh biner asli yang harus cocok dengan sistem di image dan ikut di output standalone. Karena itu `sharp` dipasang di dalam build container dan dimuat satu kali saat image dibangun. Temuan task 18: di laptop Windows, penelusuran berkas Next.js hanya menyalin `sharp-win32-x64-0.35.5.node` ke `.next/standalone`, tanpa `libvips-42.dll` dan `libvips-cpp-8.18.7.dll`, sehingga `sharp` gagal dimuat dari build standalone (`ERR_DLOPEN_FAILED`). Apakah hal yang sama terjadi untuk biner Linux di image **[belum terverifikasi]**; diperiksa di task 22. Unggah foto di Cloud Run sendiri baru terbukti di spec 12. Memori 1 GiB belum dibuktikan cukup untuk beberapa unggahan bersamaan.
 - **Perkecil di browser.** Browser lama atau format seperti HEIC bisa gagal dibaca; pengelola harus memilih foto lain.
 - **Tulis ke Storage dan Firestore tidak atomik.** Bila penghapusan balik juga gagal, tersisa objek tanpa dokumen. Perlu pembersihan.
 - **Cold start `kost-ml`.** Pemanasan mengurangi risikonya, tetapi pesan yang dikirim segera setelah widget dibuka masih bisa mendapat jawaban cadangan.

@@ -7,7 +7,7 @@ import {
   photoObjectPath,
   PUBLIC_PHOTO_CACHE_CONTROL,
   type PhotoFileName,
-} from "@/lib/server/photos";
+} from "@/lib/server/photo-files";
 import { createRoom, updateRoom } from "@/lib/server/rooms";
 import { saveObject } from "@/lib/server/storage";
 import { clearEmulatorBeforeEach } from "./helpers";

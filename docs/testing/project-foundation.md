@@ -1110,3 +1110,73 @@ Yang dibuktikan:
 | --- | --- |
 | 12.1, 12.3 sampai 12.8 | Terbukti di emulator untuk kamar publik dan untuk permintaan tanpa sesi. |
 | 12.2, 12.9 | Belum; task 40. |
+
+## Task 18 — Halaman `/kamar/{code}` minimal dan halaman tidak ditemukan (18 November 2026)
+
+Berkas:
+- `web/app/(public)/kamar/[code]/page.tsx`, `web/app/not-found.tsx`, `web/app/error.tsx`, `web/app/global-error.tsx` (baru).
+- `web/lib/server/room-page.ts` (baru): `loadPublicRoom` dengan `cache()` dan `connection()`.
+- `web/lib/room-format.ts` (baru): format harga, label letak, dan label simulasi **[turunan]**.
+- `web/lib/server/photo-files.ts` (baru): nama, tipe, dan path berkas foto, tanpa `sharp`. `photos.ts` meneruskannya; route `/foto/...` dan test-nya kini mengimpor dari sini.
+- `web/tests/room-page-static.test.ts` (baru).
+- `design.md`: modul `photo-files` dan `room-page`; `connection()` di "Render dan revalidasi"; hasil `notFound()` dan temuan `sharp` di "Risks".
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 18-1 | `npm run build` | Sukses | Kode keluar 0. `/kamar/[code]` tercatat `◐ (Partial Prerender)`. | Lulus |
+| 18-2 | Pemeriksaan hasil build, jalan pertama (lihat di bawah) | Halaman dan foto benar, tanpa error server | **Gagal.** `/foto/...` menjawab 500, karena route memuat `photos.ts` yang mengimpor `sharp`, dan `sharp` gagal dimuat dari `.next/standalone` (`ERR_DLOPEN_FAILED`; DLL libvips tidak ikut disalin). Server juga mencatat `Next.js encountered the unstable value require('node:crypto').randomBytes(size) while prerendering` untuk `/kamar/[code]`. | Gagal |
+| 18-3 | Sama, setelah route tidak lagi memuat `sharp` dan `loadPublicRoom` memanggil `connection()` | Lulus | Foto 200; log server tanpa error. Rinciannya di tabel berikut. | Lulus |
+| 18-4 | `npx vitest run tests/room-page-static.test.ts`, jalan pertama | Lulus | 1 gagal: pola `'use cache'` saya ikut menangkap kata itu di komentar. Pola dibatasi ke bentuk directive. | Gagal |
+| 18-5 | `npm run test:all`, jalan pertama | Lulus | Kode keluar 1: test 1.2 "web/app holds only routes, metadata, and actions" menolak `app/(public)/kamar/[code]/load-room.ts`. Modul itu dipindah ke `lib/server/room-page.ts`. | Gagal |
+| 18-6 | `npx eslint .`, `npx tsc --noEmit`, `npm run build`, pemeriksaan hasil build, `npm run test:all` | Lulus | Semua kode keluar 0. Unit 13 berkas, 264 test (sebelumnya 259). Emulator 10 berkas, 179 test. | Lulus |
+
+### Pemeriksaan hasil build
+
+Cara:
+- Skrip `check-pages.mjs` (scratchpad, tidak di repo) dijalankan lewat `npx firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi "node check-pages.mjs . <hasil>"` dari `web`.
+- Skrip mengisi emulator dengan kamar buatan:
+  - P-01: publik dengan satu foto buatan;
+  - S-01: publik, data dan status simulasi;
+  - D-01: draf;
+  - X-01: tidak aktif.
+- Lalu menjalankan `node .next/standalone/server.js` di port 3100, dengan `PUBLIC_BASE_URL` `https://kost.example.test` dan nilai demo lain.
+- Setiap path diminta dengan dua user agent: browser Android, dan `WhatsApp/2.23.20.0 A`.
+
+Hasil 18-6 (sama untuk kedua user agent):
+
+| Path | Status | `robots` | Isi HTML awal |
+| --- | --- | --- | --- |
+| `/kamar/P-01` | 200 | tidak ada | "Kamar P-01", "Rp750.000 per bulan", foto `/foto/P-01/foto-uji-1/large.webp` |
+| `/kamar/S-01` | 200 | tidak ada | "Kamar S-01", harga, "Data simulasi, bukan data Kost Umik Susi.", "Status hunian simulasi." |
+| `/kamar/ZZ-99` (tidak dikenal) | 200 | `noindex` | Tampilan memuat; tanpa kode, harga, atau foto |
+| `/kamar/D-01` (draf) | 200 | `noindex` | Sama |
+| `/kamar/X-01` (tidak aktif) | 200 | `noindex` | Sama |
+| `/kamar/P-01` setelah dijadikan draf | 200 | `noindex` | Sama (17.3) |
+| `/foto/P-01/foto-uji-1/large.webp` dan `og.jpg` | 200 | | `image/webp` dan `image/jpeg`, `public, max-age=31536000, immutable` |
+
+- **Status halaman tidak ditemukan** **[belum terverifikasi]** menjadi terbukti: `notFound()` dari dalam Suspense menjawab 200 dengan `noindex`, sesuai dok Next.js ("keeps its 200 status. Next.js adds a noindex tag"). HTML awal hanya memuat tampilan memuat; halaman "Kamar atau halaman tidak ditemukan." dikirim di payload RSC dan tampil setelah JavaScript berjalan. Tampilan di browser dibuktikan Playwright di task 20.
+- **18.5:** HTML ketiga kasus tidak ditemukan sama, selain offset byte dan ID acak; dibandingkan dengan `diff`. Tidak ada metadata kamar; judul tetap judul akar "Kost Umik Susi".
+- Teks "tidak ditemukan" selalu ada di payload RSC semua halaman, karena template not-found akar ikut dikirim. Jadi yang dipakai sebagai penanda adalah `noindex` dan tidak adanya isi kamar.
+
+### Percobaan negatif
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 18-a | `notFound()` diganti `return null` | Pemeriksaan hasil build menunjukkan kasus tidak ditemukan tanpa `noindex` | Build sukses; `/kamar/ZZ-99`, `D-01`, dan `X-01` menjawab 200 tanpa `noindex`. Kode dikembalikan, lalu 18-6 dijalankan. | Lulus |
+
+### Catatan
+
+- `connection()` di `loadPublicRoom` adalah perubahan dari rencana, karena temuan 18-2. Dok Next.js: "Queries from synchronous database drivers ... call `connection()` before your query to exclude them from prerendering".
+- `photo-files.ts` dipisah dari `photos.ts` karena temuan 18-2. Pemisahan ini mengubah impor di route task 17 dan test-nya; perilaku route tidak berubah.
+- Penelusuran berkas Next.js di Windows tidak menyalin DLL libvips ke `.next/standalone`. Dicatat di `design.md` "Risks" untuk task 22.
+- Status 404 sungguhan untuk halaman tidak ditemukan butuh pemeriksaan sebelum streaming (dok menyarankan `proxy.ts`). Tidak dikerjakan, karena 18.5 tidak menuntut status 404.
+- 18.7 dibuktikan dari sumber: halaman dan metadata hanya membaca lewat `loadPublicRoom` yang dibungkus `cache()`. Jumlah pembacaan Firestore per request tidak diukur langsung, karena emulator tidak punya penghitung baca untuk Admin SDK.
+
+| Kriteria | Keadaan setelah task 18 |
+| --- | --- |
+| 17.3 | Terbukti pada build standalone: kamar publik yang dijadikan draf dijawab halaman tidak ditemukan pada permintaan berikutnya. Bagian katalog menyusul di `public-catalog`. |
+| 17.4, 17.5 | Terbukti dari sumber (test statis) dan dari build (`◐ Partial Prerender`, tampilan memuat di HTML awal). |
+| 18.5 | Terbukti pada build standalone (status 200 + `noindex`, HTML sama). Tampilan di browser: task 20. |
+| 18.7 | Terbukti dari sumber; tidak diukur sebagai jumlah pembacaan. |

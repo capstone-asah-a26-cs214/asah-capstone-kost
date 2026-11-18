@@ -2,6 +2,11 @@ import "server-only";
 
 import sharp from "sharp";
 import { AppError } from "./errors";
+import type { PhotoFileName } from "./photo-files";
+
+// File names, types, and object paths live in photo-files.ts, which does not
+// load sharp; they are re-exported here for callers that process photos.
+export { PHOTO_FILES, photoObjectPath, type PhotoFileName } from "./photo-files";
 
 // Checks and processes one room photo (requirements 11.10, 11.11). Everything
 // happens in memory: the photo arrives as a Buffer and the three derivatives
@@ -15,29 +20,12 @@ import { AppError } from "./errors";
 
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
-// The stored derivatives and the content type each is served with (design.md,
-// "Foto").
-export const PHOTO_FILES = {
-  "thumb.webp": "image/webp",
-  "large.webp": "image/webp",
-  "og.jpg": "image/jpeg",
-} as const;
-
-export type PhotoFileName = keyof typeof PHOTO_FILES;
 export type PhotoFormat = "jpeg" | "png" | "webp";
 
 export const THUMB_MAX_WIDTH = 480;
 export const LARGE_MAX_WIDTH = 1280;
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
-
-// Used by the photo route (app/foto/[...path]/route.ts) for every 404.
-export const PHOTO_NOT_FOUND_MESSAGE = "Foto tidak ditemukan.";
-
-// Stored files never change; a new photo always gets a new photo ID
-// (docs/api-contract.md 3.2), so a year-long, immutable cache is safe
-// [turunan].
-export const PUBLIC_PHOTO_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 export const PHOTO_TOO_LARGE_MESSAGE = "Foto paling besar 5 MB. Perkecil foto, lalu unggah lagi.";
 export const PHOTO_FORMAT_MESSAGE = "Format foto harus JPEG, PNG, atau WebP.";
@@ -48,15 +36,6 @@ export type ProcessedPhoto = {
   height: number;
   files: Record<PhotoFileName, Buffer>;
 };
-
-export function isPhotoFileName(value: string): value is PhotoFileName {
-  return Object.hasOwn(PHOTO_FILES, value);
-}
-
-// rooms/{code}/{photoId}/{file} in the photo bucket.
-export function photoObjectPath(code: string, photoId: string, file: PhotoFileName): string {
-  return `rooms/${code}/${photoId}/${file}`;
-}
 
 function startsWith(data: Buffer, bytes: number[], offset = 0): boolean {
   return data.length >= offset + bytes.length && bytes.every((byte, i) => data[offset + i] === byte);

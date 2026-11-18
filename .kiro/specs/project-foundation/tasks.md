@@ -151,12 +151,19 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 18 November 2026: route dan `errorResponse` di `lib/server/http.ts`; `npm run test:all` lulus (unit 259 test, emulator 179 test); `npm run build` sukses. `Cache-Control: public, max-age=31536000, immutable`, hanya bentuk kode yang disimpan yang dilayani, dan foto terdaftar tanpa objek dijawab 404; ketiganya **[turunan]**. Percobaan negatif pertama menunjukkan test kurang dan test ditambah. Catatan 17-1 sampai 17-b di `docs/testing/project-foundation.md`.
   - _Requirements: 12.1, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8_
 
-- [ ] **18. Halaman `/kamar/{code}` minimal dan halaman tidak ditemukan**
+- [x] **18. Halaman `/kamar/{code}` minimal dan halaman tidak ditemukan**
   - `web/app/(public)/kamar/[code]/page.tsx`: dirender di server; bagian yang membaca data berada di dalam Suspense dengan tampilan memuat; tanpa `'use cache'`; satu pembacaan Firestore per request, dipakai bersama metadata.
   - Isi halaman sebatas yang dibutuhkan uji nyata: kode, tipe, harga, foto, dan label simulasi yang jelas. Layar detail lengkap tetap milik spec `public-catalog`.
   - `app/not-found.tsx`, `error.tsx`, dan `global-error.tsx`: pesan jelas dan tautan kembali ke katalog. Kode tidak dikenal, draf, dan tidak aktif dijawab halaman tidak ditemukan yang sama.
   - Dokumentasi Next.js menyebut pengalihan dan `notFound` dari dalam Suspense terjadi setelah sebagian halaman terkirim **[belum terverifikasi]**; status HTTP halaman tidak ditemukan dicatat.
   - Bukti lewat Playwright di task 20.
+  - Hasil 18 November 2026:
+    - halaman, `not-found`, `error`, `global-error`, dan `loadPublicRoom` (`cache()` + `connection()`) di `lib/server/room-page.ts`;
+    - `npm run test:all` lulus (unit 264 test, emulator 179 test); `npm run build` sukses;
+    - pemeriksaan hasil build standalone terhadap emulator lulus;
+    - **[belum terverifikasi]** terbukti: `notFound()` dari dalam Suspense menjawab 200 dengan `noindex`, dan halaman tidak ditemukan tampil setelah JavaScript berjalan;
+    - dua temuan mengubah rencana: `connection()` sebelum membaca Firestore (`blocking-prerender-random`), dan route foto dipisah dari `sharp`, karena DLL libvips tidak ikut ke `.next/standalone` di Windows;
+    - catatan 18-1 sampai 18-a di `docs/testing/project-foundation.md`.
   - _Requirements: 17.3, 17.4, 17.5, 18.5, 18.7_
 
 - [ ] **19. `generateMetadata`, gambar cadangan, dan `robots.ts`**
