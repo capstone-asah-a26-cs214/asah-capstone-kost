@@ -332,6 +332,11 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 - Tiap layanan memakai service account sendiri. Akses ke Firestore, Cloud
   Storage, Firebase Authentication, dan Vertex AI memakai service account
   itu, tanpa berkas kunci.
+- Setiap deploy Cloud Run wajib memakai `--service-account` `kost-web` untuk
+  layanan `kost-web` atau `kost-ml` untuk layanan `kost-ml`. Jangan pernah
+  memakai service account compute bawaan
+  (`PROJECT_NUMBER-compute@developer.gserviceaccount.com`), yang punya
+  `roles/editor`.
 - `kost-ml` hanya menerima panggilan dari service account `kost-web`, dengan
   ID token. Tidak ada token bersama. Akibatnya `/docs` dan `/health` milik
   `kost-ml` juga tidak terbuka untuk umum.

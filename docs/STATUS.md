@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 18 November 2026 (setelah task 11). Berkas ini dibaca di awal sesi dan diperbarui di
+Diperbarui 18 November 2026 (setelah task 11 dan setup Google Cloud). Berkas ini dibaca di awal sesi dan diperbarui di
 akhir setiap sesi kerja (`CLAUDE.md`, bagian "Cara bekerja").
 
 ## Ringkasan
@@ -54,7 +54,68 @@ tertulis di dokumen.
 
 ## Pekerjaan terakhir dan langkah berikutnya
 
-Sesi 18 November 2026: keputusan pemilik repo untuk 6.18, lalu task 11. Tiga
+Sesi 18 November 2026, bagian kedua: setup Google Cloud lewat
+`docs/setup-gcp.md`, dimulai dari langkah setelah billing. ID proyek, nomor
+proyek, nama bucket, ID akun billing, App ID, dan dua nilai Firebase tidak
+ditulis di repo (`setup-gcp.md` langkah 1); semuanya ada di percakapan sesi ini.
+
+1. **Aturan baru**, commit `5ae04f9`. Claude boleh menjalankan perintah gcloud
+   dan firebase di proyek sungguhan dengan pengaman berikut (`CLAUDE.md`
+   bagian 12, `docs/keputusan.md`):
+   - `.claude/settings.json` memuat aturan deny `Bash(...)` dan
+     `PowerShell(...)` untuk perintah yang menghapus, perintah billing yang
+     mengubah, IAM tingkat proyek, dan pembuatan kunci service account;
+   - Claude berhenti sebelum `firestore databases create` dan
+     `storage buckets create`;
+   - Claude berhenti bila ada perintah yang gagal.
+
+   Bukti bahwa deny berlaku: lima perintah `--help` yang cocok dengan pola
+   ditolak, empat lewat PowerShell dan satu lewat Bash. Semua subperintah
+   `gcloud billing` yang mengubah (`link`, `unlink`, `create`, `update`,
+   `delete`, `*-iam-policy*`) tercakup. Deny juga menolak satu perintah baca
+   yang teksnya memuat `deleteProtectionState` di `--format`; perintah itu
+   diganti `describe` tanpa `--format`.
+2. **Hasil per prasyarat:**
+
+   | Prasyarat | Hasil | Bukti |
+   | --- | --- | --- |
+   | P1 proyek | Siap | `projects describe`: `ACTIVE`, nomor cocok. `gcloud config set project` dijalankan; sebelumnya `(unset)`. |
+   | P2 billing | Siap (disiapkan pemilik repo) | `billing projects describe`: `billingEnabled: true`. Nama field yang sebelumnya [belum terverifikasi] terbukti. |
+   | P3 budget alert | Siap (disiapkan pemilik repo) | `billing budgets list`: IDR 100.000 per bulan, hanya untuk proyek ini, ambang 50, 90, dan 100 persen. Namanya `budget-umik-susi`, bukan `kost-umik-susi` seperti contoh di berkas. Percobaan pertama "Listed 0 items"; budget terlihat setelah pemilik repo memeriksa konsol. |
+   | P4 Firestore | Siap | `databases create --location=asia-southeast2`. `describe`: `locationId: asia-southeast2`, `type: FIRESTORE_NATIVE`; nama field terbukti. Perlindungan hapus dinyalakan pemilik repo dengan `--delete-protection`, karena teks perintahnya kena pola deny `gcloud *delete*`. `describe` sesudahnya: `deleteProtectionState: DELETE_PROTECTION_ENABLED`. |
+   | P5 login dan ADC | Siap | gcloud dan firebase CLI memakai akun yang sama. ADC dibuat pemilik repo; panjang token 253, dan token tidak dicetak. `quota_project_id` sudah proyek ini. |
+   | Q1 API | Siap | `services enable` dengan tujuh nama; ketujuhnya ada di `services list --enabled`. Nama layanan yang [belum terverifikasi] terbukti. |
+   | Q2 bucket foto | Siap | `describe`: `ASIA-SOUTHEAST2`, `uniform_bucket_level_access: true`, `public_access_prevention: enforced`, soft delete 7 hari (bawaan). |
+   | Q3 `kost-web` | Siap | Service account dibuat. Binding `roles/datastore.user` tingkat proyek dijalankan pemilik repo, karena kena pola deny. `roles/storage.objectUser` dipasang di bucket. `keys list --managed-by=user`: 0 kunci. |
+   | Q4 nilai Firebase | Siap | `projects:addfirebase` dilewati, karena Firebase sudah ditambahkan pemilik repo. `apps:create WEB "kost-web"` dijalankan satu kali. `apps:list` memuat satu aplikasi web, dan `apps:sdkconfig` memuat `apiKey` dan `authDomain`. |
+   | Q5 foto contoh | Belum | Disiapkan pemilik repo. |
+   | Q6 HP dengan WhatsApp | Belum | Disiapkan pemilik repo. |
+3. **Yang gagal atau menyimpang di tengah jalan**, dicatat apa adanya:
+   - `firebase projects:list` pertama kali menjawab "No projects found." Pemilik
+     repo lalu menambahkan Firebase ke proyek, dan pemeriksaan awal diulang dari
+     awal.
+   - Perintah gcloud yang dijalankan pemilik repo dengan `!` di Claude Code
+     berjalan di Git Bash. Skrip Bash gcloud memanggil pintasan `python3` dari
+     WindowsApps dan gagal dengan "Permission denied". Solusinya
+     `gcloud.cmd ...`.
+   - firebase CLI 15.36.0 keluar dengan kode 9 setelah mencetak hasil
+     `apps:list` dan `apps:sdkconfig`, karena
+     `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94`.
+     Hasilnya tetap tercetak lengkap; penyebabnya **[belum terverifikasi]**.
+     `apps:create` keluar normal.
+4. **Aturan tambahan pemilik repo**, ikut commit penutup:
+   - setiap deploy Cloud Run memakai `--service-account` `kost-web` atau
+     `kost-ml`, tidak pernah service account compute bawaan (`CLAUDE.md`
+     bagian 11, `docs/keputusan.md`);
+   - EXIF, termasuk lokasi GPS, dibuang sebelum foto disimpan ke bucket, juga
+     untuk skrip kamar contoh: requirement 11.10, `design.md` bagian unggah
+     foto dan P8, serta task 16 dan 21. Tidak ada kode yang berubah.
+
+Yang tidak disentuh: security rules (masih bawaan dari pembuatan lewat gcloud;
+dipasang di task 23 langkah c), deploy, akun pengelola, `kost-ml`, dan
+`run.invoker`.
+
+Sesi 18 November 2026, bagian pertama: keputusan pemilik repo untuk 6.18, lalu task 11. Tiga
 commit dan berkas ini:
 
 1. `233d416` (dokumen dulu): `requirements.md` (6.1, 6.4, 6.5, 6.18 diubah;
@@ -252,16 +313,16 @@ Diperiksa di laptop ini pada 17 November 2026.
 - Python: yang terpasang 3.8.0 (32-bit) dan 3.11.5 (64-bit, Anaconda).
   Python 3.12, versi yang ditetapkan untuk `ml`, belum terpasang. Perintah
   `python` gagal dijalankan.
-- gcloud CLI belum terpasang. Cara memasangnya ada di `docs/setup-gcp.md`,
-  langkah 0.
+- gcloud CLI terpasang (diperiksa 18 November 2026): Google Cloud SDK 594.0.0.
+  Dari Git Bash, misalnya lewat `!` di Claude Code, pakai `gcloud.cmd`.
 - Sudah terpasang (diperiksa 17 November 2026, bagian kelima): OpenJDK
   21.0.13 (Temurin) dan firebase CLI 15.36.0 (global). Jar emulator dan UI
   sudah diunduh ke cache firebase CLI.
 - Docker tidak terpasang dan tidak akan dipasang (keputusan pemilik repo).
-- Login gcloud dan Firebase belum ada.
-- Proyek Google Cloud, billing, budget alert, dan Firestore belum bisa
-  diperiksa dari laptop ini, karena gcloud belum terpasang. Repo tidak memuat
-  ID proyek.
+- Login gcloud, firebase CLI, dan ADC sudah ada (18 November 2026).
+- Prasyarat P1 sampai P5 dan Q1 sampai Q4 siap (18 November 2026, lihat
+  "Pekerjaan terakhir"). Q5 (foto contoh) dan Q6 (HP dengan WhatsApp) masih
+  menunggu pemilik repo. Repo tidak memuat ID proyek.
 
 ## Catatan perangkat
 

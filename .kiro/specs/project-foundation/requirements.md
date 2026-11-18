@@ -273,7 +273,7 @@ Acceptance criteria:
 - **11.7** IF bagian `file` tidak ada atau `alt_text` lebih dari 150 karakter, THEN THE route SHALL menjawab 422 `VALIDATION_ERROR`.
 - **11.8** IF body bukan multipart yang sah, THEN THE route SHALL menjawab 400 `BAD_REQUEST`.
 - **11.9** IF kode kamar tidak dikenal, THEN THE route SHALL menjawab 404 `NOT_FOUND`.
-- **11.10** WHEN sebuah foto diterima, THE modul `photos` SHALL memperbaiki orientasi, membuang metadata EXIF, dan menyimpan tiga turunan: `thumb.webp` dengan lebar paling besar 480 px, `large.webp` dengan lebar paling besar 1280 px, dan `og.jpg` berukuran 1200 × 630 px.
+- **11.10** WHEN sebuah foto diterima, THE modul `photos` SHALL memperbaiki orientasi, membuang metadata EXIF, termasuk lokasi GPS, sebelum foto disimpan ke bucket, dan menyimpan tiga turunan: `thumb.webp` dengan lebar paling besar 480 px, `large.webp` dengan lebar paling besar 1280 px, dan `og.jpg` berukuran 1200 × 630 px.
 - **11.11** THE modul `photos` SHALL tidak menyimpan berkas asli, dan SHALL mengolah foto di memori tanpa menulis ke disk.
 - **11.12** WHEN turunan tersimpan, THE route SHALL menambahkan entri foto dengan ID acak ke dokumen kamar dalam transaksi yang memeriksa batas 8.
 - **11.13** IF unggahan ditolak pada pemeriksaan mana pun, THEN THE Storage SHALL tidak memuat objek baru dan dokumen kamar SHALL tidak berubah.
@@ -642,6 +642,7 @@ Diputuskan pemilik repo pada 18 November 2026, setelah task 11 menemukan bahwa k
 | Batas waktu Firestore | Setiap panggilan Firestore di repository dibungkus batas waktu sendiri: baca 10 detik, tulis 15 detik, bertanda **[turunan]** dan disetel ulang setelah pengukuran di Cloud Run. Pengaturan percobaan ulang pustaka yang tidak terdokumentasi tidak diubah. | 6.18, 6.21 |
 | Batas waktu tercapai | `SERVICE_UNAVAILABLE` dengan pesan yang menyarankan mencoba lagi. | 6.18 |
 | Simpan kamar baru aman diulang | Form tambah kamar membuat satu ID permintaan UUID versi 4 saat dibuka. ID itu disimpan di dokumen kamar sebagai `createRequestId`, field khusus pengelola. Bila `create()` gagal karena kode sudah ada, dokumennya dibaca: ID sama berarti berhasil; ID berbeda atau tanpa ID berarti kode sudah dipakai. | 6.1, 6.4, 6.5, 6.22, 6.23, 6.24, 7.12 |
+| EXIF dan lokasi GPS foto | Metadata EXIF, termasuk lokasi GPS, dibuang sebelum foto disimpan ke bucket, baik untuk unggahan pengelola maupun foto skrip kamar contoh (task 21). Ini memperjelas 11.10, yang sebelumnya hanya menyebut EXIF. | 11.10 |
 
 ## Belum bisa diuji di emulator
 

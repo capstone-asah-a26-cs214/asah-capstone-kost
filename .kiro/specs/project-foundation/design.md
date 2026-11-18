@@ -414,7 +414,8 @@ Di server:
 
 - Urutan pemeriksaan: `Origin`, sesi dan claim admin, kamar ada, ukuran paling besar 5 MB, jenis berkas dari isinya (JPEG, PNG, WebP), jumlah foto kurang dari 8.
 - Ukuran diperiksa dari header dan dari jumlah byte yang benar-benar diterima. Unggahan dihentikan begitu melewati batas.
-- Server memperbaiki orientasi, membuang metadata EXIF, lalu membuat tiga turunan. Berkas asli tidak disimpan. Olah foto dilakukan di memori, tanpa menulis ke disk. Pustakanya `sharp`, dengan syarat pemasangan di bagian "Dasar deploy".
+- Server memperbaiki orientasi, membuang metadata EXIF, termasuk lokasi GPS, lalu membuat tiga turunan. EXIF dibuang sebelum apa pun disimpan ke bucket. Berkas asli tidak disimpan.
+- Skrip kamar contoh (task 21) mengolah fotonya lewat modul `photos` yang sama, jadi EXIF dan lokasi GPS juga dibuang sebelum foto itu sampai ke bucket. Berkas asli tidak diunggah. (Pemilik repo, 18 November 2026.) Olah foto dilakukan di memori, tanpa menulis ke disk. Pustakanya `sharp`, dengan syarat pemasangan di bagian "Dasar deploy".
 - Turunan disimpan lewat adaptor `storage`, lalu entri foto ditambahkan ke dokumen kamar dalam transaksi yang memeriksa batas 8.
 - Bila penulisan ke Firestore gagal setelah objek tersimpan, server mencoba menghapus objek itu.
 - Setelah berhasil, fungsi `revalidate` dipanggil.
@@ -662,7 +663,7 @@ Sifat berikut harus benar untuk semua masukan dan keadaan data, bukan hanya untu
 | P5 | **Validasi sebelum tulis.** Setiap dokumen kamar yang ditulis repository memenuhi skema: harga tidak negatif, kamar `verified` punya harga, nilai pilihan sah, dan foto paling banyak 8. |
 | P6 | **Status dan waktu.** Setiap perubahan `status` mengisi `statusUpdatedAt` dalam penulisan yang sama. |
 | P7 | **Foto.** Route `/foto/...` tidak pernah mengirim isi berkas untuk kamar yang bukan kamar publik kepada request tanpa sesi pengelola. Jawaban untuk "tidak ada" dan "tidak boleh" tidak bisa dibedakan. |
-| P8 | **Unggahan.** Berkas yang gagal validasi tidak meninggalkan objek di Storage. Berkas asli tidak pernah disimpan, dan turunan tidak memuat metadata EXIF. |
+| P8 | **Unggahan.** Berkas yang gagal validasi tidak meninggalkan objek di Storage. Berkas asli tidak pernah disimpan, dan turunan tidak memuat metadata EXIF, termasuk lokasi GPS. |
 | P9 | **Batas chat.** Dalam satu hari WIB, jumlah panggilan ke `kost-ml` untuk satu ID pengunjung tidak lebih dari 20 dan untuk semua pengunjung tidak lebih dari 500. Request yang ditolak tidak memanggil `kost-ml`. |
 | P10 | **Hitungan klik.** Hitungan satu kamar pada satu hari sama dengan jumlah request klik yang sah untuk kamar itu pada hari itu. Request dengan sesi pengelola tidak mengubah hitungan. Dokumen klik hanya memuat kode kamar dan angka. |
 | P11 | **"Paling banyak ditanyakan".** Daftar memuat paling banyak tiga kamar, semuanya kamar publik dengan minimal satu klik dalam jendela 30 hari, terurut dari jumlah terbesar lalu kode kamar, dan setiap angka bisa dihitung ulang dari dokumen harian. |

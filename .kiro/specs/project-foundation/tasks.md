@@ -136,7 +136,7 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
 - [ ] **16. Modul `photos`: validasi dan olah foto**
   - `web/lib/server/photos.ts`: mengenali JPEG, PNG, dan WebP dari isi berkas; memeriksa ukuran paling besar 5 MB; memperbaiki orientasi; membuang EXIF; membuat `thumb.webp` (lebar paling besar 480 px), `large.webp` (lebar paling besar 1280 px), dan `og.jpg` (1200 × 630 px). Semuanya di memori. Berkas asli tidak disimpan.
   - Pustaka olah gambar: `sharp` (diterima pemilik repo). Di laptop `sharp` dipasang `npm install` biasa untuk test; untuk image syaratnya ada di task 22.
-  - Test: tiga turunan dengan ukuran yang benar; turunan tanpa EXIF; foto berorientasi miring; berkas bukan gambar dan berkas terlalu besar ditolak.
+  - Test: tiga turunan dengan ukuran yang benar; turunan tanpa EXIF dan tanpa lokasi GPS, diuji dengan foto yang dibuat di test dan diberi EXIF GPS buatan (bukan foto nyata); foto berorientasi miring; berkas bukan gambar dan berkas terlalu besar ditolak.
   - _Requirements: 11.10, 11.11_
 
 - [ ] **17. Route `/foto/...` untuk kamar publik**
@@ -170,7 +170,7 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
 
 - [ ] **21. Skrip kamar contoh simulasi**
   - `data/simulated/sample-room.json`: satu kamar dengan `dataSource` dan `statusSource` bernilai `simulated`, berlabel simulasi di dalam berkas. Kode `CONTOH-01`. Harga Rp750.000, ditetapkan pemilik repo sebagai data simulasi, bukan tarif Kost Umik Susi.
-  - `web/scripts/seed-sample-room.ts` dan `npm run seed-sample-room`: menampilkan proyek yang dituju dan meminta konfirmasi; menulis kamar lewat repository dengan satu ID permintaan acak; mengolah satu foto lewat `photos` dan menyimpannya lewat `storage`; menandai kamar `verified`. Path foto diberikan saat skrip dijalankan. Berkas foto tidak di-commit kecuali pemilik repo menyatakan boleh.
+  - `web/scripts/seed-sample-room.ts` dan `npm run seed-sample-room`: menampilkan proyek yang dituju dan meminta konfirmasi; menulis kamar lewat repository dengan satu ID permintaan acak; mengolah satu foto lewat `photos` (EXIF dan lokasi GPS dibuang sebelum disimpan; berkas asli tidak diunggah) dan menyimpannya lewat `storage`; menandai kamar `verified`. Path foto diberikan saat skrip dijalankan. Berkas foto tidak di-commit kecuali pemilik repo menyatakan boleh.
   - Entri di `data/data-dictionary.md` untuk berkas simulasi itu.
   - Menjalankan modul bertanda `server-only` dari skrip **[belum terverifikasi]**.
   - Bukti: skrip dijalankan terhadap emulator; halaman `/kamar/CONTOH-01` menampilkan kamar dengan label simulasi dan foto.
