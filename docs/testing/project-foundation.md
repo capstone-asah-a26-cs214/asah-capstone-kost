@@ -1342,6 +1342,47 @@ Catatan:
 
 - Perubahan data lewat Admin SDK, karena aksi simpan baru ada di spec berikutnya. Kriteria 17.2 untuk aksi simpan sungguhan tetap diuji di sana.
 
+## Task 37 — Repository: tambah foto dengan batas 8 (18–19 November 2026)
+
+Dikerjakan sebelum task 21 atas keputusan pemilik repo. Emulator `demo-kost-umik-susi`.
+
+Perubahan:
+
+- `lib/schemas/photo.ts`: `MAX_PHOTOS_PER_ROOM` (8), `PHOTO_ALT_TEXT_MAX_LENGTH` (150, kontrak 3.1), dan `photoEntrySchema` (`id` UUID versi 4, `altText` kosong menjadi null, `width` dan `height` bilangan bulat positif, field tak dikenal ditolak).
+- `lib/server/photo-files.ts`: `newPhotoId()` = `randomUUID()` **[turunan]**.
+- `lib/server/rooms.ts`: `addRoomPhoto(code, photo)`.
+  - Transaksi di dalam `firestoreWrite`.
+  - Kode tidak dikenal → `NOT_FOUND` tanpa menulis.
+  - `id` yang sudah ada → selesai tanpa perubahan **[turunan]**.
+  - Sudah 8 foto → `PHOTO_LIMIT_REACHED` "Satu kamar paling banyak punya 8 foto." **[turunan]**.
+  - Selain itu entri ditambahkan dengan `createdAt` = `Timestamp.now()` di server, dan `updatedAt` diisi `serverTimestamp()`.
+
+Test otomatis:
+
+- `tests/emulator/rooms-photos.test.ts`, 14 test:
+  - entri ditambahkan, dan `updatedAt` berubah;
+  - urutan tetap;
+  - teks alternatif kosong menjadi null;
+  - `id` sama dua kali menghasilkan satu entri;
+  - 50 ID berbeda, semuanya UUID versi 4;
+  - foto ke-9 ditolak dan dokumen tidak berubah;
+  - dua tambahan bersamaan pada kamar dengan 7 foto: tepat satu berhasil, satu `PHOTO_LIMIT_REACHED`, dan jumlah akhir 8;
+  - kode tidak dikenal dan kode tidak sah: `NOT_FOUND`, tanpa dokumen baru;
+  - lima masukan tidak sah: `VALIDATION_ERROR`, dokumen tidak berubah.
+- `tests/emulator/rooms-unreachable.test.ts`: `addRoomPhoto` ke port tertutup gagal `SERVICE_UNAVAILABLE` setelah 15,0 detik.
+
+Hasil:
+
+- Jalan pertama `npm run test:all`: unit 1 gagal. Test statis 6.21 menganggap `snapshot.get("photos")` sebagai panggilan Firestore di luar pembungkus. Kodenya diganti `snapshot.data()?.photos`, pola yang sama dengan `updateRoom`; test-nya tidak diubah.
+- Jalan kedua `npm run test:all`: kode keluar 0. Unit 14 berkas, 285 test; emulator 11 berkas, 194 test.
+- `npm run test:e2e` setelah perbaikan itu: kode keluar 0, 20 test.
+- `npx tsc --noEmit` dan `npx eslint .`: bersih.
+
+Percobaan negatif:
+
+- Pemeriksaan batas dilepas (`if (false && photos.length >= ...)`). Dua test gagal: foto ke-9, dan dua tambahan bersamaan.
+- `rooms.ts` waktu itu berisi perubahan task ini yang belum di-commit, jadi `git checkout --` akan membuangnya, seperti kejadian di C0b. Berkas disalin ke scratchpad sebelum diubah, lalu dikembalikan dari salinan itu; `diff` dengan salinan kosong. Ini menyimpang dari aturan `CLAUDE.md` (kembalikan dengan `git checkout --`) dan dilaporkan ke pemilik repo.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

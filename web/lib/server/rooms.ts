@@ -1,6 +1,7 @@
 import "server-only";
 
 import { toFieldErrors } from "@/lib/schemas/errors";
+import { MAX_PHOTOS_PER_ROOM, photoEntrySchema } from "@/lib/schemas/photo";
 import {
   type HouseLocation,
   ROOM_CONTENT_FIELDS,
@@ -123,6 +124,53 @@ export async function updateRoom(code: unknown, patch: unknown): Promise<void> {
         throw new AppError("VALIDATION_ERROR", INVALID_ROOM_MESSAGE, toFieldErrors(state.error));
       }
       transaction.update(ref, { ...changes, updatedAt: serverTimestamp() });
+    }),
+  );
+}
+
+export const INVALID_PHOTO_MESSAGE = "Data foto tidak sah. Perbaiki kolom yang ditandai.";
+
+// [turunan] Wording of the photo limit message (11.5).
+export const PHOTO_LIMIT_MESSAGE = `Satu kamar paling banyak punya ${MAX_PHOTOS_PER_ROOM} foto.`;
+
+// Adds a photo entry to a room (11.12). The derivatives are already stored
+// under photo.id. The limit is checked in the same transaction as the write,
+// inside the write deadline (6.21), so two additions at the same moment to a
+// room with 7 photos leave at most 8 (11.6).
+//
+// Adding an entry whose ID is already there changes nothing and is answered
+// as a success [turunan], so an addition cut off by the deadline is safe to
+// repeat. createdAt is the server's clock at the time of the transaction:
+// Firestore does not accept serverTimestamp() inside an array.
+export async function addRoomPhoto(code: unknown, photo: unknown): Promise<void> {
+  const parsedCode = roomCodeSchema.safeParse(code);
+  if (!parsedCode.success) {
+    throw new AppError("NOT_FOUND", roomNotFoundMessage(String(code)));
+  }
+  const parsedPhoto = photoEntrySchema.safeParse(photo);
+  if (!parsedPhoto.success) {
+    throw new AppError("VALIDATION_ERROR", INVALID_PHOTO_MESSAGE, toFieldErrors(parsedPhoto.error));
+  }
+  const roomCode = parsedCode.data;
+  const entry = parsedPhoto.data;
+  const ref = roomRef(roomCode);
+
+  await firestoreWrite(() =>
+    getDb().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) {
+        throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
+      }
+      const stored = snapshot.data()?.photos;
+      const photos: Array<{ id?: unknown }> = Array.isArray(stored) ? stored : [];
+      if (photos.some((existing) => existing?.id === entry.id)) return;
+      if (photos.length >= MAX_PHOTOS_PER_ROOM) {
+        throw new AppError("PHOTO_LIMIT_REACHED", PHOTO_LIMIT_MESSAGE);
+      }
+      transaction.update(ref, {
+        photos: [...photos, { ...entry, createdAt: Timestamp.now() }],
+        updatedAt: serverTimestamp(),
+      });
     }),
   );
 }

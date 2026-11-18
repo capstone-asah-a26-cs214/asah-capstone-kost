@@ -1,5 +1,7 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 // Names, types, and object paths of stored photo derivatives (design.md,
 // "Foto"). Kept apart from photos.ts so the photo route, which only serves
 // stored files, never loads the native image library (sharp).
@@ -14,6 +16,13 @@ export type PhotoFileName = keyof typeof PHOTO_FILES;
 
 export function isPhotoFileName(value: string): value is PhotoFileName {
   return Object.hasOwn(PHOTO_FILES, value);
+}
+
+// A new, unguessable photo ID (design.md, "Foto"): UUID version 4
+// [turunan]. Made before the derivatives are stored, because their object
+// paths contain it.
+export function newPhotoId(): string {
+  return randomUUID();
 }
 
 // rooms/{code}/{photoId}/{file} in the photo bucket.

@@ -333,10 +333,16 @@ Bila pratinjau di langkah g tidak menampilkan judul, harga, atau foto, atau data
 
 ## E. Unggah foto
 
-- [ ] **37. Repository: tambah foto dengan batas 8**
+- [x] **37. Repository: tambah foto dengan batas 8**
   - Dikerjakan sebelum task 21, karena skrip kamar contoh menambah fotonya lewat fungsi ini (keputusan pemilik repo, 18 November 2026).
   - Fungsi yang menambahkan entri foto ber-ID acak ke dokumen kamar dalam transaksi yang memeriksa batas 8.
   - Test: foto ke-9 ditolak; dua penambahan bersamaan pada kamar dengan 7 foto menghasilkan paling banyak 8.
+  - Hasil 19 November 2026:
+    - `addRoomPhoto` di `lib/server/rooms.ts`, `photoEntrySchema` di `lib/schemas/photo.ts`, `newPhotoId` di `lib/server/photo-files.ts`;
+    - `npm run test:all` lulus (unit 285, emulator 194); `npm run test:e2e` lulus (20);
+    - dua tambahan bersamaan pada kamar dengan 7 foto menghasilkan tepat 8; ke port tertutup gagal setelah 15,0 detik;
+    - rincian [turunan]: ID UUID versi 4, `id` yang sama dianggap selesai, wording pesan batas;
+    - catatan task 37 di `docs/testing/project-foundation.md`.
   - _Requirements: 11.6, 11.12_
 
 - [ ] **38. Route unggah: pemeriksaan dan kode error**
