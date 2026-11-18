@@ -307,11 +307,11 @@ Semua modul di `web/lib/server` ditandai `server-only`, sehingga build gagal bil
 | `admin-action` | `adminAction()` untuk Server Action dan `requireAdminRequest()` untuk route handler pengelola. Keduanya memakai `getSession` yang sama. |
 | `rooms` | Repository kamar: baca, buat, ubah, ubah status, ringkasan dashboard. Memisahkan bentuk publik dan bentuk pengelola. |
 | `photos` | Validasi dan olah foto, lalu memanggil `storage`. |
-| `storage` | Adaptor Cloud Storage. Satu-satunya modul yang menyentuh bucket: simpan, hapus, buka aliran baca. |
+| `storage` | Adaptor Cloud Storage. Satu-satunya modul yang menyentuh bucket: simpan, hapus, buka aliran baca. Setiap panggilan dibungkus batas waktu sendiri: baca 10 detik (membuka objek), tulis 30 detik (simpan dan hapus), **[turunan]** T21. Batas waktu tercapai atau Storage gagal menjadi `UPSTREAM_ERROR` dengan pesan untuk mencoba lagi; pengaturan percobaan ulang pustaka tidak diubah. Membuka objek yang tidak ada menghasilkan "tidak ada", bukan error. Menghapus objek yang sudah tidak ada dianggap berhasil (diterima pemilik repo, 18 November 2026). Aliran isi setelah objek dibuka tidak dibatasi waktu, karena status jawaban sudah terkirim. |
 | `whatsapp-clicks` | `recordWhatsappClick` dan `getMostAskedRooms`. |
 | `chat-quota` | Pengenal pengunjung dan penghitung batas chat. |
 | `day` | Tanggal kalender WIB untuk batas harian dan jendela 30 hari. |
-| `site` | Alamat, titik peta, dan nomor WhatsApp dari konfigurasi. Nama kost berupa konstanta di modul ini, bukan environment variable. |
+| `site` | Alamat, titik peta, dan nomor WhatsApp dari konfigurasi. Nama kost berupa konstanta di modul ini, bukan environment variable. Titik peta hanya terisi bila kedua koordinat ada (diterima pemilik repo, 18 November 2026). |
 | `ml-client` | Memanggil `kost-ml`: ID token, batas waktu, pemetaan ke `snake_case`, jawaban cadangan, pemanasan. |
 | `revalidate` | Satu fungsi yang dipanggil setiap aksi simpan untuk memperbarui halaman terkait. |
 
@@ -633,7 +633,7 @@ Daftar izin **[turunan]**:
 
 Yang tidak ikut: `dataSource`, `statusSource`, `verificationStatus`, `isActive`, `createRequestId`, `createdAt`, `updatedAt`, dan `createdAt` tiap foto.
 
-`statusUpdatedAt` dikembalikan sebagai string ISO 8601 dalam UTC, mengikuti aturan waktu di `docs/api-contract.md` bagian 1, supaya objek ini aman dikirim ke komponen klien **[turunan]**. Daftar publik diurutkan menurut kode kamar, supaya urutannya tetap **[turunan]**.
+`statusUpdatedAt` dikembalikan sebagai string ISO 8601 dalam UTC, mengikuti aturan waktu di `docs/api-contract.md` bagian 1, supaya objek ini aman dikirim ke komponen klien. Daftar publik diurutkan menurut kode kamar, supaya urutannya tetap. Keduanya diterima pemilik repo pada 18 November 2026.
 
 Daftar ini saya susun dari field yang dikirim ke `kost-ml` di kontrak 4.4, ditambah foto dan penanda simulasi data. Layar katalog belum dirancang. Bila spec `public-catalog` butuh field lain, daftar ini diubah lebih dulu.
 
@@ -685,7 +685,7 @@ Sifat berikut harus benar untuk semua masukan dan keadaan data, bukan hanya untu
 | Batas chat harian tercapai | Chatbot, sampai hari berganti | 429 `CHAT_DAILY_LIMIT_REACHED` dengan pesan yang jelas dan arahan ke WhatsApp. Katalog tidak terdampak. Kode ini juga dipakai bila kedua batas tercapai. |
 | Firestore tidak terjangkau atau tidak menjawab dalam batas waktu (baca 10 detik, tulis 15 detik) | Halaman yang membaca data, chat, klik | Halaman menampilkan status gagal dengan pesan jelas. Chat memakai jawaban cadangan. Klik tidak tercatat. `GET /health` tetap 200. |
 | Pencatatan klik gagal | Hitungan saja | Route tetap 204. Percakapan WhatsApp tetap terbuka. |
-| Cloud Storage tidak terjangkau | Unggah, hapus, dan tampil foto | Unggah gagal dengan pesan jelas; data kamar tetap bisa dibaca dan diubah. Foto yang gagal dimuat diganti gambar pengganti. |
+| Cloud Storage tidak terjangkau atau tidak menjawab dalam batas waktu (baca 10 detik, tulis 30 detik) | Unggah, hapus, dan tampil foto | Adaptor `storage` gagal dengan `UPSTREAM_ERROR` dalam batas waktu. Unggah gagal dengan pesan jelas; data kamar tetap bisa dibaca dan diubah. Foto yang gagal dimuat diganti gambar pengganti. |
 | Foto ditolak (format, ukuran, jumlah) | Unggahan itu saja | Error dengan pesan yang menyebut format yang diterima, batas ukuran, atau batas jumlah. Tidak ada objek tersimpan. |
 | Input tidak sah | Aksi itu saja | Hasil gagal dengan daftar kolom yang harus diperbaiki. |
 | Kode kamar sudah dipakai | Aksi buat kamar | `DUPLICATE_ROOM_CODE` dengan pesan yang menyebut kodenya. Kamar yang sudah ada tidak berubah. |
@@ -885,6 +885,7 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T18 | Pratinjau menampilkan harga | Harga per bulan ditulis di awal deskripsi pratinjau, bukan di judul. Diterima pemilik repo, 17 November 2026 |
 | T19 | Skema kamar (task 10) | Huruf kode hanya A sampai Z; `roomType` dan `name` paling panjang 50 karakter; `facilities` paling banyak 20 butir, masing-masing 1 sampai 50 karakter; field tak dikenal ditolak; `name` kosong disimpan null; `monthlyPrice` yang tidak dikirim saat membuat kamar berarti belum diisi (null), bukan nilai bawaan; masalah pada masukan secara keseluruhan dilaporkan pada kolom `input` |
 | T20 | Batas waktu Firestore | Baca 10 detik dan tulis 15 detik, termasuk transaksi. Angka ditetapkan pemilik repo pada 18 November 2026 dengan tanda [turunan]: belum diukur, disetel ulang setelah ada pengukuran di Cloud Run |
+| T21 | Batas waktu Cloud Storage | Baca 10 detik (membuka objek) dan tulis 30 detik (simpan dan hapus). Angka ditetapkan pemilik repo pada 18 November 2026 dengan tanda [turunan]: belum diukur, disetel ulang setelah ada pengukuran di Cloud Run |
 
 ### Dipertahankan dari design lama
 
@@ -917,7 +918,7 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 Firestore:
 
 - **Panggilan yang dihentikan batas waktu bisa tetap diproses.** `firestoreRead` dan `firestoreWrite` hanya berhenti menunggu. Pustaka Firestore tetap menjalankan permintaan dan percobaan ulangnya di latar belakang, sampai batas pustaka sendiri (untuk `Commit`, 10 menit; catatan 11-m2). Akibatnya `create()` bisa tertulis setelah pengelola menerima `SERVICE_UNAVAILABLE`. Penangkalnya simpan kamar baru yang aman diulang: pengelola menyimpan lagi dari form yang sama, dengan ID permintaan yang sama, dan mendapat jawaban berhasil, bukan `DUPLICATE_ROOM_CODE`. Perubahan data kamar (task 12) mengirim patch yang sama bila diulang, sehingga hasil akhirnya sama.
-- **Batas waktu belum diukur.** Angka 10 dan 15 detik (T20) dipilih tanpa pengukuran di Cloud Run.
+- **Batas waktu belum diukur.** Angka 10 dan 15 detik untuk Firestore (T20) serta 10 dan 30 detik untuk Cloud Storage (T21) dipilih tanpa pengukuran di Cloud Run.
 
 Render dan cache:
 

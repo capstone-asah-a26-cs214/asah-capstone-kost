@@ -135,6 +135,7 @@ Acceptance criteria:
 - **5.6** THE Firestore SHALL tidak memuat koleksi atau field untuk akun, sesi, penghuni, kontak keluarga, pembayaran, booking, riwayat percakapan chatbot, catatan klik per pengunjung, atau event kunjungan halaman.
 - **5.7** WHEN sebuah dokumen ditulis, THE kode server SHALL mengisi field waktu dengan waktu server, bukan waktu dari browser.
 - **5.8** **[nyata]** IF objek foto diminta langsung dari Cloud Storage tanpa kredensial, THEN THE bucket SHALL menolaknya.
+- **5.9** THE adaptor `storage` SHALL membungkus setiap panggilan Cloud Storage dengan batas waktu sendiri: 10 detik untuk baca, termasuk membuka objek, dan 30 detik untuk tulis, yaitu simpan dan hapus. IF batas waktu tercapai atau Cloud Storage gagal, THEN THE adaptor SHALL gagal dengan `UPSTREAM_ERROR` dan pesan yang menyarankan mencoba lagi. Pengaturan percobaan ulang pustaka Cloud Storage SHALL tidak diubah. Kedua angka **[turunan]** dan disetel ulang setelah ada pengukuran di Cloud Run. (Keputusan pemilik repo, 18 November 2026)
 
 ## Requirement 6 — Repository kamar
 
@@ -643,6 +644,7 @@ Diputuskan pemilik repo pada 18 November 2026, setelah task 11 menemukan bahwa k
 | Batas waktu tercapai | `SERVICE_UNAVAILABLE` dengan pesan yang menyarankan mencoba lagi. | 6.18 |
 | Simpan kamar baru aman diulang | Form tambah kamar membuat satu ID permintaan UUID versi 4 saat dibuka. ID itu disimpan di dokumen kamar sebagai `createRequestId`, field khusus pengelola. Bila `create()` gagal karena kode sudah ada, dokumennya dibaca: ID sama berarti berhasil; ID berbeda atau tanpa ID berarti kode sudah dipakai. | 6.1, 6.4, 6.5, 6.22, 6.23, 6.24, 7.12 |
 | EXIF dan lokasi GPS foto | Metadata EXIF, termasuk lokasi GPS, dibuang sebelum foto disimpan ke bucket, baik untuk unggahan pengelola maupun foto skrip kamar contoh (task 21). Ini memperjelas 11.10, yang sebelumnya hanya menyebut EXIF. | 11.10 |
+| Batas waktu Cloud Storage | Setiap panggilan Cloud Storage di adaptor `storage` dibungkus batas waktu sendiri dengan pola yang sama seperti Firestore: baca 10 detik, tulis 30 detik, bertanda **[turunan]**. Batas waktu tercapai atau Storage gagal menjadi `UPSTREAM_ERROR`, karena 11.15 dan 12.7 sudah menetapkan Storage gagal sebagai 502 `UPSTREAM_ERROR`. Diputuskan setelah task 15. | 5.9 |
 
 ## Belum bisa diuji di emulator
 

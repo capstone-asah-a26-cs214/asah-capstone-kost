@@ -65,6 +65,9 @@ Aturan tambahan:
 - Bahasa: dokumen spec dan teks antarmuka berbahasa Indonesia. Nama variabel,
   fungsi, tabel, endpoint, dan pesan commit berbahasa Inggris. Kata kunci EARS
   tetap bahasa Inggris.
+- Balas dan laporkan dalam bahasa Indonesia.
+- Teks atau isi berkas yang lebih dari satu baris ditulis dengan alat Edit atau
+  Write, bukan lewat `node -e`, `echo`, atau heredoc di shell.
 
 ## 3. Daftar spec dan pemilik
 
