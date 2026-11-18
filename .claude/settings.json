@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(gcloud *delete*)",
+      "Bash(gcloud *remove*)",
+      "Bash(gcloud *destroy*)",
+      "Bash(gcloud * rm *)",
+      "Bash(firebase *delete*)",
+      "Bash(firebase *remove*)",
+      "Bash(firebase *destroy*)",
+      "Bash(gsutil *)",
+      "Bash(gcloud *billing *link*)",
+      "Bash(gcloud *billing *create*)",
+      "Bash(gcloud *billing *update*)",
+      "Bash(gcloud *billing *iam-policy*)",
+      "Bash(gcloud *billing *move*)",
+      "Bash(gcloud *projects add-iam-policy-binding*)",
+      "Bash(gcloud *projects set-iam-policy*)",
+      "Bash(gcloud *service-accounts keys create*)",
+      "PowerShell(gcloud *delete*)",
+      "PowerShell(gcloud *remove*)",
+      "PowerShell(gcloud *destroy*)",
+      "PowerShell(gcloud * rm *)",
+      "PowerShell(firebase *delete*)",
+      "PowerShell(firebase *remove*)",
+      "PowerShell(firebase *destroy*)",
+      "PowerShell(gsutil *)",
+      "PowerShell(gcloud *billing *link*)",
+      "PowerShell(gcloud *billing *create*)",
+      "PowerShell(gcloud *billing *update*)",
+      "PowerShell(gcloud *billing *iam-policy*)",
+      "PowerShell(gcloud *billing *move*)",
+      "PowerShell(gcloud *projects add-iam-policy-binding*)",
+      "PowerShell(gcloud *projects set-iam-policy*)",
+      "PowerShell(gcloud *service-accounts keys create*)"
+    ]
+  }
+}

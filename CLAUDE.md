@@ -372,5 +372,25 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 - Jangan menjalankan perintah deploy, menghapus data, atau mengubah bentuk
   dokumen Firestore atau security rules pada proyek yang sudah berisi data
   tanpa persetujuan eksplisit.
+- Perintah gcloud dan firebase yang menyentuh proyek Google Cloud sungguhan
+  boleh dijalankan satu per satu, hanya untuk langkah di `docs/setup-gcp.md`
+  atau task yang sedang dikerjakan. Di luar rencana yang sudah disetujui
+  pemilik repo, setiap perintah menunggu persetujuan pemilik repo. Rencana
+  yang sudah disetujui boleh dijalankan dalam auto mode tanpa persetujuan per
+  perintah, dengan syarat:
+  - `.claude/settings.json` di repo memuat aturan deny untuk perintah yang
+    menghapus, perintah billing yang mengubah, dan IAM tingkat proyek
+    (`add-iam-policy-binding` dan `set-iam-policy`);
+  - Claude berhenti, menampilkan perintah lengkapnya, dan menunggu "lanjut"
+    tepat sebelum perintah yang disebut pemilik repo (untuk
+    `docs/setup-gcp.md`: `gcloud firestore databases create` dan
+    `gcloud storage buckets create`);
+  - Claude berhenti dan melaporkan bila sebuah perintah gagal atau hasil
+    pemeriksaannya tidak sesuai.
+
+  Tetap dilarang: perintah yang menghapus apa pun, mengubah billing, atau
+  memberi izin IAM di luar service account `kost-web` dan `kost-ml`. Binding
+  IAM tingkat proyek untuk `kost-web` dijalankan pemilik repo sendiri, karena
+  aturan deny tidak punya pengecualian. Rinciannya ada di `docs/keputusan.md`.
 - Jangan mengklaim sebuah fitur selesai jika indikatornya di
   `docs/project-plan.md` belum terpenuhi. Laporkan status sebenarnya.

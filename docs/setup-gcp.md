@@ -1,6 +1,6 @@
 # Setup Google Cloud untuk uji nyata (task 23)
 
-> **Untuk siapa:** pemilik repo. Semua perintah di berkas ini dijalankan pemilik repo sendiri (keputusan 17 November 2026). Claude tidak menjalankannya.
+> **Untuk siapa:** pemilik repo. Mulai 18 November 2026, Claude boleh menjalankan perintah di berkas ini dengan pengaman yang tercatat di `docs/keputusan.md`, baris "Perintah gcloud dan firebase di proyek sungguhan". Binding IAM tingkat proyek di langkah 10 dan login interaktif tetap dijalankan pemilik repo sendiri.
 >
 > **Kegunaan:** memenuhi prasyarat P1 sampai P5 dan Q1 sampai Q6 di `.kiro/specs/project-foundation/tasks.md`. Task 23 tidak dimulai sebelum semuanya dikonfirmasi siap (kriteria 22.8).
 >
