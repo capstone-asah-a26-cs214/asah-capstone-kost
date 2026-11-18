@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { getConfig } from "@/lib/server/config";
+import { buildRoomMetadata } from "@/lib/server/room-metadata";
 import {
   formatMonthlyPrice,
   HOUSE_LABELS,
@@ -18,6 +21,17 @@ import { loadPublicRoom } from "@/lib/server/room-page";
 // inactive room all get the same not-found page (18.5).
 
 type Props = { params: Promise<{ code: string }> };
+
+// Title, description, and preview image for shared links (18.1 to 18.4). It
+// shares the room read with the page (18.7). An unknown, draft, or inactive
+// room gets no room metadata (18.5). The base URL is read from the
+// configuration at request time, after the request-bound room read.
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { code } = await params;
+  const room = await loadPublicRoom(code);
+  if (!room) notFound();
+  return buildRoomMetadata(getConfig().publicBaseUrl, room);
+}
 
 export default function RoomPage({ params }: Props) {
   return (

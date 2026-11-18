@@ -166,12 +166,20 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
     - catatan 18-1 sampai 18-a di `docs/testing/project-foundation.md`.
   - _Requirements: 17.3, 17.4, 17.5, 18.5, 18.7_
 
-- [ ] **19. `generateMetadata`, gambar cadangan, dan `robots.ts`**
+- [x] **19. `generateMetadata`, gambar cadangan, dan `robots.ts`**
   - Judul: kode dan tipe kamar diikuti nama kost. Deskripsi: harga per bulan di awal, lalu fakta kamar; tanpa status hunian; menyebut simulasi bila kamar membawa penanda simulasi.
   - Gambar pratinjau: URL absolut dari `PUBLIC_BASE_URL` ke `og.jpg` foto pertama; `app/opengraph-image` sebagai cadangan bila kamar belum punya foto.
   - `app/robots.ts` melarang perayapan `/pengelola`.
   - `generateMetadata` yang membaca data saat request dengan `cacheComponents` aktif **[belum terverifikasi]**. Bila build atau halaman error, task berhenti dan dilaporkan.
   - Test: fungsi penyusun judul dan deskripsi (Vitest); semua URL berawalan `PUBLIC_BASE_URL` dan tidak pernah menunjuk `/pengelola`.
+  - Hasil 18 November 2026:
+    - `buildRoomMetadata` di `lib/server/room-metadata.ts`, `generateMetadata`, `opengraph-image`, dan `robots.ts`;
+    - `npm run test:all` lulus (unit 273 test, emulator 179 test); `npm run build` sukses;
+    - **[belum terverifikasi]** terbukti: `generateMetadata` dengan `cacheComponents` berjalan tanpa error;
+    - untuk user agent WhatsApp, metadata ada di `<head>`, dan kamar yang tidak ada dijawab 404;
+    - wording judul, deskripsi, dan label simulasi **[turunan]**;
+    - temuan: `og:image` di `/` dan halaman tidak ditemukan menunjuk `localhost`, karena `metadataBase` belum di-set; dicatat di `design.md` "Risks" untuk spec `public-catalog`;
+    - catatan 19-1 sampai 19-a di `docs/testing/project-foundation.md`.
   - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.8, 18.9_
 
 - [ ] **20. Playwright pada layar 360 px**

@@ -1180,3 +1180,69 @@ Hasil 18-6 (sama untuk kedua user agent):
 | 17.4, 17.5 | Terbukti dari sumber (test statis) dan dari build (`◐ Partial Prerender`, tampilan memuat di HTML awal). |
 | 18.5 | Terbukti pada build standalone (status 200 + `noindex`, HTML sama). Tampilan di browser: task 20. |
 | 18.7 | Terbukti dari sumber; tidak diukur sebagai jumlah pembacaan. |
+
+## Task 19 — `generateMetadata`, gambar cadangan, dan `robots.ts` (18 November 2026)
+
+Berkas:
+- `web/lib/server/room-metadata.ts` (baru): `roomTitle`, `roomDescription`, `roomPreviewImageUrl`, `roomPageUrl`, `buildRoomMetadata`.
+- `web/app/(public)/kamar/[code]/page.tsx`: `generateMetadata`.
+- `web/app/opengraph-image.tsx` dan `web/app/robots.ts` (baru).
+- `web/tests/room-metadata.test.ts` (baru).
+- `design.md`, bagian "Risks": hasil bot WhatsApp dan temuan `metadataBase`.
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 19-1 | `npx vitest run tests/room-metadata.test.ts` | Lulus | 9 lulus. | Lulus |
+| 19-2 | `npx eslint .`, `npx tsc --noEmit` | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| 19-3 | `npm run build` | Sukses, tanpa error `blocking-prerender-metadata-*` | Kode keluar 0. `/opengraph-image` dan `/robots.txt` statis, `/kamar/[code]` `◐`. Satu peringatan: "metadataBase property in metadata export is not set ... using "http://localhost:3000"". | Lulus, dengan temuan |
+| 19-4 | Pemeriksaan hasil build (skrip task 18) | Lihat tabel | Lihat tabel. Log server: hanya peringatan `metadataBase` yang sama. | Lulus, dengan temuan |
+| 19-5 | `npm run test:all` | Lulus | Kode keluar 0. Unit 14 berkas, 273 test (sebelumnya 264). Emulator 10 berkas, 179 test. | Lulus |
+
+Yang dibuktikan `room-metadata.test.ts`:
+- **18.1, 18.11:** judulnya "Kamar B-01 (Standar) | Kost Umik Susi" **[turunan]**: kode dan tipe, diikuti `KOST_NAME`.
+- **18.1:** deskripsi diawali harga: "Rp750.000 per bulan. Tipe Standar, rumah depan, ber-AC. Fasilitas: Kasur, Lemari." **[turunan]**.
+- **18.2:** untuk ketiga status, deskripsi tidak memuat "tersedia", "terisi", "belum terkonfirmasi", "available", "occupied", "unconfirmed", "kosong", atau "penuh".
+- **18.4:**
+  - data simulasi: "Data simulasi, bukan data Kost Umik Susi.";
+  - hanya status yang simulasi: "Sebagian data kamar ini simulasi." **[turunan]**, tanpa menyebut statusnya;
+  - tanpa penanda simulasi: kata "simulasi" tidak muncul.
+- **18.3:** `og.jpg` foto pertama sebagai URL absolut, atau `/opengraph-image` bila belum ada foto; ukuran 1200×630 di metadata.
+- **18.8:** untuk tiga base URL (termasuk base dengan path) dan tiga kamar (termasuk kode `PENGELOLA`), semua URL di metadata berawalan base dan tidak menunjuk `/pengelola`; `canonical` sama dengan URL halaman.
+- **18.9:** `robots()` mengembalikan `Disallow: /pengelola`.
+
+### Pemeriksaan hasil build
+
+Kamar dan cara sama dengan task 18.
+
+| Path | User agent | Status | Letak metadata | `og:image` |
+| --- | --- | --- | --- | --- |
+| `/kamar/P-01` | WhatsApp | 200 | `<head>`: judul, deskripsi, `og:title`, `og:description`, `og:url`, `og:image` | `https://kost.example.test/foto/P-01/foto-uji-1/og.jpg` |
+| `/kamar/P-01` | browser | 200 | Di-stream ke `<body>`; tidak ada di `<head>` | Sama |
+| `/kamar/S-01` (simulasi, tanpa foto) | WhatsApp | 200 | `<head>`; deskripsi diakhiri "Data simulasi, bukan data Kost Umik Susi." | `https://kost.example.test/opengraph-image` |
+| `/kamar/ZZ-99`, `D-01`, `X-01` | WhatsApp | **404** | `<head>`: judul dan deskripsi akar, `noindex`; tanpa metadata kamar | `http://localhost:3100/opengraph-image?452b0a871becd7b8` |
+| `/kamar/ZZ-99`, `D-01`, `X-01` | browser | 200 | Metadata akar di `<body>`, `noindex` | Sama, `localhost` |
+| `/` | keduanya | 200 | `<head>`, metadata akar | `http://localhost:3000/...` (prerender saat build) untuk browser, `http://localhost:3100/...` untuk WhatsApp |
+
+| Berkas | Status | Tipe | `Cache-Control` |
+| --- | --- | --- | --- |
+| `/foto/P-01/foto-uji-1/og.jpg` | 200 | `image/jpeg` | `public, max-age=31536000, immutable` |
+| `/opengraph-image` | 200 | `image/png`; berkas build 1200×630 (dibaca dengan `sharp`) | `public, max-age=0, must-revalidate` |
+| `/robots.txt` | 200 | `text/plain`; isi `User-Agent: *`, `Allow: /`, `Disallow: /pengelola` | `public, max-age=0, must-revalidate` |
+
+- **`generateMetadata` dengan `cacheComponents`** **[belum terverifikasi]** terbukti: build dan halaman tanpa error.
+- **18.6** (sebagian, di laptop): daftar bot bawaan Next.js 16.4.6 memuat `WhatsApp`, dan untuk user agent itu metadata ada di `<head>` HTML awal. Perayap WhatsApp sungguhan dibuktikan di task 23.
+- **Temuan `metadataBase`:** halaman yang tidak menetapkan gambar sendiri (`/` dan halaman tidak ditemukan) membawa `og:image` ke `localhost`. Tidak diperbaiki di task ini; dicatat di `design.md` "Risks" untuk diputuskan bersama spec `public-catalog`.
+
+### Percobaan negatif
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 19-a | Status kamar disisipkan ke deskripsi | Test 18.2 gagal | 2 gagal, 7 lulus: test status dan test isi deskripsi. Kode dikembalikan, lalu 19-3 dan 19-5 dijalankan. | Lulus |
+
+| Kriteria | Keadaan setelah task 19 |
+| --- | --- |
+| 18.1 sampai 18.4, 18.8, 18.9 | Terbukti di test unit dan pada build standalone. |
+| 18.5 | Untuk perayap WhatsApp kini dijawab 404 dengan `noindex`, tanpa metadata kamar. |
+| 18.6 | Sebagian: user agent WhatsApp di laptop. Perayap sungguhan: task 23. |

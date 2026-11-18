@@ -932,6 +932,14 @@ Render dan cache:
   - kode tidak dikenal, draf, dan tidak aktif menghasilkan HTML yang sama, selain offset dan ID acak.
 - **Build tanpa data.** Bila ada halaman yang tanpa sengaja membaca Firestore saat build, build image gagal atau membekukan data. Harus diuji dengan build tanpa kredensial.
 - **Pratinjau tautan di WhatsApp.** Perayap pratinjau tidak menjalankan JavaScript, jadi metadata harus ada di HTML awal. Halaman dokumentasi Next.js tidak menyebut WhatsApp di daftar bot bawaannya **[belum terverifikasi]**. Cadangan: opsi `htmlLimitedBots`. Ukuran dan format gambar yang diterima WhatsApp juga belum saya verifikasi. Dibuktikan di uji nyata setelah kerangka.
+  - Hasil task 19 pada build standalone di laptop: daftar bot bawaan di kode Next.js 16.4.6 (`html-bots.js`) memuat `WhatsApp`.
+    - Dengan user agent `WhatsApp/2.23.20.0 A`, judul, deskripsi, `og:title`, `og:description`, `og:url`, dan `og:image` ada di `<head>` HTML awal.
+    - Kode tidak dikenal, draf, dan tidak aktif dijawab 404 sungguhan dengan `noindex`.
+    - Dengan user agent browser, metadata di-stream ke `<body>` dan halaman tidak ditemukan berstatus 200.
+    - Perilaku perayap WhatsApp sungguhan tetap dibuktikan di task 23.
+- **`metadataBase` belum di-set.** Gambar cadangan akar (`app/opengraph-image`) ikut di metadata halaman yang tidak menetapkan gambarnya sendiri, yaitu `/` dan halaman tidak ditemukan, dengan URL `http://localhost:<port>/opengraph-image?<hash>` (temuan task 19; Next.js memberi peringatan saat build).
+  - Halaman kamar publik tidak terkena, karena URL-nya absolut dari `PUBLIC_BASE_URL`.
+  - Menetapkan `metadataBase` dari `PUBLIC_BASE_URL` saat request membuat metadata layout akar dinamis; caranya diputuskan bersama spec `public-catalog`, pemilik halaman `/`.
 
 Keamanan:
 
