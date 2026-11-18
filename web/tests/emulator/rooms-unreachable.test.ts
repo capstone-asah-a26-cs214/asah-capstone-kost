@@ -1,0 +1,128 @@
+import { createServer } from "node:net";
+import { deleteApp, initializeApp, type App } from "firebase-admin/app";
+import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { AppError, FIRESTORE_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
+import {
+  firestoreRead,
+  FIRESTORE_READ_TIMEOUT_MS,
+  FIRESTORE_WRITE_TIMEOUT_MS,
+} from "@/lib/server/firestore-call";
+import { createRoom } from "@/lib/server/rooms";
+import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID } from "./helpers";
+
+// Requirements 6.18 and 6.21: when Firestore cannot be reached, the repository
+// fails with SERVICE_UNAVAILABLE within its deadline and never reports success.
+// Without the deadlines the client retries a commit for up to 10 minutes
+// (test note 11-m2).
+//
+// The repository gets its Firestore from lib/server/firebase.ts. Here that
+// module returns a Firestore that points at a closed port. The Firestore
+// client always prefers FIRESTORE_EMULATOR_HOST over settings({ host }), so
+// the variable is changed only while that instance is created.
+
+const unreachable = vi.hoisted(() => ({ db: undefined as Firestore | undefined }));
+
+vi.mock("@/lib/server/firebase", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/firebase")>();
+  return { ...actual, getDb: () => unreachable.db! };
+});
+
+const { getDb: getReachableDb } =
+  await vi.importActual<typeof import("@/lib/server/firebase")>("@/lib/server/firebase");
+
+let app: App;
+let closedPort: number;
+
+// A port that was free a moment ago and has nothing listening on it now.
+function findClosedPort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = typeof address === "object" && address ? address.port : 0;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+beforeAll(async () => {
+  closedPort = await findClosedPort();
+  app = initializeApp({ projectId: EMULATOR_PROJECT_ID }, "unreachable-firestore");
+  const saved = process.env.FIRESTORE_EMULATOR_HOST;
+  process.env.FIRESTORE_EMULATOR_HOST = `127.0.0.1:${closedPort}`;
+  try {
+    unreachable.db = getFirestore(app);
+  } finally {
+    process.env.FIRESTORE_EMULATOR_HOST = saved;
+  }
+});
+
+afterAll(async () => {
+  if (app) await deleteApp(app);
+});
+
+clearEmulatorBeforeEach();
+
+const room = {
+  code: "U-01",
+  requestId: "6b0f7c1e-2d4a-4e8b-9c3f-5a7d9e1b3c5f",
+  roomType: "Standar",
+  monthlyPrice: 750_000,
+  facilities: [],
+  houseLocation: "front",
+  hasAc: true,
+  statusSource: "manager",
+  dataSource: "manager",
+};
+
+async function rejection(promise: Promise<unknown>): Promise<AppError> {
+  const error = await promise.then(
+    () => {
+      throw new Error("Expected the call to fail.");
+    },
+    (reason: unknown) => reason,
+  );
+  expect(error).toBeInstanceOf(AppError);
+  return error as AppError;
+}
+
+async function timed<T>(promise: Promise<T>): Promise<{ result: PromiseSettledResult<T>; seconds: number }> {
+  const started = Date.now();
+  const [result] = await Promise.allSettled([promise]);
+  return { result, seconds: (Date.now() - started) / 1000 };
+}
+
+describe("control: the replaced Firestore really cannot be reached", () => {
+  it("times out a plain read at the read deadline, while the emulator still answers", async () => {
+    const { result, seconds } = await timed(firestoreRead(() => unreachable.db!.doc("rooms/U-01").get()));
+    console.info(`firestoreRead against a closed port failed after ${seconds.toFixed(1)} s`);
+    expect(result.status).toBe("rejected");
+    expect((result as PromiseRejectedResult).reason).toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_READ_TIMEOUT_MS / 1000 - 0.1);
+    expect(seconds).toBeLessThan(FIRESTORE_READ_TIMEOUT_MS / 1000 + 5);
+    await expect(getReachableDb().doc("rooms/U-01").get()).resolves.toMatchObject({ exists: false });
+  });
+});
+
+describe("createRoom when Firestore cannot be reached (6.18)", () => {
+  it("fails with SERVICE_UNAVAILABLE at the write deadline and writes nothing", async () => {
+    const started = Date.now();
+    const error = await rejection(createRoom(room));
+    const seconds = (Date.now() - started) / 1000;
+    console.info(`createRoom against a closed port failed after ${seconds.toFixed(1)} s`);
+    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_WRITE_TIMEOUT_MS / 1000 - 0.1);
+    expect(seconds).toBeLessThan(FIRESTORE_WRITE_TIMEOUT_MS / 1000 + 5);
+
+    expect(error.code).toBe("SERVICE_UNAVAILABLE");
+    expect(error.message).toBe(FIRESTORE_UNAVAILABLE_MESSAGE);
+    expect(error.details).toBeUndefined();
+    expect((await getReachableDb().doc("rooms/U-01").get()).exists).toBe(false);
+  });
+
+  it("still reports invalid input as VALIDATION_ERROR, before reaching Firestore", async () => {
+    const error = await rejection(createRoom({ ...room, monthlyPrice: -1 }));
+    expect(error.code).toBe("VALIDATION_ERROR");
+  });
+});

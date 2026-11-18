@@ -121,6 +121,18 @@ const contentShape = {
   dataSource: dataSourceSchema,
 };
 
+// One random ID per opening of the add-room form, sent with every save from
+// that form (6.23, 6.24). Saving again with the same ID after the first save
+// went through is answered as a success, so a save cut off by a deadline is
+// safe to repeat (6.22).
+export const requestIdSchema = z.uuid({
+  version: "v4",
+  error: typeError(
+    "ID permintaan tidak ada. Muat ulang form tambah kamar, lalu simpan lagi.",
+    "ID permintaan tidak sah. Muat ulang form tambah kamar, lalu simpan lagi.",
+  ),
+});
+
 export const ROOM_CONTENT_FIELDS = Object.keys(contentShape) as Array<keyof typeof contentShape>;
 
 const OBJECT_ERROR = "Data kamar harus dikirim sebagai objek berisi kolom kamar.";
@@ -130,6 +142,7 @@ const OBJECT_ERROR = "Data kamar harus dikirim sebagai objek berisi kolom kamar.
 export const roomCreateSchema = z.strictObject(
   {
     code: roomCodeSchema,
+    requestId: requestIdSchema,
     ...contentShape,
     name: nameSchema.optional().transform((value) => value ?? null),
     monthlyPrice: monthlyPriceSchema.optional().transform((value) => value ?? null),

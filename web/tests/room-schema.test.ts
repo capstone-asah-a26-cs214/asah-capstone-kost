@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { INPUT_FIELD, toFieldErrors, UNKNOWN_FIELD_MESSAGE } from "@/lib/schemas/errors";
 import {
   checkVerifiedPrice,
+  requestIdSchema,
   roomCodeSchema,
   roomCreateSchema,
   roomStateSchema,
@@ -15,8 +16,11 @@ import { webRoot } from "./helpers/repo-files";
 // Task 10: requirements 6.2, 6.3, 6.7 to 6.12, and 6.20. The prices here are
 // made up for the tests and are not Kost Umik Susi rates.
 
+const REQUEST_ID = "3f1c2a9e-8b7d-4c6e-9a5f-0d2b4e6f8a1c";
+
 const validRoom = {
   code: "B-01",
+  requestId: REQUEST_ID,
   name: "Kamar pojok",
   roomType: "Standar",
   monthlyPrice: 750_000,
@@ -108,7 +112,7 @@ describe("required fields (6.8)", () => {
   });
 
   it("gives one entry per missing field, each with its own message", () => {
-    const result = roomCreateSchema.safeParse({ code: "B-01", facilities: [] });
+    const result = roomCreateSchema.safeParse({ code: "B-01", requestId: REQUEST_ID, facilities: [] });
     const errors = errorsOf(result);
     expect(errors.map(({ field }) => field).sort()).toEqual([...required].sort());
     expect(new Set(errors.map(({ message }) => message)).size).toBe(required.length);
@@ -272,6 +276,49 @@ describe("no default values (6.12)", () => {
   it("uses no .default() in the schema source", () => {
     const source = readFileSync(path.join(webRoot, "lib", "schemas", "room.ts"), "utf8");
     expect(source).not.toMatch(/\.(default|prefault|catch)\(/);
+  });
+});
+
+describe("request ID (6.23)", () => {
+  it("keeps a version 4 UUID as it is", () => {
+    expect(roomCreateSchema.parse(validRoom).requestId).toBe(REQUEST_ID);
+    expect(requestIdSchema.parse(crypto.randomUUID())).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("rejects a room without a request ID, on the requestId field", () => {
+    const result = roomCreateSchema.safeParse(omit("requestId"));
+    expect(errorsOf(result)).toEqual([
+      {
+        field: "requestId",
+        message: "ID permintaan tidak ada. Muat ulang form tambah kamar, lalu simpan lagi.",
+      },
+    ]);
+  });
+
+  it.each([
+    "",
+    "abc",
+    "3f1c2a9e8b7d4c6e9a5f0d2b4e6f8a1c",
+    // Version 1 and version 7 UUIDs are not version 4.
+    "3f1c2a9e-8b7d-1c6e-9a5f-0d2b4e6f8a1c",
+    "0190a8c4-3b2d-7c6e-9a5f-0d2b4e6f8a1c",
+    "00000000-0000-0000-0000-000000000000",
+  ])("rejects %j", (requestId) => {
+    const result = roomCreateSchema.safeParse({ ...validRoom, requestId });
+    expect(fieldsOf(result)).toEqual(["requestId"]);
+    expect(messageFor(result, "requestId")).toBe(
+      "ID permintaan tidak sah. Muat ulang form tambah kamar, lalu simpan lagi.",
+    );
+  });
+
+  it.each(["requestId", "createRequestId"])("rejects %s in a change", (field) => {
+    const result = roomUpdateSchema.safeParse({ roomType: "Standar", [field]: REQUEST_ID });
+    expect(errorsOf(result)).toContainEqual({ field, message: UNKNOWN_FIELD_MESSAGE });
+  });
+
+  it("rejects createRequestId sent directly when creating a room", () => {
+    const result = roomCreateSchema.safeParse({ ...validRoom, createRequestId: REQUEST_ID });
+    expect(errorsOf(result)).toContainEqual({ field: "createRequestId", message: UNKNOWN_FIELD_MESSAGE });
   });
 });
 

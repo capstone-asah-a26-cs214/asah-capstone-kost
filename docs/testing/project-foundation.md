@@ -615,9 +615,13 @@ Kriteria yang disentuh task 10, di tingkat skema. Bukti di tingkat repository
 | 6.12 | Terbukti di skema. Repository di task 11. |
 | 6.20 | Terbukti untuk berkas task ini. |
 
-## Task 11 — Repository: buat kamar (17 November 2026, belum selesai)
+## Task 11 — Repository: buat kamar (17 dan 18 November 2026)
 
-Task ini **tidak dicentang**. Bagian `createRoom` terhadap emulator lulus,
+**Selesai 18 November 2026**, setelah keputusan pemilik repo tentang batas
+waktu Firestore; lihat "Lanjutan 18 November 2026" di akhir bagian ini.
+Catatan 17 November di bawah dibiarkan apa adanya.
+
+Pada 17 November task ini **tidak dicentang**. Bagian `createRoom` terhadap emulator lulus,
 tetapi kriteria 6.18 (Firestore tidak terjangkau) gagal: klien Firestore
 mencoba ulang sampai sekitar 10 menit sebelum menyerah. Pekerjaan berhenti di
 sini sesuai rencana yang disetujui ("berhenti dan melapor sebelum mengubah
@@ -685,3 +689,98 @@ dulu, bukan dijawab `SERVICE_UNAVAILABLE`. 6.18 menuntut kegagalan
 batas waktu di `CLAUDE.md` bagian 11 hanya untuk `kost-ml` dan Gemini.
 Keputusan yang dibutuhkan, dicatat di `docs/STATUS.md`: berapa batas waktu
 panggilan Firestore, dan dengan cara apa.
+
+### Lanjutan 18 November 2026
+
+Keputusan pemilik repo (18 November 2026) diterapkan lebih dulu di
+`requirements.md` (6.1, 6.4, 6.5, 6.18, 6.21 sampai 6.24, 7.12; bagian
+"Perubahan 18 November 2026"), `design.md` (modul `firestore-call`, field
+`createRequestId`, T20, catatan risiko), dan `docs/keputusan.md`, commit
+`233d416`:
+
+- setiap panggilan Firestore di repository dibungkus batas waktu sendiri:
+  baca 10 detik, tulis 15 detik **[turunan]**; pengaturan percobaan ulang
+  pustaka tidak diubah;
+- simpan kamar baru aman diulang lewat ID permintaan UUID versi 4 yang
+  disimpan sebagai `createRequestId`.
+
+Berkas baru dan berubah: `web/lib/server/firestore-call.ts`,
+`web/lib/server/rooms.ts`, `web/lib/server/errors.ts` (pesan kini "Layanan
+data sedang tidak bisa dihubungi. Coba lagi beberapa saat lagi."),
+`web/lib/schemas/room.ts` (`requestId` wajib), dan test di bawah.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 11-4 | `npx vitest run tests/room-schema.test.ts` | Lulus, termasuk test `requestId` | Kode keluar 0, 93 test lulus. | Lulus |
+| 11-5 | `npx vitest run tests/firestore-call.test.ts` | Lulus | Kode keluar 0, 17 test lulus. | Lulus |
+| 11-6 | `npm run test:all` (percobaan pertama setelah keputusan) | Kode keluar 0 | Kode keluar 0. Unit: 9 berkas, 227 test lulus. Emulator: 4 berkas, 129 test lulus. | Lulus |
+| 11-7 | `rooms-unreachable.test.ts` dan `rooms-create.test.ts` lewat `emulators:exec` dengan `--reporter=verbose` | Durasi batas waktu terlihat | Kode keluar 0, 21 test lulus. "firestoreRead against a closed port failed after 10.0 s"; "createRoom against a closed port failed after 15.0 s". | Lulus |
+| 11-8 | `npm run lint` | Tanpa pelanggaran | Kode keluar 0, tanpa peringatan. | Lulus |
+| 11-9 | `npm run build` | Selesai | Kode keluar 0, tanpa peringatan. | Lulus |
+| 11-10 | `npm run test:all` sesudah 11-8 dan 11-9 | Kode keluar 0 | **Tidak sah.** Kode keluar 1: unit 227 lulus; emulator 1 gagal, 128 lulus. Yang gagal: batas atas durasi di `rooms-unreachable.test.ts`, "expected 7178.595 to be less than 20". Laptop masuk standby di tengah jalan: event Kernel-Power 506 dan 507 di log System antara pukul 10.55 dan 14.20, sedangkan test emulator dimulai 10.55.08; durasi total tercatat 12347,69 detik. Dijalankan ulang di 11-11. | Tidak sah |
+| 11-11 | `npm run test:all`, dijalankan ulang | Kode keluar 0 | Kode keluar 0. Unit: 9 berkas, 227 test lulus (15,7 detik). Emulator: 4 berkas, 129 test lulus (59,6 detik). | Lulus |
+| 11-12 | `npm audit --omit=dev` | 0 temuan | 0 temuan. | Lulus |
+
+Isi test baru dan yang diubah:
+
+- `tests/firestore-call.test.ts` (unit, fake timer, 17 test): konstanta 10000
+  dan 15000 ms. Untuk baca dan tulis: masih menunggu 1 ms sebelum batas;
+  gagal `SERVICE_UNAVAILABLE` tepat di batas; hasil diteruskan tanpa timer
+  tersisa; gRPC 14 dan 4 menjadi `SERVICE_UNAVAILABLE`; error lain, termasuk
+  `ALREADY_EXISTS`, diteruskan sebagai objek yang sama; hasil yang datang
+  setelah batas tidak dilaporkan berhasil. Ditambah pemeriksaan sumber bahwa
+  setiap operasi Firestore di `rooms.ts` berada di dalam pembungkus dan
+  `set()` tidak dipakai. Pemeriksaan sumber itu sederhana: ia hanya melihat
+  80 karakter sebelum tiap operasi.
+- `tests/emulator/rooms-create.test.ts` (18 test). Tiga keadaan yang diminta:
+  simpan normal menyimpan `createRequestId`; simpan ulang dengan ID sama
+  setelah simpan pertama berhasil menjawab berhasil, dengan satu dokumen dan
+  isi yang tidak berubah, juga bila isi yang dikirim berbeda; kode sama dengan
+  ID berbeda menghasilkan `DUPLICATE_ROOM_CODE` dan kamar lama tidak berubah.
+  Tambahan: kamar lama tanpa `createRequestId` menghasilkan
+  `DUPLICATE_ROOM_CODE`; dua simpan bersamaan dengan ID sama keduanya berhasil
+  dengan satu dokumen; sepuluh permintaan bersamaan dengan ID berbeda
+  menghasilkan tepat satu berhasil, dan dokumen yang tersimpan milik
+  permintaan yang dijawab berhasil; `requestId` hilang atau bukan UUID ditolak.
+- `tests/emulator/rooms-unreachable.test.ts` (3 test): `firestoreRead` ke port
+  tertutup gagal `SERVICE_UNAVAILABLE` setelah 10 sampai 15 detik, sementara
+  emulator tetap menjawab; `createRoom` gagal `SERVICE_UNAVAILABLE` setelah 15
+  sampai 20 detik tanpa dokumen tertulis; masukan tidak sah tetap
+  `VALIDATION_ERROR`.
+- `tests/room-schema.test.ts` (task 10) disesuaikan: data contoh memuat UUID
+  versi 4; test baru untuk `requestId` hilang, kosong, bukan UUID, UUID tanpa
+  tanda hubung, UUID versi 1 dan 7, UUID nol, serta `requestId` dan
+  `createRequestId` di perubahan.
+
+Percobaan negatif, dijalankan pada kode akhir dan dikembalikan dari salinan
+(dicocokkan dengan `cmp`):
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 11-a1 | `firestoreWrite` di `createRoom` diganti, percobaan pertama | Test unreachable gagal | **Tidak sah.** Pengganti yang saya tulis salah sintaks ("Parenthesized expressions may not have a trailing comma"), sehingga berkas test gagal dimuat dan tidak ada test yang berjalan. | Tidak sah |
+| 11-a2 | `firestoreWrite` diganti panggilan langsung tanpa batas waktu | Test unreachable gagal | Kode keluar 1; 1 gagal, 2 lulus: test `createRoom` "Test timed out in 30000ms". | Lulus |
+| 11-b | Pemeriksaan ID sama dibuang (selalu `DUPLICATE_ROOM_CODE`) | Test simpan ulang gagal | Kode keluar 1; 3 gagal, 15 lulus: ketiga test 6.22. | Lulus |
+| 11-c | Kode yang sudah ada selalu dijawab berhasil | Test ID berbeda gagal | Kode keluar 1; 3 gagal, 15 lulus: ID berbeda, kamar lama tanpa ID, dan sepuluh permintaan bersamaan. | Lulus |
+
+Peringatan Vite `configLoader: native`. Keputusan pemilik repo: diperbaiki
+hanya bila cukup satu pengaturan yang terdokumentasi. **Tidak diperbaiki.**
+Vite 8.3.8 menyebut dua ketidakcocokan: impor `./vitest.shared` tanpa ekstensi,
+dan sintaks ESM di berkas yang dimuat sebagai CommonJS. Yang pertama butuh
+impor `./vitest.shared.ts` ditambah `allowImportingTsExtensions` di
+`tsconfig.json`. Yang kedua butuh `"type": "module"` di `web/package.json`,
+atau berganti ke `.mts`, yang kembali ditolak pemeriksaan jenis Next.js
+(TS5097, task 8). Satu-satunya pengaturan tunggal yang disebut peringatan itu,
+`VITE_CONFIG_NATIVE_IGNORE_WARNING=true`, hanya menyembunyikan peringatan,
+jadi tidak dipakai.
+
+Kriteria yang disentuh task 11:
+
+| Kriteria | Keadaan setelah task 11 |
+| --- | --- |
+| 5.7 | Terbukti untuk pembuatan kamar: tiga field waktu dari satu waktu server, dan field waktu dari pemanggil ditolak. |
+| 6.1, 6.4, 6.5, 6.6 | Terbukti di emulator. |
+| 6.18, 6.21 | Terbukti untuk `createRoom` dan `firestoreRead` di emulator dengan port tertutup, dan untuk kedua pembungkus di test unit. Fungsi repository lain menyusul di task masing-masing. Angka batas waktu belum diukur di Cloud Run. |
+| 6.19 | Terbukti untuk pembuatan kamar. |
+| 6.22, 6.23 | Terbukti di emulator dan di skema. |
+| 6.24 | Kriteria layar `room-management`; form belum ada. |
+| 7.12 | Belum; test bentuk publik di task 13. |

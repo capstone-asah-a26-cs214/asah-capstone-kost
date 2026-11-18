@@ -1,0 +1,64 @@
+import "server-only";
+
+import type { FieldError } from "@/lib/schemas/errors";
+
+// Errors that server modules throw for callers to turn into the error shape of
+// docs/api-contract.md section 1.3. The message is shown to the user, so it is
+// Indonesian and never holds tokens, cookies, or personal data.
+
+export type ErrorCode =
+  | "BAD_REQUEST"
+  | "UNAUTHENTICATED"
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "DUPLICATE_ROOM_CODE"
+  | "PHOTO_LIMIT_REACHED"
+  | "PAYLOAD_TOO_LARGE"
+  | "UNSUPPORTED_MEDIA_TYPE"
+  | "VALIDATION_ERROR"
+  | "RATE_LIMITED"
+  | "CHAT_DAILY_LIMIT_REACHED"
+  | "INTERNAL_ERROR"
+  | "UPSTREAM_ERROR"
+  | "SERVICE_UNAVAILABLE"
+  | "UPSTREAM_TIMEOUT";
+
+export type { FieldError };
+
+export class AppError extends Error {
+  readonly code: ErrorCode;
+  readonly details?: FieldError[];
+
+  constructor(code: ErrorCode, message: string, details?: FieldError[]) {
+    super(message);
+    this.name = "AppError";
+    this.code = code;
+    if (details) this.details = details;
+  }
+}
+
+export const FIRESTORE_UNAVAILABLE_MESSAGE =
+  "Layanan data sedang tidak bisa dihubungi. Coba lagi beberapa saat lagi.";
+
+// gRPC status codes used by the Firestore client.
+const GRPC_DEADLINE_EXCEEDED = 4;
+const GRPC_NOT_FOUND = 5;
+const GRPC_ALREADY_EXISTS = 6;
+const GRPC_UNAVAILABLE = 14;
+
+function grpcCode(error: unknown): unknown {
+  return typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
+}
+
+export function isFirestoreUnavailable(error: unknown): boolean {
+  const code = grpcCode(error);
+  return code === GRPC_UNAVAILABLE || code === GRPC_DEADLINE_EXCEEDED;
+}
+
+export function isFirestoreAlreadyExists(error: unknown): boolean {
+  return grpcCode(error) === GRPC_ALREADY_EXISTS;
+}
+
+export function isFirestoreNotFound(error: unknown): boolean {
+  return grpcCode(error) === GRPC_NOT_FOUND;
+}
