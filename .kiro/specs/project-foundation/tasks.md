@@ -112,9 +112,10 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 18 November 2026: setelah keputusan pemilik repo (batas waktu Firestore dan simpan yang aman diulang), `npm run test:all` lulus (unit 227 test, emulator 129 test); `firestoreRead` dan `createRoom` ke port tertutup gagal `SERVICE_UNAVAILABLE` setelah 10,0 dan 15,0 detik; simpan ulang dengan ID sama berhasil tanpa mengubah kamar, ID berbeda menghasilkan `DUPLICATE_ROOM_CODE`. Satu jalan `test:all` tidak sah karena laptop masuk standby, dan percobaan negatif pertama tidak sah karena salah sintaks; keduanya diulang. Catatan 11-4 sampai 11-c di `docs/testing/project-foundation.md`. 7.12 diuji di task 13; 6.24 milik spec `room-management`.
   - _Requirements: 5.7, 6.1, 6.4, 6.5, 6.6, 6.18, 6.19, 6.21, 6.22, 6.23_
 
-- [ ] **12. Repository: ubah data kamar dan verifikasi**
+- [x] **12. Repository: ubah data kamar dan verifikasi**
   - Fungsi ubah untuk field selain `status`, termasuk `verificationStatus`: validasi dengan skema, memperbarui `updatedAt`, tidak menyentuh `statusUpdatedAt`. Transaksinya dibungkus `firestoreWrite` (6.21).
   - Test: `verified` tanpa harga ditolak; kode yang tidak ada menjawab `NOT_FOUND` tanpa membuat dokumen; `statusUpdatedAt` tidak berubah.
+  - Hasil 18 November 2026: `updateRoom` di `rooms.ts`; `npm run test:all` lulus (unit 227 test, emulator 143 test); `updateRoom` ke port tertutup gagal `SERVICE_UNAVAILABLE` setelah 15,0 detik. Test statis 6.21 disesuaikan untuk panggilan di dalam `runTransaction`. Catatan 12-1 sampai 12-a di `docs/testing/project-foundation.md`.
   - _Requirements: 6.10, 6.14, 6.17, 6.19_
 
 - [ ] **13. Fungsi baca publik**

@@ -8,7 +8,7 @@ import {
   FIRESTORE_READ_TIMEOUT_MS,
   FIRESTORE_WRITE_TIMEOUT_MS,
 } from "@/lib/server/firestore-call";
-import { createRoom } from "@/lib/server/rooms";
+import { createRoom, updateRoom } from "@/lib/server/rooms";
 import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID } from "./helpers";
 
 // Requirements 6.18 and 6.21: when Firestore cannot be reached, the repository
@@ -124,5 +124,20 @@ describe("createRoom when Firestore cannot be reached (6.18)", () => {
   it("still reports invalid input as VALIDATION_ERROR, before reaching Firestore", async () => {
     const error = await rejection(createRoom({ ...room, monthlyPrice: -1 }));
     expect(error.code).toBe("VALIDATION_ERROR");
+  });
+});
+
+describe("updateRoom when Firestore cannot be reached (6.21)", () => {
+  it("fails with SERVICE_UNAVAILABLE at the write deadline", async () => {
+    const started = Date.now();
+    const error = await rejection(updateRoom("U-01", { roomType: "Besar" }));
+    const seconds = (Date.now() - started) / 1000;
+    console.info(`updateRoom against a closed port failed after ${seconds.toFixed(1)} s`);
+    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_WRITE_TIMEOUT_MS / 1000 - 0.1);
+    expect(seconds).toBeLessThan(FIRESTORE_WRITE_TIMEOUT_MS / 1000 + 5);
+
+    expect(error.code).toBe("SERVICE_UNAVAILABLE");
+    expect(error.message).toBe(FIRESTORE_UNAVAILABLE_MESSAGE);
+    expect((await getReachableDb().doc("rooms/U-01").get()).exists).toBe(false);
   });
 });

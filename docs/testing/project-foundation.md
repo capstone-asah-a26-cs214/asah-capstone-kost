@@ -784,3 +784,59 @@ Kriteria yang disentuh task 11:
 | 6.22, 6.23 | Terbukti di emulator dan di skema. |
 | 6.24 | Kriteria layar `room-management`; form belum ada. |
 | 7.12 | Belum; test bentuk publik di task 13. |
+
+## Task 12 — Repository: ubah data kamar dan verifikasi (18 November 2026)
+
+Berkas: `web/lib/server/rooms.ts` (`updateRoom`, `roomNotFoundMessage`),
+`web/tests/emulator/rooms-update.test.ts` (baru),
+`web/tests/emulator/rooms-unreachable.test.ts` (satu kasus `updateRoom`),
+`web/tests/firestore-call.test.ts` (pemeriksaan statis disesuaikan, lihat
+"Catatan").
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 12-1 | `npm run test:all`, jalan pertama | Lulus | Kode keluar 1. `npm test`: 1 gagal, 226 lulus. Test statis 6.21 menolak `transaction.get` dan `transaction.update`, karena keduanya lebih dari 80 karakter dari `firestoreWrite(`. Lihat "Catatan". | Gagal |
+| 12-2 | `npm run test:all`, setelah test statis disesuaikan | Lulus | Kode keluar 1. Unit 227 lulus; emulator 1 gagal, 142 lulus. Test saya terlalu sempit: patch yang hanya berisi field terlarang juga dilaporkan skema task 10 sebagai "belum ada kolom yang diubah" pada `input`. Harapan test diubah menjadi `toContainEqual`; skema tidak diubah. | Gagal |
+| 12-3 | `npm run test:all` | Lulus | Kode keluar 0. Unit 9 berkas, 227 test; emulator 5 berkas, 143 test (sebelumnya 129). | Lulus |
+| 12-4 | `firebase emulators:exec ... "vitest run ... rooms-unreachable.test.ts rooms-update.test.ts --reporter=verbose"` | Semua lulus; `updateRoom` ke port tertutup gagal di batas waktu tulis | 17 lulus. `updateRoom` ke port tertutup gagal `SERVICE_UNAVAILABLE` setelah 15 040 ms. | Lulus |
+| 12-5 | `npx eslint .` dan `npx tsc --noEmit` | Tanpa pelanggaran | Kode keluar 0. Empat peringatan variabel tak terpakai di test baru diperbaiki sebelum 12-3. | Lulus |
+
+Yang dibuktikan `rooms-update.test.ts` (13 test):
+
+- 6.10: `verified` tanpa harga ditolak `VALIDATION_ERROR` pada
+  `monthlyPrice`, dan dokumen tidak berubah. Menghapus harga kamar
+  `verified` juga ditolak. Harga dan `verified` dalam satu patch diterima.
+- 6.11: draf tanpa harga diterima; `verified` kembali ke `draft` diterima.
+- 6.14: `updatedAt` maju, sedangkan `statusUpdatedAt` dan `createdAt` sama
+  persis. Field yang tidak dikirim tidak berubah.
+- 6.17: kode `C-99` dijawab `NOT_FOUND` dengan pesan "Kamar dengan kode C-99
+  tidak ditemukan.", dan koleksi tetap kosong. Kode yang bentuknya tidak
+  mungkin ada (kosong, berspasi, 21 karakter, angka, null) juga `NOT_FOUND`,
+  tanpa panggilan Firestore. `" b-02 "` menemukan `B-02`.
+- 6.19: `status`, `code`, `createRequestId`, `statusUpdatedAt`, `isActive`,
+  `photos`, dan field tak dikenal ditolak skema yang sama dengan form.
+  Patch kosong, harga negatif, tipe kosong, dan masukan bukan objek ditolak.
+
+### Percobaan negatif
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 12-a | `updateRoom` sengaja ikut menulis `statusUpdatedAt` | Test 6.14 gagal | 2 gagal, 11 lulus: "moves updatedAt forward and leaves statusUpdatedAt and createdAt alone" dan "changes only the fields sent". Kode dikembalikan, lalu 12-3 dijalankan. | Lulus |
+
+### Catatan
+
+- Test statis 6.21 dari task 11 hanya menerima panggilan Firestore yang
+  berjarak paling jauh 80 karakter dari `firestoreRead(` atau
+  `firestoreWrite(`. Panggilan pada objek `transaction` kini diterima hanya
+  bila berada di dalam `runTransaction(`, yang sendiri harus lolos pemeriksaan
+  yang sama, dan sebelum fungsi pemegangnya berakhir.
+- `AppError` yang dilempar di dalam transaksi (`NOT_FOUND`,
+  `VALIDATION_ERROR`) diteruskan apa adanya oleh `firestoreWrite`.
+- Ubah dengan patch yang sama aman diulang, karena hasilnya sama.
+
+| Kriteria | Keadaan setelah task 12 |
+| --- | --- |
+| 6.10, 6.11, 6.14, 6.17, 6.19 | Terbukti di emulator untuk ubah data kamar. |
+| 6.21 | Terbukti juga untuk `updateRoom`. |

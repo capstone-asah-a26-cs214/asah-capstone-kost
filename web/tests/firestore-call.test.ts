@@ -114,7 +114,19 @@ describe("rooms.ts calls Firestore only through the deadline wrappers (6.21)", (
     ];
     expect(operations.length).toBeGreaterThan(0);
     for (const match of operations) {
-      // The call has to sit inside a firestoreRead(() => ...) or
+      // Calls on the transaction object run inside runTransaction(), which is
+      // itself one of the checked operations. They only have to sit inside
+      // that callback: after a runTransaction( and before the function that
+      // holds it ends.
+      if (source.slice(match.index - "transaction".length, match.index) === "transaction") {
+        const start = source.lastIndexOf(".runTransaction(", match.index);
+        expect(start, `${match[0]} at offset ${match.index} outside runTransaction`).toBeGreaterThan(-1);
+        expect(source.slice(start, match.index), `${match[0]} at offset ${match.index}`).not.toMatch(
+          /\n\}\n/,
+        );
+        continue;
+      }
+      // Any other call has to sit inside a firestoreRead(() => ...) or
       // firestoreWrite(() => ...) that starts shortly before it.
       const before = source.slice(Math.max(0, match.index - 80), match.index);
       expect(before, `${match[0]} at offset ${match.index}`).toMatch(
