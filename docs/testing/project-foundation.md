@@ -1059,3 +1059,54 @@ Yang dibuktikan:
 | --- | --- |
 | 11.10 | Terbukti untuk olah foto: orientasi, EXIF dan GPS dibuang, dan tiga ukuran turunan. Bagian "disimpan ke bucket" menyusul di unggah dan task 21. |
 | 11.11 | Terbukti untuk modul `photos`. |
+
+## Task 17 — Route `/foto/...` untuk kamar publik (18 November 2026)
+
+Berkas:
+- `web/app/foto/[...path]/route.ts` (baru).
+- `web/lib/server/http.ts` (baru): `errorResponse` dengan bentuk kontrak 1.3.
+- `web/lib/server/photos.ts`: `PHOTO_NOT_FOUND_MESSAGE` dan `PUBLIC_PHOTO_CACHE_CONTROL`, dipindah dari `route.ts`, karena Next.js hanya menerima ekspor tertentu di berkas route.
+- `web/tests/emulator/photo-route.test.ts` dan `web/tests/emulator/photo-route-unreachable.test.ts` (baru).
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 17-1 | `firebase emulators:exec ... "vitest run ... photo-route.test.ts photo-route-unreachable.test.ts --reporter=verbose"` | Lulus | 12 lulus. Dengan Firestore ke port tertutup, route menjawab 503 setelah 10 196 ms. | Lulus |
+| 17-2 | `npx eslint .` dan `npx tsc --noEmit` | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| 17-3 | `npm run test:all` | Lulus | Kode keluar 0. Unit 12 berkas, 259 test. Emulator 10 berkas, 179 test (sebelumnya 166). | Lulus |
+| 17-4 | `npm run build` | Build sukses; route diterima Next.js | Kode keluar 0. `/foto/[...path]` tercatat sebagai `ƒ (Dynamic)`. | Lulus |
+
+Yang dibuktikan:
+
+- **12.1:** untuk kamar publik, ketiga berkas dijawab 200 dengan isi yang sama persis, `Content-Type` `image/webp` atau `image/jpeg`, `Content-Length`, dan `Cache-Control: public, max-age=31536000, immutable` **[turunan]**.
+- **12.5:** pengambil Firebase Authentication diganti mata-mata yang melempar error bila dipanggil. Jumlah panggilannya 0 setelah semua permintaan.
+- **12.3 dan 12.4:** semua kasus berikut dijawab 404 `NOT_FOUND` "Foto tidak ditemukan." dengan `Cache-Control: no-store`, dan status, header, serta body-nya sama persis:
+  - path 0, 2, atau 4 bagian;
+  - kode huruf kecil, berspasi, atau 21 karakter **[turunan]**: hanya bentuk kode yang disimpan yang dilayani;
+  - kode tidak dikenal;
+  - `photoId` asing, atau milik kamar lain;
+  - foto yang sudah dikeluarkan dari dokumen kamar walaupun objeknya masih ada di bucket;
+  - nama berkas lain;
+  - kamar draf dan tidak aktif;
+  - foto terdaftar yang objeknya hilang **[turunan]**.
+- **12.6:** kamar publik yang dijadikan draf, lalu yang dinonaktifkan, dijawab 404 pada permintaan berikutnya.
+- **12.7:** Firestore tidak terjangkau menghasilkan 503 `SERVICE_UNAVAILABLE`. Adaptor Storage yang menolak dengan `UPSTREAM_ERROR` menghasilkan 502. Jalur Storage tak terjangkau ke `UPSTREAM_ERROR` sudah terbukti di S-4.
+- **12.8:** kamar publik berarti aktif dan `verified`, lewat `getPublicRoom`.
+
+### Percobaan negatif
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 17-a | Pemeriksaan `photoId` terdaftar dilepas, percobaan pertama | Test `photoId` asing gagal | **Tidak ada test yang gagal** (10 lulus). Semua `photoId` asing di test juga tidak punya objek, jadi 404 datang dari Storage, bukan dari pemeriksaan. Ini kekurangan test. Ditambah test "foto yang dikeluarkan dari dokumen, objeknya masih ada". | Gagal (test kurang) |
+| 17-b | Sama, setelah test ditambah | Test baru gagal | 1 gagal, 10 lulus: test baru. Kode dikembalikan, lalu 17-3 dijalankan. | Lulus |
+
+### Catatan
+
+- Cabang sesi pengelola (12.2, 12.9) belum ada; kamar draf dan tidak aktif selalu 404. Cabang itu ditambahkan di task 40.
+- Aliran isi foto dikirim lewat `Readable.toWeb`. Bila Storage terputus di tengah aliran, status 200 sudah terkirim (`design.md`, baris modul `storage`).
+
+| Kriteria | Keadaan setelah task 17 |
+| --- | --- |
+| 12.1, 12.3 sampai 12.8 | Terbukti di emulator untuk kamar publik dan untuk permintaan tanpa sesi. |
+| 12.2, 12.9 | Belum; task 40. |

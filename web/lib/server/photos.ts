@@ -31,6 +31,14 @@ export const LARGE_MAX_WIDTH = 1280;
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
 
+// Used by the photo route (app/foto/[...path]/route.ts) for every 404.
+export const PHOTO_NOT_FOUND_MESSAGE = "Foto tidak ditemukan.";
+
+// Stored files never change; a new photo always gets a new photo ID
+// (docs/api-contract.md 3.2), so a year-long, immutable cache is safe
+// [turunan].
+export const PUBLIC_PHOTO_CACHE_CONTROL = "public, max-age=31536000, immutable";
+
 export const PHOTO_TOO_LARGE_MESSAGE = "Foto paling besar 5 MB. Perkecil foto, lalu unggah lagi.";
 export const PHOTO_FORMAT_MESSAGE = "Format foto harus JPEG, PNG, atau WebP.";
 

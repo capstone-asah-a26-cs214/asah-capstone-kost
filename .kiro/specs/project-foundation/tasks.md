@@ -144,10 +144,11 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 18 November 2026: `processPhoto`, `checkPhoto`, `detectPhotoFormat`, `PHOTO_FILES`, dan `photoObjectPath`; `npm run test:all` lulus (unit 259 test, emulator 166 test). Berkas rusak dengan tanda tangan JPEG ditolak `UNSUPPORTED_MEDIA_TYPE` **[turunan]**. Catatan 16-1 sampai 16-b di `docs/testing/project-foundation.md`.
   - _Requirements: 11.10, 11.11_
 
-- [ ] **17. Route `/foto/...` untuk kamar publik**
+- [x] **17. Route `/foto/...` untuk kamar publik**
   - `web/app/foto/[...path]/route.ts`: membaca dokumen kamar; kamar publik dengan `photo_id` terdaftar dan nama berkas yang sah dijawab 200 dengan `Content-Type` yang sesuai dan `Cache-Control: public` berumur panjang, tanpa memanggil Firebase Authentication.
   - Semua keadaan lain dijawab 404 `NOT_FOUND` dengan status dan body yang sama. Pada tahap ini kamar draf dan tidak aktif selalu 404; cabang sesi pengelola ditambahkan di task 40.
   - Test: kamar publik; path salah; kode tidak dikenal; `photo_id` asing; nama berkas lain; kamar yang ditarik dari katalog; Storage gagal menjadi 502; Firestore tidak terjangkau menjadi 503.
+  - Hasil 18 November 2026: route dan `errorResponse` di `lib/server/http.ts`; `npm run test:all` lulus (unit 259 test, emulator 179 test); `npm run build` sukses. `Cache-Control: public, max-age=31536000, immutable`, hanya bentuk kode yang disimpan yang dilayani, dan foto terdaftar tanpa objek dijawab 404; ketiganya **[turunan]**. Percobaan negatif pertama menunjukkan test kurang dan test ditambah. Catatan 17-1 sampai 17-b di `docs/testing/project-foundation.md`.
   - _Requirements: 12.1, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8_
 
 - [ ] **18. Halaman `/kamar/{code}` minimal dan halaman tidak ditemukan**
