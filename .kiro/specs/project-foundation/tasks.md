@@ -183,14 +183,19 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Tambahan 18 November 2026 (keputusan pemilik repo, 18.12): `metadataBase` dari `PUBLIC_BASE_URL` di layout akar. `npm run test:all` lulus (unit 285, emulator 179); pada build standalone, `og:image` di `/` dan halaman tidak ditemukan berawalan `PUBLIC_BASE_URL`. Catatan "`metadataBase` dari `PUBLIC_BASE_URL`" di `docs/testing/project-foundation.md`.
   - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.8, 18.9, 18.12_
 
-- [ ] **20. Playwright pada layar 360 px**
+- [x] **20. Playwright pada layar 360 px**
   - Konfigurasi Playwright di `web/e2e` terhadap hasil build yang dijalankan bersama emulator.
   - Uji: halaman kamar publik; halaman tidak ditemukan untuk kode tidak dikenal, draf, dan tidak aktif; HTML awal memuat judul, deskripsi, dan gambar pratinjau, termasuk saat diminta dengan user agent perayap pratinjau WhatsApp; data kamar diubah di emulator lalu halaman dan metadatanya berubah tanpa build ulang; kamar yang dijadikan draf dijawab halaman tidak ditemukan.
   - Satu hasil build dijalankan dua kali dengan `PUBLIC_BASE_URL` berbeda, dan URL gambar pratinjau mengikuti nilai saat berjalan.
   - Perlakuan Next.js terhadap perayap WhatsApp **[belum terverifikasi]**. Bila metadata tidak ada di HTML awal untuk user agent itu, cadangannya opsi `htmlLimitedBots`, dan hasilnya dicatat.
   - Gambar pratinjau di `/` dan di halaman tidak ditemukan berupa URL lengkap berawalan `PUBLIC_BASE_URL` (18.12; keputusan pemilik repo, 18 November 2026).
   - Browser: Chromium saja (keputusan pemilik repo, 18 November 2026).
-  - _Requirements: 2.7, 17.2, 17.3, 18.6, 18.12, 21.3, 21.5_
+  - Hasil 18 November 2026:
+    - `@playwright/test` 1.65.1; `playwright.config.ts`, `e2e/room-page.spec.ts` (20 test), `e2e/helpers.ts`, `e2e/prepare-standalone.mjs`;
+    - `npm run test:e2e` lulus (20 test, termasuk build ulang); `npm run test:all` lulus (unit 285, emulator 179);
+    - **[belum terverifikasi]** terbukti di Chromium: halaman tidak ditemukan tampil setelah JavaScript berjalan (status 200 dan `noindex` untuk browser, 404 untuk perayap WhatsApp); `htmlLimitedBots` tidak perlu diubah;
+    - jalan pertama 3 test gagal karena locator test saya, bukan aplikasi;
+    - catatan task 20 di `docs/testing/project-foundation.md`.
 
 - [ ] **21. Skrip kamar contoh simulasi**
   - `data/simulated/sample-room.json`: satu kamar dengan `dataSource` dan `statusSource` bernilai `simulated`, berlabel simulasi di dalam berkas. Kode `CONTOH-01`. Harga Rp750.000, ditetapkan pemilik repo sebagai data simulasi, bukan tarif Kost Umik Susi.

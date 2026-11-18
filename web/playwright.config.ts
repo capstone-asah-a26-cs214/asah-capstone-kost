@@ -1,0 +1,52 @@
+import { defineConfig } from "@playwright/test";
+import { E2E_PROJECT_ID, SERVER_ENV, SERVERS, serverUrl } from "./e2e/env";
+
+// End-to-end tests on a 360 px phone screen against the standalone build,
+// run with the Firebase emulators (21.5). Run them with `npm run test:e2e`,
+// which builds, copies the static files next to the standalone server, and
+// starts the emulators with a "demo-" project.
+
+if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
+  throw new Error(
+    "The Firebase emulators are not running. Use `npm run test:e2e`, which starts them.",
+  );
+}
+if (process.env.K_SERVICE) {
+  throw new Error("K_SERVICE is set; end-to-end tests never run on Cloud Run.");
+}
+
+export default defineConfig({
+  testDir: "e2e",
+  // All tests share one set of emulators and clear their data.
+  workers: 1,
+  fullyParallel: false,
+  retries: 0,
+  forbidOnly: true,
+  reporter: [["list"]],
+  timeout: 60_000,
+  use: {
+    baseURL: serverUrl(SERVERS[0].port),
+    browserName: "chromium",
+    viewport: { width: 360, height: 780 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    locale: "id-ID",
+    screenshot: "only-on-failure",
+  },
+  // One build, started twice with a different PUBLIC_BASE_URL (2.7).
+  webServer: SERVERS.map(({ port, publicBaseUrl }) => ({
+    command: "node .next/standalone/server.js",
+    url: `${serverUrl(port)}/health`,
+    reuseExistingServer: false,
+    timeout: 60_000,
+    stdout: "ignore" as const,
+    stderr: "pipe" as const,
+    env: {
+      ...SERVER_ENV,
+      GOOGLE_CLOUD_PROJECT: E2E_PROJECT_ID,
+      PORT: String(port),
+      PUBLIC_BASE_URL: publicBaseUrl,
+    },
+  })),
+});

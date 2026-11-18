@@ -1296,6 +1296,52 @@ Catatan:
 - Test end-to-end untuk 18.12 ada di task 20 (Playwright).
 - Pesan commit C0a (`047082d`) saya tulis lewat heredoc di shell, padahal aturan teks multi-baris melarangnya. Isinya benar; pesan commit berikutnya ditulis dengan Write ke berkas, lalu `git commit -F`.
 
+## Task 20 — Playwright pada layar 360 px (18 November 2026)
+
+Laptop Windows 11, Node.js 24.16.0, Next.js 16.4.6, `@playwright/test` 1.65.1 (devDependency versi persis), Chromium build 1255. Browser diunduh dengan `npx playwright install chromium` ke `%LOCALAPPDATA%\ms-playwright`, bukan ke repo (keputusan pemilik repo: Chromium saja). Emulator `demo-kost-umik-susi`.
+
+Susunan:
+
+- `npm run test:e2e` menjalankan `npm run build`, lalu `node e2e/prepare-standalone.mjs`, lalu `firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi "playwright test"`.
+  - `prepare-standalone.mjs` menyalin `.next/static` (dan `public` bila ada) ke `.next/standalone`, seperti yang akan dilakukan Dockerfile.
+  - Tanpa itu, JavaScript halaman tidak tersaji dan halaman tidak ditemukan tidak pernah tampil di browser.
+- `playwright.config.ts`:
+  - satu project Chromium, viewport 360 × 780, `isMobile`, `hasTouch`, locale `id-ID`;
+  - `workers: 1`;
+  - menolak jalan tanpa variabel emulator atau dengan `K_SERVICE`.
+- `webServer` menjalankan satu hasil build dua kali dari `.next/standalone/server.js`:
+  - port 3100 dengan `PUBLIC_BASE_URL=https://kost-satu.example.test`;
+  - port 3101 dengan `https://kost-dua.example.test`.
+- `e2e/helpers.ts` mengisi emulator lewat Admin SDK. Isinya kamar buatan (`E2E-FOTO`, `E2E-SIM`, `E2E-DRAF`, `E2E-NONAKTIF`) yang diperiksa dengan `roomStateSchema`, dan satu foto buatan `sharp`. Tidak ada data Kost Umik Susi.
+
+Test otomatis (`e2e/room-page.spec.ts`, 20 test, semuanya lulus):
+
+| Kelompok | Yang dibuktikan | Kriteria |
+| --- | --- | --- |
+| Kamar publik | Judul, tipe, "Rp750.000 per bulan", dan foto termuat (`naturalWidth > 0`); `scrollWidth` ≤ 360; label "Data simulasi, bukan data Kost Umik Susi." dan "Status hunian simulasi." | 21.5, 18.4 |
+| Tidak ditemukan | Untuk `ZZ-99`, draf, dan tidak aktif, browser mendapat status 200. Setelah JavaScript berjalan tampil "Kamar atau halaman tidak ditemukan." dan tautan "Kembali ke katalog" ke `/`. Semua tag robots `noindex`; tanpa harga. Perayap WhatsApp mendapat 404, `noindex`, dan judul situs saja. `/tidak-ada`: 404. | 17.3, 18.5 |
+| Metadata awal | Dengan UA WhatsApp, `<head>` memuat judul "Kamar E2E-FOTO (Standar) \| Kost Umik Susi", deskripsi berawalan "Rp750.000 per bulan.", `og:title` dan `og:description` yang sama, dan `og:image` ke `og.jpg`, yang menjawab 200 `image/jpeg`. Kamar simulasi menyebut simulasi dan memakai `/opengraph-image`. Dengan UA browser, metadata ada di HTML respons. | 18.1, 18.6 |
+| Tanpa build ulang | Harga diubah di emulator menjadi 800000; setelah muat ulang, halaman dan deskripsi menampilkan "Rp800.000 per bulan". Kamar dijadikan draf: halaman tidak ditemukan, 404 untuk perayap, dan foto 404. | 17.2, 17.3 |
+| Dua `PUBLIC_BASE_URL` | Satu build: `og:image` dan `canonical` di port 3100 dan 3101 mengikuti base masing-masing. | 2.7 |
+| Gambar cadangan | `og:image` di `/`, `/tidak-ada`, dan `/kamar/ZZ-99` berawalan `<base>/opengraph-image` di kedua server, tanpa `localhost` di `<head>`. Di browser, `/` juga begitu. `/opengraph-image` menjawab `image/png`. | 18.12 |
+
+Hasil:
+
+- Jalan pertama: 17 lulus, 3 gagal. Penyebabnya test saya: DOM browser memuat tiga `<meta name="robots" content="noindex">` (satu di `<head>`, dua dari metadata yang di-stream), dan locator Playwright yang ketat menolak lebih dari satu kecocokan. Test diubah agar memeriksa semua tag itu memuat `noindex`. Kode keluar jalan itu 1, jadi `npm run test:e2e` gagal bila test gagal (21.3).
+- Jalan berikutnya: 20 lulus. Jalan resmi `npm run test:e2e`, termasuk build ulang: kode keluar 0, 20 lulus, 1,1 menit.
+- `npm run test:all`: kode keluar 0, unit 285, emulator 179. `npx tsc --noEmit` dan `npx eslint .` bersih. Vitest tidak mengumpulkan `e2e/*.spec.ts`.
+- Tangkapan layar halaman `E2E-FOTO` pada 360 px tersimpan di `web/test-results/` (diabaikan git). Isinya: foto, judul, tipe, harga, letak, AC, dan fasilitas dalam satu kolom tanpa gulir horizontal.
+- **[belum terverifikasi]** dari task 18 dan 20 terbukti di browser Chromium: halaman tidak ditemukan dari dalam Suspense tampil setelah JavaScript berjalan, dengan status 200. Perlakuan perayap WhatsApp sungguhan tetap di task 23; opsi `htmlLimitedBots` tidak perlu dipakai.
+
+Percobaan negatif:
+
+- `isPublicRoom` di `lib/server/rooms.ts` dibuat tidak memeriksa `verificationStatus`. Build ulang lalu Playwright: 3 test gagal, tepat yang menyangkut draf (draf di browser, draf untuk perayap, dan kamar yang dijadikan draf); 17 lulus.
+- Berkas dikembalikan dengan `git checkout -- lib/server/rooms.ts`; berkas itu tidak punya perubahan yang belum di-commit.
+
+Catatan:
+
+- Perubahan data lewat Admin SDK, karena aksi simpan baru ada di spec berikutnya. Kriteria 17.2 untuk aksi simpan sungguhan tetap diuji di sana.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

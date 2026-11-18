@@ -21,6 +21,11 @@ ui-debug.log*
 database-debug.log*
 .firebase/
 
+# Playwright results (screenshots and traces of local runs)
+test-results/
+playwright-report/
+blob-report/
+
 # Next.js
 .next/
 next-env.d.ts

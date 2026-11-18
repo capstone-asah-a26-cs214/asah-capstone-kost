@@ -13,7 +13,7 @@
     "test": "vitest run",
     "test:emulator": "firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi \"vitest run --config vitest.emulator.config.mts\"",
     "test:all": "npm test && npm run test:emulator",
-    "test:e2e": "playwright test"
+    "test:e2e": "npm run build && node e2e/prepare-standalone.mjs && firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi \"playwright test\""
   },
   "dependencies": {
     "firebase-admin": "^14.5.1",
@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
