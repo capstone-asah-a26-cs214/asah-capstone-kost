@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Metadata } from "next";
 import { getConfig } from "./config";
 
 // Facts about the kost shown on public pages and sent to kost-ml as `site`.
@@ -18,6 +19,21 @@ export type SiteInfo = {
   mapLocation: { lat: number; lng: number } | null;
   whatsappNumber: string | null;
 };
+
+export const SITE_DESCRIPTION = "Katalog kamar Kost Umik Susi, Surabaya.";
+
+// Metadata of the root layout (18.12). metadataBase turns relative metadata
+// URLs, such as the fallback preview image app/opengraph-image on / and on
+// the not-found page, into full URLs under PUBLIC_BASE_URL. The base URL is
+// passed in, read at request time by the caller, so one build serves any
+// PUBLIC_BASE_URL (2.7). The trailing slash keeps a base path, if any.
+export function siteMetadata(baseUrl: string): Metadata {
+  return {
+    metadataBase: new URL(`${baseUrl}/`),
+    title: KOST_NAME,
+    description: SITE_DESCRIPTION,
+  };
+}
 
 export function getSiteInfo(): SiteInfo {
   const config = getConfig();

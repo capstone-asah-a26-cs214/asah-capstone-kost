@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getSiteInfo, KOST_NAME } from "@/lib/server/site";
+import { getSiteInfo, KOST_NAME, SITE_DESCRIPTION, siteMetadata } from "@/lib/server/site";
 import { webRoot } from "./helpers/repo-files";
 
 // Task 14: requirement 18.11. Fake values only; none is the kost's real
@@ -73,5 +73,55 @@ describe("address, map point, and WhatsApp number from the configuration", () =>
     expect(getSiteInfo().mapLocation).toBeNull();
     stubEnv({ KOST_MAP_LAT: undefined, KOST_MAP_LNG: undefined });
     expect(getSiteInfo()).toMatchObject({ mapLocation: null, whatsappNumber: null });
+  });
+});
+
+describe("root metadata with metadataBase (18.12)", () => {
+  const bases = [
+    "https://kost.example.test",
+    "https://kost-dua.example.test",
+    "http://localhost:3000",
+    "https://contoh.example.test/katalog",
+  ];
+
+  it.each(bases)("sets metadataBase to %s", (base) => {
+    const metadata = siteMetadata(base);
+    expect(metadata.metadataBase).toBeInstanceOf(URL);
+    expect((metadata.metadataBase as URL).href).toBe(`${base}/`);
+  });
+
+  it.each(bases)("makes the fallback preview image a full URL under %s", (base) => {
+    const metadataBase = siteMetadata(base).metadataBase as URL;
+    // Next.js joins a relative metadata URL onto metadataBase; the fallback
+    // image is app/opengraph-image.
+    expect(new URL("opengraph-image", metadataBase).href).toBe(`${base}/opengraph-image`);
+  });
+
+  it("uses the kost name constant as the title", () => {
+    expect(siteMetadata("https://kost.example.test")).toMatchObject({
+      title: KOST_NAME,
+      description: SITE_DESCRIPTION,
+    });
+  });
+});
+
+describe("root layout reads PUBLIC_BASE_URL at request time (18.12, 2.7)", () => {
+  const layout = () => readFileSync(path.join(webRoot, "app", "layout.tsx"), "utf8");
+
+  it("builds its metadata with generateMetadata, not a static object", () => {
+    expect(layout()).not.toMatch(/export const metadata\b/);
+    expect(layout()).toMatch(/export async function generateMetadata\(/);
+    expect(layout()).toMatch(/siteMetadata\(getConfig\(\)\.publicBaseUrl\)/);
+  });
+
+  it("waits for the request before reading the configuration", () => {
+    const source = layout();
+    const body = source.slice(source.indexOf("export async function generateMetadata("));
+    expect(body.indexOf("await connection()")).toBeGreaterThan(-1);
+    expect(body.indexOf("await connection()")).toBeLessThan(body.indexOf("getConfig()"));
+  });
+
+  it("marks every page as rendered at request time inside Suspense", () => {
+    expect(layout()).toMatch(/<Suspense>\s*<RequestTime \/>\s*<\/Suspense>/);
   });
 });

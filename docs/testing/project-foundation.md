@@ -1247,6 +1247,55 @@ Kamar dan cara sama dengan task 18.
 | 18.5 | Untuk perayap WhatsApp kini dijawab 404 dengan `noindex`, tanpa metadata kamar. |
 | 18.6 | Sebagian: user agent WhatsApp di laptop. Perayap sungguhan: task 23. |
 
+## `metadataBase` dari `PUBLIC_BASE_URL`, kriteria 18.12 (18 November 2026)
+
+Keputusan pemilik repo setelah task 19. Laptop Windows 11, Node.js 24.16.0, Next.js 16.4.6, emulator `demo-kost-umik-susi`.
+
+Perubahan:
+
+- `lib/server/site.ts`: `siteMetadata(baseUrl)` mengembalikan `metadataBase` (`new URL(baseUrl + "/")`), judul `KOST_NAME`, dan deskripsi situs.
+- `app/layout.tsx`: `export const metadata` diganti `generateMetadata()`, yang memanggil `connection()` lalu `siteMetadata(getConfig().publicBaseUrl)`. Body memuat `<Suspense><RequestTime /></Suspense>`; `RequestTime` hanya memanggil `connection()`.
+
+Test otomatis:
+
+- `tests/site.test.ts`: 11 test baru.
+  - `metadataBase` untuk empat base, termasuk base dengan path.
+  - `opengraph-image` relatif menjadi URL lengkap di bawah base.
+  - Judul dan deskripsi.
+  - Test statis: layout tanpa `metadata` statis, `connection()` sebelum `getConfig()`, dan penanda di dalam Suspense.
+- `npx tsc --noEmit` dan `npx eslint .`: bersih.
+- `npm run test:all`: kode keluar 0. Unit 14 berkas, 285 test; emulator 10 berkas, 179 test.
+
+Pemeriksaan hasil build:
+
+- `npm run build`: kode keluar 0. Peringatan `metadataBase` dari task 19 tidak muncul lagi.
+- Tidak ada error `blocking-prerender-metadata-*`; satu penanda di layout akar cukup **[belum terverifikasi] terbukti**.
+- `/` dan `/_not-found` berubah dari statis menjadi Partial Prerender (`◐`), karena metadata akar kini menunggu request.
+- Skrip scratchpad `check-pages.mjs` (task 18 dan 19, ditambah `/tidak-ada`) dijalankan lewat `firebase emulators:exec --project demo-kost-umik-susi` terhadap `.next/standalone/server.js` dengan `PUBLIC_BASE_URL=https://kost.example.test`.
+
+| Path | UA browser: status, `og:image` | UA WhatsApp: status, `og:image` di `<head>` |
+| --- | --- | --- |
+| `/` | 200, `https://kost.example.test/opengraph-image?452b0a871becd7b8` | 200, sama |
+| `/tidak-ada` | 404, sama, `noindex` | 404, sama, `noindex` |
+| `/kamar/ZZ-99`, `D-01`, `X-01` | 200 dengan `noindex`, sama | 404, sama, `noindex` |
+| `/kamar/P-01` | 200, `https://kost.example.test/foto/P-01/foto-uji-1/og.jpg` | 200, sama |
+| `/kamar/S-01` (tanpa foto) | 200, `https://kost.example.test/opengraph-image` | 200, sama |
+
+- Untuk UA browser, `og:image` ada di HTML respons tetapi tidak di `<head>`, termasuk di `/`, karena metadata akar kini di-stream. Untuk UA WhatsApp semuanya di `<head>`.
+- Isi halaman, foto, `robots.txt`, `/opengraph-image` (200 `image/png`), dan kamar yang dijadikan draf sama dengan hasil task 19.
+- Tidak ada lagi `localhost` di `og:image`.
+
+Percobaan negatif:
+
+- Baris `metadataBase` dibuang dari `siteMetadata`: 8 test gagal (`sets metadataBase ...` dan `makes the fallback preview image a full URL ...`).
+- Berkas dikembalikan dengan `git checkout -- lib/server/site.ts`. Karena `site.ts` belum di-commit, perintah itu juga membuang `siteMetadata` yang baru ditulis. Perubahan itu saya tulis ulang dengan Edit, sama dengan versi yang dibangun dan diperiksa di atas, lalu `npm run test:all` dijalankan sesudahnya (hasil di atas).
+- Pelajaran: `git checkout --` hanya aman untuk percobaan negatif pada berkas yang perubahannya sudah di-commit.
+
+Catatan:
+
+- Test end-to-end untuk 18.12 ada di task 20 (Playwright).
+- Pesan commit C0a (`047082d`) saya tulis lewat heredoc di shell, padahal aturan teks multi-baris melarangnya. Isinya benar; pesan commit berikutnya ditulis dengan Write ke berkas, lalu `git commit -F`.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

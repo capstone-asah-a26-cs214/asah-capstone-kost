@@ -180,7 +180,8 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
     - wording judul, deskripsi, dan label simulasi **[turunan]**;
     - temuan: `og:image` di `/` dan halaman tidak ditemukan menunjuk `localhost`, karena `metadataBase` belum di-set; dicatat di `design.md` "Risks" untuk spec `public-catalog`;
     - catatan 19-1 sampai 19-a di `docs/testing/project-foundation.md`.
-  - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.8, 18.9_
+  - Tambahan 18 November 2026 (keputusan pemilik repo, 18.12): `metadataBase` dari `PUBLIC_BASE_URL` di layout akar. `npm run test:all` lulus (unit 285, emulator 179); pada build standalone, `og:image` di `/` dan halaman tidak ditemukan berawalan `PUBLIC_BASE_URL`. Catatan "`metadataBase` dari `PUBLIC_BASE_URL`" di `docs/testing/project-foundation.md`.
+  - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.8, 18.9, 18.12_
 
 - [ ] **20. Playwright pada layar 360 px**
   - Konfigurasi Playwright di `web/e2e` terhadap hasil build yang dijalankan bersama emulator.

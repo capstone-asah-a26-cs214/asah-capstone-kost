@@ -1,22 +1,41 @@
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import { connection } from "next/server";
+import { Suspense, type ReactNode } from "react";
+import { getConfig } from "@/lib/server/config";
+import { siteMetadata } from "@/lib/server/site";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Kost Umik Susi",
-  description: "Katalog kamar Kost Umik Susi, Surabaya.",
-};
+// metadataBase comes from PUBLIC_BASE_URL (18.12). connection() makes the
+// configuration be read when a request arrives, not when the build
+// prerenders, so one build follows the value it is started with (2.7).
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  return siteMetadata(getConfig().publicBaseUrl);
+}
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
 };
 
+// With Cache Components, metadata that waits for a request while the rest of
+// a page could be prerendered is an error unless the page says it is dynamic
+// on purpose. This marker renders nothing; inside Suspense it leaves the
+// static shell of every page intact (generate-metadata.md, "With Cache
+// Components").
+async function RequestTime() {
+  await connection();
+  return null;
+}
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
       <body className="min-h-screen bg-white font-sans text-neutral-900 antialiased">
         {children}
+        <Suspense>
+          <RequestTime />
+        </Suspense>
       </body>
     </html>
   );
