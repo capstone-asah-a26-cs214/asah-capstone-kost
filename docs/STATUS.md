@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 18 November 2026 (setelah task 15). Berkas ini dibaca di awal sesi dan diperbarui di
+Diperbarui 18 November 2026 (setelah task 19). Berkas ini dibaca di awal sesi dan diperbarui di
 akhir setiap sesi kerja (`CLAUDE.md`, bagian "Cara bekerja").
 
 ## Ringkasan
@@ -15,8 +15,11 @@ menyimpang dari Project Plan; rinciannya ada di `docs/keputusan.md`, bagian
 Yang sudah ada di repo: kerangka `web`, Vitest, aturan lint batas impor, modul
 `config`, pemeriksaan saat mulai, `GET /health`, konfigurasi emulator,
 security rules tolak-semua, modul `firebase` (Admin SDK), skema Zod kamar, batas
-waktu panggilan Firestore, repository kamar (buat, ubah, baca publik), modul
-`site`, dan adaptor `storage`. Sisanya baru tertulis di dokumen.
+waktu panggilan Firestore dan Cloud Storage, repository kamar (buat, ubah, baca
+publik), modul `site`, adaptor `storage`, modul `photos`, route `/foto/...`,
+halaman `/kamar/{code}` minimal dengan metadata pratinjau, halaman tidak
+ditemukan dan error, gambar pratinjau cadangan, dan `robots.txt`. Sisanya baru
+tertulis di dokumen.
 
 - `web`: Next.js (App Router) dan TypeScript, dirender di server, tanpa Express.
   Terpasang: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3.
@@ -28,7 +31,8 @@ waktu panggilan Firestore, repository kamar (buat, ubah, baca publik), modul
 - `ml`: Python 3.12, FastAPI, scikit-learn, pandas. Belum ada kode.
 - Database: Firestore di `asia-southeast2`.
 - Foto: Cloud Storage, bucket privat, lewat modul adaptor. Olah gambar dengan
-  `sharp`, dipasang di dalam build container.
+  `sharp` 0.35.5, dependensi langsung `web` sejak 18 November 2026; di image
+  dipasang di dalam build container.
 - Login pengelola: Firebase Authentication, lalu cookie sesi httpOnly.
 - Model generatif: Gemini di Vertex AI, hanya dipanggil dari `ml`.
 - Hosting: Cloud Run di `asia-southeast2`, dua layanan: `kost-web` publik dan
@@ -49,10 +53,48 @@ waktu panggilan Firestore, repository kamar (buat, ubah, baca publik), modul
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 15 selesai dan dicentang, dari 59 task. | Requirements, design, dan tasks: ya, 17 November 2026; perubahan batas waktu Firestore dan simpan kamar yang aman diulang ditetapkan pemilik repo 18 November 2026. Kontrak v0.5: ya, 17 November 2026. |
+| `project-foundation` | Implementasi. Task 1 sampai 19 selesai dan dicentang, dari 59 task. | Requirements, design, dan tasks: ya, 17 November 2026; perubahan batas waktu Firestore dan simpan kamar yang aman diulang, serta batas waktu Cloud Storage (5.9), ditetapkan pemilik repo 18 November 2026. Kontrak v0.5: ya, 17 November 2026. |
 | Sebelas spec lain | Belum dibuat. Daftarnya di `CLAUDE.md`, bagian "Daftar spec dan pemilik". | Belum |
 
 ## Pekerjaan terakhir dan langkah berikutnya
+
+Sesi 18 November 2026, bagian keempat: keputusan pemilik repo setelah task 15, lalu task 16 sampai 19. Tidak ada perintah gcloud atau firebase ke proyek sungguhan; emulator hanya dengan `demo-kost-umik-susi`. Rincian di `docs/testing/project-foundation.md`.
+
+| Commit | Isi | `npm run test:all` |
+| --- | --- | --- |
+| `545077d` | Keputusan: empat rincian [turunan] diterima, kriteria 5.9 (batas waktu Storage, T21), `sharp` dependensi langsung, dan dua butir `CLAUDE.md` bagian 2 (teks multi-baris lewat Edit/Write; balas dalam bahasa Indonesia). | Unit 235 (dokumen saja) |
+| `609f1cc` | Batas waktu Storage: `withDeadline` bersama di `deadline.ts`; baca 10 detik, tulis 30 detik, `UPSTREAM_ERROR`. Di emulator: buka 10,0 detik, simpan dan hapus 30,0 detik, port tertutup 10,0 detik. | Lulus: unit 246, emulator 166 |
+| `087b7f6` | `sharp` 0.35.5 sebagai dependensi langsung; satu salinan di `node_modules`. | Lulus: unit 246, emulator 166 |
+| `3202a33` | Task 16: `processPhoto` (orientasi, EXIF dan GPS dibuang, tiga turunan, di memori). | Lulus: unit 259, emulator 166 |
+| `72b2276` | Task 17: route `/foto/...` untuk kamar publik; 404 seragam, 503, 502. | Lulus: unit 259, emulator 179 |
+| `d08865f` | Task 18: halaman `/kamar/{code}` minimal, `not-found`, `error`, `global-error`, `loadPublicRoom`. | Lulus: unit 264, emulator 179 |
+| `cfb22a9` | Task 19: `generateMetadata`, `opengraph-image`, `robots.ts`. | Lulus: unit 273, emulator 179 |
+
+Yang perlu diketahui:
+
+- **Terbukti pada build standalone di laptop** (skrip pemeriksaan terhadap emulator, dua user agent):
+  - `generateMetadata` dengan `cacheComponents` berjalan tanpa error.
+  - Untuk user agent WhatsApp (ada di daftar bot bawaan Next.js 16.4.6), judul, deskripsi, dan `og:*` ada di `<head>`, dan kamar yang tidak ada dijawab 404 dengan `noindex`.
+  - Untuk browser, metadata di-stream ke `<body>`. Halaman tidak ditemukan berstatus 200 + `noindex` dan tampil setelah JavaScript berjalan (sesuai dok Next.js).
+  - Perayap WhatsApp sungguhan tetap di task 23.
+- **Temuan yang mengubah rencana:**
+  - Next.js menjalankan pembacaan Firestore saat prerender URL dan menolak ID acak klien Firestore (`blocking-prerender-random`). `loadPublicRoom` kini memanggil `connection()` lebih dulu.
+  - Di Windows, `.next/standalone` hanya berisi `sharp-win32-x64-0.35.5.node` tanpa DLL libvips, sehingga `sharp` gagal dimuat dan route foto menjawab 500. Route foto kini tidak memuat `sharp` (`photo-files.ts`). Untuk image Linux **[belum terverifikasi]**; diperiksa di task 22.
+  - `load-room.ts` dipindah ke `lib/server/room-page.ts`, karena test 1.2 melarang modul lain di `web/app`.
+- **Temuan yang belum diperbaiki:** `og:image` di `/` dan di halaman tidak ditemukan menunjuk `http://localhost:<port>/opengraph-image`, karena `metadataBase` belum di-set. Halaman kamar publik tidak terkena. Perlu keputusan bersama spec `public-catalog` (`design.md` "Risks").
+- **Percobaan yang gagal atau tidak sah**, dicatat apa adanya:
+  - test Storage tak terjangkau pertama salah sasaran (klien memakai `STORAGE_EMULATOR_HOST` mendahului `apiEndpoint`);
+  - percobaan negatif task 17 pertama tidak menggagalkan test apa pun, sehingga satu test ditambah;
+  - pola `'use cache'` saya sempat menangkap komentar.
+- **Insiden git:** saat membandingkan `npm audit`, `git stash` lalu `git stash pop` meninggalkan index kosong, sedangkan berkas di disk utuh. Diperbaiki dengan `git reset` tanpa `--hard`. Penyebabnya **[belum terverifikasi]**.
+- **`npm audit`:** 21 kerentanan tinggi, semuanya di alat pengembangan (`vite`, `vitest`, `picomatch`, `tinyglobby`, `typescript-eslint`); `--omit=dev`: 0. Tidak diperbaiki.
+- **Rincian baru bertanda [turunan]:**
+  - `Cache-Control` foto publik `public, max-age=31536000, immutable`;
+  - route foto hanya melayani kode dalam bentuk yang disimpan;
+  - foto terdaftar tanpa objek dijawab 404;
+  - berkas rusak bertanda JPEG ditolak `UNSUPPORTED_MEDIA_TYPE`;
+  - wording judul, deskripsi, dan label simulasi (halaman dan pratinjau).
+- **Berikutnya:** task 20 (Playwright pada layar 360 px). Playwright belum terpasang di `web`; pemasangannya menambah dependensi dan mengunduh browser, jadi perlu diminta.
 
 Sesi 18 November 2026, bagian ketiga: task 12 sampai 15, satu commit per task.
 Tidak ada perintah gcloud atau firebase ke proyek sungguhan; emulator hanya
