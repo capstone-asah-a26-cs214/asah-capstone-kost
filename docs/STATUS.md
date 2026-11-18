@@ -80,7 +80,7 @@ Yang perlu diketahui:
 - **Terbukti:** emulator Storage menerima bucket `demo-kost-umik-susi-photos`, dan objek tersimpan di emulator (dibaca lewat JSON API emulator).
 - **Belum ada:** batas waktu sendiri untuk panggilan Storage. Requirements tidak memintanya; 6.21 hanya untuk Firestore. Bila unggah atau route foto (task 16 dan 17) membutuhkannya, perlu diputuskan lebih dulu.
 - **Peringatan Vite `configLoader: native`** tetap muncul dan tidak diperbaiki (keputusan task 11).
-- **Berikutnya:** task 16 (modul `photos`) memakai `sharp`, yang belum terpasang di `web`. Pemasangannya menambah dependensi, jadi perlu diminta. Di container, `sharp` dipasang saat build (`CLAUDE.md` bagian 4).
+- **Berikutnya:** task 16 (modul `photos`) memakai `sharp`. `sharp` 0.35.5 sudah ada di `web/node_modules`, tetapi hanya sebagai dependensi Next.js 16.4.6 (`npm ls sharp`), belum sebagai dependensi langsung di `web/package.json`. Menjadikannya dependensi langsung menambah baris di `package.json`, jadi perlu diminta. Di container, `sharp` dipasang saat build (`CLAUDE.md` bagian 4).
 
 Sesi 18 November 2026, bagian kedua: setup Google Cloud lewat
 `docs/setup-gcp.md`, dimulai dari langkah setelah billing. ID proyek, nomor
