@@ -3,6 +3,7 @@ import "server-only";
 import { applicationDefault, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
 import { FieldValue, getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
+import { getStorage, type Storage } from "firebase-admin/storage";
 import { getConfig } from "./config";
 
 // The only module of the application that imports the Admin SDK (1.6). Other
@@ -29,6 +30,13 @@ export function getDb(): Firestore {
 
 export function getAdminAuth(): Auth {
   return getAuth(getAdminApp());
+}
+
+// Cloud Storage. Only lib/server/storage.ts uses it, which keeps that module
+// the only one that touches the photo bucket (1.6). With
+// FIREBASE_STORAGE_EMULATOR_HOST set, requests go to the Storage emulator.
+export function getAdminStorage(): Storage {
+  return getStorage(getAdminApp());
 }
 
 // Time fields are always filled by the server (5.7).

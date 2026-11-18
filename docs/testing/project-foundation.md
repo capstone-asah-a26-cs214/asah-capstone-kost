@@ -916,3 +916,50 @@ Yang dibuktikan:
 | Kriteria | Keadaan setelah task 14 |
 | --- | --- |
 | 18.11 | Sumber nama terbukti. Pemakaian untuk judul halaman diuji di task 19; untuk `site.name` ke `kost-ml`, di spec `model-service-chatbot`. |
+
+## Task 15 — Adaptor `storage` (18 November 2026)
+
+Berkas:
+- `web/lib/server/firebase.ts`: `getAdminStorage`.
+- `web/lib/server/storage.ts` (baru): `saveObject`, `deleteObject`, `openObjectStream`.
+- `web/tests/emulator/storage.test.ts` (baru).
+- `web/tests/structure.test.ts`: dua test 1.6.
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 15-1 | `firebase emulators:exec ... "vitest run ... storage.test.ts --reporter=verbose"`, enam test pertama | Lulus | 6 lulus. Admin SDK mengikuti `FIREBASE_STORAGE_EMULATOR_HOST`, dan emulator menerima bucket `demo-kost-umik-susi-photos` tanpa dibuat lebih dulu. | Lulus |
+| 15-2 | Sama, setelah test "writes to the Storage emulator" ditambah, percobaan pertama | Lulus | **Tidak sah.** Penambahan lewat `node -e` di shell gagal di tanda kutip dan meninggalkan salinan test yang rusak sintaksnya, sehingga berkas gagal dimuat ("no tests"). Salinan rusak dihapus. | Tidak sah |
+| 15-3 | Sama, setelah perbaikan | Lulus | 7 lulus. Objek yang disimpan terbaca lewat JSON API emulator (`/storage/v1/b/<bucket>/o/<path>`, token admin emulator `owner`) dengan nama, bucket, dan `contentType` yang sama. | Lulus |
+| 15-4 | `npx eslint .` dan `npx tsc --noEmit` | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| 15-5 | `npm run test:all` | Lulus | Kode keluar 0. Unit 10 berkas, 235 test (sebelumnya 233). Emulator 7 berkas, 162 test (sebelumnya 155). | Lulus |
+
+Yang dibuktikan:
+
+- **5.4:**
+  - simpan lalu baca mengembalikan byte, `contentType`, dan ukuran yang sama;
+  - simpan ulang di path yang sama menggantikan isinya;
+  - setelah dihapus, `openObjectStream` mengembalikan `null`;
+  - objek yang tidak pernah ada juga `null`;
+  - menghapus objek yang sudah tidak ada tidak gagal **[turunan]**.
+- **1.6:**
+  - `getAdminStorage` hanya dipakai `lib/server/storage.ts`, selain definisinya di `firebase.ts`;
+  - tidak ada kode aplikasi yang mengimpor `@google-cloud/storage` langsung;
+  - `firebase.ts` tetap satu-satunya pengimpor Admin SDK (test yang sudah ada).
+
+### Percobaan negatif
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 15-a | `openObjectStream` tidak lagi mengubah 404 menjadi `null` | Test "objek tidak ada" gagal | 2 gagal, 5 lulus: "gives null for an object that never existed" dan "deletes an object, after which it cannot be opened". Berkas dikembalikan dari salinan, lalu 15-5 dijalankan. | Lulus |
+
+### Catatan
+
+- Panggilan Storage tidak diberi batas waktu sendiri. Requirements tidak memintanya; 6.21 hanya untuk Firestore. Pengaturan percobaan ulang pustaka dipakai apa adanya. Bila unggah atau route foto (task 16 dan 17) butuh batas waktu, requirements diubah lebih dulu.
+- Test memakai path objek acak per test, jadi emulator Storage tidak dikosongkan di antara test.
+
+| Kriteria | Keadaan setelah task 15 |
+| --- | --- |
+| 1.6 | Terbukti untuk bucket. Bagian Admin SDK sudah terbukti di task 9. |
+| 5.4 | Terbukti untuk Cloud Storage di emulator. Bagian Firestore sudah terbukti di task 9 dan 11. |

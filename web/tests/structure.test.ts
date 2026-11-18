@@ -96,3 +96,27 @@ describe("lib/server/firebase.ts is the only application module using the Admin 
     expect(ADMIN_SDK_IMPORT.test('import { getAuth } from "firebase/auth";')).toBe(false);
   });
 });
+
+describe("lib/server/storage.ts is the only application module touching the bucket (1.6)", () => {
+  const applicationFiles = () =>
+    ["app", "components", "lib"]
+      .flatMap((dir) => listFiles(dir))
+      .concat(["instrumentation.ts", "proxy.ts", "next.config.ts"].filter((file) =>
+        existsSync(path.join(webRoot, file)),
+      ))
+      .filter((file) => /\.(ts|tsx|mts|cts|js|mjs|cjs|jsx)$/.test(file));
+  const read = (file: string) => readFileSync(path.join(webRoot, file), "utf8");
+
+  it("uses getAdminStorage only in lib/server/storage.ts, besides its definition", () => {
+    const using = applicationFiles().filter((file) => /\bgetAdminStorage\b/.test(read(file)));
+    expect(using.sort()).toEqual(["lib/server/firebase.ts", "lib/server/storage.ts"]);
+  });
+
+  it("never imports the Cloud Storage library directly", () => {
+    const STORAGE_IMPORT =
+      /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["']@google-cloud\/storage(?:\/[^"']*)?["']/;
+    expect(STORAGE_IMPORT.test('import { Storage } from "@google-cloud/storage";')).toBe(true);
+    const importing = applicationFiles().filter((file) => STORAGE_IMPORT.test(read(file)));
+    expect(importing).toEqual([]);
+  });
+});

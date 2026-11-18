@@ -131,9 +131,10 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 18 November 2026: `KOST_NAME` dan `getSiteInfo`; `npm run test:all` lulus (unit 233 test, emulator 155 test). Titik peta hanya terisi bila kedua koordinat ada **[turunan]**. Catatan 14-1 sampai 14-a di `docs/testing/project-foundation.md`.
   - _Requirements: 18.11_
 
-- [ ] **15. Adaptor `storage`**
+- [x] **15. Adaptor `storage`**
   - `web/lib/server/storage.ts`: simpan, hapus, dan buka aliran baca pada bucket dari `STORAGE_BUCKET`; satu-satunya modul yang menyentuh bucket.
   - Test terhadap emulator Storage: simpan lalu baca; hapus; objek tidak ada.
+  - Hasil 18 November 2026: `saveObject`, `deleteObject`, dan `openObjectStream` (objek tidak ada menjadi `null`); `getAdminStorage` di `firebase.ts`; `npm run test:all` lulus (unit 235 test, emulator 162 test). Emulator Storage menerima bucket demo, dan objek terbukti tersimpan di emulator. Menghapus objek yang sudah tidak ada bukan error **[turunan]**. Panggilan Storage belum diberi batas waktu, karena tidak diminta requirements. Catatan 15-1 sampai 15-a di `docs/testing/project-foundation.md`.
   - _Requirements: 1.6, 5.4_
 
 - [ ] **16. Modul `photos`: validasi dan olah foto**
