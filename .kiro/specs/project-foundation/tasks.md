@@ -137,10 +137,11 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 18 November 2026: `saveObject`, `deleteObject`, dan `openObjectStream` (objek tidak ada menjadi `null`); `getAdminStorage` di `firebase.ts`; `npm run test:all` lulus (unit 235 test, emulator 162 test). Emulator Storage menerima bucket demo, dan objek terbukti tersimpan di emulator. Menghapus objek yang sudah tidak ada bukan error **[turunan]**. Panggilan Storage belum diberi batas waktu, karena tidak diminta requirements. Catatan 15-1 sampai 15-a di `docs/testing/project-foundation.md`.
   - _Requirements: 1.6, 5.4_
 
-- [ ] **16. Modul `photos`: validasi dan olah foto**
+- [x] **16. Modul `photos`: validasi dan olah foto**
   - `web/lib/server/photos.ts`: mengenali JPEG, PNG, dan WebP dari isi berkas; memeriksa ukuran paling besar 5 MB; memperbaiki orientasi; membuang EXIF; membuat `thumb.webp` (lebar paling besar 480 px), `large.webp` (lebar paling besar 1280 px), dan `og.jpg` (1200 × 630 px). Semuanya di memori. Berkas asli tidak disimpan.
   - Pustaka olah gambar: `sharp` (diterima pemilik repo). Di laptop `sharp` dipasang `npm install` biasa untuk test; untuk image syaratnya ada di task 22.
   - Test: tiga turunan dengan ukuran yang benar; turunan tanpa EXIF dan tanpa lokasi GPS, diuji dengan foto yang dibuat di test dan diberi EXIF GPS buatan (bukan foto nyata); foto berorientasi miring; berkas bukan gambar dan berkas terlalu besar ditolak.
+  - Hasil 18 November 2026: `processPhoto`, `checkPhoto`, `detectPhotoFormat`, `PHOTO_FILES`, dan `photoObjectPath`; `npm run test:all` lulus (unit 259 test, emulator 166 test). Berkas rusak dengan tanda tangan JPEG ditolak `UNSUPPORTED_MEDIA_TYPE` **[turunan]**. Catatan 16-1 sampai 16-b di `docs/testing/project-foundation.md`.
   - _Requirements: 11.10, 11.11_
 
 - [ ] **17. Route `/foto/...` untuk kamar publik**

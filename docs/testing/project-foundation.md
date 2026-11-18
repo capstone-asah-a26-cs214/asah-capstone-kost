@@ -1002,3 +1002,60 @@ Berkas:
 | --- | --- |
 | 5.9 | Terbukti di test unit (fake timers) dan di emulator: tidak menjawab, dan port tertutup. Angka belum diukur di Cloud Run. |
 | 6.21 | Tetap terbukti; pembungkus Firestore kini memakai `withDeadline` bersama. |
+
+`sharp` sebagai dependensi langsung (commit `087b7f6`):
+- `npm install --save-exact sharp@0.35.5` di `web`. `package.json` memuat `"sharp": "0.35.5"`. Di lockfile hanya penanda `optional` / `devOptional` pada `sharp`, `@img/colour`, dan `detect-libc` yang hilang; tidak ada versi yang berubah.
+- `npm ls sharp`: `sharp@0.35.5` langsung, dan `sharp@0.35.5 deduped` di bawah `next@16.4.6`. `find node_modules -path "*/sharp/package.json"` hanya menemukan `node_modules/sharp/package.json`. Glob dari alat Claude tidak menemukan apa pun, kemungkinan karena alat itu melewati `node_modules`; yang dipakai sebagai bukti adalah `find`.
+- `require('sharp').versions`: sharp 0.35.5, libvips 8.18.7.
+- `npm audit`: 21 kerentanan tingkat tinggi, semuanya di rantai alat pengembangan (`vite`, `vitest`, `picomatch`, `tinyglobby`, `typescript-eslint`, `eslint-import-resolver-typescript`). `npm audit --omit=dev`: 0 kerentanan. Tidak diperbaiki di sini, karena `npm audit fix` mengubah dependensi lain.
+- Saat membandingkan audit sebelum dan sesudah, saya menjalankan `git stash` lalu `git stash pop`. Setelahnya index git kosong: semua berkas tercatat terhapus di index dan tidak terlacak di disk, sedangkan isi berkas di disk utuh. Diperbaiki dengan `git reset` tanpa `--hard`, yang hanya membangun ulang index dari HEAD; sesudahnya `git status` hanya menunjukkan `package.json` dan `package-lock.json`. Penyebabnya **[belum terverifikasi]**.
+- `npm run test:all`: kode keluar 0, unit 246, emulator 166.
+
+## Task 16 — Modul `photos`: validasi dan olah foto (18 November 2026)
+
+Berkas: `web/lib/server/photos.ts` dan `web/tests/photos.test.ts` (baru). Semua foto di test dibuat dengan `sharp` di test itu; tidak ada foto nyata, dan posisi GPS-nya buatan.
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 16-1 | `npx vitest run tests/photos.test.ts` | Lulus | 13 lulus. | Lulus |
+| 16-2 | `npx eslint .` dan `npx tsc --noEmit` | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| 16-3 | `npm run test:all` | Lulus | Kode keluar 0. Unit 12 berkas, 259 test (sebelumnya 246). Emulator 8 berkas, 166 test. | Lulus |
+
+Yang dibuktikan:
+
+- **11.10, ukuran turunan:**
+  - JPEG 2000×1500 menghasilkan `thumb.webp` 480×360, `large.webp` 1280×960, dan `og.jpg` 1200×630 (JPEG). Ukuran yang dikembalikan sama dengan turunan besar.
+  - PNG 300×200 tidak diperbesar untuk thumb dan large, tetapi `og.jpg` tetap 1200×630.
+  - JPEG, PNG, dan WebP diterima.
+- **11.10, EXIF dan GPS:**
+  - Foto uji memuat EXIF kamera (`Make` "UjiKamera") dan posisi GPS buatan di IFD3; `metadata().exif` masukan terbukti ada.
+  - Ketiga turunan tidak punya `exif` maupun `orientation`, dan byte-nya tidak memuat `Exif\0\0`, potongan `EXIF`, atau nama kamera.
+- **11.10, orientasi:** JPEG 400×200 dengan orientasi 6 menjadi 200×400, tanpa tag orientasi.
+- **11.3 dan 11.4** (pemeriksaan isi; route unggah menyusul):
+  - Lebih dari 5 MB ditolak `PAYLOAD_TOO_LARGE` sebelum format diperiksa, dengan pesan yang menyebut 5 MB. Tepat 5 MB lolos pemeriksaan ukuran.
+  - Teks, PDF, GIF, dan berkas kosong ditolak `UNSUPPORTED_MEDIA_TYPE` dengan pesan yang menyebut JPEG, PNG, dan WebP.
+  - Berkas rusak yang hanya diawali tanda JPEG juga ditolak, dengan pesan yang sama **[turunan]**.
+- **11.11:**
+  - hasilnya tepat tiga `Buffer`;
+  - `photos.ts` tidak mengimpor `fs`, dan tidak memuat `tmpdir`, `toFile(`, atau `writeFile`;
+  - berkas asli tidak dikembalikan.
+
+### Percobaan negatif
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 16-a | `autoOrient` dilepas | Test orientasi gagal | 1 gagal, 12 lulus: test orientasi. | Lulus |
+| 16-b | `.keepMetadata()` ditambahkan | Test EXIF gagal | 2 gagal, 11 lulus: test EXIF dan GPS, serta test orientasi (tag orientasi ikut tersimpan). Kode dikembalikan, lalu 16-3 dijalankan. | Lulus |
+
+### Catatan
+
+- Kualitas WebP dan JPEG memakai bawaan `sharp`; tidak ada angka baru.
+- Batas piksel masukan memakai bawaan `sharp` (268 402 689 piksel). Apakah 1 GiB memori cukup tetap kriteria 11.21 **[nyata]**.
+- Turunan belum disimpan ke bucket di task ini. Penyimpanan dan entri foto ada di route unggah (spec `room-management`) dan skrip kamar contoh (task 21).
+
+| Kriteria | Keadaan setelah task 16 |
+| --- | --- |
+| 11.10 | Terbukti untuk olah foto: orientasi, EXIF dan GPS dibuang, dan tiga ukuran turunan. Bagian "disimpan ke bucket" menyusul di unggah dan task 21. |
+| 11.11 | Terbukti untuk modul `photos`. |
