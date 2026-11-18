@@ -1438,6 +1438,70 @@ Catatan:
 - Bila skrip gagal setelah kamar dibuat, kamar tetap draf (tidak tampil di katalog). Skrip menyatakan ini dan meminta laporan sebelum dijalankan lagi, karena menghapus kamar tidak termasuk wewenang skrip.
 - Di proyek sungguhan skrip butuh semua variabel wajib `kost-web` di environment dan ADC dengan izin tulis ke Firestore dan bucket foto.
 
+## Task 22 — `web/Dockerfile` (19 November 2026)
+
+Docker tidak terpasang di laptop (keputusan pemilik repo), jadi image tidak dibangun di task ini. Kriteria 20.1 sampai 20.4 dicatat **"diuji lewat Cloud Build saat deploy"**; hasilnya baru ditulis di task 23.
+
+Berkas:
+
+- `web/Dockerfile`, tiga tahap berbasis `node:24.16.0-bookworm-slim` **[turunan]**:
+  - `deps`: `package.json` dan `package-lock.json`, lalu `npm ci`;
+  - `builder`: `node_modules` dari `deps`, `COPY . .` (dibatasi `.dockerignore`), `NEXT_TELEMETRY_DISABLED=1`, `npm run build`;
+  - `runner`:
+    - `NODE_ENV=production`, `HOSTNAME=0.0.0.0`, `PORT=8080` sebagai nilai bawaan (Cloud Run memberi `PORT` sendiri);
+    - `.next/standalone` dan `.next/static` disalin dari `builder`;
+    - `RUN node -e` yang memuat `sharp` dan membuat JPEG 8 × 8;
+    - `USER node`, `CMD ["node", "server.js"]`.
+  - `web/public` belum ada, jadi tidak disalin.
+- `web/.dockerignore`: `node_modules`, `.next`, `.env` dan `.env.*` (kecuali `.env.example`), pola berkas kunci (`*.pem`, `*.key`, `*-key.json`, `service-account*.json`, `credentials*.json`, `application_default_credentials.json`), hasil test, log, dan `.git`.
+- `web/next.config.ts`: `outputFileTracingIncludes: { "/*": ["./node_modules/sharp/**/*", "./node_modules/@img/**/*"] }` **[turunan]**, sesuai keputusan "pastikan `sharp` berjalan di image Linux".
+
+Test otomatis (`tests/dockerfile.test.ts`, 16 test, unit):
+
+- `npm ci` di tahap pertama;
+- tidak ada `COPY` dari konteks yang menyebut `node_modules`;
+- `npm run build` di `builder`;
+- dua `COPY --from=builder` dan `CMD` di tahap akhir, dan `USER node`;
+- `HOSTNAME=0.0.0.0`;
+- pemeriksaan `sharp` sesudah `COPY` terakhir;
+- `public` disalin bila dan hanya bila folder itu ada;
+- tanpa variabel emulator, `GOOGLE_APPLICATION_CREDENTIALS`, pola kunci, atau `COPY` `.env`;
+- tujuh pola di `.dockerignore`;
+- `outputFileTracingIncludes`;
+- `sharp` 0.35.5 dependensi langsung.
+
+Pemeriksaan di laptop:
+
+- **Build tanpa kredensial.** Berkas ADC ada di `%APPDATA%\gcloud` laptop ini. Build dijalankan dengan `APPDATA` dan `CLOUDSDK_CONFIG` ke folder kosong di scratchpad, `GOOGLE_APPLICATION_CREDENTIALS` dikosongkan, dan `METADATA_SERVER_DETECTION=none`. Hasilnya: `next build` kode keluar 0, "Compiled successfully", tanpa peringatan.
+- **`sharp` di standalone.** `.next/standalone/node_modules/@img/sharp-win32-x64/lib` kini memuat `libvips-42.dll`, `libvips-cpp-8.18.7.dll`, dan `sharp-win32-x64-0.35.5.node`. Sebelumnya hanya berkas `.node` (temuan task 18).
+  - `node -e` dari folder `.next/standalone` memuat `./node_modules/sharp` dan membuat JPEG 267 byte (`sharp ok`).
+  - Ukuran yang ikut: `@img` 20 MB, `sharp` 1,1 MB.
+  - Untuk image Linux hal ini **[belum terverifikasi]**. Langkah `RUN node -e ...` di Dockerfile membuat Cloud Build gagal bila `sharp` atau libvips tidak ikut (task 23).
+- `npm run test:all`: kode keluar 0. Unit 16 berkas, 305 test; emulator 12 berkas, 201 test.
+- `npx tsc --noEmit` dan `npx eslint .`: bersih.
+- **`npm run test:e2e`: belum selesai.** Perintah dijalankan di latar belakang. Build dengan `next.config.ts` baru ("Compiled successfully") dan penyalinan `.next/static` selesai. Claude Code lalu menghentikan proses tepat setelah "Running script: playwright test", karena memori sistem laptop hampir habis. Tidak ada hasil test e2e. Aturan Claude Code melarang saya menjalankannya ulang tanpa diminta. Sesudahnya tidak ada proses `java` atau `node` yang tersisa. **Task 22 belum dicentang** sampai `npm run test:e2e` lulus.
+
+Percobaan negatif:
+
+- Baris `node_modules` dihapus dari `.dockerignore`: test "leaves out node_modules" gagal (1 dari 16).
+- Berkas itu belum di-commit, jadi dipulihkan dari salinan di scratchpad dan dicocokkan dengan `diff`.
+
+**Insiden: telemetri Next.js aktif sekali.**
+
+- Pengaturan "telemetri mati" laptop ini tersimpan di bawah `%APPDATA%`. Karena build tanpa kredensial memindahkan `APPDATA` ke folder kosong, Next.js tidak melihat pengaturan itu.
+- Next.js mencetak "Attention: Next.js now collects completely anonymous telemetry regarding usage." dan menulis `nextjs-nodejs/Config/config.json` (ID anonim) di folder kosong itu.
+- Data anonim penggunaan build itu mungkin terkirim; ini tidak bisa dibatalkan. Pengaturan di `APPDATA` asli tidak berubah.
+- Build berikutnya dengan `APPDATA` yang dipindah harus memakai `NEXT_TELEMETRY_DISABLED=1`. Dockerfile sudah memasangnya.
+
+Catatan untuk task 23:
+
+- `gcloud run deploy --source web` (atau `gcloud builds submit`) mengunggah folder sumber dengan aturan `.gcloudignore`, atau `.gitignore` bila berkas itu tidak ada. Perilaku pastinya untuk repo ini **[belum terverifikasi]**. `.dockerignore` tetap membatasi isi build.
+- Bukti 20.1 sampai 20.4 dari Cloud Build:
+  - build selesai, termasuk baris `sharp ok`;
+  - `GET /health` menjawab dari luar pada `PORT` dari Cloud Run;
+  - berkas statis tersaji;
+  - image tanpa `.env`.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

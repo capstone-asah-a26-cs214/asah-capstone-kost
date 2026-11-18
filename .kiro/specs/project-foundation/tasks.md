@@ -220,6 +220,13 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Docker lokal tidak dipasang, jadi image tidak dibangun di task ini. Kriteria di bawah dicatat "diuji lewat Cloud Build saat deploy"; hasilnya ditulis di task 23, setelah deploy benar-benar dijalankan.
   - Bukti di task ini: test statis atas isi `Dockerfile` dan `.dockerignore` (tidak ada `COPY` atas `node_modules`; `node_modules` dan `.env` dikecualikan), dan `npm run build` standalone di laptop selesai tanpa kredensial.
   - Task dicentang setelah bukti di atas lulus. Kriteria 20.1 sampai 20.4 baru dinyatakan terbukti setelah task 23.
+  - Keadaan 19 November 2026 (**belum dicentang**):
+    - `web/Dockerfile`, `web/.dockerignore`, `outputFileTracingIncludes` untuk `sharp` dan `@img`, `tests/dockerfile.test.ts` (16 test);
+    - `npm run test:all` lulus (unit 305, emulator 201); build tanpa kredensial lulus;
+    - DLL libvips kini ikut ke `.next/standalone`, dan `sharp` jalan dari sana di Windows;
+    - `npm run test:e2e` dihentikan Claude Code karena memori laptop hampir habis, sebelum test pertama; belum diulang;
+    - insiden: build tanpa kredensial sekali berjalan dengan telemetri Next.js aktif;
+    - catatan task 22 di `docs/testing/project-foundation.md`.
   - _Requirements: 20.1, 20.2, 20.3, 20.4_
 
 ## B. Uji nyata

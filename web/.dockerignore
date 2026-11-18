@@ -1,0 +1,25 @@
+# Never sent to the image build (design.md, "Dasar deploy").
+
+# Dependencies and build output from a developer machine. The image installs
+# its own with npm ci and builds inside the container.
+node_modules
+.next
+
+# Environment files and anything that looks like a key.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*-key.json
+service-account*.json
+credentials*.json
+application_default_credentials.json
+
+# Test results, logs, and caches.
+test-results
+playwright-report
+blob-report
+*.log
+*.tsbuildinfo
+.git
