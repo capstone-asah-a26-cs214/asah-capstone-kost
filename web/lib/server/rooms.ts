@@ -2,14 +2,16 @@ import "server-only";
 
 import { toFieldErrors } from "@/lib/schemas/errors";
 import {
+  type HouseLocation,
   ROOM_CONTENT_FIELDS,
   roomCodeSchema,
   roomCreateSchema,
   roomStateSchema,
   roomUpdateSchema,
+  type RoomStatus,
 } from "@/lib/schemas/room";
 import { AppError, isFirestoreAlreadyExists } from "./errors";
-import { getDb, serverTimestamp } from "./firebase";
+import { getDb, serverTimestamp, Timestamp } from "./firebase";
 import { firestoreRead, firestoreWrite } from "./firestore-call";
 
 // The room repository. It is the only code that writes `rooms/{code}`, and it
@@ -123,4 +125,98 @@ export async function updateRoom(code: unknown, patch: unknown): Promise<void> {
       transaction.update(ref, { ...changes, updatedAt: serverTimestamp() });
     }),
   );
+}
+
+// The public shape of a room (design.md, "Bentuk publik kamar"). It is built
+// from an allow-list, so a field added to the room document later stays out
+// until it is added here (7.2). createRequestId is never part of it (7.12).
+export type PublicRoomPhoto = {
+  id: string;
+  altText: string | null;
+  width: number;
+  height: number;
+};
+
+export type PublicRoom = {
+  code: string;
+  name: string | null;
+  roomType: string;
+  monthlyPrice: number | null;
+  facilities: string[];
+  houseLocation: HouseLocation;
+  hasAc: boolean;
+  status: RoomStatus;
+  // ISO 8601 in UTC, as in docs/api-contract.md section 1 [turunan].
+  statusUpdatedAt: string | null;
+  photos: PublicRoomPhoto[];
+  isDataSimulated: boolean;
+  isStatusSimulated: boolean;
+};
+
+type RoomData = Record<string, unknown>;
+
+// A public room is active and verified. Drafts and inactive rooms never leave
+// the repository through the public functions (7.1).
+function isPublicRoom(data: RoomData): boolean {
+  return data.isActive === true && data.verificationStatus === "verified";
+}
+
+function toIsoString(value: unknown): string | null {
+  return value instanceof Timestamp ? value.toDate().toISOString() : null;
+}
+
+function toPublicPhoto(value: unknown): PublicRoomPhoto {
+  const photo = (typeof value === "object" && value !== null ? value : {}) as RoomData;
+  return {
+    id: photo.id as string,
+    altText: (photo.altText as string | null | undefined) ?? null,
+    width: photo.width as number,
+    height: photo.height as number,
+  };
+}
+
+function toPublicRoom(code: string, data: RoomData): PublicRoom {
+  return {
+    code,
+    name: (data.name as string | null | undefined) ?? null,
+    roomType: data.roomType as string,
+    monthlyPrice: (data.monthlyPrice as number | null | undefined) ?? null,
+    facilities: Array.isArray(data.facilities) ? [...(data.facilities as string[])] : [],
+    houseLocation: data.houseLocation as HouseLocation,
+    hasAc: data.hasAc === true,
+    // An unconfirmed room stays unconfirmed and is never shown as available
+    // (7.4).
+    status: data.status as RoomStatus,
+    statusUpdatedAt: toIsoString(data.statusUpdatedAt),
+    photos: Array.isArray(data.photos) ? data.photos.map(toPublicPhoto) : [],
+    // Simulated data and simulated status are marked separately (7.5).
+    isDataSimulated: data.dataSource === "simulated",
+    isStatusSimulated: data.statusSource === "simulated",
+  };
+}
+
+// One public room, or null. An unknown code, a draft, and an inactive room
+// give the same null, so the answer does not tell them apart (7.3). A code
+// that does not fit the pattern cannot exist and is not looked up.
+export async function getPublicRoom(code: unknown): Promise<PublicRoom | null> {
+  const parsed = roomCodeSchema.safeParse(code);
+  if (!parsed.success) return null;
+  const ref = roomRef(parsed.data);
+  const snapshot = await firestoreRead(() => ref.get());
+  const data = snapshot.data();
+  if (!snapshot.exists || !data || !isPublicRoom(data)) return null;
+  return toPublicRoom(snapshot.id, data);
+}
+
+// Every public room, ordered by code [turunan]. The whole collection is read
+// once and filtered on the server (design.md, "Cara baca"). No public room
+// gives an empty list (7.6); Firestore out of reach fails with
+// SERVICE_UNAVAILABLE instead of looking like an empty catalog (7.8).
+export async function listPublicRooms(): Promise<PublicRoom[]> {
+  const collection = getDb().collection(ROOMS_COLLECTION);
+  const snapshot = await firestoreRead(() => collection.get());
+  return snapshot.docs
+    .filter((doc) => isPublicRoom(doc.data()))
+    .map((doc) => toPublicRoom(doc.id, doc.data()))
+    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
 }

@@ -8,7 +8,7 @@ import {
   FIRESTORE_READ_TIMEOUT_MS,
   FIRESTORE_WRITE_TIMEOUT_MS,
 } from "@/lib/server/firestore-call";
-import { createRoom, updateRoom } from "@/lib/server/rooms";
+import { createRoom, getPublicRoom, listPublicRooms, updateRoom } from "@/lib/server/rooms";
 import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID } from "./helpers";
 
 // Requirements 6.18 and 6.21: when Firestore cannot be reached, the repository
@@ -139,5 +139,31 @@ describe("updateRoom when Firestore cannot be reached (6.21)", () => {
     expect(error.code).toBe("SERVICE_UNAVAILABLE");
     expect(error.message).toBe(FIRESTORE_UNAVAILABLE_MESSAGE);
     expect((await getReachableDb().doc("rooms/U-01").get()).exists).toBe(false);
+  });
+});
+
+describe("public reads when Firestore cannot be reached (7.8, 6.21)", () => {
+  it("fails getPublicRoom with SERVICE_UNAVAILABLE at the read deadline", async () => {
+    const { result, seconds } = await timed(getPublicRoom("U-01"));
+    console.info(`getPublicRoom against a closed port failed after ${seconds.toFixed(1)} s`);
+    expect(result.status).toBe("rejected");
+    expect((result as PromiseRejectedResult).reason).toMatchObject({
+      code: "SERVICE_UNAVAILABLE",
+      message: FIRESTORE_UNAVAILABLE_MESSAGE,
+    });
+    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_READ_TIMEOUT_MS / 1000 - 0.1);
+    expect(seconds).toBeLessThan(FIRESTORE_READ_TIMEOUT_MS / 1000 + 5);
+  });
+
+  it("fails listPublicRooms with SERVICE_UNAVAILABLE instead of an empty list", async () => {
+    const { result, seconds } = await timed(listPublicRooms());
+    console.info(`listPublicRooms against a closed port failed after ${seconds.toFixed(1)} s`);
+    expect(result.status).toBe("rejected");
+    expect((result as PromiseRejectedResult).reason).toMatchObject({
+      code: "SERVICE_UNAVAILABLE",
+      message: FIRESTORE_UNAVAILABLE_MESSAGE,
+    });
+    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_READ_TIMEOUT_MS / 1000 - 0.1);
+    expect(seconds).toBeLessThan(FIRESTORE_READ_TIMEOUT_MS / 1000 + 5);
   });
 });

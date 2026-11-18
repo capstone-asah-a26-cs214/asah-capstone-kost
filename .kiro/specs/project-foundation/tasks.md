@@ -118,10 +118,11 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Hasil 18 November 2026: `updateRoom` di `rooms.ts`; `npm run test:all` lulus (unit 227 test, emulator 143 test); `updateRoom` ke port tertutup gagal `SERVICE_UNAVAILABLE` setelah 15,0 detik. Test statis 6.21 disesuaikan untuk panggilan di dalam `runTransaction`. Catatan 12-1 sampai 12-a di `docs/testing/project-foundation.md`.
   - _Requirements: 6.10, 6.14, 6.17, 6.19_
 
-- [ ] **13. Fungsi baca publik**
+- [x] **13. Fungsi baca publik**
   - `getPublicRoom` dan `listPublicRooms`: hanya kamar aktif dan `verified`; objek disusun dari daftar izin di `design.md` bagian "Bentuk publik kamar", ditambah `isDataSimulated` dan `isStatusSimulated`.
   - Pembacaan dibungkus `firestoreRead` (6.21).
   - Test terhadap emulator: draf dan tidak aktif tidak ikut; field di luar daftar izin tidak ikut, termasuk `createRequestId` (7.12) dan field tambahan yang sengaja ditulis ke dokumen; kode tidak dikenal, draf, dan tidak aktif menghasilkan "tidak ada" yang sama; `unconfirmed` tetap `unconfirmed`; daftar kosong bukan error; Firestore tidak terjangkau menjadi `SERVICE_UNAVAILABLE`.
+  - Hasil 18 November 2026: `getPublicRoom` dan `listPublicRooms` di `rooms.ts`; `npm run test:all` lulus (unit 227 test, emulator 155 test); keduanya ke port tertutup gagal `SERVICE_UNAVAILABLE` setelah 10,0 detik. `statusUpdatedAt` dikembalikan sebagai string ISO 8601 UTC dan daftar diurutkan menurut kode, keduanya **[turunan]** di `design.md`. Catatan 13-1 sampai 13-a di `docs/testing/project-foundation.md`.
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.8, 7.12_
 
 - [ ] **14. Modul `site`**

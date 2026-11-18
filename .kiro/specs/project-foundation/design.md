@@ -633,6 +633,8 @@ Daftar izin **[turunan]**:
 
 Yang tidak ikut: `dataSource`, `statusSource`, `verificationStatus`, `isActive`, `createRequestId`, `createdAt`, `updatedAt`, dan `createdAt` tiap foto.
 
+`statusUpdatedAt` dikembalikan sebagai string ISO 8601 dalam UTC, mengikuti aturan waktu di `docs/api-contract.md` bagian 1, supaya objek ini aman dikirim ke komponen klien **[turunan]**. Daftar publik diurutkan menurut kode kamar, supaya urutannya tetap **[turunan]**.
+
 Daftar ini saya susun dari field yang dikirim ke `kost-ml` di kontrak 4.4, ditambah foto dan penanda simulasi data. Layar katalog belum dirancang. Bila spec `public-catalog` butuh field lain, daftar ini diubah lebih dulu.
 
 ### Security rules

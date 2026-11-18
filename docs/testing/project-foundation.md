@@ -840,3 +840,47 @@ Yang dibuktikan `rooms-update.test.ts` (13 test):
 | --- | --- |
 | 6.10, 6.11, 6.14, 6.17, 6.19 | Terbukti di emulator untuk ubah data kamar. |
 | 6.21 | Terbukti juga untuk `updateRoom`. |
+
+## Task 13 — Fungsi baca publik (18 November 2026)
+
+Berkas:
+- `web/lib/server/rooms.ts`: `getPublicRoom`, `listPublicRooms`, tipe `PublicRoom`.
+- `web/tests/emulator/rooms-public.test.ts` (baru).
+- `web/tests/emulator/rooms-unreachable.test.ts`: dua kasus baca publik.
+- `design.md`, bagian "Bentuk publik kamar": `statusUpdatedAt` sebagai string ISO 8601 UTC, dan daftar diurutkan menurut kode. Keduanya **[turunan]**.
+
+### Test otomatis
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 13-1 | `npm run test:all` | Lulus | Kode keluar 0. Unit 9 berkas, 227 test. Emulator 6 berkas, 155 test (sebelumnya 143). | Lulus |
+| 13-2 | `firebase emulators:exec ... "vitest run ... rooms-unreachable.test.ts --reporter=verbose"` | Baca publik ke port tertutup gagal di batas waktu baca | 6 lulus. `getPublicRoom` gagal `SERVICE_UNAVAILABLE` setelah 10 016 ms, `listPublicRooms` setelah 10 020 ms. | Lulus |
+| 13-3 | `npx eslint .` dan `npx tsc --noEmit` | Tanpa pelanggaran | Kode keluar 0. | Lulus |
+| 13-4 | `npm run test:all`, setelah percobaan negatif dikembalikan | Lulus | Kode keluar 0. Unit 227, emulator 155. | Lulus |
+
+Yang dibuktikan `rooms-public.test.ts` (10 test):
+
+- **7.1:** dari empat kamar (publik, draf, `verified` tetapi tidak aktif, draf tanpa harga), hanya kamar publik yang terdaftar.
+- **7.3:** kode tidak dikenal, draf, kamar tidak aktif, teks yang bukan kode, dan `undefined` semuanya menghasilkan `null` yang sama. `" a-01 "` menemukan `A-01`.
+- **7.2:** kunci objek sama persis dengan daftar izin di design, walaupun dokumen memuat field tambahan `secretNote`, dan foto memuat `createdAt` serta field lain. Foto hanya membawa `id`, `altText`, `width`, dan `height`. `getPublicRoom` dan `listPublicRooms` memberi objek yang sama.
+- **7.12:** `createRequestId` ada di dokumen, tetapi tidak ada di objek publik, termasuk di bentuk JSON-nya.
+- **7.4:** kamar `unconfirmed` tetap `unconfirmed`.
+- **7.5:** empat kombinasi `dataSource` dan `statusSource` menghasilkan `isDataSimulated` dan `isStatusSimulated` yang benar dan terpisah.
+- **7.6:** koleksi kosong, dan koleksi yang hanya berisi draf atau kamar tidak aktif, keduanya menghasilkan `[]`.
+- Daftar diurutkan menurut kode: A-09, A-10, B-01, C-02.
+
+### Percobaan negatif
+
+| No | Percobaan | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 13-a | Penyaringan `verificationStatus === "verified"` dihapus | Test 7.1 gagal | 3 gagal, 7 lulus: test 7.1, test "null yang sama" (7.3), dan test daftar kosong saat semua kamar draf atau tidak aktif. Kode dikembalikan, lalu 13-4 dijalankan. | Lulus |
+
+### Catatan
+
+- Fungsi baca publik tidak memvalidasi isi dokumen. Dokumen hanya ditulis repository, yang selalu memvalidasi. Field yang hilang tidak diisi nilai bawaan, kecuali `name`, `monthlyPrice`, dan `altText` (null), serta `facilities` dan `photos` (daftar kosong).
+- Field `statusUpdatedAt` yang bukan `Timestamp` menjadi `null`.
+
+| Kriteria | Keadaan setelah task 13 |
+| --- | --- |
+| 7.1 sampai 7.6, 7.12 | Terbukti di emulator. |
+| 7.8, 6.21 | Terbukti untuk `getPublicRoom` dan `listPublicRooms` di emulator dengan port tertutup. |
