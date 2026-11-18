@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 18 November 2026 (setelah task 11 dan setup Google Cloud). Berkas ini dibaca di awal sesi dan diperbarui di
+Diperbarui 18 November 2026 (setelah task 15). Berkas ini dibaca di awal sesi dan diperbarui di
 akhir setiap sesi kerja (`CLAUDE.md`, bagian "Cara bekerja").
 
 ## Ringkasan
@@ -15,8 +15,8 @@ menyimpang dari Project Plan; rinciannya ada di `docs/keputusan.md`, bagian
 Yang sudah ada di repo: kerangka `web`, Vitest, aturan lint batas impor, modul
 `config`, pemeriksaan saat mulai, `GET /health`, konfigurasi emulator,
 security rules tolak-semua, modul `firebase` (Admin SDK), skema Zod kamar, batas
-waktu panggilan Firestore, dan fungsi buat kamar di repository. Sisanya baru
-tertulis di dokumen.
+waktu panggilan Firestore, repository kamar (buat, ubah, baca publik), modul
+`site`, dan adaptor `storage`. Sisanya baru tertulis di dokumen.
 
 - `web`: Next.js (App Router) dan TypeScript, dirender di server, tanpa Express.
   Terpasang: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3.
@@ -49,10 +49,38 @@ tertulis di dokumen.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 11 selesai dan dicentang, dari 59 task. | Requirements, design, dan tasks: ya, 17 November 2026; perubahan batas waktu Firestore dan simpan kamar yang aman diulang ditetapkan pemilik repo 18 November 2026. Kontrak v0.5: ya, 17 November 2026. |
+| `project-foundation` | Implementasi. Task 1 sampai 15 selesai dan dicentang, dari 59 task. | Requirements, design, dan tasks: ya, 17 November 2026; perubahan batas waktu Firestore dan simpan kamar yang aman diulang ditetapkan pemilik repo 18 November 2026. Kontrak v0.5: ya, 17 November 2026. |
 | Sebelas spec lain | Belum dibuat. Daftarnya di `CLAUDE.md`, bagian "Daftar spec dan pemilik". | Belum |
 
 ## Pekerjaan terakhir dan langkah berikutnya
+
+Sesi 18 November 2026, bagian ketiga: task 12 sampai 15, satu commit per task.
+Tidak ada perintah gcloud atau firebase ke proyek sungguhan; emulator hanya
+dengan `demo-kost-umik-susi`. Rincian tiap task ada di
+`docs/testing/project-foundation.md`.
+
+| Task | Commit | Isi | `npm run test:all` |
+| --- | --- | --- | --- |
+| 12 | `70af7e0` | `updateRoom`: transaksi di dalam `firestoreWrite`; aturan harga untuk `verified`; `NOT_FOUND` tanpa membuat dokumen; `statusUpdatedAt` tidak disentuh. Ke port tertutup gagal `SERVICE_UNAVAILABLE` setelah 15,0 detik. | Lulus: unit 227, emulator 143 |
+| 13 | `d320776` | `getPublicRoom` dan `listPublicRooms` dari daftar izin, tanpa `createRequestId`. Ke port tertutup gagal setelah 10,0 detik. | Lulus: unit 227, emulator 155 |
+| 14 | `c61cdda` | `site.ts`: `KOST_NAME` sebagai konstanta; `getSiteInfo` dari config. | Lulus: unit 233, emulator 155 |
+| 15 | `ee16499` | `storage.ts`: simpan, hapus, buka aliran baca; `getAdminStorage` di `firebase.ts`. | Lulus: unit 235, emulator 162 |
+
+Yang perlu diketahui:
+
+- **Percobaan yang gagal atau tidak sah**, dicatat apa adanya:
+  - Task 12, jalan pertama: test statis 6.21 dari task 11 menolak `transaction.get` dan `transaction.update`, karena keduanya lebih dari 80 karakter dari `firestoreWrite(`. Test itu disesuaikan: panggilan pada `transaction` hanya diterima di dalam `runTransaction(`, yang sendiri wajib dibungkus.
+  - Task 12, jalan kedua: harapan test saya terlalu sempit terhadap pesan skema task 10. Skemanya tidak diubah.
+  - Task 15: satu jalan tidak sah, karena perintah shell saya meninggalkan salinan test yang rusak.
+  - Saat menulis berkas ini, satu perintah `node -e` saya gagal karena backtick di dalamnya dijalankan bash sebagai substitusi perintah. Akibatnya `npm run test:all` sempat jalan di root repo dan gagal karena tidak ada `package.json`; potongan lain tidak dikenal sebagai perintah. Tidak ada berkas yang berubah (`git status` bersih), dan berkas ini lalu ditulis dengan alat Edit.
+- **Rincian baru bertanda [turunan]:**
+  - `statusUpdatedAt` publik berupa string ISO 8601 UTC, dan daftar publik diurutkan menurut kode (`design.md`, "Bentuk publik kamar");
+  - titik peta hanya terisi bila kedua koordinat ada;
+  - menghapus objek Storage yang sudah tidak ada bukan error.
+- **Terbukti:** emulator Storage menerima bucket `demo-kost-umik-susi-photos`, dan objek tersimpan di emulator (dibaca lewat JSON API emulator).
+- **Belum ada:** batas waktu sendiri untuk panggilan Storage. Requirements tidak memintanya; 6.21 hanya untuk Firestore. Bila unggah atau route foto (task 16 dan 17) membutuhkannya, perlu diputuskan lebih dulu.
+- **Peringatan Vite `configLoader: native`** tetap muncul dan tidak diperbaiki (keputusan task 11).
+- **Berikutnya:** task 16 (modul `photos`) memakai `sharp`, yang belum terpasang di `web`. Pemasangannya menambah dependensi, jadi perlu diminta. Di container, `sharp` dipasang saat build (`CLAUDE.md` bagian 4).
 
 Sesi 18 November 2026, bagian kedua: setup Google Cloud lewat
 `docs/setup-gcp.md`, dimulai dari langkah setelah billing. ID proyek, nomor
