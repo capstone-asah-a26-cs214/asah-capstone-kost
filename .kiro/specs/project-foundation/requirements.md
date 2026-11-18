@@ -1,6 +1,6 @@
 # Requirements — project-foundation
 
-> **Status:** ditulis ulang 16 November 2026 dari `design.md` yang disetujui pada tanggal yang sama. Kelima belas selisih dengan design sudah diputuskan pemilik repo pada 16 November 2026 dan diterapkan di berkas ini dan di `design.md`. Pada 17 November 2026 pemilik repo mengubah letak dan isi uji nyata serta cara membuktikan kriteria container (Requirement 3, 18, 20, dan 22); rinciannya ada di bagian "Perubahan 17 November 2026". Berkas ini disetujui pemilik repo pada 17 November 2026, termasuk perubahan itu. Versi lama untuk stack React, Express, dan PostgreSQL di Supabase ada di commit `9d41b0b`.
+> **Status:** ditulis ulang 16 November 2026 dari `design.md` yang disetujui pada tanggal yang sama. Kelima belas selisih dengan design sudah diputuskan pemilik repo pada 16 November 2026 dan diterapkan di berkas ini dan di `design.md`. Pada 17 November 2026 pemilik repo mengubah letak dan isi uji nyata serta cara membuktikan kriteria container (Requirement 3, 18, 20, dan 22); rinciannya ada di bagian "Perubahan 17 November 2026". Berkas ini disetujui pemilik repo pada 17 November 2026, termasuk perubahan itu. Pada 18 November 2026 pemilik repo menambah batas waktu Firestore dan simpan kamar baru yang aman diulang (Requirement 6 dan 7.12); rinciannya ada di bagian "Perubahan 18 November 2026". Versi lama untuk stack React, Express, dan PostgreSQL di Supabase ada di commit `9d41b0b`.
 >
 > **Catatan urutan:** atas permintaan pemilik repo, design ditulis dan disetujui lebih dulu. Berkas ini menurunkan kriteria dari design itu. Rincian yang saya butuhkan supaya kriteria bisa diuji tetapi tidak ada di design diajukan sebagai selisih, lalu diputuskan pemilik repo. Hasilnya ada di bagian "Keputusan atas selisih dengan design".
 >
@@ -144,11 +144,11 @@ Kondisi lulus dari Project Plan: baris "Pengelolaan data dan foto kamar" (menola
 
 Acceptance criteria:
 
-- **6.1** WHEN repository menerima data kamar baru yang sah, THE repository SHALL menulis dokumen `rooms/{code}` dengan `create()`, dengan `status` bernilai `unconfirmed`, `verificationStatus` bernilai `draft`, `isActive` bernilai `true`, `photos` kosong, serta `createdAt`, `updatedAt`, dan `statusUpdatedAt` berisi waktu server.
+- **6.1** WHEN repository menerima data kamar baru yang sah, THE repository SHALL menulis dokumen `rooms/{code}` dengan `create()`, dengan `status` bernilai `unconfirmed`, `verificationStatus` bernilai `draft`, `isActive` bernilai `true`, `photos` kosong, `createRequestId` berisi ID permintaan dari form tambah kamar, serta `createdAt`, `updatedAt`, dan `statusUpdatedAt` berisi waktu server.
 - **6.2** WHEN sebuah kode kamar diterima, THE repository SHALL membuang spasi tepi dan menjadikan hurufnya besar sebelum memakainya sebagai ID dokumen.
 - **6.3** IF kode kamar setelah dirapikan tidak berupa 1 sampai 20 karakter huruf, angka, dan tanda hubung, THEN THE repository SHALL menolaknya dengan `VALIDATION_ERROR` pada kolom kode.
-- **6.4** IF kode kamar setelah dirapikan sudah dipakai, THEN THE repository SHALL menolak dengan `DUPLICATE_ROOM_CODE` dan pesan yang menyebut kode itu, dan kamar yang sudah ada SHALL tidak berubah.
-- **6.5** WHEN dua permintaan buat dengan kode yang sama setelah dirapikan tiba bersamaan, THE repository SHALL menghasilkan tepat satu kamar, dan permintaan yang lain SHALL gagal dengan `DUPLICATE_ROOM_CODE`.
+- **6.4** IF kode kamar setelah dirapikan sudah dipakai kamar yang dibuat dengan ID permintaan lain atau tanpa ID permintaan, THEN THE repository SHALL menolak dengan `DUPLICATE_ROOM_CODE` dan pesan yang menyebut kode itu, dan kamar yang sudah ada SHALL tidak berubah.
+- **6.5** WHEN dua permintaan buat dengan kode yang sama setelah dirapikan dan ID permintaan yang berbeda tiba bersamaan, THE repository SHALL menghasilkan tepat satu kamar, dan permintaan yang lain SHALL gagal dengan `DUPLICATE_ROOM_CODE`.
 - **6.6** WHEN dua kamar disimpan dengan `roomType` yang sama dan kode yang berbeda, THE repository SHALL menerima keduanya.
 - **6.7** IF `monthlyPrice` negatif atau bukan bilangan bulat, THEN THE repository SHALL menolak dengan `VALIDATION_ERROR` pada kolom harga.
 - **6.8** IF `roomType`, `houseLocation`, `hasAc`, `statusSource`, atau `dataSource` tidak diisi, atau `roomType` berisi teks kosong, THEN THE repository SHALL menolak dengan `VALIDATION_ERROR` dan satu entri `details` untuk tiap kolom, masing-masing dengan pesan yang menjelaskan apa yang harus diperbaiki.
@@ -161,9 +161,13 @@ Acceptance criteria:
 - **6.15** THE repository SHALL tidak menyediakan operasi yang mengubah kode kamar atau menghapus dokumen kamar.
 - **6.16** WHEN sebuah kamar dinonaktifkan, THE repository SHALL mengisi `isActive` dengan `false` dan mempertahankan dokumennya.
 - **6.17** IF permintaan ubah merujuk kode yang tidak ada, THEN THE repository SHALL menjawab `NOT_FOUND` dan tidak membuat dokumen baru.
-- **6.18** IF Firestore tidak terjangkau, THEN THE repository SHALL gagal dengan `SERVICE_UNAVAILABLE` dan tidak melaporkan berhasil.
+- **6.18** IF Firestore tidak terjangkau atau tidak menjawab dalam batas waktu 6.21, THEN THE repository SHALL gagal dengan `SERVICE_UNAVAILABLE` dan pesan yang menyarankan mencoba lagi, dan tidak melaporkan berhasil. (Keputusan pemilik repo, 18 November 2026)
 - **6.19** THE repository SHALL memvalidasi setiap penulisan dengan skema Zod dari `web/lib/schemas`, yaitu skema yang sama dengan yang dipakai form.
 - **6.20** THE skema, kode, test, dan data contoh SHALL tidak memakai Rp600 ribu sebagai nilai bawaan atau harga contoh.
+- **6.21** THE repository SHALL membungkus setiap panggilan Firestore dengan batas waktu sendiri: 10 detik untuk baca dan 15 detik untuk tulis, termasuk transaksi. Pengaturan percobaan ulang pustaka Firestore SHALL tidak diubah. Kedua angka **[turunan]** dan disetel ulang setelah ada pengukuran di Cloud Run. (Keputusan pemilik repo, 18 November 2026)
+- **6.22** WHEN permintaan buat kamar membawa kode yang sudah dipakai dan ID permintaan yang sama dengan `createRequestId` kamar itu, THE repository SHALL menjawab berhasil tanpa mengubah kamar itu, sehingga simpan kamar baru aman diulang. (Keputusan pemilik repo, 18 November 2026)
+- **6.23** IF permintaan buat kamar tidak membawa ID permintaan berupa UUID versi 4, THEN THE repository SHALL menolak dengan `VALIDATION_ERROR` pada kolom `requestId`.
+- **6.24** **[layar: `room-management`]** WHEN form tambah kamar dibuka, THE form SHALL membuat satu ID permintaan acak berupa UUID versi 4 dan mengirimnya bersama data setiap kali form itu disimpan. (Keputusan pemilik repo, 18 November 2026)
 
 ## Requirement 7 — Pembacaan publik dan sumber data bersama
 
@@ -184,6 +188,7 @@ Acceptance criteria:
 - **7.9** **[layar: `public-catalog`, `room-dashboard`]** IF fungsi baca gagal, THEN THE halaman SHALL menampilkan status gagal dengan pesan yang jelas.
 - **7.10** THE ringkasan dashboard SHALL memuat jumlah kamar aktif yang masih draf sebagai angka terpisah, sehingga jumlah total dikurangi jumlah draf sama dengan jumlah kamar yang dikembalikan `listPublicRooms` dari isi koleksi yang sama. (Keputusan 6)
 - **7.11** **[layar: `room-dashboard`]** THE dashboard SHALL menampilkan jumlah kamar draf sebagai angka terpisah dari jumlah total. (Keputusan 6)
+- **7.12** THE fungsi baca publik SHALL tidak pernah mengembalikan `createRequestId`; field itu khusus pengelola. (Keputusan pemilik repo, 18 November 2026)
 
 ## Requirement 8 — Sesi pengelola
 
@@ -540,8 +545,8 @@ Sifat di `design.md` bagian "Correctness Properties" ke kriteria:
 | --- | --- |
 | P1 Batas server | 1.3, 1.4, 1.5, 1.6, 1.7, 1.12 |
 | P2 Akses pengelola | 8.5, 8.9, 9.3, 9.4, 9.5, 9.10, 9.11, 9.13, 9.14, 9.15, 9.16 |
-| P3 Pembacaan publik | 7.1, 7.2, 7.3 |
-| P4 Keunikan kode | 6.2, 6.4, 6.5 |
+| P3 Pembacaan publik | 7.1, 7.2, 7.3, 7.12 |
+| P4 Keunikan kode | 6.2, 6.4, 6.5, 6.22 |
 | P5 Validasi sebelum tulis | 6.7, 6.9, 6.10, 6.19, 11.5, 11.6 |
 | P6 Status dan waktu | 6.13, 6.14 |
 | P7 Foto | 12.3, 12.4, 12.9 |
@@ -562,7 +567,7 @@ Kriteria berikut tidak menjadi syarat selesai spec ini.
 | Spec | Kriteria |
 | --- | --- |
 | `admin-auth` | 8.12, 8.13, 21.8 |
-| `room-management` | 11.18, 11.19, 11.20, 21.8 |
+| `room-management` | 6.24, 11.18, 11.19, 11.20, 21.8 |
 | `public-catalog` | 7.9, 15.12, 15.13, 15.14, 18.10, 21.8 |
 | `room-dashboard` | 7.9, 7.11 |
 | `popular-rooms` | 16.10, 16.11, 16.12 |
@@ -627,6 +632,16 @@ Yang saya turunkan dari keputusan "Docker lokal tidak dipasang". Cloud Build han
 - **Pengaman emulator di container** (3.1, 3.7). Buktinya tinggal test dengan `K_SERVICE` tiruan pada hasil build standalone di laptop.
 - **Cookie sesi setelah mulai ulang** (20.6) dan **olah foto** (20.7). Logikanya diuji pada hasil build standalone terhadap emulator. Bagian container-nya baru terbukti saat sesi dan unggah foto diuji di Cloud Run pada spec 12.
 - **Image `kost-ml`** (20.1, 20.2, 20.4, 20.5). Spec ini tidak men-deploy `kost-ml`, jadi buktinya baru ada di spec 12.
+
+## Perubahan 18 November 2026
+
+Diputuskan pemilik repo pada 18 November 2026, setelah task 11 menemukan bahwa klien Firestore mencoba ulang penulisan sampai 10 menit saat Firestore tidak terjangkau (catatan 11-m1 sampai 11-m3 di `docs/testing/project-foundation.md`). Diterapkan di berkas ini, di `design.md`, dan di `docs/keputusan.md`.
+
+| Hal | Keputusan pemilik repo | Kriteria |
+| --- | --- | --- |
+| Batas waktu Firestore | Setiap panggilan Firestore di repository dibungkus batas waktu sendiri: baca 10 detik, tulis 15 detik, bertanda **[turunan]** dan disetel ulang setelah pengukuran di Cloud Run. Pengaturan percobaan ulang pustaka yang tidak terdokumentasi tidak diubah. | 6.18, 6.21 |
+| Batas waktu tercapai | `SERVICE_UNAVAILABLE` dengan pesan yang menyarankan mencoba lagi. | 6.18 |
+| Simpan kamar baru aman diulang | Form tambah kamar membuat satu ID permintaan UUID versi 4 saat dibuka. ID itu disimpan di dokumen kamar sebagai `createRequestId`, field khusus pengelola. Bila `create()` gagal karena kode sudah ada, dokumennya dibaca: ID sama berarti berhasil; ID berbeda atau tanpa ID berarti kode sudah dipakai. | 6.1, 6.4, 6.5, 6.22, 6.23, 6.24, 7.12 |
 
 ## Belum bisa diuji di emulator
 

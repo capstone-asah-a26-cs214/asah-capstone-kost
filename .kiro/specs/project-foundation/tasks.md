@@ -104,21 +104,23 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - _Requirements: 6.2, 6.3, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 6.20_
 
 - [ ] **11. Repository: buat kamar**
-  - `web/lib/server/rooms.ts`, fungsi buat: validasi dengan skema, lalu `create()` pada `rooms/{code}` dengan nilai awal `unconfirmed`, `draft`, `isActive` benar, `photos` kosong, dan tiga field waktu dari waktu server.
-  - Kode sudah dipakai menjadi `DUPLICATE_ROOM_CODE` dengan pesan yang menyebut kodenya. Firestore tidak terjangkau menjadi `SERVICE_UNAVAILABLE`.
-  - Test terhadap emulator: kamar sah; kode duplikat tidak mengubah kamar lama; dua permintaan bersamaan menghasilkan tepat satu kamar; tipe sama dengan kode berbeda diterima.
+  - `web/lib/server/rooms.ts`, fungsi buat: validasi dengan skema, lalu `create()` pada `rooms/{code}` dengan nilai awal `unconfirmed`, `draft`, `isActive` benar, `photos` kosong, `createRequestId` dari `requestId`, dan tiga field waktu dari waktu server.
+  - Kode sudah dipakai menjadi `DUPLICATE_ROOM_CODE` dengan pesan yang menyebut kodenya, kecuali `createRequestId` kamar itu sama dengan `requestId`: dijawab berhasil tanpa mengubah kamar (6.22). Firestore tidak terjangkau atau melewati batas waktu menjadi `SERVICE_UNAVAILABLE`.
+  - `web/lib/server/firestore-call.ts`: batas waktu baca 10 detik dan tulis 15 detik sebagai konstanta **[turunan]** T20, dan pembungkus `firestoreRead` dan `firestoreWrite` (keputusan pemilik repo, 18 November 2026). Skema buat kamar ditambah `requestId` UUID versi 4 yang wajib.
+  - Test terhadap emulator: kamar sah; simpan ulang dengan ID permintaan sama setelah simpan pertama berhasil; kode sama dengan ID permintaan berbeda tidak mengubah kamar lama; dua permintaan bersamaan dengan ID berbeda menghasilkan tepat satu kamar; tipe sama dengan kode berbeda diterima; Firestore tidak terjangkau menjadi `SERVICE_UNAVAILABLE` dalam batas waktu.
   - Keadaan 17 November 2026, **belum dicentang**: `createRoom` dan 12 test emulatornya lulus (kamar sah, kode duplikat, 10 permintaan bersamaan, tipe sama, masukan tidak sah). 6.18 gagal: saat Firestore tidak terjangkau, klien Firestore mencoba ulang `Commit` sampai 10 menit (bawaan `total_timeout_millis` 600000), sehingga `createRoom` tidak gagal dengan `SERVICE_UNAVAILABLE` dalam waktu wajar. Menunggu keputusan pemilik repo tentang batas waktu panggilan Firestore. Catatan 11-1 sampai 11-m3 di `docs/testing/project-foundation.md`. Berkas task ini belum di-commit.
-  - _Requirements: 5.7, 6.1, 6.4, 6.5, 6.6, 6.18, 6.19_
+  - _Requirements: 5.7, 6.1, 6.4, 6.5, 6.6, 6.18, 6.19, 6.21, 6.22, 6.23_
 
 - [ ] **12. Repository: ubah data kamar dan verifikasi**
-  - Fungsi ubah untuk field selain `status`, termasuk `verificationStatus`: validasi dengan skema, memperbarui `updatedAt`, tidak menyentuh `statusUpdatedAt`.
+  - Fungsi ubah untuk field selain `status`, termasuk `verificationStatus`: validasi dengan skema, memperbarui `updatedAt`, tidak menyentuh `statusUpdatedAt`. Transaksinya dibungkus `firestoreWrite` (6.21).
   - Test: `verified` tanpa harga ditolak; kode yang tidak ada menjawab `NOT_FOUND` tanpa membuat dokumen; `statusUpdatedAt` tidak berubah.
   - _Requirements: 6.10, 6.14, 6.17, 6.19_
 
 - [ ] **13. Fungsi baca publik**
   - `getPublicRoom` dan `listPublicRooms`: hanya kamar aktif dan `verified`; objek disusun dari daftar izin di `design.md` bagian "Bentuk publik kamar", ditambah `isDataSimulated` dan `isStatusSimulated`.
-  - Test terhadap emulator: draf dan tidak aktif tidak ikut; field di luar daftar izin tidak ikut, termasuk field tambahan yang sengaja ditulis ke dokumen; kode tidak dikenal, draf, dan tidak aktif menghasilkan "tidak ada" yang sama; `unconfirmed` tetap `unconfirmed`; daftar kosong bukan error; Firestore tidak terjangkau menjadi `SERVICE_UNAVAILABLE`.
-  - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.8_
+  - Pembacaan dibungkus `firestoreRead` (6.21).
+  - Test terhadap emulator: draf dan tidak aktif tidak ikut; field di luar daftar izin tidak ikut, termasuk `createRequestId` (7.12) dan field tambahan yang sengaja ditulis ke dokumen; kode tidak dikenal, draf, dan tidak aktif menghasilkan "tidak ada" yang sama; `unconfirmed` tetap `unconfirmed`; daftar kosong bukan error; Firestore tidak terjangkau menjadi `SERVICE_UNAVAILABLE`.
+  - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.8, 7.12_
 
 - [ ] **14. Modul `site`**
   - `web/lib/server/site.ts`: nama kost sebagai satu konstanta; alamat, titik peta, dan nomor WhatsApp dari `config`.
@@ -167,7 +169,7 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
 
 - [ ] **21. Skrip kamar contoh simulasi**
   - `data/simulated/sample-room.json`: satu kamar dengan `dataSource` dan `statusSource` bernilai `simulated`, berlabel simulasi di dalam berkas. Kode `CONTOH-01`. Harga Rp750.000, ditetapkan pemilik repo sebagai data simulasi, bukan tarif Kost Umik Susi.
-  - `web/scripts/seed-sample-room.ts` dan `npm run seed-sample-room`: menampilkan proyek yang dituju dan meminta konfirmasi; menulis kamar lewat repository; mengolah satu foto lewat `photos` dan menyimpannya lewat `storage`; menandai kamar `verified`. Path foto diberikan saat skrip dijalankan. Berkas foto tidak di-commit kecuali pemilik repo menyatakan boleh.
+  - `web/scripts/seed-sample-room.ts` dan `npm run seed-sample-room`: menampilkan proyek yang dituju dan meminta konfirmasi; menulis kamar lewat repository dengan satu ID permintaan acak; mengolah satu foto lewat `photos` dan menyimpannya lewat `storage`; menandai kamar `verified`. Path foto diberikan saat skrip dijalankan. Berkas foto tidak di-commit kecuali pemilik repo menyatakan boleh.
   - Entri di `data/data-dictionary.md` untuk berkas simulasi itu.
   - Menjalankan modul bertanda `server-only` dari skrip **[belum terverifikasi]**.
   - Bukti: skrip dijalankan terhadap emulator; halaman `/kamar/CONTOH-01` menampilkan kamar dengan label simulasi dan foto.

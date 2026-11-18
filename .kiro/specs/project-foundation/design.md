@@ -1,6 +1,6 @@
 # Design — project-foundation
 
-> **Status:** disetujui pemilik repo, 16 November 2026. Perubahan 17 November 2026 disetujui pemilik repo pada tanggal itu. Design sebelumnya (React, Express, PostgreSQL di Supabase, tiga layanan) tidak berlaku lagi; isinya ada di commit `41fd504`. Diperbarui 16 November 2026 dengan keputusan pemilik repo atas 15 selisih dari `requirements.md`; daftarnya ada di bagian "Design Decisions". Diperbarui 17 November 2026: uji nyata menjadi task pertama setelah kerangka, dan deskripsi pratinjau memuat harga.
+> **Status:** disetujui pemilik repo, 16 November 2026. Perubahan 17 November 2026 disetujui pemilik repo pada tanggal itu. Perubahan 18 November 2026 (batas waktu Firestore dan simpan kamar baru yang aman diulang) ditetapkan pemilik repo pada tanggal itu. Design sebelumnya (React, Express, PostgreSQL di Supabase, tiga layanan) tidak berlaku lagi; isinya ada di commit `41fd504`. Diperbarui 16 November 2026 dengan keputusan pemilik repo atas 15 selisih dari `requirements.md`; daftarnya ada di bagian "Design Decisions". Diperbarui 17 November 2026: uji nyata menjadi task pertama setelah kerangka, dan deskripsi pratinjau memuat harga.
 >
 > **Catatan urutan:** atas permintaan pemilik repo, design ditulis lebih dulu. Ini menyimpang dari urutan di `CLAUDE.md` bagian 2. `requirements.md` di folder ini ditulis ulang dari design ini.
 >
@@ -302,6 +302,7 @@ Semua modul di `web/lib/server` ditandai `server-only`, sehingga build gagal bil
 | --- | --- |
 | `config` | Membaca dan memvalidasi environment variable. Menolak berjalan bila variabel emulator terpasang di Cloud Run. |
 | `firebase` | Inisialisasi Admin SDK dengan Application Default Credentials. Satu-satunya berkas kode aplikasi yang mengimpor Admin SDK. |
+| `firestore-call` | Batas waktu panggilan Firestore sebagai konstanta (baca 10 detik, tulis 15 detik, **[turunan]** T20) dan pembungkus `firestoreRead` dan `firestoreWrite`. Batas waktu tercapai atau Firestore tidak terjangkau menjadi `SERVICE_UNAVAILABLE` dengan pesan untuk mencoba lagi. Pengaturan percobaan ulang pustaka Firestore tidak diubah. |
 | `auth` | `createSession`, `getSession`, `requireAdmin`, `destroySession`. `getSession` membedakan tiga hasil: sesi sah, tanpa sesi yang sah, dan sesi tidak bisa diperiksa. |
 | `admin-action` | `adminAction()` untuk Server Action dan `requireAdminRequest()` untuk route handler pengelola. Keduanya memakai `getSession` yang sama. |
 | `rooms` | Repository kamar: baca, buat, ubah, ubah status, ringkasan dashboard. Memisahkan bentuk publik dan bentuk pengelola. |
@@ -529,6 +530,7 @@ ID dokumen adalah kode kamar setelah dirapikan: spasi tepi dibuang dan huruf dij
 | `verificationStatus` | string | ya | `draft` atau `verified`. Saat dibuat: `draft`. |
 | `isActive` | boolean | ya | Kamar tidak dihapus, hanya dinonaktifkan. Saat dibuat: `true`. |
 | `photos` | array objek | ya | Paling banyak 8. Urutan array adalah urutan tampil; entri pertama menjadi foto sampul. |
+| `createRequestId` | string | ya, untuk kamar yang dibuat repository | ID permintaan UUID versi 4 dari form tambah kamar. Khusus pengelola; tidak pernah masuk bentuk publik. Dipakai supaya simpan kamar baru aman diulang. |
 | `createdAt` | timestamp | ya | |
 | `updatedAt` | timestamp | ya | Waktu pembaruan terakhir dokumen. |
 
@@ -543,7 +545,11 @@ Aturan isi:
 
 Kode kamar sebagai ID dokumen:
 
-- Kamar dibuat dengan `create()` Firestore, yang gagal bila dokumen dengan ID itu sudah ada. Kegagalan itu dilaporkan sebagai `DUPLICATE_ROOM_CODE`. Kamar tidak pernah dibuat dengan `set()`.
+- Kamar dibuat dengan `create()` Firestore, yang gagal bila dokumen dengan ID itu sudah ada. Kamar tidak pernah dibuat dengan `set()`.
+- Simpan kamar baru aman diulang (keputusan pemilik repo, 18 November 2026). Form tambah kamar membuat satu ID permintaan UUID versi 4 saat dibuka dan mengirimnya sebagai `requestId` setiap kali form itu disimpan. Repository menyimpannya sebagai `createRequestId`. Bila `create()` gagal karena dokumen sudah ada, repository membaca dokumen itu:
+  - `createRequestId` sama dengan `requestId`: dijawab berhasil, dan kamar tidak diubah. Ini juga berlaku bila isi yang dikirim kedua kali berbeda, karena satu ID mewakili satu kali form dibuka.
+  - `createRequestId` berbeda atau tidak ada: `DUPLICATE_ROOM_CODE`.
+  - Pembacaan itu gagal atau melewati batas waktu: `SERVICE_UNAVAILABLE`.
 - Dua permintaan buat dengan kode yang sama pada saat bersamaan menghasilkan tepat satu kamar.
 - Kode tidak bisa diubah setelah kamar dibuat. Bila kode salah, kamar dinonaktifkan dan dibuat ulang.
 - Tidak ada `id` terpisah. Halaman pengelola juga memakai kode di URL.
@@ -597,6 +603,7 @@ Firestore tidak punya batasan seperti SQL, dan Admin SDK melewati security rules
 - Semua aturan isi (kolom wajib, nilai pilihan, harga tidak negatif, harga wajib saat `verified`, batas foto) dijaga skema Zod di `web/lib/schemas`.
 - Skema yang sama dipakai form di browser dan kode server. Pemeriksaan di server tetap yang menentukan.
 - Hanya modul repository di `web/lib/server` yang menulis ke Firestore, dan modul itu selalu memvalidasi sebelum menulis. Tidak ada penulisan dari tempat lain.
+- Setiap panggilan Firestore di repository dibungkus `firestoreRead` (10 detik) atau `firestoreWrite` (15 detik, termasuk transaksi) dari modul `firestore-call`, sehingga Firestore yang tidak terjangkau berakhir sebagai `SERVICE_UNAVAILABLE` dalam waktu yang diketahui, bukan menunggu percobaan ulang pustaka.
 - Perubahan yang harus konsisten memakai transaksi: menambah foto (memeriksa batas 8), mengubah status (mengisi `statusUpdatedAt` bersamaan), dan menambah penghitung chat.
 - Tidak ada migrasi skema. Bila bentuk dokumen berubah, perubahan itu dicatat di design dan dokumen lama diperbarui lewat skrip, dengan persetujuan.
 
@@ -623,7 +630,7 @@ Daftar izin **[turunan]**:
 | `isDataSimulated` | Benar bila `dataSource` bernilai `simulated`. |
 | `isStatusSimulated` | Benar bila `statusSource` bernilai `simulated`. |
 
-Yang tidak ikut: `dataSource`, `statusSource`, `verificationStatus`, `isActive`, `createdAt`, `updatedAt`, dan `createdAt` tiap foto.
+Yang tidak ikut: `dataSource`, `statusSource`, `verificationStatus`, `isActive`, `createRequestId`, `createdAt`, `updatedAt`, dan `createdAt` tiap foto.
 
 Daftar ini saya susun dari field yang dikirim ke `kost-ml` di kontrak 4.4, ditambah foto dan penanda simulasi data. Layar katalog belum dirancang. Bila spec `public-catalog` butuh field lain, daftar ini diubah lebih dulu.
 
@@ -651,7 +658,7 @@ Sifat berikut harus benar untuk semua masukan dan keadaan data, bukan hanya untu
 | P1 | **Batas server.** Tidak ada berkas di luar `web/lib/server`, `web/scripts`, `web/tests`, dan `web/e2e` yang mengimpor Admin SDK atau pustaka Google Cloud. Kode aplikasi tidak mengimpor apa pun dari tiga folder terakhir. Tidak ada modul `web/lib/server` yang masuk ke bundel browser. |
 | P2 | **Akses pengelola.** Untuk setiap Server Action panel dan setiap route handler pengelola, permintaan tanpa cookie sesi yang sah dan claim `admin` tidak mengubah data dan tidak mengembalikan data pengelola. Hal yang sama berlaku saat sesi tidak bisa diperiksa. |
 | P3 | **Pembacaan publik.** Untuk isi koleksi `rooms` apa pun, fungsi baca publik hanya mengembalikan kamar publik dan tidak pernah mengembalikan field di luar daftar izin bentuk publik. |
-| P4 | **Keunikan kode.** Untuk dua permintaan buat kamar yang kodenya sama setelah dirapikan, termasuk yang bersamaan, tepat satu berhasil. Yang lain gagal dengan `DUPLICATE_ROOM_CODE` dan kamar pertama tidak berubah. |
+| P4 | **Keunikan kode.** Untuk dua permintaan buat kamar yang kodenya sama setelah dirapikan dan ID permintaannya berbeda, termasuk yang bersamaan, tepat satu berhasil. Yang lain gagal dengan `DUPLICATE_ROOM_CODE` dan kamar pertama tidak berubah. Permintaan dengan ID permintaan yang sama tidak pernah menghasilkan kamar kedua dan dijawab berhasil. |
 | P5 | **Validasi sebelum tulis.** Setiap dokumen kamar yang ditulis repository memenuhi skema: harga tidak negatif, kamar `verified` punya harga, nilai pilihan sah, dan foto paling banyak 8. |
 | P6 | **Status dan waktu.** Setiap perubahan `status` mengisi `statusUpdatedAt` dalam penulisan yang sama. |
 | P7 | **Foto.** Route `/foto/...` tidak pernah mengirim isi berkas untuk kamar yang bukan kamar publik kepada request tanpa sesi pengelola. Jawaban untuk "tidak ada" dan "tidak boleh" tidak bisa dibedakan. |
@@ -673,7 +680,7 @@ Sifat berikut harus benar untuk semua masukan dan keadaan data, bukan hanya untu
 | Gemini timeout, kuota habis, atau error | Hanya chatbot | `kost-ml` menjawab dengan FAQ statis dan alasan cadangannya. |
 | Batas chat per pengunjung tercapai | Pengunjung itu saja | 429 `RATE_LIMITED` dengan pesan yang menyebut batasnya dan arahan ke WhatsApp. |
 | Batas chat harian tercapai | Chatbot, sampai hari berganti | 429 `CHAT_DAILY_LIMIT_REACHED` dengan pesan yang jelas dan arahan ke WhatsApp. Katalog tidak terdampak. Kode ini juga dipakai bila kedua batas tercapai. |
-| Firestore tidak terjangkau | Halaman yang membaca data, chat, klik | Halaman menampilkan status gagal dengan pesan jelas. Chat memakai jawaban cadangan. Klik tidak tercatat. `GET /health` tetap 200. |
+| Firestore tidak terjangkau atau tidak menjawab dalam batas waktu (baca 10 detik, tulis 15 detik) | Halaman yang membaca data, chat, klik | Halaman menampilkan status gagal dengan pesan jelas. Chat memakai jawaban cadangan. Klik tidak tercatat. `GET /health` tetap 200. |
 | Pencatatan klik gagal | Hitungan saja | Route tetap 204. Percakapan WhatsApp tetap terbuka. |
 | Cloud Storage tidak terjangkau | Unggah, hapus, dan tampil foto | Unggah gagal dengan pesan jelas; data kamar tetap bisa dibaca dan diubah. Foto yang gagal dimuat diganti gambar pengganti. |
 | Foto ditolak (format, ukuran, jumlah) | Unggahan itu saja | Error dengan pesan yang menyebut format yang diterima, batas ukuran, atau batas jumlah. Tidak ada objek tersimpan. |
@@ -692,7 +699,7 @@ Daftar ini adalah rencana. Belum ada yang dijalankan, sehingga belum ada hasil u
 - **Vitest** (`web/tests`): skema Zod, pemetaan data, modul `config` termasuk pengaman emulator dengan `K_SERVICE` tiruan, dan repository terhadap emulator. Dokumentasi Next.js menyatakan Vitest belum mendukung Server Component async; bagian itu diuji lewat Playwright.
 - **Pemisahan test emulator** (keputusan pemilik repo, 17 November 2026): test yang butuh emulator berada di `web/tests/emulator/` dan hanya dikumpulkan `web/vitest.emulator.config.mts`. `npm test` memakai `web/vitest.config.mts`, yang mengecualikan folder itu, sehingga berjalan tanpa Java dan emulator. `npm run test:emulator` menjalankan konfigurasi emulator lewat `firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi`. `npm run test:all` menjalankan `npm test` lalu `npm run test:emulator` dan gagal bila salah satunya gagal. Task dicentang hanya setelah `npm run test:all` lulus.
 - **Uji semua aksi tanpa sesi:** test yang dijelaskan di bagian `adminAction()`, ditambah route unggah foto tanpa sesi dan dengan `Origin` asing atau tanpa header `Origin`.
-- **Uji repository:** `create()` dengan kode yang sudah ada, termasuk dua permintaan bersamaan; perubahan status; batas 8 foto.
+- **Uji repository:** `create()` dengan kode yang sudah ada, termasuk dua permintaan bersamaan; simpan ulang dengan ID permintaan yang sama dan dengan ID yang berbeda; Firestore yang tidak terjangkau berakhir `SERVICE_UNAVAILABLE` dalam batas waktu; perubahan status; batas 8 foto.
 - **Uji sesi tidak bisa diperiksa:** dengan Firebase Authentication yang dibuat tidak terjangkau, halaman panel, setiap aksi panel, dan route unggah menolak tanpa mengubah data, tanpa pengalihan ke halaman masuk, dan tanpa menghapus cookie.
 - **Uji batas chat dan klik:** pesan ke-21 dari satu pengunjung, pesan setelah batas harian, kedua batas tercapai bersamaan, klik dengan dan tanpa sesi pengelola, klik untuk kamar draf, pergantian hari WIB, dan jendela 30 hari.
 - **Uji foto:** berkas bukan gambar, berkas terlalu besar, foto ke-9, turunan tanpa EXIF, dan route `/foto/...` untuk kamar publik, draf tanpa sesi, dan draf dengan sesi.
@@ -799,6 +806,11 @@ Saat `requirements.md`, design ini, dan `tasks.md` disetujui pada hari yang sama
 - Docker lokal tidak dipasang. Kriteria container dicatat "diuji lewat Cloud Build saat deploy", bukan "belum diuji".
 - Aturan tolak-semua dipastikan berlaku di proyek sungguhan sebelum kamar contoh ditulis, dan bucket foto tidak ditautkan ke Firebase Storage. Keduanya usulan saya yang disetujui lewat rencana kerja.
 
+### Ditetapkan pemilik repo, 18 November 2026
+
+- Setiap panggilan Firestore di repository dibungkus batas waktu sendiri: baca 10 detik, tulis 15 detik (T20). Pengaturan percobaan ulang pustaka yang tidak terdokumentasi tidak diubah. Batas waktu tercapai menjadi `SERVICE_UNAVAILABLE` dengan pesan untuk mencoba lagi.
+- Simpan kamar baru aman diulang lewat ID permintaan UUID versi 4 yang disimpan sebagai `createRequestId` (bagian "`rooms/{code}`").
+
 ### Keputusan atas selisih dari requirements, 16 November 2026
 
 Lima belas rincian yang belum ada di design ini diajukan saat `requirements.md` ditulis ulang, lalu diputuskan pemilik repo.
@@ -869,6 +881,7 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T17 | Uji nyata setelah kerangka | Isi irisan tipis di bagian "Uji nyata setelah kerangka"; kamar contoh dan fotonya ditulis lewat skrip di `web/scripts` yang memakai repository, `photos`, dan `storage`. Disetujui pemilik repo bersama `tasks.md`, 17 November 2026 |
 | T18 | Pratinjau menampilkan harga | Harga per bulan ditulis di awal deskripsi pratinjau, bukan di judul. Diterima pemilik repo, 17 November 2026 |
 | T19 | Skema kamar (task 10) | Huruf kode hanya A sampai Z; `roomType` dan `name` paling panjang 50 karakter; `facilities` paling banyak 20 butir, masing-masing 1 sampai 50 karakter; field tak dikenal ditolak; `name` kosong disimpan null; `monthlyPrice` yang tidak dikirim saat membuat kamar berarti belum diisi (null), bukan nilai bawaan; masalah pada masukan secara keseluruhan dilaporkan pada kolom `input` |
+| T20 | Batas waktu Firestore | Baca 10 detik dan tulis 15 detik, termasuk transaksi. Angka ditetapkan pemilik repo pada 18 November 2026 dengan tanda [turunan]: belum diukur, disetel ulang setelah ada pengukuran di Cloud Run |
 
 ### Dipertahankan dari design lama
 
@@ -897,6 +910,11 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 - **Foto yang bisa dibuka siapa pun yang tahu URL-nya.** Route foto kini memeriksa kamar, dengan harga satu pembacaan Firestore per permintaan foto.
 
 ## Risks and Open Verification
+
+Firestore:
+
+- **Panggilan yang dihentikan batas waktu bisa tetap diproses.** `firestoreRead` dan `firestoreWrite` hanya berhenti menunggu. Pustaka Firestore tetap menjalankan permintaan dan percobaan ulangnya di latar belakang, sampai batas pustaka sendiri (untuk `Commit`, 10 menit; catatan 11-m2). Akibatnya `create()` bisa tertulis setelah pengelola menerima `SERVICE_UNAVAILABLE`. Penangkalnya simpan kamar baru yang aman diulang: pengelola menyimpan lagi dari form yang sama, dengan ID permintaan yang sama, dan mendapat jawaban berhasil, bukan `DUPLICATE_ROOM_CODE`. Perubahan data kamar (task 12) mengirim patch yang sama bila diulang, sehingga hasil akhirnya sama.
+- **Batas waktu belum diukur.** Angka 10 dan 15 detik (T20) dipilih tanpa pengukuran di Cloud Run.
 
 Render dan cache:
 
