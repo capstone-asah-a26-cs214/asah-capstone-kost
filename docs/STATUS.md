@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 17 November 2026 (setelah task 10; task 11 tertahan). Berkas ini dibaca di awal sesi dan diperbarui di
+Diperbarui 18 November 2026 (setelah task 11). Berkas ini dibaca di awal sesi dan diperbarui di
 akhir setiap sesi kerja (`CLAUDE.md`, bagian "Cara bekerja").
 
 ## Ringkasan
@@ -14,8 +14,9 @@ menyimpang dari Project Plan; rinciannya ada di `docs/keputusan.md`, bagian
 
 Yang sudah ada di repo: kerangka `web`, Vitest, aturan lint batas impor, modul
 `config`, pemeriksaan saat mulai, `GET /health`, konfigurasi emulator,
-security rules tolak-semua, modul `firebase` (Admin SDK), dan skema Zod kamar.
-Sisanya baru tertulis di dokumen.
+security rules tolak-semua, modul `firebase` (Admin SDK), skema Zod kamar, batas
+waktu panggilan Firestore, dan fungsi buat kamar di repository. Sisanya baru
+tertulis di dokumen.
 
 - `web`: Next.js (App Router) dan TypeScript, dirender di server, tanpa Express.
   Terpasang: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3.
@@ -48,12 +49,48 @@ Sisanya baru tertulis di dokumen.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 10 selesai dan dicentang, dari 59 task. Task 11 tertahan (lihat di bawah). | Requirements, design, dan tasks: ya, 17 November 2026. Kontrak v0.5: ya, 17 November 2026. |
+| `project-foundation` | Implementasi. Task 1 sampai 11 selesai dan dicentang, dari 59 task. | Requirements, design, dan tasks: ya, 17 November 2026; perubahan batas waktu Firestore dan simpan kamar yang aman diulang ditetapkan pemilik repo 18 November 2026. Kontrak v0.5: ya, 17 November 2026. |
 | Sebelas spec lain | Belum dibuat. Daftarnya di `CLAUDE.md`, bagian "Daftar spec dan pemilik". | Belum |
 
 ## Pekerjaan terakhir dan langkah berikutnya
 
-Sesi 17 November 2026, bagian keenam: diminta mengerjakan paling banyak empat
+Sesi 18 November 2026: keputusan pemilik repo untuk 6.18, lalu task 11. Tiga
+commit dan berkas ini:
+
+1. `233d416` (dokumen dulu): `requirements.md` (6.1, 6.4, 6.5, 6.18 diubah;
+   6.21 sampai 6.24 dan 7.12 baru; bagian "Perubahan 18 November 2026"),
+   `design.md` (modul `firestore-call`, field `createRequestId`, T20, catatan
+   risiko bahwa panggilan yang dihentikan bisa tetap diproses pustaka di latar
+   belakang), `docs/keputusan.md`, dan deskripsi task 11, 12, 13, dan 21.
+2. `1664dd8`, **task 11**:
+   - `web/lib/server/firestore-call.ts`: baca 10 detik, tulis 15 detik
+     **[turunan]** T20, disetel ulang setelah pengukuran di Cloud Run;
+     pengaturan percobaan ulang pustaka tidak diubah.
+   - `createRoom` memakai `requestId` UUID versi 4 yang disimpan sebagai
+     `createRequestId`; simpan ulang dengan ID sama dijawab berhasil.
+   - `npm run test:all` lulus: unit 227 test, emulator 129 test.
+     `firestoreRead` dan `createRoom` ke port tertutup gagal
+     `SERVICE_UNAVAILABLE` setelah 10,0 dan 15,0 detik.
+   - Dua percobaan tidak sah ikut dicatat, lalu diulang: satu jalan
+     `test:all` saat laptop masuk standby (durasi terukur 7178 detik), dan
+     satu percobaan negatif yang salah sintaks.
+3. Berkas ini.
+
+- **Peringatan Vite `configLoader: native` tidak diperbaiki.** Perbaikannya butuh
+  dua pengaturan (`allowImportingTsExtensions` di `tsconfig.json` dan
+  `"type": "module"` di `web/package.json`). Satu-satunya pengaturan tunggal,
+  `VITE_CONFIG_NATIVE_IGNORE_WARNING`, hanya menyembunyikan peringatan.
+  Rinciannya di catatan uji task 11.
+- **Untuk spec `room-management`:** form tambah kamar wajib membuat satu UUID
+  versi 4 saat dibuka dan mengirimnya sebagai `requestId` setiap kali disimpan
+  (6.24).
+- **Laptop masuk standby saat test panjang berjalan.** Test durasi di
+  `rooms-unreachable.test.ts` gagal bila itu terjadi; jalankan ulang.
+
+Sisa task sebelum task 23: 11 task (12 sampai 22).
+
+Sesi 17 November 2026, bagian keenam (task 11 di bawah ini sudah diselesaikan
+pada 18 November): diminta mengerjakan paling banyak empat
 task berikutnya (9 sampai 12). Task 9 dan 10 selesai; task 11 tertahan; task
 12 tidak dimulai. Tiga commit: task 9, task 10, dan berkas ini bersama
 catatan task 11.
@@ -90,8 +127,6 @@ catatan task 11.
   `firebase`.
 - Peringatan Vite `configLoader: native` muncul di setiap jalan Vitest sejak
   task 8; tidak memengaruhi hasil, belum diubah.
-
-Sisa task sebelum task 23: 12 task (11 sampai 22).
 
 Sesi sebelumnya, bagian kelima: task 8. Java 21.0.13 dan firebase CLI
 15.36.0 kini terpasang dan berjalan. Dua commit: task 8 dan berkas ini.
@@ -151,11 +186,10 @@ laptop ini dan dicatat di `docs/testing/project-foundation.md`:
 
 Berikutnya, berurutan:
 
-1. Keputusan pemilik repo tentang batas waktu panggilan Firestore, lalu
-   task 11 diselesaikan (6.18) dan di-commit.
-2. Task 12 (ubah data kamar dan verifikasi). Kriterianya tidak memuat 6.18,
-   tetapi fungsi ubah ada di repository yang sama, jadi sebaiknya menunggu
-   keputusan di butir 1. Task 13 dan seterusnya menyusul.
+1. Task 12 (ubah data kamar dan verifikasi). Transaksinya dibungkus
+   `firestoreWrite`.
+2. Task 13 (fungsi baca publik), termasuk test bahwa `createRequestId` tidak
+   ikut bentuk publik (7.12). Task 14 sampai 22 menyusul.
 3. Temuan `npm audit` dari `@grpc/grpc-js` (dependensi pengembangan
    `firebase` 13.4.0) belum ditangani; dibahas lagi saat `firebase` menjadi
    dependensi halaman masuk.
