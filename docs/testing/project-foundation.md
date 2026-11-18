@@ -1383,6 +1383,61 @@ Percobaan negatif:
 - Pemeriksaan batas dilepas (`if (false && photos.length >= ...)`). Dua test gagal: foto ke-9, dan dua tambahan bersamaan.
 - `rooms.ts` waktu itu berisi perubahan task ini yang belum di-commit, jadi `git checkout --` akan membuangnya, seperti kejadian di C0b. Berkas disalin ke scratchpad sebelum diubah, lalu dikembalikan dari salinan itu; `diff` dengan salinan kosong. Ini menyimpang dari aturan `CLAUDE.md` (kembalikan dengan `git checkout --`) dan dilaporkan ke pemilik repo.
 
+## Task 21 — Skrip kamar contoh simulasi (19 November 2026)
+
+Laptop Windows 11, Node.js 24.16.0, `tsx` 4.23.15 (devDependency versi persis, keputusan pemilik repo). Hanya emulator `demo-kost-umik-susi`; skrip belum dijalankan ke proyek sungguhan (itu task 23 langkah d3, setelah disetujui).
+
+Berkas:
+
+- `data/simulated/sample-room.json`: label "DATA SIMULASI. Bukan data Kost Umik Susi. ...", kamar `CONTOH-01`, Rp750.000, `dataSource` dan `statusSource` `simulated`. Tipe, fasilitas, letak, dan AC dipilih tim **[asumsi, bukan fakta UMKM]**.
+- `data/data-dictionary.md` (baru): entri berkas itu.
+- `web/scripts/seed-sample-room.ts` dan `npm run seed-sample-room` (`tsx --conditions=react-server scripts/seed-sample-room.ts`). Urutannya:
+  1. baca `--photo` dan berkas JSON, lalu periksa label dan sumber `simulated`;
+  2. `getConfig()`;
+  3. periksa isi dengan `roomCreateSchema`;
+  4. `processPhoto`, sehingga foto ditolak sebelum apa pun ditulis;
+  5. tampilkan label, tujuan, ringkasan kamar, dan pernyataan bahwa berkas asli tidak diunggah;
+  6. minta ketik `ya`;
+  7. `createRoom` dengan `requestId` acak, lalu tiga `saveObject` di bawah `newPhotoId()`, `addRoomPhoto`, dan `updateRoom` ke `verified`.
+- Penjaga tujuan **[turunan]**: variabel emulator harus lengkap (Firestore dan Storage) dan proyeknya berawalan `demo-`; tanpa variabel emulator, skrip menyatakan "Menulis ke proyek Google Cloud sungguhan". Kode yang sudah ada tidak ditimpa **[turunan]**.
+
+**[belum terverifikasi]** terbukti: modul `server-only` bisa dijalankan dari skrip.
+
+- `npx tsx --conditions=react-server -e "import('./lib/server/rooms.ts')..."` memuat `rooms.ts`, termasuk alias `@/`; `addRoomPhoto` dan `createRoom` berupa fungsi.
+- Pembanding tanpa `--conditions=react-server` gagal dengan "This module cannot be imported from a Client Component module."
+
+Test otomatis:
+
+- `tests/sample-room.test.ts` (unit, 4): label, `CONTOH-01`, 750000, sumber `simulated`, lolos `roomCreateSchema`, dan tanpa 600000 atau "600 ribu" di berkas data dan skrip (6.20).
+- `tests/emulator/seed-sample-room.test.ts` (7). Skrip dijalankan sebagai proses anak lewat `tsx`, seperti `npm run seed-sample-room`, dengan JPEG buatan 2000 × 1500 yang membawa EXIF `Make` dan GPS:
+  - "ya": kode keluar 0, tanpa stderr. Kamar `verified`, `isActive`, 750000, sumber `simulated`, satu entri foto 1280 × 960. Tepat tiga objek `thumb.webp`, `large.webp`, `og.jpg`, masing-masing tanpa EXIF dan tanpa teks "UjiKamera". `getPublicRoom` memberi `isDataSimulated` dan `isStatusSimulated`.
+  - Jawaban "tidak", jawaban kosong, dan stdin tertutup: kode keluar 1, "Dibatalkan. Tidak ada yang ditulis.", tanpa kamar dan tanpa objek.
+  - Tanpa `--photo`: kode 1. Berkas bukan foto: ditolak sebelum pertanyaan konfirmasi.
+  - Variabel emulator dengan proyek bukan `demo-`: ditolak.
+  - Jalan kedua: kode 1, "Kamar CONTOH-01 sudah ada."; dokumen dan objek tidak berubah.
+- `e2e/sample-room.spec.ts` (Playwright, 360 px):
+  - skrip dijalankan ke emulator;
+  - `/kamar/CONTOH-01` menjawab 200 dan menampilkan judul, "Rp750.000 per bulan", "Data simulasi, bukan data Kost Umik Susi.", "Status hunian simulasi.", dan foto termuat, tanpa gulir horizontal;
+  - untuk UA WhatsApp, deskripsi diawali harga dan diakhiri label simulasi, dan `og:image` menunjuk `og.jpg` foto itu di bawah `PUBLIC_BASE_URL`;
+  - tangkapan layar di `web/test-results/` (diabaikan git): label simulasi di atas, foto, judul, tipe, harga, letak, AC "Tidak ada", fasilitas.
+
+Hasil:
+
+- Test skrip lulus pada jalan pertama.
+- `npm run test:all`: kode keluar 0. Unit 15 berkas, 289 test; emulator 12 berkas, 201 test.
+- `npm run test:e2e`: kode keluar 0, 21 test. Jalannya melewati batas 10 menit perintah saya karena digabung dengan `test:all`, sehingga dilanjutkan di latar belakang sampai selesai.
+- `npx tsc --noEmit` dan `npx eslint .`: bersih.
+
+Percobaan negatif:
+
+- Skrip diubah agar menyimpan berkas asli, bukan turunan `processPhoto`. Test "without EXIF" gagal: `large.webp` memuat EXIF (`Exif\0\0...`).
+- Skrip belum di-commit, jadi berkas dipulihkan dari salinan di scratchpad dan dicocokkan dengan `diff`, bukan dengan `git checkout --`.
+
+Catatan:
+
+- Bila skrip gagal setelah kamar dibuat, kamar tetap draf (tidak tampil di katalog). Skrip menyatakan ini dan meminta laporan sebelum dijalankan lagi, karena menghapus kamar tidak termasuk wewenang skrip.
+- Di proyek sungguhan skrip butuh semua variabel wajib `kost-web` di environment dan ADC dengan izin tulis ke Firestore dan bucket foto.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

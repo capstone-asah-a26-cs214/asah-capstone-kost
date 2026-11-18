@@ -197,13 +197,20 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
     - jalan pertama 3 test gagal karena locator test saya, bukan aplikasi;
     - catatan task 20 di `docs/testing/project-foundation.md`.
 
-- [ ] **21. Skrip kamar contoh simulasi**
+- [x] **21. Skrip kamar contoh simulasi**
   - `data/simulated/sample-room.json`: satu kamar dengan `dataSource` dan `statusSource` bernilai `simulated`, berlabel simulasi di dalam berkas. Kode `CONTOH-01`. Harga Rp750.000, ditetapkan pemilik repo sebagai data simulasi, bukan tarif Kost Umik Susi.
   - `web/scripts/seed-sample-room.ts` dan `npm run seed-sample-room`: menampilkan proyek yang dituju dan meminta konfirmasi; menulis kamar lewat repository dengan satu ID permintaan acak; mengolah satu foto lewat `photos` (EXIF dan lokasi GPS dibuang sebelum disimpan; berkas asli tidak diunggah) dan menyimpannya lewat `storage`; menandai kamar `verified`. Path foto diberikan saat skrip dijalankan. Berkas foto tidak di-commit kecuali pemilik repo menyatakan boleh.
   - Entri di `data/data-dictionary.md` untuk berkas simulasi itu.
   - Menjalankan modul bertanda `server-only` dari skrip **[belum terverifikasi]**. Skrip dijalankan dengan `tsx --conditions=react-server` (`tsx` devDependency versi persis; keputusan pemilik repo, 18 November 2026).
   - Entri foto ditambahkan lewat `addRoomPhoto` dari task 37, yang dikerjakan lebih dulu (keputusan pemilik repo, 18 November 2026).
   - Bukti: skrip dijalankan terhadap emulator; halaman `/kamar/CONTOH-01` menampilkan kamar dengan label simulasi dan foto.
+  - Hasil 19 November 2026:
+    - `data/simulated/sample-room.json`, `data/data-dictionary.md`, `web/scripts/seed-sample-room.ts`, `npm run seed-sample-room`;
+    - **[belum terverifikasi]** terbukti: `tsx --conditions=react-server` memuat modul `server-only`; tanpa condition gagal;
+    - `npm run test:all` lulus (unit 289, emulator 201); `npm run test:e2e` lulus (21), termasuk `/kamar/CONTOH-01` hasil skrip di layar 360 px dengan label simulasi dan foto;
+    - foto tersimpan tanpa EXIF dan GPS; berkas asli tidak diunggah;
+    - rincian [turunan]: penjaga emulator dan `demo-`, kode yang sudah ada tidak ditimpa;
+    - catatan task 21 di `docs/testing/project-foundation.md`.
   - _Requirements: 6.20, 7.5, 18.4, 22.9_
 
 - [ ] **22. `web/Dockerfile`**

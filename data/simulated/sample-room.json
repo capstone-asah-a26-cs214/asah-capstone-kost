@@ -1,0 +1,18 @@
+{
+  "label": "DATA SIMULASI. Bukan data Kost Umik Susi. Satu kamar contoh untuk uji nyata pratinjau tautan (task 23, spec project-foundation). Harga Rp750.000 ditetapkan pemilik repo sebagai data simulasi, bukan tarif Kost Umik Susi. Tipe, fasilitas, letak, dan AC dipilih tim untuk uji, bukan fakta kamar.",
+  "createdOn": "2026-11-19",
+  "room": {
+    "code": "CONTOH-01",
+    "name": null,
+    "roomType": "Standar",
+    "monthlyPrice": 750000,
+    "facilities": ["Kasur", "Lemari", "Meja belajar"],
+    "houseLocation": "front",
+    "hasAc": false,
+    "dataSource": "simulated",
+    "statusSource": "simulated"
+  },
+  "photo": {
+    "altText": "Foto contoh untuk kamar simulasi CONTOH-01"
+  }
+}

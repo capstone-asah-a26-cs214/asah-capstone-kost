@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:emulator": "firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi \"vitest run --config vitest.emulator.config.mts\"",
     "test:all": "npm test && npm run test:emulator",
-    "test:e2e": "npm run build && node e2e/prepare-standalone.mjs && firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi \"playwright test\""
+    "test:e2e": "npm run build && node e2e/prepare-standalone.mjs && firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi \"playwright test\"",
+    "seed-sample-room": "tsx --conditions=react-server scripts/seed-sample-room.ts"
   },
   "dependencies": {
     "firebase-admin": "^14.5.1",
@@ -35,6 +36,7 @@
     "eslint-config-next": "^16.4.6",
     "firebase": "^13.4.0",
     "tailwindcss": "^4.3.5",
+    "tsx": "4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"
   }
