@@ -435,6 +435,7 @@ Acceptance criteria:
 - **18.9** THE `robots.ts` SHALL melarang perayapan `/pengelola`.
 - **18.10** **[layar: `public-catalog`]** THE halaman tidak ditemukan SHALL menampilkan pesan yang jelas dan tautan kembali ke katalog.
 - **18.11** THE nama kost SHALL berasal dari satu konstanta di modul `site`, bukan dari environment variable, dan dipakai untuk judul halaman dan untuk `site.name` yang dikirim ke `kost-ml`. (Keputusan 14)
+- **18.12** THE layout akar SHALL mengisi `metadataBase` dari `PUBLIC_BASE_URL` yang dibaca saat request, sehingga URL gambar pratinjau di `/` dan di halaman tidak ditemukan berupa URL lengkap yang berawalan `PUBLIC_BASE_URL`. (Pemilik repo, 18 November 2026)
 
 ## Requirement 19 — Dasar `kost-ml`
 
@@ -645,6 +646,7 @@ Diputuskan pemilik repo pada 18 November 2026, setelah task 11 menemukan bahwa k
 | Simpan kamar baru aman diulang | Form tambah kamar membuat satu ID permintaan UUID versi 4 saat dibuka. ID itu disimpan di dokumen kamar sebagai `createRequestId`, field khusus pengelola. Bila `create()` gagal karena kode sudah ada, dokumennya dibaca: ID sama berarti berhasil; ID berbeda atau tanpa ID berarti kode sudah dipakai. | 6.1, 6.4, 6.5, 6.22, 6.23, 6.24, 7.12 |
 | EXIF dan lokasi GPS foto | Metadata EXIF, termasuk lokasi GPS, dibuang sebelum foto disimpan ke bucket, baik untuk unggahan pengelola maupun foto skrip kamar contoh (task 21). Ini memperjelas 11.10, yang sebelumnya hanya menyebut EXIF. | 11.10 |
 | Batas waktu Cloud Storage | Setiap panggilan Cloud Storage di adaptor `storage` dibungkus batas waktu sendiri dengan pola yang sama seperti Firestore: baca 10 detik, tulis 30 detik, bertanda **[turunan]**. Batas waktu tercapai atau Storage gagal menjadi `UPSTREAM_ERROR`, karena 11.15 dan 12.7 sudah menetapkan Storage gagal sebagai 502 `UPSTREAM_ERROR`. Diputuskan setelah task 15. | 5.9 |
+| `metadataBase` | Layout akar mengisi `metadataBase` dari `PUBLIC_BASE_URL` yang dibaca saat request, sekarang, bukan ditunda ke spec `public-catalog`. Diputuskan setelah task 19, yang menemukan gambar pratinjau di `/` dan di halaman tidak ditemukan menunjuk `localhost`. | 18.12 |
 
 ## Belum bisa diuji di emulator
 

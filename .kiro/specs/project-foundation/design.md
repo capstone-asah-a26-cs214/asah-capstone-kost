@@ -163,6 +163,7 @@ Catatan:
 - Data kamar tidak disimpan di cache lintas request. Tidak ada `'use cache'` pada pembacaan Firestore.
 - Pembacaan kamar untuk halaman memanggil `connection()` dari `next/server` sebelum membaca Firestore, supaya pembacaan menunggu request sungguhan. Tanpa itu Next.js 16.4.6 menjalankan pembacaan saat prerender URL dan menolak ID acak klien Firestore (`blocking-prerender-random`; ditemukan di task 18).
 - Kerangka halaman dirender lebih dulu; bagian yang membaca data berada di dalam batas Suspense, dengan tampilan memuat.
+- Layout akar mengisi `metadataBase` dari `PUBLIC_BASE_URL` (18.12; pemilik repo, 18 November 2026). `generateMetadata` di `app/layout.tsx` memanggil `connection()` lalu `siteMetadata(getConfig().publicBaseUrl)` dari modul `site`, supaya nilai dibaca saat request dan satu build bisa dipakai di semua lingkungan (2.7). Akibatnya metadata akar ditunda ke saat request. Dokumentasi Next.js 16.4.6 (`generate-metadata.md`, "With Cache Components") meminta penanda dinamis bila sisa halaman bisa dirender statis, jadi layout memuat `<Suspense>` berisi komponen yang hanya memanggil `connection()`. Bahwa satu penanda di layout cukup untuk semua halaman **[belum terverifikasi]**; dibuktikan saat build.
 - Setiap aksi simpan yang berhasil, termasuk unggah foto, memanggil satu fungsi di modul `revalidate`. Fungsi itu menjalankan `revalidatePath` untuk katalog, halaman kamar yang berubah, dan halaman pengelola.
 
 Alasan:
@@ -196,7 +197,9 @@ Pustaka olah gambar dan cara membangun image (ditetapkan pemilik repo, 17 Novemb
 
 - Pustaka olah gambar adalah `sharp`.
 - `sharp` dipasang di dalam build container lewat `npm ci`, supaya binernya cocok dengan sistem di image. `node_modules` dari mesin pengembang tidak pernah disalin ke image; `.dockerignore` mengecualikannya.
-- Tahap akhir image memuat `sharp` satu kali saat dibangun. Bila binernya tidak ikut di output standalone, build gagal di situ, bukan saat foto pertama diunggah **[turunan]**.
+- Tahap akhir image memuat `sharp` satu kali saat dibangun dan membuat satu gambar kecil. Bila binernya atau libvips tidak ikut di output standalone, build gagal di situ, bukan saat foto pertama diunggah **[turunan]**.
+- `next.config.ts` memasukkan `node_modules/sharp` dan `node_modules/@img` ke output standalone lewat `outputFileTracingIncludes` dengan kunci `"/*"`, mengikuti contoh di dokumentasi Next.js (`output.md`) **[turunan]**. Alasannya temuan task 18: penelusuran berkas hanya menyalin berkas `.node` `sharp`, tanpa libvips. Di container hanya paket `@img` untuk Linux yang terpasang (`npm ci`), jadi hanya itu yang ikut. Bahwa cara ini cukup untuk image Linux **[belum terverifikasi]**; buktinya langkah pemeriksaan `sharp` di Cloud Build (task 23).
+- Image berbasis `node:24.16.0-bookworm-slim`, sama dengan versi Node.js di laptop, dan berjalan sebagai pengguna `node` **[turunan]**. `web/public` belum ada, jadi belum disalin; test gagal bila folder itu muncul tanpa `COPY` di Dockerfile **[turunan]**.
 - Docker lokal tidak dipasang. Image dibangun Cloud Build saat deploy, dan kriteria container dicatat "diuji lewat Cloud Build saat deploy".
 
 Service account dan peran:
@@ -314,7 +317,7 @@ Semua modul di `web/lib/server` ditandai `server-only`, sehingga build gagal bil
 | `whatsapp-clicks` | `recordWhatsappClick` dan `getMostAskedRooms`. |
 | `chat-quota` | Pengenal pengunjung dan penghitung batas chat. |
 | `day` | Tanggal kalender WIB untuk batas harian dan jendela 30 hari. |
-| `site` | Alamat, titik peta, dan nomor WhatsApp dari konfigurasi. Nama kost berupa konstanta di modul ini, bukan environment variable. Titik peta hanya terisi bila kedua koordinat ada (diterima pemilik repo, 18 November 2026). |
+| `site` | Alamat, titik peta, dan nomor WhatsApp dari konfigurasi. Nama kost berupa konstanta di modul ini, bukan environment variable. Titik peta hanya terisi bila kedua koordinat ada (diterima pemilik repo, 18 November 2026). `siteMetadata(baseUrl)`: metadata layout akar, termasuk `metadataBase` (18.12). |
 | `ml-client` | Memanggil `kost-ml`: ID token, batas waktu, pemetaan ke `snake_case`, jawaban cadangan, pemanasan. |
 | `revalidate` | Satu fungsi yang dipanggil setiap aksi simpan untuk memperbarui halaman terkait. |
 
@@ -394,6 +397,8 @@ Rincian:
 
 ### Skrip akun pengelola
 
+Semua skrip di `web/scripts` dijalankan dengan `tsx` (devDependency versi persis): `tsx --conditions=react-server scripts/<nama>.ts`. Condition `react-server` membuat paket `server-only` menjadi modul kosong, sehingga skrip bisa memakai modul `web/lib/server` **[belum terverifikasi]**; dibuktikan di task 21. (Pemilik repo, 18 November 2026.)
+
 Akun pengelola dibuat dan diberi claim `admin` lewat skrip Admin SDK, bukan lewat aplikasi dan bukan lewat konsol.
 
 - Perintah: `npm run create-admin` di folder `web`, dijalankan pemilik proyek dengan kredensial Google miliknya sendiri.
@@ -419,7 +424,9 @@ Di server:
 - Ukuran diperiksa dari header dan dari jumlah byte yang benar-benar diterima. Unggahan dihentikan begitu melewati batas.
 - Server memperbaiki orientasi, membuang metadata EXIF, termasuk lokasi GPS, lalu membuat tiga turunan. EXIF dibuang sebelum apa pun disimpan ke bucket. Berkas asli tidak disimpan.
 - Skrip kamar contoh (task 21) mengolah fotonya lewat modul `photos` yang sama, jadi EXIF dan lokasi GPS juga dibuang sebelum foto itu sampai ke bucket. Berkas asli tidak diunggah. (Pemilik repo, 18 November 2026.) Olah foto dilakukan di memori, tanpa menulis ke disk. Pustakanya `sharp`, dengan syarat pemasangan di bagian "Dasar deploy".
+- Berkas yang hanya berawalan tanda JPEG, PNG, atau WebP tetapi tidak bisa dibaca ditolak sebagai format salah (`UNSUPPORTED_MEDIA_TYPE`; diterima pemilik repo, 18 November 2026).
 - Turunan disimpan lewat adaptor `storage`, lalu entri foto ditambahkan ke dokumen kamar dalam transaksi yang memeriksa batas 8.
+- Fungsi repository `addRoomPhoto` (task 37, dikerjakan sebelum task 21) menerima entri dengan `id` dari `newPhotoId()` (UUID versi 4 **[turunan]**), karena path objek sudah memuat ID itu sebelum entri ditulis. Kode tidak dikenal menjadi `NOT_FOUND` tanpa menulis; entri dengan `id` yang sudah ada dianggap berhasil tanpa perubahan, supaya aman diulang **[turunan]**; kamar dengan 8 foto menjadi `PHOTO_LIMIT_REACHED` dengan pesan "Satu kamar paling banyak punya 8 foto." **[turunan]**. `createdAt` entri diisi waktu server saat transaksi, bukan `serverTimestamp()`, karena Firestore tidak menerima `serverTimestamp()` di dalam array.
 - Bila penulisan ke Firestore gagal setelah objek tersimpan, server mencoba menghapus objek itu.
 - Setelah berhasil, fungsi `revalidate` dipanggil.
 
@@ -428,7 +435,8 @@ Batas body untuk route handler dan untuk `proxy.ts` di Next.js 16.4 **[belum ter
 ### Route `/foto/...`
 
 - Route membaca dokumen kamar lebih dulu.
-- Bila kamar publik dan `photoId` terdaftar di kamar itu, foto disajikan dengan `Cache-Control: public` berumur panjang.
+- Bila kamar publik dan `photoId` terdaftar di kamar itu, foto disajikan dengan `Cache-Control: public, max-age=31536000, immutable`. Aman karena setiap unggahan mendapat `photoId` acak baru, jadi isi satu URL tidak pernah berubah (diterima pemilik repo, 18 November 2026).
+- Kode kamar di path hanya dilayani dalam bentuk yang disimpan (huruf besar); foto yang terdaftar tetapi objeknya hilang dijawab 404 yang sama (keduanya diterima pemilik repo, 18 November 2026).
 - Bila kamar draf atau tidak aktif, foto hanya disajikan kepada request dengan sesi pengelola yang sah, dengan `Cache-Control: private, no-store`.
 - Selain itu jawabannya 404. "Tidak ada" dan "tidak boleh" dijawab sama.
 - "Terverifikasi" pada aturan pemilik repo saya baca sebagai kamar publik: aktif dan `verified` **[turunan]**.
@@ -816,6 +824,7 @@ Saat `requirements.md`, design ini, dan `tasks.md` disetujui pada hari yang sama
 
 - Setiap panggilan Firestore di repository dibungkus batas waktu sendiri: baca 10 detik, tulis 15 detik (T20). Pengaturan percobaan ulang pustaka yang tidak terdokumentasi tidak diubah. Batas waktu tercapai menjadi `SERVICE_UNAVAILABLE` dengan pesan untuk mencoba lagi.
 - Simpan kamar baru aman diulang lewat ID permintaan UUID versi 4 yang disimpan sebagai `createRequestId` (bagian "`rooms/{code}`").
+- Setelah task 19: `metadataBase` dari `PUBLIC_BASE_URL` di layout akar (18.12); rincian turunan task 16 sampai 19 diterima (cache foto satu tahun, route foto peka huruf besar, foto hilang 404, berkas berawalan tanda JPEG ditolak, susunan kata judul, deskripsi, dan label simulasi, yang ditinjau lagi dari tangkapan layar task 23); Storage gagal tetap 502; `connection()` dan route foto tanpa `sharp` diterima; skrip dijalankan dengan `tsx`; task 37 dikerjakan sebelum task 21.
 
 ### Keputusan atas selisih dari requirements, 16 November 2026
 
@@ -939,7 +948,7 @@ Render dan cache:
     - Perilaku perayap WhatsApp sungguhan tetap dibuktikan di task 23.
 - **`metadataBase` belum di-set.** Gambar cadangan akar (`app/opengraph-image`) ikut di metadata halaman yang tidak menetapkan gambarnya sendiri, yaitu `/` dan halaman tidak ditemukan, dengan URL `http://localhost:<port>/opengraph-image?<hash>` (temuan task 19; Next.js memberi peringatan saat build).
   - Halaman kamar publik tidak terkena, karena URL-nya absolut dari `PUBLIC_BASE_URL`.
-  - Menetapkan `metadataBase` dari `PUBLIC_BASE_URL` saat request membuat metadata layout akar dinamis; caranya diputuskan bersama spec `public-catalog`, pemilik halaman `/`.
+  - Diputuskan pemilik repo, 18 November 2026: `metadataBase` diisi sekarang dari `PUBLIC_BASE_URL` di layout akar (18.12; bagian "Render dan revalidasi").
 
 Keamanan:
 
@@ -972,7 +981,7 @@ Operasi:
 
 - **Batas body route handler dan `proxy.ts`** di Next.js 16.4 **[belum terverifikasi]**.
 - **Ekspor hasil pembungkus dari berkas `'use server'`** dan **penghentian proses dari `instrumentation.ts`** **[belum terverifikasi]**.
-- **Olah foto di Cloud Run.** `sharp` butuh biner asli yang harus cocok dengan sistem di image dan ikut di output standalone. Karena itu `sharp` dipasang di dalam build container dan dimuat satu kali saat image dibangun. Temuan task 18: di laptop Windows, penelusuran berkas Next.js hanya menyalin `sharp-win32-x64-0.35.5.node` ke `.next/standalone`, tanpa `libvips-42.dll` dan `libvips-cpp-8.18.7.dll`, sehingga `sharp` gagal dimuat dari build standalone (`ERR_DLOPEN_FAILED`). Apakah hal yang sama terjadi untuk biner Linux di image **[belum terverifikasi]**; diperiksa di task 22. Unggah foto di Cloud Run sendiri baru terbukti di spec 12. Memori 1 GiB belum dibuktikan cukup untuk beberapa unggahan bersamaan.
+- **Olah foto di Cloud Run.** `sharp` butuh biner asli yang harus cocok dengan sistem di image dan ikut di output standalone. Karena itu `sharp` dipasang di dalam build container dan dimuat satu kali saat image dibangun. Temuan task 18: di laptop Windows, penelusuran berkas Next.js hanya menyalin `sharp-win32-x64-0.35.5.node` ke `.next/standalone`, tanpa `libvips-42.dll` dan `libvips-cpp-8.18.7.dll`, sehingga `sharp` gagal dimuat dari build standalone (`ERR_DLOPEN_FAILED`). Apakah hal yang sama terjadi untuk biner Linux di image **[belum terverifikasi]**. Task 22 memasukkan `sharp` dan `@img` lewat `outputFileTracingIncludes` dan menambah langkah pemeriksaan `sharp` di tahap akhir image; hasilnya baru terlihat di Cloud Build (task 23). Unggah foto di Cloud Run sendiri baru terbukti di spec 12. Memori 1 GiB belum dibuktikan cukup untuk beberapa unggahan bersamaan.
 - **Perkecil di browser.** Browser lama atau format seperti HEIC bisa gagal dibaca; pengelola harus memilih foto lain.
 - **Tulis ke Storage dan Firestore tidak atomik.** Bila penghapusan balik juga gagal, tersisa objek tanpa dokumen. Perlu pembersihan.
 - **Cold start `kost-ml`.** Pemanasan mengurangi risikonya, tetapi pesan yang dikirim segera setelah widget dibuka masih bisa mendapat jawaban cadangan.

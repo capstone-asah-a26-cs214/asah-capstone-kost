@@ -2,7 +2,7 @@
 
 > **Status:** ditulis 17 November 2026 dari `requirements.md` dan `design.md` di folder ini. Disetujui pemilik repo pada 17 November 2026, bersama `requirements.md` dan `design.md`. Kotak centang tiap task menunjukkan keadaan terakhir. Hasil uji ada di `docs/testing/project-foundation.md`.
 >
-> **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026.
+> **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026. Pengecualian: task 37 dikerjakan sebelum task 21 (pemilik repo, 18 November 2026).
 >
 > **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo. **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
 
@@ -187,19 +187,23 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
   - Uji: halaman kamar publik; halaman tidak ditemukan untuk kode tidak dikenal, draf, dan tidak aktif; HTML awal memuat judul, deskripsi, dan gambar pratinjau, termasuk saat diminta dengan user agent perayap pratinjau WhatsApp; data kamar diubah di emulator lalu halaman dan metadatanya berubah tanpa build ulang; kamar yang dijadikan draf dijawab halaman tidak ditemukan.
   - Satu hasil build dijalankan dua kali dengan `PUBLIC_BASE_URL` berbeda, dan URL gambar pratinjau mengikuti nilai saat berjalan.
   - Perlakuan Next.js terhadap perayap WhatsApp **[belum terverifikasi]**. Bila metadata tidak ada di HTML awal untuk user agent itu, cadangannya opsi `htmlLimitedBots`, dan hasilnya dicatat.
-  - _Requirements: 2.7, 17.2, 17.3, 18.6, 21.3, 21.5_
+  - Gambar pratinjau di `/` dan di halaman tidak ditemukan berupa URL lengkap berawalan `PUBLIC_BASE_URL` (18.12; keputusan pemilik repo, 18 November 2026).
+  - Browser: Chromium saja (keputusan pemilik repo, 18 November 2026).
+  - _Requirements: 2.7, 17.2, 17.3, 18.6, 18.12, 21.3, 21.5_
 
 - [ ] **21. Skrip kamar contoh simulasi**
   - `data/simulated/sample-room.json`: satu kamar dengan `dataSource` dan `statusSource` bernilai `simulated`, berlabel simulasi di dalam berkas. Kode `CONTOH-01`. Harga Rp750.000, ditetapkan pemilik repo sebagai data simulasi, bukan tarif Kost Umik Susi.
   - `web/scripts/seed-sample-room.ts` dan `npm run seed-sample-room`: menampilkan proyek yang dituju dan meminta konfirmasi; menulis kamar lewat repository dengan satu ID permintaan acak; mengolah satu foto lewat `photos` (EXIF dan lokasi GPS dibuang sebelum disimpan; berkas asli tidak diunggah) dan menyimpannya lewat `storage`; menandai kamar `verified`. Path foto diberikan saat skrip dijalankan. Berkas foto tidak di-commit kecuali pemilik repo menyatakan boleh.
   - Entri di `data/data-dictionary.md` untuk berkas simulasi itu.
-  - Menjalankan modul bertanda `server-only` dari skrip **[belum terverifikasi]**.
+  - Menjalankan modul bertanda `server-only` dari skrip **[belum terverifikasi]**. Skrip dijalankan dengan `tsx --conditions=react-server` (`tsx` devDependency versi persis; keputusan pemilik repo, 18 November 2026).
+  - Entri foto ditambahkan lewat `addRoomPhoto` dari task 37, yang dikerjakan lebih dulu (keputusan pemilik repo, 18 November 2026).
   - Bukti: skrip dijalankan terhadap emulator; halaman `/kamar/CONTOH-01` menampilkan kamar dengan label simulasi dan foto.
   - _Requirements: 6.20, 7.5, 18.4, 22.9_
 
 - [ ] **22. `web/Dockerfile`**
   - Build output standalone; `public` dan `.next/static` disalin; `HOSTNAME` dipasang `0.0.0.0`.
   - `sharp` dipasang di dalam build container lewat `npm ci`. `node_modules` lokal tidak pernah disalin: `.dockerignore` mengecualikan `node_modules`, `.next`, `.env`, dan berkas kunci. Tahap akhir image memuat `sharp` satu kali saat dibangun, supaya build gagal bila binernya tidak ikut.
+  - Pastikan `sharp` berjalan di image Linux (keputusan pemilik repo, 18 November 2026). Temuan task 18: di Windows, `.next/standalone` hanya memuat berkas `.node` `sharp` tanpa libvips. `sharp` dan `@img` dimasukkan ke standalone lewat `outputFileTracingIncludes`; tahap akhir image memuat `sharp` dan membuat satu gambar. Buktinya di Linux baru ada di Cloud Build (task 23).
   - Docker lokal tidak dipasang, jadi image tidak dibangun di task ini. Kriteria di bawah dicatat "diuji lewat Cloud Build saat deploy"; hasilnya ditulis di task 23, setelah deploy benar-benar dijalankan.
   - Bukti di task ini: test statis atas isi `Dockerfile` dan `.dockerignore` (tidak ada `COPY` atas `node_modules`; `node_modules` dan `.env` dikecualikan), dan `npm run build` standalone di laptop selesai tanpa kredensial.
   - Task dicentang setelah bukti di atas lulus. Kriteria 20.1 sampai 20.4 baru dinyatakan terbukti setelah task 23.
@@ -209,17 +213,17 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
 
 ### Prasyarat manual (dikerjakan pemilik repo)
 
-Task 23 tidak dimulai sebelum pemilik repo mengonfirmasi semua butir ini siap (22.8). Semuanya dijalankan pemilik repo sendiri. Perintah persis dan cara memeriksa tiap langkah ada di `docs/setup-gcp.md`. Saya tidak menjalankan dan tidak mencentang butir ini.
+Task 23 tidak dimulai sebelum pemilik repo mengonfirmasi semua butir ini siap (22.8). Semuanya dijalankan pemilik repo sendiri. Perintah persis dan cara memeriksa tiap langkah ada di `docs/setup-gcp.md`. Kotak dicentang hanya atas konfirmasi pemilik repo: P1 sampai P5 dan Q1 sampai Q4 dikonfirmasi pada 18 November 2026; Q5 dan Q6 belum.
 
-- [ ] P1. Proyek Google Cloud tersedia.
-- [ ] P2. Billing aktif pada proyek itu.
-- [ ] P3. Budget alert terpasang.
-- [ ] P4. Database Firestore (default) dibuat di `asia-southeast2`.
-- [ ] P5. Login gcloud di laptop ini, termasuk Application Default Credentials untuk skrip kamar contoh.
-- [ ] Q1. API yang dibutuhkan aktif: Cloud Run, Cloud Build, Artifact Registry, Firestore, Cloud Storage, Firebase.
-- [ ] Q2. Bucket foto privat tersedia, dan namanya dipakai untuk `STORAGE_BUCKET`. Bucket Cloud Storage biasa, tidak ditautkan ke Firebase Storage.
-- [ ] Q3. Service account `kost-web` dengan `roles/datastore.user` dan `roles/storage.objectUser` pada bucket foto. Tanpa berkas kunci.
-- [ ] Q4. Nilai `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN`. Keduanya wajib saat mulai (2.2) walaupun login belum dipakai di irisan ini, jadi Firebase harus sudah ditambahkan ke proyek.
+- [x] P1. Proyek Google Cloud tersedia. Dikonfirmasi pemilik repo 18 November 2026.
+- [x] P2. Billing aktif pada proyek itu. Dikonfirmasi pemilik repo 18 November 2026.
+- [x] P3. Budget alert terpasang. Dikonfirmasi pemilik repo 18 November 2026.
+- [x] P4. Database Firestore (default) dibuat di `asia-southeast2`. Dikonfirmasi pemilik repo 18 November 2026.
+- [x] P5. Login gcloud di laptop ini, termasuk Application Default Credentials untuk skrip kamar contoh. Dikonfirmasi pemilik repo 18 November 2026.
+- [x] Q1. API yang dibutuhkan aktif: Cloud Run, Cloud Build, Artifact Registry, Firestore, Cloud Storage, Firebase. Dikonfirmasi pemilik repo 18 November 2026.
+- [x] Q2. Bucket foto privat tersedia, dan namanya dipakai untuk `STORAGE_BUCKET`. Bucket Cloud Storage biasa, tidak ditautkan ke Firebase Storage. Dikonfirmasi pemilik repo 18 November 2026.
+- [x] Q3. Service account `kost-web` dengan `roles/datastore.user` dan `roles/storage.objectUser` pada bucket foto. Tanpa berkas kunci. Dikonfirmasi pemilik repo 18 November 2026.
+- [x] Q4. Nilai `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN`. Keduanya wajib saat mulai (2.2) walaupun login belum dipakai di irisan ini, jadi Firebase harus sudah ditambahkan ke proyek. Dikonfirmasi pemilik repo 18 November 2026.
 - [ ] Q5. Satu foto contoh yang boleh dipakai, untuk kamar contoh.
 - [ ] Q6. HP dengan WhatsApp untuk pemeriksaan.
 
@@ -324,6 +328,7 @@ Bila pratinjau di langkah g tidak menampilkan judul, harga, atau foto, atau data
 ## E. Unggah foto
 
 - [ ] **37. Repository: tambah foto dengan batas 8**
+  - Dikerjakan sebelum task 21, karena skrip kamar contoh menambah fotonya lewat fungsi ini (keputusan pemilik repo, 18 November 2026).
   - Fungsi yang menambahkan entri foto ber-ID acak ke dokumen kamar dalam transaksi yang memeriksa batas 8.
   - Test: foto ke-9 ditolak; dua penambahan bersamaan pada kamar dengan 7 foto menghasilkan paling banyak 8.
   - _Requirements: 11.6, 11.12_
