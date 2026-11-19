@@ -213,18 +213,19 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
     - catatan task 21 di `docs/testing/project-foundation.md`.
   - _Requirements: 6.20, 7.5, 18.4, 22.9_
 
-- [ ] **22. `web/Dockerfile`**
+- [x] **22. `web/Dockerfile`**
   - Build output standalone; `public` dan `.next/static` disalin; `HOSTNAME` dipasang `0.0.0.0`.
   - `sharp` dipasang di dalam build container lewat `npm ci`. `node_modules` lokal tidak pernah disalin: `.dockerignore` mengecualikan `node_modules`, `.next`, `.env`, dan berkas kunci. Tahap akhir image memuat `sharp` satu kali saat dibangun, supaya build gagal bila binernya tidak ikut.
   - Pastikan `sharp` berjalan di image Linux (keputusan pemilik repo, 18 November 2026). Temuan task 18: di Windows, `.next/standalone` hanya memuat berkas `.node` `sharp` tanpa libvips. `sharp` dan `@img` dimasukkan ke standalone lewat `outputFileTracingIncludes`; tahap akhir image memuat `sharp` dan membuat satu gambar. Buktinya di Linux baru ada di Cloud Build (task 23).
   - Docker lokal tidak dipasang, jadi image tidak dibangun di task ini. Kriteria di bawah dicatat "diuji lewat Cloud Build saat deploy"; hasilnya ditulis di task 23, setelah deploy benar-benar dijalankan.
   - Bukti di task ini: test statis atas isi `Dockerfile` dan `.dockerignore` (tidak ada `COPY` atas `node_modules`; `node_modules` dan `.env` dikecualikan), dan `npm run build` standalone di laptop selesai tanpa kredensial.
   - Task dicentang setelah bukti di atas lulus. Kriteria 20.1 sampai 20.4 baru dinyatakan terbukti setelah task 23.
-  - Keadaan 19 November 2026 (**belum dicentang**):
+  - Hasil 19 November 2026:
     - `web/Dockerfile`, `web/.dockerignore`, `outputFileTracingIncludes` untuk `sharp` dan `@img`, `tests/dockerfile.test.ts` (16 test);
     - `npm run test:all` lulus (unit 305, emulator 201); build tanpa kredensial lulus;
     - DLL libvips kini ikut ke `.next/standalone`, dan `sharp` jalan dari sana di Windows;
-    - `npm run test:e2e` dihentikan Claude Code karena memori laptop hampir habis, sebelum test pertama; belum diulang;
+    - `npm run test:e2e`: jalan pertama dihentikan Claude Code karena memori laptop hampir habis, sebelum test pertama; jalan ulang atas permintaan pemilik repo lulus (21 test, kode keluar 0);
+    - 20.1 sampai 20.4 dibuktikan lewat Cloud Build di task 23;
     - insiden: build tanpa kredensial sekali berjalan dengan telemetri Next.js aktif;
     - catatan task 22 di `docs/testing/project-foundation.md`.
   - _Requirements: 20.1, 20.2, 20.3, 20.4_

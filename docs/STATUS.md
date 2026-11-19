@@ -39,16 +39,14 @@ kamar contoh simulasi, dan `web/Dockerfile`.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 21 dan 37 selesai, dari 59 task. Task 22 di-commit tetapi belum dicentang. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12) ditetapkan pemilik repo. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 22 dan 37 selesai, dari 59 task. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12) ditetapkan pemilik repo. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 22: jalankan ulang `npm run test:e2e` (19 November 2026 dihentikan
-   Claude Code karena memori laptop hampir habis, sebelum test pertama), lalu
-   centang. `test:all` sudah lulus (unit 305, emulator 201).
-2. Task 23 (uji nyata): menunggu Q5, Q6, dan persetujuan deploy dan seed.
-   `sharp` di image Linux baru terbukti di Cloud Build.
+1. Task 23 (uji nyata): menunggu Q5, Q6, dan persetujuan deploy dan seed.
+   `sharp` di image Linux dan kriteria 20.1 sampai 20.4 baru terbukti di
+   Cloud Build. Hasil uji terakhir: unit 305, emulator 201, e2e 21.
 
 ## Keputusan terbuka
 

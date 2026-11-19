@@ -1480,6 +1480,7 @@ Pemeriksaan di laptop:
 - `npm run test:all`: kode keluar 0. Unit 16 berkas, 305 test; emulator 12 berkas, 201 test.
 - `npx tsc --noEmit` dan `npx eslint .`: bersih.
 - **`npm run test:e2e`: belum selesai.** Perintah dijalankan di latar belakang. Build dengan `next.config.ts` baru ("Compiled successfully") dan penyalinan `.next/static` selesai. Claude Code lalu menghentikan proses tepat setelah "Running script: playwright test", karena memori sistem laptop hampir habis. Tidak ada hasil test e2e. Aturan Claude Code melarang saya menjalankannya ulang tanpa diminta. Sesudahnya tidak ada proses `java` atau `node` yang tersisa. **Task 22 belum dicentang** sampai `npm run test:e2e` lulus.
+- **`npm run test:e2e`, jalan ulang (19 November 2026, atas permintaan pemilik repo).** Sebelum jalan: tidak ada proses `java` atau `node`; memori bebas sekitar 2,0 GB dari 7,9 GB. Build "Compiled successfully", penyalinan statis, emulator, lalu Playwright: **21 passed (43.7s)**, kode keluar 0. Task 22 dicentang. Tidak ada perubahan kode sejak `npm run test:all` lulus, jadi `test:all` tidak diulang.
 
 Percobaan negatif:
 
