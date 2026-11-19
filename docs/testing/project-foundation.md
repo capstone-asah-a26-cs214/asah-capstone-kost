@@ -1791,6 +1791,75 @@ Draf laporan ada di `docs/testing/draf-laporan-google-cloud-storage.md` dan belu
 - `npm run test:all` lulus: unit 16 berkas / 315 test, emulator 13 berkas / 202 test, kode keluar 0. Sebelum uji, memori tersisa 1.493 MB dari 8.101 MB.
 - Dependensi, konfigurasi layanan, dan revisi `kost-web-00001-kl2` tidak berubah.
 
+## Keputusan sebelum task 24 (19 November 2026)
+
+Sebelum task 24, pemilik repo menetapkan tiga hal:
+
+- batas waktu Firebase Authentication 10 detik (T22);
+- aturan penghapusan cookie (T23);
+- keluar yang tetap menghapus cookie bila pencabutan gagal (T24, kriteria 8.17).
+
+Ketiganya dicatat di requirements, design, tasks, dan `docs/keputusan.md` (commit `a33bfbb`).
+
+Temuan dari kode `firebase-admin` 14.5.1 yang memengaruhi cara test ditulis:
+
+- **Pencabutan selalu diperiksa di emulator.** Di emulator, `verifyIdToken` dan `verifySessionCookie` memeriksa pencabutan walaupun `checkRevoked` bernilai false (`base-auth.js`, `checkRevoked || isEmulator`). Argumen `checkRevoked: true` karena itu dijaga test unit dengan tiruan.
+- **Pencabutan beresolusi detik.** Pencabutan memakai `auth_time * 1000 < tokensValidAfterTime`. Login dan pencabutan pada detik yang sama tidak terhitung dicabut.
+- **Host emulator Authentication dibaca sekali.** Host dibaca saat objek `Auth` dibuat (`auth-api-request.js`). Test "tidak terjangkau" memakai app terpisah yang menunjuk ke port tertutup atau server diam (`tests/emulator/unreachable-auth.ts`).
+- **Batas bawaan SDK.** Admin SDK memakai batas 25 detik per panggilan Authentication (`FIREBASE_AUTH_TIMEOUT`).
+- **Tanda tangan tidak diperiksa.** Emulator menerima token tanpa tanda tangan, jadi 8.14 tetap "belum diuji".
+
+Untuk test emulator, stdout dan stderr Vitest diarahkan ke berkas di dalam `emulators:exec`. Tanpa itu, pesan kegagalan tidak sampai ke keluaran PowerShell (pelajaran task 60).
+
+## Task 24 — Akun pengelola untuk test dan `createSession` (19 November 2026)
+
+Berkas:
+
+- `web/lib/server/auth.ts`: konstanta sesi, `authCall` (batas waktu 10 detik dan penggolongan error), `isInvalidAuthError`, `createSession`.
+- `web/lib/server/errors.ts`: `AUTH_UNAVAILABLE_MESSAGE`.
+- `web/lib/server/firebase.ts`: ekspor tipe `DecodedIdToken`.
+- `web/tests/emulator/auth-accounts.ts`: membuat akun dengan atau tanpa claim `admin`, dengan email `@example.test` dan kata sandi acak yang dibuat saat test berjalan. ID token diambil lewat REST emulator.
+- `web/tests/emulator/unreachable-auth.ts`: port tertutup, server diam, dan `authAt(port)`.
+- `web/tests/emulator/auth-create-session.test.ts`: 12 test.
+- `web/tests/auth.test.ts`: 19 test unit.
+
+`createSession` mengembalikan nama, isi, dan atribut cookie. Pemasangannya dikerjakan aksi tukar token di task 28.
+
+### Test
+
+| Kasus | Yang diharapkan | Hasil |
+| --- | --- | --- |
+| Admin, login baru (8.1) | Cookie `__session`, `HttpOnly`, `Secure`, `SameSite=lax`, `Path=/`, `maxAge` 604800; isinya lolos `verifySessionCookie`, dengan `exp − iat` = 604800 | Lulus |
+| Login 4 menit lalu | Diterima | Lulus |
+| Token sampah, token kosong, token proyek lain, token kedaluwarsa, akun dihapus (8.2) | `UNAUTHENTICATED`, tanpa cookie | Lulus |
+| Login lebih dari 5 menit lalu (8.3) | `UNAUTHENTICATED`, pesan "Waktu masuk sudah lebih dari 5 menit lalu..." | Lulus |
+| Akun tanpa claim, dan claim `"true"` berupa teks (8.4) | `UNAUTHENTICATED`, pesan "Akun ini tidak punya akses pengelola." | Lulus |
+| Authentication di port tertutup (8.16) | `SERVICE_UNAVAILABLE` | Lulus |
+| Authentication diam (8.16, T22) | `SERVICE_UNAVAILABLE` setelah sekitar 10 detik | Lulus |
+| Unit: `verifyIdToken(idToken, true)`; cookie tidak diminta bila claim tidak ada; penggolongan kode error; batas 10 detik dengan timer tiruan | Sesuai | Lulus |
+
+Waktu login yang lama dan token yang kedaluwarsa diuji dengan memajukan `Date` saja (`vi.useFakeTimers({ toFake: ["Date"] })`). Emulator tetap memakai jam sungguhan.
+
+### Percobaan negatif
+
+`auth.ts` disalin ke scratchpad sebelum setiap percobaan. Sesudahnya berkas dikembalikan dari salinan itu, dan `diff` kosong setiap kali.
+
+| Perubahan sementara | Hasil test emulator |
+| --- | --- |
+| (a) Pemeriksaan claim `admin` dihapus | 2 gagal: "rejects an account without the admin claim (8.4)" dan "rejects an admin claim that is not exactly true (8.4)", `expected undefined to be an instance of AppError` |
+| (b) Pemeriksaan waktu login dihapus | 1 gagal: "rejects a sign-in made more than 5 minutes ago (8.3)" |
+| (c) `secure: false` | 1 gagal: atribut cookie, `expected { httpOnly: true, secure: false, … } to deeply equal { httpOnly: true, secure: true, … }` |
+
+### Akhir task 24
+
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all`, percobaan pertama (sisa memori 1.471 MB): uji unit lulus (17 berkas, 334 test). Uji emulator gagal 1 dari 214, di test lama `storage-unreachable.test.ts`, "fails openObjectStream with UPSTREAM_ERROR at the read deadline": terukur "9.9 s", sedangkan batas bawahnya 9,9 detik.
+  - Test itu tidak tersentuh task 24, dan lulus saat dijalankan sendiri (4 test).
+  - Dugaan **[belum terverifikasi]**: test mulai mengukur waktu sesudah `openObjectStream` dipanggil, karena argumen `timed(...)` dievaluasi lebih dulu. Akibatnya, waktu terukur bisa sedikit di bawah batas waktu saat laptop sibuk.
+  - Perbaikan test itu diusulkan terpisah dan menunggu persetujuan.
+- `npm run test:all`, percobaan kedua (sisa memori 1.375 MB): lulus, unit 17 berkas / 334 test, emulator 14 berkas / 214 test, kode keluar 0.
+- **Izin proyek sungguhan yang ditemukan** (belum dijalankan, **[belum terverifikasi]**): service account `kost-web` butuh izin Firebase Authentication untuk `verifyIdToken` dengan pemeriksaan pencabutan (`getUser`) dan `createSessionCookie`, misalnya `roles/firebaseauth.admin`. Metode masuk email dan kata sandi juga harus aktif. Keduanya dijadwalkan di spec 12 (`docs/setup-gcp.md`).
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

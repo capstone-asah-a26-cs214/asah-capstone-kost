@@ -46,3 +46,4 @@ export function serverTimestamp(): FieldValue {
 
 export { Timestamp };
 export type { Firestore };
+export type { DecodedIdToken } from "firebase-admin/auth";

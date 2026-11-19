@@ -311,11 +311,17 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 
 ## C. Sesi pengelola dan aksi
 
-- [ ] **24. Akun pengelola untuk test dan `createSession`**
+- [x] **24. Akun pengelola untuk test dan `createSession`**
   - Pembantu test yang membuat akun dengan dan tanpa claim `admin` di emulator Authentication. Tidak ada kata sandi sungguhan di repo.
   - `web/lib/server/auth.ts`, `createSession`: memverifikasi ID token; menolak login lebih dari 5 menit lalu; menolak akun tanpa claim `admin`; membuat cookie `__session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 7 hari). Firebase Authentication tidak terjangkau atau tidak menjawab dalam 10 detik (T22) menjadi `SERVICE_UNAVAILABLE` tanpa cookie.
   - Test terhadap emulator untuk tiap cabang, termasuk Authentication yang tidak menjawab.
   - Percobaan negatif: pemeriksaan claim `admin`, pemeriksaan waktu login, dan atribut `Secure` diubah sementara; test terkait harus gagal.
+  - Hasil 19 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 24:
+    - `auth.ts` dengan `createSession` dan `authCall`; pembantu akun test dan Authentication yang tidak terjangkau;
+    - 12 test emulator dan 19 test unit lulus;
+    - percobaan negatif: claim dihapus (2 test gagal), waktu login dihapus (1 gagal), `secure: false` (1 gagal); semuanya dikembalikan dengan `diff` kosong;
+    - `npm run test:all`: percobaan pertama gagal 1 test lama di `storage-unreachable.test.ts`, terukur 9,9 detik terhadap batas bawah 9,9 detik, dan test itu tidak tersentuh task ini. Percobaan kedua lulus: unit 17 berkas, 334 test; emulator 14 berkas, 214 test;
+    - 8.14 (tanda tangan palsu) tetap belum diuji: emulator menerima token tanpa tanda tangan.
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.16, 21.4_
 
 - [ ] **25. `getSession`, `requireAdmin`, dan `destroySession`**

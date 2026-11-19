@@ -43,6 +43,9 @@ export const FIRESTORE_UNAVAILABLE_MESSAGE =
 export const STORAGE_UNAVAILABLE_MESSAGE =
   "Penyimpanan foto sedang tidak bisa dihubungi. Coba lagi beberapa saat lagi.";
 
+export const AUTH_UNAVAILABLE_MESSAGE =
+  "Layanan masuk sedang tidak bisa dihubungi, jadi sesi Anda belum bisa diperiksa. Coba lagi beberapa saat lagi.";
+
 // gRPC status codes used by the Firestore client.
 const GRPC_DEADLINE_EXCEEDED = 4;
 const GRPC_NOT_FOUND = 5;
