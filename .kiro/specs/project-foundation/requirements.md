@@ -206,7 +206,7 @@ Acceptance criteria:
 - **8.5** IF halaman panel diminta tanpa sesi pengelola yang sah, THEN THE `kost-web` SHALL mengalihkan ke `/pengelola/masuk` sebelum membaca data pengelola apa pun.
 - **8.6** WHEN aksi keluar dijalankan, THE `kost-web` SHALL mencabut token pengguna, menghapus cookie `__session`, dan mengalihkan ke `/pengelola/masuk`.
 - **8.7** IF cookie yang dibuat sebelum aksi keluar dipakai lagi, THEN THE `kost-web` SHALL menolaknya.
-- **8.8** THE halaman, aksi panel, dan route handler pengelola SHALL memeriksa sesi lewat satu fungsi `getSession`, yang memverifikasi cookie, memeriksa pencabutan, dan memeriksa claim `admin`, dan yang membedakan tiga hasil: sesi sah, tanpa sesi yang sah, dan sesi tidak bisa diperiksa.
+- **8.8** THE halaman, aksi panel, dan route handler pengelola SHALL memeriksa sesi lewat satu fungsi `getSession`, yang memverifikasi cookie, memeriksa pencabutan, dan memeriksa claim `admin`, dan yang membedakan tiga hasil: sesi sah, tanpa sesi yang sah, dan sesi tidak bisa diperiksa. Sesi tidak bisa diperiksa juga berarti Firebase Authentication tidak menjawab dalam 10 detik **[turunan]** (Perubahan 19 November 2026).
 - **8.9** IF sesi tidak bisa diperiksa saat halaman panel diminta, THEN THE `kost-web` SHALL menjawab dengan status 503 dan halaman gagal berisi pesan untuk mencoba lagi, tanpa membaca data pengelola, tanpa mengalihkan ke `/pengelola/masuk`, dan tanpa menghapus cookie. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. (Keputusan 7)
 - **8.10** WHEN permintaan ke `/pengelola/...` selain `/pengelola/masuk` tiba tanpa cookie `__session`, THE `proxy.ts` SHALL mengalihkannya ke `/pengelola/masuk`.
 - **8.11** THE `proxy.ts` SHALL tidak dipasang pada path `/api/...`, dan pemeriksaan di `proxy.ts` SHALL tidak menggantikan pemeriksaan 8.5.
@@ -214,7 +214,8 @@ Acceptance criteria:
 - **8.13** **[layar: `admin-auth`]** THE form masuk SHALL menyimpan status login Firebase hanya di memori dan membuangnya setelah cookie terpasang.
 - **8.14** **[nyata]** IF ID token atau cookie sesi bertanda tangan palsu atau tanpa tanda tangan, THEN THE `kost-web` SHALL menolaknya.
 - **8.15** **[nyata]** IF klien mencoba mendaftarkan akun baru lewat Firebase Authentication, THEN THE proyek SHALL menolaknya. Cara mematikan pendaftaran **[belum terverifikasi]**.
-- **8.16** IF Firebase Authentication tidak terjangkau saat aksi tukar token dijalankan, THEN THE `kost-web` SHALL mengembalikan hasil gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan pesan untuk mencoba lagi, dan tidak memasang cookie. **[turunan]**
+- **8.16** IF Firebase Authentication tidak terjangkau, atau tidak menjawab dalam 10 detik, saat aksi tukar token dijalankan, THEN THE `kost-web` SHALL mengembalikan hasil gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan pesan untuk mencoba lagi, dan tidak memasang cookie. **[turunan]**
+- **8.17** IF pencabutan token saat aksi keluar gagal atau tidak menjawab dalam 10 detik, THEN THE `kost-web` SHALL tetap menghapus cookie `__session`, mencatat kegagalan itu di log tanpa data pribadi, dan memberi tahu pengelola bahwa keluar berhasil di perangkat ini. (Pemilik repo, 19 November 2026)
 
 ## Requirement 9 — `adminAction()` dan `requireAdminRequest()`
 
@@ -228,7 +229,7 @@ Acceptance criteria:
 - **9.2** THE direktif `'use server'` SHALL hanya ada di berkas `actions.ts` di bawah `web/app/pengelola/(panel)/` dan di `web/app/pengelola/masuk/actions.ts`. **[turunan]**
 - **9.3** IF sebuah aksi panel dipanggil tanpa cookie sesi, THEN THE `adminAction()` SHALL mengembalikan hasil gagal dengan `code` bernilai `UNAUTHENTICATED`, tidak menjalankan `handler`, dan tidak membaca atau menulis Firestore maupun Storage.
 - **9.4** IF sebuah aksi panel dipanggil dengan cookie yang tidak sah atau sudah dicabut, THEN THE `adminAction()` SHALL berperilaku seperti 9.3 dan menghapus cookie itu.
-- **9.5** IF sebuah aksi panel dipanggil dengan sesi akun tanpa claim `admin`, THEN THE `adminAction()` SHALL berperilaku seperti 9.3.
+- **9.5** IF sebuah aksi panel dipanggil dengan sesi akun tanpa claim `admin`, THEN THE `adminAction()` SHALL berperilaku seperti 9.3 dan menghapus cookie itu. Cookie kedaluwarsa juga dihapus seperti 9.4. (Pemilik repo, 19 November 2026)
 - **9.6** IF masukan aksi gagal divalidasi skema Zod, THEN THE `adminAction()` SHALL mengembalikan `VALIDATION_ERROR` dengan kesalahan per kolom dan tidak menjalankan `handler`.
 - **9.7** WHEN `handler` selesai dengan berhasil, THE `adminAction()` SHALL memanggil fungsi `revalidate` dan mengembalikan hasil berhasil beserta datanya.
 - **9.8** IF `handler` melempar kesalahan tak terduga, THEN THE `adminAction()` SHALL mengembalikan `INTERNAL_ERROR` dengan `message` berbahasa Indonesia, tanpa stack trace, token, atau isi cookie.
@@ -237,9 +238,9 @@ Acceptance criteria:
 - **9.11** IF ada ekspor `actions.ts` panel yang bukan hasil `adminAction()`, atau ada direktif `'use server'` di luar dua tempat pada 9.2, THEN THE test SHALL gagal.
 - **9.12** WHEN sebuah aksi baru ditambahkan ke berkas `actions.ts` panel, THE test pada 9.10 SHALL ikut mengujinya tanpa perubahan pada test.
 - **9.13** IF route handler pengelola menerima permintaan tanpa header `Origin`, atau dengan header `Origin` yang tidak cocok dengan host, THEN THE `requireAdminRequest()` SHALL menjawab 403 `FORBIDDEN` sebelum memeriksa sesi. (Keputusan 8)
-- **9.14** IF route handler pengelola menerima permintaan tanpa sesi pengelola yang sah, THEN THE `requireAdminRequest()` SHALL menjawab 401 `UNAUTHENTICATED`, dan tidak ada data yang berubah.
+- **9.14** IF route handler pengelola menerima permintaan tanpa sesi pengelola yang sah, THEN THE `requireAdminRequest()` SHALL menjawab 401 `UNAUTHENTICATED`, dan tidak ada data yang berubah. Bila permintaan membawa cookie yang tidak sah, dicabut, kedaluwarsa, atau milik akun tanpa claim `admin`, jawaban itu juga menghapus cookie. **[turunan]**
 - **9.15** IF sesi tidak bisa diperiksa saat sebuah aksi panel dipanggil, THEN THE `adminAction()` SHALL mengembalikan hasil gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan `message` untuk mencoba lagi, tidak menjalankan `handler`, tidak membaca atau menulis Firestore maupun Storage, dan tidak menghapus cookie. (Keputusan 7)
-- **9.16** IF sesi tidak bisa diperiksa saat route handler pengelola dipanggil, THEN THE `requireAdminRequest()` SHALL menjawab 503 `SERVICE_UNAVAILABLE` dengan `message` untuk mencoba lagi, dan tidak ada data yang berubah. (Keputusan 7)
+- **9.16** IF sesi tidak bisa diperiksa saat route handler pengelola dipanggil, THEN THE `requireAdminRequest()` SHALL menjawab 503 `SERVICE_UNAVAILABLE` dengan `message` untuk mencoba lagi, tidak menghapus cookie, dan tidak ada data yang berubah. (Keputusan 7; cookie: pemilik repo, 19 November 2026)
 
 ## Requirement 10 — Skrip akun pengelola
 
@@ -525,8 +526,8 @@ Requirement ke design dan sumber lain:
 | 5 | Data Models: Ringkasan koleksi, Security rules, Yang sengaja tidak ada | `CLAUDE.md` bagian 8 |
 | 6 | Data Models: `rooms/{code}`, Penjaga data | `CLAUDE.md` bagian 7 dan 8; Project Plan B dan F |
 | 7 | Data Models: Cara baca, Bentuk publik kamar; Components: Peta halaman; T15 | `CLAUDE.md` bagian 7; Project Plan B dan F |
-| 8 | Components: Alur login pengelola; T16 | Project Plan B dan F |
-| 9 | Components: `adminAction()`; T2 | `CLAUDE.md` bagian 7; kontrak 1.3 |
+| 8 | Components: Alur login pengelola; T16, T22, T24 | Project Plan B dan F |
+| 9 | Components: `adminAction()`; T2, T22, T23 | `CLAUDE.md` bagian 7; kontrak 1.3 |
 | 10 | Components: Skrip akun pengelola; T10 | `CLAUDE.md` bagian 11 |
 | 11 | Components: Unggah foto; Data Models: Foto; T3 | Kontrak 3.1; `CLAUDE.md` bagian 7 |
 | 12 | Components: Route `/foto/...`; T4 | Kontrak 2.5 |
@@ -647,6 +648,16 @@ Diputuskan pemilik repo pada 18 November 2026, setelah task 11 menemukan bahwa k
 | EXIF dan lokasi GPS foto | Metadata EXIF, termasuk lokasi GPS, dibuang sebelum foto disimpan ke bucket, baik untuk unggahan pengelola maupun foto skrip kamar contoh (task 21). Ini memperjelas 11.10, yang sebelumnya hanya menyebut EXIF. | 11.10 |
 | Batas waktu Cloud Storage | Setiap panggilan Cloud Storage di adaptor `storage` dibungkus batas waktu sendiri dengan pola yang sama seperti Firestore: baca 10 detik, tulis 30 detik, bertanda **[turunan]**. Batas waktu tercapai atau Storage gagal menjadi `UPSTREAM_ERROR`, karena 11.15 dan 12.7 sudah menetapkan Storage gagal sebagai 502 `UPSTREAM_ERROR`. Diputuskan setelah task 15. | 5.9 |
 | `metadataBase` | Layout akar mengisi `metadataBase` dari `PUBLIC_BASE_URL` yang dibaca saat request, sekarang, bukan ditunda ke spec `public-catalog`. Diputuskan setelah task 19, yang menemukan gambar pratinjau di `/` dan di halaman tidak ditemukan menunjuk `localhost`. | 18.12 |
+
+## Perubahan 19 November 2026
+
+Diputuskan pemilik repo pada 19 November 2026, sebelum task 24. Diterapkan di berkas ini, di `design.md` (T22, T23, T24), dan di `docs/keputusan.md`.
+
+| Hal | Keputusan pemilik repo | Kriteria |
+| --- | --- | --- |
+| Batas waktu Firebase Authentication | `createSession`, `getSession`, dan `destroySession` diberi batas waktu sendiri, 10 detik, bertanda **[turunan]**. Bila tercapai, hasilnya `SERVICE_UNAVAILABLE`, sama seperti Authentication tidak terjangkau. Admin SDK sendiri memakai 25 detik per panggilan dan bisa mencoba ulang. | 8.8, 8.16, 9.15, 9.16 |
+| Keluar saat pencabutan gagal | Cookie `__session` tetap dihapus walaupun pencabutan gagal atau melewati batas waktu, supaya pengelola benar-benar keluar dari perangkat itu. Kegagalannya dicatat di log tanpa data pribadi, dan pengelola diberi tahu bahwa keluar berhasil di perangkat ini. | 8.17 |
+| Kapan cookie dihapus | Hanya bila server yakin sesinya tidak sah: tanda tangan tidak sah, sesi dicabut, kedaluwarsa, atau akun tanpa claim `admin`. Saat Authentication tidak terjangkau atau melewati batas waktu, cookie tidak disentuh. Berlaku untuk `adminAction()` dan `requireAdminRequest()`. | 9.4, 9.5, 9.14, 9.15, 9.16 |
 
 ## Belum bisa diuji di emulator
 

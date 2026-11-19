@@ -308,7 +308,7 @@ Semua modul di `web/lib/server` ditandai `server-only`, sehingga build gagal bil
 | `config` | Membaca dan memvalidasi environment variable. Menolak berjalan bila variabel emulator terpasang di Cloud Run. |
 | `firebase` | Inisialisasi Admin SDK dengan Application Default Credentials. Satu-satunya berkas kode aplikasi yang mengimpor Admin SDK. |
 | `firestore-call` | Batas waktu panggilan Firestore sebagai konstanta (baca 10 detik, tulis 15 detik, **[turunan]** T20) dan pembungkus `firestoreRead` dan `firestoreWrite`. Batas waktu tercapai atau Firestore tidak terjangkau menjadi `SERVICE_UNAVAILABLE` dengan pesan untuk mencoba lagi. Pengaturan percobaan ulang pustaka Firestore tidak diubah. |
-| `auth` | `createSession`, `getSession`, `requireAdmin`, `destroySession`. `getSession` membedakan tiga hasil: sesi sah, tanpa sesi yang sah, dan sesi tidak bisa diperiksa. |
+| `auth` | `createSession`, `getSession`, `requireAdmin`, `destroySession`. `getSession` membedakan tiga hasil: sesi sah, tanpa sesi yang sah, dan sesi tidak bisa diperiksa. Setiap panggilan Firebase Authentication dibungkus batas waktu 10 detik (T22). `destroySession` menghapus cookie walaupun pencabutan gagal (T24). |
 | `admin-action` | `adminAction()` untuk Server Action dan `requireAdminRequest()` untuk route handler pengelola. Keduanya memakai `getSession` yang sama. |
 | `rooms` | Repository kamar: baca, buat, ubah, ubah status, ringkasan dashboard. Memisahkan bentuk publik dan bentuk pengelola. |
 | `photos` | Validasi dan olah foto, lalu memanggil `storage`. |
@@ -338,9 +338,9 @@ Cara menjaga batas:
 
 Semua Server Action pengelola dibungkus satu fungsi.
 
-- Bentuk: `adminAction(schema, handler)` mengembalikan fungsi async yang diekspor dari `actions.ts`.
+- Bentuk: `adminAction(schema, handler, revalidate)` mengembalikan fungsi async yang diekspor dari `actions.ts`. `revalidate` adalah parameter, karena modul `revalidate` baru dibuat di task 36; aksi panel memberikan fungsi dari modul itu, dan test memakai tiruan **[turunan]**.
 - Urutan kerja: memeriksa cookie sesi, pencabutan, dan claim `admin`; memvalidasi masukan dengan skema Zod; menjalankan `handler`; memanggil `revalidate` bila berhasil.
-- Bila pemeriksaan sesi gagal, `handler` tidak dijalankan, tidak ada data yang dibaca atau ditulis, dan hasilnya gagal dengan `code` bernilai `UNAUTHENTICATED`. Cookie yang tidak sah dihapus.
+- Bila pemeriksaan sesi gagal, `handler` tidak dijalankan, tidak ada data yang dibaca atau ditulis, dan hasilnya gagal dengan `code` bernilai `UNAUTHENTICATED`. Cookie dihapus hanya bila server yakin sesinya tidak sah (T23).
 - Bila sesi tidak bisa diperiksa karena Firebase Authentication tidak terjangkau, `handler` tidak dijalankan, tidak ada data yang dibaca atau ditulis, cookie tidak dihapus, dan hasilnya gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan pesan untuk mencoba lagi.
 - Hasil selalu satu bentuk: berhasil dengan data, atau gagal dengan `code`, `message` berbahasa Indonesia, dan kesalahan per kolom. Kode gagal memakai daftar di `docs/api-contract.md` bagian 1.3.
 
@@ -391,9 +391,9 @@ Rincian:
 - **Penukaran.** Server memverifikasi ID token, menolak token yang login-nya lebih dari 5 menit lalu, dan menolak akun tanpa claim `admin`. Akun tanpa claim tidak pernah mendapat cookie.
 - **Cookie.** Nama `__session`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, masa berlaku 7 hari. Cookie dibuat dan ditandatangani Firebase, jadi tidak ada rahasia sesi yang harus disimpan.
 - **Pemeriksaan.** `getSession` memverifikasi cookie, memeriksa pencabutan, dan memeriksa claim `admin`. Halaman memakainya lewat `requireAdmin()`, Server Action lewat `adminAction()`, dan route handler lewat `requireAdminRequest()`. Pemeriksaan di layout atau di `proxy.ts` tidak dianggap cukup.
-- **Sesi tidak bisa diperiksa.** Bila Firebase Authentication tidak terjangkau, `getSession` tidak menganggap permintaan itu tanpa sesi. Halaman panel menampilkan halaman gagal dengan status 503 dan pesan untuk mencoba lagi, tanpa mengalihkan ke `/pengelola/masuk` dan tanpa menghapus cookie. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. Aksi tukar token gagal dengan `SERVICE_UNAVAILABLE` tanpa memasang cookie **[turunan]**.
+- **Sesi tidak bisa diperiksa.** Bila Firebase Authentication tidak terjangkau atau tidak menjawab dalam 10 detik (T22), `getSession` tidak menganggap permintaan itu tanpa sesi. Halaman panel menampilkan halaman gagal dengan status 503 dan pesan untuk mencoba lagi, tanpa mengalihkan ke `/pengelola/masuk` dan tanpa menghapus cookie. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. Aksi tukar token gagal dengan `SERVICE_UNAVAILABLE` tanpa memasang cookie **[turunan]**.
 - **`proxy.ts`.** Hanya mengalihkan permintaan ke `/pengelola/...` yang tidak membawa cookie. Ini kenyamanan, bukan pengaman.
-- **Keluar.** Server mencabut token pengguna dan menghapus cookie. Pencabutan mengakhiri semua sesi akun itu, bukan hanya sesi di perangkat ini.
+- **Keluar.** Server mencabut token pengguna dan menghapus cookie. Pencabutan mengakhiri semua sesi akun itu, bukan hanya sesi di perangkat ini. Bila pencabutan gagal atau melewati batas waktu, cookie tetap dihapus, kegagalannya dicatat di log tanpa data pribadi, dan pengelola diberi tahu bahwa keluar berhasil di perangkat ini (T24). Sesi di perangkat lain baru berakhir bila keluar diulang saat Authentication terjangkau, atau saat cookie-nya kedaluwarsa.
 - **Pendaftaran.** Pendaftaran akun dari klien dimatikan di pengaturan proyek **[belum terverifikasi]** caranya. Walaupun begitu, pengaman yang sebenarnya adalah claim `admin`.
 
 ### Skrip akun pengelola
@@ -827,6 +827,10 @@ Saat `requirements.md`, design ini, dan `tasks.md` disetujui pada hari yang sama
 - Simpan kamar baru aman diulang lewat ID permintaan UUID versi 4 yang disimpan sebagai `createRequestId` (bagian "`rooms/{code}`").
 - Setelah task 19: `metadataBase` dari `PUBLIC_BASE_URL` di layout akar (18.12); rincian turunan task 16 sampai 19 diterima (cache foto satu tahun, route foto peka huruf besar, foto hilang 404, berkas berawalan tanda JPEG ditolak, susunan kata judul, deskripsi, dan label simulasi, yang ditinjau lagi dari tangkapan layar task 23); Storage gagal tetap 502; `connection()` dan route foto tanpa `sharp` diterima; skrip dijalankan dengan `tsx`; task 37 dikerjakan sebelum task 21.
 
+### Ditetapkan pemilik repo, 19 November 2026
+
+- Sebelum task 24: batas waktu Firebase Authentication 10 detik (T22), aturan penghapusan cookie (T23), dan keluar yang tetap menghapus cookie saat pencabutan gagal (T24). Kriteria 8.17 ditambahkan; 8.8, 8.16, 9.5, 9.14, dan 9.16 diperjelas (`requirements.md`, "Perubahan 19 November 2026").
+
 ### Keputusan atas selisih dari requirements, 16 November 2026
 
 Lima belas rincian yang belum ada di design ini diajukan saat `requirements.md` ditulis ulang, lalu diputuskan pemilik repo.
@@ -899,6 +903,9 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T19 | Skema kamar (task 10) | Huruf kode hanya A sampai Z; `roomType` dan `name` paling panjang 50 karakter; `facilities` paling banyak 20 butir, masing-masing 1 sampai 50 karakter; field tak dikenal ditolak; `name` kosong disimpan null; `monthlyPrice` yang tidak dikirim saat membuat kamar berarti belum diisi (null), bukan nilai bawaan; masalah pada masukan secara keseluruhan dilaporkan pada kolom `input` |
 | T20 | Batas waktu Firestore | Baca 10 detik dan tulis 15 detik, termasuk transaksi. Angka ditetapkan pemilik repo pada 18 November 2026 dengan tanda [turunan]: belum diukur, disetel ulang setelah ada pengukuran di Cloud Run |
 | T21 | Batas waktu Cloud Storage | Baca 10 detik (membuka objek) dan tulis 30 detik (simpan dan hapus). Angka ditetapkan pemilik repo pada 18 November 2026 dengan tanda [turunan]: belum diukur, disetel ulang setelah ada pengukuran di Cloud Run |
+| T22 | Batas waktu Firebase Authentication | 10 detik untuk setiap panggilan di `createSession`, `getSession`, dan `destroySession`, lewat `withDeadline`. Bila tercapai, hasilnya `SERVICE_UNAVAILABLE`. Ditetapkan pemilik repo pada 19 November 2026 dengan tanda [turunan]: belum diukur |
+| T23 | Penghapusan cookie dan penggolongan error | Cookie dihapus hanya bila server yakin sesinya tidak sah: kode error Authentication untuk token rusak atau proyek lain, kedaluwarsa, dicabut, akun dinonaktifkan atau tidak ada, atau akun tanpa claim `admin`. Error lain, termasuk tidak terjangkau dan batas waktu, berarti sesi tidak bisa diperiksa, dan cookie tidak disentuh. Berlaku untuk `adminAction()` dan `requireAdminRequest()`; route menghapus cookie lewat `Set-Cookie` dengan `Max-Age=0`. Ditetapkan pemilik repo pada 19 November 2026 |
+| T24 | Keluar saat pencabutan gagal | `destroySession` selalu menghapus cookie dan mengembalikan apakah pencabutan berhasil, supaya halaman bisa menyebut keluar berhasil di perangkat ini. Log hanya memuat kode error, tanpa uid atau email. Ditetapkan pemilik repo pada 19 November 2026 |
 
 ### Dipertahankan dari design lama
 
@@ -959,6 +966,9 @@ Keamanan:
 - **Aksi di luar pembungkus.** `adminAction()` hanya melindungi aksi yang memakainya. Test menjaga letak `'use server'`; bila aturan letak itu dilonggarkan, test harus ikut diubah.
 - **Pendaftaran akun terbuka secara bawaan** di Firebase Authentication. Harus dimatikan; claim `admin` tetap pengaman utama.
 - **Claim melekat di cookie** sampai cookie kedaluwarsa atau token dicabut. Mencabut hak pengelola harus disertai pencabutan token. Skrip untuk itu belum ada.
+- **Pencabutan beresolusi detik.** Admin SDK menganggap cookie dicabut bila `auth_time * 1000 < tokensValidAfterTime`, dan keduanya dalam satuan detik. Cookie dari login pada detik yang sama dengan pencabutan tidak dianggap dicabut. Cookie di perangkat itu tetap dihapus saat keluar; risikonya hanya untuk salinan cookie yang dibuat pada detik yang sama.
+- **Emulator selalu memeriksa pencabutan.** Di emulator, `verifySessionCookie` dan `verifyIdToken` memeriksa pencabutan walaupun `checkRevoked` bernilai false (`firebase-admin` 14.5.1). Argumen `checkRevoked: true` karena itu dijaga test unit dengan tiruan, bukan test emulator.
+- **Tanda tangan palsu** (8.14) tidak bisa diuji di emulator, yang menerima token tanpa tanda tangan. Test emulator hanya membuktikan token rusak, token proyek lain, ID token sebagai cookie, dan cookie kedaluwarsa ditolak.
 - **`FIREBASE_WEB_API_KEY`** terlihat di browser. Perlu pembatasan kunci dan kuota di proyek.
 - **IAM adalah satu-satunya pengaman `kost-ml`.** Bila layanan itu tanpa sengaja di-deploy publik, tidak ada lapis kedua.
 - **Route publik tanpa pemeriksaan `Origin` bawaan.** Route handler tidak mendapat pemeriksaan yang dimiliki Server Action. Route unggah dan klik memeriksanya sendiri; header itu bisa dipalsukan oleh klien selain browser.

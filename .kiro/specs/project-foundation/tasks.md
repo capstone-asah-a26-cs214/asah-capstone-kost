@@ -313,25 +313,30 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 
 - [ ] **24. Akun pengelola untuk test dan `createSession`**
   - Pembantu test yang membuat akun dengan dan tanpa claim `admin` di emulator Authentication. Tidak ada kata sandi sungguhan di repo.
-  - `web/lib/server/auth.ts`, `createSession`: memverifikasi ID token; menolak login lebih dari 5 menit lalu; menolak akun tanpa claim `admin`; membuat cookie `__session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 7 hari). Firebase Authentication tidak terjangkau menjadi `SERVICE_UNAVAILABLE` tanpa cookie.
-  - Test terhadap emulator untuk tiap cabang.
+  - `web/lib/server/auth.ts`, `createSession`: memverifikasi ID token; menolak login lebih dari 5 menit lalu; menolak akun tanpa claim `admin`; membuat cookie `__session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 7 hari). Firebase Authentication tidak terjangkau atau tidak menjawab dalam 10 detik (T22) menjadi `SERVICE_UNAVAILABLE` tanpa cookie.
+  - Test terhadap emulator untuk tiap cabang, termasuk Authentication yang tidak menjawab.
+  - Percobaan negatif: pemeriksaan claim `admin`, pemeriksaan waktu login, dan atribut `Secure` diubah sementara; test terkait harus gagal.
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.16, 21.4_
 
 - [ ] **25. `getSession`, `requireAdmin`, dan `destroySession`**
   - `getSession` memverifikasi cookie, pencabutan, dan claim `admin`, dan mengembalikan tiga hasil: sesi sah, tanpa sesi yang sah, sesi tidak bisa diperiksa.
-  - `destroySession` mencabut token pengguna dan menghapus cookie.
-  - Test: tiga hasil itu; cookie yang dibuat sebelum keluar ditolak.
-  - _Requirements: 8.6, 8.7, 8.8_
+  - `destroySession` mencabut token pengguna dan menghapus cookie. Bila pencabutan gagal atau melewati batas waktu, cookie tetap dihapus, kegagalan dicatat di log tanpa data pribadi, dan hasilnya menyebut keluar hanya berhasil di perangkat ini (8.17, T24).
+  - `requireAdmin` untuk halaman: tanpa sesi sah dialihkan ke `/pengelola/masuk`; sesi tidak bisa diperiksa menjadi `SERVICE_UNAVAILABLE`. Halaman 503 sungguhan dibuktikan di task 32.
+  - Test: tiga hasil itu; cookie rusak, dari proyek lain, kedaluwarsa, dicabut, akun dinonaktifkan atau dihapus, dan claim yang dicabut; cookie yang dibuat sebelum keluar ditolak; keluar saat Authentication tidak terjangkau atau tidak menjawab. Argumen pemeriksaan pencabutan dijaga test unit, karena emulator selalu memeriksa pencabutan.
+  - Percobaan negatif: pemeriksaan claim dihapus, verifikasi cookie diganti dengan pembacaan isi tanpa verifikasi, dan pencabutan dilewati; test terkait harus gagal.
+  - _Requirements: 8.6, 8.7, 8.8, 8.17_
 
 - [ ] **26. `adminAction()`**
   - `web/lib/server/admin-action.ts`: memeriksa sesi, memvalidasi masukan dengan skema Zod, menjalankan `handler`, lalu memanggil `revalidate`. Hasil selalu satu bentuk.
-  - Test: tanpa cookie; cookie tidak sah atau dicabut (cookie dihapus); akun tanpa claim; masukan tidak sah; `handler` melempar error (tanpa stack trace, token, atau isi cookie); sesi tidak bisa diperiksa (`SERVICE_UNAVAILABLE`, cookie tidak dihapus). Di tiap kegagalan `handler` tidak dijalankan dan isi emulator tidak berubah.
-  - Pemanggilan `revalidate` memakai fungsi dari task 36; sampai task itu selesai, test memakai tiruan.
+  - Test: tanpa cookie; cookie tidak sah atau dicabut (cookie dihapus); akun tanpa claim (cookie dihapus, T23); masukan tidak sah; `handler` melempar error (tanpa stack trace, token, atau isi cookie); sesi tidak bisa diperiksa karena Authentication tidak terjangkau atau tidak menjawab (`SERVICE_UNAVAILABLE`, cookie tidak dihapus). Di tiap kegagalan `handler` tidak dijalankan dan isi emulator tidak berubah.
+  - Pemanggilan `revalidate` memakai fungsi dari task 36; sampai task itu selesai, test memakai tiruan. `revalidate` menjadi parameter ketiga `adminAction()`.
+  - Percobaan negatif: pemeriksaan sesi dilewati, cookie juga dihapus saat sesi tidak bisa diperiksa, dan pesan error asli dimasukkan ke hasil; test terkait harus gagal.
   - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.15_
 
 - [ ] **27. `requireAdminRequest()`**
-  - Untuk route handler pengelola: tanpa header `Origin` atau `Origin` tidak cocok dijawab 403 sebelum sesi diperiksa; tanpa sesi sah 401; sesi tidak bisa diperiksa 503. Body dalam bentuk error kontrak.
+  - Untuk route handler pengelola: tanpa header `Origin` atau `Origin` tidak cocok dijawab 403 sebelum sesi diperiksa; tanpa sesi sah 401, dengan cookie yang tidak sah dihapus (T23); sesi tidak bisa diperiksa 503, tanpa menyentuh cookie. Body dalam bentuk error kontrak.
   - Test untuk tiap cabang dan urutannya.
+  - Percobaan negatif: sesi diperiksa sebelum `Origin`, dan permintaan tanpa `Origin` diterima; test terkait harus gagal.
   - _Requirements: 9.13, 9.14, 9.16_
 
 - [ ] **28. Aksi tukar token**
