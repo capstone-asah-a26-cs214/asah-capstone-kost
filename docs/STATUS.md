@@ -41,17 +41,17 @@ judul, harga, dan foto, dan perubahan data tampil tanpa build ulang.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 23 dan 37 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12) ditetapkan pemilik repo. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 23, 37, dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12) ditetapkan pemilik repo. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 60: penyebab `MaxListenersExceededWarning` di route foto (temuan log
-   task 23), dengan test yang memperlihatkannya, lalu perbaikan.
-2. Task 24 dan seterusnya (bagian C), setelah task 60.
-3. Layanan `kost-web` dibiarkan berjalan: revisi `kost-web-00001-kl2`, paling
+1. Task 24 dan seterusnya (bagian C). Task 60 selesai: peringatan
+   `MaxListenersExceededWarning` di route foto berasal dari pustaka Storage
+   (keputusan C, "bukan kebocoran" [belum terverifikasi]).
+2. Layanan `kost-web` dibiarkan berjalan: revisi `kost-web-00001-kl2`, paling
    banyak 2 instans, kamar `CONTOH-01` berlabel simulasi. Hasil uji terakhir:
-   unit 315, emulator 201, e2e 21.
+   unit 315, emulator 202, e2e 21.
 
 ## Keputusan terbuka
 
@@ -61,7 +61,10 @@ Rincian di `docs/keputusan.md`.
   `price-prediction` dibuka).
 - Ditinjau nanti: ESLint 10; `npm audit` dependensi pengembangan (runtime 0)
   di akhir spec `project-foundation`; susunan kata pratinjau dari tangkapan
-  layar task 23.
+  layar task 23; peringatan pendengar saat `firebase-admin` memakai
+  `@google-cloud/storage` baru (kini 8.4.0); pantau memori `kost-web` di Cloud
+  Run setelah demo (masuk tasks spec `gcp-deployment`); kirim atau tidaknya
+  `docs/testing/draf-laporan-google-cloud-storage.md` (pemilik repo).
 - Menunggu konfirmasi pemilik repo: rincian [turunan] T1 sampai T16 tanpa T12,
   nilai bawaan batas waktu, perintah `web` dan `ml`, asumsi task 4 dan 5.
 - Menunggu anggota tim: cara klasifikasi pertanyaan, pemisahan endpoint, letak

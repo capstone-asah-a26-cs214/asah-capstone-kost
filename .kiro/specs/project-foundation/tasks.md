@@ -289,11 +289,24 @@ Bila pratinjau di langkah g tidak menampilkan judul, harga, atau foto, atau data
 
 Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah task 23 dan sebelum task 24.
 
-- [ ] **60. Peringatan `MaxListenersExceededWarning` di route foto**
+- [x] **60. Peringatan `MaxListenersExceededWarning` di route foto**
   - Temuan task 23: di log Cloud Run, setiap permintaan `/foto/...` diikuti `MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error/close listeners`. Jawabannya tetap 200.
   - Cari penyebabnya di route `web/app/foto/[...path]/route.ts` atau di modul batas waktu (`web/lib/server/deadline.ts`, `web/lib/server/storage.ts`).
   - Buat test yang memperlihatkan peringatan itu sebelum diperbaiki, lalu perbaiki. Test tetap lulus sesudahnya dan peringatan tidak muncul lagi.
   - Perilaku route tidak berubah: status, header, dan body tetap sesuai 12.1 dan 12.7, dan batas waktu Storage tetap sesuai 5.9.
+  - Diubah pemilik repo, 19 November 2026, sesudah penyebabnya ditemukan di pustaka (pilihan 2):
+    - peringatan diterima sebagai perilaku pustaka, tanpa perubahan dependensi dan tanpa `setMaxListeners`;
+    - test memastikan tidak ada pendengar yang tertinggal antarpermintaan, sebagai ganti test "peringatan tidak muncul";
+    - dua pengukuran heap di emulator, dengan aturan keputusan A, B, atau C dari pemilik repo;
+    - catatan di Risks `design.md` dan draf laporan untuk pemelihara, tidak dikirim.
+  - Hasil 19 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 60:
+    - penyebab: pada body respons `node-fetch` untuk satu unduhan, `node-fetch` (5), `teeny-request` (3), dan `@google-cloud/storage` 8.4.0 (3) memasang 11 pendengar `error` dan 11 `close`. Pendengar itu hilang bersama stream-nya. Kode kita memanggil `createReadStream()` sekali per permintaan;
+    - heap, foto 512 KB: 520 permintaan, 43,98 menjadi 41,16 MB. 3.000 permintaan: 41,22 MB di +500 menjadi 41,42 MB di +3.000, mendatar tetapi naik di setiap titik;
+    - heap, objek 64 byte: 45,09 menjadi 41,33 MB;
+    - menurut aturan pemilik repo berlaku keputusan C. Kesimpulan "perilaku pustaka, bukan kebocoran" **[belum terverifikasi]**, dan pemantauan memori `kost-web` setelah demo dibawa ke spec `gcp-deployment`;
+    - `web/tests/emulator/photo-route-listeners.test.ts` lulus, dan peringatannya tetap tercetak. Percobaan negatif dengan pendengar `process` tambahan gagal (14 menjadi 34);
+    - reproduksi minimal hanya dengan `@google-cloud/storage`: 6 peringatan untuk 512 KB, 0 untuk 64 byte. Draf `docs/testing/draf-laporan-google-cloud-storage.md` belum dikirim;
+    - `npm run test:all` lulus: unit 16 berkas, 315 test; emulator 13 berkas, 202 test. Dependensi dan layanan tidak berubah.
   - _Requirements: 5.9, 12.1, 12.7_
 
 ## C. Sesi pengelola dan aksi

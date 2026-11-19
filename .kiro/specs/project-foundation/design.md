@@ -996,6 +996,28 @@ Operasi:
 - **Build standalone di Windows** bisa butuh Developer Mode karena symlink. Build untuk deploy dilakukan Cloud Build, bukan di laptop.
 - **Emulator** tidak memeriksa tanda tangan token, tidak memeriksa indeks, dan tidak meniru IAM, serta butuh Java di mesin pengembang.
 - **Versi berbeda saat rilis.** Browser yang masih memuat versi lama bisa gagal memanggil Server Action versi baru sampai halaman dimuat ulang.
+- **`MaxListenersExceededWarning` di route foto** (temuan task 23, diperiksa di task 60, 19 November 2026). Setiap foto berukuran puluhan KB ke atas memunculkan dua peringatan "11 error listeners" dan "11 close listeners added to [PassThrough]". Jawabannya tetap benar.
+  - **Penyebab.** Pemancarnya adalah body respons yang dibuat `node-fetch` untuk satu unduhan (`PassThrough`, `node-fetch/src/index.js:253`). Tiga pustaka memasang pendengar `error` dan `close` pada stream yang sama. Pendengar itu hilang bersama stream-nya. Pada objek kecil, stream selesai sebelum semua lapis terpasang, jadi peringatan tidak muncul. Kode kita hanya memanggil `createReadStream()` sekali per permintaan, dan `withDeadline` tidak memasang pendengar.
+
+    | Urutan | Asal | Jumlah |
+    | --- | --- | --- |
+    | 1–4 | `pipeline` milik `node-fetch` sendiri (body sebagai tujuan) | 4 |
+    | 5 | konstruktor `Body` milik `node-fetch` (`body.js:83`) | 1 |
+    | 6 | `teeny-request` 11.1.1, `responseStream.on('error')` (`build/src/index.js:470`) | 1 |
+    | 7–9 | `@google-cloud/storage` 8.4.0, `pipeline(rawResponseStream, ...transformStreams, throughStream)` (`file.js:1134`) | 3 |
+    | 10–11 | `teeny-request`, `pipeline(responseStream, requestStream)` (`index.js:461`) | 2 |
+
+  - **Pengukuran di emulator.** Pengukuran memakai foto 512 KB lewat `GET /foto/...`, dengan `gc()` sebelum tiap titik ukur:
+    - 520 permintaan: heapUsed 43,98 MB sesudah pemanasan dan 41,16 MB sesudah 500 permintaan;
+    - 3.000 permintaan: 41,22 MB di +500 dan 41,42 MB di +3.000, kira-kira +0,08 KB per permintaan. Tiga titik terakhir naik 0,06 MB;
+    - pembanding objek 64 byte (tanpa peringatan): 45,09 MB di +500 dan 41,33 MB di +3.000;
+    - `external`, `arrayBuffers`, pendengar di `process`, dan soket agent tetap.
+
+    Bila isi foto tertahan, kenaikannya akan sekitar 250 MB per 500 permintaan. Rinciannya ada di `docs/testing/project-foundation.md`, task 60.
+  - **Kesimpulan: perilaku pustaka, bukan kebocoran [belum terverifikasi].** Heap foto besar mendatar menurut aturan pemilik repo. Namun, kelima titik ukur foto besar masih naik sedikit demi sedikit, sedangkan heap objek kecil turun. Hasil ini tidak masuk satu aturan dengan jelas, jadi berlaku aturan C pemilik repo.
+  - **Yang dijaga.** Test emulator `photo-route-listeners.test.ts` memastikan jumlah pendengar di `process`, agent global, dan agent `teeny-request` beserta soket bebasnya tidak bertambah selama 20 permintaan. Peringatannya tidak disaring dan tidak disembunyikan. Dependensi dan konfigurasi layanan tidak diubah.
+  - **Dibawa ke tasks spec `gcp-deployment` saat dibuat:** pantau grafik memori `kost-web` di Cloud Run setelah demo.
+  - **Ditinjau ulang** saat `firebase-admin` memakai `@google-cloud/storage` versi baru. Saat ini `firebase-admin` 14.5.1 memakai 8.4.0, dan versi 9.0.0 sudah ada di npm. Draf laporan untuk pemelihara ada di `docs/testing/draf-laporan-google-cloud-storage.md` dan belum dikirim.
 
 Dokumen:
 

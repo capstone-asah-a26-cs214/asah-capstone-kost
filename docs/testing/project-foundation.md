@@ -1676,6 +1676,121 @@ Gerbang langkah h terpenuhi: data yang diubah tampil di halaman dan metadata tan
   - Percobaan kedua, sesudah pemilik repo menutup aplikasi berat: lulus, unit 16 berkas / 315 test, emulator 12 berkas / 201 test, kode keluar 0.
   - Memori laptop 8.101 MB. Sebelum uji tersisa 1.585 MB. Selama uji, sisa terendah 975 MB, `java` paling banyak 318 MB, dan `node` paling banyak 570 MB (dicatat tiap 5 detik).
 
+## Task 60 — `MaxListenersExceededWarning` di route foto (19 November 2026)
+
+Temuan task 23: di log Cloud Run, setiap permintaan `/foto/...` diikuti dua peringatan "11 error listeners" dan "11 close listeners added to [PassThrough]". Jawabannya tetap 200.
+
+Pemilik repo memilih pilihan 2: terima sebagai perilaku pustaka, dengan empat syarat:
+
+- terbukti tidak bocor;
+- test lulus tanpa menyembunyikan peringatan;
+- catatan di Risks;
+- draf laporan untuk pemelihara.
+
+Dependensi tidak diubah dan layanan tidak di-deploy ulang.
+
+### Reproduksi
+
+Test emulator pertama, `photo-route-listeners.test.ts` versi awal, menyajikan foto 512 KB (byte buatan yang deterministik) tiga kali lewat `GET` route. Test itu mengumpulkan peringatan lewat `process.on("warning")`. Test gagal empat kali berturut-turut dengan `expected [ …(6) ] to deeply equal []`: enam peringatan, dua per permintaan, sama dengan yang terlihat di Cloud Run.
+
+### Diagnosis
+
+Penyebabnya dicari dengan pelacak sementara di scratchpad, dimuat lewat `NODE_OPTIONS=--require`, tidak di-commit. Pelacak itu membungkus `on`, `addListener`, dan `prependListener` pada `EventEmitter`, lalu mencatat pemanggil setiap pendengar `error` per stream.
+
+- Pemancarnya adalah body respons yang dibuat `node-fetch` (`PassThrough`, `node-fetch/src/index.js:253`).
+- Kode kita memanggil `createReadStream()` sekali per permintaan. `withDeadline` tidak memasang pendengar.
+- `Readable.toWeb` saja tidak menumpuk (dicoba terpisah).
+- `validation: false` tidak mengubah jumlahnya.
+
+| Urutan | Asal | Jumlah |
+| --- | --- | --- |
+| 1–4 | `pipeline` milik `node-fetch` sendiri (body sebagai tujuan) | 4 |
+| 5 | konstruktor `Body` milik `node-fetch` (`body.js:83`) | 1 |
+| 6 | `teeny-request` 11.1.1, `responseStream.on('error')` (`build/src/index.js:470`) | 1 |
+| 7–9 | `@google-cloud/storage` 8.4.0, `pipeline(rawResponseStream, ...)` (`file.js:1134`) | 3 |
+| 10–11 | `teeny-request`, `pipeline(responseStream, requestStream)` (`index.js:461`) | 2 |
+
+### Pengukuran heap
+
+Skrip `photo-heap.ts` di scratchpad (tidak di-commit) dijalankan dari `web` di dalam `firebase emulators:exec --only firestore,storage --project demo-kost-umik-susi`, lewat `npx tsx --conditions=react-server --tsconfig tsconfig.json`.
+
+- Skrip membuat kamar publik dengan satu objek, lalu memanggil `GET` route dan membaca body sampai habis. Isi tiap jawaban dicocokkan dengan objek yang disimpan.
+- Pemanasan 20 permintaan.
+- Sebelum tiap titik ukur, skrip memanggil `setImmediate` dan menjalankan `gc()` tiga kali dengan jeda 50 ms. `global.gc` tidak tersedia lewat `tsx`, jadi `gc` diambil lewat `v8.setFlagsFromString("--expose-gc")` dan `vm.runInNewContext("gc")`.
+- Node 24.16.0.
+
+**Pengukuran 1: 520 permintaan, foto 512 KB.** Kriteria ditetapkan sebelum mengukur: heap paling banyak naik 10 MB, dan lima titik ukur tidak naik terus.
+
+| Titik | heapUsed MB | rss MB | external MB | arrayBuffers MB | Pendengar baru di `process` | Soket agent | Peringatan (kumulatif) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| sesudah pemanasan | 43,98 | 162,28 | 10,32 | 5,73 | 0 | 1 | 40 |
+| +100 | 40,31 | 163,60 | 10,32 | 5,73 | 0 | 1 | 240 |
+| +200 | 40,49 | 176,45 | 10,32 | 5,73 | 0 | 1 | 440 |
+| +300 | 40,72 | 173,22 | 10,32 | 5,73 | 0 | 1 | 640 |
+| +400 | 40,83 | 166,82 | 10,32 | 5,73 | 0 | 1 | 840 |
+| +500 | 41,16 | 168,00 | 10,32 | 5,73 | 0 | 1 | 1040 |
+
+Batas 10 MB terpenuhi. Namun, titik +100 sampai +500 naik terus sebesar 0,85 MB. Claude berhenti dan melapor, lalu pemilik repo menyetujui pengukuran 2 dan menetapkan aturan keputusan sebelum mengukur:
+
+- **A:** heap foto besar mendatar, yaitu tiga titik terakhir naik kurang dari 1 MB, atau lajunya tidak lebih dari dua kali laju objek kecil. Task 60 ditutup.
+- **B:** heap terus naik dan lajunya lebih dari dua kali laju objek kecil. Claude mengambil heap snapshot, lalu berhenti.
+- **C:** tidak masuk A atau B dengan jelas. Task 60 ditutup sesuai A, kesimpulannya diberi tanda [belum terverifikasi], dan pemantauan memori di Cloud Run ditambahkan.
+
+Laju dihitung sebagai (heapUsed +3.000 − heapUsed +500) / 2.500, dan "terus naik" berarti setiap titik lebih tinggi dari titik sebelumnya.
+
+**Pengukuran 2: 3.000 permintaan, titik ukur tiap 500.** Dua proses terpisah dijalankan dengan skrip dan jumlah yang sama. Pada keduanya, 3.020 jawaban berstatus 200 dan isinya cocok, dengan kode keluar 0. Foto besar butuh 244 detik dan objek kecil 198 detik.
+
+| Titik | Foto 512 KB: heapUsed MB | rss MB | Peringatan | Objek 64 byte: heapUsed MB | rss MB | Peringatan |
+| --- | --- | --- | --- | --- | --- | --- |
+| sesudah pemanasan | 44,00 | 161,66 | 40 | 43,59 | 144,25 | 0 |
+| +500 | 41,22 | 166,68 | 1040 | 45,09 | 222,38 | 0 |
+| +1.000 | 41,30 | 183,79 | 2040 | 45,16 | 231,36 | 0 |
+| +1.500 | 41,34 | 169,17 | 3040 | 43,35 | 232,62 | 0 |
+| +2.000 | 41,36 | 188,72 | 4040 | 41,25 | 233,15 | 0 |
+| +2.500 | 41,39 | 154,63 | 5040 | 41,27 | 232,72 | 0 |
+| +3.000 | 41,42 | 134,34 | 6040 | 41,33 | 248,55 | 0 |
+| Laju +500 → +3.000 | +0,08 KB per permintaan | | | −1,54 KB per permintaan | | |
+| Tiga titik terakhir naik | 0,06 MB (mendatar) | | | 0,08 MB | | |
+| Terus naik | ya | | | tidak | | |
+
+Pada kedua proses, `external` (10,32 dan 9,82 MB), `arrayBuffers` (5,73 dan 5,23 MB), pendengar baru di `process` (0), dan soket agent (1) tetap di semua titik ukur.
+
+**Keputusan: C.** Syarat A terpenuhi karena heap foto besar mendatar. Namun, foto besar juga terus naik, dengan laju di atas 0 sementara laju objek kecil di bawah 0, sehingga secara formal masuk syarat B juga. Karena hasilnya masuk dua aturan sekaligus, hasil ini dianggap tidak masuk A atau B dengan jelas. Kesimpulan "perilaku pustaka, bukan kebocoran" karena itu diberi tanda **[belum terverifikasi]**, dan pemantauan grafik memori `kost-web` di Cloud Run setelah demo dicatat untuk tasks spec `gcp-deployment` saat spec itu dibuat. Heap snapshot (aturan B) tidak diambil.
+
+### Test yang lulus
+
+`web/tests/emulator/photo-route-listeners.test.ts` ditulis ulang tanpa `setMaxListeners`, tanpa penyaring peringatan, dan tanpa `skip`.
+
+- Sebelum permintaan pertama, test menghitung pendengar pada objek yang hidup lama:
+  - `process`;
+  - `http.globalAgent` dan `https.globalAgent`;
+  - agent di `pool` milik `teeny-request`, beserta jumlahnya;
+  - jumlah terbanyak pada satu soket bebas.
+- Lalu 20 permintaan foto 512 KB, masing-masing harus berstatus 200 dengan isi yang cocok.
+- Sesudah `setImmediate`, tidak satu pun hitungan itu boleh bertambah.
+
+Hasil:
+
+- Test lulus (1 test). Dengan stderr Vitest diarahkan ke berkas di dalam `emulators:exec`, 40 baris `MaxListenersExceededWarning` tetap tercetak.
+  - Tanpa pengarahan itu, stderr tidak sampai ke keluaran PowerShell. Itu soal penyaluran keluaran, bukan penyaringan.
+  - `vitest/suppress-warnings.cjs` hanya membuang enam pesan experimental tertentu.
+- **Percobaan negatif:** `process.on("exit", () => {})` disisipkan di dalam loop permintaan. Test gagal dengan `expected { process: { before: 14, after: 34 } } to deeply equal {}`. Berkas lalu dikembalikan dari salinan scratchpad, dan `diff` dengan salinan itu kosong.
+
+### Reproduksi minimal untuk draf laporan
+
+Skrip `gcs-repro.mjs` di scratchpad hanya memakai `@google-cloud/storage` 8.4.0. Skrip itu menyimpan satu objek, lalu membacanya tiga kali dengan `createReadStream()`, terhadap Firebase Storage emulator (`emulators:exec --only storage --project demo-repro`).
+
+- Objek 524.288 byte: 6 peringatan, kode keluar 0.
+- Objek 64 byte: 0 peringatan, kode keluar 0.
+
+Draf laporan ada di `docs/testing/draf-laporan-google-cloud-storage.md` dan belum dikirim.
+
+### Akhir task 60
+
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all` lulus: unit 16 berkas / 315 test, emulator 13 berkas / 202 test, kode keluar 0. Sebelum uji, memori tersisa 1.493 MB dari 8.101 MB.
+- Dependensi, konfigurasi layanan, dan revisi `kost-web-00001-kl2` tidak berubah.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.
