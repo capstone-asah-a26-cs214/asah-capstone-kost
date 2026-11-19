@@ -100,6 +100,12 @@ export async function createSession(idToken: string): Promise<SessionCookie> {
 }
 
 export const SIGN_IN_PATH = "/pengelola/masuk";
+// Where the token exchange sends the manager once the cookie is set (8.1).
+export const PANEL_PATH = "/pengelola";
+// [turunan] T27: the longest input the token exchange passes on to
+// Firebase Authentication. ID tokens are about a kilobyte.
+export const ID_TOKEN_MAX_LENGTH = 8_192;
+export const SIGN_IN_ERROR_MESSAGE = "Terjadi kesalahan di server saat masuk. Silakan coba lagi.";
 
 // The three outcomes of a session check (8.8). `clearCookie` is true only when
 // a cookie was sent and the server is sure it is not valid: broken or for

@@ -367,12 +367,17 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all` lulus: unit 17 berkas, 338 test; emulator 17 berkas, 258 test.
   - _Requirements: 9.13, 9.14, 9.16_
 
-- [ ] **28. Aksi tukar token**
+- [x] **28. Aksi tukar token**
   - `web/app/pengelola/masuk/actions.ts`: `exchangeIdToken(idToken)` menerima ID token, memanggil `createSession`, memasang cookie, dan mengalihkan ke `/pengelola`. Satu-satunya aksi di luar `adminAction()`. Masukan yang bukan string, kosong, atau lebih dari 8.192 karakter ditolak tanpa menghubungi Authentication (T27).
   - Halaman dan form masuk tetap milik spec `admin-auth`.
   - Test: ID token dari emulator ditukar menjadi cookie. Setiap penolakan tidak memasang cookie: token sampah, token proyek lain, akun tanpa claim, login lebih dari 5 menit lalu, masukan tidak sah, serta Authentication tidak terjangkau atau tidak menjawab.
   - Percobaan negatif: cookie dibuat tanpa `createSession`, `SERVICE_UNAVAILABLE` diubah menjadi `UNAUTHENTICATED`, dan pengalihan dihapus; test terkait harus gagal.
   - Bukti lewat build: halaman dan spec Playwright sementara memanggil aksi lewat server hasil `next build`, lalu dibuang dari repo.
+  - Hasil 20 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 28:
+    - `exchangeIdToken` di `masuk/actions.ts`; 13 test emulator lulus;
+    - percobaan negatif: tanpa `createSession` (7 gagal), `SERVICE_UNAVAILABLE` diubah (2 gagal), tanpa pengalihan (1 gagal); semuanya dikembalikan dengan `diff` kosong;
+    - lewat build sungguhan: cookie `__session` terpasang di Chromium dengan `HttpOnly`, `Secure`, dan `SameSite=Lax`, dan URL menjadi `/pengelola`; akun tanpa claim ditolak tanpa cookie. Probe dihapus dari repo;
+    - `npm run test:all` lulus: unit 17 berkas, 338 test; emulator 18 berkas, 271 test.
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.16_
 
 - [ ] **29. Aksi keluar di `actions.ts` panel**

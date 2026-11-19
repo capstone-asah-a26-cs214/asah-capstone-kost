@@ -2054,6 +2054,76 @@ Baris ketiga menguji dugaan saya bahwa timer dihitung dari waktu loop yang di-ca
   - percobaan 2: hasil yang sama, memori tersisa 1.573 MB.
 - Dua kali lulus bukan bukti bahwa kegagalan tipis tidak akan muncul lagi. Yang terbukti: pola lama bisa mengukur kurang dari batas sebenarnya, dan pola baru tidak.
 
+## Keputusan sebelum task 28 (19 November 2026)
+
+Dua pertanyaan diajukan kepada pemilik repo, dan jawabannya diterapkan di spec (commit `docs(spec)`, "Perubahan 20 November 2026"):
+
+1. **Keluar saat Authentication tidak bisa memeriksa sesi.** Cookie tetap dihapus lewat opsi `adminAction()` yang hanya berlaku dalam keadaan itu. `handler` tidak dijalankan, dan opsi itu hanya boleh dipakai aksi keluar; test task 30 menjaganya (8.17, 9.17, T25).
+2. **Pesan keluar.** Disampaikan lewat parameter `keluar=perangkat-ini`. Hanya nilai itu yang dikenali, teksnya tetap milik aplikasi, dan isi parameter tidak pernah ditampilkan (8.18, T26).
+
+Turunan saya:
+
+- `redirect()` dari `handler` diteruskan (9.18, T28).
+- Batas masukan aksi tukar token (8.2, T27).
+- 9.10 kini menyebut `npm run test:all`.
+
+## Task 28 — Aksi tukar token (20 November 2026)
+
+Berkas:
+
+- `web/app/pengelola/masuk/actions.ts` (`'use server'`): `exchangeIdToken(idToken)`.
+  - Masukan divalidasi Zod: string 1 sampai 8.192 karakter.
+  - Lalu `createSession`. Penolakan dikembalikan sebagai `{ ok: false, error }`.
+  - Bila berhasil: `cookies().set(...)`, lalu `redirect("/pengelola")`.
+- `web/lib/server/auth.ts`: `PANEL_PATH`, `ID_TOKEN_MAX_LENGTH`, `SIGN_IN_ERROR_MESSAGE`. Berkas `'use server'` hanya boleh mengekspor fungsi async, jadi konstanta ditaruh di sini.
+- `web/tests/emulator/masuk-action.test.ts`: 13 test.
+
+### Test
+
+| Kasus | Yang diharapkan | Hasil |
+| --- | --- | --- |
+| Admin dengan login baru (8.1) | Pengalihan ke `/pengelola` (digest `NEXT_REDIRECT`); satu cookie `__session` dengan `httpOnly`, `secure`, `sameSite: "lax"`, `path: "/"`, `maxAge` 604800; isinya lolos `verifySessionCookie` dengan uid dan claim `admin` | Lulus |
+| Token sampah, token proyek lain (8.2) | `UNAUTHENTICATED` dengan pesan data masuk tidak sah, tanpa cookie | Lulus |
+| Login lebih dari 5 menit lalu (8.3), dengan `Date` palsu | `UNAUTHENTICATED` dengan pesan waktu masuk, tanpa cookie | Lulus |
+| Akun tanpa claim (8.4) | `UNAUTHENTICATED` dengan pesan tanpa akses, tanpa cookie | Lulus |
+| Angka, objek, `undefined`, string kosong, string 8.193 karakter (T27) | `UNAUTHENTICATED`, tanpa cookie, `getAdminAuth` tidak dipanggil sama sekali | Lulus |
+| String tepat 8.192 karakter | Diteruskan ke Authentication (penghitung panggilan > 0), lalu ditolak sebagai token tidak sah | Lulus |
+| Authentication di port tertutup; Authentication diam (8.16, T22) | `SERVICE_UNAVAILABLE` dengan pesan coba lagi, tanpa cookie; pada server diam tidak sebelum 10 detik dan kurang dari 13 detik | Lulus |
+
+### Percobaan negatif
+
+`actions.ts` disalin ke scratchpad. Sesudah setiap percobaan berkas dikembalikan, dan `diff` kosong setiap kali.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) Cookie dibuat langsung dengan `getAdminAuth().createSessionCookie`, tanpa `createSession` | 7 dari 13 gagal: token sampah, token proyek lain, login 6 menit, akun tanpa claim, string 8.192, port tertutup, dan server diam. Akun tanpa claim dan login lama mendapat cookie dan pengalihan. Catatan: emulator ternyata juga membuat cookie dari token proyek lain |
+| (b) `SERVICE_UNAVAILABLE` dari `createSession` dilaporkan sebagai `UNAUTHENTICATED` | 2 gagal: port tertutup dan server diam |
+| (c) `redirect` dihapus | 1 gagal: "sets the __session cookie ... and redirects to /pengelola", `expected 'returned' to be 'redirected'` |
+
+### Bukti lewat build sungguhan
+
+Berkas `'use server'` yang tidak diimpor halaman mana pun tidak ikut dibangun. Karena itu dibuat probe sementara:
+
+- halaman `web/app/pengelola/masuk/probe/` (client component yang memanggil `exchangeIdToken`);
+- spec `web/e2e/probe-actions.spec.ts`.
+
+Keduanya tidak di-commit: salinannya ada di scratchpad, dan sesudah uji keduanya dihapus dari repo.
+
+1. `npm run build` berhasil, dengan route `/pengelola/masuk/probe` di daftar build.
+2. `node e2e/prepare-standalone.mjs`, lalu `firebase emulators:exec ... "npx playwright test > log 2>&1"` (`demo-kost-umik-susi`).
+3. Hasil: 23 test lulus (21 test e2e lama ditambah 2 probe).
+   - **Admin.** URL menjadi `/pengelola`. Cookie `__session` di browser: `httpOnly: true`, `secure: true`, `sameSite: "Lax"`, `path: "/"`, dengan masa berlaku 7 hari dari saat uji. Isinya lolos `verifySessionCookie`. Chromium menerima cookie `Secure` dari `http://127.0.0.1`.
+   - **Akun tanpa claim.** Hasilnya `{"ok":false,"error":{"code":"UNAUTHENTICATED","message":"Akun ini tidak punya akses pengelola."}}`, tanpa cookie, dan URL tidak berubah.
+4. Probe dihapus, lalu `npm run build` diulang tanpa probe supaya `.next/types` tidak lagi merujuk ke halaman itu. Sebelum build ulang, `tsc` gagal karena rujukan lama itu.
+
+### Akhir task 28
+
+- `npx tsc --noEmit` (setelah build ulang) dan `npx eslint .` bersih.
+- `npm run test:all` lulus pada percobaan pertama, dengan kode keluar 0. Sebelum uji, memori tersisa 1.558 MB.
+  - unit: 17 berkas, 338 test;
+  - emulator: 18 berkas, 271 test.
+- Izin proyek sungguhan: tidak ada yang baru selain daftar task 24.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.
