@@ -394,10 +394,20 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all` lulus: unit 18 berkas, 352 test; emulator 19 berkas, 285 test.
   - _Requirements: 8.6, 8.17, 8.18, 9.1, 9.2, 9.17, 9.18_
 
-- [ ] **30. Test penjaga semua aksi panel**
+- [x] **30. Test penjaga semua aksi panel**
   - Test yang menemukan sendiri setiap berkas `actions.ts` di bawah `web/app/pengelola/(panel)/`, memanggil setiap ekspornya tanpa cookie, dengan cookie tidak sah, dan dengan akun tanpa claim `admin`, lalu memastikan hasilnya `UNAUTHENTICATED` dan isi Firestore serta Storage di emulator tidak berubah.
   - Test gagal bila ada ekspor yang bukan hasil `adminAction()`, ada `'use server'` di luar dua tempat yang diizinkan, atau opsi `signOutWhenAuthUnavailable` dipakai aksi selain `signOut`.
   - Bukti tambahan: aksi percobaan tanpa pembungkus (di berkas yang ada dan di berkas `actions.ts` baru di subfolder), aksi lain yang memakai opsi keluar, dan `'use server'` di berkas lain. Test harus gagal untuk masing-masing, lalu perubahan itu dibuang.
+  - Hasil 20 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 30:
+    - `tests/helpers/panel-actions.ts`, test unit `panel-actions-guard.test.ts` (6 test), dan test emulator `panel-actions.test.ts` (4 test untuk satu ekspor, `signOut`); semuanya lulus;
+    - percobaan negatif:
+      - aksi tanpa pembungkus: unit 1 gagal, emulator 3 gagal;
+      - aksi tanpa pembungkus yang meniru hasil `UNAUTHENTICATED`: emulator 3 gagal, karena isi emulator berubah;
+      - aksi lain dengan opsi keluar: 1 gagal;
+      - `'use server'` di berkas lain, juga di dalam badan fungsi: 1 gagal untuk masing-masing;
+      - `actions.ts` baru di subfolder: unit 1 gagal, emulator 3 gagal, dan berkasnya ditemukan tanpa mengubah test;
+      - semua dikembalikan atau dihapus;
+    - `npm run test:all` lulus: unit 19 berkas, 358 test; emulator 20 berkas, 289 test.
   - _Requirements: 9.10, 9.11, 9.12, 9.17_
 
 - [ ] **31. `proxy.ts`**

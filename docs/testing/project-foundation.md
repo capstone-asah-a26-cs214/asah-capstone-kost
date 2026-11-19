@@ -2193,6 +2193,50 @@ Probe sementara, tidak di-commit; salinannya di scratchpad:
   - emulator: 19 berkas, 285 test.
 - Izin proyek sungguhan: tidak ada yang baru.
 
+## Task 30 — Test penjaga semua aksi panel (20 November 2026)
+
+Berkas:
+
+- `web/tests/helpers/panel-actions.ts`:
+  - `panelActionFiles()`: semua `actions.ts` di bawah `app/pengelola/(panel)/`, di kedalaman berapa pun;
+  - `webCodeFiles()`: kode `web` di luar `tests`, `e2e`, `node_modules`, `.next`, `test-results`, `coverage`, dan `public`;
+  - `hasUseServer()`: direktif dengan tanda kutip tunggal atau ganda, di mana pun dalam berkas;
+  - `isAllowedUseServerFile()`: dua tempat 9.2;
+  - `panelExports()`: memuat setiap berkas lewat path-nya dan mengembalikan semua ekspornya.
+- `web/tests/panel-actions-guard.test.ts` (unit, `npm test`):
+  - letak `'use server'`;
+  - setiap ekspor panel tercatat di `adminActionOptions`;
+  - opsi keluar hanya ada pada `app/pengelola/(panel)/actions.ts#signOut`.
+- `web/tests/emulator/panel-actions.test.ts` (`npm run test:emulator`):
+  - setiap ekspor dipanggil dalam tiga keadaan: tanpa cookie, cookie tidak sah, dan sesi akun tanpa claim;
+  - harus `UNAUTHENTICATED`, tanpa pengalihan, `emulatorContents()` sama, dan cookie yang tidak sah dihapus;
+  - sebelum setiap test, emulator diisi satu dokumen kamar dan satu objek Storage, supaya penulisan atau penghapusan apa pun terlihat.
+
+Saat ini ada satu ekspor (`signOut`): 6 test unit dan 4 test emulator (1 ditambah 3 keadaan × 1 ekspor).
+
+### Percobaan negatif
+
+`(panel)/actions.ts` disalin ke scratchpad lalu dikembalikan, dengan `diff` kosong. Berkas sementara yang baru dihapus lagi, dan `git status` bersih darinya.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) `export async function markRoomUnwrapped` tanpa `adminAction()`, menulis ke Firestore | Unit: 1 gagal, "markRoomUnwrapped was made by adminAction()", `expected undefined to be defined`. Emulator: 3 dari 7 gagal, yaitu ketiga keadaan, `expected { ok: true, data: {} } to deeply equal { ok: false, ... }` |
+| (a′) Aksi yang sama, tetapi mengembalikan bentuk `UNAUTHENTICATED` persis dan menghapus cookie sendiri | Emulator: 3 dari 7 gagal pada isi emulator (`"note": "diubah tanpa sesi"`) |
+| (b) `export const archiveRoom = adminAction(..., { signOutWhenAuthUnavailable: true })` | Unit: 1 gagal, "is set on signOut in (panel)/actions.ts and on nothing else", daftar berisi 2 |
+| (c) Berkas baru `app/(public)/kamar/[code]/actions.ts` berisi `'use server'` | Unit: 1 gagal, "is only in the panel's actions.ts files and in the sign-in action file" |
+| (c′) Berkas baru `lib/negative-trial-inline.tsx` dengan `"use server"` di dalam badan fungsi | Unit: 1 gagal, `expected [ 'lib/negative-trial-inline.tsx' ] to deeply equal []` |
+| (d) Berkas baru `app/pengelola/(panel)/coba/actions.ts` dengan aksi tanpa pembungkus yang menghapus kamar | Unit: 1 gagal. Emulator: 3 dari 7 gagal. Berkas baru itu ditemukan tanpa mengubah test (9.12) |
+
+Catatan batas: `hasUseServer` juga menganggap direktif yang dikutip dalam komentar. Itu disengaja supaya ketat. Komentar di kode yang ada menulisnya dengan backtick, jadi tidak terhitung.
+
+### Akhir task 30
+
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all` lulus pada percobaan pertama, dengan kode keluar 0. Sebelum uji, memori tersisa 1.875 MB.
+  - unit: 19 berkas, 358 test;
+  - emulator: 20 berkas, 289 test.
+- Izin proyek sungguhan: tidak ada yang baru.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.
