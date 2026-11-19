@@ -338,10 +338,12 @@ Cara menjaga batas:
 
 Semua Server Action pengelola dibungkus satu fungsi.
 
-- Bentuk: `adminAction(schema, handler, revalidate)` mengembalikan fungsi async yang diekspor dari `actions.ts`. `revalidate` adalah parameter, karena modul `revalidate` baru dibuat di task 36; aksi panel memberikan fungsi dari modul itu, dan test memakai tiruan **[turunan]**.
+- Bentuk: `adminAction(schema, handler, revalidate, options?)` mengembalikan fungsi async yang diekspor dari `actions.ts`. `revalidate` adalah parameter, karena modul `revalidate` baru dibuat di task 36; aksi panel memberikan fungsi dari modul itu, dan test memakai tiruan **[turunan]**. `options` hanya berisi `signOutWhenAuthUnavailable`, khusus aksi keluar (T25).
 - Urutan kerja: memeriksa cookie sesi, pencabutan, dan claim `admin`; memvalidasi masukan dengan skema Zod; menjalankan `handler`; memanggil `revalidate` bila berhasil.
+- `redirect()` dari `handler` diteruskan ke Next.js, dan `revalidate` tidak dipanggil (T28).
+- Setiap fungsi hasil `adminAction()` dicatat bersama opsinya di `WeakMap` dalam modul itu. Test penjaga membacanya lewat `adminActionOptions(fn)`: fungsi yang tidak tercatat bukan hasil `adminAction()`.
 - Bila pemeriksaan sesi gagal, `handler` tidak dijalankan, tidak ada data yang dibaca atau ditulis, dan hasilnya gagal dengan `code` bernilai `UNAUTHENTICATED`. Cookie dihapus hanya bila server yakin sesinya tidak sah (T23).
-- Bila sesi tidak bisa diperiksa karena Firebase Authentication tidak terjangkau, `handler` tidak dijalankan, tidak ada data yang dibaca atau ditulis, cookie tidak dihapus, dan hasilnya gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan pesan untuk mencoba lagi.
+- Bila sesi tidak bisa diperiksa karena Firebase Authentication tidak terjangkau, `handler` tidak dijalankan, tidak ada data yang dibaca atau ditulis, cookie tidak dihapus, dan hasilnya gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan pesan untuk mencoba lagi. Pengecualiannya hanya aksi keluar dengan opsi `signOutWhenAuthUnavailable`: cookie dihapus dan pengelola dialihkan ke `/pengelola/masuk?keluar=perangkat-ini` (T25).
 - Hasil selalu satu bentuk: berhasil dengan data, atau gagal dengan `code`, `message` berbahasa Indonesia, dan kesalahan per kolom. Kode gagal memakai daftar di `docs/api-contract.md` bagian 1.3.
 
 Aturan letak **[turunan]**:
@@ -355,8 +357,9 @@ Test yang menjaganya:
 
 - Test memuat setiap berkas `actions.ts` panel dan memanggil setiap ekspornya dalam tiga keadaan: tanpa cookie, dengan cookie tidak sah, dan dengan akun tanpa claim `admin`.
 - Test lulus hanya bila setiap panggilan mengembalikan `UNAUTHENTICATED` dan isi Firestore serta Storage di emulator tidak berubah.
-- Test gagal bila ada ekspor yang bukan hasil `adminAction()`, atau ada direktif `'use server'` di luar dua tempat yang diizinkan.
+- Test gagal bila ada ekspor yang bukan hasil `adminAction()`, ada direktif `'use server'` di luar dua tempat yang diizinkan, atau opsi `signOutWhenAuthUnavailable` dipakai ekspor selain `signOut` di `(panel)/actions.ts`.
 - Aksi baru dari spec lain ikut teruji tanpa mengubah test, karena test membaca berkasnya sendiri.
+- Pemeriksaan letak dan pencatatan berjalan di `npm test`. Pemanggilan dalam tiga keadaan berjalan di `npm run test:emulator`, karena butuh emulator (9.10).
 
 Route handler pengelola memakai `requireAdminRequest()`, yang juga memeriksa header `Origin`. Server Action sudah diperiksa `Origin`-nya oleh Next.js; route handler tidak. Permintaan tanpa header `Origin`, atau dengan `Origin` yang tidak cocok dengan host, dijawab 403 `FORBIDDEN` sebelum sesi diperiksa. Bila sesi tidak bisa diperiksa, jawabannya 503 `SERVICE_UNAVAILABLE`.
 
@@ -393,7 +396,7 @@ Rincian:
 - **Pemeriksaan.** `getSession` memverifikasi cookie, memeriksa pencabutan, dan memeriksa claim `admin`. Halaman memakainya lewat `requireAdmin()`, Server Action lewat `adminAction()`, dan route handler lewat `requireAdminRequest()`. Pemeriksaan di layout atau di `proxy.ts` tidak dianggap cukup.
 - **Sesi tidak bisa diperiksa.** Bila Firebase Authentication tidak terjangkau atau tidak menjawab dalam 10 detik (T22), `getSession` tidak menganggap permintaan itu tanpa sesi. Halaman panel menampilkan halaman gagal dengan status 503 dan pesan untuk mencoba lagi, tanpa mengalihkan ke `/pengelola/masuk` dan tanpa menghapus cookie. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. Aksi tukar token gagal dengan `SERVICE_UNAVAILABLE` tanpa memasang cookie **[turunan]**.
 - **`proxy.ts`.** Hanya mengalihkan permintaan ke `/pengelola/...` yang tidak membawa cookie. Ini kenyamanan, bukan pengaman.
-- **Keluar.** Server mencabut token pengguna dan menghapus cookie. Pencabutan mengakhiri semua sesi akun itu, bukan hanya sesi di perangkat ini. Bila pencabutan gagal atau melewati batas waktu, cookie tetap dihapus, kegagalannya dicatat di log tanpa data pribadi, dan pengelola diberi tahu bahwa keluar berhasil di perangkat ini (T24). Sesi di perangkat lain baru berakhir bila keluar diulang saat Authentication terjangkau, atau saat cookie-nya kedaluwarsa.
+- **Keluar.** Server mencabut token pengguna dan menghapus cookie. Pencabutan mengakhiri semua sesi akun itu, bukan hanya sesi di perangkat ini. Bila pencabutan gagal atau melewati batas waktu, cookie tetap dihapus, kegagalannya dicatat di log tanpa data pribadi, dan pengelola diberi tahu bahwa keluar berhasil di perangkat ini (T24). Bila Authentication bahkan tidak bisa memeriksa sesi, cookie juga dihapus tanpa pencabutan (T25). Pesannya dibawa parameter `keluar=perangkat-ini` (T26). Sesi di perangkat lain baru berakhir bila keluar diulang saat Authentication terjangkau, atau saat cookie-nya kedaluwarsa.
 - **Pendaftaran.** Pendaftaran akun dari klien dimatikan di pengaturan proyek **[belum terverifikasi]** caranya. Walaupun begitu, pengaman yang sebenarnya adalah claim `admin`.
 
 ### Skrip akun pengelola
@@ -830,6 +833,10 @@ Saat `requirements.md`, design ini, dan `tasks.md` disetujui pada hari yang sama
 ### Ditetapkan pemilik repo, 19 November 2026
 
 - Sebelum task 24: batas waktu Firebase Authentication 10 detik (T22), aturan penghapusan cookie (T23), dan keluar yang tetap menghapus cookie saat pencabutan gagal (T24). Kriteria 8.17 ditambahkan; 8.8, 8.16, 9.5, 9.14, dan 9.16 diperjelas (`requirements.md`, "Perubahan 19 November 2026").
+- Sebelum task 28:
+  - aksi keluar tetap menghapus cookie saat Authentication tidak bisa memeriksa sesi, lewat opsi `adminAction()` yang hanya dipakai aksi keluar dan dijaga test (T25);
+  - pesan "keluar berhasil di perangkat ini" lewat parameter `keluar=perangkat-ini`, yang hanya dikenali untuk nilai itu dan tidak pernah ditampilkan (T26);
+  - 8.17 diperluas, dan 8.18 serta 9.17 ditambahkan (`requirements.md`, "Perubahan 20 November 2026"). Rincian T27 dan T28 adalah turunan saya.
 
 ### Keputusan atas selisih dari requirements, 16 November 2026
 
@@ -906,6 +913,10 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T22 | Batas waktu Firebase Authentication | 10 detik untuk setiap panggilan di `createSession`, `getSession`, dan `destroySession`, lewat `withDeadline`. Bila tercapai, hasilnya `SERVICE_UNAVAILABLE`. Ditetapkan pemilik repo pada 19 November 2026 dengan tanda [turunan]: belum diukur |
 | T23 | Penghapusan cookie dan penggolongan error | Cookie dihapus hanya bila server yakin sesinya tidak sah: kode error Authentication untuk token rusak atau proyek lain, kedaluwarsa, dicabut, akun dinonaktifkan atau tidak ada, atau akun tanpa claim `admin`. Error lain, termasuk tidak terjangkau dan batas waktu, berarti sesi tidak bisa diperiksa, dan cookie tidak disentuh. Berlaku untuk `adminAction()` dan `requireAdminRequest()`; route menghapus cookie lewat `Set-Cookie` dengan `Max-Age=0`. Ditetapkan pemilik repo pada 19 November 2026 |
 | T24 | Keluar saat pencabutan gagal | `destroySession` selalu menghapus cookie dan mengembalikan apakah pencabutan berhasil, supaya halaman bisa menyebut keluar berhasil di perangkat ini. Log hanya memuat kode error, tanpa uid atau email. Ditetapkan pemilik repo pada 19 November 2026 |
+| T25 | Keluar saat sesi tidak bisa diperiksa | Opsi `adminAction()` bernama `signOutWhenAuthUnavailable` **[turunan]**. Hanya berlaku saat `getSession` tidak bisa memeriksa sesi: `handler` tidak dijalankan, cookie dihapus, log tanpa data pribadi, lalu dialihkan ke `/pengelola/masuk?keluar=perangkat-ini`. Saat sesi sah atau terbukti tidak sah, opsi itu tidak berpengaruh. Test penjaga gagal bila aksi selain `signOut` memakainya. Ditetapkan pemilik repo pada 19 November 2026 |
+| T26 | Pesan keluar di halaman masuk | Parameter `keluar`, satu-satunya nilai yang dikenali `perangkat-ini`. `signOutNoticeFor()` di `web/lib/sign-out-notice.ts` mengembalikan teks tetap milik aplikasi untuk nilai itu dan `null` untuk nilai lain, termasuk beda huruf, spasi, dan parameter ganda. Halaman masuk (spec `admin-auth`) hanya menampilkan hasil fungsi itu. Ditetapkan pemilik repo pada 19 November 2026; nama fungsi turunan |
+| T27 | Aksi tukar token | `exchangeIdToken(idToken)` di `web/app/pengelola/masuk/actions.ts`. Masukan divalidasi Zod: string 1 sampai 8.192 karakter. Bila gagal, hasilnya `UNAUTHENTICATED` seperti token tidak sah, tanpa menghubungi Authentication. Penolakan dikembalikan dalam bentuk hasil `adminAction()` (`ok: false`). Bila berhasil, cookie dipasang lewat `cookies().set`, lalu `redirect("/pengelola")` di luar `try` |
+| T28 | Pengalihan dari `handler` | `adminAction()` memanggil `unstable_rethrow` dari `next/navigation` di awal `catch`, sehingga `redirect()` dari `handler` diteruskan ke Next.js. `revalidate` tidak dipanggil bila `handler` mengalihkan, jadi aksi yang mengubah data tidak boleh mengalihkan dari `handler` |
 
 ### Dipertahankan dari design lama
 
@@ -1000,7 +1011,7 @@ Operasi:
 - **Cold start `kost-ml`.** Pemanasan mengurangi risikonya, tetapi pesan yang dikirim segera setelah widget dibuka masih bisa mendapat jawaban cadangan.
 - **Audience ID token** harus URL `run.app`; domain kustom tidak didukung. Ingress `internal` butuh jalur VPC, jadi `kost-ml` memakai ingress terbuka dengan IAM.
 - **Peran IAM untuk Firebase Authentication** dan kode status penolakan Cloud Run **[belum terverifikasi]**.
-- **Firebase Authentication tidak terjangkau.** Halaman, aksi, dan route pengelola berhenti melayani sampai layanan itu pulih, termasuk aksi keluar. Katalog tidak terdampak. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**.
+- **Firebase Authentication tidak terjangkau.** Halaman, aksi, dan route pengelola berhenti melayani sampai layanan itu pulih. Aksi keluar tetap menghapus cookie di perangkat itu, tetapi tidak bisa mencabut token, jadi sesi di perangkat lain tetap berlaku sampai keluar diulang atau cookie-nya kedaluwarsa (T25). Katalog tidak terdampak. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**.
 - **Batas waktu belum diukur.** Nilai bawaan 15 dan 10 detik dipilih tanpa pengukuran. Bila cold start `kost-ml` lebih lama dari itu, pesan pertama mendapat jawaban cadangan.
 - **Lokasi Firestore** tidak bisa diubah setelah database dibuat. Ditetapkan pemilik repo pada 17 November 2026: `asia-southeast2`. Database dibuat pemilik repo sebelum uji nyata setelah kerangka.
 - **Build standalone di Windows** bisa butuh Developer Mode karena symlink. Build untuk deploy dilakukan Cloud Build, bukan di laptop.

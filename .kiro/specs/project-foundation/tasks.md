@@ -368,21 +368,26 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - _Requirements: 9.13, 9.14, 9.16_
 
 - [ ] **28. Aksi tukar token**
-  - `web/app/pengelola/masuk/actions.ts`: menerima ID token, memanggil `createSession`, memasang cookie, dan mengalihkan ke `/pengelola`. Satu-satunya aksi di luar `adminAction()`.
+  - `web/app/pengelola/masuk/actions.ts`: `exchangeIdToken(idToken)` menerima ID token, memanggil `createSession`, memasang cookie, dan mengalihkan ke `/pengelola`. Satu-satunya aksi di luar `adminAction()`. Masukan yang bukan string, kosong, atau lebih dari 8.192 karakter ditolak tanpa menghubungi Authentication (T27).
   - Halaman dan form masuk tetap milik spec `admin-auth`.
-  - Test: ID token dari emulator ditukar menjadi cookie; tiap penolakan tidak memasang cookie.
+  - Test: ID token dari emulator ditukar menjadi cookie. Setiap penolakan tidak memasang cookie: token sampah, token proyek lain, akun tanpa claim, login lebih dari 5 menit lalu, masukan tidak sah, serta Authentication tidak terjangkau atau tidak menjawab.
+  - Percobaan negatif: cookie dibuat tanpa `createSession`, `SERVICE_UNAVAILABLE` diubah menjadi `UNAUTHENTICATED`, dan pengalihan dihapus; test terkait harus gagal.
+  - Bukti lewat build: halaman dan spec Playwright sementara memanggil aksi lewat server hasil `next build`, lalu dibuang dari repo.
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.16_
 
 - [ ] **29. Aksi keluar di `actions.ts` panel**
-  - `web/app/pengelola/(panel)/actions.ts`: aksi keluar sebagai hasil `adminAction()`; mencabut token, menghapus cookie, dan mengalihkan ke `/pengelola/masuk`.
+  - `web/app/pengelola/(panel)/actions.ts`: aksi keluar `signOut` sebagai hasil `adminAction()` dengan opsi `signOutWhenAuthUnavailable` (T25). Aksi ini mencabut token, menghapus cookie, dan mengalihkan ke `/pengelola/masuk`. Bila pencabutan gagal, atau sesi tidak bisa diperiksa, aksi mengalihkan ke `/pengelola/masuk?keluar=perangkat-ini`.
+  - `adminAction()` meneruskan `redirect()` dari `handler` (T28). `web/lib/sign-out-notice.ts` mengenali parameter `keluar` (T26).
+  - Test: keluar sah dan cookie lama ditolak; pencabutan gagal; Authentication tidak terjangkau atau diam (cookie dihapus, `handler` tidak jalan); tanpa sesi sah seperti aksi lain; nilai parameter yang tidak dikenal diabaikan.
+  - Percobaan negatif: `unstable_rethrow` dihapus, pencabutan dilewati, cabang opsi menjalankan `handler` atau tidak menghapus cookie, dan fungsi pesan memantulkan masukan; test terkait harus gagal.
   - Pola mengekspor hasil pembungkus dari berkas `'use server'` **[belum terverifikasi]**. Dibuktikan di task ini lewat build dan pemanggilan aksi; bila tidak berjalan, task berhenti dan dilaporkan.
-  - _Requirements: 8.6, 9.1, 9.2_
+  - _Requirements: 8.6, 8.17, 8.18, 9.1, 9.2, 9.17, 9.18_
 
 - [ ] **30. Test penjaga semua aksi panel**
   - Test yang menemukan sendiri setiap berkas `actions.ts` di bawah `web/app/pengelola/(panel)/`, memanggil setiap ekspornya tanpa cookie, dengan cookie tidak sah, dan dengan akun tanpa claim `admin`, lalu memastikan hasilnya `UNAUTHENTICATED` dan isi Firestore serta Storage di emulator tidak berubah.
-  - Test gagal bila ada ekspor yang bukan hasil `adminAction()`, atau ada `'use server'` di luar dua tempat yang diizinkan.
-  - Bukti tambahan: satu aksi percobaan ditambahkan tanpa pembungkus, test gagal, lalu aksi itu dibuang.
-  - _Requirements: 9.10, 9.11, 9.12_
+  - Test gagal bila ada ekspor yang bukan hasil `adminAction()`, ada `'use server'` di luar dua tempat yang diizinkan, atau opsi `signOutWhenAuthUnavailable` dipakai aksi selain `signOut`.
+  - Bukti tambahan: aksi percobaan tanpa pembungkus (di berkas yang ada dan di berkas `actions.ts` baru di subfolder), aksi lain yang memakai opsi keluar, dan `'use server'` di berkas lain. Test harus gagal untuk masing-masing, lalu perubahan itu dibuang.
+  - _Requirements: 9.10, 9.11, 9.12, 9.17_
 
 - [ ] **31. `proxy.ts`**
   - Mengalihkan permintaan ke `/pengelola/...` selain `/pengelola/masuk` yang tidak membawa cookie `__session`. Tidak dipasang pada `/api/...`.
