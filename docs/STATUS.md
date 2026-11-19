@@ -10,16 +10,13 @@ Katalog online kamar Kost Umik Susi, Surabaya. Repo pribadi sebagai pembanding
 versi tim capstone Asah 2026 (A26-CS214). Stack-nya sengaja menyimpang dari
 Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 
-Yang sudah ada: kerangka `web`, modul `config` dan pemeriksaan saat mulai,
-`GET /health`, emulator dan security rules tolak-semua, Admin SDK, skema kamar,
-batas waktu Firestore dan Cloud Storage, repository kamar (buat, ubah, baca
-publik), modul `site`, adaptor `storage`, modul `photos`, route `/foto/...`,
-halaman `/kamar/{code}` dengan metadata pratinjau, halaman tidak ditemukan dan
-error, gambar pratinjau cadangan, `robots.txt`, `metadataBase` dari
-`PUBLIC_BASE_URL`, test Playwright 360 px, tambah foto dengan batas 8, skrip
-kamar contoh simulasi, dan `web/Dockerfile`. Uji nyata (task 23) lulus di
-Cloud Run: halaman kamar contoh terbuka di HP, pratinjau WhatsApp menampilkan
-judul, harga, dan foto, dan perubahan data tampil tanpa build ulang.
+Yang sudah ada: kerangka `web`, `config`, `GET /health`, emulator dan rules
+tolak-semua, repository kamar dengan batas waktu, `storage`, `photos`, route
+`/foto/...`, halaman `/kamar/{code}` dengan metadata pratinjau, Playwright
+360 px, skrip kamar contoh, `web/Dockerfile`, sesi pengelola (`auth.ts`),
+`adminAction()`, dan `requireAdminRequest()`. Uji nyata (task 23) lulus di
+Cloud Run: halaman di HP, pratinjau WhatsApp (judul, harga, foto), dan
+perubahan data tanpa build ulang.
 
 ## Stack
 
@@ -41,17 +38,18 @@ judul, harga, dan foto, dan perubahan data tampil tanpa build ulang.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 23, 37, dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12) ditetapkan pemilik repo. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 27, 37, dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12) dan 19 November 2026 (sesi: T22 sampai T24, 8.17) ditetapkan pemilik repo. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 24 dan seterusnya (bagian C). Task 60 selesai: peringatan
-   `MaxListenersExceededWarning` di route foto berasal dari pustaka Storage
-   (keputusan C, "bukan kebocoran" [belum terverifikasi]).
-2. Layanan `kost-web` dibiarkan berjalan: revisi `kost-web-00001-kl2`, paling
+1. Task 28 (aksi tukar token) dan seterusnya di bagian C.
+2. Menunggu persetujuan: perbaikan cara ukur waktu di test lama
+   `storage-unreachable.test.ts`, yang sekali gagal tipis (9,9 detik) saat
+   `test:all` task 24, lalu lulus saat diulang.
+3. Layanan `kost-web` dibiarkan berjalan: revisi `kost-web-00001-kl2`, paling
    banyak 2 instans, kamar `CONTOH-01` berlabel simulasi. Hasil uji terakhir:
-   unit 315, emulator 202, e2e 21.
+   unit 338, emulator 258, e2e 21 (e2e belum diulang sejak task 23).
 
 ## Keputusan terbuka
 
@@ -71,6 +69,9 @@ Rincian di `docs/keputusan.md`.
   logika cleaning, letak template prompt.
 - Belum terverifikasi: `design.md` "Risks and Open Verification" dan
   `docs/setup-gcp.md`.
+- Proyek sungguhan, sesi pengelola (spec 12, belum dijalankan): peran
+  Firebase Authentication untuk `kost-web`, masuk email dan kata sandi,
+  Identity Toolkit API, pendaftaran dimatikan (8.15), bukti 8.14.
 
 ## Belum siap
 
