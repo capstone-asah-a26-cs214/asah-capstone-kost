@@ -1,0 +1,29 @@
+# Files that gcloud run deploy --source does not upload (task 23).
+# Without this file gcloud would fall back to a .gitignore in this folder,
+# and there is none, so node_modules and .next would be uploaded.
+# The patterns match .dockerignore, which limits the image build itself.
+
+.gcloudignore
+
+# Dependencies and build output from a developer machine.
+node_modules
+.next
+
+# Environment files and anything that looks like a key.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*-key.json
+service-account*.json
+credentials*.json
+application_default_credentials.json
+
+# Test results, logs, and caches.
+test-results
+playwright-report
+blob-report
+*.log
+*.tsbuildinfo
+.git

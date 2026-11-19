@@ -1503,6 +1503,49 @@ Catatan untuk task 23:
   - berkas statis tersaji;
   - image tanpa `.env`.
 
+## Task 23 — Uji nyata pratinjau tautan kamar di WhatsApp (19 November 2026)
+
+### Langkah a, b, c
+
+- **a:** pemilik repo mengonfirmasi P1 sampai P5 dan Q1 sampai Q6 siap pada 19 November 2026.
+- **b:** persetujuan eksplisit untuk:
+  - Cloud Build dan deploy `kost-web`, termasuk satu pembaruan layanan untuk `PUBLIC_BASE_URL`;
+  - pengisian kamar contoh (d3), yang dijalankan pemilik repo sendiri;
+  - pengubahan data kamar contoh (h).
+- **c:** rules Firestore dipasang 18 November 2026 (`docs/keputusan.md`, "Pemasangan rules Firestore lebih awal"). Pada 19 November 2026 pemilik repo memeriksa tab Rules di konsol, dan isinya menolak semua akses. Rules tidak dipasang ulang.
+
+### Q5: gambar contoh buatan
+
+`data/simulated/foto-contoh.jpg` dibuat dengan skrip `make-photo.mjs` di scratchpad (tidak di-commit). Skrip itu memuat `sharp` dari `web/node_modules` lewat `createRequire`, lalu menjalankan `sharp(Buffer.from(svg)).jpeg({ quality: 85 }).toFile(...)` dengan SVG ini:
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200">
+  <rect width="1600" height="1200" fill="#e5e7eb"/>
+  <text x="800" y="580" text-anchor="middle" font-family="Arial, sans-serif" font-size="180" font-weight="bold" fill="#1f2937">FOTO CONTOH</text>
+  <text x="800" y="720" text-anchor="middle" font-family="Arial, sans-serif" font-size="64" fill="#374151">Bukan foto kamar asli - data simulasi</text>
+</svg>
+```
+
+Hasil:
+- JPEG 1600 × 1200, 48 920 byte; tulisan terbaca, saya periksa dengan melihat gambarnya.
+- Potongan 1200 × 630 untuk pratinjau (`fit: cover`) memotong 135 px atas dan bawah setelah diperkecil, jadi kedua baris tulisan tetap di dalam gambar.
+- Test unit baru di `web/tests/sample-room.test.ts`:
+  - paling besar 5 MB, `checkPhoto` mengenalinya sebagai `jpeg`, ukuran 1600 × 1200;
+  - `processPhoto` lulus (turunan besar 1280 × 960), dan ketiga turunan tanpa EXIF.
+
+### `web/.gcloudignore` [turunan]
+
+`gcloud run deploy --source .` mengunggah folder `web`. Tanpa `.gcloudignore`, `gcloud` memakai `.gitignore` di folder itu, dan `web/` tidak punya `.gitignore`. `web/.gcloudignore` memakai pola yang sama dengan `.dockerignore`.
+
+- `gcloud meta list-files-for-upload .` (perintah lokal) mendaftar 85 berkas, tanpa `node_modules`, `.next`, atau `.env*` selain `.env.example`.
+- Test di `tests/dockerfile.test.ts`: tujuh pola ada, dan `!.env.example`.
+- Percobaan negatif dengan aturan baru:
+  1. `.gcloudignore` disalin ke scratchpad, lalu baris `node_modules` dibuang;
+  2. "leaves node_modules out of the source upload" gagal (1 dari 24);
+  3. berkas dikembalikan dari salinan, dan `diff` tidak menemukan perbedaan.
+
+Sebelum deploy: `npx tsc --noEmit` dan `npx eslint .` bersih. `npm run test:all` kode keluar 0: unit 16 berkas, 315 test; emulator 12 berkas, 201 test.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

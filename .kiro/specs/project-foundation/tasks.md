@@ -234,7 +234,7 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
 
 ### Prasyarat manual (dikerjakan pemilik repo)
 
-Task 23 tidak dimulai sebelum pemilik repo mengonfirmasi semua butir ini siap (22.8). Semuanya dijalankan pemilik repo sendiri. Perintah persis dan cara memeriksa tiap langkah ada di `docs/setup-gcp.md`. Kotak dicentang hanya atas konfirmasi pemilik repo: P1 sampai P5 dan Q1 sampai Q4 dikonfirmasi pada 18 November 2026; Q5 dan Q6 belum.
+Task 23 tidak dimulai sebelum pemilik repo mengonfirmasi semua butir ini siap (22.8). Semuanya dijalankan pemilik repo sendiri. Perintah persis dan cara memeriksa tiap langkah ada di `docs/setup-gcp.md`. Kotak dicentang hanya atas konfirmasi pemilik repo: P1 sampai P5 dan Q1 sampai Q4 dikonfirmasi pada 18 November 2026; semua butir P1 sampai P5 dan Q1 sampai Q6 dikonfirmasi lagi siap pada 19 November 2026.
 
 - [x] P1. Proyek Google Cloud tersedia. Dikonfirmasi pemilik repo 18 November 2026.
 - [x] P2. Billing aktif pada proyek itu. Dikonfirmasi pemilik repo 18 November 2026.
@@ -245,8 +245,8 @@ Task 23 tidak dimulai sebelum pemilik repo mengonfirmasi semua butir ini siap (2
 - [x] Q2. Bucket foto privat tersedia, dan namanya dipakai untuk `STORAGE_BUCKET`. Bucket Cloud Storage biasa, tidak ditautkan ke Firebase Storage. Dikonfirmasi pemilik repo 18 November 2026.
 - [x] Q3. Service account `kost-web` dengan `roles/datastore.user` dan `roles/storage.objectUser` pada bucket foto. Tanpa berkas kunci. Dikonfirmasi pemilik repo 18 November 2026.
 - [x] Q4. Nilai `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN`. Keduanya wajib saat mulai (2.2) walaupun login belum dipakai di irisan ini, jadi Firebase harus sudah ditambahkan ke proyek. Dikonfirmasi pemilik repo 18 November 2026.
-- [ ] Q5. Satu foto contoh yang boleh dipakai, untuk kamar contoh.
-- [ ] Q6. HP dengan WhatsApp untuk pemeriksaan.
+- [x] Q5. Satu foto contoh yang boleh dipakai, untuk kamar contoh. Dikonfirmasi pemilik repo 19 November 2026: dipenuhi gambar buatan `data/simulated/foto-contoh.jpg` (bukan foto kamar asli), dibuat dengan `sharp` dari SVG dan di-commit.
+- [x] Q6. HP dengan WhatsApp untuk pemeriksaan. Dikonfirmasi pemilik repo 19 November 2026.
 
 ### Task
 
@@ -264,6 +264,14 @@ Task 23 tidak dimulai sebelum pemilik repo mengonfirmasi semua butir ini siap (2
   - Langkah i: catat di `docs/testing/` apa adanya: versi, perangkat, langkah, hasil yang diharapkan, hasil aktual, status, dan tangkapan layar. Hasil langkah f dan g ditulis hanya dari tangkapan layar yang diberikan pemilik repo.
   - Yang juga tercatat dari uji ini: `kost-web` membaca Firestore dan bucket tanpa berkas kunci. Ini hanya sebagian dari 20.8; sisanya tetap di spec 12.
   - Setelah uji, layanan dibiarkan berjalan atau dihapus menurut keputusan pemilik repo. Penghapusan butuh persetujuan.
+  - Keputusan pemilik repo, 19 November 2026:
+    - langkah a: P1 sampai P5 dan Q1 sampai Q6 dikonfirmasi siap;
+    - langkah b: disetujui Cloud Build dan deploy `kost-web` (termasuk satu pembaruan layanan untuk `PUBLIC_BASE_URL`), pengisian kamar contoh (d3), dan pengubahan data kamar contoh (h);
+    - langkah c: rules Firestore sudah dipasang 18 November 2026; pemilik repo memeriksa tab Rules di konsol dan isinya menolak semua akses. Rules tidak dipasang ulang;
+    - d3 dijalankan pemilik repo sendiri di jendela PowerShell terpisah, karena skrip meminta konfirmasi ketik;
+    - `KOST_ADDRESS` "Surabaya (alamat contoh)"; `WHATSAPP_NUMBER`, `KOST_MAP_LAT`, dan `KOST_MAP_LNG` kosong (opsional);
+    - layanan dibiarkan berjalan setelah uji.
+  - `web/.gcloudignore` **[turunan]** supaya unggahan sumber tidak memuat `node_modules`, `.next`, `.env`, atau berkas kunci.
   - _Requirements: 3.7, 20.1, 20.2, 20.3, 20.4, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 22.8, 22.9, 22.10, 22.11_
 
 ### Gerbang

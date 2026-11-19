@@ -101,6 +101,25 @@ describe(".dockerignore (20.2, 20.4)", () => {
   );
 });
 
+describe(".gcloudignore (task 23) [turunan]", () => {
+  const uploadIgnored = () =>
+    read(".gcloudignore")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith("#"));
+
+  it.each(["node_modules", ".next", ".env", ".env.*", "*.pem", "*-key.json", "service-account*.json"])(
+    "leaves %s out of the source upload",
+    (pattern) => {
+      expect(uploadIgnored()).toContain(pattern);
+    },
+  );
+
+  it("keeps .env.example in the upload", () => {
+    expect(uploadIgnored()).toContain("!.env.example");
+  });
+});
+
 describe("sharp in the standalone output", () => {
   it("copies sharp and its platform packages with outputFileTracingIncludes", () => {
     const config = read("next.config.ts");

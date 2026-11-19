@@ -10,7 +10,7 @@ Setiap berkas data di `data/` dicatat di sini: sumber, lisensi, tanggal dibuat a
 | Sumber | Dibuat tim di repo ini pada 19 November 2026 untuk uji nyata pratinjau tautan (task 21 dan 23, spec `project-foundation`, requirement 22.9). |
 | Lisensi | Tidak berlaku; tidak diambil dari pihak lain. |
 | Dipakai oleh | `web/scripts/seed-sample-room.ts` (`npm run seed-sample-room`). |
-| Foto | Tidak disimpan di repo. Path foto diberikan saat skrip dijalankan; foto hanya yang diizinkan pemilik repo (Q5). Skrip membuang EXIF dan lokasi GPS dan tidak mengunggah berkas asli. |
+| Foto | Path foto diberikan saat skrip dijalankan; foto hanya yang diizinkan pemilik repo (Q5). Skrip membuang EXIF dan lokasi GPS dan tidak mengunggah berkas asli. Untuk task 23 dipakai gambar buatan `data/simulated/foto-contoh.jpg` (lihat di bawah). |
 
 Kolom:
 
@@ -30,3 +30,13 @@ Kolom:
 | `photo.altText` | teks | Teks alternatif foto contoh. |
 
 Status hunian tidak ada di berkas: kamar baru selalu "belum terkonfirmasi" (`unconfirmed`), dan kamar ditandai `verified` oleh skrip setelah fotonya tersimpan.
+
+## `data/simulated/foto-contoh.jpg`
+
+| Hal | Isi |
+| --- | --- |
+| Jenis | **Gambar buatan untuk data simulasi.** Bukan foto kamar Kost Umik Susi. |
+| Sumber | Dibuat di repo ini pada 19 November 2026 dengan `sharp` dari SVG (Q5, task 23; keputusan pemilik repo). Isi SVG dan perintahnya ada di `docs/testing/project-foundation.md`, bagian task 23. |
+| Lisensi | Tidak berlaku; buatan sendiri. |
+| Isi | JPEG 1600 × 1200, latar abu-abu muda polos, tulisan "FOTO CONTOH" dan "Bukan foto kamar asli - data simulasi". Tanpa orang, tempat, atau data pribadi. |
+| Dipakai oleh | `npm run seed-sample-room -- --photo ..\data\simulated\foto-contoh.jpg` di task 23; diperiksa lolos `processPhoto` oleh `web/tests/sample-room.test.ts`. |

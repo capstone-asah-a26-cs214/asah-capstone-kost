@@ -341,6 +341,8 @@ Periksa ukurannya, dengan path foto Anda:
 
 Berhasil bila angkanya 5 atau kurang.
 
+Catatan 19 November 2026: Q5 dipenuhi gambar buatan `data/simulated/foto-contoh.jpg` di repo, bukan foto di luar repo (keputusan pemilik repo, `docs/keputusan.md` baris "Q5: foto contoh").
+
 ## Langkah 13 — Q6: HP dengan WhatsApp
 
 Tidak ada perintah. Yang dibutuhkan:
