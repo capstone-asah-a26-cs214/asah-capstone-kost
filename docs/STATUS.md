@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 19 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
+Diperbarui 20 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
 bagian yang berubah (`CLAUDE.md` bagian 2). Riwayat per sesi ada di
 `docs/testing/project-foundation.md`, bagian "Riwayat sesi" dan catatan tiap task.
 
@@ -14,7 +14,8 @@ Yang sudah ada: kerangka `web`, `config`, `GET /health`, emulator dan rules
 tolak-semua, repository kamar dengan batas waktu, `storage`, `photos`, route
 `/foto/...`, halaman `/kamar/{code}` dengan metadata pratinjau, Playwright
 360 px, skrip kamar contoh, `web/Dockerfile`, sesi pengelola (`auth.ts`),
-`adminAction()`, dan `requireAdminRequest()`. Uji nyata (task 23) lulus di
+`adminAction()`, `requireAdminRequest()`, aksi tukar token, aksi keluar, dan
+test penjaga aksi panel. Uji nyata (task 23) lulus di
 Cloud Run: halaman di HP, pratinjau WhatsApp (judul, harga, foto), dan
 perubahan data tanpa build ulang.
 
@@ -38,18 +39,16 @@ perubahan data tanpa build ulang.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 27, 37, dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12) dan 19 November 2026 (sesi: T22 sampai T24, 8.17) ditetapkan pemilik repo. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 30, 37, dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12) dan 19 November 2026 (sesi: T22 sampai T26, 8.17, 8.18, 9.17) ditetapkan pemilik repo. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 28 (aksi tukar token) dan seterusnya di bagian C.
-2. Menunggu persetujuan: perbaikan cara ukur waktu di test lama
-   `storage-unreachable.test.ts`, yang sekali gagal tipis (9,9 detik) saat
-   `test:all` task 24, lalu lulus saat diulang.
-3. Layanan `kost-web` dibiarkan berjalan: revisi `kost-web-00001-kl2`, paling
-   banyak 2 instans, kamar `CONTOH-01` berlabel simulasi. Hasil uji terakhir:
-   unit 338, emulator 258, e2e 21 (e2e belum diulang sejak task 23).
+1. Task 31 (`proxy.ts`) dan seterusnya di bagian C.
+2. Layanan `kost-web` dibiarkan berjalan: revisi `kost-web-00001-kl2`, paling
+   banyak 2 instans, kamar `CONTOH-01` berlabel simulasi. Hasil uji terakhir
+   (20 November 2026): unit 358, emulator 289, e2e 21 (ditambah probe
+   sementara task 28 dan 29, yang tidak di-commit).
 
 ## Keputusan terbuka
 
