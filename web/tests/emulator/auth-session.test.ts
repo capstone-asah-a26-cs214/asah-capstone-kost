@@ -11,6 +11,7 @@ import {
 } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { TestCookieStore } from "../helpers/cookie-store";
+import { expectNotBeforeDeadline, timeResolved } from "../helpers/deadline-timing";
 import {
   createTestAccount,
   forOtherProject,
@@ -173,9 +174,9 @@ describe("getSession: the session cannot be checked (8.8, 8.9, T22)", () => {
       const { cookie } = await adminCookie();
       useCookie(cookie);
       target.auth = authAt(silent.port);
-      const started = performance.now();
-      await expect(getSession()).resolves.toEqual({ status: "unavailable" });
-      expect(performance.now() - started).toBeGreaterThanOrEqual(AUTH_TIMEOUT_MS - 50);
+      const { value, ms } = await timeResolved(() => getSession());
+      expect(value).toEqual({ status: "unavailable" });
+      expectNotBeforeDeadline(ms, AUTH_TIMEOUT_MS);
     },
     AUTH_TIMEOUT_MS + 15_000,
   );

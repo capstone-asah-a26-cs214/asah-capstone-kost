@@ -12,6 +12,7 @@ import { AppError, AUTH_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
 import { getDb } from "@/lib/server/firebase";
 import { saveObject } from "@/lib/server/storage";
 import { TestCookieStore } from "../helpers/cookie-store";
+import { expectNotBeforeDeadline, timeResolved } from "../helpers/deadline-timing";
 import {
   createTestAccount,
   forOtherProject,
@@ -199,9 +200,9 @@ describe("adminAction when the session cannot be checked (9.15, T22, T23)", () =
       const { cookie } = await adminCookie();
       const store = useCookie(cookie);
       target.auth = authAt(silent.port);
-      const started = performance.now();
-      const { result, deleted } = await refused(store);
-      expect(performance.now() - started).toBeGreaterThanOrEqual(AUTH_TIMEOUT_MS - 50);
+      const { value, ms } = await timeResolved(() => refused(store));
+      const { result, deleted } = value;
+      expectNotBeforeDeadline(ms, AUTH_TIMEOUT_MS);
       expect(result).toMatchObject({ ok: false, error: { code: "SERVICE_UNAVAILABLE" } });
       expect(deleted).toEqual([]);
     },

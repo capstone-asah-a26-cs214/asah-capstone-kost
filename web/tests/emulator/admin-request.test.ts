@@ -10,6 +10,7 @@ import { AUTH_TIMEOUT_MS, createSession } from "@/lib/server/auth";
 import { AUTH_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
 import { JSON_CONTENT_TYPE } from "@/lib/server/http";
 import { createTestAccount, sessionCookieFor, signIn } from "./auth-accounts";
+import { expectNotBeforeDeadline, timeResolved } from "../helpers/deadline-timing";
 import { clearEmulatorBeforeEach } from "./helpers";
 import {
   authAt,
@@ -160,11 +161,11 @@ describe("requireAdminRequest when the session cannot be checked (9.16, T22, T23
     async () => {
       const cookie = await adminCookie();
       target.auth = authAt(silent.port);
-      const started = performance.now();
-      const { response } = await refusal(
-        await requireAdminRequest(request({ ...sameOrigin, cookie: `__session=${cookie}` })),
+      const { value, ms } = await timeResolved(() =>
+        requireAdminRequest(request({ ...sameOrigin, cookie: `__session=${cookie}` })),
       );
-      expect(performance.now() - started).toBeGreaterThanOrEqual(AUTH_TIMEOUT_MS - 50);
+      expectNotBeforeDeadline(ms, AUTH_TIMEOUT_MS);
+      const { response } = await refusal(value);
       expect(response.status).toBe(503);
       expect(response.headers.get("set-cookie")).toBeNull();
     },

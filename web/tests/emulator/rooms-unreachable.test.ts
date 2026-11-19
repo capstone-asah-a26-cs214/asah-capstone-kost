@@ -10,6 +10,7 @@ import {
   FIRESTORE_WRITE_TIMEOUT_MS,
 } from "@/lib/server/firestore-call";
 import { addRoomPhoto, createRoom, getPublicRoom, listPublicRooms, updateRoom } from "@/lib/server/rooms";
+import { expectNotBeforeDeadline, timeCall } from "../helpers/deadline-timing";
 import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID } from "./helpers";
 
 // Requirements 6.18 and 6.21: when Firestore cannot be reached, the repository
@@ -89,32 +90,33 @@ async function rejection(promise: Promise<unknown>): Promise<AppError> {
   return error as AppError;
 }
 
-async function timed<T>(promise: Promise<T>): Promise<{ result: PromiseSettledResult<T>; seconds: number }> {
-  const started = Date.now();
-  const [result] = await Promise.allSettled([promise]);
-  return { result, seconds: (Date.now() - started) / 1000 };
+// The rejection of a timed call, which must be an AppError.
+function rejectionOf(result: PromiseSettledResult<unknown>): AppError {
+  expect(result.status).toBe("rejected");
+  const error = (result as PromiseRejectedResult).reason;
+  expect(error).toBeInstanceOf(AppError);
+  return error as AppError;
 }
 
 describe("control: the replaced Firestore really cannot be reached", () => {
   it("times out a plain read at the read deadline, while the emulator still answers", async () => {
-    const { result, seconds } = await timed(firestoreRead(() => unreachable.db!.doc("rooms/U-01").get()));
-    console.info(`firestoreRead against a closed port failed after ${seconds.toFixed(1)} s`);
+    const { result, ms } = await timeCall(() => firestoreRead(() => unreachable.db!.doc("rooms/U-01").get()));
+    console.info(`firestoreRead against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
     expect(result.status).toBe("rejected");
     expect((result as PromiseRejectedResult).reason).toMatchObject({ code: "SERVICE_UNAVAILABLE" });
-    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_READ_TIMEOUT_MS / 1000 - 0.1);
-    expect(seconds).toBeLessThan(FIRESTORE_READ_TIMEOUT_MS / 1000 + 5);
+    expectNotBeforeDeadline(ms, FIRESTORE_READ_TIMEOUT_MS);
+    expect(ms).toBeLessThan(FIRESTORE_READ_TIMEOUT_MS + 5_000);
     await expect(getReachableDb().doc("rooms/U-01").get()).resolves.toMatchObject({ exists: false });
   });
 });
 
 describe("createRoom when Firestore cannot be reached (6.18)", () => {
   it("fails with SERVICE_UNAVAILABLE at the write deadline and writes nothing", async () => {
-    const started = Date.now();
-    const error = await rejection(createRoom(room));
-    const seconds = (Date.now() - started) / 1000;
-    console.info(`createRoom against a closed port failed after ${seconds.toFixed(1)} s`);
-    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_WRITE_TIMEOUT_MS / 1000 - 0.1);
-    expect(seconds).toBeLessThan(FIRESTORE_WRITE_TIMEOUT_MS / 1000 + 5);
+    const { result, ms } = await timeCall(() => createRoom(room));
+    const error = rejectionOf(result);
+    console.info(`createRoom against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
+    expectNotBeforeDeadline(ms, FIRESTORE_WRITE_TIMEOUT_MS);
+    expect(ms).toBeLessThan(FIRESTORE_WRITE_TIMEOUT_MS + 5_000);
 
     expect(error.code).toBe("SERVICE_UNAVAILABLE");
     expect(error.message).toBe(FIRESTORE_UNAVAILABLE_MESSAGE);
@@ -130,12 +132,11 @@ describe("createRoom when Firestore cannot be reached (6.18)", () => {
 
 describe("updateRoom when Firestore cannot be reached (6.21)", () => {
   it("fails with SERVICE_UNAVAILABLE at the write deadline", async () => {
-    const started = Date.now();
-    const error = await rejection(updateRoom("U-01", { roomType: "Besar" }));
-    const seconds = (Date.now() - started) / 1000;
-    console.info(`updateRoom against a closed port failed after ${seconds.toFixed(1)} s`);
-    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_WRITE_TIMEOUT_MS / 1000 - 0.1);
-    expect(seconds).toBeLessThan(FIRESTORE_WRITE_TIMEOUT_MS / 1000 + 5);
+    const { result, ms } = await timeCall(() => updateRoom("U-01", { roomType: "Besar" }));
+    const error = rejectionOf(result);
+    console.info(`updateRoom against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
+    expectNotBeforeDeadline(ms, FIRESTORE_WRITE_TIMEOUT_MS);
+    expect(ms).toBeLessThan(FIRESTORE_WRITE_TIMEOUT_MS + 5_000);
 
     expect(error.code).toBe("SERVICE_UNAVAILABLE");
     expect(error.message).toBe(FIRESTORE_UNAVAILABLE_MESSAGE);
@@ -145,14 +146,13 @@ describe("updateRoom when Firestore cannot be reached (6.21)", () => {
 
 describe("addRoomPhoto when Firestore cannot be reached (6.21)", () => {
   it("fails with SERVICE_UNAVAILABLE at the write deadline", async () => {
-    const started = Date.now();
-    const error = await rejection(
+    const { result, ms } = await timeCall(() =>
       addRoomPhoto("U-01", { id: randomUUID(), altText: null, width: 1280, height: 960 }),
     );
-    const seconds = (Date.now() - started) / 1000;
-    console.info(`addRoomPhoto against a closed port failed after ${seconds.toFixed(1)} s`);
-    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_WRITE_TIMEOUT_MS / 1000 - 0.1);
-    expect(seconds).toBeLessThan(FIRESTORE_WRITE_TIMEOUT_MS / 1000 + 5);
+    const error = rejectionOf(result);
+    console.info(`addRoomPhoto against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
+    expectNotBeforeDeadline(ms, FIRESTORE_WRITE_TIMEOUT_MS);
+    expect(ms).toBeLessThan(FIRESTORE_WRITE_TIMEOUT_MS + 5_000);
     expect(error.code).toBe("SERVICE_UNAVAILABLE");
     expect(error.message).toBe(FIRESTORE_UNAVAILABLE_MESSAGE);
   });
@@ -160,26 +160,26 @@ describe("addRoomPhoto when Firestore cannot be reached (6.21)", () => {
 
 describe("public reads when Firestore cannot be reached (7.8, 6.21)", () => {
   it("fails getPublicRoom with SERVICE_UNAVAILABLE at the read deadline", async () => {
-    const { result, seconds } = await timed(getPublicRoom("U-01"));
-    console.info(`getPublicRoom against a closed port failed after ${seconds.toFixed(1)} s`);
+    const { result, ms } = await timeCall(() => getPublicRoom("U-01"));
+    console.info(`getPublicRoom against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
     expect(result.status).toBe("rejected");
     expect((result as PromiseRejectedResult).reason).toMatchObject({
       code: "SERVICE_UNAVAILABLE",
       message: FIRESTORE_UNAVAILABLE_MESSAGE,
     });
-    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_READ_TIMEOUT_MS / 1000 - 0.1);
-    expect(seconds).toBeLessThan(FIRESTORE_READ_TIMEOUT_MS / 1000 + 5);
+    expectNotBeforeDeadline(ms, FIRESTORE_READ_TIMEOUT_MS);
+    expect(ms).toBeLessThan(FIRESTORE_READ_TIMEOUT_MS + 5_000);
   });
 
   it("fails listPublicRooms with SERVICE_UNAVAILABLE instead of an empty list", async () => {
-    const { result, seconds } = await timed(listPublicRooms());
-    console.info(`listPublicRooms against a closed port failed after ${seconds.toFixed(1)} s`);
+    const { result, ms } = await timeCall(() => listPublicRooms());
+    console.info(`listPublicRooms against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
     expect(result.status).toBe("rejected");
     expect((result as PromiseRejectedResult).reason).toMatchObject({
       code: "SERVICE_UNAVAILABLE",
       message: FIRESTORE_UNAVAILABLE_MESSAGE,
     });
-    expect(seconds).toBeGreaterThanOrEqual(FIRESTORE_READ_TIMEOUT_MS / 1000 - 0.1);
-    expect(seconds).toBeLessThan(FIRESTORE_READ_TIMEOUT_MS / 1000 + 5);
+    expectNotBeforeDeadline(ms, FIRESTORE_READ_TIMEOUT_MS);
+    expect(ms).toBeLessThan(FIRESTORE_READ_TIMEOUT_MS + 5_000);
   });
 });

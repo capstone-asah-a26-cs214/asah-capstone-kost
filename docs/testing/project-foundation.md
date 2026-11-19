@@ -2010,6 +2010,50 @@ Semua penolakan memakai `errorResponse`: body kontrak 1.3, JSON, dan `Cache-Cont
 - `npm run test:all` lulus pada percobaan pertama: unit 17 berkas / 338 test, emulator 17 berkas / 258 test, kode keluar 0. Sebelum uji, memori tersisa 1.416 MB.
 - Izin proyek sungguhan: tidak ada yang baru. Catatan untuk spec 12: perbandingan `Origin` memakai header `Host` yang diteruskan Cloud Run. Bila kelak memakai domain kustom atau load balancer, perlu dibuktikan bahwa header itu tetap sama dengan host di browser **[belum terverifikasi]**.
 
+## Perbaikan cara ukur waktu di test batas waktu (20 November 2026)
+
+Diminta pemilik repo setelah kegagalan tipis di `test:all` pertama task 24. Saat itu `storage-unreachable.test.ts` terukur 9,9 detik terhadap batas bawah 9,9 detik.
+
+**Penyebab.** Pola lama `timed(openObjectStream(path))` memulai jam sesudah pemanggilan dimulai. Argumen dievaluasi lebih dulu, jadi bagian sinkron pemanggilan tidak ikut terhitung. Bagian itu mencakup `getConfig()`, `bucket()`, pemasangan timer `withDeadline`, dan bagian sinkron `file.getMetadata()`. Pola yang sama ada di `rooms-unreachable.test.ts`.
+
+**Skrip pembanding di scratchpad** (Node 24.16.0, batas 1.000 ms, kerja sinkron 150 ms sesudah timer dipasang, 3 kali):
+
+| Cara ukur | Hasil |
+| --- | --- |
+| Pola lama: jam dimulai sesudah pemanggilan | 852,1 sampai 859,8 ms, di bawah batas |
+| Pola baru: jam dimulai sebelum pemanggilan | 1.002,7 sampai 1.014,3 ms |
+| Kerja sinkron sebelum jam dan sebelum timer, dalam tick yang sama | 1.006,8 sampai 1.014,6 ms |
+
+Baris ketiga menguji dugaan saya bahwa timer dihitung dari waktu loop yang di-cache. Dugaan itu **tidak terbukti**: timer tidak berbunyi lebih awal, jadi alasan itu tidak dipakai. Skrip kedua menjalankan 2.000 timer 20 ms, dan tidak satu pun berbunyi sebelum 20 ms; yang tercepat 26,7 ms.
+
+**Perubahan:**
+
+- `web/tests/helpers/deadline-timing.ts` (baru):
+  - `timeCall(() => call())` dan `timeResolved(() => call())` mengambil `performance.now()` sebelum pemanggilan;
+  - `expectNotBeforeDeadline(ms, deadlineMs)`;
+  - `EARLY_TIMER_TOLERANCE_MS = 5`. Alasannya tertulis di berkas: timer Node berhitung dalam milidetik utuh, sedangkan `performance.now()` punya pecahan, jadi pembulatan saja bisa membuatnya tampak sampai 1 ms lebih awal. Mesin yang sibuk hanya membuat timer terlambat.
+- Dipakai di:
+  - `storage-unreachable.test.ts` (4 pengukuran);
+  - `rooms-unreachable.test.ts` (6);
+  - `auth-create-session`, `auth-session`, `admin-action`, `admin-request` (1 masing-masing). Di empat berkas ini jam sudah dimulai sebelum pemanggilan, tetapi toleransi 50 ms-nya belum punya alasan tertulis.
+- Toleransi bawah turun dari 100 ms (`storage`, `rooms`) dan 50 ms (auth) menjadi 5 ms. **Batas atas tidak diubah**: +5 detik untuk `storage` dan `rooms`, +3 detik untuk `createSession`.
+
+### Percobaan negatif
+
+| Percobaan | Hasil |
+| --- | --- |
+| (a) `storage.ts`: batas baca dibuat 200 ms lebih awal (`STORAGE_READ_TIMEOUT_MS - 200`). Disalin ke scratchpad, dikembalikan, `diff` kosong | 1 gagal: "fails openObjectStream with UPSTREAM_ERROR at the read deadline", `expected 9808.7415 to be greater than or equal to 9995`. Toleransi tidak menyembunyikan batas yang terlalu cepat |
+| (b) Skrip pembanding di atas | Pola lama terukur sekitar 150 ms di bawah batas, pola baru tidak |
+
+### Hasil
+
+- Enam berkas yang diubah, dijalankan sendiri di emulator: 6 berkas, 67 test lulus.
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all` dua kali berturut-turut, keduanya lulus dengan kode keluar 0:
+  - percobaan 1: unit 17 berkas / 338 test, emulator 17 berkas / 258 test, memori tersisa 1.317 MB;
+  - percobaan 2: hasil yang sama, memori tersisa 1.573 MB.
+- Dua kali lulus bukan bukti bahwa kegagalan tipis tidak akan muncul lagi. Yang terbukti: pola lama bisa mengukur kurang dari batas sebenarnya, dan pola baru tidak.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

@@ -9,6 +9,7 @@ import {
   STORAGE_READ_TIMEOUT_MS,
   STORAGE_WRITE_TIMEOUT_MS,
 } from "@/lib/server/storage";
+import { expectNotBeforeDeadline, timeCall } from "../helpers/deadline-timing";
 import { EMULATOR_PROJECT_ID } from "./helpers";
 
 // Requirement 5.9: when Cloud Storage cannot be reached or does not answer,
@@ -78,12 +79,6 @@ afterAll(async () => {
   await new Promise<void>((resolve) => silent.close(() => resolve()));
 });
 
-async function timed(promise: Promise<unknown>) {
-  const started = Date.now();
-  const [result] = await Promise.allSettled([promise]);
-  return { result, seconds: (Date.now() - started) / 1000 };
-}
-
 function expectUnavailable(result: PromiseSettledResult<unknown>) {
   expect(result.status).toBe("rejected");
   expect((result as PromiseRejectedResult).reason).toMatchObject({
@@ -97,38 +92,38 @@ const objectPath = "rooms/U-01/p1/thumb.webp";
 describe("Cloud Storage that accepts connections but never answers (5.9)", () => {
   it("fails openObjectStream with UPSTREAM_ERROR at the read deadline", async () => {
     target.storage = clientFor(silentPort);
-    const { result, seconds } = await timed(openObjectStream(objectPath));
-    console.info(`openObjectStream against a silent server failed after ${seconds.toFixed(1)} s`);
+    const { result, ms } = await timeCall(() => openObjectStream(objectPath));
+    console.info(`openObjectStream against a silent server failed after ${(ms / 1000).toFixed(3)} s`);
     expectUnavailable(result);
-    expect(seconds).toBeGreaterThanOrEqual(STORAGE_READ_TIMEOUT_MS / 1000 - 0.1);
-    expect(seconds).toBeLessThan(STORAGE_READ_TIMEOUT_MS / 1000 + 5);
+    expectNotBeforeDeadline(ms, STORAGE_READ_TIMEOUT_MS);
+    expect(ms).toBeLessThan(STORAGE_READ_TIMEOUT_MS + 5_000);
   });
 
   it("fails saveObject with UPSTREAM_ERROR at the write deadline", { timeout: 45_000 }, async () => {
     target.storage = clientFor(silentPort);
-    const { result, seconds } = await timed(saveObject(objectPath, Buffer.from("x"), "image/webp"));
-    console.info(`saveObject against a silent server failed after ${seconds.toFixed(1)} s`);
+    const { result, ms } = await timeCall(() => saveObject(objectPath, Buffer.from("x"), "image/webp"));
+    console.info(`saveObject against a silent server failed after ${(ms / 1000).toFixed(3)} s`);
     expectUnavailable(result);
-    expect(seconds).toBeGreaterThanOrEqual(STORAGE_WRITE_TIMEOUT_MS / 1000 - 0.1);
-    expect(seconds).toBeLessThan(STORAGE_WRITE_TIMEOUT_MS / 1000 + 5);
+    expectNotBeforeDeadline(ms, STORAGE_WRITE_TIMEOUT_MS);
+    expect(ms).toBeLessThan(STORAGE_WRITE_TIMEOUT_MS + 5_000);
   });
 
   it("fails deleteObject with UPSTREAM_ERROR at the write deadline", { timeout: 45_000 }, async () => {
     target.storage = clientFor(silentPort);
-    const { result, seconds } = await timed(deleteObject(objectPath));
-    console.info(`deleteObject against a silent server failed after ${seconds.toFixed(1)} s`);
+    const { result, ms } = await timeCall(() => deleteObject(objectPath));
+    console.info(`deleteObject against a silent server failed after ${(ms / 1000).toFixed(3)} s`);
     expectUnavailable(result);
-    expect(seconds).toBeGreaterThanOrEqual(STORAGE_WRITE_TIMEOUT_MS / 1000 - 0.1);
-    expect(seconds).toBeLessThan(STORAGE_WRITE_TIMEOUT_MS / 1000 + 5);
+    expectNotBeforeDeadline(ms, STORAGE_WRITE_TIMEOUT_MS);
+    expect(ms).toBeLessThan(STORAGE_WRITE_TIMEOUT_MS + 5_000);
   });
 });
 
 describe("Cloud Storage on a port with nothing listening (5.9)", () => {
   it("fails openObjectStream with UPSTREAM_ERROR, never with null", async () => {
     target.storage = clientFor(closedPort);
-    const { result, seconds } = await timed(openObjectStream(objectPath));
-    console.info(`openObjectStream against a closed port failed after ${seconds.toFixed(1)} s`);
+    const { result, ms } = await timeCall(() => openObjectStream(objectPath));
+    console.info(`openObjectStream against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
     expectUnavailable(result);
-    expect(seconds).toBeLessThan(STORAGE_READ_TIMEOUT_MS / 1000 + 5);
+    expect(ms).toBeLessThan(STORAGE_READ_TIMEOUT_MS + 5_000);
   });
 });
