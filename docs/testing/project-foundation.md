@@ -1914,6 +1914,58 @@ Test pencabutan menunggu sampai detik berganti setelah login, karena pencabutan 
 - `npm run test:all` lulus pada percobaan pertama: unit 17 berkas / 338 test, emulator 15 berkas / 232 test, kode keluar 0. Sebelum uji, memori tersisa 1.535 MB.
 - **Izin proyek sungguhan yang ditemukan** (belum dijalankan, **[belum terverifikasi]**): selain izin di task 24, `destroySession` butuh izin untuk `revokeRefreshTokens`, yang mengubah data pengguna Authentication. Ini termasuk dalam peran admin Firebase Authentication, bukan peran baca saja.
 
+## Task 26 — `adminAction()` (19 November 2026)
+
+Berkas:
+
+- `web/lib/server/admin-action.ts`: `adminAction(schema, handler, revalidate)` dan tipe `ActionResult`.
+- `web/tests/emulator/helpers.ts`: `emulatorContents()`, yang mengambil semua dokumen Firestore beserta isinya dan semua objek bucket foto dengan MD5-nya.
+- `web/tests/emulator/admin-action.test.ts`: 12 test.
+
+Urutan kerja `adminAction`:
+
+1. `getSession()`;
+2. bila `unavailable`: `SERVICE_UNAVAILABLE`, cookie tidak disentuh;
+3. bila `none`: cookie dihapus bila `clearCookie`, lalu `UNAUTHENTICATED`;
+4. `schema.safeParse`: bila gagal, `VALIDATION_ERROR` dengan `details`;
+5. `handler`: `AppError` diteruskan, error lain menjadi `INTERNAL_ERROR` dengan pesan tetap, dan log hanya memuat nama error;
+6. `revalidate` hanya sesudah berhasil.
+
+`revalidate` adalah tiruan `vi.fn` sampai task 36.
+
+### Test
+
+Handler test menulis satu dokumen ke Firestore dan satu objek ke Storage, jadi setiap kali handler berjalan, isi emulator berubah. Pada setiap penolakan, test memastikan handler tidak dipanggil, `revalidate` tidak dipanggil, dan `emulatorContents()` sama persis sebelum dan sesudah.
+
+| Kasus | Yang diharapkan | Hasil |
+| --- | --- | --- |
+| Sesi admin sah (9.7) | `{ ok: true, data }`; handler mendapat masukan dan sesi; `revalidate` dipanggil sekali dengan masukan dan data; dokumen tertulis; cookie tidak dihapus | Lulus |
+| Tanpa cookie (9.3) | `UNAUTHENTICATED`, tidak ada yang dihapus | Lulus |
+| String sampah, cookie proyek lain (9.4) | `UNAUTHENTICATED`, cookie dihapus | Lulus |
+| Cookie dicabut (9.4) | `UNAUTHENTICATED`, cookie dihapus | Lulus |
+| Cookie kedaluwarsa, akun tanpa claim (9.5, T23) | `UNAUTHENTICATED`, cookie dihapus | Lulus |
+| Authentication di port tertutup (9.15) | `SERVICE_UNAVAILABLE` dengan pesan coba lagi; cookie tetap ada dengan isi yang sama | Lulus |
+| Authentication diam (9.15, T22) | `SERVICE_UNAVAILABLE` setelah sekitar 10 detik; cookie tetap | Lulus |
+| Masukan tidak sah (9.6) | `VALIDATION_ERROR` dengan `details` untuk `note` dan kolom tak dikenal `lain`; cookie tidak dihapus | Lulus |
+| Handler melempar `Error` yang pesannya memuat isi cookie (9.8) | `INTERNAL_ERROR` dengan pesan tetap. Hasil tidak memuat isi cookie, pesan asli, atau baris stack. Log hanya "Panel action failed (Error).", juga tanpa cookie atau pesan asli. `revalidate` tidak dipanggil, isi emulator tetap | Lulus |
+| Handler melempar `AppError` `DUPLICATE_ROOM_CODE` (9.9) | Kode dan pesannya diteruskan; `revalidate` tidak dipanggil | Lulus |
+
+### Percobaan negatif
+
+`admin-action.ts` disalin ke scratchpad. Sesudah setiap percobaan berkas dikembalikan, dan `diff` kosong setiap kali.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) Pemeriksaan sesi dilewati (sesi palsu dianggap sah) | 9 dari 12 gagal. Pada semua penolakan muncul `expected "vi.fn()" to not be called at all, but actually been called 1 times`, artinya handler berjalan. Test berhasil juga gagal karena uid-nya bukan uid akun |
+| (b) Cookie juga dihapus saat sesi tidak bisa diperiksa | 2 gagal, yaitu port tertutup dan server diam: `expected [ '__session' ] to deeply equal []` |
+| (c) Pesan error asli ditambahkan ke `INTERNAL_ERROR` | 1 gagal, yaitu test kebocoran 9.8 |
+
+### Akhir task 26
+
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all` lulus pada percobaan pertama: unit 17 berkas / 338 test, emulator 16 berkas / 244 test, kode keluar 0. Sebelum uji, memori tersisa 1.193 MB.
+- Izin proyek sungguhan: tidak ada yang baru selain yang tercatat di task 24 dan 25.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

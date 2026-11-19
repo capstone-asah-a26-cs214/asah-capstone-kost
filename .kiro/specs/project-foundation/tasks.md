@@ -341,11 +341,19 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all` lulus: unit 17 berkas, 338 test; emulator 15 berkas, 232 test.
   - _Requirements: 8.6, 8.7, 8.8, 8.17_
 
-- [ ] **26. `adminAction()`**
+- [x] **26. `adminAction()`**
   - `web/lib/server/admin-action.ts`: memeriksa sesi, memvalidasi masukan dengan skema Zod, menjalankan `handler`, lalu memanggil `revalidate`. Hasil selalu satu bentuk.
   - Test: tanpa cookie; cookie tidak sah atau dicabut (cookie dihapus); akun tanpa claim (cookie dihapus, T23); masukan tidak sah; `handler` melempar error (tanpa stack trace, token, atau isi cookie); sesi tidak bisa diperiksa karena Authentication tidak terjangkau atau tidak menjawab (`SERVICE_UNAVAILABLE`, cookie tidak dihapus). Di tiap kegagalan `handler` tidak dijalankan dan isi emulator tidak berubah.
   - Pemanggilan `revalidate` memakai fungsi dari task 36; sampai task itu selesai, test memakai tiruan. `revalidate` menjadi parameter ketiga `adminAction()`.
   - Percobaan negatif: pemeriksaan sesi dilewati, cookie juga dihapus saat sesi tidak bisa diperiksa, dan pesan error asli dimasukkan ke hasil; test terkait harus gagal.
+  - Hasil 19 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 26:
+    - `admin-action.ts` dan `emulatorContents()`; 12 test emulator lulus;
+    - percobaan negatif:
+      - sesi dilewati: 9 dari 12 gagal, handler berjalan;
+      - cookie dihapus saat tidak bisa diperiksa: 2 gagal;
+      - pesan asli bocor: 1 gagal;
+      - semuanya dikembalikan dengan `diff` kosong;
+    - `npm run test:all` lulus: unit 17 berkas, 338 test; emulator 16 berkas, 244 test.
   - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.15_
 
 - [ ] **27. `requireAdminRequest()`**

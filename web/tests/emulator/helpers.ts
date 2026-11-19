@@ -70,6 +70,27 @@ export function clearAuth(): Promise<void> {
   );
 }
 
+// Everything in the Firestore and Storage emulators, for tests that show a
+// call changed nothing: every document with its data, and every object of
+// the photo bucket with its MD5 hash.
+export async function emulatorContents(): Promise<{ documents: Record<string, unknown>; objects: string[] }> {
+  const { getAdminStorage, getDb } = await import("@/lib/server/firebase");
+  const documents: Record<string, unknown> = {};
+  const collect = async (collections: FirebaseFirestore.CollectionReference[]) => {
+    for (const collection of collections) {
+      const snapshot = await collection.get();
+      for (const doc of snapshot.docs) {
+        documents[doc.ref.path] = doc.data();
+        await collect(await doc.ref.listCollections());
+      }
+    }
+  };
+  await collect(await getDb().listCollections());
+  const [files] = await getAdminStorage().bucket(TEST_ENV.STORAGE_BUCKET).getFiles();
+  const objects = files.map((file) => `${file.name} ${String(file.metadata.md5Hash)}`).sort();
+  return { documents, objects };
+}
+
 // Starts every test in the calling file with empty Firestore and Auth
 // emulators. Emulator test files run one at a time (fileParallelism: false),
 // so this never clears data another file is using.
