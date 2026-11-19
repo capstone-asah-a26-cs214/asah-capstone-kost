@@ -2124,6 +2124,75 @@ Keduanya tidak di-commit: salinannya ada di scratchpad, dan sesudah uji keduanya
   - emulator: 18 berkas, 271 test.
 - Izin proyek sungguhan: tidak ada yang baru selain daftar task 24.
 
+## Task 29 — Aksi keluar di `actions.ts` panel (20 November 2026)
+
+Berkas:
+
+- `web/app/pengelola/(panel)/actions.ts` (`'use server'`): `export const signOut = adminAction(z.unknown(), handler, nothingToRevalidate, { signOutWhenAuthUnavailable: true })`. Handler: `destroySession(uid)`, lalu `redirect(revoked ? "/pengelola/masuk" : "/pengelola/masuk?keluar=perangkat-ini")`.
+- `web/lib/server/admin-action.ts`:
+  - parameter keempat `options` dan cabang T25: sesi tidak bisa diperiksa dan opsi aktif, maka cookie dihapus, log tanpa data pribadi, dan `redirect` dengan pesan; handler tidak dijalankan;
+  - `unstable_rethrow(error)` di awal `catch` (T28);
+  - `WeakMap` hasil `adminAction()` beserta pengaturannya, dibaca lewat `adminActionOptions(fn)`.
+- `web/lib/server/auth.ts`: `SIGNED_OUT_THIS_DEVICE_PATH`.
+- `web/lib/sign-out-notice.ts` (baru, bukan server-only): `signOutNoticeFor(value)` mengembalikan teks tetap hanya untuk `"perangkat-ini"`.
+- Test:
+  - `web/tests/emulator/panel-sign-out.test.ts`: 8 test;
+  - `web/tests/emulator/admin-action.test.ts`: 6 test baru, jadi 18;
+  - `web/tests/sign-out-notice.test.ts`: 14 test unit.
+
+### Test
+
+| Kasus | Yang diharapkan | Hasil |
+| --- | --- | --- |
+| Sesi sah (8.6, 8.7) | Dialihkan ke `/pengelola/masuk` tanpa parameter; cookie dihapus; cookie ini dan cookie "perangkat lain" (dibuat sebelum keluar, setelah detik berganti) menjadi `none` | Lulus |
+| Masukan `FormData` | Diabaikan, keluar tetap berjalan | Lulus |
+| Pencabutan gagal (verifikasi ke emulator, pencabutan ke port tertutup) (8.17, T24) | Dialihkan ke `?keluar=perangkat-ini`; cookie dihapus; log tanpa uid, email, atau cookie; cookie masih sah di tempat lain karena tidak dicabut | Lulus |
+| Authentication port tertutup (9.17, T25) | Dialihkan ke `?keluar=perangkat-ini`; cookie dihapus; `revokeRefreshTokens` tidak dipanggil; `emulatorContents()` sama; log tanpa uid atau cookie | Lulus |
+| Authentication diam (T25) | Sama, tidak sebelum 10 detik | Lulus |
+| Tanpa cookie; cookie sampah; akun tanpa claim (9.3 sampai 9.5) | `UNAUTHENTICATED` seperti aksi lain, tanpa pengalihan; cookie dihapus kecuali tanpa cookie; tidak ada pencabutan | Lulus |
+| `adminAction`: `redirect()` dan `notFound()` dari handler (9.18, T28) | Diteruskan (digest `NEXT_REDIRECT` dan `NEXT_HTTP_ERROR_FALLBACK;404`); `revalidate` tidak dipanggil; tidak ada log error | Lulus |
+| `adminAction` dengan opsi: port tertutup | Pengalihan dengan pesan, cookie dihapus, handler dan `revalidate` tidak dipanggil, isi emulator sama | Lulus |
+| `adminAction` dengan opsi: cookie sampah; sesi sah | Sama seperti tanpa opsi | Lulus |
+| `adminActionOptions` | Pengaturan tercatat untuk fungsi hasil `adminAction()`; `undefined` untuk fungsi lain dan bukan fungsi | Lulus |
+| `signOutNoticeFor` (8.18, T26) | Teks tetap untuk `perangkat-ini`. `null` untuk kosong, `undefined`, huruf besar, spasi di depan atau belakang, nilai lebih panjang, markup, pesan orang lain, parameter ganda, dan daftar satu nilai. Teks tidak pernah memuat masukan | Lulus |
+
+### Percobaan negatif
+
+`admin-action.ts`, `(panel)/actions.ts`, dan `sign-out-notice.ts` disalin ke scratchpad. Sesudah setiap percobaan berkas dikembalikan, dan `diff` kosong setiap kali.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) `unstable_rethrow` dihapus | 5 dari 26 gagal: dua test pengalihan `adminAction`, dan tiga test keluar (sah, `FormData`, pencabutan gagal), yang mendapat hasil `INTERNAL_ERROR`, bukan pengalihan |
+| (b) `signOut` melewati `destroySession` | 3 dari 8 gagal: cookie tidak dihapus |
+| (b′) `signOut` hanya menghapus cookie tanpa mencabut | 2 dari 8 gagal. Test sah gagal pada cookie lama yang masih `valid` (8.7) |
+| (c1) Cabang opsi tidak menghapus cookie | 3 dari 26 gagal: `expected [] to deeply equal [ '__session' ]` |
+| (c2) Cabang opsi menjalankan handler dengan sesi buatan | 3 dari 26 gagal: handler terpanggil, dan cookie dihapus dua kali karena `destroySession` jalan |
+| (d) `signOutNoticeFor` memantulkan nilai lain sebagai `Keluar: <nilai>` | 7 dari 14 gagal, termasuk "never returns text that holds the value it was given" |
+
+### Bukti pola `'use server'` lewat build sungguhan (9.1)
+
+Probe sementara, tidak di-commit; salinannya di scratchpad:
+
+- `web/app/pengelola/masuk/probe/` (tukar token);
+- `web/app/pengelola/(panel)/probe/` (client component dengan tombol `signOut(undefined)` dan form `signOut(formData)`);
+- `web/e2e/probe-sign-out.spec.ts`.
+
+1. Percobaan build pertama gagal di TypeScript: probe memanggil `signOut()` tanpa argumen, padahal tipenya `(input: unknown)`. Probe diubah menjadi `signOut(undefined)`. Kode aplikasi tidak diubah.
+2. `npm run build` berhasil, dengan route `/pengelola/masuk/probe` dan `/pengelola/probe`.
+3. Seluruh e2e plus probe: 24 test lulus (21 lama ditambah 3 probe).
+   - **Lewat tombol dan lewat form.** Masuk lewat aksi tukar token, tunggu detik berganti, lalu keluar. URL menjadi `/pengelola/masuk` tanpa parameter, `__session` hilang dari browser, dan `verifySessionCookie(cookie lama, true)` ditolak dengan `auth/session-cookie-revoked`.
+   - **Tanpa sesi.** Hasilnya `{"ok":false,"error":{"code":"UNAUTHENTICATED",...}}`, dan URL tidak berubah.
+4. Pola `export const signOut = adminAction(...)` dari berkas `'use server'` berjalan di Next.js 16.4.6. Status 9.1 dan design diubah dari "belum terverifikasi" menjadi "dibuktikan di build lokal"; di Cloud Run belum dicoba.
+5. Probe dihapus, lalu `npm run build` diulang tanpa probe.
+
+### Akhir task 29
+
+- `npm run build` tanpa probe, `npx tsc --noEmit`, dan `npx eslint .` bersih.
+- `npm run test:all` lulus pada percobaan pertama, dengan kode keluar 0. Sebelum uji, memori tersisa 1.749 MB.
+  - unit: 18 berkas, 352 test;
+  - emulator: 19 berkas, 285 test.
+- Izin proyek sungguhan: tidak ada yang baru.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

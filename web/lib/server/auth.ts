@@ -2,6 +2,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { SIGN_OUT_NOTICE_PARAM, SIGNED_OUT_THIS_DEVICE } from "@/lib/sign-out-notice";
 import { withDeadline } from "./deadline";
 import { AppError, AUTH_UNAVAILABLE_MESSAGE } from "./errors";
 import { getAdminAuth, type DecodedIdToken } from "./firebase";
@@ -100,6 +101,8 @@ export async function createSession(idToken: string): Promise<SessionCookie> {
 }
 
 export const SIGN_IN_PATH = "/pengelola/masuk";
+// Where sign-out goes when only this device was signed out (8.17, T26).
+export const SIGNED_OUT_THIS_DEVICE_PATH = `${SIGN_IN_PATH}?${SIGN_OUT_NOTICE_PARAM}=${SIGNED_OUT_THIS_DEVICE}`;
 // Where the token exchange sends the manager once the cookie is set (8.1).
 export const PANEL_PATH = "/pengelola";
 // [turunan] T27: the longest input the token exchange passes on to

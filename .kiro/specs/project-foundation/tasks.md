@@ -380,12 +380,18 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all` lulus: unit 17 berkas, 338 test; emulator 18 berkas, 271 test.
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.16_
 
-- [ ] **29. Aksi keluar di `actions.ts` panel**
+- [x] **29. Aksi keluar di `actions.ts` panel**
   - `web/app/pengelola/(panel)/actions.ts`: aksi keluar `signOut` sebagai hasil `adminAction()` dengan opsi `signOutWhenAuthUnavailable` (T25). Aksi ini mencabut token, menghapus cookie, dan mengalihkan ke `/pengelola/masuk`. Bila pencabutan gagal, atau sesi tidak bisa diperiksa, aksi mengalihkan ke `/pengelola/masuk?keluar=perangkat-ini`.
   - `adminAction()` meneruskan `redirect()` dari `handler` (T28). `web/lib/sign-out-notice.ts` mengenali parameter `keluar` (T26).
   - Test: keluar sah dan cookie lama ditolak; pencabutan gagal; Authentication tidak terjangkau atau diam (cookie dihapus, `handler` tidak jalan); tanpa sesi sah seperti aksi lain; nilai parameter yang tidak dikenal diabaikan.
   - Percobaan negatif: `unstable_rethrow` dihapus, pencabutan dilewati, cabang opsi menjalankan `handler` atau tidak menghapus cookie, dan fungsi pesan memantulkan masukan; test terkait harus gagal.
   - Pola mengekspor hasil pembungkus dari berkas `'use server'` **[belum terverifikasi]**. Dibuktikan di task ini lewat build dan pemanggilan aksi; bila tidak berjalan, task berhenti dan dilaporkan.
+  - Hasil 20 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 29:
+    - `signOut`, opsi `signOutWhenAuthUnavailable`, `unstable_rethrow`, catatan `adminActionOptions`, dan `sign-out-notice.ts`;
+    - 8 test keluar dan 6 test `adminAction` baru di emulator, serta 14 test unit pesan keluar, semuanya lulus;
+    - percobaan negatif: tanpa `unstable_rethrow` (5 gagal), tanpa `destroySession` (3 gagal), hanya hapus cookie tanpa cabut (2 gagal), opsi tidak menghapus cookie (3 gagal), opsi menjalankan handler (3 gagal), pesan memantulkan masukan (7 gagal); semuanya dikembalikan dengan `diff` kosong;
+    - pola `'use server'` terbukti di `next build` lokal: keluar lewat tombol dan form mencabut token, menghapus `__session`, dan membuka `/pengelola/masuk`. Di Cloud Run belum dicoba. Probe dihapus;
+    - `npm run test:all` lulus: unit 18 berkas, 352 test; emulator 19 berkas, 285 test.
   - _Requirements: 8.6, 8.17, 8.18, 9.1, 9.2, 9.17, 9.18_
 
 - [ ] **30. Test penjaga semua aksi panel**

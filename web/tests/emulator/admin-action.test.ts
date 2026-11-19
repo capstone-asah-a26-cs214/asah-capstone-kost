@@ -1,8 +1,10 @@
 import type { Auth } from "firebase-admin/auth";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import {
   adminAction,
+  adminActionOptions,
   INTERNAL_ERROR_MESSAGE,
   UNAUTHENTICATED_MESSAGE,
   VALIDATION_MESSAGE,
@@ -270,5 +272,89 @@ describe("adminAction when the handler throws (9.8, 9.9)", () => {
       error: { code: "DUPLICATE_ROOM_CODE", message: "Kode kamar A-01 sudah dipakai." },
     });
     expect(revalidate).not.toHaveBeenCalled();
+  });
+});
+
+// Task 29.
+async function rejectionOf(promise: Promise<unknown>): Promise<{ digest?: string }> {
+  return (await promise.then(
+    () => {
+      throw new Error("Expected the action to throw.");
+    },
+    (reason: unknown) => reason,
+  )) as { digest?: string };
+}
+
+describe("adminAction passes a redirect from the handler on (9.18, T28)", () => {
+  it("lets redirect() through to Next.js and does not call revalidate", async () => {
+    const { cookie } = await adminCookie();
+    useCookie(cookie);
+    const handler = vi.fn(async () => redirect("/pengelola/masuk"));
+    const revalidate = vi.fn();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const error = await rejectionOf(adminAction(schema, handler, revalidate)({ note: "catatan" }));
+
+    expect(error.digest).toMatch(/^NEXT_REDIRECT;[a-z]+;\/pengelola\/masuk;/);
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(revalidate).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("lets notFound() through as well", async () => {
+    const { cookie } = await adminCookie();
+    useCookie(cookie);
+    const error = await rejectionOf(
+      adminAction(schema, async () => notFound(), vi.fn())({ note: "catatan" }),
+    );
+    expect(error.digest).toMatch(/^NEXT_HTTP_ERROR_FALLBACK;404/);
+  });
+});
+
+describe("adminAction with the sign-out option (9.17, T25)", () => {
+  const signOutOption = { signOutWhenAuthUnavailable: true };
+
+  it("records which functions it made, and with which settings", () => {
+    const plain = adminAction(schema, writingHandler(), vi.fn());
+    const withOption = adminAction(schema, writingHandler(), vi.fn(), signOutOption);
+    expect(adminActionOptions(plain)).toEqual({ signOutWhenAuthUnavailable: false });
+    expect(adminActionOptions(withOption)).toEqual({ signOutWhenAuthUnavailable: true });
+    expect(adminActionOptions(async () => ({ ok: true, data: null }))).toBeUndefined();
+    expect(adminActionOptions("bukan fungsi")).toBeUndefined();
+  });
+
+  it("removes the cookie and redirects with the notice, without the handler, when nothing listens", async () => {
+    const { cookie } = await adminCookie();
+    const store = useCookie(cookie);
+    target.auth = authAt(closedPort);
+    const handler = writingHandler();
+    const revalidate = vi.fn();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = await emulatorContents();
+
+    const error = await rejectionOf(adminAction(schema, handler, revalidate, signOutOption)({ note: "catatan" }));
+
+    expect(error.digest).toMatch(/^NEXT_REDIRECT;[a-z]+;\/pengelola\/masuk\?keluar=perangkat-ini;/);
+    expect(store.deleted).toEqual([SESSION_COOKIE_NAME]);
+    expect(handler).not.toHaveBeenCalled();
+    expect(revalidate).not.toHaveBeenCalled();
+    expect(await emulatorContents()).toEqual(before);
+  });
+
+  it("changes nothing when the session is shown not to be valid", async () => {
+    const store = useCookie("bukan-cookie");
+    const handler = writingHandler();
+    const result = await adminAction(schema, handler, vi.fn(), signOutOption)({ note: "catatan" });
+    expect(result).toEqual({ ok: false, error: { code: "UNAUTHENTICATED", message: UNAUTHENTICATED_MESSAGE } });
+    expect(store.deleted).toEqual([SESSION_COOKIE_NAME]);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing when the session is valid", async () => {
+    const { cookie } = await adminCookie();
+    const store = useCookie(cookie);
+    const result = await adminAction(schema, writingHandler(), vi.fn(), signOutOption)({ note: "catatan" });
+    expect(result.ok).toBe(true);
+    expect(store.deleted).toEqual([]);
   });
 });

@@ -351,7 +351,7 @@ Aturan letak **[turunan]**:
 - Direktif `'use server'` hanya boleh ada di berkas `actions.ts` di bawah `web/app/pengelola/(panel)/` dan di `web/app/pengelola/masuk/actions.ts`.
 - Setiap ekspor di `actions.ts` panel adalah hasil `adminAction()`, termasuk aksi keluar.
 - Satu-satunya aksi di luar pembungkus adalah penukaran ID token menjadi cookie sesi, karena aksi itu dijalankan sebelum ada sesi.
-- Pola mengekspor hasil pembungkus dari berkas `'use server'` **[belum terverifikasi]** untuk Next.js 16.4 dan dibuktikan di task pertama yang membuat aksi.
+- Pola mengekspor hasil pembungkus dari berkas `'use server'` untuk Next.js 16.4: dibuktikan 20 November 2026 di task 29, lewat `next build` lokal dan pemanggilan dari browser, baik lewat tombol maupun form. Di Cloud Run belum dicoba.
 
 Test yang menjaganya:
 
@@ -1004,7 +1004,7 @@ Biaya dan kuota:
 Operasi:
 
 - **Batas body route handler dan `proxy.ts`** di Next.js 16.4 **[belum terverifikasi]**.
-- **Ekspor hasil pembungkus dari berkas `'use server'`** dan **penghentian proses dari `instrumentation.ts`** **[belum terverifikasi]**.
+- **Penghentian proses dari `instrumentation.ts`** **[belum terverifikasi]**. Ekspor hasil pembungkus dari berkas `'use server'` sudah dibuktikan di build lokal (task 29).
 - **Olah foto di Cloud Run.** `sharp` butuh biner asli yang harus cocok dengan sistem di image dan ikut di output standalone. Karena itu `sharp` dipasang di dalam build container dan dimuat satu kali saat image dibangun. Temuan task 18: di laptop Windows, penelusuran berkas Next.js hanya menyalin `sharp-win32-x64-0.35.5.node` ke `.next/standalone`, tanpa `libvips-42.dll` dan `libvips-cpp-8.18.7.dll`, sehingga `sharp` gagal dimuat dari build standalone (`ERR_DLOPEN_FAILED`). Apakah hal yang sama terjadi untuk biner Linux di image **[belum terverifikasi]**. Task 22 memasukkan `sharp` dan `@img` lewat `outputFileTracingIncludes` dan menambah langkah pemeriksaan `sharp` di tahap akhir image; hasilnya baru terlihat di Cloud Build (task 23). Unggah foto di Cloud Run sendiri baru terbukti di spec 12. Memori 1 GiB belum dibuktikan cukup untuk beberapa unggahan bersamaan.
 - **Perkecil di browser.** Browser lama atau format seperti HEIC bisa gagal dibaca; pengelola harus memilih foto lain.
 - **Tulis ke Storage dan Firestore tidak atomik.** Bila penghapusan balik juga gagal, tersisa objek tanpa dokumen. Perlu pembersihan.

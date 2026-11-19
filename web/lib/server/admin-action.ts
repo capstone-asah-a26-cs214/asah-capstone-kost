@@ -1,8 +1,16 @@
 import "server-only";
 
+import { redirect, unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import { toFieldErrors } from "@/lib/schemas/errors";
-import { checkSessionCookie, clearSessionCookie, getSession, SESSION_COOKIE_NAME, type Session } from "./auth";
+import {
+  checkSessionCookie,
+  clearSessionCookie,
+  getSession,
+  SESSION_COOKIE_NAME,
+  SIGNED_OUT_THIS_DEVICE_PATH,
+  type Session,
+} from "./auth";
 import { AppError, AUTH_UNAVAILABLE_MESSAGE, type ErrorCode, type FieldError } from "./errors";
 import { errorResponse } from "./http";
 
@@ -25,16 +33,48 @@ function failure(code: ErrorCode, message: string, details?: FieldError[]): { ok
   return { ok: false, error: details ? { code, message, details } : { code, message } };
 }
 
+export type AdminActionOptions = {
+  // [turunan] Only for the sign-out action (8.17, 9.17, T25). When Firebase
+  // Authentication cannot check the session, the handler does not run: the
+  // cookie of this browser is removed and the manager goes to the sign-in
+  // page with the "signed out on this device" notice. A session shown to be
+  // not valid is refused as for every other action. The guard test of task
+  // 30 fails if any other action sets it.
+  signOutWhenAuthUnavailable?: boolean;
+};
+
+export type AdminActionSettings = Readonly<Required<AdminActionOptions>>;
+
+// Every function adminAction() makes, with its settings. The guard test of
+// task 30 reads it: a panel export missing here was not made by adminAction().
+const made = new WeakMap<object, AdminActionSettings>();
+
+export function adminActionOptions(action: unknown): AdminActionSettings | undefined {
+  return typeof action === "function" ? made.get(action) : undefined;
+}
+
 export function adminAction<S extends z.ZodType, T>(
   schema: S,
   handler: (input: z.output<S>, session: Session) => Promise<T>,
   // Refreshes the pages the change affects (9.7). Panel actions pass the
-  // function of lib/server/revalidate.ts (task 36).
+  // function of lib/server/revalidate.ts (task 36). It is not called when the
+  // handler redirects (9.18, T28).
   revalidate: (input: z.output<S>, data: T) => void | Promise<void>,
+  options: AdminActionOptions = {},
 ): (input: unknown) => Promise<ActionResult<T>> {
-  return async (input: unknown) => {
+  const settings: AdminActionSettings = Object.freeze({
+    signOutWhenAuthUnavailable: options.signOutWhenAuthUnavailable === true,
+  });
+  const action = async (input: unknown): Promise<ActionResult<T>> => {
     const session = await getSession();
     if (session.status === "unavailable") {
+      if (settings.signOutWhenAuthUnavailable) {
+        // Sign-out removes the cookie even now (T25); nothing is revoked,
+        // since the account is not known.
+        await clearSessionCookie();
+        console.error("Logout: the session could not be checked; the cookie of this browser was removed.");
+        redirect(SIGNED_OUT_THIS_DEVICE_PATH);
+      }
       // The cookie is kept: the session may well be valid (9.15, T23).
       return failure("SERVICE_UNAVAILABLE", AUTH_UNAVAILABLE_MESSAGE);
     }
@@ -52,6 +92,9 @@ export function adminAction<S extends z.ZodType, T>(
     try {
       data = await handler(parsed.data, session);
     } catch (error) {
+      // A redirect() or notFound() from the handler is Next.js control flow,
+      // not a failure, and goes on to Next.js (9.18, T28).
+      unstable_rethrow(error);
       if (error instanceof AppError) return failure(error.code, error.message, error.details);
       // Neither the message nor the stack goes out or into the log: either
       // may hold a token, a cookie, or personal data (9.8).
@@ -62,6 +105,8 @@ export function adminAction<S extends z.ZodType, T>(
     await revalidate(parsed.data, data);
     return { ok: true, data };
   };
+  made.set(action, settings);
+  return action;
 }
 
 export const FORBIDDEN_ORIGIN_MESSAGE =

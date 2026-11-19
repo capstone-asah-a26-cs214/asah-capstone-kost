@@ -226,7 +226,7 @@ Kondisi lulus dari Project Plan: baris "Login dan logout pengelola" (pengunjung 
 
 Acceptance criteria:
 
-- **9.1** THE setiap ekspor dari berkas `actions.ts` di bawah `web/app/pengelola/(panel)/` SHALL merupakan hasil `adminAction()`, termasuk aksi keluar. Pola mengekspor hasil pembungkus dari berkas `'use server'` **[belum terverifikasi]**.
+- **9.1** THE setiap ekspor dari berkas `actions.ts` di bawah `web/app/pengelola/(panel)/` SHALL merupakan hasil `adminAction()`, termasuk aksi keluar. Pola mengekspor hasil pembungkus dari berkas `'use server'` dibuktikan 20 November 2026 lewat `next build` lokal dan pemanggilan dari browser (task 29).
 - **9.2** THE direktif `'use server'` SHALL hanya ada di berkas `actions.ts` di bawah `web/app/pengelola/(panel)/` dan di `web/app/pengelola/masuk/actions.ts`. **[turunan]**
 - **9.3** IF sebuah aksi panel dipanggil tanpa cookie sesi, THEN THE `adminAction()` SHALL mengembalikan hasil gagal dengan `code` bernilai `UNAUTHENTICATED`, tidak menjalankan `handler`, dan tidak membaca atau menulis Firestore maupun Storage.
 - **9.4** IF sebuah aksi panel dipanggil dengan cookie yang tidak sah atau sudah dicabut, THEN THE `adminAction()` SHALL berperilaku seperti 9.3 dan menghapus cookie itu.
