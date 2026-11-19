@@ -2,8 +2,9 @@ import "server-only";
 
 import type { z } from "zod";
 import { toFieldErrors } from "@/lib/schemas/errors";
-import { clearSessionCookie, getSession, type Session } from "./auth";
+import { checkSessionCookie, clearSessionCookie, getSession, SESSION_COOKIE_NAME, type Session } from "./auth";
 import { AppError, AUTH_UNAVAILABLE_MESSAGE, type ErrorCode, type FieldError } from "./errors";
+import { errorResponse } from "./http";
 
 // Every Server Action of the manager panel is made with adminAction()
 // (requirement 9, design "`adminAction()`"). The session is checked before
@@ -61,4 +62,57 @@ export function adminAction<S extends z.ZodType, T>(
     await revalidate(parsed.data, data);
     return { ok: true, data };
   };
+}
+
+export const FORBIDDEN_ORIGIN_MESSAGE =
+  "Permintaan ditolak karena tidak berasal dari halaman pengelola. Muat ulang halaman, lalu coba lagi.";
+
+// Removes the session cookie from the browser that sent the request (T23).
+export const CLEAR_SESSION_COOKIE = `${SESSION_COOKIE_NAME}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`;
+
+// [turunan] The host the Origin must match is the Host header of the
+// request, which Cloud Run passes on as the browser sent it; request.url is
+// the fallback when the header is missing.
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin || origin === "null") return false;
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    return false;
+  }
+  const host = request.headers.get("host") ?? new URL(request.url).host;
+  return originHost.toLowerCase() === host.toLowerCase();
+}
+
+function cookieFrom(request: Request, name: string): string | undefined {
+  const header = request.headers.get("cookie");
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index > 0 && part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
+  }
+  return undefined;
+}
+
+// For route handlers of the panel (9.13, 9.14, 9.16). Route handlers do not
+// get the Origin check Next.js gives Server Actions, so the Origin is checked
+// first, before the session is looked at. A refusal is a ready response in
+// the error shape of docs/api-contract.md section 1.3.
+export async function requireAdminRequest(
+  request: Request,
+): Promise<{ ok: true; session: Session } | { ok: false; response: Response }> {
+  if (!sameOrigin(request)) {
+    return { ok: false, response: errorResponse(403, "FORBIDDEN", FORBIDDEN_ORIGIN_MESSAGE) };
+  }
+  const session = await checkSessionCookie(cookieFrom(request, SESSION_COOKIE_NAME));
+  if (session.status === "valid") return { ok: true, session };
+  if (session.status === "unavailable") {
+    // The cookie is kept (9.16, T23).
+    return { ok: false, response: errorResponse(503, "SERVICE_UNAVAILABLE", AUTH_UNAVAILABLE_MESSAGE) };
+  }
+  const response = errorResponse(401, "UNAUTHENTICATED", UNAUTHENTICATED_MESSAGE);
+  if (session.clearCookie) response.headers.append("Set-Cookie", CLEAR_SESSION_COOKIE);
+  return { ok: false, response };
 }

@@ -356,10 +356,15 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all` lulus: unit 17 berkas, 338 test; emulator 16 berkas, 244 test.
   - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.15_
 
-- [ ] **27. `requireAdminRequest()`**
+- [x] **27. `requireAdminRequest()`**
   - Untuk route handler pengelola: tanpa header `Origin` atau `Origin` tidak cocok dijawab 403 sebelum sesi diperiksa; tanpa sesi sah 401, dengan cookie yang tidak sah dihapus (T23); sesi tidak bisa diperiksa 503, tanpa menyentuh cookie. Body dalam bentuk error kontrak.
   - Test untuk tiap cabang dan urutannya.
   - Percobaan negatif: sesi diperiksa sebelum `Origin`, dan permintaan tanpa `Origin` diterima; test terkait harus gagal.
+  - Hasil 19 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 27:
+    - `requireAdminRequest` di `admin-action.ts`. Host pembanding `Origin` diambil dari header `Host`, dengan cadangan `request.url` **[turunan]**;
+    - 14 test emulator lulus, termasuk 403 tanpa memanggil Authentication saat Authentication mati;
+    - percobaan negatif: urutan dibalik (1 gagal, 503 bukan 403), tanpa `Origin` diterima (1 gagal, 401 bukan 403); dikembalikan dengan `diff` kosong;
+    - `npm run test:all` lulus: unit 17 berkas, 338 test; emulator 17 berkas, 258 test.
   - _Requirements: 9.13, 9.14, 9.16_
 
 - [ ] **28. Aksi tukar token**

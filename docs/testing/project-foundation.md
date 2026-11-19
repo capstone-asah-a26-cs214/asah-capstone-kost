@@ -1966,6 +1966,50 @@ Handler test menulis satu dokumen ke Firestore dan satu objek ke Storage, jadi s
 - `npm run test:all` lulus pada percobaan pertama: unit 17 berkas / 338 test, emulator 16 berkas / 244 test, kode keluar 0. Sebelum uji, memori tersisa 1.193 MB.
 - Izin proyek sungguhan: tidak ada yang baru selain yang tercatat di task 24 dan 25.
 
+## Task 27 — `requireAdminRequest()` (19 November 2026)
+
+Berkas:
+
+- `web/lib/server/admin-action.ts`: `requireAdminRequest(request)`, `FORBIDDEN_ORIGIN_MESSAGE`, `CLEAR_SESSION_COOKIE`.
+- `web/tests/emulator/admin-request.test.ts`: 14 test.
+
+Urutan kerja:
+
+1. **`Origin`.** Ditolak 403 bila `Origin` tidak ada, bernilai `null`, tidak bisa diurai, atau host-nya tidak sama dengan header `Host`. Bila header `Host` tidak ada, cadangannya `new URL(request.url).host` **[turunan]**. Perbandingan host tidak membedakan huruf besar dan kecil.
+2. **Sesi.** Cookie `__session` dibaca dari header `Cookie` permintaan, lalu diperiksa `checkSessionCookie`.
+   - Sah: lolos.
+   - `none`: 401. Bila `clearCookie`, jawaban membawa `Set-Cookie: __session=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`.
+   - `unavailable`: 503 tanpa `Set-Cookie`.
+
+Semua penolakan memakai `errorResponse`: body kontrak 1.3, JSON, dan `Cache-Control: no-store`.
+
+### Test
+
+| Kasus | Yang diharapkan | Hasil |
+| --- | --- | --- |
+| Tanpa `Origin`, `Origin: null`, situs lain, nama sama tetapi port lain, bukan URL (9.13) | 403 `FORBIDDEN`, body kontrak, JSON, `no-store`, tanpa `Set-Cookie` | Lulus |
+| `Origin` salah, cookie admin sah, Authentication di port tertutup | 403, bukan 503, dan `getAdminAuth` tidak dipanggil sama sekali (penghitung panggilan 0) | Lulus |
+| `Origin` salah dengan sesi admin sah | 403 | Lulus |
+| Tanpa cookie (9.14) | 401 `UNAUTHENTICATED`, tanpa `Set-Cookie` | Lulus |
+| Cookie sampah di antara cookie lain; akun tanpa claim (9.14, T23) | 401, cookie dihapus lewat `Set-Cookie` | Lulus |
+| Authentication di port tertutup; Authentication diam (9.16, T22) | 503 `SERVICE_UNAVAILABLE` dengan pesan coba lagi, tanpa `Set-Cookie`; pada server diam setelah sekitar 10 detik | Lulus |
+| Admin sah dari `Origin` yang sama, termasuk huruf besar | Lolos dengan uid akun | Lulus |
+
+### Percobaan negatif
+
+`admin-action.ts` disalin ke scratchpad. Sesudah setiap percobaan berkas dikembalikan, dan `diff` kosong setiap kali.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) Sesi diperiksa sebelum `Origin` | 1 gagal: "answers 403, not 503, and never asks Authentication, when the Origin is wrong and Authentication is down", `expected 503 to be 403` |
+| (b) Permintaan tanpa `Origin` diterima | 1 gagal: "answers 403 FORBIDDEN without an Origin header", `expected 401 to be 403` |
+
+### Akhir task 27
+
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all` lulus pada percobaan pertama: unit 17 berkas / 338 test, emulator 17 berkas / 258 test, kode keluar 0. Sebelum uji, memori tersisa 1.416 MB.
+- Izin proyek sungguhan: tidak ada yang baru. Catatan untuk spec 12: perbandingan `Origin` memakai header `Host` yang diteruskan Cloud Run. Bila kelak memakai domain kustom atau load balancer, perlu dibuktikan bahwa header itu tetap sama dengan host di browser **[belum terverifikasi]**.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.
