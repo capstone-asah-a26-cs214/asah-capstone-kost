@@ -209,7 +209,7 @@ Isi bagian ini mengikuti `design.md` bagian "Uji nyata setelah kerangka": cukup 
     - **[belum terverifikasi]** terbukti: `tsx --conditions=react-server` memuat modul `server-only`; tanpa condition gagal;
     - `npm run test:all` lulus (unit 289, emulator 201); `npm run test:e2e` lulus (21), termasuk `/kamar/CONTOH-01` hasil skrip di layar 360 px dengan label simulasi dan foto;
     - foto tersimpan tanpa EXIF dan GPS; berkas asli tidak diunggah;
-    - rincian [turunan]: penjaga emulator dan `demo-`, kode yang sudah ada tidak ditimpa;
+    - rincian [turunan], diterima pemilik repo 19 November 2026: penjaga emulator dan `demo-`, konfirmasi ketik `ya`, kode yang sudah ada tidak ditimpa;
     - catatan task 21 di `docs/testing/project-foundation.md`.
   - _Requirements: 6.20, 7.5, 18.4, 22.9_
 
@@ -355,7 +355,7 @@ Bila pratinjau di langkah g tidak menampilkan judul, harga, atau foto, atau data
     - `addRoomPhoto` di `lib/server/rooms.ts`, `photoEntrySchema` di `lib/schemas/photo.ts`, `newPhotoId` di `lib/server/photo-files.ts`;
     - `npm run test:all` lulus (unit 285, emulator 194); `npm run test:e2e` lulus (20);
     - dua tambahan bersamaan pada kamar dengan 7 foto menghasilkan tepat 8; ke port tertutup gagal setelah 15,0 detik;
-    - rincian [turunan]: ID UUID versi 4, `id` yang sama dianggap selesai, wording pesan batas;
+    - rincian [turunan], diterima pemilik repo 19 November 2026: ID UUID versi 4, `id` yang sama dianggap selesai, wording pesan batas;
     - catatan task 37 di `docs/testing/project-foundation.md`.
   - _Requirements: 11.6, 11.12_
 

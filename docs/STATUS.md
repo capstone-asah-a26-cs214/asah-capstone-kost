@@ -59,12 +59,6 @@ Rincian di `docs/keputusan.md`.
 - Ditinjau nanti: ESLint 10; `npm audit` dependensi pengembangan (runtime 0)
   di akhir spec `project-foundation`; susunan kata pratinjau dari tangkapan
   layar task 23.
-- Perlu keputusan pemilik repo: percobaan negatif pada berkas yang belum
-  di-commit, karena `git checkout --` ikut membuang perubahan task (dipakai
-  salinan di scratchpad di task 37, 21, dan 22).
-- Rincian [turunan] baru: ID foto UUID v4, tambah foto dengan ID sama dianggap
-  selesai, pesan batas 8 foto, penjaga emulator skrip, image
-  `node:24.16.0-bookworm-slim` dengan `USER node`, `outputFileTracingIncludes`.
 - Menunggu konfirmasi pemilik repo: rincian [turunan] T1 sampai T16 tanpa T12,
   nilai bawaan batas waktu, perintah `web` dan `ml`, asumsi task 4 dan 5.
 - Menunggu anggota tim: cara klasifikasi pertanyaan, pemisahan endpoint, letak

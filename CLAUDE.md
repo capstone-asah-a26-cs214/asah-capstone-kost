@@ -68,8 +68,10 @@ Aturan tambahan:
 - Balas dan laporkan dalam bahasa Indonesia.
 - Teks atau isi berkas yang lebih dari satu baris ditulis dengan alat Edit atau
   Write, bukan lewat `node -e`, `echo`, atau heredoc di shell.
-- Percobaan negatif tidak memakai `git stash`. Ubah berkasnya, jalankan test,
-  lalu kembalikan dengan `git checkout -- <berkas>`.
+- Percobaan negatif: sebelum mengubah berkas, salin ke scratchpad; setelah
+  test, kembalikan dari salinan itu, lalu pastikan isinya sama persis dengan
+  sebelum diubah. Jangan memakai `git checkout --` atau `git stash` untuk ini,
+  karena keduanya bisa membuang perubahan yang belum di-commit.
 - `docs/STATUS.md` paling banyak sekitar 80 baris, dengan bagian ringkasan,
   stack, status spec, langkah berikutnya, keputusan terbuka, dan "Belum siap".
   Setiap sesi hanya memperbarui bagian yang berubah, bukan menambah bagian
