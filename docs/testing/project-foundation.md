@@ -1546,6 +1546,77 @@ Hasil:
 
 Sebelum deploy: `npx tsc --noEmit` dan `npx eslint .` bersih. `npm run test:all` kode keluar 0: unit 16 berkas, 315 test; emulator 12 berkas, 201 test.
 
+### Langkah d: deploy
+
+Pemilik repo menjawab "lanjut" atas perintah yang ditampilkan, dengan tambahan `--max-instances 2`. Batas yang sama berlaku untuk setiap `gcloud run services update`. Perintahnya, dari folder `web`, dengan nilai proyek diganti `<...>`:
+
+```
+gcloud run deploy kost-web --source . --region asia-southeast2 --service-account kost-web@<proyek>.iam.gserviceaccount.com --memory 1Gi --max-instances 2 --allow-unauthenticated --env-vars-file <berkas di scratchpad> --project <proyek> --quiet
+```
+
+- Berkas variabel memuat enam variabel wajib: `PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`, `KOST_ADDRESS` ("Surabaya (alamat contoh)"). Tanpa variabel emulator, `ML_BASE_URL`, `WHATSAPP_NUMBER`, atau titik peta.
+- `PUBLIC_BASE_URL` sejak deploy pertama diisi URL berbentuk `https://kost-web-<nomor proyek>.asia-southeast2.run.app`. Keluaran deploy menyebut URL itu sebagai "Service URL", jadi pembaruan layanan untuk `PUBLIC_BASE_URL` tidak dipakai.
+- Layanan juga punya URL bentuk lama (`https://kost-web-<hash>-et.a.run.app`, di `status.url`). Keduanya menjawab `/health` 200. Tautan berbagi memakai `PUBLIC_BASE_URL`.
+- Keluaran deploy:
+  - kode keluar 0;
+  - "Creating Container Repository ... done": repository Artifact Registry `cloud-run-source-deploy` dibuat;
+  - "Setting IAM Policy ... done": `allUsers` sebagai invoker pada layanan ini saja;
+  - revisi `kost-web-00001-kl2` melayani 100 persen trafik.
+- Tidak ada penolakan izin. Cloud Build berjalan dengan service account compute bawaan proyek; layanan berjalan sebagai `kost-web`.
+
+### Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build
+
+Build `6b5a760c-b74a-4975-83f0-1ac6638aa6bd`, status SUCCESS, 19 November 2026 02:53 UTC. Log dibaca dengan `gcloud builds log`.
+
+| Kriteria | Yang diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| 20.1 build standalone tanpa kredensial | `npm run build` di container selesai | "Compiled successfully", 7 halaman statis; tabel route sama dengan build lokal. Tidak ada kredensial di container build. | Lulus |
+| 20.2 `sharp` dipasang di container, bukan disalin | `npm ci` di container; `sharp` jalan di image Linux | `RUN npm ci --no-audit --no-fund`: "added 581 packages in 28s". Langkah 16/21 mencetak `sharp ok 267`, jadi `sharp` dan libvips ikut di output standalone Linux. | Lulus |
+| 20.3 mendengarkan `0.0.0.0` pada `PORT` dari Cloud Run | `GET /health` 200 dari luar | Log layanan "Network: http://0.0.0.0:8080", "Ready". `curl /health`: 200 `application/json`, `{"status":"ok","service":"kost-web","version":"0.1.0",...}`. | Lulus |
+| 20.4 image tanpa `.env` dan kunci | arsip sumber tanpa `.env`, `node_modules`, `.next` | Langkah unzip di log: 85 berkas; satu-satunya berkas `.env*` adalah `.env.example`; tidak ada `node_modules`, `.next`, `.pem`, atau `*key.json`. | Lulus |
+
+Berkas statis: `/_next/static/chunks/05j31ngw6tddf.css` dari HTML `/` dijawab 200 `text/css`.
+
+### Langkah e: layanan
+
+`gcloud run services describe` (hanya baca):
+- service account `kost-web`;
+- memori 1Gi, CPU 1;
+- `autoscaling.knative.dev/maxScale: '2'`;
+- variabel hanya enam nama wajib di atas, tanpa variabel emulator.
+
+Dari luar dengan `curl`, sebelum kamar contoh diisi:
+- `/` 200, dan `og:image` berupa `https://kost-web-<nomor proyek>.asia-southeast2.run.app/opengraph-image?...` (18.12, URL lengkap dari `PUBLIC_BASE_URL`);
+- `/kamar/ZZ-99` dan `/kamar/CONTOH-01` dengan UA WhatsApp dijawab 404;
+- `/robots.txt` menolak `/pengelola`.
+
+Log layanan: tidak ada `ConfigError` atau error lain. Jawaban 404 (bukan 503) untuk kode yang belum ada menunjukkan `kost-web` membaca Firestore dengan service account-nya, tanpa berkas kunci.
+
+### Langkah d3: pengisian kamar contoh
+
+Pemilik repo menjalankan `npm run seed-sample-room -- --photo ..\data\simulated\foto-contoh.jpg` sendiri, di jendela PowerShell terpisah, dengan variabel wajib dipasang untuk sesi itu saja dan Application Default Credentials. Keluaran yang ditempelkan pemilik repo (nama proyek dan bucket diganti `<...>`):
+
+```
+DATA SIMULASI. Bukan data Kost Umik Susi. Satu kamar contoh untuk uji nyata pratinjau tautan (task 23, spec project-foundation). Harga Rp750.000 ditetapkan pemilik repo sebagai data simulasi, bukan tarif Kost Umik Susi. Tipe, fasilitas, letak, dan AC dipilih tim untuk uji, bukan fakta kamar.
+Menulis ke proyek Google Cloud sungguhan: <proyek>, bucket <bucket>.
+Kamar CONTOH-01: Standar, harga 750000 per bulan, sumber data dan status: simulated.
+Foto: foto-contoh.jpg diolah menjadi tiga turunan tanpa EXIF; berkas asli tidak diunggah.
+Ketik "ya" untuk menulis, atau apa saja untuk batal: ya
+Kamar CONTOH-01 dibuat sebagai draf.
+Selesai. Kamar CONTOH-01 terverifikasi dengan satu foto: /kamar/CONTOH-01
+```
+
+Pemeriksaan dari luar dengan `curl`, revisi `kost-web-00001-kl2`, tanpa build atau deploy ulang:
+
+| Yang diperiksa | Yang diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| `/kamar/CONTOH-01`, UA WhatsApp dan UA browser | 200 | 200 dan 200 | Lulus |
+| `<head>` untuk UA WhatsApp (18.1, 18.6) | judul, deskripsi, dan `og:*` di `<head>` | `<title>` "Kamar CONTOH-01 (Standar) \| Kost Umik Susi"; `description`, `og:description`, dan `twitter:description` "Rp750.000 per bulan. Tipe Standar, rumah depan, tanpa AC. Fasilitas: Kasur, Lemari, Meja belajar. Data simulasi, bukan data Kost Umik Susi."; `canonical` dan `og:url` berupa URL publik; `og:image` `.../foto/CONTOH-01/<photoId>/og.jpg` dengan `og:image:width` 1200 dan `og:image:height` 630; `twitter:card` `summary_large_image` | Lulus |
+| Isi halaman (7.5, 18.4) | harga dan label simulasi | "Rp750.000 per bulan", "Data simulasi, bukan data Kost Umik Susi.", "Status hunian simulasi.", foto `large.webp` 1280 × 960 dengan alt "Foto contoh untuk kamar simulasi CONTOH-01" | Lulus |
+| Foto dari bucket privat lewat `/foto/...` | 200 dengan tipe gambar | `large.webp` 200 `image/webp` (14 214 B); `og.jpg` 200 `image/jpeg` (29 977 B) | Lulus |
+
+Jadi `kost-web` membaca Firestore dan bucket privat dengan service account `kost-web`, tanpa berkas kunci. Ini hanya sebagian dari 20.8.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.
