@@ -9,13 +9,16 @@ import { AppError, AUTH_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
 const fake = vi.hoisted(() => ({
   verifyIdToken: vi.fn(),
   createSessionCookie: vi.fn(),
+  verifySessionCookie: vi.fn(),
 }));
 
 vi.mock("@/lib/server/firebase", () => ({
   getAdminAuth: () => fake,
 }));
 
-const { AUTH_TIMEOUT_MS, authCall, createSession, isInvalidAuthError } = await import("@/lib/server/auth");
+const { AUTH_TIMEOUT_MS, authCall, checkSessionCookie, createSession, isInvalidAuthError } = await import(
+  "@/lib/server/auth"
+);
 
 const never = () => new Promise<never>(() => {});
 const nowSeconds = () => Math.floor(Date.now() / 1000);
@@ -23,6 +26,31 @@ const nowSeconds = () => Math.floor(Date.now() / 1000);
 beforeEach(() => {
   fake.verifyIdToken.mockReset();
   fake.createSessionCookie.mockReset();
+  fake.verifySessionCookie.mockReset();
+});
+
+describe("checkSessionCookie asks Authentication for the revocation check (8.7, 8.8)", () => {
+  it("verifies the cookie with checkRevoked set to true", async () => {
+    fake.verifySessionCookie.mockResolvedValue({ uid: "u1", admin: true });
+    await expect(checkSessionCookie("cookie-value")).resolves.toEqual({ status: "valid", uid: "u1" });
+    expect(fake.verifySessionCookie).toHaveBeenCalledWith("cookie-value", true);
+  });
+
+  it("treats a revoked cookie as no session and clears it", async () => {
+    fake.verifySessionCookie.mockRejectedValue(Object.assign(new Error("x"), { code: "auth/session-cookie-revoked" }));
+    await expect(checkSessionCookie("cookie-value")).resolves.toEqual({ status: "none", clearCookie: true });
+  });
+
+  it("treats an unexpected failure as a session that cannot be checked and keeps the cookie", async () => {
+    fake.verifySessionCookie.mockRejectedValue(Object.assign(new Error("x"), { code: "app/network-error" }));
+    await expect(checkSessionCookie("cookie-value")).resolves.toEqual({ status: "unavailable" });
+  });
+
+  it("does not call Authentication without a cookie", async () => {
+    await expect(checkSessionCookie(undefined)).resolves.toEqual({ status: "none", clearCookie: false });
+    await expect(checkSessionCookie("")).resolves.toEqual({ status: "none", clearCookie: false });
+    expect(fake.verifySessionCookie).not.toHaveBeenCalled();
+  });
 });
 
 afterEach(() => {

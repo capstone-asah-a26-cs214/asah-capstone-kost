@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { withDeadline } from "./deadline";
 import { AppError, AUTH_UNAVAILABLE_MESSAGE } from "./errors";
 import { getAdminAuth, type DecodedIdToken } from "./firebase";
@@ -95,4 +97,72 @@ export async function createSession(idToken: string): Promise<SessionCookie> {
     getAdminAuth().createSessionCookie(idToken, { expiresIn: SESSION_MAX_AGE_SECONDS * 1000 }),
   );
   return { name: SESSION_COOKIE_NAME, value, options: sessionCookieOptions() };
+}
+
+export const SIGN_IN_PATH = "/pengelola/masuk";
+
+// The three outcomes of a session check (8.8). `clearCookie` is true only when
+// a cookie was sent and the server is sure it is not valid: broken or for
+// another project, expired, revoked, the account disabled or gone, or no admin
+// claim (T23). When Authentication cannot be reached the outcome is
+// "unavailable" and the cookie is left alone.
+export type SessionCheck =
+  | { status: "valid"; uid: string }
+  | { status: "none"; clearCookie: boolean }
+  | { status: "unavailable" };
+
+export type Session = Extract<SessionCheck, { status: "valid" }>;
+
+export async function checkSessionCookie(value: string | undefined): Promise<SessionCheck> {
+  if (!value) return { status: "none", clearCookie: false };
+  let decoded: DecodedIdToken;
+  try {
+    decoded = await authCall(() => getAdminAuth().verifySessionCookie(value, true));
+  } catch (error) {
+    if (isInvalidAuthError(error)) return { status: "none", clearCookie: true };
+    return { status: "unavailable" };
+  }
+  if (decoded.admin !== true) return { status: "none", clearCookie: true };
+  return { status: "valid", uid: decoded.uid };
+}
+
+// The session of the current request, from its __session cookie.
+export async function getSession(): Promise<SessionCheck> {
+  const store = await cookies();
+  return checkSessionCookie(store.get(SESSION_COOKIE_NAME)?.value);
+}
+
+// Removes the __session cookie from the browser. Only Server Actions and route
+// handlers may change cookies; a page cannot.
+export async function clearSessionCookie(): Promise<void> {
+  const store = await cookies();
+  store.delete(SESSION_COOKIE_NAME);
+}
+
+// For panel pages (8.5, 8.9): a page without a valid session goes to the
+// sign-in page; a session that cannot be checked is an error, not a redirect,
+// and the cookie is kept. How the page answers 503 is shown in task 32.
+export async function requireAdmin(): Promise<Session> {
+  const session = await getSession();
+  if (session.status === "valid") return session;
+  if (session.status === "none") redirect(SIGN_IN_PATH);
+  throw new AppError("SERVICE_UNAVAILABLE", AUTH_UNAVAILABLE_MESSAGE);
+}
+
+// Logout (8.6, 8.17, T24). Revokes every session of the account, then removes
+// the cookie of this browser, even when revoking fails or times out, so that
+// pressing "keluar" always signs this device out. `revoked: false` tells the
+// page to say that only this device was signed out. The log holds the error
+// code only, never the uid, email, or cookie.
+export async function destroySession(uid: string): Promise<{ revoked: boolean }> {
+  let revoked = true;
+  try {
+    await authCall(() => getAdminAuth().revokeRefreshTokens(uid));
+  } catch (error) {
+    revoked = false;
+    const code = typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
+    console.error(`Logout: revoking the session tokens failed (${typeof code === "string" ? code : "unknown"}).`);
+  }
+  await clearSessionCookie();
+  return { revoked };
 }

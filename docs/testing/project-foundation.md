@@ -1860,6 +1860,60 @@ Waktu login yang lama dan token yang kedaluwarsa diuji dengan memajukan `Date` s
 - `npm run test:all`, percobaan kedua (sisa memori 1.375 MB): lulus, unit 17 berkas / 334 test, emulator 14 berkas / 214 test, kode keluar 0.
 - **Izin proyek sungguhan yang ditemukan** (belum dijalankan, **[belum terverifikasi]**): service account `kost-web` butuh izin Firebase Authentication untuk `verifyIdToken` dengan pemeriksaan pencabutan (`getUser`) dan `createSessionCookie`, misalnya `roles/firebaseauth.admin`. Metode masuk email dan kata sandi juga harus aktif. Keduanya dijadwalkan di spec 12 (`docs/setup-gcp.md`).
 
+## Task 25 — `getSession`, `requireAdmin`, dan `destroySession` (19 November 2026)
+
+Berkas:
+
+- `web/lib/server/auth.ts`: `checkSessionCookie`, `getSession`, `clearSessionCookie`, `requireAdmin`, `destroySession`, dan tipe `SessionCheck`.
+- `web/tests/helpers/cookie-store.ts`: tiruan penyimpan cookie untuk `vi.mock("next/headers")`.
+- `web/tests/emulator/auth-session.test.ts`: 18 test.
+- `web/tests/auth.test.ts`: ditambah 4 test unit, jadi 23 test.
+
+Hasil `checkSessionCookie`:
+
+- `valid` dengan `uid`;
+- `none` dengan `clearCookie`;
+- `unavailable`.
+
+`clearCookie` bernilai true hanya bila ada cookie dan Admin SDK menyatakannya tidak sah, atau claim `admin`-nya bukan `true` (T23). `requireAdmin` tidak menghapus cookie, karena halaman tidak boleh mengubah cookie.
+
+### Test
+
+| Kasus | Yang diharapkan | Hasil |
+| --- | --- | --- |
+| Cookie admin sah | `valid` dengan uid akun | Lulus |
+| Tanpa cookie | `none`, tidak ada yang dihapus | Lulus |
+| String sampah, cookie proyek lain, ID token sebagai cookie | `none`, dihapus | Lulus |
+| Cookie kedaluwarsa (`Date` dimajukan melewati `exp`) | `none`, dihapus | Lulus |
+| Akun dinonaktifkan, akun dihapus | `none`, dihapus | Lulus |
+| Cookie akun tanpa claim `admin` (dibuat langsung dengan Admin SDK) | `none`, dihapus | Lulus |
+| Claim dicabut sesudah login | Masih `valid`, karena claim tersimpan di cookie. Sesudah token dicabut: `none`, dihapus | Lulus; sesuai Risks "Claim melekat di cookie" |
+| Authentication di port tertutup; Authentication diam (T22) | `unavailable`, bukan `none`; pada server diam setelah sekitar 10 detik | Lulus |
+| `destroySession` (8.6, 8.7) | `revoked: true`, cookie dihapus. Cookie lama ditolak, cookie perangkat lain akun itu juga ditolak, dan masuk lagi tetap bisa | Lulus |
+| `destroySession` saat Authentication di port tertutup (8.17) | `revoked: false`, cookie tetap dihapus. Log memuat "revoking the session tokens failed", tanpa uid, email, atau isi cookie | Lulus |
+| `destroySession` saat Authentication diam (8.17, T22) | `revoked: false` setelah batas waktu, cookie tetap dihapus. Cookie itu masih sah di tempat lain, karena pencabutan tidak terjadi | Lulus |
+| `requireAdmin` | Sah: sesi. Tanpa sesi: error dengan digest `NEXT_REDIRECT;replace;/pengelola/masuk;...`. Tidak bisa diperiksa: `AppError` `SERVICE_UNAVAILABLE`, cookie tidak disentuh | Lulus |
+| Unit | `verifySessionCookie(value, true)`; dicabut menjadi `none` dan dihapus; kegagalan lain menjadi `unavailable`; tanpa cookie, Authentication tidak dipanggil | Lulus |
+
+Test pencabutan menunggu sampai detik berganti setelah login, karena pencabutan beresolusi detik.
+
+### Percobaan negatif
+
+`auth.ts` disalin ke scratchpad. Sesudah setiap percobaan berkas dikembalikan, dan `diff` kosong setiap kali.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) Pemeriksaan claim `admin` di `checkSessionCookie` dihapus | Emulator: 1 gagal, "refuses a cookie of an account without the admin claim and clears it" (`expected { status: 'valid', … } to deeply equal { status: 'none', clearCookie: true }`) |
+| (b) Cookie dipalsukan: `verifySessionCookie` diganti dengan pembacaan isi cookie tanpa verifikasi | Emulator: 12 dari 18 gagal, antara lain string sampah, cookie proyek lain, ID token sebagai cookie, kedaluwarsa, akun dinonaktifkan, akun dihapus, pencabutan, dan Authentication tidak terjangkau |
+| (c) `revokeRefreshTokens` dilewati di `destroySession` | Emulator: 3 gagal, yaitu test 8.7 (cookie lama masih `valid`) dan dua test 8.17 (`revoked: true`, padahal Authentication mati) |
+| (d) `verifySessionCookie(value, false)` | Unit: 1 dari 23 gagal ("verifies the cookie with checkRevoked set to true"). Emulator: 18 dari 18 tetap lulus, karena emulator selalu memeriksa pencabutan. Argumen ini hanya dijaga test unit |
+
+### Akhir task 25
+
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all` lulus pada percobaan pertama: unit 17 berkas / 338 test, emulator 15 berkas / 232 test, kode keluar 0. Sebelum uji, memori tersisa 1.535 MB.
+- **Izin proyek sungguhan yang ditemukan** (belum dijalankan, **[belum terverifikasi]**): selain izin di task 24, `destroySession` butuh izin untuk `revokeRefreshTokens`, yang mengubah data pengguna Authentication. Ini termasuk dalam peran admin Firebase Authentication, bukan peran baca saja.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

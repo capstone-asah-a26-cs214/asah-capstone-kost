@@ -324,12 +324,21 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - 8.14 (tanda tangan palsu) tetap belum diuji: emulator menerima token tanpa tanda tangan.
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.16, 21.4_
 
-- [ ] **25. `getSession`, `requireAdmin`, dan `destroySession`**
+- [x] **25. `getSession`, `requireAdmin`, dan `destroySession`**
   - `getSession` memverifikasi cookie, pencabutan, dan claim `admin`, dan mengembalikan tiga hasil: sesi sah, tanpa sesi yang sah, sesi tidak bisa diperiksa.
   - `destroySession` mencabut token pengguna dan menghapus cookie. Bila pencabutan gagal atau melewati batas waktu, cookie tetap dihapus, kegagalan dicatat di log tanpa data pribadi, dan hasilnya menyebut keluar hanya berhasil di perangkat ini (8.17, T24).
   - `requireAdmin` untuk halaman: tanpa sesi sah dialihkan ke `/pengelola/masuk`; sesi tidak bisa diperiksa menjadi `SERVICE_UNAVAILABLE`. Halaman 503 sungguhan dibuktikan di task 32.
   - Test: tiga hasil itu; cookie rusak, dari proyek lain, kedaluwarsa, dicabut, akun dinonaktifkan atau dihapus, dan claim yang dicabut; cookie yang dibuat sebelum keluar ditolak; keluar saat Authentication tidak terjangkau atau tidak menjawab. Argumen pemeriksaan pencabutan dijaga test unit, karena emulator selalu memeriksa pencabutan.
   - Percobaan negatif: pemeriksaan claim dihapus, verifikasi cookie diganti dengan pembacaan isi tanpa verifikasi, dan pencabutan dilewati; test terkait harus gagal.
+  - Hasil 19 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 25:
+    - 18 test emulator dan 23 test unit lulus. Claim yang dicabut sesudah login tetap sah sampai token dicabut, sesuai Risks;
+    - percobaan negatif:
+      - claim dihapus: 1 gagal;
+      - cookie dibaca tanpa verifikasi: 12 dari 18 gagal;
+      - pencabutan dilewati: 3 gagal;
+      - `checkRevoked: false`: hanya test unit yang gagal, karena emulator selalu memeriksa pencabutan;
+      - semuanya dikembalikan dengan `diff` kosong;
+    - `npm run test:all` lulus: unit 17 berkas, 338 test; emulator 15 berkas, 232 test.
   - _Requirements: 8.6, 8.7, 8.8, 8.17_
 
 - [ ] **26. `adminAction()`**
