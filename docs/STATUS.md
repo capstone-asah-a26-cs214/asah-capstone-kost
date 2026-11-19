@@ -17,7 +17,9 @@ publik), modul `site`, adaptor `storage`, modul `photos`, route `/foto/...`,
 halaman `/kamar/{code}` dengan metadata pratinjau, halaman tidak ditemukan dan
 error, gambar pratinjau cadangan, `robots.txt`, `metadataBase` dari
 `PUBLIC_BASE_URL`, test Playwright 360 px, tambah foto dengan batas 8, skrip
-kamar contoh simulasi, dan `web/Dockerfile`.
+kamar contoh simulasi, dan `web/Dockerfile`. Uji nyata (task 23) lulus di
+Cloud Run: halaman kamar contoh terbuka di HP, pratinjau WhatsApp menampilkan
+judul, harga, dan foto, dan perubahan data tampil tanpa build ulang.
 
 ## Stack
 
@@ -39,14 +41,17 @@ kamar contoh simulasi, dan `web/Dockerfile`.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 22 dan 37 selesai, dari 59 task. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12) ditetapkan pemilik repo. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 23 dan 37 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12) ditetapkan pemilik repo. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 23 (uji nyata): menunggu Q5, Q6, dan persetujuan deploy dan seed.
-   `sharp` di image Linux dan kriteria 20.1 sampai 20.4 baru terbukti di
-   Cloud Build. Hasil uji terakhir: unit 305, emulator 201, e2e 21.
+1. Task 60: penyebab `MaxListenersExceededWarning` di route foto (temuan log
+   task 23), dengan test yang memperlihatkannya, lalu perbaikan.
+2. Task 24 dan seterusnya (bagian C), setelah task 60.
+3. Layanan `kost-web` dibiarkan berjalan: revisi `kost-web-00001-kl2`, paling
+   banyak 2 instans, kamar `CONTOH-01` berlabel simulasi. Hasil uji terakhir:
+   unit 315, emulator 201, e2e 21.
 
 ## Keputusan terbuka
 
@@ -66,8 +71,8 @@ Rincian di `docs/keputusan.md`.
 
 ## Belum siap
 
-- Prasyarat uji nyata: P1 sampai P5 dan Q1 sampai Q4 siap (18 November 2026).
-  Q5 (foto contoh yang boleh dipakai) dan Q6 (HP dengan WhatsApp) belum.
+- Uji emulator butuh memori: pada laptop 8 GB, `test:all` di latar belakang
+  pernah dihentikan karena memori menipis. Tutup aplikasi berat sebelum uji.
 - Python 3.12 belum terpasang (ada 3.8 dan 3.11). Dibutuhkan mulai task 50.
 - Docker tidak dipasang (keputusan pemilik repo); image dibangun Cloud Build.
 - Terpasang: Node.js 24.16.0, npm 11.13.0, OpenJDK 21.0.13, firebase CLI

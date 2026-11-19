@@ -1617,6 +1617,65 @@ Pemeriksaan dari luar dengan `curl`, revisi `kost-web-00001-kl2`, tanpa build at
 
 Jadi `kost-web` membaca Firestore dan bucket privat dengan service account `kost-web`, tanpa berkas kunci. Ini hanya sebagian dari 20.8.
 
+### Langkah f dan g: HP dan WhatsApp (manusia)
+
+Dijalankan pemilik repo, 19 November 2026, sekitar 10.05 sampai 10.12 WIB.
+
+- **Versi.** Layanan `kost-web` revisi `kost-web-00001-kl2`, dibangun dari isi commit `664f2f8` (sesudah rebase menjadi `ec337fb`, isinya sama).
+- **Perangkat.** Poco X8 Max Pro, browser di HP.
+- **WhatsApp.** Versi 2.26.44.101, dari user agent di log (`WhatsApp/2.2644.101 W`).
+- **Tangkapan layar.** Disimpan pemilik repo di `docs/testing/task-23/`. Kedua gambar WhatsApp dipotong pemilik repo dari tulisan "Today" ke bawah, tanpa nama kontak dan email. Ketiganya diperiksa sebelum di-commit: tidak ada nomor telepon, nama kontak, email, foto profil, atau isi percakapan lain. Kedua gambar WhatsApp memperlihatkan URL layanan lengkap.
+  - [`task-23/hp-halaman.jpg`](task-23/hp-halaman.jpg): halaman di HP.
+  - [`task-23/whatsapp-pratinjau.jpg`](task-23/whatsapp-pratinjau.jpg): pesan 10.08 dan kotak pratinjau sebelum pesan kedua dikirim.
+  - [`task-23/whatsapp-terkirim.jpg`](task-23/whatsapp-terkirim.jpg): pesan 10.08 dan pesan 10.11 sesudah terkirim.
+
+| Langkah | Yang diharapkan | Hasil aktual (dari tangkapan layar dan laporan pemilik repo) | Status |
+| --- | --- | --- | --- |
+| f. Buka `/kamar/CONTOH-01` di HP lewat URL Cloud Run, tanpa login | Halaman tampil dengan label simulasi, foto, judul, tipe, harga, dan rincian | Tanpa login. Label "Data simulasi, bukan data Kost Umik Susi. Status hunian simulasi.", foto "FOTO CONTOH", "Kamar CONTOH-01", "Standar", "Rp750.000 per bulan", Letak "Rumah depan", AC "Tidak ada", Fasilitas "Kasur, Lemari, Meja belajar" (`hp-halaman.jpg`) | Lulus |
+| g, percobaan 10.08. Tempel tautan di WhatsApp lalu kirim | Pratinjau dengan judul, harga, dan foto | Pesan terkirim dengan kartu berisi nama domain dan URL saja, tanpa judul halaman, harga, atau foto. Kartu itu tetap begitu sesudah percobaan 10.11 (`whatsapp-pratinjau.jpg`, `whatsapp-terkirim.jpg`) | Tanpa pratinjau, lihat log di bawah |
+| g, percobaan 10.11, sebelum kirim | Kotak pratinjau dengan judul, harga, dan foto | Potongan foto "FOTO CONTOH", judul "Kamar CONTOH-01 (Standar) \| Kost Umik Susi", "Rp750.000 per bulan. Tipe Standar, ..." dan nama domain (`whatsapp-pratinjau.jpg`) | Lulus |
+| g, percobaan 10.11, sesudah kirim | Kartu terkirim dengan judul, harga, dan foto | Foto "FOTO CONTOH" utuh, judul "Kamar CONTOH-01 (Standar) \| Kost Umik Susi", deskripsi lengkap "Rp750.000 per bulan. Tipe Standar, rumah depan, tanpa AC. Fasilitas: Kasur, Lemari, Meja belajar. Data simulasi, bukan data Kost Umik Susi.", dikirim 10.11 (`whatsapp-terkirim.jpg`) | Lulus |
+
+Gerbang langkah g terpenuhi: pratinjau menampilkan judul, harga, dan foto.
+
+**Log Cloud Run untuk percobaan 10.08**, dibaca dengan `gcloud logging read` (hanya baca). Waktu dalam WIB (UTC+7):
+
+| Waktu | Permintaan | User agent | Jawaban |
+| --- | --- | --- | --- |
+| 09.56.33 | instans `…a919` dinyalakan, alasan `DEPLOYMENT_ROLLOUT` | | |
+| 10.08.08 | `GET /kamar/CONTOH-01`, dari alamat IP yang sama dengan HP | `WhatsApp/2.2644.101 W` | 200, 44 ms, 19 836 byte |
+| 10.08.09 | `GET /foto/CONTOH-01/<photoId>/og.jpg` | `WhatsApp/2.2644.101 W` | 200, 119 ms, 30 236 byte |
+| 10.11.01 dan 10.11.02 | `GET /kamar/CONTOH-01`, dua kali | `WhatsApp/2.23.20.0` | 200, 54 ms dan 38 ms, 4 448 byte |
+| 10.11 | `GET /foto/.../og.jpg`; `GET /favicon.ico` | `WhatsApp/2.23.20.0` | 200; 404 |
+
+- Tidak ada "Starting new instance" lain sampai 10.20 WIB. Instans yang sama sudah melayani permintaan sejak 10.05 WIB. Log tidak mendukung dugaan cold start.
+- Permintaan ulang dengan kedua user agent itu sesudahnya mendapat HTML yang sama: 19 438 byte tanpa kompresi, sekitar 4 030 byte dengan gzip, dengan `<title>`, `og:title`, dan `og:image` di `<head>`. Selisih ukuran di log diduga karena kompresi.
+- Kesimpulan apa adanya: pada 10.08 server menjawab halaman dan gambar dengan benar. Log tidak cukup untuk memastikan kenapa pesan 10.08 terkirim tanpa pratinjau. Dugaan **[belum terverifikasi]**: WhatsApp hanya melampirkan pratinjau yang sudah selesai dimuat saat pesan dikirim, dan pesan 10.08 terkirim pada detik yang sama dengan permintaan halaman. Dicatat di Risks `design.md` sebagai pengetahuan, bukan cacat. Konfigurasi layanan tidak diubah.
+- Temuan lain di log: setiap permintaan `/foto/...` diikuti `MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error/close listeners`. Tidak diselidiki di task ini (keputusan pemilik repo); dijadikan task tersendiri sebelum task 24.
+
+### Langkah h: ubah data tanpa build ulang
+
+Harga kamar contoh diubah lewat `updateRoom("CONTOH-01", { monthlyPrice })` dari `web/lib/server/rooms.ts`. Ini fungsi yang sama dengan yang dipakai skrip pengisian. Pemanggilnya skrip kecil di scratchpad, tidak di-commit, dijalankan dari `web` dengan `npx tsx --conditions=react-server --tsconfig tsconfig.json`. Variabel wajib dipasang hanya untuk proses itu, tanpa variabel emulator, dengan Application Default Credentials. Halaman diminta dengan `curl` memakai UA WhatsApp (`WhatsApp/2.2644.101 W`) dan UA browser HP. Revisi layanan dibaca dengan `gcloud run services describe` (hanya baca).
+
+| Langkah | Yang diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| Sebelum diubah | Rp750.000; revisi `kost-web-00001-kl2` | "Rp750.000 per bulan" 8 kali di HTML; revisi siap terakhir dan revisi trafik `kost-web-00001-kl2` | Lulus |
+| Harga diubah ke 775000 (11.14 WIB) | Skrip selesai tanpa error | "Setting CONTOH-01 monthlyPrice to 775000. Done.", kode keluar 0 | Lulus |
+| Halaman sesudah diubah | Harga di halaman dan metadata berubah tanpa build atau deploy ulang | UA WhatsApp: "Rp775.000 per bulan" 8 kali; `description` dan `og:description` di `<head>` diawali "Rp775.000 per bulan.". UA browser: "Rp775.000 per bulan" 8 kali, `description` (di-stream ke `<body>`, sesuai temuan task 19) diawali "Rp775.000 per bulan.", tanpa "Rp750.000". Revisi tetap `kost-web-00001-kl2` | Lulus |
+| Harga dikembalikan ke 750000 (11.15 WIB) | Skrip selesai tanpa error | "Setting CONTOH-01 monthlyPrice to 750000. Done.", kode keluar 0 | Lulus |
+| Halaman sesudah dikembalikan | Rp750.000 lagi, cocok dengan `data/simulated/sample-room.json` | UA WhatsApp: "Rp750.000 per bulan" 8 kali, `description` di `<head>` diawali "Rp750.000 per bulan."; UA browser: "Rp750.000 per bulan" 8 kali, `og:description` diawali "Rp750.000 per bulan.". Revisi tetap `kost-web-00001-kl2` | Lulus |
+
+Gerbang langkah h terpenuhi: data yang diubah tampil di halaman dan metadata tanpa build ulang dan tanpa deploy ulang. Pratinjau di WhatsApp tidak diperiksa ulang, karena WhatsApp menyimpan pratinjau yang sudah pernah tampil (task 23 langkah h).
+
+### Akhir task 23
+
+- Layanan `kost-web` dibiarkan berjalan (keputusan pemilik repo), dengan revisi `kost-web-00001-kl2`, paling banyak 2 instans.
+- Kamar `CONTOH-01` tetap ada di Firestore dengan harga 750000.
+- `npm run test:all` sesudah langkah h:
+  - Percobaan pertama, di latar belakang: uji unit lulus (16 berkas, 315 test), tetapi uji emulator dihentikan Claude Code karena memori laptop menipis. Itu bukan kegagalan test.
+  - Percobaan kedua, sesudah pemilik repo menutup aplikasi berat: lulus, unit 16 berkas / 315 test, emulator 12 berkas / 201 test, kode keluar 0.
+  - Memori laptop 8.101 MB. Sebelum uji tersisa 1.585 MB. Selama uji, sisa terendah 975 MB, `java` paling banyak 318 MB, dan `node` paling banyak 570 MB (dicatat tiap 5 detik).
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

@@ -2,7 +2,7 @@
 
 > **Status:** ditulis 17 November 2026 dari `requirements.md` dan `design.md` di folder ini. Disetujui pemilik repo pada 17 November 2026, bersama `requirements.md` dan `design.md`. Kotak centang tiap task menunjukkan keadaan terakhir. Hasil uji ada di `docs/testing/project-foundation.md`.
 >
-> **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026. Pengecualian: task 37 dikerjakan sebelum task 21 (pemilik repo, 18 November 2026).
+> **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026. Pengecualian: task 37 dikerjakan sebelum task 21 (pemilik repo, 18 November 2026), dan task 60 dikerjakan setelah task 23 dan sebelum task 24 (pemilik repo, 19 November 2026).
 >
 > **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo. **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
 
@@ -250,7 +250,7 @@ Task 23 tidak dimulai sebelum pemilik repo mengonfirmasi semua butir ini siap (2
 
 ### Task
 
-- [ ] **23. Uji nyata pratinjau tautan kamar di WhatsApp** **[nyata]**
+- [x] **23. Uji nyata pratinjau tautan kamar di WhatsApp** **[nyata]**
   - Langkah a: catat tanggal pemilik repo mengonfirmasi P1 sampai P5 dan Q1 sampai Q6. Tanpa konfirmasi, task tidak dimulai dan dicatat "belum diuji".
   - Langkah b: minta persetujuan eksplisit untuk deploy dan untuk memasang rules. Tanpa persetujuan, task tidak dijalankan dan dicatat "belum diuji". Tiap perintah ditunjukkan lebih dulu.
   - Langkah c: pastikan aturan tolak-semua di `firestore.rules` berlaku di proyek itu, dengan memasangnya lewat firebase CLI lalu memeriksanya di konsol. Perilaku bawaan rules untuk database yang dibuat lewat gcloud **[belum terverifikasi]**, jadi langkah ini tidak dilewati.
@@ -272,11 +272,29 @@ Task 23 tidak dimulai sebelum pemilik repo mengonfirmasi semua butir ini siap (2
     - `KOST_ADDRESS` "Surabaya (alamat contoh)"; `WHATSAPP_NUMBER`, `KOST_MAP_LAT`, dan `KOST_MAP_LNG` kosong (opsional);
     - layanan dibiarkan berjalan setelah uji.
   - `web/.gcloudignore` **[turunan]** supaya unggahan sumber tidak memuat `node_modules`, `.next`, `.env`, atau berkas kunci.
+  - Hasil 19 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 23:
+    - d dan d2: build `6b5a760c-b74a-4975-83f0-1ac6638aa6bd` SUCCESS, revisi `kost-web-00001-kl2`, paling banyak 2 instans. 20.1 sampai 20.4 terbukti lewat Cloud Build: `npm ci` dan `next build` tanpa kredensial, langkah `sharp ok`, `/health` 200 dari luar pada `PORT` Cloud Run, berkas statis 200, unggahan sumber tanpa `.env`;
+    - d3 dijalankan pemilik repo; e lulus;
+    - f lulus; g lulus pada percobaan 10.11 (judul, harga, dan foto tampil). Percobaan 10.08 terkirim tanpa pratinjau walaupun server menjawab 200; dicatat di Risks `design.md` sebagai pengetahuan, penyebab **[belum terverifikasi]**;
+    - h lulus: Rp775.000 tampil di halaman dan metadata tanpa build atau deploy ulang, lalu dikembalikan ke Rp750.000;
+    - tangkapan layar di `docs/testing/task-23/`;
+    - `npm run test:all` lulus sesudah langkah h: unit 16 berkas, 315 test; emulator 12 berkas, 201 test. Percobaan pertama terhenti di tengah uji emulator karena memori laptop menipis, lalu diulang atas permintaan pemilik repo.
   - _Requirements: 3.7, 20.1, 20.2, 20.3, 20.4, 22.1, 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 22.8, 22.9, 22.10, 22.11_
 
 ### Gerbang
 
 Bila pratinjau di langkah g tidak menampilkan judul, harga, atau foto, atau data yang diubah di langkah h tidak tampil tanpa build ulang: berhenti, catat hasilnya, dan laporkan. Task 24 dan seterusnya tidak dikerjakan sampai pemilik repo memutuskan kelanjutannya (22.10).
+
+### Temuan uji nyata
+
+Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah task 23 dan sebelum task 24.
+
+- [ ] **60. Peringatan `MaxListenersExceededWarning` di route foto**
+  - Temuan task 23: di log Cloud Run, setiap permintaan `/foto/...` diikuti `MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error/close listeners`. Jawabannya tetap 200.
+  - Cari penyebabnya di route `web/app/foto/[...path]/route.ts` atau di modul batas waktu (`web/lib/server/deadline.ts`, `web/lib/server/storage.ts`).
+  - Buat test yang memperlihatkan peringatan itu sebelum diperbaiki, lalu perbaiki. Test tetap lulus sesudahnya dan peringatan tidak muncul lagi.
+  - Perilaku route tidak berubah: status, header, dan body tetap sesuai 12.1 dan 12.7, dan batas waktu Storage tetap sesuai 5.9.
+  - _Requirements: 5.9, 12.1, 12.7_
 
 ## C. Sesi pengelola dan aksi
 
@@ -503,14 +521,14 @@ Bila pratinjau di langkah g tidak menampilkan judul, harga, atau foto, atau data
 | 2 Konfigurasi tanpa kunci rahasia | 5, 6, 20, 50, 52, 57 |
 | 3 Pengaman emulator | 5, 6, 23 |
 | 4 `GET /health` | 1, 7, 51 |
-| 5 Koleksi Firestore dan security rules | 8, 9, 11, 15, 55 |
+| 5 Koleksi Firestore dan security rules | 8, 9, 11, 15, 55, 60 |
 | 6 Repository kamar | 10, 11, 12, 21, 34 |
 | 7 Pembacaan publik dan sumber data bersama | 13, 21, 35 |
 | 8 Sesi pengelola | 1, 24, 25, 28, 29, 31, 32 |
 | 9 `adminAction()` dan `requireAdminRequest()` | 1, 26, 27, 29, 30, 36 |
 | 10 Skrip akun pengelola | 33, 55 |
 | 11 Unggah foto | 16, 37, 38, 39 |
-| 12 Route `/foto/...` | 17, 40 |
+| 12 Route `/foto/...` | 17, 40, 60 |
 | 13 Batas `POST /api/chat` | 1, 41, 44, 45, 47 |
 | 14 Pemanasan dan klien `kost-ml` | 46, 47, 48, 49, 50, 55 |
 | 15 Pencatatan klik WhatsApp | 42, 55 |

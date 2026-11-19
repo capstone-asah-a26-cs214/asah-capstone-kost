@@ -947,6 +947,8 @@ Render dan cache:
     - Kode tidak dikenal, draf, dan tidak aktif dijawab 404 sungguhan dengan `noindex`.
     - Dengan user agent browser, metadata di-stream ke `<body>` dan halaman tidak ditemukan berstatus 200.
     - Perilaku perayap WhatsApp sungguhan tetap dibuktikan di task 23.
+  - Hasil task 23 di Cloud Run (19 November 2026): perayap WhatsApp sungguhan (`WhatsApp/2.2644.101 W` dan `WhatsApp/2.23.20.0`) mendapat metadata di `<head>`, dan pratinjau dengan judul, harga, dan foto tampil di HP.
+  - Pengetahuan, bukan cacat: WhatsApp hanya melampirkan pratinjau yang sudah selesai dimuat saat pesan dikirim. Pada percobaan pertama pesan terkirim pada detik yang sama dengan permintaan halaman, dan terkirim tanpa pratinjau, walaupun log menunjukkan server menjawab halaman (200, 44 ms) dan gambar (200) dengan benar, tanpa instans baru. Penyebabnya **[belum terverifikasi]**. Pesan yang sudah terkirim tidak memperbarui pratinjaunya. Untuk pengguna: tunggu kotak pratinjau muncul sebelum mengirim. Konfigurasi layanan tidak diubah; rinciannya di `docs/testing/project-foundation.md`, task 23.
 - **`metadataBase` belum di-set.** Gambar cadangan akar (`app/opengraph-image`) ikut di metadata halaman yang tidak menetapkan gambarnya sendiri, yaitu `/` dan halaman tidak ditemukan, dengan URL `http://localhost:<port>/opengraph-image?<hash>` (temuan task 19; Next.js memberi peringatan saat build).
   - Halaman kamar publik tidak terkena, karena URL-nya absolut dari `PUBLIC_BASE_URL`.
   - Diputuskan pemilik repo, 18 November 2026: `metadataBase` diisi sekarang dari `PUBLIC_BASE_URL` di layout akar (18.12; bagian "Render dan revalidasi").
