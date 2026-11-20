@@ -10,13 +10,11 @@ Katalog online kamar Kost Umik Susi, Surabaya. Repo pribadi sebagai pembanding
 versi tim capstone Asah 2026 (A26-CS214). Stack-nya sengaja menyimpang dari
 Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 
-Yang sudah ada: kerangka `web`, `config`, `GET /health`, emulator dan rules
-tolak-semua, repository kamar, `storage`, `photos`, route `/foto/...`, halaman
-`/kamar/{code}` dengan pratinjau, skrip kamar contoh, `web/Dockerfile`, sesi
-pengelola, `adminAction()`, `requireAdminRequest()`, aksi masuk dan keluar,
-test penjaga aksi panel, `proxy.ts`, halaman panel minimal dengan halaman
-gagal, dan `create-admin` (emulator saja). Uji nyata (task 23) lulus di Cloud
-Run: halaman di HP, pratinjau WhatsApp, dan perubahan data tanpa build ulang.
+Yang sudah ada (bagian A sampai D `tasks.md`): kerangka, `config`, rules,
+repository kamar (buat, ubah, status, nonaktifkan, daftar pengelola,
+ringkasan), foto dan `/foto/...`, `/kamar/{code}`, sesi pengelola,
+`adminAction()`, `proxy.ts`, halaman panel minimal, `create-admin` (emulator
+saja), dan `revalidate`. Uji nyata (task 23) lulus di Cloud Run.
 
 ## Stack
 
@@ -39,15 +37,16 @@ Run: halaman di HP, pratinjau WhatsApp, dan perubahan data tanpa build ulang.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 33, 37, dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12), 19 November 2026 (sesi: T22 sampai T26, 8.17, 8.18, 9.17), dan 20 November 2026 (pengalihan dan tipe aksi 9.11, 9.19; halaman gagal 200 dan `no-store` 8.9, 8.19; email atur kata sandi 10.1, 10.4) ditetapkan pemilik repo. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 37 dan 60 selesai, dari 60 task, ditambah batas waktu pendek di test. | Requirements, design, tasks: ya, 17 November 2026; perubahan 18 November 2026 (batas waktu, `metadataBase` 18.12), 19 November 2026 (sesi: T22 sampai T26, 8.17, 8.18, 9.17), dan 20 November 2026 (pengalihan dan tipe aksi 9.11, 9.19; halaman gagal 200 dan `no-store` 8.9, 8.19; email atur kata sandi 10.1, 10.4; T29 sampai T31; lupa kata sandi wajib di `admin-auth` 10.11; batas waktu pendek di test 21.9) ditetapkan pemilik repo. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 34 (ubah status dan nonaktifkan) dan seterusnya di bagian D.
+1. Task 38 (route unggah foto) dan seterusnya di bagian E.
 2. Layanan `kost-web` dibiarkan berjalan: revisi `kost-web-00001-kl2`, paling
    banyak 2 instans, kamar `CONTOH-01` berlabel simulasi. Hasil uji terakhir
-   (20 November 2026): unit 398, emulator 301, e2e 30.
+   (20 November 2026): unit 439, emulator 333, e2e 30. `test:all` 4,3 sampai
+   4,7 menit (sebelum batas waktu pendek di test: 6,7 menit).
 
 ## Keputusan terbuka
 
@@ -60,9 +59,12 @@ Rincian di `docs/keputusan.md`.
   layar task 23; peringatan pendengar saat `firebase-admin` memakai
   `@google-cloud/storage` baru (kini 8.4.0); pantau memori `kost-web` di Cloud
   Run setelah demo (masuk tasks spec `gcp-deployment`); kirim atau tidaknya
-  `docs/testing/draf-laporan-google-cloud-storage.md` (pemilik repo).
+  `docs/testing/draf-laporan-google-cloud-storage.md` (pemilik repo); durasi
+  `create-admin` dan `seed-sample-room`, kini penyumbang terbesar emulator.
 - Menunggu konfirmasi pemilik repo: rincian [turunan] T1 sampai T16 tanpa T12,
-  nilai bawaan batas waktu, perintah `web` dan `ml`, asumsi task 4 dan 5.
+  dan T32 sampai T39 (skala test, ubah status, nonaktifkan, bentuk pengelola,
+  ringkasan, path revalidasi, penjaga revalidasi); nilai bawaan batas waktu,
+  perintah `web` dan `ml`, asumsi task 4 dan 5.
 - Menunggu anggota tim: cara klasifikasi pertanyaan, pemisahan endpoint, letak
   logika cleaning, letak template prompt.
 - Belum terverifikasi: `design.md` "Risks and Open Verification" dan
@@ -74,9 +76,8 @@ Rincian di `docs/keputusan.md`.
 
 ## Belum siap
 
-- Uji emulator butuh memori (laptop 8 GB); tutup aplikasi berat sebelum uji.
-  Modern Standby saat layar terkunci membuat test batas waktu gagal; uji
-  dijalankan dengan penahan bangun sementara (`SetThreadExecutionState`).
+- Uji emulator butuh memori (laptop 8 GB). Modern Standby menggagalkan test
+  batas waktu, jadi uji berjalan di latar belakang dengan penahan bangun.
 - Python 3.12 belum terpasang (ada 3.8 dan 3.11). Dibutuhkan mulai task 50.
 - Docker tidak dipasang (keputusan pemilik repo); image dibangun Cloud Build.
 - Terpasang: Node.js 24.16.0, npm 11.13.0, OpenJDK 21.0.13, firebase CLI
