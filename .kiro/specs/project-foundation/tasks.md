@@ -422,21 +422,44 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - _Requirements: 9.10, 9.11, 9.12, 9.17_
 
 - [ ] **31. `proxy.ts`**
-  - Mengalihkan permintaan ke `/pengelola/...` selain `/pengelola/masuk` yang tidak membawa cookie `__session`. Tidak dipasang pada `/api/...`.
-  - Test: pengalihan; `/pengelola/masuk` tidak dialihkan; `/api/...` tidak tersentuh.
+  - Mengalihkan permintaan GET dan HEAD ke `/pengelola/...` selain `/pengelola/masuk` yang tidak membawa cookie `__session` (T29). Matcher `/pengelola/:path*`, jadi tidak dipasang pada `/api/...`. Tidak memeriksa isi cookie dan tidak memanggil Firebase.
+  - Test unit: pengalihan 307; `/pengelola/masuk` tidak dialihkan; permintaan dengan cookie dan POST tanpa cookie diteruskan; matcher tidak cocok dengan `/api/...`, halaman publik, dan `/pengelolaan`; `proxy.ts` tidak mengimpor modul sesi.
+  - Test Playwright pada server hasil build: pengalihan tanpa cookie; `/api/...` dan `/pengelola/masuk` tidak dialihkan.
+  - Percobaan negatif: matcher mencakup `/api/...`, pengecualian `/pengelola/masuk` dihapus, pemeriksaan cookie dihapus, dan syarat metode dihapus; test terkait harus gagal.
   - _Requirements: 8.10, 8.11_
 
-- [ ] **32. Halaman panel minimal dan halaman gagal 503**
-  - `web/app/pengelola/(panel)/page.tsx` sebagai kerangka yang memanggil `requireAdmin()` sebelum membaca data (diterima pemilik repo). Isinya tetap milik spec `room-dashboard`.
-  - Tanpa sesi sah: dialihkan ke `/pengelola/masuk`. Sesi tidak bisa diperiksa: halaman gagal dengan status 503 dan pesan coba lagi, tanpa pengalihan dan tanpa menghapus cookie.
-  - Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**.
-  - Test Playwright: tanpa cookie; cookie palsu yang lolos `proxy.ts`; Firebase Authentication dibuat tidak terjangkau.
-  - _Requirements: 8.5, 8.9_
+- [ ] **32. Halaman panel minimal dan halaman gagal**
+  - `web/app/pengelola/(panel)/page.tsx` sebagai kerangka yang memakai `AdminGate` (`web/components/panel/admin-gate.tsx`), yang memanggil `requireAdmin()` sebelum isi dirender (diterima pemilik repo). Isinya tetap milik spec `room-dashboard`. Layout `(panel)` hanya memasang `noindex`.
+  - Tanpa sesi sah: dialihkan ke `/pengelola/masuk`. Sesi tidak bisa diperiksa: halaman gagal berisi pesan coba lagi, tanpa data panel apa pun termasuk nama atau email, tanpa pengalihan, dan tanpa menghapus cookie. Statusnya 200, bukan 503, karena Cache Components (8.9; pemilik repo, 20 November 2026). Halaman panel, termasuk halaman gagal, dikirim dengan `Cache-Control` yang memuat `no-store` (8.19).
+  - Test unit: setiap `page.tsx` panel memakai `AdminGate`.
+  - Test Playwright: tanpa cookie; cookie palsu yang lolos `proxy.ts`; akun tanpa claim; sesi sah; Firebase Authentication dibuat tidak terjangkau. Status dan `Cache-Control` diperiksa di setiap keadaan yang merender halaman panel.
+  - Percobaan negatif: halaman tanpa `AdminGate`, `AdminGate` yang mengalihkan saat sesi tidak bisa diperiksa, dan halaman gagal yang menampilkan email; test terkait harus gagal.
+  - _Requirements: 8.5, 8.9, 8.19_
 
 - [ ] **33. Skrip `create-admin`**
-  - `web/scripts/create-admin.ts` dan `npm run create-admin`: email diketik saat berjalan; menampilkan proyek yang dituju dan meminta konfirmasi; membuat akun tanpa kata sandi bila belum ada; memasang claim `admin`; mencetak tautan atur kata sandi ke terminal. Tidak menulis email, kata sandi, atau tautan ke berkas atau log.
-  - Test terhadap emulator: akun baru; akun yang sudah ada tidak digandakan; konfirmasi ditolak; email tidak sah; pernyataan "menulis ke emulator" tampil.
-  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
+  - `web/scripts/create-admin.ts` dan `npm run create-admin`, dengan pola skrip kamar contoh:
+    - tidak menerima argumen;
+    - mencetak tujuan lebih dulu;
+    - email diketik saat berjalan;
+    - konfirmasi dengan mengetik "ya";
+    - membuat akun tanpa kata sandi bila belum ada;
+    - memasang claim `admin` dengan claim lain dipertahankan;
+    - meminta Firebase mengirim email atur kata sandi bila akun belum punya kata sandi (T30, T31).
+  - Tidak pernah mencetak kata sandi, token, kode, tautan, email, atau uid, dan tidak menulis ke berkas.
+  - Test terhadap emulator:
+    - akun baru, dengan email terkirim di emulator;
+    - akun yang sudah ada tidak digandakan;
+    - akun yang sudah punya kata sandi tidak dikirimi email;
+    - konfirmasi ditolak;
+    - email tidak sah;
+    - argumen ditolak tanpa dicetak;
+    - variabel emulator dengan proyek bukan `demo-`;
+    - Authentication tidak terjangkau;
+    - pernyataan "menulis ke emulator" tampil;
+    - tujuan proyek sungguhan hanya sampai konfirmasi ditolak, tanpa kredensial yang bisa dipakai.
+  - Percobaan negatif: konfirmasi dilewati, tautan dicetak, email diterima dari argumen, dan akun dibuat tanpa dicari lebih dulu; test terkait harus gagal.
+  - Menjalankan skrip ke proyek sungguhan menunggu persetujuan pemilik repo di spec `gcp-deployment` (10.9).
+  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.10_
 
 ## D. Repository lanjutan dan revalidasi
 

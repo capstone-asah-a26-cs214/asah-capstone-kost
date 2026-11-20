@@ -207,8 +207,8 @@ Acceptance criteria:
 - **8.6** WHEN aksi keluar dijalankan, THE `kost-web` SHALL mencabut token pengguna, menghapus cookie `__session`, dan mengalihkan ke `/pengelola/masuk`.
 - **8.7** IF cookie yang dibuat sebelum aksi keluar dipakai lagi, THEN THE `kost-web` SHALL menolaknya.
 - **8.8** THE halaman, aksi panel, dan route handler pengelola SHALL memeriksa sesi lewat satu fungsi `getSession`, yang memverifikasi cookie, memeriksa pencabutan, dan memeriksa claim `admin`, dan yang membedakan tiga hasil: sesi sah, tanpa sesi yang sah, dan sesi tidak bisa diperiksa. Sesi tidak bisa diperiksa juga berarti Firebase Authentication tidak menjawab dalam 10 detik **[turunan]** (Perubahan 19 November 2026).
-- **8.9** IF sesi tidak bisa diperiksa saat halaman panel diminta, THEN THE `kost-web` SHALL menjawab dengan status 503 dan halaman gagal berisi pesan untuk mencoba lagi, tanpa membaca data pengelola, tanpa mengalihkan ke `/pengelola/masuk`, dan tanpa menghapus cookie. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. (Keputusan 7)
-- **8.10** WHEN permintaan ke `/pengelola/...` selain `/pengelola/masuk` tiba tanpa cookie `__session`, THE `proxy.ts` SHALL mengalihkannya ke `/pengelola/masuk`.
+- **8.9** IF sesi tidak bisa diperiksa saat halaman panel diminta, THEN THE `kost-web` SHALL menampilkan halaman gagal berisi pesan untuk mencoba lagi, tanpa membaca atau merender data panel apa pun (termasuk nama atau email pengelola), tanpa mengalihkan ke `/pengelola/masuk`, dan tanpa menghapus cookie. Halaman itu dikirim dengan status 200 dan `noindex`, bukan 503: dengan Cache Components, shell dan header sudah terkirim dengan 200 sebelum pemeriksaan sesi berjalan (dokumentasi Next.js 16.4.6, `streaming.md`, "The HTTP contract"). Aksi panel dan route handler tetap menjawab `SERVICE_UNAVAILABLE` (9.15, 9.16). (Keputusan 7; status 200: pemilik repo, 20 November 2026)
+- **8.10** WHEN permintaan GET atau HEAD ke `/pengelola/...` selain `/pengelola/masuk` tiba tanpa cookie `__session`, THE `proxy.ts` SHALL mengalihkannya ke `/pengelola/masuk`. Permintaan dengan metode lain, yaitu Server Action, diteruskan ke `adminAction()`, yang menolaknya dengan `UNAUTHENTICATED` dalam bentuk hasil aksi; pengalihan 307 akan mengirim ulang POST itu ke halaman masuk **[turunan]**.
 - **8.11** THE `proxy.ts` SHALL tidak dipasang pada path `/api/...`, dan pemeriksaan di `proxy.ts` SHALL tidak menggantikan pemeriksaan 8.5.
 - **8.12** **[layar: `admin-auth`]** IF email atau kata sandi salah, THEN THE form masuk SHALL menampilkan pesan gagal yang jelas, dan tidak ada cookie yang terpasang.
 - **8.13** **[layar: `admin-auth`]** THE form masuk SHALL menyimpan status login Firebase hanya di memori dan membuangnya setelah cookie terpasang.
@@ -217,6 +217,7 @@ Acceptance criteria:
 - **8.16** IF Firebase Authentication tidak terjangkau, atau tidak menjawab dalam 10 detik, saat aksi tukar token dijalankan, THEN THE `kost-web` SHALL mengembalikan hasil gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan pesan untuk mencoba lagi, dan tidak memasang cookie. **[turunan]**
 - **8.17** IF pencabutan token saat aksi keluar gagal atau tidak menjawab dalam 10 detik, atau Firebase Authentication tidak bisa memeriksa sesi saat aksi keluar dijalankan, THEN THE `kost-web` SHALL tetap menghapus cookie `__session`, mencatat kegagalan itu di log tanpa data pribadi, dan mengalihkan ke `/pengelola/masuk?keluar=perangkat-ini` supaya pengelola diberi tahu bahwa keluar berhasil di perangkat ini. Bila sesi tidak bisa diperiksa, tidak ada token yang dicabut. Bila sesi terbukti tidak sah, aksi keluar berperilaku seperti 9.3 sampai 9.5. (Pemilik repo, 19 November 2026)
 - **8.18** WHEN halaman `/pengelola/masuk` diminta dengan parameter `keluar`, THE `kost-web` SHALL menampilkan teks tetap milik aplikasi hanya bila nilainya persis `perangkat-ini`, SHALL mengabaikan nilai lain, dan SHALL tidak pernah menampilkan isi parameter itu. Halamannya milik spec `admin-auth`; fungsi yang membaca parameter dan test-nya ada di spec ini. (Pemilik repo, 19 November 2026)
+- **8.19** THE halaman panel, termasuk halaman gagal pada 8.9, SHALL dikirim dengan header `Cache-Control` yang memuat `no-store`, supaya halaman berisi data maupun halaman gagal tidak disimpan browser atau perantara. (Pemilik repo, 20 November 2026)
 
 ## Requirement 9 — `adminAction()` dan `requireAdminRequest()`
 
@@ -252,15 +253,16 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **10.1** WHEN `npm run create-admin` dijalankan dan email yang diketik belum punya akun, THE skrip SHALL membuat akun tanpa kata sandi, memasang claim `admin`, dan mencetak tautan atur kata sandi ke terminal. **[turunan]**
-- **10.2** WHEN email yang diketik sudah punya akun, THE skrip SHALL memasang claim `admin` pada akun itu tanpa membuat akun kedua.
-- **10.3** THE skrip SHALL menerima email hanya lewat ketikan saat berjalan, tidak lewat argumen perintah. **[turunan]**
-- **10.4** THE skrip SHALL tidak menulis email, kata sandi, atau tautan ke berkas atau log.
-- **10.5** WHEN skrip dijalankan, THE skrip SHALL menampilkan proyek yang dituju dan meminta konfirmasi sebelum menulis.
+- **10.1** WHEN `npm run create-admin` dijalankan dan email yang diketik belum punya akun, THE skrip SHALL membuat akun tanpa kata sandi, memasang claim `admin`, dan meminta Firebase Authentication mengirim email atur kata sandi ke alamat itu. (Email, bukan tautan di terminal: pemilik repo, 20 November 2026)
+- **10.2** WHEN email yang diketik sudah punya akun, THE skrip SHALL memasang claim `admin` pada akun itu tanpa membuat akun kedua, dengan claim lain dipertahankan. Email atur kata sandi dikirim hanya bila akun itu belum punya kata sandi **[turunan]**.
+- **10.3** THE skrip SHALL menerima email hanya lewat ketikan saat berjalan, dan SHALL tidak menerima argumen perintah apa pun, termasuk email atau kata sandi. IF ada argumen, THEN THE skrip SHALL berhenti tanpa mengubah apa pun dan tanpa mencetak isi argumen itu. **[turunan]**
+- **10.4** THE skrip SHALL tidak pernah mencetak kata sandi, token, kode, atau tautan atur kata sandi, dan SHALL tidak menulis email ke berkas atau log. (Pemilik repo, 20 November 2026)
+- **10.5** WHEN skrip dijalankan, THE skrip SHALL menampilkan proyek yang dituju sebelum menulis, lalu meminta konfirmasi dengan mengetik "ya", seperti skrip kamar contoh.
 - **10.6** IF konfirmasi ditolak atau email tidak berformat sah, THEN THE skrip SHALL berhenti tanpa mengubah apa pun.
-- **10.7** WHILE variabel emulator terpasang, THE skrip SHALL menulis ke emulator dan menyatakannya di layar.
+- **10.7** WHILE variabel emulator Authentication terpasang, THE skrip SHALL menulis ke emulator dan menyatakannya di layar. IF variabel itu terpasang dengan proyek yang tidak berawalan `demo-`, THEN THE skrip SHALL berhenti tanpa mengubah apa pun. **[turunan]**
 - **10.8** THE `kost-web` SHALL tidak menyediakan halaman, aksi, atau route yang membuat akun atau memasang claim `admin`.
-- **10.9** **[nyata]** WHEN skrip dijalankan terhadap proyek sungguhan dengan kredensial Google milik pemilik proyek, THE akun yang dibuat SHALL bisa mengatur kata sandi lewat tautan itu lalu masuk di `/pengelola/masuk`, tanpa berkas kunci service account.
+- **10.9** **[nyata]** WHEN skrip dijalankan terhadap proyek sungguhan dengan kredensial Google milik pemilik proyek, THE akun yang dibuat SHALL menerima email atur kata sandi, bisa mengatur kata sandi lewat email itu, lalu masuk di `/pengelola/masuk`, tanpa berkas kunci service account. Dijalankan setelah disetujui pemilik repo di spec `gcp-deployment`.
+- **10.10** IF Firebase Authentication tidak terjangkau, tidak menjawab dalam 10 detik, atau menolak pengiriman email, THEN THE skrip SHALL berhenti dengan pesan yang menyebut langkah mana yang sudah selesai, tanpa mencetak token atau tautan. Skrip boleh dijalankan ulang: akun tidak digandakan dan email dikirim lagi selama akun belum punya kata sandi. **[turunan]**
 
 ## Requirement 11 — Unggah foto
 
@@ -530,9 +532,9 @@ Requirement ke design dan sumber lain:
 | 5 | Data Models: Ringkasan koleksi, Security rules, Yang sengaja tidak ada | `CLAUDE.md` bagian 8 |
 | 6 | Data Models: `rooms/{code}`, Penjaga data | `CLAUDE.md` bagian 7 dan 8; Project Plan B dan F |
 | 7 | Data Models: Cara baca, Bentuk publik kamar; Components: Peta halaman; T15 | `CLAUDE.md` bagian 7; Project Plan B dan F |
-| 8 | Components: Alur login pengelola; T16, T22, T24, T25, T26, T27 | Project Plan B dan F |
+| 8 | Components: Alur login pengelola, `proxy.ts`, Halaman panel; T16, T22, T24, T25, T26, T27, T29 | Project Plan B dan F |
 | 9 | Components: `adminAction()`; T2, T22, T23, T25, T28 | `CLAUDE.md` bagian 7; kontrak 1.3 |
-| 10 | Components: Skrip akun pengelola; T10 | `CLAUDE.md` bagian 11 |
+| 10 | Components: Skrip akun pengelola; T10, T30, T31 | `CLAUDE.md` bagian 11 |
 | 11 | Components: Unggah foto; Data Models: Foto; T3 | Kontrak 3.1; `CLAUDE.md` bagian 7 |
 | 12 | Components: Route `/foto/...`; T4 | Kontrak 2.5 |
 | 13 | Components: Chat: batas dan pemanasan; T5, T6 | Kontrak 2.2 dan 1.5 |
@@ -551,7 +553,7 @@ Sifat di `design.md` bagian "Correctness Properties" ke kriteria:
 | Sifat | Kriteria |
 | --- | --- |
 | P1 Batas server | 1.3, 1.4, 1.5, 1.6, 1.7, 1.12 |
-| P2 Akses pengelola | 8.5, 8.9, 9.3, 9.4, 9.5, 9.10, 9.11, 9.13, 9.14, 9.15, 9.16, 9.17 |
+| P2 Akses pengelola | 8.5, 8.9, 8.10, 8.19, 9.3, 9.4, 9.5, 9.10, 9.11, 9.13, 9.14, 9.15, 9.16, 9.17 |
 | P3 Pembacaan publik | 7.1, 7.2, 7.3, 7.12 |
 | P4 Keunikan kode | 6.2, 6.4, 6.5, 6.22 |
 | P5 Validasi sebelum tulis | 6.7, 6.9, 6.10, 6.19, 11.5, 11.6 |
@@ -607,7 +609,7 @@ Rincian yang saya turunkan dari keputusan itu. Semuanya asumsi sampai dikonfirma
 - **Isi daftar izin bentuk publik** (7.2, keputusan 5). Daftar field-nya saya susun di `design.md` bagian "Bentuk publik kamar" (T15). Layar katalog belum dirancang, jadi daftar itu bisa bertambah lewat perubahan design.
 - **Angka batas waktu** (14.16, keputusan 12). Angka 10 dan 15 detik belum diukur (T14).
 - **Sesi tidak bisa diperiksa di tempat lain.** Keputusan 7 hanya menyebut pemeriksaan sesi pengelola. Saya menambahkan tiga perilaku (T16): aksi tukar token gagal dengan `SERVICE_UNAVAILABLE` (8.16); route foto menjawab 404 untuk kamar yang bukan kamar publik, supaya "tidak ada" dan "tidak boleh" tetap tidak bisa dibedakan (12.9); route klik tidak menghitung klik (15.15).
-- **Status 503 untuk halaman** (8.9). Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. Untuk aksi panel dan route handler, kode `SERVICE_UNAVAILABLE` tidak bergantung pada hal itu.
+- **Status 503 untuk halaman** (8.9). Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. Untuk aksi panel dan route handler, kode `SERVICE_UNAVAILABLE` tidak bergantung pada hal itu. Diganti 20 November 2026: halaman tidak bisa mengirim 503 dengan Cache Components, jadi halaman gagal dikirim dengan status 200 ("Perubahan 20 November 2026").
 - **Akibat keputusan 7 untuk aksi keluar.** Aksi keluar dibungkus `adminAction()`, jadi selama Firebase Authentication tidak terjangkau pengelola tidak bisa keluar (9.15).
 
 ## Perubahan 17 November 2026
@@ -682,6 +684,15 @@ Keputusan kedua pada hari yang sama, atas laporan task 28 sampai 30. Diterapkan 
 | Tiga rincian turunan | Diterima: pengalihan dari `handler`, batas masukan aksi tukar token, dan perintah test penjaga. | 8.2, 9.10, 9.18 |
 | Pengalihan dari `handler` aksi yang mengubah data | Test penjaga diperluas: aksi yang mengubah data lalu mengalihkan dari `handler` membuat test gagal, dibuktikan dengan percobaan negatif. Saya menerapkannya sebagai "hanya aksi keluar yang boleh mengalihkan", karena perubahan data tidak bisa dikenali secara statis untuk semua aksi. Aksi baru yang perlu mengalihkan menunggu keputusan pemilik repo. | 9.11 |
 | Aksi tanpa masukan | Bisa dipanggil tanpa argumen, misalnya `signOut()`; aksi yang butuh masukan tetap mewajibkan argumen; ada pemeriksaan tipe yang gagal bila aturan ini rusak. | 9.19 |
+
+Keputusan ketiga pada hari yang sama, sebelum task 31 sampai 33. Diterapkan di berkas ini, di `design.md` (T10, T29 sampai T31), dan di `docs/keputusan.md`.
+
+| Hal | Keputusan pemilik repo | Kriteria |
+| --- | --- | --- |
+| Status halaman panel saat sesi tidak bisa diperiksa | Halaman gagal dikirim dengan status 200, bukan 503. Dokumentasi Next.js 16.4.6 (`streaming.md`, "The HTTP contract") menyebut bahwa dengan Cache Components shell dan header terkirim dengan 200 sebelum pemeriksaan saat request berjalan, dan hanya `proxy.ts` yang bisa mengatur status sebelum render. Task 18 sudah melihat hal yang sama: `notFound()` sampai di browser sebagai 200. Syaratnya: halaman gagal tidak merender data panel apa pun, termasuk nama atau email pengelola. | 8.9 |
+| Cache halaman panel | Halaman panel, termasuk halaman gagal, dikirim dengan `Cache-Control` `no-store`, dan Playwright memeriksanya. | 8.19 |
+| Tautan atur kata sandi | Skrip `create-admin` meminta Firebase mengirim email atur kata sandi. Tautan berisi kode sekali pakai, jadi skrip tidak pernah mencetaknya, begitu pula kata sandi dan token. | 10.1, 10.4, 10.9 |
+| Pola skrip `create-admin` | Mengikuti skrip kamar contoh: tujuan dicetak sebelum menulis, konfirmasi diketik, tidak menerima kata sandi lewat argumen. Diuji di emulator saja; menjalankannya ke proyek sungguhan menunggu persetujuan pemilik repo di spec `gcp-deployment`. | 10.3, 10.5, 10.7, 10.9 |
 
 ## Belum bisa diuji di emulator
 

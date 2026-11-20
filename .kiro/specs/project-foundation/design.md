@@ -400,8 +400,16 @@ Rincian:
 - **Penukaran.** Server memverifikasi ID token, menolak token yang login-nya lebih dari 5 menit lalu, dan menolak akun tanpa claim `admin`. Akun tanpa claim tidak pernah mendapat cookie.
 - **Cookie.** Nama `__session`, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, masa berlaku 7 hari. Cookie dibuat dan ditandatangani Firebase, jadi tidak ada rahasia sesi yang harus disimpan.
 - **Pemeriksaan.** `getSession` memverifikasi cookie, memeriksa pencabutan, dan memeriksa claim `admin`. Halaman memakainya lewat `requireAdmin()`, Server Action lewat `adminAction()`, dan route handler lewat `requireAdminRequest()`. Pemeriksaan di layout atau di `proxy.ts` tidak dianggap cukup.
-- **Sesi tidak bisa diperiksa.** Bila Firebase Authentication tidak terjangkau atau tidak menjawab dalam 10 detik (T22), `getSession` tidak menganggap permintaan itu tanpa sesi. Halaman panel menampilkan halaman gagal dengan status 503 dan pesan untuk mencoba lagi, tanpa mengalihkan ke `/pengelola/masuk` dan tanpa menghapus cookie. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. Aksi tukar token gagal dengan `SERVICE_UNAVAILABLE` tanpa memasang cookie **[turunan]**.
-- **`proxy.ts`.** Hanya mengalihkan permintaan ke `/pengelola/...` yang tidak membawa cookie. Ini kenyamanan, bukan pengaman.
+- **Sesi tidak bisa diperiksa.** Bila Firebase Authentication tidak terjangkau atau tidak menjawab dalam 10 detik (T22), `getSession` tidak menganggap permintaan itu tanpa sesi. Halaman panel menampilkan halaman gagal dengan pesan untuk mencoba lagi, tanpa data panel apa pun, tanpa mengalihkan ke `/pengelola/masuk`, dan tanpa menghapus cookie. Aksi tukar token gagal dengan `SERVICE_UNAVAILABLE` tanpa memasang cookie **[turunan]**.
+- **Status halaman gagal: 200, bukan 503.** Dengan Cache Components, Next.js mengirim shell yang sudah di-prerender beserta header dan status 200 sebelum pemeriksaan saat request berjalan. Status itu tidak bisa diubah lagi. Hanya `proxy.ts` yang bisa mengatur status sebelum render. Rujukannya dokumentasi Next.js 16.4.6 di `web/node_modules/next/dist/docs/01-app/02-guides/streaming.md`, bagian "The HTTP contract", termasuk catatan "Good to know" tentang Cache Components. Task 18 melihat hal yang sama: `notFound()` sampai di browser sebagai 200 dengan `noindex`. Karena itu halaman gagal dikirim dengan 200 dan `noindex` (pemilik repo, 20 November 2026). Hal yang sama berlaku untuk `redirect()` dari halaman: karena terjadi sesudah streaming dimulai, pengalihannya terjadi di browser, bukan lewat header HTTP.
+- **Cache halaman panel.** Halaman panel, termasuk halaman gagal, dikirim dengan `Cache-Control` yang memuat `no-store` (8.19). Halaman dinamis mendapat `private, no-cache, no-store, max-age=0, must-revalidate` dari Next.js (`cdn-caching.md`, "Cache-Control headers"); Playwright memeriksanya di task 32.
+- **`proxy.ts`.** Hanya mengalihkan permintaan GET dan HEAD ke `/pengelola/...` yang tidak membawa cookie `__session`, selain `/pengelola/masuk` dan turunannya (T29). Matcher-nya `/pengelola/:path*`, jadi `/api/...` dan halaman publik tidak tersentuh. Isi cookie tidak diperiksa dan tidak ada panggilan ke Firebase. Ini kenyamanan, bukan pengaman: cookie palsu lolos `proxy.ts` lalu ditolak `requireAdmin()`.
+- **Halaman panel.** Setiap `page.tsx` di bawah `web/app/pengelola/(panel)/` memakai komponen server `AdminGate` (`web/components/panel/admin-gate.tsx`) di dalam `<Suspense>`. `AdminGate` memanggil `requireAdmin()` sebelum isi halaman dirender:
+  - tanpa sesi sah, `requireAdmin()` mengalihkan;
+  - bila sesi tidak bisa diperiksa, `AdminGate` hanya merender pesan tetap untuk mencoba lagi;
+  - error lain diteruskan ke `error.tsx`.
+
+  Isi halaman diberikan sebagai fungsi yang menerima sesi, jadi isi tidak dirender tanpa sesi sah. Layout `(panel)` hanya memasang `noindex` dan tidak memeriksa sesi. Ada test yang gagal bila sebuah `page.tsx` panel tidak memakai `AdminGate`.
 - **Keluar.** Server mencabut token pengguna dan menghapus cookie. Pencabutan mengakhiri semua sesi akun itu, bukan hanya sesi di perangkat ini. Bila pencabutan gagal atau melewati batas waktu, cookie tetap dihapus, kegagalannya dicatat di log tanpa data pribadi, dan pengelola diberi tahu bahwa keluar berhasil di perangkat ini (T24). Bila Authentication bahkan tidak bisa memeriksa sesi, cookie juga dihapus tanpa pencabutan (T25). Pesannya dibawa parameter `keluar=perangkat-ini` (T26). Sesi di perangkat lain baru berakhir bila keluar diulang saat Authentication terjangkau, atau saat cookie-nya kedaluwarsa.
 - **Pendaftaran.** Pendaftaran akun dari klien dimatikan di pengaturan proyek **[belum terverifikasi]** caranya. Walaupun begitu, pengaman yang sebenarnya adalah claim `admin`.
 
@@ -411,12 +419,16 @@ Semua skrip di `web/scripts` dijalankan dengan `tsx` (devDependency versi persis
 
 Akun pengelola dibuat dan diberi claim `admin` lewat skrip Admin SDK, bukan lewat aplikasi dan bukan lewat konsol.
 
-- Perintah: `npm run create-admin` di folder `web`, dijalankan pemilik proyek dengan kredensial Google miliknya sendiri.
-- Email diketik saat skrip berjalan **[turunan]**. Email tidak diterima lewat argumen perintah, supaya tidak tersimpan di riwayat shell.
-- Skrip membuat akun tanpa kata sandi bila belum ada, memasang claim `admin`, lalu mencetak tautan untuk mengatur kata sandi ke terminal **[turunan]**. Pengelola mengatur kata sandinya sendiri.
-- Menjalankan skrip dua kali untuk email yang sama tidak membuat akun kedua.
-- Skrip tidak menulis email, kata sandi, atau tautan ke berkas atau log.
-- Skrip menampilkan proyek yang dituju dan meminta konfirmasi sebelum menulis. Bila variabel emulator terpasang, skrip menulis ke emulator dan menyatakannya di layar.
+- Perintah: `npm run create-admin` di folder `web`, dijalankan pemilik proyek dengan kredensial Google miliknya sendiri. Pola dan pesannya mengikuti skrip kamar contoh (`seed-sample-room.ts`).
+- Skrip tidak menerima argumen apa pun. Argumen membuat skrip berhenti tanpa mengubah apa pun dan tanpa mencetak isinya, supaya email atau kata sandi tidak tersimpan di riwayat shell **[turunan]**.
+- Tujuan dicetak lebih dulu. Bila `FIREBASE_AUTH_EMULATOR_HOST` terpasang, proyek harus berawalan `demo-` dan skrip menyatakan bahwa ia menulis ke emulator. Bila tidak, skrip menyatakan bahwa ia menulis ke proyek Firebase sungguhan dan menyebut ID proyeknya.
+- Email diketik saat skrip berjalan **[turunan]**, dibersihkan dari spasi, dijadikan huruf kecil, lalu divalidasi **[turunan]**. Email tidak sah membuat skrip berhenti tanpa mengulang isinya.
+- Skrip meminta konfirmasi dengan mengetik "ya". Sebelum jawaban itu, tidak ada panggilan ke Firebase Authentication.
+- Skrip membuat akun tanpa kata sandi bila belum ada, lalu memasang claim `admin` dengan claim lain dipertahankan (T30).
+- Bila akun belum punya kata sandi, skrip meminta Firebase Authentication mengirim email atur kata sandi ke alamat itu, lewat `accounts:sendOobCode` (`PASSWORD_RESET`) dengan `FIREBASE_WEB_API_KEY` (T31). Pengelola mengatur kata sandinya sendiri lewat email itu. Akun yang sudah punya kata sandi hanya mendapat claim (T30). (Pemilik repo, 20 November 2026)
+- Skrip tidak pernah mencetak kata sandi, token, kode, tautan, email, atau uid, dan tidak menulis apa pun ke berkas.
+- Menjalankan skrip dua kali untuk email yang sama tidak membuat akun kedua. Bila pengiriman email gagal, skrip menyebut bahwa akun dan claim sudah ada, dan menjalankannya lagi akan mengirim email lagi.
+- Diuji di emulator saja. Menjalankannya ke proyek sungguhan menunggu persetujuan pemilik repo di spec `gcp-deployment` (10.9).
 
 ### Unggah foto
 
@@ -711,7 +723,7 @@ Sifat berikut harus benar untuk semua masukan dan keadaan data, bukan hanya untu
 | Input tidak sah | Aksi itu saja | Hasil gagal dengan daftar kolom yang harus diperbaiki. |
 | Kode kamar sudah dipakai | Aksi buat kamar | `DUPLICATE_ROOM_CODE` dengan pesan yang menyebut kodenya. Kamar yang sudah ada tidak berubah. |
 | Tanpa sesi sah atau tanpa claim admin | Halaman, aksi, atau route itu saja | Halaman dialihkan ke `/pengelola/masuk`; aksi mengembalikan `UNAUTHENTICATED`; route menjawab 401. Tidak ada data yang berubah. |
-| Firebase Authentication tidak terjangkau saat sesi diperiksa | Halaman, aksi, dan route pengelola | Halaman menampilkan halaman gagal dengan status 503 dan pesan coba lagi, tanpa pengalihan ke `/pengelola/masuk`; aksi mengembalikan `SERVICE_UNAVAILABLE`; route menjawab 503. Cookie tidak dihapus dan tidak ada data yang berubah. Katalog tidak terdampak. |
+| Firebase Authentication tidak terjangkau saat sesi diperiksa | Halaman, aksi, dan route pengelola | Halaman menampilkan halaman gagal berisi pesan coba lagi, tanpa data panel dan tanpa pengalihan ke `/pengelola/masuk`, dengan status 200, karena 503 tidak bisa dikirim dari halaman dengan Cache Components (bagian "Alur login pengelola"); aksi mengembalikan `SERVICE_UNAVAILABLE`; route menjawab 503. Cookie tidak dihapus dan tidak ada data yang berubah. Katalog tidak terdampak. |
 | Kode kamar tidak dikenal, draf, atau tidak aktif | Halaman itu saja | Halaman tidak ditemukan, dengan tautan kembali ke katalog. |
 | Variabel wajib kosong, atau variabel emulator terpasang di Cloud Run | Seluruh `kost-web` | Proses menolak mulai dengan pesan yang menyebut nama variabelnya. |
 | `GEMINI_MODEL` kosong | Seluruh `kost-ml`, sehingga hanya chatbot | `kost-ml` menolak mulai dengan pesan yang menyebut nama variabelnya. Chatbot memakai jawaban cadangan. |
@@ -851,6 +863,11 @@ Saat `requirements.md`, design ini, dan `tasks.md` disetujui pada hari yang sama
   - hanya aksi keluar yang boleh mengalihkan dari `handler`, dijaga test penjaga (9.11, bagian `adminAction()`);
   - aksi tanpa masukan bisa dipanggil tanpa argumen, dijaga pemeriksaan tipe (9.19);
   - ID proyek adalah pengenal, bukan rahasia, dan boleh muncul di dokumen repo ini (`docs/keputusan.md`).
+- Sebelum task 31 sampai 33:
+  - halaman panel yang sesinya tidak bisa diperiksa dikirim dengan status 200, karena 503 tidak tercapai dengan Cache Components, dengan syarat tanpa data panel apa pun (8.9);
+  - halaman panel, termasuk halaman gagal, dikirim dengan `Cache-Control` `no-store` (8.19);
+  - `create-admin` meminta Firebase mengirim email atur kata sandi dan tidak pernah mencetak tautan, kata sandi, atau token (10.1, 10.4, T10).
+  - Rincian T29 sampai T31 adalah turunan saya.
 
 ### Keputusan atas selisih dari requirements, 16 November 2026
 
@@ -864,7 +881,7 @@ Lima belas rincian yang belum ada di design ini diajukan saat `requirements.md` 
 | 4 | Body `GET /health` milik `kost-web` | Datar, sebagai pengecualian dari bentuk `{ "data": ... }`. |
 | 5 | Field khusus pengelola | Daftar izin: hanya field yang ditampilkan katalog, ditambah penanda simulasi. |
 | 6 | Kamar draf di ringkasan dashboard | Semua kamar aktif dihitung, termasuk draf; jumlah draf menjadi angka terpisah. |
-| 7 | Firebase Authentication tidak terjangkau saat sesi diperiksa | Ditolak dengan 503 dan pesan coba lagi; tidak diarahkan ke halaman masuk. |
+| 7 | Firebase Authentication tidak terjangkau saat sesi diperiksa | Ditolak dengan 503 dan pesan coba lagi; tidak diarahkan ke halaman masuk. Untuk halaman, statusnya 200 (pemilik repo, 20 November 2026). |
 | 8 | Header `Origin` kosong pada route pengelola | Ditolak 403. |
 | 9 | Pola ID cookie `visitor` | UUID versi 4. |
 | 10 | Kedua batas chat tercapai bersamaan | Batas harian semua pengunjung didahulukan. |
@@ -912,7 +929,7 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T7 | Pemanasan | `POST /api/chat/warmup` memanggil `GET /health` milik `kost-ml`; selalu 204 |
 | T8 | Klik WhatsApp | `POST /api/whatsapp-clicks` lewat `navigator.sendBeacon`; selalu 204; klik berulang dihitung semua; satu dokumen per hari |
 | T9 | "Paling banyak ditanyakan" | Tiga kamar teratas dengan minimal satu klik; jumlah klik ditampilkan; nilai sama berbagi peringkat; bila seri melewati tiga kamar, daftar dipotong menurut kode (aturan seri sudah diputuskan pemilik repo) |
-| T10 | Skrip akun pengelola | `npm run create-admin`; email diketik saat berjalan; akun tanpa kata sandi; tautan atur kata sandi dicetak ke terminal |
+| T10 | Skrip akun pengelola | `npm run create-admin`; email diketik saat berjalan; akun tanpa kata sandi; email atur kata sandi dikirim Firebase, tanpa tautan di terminal (diubah pemilik repo, 20 November 2026) |
 | T11 | Ekspor OpenAPI | `python -m app.export_openapi`; test membandingkan berkas dengan skema aplikasi |
 | T12 | Uji nyata | Task pertama setelah kerangka. Ditetapkan pemilik repo pada 17 November 2026; menggantikan letak "penutup `tasks.md`" yang dulu saya turunkan |
 | T13 | Spec 6 | Slug tetap `popular-rooms`; isinya "Paling banyak ditanyakan" |
@@ -931,6 +948,9 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T26 | Pesan keluar di halaman masuk | Parameter `keluar`, satu-satunya nilai yang dikenali `perangkat-ini`. `signOutNoticeFor()` di `web/lib/sign-out-notice.ts` mengembalikan teks tetap milik aplikasi untuk nilai itu dan `null` untuk nilai lain, termasuk beda huruf, spasi, dan parameter ganda. Halaman masuk (spec `admin-auth`) hanya menampilkan hasil fungsi itu. Ditetapkan pemilik repo pada 19 November 2026; nama fungsi turunan |
 | T27 | Aksi tukar token | `exchangeIdToken(idToken)` di `web/app/pengelola/masuk/actions.ts`. Masukan divalidasi Zod: string 1 sampai 8.192 karakter. Bila gagal, hasilnya `UNAUTHENTICATED` seperti token tidak sah, tanpa menghubungi Authentication. Penolakan dikembalikan dalam bentuk hasil `adminAction()` (`ok: false`). Bila berhasil, cookie dipasang lewat `cookies().set`, lalu `redirect("/pengelola")` di luar `try`. Diterima pemilik repo, 20 November 2026 |
 | T28 | Pengalihan dari `handler` | `adminAction()` memanggil `unstable_rethrow` dari `next/navigation` di awal `catch`, sehingga `redirect()` dari `handler` diteruskan ke Next.js. `revalidate` tidak dipanggil bila `handler` mengalihkan, jadi aksi yang mengubah data tidak boleh mengalihkan dari `handler`; test penjaga menegakkannya. Diterima pemilik repo, 20 November 2026 |
+| T29 | Metode yang dialihkan `proxy.ts` | Hanya GET dan HEAD. POST tanpa cookie, yaitu Server Action, diteruskan ke `adminAction()`, yang menjawab `UNAUTHENTICATED` dalam bentuk hasil aksi. Pengalihan 307 akan mengirim ulang POST itu ke halaman masuk. Cookie yang ada tetapi kosong dianggap tidak ada |
+| T30 | Akun yang sudah ada di `create-admin` | Claim lain dipertahankan dan `admin: true` ditambahkan. Email atur kata sandi hanya dikirim bila akun belum punya penyedia `password`, supaya kata sandi yang sudah ada tidak diganggu dan jalan ulang setelah pengiriman gagal tetap mengirim email. Email dijadikan huruf kecil sebelum dicari |
+| T31 | Pengiriman email atur kata sandi | `POST accounts:sendOobCode` Identity Toolkit dengan `requestType: PASSWORD_RESET` dan `FIREBASE_WEB_API_KEY`, ke emulator bila `FIREBASE_AUTH_EMULATOR_HOST` terpasang. Batas waktu 10 detik, sama dengan T22. Template dan pengirim email adalah bawaan Firebase; di proyek sungguhan belum dicoba (10.9) |
 
 ### Dipertahankan dari design lama
 
@@ -1025,7 +1045,7 @@ Operasi:
 - **Cold start `kost-ml`.** Pemanasan mengurangi risikonya, tetapi pesan yang dikirim segera setelah widget dibuka masih bisa mendapat jawaban cadangan.
 - **Audience ID token** harus URL `run.app`; domain kustom tidak didukung. Ingress `internal` butuh jalur VPC, jadi `kost-ml` memakai ingress terbuka dengan IAM.
 - **Peran IAM untuk Firebase Authentication** dan kode status penolakan Cloud Run **[belum terverifikasi]**.
-- **Firebase Authentication tidak terjangkau.** Halaman, aksi, dan route pengelola berhenti melayani sampai layanan itu pulih. Aksi keluar tetap menghapus cookie di perangkat itu, tetapi tidak bisa mencabut token, jadi sesi di perangkat lain tetap berlaku sampai keluar diulang atau cookie-nya kedaluwarsa (T25). Katalog tidak terdampak. Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**.
+- **Firebase Authentication tidak terjangkau.** Halaman, aksi, dan route pengelola berhenti melayani sampai layanan itu pulih. Aksi keluar tetap menghapus cookie di perangkat itu, tetapi tidak bisa mencabut token, jadi sesi di perangkat lain tetap berlaku sampai keluar diulang atau cookie-nya kedaluwarsa (T25). Katalog tidak terdampak. Halaman gagal dikirim dengan status 200, bukan 503, karena dengan Cache Components status sudah terkirim sebelum pemeriksaan sesi (`streaming.md`, "The HTTP contract"); pemantau yang hanya melihat status HTTP tidak akan melihat kegagalan ini di halaman, hanya di aksi dan route.
 - **Batas waktu belum diukur.** Nilai bawaan 15 dan 10 detik dipilih tanpa pengukuran. Bila cold start `kost-ml` lebih lama dari itu, pesan pertama mendapat jawaban cadangan.
 - **Lokasi Firestore** tidak bisa diubah setelah database dibuat. Ditetapkan pemilik repo pada 17 November 2026: `asia-southeast2`. Database dibuat pemilik repo sebelum uji nyata setelah kerangka.
 - **Build standalone di Windows** bisa butuh Developer Mode karena symlink. Build untuk deploy dilakukan Cloud Build, bukan di laptop.
