@@ -681,7 +681,7 @@ Kriteria **[layar]**, dikerjakan dan diuji spec pemiliknya:
 
 | Spec | Kriteria |
 | --- | --- |
-| `admin-auth` | 8.12, 8.13, 21.8; juga separuh 2.8 (lihat task 57) |
+| `admin-auth` | 8.12, 8.13, 10.11, 21.8; juga separuh 2.8 (lihat task 57) |
 | `room-management` | 11.18, 11.19, 11.20, 21.8 |
 | `public-catalog` | 7.9, 15.12, 15.13, 15.14, 18.10, 21.8 |
 | `room-dashboard` | 7.9, 7.11 |

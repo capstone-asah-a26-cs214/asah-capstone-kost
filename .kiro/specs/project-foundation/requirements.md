@@ -263,6 +263,7 @@ Acceptance criteria:
 - **10.8** THE `kost-web` SHALL tidak menyediakan halaman, aksi, atau route yang membuat akun atau memasang claim `admin`.
 - **10.9** **[nyata]** WHEN skrip dijalankan terhadap proyek sungguhan dengan kredensial Google milik pemilik proyek, THE akun yang dibuat SHALL menerima email atur kata sandi, bisa mengatur kata sandi lewat email itu, lalu masuk di `/pengelola/masuk`, tanpa berkas kunci service account. Dijalankan setelah disetujui pemilik repo di spec `gcp-deployment`.
 - **10.10** IF Firebase Authentication tidak terjangkau, tidak menjawab dalam 10 detik, atau menolak pengiriman email, THEN THE skrip SHALL berhenti dengan pesan yang menyebut langkah mana yang sudah selesai, tanpa mencetak token atau tautan. Skrip boleh dijalankan ulang: akun tidak digandakan dan email dikirim lagi selama akun belum punya kata sandi. **[turunan]**
+- **10.11** **[layar: `admin-auth`]** WHEN pengelola memilih "lupa kata sandi" di `/pengelola/masuk` dan mengetik emailnya, THE halaman masuk SHALL meminta Firebase Authentication mengirim email atur ulang kata sandi. Fitur ini wajib, karena `create-admin` tidak mengirim ulang email ke akun yang sudah punya kata sandi (10.2). (Pemilik repo, 20 November 2026)
 
 ## Requirement 11 — Unggah foto
 
@@ -534,7 +535,7 @@ Requirement ke design dan sumber lain:
 | 7 | Data Models: Cara baca, Bentuk publik kamar; Components: Peta halaman; T15 | `CLAUDE.md` bagian 7; Project Plan B dan F |
 | 8 | Components: Alur login pengelola, `proxy.ts`, Halaman panel; T16, T22, T24, T25, T26, T27, T29 | Project Plan B dan F |
 | 9 | Components: `adminAction()`; T2, T22, T23, T25, T28 | `CLAUDE.md` bagian 7; kontrak 1.3 |
-| 10 | Components: Skrip akun pengelola; T10, T30, T31 | `CLAUDE.md` bagian 11 |
+| 10 | Components: Skrip akun pengelola; T10, T30, T31 | `CLAUDE.md` bagian 11; 10.11 dikerjakan `admin-auth` |
 | 11 | Components: Unggah foto; Data Models: Foto; T3 | Kontrak 3.1; `CLAUDE.md` bagian 7 |
 | 12 | Components: Route `/foto/...`; T4 | Kontrak 2.5 |
 | 13 | Components: Chat: batas dan pemanasan; T5, T6 | Kontrak 2.2 dan 1.5 |
@@ -575,7 +576,7 @@ Kriteria berikut tidak menjadi syarat selesai spec ini.
 
 | Spec | Kriteria |
 | --- | --- |
-| `admin-auth` | 8.12, 8.13, 21.8 |
+| `admin-auth` | 8.12, 8.13, 10.11, 21.8 |
 | `room-management` | 6.24, 11.18, 11.19, 11.20, 21.8 |
 | `public-catalog` | 7.9, 15.12, 15.13, 15.14, 18.10, 21.8 |
 | `room-dashboard` | 7.9, 7.11 |
@@ -693,6 +694,14 @@ Keputusan ketiga pada hari yang sama, sebelum task 31 sampai 33. Diterapkan di b
 | Cache halaman panel | Halaman panel, termasuk halaman gagal, dikirim dengan `Cache-Control` `no-store`, dan Playwright memeriksanya. | 8.19 |
 | Tautan atur kata sandi | Skrip `create-admin` meminta Firebase mengirim email atur kata sandi. Tautan berisi kode sekali pakai, jadi skrip tidak pernah mencetaknya, begitu pula kata sandi dan token. | 10.1, 10.4, 10.9 |
 | Pola skrip `create-admin` | Mengikuti skrip kamar contoh: tujuan dicetak sebelum menulis, konfirmasi diketik, tidak menerima kata sandi lewat argumen. Diuji di emulator saja; menjalankannya ke proyek sungguhan menunggu persetujuan pemilik repo di spec `gcp-deployment`. | 10.3, 10.5, 10.7, 10.9 |
+
+Keputusan keempat pada hari yang sama, atas laporan task 31 sampai 33. Diterapkan di berkas ini, di `design.md` (Risks, T29 sampai T31, "Skrip akun pengelola"), dan di `docs/keputusan.md`.
+
+| Hal | Keputusan pemilik repo | Kriteria |
+| --- | --- | --- |
+| Hanya aksi keluar yang boleh mengalihkan | Diterima. Celah "pengalihan lewat modul lain" dicatat di `design.md` bagian Risks. | 9.11 |
+| Rincian T29 sampai T31 | Diterima: `proxy.ts` hanya mengalihkan GET dan HEAD, claim lain dipertahankan, email atur kata sandi hanya untuk akun tanpa kata sandi, email dijadikan huruf kecil, batas waktu kirim email 10 detik. | 8.10, 10.2, 10.10 |
+| Lupa kata sandi | Wajib di spec `admin-auth`, karena `create-admin` tidak mengirim ulang email ke akun yang sudah punya kata sandi. | 10.11 |
 
 ## Belum bisa diuji di emulator
 

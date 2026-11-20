@@ -426,6 +426,7 @@ Akun pengelola dibuat dan diberi claim `admin` lewat skrip Admin SDK, bukan lewa
 - Skrip meminta konfirmasi dengan mengetik "ya". Sebelum jawaban itu, tidak ada panggilan ke Firebase Authentication.
 - Skrip membuat akun tanpa kata sandi bila belum ada, lalu memasang claim `admin` dengan claim lain dipertahankan (T30).
 - Bila akun belum punya kata sandi, skrip meminta Firebase Authentication mengirim email atur kata sandi ke alamat itu, lewat `accounts:sendOobCode` (`PASSWORD_RESET`) dengan `FIREBASE_WEB_API_KEY` (T31). Pengelola mengatur kata sandinya sendiri lewat email itu. Akun yang sudah punya kata sandi hanya mendapat claim (T30). (Pemilik repo, 20 November 2026)
+- Karena itu pengelola yang lupa kata sandinya tidak tertolong skrip ini. Halaman masuk wajib menyediakan "lupa kata sandi", dikerjakan spec `admin-auth` (10.11; pemilik repo, 20 November 2026).
 - Skrip tidak pernah mencetak kata sandi, token, kode, tautan, email, atau uid, dan tidak menulis apa pun ke berkas.
 - Menjalankan skrip dua kali untuk email yang sama tidak membuat akun kedua. Bila pengiriman email gagal, skrip menyebut bahwa akun dan claim sudah ada, dan menjalankannya lagi akan mengirim email lagi.
 - Diuji di emulator saja. Menjalankannya ke proyek sungguhan menunggu persetujuan pemilik repo di spec `gcp-deployment` (10.9).
@@ -869,6 +870,10 @@ Saat `requirements.md`, design ini, dan `tasks.md` disetujui pada hari yang sama
   - halaman panel, termasuk halaman gagal, dikirim dengan `Cache-Control` `no-store` (8.19);
   - `create-admin` meminta Firebase mengirim email atur kata sandi dan tidak pernah mencetak tautan, kata sandi, atau token (10.1, 10.4, T10).
   - Rincian T29 sampai T31 adalah turunan saya.
+- Atas laporan task 31 sampai 33:
+  - aturan "hanya aksi keluar yang boleh mengalihkan" diterima, dan celah pengalihan lewat modul lain dicatat di Risks;
+  - T29 sampai T31 diterima;
+  - "lupa kata sandi" di halaman masuk wajib di spec `admin-auth` (10.11).
 
 ### Keputusan atas selisih dari requirements, 16 November 2026
 
@@ -949,9 +954,9 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T26 | Pesan keluar di halaman masuk | Parameter `keluar`, satu-satunya nilai yang dikenali `perangkat-ini`. `signOutNoticeFor()` di `web/lib/sign-out-notice.ts` mengembalikan teks tetap milik aplikasi untuk nilai itu dan `null` untuk nilai lain, termasuk beda huruf, spasi, dan parameter ganda. Halaman masuk (spec `admin-auth`) hanya menampilkan hasil fungsi itu. Ditetapkan pemilik repo pada 19 November 2026; nama fungsi turunan |
 | T27 | Aksi tukar token | `exchangeIdToken(idToken)` di `web/app/pengelola/masuk/actions.ts`. Masukan divalidasi Zod: string 1 sampai 8.192 karakter. Bila gagal, hasilnya `UNAUTHENTICATED` seperti token tidak sah, tanpa menghubungi Authentication. Penolakan dikembalikan dalam bentuk hasil `adminAction()` (`ok: false`). Bila berhasil, cookie dipasang lewat `cookies().set`, lalu `redirect("/pengelola")` di luar `try`. Diterima pemilik repo, 20 November 2026 |
 | T28 | Pengalihan dari `handler` | `adminAction()` memanggil `unstable_rethrow` dari `next/navigation` di awal `catch`, sehingga `redirect()` dari `handler` diteruskan ke Next.js. `revalidate` tidak dipanggil bila `handler` mengalihkan, jadi aksi yang mengubah data tidak boleh mengalihkan dari `handler`; test penjaga menegakkannya. Diterima pemilik repo, 20 November 2026 |
-| T29 | Metode yang dialihkan `proxy.ts` | Hanya GET dan HEAD. POST tanpa cookie, yaitu Server Action, diteruskan ke `adminAction()`, yang menjawab `UNAUTHENTICATED` dalam bentuk hasil aksi. Pengalihan 307 akan mengirim ulang POST itu ke halaman masuk. Cookie yang ada tetapi kosong dianggap tidak ada |
-| T30 | Akun yang sudah ada di `create-admin` | Claim lain dipertahankan dan `admin: true` ditambahkan. Email atur kata sandi hanya dikirim bila akun belum punya penyedia `password`, supaya kata sandi yang sudah ada tidak diganggu dan jalan ulang setelah pengiriman gagal tetap mengirim email. Email dijadikan huruf kecil sebelum dicari |
-| T31 | Pengiriman email atur kata sandi | `POST accounts:sendOobCode` Identity Toolkit dengan `requestType: PASSWORD_RESET` dan `FIREBASE_WEB_API_KEY`, ke emulator bila `FIREBASE_AUTH_EMULATOR_HOST` terpasang. Batas waktu 10 detik, sama dengan T22. Template dan pengirim email adalah bawaan Firebase; di proyek sungguhan belum dicoba (10.9) |
+| T29 | Metode yang dialihkan `proxy.ts` | Hanya GET dan HEAD. POST tanpa cookie, yaitu Server Action, diteruskan ke `adminAction()`, yang menjawab `UNAUTHENTICATED` dalam bentuk hasil aksi. Pengalihan 307 akan mengirim ulang POST itu ke halaman masuk. Cookie yang ada tetapi kosong dianggap tidak ada. Diterima pemilik repo, 20 November 2026 |
+| T30 | Akun yang sudah ada di `create-admin` | Claim lain dipertahankan dan `admin: true` ditambahkan. Email atur kata sandi hanya dikirim bila akun belum punya penyedia `password`, supaya kata sandi yang sudah ada tidak diganggu dan jalan ulang setelah pengiriman gagal tetap mengirim email. Email dijadikan huruf kecil sebelum dicari. Diterima pemilik repo, 20 November 2026 |
+| T31 | Pengiriman email atur kata sandi | `POST accounts:sendOobCode` Identity Toolkit dengan `requestType: PASSWORD_RESET` dan `FIREBASE_WEB_API_KEY`, ke emulator bila `FIREBASE_AUTH_EMULATOR_HOST` terpasang. Batas waktu 10 detik, sama dengan T22. Template dan pengirim email adalah bawaan Firebase; di proyek sungguhan belum dicoba (10.9). Diterima pemilik repo, 20 November 2026 |
 
 ### Dipertahankan dari design lama
 
@@ -1010,6 +1015,7 @@ Keamanan:
 
 - **Variabel emulator di produksi** mematikan pemeriksaan tanda tangan token. Dijaga pengaman saat mulai. Pengaman itu bergantung pada `K_SERVICE`; di lingkungan sungguhan selain Cloud Run pengaman tidak aktif. Pengaman tidak diuji di Cloud Run sungguhan.
 - **Aksi di luar pembungkus.** `adminAction()` hanya melindungi aksi yang memakainya. Test menjaga letak `'use server'`; bila aturan letak itu dilonggarkan, test harus ikut diubah.
+- **Pengalihan lewat modul lain.** Test penjaga pengalihan (9.11) punya dua lapis: pemindaian `handler` dan fungsi di berkas yang sama, serta pemanggilan setiap aksi dengan sesi sah tanpa masukan di emulator. Ada satu celah: aksi yang skemanya menolak `undefined`, lalu mengalihkan lewat fungsi di modul lain, tidak tertangkap. Pemindaian tidak menelusuri modul lain, dan di emulator aksi itu berhenti di validasi sebelum `handler` berjalan. Penjaganya tinjauan kode untuk setiap aksi baru. Diterima pemilik repo, 20 November 2026.
 - **Pendaftaran akun terbuka secara bawaan** di Firebase Authentication. Harus dimatikan; claim `admin` tetap pengaman utama.
 - **Claim melekat di cookie** sampai cookie kedaluwarsa atau token dicabut. Mencabut hak pengelola harus disertai pencabutan token. Skrip untuk itu belum ada.
 - **Pencabutan beresolusi detik.** Admin SDK menganggap cookie dicabut bila `auth_time * 1000 < tokensValidAfterTime`, dan keduanya dalam satuan detik. Cookie dari login pada detik yang sama dengan pencabutan tidak dianggap dicabut. Cookie di perangkat itu tetap dihapus saat keluar; risikonya hanya untuk salinan cookie yang dibuat pada detik yang sama.
