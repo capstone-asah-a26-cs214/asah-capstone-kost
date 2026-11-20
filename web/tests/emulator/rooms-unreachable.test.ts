@@ -14,6 +14,8 @@ import {
   createRoom,
   deactivateRoom,
   getPublicRoom,
+  getRoomSummary,
+  listAdminRooms,
   listPublicRooms,
   setRoomStatus,
   updateRoom,
@@ -179,6 +181,20 @@ describe("status change and deactivation when Firestore cannot be reached (6.18,
     const error = rejectionOf(result);
     console.info(`${name} against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
     expectShortDeadline(ms, FIRESTORE_WRITE_TIMEOUT_MS);
+    expect(error.code).toBe("SERVICE_UNAVAILABLE");
+    expect(error.message).toBe(FIRESTORE_UNAVAILABLE_MESSAGE);
+  });
+});
+
+describe("manager reads when Firestore cannot be reached (7.8, 6.21)", () => {
+  it.each([
+    ["listAdminRooms", (): Promise<unknown> => listAdminRooms()],
+    ["getRoomSummary", (): Promise<unknown> => getRoomSummary()],
+  ])("fails %s with SERVICE_UNAVAILABLE at the read deadline, not with an empty result", async (name, call) => {
+    const { result, ms } = await timeCall(() => withShortDeadlines(call));
+    const error = rejectionOf(result);
+    console.info(`${name} against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
+    expectShortDeadline(ms, FIRESTORE_READ_TIMEOUT_MS);
     expect(error.code).toBe("SERVICE_UNAVAILABLE");
     expect(error.message).toBe(FIRESTORE_UNAVAILABLE_MESSAGE);
   });

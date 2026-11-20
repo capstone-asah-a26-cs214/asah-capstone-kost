@@ -655,6 +655,7 @@ Firestore tidak punya batasan seperti SQL, dan Admin SDK melewati security rules
 - Halaman detail dan route foto membaca satu dokumen.
 - Fungsi baca untuk publik mengembalikan objek yang sudah disaring: hanya field pada daftar izin di bagian "Bentuk publik kamar", dan tanpa kamar draf atau tidak aktif.
 - Ringkasan dashboard menghitung semua kamar aktif, termasuk yang masih draf: jumlah total, jumlah per status, dan jumlah kamar draf sebagai angka terpisah. Jumlah total dikurangi jumlah draf sama dengan jumlah kamar di katalog. Kamar tidak aktif tidak dihitung.
+- Di `rooms.ts` (task 35) satu fungsi dalam membaca seluruh koleksi, dan dipakai `listPublicRooms`, `listAdminRooms`, dan `getRoomSummary`. `getRoomSummary` menghitung dari hasil `listAdminRooms` dengan fungsi murni `summarizeRooms`, jadi pembacaan dan penyaringnya sama dengan daftar (7.7). Bentuk pengelola dan bentuk ringkasan: T36 dan T37.
 
 ### Bentuk publik kamar
 
@@ -972,6 +973,8 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T33 | Penulisan ubah status (6.13) | Satu `update()` berisi `status`, `statusUpdatedAt`, dan `updatedAt` dengan satu `serverTimestamp()`, sehingga ketiganya bernilai sama. Kode yang tidak sesuai pola dijawab `NOT_FOUND` tanpa panggilan Firestore, seperti `updateRoom`. Status di luar daftar dijawab `VALIDATION_ERROR` pada kolom `status` |
 | T34 | Status yang sama dengan sebelumnya | Tetap diterima dan memperbarui `statusUpdatedAt`, karena pengelola menegaskan bahwa status itu masih benar. Waktu itu ikut tampil di katalog sebagai waktu pembaruan status |
 | T35 | Menonaktifkan kamar | Kamar yang sudah tidak aktif boleh dinonaktifkan lagi, dan hasilnya berhasil, supaya aman diulang setelah batas waktu. Spec ini tidak menyediakan operasi mengaktifkan kembali; bila dibutuhkan, diputuskan di spec `room-management` |
+| T36 | Bentuk pengelola kamar (`listAdminRooms`) | Disusun dari daftar izin, seperti bentuk publik: `code`, `name`, `roomType`, `monthlyPrice`, `facilities`, `houseLocation`, `hasAc`, `status`, `statusUpdatedAt`, `verificationStatus`, `isActive`, `dataSource`, `statusSource`, `photos` (`id`, `altText`, `width`, `height`), `createdAt`, dan `updatedAt`. Waktu dalam ISO 8601 UTC. Tanpa `createRequestId`, karena tidak dipakai tampilan mana pun. Semua kamar, termasuk draf dan tidak aktif, diurutkan menurut kode |
+| T37 | Bentuk ringkasan dashboard | `{ total, byStatus: { available, occupied, unconfirmed }, drafts }`. `total` adalah kamar dengan `isActive` benar. `drafts` adalah kamar aktif dengan `verificationStatus` selain `verified`, yaitu syarat yang sama dengan kamar publik, sehingga `total - drafts` selalu sama dengan jumlah kamar publik. Status di luar daftar, yang tidak bisa ditulis repository, dihitung sebagai `unconfirmed`, supaya jumlah per status tetap sama dengan `total` dan kamar itu tidak terhitung tersedia |
 
 ### Dipertahankan dari design lama
 

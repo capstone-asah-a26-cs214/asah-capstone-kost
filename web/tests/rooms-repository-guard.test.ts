@@ -17,20 +17,25 @@ import { webRoot } from "./helpers/repo-files";
 const ROOMS_FILE = "lib/server/rooms.ts";
 
 const KNOWN_EXPORTS = [
+  "AdminRoom",
   "INVALID_PHOTO_MESSAGE",
   "INVALID_ROOM_MESSAGE",
   "PHOTO_LIMIT_MESSAGE",
   "PublicRoom",
   "PublicRoomPhoto",
+  "RoomSummary",
   "ROOMS_COLLECTION",
   "addRoomPhoto",
   "createRoom",
   "deactivateRoom",
   "duplicateRoomCodeMessage",
   "getPublicRoom",
+  "getRoomSummary",
+  "listAdminRooms",
   "listPublicRooms",
   "roomNotFoundMessage",
   "setRoomStatus",
+  "summarizeRooms",
   "updateRoom",
 ];
 

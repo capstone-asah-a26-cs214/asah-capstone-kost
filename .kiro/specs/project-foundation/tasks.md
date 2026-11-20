@@ -521,10 +521,20 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all` lulus dalam 4,5 menit: unit 24 berkas, 420 test; emulator 22 berkas, 324 test.
   - _Requirements: 6.13, 6.15, 6.16, 6.17_
 
-- [ ] **35. Daftar kamar pengelola dan ringkasan dashboard**
+- [x] **35. Daftar kamar pengelola dan ringkasan dashboard**
   - Fungsi daftar semua kamar dalam bentuk pengelola, dan ringkasan yang dihitung dari pembacaan koleksi yang sama: total kamar aktif termasuk draf, jumlah per status, dan jumlah draf sebagai angka terpisah.
   - Test: jumlah per status bila dijumlahkan sama dengan total; total dikurangi draf sama dengan jumlah `listPublicRooms` dari isi koleksi yang sama; kamar tidak aktif tidak dihitung.
-  - _Requirements: 7.7, 7.10_
+  - Hasil 20 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 35:
+    - `listAdminRooms`, `summarizeRooms`, dan `getRoomSummary` di `lib/server/rooms.ts`. Ketiganya dan `listPublicRooms` berangkat dari satu fungsi baca koleksi (T36 dan T37 **[turunan]**);
+    - 9 test unit, 7 test emulator, dan 2 test tidak terjangkau;
+    - percobaan negatif:
+      - kamar tidak aktif ikut dihitung: 7 gagal;
+      - draf tidak di `total`: 6 gagal;
+      - daftar tanpa kamar tidak aktif: 2 gagal;
+      - `unconfirmed` tidak dihitung: 7 gagal;
+      - semuanya dikembalikan dengan `diff` kosong;
+    - `npm run test:all` lulus: unit 25 berkas, 429 test; emulator 23 berkas, 333 test.
+  - _Requirements: 7.7, 7.8, 7.10_
 
 - [ ] **36. Modul `revalidate`**
   - Satu fungsi yang menjalankan `revalidatePath` untuk katalog, halaman kamar yang berubah, dan halaman pengelola. Dipakai `adminAction()`.

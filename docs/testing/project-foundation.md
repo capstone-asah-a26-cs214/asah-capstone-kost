@@ -2632,6 +2632,56 @@ Berkas emulator task ini dijalankan sendiri: 2 berkas, 30 test, lulus.
   - unit: 24 berkas, 420 test;
   - emulator: 22 berkas, 324 test.
 
+## Task 35 — Daftar kamar pengelola dan ringkasan dashboard (20 November 2026)
+
+Berkas:
+
+- `web/lib/server/rooms.ts`:
+  - `readRoomDocs()`, fungsi dalam yang membaca seluruh koleksi sekali dan mengurutkannya menurut kode. Dipakai `listPublicRooms`, `listAdminRooms`, dan `getRoomSummary`;
+  - `AdminRoom` dan `toAdminRoom`, dengan daftar izin T36 tanpa `createRequestId`;
+  - `listAdminRooms()` untuk semua kamar, termasuk draf dan tidak aktif;
+  - `summarizeRooms(rooms)`, fungsi murni sesuai T37. Status di luar daftar dihitung `unconfirmed`;
+  - `getRoomSummary()` adalah `summarizeRooms(await listAdminRooms())`.
+- `tests/rooms-repository-guard.test.ts`: lima ekspor baru masuk daftar yang diketahui. Test itu gagal sampai daftarnya diperbarui, sesuai tujuannya.
+- `design.md`: "Cara baca" dan baris T36 serta T37.
+
+### Test
+
+- `web/tests/room-summary.test.ts`, 9 test unit:
+  - semua kombinasi status × verifikasi × aktif, dengan 1, 2, 3, dan 5 salinan;
+  - setiap awalan daftar campuran;
+  - jumlah per status sama dengan `total`, dan `total - drafts` sama dengan jumlah kamar publik;
+  - kamar tidak aktif tidak dihitung;
+  - status di luar daftar dihitung `unconfirmed`.
+- `web/tests/emulator/rooms-admin.test.ts`, 7 test. Koleksi diisi lewat repository: 12 kombinasi, kamar aktif terverifikasi masing-masing dua, dan satu kamar simulasi, jadi 16 kamar. Yang diperiksa:
+  - daftar memuat semua ID koleksi dalam urutan kode;
+  - field sesuai daftar izin tanpa `createRequestId`;
+  - field tambahan di dokumen tidak ikut;
+  - ringkasan `{ total: 10, byStatus: { available: 4, occupied: 3, unconfirmed: 3 }, drafts: 3 }`, dan `total - drafts` sama dengan panjang `listPublicRooms()`;
+  - nonaktifkan mengeluarkan kamar dari semua hitungan;
+  - koleksi kosong memberi nol.
+- `rooms-unreachable.test.ts`: `listAdminRooms` dan `getRoomSummary` gagal `SERVICE_UNAVAILABLE` di batas baca pendek, bukan hasil kosong.
+
+Berkas emulator `rooms-admin`, `rooms-unreachable`, dan `rooms-public` dijalankan sendiri: 28 test, lulus.
+
+### Percobaan negatif
+
+`rooms.ts` disalin ke scratchpad dan dikembalikan sesudah tiap percobaan, dengan `diff` kosong.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) Ringkasan ikut menghitung kamar tidak aktif | Unit 7 gagal |
+| (b) Draf tidak dihitung di `total` | Unit 6 gagal |
+| (c) `listAdminRooms` membuang kamar tidak aktif | Emulator 2 gagal |
+| (d) `byStatus` tidak menghitung `unconfirmed` | Unit 7 gagal |
+
+### Akhir task 35
+
+- `npx tsc --noEmit` dan `npx eslint` bersih.
+- `npm run test:all` di latar belakang lulus pada percobaan pertama dalam 4,5 menit, dengan memori tersisa 1.644 MB:
+  - unit: 25 berkas, 429 test;
+  - emulator: 23 berkas, 333 test.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

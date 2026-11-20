@@ -5,12 +5,15 @@ import { MAX_PHOTOS_PER_ROOM, photoEntrySchema } from "@/lib/schemas/photo";
 import {
   type HouseLocation,
   ROOM_CONTENT_FIELDS,
+  ROOM_STATUSES,
+  type RoomSource,
   roomCodeSchema,
   roomCreateSchema,
   roomStateSchema,
   roomStatusSchema,
   roomUpdateSchema,
   type RoomStatus,
+  type VerificationStatus,
 } from "@/lib/schemas/room";
 import { z } from "zod";
 import { AppError, isFirestoreAlreadyExists, isFirestoreNotFound } from "./errors";
@@ -308,10 +311,100 @@ export async function getPublicRoom(code: unknown): Promise<PublicRoom | null> {
 // gives an empty list (7.6); Firestore out of reach fails with
 // SERVICE_UNAVAILABLE instead of looking like an empty catalog (7.8).
 export async function listPublicRooms(): Promise<PublicRoom[]> {
+  const docs = await readRoomDocs();
+  return docs.filter((doc) => isPublicRoom(doc.data)).map((doc) => toPublicRoom(doc.id, doc.data));
+}
+
+// The one read of the whole collection, ordered by code [turunan]. The
+// catalogue, the manager's list, and the dashboard summary all start from
+// it, so their numbers always agree (7.7; design.md, "Cara baca").
+async function readRoomDocs(): Promise<Array<{ id: string; data: RoomData }>> {
   const collection = getDb().collection(ROOMS_COLLECTION);
   const snapshot = await firestoreRead(() => collection.get());
   return snapshot.docs
-    .filter((doc) => isPublicRoom(doc.data()))
-    .map((doc) => toPublicRoom(doc.id, doc.data()))
-    .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+    .map((doc) => ({ id: doc.id, data: doc.data() }))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+// The manager's shape of a room (T36). Built from an allow-list, like the
+// public shape: a field added to the document later stays out until it is
+// added here. createRequestId is left out, since no screen uses it.
+export type AdminRoom = {
+  code: string;
+  name: string | null;
+  roomType: string;
+  monthlyPrice: number | null;
+  facilities: string[];
+  houseLocation: HouseLocation;
+  hasAc: boolean;
+  status: RoomStatus;
+  statusUpdatedAt: string | null;
+  verificationStatus: VerificationStatus;
+  isActive: boolean;
+  dataSource: RoomSource;
+  statusSource: RoomSource;
+  photos: PublicRoomPhoto[];
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
+function toAdminRoom(code: string, data: RoomData): AdminRoom {
+  return {
+    code,
+    name: (data.name as string | null | undefined) ?? null,
+    roomType: data.roomType as string,
+    monthlyPrice: (data.monthlyPrice as number | null | undefined) ?? null,
+    facilities: Array.isArray(data.facilities) ? [...(data.facilities as string[])] : [],
+    houseLocation: data.houseLocation as HouseLocation,
+    hasAc: data.hasAc === true,
+    status: data.status as RoomStatus,
+    statusUpdatedAt: toIsoString(data.statusUpdatedAt),
+    verificationStatus: data.verificationStatus as VerificationStatus,
+    isActive: data.isActive === true,
+    dataSource: data.dataSource as RoomSource,
+    statusSource: data.statusSource as RoomSource,
+    photos: Array.isArray(data.photos) ? data.photos.map(toPublicPhoto) : [],
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+  };
+}
+
+// Every room, drafts and inactive rooms included, ordered by code, for the
+// manager's pages. Firestore out of reach fails with SERVICE_UNAVAILABLE
+// (7.8).
+export async function listAdminRooms(): Promise<AdminRoom[]> {
+  const docs = await readRoomDocs();
+  return docs.map((doc) => toAdminRoom(doc.id, doc.data));
+}
+
+// The dashboard summary (7.7, 7.10, T37). Only active rooms count, drafts
+// included; `drafts` is the active rooms that are not verified, which is the
+// public-room rule turned around, so total - drafts is the number of rooms in
+// the catalogue.
+export type RoomSummary = {
+  total: number;
+  byStatus: Record<RoomStatus, number>;
+  drafts: number;
+};
+
+export function summarizeRooms(rooms: readonly AdminRoom[]): RoomSummary {
+  const summary: RoomSummary = { total: 0, byStatus: { available: 0, occupied: 0, unconfirmed: 0 }, drafts: 0 };
+  for (const room of rooms) {
+    if (room.isActive !== true) continue;
+    summary.total += 1;
+    // A status outside the list cannot be written by the repository. Should
+    // one appear, it counts as unconfirmed: never as available, and the
+    // counts per status still add up to the total.
+    const status: RoomStatus = (ROOM_STATUSES as readonly string[]).includes(room.status)
+      ? room.status
+      : "unconfirmed";
+    summary.byStatus[status] += 1;
+    if (room.verificationStatus !== "verified") summary.drafts += 1;
+  }
+  return summary;
+}
+
+// From the same read and the same list as listAdminRooms.
+export async function getRoomSummary(): Promise<RoomSummary> {
+  return summarizeRooms(await listAdminRooms());
 }
