@@ -2237,6 +2237,60 @@ Catatan batas: `hasUseServer` juga menganggap direktif yang dikutip dalam koment
   - emulator: 20 berkas, 289 test.
 - Izin proyek sungguhan: tidak ada yang baru.
 
+## Keputusan atas laporan task 28 sampai 30 (20 November 2026)
+
+Keputusan pemilik repo:
+
+- tiga rincian turunan diterima;
+- test penjaga diperluas untuk pengalihan dari `handler`;
+- tipe aksi tanpa masukan;
+- ID proyek boleh muncul di dokumen.
+
+Catatannya di `requirements.md` ("Perubahan 20 November 2026", keputusan kedua), `design.md` ("Ditetapkan pemilik repo, 20 November 2026"), dan `docs/keputusan.md`.
+
+### Pengalihan dari `handler`
+
+Saya menerapkannya sebagai "hanya `signOut` yang boleh mengalihkan" (`MAY_REDIRECT_FROM_HANDLER` di `web/tests/helpers/panel-actions.ts`). Perubahan data tidak bisa dikenali secara statis untuk semua aksi, jadi aturan ini lebih ketat daripada yang diminta.
+
+- **Statis** (`panelActionDeclarations()`, TypeScript compiler API dari `typescript` 6.0.3 yang sudah menjadi devDependency):
+  - setiap ekspor `actions.ts` panel harus berbentuk `export const NAMA = adminAction(schema, handler, ...)`, dan bentuk lain dilaporkan sebagai masalah;
+  - daftar ekspornya harus sama dengan hasil memuat berkas;
+  - `handler`, bersama fungsi dan konstanta di berkas yang sama yang dirujuknya, dipindai untuk `redirect` atau `permanentRedirect` dari `next/navigation`, termasuk nama alias, namespace, dan `import("next/navigation")`;
+  - 3 test baru di `panel-actions-guard.test.ts`.
+- **Saat berjalan** (`tests/emulator/panel-actions.test.ts`): keadaan keempat, yaitu sesi admin sah tanpa masukan. Bila ekspor mengalihkan, ekspor itu harus ada di daftar izin dan `emulatorContents()` harus sama. Ada 1 test per ekspor.
+
+| Percobaan sementara | Hasil |
+| --- | --- |
+| (a) `markAndGo`: menulis `rooms/PENJAGA-01` lalu `redirect("/pengelola")` di `handler` | Unit: 1 gagal, "finds a redirect only in signOut", daftar berisi `markAndGo`. Emulator: 1 gagal, "markAndGo redirected to /pengelola" |
+| (b) `markAndGo` mengalihkan lewat `goToPanel()` di berkas sementara `lib/server/negative-trial-redirect.ts` | Unit: lulus (10 dari 10), karena pemindaian tidak mengikuti modul lain. Emulator: 1 gagal, pesan yang sama |
+| (b′) Seperti (b), dan `markAndGo` dimasukkan sementara ke `MAY_REDIRECT_FROM_HANDLER` | Emulator: 1 gagal, isi emulator berbeda (`expected { documents: … } to deeply equal …`) |
+
+Semua berkas dikembalikan dari scratchpad dengan `diff` kosong, dan berkas sementara dihapus.
+
+**Batas yang tersisa:** aksi yang skemanya menolak `undefined` berhenti di validasi pada keadaan keempat. Bila aksi seperti itu mengalihkan lewat modul lain, kedua lapis tidak menangkapnya.
+
+### Tipe aksi tanpa masukan (9.19)
+
+- `AdminActionFunction<S, T>` di `admin-action.ts`: `undefined extends z.input<S>` membuat argumen opsional; selain itu wajib. Masukan tetap `unknown`, dan perilaku saat berjalan tidak berubah.
+- `web/tests/types/admin-action-calls.ts` berisi:
+  - panggilan yang harus lolos: `signOut()`, aksi `z.unknown()` dan `z.string().optional()` tanpa argumen, `signOut(form)`, dan aksi `z.object` dengan argumen;
+  - satu panggilan yang tidak boleh lolos, ditandai `@ts-expect-error`: aksi `z.object` tanpa argumen.
+- `web/tests/admin-action-types.test.ts` mengompilasi berkas itu dengan opsi `tsconfig.json` lewat TypeScript compiler API dan mengharapkan nol diagnostik. Sekitar 15 sampai 20 detik.
+
+| Percobaan sementara | Hasil |
+| --- | --- |
+| (c) Cabang wajib diubah menjadi `(input?: unknown)` | 1 gagal: `admin-action-calls.ts:30 Unused '@ts-expect-error' directive.` |
+| (d) Cabang opsional diubah menjadi `(input: unknown)` | 1 gagal: tiga `Expected 1 arguments, but got 0.` di baris 19, 20, dan 21 |
+
+`admin-action.ts` dikembalikan dengan `diff` kosong.
+
+### Akhir perubahan ini
+
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all` lulus pada percobaan pertama, dengan kode keluar 0. Sebelum uji, memori tersisa 1.443 MB.
+  - unit: 20 berkas, 362 test;
+  - emulator: 20 berkas, 290 test.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

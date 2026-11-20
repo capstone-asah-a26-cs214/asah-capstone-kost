@@ -340,7 +340,8 @@ Semua Server Action pengelola dibungkus satu fungsi.
 
 - Bentuk: `adminAction(schema, handler, revalidate, options?)` mengembalikan fungsi async yang diekspor dari `actions.ts`. `revalidate` adalah parameter, karena modul `revalidate` baru dibuat di task 36; aksi panel memberikan fungsi dari modul itu, dan test memakai tiruan **[turunan]**. `options` hanya berisi `signOutWhenAuthUnavailable`, khusus aksi keluar (T25).
 - Urutan kerja: memeriksa cookie sesi, pencabutan, dan claim `admin`; memvalidasi masukan dengan skema Zod; menjalankan `handler`; memanggil `revalidate` bila berhasil.
-- `redirect()` dari `handler` diteruskan ke Next.js, dan `revalidate` tidak dipanggil (T28).
+- `redirect()` dari `handler` diteruskan ke Next.js, dan `revalidate` tidak dipanggil (T28). Karena itu hanya aksi keluar yang boleh mengalihkan dari `handler`; aksi yang mengubah data mengembalikan hasil, lalu halaman yang berpindah (pemilik repo, 20 November 2026).
+- Tipe fungsi hasilnya: bila skema menerima `undefined`, argumen boleh dihilangkan (`signOut()`); bila tidak, argumen wajib. Masukan tetap bertipe `unknown`, karena skema yang memeriksanya saat berjalan (9.19).
 - Setiap fungsi hasil `adminAction()` dicatat bersama opsinya di `WeakMap` dalam modul itu. Test penjaga membacanya lewat `adminActionOptions(fn)`: fungsi yang tidak tercatat bukan hasil `adminAction()`.
 - Bila pemeriksaan sesi gagal, `handler` tidak dijalankan, tidak ada data yang dibaca atau ditulis, dan hasilnya gagal dengan `code` bernilai `UNAUTHENTICATED`. Cookie dihapus hanya bila server yakin sesinya tidak sah (T23).
 - Bila sesi tidak bisa diperiksa karena Firebase Authentication tidak terjangkau, `handler` tidak dijalankan, tidak ada data yang dibaca atau ditulis, cookie tidak dihapus, dan hasilnya gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan pesan untuk mencoba lagi. Pengecualiannya hanya aksi keluar dengan opsi `signOutWhenAuthUnavailable`: cookie dihapus dan pengelola dialihkan ke `/pengelola/masuk?keluar=perangkat-ini` (T25).
@@ -358,8 +359,13 @@ Test yang menjaganya:
 - Test memuat setiap berkas `actions.ts` panel dan memanggil setiap ekspornya dalam tiga keadaan: tanpa cookie, dengan cookie tidak sah, dan dengan akun tanpa claim `admin`.
 - Test lulus hanya bila setiap panggilan mengembalikan `UNAUTHENTICATED` dan isi Firestore serta Storage di emulator tidak berubah.
 - Test gagal bila ada ekspor yang bukan hasil `adminAction()`, ada direktif `'use server'` di luar dua tempat yang diizinkan, atau opsi `signOutWhenAuthUnavailable` dipakai ekspor selain `signOut` di `(panel)/actions.ts`.
+- Test juga gagal bila ekspor selain `signOut` mengalihkan dari `handler`. Pemeriksaannya dua lapis:
+  - statis: sumber setiap `actions.ts` dibaca dengan TypeScript compiler API; setiap ekspor harus berbentuk `export const NAMA = adminAction(...)`, lalu `handler` dan fungsi di berkas yang sama yang dirujuknya dipindai untuk `redirect` atau `permanentRedirect` dari `next/navigation`;
+  - saat berjalan: setiap ekspor dipanggil dengan sesi admin sah tanpa masukan; bila mengalihkan, ekspor itu harus `signOut` dan isi Firestore serta Storage harus tidak berubah.
+- Batasnya: pengalihan lewat modul lain, dari aksi yang skemanya menolak `undefined`, tidak tertangkap keduanya.
+- Pemeriksaan tipe 9.19: `web/tests/types/admin-action-calls.ts` dikompilasi oleh test unit lewat TypeScript compiler API dan harus tanpa error. Panggilan yang tidak boleh lolos ditandai `@ts-expect-error`.
 - Aksi baru dari spec lain ikut teruji tanpa mengubah test, karena test membaca berkasnya sendiri.
-- Pemeriksaan letak dan pencatatan berjalan di `npm test`. Pemanggilan dalam tiga keadaan berjalan di `npm run test:emulator`, karena butuh emulator (9.10).
+- Pemeriksaan letak, pencatatan, pemindaian pengalihan, dan tipe berjalan di `npm test`. Pemanggilan dalam tiga keadaan dan dengan sesi sah berjalan di `npm run test:emulator`, karena butuh emulator (9.10).
 
 Route handler pengelola memakai `requireAdminRequest()`, yang juga memeriksa header `Origin`. Server Action sudah diperiksa `Origin`-nya oleh Next.js; route handler tidak. Permintaan tanpa header `Origin`, atau dengan `Origin` yang tidak cocok dengan host, dijawab 403 `FORBIDDEN` sebelum sesi diperiksa. Bila sesi tidak bisa diperiksa, jawabannya 503 `SERVICE_UNAVAILABLE`.
 
@@ -838,6 +844,14 @@ Saat `requirements.md`, design ini, dan `tasks.md` disetujui pada hari yang sama
   - pesan "keluar berhasil di perangkat ini" lewat parameter `keluar=perangkat-ini`, yang hanya dikenali untuk nilai itu dan tidak pernah ditampilkan (T26);
   - 8.17 diperluas, dan 8.18 serta 9.17 ditambahkan (`requirements.md`, "Perubahan 20 November 2026"). Rincian T27 dan T28 adalah turunan saya.
 
+### Ditetapkan pemilik repo, 20 November 2026
+
+- Atas laporan task 28 sampai 30:
+  - rincian turunan T27, T28, dan perintah test penjaga di 9.10 diterima;
+  - hanya aksi keluar yang boleh mengalihkan dari `handler`, dijaga test penjaga (9.11, bagian `adminAction()`);
+  - aksi tanpa masukan bisa dipanggil tanpa argumen, dijaga pemeriksaan tipe (9.19);
+  - ID proyek adalah pengenal, bukan rahasia, dan boleh muncul di dokumen repo ini (`docs/keputusan.md`).
+
 ### Keputusan atas selisih dari requirements, 16 November 2026
 
 Lima belas rincian yang belum ada di design ini diajukan saat `requirements.md` ditulis ulang, lalu diputuskan pemilik repo.
@@ -915,8 +929,8 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T24 | Keluar saat pencabutan gagal | `destroySession` selalu menghapus cookie dan mengembalikan apakah pencabutan berhasil, supaya halaman bisa menyebut keluar berhasil di perangkat ini. Log hanya memuat kode error, tanpa uid atau email. Ditetapkan pemilik repo pada 19 November 2026 |
 | T25 | Keluar saat sesi tidak bisa diperiksa | Opsi `adminAction()` bernama `signOutWhenAuthUnavailable` **[turunan]**. Hanya berlaku saat `getSession` tidak bisa memeriksa sesi: `handler` tidak dijalankan, cookie dihapus, log tanpa data pribadi, lalu dialihkan ke `/pengelola/masuk?keluar=perangkat-ini`. Saat sesi sah atau terbukti tidak sah, opsi itu tidak berpengaruh. Test penjaga gagal bila aksi selain `signOut` memakainya. Ditetapkan pemilik repo pada 19 November 2026 |
 | T26 | Pesan keluar di halaman masuk | Parameter `keluar`, satu-satunya nilai yang dikenali `perangkat-ini`. `signOutNoticeFor()` di `web/lib/sign-out-notice.ts` mengembalikan teks tetap milik aplikasi untuk nilai itu dan `null` untuk nilai lain, termasuk beda huruf, spasi, dan parameter ganda. Halaman masuk (spec `admin-auth`) hanya menampilkan hasil fungsi itu. Ditetapkan pemilik repo pada 19 November 2026; nama fungsi turunan |
-| T27 | Aksi tukar token | `exchangeIdToken(idToken)` di `web/app/pengelola/masuk/actions.ts`. Masukan divalidasi Zod: string 1 sampai 8.192 karakter. Bila gagal, hasilnya `UNAUTHENTICATED` seperti token tidak sah, tanpa menghubungi Authentication. Penolakan dikembalikan dalam bentuk hasil `adminAction()` (`ok: false`). Bila berhasil, cookie dipasang lewat `cookies().set`, lalu `redirect("/pengelola")` di luar `try` |
-| T28 | Pengalihan dari `handler` | `adminAction()` memanggil `unstable_rethrow` dari `next/navigation` di awal `catch`, sehingga `redirect()` dari `handler` diteruskan ke Next.js. `revalidate` tidak dipanggil bila `handler` mengalihkan, jadi aksi yang mengubah data tidak boleh mengalihkan dari `handler` |
+| T27 | Aksi tukar token | `exchangeIdToken(idToken)` di `web/app/pengelola/masuk/actions.ts`. Masukan divalidasi Zod: string 1 sampai 8.192 karakter. Bila gagal, hasilnya `UNAUTHENTICATED` seperti token tidak sah, tanpa menghubungi Authentication. Penolakan dikembalikan dalam bentuk hasil `adminAction()` (`ok: false`). Bila berhasil, cookie dipasang lewat `cookies().set`, lalu `redirect("/pengelola")` di luar `try`. Diterima pemilik repo, 20 November 2026 |
+| T28 | Pengalihan dari `handler` | `adminAction()` memanggil `unstable_rethrow` dari `next/navigation` di awal `catch`, sehingga `redirect()` dari `handler` diteruskan ke Next.js. `revalidate` tidak dipanggil bila `handler` mengalihkan, jadi aksi yang mengubah data tidak boleh mengalihkan dari `handler`; test penjaga menegakkannya. Diterima pemilik repo, 20 November 2026 |
 
 ### Dipertahankan dari design lama
 

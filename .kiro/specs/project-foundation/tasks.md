@@ -354,7 +354,8 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
       - pesan asli bocor: 1 gagal;
       - semuanya dikembalikan dengan `diff` kosong;
     - `npm run test:all` lulus: unit 17 berkas, 338 test; emulator 16 berkas, 244 test.
-  - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.15_
+  - Tambahan 20 November 2026 (pemilik repo, atas laporan task 28 sampai 30): tipe hasil `adminAction()` membolehkan aksi tanpa masukan dipanggil tanpa argumen, dan tetap mewajibkan argumen bagi aksi yang butuh masukan (9.19). Dijaga `tests/admin-action-types.test.ts`, yang mengompilasi `tests/types/admin-action-calls.ts`. Percobaan negatif: tipe selalu opsional (gagal: `@ts-expect-error` tak terpakai) dan selalu wajib (gagal: 3 panggilan tanpa argumen); dikembalikan dengan `diff` kosong. `npm run test:all` lulus: unit 20 berkas, 362 test; emulator 20 berkas, 290 test.
+  - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.15, 9.19_
 
 - [x] **27. `requireAdminRequest()`**
   - Untuk route handler pengelola: tanpa header `Origin` atau `Origin` tidak cocok dijawab 403 sebelum sesi diperiksa; tanpa sesi sah 401, dengan cookie yang tidak sah dihapus (T23); sesi tidak bisa diperiksa 503, tanpa menyentuh cookie. Body dalam bentuk error kontrak.
@@ -408,6 +409,16 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
       - `actions.ts` baru di subfolder: unit 1 gagal, emulator 3 gagal, dan berkasnya ditemukan tanpa mengubah test;
       - semua dikembalikan atau dihapus;
     - `npm run test:all` lulus: unit 19 berkas, 358 test; emulator 20 berkas, 289 test.
+  - Tambahan 20 November 2026 (pemilik repo): aksi yang mengubah data lalu mengalihkan dari `handler` membuat test gagal. Diterapkan sebagai "hanya `signOut` yang boleh mengalihkan" (9.11):
+    - unit: setiap ekspor harus berbentuk `export const NAMA = adminAction(...)`, lalu `handler` dan fungsi di berkas yang sama dipindai untuk `redirect` dan `permanentRedirect` (3 test baru);
+    - emulator: keadaan keempat, sesi admin sah tanpa masukan; pengalihan hanya boleh dari `signOut` dan tanpa perubahan isi emulator (1 test baru per ekspor);
+    - percobaan negatif:
+      - aksi yang menulis `rooms/PENJAGA-01` lalu `redirect()`: unit 1 gagal, emulator 1 gagal;
+      - aksi yang sama, mengalihkan lewat fungsi di modul lain: unit lulus, emulator 1 gagal, sebagai bukti batas pemindaian statis;
+      - aksi itu dimasukkan ke daftar izin: emulator tetap gagal karena isi Firestore berubah;
+      - semuanya dikembalikan dengan `diff` kosong atau dihapus;
+    - batas yang tersisa: pengalihan lewat modul lain dari aksi yang skemanya menolak `undefined` tidak tertangkap;
+    - `npm run test:all` lulus: unit 20 berkas, 362 test; emulator 20 berkas, 290 test.
   - _Requirements: 9.10, 9.11, 9.12, 9.17_
 
 - [ ] **31. `proxy.ts`**

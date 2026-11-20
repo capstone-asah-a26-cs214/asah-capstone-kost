@@ -200,7 +200,7 @@ Kondisi lulus dari Project Plan: baris "Login dan logout pengelola" (kredensial 
 Acceptance criteria:
 
 - **8.1** WHEN aksi tukar token menerima ID token yang sah, dengan waktu login paling lama 5 menit lalu dan claim `admin`, THE `kost-web` SHALL memasang cookie `__session` (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, berlaku 7 hari) dan mengalihkan ke `/pengelola`.
-- **8.2** IF ID token tidak sah atau kedaluwarsa, THEN THE `kost-web` SHALL menolak dan tidak memasang cookie. Masukan yang bukan string, kosong, atau lebih dari 8.192 karakter diperlakukan sebagai ID token tidak sah tanpa menghubungi Firebase Authentication **[turunan]** (Perubahan 20 November 2026).
+- **8.2** IF ID token tidak sah atau kedaluwarsa, THEN THE `kost-web` SHALL menolak dan tidak memasang cookie. Masukan yang bukan string, kosong, atau lebih dari 8.192 karakter diperlakukan sebagai ID token tidak sah tanpa menghubungi Firebase Authentication (Perubahan 20 November 2026; diterima pemilik repo, 20 November 2026).
 - **8.3** IF waktu login pada ID token lebih dari 5 menit lalu, THEN THE `kost-web` SHALL menolak dan tidak memasang cookie.
 - **8.4** IF akun pada ID token tidak punya claim `admin`, THEN THE `kost-web` SHALL menolak dan tidak memasang cookie.
 - **8.5** IF halaman panel diminta tanpa sesi pengelola yang sah, THEN THE `kost-web` SHALL mengalihkan ke `/pengelola/masuk` sebelum membaca data pengelola apa pun.
@@ -236,14 +236,15 @@ Acceptance criteria:
 - **9.8** IF `handler` melempar kesalahan tak terduga, THEN THE `adminAction()` SHALL mengembalikan `INTERNAL_ERROR` dengan `message` berbahasa Indonesia, tanpa stack trace, token, atau isi cookie.
 - **9.9** THE hasil setiap aksi panel SHALL berbentuk sama: berhasil dengan data, atau gagal dengan `code` dari `docs/api-contract.md` bagian 1.3, `message` berbahasa Indonesia, dan kesalahan per kolom bila ada.
 - **9.10** WHEN `npm run test:all` dijalankan, THE test SHALL memuat setiap berkas `actions.ts` panel dan memanggil setiap ekspornya dalam tiga keadaan (tanpa cookie, dengan cookie tidak sah, dan dengan akun tanpa claim `admin`), dan SHALL lulus hanya bila setiap panggilan mengembalikan `UNAUTHENTICATED` dan isi Firestore serta Storage di emulator tidak berubah.
-- **9.11** IF ada ekspor `actions.ts` panel yang bukan hasil `adminAction()`, ada direktif `'use server'` di luar dua tempat pada 9.2, atau opsi keluar pada 9.17 dipakai aksi selain aksi keluar, THEN THE test SHALL gagal.
+- **9.11** IF ada ekspor `actions.ts` panel yang bukan hasil `adminAction()`, ada direktif `'use server'` di luar dua tempat pada 9.2, opsi keluar pada 9.17 dipakai aksi selain aksi keluar, atau ekspor selain aksi keluar mengalihkan halaman dari `handler`, THEN THE test SHALL gagal. Aturan pengalihan ada karena `revalidate` tidak dipanggil saat `handler` mengalihkan (9.18), sehingga aksi yang mengubah data tidak boleh mengalihkan. (Pengalihan: pemilik repo, 20 November 2026)
 - **9.12** WHEN sebuah aksi baru ditambahkan ke berkas `actions.ts` panel, THE test pada 9.10 SHALL ikut mengujinya tanpa perubahan pada test.
 - **9.13** IF route handler pengelola menerima permintaan tanpa header `Origin`, atau dengan header `Origin` yang tidak cocok dengan host, THEN THE `requireAdminRequest()` SHALL menjawab 403 `FORBIDDEN` sebelum memeriksa sesi. (Keputusan 8)
 - **9.14** IF route handler pengelola menerima permintaan tanpa sesi pengelola yang sah, THEN THE `requireAdminRequest()` SHALL menjawab 401 `UNAUTHENTICATED`, dan tidak ada data yang berubah. Bila permintaan membawa cookie yang tidak sah, dicabut, kedaluwarsa, atau milik akun tanpa claim `admin`, jawaban itu juga menghapus cookie. **[turunan]**
 - **9.15** IF sesi tidak bisa diperiksa saat sebuah aksi panel dipanggil, THEN THE `adminAction()` SHALL mengembalikan hasil gagal dengan `code` bernilai `SERVICE_UNAVAILABLE` dan `message` untuk mencoba lagi, tidak menjalankan `handler`, tidak membaca atau menulis Firestore maupun Storage, dan tidak menghapus cookie. Pengecualiannya hanya aksi keluar (9.17). (Keputusan 7)
 - **9.16** IF sesi tidak bisa diperiksa saat route handler pengelola dipanggil, THEN THE `requireAdminRequest()` SHALL menjawab 503 `SERVICE_UNAVAILABLE` dengan `message` untuk mencoba lagi, tidak menghapus cookie, dan tidak ada data yang berubah. (Keputusan 7; cookie: pemilik repo, 19 November 2026)
 - **9.17** WHERE aksi panel dibuat dengan opsi keluar `adminAction()`, IF sesi tidak bisa diperiksa, THEN THE `adminAction()` SHALL tidak menjalankan `handler`, SHALL menghapus cookie `__session`, mencatatnya di log tanpa data pribadi, dan mengalihkan ke `/pengelola/masuk?keluar=perangkat-ini`. Opsi itu tidak mengubah perilaku saat sesi sah atau terbukti tidak sah, dan hanya aksi keluar yang memakainya. Nama opsinya **[turunan]**. (Pemilik repo, 19 November 2026)
-- **9.18** WHEN `handler` mengalihkan halaman dengan `redirect()` dari Next.js, THE `adminAction()` SHALL meneruskan pengalihan itu, bukan mengubahnya menjadi `INTERNAL_ERROR`, dan SHALL tidak memanggil `revalidate`. **[turunan]**
+- **9.18** WHEN `handler` mengalihkan halaman dengan `redirect()` dari Next.js, THE `adminAction()` SHALL meneruskan pengalihan itu, bukan mengubahnya menjadi `INTERNAL_ERROR`, dan SHALL tidak memanggil `revalidate`. (Diterima pemilik repo, 20 November 2026)
+- **9.19** WHERE skema sebuah aksi panel menerima `undefined`, THE tipe hasil `adminAction()` SHALL membolehkan aksi itu dipanggil tanpa argumen, misalnya `signOut()`. Aksi yang skemanya butuh masukan SHALL tetap mewajibkan argumen. IF aturan tipe ini rusak, THEN THE pemeriksaan tipe di `npm test` SHALL gagal. (Pemilik repo, 20 November 2026)
 
 ## Requirement 10 — Skrip akun pengelola
 
@@ -673,6 +674,14 @@ Diputuskan pemilik repo pada 19 November 2026, sebelum task 28, dan diterapkan 2
 | Pengalihan dari `handler` | **[turunan]** `adminAction()` meneruskan `redirect()` dari `handler`, karena aksi keluar mengalihkan setelah mencabut token. `revalidate` tidak dipanggil dalam keadaan itu; aksi keluar tidak mengubah data katalog. | 9.18 |
 | Masukan aksi tukar token | **[turunan]** Bukan string, kosong, atau lebih dari 8.192 karakter dianggap ID token tidak sah tanpa menghubungi Authentication. | 8.2 |
 | Perintah test penjaga | 9.10 menyebut `npm run test:all`, bukan `npm test`, karena test itu butuh emulator Firestore, Storage, dan Authentication. | 9.10 |
+
+Keputusan kedua pada hari yang sama, atas laporan task 28 sampai 30. Diterapkan di berkas ini, di `design.md` (bagian `adminAction()`), dan di `docs/keputusan.md`.
+
+| Hal | Keputusan pemilik repo | Kriteria |
+| --- | --- | --- |
+| Tiga rincian turunan | Diterima: pengalihan dari `handler`, batas masukan aksi tukar token, dan perintah test penjaga. | 8.2, 9.10, 9.18 |
+| Pengalihan dari `handler` aksi yang mengubah data | Test penjaga diperluas: aksi yang mengubah data lalu mengalihkan dari `handler` membuat test gagal, dibuktikan dengan percobaan negatif. Saya menerapkannya sebagai "hanya aksi keluar yang boleh mengalihkan", karena perubahan data tidak bisa dikenali secara statis untuk semua aksi. Aksi baru yang perlu mengalihkan menunggu keputusan pemilik repo. | 9.11 |
+| Aksi tanpa masukan | Bisa dipanggil tanpa argumen, misalnya `signOut()`; aksi yang butuh masukan tetap mewajibkan argumen; ada pemeriksaan tipe yang gagal bila aturan ini rusak. | 9.19 |
 
 ## Belum bisa diuji di emulator
 

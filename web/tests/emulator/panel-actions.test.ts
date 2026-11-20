@@ -4,7 +4,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/firebase";
 import { saveObject } from "@/lib/server/storage";
 import { TestCookieStore } from "../helpers/cookie-store";
-import { panelExports } from "../helpers/panel-actions";
+import { MAY_REDIRECT_FROM_HANDLER, panelExports } from "../helpers/panel-actions";
 import { createTestAccount, sessionCookieFor } from "./auth-accounts";
 import { clearEmulatorBeforeEach, emulatorContents } from "./helpers";
 
@@ -71,6 +71,41 @@ describe.each(STATES)("every panel action %s (9.10)", (_state, makeCookie) => {
       expect(await emulatorContents()).toEqual(before);
       // A cookie that is known not to be valid is removed (9.4, 9.5, T23).
       expect(store.deleted).toEqual(cookie === undefined ? [] : [SESSION_COOKIE_NAME]);
+    },
+  );
+});
+
+// The fourth state (owner, 20 November 2026): a valid admin session and no
+// input. adminAction() does not call revalidate when a handler redirects
+// (T28), so a redirect is allowed only from signOut, and only when nothing in
+// Firestore or Storage changed. This catches a redirect made through another
+// module, which the static scan of tests/panel-actions-guard.test.ts cannot
+// follow, for every action whose schema accepts no input; an action whose
+// schema refuses undefined stops at validation here.
+describe("every panel action with a valid admin session and no input (9.11, 9.18)", () => {
+  it.each(exports.map((entry) => [`${entry.file} ${entry.name}`, entry] as const))(
+    "%s redirects only if it is signOut and nothing changed",
+    async (_label, entry) => {
+      const account = await createTestAccount({ admin: true });
+      jar.store = new TestCookieStore({ [SESSION_COOKIE_NAME]: await sessionCookieFor(account) });
+      const before = await emulatorContents();
+
+      let redirectedTo: string | null = null;
+      try {
+        await (entry.value as () => Promise<unknown>)();
+      } catch (error) {
+        const digest = (error as { digest?: unknown }).digest;
+        const match = typeof digest === "string" ? /^NEXT_REDIRECT;[a-z]+;([^;]+);/.exec(digest) : null;
+        if (!match) throw error;
+        redirectedTo = match[1];
+      }
+
+      if (redirectedTo !== null) {
+        expect(MAY_REDIRECT_FROM_HANDLER, `${entry.name} redirected to ${redirectedTo}`).toContain(
+          `${entry.file}#${entry.name}`,
+        );
+        expect(await emulatorContents()).toEqual(before);
+      }
     },
   );
 });

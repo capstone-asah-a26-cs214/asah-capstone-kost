@@ -53,19 +53,29 @@ export function adminActionOptions(action: unknown): AdminActionSettings | undef
   return typeof action === "function" ? made.get(action) : undefined;
 }
 
+// The function adminAction() returns (9.19). The input is checked by the
+// schema at run time, so its type stays `unknown`. An action whose schema
+// accepts undefined, such as signOut, can be called without an argument; an
+// action whose schema needs input must be given one. tests/types/
+// admin-action-calls.ts fails to compile when this rule breaks.
+export type AdminActionFunction<S extends z.ZodType, T> = undefined extends z.input<S>
+  ? (input?: unknown) => Promise<ActionResult<T>>
+  : (input: unknown) => Promise<ActionResult<T>>;
+
 export function adminAction<S extends z.ZodType, T>(
   schema: S,
   handler: (input: z.output<S>, session: Session) => Promise<T>,
   // Refreshes the pages the change affects (9.7). Panel actions pass the
   // function of lib/server/revalidate.ts (task 36). It is not called when the
-  // handler redirects (9.18, T28).
+  // handler redirects (9.18, T28), which is why only signOut may redirect
+  // from its handler; the guard test of task 30 enforces it.
   revalidate: (input: z.output<S>, data: T) => void | Promise<void>,
   options: AdminActionOptions = {},
-): (input: unknown) => Promise<ActionResult<T>> {
+): AdminActionFunction<S, T> {
   const settings: AdminActionSettings = Object.freeze({
     signOutWhenAuthUnavailable: options.signOutWhenAuthUnavailable === true,
   });
-  const action = async (input: unknown): Promise<ActionResult<T>> => {
+  const action = async (input?: unknown): Promise<ActionResult<T>> => {
     const session = await getSession();
     if (session.status === "unavailable") {
       if (settings.signOutWhenAuthUnavailable) {
@@ -106,7 +116,9 @@ export function adminAction<S extends z.ZodType, T>(
     return { ok: true, data };
   };
   made.set(action, settings);
-  return action;
+  // The function takes its input as optional at run time either way; the
+  // type decides whether a caller may leave it out.
+  return action as AdminActionFunction<S, T>;
 }
 
 export const FORBIDDEN_ORIGIN_MESSAGE =

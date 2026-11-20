@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import ts from "typescript";
 import { listFiles, webRoot } from "./repo-files";
 
 // Finds the panel's Server Actions by reading the files, so that an action
@@ -38,6 +39,137 @@ const USE_SERVER = /(["'])use server\1/;
 
 export function hasUseServer(file: string): boolean {
   return USE_SERVER.test(readFileSync(path.join(webRoot, file), "utf8"));
+}
+
+// The exports allowed to redirect from their handler. adminAction() does not
+// call revalidate when the handler redirects (9.18, T28), so an action that
+// changes data must return instead. Only signOut redirects, and it changes no
+// catalogue data; adding another one is the owner's decision (9.11, owner,
+// 20 November 2026).
+export const MAY_REDIRECT_FROM_HANDLER = ["app/pengelola/(panel)/actions.ts#signOut"];
+
+export type PanelActionDeclaration = {
+  file: string;
+  name: string;
+  // Set when the export is not written as `export const NAME = adminAction(...)`,
+  // which is the only form the scan below can follow.
+  problem?: string;
+  // The handler, or a function of the same file it refers to, refers to
+  // redirect() or permanentRedirect() of next/navigation.
+  redirects: boolean;
+};
+
+const NAVIGATION_MODULE = "next/navigation";
+const REDIRECT_FUNCTIONS = new Set(["redirect", "permanentRedirect"]);
+
+// Reads every panel actions.ts as TypeScript source and, for each export,
+// whether its handler can redirect. The scan follows the handler into the
+// functions and constants of the same file; it cannot follow a call into
+// another module, which the emulator half of the guard covers for actions
+// that accept no input (tests/emulator/panel-actions.test.ts).
+export function panelActionDeclarations(): PanelActionDeclaration[] {
+  const found: PanelActionDeclaration[] = [];
+  for (const file of panelActionFiles()) {
+    const text = readFileSync(path.join(webRoot, file), "utf8");
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+
+    const redirectNames = new Set<string>();
+    const navigationNamespaces = new Set<string>();
+    const topLevel = new Map<string, ts.Node>();
+    for (const statement of source.statements) {
+      if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
+        if (statement.moduleSpecifier.text !== NAVIGATION_MODULE) continue;
+        const bindings = statement.importClause?.namedBindings;
+        if (bindings && ts.isNamespaceImport(bindings)) navigationNamespaces.add(bindings.name.text);
+        if (bindings && ts.isNamedImports(bindings)) {
+          for (const element of bindings.elements) {
+            const imported = (element.propertyName ?? element.name).text;
+            if (REDIRECT_FUNCTIONS.has(imported)) redirectNames.add(element.name.text);
+          }
+        }
+      } else if (ts.isFunctionDeclaration(statement) && statement.name) {
+        topLevel.set(statement.name.text, statement);
+      } else if (ts.isVariableStatement(statement)) {
+        for (const declaration of statement.declarationList.declarations) {
+          if (ts.isIdentifier(declaration.name) && declaration.initializer) {
+            topLevel.set(declaration.name.text, declaration.initializer);
+          }
+        }
+      }
+    }
+
+    // True when the node refers to a redirect function, directly, through the
+    // next/navigation namespace, through a dynamic import of next/navigation,
+    // or through a function or constant of this file that does.
+    const canRedirect = (start: ts.Node): boolean => {
+      const visited = new Set<string>();
+      let result = false;
+      const visit = (node: ts.Node): void => {
+        if (result) return;
+        if (ts.isIdentifier(node)) {
+          if (redirectNames.has(node.text)) result = true;
+          const local = topLevel.get(node.text);
+          if (local && !visited.has(node.text)) {
+            visited.add(node.text);
+            visit(local);
+          }
+        } else if (
+          ts.isPropertyAccessExpression(node) &&
+          ts.isIdentifier(node.expression) &&
+          navigationNamespaces.has(node.expression.text) &&
+          REDIRECT_FUNCTIONS.has(node.name.text)
+        ) {
+          result = true;
+        } else if (
+          ts.isCallExpression(node) &&
+          node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+          node.arguments.some((argument) => ts.isStringLiteral(argument) && argument.text === NAVIGATION_MODULE)
+        ) {
+          result = true;
+        }
+        if (!result) ts.forEachChild(node, visit);
+      };
+      visit(start);
+      return result;
+    };
+
+    const isExported = (node: ts.Node) =>
+      ts.canHaveModifiers(node) &&
+      (ts.getModifiers(node) ?? []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
+
+    for (const statement of source.statements) {
+      // Types leave nothing behind at run time.
+      if (ts.isTypeAliasDeclaration(statement) || ts.isInterfaceDeclaration(statement)) continue;
+      if (ts.isExportDeclaration(statement) || ts.isExportAssignment(statement)) {
+        if (ts.isExportDeclaration(statement) && statement.isTypeOnly) continue;
+        found.push({ file, name: statement.getText(source), problem: "export statement", redirects: false });
+        continue;
+      }
+      if (!isExported(statement)) continue;
+      if (!ts.isVariableStatement(statement)) {
+        const name = (statement as { name?: ts.Identifier }).name?.text ?? statement.getText(source).slice(0, 40);
+        found.push({ file, name, problem: "not an `export const`", redirects: false });
+        continue;
+      }
+      for (const declaration of statement.declarationList.declarations) {
+        const name = declaration.name.getText(source);
+        const call = declaration.initializer;
+        if (
+          !ts.isIdentifier(declaration.name) ||
+          !call ||
+          !ts.isCallExpression(call) ||
+          !ts.isIdentifier(call.expression) ||
+          call.expression.text !== "adminAction" ||
+          call.arguments.length < 2
+        ) {
+          found.push({ file, name, problem: "not `= adminAction(schema, handler, ...)`", redirects: false });
+          continue;
+        }
+        found.push({ file, name, redirects: canRedirect(call.arguments[1]) });
+      }
+    }
+  }
+  return found;
 }
 
 export type PanelExport = { file: string; name: string; value: unknown };
