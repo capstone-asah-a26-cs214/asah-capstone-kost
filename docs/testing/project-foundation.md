@@ -2682,6 +2682,49 @@ Berkas emulator `rooms-admin`, `rooms-unreachable`, dan `rooms-public` dijalanka
   - unit: 25 berkas, 429 test;
   - emulator: 23 berkas, 333 test.
 
+## Task 36 — Modul `revalidate` (20 November 2026)
+
+Berkas:
+
+- `web/lib/server/revalidate.ts` (`server-only`):
+  - `revalidateRoomPages(code)` menjalankan `revalidatePath("/")`, `revalidatePath("/kamar/{code}")` dengan kode yang dirapikan `roomCodeSchema`, dan `revalidatePath("/pengelola", "layout")` (T38);
+  - kode yang tidak mungkin ada hanya merevalidasi katalog dan panel;
+  - `revalidateAfterRoomChange(input, data)` adalah bentuk untuk argumen ketiga `adminAction()`, dan memakai `data.code` dari `handler`.
+
+  Rujukannya `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/revalidatePath.md`, yang saya baca sebelum menulis: path literal tanpa `type`, dan `layout` mencakup semua halaman di bawahnya.
+- `tests/helpers/panel-actions.ts`: setiap deklarasi aksi kini mencatat asal argumen ketiga `adminAction()` (`revalidateFrom`), dari impor bernama di berkas itu. Ditambah `REVALIDATE_MODULE` dan `MAY_SKIP_REVALIDATE_MODULE`, yang hanya berisi `signOut`.
+- `design.md`: tabel modul, bagian `adminAction()`, dan baris T38 serta T39.
+
+Modul ini belum dipakai aksi mana pun, karena aksi simpan kamar baru dibuat di spec `room-management`, dan route unggah di task 38. Aksi yang dibuat kelak dipaksa memakainya oleh penjaga T39.
+
+### Test
+
+- `web/tests/revalidate.test.ts`, 9 test unit dengan `next/cache` tiruan:
+  - tiga path untuk `A-01`, dalam urutan dan dengan `type` yang benar;
+  - `" a-01 "` menjadi `/kamar/A-01`;
+  - lima kode yang tidak mungkin ada hanya merevalidasi katalog dan panel;
+  - path panel hanya sebagai layout;
+  - adaptor memakai kode dari hasil `handler`, bukan dari masukan.
+- `tests/panel-actions-guard.test.ts`, test baru T39: ekspor yang argumen ketiganya bukan impor dari `@/lib/server/revalidate` harus sama dengan daftar pengecualian, yaitu `signOut`.
+
+### Percobaan negatif
+
+Berkas disalin ke scratchpad dan dikembalikan sesudah tiap percobaan, dengan `diff` kosong.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) Path kamar dibuang | Unit 3 gagal |
+| (b) `/pengelola` tanpa `"layout"` | Unit 8 gagal |
+| (c) Aksi panel baru `trialSave` dengan fungsi revalidasi lokal yang kosong | Penjaga 1 gagal: `trialSave` muncul di daftar yang tidak memakai modul revalidasi |
+| Kontrol: aksi yang sama dengan `revalidateAfterRoomChange` | Penjaga lulus, 11 test. Aturannya menerima bentuk yang benar |
+
+### Akhir task 36
+
+- `npx tsc --noEmit` dan `npx eslint` bersih.
+- `npm run test:all` di latar belakang lulus pada percobaan pertama dalam 4,3 menit, dengan memori tersisa 1.528 MB:
+  - unit: 26 berkas, 439 test;
+  - emulator: 23 berkas, 333 test.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

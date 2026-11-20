@@ -4,9 +4,11 @@ import {
   hasUseServer,
   isAllowedUseServerFile,
   MAY_REDIRECT_FROM_HANDLER,
+  MAY_SKIP_REVALIDATE_MODULE,
   panelActionDeclarations,
   panelActionFiles,
   panelExports,
+  REVALIDATE_MODULE,
   SIGN_IN_ACTIONS_FILE,
   webCodeFiles,
 } from "./helpers/panel-actions";
@@ -18,6 +20,7 @@ import {
 // - Every export of a panel actions.ts was made by adminAction().
 // - Only signOut redirects from its handler (owner, 20 November 2026).
 // - Only signOut in (panel)/actions.ts uses the sign-out option.
+// - Every other action passes a function of lib/server/revalidate.ts (T39).
 
 const exports = await panelExports();
 
@@ -69,6 +72,16 @@ describe("only signOut redirects from its handler (9.11, 9.18, T28)", () => {
 
   it("finds a redirect only in signOut", () => {
     expect(declarations.filter((entry) => entry.redirects).map(key)).toEqual(MAY_REDIRECT_FROM_HANDLER);
+  });
+});
+
+describe("every panel action except signOut revalidates through lib/server/revalidate.ts (9.7, 17.1, T39)", () => {
+  const declarations = panelActionDeclarations();
+  const key = (entry: { file: string; name: string }) => `${entry.file}#${entry.name}`;
+
+  it("passes a function of the revalidate module as the third argument of adminAction()", () => {
+    const elsewhere = declarations.filter((entry) => entry.revalidateFrom !== REVALIDATE_MODULE).map(key);
+    expect(elsewhere).toEqual(MAY_SKIP_REVALIDATE_MODULE);
   });
 });
 

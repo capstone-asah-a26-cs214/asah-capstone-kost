@@ -536,9 +536,19 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all` lulus: unit 25 berkas, 429 test; emulator 23 berkas, 333 test.
   - _Requirements: 7.7, 7.8, 7.10_
 
-- [ ] **36. Modul `revalidate`**
+- [x] **36. Modul `revalidate`**
   - Satu fungsi yang menjalankan `revalidatePath` untuk katalog, halaman kamar yang berubah, dan halaman pengelola. Dipakai `adminAction()`.
   - Test: path yang direvalidasi untuk satu kode kamar.
+  - Hasil 20 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 36:
+    - `revalidateRoomPages` dan `revalidateAfterRoomChange` di `lib/server/revalidate.ts`. Path-nya `/`, `/kamar/{code}` yang dirapikan, dan `/pengelola` sebagai layout (T38 **[turunan]**);
+    - "Dipakai `adminAction()`" ditegakkan test penjaga: setiap aksi panel selain `signOut` harus memberi fungsi dari modul ini (T39 **[turunan]**). Belum ada aksi simpan; yang pertama datang dari spec `room-management`;
+    - 9 test unit dan 1 test penjaga;
+    - percobaan negatif:
+      - path kamar dibuang: 3 gagal;
+      - panel tanpa `layout`: 8 gagal;
+      - aksi baru dengan fungsi revalidasi lokal: penjaga 1 gagal. Kontrol dengan fungsi modul: lulus;
+      - semuanya dikembalikan dengan `diff` kosong;
+    - `npm run test:all` lulus: unit 26 berkas, 439 test; emulator 23 berkas, 333 test.
   - _Requirements: 9.7, 17.1_
 
 ## E. Unggah foto

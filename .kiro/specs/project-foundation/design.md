@@ -320,7 +320,7 @@ Semua modul di `web/lib/server` ditandai `server-only`, sehingga build gagal bil
 | `day` | Tanggal kalender WIB untuk batas harian dan jendela 30 hari. |
 | `site` | Alamat, titik peta, dan nomor WhatsApp dari konfigurasi. Nama kost berupa konstanta di modul ini, bukan environment variable. Titik peta hanya terisi bila kedua koordinat ada (diterima pemilik repo, 18 November 2026). `siteMetadata(baseUrl)`: metadata layout akar, termasuk `metadataBase` (18.12). |
 | `ml-client` | Memanggil `kost-ml`: ID token, batas waktu, pemetaan ke `snake_case`, jawaban cadangan, pemanasan. |
-| `revalidate` | Satu fungsi yang dipanggil setiap aksi simpan untuk memperbarui halaman terkait. |
+| `revalidate` | Satu fungsi yang dipanggil setiap aksi simpan untuk memperbarui halaman terkait: `revalidateRoomPages(code)` dan bentuk `revalidateAfterRoomChange` untuk `adminAction()` (task 36, T38, T39). |
 
 Di luar `web/lib/server`:
 
@@ -338,7 +338,7 @@ Cara menjaga batas:
 
 Semua Server Action pengelola dibungkus satu fungsi.
 
-- Bentuk: `adminAction(schema, handler, revalidate, options?)` mengembalikan fungsi async yang diekspor dari `actions.ts`. `revalidate` adalah parameter, karena modul `revalidate` baru dibuat di task 36; aksi panel memberikan fungsi dari modul itu, dan test memakai tiruan **[turunan]**. `options` hanya berisi `signOutWhenAuthUnavailable`, khusus aksi keluar (T25).
+- Bentuk: `adminAction(schema, handler, revalidate, options?)` mengembalikan fungsi async yang diekspor dari `actions.ts`. `revalidate` adalah parameter, karena modul `revalidate` baru dibuat di task 36; aksi panel memberikan fungsi dari modul itu, dan test memakai tiruan **[turunan]**. Sejak task 36 test penjaga memastikan setiap aksi selain `signOut` memberikan fungsi dari modul itu (T39). `options` hanya berisi `signOutWhenAuthUnavailable`, khusus aksi keluar (T25).
 - Urutan kerja: memeriksa cookie sesi, pencabutan, dan claim `admin`; memvalidasi masukan dengan skema Zod; menjalankan `handler`; memanggil `revalidate` bila berhasil.
 - `redirect()` dari `handler` diteruskan ke Next.js, dan `revalidate` tidak dipanggil (T28). Karena itu hanya aksi keluar yang boleh mengalihkan dari `handler`; aksi yang mengubah data mengembalikan hasil, lalu halaman yang berpindah (pemilik repo, 20 November 2026).
 - Tipe fungsi hasilnya: bila skema menerima `undefined`, argumen boleh dihilangkan (`signOut()`); bila tidak, argumen wajib. Masukan tetap bertipe `unknown`, karena skema yang memeriksanya saat berjalan (9.19).
@@ -975,6 +975,8 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T35 | Menonaktifkan kamar | Kamar yang sudah tidak aktif boleh dinonaktifkan lagi, dan hasilnya berhasil, supaya aman diulang setelah batas waktu. Spec ini tidak menyediakan operasi mengaktifkan kembali; bila dibutuhkan, diputuskan di spec `room-management` |
 | T36 | Bentuk pengelola kamar (`listAdminRooms`) | Disusun dari daftar izin, seperti bentuk publik: `code`, `name`, `roomType`, `monthlyPrice`, `facilities`, `houseLocation`, `hasAc`, `status`, `statusUpdatedAt`, `verificationStatus`, `isActive`, `dataSource`, `statusSource`, `photos` (`id`, `altText`, `width`, `height`), `createdAt`, dan `updatedAt`. Waktu dalam ISO 8601 UTC. Tanpa `createRequestId`, karena tidak dipakai tampilan mana pun. Semua kamar, termasuk draf dan tidak aktif, diurutkan menurut kode |
 | T37 | Bentuk ringkasan dashboard | `{ total, byStatus: { available, occupied, unconfirmed }, drafts }`. `total` adalah kamar dengan `isActive` benar. `drafts` adalah kamar aktif dengan `verificationStatus` selain `verified`, yaitu syarat yang sama dengan kamar publik, sehingga `total - drafts` selalu sama dengan jumlah kamar publik. Status di luar daftar, yang tidak bisa ditulis repository, dihitung sebagai `unconfirmed`, supaya jumlah per status tetap sama dengan `total` dan kamar itu tidak terhitung tersedia |
+| T38 | Path yang direvalidasi (17.1) | `revalidateRoomPages(code)` di `lib/server/revalidate.ts` menjalankan tiga panggilan. `revalidatePath("/")` untuk katalog. `revalidatePath("/kamar/{code}")` dengan kode yang dirapikan `roomCodeSchema`, sehingga path-nya sama dengan path publik. `revalidatePath("/pengelola", "layout")` untuk semua halaman panel. Kode yang tidak mungkin ada hanya merevalidasi katalog dan panel. Rujukan: `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/revalidatePath.md` (path literal tanpa `type`; `layout` mencakup halaman di bawahnya). `revalidateAfterRoomChange(input, data)` adalah bentuk untuk argumen ketiga `adminAction()`, dan memakai `data.code` dari `handler` |
+| T39 | Penjaga revalidasi | Test penjaga aksi panel memeriksa bahwa setiap ekspor selain `signOut` memberi argumen ketiga `adminAction()` berupa nama yang diimpor dari `@/lib/server/revalidate`. Aksi keluar tidak mengubah data katalog, jadi tetap memakai fungsi kosong. Menambah pengecualian lain adalah keputusan pemilik repo |
 
 ### Dipertahankan dari design lama
 

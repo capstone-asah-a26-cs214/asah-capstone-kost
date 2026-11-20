@@ -57,7 +57,18 @@ export type PanelActionDeclaration = {
   // The handler, or a function of the same file it refers to, refers to
   // redirect() or permanentRedirect() of next/navigation.
   redirects: boolean;
+  // The module the third argument of adminAction() is imported from, or null
+  // when it is not a name imported from a module (a local function, an
+  // inline function, or missing). T39: it must be REVALIDATE_MODULE.
+  revalidateFrom: string | null;
 };
+
+// T39: every panel action except signOut passes a function of
+// lib/server/revalidate.ts as the third argument of adminAction(), so a
+// successful save always refreshes the catalogue, the room page, and the
+// panel (9.7, 17.1). signOut changes no catalogue data.
+export const REVALIDATE_MODULE = "@/lib/server/revalidate";
+export const MAY_SKIP_REVALIDATE_MODULE = ["app/pengelola/(panel)/actions.ts#signOut"];
 
 const NAVIGATION_MODULE = "next/navigation";
 const REDIRECT_FUNCTIONS = new Set(["redirect", "permanentRedirect"]);
@@ -76,8 +87,13 @@ export function panelActionDeclarations(): PanelActionDeclaration[] {
     const redirectNames = new Set<string>();
     const navigationNamespaces = new Set<string>();
     const topLevel = new Map<string, ts.Node>();
+    const importedFrom = new Map<string, string>();
     for (const statement of source.statements) {
       if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
+        const imports = statement.importClause?.namedBindings;
+        if (imports && ts.isNamedImports(imports)) {
+          for (const element of imports.elements) importedFrom.set(element.name.text, statement.moduleSpecifier.text);
+        }
         if (statement.moduleSpecifier.text !== NAVIGATION_MODULE) continue;
         const bindings = statement.importClause?.namedBindings;
         if (bindings && ts.isNamespaceImport(bindings)) navigationNamespaces.add(bindings.name.text);
@@ -142,13 +158,13 @@ export function panelActionDeclarations(): PanelActionDeclaration[] {
       if (ts.isTypeAliasDeclaration(statement) || ts.isInterfaceDeclaration(statement)) continue;
       if (ts.isExportDeclaration(statement) || ts.isExportAssignment(statement)) {
         if (ts.isExportDeclaration(statement) && statement.isTypeOnly) continue;
-        found.push({ file, name: statement.getText(source), problem: "export statement", redirects: false });
+        found.push({ file, name: statement.getText(source), problem: "export statement", redirects: false, revalidateFrom: null });
         continue;
       }
       if (!isExported(statement)) continue;
       if (!ts.isVariableStatement(statement)) {
         const name = (statement as { name?: ts.Identifier }).name?.text ?? statement.getText(source).slice(0, 40);
-        found.push({ file, name, problem: "not an `export const`", redirects: false });
+        found.push({ file, name, problem: "not an `export const`", redirects: false, revalidateFrom: null });
         continue;
       }
       for (const declaration of statement.declarationList.declarations) {
@@ -162,10 +178,16 @@ export function panelActionDeclarations(): PanelActionDeclaration[] {
           call.expression.text !== "adminAction" ||
           call.arguments.length < 2
         ) {
-          found.push({ file, name, problem: "not `= adminAction(schema, handler, ...)`", redirects: false });
+          found.push({ file, name, problem: "not `= adminAction(schema, handler, ...)`", redirects: false, revalidateFrom: null });
           continue;
         }
-        found.push({ file, name, redirects: canRedirect(call.arguments[1]) });
+        const revalidate = call.arguments[2];
+        found.push({
+          file,
+          name,
+          redirects: canRedirect(call.arguments[1]),
+          revalidateFrom: revalidate && ts.isIdentifier(revalidate) ? (importedFrom.get(revalidate.text) ?? null) : null,
+        });
       }
     }
   }

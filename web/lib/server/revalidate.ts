@@ -1,0 +1,39 @@
+import "server-only";
+
+import { revalidatePath } from "next/cache";
+import { roomCodeSchema } from "@/lib/schemas/room";
+
+// The one place that refreshes pages after a save (9.7, 17.1; design.md,
+// "Render dan revalidasi"). Room data is read from Firestore on every
+// request and never cached across requests (17.4), so this is about the
+// router cache in the browser and the manager's own view staying fresh.
+//
+// Paths, T38 [turunan] (node_modules/next/dist/docs/01-app/03-api-reference/
+// 04-functions/revalidatePath.md: a literal path takes no type; "layout"
+// covers every page below it):
+// - "/" for the catalogue;
+// - "/kamar/{code}" for the room that changed, with the code tidied as
+//   everywhere else, so " a-01 " is the page /kamar/A-01;
+// - "/pengelola" as a layout, for every page of the panel.
+// A code that cannot be a room code has no page; then only the catalogue
+// and the panel are refreshed.
+
+export const CATALOGUE_PATH = "/";
+export const PANEL_LAYOUT_PATH = "/pengelola";
+
+export function roomPagePath(code: string): string {
+  return `/kamar/${code}`;
+}
+
+export function revalidateRoomPages(code: unknown): void {
+  revalidatePath(CATALOGUE_PATH);
+  const parsed = roomCodeSchema.safeParse(code);
+  if (parsed.success) revalidatePath(roomPagePath(parsed.data));
+  revalidatePath(PANEL_LAYOUT_PATH, "layout");
+}
+
+// For adminAction(): a panel action whose handler returns the code of the
+// room it changed passes this as its revalidate argument (T39).
+export function revalidateAfterRoomChange(_input: unknown, data: { code: string }): void {
+  revalidateRoomPages(data.code);
+}
