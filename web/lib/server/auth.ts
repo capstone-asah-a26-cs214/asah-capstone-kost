@@ -2,6 +2,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { PANEL_PATH, SESSION_COOKIE_NAME, SIGN_IN_PATH } from "@/lib/panel-routes";
 import { SIGN_OUT_NOTICE_PARAM, SIGNED_OUT_THIS_DEVICE } from "@/lib/sign-out-notice";
 import { withDeadline } from "./deadline";
 import { AppError, AUTH_UNAVAILABLE_MESSAGE } from "./errors";
@@ -11,7 +12,8 @@ import { getAdminAuth, type DecodedIdToken } from "./firebase";
 // Authentication signs the session cookie, so there is no session secret to
 // keep.
 
-export const SESSION_COOKIE_NAME = "__session";
+// Defined in lib/panel-routes.ts, which proxy.ts can import.
+export { PANEL_PATH, SESSION_COOKIE_NAME, SIGN_IN_PATH };
 export const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 // An ID token is exchanged for a cookie only when its sign-in is this recent.
 export const RECENT_LOGIN_SECONDS = 5 * 60;
@@ -100,11 +102,8 @@ export async function createSession(idToken: string): Promise<SessionCookie> {
   return { name: SESSION_COOKIE_NAME, value, options: sessionCookieOptions() };
 }
 
-export const SIGN_IN_PATH = "/pengelola/masuk";
 // Where sign-out goes when only this device was signed out (8.17, T26).
 export const SIGNED_OUT_THIS_DEVICE_PATH = `${SIGN_IN_PATH}?${SIGN_OUT_NOTICE_PARAM}=${SIGNED_OUT_THIS_DEVICE}`;
-// Where the token exchange sends the manager once the cookie is set (8.1).
-export const PANEL_PATH = "/pengelola";
 // [turunan] T27: the longest input the token exchange passes on to
 // Firebase Authentication. ID tokens are about a kilobyte.
 export const ID_TOKEN_MAX_LENGTH = 8_192;

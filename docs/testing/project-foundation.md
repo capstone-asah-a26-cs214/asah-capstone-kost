@@ -2291,6 +2291,54 @@ Semua berkas dikembalikan dari scratchpad dengan `diff` kosong, dan berkas semen
   - unit: 20 berkas, 362 test;
   - emulator: 20 berkas, 290 test.
 
+## Task 31 — `proxy.ts` (20 November 2026)
+
+Berkas:
+
+- `web/proxy.ts`:
+  - `proxy(request)` mengalihkan ke `/pengelola/masuk` bila metodenya GET atau HEAD, path-nya bukan `/pengelola/masuk` atau turunannya, dan cookie `__session` tidak ada atau kosong; selain itu `NextResponse.next()`;
+  - `config.matcher` bernilai `"/pengelola/:path*"`.
+- `web/lib/panel-routes.ts` (bukan server-only, tanpa impor): `SESSION_COOKIE_NAME`, `PANEL_PATH`, dan `SIGN_IN_PATH`. `lib/server/auth.ts` mengimpor dan mengekspor ulang ketiganya, supaya `proxy.ts` tidak memuat kode sesi (8.11).
+- Hasil `next build` mencantumkan "ƒ Proxy (Middleware)".
+
+### Test
+
+- `web/tests/proxy.test.ts`, 33 test unit:
+  - pengalihan 307 untuk 5 path, cookie kosong, HEAD, dan cookie lain yang namanya mirip;
+  - diteruskan: halaman masuk tanpa cookie (3 path), cookie apa pun, dan POST, PUT, PATCH, serta DELETE tanpa cookie;
+  - `/pengelola/masukan` tetap dialihkan;
+  - matcher lewat `unstable_doesMiddlewareMatch` dari `next/experimental/testing/server`: cocok untuk 5 path panel, tidak cocok untuk `/api/...` (3), `/`, `/kamar/A-01`, `/foto/...`, `/health`, `/pengelolaan`, dan `/_next/static/...`;
+  - `proxy.ts` hanya mengimpor `next/server` dan `@/lib/panel-routes`, dengan nama yang sama seperti di `auth.ts`.
+- Temuan: `NextURL` mengubah host `127.0.0.1` menjadi `localhost`, jadi test unit memakai origin `https://kost.example.test`. Server hasil build mengirim `Location` relatif.
+- `web/e2e/proxy.spec.ts`, 4 test pada server hasil build, tanpa mengikuti pengalihan:
+  - tiga path panel tanpa cookie mendapat 307 dengan `location: /pengelola/masuk`;
+  - `/pengelola/masuk?keluar=perangkat-ini`, `/api/...`, `/pengelolaan`, `/health`, dan permintaan dengan cookie tidak dialihkan.
+- `npm run test:e2e`: 25 lulus (21 lama, 4 baru). Sebelum uji, memori tersisa 1.276 MB.
+
+### Percobaan negatif
+
+`proxy.ts` disalin ke scratchpad dan dikembalikan sesudah tiap percobaan, dengan `diff` kosong.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) matcher `["/pengelola/:path*", "/api/:path*"]` | 3 gagal: ketiga path `/api/...` |
+| (b) pengecualian halaman masuk dihapus | 3 gagal: ketiga path halaman masuk |
+| (c) pemeriksaan cookie dihapus | 1 gagal: cookie apa pun diteruskan |
+| (d) syarat GET dan HEAD dihapus | 4 gagal: POST, PUT, PATCH, DELETE |
+
+### Akhir task 31
+
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all`, percobaan pertama: unit 21 berkas, 395 test lulus. Emulator gagal 3 dari 290, di dua berkas yang tidak tersentuh task ini:
+  - `seed-sample-room`: test pertama butuh 221 detik terhadap batas 90 detik, dan test kedua juga gagal;
+  - `rooms-unreachable`: `updateRoom` terukur 21,4 detik terhadap batas atasnya.
+
+  Log sistem (Kernel-Power 506 dan 507) menunjukkan laptop masuk Modern Standby pukul 9.35.43 sampai 9.39.15 dan 9.42.18 sampai 9.42.39, saat uji itu berjalan dan layar terkunci. Run ini juga melewati batas 10 menit alat dan selesai di latar belakang.
+- Percobaan kedua lewat `run-all-awake.ps1` di scratchpad. Skrip itu memanggil `SetThreadExecutionState` supaya Windows tidak masuk standby selama proses berjalan; pengaturan daya tidak diubah. Hasilnya lulus dengan kode keluar 0 dalam 9,2 menit, dan sebelum uji memori tersisa 1.382 MB:
+  - unit: 21 berkas, 395 test;
+  - emulator: 20 berkas, 290 test.
+- Izin proyek sungguhan: tidak ada yang baru.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

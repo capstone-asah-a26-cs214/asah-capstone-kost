@@ -421,11 +421,16 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all` lulus: unit 20 berkas, 362 test; emulator 20 berkas, 290 test.
   - _Requirements: 9.10, 9.11, 9.12, 9.17_
 
-- [ ] **31. `proxy.ts`**
+- [x] **31. `proxy.ts`**
   - Mengalihkan permintaan GET dan HEAD ke `/pengelola/...` selain `/pengelola/masuk` yang tidak membawa cookie `__session` (T29). Matcher `/pengelola/:path*`, jadi tidak dipasang pada `/api/...`. Tidak memeriksa isi cookie dan tidak memanggil Firebase.
   - Test unit: pengalihan 307; `/pengelola/masuk` tidak dialihkan; permintaan dengan cookie dan POST tanpa cookie diteruskan; matcher tidak cocok dengan `/api/...`, halaman publik, dan `/pengelolaan`; `proxy.ts` tidak mengimpor modul sesi.
   - Test Playwright pada server hasil build: pengalihan tanpa cookie; `/api/...` dan `/pengelola/masuk` tidak dialihkan.
   - Percobaan negatif: matcher mencakup `/api/...`, pengecualian `/pengelola/masuk` dihapus, pemeriksaan cookie dihapus, dan syarat metode dihapus; test terkait harus gagal.
+  - Hasil 20 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 31:
+    - `web/proxy.ts`, dan `web/lib/panel-routes.ts` untuk nama cookie dan path yang dipakai bersama `auth.ts`;
+    - 33 test unit lulus; 4 test Playwright lulus pada server hasil build, dengan `Location` relatif `/pengelola/masuk`; seluruh e2e 25 lulus;
+    - percobaan negatif: matcher dengan `/api` (3 gagal), tanpa pengecualian halaman masuk (3 gagal), tanpa pemeriksaan cookie (1 gagal), tanpa syarat metode (4 gagal); dikembalikan dengan `diff` kosong;
+    - `npm run test:all`: percobaan pertama gagal 3 test emulator lama (`seed-sample-room` 2, `rooms-unreachable` 1) karena laptop masuk Modern Standby di tengah uji, terlihat di log sistem. Percobaan kedua, dengan laptop ditahan bangun selama uji, lulus: unit 21 berkas, 395 test; emulator 20 berkas, 290 test.
   - _Requirements: 8.10, 8.11_
 
 - [ ] **32. Halaman panel minimal dan halaman gagal**
