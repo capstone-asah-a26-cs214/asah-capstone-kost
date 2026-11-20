@@ -12,7 +12,8 @@ import {
 } from "@/lib/server/auth";
 import { AUTH_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
 import { TestCookieStore } from "../helpers/cookie-store";
-import { expectNotBeforeDeadline, timeResolved } from "../helpers/deadline-timing";
+import { timeResolved } from "../helpers/deadline-timing";
+import { expectShortDeadline, withShortDeadlines } from "../helpers/short-deadlines";
 import { createTestAccount, forOtherProject, signIn, tokenPayload } from "./auth-accounts";
 import { clearEmulatorBeforeEach } from "./helpers";
 import {
@@ -191,11 +192,9 @@ describe("exchangeIdToken when Firebase Authentication is out of reach (8.16, T2
       const idToken = await signIn(account);
       target.auth = authAt(silent.port);
 
-      const { value, ms } = await timeResolved(() => exchange(idToken));
+      const { value, ms } = await timeResolved(() => withShortDeadlines(() => exchange(idToken)));
       expectRefused(value, "SERVICE_UNAVAILABLE", AUTH_UNAVAILABLE_MESSAGE, store);
-      expectNotBeforeDeadline(ms, AUTH_TIMEOUT_MS);
-      expect(ms).toBeLessThan(AUTH_TIMEOUT_MS + 3_000);
+      expectShortDeadline(ms, AUTH_TIMEOUT_MS);
     },
-    AUTH_TIMEOUT_MS + 15_000,
   );
 });

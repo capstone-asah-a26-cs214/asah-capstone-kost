@@ -2456,6 +2456,130 @@ Run test pertama juga tertahan hampir satu jam. Log sistem menunjukkan laptop ma
 
   Keduanya sudah tercatat di STATUS sebagai urusan spec 12. Tidak ada izin baru untuk `kost-web`.
 
+## Keputusan atas laporan task 31 sampai 33 (20 November 2026)
+
+Pemilik repo menetapkan hal berikut, dan semuanya diterapkan di commit dokumen `5411295`:
+
+- aturan "hanya aksi keluar yang boleh mengalihkan" diterima, dan celah pengalihan lewat modul lain dicatat di Risks `design.md`;
+- T29 sampai T31 diterima;
+- "lupa kata sandi" di halaman masuk wajib di spec `admin-auth` (10.11).
+
+## Percepatan `npm run test:all` (20 November 2026)
+
+Permintaan pemilik repo: ukur dulu, lalu buat batas waktu bisa dipendekkan khusus di test. Nilai produksi tidak berubah dan tetap dijaga test.
+
+### Pengukuran sebelum
+
+Pengukuran dijalankan di latar belakang lewat `run-emu.ps1`, dengan reporter JSON Vitest. Emulator: 21 berkas, 301 test, semuanya lulus, Vitest "Duration" 367,9 detik.
+
+| No | Berkas | Detik | Test |
+| --- | --- | --- | --- |
+| 1 | `storage-unreachable.test.ts` | 80,1 | 4 |
+| 2 | `rooms-unreachable.test.ts` | 76,7 | 7 |
+| 3 | `create-admin.test.ts` | 40,1 | 11 |
+| 4 | `seed-sample-room.test.ts` | 26,9 | 7 |
+| 5 | `auth-session.test.ts` | 21,9 | 18 |
+| 6 | `admin-action.test.ts` | 11,6 | 18 |
+| 7 | `panel-sign-out.test.ts` | 11,5 | 8 |
+| 8 | `auth-create-session.test.ts` | 10,2 | 12 |
+| 9 | `photo-route-unreachable.test.ts` | 10,2 | 2 |
+| 10 | `admin-request.test.ts` | 10,2 | 14 |
+
+Di urutan 11 ada `masuk-action.test.ts` (10,2 detik). Berkas lain di bawah 5,1 detik.
+
+`npm run test:all` sebelum perubahan, di latar belakang lewat `run-all-awake.ps1`: lulus dalam 6,7 menit (jam dinding), dengan memori tersisa 1.303 MB.
+
+| Bagian | Berkas | Test | Durasi Vitest |
+| --- | --- | --- | --- |
+| Unit | 22 | 398 | 20,9 detik |
+| Emulator | 21 | 301 | 364,4 detik |
+
+Pembacaan:
+- Delapan dari sepuluh berkas terlama menunggu batas waktu produksi: 10 detik untuk Authentication, 10 dan 15 detik untuk Firestore, 10 dan 30 detik untuk Storage.
+- `create-admin` dan `seed-sample-room` lambat karena setiap test menyalakan proses `tsx` sendiri. Itu bukan batas waktu, jadi tidak berubah di langkah ini.
+
+### Perubahan
+
+- `web/lib/server/deadline.ts`:
+  - `effectiveTimeoutMs(productionMs, env)` dan `TEST_DEADLINE_SCALE_ENV` (`KOST_TEST_DEADLINE_SCALE`);
+  - batas produksi dikalikan skala hanya bila variabel itu terisi, `NODE_ENV` bernilai `test`, dan salah satu variabel host emulator terpasang;
+  - skala yang bukan angka positif berhingga melempar `Error`;
+  - `withDeadline` memanggilnya pada setiap panggilan.
+- `web/scripts/create-admin.ts`: `AbortSignal.timeout(effectiveTimeoutMs(AUTH_TIMEOUT_MS))`, supaya pengiriman email memakai aturan yang sama.
+- Konstanta produksi di `firestore-call.ts`, `storage.ts`, dan `auth-call.ts` tidak diubah. Test unit yang memeriksa nilainya dengan fake timer tetap ada dan lulus: `firestore-call.test.ts`, `storage-deadline.test.ts`, dan `auth.test.ts`.
+- `web/tests/helpers/short-deadlines.ts`:
+  - `SHORT_DEADLINE_SCALE = 0.02`;
+  - `withShortDeadlines(call)` memasang variabel hanya selama satu panggilan;
+  - `expectShortDeadline(ms, productionMs)`, dengan batas bawah batas berskala dan batas atas batas berskala ditambah 3 detik. Helper ini juga memeriksa bahwa batas atas lebih kecil dari nilai produksi.
+- Diubah agar memakai helper itu:
+  - semua panggilan terukur di `rooms-unreachable`, `storage-unreachable`, dan `photo-route-unreachable`;
+  - kasus "Authentication tidak menjawab" di `admin-action`, `admin-request`, `auth-create-session`, `auth-session` (dua kasus; `destroySession` kini juga diukur), `masuk-action`, dan `panel-sign-out`.
+
+  Batas waktu test khusus (`AUTH_TIMEOUT_MS + 15_000`, `45_000`) dihapus.
+- `web/tests/deadline-scale.test.ts`, 16 test unit:
+  - tanpa skala;
+  - skala diabaikan bila `NODE_ENV` `production`, `development`, atau kosong;
+  - skala diabaikan tanpa variabel emulator;
+  - skala berlaku dengan masing-masing dari tiga variabel emulator;
+  - pembulatan ke atas;
+  - lima nilai salah melempar `Error`;
+  - `withDeadline` dengan fake timer, 300 ms dengan skala dan 15 detik tanpa skala.
+
+Yang tidak saya ubah, dan alasannya:
+- **Test port tertutup di `create-admin`.** Percobaan (a) menunjukkan skrip berhenti setelah 2,2 detik walaupun batasnya dibuat 10.000 detik. Port `127.0.0.1:1` ditolak cepat oleh Windows, jadi test itu memang tidak menunggu batas waktu. Pengukuran waktu yang sempat saya tambahkan di test itu saya buang lagi, karena batas bawahnya tidak membuktikan apa pun.
+- **Kasus "port tertutup" Authentication di berkas auth lain.** Kasus ini juga berakhir cepat tanpa menunggu batas waktu, jadi tidak diubah.
+
+### Percobaan negatif
+
+Setiap berkas disalin ke scratchpad sebelum diubah, lalu dikembalikan dengan `diff` kosong.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) `SHORT_DEADLINE_SCALE = 1000` di helper, sehingga batas pendek tidak pernah tercapai. Dijalankan pada `rooms-unreachable`, `storage-unreachable`, `auth-session`, dan `create-admin` | 12 dari 40 gagal. 11 di antaranya "Test timed out in 30000ms". Yang ke-12 adalah pemeriksaan waktu `create-admin` yang kemudian dibuang (lihat di atas) |
+| (b) `withShortDeadlines` tidak memasang variabel, sehingga kembali ke batas produksi. Dijalankan pada `rooms-unreachable`, `storage-unreachable`, `auth-session`, dan `photo-route-unreachable` | 13 dari 31 gagal di batas atas, misalnya "expected 10002.13 to be less than 3200" dan "expected 15007.23 to be less than 3300". Port Storage yang tertutup ternyata juga menunggu batas baca 10 detik |
+| (c) Pemeriksaan `NODE_ENV` dihapus dari `effectiveTimeoutMs` | 3 test unit gagal: skala ikut berlaku untuk `production`, `development`, dan `NODE_ENV` kosong |
+
+Berkas emulator yang diubah, dijalankan sendiri sebelum `test:all`: 10 berkas, 107 test, lulus dalam 66,6 detik. Di pengukuran sebelum, berkas yang sama memakan sekitar 282 detik.
+
+### Sesudah
+
+`npm run test:all` di latar belakang lewat `run-all-awake.ps1`: lulus pada percobaan pertama dalam 4,7 menit (sebelumnya 6,7 menit), dengan memori tersisa 1.303 MB.
+
+| Bagian | Berkas | Test | Durasi Vitest | Sebelumnya |
+| --- | --- | --- | --- | --- |
+| Unit | 23 | 414 | 17,3 detik | 20,9 detik |
+| Emulator | 21 | 301 | 236,6 detik | 364,4 detik |
+
+Pengukuran per berkas sesudah perubahan, juga di latar belakang: 301 test lulus, Vitest "Duration" 247,2 detik (sebelumnya 367,9). Jumlah durasi berkas 177,1 detik (sebelumnya 330,1).
+
+| Kelompok | Sebelum | Sesudah |
+| --- | --- | --- |
+| Sembilan berkas yang menunggu batas waktu: `storage-unreachable`, `rooms-unreachable`, `auth-session`, `admin-action`, `panel-sign-out`, `auth-create-session`, `photo-route-unreachable`, `admin-request`, `masuk-action` | 242,6 detik | 14,9 detik |
+| Dua berkas yang menyalakan proses `tsx`: `create-admin`, `seed-sample-room` | 67,0 detik | 128,5 detik |
+| Sepuluh berkas lain | 20,5 detik | 33,7 detik |
+
+Sepuluh berkas terlama sesudah perubahan:
+
+| No | Berkas | Detik |
+| --- | --- | --- |
+| 1 | `create-admin.test.ts` | 78,9 |
+| 2 | `seed-sample-room.test.ts` | 49,6 |
+| 3 | `security-rules.test.ts` | 8,9 |
+| 4 | `rooms-create.test.ts` | 6,1 |
+| 5 | `rooms-photos.test.ts` | 6,1 |
+| 6 | `auth-session.test.ts` | 3,7 |
+| 7 | `photo-route.test.ts` | 3,4 |
+| 8 | `admin-action.test.ts` | 3,1 |
+| 9 | `photo-route-listeners.test.ts` | 2,3 |
+| 10 | `rooms-unreachable.test.ts` | 2,0 |
+
+Temuan, dilaporkan apa adanya:
+- `create-admin` dan `seed-sample-room` hampir dua kali lebih lambat pada run sesudah, walaupun test keduanya tidak berubah dan perubahan skrip `create-admin` hanya satu baris batas waktu.
+- Berkas lain yang tidak berubah juga lebih lambat, dan porsi "import" Vitest naik dari 8 menjadi 24 persen.
+- Dugaan saya: laptop sedang lebih berat saat run itu, sehingga menyalakan proses `tsx` paling terdampak **[belum terverifikasi]**. Kedua berkas itu kini penyumbang terbesar durasi emulator, dan menjadi kandidat percepatan berikutnya bila diminta.
+
+`npm run test:e2e` lulus, 30 test dalam 1,4 menit (3 menit termasuk build), karena `withDeadline` adalah kode aplikasi. Server hasil build berjalan dengan `NODE_ENV=production`, jadi skala tidak berlaku di sana. `npx tsc --noEmit` dan `npx eslint` bersih.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

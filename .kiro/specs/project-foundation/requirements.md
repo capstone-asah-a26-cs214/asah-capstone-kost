@@ -497,6 +497,7 @@ Acceptance criteria:
 - **21.6** THE `README.md` di akar repo SHALL menjelaskan cara memasang dependensi, menyiapkan `.env`, menjalankan emulator (termasuk kebutuhan Java), menjalankan tiap layanan, menjalankan test, dan menjalankan `npm run create-admin`.
 - **21.7** WHEN sebuah task spec ini ditandai selesai, THE acceptance criteria yang dirujuk task itu SHALL punya test otomatis yang lulus atau catatan pemeriksaan di `docs/testing/`; kriteria **[nyata]** yang belum dibuktikan SHALL dicatat "belum diuji", bukan lulus.
 - **21.8** **[layar: `admin-auth`, `room-management`, `public-catalog`]** THE test Playwright alur utama SHALL berjalan pada lebar layar 360 px dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya. (Keputusan 15)
+- **21.9** WHERE sebuah test memeriksa layanan yang tidak terjangkau, THE test SHALL boleh memendekkan semua batas waktu panggilan Firestore, Cloud Storage, dan Firebase Authentication dengan satu skala lewat variabel khusus test. Skala itu SHALL hanya berlaku bila `NODE_ENV` bernilai `test` dan salah satu variabel emulator terpasang. Nilai produksi pada 5.9, 6.21, dan T22 SHALL tidak berubah dan tetap dijaga test yang memeriksa nilainya. IF batas pendek itu tidak dipakai atau tidak pernah tercapai, THEN THE test layanan tidak terjangkau SHALL gagal. (Pemilik repo, 20 November 2026)
 
 ## Requirement 22 — Uji nyata setelah kerangka
 
@@ -702,6 +703,7 @@ Keputusan keempat pada hari yang sama, atas laporan task 31 sampai 33. Diterapka
 | Hanya aksi keluar yang boleh mengalihkan | Diterima. Celah "pengalihan lewat modul lain" dicatat di `design.md` bagian Risks. | 9.11 |
 | Rincian T29 sampai T31 | Diterima: `proxy.ts` hanya mengalihkan GET dan HEAD, claim lain dipertahankan, email atur kata sandi hanya untuk akun tanpa kata sandi, email dijadikan huruf kecil, batas waktu kirim email 10 detik. | 8.10, 10.2, 10.10 |
 | Lupa kata sandi | Wajib di spec `admin-auth`, karena `create-admin` tidak mengirim ulang email ke akun yang sudah punya kata sandi. | 10.11 |
+| Percepatan `npm run test:all` | Batas waktu bisa dipendekkan khusus di test, sehingga test layanan tidak terjangkau memakai batas pendek. Nilai produksi tidak berubah dan tetap dijaga test yang memeriksa nilainya. Batas pendek yang tidak pernah tercapai membuat test gagal. Rinciannya T32 di `design.md`. | 21.9 |
 
 ## Belum bisa diuji di emulator
 

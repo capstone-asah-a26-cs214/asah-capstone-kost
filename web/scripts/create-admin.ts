@@ -20,6 +20,7 @@ import { createInterface } from "node:readline";
 import type { UserRecord } from "firebase-admin/auth";
 import { z } from "zod";
 import { AUTH_TIMEOUT_MS, authCall } from "@/lib/server/auth-call";
+import { effectiveTimeoutMs } from "@/lib/server/deadline";
 import { ConfigError, getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
 import { getAdminAuth } from "@/lib/server/firebase";
@@ -98,7 +99,7 @@ async function sendSetPasswordEmail(email: string, apiKey: string, emulatorHost:
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ requestType: "PASSWORD_RESET", email }),
-      signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(effectiveTimeoutMs(AUTH_TIMEOUT_MS)),
     }),
   );
   // The body is not read or printed: it may hold the address.

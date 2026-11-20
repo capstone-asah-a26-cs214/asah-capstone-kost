@@ -490,6 +490,20 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all` lulus: unit 22 berkas, 398 test; emulator 21 berkas, 301 test.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.10_
 
+- [x] **Tambahan 20 November 2026: batas waktu pendek di test** (permintaan pemilik repo, sebelum task 34)
+  - Ukur durasi tiap berkas test emulator lebih dulu.
+  - Batas waktu bisa dipendekkan khusus di test lewat satu skala (T32). Nilai produksi Firestore 10/15 detik, Storage 10/30 detik, dan Authentication 10 detik tidak berubah dan tetap dijaga test nilainya.
+  - Percobaan negatif: batas pendek yang tidak pernah tercapai, batas pendek yang tidak dipasang, dan skala yang tidak dijaga `NODE_ENV`.
+  - Hasil 20 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian "Percepatan `npm run test:all`":
+    - `effectiveTimeoutMs` di `lib/server/deadline.ts`, helper `tests/helpers/short-deadlines.ts`, dan 16 test unit di `tests/deadline-scale.test.ts`. Sembilan berkas test emulator memakai batas pendek;
+    - sembilan berkas yang menunggu batas waktu turun dari 242,6 detik menjadi 14,9 detik. `npm run test:all` turun dari 6,7 menjadi 4,7 menit. Dua berkas yang menyalakan proses `tsx` lebih lambat pada run sesudah, sebabnya belum terverifikasi;
+    - percobaan negatif:
+      - skala 1000 di helper: 11 test kena batas waktu test 30 detik;
+      - variabel tidak dipasang: 13 gagal di batas atas;
+      - tanpa pemeriksaan `NODE_ENV`: 3 test unit gagal;
+    - `npm run test:all` lulus: unit 23 berkas, 414 test; emulator 21 berkas, 301 test.
+  - _Requirements: 21.9_
+
 ## D. Repository lanjutan dan revalidasi
 
 - [ ] **34. Repository: ubah status dan nonaktifkan**
@@ -672,7 +686,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 | 18 Metadata halaman kamar dan tautan publik | 14, 18, 19, 20, 21 |
 | 19 Dasar `kost-ml` | 52, 53, 55 |
 | 20 Container dan dasar deploy | 22, 23, 54, 56 |
-| 21 Lingkungan lokal dan perintah uji | 2, 3, 8, 9, 20, 24, 50, 58, 59 |
+| 21 Lingkungan lokal dan perintah uji | 2, 3, 8, 9, 20, 24, 50, 58, 59; tambahan 20 November 2026 (21.9) |
 | 22 Uji nyata setelah kerangka | 21, 23 |
 
 ## Kriteria yang tidak dikerjakan spec ini

@@ -11,7 +11,8 @@ import {
 } from "@/lib/server/auth";
 import { AppError, AUTH_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
 import { createTestAccount, forOtherProject, signIn, tokenPayload } from "./auth-accounts";
-import { expectNotBeforeDeadline, timeCall } from "../helpers/deadline-timing";
+import { timeCall } from "../helpers/deadline-timing";
+import { expectShortDeadline, withShortDeadlines } from "../helpers/short-deadlines";
 import { clearEmulatorBeforeEach } from "./helpers";
 import {
   authAt,
@@ -177,13 +178,11 @@ describe("createSession when Firebase Authentication is out of reach (8.16, T22)
       const idToken = await signIn(account);
       target.auth = authAt(silent.port);
 
-      const { result, ms } = await timeCall(() => createSession(idToken));
+      const { result, ms } = await timeCall(() => withShortDeadlines(() => createSession(idToken)));
 
       expect(result).toMatchObject({ status: "rejected", reason: { code: "SERVICE_UNAVAILABLE" } });
       expect((result as PromiseRejectedResult).reason).toBeInstanceOf(AppError);
-      expectNotBeforeDeadline(ms, AUTH_TIMEOUT_MS);
-      expect(ms).toBeLessThan(AUTH_TIMEOUT_MS + 3_000);
+      expectShortDeadline(ms, AUTH_TIMEOUT_MS);
     },
-    AUTH_TIMEOUT_MS + 15_000,
   );
 });

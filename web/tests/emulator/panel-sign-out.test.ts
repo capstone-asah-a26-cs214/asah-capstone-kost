@@ -4,7 +4,8 @@ import { signOut } from "@/app/pengelola/(panel)/actions";
 import { UNAUTHENTICATED_MESSAGE } from "@/lib/server/admin-action";
 import { AUTH_TIMEOUT_MS, checkSessionCookie, createSession, SESSION_COOKIE_NAME } from "@/lib/server/auth";
 import { TestCookieStore } from "../helpers/cookie-store";
-import { expectNotBeforeDeadline, timeResolved } from "../helpers/deadline-timing";
+import { timeResolved } from "../helpers/deadline-timing";
+import { expectShortDeadline, withShortDeadlines } from "../helpers/short-deadlines";
 import { createTestAccount, sessionCookieFor, signIn, tokenPayload, type TestAccount } from "./auth-accounts";
 import { clearEmulatorBeforeEach, emulatorContents } from "./helpers";
 import {
@@ -177,13 +178,12 @@ describe("signOut when Authentication cannot check the session (8.17, 9.17, T25)
       target.auth = silentAuth;
       vi.spyOn(console, "error").mockImplementation(() => {});
 
-      const { value, ms } = await timeResolved(() => runSignOut());
+      const { value, ms } = await timeResolved(() => withShortDeadlines(() => runSignOut()));
       expect(value).toEqual({ kind: "redirected", to: "/pengelola/masuk?keluar=perangkat-ini" });
-      expectNotBeforeDeadline(ms, AUTH_TIMEOUT_MS);
+      expectShortDeadline(ms, AUTH_TIMEOUT_MS);
       expect(store.deleted).toEqual([SESSION_COOKIE_NAME]);
       expect(revoke).not.toHaveBeenCalled();
     },
-    AUTH_TIMEOUT_MS + 15_000,
   );
 });
 

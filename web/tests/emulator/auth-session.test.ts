@@ -11,7 +11,8 @@ import {
 } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
 import { TestCookieStore } from "../helpers/cookie-store";
-import { expectNotBeforeDeadline, timeResolved } from "../helpers/deadline-timing";
+import { timeResolved } from "../helpers/deadline-timing";
+import { expectShortDeadline, withShortDeadlines } from "../helpers/short-deadlines";
 import {
   createTestAccount,
   forOtherProject,
@@ -174,11 +175,10 @@ describe("getSession: the session cannot be checked (8.8, 8.9, T22)", () => {
       const { cookie } = await adminCookie();
       useCookie(cookie);
       target.auth = authAt(silent.port);
-      const { value, ms } = await timeResolved(() => getSession());
+      const { value, ms } = await timeResolved(() => withShortDeadlines(() => getSession()));
       expect(value).toEqual({ status: "unavailable" });
-      expectNotBeforeDeadline(ms, AUTH_TIMEOUT_MS);
+      expectShortDeadline(ms, AUTH_TIMEOUT_MS);
     },
-    AUTH_TIMEOUT_MS + 15_000,
   );
 });
 
@@ -227,13 +227,14 @@ describe("destroySession (8.6, 8.7, 8.17)", () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       target.auth = authAt(silent.port);
 
-      await expect(destroySession(account.uid)).resolves.toEqual({ revoked: false });
+      const { value, ms } = await timeResolved(() => withShortDeadlines(() => destroySession(account.uid)));
+      expect(value).toEqual({ revoked: false });
+      expectShortDeadline(ms, AUTH_TIMEOUT_MS);
       expect(store.deleted).toEqual([SESSION_COOKIE_NAME]);
       // Revoking did not happen, so the cookie still verifies elsewhere.
       target.auth = undefined;
       await expect(checkSessionCookie(cookie)).resolves.toEqual({ status: "valid", uid: account.uid });
     },
-    AUTH_TIMEOUT_MS + 15_000,
   );
 });
 

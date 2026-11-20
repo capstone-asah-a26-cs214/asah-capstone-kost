@@ -11,6 +11,8 @@ import {
 } from "@/lib/server/errors";
 import { FIRESTORE_READ_TIMEOUT_MS } from "@/lib/server/firestore-call";
 import { createRoom, updateRoom } from "@/lib/server/rooms";
+import { timeResolved } from "../helpers/deadline-timing";
+import { expectShortDeadline, withShortDeadlines } from "../helpers/short-deadlines";
 import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID } from "./helpers";
 
 // Task 17, requirement 12.7: Firestore out of reach is 503, Cloud Storage
@@ -107,16 +109,16 @@ describe("photo route when a service fails (12.7)", () => {
   it("answers 503 SERVICE_UNAVAILABLE when Firestore cannot be reached", async () => {
     unreachable.on = true;
     try {
-      const started = Date.now();
-      const response = await get(["F-01", randomUUID(), "og.jpg"]);
-      const seconds = (Date.now() - started) / 1000;
-      console.info(`photo route with Firestore out of reach answered after ${seconds.toFixed(1)} s`);
+      const { value: response, ms } = await timeResolved(() =>
+        withShortDeadlines(() => get(["F-01", randomUUID(), "og.jpg"])),
+      );
+      console.info(`photo route with Firestore out of reach answered after ${(ms / 1000).toFixed(3)} s`);
       expect(response.status).toBe(503);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
       expect(await response.json()).toEqual({
         error: { code: "SERVICE_UNAVAILABLE", message: FIRESTORE_UNAVAILABLE_MESSAGE },
       });
-      expect(seconds).toBeLessThan(FIRESTORE_READ_TIMEOUT_MS / 1000 + 5);
+      expectShortDeadline(ms, FIRESTORE_READ_TIMEOUT_MS);
     } finally {
       unreachable.on = false;
     }

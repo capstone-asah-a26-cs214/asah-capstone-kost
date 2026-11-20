@@ -9,7 +9,13 @@ import {
   STORAGE_READ_TIMEOUT_MS,
   STORAGE_WRITE_TIMEOUT_MS,
 } from "@/lib/server/storage";
-import { expectNotBeforeDeadline, timeCall } from "../helpers/deadline-timing";
+import { timeCall } from "../helpers/deadline-timing";
+import {
+  expectShortDeadline,
+  SHORT_DEADLINE_SLACK_MS,
+  shortDeadline,
+  withShortDeadlines,
+} from "../helpers/short-deadlines";
 import { EMULATOR_PROJECT_ID } from "./helpers";
 
 // Requirement 5.9: when Cloud Storage cannot be reached or does not answer,
@@ -92,38 +98,37 @@ const objectPath = "rooms/U-01/p1/thumb.webp";
 describe("Cloud Storage that accepts connections but never answers (5.9)", () => {
   it("fails openObjectStream with UPSTREAM_ERROR at the read deadline", async () => {
     target.storage = clientFor(silentPort);
-    const { result, ms } = await timeCall(() => openObjectStream(objectPath));
+    const { result, ms } = await timeCall(() => withShortDeadlines(() => openObjectStream(objectPath)));
     console.info(`openObjectStream against a silent server failed after ${(ms / 1000).toFixed(3)} s`);
     expectUnavailable(result);
-    expectNotBeforeDeadline(ms, STORAGE_READ_TIMEOUT_MS);
-    expect(ms).toBeLessThan(STORAGE_READ_TIMEOUT_MS + 5_000);
+    expectShortDeadline(ms, STORAGE_READ_TIMEOUT_MS);
   });
 
-  it("fails saveObject with UPSTREAM_ERROR at the write deadline", { timeout: 45_000 }, async () => {
+  it("fails saveObject with UPSTREAM_ERROR at the write deadline", async () => {
     target.storage = clientFor(silentPort);
-    const { result, ms } = await timeCall(() => saveObject(objectPath, Buffer.from("x"), "image/webp"));
+    const { result, ms } = await timeCall(() =>
+      withShortDeadlines(() => saveObject(objectPath, Buffer.from("x"), "image/webp")),
+    );
     console.info(`saveObject against a silent server failed after ${(ms / 1000).toFixed(3)} s`);
     expectUnavailable(result);
-    expectNotBeforeDeadline(ms, STORAGE_WRITE_TIMEOUT_MS);
-    expect(ms).toBeLessThan(STORAGE_WRITE_TIMEOUT_MS + 5_000);
+    expectShortDeadline(ms, STORAGE_WRITE_TIMEOUT_MS);
   });
 
-  it("fails deleteObject with UPSTREAM_ERROR at the write deadline", { timeout: 45_000 }, async () => {
+  it("fails deleteObject with UPSTREAM_ERROR at the write deadline", async () => {
     target.storage = clientFor(silentPort);
-    const { result, ms } = await timeCall(() => deleteObject(objectPath));
+    const { result, ms } = await timeCall(() => withShortDeadlines(() => deleteObject(objectPath)));
     console.info(`deleteObject against a silent server failed after ${(ms / 1000).toFixed(3)} s`);
     expectUnavailable(result);
-    expectNotBeforeDeadline(ms, STORAGE_WRITE_TIMEOUT_MS);
-    expect(ms).toBeLessThan(STORAGE_WRITE_TIMEOUT_MS + 5_000);
+    expectShortDeadline(ms, STORAGE_WRITE_TIMEOUT_MS);
   });
 });
 
 describe("Cloud Storage on a port with nothing listening (5.9)", () => {
   it("fails openObjectStream with UPSTREAM_ERROR, never with null", async () => {
     target.storage = clientFor(closedPort);
-    const { result, ms } = await timeCall(() => openObjectStream(objectPath));
+    const { result, ms } = await timeCall(() => withShortDeadlines(() => openObjectStream(objectPath)));
     console.info(`openObjectStream against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
     expectUnavailable(result);
-    expect(ms).toBeLessThan(STORAGE_READ_TIMEOUT_MS + 5_000);
+    expect(ms).toBeLessThan(shortDeadline(STORAGE_READ_TIMEOUT_MS) + SHORT_DEADLINE_SLACK_MS);
   });
 });
