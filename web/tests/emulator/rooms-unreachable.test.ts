@@ -9,7 +9,15 @@ import {
   FIRESTORE_READ_TIMEOUT_MS,
   FIRESTORE_WRITE_TIMEOUT_MS,
 } from "@/lib/server/firestore-call";
-import { addRoomPhoto, createRoom, getPublicRoom, listPublicRooms, updateRoom } from "@/lib/server/rooms";
+import {
+  addRoomPhoto,
+  createRoom,
+  deactivateRoom,
+  getPublicRoom,
+  listPublicRooms,
+  setRoomStatus,
+  updateRoom,
+} from "@/lib/server/rooms";
 import { timeCall } from "../helpers/deadline-timing";
 import { expectShortDeadline, withShortDeadlines } from "../helpers/short-deadlines";
 import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID } from "./helpers";
@@ -156,6 +164,20 @@ describe("addRoomPhoto when Firestore cannot be reached (6.21)", () => {
     );
     const error = rejectionOf(result);
     console.info(`addRoomPhoto against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
+    expectShortDeadline(ms, FIRESTORE_WRITE_TIMEOUT_MS);
+    expect(error.code).toBe("SERVICE_UNAVAILABLE");
+    expect(error.message).toBe(FIRESTORE_UNAVAILABLE_MESSAGE);
+  });
+});
+
+describe("status change and deactivation when Firestore cannot be reached (6.18, 6.21)", () => {
+  it.each([
+    ["setRoomStatus", () => setRoomStatus("U-01", "available")],
+    ["deactivateRoom", () => deactivateRoom("U-01")],
+  ])("fails %s with SERVICE_UNAVAILABLE at the write deadline", async (name, call) => {
+    const { result, ms } = await timeCall(() => withShortDeadlines(call));
+    const error = rejectionOf(result);
+    console.info(`${name} against a closed port failed after ${(ms / 1000).toFixed(3)} s`);
     expectShortDeadline(ms, FIRESTORE_WRITE_TIMEOUT_MS);
     expect(error.code).toBe("SERVICE_UNAVAILABLE");
     expect(error.message).toBe(FIRESTORE_UNAVAILABLE_MESSAGE);

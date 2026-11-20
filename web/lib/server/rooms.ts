@@ -8,10 +8,12 @@ import {
   roomCodeSchema,
   roomCreateSchema,
   roomStateSchema,
+  roomStatusSchema,
   roomUpdateSchema,
   type RoomStatus,
 } from "@/lib/schemas/room";
-import { AppError, isFirestoreAlreadyExists } from "./errors";
+import { z } from "zod";
+import { AppError, isFirestoreAlreadyExists, isFirestoreNotFound } from "./errors";
 import { getDb, serverTimestamp, Timestamp } from "./firebase";
 import { firestoreRead, firestoreWrite } from "./firestore-call";
 
@@ -126,6 +128,51 @@ export async function updateRoom(code: unknown, patch: unknown): Promise<void> {
       transaction.update(ref, { ...changes, updatedAt: serverTimestamp() });
     }),
   );
+}
+
+// A Firestore update() of a document that does not exist fails with
+// NOT_FOUND and creates nothing, which is the answer 6.17 asks for.
+async function updateExisting(roomCode: string, fields: Record<string, unknown>): Promise<void> {
+  const ref = roomRef(roomCode);
+  try {
+    await firestoreWrite(() => ref.update(fields));
+  } catch (error) {
+    if (isFirestoreNotFound(error)) throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
+    throw error;
+  }
+}
+
+function parseExistingCode(code: unknown): string {
+  // A code that does not fit the pattern cannot be a document ID, so it is
+  // answered like an unknown code, without a Firestore call (6.17).
+  const parsed = roomCodeSchema.safeParse(code);
+  if (!parsed.success) throw new AppError("NOT_FOUND", roomNotFoundMessage(String(code)));
+  return parsed.data;
+}
+
+// Changes the status of a room (6.13, T33). `status`, `statusUpdatedAt`, and
+// `updatedAt` are written in one update with one server time. Setting the
+// status the room already has is accepted and renews `statusUpdatedAt`: the
+// manager has confirmed it is still right (T34). Writing the same status
+// again leaves the room in the same state, so a change cut off by the
+// deadline is safe to repeat.
+export async function setRoomStatus(code: unknown, status: unknown): Promise<void> {
+  const roomCode = parseExistingCode(code);
+  const parsedStatus = z.object({ status: roomStatusSchema }).safeParse({ status });
+  if (!parsedStatus.success) {
+    throw new AppError("VALIDATION_ERROR", INVALID_ROOM_MESSAGE, toFieldErrors(parsedStatus.error));
+  }
+  const now = serverTimestamp();
+  await updateExisting(roomCode, { status: parsedStatus.data.status, statusUpdatedAt: now, updatedAt: now });
+}
+
+// Deactivates a room (6.16). The document stays; it only leaves the public
+// reads (7.1, 7.3). Deactivating a room that is already inactive succeeds,
+// so a repeat after a deadline is safe (T35). There is no way back to active
+// in this spec.
+export async function deactivateRoom(code: unknown): Promise<void> {
+  const roomCode = parseExistingCode(code);
+  await updateExisting(roomCode, { isActive: false, updatedAt: serverTimestamp() });
 }
 
 export const INVALID_PHOTO_MESSAGE = "Data foto tidak sah. Perbaiki kolom yang ditandai.";

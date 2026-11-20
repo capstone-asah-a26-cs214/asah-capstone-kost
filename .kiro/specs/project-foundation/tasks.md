@@ -506,10 +506,20 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 
 ## D. Repository lanjutan dan revalidasi
 
-- [ ] **34. Repository: ubah status dan nonaktifkan**
+- [x] **34. Repository: ubah status dan nonaktifkan**
   - Ubah status menulis `status` dan `statusUpdatedAt` dalam satu penulisan. Nonaktifkan mengisi `isActive` dengan `false` dan mempertahankan dokumen.
   - Test statis: repository tidak punya operasi yang mengubah kode kamar atau menghapus dokumen kamar.
-  - _Requirements: 6.13, 6.15, 6.16_
+  - Hasil 20 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 34:
+    - `setRoomStatus` dan `deactivateRoom` di `lib/server/rooms.ts`, masing-masing satu `update()` (T33 sampai T35 **[turunan]**);
+    - 21 test emulator di `rooms-status.test.ts`, 2 test tidak terjangkau, dan 6 test statis di `tests/rooms-repository-guard.test.ts`;
+    - percobaan negatif:
+      - `deleteRoom` dan `renameRoom`: statis 3 gagal;
+      - tanpa `statusUpdatedAt`: 2 gagal;
+      - nonaktifkan dengan `delete()`: emulator 3 dan statis 1 gagal;
+      - `set` dengan `merge`: emulator 1 dan statis 1 gagal;
+      - semuanya dikembalikan dengan `diff` kosong;
+    - `npm run test:all` lulus dalam 4,5 menit: unit 24 berkas, 420 test; emulator 22 berkas, 324 test.
+  - _Requirements: 6.13, 6.15, 6.16, 6.17_
 
 - [ ] **35. Daftar kamar pengelola dan ringkasan dashboard**
   - Fungsi daftar semua kamar dalam bentuk pengelola, dan ringkasan yang dihitung dari pembacaan koleksi yang sama: total kamar aktif termasuk draf, jumlah per status, dan jumlah draf sebagai angka terpisah.

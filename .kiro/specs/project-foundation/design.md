@@ -640,7 +640,12 @@ Firestore tidak punya batasan seperti SQL, dan Admin SDK melewati security rules
 - Skema yang sama dipakai form di browser dan kode server. Pemeriksaan di server tetap yang menentukan.
 - Hanya modul repository di `web/lib/server` yang menulis ke Firestore, dan modul itu selalu memvalidasi sebelum menulis. Tidak ada penulisan dari tempat lain.
 - Setiap panggilan Firestore di repository dibungkus `firestoreRead` (10 detik) atau `firestoreWrite` (15 detik, termasuk transaksi) dari modul `firestore-call`, sehingga Firestore yang tidak terjangkau berakhir sebagai `SERVICE_UNAVAILABLE` dalam waktu yang diketahui, bukan menunggu percobaan ulang pustaka.
-- Perubahan yang harus konsisten memakai transaksi: menambah foto (memeriksa batas 8), mengubah status (mengisi `statusUpdatedAt` bersamaan), dan menambah penghitung chat.
+- Perubahan yang harus konsisten memakai transaksi: menambah foto (memeriksa batas 8) dan menambah penghitung chat. Mengubah status cukup satu `update()`, karena `status`, `statusUpdatedAt`, dan `updatedAt` ditulis bersamaan tanpa perlu membaca dokumen lebih dulu, dan `update()` gagal untuk dokumen yang tidak ada (T33, task 34).
+- Ubah status dan nonaktifkan (task 34):
+  - `setRoomStatus(code, status)` menulis ketiga field itu dengan satu waktu server;
+  - `deactivateRoom(code)` mengisi `isActive: false` dan `updatedAt`, dan dokumennya tetap ada;
+  - kode tidak dikenal dijawab `NOT_FOUND` tanpa dokumen baru;
+  - repository tidak punya operasi yang menghapus dokumen kamar atau mengubah kodenya. Test statis memeriksa `rooms.ts`: daftar ekspornya tetap, tanpa `delete`, `set`, `batch`, atau `bulkWriter`, dan setiap dokumen dirujuk lewat `roomRef()`.
 - Tidak ada migrasi skema. Bila bentuk dokumen berubah, perubahan itu dicatat di design dan dokumen lama diperbarui lewat skrip, dengan persetujuan.
 
 ### Cara baca
@@ -964,6 +969,9 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T30 | Akun yang sudah ada di `create-admin` | Claim lain dipertahankan dan `admin: true` ditambahkan. Email atur kata sandi hanya dikirim bila akun belum punya penyedia `password`, supaya kata sandi yang sudah ada tidak diganggu dan jalan ulang setelah pengiriman gagal tetap mengirim email. Email dijadikan huruf kecil sebelum dicari. Diterima pemilik repo, 20 November 2026 |
 | T31 | Pengiriman email atur kata sandi | `POST accounts:sendOobCode` Identity Toolkit dengan `requestType: PASSWORD_RESET` dan `FIREBASE_WEB_API_KEY`, ke emulator bila `FIREBASE_AUTH_EMULATOR_HOST` terpasang. Batas waktu 10 detik, sama dengan T22. Template dan pengirim email adalah bawaan Firebase; di proyek sungguhan belum dicoba (10.9). Diterima pemilik repo, 20 November 2026 |
 | T32 | Batas waktu pendek di test (21.9) | Satu variabel `KOST_TEST_DEADLINE_SCALE` berisi angka positif. Nilai lain membuat panggilan gagal dengan `Error`, supaya salah ketik di test ketahuan. Hasilnya dibulatkan ke atas ke milidetik. Skala test 0,02. Variabel dipasang hanya selama satu panggilan yang diukur, sehingga panggilan lain ke emulator yang terjangkau tetap memakai batas produksi |
+| T33 | Penulisan ubah status (6.13) | Satu `update()` berisi `status`, `statusUpdatedAt`, dan `updatedAt` dengan satu `serverTimestamp()`, sehingga ketiganya bernilai sama. Kode yang tidak sesuai pola dijawab `NOT_FOUND` tanpa panggilan Firestore, seperti `updateRoom`. Status di luar daftar dijawab `VALIDATION_ERROR` pada kolom `status` |
+| T34 | Status yang sama dengan sebelumnya | Tetap diterima dan memperbarui `statusUpdatedAt`, karena pengelola menegaskan bahwa status itu masih benar. Waktu itu ikut tampil di katalog sebagai waktu pembaruan status |
+| T35 | Menonaktifkan kamar | Kamar yang sudah tidak aktif boleh dinonaktifkan lagi, dan hasilnya berhasil, supaya aman diulang setelah batas waktu. Spec ini tidak menyediakan operasi mengaktifkan kembali; bila dibutuhkan, diputuskan di spec `room-management` |
 
 ### Dipertahankan dari design lama
 

@@ -2580,6 +2580,58 @@ Temuan, dilaporkan apa adanya:
 
 `npm run test:e2e` lulus, 30 test dalam 1,4 menit (3 menit termasuk build), karena `withDeadline` adalah kode aplikasi. Server hasil build berjalan dengan `NODE_ENV=production`, jadi skala tidak berlaku di sana. `npx tsc --noEmit` dan `npx eslint` bersih.
 
+## Task 34 — Repository: ubah status dan nonaktifkan (20 November 2026)
+
+Berkas:
+
+- `web/lib/server/rooms.ts`:
+  - `setRoomStatus(code, status)`: satu `update()` berisi `status`, `statusUpdatedAt`, dan `updatedAt` dengan satu `serverTimestamp()` (T33). Status yang sama tetap memperbarui waktunya (T34);
+  - `deactivateRoom(code)`: `update({ isActive: false, updatedAt })`. Nonaktifkan ulang berhasil (T35);
+  - kode tidak sesuai pola dijawab `NOT_FOUND` tanpa panggilan Firestore. Galat Firestore `NOT_FOUND` dari `update()` pada dokumen yang tidak ada dipetakan ke `AppError` `NOT_FOUND`, dan tidak ada dokumen baru;
+  - status di luar daftar dijawab `VALIDATION_ERROR` pada kolom `status`, dengan skema `roomStatusSchema` yang sama dengan form.
+- `design.md`: "Penjaga data" disesuaikan, karena ubah status cukup satu `update()` dan tidak butuh transaksi. Baris T33 sampai T35 ditambahkan.
+
+### Test
+
+- `web/tests/emulator/rooms-status.test.ts`, 21 test:
+  - ketiga field ditulis bersama dan bernilai sama, `statusUpdatedAt` lebih baru, dan field lain tidak berubah;
+  - kode dirapikan;
+  - status sama memperbarui waktu;
+  - status baru dan waktunya terlihat di `getPublicRoom`;
+  - enam status tidak sah ditolak tanpa perubahan;
+  - kode tidak dikenal dan empat kode yang tidak mungkin ada dijawab `NOT_FOUND` tanpa dokumen baru;
+  - nonaktifkan: dokumen dan field lain tetap, `statusUpdatedAt` tidak berubah, dan kamar hilang dari `getPublicRoom` dan `listPublicRooms`;
+  - nonaktifkan dua kali berhasil;
+  - `updateRoom` dengan `code` ditolak dan ID kamar tetap.
+- `rooms-unreachable.test.ts`: dua test baru. Keduanya gagal `SERVICE_UNAVAILABLE` di batas tulis pendek.
+- `web/tests/rooms-repository-guard.test.ts`, 6 test unit statis dengan TypeScript compiler API:
+  - ekspor `rooms.ts` sama dengan daftar yang diketahui;
+  - tidak ada panggilan `delete`, `recursiveDelete`, `set`, `batch`, atau `bulkWriter`;
+  - tidak ada `FieldValue`;
+  - `.doc(` hanya di `roomRef`;
+  - `.create(` hanya di `createRoom`;
+  - kode aplikasi lain tidak menyebut koleksi `rooms`.
+
+Berkas emulator task ini dijalankan sendiri: 2 berkas, 30 test, lulus.
+
+### Percobaan negatif
+
+`rooms.ts` disalin ke scratchpad dan dikembalikan sesudah tiap percobaan, dengan `diff` kosong.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) dan (b), dijalankan bersama: `deleteRoom` ditambahkan, dan `renameRoom` dengan `doc(to).set(...)` lalu `delete()` | Test statis 3 gagal: ekspor, panggilan terlarang, dan `.doc(` di luar `roomRef` |
+| (c) `setRoomStatus` tanpa `statusUpdatedAt` | Emulator 2 gagal: `statusUpdatedAt` tidak lebih baru |
+| (d) `deactivateRoom` memakai `delete()` | Emulator 3 gagal (dokumen hilang; kode tidak dikenal tidak lagi `NOT_FOUND`) dan statis 1 gagal |
+| (e) `setRoomStatus` memakai `set(..., { merge: true })` | Emulator 1 gagal, yaitu kode tidak dikenal membuat dokumen baru, dan statis 1 gagal |
+
+### Akhir task 34
+
+- `npx tsc --noEmit` dan `npx eslint` bersih.
+- `npm run test:all` di latar belakang lewat `run-all-awake.ps1` lulus pada percobaan pertama dalam 4,5 menit, dengan memori tersisa 1.439 MB:
+  - unit: 24 berkas, 420 test;
+  - emulator: 22 berkas, 324 test.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.
