@@ -2339,6 +2339,62 @@ Berkas:
   - emulator: 20 berkas, 290 test.
 - Izin proyek sungguhan: tidak ada yang baru.
 
+## Task 32 — Halaman panel minimal dan halaman gagal (20 November 2026)
+
+Berkas:
+
+- `web/components/panel/admin-gate.tsx`, server component `AdminGate`:
+  - memanggil `connection()`, lalu `requireAdmin()`;
+  - bila hasilnya `AppError` `SERVICE_UNAVAILABLE`, hanya teks tetap yang dirender: judul "Sesi belum bisa diperiksa", `AUTH_UNAVAILABLE_MESSAGE`, dan "Muat ulang halaman ini untuk mencoba lagi.";
+  - pengalihan dan error lain diteruskan;
+  - isi halaman diberikan sebagai fungsi yang menerima sesi.
+
+  Letaknya di `components`, karena test struktur hanya mengizinkan berkas route dan `actions.ts` di `web/app`.
+- `web/app/pengelola/(panel)/layout.tsx`: `robots: { index: false, follow: false }`, tanpa pemeriksaan sesi.
+- `web/app/pengelola/(panel)/page.tsx`: `<Suspense>` dengan "Memuat panel…", lalu `AdminGate` dengan judul "Panel pengelola" dan satu kalimat. Hasil build: `◐ /pengelola`.
+- `web/e2e/env.ts` dan `playwright.config.ts`: server ketiga `AUTH_DOWN_SERVER` (port 3102), build yang sama dengan `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:1`. Firestore dan Storage tetap memakai emulator.
+- `web/e2e/auth-helpers.ts`: akun emulator dengan atau tanpa claim, cookie sesi dari Admin SDK, dan pemasangan cookie ke context browser.
+
+Temuan saat build pertama: server mencatat `Route "/pengelola": Next.js encountered the unstable value Date.now() while prerendering` lima kali, walaupun semua test lulus. Penyebabnya sama dengan task 18: pemeriksaan sesi berjalan saat Next.js melakukan prerender. Setelah `AdminGate` memanggil `connection()` lebih dulu, seperti `loadPublicRoom`, log server tidak lagi memuat error.
+
+### Test
+
+- `web/tests/panel-pages-guard.test.ts`, 3 test unit: halaman panel ditemukan sendiri; setiap `page.tsx` mengimpor `AdminGate` dari `@/components/panel/admin-gate` dan merendernya di dalam `<Suspense>`; layout memasang `noindex`.
+- `web/e2e/panel-page.spec.ts`, 5 test:
+
+| Keadaan | Yang diperiksa |
+| --- | --- |
+| Tanpa cookie | Browser berakhir di `/pengelola/masuk` lewat `proxy.ts`, judul panel tidak ada |
+| Cookie palsu | Browser berakhir di `/pengelola/masuk`. Respons pertama `/pengelola` memuat `no-store`, karena pengalihan terjadi di browser sesudah shell terkirim. HTML tanpa JavaScript tidak memuat judul panel |
+| Akun tanpa claim | Berakhir di `/pengelola/masuk` |
+| Sesi admin sah | Status 200, judul panel tampil, tanpa teks gagal, `no-store`, lebar paling besar 360 px, dan HTML awal memuat "Memuat panel…" |
+| Authentication tidak terjangkau (port 3102), cookie sah | Status 200; teks gagal tampil; URL tetap `/pengelola`; judul panel tidak ada; `no-store`; semua `meta robots` memuat `noindex`; cookie di browser tetap sama; respons tanpa `Set-Cookie` untuk `__session`; DOM dan HTML tidak memuat email maupun uid akun; lebar paling besar 360 px |
+
+- `npm run test:e2e`: 30 lulus (25 lama, 5 baru), tanpa baris `[WebServer] Error`. Diulang pada kode final sesudah percobaan negatif: 30 lulus.
+
+Status yang terukur, apa adanya: halaman gagal 200, bukan 503 (8.9). `Cache-Control` di semua keadaan memuat `no-store`, dari nilai bawaan Next.js untuk halaman dinamis.
+
+### Percobaan negatif
+
+`page.tsx`, `admin-gate.tsx`, dan `next.config.ts` disalin ke scratchpad lalu dikembalikan, dengan `diff` kosong. Setiap percobaan e2e memakai build baru (`run-e2e-spec.ps1` di scratchpad: build, salin statis, emulator, satu spec).
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) `page.tsx` merender isi tanpa `AdminGate` | Unit: 1 gagal. E2E: 3 gagal (cookie palsu dan akun tanpa claim tetap di `/pengelola`; halaman gagal tidak muncul) |
+| (b) `AdminGate` memanggil `redirect("/pengelola/masuk")` saat `SERVICE_UNAVAILABLE` | E2E: 1 gagal, judul halaman gagal tidak ditemukan |
+| (c) Halaman gagal menampilkan email dari isi cookie yang dibaca tanpa verifikasi | E2E: 1 gagal, HTML memuat alamat uji `pengelola-…@example.test` |
+| (d) `next.config.ts` memasang `Cache-Control: public, max-age=600` untuk `/pengelola/:path*` | E2E: 3 gagal, `expected "public, max-age=600"` to contain `"no-store"` |
+
+Pada (a) test sesi sah tetap lulus, termasuk `no-store`. Jadi dugaan di rencana bahwa `no-store` hilang bila halaman tanpa `AdminGate` tidak terbukti. Build (a) tetap menghasilkan `◐ /pengelola`, karena layout akar dinamis, dan Next.js memberi semua halaman dinamis `private, no-cache, no-store, max-age=0, must-revalidate`. Karena itu percobaan (d) ditambahkan. Hasilnya juga menunjukkan Next.js tidak menimpa header `Cache-Control` dari `next.config.ts`, jadi test `no-store` yang menjaganya.
+
+### Akhir task 32
+
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all` lewat `run-all-awake.ps1` lulus pada percobaan pertama, dengan kode keluar 0, dalam 8,7 menit. Sebelum uji, memori tersisa 1.192 MB.
+  - unit: 22 berkas, 398 test;
+  - emulator: 20 berkas, 290 test.
+- Izin proyek sungguhan: tidak ada yang baru.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

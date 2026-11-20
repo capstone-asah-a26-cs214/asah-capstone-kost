@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { E2E_PROJECT_ID, SERVER_ENV, SERVERS, serverUrl } from "./e2e/env";
+import { AUTH_DOWN_SERVER, E2E_PROJECT_ID, SERVER_ENV, SERVERS, serverUrl } from "./e2e/env";
 
 // End-to-end tests on a 360 px phone screen against the standalone build,
 // run with the Firebase emulators (21.5). Run them with `npm run test:e2e`,
@@ -34,8 +34,16 @@ export default defineConfig({
     locale: "id-ID",
     screenshot: "only-on-failure",
   },
-  // One build, started twice with a different PUBLIC_BASE_URL (2.7).
-  webServer: SERVERS.map(({ port, publicBaseUrl }) => ({
+  // One build, started twice with a different PUBLIC_BASE_URL (2.7), and a
+  // third time with Firebase Authentication unreachable (8.9, task 32).
+  webServer: [
+    ...SERVERS.map(({ port, publicBaseUrl }) => ({ port, publicBaseUrl, extraEnv: {} })),
+    {
+      port: AUTH_DOWN_SERVER.port,
+      publicBaseUrl: AUTH_DOWN_SERVER.publicBaseUrl,
+      extraEnv: { FIREBASE_AUTH_EMULATOR_HOST: AUTH_DOWN_SERVER.authEmulatorHost },
+    },
+  ].map(({ port, publicBaseUrl, extraEnv }) => ({
     command: "node .next/standalone/server.js",
     url: `${serverUrl(port)}/health`,
     reuseExistingServer: false,
@@ -47,6 +55,7 @@ export default defineConfig({
       GOOGLE_CLOUD_PROJECT: E2E_PROJECT_ID,
       PORT: String(port),
       PUBLIC_BASE_URL: publicBaseUrl,
+      ...extraEnv,
     },
   })),
 });

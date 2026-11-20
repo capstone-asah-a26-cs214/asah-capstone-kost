@@ -433,12 +433,24 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all`: percobaan pertama gagal 3 test emulator lama (`seed-sample-room` 2, `rooms-unreachable` 1) karena laptop masuk Modern Standby di tengah uji, terlihat di log sistem. Percobaan kedua, dengan laptop ditahan bangun selama uji, lulus: unit 21 berkas, 395 test; emulator 20 berkas, 290 test.
   - _Requirements: 8.10, 8.11_
 
-- [ ] **32. Halaman panel minimal dan halaman gagal**
+- [x] **32. Halaman panel minimal dan halaman gagal**
   - `web/app/pengelola/(panel)/page.tsx` sebagai kerangka yang memakai `AdminGate` (`web/components/panel/admin-gate.tsx`), yang memanggil `requireAdmin()` sebelum isi dirender (diterima pemilik repo). Isinya tetap milik spec `room-dashboard`. Layout `(panel)` hanya memasang `noindex`.
   - Tanpa sesi sah: dialihkan ke `/pengelola/masuk`. Sesi tidak bisa diperiksa: halaman gagal berisi pesan coba lagi, tanpa data panel apa pun termasuk nama atau email, tanpa pengalihan, dan tanpa menghapus cookie. Statusnya 200, bukan 503, karena Cache Components (8.9; pemilik repo, 20 November 2026). Halaman panel, termasuk halaman gagal, dikirim dengan `Cache-Control` yang memuat `no-store` (8.19).
   - Test unit: setiap `page.tsx` panel memakai `AdminGate`.
   - Test Playwright: tanpa cookie; cookie palsu yang lolos `proxy.ts`; akun tanpa claim; sesi sah; Firebase Authentication dibuat tidak terjangkau. Status dan `Cache-Control` diperiksa di setiap keadaan yang merender halaman panel.
   - Percobaan negatif: halaman tanpa `AdminGate`, `AdminGate` yang mengalihkan saat sesi tidak bisa diperiksa, dan halaman gagal yang menampilkan email; test terkait harus gagal.
+  - Hasil 20 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 32:
+    - `AdminGate`, layout `(panel)` dengan `noindex`, dan `page.tsx`. `AdminGate` memanggil `connection()` lebih dulu; tanpa itu server mencatat `blocking-prerender-current-time` di setiap permintaan `/pengelola`;
+    - 3 test unit dan 5 test Playwright lulus. Server ketiga di port 3102 memakai Authentication yang tidak terjangkau. Seluruh e2e: 30 lulus;
+    - terukur: halaman gagal berstatus 200, `Cache-Control` di setiap keadaan memuat `no-store`, dan pengalihan dengan cookie palsu terjadi di browser sesudah respons 200;
+    - percobaan negatif:
+      - tanpa `AdminGate`: unit 1 gagal, e2e 3 gagal;
+      - `AdminGate` mengalihkan saat sesi tidak bisa diperiksa: e2e 1 gagal;
+      - halaman gagal menampilkan email dari isi cookie: e2e 1 gagal;
+      - tambahan: `Cache-Control: public, max-age=600` di `next.config.ts`: e2e 3 gagal;
+      - semuanya dikembalikan dengan `diff` kosong;
+    - temuan: dugaan di rencana bahwa `no-store` hilang bila halaman tanpa `AdminGate` tidak terbukti. Halaman tetap ◐ karena layout akar dinamis, jadi `no-store` berasal dari Next.js untuk semua halaman dinamis;
+    - `npm run test:all` lulus: unit 22 berkas, 398 test; emulator 20 berkas, 290 test.
   - _Requirements: 8.5, 8.9, 8.19_
 
 - [ ] **33. Skrip `create-admin`**

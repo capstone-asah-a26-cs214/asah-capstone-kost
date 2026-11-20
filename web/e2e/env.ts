@@ -12,6 +12,16 @@ export const SERVERS = [
   { port: 3101, publicBaseUrl: "https://kost-dua.example.test" },
 ] as const;
 
+// The same build once more, with Firebase Authentication pointed at a closed
+// port, for the panel page whose session cannot be checked (8.9, task 32).
+// Firestore and Storage still use the emulators.
+export const AUTH_DOWN_SERVER = {
+  port: 3102,
+  publicBaseUrl: "https://kost-tiga.example.test",
+  // Nothing listens on port 1 of this laptop, so every call is refused.
+  authEmulatorHost: "127.0.0.1:1",
+} as const;
+
 export const serverUrl = (port: number) => `http://127.0.0.1:${port}`;
 
 // Configuration for lib/server/config.ts, apart from PORT and
