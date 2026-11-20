@@ -61,10 +61,14 @@ Rincian di `docs/keputusan.md`.
   Run setelah demo (masuk tasks spec `gcp-deployment`); kirim atau tidaknya
   `docs/testing/draf-laporan-google-cloud-storage.md` (pemilik repo); durasi
   `create-admin` dan `seed-sample-room`, kini penyumbang terbesar emulator.
-- Menunggu konfirmasi pemilik repo: rincian [turunan] T1 sampai T16 tanpa T12,
-  dan T32 sampai T39 (skala test, ubah status, nonaktifkan, bentuk pengelola,
-  ringkasan, path revalidasi, penjaga revalidasi); nilai bawaan batas waktu,
-  perintah `web` dan `ml`, asumsi task 4 dan 5.
+- Diterima 20 November 2026: rincian [turunan] T1 sampai T16 tanpa T12, dan
+  T32 sampai T39. Dibawa ke tasks spec `gcp-deployment`: batasi instans
+  maksimum `kost-ml` (T7); ukur cold start `kost-ml` dan durasi Gemini sebelum
+  15 dan 10 detik final (T14). Mengaktifkan kembali kamar: spec
+  `room-management` (T35). Status di luar daftar di bentuk publik: catatan
+  Risks untuk `public-catalog` (T37).
+- Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi task 4
+  dan 5.
 - Menunggu anggota tim: cara klasifikasi pertanyaan, pemisahan endpoint, letak
   logika cleaning, letak template prompt.
 - Belum terverifikasi: `design.md` "Risks and Open Verification" dan

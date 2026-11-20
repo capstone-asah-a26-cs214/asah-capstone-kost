@@ -10,7 +10,7 @@
 >
 > **Penanda:**
 >
-> - **[turunan]**: angka atau nama dari rincian T1 sampai T16 di `design.md` (tanpa T12), berstatus asumsi sampai dikonfirmasi pemilik repo. T12, T17, dan T18 sudah ditetapkan atau diterima pemilik repo pada 17 November 2026.
+> - **[turunan]**: angka atau nama dari rincian T1 sampai T16 di `design.md` (tanpa T12) dan rincian sesudahnya. T1 sampai T39 sudah diterima pemilik repo, terakhir 20 November 2026 (T12, T17, dan T18 sejak 17 November 2026); tandanya dipertahankan sebagai penunjuk asal. Rincian baru berstatus asumsi sampai dikonfirmasi.
 > - **[belum terverifikasi]**: bergantung pada perilaku yang belum ditemukan di dokumentasi resmi dan dibuktikan saat task dikerjakan.
 > - **[layar: `nama-spec`]**: kriteria tampilan. Ditulis di sini karena memakai mekanisme fondasi, tetapi dikerjakan dan diuji spec yang disebut.
 > - **[nyata]**: tidak bisa dibuktikan di Firebase Emulator Suite atau di mesin lokal. Daftarnya ada di bagian "Belum bisa diuji di emulator".

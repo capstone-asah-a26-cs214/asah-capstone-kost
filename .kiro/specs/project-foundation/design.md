@@ -6,7 +6,7 @@
 >
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris. Isinya berbahasa Indonesia.
 >
-> **Penanda:** **[turunan]** berarti rincian yang saya turunkan dari aturan pemilik repo supaya bisa diuji, dan belum dikonfirmasi satu per satu; daftarnya ada di bagian "Design Decisions". **[belum terverifikasi]** berarti belum saya temukan di dokumentasi resmi dan harus dibuktikan saat task dikerjakan.
+> **Penanda:** **[turunan]** berarti rincian yang saya turunkan dari aturan pemilik repo supaya bisa diuji; daftarnya ada di bagian "Design Decisions", tabel "Rincian turunan". T1 sampai T39 di tabel itu sudah diterima pemilik repo, terakhir 20 November 2026, dan tandanya dipertahankan sebagai penunjuk asal. Rincian yang ditambahkan sesudahnya belum dikonfirmasi sampai barisnya menyebut "diterima". **[belum terverifikasi]** berarti belum saya temukan di dokumentasi resmi dan harus dibuktikan saat task dikerjakan.
 >
 > **Dokumentasi yang diperiksa (15 November 2026):** Next.js 16.4 di nextjs.org, Firebase di firebase.google.com, Cloud Run, Cloud Storage, Firestore, dan Vertex AI di docs.cloud.google.com.
 
@@ -886,6 +886,12 @@ Saat `requirements.md`, design ini, dan `tasks.md` disetujui pada hari yang sama
   - aturan "hanya aksi keluar yang boleh mengalihkan" diterima, dan celah pengalihan lewat modul lain dicatat di Risks;
   - T29 sampai T31 diterima;
   - "lupa kata sandi" di halaman masuk wajib di spec `admin-auth` (10.11).
+- Atas rincian [turunan]:
+  - T1 sampai T16 (tanpa T12) dan T32 sampai T39 diterima;
+  - T7: jumlah instans maksimum `kost-ml` dibatasi, karena route pemanasan bisa dipanggil siapa saja; dibawa ke tasks spec `gcp-deployment`;
+  - T14: cold start `kost-ml` dan durasi Gemini diukur di Cloud Run sebelum 15 dan 10 detik dianggap final; dibawa ke tasks spec `gcp-deployment`;
+  - T35: operasi mengaktifkan kembali kamar masuk spec `room-management`;
+  - T37: katalog dan `/kamar/{code}` diperiksa; hasilnya di baris T37 dan di Risks.
 
 ### Keputusan atas selisih dari requirements, 16 November 2026
 
@@ -938,22 +944,22 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 
 | No | Aturan asal | Rincian |
 | --- | --- | --- |
-| T1 | Pengaman emulator | Cloud Run dikenali dari `K_SERVICE`; pemeriksaan di `instrumentation.ts`; proses keluar dengan kode bukan nol |
-| T2 | `adminAction()` | Letak `'use server'` dibatasi dua tempat; aksi keluar ikut dibungkus; test membaca berkas `actions.ts` sendiri |
-| T3 | Unggah foto | Path `POST /api/admin/rooms/{code}/photos`; satu berkas per request; browser memperkecil ke 1600 px dan JPEG; hapus dan urut foto tetap Server Action |
-| T4 | Route `/foto/...` | "Terverifikasi" berarti kamar publik (aktif dan `verified`); jawaban untuk sesi pengelola tidak disimpan cache |
-| T5 | Batas chat | 20 pesan per pengunjung per hari; 500 pesan per hari untuk semua; cookie `visitor` berumur 24 jam; kode `CHAT_DAILY_LIMIT_REACHED` |
-| T6 | Hari | Tanggal kalender WIB untuk batas chat dan klik; 30 hari berarti hari ini dan 29 hari sebelumnya |
-| T7 | Pemanasan | `POST /api/chat/warmup` memanggil `GET /health` milik `kost-ml`; selalu 204 |
-| T8 | Klik WhatsApp | `POST /api/whatsapp-clicks` lewat `navigator.sendBeacon`; selalu 204; klik berulang dihitung semua; satu dokumen per hari |
-| T9 | "Paling banyak ditanyakan" | Tiga kamar teratas dengan minimal satu klik; jumlah klik ditampilkan; nilai sama berbagi peringkat; bila seri melewati tiga kamar, daftar dipotong menurut kode (aturan seri sudah diputuskan pemilik repo) |
-| T10 | Skrip akun pengelola | `npm run create-admin`; email diketik saat berjalan; akun tanpa kata sandi; email atur kata sandi dikirim Firebase, tanpa tautan di terminal (diubah pemilik repo, 20 November 2026) |
-| T11 | Ekspor OpenAPI | `python -m app.export_openapi`; test membandingkan berkas dengan skema aplikasi |
+| T1 | Pengaman emulator | Cloud Run dikenali dari `K_SERVICE`; pemeriksaan di `instrumentation.ts`; proses keluar dengan kode bukan nol. Diterima pemilik repo, 20 November 2026 |
+| T2 | `adminAction()` | Letak `'use server'` dibatasi dua tempat; aksi keluar ikut dibungkus; test membaca berkas `actions.ts` sendiri. Diterima pemilik repo, 20 November 2026 |
+| T3 | Unggah foto | Path `POST /api/admin/rooms/{code}/photos`; satu berkas per request; browser memperkecil ke 1600 px dan JPEG; hapus dan urut foto tetap Server Action. Diterima pemilik repo, 20 November 2026 |
+| T4 | Route `/foto/...` | "Terverifikasi" berarti kamar publik (aktif dan `verified`); jawaban untuk sesi pengelola tidak disimpan cache. Diterima pemilik repo, 20 November 2026 |
+| T5 | Batas chat | 20 pesan per pengunjung per hari; 500 pesan per hari untuk semua; cookie `visitor` berumur 24 jam; kode `CHAT_DAILY_LIMIT_REACHED`. Diterima pemilik repo, 20 November 2026 |
+| T6 | Hari | Tanggal kalender WIB untuk batas chat dan klik; 30 hari berarti hari ini dan 29 hari sebelumnya. Diterima pemilik repo, 20 November 2026 |
+| T7 | Pemanasan | `POST /api/chat/warmup` memanggil `GET /health` milik `kost-ml`; selalu 204. Diterima pemilik repo, 20 November 2026, dengan catatan: route pemanasan bisa dipanggil siapa saja, jadi jumlah instans maksimum `kost-ml` dibatasi di tasks spec `gcp-deployment` |
+| T8 | Klik WhatsApp | `POST /api/whatsapp-clicks` lewat `navigator.sendBeacon`; selalu 204; klik berulang dihitung semua; satu dokumen per hari. Diterima pemilik repo, 20 November 2026 |
+| T9 | "Paling banyak ditanyakan" | Tiga kamar teratas dengan minimal satu klik; jumlah klik ditampilkan; nilai sama berbagi peringkat; bila seri melewati tiga kamar, daftar dipotong menurut kode (aturan seri sudah diputuskan pemilik repo). Diterima pemilik repo, 20 November 2026 |
+| T10 | Skrip akun pengelola | `npm run create-admin`; email diketik saat berjalan; akun tanpa kata sandi; email atur kata sandi dikirim Firebase, tanpa tautan di terminal (diubah pemilik repo, 20 November 2026). Diterima pemilik repo, 20 November 2026 |
+| T11 | Ekspor OpenAPI | `python -m app.export_openapi`; test membandingkan berkas dengan skema aplikasi. Diterima pemilik repo, 20 November 2026 |
 | T12 | Uji nyata | Task pertama setelah kerangka. Ditetapkan pemilik repo pada 17 November 2026; menggantikan letak "penutup `tasks.md`" yang dulu saya turunkan |
-| T13 | Spec 6 | Slug tetap `popular-rooms`; isinya "Paling banyak ditanyakan" |
-| T14 | Batas waktu | Nilai bawaan `ML_TIMEOUT_SECONDS` 15 detik dan `GEMINI_TIMEOUT_SECONDS` 10 detik; belum diukur |
-| T15 | Daftar izin bentuk publik | Isi daftar field di bagian "Bentuk publik kamar"; dua penanda simulasi `isDataSimulated` dan `isStatusSimulated` |
-| T16 | Sesi tidak bisa diperiksa | Di luar halaman, aksi, dan route pengelola: aksi tukar token gagal dengan `SERVICE_UNAVAILABLE`; route foto menjawab 404 untuk kamar yang bukan kamar publik; route klik tidak menghitung klik |
+| T13 | Spec 6 | Slug tetap `popular-rooms`; isinya "Paling banyak ditanyakan". Diterima pemilik repo, 20 November 2026 |
+| T14 | Batas waktu | Nilai bawaan `ML_TIMEOUT_SECONDS` 15 detik dan `GEMINI_TIMEOUT_SECONDS` 10 detik; belum diukur. Diterima pemilik repo, 20 November 2026, dengan catatan: cold start `kost-ml` dan durasi Gemini diukur di Cloud Run (tasks spec `gcp-deployment`) sebelum 15 dan 10 detik dianggap final |
+| T15 | Daftar izin bentuk publik | Isi daftar field di bagian "Bentuk publik kamar"; dua penanda simulasi `isDataSimulated` dan `isStatusSimulated`. Diterima pemilik repo, 20 November 2026 |
+| T16 | Sesi tidak bisa diperiksa | Di luar halaman, aksi, dan route pengelola: aksi tukar token gagal dengan `SERVICE_UNAVAILABLE`; route foto menjawab 404 untuk kamar yang bukan kamar publik; route klik tidak menghitung klik. Diterima pemilik repo, 20 November 2026 |
 | T17 | Uji nyata setelah kerangka | Isi irisan tipis di bagian "Uji nyata setelah kerangka"; kamar contoh dan fotonya ditulis lewat skrip di `web/scripts` yang memakai repository, `photos`, dan `storage`. Disetujui pemilik repo bersama `tasks.md`, 17 November 2026 |
 | T18 | Pratinjau menampilkan harga | Harga per bulan ditulis di awal deskripsi pratinjau, bukan di judul. Diterima pemilik repo, 17 November 2026 |
 | T19 | Skema kamar (task 10) | Huruf kode hanya A sampai Z; `roomType` dan `name` paling panjang 50 karakter; `facilities` paling banyak 20 butir, masing-masing 1 sampai 50 karakter; field tak dikenal ditolak; `name` kosong disimpan null; `monthlyPrice` yang tidak dikirim saat membuat kamar berarti belum diisi (null), bukan nilai bawaan; masalah pada masukan secara keseluruhan dilaporkan pada kolom `input` |
@@ -969,14 +975,14 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T29 | Metode yang dialihkan `proxy.ts` | Hanya GET dan HEAD. POST tanpa cookie, yaitu Server Action, diteruskan ke `adminAction()`, yang menjawab `UNAUTHENTICATED` dalam bentuk hasil aksi. Pengalihan 307 akan mengirim ulang POST itu ke halaman masuk. Cookie yang ada tetapi kosong dianggap tidak ada. Diterima pemilik repo, 20 November 2026 |
 | T30 | Akun yang sudah ada di `create-admin` | Claim lain dipertahankan dan `admin: true` ditambahkan. Email atur kata sandi hanya dikirim bila akun belum punya penyedia `password`, supaya kata sandi yang sudah ada tidak diganggu dan jalan ulang setelah pengiriman gagal tetap mengirim email. Email dijadikan huruf kecil sebelum dicari. Diterima pemilik repo, 20 November 2026 |
 | T31 | Pengiriman email atur kata sandi | `POST accounts:sendOobCode` Identity Toolkit dengan `requestType: PASSWORD_RESET` dan `FIREBASE_WEB_API_KEY`, ke emulator bila `FIREBASE_AUTH_EMULATOR_HOST` terpasang. Batas waktu 10 detik, sama dengan T22. Template dan pengirim email adalah bawaan Firebase; di proyek sungguhan belum dicoba (10.9). Diterima pemilik repo, 20 November 2026 |
-| T32 | Batas waktu pendek di test (21.9) | Satu variabel `KOST_TEST_DEADLINE_SCALE` berisi angka positif. Nilai lain membuat panggilan gagal dengan `Error`, supaya salah ketik di test ketahuan. Hasilnya dibulatkan ke atas ke milidetik. Skala test 0,02. Variabel dipasang hanya selama satu panggilan yang diukur, sehingga panggilan lain ke emulator yang terjangkau tetap memakai batas produksi |
-| T33 | Penulisan ubah status (6.13) | Satu `update()` berisi `status`, `statusUpdatedAt`, dan `updatedAt` dengan satu `serverTimestamp()`, sehingga ketiganya bernilai sama. Kode yang tidak sesuai pola dijawab `NOT_FOUND` tanpa panggilan Firestore, seperti `updateRoom`. Status di luar daftar dijawab `VALIDATION_ERROR` pada kolom `status` |
-| T34 | Status yang sama dengan sebelumnya | Tetap diterima dan memperbarui `statusUpdatedAt`, karena pengelola menegaskan bahwa status itu masih benar. Waktu itu ikut tampil di katalog sebagai waktu pembaruan status |
-| T35 | Menonaktifkan kamar | Kamar yang sudah tidak aktif boleh dinonaktifkan lagi, dan hasilnya berhasil, supaya aman diulang setelah batas waktu. Spec ini tidak menyediakan operasi mengaktifkan kembali; bila dibutuhkan, diputuskan di spec `room-management` |
-| T36 | Bentuk pengelola kamar (`listAdminRooms`) | Disusun dari daftar izin, seperti bentuk publik: `code`, `name`, `roomType`, `monthlyPrice`, `facilities`, `houseLocation`, `hasAc`, `status`, `statusUpdatedAt`, `verificationStatus`, `isActive`, `dataSource`, `statusSource`, `photos` (`id`, `altText`, `width`, `height`), `createdAt`, dan `updatedAt`. Waktu dalam ISO 8601 UTC. Tanpa `createRequestId`, karena tidak dipakai tampilan mana pun. Semua kamar, termasuk draf dan tidak aktif, diurutkan menurut kode |
-| T37 | Bentuk ringkasan dashboard | `{ total, byStatus: { available, occupied, unconfirmed }, drafts }`. `total` adalah kamar dengan `isActive` benar. `drafts` adalah kamar aktif dengan `verificationStatus` selain `verified`, yaitu syarat yang sama dengan kamar publik, sehingga `total - drafts` selalu sama dengan jumlah kamar publik. Status di luar daftar, yang tidak bisa ditulis repository, dihitung sebagai `unconfirmed`, supaya jumlah per status tetap sama dengan `total` dan kamar itu tidak terhitung tersedia |
-| T38 | Path yang direvalidasi (17.1) | `revalidateRoomPages(code)` di `lib/server/revalidate.ts` menjalankan tiga panggilan. `revalidatePath("/")` untuk katalog. `revalidatePath("/kamar/{code}")` dengan kode yang dirapikan `roomCodeSchema`, sehingga path-nya sama dengan path publik. `revalidatePath("/pengelola", "layout")` untuk semua halaman panel. Kode yang tidak mungkin ada hanya merevalidasi katalog dan panel. Rujukan: `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/revalidatePath.md` (path literal tanpa `type`; `layout` mencakup halaman di bawahnya). `revalidateAfterRoomChange(input, data)` adalah bentuk untuk argumen ketiga `adminAction()`, dan memakai `data.code` dari `handler` |
-| T39 | Penjaga revalidasi | Test penjaga aksi panel memeriksa bahwa setiap ekspor selain `signOut` memberi argumen ketiga `adminAction()` berupa nama yang diimpor dari `@/lib/server/revalidate`. Aksi keluar tidak mengubah data katalog, jadi tetap memakai fungsi kosong. Menambah pengecualian lain adalah keputusan pemilik repo |
+| T32 | Batas waktu pendek di test (21.9) | Satu variabel `KOST_TEST_DEADLINE_SCALE` berisi angka positif. Nilai lain membuat panggilan gagal dengan `Error`, supaya salah ketik di test ketahuan. Hasilnya dibulatkan ke atas ke milidetik. Skala test 0,02. Variabel dipasang hanya selama satu panggilan yang diukur, sehingga panggilan lain ke emulator yang terjangkau tetap memakai batas produksi. Diterima pemilik repo, 20 November 2026 |
+| T33 | Penulisan ubah status (6.13) | Satu `update()` berisi `status`, `statusUpdatedAt`, dan `updatedAt` dengan satu `serverTimestamp()`, sehingga ketiganya bernilai sama. Kode yang tidak sesuai pola dijawab `NOT_FOUND` tanpa panggilan Firestore, seperti `updateRoom`. Status di luar daftar dijawab `VALIDATION_ERROR` pada kolom `status`. Diterima pemilik repo, 20 November 2026 |
+| T34 | Status yang sama dengan sebelumnya | Tetap diterima dan memperbarui `statusUpdatedAt`, karena pengelola menegaskan bahwa status itu masih benar. Waktu itu ikut tampil di katalog sebagai waktu pembaruan status. Diterima pemilik repo, 20 November 2026 |
+| T35 | Menonaktifkan kamar | Kamar yang sudah tidak aktif boleh dinonaktifkan lagi, dan hasilnya berhasil, supaya aman diulang setelah batas waktu. Spec ini tidak menyediakan operasi mengaktifkan kembali; bila dibutuhkan, diputuskan di spec `room-management`. Diterima pemilik repo, 20 November 2026; operasi mengaktifkan kembali masuk spec `room-management` |
+| T36 | Bentuk pengelola kamar (`listAdminRooms`) | Disusun dari daftar izin, seperti bentuk publik: `code`, `name`, `roomType`, `monthlyPrice`, `facilities`, `houseLocation`, `hasAc`, `status`, `statusUpdatedAt`, `verificationStatus`, `isActive`, `dataSource`, `statusSource`, `photos` (`id`, `altText`, `width`, `height`), `createdAt`, dan `updatedAt`. Waktu dalam ISO 8601 UTC. Tanpa `createRequestId`, karena tidak dipakai tampilan mana pun. Semua kamar, termasuk draf dan tidak aktif, diurutkan menurut kode. Diterima pemilik repo, 20 November 2026 |
+| T37 | Bentuk ringkasan dashboard | `{ total, byStatus: { available, occupied, unconfirmed }, drafts }`. `total` adalah kamar dengan `isActive` benar. `drafts` adalah kamar aktif dengan `verificationStatus` selain `verified`, yaitu syarat yang sama dengan kamar publik, sehingga `total - drafts` selalu sama dengan jumlah kamar publik. Status di luar daftar, yang tidak bisa ditulis repository, dihitung sebagai `unconfirmed`, supaya jumlah per status tetap sama dengan `total` dan kamar itu tidak terhitung tersedia. Diterima pemilik repo, 20 November 2026. Pemeriksaan katalog dan `/kamar/{code}` atas permintaan pemilik repo: keduanya saat ini tidak menampilkan status sama sekali, jadi tidak bisa menampilkan status di luar daftar sebagai tersedia; celah untuk spec `public-catalog` dicatat di Risks ("Status di luar daftar di bentuk publik") |
+| T38 | Path yang direvalidasi (17.1) | `revalidateRoomPages(code)` di `lib/server/revalidate.ts` menjalankan tiga panggilan. `revalidatePath("/")` untuk katalog. `revalidatePath("/kamar/{code}")` dengan kode yang dirapikan `roomCodeSchema`, sehingga path-nya sama dengan path publik. `revalidatePath("/pengelola", "layout")` untuk semua halaman panel. Kode yang tidak mungkin ada hanya merevalidasi katalog dan panel. Rujukan: `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/revalidatePath.md` (path literal tanpa `type`; `layout` mencakup halaman di bawahnya). `revalidateAfterRoomChange(input, data)` adalah bentuk untuk argumen ketiga `adminAction()`, dan memakai `data.code` dari `handler`. Diterima pemilik repo, 20 November 2026 |
+| T39 | Penjaga revalidasi | Test penjaga aksi panel memeriksa bahwa setiap ekspor selain `signOut` memberi argumen ketiga `adminAction()` berupa nama yang diimpor dari `@/lib/server/revalidate`. Aksi keluar tidak mengubah data katalog, jadi tetap memakai fungsi kosong. Menambah pengecualian lain adalah keputusan pemilik repo. Diterima pemilik repo, 20 November 2026 |
 
 ### Dipertahankan dari design lama
 
@@ -1013,6 +1019,7 @@ Firestore:
 
 Render dan cache:
 
+- **Status di luar daftar di bentuk publik.** `toPublicRoom` di `lib/server/rooms.ts` meneruskan `status` apa adanya dengan tipe `RoomStatus`, tanpa normalisasi seperti ringkasan (T37). Repository tidak bisa menulis nilai lain, tetapi dokumen yang diubah di luar repository bisa. Saat ini tidak berakibat: katalog (`/`) masih placeholder, `/kamar/{code}` tidak merender status, dan metadata sengaja tanpa status (diperiksa 20 November 2026). Spec `public-catalog` harus menampilkan "Tersedia" hanya untuk nilai `available`, atau bentuk publik dinormalisasi lebih dulu; pilihannya menunggu pemilik repo.
 - **Cache per instans.** Bila kelak data kamar di-cache tanpa cache handler bersama, instans lain menyajikan data lama. Design ini menghindarinya dengan tidak memakai cache.
 - **Aturan Cache Components.** Dokumentasi menyebut `generateMetadata` yang membaca data tanpa cache bisa menjadi error bila sisa halaman bisa dirender statis, dan pengalihan dari dalam Suspense terjadi setelah sebagian halaman terkirim **[belum terverifikasi]**. Dibuktikan di uji nyata setelah kerangka. Hasil task 18 pada build standalone di laptop:
   - `notFound()` dari dalam Suspense menjawab status 200 dengan `<meta name="robots" content="noindex">`;
@@ -1061,6 +1068,7 @@ Biaya dan kuota:
 - **Kuota baca Firestore** 50.000 per hari pada paket gratis. Satu tampilan katalog membaca sekitar 20 dokumen kamar dan 30 dokumen klik. Setiap foto yang belum tersimpan di browser menambah satu pembacaan. Satu pesan chat menambah sekitar 22 pembacaan dan 2 penulisan. Perayap bisa menghabiskan kuota.
 - **Vertex AI berbayar.** Batas harian 500 pesan membatasi pemakaian, tetapi harga persisnya **[belum terverifikasi]**. Perlu batas instans dan peringatan anggaran.
 - **Pemanasan menghidupkan `kost-ml`** setiap kali widget dibuka, sehingga waktu hidup instansnya bertambah.
+  - **Dibawa ke tasks spec `gcp-deployment` saat dibuat:** batasi jumlah instans maksimum `kost-ml`, karena route pemanasan bisa dipanggil siapa saja (T7; pemilik repo, 20 November 2026).
 
 Operasi:
 
@@ -1074,6 +1082,7 @@ Operasi:
 - **Peran IAM untuk Firebase Authentication** dan kode status penolakan Cloud Run **[belum terverifikasi]**.
 - **Firebase Authentication tidak terjangkau.** Halaman, aksi, dan route pengelola berhenti melayani sampai layanan itu pulih. Aksi keluar tetap menghapus cookie di perangkat itu, tetapi tidak bisa mencabut token, jadi sesi di perangkat lain tetap berlaku sampai keluar diulang atau cookie-nya kedaluwarsa (T25). Katalog tidak terdampak. Halaman gagal dikirim dengan status 200, bukan 503, karena dengan Cache Components status sudah terkirim sebelum pemeriksaan sesi (`streaming.md`, "The HTTP contract"); pemantau yang hanya melihat status HTTP tidak akan melihat kegagalan ini di halaman, hanya di aksi dan route.
 - **Batas waktu belum diukur.** Nilai bawaan 15 dan 10 detik dipilih tanpa pengukuran. Bila cold start `kost-ml` lebih lama dari itu, pesan pertama mendapat jawaban cadangan.
+  - **Dibawa ke tasks spec `gcp-deployment` saat dibuat:** ukur cold start `kost-ml` dan durasi Gemini di Cloud Run sebelum 15 dan 10 detik dianggap final (T14; pemilik repo, 20 November 2026).
 - **Lokasi Firestore** tidak bisa diubah setelah database dibuat. Ditetapkan pemilik repo pada 17 November 2026: `asia-southeast2`. Database dibuat pemilik repo sebelum uji nyata setelah kerangka.
 - **Build standalone di Windows** bisa butuh Developer Mode karena symlink. Build untuk deploy dilakukan Cloud Build, bukan di laptop.
 - **Emulator** tidak memeriksa tanda tangan token, tidak memeriksa indeks, dan tidak meniru IAM, serta butuh Java di mesin pengembang.
