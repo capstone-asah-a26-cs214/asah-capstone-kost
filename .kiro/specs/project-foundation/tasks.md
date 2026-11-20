@@ -453,7 +453,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - `npm run test:all` lulus: unit 22 berkas, 398 test; emulator 20 berkas, 290 test.
   - _Requirements: 8.5, 8.9, 8.19_
 
-- [ ] **33. Skrip `create-admin`**
+- [x] **33. Skrip `create-admin`**
   - `web/scripts/create-admin.ts` dan `npm run create-admin`, dengan pola skrip kamar contoh:
     - tidak menerima argumen;
     - mencetak tujuan lebih dulu;
@@ -476,6 +476,18 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - tujuan proyek sungguhan hanya sampai konfirmasi ditolak, tanpa kredensial yang bisa dipakai.
   - Percobaan negatif: konfirmasi dilewati, tautan dicetak, email diterima dari argumen, dan akun dibuat tanpa dicari lebih dulu; test terkait harus gagal.
   - Menjalankan skrip ke proyek sungguhan menunggu persetujuan pemilik repo di spec `gcp-deployment` (10.9).
+  - Hasil 20 November 2026, rinciannya di `docs/testing/project-foundation.md`, bagian task 33:
+    - `scripts/create-admin.ts` dan `npm run create-admin`. `authCall`, `isInvalidAuthError`, dan `AUTH_TIMEOUT_MS` dipindah ke `lib/server/auth-call.ts`, karena `auth.ts` memuat `next/headers` dan `next/navigation`, yang gagal dimuat skrip di luar Next.js; `auth.ts` mengekspor ulang ketiganya;
+    - 11 test emulator lulus. Terlihat di emulator: akun yang dibuat tanpa kata sandi tidak punya penyedia `password`, dan satu kode `PASSWORD_RESET` tercatat per pengiriman;
+    - percobaan negatif:
+      - konfirmasi dilewati: 2 gagal;
+      - tautan dari `generatePasswordResetLink` dicetak: 3 gagal, termasuk pemeriksaan cetak;
+      - uid dicetak: 2 gagal;
+      - email diterima dari argumen: 1 gagal;
+      - akun dibuat tanpa dicari: 3 gagal;
+      - semuanya dikembalikan dengan `diff` kosong;
+    - tidak ada perintah ke proyek sungguhan. Test tujuan sungguhan berhenti di konfirmasi, tanpa kredensial yang bisa dipakai;
+    - `npm run test:all` lulus: unit 22 berkas, 398 test; emulator 21 berkas, 301 test.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.10_
 
 ## D. Repository lanjutan dan revalidasi

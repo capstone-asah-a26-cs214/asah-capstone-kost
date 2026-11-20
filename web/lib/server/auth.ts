@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { PANEL_PATH, SESSION_COOKIE_NAME, SIGN_IN_PATH } from "@/lib/panel-routes";
 import { SIGN_OUT_NOTICE_PARAM, SIGNED_OUT_THIS_DEVICE } from "@/lib/sign-out-notice";
-import { withDeadline } from "./deadline";
+import { AUTH_TIMEOUT_MS, authCall, isInvalidAuthError } from "./auth-call";
 import { AppError, AUTH_UNAVAILABLE_MESSAGE } from "./errors";
 import { getAdminAuth, type DecodedIdToken } from "./firebase";
 
@@ -17,44 +17,13 @@ export { PANEL_PATH, SESSION_COOKIE_NAME, SIGN_IN_PATH };
 export const SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
 // An ID token is exchanged for a cookie only when its sign-in is this recent.
 export const RECENT_LOGIN_SECONDS = 5 * 60;
-// [turunan] T22: every call to Firebase Authentication gets this deadline.
-// The Admin SDK on its own waits 25 seconds per call and may retry.
-export const AUTH_TIMEOUT_MS = 10_000;
+// One call to Firebase Authentication with its deadline lives in
+// auth-call.ts, which the create-admin script can load outside Next.js.
+export { AUTH_TIMEOUT_MS, authCall, isInvalidAuthError };
 
 export const INVALID_LOGIN_MESSAGE = "Data masuk tidak sah atau sudah kedaluwarsa. Silakan masuk lagi.";
 export const LOGIN_TOO_OLD_MESSAGE = "Waktu masuk sudah lebih dari 5 menit lalu. Silakan masuk lagi.";
 export const NOT_ADMIN_MESSAGE = "Akun ini tidak punya akses pengelola.";
-
-// Error codes of the Admin SDK that mean the token or cookie itself is not
-// valid: broken or for another project, expired, revoked, or the account is
-// disabled or gone (T23). Any other failure, including a deadline, means the
-// session could not be checked.
-const INVALID_AUTH_CODES = new Set([
-  "auth/argument-error",
-  "auth/invalid-argument",
-  "auth/invalid-id-token",
-  "auth/id-token-expired",
-  "auth/id-token-revoked",
-  "auth/session-cookie-expired",
-  "auth/session-cookie-revoked",
-  "auth/user-disabled",
-  "auth/user-not-found",
-]);
-
-export function isInvalidAuthError(error: unknown): boolean {
-  const code = typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
-  return typeof code === "string" && INVALID_AUTH_CODES.has(code);
-}
-
-const unavailable = () => new AppError("SERVICE_UNAVAILABLE", AUTH_UNAVAILABLE_MESSAGE);
-
-// One call to Firebase Authentication. Errors that say the token is not valid
-// pass through unchanged; every other failure becomes SERVICE_UNAVAILABLE.
-export function authCall<T>(operation: () => Promise<T>): Promise<T> {
-  return withDeadline(operation, AUTH_TIMEOUT_MS, unavailable, (error) =>
-    isInvalidAuthError(error) ? null : unavailable(),
-  );
-}
 
 export type SessionCookieOptions = {
   httpOnly: true;

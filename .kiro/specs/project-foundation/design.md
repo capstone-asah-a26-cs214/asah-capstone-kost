@@ -429,6 +429,7 @@ Akun pengelola dibuat dan diberi claim `admin` lewat skrip Admin SDK, bukan lewa
 - Skrip tidak pernah mencetak kata sandi, token, kode, tautan, email, atau uid, dan tidak menulis apa pun ke berkas.
 - Menjalankan skrip dua kali untuk email yang sama tidak membuat akun kedua. Bila pengiriman email gagal, skrip menyebut bahwa akun dan claim sudah ada, dan menjalankannya lagi akan mengirim email lagi.
 - Diuji di emulator saja. Menjalankannya ke proyek sungguhan menunggu persetujuan pemilik repo di spec `gcp-deployment` (10.9).
+- Batas waktu memakai `authCall` dari `web/lib/server/auth-call.ts`, bukan dari `auth.ts`. `auth.ts` memuat `next/headers` dan `next/navigation`, yang tidak bisa dimuat skrip di luar Next.js (temuan task 33).
 
 ### Unggah foto
 

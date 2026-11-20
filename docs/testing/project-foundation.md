@@ -2395,6 +2395,67 @@ Pada (a) test sesi sah tetap lulus, termasuk `no-store`. Jadi dugaan di rencana 
   - emulator: 20 berkas, 290 test.
 - Izin proyek sungguhan: tidak ada yang baru.
 
+## Task 33 — Skrip `create-admin` (20 November 2026)
+
+Berkas:
+
+- `web/scripts/create-admin.ts` dan `"create-admin": "tsx --conditions=react-server scripts/create-admin.ts"` di `web/package.json`. Urutannya:
+  1. argumen apa pun membuat skrip berhenti, tanpa mengulang isinya;
+  2. `getConfig()`, lalu tujuan dicetak: "Menulis ke emulator Authentication <host>, proyek <proyek>." (wajib `demo-`) atau "Menulis ke proyek Firebase sungguhan: <proyek>.";
+  3. email dibaca lewat satu pembaca baris untuk semua pertanyaan, dibersihkan dari spasi, dijadikan huruf kecil, dan divalidasi `z.email()`;
+  4. ringkasan tanpa email, lalu konfirmasi "ya";
+  5. sesudah "ya": `getUserByEmail`, `createUser({ email })` bila belum ada, dan `setCustomUserClaims` dengan claim lama ditambah `admin: true`, semuanya lewat `authCall`;
+  6. bila akun belum punya penyedia `password`, `POST accounts:sendOobCode` (`PASSWORD_RESET`) dengan `FIREBASE_WEB_API_KEY` dan batas waktu 10 detik;
+  7. yang dicetak hanya teks tetap. Error pustaka tidak dicetak, hanya nama kelasnya bila tak terduga.
+- `web/lib/server/auth-call.ts` (baru): `AUTH_TIMEOUT_MS`, `isInvalidAuthError`, dan `authCall`, dipindah dari `auth.ts` tanpa perubahan isi. `auth.ts` mengekspor ulang ketiganya.
+
+Temuan: percobaan pertama, saat skrip masih mengimpor `authCall` dari `auth.ts`, gagal di semua test dengan `TypeError: _react.default.createContext is not a function` dari `next/navigation`. `auth.ts` memuat `next/headers` dan `next/navigation`, yang tidak bisa dimuat lewat `tsx --conditions=react-server`. Skrip kamar contoh tidak menyentuh `auth.ts`, jadi masalah ini belum pernah muncul.
+
+Run test pertama juga tertahan hampir satu jam. Log sistem menunjukkan laptop masuk Modern Standby pukul 10.37.29 dan baru keluar pukul 11.31.03. Sejak itu `run-emu.ps1` di scratchpad juga memanggil `SetThreadExecutionState`.
+
+### Test
+
+`web/tests/emulator/create-admin.test.ts`, 11 test. Skrip dijalankan sebagai proses `tsx` tersendiri, dengan jawaban lewat stdin.
+
+| Test | Yang diperiksa |
+| --- | --- |
+| Akun baru | Kode keluar 0; tujuan emulator tercetak; claim `{ admin: true }`; tanpa penyedia `password`; tepat satu kode `PASSWORD_RESET` untuk email itu di `/emulator/v1/projects/demo-kost-umik-susi/oobCodes`; keluaran tidak memuat email, uid, kode, tautan, `oobCode`, atau `http` |
+| Huruf besar dan spasi | Email ditemukan dalam huruf kecil |
+| Akun sudah ada dengan kata sandi | Jumlah akun tetap; claim `{ peran: "uji", admin: true }`; tidak ada kode; uid tidak tercetak |
+| Akun sudah ada tanpa kata sandi | Jalan kedua mengirim email lagi (dua kode), tetap satu akun |
+| Jawaban `tidak`, kosong, atau EOF | Kode keluar 1, "Dibatalkan. Tidak ada yang diubah.", tidak ada akun atau kode |
+| Email tidak sah (3 bentuk) | Berhenti sebelum konfirmasi; isi ketikan tidak tercetak |
+| Argumen `--password rahasia-uji-123`, email sebagai argumen, `--email` | Kode keluar 1; isi argumen tidak tercetak; tidak ada akun |
+| Emulator dengan proyek `kost-sungguhan` | Berhenti, "tidak berawalan demo-" |
+| Authentication di port tertutup | "Firebase Authentication gagal saat mencari akun. Sudah selesai: belum ada." |
+| Tujuan proyek sungguhan | Variabel Authentication emulator dihapus; `GOOGLE_APPLICATION_CREDENTIALS` ke berkas yang tidak ada; `CLOUDSDK_CONFIG` dan `APPDATA` ke folder kosong; `METADATA_SERVER_DETECTION=none`. Jawaban `tidak`: tujuan sungguhan tercetak dan skrip berhenti |
+| Perintah npm | `create-admin` memakai `tsx --conditions=react-server` |
+
+### Percobaan negatif
+
+`create-admin.ts` disalin ke scratchpad dan dikembalikan sesudah tiap percobaan, dengan `diff` kosong.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) Pemeriksaan "ya" dimatikan | 2 gagal: jawaban selain "ya" tetap membuat akun; pada test tujuan sungguhan skrip mencoba mencari akun dan berhenti dengan "gagal saat mencari akun", karena kredensial sengaja tidak tersedia |
+| (b) Tautan dari `generatePasswordResetLink` dicetak | Percobaan pertama: 3 gagal, tetapi pada hitungan kode, karena fungsi itu juga membuat kode di emulator. Pemeriksaan cetak di test akun baru lalu dipindah sebelum hitungan kode, dan pemeriksaan uid ditambahkan. Diulang: 3 gagal, di test akun baru pada `not to match /oobCode\|https?:\/\//` |
+| (b′) uid dicetak | 2 gagal: keluaran memuat uid |
+| (c) Email diambil dari argumen dan argumen tidak ditolak | 1 gagal: argumen diterima dengan kode keluar 0 |
+| (d) Akun tidak dicari lebih dulu | 3 gagal: akun yang sudah ada membuat `createUser` gagal |
+
+### Akhir task 33
+
+- `npx tsc --noEmit` dan `npx eslint .` bersih.
+- `npm run test:all` lewat `run-all-awake.ps1` lulus pada percobaan pertama, dengan kode keluar 0, dalam 6,5 menit. Sebelum uji, memori tersisa 1.590 MB.
+  - unit: 22 berkas, 398 test;
+  - emulator: 21 berkas, 301 test.
+- Tidak ada perintah ke proyek sungguhan, dan skrip tidak dijalankan ke sana. Itu menunggu persetujuan pemilik repo di spec `gcp-deployment`.
+- Izin proyek sungguhan yang akan dibutuhkan saat itu, dari kode ini:
+  - akun pemilik proyek yang menjalankan skrip perlu hak membuat pengguna dan memasang claim Firebase Authentication;
+  - Identity Toolkit API harus aktif untuk `sendOobCode`.
+
+  Keduanya sudah tercatat di STATUS sebagai urusan spec 12. Tidak ada izin baru untuk `kost-web`.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.
