@@ -153,6 +153,12 @@ function cookieFrom(request: Request, name: string): string | undefined {
   return undefined;
 }
 
+// The __session cookie of a request, for route handlers that read it without
+// requireAdminRequest, such as the photo route (task 40).
+export function sessionCookieOf(request: Request): string | undefined {
+  return cookieFrom(request, SESSION_COOKIE_NAME);
+}
+
 // For route handlers of the panel (9.13, 9.14, 9.16). Route handlers do not
 // get the Origin check Next.js gives Server Actions, so the Origin is checked
 // first, before the session is looked at. A refusal is a ready response in
@@ -163,7 +169,7 @@ export async function requireAdminRequest(
   if (!sameOrigin(request)) {
     return { ok: false, response: errorResponse(403, "FORBIDDEN", FORBIDDEN_ORIGIN_MESSAGE) };
   }
-  const session = await checkSessionCookie(cookieFrom(request, SESSION_COOKIE_NAME));
+  const session = await checkSessionCookie(sessionCookieOf(request));
   if (session.status === "valid") return { ok: true, session };
   if (session.status === "unavailable") {
     // The cookie is kept (9.16, T23).

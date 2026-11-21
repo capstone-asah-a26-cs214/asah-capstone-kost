@@ -2900,6 +2900,46 @@ Berkas disalin ke scratchpad, dikembalikan sesudahnya, dan hash-nya sama dengan 
 - `npm run test:all` lulus pada percobaan pertama dalam 2,1 menit (memori bebas 17.493 MB): unit 28 berkas, 448 test; emulator 25 berkas, 366 test.
 - `npm run test:e2e` lulus (34) dalam 1 menit. Jujur 6 MB: 413, 0 byte diterima setelah jawaban. Chunked: 413, 65.545 byte diterima setelah jawaban (di bawah batas test 1 MB), tulisan berikutnya `ECANCELED`. "Request body exceeded" tidak muncul.
 
+## Task 40 — Route `/foto/...`: cabang sesi pengelola (21 November 2026)
+
+Lingkungan sama dengan task 38 dan 39 di PC: Node.js 24.11.1, npm 11.6.2, memori 32 GB, test panjang lewat `run-awake.ps1`.
+
+### Berkas
+
+- `web/app/foto/[...path]/route.ts`: satu pembacaan `getAdminRoom` menggantikan `getPublicRoom`. Foto yang tidak terdaftar langsung 404. Kamar publik (aktif dan `verified`) dilayani dengan cache publik tanpa memeriksa sesi. Kamar draf atau tidak aktif hanya dilayani bila cookie `__session` tidak kosong dan `checkSessionCookie` menjawab sah, dengan `Cache-Control: private, no-store`; selain itu 404 yang sama. Cookie tidak pernah dihapus dari route ini.
+- `web/lib/server/admin-action.ts`: `sessionCookieOf(request)`, dipakai route foto dan `requireAdminRequest`.
+- `design.md`: bagian "Route `/foto/...`" dan T44 **[turunan]**.
+
+### Test
+
+`web/tests/emulator/photo-route-session.test.ts` (baru, 7 test). Setiap pemakaian Admin Auth dihitung, dan bisa diarahkan ke port tertutup (`unreachable-auth.ts`):
+
+- draf dengan sesi pengelola sah: 200, `image/webp`, `private, no-store`, isi sama dengan objek;
+- tidak aktif dengan sesi sah: 200, `private, no-store`;
+- foto tidak terdaftar dengan sesi: 404, tanpa panggilan Authentication;
+- draf tanpa cookie dan dengan cookie kosong: 404 yang sama, tanpa panggilan Authentication;
+- tidak aktif dengan sesi akun tanpa claim `admin` dan dengan cookie rusak: 404 yang sama;
+- draf dengan sesi yang tidak bisa diperiksa (Authentication di port tertutup): 404 yang sama (12.9);
+- kamar publik dengan cookie saat Authentication tidak terjangkau: 200 dengan cache publik dan nol panggilan Authentication (12.5).
+
+Setiap 404 diperiksa sama: status, `Content-Type`, `Cache-Control: no-store`, tanpa `Set-Cookie`, dan body yang sama. Test route foto yang sudah ada (`photo-route`, `photo-route-listeners`, `photo-route-unreachable`) tetap lulus; bersama berkas baru, 4 berkas dan 21 test.
+
+### Percobaan negatif
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (i) sesi dianggap sah selama Authentication terjangkau, tanpa melihat claim | 1 gagal: akun tanpa claim dan cookie rusak |
+| (j) sesi diperiksa juga untuk kamar publik | 1 gagal: 12.5 (kamar publik memanggil Authentication) |
+| (k) jawaban untuk sesi pengelola memakai cache publik | 2 gagal: draf dan tidak aktif dengan `private, no-store` |
+
+Berkas dikembalikan dari salinan scratchpad sesudah tiap percobaan; hash sama.
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: bersih.
+- `npm run test:all` lulus pada percobaan pertama dalam 2,2 menit (memori bebas 17.098 MB): unit 28 berkas, 448 test; emulator 26 berkas, 373 test.
+- `npm run test:e2e` lulus (34) dalam 1 menit.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

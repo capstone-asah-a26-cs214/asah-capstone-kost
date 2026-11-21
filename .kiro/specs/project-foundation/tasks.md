@@ -591,9 +591,14 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 39 di `docs/testing/project-foundation.md`.
   - _Requirements: 11.1, 11.6, 11.12, 11.13, 11.14, 11.15, 11.16_
 
-- [ ] **40. Route `/foto/...`: cabang sesi pengelola**
+- [x] **40. Route `/foto/...`: cabang sesi pengelola**
   - Kamar draf atau tidak aktif dengan sesi pengelola yang sah dijawab 200 dengan `Cache-Control: private, no-store`. Dengan cookie tetapi sesi tidak bisa diperiksa, jawabannya 404 yang sama.
   - Test: draf dengan sesi; draf tanpa sesi; draf dengan sesi yang tidak bisa diperiksa; kamar publik tetap tidak memanggil Firebase Authentication.
+  - Hasil 21 November 2026 (PC, Node.js 24.11.1):
+    - satu pembacaan `getAdminRoom`; sesi diperiksa hanya untuk kamar yang bukan kamar publik dan hanya bila cookie tidak kosong; cookie tidak dihapus dari route foto (T44 **[turunan]**, menunggu konfirmasi);
+    - `photo-route-session.test.ts` (7 test); percobaan negatif (i) sampai (k) gagal sesuai harapan;
+    - `npm run test:all` lulus dalam 2,2 menit: unit 28 berkas, 448 test; emulator 26 berkas, 373 test; `npm run test:e2e` lulus (34);
+    - catatan task 40 di `docs/testing/project-foundation.md`.
   - _Requirements: 12.2, 12.3, 12.5, 12.9_
 
 ## F. Klik WhatsApp dan "Paling banyak ditanyakan"
