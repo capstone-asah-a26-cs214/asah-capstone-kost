@@ -293,7 +293,7 @@ Acceptance criteria:
 - **11.18** **[layar: `room-management`]** WHEN pengelola memilih foto, THE form unggah SHALL memperkecilnya di browser sampai sisi terpanjang paling besar 1600 px dan mengodekannya ulang sebagai JPEG sebelum mengirim. **[turunan]**
 - **11.19** **[layar: `room-management`]** IF browser tidak bisa membaca berkas yang dipilih, THEN THE form unggah SHALL menampilkan pesan dan tidak mengirim apa pun.
 - **11.20** **[layar: `room-management`]** THE form unggah SHALL menampilkan status memuat, berhasil, dan gagal, dan pada status gagal SHALL menampilkan `message` dari server.
-- **11.21** **[nyata]** WHEN foto 5 MB diunggah ke `kost-web` di Cloud Run dengan memori 1 GiB, THE `kost-web` SHALL menyelesaikan olah foto tanpa kehabisan memori. Batas body route handler di Next.js 16.4 **[belum terverifikasi]**.
+- **11.21** **[nyata]** WHEN foto 5 MB diunggah ke `kost-web` di Cloud Run dengan memori 1 GiB, THE `kost-web` SHALL menyelesaikan olah foto tanpa kehabisan memori. Batas body route handler di Next.js 16.4.6: tidak ada batas bawaan, dan batas 11.3 dihitung route sendiri (T40); terbukti pada build standalone lokal di task 38. Perilaku lapisan depan Cloud Run terhadap body besar **[belum terverifikasi]**.
 
 ## Requirement 12 — Route `/foto/...`
 

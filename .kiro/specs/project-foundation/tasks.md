@@ -4,7 +4,7 @@
 >
 > **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026. Pengecualian: task 37 dikerjakan sebelum task 21 (pemilik repo, 18 November 2026), dan task 60 dikerjakan setelah task 23 dan sebelum task 24 (pemilik repo, 19 November 2026).
 >
-> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo, kecuali rincian T1 sampai T39 di `design.md`, yang sudah diterima (terakhir 20 November 2026). **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
+> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo, kecuali rincian T1 sampai T41 di `design.md`, yang sudah diterima (terakhir 21 November 2026). **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
 
 ## Aturan kerja
 
@@ -565,17 +565,24 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 37 di `docs/testing/project-foundation.md`.
   - _Requirements: 11.6, 11.12_
 
-- [ ] **38. Route unggah: pemeriksaan dan kode error**
+- [x] **38. Route unggah: pemeriksaan dan kode error**
   - `web/app/api/admin/rooms/[code]/photos/route.ts`: urutan `Origin`, sesi dan claim admin, kamar, ukuran, format, jumlah foto. Penerimaan dihentikan begitu melewati 5 MB walaupun header ukuran menyatakan lebih kecil.
   - Test: 400 body bukan multipart; 403; 401; 404 kode tidak dikenal; 413; 415 dengan ekstensi dan `Content-Type` palsu; 409 foto ke-9; 422 tanpa bagian `file` dan `alt_text` terlalu panjang; permintaan yang gagal di dua pemeriksaan mendapat error yang paling awal; tidak ada objek baru dan dokumen kamar tidak berubah di tiap penolakan.
   - Test statis: tidak ada Server Action yang menerima berkas.
-  - Batas body route handler di Next.js 16.4 **[belum terverifikasi]**.
+  - Batas body route handler di Next.js 16.4.6: tidak ada batas bawaan; dibuktikan e2e pada build standalone (catatan task 38).
+  - Hasil 21 November 2026 (PC, Node.js 24.11.1):
+    - route `POST /api/admin/rooms/{code}/photos` dengan urutan 11.2; `readLimitedBody` (T40) dan `parsePhotoForm` (T41); `Connection: close` pada penolakan sebelum body selesai dibaca (T42 **[turunan]**, menunggu konfirmasi), karena tanpa itu Node.js menguras sisa body; semua pemeriksaan lulus dijawab 501 sementara sampai task 39;
+    - `npm run test:e2e` lulus (34), tanpa "Request body exceeded" di log server;
+    - percobaan negatif (a) sampai (e) gagal sesuai harapan, berkas dikembalikan dengan `diff` kosong;
+    - `npm run test:all` lulus dalam 2,2 menit: unit 28 berkas, 448 test; emulator 24 berkas, 357 test;
+    - catatan task 38 di `docs/testing/project-foundation.md`.
   - _Requirements: 11.2, 11.3, 11.4, 11.5, 11.7, 11.8, 11.9, 11.13, 11.17_
 
 - [ ] **39. Route unggah: simpan, penghapusan balik, dan revalidasi**
   - Unggahan sah: tiga turunan disimpan, entri foto ditambahkan lewat fungsi task 37, `revalidate` dipanggil, jawaban 201 sesuai kontrak 3.1.
   - Penulisan Firestore gagal setelah objek tersimpan: objek dicoba dihapus dan route menjawab error. Cloud Storage gagal: 502, dan data kamar tetap bisa dibaca dan diubah.
   - Test untuk tiap cabang, termasuk dua unggahan bersamaan pada kamar dengan 7 foto.
+  - Jawaban 501 sementara dari task 38 dihapus, dan ada test yang memastikan route unggah tidak pernah menjawab 501 (keputusan pemilik repo, 21 November 2026).
   - _Requirements: 11.1, 11.6, 11.12, 11.13, 11.14, 11.15, 11.16_
 
 - [ ] **40. Route `/foto/...`: cabang sesi pengelola**

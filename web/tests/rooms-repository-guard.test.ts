@@ -29,6 +29,7 @@ const KNOWN_EXPORTS = [
   "createRoom",
   "deactivateRoom",
   "duplicateRoomCodeMessage",
+  "getAdminRoom",
   "getPublicRoom",
   "getRoomSummary",
   "listAdminRooms",

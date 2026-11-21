@@ -2725,6 +2725,138 @@ Berkas disalin ke scratchpad dan dikembalikan sesudah tiap percobaan, dengan `di
   - unit: 26 berkas, 439 test;
   - emulator: 23 berkas, 333 test.
 
+## Task 38 — Route unggah: pemeriksaan dan kode error (20–21 November 2026)
+
+**Status: selesai, 21 November 2026.** Dimulai di laptop dan disimpan di branch `wip/task-38` (4eb6b21) karena memori laptop sempit, lalu diselesaikan di PC dan disatukan ke `main` sebagai satu commit. Bagian "Berkas yang berubah" dan "Sudah lulus (20 November 2026)" adalah catatan laptop; hasil di PC ada di "Dilanjutkan di PC".
+
+### Berkas yang berubah
+
+- `web/lib/server/rooms.ts`: `getAdminRoom(code)`, satu pembacaan dalam bentuk pengelola. Kode yang tidak sesuai pola atau tidak ada menjadi `null`, dan draf serta kamar tidak aktif ikut terbaca.
+- `web/lib/server/upload-body.ts` (baru): `readLimitedBody(request, limit, tooLarge)` (T40).
+  - `Content-Length` di atas batas ditolak sebelum body dibaca.
+  - Byte yang tiba dihitung sambil dibaca, lalu `reader.cancel()` dipanggil begitu batas terlewati, apa pun isi header.
+  - Body yang putus menjadi `BAD_REQUEST`.
+- `web/lib/server/photo-upload.ts` (baru): `MAX_UPLOAD_BODY_BYTES`, yaitu 5 MB ditambah 16 KiB; `parsePhotoForm(body, contentType)` (T41); dan pesan-pesannya. Penguraiannya:
+  - multipart lewat `new Response(...).formData()` milik undici, tanpa dependensi baru;
+  - bukan multipart atau multipart rusak menjadi 400;
+  - tanpa `file`, `file` ganda, `file` berupa teks, `alt_text` ganda atau lebih dari 150 karakter, dan bagian asing menjadi 422 dengan `details`.
+- `web/lib/server/http.ts`: `HTTP_STATUS_BY_CODE` sesuai tabel kontrak 1.3, dan `appErrorResponse(error)`, yang mengirim `details` hanya untuk `VALIDATION_ERROR`.
+- `web/app/api/admin/rooms/[code]/photos/route.ts` (baru): `POST` dengan urutan 11.2:
+  1. `requireAdminRequest` (403, 401, 503);
+  2. `getAdminRoom` (404, 503);
+  3. `readLimitedBody` (413);
+  4. `parsePhotoForm` (400, 422);
+  5. `checkPhoto` (413 untuk berkas di atas 5 MB, 415);
+  6. jumlah foto (409).
+
+  Permintaan yang lulus semua pemeriksaan dijawab **501 sementara**, tanpa menyimpan apa pun. Penyimpanan baru datang di task 39.
+- `.kiro/specs/project-foundation/design.md`: baris T40 dan T41 **[turunan]**, belum dikonfirmasi pemilik repo.
+- Test baru:
+  - `web/tests/emulator/photo-upload-checks.test.ts`;
+  - `web/tests/server-actions-no-files.test.ts` (11.17);
+  - `web/tests/http-errors.test.ts`;
+  - `web/e2e/photo-upload-body.spec.ts`.
+- Test yang diubah:
+  - `web/tests/rooms-repository-guard.test.ts`: `getAdminRoom` di `KNOWN_EXPORTS`;
+  - `web/tests/emulator/rooms-unreachable.test.ts`: `getAdminRoom` di daftar pembacaan pengelola.
+
+### Sudah lulus (20 November 2026)
+
+- `tests/emulator/photo-upload-checks.test.ts`, dijalankan sendiri lewat `firebase emulators:exec` dengan project `demo-kost-umik-susi`: 21 lulus, Duration 20,39 s. Isinya:
+  - satu kasus per kode error;
+  - `emulatorContents()` sama sebelum dan sesudah setiap penolakan (11.13);
+  - `Content-Length` jujur 6 MB: 413, dan 0 byte ditarik dari stream;
+  - stream 6 MB dengan header `content-length: 1000` yang berbohong: 413, byte yang ditarik di atas batas tetapi paling banyak dua potongan 64 KiB di atasnya, dan `cancel` terpanggil;
+  - stream 6 MB tanpa header: 413;
+  - berkas 5 MB + 1 byte di dalam body di bawah batas: 413;
+  - berkas tepat 5 MB lolos pemeriksaan ukuran;
+  - pasangan pemeriksaan mendapat error paling awal: tanpa sesi dan terlalu besar → 401 tanpa body dibaca; kode tidak dikenal dan terlalu besar → 404 tanpa body dibaca; terlalu besar dan format salah → 413; format salah dan 8 foto → 415.
+- Unit `server-actions-no-files`, `rooms-repository-guard`, dan `proxy`: 3 berkas, 46 lulus.
+- Unit `http-errors`: 2 lulus.
+- `npx tsc --noEmit` dan `npx eslint` pada berkas baru: bersih.
+- Percobaan negatif (e): aksi panel sementara `trialUpload` dengan `z.instanceof(FormData)` membuat test statis 1 gagal dan 6 lulus. Berkas dikembalikan dari salinan scratchpad, dan `diff` kosong.
+
+### Dilanjutkan di PC (21 November 2026)
+
+Lingkungan: PC Windows 11, memori 32 GB (sekitar 16 GB bebas sebelum tiap uji), Node.js 24.11.1, npm 11.6.2, OpenJDK 21.0.13.1, firebase CLI 15.36.0, Playwright 1.65.1 dengan Chrome for Testing 159.0.8154.6. Image memakai Node.js 24.16.0; penguraian multipart (`parsePhotoForm`, undici bawaan Node.js) karena itu diperiksa ulang di spec `gcp-deployment` (`design.md`, Risks). Test panjang dijalankan di latar belakang lewat `run-awake.ps1` di scratchpad, yang memanggil `SetThreadExecutionState`; pengaturan daya tidak diubah.
+
+Repo PC disamakan dengan `wip/task-38` tanpa membuang apa pun: 12 berkas di pohon kerja PC sama hash-nya dengan 4eb6b21, berkas ke-13 (catatan ini) masih versi 2df8591, dan setelah `git add` 12 path, `git switch wip/task-38` berhasil dengan `git status` bersih dan `git diff 4eb6b21` kosong. Percobaan switch pertama ditolak git karena `git add` saya memakai opsi yang tidak ada (`--literally`), sehingga hanya satu path yang masuk index; tidak ada berkas yang berubah.
+
+#### E2E pertama: satu test gagal, lalu tiga temuan
+
+`npm run test:e2e` pertama: 32 lulus, 1 gagal. Yang gagal adalah kasus `Content-Length: 1000` yang berbohong. Jawabannya `HTTP/1.1 400 Bad Request` dan `Connection: close` tanpa body, yaitu 400 bawaan Node.js, bukan 400 JSON `BAD_REQUEST` dari route. Dua kasus lain lulus: jujur 6 MB 413 setelah 458.752 byte body terkirim; chunked 413 setelah 6.030.257 dari 67.108.864 byte. "Request body exceeded" tidak muncul di log server (stderr server diteruskan ke keluaran Playwright).
+
+Probe sementara (`e2e/zz-probe-task38.spec.ts`, dihapus sesudahnya, tidak di-commit), soket mentah ke build standalone:
+
+| Probe | Hasil |
+| --- | --- |
+| A. Jujur 6 MB, klien terus menulis setelah jawaban | 413 JSON dengan `Connection: keep-alive`; jawaban terlihat setelah 524.288 byte, lalu server masih menerima 5.898.240 byte lagi. **Sisa body dikuras.** |
+| B. `Content-Length: 1000`, tidak ada byte sesudahnya | 400 JSON `BAD_REQUEST` dari route dengan `keep-alive`. Route hanya menerima 1000 byte. |
+| C. Sama seperti B, lalu 256 KiB sampah setelah 2 detik | Setelah 400 JSON, sampah dibaca Node.js sebagai permintaan berikutnya dan dijawab 400 polos dengan `Connection: close`. |
+
+Jadi kegagalan e2e berasal dari harapan test yang keliru: bila sampah langsung menyusul, 400 bawaan Node.js bisa mendahului jawaban route. Test diubah menjadi dua kasus (tanpa byte sesudahnya: 400 JSON route; dengan 6 MB sesudahnya: 400, tidak pernah 201 atau 5xx).
+
+#### `Connection: close` pada penolakan (T42 [turunan])
+
+Sesuai rencana serah terima, `Connection: close` dicoba pada jawaban 413 (percobaan sementara, berkas dikembalikan dari salinan). Hasil probe:
+
+- A: server berhenti membaca setelah 458.752 byte (tulisan klien macet), 0 byte diterima setelah jawaban, 413 sampai, dan sambungan ditutup (sekali 1.184 ms, sekali 3.043 ms setelah mulai).
+- D (chunked 64 MB, jawaban ditunggu): 413 pada 39 ms, sambungan ditutup pada 40 ms, tulisan klien berikutnya `ECONNRESET`.
+
+Karena header itu berpengaruh, syarat "dikuras dan `Connection: close` tidak berpengaruh" tidak terpenuhi, dan header dipasang di `route.ts`: semua jawaban yang dikirim sebelum body selesai dibaca (403, 401, 503 sesi; 404, 503 kamar; 413, 400 pembacaan body). Jawaban setelah body terbaca penuh tetap tanpa header. Rinciannya T42 di `design.md`, bertanda [turunan] dan menunggu konfirmasi pemilik repo. Risiko baru di `design.md`: klien bisa menerima reset sambungan sebelum membaca 413; di Cloud Run dan browser HP **[belum terverifikasi]**.
+
+Waktu tutup sambungan berubah-ubah (40 ms sampai 3 detik), jadi e2e tidak memeriksa kapan sambungan ditutup. Yang diperiksa: header `Connection: close` ada, dan setelah jawaban tiba klien terus mengirim sampai tulisan macet 2 detik atau gagal, dengan byte yang masih diterima server di bawah 1 MB.
+
+Test baru di `photo-upload-checks.test.ts` (2): 403, 401, 404, dan 413 dari pemeriksaan ukuran memuat `Connection: close`; 400, 422, 415, dan 409 setelah body terbaca tidak.
+
+#### Hasil akhir
+
+- `npm run test:e2e`: 34 lulus dalam 1 menit, kode keluar 0. Jujur 6 MB: 413, 458.752 byte terkirim, 0 byte diterima setelah jawaban. Chunked: 413, 5.964.712 dari 67.108.864 byte, 0 byte setelah jawaban, `ECONNRESET`. `Content-Length` berbohong tanpa sisa: 400 JSON route; dengan 6 MB sesudahnya: 400. "Request body exceeded" tidak muncul di log keempat run e2e.
+- `photo-upload-checks.test.ts` sendiri: 23 lulus.
+- `npx tsc --noEmit` dan `npm run lint`: bersih.
+- `npm run test:all` lulus pada percobaan pertama dalam 2,2 menit (memori bebas 16.870 MB sebelum uji): unit 28 berkas, 448 test; emulator 24 berkas, 357 test (Duration 117,27 s). Tambahan `getAdminRoom` di `rooms-unreachable.test.ts` ikut lulus.
+
+#### Percobaan negatif
+
+Tiap berkas disalin ke scratchpad sebelum diubah dan dikembalikan sesudahnya; hash sama dengan salinan, dan `git diff` berkas itu terhadap keadaan sebelum percobaan kosong.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (a) `upload-body.ts` tidak menghitung byte (hanya percaya `Content-Length`) | 2 gagal: `Content-Length` 1000 yang berbohong, dan tanpa `Content-Length` |
+| (b) `request.arrayBuffer()` lalu memeriksa panjang | 3 gagal: `Content-Length` jujur dibaca (ditarik bukan 0), berbohong, dan tanpa header |
+| (c) body dibaca sebelum kamar | 2 gagal: kode tidak dikenal dan terlalu besar (body dibaca), dan T42 (404 tanpa `Connection: close`) |
+| (d) format dari `Content-Type` berkas | 3 gagal: teks bernama `.jpg` (11.4), format salah dan 8 foto, dan T42 (415 tidak lagi terjadi) |
+| (e) `Connection: close` dibuang | E2E 2 gagal; jujur 6 MB: 5.832.815 byte diterima setelah jawaban, chunked: 131.090 byte |
+
+Satu kesalahan saya saat mengembalikan berkas setelah percobaan `Connection: close` pertama: `Copy-Item` dengan parameter tertukar menyalin berkas yang sudah diubah ke atas salinan `trial-conn`. Versi asli diambil dari salinan `backup-task38` (hash F75E06E3…, sama dengan 4eb6b21), lalu `git diff` berkas itu kosong sebelum T42 ditulis.
+
+### Sumber batas body Next.js 16.4.6
+
+Dari dokumentasi dan kode di `web/node_modules/next`:
+
+- **Route handler: tidak ada batas bawaan.** Handler menerima body sebagai stream dari `IncomingMessage`.
+- **`proxy.ts`:** body ditampung sampai 10 MB, lalu dipotong dengan peringatan, tanpa error ke klien. Itu hanya terjadi bila proxy berjalan untuk request tersebut.
+  - Dokumentasi: `dist/docs/01-app/03-api-reference/05-config/01-next-config-js/proxyClientMaxBodySize.md`.
+  - Nilai bawaan 10485760: `dist/server/config-shared.js:289`.
+  - Penampung dan pemotongnya: `dist/server/body-streams.js:30` dan `:80–118` (`cloneBodyStream`).
+  - `cloneBodyStream()` hanya dipanggil saat proxy dijalankan: `dist/server/next-server.js:1227` dan `dist/server/web/sandbox/sandbox.js:94`.
+  - Matcher kita `/pengelola/:path*` (`web/proxy.ts:31`). `web/tests/proxy.test.ts:88` memastikan `/api/admin/rooms/A-01/photos` tidak cocok.
+- **Server Action:** 1 MB bawaan `serverActions.bodySizeLimit`, dijawab 413 (`dist/server/app-render/action-handler.js:514–540`). `next.config.ts` tidak mengubahnya, dan `server-actions-no-files.test.ts` menjaganya.
+
+### Tanda [belum terverifikasi]
+
+Tiga pertanyaan dari laptop terjawab pada build standalone lokal: sisa body dikuras Node.js tanpa `Connection: close` dan tidak dikuras dengan header itu; jawaban 413 sampai ke klien yang masih mengirim; dengan `Content-Length` yang berbohong, route hanya menerima byte sebanyak yang diumumkan. Tanda itu dihapus untuk build standalone di `design.md` bagian "Unggah foto" dan Risks/Operasi, `requirements.md` 11.21, dan `tasks.md` task 38. Yang tetap [belum terverifikasi]: perilaku lapisan depan Cloud Run terhadap body besar, dan apakah browser HP menerima 413 sebelum sambungan ditutup.
+
+### Keputusan pemilik repo yang diterapkan (21 November 2026)
+
+- T40 dan T41 diterima (`design.md`, `docs/keputusan.md`).
+- "Next.js 16.4.6" ditulis lengkap di `requirements.md` 11 dan `tasks.md` task 38.
+- Jawaban 501 sementara diterima hanya sampai task 39, yang wajib menghapusnya dan menambah test bahwa route unggah tidak pernah menjawab 501 (`tasks.md` task 39).
+- `CLAUDE.md` bagian 10: rincian [turunan] di `design.md` perlu konfirmasi pemilik repo, kecuali yang sudah tercatat diterima di `docs/keputusan.md`.
+- Versi Node.js dicatat di setiap catatan uji task 38 sampai 40, dan Risks memuat pemeriksaan ulang penguraian multipart di Node.js 24.16.0.
+
+Menunggu konfirmasi: T42 (`Connection: close` pada penolakan sebelum body selesai dibaca).
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

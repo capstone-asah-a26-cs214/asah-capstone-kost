@@ -15,6 +15,7 @@ import {
   deactivateRoom,
   getPublicRoom,
   getRoomSummary,
+  getAdminRoom,
   listAdminRooms,
   listPublicRooms,
   setRoomStatus,
@@ -189,6 +190,7 @@ describe("status change and deactivation when Firestore cannot be reached (6.18,
 describe("manager reads when Firestore cannot be reached (7.8, 6.21)", () => {
   it.each([
     ["listAdminRooms", (): Promise<unknown> => listAdminRooms()],
+    ["getAdminRoom", (): Promise<unknown> => getAdminRoom("U-01")],
     ["getRoomSummary", (): Promise<unknown> => getRoomSummary()],
   ])("fails %s with SERVICE_UNAVAILABLE at the read deadline, not with an empty result", async (name, call) => {
     const { result, ms } = await timeCall(() => withShortDeadlines(call));

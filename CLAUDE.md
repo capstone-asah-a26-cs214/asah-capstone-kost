@@ -320,9 +320,9 @@ Sudah dipakai sebagai bawaan (tandai asumsi sampai dikonfirmasi):
   latih dan uji terpisah. Gemini hanya menyusun jawaban. Perlu konfirmasi Andi.
 - Endpoint klasifikasi dan chatbot terpisah. Perlu konfirmasi Andi dan
   checklist Asah.
-- Rincian bertanda [turunan] di `design.md` spec `project-foundation`,
-  misalnya angka batas chat dan jumlah kamar di "Paling banyak ditanyakan".
-  Perlu konfirmasi pemilik repo.
+- Rincian bertanda [turunan] di `design.md` spec `project-foundation` perlu
+  konfirmasi pemilik repo, kecuali yang sudah tercatat sebagai diterima di
+  `docs/keputusan.md`.
 
 Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 

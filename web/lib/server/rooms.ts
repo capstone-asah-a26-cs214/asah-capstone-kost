@@ -377,6 +377,20 @@ export async function listAdminRooms(): Promise<AdminRoom[]> {
   return docs.map((doc) => toAdminRoom(doc.id, doc.data));
 }
 
+// One room in the manager's shape, whatever its state, or null. A code that
+// does not fit the pattern cannot exist and is not looked up. Used by the
+// photo upload route, which accepts photos for drafts and inactive rooms too
+// (T41), and by the photo route for a manager session (task 40).
+export async function getAdminRoom(code: unknown): Promise<AdminRoom | null> {
+  const parsed = roomCodeSchema.safeParse(code);
+  if (!parsed.success) return null;
+  const ref = roomRef(parsed.data);
+  const snapshot = await firestoreRead(() => ref.get());
+  const data = snapshot.data();
+  if (!snapshot.exists || !data) return null;
+  return toAdminRoom(snapshot.id, data);
+}
+
 // The dashboard summary (7.7, 7.10, T37). Only active rooms count, drafts
 // included; `drafts` is the active rooms that are not verified, which is the
 // public-room rule turned around, so total - drafts is the number of rooms in

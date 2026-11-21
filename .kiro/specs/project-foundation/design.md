@@ -454,7 +454,7 @@ Di server:
 - Bila penulisan ke Firestore gagal setelah objek tersimpan, server mencoba menghapus objek itu.
 - Setelah berhasil, fungsi `revalidate` dipanggil.
 
-Batas body untuk route handler dan untuk `proxy.ts` di Next.js 16.4 **[belum terverifikasi]**. `proxy.ts` tidak dipasang pada path `/api/...`.
+Batas body di Next.js 16.4.6 (task 38): route handler tidak punya batas bawaan dan menerima body sebagai stream, jadi batasnya dihitung route sendiri (T40). `proxy.ts`, yang menampung body sampai 10 MB, tidak dipasang pada path `/api/...`. Keduanya terbukti pada build standalone lokal dengan Node.js 24.11.1: `Content-Length` jujur 6 MB dan chunked sampai 64 MB dijawab 413, `Content-Length` yang berbohong hanya memberi route byte sebanyak yang diumumkan, dan peringatan "Request body exceeded" tidak muncul di log server. Penolakan sebelum body selesai dibaca memuat `Connection: close` (T42), karena tanpa itu Node.js terus membaca sisa body setelah menjawab. Perilaku lapisan depan Cloud Run terhadap body besar **[belum terverifikasi]**.
 
 ### Route `/foto/...`
 
@@ -893,6 +893,13 @@ Saat `requirements.md`, design ini, dan `tasks.md` disetujui pada hari yang sama
   - T35: operasi mengaktifkan kembali kamar masuk spec `room-management`;
   - T37: katalog dan `/kamar/{code}` diperiksa; hasilnya di baris T37 dan di Risks.
 
+### Ditetapkan pemilik repo, 21 November 2026
+
+- T40 (batas body route unggah) dan T41 (pemeriksaan isi unggahan) diterima.
+- Temuan batas body ditulis untuk versi yang terpasang, Next.js 16.4.6 (`requirements.md` 11, `tasks.md` task 38).
+- Jawaban 501 sementara di route unggah, bila semua pemeriksaan lulus, diterima hanya sampai task 39. Task 39 wajib menghapusnya dan menambah test yang memastikan route itu tidak pernah menjawab 501.
+- `CLAUDE.md` bagian 10: rincian [turunan] di design ini perlu konfirmasi pemilik repo, kecuali yang sudah tercatat diterima di `docs/keputusan.md`.
+
 ### Keputusan atas selisih dari requirements, 16 November 2026
 
 Lima belas rincian yang belum ada di design ini diajukan saat `requirements.md` ditulis ulang, lalu diputuskan pemilik repo.
@@ -983,6 +990,9 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T37 | Bentuk ringkasan dashboard | `{ total, byStatus: { available, occupied, unconfirmed }, drafts }`. `total` adalah kamar dengan `isActive` benar. `drafts` adalah kamar aktif dengan `verificationStatus` selain `verified`, yaitu syarat yang sama dengan kamar publik, sehingga `total - drafts` selalu sama dengan jumlah kamar publik. Status di luar daftar, yang tidak bisa ditulis repository, dihitung sebagai `unconfirmed`, supaya jumlah per status tetap sama dengan `total` dan kamar itu tidak terhitung tersedia. Diterima pemilik repo, 20 November 2026. Pemeriksaan katalog dan `/kamar/{code}` atas permintaan pemilik repo: keduanya saat ini tidak menampilkan status sama sekali, jadi tidak bisa menampilkan status di luar daftar sebagai tersedia; celah untuk spec `public-catalog` dicatat di Risks ("Status di luar daftar di bentuk publik") |
 | T38 | Path yang direvalidasi (17.1) | `revalidateRoomPages(code)` di `lib/server/revalidate.ts` menjalankan tiga panggilan. `revalidatePath("/")` untuk katalog. `revalidatePath("/kamar/{code}")` dengan kode yang dirapikan `roomCodeSchema`, sehingga path-nya sama dengan path publik. `revalidatePath("/pengelola", "layout")` untuk semua halaman panel. Kode yang tidak mungkin ada hanya merevalidasi katalog dan panel. Rujukan: `node_modules/next/dist/docs/01-app/03-api-reference/04-functions/revalidatePath.md` (path literal tanpa `type`; `layout` mencakup halaman di bawahnya). `revalidateAfterRoomChange(input, data)` adalah bentuk untuk argumen ketiga `adminAction()`, dan memakai `data.code` dari `handler`. Diterima pemilik repo, 20 November 2026 |
 | T39 | Penjaga revalidasi | Test penjaga aksi panel memeriksa bahwa setiap ekspor selain `signOut` memberi argumen ketiga `adminAction()` berupa nama yang diimpor dari `@/lib/server/revalidate`. Aksi keluar tidak mengubah data katalog, jadi tetap memakai fungsi kosong. Menambah pengecualian lain adalah keputusan pemilik repo. Diterima pemilik repo, 20 November 2026 |
+| T40 | Batas body route unggah (11.3) | Batas body 5 MB ditambah 16 KiB untuk kepala multipart dan `alt_text` (`MAX_UPLOAD_BODY_BYTES`). `Content-Length` di atas batas dijawab 413 tanpa membaca body. Byte yang tiba dihitung sambil dibaca, dan pembacaan dihentikan begitu hitungannya melewati batas, apa pun isi header (`lib/server/upload-body.ts`). Berkas di atas 5 MB di dalam body yang masih di bawah batas tetap 413 lewat `checkPhoto`. Body tidak pernah dibaca dengan `request.formData()` atau `arrayBuffer()`. Diterima pemilik repo, 21 November 2026 |
+| T41 | Pemeriksaan isi unggahan (11.2, 11.7, 11.8) | Body yang bukan multipart dengan `boundary`, atau multipart yang rusak, menjadi 400. Bagian selain `file` dan `alt_text`, `file` lebih dari satu, `file` berupa teks, dan `alt_text` ganda menjadi 422 (kontrak 1.2: field tidak dikenal ditolak). Keduanya diperiksa setelah ukuran dan sebelum format. `alt_text` kosong disimpan null. Kamar draf dan tidak aktif boleh menerima unggahan, karena keduanya tetap kamar yang ada (11.9 hanya menolak kode tidak dikenal). Jumlah foto diperiksa dari pembacaan kamar yang sama, lalu diperiksa ulang di transaksi `addRoomPhoto`. Pesan 404 tidak memuat kode dari path. Diterima pemilik repo, 21 November 2026 |
+| T42 | Penolakan sebelum body selesai dibaca (11.3) | Jawaban route unggah yang dikirim sebelum body selesai dibaca (403, 401, 503 dari pemeriksaan sesi, 404 dan 503 dari pembacaan kamar, serta 413 dan 400 dari pembacaan body) memuat `Connection: close`. Jawaban setelah body terbaca penuh (400 dan 422 dari penguraian, 413 dan 415 dari `checkPhoto`, 409) tidak. Alasan dari task 38 pada build standalone: tanpa header itu Node.js menjaga sambungan dan terus membaca sisa body setelah 413 terkirim (5,9 MB dari 6 MB diterima sesudah jawaban); dengan header itu Node.js berhenti membaca dan menutup sambungan setelah jawaban terkirim |
 
 ### Dipertahankan dari design lama
 
@@ -1072,9 +1082,11 @@ Biaya dan kuota:
 
 Operasi:
 
-- **Batas body route handler dan `proxy.ts`** di Next.js 16.4 **[belum terverifikasi]**.
+- **Batas body route handler dan `proxy.ts`** di Next.js 16.4.6: terbukti pada build standalone lokal di task 38 (bagian "Unggah foto"). Di Cloud Run, lapisan depan bisa menolak atau menampung body besar sebelum sampai ke `kost-web`; perilakunya **[belum terverifikasi]** dan diperiksa di spec `gcp-deployment`.
 - **Penghentian proses dari `instrumentation.ts`** **[belum terverifikasi]**. Ekspor hasil pembungkus dari berkas `'use server'` sudah dibuktikan di build lokal (task 29).
 - **Olah foto di Cloud Run.** `sharp` butuh biner asli yang harus cocok dengan sistem di image dan ikut di output standalone. Karena itu `sharp` dipasang di dalam build container dan dimuat satu kali saat image dibangun. Temuan task 18: di laptop Windows, penelusuran berkas Next.js hanya menyalin `sharp-win32-x64-0.35.5.node` ke `.next/standalone`, tanpa `libvips-42.dll` dan `libvips-cpp-8.18.7.dll`, sehingga `sharp` gagal dimuat dari build standalone (`ERR_DLOPEN_FAILED`). Apakah hal yang sama terjadi untuk biner Linux di image **[belum terverifikasi]**. Task 22 memasukkan `sharp` dan `@img` lewat `outputFileTracingIncludes` dan menambah langkah pemeriksaan `sharp` di tahap akhir image; hasilnya baru terlihat di Cloud Build (task 23). Unggah foto di Cloud Run sendiri baru terbukti di spec 12. Memori 1 GiB belum dibuktikan cukup untuk beberapa unggahan bersamaan.
+- **`Connection: close` pada penolakan unggahan (T42).** Ditutupnya sambungan selagi klien masih mengirim bisa membuat sebagian klien menerima reset sambungan, bukan jawaban 413, sehingga pesan batas ukuran tidak tampil. Di build standalone lokal (klien soket mentah, Node.js 24.11.1) jawaban 413 selalu sampai sebelum sambungan ditutup. Perilaku browser HP dan lapisan depan Cloud Run **[belum terverifikasi]**; diperiksa di spec `gcp-deployment`. Form unggah (spec `room-management`) memperkecil foto lebih dulu, jadi 413 jarang terjadi.
+- **Penguraian multipart bergantung pada versi Node.js.** `parsePhotoForm` memakai `Response.formData()` milik undici yang dibawa Node.js. Hasilnya diuji di Node.js 24.11.1 (PC pengembang) dan harus diperiksa ulang di Node.js 24.16.0 (image) pada spec `gcp-deployment` (pemilik repo, 21 November 2026).
 - **Perkecil di browser.** Browser lama atau format seperti HEIC bisa gagal dibaca; pengelola harus memilih foto lain.
 - **Tulis ke Storage dan Firestore tidak atomik.** Bila penghapusan balik juga gagal, tersisa objek tanpa dokumen. Perlu pembersihan.
 - **Cold start `kost-ml`.** Pemanasan mengurangi risikonya, tetapi pesan yang dikirim segera setelah widget dibuka masih bisa mendapat jawaban cadangan.
