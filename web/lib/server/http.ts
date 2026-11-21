@@ -8,6 +8,18 @@ import type { AppError, ErrorCode, FieldError } from "./errors";
 
 export const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 
+// The value of one cookie in the Cookie header of a request, or undefined.
+// When the header holds the name twice, the first one counts.
+export function requestCookie(request: Request, name: string): string | undefined {
+  const header = request.headers.get("cookie");
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const index = part.indexOf("=");
+    if (index > 0 && part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
+  }
+  return undefined;
+}
+
 export function errorResponse(
   status: number,
   code: ErrorCode,

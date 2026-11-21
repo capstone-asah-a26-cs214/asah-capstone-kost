@@ -22,6 +22,13 @@ export function wibDate(now: Date = new Date()): string {
   return new Date(time + WIB_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+// The moment the next WIB day starts: 17.00.00 UTC of the WIB date of now.
+// Used as expiresAt of a chat visitor count ([turunan] T49).
+export function nextWibDayStart(now: Date = new Date()): Date {
+  const today = wibDate(now);
+  return new Date(Date.parse(`${today}T00:00:00.000Z`) + DAY_MS - WIB_OFFSET_MS);
+}
+
 export type DayWindow = {
   // The first and the last WIB date of the window, as YYYY-MM-DD.
   start: string;

@@ -3184,6 +3184,7 @@ sebelum aturan ini.
 | 21 November 2026 | 42, percobaan 2 | lulus | tidak | — |
 | 21 November 2026 | 43 | lulus | tidak | — |
 | 21 November 2026, 23.39 | 44 | lulus | tidak | — |
+| 21 November 2026, 23.48 | 45 | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -3247,6 +3248,79 @@ tiap percobaan; SHA-256 sebelum dan sesudah sama
 
 `npm run test:all` lulus dalam 2,5 menit: unit 31 berkas, 524 test;
 emulator 28 berkas, 427 test. Crash worker 0xC0000409 tidak muncul.
+`npx tsc --noEmit` dan `npx eslint` bersih.
+
+## Task 45 — Modul `chat-quota` (21 November 2026)
+
+PC, Node.js 24.11.1, npm 11.6.2, emulator `demo-kost-umik-susi`.
+
+### Keputusan pemilik repo saat rencana disusun
+
+Design 17 November sudah memuat `expiresAt` di `chatVisitorQuotas`, padahal
+instruksi sesi ini meminta field kedaluwarsa tidak ditambah sebelum
+disetujui. Pemilik repo menjawab: pakai `expiresAt` sesuai design, karena
+instruksi itu keliru; nilainya awal hari WIB berikutnya **[turunan]**; kunci
+dokumen tepat `count`, `day`, `expiresAt`, `updatedAt`; `chatQuotaDays` tanpa
+`expiresAt`; kebijakan TTL tidak dipasang (spec `gcp-deployment`).
+
+### Berkas
+
+- `web/lib/server/chat-quota.ts`: `visitorOf`, `visitorCookieHeader`,
+  `consumeChatQuota`, batas `CHAT_VISITOR_DAILY_LIMIT` (20) dan
+  `CHAT_DAILY_LIMIT` (500), pesan 429.
+- `web/lib/server/day.ts`: `nextWibDayStart(now)`.
+- `web/lib/server/http.ts`: `requestCookie(request, name)`, dipindah dari
+  `admin-action.ts` (`sessionCookieOf` kini memakainya), supaya cookie
+  `visitor` dibaca dengan cara yang sama.
+
+Modul ini belum dipakai route; route dirangkai di task 47.
+
+### Test
+
+- `tests/emulator/chat-quota.test.ts` (31 test):
+  - cookie: ID baru bila tidak ada, huruf besar, versi 1, varian asing,
+    tanpa tanda hubung, berspasi, kelebihan satu karakter, kosong, atau
+    ter-encode; cookie sah dipakai ulang; cookie `visitor` pertama yang
+    dipakai; nama lain diabaikan; atribut `Set-Cookie` tepat;
+  - batas: pesan ke-21 `RATE_LIMITED` dengan hitungan tetap 20; pesan
+    ke-500 hari itu diterima dan ke-501 `CHAT_DAILY_LIMIT_REACHED`; bila
+    keduanya tercapai, `CHAT_DAILY_LIMIT_REACHED`; penolakan tidak mengubah
+    isi emulator; isi pesan 429;
+  - bersamaan: 25 pesan satu pengunjung, yang lolos paling banyak 20 dan
+    sama dengan nilai penghitung; 10 pengunjung saat sisa satu pesan hari
+    itu, yang lolos paling banyak satu;
+  - hari: pukul 16.59.59.999 dan 17.00 UTC memakai dokumen berbeda;
+  - bentuk: kunci dokumen pengunjung tepat `count`, `day`, `expiresAt`,
+    `updatedAt`, dokumen hari tepat `count`, `updatedAt`; `expiresAt`
+    17.00 UTC hari itu, termasuk pergantian tahun;
+  - Firestore tak terjangkau: `SERVICE_UNAVAILABLE` dalam batas waktu tulis
+    pendek;
+  - ID pengunjung penanda tidak muncul di `console.*` maupun di error, pada
+    jalur berhasil, kedua penolakan, dan Firestore tak terjangkau.
+- `tests/day.test.ts` (+3 test, kini 17): `nextWibDayStart` di setiap hari
+  2026 sampai 2028.
+
+Berkas test ini makan sekitar 27 detik, hampir semuanya untuk transaksi
+yang berebut dokumen yang sama di emulator. Pada percobaan (ag), yang
+membaca di luar transaksi, berkas yang sama selesai dalam 5 detik.
+
+### Percobaan negatif
+
+Salinan `lib/server/chat-quota.ts` di `scratchpad\trial-45\`; dikembalikan
+setelah tiap percobaan; SHA-256 sebelum dan sesudah sama (`4a8d1ff9…f106`).
+
+| | Perubahan | Test gagal |
+| --- | --- | --- |
+| (ae) | batas pengunjung `>` 20, bukan `>=` | 5 |
+| (af) | pemeriksaan pengunjung didahulukan | 2 |
+| (ag) | kedua dokumen dibaca di luar transaksi | 2 |
+| (ah) | `expiresAt` tidak ditulis | 3 |
+| (ai) | ID pengunjung ditulis ke `console.info` | 1 |
+
+### Hasil
+
+`npm run test:all` lulus dalam 2,8 menit: unit 31 berkas, 527 test;
+emulator 29 berkas, 458 test. Crash worker 0xC0000409 tidak muncul.
 `npx tsc --noEmit` dan `npx eslint` bersih.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)

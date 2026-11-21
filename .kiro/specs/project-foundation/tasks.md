@@ -640,7 +640,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 
 ## G. Chat: batas, pemanasan, dan klien `kost-ml`
 
-- [ ] **44. Skema chat dan validasi `POST /api/chat`**
+- [x] **44. Skema chat dan validasi `POST /api/chat`**
   - Skema di `web/lib/schemas`. `web/app/api/chat/route.ts` sebatas validasi: body bukan JSON menjadi 400; `message` kosong atau lebih dari 500 karakter, `history` lebih dari 6 entri, `role` asing, `content` terlalu panjang, dan field tidak dikenal menjadi 422.
   - Test untuk tiap kasus, termasuk pesan tepat 500 karakter diterima.
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):
@@ -652,10 +652,17 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 44 di `docs/testing/project-foundation.md`.
   - _Requirements: 13.1, 13.2, 13.3_
 
-- [ ] **45. Modul `chat-quota`**
+- [x] **45. Modul `chat-quota`**
   - Cookie `visitor` berisi UUID versi 4 (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api/chat`, 24 jam). Satu transaksi yang membaca batas harian lebih dulu, lalu batas pengunjung, lalu menambah keduanya. Angka batas 20 dan 500 **[turunan]** berupa konstanta di kode.
   - Pesan 429 menyebut batas mana yang tercapai, kapan bisa mencoba lagi, dan arahan ke tombol WhatsApp.
   - Test: cookie baru bila tidak ada atau polanya salah; pesan ke-21; pesan setelah batas harian; kedua batas tercapai menjawab `CHAT_DAILY_LIMIT_REACHED`; request yang ditolak tidak menambah penghitung; request bersamaan tidak melewati batas; pergantian hari WIB mulai dari nol; dokumen hanya memuat ID acak, tanggal, jumlah, dan waktu.
+  - Hasil 21 November 2026 (PC, Node.js 24.11.1):
+    - `lib/server/chat-quota.ts` (`visitorOf`, `visitorCookieHeader`, `consumeChatQuota`), `nextWibDayStart` di `lib/server/day.ts`, `requestCookie` di `lib/server/http.ts`; rincian T49 **[turunan]**, menunggu konfirmasi;
+    - `expiresAt` dipakai sesuai design 17 November atas keputusan pemilik repo saat rencana disusun; nilainya awal hari WIB berikutnya; `chatQuotaDays` tanpa `expiresAt`; kebijakan TTL tidak dipasang;
+    - `tests/emulator/chat-quota.test.ts` (31 test), termasuk 25 pesan bersamaan, kunci dokumen yang tepat, dan ID pengunjung yang tidak pernah masuk log; `tests/day.test.ts` +3 test;
+    - percobaan negatif (ae) sampai (ai) gagal sesuai harapan;
+    - `npm run test:all` lulus dalam 2,8 menit: unit 31 berkas, 527 test; emulator 29 berkas, 458 test; crash worker tidak muncul;
+    - catatan task 45 di `docs/testing/project-foundation.md`.
   - _Requirements: 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 13.10, 13.11, 13.12, 13.15, 13.17_
 
 - [ ] **46. Modul `ml-client`**

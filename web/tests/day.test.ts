@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { dayWindow, WIB_OFFSET_MS, WINDOW_DAYS, wibDate } from "@/lib/server/day";
+import { dayWindow, nextWibDayStart, WIB_OFFSET_MS, WINDOW_DAYS, wibDate } from "@/lib/server/day";
 
 // Task 41: requirements 13.12 and 16.8, docs/api-contract.md section 1.5.
 
@@ -160,5 +160,31 @@ describe("dayWindow: today and the 29 days before it (16.8)", () => {
       if (original === undefined) delete process.env.TZ;
       else process.env.TZ = original;
     }
+  });
+});
+
+describe("nextWibDayStart: the start of the next WIB day (task 45, T49)", () => {
+  it("is 17.00.00 UTC of the WIB date", () => {
+    expect(nextWibDayStart(new Date("2026-11-21T05:00:00.000Z")).toISOString()).toBe("2026-11-21T17:00:00.000Z");
+    expect(nextWibDayStart(new Date("2026-11-21T16:59:59.999Z")).toISOString()).toBe("2026-11-21T17:00:00.000Z");
+    expect(nextWibDayStart(new Date("2026-11-21T17:00:00.000Z")).toISOString()).toBe("2026-11-22T17:00:00.000Z");
+    expect(nextWibDayStart(new Date("2026-12-31T17:00:00.000Z")).toISOString()).toBe("2027-01-01T17:00:00.000Z");
+    expect(nextWibDayStart(new Date("2028-02-28T17:00:00.000Z")).toISOString()).toBe("2028-02-29T17:00:00.000Z");
+  });
+
+  it("is the first moment whose WIB date is the next day, on every day of 2026 to 2028", () => {
+    for (const year of [2026, 2027, 2028]) {
+      for (const day of everyUtcDay(year)) {
+        const now = new Date(`${day}T05:00:00.000Z`);
+        const next = nextWibDayStart(now);
+        expect(wibDate(new Date(next.getTime() - 1)), day).toBe(day);
+        expect(wibDate(next), day).toBe(addDays(day, 1));
+        expect(next.getTime() - now.getTime()).toBeLessThanOrEqual(DAY_MS);
+      }
+    }
+  });
+
+  it("refuses an invalid date", () => {
+    expect(() => nextWibDayStart(new Date(Number.NaN))).toThrow(RangeError);
   });
 });

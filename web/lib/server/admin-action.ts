@@ -12,7 +12,7 @@ import {
   type Session,
 } from "./auth";
 import { AppError, AUTH_UNAVAILABLE_MESSAGE, type ErrorCode, type FieldError } from "./errors";
-import { errorResponse } from "./http";
+import { errorResponse, requestCookie } from "./http";
 
 // Every Server Action of the manager panel is made with adminAction()
 // (requirement 9, design "`adminAction()`"). The session is checked before
@@ -150,20 +150,10 @@ function sameOrigin(request: Request): boolean {
   return !!origin && originMatchesHost(origin, request);
 }
 
-function cookieFrom(request: Request, name: string): string | undefined {
-  const header = request.headers.get("cookie");
-  if (!header) return undefined;
-  for (const part of header.split(";")) {
-    const index = part.indexOf("=");
-    if (index > 0 && part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
-  }
-  return undefined;
-}
-
 // The __session cookie of a request, for route handlers that read it without
 // requireAdminRequest, such as the photo route (task 40).
 export function sessionCookieOf(request: Request): string | undefined {
-  return cookieFrom(request, SESSION_COOKIE_NAME);
+  return requestCookie(request, SESSION_COOKIE_NAME);
 }
 
 // For route handlers of the panel (9.13, 9.14, 9.16). Route handlers do not
