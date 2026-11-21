@@ -2940,6 +2940,55 @@ Berkas dikembalikan dari salinan scratchpad sesudah tiap percobaan; hash sama.
 - `npm run test:all` lulus pada percobaan pertama dalam 2,2 menit (memori bebas 17.098 MB): unit 28 berkas, 448 test; emulator 26 berkas, 373 test.
 - `npm run test:e2e` lulus (34) dalam 1 menit.
 
+## Keputusan atas laporan task 38 sampai 40 (21 November 2026)
+
+- T42, T43, dan T44 diterima pemilik repo (`design.md`, `docs/keputusan.md`).
+  Untuk T43, Risks mencatat objek yatim yang bisa tertinggal bila penghapusan
+  balik gagal; objek itu tidak tersaji karena `/foto/...` menolak foto yang
+  tidak terdaftar sebelum melihat bucket (`app/foto/[...path]/route.ts`,
+  pemeriksaan `room.photos.some(...)` sebelum `isManager` dan
+  `openObjectStream`).
+- Branch `wip/task-38` dihapus atas izin pemilik repo. Pemeriksaan sebelum
+  menghapus (PC):
+  - `git log main..wip/task-38` dan `git log main..origin/wip/task-38`
+    sama-sama menampilkan `bded7ef` dan `4eb6b21`. Ujung di origin ternyata
+    `bded7ef`, bukan `4eb6b21`; `4eb6b21` adalah induknya
+    (`git merge-base --is-ancestor 4eb6b21 bded7ef` benar);
+  - `git diff wip/task-38 94fc7da` dan `git diff origin/wip/task-38 94fc7da`
+    kosong: tree commit squash di `main` sama persis dengan ujung branch;
+    basis keduanya `2df8591`;
+  - `git branch -d wip/task-38` diterima dengan peringatan "merged to
+    refs/remotes/origin/wip/task-38, but not yet merged to HEAD" (wajar untuk
+    squash); `git push origin --delete wip/task-38` berhasil;
+    `git ls-remote origin "wip/*"` kosong.
+- Folder scratchpad `backup-task38`, `trial-38`, `trial-39`, `trial-40`, dan
+  `trial-conn` dihapus atas izin pemilik repo.
+
+## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
+
+Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.
+
+- PC (sejak 21 November 2026): 32 GB; Node.js 24.11.1 dan npm 11.6.2 (image
+  memakai 24.16.0; versi tidak diganti); OpenJDK 21.0.13.1; firebase CLI
+  15.36.0 tanpa login; Chromium Playwright 159.0.8154.6; Google Cloud SDK
+  568.0.0; Python 3.12.10 lewat `py -3.12`. Claude Code dijalankan di luar
+  Kiro, karena Kiro yang dibuka sebelum JDK dipasang membawa PATH lama.
+  `npm run test:all` sekitar 2,2 menit.
+- Laptop: 8 GB, jadi uji emulator butuh memori; Modern Standby menggagalkan
+  test batas waktu. Python 3.12 belum ada (3.8 dan 3.11; dibutuhkan mulai
+  task 50). Node.js 24.16.0, npm 11.13.0, OpenJDK 21.0.13, firebase CLI
+  15.36.0, Google Cloud SDK 594.0.0 (Git Bash: `gcloud.cmd`); login gcloud,
+  firebase CLI, dan ADC ada. `npm run test:all` 4,3 sampai 4,7 menit.
+- Docker tidak dipasang (keputusan pemilik repo); image dibangun Cloud Build.
+  Uji panjang berjalan di latar belakang dengan penahan bangun
+  (`SetThreadExecutionState`), tanpa mengubah pengaturan daya.
+- `kost-web` dibiarkan berjalan sejak task 23: revisi `kost-web-00001-kl2`,
+  paling banyak 2 instans, kamar `CONTOH-01` berlabel simulasi.
+- Ditinjau nanti (dari STATUS): ESLint 10; `npm audit` dev (runtime 0);
+  susunan kata pratinjau task 23; peringatan pendengar
+  `@google-cloud/storage`; kirim atau tidaknya draf laporan Storage; durasi
+  `create-admin` dan `seed-sample-room`.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

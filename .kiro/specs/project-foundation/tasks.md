@@ -4,7 +4,7 @@
 >
 > **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026. Pengecualian: task 37 dikerjakan sebelum task 21 (pemilik repo, 18 November 2026), dan task 60 dikerjakan setelah task 23 dan sebelum task 24 (pemilik repo, 19 November 2026).
 >
-> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo, kecuali rincian T1 sampai T41 di `design.md`, yang sudah diterima (terakhir 21 November 2026). **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
+> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo, kecuali rincian T1 sampai T44 di `design.md`, yang sudah diterima (terakhir 21 November 2026). **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
 
 ## Aturan kerja
 
@@ -571,7 +571,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - Test statis: tidak ada Server Action yang menerima berkas.
   - Batas body route handler di Next.js 16.4.6: tidak ada batas bawaan; dibuktikan e2e pada build standalone (catatan task 38).
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):
-    - route `POST /api/admin/rooms/{code}/photos` dengan urutan 11.2; `readLimitedBody` (T40) dan `parsePhotoForm` (T41); `Connection: close` pada penolakan sebelum body selesai dibaca (T42 **[turunan]**, menunggu konfirmasi), karena tanpa itu Node.js menguras sisa body; semua pemeriksaan lulus dijawab 501 sementara sampai task 39;
+    - route `POST /api/admin/rooms/{code}/photos` dengan urutan 11.2; `readLimitedBody` (T40) dan `parsePhotoForm` (T41); `Connection: close` pada penolakan sebelum body selesai dibaca (T42, diterima pemilik repo 21 November 2026), karena tanpa itu Node.js menguras sisa body; semua pemeriksaan lulus dijawab 501 sementara sampai task 39;
     - `npm run test:e2e` lulus (34), tanpa "Request body exceeded" di log server;
     - percobaan negatif (a) sampai (e) gagal sesuai harapan, berkas dikembalikan dengan `diff` kosong;
     - `npm run test:all` lulus dalam 2,2 menit: unit 28 berkas, 448 test; emulator 24 berkas, 357 test;
@@ -584,7 +584,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - Test untuk tiap cabang, termasuk dua unggahan bersamaan pada kamar dengan 7 foto.
   - Jawaban 501 sementara dari task 38 dihapus, dan ada test yang memastikan route unggah tidak pernah menjawab 501 (keputusan pemilik repo, 21 November 2026).
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):
-    - `storeRoomPhoto` di `lib/server/photo-store.ts`; `addRoomPhoto` mengembalikan `createdAt`; ketiga objek dihapus lagi bila langkah sesudah olah foto gagal (T43 **[turunan]**, menunggu konfirmasi);
+    - `storeRoomPhoto` di `lib/server/photo-store.ts`; `addRoomPhoto` mengembalikan `createdAt`; ketiga objek dihapus lagi bila langkah sesudah olah foto gagal (T43, diterima pemilik repo 21 November 2026);
     - `photo-upload-store.test.ts` (9 test), termasuk dua unggahan bersamaan dan test bahwa route tidak pernah menjawab 501;
     - percobaan negatif (f) sampai (h) gagal sesuai harapan;
     - `npm run test:all` lulus dalam 2,1 menit: unit 28 berkas, 448 test; emulator 25 berkas, 366 test; `npm run test:e2e` lulus (34);
@@ -595,7 +595,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - Kamar draf atau tidak aktif dengan sesi pengelola yang sah dijawab 200 dengan `Cache-Control: private, no-store`. Dengan cookie tetapi sesi tidak bisa diperiksa, jawabannya 404 yang sama.
   - Test: draf dengan sesi; draf tanpa sesi; draf dengan sesi yang tidak bisa diperiksa; kamar publik tetap tidak memanggil Firebase Authentication.
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):
-    - satu pembacaan `getAdminRoom`; sesi diperiksa hanya untuk kamar yang bukan kamar publik dan hanya bila cookie tidak kosong; cookie tidak dihapus dari route foto (T44 **[turunan]**, menunggu konfirmasi);
+    - satu pembacaan `getAdminRoom`; sesi diperiksa hanya untuk kamar yang bukan kamar publik dan hanya bila cookie tidak kosong; cookie tidak dihapus dari route foto (T44, diterima pemilik repo 21 November 2026);
     - `photo-route-session.test.ts` (7 test); percobaan negatif (i) sampai (k) gagal sesuai harapan;
     - `npm run test:all` lulus dalam 2,2 menit: unit 28 berkas, 448 test; emulator 26 berkas, 373 test; `npm run test:e2e` lulus (34);
     - catatan task 40 di `docs/testing/project-foundation.md`.
