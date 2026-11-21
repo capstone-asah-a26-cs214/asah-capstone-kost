@@ -13,7 +13,6 @@ import {
   NOT_MULTIPART_MESSAGE,
   ONE_FILE_MESSAGE,
   UNKNOWN_PART_MESSAGE,
-  UPLOAD_NOT_READY_MESSAGE,
   UPLOAD_ROOM_NOT_FOUND_MESSAGE,
 } from "@/lib/server/photo-upload";
 import { MAX_PHOTO_BYTES, PHOTO_FORMAT_MESSAGE, PHOTO_TOO_LARGE_MESSAGE } from "@/lib/server/photos";
@@ -24,11 +23,12 @@ import { clearEmulatorBeforeEach, emulatorContents } from "./helpers";
 // Task 38: the checks of POST /api/admin/rooms/{code}/photos and their error
 // codes (11.2 to 11.5, 11.7 to 11.9, 11.13), against the Firestore, Storage,
 // and Authentication emulators. The route handler is called with real
-// Request objects, bodies of more than 5 MB included. Storing the photo comes
-// with task 39; until then a request that passes every check gets 501.
+// Request objects, bodies of more than 5 MB included. Storing a real photo is
+// tested in photo-upload-store.test.ts (task 39).
 //
 // The bytes are made up: a "JPEG" here is three marker bytes and zeros,
-// enough for the format check, which reads only the first bytes.
+// enough for the format check, which reads only the first bytes. Past every
+// check, such a file cannot be read as a photo and is refused with 415.
 
 // Firestore failing on the room read is injected here; the deadline itself is
 // tested in rooms-unreachable.test.ts.
@@ -245,10 +245,10 @@ describe("each check and its error code", () => {
     await expectError(response, 409, "PHOTO_LIMIT_REACHED", PHOTO_LIMIT_MESSAGE);
   });
 
-  it("lets a draft room with 7 photos through every check, without storing anything yet", async () => {
+  it("lets a draft room with 7 photos through every check, then refuses bytes that are no photo, storing nothing", async () => {
     await addRoom("C-07", 7);
     const response = await unchangedBy(() => upload("C-07"));
-    await expectError(response, 501, "INTERNAL_ERROR", UPLOAD_NOT_READY_MESSAGE);
+    await expectError(response, 415, "UNSUPPORTED_MEDIA_TYPE", PHOTO_FORMAT_MESSAGE);
   });
 });
 
@@ -303,12 +303,13 @@ describe("a body of more than 5 MB (11.3, T40)", () => {
     await expectError(response, 413, "PAYLOAD_TOO_LARGE", PHOTO_TOO_LARGE_MESSAGE);
   });
 
-  it("accepts a file of exactly 5 MB through the size check", async () => {
+  it("lets a file of exactly 5 MB through the size check", async () => {
     await addRoom("C-01");
     const response = await unchangedBy(() =>
       upload("C-01", { body: photoForm([["file", jpegBytes(MAX_PHOTO_BYTES)]]) }),
     );
-    expect(response.status).toBe(501);
+    // Past the size check; the made-up bytes are then no readable photo.
+    await expectError(response, 415, "UNSUPPORTED_MEDIA_TYPE", PHOTO_FORMAT_MESSAGE);
   });
 });
 

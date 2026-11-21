@@ -578,11 +578,17 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 38 di `docs/testing/project-foundation.md`.
   - _Requirements: 11.2, 11.3, 11.4, 11.5, 11.7, 11.8, 11.9, 11.13, 11.17_
 
-- [ ] **39. Route unggah: simpan, penghapusan balik, dan revalidasi**
+- [x] **39. Route unggah: simpan, penghapusan balik, dan revalidasi**
   - Unggahan sah: tiga turunan disimpan, entri foto ditambahkan lewat fungsi task 37, `revalidate` dipanggil, jawaban 201 sesuai kontrak 3.1.
   - Penulisan Firestore gagal setelah objek tersimpan: objek dicoba dihapus dan route menjawab error. Cloud Storage gagal: 502, dan data kamar tetap bisa dibaca dan diubah.
   - Test untuk tiap cabang, termasuk dua unggahan bersamaan pada kamar dengan 7 foto.
   - Jawaban 501 sementara dari task 38 dihapus, dan ada test yang memastikan route unggah tidak pernah menjawab 501 (keputusan pemilik repo, 21 November 2026).
+  - Hasil 21 November 2026 (PC, Node.js 24.11.1):
+    - `storeRoomPhoto` di `lib/server/photo-store.ts`; `addRoomPhoto` mengembalikan `createdAt`; ketiga objek dihapus lagi bila langkah sesudah olah foto gagal (T43 **[turunan]**, menunggu konfirmasi);
+    - `photo-upload-store.test.ts` (9 test), termasuk dua unggahan bersamaan dan test bahwa route tidak pernah menjawab 501;
+    - percobaan negatif (f) sampai (h) gagal sesuai harapan;
+    - `npm run test:all` lulus dalam 2,1 menit: unit 28 berkas, 448 test; emulator 25 berkas, 366 test; `npm run test:e2e` lulus (34);
+    - catatan task 39 di `docs/testing/project-foundation.md`.
   - _Requirements: 11.1, 11.6, 11.12, 11.13, 11.14, 11.15, 11.16_
 
 - [ ] **40. Route `/foto/...`: cabang sesi pengelola**

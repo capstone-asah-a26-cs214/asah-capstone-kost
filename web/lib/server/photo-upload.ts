@@ -24,8 +24,6 @@ export const FILE_NOT_A_FILE_MESSAGE = "Bagian file harus berupa berkas foto.";
 export const ONE_ALT_TEXT_MESSAGE = "Kirim teks alternatif satu kali saja.";
 export const UNKNOWN_PART_MESSAGE = "Bagian ini tidak dikenal. Kirim hanya file dan alt_text.";
 export const UPLOAD_ROOM_NOT_FOUND_MESSAGE = "Kamar tidak ditemukan. Periksa kode kamar.";
-// Temporary answer of the upload route until task 39 stores the photo.
-export const UPLOAD_NOT_READY_MESSAGE = "Penyimpanan foto belum tersedia.";
 
 // A field name sent by the client is echoed back in `details`; it is cut so a
 // long name does not fill the answer.

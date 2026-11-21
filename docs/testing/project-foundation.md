@@ -2857,6 +2857,49 @@ Tiga pertanyaan dari laptop terjawab pada build standalone lokal: sisa body diku
 
 Menunggu konfirmasi: T42 (`Connection: close` pada penolakan sebelum body selesai dibaca).
 
+## Task 39 — Route unggah: simpan, penghapusan balik, dan revalidasi (21 November 2026)
+
+Lingkungan sama dengan task 38 di PC: Node.js 24.11.1, npm 11.6.2, memori 32 GB, test panjang lewat `run-awake.ps1`.
+
+### Berkas
+
+- `web/lib/server/photo-store.ts` (baru): `storeRoomPhoto(code, file, altText)`. `processPhoto`, `newPhotoId`, tiga `saveObject` berurutan dengan `Content-Type` dari `PHOTO_FILES`, lalu `addRoomPhoto`. Bila ada yang gagal setelah olah foto, ketiga path objek foto itu dihapus dengan `deleteObject` (yang menganggap objek tidak ada sebagai berhasil), lalu error diteruskan. Kegagalan hapus dicatat di log tanpa data.
+- `web/lib/server/rooms.ts`: `addRoomPhoto` mengembalikan `{ createdAt }` dalam ISO 8601 UTC, yaitu nilai yang ditulis ke entri, atau milik entri yang sudah ada dengan `id` yang sama.
+- `web/lib/server/photo-files.ts`: `photoUrlPath(code, photoId, file)` untuk `urls` di jawaban.
+- `web/app/api/admin/rooms/[code]/photos/route.ts`: setelah semua pemeriksaan, `storeRoomPhoto`, `revalidateRoomPages(room.code)`, lalu 201 `{ data: { id, alt_text, width, height, created_at, urls } }` dengan `Cache-Control: no-store`. `NOT_FOUND` dari `addRoomPhoto` dijawab dengan pesan 404 yang sama seperti kode tidak dikenal. Jawaban 501 sementara dan `UPLOAD_NOT_READY_MESSAGE` dihapus.
+- `design.md`: tabel modul, bagian "Unggah foto", T43 **[turunan]**, dan risiko entri yang tertulis setelah objeknya dihapus.
+
+### Test
+
+- `web/tests/emulator/photo-upload-store.test.ts` (baru, 9 test), dengan foto 1600 × 1200 buatan `sharp` saat test berjalan:
+  - 201 dengan bentuk kontrak 3.1; `id` UUID versi 4; `alt_text` dirapikan; ukuran `large.webp` 1280 × 960; `created_at` sama dengan entri di dokumen; tiga objek di emulator Storage; revalidasi dipanggil sekali dengan kode kamar;
+  - `alt_text` kosong dan tidak dikirim disimpan null;
+  - ketiga berkas bisa dibuka lewat `GET /foto/...` untuk kamar publik, dengan tipe dan format yang benar;
+  - kamar draf dengan 7 foto menerima foto ke-8;
+  - dua unggahan bersamaan pada kamar dengan 7 foto: satu 201, satu 409 `PHOTO_LIMIT_REACHED`, tepat 8 entri, dan hanya tiga objek milik foto yang tersimpan (11.6);
+  - Storage gagal pada objek kedua: 502 `UPSTREAM_ERROR`, isi emulator sama dengan sebelum unggah, kamar masih bisa diubah dan dibaca (11.13, 11.15);
+  - Firestore gagal setelah ketiga objek tersimpan: 503, isi emulator sama dengan sebelum unggah (11.14);
+  - kamar hilang selama penyimpanan: 404 tanpa kode di pesan, tanpa objek tersisa;
+  - tidak pernah 501: setiap unggahan di berkas ini memeriksa status bukan 501, dan route, `photo-upload.ts`, serta `photo-store.ts` tidak memuat `501` atau `UPLOAD_NOT_READY` (keputusan pemilik repo, 21 November 2026).
+- `photo-upload-checks.test.ts`: dua test yang dulu mengharapkan 501 kini mengharapkan 415, karena byte buatan yang lolos semua pemeriksaan tidak bisa dibaca sebagai foto; isi emulator tetap sama.
+- Emulator Storage tidak dikosongkan di antara test. Jalan pertama berkas baru gagal di dua test karena objek dari test sebelumnya dengan kode kamar yang sama ikut terhitung; kode kamar dibuat unik per test, kode aplikasi tidak diubah.
+
+### Percobaan negatif
+
+Berkas disalin ke scratchpad, dikembalikan sesudahnya, dan hash-nya sama dengan salinan.
+
+| Perubahan sementara | Hasil |
+| --- | --- |
+| (f) penghapusan balik di `photo-store.ts` dimatikan | 4 gagal: unggahan bersamaan, Storage gagal, Firestore gagal, kamar hilang |
+| (g) `revalidateRoomPages` tidak dipanggil | 1 gagal: 201 dengan bentuk kontrak (revalidasi) |
+| (h) jawaban sukses dikirim dengan status 501 (ditulis `500 + 1`) | 5 gagal lewat pemeriksaan status di setiap unggahan; pemeriksaan teks statis tidak menangkap bentuk ini |
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: bersih.
+- `npm run test:all` lulus pada percobaan pertama dalam 2,1 menit (memori bebas 17.493 MB): unit 28 berkas, 448 test; emulator 25 berkas, 366 test.
+- `npm run test:e2e` lulus (34) dalam 1 menit. Jujur 6 MB: 413, 0 byte diterima setelah jawaban. Chunked: 413, 65.545 byte diterima setelah jawaban (di bawah batas test 1 MB), tulisan berikutnya `ECANCELED`. "Request body exceeded" tidak muncul.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

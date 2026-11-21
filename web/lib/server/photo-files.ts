@@ -30,6 +30,12 @@ export function photoObjectPath(code: string, photoId: string, file: PhotoFileNa
   return `rooms/${code}/${photoId}/${file}`;
 }
 
+// The public path of one stored derivative, /foto/{code}/{photoId}/{file}
+// (docs/api-contract.md 2.5), as the upload route gives it back (3.1).
+export function photoUrlPath(code: string, photoId: string, file: PhotoFileName): string {
+  return `/foto/${encodeURIComponent(code)}/${encodeURIComponent(photoId)}/${file}`;
+}
+
 // Used by the photo route (app/foto/[...path]/route.ts) for every 404.
 export const PHOTO_NOT_FOUND_MESSAGE = "Foto tidak ditemukan.";
 

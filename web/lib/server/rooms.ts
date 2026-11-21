@@ -192,7 +192,10 @@ export const PHOTO_LIMIT_MESSAGE = `Satu kamar paling banyak punya ${MAX_PHOTOS_
 // as a success [turunan], so an addition cut off by the deadline is safe to
 // repeat. createdAt is the server's clock at the time of the transaction:
 // Firestore does not accept serverTimestamp() inside an array.
-export async function addRoomPhoto(code: unknown, photo: unknown): Promise<void> {
+// Gives back the time stored as the entry's createdAt, in ISO 8601 UTC, so
+// the upload route answers with the same value (docs/api-contract.md 3.1,
+// [turunan] task 39). For an entry already there, it is that entry's time.
+export async function addRoomPhoto(code: unknown, photo: unknown): Promise<{ createdAt: string }> {
   const parsedCode = roomCodeSchema.safeParse(code);
   if (!parsedCode.success) {
     throw new AppError("NOT_FOUND", roomNotFoundMessage(String(code)));
@@ -205,22 +208,27 @@ export async function addRoomPhoto(code: unknown, photo: unknown): Promise<void>
   const entry = parsedPhoto.data;
   const ref = roomRef(roomCode);
 
-  await firestoreWrite(() =>
+  return firestoreWrite(() =>
     getDb().runTransaction(async (transaction) => {
       const snapshot = await transaction.get(ref);
       if (!snapshot.exists) {
         throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
       }
       const stored = snapshot.data()?.photos;
-      const photos: Array<{ id?: unknown }> = Array.isArray(stored) ? stored : [];
-      if (photos.some((existing) => existing?.id === entry.id)) return;
+      const photos: Array<{ id?: unknown; createdAt?: unknown }> = Array.isArray(stored) ? stored : [];
+      const existing = photos.find((item) => item?.id === entry.id);
+      if (existing) {
+        return { createdAt: toIsoString(existing.createdAt) ?? new Date(0).toISOString() };
+      }
       if (photos.length >= MAX_PHOTOS_PER_ROOM) {
         throw new AppError("PHOTO_LIMIT_REACHED", PHOTO_LIMIT_MESSAGE);
       }
+      const createdAt = Timestamp.now();
       transaction.update(ref, {
-        photos: [...photos, { ...entry, createdAt: Timestamp.now() }],
+        photos: [...photos, { ...entry, createdAt }],
         updatedAt: serverTimestamp(),
       });
+      return { createdAt: createdAt.toDate().toISOString() };
     }),
   );
 }
