@@ -44,6 +44,12 @@ export function serverTimestamp(): FieldValue {
   return FieldValue.serverTimestamp();
 }
 
+// An increment applied by Firestore itself, so writes that arrive together
+// are all counted (15.8).
+export function increment(by: number): FieldValue {
+  return FieldValue.increment(by);
+}
+
 export { Timestamp };
 export type { Firestore };
 export type { DecodedIdToken } from "firebase-admin/auth";

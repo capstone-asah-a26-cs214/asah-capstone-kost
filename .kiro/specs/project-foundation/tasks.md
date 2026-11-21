@@ -614,10 +614,16 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 41 di `docs/testing/project-foundation.md`.
   - _Requirements: 13.12, 16.8_
 
-- [ ] **42. Pencatatan klik WhatsApp**
+- [x] **42. Pencatatan klik WhatsApp**
   - Skema klik di `web/lib/schemas`. `recordWhatsappClick` di `web/lib/server/whatsapp-clicks.ts`. `web/app/api/whatsapp-clicks/route.ts` yang selalu menjawab 204.
   - Klik dihitung hanya untuk kamar publik, tanpa sesi pengelola yang sah, dengan `Origin` tidak ada atau cocok. Penambahan atomik pada `whatsappClickDays/{tanggal WIB}`.
   - Test: klik sah; body tidak sah; kamar tidak dikenal, draf, dan tidak aktif; sesi pengelola; cookie sesi yang tidak bisa diperiksa; `Origin` asing; Firestore tidak terjangkau tetap 204; N klik bersamaan dan berulang bertambah tepat N; dokumen hanya memuat `counts` dan `updatedAt`; dokumen hari yang sudah lewat tidak berubah.
+  - Hasil 21 November 2026 (PC, Node.js 24.11.1):
+    - kontrak 1.2 dan 2.4 lebih dulu: `navigator.sendBeacon` dengan body string mengirim `text/plain;charset=UTF-8`, route membaca body sebagai JSON apa pun `Content-Type`-nya, batas 1 KiB; urutan pemeriksaan dan rincian lain T46 **[turunan]**, menunggu konfirmasi;
+    - `tests/emulator/whatsapp-clicks.test.ts` (37 test), termasuk 25 klik bersamaan, privasi dokumen dan log, dan jawaban yang sama persis; `e2e/whatsapp-click.spec.ts` (2 test) membuktikan di Chromium 159 bahwa `sendBeacon` mengirim `text/plain;charset=UTF-8` dan route menghitungnya;
+    - percobaan negatif (p) sampai (u) gagal sesuai harapan;
+    - `npm run test:all` percobaan pertama gagal karena worker `tests/photos.test.ts` berhenti (0xC0000409, berkas tidak diubah, penyebab **[belum terverifikasi]**); dijalankan ulang tanpa perubahan dan lulus dalam 2,2 menit: unit 29 berkas, 463 test; emulator 27 berkas, 410 test; `npm run test:e2e` lulus (36);
+    - catatan task 42 di `docs/testing/project-foundation.md`.
   - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 15.15_
 
 - [ ] **43. `getMostAskedRooms`**

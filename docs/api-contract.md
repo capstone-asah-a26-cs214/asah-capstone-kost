@@ -20,7 +20,7 @@ Halaman dan Server Action bukan bagian kontrak ini. Keduanya dijelaskan di `desi
 
 ### 1.2 Format
 
-- Body request dan response memakai `application/json; charset=utf-8`. Pengecualian: `GET /foto/...` mengembalikan berkas gambar, dan unggah foto memakai `multipart/form-data`.
+- Body request dan response memakai `application/json; charset=utf-8`. Pengecualian: `GET /foto/...` mengembalikan berkas gambar, unggah foto memakai `multipart/form-data`, dan body `POST /api/whatsapp-clicks` dibaca sebagai JSON apa pun `Content-Type`-nya, karena `navigator.sendBeacon` mengirimnya sebagai `text/plain;charset=UTF-8` (bagian 2.4) **[turunan]**.
 - Nama field memakai `snake_case`. Nama field di Firestore memakai `camelCase`; pemetaannya dilakukan `kost-web`.
 - Waktu memakai ISO 8601 dalam UTC, misalnya `2026-11-15T03:00:00Z`.
 - Harga adalah bilangan bulat rupiah per bulan.
@@ -201,6 +201,12 @@ Request:
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
 | `room_code` | string | ya | Kode kamar publik. |
+
+Body dan `Content-Type` **[turunan]**:
+
+- Tombol WhatsApp (spec `public-catalog`) mengirim `navigator.sendBeacon("/api/whatsapp-clicks", JSON.stringify({ room_code }))`. Dengan body string, browser mengirim `Content-Type: text/plain;charset=UTF-8`. Jenis ini tidak memicu preflight dan tidak ditolak `sendBeacon`.
+- Route membaca body sebagai JSON apa pun `Content-Type`-nya, jadi `application/json` juga diterima.
+- Body paling besar 1 KiB. Body yang lebih besar dianggap tidak sah.
 
 Response: selalu 204 tanpa body. Response tidak menunjukkan apakah klik dihitung.
 
@@ -421,3 +427,4 @@ Tetap tidak ada:
 | 0.3 | 15 November 2026 | Stack diganti pemilik repo. Kontrak dipersempit menjadi route API publik `kost-web` dan kontrak `kost-web` ke `kost-ml`. Endpoint katalog dan pengelola dihapus. `X-Service-Token` diganti ID token Cloud Run. Tambah `GET /foto/...`. |
 | 0.4 | 16 November 2026 | Disetujui pemilik repo. Tambah `POST /api/chat/warmup`, `POST /api/whatsapp-clicks`, dan `POST /api/admin/rooms/{code}/photos`. `POST /api/chat` mendapat batas per pengunjung dan batas harian, cookie `visitor`, dan kode `CHAT_DAILY_LIMIT_REACHED`. `GET /foto/...` hanya melayani kamar publik, kecuali ada sesi pengelola. Tambah kode `FORBIDDEN` dan rujukan `docs/openapi.json`. |
 | 0.5 | 17 November 2026 | Menuliskan lima keputusan pemilik repo dari 16 November 2026 (nomor 4, 7, 8, 9, dan 10 di `docs/keputusan.md`). Body `GET /health` milik `kost-web` datar (1.2 dan 2.1). `SERVICE_UNAVAILABLE` juga dipakai saat Firebase Authentication tidak terjangkau ketika sesi diperiksa (1.3 dan 3.1). `FORBIDDEN` juga untuk permintaan tanpa header `Origin` pada route pengelola (1.3 dan 3.1). Pola cookie `visitor` adalah UUID versi 4 berhuruf kecil (2.2). Bila kedua batas chat tercapai, kodenya `CHAT_DAILY_LIMIT_REACHED` (2.2). Tidak ada endpoint yang ditambah atau dihapus. Disetujui pemilik repo pada 17 November 2026. |
+| 0.5, catatan | 21 November 2026 | Task 42: `Content-Type` body `POST /api/whatsapp-clicks` dari `navigator.sendBeacon` (`text/plain;charset=UTF-8`) dicatat dan diterima route, sebagai pengecualian di 1.2; batas body 1 KiB (2.4). Keduanya **[turunan]** (T46), menunggu konfirmasi pemilik repo. Tidak ada endpoint, field, atau kode error yang berubah. |

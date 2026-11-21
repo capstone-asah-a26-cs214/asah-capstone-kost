@@ -129,10 +129,11 @@ export const CLEAR_SESSION_COOKIE = `${SESSION_COOKIE_NAME}=; Max-Age=0; Path=/;
 
 // [turunan] The host the Origin must match is the Host header of the
 // request, which Cloud Run passes on as the browser sent it; request.url is
-// the fallback when the header is missing.
-function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin || origin === "null") return false;
+// the fallback when the header is missing. "null" and a value that is not a
+// URL never match. Also used by POST /api/whatsapp-clicks, which accepts a
+// request without an Origin header (15.6).
+export function originMatchesHost(origin: string, request: Request): boolean {
+  if (origin === "null") return false;
   let originHost: string;
   try {
     originHost = new URL(origin).host;
@@ -141,6 +142,12 @@ function sameOrigin(request: Request): boolean {
   }
   const host = request.headers.get("host") ?? new URL(request.url).host;
   return originHost.toLowerCase() === host.toLowerCase();
+}
+
+// Panel route handlers refuse a request without an Origin header (9.13).
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  return !!origin && originMatchesHost(origin, request);
 }
 
 function cookieFrom(request: Request, name: string): string | undefined {

@@ -318,7 +318,7 @@ Semua modul di `web/lib/server` ditandai `server-only`, sehingga build gagal bil
 | `photo-store` | `storeRoomPhoto`: mengolah foto lewat `photos`, menyimpan tiga turunan lewat `storage`, menambah entri lewat `addRoomPhoto`, dan menghapus ketiga objek lagi bila langkah sesudahnya gagal (task 39, T43). |
 | `room-page` | `loadPublicRoom`: pembacaan kamar untuk `/kamar/{code}`, dibungkus `cache()` dari React dan didahului `connection()`, sehingga metadata dan halaman berbagi satu pembacaan per request. |
 | `storage` | Adaptor Cloud Storage. Satu-satunya modul yang menyentuh bucket: simpan, hapus, buka aliran baca. Setiap panggilan dibungkus batas waktu sendiri: baca 10 detik (membuka objek), tulis 30 detik (simpan dan hapus), **[turunan]** T21. Batas waktu tercapai atau Storage gagal menjadi `UPSTREAM_ERROR` dengan pesan untuk mencoba lagi; pengaturan percobaan ulang pustaka tidak diubah. Membuka objek yang tidak ada menghasilkan "tidak ada", bukan error. Menghapus objek yang sudah tidak ada dianggap berhasil (diterima pemilik repo, 18 November 2026). Aliran isi setelah objek dibuka tidak dibatasi waktu, karena status jawaban sudah terkirim. |
-| `whatsapp-clicks` | `recordWhatsappClick` dan `getMostAskedRooms`. |
+| `whatsapp-clicks` | `recordWhatsappClick` (task 42, T46) dan `getMostAskedRooms`. |
 | `chat-quota` | Pengenal pengunjung dan penghitung batas chat. |
 | `day` | Tanggal kalender WIB untuk batas harian dan jendela 30 hari: `wibDate(now)` dan `dayWindow(now)` (task 41, T45). |
 | `site` | Alamat, titik peta, dan nomor WhatsApp dari konfigurasi. Nama kost berupa konstanta di modul ini, bukan environment variable. Titik peta hanya terisi bila kedua koordinat ada (diterima pemilik repo, 18 November 2026). `siteMetadata(baseUrl)`: metadata layout akar, termasuk `metadataBase` (18.12). |
@@ -505,6 +505,12 @@ Pencatatan klik:
 - Hitungan disimpan dengan penambahan atomik pada dokumen hari itu. Yang disimpan hanya kode kamar dan angka. Tidak ada alamat IP, user agent, cookie, atau pengenal pengunjung.
 - Route selalu menjawab 204 dan tidak menunjukkan apakah klik dihitung.
 - Klik berulang dari pengunjung yang sama dihitung semua **[turunan]**.
+- Pelaksanaan (task 42, T46 **[turunan]**):
+  - `app/api/whatsapp-clicks/route.ts` memeriksa dari yang paling murah: `Origin` (tidak ada atau sama dengan host; `"null"` dianggap asing; `originMatchesHost` di `lib/server/admin-action.ts`), body paling besar 1 KiB lewat `readLimitedBody`, JSON dan skema `whatsappClickSchema`, kamar publik (`getPublicRoom`), lalu sesi bila cookie `__session` tidak kosong;
+  - body dibaca sebagai JSON apa pun `Content-Type`-nya, karena `navigator.sendBeacon` dengan body string mengirim `text/plain;charset=UTF-8` (dibuktikan e2e di Chromium; kontrak 1.2 dan 2.4);
+  - cookie yang terbukti bukan sesi pengelola (rusak, atau akun tanpa claim) dihitung sebagai pengunjung biasa; route tidak pernah menghapus cookie;
+  - `recordWhatsappClick(code)` di `lib/server/whatsapp-clicks.ts`: satu `set` dengan `merge` berisi `counts.{kode}` = `increment(1)` dan `updatedAt`, tanpa transaksi;
+  - jawaban selalu 204 tanpa body dengan `Cache-Control: no-store`; log kegagalan hanya memuat jenis error.
 
 Pembacaan "Paling banyak ditanyakan" (`getMostAskedRooms`):
 
@@ -1002,6 +1008,7 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T43 | Penyimpanan unggahan (11.1, 11.14, 11.15) | Modul `photo-store`: tiga turunan disimpan berurutan, lalu entri. `addRoomPhoto` mengembalikan `createdAt` (ISO 8601 UTC) yang ditulisnya, atau milik entri yang sudah ada dengan `id` yang sama, dan route memakainya sebagai `created_at`. Kegagalan setelah olah foto menghapus ketiga path objek foto itu, termasuk saat Storage gagal; kegagalan hapus hanya dicatat di log. `NOT_FOUND` dari `addRoomPhoto` dijawab dengan pesan 404 yang sama seperti kode tidak dikenal (T41). Jawaban 201 memakai `Cache-Control: no-store`. Diterima pemilik repo, 21 November 2026 |
 | T44 | Cabang sesi route `/foto/...` (12.2, 12.9) | Satu pembacaan `getAdminRoom` untuk semua keadaan kamar; foto tidak terdaftar ditolak sebelum sesi diperiksa; sesi hanya diperiksa untuk kamar yang bukan kamar publik dan hanya bila cookie `__session` tidak kosong; `sessionCookieOf(request)` di `lib/server/admin-action.ts` dipakai bersama `requireAdminRequest`; cookie tidak pernah dihapus dari route foto, termasuk untuk sesi yang terbukti tidak sah. Diterima pemilik repo, 21 November 2026 |
 | T45 | Modul `day` (13.12, 16.8) | `lib/server/day.ts`: `wibDate(now)` memberi tanggal `YYYY-MM-DD` dari offset tetap +07:00 (`WIB_OFFSET_MS`), tanpa `Intl` dan tanpa zona waktu proses, karena WIB tidak memakai daylight saving; hari WIB berganti pukul 17.00.00 UTC. `dayWindow(now)` memberi `{ start, end, days }`: 30 tanggal (`WINDOW_DAYS`), dari yang terlama sampai hari ini. Tanggal yang tidak sah ditolak dengan `RangeError`, supaya tidak menjadi ID dokumen yang rusak. **[turunan]**, menunggu konfirmasi |
+| T46 | Pencatatan klik WhatsApp (15.1 sampai 15.10, 15.15) | Urutan pemeriksaan: `Origin` (tidak ada atau sama dengan host; `"null"` asing), body paling besar 1 KiB (`MAX_CLICK_BODY_BYTES`), JSON dan skema dengan `roomCodeSchema`, kamar publik, lalu sesi hanya bila cookie `__session` tidak kosong. Body dibaca sebagai JSON apa pun `Content-Type`-nya; `navigator.sendBeacon` dengan body string mengirim `text/plain;charset=UTF-8` (kontrak 1.2 dan 2.4). Body yang bukan UTF-8 tidak sah. Cookie yang terbukti bukan sesi pengelola tetap dihitung; route tidak pernah menghapus cookie. Penambahan lewat `set` dengan `merge` dan `increment(1)`, tanpa transaksi. Jawaban 204 dengan `Cache-Control: no-store`. Log kegagalan hanya memuat jenis error, tanpa kode kamar. **[turunan]**, menunggu konfirmasi |
 
 ### Dipertahankan dari design lama
 

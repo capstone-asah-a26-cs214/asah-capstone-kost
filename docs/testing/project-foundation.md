@@ -2983,6 +2983,101 @@ dikembalikan dan hash SHA-256 sama.
 - `npm run test:all` lulus dalam 2,1 menit (memori bebas 16.601 MB): unit 29
   berkas, 462 test; emulator 26 berkas, 373 test.
 
+## Task 42 — Pencatatan klik WhatsApp (21 November 2026)
+
+Lingkungan: PC 32 GB, Windows 11 Pro, Node.js 24.11.1, npm 11.6.2, Chromium
+Playwright 159.0.8154.6; emulator `demo-kost-umik-susi` saja.
+
+- Kontrak lebih dulu: `docs/api-contract.md` 1.2 dan 2.4 mencatat
+  `Content-Type` body dari `navigator.sendBeacon` dan batas body 1 KiB
+  (**[turunan]**, T46); riwayat perubahan ditambah satu baris tanpa menaikkan
+  versi.
+- `lib/schemas/whatsapp-click.ts`: `z.strictObject({ room_code: roomCodeSchema })`.
+- `lib/server/whatsapp-clicks.ts`: `recordWhatsappClick(code, now?)`, satu
+  `set` dengan `merge`, `counts.{kode}` = `increment(1)` dan `updatedAt`.
+- `app/api/whatsapp-clicks/route.ts`: `Origin`, body (1 KiB, JSON, skema),
+  kamar publik, sesi bila cookie `__session` tidak kosong, lalu penambahan;
+  selalu 204 dengan `Cache-Control: no-store`.
+- `lib/server/admin-action.ts`: `originMatchesHost` diekspor; route pengelola
+  tetap menolak permintaan tanpa `Origin`. `lib/server/firebase.ts`:
+  `increment`.
+
+### `Content-Type` dari `navigator.sendBeacon`
+
+`e2e/whatsapp-click.spec.ts` memanggil
+`navigator.sendBeacon("/api/whatsapp-clicks", JSON.stringify({ room_code }))`
+dari halaman `/kamar/E2E-KLIK` pada build standalone. Yang teramati di
+Chromium 159.0.8154.6:
+
+- `sendBeacon` mengembalikan `true`;
+- request `POST` dengan `content-type=text/plain;charset=UTF-8` dan
+  `origin=http://127.0.0.1:3100`, body `{"room_code":"E2E-KLIK"}`;
+- jawaban 204 tanpa body; dokumen hari ini di emulator bertambah 1, lalu 2
+  pada beacon kedua;
+- beacon untuk kamar draf mendapat 204 yang sama dan tidak dihitung.
+
+Browser lain (Safari, Firefox, Chrome Android) tidak diperiksa; perilakunya
+**[belum terverifikasi]**, tetapi route tidak bergantung pada `Content-Type`.
+
+### Test otomatis
+
+`tests/emulator/whatsapp-clicks.test.ts`, 37 test:
+
+- klik sah: `counts` dan `updatedAt` saja; kode dirapikan; `application/json`
+  dan `text/plain;charset=UTF-8` sama-sama diterima; tanpa `Origin` dan
+  `Origin` yang sama dengan host dihitung; tanpa cookie atau cookie kosong
+  tidak memanggil Authentication; cookie rusak dan akun tanpa claim dihitung;
+- 17 keadaan yang tidak dihitung, masing-masing dengan isi emulator yang tidak
+  berubah dan jawaban yang sama persis: body bukan JSON, kosong, tanpa
+  `room_code`, field asing, angka, kode tidak sah, array, bukan UTF-8, lebih
+  dari 1 KiB; kamar tidak dikenal, draf, tidak aktif; sesi pengelola sah;
+  `Origin` asing, `null`, port lain, bukan URL;
+- sesi yang tidak bisa diperiksa (Authentication di port tertutup) tidak
+  dihitung dan cookie tidak dihapus; route tidak memeriksa sesi untuk klik
+  yang toh tidak dihitung;
+- jawaban klik yang dihitung sama persis dengan semua jawaban klik yang tidak
+  dihitung;
+- Firestore tak terjangkau: 204 pada batas waktu baca pendek; penulisan yang
+  gagal juga 204; `recordWhatsappClick` gagal `SERVICE_UNAVAILABLE` pada batas
+  waktu tulis pendek;
+- 25 klik bersamaan tepat 25; 10 klik berurutan dari "pengunjung" yang sama
+  tepat 10; dua kamar bersamaan (12 dan 7) tidak tercampur;
+- privasi: request membawa `x-forwarded-for`, `x-real-ip`, `user-agent`,
+  `cookie`, dan `referer` bertanda; tanda itu tidak ada di isi emulator dan di
+  `console.log/info/warn/error/debug`, juga saat penulisan gagal, Authentication
+  tidak terjangkau, dan Firestore tidak terjangkau; kode kamar juga tidak
+  tertulis di log;
+- dokumen kemarin tidak berubah setelah klik hari ini; klik pada
+  16.59.59.999 UTC dan 17.00.00 UTC masuk ke dua dokumen.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-42\`; setelah tiap percobaan berkas dikembalikan
+dan hash SHA-256 sama.
+
+| Percobaan | Hasil |
+| --- | --- |
+| (p) baca lalu tulis tanpa `increment` | 2 gagal: 25 klik bersamaan, dua kamar bersamaan |
+| (q) pemeriksaan sesi dibuang | 3 gagal |
+| (r) log memuat `user-agent` | 3 gagal, termasuk test privasi |
+| (s) pemeriksaan `Origin` dibuang | 6 gagal |
+| (t) jawaban 202 bila klik tidak dihitung | 19 gagal |
+| (u) sesi yang tidak bisa diperiksa dihitung | 1 gagal (15.15) |
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: bersih.
+- `npm run test:all` percobaan pertama **gagal** di test unit: worker Vitest
+  untuk `tests/photos.test.ts` (berkas yang tidak diubah task ini, memakai
+  `sharp`) berhenti dengan kode 3221226505 (0xC0000409) dan 10 test-nya tidak
+  berjalan; 28 dari 29 berkas lulus. Test emulator tidak dijalankan karena
+  `npm test` gagal. Penyebabnya **[belum terverifikasi]**; belum pernah
+  tercatat sebelumnya. Dicatat apa adanya.
+- `npm run test:all` dijalankan ulang tanpa perubahan apa pun dan lulus dalam
+  2,2 menit (memori bebas 16.639 MB): unit 29 berkas, 463 test; emulator 27
+  berkas, 410 test.
+- `npm run test:e2e` lulus (36) dalam 1 menit, tanpa "Request body exceeded".
+
 ## Keputusan atas laporan task 38 sampai 40 (21 November 2026)
 
 - T42, T43, dan T44 diterima pemilik repo (`design.md`, `docs/keputusan.md`).
