@@ -2940,6 +2940,49 @@ Berkas dikembalikan dari salinan scratchpad sesudah tiap percobaan; hash sama.
 - `npm run test:all` lulus pada percobaan pertama dalam 2,2 menit (memori bebas 17.098 MB): unit 28 berkas, 448 test; emulator 26 berkas, 373 test.
 - `npm run test:e2e` lulus (34) dalam 1 menit.
 
+## Task 41 — Modul `day` (21 November 2026)
+
+Lingkungan: PC 32 GB, Windows 11 Pro, Node.js 24.11.1, npm 11.6.2. Zona waktu
+PC `Asia/Jakarta` (offset −420 menit menurut `getTimezoneOffset`).
+
+- `lib/server/day.ts`: `wibDate(now)` menambah offset tetap +07:00
+  (`WIB_OFFSET_MS`) lalu memakai tanggal UTC; `dayWindow(now)` memberi
+  `{ start, end, days }` dengan 30 tanggal (`WINDOW_DAYS`). Tanpa `Intl` dan
+  tanpa zona waktu proses. Tanggal tidak sah ditolak `RangeError` (T45
+  **[turunan]**).
+- `tests/day.test.ts`, 14 test:
+  - 16.59.59.000 dan 16.59.59.999 UTC tetap tanggal itu; 17.00.00.000 UTC
+    tanggal berikutnya; diperiksa di setiap hari 2026, 2027, dan 2028
+    (termasuk 31 Desember ke 1 Januari dan 28 Februari ke 29 Februari 2028);
+  - tanpa daylight saving: setiap jam 2026 sampai 2028 (26.304 jam) sama dengan
+    `Intl.DateTimeFormat` zona `Asia/Jakarta`; hasil tidak berubah saat
+    `process.env.TZ` diganti `Europe/Amsterdam`, `America/New_York`,
+    `Australia/Lord_Howe`, dan `UTC`, dan test memastikan pergantian zona itu
+    memang sampai ke proses (offset musim panas dan dingin Amsterdam berbeda);
+  - jendela: 30 tanggal unik dan berurutan; pada 16.59.59.999 UTC tanggal
+    21 November 2026 jendelanya 23 Oktober sampai 21 November, pada
+    17.00.00 UTC 24 Oktober sampai 22 November, dan 23 Oktober keluar; melintasi
+    pergantian tahun dan 29 Februari 2028;
+  - 13.12: hari WIB baru memberi kunci dokumen baru.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-41\day.ts`; setelah tiap percobaan berkas
+dikembalikan dan hash SHA-256 sama.
+
+| Percobaan | Hasil |
+| --- | --- |
+| (l) offset 8 jam | 9 gagal (batas hari, setiap hari, `Asia/Jakarta`, jendela) |
+| (m) `Intl` dengan zona `Europe/Amsterdam` | 9 gagal, termasuk perbandingan `Asia/Jakarta` |
+| (n) `WINDOW_DAYS` 31 | 4 gagal (semua test jendela) |
+| (o) tanggal lokal proses (`getFullYear`, `getMonth`, `getDate`) | 3 gagal: test zona proses. Test batas hari tetap lulus karena zona PC memang `Asia/Jakarta`; tanpa test zona proses, kesalahan ini tidak terlihat di PC ini |
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npx eslint` pada berkas baru: bersih.
+- `npm run test:all` lulus dalam 2,1 menit (memori bebas 16.601 MB): unit 29
+  berkas, 462 test; emulator 26 berkas, 373 test.
+
 ## Keputusan atas laporan task 38 sampai 40 (21 November 2026)
 
 - T42, T43, dan T44 diterima pemilik repo (`design.md`, `docs/keputusan.md`).

@@ -603,9 +603,15 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 
 ## F. Klik WhatsApp dan "Paling banyak ditanyakan"
 
-- [ ] **41. Modul `day`**
+- [x] **41. Modul `day`**
   - Tanggal kalender WIB dan jendela 30 hari (hari ini dan 29 hari sebelumnya).
   - Test: pergantian hari pada pukul 17.00 UTC; batas jendela.
+  - Hasil 21 November 2026 (PC, Node.js 24.11.1):
+    - `wibDate` dan `dayWindow` di `lib/server/day.ts`, offset tetap +07:00 tanpa `Intl` dan tanpa zona waktu proses (T45 **[turunan]**, menunggu konfirmasi);
+    - `tests/day.test.ts` (14 test): 16.59.59.999 dan 17.00.00 UTC di setiap hari 2026 sampai 2028, setiap jam 2026 sampai 2028 sama dengan zona `Asia/Jakarta`, zona proses yang memakai daylight saving tidak berpengaruh, jendela 30 hari bergeser di 17.00.00 UTC;
+    - percobaan negatif (l) sampai (o) gagal sesuai harapan;
+    - `npm run test:all` lulus dalam 2,1 menit: unit 29 berkas, 462 test; emulator 26 berkas, 373 test;
+    - catatan task 41 di `docs/testing/project-foundation.md`.
   - _Requirements: 13.12, 16.8_
 
 - [ ] **42. Pencatatan klik WhatsApp**
