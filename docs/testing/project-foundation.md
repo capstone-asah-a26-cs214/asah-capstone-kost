@@ -3078,6 +3078,66 @@ dan hash SHA-256 sama.
   berkas, 410 test.
 - `npm run test:e2e` lulus (36) dalam 1 menit, tanpa "Request body exceeded".
 
+## Task 43 — `getMostAskedRooms` (21 November 2026)
+
+Lingkungan: PC 32 GB, Windows 11 Pro, Node.js 24.11.1, npm 11.6.2; emulator
+`demo-kost-umik-susi` saja.
+
+- `getMostAskedRooms(now)` di `lib/server/whatsapp-clicks.ts`: satu `getAll`
+  untuk 30 dokumen hari (`dayWindow`) dan `listPublicRooms`; jumlah per kamar;
+  hanya kamar publik dengan minimal satu klik; urut jumlah terbesar lalu kode;
+  paling banyak tiga (`MOST_ASKED_LIMIT`); peringkat kompetisi (T47
+  **[turunan]**).
+- Label di data yang dikembalikan: `sourceLabel` "Jumlah klik tombol WhatsApp di
+  katalog ini", `countLabel` "klik tombol WhatsApp", `emptyMessage` "Belum ada
+  klik tombol WhatsApp pada periode ini." Keadaan kosong: `state: "empty"`,
+  `rooms: []`, periode dan label yang sama.
+
+### Test otomatis
+
+`tests/emulator/most-asked-rooms.test.ts`, 17 test:
+
+- urutan jumlah terbesar; seri di dalam tiga (5, 5, 3 menjadi peringkat 1, 1,
+  3, urut kode); seri di batas tiga (5, 4, 4, 4 dipotong menurut kode); empat
+  kamar seri di puncak tetap tiga; nama dan tipe kamar ikut;
+- kamar draf, tidak aktif, dan kode tidak dikenal tidak tampil; kamar yang
+  berubah menjadi draf langsung hilang walaupun kliknya tetap di dokumen hari;
+  nol, negatif, pecahan, teks, dan null diabaikan; kamar simulasi diurutkan
+  menurut klik seperti kamar lain, tanpa melihat status;
+- keadaan kosong tanpa klik, dan bila klik hanya milik kamar yang bukan
+  publik atau di luar jendela, dengan periode dan label yang sama;
+- label: ketiganya memuat "klik tombol WhatsApp"; JSON hasil, termasuk nama
+  field, tidak cocok dengan pola peminatan, penyewaan, atau popularitas
+  (`minat`, `sewa`, `terlaris`, `diminati`, `booking`, `popular`, `interest`,
+  `rent`, dan lain-lain);
+- jendela: hari ke-30 ke belakang dihitung, hari ke-31 tidak; pada
+  17.00.00 UTC periode bergeser satu hari; klik lewat `POST` route task 42
+  terhitung pada pemanggilan berikutnya; hasil sama dengan penjumlahan ulang
+  dokumen mentah oleh test;
+- Firestore tak terjangkau: `SERVICE_UNAVAILABLE` pada batas waktu baca
+  pendek.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-43\whatsapp-clicks.ts`; setelah tiap percobaan
+berkas dikembalikan dan hash SHA-256 sama.
+
+| Percobaan | Hasil |
+| --- | --- |
+| (v) jendela 31 hari | 3 gagal |
+| (w) urutan kode di antara yang seri dibalik | 4 gagal |
+| (x) klik kamar yang bukan publik ikut dihitung | 3 gagal |
+| (y) label "Jumlah peminat dari klik tombol WhatsApp" | 1 gagal (pola label) |
+| (z) kamar dengan nol klik ikut | 5 gagal |
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: bersih.
+- `npm run test:all` lulus pada percobaan pertama dalam 2,2 menit (memori bebas
+  16.845 MB): unit 29 berkas, 463 test; emulator 28 berkas, 427 test.
+- `npm run test:e2e` tidak dijalankan ulang: task ini tidak mengubah route
+  atau halaman. Hasil terakhir 36 lulus di task 42.
+
 ## Keputusan atas laporan task 38 sampai 40 (21 November 2026)
 
 - T42, T43, dan T44 diterima pemilik repo (`design.md`, `docs/keputusan.md`).

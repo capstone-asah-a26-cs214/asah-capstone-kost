@@ -626,10 +626,16 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 42 di `docs/testing/project-foundation.md`.
   - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6, 15.7, 15.8, 15.9, 15.10, 15.15_
 
-- [ ] **43. `getMostAskedRooms`**
+- [x] **43. `getMostAskedRooms`**
   - Membaca dokumen klik dalam jendela 30 hari, menjumlahkan per kamar, hanya kamar publik, paling banyak tiga **[turunan]**, tanpa kamar nol klik, dengan aturan seri dari keputusan 13. Mengembalikan jumlah klik, tanggal awal dan akhir periode, dan keterangan sumber.
   - Jumlah kamar berupa konstanta di kode.
   - Test: urutan; seri di dalam dan di batas tiga; kamar yang kini draf tidak tampil; daftar kosong dengan periode yang sama; klik baru terhitung pada pemanggilan berikutnya; hari yang keluar dari jendela tidak dihitung; angka bisa dihitung ulang dari dokumen harian.
+  - Hasil 21 November 2026 (PC, Node.js 24.11.1):
+    - `getMostAskedRooms(now)` di `lib/server/whatsapp-clicks.ts`; label di data menyebut klik tombol WhatsApp saja; keadaan kosong `state: "empty"` dengan periode dan label yang sama; peringkat kompetisi dan bentuk hasil T47 **[turunan]**, menunggu konfirmasi;
+    - `tests/emulator/most-asked-rooms.test.ts` (17 test), termasuk pola kata terlarang pada JSON hasil dan penjumlahan ulang dari dokumen mentah;
+    - percobaan negatif (v) sampai (z) gagal sesuai harapan;
+    - `npm run test:all` lulus dalam 2,2 menit: unit 29 berkas, 463 test; emulator 28 berkas, 427 test;
+    - catatan task 43 di `docs/testing/project-foundation.md`.
   - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.7, 16.8, 16.9, 16.13_
 
 ## G. Chat: batas, pemanasan, dan klien `kost-ml`

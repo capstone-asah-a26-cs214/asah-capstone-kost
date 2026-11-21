@@ -1,8 +1,9 @@
 import "server-only";
 
-import { wibDate } from "./day";
+import { dayWindow, WINDOW_DAYS, wibDate } from "./day";
 import { getDb, increment, serverTimestamp } from "./firebase";
-import { firestoreWrite } from "./firestore-call";
+import { firestoreRead, firestoreWrite } from "./firestore-call";
+import { listPublicRooms } from "./rooms";
 
 // WhatsApp click counts (requirement 15, design.md "Klik WhatsApp dan
 // 'Paling banyak ditanyakan'"). One document per WIB day,
@@ -25,4 +26,89 @@ export async function recordWhatsappClick(code: string, now: Date = new Date()):
   await firestoreWrite(() =>
     ref.set({ counts: { [code]: increment(1) }, updatedAt: serverTimestamp() }, { merge: true }),
   );
+}
+
+// "Paling banyak ditanyakan" (requirement 16, decision 13, T9). At most this
+// many rooms are returned [turunan].
+export const MOST_ASKED_LIMIT = 3;
+
+// [turunan] T47: the labels the result carries. They speak of clicks of the
+// WhatsApp button only, never of interest, renting, or popularity
+// (CLAUDE.md section 7, 16.10, 16.11). The page of spec popular-rooms shows
+// them with the period.
+export const MOST_ASKED_SOURCE_LABEL = "Jumlah klik tombol WhatsApp di katalog ini";
+export const MOST_ASKED_COUNT_LABEL = "klik tombol WhatsApp";
+export const MOST_ASKED_EMPTY_MESSAGE = "Belum ada klik tombol WhatsApp pada periode ini.";
+
+export type MostAskedRoom = {
+  // Rooms with the same count share a rank: 5, 5, 3 are ranked 1, 1, 3.
+  rank: number;
+  code: string;
+  name: string | null;
+  roomType: string;
+  whatsappClicks: number;
+};
+
+export type MostAskedRooms = {
+  // "empty" when no public room had a click in the period (16.6).
+  state: "ranked" | "empty";
+  rooms: MostAskedRoom[];
+  // The WIB dates of the period, first and last, both counted.
+  period: { start: string; end: string; days: number };
+  sourceLabel: string;
+  countLabel: string;
+  emptyMessage: string;
+};
+
+function isPositiveCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+// Sums the day documents of today and the 29 days before (WIB) per room,
+// keeps public rooms with at least one click, orders by the larger count and
+// then by code, and keeps the first three (16.1 to 16.5, 16.13). Every number
+// can be recounted from the day documents (16.7); nothing is cached here, so
+// a new click counts on the next call. Firestore out of reach fails with
+// SERVICE_UNAVAILABLE instead of looking like a period without clicks.
+// `now` is for tests.
+export async function getMostAskedRooms(now: Date = new Date()): Promise<MostAskedRooms> {
+  const window = dayWindow(now);
+  const collection = getDb().collection(WHATSAPP_CLICK_DAYS_COLLECTION);
+  const refs = window.days.map((day) => collection.doc(day));
+  const [snapshots, publicRooms] = await Promise.all([
+    firestoreRead(() => getDb().getAll(...refs)),
+    listPublicRooms(),
+  ]);
+
+  const totals = new Map<string, number>();
+  for (const snapshot of snapshots) {
+    const counts = snapshot.data()?.counts;
+    if (!counts || typeof counts !== "object") continue;
+    for (const [code, value] of Object.entries(counts as Record<string, unknown>)) {
+      if (isPositiveCount(value)) totals.set(code, (totals.get(code) ?? 0) + value);
+    }
+  }
+
+  const ordered = publicRooms
+    .filter((room) => (totals.get(room.code) ?? 0) > 0)
+    .map((room) => ({ room, clicks: totals.get(room.code) ?? 0 }))
+    .sort((a, b) => b.clicks - a.clicks || (a.room.code < b.room.code ? -1 : a.room.code > b.room.code ? 1 : 0))
+    .slice(0, MOST_ASKED_LIMIT);
+
+  const rooms: MostAskedRoom[] = ordered.map(({ room, clicks }) => ({
+    rank: ordered.findIndex((entry) => entry.clicks === clicks) + 1,
+    code: room.code,
+    name: room.name,
+    roomType: room.roomType,
+    whatsappClicks: clicks,
+  }));
+
+  return {
+    state: rooms.length > 0 ? "ranked" : "empty",
+    rooms,
+    period: { start: window.start, end: window.end, days: WINDOW_DAYS },
+    sourceLabel: MOST_ASKED_SOURCE_LABEL,
+    countLabel: MOST_ASKED_COUNT_LABEL,
+    emptyMessage: MOST_ASKED_EMPTY_MESSAGE,
+  };
 }
