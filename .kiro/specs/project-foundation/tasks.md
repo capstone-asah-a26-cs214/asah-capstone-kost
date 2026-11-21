@@ -4,7 +4,7 @@
 >
 > **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026. Pengecualian: task 37 dikerjakan sebelum task 21 (pemilik repo, 18 November 2026), dan task 60 dikerjakan setelah task 23 dan sebelum task 24 (pemilik repo, 19 November 2026).
 >
-> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo, kecuali rincian T1 sampai T44 di `design.md`, yang sudah diterima (terakhir 21 November 2026). **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
+> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo, kecuali rincian T1 sampai T47 di `design.md`, yang sudah diterima (terakhir 21 November 2026). **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
 
 ## Aturan kerja
 
@@ -607,7 +607,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - Tanggal kalender WIB dan jendela 30 hari (hari ini dan 29 hari sebelumnya).
   - Test: pergantian hari pada pukul 17.00 UTC; batas jendela.
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):
-    - `wibDate` dan `dayWindow` di `lib/server/day.ts`, offset tetap +07:00 tanpa `Intl` dan tanpa zona waktu proses (T45 **[turunan]**, menunggu konfirmasi);
+    - `wibDate` dan `dayWindow` di `lib/server/day.ts`, offset tetap +07:00 tanpa `Intl` dan tanpa zona waktu proses (T45, diterima pemilik repo 21 November 2026);
     - `tests/day.test.ts` (14 test): 16.59.59.999 dan 17.00.00 UTC di setiap hari 2026 sampai 2028, setiap jam 2026 sampai 2028 sama dengan zona `Asia/Jakarta`, zona proses yang memakai daylight saving tidak berpengaruh, jendela 30 hari bergeser di 17.00.00 UTC;
     - percobaan negatif (l) sampai (o) gagal sesuai harapan;
     - `npm run test:all` lulus dalam 2,1 menit: unit 29 berkas, 462 test; emulator 26 berkas, 373 test;
@@ -619,7 +619,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - Klik dihitung hanya untuk kamar publik, tanpa sesi pengelola yang sah, dengan `Origin` tidak ada atau cocok. Penambahan atomik pada `whatsappClickDays/{tanggal WIB}`.
   - Test: klik sah; body tidak sah; kamar tidak dikenal, draf, dan tidak aktif; sesi pengelola; cookie sesi yang tidak bisa diperiksa; `Origin` asing; Firestore tidak terjangkau tetap 204; N klik bersamaan dan berulang bertambah tepat N; dokumen hanya memuat `counts` dan `updatedAt`; dokumen hari yang sudah lewat tidak berubah.
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):
-    - kontrak 1.2 dan 2.4 lebih dulu: `navigator.sendBeacon` dengan body string mengirim `text/plain;charset=UTF-8`, route membaca body sebagai JSON apa pun `Content-Type`-nya, batas 1 KiB; urutan pemeriksaan dan rincian lain T46 **[turunan]**, menunggu konfirmasi;
+    - kontrak 1.2 dan 2.4 lebih dulu: `navigator.sendBeacon` dengan body string mengirim `text/plain;charset=UTF-8`, route membaca body sebagai JSON apa pun `Content-Type`-nya, batas 1 KiB; urutan pemeriksaan dan rincian lain T46, diterima pemilik repo 21 November 2026;
     - `tests/emulator/whatsapp-clicks.test.ts` (37 test), termasuk 25 klik bersamaan, privasi dokumen dan log, dan jawaban yang sama persis; `e2e/whatsapp-click.spec.ts` (2 test) membuktikan di Chromium 159 bahwa `sendBeacon` mengirim `text/plain;charset=UTF-8` dan route menghitungnya;
     - percobaan negatif (p) sampai (u) gagal sesuai harapan;
     - `npm run test:all` percobaan pertama gagal karena worker `tests/photos.test.ts` berhenti (0xC0000409, berkas tidak diubah, penyebab **[belum terverifikasi]**); dijalankan ulang tanpa perubahan dan lulus dalam 2,2 menit: unit 29 berkas, 463 test; emulator 27 berkas, 410 test; `npm run test:e2e` lulus (36);
@@ -631,7 +631,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - Jumlah kamar berupa konstanta di kode.
   - Test: urutan; seri di dalam dan di batas tiga; kamar yang kini draf tidak tampil; daftar kosong dengan periode yang sama; klik baru terhitung pada pemanggilan berikutnya; hari yang keluar dari jendela tidak dihitung; angka bisa dihitung ulang dari dokumen harian.
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):
-    - `getMostAskedRooms(now)` di `lib/server/whatsapp-clicks.ts`; label di data menyebut klik tombol WhatsApp saja; keadaan kosong `state: "empty"` dengan periode dan label yang sama; peringkat kompetisi dan bentuk hasil T47 **[turunan]**, menunggu konfirmasi;
+    - `getMostAskedRooms(now)` di `lib/server/whatsapp-clicks.ts`; label di data menyebut klik tombol WhatsApp saja; keadaan kosong `state: "empty"` dengan periode dan label yang sama; peringkat kompetisi dan bentuk hasil T47, diterima pemilik repo 21 November 2026;
     - `tests/emulator/most-asked-rooms.test.ts` (17 test), termasuk pola kata terlarang pada JSON hasil dan penjumlahan ulang dari dokumen mentah;
     - percobaan negatif (v) sampai (z) gagal sesuai harapan;
     - `npm run test:all` lulus dalam 2,2 menit: unit 29 berkas, 463 test; emulator 28 berkas, 427 test;

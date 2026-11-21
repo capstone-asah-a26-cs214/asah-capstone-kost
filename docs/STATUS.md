@@ -34,13 +34,12 @@ Uji nyata (task 23) lulus di Cloud Run; `kost-web` masih berjalan di sana.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 43 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 21 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T44 diterima; T45 sampai T47 menunggu konfirmasi. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 43 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 21 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T47 diterima. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Konfirmasi T45 sampai T47 (di bawah), lalu task 44 (validasi
-   `POST /api/chat`) dan seterusnya di bagian G.
+1. Task 44 (validasi `POST /api/chat`) sampai 49 di bagian G.
 2. Hasil uji terakhir (21 November 2026, PC, Node.js 24.11.1): unit 463,
    emulator 427, e2e 36; `test:all` 2,2 menit. Sekali worker
    `tests/photos.test.ts` berhenti (0xC0000409) lalu lulus saat diulang
@@ -52,10 +51,11 @@ Rincian di `docs/keputusan.md`.
 
 - Terbuka: objek clustering; sumber dataset harga (hanya bila
   `price-prediction` dibuka).
-- Menunggu konfirmasi pemilik repo: T45 (offset tetap +07:00), T46 (klik:
-  urutan pemeriksaan, body `text/plain` dari `sendBeacon`, 1 KiB; catatan
-  kontrak 1.2 dan 2.4), T47 (bentuk hasil dan peringkat `getMostAskedRooms`);
-  perintah `web` dan `ml`, asumsi task 4 dan 5.
+- Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi task 4
+  dan 5. T1 sampai T47 diterima.
+- Crash worker 0xC0000409 (`tests/photos.test.ts`, task 42): tidak
+  diselidiki; tiap `test:all` dicatat di `docs/testing/project-foundation.md`
+  ("Catatan crash worker"); bila muncul lagi, laporkan dan tanya dulu.
 - Dibawa ke tasks spec `gcp-deployment`: batasi instans `kost-ml` (T7); ukur
   cold start `kost-ml` dan durasi Gemini (T14); pantau memori `kost-web`;
   periksa ulang penguraian multipart di Node.js 24.16.0 (image); perilaku

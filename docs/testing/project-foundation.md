@@ -3162,6 +3162,28 @@ berkas dikembalikan dan hash SHA-256 sama.
 - Folder scratchpad `backup-task38`, `trial-38`, `trial-39`, `trial-40`, dan
   `trial-conn` dihapus atas izin pemilik repo.
 
+## Keputusan atas laporan task 41 sampai 43 (21 November 2026)
+
+- T45, T46, dan T47 diterima pemilik repo (`design.md`, `docs/keputusan.md`),
+  termasuk catatan kontrak 1.2 dan 2.4 untuk body `sendBeacon`.
+- Crash worker 0xC0000409 di `tests/photos.test.ts` (task 42) tidak
+  diselidiki sekarang. Setiap `npm run test:all` dicatat di tabel di bawah:
+  muncul atau tidak, dan di berkas mana. Bila muncul lagi, test dijalankan
+  ulang tanpa perubahan, frekuensinya dilaporkan, dan tidak ada yang diubah
+  sebelum pemilik repo ditanya.
+
+### Catatan crash worker per `npm run test:all`
+
+Semua di PC, Node.js 24.11.1. Tiga baris pertama dari task 41 sampai 43,
+sebelum aturan ini.
+
+| Waktu (WIB) | Task | Hasil | Crash 0xC0000409 | Berkas |
+| --- | --- | --- | --- | --- |
+| 21 November 2026 | 41 | lulus | tidak | — |
+| 21 November 2026 | 42, percobaan 1 | gagal | ya | `tests/photos.test.ts` |
+| 21 November 2026 | 42, percobaan 2 | lulus | tidak | — |
+| 21 November 2026 | 43 | lulus | tidak | — |
+
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
 Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.
