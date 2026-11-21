@@ -643,6 +643,13 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 - [ ] **44. Skema chat dan validasi `POST /api/chat`**
   - Skema di `web/lib/schemas`. `web/app/api/chat/route.ts` sebatas validasi: body bukan JSON menjadi 400; `message` kosong atau lebih dari 500 karakter, `history` lebih dari 6 entri, `role` asing, `content` terlalu panjang, dan field tidak dikenal menjadi 422.
   - Test untuk tiap kasus, termasuk pesan tepat 500 karakter diterima.
+  - Hasil 21 November 2026 (PC, Node.js 24.11.1):
+    - kontrak 2.2 lebih dulu (catatan T48 **[turunan]**, menunggu konfirmasi): karakter dihitung dalam code point Unicode, karena Zod 4.6.7 mengukur string begitu; body paling besar 64 KiB dengan 413 `PAYLOAD_TOO_LARGE`;
+    - `lib/schemas/chat.ts`, `lib/server/chat-request.ts`, dan `app/api/chat/route.ts`; body sah dijawab 501 sementara sampai task 47;
+    - `tests/chat-schema.test.ts` (34 test) dan `tests/chat-validation.test.ts` (26 test);
+    - percobaan negatif (aa) sampai (ad) gagal sesuai harapan;
+    - `npm run test:all` lulus dalam 2,5 menit: unit 31 berkas, 524 test; emulator 28 berkas, 427 test; crash worker tidak muncul;
+    - catatan task 44 di `docs/testing/project-foundation.md`.
   - _Requirements: 13.1, 13.2, 13.3_
 
 - [ ] **45. Modul `chat-quota`**

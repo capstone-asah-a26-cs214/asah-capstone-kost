@@ -3183,6 +3183,71 @@ sebelum aturan ini.
 | 21 November 2026 | 42, percobaan 1 | gagal | ya | `tests/photos.test.ts` |
 | 21 November 2026 | 42, percobaan 2 | lulus | tidak | — |
 | 21 November 2026 | 43 | lulus | tidak | — |
+| 21 November 2026, 23.39 | 44 | lulus | tidak | — |
+
+## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
+
+PC, Node.js 24.11.1, npm 11.6.2. Tanpa Firestore dan tanpa `kost-ml`.
+
+### Berkas
+
+- `docs/api-contract.md` 2.2 lebih dulu: blok "Body" (T48 **[turunan]**),
+  baris 413 dan 422 di tabel error, baris riwayat "0.5, catatan".
+- `web/lib/schemas/chat.ts`: `chatRequestSchema`, `MAX_CHAT_MESSAGE_LENGTH`,
+  `MAX_CHAT_HISTORY`, `MAX_CHAT_CONTENT_LENGTH`.
+- `web/lib/server/chat-request.ts`: `readChatRequest`, `MAX_CHAT_BODY_BYTES`
+  (64 KiB). Konstanta tidak ditaruh di berkas route, karena Next.js menolak
+  ekspor selain handler di `route.ts`.
+- `web/app/api/chat/route.ts`: validasi saja; body sah dijawab 501
+  sementara sampai task 47.
+
+### Temuan: cara Zod menghitung panjang
+
+Rencana awal menghitung "karakter" sebagai `String.length` (satuan UTF-16).
+Test pertama gagal: `"😀".repeat(250) + "a"` (501 satuan UTF-16) diterima
+`max(500)`. Penyebabnya di `node_modules/zod/v4/core/checks.js`,
+`$ZodCheckMaxLength`: "Strings are measured in Unicode code points, not
+UTF-16 units". Rincian T48 lalu diubah sebelum commit:
+
+- karakter dihitung dalam code point (cara Zod 4.6.7). `maxlength` di
+  browser menghitung satuan UTF-16, jadi kotak teks dengan
+  `maxlength="500"` tidak pernah melewati batas server (diuji: 500 satuan
+  campuran huruf dan emoji diterima);
+- batas body dinaikkan dari 32 KiB ke 64 KiB, karena 3.500 code point sah
+  yang semuanya ditulis sebagai escape pasangan surrogate (12 byte) menjadi
+  42.000 byte lebih (diuji: body itu diterima).
+
+### Test
+
+- `tests/chat-schema.test.ts` (34 test): 500 diterima dan 501 ditolak,
+  spasi tepi dibuang sebelum dihitung, kosong, emoji 500 dan 501, tipe
+  salah, `history` 6 dan 7, `role` asing, `content` 500 dan 501, `content`
+  tidak dirapikan, field asing di akar dan di entri, body bukan objek.
+- `tests/chat-validation.test.ts` (26 test): 400 untuk bukan JSON, terpotong,
+  kosong, tanpa body, bukan UTF-8, dan `Content-Type` teks; 413 untuk
+  `Content-Length` di atas batas dan body tanpa `Content-Length` yang
+  dihitung sambil dibaca; body tepat 64 KiB dan body escape terbesar
+  diterima; 422 dengan `details.field` untuk tiap kasus 13.2 dan 13.3;
+  semua jawaban error `Cache-Control: no-store` tanpa `Set-Cookie`.
+
+### Percobaan negatif
+
+Salinan `lib/schemas/chat.ts` di `scratchpad\trial-44\`; dikembalikan setelah
+tiap percobaan; SHA-256 sebelum dan sesudah sama
+(`80512208…bcd7`).
+
+| | Perubahan | Test gagal |
+| --- | --- | --- |
+| (aa) | `MAX_CHAT_MESSAGE_LENGTH` 501 | 4 |
+| (ab) | `.trim()` pada `message` dibuang | 6 |
+| (ac) | `z.object` menggantikan `z.strictObject` | 4 |
+| (ad) | `MAX_CHAT_HISTORY` 7 | 3 |
+
+### Hasil
+
+`npm run test:all` lulus dalam 2,5 menit: unit 31 berkas, 524 test;
+emulator 28 berkas, 427 test. Crash worker 0xC0000409 tidak muncul.
+`npx tsc --noEmit` dan `npx eslint` bersih.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 

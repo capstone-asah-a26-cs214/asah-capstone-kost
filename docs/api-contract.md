@@ -133,6 +133,11 @@ Request:
 
 Server tidak menyimpan percakapan. Riwayat dikirim ulang oleh browser bila diperlukan untuk klarifikasi.
 
+Body **[turunan]** (T48):
+
+- Panjang dalam "karakter" dihitung dalam code point Unicode, cara hitung Zod 4.6.7. Satu emoji umumnya satu karakter. `maxlength` di browser menghitung satuan UTF-16 dan menghitung emoji itu dua, jadi kotak teks dengan `maxlength="500"` tidak pernah melewati batas server.
+- Body paling besar 64 KiB. Isian terbesar yang sah adalah 3.500 karakter, dan satu karakter yang ditulis sebagai escape JSON bisa sampai 12 byte. Body yang lebih besar dijawab 413 `PAYLOAD_TOO_LARGE` tanpa dibaca habis.
+
 Pengenal pengunjung **[turunan]**:
 
 - Pengunjung dikenali dari cookie `visitor` berisi ID acak. Cookie ini `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api/chat`, berumur 24 jam, dan tidak ditandatangani.
@@ -169,7 +174,8 @@ Error:
 | HTTP | `code` | Kapan |
 | --- | --- | --- |
 | 400 | `BAD_REQUEST` | Body bukan JSON yang sah. |
-| 422 | `VALIDATION_ERROR` | Pesan kosong atau terlalu panjang. |
+| 413 | `PAYLOAD_TOO_LARGE` | Body lebih dari 64 KiB **[turunan]**. |
+| 422 | `VALIDATION_ERROR` | Pesan kosong atau terlalu panjang, `history` tidak sesuai aturan, atau ada field yang tidak dikenal. |
 | 429 | `RATE_LIMITED` | Batas per pengunjung tercapai, dan batas harian semua pengunjung belum. |
 | 429 | `CHAT_DAILY_LIMIT_REACHED` | Batas harian semua pengunjung tercapai, termasuk bila batas per pengunjung juga tercapai. |
 
@@ -428,3 +434,4 @@ Tetap tidak ada:
 | 0.4 | 16 November 2026 | Disetujui pemilik repo. Tambah `POST /api/chat/warmup`, `POST /api/whatsapp-clicks`, dan `POST /api/admin/rooms/{code}/photos`. `POST /api/chat` mendapat batas per pengunjung dan batas harian, cookie `visitor`, dan kode `CHAT_DAILY_LIMIT_REACHED`. `GET /foto/...` hanya melayani kamar publik, kecuali ada sesi pengelola. Tambah kode `FORBIDDEN` dan rujukan `docs/openapi.json`. |
 | 0.5 | 17 November 2026 | Menuliskan lima keputusan pemilik repo dari 16 November 2026 (nomor 4, 7, 8, 9, dan 10 di `docs/keputusan.md`). Body `GET /health` milik `kost-web` datar (1.2 dan 2.1). `SERVICE_UNAVAILABLE` juga dipakai saat Firebase Authentication tidak terjangkau ketika sesi diperiksa (1.3 dan 3.1). `FORBIDDEN` juga untuk permintaan tanpa header `Origin` pada route pengelola (1.3 dan 3.1). Pola cookie `visitor` adalah UUID versi 4 berhuruf kecil (2.2). Bila kedua batas chat tercapai, kodenya `CHAT_DAILY_LIMIT_REACHED` (2.2). Tidak ada endpoint yang ditambah atau dihapus. Disetujui pemilik repo pada 17 November 2026. |
 | 0.5, catatan | 21 November 2026 | Task 42: `Content-Type` body `POST /api/whatsapp-clicks` dari `navigator.sendBeacon` (`text/plain;charset=UTF-8`) dicatat dan diterima route, sebagai pengecualian di 1.2; batas body 1 KiB (2.4). Keduanya **[turunan]** (T46), diterima pemilik repo pada 21 November 2026. Tidak ada endpoint, field, atau kode error yang berubah. |
+| 0.5, catatan | 21 November 2026 | Task 44: `POST /api/chat` menghitung karakter dalam code point Unicode dan membatasi body 64 KiB dengan 413 `PAYLOAD_TOO_LARGE`, kode yang sudah ada di 1.3 (2.2). Baris 422 di 2.2 diperjelas sesuai requirement 13.3. Keduanya **[turunan]** (T48), menunggu konfirmasi pemilik repo. Tidak ada endpoint atau field yang berubah. |
