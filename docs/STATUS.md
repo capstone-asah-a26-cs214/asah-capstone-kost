@@ -11,10 +11,10 @@ Katalog online kamar Kost Umik Susi, Surabaya. Repo pribadi sebagai pembanding
 versi tim capstone Asah 2026 (A26-CS214). Stack-nya sengaja menyimpang dari
 Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 
-Yang sudah ada (bagian A sampai E `tasks.md`): kerangka, `config`, rules,
-repository kamar, foto dan `/foto/...` (dengan cabang sesi pengelola),
-`/kamar/{code}`, sesi pengelola, `adminAction()`, `proxy.ts`, halaman panel
-minimal, `create-admin` (emulator saja), `revalidate`, dan route unggah foto.
+Yang sudah ada (bagian A sampai F `tasks.md`): kerangka, `config`, rules,
+repository kamar, foto, `/kamar/{code}`, sesi pengelola, `adminAction()`,
+`proxy.ts`, panel minimal, `create-admin`, `revalidate`, unggah foto, modul
+`day`, klik WhatsApp, dan `getMostAskedRooms` (tampilannya milik spec lain).
 Uji nyata (task 23) lulus di Cloud Run; `kost-web` masih berjalan di sana.
 
 ## Stack
@@ -34,17 +34,17 @@ Uji nyata (task 23) lulus di Cloud Run; `kost-web` masih berjalan di sana.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 40 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 21 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T44 diterima. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 43 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 21 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T44 diterima; T45 sampai T47 menunggu konfirmasi. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 41 sampai 43 (bagian F: modul `day`, klik WhatsApp,
-   `getMostAskedRooms`), lalu bagian G.
-2. Hasil uji terakhir (21 November 2026, PC, Node.js 24.11.1): unit 448,
-   emulator 373, e2e 34; `test:all` 2,2 menit.
-3. Branch `wip/task-38` sudah dihapus lokal dan di origin; isinya ada di
-   `main` sebagai commit 94fc7da.
+1. Konfirmasi T45 sampai T47 (di bawah), lalu task 44 (validasi
+   `POST /api/chat`) dan seterusnya di bagian G.
+2. Hasil uji terakhir (21 November 2026, PC, Node.js 24.11.1): unit 463,
+   emulator 427, e2e 36; `test:all` 2,2 menit. Sekali worker
+   `tests/photos.test.ts` berhenti (0xC0000409) lalu lulus saat diulang
+   (catatan task 42); bila terulang, perlu diselidiki.
 
 ## Keputusan terbuka
 
@@ -52,8 +52,10 @@ Rincian di `docs/keputusan.md`.
 
 - Terbuka: objek clustering; sumber dataset harga (hanya bila
   `price-prediction` dibuka).
-- Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi task 4
-  dan 5.
+- Menunggu konfirmasi pemilik repo: T45 (offset tetap +07:00), T46 (klik:
+  urutan pemeriksaan, body `text/plain` dari `sendBeacon`, 1 KiB; catatan
+  kontrak 1.2 dan 2.4), T47 (bentuk hasil dan peringkat `getMostAskedRooms`);
+  perintah `web` dan `ml`, asumsi task 4 dan 5.
 - Dibawa ke tasks spec `gcp-deployment`: batasi instans `kost-ml` (T7); ukur
   cold start `kost-ml` dan durasi Gemini (T14); pantau memori `kost-web`;
   periksa ulang penguraian multipart di Node.js 24.16.0 (image); perilaku
@@ -76,8 +78,8 @@ Rincian versi alat di `docs/testing/project-foundation.md`, "Lingkungan kerja".
 - PC: siap untuk semua test web (32 GB, Node.js 24.11.1, JDK 21, firebase CLI
   tanpa login, Python 3.12.10 lewat `py -3.12`). Claude Code dijalankan di
   luar Kiro.
-- Laptop: 8 GB dan Modern Standby membuat test emulator lambat dan rawan
-  gagal; Python 3.12 belum ada. Masih di `wip/task-38`: sebelum dipakai lagi,
-  `git switch main`, `git pull`, dan `git fetch --prune`. Branch lokal itu
-  dihapus pemilik repo; `git branch -d` bisa menolak karena isinya masuk
-  `main` sebagai squash (periksa dulu `git diff wip/task-38 94fc7da`).
+- Laptop: 8 GB dan Modern Standby membuat test emulator rawan gagal; Python
+  3.12 belum ada. Masih di `wip/task-38` (sudah dihapus di origin): sebelum
+  dipakai, `git switch main`, `git pull`, `git fetch --prune`. Branch lokal
+  itu dihapus pemilik repo (`-d` bisa menolak karena squash; isinya sama
+  dengan 94fc7da).
