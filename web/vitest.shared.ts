@@ -29,6 +29,8 @@ export const unitConfig: ViteUserConfig = {
     environment: "node",
     include: ["tests/**/*.test.ts"],
     exclude: [...configDefaults.exclude, `${EMULATOR_TESTS_DIR}/**`],
+    // No Google credential of this machine is visible to a unit test (21.4).
+    setupFiles: ["tests/setup-unit.ts"],
   },
 };
 

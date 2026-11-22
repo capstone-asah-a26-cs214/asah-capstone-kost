@@ -1,5 +1,12 @@
 import { defineConfig } from "@playwright/test";
 import { AUTH_DOWN_SERVER, E2E_PROJECT_ID, SERVER_ENV, SERVERS, serverUrl } from "./e2e/env";
+import { isolateFromGoogleCredentials } from "./tests/helpers/no-google-credentials";
+
+// No Google credential of this machine is visible to the Playwright process,
+// its workers, or the servers it starts (21.4, task 61). The servers also get
+// the same values through SERVER_ENV, which e2e/no-google-credentials.spec.ts
+// checks.
+isolateFromGoogleCredentials(process.env, SERVER_ENV.CLOUDSDK_CONFIG);
 
 // End-to-end tests on a 360 px phone screen against the standalone build,
 // run with the Firebase emulators (21.5). Run them with `npm run test:e2e`,

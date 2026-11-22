@@ -1,6 +1,4 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { isolateFromGoogleCredentials } from "../helpers/no-google-credentials";
 import { EMULATOR_HOST_VARIABLES, EMULATOR_PROJECT_ID, TEST_ENV } from "./helpers";
 
 // Fail loudly instead of passing silently when this config is run without the
@@ -25,17 +23,13 @@ if (project && project !== EMULATOR_PROJECT_ID) {
   );
 }
 
-// Run without Google credentials (21.4). Application Default Credentials look
-// at GOOGLE_APPLICATION_CREDENTIALS first and then at the gcloud config folder,
-// which CLOUDSDK_CONFIG moves; an empty folder means no credential file is
-// found even on a machine that has logged in with gcloud.
-delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
-process.env.CLOUDSDK_CONFIG = mkdtempSync(path.join(tmpdir(), "kost-web-no-gcloud-"));
-// Without credentials, the Firestore gRPC client asks the GCE metadata server
-// for its universe domain (google-gax createStub -> getUniverseDomain). That
-// lookup fails off Google Cloud and prints MetadataLookupWarning. "none" tells
-// gcp-metadata not to look, so the tests make no such network attempt.
-process.env.METADATA_SERVER_DETECTION = "none";
+// Run without Google credentials (21.4): no GOOGLE_APPLICATION_CREDENTIALS, an
+// empty gcloud config folder, and no metadata server lookup. The same helper
+// isolates the unit tests and the end-to-end tests (task 61). Without
+// credentials, the Firestore gRPC client would otherwise ask the GCE metadata
+// server for its universe domain (google-gax createStub -> getUniverseDomain)
+// and print MetadataLookupWarning off Google Cloud.
+isolateFromGoogleCredentials(process.env);
 
 // The configuration that lib/server/config.ts requires, with demo values only.
 // K_SERVICE is removed so the Cloud Run emulator guard never fires here.

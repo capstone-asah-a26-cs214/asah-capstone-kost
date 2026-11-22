@@ -1,3 +1,5 @@
+import { e2eGcloudConfigDir } from "../tests/helpers/no-google-credentials";
+
 // Values shared by playwright.config.ts and the end-to-end tests. None of
 // them is a real project, key, bucket, address, or domain.
 
@@ -53,7 +55,11 @@ export const SERVER_ENV = {
   KOST_ADDRESS: "Alamat uji e2e",
   ML_BASE_URL: `http://127.0.0.1:${ML_STANDIN_PORT}`,
   HOSTNAME: "127.0.0.1",
-  // No Google credentials are looked up on this laptop.
+  // No Google credentials are looked up on this laptop (21.4, task 61): no
+  // key file (an empty value counts as not set and overrides an inherited
+  // one), an empty gcloud config folder, and no metadata server.
+  GOOGLE_APPLICATION_CREDENTIALS: "",
+  CLOUDSDK_CONFIG: e2eGcloudConfigDir(),
   METADATA_SERVER_DETECTION: "none",
 } as const;
 

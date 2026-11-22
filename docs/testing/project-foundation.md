@@ -4870,6 +4870,72 @@ Salinan di scratchpad, dikembalikan, SHA-256 sama.
 - Gerbang di folder kerja dengan `GOOGLE_APPLICATION_CREDENTIALS` dihapus untuk proses itu (PC, Windows 11, Node.js 24.11.1): `npm run test:all` lulus (unit 37 berkas, 671 test; emulator 31 berkas, 496 test; 3,2 menit), `npm run test:e2e` lulus (41 test, 1,4 menit), pytest 130 lulus. Tidak ada crash worker.
 - Tanpa perintah ke proyek sungguhan dan tanpa deploy.
 
+## Task 61 — Test tanpa kredensial Google (22 November 2026)
+
+Rincian **[turunan]** T65 di `design.md`. Diminta pemilik repo setelah keadaan PC berubah.
+
+### Latar
+
+Pada 22 November 2026, keadaan PC diubah pemilik repo:
+
+- gcloud masuk dengan akun pemilik proyek, dan proyek aktifnya proyek sungguhan;
+- Application Default Credentials berjenis `authorized_user` kini ada di folder konfigurasi gcloud pengguna;
+- `GOOGLE_APPLICATION_CREDENTIALS` tingkat User sudah dihapus. Pemeriksaan di sesi ini: proses shell, User, dan Machine kosong; `CLOUDSDK_CONFIG` kosong; berkas ADC ada di folder bawaan. Isinya tidak dibaca.
+
+Aturan pemilik repo: test hanya memakai emulator `demo-` dan tidak boleh memakai ADC itu.
+
+Yang sudah terlindung sebelum task ini:
+
+- test emulator (`web/tests/emulator/setup.ts`);
+- pytest, karena `ml` tidak memakai pustaka Google dan server ujinya memakai `CLOUDSDK_CONFIG` kosong (`ml/tests/support/server.py`).
+
+Yang belum: test unit Vitest (tanpa berkas setup), proses Playwright dan worker-nya, dan server standalone e2e. `webServer.env` digabung dengan `process.env`, sehingga ketiganya bisa menemukan ADC lewat folder konfigurasi gcloud.
+
+### Gerbang awal, sebelum isolasi dipasang
+
+Dijalankan di folder kerja pada 6e1e57d tanpa perubahan apa pun, dengan ADC ada (PC, Windows 11, Node.js 24.11.1):
+
+| Run | Hasil | Lama | Dibanding task 59 |
+| --- | --- | --- | --- |
+| `npm run test:all` | unit 37 berkas, 671 test lulus; emulator 31 berkas, 496 test lulus | 196 detik | sama |
+| `npm run test:e2e` | 41 test lulus | 87 detik (Playwright 1,1 menit) | sama |
+| pytest | 130 lulus, 1 peringatan (starlette tentang `httpx`, sudah tercatat) | 19 detik | sama |
+
+Di ketiga log tidak ada `MetadataLookupWarning`, pesan kredensial, `invalid_grant`, atau alamat `oauth2`. Peringatan yang muncul sudah tercatat sebelumnya: 40 baris `MaxListenersExceededWarning` di test emulator (task 60), peringatan Vite tentang impor dinamis dan `VITE_CONFIG_NATIVE_IGNORE_WARNING`, serta baris `kost-ml call failed (unreachable)` dari server e2e yang memang diarahkan ke `kost-ml` yang mati (task 49).
+
+Kesimpulan: tidak ada test yang berperilaku berbeda karena ADC kini ada. Ini tidak membuktikan ADC tidak dibaca; karena itu isolasi dipasang.
+
+### Berkas
+
+- `web/tests/helpers/no-google-credentials.ts` (baru): `isolateFromGoogleCredentials(env, configDir?)` menghapus `GOOGLE_APPLICATION_CREDENTIALS`, mengisi `CLOUDSDK_CONFIG` dengan folder kosong, dan memasang `METADATA_SERVER_DETECTION=none`. `e2eGcloudConfigDir()` memberi folder tetap `kost-web-e2e-no-gcloud` di folder sementara. Urutan baca ADC diperiksa di `google-auth-library` 11.3.4 (`build/src/auth/googleauth.js`): `CLOUDSDK_CONFIG` menggantikan folder bawaan, dan nilai kosong `GOOGLE_APPLICATION_CREDENTIALS` dianggap tidak terpasang.
+- Tempat 1: `web/tests/setup-unit.ts` (baru) sebagai `setupFiles` `unitConfig` di `web/vitest.shared.ts`.
+- `web/tests/emulator/setup.ts` memakai fungsi yang sama, dengan perilaku yang tidak berubah.
+- Tempat 2: `web/playwright.config.ts` memanggil fungsi itu pada `process.env` saat dimuat; worker dan server yang dijalankan test sendiri mewarisinya.
+- Tempat 3: `SERVER_ENV` di `web/e2e/env.ts` memuat `GOOGLE_APPLICATION_CREDENTIALS: ""`, `CLOUDSDK_CONFIG` folder tetap, dan `METADATA_SERVER_DETECTION: "none"` (yang sudah ada).
+- Test penegas: `web/tests/no-google-credentials.test.ts` (1 test) dan `web/e2e/no-google-credentials.spec.ts` (2 test).
+
+### Test `ml-client` dan metadata server tiruan (T50)
+
+`ml-client` mengambil ID token dengan `fetch` langsung ke `KOST_TEST_METADATA_URL` atau ke metadata server, bukan lewat `gcp-metadata`, jadi `METADATA_SERVER_DETECTION` tidak memengaruhinya. Hasil: `tests/ml-client.test.ts` lulus bersama test penegas unit (2 berkas, 62 test) dengan isolasi terpasang, dan test pemanasan emulator lulus di dalam `test:all`.
+
+### Percobaan negatif
+
+Salinan di scratchpad, dikembalikan, SHA-256 sama.
+
+| Percobaan | Perubahan | Hasil |
+| --- | --- | --- |
+| (ee) | `setupFiles` dihapus dari `unitConfig` | gagal: "runs the unit tests without Google credentials (21.4)" (`CLOUDSDK_CONFIG` tidak ada) |
+| (ef) | pemanggilan `isolateFromGoogleCredentials` di `playwright.config.ts` dihapus | gagal: "runs the end-to-end tests without Google credentials (21.4)"; test server tetap lulus |
+| (eg) | `CLOUDSDK_CONFIG` dihapus dari `SERVER_ENV` | gagal: "starts the servers without Google credentials (21.4)"; test worker tetap lulus |
+
+(ef) dan (eg) dijalankan dengan `firebase emulators:exec` dan `npx playwright test e2e/no-google-credentials.spec.ts` pada hasil build gerbang sebelumnya.
+
+### Hasil
+
+- Gerbang di folder kerja (PC, Windows 11, Node.js 24.11.1): `npm run test:all` lulus (unit 38 berkas, 672 test; emulator 31 berkas, 496 test; 195 detik), `npm run test:e2e` lulus (43 test, 86 detik), pytest 130 lulus. Tidak ada crash worker.
+- 21.4 di berkas bukti menjadi `lulus`.
+- Tanpa perintah ke proyek sungguhan dan tanpa deploy.
+
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
 Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.

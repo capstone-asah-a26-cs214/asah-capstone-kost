@@ -11,7 +11,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
   - `dikerjakan spec lain (…)`: kriteria **[layar]** milik spec yang disebut.
 - **Bentuk bukti:** test Vitest atau Playwright ditulis `` `berkas` › "judul" `` (judul `it`, `test`, atau `describe`); pytest `` `berkas` › `nama_test` ``; catatan `` `berkas` › bagian "judul bagian" ``. Butir dipisah titik koma; teks lain di sel adalah penjelasan.
 - **Penjaga:** `web/tests/evidence-map.test.ts` memeriksa bentuk berkas ini dan setiap rujukannya: tiap kriteria muncul tepat sekali, status salah satu dari empat bentuk, kriteria [nyata] yang tertunda di `tasks.md` berstatus `belum diuji`, kriteria [layar] berstatus `dikerjakan spec lain (…)`, dan setiap berkas, judul test, dan judul bagian yang dirujuk ada. Test itu tidak menilai benar atau tidaknya status `lulus`; itu berasal dari hasil run. Bila test yang dirujuk berganti nama atau pindah, berkas ini diperbarui di commit yang sama (`CLAUDE.md` bagian 2).
-- **Catatan kredensial:** sampai task 57, test unit, e2e, dan pytest di PC berjalan dengan `GOOGLE_APPLICATION_CREDENTIALS` terwarisi dari lingkungan User PC; test emulator menghapusnya di `web/tests/emulator/setup.ts`. Sejak task 58 gerbang dijalankan dengan variabel itu dihapus untuk proses itu (catatan uji, "Task 58").
+- **Catatan kredensial:** sampai task 57, test unit, e2e, dan pytest di PC berjalan dengan `GOOGLE_APPLICATION_CREDENTIALS` terwarisi dari lingkungan User PC; test emulator menghapusnya di `web/tests/emulator/setup.ts`. Sejak task 58 gerbang dijalankan dengan variabel itu dihapus untuk proses itu (catatan uji, "Task 58"). Sejak task 61 test unit, proses Playwright, dan server e2e sendiri menghapus variabel itu, memakai folder konfigurasi gcloud kosong, dan tidak mencari metadata server, sehingga Application Default Credentials di folder pengguna tidak terbaca (catatan uji, "Task 61").
 
 ## Requirement 1 — Kerangka repo dan batas server
 
@@ -380,7 +380,7 @@ Nomor baris di tabel task 23 langkah d2 memakai urutan lama: baris "20.2" di san
 | 21.1 | lulus | `web/tests/firebase-config.test.ts` › "defaults to a demo- project in .firebaserc"; `web/tests/firebase-config.test.ts` › "configures the Auth, Firestore, and Storage emulators"; `docs/testing/project-foundation.md` › bagian "Task 58 — `README.md` dan nilai lokal di `.env.example` (22 November 2026)" |
 | 21.2 | lulus | `web/tests/firebase-config.test.ts` › "keeps the emulator ports clear of the kost-web dev port"; `ml/tests/test_startup.py` › `test_default_uvicorn_port_is_not_8080`; `docs/testing/project-foundation.md` › bagian "Task 58 — `README.md` dan nilai lokal di `.env.example` (22 November 2026)" |
 | 21.3 | lulus | `web/tests/firebase-config.test.ts` › "runs only unit tests in npm test"; `web/tests/firebase-config.test.ts` › "starts the three emulators for the demo project in test:emulator"; `web/tests/firebase-config.test.ts` › "runs unit tests, then emulator tests, and stops at the first failure in test:all" |
-| 21.4 | lulus sebagian (hanya test emulator yang menegaskan tidak ada kredensial Google; test unit, e2e, dan pytest belum menegaskannya, dan sampai task 57 mewarisi `GOOGLE_APPLICATION_CREDENTIALS` dari lingkungan PC) | `web/tests/emulator/firebase-admin.test.ts` › "runs without Google credentials (21.4)"; `web/tests/emulator/firebase-admin.test.ts` › "creates an account, sets a claim, and reads it back"; `ml/tests/test_health.py` › `test_does_not_call_gemini` |
+| 21.4 | lulus | `web/tests/no-google-credentials.test.ts` › "runs the unit tests without Google credentials (21.4)"; `web/e2e/no-google-credentials.spec.ts` › "runs the end-to-end tests without Google credentials (21.4)"; `web/e2e/no-google-credentials.spec.ts` › "starts the servers without Google credentials (21.4)"; `ml/tests/test_requirements.py` › `test_no_forbidden_packages`; `web/tests/emulator/firebase-admin.test.ts` › "runs without Google credentials (21.4)"; `web/tests/emulator/firebase-admin.test.ts` › "creates an account, sets a claim, and reads it back"; `ml/tests/test_health.py` › `test_does_not_call_gemini` |
 | 21.5 | lulus | `web/e2e/room-page.spec.ts` › "shows the room, its price, and its photo without sideways scrolling"; `web/e2e/room-page.spec.ts` › "an unknown path gets the same page with status 404" |
 | 21.6 | lulus | `docs/testing/project-foundation.md` › bagian "Task 58 — `README.md` dan nilai lokal di `.env.example` (22 November 2026)" |
 | 21.7 | lulus | Berkas ini; `web/tests/evidence-map.test.ts` › "maps every criterion exactly once" |
@@ -409,8 +409,8 @@ Semua dibuktikan task 23 pada 19 November 2026, di proyek sungguhan dengan perse
 
 | Status | Jumlah kriteria |
 | --- | --- |
-| lulus | 231 |
-| lulus sebagian | 15 |
+| lulus | 232 |
+| lulus sebagian | 14 |
 | belum diuji | 13 |
 | dikerjakan spec lain | 19 |
 | Jumlah | 278 |

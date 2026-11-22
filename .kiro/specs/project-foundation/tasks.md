@@ -846,6 +846,20 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 59 di `docs/testing/project-foundation.md`.
   - _Requirements: 21.7_
 
+- [x] **61. Test tanpa kredensial Google**
+  - Test unit, proses Playwright beserta worker-nya, dan server standalone e2e tidak bisa menemukan kredensial Google di mesin yang menjalankannya, termasuk Application Default Credentials di folder pengguna. Test emulator dan pytest sudah begitu sebelumnya.
+  - Gerbang dijalankan lebih dulu dalam keadaan sekarang, dan perbedaannya dari hasil task 59 dicatat sebelum isolasi dipasang.
+  - Rincian: **[turunan]** T65 di `design.md`. Diminta pemilik repo, 22 November 2026, setelah PC masuk gcloud dengan akun pemilik proyek dan ADC `authorized_user` dibuat; test tidak boleh memakai ADC itu. Percobaan negatif menghapus isolasi di salah satu dari tiga tempat.
+  - Hasil 22 November 2026 (PC, Windows 11, Node.js 24.11.1, Python 3.12.10 di `ml/.venv`):
+    - gerbang awal tanpa perubahan: unit 671, emulator 496, e2e 41, pytest 130, sama dengan task 59, tanpa pesan kredensial baru;
+    - `web/tests/helpers/no-google-credentials.ts`, `web/tests/setup-unit.ts`, `web/tests/no-google-credentials.test.ts`, `web/e2e/no-google-credentials.spec.ts`; `web/vitest.shared.ts`, `web/playwright.config.ts`, `web/e2e/env.ts`, dan `web/tests/emulator/setup.ts` diubah;
+    - test `ml-client` dengan metadata server tiruan (T50) tetap lulus;
+    - percobaan negatif (ee), (ef), dan (eg) gagal sesuai harapan;
+    - `npm run test:all` lulus (unit 672, emulator 496); `npm run test:e2e` lulus (43 test); pytest: 130 test lulus;
+    - 21.4 di berkas bukti menjadi `lulus`;
+    - catatan task 61 di `docs/testing/project-foundation.md`.
+  - _Requirements: 21.4_
+
 ## Cakupan requirement
 
 | Requirement | Task |
@@ -870,7 +884,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 | 18 Metadata halaman kamar dan tautan publik | 14, 18, 19, 20, 21 |
 | 19 Dasar `kost-ml` | 52, 53, 55 |
 | 20 Container dan dasar deploy | 22, 23, 54, 56 |
-| 21 Lingkungan lokal dan perintah uji | 2, 3, 8, 9, 20, 24, 50, 58, 59; tambahan 20 November 2026 (21.9) |
+| 21 Lingkungan lokal dan perintah uji | 2, 3, 8, 9, 20, 24, 50, 58, 59, 61; tambahan 20 November 2026 (21.9) |
 | 22 Uji nyata setelah kerangka | 21, 23 |
 
 ## Kriteria yang tidak dikerjakan spec ini
