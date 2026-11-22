@@ -72,6 +72,9 @@ Aturan tambahan:
   test, kembalikan dari salinan itu, lalu pastikan isinya sama persis dengan
   sebelum diubah. Jangan memakai `git checkout --` atau `git stash` untuk ini,
   karena keduanya bisa membuang perubahan yang belum di-commit.
+- Jangan mengubah working tree selama `npm run test:all` untuk sebuah commit
+  masih berjalan. Catatan dan draf ditulis di scratchpad dulu, lalu dipindah
+  setelah run selesai. (Atas izin pemilik repo, 22 November 2026.)
 - `docs/STATUS.md` paling banyak sekitar 80 baris, dengan bagian ringkasan,
   stack, status spec, langkah berikutnya, keputusan terbuka, dan "Belum siap".
   Setiap sesi hanya memperbarui bagian yang berubah, bukan menambah bagian
