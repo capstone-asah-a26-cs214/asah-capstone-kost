@@ -60,3 +60,41 @@ Catatan:
 - **Dokumen lama di emulator** tetap terbaca di bentuk publik, karena `toPublicFacilities` membaca teks bebas sebagai fasilitas lainnya. Test emulatornya ada di task 2.
 - **`roomStateSchema`** kini menolak dokumen lama (teks bebas dan tanpa `otherFacilities`), sehingga `updateRoom` ke dokumen itu gagal `VALIDATION_ERROR` sampai dimigrasi, sesuai design "Dampak ke data yang sudah ada".
 - **Daftar fasilitas baku** masih **[asumsi]**, menunggu konfirmasi UMKM lewat Bondan.
+
+## Task 2 — Fasilitas di repository dan data contoh (23 November 2026)
+
+**PERUBAHAN BENTUK DOKUMEN**, hanya di emulator dan test.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 2-1 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 2-2 | `npm run test:all`, run pertama | Lulus | Gagal: unit 764 lulus; emulator 1 gagal dari 521, `tests/emulator/rooms-facilities.test.ts` › "reads a document without facilities, or with a broken list, as empty". Penyebabnya di test: dokumen lama ditulis dengan `facilities: undefined`, yang ditolak Firestore ("Cannot use \"undefined\" as a Firestore value"). Test diperbaiki supaya field itu tidak ditulis; kode aplikasi tidak berubah. | Gagal, diperbaiki |
+| 2-3 | `npm run test:all`, diulang | Lulus | Unit: 44 berkas, 764 test lulus. Emulator: 32 berkas, 521 test lulus. | Lulus |
+| 2-4 | `npm run test:e2e` | Lulus | 81 test lulus, termasuk 4 test baru di `e2e/room-facilities.spec.ts`. | Lulus |
+| 2-5 | Percobaan negatif (rm-b): teks lama yang bukan kunci tidak lagi dibaca sebagai fasilitas lainnya di `toAdminFacilities` | Gagal | `tests/emulator/rooms-facilities.test.ts`: 4 dari 9 gagal: "reads in the public shape as text, without error", "reads in the manager's shape with its texts as other facilities", "reads a document that mixes keys and texts", "drops the text AC from both shapes, whatever hasAc says (K11)". Berkas dikembalikan, SHA-256 sama. | Lulus |
+
+Berkas:
+
+- `web/lib/schemas/facilities.ts`: `toAdminFacilities` (kunci baku dan fasilitas lainnya untuk form, dengan pembacaan dokumen lama dan tanpa "AC"); `toPublicFacilities` kini dibangun di atasnya.
+- `web/lib/server/rooms.ts`: `AdminRoom` berisi `facilities: FacilityKey[]` dan `otherFacilities: string[]`.
+- Test:
+  - `web/tests/emulator/rooms-facilities.test.ts` (baru), dengan dokumen lama ditulis langsung ke emulator:
+    - dokumen baru tersimpan sebagai kunci dalam urutan daftar dan teks lain yang dirapikan;
+    - "AC" di fasilitas lainnya ditolak tanpa tulisan;
+    - dokumen lama terbaca di bentuk publik dan pengelola, termasuk campuran kunci dan teks, tanpa fasilitas, dan daftar rusak;
+    - "AC" dibuang dari kedua bentuk;
+    - `updateRoom` ke dokumen lama ditolak `VALIDATION_ERROR` pada `facilities` dan `otherFacilities`, tanpa perubahan;
+    - dokumen lama bisa dipindah ke bentuk baru lewat `updateRoom`, seperti skrip migrasi.
+  - `web/tests/facilities.test.ts`: `toAdminFacilities`.
+  - `web/tests/emulator/rooms-admin.test.ts`: daftar field bentuk pengelola memuat `otherFacilities`. `web/tests/room-summary.test.ts`: fixture.
+  - `web/e2e/room-facilities.spec.ts` (baru), 360 px:
+    - kamar baru menampilkan label lalu fasilitas lainnya, dan AC satu kali;
+    - dokumen lama dengan "AC" dan " ac " menampilkan "Kasur, Rak sepatu" dengan AC "Ada", tepat satu kata AC di halaman;
+    - dokumen lama dengan "AC" tetapi tanpa AC menampilkan "Tidak ada";
+    - deskripsi pratinjau tautan menyebut AC satu kali;
+    - tanpa gulir mendatar.
+
+Catatan:
+
+- `data/simulated/sample-room.json`, `seed-sample-room.ts`, dan `seedRoom` sudah ke bentuk baru di task 1. `tests/sample-room.test.ts`, `tests/emulator/seed-sample-room.test.ts`, dan `e2e/sample-room.spec.ts` lulus dengan bentuk itu. Skrip `seed-sample-room.ts` sendiri tidak perlu diubah, karena isi kamar diambil dari berkas contoh dan diperiksa `roomCreateSchema`.
+- Tampilan publik di katalog (kartu) diuji di spec `public-catalog`; di spec ini halaman kamar minimal spec 1 yang diuji.

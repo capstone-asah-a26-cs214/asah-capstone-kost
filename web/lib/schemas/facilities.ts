@@ -49,6 +49,26 @@ export function inStandardOrder(keys: readonly FacilityKey[]): FacilityKey[] {
   return FACILITY_KEYS.filter((key) => keys.includes(key));
 }
 
+// The facilities of a room as the manager's form shows them: the standard
+// keys, and the other facilities. [turunan] K9: a document from before the
+// change reads without error; its texts that are not keys count as other
+// facilities, and "AC" is dropped as in the public shape (K11), since the
+// form shows air conditioning from `hasAc`.
+export function toAdminFacilities(
+  facilities: unknown,
+  otherFacilities: unknown,
+): { facilities: FacilityKey[]; otherFacilities: string[] } {
+  const stored = Array.isArray(facilities) ? facilities : [];
+  const oldTexts = stored.filter((value): value is string => typeof value === "string" && !isFacilityKey(value));
+  const others = Array.isArray(otherFacilities)
+    ? otherFacilities.filter((value): value is string => typeof value === "string")
+    : [];
+  return {
+    facilities: inStandardOrder(stored.filter(isFacilityKey)),
+    otherFacilities: [...oldTexts, ...others].map((text) => text.trim()).filter((text) => text && !isAirConditioningText(text)),
+  };
+}
+
 // The public facilities of a room (R11.4, KP6): the labels of its standard
 // keys in the order of the list, then its other facilities in their stored
 // order. Never a raw key, and never "AC" (R11.9): air conditioning comes only
@@ -59,12 +79,6 @@ export function inStandardOrder(keys: readonly FacilityKey[]): FacilityKey[] {
 // not a key counts as another facility, after the labels; a missing or broken
 // list counts as empty.
 export function toPublicFacilities(facilities: unknown, otherFacilities: unknown): string[] {
-  const stored = Array.isArray(facilities) ? facilities : [];
-  const keys = inStandardOrder(stored.filter(isFacilityKey));
-  const oldTexts = stored.filter((value): value is string => typeof value === "string" && !isFacilityKey(value));
-  const others = Array.isArray(otherFacilities)
-    ? otherFacilities.filter((value): value is string => typeof value === "string")
-    : [];
-  const texts = [...oldTexts, ...others].map((text) => text.trim()).filter((text) => text && !isAirConditioningText(text));
-  return [...keys.map(facilityLabel), ...texts];
+  const read = toAdminFacilities(facilities, otherFacilities);
+  return [...read.facilities.map(facilityLabel), ...read.otherFacilities];
 }

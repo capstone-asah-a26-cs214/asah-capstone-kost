@@ -13,6 +13,7 @@ function room(code: string, overrides: Partial<AdminRoom> = {}): AdminRoom {
     roomType: "Standar",
     monthlyPrice: 700_000,
     facilities: [],
+    otherFacilities: [],
     houseLocation: "front",
     hasAc: false,
     status: "unconfirmed",

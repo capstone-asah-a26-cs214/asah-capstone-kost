@@ -1,7 +1,7 @@
 import "server-only";
 
 import { toFieldErrors } from "@/lib/schemas/errors";
-import { toPublicFacilities } from "@/lib/schemas/facilities";
+import { type FacilityKey, toAdminFacilities, toPublicFacilities } from "@/lib/schemas/facilities";
 import { MAX_PHOTOS_PER_ROOM, photoEntrySchema } from "@/lib/schemas/photo";
 import {
   type HouseLocation,
@@ -346,7 +346,10 @@ export type AdminRoom = {
   name: string | null;
   roomType: string;
   monthlyPrice: number | null;
-  facilities: string[];
+  // Standard keys and other facilities, for the boxes and rows of the form
+  // (room-management design, "Bentuk pengelola").
+  facilities: FacilityKey[];
+  otherFacilities: string[];
   houseLocation: HouseLocation;
   hasAc: boolean;
   status: RoomStatus;
@@ -366,7 +369,8 @@ function toAdminRoom(code: string, data: RoomData): AdminRoom {
     name: (data.name as string | null | undefined) ?? null,
     roomType: data.roomType as string,
     monthlyPrice: (data.monthlyPrice as number | null | undefined) ?? null,
-    facilities: Array.isArray(data.facilities) ? [...(data.facilities as string[])] : [],
+    // Documents from before the change read too (room-management K9).
+    ...toAdminFacilities(data.facilities, data.otherFacilities),
     houseLocation: data.houseLocation as HouseLocation,
     hasAc: data.hasAc === true,
     status: data.status as RoomStatus,

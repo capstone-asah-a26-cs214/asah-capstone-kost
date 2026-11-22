@@ -70,6 +70,7 @@ const ADMIN_FIELDS = [
   "isActive",
   "monthlyPrice",
   "name",
+  "otherFacilities",
   "photos",
   "roomType",
   "status",

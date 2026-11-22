@@ -40,7 +40,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Bukti: `web/tests/facilities.test.ts` dan `web/tests/room-schema.test.ts` untuk kunci di luar daftar, kunci ganda, lainnya kosong, lebih dari 10, teks "AC" ditolak, urutan publik, dokumen lama, dan "AC" tidak pernah ada di hasil `toPublicFacilities` (termasuk "ac" dan " AC "); `web/tests/ml-client.test.ts`: `toMlRoom` mengirim AC hanya sebagai `has_ac`, tidak di `facilities` (R11.9).
   - _Requirements: R11.1, R11.3, R11.4, R11.5, R11.8, R11.9_
 
-- [ ] **2. Fasilitas di repository dan data contoh** **[mandiri]** **PERUBAHAN BENTUK DOKUMEN**
+- [x] **2. Fasilitas di repository dan data contoh** **[mandiri]** **PERUBAHAN BENTUK DOKUMEN**
+  - Selesai 23 November 2026. Data contoh dan `seedRoom` sudah diubah di task 1.
   - `web/lib/server/rooms.ts`: bentuk publik memakai `toPublicFacilities`; bentuk pengelola memuat `facilities` dan `otherFacilities`, dengan pembacaan dokumen lama.
   - `data/simulated/sample-room.json`, `web/scripts/seed-sample-room.ts`, dan `seedRoom` di `web/e2e/helpers.ts` ke bentuk baru, tetap berlabel data simulasi.
   - Bukti: test emulator untuk dokumen lama yang tetap terbaca di bentuk publik dan pengelola tanpa error, `updateRoom` ke dokumen lama yang ditolak `VALIDATION_ERROR` pada fasilitas, dan dokumen baru yang tersimpan sebagai kunci dan lainnya; `web/tests/sample-room.test.ts` dan `web/e2e/sample-room.spec.ts` lulus dengan bentuk baru.

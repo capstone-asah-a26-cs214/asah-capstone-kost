@@ -7,6 +7,7 @@ import {
   facilityLabel,
   inStandardOrder,
   isAirConditioningText,
+  toAdminFacilities,
   toPublicFacilities,
 } from "@/lib/schemas/facilities";
 import { webRoot } from "./helpers/repo-files";
@@ -56,6 +57,26 @@ describe("isAirConditioningText (K11)", () => {
 
   it.each(["", "A C", "ACC", "AC portabel", "Jacket", "Rak"])("does not count %j", (text) => {
     expect(isAirConditioningText(text)).toBe(false);
+  });
+});
+
+describe("toAdminFacilities (task 2, K9)", () => {
+  it("gives keys in the order of the list and the other facilities as stored", () => {
+    expect(toAdminFacilities(["wifi", "bed"], ["Rak buku"])).toEqual({
+      facilities: ["bed", "wifi"],
+      otherFacilities: ["Rak buku"],
+    });
+  });
+
+  it("reads the texts of an old document as other facilities, without AC", () => {
+    expect(toAdminFacilities(["Kasur", "desk", "AC", "Rak sepatu"], undefined)).toEqual({
+      facilities: ["desk"],
+      otherFacilities: ["Kasur", "Rak sepatu"],
+    });
+  });
+
+  it("does not fail on a broken document", () => {
+    expect(toAdminFacilities(null, "Rak")).toEqual({ facilities: [], otherFacilities: [] });
   });
 });
 
