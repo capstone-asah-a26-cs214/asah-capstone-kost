@@ -3189,6 +3189,7 @@ sebelum aturan ini.
 | 22 November 2026, 10.13 | perbaikan test chat-quota (dengan kode task 46 di working tree) | lulus | tidak | — |
 | 22 November 2026, 10.22 | T54 (dengan kode task 46 di working tree) | lulus | tidak | — |
 | 22 November 2026, 10.29 | T53 (dengan kode task 46 di working tree) | lulus | tidak | — |
+| 22 November 2026, 11.04 | 46, percobaan 2 | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -3326,6 +3327,77 @@ setelah tiap percobaan; SHA-256 sebelum dan sesudah sama (`4a8d1ff9…f106`).
 `npm run test:all` lulus dalam 2,8 menit: unit 31 berkas, 527 test;
 emulator 29 berkas, 458 test. Crash worker 0xC0000409 tidak muncul.
 `npx tsc --noEmit` dan `npx eslint` bersih.
+
+## Task 46 — Modul `ml-client` (21 dan 22 November 2026)
+
+PC, Node.js 24.11.1, npm 11.6.2, emulator `demo-kost-umik-susi`. Kode ditulis
+21 November 2026; run `test:all` pertama gagal di chat-quota (lihat
+"Penyelidikan kegagalan chat-quota"), jadi kode menunggu di working tree
+sampai perbaikan test itu, T54, dan T53 di-commit.
+
+### Berkas
+
+- `web/lib/server/ml-client.ts`: `askKostMl` (`POST /chat`, kontrak 4.4),
+  `warmKostMl` (`GET /health`), `fallbackReply`, `toMlRoom`, dan ID token
+  dari metadata server ([turunan] T50, diterima 22 November 2026).
+- `web/lib/server/deadline.ts`: `testOverridesAllowed`, penjaga bersama
+  untuk skala batas waktu (T32) dan alamat metadata pengganti di test.
+- Modul ini belum dipakai route; route dirangkai di task 47 dan 48.
+
+### Test
+
+`tests/ml-client.test.ts` (61 test), dengan `kost-ml` dan metadata server
+tiruan `node:http` di `127.0.0.1`:
+
+- kost-ml yang bekerja: body sesuai kontrak; fakta kamar `snake_case` dari
+  daftar izin, field baru di objek kamar tidak ikut; `history` hanya `role`
+  dan `content`; kode kamar yang tidak dikirim dibuang dari `room_codes`;
+  jawaban cadangan `kost-ml` diteruskan dengan `suggest_contact`; field
+  tambahan dibuang;
+- gangguan: tidak terjangkau, status 401, 403, 404, 422, 500, 502, 503, 504,
+  dan 302, bentuk jawaban asing, terlalu lambat (cadangan tepat di batas
+  waktu), body yang berhenti di tengah, dan `ML_BASE_URL` kosong tanpa
+  sambungan sama sekali;
+- ID token: http tanpa token; https dengan token dan audience origin tanpa
+  path; token dipakai ulang sampai lima menit sebelum `exp`; token tanpa
+  `exp` tidak disimpan; panggilan bersamaan berbagi satu permintaan token;
+  metadata server tak terjangkau atau lambat memberi cadangan tanpa
+  memanggil `kost-ml`; token yang gagal tidak disimpan;
+- alamat metadata hanya bisa diganti dengan `NODE_ENV` `test` dan variabel
+  emulator;
+- token, pesan, dan isi jawaban tidak masuk log maupun hasil;
+- batas waktu: bawaan `kost-web` lebih panjang daripada bawaan `kost-ml`
+  untuk Gemini; batas metadata jauh di dalam batas bawaan;
+- `warmKostMl`: memanggil `GET /health`, tidak pernah melempar, berhenti di
+  `WARMUP_TIMEOUT_MS`, dan membawa token untuk https.
+
+### Percobaan negatif
+
+Dijalankan 21 November 2026. Salinan `lib/server/ml-client.ts` di
+`scratchpad\trial-46\`; dikembalikan setelah tiap percobaan; SHA-256 sebelum
+dan sesudah sama (`8a739902…737b`), dan sama dengan berkas yang di-commit.
+
+| | Perubahan | Test gagal (dari 61) |
+| --- | --- | --- |
+| (aj) | token juga diminta untuk http | 2 |
+| (ak) | audience URL lengkap, bukan origin | 1 |
+| (al) | token tidak pernah dipakai ulang | 1 |
+| (am) | token yang gagal diambil: `kost-ml` tetap dipanggil tanpa token | 7 |
+| (an) | alamat metadata pengganti tanpa penjaga | 5 |
+| (ao) | `room_codes` tidak disaring | 1 |
+
+### Hasil
+
+- 21 November 2026, 23.54: `test:all` gagal di dua test
+  `tests/emulator/chat-quota.test.ts` (409 saat membersihkan emulator),
+  bukan di kode task 46.
+- 22 November 2026, 11.04: `npm run test:all` lulus dalam 3,8 menit: unit 32
+  berkas, 602 test; emulator 29 berkas, 462 test. Crash worker 0xC0000409
+  tidak muncul. Saat bagian emulator berjalan, `app/api/chat/route.ts` dan
+  `tests/chat-validation.test.ts` task 47 mulai ditulis; bagian unit sudah
+  selesai sebelumnya, dan tidak ada test emulator yang mengimpor route itu,
+  jadi run ini menguji isi commit task 46. `npx tsc --noEmit` dan
+  `npx eslint` bersih.
 
 ## Penyelidikan kegagalan chat-quota (22 November 2026)
 

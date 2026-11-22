@@ -19,14 +19,19 @@ const EMULATOR_HOST_VARIABLES = [
   "FIREBASE_STORAGE_EMULATOR_HOST",
 ] as const;
 
-export function effectiveTimeoutMs(
-  productionMs: number,
-  env: Readonly<Record<string, string | undefined>> = process.env,
-): number {
+type Env = Readonly<Record<string, string | undefined>>;
+
+// The guard for every test-only override: NODE_ENV is "test" and an emulator
+// host variable is set. Shared with the metadata address of ml-client.ts
+// ([turunan] T50).
+export function testOverridesAllowed(env: Env = process.env): boolean {
+  return env.NODE_ENV === "test" && EMULATOR_HOST_VARIABLES.some((name) => env[name]);
+}
+
+export function effectiveTimeoutMs(productionMs: number, env: Env = process.env): number {
   const raw = env[TEST_DEADLINE_SCALE_ENV];
   if (raw === undefined || raw === "") return productionMs;
-  if (env.NODE_ENV !== "test") return productionMs;
-  if (!EMULATOR_HOST_VARIABLES.some((name) => env[name])) return productionMs;
+  if (!testOverridesAllowed(env)) return productionMs;
   const scale = Number(raw);
   // A typo in a test must show, not fall back to the long deadline quietly.
   if (!Number.isFinite(scale) || scale <= 0) {

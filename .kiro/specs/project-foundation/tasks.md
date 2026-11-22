@@ -666,9 +666,15 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 45 di `docs/testing/project-foundation.md`.
   - _Requirements: 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 13.10, 13.11, 13.12, 13.15, 13.17_
 
-- [ ] **46. Modul `ml-client`**
+- [x] **46. Modul `ml-client`**
   - Memanggil `kost-ml` dengan batas waktu dari `ML_TIMEOUT_SECONDS` (bawaan 15 detik **[turunan]**); menyertakan ID token dengan audience URL `kost-ml` hanya bila `ML_BASE_URL` memakai HTTPS; memetakan fakta kamar ke `snake_case` sesuai kontrak 4.4; `ML_BASE_URL` kosong langsung menjadi jawaban cadangan tanpa sambungan jaringan.
   - Test dengan server `kost-ml` tiruan: tidak terjangkau, menolak, lambat, jawaban bukan 2xx, jawaban 2xx dengan bentuk asing; ada atau tidaknya header `Authorization`; pemetaan field; nilai bawaan `kost-web` lebih panjang daripada nilai bawaan `kost-ml` (konstanta `kost-ml` diperiksa di task 50).
+  - Hasil 22 November 2026 (PC, Node.js 24.11.1):
+    - `lib/server/ml-client.ts` (`askKostMl`, `warmKostMl`, `fallbackReply`, `toMlRoom`, ID token dari metadata server); `testOverridesAllowed` di `lib/server/deadline.ts`; rincian T50, diterima 22 November 2026;
+    - `tests/ml-client.test.ts` (61 test) dengan `kost-ml` dan metadata server tiruan;
+    - percobaan negatif (aj) sampai (ao) gagal sesuai harapan;
+    - run pertama (21 November) gagal di test chat-quota, bukan di kode ini; sesudah perbaikan test itu, `npm run test:all` lulus dalam 3,8 menit: unit 32 berkas, 602 test; emulator 29 berkas, 462 test; crash worker tidak muncul;
+    - catatan task 46 di `docs/testing/project-foundation.md`.
   - _Requirements: 14.4, 14.5, 14.6, 14.7, 14.8, 14.16_
 
 - [ ] **47. `POST /api/chat`: rangkaian penuh**

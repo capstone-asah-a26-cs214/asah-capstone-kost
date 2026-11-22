@@ -1,0 +1,327 @@
+import "server-only";
+
+import { z } from "zod";
+import type { ChatHistoryEntry } from "@/lib/schemas/chat";
+import { getConfig } from "./config";
+import { effectiveTimeoutMs, testOverridesAllowed } from "./deadline";
+import type { PublicRoom } from "./rooms";
+
+// The only module that calls kost-ml (requirement 14, docs/api-contract.md
+// section 4, design.md "Hubungan kost-web ke kost-ml"). Imported only by
+// POST /api/chat and POST /api/chat/warmup (14.9, task 49).
+//
+// - ML_BASE_URL empty: the fallback answer, with no network connection at
+//   all (14.5).
+// - ML_BASE_URL with https: an ID token for the service account of the
+//   Cloud Run service, from the metadata server, with the origin of
+//   ML_BASE_URL as audience (14.6). No package, no key file, no shared token.
+// - ML_BASE_URL with http (local): no token is asked for or sent (14.6).
+// - One deadline of ML_TIMEOUT_SECONDS covers the token, the call, and
+//   reading the answer (14.4, 14.16).
+// - kost-ml out of reach, refusing, too slow, or answering anything but a 2xx
+//   of the known shape: the fallback answer (14.4).
+// Tokens, the Authorization header, the message, and answer bodies never go
+// into a log or an error message; the log only names the kind of failure.
+
+export type MlSettings = { baseUrl: string | null; timeoutMs: number };
+
+export function mlSettings(): MlSettings {
+  const config = getConfig();
+  return { baseUrl: config.mlBaseUrl, timeoutMs: config.mlTimeoutSeconds * 1000 };
+}
+
+// ---------------------------------------------------------------------------
+// ID token from the metadata server ([turunan] T50)
+
+export const METADATA_IDENTITY_URL =
+  "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity";
+export const TEST_METADATA_URL_ENV = "KOST_TEST_METADATA_URL";
+// Short, and always inside the deadline of the whole call.
+export const METADATA_TIMEOUT_MS = 2_000;
+// A cached token is used until this long before its exp.
+export const TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000;
+
+// The metadata address. Tests may point it at a stand-in, with the same
+// guard as the deadline scale (T32): only while NODE_ENV is "test" and an
+// emulator variable is set. Anywhere else the override is ignored.
+export function metadataIdentityUrl(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string {
+  const override = env[TEST_METADATA_URL_ENV];
+  if (override && testOverridesAllowed(env)) return override;
+  return METADATA_IDENTITY_URL;
+}
+
+type CachedToken = { audience: string; token: string; refreshAt: number };
+let cachedToken: CachedToken | null = null;
+let pendingToken: { audience: string; promise: Promise<string> } | null = null;
+
+// For tests: forget the cached token.
+export function resetTokenCache(): void {
+  cachedToken = null;
+  pendingToken = null;
+}
+
+// The exp claim of a JWT in milliseconds, or null when it cannot be read.
+// The signature is not checked: the token comes from the metadata server and
+// is only passed on.
+function expiryOf(token: string): number | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const payload: unknown = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    const exp = (payload as { exp?: unknown }).exp;
+    return typeof exp === "number" && Number.isFinite(exp) && exp > 0 ? exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+class MlCallError extends Error {
+  readonly kind: string;
+  constructor(kind: string) {
+    super(`kost-ml call failed (${kind}).`);
+    this.name = "MlCallError";
+    this.kind = kind;
+  }
+}
+
+async function fetchToken(audience: string, signal: AbortSignal): Promise<string> {
+  const url = new URL(metadataIdentityUrl());
+  url.searchParams.set("audience", audience);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      headers: { "Metadata-Flavor": "Google" },
+      signal: AbortSignal.any([signal, AbortSignal.timeout(effectiveTimeoutMs(METADATA_TIMEOUT_MS))]),
+      redirect: "error",
+    });
+  } catch {
+    throw new MlCallError("token");
+  }
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new MlCallError("token");
+  }
+  let token: string;
+  try {
+    token = (await response.text()).trim();
+  } catch {
+    throw new MlCallError("token");
+  }
+  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/.test(token)) throw new MlCallError("token");
+  return token;
+}
+
+async function idToken(audience: string, signal: AbortSignal): Promise<string> {
+  const now = Date.now();
+  if (cachedToken && cachedToken.audience === audience && now < cachedToken.refreshAt) {
+    return cachedToken.token;
+  }
+  if (!pendingToken || pendingToken.audience !== audience) {
+    const promise = fetchToken(audience, signal).then(
+      (token) => {
+        const exp = expiryOf(token);
+        cachedToken = exp === null ? null : { audience, token, refreshAt: exp - TOKEN_REFRESH_MARGIN_MS };
+        return token;
+      },
+    );
+    const entry = { audience, promise };
+    pendingToken = entry;
+    promise.then(
+      () => {
+        if (pendingToken === entry) pendingToken = null;
+      },
+      () => {
+        if (pendingToken === entry) pendingToken = null;
+      },
+    );
+  }
+  return pendingToken.promise;
+}
+
+// Headers for a call to kost-ml: a token only when the base URL uses https.
+async function authHeaders(baseUrl: string, signal: AbortSignal): Promise<Record<string, string>> {
+  const url = new URL(baseUrl);
+  if (url.protocol !== "https:") return {};
+  return { Authorization: `Bearer ${await idToken(url.origin, signal)}` };
+}
+
+// ---------------------------------------------------------------------------
+// POST /chat (contract 4.4)
+
+export const FALLBACK_REASONS = [
+  "no_data",
+  "low_confidence",
+  "out_of_scope",
+  "timeout",
+  "quota_exhausted",
+  "provider_error",
+  "ml_unavailable",
+] as const;
+export type FallbackReason = (typeof FALLBACK_REASONS)[number];
+export const REPLY_TYPES = ["answer", "clarification", "fallback"] as const;
+
+// The data of a 200 from POST /api/chat (contract 2.2).
+export type ChatReply = {
+  reply: string;
+  reply_type: (typeof REPLY_TYPES)[number];
+  fallback_reason: FallbackReason | null;
+  intent: string | null;
+  room_codes: string[];
+  suggest_contact: boolean;
+};
+
+export const FALLBACK_REPLY_TEXT =
+  "Maaf, chatbot sedang tidak bisa menjawab. Silakan tanyakan langsung ke pengelola lewat tombol WhatsApp.";
+
+// The fallback answer of kost-web itself (13.13, 14.4, 14.5).
+export function fallbackReply(reason: "ml_unavailable" | "no_data"): ChatReply {
+  return {
+    reply: FALLBACK_REPLY_TEXT,
+    reply_type: "fallback",
+    fallback_reason: reason,
+    intent: null,
+    room_codes: [],
+    suggest_contact: true,
+  };
+}
+
+// Room facts as kost-ml receives them (contract 4.4, 14.7), built from an
+// allow list so a new field of the public shape is not sent by accident.
+export type MlRoom = {
+  code: string;
+  name: string | null;
+  room_type: string;
+  monthly_price: number | null;
+  facilities: string[];
+  house_location: PublicRoom["houseLocation"];
+  has_ac: boolean;
+  status: PublicRoom["status"];
+  status_updated_at: string | null;
+  is_status_simulated: boolean;
+};
+
+export function toMlRoom(room: PublicRoom): MlRoom {
+  return {
+    code: room.code,
+    name: room.name,
+    room_type: room.roomType,
+    monthly_price: room.monthlyPrice,
+    facilities: [...room.facilities],
+    house_location: room.houseLocation,
+    has_ac: room.hasAc,
+    status: room.status,
+    status_updated_at: room.statusUpdatedAt,
+    is_status_simulated: room.isStatusSimulated,
+  };
+}
+
+export type MlSite = { name: string; address: string };
+
+export type MlChatInput = {
+  message: string;
+  history: readonly ChatHistoryEntry[];
+  rooms: readonly PublicRoom[];
+  site: MlSite;
+};
+
+// The answer of kost-ml POST /chat (contract 4.4). Fields beyond these are
+// allowed and dropped; the ones listed must have the right type
+// ([turunan] T50).
+const mlChatAnswerSchema = z.object({
+  reply: z.string().min(1),
+  reply_type: z.enum(REPLY_TYPES),
+  fallback_reason: z.enum(FALLBACK_REASONS).exclude(["ml_unavailable"]).nullable(),
+  intent: z.string(),
+  confidence: z.number().min(0).max(1).nullable(),
+  is_confident: z.boolean(),
+  room_codes: z.array(z.string()),
+  generated_by: z.enum(["generative", "static_faq"]),
+  model: z.string().nullable(),
+});
+
+function logFailure(kind: string): void {
+  console.error(`kost-ml call failed (${kind}).`);
+}
+
+function kindOf(error: unknown, signal: AbortSignal): string {
+  if (error instanceof MlCallError) return error.kind;
+  if (signal.aborted) return "timeout";
+  return "unreachable";
+}
+
+export async function askKostMl(input: MlChatInput, settings: MlSettings = mlSettings()): Promise<ChatReply> {
+  if (!settings.baseUrl) return fallbackReply("ml_unavailable");
+  const signal = AbortSignal.timeout(effectiveTimeoutMs(settings.timeoutMs));
+  const rooms = input.rooms.map(toMlRoom);
+  const sentCodes = new Set(rooms.map((room) => room.code));
+  const body = JSON.stringify({
+    message: input.message,
+    history: input.history.map(({ role, content }) => ({ role, content })),
+    rooms,
+    site: { name: input.site.name, address: input.site.address },
+  });
+  try {
+    const headers = await authHeaders(settings.baseUrl, signal);
+    let response: Response;
+    try {
+      response = await fetch(`${settings.baseUrl}/chat`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json; charset=utf-8" },
+        body,
+        signal,
+        redirect: "error",
+      });
+    } catch {
+      throw new MlCallError(signal.aborted ? "timeout" : "unreachable");
+    }
+    if (response.status < 200 || response.status > 299) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new MlCallError("status");
+    }
+    let value: unknown;
+    try {
+      value = JSON.parse(await response.text());
+    } catch {
+      throw new MlCallError(signal.aborted ? "timeout" : "shape");
+    }
+    const parsed = mlChatAnswerSchema.safeParse(value);
+    if (!parsed.success) throw new MlCallError("shape");
+    const answer = parsed.data;
+    if ((answer.reply_type === "fallback") !== (answer.fallback_reason !== null)) {
+      throw new MlCallError("shape");
+    }
+    return {
+      reply: answer.reply,
+      reply_type: answer.reply_type,
+      fallback_reason: answer.fallback_reason,
+      intent: answer.intent,
+      room_codes: answer.room_codes.filter((code) => sentCodes.has(code)),
+      suggest_contact: answer.reply_type === "fallback",
+    };
+  } catch (error) {
+    logFailure(kindOf(error, signal));
+    return fallbackReply("ml_unavailable");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Warm-up (14.1 to 14.3)
+
+// [turunan] T52: short, since the answer is ignored.
+export const WARMUP_TIMEOUT_MS = 3_000;
+
+// GET /health of kost-ml, so an instance starts before the first message.
+// The result is ignored, and it never throws.
+export async function warmKostMl(settings: MlSettings = mlSettings()): Promise<void> {
+  if (!settings.baseUrl) return;
+  const signal = AbortSignal.timeout(effectiveTimeoutMs(Math.min(WARMUP_TIMEOUT_MS, settings.timeoutMs)));
+  try {
+    const headers = await authHeaders(settings.baseUrl, signal);
+    const response = await fetch(`${settings.baseUrl}/health`, { headers, signal, redirect: "error" });
+    await response.body?.cancel().catch(() => undefined);
+  } catch (error) {
+    logFailure(`warmup ${kindOf(error, signal)}`);
+  }
+}
