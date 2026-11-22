@@ -3190,6 +3190,7 @@ sebelum aturan ini.
 | 22 November 2026, 10.22 | T54 (dengan kode task 46 di working tree) | lulus | tidak | — |
 | 22 November 2026, 10.29 | T53 (dengan kode task 46 di working tree) | lulus | tidak | — |
 | 22 November 2026, 11.04 | 46, percobaan 2 | lulus | tidak | — |
+| 22 November 2026, 11.14 | 47 | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -3629,6 +3630,93 @@ berkas, 462 test. Crash worker 0xC0000409 tidak muncul. `npx tsc --noEmit` dan
 karena tidak ada berkas e2e yang berubah dan e2e unggah
 (`photo-upload-body.spec.ts`) hanya menguji batas body, sebelum foto
 disimpan.
+
+## Task 47 — `POST /api/chat`: rangkaian penuh (22 November 2026)
+
+PC, Node.js 24.11.1, npm 11.6.2, emulator `demo-kost-umik-susi`.
+
+### Keputusan pemilik repo saat rencana disusun
+
+Instruksi sesi meminta 503 dari chat-quota dijawab sebagai error yang jelas,
+padahal 13.13, kontrak 2.2, dan task 47 menetapkan 200 cadangan `no_data`.
+Pemilik repo memilih: 13.13 tidak diubah, dan instruksi 503 dibatalkan,
+karena saat Firestore tidak terjangkau `kost-ml` tidak dipanggil, jadi
+jawaban cadangan tidak membuka celah melewati batas chat. Tambahannya:
+test bahwa `kost-ml` menerima 0 permintaan saat kuota gagal; cookie
+`visitor` tetap dipasang bila ID baru ([turunan] T51); percobaan negatif
+yang memanggil `kost-ml` setelah kuota gagal.
+
+### Berkas
+
+- `web/app/api/chat/route.ts`: dari draf di scratchpad. Urutannya validasi,
+  pengunjung, kuota, kamar publik tanpa kamar simulasi, lalu `askKostMl`
+  (T51). Jawaban 501 sementara dari task 44 dihapus. Dibanding draf,
+  `history` diteruskan apa adanya, karena skema sudah menolak field selain
+  `role` dan `content` (13.3) dan `ml-client` menyusunnya ulang.
+- `web/tests/chat-validation.test.ts` (task 44): body sah kini lewat ke
+  kuota, kamar, dan `kost-ml`. Ketiganya diganti tiruan di test unit ini,
+  sehingga tidak ada Firestore atau `kost-ml` yang tersentuh. Test kini
+  memeriksa bahwa body yang gagal validasi tidak menyentuh kuota maupun
+  `kost-ml`, dan body sah dijawab 200 (bukan 501) setelah kuota dipotong
+  sekali.
+
+### Test
+
+`tests/emulator/chat-route.test.ts` (19 test), dengan `kost-ml` tiruan
+`node:http` di `127.0.0.1` lewat `ML_BASE_URL` http:
+
+- body ke `kost-ml`: hanya kamar publik non-simulasi (kamar draf dan kamar
+  simulasi tidak ikut), tepat 10 kunci per kamar, `message` yang sudah
+  dirapikan, `history` role/content, `site` dengan nama kost dan alamat
+  konfigurasi; tanpa header `Authorization` atau `cookie`, dan ID pengunjung
+  penanda tidak ada di header maupun body; `room_codes` hanya kode yang
+  dikirim;
+- urutan: penghitung hari sudah 1 saat tiruan menerima permintaan (13.5);
+- tanpa kamar publik, daftar kamar kosong;
+- cookie: dipasang untuk ID baru dan dipakai ulang tanpa `Set-Cookie`; tidak
+  dipasang pada 400 dan 422, yang juga tidak menulis apa pun ke emulator;
+- batas: 429 `RATE_LIMITED` dan `CHAT_DAILY_LIMIT_REACHED` (dengan cookie
+  untuk ID baru), `kost-ml` menerima 0 permintaan, penghitung tidak berubah;
+- kuota gagal (`SERVICE_UNAVAILABLE` dan error mentah kode 13 lewat
+  tiruan): 200 cadangan `no_data`, `kost-ml` menerima 0 permintaan, cookie
+  ID baru dipasang, log tanpa ID dan pesan;
+- Firestore sungguh tidak terjangkau (port tertutup): 200 `no_data` dalam
+  batas waktu tulis pendek, 0 permintaan ke `kost-ml`;
+- kamar gagal dibaca: 200 `no_data`, 0 permintaan, pesan tetap terhitung;
+- `kost-ml` menjawab 500, bentuk asing, atau tidak terjangkau: 200
+  `ml_unavailable`, pesan tetap terhitung (13.10);
+- tidak pernah 501: sumber route tidak memuat `501`, dan sepuluh jenis
+  permintaan (sah, sah dengan riwayat, bukan JSON, kosong, 501 karakter,
+  field asing, `kost-ml` 503, kuota gagal, kamar gagal, batas tercapai)
+  dijawab 200, 200, 400, 422, 422, 422, 200, 200, 200, 429;
+- log hanya jenis kegagalan;
+- 25 permintaan bersamaan dari satu pengunjung: `kost-ml` dipanggil
+  paling banyak 20 kali dan tepat sebanyak jawaban `answer`. Test ini
+  menunggu semua transaksi selesai sebelum memeriksa dan sebelum emulator
+  dibersihkan, dengan pola dari perbaikan chat-quota.
+
+### Percobaan negatif
+
+Salinan `app/api/chat/route.ts` di `scratchpad\trial-47\`; dikembalikan
+setelah tiap percobaan; SHA-256 sebelum dan sesudah sama (`c527fd56…341c`).
+
+| | Perubahan | Test gagal (dari 19) |
+| --- | --- | --- |
+| (ap) | kamar simulasi ikut dikirim | 1 |
+| (aq) | `kost-ml` dipanggil sebelum kuota | 10 |
+| (ar) | setelah kuota gagal, `kost-ml` tetap dipanggil dan jawabannya diteruskan | 3 |
+| (as) | cookie tidak dipasang pada cadangan `no_data` setelah kuota gagal | 2 |
+| (at) | body sah dijawab 501 seperti task 44 | 17 |
+
+Percobaan `history` mentah dari rencana tidak dijalankan: skema menolak
+field selain `role` dan `content`, dan `ml-client` menyusun ulang `history`,
+jadi perubahan itu tidak mengubah perilaku.
+
+### Hasil
+
+`npm run test:all` lulus dalam 3,9 menit (mulai 11.14): unit 32 berkas, 602
+test; emulator 30 berkas, 481 test. Crash worker 0xC0000409 tidak muncul.
+`npx tsc --noEmit` dan `npx eslint .` bersih.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 

@@ -677,10 +677,17 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 46 di `docs/testing/project-foundation.md`.
   - _Requirements: 14.4, 14.5, 14.6, 14.7, 14.8, 14.16_
 
-- [ ] **47. `POST /api/chat`: rangkaian penuh**
+- [x] **47. `POST /api/chat`: rangkaian penuh**
   - Validasi, lalu `chat-quota`, lalu fakta kamar publik tanpa kamar ber-`dataSource` `simulated`, lalu `ml-client`. Jawaban 200 termasuk saat memakai jawaban cadangan.
   - Firestore tidak terjangkau: `kost-ml` tidak dipanggil, jawaban cadangan dengan `fallback_reason` bernilai `no_data`.
+  - Rincian urutan dan cookie `visitor`: **[turunan]** T51 di `design.md`. Jawaban 501 sementara dari task 44 dihapus, dengan test bahwa route chat tidak pernah menjawab 501.
   - Test dengan `kost-ml` tiruan: isi request ke `kost-ml` tidak memuat kamar draf, kamar simulasi, data pengelola, atau pengenal pengunjung; penghitung bertambah sebelum `kost-ml` dipanggil; request yang ditolak batas tidak sampai ke `kost-ml`; jawaban cadangan saat `kost-ml` mati tetap dihitung.
+  - Hasil 22 November 2026 (PC, Node.js 24.11.1):
+    - `app/api/chat/route.ts` dirangkai penuh sesuai T51; jawaban 501 sementara dihapus; 13.13 tidak diubah (keputusan pemilik repo): kuota yang gagal dijawab 200 cadangan `no_data` tanpa `kost-ml`, dengan cookie `visitor` untuk ID baru;
+    - `tests/emulator/chat-route.test.ts` (19 test) dengan `kost-ml` tiruan, termasuk 0 permintaan ke `kost-ml` saat kuota gagal dan route yang tidak pernah menjawab 501; `tests/chat-validation.test.ts` memakai tiruan untuk kuota, kamar, dan `kost-ml`;
+    - percobaan negatif (ap) sampai (at) gagal sesuai harapan;
+    - `npm run test:all` lulus dalam 3,9 menit: unit 32 berkas, 602 test; emulator 30 berkas, 481 test; crash worker tidak muncul;
+    - catatan task 47 di `docs/testing/project-foundation.md`.
   - _Requirements: 13.5, 13.9, 13.10, 13.11, 13.13, 13.14, 14.4, 14.5_
 
 - [ ] **48. `POST /api/chat/warmup`**

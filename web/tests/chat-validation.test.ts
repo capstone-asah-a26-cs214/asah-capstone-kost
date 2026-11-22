@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/chat/route";
 import {
   CHAT_BAD_REQUEST_MESSAGE,
@@ -7,8 +7,41 @@ import {
   MAX_CHAT_BODY_BYTES,
 } from "@/lib/server/chat-request";
 
-// POST /api/chat, the validation of task 44 (13.1 to 13.3). No Firestore and
-// no kost-ml are reached on these paths.
+// POST /api/chat, the validation of task 44 (13.1 to 13.3). Since task 47 a
+// valid body goes on to the quota, the rooms, and kost-ml; here those are
+// stand-ins, so no Firestore and no kost-ml are reached, and the tests count
+// how often the quota is asked. The whole route is tested against the
+// emulator in tests/emulator/chat-route.test.ts.
+
+const calls = vi.hoisted(() => ({ quota: 0, kostMl: 0 }));
+vi.mock("@/lib/server/chat-quota", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/chat-quota")>();
+  return {
+    ...actual,
+    consumeChatQuota: async () => {
+      calls.quota += 1;
+    },
+  };
+});
+vi.mock("@/lib/server/rooms", () => ({ listPublicRooms: async () => [] }));
+vi.mock("@/lib/server/site", () => ({
+  getSiteInfo: () => ({ name: "Kost uji", address: "Alamat uji", mapLocation: null, whatsappNumber: null }),
+}));
+vi.mock("@/lib/server/ml-client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/ml-client")>();
+  return {
+    ...actual,
+    askKostMl: async () => {
+      calls.kostMl += 1;
+      return actual.fallbackReply("ml_unavailable");
+    },
+  };
+});
+
+beforeEach(() => {
+  calls.quota = 0;
+  calls.kostMl = 0;
+});
 
 const URL_CHAT = "http://localhost:3000/api/chat";
 
@@ -49,6 +82,8 @@ async function expectError(response: Response, status: number, code: string, mes
   expect(response.headers.get("content-type")).toBe("application/json; charset=utf-8");
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(response.headers.get("set-cookie")).toBeNull();
+  // A request that fails validation is not counted (13.10).
+  expect(calls).toEqual({ quota: 0, kostMl: 0 });
   const body = await response.json();
   expect(body.error.code).toBe(code);
   expect(body.error.message).toBe(message);
@@ -183,6 +218,8 @@ describe("a valid body passes validation", () => {
     ] }],
   ])("%s", async (_name, body) => {
     const response = await post(JSON.stringify(body));
-    expect([400, 413, 422]).not.toContain(response.status);
+    // Counted once and answered 200, never the 501 of task 44.
+    expect(response.status).toBe(200);
+    expect(calls).toEqual({ quota: 1, kostMl: 1 });
   });
 });
