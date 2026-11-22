@@ -6,6 +6,9 @@ import {
   browserStorage,
   containsAny,
   isAuthRequest,
+  openReset,
+  passwordResetCodesFor,
+  RESET_REQUEST,
   sessionCookieOf,
   SIGN_IN_REQUEST,
   signInWith,
@@ -25,6 +28,10 @@ const OFFLINE = "Tidak bisa terhubung ke layanan masuk. Periksa sambungan, lalu 
 const NO_SCRIPT = "Masuk membutuhkan JavaScript. Aktifkan JavaScript di browser, lalu muat ulang halaman ini.";
 const NOTICE = "Anda sudah keluar di perangkat ini.";
 const HEARTBEAT_DATABASE = "firebase-heartbeat-database";
+const RESET_SENT =
+  "Bila email itu terdaftar, tautan untuk mengatur ulang kata sandi sudah dikirim. Periksa kotak masuk dan folder spam.";
+const RESET_OFFLINE =
+  "Tidak bisa terhubung ke layanan masuk. Permintaan belum terkirim. Periksa sambungan, lalu coba lagi.";
 
 const signInButton = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "Masuk", exact: true });
 const pageWidth = (page: import("@playwright/test").Page) => page.evaluate(() => document.documentElement.scrollWidth);
@@ -308,4 +315,126 @@ test.describe("what the manager types stays out of logs, URLs, and storage (R2.1
       expect(containsAny(server.output(), typed)).toEqual([]);
     });
   }
+
+  test("after a password reset, the email is in no log, URL, request to kost-web, or browser storage (admin-auth task 6)", async ({
+    page,
+  }) => {
+    if (!server) throw new Error("The server did not start.");
+    const base = serverUrl(server.port);
+    const account = await accountWithPassword({ admin: true });
+    const urls: string[] = [];
+    const bodiesToKostWeb: string[] = [];
+    page.on("request", (request) => {
+      urls.push(request.url());
+      if (request.url().startsWith(base)) bodiesToKostWeb.push(request.postData() ?? "");
+    });
+    page.on("framenavigated", (frame) => urls.push(frame.url()));
+
+    await page.goto(`${base}/pengelola/masuk`);
+    await openReset(page);
+    await page.getByLabel("Email").fill(account.email);
+    await page.getByRole("button", { name: "Kirim tautan atur ulang" }).click();
+    await expect(page.getByRole("status").filter({ hasText: RESET_SENT })).toBeVisible();
+
+    const storage = await browserStorage(page);
+    expect(storage.localStorageKeys).toEqual([]);
+    expect(storage.sessionStorageKeys).toEqual([]);
+    console.info(`password reset: IndexedDB databases [${storage.indexedDbNames.join(", ")}]`);
+    expect(storage.indexedDbNames.filter((name) => name !== HEARTBEAT_DATABASE)).toEqual([]);
+    if (storage.indexedDbNames.includes(HEARTBEAT_DATABASE)) expect(storage.text).toContain(`${HEARTBEAT_DATABASE}/`);
+    const markers = [account.email, account.uid];
+    expect(containsAny(storage.text, markers).map(() => "a marker of the account")).toEqual([]);
+    expect(containsAny(urls.join("\n"), [account.email])).toEqual([]);
+    expect(containsAny(bodiesToKostWeb.join("\n"), [account.email])).toEqual([]);
+    expect(containsAny(server.output(), [account.email])).toEqual([]);
+  });
+});
+
+test.describe("forgetting the password (R3)", () => {
+  test("opens from the sign-in form on the same page, without a route of its own (R1.1, A8)", async ({ page }) => {
+    await page.goto("/pengelola/masuk");
+    await openReset(page);
+    await expect(page.getByRole("heading", { name: "Lupa kata sandi" })).toBeVisible();
+    await expect(page).toHaveURL(/\/pengelola\/masuk$/);
+    expect(await pageWidth(page)).toBeLessThanOrEqual(360);
+    await page.getByRole("button", { name: "Kembali ke masuk" }).click();
+    await waitForForm(page);
+  });
+
+  test("shows a loading state and sends one request only, then the success message (R3.1, R3.5, R6.2)", async ({ page }) => {
+    const account = await accountWithPassword({ admin: true });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let resetRequests = 0;
+    await page.route(RESET_REQUEST, async (route) => {
+      resetRequests += 1;
+      await held;
+      await route.continue();
+    });
+    await page.goto("/pengelola/masuk");
+    await openReset(page);
+    await page.getByLabel("Email").fill(account.email);
+    await page.getByRole("button", { name: "Kirim tautan atur ulang" }).click();
+    await expect(page.getByRole("button", { name: "Mengirim…" })).toBeDisabled();
+    await page.locator("form").evaluate((form: HTMLFormElement) => form.requestSubmit());
+    release();
+    await expect(page.getByRole("status").filter({ hasText: RESET_SENT })).toBeVisible();
+    expect(resetRequests).toBe(1);
+  });
+
+  test("gives the same message for a registered and an unknown email, and the emulator holds a code for the registered one only (R3.2, R3.6, R3.7)", async ({
+    page,
+  }) => {
+    const account = await accountWithPassword({ admin: true });
+    const unknown = `tidak-terdaftar-${Date.now()}@example.test`;
+    const texts: string[] = [];
+    for (const email of [account.email, unknown]) {
+      await page.goto("/pengelola/masuk");
+      await openReset(page);
+      await page.getByLabel("Email").fill(email);
+      await page.getByRole("button", { name: "Kirim tautan atur ulang" }).click();
+      const status = page.getByRole("status").filter({ hasText: RESET_SENT });
+      await expect(status).toBeVisible();
+      texts.push(await status.innerText());
+      await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
+    }
+    expect(texts[1]).toBe(texts[0]);
+
+    const registered = await passwordResetCodesFor(account.email);
+    expect(registered).toHaveLength(1);
+    expect(await passwordResetCodesFor(unknown)).toHaveLength(0);
+    // Neither the code nor its link reaches the page.
+    const body = await page.content();
+    expect(body).not.toContain(registered[0].oobCode);
+    expect(body).not.toContain("oobCode");
+  });
+
+  test("checks the email in the browser without asking Firebase Authentication (R3.3)", async ({ page }) => {
+    const authRequests: string[] = [];
+    page.on("request", (request) => {
+      if (isAuthRequest(request)) authRequests.push(request.url());
+    });
+    await page.goto("/pengelola/masuk");
+    await openReset(page);
+    await page.getByRole("button", { name: "Kirim tautan atur ulang" }).click();
+    await expect(page.getByText("Isi email akun pengelola.")).toBeVisible();
+    await page.getByLabel("Email").fill("bukan-email");
+    await page.getByRole("button", { name: "Kirim tautan atur ulang" }).click();
+    await expect(page.getByText("Tulis email dengan format yang benar, misalnya nama@contoh.com.")).toBeVisible();
+    await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByRole("status").filter({ hasText: RESET_SENT })).toHaveCount(0);
+    expect(authRequests).toEqual([]);
+  });
+
+  test("fails without a success message when Firebase Authentication cannot be reached (R3.4)", async ({ page }) => {
+    await page.route(RESET_REQUEST, (route) => route.abort("internetdisconnected"));
+    await page.goto("/pengelola/masuk");
+    await openReset(page);
+    await page.getByLabel("Email").fill("pengelola@example.test");
+    await page.getByRole("button", { name: "Kirim tautan atur ulang" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: RESET_OFFLINE })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: RESET_SENT })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Kirim tautan atur ulang" })).toBeEnabled();
+    expect(await pageWidth(page)).toBeLessThanOrEqual(360);
+  });
 });

@@ -3,13 +3,14 @@ import {
   connectAuthEmulator,
   initializeAuth,
   inMemoryPersistence,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   type Auth,
 } from "firebase/auth";
 import { exchangeIdToken } from "@/app/pengelola/masuk/actions";
 import type { SignInClientConfig } from "@/lib/server/sign-in-config";
-import { signInErrorMessage, SIGN_IN_FAILED_MESSAGE, type FormMessage } from "@/lib/sign-in-messages";
+import { passwordResetResult, signInErrorMessage, SIGN_IN_FAILED_MESSAGE, type FormMessage } from "@/lib/sign-in-messages";
 
 // Firebase Authentication in the browser of the sign-in page (spec
 // admin-auth, design "Modul browser" and A5; project-foundation 1.8). Only
@@ -75,4 +76,20 @@ export async function signInAndExchange(
   const result = await exchangeIdToken(idToken);
   if (result && result.ok === false) return { ok: false, message: result.error.message };
   return { ok: true };
+}
+
+export type ResetOutcome = { ok: boolean } & FormMessage;
+
+// Asks Firebase Authentication to send the password reset email (R3.1).
+// No actionCodeSettings, so the link uses Firebase's own page. An unknown
+// address gives the same answer as a registered one (R3.2). Nobody is
+// signed in, so there is no sign-in state to drop. No code or link ever
+// reaches this page (R3.7).
+export async function requestPasswordReset(config: SignInClientConfig, email: string): Promise<ResetOutcome> {
+  try {
+    await sendPasswordResetEmail(clientAuth(config), email);
+    return passwordResetResult(null);
+  } catch (error) {
+    return passwordResetResult(errorCode(error) ?? "unknown");
+  }
 }

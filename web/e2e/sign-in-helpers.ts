@@ -48,6 +48,23 @@ export async function signInWith(page: Page, email: string, password: string): P
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
 }
 
+// Opens the password reset form from the sign-in form (A8).
+export async function openReset(page: Page): Promise<void> {
+  await waitForForm(page);
+  await page.getByRole("button", { name: "Lupa kata sandi" }).click();
+  await expect(page.getByRole("button", { name: "Kirim tautan atur ulang" })).toBeEnabled();
+}
+
+// The password reset codes the Authentication emulator keeps for an email
+// instead of sending a message (R3.6). Read from the emulator's own REST
+// endpoint; the "demo-" project never reaches a real service.
+export async function passwordResetCodesFor(email: string): Promise<Array<{ oobCode: string }>> {
+  const response = await fetch(`http://${authEmulatorHost()}/emulator/v1/projects/${E2E_PROJECT_ID}/oobCodes`);
+  if (!response.ok) throw new Error(`The emulator answered HTTP ${response.status} for its codes.`);
+  const body = (await response.json()) as { oobCodes?: Array<{ email: string; requestType: string; oobCode: string }> };
+  return (body.oobCodes ?? []).filter((code) => code.email === email && code.requestType === "PASSWORD_RESET");
+}
+
 export async function sessionCookieOf(context: BrowserContext, origin: string): Promise<string | undefined> {
   return (await context.cookies(origin)).find((cookie) => cookie.name === "__session")?.value;
 }

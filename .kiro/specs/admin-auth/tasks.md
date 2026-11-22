@@ -69,10 +69,11 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Hasil 23 November 2026: dua temuan dilaporkan dan diputuskan pemilik repo (IndexedDB heartbeat, A11; tampilan tanpa JavaScript, A2 diubah), lalu `sign-in.spec.ts` 16 test lulus; percobaan negatif lint gagal sesuai harapan; `test:all` (unit 712, emulator 500) dan `test:e2e` (59) lulus. Tombol "Lupa kata sandi" (bagian R1.1) di task 6. Catatan di `docs/testing/admin-auth.md`, "Task 5".
   - _Requirements: R1.1, R1.2, R1.4 sampai R1.8, R2.1 sampai R2.14, R6.1, R6.2, R6.4_
 
-- [ ] **6. Lupa kata sandi** **[mandiri]**
+- [x] **6. Lupa kata sandi** **[mandiri]**
   - `requestPasswordReset` di `web/lib/firebase-client.ts` dan `web/components/sign-in/password-reset-fields.tsx`, dibuka dari tombol di halaman masuk tanpa route baru (A8).
   - Bukti: `web/e2e/sign-in.spec.ts` untuk pesan sama bagi email terdaftar dan tidak, satu kode `PASSWORD_RESET` di `GET /emulator/v1/projects/demo-kost-umik-susi/oobCodes` hanya untuk email terdaftar, validasi tanpa request, Auth tidak terjangkau, kirim ganda, dan tanpa gulir mendatar.
   - Menunggu: task 5.
+  - Hasil 23 November 2026: 6 test e2e baru lulus, termasuk jejak email di log, URL, dan penyimpanan browser; `test:all` (unit 712, emulator 500) dan `test:e2e` (65) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 6".
   - _Requirements: R3.1 sampai R3.7, R6.1, R6.2_
 
 - [ ] **7. SDK dan nilai Firebase web hanya di halaman masuk** **[mandiri]**

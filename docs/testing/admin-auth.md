@@ -142,3 +142,34 @@ Hal yang dibuktikan di task ini:
   karena saat pengalihan berhasil fungsi tidak kembali ke pemanggil. Design
   menyebut `signOut` di `finally`; urutan ini memenuhi R2.10 lebih awal.
 - R1.1 (tombol "Lupa kata sandi") dilengkapi di task 6.
+
+## Task 6 — Lupa kata sandi (23 November 2026)
+
+Berkas baru: `web/components/sign-in/password-reset-fields.tsx`. Diubah:
+`web/lib/firebase-client.ts` (`requestPasswordReset`),
+`web/components/sign-in/login-form.tsx` (tombol "Lupa kata sandi" dan form
+reset), `web/e2e/sign-in.spec.ts`, dan `web/e2e/sign-in-helpers.ts`.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 6-1 | E2E terarah `sign-in.spec.ts` | Lulus | 22 test lulus (16 lama, 6 baru). | Lulus |
+| 6-2 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 6-3 | `npm run test:all` | Lulus | Unit: 43 berkas, 712 test lulus. Emulator: 31 berkas, 500 test lulus. | Lulus |
+| 6-4 | `npm run test:e2e` | Lulus | 65 test lulus. | Lulus |
+
+Hal yang dibuktikan:
+
+- **Pesan sama dan kode emulator.** Email terdaftar dan tidak terdaftar
+  memberi teks berhasil yang identik. `GET /emulator/v1/projects/demo-kost-umik-susi/oobCodes`
+  mencatat tepat satu `PASSWORD_RESET` untuk email terdaftar dan nol untuk
+  yang tidak terdaftar (R3.6). Kode dan kata "oobCode" tidak ada di halaman
+  (R3.7).
+- **Status memuat.** Selama request `sendOobCode` ditahan, tombol berlabel
+  "Mengirim…" dan nonaktif, dan kiriman kedua tidak menambah request.
+- **Gagal.** Request yang dibatalkan memberi pesan gagal di `role="alert"`
+  tanpa pesan berhasil; validasi tidak menghubungi emulator.
+- **Jejak isian.** Setelah reset di server yang output-nya dibaca: email
+  tidak ada di log, URL, body request ke `kost-web`, atau penyimpanan
+  browser; `localStorage` dan `sessionStorage` kosong; log run mencatat
+  `password reset: IndexedDB databases [firebase-heartbeat-database]`, dan
+  isinya tidak memuat email atau uid akun uji (A11).
