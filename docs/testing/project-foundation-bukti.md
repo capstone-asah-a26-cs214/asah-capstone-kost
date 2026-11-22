@@ -440,6 +440,7 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 - `create-admin` dan `seed-sample-room` menolak proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS` terisi; dikerjakan task 62 (10.12). Pemeriksaan kosong sebelum perintah ke proyek sungguhan di atas tetap berlaku.
 - Pastikan `WHATSAPP_NUMBER` terisi di layanan `kost-web`, dalam format internasional berisi angka saja, tanpa `+` dan tanpa angka 0 di depan (misalnya awalan 62) **[turunan]**. Bila kosong, tombol WhatsApp di halaman kamar dan tautan "Tanya pengelola" di katalog disembunyikan (`public-catalog` 3.6 dan 3.9, jawaban pemilik repo 22 November 2026).
 - Ubah template email atur ulang kata sandi di konsol Firebase ke bahasa Indonesia sebelum lupa kata sandi dibuktikan di proyek sungguhan (`admin-auth` 3.8, jawaban pemilik repo 22 November 2026).
+- Jalankan `npm run migrate-facilities` ke proyek sungguhan sesudah image `kost-web` dengan fasilitas baku di-deploy dan sebelum panel kamar dipakai, dengan persetujuan pemilik repo untuk perintah itu. Satu-satunya dokumen yang terdampak saat ini adalah `rooms/CONTOH-01` (`room-management` 11.7; design spec itu, "Rencana migrasi").
 - Sisa **[belum terverifikasi]** di `design.md` "Risks and Open Verification" dan `docs/setup-gcp.md`.
 
 ### `model-service-chatbot` (spec 11)
