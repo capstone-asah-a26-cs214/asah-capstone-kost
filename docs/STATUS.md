@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 21 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
+Diperbarui 22 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
 bagian yang berubah (`CLAUDE.md` bagian 2). Riwayat per sesi, rincian
 lingkungan kerja, dan catatan tiap task ada di
 `docs/testing/project-foundation.md`.
@@ -34,7 +34,7 @@ Uji nyata (task 23) lulus di Cloud Run; `kost-web` masih berjalan di sana.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 43 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 21 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T47 diterima. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 45 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T50 diterima. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
@@ -52,7 +52,10 @@ Rincian di `docs/keputusan.md`.
 - Terbuka: objek clustering; sumber dataset harga (hanya bila
   `price-prediction` dibuka).
 - Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi task 4
-  dan 5. T1 sampai T47 diterima.
+  dan 5. T1 sampai T50 diterima (22 November 2026).
+- Dibawa ke spec `model-service-chatbot` (T48): penghitung karakter widget
+  chat menghitung per karakter Unicode seperti server, bukan hanya
+  `maxlength`.
 - Crash worker 0xC0000409 (`tests/photos.test.ts`, task 42): tidak
   diselidiki; tiap `test:all` dicatat di `docs/testing/project-foundation.md`
   ("Catatan crash worker"); bila muncul lagi, laporkan dan tanya dulu.

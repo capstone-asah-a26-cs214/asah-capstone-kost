@@ -4,7 +4,7 @@
 >
 > **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026. Pengecualian: task 37 dikerjakan sebelum task 21 (pemilik repo, 18 November 2026), dan task 60 dikerjakan setelah task 23 dan sebelum task 24 (pemilik repo, 19 November 2026).
 >
-> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo, kecuali rincian T1 sampai T47 di `design.md`, yang sudah diterima (terakhir 21 November 2026). **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
+> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo, kecuali rincian T1 sampai T50 di `design.md`, yang sudah diterima (terakhir 22 November 2026). **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
 
 ## Aturan kerja
 
@@ -644,7 +644,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - Skema di `web/lib/schemas`. `web/app/api/chat/route.ts` sebatas validasi: body bukan JSON menjadi 400; `message` kosong atau lebih dari 500 karakter, `history` lebih dari 6 entri, `role` asing, `content` terlalu panjang, dan field tidak dikenal menjadi 422.
   - Test untuk tiap kasus, termasuk pesan tepat 500 karakter diterima.
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):
-    - kontrak 2.2 lebih dulu (catatan T48 **[turunan]**, menunggu konfirmasi): karakter dihitung dalam code point Unicode, karena Zod 4.6.7 mengukur string begitu; body paling besar 64 KiB dengan 413 `PAYLOAD_TOO_LARGE`;
+    - kontrak 2.2 lebih dulu (catatan T48, diterima 22 November 2026): karakter dihitung dalam code point Unicode, karena Zod 4.6.7 mengukur string begitu; body paling besar 64 KiB dengan 413 `PAYLOAD_TOO_LARGE`;
     - `lib/schemas/chat.ts`, `lib/server/chat-request.ts`, dan `app/api/chat/route.ts`; body sah dijawab 501 sementara sampai task 47;
     - `tests/chat-schema.test.ts` (34 test) dan `tests/chat-validation.test.ts` (26 test);
     - percobaan negatif (aa) sampai (ad) gagal sesuai harapan;
@@ -657,7 +657,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - Pesan 429 menyebut batas mana yang tercapai, kapan bisa mencoba lagi, dan arahan ke tombol WhatsApp.
   - Test: cookie baru bila tidak ada atau polanya salah; pesan ke-21; pesan setelah batas harian; kedua batas tercapai menjawab `CHAT_DAILY_LIMIT_REACHED`; request yang ditolak tidak menambah penghitung; request bersamaan tidak melewati batas; pergantian hari WIB mulai dari nol; dokumen hanya memuat ID acak, tanggal, jumlah, dan waktu.
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):
-    - `lib/server/chat-quota.ts` (`visitorOf`, `visitorCookieHeader`, `consumeChatQuota`), `nextWibDayStart` di `lib/server/day.ts`, `requestCookie` di `lib/server/http.ts`; rincian T49 **[turunan]**, menunggu konfirmasi;
+    - `lib/server/chat-quota.ts` (`visitorOf`, `visitorCookieHeader`, `consumeChatQuota`), `nextWibDayStart` di `lib/server/day.ts`, `requestCookie` di `lib/server/http.ts`; rincian T49, diterima 22 November 2026;
     - `expiresAt` dipakai sesuai design 17 November atas keputusan pemilik repo saat rencana disusun; nilainya awal hari WIB berikutnya; `chatQuotaDays` tanpa `expiresAt`; kebijakan TTL tidak dipasang;
     - `tests/emulator/chat-quota.test.ts` (31 test), termasuk 25 pesan bersamaan, kunci dokumen yang tepat, dan ID pengunjung yang tidak pernah masuk log; `tests/day.test.ts` +3 test;
     - percobaan negatif (ae) sampai (ai) gagal sesuai harapan;
