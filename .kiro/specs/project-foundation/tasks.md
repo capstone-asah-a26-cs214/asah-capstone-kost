@@ -690,9 +690,16 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 47 di `docs/testing/project-foundation.md`.
   - _Requirements: 13.5, 13.9, 13.10, 13.11, 13.13, 13.14, 14.4, 14.5_
 
-- [ ] **48. `POST /api/chat/warmup`**
+- [x] **48. `POST /api/chat/warmup`**
   - Memanggil `GET /health` milik `kost-ml` dengan batas waktu pendek dan selalu menjawab 204 tanpa body.
   - Test: `kost-ml` hidup, mati, lambat, dan `ML_BASE_URL` kosong; tidak ada pembacaan Firestore; penghitung batas chat tidak berubah.
+  - Rincian: **[turunan]** T52 di `design.md`. Dengan `ML_BASE_URL` http, route tidak pernah meminta ID token, dan route tidak menulis apa pun ke Firestore (permintaan pemilik repo, 22 November 2026).
+  - Hasil 22 November 2026 (PC, Node.js 24.11.1):
+    - `app/api/chat/warmup/route.ts` menunggu `warmKostMl()` dan selalu menjawab 204 tanpa body, `no-store`;
+    - `tests/emulator/chat-warmup.test.ts` (8 test): hidup, mati, menolak, lambat, `ML_BASE_URL` kosong atau tidak sah memberi 204 yang sama; http tanpa permintaan ke metadata server, dengan kontrol positif https; `getDb` tidak dipanggil dan isi emulator tidak berubah;
+    - percobaan negatif (bn) sampai (br) gagal sesuai harapan;
+    - `npm run test:all` lulus dalam 4,1 menit: unit 32 berkas, 602 test; emulator 31 berkas, 496 test; crash worker tidak muncul;
+    - catatan task 48 di `docs/testing/project-foundation.md`.
   - _Requirements: 14.1, 14.2, 14.3_
 
 - [ ] **49. Uji ketahanan saat `kost-ml` mati**

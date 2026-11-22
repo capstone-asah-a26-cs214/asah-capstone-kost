@@ -3192,6 +3192,7 @@ sebelum aturan ini.
 | 22 November 2026, 11.04 | 46, percobaan 2 | lulus | tidak | — |
 | 22 November 2026, 11.14 | 47 | lulus | tidak | — |
 | 22 November 2026, 11.36 | T51, jenis `unexpected` | lulus | tidak | — |
+| 22 November 2026, 11.44 | 48 | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -3779,6 +3780,60 @@ setelah tiap percobaan; SHA-256 sebelum dan sesudah sama (`86aa4abd…4d5e`).
 
 `npm run test:all` lulus dalam 3,9 menit (mulai 11.36): unit 32 berkas, 602
 test; emulator 30 berkas, 488 test. Crash worker 0xC0000409 tidak muncul.
+`npx tsc --noEmit` dan `npx eslint .` bersih. Working tree tidak diubah
+selama run.
+
+## Task 48 — `POST /api/chat/warmup` (22 November 2026)
+
+PC, Node.js 24.11.1, npm 11.6.2, emulator `demo-kost-umik-susi`.
+
+### Berkas
+
+- `web/app/api/chat/warmup/route.ts`: menunggu `warmKostMl()` dari
+  `ml-client`, lalu selalu menjawab 204 tanpa body dengan
+  `Cache-Control: no-store` ([turunan] T52). Kegagalan yang lolos dari
+  `warmKostMl`, misalnya konfigurasi yang tidak bisa dibaca, dicatat
+  `Chat warm-up failed (unexpected).` tanpa nilainya.
+
+### Test
+
+`tests/emulator/chat-warmup.test.ts` (8 test), dengan `kost-ml` tiruan dan
+metadata server tiruan `node:http` di `127.0.0.1` (lewat
+`KOST_TEST_METADATA_URL`, dengan penjaga T32). Setiap test mengisi satu
+dokumen `chatQuotaDays` lebih dulu, lalu memeriksa bahwa `getDb` tidak
+dipanggil sama sekali dan isi emulator (dokumen dan objek) sama persis
+sebelum dan sesudah.
+
+- `kost-ml` hidup: tepat satu `GET /health` sebelum jawaban kembali;
+- http: dua panggilan, tanpa header `Authorization`, dan metadata tiruan
+  menerima 0 permintaan;
+- https (kontrol positif, `fetch` ke host https dicegat di test): metadata
+  tiruan diminta 1 kali dan header `Authorization: Bearer …` terkirim, jadi
+  angka 0 untuk http memang bermakna;
+- tidak terjangkau, menjawab 500, terlalu lambat (server diam; jawaban
+  datang pada `WARMUP_TIMEOUT_MS` 3 detik, tidak lebih awal dan kurang dari
+  5 detik), `ML_BASE_URL` kosong (tanpa sambungan apa pun), dan
+  `ML_BASE_URL` tidak sah (log tepat `Chat warm-up failed (unexpected).`):
+  semuanya 204 dengan status, header, dan body yang sama persis.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-48\`; dikembalikan setelah tiap percobaan;
+SHA-256 sebelum dan sesudah sama (`route.ts` `ecc9a5c6…`, `ml-client.ts`
+`8a739902…`).
+
+| | Perubahan | Test gagal (dari 8) |
+| --- | --- | --- |
+| (bn) | route memakai status `kost-ml`: 502 saat mati atau menolak | 8 |
+| (bo) | route membaca Firestore (`listPublicRooms`) | 8 |
+| (bp) | `ml-client` meminta ID token juga untuk http | 2 |
+| (bq) | route tanpa penjaga: konfigurasi tidak sah melempar | 1 |
+| (br) | `warmKostMl()` tidak ditunggu | 6 |
+
+### Hasil
+
+`npm run test:all` lulus dalam 4,1 menit (mulai 11.44): unit 32 berkas, 602
+test; emulator 31 berkas, 496 test. Crash worker 0xC0000409 tidak muncul.
 `npx tsc --noEmit` dan `npx eslint .` bersih. Working tree tidak diubah
 selama run.
 
