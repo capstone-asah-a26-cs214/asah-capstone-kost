@@ -435,6 +435,7 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 - Kebijakan kedaluwarsa otomatis untuk `chatVisitorQuotas` (`requirements.md`, "Belum bisa diuji di emulator").
 - Izin untuk `create-admin` di proyek sungguhan: hak membuat pengguna dan memasang claim, dan Identity Toolkit API aktif (catatan uji, task 33).
 - Sebelum perintah apa pun ke proyek sungguhan, pastikan `GOOGLE_APPLICATION_CREDENTIALS` kosong, dan berhenti bila terisi (`design.md` Risks, "Berkas kunci lewat `GOOGLE_APPLICATION_CREDENTIALS`"; `docs/setup-gcp.md`, "Pemeriksaan awal").
+- Sebelum perintah apa pun ke proyek sungguhan, pastikan `gcloud config list` menunjukkan proyek `kost-umik-susi` dan akun pemilik proyek, dan berhenti bila salah satunya berbeda (`docs/setup-gcp.md`, "Pemeriksaan awal"; pemilik repo, 22 November 2026).
 - Usulan **[turunan]** yang menunggu konfirmasi: `create-admin` dan `seed-sample-room` menolak proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS` terisi (`design.md` Risks).
 - Sisa **[belum terverifikasi]** di `design.md` "Risks and Open Verification" dan `docs/setup-gcp.md`.
 

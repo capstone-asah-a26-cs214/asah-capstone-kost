@@ -41,6 +41,14 @@ if ($env:GOOGLE_APPLICATION_CREDENTIALS) { "BERHENTI: GOOGLE_APPLICATION_CREDENT
 
 Berhasil bila tercetak "Kosong. Boleh lanjut.". Bila tercetak "BERHENTI", jangan menjalankan perintah apa pun ke proyek sungguhan. Variabel itu menunjuk ke sebuah berkas kredensial, biasanya berkas kunci service account, dan Application Default Credentials memakai berkas itu lebih dulu daripada login di langkah 4. Repo ini tidak memakai berkas kunci (`CLAUDE.md` bagian 11 dan 12). Perintah di atas tidak mencetak nilai variabel itu.
 
+Lalu periksa akun dan proyek gcloud (pemilik repo, 22 November 2026):
+
+```powershell
+gcloud config list
+```
+
+Berhasil bila keluarannya memuat `project = kost-umik-susi` dan `account` berisi akun Google pemilik proyek. Bila proyek atau akunnya berbeda, berhenti dan jangan menjalankan perintah apa pun ke proyek sungguhan; perbaiki dulu dengan pemilik proyek. Perintah ini hanya membaca konfigurasi gcloud di komputer ini dan tidak menghubungi proyek. Email akun tidak ditulis di repo.
+
 ## Langkah 0 — Pasang gcloud CLI dan firebase CLI
 
 gcloud CLI, dengan pemasang resmi:
