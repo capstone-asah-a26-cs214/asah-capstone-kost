@@ -68,14 +68,31 @@ class RunningServer:
     def stdout(self) -> str:
         return self.stdout_path.read_text("utf-8", "replace")
 
+    def stderr(self) -> str:
+        return self.stderr_path.read_text("utf-8", "replace")
+
 
 @contextmanager
-def running_server(env: dict[str, str], target: str = "app.main:app", ready_path: str = "/openapi.json") -> Iterator[RunningServer]:
-    port = free_port()
+def running_server(
+    env: dict[str, str],
+    target: str = "app.main:app",
+    ready_path: str = "/openapi.json",
+    command: list[str] | None = None,
+    port: int | None = None,
+) -> Iterator[RunningServer]:
+    """Starts kost-ml and waits until ready_path answers 200.
+
+    With command, that command is run as given (it must listen on port);
+    otherwise uvicorn serves target on 127.0.0.1.
+    """
+    if command is not None and port is None:
+        raise ValueError("A command needs the port it listens on.")
+    port = port if port is not None else free_port()
     folder = Path(tempfile.mkdtemp(prefix="kost-ml-run-"))
     stdout_path, stderr_path = folder / "stdout.txt", folder / "stderr.txt"
+    argv = command if command is not None else uvicorn_command(port, target)
     with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
-        process = subprocess.Popen(uvicorn_command(port, target), cwd=ML_ROOT, env=env, stdout=stdout, stderr=stderr)
+        process = subprocess.Popen(argv, cwd=ML_ROOT, env=env, stdout=stdout, stderr=stderr)
     server = RunningServer(process, f"http://127.0.0.1:{port}", stdout_path, stderr_path)
     try:
         deadline = time.monotonic() + START_TIMEOUT_SECONDS

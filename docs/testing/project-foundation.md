@@ -4248,6 +4248,109 @@ disimulasikan dengan `autocrlf=false`.
   detik, satu peringatan `httpx2`, kode keluar 0. Tidak ada proses
   `python.exe` yang tertinggal.
 
+## Task 54 — `ml/Dockerfile` (22 November 2026)
+
+PC, Windows 11, Python 3.12.10 di `ml/.venv`. Docker tidak dipasang, jadi image
+tidak dibangun. Rincian: T59 di `design.md`.
+
+### Base image
+
+Diperiksa 22 November 2026 dari sumber resmi:
+
+- `docker-library/official-images`, berkas `library/python`: blok
+  "Tags: 3.12.16-slim-trixie, 3.12-slim-trixie, 3.12.16-slim, 3.12-slim",
+  "Directory: 3.12/slim-trixie"; 3.12.16 satu-satunya baris 3.12.
+- Docker Hub API (`library/python` tags): 3.12.16 patch 3.12 tertinggi;
+  `3.12.16-slim-trixie` `last_updated` 2026-11-08, digest amd64 sama dengan
+  `3.12.16-slim`; `3.12-slim` menunjuk image trixie.
+
+Yang dipakai: `python:3.12.16-slim-trixie`. Bahwa image itu bisa dibangun dan
+`useradd` ada di dalamnya belum terverifikasi; dibuktikan Cloud Build di spec 12.
+
+### Berkas
+
+- `ml/Dockerfile`, `ml/.dockerignore`, `ml/app/uvicorn_log.json`.
+- `ml/app/log.py`: `LOG_FORMAT`, isinya sama dengan format sebelumnya.
+- `ml/tests/support/server.py`: `running_server` menerima `command` dan
+  `port`; `RunningServer.stderr()`. Test lama tidak berubah.
+- `ml/tests/support/dockerfile.py`: pembaca instruksi, CMD, dan pencocok
+  `.dockerignore` (segmen path, `*`, `?`, `**`, `!`, folder yang cocok
+  meliputi isinya).
+
+### Test
+
+- `tests/test_dockerfile.py` (12 test). Isinya dirinci di Hasil task 54,
+  `tasks.md`.
+- `tests/test_image_command.py` (1 test): script CMD dipecah seperti sh
+  memecahnya; `python` diganti interpreter venv, `$PORT` diganti `PORT`
+  proses. Dijalankan dengan `clean_env(GEMINI_MODEL="local-test", PORT=<acak>)`.
+  - Request lewat socket mentah, dengan port klien dicatat: `GET /health` 200,
+    `GET /nope` 404, `POST /health` 404, dan `NOT A REQUEST` 400.
+  - stderr kosong, dan stdout memuat
+    "INFO: uvicorn.error: Uvicorn running on http://0.0.0.0:<PORT>".
+  - Semua baris stdout berformat `LEVEL: nama: pesan`.
+  - "INFO: kost_ml: Request rejected (NOT_FOUND)." muncul tepat dua kali.
+  - Ada baris `WARNING: uvicorn.error: Invalid HTTP request ...`.
+  - Output tidak memuat `127.0.0.1`, port klien mana pun, `HTTP/1.1`, atau
+    `"GET`.
+
+### Bukti manual
+
+`scratchpad\probe54\manual.sh` (mulai 13.00) mengambil script CMD dari
+`ml/Dockerfile`, lalu menjalankannya dengan `sh -c` Git Bash. Lingkungannya
+`PORT=8123`, `GEMINI_MODEL=local-test`, tanpa variabel Google, dan venv di
+`PATH`.
+
+- Script yang dijalankan: `exec python -m uvicorn app.main:app --host 0.0.0.0
+  --port "$PORT" --log-config app/uvicorn_log.json --no-access-log`.
+- `/health` menjawab 200 dengan `"service":"kost-ml"`.
+- `netstat`: `TCP 0.0.0.0:8123 ... LISTENING 4948`.
+- stdout: empat baris `INFO: uvicorn.error: ...`, termasuk "Uvicorn running on
+  http://0.0.0.0:8123 (Press CTRL+C to quit)".
+- stderr 0 byte, dan tanpa baris akses.
+- Dihentikan dengan `taskkill /T`; port 8123 bebas lagi.
+
+`taskkill` melaporkan PID 4948 sebagai anak proses sh (PID 14668): di Windows,
+`exec` Git Bash tidak benar-benar menggantikan proses. Perilaku PID 1 di
+Linux baru terbukti di Cloud Run.
+
+Sebelumnya ada probe yang sama (mulai sekitar 12.57) dengan satu request
+`/nope`. Hasilnya: baris `INFO: kost_ml: Request rejected (NOT_FOUND).` di
+stdout dengan format yang sama, dan stderr kosong.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-ml\`; SHA-256 sebelum dan sesudah sama.
+
+| | Perubahan | Hasil |
+| --- | --- | --- |
+| (cm) | `FROM python:3.12-slim` | 1 test gagal (tag) |
+| (cn) | memasang `requirements-dev.txt` | 1 test gagal |
+| (co) | baris `USER` dihapus | 1 test gagal |
+| (cp) | `--reload` di CMD | 2 test gagal: statis, dan test perintah di pemeriksaan argumen sebelum server dijalankan |
+| (cq) | `--port 8080` tetap | 2 test gagal: statis, dan test perintah (tidak ada `$PORT`) |
+| (cr) | `PYTHONUNBUFFERED=1` dihapus | 1 test gagal |
+| (cs) | baris `tests` dihapus dari `.dockerignore` | 2 test gagal, termasuk pohon `ml` sungguhan |
+| (ct) | `artifacts` ditambahkan ke `.dockerignore` | 2 test gagal |
+| (cu) | log-config ke `ext://sys.stderr` | 2 test gagal: statis dan test perintah |
+
+### Untuk spec 12
+
+- Belum ada `ml/.gcloudignore`. Tanpa berkas itu, `gcloud builds submit`
+  mengunggah `.venv`. `.dockerignore` tetap menjaga image, tetapi unggahannya
+  besar. Ditambahkan saat deploy, seperti `web/.gcloudignore` di task 23.
+- Masih dibuktikan saat deploy:
+  - build image dari Cloud Build;
+  - `id -u` atau pengguna proses di container;
+  - `/health` dari luar pada `PORT` Cloud Run;
+  - isi image tanpa `.env`.
+
+### Hasil
+
+- `.venv\Scripts\python -m pytest` (mulai 12.59): 88 test lulus dalam 11,3
+  detik, satu peringatan `httpx2`, kode keluar 0. Tidak ada proses
+  `python.exe` yang tertinggal.
+
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
 Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.

@@ -10,6 +10,8 @@ import logging
 import sys
 
 LOGGER_NAME = "kost_ml"
+# The same format is used for uvicorn's own lines in the image (app/uvicorn_log.json).
+LOG_FORMAT = "%(levelname)s: %(name)s: %(message)s"
 
 
 class _StdoutHandler(logging.StreamHandler):  # type: ignore[type-arg]
@@ -31,7 +33,7 @@ def get_logger() -> logging.Logger:
     logger = logging.getLogger(LOGGER_NAME)
     if not any(isinstance(handler, _StdoutHandler) for handler in logger.handlers):
         handler = _StdoutHandler()
-        handler.setFormatter(logging.Formatter("%(levelname)s: %(name)s: %(message)s"))
+        handler.setFormatter(logging.Formatter(LOG_FORMAT))
         logger.addHandler(handler)
         logger.setLevel(logging.INFO)
         logger.propagate = False

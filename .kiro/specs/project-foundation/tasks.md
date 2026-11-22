@@ -763,10 +763,20 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 53 di `docs/testing/project-foundation.md`.
   - _Requirements: 19.5, 19.6, 19.7_
 
-- [ ] **54. `ml/Dockerfile`**
+- [x] **54. `ml/Dockerfile`**
   - Image berbasis Python 3.12; memuat dependensi dan isi `ml/artifacts`; mendengarkan `0.0.0.0` pada `PORT`; tanpa `.env` dan berkas kunci; tidak mengunduh artefak saat mulai.
   - Docker lokal tidak dipasang, jadi image tidak dibangun di task ini. Kriteria di bawah dicatat "diuji lewat Cloud Build saat deploy". Spec ini tidak men-deploy `kost-ml`, jadi hasilnya baru ditulis saat `kost-ml` di-deploy di spec 12.
   - Bukti di task ini: test statis atas isi `Dockerfile` dan `.dockerignore`, dan layanan mulai di laptop dengan `PORT` yang diberikan.
+  - Rincian: **[turunan]** T59 di `design.md`. Tag patch yang tepat dari sumber resmi; hanya `requirements.txt`; pengguna bukan root; CMD tanpa `--reload` yang membaca `PORT`; `PYTHONUNBUFFERED=1`; log uvicorn ke stdout dengan format `kost_ml` dan tanpa baris akses (pemilik repo, 22 November 2026). Bukti di PC menggantikan laptop, karena Python 3.12 hanya ada di PC.
+  - Hasil 22 November 2026 (PC, Windows 11, Python 3.12.10 di `ml/.venv`):
+    - `ml/Dockerfile` (`python:3.12.16-slim-trixie`, tag terverifikasi di official-images dan Docker Hub), `ml/.dockerignore`, `ml/app/uvicorn_log.json`, `LOG_FORMAT` di `app/log.py`; `running_server` menerima `command` dan `port`;
+    - `tests/test_dockerfile.py` (12 test): tag, hanya `requirements.txt` dan `pip check`, hanya `app`, `artifacts`, dan `requirements.txt` yang disalin, `USER 10001:10001` sesudah semua `RUN`, CMD `sh -c` dengan `--port "$PORT"`, `--host 0.0.0.0`, log-config, `--no-access-log`, tanpa `--reload`, `PYTHONUNBUFFERED=1`, log-config ke stdout dengan `LOG_FORMAT`, `.dockerignore` atas path contoh dan pohon `ml` sungguhan, `ml/app` tanpa impor jaringan;
+    - `tests/test_image_command.py` (1 test): script CMD dari Dockerfile dijalankan dengan `PORT` acak tanpa `--reload`; `/health` 200; stderr kosong; semua baris stdout satu format; tanpa `127.0.0.1`, port klien, atau baris akses;
+    - bukti manual: script CMD persis dijalankan `sh -c` Git Bash dengan `PORT=8123`, `/health` 200 di `0.0.0.0:8123`, stderr 0 byte;
+    - percobaan negatif (cm) sampai (cu) gagal sesuai harapan;
+    - pytest: 88 test lulus;
+    - build image, `useradd`, pengguna bukan root di container, dan `exec` sebagai PID 1: diuji lewat Cloud Build saat deploy (spec 12), **[belum terverifikasi]**;
+    - catatan task 54 di `docs/testing/project-foundation.md`.
   - _Requirements: 20.1, 20.2, 20.4, 20.5_
 
 ## I. Penutup

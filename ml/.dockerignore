@@ -1,0 +1,39 @@
+# Never sent to the image build (design.md, "Dasar deploy"; [turunan] T59).
+# The Dockerfile copies only app, artifacts, and requirements.txt; this list
+# keeps everything else out of the build context as well.
+# app/uvicorn_log.json and artifacts must stay in.
+
+# Local environment, tests, and notebooks.
+.venv
+tests
+notebooks
+pytest.ini
+requirements-dev.txt
+
+# Environment files and anything that looks like a key.
+# Each pattern also has a **/ form, because app and artifacts are copied whole.
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+*-key.json
+service-account*.json
+credentials*.json
+application_default_credentials.json
+**/*.pem
+**/*.key
+**/*-key.json
+**/service-account*.json
+**/credentials*.json
+**/application_default_credentials.json
+
+# Caches.
+**/__pycache__
+**/*.pyc
+.pytest_cache
+
+# Build files themselves.
+Dockerfile
+.dockerignore
