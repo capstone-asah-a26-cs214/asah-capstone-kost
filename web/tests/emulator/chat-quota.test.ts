@@ -19,13 +19,13 @@ import { getDb, Timestamp } from "@/lib/server/firebase";
 import { FIRESTORE_WRITE_TIMEOUT_MS } from "@/lib/server/firestore-call";
 import { timeCall } from "../helpers/deadline-timing";
 import { expectShortDeadline, withShortDeadlines } from "../helpers/short-deadlines";
-import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID, emulatorContents } from "./helpers";
+import { clearEmulatorBeforeEach, clearFirestore, EMULATOR_PROJECT_ID, emulatorContents } from "./helpers";
 import { findClosedPort } from "./unreachable-auth";
 
 // Task 45: the chat-quota module (requirement 13.4 to 13.12, 13.15, 13.17)
 // against the Firestore emulator.
 
-const fakes = vi.hoisted(() => ({ db: null as Firestore | null }));
+const fakes = vi.hoisted(() => ({ db: null as Firestore | null, transactions: [] as Promise<unknown>[] }));
 vi.mock("@/lib/server/firebase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/server/firebase")>();
   return { ...actual, getDb: () => fakes.db ?? actual.getDb() };
@@ -88,6 +88,52 @@ async function setCounts(visitorId: string, dayCount: number, visitorCount: numb
     .collection(CHAT_VISITOR_QUOTAS_COLLECTION)
     .doc(`${visitorId}_${DAY}`)
     .set({ count: visitorCount, day: DAY });
+}
+
+// The write deadline only stops waiting: a transaction answered with
+// SERVICE_UNAVAILABLE after 15 seconds goes on, and can still commit seconds
+// later (design.md Risks, measured in the notes of task 46). The tests of
+// requests at the same time use this database, which keeps every
+// transaction of the Firestore client, so they can wait until all of them
+// have ended before they check the counts and before the next test clears
+// the emulator.
+function trackingDb(): Firestore {
+  const real = getDb();
+  return new Proxy(real, {
+    get(target, property) {
+      if (property === "runTransaction") {
+        return (...args: Parameters<Firestore["runTransaction"]>) => {
+          const transaction = target.runTransaction(...args);
+          fakes.transactions.push(transaction);
+          return transaction;
+        };
+      }
+      const value: unknown = Reflect.get(target, property, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
+async function settleTransactions(): Promise<void> {
+  while (fakes.transactions.length > 0) {
+    await Promise.allSettled(fakes.transactions.splice(0));
+  }
+}
+
+// The Firestore client rolls a refused transaction back without waiting for
+// the emulator, which answers a clear with 409 while locks are still held.
+// Only 409 is tried again, for up to 10 seconds.
+async function clearWhenUnlocked(): Promise<void> {
+  const started = Date.now();
+  for (;;) {
+    try {
+      await clearFirestore();
+      return;
+    } catch (error) {
+      if (!String(error).includes("HTTP 409") || Date.now() - started > 10_000) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
 }
 
 async function refusal(call: Promise<unknown>): Promise<AppError> {
@@ -216,28 +262,63 @@ describe("the limits (13.5 to 13.9, 13.17)", () => {
   });
 });
 
+// Codes of the refused calls, and how many were allowed.
+function outcomes(results: PromiseSettledResult<void>[]): { allowed: number; codes: string[] } {
+  const codes: string[] = [];
+  for (const result of results) {
+    if (result.status === "rejected") {
+      expect(result.reason).toBeInstanceOf(AppError);
+      codes.push((result.reason as AppError).code);
+    }
+  }
+  return { allowed: results.length - codes.length, codes };
+}
+
 describe("requests at the same time (13.11)", () => {
-  it("lets at most 20 of 25 messages of one visitor through, and counts each", async () => {
+  beforeEach(() => {
+    fakes.db = trackingDb();
+  });
+
+  // No transaction of this test may still run when the next one starts.
+  afterEach(async () => {
+    await settleTransactions();
+    await clearWhenUnlocked();
+  });
+
+  // A call past the 15-second write deadline is SERVICE_UNAVAILABLE, and its
+  // transaction may still have counted the message; the limit holds anyway.
+  it("lets at most 20 of 25 messages of one visitor through, and never counts more than 20", { timeout: 90_000 }, async () => {
     const results = await Promise.allSettled(
       Array.from({ length: 25 }, () => consumeChatQuota(MARK_VISITOR, NOW)),
     );
-    const allowed = results.filter((result) => result.status === "fulfilled").length;
-    expect(allowed).toBeLessThanOrEqual(20);
+    const { allowed, codes } = outcomes(results);
+    await settleTransactions();
     expect(allowed).toBeGreaterThan(0);
-    expect(await counts(MARK_VISITOR)).toEqual({ day: allowed, visitor: allowed });
-    for (const result of results) {
-      if (result.status === "rejected") expect(result.reason).toBeInstanceOf(AppError);
-    }
+    expect(allowed).toBeLessThanOrEqual(20);
+    for (const code of codes) expect(["RATE_LIMITED", "SERVICE_UNAVAILABLE"]).toContain(code);
+    const { day, visitor } = await counts(MARK_VISITOR);
+    expect(day).toBe(visitor);
+    expect(visitor).toBeLessThanOrEqual(20);
+    expect(visitor).toBeGreaterThanOrEqual(allowed);
+    // Only a call without a sure answer may have counted without being allowed.
+    expect(visitor - allowed).toBeLessThanOrEqual(codes.filter((code) => code === "SERVICE_UNAVAILABLE").length);
   });
 
-  it("lets at most one of 10 visitors through when one message of the day is left", async () => {
+  it("lets at most one of 10 visitors through when one message of the day is left", { timeout: 90_000 }, async () => {
     await getDb().collection(CHAT_QUOTA_DAYS_COLLECTION).doc(DAY).set({ count: 499 });
     const visitors = Array.from({ length: 10 }, (_, i) => `0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c${String(i).padStart(2, "0")}`);
     const results = await Promise.allSettled(visitors.map((id) => consumeChatQuota(id, NOW)));
-    const allowed = results.filter((result) => result.status === "fulfilled").length;
+    const { allowed, codes } = outcomes(results);
+    await settleTransactions();
     expect(allowed).toBeLessThanOrEqual(1);
-    const day = (await getDb().collection(CHAT_QUOTA_DAYS_COLLECTION).doc(DAY).get()).data()?.count;
-    expect(day).toBe(499 + allowed);
+    for (const code of codes) expect(["CHAT_DAILY_LIMIT_REACHED", "SERVICE_UNAVAILABLE"]).toContain(code);
+    const day = (await getDb().collection(CHAT_QUOTA_DAYS_COLLECTION).doc(DAY).get()).data()?.count as number;
+    expect(day).toBeLessThanOrEqual(CHAT_DAILY_LIMIT);
+    expect(day).toBeGreaterThanOrEqual(499 + allowed);
+    expect(day - 499 - allowed).toBeLessThanOrEqual(codes.filter((code) => code === "SERVICE_UNAVAILABLE").length);
+    // Every message counted for the day is also counted for its visitor.
+    const visitorCounts = await Promise.all(visitors.map((id) => counts(id).then((count) => count.visitor)));
+    expect(visitorCounts.reduce((sum, count) => sum + count, 0)).toBe(day - 499);
   });
 });
 

@@ -3185,6 +3185,8 @@ sebelum aturan ini.
 | 21 November 2026 | 43 | lulus | tidak | — |
 | 21 November 2026, 23.39 | 44 | lulus | tidak | — |
 | 21 November 2026, 23.48 | 45 | lulus | tidak | — |
+| 21 November 2026, 23.54 | 46, percobaan 1 | gagal: 2 test `tests/emulator/chat-quota.test.ts` (lihat "Penyelidikan kegagalan chat-quota") | tidak | — |
+| 22 November 2026, 10.13 | perbaikan test chat-quota (dengan kode task 46 di working tree) | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -3322,6 +3324,134 @@ setelah tiap percobaan; SHA-256 sebelum dan sesudah sama (`4a8d1ff9…f106`).
 `npm run test:all` lulus dalam 2,8 menit: unit 31 berkas, 527 test;
 emulator 29 berkas, 458 test. Crash worker 0xC0000409 tidak muncul.
 `npx tsc --noEmit` dan `npx eslint` bersih.
+
+## Penyelidikan kegagalan chat-quota (22 November 2026)
+
+PC, Node.js 24.11.1, npm 11.6.2, emulator `demo-kost-umik-susi`.
+
+### Kegagalan
+
+`npm run test:all` pertama untuk task 46 (21 November 2026, 23.54) gagal di
+dua test `tests/emulator/chat-quota.test.ts` dari task 45: "lets at most one
+of 10 visitors through when one message of the day is left" dan "starts again
+from zero at 17.00 UTC". Pesannya untuk keduanya `Error: Clearing
+FIRESTORE_EMULATOR_HOST failed with HTTP 409.` dari `beforeEach`
+(`clearEmulatorBeforeEach`), jadi badan kedua test tidak berjalan. Unit 588
+test lulus. Crash worker tidak muncul.
+
+### Dugaan pemilik repo
+
+- `consumeChatQuota` membungkus `runTransaction` dengan `firestoreWrite`, dan
+  `withDeadline` hanya menolak promise, sementara transaksinya tetap berjalan
+  dan bisa ter-commit setelah dinyatakan gagal: **benar**.
+- Skala batas waktu pendek aktif di test "10 visitors": **salah**. Test
+  bersamaan memakai batas tulis produksi 15 detik; `withShortDeadlines` hanya
+  dipakai di test "Firestore out of reach" dan test log.
+- Sebagian transaksi melewati batas waktu lalu ter-commit belakangan sehingga
+  count tidak sama dengan 499 + allowed: **benar pada akibatnya, salah pada
+  asalnya**. Transaksi yang ter-commit belakangan berasal dari test
+  sebelumnya, "25 messages of one visitor". Test "10 visitors" sendiri selalu
+  benar.
+- Transaksi sisa bisa ter-commit setelah emulator dibersihkan dan merusak
+  test berikutnya: **benar**. Commit terlambat dari test 25 pesan mendarat
+  setelah pembersihan, di dokumen hari yang sama (`chatQuotaDays/2026-11-21`)
+  yang dipakai test "10 visitors"; selama transaksi sisa masih memegang lock,
+  pembersihan dijawab 409.
+
+### Run berulang test asli (sebelum perbaikan)
+
+`chat-quota.test.ts` sendirian lewat `firebase emulators:exec`, 20 kali
+tanpa beban dan 20 kali sementara `npx vitest run` (unit, semua core) diulang
+terus di proses lain.
+
+| Keadaan | Lulus | Gagal: `expected 500 to be 499` | Gagal: pembersihan 409 | Crash |
+| --- | --- | --- | --- | --- |
+| Tanpa beban | 8 | 6 | 6 | 0 |
+| Dengan beban | 12 | 7 | 1 | 0 |
+
+Kegagalan `expected 500 to be 499` ada di test "10 visitors": tidak ada
+pengunjung yang diterima, tetapi count hari sudah 500.
+
+### Run berinstrumen
+
+Berkas sementara `tests/emulator/zz-diag-chat-quota.test.ts`, disalin dari
+scratchpad, dijalankan, lalu dihapus (`git status` setelahnya hanya memuat
+berkas task 46). Berkas itu menjalankan "10 visitors" pada emulator kosong,
+lalu test 25 pesan, lalu "10 visitors". Setiap transaksi client Firestore
+dilacak beserta jumlah percobaannya, dan log retry client dibaca lewat
+`setLogFunction`. Lima run tanpa beban dan lima dengan beban.
+
+- "10 visitors", 20 kali (pada emulator kosong maupun sesudah test 25
+  pesan): selalu 1 diterima dan 9 `CHAT_DAILY_LIMIT_REACHED`, count hari 500,
+  tanpa transaksi yang masih berjalan setelah semua panggilan terjawab.
+- Test 25 pesan, 10 kali:
+  - 9 kali panggilan berakhir tepat di batas tulis 15 detik; 8 sampai 20
+    panggilan menjadi `SERVICE_UNAVAILABLE`, dan transaksinya masih berjalan
+    saat semua panggilan sudah terjawab;
+  - transaksi itu terus dicoba ulang oleh client setelah
+    `10 ABORTED: Transaction lock timeout` dari emulator; sebagian menyerah
+    setelah lima percobaan dengan ABORTED mentah, sebagian ter-commit;
+  - 1 sampai 10 transaksi ter-commit 0,2 sampai 5,4 detik setelah semua
+    panggilan terjawab; pada 6 dari 10 run commit itu mendarat setelah
+    emulator dibersihkan, sehingga count hari 5 detik setelah pembersihan
+    bernilai 1 sampai 10, padahal seharusnya 0;
+  - 3 kali pembersihan pertama dijawab 409, lalu berhasil pada percobaan
+    ketiga, sekitar setengah detik kemudian;
+  - 1 kali (dengan beban) semua panggilan selesai dalam 12,1 detik: 20
+    diterima, 5 `RATE_LIMITED`, tanpa transaksi sisa.
+- Count pengunjung tidak pernah melewati 20, dan count hari selalu sama dengan
+  count pengunjung.
+
+Kesimpulan: test 25 pesan meninggalkan transaksi yang masih berjalan. Commit
+terlambatnya menghabiskan jatah terakhir test "10 visitors" (499 menjadi 500
+sebelum 10 pengunjung mengirim), atau lock-nya membuat pembersihan dijawab
+409. Batas chat sendiri tidak pernah terlampaui.
+
+Temuan tambahan: ABORTED setelah lima percobaan tidak dipetakan
+`firestoreWrite`. Di emulator itu hanya terlihat setelah batas 15 detik
+lewat, tetapi bila terjadi lebih cepat, error mentah sampai ke route.
+Dicatat di Risks `design.md`; pemetaannya menunggu keputusan pemilik repo.
+
+### Perbaikan test
+
+`tests/emulator/chat-quota.test.ts`, describe "requests at the same time":
+
+- `trackingDb()` meneruskan `getDb()` asli, tetapi menyimpan promise setiap
+  `runTransaction` (milik client, bukan yang dibalap batas waktu).
+- Kedua test menunggu semua transaksi selesai (`settleTransactions`) sebelum
+  memeriksa count. `afterEach` menunggu lagi, lalu membersihkan Firestore dan
+  mengulang hanya bila jawabannya 409, paling lama 10 detik, sehingga test
+  berikutnya mulai tanpa transaksi atau lock sisa.
+- Syaratnya tetap: paling banyak 20 dari 25 dan paling banyak 1 dari 10 yang
+  diterima, count pengunjung tidak lebih dari 20, count hari tidak lebih dari
+  500. Ditambah: penolakan hanya `RATE_LIMITED` atau `CHAT_DAILY_LIMIT_REACHED`
+  dan `SERVICE_UNAVAILABLE`; selisih count dengan yang diterima tidak lebih
+  dari jumlah `SERVICE_UNAVAILABLE`; count hari sama dengan jumlah count
+  pengunjung. Timeout kedua test 90 detik.
+
+Test yang sudah diperbaiki, sendirian, dengan cara run yang sama:
+
+| Keadaan | Lulus | Gagal | Crash |
+| --- | --- | --- | --- |
+| Tanpa beban | 20 | 0 | 0 |
+| Dengan beban | 20 | 0 | 0 |
+
+Percobaan negatif (salinan di `scratchpad\trial-ba`, dikembalikan, SHA-256
+sama):
+
+| Percobaan | Perubahan | Hasil |
+| --- | --- | --- |
+| (ba) | `chat-quota.ts` membaca dokumen hari di luar transaksi | test "10 visitors" gagal (1 run) |
+| (bb) | `settleTransactions` tidak menunggu apa pun | test "10 visitors" gagal pada 1 dari 3 run |
+
+(bb) menunjukkan kegagalan lama kembali tanpa penantian itu. Satu dari tiga
+sesuai frekuensi sebelum perbaikan (8 sampai 12 dari 20), tidak lebih kuat dari
+itu.
+
+`npm run test:all` (22 November 2026, 10.13) lulus dalam 2,9 menit: unit 32
+berkas, 588 test (termasuk test task 46 yang belum di-commit); emulator 29
+berkas, 458 test. Crash worker 0xC0000409 tidak muncul. `npx tsc --noEmit` dan
+`npx eslint` untuk berkas test itu bersih.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
