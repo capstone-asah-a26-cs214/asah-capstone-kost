@@ -1,0 +1,244 @@
+# Requirements — public-catalog
+
+> **Status:** draf, ditulis 22 November 2026, menunggu persetujuan pemilik repo. Design dan tasks belum dibuat.
+>
+> **Pemilik spec:** Darren; peta Azim (`CLAUDE.md` bagian 3).
+>
+> **Sumber:** tabel indikator (bagian B), risiko (bagian E), dan rencana pengujian (bagian F) di `docs/project-plan.md`; `docs/use-case.md`; `CLAUDE.md` bagian 6, 7, 8, dan 11; `docs/keputusan.md`; `docs/api-contract.md` bagian 2.4 dan 2.5; requirements, design, dan berkas bukti spec `project-foundation`.
+>
+> **Format:** acceptance criteria memakai EARS. Kata kunci `WHEN`, `IF`, `THEN`, `WHILE`, `WHERE`, dan `SHALL` tetap berbahasa Inggris. Subjek "THE SYSTEM" diganti nama halaman atau bagian halaman yang diuji.
+>
+> **Penanda:**
+>
+> - **[turunan]**: rincian yang saya tetapkan supaya kriteria bisa diuji, tidak berasal dari pemilik repo atau UMKM. Berstatus asumsi sampai dikonfirmasi.
+> - **[asumsi]**: dugaan tentang keadaan UMKM atau pemakaian, bukan fakta.
+> - **[belum terverifikasi]**: bergantung pada perilaku pustaka, browser, atau layanan yang belum dibuktikan.
+> - **[nyata]**: tidak bisa dibuktikan di Firebase Emulator Suite atau di mesin lokal; spec atau kegiatan yang membuktikannya disebut.
+> - **(Pertanyaan n)**: kriteria ini bergantung pada pertanyaan nomor n di akhir berkas.
+> - "`project-foundation` n.m" menunjuk kriteria spec 1. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
+>
+> **Hasil uji:** belum ada.
+
+## Cakupan
+
+Termasuk:
+
+- Katalog di `/`: daftar semua kamar publik.
+- Halaman detail `/kamar/{code}`, yang kini masih halaman minimal dari uji nyata.
+- Tombol WhatsApp dengan pesan template, memakai pencatatan klik yang sudah ada.
+- Tautan berbagi dan QR Code dari `PUBLIC_BASE_URL`.
+- Alamat teks dan peta, dengan cadangan bila pratinjau peta gagal dimuat.
+- Label data simulasi di layar.
+- Status memuat, berhasil, dan gagal, serta halaman tidak ditemukan.
+
+Tidak termasuk:
+
+- "Paling banyak ditanyakan" (spec `popular-rooms`) dan widget chat (spec `model-service-chatbot`). Halaman spec ini menyediakan tempat bagi keduanya, tetapi tidak menampilkan isinya.
+- Filter pencarian (spec tambahan `room-filter`) dan analitik kunjungan (spec tambahan `interaction-analytics`).
+- Akun calon penghuni, booking, pembayaran, rekomendasi personal, pesan WhatsApp otomatis, WhatsApp Cloud API, dan pengelolaan profil Google Maps milik UMKM (`CLAUDE.md` bagian 6).
+- Metadata pratinjau halaman kamar, yang sudah selesai di `project-foundation` Requirement 18.
+
+## Dibangun di atas `project-foundation`
+
+| Mekanisme | Kriteria `project-foundation` | Dipakai spec ini untuk |
+| --- | --- | --- |
+| `listPublicRooms` dan `getPublicRoom` | 7.1 sampai 7.6, 7.8, 7.12 | Satu-satunya sumber data katalog dan detail, dengan daftar izin field dan penanda simulasi. |
+| `loadPublicRoom` dan metadata halaman kamar | 18.1 sampai 18.7, 18.12 | Halaman detail memakai pembacaan yang sama dengan metadata, satu kali per request. |
+| Route `/foto/...` | 12.1, 12.3 sampai 12.8 | Foto kecil dan foto besar diambil dari route ini. |
+| `POST /api/whatsapp-clicks` | 15.1 sampai 15.11, 15.15 | Tombol WhatsApp mengirim klik ke route ini; aturan hitung tidak diubah. |
+| `getSiteInfo` | `design.md` modul `site`; 18.11 | Alamat, titik peta, nomor WhatsApp, dan nama kost dibaca dari konfigurasi saat request. |
+| `revalidate` dan render saat request | 17.1 sampai 17.5 | Katalog dan detail menampilkan data baru setelah pengelola menyimpan. |
+| Halaman tidak ditemukan | 18.5 | Kode tidak dikenal, draf, dan tidak aktif dijawab sama. |
+| Ketahanan saat `kost-ml` mati | 14.9, 14.10 | Katalog, detail, dan tombol WhatsApp tidak memanggil `kost-ml`. |
+
+## Istilah
+
+| Istilah | Arti |
+| --- | --- |
+| Katalog | Halaman `/`. |
+| Kartu kamar | Satu kamar di katalog. |
+| Halaman detail | Halaman `/kamar/{code}` untuk kamar publik. |
+| URL kamar | `PUBLIC_BASE_URL` diikuti `/kamar/{code}`. |
+| Kamar publik | Seperti di `project-foundation`, bagian "Istilah": aktif dan terverifikasi. |
+| Tanggal WIB | Tanggal kalender dalam UTC+7, seperti "Hari WIB" di `project-foundation`. |
+
+## Requirement 1 — Katalog
+
+**User story:** Sebagai calon penghuni, saya ingin melihat semua kamar yang ditawarkan beserta foto, harga, fasilitas, dan statusnya di satu halaman di HP, supaya saya bisa memilih kamar tanpa bertanya satu per satu.
+
+Kondisi lulus dari Project Plan: baris "Katalog dan detail kamar" (bagian B: seluruh kamar aktif dapat ditampilkan dengan informasi foto, harga, fasilitas, lokasi rumah, dan status; tampilan responsive) dan baris "Katalog dan detail kamar" (bagian F: semua kamar aktif yang sudah disetujui muncul; saat data kosong atau ada yang gagal, muncul penjelasan yang jelas).
+
+Acceptance criteria:
+
+- **1.1** WHEN `/` diminta, THE katalog SHALL menampilkan satu kartu untuk setiap kamar dari `listPublicRooms`, dan tidak satu pun kamar draf atau tidak aktif (`project-foundation` 7.1).
+- **1.2** THE kartu kamar SHALL menampilkan foto sampul kecil (`thumb.webp`) bila ada, kode, tipe, nama bila ada, harga per bulan dalam rupiah, letak rumah, ada atau tidaknya AC, fasilitas, dan status hunian.
+- **1.3** THE kartu kamar SHALL menautkan ke URL kamar itu.
+- **1.4** THE katalog SHALL mengurutkan kamar menurut kode, seperti urutan `listPublicRooms`. **[turunan]** (Pertanyaan 6)
+- **1.5** WHILE status kamar belum terkonfirmasi, THE kartu kamar SHALL menampilkan "Belum terkonfirmasi", tidak pernah "Tersedia", dan tidak memakai warna atau ikon status tersedia (`project-foundation` 7.4; `CLAUDE.md` bagian 7).
+- **1.6** THE katalog SHALL menampilkan kamar terisi dengan status "Terisi", sesuai indikator "seluruh kamar aktif". (Pertanyaan 7)
+- **1.7** WHEN tidak ada kamar publik, THE katalog SHALL menampilkan keterangan bahwa belum ada kamar yang bisa ditampilkan, dan alamat serta jalan menghubungi pengelola SHALL tetap tampil (`project-foundation` 7.6).
+- **1.8** IF `listPublicRooms` gagal karena Firestore tidak terjangkau, THEN THE katalog SHALL menampilkan pesan gagal yang jelas dengan tautan untuk memuat ulang, dan SHALL tidak menampilkan keterangan "belum ada kamar" (`project-foundation` 7.8, 7.9).
+- **1.9** WHILE data kamar dibaca, THE katalog SHALL menampilkan status memuat di dalam batas Suspense (`project-foundation` 17.5).
+- **1.10** THE katalog SHALL menyediakan tempat untuk bagian "Paling banyak ditanyakan" dan widget chat, dan WHILE keduanya belum ada atau gagal, THE katalog SHALL tetap tampil lengkap. **[turunan]**
+
+## Requirement 2 — Halaman detail kamar
+
+**User story:** Sebagai calon penghuni, saya ingin membuka satu kamar dan melihat semua fotonya serta keterangan lengkapnya, supaya saya yakin sebelum menghubungi pengelola.
+
+Kondisi lulus dari Project Plan: baris "Katalog dan detail kamar" (bagian B: detail kamar sesuai dengan data database) dan baris "Katalog dan detail kamar" (bagian F: detailnya sama dengan isi database; kondisi foto gagal dimuat dan tautan kamar salah).
+
+Acceptance criteria:
+
+- **2.1** WHEN `/kamar/{code}` diminta untuk kamar publik, THE halaman detail SHALL menampilkan semua foto kamar dalam urutan yang tersimpan, kode, tipe, nama bila ada, harga per bulan, letak rumah, AC, fasilitas, dan status hunian.
+- **2.2** WHEN halaman detail dibandingkan dengan dokumen kamar di Firestore, THE setiap nilai yang tampil SHALL sama dengan isi dokumen itu. Diuji e2e terhadap emulator.
+- **2.3** WHILE status kamar terisi, THE halaman detail SHALL menampilkan waktu pembaruan status sebagai tanggal WIB, misalnya "Status diperbarui 22 November 2026". **[turunan]** (Pertanyaan 8)
+- **2.4** WHILE status kamar belum terkonfirmasi, THE halaman detail SHALL menampilkan "Belum terkonfirmasi" dengan ajakan menanyakan ke pengelola, dan tidak pernah menampilkannya sebagai tersedia (`project-foundation` 7.4).
+- **2.5** IF harga kamar publik kosong, THEN THE halaman detail dan kartu kamar SHALL menampilkan "Harga belum tersedia" dan tidak menampilkan angka. Keadaan ini tidak seharusnya terjadi (`project-foundation` 6.10); kriteria ini pengaman. **[turunan]**
+- **2.6** IF sebuah foto gagal dimuat di browser, THEN THE halaman SHALL menampilkan tempat foto pengganti dengan teks alternatifnya, dan keterangan kamar SHALL tetap tampil.
+- **2.7** WHILE kamar belum punya foto, THE halaman detail dan kartu kamar SHALL menampilkan tempat foto pengganti dengan keterangan bahwa foto belum tersedia.
+- **2.8** IF `/kamar/{code}` diminta untuk kode yang tidak dikenal, kamar draf, atau kamar tidak aktif, THEN THE `kost-web` SHALL menampilkan halaman tidak ditemukan yang sama, dengan pesan yang jelas dan tautan kembali ke katalog (`project-foundation` 18.5, 18.10).
+- **2.9** IF Firestore tidak terjangkau saat halaman detail diminta, THEN THE halaman SHALL menampilkan pesan gagal dengan tautan untuk memuat ulang, dan SHALL tidak menampilkan halaman tidak ditemukan (`project-foundation` 7.8, 7.9).
+- **2.10** WHILE data kamar dibaca, THE halaman detail SHALL menampilkan status memuat (`project-foundation` 17.5).
+- **2.11** THE halaman detail SHALL tetap memakai metadata `project-foundation` 18.1 sampai 18.7 tanpa perubahan, dan THE test metadata yang ada SHALL tetap lulus.
+
+## Requirement 3 — Tombol WhatsApp
+
+**User story:** Sebagai calon penghuni, saya ingin menekan satu tombol untuk menanyakan kamar ke pengelola lewat WhatsApp, dengan pesan yang sudah berisi kamar yang saya maksud dan masih bisa saya ubah.
+
+Kondisi lulus dari Project Plan: baris "Tombol WhatsApp" (bagian B: tombol membuka nomor WhatsApp pengelola dengan pesan template berisi kode dan tipe kamar; pengguna dapat mengedit pesan sebelum mengirim) dan baris "WhatsApp dan lokasi" (bagian F: nomor sesuai kontak pengelola; pesan berisi informasi kamar yang benar dan tidak terkirim otomatis).
+
+Acceptance criteria:
+
+- **3.1** THE halaman detail SHALL menampilkan tombol WhatsApp berupa tautan biasa ke `https://wa.me/{nomor}?text={pesan}`, dengan nomor dari `WHATSAPP_NUMBER` dan pesan template berisi kode dan tipe kamar itu (`project-foundation` 15.12).
+- **3.2** THE pesan template SHALL ditulis dalam bahasa Indonesia, dikodekan untuk URL, dan SHALL tidak memuat data selain nama kost, kode, dan tipe kamar. Susunan katanya **[turunan]**. (Pertanyaan 1)
+- **3.3** THE tombol WhatsApp SHALL hanya membuka percakapan; pesan SHALL tetap bisa diedit dan tidak terkirim otomatis, dan THE `kost-web` SHALL tidak mengirim pesan WhatsApp apa pun (`project-foundation` 15.11).
+- **3.4** WHEN tombol WhatsApp ditekan, THE halaman SHALL mengirim `POST /api/whatsapp-clicks` berisi kode kamar dengan `navigator.sendBeacon`, tanpa menunggu jawabannya (`project-foundation` 15.13).
+- **3.5** IF pencatatan klik gagal, `sendBeacon` tidak tersedia, atau JavaScript mati, THEN THE tombol WhatsApp SHALL tetap membuka percakapan (`project-foundation` 15.14).
+- **3.6** IF `WHATSAPP_NUMBER` kosong, THEN THE halaman SHALL tidak menampilkan tombol WhatsApp yang rusak, dan SHALL menampilkan keterangan bahwa kontak pengelola belum tersedia. **[turunan]** (Pertanyaan 2)
+- **3.7** THE katalog SHALL menyediakan jalan menghubungi pengelola lewat WhatsApp tanpa kode kamar, dan WHERE kartu kamar punya tombol WhatsApp, THE tombol itu SHALL mengikuti 3.1 sampai 3.6. **[turunan]** (Pertanyaan 5)
+- **3.8** **[nyata]** WHEN tombol WhatsApp ditekan di HP yang memasang WhatsApp, THE aplikasi WhatsApp SHALL terbuka dengan nomor pengelola dan pesan template yang bisa diedit. Diperiksa manusia saat demo atau di spec `gcp-deployment`, dengan nomor dari konfigurasi lingkungan itu.
+
+## Requirement 4 — Tautan berbagi dan QR Code
+
+**User story:** Sebagai pengelola dan calon penghuni, saya ingin membagikan tautan kamar atau QR Code-nya, supaya orang lain bisa langsung membuka kamar itu di HP tanpa login.
+
+Kondisi lulus dari Project Plan: baris "Share Katalog Kost" (bagian B: setiap kamar memiliki tautan detail yang dapat dibuka langsung; QR Code mengarah ke katalog atau detail kamar tanpa login; tautan berfungsi di HP) dan baris "Share katalog, tautan dan QR Code" (bagian F: tautan dan QR Code membuka halaman yang benar lewat URL publik; tidak diarahkan ke halaman admin; tautan salah menampilkan pesan yang jelas).
+
+Acceptance criteria:
+
+- **4.1** THE halaman detail SHALL menampilkan tautan berbagi berupa URL kamar, yang berawalan `PUBLIC_BASE_URL` dan tidak pernah menunjuk `/pengelola` (`project-foundation` 18.8).
+- **4.2** THE halaman detail SHALL menyediakan tombol untuk menyalin tautan berbagi. IF penyalinan tidak didukung atau gagal, THEN THE halaman SHALL menampilkan tautan itu sebagai teks yang bisa dipilih, dengan pesan bahwa tautan belum tersalin. **[turunan]**
+- **4.3** THE halaman detail SHALL menampilkan QR Code yang berisi tepat URL kamar itu. QR Code dibuat di server **[turunan]**; pustakanya dipilih di design.
+- **4.4** WHEN QR Code atau tautan berbagi dibuka di HP tanpa sesi, THE halaman detail kamar itu SHALL terbuka tanpa meminta login.
+- **4.5** THE katalog SHALL menampilkan QR Code yang berisi `PUBLIC_BASE_URL` diikuti `/`, untuk dicetak atau dibagikan pengelola. **[turunan]** (Pertanyaan 4)
+- **4.6** WHEN satu hasil build dijalankan dengan `PUBLIC_BASE_URL` yang berbeda, THE tautan berbagi dan QR Code SHALL memakai nilai yang diberikan saat berjalan (`project-foundation` 2.7).
+- **4.7** WHEN tautan kamar yang salah atau kamar yang sudah tidak publik dibuka, THE halaman tidak ditemukan pada 2.8 SHALL tampil.
+- **4.8** **[nyata]** WHEN QR Code dipindai dengan kamera HP dari layar atau cetakan, THE HP SHALL membuka URL kamar lewat URL publik. Diperiksa manusia di spec `gcp-deployment` atau saat demo.
+
+## Requirement 5 — Alamat dan peta
+
+**User story:** Sebagai calon penghuni, saya ingin tahu letak kost dan membuka petanya di HP, dan tetap bisa membaca alamatnya walaupun peta tidak termuat.
+
+Kondisi lulus dari Project Plan: baris "Alamat dan peta lokasi" (bagian B: alamat dan titik koordinat sesuai lokasi yang diverifikasi pengelola; tautan peta dapat dibuka dari HP dan tetap menyediakan informasi alamat apabila preview peta gagal) dan baris "WhatsApp dan lokasi" (bagian F: membuka peta dan kondisi saat preview peta gagal dimuat; alamat dan tautan peta tetap bisa diakses).
+
+Acceptance criteria:
+
+- **5.1** THE katalog dan halaman detail SHALL menampilkan alamat teks dari `KOST_ADDRESS` (`getSiteInfo`). Menampilkannya di kedua halaman **[turunan]**.
+- **5.2** WHILE kedua koordinat terisi, THE halaman SHALL menampilkan tautan peta berisi koordinat itu yang bisa dibuka di aplikasi peta HP.
+- **5.3** WHILE kedua koordinat terisi, THE halaman SHALL menampilkan pratinjau peta. Jenis pratinjaunya diputuskan pemilik repo. (Pertanyaan 3)
+- **5.4** IF pratinjau peta gagal dimuat, diblokir, atau lambat, THEN THE alamat teks dan tautan peta SHALL tetap tampil dan bisa dipakai, dan bagian lain halaman SHALL tidak menunggu pratinjau itu (`CLAUDE.md` bagian 7).
+- **5.5** WHILE salah satu koordinat kosong, THE halaman SHALL hanya menampilkan alamat teks, tanpa pratinjau peta dan tanpa tautan peta yang rusak (`design.md` modul `site`).
+- **5.6** THE alamat, koordinat, dan nomor WhatsApp SHALL hanya dibaca dari konfigurasi, tidak ditulis di kode, test, atau data contoh (`CLAUDE.md` bagian 8). Test memakai nilai buatan berlabel.
+- **5.7** **[nyata]** THE alamat dan titik koordinat di lingkungan sungguhan SHALL sesuai lokasi kost yang diverifikasi pengelola. Diperiksa bersama pengelola saat demo atau di spec `gcp-deployment`; spec ini tidak menulis nilai sungguhan.
+
+## Requirement 6 — Data simulasi dan aturan data
+
+**User story:** Sebagai pemilik proyek, saya ingin data simulasi selalu terlihat sebagai simulasi dan tidak ada data penghuni di halaman publik, supaya katalog tidak menyesatkan.
+
+Kondisi lulus dari Project Plan: baris risiko "Detail kamar, foto, atau izin belum lengkap" (bagian E: data demo diberi label jelas) dan `CLAUDE.md` bagian 8.
+
+Acceptance criteria:
+
+- **6.1** WHILE `isDataSimulated` atau `isStatusSimulated` sebuah kamar benar, THE kartu kamar dan halaman detail SHALL menampilkan label simulasi yang sesuai (`project-foundation` 7.5).
+- **6.2** THE katalog dan halaman detail SHALL tidak menampilkan data penghuni, data pengelola, `createRequestId`, atau field di luar bentuk publik kamar (`project-foundation` 7.2, 7.12).
+- **6.3** THE katalog dan halaman detail SHALL tidak memakai Rp600 ribu sebagai nilai bawaan atau contoh, dan test spec ini SHALL tidak memakainya sebagai harga (`CLAUDE.md` bagian 8).
+- **6.4** THE halaman publik SHALL tidak memuat skrip pihak ketiga selain yang dibutuhkan pratinjau peta yang disetujui pemilik repo. (Pertanyaan 3)
+
+## Requirement 7 — Tampilan dan ketahanan
+
+**User story:** Sebagai calon penghuni yang membuka katalog dari HP, saya ingin halaman terbaca di layar kecil, cepat termuat, dan tetap berfungsi walaupun chatbot sedang mati.
+
+Kondisi lulus dari Project Plan: baris "Katalog dan detail kamar" (bagian B: tampilan responsive di seluruh ukuran device), baris "Aplikasi web online" (bagian B: alur utama melalui browser HP; status loading, berhasil, dan gagal jelas), dan baris "Serving model dan aplikasi online" (bagian F).
+
+Acceptance criteria:
+
+- **7.1** THE katalog, halaman detail, dan halaman tidak ditemukan SHALL bisa dipakai pada lebar 360 px tanpa gulir mendatar, dan diuji dengan Playwright pada lebar itu (`CLAUDE.md` bagian 7).
+- **7.2** THE katalog dan halaman detail SHALL juga diuji pada satu lebar layar desktop, misalnya 1280 px, tanpa gulir mendatar. **[turunan]**
+- **7.3** THE setiap halaman spec ini SHALL menampilkan status memuat, berhasil, dan gagal.
+- **7.4** THE foto di katalog dan halaman detail SHALL punya lebar dan tinggi yang dinyatakan, sehingga halaman tidak bergeser saat foto termuat. **[turunan]**
+- **7.5** WHILE `kost-ml` atau Gemini mati, THE katalog, halaman detail, dan tombol WhatsApp SHALL tetap berfungsi dan tidak memanggil `kost-ml` (`project-foundation` 14.9, 14.10).
+- **7.6** THE halaman publik SHALL dirender di server, dan isi kamar SHALL ada di HTML awal tanpa menunggu JavaScript (`CLAUDE.md` bagian 7). **[turunan]** untuk katalog; halaman detail sudah diatur `project-foundation` 18.6.
+
+## Requirement 8 — Alur utama
+
+**User story:** Sebagai anggota tim, saya ingin satu test yang membuktikan seluruh alur dari pengelola masuk sampai katalog berubah, supaya ketiga spec layar terbukti bekerja bersama.
+
+Kondisi lulus dari Project Plan: baris "Aplikasi web online" (bagian B: seluruh alur utama dapat digunakan melalui browser HP) dan `docs/keputusan.md` keputusan 15 ("Alur utama Playwright").
+
+Acceptance criteria:
+
+- **8.1** THE test Playwright alur utama SHALL berjalan pada lebar 360 px terhadap hasil build dan emulator: pengelola masuk, menambah kamar, mengunggah foto, menandainya terverifikasi dan tersedia, lalu katalog dan halaman detail menampilkan kamar itu, dan tombol WhatsApp memuat kode dan tipenya (`project-foundation` 21.8). **[turunan]** test lengkapnya ditulis di spec ini. (Pertanyaan 9)
+- **8.2** WHEN pengelola mengubah status kamar itu menjadi terisi atau mengembalikannya menjadi draf, THE katalog SHALL menampilkan perubahan itu setelah dimuat ulang (`project-foundation` 17.2, 17.3).
+
+## Kriteria [layar] `project-foundation` yang dipenuhi spec ini
+
+| Kriteria `project-foundation` | Kriteria di sini |
+| --- | --- |
+| 7.9 (katalog dan detail) | 1.8, 2.9 |
+| 14.10 (bagian katalog dan tombol WhatsApp) | 7.5 |
+| 15.12 | 3.1, 3.2, 3.3 |
+| 15.13 | 3.4 |
+| 15.14 | 3.5 |
+| 18.8 (tautan berbagi dan QR Code di layar) | 4.1, 4.3, 4.5 |
+| 18.10 | 2.8 |
+| 21.8 | 8.1, 8.2 |
+
+## Kasus gagal
+
+| Kategori | Kriteria |
+| --- | --- |
+| Input salah | 2.8, 4.7 (kode atau tautan salah) |
+| Akses tanpa izin | 2.8 (kamar draf atau tidak aktif tampak seperti kode tidak dikenal), 4.1 (tidak menunjuk `/pengelola`), 6.2 |
+| Data kosong | 1.7 (tanpa kamar), 2.5 (harga kosong), 2.7 (tanpa foto), 3.6 (nomor WhatsApp kosong), 5.5 (koordinat kosong) |
+| Layanan luar mati | 1.8, 2.9 (Firestore), 2.6 (foto gagal dimuat), 3.5 (pencatatan klik gagal), 4.2 (salin gagal), 5.4 (pratinjau peta gagal), 7.5 (`kost-ml` mati) |
+
+## Keterlacakan
+
+| Requirement | Baris Project Plan | `project-foundation` |
+| --- | --- | --- |
+| 1 | B dan F "Katalog dan detail kamar"; B "Pembaruan ketersediaan kamar" | 7.1, 7.4, 7.6, 7.8, 7.9, 17.5 |
+| 2 | B dan F "Katalog dan detail kamar" | 7.3, 7.4, 6.10, 17.5, 18.1 sampai 18.7, 18.10 |
+| 3 | B "Tombol WhatsApp"; F "WhatsApp dan lokasi" | 15.1 sampai 15.15 |
+| 4 | B "Share Katalog Kost"; F "Share katalog, tautan dan QR Code" | 2.7, 18.8 |
+| 5 | B "Alamat dan peta lokasi"; F "WhatsApp dan lokasi" | `design.md` modul `site` |
+| 6 | E risiko data belum lengkap | 7.2, 7.5, 7.12 |
+| 7 | B "Katalog dan detail kamar"; B "Aplikasi web online"; F "Serving model dan aplikasi online" | 14.9, 14.10, 18.6 |
+| 8 | B "Aplikasi web online" | 17.2, 17.3, 21.8 |
+
+## Asumsi
+
+- **[asumsi]** Calon penghuni membuka katalog dari browser HP dengan sambungan seluler, dan sebagian memakai WhatsApp di HP yang sama.
+- **[asumsi]** Nomor WhatsApp pengelola, alamat, dan koordinat diberikan pengelola dan dipasang sebagai konfigurasi saat deploy; nilainya tidak pernah ditulis di repo.
+- **[asumsi]** Jumlah kamar publik paling banyak sekitar 20 (`CLAUDE.md` bagian 1), sehingga katalog tidak butuh halaman bertingkat.
+
+## Pertanyaan untuk pemilik repo atau UMKM
+
+1. UMKM, lewat pemilik repo: susunan kata pesan template WhatsApp. Usul: "Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di Kost Umik Susi."
+2. Pemilik repo: bila `WHATSAPP_NUMBER` kosong, apakah tombol WhatsApp disembunyikan dengan keterangan (usul 3.6), atau `kost-web` sebaiknya menolak mulai di Cloud Run tanpa nomor itu (yang berarti mengubah `project-foundation` Requirement 2)?
+3. Pemilik repo: jenis pratinjau peta. Pilihannya antara lain embed Google Maps tanpa kunci API, peta OpenStreetMap, atau tanpa pratinjau dan hanya tautan peta. Embed dari pihak ketiga memuat skrip dan cookie pihak itu (6.4).
+4. Pemilik repo: apakah katalog juga menampilkan QR Code katalog (usul 4.5), atau QR Code hanya di halaman detail?
+5. Pemilik repo atau UMKM: apakah kartu kamar di katalog juga punya tombol WhatsApp per kamar, atau tombol per kamar hanya di halaman detail (3.7)?
+6. Pemilik repo atau UMKM: urutan kamar di katalog menurut kode (usul 1.4), atau kamar tersedia lebih dulu?
+7. UMKM: apakah kamar terisi tetap ditampilkan di katalog dengan status "Terisi" (usul 1.6, mengikuti indikator "seluruh kamar aktif"), atau disembunyikan?
+8. Pemilik repo: apakah waktu pembaruan status ditampilkan di halaman publik (usul 2.3), dan untuk status apa saja?
+9. Pemilik repo: setuju bahwa test Playwright alur utama (`project-foundation` 21.8) ditulis di spec ini (usul 8.1)?
