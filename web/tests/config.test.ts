@@ -10,7 +10,9 @@ import {
   REQUIRED_VARIABLES,
   getConfig,
 } from "@/lib/server/config";
+import { envExampleValues, readEnvExample } from "./helpers/env-example";
 import { listFiles, webRoot } from "./helpers/repo-files";
+import { scanText } from "./helpers/secret-scan";
 
 // Fake values only. Each one carries a marker so a test can prove that no
 // value ever appears in an error message.
@@ -172,19 +174,80 @@ describe("messages never show values (2.2, 3.6)", () => {
   });
 });
 
-describe(".env.example (2.1)", () => {
-  const lines = readFileSync(path.join(webRoot, ".env.example"), "utf8")
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line !== "" && !line.startsWith("#"));
+// The only values web/.env.example may hold (2.1; owner, 22 November 2026):
+// local values for the emulators and made-up values. Any other value, a real
+// looking number or address included, fails here.
+const LOCAL_VALUES: Record<string, string> = {
+  PUBLIC_BASE_URL: "http://localhost:3000",
+  GOOGLE_CLOUD_PROJECT: "demo-kost-umik-susi",
+  FIREBASE_WEB_API_KEY: "demo-web-api-key-buatan",
+  FIREBASE_AUTH_DOMAIN: "demo-kost-umik-susi.firebaseapp.com",
+  STORAGE_BUCKET: "demo-kost-umik-susi-photos",
+  KOST_ADDRESS: "Alamat buatan, hanya untuk emulator",
+  PORT: "",
+  ML_BASE_URL: "http://127.0.0.1:8000",
+  ML_TIMEOUT_SECONDS: "",
+  WHATSAPP_NUMBER: "620000000000",
+  KOST_MAP_LAT: "0",
+  KOST_MAP_LNG: "0",
+  FIRESTORE_EMULATOR_HOST: "127.0.0.1:8080",
+  FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
+  FIREBASE_STORAGE_EMULATOR_HOST: "127.0.0.1:9199",
+};
+const MADE_UP_NAMES = [
+  "FIREBASE_WEB_API_KEY",
+  "FIREBASE_AUTH_DOMAIN",
+  "KOST_ADDRESS",
+  "WHATSAPP_NUMBER",
+  "KOST_MAP_LAT",
+  "KOST_MAP_LNG",
+];
 
-  it("lists every required and optional variable", () => {
-    const names = lines.map((line) => line.split("=")[0]);
-    expect(names.sort()).toEqual([...REQUIRED_VARIABLES, ...OPTIONAL_VARIABLES].sort());
+describe(".env.example (2.1)", () => {
+  const file = path.join(webRoot, ".env.example");
+  const entries = readEnvExample(file);
+
+  it("lists every required, optional, and emulator variable once", () => {
+    const names = entries.map(({ name }) => name);
+    expect(names.sort()).toEqual([...REQUIRED_VARIABLES, ...OPTIONAL_VARIABLES, ...EMULATOR_VARIABLES].sort());
   });
 
-  it("holds no values", () => {
-    expect(lines.filter((line) => !/^[A-Z0-9_]+=$/.test(line))).toEqual([]);
+  it("holds only local emulator or made-up values", () => {
+    expect(envExampleValues(file)).toEqual(LOCAL_VALUES);
+  });
+
+  it("labels every made-up value", () => {
+    for (const name of MADE_UP_NAMES) {
+      const entry = entries.find((candidate) => candidate.name === name);
+      expect(entry?.comments.join(" ").toLowerCase(), name).toContain("buatan, hanya untuk emulator");
+    }
+  });
+
+  it("points the emulator variables at the ports in firebase.json", () => {
+    const firebase = JSON.parse(readFileSync(path.join(webRoot, "..", "firebase.json"), "utf8"));
+    expect(envExampleValues(file)).toMatchObject({
+      FIRESTORE_EMULATOR_HOST: `127.0.0.1:${firebase.emulators.firestore.port}`,
+      FIREBASE_AUTH_EMULATOR_HOST: `127.0.0.1:${firebase.emulators.auth.port}`,
+      FIREBASE_STORAGE_EMULATOR_HOST: `127.0.0.1:${firebase.emulators.storage.port}`,
+    });
+  });
+
+  it("holds nothing the secret scan reports", () => {
+    expect(scanText("web/.env.example", readFileSync(file, "utf8"))).toEqual([]);
+  });
+
+  it("gives a valid configuration that uses the emulators (3.4)", () => {
+    const config = getConfig(envExampleValues(file));
+    expect(config.usesEmulator).toBe(true);
+    expect(config.isCloudRun).toBe(false);
+    expect(config.googleCloudProject.startsWith("demo-")).toBe(true);
+  });
+
+  it("is refused on Cloud Run, naming the emulator variables without their values (3.1)", () => {
+    const error = captureError({ ...envExampleValues(file), K_SERVICE: "kost-web" });
+    expect(error.variables).toEqual([...EMULATOR_VARIABLES]);
+    expect(error.message).not.toContain("127.0.0.1");
+    expect(error.message).not.toContain("demo-web-api-key-buatan");
   });
 });
 

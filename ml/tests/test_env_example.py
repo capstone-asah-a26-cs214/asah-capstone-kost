@@ -1,4 +1,4 @@
-"""ml/.env.example lists every kost-ml variable without values (requirements.md 2.1)."""
+"""ml/.env.example lists every kost-ml variable with local values only (requirements.md 2.1)."""
 
 from __future__ import annotations
 
@@ -25,5 +25,13 @@ def test_lists_the_variables_of_requirement_2() -> None:
     assert sorted([*REQUIRED_VARIABLES, *OPTIONAL_VARIABLES]) == sorted(EXPECTED)
 
 
-def test_has_no_values() -> None:
-    assert [name for name, value in entries() if value.strip()] == []
+def test_holds_only_example_values() -> None:
+    # Owner, 22 November 2026: an example model name, which is not a secret;
+    # every other variable stays empty, so the defaults apply.
+    assert dict(entries()) == {
+        "GEMINI_MODEL": "gemini-2.5-flash",
+        "PORT": "",
+        "GOOGLE_CLOUD_PROJECT": "",
+        "GOOGLE_CLOUD_LOCATION": "",
+        "GEMINI_TIMEOUT_SECONDS": "",
+    }

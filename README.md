@@ -1,0 +1,243 @@
+# Katalog Online Kamar Kost Umik Susi
+
+Katalog online kamar Kost Umik Susi, Surabaya. Capstone Asah 2026, tim
+A26-CS214. Repo ini repo pribadi sebagai pembanding versi tim.
+
+Dua layanan:
+
+- `web` (`kost-web`): Next.js dengan TypeScript. Katalog publik, halaman
+  pengelola, dan route API dalam satu basis kode.
+- `ml` (`kost-ml`): FastAPI dengan Python 3.12. Layanan privat untuk chatbot.
+
+Di lokal, data disimpan di Firebase Emulator Suite dengan proyek
+`demo-kost-umik-susi`. Tidak ada langkah di README ini yang menyentuh proyek
+Google Cloud sungguhan.
+
+Dokumen lain: `CLAUDE.md` (aturan kerja), `docs/` (use case, keputusan,
+kontrak API, catatan uji), dan `.kiro/specs/` (spec per fitur).
+
+## 1. Alat yang dibutuhkan
+
+| Alat | Versi | Untuk apa |
+| --- | --- | --- |
+| Git | apa saja | clone repo |
+| Node.js | 24 (diuji 24.11.1; paling rendah 22.12.0) | `web` |
+| npm | 11 (ikut Node.js) | `web` |
+| Java | 21 (OpenJDK) | Firebase Emulator Suite |
+| firebase CLI | 15.36.0 | emulator dan test |
+| Python | 3.12 | `ml` |
+| Chromium Playwright | yang dipasang Playwright 1.65.1 | `npm run test:e2e` |
+
+Pasang Node.js, Java 21, dan Python 3.12 dari situs resminya. Lalu pasang
+firebase CLI dengan versi yang sama:
+
+```powershell
+npm install -g firebase-tools@15.36.0
+```
+
+Penting: terminal yang sudah terbuka sebelum sebuah alat dipasang tidak
+melihat PATH yang baru. Tutup semua terminal (termasuk terminal di dalam
+editor, atau editornya sekalian), lalu buka terminal baru sebelum lanjut.
+
+Periksa di terminal baru:
+
+```powershell
+node -v
+npm -v
+java -version
+firebase --version
+py -3.12 --version
+```
+
+Repo ini tidak memakai berkas kunci service account. Periksa juga bahwa
+terminal tidak membawa berkas kredensial Google:
+
+```powershell
+if ($env:GOOGLE_APPLICATION_CREDENTIALS) { "TERISI" } else { "Kosong" }
+```
+
+Bila tercetak "TERISI", variabel itu menunjuk ke sebuah berkas kredensial
+(biasanya berkas kunci service account) dan semua perintah di terminal itu
+ikut membawanya. Kosongkan untuk terminal itu saja dengan
+`Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS`, ulangi di setiap terminal
+baru, dan beri tahu pemilik repo. Berkasnya sendiri tidak diurus lewat README ini.
+
+Di Windows, Python 3.12 dipanggil dengan `py -3.12`, karena `python` bisa
+menunjuk versi lain. Setelah venv `ml` dibuat (langkah 2), Python venv itu
+dipanggil langsung dengan `.venv\Scripts\python`.
+
+Semua perintah di README ini ditulis untuk PowerShell di Windows.
+
+## 2. Memasang dependensi
+
+Clone repo, lalu dari akar repo:
+
+```powershell
+cd web
+npm ci
+npx playwright install chromium
+cd ..
+```
+
+```powershell
+cd ml
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pip check
+cd ..
+```
+
+`requirements-dev.txt` memuat `requirements.txt` (paket runtime) ditambah
+paket test. Folder `ml\.venv` tidak ikut git.
+
+## 3. Menyiapkan `.env`
+
+Kedua berkas `.env.example` sudah berisi nilai lokal yang siap pakai untuk
+emulator: host emulator dari `firebase.json`, proyek dan bucket
+`demo-kost-umik-susi`, dan nilai buatan yang diberi label "buatan, hanya untuk
+emulator". Salin apa adanya:
+
+```powershell
+Copy-Item web\.env.example web\.env.local
+Copy-Item ml\.env.example ml\.env
+```
+
+`web\.env.local` dan `ml\.env` tidak ikut git dan tidak diunggah ke Cloud
+Build. Jangan pernah memasang nilai lokal ini di Cloud Run: `kost-web` menolak
+mulai bila variabel emulator terpasang di sana.
+
+Arti variabel `web` (`web\.env.local`):
+
+| Variabel | Arti |
+| --- | --- |
+| `PUBLIC_BASE_URL` | URL publik situs, dasar tautan berbagi dan QR Code. Wajib. |
+| `GOOGLE_CLOUD_PROJECT` | ID proyek. Di lokal harus berawalan `demo-`. Wajib. |
+| `FIREBASE_WEB_API_KEY` | Pengenal publik proyek Firebase untuk halaman masuk, bukan kunci rahasia. Wajib. |
+| `FIREBASE_AUTH_DOMAIN` | Domain Firebase Authentication. Wajib. |
+| `STORAGE_BUCKET` | Bucket foto kamar. Wajib. |
+| `KOST_ADDRESS` | Alamat kost yang tampil di katalog. Wajib. |
+| `PORT` | Port server. Kosong: `npm run dev` memakai 3000. |
+| `ML_BASE_URL` | Alamat `kost-ml`. Kosong: chatbot langsung memakai jawaban cadangan. |
+| `ML_TIMEOUT_SECONDS` | Batas waktu panggilan ke `kost-ml`. Kosong: 15 detik. |
+| `WHATSAPP_NUMBER` | Nomor WhatsApp pengelola untuk tombol WhatsApp. |
+| `KOST_MAP_LAT`, `KOST_MAP_LNG` | Titik peta kost. |
+| `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST`, `FIREBASE_STORAGE_EMULATOR_HOST` | Host emulator. Hanya untuk lokal dan test. |
+
+Arti variabel `ml` (`ml\.env`):
+
+| Variabel | Arti |
+| --- | --- |
+| `GEMINI_MODEL` | Nama model Gemini. Wajib; `kost-ml` berhenti bila kosong. Di lokal Gemini tidak dipanggil tanpa kredensial Google. |
+| `PORT` | Port di container. Di lokal `uvicorn` memakai port-nya sendiri. |
+| `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | Proyek dan region Vertex AI. Kosong di lokal. |
+| `GEMINI_TIMEOUT_SECONDS` | Batas waktu panggilan ke Gemini. Kosong: 10 detik. |
+
+Next.js membaca `web\.env.local` sendiri. `ml` dan skrip `create-admin` tidak
+membaca berkas env, jadi isinya dimuat ke terminal yang dipakai dengan baris
+ini (ganti path berkasnya sesuai kebutuhan). Variabel itu hanya berlaku di
+terminal tersebut sampai terminal ditutup:
+
+```powershell
+Get-Content .env | Where-Object { $_ -match '^[A-Z][A-Z0-9_]*=.+' } | ForEach-Object { $name, $value = $_ -split '=', 2; Set-Item "env:$name" $value }
+```
+
+## 4. Menjalankan emulator
+
+Terminal 1, dari akar repo:
+
+```powershell
+firebase emulators:start
+```
+
+Proyek `demo-kost-umik-susi` dibaca dari `.firebaserc`. Emulator yang
+berjalan: Authentication (port 9099), Firestore (8080), dan Storage (9199),
+ditambah Emulator UI. Emulator butuh Java. Biarkan terminal ini terbuka; data
+emulator hilang saat emulator dihentikan dengan Ctrl+C.
+
+## 5. Menjalankan tiap layanan
+
+`kost-web`, terminal 2:
+
+```powershell
+cd web
+npm run dev
+```
+
+Buka `http://localhost:3000/health`. Jawabannya JSON dengan `status` bernilai
+`ok`. Bila ada variabel wajib yang kosong, server berhenti dan menyebut nama
+variabelnya.
+
+Log `npm run dev` bisa memuat `MetadataLookupWarning`. Itu pustaka Google
+yang mencari server metadata Google Cloud dan tidak menemukannya di PC; emulator
+tetap dipakai, dan peringatan itu boleh diabaikan.
+
+`kost-ml`, terminal 3:
+
+```powershell
+cd ml
+Get-Content .env | Where-Object { $_ -match '^[A-Z][A-Z0-9_]*=.+' } | ForEach-Object { $name, $value = $_ -split '=', 2; Set-Item "env:$name" $value }
+.venv\Scripts\python -m uvicorn app.main:app --reload
+```
+
+Buka `http://127.0.0.1:8000/health`. `web\.env.local` sudah menunjuk ke
+alamat ini lewat `ML_BASE_URL`.
+
+Skema OpenAPI `kost-ml` disimpan di `docs/openapi.json`. Setelah endpoint `ml`
+berubah, ekspor ulang dari folder `ml` dengan
+`.venv\Scripts\python -m app.export_openapi`.
+
+## 6. Membuat akun pengelola di emulator
+
+Akun pengelola dibuat dan diberi claim `admin` lewat skrip, bukan lewat
+aplikasi. Emulator dari langkah 4 harus berjalan. Terminal 4:
+
+```powershell
+cd web
+Get-Content .env.local | Where-Object { $_ -match '^[A-Z][A-Z0-9_]*=.+' } | ForEach-Object { $name, $value = $_ -split '=', 2; Set-Item "env:$name" $value }
+npm run create-admin
+```
+
+Skrip mencetak tujuan penulisan. Pastikan baris itu menyebut emulator
+Authentication dan proyek `demo-kost-umik-susi`. Lalu isi email akun pengelola
+dan ketik `ya` untuk melanjutkan. Skrip tidak menerima argumen dan tidak
+pernah meminta atau mencetak kata sandi.
+
+Akun baru tidak punya kata sandi. Firebase mengirim email atur kata sandi; di
+emulator tidak ada email yang terkirim, dan tautannya ditampilkan di terminal
+emulator (terminal 1).
+
+Jangan menjalankan skrip ini ke proyek sungguhan. Itu menunggu persetujuan
+pemilik repo di spec `gcp-deployment`.
+
+## 7. Menjalankan test
+
+Test menjalankan emulatornya sendiri lewat `firebase emulators:exec` di port
+yang sama. Jadi sebelum test:
+
+- hentikan emulator dari langkah 4 (Ctrl+C) dan server dari langkah 5;
+- buka terminal baru yang belum memuat berkas env apa pun, supaya variabel
+  dari langkah 3 tidak ikut ke test.
+
+`web`:
+
+```powershell
+cd web
+npm run test:all
+npm run test:e2e
+```
+
+- `npm test`: test unit saja, tanpa emulator.
+- `npm run test:emulator`: test di `web/tests/emulator` terhadap emulator.
+- `npm run test:all`: keduanya berurutan. Wajib lulus sebelum sebuah task
+  ditandai selesai.
+- `npm run test:e2e`: build standalone, lalu Playwright pada layar 360 px
+  terhadap emulator.
+
+`ml`:
+
+```powershell
+cd ml
+.venv\Scripts\python -m pytest
+```
+
+Test tidak butuh kredensial Google dan tidak memanggil Gemini.

@@ -31,6 +31,16 @@ Label P dan Q mengikuti `tasks.md`. Urutannya mengikuti ketergantungan, jadi tid
 
 Semua perintah ditulis untuk Windows PowerShell. Variabel di langkah 1 hilang bila jendela PowerShell ditutup; isi ulang sebelum melanjutkan di jendela baru.
 
+## Pemeriksaan awal — tanpa berkas kunci
+
+Jalankan di setiap jendela PowerShell, sebelum perintah apa pun ke proyek sungguhan (pemilik repo, 22 November 2026):
+
+```powershell
+if ($env:GOOGLE_APPLICATION_CREDENTIALS) { "BERHENTI: GOOGLE_APPLICATION_CREDENTIALS terisi." } else { "Kosong. Boleh lanjut." }
+```
+
+Berhasil bila tercetak "Kosong. Boleh lanjut.". Bila tercetak "BERHENTI", jangan menjalankan perintah apa pun ke proyek sungguhan. Variabel itu menunjuk ke sebuah berkas kredensial, biasanya berkas kunci service account, dan Application Default Credentials memakai berkas itu lebih dulu daripada login di langkah 4. Repo ini tidak memakai berkas kunci (`CLAUDE.md` bagian 11 dan 12). Perintah di atas tidak mencetak nilai variabel itu.
+
 ## Langkah 0 — Pasang gcloud CLI dan firebase CLI
 
 gcloud CLI, dengan pemasang resmi:
@@ -135,6 +145,7 @@ Berhasil bila sebuah token tercetak. Jangan salin token itu ke mana pun.
 Catatan:
 
 - Ini kredensial pengguna yang disimpan gcloud di folder konfigurasinya, bukan berkas kunci service account. Letak persisnya di Windows **[belum terverifikasi]**.
+- Bila `GOOGLE_APPLICATION_CREDENTIALS` terisi, kredensial dari langkah ini tidak dipakai. Jalankan "Pemeriksaan awal" lebih dulu.
 - Jangan menyalin berkas itu ke folder repo.
 
 ## Langkah 5 — P2: billing

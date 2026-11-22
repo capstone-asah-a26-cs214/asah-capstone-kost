@@ -1,6 +1,10 @@
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EMULATOR_VARIABLES } from "@/lib/server/config";
 import { checkConfigAtStartup } from "@/lib/server/startup-check";
 import { register } from "@/instrumentation";
+import { envExampleValues } from "./helpers/env-example";
+import { webRoot } from "./helpers/repo-files";
 
 const MARK = "VALUE-MARKER";
 const requiredEnv = {
@@ -67,6 +71,25 @@ describe("checkConfigAtStartup (2.2, 3.1)", () => {
     const message = String(logError.mock.calls[0][0]);
     expect(message).toContain("FIREBASE_AUTH_EMULATOR_HOST");
     expect(message).not.toContain(MARK);
+  });
+
+  // Owner, 22 November 2026: the ready-made local values in web/.env.example
+  // must never start kost-web on Cloud Run.
+  it("exits with code 1 when the values of .env.example are set on Cloud Run", () => {
+    const values = envExampleValues(path.join(webRoot, ".env.example"));
+    stubEnv({ ...values, K_SERVICE: "kost-web" });
+    checkConfigAtStartup();
+    expect(exit).toHaveBeenCalledWith(1);
+    const message = String(logError.mock.calls[0][0]);
+    for (const name of EMULATOR_VARIABLES) expect(message).toContain(name);
+    expect(message).not.toContain("127.0.0.1");
+  });
+
+  it("starts with the values of .env.example off Cloud Run", () => {
+    stubEnv(envExampleValues(path.join(webRoot, ".env.example")));
+    checkConfigAtStartup();
+    expect(exit).not.toHaveBeenCalled();
+    expect(logError).not.toHaveBeenCalled();
   });
 });
 

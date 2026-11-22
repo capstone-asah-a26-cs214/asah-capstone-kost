@@ -4740,6 +4740,89 @@ kode asli.
 - Image sungguhan `kost-web` dan `kost-ml`: diperiksa di spec 12
   **[belum terverifikasi]**.
 
+## Task 58 — `README.md` dan nilai lokal di `.env.example` (22 November 2026)
+
+Rincian **[turunan]** T63 di `design.md`. Requirement 2.1 diubah lebih dulu (keputusan pemilik repo, `requirements.md` "Perubahan 22 November 2026").
+
+### Berkas
+
+- `README.md` (baru, akar): alat dan versinya, pemeriksaan `GOOGLE_APPLICATION_CREDENTIALS`, dependensi, `.env`, emulator, tiap layanan, `create-admin` ke emulator, dan test. Tanpa nilai lingkungan, email, atau kata sandi; ID proyek `demo-kost-umik-susi` disebut.
+- `web/.env.example` dan `ml/.env.example`: nilai lokal siap pakai (T63).
+- `web/tests/helpers/env-example.ts` (baru): pembaca `.env.example` sesuai cara README memakainya.
+- `web/tests/config.test.ts`: `.env.example (2.1)` kini 7 test (nama, nilai persis, label, port dari `firebase.json`, pemindai rahasia, konfigurasi sah tanpa `K_SERVICE`, penolakan dengan `K_SERVICE` tanpa nilai).
+- `web/tests/startup-check.test.ts`: dua test baru, proses keluar dengan kode 1 dengan nilai `.env.example` dan `K_SERVICE`, dan mulai tanpa `K_SERVICE`.
+- `ml/tests/test_env_example.py`: `test_holds_only_example_values` menggantikan `test_has_no_values`.
+- `docs/setup-gcp.md`: "Pemeriksaan awal — tanpa berkas kunci" dan catatan di langkah 4.
+- `design.md`: T63, baris 229, dan Risks "Berkas kunci lewat `GOOGLE_APPLICATION_CREDENTIALS`".
+- Perbaikan: baris T62 di `design.md` memuat pola Secret Manager pemindai secara harfiah (flag `gcloud` dan path secret). Baris itu ditulis sesudah gerbang task 57 berjalan, sehingga `tests/repo-secrets.test.ts` › "holds no key, token, credential, or Secret Manager reference" akan gagal di setiap commit sejak 3b4538a. Ditemukan saat test task 58 pertama kali dijalankan; baris itu kini menggambarkan polanya tanpa teks harfiah. Isinya tidak berubah maknanya.
+
+### Percobaan negatif
+
+Salinan di scratchpad, dikembalikan, SHA-256 sama.
+
+| Percobaan | Perubahan | Hasil |
+| --- | --- | --- |
+| (dt) | `WHATSAPP_NUMBER` diisi nomor bergaya sungguhan | 1 gagal: "holds only local emulator or made-up values" |
+| (dt2) | label "buatan, hanya untuk emulator" di atas `WHATSAPP_NUMBER` diganti | 1 gagal: "labels every made-up value" |
+| (du) | baris `FIREBASE_STORAGE_EMULATOR_HOST` dihapus | 4 gagal: nama, nilai, port, penolakan `K_SERVICE` |
+| (dv) | `K_SERVICE` diabaikan di salinan `lib/server/config.ts` | 11 gagal, termasuk kedua test baru penolakan `.env.example` |
+| (dw) | `GEMINI_MODEL` dikosongkan di `ml/.env.example` | 1 gagal: `test_holds_only_example_values` |
+| (dw2) | `GOOGLE_CLOUD_PROJECT` diisi di `ml/.env.example` | 1 gagal: `test_holds_only_example_values` |
+
+### Gerbang sebelum commit lokal (folder kerja)
+
+PC, Windows 11, Node.js 24.11.1, npm 11.6.2, OpenJDK 21.0.13.1, firebase CLI 15.36.0, Python 3.12.10: `npm run test:all` lulus (unit 36 berkas, 662 test; emulator 31 berkas, 496 test; 3,3 menit), `npm run test:e2e` lulus (41 test, 1,4 menit), pytest 130 lulus. Run ini masih mewarisi `GOOGLE_APPLICATION_CREDENTIALS` (lihat temuan di bawah).
+
+### Uji clone
+
+Cara (pemilik repo, 22 November 2026): commit task 58 dibuat di `main` lokal tanpa push, lalu `git clone "<folder kerja>" <folder uji>` di luar folder kerja. Sebelum mulai, folder uji tanpa `node_modules`, `.venv`, `.next`, dan tanpa `.env*` selain kedua `.env.example`. README diikuti dari awal; setiap perintah dijalankan di proses PowerShell baru (setara terminal baru). Alat global dipakai apa adanya.
+
+**Temuan di langkah 1 clone pertama.** Variabel `GOOGLE_APPLICATION_CREDENTIALS` ditemukan di lingkungan User PC, menunjuk ke berkas kunci service account di luar repo. Hanya field `type` berkas itu yang dibaca (`service_account`); isi lain tidak dibaca atau dicetak, dan variabel maupun berkasnya tidak diubah. Saya berhenti dan bertanya. Keputusan pemilik repo: uji clone dan gerbang berikutnya dijalankan dengan variabel itu dihapus untuk proses itu saja; pemeriksaan ditambahkan ke `docs/setup-gcp.md` dan dibawa ke spec `gcp-deployment`; penolakan di skrip `create-admin` dan `seed-sample-room` diusulkan sebagai **[turunan]** tanpa mengubah kode; variabel dan berkasnya dibereskan pemilik repo sendiri. Akibatnya, test unit, e2e, dan pytest sebelum task 58 di PC berjalan dengan variabel itu, walaupun test dirancang tidak menghubungi Google. Test emulator tidak terkena, karena `web/tests/emulator/setup.ts` menghapus variabel itu sebelum Admin SDK dimuat; test 21.4 "runs without Google credentials (21.4)" menegaskannya.
+
+**Clone pertama** (commit 9835430):
+
+| Langkah README | Hasil |
+| --- | --- |
+| 1. Versi alat | Node.js 24.11.1, npm 11.6.2, OpenJDK 21.0.13.1, firebase CLI 15.36.0, Python 3.12.10, Git 2.52.0 |
+| 2. `npm ci`, `npx playwright install chromium`, venv, `pip install -r requirements-dev.txt`, `pip check` | Semua kode keluar 0; "No broken requirements found." |
+| 3. Salin `.env.example` | `web/.env.local` dan `ml/.env` ada dan diabaikan git |
+| 4. `firebase emulators:start` | "All emulators ready"; Authentication 9099, Firestore 8080, Storage 9199, Emulator UI 4000 |
+| 5. `npm run dev` dan `uvicorn` | `http://localhost:3000/health` dan `http://127.0.0.1:8000/health` 200 dengan `status` `ok`; log dev menyebut "Environments: .env.local" dan memuat `MetadataLookupWarning` |
+| 6. `create-admin` (email buatan berdomain `.test`, lalu `ya`) | Kode keluar 0; tujuan "emulator Authentication 127.0.0.1:9099, proyek demo-kost-umik-susi"; satu akun dengan claim `{ admin: true }` tanpa kata sandi; satu kode `PASSWORD_RESET`; terminal emulator mencetak "To reset the password for ..., follow this link: ..." |
+| 7. Emulator dan server dihentikan, lalu test di proses baru | `test:all` lulus (unit 662, emulator 496, 3,5 menit), `test:e2e` lulus (41, 2 menit; build menyebut "Environments: .env.local"), pytest 130 lulus |
+| Bukti `K_SERVICE` | Hasil build standalone clone dijalankan dengan isi `.env.local` dimuat dan `K_SERVICE=uji`: keluar dengan kode 1, pesan "Variabel emulator tidak boleh terpasang di Cloud Run: FIRESTORE_EMULATOR_HOST, FIREBASE_AUTH_EMULATOR_HOST, FIREBASE_STORAGE_EMULATOR_HOST.", tanpa host emulator atau kunci web buatan; `/health` menolak sambungan. Satu-satunya `127.0.0.1` di keluaran adalah alamat dengar Next.js dari `HOSTNAME` |
+| `.env.local` di hasil build | Tidak ada berkas `.env*` di `.next` maupun `.next/standalone` |
+
+Tidak ada langkah yang gagal. Dua kekurangan README, diperbaiki di folder kerja lalu commit di-amend (6b0508a):
+
+1. Tidak ada pemeriksaan `GOOGLE_APPLICATION_CREDENTIALS`. Ditambahkan di langkah 1, dengan cara mengosongkannya untuk satu terminal.
+2. `MetadataLookupWarning` di log `npm run dev` tidak dijelaskan. Ditambahkan catatan di langkah 5.
+
+Folder clone pertama tidak bisa dihapus: penghapusan ditolak aturan izin Claude Code, jadi dibiarkan untuk dihapus pemilik repo. Clone kedua dibuat di folder baru.
+
+**Clone kedua** (commit 6b0508a), dari awal:
+
+| Langkah README | Hasil |
+| --- | --- |
+| Folder uji sebelum mulai | Tanpa `node_modules`, `.venv`, `.next`; `.env*` hanya kedua `.env.example` |
+| 1. Versi alat dan pemeriksaan kredensial | Versi sama dengan clone pertama; pemeriksaan mencetak "TERISI", lalu `Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS` membuatnya "Kosong" untuk terminal itu, sesuai README; diulang di setiap terminal |
+| 2. Dependensi | `npm ci`, Playwright, venv, pip, `pip check`: semua kode keluar 0 |
+| 3. Salin `.env.example` | Kedua berkas ada |
+| 4. Emulator | "All emulators ready" |
+| 5. `npm run dev` dan `uvicorn` | Kedua `/health` 200 dengan `status` `ok` |
+| 6. `create-admin` | Kode keluar 0; satu akun dengan claim `{ admin: true }` tanpa kata sandi; satu kode `PASSWORD_RESET`; tautan tercetak di terminal emulator |
+| 7. Test di proses baru, emulator dan server sudah dihentikan, tanpa proses `node`, `java`, atau `python` tersisa | `test:all` lulus (unit 36 berkas, 662 test; emulator 31 berkas, 496 test; 3,4 menit), `test:e2e` lulus (41 test, 1,7 menit), pytest 130 lulus |
+| Bukti `K_SERVICE` | Kode keluar 1 dengan pesan yang sama; keluaran tanpa host emulator dan tanpa kunci web buatan |
+| `.env.local` di hasil build | Tidak ada berkas `.env*` di `.next` |
+
+Semua langkah README lulus di clone kedua tanpa berkas dari folder kerja. Penghapusan folder clone kedua tidak dicoba, karena aturan izin yang menolak penghapusan folder pertama berlaku untuk perintah hapus. Kedua folder uji di luar folder kerja dibiarkan untuk dihapus pemilik repo.
+
+### Hasil
+
+- Gerbang akhir di folder kerja, sesudah amend dan dengan `GOOGLE_APPLICATION_CREDENTIALS` dihapus untuk proses itu (PC, Node.js 24.11.1): `npm run test:all` lulus (unit 36 berkas, 662 test; emulator 31 berkas, 496 test; 3,3 menit), `npm run test:e2e` lulus (41 test, 1,4 menit), pytest 130 lulus. Tidak ada crash worker.
+- `create-admin` hanya dijalankan ke emulator `demo-kost-umik-susi`. Tidak ada perintah ke proyek sungguhan, dan tidak ada deploy.
+- Commit task 58 di-push sekali, tanpa `--force`.
+
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
 Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.

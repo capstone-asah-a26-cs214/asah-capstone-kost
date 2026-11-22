@@ -76,7 +76,7 @@ Variabel saat mulai:
 
 Acceptance criteria:
 
-- **2.1** THE tiap layanan SHALL menyediakan `.env.example` yang memuat semua nama variabel pada tabel di atas, tanpa nilai.
+- **2.1** THE tiap layanan SHALL menyediakan `.env.example` yang memuat semua nama variabel pada tabel di atas, dan untuk `kost-web` juga ketiga variabel emulator. Nilai yang terisi SHALL hanya nilai lokal untuk emulator (host emulator dari `firebase.json`, proyek dan bucket `demo-kost-umik-susi`, `http://localhost:3000`, alamat `kost-ml` di `127.0.0.1`) atau nilai buatan yang diberi komentar "buatan, hanya untuk emulator", termasuk nomor WhatsApp berpola jelas palsu dan alamat serta titik peta buatan, dan contoh nama model Gemini. THE `.env.example` SHALL tidak memuat kunci rahasia, nilai proyek sungguhan, atau nomor, alamat, dan koordinat kost yang sebenarnya. (Pemilik repo, 22 November 2026; lihat "Perubahan 22 November 2026".)
 - **2.2** IF satu variabel wajib `kost-web` kosong atau tidak ada saat server mulai, THEN THE `kost-web` SHALL berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabel itu, tanpa menampilkan nilai variabel mana pun. Penghentian proses dari `instrumentation.ts` pada server standalone dibuktikan 17 November 2026 (`docs/testing/project-foundation.md`, task 6).
 - **2.3** IF `GEMINI_MODEL` kosong saat `kost-ml` mulai, THEN THE `kost-ml` SHALL berhenti dengan kode keluar bukan nol dan pesan yang menyebut nama variabel itu. (Keputusan 2)
 - **2.4** WHEN semua variabel wajib terisi dan semua variabel opsional kosong, THE layanan SHALL mulai dan menjawab `GET /health`.
@@ -704,6 +704,14 @@ Keputusan keempat pada hari yang sama, atas laporan task 31 sampai 33. Diterapka
 | Rincian T29 sampai T31 | Diterima: `proxy.ts` hanya mengalihkan GET dan HEAD, claim lain dipertahankan, email atur kata sandi hanya untuk akun tanpa kata sandi, email dijadikan huruf kecil, batas waktu kirim email 10 detik. | 8.10, 10.2, 10.10 |
 | Lupa kata sandi | Wajib di spec `admin-auth`, karena `create-admin` tidak mengirim ulang email ke akun yang sudah punya kata sandi. | 10.11 |
 | Percepatan `npm run test:all` | Batas waktu bisa dipendekkan khusus di test, sehingga test layanan tidak terjangkau memakai batas pendek. Nilai produksi tidak berubah dan tetap dijaga test yang memeriksa nilainya. Batas pendek yang tidak pernah tercapai membuat test gagal. Rinciannya T32 di `design.md`. | 21.9 |
+
+## Perubahan 22 November 2026
+
+Diputuskan pemilik repo saat rencana task 58 disusun. Diterapkan di berkas ini, di `design.md` (bagian konfigurasi dan T63), dan di `docs/keputusan.md`.
+
+| Hal | Keputusan pemilik repo | Kriteria |
+| --- | --- | --- |
+| Nilai lokal di `.env.example` | Nilai siap pakai untuk emulator ditulis di `web/.env.example` dan `ml/.env.example`, bukan di `README.md`. README menyuruh menyalinnya dan menjelaskan arti tiap variabel. Yang boleh: host emulator dari `firebase.json`, proyek dan bucket `demo-kost-umik-susi`, `http://localhost:3000`, nilai buatan berkomentar "buatan, hanya untuk emulator", nomor WhatsApp berpola jelas palsu, alamat dan titik peta buatan berlabel, dan contoh nama model Gemini (nama model bukan rahasia; di lokal Gemini tidak dipanggil tanpa kredensial). Pengaman `K_SERVICE` (3.1) menolak nilai emulator ini bila terpasang di Cloud Run, dan ada test yang memuat nilai dari `web/.env.example` untuk membuktikannya. | 2.1, 3.1, 21.6 |
 
 ## Belum bisa diuji di emulator
 

@@ -820,10 +820,19 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 57 di `docs/testing/project-foundation.md`.
   - _Requirements: 2.8, 2.9, 2.11, 2.12_
 
-- [ ] **58. `README.md`**
+- [x] **58. `README.md`**
   - Cara memasang dependensi, menyiapkan `.env`, menjalankan emulator termasuk kebutuhan Java, menjalankan tiap layanan, menjalankan test, dan menjalankan `npm run create-admin`.
   - Bukti: langkah di README diikuti dari awal di laptop ini, dan hasilnya dicatat.
-  - _Requirements: 21.6_
+  - Rincian: **[turunan]** T63 di `design.md`. README berbahasa Indonesia tanpa nilai lingkungan, email, atau kata sandi; nilai lokal siap pakai ada di `web/.env.example` dan `ml/.env.example` (requirement 2.1 diubah, pemilik repo, 22 November 2026), dan pengaman `K_SERVICE` menolak nilai itu di Cloud Run. Bukti: clone dari folder kerja lokal ke folder terpisah, tanpa `node_modules`, `.venv`, atau `.env` dari folder kerja, lalu README diikuti dari awal; bila ada yang diperbaiki, commit lokal di-amend dan clone diulang dari awal. Bukti di PC menggantikan laptop.
+  - Hasil 22 November 2026 (PC, Windows 11, Node.js 24.11.1, npm 11.6.2, OpenJDK 21.0.13.1, firebase CLI 15.36.0, Python 3.12.10):
+    - `README.md`; nilai lokal di `web/.env.example` dan `ml/.env.example`; `web/tests/helpers/env-example.ts`; test `.env.example` di `tests/config.test.ts`, `tests/startup-check.test.ts`, dan `ml/tests/test_env_example.py`;
+    - temuan: `GOOGLE_APPLICATION_CREDENTIALS` di lingkungan User PC menunjuk ke berkas kunci service account di luar repo; pemeriksaan ditambahkan ke README dan `docs/setup-gcp.md`, dibawa ke spec `gcp-deployment`, dan penolakan di skrip diusulkan sebagai [turunan] (`design.md` Risks);
+    - perbaikan: baris T62 di `design.md` tidak lagi memuat pola Secret Manager secara harfiah, sehingga `tests/repo-secrets.test.ts` akan gagal di setiap commit sejak task 57;
+    - uji clone pertama: semua langkah lulus, dua kekurangan README diperbaiki (pemeriksaan kredensial, `MetadataLookupWarning`); uji clone kedua dari awal: semua langkah lulus, termasuk `create-admin` ke emulator dan penolakan `K_SERVICE` pada hasil build standalone;
+    - percobaan negatif (dt), (dt2), (du), (dv), (dw), dan (dw2) gagal sesuai harapan;
+    - `npm run test:all` lulus (unit 662, emulator 496); `npm run test:e2e` lulus (41 test); pytest: 130 test lulus;
+    - catatan task 58 di `docs/testing/project-foundation.md`.
+  - _Requirements: 2.1, 3.1, 21.6_
 
 - [ ] **59. Catatan bukti per kriteria**
   - Satu berkas di `docs/testing/` yang memetakan tiap kriteria spec ini ke test otomatis atau catatan pemeriksaannya. Kriteria **[nyata]** yang belum dibuktikan dicatat "belum diuji", bukan lulus.
@@ -835,8 +844,8 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 | Requirement | Task |
 | --- | --- |
 | 1 Kerangka repo dan batas server | 2, 4, 9, 15, 50, 55 |
-| 2 Konfigurasi tanpa kunci rahasia | 5, 6, 20, 50, 52, 57 |
-| 3 Pengaman emulator | 5, 6, 23 |
+| 2 Konfigurasi tanpa kunci rahasia | 5, 6, 20, 50, 52, 57, 58 |
+| 3 Pengaman emulator | 5, 6, 23, 58 |
 | 4 `GET /health` | 1, 7, 51 |
 | 5 Koleksi Firestore dan security rules | 8, 9, 11, 15, 55, 60 |
 | 6 Repository kamar | 10, 11, 12, 21, 34 |
