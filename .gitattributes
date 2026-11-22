@@ -2,3 +2,13 @@
 # core.autocrlf=true on Windows would check the file out with CRLF, and the
 # comparison with the export, which always writes LF, would fail.
 docs/openapi.json text eol=lf
+
+# Build files that Docker and gcloud read on Linux (owner's decision,
+# 22 November 2026). A Windows clone with core.autocrlf=true would otherwise
+# check them out with CRLF. There are no *.sh files in web or ml yet.
+web/Dockerfile text eol=lf
+ml/Dockerfile text eol=lf
+web/.dockerignore text eol=lf
+ml/.dockerignore text eol=lf
+web/.gcloudignore text eol=lf
+ml/.gcloudignore text eol=lf

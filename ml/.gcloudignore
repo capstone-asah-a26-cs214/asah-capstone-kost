@@ -1,0 +1,33 @@
+# Files that gcloud builds submit and gcloud run deploy --source do not
+# upload from ml (owner's decision, 22 November 2026; like web/.gcloudignore).
+# Without this file gcloud would upload everything here, .venv included.
+# The syntax is that of .gitignore: a pattern without a slash matches at any
+# depth. The patterns match .dockerignore, which limits the image build
+# itself, except that Dockerfile and .dockerignore must be uploaded, because
+# Cloud Build reads them.
+
+.gcloudignore
+.git
+
+# Local environment, tests, and notebooks.
+.venv
+tests
+notebooks
+pytest.ini
+requirements-dev.txt
+
+# Environment files and anything that looks like a key.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*-key.json
+service-account*.json
+credentials*.json
+application_default_credentials.json
+
+# Caches.
+__pycache__
+*.pyc
+.pytest_cache

@@ -4351,6 +4351,105 @@ Salinan di `scratchpad\trial-ml\`; SHA-256 sebelum dan sesudah sama.
   detik, satu peringatan `httpx2`, kode keluar 0. Tidak ada proses
   `python.exe` yang tertinggal.
 
+## Aturan LF dan `ml/.gcloudignore` (22 November 2026)
+
+PC, Windows 11, Python 3.12.10 di `ml/.venv`, git dengan `core.autocrlf=true`
+di gitconfig sistem. Keputusan pemilik repo: T58 dan T59 diterima; berkas
+build mendapat `text eol=lf`; `ml/.gcloudignore` dibuat sekarang.
+
+### Akhir baris
+
+`.gitattributes` mendapat enam aturan baru: `web/Dockerfile`,
+`ml/Dockerfile`, `web/.dockerignore`, `ml/.dockerignore`, `web/.gcloudignore`,
+dan `ml/.gcloudignore`. Tidak ada berkas `*.sh` di repo
+(`git ls-files | grep '\.sh$'` kosong), jadi tidak ada aturan untuknya.
+
+`git ls-files --eol` sebelum aturan ditambahkan:
+
+```
+i/lf    w/lf    attr/                 	ml/.dockerignore
+i/lf    w/lf    attr/                 	ml/Dockerfile
+i/lf    w/lf    attr/                 	web/.dockerignore
+i/lf    w/crlf  attr/                 	web/.gcloudignore
+i/lf    w/lf    attr/                 	web/Dockerfile
+```
+
+Normalisasi ulang hanya atas kelima path yang sudah dilacak:
+`git add --renormalize -- web/Dockerfile ml/Dockerfile web/.dockerignore
+ml/.dockerignore web/.gcloudignore`. Sesudahnya `git diff --cached --stat`
+dan `git diff --cached --ignore-cr-at-eol` sama-sama kosong: isi index
+kelima berkas sudah LF, jadi index tidak berubah sama sekali. Berkas lain
+tidak disentuh.
+
+Working copy `web/.gcloudignore` masih CRLF. Byte `\r\n` di berkas itu
+diganti `\n` dengan satu perintah Python, tanpa checkout. SHA-256 working
+copy berubah dari `4822797f…` menjadi `7c3505e6…`, sedangkan
+`git hash-object web/.gcloudignore` dan blob index (`git rev-parse
+:web/.gcloudignore`) sama-sama `2f5a7bf719d1…`. `git diff` atas berkas itu
+0 byte. Sesudahnya:
+
+```
+i/lf    w/lf    attr/text eol=lf      	ml/.dockerignore
+i/lf    w/lf    attr/text eol=lf      	ml/Dockerfile
+i/lf    w/lf    attr/text eol=lf      	web/.dockerignore
+i/lf    w/lf    attr/text eol=lf      	web/.gcloudignore
+i/lf    w/lf    attr/text eol=lf      	web/Dockerfile
+```
+
+Jadi commit ini tidak mengubah isi berkas build di repo; yang berubah hanya
+`.gitattributes`, sehingga clone Windows berikutnya memberi LF.
+
+### `ml/.gcloudignore`
+
+Pustaka gcloud SDK (`lib/googlecloudsdk/command_lib/util/gcloudignore.py`)
+menyatakan bahwa ia "very closely mimics the semantics of Git's gitignore
+file". `gcloud topic gcloudignore` tidak bisa dibuka di PC ini (gcloud gagal
+memuat modul `grpc` untuk perintah lain), jadi rujukannya docstring pustaka
+itu.
+
+- Sebelum berkas dibuat, `gcloud meta list-files-for-upload ml` (lokal, tanpa
+  proyek) mencantumkan 2.986 berkas, 2.906 di antaranya dari `.venv` dan 36
+  dari `tests`.
+- Sesudahnya: 22 berkas, yaitu `.dockerignore`, `.env.example`, `Dockerfile`,
+  `requirements.txt`, 17 berkas di `app` (termasuk `uvicorn_log.json`),
+  `artifacts/.gitkeep`, dan `pipelines/.gitkeep`. Tidak ada `.venv`, `tests`,
+  `notebooks`, `.env`, cache, atau berkas dev.
+- Daftar dari pencocok di test (git `check-ignore`) sama persis dengan daftar
+  gcloud itu.
+
+### Test
+
+- `tests/test_gcloudignore.py` (23 test): isi berkas disalin sebagai
+  `.gitignore` repo sementara, lalu `git check-ignore --no-index -z`
+  memutuskan. 20 path contoh dikecualikan, 9 path contoh ikut (termasuk
+  `Dockerfile`, `.dockerignore`, `app/uvicorn_log.json`, `artifacts`), dan pada
+  pohon `ml` sungguhan hanya `app`, `artifacts`, `pipelines`, dan empat berkas
+  build yang diunggah.
+- `tests/test_gitattributes.py` (3 test): `git check-attr text eol` memberi
+  `text: set` dan `eol: lf` untuk ketujuh path (keenam di atas ditambah
+  `docs/openapi.json`); berkas biasa tetap `unspecified`.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-<huruf>\`; SHA-256 sebelum dan sesudah sama.
+
+| | Perubahan | Hasil |
+| --- | --- | --- |
+| (cv) | baris `tests` dihapus dari `ml/.gcloudignore` | 3 test gagal, termasuk pohon `ml` sungguhan |
+| (cw) | `Dockerfile` ditambahkan ke `ml/.gcloudignore` | 2 test gagal |
+| (cx) | aturan `web/Dockerfile` dihapus dari `.gitattributes` | 1 test gagal |
+
+### Hasil
+
+- `.venv\Scripts\python -m pytest` (mulai 14.19): 114 test lulus, satu
+  peringatan `httpx2`, kode keluar 0. Tidak ada proses `python.exe` yang
+  tertinggal.
+- `web`: `npx vitest run tests/dockerfile.test.ts` lulus (24 test), karena
+  byte working copy `web/.gcloudignore` berubah. Berkas `web` lain tidak
+  diubah.
+- Dibawa ke tasks spec `gcp-deployment`: buktikan di Cloud Run bahwa uvicorn
+  menjadi PID 1 dan berhenti rapi saat menerima SIGTERM (`design.md`, Risks).
+
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
 Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.
