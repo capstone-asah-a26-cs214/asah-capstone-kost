@@ -6,7 +6,7 @@
 >
 > **Penanda:**
 >
-> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **A1**, **A2**, dan seterusnya, di tabel "Rincian turunan"; awalan A membedakannya dari T1 sampai T66 di spec `project-foundation`. A1 sampai A10 diterima pemilik repo, 22 November 2026 (A10 menyusul pada hari yang sama).
+> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **A1**, **A2**, dan seterusnya, di tabel "Rincian turunan"; awalan A membedakannya dari T1 sampai T66 di spec `project-foundation`. A1 sampai A10 diterima pemilik repo, 22 November 2026 (A10 menyusul pada hari yang sama); A11 dan perubahan A2 ditetapkan pemilik repo, 23 November 2026.
 > - **[asumsi]** dan **[belum terverifikasi]**: seperti di `requirements.md` spec ini.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1; "Rn.m" menunjuk kriteria `requirements.md` spec ini.
 >
@@ -101,7 +101,7 @@ export function requestPasswordReset(config: SignInClientConfig, email: string):
 ```
 
 - Inisialisasi malas di dalam fungsi, bukan saat modul dimuat, supaya tidak ada yang berjalan saat render di server **[turunan A5]**. App diberi nama sendiri (`kost-admin-auth`), dan dibuat sekali per halaman.
-- `initializeAuth(app, { persistence: inMemoryPersistence })`, bukan `getAuth`, supaya tidak ada penyimpanan di `localStorage`, `sessionStorage`, atau IndexedDB (R2.10, `project-foundation` 8.13).
+- `initializeAuth(app, { persistence: inMemoryPersistence })`, bukan `getAuth`, supaya status login tidak disimpan di `localStorage`, `sessionStorage`, atau IndexedDB (R2.10, `project-foundation` 8.13). Satu-satunya penyimpanan yang dibuat SDK adalah IndexedDB `firebase-heartbeat-database` milik `@firebase/app`, berisi tanggal dan versi SDK, tanpa token dan data akun; SDK tidak bisa mematikannya. Ditemukan di task 5 (23 November 2026) **[turunan A11]**.
 - `connectAuthEmulator(auth, authEmulatorUrl, { disableWarnings: true })` bila `authEmulatorUrl` terisi.
 - `signInAndExchange`:
   1. `signInWithEmailAndPassword`;
@@ -148,7 +148,8 @@ Pesan berhasil lupa kata sandi: "Bila email itu terdaftar, tautan untuk mengatur
 - Tanpa JavaScript (R1.8) **[turunan A2]**:
   - kolom dan tombol dirender dengan `disabled` di HTML server, lalu diaktifkan setelah hidrasi;
   - `<form>` tidak punya `action` atau `method`, dan karena tombolnya nonaktif, browser tanpa JavaScript tidak bisa mengirim email atau kata sandi ke `kost-web`, termasuk sebagai query GET;
-  - `<noscript>` berisi "Masuk membutuhkan JavaScript. Aktifkan JavaScript di browser, lalu muat ulang halaman ini."
+  - `<noscript>` berisi "Masuk membutuhkan JavaScript. Aktifkan JavaScript di browser, lalu muat ulang halaman ini.";
+  - diubah setelah task 5 (23 November 2026) **[turunan]**: form berada di dalam Suspense, dan isi Suspense baru tampil dengan JavaScript. Tanpa JavaScript, layar hanya menampilkan kerangka, keterangan `<noscript>`, dan tampilan memuat "Memuat halaman masuk… (membutuhkan JavaScript)"; form tidak terlihat. Kolom yang `disabled` tetap ada di HTML sebagai pengaman kedua.
 
 ### Keluar dan kepala panel
 
@@ -180,7 +181,7 @@ Yang disimpan di browser: tidak ada. Status login Firebase hanya di memori halam
 | --- | --- |
 | AP1 | **Kata sandi.** Untuk setiap kiriman form masuk, kata sandi tidak pernah ada di request ke `kost-web`: tidak di body, URL, header, maupun log. |
 | AP2 | **Pesan yang sama.** Untuk email tidak terdaftar dan kata sandi salah, pesan di layar identik, dan untuk lupa kata sandi pesan berhasil identik untuk email terdaftar dan tidak terdaftar. |
-| AP3 | **Tanpa jejak di browser.** Setelah masuk selesai, berhasil maupun gagal, `localStorage`, `sessionStorage`, dan IndexedDB halaman tidak memuat token atau data akun Firebase. |
+| AP3 | **Tanpa jejak di browser.** Setelah masuk selesai, berhasil maupun gagal, dan setelah lupa kata sandi, `localStorage` dan `sessionStorage` kosong, satu-satunya database IndexedDB adalah `firebase-heartbeat-database`, dan tidak ada penyimpanan yang memuat email, kata sandi, ID token, refresh token, atau uid akun (A11). |
 | AP4 | **Nilai dan SDK Firebase web.** `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN` hanya ada di jawaban `/pengelola/masuk` dan aset yang dimuatnya, dan setiap chunk JS hasil build yang memuat SDK Firebase Authentication hanya dimuat halaman itu. |
 | AP5 | **Tanpa pendaftaran.** Tidak ada kode aplikasi yang memanggil fungsi Firebase pembuat akun. |
 
@@ -198,7 +199,7 @@ Yang disimpan di browser: tidak ada. Status login Firebase hanya di memori halam
 | `exchangeIdToken` menjawab `SERVICE_UNAVAILABLE` atau `INTERNAL_ERROR` | `message`-nya; tanpa cookie | R2.9 |
 | Sesi tidak bisa diperiksa saat halaman masuk dibuka | Form tetap tampil; cookie tidak dihapus | R1.7 |
 | Keluar gagal | `message`-nya; tombol aktif lagi | R4.5 |
-| JavaScript mati | Keterangan `<noscript>`; form tidak bisa dikirim | R1.8 |
+| JavaScript mati | Keterangan `<noscript>` dan tampilan memuat; form tidak tampil dan tidak bisa dikirim | R1.8 |
 
 Semua pesan memakai `role="alert"` dan tidak memuat isian pengguna.
 
@@ -225,14 +226,14 @@ Berkas `web/e2e/sign-in.spec.ts`. Akun dibuat dengan Admin SDK di emulator, berd
 - Authentication tidak terjangkau: `page.route` membatalkan request ke host emulator Auth (R2.6, R3.4).
 - Akun dinonaktifkan lewat Admin SDK (`updateUser(uid, { disabled: true })`): pesan R2.8.
 - Kirim ganda: satu request `signInWithPassword` saja (R2.2).
-- Penyimpanan browser kosong setelah berhasil dan setelah gagal, termasuk `indexedDB.databases()` (R2.10, AP3).
+- Penyimpanan browser setelah berhasil, setelah gagal, dan setelah lupa kata sandi (R2.10, AP3, A11): `localStorage` dan `sessionStorage` kosong; `indexedDB.databases()` hanya berisi `firebase-heartbeat-database` atau kosong; isi semua database dibaca dan tidak memuat email, kata sandi, ID token, refresh token, atau uid akun uji. Token dan uid diambil dari jawaban emulator untuk `signInWithPassword` di test.
 - Kata sandi tidak ada di request ke server `kost-web` dan di log server (R2.11, AP1).
 - Tombol tampilkan kata sandi: `type` berganti, label berganti, form tidak terkirim (R2.14).
 - Lupa kata sandi: pesan sama untuk email terdaftar dan tidak; `GET http://{host}/emulator/v1/projects/demo-kost-umik-susi/oobCodes` mencatat tepat satu `PASSWORD_RESET` untuk email terdaftar (R3.1, R3.2, R3.6).
 - Sudah bersesi: `/pengelola/masuk` mengalihkan ke `/pengelola`; dengan `?keluar=perangkat-ini` pemberitahuan tampil (R1.4, R1.6).
 - Sesi tidak bisa diperiksa: server standalone dengan `FIREBASE_AUTH_EMULATOR_HOST` ke port tertutup (pola `standalone-process.ts`), lalu form tetap tampil dan cookie tetap ada (R1.7).
 - `noindex` dan `no-store` di halaman masuk (R1.5).
-- JavaScript mati (`javaScriptEnabled: false`): tombol nonaktif, keterangan tampil, tidak ada request yang membawa email atau kata sandi (R1.8).
+- JavaScript mati (R1.8, A2 sesudah task 5): HTML mentah halaman memuat keterangan `<noscript>` dan kolom serta tombol `disabled`; di browser dengan `javaScriptEnabled: false` form tidak terlihat, tidak ada POST, tidak ada URL berisi email atau kata sandi, dan tidak ada request ke Firebase Authentication. Playwright tidak merender isi `<noscript>` saat JavaScript dimatikan, jadi keterangan itu diperiksa dari HTML.
 - Keluar dari halaman panel, lalu Kembali dan buka ulang `/pengelola`: tiba di halaman masuk, tanpa data panel (R4.1 sampai R4.4).
 - Keluar gagal: belum bisa dibuat tanpa mengubah kode aksi. Diuji lewat test komponen dengan aksi tiruan bila memungkinkan; bila tidak, dicatat "lulus sebagian" (R4.5).
 - Nilai Firebase web: kedua nilai uji dicari di HTML dan semua aset JS yang dimuat `/`, `/kamar/{code}`, dan `/pengelola` (harus tidak ada), lalu di `/pengelola/masuk` (harus ada) (R1.3, AP4).
@@ -255,12 +256,12 @@ Jawaban atas design ada di bagian "Jawaban pemilik repo atas design" di akhir be
 
 ### Rincian turunan
 
-A1 sampai A10 diterima pemilik repo, 22 November 2026; A10 diterima sesudah design disetujui.
+A1 sampai A10 diterima pemilik repo, 22 November 2026; A10 diterima sesudah design disetujui. A11 dan perubahan A2 ditetapkan pemilik repo, 23 November 2026, setelah temuan task 5.
 
 | No | Hal | Rincian |
 | --- | --- | --- |
 | A1 | Alamat emulator Auth untuk browser | `getSignInClientConfig()` memberi `authEmulatorUrl` hanya bila `FIREBASE_AUTH_EMULATOR_HOST` terpasang. Nilai itu sampai ke HTML halaman masuk di lokal dan test. Di Cloud Run variabel itu ditolak saat mulai, jadi tidak pernah terkirim. |
-| A2 | Form tanpa JavaScript | Kolom dan tombol `disabled` sampai hidrasi; `<form>` tanpa `action` dan `method`; keterangan `<noscript>`. Mencegah browser tanpa JavaScript mengirim email dan kata sandi ke `kost-web` sebagai query GET. |
+| A2 | Form tanpa JavaScript | Kolom dan tombol `disabled` sampai hidrasi; `<form>` tanpa `action` dan `method`; keterangan `<noscript>`. Mencegah browser tanpa JavaScript mengirim email dan kata sandi ke `kost-web` sebagai query GET. Diubah 23 November 2026 **[turunan]**: tanpa JavaScript form di dalam Suspense tidak tampil; yang tampil kerangka, `<noscript>`, dan "Memuat halaman masuk… (membutuhkan JavaScript)". |
 | A3 | Kepala panel di layout | `PanelHeader` dengan tautan "Kamar" dan tombol "Keluar" di `(panel)/layout.tsx`, tanpa data pengelola. Ikut tampil di halaman gagal sesi. |
 | A4 | `firebase` sebagai dependensi runtime | Paket `firebase` (^13.4.0, terpasang 13.4.0) dipindah dari `devDependencies` ke `dependencies`, karena kini dipakai kode halaman. Versinya tidak berubah dan tidak ada paket baru. Build image tetap memasang semua dependensi lewat `npm ci`, jadi pemindahan ini soal kejelasan, bukan syarat build. Disetujui dengan syarat: SDK-nya hanya dimuat di `/pengelola/masuk` (R1.9, A10). |
 | A5 | Inisialisasi Firebase di browser | Malas, di dalam fungsi; app bernama `kost-admin-auth`; `initializeAuth` dengan `inMemoryPersistence`. |
@@ -269,6 +270,7 @@ A1 sampai A10 diterima pemilik repo, 22 November 2026; A10 diterima sesudah desi
 | A8 | Letak form lupa kata sandi | Di halaman `/pengelola/masuk`, dibuka dengan tombol, tanpa route baru. |
 | A9 | Daftar fungsi pembuat akun | Daftar nama di bagian "Tanpa pendaftaran". |
 | A10 | Test SDK Firebase di hasil build | `web/e2e/firebase-bundle.spec.ts`: chunk berpenanda SDK Firebase Authentication dicari di `.next/static`, minimal satu harus ada, tidak satu pun dimuat halaman publik atau halaman panel, dan minimal satu dimuat `/pengelola/masuk`. String penanda dibuktikan saat task. Diterima pemilik repo, 22 November 2026. |
+| A11 | IndexedDB heartbeat Firebase | SDK membuat `firebase-heartbeat-database` (tanggal dan versi SDK) walaupun memakai `inMemoryPersistence`, dan tidak bisa dimatikan. Diterima sebagai satu-satunya penyimpanan browser yang boleh ada; test memeriksa isinya dengan penanda email, kata sandi, ID token, refresh token, dan uid. Ditetapkan pemilik repo, 23 November 2026, setelah temuan task 5; rumusan kalimatnya **[turunan]**. |
 
 ### Perubahan pada `project-foundation`
 
@@ -283,8 +285,9 @@ Tidak ada.
 
 ## Risks and Open Verification
 
-- Pengalihan `redirect()` dari Server Action yang dipanggil dari komponen klien (`exchangeIdToken`) di Next.js 16.4.6 **[belum terverifikasi]** untuk alur ini; pola yang sama untuk `signOut` sudah dibuktikan di task 29 spec 1.
-- Perilaku `inMemoryPersistence` terhadap IndexedDB di Chromium Playwright **[belum terverifikasi]**; dibuktikan oleh test AP3.
+- Pengalihan `redirect()` dari Server Action yang dipanggil dari komponen klien (`exchangeIdToken`) di Next.js 16.4.6: terbukti berjalan di task 5 (23 November 2026; `web/e2e/sign-in.spec.ts`).
+- Perilaku `inMemoryPersistence` terhadap IndexedDB di Chromium Playwright: diperiksa di task 5. Status login tidak disimpan, tetapi `@firebase/app` membuat `firebase-heartbeat-database` (A11).
+- **Heartbeat Firebase:** SDK mengirim heartbeat ke API Firebase, berupa tanggal dan versi SDK dalam header `X-Firebase-Client` pada request ke Firebase Authentication, tanpa data akun, dan menyimpannya di IndexedDB itu. Ini bawaan SDK dan tidak bisa dimatikan lewat konfigurasi. Ditetapkan pemilik repo untuk dicatat, 23 November 2026.
 - Kode error `auth/too-many-requests` sulit dipicu di emulator. Pemetaannya diuji unit saja.
 
 ## Jawaban pemilik repo atas design (22 November 2026)
