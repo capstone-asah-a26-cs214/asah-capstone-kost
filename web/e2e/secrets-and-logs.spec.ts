@@ -12,8 +12,8 @@ import { rawRequest, STANDALONE_DIR, startStandalone, type StandaloneProcess } f
 
 // Task 57 (requirements 2.8, 2.11): the build output and the pages of
 // kost-web hold no key, token, or credential, the two Firebase values reach
-// no page that exists yet, and the error paths write no cookie, token, email,
-// or message of a user to the log.
+// /pengelola/masuk only (since admin-auth task 5), and the error paths write
+// no cookie, token, email, or message of a user to the log.
 //
 // The build is scanned where `npm run test:e2e` leaves it: .next/standalone
 // (the server, with the node_modules it traced), .next/static, and public,
@@ -80,7 +80,7 @@ test("the build output holds no key, token, or credential (2.8, 2.9)", () => {
   expect(defaults).toEqual([]);
 });
 
-test("the pages and their assets carry neither Firebase value nor any key (2.8)", async () => {
+test("the Firebase values reach only the sign-in page, and no page or asset carries a key (2.8)", async () => {
   test.setTimeout(120_000);
   await clearFirestore();
   await seedRoom(PUBLIC, { verificationStatus: "verified", status: "available" });
@@ -106,16 +106,23 @@ test("the pages and their assets carry neither Firebase value nor any key (2.8)"
   const assets = new Set<string>();
   const checked: string[] = [];
   const leaks: string[] = [];
-  const check = (label: string, text: string) => {
+  // The sign-in page is the one page that must carry both values, as props
+  // of its form (admin-auth R1.3); every other page and every asset must
+  // carry neither.
+  let signInPage = "";
+  const check = (label: string, text: string, firebaseValuesExpected = false) => {
     checked.push(label);
     for (const finding of scanText(label, text)) leaks.push(`${finding.file}: ${finding.kind}`);
+    if (firebaseValuesExpected) return;
     if (text.includes(FIREBASE_VALUES.apiKey)) leaks.push(`${label}: FIREBASE_WEB_API_KEY`);
     if (text.includes(FIREBASE_VALUES.authDomain)) leaks.push(`${label}: FIREBASE_AUTH_DOMAIN`);
   };
   for (const [pathname, headers] of pages) {
     const answer = await rawRequest(port, "GET", pathname, headers);
     const text = answer.body.toString("latin1");
-    check(`${pathname} (${answer.status}${headers.Cookie ? ", with session" : ""})`, text);
+    const isSignIn = pathname === "/pengelola/masuk";
+    if (isSignIn) signInPage = text;
+    check(`${pathname} (${answer.status}${headers.Cookie ? ", with session" : ""})`, text, isSignIn);
     for (const match of text.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)) assets.add(match[1]);
   }
   expect(assets.size).toBeGreaterThan(3);
@@ -128,6 +135,8 @@ test("the pages and their assets carry neither Firebase value nor any key (2.8)"
   // The room page really was rendered, so its HTML was worth checking.
   expect(checked).toEqual(expect.arrayContaining([`/kamar/${PUBLIC} (200)`, "/pengelola (200, with session)"]));
   expect(leaks).toEqual([]);
+  expect(signInPage.includes(FIREBASE_VALUES.apiKey), "sign-in page: FIREBASE_WEB_API_KEY").toBe(true);
+  expect(signInPage.includes(FIREBASE_VALUES.authDomain), "sign-in page: FIREBASE_AUTH_DOMAIN").toBe(true);
 });
 
 test("error paths write no cookie, token, email, or message to the log (2.11)", async () => {

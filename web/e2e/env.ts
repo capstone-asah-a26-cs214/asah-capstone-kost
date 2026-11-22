@@ -37,6 +37,11 @@ export const RESTART_SERVER = {
 export const SECRETS_SERVER = { port: 3104, publicBaseUrl: "https://kost-lima.example.test" } as const;
 export const SECRETS_AUTH_DOWN_SERVER = { port: 3105, publicBaseUrl: "https://kost-enam.example.test" } as const;
 
+// The same build once more for e2e/sign-in.spec.ts (admin-auth task 5),
+// started by the test so it can read the server's output and prove that no
+// email or password reaches the log.
+export const SIGN_IN_LOG_SERVER = { port: 3106, publicBaseUrl: "https://kost-tujuh.example.test" } as const;
+
 export const serverUrl = (port: number) => `http://127.0.0.1:${port}`;
 
 // A stand-in kost-ml that e2e/ml-down.spec.ts starts and shuts down (task

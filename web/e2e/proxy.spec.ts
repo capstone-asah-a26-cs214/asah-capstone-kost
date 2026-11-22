@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 
 // Task 31 (8.10, 8.11, T29): proxy.ts in the built server. Redirects are not
 // followed, so the response of proxy.ts itself is seen. The sign-in page
-// belongs to spec admin-auth and does not exist yet, so /pengelola/masuk
-// answers 404 here.
+// of spec admin-auth is tested in e2e/sign-in.spec.ts.
 
 test.describe("proxy.ts in the built server", () => {
   test("sends a panel page request without the cookie to /pengelola/masuk with 307", async ({ request }) => {

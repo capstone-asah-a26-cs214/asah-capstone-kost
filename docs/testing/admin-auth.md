@@ -96,3 +96,49 @@ Catatan:
 | 4-4 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
 | 4-5 | `npm run test:all` | Lulus | Unit: 43 berkas, 712 test lulus. Emulator: 31 berkas, 500 test lulus. | Lulus |
 | 4-6 | `npm run test:e2e` | Lulus | 43 test lulus. | Lulus |
+
+## Task 5 — Halaman masuk dan form masuk (23 November 2026)
+
+Berkas baru: `web/app/pengelola/masuk/page.tsx`, `web/lib/firebase-client.ts`,
+`web/components/sign-in/login-form.tsx`, `sign-in-fields.tsx`,
+`password-field.tsx`, `web/e2e/sign-in.spec.ts`, dan
+`web/e2e/sign-in-helpers.ts`. `web/e2e/secrets-and-logs.spec.ts` kini
+mewajibkan kedua nilai Firebase web ada di `/pengelola/masuk` dan tetap
+melarangnya di halaman dan aset lain; judul test-nya diganti dan berkas bukti
+spec 1 baris 2.8 ikut diperbarui.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 5-1 | E2E terarah `sign-in.spec.ts` dan `secrets-and-logs.spec.ts`, run pertama | Lulus | 15 lulus, 2 gagal. "without JavaScript, says JavaScript is needed and cannot send anything (R1.8, A2)": teks `<noscript>` tidak ditemukan dan layar berhenti di tampilan memuat. "after success, the email and password are in no log, URL, request to kost-web, or browser storage": `indexedDB.databases()` berisi `firebase-heartbeat-database`. | Dilaporkan ke pemilik repo |
+| 5-2 | Keputusan pemilik repo atas kedua temuan | — | Diterima dengan test yang diperketat; design diperbarui lebih dulu di commit `5a18d84` (A2 diubah, A11 baru). | — |
+| 5-3 | E2E terarah `sign-in.spec.ts`, dua run berikutnya | Lulus | Run kedua gagal 1 test karena salah test (handler `response` async belum selesai); run ketiga gagal 1 test karena `getByRole("alert")` juga menemukan `__next-route-announcer__`. Keduanya diperbaiki di test. | Diperbaiki |
+| 5-4 | E2E terarah `sign-in.spec.ts`, run keempat | Lulus | 16 test lulus. | Lulus |
+| 5-5 | Percobaan negatif lint: salin `components/sign-in/sign-in-fields.tsx`, tambahkan impor `@/lib/firebase-client`, `npm run lint` | Gagal di berkas itu | Kode keluar 1: "'@/lib/firebase-client' import is restricted … lib/firebase-client may only be imported by the login form component". Berkas dikembalikan; `sha256sum -c` OK. | Lulus |
+| 5-6 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 5-7 | `npm run test:all` | Lulus | Unit: 43 berkas, 712 test lulus. Emulator: 31 berkas, 500 test lulus. | Lulus |
+| 5-8 | `npm run test:e2e` | Lulus | 59 test lulus (43 lama, 16 baru). | Lulus |
+
+Hal yang dibuktikan di task ini:
+
+- **Pengalihan dari `exchangeIdToken`** yang dipanggil dari komponen klien
+  berjalan: setelah masuk, browser tiba di `/pengelola` dengan cookie
+  `__session` (sebelumnya **[belum terverifikasi]**).
+- **Kode error emulator.** Kata sandi salah dan email tidak terdaftar memberi
+  teks yang identik, "Email atau kata sandi salah."
+- **IndexedDB.** Di ketiga skenario (berhasil, kata sandi salah, tanpa
+  claim), log run mencatat `IndexedDB databases [firebase-heartbeat-database]`.
+  `localStorage` dan `sessionStorage` kosong, dan isi database itu tidak
+  memuat email, kata sandi, ID token, refresh token, atau uid akun uji. Token
+  diambil dari jawaban emulator untuk `signInWithPassword`.
+- **Jejak isian.** Server dari `startStandalone` (port 3106): email dan kata
+  sandi tidak ada di output server, di URL request mana pun, atau di body
+  request ke `kost-web`.
+- **Tanpa JavaScript.** HTML mentah memuat teks `<noscript>` dan kolom serta
+  tombol `disabled`, dan `<form>` tanpa `action` atau `method`. Di browser
+  tanpa JavaScript, form tidak terlihat, dan tidak ada POST, URL berisi
+  email atau kata sandi, atau request ke emulator Authentication.
+- **Urutan keluar klien.** `signOut` klien dipanggil segera setelah ID token
+  dibaca dan sebelum `exchangeIdToken`, lalu sekali lagi di `finally`,
+  karena saat pengalihan berhasil fungsi tidak kembali ke pemanggil. Design
+  menyebut `signOut` di `finally`; urutan ini memenuhi R2.10 lebih awal.
+- R1.1 (tombol "Lupa kata sandi") dilengkapi di task 6.

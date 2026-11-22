@@ -1,0 +1,311 @@
+import { expect, test, type Request } from "@playwright/test";
+import { accountWithSession, setSessionCookie } from "./auth-helpers";
+import { AUTH_DOWN_SERVER, SERVERS, SIGN_IN_LOG_SERVER, serverUrl } from "./env";
+import {
+  accountWithPassword,
+  browserStorage,
+  containsAny,
+  isAuthRequest,
+  sessionCookieOf,
+  SIGN_IN_REQUEST,
+  signInWith,
+  waitForForm,
+} from "./sign-in-helpers";
+import { startStandalone, type StandaloneProcess } from "./standalone-process";
+
+// admin-auth task 5 (R1, R2, R6): the sign-in page and its form in the built
+// server, on a 360 px phone screen, against the Authentication emulator.
+
+const ORIGIN = serverUrl(SERVERS[0].port);
+const PANEL_TITLE = "Panel pengelola";
+const WRONG = "Email atau kata sandi salah.";
+const NOT_ADMIN = "Akun ini tidak punya akses pengelola.";
+const DISABLED = "Akun ini dinonaktifkan. Hubungi pemilik proyek.";
+const OFFLINE = "Tidak bisa terhubung ke layanan masuk. Periksa sambungan, lalu coba lagi.";
+const NO_SCRIPT = "Masuk membutuhkan JavaScript. Aktifkan JavaScript di browser, lalu muat ulang halaman ini.";
+const NOTICE = "Anda sudah keluar di perangkat ini.";
+const HEARTBEAT_DATABASE = "firebase-heartbeat-database";
+
+const signInButton = (page: import("@playwright/test").Page) => page.getByRole("button", { name: "Masuk", exact: true });
+const pageWidth = (page: import("@playwright/test").Page) => page.evaluate(() => document.documentElement.scrollWidth);
+
+test.describe("the sign-in page (R1)", () => {
+  test("shows the form with visible labels and no way to sign up, and fits 360 px (R1.1, R2.12, R6.1)", async ({ page }) => {
+    const response = await page.goto("/pengelola/masuk");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { name: "Masuk pengelola" })).toBeVisible();
+    await waitForForm(page);
+    await expect(page.getByLabel("Email")).toHaveAttribute("autocomplete", "username");
+    await expect(page.getByLabel("Kata sandi", { exact: true })).toHaveAttribute("autocomplete", "current-password");
+    await expect(page.getByLabel("Kata sandi", { exact: true })).toHaveAttribute("type", "password");
+    const text = (await page.locator("body").innerText()).toLowerCase();
+    for (const word of ["daftar", "buat akun", "registrasi"]) expect(text).not.toContain(word);
+    expect(await pageWidth(page)).toBeLessThanOrEqual(360);
+  });
+
+  test("is not indexed and not stored, and shows a loading view before the form (R1.5, R6.2)", async ({ page, request }) => {
+    const answer = await request.get("/pengelola/masuk");
+    expect(answer.headers()["cache-control"] ?? "").toContain("no-store");
+    const html = await answer.text();
+    expect(html).toContain("Memuat halaman masuk…");
+    await page.goto("/pengelola/masuk");
+    const robots = await page.locator('meta[name="robots"]').evaluateAll((tags) => tags.map((tag) => tag.getAttribute("content")));
+    expect(robots.length).toBeGreaterThan(0);
+    for (const content of robots) expect(content).toMatch(/noindex/);
+  });
+
+  test("shows only the application's notice for keluar=perangkat-ini, and nothing for other values (R1.4)", async ({ page }) => {
+    await page.goto("/pengelola/masuk?keluar=perangkat-ini");
+    await expect(page.getByText(NOTICE)).toBeVisible();
+    await page.goto("/pengelola/masuk?keluar=%3Cb%3Epesan-lain%3C%2Fb%3E");
+    await waitForForm(page);
+    await expect(page.getByText(NOTICE)).toHaveCount(0);
+    expect(await page.locator("body").innerText()).not.toContain("pesan-lain");
+  });
+
+  test("sends a manager with a valid session to the panel, except with keluar (R1.6)", async ({ page, context }) => {
+    const account = await accountWithSession({ admin: true });
+    await setSessionCookie(context, account.sessionCookie);
+    await page.goto("/pengelola/masuk");
+    await expect(page).toHaveURL(/\/pengelola$/);
+    await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+
+    await page.goto("/pengelola/masuk?keluar=perangkat-ini");
+    await expect(page.getByText(NOTICE)).toBeVisible();
+    await expect(page).toHaveURL(/\/pengelola\/masuk\?keluar=perangkat-ini$/);
+  });
+
+  test("shows the form and keeps the cookie when the session cannot be checked (R1.7)", async ({ page, context }) => {
+    const base = serverUrl(AUTH_DOWN_SERVER.port);
+    const account = await accountWithSession({ admin: true });
+    await setSessionCookie(context, account.sessionCookie);
+    await page.goto(`${base}/pengelola/masuk`);
+    await waitForForm(page);
+    await expect(page).toHaveURL(`${base}/pengelola/masuk`);
+    expect(await sessionCookieOf(context, base)).toBe(account.sessionCookie);
+  });
+
+  // Without JavaScript the form inside Suspense never shows (A2, changed
+  // after task 5). Playwright does not render the content of <noscript> when
+  // JavaScript is off, so the note and the disabled controls are checked in
+  // the HTML itself, and the browser is checked for sending nothing.
+  test("without JavaScript, says JavaScript is needed and cannot send anything (R1.8, A2)", async ({ browser, request }) => {
+    const html = await (await request.get("/pengelola/masuk")).text();
+    const noscript = html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? "";
+    expect(noscript).toContain(NO_SCRIPT);
+    const controls = [...html.matchAll(/<(input|button)\b[^>]*>/g)].map((match) => match[0]);
+    expect(controls.length).toBeGreaterThanOrEqual(3);
+    for (const control of controls) expect(control, control).toMatch(/\sdisabled(=""|\s|>)/);
+    const form = html.match(/<form\b[^>]*>/)?.[0] ?? "";
+    expect(form).not.toBe("");
+    expect(form).not.toMatch(/\s(action|method)=/);
+
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 780 } });
+    const page = await context.newPage();
+    const requests: Request[] = [];
+    page.on("request", (sent) => requests.push(sent));
+    await page.goto(`${ORIGIN}/pengelola/masuk`);
+    await expect(page.getByRole("heading", { name: "Masuk pengelola" })).toBeVisible();
+    await expect(page.getByText("Memuat halaman masuk… (membutuhkan JavaScript)")).toBeVisible();
+    // The form is not on screen, so nothing can be typed or sent.
+    await expect(page.getByLabel("Email")).toBeHidden();
+    await page.keyboard.press("Enter");
+    expect(requests.filter((sent) => sent.method() !== "GET").map((sent) => sent.url())).toEqual([]);
+    expect(requests.map((sent) => sent.url()).filter((url) => /[?&](email|password)=/.test(url))).toEqual([]);
+    expect(requests.filter(isAuthRequest).map((sent) => sent.url())).toEqual([]);
+    await expect(page).toHaveURL(`${ORIGIN}/pengelola/masuk`);
+    expect(await pageWidth(page)).toBeLessThanOrEqual(360);
+    await context.close();
+  });
+});
+
+test.describe("signing in (R2)", () => {
+  test("succeeds with an admin account, shows the loading state, and sends one request only (R2.1, R2.2, R6.2)", async ({
+    page,
+    context,
+  }) => {
+    const account = await accountWithPassword({ admin: true });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let signInRequests = 0;
+    await page.route(SIGN_IN_REQUEST, async (route) => {
+      signInRequests += 1;
+      await held;
+      await route.continue();
+    });
+
+    await page.goto("/pengelola/masuk");
+    await signInWith(page, account.email, account.password);
+    await expect(page.getByRole("button", { name: "Memproses…" })).toBeDisabled();
+    // A second submit while the first is running is ignored.
+    await page.locator("form").evaluate((form: HTMLFormElement) => form.requestSubmit());
+    release();
+
+    await expect(page).toHaveURL(/\/pengelola$/);
+    await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+    expect(signInRequests).toBe(1);
+    expect(await sessionCookieOf(context, ORIGIN)).toBeTruthy();
+  });
+
+  test("gives one message for a wrong password and an unknown email, keeps the email, and sets no cookie (R2.3, R2.13, A7)", async ({
+    page,
+    context,
+  }) => {
+    const account = await accountWithPassword({ admin: true });
+    await page.goto("/pengelola/masuk");
+
+    await signInWith(page, account.email, "kata-sandi-salah");
+    const alert = page.getByRole("alert").filter({ hasText: WRONG });
+    await expect(alert).toBeVisible();
+    const wrongPasswordText = await alert.innerText();
+    await expect(page.getByLabel("Email")).toHaveValue(account.email);
+    await expect(page.getByLabel("Kata sandi", { exact: true })).toHaveValue("");
+
+    const unknown = `tidak-terdaftar-${Date.now()}@example.test`;
+    await signInWith(page, unknown, "apa-saja");
+    await expect(page.getByRole("alert").filter({ hasText: WRONG })).toBeVisible();
+    expect(await page.getByRole("alert").filter({ hasText: WRONG }).innerText()).toBe(wrongPasswordText);
+    expect(await page.locator("body").innerText()).not.toContain(unknown.split("@")[0] + "@");
+
+    expect(await sessionCookieOf(context, ORIGIN)).toBeUndefined();
+    await expect(page).toHaveURL(/\/pengelola\/masuk$/);
+  });
+
+  test("checks the fields in the browser without asking Firebase Authentication (R2.4)", async ({ page }) => {
+    const authRequests: string[] = [];
+    page.on("request", (request) => {
+      if (isAuthRequest(request)) authRequests.push(request.url());
+    });
+    await page.goto("/pengelola/masuk");
+    await waitForForm(page);
+    await signInButton(page).click();
+    await expect(page.getByText("Isi email akun pengelola.")).toBeVisible();
+    await expect(page.getByText("Isi kata sandi.")).toBeVisible();
+    await page.getByLabel("Email").fill("bukan-email");
+    await page.getByLabel("Kata sandi", { exact: true }).fill("x");
+    await signInButton(page).click();
+    await expect(page.getByText("Tulis email dengan format yang benar, misalnya nama@contoh.com.")).toBeVisible();
+    await expect(page.getByLabel("Email")).toHaveAttribute("aria-invalid", "true");
+    expect(authRequests).toEqual([]);
+  });
+
+  test("shows the message of the server for an account without the admin claim, and sets no cookie (R2.5)", async ({
+    page,
+    context,
+  }) => {
+    const account = await accountWithPassword({ admin: false });
+    await page.goto("/pengelola/masuk");
+    await signInWith(page, account.email, account.password);
+    await expect(page.getByRole("alert").filter({ hasText: NOT_ADMIN })).toBeVisible();
+    expect(await sessionCookieOf(context, ORIGIN)).toBeUndefined();
+    await expect(page).toHaveURL(/\/pengelola\/masuk$/);
+  });
+
+  test("tells a disabled account to contact the owner (R2.8)", async ({ page }) => {
+    const account = await accountWithPassword({ admin: true, disabled: true });
+    await page.goto("/pengelola/masuk");
+    await signInWith(page, account.email, account.password);
+    await expect(page.getByRole("alert").filter({ hasText: DISABLED })).toBeVisible();
+  });
+
+  test("asks to check the connection when Firebase Authentication cannot be reached, and keeps the email (R2.6)", async ({
+    page,
+  }) => {
+    await page.route(SIGN_IN_REQUEST, (route) => route.abort("internetdisconnected"));
+    await page.goto("/pengelola/masuk");
+    await signInWith(page, "pengelola@example.test", "apa-saja");
+    await expect(page.getByRole("alert").filter({ hasText: OFFLINE })).toBeVisible();
+    await expect(page.getByLabel("Email")).toHaveValue("pengelola@example.test");
+    await expect(signInButton(page)).toBeEnabled();
+  });
+
+  test("shows and hides the password with a button that does not send the form (R2.14)", async ({ page }) => {
+    const authRequests: string[] = [];
+    page.on("request", (request) => {
+      if (isAuthRequest(request)) authRequests.push(request.url());
+    });
+    await page.goto("/pengelola/masuk");
+    await waitForForm(page);
+    const field = page.getByLabel("Kata sandi", { exact: true });
+    await field.fill("rahasia-uji");
+    const show = page.getByRole("button", { name: "Tampilkan kata sandi" });
+    await expect(show).toHaveAttribute("aria-pressed", "false");
+    const box = await show.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await show.click();
+    await expect(field).toHaveAttribute("type", "text");
+    const hide = page.getByRole("button", { name: "Sembunyikan kata sandi" });
+    await expect(hide).toHaveAttribute("aria-pressed", "true");
+    await hide.click();
+    await expect(field).toHaveAttribute("type", "password");
+    await expect(field).toHaveValue("rahasia-uji");
+    expect(authRequests).toEqual([]);
+    expect(await pageWidth(page)).toBeLessThanOrEqual(360);
+  });
+});
+
+test.describe("what the manager types stays out of logs, URLs, and storage (R2.10, R2.11)", () => {
+  test.describe.configure({ mode: "serial" });
+  let server: StandaloneProcess | null = null;
+
+  test.beforeAll(async () => {
+    server = await startStandalone({ port: SIGN_IN_LOG_SERVER.port, publicBaseUrl: SIGN_IN_LOG_SERVER.publicBaseUrl });
+  });
+  test.afterAll(async () => {
+    await server?.stop().catch(() => undefined);
+  });
+
+  for (const scenario of ["success", "wrong password", "no admin claim"] as const) {
+    test(`after ${scenario}, the email and password are in no log, URL, request to kost-web, or browser storage`, async ({
+      page,
+    }) => {
+      if (!server) throw new Error("The server did not start.");
+      const base = serverUrl(server.port);
+      const account = await accountWithPassword({ admin: scenario !== "no admin claim" });
+      const password = scenario === "wrong password" ? `Salah+${account.password}` : account.password;
+      const typed = [account.email, password];
+
+      const urls: string[] = [];
+      const bodiesToKostWeb: string[] = [];
+      page.on("request", (request) => {
+        urls.push(request.url());
+        if (request.url().startsWith(base)) bodiesToKostWeb.push(request.postData() ?? "");
+      });
+      page.on("framenavigated", (frame) => urls.push(frame.url()));
+      await page.goto(`${base}/pengelola/masuk`);
+      // The tokens the emulator hands the browser, to look for in storage.
+      const signInAnswer = page.waitForResponse(
+        (response) => SIGN_IN_REQUEST.test(response.url()) && response.request().method() === "POST",
+      );
+      await signInWith(page, account.email, password);
+      const answer = (await (await signInAnswer).json().catch(() => ({}))) as { idToken?: string; refreshToken?: string };
+      const tokens = [answer.idToken, answer.refreshToken].filter((token): token is string => Boolean(token));
+      if (scenario === "success") {
+        await expect(page).toHaveURL(`${base}/pengelola`);
+        await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+      } else {
+        const expected = scenario === "wrong password" ? WRONG : NOT_ADMIN;
+        await expect(page.getByRole("alert").filter({ hasText: expected })).toBeVisible();
+      }
+
+      const storage = await browserStorage(page);
+      expect(storage.localStorageKeys).toEqual([]);
+      expect(storage.sessionStorageKeys).toEqual([]);
+      console.info(`${scenario}: IndexedDB databases [${storage.indexedDbNames.join(", ")}]`);
+      // The heartbeat database of @firebase/app is the only one allowed (A11).
+      expect(storage.indexedDbNames.filter((name) => name !== HEARTBEAT_DATABASE)).toEqual([]);
+      // When the heartbeat database is there, its records were read.
+      if (storage.indexedDbNames.includes(HEARTBEAT_DATABASE)) expect(storage.text).toContain(`${HEARTBEAT_DATABASE}/`);
+      if (scenario !== "wrong password") expect(tokens.length).toBe(2);
+      const markers = [...typed, account.uid, ...tokens];
+      expect(containsAny(storage.text, markers).map(() => "a marker of the account")).toEqual([]);
+
+      expect(urls.length).toBeGreaterThan(0);
+      expect(containsAny(urls.join("\n"), typed)).toEqual([]);
+      // The email goes inside the signed ID token only; the password never
+      // goes to kost-web at all.
+      expect(containsAny(bodiesToKostWeb.join("\n"), typed)).toEqual([]);
+      expect(containsAny(server.output(), typed)).toEqual([]);
+    });
+  }
+});

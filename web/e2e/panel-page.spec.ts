@@ -3,9 +3,9 @@ import { accountWithSession, setSessionCookie } from "./auth-helpers";
 import { AUTH_DOWN_SERVER, serverUrl } from "./env";
 
 // Task 32 (8.5, 8.9, 8.19): the minimal panel page and its failure page in
-// the built server, on a 360 px phone screen. The sign-in page belongs to
-// spec admin-auth and does not exist yet, so arriving at /pengelola/masuk
-// shows the not-found page.
+// the built server, on a 360 px phone screen. The sign-in page itself is
+// tested in e2e/sign-in.spec.ts (spec admin-auth); here only arriving at
+// /pengelola/masuk counts.
 
 const PANEL_TITLE = "Panel pengelola";
 const FAILURE_TITLE = "Sesi belum bisa diperiksa";

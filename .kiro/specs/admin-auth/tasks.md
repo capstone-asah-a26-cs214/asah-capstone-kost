@@ -55,7 +55,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Hasil 23 November 2026: 3 test lulus; percobaan negatif gagal sesuai harapan dan berkas pulih dengan SHA-256 sama; `test:all` (unit 712, emulator 500) dan `test:e2e` (43) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 4".
   - _Requirements: R5.1, R5.2_
 
-- [ ] **5. Halaman masuk dan form masuk** **[mandiri]**
+- [x] **5. Halaman masuk dan form masuk** **[mandiri]**
   - `web/app/pengelola/masuk/page.tsx`: kerangka dan `<noscript>`, lalu Suspense berisi `getSession`, pengalihan bila sesi sah tanpa `keluar`, `signOutNoticeFor`, `noindex`, dan konfigurasi dari task 3 sebagai props.
   - `web/lib/firebase-client.ts`: inisialisasi malas app `kost-admin-auth` dengan `inMemoryPersistence`, `connectAuthEmulator`, dan `signInAndExchange` dengan `signOut` di `finally` (A5).
   - `web/components/sign-in/`: `login-form.tsx` (satu-satunya pengimpor `firebase-client.ts`), `sign-in-fields.tsx`, dan `password-field.tsx`; kolom dan tombol `disabled` sampai hidrasi (A2); email dipertahankan dan kata sandi dikosongkan setelah gagal (A7).
@@ -66,6 +66,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
     - JavaScript mati, sudah bersesi, `?keluar=`, sesi tidak bisa diperiksa, `noindex` dan `no-store`, tanpa gulir mendatar.
   - Bukti tambahan: `npm run lint` gagal bila komponen lain mengimpor `firebase-client.ts` (percobaan negatif di salinan scratchpad dengan SHA-256), dan `lint-boundaries.test.ts` tetap lulus.
   - Diperiksa saat task: pengalihan `redirect()` dari `exchangeIdToken` yang dipanggil komponen klien **[belum terverifikasi]**, dan `inMemoryPersistence` terhadap IndexedDB di Chromium **[belum terverifikasi]**.
+  - Hasil 23 November 2026: dua temuan dilaporkan dan diputuskan pemilik repo (IndexedDB heartbeat, A11; tampilan tanpa JavaScript, A2 diubah), lalu `sign-in.spec.ts` 16 test lulus; percobaan negatif lint gagal sesuai harapan; `test:all` (unit 712, emulator 500) dan `test:e2e` (59) lulus. Tombol "Lupa kata sandi" (bagian R1.1) di task 6. Catatan di `docs/testing/admin-auth.md`, "Task 5".
   - _Requirements: R1.1, R1.2, R1.4 sampai R1.8, R2.1 sampai R2.14, R6.1, R6.2, R6.4_
 
 - [ ] **6. Lupa kata sandi** **[mandiri]**
