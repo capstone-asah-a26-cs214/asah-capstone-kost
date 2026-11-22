@@ -17,8 +17,8 @@ Bagian A sampai H `tasks.md` selesai (`kost-web`: kerangka sampai chat dan
 uji dimulai ulang, rahasia, log, konstanta, `README.md`, berkas bukti),
 ditambah task 61 (test tanpa kredensial Google) dan 62 (skrip menolak berkas
 kunci). Uji nyata (task 23) lulus; `kost-web` masih di Cloud Run. Requirements
-spec 2 sampai 4 disetujui; design-nya ditulis. Cara menjalankan semuanya ada
-di `README.md`.
+dan design spec 2 sampai 4 disetujui; tasks-nya ditulis. Cara menjalankan
+semuanya ada di `README.md`.
 
 ## Stack
 
@@ -37,17 +37,16 @@ di `README.md`.
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
 | `project-foundation` | Implementasi semua 62 task selesai, dengan kriteria yang menunggu spec lain. Dari 279 kriteria: 233 lulus, 14 lulus sebagian, 13 belum diuji (kriteria [nyata] yang menunggu spec 11 dan 12), 19 dikerjakan spec lain (kriteria [layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T66 diterima. Kontrak v0.5: ya. |
-| `admin-auth` | Design ditulis (rincian A1 sampai A9, 3 pertanyaan). Tasks belum. | Requirements: ya, 22 November 2026, dengan jawaban pemilik repo. Design: menunggu persetujuan |
-| `room-management` | Design ditulis (K1 sampai K10, 5 pertanyaan), termasuk perubahan bentuk dokumen fasilitas dan rencana migrasi. Tasks belum. | Requirements: ya, 22 November 2026, dengan jawaban pemilik repo (Requirement 11 baru). Design: menunggu persetujuan |
-| `public-catalog` | Design ditulis (C1 sampai C10, 4 pertanyaan), termasuk test alur utama 21.8. Tasks belum. | Requirements: ya, 22 November 2026, dengan jawaban pemilik repo. Design: menunggu persetujuan |
+| `admin-auth` | Tasks ditulis: 9 task, belum ada yang dikerjakan. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo (1.9 baru: SDK Firebase hanya di halaman masuk). Tasks: menunggu persetujuan |
+| `room-management` | Tasks ditulis: 15 task, termasuk perubahan bentuk dokumen fasilitas dan skrip migrasi (emulator saja). | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo (11.9 baru: AC di `hasAc`). Tasks: menunggu persetujuan |
+| `public-catalog` | Tasks ditulis: 13 task; task 13 (alur utama 21.8) terakhir dari ketiga spec. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo; `qrcode-generator` 2.0.4 disetujui, belum dipasang. Tasks: menunggu persetujuan |
 | Delapan spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Menunggu pemilik repo: persetujuan design `admin-auth`,
-   `room-management`, dan `public-catalog`, jawaban pertanyaan di akhir tiap
-   design, dan persetujuan dependensi `qrcode-generator` 2.0.4 (belum
-   dipasang); lalu fase tasks.
+1. Menunggu pemilik repo: persetujuan ketiga `tasks.md`, lalu implementasi
+   berurutan `admin-auth`, `room-management`, `public-catalog`, mulai
+   `admin-auth` task 1. Setiap run test menyimpan log di scratchpad.
 2. Hasil uji terakhir (22 November 2026, PC, Node.js 24.11.1, task 62):
    `test:all` (unit 674, emulator 500), `test:e2e` 43, pytest 130, lulus.
    Commit docs sesudahnya hanya menjalankan `npm test` (674).
@@ -59,7 +58,7 @@ Rincian di `docs/keputusan.md`.
 - Terbuka: objek clustering; sumber dataset harga (hanya bila
   `price-prediction` dibuka).
 - Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi task 4
-  dan 5, rincian A, K, dan C di design spec 2 sampai 4.
+  dan 5, rincian A10 (test hasil build) dan K11 (teks "AC" di data lama).
 - Menunggu UMKM: isi daftar fasilitas baku (lewat Bondan), teks kedua
   template WhatsApp, dan kamar terisi tetap tampil.
 - PC: gcloud masuk dengan akun pemilik, ADC `authorized_user` ada, dan
@@ -67,7 +66,7 @@ Rincian di `docs/keputusan.md`.
   Folder uji `F:\readme-uji-58` dan `F:\readme-uji-58-2` diserahkan ke pemilik.
 - Dibawa ke spec lain: akhir `docs/testing/project-foundation-bukti.md`;
   untuk `gcp-deployment` antara lain pemeriksaan awal (berkas kunci, `gcloud
-  config list`), `WHATSAPP_NUMBER`, template email atur ulang, dan migrasi
+  config list`), `WHATSAPP_NUMBER` berawalan 62, template email atur ulang, dan migrasi
   fasilitas CONTOH-01 dengan persetujuan.
 - Crash worker 0xC0000409 (task 42) tidak diselidiki; bila muncul lagi,
   laporkan. Peringatan lain: catatan uji, "Lingkungan kerja".
