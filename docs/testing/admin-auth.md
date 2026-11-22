@@ -85,3 +85,14 @@ Catatan:
   `FIREBASE_AUTH_EMULATOR_HOST` hanya bila variabel itu terisi (A1); di Cloud
   Run variabel itu membuat `getConfig()` menolak, dan test-nya membuktikan
   penolakan itu.
+
+## Task 4 — Test statis tanpa pendaftaran (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 4-1 | `npx vitest run tests/no-sign-up.test.ts` | Lulus | 1 berkas, 3 test lulus. | Lulus |
+| 4-2 | Percobaan negatif: salin `lib/sign-out-notice.ts` ke scratchpad, tambahkan komentar `await createUserWithEmailAndPassword(auth, email, password);`, jalankan test yang sama | Gagal dan menyebut berkas serta fungsinya | Kode keluar 1. "finds no Firebase function that makes an account or signs in another way" gagal dengan `"lib/sign-out-notice.ts: createUserWithEmailAndPassword"`. | Lulus |
+| 4-3 | Kembalikan berkas dari salinan, `sha256sum -c` | SHA-256 sama dengan sebelum diubah | `lib/sign-out-notice.ts: OK` (`88ff460a…11ad`); `git status` tidak menyebut berkas itu. | Lulus |
+| 4-4 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 4-5 | `npm run test:all` | Lulus | Unit: 43 berkas, 712 test lulus. Emulator: 31 berkas, 500 test lulus. | Lulus |
+| 4-6 | `npm run test:e2e` | Lulus | 43 test lulus. | Lulus |

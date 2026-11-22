@@ -49,9 +49,10 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Hasil 23 November 2026: 6 test baru lulus; `test:all` (unit 709, emulator 500) dan `test:e2e` (43) lulus, setelah satu komentar yang ditolak test 2.6 diperbaiki. Catatan di `docs/testing/admin-auth.md`, "Task 3".
   - _Requirements: R1.3_
 
-- [ ] **4. Test statis tanpa pendaftaran** **[mandiri]**
+- [x] **4. Test statis tanpa pendaftaran** **[mandiri]**
   - `web/tests/no-sign-up.test.ts`: memindai `web/app`, `web/components`, dan `web/lib` untuk daftar fungsi pembuat akun di design (A9), dan menyebut berkasnya bila ada.
   - Percobaan negatif: satu pemanggilan ditambahkan ke sebuah berkas setelah berkas itu disalin ke scratchpad; test harus gagal; berkas dikembalikan dari salinan, lalu SHA-256-nya dicocokkan dengan sebelum diubah.
+  - Hasil 23 November 2026: 3 test lulus; percobaan negatif gagal sesuai harapan dan berkas pulih dengan SHA-256 sama; `test:all` (unit 712, emulator 500) dan `test:e2e` (43) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 4".
   - _Requirements: R5.1, R5.2_
 
 - [ ] **5. Halaman masuk dan form masuk** **[mandiri]**
