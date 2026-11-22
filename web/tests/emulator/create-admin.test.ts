@@ -1,34 +1,43 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getAdminAuth } from "@/lib/server/firebase";
 import { KEY_FILE_REFUSAL } from "@/scripts/key-file-guard";
-import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID, repoRoot, TEST_ENV } from "./helpers";
+import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID, TEST_ENV } from "./helpers";
+import {
+  countNotices,
+  emptyEnvFile,
+  ENV_FILE_NOTICE,
+  envFileWith,
+  missingEnvFile,
+  npmScript,
+  SCRIPT_VARIABLES,
+  scriptArgs,
+  webDir,
+} from "./script-command";
 
 // Task 33: the create-admin script against the Authentication emulator
-// (10.1 to 10.7, 10.10). The script runs as its own process through tsx with
-// the react-server condition, as `npm run create-admin` runs it, and gets
-// its answers on stdin. Every email is made up, on a reserved test domain.
+// (10.1 to 10.7, 10.10). The script runs as its own process with the
+// arguments of `npm run create-admin`, and gets its answers on stdin. Every
+// email is made up, on a reserved test domain. The env file is an empty one
+// unless a test gives another ([turunan] T67).
 
 clearEmulatorBeforeEach();
-
-const webDir = path.join(repoRoot, "web");
-const tsxCli = path.join(webDir, "node_modules", "tsx", "dist", "cli.mjs");
-const script = path.join(webDir, "scripts", "create-admin.ts");
 
 type Run = { code: number | null; stdout: string; stderr: string; output: string };
 
 function runScript(
   answers: string[] | null,
-  options: { args?: string[]; env?: Record<string, string>; unsetEnv?: string[] } = {},
+  options: { args?: string[]; env?: Record<string, string>; unsetEnv?: readonly string[]; envFile?: string } = {},
 ): Promise<Run> {
   const env: NodeJS.ProcessEnv = { ...process.env, ...TEST_ENV, ...options.env };
   for (const name of options.unsetEnv ?? []) delete env[name];
+  const args = [...scriptArgs("create-admin", options.envFile ?? emptyEnvFile()), ...(options.args ?? [])];
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [tsxCli, "--conditions=react-server", script, ...(options.args ?? [])], {
+    const child = spawn(process.execPath, args, {
       cwd: webDir,
       env,
     });
@@ -231,9 +240,96 @@ describe("create-admin against the Authentication emulator", () => {
   });
 });
 
+// [turunan] T67: the script reads web/.env.local when it exists, and a
+// variable already set in the terminal wins over the file.
+describe("create-admin with web/.env.local", () => {
+  const emulatorHosts = () => ({
+    FIREBASE_AUTH_EMULATOR_HOST: process.env.FIREBASE_AUTH_EMULATOR_HOST!,
+    FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST!,
+    FIREBASE_STORAGE_EMULATOR_HOST: process.env.FIREBASE_STORAGE_EMULATOR_HOST!,
+  });
+
+  it("takes every value from the file when the terminal has none", { timeout: 60_000 }, async () => {
+    const email = newEmail();
+    const run = await runScript([email, "ya"], {
+      unsetEnv: SCRIPT_VARIABLES,
+      envFile: envFileWith({ ...TEST_ENV, ...emulatorHosts() }),
+    });
+    expect(run.stderr).toBe("");
+    expect(run.code).toBe(0);
+    expect(run.stdout).toContain(`Menulis ke emulator Authentication ${process.env.FIREBASE_AUTH_EMULATOR_HOST}, proyek ${EMULATOR_PROJECT_ID}.`);
+    expect((await getAdminAuth().getUserByEmail(email)).customClaims).toEqual({ admin: true });
+  });
+
+  it("uses the terminal value over the file", { timeout: 60_000 }, async () => {
+    const email = newEmail();
+    const run = await runScript([email, "ya"], {
+      envFile: envFileWith({ ...TEST_ENV, ...emulatorHosts(), GOOGLE_CLOUD_PROJECT: "kost-dari-berkas" }),
+    });
+    expect(run.code).toBe(0);
+    expect(run.stdout).toContain(`proyek ${EMULATOR_PROJECT_ID}.`);
+    expect(run.output).not.toContain("kost-dari-berkas");
+    expect((await getAdminAuth().getUserByEmail(email)).customClaims).toEqual({ admin: true });
+  });
+
+  it("still refuses the emulator when the terminal names a project that is not demo- (10.7)", { timeout: 60_000 }, async () => {
+    const email = newEmail();
+    const run = await runScript([email, "ya"], {
+      env: { GOOGLE_CLOUD_PROJECT: "kost-sungguhan" },
+      envFile: envFileWith({ ...TEST_ENV, ...emulatorHosts() }),
+    });
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain("tidak berawalan demo-");
+    expect(await allUsers()).toEqual([]);
+  });
+
+  it("refuses a real project when GOOGLE_APPLICATION_CREDENTIALS comes from the file, without printing its value (10.12)", { timeout: 60_000 }, async () => {
+    const empty = mkdtempSync(path.join(tmpdir(), "kost-web-no-credentials-"));
+    const keyFile = path.join(empty, "kunci-dari-berkas-tidak-ada-9c1d.json");
+    const email = newEmail();
+    const run = await runScript([email, "tidak"], {
+      unsetEnv: SCRIPT_VARIABLES,
+      env: { CLOUDSDK_CONFIG: empty, APPDATA: empty, METADATA_SERVER_DETECTION: "none" },
+      envFile: envFileWith({ ...TEST_ENV, GOOGLE_APPLICATION_CREDENTIALS: keyFile }),
+    });
+    expect(run.code).toBe(1);
+    expect(run.stdout).toContain(`Menulis ke proyek Firebase sungguhan: ${EMULATOR_PROJECT_ID}.`);
+    expect(run.stderr).toContain(KEY_FILE_REFUSAL);
+    expect(run.output).not.toContain(keyFile);
+    expect(run.output).not.toContain("kunci-dari-berkas");
+    expect(run.stdout).not.toContain("Email pengelola");
+    expect(await allUsers()).toEqual([]);
+  });
+
+  it("changes nothing from the file when the answer is not 'ya' (10.6)", { timeout: 60_000 }, async () => {
+    const email = newEmail();
+    const run = await runScript([email, "tidak"], {
+      unsetEnv: SCRIPT_VARIABLES,
+      envFile: envFileWith({ ...TEST_ENV, ...emulatorHosts() }),
+    });
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain("Dibatalkan. Tidak ada yang diubah.");
+    expect(await allUsers()).toEqual([]);
+  });
+
+  it("runs without the file, with Node's notice printed at most once and no value in it", { timeout: 60_000 }, async () => {
+    const email = newEmail();
+    const run = await runScript([email, "ya"], { envFile: missingEnvFile() });
+    expect(run.code).toBe(0);
+    expect(countNotices(run.stderr)).toBeLessThanOrEqual(1);
+    const values = [...Object.values(TEST_ENV), ...Object.values(emulatorHosts()), email];
+    const noticeLines = run.stderr.split(/\r?\n/).filter((line) => line.includes(ENV_FILE_NOTICE));
+    for (const line of noticeLines) {
+      for (const value of values) expect(line).not.toContain(value);
+    }
+    expect(run.stderr.split(/\r?\n/).filter((line) => line.trim() && !line.includes(ENV_FILE_NOTICE))).toEqual([]);
+  });
+});
+
 describe("the create-admin command", () => {
   it("is the npm script, run through tsx with the react-server condition", () => {
-    const pkg = JSON.parse(readFileSync(path.join(webDir, "package.json"), "utf8")) as { scripts: Record<string, string> };
-    expect(pkg.scripts["create-admin"]).toBe("tsx --conditions=react-server scripts/create-admin.ts");
+    expect(npmScript("create-admin")).toBe(
+      "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-admin.ts",
+    );
   });
 });

@@ -3,15 +3,16 @@
 //
 //   npm run seed-sample-room -- --photo <path to a JPEG, PNG, or WebP>
 //
-// Run with tsx --conditions=react-server, so the server-only modules under
-// lib/server can be used (design.md, "Skrip akun pengelola"). The room is
-// written through the repository, the photo is processed by the photos module
-// (orientation fixed, EXIF and GPS location removed; the original file is
-// never uploaded) and stored through the storage adaptor.
+// Run by node with tsx and --conditions=react-server, so the server-only
+// modules under lib/server can be used (design.md, "Skrip akun pengelola").
+// The room is written through the repository, the photo is processed by the
+// photos module (orientation fixed, EXIF and GPS location removed; the
+// original file is never uploaded) and stored through the storage adaptor.
 //
 // Configuration comes from the environment, as for the web service:
 // GOOGLE_CLOUD_PROJECT, STORAGE_BUCKET, and the other required variables.
-// The script shows where it will write and waits for "ya" before writing.
+// npm also loads web/.env.local when it exists, and a variable already set
+// in the terminal wins over the file ([turunan] T67). The script shows where it will write and waits for "ya" before writing.
 
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
@@ -13,17 +13,23 @@ import { clearFirestore, headOf, metaContent, unescapeHtml } from "./helpers";
 const webDir = path.resolve(__dirname, "..");
 const CODE = "CONTOH-01";
 
+// The arguments of `npm run seed-sample-room` after "node", with an empty
+// env file in place of web/.env.local, so the file of this machine is never
+// read here ([turunan] T67).
+function seedArgs(): string[] {
+  const pkg = JSON.parse(readFileSync(path.join(webDir, "package.json"), "utf8")) as { scripts: Record<string, string> };
+  const [program, ...args] = pkg.scripts["seed-sample-room"].split(/\s+/);
+  expect(program).toBe("node");
+  const envFile = test.info().outputPath("env-kosong");
+  writeFileSync(envFile, "");
+  return args.map((arg) => (arg === "--env-file-if-exists=.env.local" ? `--env-file-if-exists=${envFile}` : arg));
+}
+
 function seedSampleRoom(photo: string): Promise<{ code: number | null; output: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(
       process.execPath,
-      [
-        path.join(webDir, "node_modules", "tsx", "dist", "cli.mjs"),
-        "--conditions=react-server",
-        path.join(webDir, "scripts", "seed-sample-room.ts"),
-        "--photo",
-        photo,
-      ],
+      [...seedArgs(), "--photo", photo],
       {
         cwd: webDir,
         env: { ...process.env, ...SERVER_ENV, PUBLIC_BASE_URL: SERVERS[0].publicBaseUrl },

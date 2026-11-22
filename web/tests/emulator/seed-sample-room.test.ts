@@ -8,17 +8,27 @@ import { getAdminStorage, getDb } from "@/lib/server/firebase";
 import { PHOTO_FILES } from "@/lib/server/photo-files";
 import { getPublicRoom } from "@/lib/server/rooms";
 import { KEY_FILE_REFUSAL } from "@/scripts/key-file-guard";
-import { clearEmulatorBeforeEach, repoRoot, TEST_ENV } from "./helpers";
+import { clearEmulatorBeforeEach, TEST_ENV } from "./helpers";
+import {
+  countNotices,
+  emptyEnvFile,
+  ENV_FILE_NOTICE,
+  envFileWith,
+  missingEnvFile,
+  npmScript,
+  SCRIPT_VARIABLES,
+  scriptArgs,
+  webDir,
+} from "./script-command";
 
 // Task 21: the sample room script against the emulators (6.20, 7.5, 18.4,
-// 22.9). The script runs as its own process through tsx with the
-// react-server condition, as `npm run seed-sample-room` runs it. The photo is
-// made here with sharp and carries made-up EXIF and GPS data.
+// 22.9). The script runs as its own process with the arguments of
+// `npm run seed-sample-room`. The photo is made here with sharp and carries
+// made-up EXIF and GPS data. The env file is an empty one unless a test
+// gives another ([turunan] T67).
 
 clearEmulatorBeforeEach();
 
-const webDir = path.join(repoRoot, "web");
-const tsxCli = path.join(webDir, "node_modules", "tsx", "dist", "cli.mjs");
 const script = path.join(webDir, "scripts", "seed-sample-room.ts");
 const CODE = "CONTOH-01";
 const workDir = mkdtempSync(path.join(tmpdir(), "kost-web-seed-"));
@@ -50,12 +60,13 @@ function runScript(
   args: string[],
   answer: string | null,
   env: Record<string, string> = {},
-  unsetEnv: string[] = [],
+  unsetEnv: readonly string[] = [],
+  envFile: string = emptyEnvFile(),
 ): Promise<Run> {
   const childEnv: NodeJS.ProcessEnv = { ...process.env, ...TEST_ENV, ...env };
   for (const name of unsetEnv) delete childEnv[name];
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [tsxCli, "--conditions=react-server", script, ...args], {
+    const child = spawn(process.execPath, [...scriptArgs("seed-sample-room", envFile), ...args], {
       cwd: webDir,
       env: childEnv,
     });
@@ -207,6 +218,90 @@ describe("seed-sample-room against the emulators", () => {
     expect(second.stderr).toContain(`Kamar ${CODE} sudah ada.`);
     expect((await getDb().doc(`rooms/${CODE}`).get()).data()).toEqual(before);
     expect(await storedObjects()).toEqual(objectsBefore);
+  });
+});
+
+// [turunan] T67: the script reads web/.env.local when it exists, and a
+// variable already set in the terminal wins over the file.
+describe("seed-sample-room with web/.env.local", () => {
+  const emulatorHosts = () => ({
+    FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST!,
+    FIREBASE_STORAGE_EMULATOR_HOST: process.env.FIREBASE_STORAGE_EMULATOR_HOST!,
+  });
+
+  it("takes every value from the file when the terminal has none", { timeout: 90_000 }, async () => {
+    await clearObjects();
+    const photo = await photoWithLocation();
+    const run = await runScript(["--photo", photo], "ya", {}, SCRIPT_VARIABLES, envFileWith({ ...TEST_ENV, ...emulatorHosts() }));
+    expect(run.stderr).toBe("");
+    expect(run.code).toBe(0);
+    expect(run.stdout).toContain("Menulis ke emulator");
+    expect((await getDb().doc(`rooms/${CODE}`).get()).exists).toBe(true);
+  });
+
+  it("uses the terminal value over the file, and still refuses a project that is not demo-", { timeout: 60_000 }, async () => {
+    const photo = await photoWithLocation();
+    const run = await runScript(
+      ["--photo", photo],
+      "ya",
+      { GOOGLE_CLOUD_PROJECT: "kost-sungguhan" },
+      [],
+      envFileWith({ ...TEST_ENV, ...emulatorHosts() }),
+    );
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain("GOOGLE_CLOUD_PROJECT (kost-sungguhan) tidak berawalan demo-");
+    expect((await getDb().doc(`rooms/${CODE}`).get()).exists).toBe(false);
+  });
+
+  it("refuses a real project when GOOGLE_APPLICATION_CREDENTIALS comes from the file, without printing its value (10.12)", { timeout: 60_000 }, async () => {
+    await clearObjects();
+    const photo = await photoWithLocation();
+    const empty = mkdtempSync(path.join(tmpdir(), "kost-web-no-credentials-"));
+    const keyFile = path.join(empty, "kunci-dari-berkas-tidak-ada-9c1d.json");
+    const run = await runScript(
+      ["--photo", photo],
+      "tidak",
+      { CLOUDSDK_CONFIG: empty, APPDATA: empty, METADATA_SERVER_DETECTION: "none" },
+      SCRIPT_VARIABLES,
+      envFileWith({ ...TEST_ENV, GOOGLE_APPLICATION_CREDENTIALS: keyFile }),
+    );
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain(KEY_FILE_REFUSAL);
+    expect(run.stdout + run.stderr).not.toContain("kunci-dari-berkas");
+    expect(run.stdout).not.toContain("Ketik");
+    expect((await getDb().doc(`rooms/${CODE}`).get()).exists).toBe(false);
+    expect(await storedObjects()).toEqual([]);
+  });
+
+  it("writes nothing from the file when the answer is not 'ya'", { timeout: 60_000 }, async () => {
+    await clearObjects();
+    const photo = await photoWithLocation();
+    const run = await runScript(["--photo", photo], "tidak", {}, SCRIPT_VARIABLES, envFileWith({ ...TEST_ENV, ...emulatorHosts() }));
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain("Dibatalkan. Tidak ada yang ditulis.");
+    expect((await getDb().doc(`rooms/${CODE}`).get()).exists).toBe(false);
+    expect(await storedObjects()).toEqual([]);
+  });
+
+  it("runs without the file, with Node's notice printed at most once and no value in it", { timeout: 90_000 }, async () => {
+    await clearObjects();
+    const photo = await photoWithLocation();
+    const run = await runScript(["--photo", photo], "ya", {}, [], missingEnvFile());
+    expect(run.code).toBe(0);
+    expect(countNotices(run.stderr)).toBeLessThanOrEqual(1);
+    const lines = run.stderr.split(/\r?\n/).filter((line) => line.trim());
+    for (const line of lines) {
+      expect(line).toContain(ENV_FILE_NOTICE);
+      for (const value of [...Object.values(TEST_ENV), ...Object.values(emulatorHosts())]) expect(line).not.toContain(value);
+    }
+  });
+});
+
+describe("the seed-sample-room command", () => {
+  it("is the npm script, with web/.env.local and the react-server condition", () => {
+    expect(npmScript("seed-sample-room")).toBe(
+      "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed-sample-room.ts",
+    );
   });
 });
 

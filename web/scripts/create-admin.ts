@@ -10,9 +10,11 @@
 // 2026). The script never prints a password, token, code, link, email, or
 // uid, and writes nothing to a file.
 //
-// Run with tsx --conditions=react-server, so the server-only modules under
-// lib/server can be used. Configuration comes from the environment, as for
-// the web service. Against a real project it uses the Google credentials of
+// Run by node with tsx and --conditions=react-server, so the server-only
+// modules under lib/server can be used. Configuration comes from the
+// environment, as for the web service; npm also loads web/.env.local when it
+// exists, and a variable already set in the terminal wins over the file
+// ([turunan] T67). Against a real project it uses the Google credentials of
 // whoever runs it, and stops while GOOGLE_APPLICATION_CREDENTIALS is set, so no
 // key file is used (10.12). Running it against the real project
 // waits for the owner's approval in spec gcp-deployment (10.9).

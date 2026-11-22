@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { parseEnv } from "node:util";
 import { describe, expect, it } from "vitest";
 import {
   ConfigError,
@@ -248,6 +249,13 @@ describe(".env.example (2.1)", () => {
     expect(error.variables).toEqual([...EMULATOR_VARIABLES]);
     expect(error.message).not.toContain("127.0.0.1");
     expect(error.message).not.toContain("demo-web-api-key-buatan");
+  });
+
+  // [turunan] T67: the admin scripts load a copy of this file with Node's
+  // --env-file-if-exists, whose parser must read it as README.md and
+  // Next.js do.
+  it("reads the same through Node's env file parser", () => {
+    expect(parseEnv(readFileSync(file, "utf8"))).toEqual(envExampleValues(file));
   });
 });
 

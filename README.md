@@ -132,10 +132,15 @@ Arti variabel `ml` (`ml\.env`):
 | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | Proyek dan region Vertex AI. Kosong di lokal. |
 | `GEMINI_TIMEOUT_SECONDS` | Batas waktu panggilan ke Gemini. Kosong: 10 detik. |
 
-Next.js membaca `web\.env.local` sendiri. `ml` dan skrip `create-admin` tidak
-membaca berkas env, jadi isinya dimuat ke terminal yang dipakai dengan baris
-ini (ganti path berkasnya sesuai kebutuhan). Variabel itu hanya berlaku di
-terminal tersebut sampai terminal ditutup:
+Next.js membaca `web\.env.local` sendiri, begitu pula skrip `npm run
+create-admin` dan `npm run seed-sample-room`. Variabel yang sudah terpasang di
+terminal didahulukan atas isi berkas itu. Bila berkasnya tidak ada, skrip
+mencetak satu baris `.env.local not found. Continuing without it.` lalu tetap
+berjalan dengan variabel terminal saja.
+
+`ml` tidak membaca berkas env, jadi isinya dimuat ke terminal yang dipakai
+dengan baris ini (ganti path berkasnya sesuai kebutuhan). Variabel itu hanya
+berlaku di terminal tersebut sampai terminal ditutup:
 
 ```powershell
 Get-Content .env | Where-Object { $_ -match '^[A-Z][A-Z0-9_]*=.+' } | ForEach-Object { $name, $value = $_ -split '=', 2; Set-Item "env:$name" $value }
@@ -193,11 +198,11 @@ aplikasi. Emulator dari langkah 4 harus berjalan. Terminal 4:
 
 ```powershell
 cd web
-Get-Content .env.local | Where-Object { $_ -match '^[A-Z][A-Z0-9_]*=.+' } | ForEach-Object { $name, $value = $_ -split '=', 2; Set-Item "env:$name" $value }
 npm run create-admin
 ```
 
-Skrip mencetak tujuan penulisan. Pastikan baris itu menyebut emulator
+Skrip membaca `web\.env.local` dari langkah 3 sendiri; variabelnya tidak
+perlu dimuat ke terminal. Skrip mencetak tujuan penulisan. Pastikan baris itu menyebut emulator
 Authentication dan proyek `demo-kost-umik-susi`. Lalu isi email akun pengelola
 dan ketik `ya` untuk melanjutkan. Skrip tidak menerima argumen dan tidak
 pernah meminta atau mencetak kata sandi.

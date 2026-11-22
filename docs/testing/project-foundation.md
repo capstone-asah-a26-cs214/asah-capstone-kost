@@ -5013,6 +5013,76 @@ Modul dengan konstantanya tetap modul sungguhan. Batas waktu tidak diubah.
   - salinan dikembalikan, SHA-256 sama.
 - **Gerbang:** `npm run lint` dan `npx tsc --noEmit` bersih; `npm run test:all` lulus (unit 43 berkas, 713 test; emulator 31 berkas, 500 test).
 
+## Skrip admin membaca `web/.env.local` (23 November 2026)
+
+Permintaan pemilik repo, 23 November 2026. Rincian **[turunan]** T67 di `design.md`; baris "Skrip admin membaca `web/.env.local`" di `docs/keputusan.md`. PC, Windows 11, Node.js 24.11.1, tsx 4.23.15.
+
+### Pemeriksaan lebih dulu
+
+Spike di scratchpad, dengan skrip kecil yang mencetak beberapa variabel dan berkas env buatan:
+
+- **Diteruskan.** `tsx --env-file-if-exists=<berkas>` meneruskan opsi itu ke Node. Nilai dari berkas sampai ke skrip, termasuk nilai berspasi dan nilai kosong.
+- **Terminal didahulukan.** Variabel yang sudah ada di environment menang atas isi berkas, juga bila isinya teks kosong.
+- **Berkas tidak ada.**
+  - Tidak menimbulkan error, tetapi Node mencetak "<path> not found. Continuing without it." ke stderr: tiga kali lewat `tsx ...`, sekali lewat `node --env-file-if-exists=... --conditions=react-server --import tsx ...`.
+  - Ini berbeda dari asumsi rencana, jadi dilaporkan dulu.
+  - Pemilik repo memilih bentuk `node --import tsx` untuk `create-admin`, `seed-sample-room`, dan kelak `migrate-facilities`, dengan test bahwa pemberitahuan itu muncul paling banyak sekali dan tidak memuat nilai variabel.
+- **Skrip sungguhan.** `create-admin` dengan kedua bentuk, `web/.env.example` sebagai berkas env, dan tanpa jawaban: tujuan emulator tercetak, lalu skrip berhenti dengan "Email tidak berformat sah", tanpa panggilan apa pun.
+
+### Berkas
+
+- `web/package.json`: `create-admin` dan `seed-sample-room` menjadi `node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/<nama>.ts`.
+- `web/scripts/create-admin.ts` dan `seed-sample-room.ts`: komentar kepala saja. Pengaman tidak berubah.
+- `web/tests/emulator/script-command.ts` (baru): argumen skrip diambil dari `package.json`, dengan `.env.local` diganti berkas pilihan test. Bawaannya berkas kosong di folder sementara, sehingga `web/.env.local` mesin ini tidak pernah terbaca test.
+- `web/tests/emulator/create-admin.test.ts`:
+  - enam test baru:
+    - semua nilai dari berkas;
+    - terminal didahulukan;
+    - tujuan non-`demo-` dari terminal tetap ditolak;
+    - `GOOGLE_APPLICATION_CREDENTIALS` dari berkas ditolak tanpa nilainya;
+    - jawaban "tidak";
+    - berkas tidak ada, dengan pemberitahuan paling banyak sekali dan tanpa nilai;
+  - test "is the npm script ..." memeriksa string baru.
+- `web/tests/emulator/seed-sample-room.test.ts`: lima test baru dengan pola yang sama, dan test perintah npm.
+- `web/tests/config.test.ts`: `util.parseEnv` membaca `web/.env.example` sama dengan pembaca README.
+- `web/e2e/sample-room.spec.ts`: skrip dijalankan dengan argumen `package.json` dan berkas env kosong.
+- Dokumen:
+  - `README.md` bagian 3 dan 6;
+  - `design.md` spec 1: "Skrip akun pengelola", T63, dan T67 baru;
+  - `docs/keputusan.md`.
+
+### Pemeriksaan nyata ke emulator
+
+Emulator `demo-kost-umik-susi` dijalankan dari akar repo, di terminal tanpa variabel aplikasi. Email uji `pengelola@example.test`, jawaban `ya`:
+
+1. **`npm --prefix web run create-admin` dari akar repo, tanpa `web/.env.local`:** satu baris ".env.local not found. Continuing without it.", lalu "Variabel wajib belum diisi: ...", kode 1.
+2. **Perintah yang sama, dengan `web/.env.local` disalin dari `web/.env.example`:** "Menulis ke emulator Authentication 127.0.0.1:9099, proyek demo-kost-umik-susi.", akun dibuat, claim dipasang, "Selesai.", kode 0.
+3. **Sama, ditambah `GOOGLE_CLOUD_PROJECT=kost-sungguhan` di terminal:** "... GOOGLE_CLOUD_PROJECT (kost-sungguhan) tidak berawalan demo-. Tidak ada yang diubah.", kode 1.
+4. **`npm run create-admin` dari `web`:** "Akun sudah ada; tidak dibuat akun kedua.", kode 0.
+
+Sesudahnya `web/.env.local` dihapus lagi (sebelumnya memang tidak ada), akun emulator dibersihkan, dan emulator dihentikan.
+
+### Percobaan negatif (em)
+
+- `web/package.json` disalin ke scratchpad, lalu opsi `--env-file-if-exists=.env.local` dihapus dari `create-admin`.
+- Test emulator `create-admin.test.ts` dijalankan: 4 gagal, 15 lulus. Yang gagal:
+  - "takes every value from the file when the terminal has none";
+  - "refuses a real project when GOOGLE_APPLICATION_CREDENTIALS comes from the file, without printing its value (10.12)";
+  - "changes nothing from the file when the answer is not 'ya' (10.6)";
+  - "is the npm script, run through tsx with the react-server condition".
+- Berkas dikembalikan, SHA-256 sama.
+
+### Catatan
+
+Pesan penolakan T66 masih berbunyi "Kosongkan variabel itu di terminal ini". Bila nilainya datang dari `web/.env.local`, yang perlu dikosongkan adalah baris di berkas itu. Pesan tidak diubah, karena teksnya bagian T66 yang sudah diterima.
+
+### Hasil
+
+- `npm run lint` dan `npx tsc --noEmit` bersih.
+- `npm run test:all` lulus: unit 43 berkas, 714 test; emulator 31 berkas, 512 test.
+- `npm run test:e2e` lulus: 77 test.
+- Tanpa perintah ke proyek sungguhan.
+
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
 Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.
