@@ -14,9 +14,10 @@ Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 Bagian A sampai H `tasks.md` selesai (`kost-web`: kerangka sampai chat dan
 `ml-client`; `kost-ml`: konfigurasi, `/health`, error, OpenAPI, Dockerfile,
 `.gcloudignore`). Bagian I selesai: task 55 sampai 59 (pemeriksaan statis,
-uji dimulai ulang, rahasia, log, konstanta, `README.md`, berkas bukti). Uji
-nyata (task 23) lulus; `kost-web` masih di Cloud Run. Cara memasang dan
-menjalankan semuanya ada di `README.md`.
+uji dimulai ulang, rahasia, log, konstanta, `README.md`, berkas bukti),
+ditambah task 61 (test tanpa kredensial Google) dan 62 (skrip menolak berkas
+kunci). Uji nyata (task 23) lulus; `kost-web` masih di Cloud Run. Requirements
+spec 2 sampai 4 ditulis. Cara menjalankan semuanya ada di `README.md`.
 
 ## Stack
 
@@ -34,17 +35,19 @@ menjalankan semuanya ada di `README.md`.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi semua 60 task selesai, dengan kriteria yang menunggu spec lain. Dari 278 kriteria: 231 lulus, 15 lulus sebagian, 13 belum diuji (kriteria [nyata] yang menunggu spec 11 dan 12), 19 dikerjakan spec lain (kriteria [layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T62 diterima; T63 (README dan nilai lokal `.env.example`) dan T64 (berkas bukti) menunggu konfirmasi. Kontrak v0.5: ya. |
-| Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
+| `project-foundation` | Implementasi semua 62 task selesai, dengan kriteria yang menunggu spec lain. Dari 279 kriteria: 233 lulus, 14 lulus sebagian, 13 belum diuji (kriteria [nyata] yang menunggu spec 11 dan 12), 19 dikerjakan spec lain (kriteria [layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T64 diterima; T65 (test tanpa kredensial Google) dan T66 (penolakan berkas kunci di skrip) menunggu konfirmasi. Kontrak v0.5: ya. |
+| `admin-auth` | Requirements ditulis (6 requirement, 5 pertanyaan). Design dan tasks belum. | Menunggu persetujuan requirements |
+| `room-management` | Requirements ditulis (10 requirement, 9 pertanyaan). Design dan tasks belum. | Menunggu persetujuan requirements |
+| `public-catalog` | Requirements ditulis (8 requirement, 9 pertanyaan). Design dan tasks belum. | Menunggu persetujuan requirements |
+| Delapan spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Menunggu pemilik repo: konfirmasi T63, T64, dan usulan [turunan] skrip
-   yang menolak proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS`
-   terisi; lalu spec berikutnya (`CLAUDE.md` bagian 3).
-2. Hasil uji terakhir (22 November 2026, PC, Node.js 24.11.1, task 59,
-   tanpa `GOOGLE_APPLICATION_CREDENTIALS`): `test:all` (unit 671, emulator
-   496), `test:e2e` 41, pytest 130, semua lulus. Rincian di catatan uji.
+1. Menunggu pemilik repo: persetujuan requirements `admin-auth`,
+   `room-management`, dan `public-catalog`, beserta jawaban pertanyaan di
+   akhir tiap berkas; lalu fase design. Juga konfirmasi T65 dan T66.
+2. Hasil uji terakhir (22 November 2026, PC, Node.js 24.11.1, task 62):
+   `test:all` (unit 674, emulator 500), `test:e2e` 43, pytest 130, lulus.
 3. Working tree tidak diubah selama test sebuah commit masih berjalan
    (`CLAUDE.md` bagian 2).
 
@@ -55,17 +58,15 @@ Rincian di `docs/keputusan.md`.
 - Terbuka: objek clustering; sumber dataset harga (hanya bila
   `price-prediction` dibuka).
 - Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi task 4
-  dan 5, T63, T64.
-- Dibereskan pemilik repo: `GOOGLE_APPLICATION_CREDENTIALS` User di PC yang
-  menunjuk ke berkas kunci service account (task 58); folder uji
-  `F:\readme-uji-58` dan `F:\readme-uji-58-2` (penghapusan ditolak izin).
+  dan 5, T65, T66, dan pertanyaan di requirements spec 2 sampai 4.
+- PC: gcloud masuk dengan akun pemilik, ADC `authorized_user` ada, dan
+  `GOOGLE_APPLICATION_CREDENTIALS` kosong. Test tidak membacanya (task 61).
+  Folder uji `F:\readme-uji-58` dan `F:\readme-uji-58-2` diserahkan ke pemilik.
 - Dibawa ke spec lain: daftar lengkap di akhir
   `docs/testing/project-foundation-bukti.md`, termasuk untuk `gcp-deployment`
-  uvicorn sebagai PID 1, ukuran `route-cache`, dan pemeriksaan
-  `GOOGLE_APPLICATION_CREDENTIALS` kosong sebelum perintah ke proyek
-  sungguhan.
-- Dibawa ke spec `model-service-chatbot` (T48): penghitung karakter widget
-  chat menghitung per karakter Unicode seperti server.
+  pemeriksaan awal sebelum perintah ke proyek sungguhan
+  (`GOOGLE_APPLICATION_CREDENTIALS` kosong, `gcloud config list`), dan untuk
+  `model-service-chatbot` penghitung karakter widget chat (T48).
 - Crash worker 0xC0000409 (task 42): tidak diselidiki; bila muncul lagi,
   laporkan dan tanya dulu.
 - Ditinjau nanti: peringatan starlette tentang `httpx` dan daftar lain di
