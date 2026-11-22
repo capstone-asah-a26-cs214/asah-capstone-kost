@@ -50,15 +50,25 @@ export const AUTH_UNAVAILABLE_MESSAGE =
 const GRPC_DEADLINE_EXCEEDED = 4;
 const GRPC_NOT_FOUND = 5;
 const GRPC_ALREADY_EXISTS = 6;
+const GRPC_RESOURCE_EXHAUSTED = 8;
+const GRPC_ABORTED = 10;
 const GRPC_UNAVAILABLE = 14;
 
 function grpcCode(error: unknown): unknown {
   return typeof error === "object" && error !== null ? (error as { code?: unknown }).code : undefined;
 }
 
+// Firestore cannot serve the call now: out of reach, no answer in time, or
+// a quota used up (RESOURCE_EXHAUSTED, [turunan] T54). For reads and writes.
 export function isFirestoreUnavailable(error: unknown): boolean {
   const code = grpcCode(error);
-  return code === GRPC_UNAVAILABLE || code === GRPC_DEADLINE_EXCEEDED;
+  return code === GRPC_UNAVAILABLE || code === GRPC_DEADLINE_EXCEEDED || code === GRPC_RESOURCE_EXHAUSTED;
+}
+
+// A write or transaction that lost against other transactions on the same
+// documents, after the client's own retries ([turunan] T54).
+export function isFirestoreAborted(error: unknown): boolean {
+  return grpcCode(error) === GRPC_ABORTED;
 }
 
 export function isFirestoreAlreadyExists(error: unknown): boolean {

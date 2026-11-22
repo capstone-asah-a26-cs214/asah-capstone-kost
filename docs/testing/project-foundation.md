@@ -3187,6 +3187,7 @@ sebelum aturan ini.
 | 21 November 2026, 23.48 | 45 | lulus | tidak | — |
 | 21 November 2026, 23.54 | 46, percobaan 1 | gagal: 2 test `tests/emulator/chat-quota.test.ts` (lihat "Penyelidikan kegagalan chat-quota") | tidak | — |
 | 22 November 2026, 10.13 | perbaikan test chat-quota (dengan kode task 46 di working tree) | lulus | tidak | — |
+| 22 November 2026, 10.22 | T54 (dengan kode task 46 di working tree) | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -3452,6 +3453,52 @@ itu.
 berkas, 588 test (termasuk test task 46 yang belum di-commit); emulator 29
 berkas, 458 test. Crash worker 0xC0000409 tidak muncul. `npx tsc --noEmit` dan
 `npx eslint` untuk berkas test itu bersih.
+
+## T54 — ABORTED dan RESOURCE_EXHAUSTED menjadi 503 (22 November 2026)
+
+PC, Node.js 24.11.1, npm 11.6.2. Keputusan pemilik repo atas temuan
+penyelidikan chat-quota.
+
+### Berkas
+
+- `web/lib/server/errors.ts`: `isFirestoreUnavailable` kini juga mengenali
+  `RESOURCE_EXHAUSTED` (8); `isFirestoreAborted` baru untuk `ABORTED` (10).
+- `web/lib/server/firestore-call.ts`: pemetaan baca dan tulis dipisah.
+- `web/tests/firestore-call.test.ts`: test per kode.
+
+Kode gRPC yang kini dipetakan menjadi `SERVICE_UNAVAILABLE` dengan
+`FIRESTORE_UNAVAILABLE_MESSAGE`:
+
+| Kode | Nama | `firestoreRead` | `firestoreWrite` (juga transaksi) |
+| --- | --- | --- | --- |
+| 14 | `UNAVAILABLE` | ya | ya |
+| 4 | `DEADLINE_EXCEEDED` | ya | ya |
+| 8 | `RESOURCE_EXHAUSTED` | ya (baru) | ya (baru) |
+| 10 | `ABORTED` | tidak | ya (baru) |
+
+Kode lain diteruskan apa adanya; test memeriksa `ALREADY_EXISTS` (6),
+`NOT_FOUND` (5), `FAILED_PRECONDITION` (9), `INTERNAL` (13), dan `UNKNOWN`
+(2) untuk kedua pembungkus, serta `ABORTED` untuk baca. Batas waktu itu sendiri
+tetap `SERVICE_UNAVAILABLE` seperti sebelumnya. Catatan: client Firestore juga
+mengenal angka 409 untuk ABORTED dari jalur REST (`isRetryableTransactionError`
+di `@google-cloud/firestore`); angka itu tidak dipetakan, karena pemilik repo
+meminta tidak ada kode lain tanpa bertanya.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-bf`, dikembalikan, SHA-256 sama.
+
+| Percobaan | Perubahan | Test gagal |
+| --- | --- | --- |
+| (bf) | pemetaan ABORTED untuk tulis dibuang | 1 ("is SERVICE_UNAVAILABLE for a write or transaction") |
+| (bg) | `RESOURCE_EXHAUSTED` dibuang dari `isFirestoreUnavailable` | 2 (baca dan tulis) |
+
+### Hasil
+
+`npm run test:all` (22 November 2026, 10.22) lulus dalam 2,7 menit: unit 32
+berkas, 602 test (termasuk test task 46 yang belum di-commit); emulator 29
+berkas, 458 test. Crash worker 0xC0000409 tidak muncul. `npx tsc --noEmit` dan
+`npx eslint` untuk ketiga berkas bersih.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 

@@ -74,6 +74,7 @@ describe.each([
   it.each([
     [14, "UNAVAILABLE"],
     [4, "DEADLINE_EXCEEDED"],
+    [8, "RESOURCE_EXHAUSTED"],
   ])("turns gRPC %i (%s) into SERVICE_UNAVAILABLE", async (code) => {
     const failure = Object.assign(new Error("grpc"), { code });
     await expect(wrap(() => Promise.reject(failure))).rejects.toMatchObject({
@@ -81,6 +82,17 @@ describe.each([
       message: FIRESTORE_UNAVAILABLE_MESSAGE,
     });
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each([
+    [6, "ALREADY_EXISTS"],
+    [5, "NOT_FOUND"],
+    [9, "FAILED_PRECONDITION"],
+    [13, "INTERNAL"],
+    [2, "UNKNOWN"],
+  ])("passes gRPC %i (%s) through unchanged", async (code) => {
+    const failure = Object.assign(new Error("grpc"), { code });
+    await expect(wrap(() => Promise.reject(failure))).rejects.toBe(failure);
   });
 
   it("passes other errors through unchanged, such as ALREADY_EXISTS", async () => {
@@ -102,6 +114,27 @@ describe.each([
     finish("late");
     await vi.advanceTimersByTimeAsync(0);
     expect(state.status).toBe("rejected");
+  });
+});
+
+// [turunan] T54: a transaction that lost against others is ABORTED after the
+// client's last retry (seen in the emulator, task 46 notes). For a write it
+// becomes SERVICE_UNAVAILABLE. A plain read takes no part in a transaction,
+// and ABORTED is mapped only for writes, as the owner decided.
+describe("gRPC 10 (ABORTED)", () => {
+  const aborted = () => Object.assign(new Error("10 ABORTED: Transaction lock timeout."), { code: 10 });
+
+  it("is SERVICE_UNAVAILABLE for a write or transaction", async () => {
+    await expect(firestoreWrite(() => Promise.reject(aborted()))).rejects.toMatchObject({
+      code: "SERVICE_UNAVAILABLE",
+      message: FIRESTORE_UNAVAILABLE_MESSAGE,
+    });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("passes through unchanged for a read", async () => {
+    const failure = aborted();
+    await expect(firestoreRead(() => Promise.reject(failure))).rejects.toBe(failure);
   });
 });
 
