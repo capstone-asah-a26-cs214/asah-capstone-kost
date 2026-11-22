@@ -76,7 +76,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Hasil 23 November 2026: 6 test e2e baru lulus, termasuk jejak email di log, URL, dan penyimpanan browser; `test:all` (unit 712, emulator 500) dan `test:e2e` (65) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 6".
   - _Requirements: R3.1 sampai R3.7, R6.1, R6.2_
 
-- [ ] **7. SDK dan nilai Firebase web hanya di halaman masuk** **[mandiri]**
+- [x] **7. SDK dan nilai Firebase web hanya di halaman masuk** **[mandiri]**
   - `web/e2e/firebase-bundle.spec.ts` (A10), berjalan di `npm run test:e2e` sesudah build:
     - memindai `.next/static/**/*.js` untuk penanda SDK Firebase Authentication. String penanda dipilih di task ini dan dibuktikan ada di chunk `login-form`; test gagal bila tidak ada satu pun chunk berpenanda;
     - membuka `/`, `/kamar/{code}`, halaman tidak ditemukan, serta `/pengelola` dengan sesi, lalu mencatat semua aset JS dari HTML dan `page.on("response")`; tidak satu pun boleh berpenanda;
@@ -85,6 +85,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Halaman `/pengelola/kamar` ditambahkan ke daftar halaman test ini di task `room-management` yang membuatnya (task 9 di sana).
   - Percobaan negatif: impor `firebase-client.ts` sementara ditambahkan ke sebuah halaman publik di salinan scratchpad; test harus gagal; berkas dikembalikan dan SHA-256-nya dicocokkan.
   - Menunggu: task 5.
+  - Hasil 23 November 2026: penanda `securetoken.googleapis.com`; 6 test lulus; percobaan negatif (SDK diimpor komponen katalog) gagal sesuai harapan di `/` dan halaman tidak ditemukan, lalu berkas pulih dengan SHA-256 sama; `test:all` (unit 712, emulator 500) dan `test:e2e` (71) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 7".
   - _Requirements: R1.3, R1.9; separuh `project-foundation` 2.8_
 
 - [ ] **8. Keluar dan kepala panel** **[mandiri]**

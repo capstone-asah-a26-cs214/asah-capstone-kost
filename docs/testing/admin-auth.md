@@ -173,3 +173,32 @@ Hal yang dibuktikan:
   browser; `localStorage` dan `sessionStorage` kosong; log run mencatat
   `password reset: IndexedDB databases [firebase-heartbeat-database]`, dan
   isinya tidak memuat email atau uid akun uji (A11).
+
+## Task 7 — SDK dan nilai Firebase web hanya di halaman masuk (23 November 2026)
+
+Berkas baru: `web/e2e/firebase-bundle.spec.ts` (A10). Penanda SDK:
+`securetoken.googleapis.com`, host layanan token yang hanya ditulis
+`@firebase/auth`. Sebelum dipilih, penanda itu dicari di build: hanya ada di
+satu chunk (yang juga memuat `identitytoolkit.googleapis.com` dan
+`firebase-heartbeat-database`), dan tidak ada di `app`, `components`, atau
+`lib`. Nilai Firebase web sendiri sudah diperiksa
+`e2e/secrets-and-logs.spec.ts` sejak task 5.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 7-1 | E2E terarah `firebase-bundle.spec.ts` | Lulus | 6 test lulus. | Lulus |
+| 7-2 | Percobaan negatif: salin `app/(public)/page.tsx` ke scratchpad, buat komponen klien sementara `components/negative-firebase-probe.tsx` yang mengimpor `firebase/auth`, render di katalog, build ulang, jalankan test yang sama | Gagal di `/` | Kode keluar 1. "is not loaded by the public page /" gagal dengan chunk `/_next/static/chunks/0pav75ri8r-4-.js`; "is not loaded by the public page /kamar/TIDAK-ADA-1" juga gagal dengan chunk yang sama; 4 test lain lulus. | Lulus |
+| 7-3 | Kembalikan halaman dari salinan, hapus komponen sementara, `sha256sum -c` | SHA-256 sama | `app/(public)/page.tsx: OK` (`b3473db9…be60`); `git status` hanya menyebut berkas task ini. | Lulus |
+| 7-4 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 7-5 | `npm run test:all` | Lulus | Unit: 43 berkas, 712 test lulus. Emulator: 31 berkas, 500 test lulus. | Lulus |
+| 7-6 | `npm run test:e2e` (build bersih sesudah percobaan negatif) | Lulus | 71 test lulus. Log run: `chunks with the SDK marker: /_next/static/chunks/1_c5tqbe5x8ga.js`. | Lulus |
+
+Catatan:
+
+- Pada percobaan negatif, halaman tidak ditemukan juga memuat chunk SDK.
+  Dugaan saya, sebabnya tautan "Kembali ke katalog" di halaman itu yang
+  mem-prefetch `/`; dugaan ini belum dibuktikan. Akibatnya, halaman publik
+  yang kelak menautkan ke `/pengelola/masuk` bisa ikut memuat SDK lewat
+  prefetch, dan test ini akan menangkapnya.
+- `/pengelola/kamar` ditambahkan ke daftar halaman test ini di
+  `room-management` task 9, saat halamannya dibuat.
