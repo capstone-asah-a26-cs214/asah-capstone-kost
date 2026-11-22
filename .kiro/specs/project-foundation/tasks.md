@@ -728,8 +728,14 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 50 di `docs/testing/project-foundation.md`.
   - _Requirements: 1.1, 2.1, 2.3, 2.4, 2.5, 14.16, 21.2, 21.3, 21.4_
 
-- [ ] **51. `GET /health` milik `kost-ml`**
+- [x] **51. `GET /health` milik `kost-ml`**
   - 200 dengan `status`, `service` bernilai `kost-ml`, `version`, dan `time`, tanpa memanggil Gemini. `GET /healthz` dijawab sebagai path tak dikenal.
+  - Rincian: **[turunan]** T56 di `design.md`. Sumber nilai `version` adalah konstanta `VERSION` di `ml/app/version.py`, sama dengan `version` di `web/package.json` (permintaan pemilik repo: dicatat sebagai [turunan], 22 November 2026).
+  - Hasil 22 November 2026 (PC, Windows 11, Python 3.12.10 di `ml/.venv`):
+    - `tests/test_health.py` (9 test): body datar, versi sama dengan `kost-web`, waktu UTC, header, tanpa cookie, Gemini tiruan tidak dipanggil, tetap 200 saat Gemini tiruan selalu gagal, `/healthz` 404 dan satu-satunya path `/health`, route tanpa `Request`; `test_startup.py` memeriksa `GET /health` dari uvicorn sungguhan tanpa kredensial Google;
+    - percobaan negatif (bz) sampai (cc) gagal sesuai harapan;
+    - pytest: 38 test lulus;
+    - catatan task 51 di `docs/testing/project-foundation.md`.
   - _Requirements: 4.4, 4.5, 4.6_
 
 - [ ] **52. Bentuk error kontrak di `kost-ml`**

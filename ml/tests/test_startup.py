@@ -33,8 +33,10 @@ def test_stops_with_a_nonzero_exit_code_without_gemini_model(model: str | None) 
 def test_starts_without_google_credentials_and_optional_variables() -> None:
     env = clean_env(GEMINI_MODEL="gemini-test")
     assert not [name for name in env if name.startswith("GOOGLE_")]
-    with running_server(env) as server:
-        assert httpx.get(server.base_url + "/openapi.json", timeout=5).status_code == 200
+    with running_server(env, ready_path="/health") as server:
+        response = httpx.get(server.base_url + "/health", timeout=5)
+        assert response.status_code == 200
+        assert response.json()["service"] == "kost-ml"
         assert server.process.poll() is None
 
 

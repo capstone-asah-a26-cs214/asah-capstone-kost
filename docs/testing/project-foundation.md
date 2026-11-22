@@ -4008,6 +4008,55 @@ Setelah (bv), batas waktu subprocess di test startup diturunkan dari 60 ke
 - `.venv\Scripts\python -m pytest` (mulai 12.24): 29 test lulus dalam 3,5
   detik, kode keluar 0.
 
+## Task 51 — `GET /health` milik `kost-ml` (22 November 2026)
+
+PC, Windows 11 Pro, Python 3.12.10 di `ml/.venv`, pytest 9.2.0.
+
+### Berkas
+
+- `ml/app/version.py`: `VERSION = "0.1.0"`, sumber nilai `version`
+  **[turunan]** (T56), sama dengan `web/package.json`.
+- `ml/app/responses.py`: `ContractJSONResponse` dengan
+  `application/json; charset=utf-8`, juga untuk bentuk error di task 52.
+- `ml/app/routers/health.py`: `GET /health` memberi `status`, `service`
+  `kost-ml`, `version`, dan `time` (UTC, milidetik, akhiran `Z`), dengan
+  `Cache-Control: no-store`.
+- `ml/app/application.py` memasang router itu.
+
+### Test
+
+- `tests/test_health.py` (9): kunci body tepat empat; `version` sama dengan
+  `web/package.json`; format waktu dan rentangnya; header dan tanpa cookie;
+  tiga panggilan tanpa satu pun panggilan ke Gemini tiruan (4.4); 200 saat
+  Gemini tiruan selalu gagal (4.5) dan dengan `GeminiNotConnected` bawaan;
+  `/healthz` 404 dan `/health` satu-satunya path di skema (4.6); route tanpa
+  parameter dan hanya mengimpor `fastapi`, `datetime`, `app.responses`, dan
+  `app.version`.
+- `tests/test_startup.py`: layanan tanpa kredensial Google kini diperiksa
+  lewat `GET /health` 200 dengan `service` `kost-ml` dari uvicorn sungguhan
+  (2.4, 2.5).
+
+Pytest menampilkan satu peringatan dari starlette 1.10.0: "Using `httpx`
+with `starlette.testclient` is deprecated; install `httpx2` instead."
+Test tetap lulus. `httpx2` tidak dipasang, karena paket yang ditetapkan
+pemilik repo adalah httpx; diteruskan ke pemilik repo.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-ml\`; SHA-256 sebelum dan sesudah sama.
+
+| | Perubahan | Hasil |
+| --- | --- | --- |
+| (bz) | route menerima `Request` dan memanggil `request.app.state.gemini.generate` | 3 test gagal: Gemini tiruan dipanggil, Gemini tiruan yang gagal ikut dipanggil, dan pemeriksaan impor dan parameter |
+| (ca) | `service` bernilai `kost-web` | 2 test gagal, termasuk test uvicorn sungguhan |
+| (cb) | alias `/healthz` ditambahkan | 1 test gagal |
+| (cc) | `time` tanpa akhiran `Z` | 1 test gagal |
+
+### Hasil
+
+- `.venv\Scripts\python -m pytest` (mulai 12.27): 38 test lulus dalam 4,2
+  detik, satu peringatan di atas, kode keluar 0.
+
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
