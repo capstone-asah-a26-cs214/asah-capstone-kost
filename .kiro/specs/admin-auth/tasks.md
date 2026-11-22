@@ -29,10 +29,11 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
 
 ## Tasks
 
-- [ ] **1. Pindahkan `firebase` ke `dependencies`** **[mandiri]**
+- [x] **1. Pindahkan `firebase` ke `dependencies`** **[mandiri]**
   - Pindahkan `firebase` dari `devDependencies` ke `dependencies` di `web/package.json` dengan rentang versi yang sama (`^13.4.0`), lalu perbarui `web/package-lock.json` lewat `npm install`. Tidak ada paket baru, dan versi terpasang tetap 13.4.0 (A4).
   - Buat `docs/testing/admin-auth.md` untuk catatan uji spec ini.
   - Bukti: `npm ls firebase` sebelum dan sesudah sama; diff lockfile hanya mengubah penanda `dev`; `npm run test:all` lulus.
+  - Hasil 22 November 2026: `firebase` 13.4.0 di `dependencies`; lockfile hanya berubah di entri akar dan penanda `dev`/`devOptional`; `test:all` (unit 674, emulator 500) dan `test:e2e` (43) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 1".
   - _Requirements: A4 (design); syarat R1.9 dibuktikan di task 7_
 
 - [ ] **2. Skema form dan pesan masuk** **[mandiri]**
