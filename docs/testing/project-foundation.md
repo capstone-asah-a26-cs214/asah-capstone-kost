@@ -3191,6 +3191,7 @@ sebelum aturan ini.
 | 22 November 2026, 10.29 | T53 (dengan kode task 46 di working tree) | lulus | tidak | — |
 | 22 November 2026, 11.04 | 46, percobaan 2 | lulus | tidak | — |
 | 22 November 2026, 11.14 | 47 | lulus | tidak | — |
+| 22 November 2026, 11.36 | T51, jenis `unexpected` | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -3717,6 +3718,69 @@ jadi perubahan itu tidak mengubah perilaku.
 `npm run test:all` lulus dalam 3,9 menit (mulai 11.14): unit 32 berkas, 602
 test; emulator 30 berkas, 481 test. Crash worker 0xC0000409 tidak muncul.
 `npx tsc --noEmit` dan `npx eslint .` bersih.
+
+## T51 — Jenis `unexpected` di route chat (22 November 2026)
+
+PC, Node.js 24.11.1, npm 11.6.2, emulator `demo-kost-umik-susi`. Pemilik repo
+menerima T51 dengan tambahan: kegagalan tak terduga tetap 200 cadangan,
+tetapi dicatat dengan jenis `unexpected`, terpisah dari
+`SERVICE_UNAVAILABLE`.
+
+### Berkas
+
+- `web/app/api/chat/route.ts`:
+  - `failureKind` memberi `SERVICE_UNAVAILABLE` hanya untuk `AppError`
+    berkode itu, dan `unexpected` untuk selainnya (error mentah, `AppError`
+    berkode lain, nilai bukan error). Error itu sendiri, termasuk pesannya,
+    tidak pernah masuk log.
+  - Langkah sebelum `kost-ml` (`getSiteInfo` dan `askKostMl`) kini
+    dibungkus: kegagalannya menjadi 200 `ml_unavailable` dengan log
+    `Chat reply not asked (unexpected).` Sebelumnya route melempar dan Next
+    menjawab 500.
+  - Kegagalan tak terduga saat membaca body (bukan 400, 413, atau 422)
+    menjadi 200 `no_data`, tanpa dihitung dan tanpa cookie, dengan log
+    `Chat request not read (unexpected).` Sebelumnya juga dilempar. Jadi
+    route chat tidak pernah melempar.
+
+### Test
+
+`tests/emulator/chat-route.test.ts` +7 test (kini 26). Pesan error tiruan
+memuat ID pengunjung dan teks pesan penanda, sehingga log yang mencetak
+error akan memuatnya.
+
+- kuota `SERVICE_UNAVAILABLE`: log tepat
+  `Chat quota not checked (SERVICE_UNAVAILABLE).`;
+- kuota dengan error mentah (kode 13), `AppError` `NOT_FOUND`, dan string
+  yang dilempar: log tepat `Chat quota not checked (unexpected).`, 200
+  `no_data`, cookie ID baru, 0 permintaan ke `kost-ml`;
+- kamar dengan error mentah: log tepat `Chat rooms not read (unexpected).`,
+  pesan tetap terhitung;
+- `getSiteInfo` melempar: 200 `ml_unavailable`, 0 permintaan, pesan
+  terhitung, log tepat `Chat reply not asked (unexpected).`;
+- pembacaan body melempar error mentah: 200 `no_data`, tanpa cookie, tanpa
+  data di emulator, log tepat `Chat request not read (unexpected).`;
+- semua log di atas tanpa ID pengunjung, teks pesan, `visitor=`, atau pesan
+  error;
+- daftar "tidak pernah 501" kini dua belas jenis permintaan.
+
+### Percobaan negatif
+
+Salinan `app/api/chat/route.ts` di `scratchpad\trial-t51\`; dikembalikan
+setelah tiap percobaan; SHA-256 sebelum dan sesudah sama (`86aa4abd…4d5e`).
+
+| | Perubahan | Test gagal (dari 26) |
+| --- | --- | --- |
+| (bj) | jenis lama: kode `AppError` atau nama error | 4 |
+| (bk) | langkah sebelum `kost-ml` tidak dibungkus, route melempar | 2 |
+| (bl) | log kuota ikut mencetak `String(error)` | 4 |
+| (bm) | kegagalan tak terduga saat membaca body dilempar lagi | 2 |
+
+### Hasil
+
+`npm run test:all` lulus dalam 3,9 menit (mulai 11.36): unit 32 berkas, 602
+test; emulator 30 berkas, 488 test. Crash worker 0xC0000409 tidak muncul.
+`npx tsc --noEmit` dan `npx eslint .` bersih. Working tree tidak diubah
+selama run.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 

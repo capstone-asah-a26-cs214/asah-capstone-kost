@@ -40,6 +40,8 @@ const fakes = vi.hoisted(() => ({
   transactions: [] as Promise<unknown>[],
   quotaError: null as unknown,
   roomsError: null as unknown,
+  siteError: null as unknown,
+  requestError: null as unknown,
 }));
 vi.mock("@/lib/server/firebase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/server/firebase")>();
@@ -52,6 +54,26 @@ vi.mock("@/lib/server/chat-quota", async (importOriginal) => {
     consumeChatQuota: async (...args: Parameters<typeof actual.consumeChatQuota>) => {
       if (fakes.quotaError) throw fakes.quotaError;
       return actual.consumeChatQuota(...args);
+    },
+  };
+});
+vi.mock("@/lib/server/site", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/site")>();
+  return {
+    ...actual,
+    getSiteInfo: () => {
+      if (fakes.siteError) throw fakes.siteError;
+      return actual.getSiteInfo();
+    },
+  };
+});
+vi.mock("@/lib/server/chat-request", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/chat-request")>();
+  return {
+    ...actual,
+    readChatRequest: async (...args: Parameters<typeof actual.readChatRequest>) => {
+      if (fakes.requestError) throw fakes.requestError;
+      return actual.readChatRequest(...args);
     },
   };
 });
@@ -148,6 +170,8 @@ beforeEach(() => {
   fakes.db = null;
   fakes.quotaError = null;
   fakes.roomsError = null;
+  fakes.siteError = null;
+  fakes.requestError = null;
   kostMl.received = [];
   kostMl.answer = { status: 200, body: JSON.stringify(ANSWER) };
 });
@@ -392,6 +416,86 @@ describe("a quota that cannot be checked gives the fallback without kost-ml (13.
   });
 });
 
+// Errors whose message holds the markers, so a log that printed the error
+// itself would show them.
+const markedError = () => Object.assign(new Error(`13 INTERNAL: ${MARK_VISITOR} ${MARK_MESSAGE}`), { code: 13 });
+
+function expectCleanLog(lines: string): void {
+  expect(lines).not.toContain(MARK_VISITOR);
+  expect(lines).not.toContain(MARK_MESSAGE);
+  expect(lines).not.toContain("visitor=");
+  expect(lines).not.toContain("13 INTERNAL");
+}
+
+describe("an unexpected failure is the fallback, logged as unexpected (T51)", () => {
+  it("logs SERVICE_UNAVAILABLE of the quota with its code", async () => {
+    const logs = spyLogs();
+    fakes.quotaError = new AppError("SERVICE_UNAVAILABLE", `${FIRESTORE_UNAVAILABLE_MESSAGE} ${MARK_VISITOR}`);
+    await chat({ message: MARK_MESSAGE });
+    const lines = logLines(logs);
+    expect(lines).toBe("Chat quota not checked (SERVICE_UNAVAILABLE).");
+    expectCleanLog(lines);
+  });
+
+  it.each([
+    ["a raw error", markedError],
+    ["an AppError of another code", () => new AppError("NOT_FOUND", `${MARK_VISITOR} ${MARK_MESSAGE}`)],
+    ["a thrown string", () => `${MARK_VISITOR} ${MARK_MESSAGE}`],
+  ])("logs %s of the quota as unexpected, and answers no_data with the cookie", async (_name, error) => {
+    const logs = spyLogs();
+    fakes.quotaError = error();
+    const response = await chat({ message: MARK_MESSAGE });
+    expect(response.status).toBe(200);
+    expect(await dataOf(response)).toEqual(fallbackReply("no_data"));
+    newVisitorCookie(response);
+    expect(kostMl.received).toHaveLength(0);
+    const lines = logLines(logs);
+    expect(lines).toBe("Chat quota not checked (unexpected).");
+    expectCleanLog(lines);
+  });
+
+  it("logs rooms that cannot be read for an unexpected reason as unexpected", async () => {
+    const logs = spyLogs();
+    fakes.roomsError = markedError();
+    const response = await chat({ message: MARK_MESSAGE }, `visitor=${MARK_VISITOR}`);
+    expect(response.status).toBe(200);
+    expect(await dataOf(response)).toEqual(fallbackReply("no_data"));
+    expect(kostMl.received).toHaveLength(0);
+    expect(await counts(MARK_VISITOR)).toEqual({ day: 1, visitor: 1 });
+    const lines = logLines(logs);
+    expect(lines).toBe("Chat rooms not read (unexpected).");
+    expectCleanLog(lines);
+  });
+
+  it("answers ml_unavailable when the step before kost-ml fails, without calling kost-ml", async () => {
+    const logs = spyLogs();
+    fakes.siteError = markedError();
+    const response = await chat({ message: MARK_MESSAGE });
+    expect(response.status).toBe(200);
+    expect(await dataOf(response)).toEqual(fallbackReply("ml_unavailable"));
+    const id = newVisitorCookie(response);
+    expect(kostMl.received).toHaveLength(0);
+    expect(await counts(id)).toEqual({ day: 1, visitor: 1 });
+    const lines = logLines(logs);
+    expect(lines).toBe("Chat reply not asked (unexpected).");
+    expectCleanLog(lines);
+  });
+
+  it("answers no_data without counting or a cookie when reading the request fails unexpectedly", async () => {
+    const logs = spyLogs();
+    fakes.requestError = markedError();
+    const response = await chat({ message: MARK_MESSAGE });
+    expect(response.status).toBe(200);
+    expect(await dataOf(response)).toEqual(fallbackReply("no_data"));
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(kostMl.received).toHaveLength(0);
+    expect((await emulatorContents()).documents).toEqual({});
+    const lines = logLines(logs);
+    expect(lines).toBe("Chat request not read (unexpected).");
+    expectCleanLog(lines);
+  });
+});
+
 describe("kost-ml in trouble gives the fallback, and the message is counted (13.10, 14.4)", () => {
   it.each([
     ["a 500", { status: 500, body: "{}" }],
@@ -450,10 +554,16 @@ describe("the route never answers 501 (task 47 removes the answer of task 44)", 
     fakes.roomsError = new Error("stand-in");
     await record(() => chat({ message: "Ada kamar kosong?" }));
     fakes.roomsError = null;
+    fakes.siteError = new Error("stand-in");
+    await record(() => chat({ message: "Ada kamar kosong?" }));
+    fakes.siteError = null;
+    fakes.requestError = new Error("stand-in");
+    await record(() => chat({ message: "Ada kamar kosong?" }));
+    fakes.requestError = null;
     await setCounts(MARK_VISITOR, 10, CHAT_VISITOR_DAILY_LIMIT);
     await record(() => chat({ message: "Ada kamar kosong?" }, `visitor=${MARK_VISITOR}`));
 
-    expect(statuses).toEqual([200, 200, 400, 422, 422, 422, 200, 200, 200, 429]);
+    expect(statuses).toEqual([200, 200, 400, 422, 422, 422, 200, 200, 200, 200, 200, 429]);
     expect(statuses).not.toContain(501);
   });
 });

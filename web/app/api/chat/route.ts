@@ -10,7 +10,9 @@ import { getSiteInfo } from "@/lib/server/site";
 //
 // [turunan] T51, in this order:
 // 1. The body (lib/server/chat-request.ts): 400, 413, or 422. A request that
-//    fails here is not counted and gets no visitor cookie (13.10).
+//    fails here is not counted and gets no visitor cookie (13.10); a failure
+//    of this step that is not one of those errors is the fallback with
+//    no_data, also not counted and without a cookie.
 // 2. The visitor from the visitor cookie, or a new ID (13.4).
 // 3. One message off both limits, before kost-ml is called (13.5): 429 with
 //    the message of chat-quota when a limit is reached, and kost-ml is not
@@ -20,7 +22,12 @@ import { getSiteInfo } from "@/lib/server/site";
 //    out of reach: the fallback with no_data; the message is already counted.
 // 5. kost-ml through ml-client, which sends only role and content of each
 //    history entry and room facts of the public shape. Any trouble is the
-//    fallback with ml_unavailable (14.4, 14.5).
+//    fallback with ml_unavailable (14.4, 14.5), and so is a failure of this
+//    step itself, such as a configuration that cannot be read.
+// The route never throws, so Next never answers 500. A log names only the
+// kind of failure: SERVICE_UNAVAILABLE, or "unexpected" for anything else
+// (an error that is not an AppError, or an AppError of another code), kept
+// apart so a bug does not look like Firestore out of reach.
 // Every answer is 200 except the errors above, never cached. A new visitor
 // ID goes out as the cookie on every answer after step 2, the fallback after
 // a failed quota included: a quota transaction may still commit after its
@@ -43,8 +50,10 @@ function replyResponse(reply: ChatReply, cookie: string | null): Response {
   );
 }
 
-function kindOf(error: unknown): string {
-  return error instanceof AppError ? error.code : error instanceof Error ? error.name : typeof error;
+// Only the kind goes into a log, never the error itself: its message could
+// hold the visitor ID or the text of the message.
+function failureKind(error: unknown): "SERVICE_UNAVAILABLE" | "unexpected" {
+  return error instanceof AppError && error.code === "SERVICE_UNAVAILABLE" ? "SERVICE_UNAVAILABLE" : "unexpected";
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -53,7 +62,9 @@ export async function POST(request: Request): Promise<Response> {
     chat = await readChatRequest(request);
   } catch (error) {
     if (error instanceof AppError) return appErrorResponse(error);
-    throw error;
+    // Not counted and no cookie, as for the errors of step 1.
+    console.error("Chat request not read (unexpected).");
+    return replyResponse(fallbackReply("no_data"), null);
   }
 
   const visitor = visitorOf(request);
@@ -65,7 +76,7 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof AppError && (error.code === "RATE_LIMITED" || error.code === "CHAT_DAILY_LIMIT_REACHED")) {
       return withVisitorCookie(appErrorResponse(error), cookie);
     }
-    console.error(`Chat quota not checked (${kindOf(error)}).`);
+    console.error(`Chat quota not checked (${failureKind(error)}).`);
     return replyResponse(fallbackReply("no_data"), cookie);
   }
 
@@ -73,16 +84,22 @@ export async function POST(request: Request): Promise<Response> {
   try {
     rooms = (await listPublicRooms()).filter((room) => !room.isDataSimulated);
   } catch (error) {
-    console.error(`Chat rooms not read (${kindOf(error)}).`);
+    console.error(`Chat rooms not read (${failureKind(error)}).`);
     return replyResponse(fallbackReply("no_data"), cookie);
   }
 
-  const site = getSiteInfo();
-  const reply = await askKostMl({
-    message: chat.message,
-    history: chat.history ?? [],
-    rooms,
-    site: { name: site.name, address: site.address },
-  });
+  let reply: ChatReply;
+  try {
+    const site = getSiteInfo();
+    reply = await askKostMl({
+      message: chat.message,
+      history: chat.history ?? [],
+      rooms,
+      site: { name: site.name, address: site.address },
+    });
+  } catch {
+    console.error("Chat reply not asked (unexpected).");
+    reply = fallbackReply("ml_unavailable");
+  }
   return replyResponse(reply, cookie);
 }
