@@ -1,0 +1,134 @@
+# Tasks — room-management
+
+> **Status:** ditulis 22 November 2026 dari `requirements.md` dan `design.md` di folder ini, yang disetujui pemilik repo pada tanggal yang sama. Menunggu persetujuan pemilik repo sebelum implementasi. Kotak centang tiap task menunjukkan keadaan terakhir.
+>
+> **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m" menunjuk kriteria spec 1. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec"). **PERUBAHAN BENTUK DOKUMEN**: task yang mengubah bentuk dokumen `rooms/{code}`, hanya di emulator dan test.
+
+## Urutan lintas spec
+
+Spec `admin-auth`, `room-management`, dan `public-catalog` saling bergantung, jadi dikerjakan berurutan (pemilik repo, 22 November 2026):
+
+1. `admin-auth` task 1 sampai 9. Halaman masuk diperlukan untuk e2e panel di kedua spec berikutnya.
+2. `room-management` task 1 sampai 15.
+3. `public-catalog` task 1 sampai 13. Task 13, test alur utama `project-foundation` 21.8, adalah task terakhir dari ketiga spec.
+
+Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]** tidak memakai hasil task spec lain, jadi boleh dikerjakan lebih awal dari urutan di atas, hanya bila pemilik repo memintanya. Task tanpa tanda itu menyebut task spec lain yang ditunggunya. Baris "Menunggu" menyebut semua task yang harus selesai lebih dulu, di spec yang sama maupun di spec lain. Di spec ini, task 1 sampai 8 **[mandiri]** (skema, repository, skrip, dan aksi tanpa layar); task 9 sampai 15 menunggu halaman masuk dan kepala panel `admin-auth`.
+
+## Aturan kerja
+
+- Satu task per giliran: ubah kode, jalankan test, laporkan berkas yang berubah dan hasil test, lalu centang. Task berikutnya menunggu diminta.
+- Satu task satu commit. Pesan commit berbahasa Inggris.
+- Task baru boleh dicentang setelah `npm run test:all` di `web` lulus. Task yang menambah atau mengubah test Playwright juga menjalankan `npm run test:e2e`.
+- Setiap run test menyimpan output lengkapnya ke berkas log di scratchpad. Bila ada kegagalan, nama test yang gagal dilaporkan dari log itu (`CLAUDE.md` bagian 2).
+- Nomor di baris `Requirements:` merujuk kriteria di `requirements.md` spec ini.
+- Kriteria yang dirujuk sebuah task harus punya test otomatis yang lulus, atau catatan pemeriksaan di `docs/testing/`, sebelum task dicentang (`project-foundation` 21.7).
+- Bila sebuah hal **[belum terverifikasi]** ternyata tidak berjalan seperti di design, task berhenti dan dilaporkan. Design diperbarui dulu, baru kode.
+- Angka dan nama bertanda **[turunan]** dipakai apa adanya dari `design.md`. K11 masih menunggu konfirmasi pemilik repo; bila diubah, `requirements.md` dan `design.md` diperbarui dulu.
+- Perubahan pada spec `project-foundation` (bentuk dokumen, T33) ditulis di `design.md` spec itu lebih dulu, di commit task yang sama, baru kode (`CLAUDE.md` bagian 2).
+- Hasil uji dicatat di `docs/testing/room-management.md`, yang dibuat di task 1. Bila task mengubah rujukan di `docs/testing/project-foundation-bukti.md`, berkas itu diperbarui di commit yang sama.
+- Tidak ada perintah ke proyek Google Cloud sungguhan di spec ini, termasuk skrip migrasi. Menjalankan `npm run migrate-facilities` ke proyek sungguhan ada di daftar bawaan `gcp-deployment` berkas bukti spec 1 (R11.7).
+- Data test berupa kamar buatan atau simulasi berlabel, tanpa Rp600 ribu (R10.5).
+
+## A. Fasilitas baku dan migrasi
+
+- [ ] **1. Fasilitas baku: skema dan bentuk publik** **[mandiri]** **PERUBAHAN BENTUK DOKUMEN**
+  - Lebih dulu, `.kiro/specs/project-foundation/design.md`: baris `facilities` dan baris baru `otherFacilities` di "`rooms/{code}`", ditandai perubahan bentuk dokumen; baris `facilities` di "Bentuk publik kamar"; butir "Tidak ada migrasi skema" di "Penjaga data" menunjuk skrip task 3 (R11.5).
+  - `web/lib/schemas/facilities.ts`: `FACILITY_OPTIONS` dengan isi daftar awal di design **[asumsi]**, tanpa kunci AC; `toPublicFacilities` dengan pembacaan dokumen lama (K9) dan pembuangan teks "AC" (K11).
+  - `web/lib/schemas/room.ts`: `facilities` berupa kunci unik dari daftar baku, `otherFacilities` paling banyak 10 butir masing-masing 1 sampai 50 karakter yang menolak "AC" (K8, K11), di `roomCreateSchema`, `roomUpdateSchema`, dan `roomStateSchema`; `ROOM_CONTENT_FIELDS` memuat `otherFacilities`.
+  - Buat `docs/testing/room-management.md`.
+  - Bukti: `web/tests/facilities.test.ts` dan `web/tests/room-schema.test.ts` untuk kunci di luar daftar, kunci ganda, lainnya kosong, lebih dari 10, teks "AC" ditolak, urutan publik, dokumen lama, dan "AC" tidak pernah ada di hasil `toPublicFacilities` (termasuk "ac" dan " AC "); `web/tests/ml-client.test.ts`: `toMlRoom` mengirim AC hanya sebagai `has_ac`, tidak di `facilities` (R11.9).
+  - _Requirements: R11.1, R11.3, R11.4, R11.5, R11.8, R11.9_
+
+- [ ] **2. Fasilitas di repository dan data contoh** **[mandiri]** **PERUBAHAN BENTUK DOKUMEN**
+  - `web/lib/server/rooms.ts`: bentuk publik memakai `toPublicFacilities`; bentuk pengelola memuat `facilities` dan `otherFacilities`, dengan pembacaan dokumen lama.
+  - `data/simulated/sample-room.json`, `web/scripts/seed-sample-room.ts`, dan `seedRoom` di `web/e2e/helpers.ts` ke bentuk baru, tetap berlabel data simulasi.
+  - Bukti: test emulator untuk dokumen lama yang tetap terbaca di bentuk publik dan pengelola tanpa error, `updateRoom` ke dokumen lama yang ditolak `VALIDATION_ERROR` pada fasilitas, dan dokumen baru yang tersimpan sebagai kunci dan lainnya; `web/tests/sample-room.test.ts` dan `web/e2e/sample-room.spec.ts` lulus dengan bentuk baru.
+  - Menunggu: task 1.
+  - _Requirements: R11.3, R11.4, R11.8_
+
+- [ ] **3. Skrip `migrate-facilities`** **[mandiri]**
+  - `planFacilityMigration` (murni) dan `web/scripts/migrate-facilities.ts` dengan perintah `npm run migrate-facilities`, mengikuti langkah di design "Rencana migrasi" (K10) dan aturan AC (K11).
+  - Bukti:
+    - `web/tests/facility-migration.test.ts`: CONTOH-01 menjadi `bed`, `wardrobe`, `desk` dengan lainnya kosong; huruf besar dan kecil; duplikat; teks "AC" dengan `hasAc` benar (dibuang) dan salah (konflik, dilewati); hasil yang sama bila dijalankan dua kali (KP7);
+    - test emulator lewat proses anak, seperti test `seed-sample-room`: tujuan dan rencana tercetak tanpa data lain; jawaban selain "ya" tidak menulis; "ya" menulis; dijalankan lagi melewati semua kamar; proyek sungguhan dengan `GOOGLE_APPLICATION_CREDENTIALS` terisi ditolak sebelum menghubungi Firestore.
+  - Skrip tidak dijalankan ke proyek sungguhan. Butir `gcp-deployment` di berkas bukti spec 1 sudah ada.
+  - Menunggu: task 2.
+  - _Requirements: R11.6, R11.7 (hanya dicatat)_
+
+## B. Repository dan aksi
+
+- [ ] **4. Teks alternatif bawaan `photoAltText`** **[mandiri]**
+  - `photoAltText(code, altText)` di `web/lib/room-format.ts`; dipakai halaman kamar minimal `web/app/(public)/kamar/[code]/page.tsx` dan alt gambar pratinjau di `web/lib/server/room-metadata.ts`.
+  - Bukti: unit test fungsi itu; `web/tests/room-metadata.test.ts` dan `web/tests/room-page-static.test.ts` tetap lulus; test statis bahwa teks "Foto kamar" hanya ditulis di `room-format.ts`.
+  - _Requirements: R7.10_
+
+- [ ] **5. `setRoomStatus` menjadi transaksi dan `reactivateRoom`** **[mandiri]**
+  - Lebih dulu, `.kiro/specs/project-foundation/design.md`: catatan "Akan diubah" di baris T33 dan di "Penjaga data" diganti isi yang berlaku (K2).
+  - `web/lib/server/rooms.ts`: `setRoomStatus` dalam transaksi dengan aturan sumber status; `reactivateRoom` baru; `KNOWN_EXPORTS` di `web/tests/rooms-repository-guard.test.ts` diperbarui, dengan larangan `FieldValue`, `set`, `delete`, dan `batch` tetap.
+  - Bukti: test emulator untuk kamar bersumber `manager`, `interview`, dan `simulated` (KP1, KP2), status sama yang memperbarui waktunya, kode tidak ada; aktifkan kembali kamar tidak aktif, sudah aktif tanpa perubahan apa pun, dua kali berturut-turut (KP3), verifikasi dipertahankan, kode tidak ada tanpa dokumen baru.
+  - _Requirements: R4.2, R4.3, R4.7, R4.8, R6.4 sampai R6.7_
+
+- [ ] **6. Operasi foto di repository dan Storage** **[mandiri]**
+  - `removeRoomPhoto`, `reorderRoomPhotos`, dan `setRoomPhotoAltText` di `web/lib/server/rooms.ts` (K3); `deleteRoomPhotoFiles` di `web/lib/server/photo-store.ts`.
+  - Bukti: test emulator untuk hapus entri, ID tidak tercantum tanpa perubahan, urutan baru, urutan basi `VALIDATION_ERROR`, urutan sama tanpa penulisan (KP4), alt dirapikan, kosong menjadi `null`, lebih dari 150 karakter ditolak, ID tidak tercantum `NOT_FOUND`; ketiga objek terhapus dari emulator Storage, dan objek yang sudah tidak ada dianggap berhasil.
+  - _Requirements: R8.1, R8.3, R8.4, R8.7_
+
+- [ ] **7. Aksi kamar** **[mandiri]**
+  - Skema aksi di `web/lib/schemas/room.ts`; `createRoomAction` (kedua sumber hanya `manager`, K1), `updateRoomAction` (tanpa sumber), `setRoomStatusAction`, `deactivateRoomAction`, dan `reactivateRoomAction` di `web/app/pengelola/(panel)/actions.ts`, semuanya `adminAction(schema, handler, revalidateAfterRoomChange)`.
+  - Bukti: unit test skema (sumber selain `manager` ditolak; `updateRoomAction` menolak field sumber); `web/tests/panel-actions-guard.test.ts` dan test penjaga emulator 9.10 dan 9.12 lulus tanpa diubah dan mencakup aksi baru; test emulator bahwa setiap aksi memanggil revalidasi dan tidak mengalihkan.
+  - Menunggu: task 5.
+  - _Requirements: R2.12, R3.7, R4.4, R4.8, R6.2, R6.3, R6.8, R9.2, R9.3, R9.4_
+
+- [ ] **8. Aksi foto** **[mandiri]**
+  - `deletePhotoAction` (entri lebih dulu, lalu objek, K4), `reorderPhotosAction`, dan `setPhotoAltTextAction` dengan skema di `web/lib/schemas/photo.ts`.
+  - Bukti: test emulator untuk Storage yang dibuat gagal setelah entri terhapus (aksi tetap berhasil, log tanpa kode kamar dan ID foto, `/foto/...` menjawab 404, KP5), Firestore tidak terjangkau (`SERVICE_UNAVAILABLE`), revalidasi; test penjaga 9.10 dan 9.12 mencakup ketiga aksi.
+  - Menunggu: task 6.
+  - _Requirements: R8.1, R8.2, R8.3, R8.8, R8.9, R9.2_
+
+## C. Layar panel
+
+- [ ] **9. Halaman daftar `/pengelola/kamar`**
+  - `web/app/pengelola/(panel)/kamar/page.tsx` dengan `AdminGate` di dalam Suspense; `web/components/rooms/room-list.tsx` dan `simulated-badge.tsx`.
+  - Tambahkan `/pengelola/kamar` ke daftar halaman `web/e2e/firebase-bundle.spec.ts` (`admin-auth` task 7).
+  - Bukti: `web/e2e/rooms-panel.spec.ts` di 360 px untuk daftar kosong dengan tautan tambah, berisi (urutan kode, semua kolom, label "Data simulasi", belum terkonfirmasi tanpa gaya tersedia), gagal lewat server standalone dengan Firestore tidak terjangkau (tanpa keterangan kosong), status memuat, tautan dari kepala panel, dan tanpa gulir mendatar; `web/tests/panel-pages-guard.test.ts` lulus tanpa diubah.
+  - Menunggu: task 2; `admin-auth` task 5, 7, dan 8.
+  - _Requirements: R1.1 sampai R1.10, R9.1, R10.1, R10.2_
+
+- [ ] **10. Halaman tambah kamar**
+  - `web/app/pengelola/(panel)/kamar/baru/page.tsx`; `web/components/rooms/room-form.tsx` (mode tambah, `requestId` UUID versi 4 di state), `facility-fields.tsx` (kotak baku, pilihan AC terikat `hasAc` yang mulai belum dipilih, lainnya; K11), dan `source-note.tsx`.
+  - Bukti: `web/e2e/rooms-panel.spec.ts` untuk kolom tanpa nilai bawaan dan tanpa kolom sumber, pesan per kolom sebelum kirim, pesan server per kolom dengan isian dipertahankan, kode duplikat, dua kamar bertipe sama, berhasil lalu berpindah ke halaman ubah, dimuat ulang tetap ada, 503 lewat `page.route` lalu simpan ulang dengan `requestId` sama, kirim ganda, teks "AC" di lainnya ditolak, dan tanpa gulir mendatar.
+  - Menunggu: task 7 dan 9.
+  - _Requirements: R2.1 sampai R2.12, R9.4, R11.1, R11.2, R11.3_
+
+- [ ] **11. Halaman ubah kamar**
+  - `web/app/pengelola/(panel)/kamar/[code]/page.tsx` dan `not-found.tsx`; `changedFields` di `web/lib/room-form.ts`; `room-form.tsx` mode ubah dengan kode sebagai teks, sumber sebagai teks, dan label "Data simulasi" di atas form.
+  - Bukti: unit test `changedFields`; `web/e2e/rooms-panel.spec.ts` untuk kode tidak ada, hanya kolom berubah yang terkirim, tanpa perubahan, gagal per kode error dengan isian dipertahankan, katalog dan halaman kamar menampilkan data baru setelah dimuat ulang, kamar simulasi, dokumen fasilitas lama yang ditolak dengan pesan jelas, dan tanpa gulir mendatar.
+  - Menunggu: task 10.
+  - _Requirements: R3.1 sampai R3.7, R5.7, R11.8_
+
+- [ ] **12. Status, verifikasi, dan keaktifan**
+  - `web/components/rooms/status-control.tsx`, `verification-control.tsx`, dan `activity-control.tsx` dengan dialog konfirmasi.
+  - Bukti: `web/e2e/rooms-panel.spec.ts` untuk tiga status dan waktunya, status sama, gagal dengan status tersimpan tetap tampil, sumber status menjadi pengelola, kamar simulasi yang sumbernya tetap, verifikasi tanpa harga, terverifikasi tampil dan draf hilang dari katalog, nonaktifkan dengan konfirmasi, aktifkan kembali dengan status belum terkonfirmasi dan verifikasi dipertahankan, dan tanpa gulir mendatar.
+  - Menunggu: task 11.
+  - _Requirements: R4.1 sampai R4.8, R5.1 sampai R5.6, R6.1 sampai R6.6_
+
+- [ ] **13. Unggah foto dari browser**
+  - `web/lib/photo-resize.ts` (`createImageBitmap` dengan orientasi EXIF, sisi terpanjang paling besar 1600 px, JPEG 0,85; K5); unggah di `web/components/rooms/photo-manager.tsx` dengan `accept` tiga format tanpa `capture` (K6), semua jawaban route, 503 dengan tombol muat ulang, pesan putus (K7), batas 8, pengingat foto, dan placeholder dari `photoAltText`.
+  - Bukti: `web/e2e/rooms-photos.spec.ts` untuk foto uji dari `web/tests/fixtures` yang terkirim sebagai JPEG paling besar 1600 px, berkas tidak terbaca tanpa kiriman, 413 dan 415 dari server, 503 tiruan dengan tombol muat ulang, jaringan putus, batas 8 dengan form nonaktif, foto baru tampil tanpa memuat ulang halaman, alt kosong tersimpan `null`, dan tanpa gulir mendatar.
+  - Tidak diuji di sini: konversi HEIC di iPhone **[belum terverifikasi]**, dan `imageOrientation` di browser HP lama **[belum terverifikasi]**. Keduanya dicatat apa adanya di `docs/testing/room-management.md`.
+  - Menunggu: task 11.
+  - _Requirements: R7.1 sampai R7.9, R9.5_
+
+- [ ] **14. Hapus, urutkan, dan teks alternatif foto**
+  - Daftar foto di `photo-manager.tsx`: tombol naik dan turun, hapus dengan konfirmasi, ubah teks alternatif, dan keterangan bahwa foto pertama dipakai untuk pratinjau.
+  - Bukti: `web/e2e/rooms-photos.spec.ts` untuk naik dan turun di 360 px, sampul katalog dan `og:image` berubah setelah urutan berubah dan setelah foto pertama dihapus, foto terhapus menjawab 404 di `/foto/...`, alt tersimpan, urutan basi dengan ajakan muat ulang, dan foto tetap tampil saat aksi gagal.
+  - Menunggu: task 8 dan 13.
+  - _Requirements: R8.1 sampai R8.9_
+
+- [ ] **15. Berkas bukti spec 1 dan pemeriksaan akhir**
+  - `docs/testing/project-foundation-bukti.md`: baris 6.24, 11.18, 11.19, dan 11.20 menunjuk test spec ini; baris 21.8 tetap menunggu `public-catalog` task 13. `web/tests/evidence-map.test.ts` harus lulus.
+  - `docs/testing/room-management.md`: tabel setiap kriteria dengan test atau catatannya. R11.7 dicatat sebagai **[nyata]** di `gcp-deployment`.
+  - Bukti tambahan: `web/e2e/rooms-panel.spec.ts` dengan `kost-ml` mati (pola `ml-down.spec.ts`) tetap bisa menambah dan mengubah kamar.
+  - Bukti: `npm run test:all` dan `npm run test:e2e` lulus, dengan log.
+  - Menunggu: task 1 sampai 14.
+  - _Requirements: R10.1 sampai R10.5; semua kriteria spec ini untuk tabel bukti_
