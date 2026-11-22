@@ -4823,6 +4823,53 @@ Semua langkah README lulus di clone kedua tanpa berkas dari folder kerja. Pengha
 - `create-admin` hanya dijalankan ke emulator `demo-kost-umik-susi`. Tidak ada perintah ke proyek sungguhan, dan tidak ada deploy.
 - Commit task 58 di-push sekali, tanpa `--force`.
 
+## Task 59 — Catatan bukti per kriteria (22 November 2026)
+
+Rincian **[turunan]** T64 di `design.md`.
+
+### Berkas
+
+- `docs/testing/project-foundation-bukti.md` (baru): 278 kriteria dalam 22 tabel, masing-masing dengan status dan rujukan; ringkasan jumlah; dan daftar "Dibawa ke spec lain".
+- `web/tests/evidence-map.test.ts` (baru, 9 test): bentuk berkas bukti dan keberadaan setiap rujukan (T64).
+- `CLAUDE.md` bagian 2: rujukan berkas bukti yang berganti nama atau pindah diperbarui di commit yang sama (pemilik repo, 22 November 2026).
+
+### Cara memetakan
+
+- Titik awal: `_Requirements` dan Hasil tiap task di `tasks.md`, komentar nomor kriteria di berkas test, dan daftar judul test yang dibaca dari semua berkas test `web/tests`, `web/e2e`, dan `ml/tests` (90 berkas; skrip baca di scratchpad, tidak di-commit).
+- Setiap rujukan menunjuk judul yang benar-benar ada di berkasnya; penjaga memeriksanya.
+- Status mengikuti aturan pemilik repo: [layar] `dikerjakan spec lain (…)`; [nyata] yang belum dibuktikan `belum diuji`; bagian yang tertunda ditulis di dalam kurung `lulus sebagian (…)`.
+- Kriteria yang ditulis `lulus sebagian` karena bukti di task 23 tidak mencakup semuanya: 3.7 dan 22.6 (`K_SERVICE` terisi di Cloud Run tidak diperiksa langsung; yang terbukti hanya tidak adanya variabel emulator). Keduanya dibawa ke spec 12.
+- 21.4 ditulis `lulus sebagian`, karena hanya test emulator yang menegaskan tidak ada kredensial Google (temuan task 58).
+- 20.8 tetap `belum diuji` walaupun sebagian teramati di task 23, karena tercantum di tabel [nyata] yang tertunda di `tasks.md`.
+
+Jumlah: 231 lulus, 15 lulus sebagian, 13 belum diuji, 19 dikerjakan spec lain; 278 kriteria.
+
+### Temuan saat penjaga pertama kali dijalankan
+
+- Rujukan 5.7 memakai judul tanpa akhiran "(5.7)"; diperbaiki di berkas bukti.
+- Penjaga membaca kata **[nyata]** di teks 21.7 sebagai penanda. Penanda kini hanya dibaca tepat sesudah nomor kriteria, atau dari kalimat "Semua kriteria di bagian ini **[nyata]**" di Requirement 22, dan test menegaskan 21.7 tidak bertanda.
+
+Satu kesalahan saya: perintah Python yang mengisi ringkasan berkas bukti ditulis di dalam string bash berkutip ganda yang memuat backtick, sehingga bash mencoba menjalankan `npm run test:all` dan `npm run test:e2e` dari akar repo. Keduanya langsung berhenti dengan `ENOENT` karena tidak ada `package.json` di akar; tidak ada test atau build yang berjalan, dan tidak ada berkas yang berubah selain baris ringkasan yang terpotong, yang lalu diperbaiki dengan Edit.
+
+### Percobaan negatif
+
+Salinan di scratchpad, dikembalikan, SHA-256 sama.
+
+| Percobaan | Perubahan | Hasil |
+| --- | --- | --- |
+| (dx) | baris 1.3 dihapus | gagal: "maps every criterion exactly once" |
+| (dy) | status 1.2 ditulis `selesai` | gagal: "uses only the four statuses" |
+| (dz) | judul test 1.3 diubah di berkas bukti | gagal: "points every reference at a file, test, or section that exists" |
+| (ea) | 8.14 ditulis `lulus` | 3 gagal: tabel [nyata] tertunda, rujukan baris lulus, dan catatan [nyata] |
+| (eb) | tanggal di judul bagian task 4 diubah di berkas bukti | gagal: "points every reference at a file, test, or section that exists" |
+| (ec) | 6.24 ([layar]) ditulis `lulus` | 2 gagal: [layar] dan rujukan baris lulus |
+| (ed) | judul test di `web/tests/structure.test.ts` diubah, berkas bukti tidak | gagal: rujukan 1.3 tidak ditemukan; ini aturan `CLAUDE.md` yang baru |
+
+### Hasil
+
+- Gerbang di folder kerja dengan `GOOGLE_APPLICATION_CREDENTIALS` dihapus untuk proses itu (PC, Windows 11, Node.js 24.11.1): `npm run test:all` lulus (unit 37 berkas, 671 test; emulator 31 berkas, 496 test; 3,2 menit), `npm run test:e2e` lulus (41 test, 1,4 menit), pytest 130 lulus. Tidak ada crash worker.
+- Tanpa perintah ke proyek sungguhan dan tanpa deploy.
+
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
 Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.

@@ -834,9 +834,16 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 58 di `docs/testing/project-foundation.md`.
   - _Requirements: 2.1, 3.1, 21.6_
 
-- [ ] **59. Catatan bukti per kriteria**
+- [x] **59. Catatan bukti per kriteria**
   - Satu berkas di `docs/testing/` yang memetakan tiap kriteria spec ini ke test otomatis atau catatan pemeriksaannya. Kriteria **[nyata]** yang belum dibuktikan dicatat "belum diuji", bukan lulus.
   - Perbarui `docs/STATUS.md`.
+  - Rincian: **[turunan]** T64 di `design.md`. Status hanya salah satu dari empat bentuk; di akhir berkas ada daftar semua yang dibawa ke spec lain; `web/tests/evidence-map.test.ts` memeriksa bentuk dan rujukan berkas itu; aturan baru di `CLAUDE.md` bagian 2 (pemilik repo, 22 November 2026).
+  - Hasil 22 November 2026 (PC, Windows 11, Node.js 24.11.1, Python 3.12.10 di `ml/.venv`):
+    - `docs/testing/project-foundation-bukti.md`: 278 kriteria; 231 lulus, 15 lulus sebagian, 13 belum diuji (menunggu spec 11 dan 12), 19 dikerjakan spec lain; daftar "Dibawa ke spec lain" di akhir berkas;
+    - `web/tests/evidence-map.test.ts` (9 test);
+    - percobaan negatif (dx) sampai (ed) gagal sesuai harapan;
+    - `npm run test:all` lulus (unit 671, emulator 496); `npm run test:e2e` lulus (41 test); pytest: 130 test lulus;
+    - catatan task 59 di `docs/testing/project-foundation.md`.
   - _Requirements: 21.7_
 
 ## Cakupan requirement

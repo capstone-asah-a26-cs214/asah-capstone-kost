@@ -79,6 +79,11 @@ Aturan tambahan:
   stack, status spec, langkah berikutnya, keputusan terbuka, dan "Belum siap".
   Setiap sesi hanya memperbarui bagian yang berubah, bukan menambah bagian
   sesi baru. Riwayat per sesi ada di `docs/testing/project-foundation.md`.
+- Bila sebuah test yang dirujuk berkas bukti
+  `docs/testing/project-foundation-bukti.md` diubah namanya atau dipindah,
+  berkas bukti diperbarui di commit yang sama. `web/tests/evidence-map.test.ts`
+  gagal bila sebuah rujukan tidak ditemukan. (Atas izin pemilik repo, 22
+  November 2026.)
 
 ## 3. Daftar spec dan pemilik
 
