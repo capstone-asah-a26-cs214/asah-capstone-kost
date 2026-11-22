@@ -1,0 +1,355 @@
+# Design — public-catalog
+
+> **Status:** draf, ditulis 22 November 2026, menunggu persetujuan pemilik repo. Requirements disetujui pemilik repo pada tanggal yang sama. Tasks belum dibuat.
+>
+> **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
+>
+> **Penanda:**
+>
+> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **C1**, **C2**, dan seterusnya, di tabel "Rincian turunan"; awalan C membedakannya dari T (`project-foundation`), A (`admin-auth`), dan K (`room-management`). Semuanya menunggu konfirmasi pemilik repo.
+> - **[asumsi]**, **[belum terverifikasi]**, dan **[nyata]**: seperti di `requirements.md` spec ini.
+> - **MENUNGGU PERSETUJUAN**: dependensi baru yang belum dipasang.
+> - "`project-foundation` n.m" menunjuk kriteria spec 1; "Rn.m" menunjuk kriteria `requirements.md` spec ini.
+>
+> **Yang diperiksa (22 November 2026):** kode di `web` pada commit `1ceba7f`, terutama `app/(public)/page.tsx`, `app/(public)/kamar/[code]/page.tsx`, `lib/server/rooms.ts`, `lib/server/room-page.ts`, `lib/server/room-metadata.ts`, `lib/server/site.ts`, `lib/server/config.ts`, `lib/room-format.ts`, `app/api/whatsapp-clicks/route.ts`, `next.config.ts`; `docs/api-contract.md` 2.4 dan 2.5; indeks npm untuk pustaka QR Code.
+>
+> **Hasil uji:** belum ada. Bagian "Testing Strategy" adalah rencana.
+
+## Overview
+
+Spec ini membuat dua halaman publik di atas pembacaan dan route spec 1:
+
+- katalog `/`: kartu semua kamar publik, urut menurut status lalu kode, alamat dan peta, tautan "Tanya pengelola", dan QR Code katalog;
+- halaman detail `/kamar/{code}`: menggantikan halaman minimal uji nyata dengan semua foto, fakta kamar, status, tombol WhatsApp, tautan berbagi, QR Code, alamat, dan peta;
+- test Playwright alur utama `project-foundation` 21.8, yang mencakup bagian `admin-auth` dan `room-management`.
+
+Tidak ada koleksi, field, route API, atau Server Action baru. Kontrak tidak berubah: tombol WhatsApp memakai `POST /api/whatsapp-clicks` (2.4) dan foto memakai `GET /foto/...` (2.5) apa adanya. Satu dependensi baru, untuk QR Code, MENUNGGU PERSETUJUAN.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Server["kost-web, dirender saat request"]
+        C["/ katalog<br>listPublicRooms, getSiteInfo"]
+        D["/kamar/{code}<br>loadPublicRoom, getSiteInfo"]
+        Q["lib/server/qr-code.ts<br>qrCodeSvg(url)"]
+        WA["lib/whatsapp.ts<br>URL wa.me"]
+    end
+    subgraph Browser["Browser HP pengunjung"]
+        B1["Tombol WhatsApp<br>(tautan biasa + sendBeacon)"]
+        B2["Tanya pengelola<br>(tautan biasa)"]
+        B3["Tampilkan peta<br>(iframe setelah diketuk)"]
+        B4["Salin tautan"]
+    end
+    OSM["www.openstreetmap.org<br>(embed)"]
+    GM["Google Maps<br>(tautan Maps URLs)"]
+    WAPP["wa.me"]
+
+    C --> Q
+    D --> Q
+    C --> WA
+    D --> WA
+    B1 -->|"POST /api/whatsapp-clicks"| Server
+    B1 --> WAPP
+    B2 --> WAPP
+    B3 -->|"hanya setelah diketuk"| OSM
+    D -.->|"tautan"| GM
+    C -.->|"tautan"| GM
+```
+
+Aturan yang dipakai:
+
+- Halaman dirender di server, dan isi kamar ada di HTML awal (R7.6). Komponen klien hanya untuk tombol WhatsApp, salin tautan, peta, dan foto pengganti.
+- Data dibaca saat request dari Firestore, tanpa `'use cache'` (`project-foundation` 17.4). Bagian yang membaca data berada di dalam `<Suspense>` dengan tampilan memuat (R1.9, R2.10).
+- Tidak ada panggilan ke `kost-ml` (R7.5).
+- Tidak ada isi pihak ketiga sebelum pengunjung mengetuk "Tampilkan peta" (R5.8, R6.4).
+
+## Components and Interfaces
+
+### Katalog `/`
+
+`web/app/(public)/page.tsx` menggantikan placeholder.
+
+- Kerangka: judul "Katalog kamar {KOST_NAME}", lalu `<Suspense fallback={<CatalogLoading/>}>` berisi `CatalogRooms`, lalu bagian lokasi dan kontak.
+- `CatalogRooms` (server): `await connection()` lalu `listPublicRooms()`:
+  - berhasil dan berisi: kartu dalam urutan `sortCatalogRooms` (R1.1 sampai R1.6);
+  - berhasil dan kosong: "Belum ada kamar yang bisa ditampilkan." (R1.7);
+  - `AppError` `SERVICE_UNAVAILABLE`: "Data kamar belum bisa dimuat. Muat ulang halaman ini sebentar lagi." dengan tautan `<a href="/">Muat ulang</a>`, dan tanpa keterangan kosong (R1.8). Error lain diteruskan ke `error.tsx`.
+- Bagian lokasi dan kontak berada di luar batas Suspense kamar, sehingga tetap tampil saat daftar kamar kosong atau gagal (R1.7): `SiteLocation`, `AskManagerLink`, dan `QrCode` untuk `${PUBLIC_BASE_URL}/` (R4.5).
+- Tempat bagian "Paling banyak ditanyakan" (spec `popular-rooms`) dan widget chat (spec `model-service-chatbot`) ditandai dengan komentar di `page.tsx`, tanpa isi dan tanpa elemen kosong (R1.10) **[turunan C1]**.
+
+`sortCatalogRooms(rooms)` di `web/lib/catalog.ts` (baru, murni) **[Jawaban 6]**: kelompok `available`, lalu `unconfirmed`, lalu `occupied`; di dalam kelompok menurut kode. Status di luar tiga nilai masuk kelompok `unconfirmed`, seperti `summarizeRooms`. `listPublicRooms` tidak diubah, karena dipakai juga oleh chat dan "Paling banyak ditanyakan".
+
+### Kartu kamar
+
+`web/components/catalog/room-card.tsx` (server). Seluruh kartu adalah tautan ke `/kamar/{code}` (R1.3).
+
+- Foto sampul `thumb.webp` dengan lebar dan tinggi dari entri foto, rasio dijaga, `loading="lazy"` kecuali tiga kartu pertama (R1.2, R7.4) **[turunan C2]**. Tanpa foto: tempat pengganti "Foto belum tersedia" (R2.7). Gagal dimuat: `PhotoWithFallback` (di bawah).
+- Kode, tipe, nama bila ada, harga `formatMonthlyPrice` (termasuk "Harga belum tersedia", R2.5), letak `HOUSE_LABELS`, "AC" atau "Tanpa AC", fasilitas (paling banyak empat, lalu "dan {n} lainnya") **[turunan C3]**.
+- `RoomStatus` dengan tanggal (R1.5, R1.11).
+- Label simulasi dari `SIMULATED_DATA_LABEL` dan `SIMULATED_STATUS_LABEL` (R6.1).
+- Tanpa tombol WhatsApp (R3.7).
+
+### Status
+
+`web/components/catalog/room-status.tsx` (server) dan teks di `web/lib/room-format.ts`:
+
+| Status | Label | Keterangan | Gaya |
+| --- | --- | --- | --- |
+| `available` | Tersedia | "Diperbarui {tanggal WIB}" | hijau |
+| `occupied` | Terisi | "Diperbarui {tanggal WIB}" | abu-abu tua |
+| `unconfirmed` | Belum terkonfirmasi | "Ketersediaan belum dikonfirmasi" | kuning pucat dengan garis putus, tanpa ikon centang |
+
+- Belum terkonfirmasi tidak pernah memakai label, warna, atau ikon tersedia (R1.5, R2.4) **[turunan C4]** untuk warnanya.
+- `formatWibDate(iso)` (baru) di `lib/room-format.ts`: `Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })`, misalnya "22 November 2026". `statusUpdatedAt` kosong membuat keterangan tanggal tidak tampil (R2.3).
+
+### Halaman detail `/kamar/{code}`
+
+`web/app/(public)/kamar/[code]/page.tsx` diperluas. `loadPublicRoom` tetap satu pembacaan untuk metadata dan halaman (`project-foundation` 18.7).
+
+- `RoomDetail` (server, di dalam Suspense):
+  - `null`: `notFound()`, halaman tidak ditemukan yang sama untuk kode tidak dikenal, draf, dan tidak aktif (R2.8, R4.7);
+  - `AppError` `SERVICE_UNAVAILABLE`: "Data kamar belum bisa dimuat. Muat ulang halaman ini sebentar lagi." dengan tautan ke URL yang sama dan ke katalog, bukan halaman tidak ditemukan (R2.9);
+  - isi:
+    - label simulasi (R6.1);
+    - galeri semua foto `large.webp` dalam urutan tersimpan, dengan lebar dan tinggi, foto pertama `priority` dan sisanya `loading="lazy"` (R2.1, R7.4);
+    - kode, tipe, nama, harga, letak, AC, semua fasilitas, status dan keterangannya, dengan ajakan menanyakan ke pengelola untuk belum terkonfirmasi (R2.1, R2.3, R2.4);
+    - `WhatsappButton` atau keterangan nomor kosong (R3);
+    - `ShareLink` dan `QrCode` untuk URL kamar (R4.1 sampai R4.3);
+    - `SiteLocation` (R5);
+    - tautan "Kembali ke katalog".
+- Teks alternatif setiap foto dari `photoAltText(code, altText)` (design `room-management`, "Teks alternatif bawaan").
+- `generateMetadata` tetap memakai `buildRoomMetadata` (R2.11). Bila `loadPublicRoom` gagal dengan `SERVICE_UNAVAILABLE`, metadata menjadi judul situs dengan `robots: { index: false }`, supaya halaman tidak jatuh ke `error.tsx` dan pratinjau tidak menyimpan halaman gagal **[turunan C5]**. Status HTTP tetap 200 karena Cache Components, seperti halaman panel (`project-foundation` design, "Status halaman gagal: 200, bukan 503").
+
+### Foto dengan pengganti
+
+`web/components/catalog/photo-with-fallback.tsx` (klien): `<img>` lewat `next/image` dengan `unoptimized`, seperti halaman minimal sekarang. `onError` mengganti gambar dengan kotak berukuran sama berisi teks alternatifnya dan "Foto belum bisa dimuat." (R2.6). Keterangan kamar tidak bergantung pada foto.
+
+### Tombol WhatsApp dan "Tanya pengelola"
+
+`web/lib/whatsapp.ts` (baru, murni, tanpa impor server):
+
+```ts
+export const ROOM_MESSAGE_TEMPLATE: (room: { code: string; roomType: string }) => string;
+export const GENERAL_MESSAGE: string;
+export function whatsappDigits(number: string | null): string | null;
+export function whatsappRoomUrl(number: string | null, room: { code: string; roomType: string }): string | null;
+export function whatsappGeneralUrl(number: string | null): string | null;
+```
+
+- Pesan kamar **[asumsi]**: "Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di Kost Umik Susi. Apakah kamar ini masih tersedia?" (R3.2). Pesan umum **[asumsi]**: "Halo, saya ingin bertanya tentang kamar di Kost Umik Susi." (R3.9). "Kost Umik Susi" diambil dari `KOST_NAME` di `lib/server/site.ts`, diberikan halaman sebagai argumen, bukan ditulis ulang.
+- URL: `https://wa.me/{digit}?text={encodeURIComponent(pesan)}` (R3.1).
+- `whatsappDigits` hanya menyimpan angka dari `WHATSAPP_NUMBER`; hasil tanpa angka dianggap kosong dan URL menjadi `null` **[turunan C6]**. Format internasional tanpa `+` dan tanpa 0 di depan menjadi pemeriksaan di `gcp-deployment` (sudah masuk daftar bawaan berkas bukti spec 1); kode tidak mengubah awalan 0 menjadi 62.
+- URL `null`: tombol dan tautan umum tidak dirender, diganti "Kontak WhatsApp pengelola belum tersedia." (R3.6, R3.9) **[turunan C7]**.
+
+`web/components/catalog/whatsapp-button.tsx` (klien), hanya di halaman detail (R3.7):
+
+- `<a href={url} target="_blank" rel="noopener noreferrer">Tanya kamar ini lewat WhatsApp</a>`, jadi percakapan terbuka tanpa JavaScript (R3.5).
+- `onClick`: di dalam `try`, `navigator.sendBeacon("/api/whatsapp-clicks", JSON.stringify({ room_code: code }))` bila tersedia; tanpa `preventDefault` dan tanpa menunggu (R3.4, R3.5). Body string dikirim sebagai `text/plain`, yang sudah diterima route (`project-foundation` design, "Klik WhatsApp", task 42).
+- Tidak ada pengiriman pesan dari `kost-web` (R3.3).
+
+`web/components/catalog/ask-manager-link.tsx` (server), hanya di katalog: tautan biasa ke `whatsappGeneralUrl`, berlabel "Tanya pengelola", tanpa beacon, sehingga tidak dihitung di "Paling banyak ditanyakan" (R3.9).
+
+### Tautan berbagi
+
+`web/components/catalog/share-link.tsx` (klien), dengan URL dari server:
+
+- URL kamar dari `roomPageUrl(publicBaseUrl, code)` yang sudah ada di `lib/server/room-metadata.ts`, dibaca saat request (R4.1, R4.6). Kode kamar hanya berisi `A-Z`, angka, dan tanda hubung, jadi URL tidak pernah menunjuk `/pengelola` (R4.1).
+- Tampilan: URL sebagai `<input readonly>` yang bisa dipilih, dan tombol "Salin tautan".
+- `navigator.clipboard.writeText(url)`: berhasil menampilkan "Tautan tersalin." (`role="status"`). Gagal atau tidak tersedia: teks di kolom dipilih (`select()`) dan tampil "Tautan belum tersalin. Salin teks di kolom ini secara manual." (R4.2).
+
+### QR Code
+
+`web/lib/server/qr-code.ts` (baru, `server-only`):
+
+```ts
+export function qrCodeSvg(url: string): string | null;
+```
+
+- Membuat SVG dengan tingkat koreksi kesalahan M dan zona tepi 4 modul **[turunan C8]**, dari URL tepat yang sama dengan tautan berbagi (R4.3) atau `${PUBLIC_BASE_URL}/` untuk katalog (R4.5).
+- `web/components/catalog/qr-code.tsx` (server) merender `<img src="data:image/svg+xml;base64,…" width="192" height="192" alt="QR Code untuk {url}">` dan keterangan "Pindai untuk membuka halaman ini". Gambar data URI tidak memuat apa pun dari luar dan bisa disimpan atau dicetak.
+- Pustaka gagal (`null`): QR Code tidak tampil; tautan teks tetap ada.
+- Dibuat setiap request, tanpa cache. Untuk sekitar 20 kamar biayanya kecil **[turunan C9]**.
+
+**Dependensi baru, MENUNGGU PERSETUJUAN, belum dipasang:**
+
+| Paket | Versi (indeks npm, 22 November 2026) | Lisensi | Alasan |
+| --- | --- | --- | --- |
+| `qrcode-generator` | 2.0.4 | MIT | Tanpa dependensi, tipe TypeScript bawaan (`dist/qrcode.d.ts`), ESM, dan bisa membuat SVG di server tanpa kanvas. |
+
+Dibandingkan:
+
+- `qrcode` 1.5.4 (MIT) membawa `yargs`, `pngjs`, dan `dijkstrajs` untuk fitur CLI dan PNG yang tidak dipakai, dan butuh `@types/qrcode` 1.5.6;
+- `uqr` 0.1.3 (MIT) masih versi 0.x.
+
+Paket dipasang dengan versi persis di `dependencies` di task, setelah disetujui. Bila tidak disetujui, alternatifnya QR Code tidak dibuat di spec ini dan R4.3 serta R4.5 menunggu keputusan.
+
+### Alamat dan peta
+
+`web/components/catalog/site-location.tsx` (server) dengan `getSiteInfo()`:
+
+- Alamat teks `KOST_ADDRESS` selalu tampil, di luar komponen peta (R5.1, R5.4).
+- Bila `mapLocation` ada:
+  - tautan "Buka di Google Maps" ke `https://www.google.com/maps/search/?api=1&query={lat},{lng}`, `target="_blank"` dan `rel="noopener noreferrer"` (R5.2);
+  - `MapPreview` (R5.3).
+- Bila tidak ada: hanya alamat (R5.5).
+
+`web/components/catalog/map-preview.tsx` (klien) **[turunan C10]**:
+
+- Awal: tombol "Tampilkan peta" dan keterangan "Peta dimuat dari OpenStreetMap." Tidak ada elemen yang memuat apa pun dari luar (R5.8).
+- Setelah diketuk: `<iframe>` ke `https://www.openstreetmap.org/export/embed.html?bbox={lng-0.005},{lat-0.005},{lng+0.005},{lat+0.005}&layer=mapnik&marker={lat},{lng}`, dengan:
+  - `title="Peta lokasi {KOST_NAME}"`;
+  - tinggi tetap 240 px dan lebar penuh, sehingga halaman tidak bergeser;
+  - `loading="lazy"` dan `referrerPolicy="no-referrer"`;
+  - atribusi di bawahnya, "© kontributor OpenStreetMap", yang menautkan ke `https://www.openstreetmap.org/copyright`, karena data OpenStreetMap berlisensi ODbL.
+- Kegagalan iframe tidak bisa dideteksi dengan andal dari halaman. Karena itu alamat dan tautan Google Maps selalu tampil di luar komponen ini dan tidak menunggu iframe (R5.4).
+- Tidak ada skrip peta di halaman kita; skrip OpenStreetMap hanya berjalan di dalam iframe setelah diketuk (R6.4).
+- `next.config.ts` belum memasang CSP. Bila kelak dipasang, `frame-src` harus mengizinkan `https://www.openstreetmap.org`; ini dicatat di "Risks".
+
+## Data Models
+
+Tidak ada perubahan oleh spec ini. Halaman memakai bentuk publik kamar (`project-foundation` design, "Bentuk publik kamar"), dengan `facilities` berupa daftar label setelah perubahan di spec `room-management` (K9 dan "PERUBAHAN BENTUK DOKUMEN" di sana). Spec ini tidak bergantung pada bentuk dokumen fasilitas, karena hanya membaca bentuk publik.
+
+Tidak ada data pengunjung yang disimpan. Klik tombol WhatsApp dicatat route spec 1 sebagai kode kamar dan angka saja (`project-foundation` 15.9).
+
+## Correctness Properties
+
+| No | Sifat |
+| --- | --- |
+| CP1 | **Tidak pernah tersedia palsu.** Untuk setiap kamar `unconfirmed`, kartu dan halaman detail tidak memuat label "Tersedia", gaya tersedia, atau tanggal pembaruan. |
+| CP2 | **Urutan.** Untuk setiap daftar kamar publik, katalog menampilkan semua kamar tersedia sebelum semua belum terkonfirmasi, dan semuanya sebelum semua terisi; di dalam kelompok, kode naik. |
+| CP3 | **Tautan publik.** Setiap tautan berbagi dan isi QR Code berawalan `PUBLIC_BASE_URL` dan menunjuk `/` atau `/kamar/{code}`. |
+| CP4 | **WhatsApp tetap terbuka.** Untuk setiap kegagalan pencatatan klik, termasuk JavaScript mati, tombol tetap berupa tautan `wa.me` yang bisa diikuti. |
+| CP5 | **Pesan kamar.** URL tombol WhatsApp memuat kode dan tipe kamar itu, dan tidak memuat data lain selain nama kost. |
+| CP6 | **Tanpa pihak ketiga sebelum diketuk.** Sebelum "Tampilkan peta" diketuk, halaman tidak membuat request ke host selain `kost-web`. |
+| CP7 | **Isi sama dengan dokumen.** Setiap nilai kamar di halaman detail sama dengan dokumen Firestore kamar itu. |
+
+## Error Handling
+
+| Keadaan | Perilaku | Kriteria |
+| --- | --- | --- |
+| Firestore tidak terjangkau di katalog | Pesan gagal dengan tautan muat ulang; alamat dan kontak tetap tampil | R1.8 |
+| Firestore tidak terjangkau di detail | Pesan gagal, bukan halaman tidak ditemukan; metadata situs dengan `noindex` | R2.9 |
+| Tidak ada kamar publik | Keterangan kosong; alamat dan "Tanya pengelola" tetap tampil | R1.7 |
+| Kode tidak dikenal, draf, tidak aktif, tautan salah | Halaman tidak ditemukan yang sama, dengan tautan ke katalog | R2.8, R4.7 |
+| Harga kosong | "Harga belum tersedia" | R2.5 |
+| Foto tidak ada atau gagal dimuat | Tempat pengganti dengan teks alternatif | R2.6, R2.7 |
+| `WHATSAPP_NUMBER` kosong atau tanpa angka | Tombol dan tautan umum disembunyikan; keterangan tampil | R3.6, R3.9 |
+| Pencatatan klik gagal atau JavaScript mati | Percakapan tetap terbuka | R3.5 |
+| Salin tautan gagal | Teks dipilih dengan pesan salin manual | R4.2 |
+| Pustaka QR Code gagal | QR Code tidak tampil; tautan teks tetap | R4.3 |
+| Koordinat kosong | Hanya alamat teks | R5.5 |
+| Pratinjau peta gagal atau diblokir | Alamat dan tautan Google Maps tetap tampil | R5.4 |
+| `kost-ml` mati | Tidak berpengaruh; halaman tidak memanggilnya | R7.5 |
+
+## Testing Strategy
+
+Rencana; belum ada yang dijalankan.
+
+**Vitest unit (`npm test`):**
+
+- `sortCatalogRooms`: tiga kelompok, kode di dalam kelompok, status di luar daftar (CP2).
+- `whatsapp.ts`: kedua pesan, `encodeURIComponent`, nomor dengan spasi, tanda hubung, atau `+`, nomor tanpa angka, dan `null` (CP5).
+- `formatWibDate`: batas hari WIB, yaitu 16.59 dan 17.00 UTC.
+- `qrCodeSvg`: SVG dari URL yang diberikan sama dengan keluaran pustaka untuk string itu, dan URL berbeda menghasilkan SVG berbeda. Pemindaian sungguhan tetap **[nyata]** R4.8.
+- Test statis: `whatsapp-button.tsx` tidak memanggil `preventDefault`, dan `ask-manager-link.tsx` tidak memanggil `sendBeacon` atau `fetch`.
+- Test metadata yang ada (`room-metadata.test.ts`) tetap lulus (R2.11).
+
+**Playwright (`npm run test:e2e`, 360 px dan 1280 px, build standalone dengan emulator):**
+
+Berkas `web/e2e/catalog.spec.ts`, `web/e2e/room-detail.spec.ts`, dan `web/e2e/main-flow.spec.ts`. Data kamar buatan atau simulasi berlabel; nomor WhatsApp, alamat, dan koordinat berupa nilai uji dari `e2e/env.ts`; tanpa Rp600 ribu (R5.6, R6.3).
+
+- Katalog:
+  - berisi: urutan kelompok, kartu memuat semua fakta, label simulasi, belum terkonfirmasi tanpa gaya tersedia (CP1, CP2);
+  - kosong: keterangan, alamat, dan "Tanya pengelola" tampil (R1.7);
+  - gagal: server standalone dengan `FIRESTORE_EMULATOR_HOST` ke port tertutup (pola `standalone-process.ts`), dengan pesan gagal tanpa keterangan kosong (R1.8);
+  - draf dan tidak aktif tidak tampil (R1.1);
+  - isi kamar ada di HTML awal (`request.get`, tanpa JavaScript) (R7.6).
+- Detail:
+  - nilai sama dengan dokumen emulator (CP7);
+  - semua foto dalam urutan;
+  - foto gagal lewat `page.route` yang membatalkan `/foto/**`;
+  - tanpa foto;
+  - harga kosong pada dokumen yang ditulis langsung lewat Admin SDK;
+  - status dan tanggal untuk ketiga status;
+  - tidak ditemukan untuk kode salah, draf, dan tidak aktif;
+  - gagal saat Firestore tidak terjangkau, bukan tidak ditemukan (R2).
+- WhatsApp:
+  - `href` memuat nomor uji dan pesan berisi kode dan tipe (CP5);
+  - klik mengirim satu beacon, dan percakapan (halaman baru) tetap terbuka saat `page.route` membatalkan `/api/whatsapp-clicks` (CP4);
+  - JavaScript mati: tautan tetap ada;
+  - tautan umum di katalog tanpa beacon;
+  - server dengan `WHATSAPP_NUMBER` kosong: tombol dan tautan umum tidak ada, keterangan tampil (R3).
+- Tautan dan QR Code:
+  - URL berawalan `PUBLIC_BASE_URL` uji;
+  - salin berhasil dengan izin clipboard, dan gagal tanpa izin;
+  - QR Code tampil di katalog dan detail;
+  - satu build dijalankan dengan `PUBLIC_BASE_URL` lain memakai nilai baru (pola test 2.7 yang ada) (CP3, R4.6).
+- Peta:
+  - tidak ada request ke host selain `kost-web` sebelum diketuk (CP6);
+  - setelah diketuk, `iframe` dengan `src` OpenStreetMap dan koordinat uji. Request ke `openstreetmap.org` dibatalkan dengan `page.route`, jadi test tidak bergantung pada internet; alamat dan tautan Google Maps tetap tampil (R5.3, R5.4);
+  - koordinat kosong: hanya alamat (R5.5).
+- `kost-ml` mati: katalog dan detail tetap tampil, memakai pola `ml-down.spec.ts` (R7.5).
+- Tanpa gulir mendatar di 360 px dan 1280 px untuk katalog, detail, dan halaman tidak ditemukan (R7.1, R7.2).
+
+**Alur utama `web/e2e/main-flow.spec.ts`** (360 px; R8.1, R8.2; `project-foundation` 21.8):
+
+1. Pengelola masuk lewat `/pengelola/masuk` dengan akun emulator (`admin-auth`).
+2. Menambah kamar berlabel uji (`room-management`).
+3. Mengunggah satu foto uji.
+4. Menandainya terverifikasi, lalu tersedia.
+5. Katalog: kartu kamar itu di kelompok tersedia, dengan foto, harga, dan tanggal.
+6. Detail: nilai sama dengan dokumen; `href` WhatsApp memuat kode, tipe, dan template; QR Code ada.
+7. Mengubah status menjadi terisi; katalog menampilkan "Terisi" setelah dimuat ulang (R8.2).
+8. Mengembalikan kamar ke draf; kamar hilang dari katalog dan detail menjadi halaman tidak ditemukan (R8.2).
+9. Keluar; halaman panel tidak bisa dibuka lagi tanpa masuk.
+
+**Tidak diuji di sini:** R3.8, R4.8, dan R5.7 (**[nyata]**: pemeriksaan manusia di HP, di spec `gcp-deployment` atau saat demo).
+
+## Design Decisions
+
+### Ditetapkan pemilik repo, 22 November 2026
+
+Jawaban atas requirements dan jawaban lanjutan, lihat `requirements.md` bagian "Jawaban pemilik repo".
+
+### Rincian turunan
+
+Semua menunggu konfirmasi pemilik repo.
+
+| No | Hal | Rincian |
+| --- | --- | --- |
+| C1 | Tempat bagian spec lain | Ditandai komentar di `page.tsx` katalog, tanpa elemen kosong. |
+| C2 | Pemuatan foto katalog | `loading="lazy"` kecuali tiga kartu pertama. |
+| C3 | Fasilitas di kartu | Paling banyak empat, lalu "dan {n} lainnya"; halaman detail menampilkan semuanya. |
+| C4 | Gaya status | Hijau untuk tersedia, abu-abu tua untuk terisi, kuning pucat bergaris putus untuk belum terkonfirmasi. |
+| C5 | Metadata saat Firestore tidak terjangkau | Judul situs dengan `noindex`, bukan halaman error. |
+| C6 | Nomor WhatsApp | Hanya angka yang dipakai; tanpa angka berarti kosong; awalan tidak diubah. |
+| C7 | Keterangan nomor kosong | "Kontak WhatsApp pengelola belum tersedia." di katalog dan detail. |
+| C8 | Bentuk QR Code | SVG, koreksi kesalahan M, zona tepi 4 modul, tampil 192 × 192 px sebagai data URI. |
+| C9 | QR Code per request | Dibuat setiap request, tanpa cache. |
+| C10 | Embed peta | URL `export/embed.html` dengan `bbox` ±0,005 derajat dan penanda, tinggi 240 px, `referrerPolicy="no-referrer"`, atribusi ODbL, keterangan sumber peta. |
+
+### Perubahan pada `project-foundation`
+
+Dikerjakan di task spec ini:
+
+- Halaman `/kamar/{code}` minimal diganti halaman detail lengkap; metadata tetap.
+- Berkas bukti spec 1: 7.9 (bagian katalog dan detail), 14.10 (bagian katalog dan tombol WhatsApp), 15.12 sampai 15.14, 18.8 (bagian layar), 18.10, dan 21.8 menunjuk test spec ini.
+
+### Dependensi baru
+
+`qrcode-generator` 2.0.4, MENUNGGU PERSETUJUAN (bagian "QR Code").
+
+## Risks and Open Verification
+
+- **Kebijakan pemakaian embed OpenStreetMap** **[belum terverifikasi]**: halaman `export/embed.html` dan kebijakan tile OpenStreetMap Foundation untuk pemakaian kecil tanpa kunci diperiksa saat task. Bila tidak sesuai, pilihan cadangannya hanya tautan peta tanpa pratinjau, dan itu kembali ke pemilik repo.
+- **CSP kelak:** bila `next.config.ts` memasang Content-Security-Policy, `frame-src` dan `img-src data:` harus diizinkan untuk peta dan QR Code.
+- **Ukuran QR Code** untuk URL Cloud Run yang panjang: 192 px **[belum terverifikasi]** terbaca kamera HP dari layar dan cetakan; diperiksa manusia (R4.8).
+- **`sendBeacon` saat halaman berpindah** ke aplikasi WhatsApp di HP **[belum terverifikasi]** sampai ke server; sudah terbukti di Chromium desktop (task 42 spec 1), di HP diperiksa saat demo. Bila hilang, hanya hitungan yang berkurang.
+
+## Pertanyaan untuk pemilik repo
+
+1. Setuju dependensi `qrcode-generator` 2.0.4 untuk QR Code?
+2. C5: saat Firestore tidak terjangkau, setuju halaman detail memakai judul situs dengan `noindex`, bukan metadata kamar?
+3. C6: setuju nomor WhatsApp hanya dibersihkan menjadi angka, tanpa mengubah awalan 0 menjadi 62, dan formatnya diperiksa di `gcp-deployment`?
+4. C10: setuju keterangan "Peta dimuat dari OpenStreetMap." di samping tombol, dan ukuran peta 240 px?
