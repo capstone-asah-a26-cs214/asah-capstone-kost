@@ -97,10 +97,11 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Hasil 23 November 2026: `sign-out.spec.ts` 6 test lulus, termasuk keluar gagal (R4.5) lewat e2e tanpa test komponen; teks header diganti "Pengelola Kost Umik Susi" supaya test spec 1 tetap lulus tanpa diubah; `test:all` (unit 712, emulator 500) dan `test:e2e` (77) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 8".
   - _Requirements: R4.1 sampai R4.5, R5.3, R6.1, R6.2_
 
-- [ ] **9. Berkas bukti spec 1 dan pemeriksaan akhir** **[mandiri]**
+- [x] **9. Berkas bukti spec 1 dan pemeriksaan akhir** **[mandiri]**
   - `docs/testing/project-foundation-bukti.md`: baris 2.8 (separuh halaman masuk), 8.12, 8.13, 8.18, dan 10.11 menunjuk test spec ini; baris 21.8 tetap menunggu `public-catalog` task 13. `web/tests/evidence-map.test.ts` harus lulus.
   - `docs/testing/admin-auth.md`: tabel setiap kriteria spec ini dengan test atau catatannya, dan status lulus, lulus sebagian, atau belum diuji. R3.8, R5.4, dan bagian R6.3 di `public-catalog` dicatat apa adanya.
   - Pastikan butir template email bahasa Indonesia tetap ada di daftar `gcp-deployment` berkas bukti spec 1.
   - Bukti: `npm run test:all` dan `npm run test:e2e` lulus, dengan log.
   - Menunggu: task 1 sampai 8.
+  - Hasil 23 November 2026: berkas bukti spec 1 diperbarui (2.8, 8.12, 8.13, 8.18, 10.11) dan `evidence-map.test.ts` lulus; tabel bukti semua kriteria ditulis (R2.7, R2.9, R3.4, dan R6.3 lulus sebagian; R3.8 dan R5.4 belum diuji, [nyata]); halaman masuk dicoba sungguhan dengan `create-admin` dan `npm run dev` terhadap emulator; `test:all` (unit 712, emulator 500) dan `test:e2e` (77) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 9".
   - _Requirements: R6.1 sampai R6.4; R3.8 dan R5.4 (hanya dicatat, **[nyata]**); semua kriteria spec ini untuk tabel bukti_

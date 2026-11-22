@@ -238,3 +238,92 @@ Hal yang dibuktikan:
 - Kepala panel di 360 px tanpa gulir mendatar; tombol "Keluar" setinggi
   paling kecil 44 px; tautan "Kamar" ber-`href` `/pengelola/kamar` (halaman
   itu dibuat `room-management` task 9).
+
+## Task 9 — Berkas bukti spec 1 dan pemeriksaan akhir (23 November 2026)
+
+### Bukti per kriteria
+
+Status memakai bentuk berkas bukti spec 1: lulus, lulus sebagian (…),
+belum diuji. "SI" = `web/e2e/sign-in.spec.ts`, "SO" =
+`web/e2e/sign-out.spec.ts`, "FB" = `web/e2e/firebase-bundle.spec.ts`,
+"SL" = `web/e2e/secrets-and-logs.spec.ts`.
+
+| Kriteria | Status | Bukti |
+| --- | --- | --- |
+| R1.1 | lulus | SI "shows the form with visible labels and no way to sign up, and fits 360 px (R1.1, R2.12, R6.1)"; SI "opens from the sign-in form on the same page, without a route of its own (R1.1, A8)" |
+| R1.2 | lulus | Halaman hanya memanggil `getSession()` (`web/app/pengelola/masuk/page.tsx`); SI "shows the form and keeps the cookie when the session cannot be checked (R1.7)" (tanpa sesi, tanpa Firestore) |
+| R1.3 | lulus | SL "the Firebase values reach only the sign-in page, and no page or asset carries a key (2.8)"; `web/tests/sign-in-config.test.ts` |
+| R1.4 | lulus | SI "shows only the application's notice for keluar=perangkat-ini, and nothing for other values (R1.4)" |
+| R1.5 | lulus | SI "is not indexed and not stored, and shows a loading view before the form (R1.5, R6.2)" |
+| R1.6 | lulus | SI "sends a manager with a valid session to the panel, except with keluar (R1.6)" |
+| R1.7 | lulus | SI "shows the form and keeps the cookie when the session cannot be checked (R1.7)" |
+| R1.8 | lulus | SI "without JavaScript, says JavaScript is needed and cannot send anything (R1.8, A2)" (A2 sesudah task 5) |
+| R1.9 | lulus | FB "the browser Firebase SDK in the build output (R1.9, A10)"; percobaan negatif 7-2 |
+| R2.1 | lulus | SI "succeeds with an admin account, shows the loading state, and sends one request only (R2.1, R2.2, R6.2)" |
+| R2.2 | lulus | Test yang sama (satu request `signInWithPassword`) |
+| R2.3 | lulus | SI "gives one message for a wrong password and an unknown email, keeps the email, and sets no cookie (R2.3, R2.13, A7)"; `web/tests/sign-in-messages.test.ts` |
+| R2.4 | lulus | SI "checks the fields in the browser without asking Firebase Authentication (R2.4)"; `web/tests/sign-in-schema.test.ts` |
+| R2.5 | lulus | SI "shows the message of the server for an account without the admin claim, and sets no cookie (R2.5)" |
+| R2.6 | lulus | SI "asks to check the connection when Firebase Authentication cannot be reached, and keeps the email (R2.6)" |
+| R2.7 | lulus sebagian (hanya pemetaan kode di test unit; `auth/too-many-requests` tidak bisa dipicu di emulator, design Risks) | `web/tests/sign-in-messages.test.ts` |
+| R2.8 | lulus | SI "tells a disabled account to contact the owner (R2.8)" |
+| R2.9 | lulus sebagian (hasil gagal tanpa claim terbukti e2e, dan form menampilkan `message` aksi apa adanya; `SERVICE_UNAVAILABLE` dan waktu masuk lebih dari 5 menit diuji pada aksinya di spec 1, `web/tests/emulator/masuk-action.test.ts`; `INTERNAL_ERROR` tidak diuji lewat layar) | SI "shows the message of the server for an account without the admin claim, and sets no cookie (R2.5)" |
+| R2.10 | lulus | SI "what the manager types stays out of logs, URLs, and storage (R2.10, R2.11)" (A11) |
+| R2.11 | lulus | Describe yang sama: tidak ada di output server, URL, atau body ke `kost-web` |
+| R2.12 | lulus | SI "shows the form with visible labels and no way to sign up, and fits 360 px (R1.1, R2.12, R6.1)" |
+| R2.13 | lulus | SI "gives one message for a wrong password and an unknown email, keeps the email, and sets no cookie (R2.3, R2.13, A7)"; `web/tests/sign-in-messages.test.ts` |
+| R2.14 | lulus | SI "shows and hides the password with a button that does not send the form (R2.14)" |
+| R3.1 | lulus | SI "shows a loading state and sends one request only, then the success message (R3.1, R3.5, R6.2)" |
+| R3.2 | lulus | SI "gives the same message for a registered and an unknown email, and the emulator holds a code for the registered one only (R3.2, R3.6, R3.7)" |
+| R3.3 | lulus | SI "checks the email in the browser without asking Firebase Authentication (R3.3)" |
+| R3.4 | lulus sebagian (tidak terjangkau terbukti e2e; terlalu banyak permintaan hanya di test unit) | SI "fails without a success message when Firebase Authentication cannot be reached (R3.4)"; `web/tests/sign-in-messages.test.ts` |
+| R3.5 | lulus | SI "shows a loading state and sends one request only, then the success message (R3.1, R3.5, R6.2)" |
+| R3.6 | lulus | SI "gives the same message for a registered and an unknown email, …" (`oobCodes` emulator) |
+| R3.7 | lulus | Test yang sama (kode tidak ada di halaman); `requestPasswordReset` tidak membuat akun atau mengubah claim |
+| R3.8 | belum diuji | **[nyata]**, spec `gcp-deployment` |
+| R4.1 | lulus | SO "shows the panel name, the room list link, and Keluar, and fits 360 px"; SO "shows the loading state, calls the action once, and arrives at the sign-in page without the cookie (R4.1 to R4.3, R6.2)" |
+| R4.2 | lulus | Test yang sama (satu POST, "Keluar…" nonaktif) |
+| R4.3 | lulus | Test yang sama; SO "on the page whose session cannot be checked, Keluar signs this device out with the notice (R4.3, A3)" |
+| R4.4 | lulus | SO "after signing out, Back and opening the panel again show the sign-in page, not panel data (R4.4)" |
+| R4.5 | lulus | SO "shows the message of a failed sign-out, and the button can be pressed again (R4.5)" |
+| R5.1 | lulus | `web/tests/no-sign-up.test.ts`; SI "shows the form with visible labels and no way to sign up, …" |
+| R5.2 | lulus | `web/tests/no-sign-up.test.ts`; percobaan negatif 4-2 |
+| R5.3 | lulus | SO "arrives at the sign-in page on a 360 px screen without panel data" |
+| R5.4 | belum diuji | **[nyata]**, spec `gcp-deployment` |
+| R6.1 | lulus | Pemeriksaan lebar 360 px di SI dan SO (halaman masuk, form lupa kata sandi, kepala panel, halaman gagal) |
+| R6.2 | lulus | Status memuat, berhasil, dan gagal di SI (masuk, lupa kata sandi) dan SO (keluar) |
+| R6.3 | lulus sebagian (bagian masuk dan keluar terbukti; test alur utama lengkap di `public-catalog` task 13) | SI; SO |
+| R6.4 | lulus | `web/e2e/sign-in-helpers.ts` `accountWithPassword`: email `@example.test` dan kata sandi acak per run |
+
+### Mencoba halaman masuk di browser PC terhadap emulator
+
+Dijalankan sungguhan pada 23 November 2026 di PC ini, dengan variabel dari
+`web/.env.example` yang dipasang hanya untuk proses itu (`web/.env.local`
+tidak ada dan tidak dibuat):
+
+| No | Langkah | Hasil aktual |
+| --- | --- | --- |
+| 9-1 | `firebase emulators:start --only auth,firestore,storage` dari akar repo | "All emulators ready"; Authentication di 127.0.0.1:9099, Emulator UI di http://127.0.0.1:4000/. |
+| 9-2 | `npm run create-admin` di `web`, email `pengelola@example.test`, jawab `ya` | "Menulis ke emulator Authentication 127.0.0.1:9099, proyek demo-kost-umik-susi." … "Akun baru dibuat tanpa kata sandi." "Claim admin dipasang." "Selesai." |
+| 9-3 | Tautan di log emulator: "To reset the password for pengelola@example.test, follow this link: http://127.0.0.1:9099/emulator/action?mode=resetPassword&…&newPassword=NEW_PASSWORD_HERE" | Dibuka dengan `NEW_PASSWORD_HERE` diganti kata sandi uji acak: HTTP 200, `"The password has been successfully updated."` |
+| 9-4 | `npm run dev` di `web` | "Ready in 1565ms" di http://localhost:3000. |
+| 9-5 | Chromium 360 px (skrip Playwright di scratchpad): buka http://localhost:3000/pengelola/masuk, masuk, lalu "Keluar" | Tiba di http://localhost:3000/pengelola dengan judul "Panel pengelola"; setelah keluar tiba di http://localhost:3000/pengelola/masuk. Kata sandi uji dan email tidak ada di log `npm run dev`. |
+| 9-6 | Emulator dan server dev dihentikan | Proses anak yang tersisa (Next.js, firebase-tools, Java Firestore) dihentikan menurut PID; semua port kembali bebas. |
+
+### Gerbang akhir
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 9-7 | `npx vitest run tests/evidence-map.test.ts` setelah berkas bukti spec 1 diubah | Lulus | 9 test lulus. | Lulus |
+| 9-8 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 9-9 | `npm run test:all` | Lulus | Unit: 43 berkas, 712 test lulus. Emulator: 31 berkas, 500 test lulus. | Lulus |
+| 9-10 | `npm run test:e2e` | Lulus | 77 test lulus. | Lulus |
+
+Versi alat pada run ini: Node.js 24.11.1, npm 11.6.2, OpenJDK 21.0.13.1,
+firebase CLI 15.36.0, Playwright 1.65.1 (Chromium).
+
+Berkas bukti spec 1 (`docs/testing/project-foundation-bukti.md`): 2.8 kini
+"lulus sebagian (isi image sungguhan diperiksa di spec 12)" dengan rujukan
+`firebase-bundle.spec.ts`; 8.18 "lulus"; 8.12, 8.13, dan 10.11 tetap
+"dikerjakan spec lain (`admin-auth`; …)" karena kriteria [layar], kini dengan
+rujukan test spec ini; 21.8 tetap menunggu `public-catalog` task 13.

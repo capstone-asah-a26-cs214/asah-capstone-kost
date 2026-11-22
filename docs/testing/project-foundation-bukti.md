@@ -41,7 +41,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 2.5 | lulus | `ml/tests/test_startup.py` › `test_starts_without_google_credentials_and_optional_variables`; `ml/tests/test_health.py` › `test_answers_with_the_default_gemini_that_is_not_connected` |
 | 2.6 | lulus | `web/tests/config.test.ts` › "finds none in application code" |
 | 2.7 | lulus | `web/e2e/room-page.spec.ts` › "preview and canonical URLs follow the value the server was started with"; `web/tests/site.test.ts` › "builds its metadata with generateMetadata, not a static object" |
-| 2.8 | lulus sebagian (nilai `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN` yang memang dikirim ke `/pengelola/masuk` dibuktikan di spec `admin-auth`, karena halamannya belum ada; isi image sungguhan diperiksa di spec 12) | `web/e2e/secrets-and-logs.spec.ts` › "the build output holds no key, token, or credential (2.8, 2.9)"; `web/e2e/secrets-and-logs.spec.ts` › "the Firebase values reach only the sign-in page, and no page or asset carries a key (2.8)" |
+| 2.8 | lulus sebagian (isi image sungguhan diperiksa di spec 12) | `web/e2e/secrets-and-logs.spec.ts` › "the build output holds no key, token, or credential (2.8, 2.9)"; `web/e2e/secrets-and-logs.spec.ts` › "the Firebase values reach only the sign-in page, and no page or asset carries a key (2.8)"; `web/e2e/firebase-bundle.spec.ts` › "the browser Firebase SDK in the build output (R1.9, A10)"; nilai Firebase web dan SDK-nya hanya di `/pengelola/masuk` (spec `admin-auth`, task 5 dan 7) |
 | 2.9 | lulus sebagian (isi image sungguhan kedua layanan diperiksa saat dibangun Cloud Build di spec 12) | `web/tests/repo-secrets.test.ts` › "holds no key, token, credential, or Secret Manager reference"; `web/tests/repo-secrets.test.ts` › "holds no file named like a key"; `web/tests/repo-secrets.test.ts` › "has no name of a secret, token, or password"; `ml/tests/test_image_secrets.py` › `test_the_image_files_hold_no_secret` |
 | 2.10 | lulus | `web/tests/config.test.ts` › "ignores .env files"; `web/tests/config.test.ts` › "tracks .env.example" |
 | 2.11 | lulus | `web/e2e/secrets-and-logs.spec.ts` › "error paths write no cookie, token, email, or message to the log (2.11)"; `ml/tests/test_error_logs.py` › `test_error_paths_never_log_the_users_text`; `ml/tests/test_image_command.py` › `test_image_command_listens_on_port_and_logs_to_stdout_without_client_addresses` |
@@ -146,13 +146,13 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 8.9 | lulus | `web/e2e/panel-page.spec.ts` › "shows the failure page with status 200, keeps the cookie and the URL, and shows no panel data"; `web/tests/emulator/auth-session.test.ts` › "fails with SERVICE_UNAVAILABLE, without a redirect and without touching the cookie, when the session cannot be checked" |
 | 8.10 | lulus | `web/e2e/proxy.spec.ts` › "sends a panel page request without the cookie to /pengelola/masuk with 307"; `web/tests/proxy.test.ts` › "redirects HEAD as it redirects GET"; `web/tests/proxy.test.ts` › "passes on %s without a cookie, for adminAction() to refuse (T29)" |
 | 8.11 | lulus | `web/e2e/proxy.spec.ts` › "does not run on /api/... or on public pages"; `web/tests/proxy.test.ts` › "proxy.ts checks no session (8.11)" |
-| 8.12 | dikerjakan spec lain (`admin-auth`) | Form masuk |
-| 8.13 | dikerjakan spec lain (`admin-auth`) | Form masuk |
+| 8.12 | dikerjakan spec lain (`admin-auth`; dibuktikan di spec itu, task 5) | `web/e2e/sign-in.spec.ts` › "gives one message for a wrong password and an unknown email, keeps the email, and sets no cookie (R2.3, R2.13, A7)" |
+| 8.13 | dikerjakan spec lain (`admin-auth`; dibuktikan di spec itu, task 5) | `web/e2e/sign-in.spec.ts` › "shows the message of the server for an account without the admin claim, and sets no cookie (R2.5)"; `web/e2e/sign-in.spec.ts` › "what the manager types stays out of logs, URLs, and storage (R2.10, R2.11)" |
 | 8.14 | belum diuji | Spec 12: emulator Authentication menerima token tanpa tanda tangan |
 | 8.15 | belum diuji | Spec 12: pengaturan proyek sungguhan |
 | 8.16 | lulus | `web/tests/emulator/masuk-action.test.ts` › "returns SERVICE_UNAVAILABLE without a cookie when nothing listens"; `web/tests/emulator/auth-create-session.test.ts` › "fails with SERVICE_UNAVAILABLE when nothing listens"; `web/tests/auth.test.ts` › "fails with SERVICE_UNAVAILABLE when Authentication does not answer in time" |
 | 8.17 | lulus | `web/tests/emulator/panel-sign-out.test.ts` › "still removes the cookie and says only this device was signed out"; `web/tests/emulator/panel-sign-out.test.ts` › "removes the cookie without running the handler when nothing listens"; `web/tests/emulator/auth-session.test.ts` › "still removes the cookie and logs no personal data when Authentication cannot be reached" |
-| 8.18 | lulus sebagian (halaman `/pengelola/masuk` yang menampilkan teks itu dibuat spec `admin-auth`) | `web/tests/sign-out-notice.test.ts` › "gives the fixed notice for keluar=perangkat-ini"; `web/tests/sign-out-notice.test.ts` › "never returns text that holds the value it was given" |
+| 8.18 | lulus | `web/tests/sign-out-notice.test.ts` › "gives the fixed notice for keluar=perangkat-ini"; `web/tests/sign-out-notice.test.ts` › "never returns text that holds the value it was given"; `web/e2e/sign-in.spec.ts` › "shows only the application's notice for keluar=perangkat-ini, and nothing for other values (R1.4)"; `web/e2e/sign-out.spec.ts` › "on the page whose session cannot be checked, Keluar signs this device out with the notice (R4.3, A3)" |
 | 8.19 | lulus | `web/e2e/panel-page.spec.ts` › "shows the panel, is not stored, and fits 360 px"; `web/e2e/panel-page.spec.ts` › "shows the failure page with status 200, keeps the cookie and the URL, and shows no panel data" |
 
 ## Requirement 9 — `adminAction()` dan `requireAdminRequest()`
@@ -193,7 +193,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 10.8 | lulus | `web/tests/cross-service.test.ts` › "recognises the calls, as the create-admin script shows"; `web/tests/cross-service.test.ts` › "finds none in the application" |
 | 10.9 | belum diuji | Spec 12: butuh proyek sungguhan dan persetujuan pemilik repo |
 | 10.10 | lulus | `web/tests/emulator/create-admin.test.ts` › "sends the email again to an existing account that has no password yet (10.10)"; `web/tests/emulator/create-admin.test.ts` › "stops with a message when Authentication cannot be reached after 'ya' (10.10)" |
-| 10.11 | dikerjakan spec lain (`admin-auth`) | Lupa kata sandi |
+| 10.11 | dikerjakan spec lain (`admin-auth`; dibuktikan di spec itu, task 6) | `web/e2e/sign-in.spec.ts` › "forgetting the password (R3)"; `web/e2e/sign-in.spec.ts` › "gives the same message for a registered and an unknown email, and the emulator holds a code for the registered one only (R3.2, R3.6, R3.7)" |
 | 10.12 | lulus | `web/tests/key-file-guard.test.ts` › "names the variable without its value when it is set (10.12)"; `web/tests/key-file-guard.test.ts` › "gives nothing when the variable is empty or not set (10.12)"; `web/tests/emulator/create-admin.test.ts` › "refuses a real project while GOOGLE_APPLICATION_CREDENTIALS is set, without printing its value (10.12)"; `web/tests/emulator/create-admin.test.ts` › "still writes to the emulator while GOOGLE_APPLICATION_CREDENTIALS is set (10.12)"; `web/tests/emulator/seed-sample-room.test.ts` › "refuses a real project while GOOGLE_APPLICATION_CREDENTIALS is set, without printing its value (10.12)"; `web/tests/emulator/seed-sample-room.test.ts` › "still writes to the emulators while GOOGLE_APPLICATION_CREDENTIALS is set (10.12)" |
 
 ## Requirement 11 — Unggah foto
@@ -452,9 +452,8 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 
 ### `admin-auth` (spec 2)
 
-- Separuh 2.8: nilai `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN` hanya dikirim ke `/pengelola/masuk`.
-- Halaman `/pengelola/masuk` yang menampilkan teks 8.18.
-- 8.12, 8.13, 10.11 (lupa kata sandi, wajib), dan 21.8 (**[layar]**).
+- Separuh 2.8, halaman teks 8.18, 8.12, 8.13, dan 10.11: selesai di task 1 sampai 9 spec itu (23 November 2026); rujukannya di tabel di atas.
+- 21.8 (**[layar]**): bagian masuk dan keluar sudah ada; test lengkapnya menunggu `public-catalog` task 13.
 
 ### Spec layar lain
 
