@@ -18,6 +18,7 @@ import {
   getAdminRoom,
   listAdminRooms,
   listPublicRooms,
+  reactivateRoom,
   setRoomStatus,
   updateRoom,
 } from "@/lib/server/rooms";
@@ -178,6 +179,8 @@ describe("status change and deactivation when Firestore cannot be reached (6.18,
   it.each([
     ["setRoomStatus", () => setRoomStatus("U-01", "available")],
     ["deactivateRoom", () => deactivateRoom("U-01")],
+    // room-management task 5.
+    ["reactivateRoom", () => reactivateRoom("U-01")],
   ])("fails %s with SERVICE_UNAVAILABLE at the write deadline", async (name, call) => {
     const { result, ms } = await timeCall(() => withShortDeadlines(call));
     const error = rejectionOf(result);

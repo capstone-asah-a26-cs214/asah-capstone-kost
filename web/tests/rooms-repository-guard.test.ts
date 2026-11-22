@@ -37,6 +37,8 @@ const KNOWN_EXPORTS = [
   "listPublicRooms",
   // room-management task 3 (K12): read only, for the migration script.
   "listRoomFacilityRecords",
+  // room-management task 5 (R6.4).
+  "reactivateRoom",
   "roomNotFoundMessage",
   "setRoomStatus",
   "summarizeRooms",

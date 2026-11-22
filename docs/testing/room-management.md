@@ -166,3 +166,39 @@ Berkas:
   - `web/e2e/room-photo-alt.spec.ts` (baru), 360 px: alt di halaman kamar dan `og:image:alt` untuk foto dengan teks sendiri dan tanpa teks, dan tanpa gulir mendatar.
 
 Catatan: halaman tanpa foto tidak menampilkan gambar, dan gambar pratinjaunya gambar cadangan dengan alt teks bawaan seperti sebelumnya.
+
+## Task 5 — `setRoomStatus` menjadi transaksi dan `reactivateRoom` (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 5-1 | `tests/emulator/rooms-status-source.test.ts`, `rooms-status.test.ts`, dan `rooms-unreachable.test.ts` lewat `firebase emulators:exec` | Lulus | 3 berkas, 56 test lulus. Test status lama spec 1 lulus tanpa diubah. | Lulus |
+| 5-2 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 5-3 | `npm run test:all` | Lulus | Unit: 46 berkas, 785 test lulus. Emulator: 34 berkas, 553 test lulus. | Lulus |
+| 5-4 | `npm run test:e2e` | Lulus | 83 test lulus. | Lulus |
+| 5-5 | Percobaan negatif (rm-e): aturan kamar simulasi dimatikan, jadi `statusSource` selalu ditulis `manager` | Gagal | `tests/emulator/rooms-status-source.test.ts`: 6 dari 22 gagal, yaitu keempat pasangan sumber yang memuat `simulated` di `statusSource` atau di kedua sumber, "keeps the simulation labels of a simulated room after any number of status changes (KP1)", dan "leaves both sources of a simulated room alone (R4.8, KP1)". Berkas dikembalikan, SHA-256 sama. | Lulus |
+
+Berkas:
+
+- **Lebih dulu, `.kiro/specs/project-foundation/design.md`:** catatan "Akan diubah" di baris T33 dan di "Penjaga data" diganti isi yang berlaku (K2).
+- **`web/lib/server/rooms.ts`:**
+  - `setRoomStatus` kini satu transaksi:
+    - kode tidak ada menjadi `NOT_FOUND` tanpa dokumen baru;
+    - `status`, `statusUpdatedAt`, dan `updatedAt` ditulis dengan satu waktu server;
+    - `statusSource` menjadi `manager` kecuali `dataSource` atau `statusSource` bernilai `simulated`; dalam hal itu kedua sumber tidak disentuh.
+  - `reactivateRoom` (baru):
+    - kamar tidak aktif menjadi aktif dengan status `unconfirmed` dan satu waktu server, memakai aturan sumber yang sama;
+    - verifikasi, data lain, dan foto tidak diubah;
+    - kamar yang sudah aktif tidak ditulis sama sekali;
+    - kode tidak ada menjadi `NOT_FOUND`.
+- **Test:**
+  - `web/tests/rooms-repository-guard.test.ts`: `KNOWN_EXPORTS` memuat `reactivateRoom`; larangan `FieldValue`, `set`, `delete`, dan `batch` tetap, dan lulus.
+  - `web/tests/emulator/rooms-status-source.test.ts` (baru):
+    - sembilan pasangan sumber `manager`, `interview`, dan `simulated` (KP1, KP2);
+    - label simulasi tetap setelah beberapa perubahan status;
+    - status sama memperbarui waktunya (R4.3);
+    - kode tidak ada;
+    - aktifkan kembali: perubahan di satu penulisan dengan data lain tetap, verifikasi dipertahankan (terverifikasi tampil lagi sebagai belum terkonfirmasi, draf tetap tersembunyi), dan kamar simulasi dengan sumber tetap;
+    - kamar sudah aktif tidak berubah sama sekali (R6.5);
+    - dua kali berturut-turut sama dengan sekali (KP3);
+    - kode tidak ada atau tidak mungkin ada tanpa dokumen baru.
+  - `web/tests/emulator/rooms-unreachable.test.ts`: `reactivateRoom` gagal `SERVICE_UNAVAILABLE` di batas waktu tulis saat Firestore tidak terjangkau.

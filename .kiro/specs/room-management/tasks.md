@@ -66,7 +66,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Bukti: unit test fungsi itu; `web/tests/room-metadata.test.ts` dan `web/tests/room-page-static.test.ts` tetap lulus; test statis bahwa teks "Foto kamar" hanya ditulis di `room-format.ts`.
   - _Requirements: R7.10_
 
-- [ ] **5. `setRoomStatus` menjadi transaksi dan `reactivateRoom`** **[mandiri]**
+- [x] **5. `setRoomStatus` menjadi transaksi dan `reactivateRoom`** **[mandiri]**
+  - Selesai 23 November 2026.
   - Lebih dulu, `.kiro/specs/project-foundation/design.md`: catatan "Akan diubah" di baris T33 dan di "Penjaga data" diganti isi yang berlaku (K2).
   - `web/lib/server/rooms.ts`: `setRoomStatus` dalam transaksi dengan aturan sumber status; `reactivateRoom` baru; `KNOWN_EXPORTS` di `web/tests/rooms-repository-guard.test.ts` diperbarui, dengan larangan `FieldValue`, `set`, `delete`, dan `batch` tetap.
   - Bukti: test emulator untuk kamar bersumber `manager`, `interview`, dan `simulated` (KP1, KP2), status sama yang memperbarui waktunya, kode tidak ada; aktifkan kembali kamar tidak aktif, sudah aktif tanpa perubahan apa pun, dua kali berturut-turut (KP3), verifikasi dipertahankan, kode tidak ada tanpa dokumen baru.

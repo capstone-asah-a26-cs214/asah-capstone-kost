@@ -154,26 +154,79 @@ function parseExistingCode(code: unknown): string {
   return parsed.data;
 }
 
-// Changes the status of a room (6.13, T33). `status`, `statusUpdatedAt`, and
-// `updatedAt` are written in one update with one server time. Setting the
-// status the room already has is accepted and renews `statusUpdatedAt`: the
-// manager has confirmed it is still right (T34). Writing the same status
-// again leaves the room in the same state, so a change cut off by the
-// deadline is safe to repeat.
+// The status source written with a status change (room-management R4.7,
+// R4.8, K2): the manager has confirmed the status, so it becomes "manager",
+// except for a room with simulated data or a simulated status, whose two
+// sources are never changed, so its simulation labels stay.
+function statusSourceChange(stored: RoomData): { statusSource?: "manager" } {
+  if (stored.dataSource === "simulated" || stored.statusSource === "simulated") return {};
+  return { statusSource: "manager" };
+}
+
+// Changes the status of a room (6.13, T33, room-management K2). In one
+// transaction inside the write deadline (6.21): the room is read, then
+// `status`, `statusUpdatedAt`, and `updatedAt` are written with one server
+// time, with the status source of statusSourceChange(). An unknown code
+// writes nothing (6.17). Setting the status the room already has is
+// accepted and renews `statusUpdatedAt`: the manager has confirmed it is
+// still right (T34). Writing the same status again leaves the room in the
+// same state, so a change cut off by the deadline is safe to repeat.
 export async function setRoomStatus(code: unknown, status: unknown): Promise<void> {
   const roomCode = parseExistingCode(code);
   const parsedStatus = z.object({ status: roomStatusSchema }).safeParse({ status });
   if (!parsedStatus.success) {
     throw new AppError("VALIDATION_ERROR", INVALID_ROOM_MESSAGE, toFieldErrors(parsedStatus.error));
   }
-  const now = serverTimestamp();
-  await updateExisting(roomCode, { status: parsedStatus.data.status, statusUpdatedAt: now, updatedAt: now });
+  const ref = roomRef(roomCode);
+  await firestoreWrite(() =>
+    getDb().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
+      const now = serverTimestamp();
+      transaction.update(ref, {
+        status: parsedStatus.data.status,
+        statusUpdatedAt: now,
+        updatedAt: now,
+        ...statusSourceChange(snapshot.data() ?? {}),
+      });
+    }),
+  );
+}
+
+// Makes an inactive room active again (room-management R6.4 to R6.7). In
+// one transaction: `isActive` becomes true and the status starts again as
+// unconfirmed, with `statusUpdatedAt` and `updatedAt` at one server time and
+// the status source of statusSourceChange(). The verification status, the
+// other data, and the photos are left as they are, so a verified room is
+// back in the catalogue as unconfirmed and a draft stays hidden (R6.6). A
+// room that is already active is not written at all, so a repeat after a
+// deadline does not undo a status set since (R6.5, KP3). An unknown code
+// writes nothing (R6.7).
+export async function reactivateRoom(code: unknown): Promise<void> {
+  const roomCode = parseExistingCode(code);
+  const ref = roomRef(roomCode);
+  await firestoreWrite(() =>
+    getDb().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
+      const stored = snapshot.data() ?? {};
+      if (stored.isActive === true) return;
+      const now = serverTimestamp();
+      transaction.update(ref, {
+        isActive: true,
+        status: "unconfirmed",
+        statusUpdatedAt: now,
+        updatedAt: now,
+        ...statusSourceChange(stored),
+      });
+    }),
+  );
 }
 
 // Deactivates a room (6.16). The document stays; it only leaves the public
 // reads (7.1, 7.3). Deactivating a room that is already inactive succeeds,
-// so a repeat after a deadline is safe (T35). There is no way back to active
-// in this spec.
+// so a repeat after a deadline is safe (T35). reactivateRoom() makes it
+// active again (room-management R6.4).
 export async function deactivateRoom(code: unknown): Promise<void> {
   const roomCode = parseExistingCode(code);
   await updateExisting(roomCode, { isActive: false, updatedAt: serverTimestamp() });
