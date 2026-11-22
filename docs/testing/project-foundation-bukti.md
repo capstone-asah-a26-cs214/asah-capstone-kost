@@ -438,6 +438,8 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 - Sebelum perintah apa pun ke proyek sungguhan, pastikan `GOOGLE_APPLICATION_CREDENTIALS` kosong, dan berhenti bila terisi (`design.md` Risks, "Berkas kunci lewat `GOOGLE_APPLICATION_CREDENTIALS`"; `docs/setup-gcp.md`, "Pemeriksaan awal").
 - Sebelum perintah apa pun ke proyek sungguhan, pastikan `gcloud config list` menunjukkan proyek `kost-umik-susi` dan akun pemilik proyek, dan berhenti bila salah satunya berbeda (`docs/setup-gcp.md`, "Pemeriksaan awal"; pemilik repo, 22 November 2026).
 - `create-admin` dan `seed-sample-room` menolak proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS` terisi; dikerjakan task 62 (10.12). Pemeriksaan kosong sebelum perintah ke proyek sungguhan di atas tetap berlaku.
+- Pastikan `WHATSAPP_NUMBER` terisi di layanan `kost-web`, dalam format internasional berisi angka saja, tanpa `+` dan tanpa angka 0 di depan (misalnya awalan 62) **[turunan]**. Bila kosong, tombol WhatsApp di halaman kamar dan tautan "Tanya pengelola" di katalog disembunyikan (`public-catalog` 3.6 dan 3.9, jawaban pemilik repo 22 November 2026).
+- Ubah template email atur ulang kata sandi di konsol Firebase ke bahasa Indonesia sebelum lupa kata sandi dibuktikan di proyek sungguhan (`admin-auth` 3.8, jawaban pemilik repo 22 November 2026).
 - Sisa **[belum terverifikasi]** di `design.md` "Risks and Open Verification" dan `docs/setup-gcp.md`.
 
 ### `model-service-chatbot` (spec 11)

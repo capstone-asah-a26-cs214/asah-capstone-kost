@@ -239,8 +239,10 @@ Jangan membuat, mengusulkan sebagai task, atau menyisipkan:
   browser sebelum dikirim; server tetap memvalidasi format dan ukuran.
 - Route `/foto/...` hanya melayani foto kamar terverifikasi, kecuali ada sesi
   pengelola.
-- Tombol WhatsApp hanya membuka percakapan dengan pesan template berisi kode
-  dan tipe kamar. Pesan masih bisa diedit dan tidak terkirim otomatis.
+- Tombol WhatsApp di halaman kamar hanya membuka percakapan dengan pesan
+  template berisi kode dan tipe kamar. Tautan "Tanya pengelola" di katalog
+  memakai pesan template umum. Keduanya masih bisa diedit dan tidak terkirim
+  otomatis. (Atas izin pemilik repo, 22 November 2026.)
 - Tautan berbagi dan QR Code selalu mengarah ke URL publik, tidak pernah ke
   halaman pengelola.
 - Alamat teks tetap tampil saat preview peta gagal dimuat.

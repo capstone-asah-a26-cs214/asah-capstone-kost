@@ -1,6 +1,6 @@
 # Requirements — admin-auth
 
-> **Status:** draf, ditulis 22 November 2026, menunggu persetujuan pemilik repo. Design dan tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Design ditulis sesudahnya; tasks belum dibuat.
 >
 > **Pemilik spec:** Fawwaz (`CLAUDE.md` bagian 3).
 >
@@ -14,7 +14,7 @@
 > - **[asumsi]**: dugaan tentang keadaan UMKM atau pemakaian, bukan fakta. Diuji saat demo atau dikonfirmasi lewat pertanyaan di akhir berkas.
 > - **[belum terverifikasi]**: bergantung pada perilaku pustaka atau layanan yang belum dibuktikan; dibuktikan saat task dikerjakan.
 > - **[nyata]**: tidak bisa dibuktikan di Firebase Emulator Suite; spec yang membuktikannya disebut.
-> - **(Pertanyaan n)**: kriteria ini bergantung pada pertanyaan nomor n di akhir berkas.
+> - **(Jawaban n)**: kriteria ini mengikuti jawaban pemilik repo nomor n di akhir berkas.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
 >
 > **Hasil uji:** belum ada.
@@ -37,6 +37,7 @@ Tidak termasuk:
 - Akun untuk calon penghuni, login media sosial, atau metode masuk lain (`CLAUDE.md` bagian 6; `docs/keputusan.md`, "Metode masuk dan masa sesi").
 - Dashboard di `/pengelola` (spec `room-dashboard`) dan halaman kamar pengelola (spec `room-management`).
 - Pengelolaan banyak pengguna, peran selain admin, atau pengubahan email dan kata sandi dari aplikasi.
+- Pencatatan siapa yang mengubah data. Ada satu akun pengelola **[asumsi]** (Jawaban 3).
 
 ## Dibangun di atas `project-foundation`
 
@@ -74,7 +75,7 @@ Acceptance criteria:
 - **1.3** THE nilai `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN` SHALL dibaca dari konfigurasi di server saat request dan SHALL hanya dikirim di HTML dan aset halaman `/pengelola/masuk`. IF halaman publik atau halaman panel memuat salah satu nilai itu, THEN THE test e2e SHALL gagal. Ini menyelesaikan separuh `project-foundation` 2.8 yang tertunda.
 - **1.4** WHEN `/pengelola/masuk` diminta dengan parameter `keluar`, THE halaman SHALL menampilkan hanya teks yang dikembalikan `signOutNoticeFor`, dan tidak menampilkan apa pun untuk nilai lain (`project-foundation` 8.18).
 - **1.5** THE halaman masuk SHALL dikirim dengan `noindex` dan SHALL tidak disimpan cache bersama. **[turunan]**
-- **1.6** WHILE permintaan membawa sesi pengelola yang sah, WHEN `/pengelola/masuk` diminta tanpa parameter `keluar`, THE `kost-web` SHALL mengalihkan ke `/pengelola`. **[turunan]** (Pertanyaan 1)
+- **1.6** WHILE permintaan membawa sesi pengelola yang sah, WHEN `/pengelola/masuk` diminta tanpa parameter `keluar`, THE `kost-web` SHALL mengalihkan ke `/pengelola`. Ditetapkan pemilik repo, 22 November 2026 (Jawaban 1).
 - **1.7** IF sesi tidak bisa diperiksa saat `/pengelola/masuk` diminta, THEN THE halaman SHALL tetap menampilkan form masuk dan SHALL tidak menghapus cookie. **[turunan]**
 - **1.8** IF JavaScript tidak berjalan di browser, THEN THE halaman masuk SHALL menampilkan keterangan bahwa masuk membutuhkan JavaScript, dan SHALL tidak mengirim email atau kata sandi ke `kost-web`. **[turunan]**
 
@@ -99,6 +100,7 @@ Acceptance criteria:
 - **2.11** THE kata sandi SHALL hanya dikirim dari browser ke Firebase Authentication, tidak pernah ke `kost-web`, dan THE `kost-web` SHALL tidak menulis email, kata sandi, atau token ke log (`project-foundation` 2.11).
 - **2.12** THE kolom email dan kata sandi SHALL punya label yang terlihat dan atribut `autocomplete` yang sesuai (`username` dan `current-password`), sehingga pengelola alat kata sandi di HP bisa mengisinya. **[turunan]**
 - **2.13** WHEN pesan gagal ditampilkan, THE pesan SHALL diumumkan sebagai peringatan (`role="alert"`) dan SHALL tidak memuat isi email atau kata sandi yang diketik. **[turunan]**
+- **2.14** THE kolom kata sandi SHALL punya tombol "Tampilkan kata sandi" yang bisa ditekan di layar 360 px. WHEN tombol itu ditekan, THE kata sandi SHALL terlihat dan label tombol SHALL berganti menjadi "Sembunyikan kata sandi"; WHEN ditekan lagi, THE kata sandi SHALL tersembunyi kembali. THE tombol SHALL tidak mengirim form. Ditetapkan pemilik repo, 22 November 2026 (Jawaban 4); bentuk tombol dan labelnya **[turunan]**.
 
 ## Requirement 3 — Lupa kata sandi
 
@@ -115,7 +117,7 @@ Acceptance criteria:
 - **3.5** WHILE permintaan sedang diproses, THE form lupa kata sandi SHALL menampilkan status memuat dan tidak mengirim permintaan kedua.
 - **3.6** WHEN permintaan lupa kata sandi dikirim ke emulator Authentication, THE emulator SHALL mencatat satu kode `PASSWORD_RESET` untuk email terdaftar dan tidak satu pun untuk email yang tidak terdaftar, sementara layar menampilkan pesan yang sama untuk keduanya.
 - **3.7** THE form lupa kata sandi SHALL tidak membuat akun, tidak mengubah claim, dan tidak menampilkan atau mencatat kode atau tautan atur ulang.
-- **3.8** **[nyata]** WHEN form lupa kata sandi dipakai di proyek sungguhan, THE email SHALL tiba di kotak masuk pengelola, dan tautannya SHALL bisa dipakai untuk mengatur kata sandi baru lalu masuk di `/pengelola/masuk`. Dibuktikan di spec `gcp-deployment` bersama `project-foundation` 10.9. (Pertanyaan 2)
+- **3.8** **[nyata]** WHEN form lupa kata sandi dipakai di proyek sungguhan, THE email SHALL tiba di kotak masuk pengelola, dan tautannya SHALL bisa dipakai untuk mengatur kata sandi baru lalu masuk di `/pengelola/masuk`. Dibuktikan di spec `gcp-deployment` bersama `project-foundation` 10.9. Sebelum itu, template email atur ulang diubah ke bahasa Indonesia di konsol Firebase, juga di spec `gcp-deployment` (Jawaban 2).
 
 ## Requirement 4 — Keluar
 
@@ -154,7 +156,7 @@ Acceptance criteria:
 
 - **6.1** THE halaman masuk, form lupa kata sandi, dan tombol keluar SHALL bisa dipakai pada lebar layar 360 px tanpa gulir mendatar, dan diuji dengan Playwright pada lebar itu (`CLAUDE.md` bagian 7).
 - **6.2** THE setiap form di spec ini SHALL menampilkan status memuat, berhasil, dan gagal.
-- **6.3** THE test Playwright alur utama SHALL berjalan pada lebar 360 px dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya (`project-foundation` 21.8). Bagian spec ini adalah masuk dan keluar; test lengkapnya ditulis di spec yang selesai terakhir di antara `admin-auth`, `room-management`, dan `public-catalog`. **[turunan]** (Pertanyaan 5)
+- **6.3** THE test Playwright alur utama SHALL berjalan pada lebar 360 px dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya (`project-foundation` 21.8). Bagian spec ini adalah masuk dan keluar; test lengkapnya ditulis di spec `public-catalog` (Jawaban 5).
 - **6.4** THE test e2e spec ini SHALL memakai akun buatan di emulator Authentication dengan domain uji, dan SHALL tidak menulis email atau kata sandi sungguhan di repo.
 
 ## Kriteria [layar] `project-foundation` yang dipenuhi spec ini
@@ -191,14 +193,16 @@ Acceptance criteria:
 
 ## Asumsi
 
-- **[asumsi]** Pengelola memakai satu akun pengelola, yang dibuat pemilik proyek dengan `create-admin`.
+- **[asumsi]** Pengelola memakai satu akun pengelola, yang dibuat pemilik proyek dengan `create-admin` (Jawaban 3). Karena itu tidak ada pencatatan siapa yang mengubah data.
 - **[asumsi]** Pengelola masuk dari browser HP yang mendukung JavaScript dan cookie.
 - **[asumsi]** Pesan dari Firebase Authentication di browser dikenali dari kode error-nya, bukan dari teksnya. Daftar kode yang dipakai **[belum terverifikasi]** untuk versi paket `firebase` di `web/package.json` dan dibuktikan di design.
 
-## Pertanyaan untuk pemilik repo atau UMKM
+## Jawaban pemilik repo (22 November 2026)
 
-1. Pemilik repo: bila pengelola yang sudah masuk membuka `/pengelola/masuk`, apakah ia dialihkan ke `/pengelola` (usul 1.6), atau form masuk tetap ditampilkan?
-2. Pemilik repo: email atur ulang di proyek sungguhan memakai template bawaan Firebase. Apakah bahasa dan teksnya perlu diubah ke bahasa Indonesia di konsol Firebase (spec `gcp-deployment`)?
-3. Pemilik repo atau UMKM: berapa akun pengelola yang dibutuhkan, satu orang atau lebih? Ini menentukan apakah spec lain perlu membedakan siapa yang mengubah data.
-4. Pemilik repo: apakah kolom kata sandi perlu tombol "tampilkan kata sandi" untuk HP?
-5. Pemilik repo: test Playwright alur utama (`project-foundation` 21.8) ditulis di spec mana? Usul: `public-catalog`, karena katalog yang menampilkan perubahan adalah langkah terakhirnya.
+Nomor mengikuti pertanyaan yang diajukan bersama draf requirements ini.
+
+1. Pengalihan bila sudah masuk: pengelola yang sudah masuk dialihkan dari `/pengelola/masuk` ke `/pengelola` (1.6).
+2. Email atur ulang: template email atur ulang diubah ke bahasa Indonesia di konsol Firebase pada spec `gcp-deployment` (3.8). Butir ini masuk daftar yang dibawa ke spec itu di `docs/testing/project-foundation-bukti.md`.
+3. Jumlah akun: satu akun pengelola **[asumsi]**; tidak ada pencatatan siapa yang mengubah data (Cakupan, Asumsi).
+4. Tombol "tampilkan kata sandi": ada (2.14).
+5. Letak test alur utama 21.8: spec `public-catalog` (6.3).

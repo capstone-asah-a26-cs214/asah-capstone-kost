@@ -1,6 +1,6 @@
 # Requirements — room-management
 
-> **Status:** draf, ditulis 22 November 2026, menunggu persetujuan pemilik repo. Design dan tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah kriteria 2.2, 2.3, 3.6, 4.2, 4.4, 6.4 sampai 6.6, 7.1, 7.3, 7.7, 8.7, 9.5, dan 10.4, dan menambah kriteria 1.10, 2.12, 3.7, 4.7, 4.8, 5.7, 7.9, 7.10, serta Requirement 11. Design ditulis sesudahnya; tasks belum dibuat.
 >
 > **Pemilik spec:** Fawwaz; data kamar Bondan (`CLAUDE.md` bagian 3).
 >
@@ -14,7 +14,7 @@
 > - **[asumsi]**: dugaan tentang keadaan UMKM atau pemakaian, bukan fakta.
 > - **[belum terverifikasi]**: bergantung pada perilaku pustaka, browser, atau layanan yang belum dibuktikan.
 > - **[nyata]**: tidak bisa dibuktikan di Firebase Emulator Suite; spec yang membuktikannya disebut.
-> - **(Pertanyaan n)**: kriteria ini bergantung pada pertanyaan nomor n di akhir berkas.
+> - **(Jawaban n)**: kriteria ini mengikuti jawaban pemilik repo nomor n di akhir berkas; **(Jawaban lanjutan)** menunjuk jawaban atas pertanyaan sesudahnya, di bagian yang sama.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
 >
 > **Hasil uji:** belum ada.
@@ -27,6 +27,7 @@ Termasuk:
 - Aksi panel baru untuk menyimpan kamar, mengubah status, memverifikasi, menonaktifkan, mengaktifkan kembali, menghapus foto, mengurutkan foto, dan mengubah teks alternatif foto.
 - Form unggah foto yang memakai route unggah yang sudah ada.
 - Operasi repository baru yang dibutuhkan aksi itu: mengaktifkan kembali kamar (T35), menghapus entri foto, mengurutkan foto, dan mengubah teks alternatif.
+- Fasilitas baku: perubahan bentuk dokumen kamar dan skrip migrasi data lama (Requirement 11).
 
 Tidak termasuk:
 
@@ -76,6 +77,7 @@ Acceptance criteria:
 - **1.7** WHILE data dibaca, THE halaman SHALL menampilkan status memuat.
 - **1.8** THE setiap baris SHALL menautkan ke halaman ubah kamar itu, dan halaman SHALL menautkan ke `/pengelola/kamar/baru`.
 - **1.9** THE halaman panel SHALL menyediakan tautan ke daftar kamar pengelola. **[turunan]**
+- **1.10** WHILE `dataSource` sebuah kamar bernilai `simulated`, THE baris kamar itu SHALL menampilkan label "Data simulasi" yang jelas, tidak hanya warna. **[turunan]** (Jawaban lanjutan 2)
 
 ## Requirement 2 — Tambah kamar
 
@@ -86,8 +88,8 @@ Kondisi lulus dari Project Plan: baris "Pengelolaan data dan foto kamar" (bagian
 Acceptance criteria:
 
 - **2.1** WHEN `/pengelola/kamar/baru` dibuka, THE form SHALL membuat satu ID permintaan berupa UUID versi 4 dan mengirimnya setiap kali form itu disimpan (`project-foundation` 6.24).
-- **2.2** THE form SHALL berisi kolom kode, nama (opsional), tipe, harga per bulan (boleh kosong selama draf), fasilitas, letak rumah (depan atau belakang), AC, sumber data, dan sumber status, dan SHALL tidak berisi kolom data penghuni.
-- **2.3** THE kolom harga, AC, sumber data, dan sumber status SHALL mulai kosong atau belum dipilih, tanpa nilai bawaan (`project-foundation` 6.12). THE form SHALL tidak memakai Rp600 ribu sebagai nilai awal, contoh, atau placeholder (`project-foundation` 6.20; `CLAUDE.md` bagian 8).
+- **2.2** THE form SHALL berisi kolom kode, nama (opsional), tipe, harga per bulan (boleh kosong selama draf), fasilitas baku dan fasilitas lainnya (Requirement 11), letak rumah (depan atau belakang), dan AC, dan SHALL tidak berisi kolom data penghuni. THE form SHALL tidak berisi kolom pilihan sumber data atau sumber status (Jawaban 7).
+- **2.3** THE kolom harga dan AC SHALL mulai kosong atau belum dipilih, tanpa nilai bawaan (`project-foundation` 6.12). THE form SHALL tidak memakai Rp600 ribu sebagai nilai awal, contoh, atau placeholder (`project-foundation` 6.20; `CLAUDE.md` bagian 8).
 - **2.4** THE form SHALL memeriksa isian di browser dengan skema Zod yang sama dengan repository (`project-foundation` 6.19), dan SHALL menampilkan pesan per kolom dari skema itu sebelum mengirim.
 - **2.5** IF server mengembalikan `VALIDATION_ERROR`, THEN THE form SHALL menampilkan setiap pesan di kolomnya dan SHALL mempertahankan semua isian (`project-foundation` 6.8, 9.6).
 - **2.6** IF kode kamar sudah dipakai, THEN THE form SHALL menampilkan pesan yang menyebut kode itu, mempertahankan isian, dan SHALL tidak mengubah kamar yang sudah ada (`project-foundation` 6.4).
@@ -96,6 +98,7 @@ Acceptance criteria:
 - **2.9** IF server mengembalikan `SERVICE_UNAVAILABLE`, THEN THE form SHALL menampilkan pesan untuk mencoba lagi dan mempertahankan isian serta ID permintaannya, sehingga simpan ulang aman (`project-foundation` 6.22).
 - **2.10** WHILE simpan sedang diproses, THE tombol simpan SHALL menampilkan status memuat dan SHALL tidak mengirim permintaan kedua.
 - **2.11** WHEN halaman daftar atau halaman ubah dimuat ulang setelah simpan berhasil, THE kamar baru SHALL tetap ada dengan isian yang sama.
+- **2.12** WHEN form tambah disimpan, THE form SHALL mengirim `manager` sebagai sumber data dan sumber status, dan SHALL menuliskan di layar bahwa sumber data dan sumber status kamar baru adalah pengelola. Sumber `interview` hanya diisi lewat skrip tim, tidak lewat form (Jawaban 7). Nilai itu dikirim form secara tertulis, bukan nilai bawaan skema, sehingga `project-foundation` 6.12 tetap berlaku.
 
 ## Requirement 3 — Ubah data kamar
 
@@ -110,7 +113,8 @@ Acceptance criteria:
 - **3.3** WHEN form kamar di halaman ubah disimpan, THE aksi SHALL hanya mengirim kolom yang berubah, dan IF tidak ada kolom yang berubah, THEN THE form SHALL menampilkan pesan dari skema dan tidak mengirim apa pun. **[turunan]**
 - **3.4** IF simpan gagal dengan `VALIDATION_ERROR`, `NOT_FOUND`, atau `SERVICE_UNAVAILABLE`, THEN THE form SHALL menampilkan pesannya dan mempertahankan isian.
 - **3.5** WHEN simpan berhasil, THE katalog dan halaman kamar publik SHALL menampilkan data baru setelah dimuat ulang (`project-foundation` 17.1, 17.2).
-- **3.6** **[asumsi]** Bila dua perangkat mengubah kamar yang sama hampir bersamaan, simpan yang terakhir yang berlaku. Spec ini tidak memeriksa perubahan bersamaan. (Pertanyaan 8)
+- **3.6** Bila dua perangkat mengubah kamar yang sama hampir bersamaan, simpan yang terakhir yang berlaku. Spec ini tidak memeriksa perubahan bersamaan; hal ini dicatat sebagai risiko di design (Jawaban 8).
+- **3.7** THE form ubah SHALL menampilkan sumber data dan sumber status sebagai teks, dan SHALL tidak pernah mengubah sumber data. **[turunan]** (Jawaban lanjutan 2)
 
 ## Requirement 4 — Status kamar
 
@@ -121,11 +125,13 @@ Kondisi lulus dari Project Plan: baris "Pembaruan ketersediaan kamar" (bagian B:
 Acceptance criteria:
 
 - **4.1** THE halaman ubah SHALL menampilkan tiga pilihan status dengan label Tersedia, Terisi, dan Belum terkonfirmasi, dan status yang berlaku saat ini.
-- **4.2** WHEN pengelola memilih status dan menyimpan, THE aksi SHALL memanggil `setRoomStatus`, dan THE halaman SHALL menampilkan status baru beserta waktu pembaruannya (`project-foundation` 6.13).
+- **4.2** WHEN pengelola memilih status dan menyimpan, THE aksi SHALL memanggil `setRoomStatus`, dan THE halaman SHALL menampilkan status baru beserta waktu pembaruannya (`project-foundation` 6.13). Aturan sumber status pada 4.7 dan 4.8 berlaku dalam penulisan yang sama.
 - **4.3** WHEN pengelola menyimpan status yang sama dengan status yang berlaku, THE aksi SHALL berhasil dan waktu pembaruan status SHALL diperbarui, sebagai tanda status sudah dipastikan ulang (T34).
-- **4.4** THE halaman ubah SHALL menampilkan sumber status (pengelola, wawancara, atau simulasi), dan THE sumber status SHALL bisa diubah lewat form kamar.
+- **4.4** THE halaman ubah SHALL menampilkan sumber status (pengelola, wawancara, atau simulasi) sebagai teks. THE form kamar SHALL tidak menyediakan kolom untuk mengubahnya (Jawaban 7).
 - **4.5** THE status belum terkonfirmasi SHALL tidak pernah diberi label, warna, atau ikon yang sama dengan tersedia, di halaman mana pun di spec ini.
 - **4.6** IF simpan status gagal, THEN THE halaman SHALL menampilkan pesannya dan status yang ditampilkan SHALL tetap status yang tersimpan.
+- **4.7** WHILE `statusSource` sebuah kamar bukan `simulated`, WHEN statusnya diubah lewat panel, termasuk saat kamar diaktifkan kembali (6.4), THE repository SHALL mengisi `statusSource` dengan `manager` dalam penulisan yang sama, karena pengelola yang mengonfirmasinya. **[turunan]** (Jawaban lanjutan 2)
+- **4.8** WHILE `dataSource` atau `statusSource` sebuah kamar bernilai `simulated`, THE panel SHALL tidak pernah mengubah `dataSource` maupun `statusSource` kamar itu, termasuk saat statusnya diubah, sehingga label simulasinya selalu tetap. Untuk mengganti kamar simulasi dengan kamar sungguhan, pengelola membuat kamar baru dengan kode lain lalu menonaktifkan kamar simulasi. **[turunan]** (Jawaban lanjutan 2)
 
 ## Requirement 5 — Draf dan verifikasi
 
@@ -141,6 +147,7 @@ Acceptance criteria:
 - **5.4** WHEN kamar terverifikasi dikembalikan menjadi draf, THE kamar SHALL hilang dari katalog, dan `/kamar/{code}` SHALL menjawab halaman tidak ditemukan (`project-foundation` 17.3).
 - **5.5** THE halaman ubah SHALL menjelaskan bahwa kamar draf tidak tampil di katalog. **[turunan]**
 - **5.6** WHILE kamar berlabel simulasi, THE halaman ubah SHALL menampilkan label simulasi di dekat tombol verifikasi, supaya pengelola tahu kamar itu akan tampil sebagai data simulasi (`CLAUDE.md` bagian 8). **[turunan]**
+- **5.7** WHILE `dataSource` kamar bernilai `simulated`, THE form ubah SHALL menampilkan label "Data simulasi" yang jelas di bagian atasnya, beserta keterangan bahwa kamar simulasi diganti dengan membuat kamar baru berkode lain. **[turunan]** (Jawaban lanjutan 2)
 
 ## Requirement 6 — Nonaktifkan dan aktifkan kembali
 
@@ -153,9 +160,9 @@ Acceptance criteria:
 - **6.1** THE halaman ubah kamar aktif SHALL menyediakan aksi "Nonaktifkan", yang meminta konfirmasi lebih dulu. **[turunan]**
 - **6.2** WHEN kamar dinonaktifkan, THE aksi SHALL memanggil `deactivateRoom`, dokumen kamar SHALL tetap ada, dan kamar SHALL hilang dari katalog (`project-foundation` 6.16, 17.3).
 - **6.3** WHEN kamar yang sudah tidak aktif dinonaktifkan lagi, THE aksi SHALL berhasil tanpa mengubah apa pun selain waktu pembaruan (T35).
-- **6.4** THE halaman ubah kamar tidak aktif SHALL menyediakan aksi "Aktifkan kembali". WHEN aksi itu dijalankan, THE repository SHALL mengisi `isActive` dengan `true` dan memperbarui `updatedAt`, dan SHALL tidak mengubah status hunian, waktu pembaruan status, data kamar, atau foto. Operasi ini baru; T35 menyerahkannya ke spec ini.
-- **6.5** WHEN kamar yang sudah aktif diaktifkan kembali, THE aksi SHALL berhasil, sehingga aksi itu aman diulang setelah batas waktu. **[turunan]**
-- **6.6** **[asumsi]** WHEN kamar diaktifkan kembali, THE status verifikasinya SHALL dipertahankan: kamar yang terverifikasi langsung tampil lagi di katalog, dan kamar draf tetap tersembunyi. (Pertanyaan 1)
+- **6.4** THE halaman ubah kamar tidak aktif SHALL menyediakan aksi "Aktifkan kembali". WHEN aksi itu dijalankan untuk kamar tidak aktif, THE repository SHALL, dalam satu penulisan, mengisi `isActive` dengan `true`, mengatur ulang `status` menjadi `unconfirmed`, dan mengisi `statusUpdatedAt` dan `updatedAt` dengan waktu server yang sama, dengan aturan sumber status 4.7 dan 4.8. THE repository SHALL tidak mengubah data kamar lain atau foto. Operasi ini baru; T35 menyerahkannya ke spec ini (Jawaban 1).
+- **6.5** WHEN kamar yang sudah aktif diaktifkan kembali, THE aksi SHALL berhasil tanpa mengubah apa pun, termasuk status dan waktunya, sehingga aksi itu aman diulang setelah batas waktu dan tidak menimpa status yang sudah diatur sesudahnya. **[turunan]**
+- **6.6** WHEN kamar diaktifkan kembali, THE status verifikasinya SHALL dipertahankan: kamar yang terverifikasi langsung tampil lagi di katalog dengan status belum terkonfirmasi, dan kamar draf tetap tersembunyi (Jawaban 1).
 - **6.7** IF permintaan merujuk kode yang tidak ada, THEN THE aksi SHALL menjawab `NOT_FOUND` dan tidak membuat dokumen (`project-foundation` 6.17).
 - **6.8** THE spec ini SHALL tidak menyediakan aksi yang menghapus kamar atau mengubah kodenya (`project-foundation` 6.15).
 
@@ -167,14 +174,16 @@ Kondisi lulus dari Project Plan: baris "Pengelolaan data dan foto kamar" (bagian
 
 Acceptance criteria:
 
-- **7.1** THE halaman ubah SHALL menyediakan form unggah satu foto per kiriman, dengan kolom teks alternatif opsional paling panjang 150 karakter, yang mengirim ke `POST /api/admin/rooms/{code}/photos` (`project-foundation` 11.1, 11.7).
+- **7.1** THE halaman ubah SHALL menyediakan form unggah satu foto per kiriman, dengan kolom teks alternatif opsional paling panjang 150 karakter, yang mengirim ke `POST /api/admin/rooms/{code}/photos` (`project-foundation` 11.1, 11.7). Teks alternatif yang dikosongkan disimpan sebagai tanpa teks (`null`), dan kolomnya menampilkan teks bawaan "Foto kamar {kode}" sebagai placeholder (Jawaban 4).
 - **7.2** WHEN pengelola memilih foto, THE form unggah SHALL memperkecilnya di browser sampai sisi terpanjang paling besar 1600 px dan mengodekannya ulang sebagai JPEG sebelum mengirim (`project-foundation` 11.18, T3).
-- **7.3** IF browser tidak bisa membaca berkas yang dipilih, misalnya format yang tidak didukung browser itu, THEN THE form unggah SHALL menampilkan pesan yang menyebut format yang diterima dan SHALL tidak mengirim apa pun (`project-foundation` 11.19). Perilaku browser HP terhadap foto HEIC **[belum terverifikasi]**. (Pertanyaan 3)
+- **7.3** THE pemilih berkas form unggah SHALL hanya menerima JPEG, PNG, dan WebP, supaya iPhone mengonversi foto HEIC sebelum diberikan ke browser. Konversi itu **[belum terverifikasi]**; diuji di iPhone nanti (Jawaban 3). IF browser tidak bisa membaca berkas yang dipilih, THEN THE form unggah SHALL menampilkan pesan yang jelas yang menyebut format yang diterima, dan SHALL tidak mengirim apa pun (`project-foundation` 11.19).
 - **7.4** THE form unggah SHALL menampilkan status memuat, berhasil, dan gagal, dan pada status gagal SHALL menampilkan `message` dari server untuk setiap jawaban error route unggah, termasuk 413, 415, 409, 422, 404, 403, 401, dan 502 (`project-foundation` 11.20).
 - **7.5** IF route unggah menjawab 503 `SERVICE_UNAVAILABLE`, THEN THE form unggah SHALL menampilkan `message` dari server, yang menyatakan foto mungkin sudah tersimpan, dan SHALL menyediakan tombol untuk memuat ulang daftar foto sebelum mengunggah lagi (`project-foundation` 11.14, T53).
 - **7.6** WHEN unggahan berhasil, THE daftar foto di halaman ubah SHALL menampilkan foto baru tanpa memuat ulang seluruh halaman. **[turunan]**
-- **7.7** THE halaman ubah SHALL menampilkan jumlah foto dari batas 8, dan WHILE kamar sudah punya 8 foto, THE form unggah SHALL nonaktif dengan keterangan batasnya (`project-foundation` 11.5).
+- **7.7** THE halaman ubah SHALL menampilkan jumlah foto dari batas 8, dan WHILE kamar sudah punya 8 foto, THE form unggah SHALL nonaktif dengan keterangan batasnya (`project-foundation` 11.5). Batas 8 cukup untuk UMKM **[asumsi]** (Jawaban 6).
 - **7.8** THE form unggah SHALL tidak menyimpan foto di disk browser selain berkas yang dipilih pengelola, dan SHALL tidak mengirim berkas asli bila pengecilan berhasil. **[turunan]**
+- **7.9** THE form unggah SHALL menampilkan pengingat tetap bahwa foto tidak boleh menampilkan penghuni, barang pribadi, atau dokumen, tanpa kotak centang izin (Jawaban 5).
+- **7.10** WHERE sebuah foto tidak punya teks alternatif, THE halaman di spec ini SHALL memakai teks bawaan "Foto kamar {kode}" dari satu fungsi bersama. Fungsi yang sama dipakai halaman publik, teks alternatif gambar pratinjau tautan, dan chatbot bila memerlukannya, sehingga hanya ada satu versi teks bawaan (Jawaban lanjutan 3).
 
 ## Requirement 8 — Hapus, urutkan, dan beri teks alternatif foto
 
@@ -190,7 +199,7 @@ Acceptance criteria:
 - **8.4** WHEN pengelola mengubah urutan foto, THE aksi urut foto SHALL menerima daftar ID foto dalam urutan baru, dan SHALL menyimpannya hanya bila daftar itu berisi tepat ID foto yang ada di kamar itu. IF daftar itu berbeda, THEN THE aksi SHALL menolak dengan `VALIDATION_ERROR` dan pesan untuk memuat ulang daftar foto. **[turunan]**
 - **8.5** THE halaman ubah SHALL mengurutkan foto dengan tombol naik dan turun yang bisa ditekan di layar 360 px, bukan hanya dengan seret. **[turunan]**
 - **8.6** WHEN urutan berubah atau foto pertama dihapus, THE foto pertama yang baru SHALL menjadi sampul di katalog dan gambar pratinjau halaman kamar (`project-foundation` 18.3). THE halaman ubah SHALL menyebut bahwa foto pertama dipakai untuk pratinjau tautan. **[turunan]**
-- **8.7** WHEN pengelola mengubah teks alternatif sebuah foto, THE aksi SHALL menyimpannya dengan batas 150 karakter yang sama dengan route unggah, dan teks kosong SHALL disimpan sebagai tanpa teks alternatif (`project-foundation` 11.7).
+- **8.7** WHEN pengelola mengubah teks alternatif sebuah foto, THE aksi SHALL menyimpannya dengan batas 150 karakter yang sama dengan route unggah, dan teks kosong SHALL disimpan sebagai tanpa teks alternatif (`project-foundation` 11.7). Teks alternatif tetap opsional (Jawaban 4); yang tampil untuk foto tanpa teks mengikuti 7.10.
 - **8.8** WHEN aksi hapus, urut, atau teks alternatif berhasil, THE aksi SHALL memanggil fungsi `revalidate` yang sama dengan aksi panel lain (`project-foundation` 9.7, 17.1).
 - **8.9** IF Firestore atau Cloud Storage tidak terjangkau, THEN THE aksi SHALL menjawab `SERVICE_UNAVAILABLE` atau `UPSTREAM_ERROR` dengan pesan untuk mencoba lagi, dan THE halaman SHALL tetap menampilkan foto sesuai data yang tersimpan.
 
@@ -206,7 +215,7 @@ Acceptance criteria:
 - **9.2** THE setiap aksi baru spec ini SHALL dibuat dengan `adminAction()` di berkas `actions.ts` di bawah `web/app/pengelola/(panel)/`, sehingga test penjaga `project-foundation` 9.10 dan 9.12 memanggilnya tanpa sesi dan menegaskan penolakannya tanpa perubahan pada test itu.
 - **9.3** THE aksi yang mengubah data SHALL tidak mengalihkan halaman dari `handler` (`project-foundation` 9.11).
 - **9.4** THE form dan aksi spec ini SHALL tidak menerima, menyimpan, atau menampilkan nama penghuni, kontak, data pembayaran, atau catatan keluhan (`CLAUDE.md` bagian 6 dan 8).
-- **9.5** THE foto yang diunggah SHALL hanya foto yang diizinkan pengelola (`CLAUDE.md` bagian 8). **[asumsi]** Pengelola yang mengunggah sendiri dianggap memberi izin. (Pertanyaan 5)
+- **9.5** THE foto yang diunggah SHALL hanya foto yang diizinkan pengelola (`CLAUDE.md` bagian 8). Pengelola yang mengunggah sendiri dianggap memberi izin, tanpa kotak centang; form menampilkan pengingat 7.9 (Jawaban 5).
 
 ## Requirement 10 — Tampilan dan alur utama
 
@@ -219,8 +228,25 @@ Acceptance criteria:
 - **10.1** THE setiap halaman dan form spec ini SHALL bisa dipakai pada lebar 360 px tanpa gulir mendatar dan diuji dengan Playwright pada lebar itu (`CLAUDE.md` bagian 7).
 - **10.2** THE setiap halaman dan form spec ini SHALL menampilkan status memuat, berhasil, dan gagal.
 - **10.3** WHILE `kost-ml` atau Gemini mati, THE halaman spec ini SHALL tetap berfungsi dan tidak memanggil `kost-ml` (`project-foundation` 14.9, 14.10).
-- **10.4** THE test Playwright alur utama SHALL berjalan pada lebar 360 px dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya (`project-foundation` 21.8). Bagian spec ini adalah tambah kamar, ubah status, verifikasi, dan unggah foto. **[turunan]** (Pertanyaan 9)
+- **10.4** THE test Playwright alur utama SHALL berjalan pada lebar 360 px dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya (`project-foundation` 21.8). Bagian spec ini adalah tambah kamar, ubah status, verifikasi, dan unggah foto; test lengkapnya ditulis di spec `public-catalog` (Jawaban 9).
 - **10.5** THE test e2e spec ini SHALL memakai data kamar buatan atau simulasi berlabel, bukan data Kost Umik Susi yang belum disetujui, dan SHALL tidak memakai Rp600 ribu sebagai harga.
+
+## Requirement 11 — Fasilitas baku
+
+**User story:** Sebagai pengelola, saya ingin memilih fasilitas dari daftar yang sama untuk setiap kamar dan tetap bisa menulis fasilitas lain, supaya fasilitas kamar tertulis seragam di katalog.
+
+Kondisi lulus dari Project Plan: baris "Katalog dan detail kamar" (bagian B: informasi fasilitas tampil untuk setiap kamar) dan baris "Pengelolaan data dan foto" (bagian F: data yang valid tersimpan dan tetap ada setelah halaman dimuat ulang). Daftar baku ditambah isian "lainnya" ditetapkan pemilik repo, 22 November 2026 (Jawaban 2).
+
+Acceptance criteria:
+
+- **11.1** THE form kamar SHALL menampilkan daftar fasilitas baku sebagai kotak centang dan isian "Fasilitas lainnya" untuk fasilitas di luar daftar. Isi daftar baku **[asumsi]**; dikonfirmasi UMKM lewat Bondan.
+- **11.2** THE kotak centang fasilitas SHALL mulai tidak tercentang pada form tambah, tanpa nilai bawaan.
+- **11.3** WHEN form kamar disimpan, THE repository SHALL menyimpan fasilitas baku sebagai kunci dari daftar baku dan fasilitas lainnya sebagai daftar teks terpisah. IF ada kunci di luar daftar baku, kunci ganda, teks lainnya yang kosong, atau teks lainnya yang melewati batas, THEN THE repository SHALL menolak dengan `VALIDATION_ERROR` dan pesan per kolom. Bentuk penyimpanan dan batasnya ditetapkan di design.
+- **11.4** THE halaman publik, pratinjau tautan, dan data yang dikirim ke `kost-ml` SHALL tetap menerima fasilitas sebagai daftar teks: label fasilitas baku, lalu fasilitas lainnya. Bentuk publik `facilities` dan kontrak `docs/api-contract.md` 4.4 tidak berubah.
+- **11.5** THE perubahan bentuk dokumen kamar ini SHALL dicatat di design spec ini dan di `design.md` spec `project-foundation` (bagian "`rooms/{code}`"), beserta dampaknya ke dokumen yang sudah ada, termasuk CONTOH-01 di proyek sungguhan.
+- **11.6** THE dokumen kamar yang sudah ada SHALL diperbarui ke bentuk baru lewat skrip migrasi di `web/scripts`, yang mencetak tujuan dan rencana perubahan per kamar, meminta konfirmasi sebelum menulis, aman dijalankan ulang, dan menolak proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS` terisi (`project-foundation` 10.12). Skrip diuji di emulator.
+- **11.7** **[nyata]** THE skrip migrasi SHALL dijalankan ke proyek sungguhan hanya di spec `gcp-deployment`, dengan persetujuan pemilik repo (`CLAUDE.md` bagian 12). Spec ini tidak menjalankannya.
+- **11.8** WHILE sebuah dokumen kamar belum dimigrasi, THE halaman publik SHALL tetap menampilkan fasilitasnya sebagai teks, tanpa error. **[turunan]**
 
 ## Kriteria [layar] `project-foundation` yang dipenuhi spec ini
 
@@ -236,11 +262,12 @@ Acceptance criteria:
 
 | Kategori | Kriteria |
 | --- | --- |
-| Input salah | 2.4, 2.5, 2.6, 3.3, 3.4, 5.2, 7.3, 7.4, 8.4 |
+| Input salah | 2.4, 2.5, 2.6, 3.3, 3.4, 5.2, 7.3, 7.4, 8.4, 11.3 |
 | Akses tanpa izin | 9.1, 9.2 |
-| Data kosong | 1.5 (belum ada kamar), 2.3 (tanpa nilai bawaan), 5.2 (harga kosong), 3.2 dan 6.7 (kode tidak ada) |
+| Data kosong | 1.5 (belum ada kamar), 2.3 dan 11.2 (tanpa nilai bawaan), 5.2 (harga kosong), 3.2 dan 6.7 (kode tidak ada), 7.10 (tanpa teks alternatif) |
 | Layanan luar mati | 1.6, 2.9, 3.4, 4.6, 7.5, 8.2, 8.9, 10.3 |
 | Batas | 7.7 (8 foto), 7.4 (ukuran dan format) |
+| Data lama | 11.6, 11.8 (dokumen kamar sebelum migrasi fasilitas) |
 
 ## Keterlacakan
 
@@ -256,21 +283,36 @@ Acceptance criteria:
 | 8 | B "Pengelolaan data dan foto kamar" | 11.7, 12.4, 17.1, 18.3 |
 | 9 | B "Login dan logout pengelola"; E risiko hosting | 8.5, 8.9, 8.19, 9.10 sampai 9.12 |
 | 10 | B "Aplikasi web online"; F "Serving model dan aplikasi online" | 14.9, 14.10, 21.8 |
+| 11 | B "Katalog dan detail kamar"; F "Pengelolaan data dan foto" | 6.12, 6.19, 7.2, 10.12 |
 
 ## Asumsi
 
 - **[asumsi]** Hanya satu pengelola yang mengubah data pada satu waktu (3.6).
 - **[asumsi]** Pengelola mengunggah foto dari galeri atau kamera HP lewat pemilih berkas browser.
-- **[asumsi]** Fasilitas diisi sebagai daftar teks bebas sesuai skema yang ada (paling banyak 20 butir, masing-masing paling panjang 50 karakter); daftar baku belum ada. (Pertanyaan 2)
+- **[asumsi]** Isi daftar fasilitas baku diusulkan di design dan dikonfirmasi UMKM lewat Bondan (11.1).
+- **[asumsi]** Batas 8 foto per kamar cukup untuk UMKM (7.7).
 
-## Pertanyaan untuk pemilik repo atau UMKM
+## Jawaban pemilik repo (22 November 2026)
 
-1. Pemilik repo: saat kamar diaktifkan kembali, apakah status verifikasinya dipertahankan (usul 6.6: kamar terverifikasi langsung tampil lagi), atau selalu kembali menjadi draf supaya dicek ulang?
-2. UMKM, lewat Bondan: apakah ada daftar fasilitas baku (misalnya kasur, lemari, kamar mandi dalam) yang sebaiknya menjadi pilihan, atau fasilitas tetap ditulis bebas?
-3. UMKM: HP apa yang dipakai pengelola untuk memotret kamar? Bila iPhone, foto HEIC mungkin tidak terbaca di sebagian browser (7.3).
-4. Pemilik repo: apakah teks alternatif foto wajib diisi, atau tetap opsional seperti di route unggah?
-5. Pemilik repo atau UMKM: perlukah form unggah meminta pengelola menyatakan foto itu boleh dipakai, misalnya kotak centang, atau cukup bahwa pengelola sendiri yang mengunggah (9.5)?
-6. Pemilik repo: apakah batas 8 foto per kamar cukup untuk UMKM?
-7. Pemilik repo: sumber data "wawancara" dipakai untuk data dari wawancara tim dengan UMKM. Apakah pengelola boleh memilihnya di form, atau pilihan itu hanya untuk tim?
-8. Pemilik repo: perlukah pemeriksaan perubahan bersamaan dari dua perangkat (3.6), atau cukup simpan terakhir yang berlaku?
-9. Pemilik repo: test Playwright alur utama (`project-foundation` 21.8) ditulis di spec mana? Usul: `public-catalog`.
+Nomor 1 sampai 9 mengikuti pertanyaan yang diajukan bersama draf requirements ini.
+
+1. Aktifkan kembali: status verifikasi dipertahankan, tetapi status kamar diatur ulang menjadi belum terkonfirmasi dengan waktu baru (6.4, 6.6).
+2. Fasilitas: daftar baku ditambah isian "lainnya" **[asumsi]**; isi daftar dikonfirmasi UMKM lewat Bondan (Requirement 11).
+3. Format foto: input foto menerima JPEG, PNG, dan WebP saja, supaya iPhone mengonversi HEIC **[belum terverifikasi; diuji di iPhone nanti]**. Berkas yang tidak terbaca browser diberi pesan jelas (7.3).
+4. Teks alternatif: opsional, dengan teks bawaan "Foto kamar {kode}" (7.1, 7.10, 8.7).
+5. Izin foto: tanpa kotak centang izin; form menampilkan pengingat bahwa foto tidak boleh menampilkan penghuni, barang pribadi, atau dokumen (7.9, 9.5).
+6. Batas foto: 8 foto **[asumsi]** (7.7).
+7. Sumber "wawancara": hanya lewat skrip tim; form selalu mengisi "pengelola" (2.2, 2.12, 4.4).
+8. Perubahan bersamaan: simpan terakhir yang berlaku, dicatat sebagai risiko (3.6).
+9. Letak test alur utama 21.8: spec `public-catalog` (10.4).
+
+Jawaban lanjutan, atas pertanyaan sesudah requirements disetujui:
+
+1. Tautan "Tanya pengelola" di katalog: milik spec `public-catalog`; tidak mengubah spec ini.
+2. Sumber data dan sumber status di panel, dicatat sebagai **[turunan]** (2.12, 3.7, 4.7, 4.8, 1.10, 5.7):
+   - form tambah mengisi "pengelola" untuk sumber data dan sumber status;
+   - form ubah tidak pernah mengubah sumber data; sumber hanya ditampilkan;
+   - kamar simulasi: sumber data dan sumber status tidak pernah berubah lewat panel, termasuk saat status diubah, sehingga labelnya selalu tetap. Untuk mengganti kamar simulasi dengan kamar sungguhan, pengelola membuat kamar baru dengan kode lain, lalu kamar simulasi dinonaktifkan;
+   - kamar yang bukan simulasi: mengubah status lewat panel mengisi sumber status menjadi "pengelola", karena pengelola yang mengonfirmasinya;
+   - di panel, kamar simulasi diberi label "Data simulasi" yang jelas di daftar dan di form ubah.
+3. Teks alternatif bawaan: kolom kosong disimpan tanpa teks (`null`), dan teks bawaan dipakai saat tampil. Teks bawaan yang sama juga dipakai untuk alt gambar pratinjau tautan (`og:image`) dan oleh chatbot bila perlu, dari satu fungsi bersama, supaya tidak ada dua versi teks bawaan (7.10).
