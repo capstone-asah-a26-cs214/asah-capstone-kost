@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Metadata } from "next";
-import { formatMonthlyPrice, HOUSE_LABELS, SIMULATED_DATA_LABEL } from "@/lib/room-format";
+import { formatMonthlyPrice, HOUSE_LABELS, photoAltText, SIMULATED_DATA_LABEL } from "@/lib/room-format";
 import type { PublicRoom } from "./rooms";
 import { KOST_NAME } from "./site";
 
@@ -89,7 +89,8 @@ export function buildRoomMetadata(baseUrl: string, room: Room): Metadata {
           url: roomPreviewImageUrl(baseUrl, room),
           width: PREVIEW_IMAGE_WIDTH,
           height: PREVIEW_IMAGE_HEIGHT,
-          alt: `Foto kamar ${room.code}`,
+          // The cover's own text, or the default text (room-management R7.10).
+          alt: photoAltText(room.code, room.photos[0]?.altText ?? null),
         },
       ],
     },

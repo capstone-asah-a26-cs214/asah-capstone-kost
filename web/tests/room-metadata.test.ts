@@ -100,6 +100,14 @@ describe("preview image (18.3)", () => {
       { url: `${BASE}/foto/B-01/p1/og.jpg`, width: 1200, height: 630, alt: "Foto kamar B-01" },
     ]);
   });
+
+  it("takes the alternative text of the cover when it has one (room-management R7.10)", () => {
+    const cover = { ...photo("p1"), altText: "Kamar dengan jendela besar" };
+    const images = buildRoomMetadata(BASE, room({ photos: [cover, photo("p2")] })).openGraph?.images;
+    expect(images).toEqual([
+      { url: `${BASE}/foto/B-01/p1/og.jpg`, width: 1200, height: 630, alt: "Kamar dengan jendela besar" },
+    ]);
+  });
 });
 
 describe("public links only (18.8)", () => {

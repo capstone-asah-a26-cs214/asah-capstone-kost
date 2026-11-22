@@ -144,3 +144,25 @@ Berkas:
     - argumen ditolak;
     - konfigurasi dari `web/.env.local`;
     - perintah npm.
+
+## Task 4 — Teks alternatif bawaan `photoAltText` (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 4-1 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 4-2 | `npm run test:all` | Lulus | Unit: 46 berkas, 785 test lulus. Emulator: 33 berkas, 530 test lulus. | Lulus |
+| 4-3 | `npm run test:e2e` | Lulus | 83 test lulus, termasuk 2 test baru di `e2e/room-photo-alt.spec.ts`. | Lulus |
+| 4-4 | Percobaan negatif (rm-d): halaman kamar kembali menulis teks bawaan sendiri | Gagal | `tests/room-format.test.ts` › "is written only in lib/room-format.ts" gagal. Berkas dikembalikan, SHA-256 sama. | Lulus |
+
+Berkas:
+
+- `web/lib/room-format.ts`: `photoAltText(code, altText)`, satu-satunya tempat teks "Foto kamar {kode}".
+- `web/app/(public)/kamar/[code]/page.tsx`: alt foto sampul.
+- `web/lib/server/room-metadata.ts`: alt gambar pratinjau tautan. Kini memakai teks foto sampul bila ada; sebelumnya selalu teks bawaan.
+- Test:
+  - `web/tests/room-format.test.ts` (baru): fungsi itu, dan test statis bahwa teks bawaan hanya ditulis di `room-format.ts` di antara `app`, `components`, dan `lib`;
+  - `web/tests/room-metadata.test.ts`: alt dari teks foto sampul. Test lama "is 1200 x 630 in the metadata" tetap lulus dengan teks bawaan;
+  - `web/tests/room-page-static.test.ts` lulus tanpa diubah;
+  - `web/e2e/room-photo-alt.spec.ts` (baru), 360 px: alt di halaman kamar dan `og:image:alt` untuk foto dengan teks sendiri dan tanpa teks, dan tanpa gulir mendatar.
+
+Catatan: halaman tanpa foto tidak menampilkan gambar, dan gambar pratinjaunya gambar cadangan dengan alt teks bawaan seperti sebelumnya.

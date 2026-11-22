@@ -60,7 +60,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
 
 ## B. Repository dan aksi
 
-- [ ] **4. Teks alternatif bawaan `photoAltText`** **[mandiri]**
+- [x] **4. Teks alternatif bawaan `photoAltText`** **[mandiri]**
+  - Selesai 23 November 2026.
   - `photoAltText(code, altText)` di `web/lib/room-format.ts`; dipakai halaman kamar minimal `web/app/(public)/kamar/[code]/page.tsx` dan alt gambar pratinjau di `web/lib/server/room-metadata.ts`.
   - Bukti: unit test fungsi itu; `web/tests/room-metadata.test.ts` dan `web/tests/room-page-static.test.ts` tetap lulus; test statis bahwa teks "Foto kamar" hanya ditulis di `room-format.ts`.
   - _Requirements: R7.10_

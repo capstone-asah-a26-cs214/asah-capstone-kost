@@ -7,6 +7,7 @@ import { buildRoomMetadata } from "@/lib/server/room-metadata";
 import {
   formatMonthlyPrice,
   HOUSE_LABELS,
+  photoAltText,
   SIMULATED_DATA_LABEL,
   SIMULATED_STATUS_LABEL,
 } from "@/lib/room-format";
@@ -72,7 +73,7 @@ async function RoomDetail({ params }: Props) {
       {cover && (
         <Image
           src={`/foto/${room.code}/${cover.id}/large.webp`}
-          alt={cover.altText ?? `Foto kamar ${room.code}`}
+          alt={photoAltText(room.code, cover.altText)}
           width={cover.width}
           height={cover.height}
           unoptimized
