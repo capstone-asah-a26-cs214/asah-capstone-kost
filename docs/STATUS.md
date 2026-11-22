@@ -14,7 +14,8 @@ Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 Yang sudah ada (bagian A sampai F `tasks.md`): kerangka, `config`, rules,
 repository kamar, foto, `/kamar/{code}`, sesi pengelola, `adminAction()`,
 `proxy.ts`, panel minimal, `create-admin`, `revalidate`, unggah foto, modul
-`day`, klik WhatsApp, dan `getMostAskedRooms` (tampilannya milik spec lain).
+`day`, klik WhatsApp, `getMostAskedRooms` (tampilannya milik spec lain),
+`POST /api/chat` dengan batas dan `ml-client`, serta `POST /api/chat/warmup`.
 Uji nyata (task 23) lulus di Cloud Run; `kost-web` masih berjalan di sana.
 
 ## Stack
@@ -34,17 +35,18 @@ Uji nyata (task 23) lulus di Cloud Run; `kost-web` masih berjalan di sana.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 47 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T50, T53, dan T54 diterima; T51 (rangkaian `POST /api/chat`) menunggu konfirmasi. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 49 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T51, T53, dan T54 diterima; T52 (`POST /api/chat/warmup`) menunggu konfirmasi. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 48 (`POST /api/chat/warmup`), lalu task 49 di bagian G, atas izin
-   pemilik repo. `POST /api/chat` sudah dirangkai penuh (task 47); 13.13
-   tetap: kuota gagal dijawab cadangan `no_data` tanpa `kost-ml`.
-2. Hasil uji terakhir (22 November 2026, PC, Node.js 24.11.1): unit 602,
-   emulator 481; `test:all` 3,9 menit; e2e terakhir 36 (21 November).
-   Crash 0xC0000409: 1 dari 12 `test:all` sejak task 41 (task 42).
+1. Bagian G selesai. Berikutnya bagian H (`kost-ml`, task 50 dan
+   seterusnya), atas izin pemilik repo; Python 3.12 ada di PC.
+2. Hasil uji terakhir (22 November 2026, PC, Node.js 24.11.1): unit 604,
+   emulator 496; `test:all` 3,8 menit; e2e 37 (1,2 menit).
+   Crash 0xC0000409: 1 dari 15 `test:all` sejak task 41 (task 42).
+3. Aturan baru (`CLAUDE.md` bagian 2): working tree tidak diubah selama
+   `test:all` sebuah commit masih berjalan.
 
 ## Keputusan terbuka
 
