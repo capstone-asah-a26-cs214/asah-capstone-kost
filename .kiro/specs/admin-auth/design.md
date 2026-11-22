@@ -43,13 +43,14 @@ sequenceDiagram
     P->>A: signInWithEmailAndPassword (status di memori)
     alt ditolak Authentication
         A-->>P: kode error
+        P->>A: signOut klien
         P->>P: pesan dari sign-in-messages
     else berhasil
         A-->>P: ID token
+        P->>A: signOut klien, sebelum penukaran (A12)
         P->>W: Server Action exchangeIdToken(idToken)
         W-->>P: cookie __session + alihkan ke /pengelola, atau hasil gagal
     end
-    P->>A: signOut klien (selalu, berhasil atau gagal)
 ```
 
 Aturan batas:
@@ -106,8 +107,10 @@ export function requestPasswordReset(config: SignInClientConfig, email: string):
 - `signInAndExchange`:
   1. `signInWithEmailAndPassword`;
   2. `user.getIdToken()`;
-  3. `exchangeIdToken(idToken)` dari `web/app/pengelola/masuk/actions.ts`. Bila berhasil, aksi itu memasang cookie dan mengalihkan; Next.js menjalankan pengalihan itu di browser;
-  4. di `finally`: `signOut(auth)` klien, apa pun hasilnya (R2.5, R2.9, R2.10).
+  3. `signOut(auth)` klien di `finally` blok langkah 1 dan 2, apa pun hasilnya, jadi selalu sebelum penukaran (R2.5, R2.9, R2.10) **[turunan A12]**. Keluar dari klien tidak mencabut ID token, jadi penukaran tetap berjalan;
+  4. `exchangeIdToken(idToken)` dari `web/app/pengelola/masuk/actions.ts`. Bila berhasil, aksi itu memasang cookie dan mengalihkan; Next.js menjalankan pengalihan itu di browser.
+
+  Design semula menaruh `signOut` di `finally` sesudah penukaran. Karena pengalihan yang berhasil tidak kembali ke fungsi sebelum halaman berpindah, `signOut` dipindah ke sebelum penukaran, di `finally` blok masuk, sehingga jalur berhasil dan gagal sama-sama keluar dari klien.
 - Hasilnya `{ ok: true }` atau `{ ok: false, message, field? }`. Pesan dari Firebase diterjemahkan oleh `sign-in-messages.ts`; pesan dari `exchangeIdToken` dipakai apa adanya (R2.5, R2.9).
 - `requestPasswordReset`: `sendPasswordResetEmail(auth, email)` (R3.1). Tidak ada `actionCodeSettings`, jadi tautan memakai halaman bawaan Firebase.
 
@@ -256,7 +259,7 @@ Jawaban atas design ada di bagian "Jawaban pemilik repo atas design" di akhir be
 
 ### Rincian turunan
 
-A1 sampai A10 diterima pemilik repo, 22 November 2026; A10 diterima sesudah design disetujui. A11 dan perubahan A2 ditetapkan pemilik repo, 23 November 2026, setelah temuan task 5.
+A1 sampai A10 diterima pemilik repo, 22 November 2026; A10 diterima sesudah design disetujui. A11 dan perubahan A2 ditetapkan pemilik repo, 23 November 2026, setelah temuan task 5. A12 diterima pemilik repo, 23 November 2026, setelah laporan task 9.
 
 | No | Hal | Rincian |
 | --- | --- | --- |
@@ -271,6 +274,7 @@ A1 sampai A10 diterima pemilik repo, 22 November 2026; A10 diterima sesudah desi
 | A9 | Daftar fungsi pembuat akun | Daftar nama di bagian "Tanpa pendaftaran". |
 | A10 | Test SDK Firebase di hasil build | `web/e2e/firebase-bundle.spec.ts`: chunk berpenanda SDK Firebase Authentication dicari di `.next/static`, minimal satu harus ada, tidak satu pun dimuat halaman publik atau halaman panel, dan minimal satu dimuat `/pengelola/masuk`. String penanda dibuktikan saat task. Diterima pemilik repo, 22 November 2026. |
 | A11 | IndexedDB heartbeat Firebase | SDK membuat `firebase-heartbeat-database` (tanggal dan versi SDK) walaupun memakai `inMemoryPersistence`, dan tidak bisa dimatikan. Diterima sebagai satu-satunya penyimpanan browser yang boleh ada; test memeriksa isinya dengan penanda email, kata sandi, ID token, refresh token, dan uid. Ditetapkan pemilik repo, 23 November 2026, setelah temuan task 5; rumusan kalimatnya **[turunan]**. |
+| A12 | Urutan keluar dari klien saat masuk | `signOut(auth)` klien berada di `finally` blok `signInWithEmailAndPassword` dan `getIdToken`, sehingga selalu berjalan sebelum `exchangeIdToken`, baik masuk berhasil maupun gagal. Keluar dari klien tidak mencabut ID token. Design semula menaruhnya di `finally` sesudah penukaran, yang tidak berjalan sebelum pengalihan. Diterima pemilik repo, 23 November 2026, setelah laporan task 9. |
 
 ### Perubahan pada `project-foundation`
 
