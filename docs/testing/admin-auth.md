@@ -38,3 +38,32 @@ Catatan:
   opsional `sharp`; tidak ada test yang terdampak.
 - Syarat pemilik repo untuk A4, SDK Firebase hanya dimuat di
   `/pengelola/masuk` (R1.9), dibuktikan di task 7.
+
+## Task 2 — Skema form dan pesan masuk (22 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 2-1 | `npx vitest run tests/sign-in-schema.test.ts tests/sign-in-messages.test.ts` | Lulus | 2 berkas, 28 test lulus. | Lulus |
+| 2-2 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 2-3 | `npm run test:all` | Lulus | Unit: 41 berkas, 703 test lulus. Emulator: 31 berkas, 500 test lulus. | Lulus |
+| 2-4 | `npm run test:e2e` | Lulus | 43 test lulus. | Lulus |
+
+Catatan:
+
+- `signInSchema` merapikan email saja; kata sandi dipakai persis seperti
+  diketik. Pesan per kolom tidak pernah memuat isian.
+- `signInErrorMessage` memberi satu pesan untuk `auth/invalid-credential`,
+  `auth/user-not-found`, dan `auth/wrong-password` (R2.3).
+  `passwordResetResult` menganggap `auth/user-not-found` berhasil, sehingga
+  layar sama untuk email terdaftar dan tidak (R3.2). Kode emulator yang
+  sebenarnya dibuktikan di task 5.
+- **Kegagalan sesaat sebelum commit.** `npm test` setelah catatan ini ditulis
+  gagal 2 test di `tests/limits-constants.test.ts` ("CHAT_VISITOR_DAILY_LIMIT
+  has the same value when its module is loaded" dan "CHAT_DAILY_LIMIT has the
+  same value when its module is loaded"), keduanya "Test timed out in
+  5000ms" saat `import()` modulnya. Run itu berlangsung 41,6 detik, sedangkan
+  run biasa 7,7 detik, jadi PC sedang sibuk; tidak ada proses `java` atau
+  `node` lain yang tertinggal sesudahnya. Run ulang langsung lulus (41 berkas,
+  703 test). Berkas task ini tidak dimuat test itu. Kemungkinan ini juga
+  sebab satu run gagal tanpa log pada 22 November 2026 sebelumnya (1 berkas,
+  10 test); bila muncul lagi, dilaporkan dengan log.

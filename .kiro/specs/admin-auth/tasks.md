@@ -36,10 +36,11 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Hasil 22 November 2026: `firebase` 13.4.0 di `dependencies`; lockfile hanya berubah di entri akar dan penanda `dev`/`devOptional`; `test:all` (unit 674, emulator 500) dan `test:e2e` (43) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 1".
   - _Requirements: A4 (design); syarat R1.9 dibuktikan di task 7_
 
-- [ ] **2. Skema form dan pesan masuk** **[mandiri]**
+- [x] **2. Skema form dan pesan masuk** **[mandiri]**
   - `web/lib/schemas/sign-in.ts`: `signInSchema` (email dirapikan dan berformat email; kata sandi wajib) dan `passwordResetSchema`.
   - `web/lib/sign-in-messages.ts`: `signInErrorMessage` dan `passwordResetResult` dengan tabel kode di design (A6), tanpa impor Firebase.
   - Bukti: `web/tests/sign-in-schema.test.ts` dan `web/tests/sign-in-messages.test.ts`, termasuk tiga kode email atau kata sandi salah yang memberi pesan identik, `user-not-found` pada lupa kata sandi yang memberi pesan berhasil, dan tidak ada pesan yang memuat isian.
+  - Hasil 22 November 2026: 28 test baru lulus; `test:all` (unit 703, emulator 500) dan `test:e2e` (43) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 2".
   - _Requirements: R2.3, R2.4, R2.6, R2.7, R2.8, R2.13, R3.2, R3.3, R3.4_
 
 - [ ] **3. Konfigurasi klien halaman masuk** **[mandiri]**
