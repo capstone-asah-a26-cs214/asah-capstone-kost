@@ -16,7 +16,8 @@ repository kamar, foto, `/kamar/{code}`, sesi pengelola, `adminAction()`,
 `proxy.ts`, panel minimal, `create-admin`, `revalidate`, unggah foto, klik
 WhatsApp, `getMostAskedRooms`, `POST /api/chat`, `ml-client`, dan
 `POST /api/chat/warmup`. Dari bagian H: konfigurasi `kost-ml`, `GET /health`,
-dan bentuk error. Uji nyata (task 23) lulus; `kost-web` masih di Cloud Run.
+bentuk error, `docs/openapi.json`, dan `ml/Dockerfile`. Uji nyata (task 23)
+lulus; `kost-web` masih di Cloud Run.
 
 ## Stack
 
@@ -29,9 +30,10 @@ dan bentuk error. Uji nyata (task 23) lulus; `kost-web` masih di Cloud Run.
   `requirements-dev.txt`; semua dipin `==`. Perintah yang terbukti jalan, dari
   folder `ml`: `py -3.12 -m venv .venv`,
   `.venv\Scripts\python -m pip install -r requirements-dev.txt`, `pip check`,
-  `.venv\Scripts\python -m pytest`, dan
-  `.venv\Scripts\python -m uvicorn app.main:app --reload` dengan
-  `GEMINI_MODEL` terisi (port 8000).
+  `.venv\Scripts\python -m pytest`, `.venv\Scripts\python -m app.export_openapi`,
+  dan `.venv\Scripts\python -m uvicorn app.main:app --reload` dengan
+  `GEMINI_MODEL` terisi (port 8000). Image `python:3.12.16-slim-trixie`; CMD
+  terbukti jalan di PC dengan `PORT` yang diberikan.
 - Google Cloud: Firestore dan bucket foto privat di `asia-southeast2`; Cloud
   Run dan Cloud Build untuk deploy.
 
@@ -39,13 +41,13 @@ dan bentuk error. Uji nyata (task 23) lulus; `kost-web` masih di Cloud Run.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 52 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T57 diterima. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 54 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T57 diterima; T58 (ekspor OpenAPI) dan T59 (`ml/Dockerfile`) menunggu konfirmasi. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 53 (ekspor OpenAPI) dan 54 (`ml/Dockerfile`), atas izin pemilik repo.
-2. Hasil uji terakhir (22 November 2026, PC): `ml` pytest 63 test; `web`
+1. Task 55 (pemeriksaan statis lintas layanan), atas izin pemilik repo.
+2. Hasil uji terakhir (22 November 2026, PC): `ml` pytest 88 test; `web`
    (task 49): `test:all` dan e2e lulus. Rincian di catatan uji.
 3. Working tree tidak diubah selama test sebuah commit masih berjalan
    (`CLAUDE.md` bagian 2).
@@ -57,7 +59,7 @@ Rincian di `docs/keputusan.md`.
 - Terbuka: objek clustering; sumber dataset harga (hanya bila
   `price-prediction` dibuka).
 - Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi task 4
-  dan 5.
+  dan 5, T58 dan T59.
 - Dibawa ke spec `model-service-chatbot` (T48): penghitung karakter widget
   chat menghitung per karakter Unicode seperti server.
 - Crash worker 0xC0000409 (task 42): tidak diselidiki; bila muncul lagi,
