@@ -29,6 +29,12 @@ export const RESTART_SERVER = {
   publicBaseUrl: "https://kost-empat.example.test",
 } as const;
 
+// Two more runs of the same build for e2e/secrets-and-logs.spec.ts (task
+// 57), started by the test so it can read their output: one with the
+// emulators, one with Firebase Authentication unreachable.
+export const SECRETS_SERVER = { port: 3104, publicBaseUrl: "https://kost-lima.example.test" } as const;
+export const SECRETS_AUTH_DOWN_SERVER = { port: 3105, publicBaseUrl: "https://kost-enam.example.test" } as const;
+
 export const serverUrl = (port: number) => `http://127.0.0.1:${port}`;
 
 // A stand-in kost-ml that e2e/ml-down.spec.ts starts and shuts down (task

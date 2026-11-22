@@ -805,11 +805,19 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 56 di `docs/testing/project-foundation.md`.
   - _Requirements: 20.6, 20.7_
 
-- [ ] **57. Pemeriksaan rahasia, log, dan konstanta**
+- [x] **57. Pemeriksaan rahasia, log, dan konstanta**
   - Test yang memindai hasil build dan HTML halaman yang ada: tidak ada kunci, token, atau kredensial, dan nilai `FIREBASE_WEB_API_KEY` serta `FIREBASE_AUTH_DOMAIN` tidak muncul di halaman selain `/pengelola/masuk`. Halaman masuk dibuat spec `admin-auth`, jadi separuh kriteria 2.8 (nilai itu memang dikirim ke halaman masuk) dibuktikan di sana.
   - Pemindaian repo dan image: tidak ada berkas kunci, token bersama, atau rujukan Secret Manager.
   - Test log `kost-web`: jalur error tidak menulis cookie, token, email, atau isi pesan pengguna.
   - Test statis: batas chat, batas foto, dan jumlah kamar "Paling banyak ditanyakan" berupa konstanta di kode, bukan environment variable.
+  - Rincian: **[turunan]** T62 di `design.md`. Pemindaian hanya melaporkan nama berkas dan jenis temuan, tidak pernah nilainya; temuan sungguhan menghentikan task sebelum apa pun diubah (pemilik repo, 22 November 2026).
+  - Hasil 22 November 2026 (PC, Windows 11, Node.js 24.11.1, Next.js 16.4.6, Python 3.12.10 di `ml/.venv`):
+    - pemindaian pertama, sebelum apa pun diubah: repo 244 berkas, `.next/standalone` 2.547 berkas, `.next/static` 16 berkas, tanpa temuan;
+    - `web/tests/helpers/secret-scan.ts`, `web/tests/repo-secrets.test.ts` (9 test), `web/tests/limits-constants.test.ts` (21 test), `web/e2e/secrets-and-logs.spec.ts` (3 test), `ml/tests/test_image_secrets.py` (3 test), `SECRETS_SERVER` dan `SECRETS_AUTH_DOWN_SERVER` di `e2e/env.ts`;
+    - percobaan negatif (dm) sampai (ds) gagal sesuai harapan, dan keluarannya tidak memuat nilai yang ditanam;
+    - `npm run test:all` lulus (unit 655, emulator 496); `npm run test:e2e` lulus (41 test); pytest: 130 test lulus;
+    - image sungguhan kedua layanan diperiksa di spec 12, **[belum terverifikasi]**;
+    - catatan task 57 di `docs/testing/project-foundation.md`.
   - _Requirements: 2.8, 2.9, 2.11, 2.12_
 
 - [ ] **58. `README.md`**

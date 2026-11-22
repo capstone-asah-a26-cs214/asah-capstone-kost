@@ -3196,6 +3196,7 @@ sebelum aturan ini.
 | 22 November 2026, 11.54 | 49 | lulus | tidak | — |
 | 22 November 2026, 14.27 | 55 | lulus | tidak | — |
 | 22 November 2026, 14.47 | 56 | lulus | tidak | — |
+| 22 November 2026, 15.02 | 57 | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -4645,6 +4646,99 @@ Setelah (dk), port 3103 tidak lagi mendengarkan (`netstat`); setelah (dl) dan
 - Tidak ada proses `python.exe` atau `java.exe` yang tertinggal.
 - Bagian container dari 20.6 dan 20.7: diuji lewat Cloud Build saat deploy
   (spec 12).
+
+## Task 57 — Rahasia, log, dan konstanta (22 November 2026)
+
+PC, Windows 11, Node.js 24.11.1, npm 11.6.2, Next.js 16.4.6, Playwright
+1.65.1, Python 3.12.10 di `ml/.venv`, emulator `demo-kost-umik-susi`.
+Rincian: T62 di `design.md`. Permintaan pemilik repo: pemindaian tidak
+mencetak nilai yang ditemukan, hanya nama berkas dan jenis temuan; bila ada
+temuan sungguhan, berhenti dan laporkan sebelum mengubah apa pun.
+
+### Pemindaian pertama
+
+Sebelum test atau berkas lain diubah, pemindai dijalankan lewat skrip di
+scratchpad (`scratchpad\scan57\first-scan.ts`, `npx tsx`), atas build dari
+run `test:e2e` task 56:
+
+| Cakupan | Berkas | Temuan |
+| --- | --- | --- |
+| repo (`git ls-files -co --exclude-standard`) | 244 | 0 |
+| `.next/standalone` | 2.547 | 0 |
+| `.next/static` | 16 | 0 |
+| `public` | tidak ada | — |
+
+Tidak ada berkas `.md` yang cocok dengan pola Secret Manager, jadi
+pengecualian `.md` yang direncanakan tidak dipakai; semua berkas dipindai
+dengan semua pola. Run pertama skrip berhenti dengan `EISDIR` pada dua
+symlink Next.js di `.next/standalone/.next/node_modules` (`firebase-admin-…`,
+`sharp-…`), yang menunjuk ke `.next/standalone/node_modules`; symlink
+dilewati, karena tujuannya ikut dipindai.
+
+### Berkas
+
+- `web/tests/helpers/secret-scan.ts`: `scanText`, `scanFileName`, dan nilai
+  buatan `MADE_UP` untuk test. Jenis temuan: `pem-private-key`,
+  `service-account-json`, `google-api-key`, `oauth-token`,
+  `oauth-client-secret`, `secret-manager`, dan `key-file-name`.
+- `web/tests/repo-secrets.test.ts` (9 test): pemindai mengenali nilai buatan,
+  membiarkan teks biasa (termasuk string format PEM tanpa badan), dan hanya
+  melaporkan berkas dan jenis; repo tanpa temuan isi dan nama; daftar
+  variabel tanpa nama rahasia.
+- `web/tests/limits-constants.test.ts` (21 test): sembilan batas (dua batas
+  chat harian, tiga batas pesan chat, batas body chat, batas ukuran foto,
+  batas jumlah foto, dan jumlah kamar "Paling banyak ditanyakan") berupa
+  angka di sumber dan bernilai sama saat modul dimuat; modulnya tidak membaca
+  `process.env`; tidak ada nama konfigurasi untuk batas.
+- `web/e2e/secrets-and-logs.spec.ts` (3 test, serial) dan
+  `SECRETS_SERVER` (3104) serta `SECRETS_AUTH_DOWN_SERVER` (3105) di
+  `web/e2e/env.ts`.
+- `ml/tests/test_image_secrets.py` (3 test): berkas `ml` yang lolos
+  `.dockerignore` tanpa temuan.
+
+### Hasil e2e (run penuh 15.06)
+
+- Build: 2.563 berkas dipindai (`.next/standalone` dan `.next/static`),
+  tanpa temuan. Nilai Firebase bawaan server e2e lain tidak tertanam di
+  build.
+- Halaman dan aset: 21 diperiksa (9 halaman dan 12 aset `/_next/static`),
+  tanpa temuan dan tanpa kedua nilai penanda Firebase.
+- Log: status jawaban `{"chat":200,"chat too long":422,"warm-up":204,
+  "click":204,"upload, bad session":401,"panel, bad session":200,
+  "draft photo, bad session":404,"panel, disabled account":200,
+  "upload, disabled account":401,"auth down: upload":503,
+  "auth down: panel":200,"auth down: draft photo":404,"auth down: chat":200}`.
+  Ada 13 baris log dari kedua server, termasuk `kost-ml call failed
+  (unreachable).` di keduanya, dan tidak satu pun penanda.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-<huruf>\`; SHA-256 sebelum dan sesudah sama.
+Berkas baru dihapus dan dipastikan tidak ada. Nilai yang ditanam buatan,
+dan keluaran test yang gagal diperiksa tidak memuatnya (`grep -c` 0).
+
+| | Perubahan | Hasil |
+| --- | --- | --- |
+| (dm) | blok PEM buatan di `web/lib/server/site.ts` | test repo gagal (isi) |
+| (dn) | berkas baru `ml/service-account-uji.json` berisi `{}` | test repo gagal (nama). Test image `ml` lulus, karena `.dockerignore` sudah mengecualikan nama itu |
+| (do) | `SHARED_TOKEN=` di `ENV` `ml/Dockerfile` | test daftar variabel gagal |
+| (dp) | host Secret Manager di `ml/app/config.py` | test repo gagal; test image `ml` gagal pada run ulang (dp-ml). Run `ml` pertama tidak sah: teks penggantinya rusak menjadi `/n` di akhir baris, sehingga `config.py` gagal diimpor |
+| (dq) | kunci API buatan di atribut `app/error.tsx`, lalu build ulang | test build e2e gagal (`google-api-key` di beberapa berkas build) |
+| (dr) | `console.error(chat.message)` di `app/api/chat/route.ts`, lalu build ulang | test log e2e gagal: penanda `message` di log port 3104 dan 3105 |
+| (ds) | `MOST_ASKED_LIMIT` dibaca dari `process.env` | 3 test konstanta gagal |
+
+Setelah (dq) dan (dr), `npm run test:e2e` penuh membangun ulang build dari
+kode asli.
+
+### Hasil
+
+- `npm run test:all` (mulai 15.02): unit 655 test (36 berkas), emulator 496
+  test (31 berkas), kode keluar 0; tanpa crash worker.
+- `npm run test:e2e` (mulai 15.06): 41 test lulus.
+- `.venv\Scripts\python -m pytest` (mulai 15.07): 130 test lulus.
+- Tidak ada proses `python.exe` atau `java.exe` yang tertinggal.
+- Image sungguhan `kost-web` dan `kost-ml`: diperiksa di spec 12
+  **[belum terverifikasi]**.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
