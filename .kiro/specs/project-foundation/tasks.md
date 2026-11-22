@@ -792,9 +792,17 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 55 di `docs/testing/project-foundation.md`.
   - _Requirements: 1.9, 1.10, 1.11, 5.5, 5.6, 10.8, 14.11, 15.11, 17.4, 19.7_
 
-- [ ] **56. Uji hasil build standalone `kost-web` terhadap emulator**
+- [x] **56. Uji hasil build standalone `kost-web` terhadap emulator**
   - Hasil build standalone dijalankan di laptop terhadap emulator, tanpa container: unggah foto menghasilkan tiga turunan; setelah proses dimulai ulang cookie sesi yang masih berlaku tetap diterima dan data tidak hilang.
   - Bagian container dari dua kriteria ini dicatat "diuji lewat Cloud Build saat deploy" dan baru terbukti saat sesi dan unggah foto diuji di Cloud Run pada spec 12. Variabel emulator dilarang di Cloud Run, jadi uji terhadap emulator tidak bisa dipindah ke sana.
+  - Rincian: **[turunan]** T61 di `design.md`. Proses dihentikan sungguhan, lalu dijalankan lagi (pemilik repo, 22 November 2026). Bukti di PC menggantikan laptop.
+  - Hasil 22 November 2026 (PC, Windows 11, Node.js 24.11.1, Next.js 16.4.6, OpenJDK 21.0.13.1, firebase CLI 15.36.0, Playwright 1.65.1):
+    - `web/e2e/standalone-restart.spec.ts`, `web/e2e/standalone-process.ts`, `RESTART_SERVER` di `e2e/env.ts`;
+    - unggah memberi `thumb.webp`, `large.webp`, dan `og.jpg`; proses A dihentikan (PID tidak hidup, port menolak), proses B dengan PID lain menerima cookie yang sama di panel, unggah, dan `/foto/...` (byte foto sama), dan data kamar tetap;
+    - temuan: Next.js menulis kerangka statis halaman ke `.next/server/route-cache/`; diselidiki dengan penanda unik dan tanpa data kamar maupun sesi, lalu diterima pemilik repo (Risks, "Cache halaman di disk"); test menjaga letak dan isinya;
+    - percobaan negatif (dk), (dl), (dl2), dan (dl3) gagal sesuai harapan;
+    - `npm run test:all` lulus (unit 625, emulator 496); `npm run test:e2e` lulus (38 test); pytest: 127 test lulus;
+    - catatan task 56 di `docs/testing/project-foundation.md`.
   - _Requirements: 20.6, 20.7_
 
 - [ ] **57. Pemeriksaan rahasia, log, dan konstanta**

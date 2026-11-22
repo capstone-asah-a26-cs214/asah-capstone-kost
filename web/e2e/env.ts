@@ -22,6 +22,13 @@ export const AUTH_DOWN_SERVER = {
   authEmulatorHost: "127.0.0.1:1",
 } as const;
 
+// The same build once more, started, stopped, and started again by
+// e2e/standalone-restart.spec.ts itself rather than by Playwright (task 56).
+export const RESTART_SERVER = {
+  port: 3103,
+  publicBaseUrl: "https://kost-empat.example.test",
+} as const;
+
 export const serverUrl = (port: number) => `http://127.0.0.1:${port}`;
 
 // A stand-in kost-ml that e2e/ml-down.spec.ts starts and shuts down (task

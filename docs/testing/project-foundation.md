@@ -3195,6 +3195,7 @@ sebelum aturan ini.
 | 22 November 2026, 11.44 | 48 | lulus | tidak | — |
 | 22 November 2026, 11.54 | 49 | lulus | tidak | — |
 | 22 November 2026, 14.27 | 55 | lulus | tidak | — |
+| 22 November 2026, 14.47 | 56 | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -4530,6 +4531,120 @@ Write. Isinya sama; aturan `CLAUDE.md` bagian 2 dipatuhi lagi sesudahnya.
   peringatan `httpx2`. Tidak ada proses `python.exe` atau `java.exe` yang
   tertinggal.
 - `npx eslint` atas kedua berkas baru `web` dan `npx tsc --noEmit` bersih.
+
+## Task 56 — Build standalone terhadap emulator, proses dimulai ulang (22 November 2026)
+
+PC, Windows 11, Node.js 24.11.1, npm 11.6.2, Next.js 16.4.6, OpenJDK
+21.0.13.1, firebase CLI 15.36.0, Playwright 1.65.1 (Chromium), emulator
+`demo-kost-umik-susi`. Tanpa container. Rincian: T61 di `design.md`.
+
+### Berkas
+
+- `web/e2e/standalone-process.ts`: `startStandalone` (menjalankan
+  `node .next/standalone/server.js` sebagai proses anak test, menunggu
+  `/health` 200), `stop()` (`child.kill()`, tunggu `exit`, lalu port harus
+  menolak sambungan), `rawRequest` (`node:http`, supaya `Origin` dan `Cookie`
+  bisa dipasang), `portRefuses`, `processAlive`, `fileSnapshot`, dan
+  `snapshotChanges`.
+- `web/e2e/standalone-restart.spec.ts` (1 test) dan `RESTART_SERVER` (port
+  3103) di `web/e2e/env.ts`.
+
+### Langkah test
+
+1. Kamar draf `E2E-ULANG` dan kamar publik `E2E-ULANG-PUB`, dengan tipe,
+   nama, fasilitas, dan harga berisi penanda unik per run. Satu akun admin
+   dan cookie sesi.
+2. Proses A. Halaman `/kamar/E2E-ULANG-PUB` memuat penanda tipe, fasilitas,
+   dan harga terformat.
+3. Unggah satu JPEG buatan `sharp`: 201. Di Storage emulator ada
+   `thumb.webp`, `large.webp` (keduanya `webp`, lebar paling besar 480 dan
+   1280), dan `og.jpg` (`jpeg`, 1200 x 630). Entri foto ada di dokumen kamar.
+4. Dengan cookie: `/foto/E2E-ULANG/<id>/large.webp` 200, dan `/pengelola`
+   di browser menampilkan "Panel pengelola".
+5. Proses A dihentikan sungguhan. PID-nya tidak hidup lagi, dan port 3103
+   menolak sambungan.
+6. Proses B dari build yang sama, dengan PID lain. Run penuh terakhir: A
+   26336, B 7124.
+7. Cookie yang sama diterima: panel tampil; `/foto/...` 200 dengan byte yang
+   sama (2.264 byte, SHA-256 `9e72910c8775…`); entri foto tetap; halaman
+   kamar publik tetap memuat penanda. Unggah kedua dengan cookie yang sama:
+   201, entri menjadi dua. Tanpa cookie, `/foto/...` bukan 200.
+8. Proses B dihentikan. Berkas di `.next/standalone` yang bertambah atau
+   berubah hanya boleh ada di `.next/server/route-cache/`, dan tidak boleh
+   memuat penanda kamar, kedua kode kamar, ID dan path foto, "Panel
+   pengelola", email, uid, atau cookie. Hanya nama berkas dan nama penanda
+   yang dilaporkan, tidak pernah nilainya.
+
+### Temuan: Next.js menulis kerangka halaman ke disk
+
+Run pertama test (14.36) lulus sampai langkah 7. Pemeriksaan "tidak ada berkas
+baru" gagal, karena ada lima berkas baru di
+`.next/standalone/.next/server/route-cache/APP_PAGE/<hash>/$/pengelola.*`
+(`.html`, `.meta`, dan tiga `.segment.rsc`). Isinya tampilan memuat panel,
+tanpa "Panel pengelola" dan tanpa cookie. Dilaporkan ke pemilik repo, yang
+meminta penyelidikan dulu.
+
+Probe (`scratchpad\probe56\probe.mjs`, di luar repo) dijalankan lewat
+`firebase emulators:exec`. `route-cache` sisa run pertama dihapus lebih dulu.
+Probe memakai kamar publik `PND-<acak>` dengan penanda unik (kode, nama,
+tipe, fasilitas, harga mentah dan terformat), satu akun admin, dan proses
+sendiri di port 3109. Sesudah tiap langkah, berkas yang bertambah atau
+berubah dicatat beserta penanda yang dimuatnya:
+
+| Langkah | Berkas ditulis | Penanda di berkas |
+| --- | --- | --- |
+| server mulai | 0 | — |
+| `GET /` pertama (200) | 5 (`index.*`) | tidak ada |
+| `GET /kamar/<kode>` pertama (200) | 5 (`kamar/[code].*`) | tidak ada |
+| `GET /pengelola` dengan sesi, pertama (200) | 5 (`pengelola.*`) | tidak ada |
+| `GET /pengelola` dengan sesi, kedua (200) | 0 | — |
+| unggah foto, dengan `revalidatePath` (201) | 0 | — |
+| `GET /` sesudah revalidasi (200) | 5, ditulis ulang | tidak ada |
+| `GET /kamar/<kode>` sesudah revalidasi (200) | 0 | — |
+| `GET /pengelola` dengan sesi, sesudah revalidasi (200) | 5, ditulis ulang | tidak ada |
+| `GET /pengelola` tanpa sesi (307) | 0 | — |
+| `GET /foto/.../large.webp` (200) | 0 | — |
+| server berhenti | 0 | — |
+
+Penanda yang diperiksa: kode, nama, tipe, fasilitas, harga, harga
+terformat, "Panel pengelola", path dan ID foto, email, cookie, dan uid.
+Jadi yang menulis adalah kunjungan pertama tiap halaman dan kunjungan
+sesudah revalidasi, bukan unggah. Halaman publik juga menulis. Semua berkas
+hanya berisi kerangka statis.
+
+Keputusan pemilik repo: diterima, dengan syarat test task 56 menegaskan
+letak dan isi berkas itu. Alasannya dicatat di `design.md` Risks ("Cache
+halaman di disk"): cache per instans tidak membuat data basi antarinstans,
+karena data kamar selalu dibaca dinamis. Dibawa ke spec `gcp-deployment`:
+ukuran `route-cache` di Cloud Run, karena disk di sana memakai memori 1 GiB.
+
+Pada run penuh `test:e2e` (14.51), sepuluh berkas `route-cache` milik `/` dan
+`/pengelola` tercatat berubah. Berkas itu sudah ditulis spec sebelumnya
+lewat server Playwright yang memakai build yang sama. Tidak ada temuan
+penanda.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-<huruf>\`; SHA-256 sebelum dan sesudah sama.
+Setelah (dk), port 3103 tidak lagi mendengarkan (`netstat`); setelah (dl) dan
+(dl2), tidak ada yang mendengarkan di port 3100 sampai 3109.
+
+| | Perubahan | Hasil |
+| --- | --- | --- |
+| (dk) | `child.kill()` dan penungguan `exit` dihapus dari `stop()` | gagal: "Port 3103 still takes connections after the stop." |
+| (dl) | proses B dengan `GOOGLE_CLOUD_PROJECT` `demo-lain` | gagal: panel tidak tampil setelah dimulai ulang |
+| (dl2) | "Memuat panel" ditambahkan ke daftar penanda terlarang | gagal: tiga berkas `pengelola.*` dilaporkan memuatnya, jadi isi berkas benar-benar dibaca |
+| (dl3) | letak yang diizinkan diganti `.next/server/route-cache-lain/` | gagal: berkas `route-cache` dilaporkan di luar letak yang diizinkan |
+
+### Hasil
+
+- `npm run test:all` (mulai 14.47): unit 625 test (34 berkas), emulator 496
+  test (31 berkas), kode keluar 0; tanpa crash worker.
+- `npm run test:e2e` (mulai 14.51): 38 test lulus, termasuk spec baru.
+- `.venv\Scripts\python -m pytest` (mulai 14.52): 127 test lulus.
+- Tidak ada proses `python.exe` atau `java.exe` yang tertinggal.
+- Bagian container dari 20.6 dan 20.7: diuji lewat Cloud Build saat deploy
+  (spec 12).
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
