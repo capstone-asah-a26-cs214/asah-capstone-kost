@@ -4203,6 +4203,33 @@ tidak diubah.
   kegagalan chat-quota"), T54 (ABORTED dan RESOURCE_EXHAUSTED menjadi 503),
   T53 (objek foto dibiarkan bila penulisan entri tidak pasti; 11.14 diubah).
 
+### Dipindah dari `docs/STATUS.md`, 22 November 2026 (sesudah task 52)
+
+Dipindah saat `docs/STATUS.md` dipangkas dari 91 baris ke sekitar 80 baris,
+atas permintaan pemilik repo. Isinya tidak diubah.
+
+- Stack `web` lengkap: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3; output
+  standalone, `cacheComponents` dan `partialPrefetching` aktif. Tailwind CSS
+  4.3.5, Zod 4.6.7, `firebase-admin` 14.5.1 (gRPC, tanpa `preferRest`),
+  `sharp` 0.35.5. Uji: Vitest 5.1.0, Playwright 1.65.1 (Chromium), `tsx`
+  4.23.15, ESLint 9.39.5, emulator `demo-kost-umik-susi`.
+- Stack `ml` lengkap: `requirements.txt` berisi fastapi 0.165.0, uvicorn
+  0.54.0, pydantic 2.14.4 dan turunannya; `requirements-dev.txt` menambah
+  pytest 9.2.0 dan httpx 0.28.1; semua paket dipin `==`.
+- Hasil uji `web` terakhir (task 49, PC, Node.js 24.11.1): unit 604, emulator
+  496, `test:all` 3,8 menit, e2e 37. Crash 0xC0000409: 1 dari 15 `test:all`
+  sejak task 41 (task 42).
+- PC: 32 GB, Node.js 24.11.1, JDK 21, firebase CLI tanpa login, Python
+  3.12.10 lewat `py -3.12` (`python` di PC adalah 3.14). Claude Code
+  dijalankan di luar Kiro.
+- Laptop: 8 GB dan Modern Standby membuat test emulator rawan gagal; Python
+  3.12 belum ada. Masih di branch lama; langkah sebelum dipakai ada di atas.
+- Ditinjau nanti (`ml`, pemilik repo 22 November 2026): starlette 1.10.0
+  memperingatkan bahwa `httpx` untuk `TestClient` sudah usang dan
+  menyarankan `httpx2`. Paket tidak diganti sekarang. Sebelum diganti, paket
+  pengganti dicek dulu di PyPI: nama, pemelihara, versi, dan kecocokan dengan
+  Python 3.12.
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.
