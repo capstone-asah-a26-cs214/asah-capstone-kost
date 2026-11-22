@@ -1,14 +1,13 @@
 # Design — public-catalog
 
-> **Status:** draf, ditulis 22 November 2026, menunggu persetujuan pemilik repo. Requirements disetujui pemilik repo pada tanggal yang sama. Tasks belum dibuat.
+> **Status:** ditulis 22 November 2026 dan disetujui pemilik repo pada tanggal yang sama, dengan jawaban di bagian akhir. Requirements disetujui pemilik repo pada tanggal yang sama. Tasks ada di `tasks.md`.
 >
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
 >
-> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **C1**, **C2**, dan seterusnya, di tabel "Rincian turunan"; awalan C membedakannya dari T (`project-foundation`), A (`admin-auth`), dan K (`room-management`). Semuanya menunggu konfirmasi pemilik repo.
+> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **C1**, **C2**, dan seterusnya, di tabel "Rincian turunan"; awalan C membedakannya dari T (`project-foundation`), A (`admin-auth`), dan K (`room-management`). C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 > - **[asumsi]**, **[belum terverifikasi]**, dan **[nyata]**: seperti di `requirements.md` spec ini.
-> - **MENUNGGU PERSETUJUAN**: dependensi baru yang belum dipasang.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1; "Rn.m" menunjuk kriteria `requirements.md` spec ini.
 >
 > **Yang diperiksa (22 November 2026):** kode di `web` pada commit `1ceba7f`, terutama `app/(public)/page.tsx`, `app/(public)/kamar/[code]/page.tsx`, `lib/server/rooms.ts`, `lib/server/room-page.ts`, `lib/server/room-metadata.ts`, `lib/server/site.ts`, `lib/server/config.ts`, `lib/room-format.ts`, `app/api/whatsapp-clicks/route.ts`, `next.config.ts`; `docs/api-contract.md` 2.4 dan 2.5; indeks npm untuk pustaka QR Code.
@@ -23,7 +22,7 @@ Spec ini membuat dua halaman publik di atas pembacaan dan route spec 1:
 - halaman detail `/kamar/{code}`: menggantikan halaman minimal uji nyata dengan semua foto, fakta kamar, status, tombol WhatsApp, tautan berbagi, QR Code, alamat, dan peta;
 - test Playwright alur utama `project-foundation` 21.8, yang mencakup bagian `admin-auth` dan `room-management`.
 
-Tidak ada koleksi, field, route API, atau Server Action baru. Kontrak tidak berubah: tombol WhatsApp memakai `POST /api/whatsapp-clicks` (2.4) dan foto memakai `GET /foto/...` (2.5) apa adanya. Satu dependensi baru, untuk QR Code, MENUNGGU PERSETUJUAN.
+Tidak ada koleksi, field, route API, atau Server Action baru. Kontrak tidak berubah: tombol WhatsApp memakai `POST /api/whatsapp-clicks` (2.4) dan foto memakai `GET /foto/...` (2.5) apa adanya. Satu dependensi baru untuk QR Code, `qrcode-generator` 2.0.4, disetujui pemilik repo pada 22 November 2026 dan dipasang di task.
 
 ## Architecture
 
@@ -101,6 +100,7 @@ Aturan yang dipakai:
 | `unconfirmed` | Belum terkonfirmasi | "Ketersediaan belum dikonfirmasi" | kuning pucat dengan garis putus, tanpa ikon centang |
 
 - Belum terkonfirmasi tidak pernah memakai label, warna, atau ikon tersedia (R1.5, R2.4) **[turunan C4]** untuk warnanya.
+- Status tidak pernah dibedakan hanya dengan warna: setiap status selalu ditulis sebagai teks, yaitu label dan keterangannya di tabel, di kartu maupun halaman detail. Warna dan garis hanya tambahan (C4, tambahan pemilik repo 22 November 2026).
 - `formatWibDate(iso)` (baru) di `lib/room-format.ts`: `Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" })`, misalnya "22 November 2026". `statusUpdatedAt` kosong membuat keterangan tanggal tidak tampil (R2.3).
 
 ### Halaman detail `/kamar/{code}`
@@ -139,7 +139,7 @@ export function whatsappGeneralUrl(number: string | null): string | null;
 
 - Pesan kamar **[asumsi]**: "Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di Kost Umik Susi. Apakah kamar ini masih tersedia?" (R3.2). Pesan umum **[asumsi]**: "Halo, saya ingin bertanya tentang kamar di Kost Umik Susi." (R3.9). "Kost Umik Susi" diambil dari `KOST_NAME` di `lib/server/site.ts`, diberikan halaman sebagai argumen, bukan ditulis ulang.
 - URL: `https://wa.me/{digit}?text={encodeURIComponent(pesan)}` (R3.1).
-- `whatsappDigits` hanya menyimpan angka dari `WHATSAPP_NUMBER`; hasil tanpa angka dianggap kosong dan URL menjadi `null` **[turunan C6]**. Format internasional tanpa `+` dan tanpa 0 di depan menjadi pemeriksaan di `gcp-deployment` (sudah masuk daftar bawaan berkas bukti spec 1); kode tidak mengubah awalan 0 menjadi 62.
+- `whatsappDigits` hanya menyimpan angka dari `WHATSAPP_NUMBER`; hasil tanpa angka dianggap kosong dan URL menjadi `null` **[turunan C6]**. Bahwa nomor harus berawalan 62 (format wa.me, tanpa `+` dan tanpa 0 di depan) menjadi pemeriksaan di `gcp-deployment`, di daftar bawaan berkas bukti spec 1 (jawaban pemilik repo atas design); kode tidak mengubah awalan 0 menjadi 62.
 - URL `null`: tombol dan tautan umum tidak dirender, diganti "Kontak WhatsApp pengelola belum tersedia." (R3.6, R3.9) **[turunan C7]**.
 
 `web/components/catalog/whatsapp-button.tsx` (klien), hanya di halaman detail (R3.7):
@@ -171,7 +171,7 @@ export function qrCodeSvg(url: string): string | null;
 - Pustaka gagal (`null`): QR Code tidak tampil; tautan teks tetap ada.
 - Dibuat setiap request, tanpa cache. Untuk sekitar 20 kamar biayanya kecil **[turunan C9]**.
 
-**Dependensi baru, MENUNGGU PERSETUJUAN, belum dipasang:**
+**Dependensi baru, disetujui pemilik repo 22 November 2026, dipasang di task:**
 
 | Paket | Versi (indeks npm, 22 November 2026) | Lisensi | Alasan |
 | --- | --- | --- | --- |
@@ -182,7 +182,7 @@ Dibandingkan:
 - `qrcode` 1.5.4 (MIT) membawa `yargs`, `pngjs`, dan `dijkstrajs` untuk fitur CLI dan PNG yang tidak dipakai, dan butuh `@types/qrcode` 1.5.6;
 - `uqr` 0.1.3 (MIT) masih versi 0.x.
 
-Paket dipasang dengan versi persis di `dependencies` di task, setelah disetujui. Bila tidak disetujui, alternatifnya QR Code tidak dibuat di spec ini dan R4.3 serta R4.5 menunggu keputusan.
+Paket dipasang dengan versi persis di `dependencies` di task tersendiri.
 
 ### Alamat dan peta
 
@@ -251,6 +251,7 @@ Rencana; belum ada yang dijalankan.
 - `sortCatalogRooms`: tiga kelompok, kode di dalam kelompok, status di luar daftar (CP2).
 - `whatsapp.ts`: kedua pesan, `encodeURIComponent`, nomor dengan spasi, tanda hubung, atau `+`, nomor tanpa angka, dan `null` (CP5).
 - `formatWibDate`: batas hari WIB, yaitu 16.59 dan 17.00 UTC.
+- Teks status (C4): setiap status punya label dan keterangan teks yang tidak kosong dan saling berbeda, sehingga status terbaca tanpa warna.
 - `qrCodeSvg`: SVG dari URL yang diberikan sama dengan keluaran pustaka untuk string itu, dan URL berbeda menghasilkan SVG berbeda. Pemindaian sungguhan tetap **[nyata]** R4.8.
 - Test statis: `whatsapp-button.tsx` tidak memanggil `preventDefault`, dan `ask-manager-link.tsx` tidak memanggil `sendBeacon` atau `fetch`.
 - Test metadata yang ada (`room-metadata.test.ts`) tetap lulus (R2.11).
@@ -261,12 +262,15 @@ Berkas `web/e2e/catalog.spec.ts`, `web/e2e/room-detail.spec.ts`, dan `web/e2e/ma
 
 - Katalog:
   - berisi: urutan kelompok, kartu memuat semua fakta, label simulasi, belum terkonfirmasi tanpa gaya tersedia (CP1, CP2);
+  - status terbaca tanpa warna: dengan `page.emulateMedia({ forcedColors: "active" })` dan dengan CSS warna dimatikan, setiap kartu tetap memuat teks label statusnya (C4);
+  - teks AC tepat sekali di setiap kartu, juga untuk dokumen lama yang menulis "AC" di fasilitas (`room-management` R11.9);
   - kosong: keterangan, alamat, dan "Tanya pengelola" tampil (R1.7);
   - gagal: server standalone dengan `FIRESTORE_EMULATOR_HOST` ke port tertutup (pola `standalone-process.ts`), dengan pesan gagal tanpa keterangan kosong (R1.8);
   - draf dan tidak aktif tidak tampil (R1.1);
   - isi kamar ada di HTML awal (`request.get`, tanpa JavaScript) (R7.6).
 - Detail:
   - nilai sama dengan dokumen emulator (CP7);
+  - teks AC tepat sekali (`room-management` R11.9);
   - semua foto dalam urutan;
   - foto gagal lewat `page.route` yang membatalkan `/foto/**`;
   - tanpa foto;
@@ -310,20 +314,20 @@ Berkas `web/e2e/catalog.spec.ts`, `web/e2e/room-detail.spec.ts`, dan `web/e2e/ma
 
 ### Ditetapkan pemilik repo, 22 November 2026
 
-Jawaban atas requirements dan jawaban lanjutan, lihat `requirements.md` bagian "Jawaban pemilik repo".
+Jawaban atas requirements dan jawaban lanjutan, lihat `requirements.md` bagian "Jawaban pemilik repo". Jawaban atas design ada di bagian akhir berkas ini.
 
 ### Rincian turunan
 
-Semua menunggu konfirmasi pemilik repo.
+C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 
 | No | Hal | Rincian |
 | --- | --- | --- |
 | C1 | Tempat bagian spec lain | Ditandai komentar di `page.tsx` katalog, tanpa elemen kosong. |
 | C2 | Pemuatan foto katalog | `loading="lazy"` kecuali tiga kartu pertama. |
 | C3 | Fasilitas di kartu | Paling banyak empat, lalu "dan {n} lainnya"; halaman detail menampilkan semuanya. |
-| C4 | Gaya status | Hijau untuk tersedia, abu-abu tua untuk terisi, kuning pucat bergaris putus untuk belum terkonfirmasi. |
+| C4 | Gaya status | Hijau untuk tersedia, abu-abu tua untuk terisi, kuning pucat bergaris putus untuk belum terkonfirmasi. Tambahan pemilik repo: status tidak hanya dibedakan dengan warna; setiap status selalu ditulis sebagai teks juga. |
 | C5 | Metadata saat Firestore tidak terjangkau | Judul situs dengan `noindex`, bukan halaman error. |
-| C6 | Nomor WhatsApp | Hanya angka yang dipakai; tanpa angka berarti kosong; awalan tidak diubah. |
+| C6 | Nomor WhatsApp | Hanya angka yang dipakai; tanpa angka berarti kosong; awalan tidak diubah. Awalan 62 diperiksa di `gcp-deployment`. |
 | C7 | Keterangan nomor kosong | "Kontak WhatsApp pengelola belum tersedia." di katalog dan detail. |
 | C8 | Bentuk QR Code | SVG, koreksi kesalahan M, zona tepi 4 modul, tampil 192 × 192 px sebagai data URI. |
 | C9 | QR Code per request | Dibuat setiap request, tanpa cache. |
@@ -338,7 +342,7 @@ Dikerjakan di task spec ini:
 
 ### Dependensi baru
 
-`qrcode-generator` 2.0.4, MENUNGGU PERSETUJUAN (bagian "QR Code").
+`qrcode-generator` 2.0.4, disetujui pemilik repo 22 November 2026 (bagian "QR Code"). Dipasang di task tersendiri.
 
 ## Risks and Open Verification
 
@@ -347,9 +351,13 @@ Dikerjakan di task spec ini:
 - **Ukuran QR Code** untuk URL Cloud Run yang panjang: 192 px **[belum terverifikasi]** terbaca kamera HP dari layar dan cetakan; diperiksa manusia (R4.8).
 - **`sendBeacon` saat halaman berpindah** ke aplikasi WhatsApp di HP **[belum terverifikasi]** sampai ke server; sudah terbukti di Chromium desktop (task 42 spec 1), di HP diperiksa saat demo. Bila hilang, hanya hitungan yang berkurang.
 
-## Pertanyaan untuk pemilik repo
+## Jawaban pemilik repo atas design (22 November 2026)
 
-1. Setuju dependensi `qrcode-generator` 2.0.4 untuk QR Code?
-2. C5: saat Firestore tidak terjangkau, setuju halaman detail memakai judul situs dengan `noindex`, bukan metadata kamar?
-3. C6: setuju nomor WhatsApp hanya dibersihkan menjadi angka, tanpa mengubah awalan 0 menjadi 62, dan formatnya diperiksa di `gcp-deployment`?
-4. C10: setuju keterangan "Peta dimuat dari OpenStreetMap." di samping tombol, dan ukuran peta 240 px?
+Nomor mengikuti pertanyaan yang diajukan bersama draf design ini. Design disetujui.
+
+1. `qrcode-generator` 2.0.4 disetujui (MIT, tanpa dependensi).
+2. C5: setuju.
+3. C6: setuju. Daftar bawaan `gcp-deployment` ditambah: `WHATSAPP_NUMBER` harus berawalan 62 (format wa.me).
+4. C10: setuju.
+
+Rincian turunan C1 sampai C10 diterima, dengan tambahan C4: status tidak hanya dibedakan dengan warna; setiap status selalu ditulis sebagai teks juga.

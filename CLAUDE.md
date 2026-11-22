@@ -75,6 +75,10 @@ Aturan tambahan:
 - Jangan mengubah working tree selama `npm run test:all` untuk sebuah commit
   masih berjalan. Catatan dan draf ditulis di scratchpad dulu, lalu dipindah
   setelah run selesai. (Atas izin pemilik repo, 22 November 2026.)
+- Setiap run test (`npm test`, `npm run test:emulator`, `npm run test:all`,
+  `npm run test:e2e`, `pytest`) menyimpan output lengkapnya ke berkas log di
+  scratchpad. Bila ada kegagalan, laporkan nama test yang gagal dari log itu.
+  (Atas izin pemilik repo, 22 November 2026.)
 - `docs/STATUS.md` paling banyak sekitar 80 baris, dengan bagian ringkasan,
   stack, status spec, langkah berikutnya, keputusan terbuka, dan "Belum siap".
   Setiap sesi hanya memperbarui bagian yang berubah, bukan menambah bagian

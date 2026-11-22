@@ -1,6 +1,6 @@
 # Requirements — room-management
 
-> **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah kriteria 2.2, 2.3, 3.6, 4.2, 4.4, 6.4 sampai 6.6, 7.1, 7.3, 7.7, 8.7, 9.5, dan 10.4, dan menambah kriteria 1.10, 2.12, 3.7, 4.7, 4.8, 5.7, 7.9, 7.10, serta Requirement 11. Design ditulis sesudahnya; tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah kriteria 2.2, 2.3, 3.6, 4.2, 4.4, 6.4 sampai 6.6, 7.1, 7.3, 7.7, 8.7, 9.5, dan 10.4, dan menambah kriteria 1.10, 2.12, 3.7, 4.7, 4.8, 5.7, 7.9, 7.10, serta Requirement 11. Design disetujui pada tanggal yang sama; jawaban atas design mengubah 11.1 dan menambah 11.9 (AC). Tasks ada di `tasks.md`.
 >
 > **Pemilik spec:** Fawwaz; data kamar Bondan (`CLAUDE.md` bagian 3).
 >
@@ -239,7 +239,7 @@ Kondisi lulus dari Project Plan: baris "Katalog dan detail kamar" (bagian B: inf
 
 Acceptance criteria:
 
-- **11.1** THE form kamar SHALL menampilkan daftar fasilitas baku sebagai kotak centang dan isian "Fasilitas lainnya" untuk fasilitas di luar daftar. Isi daftar baku **[asumsi]**; dikonfirmasi UMKM lewat Bondan.
+- **11.1** THE form kamar SHALL menampilkan daftar fasilitas baku sebagai kotak centang dan isian "Fasilitas lainnya" untuk fasilitas di luar daftar. Isi daftar baku **[asumsi]**; dikonfirmasi UMKM lewat Bondan. Daftar itu memuat kotak "AC", karena 4 kamar ber-AC (`CLAUDE.md` bagian 1), yang nilainya disimpan di field `hasAc` (11.9). Ditetapkan pemilik repo, 22 November 2026, dalam jawaban atas design.
 - **11.2** THE kotak centang fasilitas SHALL mulai tidak tercentang pada form tambah, tanpa nilai bawaan.
 - **11.3** WHEN form kamar disimpan, THE repository SHALL menyimpan fasilitas baku sebagai kunci dari daftar baku dan fasilitas lainnya sebagai daftar teks terpisah. IF ada kunci di luar daftar baku, kunci ganda, teks lainnya yang kosong, atau teks lainnya yang melewati batas, THEN THE repository SHALL menolak dengan `VALIDATION_ERROR` dan pesan per kolom. Bentuk penyimpanan dan batasnya ditetapkan di design.
 - **11.4** THE halaman publik, pratinjau tautan, dan data yang dikirim ke `kost-ml` SHALL tetap menerima fasilitas sebagai daftar teks: label fasilitas baku, lalu fasilitas lainnya. Bentuk publik `facilities` dan kontrak `docs/api-contract.md` 4.4 tidak berubah.
@@ -247,6 +247,7 @@ Acceptance criteria:
 - **11.6** THE dokumen kamar yang sudah ada SHALL diperbarui ke bentuk baru lewat skrip migrasi di `web/scripts`, yang mencetak tujuan dan rencana perubahan per kamar, meminta konfirmasi sebelum menulis, aman dijalankan ulang, dan menolak proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS` terisi (`project-foundation` 10.12). Skrip diuji di emulator.
 - **11.7** **[nyata]** THE skrip migrasi SHALL dijalankan ke proyek sungguhan hanya di spec `gcp-deployment`, dengan persetujuan pemilik repo (`CLAUDE.md` bagian 12). Spec ini tidak menjalankannya.
 - **11.8** WHILE sebuah dokumen kamar belum dimigrasi, THE halaman publik SHALL tetap menampilkan fasilitasnya sebagai teks, tanpa error. **[turunan]**
+- **11.9** THE kotak "AC" di daftar fasilitas baku SHALL menyimpan nilainya di field `hasAc` yang sudah ada, dan SHALL tidak menambah kunci AC ke `facilities`. THE halaman publik dan data yang dikirim ke `kost-ml` SHALL tidak pernah memuat AC dua kali (sekali dari `hasAc` dan sekali dari daftar fasilitas), termasuk untuk dokumen lama yang menulis "AC" di fasilitas, dan THE test SHALL membuktikannya. Ditetapkan pemilik repo, 22 November 2026, dalam jawaban atas design; cara menangani teks "AC" di data lama **[turunan]** (design K11).
 
 ## Kriteria [layar] `project-foundation` yang dipenuhi spec ini
 
@@ -283,13 +284,13 @@ Acceptance criteria:
 | 8 | B "Pengelolaan data dan foto kamar" | 11.7, 12.4, 17.1, 18.3 |
 | 9 | B "Login dan logout pengelola"; E risiko hosting | 8.5, 8.9, 8.19, 9.10 sampai 9.12 |
 | 10 | B "Aplikasi web online"; F "Serving model dan aplikasi online" | 14.9, 14.10, 21.8 |
-| 11 | B "Katalog dan detail kamar"; F "Pengelolaan data dan foto" | 6.12, 6.19, 7.2, 10.12 |
+| 11 | B "Katalog dan detail kamar"; F "Pengelolaan data dan foto" | 6.12, 6.19, 7.2, 10.12; kontrak 4.4 (`has_ac`, 11.9) |
 
 ## Asumsi
 
 - **[asumsi]** Hanya satu pengelola yang mengubah data pada satu waktu (3.6).
 - **[asumsi]** Pengelola mengunggah foto dari galeri atau kamera HP lewat pemilih berkas browser.
-- **[asumsi]** Isi daftar fasilitas baku diusulkan di design dan dikonfirmasi UMKM lewat Bondan (11.1).
+- **[asumsi]** Isi daftar fasilitas baku diusulkan di design, dipakai sebagai daftar awal ditambah AC (jawaban pemilik repo atas design, 22 November 2026), dan dikonfirmasi UMKM lewat Bondan (11.1).
 - **[asumsi]** Batas 8 foto per kamar cukup untuk UMKM (7.7).
 
 ## Jawaban pemilik repo (22 November 2026)

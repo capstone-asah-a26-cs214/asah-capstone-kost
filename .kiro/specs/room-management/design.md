@@ -1,12 +1,12 @@
 # Design — room-management
 
-> **Status:** draf, ditulis 22 November 2026, menunggu persetujuan pemilik repo. Requirements disetujui pemilik repo pada tanggal yang sama. Tasks belum dibuat.
+> **Status:** ditulis 22 November 2026 dan disetujui pemilik repo pada tanggal yang sama, dengan jawaban di bagian akhir. Requirements disetujui pemilik repo pada tanggal yang sama. Tasks ada di `tasks.md`.
 >
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
 >
-> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **K1**, **K2**, dan seterusnya, di tabel "Rincian turunan"; awalan K membedakannya dari T1 sampai T66 di spec `project-foundation` dan A1 sampai A9 di spec `admin-auth`. Semuanya menunggu konfirmasi pemilik repo.
+> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **K1**, **K2**, dan seterusnya, di tabel "Rincian turunan"; awalan K membedakannya dari T1 sampai T66 di spec `project-foundation` dan A1 sampai A10 di spec `admin-auth`. K1 sampai K10 diterima pemilik repo, 22 November 2026; K11 menunggu konfirmasi.
 > - **[asumsi]** dan **[belum terverifikasi]**: seperti di `requirements.md` spec ini.
 > - **PERUBAHAN BENTUK DOKUMEN**: menandai perubahan pada dokumen `rooms/{code}` yang sudah berisi data di proyek sungguhan.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1; "Rn.m" menunjuk kriteria `requirements.md` spec ini.
@@ -88,7 +88,7 @@ Kepala panel dengan tautan "Kamar" datang dari spec `admin-auth` (A3 di sana), y
 | --- | --- | --- |
 | `room-list.tsx` | server | Baris: foto sampul (`thumb.webp` lewat `/foto`, dengan sesi), kode, tipe, nama, harga (`formatMonthlyPrice`) atau "Harga belum diisi", status dan tanggal WIB, draf atau terverifikasi, aktif atau tidak aktif, dan label "Data simulasi" (R1.2, R1.3, R1.10). Status belum terkonfirmasi memakai gaya netral, berbeda dari tersedia (R1.4, R4.5). |
 | `room-form.tsx` | klien | Satu komponen untuk tambah dan ubah. Validasi di browser dengan `roomCreateSchema` atau `roomUpdateSchema` yang sama dengan repository (R2.4). Pesan per kolom dari `details` hasil aksi (R2.5). Status `idle`, `saving`, `saved`, `failed`; tombol nonaktif selama `saving` (R2.10). |
-| `facility-fields.tsx` | klien | Kotak centang daftar baku, mulai tidak tercentang pada form tambah (R11.1, R11.2), dan daftar "Fasilitas lainnya" dengan tombol tambah dan hapus baris. |
+| `facility-fields.tsx` | klien | Kotak centang daftar baku, mulai tidak tercentang pada form tambah (R11.1, R11.2), dan daftar "Fasilitas lainnya" dengan tombol tambah dan hapus baris. Kotak "AC" tampil di kelompok yang sama, tetapi terikat ke field `hasAc`, bukan ke `facilities` (R11.9). Karena `hasAc` wajib tanpa nilai bawaan (`project-foundation` 6.12), AC berupa pilihan "Ada AC" atau "Tanpa AC" yang mulai belum dipilih, bukan satu kotak centang yang tidak tercentang berarti "tanpa AC" (R2.3). |
 | `source-note.tsx` | server | Sumber data dan sumber status sebagai teks: "Pengelola", "Wawancara tim", atau "Simulasi" (R3.7, R4.4). Form tambah menuliskan "Sumber data dan sumber status: pengelola" (R2.12). |
 | `simulated-badge.tsx` | server | Label "Data simulasi" dan "Status hunian simulasi" dengan teks, bukan hanya warna (R1.10, R5.6, R5.7). Teksnya dari `lib/room-format.ts`, sama dengan halaman publik (R1.3). |
 | `status-control.tsx` | klien | Tiga pilihan Tersedia, Terisi, Belum terkonfirmasi, status berlaku, dan "Diperbarui {tanggal WIB}" (R4.1 sampai R4.3, R4.6). |
@@ -207,7 +207,11 @@ Halaman kamar minimal di spec 1 sudah memakai teks yang sama secara langsung (``
   | `fan` | Kipas angin |
   | `wifi` | Wi-Fi |
 
-  AC tetap field `hasAc` dan tidak masuk daftar. Menambah kunci kelak tidak butuh migrasi; mengganti label cukup mengubah konstanta; menghapus kunci butuh migrasi.
+  Daftar ini dipakai sebagai daftar awal **[asumsi]**, ditambah AC (jawaban pemilik repo atas design). AC tampil di form bersama daftar ini, tetapi disimpan di field `hasAc` yang sudah ada, bukan sebagai kunci di `FACILITY_OPTIONS`, supaya satu fakta tidak punya dua tempat (R11.9). Menambah kunci kelak tidak butuh migrasi; mengganti label cukup mengubah konstanta; menghapus kunci butuh migrasi.
+- **AC tidak pernah dua kali** (R11.9) **[turunan K11]**:
+  - `otherFacilities` menolak teks "AC" (tanpa membedakan huruf besar dan kecil, setelah dirapikan) dengan pesan "Gunakan pilihan AC, bukan fasilitas lainnya.";
+  - `toPublicFacilities` dan pembacaan dokumen lama membuang teks "AC" dari fasilitas, sehingga `facilities` publik tidak pernah memuat AC; halaman publik menampilkan AC hanya dari `hasAc`, dan `toMlRoom` mengirimnya hanya sebagai `has_ac`;
+  - `planFacilityMigration` membuang teks "AC". Bila dokumen itu `hasAc: false`, kamar itu dilewati dan dilaporkan sebagai konflik untuk diperiksa pengelola, tanpa mengubah `hasAc`.
 - `roomCreateSchema`, `roomUpdateSchema`, dan `roomStateSchema` di `lib/schemas/room.ts` memakai `facilities: z.array(z.enum(FACILITY_KEYS))` dengan pemeriksaan duplikat dan `otherFacilities`. `ROOM_CONTENT_FIELDS` ikut memuat `otherFacilities`, sehingga `updateRoom` memeriksa keduanya dalam transaksi (R11.3).
 
 **Bentuk publik** (`PublicRoom`): `facilities` tetap `string[]`, kini disusun `toPublicFacilities(facilities, otherFacilities)` (baru, murni, di `lib/schemas/facilities.ts`): label kunci dalam urutan daftar baku, lalu `otherFacilities` dalam urutan tersimpan (R11.4). Akibatnya:
@@ -242,7 +246,7 @@ Skrip `web/scripts/migrate-facilities.ts`, perintah `npm run migrate-facilities`
 5. Menulis lewat `updateRoom(code, { facilities, otherFacilities })`, yang memvalidasi keadaan akhir dalam transaksi. Field lain, status, dan waktunya tidak berubah, kecuali `updatedAt`.
 6. Mencetak jumlah kamar yang diubah, dilewati, dan gagal.
 
-Pemetaan (`planFacilityMigration`, murni, diuji unit): setiap teks dirapikan; teks yang sama dengan label baku tanpa membedakan huruf besar dan kecil menjadi kuncinya; teks lain masuk `otherFacilities` dalam urutan asli; duplikat dibuang. Untuk CONTOH-01 hasilnya `facilities: ["bed", "wardrobe", "desk"]` dan `otherFacilities: []`. Bila isi daftar baku berubah setelah konfirmasi UMKM, pemetaan mengikuti daftar yang berlaku.
+Pemetaan (`planFacilityMigration`, murni, diuji unit): setiap teks dirapikan; teks yang sama dengan label baku tanpa membedakan huruf besar dan kecil menjadi kuncinya; teks "AC" dibuang dengan aturan K11; teks lain masuk `otherFacilities` dalam urutan asli; duplikat dibuang. Untuk CONTOH-01 hasilnya `facilities: ["bed", "wardrobe", "desk"]` dan `otherFacilities: []`. Bila isi daftar baku berubah setelah konfirmasi UMKM, pemetaan mengikuti daftar yang berlaku.
 
 Di repo, `data/simulated/sample-room.json` dan `seed-sample-room.ts` diubah ke bentuk baru di task yang sama, tetap berlabel data simulasi.
 
@@ -261,7 +265,7 @@ Tidak ada field baru selain `otherFacilities`. Aturan sumber, aktifkan kembali, 
 | KP3 | **Aktifkan kembali aman diulang.** Memanggil `reactivateRoom` dua kali sama dengan memanggilnya sekali, dan memanggilnya untuk kamar aktif tidak mengubah dokumen. |
 | KP4 | **Urutan foto.** Setiap urutan yang tersimpan adalah permutasi dari ID foto yang ada; tidak ada entri yang hilang atau bertambah lewat aksi urut. |
 | KP5 | **Foto terhapus tidak tersaji.** Setelah `deletePhotoAction` berhasil, `/foto/{code}/{photoId}/...` menjawab 404 untuk semua orang, walaupun objeknya masih tersisa. |
-| KP6 | **Fasilitas publik.** Untuk setiap dokumen, baru atau lama, bentuk publik `facilities` berupa daftar teks tanpa kunci mentah dari daftar baku. |
+| KP6 | **Fasilitas publik.** Untuk setiap dokumen, baru atau lama, bentuk publik `facilities` berupa daftar teks tanpa kunci mentah dari daftar baku dan tanpa "AC", sehingga AC hanya datang dari `hasAc` di halaman publik dan di data ke `kost-ml`. |
 | KP7 | **Migrasi.** Menjalankan pemetaan dua kali memberi hasil yang sama dengan sekali, dan setiap teks lama muncul tepat sekali di hasil, sebagai kunci atau sebagai fasilitas lainnya. |
 
 ## Error Handling
@@ -290,7 +294,8 @@ Rencana; belum ada yang dijalankan.
 **Vitest unit (`npm test`):**
 
 - Skema: fasilitas (kunci di luar daftar, duplikat, lainnya kosong, lebih dari 10), aksi tambah yang hanya menerima `manager`, aksi ubah tanpa sumber, aksi foto.
-- `changedFields`, `toPublicFacilities` (termasuk dokumen lama), `planFacilityMigration` (CONTOH-01, huruf besar dan kecil, duplikat, diulang dua kali), `photoAltText`.
+- `changedFields`, `toPublicFacilities` (termasuk dokumen lama), `planFacilityMigration` (CONTOH-01, huruf besar dan kecil, duplikat, teks "AC" dengan `hasAc` benar dan salah, diulang dua kali), `photoAltText`.
+- AC tidak dua kali (R11.9, KP6): `toPublicFacilities` tidak pernah mengembalikan "AC", termasuk untuk dokumen lama berisi "ac" atau " AC "; `otherFacilities` menolak "AC"; `toMlRoom` di `ml-client.test.ts` mengirim AC hanya sebagai `has_ac`. Tampilan publik diuji e2e di spec `public-catalog`: teks AC tepat sekali di kartu dan halaman detail.
 - `rooms-repository-guard.test.ts` dengan `KNOWN_EXPORTS` baru; larangan `FieldValue`, `set`, `delete`, `batch` tetap.
 - Test penjaga aksi panel (`panel-actions-guard.test.ts`): ekspor baru tercatat sebagai hasil `adminAction()` dan tidak mengalihkan.
 
@@ -323,11 +328,11 @@ Alur utama lengkap (R10.4) ditulis di spec `public-catalog`.
 
 ### Ditetapkan pemilik repo, 22 November 2026
 
-Jawaban atas requirements dan jawaban lanjutan, lihat `requirements.md` bagian "Jawaban pemilik repo".
+Jawaban atas requirements dan jawaban lanjutan, lihat `requirements.md` bagian "Jawaban pemilik repo". Jawaban atas design ada di bagian akhir berkas ini; jawaban tentang AC ditulis sebagai R11.1 dan R11.9.
 
 ### Rincian turunan
 
-Semua menunggu konfirmasi pemilik repo.
+K1 sampai K10 diterima pemilik repo, 22 November 2026. K11 menunggu konfirmasi.
 
 | No | Hal | Rincian |
 | --- | --- | --- |
@@ -341,6 +346,7 @@ Semua menunggu konfirmasi pemilik repo.
 | K8 | Batas fasilitas lainnya | Paling banyak 10 butir, masing-masing 1 sampai 50 karakter. |
 | K9 | Pembacaan dokumen lama | Teks yang bukan kunci dibaca sebagai fasilitas lainnya; `otherFacilities` yang tidak ada dibaca kosong. |
 | K10 | Skrip migrasi | `npm run migrate-facilities` dengan langkah di "Rencana migrasi". |
+| K11 | AC di daftar fasilitas | Pilihan "Ada AC" atau "Tanpa AC" di kelompok fasilitas, mulai belum dipilih, terikat ke `hasAc`. Teks "AC" ditolak di `otherFacilities`, dibuang dari fasilitas publik dan dari dokumen lama, dan dibuang saat migrasi; dokumen dengan teks "AC" dan `hasAc: false` dilewati sebagai konflik. Menunggu konfirmasi. |
 
 ### Perubahan pada `project-foundation`
 
@@ -348,7 +354,7 @@ Dikerjakan di task spec ini; `requirements.md` dan `design.md` spec 1 diubah leb
 
 - `design.md` "`rooms/{code}`": baris `facilities` dan baris baru `otherFacilities`, ditandai sebagai perubahan bentuk dokumen.
 - `design.md` "Bentuk publik kamar": `facilities` disusun dari dua field.
-- `design.md` "Penjaga data" dan T33: `setRoomStatus` menjadi transaksi dengan aturan sumber status.
+- `design.md` "Penjaga data" dan T33: `setRoomStatus` menjadi transaksi dengan aturan sumber status. Disetujui pemilik repo, 22 November 2026; catatannya sudah ada di kedua tempat itu, dan isinya diganti di task yang mengubah `setRoomStatus`.
 - `design.md` "Penjaga data": baris "Tidak ada migrasi skema" menunjuk skrip migrasi ini sebagai contoh pembaruan dokumen lama lewat skrip dengan persetujuan.
 - `tests/rooms-repository-guard.test.ts`: `KNOWN_EXPORTS`.
 - `data/simulated/sample-room.json`, `scripts/seed-sample-room.ts`, dan test-nya ke bentuk fasilitas baru.
@@ -366,10 +372,14 @@ Tidak ada.
 - **Jendela sebelum migrasi:** CONTOH-01 tidak bisa diubah lewat `updateRoom` sampai skrip dijalankan. Karena CONTOH-01 adalah kamar simulasi untuk uji, dampaknya kecil.
 - **Objek foto yatim** setelah hapus objek gagal: tidak tersaji, tetapi memakai ruang bucket sampai dibersihkan.
 
-## Pertanyaan untuk pemilik repo
+## Jawaban pemilik repo atas design (22 November 2026)
 
-1. Isi daftar fasilitas baku (tabel di "Data Models"): usulan ini dibawa ke UMKM lewat Bondan. Apakah boleh dipakai sebagai daftar awal sampai ada konfirmasi?
-2. K8: cukupkah 10 butir "Fasilitas lainnya"?
-3. K5: kualitas JPEG 0,85 untuk hasil pengecilan di browser?
-4. K2: setuju `setRoomStatus` berubah dari satu `update()` menjadi transaksi, supaya aturan sumber status bisa membaca dokumen lebih dulu?
-5. Rencana migrasi: setuju urutannya (image baru di-deploy, lalu skrip dijalankan di `gcp-deployment` dengan persetujuan), dan bahwa CONTOH-01 tidak bisa diubah lewat form di antara keduanya?
+Nomor mengikuti pertanyaan yang diajukan bersama draf design ini. Design disetujui.
+
+1. Daftar fasilitas baku dipakai sebagai daftar awal **[asumsi]**, ditambah AC, karena 4 kamar ber-AC (`CLAUDE.md` bagian 1). Isi akhirnya dikonfirmasi UMKM lewat Bondan. Jawaban lanjutan: AC tampil di daftar tetapi disimpan di `hasAc`, dan di halaman publik serta data ke `kost-ml` AC tidak pernah muncul dua kali, dengan test untuk itu (R11.9, K11).
+2. K8: 10 butir cukup.
+3. K5: kualitas 0,85.
+4. K2: `setRoomStatus` menjadi transaksi; perubahan T33 dicatat di spec 1.
+5. Urutan migrasi disetujui: image baru di-deploy dulu, lalu skrip dijalankan di `gcp-deployment` dengan persetujuan pemilik repo. CONTOH-01 tidak bisa diubah lewat form di antaranya.
+
+Rincian turunan K1 sampai K10 diterima.

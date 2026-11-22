@@ -1,12 +1,12 @@
 # Design — admin-auth
 
-> **Status:** draf, ditulis 22 November 2026, menunggu persetujuan pemilik repo. Requirements disetujui pemilik repo pada tanggal yang sama. Tasks belum dibuat.
+> **Status:** ditulis 22 November 2026 dan disetujui pemilik repo pada tanggal yang sama, dengan jawaban di bagian akhir. Requirements disetujui pemilik repo pada tanggal yang sama. Tasks ada di `tasks.md`.
 >
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
 >
-> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **A1**, **A2**, dan seterusnya, di tabel "Rincian turunan"; awalan A membedakannya dari T1 sampai T66 di spec `project-foundation`. Semuanya menunggu konfirmasi pemilik repo.
+> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **A1**, **A2**, dan seterusnya, di tabel "Rincian turunan"; awalan A membedakannya dari T1 sampai T66 di spec `project-foundation`. A1 sampai A9 diterima pemilik repo, 22 November 2026; A10 menunggu konfirmasi.
 > - **[asumsi]** dan **[belum terverifikasi]**: seperti di `requirements.md` spec ini.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1; "Rn.m" menunjuk kriteria `requirements.md` spec ini.
 >
@@ -56,6 +56,7 @@ Aturan batas:
 
 - Email dan kata sandi hanya dikirim dari browser ke Firebase Authentication (R2.11). `kost-web` hanya menerima ID token.
 - `web/lib/firebase-client.ts` hanya diimpor `web/components/sign-in/login-form.tsx`. Aturan lint spec 1 (1.8) di `web/eslint.config.mjs` sudah mengizinkan tepat pola `components/**/login-form.tsx`, jadi aturan itu tidak diubah.
+- SDK Firebase browser hanya dimuat di `/pengelola/masuk`, tidak di halaman publik dan tidak di halaman panel (R1.9; syarat pemilik repo untuk A4). Test hasil build di "Testing Strategy" membuktikannya **[turunan A10]**.
 - Halaman masuk tidak membaca Firestore atau Cloud Storage (R1.2). Satu-satunya panggilan server adalah `getSession()`.
 
 ## Components and Interfaces
@@ -180,7 +181,7 @@ Yang disimpan di browser: tidak ada. Status login Firebase hanya di memori halam
 | AP1 | **Kata sandi.** Untuk setiap kiriman form masuk, kata sandi tidak pernah ada di request ke `kost-web`: tidak di body, URL, header, maupun log. |
 | AP2 | **Pesan yang sama.** Untuk email tidak terdaftar dan kata sandi salah, pesan di layar identik, dan untuk lupa kata sandi pesan berhasil identik untuk email terdaftar dan tidak terdaftar. |
 | AP3 | **Tanpa jejak di browser.** Setelah masuk selesai, berhasil maupun gagal, `localStorage`, `sessionStorage`, dan IndexedDB halaman tidak memuat token atau data akun Firebase. |
-| AP4 | **Nilai Firebase web.** `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN` hanya ada di jawaban `/pengelola/masuk` dan aset yang dimuatnya. |
+| AP4 | **Nilai dan SDK Firebase web.** `FIREBASE_WEB_API_KEY` dan `FIREBASE_AUTH_DOMAIN` hanya ada di jawaban `/pengelola/masuk` dan aset yang dimuatnya, dan setiap chunk JS hasil build yang memuat SDK Firebase Authentication hanya dimuat halaman itu. |
 | AP5 | **Tanpa pendaftaran.** Tidak ada kode aplikasi yang memanggil fungsi Firebase pembuat akun. |
 
 ## Error Handling
@@ -235,6 +236,10 @@ Berkas `web/e2e/sign-in.spec.ts`. Akun dibuat dengan Admin SDK di emulator, berd
 - Keluar dari halaman panel, lalu Kembali dan buka ulang `/pengelola`: tiba di halaman masuk, tanpa data panel (R4.1 sampai R4.4).
 - Keluar gagal: belum bisa dibuat tanpa mengubah kode aksi. Diuji lewat test komponen dengan aksi tiruan bila memungkinkan; bila tidak, dicatat "lulus sebagian" (R4.5).
 - Nilai Firebase web: kedua nilai uji dicari di HTML dan semua aset JS yang dimuat `/`, `/kamar/{code}`, dan `/pengelola` (harus tidak ada), lalu di `/pengelola/masuk` (harus ada) (R1.3, AP4).
+- SDK Firebase di hasil build, berkas `web/e2e/firebase-bundle.spec.ts`, berjalan di `npm run test:e2e` sesudah `next build` (R1.9, AP4) **[turunan A10]**:
+  1. memindai semua `.next/static/**/*.js` untuk penanda SDK Firebase Authentication. String penandanya dipilih dan dibuktikan saat task, misalnya host `identitytoolkit.googleapis.com`. Test gagal bila tidak ada satu pun chunk berpenanda, supaya tidak lulus karena penandanya salah;
+  2. membuka `/`, `/kamar/{code}`, halaman tidak ditemukan, serta `/pengelola` dan `/pengelola/kamar` dengan sesi, lalu mencatat semua aset JS yang dimuat, dari tag `<script>` di HTML dan dari `page.on("response")`. Tidak satu pun boleh berupa chunk berpenanda;
+  3. membuka `/pengelola/masuk`, yang harus memuat minimal satu chunk berpenanda.
 - Halaman panel tanpa sesi di 360 px tiba di halaman masuk (R5.3).
 - Lebar 360 px tanpa gulir mendatar di halaman masuk, form lupa kata sandi, dan kepala panel (R6.1).
 
@@ -246,21 +251,24 @@ Berkas `web/e2e/sign-in.spec.ts`. Akun dibuat dengan Admin SDK di emulator, berd
 
 Jawaban atas requirements, lihat `requirements.md` bagian "Jawaban pemilik repo": pengalihan bila sudah bersesi, template email bahasa Indonesia di `gcp-deployment`, satu akun pengelola **[asumsi]**, tombol tampilkan kata sandi, dan letak test alur utama di `public-catalog`.
 
+Jawaban atas design ada di bagian "Jawaban pemilik repo atas design" di akhir berkas ini. Syarat pemilik repo untuk A4 ditulis sebagai R1.9.
+
 ### Rincian turunan
 
-Semua menunggu konfirmasi pemilik repo.
+A1 sampai A9 diterima pemilik repo, 22 November 2026. A10 menunggu konfirmasi.
 
 | No | Hal | Rincian |
 | --- | --- | --- |
 | A1 | Alamat emulator Auth untuk browser | `getSignInClientConfig()` memberi `authEmulatorUrl` hanya bila `FIREBASE_AUTH_EMULATOR_HOST` terpasang. Nilai itu sampai ke HTML halaman masuk di lokal dan test. Di Cloud Run variabel itu ditolak saat mulai, jadi tidak pernah terkirim. |
 | A2 | Form tanpa JavaScript | Kolom dan tombol `disabled` sampai hidrasi; `<form>` tanpa `action` dan `method`; keterangan `<noscript>`. Mencegah browser tanpa JavaScript mengirim email dan kata sandi ke `kost-web` sebagai query GET. |
 | A3 | Kepala panel di layout | `PanelHeader` dengan tautan "Kamar" dan tombol "Keluar" di `(panel)/layout.tsx`, tanpa data pengelola. Ikut tampil di halaman gagal sesi. |
-| A4 | `firebase` sebagai dependensi runtime | Paket `firebase` (^13.4.0, terpasang 13.4.0) dipindah dari `devDependencies` ke `dependencies`, karena kini dipakai kode halaman. Versinya tidak berubah dan tidak ada paket baru. Build image tetap memasang semua dependensi lewat `npm ci`, jadi pemindahan ini soal kejelasan, bukan syarat build. |
+| A4 | `firebase` sebagai dependensi runtime | Paket `firebase` (^13.4.0, terpasang 13.4.0) dipindah dari `devDependencies` ke `dependencies`, karena kini dipakai kode halaman. Versinya tidak berubah dan tidak ada paket baru. Build image tetap memasang semua dependensi lewat `npm ci`, jadi pemindahan ini soal kejelasan, bukan syarat build. Disetujui dengan syarat: SDK-nya hanya dimuat di `/pengelola/masuk` (R1.9, A10). |
 | A5 | Inisialisasi Firebase di browser | Malas, di dalam fungsi; app bernama `kost-admin-auth`; `initializeAuth` dengan `inMemoryPersistence`. |
 | A6 | Susunan kata pesan | Tabel di bagian "Pesan". |
 | A7 | Isian setelah gagal | Email dipertahankan, kata sandi dikosongkan. |
 | A8 | Letak form lupa kata sandi | Di halaman `/pengelola/masuk`, dibuka dengan tombol, tanpa route baru. |
 | A9 | Daftar fungsi pembuat akun | Daftar nama di bagian "Tanpa pendaftaran". |
+| A10 | Test SDK Firebase di hasil build | `web/e2e/firebase-bundle.spec.ts`: chunk berpenanda SDK Firebase Authentication dicari di `.next/static`, minimal satu harus ada, tidak satu pun dimuat halaman publik atau halaman panel, dan minimal satu dimuat `/pengelola/masuk`. String penanda dibuktikan saat task. Menunggu konfirmasi. |
 
 ### Perubahan pada `project-foundation`
 
@@ -279,8 +287,12 @@ Tidak ada.
 - Perilaku `inMemoryPersistence` terhadap IndexedDB di Chromium Playwright **[belum terverifikasi]**; dibuktikan oleh test AP3.
 - Kode error `auth/too-many-requests` sulit dipicu di emulator. Pemetaannya diuji unit saja.
 
-## Pertanyaan untuk pemilik repo
+## Jawaban pemilik repo atas design (22 November 2026)
 
-1. A1: apakah alamat emulator Auth boleh dikirim ke HTML halaman masuk saat `FIREBASE_AUTH_EMULATOR_HOST` terpasang? Tanpa itu, test e2e masuk tidak bisa memakai emulator.
-2. A4: setuju `firebase` dipindah ke `dependencies` dengan versi yang sama?
-3. A3: setuju kepala panel dengan tombol "Keluar" juga tampil di halaman gagal "Sesi belum bisa diperiksa"?
+Nomor mengikuti pertanyaan yang diajukan bersama draf design ini. Design disetujui.
+
+1. A1: setuju. Alamat emulator Auth dikirim ke HTML halaman masuk hanya saat `FIREBASE_AUTH_EMULATOR_HOST` terpasang.
+2. A4: setuju, dengan syarat SDK Firebase browser hanya dimuat di `/pengelola/masuk` dan tidak ada di bundle halaman publik, dibuktikan test yang memeriksa hasil build (R1.9, A10).
+3. A3: setuju.
+
+Rincian turunan A1 sampai A9 diterima.

@@ -1,6 +1,6 @@
 # Requirements — admin-auth
 
-> **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Design ditulis sesudahnya; tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Design disetujui pada tanggal yang sama; kriteria 1.9 ditambahkan dari jawaban atas design. Tasks ada di `tasks.md`.
 >
 > **Pemilik spec:** Fawwaz (`CLAUDE.md` bagian 3).
 >
@@ -78,6 +78,7 @@ Acceptance criteria:
 - **1.6** WHILE permintaan membawa sesi pengelola yang sah, WHEN `/pengelola/masuk` diminta tanpa parameter `keluar`, THE `kost-web` SHALL mengalihkan ke `/pengelola`. Ditetapkan pemilik repo, 22 November 2026 (Jawaban 1).
 - **1.7** IF sesi tidak bisa diperiksa saat `/pengelola/masuk` diminta, THEN THE halaman SHALL tetap menampilkan form masuk dan SHALL tidak menghapus cookie. **[turunan]**
 - **1.8** IF JavaScript tidak berjalan di browser, THEN THE halaman masuk SHALL menampilkan keterangan bahwa masuk membutuhkan JavaScript, dan SHALL tidak mengirim email atau kata sandi ke `kost-web`. **[turunan]**
+- **1.9** THE SDK Firebase Authentication untuk browser SHALL hanya dimuat di `/pengelola/masuk`. IF halaman publik atau halaman panel memuat chunk JS hasil build yang berisi SDK itu, THEN THE test yang memeriksa hasil build SHALL gagal. Ditetapkan pemilik repo, 22 November 2026, sebagai syarat persetujuan design A4; cara test-nya di design (A10).
 
 ## Requirement 2 — Masuk dengan email dan kata sandi
 
@@ -184,7 +185,7 @@ Acceptance criteria:
 
 | Requirement | Baris Project Plan | `project-foundation` |
 | --- | --- | --- |
-| 1 | B "Login dan logout pengelola"; F "Login, logout dan hak akses" | 1.8, 2.8, 8.18 |
+| 1 | B "Login dan logout pengelola"; F "Login, logout dan hak akses" | 1.8, 2.8, 8.18; 1.9 dari jawaban pemilik repo atas design |
 | 2 | B "Login dan logout pengelola"; F "Login, logout dan hak akses" | 8.1 sampai 8.4, 8.12, 8.13, 8.16, 2.11 |
 | 3 | B "Login dan logout pengelola" | 10.2, 10.9, 10.11 |
 | 4 | B "Login dan logout pengelola"; F "Login, logout dan hak akses" | 8.6, 8.7, 8.17, 8.18, 8.19 |
