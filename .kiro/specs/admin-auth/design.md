@@ -6,7 +6,7 @@
 >
 > **Penanda:**
 >
-> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **A1**, **A2**, dan seterusnya, di tabel "Rincian turunan"; awalan A membedakannya dari T1 sampai T66 di spec `project-foundation`. A1 sampai A9 diterima pemilik repo, 22 November 2026; A10 menunggu konfirmasi.
+> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **A1**, **A2**, dan seterusnya, di tabel "Rincian turunan"; awalan A membedakannya dari T1 sampai T66 di spec `project-foundation`. A1 sampai A10 diterima pemilik repo, 22 November 2026 (A10 menyusul pada hari yang sama).
 > - **[asumsi]** dan **[belum terverifikasi]**: seperti di `requirements.md` spec ini.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1; "Rn.m" menunjuk kriteria `requirements.md` spec ini.
 >
@@ -255,7 +255,7 @@ Jawaban atas design ada di bagian "Jawaban pemilik repo atas design" di akhir be
 
 ### Rincian turunan
 
-A1 sampai A9 diterima pemilik repo, 22 November 2026. A10 menunggu konfirmasi.
+A1 sampai A10 diterima pemilik repo, 22 November 2026; A10 diterima sesudah design disetujui.
 
 | No | Hal | Rincian |
 | --- | --- | --- |
@@ -268,7 +268,7 @@ A1 sampai A9 diterima pemilik repo, 22 November 2026. A10 menunggu konfirmasi.
 | A7 | Isian setelah gagal | Email dipertahankan, kata sandi dikosongkan. |
 | A8 | Letak form lupa kata sandi | Di halaman `/pengelola/masuk`, dibuka dengan tombol, tanpa route baru. |
 | A9 | Daftar fungsi pembuat akun | Daftar nama di bagian "Tanpa pendaftaran". |
-| A10 | Test SDK Firebase di hasil build | `web/e2e/firebase-bundle.spec.ts`: chunk berpenanda SDK Firebase Authentication dicari di `.next/static`, minimal satu harus ada, tidak satu pun dimuat halaman publik atau halaman panel, dan minimal satu dimuat `/pengelola/masuk`. String penanda dibuktikan saat task. Menunggu konfirmasi. |
+| A10 | Test SDK Firebase di hasil build | `web/e2e/firebase-bundle.spec.ts`: chunk berpenanda SDK Firebase Authentication dicari di `.next/static`, minimal satu harus ada, tidak satu pun dimuat halaman publik atau halaman panel, dan minimal satu dimuat `/pengelola/masuk`. String penanda dibuktikan saat task. Diterima pemilik repo, 22 November 2026. |
 
 ### Perubahan pada `project-foundation`
 

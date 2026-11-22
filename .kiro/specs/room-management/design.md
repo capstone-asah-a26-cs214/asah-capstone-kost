@@ -6,7 +6,7 @@
 >
 > **Penanda:**
 >
-> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **K1**, **K2**, dan seterusnya, di tabel "Rincian turunan"; awalan K membedakannya dari T1 sampai T66 di spec `project-foundation` dan A1 sampai A10 di spec `admin-auth`. K1 sampai K10 diterima pemilik repo, 22 November 2026; K11 menunggu konfirmasi.
+> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **K1**, **K2**, dan seterusnya, di tabel "Rincian turunan"; awalan K membedakannya dari T1 sampai T66 di spec `project-foundation` dan A1 sampai A10 di spec `admin-auth`. K1 sampai K11 diterima pemilik repo, 22 November 2026 (K11 menyusul pada hari yang sama).
 > - **[asumsi]** dan **[belum terverifikasi]**: seperti di `requirements.md` spec ini.
 > - **PERUBAHAN BENTUK DOKUMEN**: menandai perubahan pada dokumen `rooms/{code}` yang sudah berisi data di proyek sungguhan.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1; "Rn.m" menunjuk kriteria `requirements.md` spec ini.
@@ -332,7 +332,7 @@ Jawaban atas requirements dan jawaban lanjutan, lihat `requirements.md` bagian "
 
 ### Rincian turunan
 
-K1 sampai K10 diterima pemilik repo, 22 November 2026. K11 menunggu konfirmasi.
+K1 sampai K11 diterima pemilik repo, 22 November 2026; K11 diterima sesudah design disetujui.
 
 | No | Hal | Rincian |
 | --- | --- | --- |
@@ -346,7 +346,7 @@ K1 sampai K10 diterima pemilik repo, 22 November 2026. K11 menunggu konfirmasi.
 | K8 | Batas fasilitas lainnya | Paling banyak 10 butir, masing-masing 1 sampai 50 karakter. |
 | K9 | Pembacaan dokumen lama | Teks yang bukan kunci dibaca sebagai fasilitas lainnya; `otherFacilities` yang tidak ada dibaca kosong. |
 | K10 | Skrip migrasi | `npm run migrate-facilities` dengan langkah di "Rencana migrasi". |
-| K11 | AC di daftar fasilitas | Pilihan "Ada AC" atau "Tanpa AC" di kelompok fasilitas, mulai belum dipilih, terikat ke `hasAc`. Teks "AC" ditolak di `otherFacilities`, dibuang dari fasilitas publik dan dari dokumen lama, dan dibuang saat migrasi; dokumen dengan teks "AC" dan `hasAc: false` dilewati sebagai konflik. Menunggu konfirmasi. |
+| K11 | AC di daftar fasilitas | Pilihan "Ada AC" atau "Tanpa AC" di kelompok fasilitas, mulai belum dipilih, terikat ke `hasAc`. Teks "AC" ditolak di `otherFacilities`, dibuang dari fasilitas publik dan dari dokumen lama, dan dibuang saat migrasi; dokumen dengan teks "AC" dan `hasAc: false` dilewati sebagai konflik. Diterima pemilik repo, 22 November 2026. |
 
 ### Perubahan pada `project-foundation`
 

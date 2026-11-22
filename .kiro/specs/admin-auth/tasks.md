@@ -1,6 +1,6 @@
 # Tasks — admin-auth
 
-> **Status:** ditulis 22 November 2026 dari `requirements.md` dan `design.md` di folder ini, yang disetujui pemilik repo pada tanggal yang sama. Menunggu persetujuan pemilik repo sebelum implementasi. Kotak centang tiap task menunjukkan keadaan terakhir.
+> **Status:** ditulis 22 November 2026 dari `requirements.md` dan `design.md` di folder ini, yang disetujui pemilik repo pada tanggal yang sama. Daftar task ini juga disetujui pemilik repo pada 22 November 2026, dan implementasi dimulai. Kotak centang tiap task menunjukkan keadaan terakhir.
 >
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m" menunjuk kriteria spec 1. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec").
 
@@ -23,7 +23,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
 - Nomor di baris `Requirements:` merujuk kriteria di `requirements.md` spec ini.
 - Kriteria yang dirujuk sebuah task harus punya test otomatis yang lulus, atau catatan pemeriksaan di `docs/testing/`, sebelum task dicentang (`project-foundation` 21.7).
 - Bila sebuah hal **[belum terverifikasi]** ternyata tidak berjalan seperti di design, task berhenti dan dilaporkan. Design diperbarui dulu, baru kode.
-- Angka dan nama bertanda **[turunan]** dipakai apa adanya dari `design.md`. A10 masih menunggu konfirmasi pemilik repo; bila diubah, `design.md` diperbarui dulu.
+- Angka dan nama bertanda **[turunan]** dipakai apa adanya dari `design.md`. A10 diterima pemilik repo, 22 November 2026; bila pemilik repo mengubah sebuah rincian, `design.md` diperbarui dulu.
 - Hasil uji dicatat di `docs/testing/admin-auth.md`, yang dibuat di task 1. Bila task mengubah rujukan di `docs/testing/project-foundation-bukti.md`, berkas itu diperbarui di commit yang sama.
 - Tidak ada perintah ke proyek Google Cloud sungguhan di spec ini. Kriteria **[nyata]** R3.8 dan R5.4 dibuktikan di spec `gcp-deployment`.
 
