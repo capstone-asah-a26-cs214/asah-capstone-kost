@@ -3194,6 +3194,7 @@ sebelum aturan ini.
 | 22 November 2026, 11.36 | T51, jenis `unexpected` | lulus | tidak | — |
 | 22 November 2026, 11.44 | 48 | lulus | tidak | — |
 | 22 November 2026, 11.54 | 49 | lulus | tidak | — |
+| 22 November 2026, 14.27 | 55 | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -4449,6 +4450,86 @@ Salinan di `scratchpad\trial-<huruf>\`; SHA-256 sebelum dan sesudah sama.
   diubah.
 - Dibawa ke tasks spec `gcp-deployment`: buktikan di Cloud Run bahwa uvicorn
   menjadi PID 1 dan berhenti rapi saat menerima SIGTERM (`design.md`, Risks).
+
+## Task 55 — Pemeriksaan statis lintas layanan (22 November 2026)
+
+PC, Windows 11, Node.js 24.11.1, npm 11.6.2, Python 3.12.10 di `ml/.venv`.
+Rincian: T60 di `design.md`. Permintaan pemilik repo: setiap pemeriksaan
+statis punya percobaan negatif yang membuktikan test memeriksa kode, bukan
+hanya membaca berkas yang kebetulan bersih (pelajaran dari (ck)).
+
+### Berkas
+
+- `web/tests/cross-service.test.ts` (21 test) dan
+  `web/tests/helpers/source-text.ts` (`stripComments`, `moduleSpecifiers`
+  lewat `ts.preProcessFile`, `joined`).
+- `ml/tests/test_boundaries.py` (13 test) dan `ml/tests/support/routes.py`
+  (`all_route_paths`).
+- `ml/tests/test_openapi.py`: test prediksi harga memakai `all_route_paths`.
+
+### Cara tiap pemeriksaan membuktikan dirinya
+
+- Daftar berkas yang dibaca ditegaskan tidak kosong dan memuat berkas yang
+  diketahui (misalnya `lib/server/rooms.ts`, `scripts/create-admin.ts`,
+  `ml/app/main.py`, `data/simulated/sample-room.json`).
+- Temuan positif yang diharapkan ditegaskan persis: keempat konstanta
+  koleksi dipakai dan didefinisikan sekali; pola akun cocok pada
+  `scripts/create-admin.ts`; kedua komentar yang menyebut `'use cache'`
+  ditemukan dan dibuang; `/health` ada di daftar route `ml`.
+- Pola diuji dengan contoh benar dan salah.
+- Nama yang dicari disusun dari potongan, supaya berkas test tidak cocok
+  dengan pemindaiannya sendiri.
+
+### Temuan: route di router yang di-include
+
+`app.routes` milik FastAPI 0.165.0 berisi `/openapi.json`, `/docs`,
+`/docs/oauth2-redirect`, `/redoc`, dan satu entri `_IncludedRouter` tanpa
+path; `/health` hanya terlihat lewat skema OpenAPI atau `original_router`.
+Test prediksi harga task 53 membaca `app.routes` dan skema OpenAPI, jadi
+route `include_in_schema=False` di router yang di-include tidak terlihat.
+Percobaan (di2-lama): versi test di HEAD (salinan sementara
+`tests/test_trial_old_openapi.py`, dihapus sesudahnya) tetap lulus dengan
+route tersembunyi `/predict-price` di `app/routers/health.py`. Dengan
+`all_route_paths`, yang juga menelusuri `original_router`, test yang sama
+gagal (di2).
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-<huruf>\`; SHA-256 sebelum dan sesudah sama.
+Berkas baru dihapus dan dipastikan tidak ada.
+
+| | Pemeriksaan | Pelanggaran yang ditanam | Hasil |
+| --- | --- | --- | --- |
+| (cy) | `web` 1.9 | impor `../../../ml/app/version` di `lib/server/site.ts` | 1 test gagal |
+| (cz) | `web` 1.10 | impor `@google/genai` di `lib/server/site.ts` | 1 test gagal |
+| (da) | `web` 1.10 | `@google/genai` di dependensi `web/package.json` | 1 test gagal |
+| (db) | 5.5 | `getDb().collection("visitors")` di `lib/server/whatsapp-clicks.ts` | 1 test gagal |
+| (dc) | 10.8 | `setCustomUserClaims` di `app/pengelola/(panel)/actions.ts` | 1 test gagal |
+| (dd) | `web` 15.11 | `fetch` ke `graph.facebook.com` di `app/api/whatsapp-clicks/route.ts` | 1 test gagal |
+| (de) | 17.4 | `"use cache"` di `readRoomDocs` (`lib/server/rooms.ts`) | 1 test gagal |
+| (df) | `ml` 1.9 | `"../web/package.json"` di `app/version.py` | 1 test gagal |
+| (dg) | 1.11 | `from google.cloud import firestore` di fungsi baru `app/routers/health.py` | 1 test gagal |
+| (dh) | 14.11 | `request.headers.get("X-Service-Token")` di `app/routers/health.py` | 1 test gagal |
+| (di) | `ml` 15.11 | route `/whatsapp/send` dengan `include_in_schema=False` di router `health` | 1 test gagal |
+| (di2) | 19.7 | route `/predict-price` dengan `include_in_schema=False` di router `health` | 1 test gagal (`test_openapi.py`) |
+| (dj) | 19.7 | berkas baru `data/clean/uji.csv` berisi nama sumber itu | 1 test gagal |
+
+Percobaan pertama (de) tidak dijalankan: teks penggantinya memakai akhir
+baris LF, sedangkan working copy `rooms.ts` CRLF, sehingga skrip percobaan
+berhenti sebelum mengubah berkas. Diulang tanpa akhir baris di teks itu.
+
+Catatan cara kerja: satu baris tabel T60 ditambahkan ke `design.md` lewat
+skrip Python yang dikirim sebagai heredoc shell, bukan lewat Edit atau
+Write. Isinya sama; aturan `CLAUDE.md` bagian 2 dipatuhi lagi sesudahnya.
+
+### Hasil
+
+- `npm run test:all` (mulai 14.27): unit 625 test (34 berkas), emulator 496
+  test (31 berkas), kode keluar 0; tanpa crash worker.
+- `.venv\Scripts\python -m pytest` (mulai 14.31): 127 test lulus, satu
+  peringatan `httpx2`. Tidak ada proses `python.exe` atau `java.exe` yang
+  tertinggal.
+- `npx eslint` atas kedua berkas baru `web` dan `npx tsc --noEmit` bersih.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 

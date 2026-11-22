@@ -19,6 +19,7 @@ from app.application import create_app
 from app.export_openapi import DEFAULT_OUTPUT, build_export_app, render_openapi
 from app.schemas.health import HealthBody
 from tests.support.fakes import TEST_SETTINGS, FakeGemini
+from tests.support.routes import all_route_paths
 from tests.support.server import ML_ROOT, clean_env
 
 REPO_ROOT = ML_ROOT.parent
@@ -101,7 +102,9 @@ def test_no_price_prediction_endpoint_is_registered() -> None:
     # even before the file is exported again.
     words = ("price", "harga", "predict", "prediksi")
     app = build_export_app()
-    texts = [getattr(route, "path", "") for route in app.routes]
+    # all_route_paths also walks included routers, which FastAPI 0.165.0
+    # keeps as one entry in app.routes (found in task 55).
+    texts = all_route_paths(app)
     for document in (schema(), app.openapi()):
         for path, operations in document["paths"].items():
             texts.append(path)

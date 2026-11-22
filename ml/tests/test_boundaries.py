@@ -1,0 +1,293 @@
+"""Static checks of kost-ml across the two services (task 55; requirements
+1.9, 1.11, 14.11, 15.11, 19.7). kost-web's side is in
+web/tests/cross-service.test.ts.
+
+Each check reads the real source through its syntax tree (ast), asserts
+that what it reads is not empty and holds files known to be there, and is
+tried against made-up examples. Names a check looks for are built from
+pieces, so this file does not match its own scan. Each check also has a
+negative trial in docs/testing/project-foundation.md, task 55: a violation
+planted in a copy of a real source file makes it fail.
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+from pathlib import Path
+
+from app.application import create_app
+from tests.support.fakes import TEST_SETTINGS, FakeGemini
+from tests.support.routes import all_route_paths
+from tests.support.server import ML_ROOT
+
+REPO_ROOT = ML_ROOT.parent
+SOURCE_DIRS = ["app", "pipelines"]
+SKIPPED_DIRS = {".venv", "__pycache__", ".pytest_cache"}
+
+
+def source_files() -> list[Path]:
+    found: list[Path] = []
+    for directory in SOURCE_DIRS:
+        found.extend(sorted((ML_ROOT / directory).rglob("*.py")))
+    return [path for path in found if not SKIPPED_DIRS & set(path.parts)]
+
+
+def relative(path: Path) -> str:
+    return path.relative_to(ML_ROOT).as_posix()
+
+
+def tree_of(source: str) -> ast.Module:
+    return ast.parse(source)
+
+
+def imported_modules(tree: ast.AST) -> list[str]:
+    modules: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            modules.append(node.module)
+            modules.extend(f"{node.module}.{alias.name}" for alias in node.names)
+    return modules
+
+
+def docstring_nodes(tree: ast.AST) -> set[int]:
+    found: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            body = node.body
+            if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
+                found.add(id(body[0].value))
+    return found
+
+
+def string_constants(tree: ast.AST) -> list[str]:
+    """Every string in the code, docstrings left out."""
+    skip = docstring_nodes(tree)
+    return [
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in skip
+    ]
+
+
+def matches_module(module: str, forbidden: list[str]) -> bool:
+    return any(module == name or module.startswith(f"{name}.") for name in forbidden)
+
+
+def test_reads_the_known_source_files() -> None:
+    files = [relative(path) for path in source_files()]
+    assert len(files) > 10
+    for known in ["app/main.py", "app/application.py", "app/routers/health.py", "app/config.py"]:
+        assert known in files
+    assert not any(".venv" in name for name in files)
+
+
+# 1.9: ml does not import from web.
+
+def points_at_web(text: str) -> bool:
+    return text == "web" or text.startswith(("web/", "web\\")) or re.search(r"(^|[/\\])\.\.[/\\]web([/\\]|$)", text) is not None
+
+
+def test_recognises_references_to_web() -> None:
+    assert points_at_web("web")
+    assert points_at_web("web/package.json")
+    assert points_at_web("../web/lib")
+    assert not points_at_web("Versi layanan, sama dengan versi kost-web.")
+    tree = tree_of('"""Same as web/package.json."""\nimport web.lib\nPATH = Path("..") / "web"\n')
+    assert "web.lib" in imported_modules(tree)
+    assert sorted(string_constants(tree)) == ["..", "web"]
+
+
+def test_ml_does_not_import_or_read_web() -> None:
+    found = []
+    for path in source_files():
+        tree = tree_of(path.read_text(encoding="utf-8"))
+        if any(matches_module(module, ["web"]) for module in imported_modules(tree)):
+            found.append(f"{relative(path)}: import")
+        if any(points_at_web(text) for text in string_constants(tree)):
+            found.append(f"{relative(path)}: path")
+    assert found == []
+
+
+# 1.11: ml has no code that reads or writes Firestore or Cloud Storage.
+
+STORAGE_MODULES = [
+    "google.cloud." + "firestore",
+    "google.cloud." + "storage",
+    "firebase" + "_admin",
+    "gcs" + "fs",
+]
+STORAGE_HOSTS = re.compile("|".join(re.escape(host) for host in ["firestore" + ".googleapis.com", "storage" + ".googleapis.com"]), re.I)
+STORAGE_PACKAGES = {"google-cloud-" + "firestore", "google-cloud-" + "storage", "firebase" + "-admin", "gcs" + "fs"}
+
+
+def requirement_names(path: Path) -> set[str]:
+    names = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line and not line.startswith("-"):
+            names.add(re.split(r"[=<>!~;\[ ]", line, maxsplit=1)[0].lower().replace("_", "-"))
+    return names
+
+
+def test_recognises_storage_code() -> None:
+    tree = tree_of(f"from {STORAGE_MODULES[0].rsplit('.', 1)[0]} import {STORAGE_MODULES[0].rsplit('.', 1)[1]}\n")
+    assert any(matches_module(module, STORAGE_MODULES) for module in imported_modules(tree))
+    assert STORAGE_HOSTS.search("https://" + "firestore" + ".googleapis.com/v1")
+    assert not any(matches_module(module, STORAGE_MODULES) for module in ["google.cloud", "fastapi"])
+
+
+def test_ml_has_no_firestore_or_storage_code() -> None:
+    found = []
+    for path in source_files():
+        tree = tree_of(path.read_text(encoding="utf-8"))
+        if any(matches_module(module, STORAGE_MODULES) for module in imported_modules(tree)):
+            found.append(f"{relative(path)}: import")
+        if any(STORAGE_HOSTS.search(text) for text in string_constants(tree)):
+            found.append(f"{relative(path)}: host")
+    assert found == []
+
+
+def test_ml_requirements_have_no_firestore_or_storage_package() -> None:
+    names = requirement_names(ML_ROOT / "requirements.txt")
+    assert {"fastapi", "uvicorn", "pydantic"} <= names
+    assert names & STORAGE_PACKAGES == set()
+
+
+# 14.11: kost-ml checks no shared token and no service token header.
+
+TOKEN_WORDS = re.compile("|".join(["author" + "ization", "bear" + "er", "x-api" + "-key", "tok" + "en"]), re.I)
+SECRET_NAMES = re.compile("|".join(["TOK" + "EN", "SEC" + "RET", "API" + "_KEY", "PASS" + "WORD"]))
+
+
+# The one request header kost-ml reads: the media type of the body, which
+# decides between 400 and 422 (app/errors.py, T57).
+ALLOWED_HEADER_READS = {"content-type"}
+
+
+def header_reads(tree: ast.AST) -> list[str]:
+    """Request headers the code reads, other than the allowed ones.
+
+    A read is x.headers.get("name") or x.headers["name"]; any other use of
+    .headers, or a name that is not a literal, counts as a read of an unknown
+    header. Setting a response header (x.headers["name"] = ...) is not a read.
+    """
+    parents = {id(child): node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr == "headers":
+            parent = parents.get(id(node))
+            name: object = None
+            if isinstance(parent, ast.Attribute) and parent.attr == "get":
+                call = parents.get(id(parent))
+                if isinstance(call, ast.Call) and call.func is parent and call.args and isinstance(call.args[0], ast.Constant):
+                    name = call.args[0].value
+            elif isinstance(parent, ast.Subscript) and parent.value is node:
+                if isinstance(parent.ctx, ast.Store):
+                    continue
+                if isinstance(parent.slice, ast.Constant):
+                    name = parent.slice.value
+            if not (isinstance(name, str) and name.lower() in ALLOWED_HEADER_READS):
+                found.append(f"headers[{name if isinstance(name, str) else '?'}]")
+        if isinstance(node, ast.Call):
+            name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+            if name in {"Header", "APIKeyHeader", "HTTPBearer", "OAuth2PasswordBearer"}:
+                found.append(name)
+    for module in imported_modules(tree):
+        if matches_module(module, ["fastapi.security"]):
+            found.append(module)
+    return found
+
+
+def test_recognises_token_checks() -> None:
+    tree = tree_of('def f(request):\n    return request.headers.get("X-Service-' + 'Token") == "x"\n')
+    assert header_reads(tree) == ["headers[X-Service-" + "Token]"]
+    assert any(TOKEN_WORDS.search(text) for text in string_constants(tree))
+    assert header_reads(tree_of('def f(r):\n    return r.headers["author' + 'ization"]\n')) == ["headers[author" + "ization]"]
+    assert header_reads(tree_of("def f(r):\n    return dict(r.headers)\n")) == ["headers[?]"]
+    tree = tree_of("from fastapi import Header\ndef f(x: str = Header()):\n    return x\n")
+    assert header_reads(tree) == ["Header"]
+    assert header_reads(tree_of('def f(r):\n    return r.headers.get("content-type", "")\n')) == []
+    assert header_reads(tree_of('def f(response):\n    response.headers["Cache-Control"] = "no-store"\n')) == []
+
+
+def test_ml_reads_no_header_and_names_no_token() -> None:
+    found = []
+    for path in source_files():
+        tree = tree_of(path.read_text(encoding="utf-8"))
+        found.extend(f"{relative(path)}: {item}" for item in header_reads(tree))
+        found.extend(f"{relative(path)}: token word" for text in string_constants(tree) if TOKEN_WORDS.search(text))
+    assert found == []
+
+
+def env_names() -> list[str]:
+    names = re.findall(r"^([A-Z][A-Z0-9_]*)=", (ML_ROOT / ".env.example").read_text(encoding="utf-8"), re.M)
+    config = tree_of((ML_ROOT / "app" / "config.py").read_text(encoding="utf-8"))
+    names += [text for text in string_constants(config) if re.fullmatch(r"[A-Z][A-Z0-9_]+", text)]
+    return names
+
+
+def test_kost_ml_configuration_has_no_secret_name() -> None:
+    names = env_names()
+    assert "GEMINI_MODEL" in names
+    assert "GEMINI_TIMEOUT_SECONDS" in names
+    assert [name for name in names if SECRET_NAMES.search(name)] == []
+
+
+# 15.11: no endpoint sends a WhatsApp message.
+
+MESSAGING_HOSTS = re.compile(
+    "|".join(re.escape(host) for host in ["graph" + ".facebook.com", "graph" + ".whatsapp.com", "api" + ".whatsapp.com", "whatsapp" + ".net"]),
+    re.I,
+)
+
+
+def test_ml_names_no_messaging_host() -> None:
+    assert MESSAGING_HOSTS.search("https://" + "graph" + ".facebook.com/v20.0/1/messages")
+    found = [
+        relative(path)
+        for path in source_files()
+        if any(MESSAGING_HOSTS.search(text) for text in string_constants(tree_of(path.read_text(encoding="utf-8"))))
+    ]
+    assert found == []
+
+
+def test_ml_registers_no_whatsapp_route() -> None:
+    # The routes of the app itself, not of a file (lesson of trial (ck)).
+    paths = all_route_paths(create_app(TEST_SETTINGS, FakeGemini()))
+    assert "/health" in paths
+    pattern = re.compile(r"whats" + r"app|(^|/)wa(/|$)", re.I)
+    assert [path for path in paths if pattern.search(path)] == []
+
+
+# 19.7: data and ml hold no data from the listing site the team does not use.
+
+EXCLUDED_SOURCE = ("mami" + "kost").encode("ascii")
+
+
+def scanned_files() -> list[Path]:
+    found = []
+    for top in [REPO_ROOT / "data", ML_ROOT]:
+        for path in top.rglob("*"):
+            if path.is_file() and not SKIPPED_DIRS & set(path.relative_to(REPO_ROOT).parts):
+                found.append(path)
+    return sorted(found)
+
+
+def test_scans_the_known_data_files() -> None:
+    names = [path.relative_to(REPO_ROOT).as_posix() for path in scanned_files()]
+    assert "data/simulated/sample-room.json" in names
+    assert "data/data-dictionary.md" in names
+    assert "ml/app/main.py" in names
+    assert not any("/.venv/" in name for name in names)
+
+
+def test_data_and_ml_hold_nothing_from_the_excluded_source() -> None:
+    found = [
+        path.relative_to(REPO_ROOT).as_posix()
+        for path in scanned_files()
+        if EXCLUDED_SOURCE in path.name.lower().encode("utf-8") or EXCLUDED_SOURCE in path.read_bytes().lower()
+    ]
+    assert found == []

@@ -781,8 +781,15 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 
 ## I. Penutup
 
-- [ ] **55. Pemeriksaan statis lintas layanan**
+- [x] **55. Pemeriksaan statis lintas layanan**
   - Test yang memeriksa isi repo: `web` dan `ml` tidak saling mengimpor; tidak ada pemanggilan Gemini atau Vertex AI di luar `ml`; `ml` tidak memuat kode Firestore atau Cloud Storage; `kost-ml` tidak memeriksa token bersama; tidak ada endpoint yang mengirim pesan WhatsApp; tidak ada halaman, aksi, atau route yang membuat akun atau memasang claim `admin`; nama koleksi yang ditulis kode hanya empat koleksi di design; `'use cache'` tidak dipakai pada fungsi baca; `data` dan `ml` tidak memuat data Mamikost.
+  - Rincian: **[turunan]** T60 di `design.md`. Setiap pemeriksaan punya percobaan negatif yang menanam pelanggaran di salinan berkas kode sungguhan (pemilik repo, 22 November 2026, pelajaran dari (ck)).
+  - Hasil 22 November 2026 (PC, Windows 11, Node.js 24.11.1, Python 3.12.10 di `ml/.venv`):
+    - `web/tests/cross-service.test.ts` (21 test) dan `web/tests/helpers/source-text.ts`; `ml/tests/test_boundaries.py` (13 test) dan `ml/tests/support/routes.py`;
+    - temuan: FastAPI 0.165.0 menyimpan router yang di-include sebagai satu entri di `app.routes`, sehingga test prediksi harga task 53 tidak melihat route `include_in_schema=False` di router itu (dibuktikan dengan percobaan (di2) atas versi lama test); `test_openapi.py` kini memakai `all_route_paths`;
+    - percobaan negatif (cy) sampai (dj), ditambah (di2), gagal sesuai harapan;
+    - `npm run test:all` lulus (unit 625, emulator 496); pytest: 127 test lulus;
+    - catatan task 55 di `docs/testing/project-foundation.md`.
   - _Requirements: 1.9, 1.10, 1.11, 5.5, 5.6, 10.8, 14.11, 15.11, 17.4, 19.7_
 
 - [ ] **56. Uji hasil build standalone `kost-web` terhadap emulator**
