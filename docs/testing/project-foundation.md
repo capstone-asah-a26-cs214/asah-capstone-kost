@@ -3893,6 +3893,121 @@ SHA-256 sebelum dan sesudah sama.
 - `npx tsc --noEmit` dan `npx eslint .` bersih. Working tree tidak diubah
   selama kedua run.
 
+## Task 50 — Scaffold `ml` dan konfigurasi (22 November 2026)
+
+PC, Windows 11 Pro. `python --version` dari `ml/.venv`: Python 3.12.10
+(`py -3.12`; perintah `python` di PC adalah 3.14). pip 25.0.1 bawaan venv,
+tidak di-upgrade. Tidak ada berkas `web` yang berubah, jadi gerbangnya pytest
+di venv.
+
+### Lingkungan dan dependensi
+
+- `py -3.12 -m venv ml\.venv`, lalu
+  `ml\.venv\Scripts\python -m pip install -r ml\requirements-dev.txt`.
+- `git check-ignore -v ml/.venv/pyvenv.cfg`: `.gitignore:12:.venv/`, jadi
+  venv tidak dilacak. `.gitignore` ditambah `.pytest_cache/`.
+- Versi diambil dari indeks PyPI dengan `py -3.12 -m pip index versions`,
+  yang hanya menampilkan versi yang cocok dengan Python 3.12, dan paket
+  turunan dari `pip install --dry-run --report`. fastapi 0.165.0 butuh
+  Python minimal 3.11.
+- `ml/requirements.txt` (runtime, 14 paket): fastapi 0.165.0, uvicorn
+  0.54.0, pydantic 2.14.4; turunan annotated-doc 0.0.7, annotated-types
+  0.8.0, anyio 4.16.0, click 8.5.1, h11 0.16.0, idna 3.20, opentelemetry-api
+  1.45.2, pydantic_core 2.50.5, starlette 1.10.0, typing-inspection 0.4.5,
+  typing_extensions 4.16.0.
+- `ml/requirements-dev.txt` (`-r requirements.txt` ditambah 9 paket):
+  pytest 9.2.0, httpx 0.28.1; turunan certifi 2026.11.20, colorama 0.4.6
+  (hanya `sys_platform == "win32"`), httpcore 1.0.9, iniconfig 2.3.1,
+  packaging 26.3, pluggy 1.7.0, Pygments 2.21.0.
+- `opentelemetry-api` diwajibkan fastapi 0.165.0 (bukan extra). Paket itu
+  hanya antarmuka; SDK dan exporter OpenTelemetry tidak dipasang, jadi tidak
+  ada data yang dikirim ke mana pun.
+- `pip check`: "No broken requirements found." `pip freeze`: 23 paket,
+  sama persis dengan isi kedua berkas.
+
+### Berkas
+
+- `ml/app/config.py`: `load_settings(env)`, `Settings`, `ConfigError`.
+  `GEMINI_MODEL` wajib; `GEMINI_TIMEOUT_SECONDS` kosong berarti 10 detik,
+  nilai yang bukan angka lebih dari 0 dan paling besar 3600 ditolak. Pesan
+  hanya menyebut nama variabel.
+- `ml/app/services/gemini.py`: antarmuka `Gemini` buatan sendiri dan
+  `GeminiNotConnected`, yang selalu gagal dengan `GeminiUnavailable`.
+- `ml/app/application.py`: `create_app(settings, gemini)`; belum ada route.
+- `ml/app/main.py`: titik masuk uvicorn; environment dibaca saat modul
+  diimpor, dan bila tidak sah pesannya dicetak ke stderr lalu
+  `SystemExit(1)`.
+- `ml/.env.example` (lima nama tanpa nilai), `ml/pytest.ini`
+  (`testpaths = tests`, `pythonpath = .`), `ml/tests/` dengan `conftest.py`
+  (`FakeGemini`) dan `support/server.py` (uvicorn sungguhan dalam subprocess,
+  tanpa variabel `GOOGLE_*`, `GEMINI_*`, atau `CLOUDSDK_*`, dengan
+  `CLOUDSDK_CONFIG` ke folder kosong). `ml/app/.gitkeep` dihapus.
+
+### Test
+
+29 test:
+
+- `test_config.py` (17): variabel terbaca; opsional boleh kosong; bawaan
+  10 detik; `GEMINI_MODEL` tidak ada, kosong, atau spasi saja ditolak dengan
+  pesan yang tidak memuat nilai variabel lain; tujuh nilai timeout tidak
+  sah; dua masalah disebut bersama; nilai yang salah dan nama model tidak
+  muncul di pesan.
+- `test_startup.py` (5): `GEMINI_MODEL` tidak ada, kosong, atau spasi saja
+  membuat proses uvicorn keluar bukan nol dan output-nya menyebut
+  `GEMINI_MODEL` tanpa nilai penanda `GOOGLE_CLOUD_PROJECT`,
+  `GOOGLE_CLOUD_LOCATION`, `GEMINI_TIMEOUT_SECONDS`, dan `PORT`; dengan
+  `GEMINI_MODEL` saja dan tanpa kredensial Google, layanan mulai dan
+  `GET /openapi.json` 200 (route `/health` datang di task 51); port bawaan
+  uvicorn bukan 8080.
+- `test_requirements.py` (5): setiap baris `==`; berkas dev diawali
+  `-r requirements.txt` dan tidak mengulang paket runtime; alat test tidak
+  ada di berkas runtime; `colorama` hanya untuk Windows; tidak ada paket
+  Google, Vertex AI, scikit-learn, pandas, atau SDK dan exporter
+  OpenTelemetry.
+- `test_env_example.py` (2): nama variabel sama dengan tabel requirement 2
+  untuk `kost-ml`, tanpa nilai.
+
+### Bukti manual
+
+- Tanpa `GEMINI_MODEL`:
+  `.venv\Scripts\python -m uvicorn app.main:app --port 8765` mencetak
+  "Variabel wajib belum diisi: GEMINI_MODEL. Lihat ml/.env.example untuk
+  daftar variabel." dan keluar dengan kode 1.
+- Dengan `GEMINI_MODEL=local-test`:
+  `.venv\Scripts\python -m uvicorn app.main:app --reload` mencetak "Uvicorn
+  running on http://127.0.0.1:8000" dan "Started reloader process ... using
+  StatReload"; `GET /openapi.json` 200.
+- Dengan `GEMINI_MODEL` kosong dan `--reload`: proses server mencetak pesan
+  yang sama lalu berhenti, port 8000 menolak sambungan, tetapi proses induk
+  reloader tetap hidup. Kode keluar bukan nol hanya berlaku tanpa
+  `--reload`, yaitu cara layanan dijalankan di image.
+- Catatan cara uji: percobaan pertama menghentikan proses induk reloader
+  dengan `Stop-Process`, dan proses server dari run sebelumnya tertinggal di
+  port 8000 sehingga run berikutnya tampak menjawab 200. Proses itu
+  dihentikan, skrip diganti `taskkill /T`, dan kedua run diulang dengan hasil
+  di atas. Setelah setiap run pytest tidak ada proses `python.exe` yang
+  tertinggal.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-ml\`; dikembalikan setelah tiap percobaan;
+SHA-256 sebelum dan sesudah sama.
+
+| | Perubahan | Hasil |
+| --- | --- | --- |
+| (bv) | `config.py` tidak lagi mewajibkan `GEMINI_MODEL` | 8 test gagal: 3 test startup (proses tidak berhenti dan habis batas waktu) dan 5 test konfigurasi |
+| (bw) | pesan memuat nilai `GOOGLE_CLOUD_PROJECT` | 7 test gagal: 3 test startup dan 4 test konfigurasi |
+| (bx) | bawaan `GEMINI_TIMEOUT_SECONDS` 15 detik | 1 test gagal |
+| (by) | satu test sengaja dibuat salah | 1 test gagal; pytest keluar dengan kode 1 (21.3) |
+
+Setelah (bv), batas waktu subprocess di test startup diturunkan dari 60 ke
+30 detik, supaya test yang gagal tidak menunggu terlalu lama.
+
+### Hasil
+
+- `.venv\Scripts\python -m pytest` (mulai 12.24): 29 test lulus dalam 3,5
+  detik, kode keluar 0.
+
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 

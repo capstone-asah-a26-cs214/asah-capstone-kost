@@ -1,0 +1,16 @@
+# Local development and tests: the runtime packages plus the test tools.
+# Pinned the same way as requirements.txt. The container installs only
+# requirements.txt.
+
+-r requirements.txt
+
+pytest==9.2.0
+httpx==0.28.1  # used by the FastAPI TestClient
+
+certifi==2026.11.20  # httpx, httpcore
+colorama==0.4.6 ; sys_platform == "win32"  # pytest
+httpcore==1.0.9  # httpx
+iniconfig==2.3.1  # pytest
+packaging==26.3  # pytest
+pluggy==1.7.0  # pytest
+Pygments==2.21.0  # pytest

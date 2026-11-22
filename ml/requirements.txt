@@ -1,0 +1,20 @@
+# Runtime packages of kost-ml. Every package, including the ones pulled in by
+# another package, is pinned to an exact version taken from the PyPI index on
+# 22 November 2026 for Python 3.12. The comment names the package that needs it.
+# Test tools live in requirements-dev.txt.
+
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.14.4
+
+annotated-doc==0.0.7  # fastapi
+annotated-types==0.8.0  # pydantic
+anyio==4.16.0  # fastapi, starlette
+click==8.5.1  # uvicorn
+h11==0.16.0  # uvicorn
+idna==3.20  # anyio
+opentelemetry-api==1.45.2  # fastapi; interface only, no SDK or exporter
+pydantic_core==2.50.5  # pydantic
+starlette==1.10.0  # fastapi
+typing-inspection==0.4.5  # fastapi, pydantic
+typing_extensions==4.16.0  # fastapi, pydantic, anyio, starlette

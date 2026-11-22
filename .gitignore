@@ -13,6 +13,7 @@ __pycache__/
 venv/
 env/
 ENV/
+.pytest_cache/
 
 # Firebase CLI and emulator logs
 firebase-debug.log*

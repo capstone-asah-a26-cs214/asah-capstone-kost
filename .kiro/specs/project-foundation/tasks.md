@@ -715,10 +715,17 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 
 ## H. Dasar `kost-ml`
 
-- [ ] **50. Scaffold `ml` dan konfigurasi**
+- [x] **50. Scaffold `ml` dan konfigurasi**
   - Python 3.12, ditetapkan pemilik repo. Belum terpasang di laptop pada 17 November 2026; task ini tidak dimulai sebelum terpasang.
   - `ml/app` dengan FastAPI, `ml/requirements.txt`, `ml/.env.example`, `ml/tests` dengan pytest. Konfigurasi: `GEMINI_MODEL` wajib, dan proses berhenti dengan kode bukan nol serta pesan yang menyebut namanya bila kosong; `GEMINI_TIMEOUT_SECONDS` bawaan 10 detik **[turunan]**. Layanan tetap mulai tanpa kredensial Vertex AI.
   - Bukti: `uvicorn app.main:app --reload` mulai pada port selain 8080; `pytest` keluar bukan nol bila ada test yang gagal; test berjalan tanpa kredensial Google dengan Gemini tiruan.
+  - Rincian: **[turunan]** T55 di `design.md`. Venv `ml/.venv`; `ml/requirements.txt` (runtime) dan `ml/requirements-dev.txt` (test), semua paket dipin `==` (pemilik repo, 22 November 2026).
+  - Hasil 22 November 2026 (PC, Windows 11, Python 3.12.10 di `ml/.venv`):
+    - `pip check`: "No broken requirements found."; `pip freeze` sama dengan 23 paket di kedua berkas;
+    - `tests/test_config.py`, `test_startup.py`, `test_requirements.py`, `test_env_example.py`: 29 test lulus; test startup menjalankan uvicorn sungguhan tanpa variabel Google dan dengan konfigurasi gcloud kosong;
+    - `GEMINI_MODEL` kosong: kode keluar 1 dan pesan "Variabel wajib belum diisi: GEMINI_MODEL. Lihat ml/.env.example untuk daftar variabel."; `uvicorn app.main:app --reload` mulai di port 8000;
+    - percobaan negatif (bv) sampai (by) gagal sesuai harapan; (by) membuktikan pytest keluar dengan kode 1 bila sebuah test gagal;
+    - catatan task 50 di `docs/testing/project-foundation.md`.
   - _Requirements: 1.1, 2.1, 2.3, 2.4, 2.5, 14.16, 21.2, 21.3, 21.4_
 
 - [ ] **51. `GET /health` milik `kost-ml`**
