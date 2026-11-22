@@ -91,6 +91,7 @@ async function publicRoomWithPhoto(code: string): Promise<string> {
     roomType: "Standar",
     monthlyPrice: 700_000,
     facilities: [],
+    otherFacilities: [],
     houseLocation: "back",
     hasAc: false,
     statusSource: "manager",

@@ -1,5 +1,13 @@
 import { z } from "zod";
 import type { FieldError } from "./errors";
+import {
+  AC_IN_OTHER_FACILITIES_MESSAGE,
+  FACILITY_KEYS,
+  inStandardOrder,
+  isAirConditioningText,
+  OTHER_FACILITIES_MAX_COUNT,
+  OTHER_FACILITY_MAX_LENGTH,
+} from "./facilities";
 
 // The room schema shared by the admin form and the repository in
 // lib/server/rooms.ts (6.19). Field names and values follow design.md,
@@ -22,7 +30,6 @@ export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
 // [turunan] T19: limits that keep a room document small. Not from the UMKM.
 export const ROOM_CODE_MAX_LENGTH = 20;
 export const ROOM_TEXT_MAX_LENGTH = 50;
-export const FACILITIES_MAX_COUNT = 20;
 
 // Letters A-Z, digits, and hyphens, after trimming and upper-casing (6.2, 6.3).
 export const ROOM_CODE_PATTERN = /^[A-Z0-9-]+$/;
@@ -70,21 +77,39 @@ const monthlyPriceSchema = z
   .nonnegative("Harga per bulan tidak boleh negatif.")
   .nullable();
 
+// PERUBAHAN BENTUK DOKUMEN (room-management R11.3): keys of the standard
+// list, each once, stored in the order of the list. Air conditioning is
+// `hasAc`, not a key (R11.9).
+export const DUPLICATE_FACILITY_MESSAGE = "Setiap fasilitas baku hanya boleh dipilih sekali.";
+
 const facilitiesSchema = z
+  .array(z.enum(FACILITY_KEYS, { error: "Pilih fasilitas dari daftar fasilitas baku." }), {
+    error: typeError(
+      "Daftar fasilitas wajib dikirim. Kirim daftar kosong bila belum ada fasilitas.",
+      "Fasilitas harus berupa daftar pilihan dari daftar fasilitas baku.",
+    ),
+  })
+  .refine((keys) => new Set(keys).size === keys.length, DUPLICATE_FACILITY_MESSAGE)
+  .transform(inStandardOrder);
+
+// "Fasilitas lainnya": free text outside the standard list (K8), never "AC"
+// (K11).
+const otherFacilitiesSchema = z
   .array(
     z
-      .string({ error: "Setiap fasilitas harus berupa teks." })
+      .string({ error: "Setiap fasilitas lainnya harus berupa teks." })
       .trim()
-      .min(1, "Nama fasilitas tidak boleh kosong. Hapus baris yang kosong.")
-      .max(ROOM_TEXT_MAX_LENGTH, `Nama fasilitas paling panjang ${ROOM_TEXT_MAX_LENGTH} karakter.`),
+      .min(1, "Fasilitas lainnya tidak boleh kosong. Hapus baris yang kosong.")
+      .max(OTHER_FACILITY_MAX_LENGTH, `Fasilitas lainnya paling panjang ${OTHER_FACILITY_MAX_LENGTH} karakter.`)
+      .refine((text) => !isAirConditioningText(text), AC_IN_OTHER_FACILITIES_MESSAGE),
     {
       error: typeError(
-        "Daftar fasilitas wajib dikirim. Kirim daftar kosong bila belum ada fasilitas.",
-        "Fasilitas harus berupa daftar teks.",
+        "Daftar fasilitas lainnya wajib dikirim. Kirim daftar kosong bila tidak ada.",
+        "Fasilitas lainnya harus berupa daftar teks.",
       ),
     },
   )
-  .max(FACILITIES_MAX_COUNT, `Fasilitas paling banyak ${FACILITIES_MAX_COUNT} butir.`);
+  .max(OTHER_FACILITIES_MAX_COUNT, `Fasilitas lainnya paling banyak ${OTHER_FACILITIES_MAX_COUNT} butir.`);
 
 const houseLocationSchema = z.enum(HOUSE_LOCATIONS, {
   error: "Pilih letak kamar: rumah depan (front) atau rumah belakang (back).",
@@ -115,6 +140,7 @@ const contentShape = {
   roomType: roomTypeSchema,
   monthlyPrice: monthlyPriceSchema,
   facilities: facilitiesSchema,
+  otherFacilities: otherFacilitiesSchema,
   houseLocation: houseLocationSchema,
   hasAc: hasAcSchema,
   statusSource: statusSourceSchema,

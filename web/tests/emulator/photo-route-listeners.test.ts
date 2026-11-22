@@ -93,6 +93,7 @@ describe("serving a photo leaves no listener behind (task 60)", () => {
       roomType: "Standar",
       monthlyPrice: 700_000,
       facilities: [],
+      otherFacilities: [],
       houseLocation: "back",
       hasAc: false,
       statusSource: "manager",

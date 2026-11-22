@@ -26,7 +26,8 @@ async function addRoom(overrides: Record<string, unknown> = {}): Promise<string>
     code: "B-02",
     requestId: randomUUID(),
     roomType: "Standar",
-    facilities: ["Kasur"],
+    facilities: ["bed"],
+    otherFacilities: [],
     houseLocation: "back",
     hasAc: false,
     statusSource: "manager",
@@ -119,10 +120,11 @@ describe("time fields (6.14)", () => {
     const code = await addRoom();
     const before = await stored(code);
     await tick();
-    await updateRoom(code, { facilities: ["Kasur", "Meja"], hasAc: true });
+    await updateRoom(code, { facilities: ["desk", "bed"], otherFacilities: ["Rak buku"], hasAc: true });
 
     const after = await stored(code);
-    expect(after.facilities).toEqual(["Kasur", "Meja"]);
+    expect(after.facilities).toEqual(["bed", "desk"]);
+    expect(after.otherFacilities).toEqual(["Rak buku"]);
     expect(after.hasAc).toBe(true);
     expect(after.updatedAt).toBeInstanceOf(Timestamp);
     expect((after.updatedAt as Timestamp).toMillis()).toBeGreaterThan(

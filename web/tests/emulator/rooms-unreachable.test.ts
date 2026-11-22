@@ -86,6 +86,7 @@ const room = {
   roomType: "Standar",
   monthlyPrice: 750_000,
   facilities: [],
+  otherFacilities: [],
   houseLocation: "front",
   hasAc: true,
   statusSource: "manager",

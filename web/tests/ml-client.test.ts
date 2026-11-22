@@ -19,6 +19,7 @@ import {
   type MlSettings,
 } from "@/lib/server/ml-client";
 import type { PublicRoom } from "@/lib/server/rooms";
+import { isAirConditioningText, toPublicFacilities } from "@/lib/schemas/facilities";
 
 // Task 46: the ml-client module (requirement 14.4 to 14.8, 14.16) against a
 // stand-in kost-ml and a stand-in metadata server, both plain node:http
@@ -262,6 +263,21 @@ describe("a working kost-ml (14.7)", () => {
     const extra = { ...room("C-03"), createRequestId: "x", dataSource: "manager" } as PublicRoom;
     expect(Object.keys(toMlRoom(extra))).not.toContain("createRequestId");
     expect(Object.keys(toMlRoom(extra))).not.toContain("dataSource");
+  });
+
+  // room-management R11.9: AC reaches kost-ml only as has_ac, never also as a
+  // facility, for new documents and for old ones that wrote "AC" as text.
+  it.each([
+    ["a new document", ["bed", "desk"], ["Rak buku"]],
+    ["an old document with AC as text", ["Kasur", "AC", " ac "], undefined],
+    ["AC written as another facility", ["bed"], ["Ac"]],
+  ])("sends AC only as has_ac for %s", (_name, facilities, otherFacilities) => {
+    for (const hasAc of [true, false]) {
+      const sent = toMlRoom(room("D-04", { hasAc, facilities: toPublicFacilities(facilities, otherFacilities) }));
+      expect(sent.has_ac).toBe(hasAc);
+      expect(sent.facilities.filter((text) => isAirConditioningText(text))).toEqual([]);
+      expect(JSON.stringify(sent.facilities)).not.toMatch(/\bac\b/i);
+    }
   });
 
   it("sends only role and content of each history entry", async () => {

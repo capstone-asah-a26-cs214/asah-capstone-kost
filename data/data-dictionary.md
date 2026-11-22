@@ -22,7 +22,8 @@ Kolom:
 | `room.name` | teks atau null | Nama kamar; tidak diisi. |
 | `room.roomType` | teks | Tipe kamar: "Standar". Dipilih tim untuk uji **[asumsi, bukan fakta UMKM]**. |
 | `room.monthlyPrice` | bilangan bulat rupiah | 750000. Ditetapkan pemilik repo sebagai data simulasi, bukan tarif Kost Umik Susi. |
-| `room.facilities` | daftar teks | "Kasur", "Lemari", "Meja belajar". Dipilih tim untuk uji **[asumsi, bukan fakta UMKM]**. |
+| `room.facilities` | daftar kunci fasilitas baku | `bed`, `wardrobe`, `desk`, yang tampil sebagai "Kasur", "Lemari", "Meja belajar". Dipilih tim untuk uji **[asumsi, bukan fakta UMKM]**. Sejak 23 November 2026 berupa kunci dari daftar baku `web/lib/schemas/facilities.ts`, bukan teks bebas (spec `room-management`). |
+| `room.otherFacilities` | daftar teks | Kosong. Fasilitas di luar daftar baku, tanpa "AC" (AC ada di `room.hasAc`). |
 | `room.houseLocation` | `front` atau `back` | `front` (rumah depan). Dipilih tim untuk uji **[asumsi, bukan fakta UMKM]**. |
 | `room.hasAc` | boolean | `false`. Dipilih tim untuk uji **[asumsi, bukan fakta UMKM]**. |
 | `room.dataSource` | `simulated` | Sumber data kamar. Menjadi penanda "Data simulasi" di halaman dan pratinjau (7.5, 18.4). |

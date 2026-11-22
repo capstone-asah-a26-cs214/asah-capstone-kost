@@ -26,6 +26,7 @@ async function addRoom(code = "F-01"): Promise<string> {
     requestId: randomUUID(),
     roomType: "Standar",
     facilities: [],
+    otherFacilities: [],
     houseLocation: "front",
     hasAc: false,
     statusSource: "manager",

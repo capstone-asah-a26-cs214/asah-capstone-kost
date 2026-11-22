@@ -575,7 +575,8 @@ ID dokumen adalah kode kamar setelah dirapikan: spasi tepi dibuang dan huruf dij
 | `name` | string atau null | tidak | Nama kamar sebagai label opsional. |
 | `roomType` | string | ya | Tipe kamar. Boleh sama untuk beberapa kamar. |
 | `monthlyPrice` | bilangan bulat atau null | bersyarat | Rupiah per bulan, tidak negatif. Boleh kosong hanya selama draf. Tanpa nilai bawaan. |
-| `facilities` | array string | ya | Boleh kosong. |
+| `facilities` | array string | ya | Boleh kosong. **PERUBAHAN BENTUK DOKUMEN** (spec `room-management`, 23 November 2026): kunci dari daftar fasilitas baku `FACILITY_OPTIONS` di `web/lib/schemas/facilities.ts`, tanpa duplikat, disimpan dalam urutan daftar baku; AC tidak termasuk, karena disimpan di `hasAc`. Sebelumnya teks bebas, paling banyak 20 butir; dokumen lama tetap terbaca (`room-management` K9) sampai dimigrasi skrip `migrate-facilities`. |
+| `otherFacilities` | array string | ya, untuk dokumen bentuk baru | Boleh kosong. **PERUBAHAN BENTUK DOKUMEN** (spec `room-management`): isian "Fasilitas lainnya", paling banyak 10 butir, masing-masing 1 sampai 50 karakter setelah dirapikan, tanpa teks "AC" (`room-management` K8, K11). Tidak ada di dokumen lama, dan dibaca sebagai daftar kosong. |
 | `houseLocation` | string | ya | `front` atau `back`. |
 | `hasAc` | boolean | ya | Tanpa nilai bawaan, supaya tidak terisi tanpa disadari. |
 | `status` | string | ya | `available`, `occupied`, atau `unconfirmed`. Saat dibuat: `unconfirmed`. |
@@ -665,7 +666,7 @@ Firestore tidak punya batasan seperti SQL, dan Admin SDK melewati security rules
   - `deactivateRoom(code)` mengisi `isActive: false` dan `updatedAt`, dan dokumennya tetap ada;
   - kode tidak dikenal dijawab `NOT_FOUND` tanpa dokumen baru;
   - repository tidak punya operasi yang menghapus dokumen kamar atau mengubah kodenya. Test statis memeriksa `rooms.ts`: daftar ekspornya tetap, tanpa `delete`, `set`, `batch`, atau `bulkWriter`, dan setiap dokumen dirujuk lewat `roomRef()`.
-- Tidak ada migrasi skema. Bila bentuk dokumen berubah, perubahan itu dicatat di design dan dokumen lama diperbarui lewat skrip, dengan persetujuan.
+- Tidak ada migrasi skema. Bila bentuk dokumen berubah, perubahan itu dicatat di design dan dokumen lama diperbarui lewat skrip, dengan persetujuan. Contohnya fasilitas baku (spec `room-management`): skrip `npm run migrate-facilities` mengubah `facilities` lama menjadi kunci dan `otherFacilities`, diuji di emulator, dan dijalankan ke proyek sungguhan hanya di spec `gcp-deployment` dengan persetujuan pemilik repo (`room-management` R11.5 sampai R11.7, K10).
 
 ### Cara baca
 
@@ -685,7 +686,8 @@ Daftar izin **[turunan]**:
 | Field | Asal |
 | --- | --- |
 | `code` | ID dokumen. |
-| `name`, `roomType`, `monthlyPrice`, `facilities`, `houseLocation`, `hasAc` | Field dokumen dengan nama yang sama. |
+| `name`, `roomType`, `monthlyPrice`, `houseLocation`, `hasAc` | Field dokumen dengan nama yang sama. |
+| `facilities` | Daftar teks, disusun `toPublicFacilities(facilities, otherFacilities)` di `web/lib/schemas/facilities.ts` dari kedua field dokumen: label kunci baku dalam urutan daftar baku, lalu fasilitas lainnya dalam urutan tersimpan, tanpa teks "AC" (AC hanya dari `hasAc`). Dokumen lama dibaca juga: teks yang bukan kunci menjadi fasilitas lainnya (spec `room-management` R11.4, R11.8, R11.9, K9, K11; diubah 23 November 2026, sebelumnya field dokumen dengan nama yang sama). |
 | `status`, `statusUpdatedAt` | Field dokumen dengan nama yang sama. |
 | `photos` | Tiap entri hanya `id`, `altText`, `width`, dan `height`. |
 | `isDataSimulated` | Benar bila `dataSource` bernilai `simulated`. |
@@ -1010,7 +1012,7 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T16 | Sesi tidak bisa diperiksa | Di luar halaman, aksi, dan route pengelola: aksi tukar token gagal dengan `SERVICE_UNAVAILABLE`; route foto menjawab 404 untuk kamar yang bukan kamar publik; route klik tidak menghitung klik. Diterima pemilik repo, 20 November 2026 |
 | T17 | Uji nyata setelah kerangka | Isi irisan tipis di bagian "Uji nyata setelah kerangka"; kamar contoh dan fotonya ditulis lewat skrip di `web/scripts` yang memakai repository, `photos`, dan `storage`. Disetujui pemilik repo bersama `tasks.md`, 17 November 2026 |
 | T18 | Pratinjau menampilkan harga | Harga per bulan ditulis di awal deskripsi pratinjau, bukan di judul. Diterima pemilik repo, 17 November 2026 |
-| T19 | Skema kamar (task 10) | Huruf kode hanya A sampai Z; `roomType` dan `name` paling panjang 50 karakter; `facilities` paling banyak 20 butir, masing-masing 1 sampai 50 karakter; field tak dikenal ditolak; `name` kosong disimpan null; `monthlyPrice` yang tidak dikirim saat membuat kamar berarti belum diisi (null), bukan nilai bawaan; masalah pada masukan secara keseluruhan dilaporkan pada kolom `input` |
+| T19 | Skema kamar (task 10) | Huruf kode hanya A sampai Z; `roomType` dan `name` paling panjang 50 karakter; `facilities` paling banyak 20 butir, masing-masing 1 sampai 50 karakter (diganti kunci baku dan `otherFacilities` paling banyak 10 butir di spec `room-management`, 23 November 2026); field tak dikenal ditolak; `name` kosong disimpan null; `monthlyPrice` yang tidak dikirim saat membuat kamar berarti belum diisi (null), bukan nilai bawaan; masalah pada masukan secara keseluruhan dilaporkan pada kolom `input` |
 | T20 | Batas waktu Firestore | Baca 10 detik dan tulis 15 detik, termasuk transaksi. Angka ditetapkan pemilik repo pada 18 November 2026 dengan tanda [turunan]: belum diukur, disetel ulang setelah ada pengukuran di Cloud Run |
 | T21 | Batas waktu Cloud Storage | Baca 10 detik (membuka objek) dan tulis 30 detik (simpan dan hapus). Angka ditetapkan pemilik repo pada 18 November 2026 dengan tanda [turunan]: belum diukur, disetel ulang setelah ada pengukuran di Cloud Run |
 | T22 | Batas waktu Firebase Authentication | 10 detik untuk setiap panggilan di `createSession`, `getSession`, dan `destroySession`, lewat `withDeadline`. Bila tercapai, hasilnya `SERVICE_UNAVAILABLE`. Ditetapkan pemilik repo pada 19 November 2026 dengan tanda [turunan]: belum diukur |

@@ -31,7 +31,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
 
 ## A. Fasilitas baku dan migrasi
 
-- [ ] **1. Fasilitas baku: skema dan bentuk publik** **[mandiri]** **PERUBAHAN BENTUK DOKUMEN**
+- [x] **1. Fasilitas baku: skema dan bentuk publik** **[mandiri]** **PERUBAHAN BENTUK DOKUMEN**
+  - Selesai 23 November 2026. Supaya `test:all` lulus di commit ini, data contoh, `seedRoom`, fixture test, dan bentuk publik (`toPublicFacilities` di `rooms.ts`) sudah diubah di task ini; rinciannya di `docs/testing/room-management.md`.
   - Lebih dulu, `.kiro/specs/project-foundation/design.md`: baris `facilities` dan baris baru `otherFacilities` di "`rooms/{code}`", ditandai perubahan bentuk dokumen; baris `facilities` di "Bentuk publik kamar"; butir "Tidak ada migrasi skema" di "Penjaga data" menunjuk skrip task 3 (R11.5).
   - `web/lib/schemas/facilities.ts`: `FACILITY_OPTIONS` dengan isi daftar awal di design **[asumsi]**, tanpa kunci AC; `toPublicFacilities` dengan pembacaan dokumen lama (K9) dan pembuangan teks "AC" (K11).
   - `web/lib/schemas/room.ts`: `facilities` berupa kunci unik dari daftar baku, `otherFacilities` paling banyak 10 butir masing-masing 1 sampai 50 karakter yang menolak "AC" (K8, K11), di `roomCreateSchema`, `roomUpdateSchema`, dan `roomStateSchema`; `ROOM_CONTENT_FIELDS` memuat `otherFacilities`.

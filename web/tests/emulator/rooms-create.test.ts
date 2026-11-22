@@ -16,7 +16,8 @@ const baseRoom = {
   name: null,
   roomType: "Standar",
   monthlyPrice: 750_000,
-  facilities: ["Kasur", "Lemari"],
+  facilities: ["wardrobe", "bed"],
+  otherFacilities: [" Rak buku "],
   houseLocation: "back",
   hasAc: false,
   statusSource: "manager",
@@ -58,7 +59,10 @@ describe("normal save (6.1, 5.7)", () => {
       name: null,
       roomType: "Standar",
       monthlyPrice: 750_000,
-      facilities: ["Kasur", "Lemari"],
+      // Keys in the order of the standard list, other facilities trimmed
+      // (room-management R11.3).
+      facilities: ["bed", "wardrobe"],
+      otherFacilities: ["Rak buku"],
       houseLocation: "back",
       hasAc: false,
       statusSource: "manager",
@@ -227,6 +231,7 @@ describe("invalid data (6.19, 6.23)", () => {
       "facilities",
       "hasAc",
       "houseLocation",
+      "otherFacilities",
       "roomType",
       "statusSource",
     ]);

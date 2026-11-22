@@ -24,7 +24,8 @@ const validRoom = {
   name: "Kamar pojok",
   roomType: "Standar",
   monthlyPrice: 750_000,
-  facilities: ["Kasur", "Lemari"],
+  facilities: ["bed", "wardrobe"],
+  otherFacilities: [],
   houseLocation: "back",
   hasAc: false,
   statusSource: "manager",
@@ -112,7 +113,7 @@ describe("required fields (6.8)", () => {
   });
 
   it("gives one entry per missing field, each with its own message", () => {
-    const result = roomCreateSchema.safeParse({ code: "B-01", requestId: REQUEST_ID, facilities: [] });
+    const result = roomCreateSchema.safeParse({ code: "B-01", requestId: REQUEST_ID, facilities: [], otherFacilities: [] });
     const errors = errorsOf(result);
     expect(errors.map(({ field }) => field).sort()).toEqual([...required].sort());
     expect(new Set(errors.map(({ message }) => message)).size).toBe(required.length);
@@ -130,13 +131,12 @@ describe("required fields (6.8)", () => {
     expect(roomCreateSchema.safeParse({ ...validRoom, facilities: [] }).success).toBe(true);
   });
 
-  it("trims facilities and rejects empty ones", () => {
-    expect(
-      roomCreateSchema.parse({ ...validRoom, facilities: [" Kasur ", "Meja"] }).facilities,
-    ).toEqual(["Kasur", "Meja"]);
-    expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, facilities: ["Kasur", " "] }))).toEqual(
-      ["facilities.1"],
-    );
+  it("requires the list of other facilities, which may be empty (room-management R11.3)", () => {
+    const result = roomCreateSchema.safeParse(omit("otherFacilities"));
+    expect(errorsOf(result)).toEqual([
+      { field: "otherFacilities", message: "Daftar fasilitas lainnya wajib dikirim. Kirim daftar kosong bila tidak ada." },
+    ]);
+    expect(roomStateSchema.safeParse({ ...omit("otherFacilities"), verificationStatus: "draft" }).success).toBe(false);
   });
 
   it("rejects a non-object input as a whole", () => {
@@ -354,22 +354,90 @@ describe("unknown and fixed fields", () => {
 });
 
 describe("length limits [turunan] T19", () => {
-  it("limits roomType, name, and each facility to 50 characters", () => {
+  it("limits roomType, name, and each other facility to 50 characters", () => {
     const long = "x".repeat(51);
     expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, roomType: long }))).toEqual(["roomType"]);
     expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, name: long }))).toEqual(["name"]);
-    expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, facilities: [long] }))).toEqual([
-      "facilities.0",
+    expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, otherFacilities: [long] }))).toEqual([
+      "otherFacilities.0",
     ]);
     expect(roomCreateSchema.safeParse({ ...validRoom, roomType: "x".repeat(50) }).success).toBe(true);
+    expect(roomCreateSchema.safeParse({ ...validRoom, otherFacilities: ["x".repeat(50)] }).success).toBe(true);
+  });
+});
+
+// room-management R11.3, R11.9, K8, K11: standard keys and other facilities.
+describe("standard facilities and other facilities (room-management R11)", () => {
+  const withFacilities = (facilities: unknown, otherFacilities: unknown = []) =>
+    roomCreateSchema.safeParse({ ...validRoom, facilities, otherFacilities });
+
+  it("accepts every standard key, stored in the order of the list", () => {
+    const parsed = roomCreateSchema.parse({
+      ...validRoom,
+      facilities: ["wifi", "bed", "private_bathroom", "chair", "fan", "desk", "wardrobe"],
+    });
+    expect(parsed.facilities).toEqual(["bed", "wardrobe", "desk", "chair", "private_bathroom", "fan", "wifi"]);
+    expect(roomUpdateSchema.parse({ facilities: ["desk", "bed"] })).toEqual({ facilities: ["bed", "desk"] });
   });
 
-  it("limits facilities to 20 entries", () => {
-    const many = (count: number) => Array.from({ length: count }, (_, index) => `Fasilitas ${index}`);
-    expect(roomCreateSchema.safeParse({ ...validRoom, facilities: many(20) }).success).toBe(true);
-    expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, facilities: many(21) }))).toEqual([
-      "facilities",
+  it.each([["Kasur"], ["ac"], ["AC"], ["air_conditioning"], ["BED"], [" bed"], [""], [1]])(
+    "rejects %j, which is not a key of the list",
+    (value) => {
+      const result = withFacilities(["bed", value]);
+      expect(errorsOf(result)).toEqual([
+        { field: "facilities.1", message: "Pilih fasilitas dari daftar fasilitas baku." },
+      ]);
+    },
+  );
+
+  it("rejects a key chosen twice", () => {
+    expect(errorsOf(withFacilities(["bed", "desk", "bed"]))).toEqual([
+      { field: "facilities", message: "Setiap fasilitas baku hanya boleh dipilih sekali." },
     ]);
+  });
+
+  it("rejects facilities that are not a list", () => {
+    expect(fieldsOf(withFacilities("bed"))).toEqual(["facilities"]);
+    expect(fieldsOf(withFacilities(["bed"], "Rak buku"))).toEqual(["otherFacilities"]);
+  });
+
+  it("trims other facilities and rejects empty ones", () => {
+    expect(roomCreateSchema.parse({ ...validRoom, otherFacilities: [" Rak buku ", "Cermin"] }).otherFacilities).toEqual([
+      "Rak buku",
+      "Cermin",
+    ]);
+    expect(errorsOf(withFacilities([], ["Rak buku", "  "]))).toEqual([
+      { field: "otherFacilities.1", message: "Fasilitas lainnya tidak boleh kosong. Hapus baris yang kosong." },
+    ]);
+  });
+
+  it("allows 10 other facilities and rejects 11 (K8)", () => {
+    const many = (count: number) => Array.from({ length: count }, (_, index) => `Fasilitas ${index}`);
+    expect(withFacilities([], many(10)).success).toBe(true);
+    expect(errorsOf(withFacilities([], many(11)))).toEqual([
+      { field: "otherFacilities", message: "Fasilitas lainnya paling banyak 10 butir." },
+    ]);
+  });
+
+  it.each(["AC", "ac", " AC ", "Ac", "\tac\n"])("rejects %j as another facility (R11.9, K11)", (text) => {
+    expect(errorsOf(withFacilities([], ["Rak buku", text]))).toEqual([
+      { field: "otherFacilities.1", message: "Gunakan pilihan AC, bukan fasilitas lainnya." },
+    ]);
+  });
+
+  it("accepts other facilities that only contain the letters ac", () => {
+    expect(withFacilities([], ["Rak", "Jacket hanger", "AC portabel bersama"]).success).toBe(true);
+  });
+
+  it("checks the same rules in a change and in the stored state", () => {
+    expect(fieldsOf(roomUpdateSchema.safeParse({ otherFacilities: ["AC"] }))).toEqual(["otherFacilities.0"]);
+    expect(fieldsOf(roomUpdateSchema.safeParse({ facilities: ["Kasur"] }))).toEqual(["facilities.0"]);
+    // A document from before the change, with free text and without
+    // otherFacilities, does not pass: updateRoom refuses it until it is
+    // migrated (R11.8, design "Dampak ke data yang sudah ada").
+    const oldDocument = { ...validRoom, facilities: ["Kasur", "Lemari"], verificationStatus: "draft" } as Record<string, unknown>;
+    delete oldDocument.otherFacilities;
+    expect(fieldsOf(roomStateSchema.safeParse(oldDocument)).sort()).toEqual(["facilities.0", "facilities.1", "otherFacilities"]);
   });
 });
 

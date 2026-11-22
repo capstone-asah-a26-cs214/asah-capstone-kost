@@ -75,6 +75,7 @@ async function makeRoom(
     roomType: fields.roomType ?? "Standar",
     monthlyPrice: 700_000,
     facilities: [],
+    otherFacilities: [],
     houseLocation: "front",
     hasAc: false,
     statusSource: "manager",

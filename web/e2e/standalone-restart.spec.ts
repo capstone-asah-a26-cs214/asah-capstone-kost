@@ -118,7 +118,7 @@ test("the standalone build keeps sessions and data across a real restart (20.6, 
   const roomFields = {
     name: MARKERS.name,
     roomType: MARKERS.roomType,
-    facilities: [MARKERS.facility],
+    otherFacilities: [MARKERS.facility],
     monthlyPrice: price,
   };
   await seedRoom(DRAFT, { ...roomFields, verificationStatus: "draft" });

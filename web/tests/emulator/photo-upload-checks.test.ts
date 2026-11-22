@@ -122,6 +122,7 @@ async function addRoom(code: string, photoCount = 0) {
     roomType: "Standar",
     monthlyPrice: 700_000,
     facilities: [],
+    otherFacilities: [],
     houseLocation: "back",
     hasAc: false,
     statusSource: "manager",

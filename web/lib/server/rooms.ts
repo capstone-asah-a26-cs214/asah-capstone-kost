@@ -1,6 +1,7 @@
 import "server-only";
 
 import { toFieldErrors } from "@/lib/schemas/errors";
+import { toPublicFacilities } from "@/lib/schemas/facilities";
 import { MAX_PHOTOS_PER_ROOM, photoEntrySchema } from "@/lib/schemas/photo";
 import {
   type HouseLocation,
@@ -287,7 +288,10 @@ function toPublicRoom(code: string, data: RoomData): PublicRoom {
     name: (data.name as string | null | undefined) ?? null,
     roomType: data.roomType as string,
     monthlyPrice: (data.monthlyPrice as number | null | undefined) ?? null,
-    facilities: Array.isArray(data.facilities) ? [...(data.facilities as string[])] : [],
+    // Labels of the standard keys, then the other facilities, never "AC";
+    // documents from before the change read too (room-management R11.4,
+    // R11.8, R11.9).
+    facilities: toPublicFacilities(data.facilities, data.otherFacilities),
     houseLocation: data.houseLocation as HouseLocation,
     hasAc: data.hasAc === true,
     // An unconfirmed room stays unconfirmed and is never shown as available

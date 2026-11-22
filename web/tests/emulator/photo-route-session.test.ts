@@ -58,6 +58,7 @@ async function roomWithPhoto(code: string, state: "draft" | "inactive" | "public
     roomType: "Standar",
     monthlyPrice: 700_000,
     facilities: [],
+    otherFacilities: [],
     houseLocation: "back",
     hasAc: false,
     statusSource: "manager",
