@@ -702,9 +702,15 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 48 di `docs/testing/project-foundation.md`.
   - _Requirements: 14.1, 14.2, 14.3_
 
-- [ ] **49. Uji ketahanan saat `kost-ml` mati**
+- [x] **49. Uji ketahanan saat `kost-ml` mati**
   - Test statis: `ml-client` hanya diimpor route chat dan route pemanasan.
   - Test dengan `kost-ml` dimatikan: halaman kamar, route foto, route klik, dan halaman panel minimal tetap berfungsi. Katalog dan dashboard diuji ulang oleh spec pemiliknya saat layarnya ada.
+  - Hasil 22 November 2026 (PC, Node.js 24.11.1):
+    - `tests/ml-boundary.test.ts` (2 test): `ml-client` hanya diimpor `app/api/chat/route.ts` dan `app/api/chat/warmup/route.ts`;
+    - `e2e/ml-down.spec.ts` (1 test): `kost-ml` tiruan di port 3190 dibuktikan terjangkau lewat pemanasan, lalu dimatikan; halaman kamar, foto, klik WhatsApp, dan panel tetap berfungsi dan tidak pernah memanggil `kost-ml`; chat memberi `ml_unavailable`, pemanasan 204;
+    - percobaan negatif (bs) sampai (bu) gagal sesuai harapan;
+    - `npm run test:all` lulus dalam 3,8 menit: unit 33 berkas, 604 test; emulator 31 berkas, 496 test; crash worker tidak muncul; `npm run test:e2e` lulus, 37 test;
+    - catatan task 49 di `docs/testing/project-foundation.md`.
   - _Requirements: 14.9, 14.10_
 
 ## H. Dasar `kost-ml`

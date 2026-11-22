@@ -24,6 +24,12 @@ export const AUTH_DOWN_SERVER = {
 
 export const serverUrl = (port: number) => `http://127.0.0.1:${port}`;
 
+// A stand-in kost-ml that e2e/ml-down.spec.ts starts and shuts down (task
+// 49). Every server points ML_BASE_URL at it; with nothing listening, the
+// chat route gives its fallback and the warm-up its 204, as with kost-ml
+// down. http, so no ID token is ever asked for.
+export const ML_STANDIN_PORT = 3190;
+
 // Configuration for lib/server/config.ts, apart from PORT and
 // PUBLIC_BASE_URL, which differ per server.
 export const SERVER_ENV = {
@@ -32,6 +38,7 @@ export const SERVER_ENV = {
   FIREBASE_AUTH_DOMAIN: `${E2E_PROJECT_ID}.firebaseapp.com`,
   STORAGE_BUCKET: E2E_BUCKET,
   KOST_ADDRESS: "Alamat uji e2e",
+  ML_BASE_URL: `http://127.0.0.1:${ML_STANDIN_PORT}`,
   HOSTNAME: "127.0.0.1",
   // No Google credentials are looked up on this laptop.
   METADATA_SERVER_DETECTION: "none",

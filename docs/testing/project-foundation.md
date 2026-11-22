@@ -3193,6 +3193,7 @@ sebelum aturan ini.
 | 22 November 2026, 11.14 | 47 | lulus | tidak | — |
 | 22 November 2026, 11.36 | T51, jenis `unexpected` | lulus | tidak | — |
 | 22 November 2026, 11.44 | 48 | lulus | tidak | — |
+| 22 November 2026, 11.54 | 49 | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -3836,6 +3837,62 @@ SHA-256 sebelum dan sesudah sama (`route.ts` `ecc9a5c6…`, `ml-client.ts`
 test; emulator 31 berkas, 496 test. Crash worker 0xC0000409 tidak muncul.
 `npx tsc --noEmit` dan `npx eslint .` bersih. Working tree tidak diubah
 selama run.
+
+## Task 49 — Uji ketahanan saat `kost-ml` mati (22 November 2026)
+
+PC, Node.js 24.11.1, npm 11.6.2, emulator `demo-kost-umik-susi`, Chromium
+Playwright.
+
+### Berkas
+
+- `web/tests/ml-boundary.test.ts` (2 test): semua berkas aplikasi (`app`,
+  `components`, `lib`, berkas akar; dikumpulkan dengan
+  `tests/helpers/repo-files.ts` seperti `tests/structure.test.ts`) dipindai
+  untuk impor `ml-client`, lewat alias, path relatif, `import()`, atau
+  `require`. Hasilnya tepat `app/api/chat/route.ts` dan
+  `app/api/chat/warmup/route.ts` (14.9). Test kedua memeriksa bentuk impor
+  yang dikenali, termasuk nama mirip yang tidak boleh cocok.
+- `web/e2e/env.ts`: `ML_STANDIN_PORT` 3190; semua server e2e mendapat
+  `ML_BASE_URL=http://127.0.0.1:3190`. Tanpa tiruan yang mendengarkan,
+  route chat memberi cadangan dan pemanasan memberi 204, sama seperti
+  `kost-ml` mati.
+- `web/e2e/ml-down.spec.ts` (1 test) di layar 360 px:
+  1. tiruan `kost-ml` dinyalakan di port itu; `POST /api/chat/warmup` 204
+     dan tiruan menerima tepat `GET /health`, jadi build memang
+     menjangkaunya;
+  2. selama tiruan hidup: `/kamar/E2E-ML` (judul dan harga), foto
+     `large.webp` (200, `image/webp`), klik WhatsApp (204, terhitung), dan
+     panel dengan sesi admin; tiruan tidak menerima permintaan apa pun
+     (14.9);
+  3. tiruan dimatikan; pemeriksaan yang sama lulus lagi, klik terhitung
+     kedua kali;
+  4. `POST /api/chat` 200 dengan `fallback`, `ml_unavailable`,
+     `suggest_contact` `true`; pemanasan 204 tanpa body; tiruan tetap tidak
+     menerima apa pun.
+
+Katalog dan dashboard diuji ulang oleh spec pemiliknya saat layarnya ada.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-49\`; dikembalikan setelah tiap percobaan;
+SHA-256 sebelum dan sesudah sama.
+
+| | Perubahan | Hasil |
+| --- | --- | --- |
+| (bs) | `lib/server/rooms.ts` mengimpor `./ml-client` | test batas gagal (1 dari 2) |
+| (bt) | spec: tiruan tidak dimatikan | e2e gagal di pemeriksaan terakhir: tiruan menerima `POST /chat` dan `GET /health`. Jawaban cadangan sendiri tidak menangkapnya, karena tiruan menjawab dengan bentuk yang tidak dikenal, yang juga menjadi `ml_unavailable` |
+| (bu) | route klik WhatsApp memanggil `warmKostMl` (dengan build ulang) | e2e gagal: tiruan menerima `GET /health` saat halaman dan route diperiksa |
+
+### Hasil
+
+- `npm run test:all` lulus dalam 3,8 menit (mulai 11.54): unit 33 berkas,
+  604 test; emulator 31 berkas, 496 test. Crash worker 0xC0000409 tidak
+  muncul.
+- `npm run test:e2e` lulus dalam 1,2 menit (mulai 11.58): 37 test, termasuk
+  `ml-down.spec.ts`.
+- `npx tsc --noEmit` dan `npx eslint .` bersih. Working tree tidak diubah
+  selama kedua run.
+
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
