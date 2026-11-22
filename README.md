@@ -207,7 +207,9 @@ emulator tidak ada email yang terkirim, dan tautannya ditampilkan di terminal
 emulator (terminal 1).
 
 Jangan menjalankan skrip ini ke proyek sungguhan. Itu menunggu persetujuan
-pemilik repo di spec `gcp-deployment`.
+pemilik repo di spec `gcp-deployment`. Ke proyek sungguhan, `create-admin` dan
+`seed-sample-room` menolak berjalan selama `GOOGLE_APPLICATION_CREDENTIALS`
+terisi, karena repo ini tidak memakai berkas kunci.
 
 ## 7. Menjalankan test
 

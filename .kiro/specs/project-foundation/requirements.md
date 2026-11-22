@@ -264,6 +264,7 @@ Acceptance criteria:
 - **10.9** **[nyata]** WHEN skrip dijalankan terhadap proyek sungguhan dengan kredensial Google milik pemilik proyek, THE akun yang dibuat SHALL menerima email atur kata sandi, bisa mengatur kata sandi lewat email itu, lalu masuk di `/pengelola/masuk`, tanpa berkas kunci service account. Dijalankan setelah disetujui pemilik repo di spec `gcp-deployment`.
 - **10.10** IF Firebase Authentication tidak terjangkau, tidak menjawab dalam 10 detik, atau menolak pengiriman email, THEN THE skrip SHALL berhenti dengan pesan yang menyebut langkah mana yang sudah selesai, tanpa mencetak token atau tautan. Skrip boleh dijalankan ulang: akun tidak digandakan dan email dikirim lagi selama akun belum punya kata sandi. **[turunan]**
 - **10.11** **[layar: `admin-auth`]** WHEN pengelola memilih "lupa kata sandi" di `/pengelola/masuk` dan mengetik emailnya, THE halaman masuk SHALL meminta Firebase Authentication mengirim email atur ulang kata sandi. Fitur ini wajib, karena `create-admin` tidak mengirim ulang email ke akun yang sudah punya kata sandi (10.2). (Pemilik repo, 20 November 2026)
+- **10.12** WHEN `npm run create-admin` dijalankan tanpa variabel emulator Authentication, atau `npm run seed-sample-room` tanpa variabel emulator Firestore dan Storage, sehingga skrip menulis ke proyek sungguhan, IF `GOOGLE_APPLICATION_CREDENTIALS` terisi, THEN THE skrip SHALL berhenti dengan kode keluar bukan nol sebelum meminta masukan dan sebelum menghubungi Google, dengan pesan yang menyebut nama variabel itu tanpa nilainya, dan tanpa mengubah apa pun. WHILE skrip menulis ke emulator, THE variabel itu SHALL tidak menghentikannya. (Pemilik repo, 22 November 2026; lihat "Perubahan 22 November 2026".)
 
 ## Requirement 11 — Unggah foto
 
@@ -707,11 +708,12 @@ Keputusan keempat pada hari yang sama, atas laporan task 31 sampai 33. Diterapka
 
 ## Perubahan 22 November 2026
 
-Diputuskan pemilik repo saat rencana task 58 disusun. Diterapkan di berkas ini, di `design.md` (bagian konfigurasi dan T63), dan di `docs/keputusan.md`.
+Diputuskan pemilik repo saat rencana task 58 disusun, dan sesudahnya untuk task 62. Diterapkan di berkas ini, di `design.md` (bagian konfigurasi, T63, dan T66), dan di `docs/keputusan.md`.
 
 | Hal | Keputusan pemilik repo | Kriteria |
 | --- | --- | --- |
 | Nilai lokal di `.env.example` | Nilai siap pakai untuk emulator ditulis di `web/.env.example` dan `ml/.env.example`, bukan di `README.md`. README menyuruh menyalinnya dan menjelaskan arti tiap variabel. Yang boleh: host emulator dari `firebase.json`, proyek dan bucket `demo-kost-umik-susi`, `http://localhost:3000`, nilai buatan berkomentar "buatan, hanya untuk emulator", nomor WhatsApp berpola jelas palsu, alamat dan titik peta buatan berlabel, dan contoh nama model Gemini (nama model bukan rahasia; di lokal Gemini tidak dipanggil tanpa kredensial). Pengaman `K_SERVICE` (3.1) menolak nilai emulator ini bila terpasang di Cloud Run, dan ada test yang memuat nilai dari `web/.env.example` untuk membuktikannya. | 2.1, 3.1, 21.6 |
+| Skrip dan berkas kunci (task 62) | Usulan dari temuan task 58 diterima: `create-admin` dan `seed-sample-room` menolak berjalan ke proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS` terisi, dengan pesan yang menyebut nama variabel saja, tanpa nilainya. Ke emulator tetap boleh. | 10.12 |
 
 ## Belum bisa diuji di emulator
 

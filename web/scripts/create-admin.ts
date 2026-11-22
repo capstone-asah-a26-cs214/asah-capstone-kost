@@ -13,7 +13,8 @@
 // Run with tsx --conditions=react-server, so the server-only modules under
 // lib/server can be used. Configuration comes from the environment, as for
 // the web service. Against a real project it uses the Google credentials of
-// whoever runs it; there is no key file. Running it against the real project
+// whoever runs it, and stops while GOOGLE_APPLICATION_CREDENTIALS is set, so no
+// key file is used (10.12). Running it against the real project
 // waits for the owner's approval in spec gcp-deployment (10.9).
 
 import { createInterface } from "node:readline";
@@ -24,6 +25,7 @@ import { effectiveTimeoutMs } from "@/lib/server/deadline";
 import { ConfigError, getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
 import { getAdminAuth } from "@/lib/server/firebase";
+import { keyFileRefusal } from "./key-file-guard";
 
 const CONFIRM_WORD = "ya";
 
@@ -119,6 +121,12 @@ async function main(argv: string[]): Promise<void> {
   const config = getConfig();
   const target = describeTarget(config.googleCloudProject);
   console.log(target.line);
+  // 10.12: no key file for a real project. Checked before anything is asked
+  // or sent; the value of the variable is never printed.
+  if (!target.emulatorHost) {
+    const refusal = keyFileRefusal(process.env);
+    if (refusal) throw new StopError(refusal);
+  }
 
   const reader = lineReader();
   try {

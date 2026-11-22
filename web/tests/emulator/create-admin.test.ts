@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getAdminAuth } from "@/lib/server/firebase";
+import { KEY_FILE_REFUSAL } from "@/scripts/key-file-guard";
 import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID, repoRoot, TEST_ENV } from "./helpers";
 
 // Task 33: the create-admin script against the Authentication emulator
@@ -177,13 +178,30 @@ describe("create-admin against the Authentication emulator", () => {
 
   it("names a real project as the target and stops at a refused confirmation (10.5)", { timeout: 60_000 }, async () => {
     // Nothing here can reach Google: there is no Authentication emulator,
-    // and no usable credentials either, should the script call anyway.
+    // and no usable credentials either, should the script call anyway. The
+    // key file variable is left out, since the script refuses it (10.12).
     const empty = mkdtempSync(path.join(tmpdir(), "kost-web-no-credentials-"));
+    const email = newEmail();
+    const run = await runScript([email, "tidak"], {
+      unsetEnv: ["FIREBASE_AUTH_EMULATOR_HOST", "GOOGLE_APPLICATION_CREDENTIALS"],
+      env: { CLOUDSDK_CONFIG: empty, APPDATA: empty, METADATA_SERVER_DETECTION: "none" },
+    });
+    expect(run.code).toBe(1);
+    expect(run.stdout).toContain(`Menulis ke proyek Firebase sungguhan: ${EMULATOR_PROJECT_ID}.`);
+    expect(run.stderr).toContain("Dibatalkan. Tidak ada yang diubah.");
+    expectNothingSecret(run, email);
+  });
+
+  it("refuses a real project while GOOGLE_APPLICATION_CREDENTIALS is set, without printing its value (10.12)", { timeout: 60_000 }, async () => {
+    // As above, nothing here can reach Google. The answer is "tidak", so even
+    // a script without the refusal would change nothing.
+    const empty = mkdtempSync(path.join(tmpdir(), "kost-web-no-credentials-"));
+    const keyFile = path.join(empty, "kunci-buatan-tidak-ada-7f3e.json");
     const email = newEmail();
     const run = await runScript([email, "tidak"], {
       unsetEnv: ["FIREBASE_AUTH_EMULATOR_HOST"],
       env: {
-        GOOGLE_APPLICATION_CREDENTIALS: path.join(empty, "tidak-ada.json"),
+        GOOGLE_APPLICATION_CREDENTIALS: keyFile,
         CLOUDSDK_CONFIG: empty,
         APPDATA: empty,
         METADATA_SERVER_DETECTION: "none",
@@ -191,8 +209,25 @@ describe("create-admin against the Authentication emulator", () => {
     });
     expect(run.code).toBe(1);
     expect(run.stdout).toContain(`Menulis ke proyek Firebase sungguhan: ${EMULATOR_PROJECT_ID}.`);
-    expect(run.stderr).toContain("Dibatalkan. Tidak ada yang diubah.");
+    expect(run.stderr).toContain(KEY_FILE_REFUSAL);
+    expect(run.output).not.toContain(keyFile);
+    expect(run.output).not.toContain("kunci-buatan");
+    expect(run.stdout).not.toContain("Email pengelola");
+    expect(run.stderr).not.toContain("Dibatalkan");
     expectNothingSecret(run, email);
+    expect(await allUsers()).toEqual([]);
+  });
+
+  it("still writes to the emulator while GOOGLE_APPLICATION_CREDENTIALS is set (10.12)", { timeout: 60_000 }, async () => {
+    const empty = mkdtempSync(path.join(tmpdir(), "kost-web-no-credentials-"));
+    const email = newEmail();
+    const run = await runScript([email, "ya"], {
+      env: { GOOGLE_APPLICATION_CREDENTIALS: path.join(empty, "kunci-buatan-tidak-ada-7f3e.json") },
+    });
+    expect(run.stderr).toBe("");
+    expect(run.code).toBe(0);
+    expect(run.stdout).toContain("Menulis ke emulator Authentication");
+    expect((await getAdminAuth().getUserByEmail(email)).customClaims).toEqual({ admin: true });
   });
 });
 

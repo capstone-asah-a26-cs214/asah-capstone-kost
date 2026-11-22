@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { getAdminStorage, getDb } from "@/lib/server/firebase";
 import { PHOTO_FILES } from "@/lib/server/photo-files";
 import { getPublicRoom } from "@/lib/server/rooms";
+import { KEY_FILE_REFUSAL } from "@/scripts/key-file-guard";
 import { clearEmulatorBeforeEach, repoRoot, TEST_ENV } from "./helpers";
 
 // Task 21: the sample room script against the emulators (6.20, 7.5, 18.4,
@@ -45,11 +46,18 @@ async function photoWithLocation(): Promise<string> {
 
 type Run = { code: number | null; stdout: string; stderr: string };
 
-function runScript(args: string[], answer: string | null, env: Record<string, string> = {}): Promise<Run> {
+function runScript(
+  args: string[],
+  answer: string | null,
+  env: Record<string, string> = {},
+  unsetEnv: string[] = [],
+): Promise<Run> {
+  const childEnv: NodeJS.ProcessEnv = { ...process.env, ...TEST_ENV, ...env };
+  for (const name of unsetEnv) delete childEnv[name];
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [tsxCli, "--conditions=react-server", script, ...args], {
       cwd: webDir,
-      env: { ...process.env, ...TEST_ENV, ...env },
+      env: childEnv,
     });
     let stdout = "";
     let stderr = "";
@@ -147,6 +155,44 @@ describe("seed-sample-room against the emulators", () => {
     expect(run.code).toBe(1);
     expect(run.stderr).toContain("tidak berawalan demo-");
     expect((await getDb().doc(`rooms/${CODE}`).get()).exists).toBe(false);
+  });
+
+  it("refuses a real project while GOOGLE_APPLICATION_CREDENTIALS is set, without printing its value (10.12)", { timeout: 60_000 }, async () => {
+    // Without the Firestore and Storage emulator variables the script would
+    // write to a real project. Nothing here can reach Google: no credentials
+    // can be found, and the answer is "tidak", so even a script without the
+    // refusal would write nothing.
+    await clearObjects();
+    const photo = await photoWithLocation();
+    const empty = mkdtempSync(path.join(tmpdir(), "kost-web-no-credentials-"));
+    const keyFile = path.join(empty, "kunci-buatan-tidak-ada-7f3e.json");
+    const run = await runScript(
+      ["--photo", photo],
+      "tidak",
+      { GOOGLE_APPLICATION_CREDENTIALS: keyFile, CLOUDSDK_CONFIG: empty, APPDATA: empty, METADATA_SERVER_DETECTION: "none" },
+      ["FIRESTORE_EMULATOR_HOST", "FIREBASE_STORAGE_EMULATOR_HOST"],
+    );
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain(KEY_FILE_REFUSAL);
+    expect(run.stdout + run.stderr).not.toContain(keyFile);
+    expect(run.stdout + run.stderr).not.toContain("kunci-buatan");
+    expect(run.stdout).not.toContain("Ketik");
+    expect(run.stderr).not.toContain("Dibatalkan");
+    expect((await getDb().doc(`rooms/${CODE}`).get()).exists).toBe(false);
+    expect(await storedObjects()).toEqual([]);
+  });
+
+  it("still writes to the emulators while GOOGLE_APPLICATION_CREDENTIALS is set (10.12)", { timeout: 90_000 }, async () => {
+    await clearObjects();
+    const photo = await photoWithLocation();
+    const empty = mkdtempSync(path.join(tmpdir(), "kost-web-no-credentials-"));
+    const run = await runScript(["--photo", photo], "ya", {
+      GOOGLE_APPLICATION_CREDENTIALS: path.join(empty, "kunci-buatan-tidak-ada-7f3e.json"),
+    });
+    expect(run.stderr).toBe("");
+    expect(run.code).toBe(0);
+    expect(run.stdout).toContain("Menulis ke emulator");
+    expect((await getDb().doc(`rooms/${CODE}`).get()).data()).toMatchObject({ verificationStatus: "verified" });
   });
 
   it("does not overwrite the room on a second run", { timeout: 120_000 }, async () => {

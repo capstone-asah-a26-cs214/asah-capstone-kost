@@ -24,6 +24,7 @@ import { newPhotoId, PHOTO_FILES, photoObjectPath, type PhotoFileName } from "@/
 import { processPhoto } from "@/lib/server/photos";
 import { addRoomPhoto, createRoom, updateRoom } from "@/lib/server/rooms";
 import { saveObject } from "@/lib/server/storage";
+import { keyFileRefusal } from "./key-file-guard";
 
 const SAMPLE_ROOM_FILE = path.resolve(__dirname, "..", "..", "data", "simulated", "sample-room.json");
 const CONFIRM_WORD = "ya";
@@ -57,7 +58,7 @@ function readSampleFile(): SampleFile {
 
 // [turunan] Either all of Firestore and Storage go to the emulators, with a
 // "demo-" project, or none of them does.
-function describeTarget(project: string, bucket: string): string {
+function describeTarget(project: string, bucket: string): { line: string; emulator: boolean } {
   const firestore = process.env.FIRESTORE_EMULATOR_HOST;
   const storage = process.env.FIREBASE_STORAGE_EMULATOR_HOST;
   if (firestore || storage) {
@@ -72,9 +73,12 @@ function describeTarget(project: string, bucket: string): string {
         `Variabel emulator terpasang, tetapi GOOGLE_CLOUD_PROJECT (${project}) tidak berawalan demo-.`,
       );
     }
-    return `Menulis ke emulator: Firestore ${firestore}, Storage ${storage}, proyek ${project}, bucket ${bucket}.`;
+    return {
+      line: `Menulis ke emulator: Firestore ${firestore}, Storage ${storage}, proyek ${project}, bucket ${bucket}.`,
+      emulator: true,
+    };
   }
-  return `Menulis ke proyek Google Cloud sungguhan: ${project}, bucket ${bucket}.`;
+  return { line: `Menulis ke proyek Google Cloud sungguhan: ${project}, bucket ${bucket}.`, emulator: false };
 }
 
 function ask(question: string): Promise<string> {
@@ -96,6 +100,13 @@ async function main(argv: string[]): Promise<void> {
   const photoPath = photoArgument(argv);
   const sample = readSampleFile();
   const config = getConfig();
+  // The target is known before the photo is processed. 10.12: no key file
+  // for a real project; the value of the variable is never printed.
+  const target = describeTarget(config.googleCloudProject, config.storageBucket);
+  if (!target.emulator) {
+    const refusal = keyFileRefusal(process.env);
+    if (refusal) throw new StopError(refusal);
+  }
 
   const checked = roomCreateSchema.safeParse({ ...sample.room, requestId: randomUUID() });
   if (!checked.success) {
@@ -108,7 +119,7 @@ async function main(argv: string[]): Promise<void> {
   const photo = await processPhoto(readFileSync(photoPath));
 
   console.log(sample.label);
-  console.log(describeTarget(config.googleCloudProject, config.storageBucket));
+  console.log(target.line);
   console.log(
     `Kamar ${room.code}: ${room.roomType}, harga ${room.monthlyPrice} per bulan, sumber data dan status: simulated.`,
   );

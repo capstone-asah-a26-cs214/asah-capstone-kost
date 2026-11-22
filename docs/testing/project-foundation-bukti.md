@@ -194,6 +194,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 10.9 | belum diuji | Spec 12: butuh proyek sungguhan dan persetujuan pemilik repo |
 | 10.10 | lulus | `web/tests/emulator/create-admin.test.ts` › "sends the email again to an existing account that has no password yet (10.10)"; `web/tests/emulator/create-admin.test.ts` › "stops with a message when Authentication cannot be reached after 'ya' (10.10)" |
 | 10.11 | dikerjakan spec lain (`admin-auth`) | Lupa kata sandi |
+| 10.12 | lulus | `web/tests/key-file-guard.test.ts` › "names the variable without its value when it is set (10.12)"; `web/tests/key-file-guard.test.ts` › "gives nothing when the variable is empty or not set (10.12)"; `web/tests/emulator/create-admin.test.ts` › "refuses a real project while GOOGLE_APPLICATION_CREDENTIALS is set, without printing its value (10.12)"; `web/tests/emulator/create-admin.test.ts` › "still writes to the emulator while GOOGLE_APPLICATION_CREDENTIALS is set (10.12)"; `web/tests/emulator/seed-sample-room.test.ts` › "refuses a real project while GOOGLE_APPLICATION_CREDENTIALS is set, without printing its value (10.12)"; `web/tests/emulator/seed-sample-room.test.ts` › "still writes to the emulators while GOOGLE_APPLICATION_CREDENTIALS is set (10.12)" |
 
 ## Requirement 11 — Unggah foto
 
@@ -409,11 +410,11 @@ Semua dibuktikan task 23 pada 19 November 2026, di proyek sungguhan dengan perse
 
 | Status | Jumlah kriteria |
 | --- | --- |
-| lulus | 232 |
+| lulus | 233 |
 | lulus sebagian | 14 |
 | belum diuji | 13 |
 | dikerjakan spec lain | 19 |
-| Jumlah | 278 |
+| Jumlah | 279 |
 
 ## Dibawa ke spec lain
 
@@ -436,7 +437,7 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 - Izin untuk `create-admin` di proyek sungguhan: hak membuat pengguna dan memasang claim, dan Identity Toolkit API aktif (catatan uji, task 33).
 - Sebelum perintah apa pun ke proyek sungguhan, pastikan `GOOGLE_APPLICATION_CREDENTIALS` kosong, dan berhenti bila terisi (`design.md` Risks, "Berkas kunci lewat `GOOGLE_APPLICATION_CREDENTIALS`"; `docs/setup-gcp.md`, "Pemeriksaan awal").
 - Sebelum perintah apa pun ke proyek sungguhan, pastikan `gcloud config list` menunjukkan proyek `kost-umik-susi` dan akun pemilik proyek, dan berhenti bila salah satunya berbeda (`docs/setup-gcp.md`, "Pemeriksaan awal"; pemilik repo, 22 November 2026).
-- Usulan **[turunan]** yang menunggu konfirmasi: `create-admin` dan `seed-sample-room` menolak proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS` terisi (`design.md` Risks).
+- `create-admin` dan `seed-sample-room` menolak proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS` terisi; dikerjakan task 62 (10.12). Pemeriksaan kosong sebelum perintah ke proyek sungguhan di atas tetap berlaku.
 - Sisa **[belum terverifikasi]** di `design.md` "Risks and Open Verification" dan `docs/setup-gcp.md`.
 
 ### `model-service-chatbot` (spec 11)

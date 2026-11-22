@@ -4936,6 +4936,41 @@ Salinan di scratchpad, dikembalikan, SHA-256 sama.
 - 21.4 di berkas bukti menjadi `lulus`.
 - Tanpa perintah ke proyek sungguhan dan tanpa deploy.
 
+## Task 62 — Skrip menolak proyek sungguhan bila ada berkas kunci (22 November 2026)
+
+Requirement 10.12; rincian **[turunan]** T66 di `design.md`. Usulan dari temuan task 58, diterima pemilik repo, 22 November 2026.
+
+### Berkas
+
+- `requirements.md`: kriteria 10.12 dan baris "Skrip dan berkas kunci (task 62)" di "Perubahan 22 November 2026", ditulis lebih dulu.
+- `web/scripts/key-file-guard.ts` (baru): `keyFileRefusal(env)` dan pesan tetap `KEY_FILE_REFUSAL`, yang menyebut nama variabel saja.
+- `web/scripts/create-admin.ts`: sesudah baris tujuan dicetak dan sebelum meminta email, bila `FIREBASE_AUTH_EMULATOR_HOST` kosong dan variabel itu terisi, skrip berhenti dengan kode 1.
+- `web/scripts/seed-sample-room.ts`: tujuan ditentukan tepat sesudah `getConfig()`, sebelum foto diolah; bila variabel emulator Firestore dan Storage kosong dan variabel itu terisi, skrip berhenti dengan kode 1. `describeTarget` kini mengembalikan `{ line, emulator }`; urutan keluaran lain tidak berubah.
+- `README.md` bagian 6: satu kalimat tentang penolakan itu.
+- Test:
+  - `web/tests/key-file-guard.test.ts` (2 test);
+  - `web/tests/emulator/create-admin.test.ts`: dua test baru. Test 10.5 yang lama tidak lagi memasang `GOOGLE_APPLICATION_CREDENTIALS` ke berkas yang tidak ada; kredensial cukup dikosongkan lewat `CLOUDSDK_CONFIG` dan `APPDATA` kosong;
+  - `web/tests/emulator/seed-sample-room.test.ts`: opsi `unsetEnv` dan dua test baru.
+
+Test penolakan memakai jawaban `tidak` dan lingkungan tanpa kredensial yang bisa ditemukan, jadi skrip tanpa pengaman pun tidak menulis apa pun dan tidak menghubungi Google. Nilai variabel di test berupa path buatan di folder sementara.
+
+### Percobaan negatif
+
+Salinan di scratchpad, dikembalikan, SHA-256 sama.
+
+| Percobaan | Perubahan | Hasil |
+| --- | --- | --- |
+| (eh) | penolakan di `create-admin.ts` dimatikan | gagal: "refuses a real project while GOOGLE_APPLICATION_CREDENTIALS is set, without printing its value (10.12)" di `create-admin.test.ts` |
+| (ei) | penolakan di `seed-sample-room.ts` dimatikan | gagal: test yang sama di `seed-sample-room.test.ts` |
+| (ej) | pesan memuat nilai variabel | gagal: "names the variable without its value when it is set (10.12)" dan kedua test penolakan emulator |
+| (ek) | penolakan juga berlaku untuk emulator, di kedua skrip | gagal: kedua test "still writes ... while GOOGLE_APPLICATION_CREDENTIALS is set (10.12)" |
+
+### Hasil
+
+- Gerbang pertama: `npm run test:all` gagal di unit, satu test: `tests/evidence-map.test.ts` › "maps every criterion exactly once", karena kriteria 10.12 sudah ada di `requirements.md` tetapi belum punya baris di berkas bukti. Test emulator tidak berjalan karena unit gagal. Pada run yang sama `npm run test:e2e` lulus (43 test) dan pytest 130 lulus.
+- Baris 10.12 ditambahkan ke berkas bukti (279 kriteria; 233 lulus), lalu `npm run test:all` diulang dan lulus: unit 39 berkas, 674 test; emulator 31 berkas, 500 test; 203 detik (PC, Windows 11, Node.js 24.11.1). Kode tidak berubah di antara kedua run.
+- Tanpa perintah ke proyek sungguhan dan tanpa deploy.
+
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
 Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.

@@ -860,6 +860,19 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 61 di `docs/testing/project-foundation.md`.
   - _Requirements: 21.4_
 
+- [x] **62. Skrip menolak proyek sungguhan bila ada berkas kunci**
+  - `create-admin` dan `seed-sample-room` berhenti sebelum meminta masukan atau menghubungi Google bila akan menulis ke proyek sungguhan dan `GOOGLE_APPLICATION_CREDENTIALS` terisi, dengan pesan yang menyebut nama variabel saja. Ke emulator tetap boleh.
+  - Rincian: **[turunan]** T66 di `design.md`. Usulan temuan task 58, diterima pemilik repo, 22 November 2026; requirement 10.12 ditulis lebih dulu. Satu commit `fix(scripts)` dengan test dan percobaan negatif.
+  - Hasil 22 November 2026 (PC, Windows 11, Node.js 24.11.1, Python 3.12.10 di `ml/.venv`):
+    - `web/scripts/key-file-guard.ts`; `web/scripts/create-admin.ts` dan `web/scripts/seed-sample-room.ts` diubah; `README.md` bagian 6;
+    - test: `web/tests/key-file-guard.test.ts` (2 test), dua test baru di `web/tests/emulator/create-admin.test.ts` (test 10.5 yang lama tidak lagi memasang variabel itu), dan dua test baru di `web/tests/emulator/seed-sample-room.test.ts`;
+    - percobaan negatif (eh), (ei), (ej), dan (ek) gagal sesuai harapan;
+    - gerbang pertama gagal di `tests/evidence-map.test.ts` karena 10.12 belum punya baris di berkas bukti; baris itu ditambahkan, lalu gerbang diulang;
+    - `npm run test:all` lulus (unit 674, emulator 500); `npm run test:e2e` lulus (43 test); pytest: 130 test lulus;
+    - berkas bukti: 10.12 `lulus`, 279 kriteria;
+    - catatan task 62 di `docs/testing/project-foundation.md`.
+  - _Requirements: 10.12_
+
 ## Cakupan requirement
 
 | Requirement | Task |
@@ -873,7 +886,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 | 7 Pembacaan publik dan sumber data bersama | 13, 21, 35 |
 | 8 Sesi pengelola | 1, 24, 25, 28, 29, 31, 32 |
 | 9 `adminAction()` dan `requireAdminRequest()` | 1, 26, 27, 29, 30, 36 |
-| 10 Skrip akun pengelola | 33, 55 |
+| 10 Skrip akun pengelola | 33, 55, 62 |
 | 11 Unggah foto | 16, 37, 38, 39 |
 | 12 Route `/foto/...` | 17, 40, 60 |
 | 13 Batas `POST /api/chat` | 1, 41, 44, 45, 47 |
