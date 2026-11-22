@@ -3583,6 +3583,27 @@ Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.
   `@google-cloud/storage`; kirim atau tidaknya draf laporan Storage; durasi
   `create-admin` dan `seed-sample-room`.
 
+### Dipindah dari `docs/STATUS.md`, 22 November 2026
+
+Dipindah saat `docs/STATUS.md` dipangkas lagi ke sekitar 80 baris. Isinya
+tidak diubah.
+
+- Dibawa ke tasks spec `gcp-deployment`: batasi instans `kost-ml` (T7); ukur
+  cold start `kost-ml` dan durasi Gemini (T14); pantau memori `kost-web`;
+  periksa ulang penguraian multipart di Node.js 24.16.0 (image); perilaku
+  lapisan depan Cloud Run terhadap body besar dan 413 dengan
+  `Connection: close` di browser HP.
+- Laptop masih di `wip/task-38` (sudah dihapus di origin): sebelum dipakai,
+  `git switch main`, `git pull`, `git fetch --prune`. Branch lokal itu
+  dihapus pemilik repo (`-d` bisa menolak karena squash; isinya sama dengan
+  94fc7da).
+- Crash worker 0xC0000409 (`tests/photos.test.ts`, task 42): tidak
+  diselidiki; tiap `test:all` dicatat di "Catatan crash worker per
+  `npm run test:all`"; bila muncul lagi, laporkan dan tanya dulu.
+- Selesai 22 November 2026: perbaikan test chat-quota ("Penyelidikan
+  kegagalan chat-quota"), T54 (ABORTED dan RESOURCE_EXHAUSTED menjadi 503),
+  T53 (objek foto dibiarkan bila penulisan entri tidak pasti; 11.14 diubah).
+
 ## Riwayat sesi (dipindah dari `docs/STATUS.md`, 18 November 2026)
 
 Dipindah utuh atas keputusan pemilik repo pada 18 November 2026, ketika `docs/STATUS.md` diringkas menjadi sekitar 80 baris. Isinya tidak diubah; hanya judul bagian diturunkan satu tingkat. Mulai tanggal itu, `docs/STATUS.md` hanya diperbarui di bagian yang berubah, dan riwayat sesi baru ditulis di berkas ini.

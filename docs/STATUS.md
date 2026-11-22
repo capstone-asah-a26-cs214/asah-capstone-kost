@@ -21,7 +21,7 @@ Uji nyata (task 23) lulus di Cloud Run; `kost-web` masih berjalan di sana.
 
 - `web`: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3; output standalone,
   `cacheComponents` dan `partialPrefetching` aktif. Tailwind CSS 4.3.5, Zod
-  4.6.7, `firebase-admin` 14.5.1, `sharp` 0.35.5.
+  4.6.7, `firebase-admin` 14.5.1 (gRPC, tanpa `preferRest`), `sharp` 0.35.5.
 - Uji: Vitest 5.1.0 (`npm test`, `npm run test:emulator`, `npm run test:all`,
   yang wajib lulus sebelum centang); Playwright 1.65.1, Chromium saja
   (`npm run test:e2e`). Skrip `web/scripts` lewat `tsx` 4.23.15. Lint: ESLint
@@ -39,15 +39,9 @@ Uji nyata (task 23) lulus di Cloud Run; `kost-web` masih berjalan di sana.
 
 ## Langkah berikutnya
 
-1. Task 46 (`ml-client`): kode dan test ada di working tree, belum
-   di-commit; `test:all` dengan kode itu lulus. Menunggu izin pemilik repo
-   untuk lanjut, lalu task 47 sampai 49 di bagian G.
-2. Selesai 22 November 2026: perbaikan test chat-quota (transaksi sisa
-   setelah batas waktu; "Penyelidikan kegagalan chat-quota" di
-   `docs/testing/project-foundation.md`), T54 (ABORTED dan
-   RESOURCE_EXHAUSTED menjadi 503), T53 (objek foto dibiarkan bila
-   penulisan entri tidak pasti; 11.14 diubah).
-3. Hasil uji terakhir (22 November 2026, PC, Node.js 24.11.1): unit 602,
+1. Task 46 (`ml-client`) dan task 47 (`POST /api/chat` penuh), lalu task 48
+   dan 49 di bagian G atas izin pemilik repo.
+2. Hasil uji terakhir (22 November 2026, PC, Node.js 24.11.1): unit 602,
    emulator 462; `test:all` 2,7 menit; e2e terakhir 36 (21 November).
    Crash 0xC0000409: 1 dari 10 `test:all` sejak task 41 (task 42).
 
@@ -58,20 +52,14 @@ Rincian di `docs/keputusan.md`.
 - Terbuka: objek clustering; sumber dataset harga (hanya bila
   `price-prediction` dibuka).
 - Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi task 4
-  dan 5. T1 sampai T50 diterima (22 November 2026).
+  dan 5.
 - Dibawa ke spec `model-service-chatbot` (T48): penghitung karakter widget
   chat menghitung per karakter Unicode seperti server, bukan hanya
   `maxlength`.
-- Crash worker 0xC0000409 (`tests/photos.test.ts`, task 42): tidak
-  diselidiki; tiap `test:all` dicatat di `docs/testing/project-foundation.md`
-  ("Catatan crash worker"); bila muncul lagi, laporkan dan tanya dulu.
-- Dibawa ke tasks spec `gcp-deployment`: batasi instans `kost-ml` (T7); ukur
-  cold start `kost-ml` dan durasi Gemini (T14); pantau memori `kost-web`;
-  periksa ulang penguraian multipart di Node.js 24.16.0 (image); perilaku
-  lapisan depan Cloud Run terhadap body besar dan 413 dengan
-  `Connection: close` di browser HP.
-- Ditinjau nanti: daftar di `docs/testing/project-foundation.md`,
-  "Lingkungan kerja".
+- Crash worker 0xC0000409 (task 42): tidak diselidiki; bila muncul lagi,
+  laporkan dan tanya dulu.
+- Dibawa ke spec `gcp-deployment` dan hal yang ditinjau nanti: daftar di
+  `docs/testing/project-foundation.md`, "Lingkungan kerja".
 - Menunggu anggota tim: cara klasifikasi pertanyaan, pemisahan endpoint, letak
   logika cleaning, letak template prompt.
 - Belum terverifikasi: `design.md` "Risks and Open Verification",
@@ -88,7 +76,5 @@ Rincian versi alat di `docs/testing/project-foundation.md`, "Lingkungan kerja".
   tanpa login, Python 3.12.10 lewat `py -3.12`). Claude Code dijalankan di
   luar Kiro.
 - Laptop: 8 GB dan Modern Standby membuat test emulator rawan gagal; Python
-  3.12 belum ada. Masih di `wip/task-38` (sudah dihapus di origin): sebelum
-  dipakai, `git switch main`, `git pull`, `git fetch --prune`. Branch lokal
-  itu dihapus pemilik repo (`-d` bisa menolak karena squash; isinya sama
-  dengan 94fc7da).
+  3.12 belum ada. Masih di branch lama; langkah sebelum dipakai ada di
+  "Lingkungan kerja".
