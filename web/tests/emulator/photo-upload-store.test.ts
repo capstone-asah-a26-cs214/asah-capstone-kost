@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/admin/rooms/[code]/photos/route";
 import { GET } from "@/app/foto/[...path]/route";
 import { AppError, FIRESTORE_UNAVAILABLE_MESSAGE, STORAGE_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
 import { getAdminStorage, getDb, Timestamp } from "@/lib/server/firebase";
 import { JSON_CONTENT_TYPE } from "@/lib/server/http";
+import { PHOTO_UPLOAD_UNCERTAIN_MESSAGE } from "@/lib/server/photo-store";
 import { createRoom, getAdminRoom, PHOTO_LIMIT_MESSAGE, updateRoom } from "@/lib/server/rooms";
 import { webRoot } from "../helpers/repo-files";
 import { createTestAccount, sessionCookieFor } from "./auth-accounts";
@@ -22,6 +23,9 @@ const state = vi.hoisted(() => ({
   failSaveAt: null as number | null,
   saves: 0,
   addPhotoError: null as Error | null,
+  // Write the entry, then fail anyway: a transaction that committed after
+  // the deadline had already answered (T53).
+  addPhotoErrorAfterWrite: null as Error | null,
   revalidated: [] as unknown[],
 }));
 
@@ -43,8 +47,12 @@ vi.mock("@/lib/server/rooms", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/server/rooms")>();
   return {
     ...actual,
-    addRoomPhoto: (code: unknown, photo: unknown) =>
-      state.addPhotoError ? Promise.reject(state.addPhotoError) : actual.addRoomPhoto(code, photo),
+    addRoomPhoto: async (code: unknown, photo: unknown) => {
+      if (state.addPhotoError) throw state.addPhotoError;
+      const result = await actual.addRoomPhoto(code, photo);
+      if (state.addPhotoErrorAfterWrite) throw state.addPhotoErrorAfterWrite;
+      return result;
+    },
   };
 });
 
@@ -66,6 +74,7 @@ beforeEach(async () => {
   state.failSaveAt = null;
   state.saves = 0;
   state.addPhotoError = null;
+  state.addPhotoErrorAfterWrite = null;
   state.revalidated = [];
   sessionCookie = await sessionCookieFor(await createTestAccount({ admin: true }));
 });
@@ -233,18 +242,24 @@ describe("a failure after the checks leaves nothing behind (11.13 to 11.15)", ()
     expect((await getAdminRoom("S-01"))?.name).toBe("Kamar setelah gagal unggah");
   });
 
-  it("Firestore failing after the objects are stored: 503 and every object removed (11.14)", async () => {
-    await addRoom("S-01");
-    const before = await emulatorContents();
-    state.addPhotoError = new AppError("SERVICE_UNAVAILABLE", FIRESTORE_UNAVAILABLE_MESSAGE);
-    const response = await upload("S-01");
-    expect(response.status).toBe(503);
-    expect(await errorOf(response)).toEqual({ code: "SERVICE_UNAVAILABLE", message: FIRESTORE_UNAVAILABLE_MESSAGE });
-    // All three objects were saved before the entry failed.
-    expect(state.saves).toBe(3);
-    expect(await emulatorContents()).toEqual(before);
-    expect(state.revalidated).toEqual([]);
-  });
+  it.each([
+    ["PHOTO_LIMIT_REACHED", "S-33", 409, new AppError("PHOTO_LIMIT_REACHED", PHOTO_LIMIT_MESSAGE)],
+    ["VALIDATION_ERROR", "S-34", 422, new AppError("VALIDATION_ERROR", "Data foto tidak sah.")],
+  ] as const)(
+    "a sure %s from the entry write: every object removed and the room unchanged (11.14, T53)",
+    async (_name, code, status, error) => {
+      await addRoom(code);
+      const before = await emulatorContents();
+      state.addPhotoError = error;
+      const response = await upload(code);
+      expect(response.status).toBe(status);
+      expect((await errorOf(response)).code).toBe(error.code);
+      expect(state.saves).toBe(3);
+      expect(await objectsOf(code)).toEqual([]);
+      expect(await emulatorContents()).toEqual(before);
+      expect(state.revalidated).toEqual([]);
+    },
+  );
 
   it("the room gone while the photo was stored: the same 404 as an unknown code, and no objects left", async () => {
     await addRoom("S-21");
@@ -255,6 +270,83 @@ describe("a failure after the checks leaves nothing behind (11.13 to 11.15)", ()
     expect(error.code).toBe("NOT_FOUND");
     expect(error.message).not.toContain("S-21");
     expect(await objectsOf("S-21")).toEqual([]);
+  });
+});
+
+// T53 (owner decision, 22 November 2026): a deadline does not cancel the
+// transaction of addRoomPhoto, so after a failure without a sure answer the
+// entry may still be written. The objects stay, and the 503 says so.
+describe("an entry write without a sure answer keeps the objects (11.14, T53)", () => {
+  function logLines(): string[] {
+    const lines: string[] = [];
+    for (const method of ["log", "info", "warn", "error", "debug"] as const) {
+      vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        lines.push(args.map(String).join(" "));
+      });
+    }
+    return lines;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["SERVICE_UNAVAILABLE from the deadline or Firestore out of reach", "S-31", new AppError("SERVICE_UNAVAILABLE", FIRESTORE_UNAVAILABLE_MESSAGE)],
+    ["an error that is not an AppError", "S-32", Object.assign(new Error("13 INTERNAL"), { code: 13 })],
+  ] as const)("%s: 503 with the reload message, and the three objects kept", async (_name, code, error) => {
+    await addRoom(code);
+    const lines = logLines();
+    state.addPhotoError = error;
+    const response = await upload(code);
+    expect(response.status).toBe(503);
+    expect(await errorOf(response)).toEqual({ code: "SERVICE_UNAVAILABLE", message: PHOTO_UPLOAD_UNCERTAIN_MESSAGE });
+    expect(PHOTO_UPLOAD_UNCERTAIN_MESSAGE).toMatch(/mungkin|belum bisa dipastikan/);
+    expect(PHOTO_UPLOAD_UNCERTAIN_MESSAGE).toMatch(/[Mm]uat ulang daftar foto/);
+    expect(state.saves).toBe(3);
+    const objects = await objectsOf(code);
+    expect(objects).toHaveLength(3);
+    const photoId = objects[0].split("/")[2];
+    expect(objects).toEqual([
+      `rooms/${code}/${photoId}/large.webp`,
+      `rooms/${code}/${photoId}/og.jpg`,
+      `rooms/${code}/${photoId}/thumb.webp`,
+    ]);
+    expect(await storedPhotos(code)).toEqual([]);
+    expect(state.revalidated).toEqual([]);
+    // Logged without data: no room code and no photo ID.
+    const log = lines.join("\n");
+    expect(log).toContain("kept");
+    expect(log).not.toContain(code);
+    expect(log).not.toContain(photoId);
+  });
+
+  it("an entry committed after the 503 has every object, served by /foto with a manager session", async () => {
+    await addRoom("S-35");
+    logLines();
+    state.addPhotoErrorAfterWrite = new AppError("SERVICE_UNAVAILABLE", FIRESTORE_UNAVAILABLE_MESSAGE);
+    const response = await upload("S-35");
+    expect(response.status).toBe(503);
+    expect((await errorOf(response)).message).toBe(PHOTO_UPLOAD_UNCERTAIN_MESSAGE);
+
+    const [entry, ...others] = await storedPhotos("S-35");
+    expect(others).toEqual([]);
+    const id = entry.id as string;
+    expect(await objectsOf("S-35")).toEqual(
+      [`rooms/S-35/${id}/large.webp`, `rooms/S-35/${id}/og.jpg`, `rooms/S-35/${id}/thumb.webp`],
+    );
+    // S-35 is a draft, so /foto serves it only with the manager's session.
+    const types = { "thumb.webp": "image/webp", "large.webp": "image/webp", "og.jpg": "image/jpeg" } as const;
+    for (const [file, type] of Object.entries(types)) {
+      const photoPath = ["S-35", id, file];
+      const served = await GET(
+        new Request(`${ORIGIN}/foto/${photoPath.join("/")}`, { headers: { cookie: `__session=${sessionCookie}` } }),
+        { params: Promise.resolve({ path: photoPath }) },
+      );
+      expect(served.status, file).toBe(200);
+      expect(served.headers.get("Content-Type")).toBe(type);
+      expect((await served.arrayBuffer()).byteLength).toBeGreaterThan(0);
+    }
   });
 });
 

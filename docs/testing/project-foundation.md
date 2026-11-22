@@ -3188,6 +3188,7 @@ sebelum aturan ini.
 | 21 November 2026, 23.54 | 46, percobaan 1 | gagal: 2 test `tests/emulator/chat-quota.test.ts` (lihat "Penyelidikan kegagalan chat-quota") | tidak | — |
 | 22 November 2026, 10.13 | perbaikan test chat-quota (dengan kode task 46 di working tree) | lulus | tidak | — |
 | 22 November 2026, 10.22 | T54 (dengan kode task 46 di working tree) | lulus | tidak | — |
+| 22 November 2026, 10.29 | T53 (dengan kode task 46 di working tree) | lulus | tidak | — |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
@@ -3499,6 +3500,63 @@ Salinan di `scratchpad\trial-bf`, dikembalikan, SHA-256 sama.
 berkas, 602 test (termasuk test task 46 yang belum di-commit); emulator 29
 berkas, 458 test. Crash worker 0xC0000409 tidak muncul. `npx tsc --noEmit` dan
 `npx eslint` untuk ketiga berkas bersih.
+
+## T53 — Objek foto setelah penulisan entri yang tidak pasti (22 November 2026)
+
+PC, Node.js 24.11.1, npm 11.6.2. Disetujui pemilik repo atas temuan
+penyelidikan chat-quota, dengan urutan requirement, kontrak, design, tasks,
+lalu kode.
+
+### Berkas
+
+- `requirements.md` 11.14: hapus objek hanya untuk kegagalan pasti; hasil tidak
+  pasti membiarkan objek dan menjawab 503 dengan arahan memuat ulang daftar
+  foto.
+- `docs/api-contract.md` 3.1: baris 503 diperjelas; riwayat "0.5, catatan".
+- `design.md`: baris T53 (disetujui), T43, modul `photo-store`, Risks "Entri
+  tertulis setelah 503".
+- `tasks.md` task 39: catatan perubahan.
+- `web/lib/server/photo-store.ts`: penyimpanan objek dan penulisan entri
+  ditangani terpisah; `SURE_FAILURES` (`NOT_FOUND`, `PHOTO_LIMIT_REACHED`,
+  `VALIDATION_ERROR`); `PHOTO_UPLOAD_UNCERTAIN_MESSAGE` [turunan]; log "the
+  stored objects are kept" tanpa data.
+- `web/tests/emulator/photo-upload-store.test.ts`: dari 9 menjadi 13 test.
+
+### Test
+
+- Hasil tidak pasti, `SERVICE_UNAVAILABLE` dan error yang bukan `AppError`
+  (gRPC 13): 503 dengan pesan memuat ulang, ketiga objek tetap ada, dokumen
+  kamar tanpa entri, tidak ada revalidasi, dan log tanpa kode kamar dan ID
+  foto. ABORTED sampai ke `storeRoomPhoto` sebagai `SERVICE_UNAVAILABLE`
+  lewat T54.
+- Entri yang ter-commit setelah 503 (tiruan: `addRoomPhoto` menulis, lalu
+  gagal): ketiga objek lengkap, dan `/foto/...` melayani `thumb.webp`,
+  `large.webp`, dan `og.jpg` dengan status 200 untuk sesi pengelola (kamar
+  draf).
+- Kegagalan pasti: `PHOTO_LIMIT_REACHED` (409) dan `VALIDATION_ERROR` (422)
+  menghapus ketiga objek dan isi emulator tidak berubah; `NOT_FOUND` dan dua
+  unggahan bersamaan pada kamar dengan 7 foto tetap seperti task 39.
+- Test lama "503 and every object removed (11.14)" diganti test hasil tidak
+  pasti di atas.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-bh`, dikembalikan, SHA-256 sama.
+
+| Percobaan | Perubahan | Test gagal |
+| --- | --- | --- |
+| (bh) | perilaku lama "selalu hapus": hasil tidak pasti juga menghapus objek | 3 (kedua hasil tidak pasti dan entri yang ter-commit setelah 503) |
+| (bi) | `SURE_FAILURES` kosong: kegagalan pasti tidak menghapus | 4 (409 bersamaan, `PHOTO_LIMIT_REACHED`, `VALIDATION_ERROR`, `NOT_FOUND`) |
+
+### Hasil
+
+`npm run test:all` (22 November 2026, 10.29) lulus dalam 2,7 menit: unit 32
+berkas, 602 test (termasuk test task 46 yang belum di-commit); emulator 29
+berkas, 462 test. Crash worker 0xC0000409 tidak muncul. `npx tsc --noEmit` dan
+`npx eslint` untuk kedua berkas bersih. `npm run test:e2e` tidak dijalankan,
+karena tidak ada berkas e2e yang berubah dan e2e unggah
+(`photo-upload-body.spec.ts`) hanya menguji batas body, sebelum foto
+disimpan.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 

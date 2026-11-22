@@ -286,7 +286,7 @@ Acceptance criteria:
 - **11.11** THE modul `photos` SHALL tidak menyimpan berkas asli, dan SHALL mengolah foto di memori tanpa menulis ke disk.
 - **11.12** WHEN turunan tersimpan, THE route SHALL menambahkan entri foto dengan ID acak ke dokumen kamar dalam transaksi yang memeriksa batas 8.
 - **11.13** IF unggahan ditolak pada pemeriksaan mana pun, THEN THE Storage SHALL tidak memuat objek baru dan dokumen kamar SHALL tidak berubah.
-- **11.14** IF penulisan ke Firestore gagal setelah objek tersimpan, THEN THE route SHALL mencoba menghapus objek itu dan menjawab dengan error.
+- **11.14** IF penulisan entri foto ke Firestore gagal secara pasti setelah objek tersimpan, yaitu kamar tidak ada, batas 8 foto tercapai, atau entri ditolak sebelum ditulis, THEN THE route SHALL mencoba menghapus objek itu dan menjawab dengan error. IF hasil penulisan itu tidak pasti, yaitu batas waktu tercapai, Firestore tidak terjangkau, transaksi ABORTED, atau error lain yang tidak dikenal, THEN THE route SHALL membiarkan objek, menjawab 503 `SERVICE_UNAVAILABLE`, dan memberi tahu pengelola bahwa foto mungkin sudah tersimpan serta memintanya memuat ulang daftar foto sebelum mengunggah ulang. (Diubah pemilik repo, 22 November 2026, T53: batas waktu tidak membatalkan transaksi Firestore, jadi entri bisa tetap tertulis setelah 503.)
 - **11.15** IF Cloud Storage gagal, THEN THE route SHALL menjawab 502 `UPSTREAM_ERROR`, dan data kamar SHALL tetap bisa dibaca dan diubah.
 - **11.16** WHEN unggahan berhasil, THE route SHALL memanggil fungsi `revalidate` yang sama dengan aksi panel.
 - **11.17** THE `kost-web` SHALL tidak menyediakan Server Action yang menerima berkas foto.

@@ -581,6 +581,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
 - [x] **39. Route unggah: simpan, penghapusan balik, dan revalidasi**
   - Unggahan sah: tiga turunan disimpan, entri foto ditambahkan lewat fungsi task 37, `revalidate` dipanggil, jawaban 201 sesuai kontrak 3.1.
   - Penulisan Firestore gagal setelah objek tersimpan: objek dicoba dihapus dan route menjawab error. Cloud Storage gagal: 502, dan data kamar tetap bisa dibaca dan diubah.
+  - Diubah 22 November 2026 (T53, disetujui pemilik repo; 11.14 diubah lebih dulu): objek hanya dihapus bila penulisan entri gagal secara pasti (`NOT_FOUND`, `PHOTO_LIMIT_REACHED`, `VALIDATION_ERROR`). Bila hasilnya tidak pasti (batas waktu, Firestore tidak terjangkau, ABORTED, atau error lain), objek dibiarkan dan route menjawab 503 dengan pesan bahwa foto mungkin sudah tersimpan dan daftar foto perlu dimuat ulang sebelum mengunggah ulang. Hasilnya di `docs/testing/project-foundation.md`, "T53".
   - Test untuk tiap cabang, termasuk dua unggahan bersamaan pada kamar dengan 7 foto.
   - Jawaban 501 sementara dari task 38 dihapus, dan ada test yang memastikan route unggah tidak pernah menjawab 501 (keputusan pemilik repo, 21 November 2026).
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):

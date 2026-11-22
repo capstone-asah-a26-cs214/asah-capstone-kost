@@ -34,16 +34,22 @@ Uji nyata (task 23) lulus di Cloud Run; `kost-web` masih berjalan di sana.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 45 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T50 diterima. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 45 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T50, T53, dan T54 diterima. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 44 (validasi `POST /api/chat`) sampai 49 di bagian G.
-2. Hasil uji terakhir (21 November 2026, PC, Node.js 24.11.1): unit 463,
-   emulator 427, e2e 36; `test:all` 2,2 menit. Sekali worker
-   `tests/photos.test.ts` berhenti (0xC0000409) lalu lulus saat diulang
-   (catatan task 42); bila terulang, perlu diselidiki.
+1. Task 46 (`ml-client`): kode dan test ada di working tree, belum
+   di-commit; `test:all` dengan kode itu lulus. Menunggu izin pemilik repo
+   untuk lanjut, lalu task 47 sampai 49 di bagian G.
+2. Selesai 22 November 2026: perbaikan test chat-quota (transaksi sisa
+   setelah batas waktu; "Penyelidikan kegagalan chat-quota" di
+   `docs/testing/project-foundation.md`), T54 (ABORTED dan
+   RESOURCE_EXHAUSTED menjadi 503), T53 (objek foto dibiarkan bila
+   penulisan entri tidak pasti; 11.14 diubah).
+3. Hasil uji terakhir (22 November 2026, PC, Node.js 24.11.1): unit 602,
+   emulator 462; `test:all` 2,7 menit; e2e terakhir 36 (21 November).
+   Crash 0xC0000409: 1 dari 10 `test:all` sejak task 41 (task 42).
 
 ## Keputusan terbuka
 
