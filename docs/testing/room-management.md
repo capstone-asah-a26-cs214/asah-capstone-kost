@@ -202,3 +202,39 @@ Berkas:
     - dua kali berturut-turut sama dengan sekali (KP3);
     - kode tidak ada atau tidak mungkin ada tanpa dokumen baru.
   - `web/tests/emulator/rooms-unreachable.test.ts`: `reactivateRoom` gagal `SERVICE_UNAVAILABLE` di batas waktu tulis saat Firestore tidak terjangkau.
+
+## Task 6 — Operasi foto di repository dan Storage (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 6-1 | `npm test`, run pertama | Lulus | Gagal 1 dari 785: `tests/firestore-call.test.ts` › "wraps each Firestore operation". Pemeriksa statis 6.21 menghitung setiap `.get(` di `rooms.ts` sebagai panggilan Firestore, dan `reorderRoomPhotos` memakai `Map.get`; lalu komentar penjelasnya sendiri memuat teks itu. Kode diubah ke pencarian `find`, dan komentar ditulis tanpa teks itu. Test tidak diubah. | Gagal, diperbaiki |
+| 6-2 | `tests/emulator/rooms-photo-ops.test.ts` lewat `firebase emulators:exec` | Lulus | 24 test lulus. | Lulus |
+| 6-3 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 6-4 | `npm run test:all` | Lulus | Unit: 46 berkas, 785 test lulus. Emulator: 35 berkas, 577 test lulus. | Lulus |
+| 6-5 | `npm run test:e2e` | Lulus | 83 test lulus. | Lulus |
+| 6-6 | Percobaan negatif (rm-f): pemeriksaan permutasi di `reorderRoomPhotos` dimatikan | Gagal | 5 dari 24 gagal: kelima "answers VALIDATION_ERROR for a stale or broken order (...)" untuk ID hilang, ID berlebih, ID tak dikenal, ID ganda, dan daftar kosong. Berkas dikembalikan, SHA-256 sama. | Lulus |
+
+Berkas:
+
+- `web/lib/server/rooms.ts`, ketiganya dalam satu transaksi di dalam `firestoreWrite`:
+  - `removeRoomPhoto` mengembalikan `{ removed }`, dan ID yang tidak tercantum tidak menulis apa pun;
+  - `reorderRoomPhotos` hanya menerima permutasi ID yang ada (bila tidak, `VALIDATION_ERROR` dengan pesan muat ulang pada kolom `photoIds`), dan urutan sama tidak ditulis;
+  - `setRoomPhotoAltText` memakai aturan teks alternatif entri foto, dan ID yang tidak tercantum dijawab `NOT_FOUND` dengan ajakan memuat ulang (K3);
+  - pesan `PHOTO_LIST_CHANGED_MESSAGE` dan `PHOTO_NOT_FOUND_MESSAGE` **[turunan]**.
+- `web/lib/schemas/photo.ts`: `photoAltTextSchema`.
+- `web/lib/server/photo-store.ts`: `deleteRoomPhotoFiles` menghapus ketiga objek lewat `deleteObject`. Objek yang sudah tidak ada dianggap berhasil; kegagalan dilempar setelah ketiganya dicoba.
+- Test:
+  - `web/tests/rooms-repository-guard.test.ts`: `KNOWN_EXPORTS`; larangan tetap dan lulus.
+  - `web/tests/emulator/rooms-photo-ops.test.ts` (baru):
+    - hapus entri dengan `updatedAt`, termasuk sampul baru;
+    - ID tidak tercantum tanpa perubahan;
+    - urutan baru dengan entri utuh dan sampul berpindah;
+    - urutan sama tanpa penulisan;
+    - tujuh bentuk urutan basi atau rusak yang ditolak tanpa penulisan (KP4);
+    - alt dirapikan dan hanya di entri itu;
+    - kosong, spasi, dan `null` menjadi `null`;
+    - 150 karakter diterima dan 151 ditolak tanpa penulisan;
+    - ID tidak tercantum `NOT_FOUND`;
+    - kamar tidak ada;
+    - ketiga objek terhapus dari emulator Storage tanpa menyentuh foto lain;
+    - objek yang sudah tidak ada dianggap berhasil, dua kali.

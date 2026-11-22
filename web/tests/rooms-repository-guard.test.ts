@@ -39,6 +39,12 @@ const KNOWN_EXPORTS = [
   "listRoomFacilityRecords",
   // room-management task 5 (R6.4).
   "reactivateRoom",
+  // room-management task 6 (R8, K3).
+  "PHOTO_LIST_CHANGED_MESSAGE",
+  "PHOTO_NOT_FOUND_MESSAGE",
+  "removeRoomPhoto",
+  "reorderRoomPhotos",
+  "setRoomPhotoAltText",
   "roomNotFoundMessage",
   "setRoomStatus",
   "summarizeRooms",

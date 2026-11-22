@@ -65,6 +65,20 @@ async function removeObjects(code: string, photoId: string): Promise<void> {
   }
 }
 
+// Deletes the three stored objects of one photo (room-management R8.1, K4).
+// An object that is already gone counts as deleted, so a repeat is safe.
+// When any deletion fails, the first failure is thrown after all three were
+// tried; the caller decides what to do with it. Called after the entry has
+// left the room document, so an object left behind is never served
+// (project-foundation 12.4).
+export async function deleteRoomPhotoFiles(code: string, photoId: string): Promise<void> {
+  const results = await Promise.allSettled(
+    FILE_NAMES.map((file) => deleteObject(photoObjectPath(code, photoId, file))),
+  );
+  const failure = results.find((result) => result.status === "rejected");
+  if (failure) throw failure.reason;
+}
+
 export async function storeRoomPhoto(code: string, file: Buffer, altText: string | null): Promise<StoredPhoto> {
   const processed = await processPhoto(file);
   const id = newPhotoId();

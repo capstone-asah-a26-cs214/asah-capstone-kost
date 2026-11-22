@@ -30,3 +30,10 @@ export const photoEntrySchema = z.strictObject(
 );
 
 export type PhotoEntryInput = z.input<typeof photoEntrySchema>;
+
+// The alternative text alone, with the rule of a photo entry: trimmed, at
+// most 150 characters, and empty stored as null (room-management R8.7).
+export const photoAltTextSchema = z.strictObject(
+  { altText: photoEntrySchema.shape.altText },
+  { error: "Data foto harus dikirim sebagai objek." },
+);

@@ -2,7 +2,7 @@ import "server-only";
 
 import { toFieldErrors } from "@/lib/schemas/errors";
 import { type FacilityKey, toAdminFacilities, toPublicFacilities } from "@/lib/schemas/facilities";
-import { MAX_PHOTOS_PER_ROOM, photoEntrySchema } from "@/lib/schemas/photo";
+import { MAX_PHOTOS_PER_ROOM, photoAltTextSchema, photoEntrySchema } from "@/lib/schemas/photo";
 import {
   type HouseLocation,
   ROOM_CONTENT_FIELDS,
@@ -283,6 +283,105 @@ export async function addRoomPhoto(code: unknown, photo: unknown): Promise<{ cre
         updatedAt: serverTimestamp(),
       });
       return { createdAt: createdAt.toDate().toISOString() };
+    }),
+  );
+}
+
+// [turunan] K3, R8.4: wording of the photo list messages.
+export const PHOTO_LIST_CHANGED_MESSAGE =
+  "Daftar foto sudah berubah. Muat ulang daftar foto, lalu atur urutannya lagi.";
+export const PHOTO_NOT_FOUND_MESSAGE = "Foto tidak ditemukan. Muat ulang daftar foto.";
+
+const photoIdsSchema = z.array(z.string());
+
+type StoredPhotoEntry = { id?: unknown } & Record<string, unknown>;
+
+function storedPhotos(data: RoomData | undefined): StoredPhotoEntry[] {
+  const photos = data?.photos;
+  return Array.isArray(photos) ? (photos as StoredPhotoEntry[]) : [];
+}
+
+function photoListChanged(): AppError {
+  return new AppError("VALIDATION_ERROR", PHOTO_LIST_CHANGED_MESSAGE, [
+    { field: "photoIds", message: PHOTO_LIST_CHANGED_MESSAGE },
+  ]);
+}
+
+// Removes one photo entry from a room (room-management R8.1, R8.3, K4). In
+// one transaction: `photos` is written again without the entry, with
+// `updatedAt`. An ID that is not listed writes nothing and gives
+// { removed: false }, so a repeat after a deadline is safe; the caller then
+// leaves the stored objects alone. An unknown room is NOT_FOUND.
+export async function removeRoomPhoto(code: unknown, photoId: unknown): Promise<{ removed: boolean }> {
+  const roomCode = parseExistingCode(code);
+  const ref = roomRef(roomCode);
+  return firestoreWrite(() =>
+    getDb().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
+      const photos = storedPhotos(snapshot.data());
+      const kept = photos.filter((photo) => photo.id !== photoId);
+      if (kept.length === photos.length) return { removed: false };
+      transaction.update(ref, { photos: kept, updatedAt: serverTimestamp() });
+      return { removed: true };
+    }),
+  );
+}
+
+// Puts the photos of a room in a new order (room-management R8.4 to R8.6,
+// KP4). `photoIds` must hold exactly the IDs of the stored photos, each
+// once; otherwise the list has changed since the page was loaded, and the
+// answer is VALIDATION_ERROR without a write. The order already stored
+// succeeds without a write. The first photo is the cover of the catalogue
+// and the link preview.
+export async function reorderRoomPhotos(code: unknown, photoIds: unknown): Promise<void> {
+  const roomCode = parseExistingCode(code);
+  const parsed = photoIdsSchema.safeParse(photoIds);
+  if (!parsed.success) throw photoListChanged();
+  const order = parsed.data;
+  const ref = roomRef(roomCode);
+  await firestoreWrite(() =>
+    getDb().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
+      const photos = storedPhotos(snapshot.data());
+      const storedIds = new Set(photos.map((photo) => photo.id));
+      const isPermutation =
+        order.length === photos.length && new Set(order).size === order.length && order.every((id) => storedIds.has(id));
+      if (!isPermutation) throw photoListChanged();
+      if (order.every((id, index) => photos[index].id === id)) return;
+      // A plain lookup by ID rather than a Map, since the static check of
+      // 6.21 in tests/firestore-call.test.ts counts every get call in this
+      // file as a Firestore call.
+      const reordered = order.map((id) => photos.find((photo) => photo.id === id));
+      transaction.update(ref, { photos: reordered, updatedAt: serverTimestamp() });
+    }),
+  );
+}
+
+// Changes the alternative text of one photo (room-management R8.7, K3). The
+// text follows the rule of the upload route: trimmed, at most 150
+// characters, and empty stored as null. A photo ID that is not listed is
+// NOT_FOUND with a hint to reload the list.
+export async function setRoomPhotoAltText(code: unknown, photoId: unknown, altText: unknown): Promise<void> {
+  const roomCode = parseExistingCode(code);
+  const parsed = photoAltTextSchema.safeParse({ altText });
+  if (!parsed.success) {
+    throw new AppError("VALIDATION_ERROR", INVALID_PHOTO_MESSAGE, toFieldErrors(parsed.error));
+  }
+  const ref = roomRef(roomCode);
+  await firestoreWrite(() =>
+    getDb().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
+      const photos = storedPhotos(snapshot.data());
+      if (!photos.some((photo) => photo.id === photoId)) {
+        throw new AppError("NOT_FOUND", PHOTO_NOT_FOUND_MESSAGE);
+      }
+      transaction.update(ref, {
+        photos: photos.map((photo) => (photo.id === photoId ? { ...photo, altText: parsed.data.altText } : photo)),
+        updatedAt: serverTimestamp(),
+      });
     }),
   );
 }

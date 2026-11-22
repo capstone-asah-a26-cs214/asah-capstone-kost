@@ -73,7 +73,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Bukti: test emulator untuk kamar bersumber `manager`, `interview`, dan `simulated` (KP1, KP2), status sama yang memperbarui waktunya, kode tidak ada; aktifkan kembali kamar tidak aktif, sudah aktif tanpa perubahan apa pun, dua kali berturut-turut (KP3), verifikasi dipertahankan, kode tidak ada tanpa dokumen baru.
   - _Requirements: R4.2, R4.3, R4.7, R4.8, R6.4 sampai R6.7_
 
-- [ ] **6. Operasi foto di repository dan Storage** **[mandiri]**
+- [x] **6. Operasi foto di repository dan Storage** **[mandiri]**
+  - Selesai 23 November 2026.
   - `removeRoomPhoto`, `reorderRoomPhotos`, dan `setRoomPhotoAltText` di `web/lib/server/rooms.ts` (K3); `deleteRoomPhotoFiles` di `web/lib/server/photo-store.ts`.
   - Bukti: test emulator untuk hapus entri, ID tidak tercantum tanpa perubahan, urutan baru, urutan basi `VALIDATION_ERROR`, urutan sama tanpa penulisan (KP4), alt dirapikan, kosong menjadi `null`, lebih dari 150 karakter ditolak, ID tidak tercantum `NOT_FOUND`; ketiga objek terhapus dari emulator Storage, dan objek yang sudah tidak ada dianggap berhasil.
   - _Requirements: R8.1, R8.3, R8.4, R8.7_
