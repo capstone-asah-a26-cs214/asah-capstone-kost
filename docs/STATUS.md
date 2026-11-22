@@ -34,16 +34,17 @@ Uji nyata (task 23) lulus di Cloud Run; `kost-web` masih berjalan di sana.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Implementasi. Task 1 sampai 46 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T50, T53, dan T54 diterima. Kontrak v0.5: ya. |
+| `project-foundation` | Implementasi. Task 1 sampai 47 dan 60 selesai, dari 60 task. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T50, T53, dan T54 diterima; T51 (rangkaian `POST /api/chat`) menunggu konfirmasi. Kontrak v0.5: ya. |
 | Sebelas spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Task 47 (`POST /api/chat` penuh), lalu task 48 dan 49 di bagian G atas
-   izin pemilik repo.
+1. Task 48 (`POST /api/chat/warmup`), lalu task 49 di bagian G, atas izin
+   pemilik repo. `POST /api/chat` sudah dirangkai penuh (task 47); 13.13
+   tetap: kuota gagal dijawab cadangan `no_data` tanpa `kost-ml`.
 2. Hasil uji terakhir (22 November 2026, PC, Node.js 24.11.1): unit 602,
-   emulator 462; `test:all` 3,8 menit; e2e terakhir 36 (21 November).
-   Crash 0xC0000409: 1 dari 11 `test:all` sejak task 41 (task 42).
+   emulator 481; `test:all` 3,9 menit; e2e terakhir 36 (21 November).
+   Crash 0xC0000409: 1 dari 12 `test:all` sejak task 41 (task 42).
 
 ## Keputusan terbuka
 
