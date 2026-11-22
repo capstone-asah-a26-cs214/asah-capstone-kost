@@ -43,9 +43,10 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Hasil 22 November 2026: 28 test baru lulus; `test:all` (unit 703, emulator 500) dan `test:e2e` (43) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 2".
   - _Requirements: R2.3, R2.4, R2.6, R2.7, R2.8, R2.13, R3.2, R3.3, R3.4_
 
-- [ ] **3. Konfigurasi klien halaman masuk** **[mandiri]**
+- [x] **3. Konfigurasi klien halaman masuk** **[mandiri]**
   - `web/lib/server/sign-in-config.ts` (`server-only`): `getSignInClientConfig()` dari `getConfig()` saat request; `authEmulatorUrl` hanya terisi bila `FIREBASE_AUTH_EMULATOR_HOST` terpasang (A1).
   - Bukti: `web/tests/sign-in-config.test.ts`.
+  - Hasil 23 November 2026: 6 test baru lulus; `test:all` (unit 709, emulator 500) dan `test:e2e` (43) lulus, setelah satu komentar yang ditolak test 2.6 diperbaiki. Catatan di `docs/testing/admin-auth.md`, "Task 3".
   - _Requirements: R1.3_
 
 - [ ] **4. Test statis tanpa pendaftaran** **[mandiri]**

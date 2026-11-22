@@ -67,3 +67,21 @@ Catatan:
   703 test). Berkas task ini tidak dimuat test itu. Kemungkinan ini juga
   sebab satu run gagal tanpa log pada 22 November 2026 sebelumnya (1 berkas,
   10 test); bila muncul lagi, dilaporkan dengan log.
+
+## Task 3 — Konfigurasi klien halaman masuk (22 sampai 23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 3-1 | `npx vitest run tests/sign-in-config.test.ts` | Lulus | 1 berkas, 6 test lulus. | Lulus |
+| 3-2 | `npm run test:all`, run pertama | Lulus | Gagal 1 test: `tests/config.test.ts` › "no NEXT_PUBLIC_ variables in web code (2.6)" › "finds none in application code". Penyebabnya komentar di `lib/server/sign-in-config.ts` yang menyebut nama awalan itu. Komentar diubah tanpa nama awalan. | Diperbaiki |
+| 3-3 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 3-4 | `npm run test:all`, run ulang | Lulus | Unit: 42 berkas, 709 test lulus. Emulator: 31 berkas, 500 test lulus. | Lulus |
+| 3-5 | `npm run test:e2e` | Lulus | 43 test lulus. | Lulus |
+
+Catatan:
+
+- `getSignInClientConfig()` hanya memberi `apiKey`, `authDomain`, dan
+  `authEmulatorUrl`. `authEmulatorUrl` berisi `http://` ditambah
+  `FIREBASE_AUTH_EMULATOR_HOST` hanya bila variabel itu terisi (A1); di Cloud
+  Run variabel itu membuat `getConfig()` menolak, dan test-nya membuktikan
+  penolakan itu.
