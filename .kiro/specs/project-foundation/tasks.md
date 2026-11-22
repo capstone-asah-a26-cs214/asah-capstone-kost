@@ -751,9 +751,16 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 52 di `docs/testing/project-foundation.md`.
   - _Requirements: 2.11, 19.1, 19.2, 19.3, 19.4_
 
-- [ ] **53. Ekspor OpenAPI**
+- [x] **53. Ekspor OpenAPI**
   - `python -m app.export_openapi` menulis `docs/openapi.json` tanpa memanggil Gemini dan tanpa kredensial. Test pytest gagal bila berkas itu berbeda dari skema aplikasi.
   - Test: tidak ada endpoint prediksi harga yang terdaftar.
+  - Rincian: **[turunan]** T58 di `design.md`. Berkas deterministik (indentasi 2, UTF-8, LF, satu baris baru di akhir) dan `.gitattributes` untuk berkas itu; body `/health` didokumentasikan dengan `HealthBody` tanpa mengubah jawabannya (pemilik repo, 22 November 2026).
+  - Hasil 22 November 2026 (PC, Windows 11, Python 3.12.10 di `ml/.venv`):
+    - `app/export_openapi.py`, `app/schemas/health.py`, `docs/openapi.json`, `.gitattributes`;
+    - `tests/test_openapi.py` (12 test): byte berkas sama dengan ekspor, format tetap, perintah sungguhan tanpa `GEMINI_MODEL` dan variabel Google dengan dua `PYTHONHASHSEED`, Gemini tiruan 0 panggilan, tanpa endpoint prediksi harga, empat field wajib `HealthBody`, jawaban `/health` lolos `HealthBody` dan tidak berubah, tanpa skema galat bawaan FastAPI, aturan `.gitattributes`;
+    - percobaan negatif (ci) sampai (cl) gagal sesuai harapan;
+    - pytest: 75 test lulus; di repo sementara berisi `.gitattributes`, `docs/openapi.json`, dan `ml`, clone dengan `core.autocrlf` true (seperti Windows) dan false (seperti Linux) memberi `docs/openapi.json` LF dengan SHA-256 yang sama, dan `tests/test_openapi.py` lulus di keduanya; Linux sungguhan tidak dijalankan;
+    - catatan task 53 di `docs/testing/project-foundation.md`.
   - _Requirements: 19.5, 19.6, 19.7_
 
 - [ ] **54. `ml/Dockerfile`**

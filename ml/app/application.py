@@ -12,6 +12,7 @@ from app.config import Settings
 from app.errors import install_error_handlers
 from app.log import get_logger
 from app.routers import health
+from app.schemas.health import HealthBody
 from app.services.gemini import Gemini, GeminiNotConnected
 from app.version import VERSION
 
@@ -22,5 +23,10 @@ def create_app(settings: Settings, gemini: Gemini | None = None) -> FastAPI:
     app.state.gemini = gemini if gemini is not None else GeminiNotConnected()
     get_logger()
     install_error_handlers(app)
-    app.include_router(health.router)
+    # The model only documents the body in the OpenAPI schema; the route still
+    # sends its own response, byte for byte the same as without it.
+    app.include_router(
+        health.router,
+        responses={200: {"model": HealthBody, "description": "Layanan hidup."}},
+    )
     return app

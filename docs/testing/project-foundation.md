@@ -4156,6 +4156,97 @@ Salinan di `scratchpad\trial-ml\`; SHA-256 sebelum dan sesudah sama.
   detik, satu peringatan `httpx2` (task 51), kode keluar 0. Tidak ada proses
   `python.exe` yang tertinggal.
 
+## Task 53 — Ekspor OpenAPI (22 November 2026)
+
+PC, Windows 11, Python 3.12.10 di `ml/.venv`. Rincian: T58 di `design.md`.
+
+### Sebelum menulis kode
+
+- Probe di scratchpad (`probe53\probe.py`): `include_router(health.router,
+  responses={200: {"model": HealthBody, ...}})` pada FastAPI 0.165.0
+  menggabungkan model itu ke respons 200 dengan media type
+  `application/json; charset=utf-8`. Jawaban `/health` dengan dan tanpa model
+  sama: 200, `cache-control: no-store`, `content-length: 87`, body yang sama
+  kecuali `time`.
+
+### Berkas
+
+- `ml/app/export_openapi.py`: `build_export_app()`, `render_openapi(app)`,
+  `main(argv)` dengan `--output`; `EXPORT_SETTINGS` tetap.
+- `ml/app/schemas/health.py`: `HealthBody`; dipasang di `app/application.py`.
+  `app/routers/health.py` dan test task 51 tidak diubah.
+- `docs/openapi.json`: hasil `.venv\Scripts\python -m app.export_openapi` di
+  folder `ml` (keluaran "Wrote F:\github repo\capstone-asah\docs\openapi.json.").
+  Besarnya 1.471 byte, diakhiri `}` dan satu `\n`; isinya hanya `GET /health`
+  dan komponen `HealthBody`.
+- `.gitattributes` (baru): `docs/openapi.json text eol=lf`.
+
+### `.gitattributes` dan berkas lain
+
+- `core.autocrlf=true` di gitconfig sistem PC (`D:/Git/etc/gitconfig`), dan
+  sebelum task ini tidak ada `.gitattributes`. 19 berkas di working copy PC
+  ber-CRLF; isi index semuanya LF.
+- Berkas lain yang dibandingkan byte per byte di test: tidak ada. Bandingan
+  byte di `web` (`photo-route.test.ts`, `photo-route-listeners.test.ts`,
+  `storage.test.ts`) memakai buffer di memori. Test yang membaca berkas teks
+  memisah baris dengan `\r?\n` atau `splitlines()`, atau mengurai JSON
+  (`web/package.json`). Gambar `.jpg` sudah terdeteksi `-text`.
+- Tidak ditambahkan, untuk diputuskan pemilik repo: `web/Dockerfile` dan
+  `ml/Dockerfile` tidak dibandingkan byte per byte, tetapi clone Windows baru
+  memberi keduanya CRLF.
+
+### Test
+
+`tests/test_openapi.py` (12 test):
+
+- byte berkas sama dengan `render_openapi(build_export_app())`;
+- format: UTF-8, tanpa `\r`, diakhiri tepat satu `\n`, dan render ulang dari
+  isi yang dimuat memberi byte yang sama (indentasi 2, kunci terurut);
+- perintah sungguhan dengan `--output` ke folder sementara, dengan
+  `clean_env(GEMINI_MODEL=None)` (tanpa variabel Google, gcloud kosong), dua
+  kali dengan `PYTHONHASHSEED` 1 dan 2: kode keluar 0, hasil identik dan sama
+  dengan berkas;
+- skema tidak bergantung pada settings, dan Gemini tiruan 0 panggilan;
+- `export_openapi` tidak mengimpor `app.main`, `os`, `google`, atau `vertexai`;
+- tanpa endpoint prediksi harga, di berkas dan di app;
+- `HealthBody`: empat field wajib, `additionalProperties` false, dirujuk
+  respons 200; jawaban sungguhan lolos `HealthBody.model_validate`; jawaban
+  `/health` sama dengan app tanpa model;
+- tanpa `HTTPValidationError` atau `ValidationError` bawaan FastAPI;
+- aturan `.gitattributes` ada.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-ml\`; SHA-256 sebelum dan sesudah sama.
+
+| | Perubahan | Hasil |
+| --- | --- | --- |
+| (ci) | `info.title` di `docs/openapi.json` menjadi `kost-mlx` | 3 dari 12 test gagal, termasuk bandingan berkas |
+| (cj) | `docs/openapi.json` diubah ke CRLF | 4 test gagal, termasuk test format (`b'\r'`) |
+| (ck) | route `POST /predict-price` dipasang | run pertama: 3 test gagal, tetapi test prediksi harga lulus karena hanya membaca berkas; test diubah agar juga membaca skema app; run ulang (ck2): 4 test gagal, termasuk test prediksi harga |
+| (cl) | aturan `.gitattributes` dihapus | 1 test gagal |
+
+### Windows dan Linux
+
+Repo sementara di scratchpad (`eol53\src`) berisi `.gitattributes`,
+`docs/openapi.json`, dan `ml` (tanpa `.venv`), di-commit dengan
+`core.autocrlf=true`. Lalu dua clone:
+
+- `git clone -c core.autocrlf=true` (seperti Windows): `git ls-files --eol`
+  memberi `i/lf w/lf attr/text eol=lf` untuk `docs/openapi.json`, sedangkan
+  `ml/app/main.py` menjadi `w/crlf`;
+- `git clone -c core.autocrlf=false` (seperti checkout Linux).
+
+SHA-256 `docs/openapi.json` di repo, di kedua clone, sama (`3894e43a7266…`).
+`tests/test_openapi.py` dijalankan dengan venv repo dari folder `ml` tiap
+clone: 12 lulus di keduanya. Linux sungguhan tidak dijalankan; perilakunya
+disimulasikan dengan `autocrlf=false`.
+
+### Hasil
+
+- `.venv\Scripts\python -m pytest` (mulai 12.55): 75 test lulus dalam 7,8
+  detik, satu peringatan `httpx2`, kode keluar 0. Tidak ada proses
+  `python.exe` yang tertinggal.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 

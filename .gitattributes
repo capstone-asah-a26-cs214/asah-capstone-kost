@@ -1,0 +1,4 @@
+# Files whose exact bytes a test compares (task 53). Without this rule,
+# core.autocrlf=true on Windows would check the file out with CRLF, and the
+# comparison with the export, which always writes LF, would fail.
+docs/openapi.json text eol=lf
