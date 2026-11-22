@@ -4057,6 +4057,105 @@ Salinan di `scratchpad\trial-ml\`; SHA-256 sebelum dan sesudah sama.
 - `.venv\Scripts\python -m pytest` (mulai 12.27): 38 test lulus dalam 4,2
   detik, satu peringatan di atas, kode keluar 0.
 
+## Task 52 — Bentuk error kontrak di `kost-ml` (22 November 2026)
+
+PC, Windows 11 Pro, Python 3.12.10 di `ml/.venv`, fastapi 0.165.0,
+starlette 1.10.0, uvicorn 0.54.0, pytest 9.2.0.
+
+### Perilaku FastAPI yang diamati lebih dulu
+
+Skrip di scratchpad (`probe52\probe.py`) dengan model `extra="forbid"`
+dan tanpa penangan error milik `kost-ml`:
+
+| Request | Bawaan FastAPI 0.165.0 |
+| --- | --- |
+| JSON rusak | 422 `json_invalid` pada `("body", posisi)` |
+| body kosong, dengan atau tanpa `Content-Type` | 422 `missing` pada `("body",)` |
+| JSON sah dengan `text/plain` atau tanpa `Content-Type` | 422 `model_attributes_type` pada `("body",)`: body tidak diurai sebagai JSON |
+| `[]`, `"hai"`, `null` | 422 `model_attributes_type` pada `("body",)` |
+| field asing, terlalu panjang, salah tipe, tidak ada | 422 `extra_forbidden`, `string_too_long`, `string_type`, `missing` |
+| body bukan UTF-8 | 400 `{"detail":"There was an error parsing the body"}` |
+| metode salah | 405 `{"detail":"Method Not Allowed"}` dengan header `Allow` |
+| path tak dikenal | 404 `{"detail":"Not Found"}` |
+
+### Berkas
+
+- `ml/app/errors.py`: `error_response`, penangan `RequestValidationError`
+  dan `HTTPException`, middleware `ErrorBoundary`, dan pesan Indonesia
+  (rincian **[turunan]** T57). Body yang bukan JSON, termasuk body kosong,
+  body tanpa media type JSON, dan body bukan UTF-8, menjadi 400; JSON yang
+  bukan objek dan masalah kolom menjadi 422; metode salah menjadi 404 seperti
+  path tak dikenal; error tak terduga menjadi 500 dengan pesan tetap.
+- `ml/app/log.py`: logger `kost_ml` ke stdout (handler yang selalu menulis
+  ke `sys.stdout` saat itu), tanpa propagate.
+- `ml/app/schemas/__init__.py`: `ContractModel` dengan `extra="forbid"`.
+- `ml/app/application.py` memasang penangan dan middleware.
+- `ml/tests/support/echo_routes.py`: `EchoRequest` dan tiga route khusus
+  test, termasuk dua yang sengaja memasukkan teks pengguna ke exception
+  (sebelum dan sesudah jawaban mulai dikirim).
+- `ml/tests/support/marker_app.py`: app dengan route itu untuk uvicorn
+  sungguhan; `ml/tests/support/fakes.py`: `FakeGemini` dan `TEST_SETTINGS`,
+  dipindah dari `conftest.py`.
+
+### Test
+
+- `tests/test_errors.py` (24): request sah 200; field asing (termasuk di
+  dalam `history`) 422 dengan kolom `secret` dan `history.0.extra`; tiga
+  kolom salah sekaligus, satu entri per kolom; kolom wajib; batas 500
+  karakter disebut; empat JSON yang bukan objek 422 pada `input`; enam body
+  yang bukan JSON 400 dengan body persis `{code, message}`; enam path atau
+  metode tak dikenal (termasuk `POST /classify`, `POST /chat`,
+  `GET /healthz`, `POST /health`) 404 tanpa header `Allow`; error tak
+  terduga 500 tanpa teks penanda, `Traceback`, nama exception, atau nama
+  route; `no-store`; log hanya berisi jenis tanpa teks penanda.
+- `tests/test_error_logs.py` (1): uvicorn sungguhan menjalankan
+  `tests.support.marker_app:app`. Teks penanda acak dikirim di 422 (isi
+  kolom, nama kolom asing, nilai salah tipe), 400 (JSON rusak, `text/plain`),
+  500 (exception sebelum jawaban mulai), exception setelah jawaban mulai, dan
+  404. Seluruh stdout dan stderr tidak memuat penanda, `Traceback`, atau
+  "Exception in ASGI application"; baris jenis ada di stdout; layanan tetap
+  hidup.
+
+Contoh output uvicorn dari skrip `probe52\show_logs.py`. Baris akses dan
+baris `kost_ml` masuk stdout; baris uvicorn sendiri masuk stderr:
+
+```
+INFO: kost_ml: Request rejected (VALIDATION_ERROR).
+INFO:     127.0.0.1:55886 - "POST /test/echo HTTP/1.1" 422 Unprocessable Entity
+INFO: kost_ml: Request rejected (BAD_REQUEST).
+INFO:     127.0.0.1:55886 - "POST /test/echo HTTP/1.1" 400 Bad Request
+ERROR: kost_ml: Request failed (unexpected).
+INFO:     127.0.0.1:55886 - "POST /test/explode HTTP/1.1" 500 Internal Server Error
+INFO:     127.0.0.1:55886 - "POST /test/explode-later HTTP/1.1" 200 OK
+ERROR: kost_ml: Request failed (unexpected).
+INFO: kost_ml: Request rejected (NOT_FOUND).
+INFO:     127.0.0.1:55887 - "GET /belum-ada HTTP/1.1" 404 Not Found
+(stderr) ERROR:    ASGI callable returned without completing response.
+```
+
+Exception setelah jawaban mulai dikirim tidak bisa lagi menjadi 500: klien
+menerima sambungan yang terputus (`RemoteProtocolError` di httpx), dan
+`kost-web` memperlakukannya sebagai `ml_unavailable`. Baris akses memuat
+path; `kost-web` tidak pernah menaruh teks pengguna di path.
+
+### Percobaan negatif
+
+Salinan di `scratchpad\trial-ml\`; SHA-256 sebelum dan sesudah sama.
+
+| | Perubahan | Hasil |
+| --- | --- | --- |
+| (cd) | penangan `RequestValidationError` dihapus | 16 dari 25 test gagal: bentuk bawaan FastAPI kembali |
+| (ce) | `json_invalid` tidak lagi menjadi 400 | 3 test gagal, termasuk test uvicorn sungguhan |
+| (cf) | body 500 memuat pesan exception | 2 test gagal: body memuat teks penanda |
+| (cg) | `ErrorBoundary` dihapus | 4 test gagal; test uvicorn sungguhan menemukan teks penanda di output (traceback) |
+| (ch) | baris log validasi memuat `exc.errors()` | 2 test gagal: teks penanda di log |
+
+### Hasil
+
+- `.venv\Scripts\python -m pytest` (mulai 12.32): 63 test lulus dalam 5,9
+  detik, satu peringatan `httpx2` (task 51), kode keluar 0. Tidak ada proses
+  `python.exe` yang tertinggal.
+
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 

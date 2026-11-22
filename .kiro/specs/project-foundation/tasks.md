@@ -738,9 +738,17 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
     - catatan task 51 di `docs/testing/project-foundation.md`.
   - _Requirements: 4.4, 4.5, 4.6_
 
-- [ ] **52. Bentuk error kontrak di `kost-ml`**
+- [x] **52. Bentuk error kontrak di `kost-ml`**
   - Penangan error: 422 `VALIDATION_ERROR` untuk validasi dan field tidak dikenal; 400 `BAD_REQUEST` untuk body bukan JSON; 404 `NOT_FOUND` untuk path yang belum ada; 500 `INTERNAL_ERROR` tanpa stack trace atau isi pesan pengguna. Log ke stdout tanpa isi pesan pengguna.
   - Test pytest untuk tiap bentuk. Karena `POST /classify` dan `POST /chat` belum ada, validasi diuji lewat model request yang dipasang hanya di test.
+  - Rincian: **[turunan]** T57 di `design.md`. Bentuk error sama dengan kontrak 1.3 yang dipakai `kost-web`; log dibuktikan tanpa isi pesan dengan teks penanda (permintaan pemilik repo, 22 November 2026).
+  - Hasil 22 November 2026 (PC, Windows 11, Python 3.12.10 di `ml/.venv`):
+    - `app/errors.py`, `app/log.py`, `app/schemas/__init__.py` (`ContractModel`); route khusus test di `tests/support/echo_routes.py`;
+    - `tests/test_errors.py` (24 test): 422 dengan `details`, 400 untuk enam bentuk body yang bukan JSON, 404 untuk path dan metode tak dikenal, 500 dengan body tetap, `no-store`, dan log hanya berisi jenis;
+    - `tests/test_error_logs.py` (1 test): uvicorn sungguhan menerima teks penanda acak di setiap jalur error, dan seluruh stdout dan stderr tidak memuatnya maupun traceback;
+    - percobaan negatif (cd) sampai (ch) gagal sesuai harapan;
+    - pytest: 63 test lulus;
+    - catatan task 52 di `docs/testing/project-foundation.md`.
   - _Requirements: 2.11, 19.1, 19.2, 19.3, 19.4_
 
 - [ ] **53. Ekspor OpenAPI**

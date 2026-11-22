@@ -14,7 +14,7 @@ from app.application import create_app
 from app.config import Settings
 from app.routers import health
 from app.version import VERSION
-from tests.conftest import FakeGemini
+from tests.support.fakes import FakeGemini
 from tests.support.server import ML_ROOT
 
 ISO_UTC_MS = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
