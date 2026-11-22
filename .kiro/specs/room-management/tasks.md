@@ -48,7 +48,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Menunggu: task 1.
   - _Requirements: R11.3, R11.4, R11.8_
 
-- [ ] **3. Skrip `migrate-facilities`** **[mandiri]**
+- [x] **3. Skrip `migrate-facilities`** **[mandiri]**
+  - Selesai 23 November 2026, hanya diuji di emulator. Fungsi baca `listRoomFacilityRecords()` ditambahkan (K12).
   - `planFacilityMigration` (murni) dan `web/scripts/migrate-facilities.ts` dengan perintah `npm run migrate-facilities`, mengikuti langkah di design "Rencana migrasi" (K10) dan aturan AC (K11).
   - Bukti:
     - `web/tests/facility-migration.test.ts`: CONTOH-01 menjadi `bed`, `wardrobe`, `desk` dengan lainnya kosong; huruf besar dan kecil; duplikat; teks "AC" dengan `hasAc` benar (dibuang) dan salah (konflik, dilewati); hasil yang sama bila dijalankan dua kali (KP7);

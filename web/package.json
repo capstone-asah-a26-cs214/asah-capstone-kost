@@ -15,7 +15,8 @@
     "test:all": "npm test && npm run test:emulator",
     "test:e2e": "npm run build && node e2e/prepare-standalone.mjs && firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi \"playwright test\"",
     "seed-sample-room": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed-sample-room.ts",
-    "create-admin": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-admin.ts"
+    "create-admin": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-admin.ts",
+    "migrate-facilities": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/migrate-facilities.ts"
   },
   "dependencies": {
     "firebase": "^13.4.0",

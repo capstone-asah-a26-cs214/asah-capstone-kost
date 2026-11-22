@@ -393,6 +393,27 @@ export async function listAdminRooms(): Promise<AdminRoom[]> {
   return docs.map((doc) => toAdminRoom(doc.id, doc.data));
 }
 
+// The stored facility fields of every room, as they are, ordered by code,
+// for the migration script only (room-management R11.6, K12). The manager's
+// shape already reads old documents and drops "AC", so the script could not
+// see what it has to change through it.
+export type RoomFacilityRecord = {
+  code: string;
+  facilities: unknown;
+  otherFacilities: unknown;
+  hasAc: unknown;
+};
+
+export async function listRoomFacilityRecords(): Promise<RoomFacilityRecord[]> {
+  const docs = await readRoomDocs();
+  return docs.map((doc) => ({
+    code: doc.id,
+    facilities: doc.data.facilities,
+    otherFacilities: doc.data.otherFacilities,
+    hasAc: doc.data.hasAc,
+  }));
+}
+
 // One room in the manager's shape, whatever its state, or null. A code that
 // does not fit the pattern cannot exist and is not looked up. Used by the
 // photo upload route, which accepts photos for drafts and inactive rooms too

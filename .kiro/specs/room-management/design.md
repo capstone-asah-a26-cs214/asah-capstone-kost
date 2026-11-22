@@ -240,7 +240,7 @@ Halaman kamar minimal di spec 1 sudah memakai teks yang sama secara langsung (``
 Skrip `web/scripts/migrate-facilities.ts`, perintah `npm run migrate-facilities`, dibuat di task spec ini dan diuji di emulator saja (R11.6) **[turunan K10]**. Polanya mengikuti `seed-sample-room.ts`:
 
 1. Mencetak tujuan (emulator `demo-` atau proyek sungguhan beserta ID-nya). Untuk proyek sungguhan, berhenti bila `GOOGLE_APPLICATION_CREDENTIALS` terisi (`keyFileRefusal`, `project-foundation` 10.12).
-2. Membaca semua dokumen lewat fungsi repository dan menyusun rencana per kamar: kode, kunci baku baru, dan fasilitas lainnya baru. Tidak mencetak data lain.
+2. Membaca semua dokumen lewat fungsi repository dan menyusun rencana per kamar: kode, kunci baku baru, dan fasilitas lainnya baru. Tidak mencetak data lain. Fungsi bacanya `listRoomFacilityRecords()` di `rooms.ts`, yang mengembalikan `code`, `facilities`, `otherFacilities`, dan `hasAc` apa adanya, tanpa pembacaan dokumen lama, karena `listAdminRooms` sudah menormalkan dokumen lama dan membuang "AC" (K9, K11), sehingga dokumen lama dan konflik AC tidak terlihat lewat fungsi itu **[turunan K12]**.
 3. Kamar yang sudah berbentuk baru (semua isi `facilities` berupa kunci dan `otherFacilities` ada) dilewati, jadi skrip aman diulang.
 4. Meminta konfirmasi dengan mengetik "ya". Jawaban lain berhenti tanpa menulis.
 5. Menulis lewat `updateRoom(code, { facilities, otherFacilities })`, yang memvalidasi keadaan akhir dalam transaksi. Field lain, status, dan waktunya tidak berubah, kecuali `updatedAt`.
@@ -332,7 +332,7 @@ Jawaban atas requirements dan jawaban lanjutan, lihat `requirements.md` bagian "
 
 ### Rincian turunan
 
-K1 sampai K11 diterima pemilik repo, 22 November 2026; K11 diterima sesudah design disetujui.
+K1 sampai K11 diterima pemilik repo, 22 November 2026; K11 diterima sesudah design disetujui. K12 ditambahkan di task 3 dan diterima lewat rencana kerja pemilik repo, 23 November 2026.
 
 | No | Hal | Rincian |
 | --- | --- | --- |
@@ -347,6 +347,7 @@ K1 sampai K11 diterima pemilik repo, 22 November 2026; K11 diterima sesudah desi
 | K9 | Pembacaan dokumen lama | Teks yang bukan kunci dibaca sebagai fasilitas lainnya; `otherFacilities` yang tidak ada dibaca kosong. |
 | K10 | Skrip migrasi | `npm run migrate-facilities` dengan langkah di "Rencana migrasi". |
 | K11 | AC di daftar fasilitas | Pilihan "Ada AC" atau "Tanpa AC" di kelompok fasilitas, mulai belum dipilih, terikat ke `hasAc`. Teks "AC" ditolak di `otherFacilities`, dibuang dari fasilitas publik dan dari dokumen lama, dan dibuang saat migrasi; dokumen dengan teks "AC" dan `hasAc: false` dilewati sebagai konflik. Diterima pemilik repo, 22 November 2026. |
+| K12 | Fungsi baca untuk skrip migrasi | `listRoomFacilityRecords()` di `rooms.ts`: satu pembacaan koleksi yang sama dengan daftar lain, hanya `code`, `facilities`, `otherFacilities`, dan `hasAc` apa adanya. Hanya dipakai `migrate-facilities`. Ditambahkan saat task 3, karena bentuk pengelola sudah menormalkan dokumen lama. Diterima pemilik repo lewat rencana kerja, 23 November 2026. |
 
 ### Perubahan pada `project-foundation`
 

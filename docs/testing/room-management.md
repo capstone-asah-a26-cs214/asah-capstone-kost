@@ -98,3 +98,49 @@ Catatan:
 
 - `data/simulated/sample-room.json`, `seed-sample-room.ts`, dan `seedRoom` sudah ke bentuk baru di task 1. `tests/sample-room.test.ts`, `tests/emulator/seed-sample-room.test.ts`, dan `e2e/sample-room.spec.ts` lulus dengan bentuk itu. Skrip `seed-sample-room.ts` sendiri tidak perlu diubah, karena isi kamar diambil dari berkas contoh dan diperiksa `roomCreateSchema`.
 - Tampilan publik di katalog (kartu) diuji di spec `public-catalog`; di spec ini halaman kamar minimal spec 1 yang diuji.
+
+## Task 3 — Skrip `migrate-facilities` (23 November 2026)
+
+Hanya diuji di emulator. Skrip tidak dijalankan ke proyek sungguhan (R11.7); langkah itu ada di daftar `gcp-deployment` berkas bukti spec 1.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 3-1 | `npx vitest run --config vitest.emulator.config.mts tests/emulator/migrate-facilities.test.ts` lewat `firebase emulators:exec` | Lulus | 9 test lulus. | Lulus |
+| 3-2 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 3-3 | `npm run test:all` | Lulus | Unit: 45 berkas, 781 test lulus. Emulator: 33 berkas, 530 test lulus. | Lulus |
+| 3-4 | `npm run test:e2e` | Lulus | 81 test lulus. | Lulus |
+| 3-5 | Percobaan negatif (rm-c): kamar berbentuk baru tidak lagi dilewati di `planFacilityMigration`, dan penolakan `GOOGLE_APPLICATION_CREDENTIALS` dimatikan di skrip | Gagal | Unit `tests/facility-migration.test.ts`: 6 dari 17 gagal ("skips a room already in the new shape" dan lima "skips the room on the second run ..."). Emulator `tests/emulator/migrate-facilities.test.ts`: 5 dari 9 gagal, termasuk "skips every room when it runs again, without asking (KP7)" dan "refuses a real project while GOOGLE_APPLICATION_CREDENTIALS is set, before Firestore is read (10.12)". Saat percobaan, lingkungan test tidak punya kredensial Google yang bisa ditemukan (`CLOUDSDK_CONFIG` dan `APPDATA` kosong, `METADATA_SERVER_DETECTION=none`), jadi tidak ada panggilan ke proyek sungguhan. Kedua berkas dikembalikan, SHA-256 sama. | Lulus |
+
+Berkas:
+
+- Lebih dulu, `design.md` spec ini: langkah 2 "Rencana migrasi" dan baris **[turunan] K12**; `docs/keputusan.md`.
+- `web/lib/server/rooms.ts`: `listRoomFacilityRecords()` (K12), satu pembacaan koleksi yang sama dengan daftar lain, hanya `code`, `facilities`, `otherFacilities`, dan `hasAc` apa adanya. `web/tests/rooms-repository-guard.test.ts`: `KNOWN_EXPORTS` memuat fungsi dan tipenya; larangan `FieldValue`, `set`, `delete`, dan `batch` tetap.
+- `web/scripts/facility-migration.ts` (baru), `planFacilityMigration` murni. Untuk tiap kamar:
+  - **dilewati** bila sudah berbentuk baru;
+  - **konflik** bila memuat "AC" tetapi `hasAc` tidak `true`, atau isinya bukan teks;
+  - **diubah** dalam kasus lain:
+    - label baku dicocokkan tanpa membedakan huruf besar dan kecil, setelah dirapikan;
+    - kunci yang sudah ada tetap dipakai;
+    - "AC" dibuang;
+    - teks lain menjadi fasilitas lainnya dalam urutan asli;
+    - duplikat dibuang.
+- `web/scripts/migrate-facilities.ts` (baru) dan `npm run migrate-facilities`, dengan bentuk perintah T67:
+  1. tanpa argumen;
+  2. cetak tujuan, lalu `keyFileRefusal` untuk proyek sungguhan sebelum Firestore dibaca;
+  3. rencana per kamar, hanya kode dan fasilitas;
+  4. berhenti tanpa bertanya bila tidak ada yang diubah;
+  5. konfirmasi "ya";
+  6. `updateRoom(code, { facilities, otherFacilities })`;
+  7. jumlah diubah, dilewati, konflik, dan gagal.
+- Test:
+  - `web/tests/facility-migration.test.ts` (baru): CONTOH-01 menjadi `bed`, `wardrobe`, `desk`; huruf besar dan kecil; duplikat; teks "AC" dengan `hasAc` benar (dibuang) dan salah (konflik); hasil yang diterima skema; dijalankan dua kali (KP7).
+  - `web/tests/emulator/migrate-facilities.test.ts` (baru), lewat proses anak:
+    - tujuan dan rencana tercetak tanpa tipe, nama, atau harga kamar;
+    - jawaban selain "ya" tidak menulis;
+    - "ya" hanya mengubah `facilities`, `otherFacilities`, dan `updatedAt`, dengan kamar konflik dan kamar baru tetap;
+    - dijalankan lagi melewati semua kamar tanpa bertanya;
+    - proyek non-`demo-` dengan emulator ditolak;
+    - proyek sungguhan dengan `GOOGLE_APPLICATION_CREDENTIALS` ditolak sebelum Firestore dibaca;
+    - argumen ditolak;
+    - konfigurasi dari `web/.env.local`;
+    - perintah npm.

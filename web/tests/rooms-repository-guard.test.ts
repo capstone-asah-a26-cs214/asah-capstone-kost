@@ -23,6 +23,7 @@ const KNOWN_EXPORTS = [
   "PHOTO_LIMIT_MESSAGE",
   "PublicRoom",
   "PublicRoomPhoto",
+  "RoomFacilityRecord",
   "RoomSummary",
   "ROOMS_COLLECTION",
   "addRoomPhoto",
@@ -34,6 +35,8 @@ const KNOWN_EXPORTS = [
   "getRoomSummary",
   "listAdminRooms",
   "listPublicRooms",
+  // room-management task 3 (K12): read only, for the migration script.
+  "listRoomFacilityRecords",
   "roomNotFoundMessage",
   "setRoomStatus",
   "summarizeRooms",
