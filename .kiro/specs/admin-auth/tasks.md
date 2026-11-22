@@ -88,12 +88,13 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Hasil 23 November 2026: penanda `securetoken.googleapis.com`; 6 test lulus; percobaan negatif (SDK diimpor komponen katalog) gagal sesuai harapan di `/` dan halaman tidak ditemukan, lalu berkas pulih dengan SHA-256 sama; `test:all` (unit 712, emulator 500) dan `test:e2e` (71) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 7".
   - _Requirements: R1.3, R1.9; separuh `project-foundation` 2.8_
 
-- [ ] **8. Keluar dan kepala panel** **[mandiri]**
+- [x] **8. Keluar dan kepala panel** **[mandiri]**
   - `web/components/panel/sign-out-button.tsx` dengan `useActionState` dan aksi `signOut` yang ada; `web/components/panel/panel-header.tsx` dengan tautan "Kamar" ke `/pengelola/kamar` dan tombol "Keluar"; `web/app/pengelola/(panel)/layout.tsx` merendernya di atas isi, termasuk di halaman gagal sesi (A3).
   - Tautan "Kamar" menuju halaman yang dibuat `room-management` task 9. Sampai saat itu tautannya menjawab halaman tidak ditemukan, dan test di task ini hanya memeriksa `href`-nya.
   - Bukti: `web/e2e/sign-out.spec.ts` di 360 px untuk keluar berhasil, status memuat tanpa panggilan kedua, Kembali dan buka ulang halaman panel yang tiba di halaman masuk tanpa data panel, `?keluar=perangkat-ini`, tombol "Keluar" di halaman gagal sesi (server dengan Auth tidak terjangkau), halaman panel tanpa sesi yang tiba di halaman masuk, dan tanpa gulir mendatar.
   - Keluar gagal (R4.5): diuji dengan test komponen dan aksi tiruan bila bisa tanpa mengubah kode aksi; bila tidak, dicatat "lulus sebagian" di `docs/testing/admin-auth.md`.
   - Menunggu: task 5.
+  - Hasil 23 November 2026: `sign-out.spec.ts` 6 test lulus, termasuk keluar gagal (R4.5) lewat e2e tanpa test komponen; teks header diganti "Pengelola Kost Umik Susi" supaya test spec 1 tetap lulus tanpa diubah; `test:all` (unit 712, emulator 500) dan `test:e2e` (77) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 8".
   - _Requirements: R4.1 sampai R4.5, R5.3, R6.1, R6.2_
 
 - [ ] **9. Berkas bukti spec 1 dan pemeriksaan akhir** **[mandiri]**

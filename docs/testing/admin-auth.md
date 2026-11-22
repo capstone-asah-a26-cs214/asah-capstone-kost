@@ -202,3 +202,39 @@ Catatan:
   prefetch, dan test ini akan menangkapnya.
 - `/pengelola/kamar` ditambahkan ke daftar halaman test ini di
   `room-management` task 9, saat halamannya dibuat.
+
+## Task 8 — Keluar dan kepala panel (23 November 2026)
+
+Berkas baru: `web/components/panel/panel-header.tsx`,
+`web/components/panel/sign-out-button.tsx`, dan `web/e2e/sign-out.spec.ts`.
+Diubah: `web/app/pengelola/(panel)/layout.tsx`.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 8-1 | E2E terarah `sign-out.spec.ts`, `panel-page.spec.ts`, `firebase-bundle.spec.ts`, run pertama | Lulus | 14 lulus, 3 gagal. Dua test `panel-page.spec.ts` ("with a made-up cookie that gets past proxy.ts, …" dan "shows the failure page with status 200, …") menemukan teks "Panel pengelola" dari tautan header di HTML. "after signing out, Back and opening the panel again show the sign-in page, not panel data (R4.4)" gagal di pemeriksaan tambahan: cookie lama masih diterima. | Diperbaiki |
+| 8-2 | Perbaikan | — | Teks tautan header diganti "Pengelola Kost Umik Susi" (dari `KOST_NAME`), sehingga test spec 1 tidak diubah. Test R4.4 menunggu sampai detik berikutnya setelah `auth_time` sebelum keluar, karena pencabutan sesi dihitung per detik penuh (design spec 1, Risks; pola `tests/emulator/panel-sign-out.test.ts`). | — |
+| 8-3 | E2E terarah yang sama, run kedua | Lulus | 17 test lulus. | Lulus |
+| 8-4 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 8-5 | `npm run test:all` | Lulus | Unit: 43 berkas, 712 test lulus (termasuk `panel-actions-guard` dan `panel-pages-guard` tanpa diubah). Emulator: 31 berkas, 500 test lulus. | Lulus |
+| 8-6 | `npm run test:e2e` | Lulus | 77 test lulus. | Lulus |
+
+Hal yang dibuktikan:
+
+- **Memuat, berhasil, gagal.** Selama POST aksi ditahan, tombol berlabel
+  "Keluar…" dan nonaktif; tekanan kedua tidak menambah POST (satu POST).
+  Berhasil: tiba di `/pengelola/masuk` tanpa cookie `__session`. Gagal:
+  cookie dihapus sebelum tombol ditekan, `adminAction()` menjawab
+  `UNAUTHENTICATED`, pesannya tampil di `role="alert"`, dan tombol bisa
+  ditekan lagi (R4.5, tanpa test komponen dan tanpa paket baru).
+- **Kembali dan buka ulang.** Setelah keluar, Kembali dan membuka
+  `/pengelola` lagi tiba di halaman masuk tanpa judul panel; cookie lama yang
+  dipasang lagi juga ditolak (R4.4, `project-foundation` 8.7).
+- **Sesi tidak bisa diperiksa.** Di server dengan Authentication tidak
+  terjangkau, halaman gagal punya tombol "Keluar"; menekannya tiba di
+  `/pengelola/masuk?keluar=perangkat-ini` dengan pemberitahuannya, tanpa
+  cookie (A3).
+- **Tanpa sesi.** `/pengelola` di 360 px tiba di halaman masuk tanpa judul
+  panel dan tanpa tombol "Keluar" (R5.3).
+- Kepala panel di 360 px tanpa gulir mendatar; tombol "Keluar" setinggi
+  paling kecil 44 px; tautan "Kamar" ber-`href` `/pengelola/kamar` (halaman
+  itu dibuat `room-management` task 9).
