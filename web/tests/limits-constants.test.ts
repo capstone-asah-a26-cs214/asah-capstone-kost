@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { listFiles, webRoot } from "./helpers/repo-files";
 import { stripComments } from "./helpers/source-text";
 
@@ -9,6 +9,36 @@ import { stripComments } from "./helpers/source-text";
 // not environment variables. Each is read twice: from its source text, where
 // it must be a plain number, and from the loaded module, where it must have
 // the same value.
+//
+// The modules are the real ones, but the two SDKs below them are replaced:
+// lib/server/firebase.ts loads firebase-admin (about 0.9 s on its own on the
+// PC, and six times that while the other test files load at the same time,
+// which once went past the 5 s test timeout), and lib/server/photos.ts loads
+// the native sharp. Reading a constant needs neither; the stand-ins throw if
+// anything calls them.
+const notLoaded = (name: string) => () => {
+  throw new Error(`${name} is not loaded in limits-constants.test.ts`);
+};
+vi.mock("../lib/server/firebase", () => ({
+  getAdminApp: notLoaded("getAdminApp"),
+  getDb: notLoaded("getDb"),
+  getAdminAuth: notLoaded("getAdminAuth"),
+  getAdminStorage: notLoaded("getAdminStorage"),
+  serverTimestamp: notLoaded("serverTimestamp"),
+  increment: notLoaded("increment"),
+  Timestamp: class {},
+}));
+vi.mock("sharp", () => ({ default: notLoaded("sharp") }));
+
+// Static import paths, so Vite can resolve them and the mocks above apply.
+const MODULES: Record<string, () => Promise<Record<string, unknown>>> = {
+  "lib/server/chat-quota.ts": () => import("../lib/server/chat-quota"),
+  "lib/schemas/chat.ts": () => import("../lib/schemas/chat"),
+  "lib/server/chat-request.ts": () => import("../lib/server/chat-request"),
+  "lib/server/photos.ts": () => import("../lib/server/photos"),
+  "lib/schemas/photo.ts": () => import("../lib/schemas/photo"),
+  "lib/server/whatsapp-clicks.ts": () => import("../lib/server/whatsapp-clicks"),
+};
 
 const LIMITS = [
   { file: "lib/server/chat-quota.ts", name: "CHAT_VISITOR_DAILY_LIMIT", value: 20 },
@@ -53,8 +83,12 @@ describe("limits are constants in the code (2.12)", () => {
   });
 
   it.each(LIMITS)("$name has the same value when its module is loaded", async ({ file, name, value }) => {
-    const loaded = (await import(`../${file}`)) as Record<string, unknown>;
+    const loaded = await MODULES[file]();
     expect(loaded[name]).toBe(value);
+  });
+
+  it("loads every module of the list, and only those", () => {
+    expect(Object.keys(MODULES).sort()).toEqual([...new Set(LIMITS.map((limit) => limit.file))].sort());
   });
 
   it("their modules read no environment variable", () => {

@@ -4971,6 +4971,48 @@ Salinan di scratchpad, dikembalikan, SHA-256 sama.
 - Baris 10.12 ditambahkan ke berkas bukti (279 kriteria; 233 lulus), lalu `npm run test:all` diulang dan lulus: unit 39 berkas, 674 test; emulator 31 berkas, 500 test; 203 detik (PC, Windows 11, Node.js 24.11.1). Kode tidak berubah di antara kedua run.
 - Tanpa perintah ke proyek sungguhan dan tanpa deploy.
 
+## Timeout `limits-constants.test.ts` (23 November 2026)
+
+Permintaan pemilik repo, 23 November 2026, setelah dua test berkas itu gagal "Test timed out in 5000ms" pada satu run `npm test` di `admin-auth` task 2 (41,6 detik, PC sibuk). PC, Windows 11, Node.js 24.11.1.
+
+### Sebab
+
+Test "… has the same value when its module is loaded" memuat modul sungguhan dengan `import(\`../${file}\`)`, berikut semua dependensinya:
+
+- `lib/server/chat-quota.ts` dan `lib/server/whatsapp-clicks.ts` memuat `lib/server/firebase.ts`, yaitu `firebase-admin/app`, `auth`, `firestore`, dan `storage`;
+- `lib/server/photos.ts` memuat `sharp`, yang native.
+
+Konstanta tidak membutuhkan keduanya. Vite juga memperingatkan `invalid import "../${file}"`, karena path dinamis itu tidak bisa dianalisis.
+
+Pengukuran (log di scratchpad):
+
+- **Impor sendiri di Node:** `firebase-admin` keempat modul bersama 900 ms (firestore 647 ms, auth 385 ms), `sharp` 125 ms, `zod` 100 ms.
+- **Berkas test itu saja, sebelum perbaikan:** test `CHAT_VISITOR_DAILY_LIMIT … loaded`, yang pertama memuat `chat-quota.ts`, 924 ms; seluruh berkas 1,86 detik.
+- **Di bawah beban (dua `npm test` penuh bersamaan), berkas lama:** test yang sama 3252 ms dan 3047 ms. Saat run yang gagal, angkanya 6054 ms.
+
+### Perbaikan
+
+Hanya `web/tests/limits-constants.test.ts`:
+
+- `lib/server/firebase.ts` dan `sharp` diganti tiruan lewat `vi.mock`, yang melempar error bila dipanggil;
+- impor dinamis diganti peta pemuat dengan path statis, sehingga peringatan Vite hilang dan tiruan berlaku;
+- satu test baru menegaskan peta itu memuat tepat modul di daftar.
+
+Modul dengan konstantanya tetap modul sungguhan. Batas waktu tidak diubah.
+
+### Hasil
+
+- **Berkas test itu saja:** test `CHAT_VISITOR_DAILY_LIMIT … loaded` 19 ms, dan seluruh berkas 0,84 detik (22 test).
+- **Di bawah beban yang sama:**
+  - test itu 47 ms dan 126 ms;
+  - impor terlama tinggal `lib/schemas/chat.ts` (memuat `zod` pertama kali), 465 ms dan 545 ms;
+  - kedua run 713 test lulus.
+- **Percobaan negatif (el):**
+  - nilai `CHAT_VISITOR_DAILY_LIMIT` di daftar test diubah menjadi 21, dan dua test gagal: "… is the number 21 in the source" dan "CHAT_VISITOR_DAILY_LIMIT has the same value when its module is loaded";
+  - jadi nilai tetap dibaca dari modul sungguhan;
+  - salinan dikembalikan, SHA-256 sama.
+- **Gerbang:** `npm run lint` dan `npx tsc --noEmit` bersih; `npm run test:all` lulus (unit 43 berkas, 713 test; emulator 31 berkas, 500 test).
+
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)
 
 Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.
