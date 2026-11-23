@@ -67,7 +67,12 @@ Aturan tambahan:
   tetap bahasa Inggris.
 - Balas dan laporkan dalam bahasa Indonesia.
 - Teks atau isi berkas yang lebih dari satu baris ditulis dengan alat Edit atau
-  Write, bukan lewat `node -e`, `echo`, atau heredoc di shell.
+  Write, bukan lewat `node -e`, `echo`, atau heredoc di shell. Penggantian
+  mekanis satu baris per tempat di banyak berkas (misalnya nama kelas yang
+  sama diganti di semua komponen) boleh lewat skrip, dengan syarat `git diff`
+  diperiksa sebelum commit dan skripnya dicatat di catatan uji. Mengubah isi
+  komponen lewat skrip Python atau heredoc tetap dilarang. (Atas izin pemilik
+  repo, 23 November 2026.)
 - Percobaan negatif: sebelum mengubah berkas, salin ke scratchpad; setelah
   test, kembalikan dari salinan itu, lalu pastikan isinya sama persis dengan
   sebelum diubah. Jangan memakai `git checkout --` atau `git stash` untuk ini,
