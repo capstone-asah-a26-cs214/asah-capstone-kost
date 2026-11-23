@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
+import { fieldErrorClass, fieldLabelClass, textFieldClass } from "@/components/ui/form-styles";
+import { EyeIcon, EyeOffIcon } from "@/components/ui/icons";
 
 // The password field of the sign-in form with its "Tampilkan kata sandi"
 // button (spec admin-auth R2.12, R2.14). The button is type="button", so it
@@ -28,10 +30,12 @@ export function PasswordField({
 
   return (
     <div>
-      <label htmlFor={inputId} className="block text-sm font-medium">
+      <label htmlFor={inputId} className={fieldLabelClass}>
         Kata sandi
       </label>
-      <div className="mt-1 flex gap-2">
+      {/* The eye button sits inside the field's box (design A14); the field
+          keeps room for it on the right. */}
+      <div className="relative mt-1">
         <input
           id={inputId}
           name="password"
@@ -42,21 +46,24 @@ export function PasswordField({
           disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className="min-h-11 min-w-0 flex-1 rounded border border-neutral-400 px-3 text-base disabled:bg-neutral-100"
+          className={`${textFieldClass} pr-14`}
         />
+        {/* An icon only, named by aria-label, which changes with its state
+            (R2.14, A14); 44 x 44 px. */}
         <button
           type="button"
           onClick={() => setVisible((shown) => !shown)}
           disabled={disabled}
           aria-pressed={visible}
           aria-controls={inputId}
-          className="min-h-11 shrink-0 rounded border border-neutral-400 px-3 text-sm disabled:text-neutral-400"
+          aria-label={visible ? HIDE_PASSWORD_LABEL : SHOW_PASSWORD_LABEL}
+          className="absolute top-1/2 right-1 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-ink-2 hover:text-ink disabled:text-ink-3"
         >
-          {visible ? HIDE_PASSWORD_LABEL : SHOW_PASSWORD_LABEL}
+          {visible ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
         </button>
       </div>
       {error ? (
-        <p id={errorId} className="mt-1 text-sm text-red-700">
+        <p id={errorId} className={fieldErrorClass}>
           {error}
         </p>
       ) : null}

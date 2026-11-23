@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type FormEvent } from "react";
+import { errorBoxClass, fieldErrorClass, fieldLabelClass, primaryButtonClass, textFieldClass } from "@/components/ui/form-styles";
 import { PasswordField } from "./password-field";
 
 // The sign-in form as shown (spec admin-auth R2.2, R2.4, R2.12, R2.13). It
@@ -50,7 +51,7 @@ export function SignInFields({
   return (
     <form onSubmit={submit} noValidate aria-busy={busy} className="space-y-4">
       <div>
-        <label htmlFor={emailId} className="block text-sm font-medium">
+        <label htmlFor={emailId} className={fieldLabelClass}>
           Email
         </label>
         <input
@@ -64,24 +65,24 @@ export function SignInFields({
           disabled={disabled}
           aria-invalid={fieldErrors.email ? true : undefined}
           aria-describedby={fieldErrors.email ? emailErrorId : undefined}
-          className="mt-1 min-h-11 w-full rounded border border-neutral-400 px-3 text-base disabled:bg-neutral-100"
+          className={`mt-1 ${textFieldClass}`}
         />
         {fieldErrors.email ? (
-          <p id={emailErrorId} className="mt-1 text-sm text-red-700">
+          <p id={emailErrorId} className={fieldErrorClass}>
             {fieldErrors.email}
           </p>
         ) : null}
       </div>
       <PasswordField value={password} onChange={onPasswordChange} disabled={disabled} error={fieldErrors.password ?? null} />
       {message ? (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+        <p role="alert" className={errorBoxClass}>
           {message}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={disabled}
-        className="min-h-11 w-full rounded bg-neutral-900 px-4 text-base font-medium text-white disabled:bg-neutral-400"
+        className={primaryButtonClass}
       >
         {busy ? SIGN_IN_BUSY_LABEL : SIGN_IN_BUTTON_LABEL}
       </button>

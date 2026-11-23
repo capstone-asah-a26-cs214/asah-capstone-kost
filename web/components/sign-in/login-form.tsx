@@ -5,6 +5,7 @@ import { requestPasswordReset, signInAndExchange } from "@/lib/firebase-client";
 import { passwordResetSchema, signInSchema } from "@/lib/schemas/sign-in";
 import type { SignInClientConfig } from "@/lib/server/sign-in-config";
 import { RESET_FAILED_MESSAGE, SIGN_IN_FAILED_MESSAGE } from "@/lib/sign-in-messages";
+import { textButtonClass } from "@/components/ui/form-styles";
 import { PasswordResetFields } from "./password-reset-fields";
 import { SignInFields, type SignInFieldErrors } from "./sign-in-fields";
 
@@ -24,7 +25,9 @@ type ResetStatus = "idle" | "submitting" | "sent" | "failed";
 
 const noSubscription = () => () => {};
 
-export const FORGOT_PASSWORD_LABEL = "Lupa kata sandi";
+// The text button under the form (design A14). Tests that look for
+// "Lupa kata sandi" still find it, since Playwright matches part of a name.
+export const FORGOT_PASSWORD_LABEL = "Lupa kata sandi?";
 
 export function LoginForm({ config }: { config: SignInClientConfig }) {
   // false in the HTML from the server; true once React runs in the browser.
@@ -148,7 +151,7 @@ export function LoginForm({ config }: { config: SignInClientConfig }) {
         type="button"
         onClick={openReset}
         disabled={!ready || status === "submitting"}
-        className="min-h-11 w-full rounded border border-neutral-400 px-4 text-base disabled:text-neutral-400"
+        className={textButtonClass}
       >
         {FORGOT_PASSWORD_LABEL}
       </button>

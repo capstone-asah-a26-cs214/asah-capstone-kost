@@ -13,18 +13,27 @@ import { SignOutButton } from "./sign-out-button";
 
 export const ROOMS_LINK_PATH = "/pengelola/kamar";
 
+// The dark header of docs/tampilan.md, "Panel" (design A13): a small
+// "Pengelola" label over the kost name in one link, whose accessible name
+// stays "Pengelola Kost Umik Susi" (the space between the two lines is real
+// text). The "Kamar" link stays although the mockup has none, because
+// room-management R1.9 needs a link to the room list.
 export function PanelHeader() {
   return (
-    <header className="border-b border-neutral-200">
-      <div className="mx-auto flex max-w-md items-start justify-between gap-3 px-4 py-3">
+    <header className="bg-panel-bg text-panel-ink">
+      <div className="mx-auto flex max-w-[480px] items-start justify-between gap-3 px-5 py-3">
         <div className="min-w-0">
           {/* Both links are at least 44 px high, for a finger
               (room-management R10.1). */}
-          <Link href="/pengelola" className="flex min-h-11 items-center text-base font-semibold">
-            Pengelola {KOST_NAME}
+          <Link href="/pengelola" className="flex min-h-11 flex-col justify-center">
+            <span className="text-xs font-semibold tracking-wide text-panel-label uppercase">Pengelola</span>{" "}
+            <span className="text-base font-bold">{KOST_NAME}</span>
           </Link>
           <nav aria-label="Menu panel">
-            <Link href={ROOMS_LINK_PATH} className="inline-flex min-h-11 items-center text-base underline">
+            <Link
+              href={ROOMS_LINK_PATH}
+              className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
+            >
               Kamar
             </Link>
           </nav>

@@ -327,3 +327,50 @@ Berkas bukti spec 1 (`docs/testing/project-foundation-bukti.md`): 2.8 kini
 `firebase-bundle.spec.ts`; 8.18 "lulus"; 8.12, 8.13, dan 10.11 tetap
 "dikerjakan spec lain (`admin-auth`; …)" karena kriteria [layar], kini dengan
 rujukan test spec ini; 21.8 tetap menunggu `public-catalog` task 13.
+
+## Task 10 — Rapikan tampilan sesuai `docs/tampilan.md` (23 November 2026)
+
+PC pengembang, Windows 11, Node.js v24.11.1, npm 11.6.2; hanya emulator
+`demo-kost-umik-susi`. Akun di test dan tangkapan layar adalah akun emulator
+buatan (`pengelola-{uuid}@example.test`).
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 10-1 | `npx tsc --noEmit`, `npm run lint`, `npx vitest run tests/design-tokens.test.ts` | Tanpa error; empat pasangan warna baru lulus | Kode keluar 0; 42 test lulus. | Lulus |
+| 10-2 | `npm run test:all` | Lulus | Unit: 57 berkas, 983 test lulus. Emulator: 37 berkas, 634 test lulus. | Lulus |
+| 10-3 | `npm run test:e2e` | Lulus | 128 test lulus, termasuk `sign-in.spec.ts`, `sign-out.spec.ts`, dan `firebase-bundle.spec.ts` tanpa nama yang diubah, serta tiga test baru. | Lulus |
+| 10-4 | Percobaan negatif: `href` "Lihat katalog kamar" diganti `/pengelola`; `npm run build`, lalu `playwright test e2e/sign-in.spec.ts -g "manager only"` | Gagal | 1 test gagal: "says the page is for the manager only and links to the catalogue, also without JavaScript (R1.10)". `page.tsx` dikembalikan dari salinan di scratchpad, SHA-256 sama; build diulang dari berkas asli sebelum tangkapan layar. | Lulus |
+| 10-5 | Tangkapan layar 360 px lewat config Playwright di scratchpad (di luar repo) | Dua berkas | `masuk-kosong.png` dan `masuk-error.png` (pesan "Email atau kata sandi salah."), disimpan di scratchpad sesi, tidak di repo. | Lulus |
+
+Test baru:
+
+- `web/e2e/sign-in.spec.ts`: keterangan "Halaman ini hanya untuk pengelola
+  Kost Umik Susi." dan tautan "Lihat katalog kamar" ke `/`, di HTML dan tanpa
+  JavaScript (R1.10); semua kontrol halaman masuk dan form lupa kata sandi
+  minimal 44 px, tombol "Masuk" dan "Kirim tautan atur ulang" 48 sampai 52 px,
+  tombol mata minimal 44 px lebarnya, dan tanpa gulir mendatar di 360 px
+  (R6.1, R6.6).
+- `web/e2e/sign-out.spec.ts`: ketiga kontrol kepala panel minimal 44 px dan
+  latar `panel-bg` (A13, R6.6).
+
+Berkas:
+
+- `web/app/pengelola/masuk/page.tsx`: ikon rumah di kotak aksen, judul,
+  kalimat "Masuk untuk memperbarui data dan foto kamar." **[turunan A14]**,
+  kartu putih, lalu keterangan dan tautan katalog di luar Suspense.
+- `web/components/sign-in/*`: gaya dari `web/components/ui/form-styles.ts`
+  (baru, dipakai juga `room-management` task 16); tombol mata berupa ikon
+  dengan `aria-label` yang berganti (R2.14); label "Lupa kata sandi?".
+- `web/components/panel/panel-header.tsx` dan `sign-out-button.tsx`: kepala
+  gelap; nama aksesibel tautan tetap "Pengelola Kost Umik Susi"; tautan
+  "Kamar" tetap ada (`room-management` R1.9).
+- `docs/tampilan.md`: pasangan `surface`/`ink-3` (tombol nonaktif),
+  `error-ink`/`surface`, `error-ink`/`page`, dan `panel-ink`/`panel-bg`
+  (batas tombol "Keluar").
+- `.kiro/specs/admin-auth/design.md`: A14 mencatat kalimat pengantar dan
+  berkas gaya bersama.
+
+Catatan cara kerja: sebagian perubahan kelas di `sign-in-fields.tsx`,
+`password-reset-fields.tsx`, dan `login-form.tsx` ditulis lewat skrip Python di
+shell, bukan alat Edit, sehingga melanggar `CLAUDE.md` bagian 2. Isinya
+diperiksa lewat `git diff` dan sama dengan yang dimaksud.

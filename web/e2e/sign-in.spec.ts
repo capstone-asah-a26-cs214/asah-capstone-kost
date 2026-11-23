@@ -14,6 +14,7 @@ import {
   signInWith,
   waitForForm,
 } from "./sign-in-helpers";
+import { expectFitsPhoneWidth, expectTouchTargets } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // admin-auth task 5 (R1, R2, R6): the sign-in page and its form in the built
@@ -27,6 +28,7 @@ const DISABLED = "Akun ini dinonaktifkan. Hubungi pemilik proyek.";
 const OFFLINE = "Tidak bisa terhubung ke layanan masuk. Periksa sambungan, lalu coba lagi.";
 const NO_SCRIPT = "Masuk membutuhkan JavaScript. Aktifkan JavaScript di browser, lalu muat ulang halaman ini.";
 const NOTICE = "Anda sudah keluar di perangkat ini.";
+const MANAGER_ONLY = "Halaman ini hanya untuk pengelola Kost Umik Susi.";
 const HEARTBEAT_DATABASE = "firebase-heartbeat-database";
 const RESET_SENT =
   "Bila email itu terdaftar, tautan untuk mengatur ulang kata sandi sudah dikirim. Periksa kotak masuk dan folder spam.";
@@ -123,6 +125,47 @@ test.describe("the sign-in page (R1)", () => {
     await expect(page).toHaveURL(`${ORIGIN}/pengelola/masuk`);
     expect(await pageWidth(page)).toBeLessThanOrEqual(360);
     await context.close();
+  });
+
+  // admin-auth task 10: the layout of docs/tampilan.md (R1.10, R6.5, R6.6;
+  // A14).
+  test("says the page is for the manager only and links to the catalogue, also without JavaScript (R1.10)", async ({
+    browser,
+    request,
+  }) => {
+    const html = await (await request.get("/pengelola/masuk")).text();
+    expect(html).toContain(MANAGER_ONLY);
+    expect(html).toMatch(/<a\b[^>]*href="\/"[^>]*>Lihat katalog kamar/);
+
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 780 } });
+    const page = await context.newPage();
+    await page.goto(`${ORIGIN}/pengelola/masuk`);
+    await expect(page.getByText(MANAGER_ONLY)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Lihat katalog kamar" })).toHaveAttribute("href", "/");
+    await context.close();
+  });
+
+  test("has controls of at least 44 px, a Masuk button of 48 to 52 px, and no sideways scrolling, also in the reset form (R6.1, R6.6)", async ({
+    page,
+  }) => {
+    await page.goto("/pengelola/masuk");
+    await waitForForm(page);
+    await expectTouchTargets(page);
+    const masuk = await signInButton(page).boundingBox();
+    expect(masuk?.height ?? 0).toBeGreaterThanOrEqual(48);
+    expect(masuk?.height ?? 0).toBeLessThanOrEqual(52);
+    const eye = await page.getByRole("button", { name: "Tampilkan kata sandi" }).boundingBox();
+    expect(eye?.width ?? 0).toBeGreaterThanOrEqual(44);
+    await expectFitsPhoneWidth(page);
+
+    // The text button keeps the old name inside its new one.
+    await expect(page.getByRole("button", { name: "Lupa kata sandi?", exact: true })).toBeVisible();
+    await openReset(page);
+    await expectTouchTargets(page);
+    const send = await page.getByRole("button", { name: "Kirim tautan atur ulang" }).boundingBox();
+    expect(send?.height ?? 0).toBeGreaterThanOrEqual(48);
+    expect(send?.height ?? 0).toBeLessThanOrEqual(52);
+    await expectFitsPhoneWidth(page);
   });
 });
 

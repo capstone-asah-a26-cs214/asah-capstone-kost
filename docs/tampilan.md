@@ -90,6 +90,10 @@ Tabel ini dibaca `web/tests/design-tokens.test.ts`. Pasangan baru ditambahkan di
 | `panel-label` | `panel-bg` | teks | 4.5 | 8,20 |
 | `placeholder-ink` | `placeholder-a` | teks | 4.5 | 5,24 |
 | `placeholder-ink` | `placeholder-b` | teks | 4.5 | 5,71 |
+| `surface` | `ink-3` | teks | 4.5 | 6,00 |
+| `error-ink` | `surface` | teks | 4.5 | 8,96 |
+| `error-ink` | `page` | teks | 4.5 | 8,15 |
+| `panel-ink` | `panel-bg` | batas | 3 | 14,78 |
 | `control-line` | `surface` | batas | 3 | 3,70 |
 | `control-line` | `page` | batas | 3 | 3,37 |
 | `control-line` | `inactive-bg` | batas | 3 | 3,11 |

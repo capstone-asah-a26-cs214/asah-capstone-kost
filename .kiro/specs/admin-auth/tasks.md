@@ -113,7 +113,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Hasil 23 November 2026: berkas bukti spec 1 diperbarui (2.8, 8.12, 8.13, 8.18, 10.11) dan `evidence-map.test.ts` lulus; tabel bukti semua kriteria ditulis (R2.7, R2.9, R3.4, dan R6.3 lulus sebagian; R3.8 dan R5.4 belum diuji, [nyata]); halaman masuk dicoba sungguhan dengan `create-admin` dan `npm run dev` terhadap emulator; `test:all` (unit 712, emulator 500) dan `test:e2e` (77) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 9".
   - _Requirements: R6.1 sampai R6.4; R3.8 dan R5.4 (hanya dicatat, **[nyata]**); semua kriteria spec ini untuk tabel bukti_
 
-- [ ] **10. Rapikan tampilan sesuai `docs/tampilan.md`**
+- [x] **10. Rapikan tampilan sesuai `docs/tampilan.md`**
   - Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama.
   - Halaman masuk dan form lupa kata sandi (A14):
     - ikon rumah di kotak aksen, judul "Masuk pengelola", dan satu kalimat;

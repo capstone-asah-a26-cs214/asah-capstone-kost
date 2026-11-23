@@ -39,6 +39,22 @@ test.describe("the panel header (R4.1, A3)", () => {
     expect(await header.innerText()).not.toContain(account.email);
     expect(await pageWidth(page)).toBeLessThanOrEqual(360);
   });
+
+  // admin-auth task 10: the dark header of docs/tampilan.md (A13; R6.6).
+  test("keeps every header control at least 44 px high on the dark header (R6.6, A13)", async ({ page, context }) => {
+    const account = await accountWithSession({ admin: true });
+    await setSessionCookie(context, account.sessionCookie);
+    await page.goto("/pengelola");
+    await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+    const header = page.locator("header");
+    const controls = header.locator("a, button");
+    expect(await controls.count()).toBe(3);
+    for (const box of await controls.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height))) {
+      expect(box).toBeGreaterThanOrEqual(44);
+    }
+    // The header uses the panel colours of docs/tampilan.md.
+    expect(await header.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(30, 42, 43)");
+  });
 });
 
 test.describe("signing out (R4)", () => {

@@ -1,6 +1,15 @@
 "use client";
 
 import { useId, type FormEvent } from "react";
+import {
+  errorBoxClass,
+  fieldErrorClass,
+  fieldLabelClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  successBoxClass,
+  textFieldClass,
+} from "@/components/ui/form-styles";
 
 // The password reset form as shown (spec admin-auth R3, design A8). One
 // email field on the sign-in page itself, opened with "Lupa kata sandi"; no
@@ -43,12 +52,12 @@ export function PasswordResetFields({
 
   return (
     <form onSubmit={submit} noValidate aria-busy={busy} className="space-y-4">
-      <h2 className="text-lg font-semibold">Lupa kata sandi</h2>
-      <p className="text-sm text-neutral-600">
+      <h2 className="text-lg font-bold">Lupa kata sandi</h2>
+      <p className="text-sm text-ink-2">
         Tulis email akun pengelola. Bila email itu terdaftar, tautan untuk mengatur ulang kata sandi dikirim ke sana.
       </p>
       <div>
-        <label htmlFor={emailId} className="block text-sm font-medium">
+        <label htmlFor={emailId} className={fieldLabelClass}>
           Email
         </label>
         <input
@@ -62,28 +71,28 @@ export function PasswordResetFields({
           disabled={disabled}
           aria-invalid={fieldError ? true : undefined}
           aria-describedby={fieldError ? errorId : undefined}
-          className="mt-1 min-h-11 w-full rounded border border-neutral-400 px-3 text-base disabled:bg-neutral-100"
+          className={`mt-1 ${textFieldClass}`}
         />
         {fieldError ? (
-          <p id={errorId} className="mt-1 text-sm text-red-700">
+          <p id={errorId} className={fieldErrorClass}>
             {fieldError}
           </p>
         ) : null}
       </div>
       {success ? (
-        <p role="status" className="rounded border border-green-300 bg-green-50 p-3 text-sm text-green-900">
+        <p role="status" className={successBoxClass}>
           {success}
         </p>
       ) : null}
       {failure ? (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+        <p role="alert" className={errorBoxClass}>
           {failure}
         </p>
       ) : null}
       <button
         type="submit"
         disabled={disabled}
-        className="min-h-11 w-full rounded bg-neutral-900 px-4 text-base font-medium text-white disabled:bg-neutral-400"
+        className={primaryButtonClass}
       >
         {busy ? RESET_BUSY_LABEL : RESET_BUTTON_LABEL}
       </button>
@@ -91,7 +100,7 @@ export function PasswordResetFields({
         type="button"
         onClick={onBack}
         disabled={!ready}
-        className="min-h-11 w-full rounded border border-neutral-400 px-4 text-base disabled:text-neutral-400"
+        className={`w-full ${secondaryButtonClass}`}
       >
         Kembali ke masuk
       </button>

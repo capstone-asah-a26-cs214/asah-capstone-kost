@@ -25,12 +25,12 @@ export function SignOutButton() {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 rounded border border-neutral-400 px-3 text-sm font-medium disabled:text-neutral-400"
+        className="min-h-11 rounded-xl border border-panel-ink px-4 text-sm font-semibold text-panel-ink disabled:border-panel-label disabled:text-panel-label"
       >
         {pending ? SIGN_OUT_BUSY_LABEL : SIGN_OUT_LABEL}
       </button>
       {state && !state.ok && !pending ? (
-        <p role="alert" className="max-w-full text-right text-sm text-red-700">
+        <p role="alert" className="max-w-full text-right text-sm text-panel-ink">
           {state.error.message}
         </p>
       ) : null}
