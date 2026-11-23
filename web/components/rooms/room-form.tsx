@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { createRoomAction, updateRoomAction } from "@/app/pengelola/(panel)/actions";
 import { callAction } from "@/lib/action-client";
 import {
@@ -17,6 +17,7 @@ import {
 import { toFieldErrors } from "@/lib/schemas/errors";
 import { createRoomActionSchema, NO_CHANGE_MESSAGE, roomManagerUpdateSchema } from "@/lib/schemas/room";
 import { FacilityFields } from "./facility-fields";
+import { Notice } from "./notice";
 import { NEW_ROOM_SOURCE_TEXT } from "./source-note";
 
 // The room form (room-management R2, R3). The add-room form and the change
@@ -262,18 +263,6 @@ function SubmitButton({ saving, disabled, label }: { saving: boolean; disabled: 
     >
       {saving ? "Menyimpan…" : label}
     </button>
-  );
-}
-
-export function Notice({ tone, children }: { tone: "error" | "success"; children: ReactNode }) {
-  return tone === "error" ? (
-    <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
-      {children}
-    </p>
-  ) : (
-    <p role="status" className="rounded border border-green-300 bg-green-50 p-3 text-sm text-green-900">
-      {children}
-    </p>
   );
 }
 

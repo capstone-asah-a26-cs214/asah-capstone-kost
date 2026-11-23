@@ -408,3 +408,31 @@ Berkas:
     - dokumen fasilitas lama: pesan K15, harga belum berubah, lalu simpan dengan fasilitas memindahkan dokumen itu ke bentuk baru;
   - `web/e2e/firebase-bundle.spec.ts`: halaman ubah tidak memuat SDK Firebase browser.
 - R3.5 untuk daftar katalog: `/` masih tempat sementara milik `public-catalog`; yang diuji di sini halaman kamar publik.
+
+## Task 12 — Status, verifikasi, dan keaktifan (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 12-1 | `e2e/rooms-panel.spec.ts` sesudah build | Lulus | 24 test lulus pada run pertama, termasuk 6 test baru task 12. Dua test task 11 diubah lebih dulu supaya memakai label simulasi yang pertama, karena halaman ubah kini memuat label itu dua kali (di atas dan di dekat tombol verifikasi, R5.6). | Lulus |
+| 12-2 | Percobaan negatif: status yang tampil mengikuti pilihan, bukan nilai tersimpan (`StatusBadge status={selected}`), dan pilihan tidak dikembalikan setelah gagal | Gagal | 3 gagal, 3 lulus. "shows the failure and the stored status when saving fails (R4.6)" gagal sesuai harapan. Perintah `sed` percobaan ini juga mengganti baris penyelaras pilihan, sehingga "makes an inactive room active …" ikut gagal. "keeps the sources of a simulated room …" gagal karena memakai teks status sebagai tanda simpan selesai. Test itu kini menunggu pesan "Status tersimpan: Terisi." lebih dulu. Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 12-3 | Gerbang lengkap: lint, tsc, `npm run test:all`, `npm run test:e2e` | Lulus | lint dan tsc bersih. Unit 48 berkas, 834 test lulus. Emulator 37 berkas, 634 test lulus. e2e 110 test lulus. | Lulus |
+
+Berkas:
+
+- `web/components/rooms/`:
+  - `status-control.tsx`: status tersimpan dengan "Diperbarui {WIB}", tiga pilihan, dan "Simpan status". Gagal: pesan, dan pilihan kembali ke status tersimpan. Pilihan mengikuti status tersimpan bila status itu berubah dari bagian lain halaman.
+  - `verification-control.tsx`: "Tandai terverifikasi" atau "Kembalikan ke draf" lewat `updateRoomAction`, keterangan bahwa draf tidak tampil di katalog, dan label simulasi di dekat tombol. Pesan kolom dari server, misalnya harga wajib, ditampilkan.
+  - `activity-control.tsx`: "Nonaktifkan" dengan dialog `<dialog>` ("Batal" atau "Ya, nonaktifkan"), dan "Aktifkan kembali" dengan keterangan bahwa status menjadi Belum terkonfirmasi dengan waktu baru.
+  - `notice.tsx`: pesan berhasil (`role="status"`) dan gagal (`role="alert"`), dipindah dari `room-form.tsx`.
+- `web/app/pengelola/(panel)/kamar/[code]/page.tsx`: bagian "Status", "Verifikasi", dan "Keaktifan" sesudah form data.
+- Test `web/e2e/rooms-panel.spec.ts`, di 360 px:
+  - tiga status dan waktunya, dibandingkan dengan `statusUpdatedAt` di dokumen;
+  - sumber status `interview` menjadi `manager`;
+  - status sama memperbarui waktu;
+  - kamar simulasi dengan sumber tetap;
+  - gagal lewat koneksi putus, lalu `NOT_FOUND` sungguhan, dengan status tersimpan tetap tampil;
+  - verifikasi tanpa harga ditolak dengan pesannya, lalu terverifikasi tampil di `/kamar/{code}`, dan kembali ke draf memberi halaman tidak ditemukan;
+  - nonaktifkan dengan dialog, batal tidak mengubah apa pun, lalu ya;
+  - **aktifkan kembali**: kamar tidak aktif `available` dengan waktu status 1 Januari 2026 pukul 07.00 WIB menjadi Belum terkonfirmasi. Di layar tampil waktu baru yang sama dengan dokumen, verifikasi tetap Terverifikasi, dan daftar kamar menampilkan status dan waktu yang sama.
+- Halaman publik untuk kamar draf atau tidak aktif dijawab 200 dengan halaman tidak ditemukan (notFound di dalam Suspense, temuan task 18 spec 1), jadi test membaca judul halaman di tab kedua, bukan kode status.
+- Daftar katalog (R5.3, R5.4 untuk `/`) menunggu `public-catalog`.

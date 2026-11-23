@@ -2,11 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminGate } from "@/components/panel/admin-gate";
+import { ActivityControl } from "@/components/rooms/activity-control";
 import { LoadFailed } from "@/components/rooms/load-failed";
 import { RoomEditForm } from "@/components/rooms/room-form";
 import { roomEditPath, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
 import { SimulatedBadge } from "@/components/rooms/simulated-badge";
 import { SourceNote } from "@/components/rooms/source-note";
+import { StatusControl } from "@/components/rooms/status-control";
+import { VerificationControl } from "@/components/rooms/verification-control";
+import { formatWibDateTime } from "@/lib/room-format";
 import { valuesFromRoom } from "@/lib/room-form";
 import { AppError } from "@/lib/server/errors";
 import { getAdminRoom, type AdminRoom } from "@/lib/server/rooms";
@@ -85,6 +89,32 @@ async function RoomEditSection({ params }: Props) {
         {/* No key from the stored time: a refresh after saving must not
             reset the form and its success message. */}
         <RoomEditForm code={room.code} initial={valuesFromRoom(room)} />
+      </section>
+
+      <section aria-labelledby="room-status-heading" className="space-y-3">
+        <h2 id="room-status-heading" className="text-lg font-semibold">
+          Status
+        </h2>
+        <StatusControl code={room.code} status={room.status} statusTime={formatWibDateTime(room.statusUpdatedAt)} />
+      </section>
+
+      <section aria-labelledby="room-verification-heading" className="space-y-3">
+        <h2 id="room-verification-heading" className="text-lg font-semibold">
+          Verifikasi
+        </h2>
+        <VerificationControl
+          code={room.code}
+          verificationStatus={room.verificationStatus}
+          dataSource={room.dataSource}
+          statusSource={room.statusSource}
+        />
+      </section>
+
+      <section aria-labelledby="room-activity-heading" className="space-y-3">
+        <h2 id="room-activity-heading" className="text-lg font-semibold">
+          Keaktifan
+        </h2>
+        <ActivityControl code={room.code} isActive={room.isActive} />
       </section>
     </div>
   );

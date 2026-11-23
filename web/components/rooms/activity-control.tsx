@@ -1,0 +1,111 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { deactivateRoomAction, reactivateRoomAction } from "@/app/pengelola/(panel)/actions";
+import { callAction } from "@/lib/action-client";
+import { Notice } from "./notice";
+
+// Active or not (room-management R6.1 to R6.6). Taking a room out asks for a
+// confirmation first; the document stays (R6.1, R6.2). Making it active
+// again resets its status to "Belum terkonfirmasi" with a new time, and keeps
+// its verification (R6.4, R6.6); the page says so before the press. There is
+// no action that deletes a room or changes its code (R6.8).
+
+type Props = { code: string; isActive: boolean };
+
+export function ActivityControl({ code, isActive }: Props) {
+  const router = useRouter();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
+  const [message, setMessage] = useState("");
+  const saving = useRef(false);
+
+  async function run(action: typeof deactivateRoomAction, done: string) {
+    dialog.current?.close();
+    if (saving.current) return;
+    saving.current = true;
+    setState("saving");
+    setMessage("");
+    const result = await callAction(action, { code });
+    saving.current = false;
+    if (result.ok) {
+      setState("saved");
+      setMessage(done);
+      router.refresh();
+      return;
+    }
+    setState("failed");
+    setMessage(result.error.message);
+  }
+
+  const busy = state === "saving";
+  const button = "min-h-11 w-full rounded px-4 text-base font-medium disabled:opacity-50";
+  return (
+    <div className="space-y-3">
+      <p className="text-sm">
+        Keaktifan: <span data-testid="activity" className="font-medium">{isActive ? "Aktif" : "Tidak aktif"}</span>
+      </p>
+      {isActive ? (
+        <>
+          <p className="text-sm text-neutral-600">
+            Kamar yang dinonaktifkan hilang dari katalog. Datanya dan fotonya tetap tersimpan.
+          </p>
+          {message && <Notice tone={state === "failed" ? "error" : "success"}>{message}</Notice>}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => dialog.current?.showModal()}
+            className={`${button} border border-red-700 text-red-800`}
+          >
+            {busy ? "Menyimpan…" : "Nonaktifkan"}
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-neutral-600">
+            Bila diaktifkan kembali, status kamar menjadi Belum terkonfirmasi dengan waktu baru. Status verifikasinya
+            tetap.
+          </p>
+          {message && <Notice tone={state === "failed" ? "error" : "success"}>{message}</Notice>}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => run(reactivateRoomAction, "Kamar aktif lagi dengan status Belum terkonfirmasi.")}
+            className={`${button} bg-neutral-900 text-white`}
+          >
+            {busy ? "Menyimpan…" : "Aktifkan kembali"}
+          </button>
+        </>
+      )}
+      <dialog
+        ref={dialog}
+        aria-labelledby="deactivate-title"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-md p-4 backdrop:bg-black/40"
+      >
+        <h3 id="deactivate-title" className="text-base font-semibold">
+          Nonaktifkan kamar {code}?
+        </h3>
+        <p className="mt-2 text-sm text-neutral-700">
+          Kamar ini hilang dari katalog. Datanya dan fotonya tetap tersimpan, dan kamar bisa diaktifkan kembali.
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => dialog.current?.close()}
+            className="min-h-11 rounded border border-neutral-500 px-3 text-base"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={() => run(deactivateRoomAction, "Kamar dinonaktifkan dan tidak tampil di katalog.")}
+            className="min-h-11 rounded bg-red-800 px-3 text-base font-medium text-white"
+          >
+            Ya, nonaktifkan
+          </button>
+        </div>
+      </dialog>
+    </div>
+  );
+}

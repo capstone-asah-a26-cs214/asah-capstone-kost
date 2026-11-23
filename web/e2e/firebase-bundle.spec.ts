@@ -96,6 +96,8 @@ test.describe("the browser Firebase SDK in the build output (R1.9, A10)", () => 
   });
 
   // The room screens of spec room-management, added as each one is built.
+  // The edit page holds the status, verification, and activity controls
+  // since task 12, and the photo manager since task 13.
   for (const pathname of ["/pengelola/kamar", "/pengelola/kamar/baru", `/pengelola/kamar/${ROOM}`]) {
     test(`is not loaded by the room panel page ${pathname} with a session`, async ({ page, context }) => {
       const account = await accountWithSession({ admin: true });

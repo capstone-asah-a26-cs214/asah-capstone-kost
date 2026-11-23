@@ -1,8 +1,9 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
+import { formatWibDateTime } from "@/lib/room-format";
 import { FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
 import { clearFirestore, db, seedPhoto, seedRoom } from "./helpers";
-import { expectPhoneReady, signInAsManager } from "./panel-helpers";
+import { expectFitsPhoneWidth, expectPhoneReady, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // room-management task 9 onwards: the room screens of the manager panel on a
@@ -516,7 +517,7 @@ test.describe("the edit page /pengelola/kamar/{code} (room-management task 11)",
     await seedRoom("E2E-RM-SIM", { dataSource: "simulated", statusSource: "simulated", roomType: "Standar" });
     await signInAsManager(context);
     await page.goto("/pengelola/kamar/E2E-RM-SIM");
-    const badge = page.getByTestId("simulated-badge");
+    const badge = page.getByTestId("simulated-badge").first();
     await expect(badge).toContainText("Data simulasi");
     await expect(badge).toContainText("tambah kamar baru dengan kode lain");
     // The label comes before the form.
@@ -538,7 +539,7 @@ test.describe("the edit page /pengelola/kamar/{code} (room-management task 11)",
       statusSource: "simulated",
     });
     await page.reload();
-    await expect(page.getByTestId("simulated-badge")).toContainText("Data simulasi");
+    await expect(page.getByTestId("simulated-badge").first()).toContainText("Data simulasi");
     await expectPhoneReady(page);
   });
 
@@ -578,5 +579,227 @@ test.describe("the edit page /pengelola/kamar/{code} (room-management task 11)",
       facilities: ["bed", "wardrobe"],
       otherFacilities: [],
     });
+  });
+});
+
+const statusForm = (page: Page) => page.getByRole("form", { name: "Status kamar" });
+
+const PUBLIC_NOT_FOUND = "Kamar atau halaman tidak ditemukan.";
+
+// The heading of the public room page, read in a second tab, so the panel
+// page stays as it is. notFound() inside Suspense still answers 200 (task
+// 18), so the heading is what tells the two apart.
+async function publicHeading(page: Page, code: string): Promise<string> {
+  const other = await page.context().newPage();
+  try {
+    await other.goto(`/kamar/${code}`);
+    const heading = other.locator("h1");
+    await expect(heading).toHaveText(new RegExp(`^(Kamar ${code}|${PUBLIC_NOT_FOUND.replace(".", "\\.")})`));
+    return (await heading.textContent()) ?? "";
+  } finally {
+    await other.close();
+  }
+}
+
+// The WIB text of a stored moment, as the page writes it.
+async function storedTimeText(code: string, field: "statusUpdatedAt"): Promise<string> {
+  const value = (await db().doc(`rooms/${code}`).get()).get(field) as Timestamp;
+  return formatWibDateTime(value.toDate().toISOString())!;
+}
+
+test.describe("status, verification, and activity on the edit page (room-management task 12)", () => {
+  test("saves each of the three statuses with its time, and the same status again with a new time (R4.1 to R4.3, R4.7)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-RM-STATUS", { status: "unconfirmed", statusUpdatedAt: OLD_STATUS_TIME, statusSource: "interview" });
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-STATUS");
+    const form = statusForm(page);
+    await expect(form.getByTestId("current-status")).toHaveText("Belum terkonfirmasi");
+    await expect(form.getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_TEXT}`);
+    for (const label of ["Tersedia", "Terisi", "Belum terkonfirmasi"]) await expect(form.getByLabel(label)).toBeVisible();
+    await expect(form.getByLabel("Belum terkonfirmasi")).toBeChecked();
+    await expectPhoneReady(page);
+
+    for (const [label, value] of [
+      ["Tersedia", "available"],
+      ["Terisi", "occupied"],
+      ["Belum terkonfirmasi", "unconfirmed"],
+    ] as const) {
+      const before = (await db().doc("rooms/E2E-RM-STATUS").get()).get("statusUpdatedAt") as Timestamp;
+      await form.getByLabel(label).check();
+      await form.getByRole("button", { name: "Simpan status" }).click();
+      await expect(form.getByRole("status")).toHaveText(`Status tersimpan: ${label}.`);
+      await expect(form.getByTestId("current-status")).toHaveText(label);
+      const stored = (await db().doc("rooms/E2E-RM-STATUS").get()).data()!;
+      expect(stored.status).toBe(value);
+      // A room that is not simulated gets the manager as its status source.
+      expect(stored.statusSource).toBe("manager");
+      expect((stored.statusUpdatedAt as Timestamp).toMillis()).toBeGreaterThan(before.toMillis());
+      await expect(form.getByTestId("status-time")).toHaveText(`Diperbarui ${await storedTimeText("E2E-RM-STATUS", "statusUpdatedAt")}`);
+    }
+    await expect(page.getByTestId("status-source")).toHaveText("Pengelola");
+
+    // The same status again renews its time (R4.3).
+    const before = (await db().doc("rooms/E2E-RM-STATUS").get()).get("statusUpdatedAt") as Timestamp;
+    await form.getByRole("button", { name: "Simpan status" }).click();
+    await expect.poll(async () => ((await db().doc("rooms/E2E-RM-STATUS").get()).get("statusUpdatedAt") as Timestamp).toMillis()).toBeGreaterThan(
+      before.toMillis(),
+    );
+    expect((await db().doc("rooms/E2E-RM-STATUS").get()).get("status")).toBe("unconfirmed");
+  });
+
+  test("keeps the sources of a simulated room when its status changes (R4.8)", async ({ page, context }) => {
+    await seedRoom("E2E-RM-STSIM", { dataSource: "simulated", statusSource: "simulated", status: "available" });
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-STSIM");
+    await statusForm(page).getByLabel("Terisi").check();
+    await statusForm(page).getByRole("button", { name: "Simpan status" }).click();
+    await expect(statusForm(page).getByRole("status")).toHaveText("Status tersimpan: Terisi.");
+    await expect(statusForm(page).getByTestId("current-status")).toHaveText("Terisi");
+    expect((await db().doc("rooms/E2E-RM-STSIM").get()).data()).toMatchObject({
+      status: "occupied",
+      dataSource: "simulated",
+      statusSource: "simulated",
+    });
+    await expect(page.getByTestId("status-source")).toHaveText("Simulasi");
+  });
+
+  test("shows the failure and the stored status when saving fails (R4.6)", async ({ page, context }) => {
+    await seedRoom("E2E-RM-STGAGAL", { status: "available", statusUpdatedAt: OLD_STATUS_TIME });
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-STGAGAL");
+    const form = statusForm(page);
+
+    await page.route("**/pengelola/kamar/E2E-RM-STGAGAL", (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback(),
+    );
+    await form.getByLabel("Terisi").check();
+    await form.getByRole("button", { name: "Simpan status" }).click();
+    await expect(form.getByRole("alert")).toContainText("Permintaan tidak sampai ke server");
+    await expect(form.getByTestId("current-status")).toHaveText("Tersedia");
+    await expect(form.getByLabel("Tersedia")).toBeChecked();
+    await expect(form.getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_TEXT}`);
+    await page.unroute("**/pengelola/kamar/E2E-RM-STGAGAL");
+
+    // A real failure from the server: the room went away meanwhile.
+    await db().doc("rooms/E2E-RM-STGAGAL").delete();
+    await form.getByLabel("Belum terkonfirmasi").check();
+    await form.getByRole("button", { name: "Simpan status" }).click();
+    await expect(form.getByRole("alert")).toHaveText("Kamar dengan kode E2E-RM-STGAGAL tidak ditemukan.");
+    await expect(form.getByTestId("current-status")).toHaveText("Tersedia");
+    await expect(form.getByLabel("Tersedia")).toBeChecked();
+    expect((await db().doc("rooms/E2E-RM-STGAGAL").get()).exists).toBe(false);
+    await expectPhoneReady(page);
+  });
+
+  test("refuses to verify a room without a price, then verifies it and puts it back to draft (R5.1 to R5.6)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-RM-VERIF", {
+      verificationStatus: "draft",
+      monthlyPrice: null,
+      dataSource: "simulated",
+      statusSource: "simulated",
+    });
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-VERIF");
+    const section = page.getByRole("region", { name: "Verifikasi" });
+    await expect(section.getByTestId("verification-status")).toHaveText("Draf");
+    await expect(section).toContainText("Kamar draf tidak tampil di katalog.");
+    await expect(section.getByTestId("simulated-badge")).toContainText("Data simulasi");
+    await expectPhoneReady(page);
+
+    await section.getByRole("button", { name: "Tandai terverifikasi" }).click();
+    await expect(section.getByRole("alert")).toContainText("Isi harga per bulan sebelum kamar ditandai terverifikasi.");
+    expect((await db().doc("rooms/E2E-RM-VERIF").get()).get("verificationStatus")).toBe("draft");
+    expect(await publicHeading(page, "E2E-RM-VERIF")).toBe(PUBLIC_NOT_FOUND);
+
+    // With a price it can be verified, and the room page shows it (R5.3).
+    await editForm(page).getByLabel("Harga per bulan (rupiah)").fill("750000");
+    await editForm(page).getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(editForm(page).getByRole("status")).toHaveText("Perubahan tersimpan.");
+    await section.getByRole("button", { name: "Tandai terverifikasi" }).click();
+    await expect(section.getByTestId("verification-status")).toHaveText("Terverifikasi");
+    await expect(section.getByRole("status")).toHaveText("Kamar ditandai terverifikasi.");
+    await page.goto("/kamar/E2E-RM-VERIF");
+    await expect(page.getByRole("heading", { name: /Kamar E2E-RM-VERIF/ })).toBeVisible();
+
+    // Back to draft: the room page answers not found (R5.4).
+    await page.goto("/pengelola/kamar/E2E-RM-VERIF");
+    await page.getByRole("region", { name: "Verifikasi" }).getByRole("button", { name: "Kembalikan ke draf" }).click();
+    await expect(page.getByRole("region", { name: "Verifikasi" }).getByTestId("verification-status")).toHaveText("Draf");
+    await page.goto("/kamar/E2E-RM-VERIF");
+    await expect(page.getByRole("heading", { name: "Kamar atau halaman tidak ditemukan." })).toBeVisible();
+  });
+
+  test("takes a room out after a confirmation, and keeps it when the confirmation is cancelled (R6.1 to R6.3)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-RM-NONAKTIF", { verificationStatus: "verified", status: "available" });
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-NONAKTIF");
+    const section = page.getByRole("region", { name: "Keaktifan" });
+    await expect(section.getByTestId("activity")).toHaveText("Aktif");
+
+    await section.getByRole("button", { name: "Nonaktifkan" }).click();
+    const dialog = page.getByRole("dialog", { name: "Nonaktifkan kamar E2E-RM-NONAKTIF?" });
+    await expect(dialog).toBeVisible();
+    await expectFitsPhoneWidth(page);
+    await dialog.getByRole("button", { name: "Batal" }).click();
+    await expect(dialog).toBeHidden();
+    expect((await db().doc("rooms/E2E-RM-NONAKTIF").get()).get("isActive")).toBe(true);
+
+    await section.getByRole("button", { name: "Nonaktifkan" }).click();
+    await dialog.getByRole("button", { name: "Ya, nonaktifkan" }).click();
+    await expect(section.getByTestId("activity")).toHaveText("Tidak aktif");
+    await expect(section.getByRole("status")).toHaveText("Kamar dinonaktifkan dan tidak tampil di katalog.");
+    const stored = (await db().doc("rooms/E2E-RM-NONAKTIF").get()).data()!;
+    expect(stored).toMatchObject({ isActive: false, verificationStatus: "verified", status: "available" });
+    expect(await publicHeading(page, "E2E-RM-NONAKTIF")).toBe(PUBLIC_NOT_FOUND);
+    await expectPhoneReady(page);
+  });
+
+  test("makes an inactive room active as unconfirmed with a new time on the screen, keeping its verification (R6.4 to R6.6)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-RM-AKTIF", {
+      isActive: false,
+      status: "available",
+      statusUpdatedAt: OLD_STATUS_TIME,
+      verificationStatus: "verified",
+    });
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-AKTIF");
+    const section = page.getByRole("region", { name: "Keaktifan" });
+    await expect(section.getByTestId("activity")).toHaveText("Tidak aktif");
+    await expect(section).toContainText("status kamar menjadi Belum terkonfirmasi dengan waktu baru");
+    await expect(statusForm(page).getByTestId("current-status")).toHaveText("Tersedia");
+    await expect(statusForm(page).getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_TEXT}`);
+
+    await section.getByRole("button", { name: "Aktifkan kembali" }).click();
+    await expect(section.getByTestId("activity")).toHaveText("Aktif");
+    await expect(statusForm(page).getByTestId("current-status")).toHaveText("Belum terkonfirmasi");
+    const newTime = await storedTimeText("E2E-RM-AKTIF", "statusUpdatedAt");
+    expect(newTime).not.toBe(OLD_STATUS_TEXT);
+    await expect(statusForm(page).getByTestId("status-time")).toHaveText(`Diperbarui ${newTime}`);
+    await expect(page.getByRole("region", { name: "Verifikasi" }).getByTestId("verification-status")).toHaveText("Terverifikasi");
+    expect((await db().doc("rooms/E2E-RM-AKTIF").get()).data()).toMatchObject({
+      isActive: true,
+      status: "unconfirmed",
+      verificationStatus: "verified",
+    });
+    // Verified and active again, so the room page shows it, as unconfirmed.
+    expect(await publicHeading(page, "E2E-RM-AKTIF")).toMatch(/^Kamar E2E-RM-AKTIF/);
+    await expectPhoneReady(page);
+
+    // The list shows the same status and time.
+    await page.goto("/pengelola/kamar");
+    await expect(page.locator('[data-code="E2E-RM-AKTIF"]')).toContainText("Belum terkonfirmasi");
+    await expect(page.locator('[data-code="E2E-RM-AKTIF"]')).toContainText(`Status diperbarui ${newTime}`);
   });
 });

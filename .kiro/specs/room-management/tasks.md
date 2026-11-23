@@ -117,7 +117,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Menunggu: task 10.
   - _Requirements: R3.1 sampai R3.7, R5.7, R11.8_
 
-- [ ] **12. Status, verifikasi, dan keaktifan**
+- [x] **12. Status, verifikasi, dan keaktifan**
+  - Selesai 23 November 2026. Pesan berhasil dan gagal lewat `components/rooms/notice.tsx`.
   - `web/components/rooms/status-control.tsx`, `verification-control.tsx`, dan `activity-control.tsx` dengan dialog konfirmasi.
   - Bukti: `web/e2e/rooms-panel.spec.ts` untuk tiga status dan waktunya, status sama, gagal dengan status tersimpan tetap tampil, sumber status menjadi pengelola, kamar simulasi yang sumbernya tetap, verifikasi tanpa harga, terverifikasi tampil dan draf hilang dari katalog, nonaktifkan dengan konfirmasi, aktifkan kembali dengan status belum terkonfirmasi dan verifikasi dipertahankan, dan tanpa gulir mendatar.
   - Menunggu: task 11.
