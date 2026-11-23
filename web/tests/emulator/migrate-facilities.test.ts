@@ -217,6 +217,26 @@ describe("migrate-facilities against the Firestore emulator", () => {
     expect(run.code).toBe(0);
     expect(run.stdout).toContain("Selesai. Diubah: 2.");
   });
+
+  it("refuses a real project when GOOGLE_APPLICATION_CREDENTIALS comes from the file, without printing its value (10.12, T66)", { timeout: 60_000 }, async () => {
+    await fill();
+    const before = await snapshot();
+    const empty = mkdtempSync(path.join(tmpdir(), "kost-web-no-credentials-"));
+    const keyFile = path.join(empty, "kunci-dari-berkas-tidak-ada-2f7a.json");
+    const run = await runScript("ya", {
+      unsetEnv: SCRIPT_VARIABLES,
+      env: { CLOUDSDK_CONFIG: empty, APPDATA: empty, METADATA_SERVER_DETECTION: "none" },
+      envFile: envFileWith({ ...TEST_ENV, GOOGLE_APPLICATION_CREDENTIALS: keyFile }),
+    });
+    expect(run.code).toBe(1);
+    expect(run.stdout).toContain(`Menulis ke proyek Google Cloud sungguhan: ${EMULATOR_PROJECT_ID}.`);
+    expect(run.stderr).toContain(KEY_FILE_REFUSAL);
+    expect(run.stderr).toContain("web/.env.local");
+    expect(run.output).not.toContain(keyFile);
+    expect(run.output).not.toContain("kunci-dari-berkas");
+    expect(run.stdout).not.toContain("CONTOH-01");
+    expect(await snapshot()).toEqual(before);
+  });
 });
 
 describe("the migrate-facilities command", () => {

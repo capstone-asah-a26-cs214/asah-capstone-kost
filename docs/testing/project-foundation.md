@@ -5074,13 +5074,35 @@ Sesudahnya `web/.env.local` dihapus lagi (sebelumnya memang tidak ada), akun emu
 
 ### Catatan
 
-Pesan penolakan T66 masih berbunyi "Kosongkan variabel itu di terminal ini". Bila nilainya datang dari `web/.env.local`, yang perlu dikosongkan adalah baris di berkas itu. Pesan tidak diubah, karena teksnya bagian T66 yang sudah diterima.
+Pesan penolakan T66 masih berbunyi "Kosongkan variabel itu di terminal ini". Bila nilainya datang dari `web/.env.local`, yang perlu dikosongkan adalah baris di berkas itu. Pesan tidak diubah, karena teksnya bagian T66 yang sudah diterima. Sudah diubah atas keputusan pemilik repo; lihat "Pesan penolakan berkas kunci menyebut `web/.env.local`" di bawah.
 
 ### Hasil
 
 - `npm run lint` dan `npx tsc --noEmit` bersih.
 - `npm run test:all` lulus: unit 43 berkas, 714 test; emulator 31 berkas, 512 test.
 - `npm run test:e2e` lulus: 77 test.
+- Tanpa perintah ke proyek sungguhan.
+
+## Pesan penolakan berkas kunci menyebut `web/.env.local` (23 November 2026)
+
+Keputusan pemilik repo: nilai `GOOGLE_APPLICATION_CREDENTIALS` bisa datang dari terminal atau dari `web/.env.local` (T67), jadi pesan T66 meminta pengelola mengosongkannya di keduanya. Pesannya tetap hanya menyebut nama variabel. PC, Node.js 24.11.1.
+
+### Yang diubah
+
+- `web/scripts/key-file-guard.ts`: `KEY_FILE_REFUSAL` kini berbunyi "… Kosongkan variabel itu di terminal dan di web/.env.local, lalu jalankan lagi. Tidak ada yang diubah." Komentar kepala menyebut ketiga skrip yang memakainya.
+- `web/tests/key-file-guard.test.ts`: test baru "asks to empty the variable in the terminal and in web/.env.local, where the npm scripts read it (T66, T67)".
+- `web/tests/emulator/migrate-facilities.test.ts`: test baru "refuses a real project when GOOGLE_APPLICATION_CREDENTIALS comes from the file, without printing its value (10.12, T66)". `create-admin` dan `seed-sample-room` sudah punya kasus yang sama, dengan pemeriksaan `KEY_FILE_REFUSAL` yang ikut berubah teksnya.
+- Design `project-foundation` T66 dan T67, dan baris baru di `docs/keputusan.md`.
+
+### Percobaan negatif
+
+`key-file-guard.ts` disalin ke scratchpad, lalu teks lama "Kosongkan variabel itu di terminal ini" dikembalikan. Test unit baru gagal (1 gagal, 2 lulus). Berkas dikembalikan dari salinan, dan SHA-256 sama.
+
+### Hasil
+
+- `npm run lint` dan `npx tsc --noEmit` bersih.
+- `npm run test:all` lulus: unit 47 berkas, 813 test; emulator 37 berkas, 634 test.
+- `npm run test:e2e` tidak dijalankan, karena tidak ada kode aplikasi yang berubah.
 - Tanpa perintah ke proyek sungguhan.
 
 ## Lingkungan kerja (dipindah dari `docs/STATUS.md`, 21 November 2026)

@@ -17,6 +17,13 @@ describe("keyFileRefusal", () => {
     expect(message).not.toContain("kunci-buatan");
   });
 
+  it("asks to empty the variable in the terminal and in web/.env.local, where the npm scripts read it (T66, T67)", () => {
+    const message = keyFileRefusal({ [KEY_FILE_VARIABLE]: MADE_UP_PATH });
+    expect(message).toContain("Kosongkan variabel itu di terminal dan di web/.env.local");
+    expect(message).not.toContain("terminal ini");
+    expect(message).not.toContain(MADE_UP_PATH);
+  });
+
   it("gives nothing when the variable is empty or not set (10.12)", () => {
     expect(keyFileRefusal({})).toBeNull();
     expect(keyFileRefusal({ [KEY_FILE_VARIABLE]: "" })).toBeNull();
