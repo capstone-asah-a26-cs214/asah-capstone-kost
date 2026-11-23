@@ -11,22 +11,17 @@ Katalog online kamar Kost Umik Susi, Surabaya. Repo pribadi sebagai pembanding
 versi tim capstone Asah 2026 (A26-CS214). Stack-nya sengaja menyimpang dari
 Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 
-Bagian A sampai H `tasks.md` selesai (`kost-web`: kerangka sampai chat dan
-`ml-client`; `kost-ml`: konfigurasi, `/health`, error, OpenAPI, Dockerfile,
-`.gcloudignore`). Bagian I selesai: task 55 sampai 59 (pemeriksaan statis,
-uji dimulai ulang, rahasia, log, konstanta, `README.md`, berkas bukti),
-ditambah task 61 (test tanpa kredensial Google) dan 62 (skrip menolak berkas
-kunci). Uji nyata (task 23) lulus; `kost-web` masih di Cloud Run. Spec 2
-sampai 4 disetujui sampai tasks; `admin-auth` selesai (halaman masuk, lupa
-kata sandi, keluar). Cara menjalankan semuanya ada di `README.md`.
+`project-foundation` selesai (62 task; uji nyata task 23 lulus, `kost-web`
+masih di Cloud Run). `admin-auth` selesai (masuk, lupa kata sandi, keluar).
+`room-management` task 1 sampai 8 selesai (fasilitas baku, skrip migrasi,
+repository, aksi; belum ada layar). Cara menjalankan semuanya di `README.md`.
 
 ## Stack
 
 - `web`: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, Tailwind CSS 4.3.5,
   Zod 4.6.7, `firebase-admin` 14.5.1, `firebase` 13.4.0 (hanya halaman masuk),
-  `sharp` 0.35.5. Uji: Vitest
-  (`npm test`, `npm run test:emulator`, `npm run test:all`, wajib lulus
-  sebelum centang) dan Playwright (`npm run test:e2e`).
+  `sharp` 0.35.5. Uji: Vitest (`npm run test:all`, wajib lulus sebelum
+  centang) dan Playwright (`npm run test:e2e`).
 - `ml`: Python 3.12.10 di venv `ml/.venv` (tidak dilacak); fastapi 0.165.0,
   uvicorn 0.54.0, pydantic 2.14.4; pytest 9.2.0 dan httpx 0.28.1; semua
   dipin `==`. Image `python:3.12.16-slim-trixie`. Perintah di `README.md`.
@@ -39,18 +34,19 @@ kata sandi, keluar). Cara menjalankan semuanya ada di `README.md`.
 | --- | --- | --- |
 | `project-foundation` | Implementasi semua 62 task selesai, dengan kriteria yang menunggu spec lain. Dari 279 kriteria: 234 lulus, 13 lulus sebagian, 13 belum diuji (kriteria [nyata] yang menunggu spec 11 dan 12), 19 dikerjakan spec lain (kriteria [layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T66 diterima. Kontrak v0.5: ya. |
 | `admin-auth` | Implementasi 9 dari 9 task selesai (23 November 2026). Kriteria: lulus kecuali R2.7, R2.9, R3.4, R6.3 (lulus sebagian) dan R3.8, R5.4 ([nyata], `gcp-deployment`). Rincian di `docs/testing/admin-auth.md`. | Requirements, design, tasks: ya, 22 November 2026; A10, K11, A11 dan perubahan A2 (temuan task 5) diterima |
-| `room-management` | Tasks ditulis: 15 task, termasuk perubahan bentuk dokumen fasilitas dan skrip migrasi (emulator saja). | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo (11.9 baru: AC di `hasAc`). Tasks: ya, 22 November 2026 |
+| `room-management` | Implementasi 8 dari 15 task (23 November 2026): fasilitas baku dan bentuk publik, dokumen lama, `migrate-facilities` (emulator saja, tidak dijalankan ke proyek sungguhan), `photoAltText`, `setRoomStatus` transaksi dan `reactivateRoom`, operasi foto, delapan aksi. Task 9 sampai 15 (layar) belum. Rincian di `docs/testing/room-management.md`. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo (11.9 baru: AC di `hasAc`). Tasks: ya, 22 November 2026. K12 (fungsi baca migrasi): rencana kerja 23 November 2026 |
 | `public-catalog` | Tasks ditulis: 13 task; task 13 (alur utama 21.8) terakhir dari ketiga spec. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo; `qrcode-generator` 2.0.4 disetujui, belum dipasang. Tasks: ya, 22 November 2026 |
 | Delapan spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. `room-management` task 1, menunggu permintaan pemilik repo; lalu
-   `public-catalog`. Setiap run test menyimpan log di scratchpad.
-2. Hasil uji terakhir (23 November 2026, PC, Node.js 24.11.1, `admin-auth`
-   task 9): `test:all` (unit 712, emulator 500) dan `test:e2e` 77 lulus.
-   pytest terakhir 130 (task 62), tidak dijalankan ulang karena `ml` tidak
-   berubah.
+1. `room-management` task 9 (halaman daftar), menunggu permintaan pemilik
+   repo; lalu task 10 sampai 15 dan `public-catalog`. Setiap run test
+   menyimpan log di scratchpad.
+2. Hasil uji terakhir (23 November 2026, PC, Node.js 24.11.1,
+   `room-management` task 8): `test:all` (unit 812, emulator 633) dan
+   `test:e2e` 83 lulus. pytest terakhir 130 (task 62), tidak dijalankan
+   ulang karena `ml` tidak berubah.
 
 ## Keputusan terbuka
 
@@ -70,8 +66,9 @@ Rincian di `docs/keputusan.md`.
   config list`), `WHATSAPP_NUMBER` berawalan 62, template email atur ulang, dan migrasi
   fasilitas CONTOH-01 dengan persetujuan.
 - Crash worker 0xC0000409 (task 42) tidak diselidiki; bila muncul lagi,
-  laporkan. `limits-constants.test.ts` sekali gagal timeout saat PC sibuk
-  (`admin-auth` task 2); run ulang lulus. Lainnya: catatan uji, "Lingkungan kerja".
+  laporkan. Timeout `limits-constants.test.ts` diperbaiki (test tidak lagi
+  memuat `firebase-admin` dan `sharp`). Skrip admin membaca `web/.env.local`
+  sendiri (T67). Lainnya: catatan uji, "Lingkungan kerja".
 - Menunggu anggota tim: cara klasifikasi pertanyaan, pemisahan endpoint, letak
   logika cleaning, letak template prompt.
 - Belum terverifikasi: `design.md` "Risks and Open Verification",
