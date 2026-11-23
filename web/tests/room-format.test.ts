@@ -1,7 +1,16 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { formatWibDateTime, photoAltText, ROOM_STATUS_LABELS } from "@/lib/room-format";
+import {
+  formatWibDate,
+  formatWibDateTime,
+  photoAltText,
+  ROOM_STATUS_LABELS,
+  shownStatus,
+  statusNote,
+  UNCONFIRMED_NOTE,
+} from "@/lib/room-format";
+import { ROOM_STATUSES } from "@/lib/schemas/room";
 import { listFiles, webRoot } from "./helpers/repo-files";
 
 // room-management task 4: one default alternative text for room photos
@@ -39,6 +48,61 @@ describe("status labels (room-management R1.4, R4.1, R4.5)", () => {
       unconfirmed: "Belum terkonfirmasi",
     });
     expect(ROOM_STATUS_LABELS.unconfirmed).not.toContain(ROOM_STATUS_LABELS.available);
+  });
+});
+
+// public-catalog task 3: WIB date and status text (R1.5, R1.11, R2.3, R2.4;
+// C4).
+
+describe("formatWibDate (public-catalog R2.3)", () => {
+  it("writes the WIB date of a stored moment", () => {
+    expect(formatWibDate("2026-11-22T03:00:00.000Z")).toBe("22 November 2026");
+  });
+
+  it("moves to the next day at 17.00 UTC, not before", () => {
+    expect(formatWibDate("2026-11-22T16:59:59.000Z")).toBe("22 November 2026");
+    expect(formatWibDate("2026-11-22T17:00:00.000Z")).toBe("23 November 2026");
+  });
+
+  it("gives null for a missing or unreadable moment", () => {
+    expect(formatWibDate(null)).toBeNull();
+    expect(formatWibDate("")).toBeNull();
+    expect(formatWibDate("bukan waktu")).toBeNull();
+  });
+});
+
+describe("status text (public-catalog R1.5, R1.11, R2.3, R2.4; C4)", () => {
+  const when = "2026-11-22T03:00:00.000Z";
+
+  it("writes the update date for an available or occupied room", () => {
+    expect(statusNote("available", when)).toBe("Diperbarui 22 November 2026");
+    expect(statusNote("occupied", when)).toBe("Diperbarui 22 November 2026");
+  });
+
+  it("shows no date when an available or occupied room has no stored time", () => {
+    expect(statusNote("available", null)).toBeNull();
+    expect(statusNote("occupied", null)).toBeNull();
+  });
+
+  it("writes the unconfirmed note and never a date for an unconfirmed room", () => {
+    expect(statusNote("unconfirmed", when)).toBe("Ketersediaan belum dikonfirmasi");
+    expect(statusNote("unconfirmed", null)).toBe(UNCONFIRMED_NOTE);
+  });
+
+  it("reads a status outside the list as unconfirmed, never as available", () => {
+    expect(shownStatus("booked")).toBe("unconfirmed");
+    expect(shownStatus("")).toBe("unconfirmed");
+    expect(statusNote("booked", when)).toBe(UNCONFIRMED_NOTE);
+    for (const status of ROOM_STATUSES) expect(shownStatus(status)).toBe(status);
+  });
+
+  it("gives every status a label and text that are not empty and differ from each other", () => {
+    const labels = ROOM_STATUSES.map((status) => ROOM_STATUS_LABELS[status]);
+    const texts = ROOM_STATUSES.map((status) => `${ROOM_STATUS_LABELS[status]} ${statusNote(status, when)}`);
+    for (const label of labels) expect(label.trim()).not.toBe("");
+    for (const status of ROOM_STATUSES) expect(statusNote(status, when)?.trim()).toBeTruthy();
+    expect(new Set(labels).size).toBe(3);
+    expect(new Set(texts).size).toBe(3);
   });
 });
 

@@ -1,6 +1,8 @@
 // Display text for room facts, shared by the room page and its link preview.
 // Plain functions without server or browser dependencies.
 
+import { ROOM_STATUSES, type RoomStatus } from "@/lib/schemas/room";
+
 export function formatRupiah(amount: number): string {
   return `Rp${new Intl.NumberFormat("id-ID").format(amount)}`;
 }
@@ -60,6 +62,42 @@ export function formatWibDateTime(iso: string | null): string | null {
   if (!iso) return null;
   const time = new Date(iso);
   return Number.isNaN(time.getTime()) ? null : `${WIB_FORMAT.format(time)} WIB`;
+}
+
+const WIB_DATE_FORMAT = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Jakarta",
+});
+
+// A stored moment as a WIB date, for example "22 November 2026", or null when
+// there is none (public-catalog R2.3).
+export function formatWibDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const time = new Date(iso);
+  return Number.isNaN(time.getTime()) ? null : WIB_DATE_FORMAT.format(time);
+}
+
+// The status a public page shows. A status outside the three values cannot be
+// written by the repository; should one appear, it reads as unconfirmed,
+// never as available, like summarizeRooms (public-catalog R1.5, CP2).
+export function shownStatus(status: string): RoomStatus {
+  return (ROOM_STATUSES as readonly string[]).includes(status) ? (status as RoomStatus) : "unconfirmed";
+}
+
+// [turunan] Note of an unconfirmed room on the card and the room page
+// (public-catalog R1.11, R2.4, Jawaban 8).
+export const UNCONFIRMED_NOTE = "Ketersediaan belum dikonfirmasi";
+
+// The text under a status label (public-catalog R1.11, R2.3, R2.4; C4): the
+// WIB date of the last status change for an available or occupied room, or
+// the unconfirmed note, never a date for an unconfirmed room. Null when an
+// available or occupied room has no stored time, so no date shows (R2.3).
+export function statusNote(status: string, statusUpdatedAt: string | null): string | null {
+  if (shownStatus(status) === "unconfirmed") return UNCONFIRMED_NOTE;
+  const date = formatWibDate(statusUpdatedAt);
+  return date === null ? null : `Diperbarui ${date}`;
 }
 
 // [turunan] Wording of the simulation labels on the page and in the preview.

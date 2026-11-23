@@ -50,7 +50,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Bukti: `web/tests/whatsapp.test.ts` untuk kedua pesan dengan nama kost dari `KOST_NAME`, `encodeURIComponent`, nomor dengan spasi, tanda hubung, atau `+`, nomor tanpa angka, `null`, dan pesan kamar yang hanya memuat nama kost, kode, dan tipe (CP5).
   - _Requirements: R3.1, R3.2, R3.3, R3.6, R3.9_
 
-- [ ] **3. Urutan katalog, tanggal WIB, dan teks status** **[mandiri]**
+- [x] **3. Urutan katalog, tanggal WIB, dan teks status** **[mandiri]**
   - `sortCatalogRooms` di `web/lib/catalog.ts` (murni); `formatWibDate` dan teks label serta keterangan ketiga status di `web/lib/room-format.ts`, yang selalu berupa teks (C4).
   - Bukti: `web/tests/catalog.test.ts` untuk tiga kelompok, kode di dalam kelompok, dan status di luar daftar (CP2); `web/tests/room-format.test.ts` untuk batas hari WIB (16.59 dan 17.00 UTC), `statusUpdatedAt` kosong, dan setiap status punya label dan keterangan teks yang tidak kosong dan saling berbeda.
   - _Requirements: R1.4, R1.5, R1.11, R2.3, R2.4_

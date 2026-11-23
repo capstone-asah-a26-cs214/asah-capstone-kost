@@ -57,3 +57,29 @@ Berkas:
 - `.kiro/specs/public-catalog/design.md`: tanda tangan fungsi di bagian
   "Tombol WhatsApp" disesuaikan dengan task 2, yang memberikan nama kost
   sebagai argumen.
+
+## Task 3 — Urutan katalog, tanggal WIB, dan teks status (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 3-1 | `npx vitest run tests/room-format.test.ts tests/catalog.test.ts` | Lulus | 19 test lulus. | Lulus |
+| 3-2 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0. | Lulus |
+| 3-3 | Percobaan negatif: `shownStatus` membaca status di luar daftar sebagai `available` | Gagal | 2 test gagal: "puts a status outside the list in the unconfirmed group, never with available rooms" dan "reads a status outside the list as unconfirmed, never as available". `lib/room-format.ts` dikembalikan dari salinan di scratchpad, SHA-256 sama. | Lulus |
+| 3-4 | `npm run test:all` | Lulus | Unit: 53 berkas, 878 test lulus. Emulator: 37 berkas, 634 test lulus. | Lulus |
+| 3-5 | `npm run test:e2e` | Lulus | 121 test lulus. | Lulus |
+
+Berkas:
+
+- `web/lib/catalog.ts` (baru, murni): `sortCatalogRooms`, kelompok tersedia,
+  belum terkonfirmasi, lalu terisi, dengan kode di dalam kelompok; status di
+  luar daftar masuk kelompok belum terkonfirmasi (CP2).
+- `web/lib/room-format.ts`: `formatWibDate`, `shownStatus`, `UNCONFIRMED_NOTE`,
+  dan `statusNote` ("Diperbarui {tanggal WIB}" untuk tersedia dan terisi,
+  tanpa tanggal bila waktunya kosong; "Ketersediaan belum dikonfirmasi" untuk
+  belum terkonfirmasi). Label tetap `ROOM_STATUS_LABELS` yang sudah ada.
+- `web/tests/catalog.test.ts` (baru) dan `web/tests/room-format.test.ts`:
+  batas hari WIB 16.59 dan 17.00 UTC, `statusUpdatedAt` kosong, status di
+  luar daftar, dan label serta teks ketiga status yang tidak kosong dan saling
+  berbeda. Keterangan tersedia dan terisi sama-sama "Diperbarui {tanggal}",
+  jadi yang diuji saling berbeda adalah label dan gabungan label dengan
+  keterangannya.
