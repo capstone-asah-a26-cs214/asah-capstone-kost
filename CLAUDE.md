@@ -79,6 +79,13 @@ Aturan tambahan:
   `npm run test:e2e`, `pytest`) menyimpan output lengkapnya ke berkas log di
   scratchpad. Bila ada kegagalan, laporkan nama test yang gagal dari log itu.
   (Atas izin pemilik repo, 22 November 2026.)
+- Setiap commit yang mengubah `web/package-lock.json` wajib lulus
+  `npm ci --dry-run --ignore-scripts` di folder kosong yang hanya berisi
+  salinan `package.json` dan `package-lock.json`, dengan log tersimpan.
+  Hasilnya dicatat di catatan uji. Alasannya: `npm install` di Windows bisa
+  membuang entri opsional untuk platform lain, sehingga `npm ci` di build
+  Docker dan di clone baru gagal. **[turunan]** (Atas izin pemilik repo, 23
+  November 2026.)
 - `docs/STATUS.md` paling banyak sekitar 80 baris, dengan bagian ringkasan,
   stack, status spec, langkah berikutnya, keputusan terbuka, dan "Belum siap".
   Setiap sesi hanya memperbarui bagian yang berubah, bukan menambah bagian

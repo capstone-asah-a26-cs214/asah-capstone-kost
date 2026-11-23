@@ -27,10 +27,15 @@ alamat, serta koordinat berupa nilai uji dari `web/e2e/env.ts` (R5.6, R6.3).
 Catatan:
 
 - npm 11.6.2 juga menulis ulang `package-lock.json` di luar paket ini: dua entri
-  opsional `@emnapi/core` dan `@emnapi/runtime` (dependensi peer pustaka wasm
-  `@tailwindcss/oxide-wasm32-wasi` dan `@img/sharp-wasm32`, yang tidak dipasang
-  di Windows maupun Linux x64) dihapus, dan tanda `peer` di 26 entri
-  disesuaikan. Tidak ada paket lain yang ditambah atau berubah versi.
+  opsional `@emnapi/core` dan `@emnapi/runtime` dihapus, dan tanda `peer` di 26
+  entri disesuaikan. **Koreksi (23 November 2026):** catatan ini tidak
+  lengkap dan sebagian salah. npm juga membuang 44 baris `"libc"` di entri
+  `@img/sharp-*`, dan lockfile itu tidak sinkron: `npm ci` gagal dengan
+  `Missing: @emnapi/runtime@1.11.3` dan `Missing: @emnapi/core@2.0.0-beta.2`
+  (ditemukan pemilik repo). `@tailwindcss/oxide-wasm32-wasi` ternyata ikut
+  dipasang `npm ci` di Windows. Lockfile diperbaiki di bagian "Perbaikan
+  lockfile" di bawah. Pemeriksaan `npm ci --dry-run` tidak dijalankan di task
+  ini; aturan `CLAUDE.md` bagian 2 kini mewajibkannya.
 - `npm install` melaporkan 5 kerentanan "high". `npm audit` menunjuk rantai
   `firebase` (`@firebase/firestore`), bukan `qrcode-generator`; tidak diubah
   di sini.
@@ -163,3 +168,42 @@ Berkas:
 - Dokumen: `docs/tampilan.md` (hasil uji dan catatan huruf), dan
   `.kiro/specs/public-catalog/design.md` (risiko huruf terjawab, C16
   disetujui).
+
+## Perbaikan lockfile (23 November 2026)
+
+Lingkungan: PC, Windows 11, Node.js v24.16.0, npm 11.13.0 (Node.js di PC
+sudah diperbarui pemilik repo, sama dengan image). Pemilik repo menemukan
+bahwa `web/package-lock.json` sejak `fd90ddf` (task 1) gagal di
+`npm ci --dry-run --ignore-scripts` dengan npm 11 di Linux. Setiap pemeriksaan
+lockfile dijalankan di folder kosong di scratchpad yang hanya berisi salinan
+`package.json` dan `package-lock.json`.
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| L-1 | `npm ci --dry-run --ignore-scripts` dengan lockfile `HEAD` (`36a58f8`, sama dengan `fd90ddf`) | Gagal seperti temuan pemilik repo | Kode keluar 1, `EUSAGE`: `Missing: @emnapi/runtime@1.11.3 from lock file`, `Missing: @emnapi/core@2.0.0-beta.2 from lock file`. Masalahnya juga muncul di Windows. | Lulus |
+| L-2 | Sama, dengan `package.json` dan lockfile `fd90ddf~1` | Lulus (pembanding) | Kode keluar 0, 580 paket. | Lulus |
+| L-3 | Cara A: lockfile `fd90ddf~1` dan `package.json` saat ini, lalu `npm install --package-lock-only --ignore-scripts --no-audit --no-fund` | Hanya entri `qrcode-generator` bertambah | Dry-run lulus, tetapi npm juga menambah `"devOptional": true` di `@types/react` dan `csstype`. Tidak dipakai. | Ditolak |
+| L-4 | Cara B: lockfile `fd90ddf~1`, lalu dua bagian ditambah dengan alat Edit: `"qrcode-generator": "2.0.4"` di dependensi root dan entri `node_modules/qrcode-generator` (`resolved`, `integrity`, dan `license` sama dengan `npm view qrcode-generator@2.0.4`) | Dry-run lulus | Kode keluar 0, 581 paket, termasuk `qrcode-generator 2.0.4`. | Lulus |
+| L-5 | `git diff fd90ddf~1 -- web/package-lock.json` | Hanya entri `qrcode-generator` | 7 baris ditambah: satu baris dependensi root dan satu entri paket. Tidak ada baris lain. | Lulus |
+| L-6 | `git diff HEAD -- web/package-lock.json` | Entri yang hilang kembali | 182 baris ditambah, 26 dihapus: `node_modules/@emnapi/core` dan `node_modules/@emnapi/runtime` kembali, 44 baris `"libc"` kembali, tanda `peer` kembali seperti `fd90ddf~1`. | Lulus |
+| L-7 | `npm ci` di `web`, lalu `npm ls qrcode-generator sharp @emnapi/runtime --all` dan `npm ls --all` | Lulus | `npm ci` kode keluar 0; `qrcode-generator@2.0.4`, `sharp@0.35.5`, `@emnapi/runtime@1.11.3`; `npm ls --all` kode keluar 0. SHA-256 lockfile sama sebelum dan sesudah `npm ci`. | Lulus |
+| L-8 | `npm run test:all` | Lulus | Unit: 57 berkas, 988 test lulus. Emulator: 37 berkas, 636 test lulus. 3,7 menit. | Lulus |
+| L-9 | `npm run test:e2e` (termasuk `npm run build`) | Lulus | Build lulus; 130 test lulus. | Lulus |
+
+Catatan:
+
+- L-1 sekaligus percobaan negatif untuk pengaman baru: lockfile yang rusak
+  memang gagal di pemeriksaan itu. Lockfile rusak disimpan di scratchpad;
+  `web/package-lock.json` diganti dengan hasil L-4, bukan dengan
+  `git checkout`.
+- Pengaman **[turunan]**: `CLAUDE.md` bagian 2 kini mewajibkan
+  `npm ci --dry-run --ignore-scripts` di folder kosong untuk setiap commit yang
+  mengubah `web/package-lock.json`. `README.md` bagian 2 memuat langkah
+  PowerShell yang sama.
+- Pemeriksaan otomatis tanpa jaringan diusulkan ke pemilik repo dan belum
+  dipasang.
+- Firebase membutuhkan Node.js >= 24.12.0 (`engines` di 14 paket `@firebase/*`
+  di lockfile), jadi Node.js 24.11.1 yang dipakai di PC sebelumnya sudah di
+  bawah syarat. `engines.node` di `web/package.json` masih `>=22.12.0`; tidak
+  diubah di sini.
+- `npm ci` melaporkan 5 kerentanan "high", sama dengan task 1.

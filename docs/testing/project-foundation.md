@@ -5109,8 +5109,9 @@ Keputusan pemilik repo: nilai `GOOGLE_APPLICATION_CREDENTIALS` bisa datang dari 
 
 Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.
 
-- PC (sejak 21 November 2026): 32 GB; Node.js 24.11.1 dan npm 11.6.2 (image
-  memakai 24.16.0; versi tidak diganti); OpenJDK 21.0.13.1; firebase CLI
+- PC (sejak 21 November 2026): 32 GB; Node.js 24.16.0 dan npm 11.13.0 sejak
+  23 November 2026, sama dengan image (sebelumnya 24.11.1 dan npm 11.6.2, di
+  bawah syarat Node.js >= 24.12.0 paket `@firebase/*`); OpenJDK 21.0.13.1; firebase CLI
   15.36.0 tanpa login; Chromium Playwright 159.0.8154.6; Google Cloud SDK
   568.0.0; Python 3.12.10 lewat `py -3.12`. Claude Code dijalankan di luar
   Kiro, karena Kiro yang dibuka sebelum JDK dipasang membawa PATH lama.
@@ -5128,9 +5129,10 @@ Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.
 - Ditinjau nanti (dari STATUS): ESLint 10; `npm audit` dev (runtime 0);
   susunan kata pratinjau task 23; peringatan pendengar
   `@google-cloud/storage`; kirim atau tidaknya draf laporan Storage; durasi
-  `create-admin` dan `seed-sample-room`; perbarui Node.js di PC ke 24.16.0,
-  sama dengan image (crash libuv 0xC0000409 saat `create-admin` keluar di
-  deploy pratinjau; pemilik repo, 23 November 2026).
+  `create-admin` dan `seed-sample-room`. Node.js di PC sudah diperbarui ke
+  24.16.0 oleh pemilik repo (23 November 2026; alasannya crash libuv
+  0xC0000409 saat `create-admin` keluar di deploy pratinjau); crash itu belum
+  diuji ulang.
 
 ### Dipindah dari `docs/STATUS.md`, 22 November 2026
 

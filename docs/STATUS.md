@@ -42,14 +42,14 @@ semuanya di `README.md`.
 
 ## Langkah berikutnya
 
-1. `public-catalog` task 5–13, menunggu diminta. Deploy pratinjau dihentikan
+1. `public-catalog` task 5–13, menunggu persetujuan tangkapan layar tampilan. Deploy pratinjau dihentikan
    sesudah langkah 6 dan 8a.1 (10.9 lulus); sisanya di
    `docs/testing/deploy-pratinjau.md`. Tanpa perintah ke proyek sungguhan (`CLAUDE.md` bagian 12).
-2. Hasil uji terakhir (23 November 2026, PC, Node.js 24.11.1,
-   `room-management` task 16): `test:all` (unit 988, emulator 636) dan
-   `test:e2e` 130 lulus. pytest terakhir 130 (task 62), tidak dijalankan
-   ulang karena `ml` tidak berubah. Build Cloud Build dengan `next/font` belum
-   diuji (`gcp-deployment`).
+2. Hasil uji terakhir (23 November 2026, PC, Node.js 24.16.0, npm 11.13.0,
+   sesudah lockfile diperbaiki): `npm ci`, `test:all` (unit 988, emulator
+   636), `test:e2e` 130 lulus; pytest 130 (task 62, `ml` tidak berubah).
+   Build Cloud Build dengan `next/font` belum diuji (`gcp-deployment`).
+   Pemeriksaan lockfile otomatis tanpa jaringan menunggu persetujuan.
 
 ## Keputusan terbuka
 
@@ -69,10 +69,9 @@ Rincian di `docs/keputusan.md`.
   config list`), `WHATSAPP_NUMBER` berawalan 62, template email atur ulang, dan migrasi
   fasilitas CONTOH-01 dengan persetujuan.
 - Crash 0xC0000409 (worker task 42; `create-admin` saat keluar, deploy
-  pratinjau) tidak diselidiki; Node.js PC ke 24.16.0 di "Ditinjau nanti". Test 25 pesan `chat-route.test.ts` gagal sekali di task 9 `room-management` (lulus diulang).
-  Timeout `limits-constants.test.ts` diperbaiki (test tidak lagi
-  memuat `firebase-admin` dan `sharp`). Skrip admin membaca `web/.env.local`
-  sendiri (T67). Lainnya: catatan uji, "Lingkungan kerja".
+  pratinjau) belum diuji ulang di Node.js 24.16.0 (PC kini sama dengan image;
+  24.11.1 di bawah syarat `@firebase/*` >= 24.12.0). Lainnya: catatan uji,
+  "Lingkungan kerja".
 - Menunggu anggota tim: cara klasifikasi pertanyaan, pemisahan endpoint, letak
   logika cleaning, letak template prompt.
 - Belum terverifikasi: `design.md` "Risks and Open Verification",

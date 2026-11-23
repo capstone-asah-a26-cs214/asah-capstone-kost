@@ -90,6 +90,23 @@ cd ..
 `requirements-dev.txt` memuat `requirements.txt` (paket runtime) ditambah
 paket test. Folder `ml\.venv` tidak ikut git.
 
+Bila mengubah dependensi `web` (`package.json` atau `package-lock.json`),
+periksa lockfile di folder kosong sebelum commit. `npm install` di Windows
+bisa membuang entri opsional untuk platform lain, dan `npm ci` di build
+Docker lalu gagal dengan pesan `Missing: ... from lock file`. Dari akar repo:
+
+```powershell
+$cek = Join-Path $env:TEMP "cek-lockfile-$(Get-Random)"
+New-Item -ItemType Directory $cek | Out-Null
+Copy-Item web\package.json, web\package-lock.json $cek
+Push-Location $cek
+npm ci --dry-run --ignore-scripts
+Pop-Location
+```
+
+Pemeriksaan lulus bila perintah terakhir selesai tanpa error. Folder di
+`$env:TEMP` itu boleh dibiarkan.
+
 ## 3. Menyiapkan `.env`
 
 Kedua berkas `.env.example` sudah berisi nilai lokal yang siap pakai untuk
