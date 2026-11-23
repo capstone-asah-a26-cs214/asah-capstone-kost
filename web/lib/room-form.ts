@@ -93,3 +93,75 @@ export function newRequestId(random: (bytes: Uint8Array) => Uint8Array = (bytes)
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+
+// The values of the change form for a stored room, in the manager's shape
+// (R3.1). Nothing is made up: an empty name or price stays empty.
+export function valuesFromRoom(room: {
+  code: string;
+  name: string | null;
+  roomType: string;
+  monthlyPrice: number | null;
+  houseLocation: HouseLocation;
+  hasAc: boolean;
+  facilities: FacilityKey[];
+  otherFacilities: string[];
+}): RoomFormValues {
+  return {
+    code: room.code,
+    name: room.name ?? "",
+    roomType: room.roomType,
+    monthlyPrice: room.monthlyPrice === null ? "" : String(room.monthlyPrice),
+    houseLocation: room.houseLocation,
+    hasAc: room.hasAc ? "yes" : "no",
+    facilities: [...room.facilities],
+    otherFacilities: [...room.otherFacilities],
+  };
+}
+
+const sameList = (a: readonly unknown[], b: readonly unknown[]) =>
+  a.length === b.length && a.every((value, index) => value === b[index]);
+
+const tidy = (texts: readonly string[]) => texts.map((text) => text.trim());
+
+// The patch of the change form (R3.3): the fields whose value differs from
+// what was stored, as the schema reads them, so a space typed after a name
+// is not a change. [turunan] K14: the standard facilities and the other
+// facilities go together when either changed, or when `facilities` is set
+// (K15), so the state the repository checks always has both in the new
+// shape. An empty result means nothing changed.
+export function changedFields(
+  initial: RoomFormValues,
+  current: RoomFormValues,
+  options: { facilities?: boolean } = {},
+): Record<string, unknown> {
+  const before = contentInput(initial);
+  const after = contentInput(current);
+  const patch: Record<string, unknown> = {};
+  const text = (value: unknown) => (typeof value === "string" ? value.trim() : value);
+  for (const field of ["name", "roomType", "monthlyPrice", "houseLocation", "hasAc"] as const) {
+    if (text(before[field]) !== text(after[field])) patch[field] = after[field];
+  }
+  const facilitiesChanged =
+    !sameList([...initial.facilities].sort(), [...current.facilities].sort()) ||
+    !sameList(tidy(initial.otherFacilities), tidy(current.otherFacilities));
+  if (options.facilities || facilitiesChanged) {
+    patch.facilities = after.facilities;
+    patch.otherFacilities = after.otherFacilities;
+  }
+  return patch;
+}
+
+// Whether a failure names the stored facility fields. The change form sees
+// this when a save without facilities meets a document from before the
+// standard list (R11.8): the repository checks the whole stored state.
+export function isStoredFacilityProblem(details: readonly FieldError[] | undefined): boolean {
+  return (details ?? []).some(({ field }) => {
+    const name = field.startsWith("patch.") ? field.slice("patch.".length) : field;
+    return /^(facilities|otherFacilities)(\.|$)/.test(name);
+  });
+}
+
+// [turunan] K15: what the change form says for such a document.
+export const OLD_FACILITIES_MESSAGE =
+  "Fasilitas kamar ini masih tersimpan dengan bentuk lama, jadi perubahan lain belum bisa disimpan. " +
+  "Periksa pilihan fasilitas, ubah bila perlu, lalu simpan lagi: fasilitas ikut tersimpan bersama perubahan ini.";

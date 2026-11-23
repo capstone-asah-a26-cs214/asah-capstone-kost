@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { createInput, EMPTY_ROOM_FORM, fieldMessages, newRequestId, priceInput } from "@/lib/room-form";
+import {
+  changedFields,
+  createInput,
+  EMPTY_ROOM_FORM,
+  fieldMessages,
+  isStoredFacilityProblem,
+  newRequestId,
+  priceInput,
+  valuesFromRoom,
+} from "@/lib/room-form";
 import { toFieldErrors } from "@/lib/schemas/errors";
 import { createRoomActionSchema, requestIdSchema } from "@/lib/schemas/room";
 
@@ -88,6 +97,85 @@ describe("fieldMessages", () => {
       ]),
     ).toEqual({ monthlyPrice: "harga", facilities: "fasilitas", "otherFacilities.1": "baris" });
     expect(fieldMessages(undefined)).toEqual({});
+  });
+});
+
+// room-management task 11: the change form sends only what changed (R3.3).
+describe("changedFields (R3.3, K14)", () => {
+  const stored = valuesFromRoom({
+    code: "E2E-1",
+    name: null,
+    roomType: "Standar",
+    monthlyPrice: 750000,
+    houseLocation: "back",
+    hasAc: false,
+    facilities: ["bed", "desk"],
+    otherFacilities: ["Rak sepatu"],
+  });
+
+  it("reads a stored room without making anything up", () => {
+    expect(stored).toEqual({
+      code: "E2E-1",
+      name: "",
+      roomType: "Standar",
+      monthlyPrice: "750000",
+      houseLocation: "back",
+      hasAc: "no",
+      facilities: ["bed", "desk"],
+      otherFacilities: ["Rak sepatu"],
+    });
+    expect(valuesFromRoom({ ...stored, name: "Sudut", monthlyPrice: null, hasAc: true, houseLocation: "front" })).toMatchObject({
+      name: "Sudut",
+      monthlyPrice: "",
+      hasAc: "yes",
+    });
+  });
+
+  it("is empty when nothing changed, also after spaces or a new order of boxes", () => {
+    expect(changedFields(stored, stored)).toEqual({});
+    expect(
+      changedFields(stored, {
+        ...stored,
+        roomType: " Standar ",
+        monthlyPrice: "750.000",
+        facilities: ["desk", "bed"],
+        otherFacilities: ["Rak sepatu "],
+      }),
+    ).toEqual({});
+  });
+
+  it("sends only the fields that changed", () => {
+    expect(changedFields(stored, { ...stored, monthlyPrice: "900000" })).toEqual({ monthlyPrice: 900000 });
+    expect(changedFields(stored, { ...stored, name: "Sudut", hasAc: "yes" })).toEqual({ name: "Sudut", hasAc: true });
+    // Emptying the price is a change to "not filled in".
+    expect(changedFields(stored, { ...stored, monthlyPrice: "" })).toEqual({ monthlyPrice: null });
+  });
+
+  it("sends both facility fields together when either changed", () => {
+    expect(changedFields(stored, { ...stored, facilities: ["bed"] })).toEqual({
+      facilities: ["bed"],
+      otherFacilities: ["Rak sepatu"],
+    });
+    expect(changedFields(stored, { ...stored, otherFacilities: [] })).toEqual({
+      facilities: ["bed", "desk"],
+      otherFacilities: [],
+    });
+  });
+
+  it("sends both facility fields when asked to, for a document in the old shape (K15)", () => {
+    expect(changedFields(stored, { ...stored, roomType: "Besar" }, { facilities: true })).toEqual({
+      roomType: "Besar",
+      facilities: ["bed", "desk"],
+      otherFacilities: ["Rak sepatu"],
+    });
+  });
+
+  it("finds a failure about the stored facility fields", () => {
+    expect(isStoredFacilityProblem([{ field: "facilities.0", message: "x" }])).toBe(true);
+    expect(isStoredFacilityProblem([{ field: "otherFacilities", message: "x" }])).toBe(true);
+    expect(isStoredFacilityProblem([{ field: "patch.facilities", message: "x" }])).toBe(true);
+    expect(isStoredFacilityProblem([{ field: "monthlyPrice", message: "x" }])).toBe(false);
+    expect(isStoredFacilityProblem(undefined)).toBe(false);
   });
 });
 

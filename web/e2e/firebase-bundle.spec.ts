@@ -96,7 +96,7 @@ test.describe("the browser Firebase SDK in the build output (R1.9, A10)", () => 
   });
 
   // The room screens of spec room-management, added as each one is built.
-  for (const pathname of ["/pengelola/kamar", "/pengelola/kamar/baru"]) {
+  for (const pathname of ["/pengelola/kamar", "/pengelola/kamar/baru", `/pengelola/kamar/${ROOM}`]) {
     test(`is not loaded by the room panel page ${pathname} with a session`, async ({ page, context }) => {
       const account = await accountWithSession({ admin: true });
       await setSessionCookie(context, account.sessionCookie);

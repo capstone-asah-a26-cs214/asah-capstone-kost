@@ -368,3 +368,43 @@ Berkas:
     - `SERVICE_UNAVAILABLE` sungguhan dari server dengan Firestore tidak terjangkau, dengan isian dan `requestId` tetap;
   - `web/e2e/firebase-bundle.spec.ts`: `/pengelola/kamar/baru` tidak memuat SDK Firebase browser.
 - Setelah simpan berhasil, halaman ubah belum ada di task ini (dibuat di task 11), jadi test hanya memeriksa alamatnya.
+
+## Task 11 — Halaman ubah kamar (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 11-1 | `npx vitest run tests/room-form.test.ts` | Lulus | 15 test lulus, termasuk 6 test baru `changedFields`, `valuesFromRoom`, dan `isStoredFacilityProblem`. | Lulus |
+| 11-2 | `e2e/rooms-panel.spec.ts` dan `firebase-bundle.spec.ts` sesudah build | Lulus | Run pertama: 26 lulus, 1 gagal. "labels a simulated room at the top …" membaca `boundingBox()` label simulasi saat elemen itu belum terpasang, sehingga hasilnya `null`. Urutan label dan form kini diperiksa lewat `compareDocumentPosition` setelah form tampil. Setelah itu test task 11: 6 lulus. | Gagal, diperbaiki |
+| 11-3 | Percobaan negatif: `changedFields` mengirim setiap kolom | Gagal | Unit: 4 gagal, 11 lulus. e2e task 11: 3 gagal, 3 lulus ("shows the stored room … sends only the changed field", "sends nothing when nothing changed …", "explains a document with the old facilities …"). Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 11-4 | Gerbang lengkap: lint, tsc, `npm run test:all`, `npm run test:e2e` | Lulus | lint dan tsc bersih. Unit 48 berkas, 834 test lulus. Emulator 37 berkas, 634 test lulus. e2e 104 test lulus. | Lulus |
+
+Berkas:
+
+- `web/app/pengelola/(panel)/kamar/[code]/page.tsx`, berurutan:
+  - tautan kembali;
+  - label simulasi, dengan keterangan cara mengganti kamar simulasi (R5.7);
+  - judul, kode sebagai teks, dan sumber data serta sumber status sebagai teks;
+  - form "Data kamar".
+
+  `getAdminRoom` yang `null` memanggil `notFound()`. `SERVICE_UNAVAILABLE` menampilkan `LoadFailed` dengan tautan muat ulang.
+- `web/app/pengelola/(panel)/kamar/[code]/not-found.tsx`: "Kamar tidak ditemukan." dan tautan "Ke daftar kamar".
+- `web/components/rooms/room-form.tsx`: kolom bersama `RoomFields`. `RoomEditForm`:
+  - tanpa kolom kode dan sumber;
+  - kosong menampilkan `NO_CHANGE_MESSAGE` tanpa aksi;
+  - validasi `roomManagerUpdateSchema` di browser;
+  - hasil gagal per kolom dengan isian tetap;
+  - berhasil memanggil `router.refresh()` dan pesan "Perubahan tersimpan.".
+- `web/lib/room-form.ts`: `valuesFromRoom`, `changedFields` (K14), `isStoredFacilityProblem`, dan `OLD_FACILITIES_MESSAGE` (K15).
+- Design: K14 dan K15 baru; `docs/keputusan.md`: baris K14 dan K15 sebagai asumsi yang menunggu konfirmasi.
+- Test:
+  - `web/tests/room-form.test.ts`;
+  - `web/e2e/rooms-panel.spec.ts`:
+    - kode tidak ada;
+    - data tersimpan tampil, kode dan sumber sebagai teks, dan hanya `monthlyPrice` yang terkirim (payload aksi diperiksa);
+    - dimuat ulang tetap ada, dan halaman kamar publik menampilkan harga baru;
+    - tanpa perubahan;
+    - koneksi putus, lalu `NOT_FOUND` sungguhan (dokumen dihapus lewat Admin SDK sesudah halaman terbuka), dengan isian tetap;
+    - kamar simulasi dengan label di atas form dan sumber tetap sesudah simpan;
+    - dokumen fasilitas lama: pesan K15, harga belum berubah, lalu simpan dengan fasilitas memindahkan dokumen itu ke bentuk baru;
+  - `web/e2e/firebase-bundle.spec.ts`: halaman ubah tidak memuat SDK Firebase browser.
+- R3.5 untuk daftar katalog: `/` masih tempat sementara milik `public-catalog`; yang diuji di sini halaman kamar publik.

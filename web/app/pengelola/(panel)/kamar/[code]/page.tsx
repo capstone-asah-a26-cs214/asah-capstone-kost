@@ -1,0 +1,91 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { AdminGate } from "@/components/panel/admin-gate";
+import { LoadFailed } from "@/components/rooms/load-failed";
+import { RoomEditForm } from "@/components/rooms/room-form";
+import { roomEditPath, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
+import { SimulatedBadge } from "@/components/rooms/simulated-badge";
+import { SourceNote } from "@/components/rooms/source-note";
+import { valuesFromRoom } from "@/lib/room-form";
+import { AppError } from "@/lib/server/errors";
+import { getAdminRoom, type AdminRoom } from "@/lib/server/rooms";
+
+// /pengelola/kamar/{code}, the edit page of one room (room-management R3 to
+// R8). The session is checked by AdminGate inside Suspense, with a loading
+// view (R9.1). The room is read with getAdminRoom, the same read as the
+// catalogue and the dashboard. An unknown code gets the not-found page of
+// this folder (R3.2); Firestore out of reach gets a failure with a retry
+// link.
+
+type Props = { params: Promise<{ code: string }> };
+
+export default function RoomEditPage({ params }: Props) {
+  return (
+    <Suspense fallback={<RoomEditLoading />}>
+      <AdminGate>{() => <RoomEditSection params={params} />}</AdminGate>
+    </Suspense>
+  );
+}
+
+function RoomEditLoading() {
+  return (
+    <p role="status" className="text-sm text-neutral-600">
+      Memuat data kamar…
+    </p>
+  );
+}
+
+async function RoomEditSection({ params }: Props) {
+  const { code } = await params;
+  let room: AdminRoom | null;
+  try {
+    room = await getAdminRoom(code);
+  } catch (error) {
+    if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") {
+      return (
+        <LoadFailed
+          title="Data kamar belum bisa dimuat"
+          message={error.message}
+          retryHref={roomEditPath(encodeURIComponent(code))}
+        />
+      );
+    }
+    throw error;
+  }
+  if (!room) notFound();
+
+  return (
+    <div className="space-y-6">
+      <Link href={ROOMS_PAGE_PATH} className="inline-flex min-h-11 items-center text-base underline">
+        Kembali ke daftar kamar
+      </Link>
+
+      <SimulatedBadge dataSource={room.dataSource} statusSource={room.statusSource}>
+        {room.dataSource === "simulated" && (
+          <p className="mt-1">
+            Kamar simulasi tidak diubah menjadi kamar sungguhan. Untuk kamar sungguhan, tambah kamar baru dengan kode
+            lain, lalu nonaktifkan kamar ini.
+          </p>
+        )}
+      </SimulatedBadge>
+
+      <header className="space-y-2">
+        <h1 className="text-xl font-semibold break-words">Kamar {room.code}</h1>
+        <p className="text-sm">
+          Kode kamar: <span data-testid="room-code">{room.code}</span>. Kode tidak bisa diubah.
+        </p>
+        <SourceNote dataSource={room.dataSource} statusSource={room.statusSource} />
+      </header>
+
+      <section aria-labelledby="room-data-heading" className="space-y-3">
+        <h2 id="room-data-heading" className="text-lg font-semibold">
+          Data kamar
+        </h2>
+        {/* No key from the stored time: a refresh after saving must not
+            reset the form and its success message. */}
+        <RoomEditForm code={room.code} initial={valuesFromRoom(room)} />
+      </section>
+    </div>
+  );
+}

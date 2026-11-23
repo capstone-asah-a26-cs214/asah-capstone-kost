@@ -380,3 +380,203 @@ test.describe("the add-room page /pengelola/kamar/baru (room-management task 10)
     expect(actionInput(sent[1]).requestId).toBe(actionInput(sent[0]).requestId);
   });
 });
+
+// A room document in the shape from before the standard facilities
+// (room-management R11.8), written as it is: seedRoom checks the new shape.
+async function seedOldShapeRoom(code: string): Promise<void> {
+  const now = Timestamp.now();
+  await db()
+    .doc(`rooms/${code}`)
+    .set({
+      name: null,
+      roomType: "Lama",
+      monthlyPrice: 750000,
+      facilities: ["Kasur", "Lemari"],
+      houseLocation: "back",
+      hasAc: false,
+      status: "available",
+      statusSource: "manager",
+      statusUpdatedAt: now,
+      dataSource: "manager",
+      verificationStatus: "verified",
+      isActive: true,
+      photos: [],
+      createRequestId: "00000000-0000-4000-8000-000000000001",
+      createdAt: now,
+      updatedAt: now,
+    });
+}
+
+const editForm = (page: Page) => page.getByRole("form", { name: "Data kamar" });
+
+test.describe("the edit page /pengelola/kamar/{code} (room-management task 11)", () => {
+  test("answers an unknown code with the not-found page and a link to the list (R3.2)", async ({ page, context }) => {
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-TIDAK-ADA");
+    await expect(page.getByRole("heading", { name: "Kamar tidak ditemukan." })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ke daftar kamar" })).toHaveAttribute("href", "/pengelola/kamar");
+    await expectPhoneReady(page);
+  });
+
+  test("shows the stored room with the code and sources as text, and sends only the changed field (R3.1, R3.3, R3.5, R3.7)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-RM-UBAH", {
+      name: "Kamar sudut",
+      roomType: "Standar",
+      monthlyPrice: 750000,
+      facilities: ["bed", "desk"],
+      otherFacilities: ["Rak sepatu"],
+      houseLocation: "back",
+      hasAc: false,
+      statusSource: "interview",
+    });
+    await signInAsManager(context);
+    const response = await page.goto("/pengelola/kamar/E2E-RM-UBAH");
+    expect(response?.headers()["cache-control"] ?? "").toContain("no-store");
+    await expect(page.getByRole("heading", { name: "Kamar E2E-RM-UBAH" })).toBeVisible();
+    await expect(page.getByTestId("room-code")).toHaveText("E2E-RM-UBAH");
+    await expect(page.getByLabel("Kode kamar")).toHaveCount(0);
+    await expect(page.getByTestId("data-source")).toHaveText("Pengelola");
+    await expect(page.getByTestId("status-source")).toHaveText("Wawancara tim");
+    await expect(page.getByTestId("simulated-badge")).toHaveCount(0);
+
+    const form = editForm(page);
+    await expect(form.getByLabel("Nama kamar (opsional)")).toHaveValue("Kamar sudut");
+    await expect(form.getByLabel("Tipe kamar")).toHaveValue("Standar");
+    await expect(form.getByLabel("Harga per bulan (rupiah)")).toHaveValue("750000");
+    await expect(form.getByLabel("Rumah belakang")).toBeChecked();
+    await expect(form.getByLabel("Tanpa AC")).toBeChecked();
+    await expect(form.getByLabel("Kasur")).toBeChecked();
+    await expect(form.getByLabel("Meja belajar")).toBeChecked();
+    await expect(form.getByLabel("Lemari")).not.toBeChecked();
+    await expect(form.getByLabel("Fasilitas lainnya 1")).toHaveValue("Rak sepatu");
+    await expect(form.getByLabel(/sumber/i)).toHaveCount(0);
+    await expectPhoneReady(page);
+
+    const sent = actionRequests(page);
+    await form.getByLabel("Harga per bulan (rupiah)").fill("900.000");
+    await form.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(form.getByRole("status")).toHaveText("Perubahan tersimpan.");
+    expect(sent).toHaveLength(1);
+    expect(actionInput(sent[0])).toEqual({ code: "E2E-RM-UBAH", patch: { monthlyPrice: 900000 } });
+    const stored = (await db().doc("rooms/E2E-RM-UBAH").get()).data();
+    expect(stored).toMatchObject({ monthlyPrice: 900000, roomType: "Standar", statusSource: "interview", dataSource: "manager" });
+
+    // Still there after a reload, and the public room page shows it (R3.5).
+    await page.reload();
+    await expect(editForm(page).getByLabel("Harga per bulan (rupiah)")).toHaveValue("900000");
+    await page.goto("/kamar/E2E-RM-UBAH");
+    await expect(page.getByText("Rp900.000 per bulan")).toBeVisible();
+  });
+
+  test("sends nothing when nothing changed, and shows the schema's message (R3.3)", async ({ page, context }) => {
+    await seedRoom("E2E-RM-SAMA");
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-SAMA");
+    const sent = actionRequests(page);
+    // A space after the type is not a change.
+    await editForm(page).getByLabel("Tipe kamar").fill("Standar ");
+    await editForm(page).getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(editForm(page).getByRole("alert")).toHaveText("Belum ada kolom yang diubah. Ubah minimal satu kolom.");
+    expect(sent).toEqual([]);
+  });
+
+  test("shows a failure and keeps the values: a room removed meanwhile, then a lost connection (R3.4)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-RM-HILANG");
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-HILANG");
+    const form = editForm(page);
+    await form.getByLabel("Tipe kamar").fill("Besar");
+
+    await page.route("**/pengelola/kamar/E2E-RM-HILANG", (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback(),
+    );
+    await form.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(form.getByRole("alert")).toHaveText(
+      "Permintaan tidak sampai ke server atau jawabannya terputus. Periksa sambungan, lalu coba lagi.",
+    );
+    await expect(form.getByLabel("Tipe kamar")).toHaveValue("Besar");
+    await page.unroute("**/pengelola/kamar/E2E-RM-HILANG");
+
+    // The document goes away after the page was read: a real NOT_FOUND.
+    await db().doc("rooms/E2E-RM-HILANG").delete();
+    await form.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(form.getByRole("alert")).toHaveText("Kamar dengan kode E2E-RM-HILANG tidak ditemukan.");
+    await expect(form.getByLabel("Tipe kamar")).toHaveValue("Besar");
+    expect((await db().doc("rooms/E2E-RM-HILANG").get()).exists).toBe(false);
+    await expectPhoneReady(page);
+  });
+
+  test("labels a simulated room at the top and keeps its sources after a save (R3.7, R4.8, R5.7)", async ({ page, context }) => {
+    await seedRoom("E2E-RM-SIM", { dataSource: "simulated", statusSource: "simulated", roomType: "Standar" });
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-SIM");
+    const badge = page.getByTestId("simulated-badge");
+    await expect(badge).toContainText("Data simulasi");
+    await expect(badge).toContainText("tambah kamar baru dengan kode lain");
+    // The label comes before the form.
+    await expect(editForm(page)).toBeVisible();
+    const labelFirst = await page.evaluate(() => {
+      const label = document.querySelector('[data-testid="simulated-badge"]');
+      const form = document.querySelector('form[aria-label="Data kamar"]');
+      return Boolean(label && form && label.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(labelFirst).toBe(true);
+    await expect(page.getByTestId("data-source")).toHaveText("Simulasi");
+
+    await editForm(page).getByLabel("Tipe kamar").fill("Besar");
+    await editForm(page).getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(editForm(page).getByRole("status")).toHaveText("Perubahan tersimpan.");
+    expect((await db().doc("rooms/E2E-RM-SIM").get()).data()).toMatchObject({
+      roomType: "Besar",
+      dataSource: "simulated",
+      statusSource: "simulated",
+    });
+    await page.reload();
+    await expect(page.getByTestId("simulated-badge")).toContainText("Data simulasi");
+    await expectPhoneReady(page);
+  });
+
+  test("explains a document with the old facilities, then saves it with its facilities (R11.8, K15)", async ({ page, context }) => {
+    await seedOldShapeRoom("E2E-RM-LAMA");
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar/E2E-RM-LAMA");
+    const form = editForm(page);
+    // The old texts read as other facilities (K9).
+    await expect(form.getByLabel("Fasilitas lainnya 1")).toHaveValue("Kasur");
+    await expect(form.getByLabel("Fasilitas lainnya 2")).toHaveValue("Lemari");
+
+    const sent = actionRequests(page);
+    await form.getByLabel("Harga per bulan (rupiah)").fill("900000");
+    await form.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(form.locator('[data-field-error="facilities"]')).toContainText(
+      "Fasilitas kamar ini masih tersimpan dengan bentuk lama",
+    );
+    await expect(form.getByRole("alert")).toBeVisible();
+    await expect(form.getByLabel("Harga per bulan (rupiah)")).toHaveValue("900000");
+    expect((await db().doc("rooms/E2E-RM-LAMA").get()).data()).toMatchObject({ monthlyPrice: 750000, facilities: ["Kasur", "Lemari"] });
+    await expectPhoneReady(page);
+
+    // The manager moves the old texts to the boxes, and saves again.
+    await form.getByLabel("Kasur").check();
+    await form.getByLabel("Lemari").check();
+    await form.getByRole("button", { name: "Hapus" }).nth(1).click();
+    await form.getByRole("button", { name: "Hapus" }).nth(0).click();
+    await form.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(form.getByRole("status")).toHaveText("Perubahan tersimpan.");
+    expect(actionInput(sent[1])).toEqual({
+      code: "E2E-RM-LAMA",
+      patch: { monthlyPrice: 900000, facilities: ["bed", "wardrobe"], otherFacilities: [] },
+    });
+    expect((await db().doc("rooms/E2E-RM-LAMA").get()).data()).toMatchObject({
+      monthlyPrice: 900000,
+      facilities: ["bed", "wardrobe"],
+      otherFacilities: [],
+    });
+  });
+});

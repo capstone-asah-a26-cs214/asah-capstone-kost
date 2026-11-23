@@ -110,7 +110,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Menunggu: task 7 dan 9.
   - _Requirements: R2.1 sampai R2.12, R9.4, R11.1, R11.2, R11.3_
 
-- [ ] **11. Halaman ubah kamar**
+- [x] **11. Halaman ubah kamar**
+  - Selesai 23 November 2026. `RoomEditForm` di `room-form.tsx`; `changedFields` mengirim kedua field fasilitas bersama (K14); dokumen fasilitas lama dijelaskan di form (K15).
   - `web/app/pengelola/(panel)/kamar/[code]/page.tsx` dan `not-found.tsx`; `changedFields` di `web/lib/room-form.ts`; `room-form.tsx` mode ubah dengan kode sebagai teks, sumber sebagai teks, dan label "Data simulasi" di atas form.
   - Bukti: unit test `changedFields`; `web/e2e/rooms-panel.spec.ts` untuk kode tidak ada, hanya kolom berubah yang terkirim, tanpa perubahan, gagal per kode error dengan isian dipertahankan, katalog dan halaman kamar menampilkan data baru setelah dimuat ulang, kamar simulasi, dokumen fasilitas lama yang ditolak dengan pesan jelas, dan tanpa gulir mendatar.
   - Menunggu: task 10.
