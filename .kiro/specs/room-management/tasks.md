@@ -103,7 +103,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Menunggu: task 2; `admin-auth` task 5, 7, dan 8.
   - _Requirements: R1.1 sampai R1.10, R9.1, R10.1, R10.2_
 
-- [ ] **10. Halaman tambah kamar**
+- [x] **10. Halaman tambah kamar**
+  - Selesai 23 November 2026. `requestId` dari `newRequestId()` (`crypto.getRandomValues`), dan `callAction` di `web/lib/action-client.ts` untuk jawaban yang tidak sampai (K13).
   - `web/app/pengelola/(panel)/kamar/baru/page.tsx`; `web/components/rooms/room-form.tsx` (mode tambah, `requestId` UUID versi 4 di state), `facility-fields.tsx` (kotak baku, pilihan AC terikat `hasAc` yang mulai belum dipilih, lainnya; K11), dan `source-note.tsx`.
   - Bukti: `web/e2e/rooms-panel.spec.ts` untuk kolom tanpa nilai bawaan dan tanpa kolom sumber, pesan per kolom sebelum kirim, pesan server per kolom dengan isian dipertahankan, kode duplikat, dua kamar bertipe sama, berhasil lalu berpindah ke halaman ubah, dimuat ulang tetap ada, 503 lewat `page.route` lalu simpan ulang dengan `requestId` sama, kirim ganda, teks "AC" di lainnya ditolak, dan tanpa gulir mendatar.
   - Menunggu: task 7 dan 9.

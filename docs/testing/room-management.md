@@ -335,3 +335,36 @@ Berkas:
   - `web/e2e/firebase-bundle.spec.ts`: `/pengelola/kamar` tidak memuat SDK Firebase browser;
   - `web/tests/panel-pages-guard.test.ts` lulus tanpa diubah dan kini menemukan `kamar/page.tsx`.
 - Sampul di daftar katalog publik belum bisa diperiksa: `/` masih tempat sementara milik `public-catalog`.
+
+## Task 10 — Halaman tambah kamar (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 10-1 | `npx vitest run tests/room-form.test.ts` | Lulus | 9 test lulus. | Lulus |
+| 10-2 | `e2e/rooms-panel.spec.ts` sesudah build | Lulus | 12 test lulus pada run pertama, termasuk 7 test baru task 10. | Lulus |
+| 10-3 | Pembuktian **[belum terverifikasi]**: jawaban 503 untuk Server Action lewat `page.route` (permintaan diteruskan ke server dengan `route.fetch`, lalu browser dijawab 503 teks biasa) | Promise aksi ditolak; halaman tidak berpindah | Sesuai dugaan (Next.js 16.4.6): form menampilkan pesan K13, tetap di `/pengelola/kamar/baru`, isian tetap, dan kamar sudah tersimpan di emulator. Simpan ulang mengirim `requestId` yang sama dan berpindah ke halaman ubah dengan satu dokumen saja. | Lulus |
+| 10-4 | Percobaan negatif: `requestId` dibuat ulang setiap simpan (`createInput(values, newRequestId())`) | Gagal | 2 gagal, 10 lulus: "after an answer that does not arrive (503), saving again sends the same request ID and makes one room (R2.9)" (kode sudah dipakai, jadi halaman tidak berpindah) dan "with Firestore out of reach, shows the service message and keeps the values and the request ID (R2.9)". Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 10-5 | Gerbang lengkap: lint, tsc, `npm run test:all`, `npm run test:e2e` | Lulus | lint dan tsc bersih. Unit 48 berkas, 827 test lulus. Emulator 37 berkas, 634 test lulus. e2e 97 test lulus. | Lulus |
+
+Berkas:
+
+- `web/app/pengelola/(panel)/kamar/baru/page.tsx`: `AdminGate` di dalam `Suspense`, dengan tampilan memuat dan keterangan bahwa kamar baru tersimpan sebagai draf.
+- `web/components/rooms/`:
+  - `room-form.tsx`: form tambah, dengan validasi `createRoomActionSchema` di browser, pesan per kolom, pesan kode duplikat di kolom kode, status menyimpan dengan tombol nonaktif, dan kiriman kedua yang diabaikan; berhasil memanggil `router.push` ke halaman ubah;
+  - `facility-fields.tsx`: tujuh kotak fasilitas baku yang mulai tidak tercentang, pilihan "Ada AC" atau "Tanpa AC" yang mulai belum dipilih, dan baris fasilitas lainnya;
+  - `source-note.tsx`: teks sumber; form tambah menulis "Sumber data dan sumber status: pengelola."
+- `web/lib/room-form.ts`: nilai form, `priceInput` (kosong menjadi `null`; angka dengan titik ribuan dibaca; teks lain tetap teks supaya skema yang menolak), `createInput` (kedua sumber `manager`), `fieldMessages`, dan `newRequestId`.
+- `web/lib/action-client.ts`: `callAction` dan pesan K13.
+- Design: baris `/pengelola/kamar/baru` dan K13 baru; `docs/keputusan.md`: baris K13 sebagai asumsi yang menunggu konfirmasi.
+- Test:
+  - `web/tests/room-form.test.ts` (baru);
+  - `web/e2e/rooms-panel.spec.ts`:
+    - tanpa nilai bawaan, kolom sumber, atau "600";
+    - pesan per kolom sebelum kirim, tanpa permintaan aksi; harga negatif dan teks "AC" di fasilitas lainnya ditolak;
+    - kode duplikat dengan isian dan kamar lama tetap;
+    - simpan berhasil, lalu dimuat ulang (dokumen draf `unconfirmed` bersumber `manager`), dan dua kamar bertipe sama;
+    - 503 dan simpan ulang;
+    - dua tekan cepat memberi satu permintaan;
+    - `SERVICE_UNAVAILABLE` sungguhan dari server dengan Firestore tidak terjangkau, dengan isian dan `requestId` tetap;
+  - `web/e2e/firebase-bundle.spec.ts`: `/pengelola/kamar/baru` tidak memuat SDK Firebase browser.
+- Setelah simpan berhasil, halaman ubah belum ada di task ini (dibuat di task 11), jadi test hanya memeriksa alamatnya.

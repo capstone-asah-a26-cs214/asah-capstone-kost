@@ -76,7 +76,7 @@ Semua di bawah `web/app/pengelola/(panel)/`, masing-masing dengan `AdminGate` di
 | Path | Berkas | Isi |
 | --- | --- | --- |
 | `/pengelola/kamar` | `kamar/page.tsx` | `listAdminRooms()`. Daftar terurut kode (R1.1). Kosong: keterangan dan tautan ke `/pengelola/kamar/baru` (R1.5). `AppError` `SERVICE_UNAVAILABLE`: pesan gagal dengan tautan muat ulang, bukan keterangan kosong (R1.6). |
-| `/pengelola/kamar/baru` | `kamar/baru/page.tsx` | Form tambah. `requestId` dibuat `crypto.randomUUID()` di komponen klien saat form dipasang dan disimpan di state, sehingga simpan ulang dari form yang sama memakai ID yang sama (R2.1, R2.9). |
+| `/pengelola/kamar/baru` | `kamar/baru/page.tsx` | Form tambah. `requestId` dibuat di komponen klien saat form dipasang dan disimpan di state, sehingga simpan ulang dari form yang sama memakai ID yang sama (R2.1, R2.9). Pembuatnya `newRequestId()` di `web/lib/room-form.ts`, UUID versi 4 dari `crypto.getRandomValues`, bukan `crypto.randomUUID()`: yang kedua hanya ada di secure context, jadi tidak ada di HP yang membuka server pengembang lewat alamat LAN `http://` (diubah saat task 10, bagian K13). |
 | `/pengelola/kamar/{code}` | `kamar/[code]/page.tsx` | `getAdminRoom(code)`. `null` memanggil `notFound()` (R3.2). Bagian: label simulasi, data kamar, status, verifikasi, keaktifan, foto. |
 | (tidak ditemukan) | `kamar/[code]/not-found.tsx` | "Kamar tidak ditemukan." dan tautan ke `/pengelola/kamar` (R3.2). |
 
@@ -332,7 +332,7 @@ Jawaban atas requirements dan jawaban lanjutan, lihat `requirements.md` bagian "
 
 ### Rincian turunan
 
-K1 sampai K11 diterima pemilik repo, 22 November 2026; K11 diterima sesudah design disetujui. K12 ditambahkan di task 3 dan diterima lewat rencana kerja pemilik repo, 23 November 2026.
+K1 sampai K11 diterima pemilik repo, 22 November 2026; K11 diterima sesudah design disetujui. K12 ditambahkan di task 3 dan diterima lewat rencana kerja pemilik repo, 23 November 2026. K13 dan seterusnya ditambahkan saat layar panel dibuat (task 9 sampai 14) dan menunggu konfirmasi pemilik repo.
 
 | No | Hal | Rincian |
 | --- | --- | --- |
@@ -348,6 +348,7 @@ K1 sampai K11 diterima pemilik repo, 22 November 2026; K11 diterima sesudah desi
 | K10 | Skrip migrasi | `npm run migrate-facilities` dengan langkah di "Rencana migrasi". |
 | K11 | AC di daftar fasilitas | Pilihan "Ada AC" atau "Tanpa AC" di kelompok fasilitas, mulai belum dipilih, terikat ke `hasAc`. Teks "AC" ditolak di `otherFacilities`, dibuang dari fasilitas publik dan dari dokumen lama, dan dibuang saat migrasi; dokumen dengan teks "AC" dan `hasAc: false` dilewati sebagai konflik. Diterima pemilik repo, 22 November 2026. |
 | K12 | Fungsi baca untuk skrip migrasi | `listRoomFacilityRecords()` di `rooms.ts`: satu pembacaan koleksi yang sama dengan daftar lain, hanya `code`, `facilities`, `otherFacilities`, dan `hasAc` apa adanya. Hanya dipakai `migrate-facilities`. Ditambahkan saat task 3, karena bentuk pengelola sudah menormalkan dokumen lama. Diterima pemilik repo lewat rencana kerja, 23 November 2026. |
+| K13 | Aksi yang jawabannya tidak sampai | `callAction()` di `web/lib/action-client.ts` membungkus pemanggilan Server Action dari komponen klien. Hasil gagal `adminAction()` diteruskan apa adanya. Bila pemanggilan melempar (jaringan putus, jawaban terputus, atau jawaban yang bukan jawaban aksi, misalnya 503 dari proxy), hasilnya gagal dengan kode klien `CONNECTION_LOST` dan pesan "Permintaan tidak sampai ke server atau jawabannya terputus. Periksa sambungan, lalu coba lagi." Form tambah memakai pesannya sendiri, yang menyebut bahwa simpan ulang aman karena ID permintaannya sama. Dibuktikan di task 10 (Next.js 16.4.6): jawaban 503 lewat `page.route` membuat promise aksi ditolak, dan halaman tidak berpindah. Juga: `requestId` dari `crypto.getRandomValues` (baris `/pengelola/kamar/baru` di atas). Ditambahkan saat task 10, menunggu konfirmasi pemilik repo. |
 
 ### Perubahan pada `project-foundation`
 
