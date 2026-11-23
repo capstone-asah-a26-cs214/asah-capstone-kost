@@ -132,7 +132,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Menunggu: task 11.
   - _Requirements: R7.1 sampai R7.9, R9.5_
 
-- [ ] **14. Hapus, urutkan, dan teks alternatif foto**
+- [x] **14. Hapus, urutkan, dan teks alternatif foto**
+  - Selesai 23 November 2026. Daftar foto di `web/components/rooms/photo-list.tsx`, dipakai `photo-manager.tsx`. Sampul di daftar katalog `/` diuji di `public-catalog`, karena halaman itu masih tempat sementara; di sini diuji sampul halaman kamar, `og:image`, dan `/foto/...`.
   - Daftar foto di `photo-manager.tsx`: tombol naik dan turun, hapus dengan konfirmasi, ubah teks alternatif, dan keterangan bahwa foto pertama dipakai untuk pratinjau.
   - Bukti: `web/e2e/rooms-photos.spec.ts` untuk naik dan turun di 360 px, sampul katalog dan `og:image` berubah setelah urutan berubah dan setelah foto pertama dihapus, foto terhapus menjawab 404 di `/foto/...`, alt tersimpan, urutan basi dengan ajakan muat ulang, dan foto tetap tampil saat aksi gagal.
   - Menunggu: task 8 dan 13.

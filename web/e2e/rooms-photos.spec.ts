@@ -1,8 +1,8 @@
-import { expect, test, type Page, type Request } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page, type Request } from "@playwright/test";
 import sharp from "sharp";
 import { makeExifPhoto, type ExifPhoto } from "../tests/fixtures/exif-photo";
 import { rawExif } from "../tests/fixtures/exif-reader";
-import { clearFirestore, db, photoBucket, seedPhoto, seedRoom } from "./helpers";
+import { clearFirestore, db, metaContent, photoBucket, seedPhoto, seedRoom, updateRoomDocument } from "./helpers";
 import { expectPhoneReady, signInAsManager } from "./panel-helpers";
 import {
   MAX_PHOTO_BYTES_COPY,
@@ -17,7 +17,8 @@ import {
 // stored on its side with EXIF Orientation 6, and with made-up GPS
 // coordinates. Its GPS and orientation are checked with the raw reader of
 // tests/fixtures/exif-reader.ts, which shares no code with the generator.
-// The room is made up.
+// Task 14 adds deleting, ordering, and describing photos, with photos
+// seeded straight into the emulators. The room is made up.
 
 const CODE = "E2E-RM-FOTO";
 const UPLOAD_PATH = `/api/admin/rooms/${CODE}/photos`;
@@ -271,5 +272,135 @@ test.describe("uploading a room photo from the edit page (room-management task 1
     await expect(form.getByLabel(/Pilih foto/)).toBeDisabled();
     await expect(form.getByRole("button", { name: "Unggah foto" })).toBeDisabled();
     await expectPhoneReady(page);
+  });
+});
+
+const PHOTO_IDS = ["e2e-rm-urut-1", "e2e-rm-urut-2", "e2e-rm-urut-3"] as const;
+
+async function seedRoomWithPhotos(ids: readonly string[]): Promise<void> {
+  const photos = [];
+  for (const id of ids) photos.push(await seedPhoto(CODE, id));
+  await seedRoom(CODE, { photos, verificationStatus: "verified", isActive: true });
+}
+
+const storedOrder = async () =>
+  ((await db().doc(`rooms/${CODE}`).get()).get("photos") as Array<{ id: string }>).map((entry) => entry.id);
+
+const listedOrder = (page: Page) =>
+  page.getByTestId("photo").evaluateAll((items) => items.map((item) => item.getAttribute("data-photo-id")));
+
+// The cover of the public room page and its link preview image, read from
+// the page as a visitor gets it (R8.6; project-foundation 18.3).
+async function publicCover(request: APIRequestContext): Promise<{ cover: string | null; ogImage: string | null }> {
+  const html = await (await request.get(`/kamar/${CODE}`)).text();
+  const cover = html.match(/<img[^>]+src="(\/foto\/[^"]+\/large\.webp)"/)?.[1] ?? null;
+  return { cover, ogImage: metaContent(html, "property", "og:image") };
+}
+
+test.describe("deleting, ordering, and describing photos (room-management task 14)", () => {
+  test("moves a photo up and down with buttons, and the cover and preview image follow (R8.4 to R8.6, R8.8)", async ({
+    page,
+    request,
+  }) => {
+    await seedRoomWithPhotos(PHOTO_IDS);
+    await openRoom(page);
+    await expect(page.getByText("Foto pertama dipakai sebagai sampul dan gambar pratinjau tautan.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Naikkan foto 1" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Turunkan foto 3" })).toBeDisabled();
+    expect((await publicCover(request)).cover).toBe(`/foto/${CODE}/${PHOTO_IDS[0]}/large.webp`);
+    await expectPhoneReady(page);
+
+    await page.getByRole("button", { name: "Naikkan foto 2" }).click();
+    await expect(page.getByRole("main").getByRole("status")).toHaveText("Urutan foto tersimpan.");
+    await expect.poll(() => listedOrder(page)).toEqual([PHOTO_IDS[1], PHOTO_IDS[0], PHOTO_IDS[2]]);
+    expect(await storedOrder()).toEqual([PHOTO_IDS[1], PHOTO_IDS[0], PHOTO_IDS[2]]);
+    const moved = await publicCover(request);
+    expect(moved.cover).toBe(`/foto/${CODE}/${PHOTO_IDS[1]}/large.webp`);
+    expect(moved.ogImage).toMatch(new RegExp(`/foto/${CODE}/${PHOTO_IDS[1]}/og\\.jpg$`));
+
+    await page.getByRole("button", { name: "Turunkan foto 1" }).click();
+    await expect.poll(() => listedOrder(page)).toEqual([...PHOTO_IDS]);
+    expect(await storedOrder()).toEqual([...PHOTO_IDS]);
+    expect((await publicCover(request)).cover).toBe(`/foto/${CODE}/${PHOTO_IDS[0]}/large.webp`);
+  });
+
+  test("deletes a photo only after a confirmation; it is no longer served and the next photo becomes the cover (R8.1, R8.6; KP5)", async ({
+    page,
+    request,
+  }) => {
+    await seedRoomWithPhotos(PHOTO_IDS.slice(0, 2));
+    await openRoom(page);
+    await page.getByRole("button", { name: "Hapus foto 1" }).click();
+    const dialog = page.getByRole("dialog", { name: "Hapus foto 1?" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText("Foto berikutnya menjadi sampul.");
+    await dialog.getByRole("button", { name: "Batal" }).click();
+    await expect(dialog).toBeHidden();
+    expect(await storedOrder()).toEqual(PHOTO_IDS.slice(0, 2));
+
+    await page.getByRole("button", { name: "Hapus foto 1" }).click();
+    await dialog.getByRole("button", { name: "Ya, hapus" }).click();
+    await expect(page.getByRole("main").getByRole("status")).toHaveText("Foto dihapus.");
+    await expect.poll(() => listedOrder(page)).toEqual([PHOTO_IDS[1]]);
+    await expect(page.getByTestId("photo-count")).toHaveText("1 dari 8 foto");
+    expect(await storedOrder()).toEqual([PHOTO_IDS[1]]);
+    // Not served to anyone any more, and gone from the bucket.
+    for (const name of ["thumb.webp", "large.webp", "og.jpg"]) {
+      expect((await request.get(`/foto/${CODE}/${PHOTO_IDS[0]}/${name}`)).status(), name).toBe(404);
+      const [exists] = await photoBucket().file(`rooms/${CODE}/${PHOTO_IDS[0]}/${name}`).exists();
+      expect(exists, name).toBe(false);
+    }
+    const after = await publicCover(request);
+    expect(after.cover).toBe(`/foto/${CODE}/${PHOTO_IDS[1]}/large.webp`);
+    expect(after.ogImage).toMatch(new RegExp(`/foto/${CODE}/${PHOTO_IDS[1]}/og\\.jpg$`));
+    await expectPhoneReady(page);
+  });
+
+  test("saves the alternative text of a photo, and an emptied text as none (R8.7)", async ({ page }) => {
+    await seedRoomWithPhotos(PHOTO_IDS.slice(0, 1));
+    await openRoom(page);
+    const form = page.getByRole("form", { name: "Teks alternatif foto 1" });
+    const field = form.getByLabel("Teks alternatif foto 1");
+    await expect(field).toHaveAttribute("placeholder", `Foto kamar ${CODE}`);
+    await field.fill("  Kamar dengan jendela besar  ");
+    await form.getByRole("button", { name: "Simpan teks" }).click();
+    await expect(page.getByRole("main").getByRole("status")).toHaveText("Teks alternatif tersimpan.");
+    const altOf = async () => ((await db().doc(`rooms/${CODE}`).get()).get("photos") as Array<{ altText: string | null }>)[0].altText;
+    expect(await altOf()).toBe("Kamar dengan jendela besar");
+    await expect(page.getByTestId("photo")).toContainText("Kamar dengan jendela besar");
+    await expect(page.getByRole("img", { name: "Kamar dengan jendela besar" })).toBeVisible();
+
+    await page.getByRole("form", { name: "Teks alternatif foto 1" }).getByLabel("Teks alternatif foto 1").fill("");
+    await page.getByRole("form", { name: "Teks alternatif foto 1" }).getByRole("button", { name: "Simpan teks" }).click();
+    await expect.poll(altOf).toBeNull();
+    await expect(page.getByRole("img", { name: `Foto kamar ${CODE}` })).toBeVisible();
+    await expectPhoneReady(page);
+  });
+
+  test("refuses a stale order with a reload button, and keeps the stored photos when an action fails (R8.4, R8.9)", async ({ page }) => {
+    await seedRoomWithPhotos(PHOTO_IDS.slice(0, 2));
+    await openRoom(page);
+    // A third photo arrives from elsewhere after the page was read.
+    const third = await seedPhoto(CODE, PHOTO_IDS[2]);
+    const stored = (await db().doc(`rooms/${CODE}`).get()).get("photos") as unknown[];
+    await updateRoomDocument(CODE, { photos: [...stored, third] });
+
+    await page.getByRole("button", { name: "Naikkan foto 2" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText("Daftar foto sudah berubah. Muat ulang daftar foto, lalu atur urutannya lagi.");
+    expect(await storedOrder()).toEqual([...PHOTO_IDS]);
+    await expect.poll(() => listedOrder(page)).toEqual(PHOTO_IDS.slice(0, 2));
+    await expectPhoneReady(page);
+    await page.getByRole("button", { name: "Muat ulang daftar foto" }).click();
+    await expect.poll(() => listedOrder(page)).toEqual([...PHOTO_IDS]);
+
+    // The answer does not arrive: a message, and the list as stored.
+    await page.route(`**/pengelola/kamar/${CODE}`, (route) =>
+      route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback(),
+    );
+    await page.getByRole("button", { name: "Hapus foto 3" }).click();
+    await page.getByRole("dialog", { name: "Hapus foto 3?" }).getByRole("button", { name: "Ya, hapus" }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText("Permintaan tidak sampai ke server");
+    await expect.poll(() => listedOrder(page)).toEqual([...PHOTO_IDS]);
+    expect(await storedOrder()).toEqual([...PHOTO_IDS]);
   });
 });

@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { resizeForUpload } from "@/lib/photo-resize";
 import { photoAltText } from "@/lib/room-format";
 import { MAX_PHOTOS_PER_ROOM, PHOTO_ALT_TEXT_MAX_LENGTH } from "@/lib/schemas/photo";
 import { Notice } from "./notice";
+import { PhotoList } from "./photo-list";
 
 // The photos of a room on its edit page (room-management R7). One photo per
 // upload, made smaller in the browser first (R7.2, K5), sent to the upload
@@ -14,7 +14,8 @@ import { Notice } from "./notice";
 // its message on the screen (R7.4). A 503 says the photo may already be
 // stored, with a button that reloads the photo list before uploading again
 // (R7.5, T53). After a success the list shows the new photo without loading
-// the whole page again (R7.6).
+// the whole page again (R7.6). The list itself, with its order, delete, and
+// alternative text buttons, is photo-list.tsx (R8).
 
 export type ManagedPhoto = { id: string; altText: string | null; width: number; height: number };
 
@@ -98,29 +99,7 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
       </p>
       <p className="text-sm text-neutral-600">Foto pertama dipakai sebagai sampul dan gambar pratinjau tautan.</p>
 
-      {photos.length > 0 && (
-        <ol aria-label="Daftar foto" className="space-y-3">
-          {photos.map((photo, index) => (
-            <li key={photo.id} data-testid="photo" data-photo-id={photo.id} className="flex gap-3">
-              <Image
-                src={`/foto/${code}/${photo.id}/thumb.webp`}
-                alt={photoAltText(code, photo.altText)}
-                width={96}
-                height={72}
-                unoptimized
-                className="h-18 w-24 shrink-0 rounded object-cover"
-              />
-              <div className="min-w-0 text-sm">
-                <p className="font-medium">
-                  Foto {index + 1}
-                  {index === 0 ? " (sampul)" : ""}
-                </p>
-                <p className="break-words text-neutral-600">{photo.altText ?? "Tanpa teks alternatif"}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
+      {photos.length > 0 && <PhotoList code={code} photos={photos} />}
 
       <form ref={form} onSubmit={upload} aria-label="Unggah foto" className="space-y-3 rounded-md border border-neutral-300 p-3">
         <h3 className="text-base font-semibold">Tambah foto</h3>

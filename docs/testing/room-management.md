@@ -474,3 +474,27 @@ Berkas:
 - `web/e2e/helpers.ts`: `photoBucket()`.
 - Berkas bukti spec 1, daftar `gcp-deployment`: uji **[nyata]** unggah foto kamera HP di Cloud Run dan pemeriksaan tanpa GPS. Foto asli yang memuat lokasi tidak pernah di-commit.
 - Tidak diuji di sini, tetap **[belum terverifikasi]**: konversi HEIC di iPhone, dan `imageOrientation` di browser HP lama.
+
+## Task 14 — Hapus, urutkan, dan teks alternatif foto (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 14-1 | lint dan tsc | Bersih | Bersih. | Lulus |
+| 14-2 | `e2e/rooms-photos.spec.ts` sesudah build | Lulus | 10 test lulus (6 dari task 13, 4 baru). | Lulus |
+| 14-3 | Percobaan negatif: tombol naik dan turun mengirim urutan lama | Gagal | Test naik dan turun gagal di urutan daftar (Expected dan Received berbeda satu baris); 3 test lain lulus. Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 14-4 | Gerbang lengkap: lint, tsc, `npm run test:all`, `npm run test:e2e` | Lulus | lint dan tsc bersih. Unit 51 berkas, 845 test lulus. Emulator 37 berkas, 634 test lulus. e2e 120 test lulus. | Lulus |
+
+Berkas:
+
+- `web/components/rooms/photo-list.tsx` (baru), dipakai `photo-manager.tsx`:
+  - per foto: tombol "Naik" dan "Turun" (R8.5), "Hapus" dengan dialog konfirmasi, dan form teks alternatif dengan "Simpan teks";
+  - foto pertama ditandai "(sampul)", dan keterangan sampul tetap ada (R8.6);
+  - berhasil: pesan, lalu halaman membaca kamar lagi;
+  - gagal: pesan dari server, dan daftar tetap sesuai data tersimpan (R8.9); urutan basi, foto tidak ditemukan, dan koneksi putus menampilkan tombol "Muat ulang daftar foto" (R8.4).
+- Test `web/e2e/rooms-photos.spec.ts`, di 360 px:
+  - naik dan turun mengubah urutan dokumen; sampul halaman kamar publik dan `og:image` mengikuti foto pertama;
+  - hapus hanya setelah konfirmasi (batal tidak mengubah apa pun); ketiga objek foto terhapus menjawab 404 di `/foto/...` dan hilang dari bucket; foto berikutnya menjadi sampul dan `og:image`;
+  - teks alternatif tersimpan (dirapikan), tampil sebagai alt; teks kosong tersimpan `null` dan alt kembali "Foto kamar {kode}";
+  - urutan basi (foto ketiga ditambah lewat Admin SDK setelah halaman terbuka) memberi `VALIDATION_ERROR` sungguhan dengan pesan K3 dan tombol muat ulang;
+  - koneksi putus saat hapus: pesan K13, dan daftar serta dokumen tetap tiga foto.
+- Tidak diuji di sini: sampul di daftar katalog `/`, karena halaman itu masih tempat sementara milik `public-catalog`. Diuji di `public-catalog`. `SERVICE_UNAVAILABLE` sungguhan dari Firestore tidak bisa dicapai lewat halaman ubah, karena halaman itu sendiri gagal dimuat saat Firestore mati; jalur gagal aksinya diuji lewat koneksi putus, dan jawaban `SERVICE_UNAVAILABLE` aksi foto sudah diuji di task 8.
