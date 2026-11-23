@@ -1,0 +1,95 @@
+# Hasil deploy pratinjau `kost-web`
+
+Rencana: `docs/deploy-pratinjau.md`, disetujui pemilik repo, 23 November 2026. Berkas ini hanya memuat hasil dari perintah yang benar-benar dijalankan dan laporan pemilik repo.
+
+Nilai berikut disamarkan atau tidak ditulis:
+
+- email akun;
+- nomor proyek;
+- nama bucket;
+- string API key.
+
+Keluaran lengkap disimpan di scratchpad sesi dan tidak di-commit.
+
+## Lingkungan
+
+| Hal | Nilai |
+| --- | --- |
+| Tanggal | 23 November 2026 |
+| PC | Windows 11 Pro, PowerShell 7 untuk gcloud |
+| Google Cloud SDK | 594.0.1 (core 2026.11.21) |
+| Node.js | 24.11.1 (image memakai 24.16.0) |
+| Commit | `6514af8`, sama dengan `origin/main`, working tree bersih |
+
+## Langkah 1 — Pemeriksaan awal (23 November 2026)
+
+| No | Yang diperiksa | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| 1a | `GOOGLE_APPLICATION_CREDENTIALS` | "Kosong. Boleh lanjut." | Lulus |
+| 1b | `gcloud config list` | `project = kost-umik-susi`, `region = asia-southeast2`, dan `account` berisi akun Gmail. Akun itu satu-satunya anggota `roles/owner` proyek, dibandingkan tanpa mencetak email lewat `get-iam-policy` (hanya baca): "akun aktif termasuk roles/owner: True", "jumlah anggota roles/owner: 1". | Lulus |
+| 1c | Jenis ADC | `authorized_user` (hanya field `type` yang dicetak) | Lulus |
+| 1d | `.claude/settings.json` | 32 pola deny, 16 `Bash(...)` dan 16 `PowerShell(...)`, mencakup semua yang tercantum di `docs/keputusan.md`. `unlink` tercakup pola `*billing *link*`. | Lulus |
+| 1e | `gcloud projects add-iam-policy-binding --help` | Ditolak harness: "Permission to use PowerShell with command gcloud projects add-iam-policy-binding --help has been denied." | Lulus |
+| 1f | Versi dan working tree | Lihat "Lingkungan". `HEAD` = `origin/main` = `6514af8`; `git status --short` kosong. | Lulus |
+| 1g | `web\.env.local` | Tidak ada | Lulus |
+| 1h | `gcloud meta list-files-for-upload .` dari `web` | 242 berkas. Satu-satunya yang cocok dengan pola `.env`, `node_modules`, `.next`, `.pem`, atau `key.json` adalah `.env.example`. | Lulus |
+| 1i | Gerbang pada `6514af8` | Lint 0, tsc 0. `npm run test:all` kode keluar 0: unit 51 berkas, 845 test; emulator 37 berkas, 634 test; tanpa crash 0xC0000409. `npm run test:e2e` 121 lulus (2,9 menit). | Lulus |
+
+## Revisi yang berjalan (5a, hanya baca)
+
+Dari `gcloud run services describe kost-web`:
+
+- **Revisi:** `kost-web-00001-kl2` melayani 100 persen trafik dan juga revisi siap terakhir.
+- **Variabel:** hanya enam nama: `PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`, dan `KOST_ADDRESS`. Tidak ada variabel emulator.
+- **`KOST_ADDRESS`:** "Surabaya (alamat contoh)".
+- **`KOST_MAP_LAT` dan `KOST_MAP_LNG`:** tidak dipasang.
+
+Semuanya sesuai catatan task 23.
+
+## Langkah 2 — Pemeriksaan izin, hanya baca (23 November 2026)
+
+| No | Perintah | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| 2a | `gcloud iam service-accounts describe` | `kost-web` ada, `displayName: kost-web`, tanpa tanda `disabled` | Lulus |
+| 2b | `gcloud projects get-iam-policy` disaring untuk `kost-web` | Satu peran: `roles/datastore.user` | Lulus (Firestore cukup) |
+| 2c | `gcloud storage buckets get-iam-policy` | `roles/storage.objectUser` untuk `kost-web`. Selain itu hanya peran bawaan bucket untuk `projectOwner`, `projectEditor`, dan `projectViewer`; tidak ada `allUsers`. | Lulus (bucket cukup) |
+| 2d | `gcloud iam roles describe roles/firebaseauth.admin` | "Firebase Authentication Admin", GA, 16 izin, termasuk `firebaseauth.users.createSession`, `firebaseauth.users.get`, dan `firebaseauth.users.update` (ketiganya True). | Lulus |
+| 2e | `gcloud services list --enabled` disaring | `identitytoolkit.googleapis.com` aktif | Lulus |
+| 2f | `gcloud iam service-accounts keys list --managed-by=user` | 0 kunci buatan pengguna | Lulus |
+| 2g | `gcloud run services get-iam-policy kost-web` | `roles/run.invoker`: `allUsers`, satu-satunya binding | Lulus |
+| 2h | `gcloud services api-keys list` dengan `displayName` dan `restrictions` | Satu kunci, "Browser key (auto created by Firebase)", tanpa string kunci di keluaran. Pembatasan aplikasi: objek `browserKeyRestrictions` ada tetapi kosong (0 referrer), jadi tidak ada daftar referrer. Pembatasan API: 27 layanan, termasuk `identitytoolkit.googleapis.com` dan `securetoken.googleapis.com`. | Lulus, lihat catatan |
+
+Isi `roles/firebaseauth.admin` dari 2d:
+
+| Kelompok | Izin |
+| --- | --- |
+| `firebaseauth.configs.*` | `create`, `get`, `getHashConfig`, `getSecret`, `update` |
+| `firebaseauth.users.*` | `create`, `createSession`, `delete`, `get`, `sendEmail`, `update` |
+| Lainnya | `firebase.clients.get`, `firebase.clients.list`, `firebase.projects.get`, `resourcemanager.projects.get`, `resourcemanager.projects.list` |
+
+Catatan:
+
+- **Peran itu lebih luas dari yang dipakai kode.** Selain ketiga izin di atas, peran itu juga bisa membuat dan menghapus akun, serta membaca dan mengubah konfigurasi Authentication, termasuk `getSecret` dan `getHashConfig`. Ini sudah diterima untuk MVP ("Risiko" di rencana), dan isinya kini tercatat.
+- **Hanya ada satu API key** di proyek, jadi kunci itu yang dipakai sebagai `FIREBASE_WEB_API_KEY`. Kunci itu dikenali dari jumlahnya, tanpa membandingkan string.
+- **Akibat `browserKeyRestrictions` yang kosong** belum terverifikasi: apakah sama dengan tanpa pembatasan referrer. Buktinya di langkah 6, yaitu email dari `create-admin` yang dikirim tanpa referrer, dan di 8a, yaitu masuk dari HP lewat `run.app`.
+
+**Izin yang kurang:** satu, peran Firebase Authentication untuk `kost-web`. Firestore (2b), bucket (2c), API (2e), tanpa kunci (2f), dan akses publik layanan (2g) sudah sesuai.
+
+## Langkah 3 — Binding (menunggu pemilik repo)
+
+Perintah yang dijalankan pemilik repo sendiri:
+
+```powershell
+gcloud projects add-iam-policy-binding kost-umik-susi --member="serviceAccount:kost-web@kost-umik-susi.iam.gserviceaccount.com" --role=roles/firebaseauth.admin --condition=None
+```
+
+Belum dijalankan saat catatan ini ditulis. Sesudah pemilik repo melaporkannya, 2b diulang.
+
+## Langkah 4 — Console (laporan pemilik repo, 23 November 2026)
+
+- Email/Password aktif.
+- "Enable create (sign-up)" dimatikan.
+- Template email reset sudah berbahasa Indonesia.
+- Authorized domains berisi `localhost`, `kost-umik-susi.firebaseapp.com`, dan `kost-umik-susi.web.app`, tanpa `run.app`.
+
+Domain `run.app` tidak diperlukan, karena tidak ada `continueUrl` di kode (`docs/deploy-pratinjau.md`, langkah 4). Pembatasan API key diperiksa di 2h.
