@@ -83,7 +83,34 @@ Perintah yang dijalankan pemilik repo sendiri:
 gcloud projects add-iam-policy-binding kost-umik-susi --member="serviceAccount:kost-web@kost-umik-susi.iam.gserviceaccount.com" --role=roles/firebaseauth.admin --condition=None
 ```
 
-Belum dijalankan saat catatan ini ditulis. Sesudah pemilik repo melaporkannya, 2b diulang.
+**Dijalankan pemilik repo, 23 November 2026,** di PowerShell sendiri. Menurut laporan pemilik repo, gcloud mencetak "Updated IAM policy for project [kost-umik-susi].", dan di kebijakan yang dicetak `kost-web` tercantum di `roles/firebaseauth.admin`.
+
+**2b diulang oleh Claude** (hanya baca), dengan perintah yang sama dengan 2b. Hasilnya dua peran: `roles/datastore.user` dan `roles/firebaseauth.admin`. Binding langsung terlihat, tanpa perlu menunggu. Status: lulus.
+
+## Langkah 5a ulang dan 5b (23 November 2026)
+
+- **5a ulang** (hanya baca): sama dengan sebelumnya.
+  - `kost-web-00001-kl2` melayani 100 persen trafik.
+  - Ada enam variabel yang sama.
+  - `KOST_ADDRESS` "Surabaya (alamat contoh)".
+  - Tanpa titik peta.
+- **5b:** `deploy-env.yaml` di scratchpad sesi, tidak di repo, ditulis dengan alat Write. Isinya enam variabel dengan nilai yang sama persis dengan revisi yang berjalan: `PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`, dan `KOST_ADDRESS`.
+  - Tidak ada `WHATSAPP_NUMBER`, `ML_BASE_URL`, `ML_TIMEOUT_SECONDS`, `KOST_MAP_LAT`, `KOST_MAP_LNG`, `PORT`, atau variabel emulator.
+  - Pemeriksaan lewat skrip yang hanya mencetak hasil cocok:
+
+    | Pemeriksaan | Hasil |
+    | --- | --- |
+    | Nama tepat enam | True |
+    | Tanpa `*_EMULATOR_HOST` | True |
+    | Tanpa nilai `web/.env.example` (`demo-`, `localhost`, `buatan`, `127.0.0.1`) | True |
+    | Nilai sama dengan revisi berjalan | True |
+
+- **Kode yang akan di-deploy:**
+  - `git diff 6514af8..HEAD -- web` kosong, jadi gerbang 1i berlaku untuk isi `web` yang diunggah;
+  - working tree bersih sebelum catatan ini;
+  - `HEAD` = `origin/main` = `9b6df08`.
+
+Deploy (5c) menunggu "lanjut" dari pemilik repo.
 
 ## Langkah 4 — Console (laporan pemilik repo, 23 November 2026)
 
