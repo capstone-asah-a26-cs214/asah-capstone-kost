@@ -41,8 +41,8 @@ menjalankan semuanya di `README.md`.
 
 ## Langkah berikutnya
 
-1. Deploy pratinjau (`docs/deploy-pratinjau.md`): langkah 1 dan 2 selesai;
-   menunggu binding `roles/firebaseauth.admin` oleh pemilik repo. Lalu
+1. Deploy pratinjau (`docs/deploy-pratinjau.md`): revisi `kost-web-00002-wql`
+   melayani trafik; berikutnya `create-admin`, migrasi fasilitas, uji HP. Lalu
    `public-catalog` (13 task), yang juga ditunggu kriteria `room-management`.
 2. Hasil uji terakhir (23 November 2026, PC, Node.js 24.11.1,
    `room-management` task 15): `test:all` (unit 845, emulator 634) dan

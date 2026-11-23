@@ -110,7 +110,28 @@ gcloud projects add-iam-policy-binding kost-umik-susi --member="serviceAccount:k
   - working tree bersih sebelum catatan ini;
   - `HEAD` = `origin/main` = `9b6df08`.
 
-Deploy (5c) menunggu "lanjut" dari pemilik repo.
+## Langkah 5c dan 5d — Deploy (23 November 2026)
+
+Pemilik repo menjawab "lanjut" atas perintah yang ditampilkan. Perintahnya dijalankan dari folder `web`, dengan path berkas variabel disingkat:
+
+```
+gcloud run deploy kost-web --source . --region asia-southeast2 --service-account kost-web@kost-umik-susi.iam.gserviceaccount.com --memory 1Gi --max-instances 2 --env-vars-file <scratchpad>\pratinjau\deploy-env.yaml --project kost-umik-susi --quiet
+```
+
+Kode yang dibangun adalah isi `web` pada `7299397`, yang sama dengan commit gerbang `6514af8`.
+
+| No | Pemeriksaan | Hasil aktual | Status |
+| --- | --- | --- | --- |
+| 5d-1 | Keluaran deploy | Kode keluar 0. "Service [kost-web] revision [kost-web-00002-wql] has been deployed and is serving 100 percent of traffic." Service URL berbentuk `https://kost-web-<nomor proyek>.asia-southeast2.run.app`, sama dengan `PUBLIC_BASE_URL`. | Lulus |
+| 5d-2 | `gcloud builds list` dan `gcloud builds log` | Build `5582ab58-55c9-4130-9d35-7f945b6b9a4d`, SUCCESS, 23 November 2026 09:02 UTC. Isi build: <ul><li>"added 581 packages in 26s";</li><li>"Compiled successfully in 19.3s";</li><li>langkah 16/21 "sharp ok 267".</li></ul> Unggahan sumber: 242 berkas, satu-satunya `.env*` adalah `.env.example`, dan tidak ada `node_modules`, `.next`, `.pem`, atau `key.json`. | Lulus |
+| 5d-3 | `gcloud run services describe` | <ul><li>Service account `kost-web`, memori 1Gi, CPU 1, `maxScale` 2.</li><li>Variabel tepat enam: `PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`, dan `KOST_ADDRESS`.</li><li>`kost-web-00002-wql` adalah revisi siap terakhir dan melayani 100 persen trafik.</li></ul> | Lulus |
+| 5d-4 | `gcloud run services get-iam-policy kost-web` | Satu binding, `roles/run.invoker`: `allUsers`. Sama dengan 2g, jadi deploy tanpa `--allow-unauthenticated` tidak mengubah kebijakan layanan. Hal yang tadinya **[belum terverifikasi]** ini kini terbukti. | Lulus |
+| 5d-5 | `curl /health` | 200 `application/json; charset=utf-8`, `{"status":"ok","service":"kost-web","version":"0.1.0",...}` | Lulus |
+| 5d-6 | `curl /kamar/CONTOH-01`, UA WhatsApp | 200. "Rp750.000 per bulan" 8 kali, "Data simulasi, bukan data Kost Umik Susi.", dan deskripsi "Fasilitas: Kasur, Lemari, Meja belajar." Dokumen fasilitas lama terbaca tanpa error (K9). Dokumen itu belum dimigrasi. | Lulus |
+| 5d-7 | `curl /pengelola` dan `/pengelola/kamar` tanpa cookie | Keduanya 307 ke `https://kost-web-<nomor proyek>.asia-southeast2.run.app/pengelola/masuk`. `/pengelola/masuk` 200. | Lulus |
+| 5d-8 | `gcloud logging read` untuk revisi `kost-web-00002-wql`, satu jam terakhir | 0 entri WARNING ke atas, 0 `ConfigError`, dan log "Ready in 0ms" pukul 09:05:23 UTC | Lulus |
+
+Revisi lama `kost-web-00001-kl2` tetap ada, tanpa trafik. Langkah 6 (`create-admin`) menunggu "lanjut" dari pemilik repo.
 
 ## Langkah 4 — Console (laporan pemilik repo, 23 November 2026)
 
