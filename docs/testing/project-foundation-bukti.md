@@ -112,7 +112,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 6.21 | lulus | `web/tests/firestore-call.test.ts` › "are 10 seconds for reads and 15 seconds for writes"; `web/tests/firestore-call.test.ts` › "wraps each Firestore operation" |
 | 6.22 | lulus | `web/tests/emulator/rooms-create.test.ts` › "answers success and leaves the room as the first save wrote it"; `web/tests/emulator/rooms-create.test.ts` › "gives one room for two simultaneous saves with the same request ID (double click)" |
 | 6.23 | lulus | `web/tests/room-schema.test.ts` › "rejects a room without a request ID, on the requestId field"; `web/tests/room-schema.test.ts` › "keeps a version 4 UUID as it is" |
-| 6.24 | dikerjakan spec lain (`room-management`) | Form tambah kamar |
+| 6.24 | dikerjakan spec lain (`room-management`; dibuktikan di spec itu, task 10) | `web/tests/room-form.test.ts` › "makes version 4 UUIDs that the schema accepts, each different"; `web/e2e/rooms-panel.spec.ts` › "saves a draft room, moves to its edit page, and keeps it after a reload (R2.1, R2.7, R2.8, R2.11, R2.12)"; `web/e2e/rooms-panel.spec.ts` › "after an answer that does not arrive (503), saving again sends the same request ID and makes one room (R2.9)" |
 
 ## Requirement 7 — Pembacaan publik dan sumber data bersama
 
@@ -217,9 +217,9 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 11.15 | lulus | `web/tests/emulator/photo-upload-store.test.ts` › "Cloud Storage failing on the second object: 502, the first object removed, the room unchanged and still usable" |
 | 11.16 | lulus | `web/tests/emulator/photo-upload-store.test.ts` › "a valid upload (11.1, 11.12, 11.16)" |
 | 11.17 | lulus | `web/tests/server-actions-no-files.test.ts` › "%s names no File, Blob, or FormData and reads no file body"; `web/tests/server-actions-no-files.test.ts` › "keeps the 1 MB Server Action body limit of Next.js" |
-| 11.18 | dikerjakan spec lain (`room-management`) | Form unggah |
-| 11.19 | dikerjakan spec lain (`room-management`) | Form unggah |
-| 11.20 | dikerjakan spec lain (`room-management`) | Form unggah |
+| 11.18 | dikerjakan spec lain (`room-management`; dibuktikan di spec itu, task 13) | `web/e2e/rooms-photos.spec.ts` › "sends the test photo as an upright JPEG of at most 1600 px without GPS, and stores it small, upright, and without GPS (R7.1, R7.2, R7.6, R7.8)"; `web/tests/photo-resize.test.ts` › "brings the longest side down to 1600 px and keeps the shape" |
+| 11.19 | dikerjakan spec lain (`room-management`; dibuktikan di spec itu, task 13) | `web/e2e/rooms-photos.spec.ts` › "sends nothing for a file the browser cannot read, and names the formats (R7.3)" |
+| 11.20 | dikerjakan spec lain (`room-management`; dibuktikan di spec itu, task 13) | `web/e2e/rooms-photos.spec.ts` › "shows the server's own message for a file above 5 MB (413) and for a GIF (415) (R7.4)"; `web/e2e/rooms-photos.spec.ts` › "on a 503 says the photo may be stored, and the reload button shows the photo that was (R7.5, T53)"; `web/e2e/rooms-photos.spec.ts` › "says the upload did not arrive when the connection is lost, with the reload button (K7)" |
 | 11.21 | belum diuji | Spec 12: batas memori 1 GiB hanya di Cloud Run |
 
 ## Requirement 12 — Route `/foto/...`
@@ -385,7 +385,7 @@ Nomor baris di tabel task 23 langkah d2 memakai urutan lama: baris "20.2" di san
 | 21.5 | lulus | `web/e2e/room-page.spec.ts` › "shows the room, its price, and its photo without sideways scrolling"; `web/e2e/room-page.spec.ts` › "an unknown path gets the same page with status 404" |
 | 21.6 | lulus | `docs/testing/project-foundation.md` › bagian "Task 58 — `README.md` dan nilai lokal di `.env.example` (22 November 2026)" |
 | 21.7 | lulus | Berkas ini; `web/tests/evidence-map.test.ts` › "maps every criterion exactly once" |
-| 21.8 | dikerjakan spec lain (`admin-auth`, `room-management`, `public-catalog`) | Alur utama dari masuk sampai katalog |
+| 21.8 | dikerjakan spec lain (`admin-auth`, `room-management`, `public-catalog`) | Alur utama dari masuk sampai katalog. Bagian `admin-auth` dan `room-management` (tambah kamar, status, verifikasi, unggah foto) sudah ada; test lengkapnya menunggu `public-catalog` task 13 |
 | 21.9 | lulus | `web/tests/deadline-scale.test.ts` › "ignores the scale when NODE_ENV is %s"; `web/tests/deadline-scale.test.ts` › "ignores the scale without an emulator host variable"; `web/tests/emulator/rooms-unreachable.test.ts` › "times out a plain read at the read deadline, while the emulator still answers"; `web/tests/firestore-call.test.ts` › "are 10 seconds for reads and 15 seconds for writes" |
 
 ## Requirement 22 — Uji nyata setelah kerangka
@@ -456,9 +456,13 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 - Separuh 2.8, halaman teks 8.18, 8.12, 8.13, dan 10.11: selesai di task 1 sampai 9 spec itu (23 November 2026); rujukannya di tabel di atas.
 - 21.8 (**[layar]**): bagian masuk dan keluar sudah ada; test lengkapnya menunggu `public-catalog` task 13.
 
+### `room-management` (spec 3)
+
+- 6.24, 11.18, 11.19, dan 11.20: selesai di task 10 dan 13 spec itu (23 November 2026); rujukannya di tabel di atas.
+- 21.8 (**[layar]**): bagian tambah kamar, ubah status, verifikasi, dan unggah foto sudah ada; test lengkapnya menunggu `public-catalog` task 13.
+
 ### Spec layar lain
 
-- `room-management`: 6.24, 11.18, 11.19, 11.20, 21.8.
 - `public-catalog`: 7.9, 14.10 (bagian katalog dan tombol WhatsApp), 15.12, 15.13, 15.14, 18.8 (tautan berbagi dan QR Code), 18.10, 21.8.
 - `room-dashboard`: 7.9, 7.11, 14.10 (bagian dashboard).
 - `popular-rooms`: 16.10, 16.11, 16.12.

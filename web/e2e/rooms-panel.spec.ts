@@ -1,7 +1,8 @@
+import { createServer, type Server } from "node:http";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
 import { formatWibDateTime } from "@/lib/room-format";
-import { FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
+import { FIRESTORE_DOWN_SERVER, ML_STANDIN_PORT, serverUrl } from "./env";
 import { clearFirestore, db, seedPhoto, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectPhoneReady, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
@@ -801,5 +802,85 @@ test.describe("status, verification, and activity on the edit page (room-managem
     await page.goto("/pengelola/kamar");
     await expect(page.locator('[data-code="E2E-RM-AKTIF"]')).toContainText("Belum terkonfirmasi");
     await expect(page.locator('[data-code="E2E-RM-AKTIF"]')).toContainText(`Status diperbarui ${newTime}`);
+  });
+});
+
+// room-management task 15 (R10.3; project-foundation 14.9, 14.10): adding
+// and changing a room while kost-ml is down. As in e2e/ml-down.spec.ts, a
+// stand-in kost-ml on the port of ML_BASE_URL first proves that the build
+// reaches it; while it answers, the room screens never call it; then it is
+// shut down and the same screens still work.
+let mlStandIn: Server | null = null;
+const mlSeen: string[] = [];
+
+async function startMlStandIn(): Promise<void> {
+  mlStandIn = createServer((request, response) => {
+    mlSeen.push(`${request.method} ${request.url}`);
+    request.resume();
+    request.on("end", () => {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ status: "ok", service: "kost-ml" }));
+    });
+  });
+  await new Promise<void>((resolve, reject) => {
+    mlStandIn!.once("error", reject);
+    mlStandIn!.listen(ML_STANDIN_PORT, "127.0.0.1", () => resolve());
+  });
+}
+
+async function stopMlStandIn(): Promise<void> {
+  if (!mlStandIn) return;
+  const closing = mlStandIn;
+  mlStandIn = null;
+  closing.closeAllConnections();
+  await new Promise<void>((resolve) => closing.close(() => resolve()));
+}
+
+// Adds a room, changes its price and its status, and finds it in the list.
+async function addAndChangeRoom(page: Page, code: string): Promise<void> {
+  await page.goto("/pengelola/kamar/baru");
+  await fillNewRoom(page, { code, roomType: "Standar", price: "750.000" });
+  await page.getByRole("button", { name: "Simpan kamar" }).click();
+  await expect(page).toHaveURL(new RegExp(`/pengelola/kamar/${code}$`));
+
+  const form = editForm(page);
+  await form.getByLabel("Harga per bulan (rupiah)").fill("900.000");
+  await form.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(form.getByRole("status")).toHaveText("Perubahan tersimpan.");
+
+  const status = statusForm(page);
+  await status.getByLabel("Tersedia").check();
+  await status.getByRole("button", { name: "Simpan status" }).click();
+  await expect(status.getByRole("status")).toHaveText("Status tersimpan: Tersedia.");
+
+  await page.goto("/pengelola/kamar");
+  await expect(page.locator(`[data-code="${code}"]`)).toContainText("Tersedia");
+  expect((await db().doc(`rooms/${code}`).get()).data()).toMatchObject({ monthlyPrice: 900000, status: "available" });
+}
+
+test.describe("the room screens with kost-ml down (room-management task 15)", () => {
+  test.afterEach(async () => {
+    await stopMlStandIn();
+    mlSeen.length = 0;
+  });
+
+  test("adds and changes a room while kost-ml answers and while it is down, and never calls it (R10.3)", async ({
+    page,
+    context,
+    request,
+  }) => {
+    // The stand-in answers, and the build reaches it through the warm-up.
+    await startMlStandIn();
+    expect((await request.post("/api/chat/warmup")).status()).toBe(204);
+    expect(mlSeen).toEqual(["GET /health"]);
+    mlSeen.length = 0;
+
+    await signInAsManager(context);
+    await addAndChangeRoom(page, "E2E-RM-ML1");
+    expect(mlSeen).toEqual([]);
+
+    // kost-ml is down.
+    await stopMlStandIn();
+    await addAndChangeRoom(page, "E2E-RM-ML2");
   });
 });

@@ -498,3 +498,119 @@ Berkas:
   - urutan basi (foto ketiga ditambah lewat Admin SDK setelah halaman terbuka) memberi `VALIDATION_ERROR` sungguhan dengan pesan K3 dan tombol muat ulang;
   - koneksi putus saat hapus: pesan K13, dan daftar serta dokumen tetap tiga foto.
 - Tidak diuji di sini: sampul di daftar katalog `/`, karena halaman itu masih tempat sementara milik `public-catalog`. Diuji di `public-catalog`. `SERVICE_UNAVAILABLE` sungguhan dari Firestore tidak bisa dicapai lewat halaman ubah, karena halaman itu sendiri gagal dimuat saat Firestore mati; jalur gagal aksinya diuji lewat koneksi putus, dan jawaban `SERVICE_UNAVAILABLE` aksi foto sudah diuji di task 8.
+
+## Task 15 — Berkas bukti spec 1 dan pemeriksaan akhir (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 15-1 | `e2e/rooms-panel.spec.ts -g "kost-ml down"` sesudah build | Lulus | 1 test lulus: tambah kamar, ubah harga, dan ubah status berhasil saat stand-in `kost-ml` menjawab dan saat mati; stand-in tidak menerima permintaan apa pun dari layar kamar. | Lulus |
+| 15-2 | Percobaan negatif: form tambah memanggil `POST /api/chat/warmup` setelah simpan | Gagal | Test gagal di `expect(mlSeen).toEqual([])`: stand-in menerima `GET /health`. Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 15-3 | Gerbang lengkap: lint, tsc, `npm run test:all`, `npm run test:e2e` | Lulus | lint dan tsc bersih. Unit 51 berkas, 845 test lulus (termasuk `evidence-map.test.ts`). Emulator 37 berkas, 634 test lulus. e2e 121 test lulus. | Lulus |
+
+Berkas:
+
+- `web/e2e/rooms-panel.spec.ts`: test `kost-ml` mati (R10.3), dengan stand-in seperti `e2e/ml-down.spec.ts`.
+- `docs/testing/project-foundation-bukti.md`: 6.24, 11.18, 11.19, dan 11.20 menunjuk test spec ini, dengan status `dikerjakan spec lain (…; dibuktikan di spec itu, task …)` seperti baris `admin-auth`, karena penjaga `evidence-map.test.ts` mewajibkan status itu untuk kriteria **[layar]**. 21.8 tetap menunggu `public-catalog` task 13.
+- Tabel bukti per kriteria di bawah.
+
+### Bukti per kriteria
+
+Singkatan: P = `web/e2e/rooms-panel.spec.ts`, F = `web/e2e/rooms-photos.spec.ts`, E = `web/tests/emulator/`. Judul test ditulis lengkap atau dengan awalannya. Semua test e2e berjalan di 360 px. Status:
+
+- `lulus`: ada test otomatis yang lulus di gerbang terakhir;
+- `lulus sebagian (…)`: isi kurung menyebut bagian yang belum dan di mana dibuktikan;
+- `belum diuji`: kriteria **[nyata]**;
+- `catatan`: kriteria yang bukan perilaku yang bisa diuji di sini.
+
+| Kriteria | Status | Bukti |
+| --- | --- | --- |
+| R1.1 | lulus | P › "lists every room by code with all its fields, …(R1.1 to R1.4, R1.10)" |
+| R1.2 | lulus | P › test yang sama; `web/tests/room-format.test.ts` › "formatWibDateTime (room-management R1.2, R4.2)" |
+| R1.3 | lulus | P › "lists every room by code …" (label hanya pada kamar simulasi) |
+| R1.4 | lulus | P › "lists every room by code …"; `web/tests/room-format.test.ts` › "status labels (room-management R1.4, R4.1, R4.5)" |
+| R1.5 | lulus | P › "with no rooms, says so and links to the add-room page (R1.5, R1.8)" |
+| R1.6 | lulus | P › "with Firestore out of reach, shows a failure with a retry link and never the empty text (R1.6)" |
+| R1.7 | lulus | P › "shows a loading view before the rooms are read (R1.7)" |
+| R1.8 | lulus | P › "with no rooms, …(R1.5, R1.8)"; P › "lists every room by code …" (tautan baris) |
+| R1.9 | lulus | P › "is reached from the panel header (R1.9)" |
+| R1.10 | lulus | P › "lists every room by code …" |
+| R2.1 | lulus | `web/tests/room-form.test.ts` › "newRequestId (R2.1, project-foundation 6.24)"; P › "saves a draft room, …(R2.1, R2.7, R2.8, R2.11, R2.12)" |
+| R2.2 | lulus | P › "starts with every field empty, no source field, and no price example (R2.2, R2.3, R11.2)" |
+| R2.3 | lulus | P › test yang sama; `web/tests/room-form.test.ts` › "has no value of its own for an empty form, …(R2.3, 6.12)" |
+| R2.4 | lulus | P › "shows the schema's message at each field before sending, and sends nothing (R2.4)" |
+| R2.5 | lulus | P › "explains a document with the old facilities, then saves it with its facilities (R11.8, K15)" (`VALIDATION_ERROR` sungguhan dari server); `web/tests/room-form.test.ts` › "fieldMessages" |
+| R2.6 | lulus | P › "refuses a code that is taken, names it, keeps the values, and leaves the room alone (R2.6)" |
+| R2.7 | lulus | P › "saves a draft room, …" (dua kamar bertipe sama) |
+| R2.8 | lulus | P › "saves a draft room, …" |
+| R2.9 | lulus | P › "after an answer that does not arrive (503), …(R2.9)"; P › "with Firestore out of reach, shows the service message and keeps the values and the request ID (R2.9)" |
+| R2.10 | lulus | P › "sends one request for two quick presses, and shows the saving state (R2.10)" |
+| R2.11 | lulus | P › "saves a draft room, …" (setelah dimuat ulang) |
+| R2.12 | lulus | P › "saves a draft room, …"; `web/tests/room-action-schemas.test.ts` › "createRoomActionSchema (R2.12, K1)" |
+| R3.1 | lulus | P › "shows the stored room with the code and sources as text, and sends only the changed field (R3.1, R3.3, R3.5, R3.7)" |
+| R3.2 | lulus | P › "answers an unknown code with the not-found page and a link to the list (R3.2)" |
+| R3.3 | lulus | P › "shows the stored room …"; P › "sends nothing when nothing changed, and shows the schema's message (R3.3)"; `web/tests/room-form.test.ts` › "changedFields (R3.3, K14)" |
+| R3.4 | lulus sebagian (`SERVICE_UNAVAILABLE` di form ubah tidak diuji lewat layar, karena halaman ubah tidak bisa dibuka saat Firestore mati; pesan yang sama diuji di form tambah, R2.9) | P › "shows a failure and keeps the values: a room removed meanwhile, then a lost connection (R3.4)"; P › "explains a document with the old facilities, …" |
+| R3.5 | lulus sebagian (daftar katalog `/` masih tempat sementara; diuji di `public-catalog`) | P › "shows the stored room …" (halaman kamar publik menampilkan harga baru) |
+| R3.6 | catatan | Simpan terakhir yang berlaku; kriteria itu sendiri menyatakan spec ini tidak memeriksa perubahan bersamaan. |
+| R3.7 | lulus | P › "shows the stored room …"; P › "labels a simulated room at the top and keeps its sources after a save (R3.7, R4.8, R5.7)"; `web/tests/room-action-schemas.test.ts` › "updateRoomActionSchema (R3.7, R4.8, K1)" |
+| R4.1 | lulus | P › "saves each of the three statuses with its time, and the same status again with a new time (R4.1 to R4.3, R4.7)" |
+| R4.2 | lulus | P › test yang sama |
+| R4.3 | lulus | P › test yang sama; E `rooms-status-source.test.ts` › "renews the time for the same status (R4.3)" |
+| R4.4 | lulus | P › "shows the stored room …" (sumber status sebagai teks, tanpa kolom sumber di form) |
+| R4.5 | lulus | `web/tests/room-format.test.ts` › "status labels (…)"; P › "lists every room by code …" |
+| R4.6 | lulus | P › "shows the failure and the stored status when saving fails (R4.6)" |
+| R4.7 | lulus | P › "saves each of the three statuses …"; E `rooms-status-source.test.ts` › "setRoomStatus and the status source (R4.7, R4.8, K2)" |
+| R4.8 | lulus | P › "keeps the sources of a simulated room when its status changes (R4.8)"; P › "labels a simulated room at the top …"; E `room-actions.test.ts` › "keeps both sources of a simulated room (R4.8)" |
+| R5.1 | lulus | P › "refuses to verify a room without a price, then verifies it and puts it back to draft (R5.1 to R5.6)" |
+| R5.2 | lulus | P › test yang sama |
+| R5.3 | lulus sebagian (daftar katalog `/` diuji di `public-catalog`) | P › test yang sama (`/kamar/{code}` menjawab 200) |
+| R5.4 | lulus sebagian (daftar katalog `/` diuji di `public-catalog`) | P › test yang sama (`/kamar/{code}` tidak ditemukan) |
+| R5.5 | lulus | P › test yang sama |
+| R5.6 | lulus | P › test yang sama |
+| R5.7 | lulus | P › "labels a simulated room at the top …" |
+| R6.1 | lulus | P › "takes a room out after a confirmation, and keeps it when the confirmation is cancelled (R6.1 to R6.3)" |
+| R6.2 | lulus sebagian (daftar katalog `/` diuji di `public-catalog`) | P › test yang sama (dokumen tetap ada, `/kamar/{code}` hilang) |
+| R6.3 | lulus | P › test yang sama |
+| R6.4 | lulus | P › "makes an inactive room active as unconfirmed with a new time on the screen, keeping its verification (R6.4 to R6.6)"; E `rooms-status-source.test.ts` › "reactivateRoom (R6.4 to R6.7, KP3)" |
+| R6.5 | lulus | E `rooms-status-source.test.ts` › "changes nothing at all for a room that is already active (R6.5, KP3)" |
+| R6.6 | lulus | P › "makes an inactive room active …"; E `rooms-status-source.test.ts` › "keeps the verification: …(R6.6)" |
+| R6.7 | lulus | E `room-actions.test.ts` › "answers NOT_FOUND for an unknown code without a new document (R6.7)" |
+| R6.8 | lulus | `web/tests/rooms-repository-guard.test.ts` › "the room repository cannot delete a room or change its code (6.15)"; `web/tests/room-action-schemas.test.ts` › "refuses %s in the change" (`code`) |
+| R7.1 | lulus | F › "sends the test photo as an upright JPEG of at most 1600 px without GPS, …(R7.1, R7.2, R7.6, R7.8)" |
+| R7.2 | lulus | F › test yang sama (foto uji di atas 5 MB dengan Orientation 6 dan GPS buatan); `web/tests/photo-resize.test.ts` › "resizedSize" |
+| R7.3 | lulus | F › "sends the test photo …" (`accept` tanpa `capture`); F › "sends nothing for a file the browser cannot read, and names the formats (R7.3)". Konversi HEIC di iPhone **[belum terverifikasi]**. |
+| R7.4 | lulus | F › "shows the server's own message for a file above 5 MB (413) and for a GIF (415) (R7.4)" |
+| R7.5 | lulus | F › "on a 503 says the photo may be stored, and the reload button shows the photo that was (R7.5, T53)" |
+| R7.6 | lulus | F › "sends the test photo …" (penanda `window` tetap ada) |
+| R7.7 | lulus | F › "turns the form off at 8 photos and says why (R7.7)" |
+| R7.8 | lulus | F › "sends the test photo …" (berkas yang dikirim bukan berkas asli) |
+| R7.9 | lulus | F › "sends the test photo …" (pengingat tetap sebagai `note`) |
+| R7.10 | lulus | `web/tests/room-format.test.ts` › "photoAltText (R7.10)"; F › "saves the alternative text of a photo, and an emptied text as none (R8.7)" |
+| R8.1 | lulus | F › "deletes a photo only after a confirmation; …(R8.1, R8.6; KP5)"; E `photo-actions.test.ts` › "deletePhotoAction (R8.1 to R8.3, K4)" |
+| R8.2 | lulus | E `photo-actions.test.ts` › "deletePhotoAction (R8.1 to R8.3, K4)" |
+| R8.3 | lulus | E `photo-actions.test.ts` › "succeeds again for a photo already deleted, without touching objects (R8.3)" |
+| R8.4 | lulus | F › "refuses a stale order with a reload button, and keeps the stored photos when an action fails (R8.4, R8.9)"; E `photo-actions.test.ts` › "reorderPhotosAction (R8.4 to R8.6)" |
+| R8.5 | lulus | F › "moves a photo up and down with buttons, and the cover and preview image follow (R8.4 to R8.6, R8.8)" |
+| R8.6 | lulus sebagian (sampul di daftar katalog `/` diuji di `public-catalog`) | F › "moves a photo up and down …"; F › "deletes a photo only after a confirmation; …" (sampul halaman kamar dan `og:image`) |
+| R8.7 | lulus | F › "saves the alternative text of a photo, and an emptied text as none (R8.7)"; E `photo-actions.test.ts` › "setPhotoAltTextAction (R8.7)" |
+| R8.8 | lulus | F › "moves a photo up and down …" (halaman publik berubah tanpa menunggu); `web/tests/panel-actions-guard.test.ts` › "every panel action except signOut revalidates through lib/server/revalidate.ts (9.7, 17.1, T39)" |
+| R8.9 | lulus | E `photo-actions.test.ts` › "fails with SERVICE_UNAVAILABLE when Firestore is out of reach, and the photo stays (R8.9)"; F › "refuses a stale order with a reload button, …" (koneksi putus, daftar tetap) |
+| R9.1 | lulus | `web/tests/panel-pages-guard.test.ts` › "every panel page uses AdminGate (8.5, 8.9)"; P › "shows the stored room …" (`Cache-Control: no-store`) |
+| R9.2 | lulus | `web/tests/panel-actions-guard.test.ts` › "every panel export is made by adminAction() (9.1, 9.11)"; E `panel-actions.test.ts` › "the guard finds the panel actions (9.12)" |
+| R9.3 | lulus | `web/tests/panel-actions-guard.test.ts` › "only signOut redirects from its handler (9.11, 9.18, T28)" |
+| R9.4 | catatan | Tidak ada test khusus. Skema aksi berupa `strictObject`, dan form tidak punya kolom penghuni, kontak, pembayaran, atau catatan pribadi. |
+| R9.5 | catatan | Izin foto tanggung jawab pengelola yang mengunggah; layar menampilkan pengingat tetap (R7.9). |
+| R10.1 | lulus | Test P dan F berjalan di 360 px, dan setiap layar diperiksa dengan `expectPhoneReady` di `web/e2e/panel-helpers.ts` (tanpa gulir mendatar, target sentuh paling kecil 44 px). |
+| R10.2 | lulus | Memuat, berhasil, dan gagal: R1.6, R1.7, R2.9, R2.10, R3.4, R4.6, R7.4, R7.5, R8.9 di atas. |
+| R10.3 | lulus | P › "adds and changes a room while kost-ml answers and while it is down, and never calls it (R10.3)" |
+| R10.4 | lulus sebagian (test alur utama lengkap ditulis di `public-catalog` task 13) | Bagian spec ini: tambah kamar, ubah status, verifikasi, dan unggah foto di P dan F. |
+| R10.5 | lulus | Kode kamar test `E2E-RM-…` dan kamar simulasi berlabel; P › "starts with every field empty, no source field, and no price example …" (tanpa "600"). |
+| R11.1 | lulus | `web/tests/facilities.test.ts` › "the standard facility list [asumsi] (R11.1)"; P › "saves a draft room, …" |
+| R11.2 | lulus | P › "starts with every field empty, …" |
+| R11.3 | lulus | E `rooms-facilities.test.ts` › "a new document (R11.3)"; `web/tests/room-schema.test.ts` › "requires the list of other facilities, which may be empty (room-management R11.3)" |
+| R11.4 | lulus | `web/tests/facilities.test.ts` › "toPublicFacilities (R11.4, KP6)" |
+| R11.5 | catatan | Perubahan bentuk dokumen dicatat di `design.md` spec ini dan spec `project-foundation` (task 1 dan 2). |
+| R11.6 | lulus | E `migrate-facilities.test.ts` › "migrate-facilities against the Firestore emulator"; `web/tests/facility-migration.test.ts` › "planFacilityMigration" |
+| R11.7 | belum diuji | **[nyata]**: dijalankan ke proyek sungguhan hanya di spec `gcp-deployment`, dengan persetujuan pemilik repo (berkas bukti spec 1, daftar `gcp-deployment`). |
+| R11.8 | lulus | E `rooms-facilities.test.ts` › "a document from before the change (R11.8, K9)"; P › "explains a document with the old facilities, …" |
+| R11.9 | lulus | E `rooms-facilities.test.ts` › "refuses AC as another facility and writes nothing (R11.9)"; `web/tests/room-schema.test.ts` › "rejects %j as another facility (R11.9, K11)" |

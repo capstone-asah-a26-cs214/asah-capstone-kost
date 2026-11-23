@@ -139,7 +139,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Menunggu: task 8 dan 13.
   - _Requirements: R8.1 sampai R8.9_
 
-- [ ] **15. Berkas bukti spec 1 dan pemeriksaan akhir**
+- [x] **15. Berkas bukti spec 1 dan pemeriksaan akhir**
+  - Selesai 23 November 2026. Baris 6.24, 11.18, 11.19, dan 11.20 memakai status `dikerjakan spec lain (…; dibuktikan di spec itu, task …)` seperti baris `admin-auth`, karena penjaga bukti mewajibkan status itu untuk kriteria **[layar]**. Tabel bukti per kriteria ada di `docs/testing/room-management.md`, bagian "Task 15".
   - `docs/testing/project-foundation-bukti.md`: baris 6.24, 11.18, 11.19, dan 11.20 menunjuk test spec ini; baris 21.8 tetap menunggu `public-catalog` task 13. `web/tests/evidence-map.test.ts` harus lulus.
   - `docs/testing/room-management.md`: tabel setiap kriteria dengan test atau catatannya. R11.7 dicatat sebagai **[nyata]** di `gcp-deployment`.
   - Bukti tambahan: `web/e2e/rooms-panel.spec.ts` dengan `kost-ml` mati (pola `ml-down.spec.ts`) tetap bisa menambah dan mengubah kamar.

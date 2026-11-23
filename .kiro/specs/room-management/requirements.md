@@ -17,7 +17,7 @@
 > - **(Jawaban n)**: kriteria ini mengikuti jawaban pemilik repo nomor n di akhir berkas; **(Jawaban lanjutan)** menunjuk jawaban atas pertanyaan sesudahnya, di bagian yang sama.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
 >
-> **Hasil uji:** belum ada.
+> **Hasil uji:** bukti per kriteria ada di `docs/testing/room-management.md`, bagian "Task 15" (23 November 2026). Kriteria yang menyentuh daftar katalog `/` dan alur utama 10.4 lulus sebagian sampai `public-catalog` selesai; 11.7 **[nyata]** menunggu `gcp-deployment`.
 
 ## Cakupan
 

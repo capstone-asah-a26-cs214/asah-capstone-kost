@@ -13,7 +13,7 @@
 >
 > **Yang diperiksa (22 November 2026):** kode di `web` pada commit `1ceba7f`, terutama `lib/server/rooms.ts`, `lib/schemas/room.ts`, `lib/schemas/photo.ts`, `lib/server/photo-store.ts`, `lib/server/storage.ts`, `lib/server/revalidate.ts`, `lib/server/admin-action.ts`, `components/panel/admin-gate.tsx`, `scripts/seed-sample-room.ts`, `tests/rooms-repository-guard.test.ts`; `docs/api-contract.md` 3.1; `data/simulated/sample-room.json`.
 >
-> **Hasil uji:** belum ada. Bagian "Testing Strategy" adalah rencana.
+> **Hasil uji:** task 1 sampai 15 selesai, 23 November 2026. Hasil dan bukti per kriteria ada di `docs/testing/room-management.md`, bagian "Task 15". Bagian "Testing Strategy" tetap rencananya.
 
 ## Overview
 
