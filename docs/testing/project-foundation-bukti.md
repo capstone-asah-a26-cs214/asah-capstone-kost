@@ -191,7 +191,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 10.6 | lulus | `web/tests/emulator/create-admin.test.ts` › "changes nothing when the answer is not 'ya' (10.6)"; `web/tests/emulator/create-admin.test.ts` › "stops before asking for confirmation when the email is not valid, without repeating it (10.6)" |
 | 10.7 | lulus | `web/tests/emulator/create-admin.test.ts` › "refuses the emulator with a project that is not demo- (10.7)" |
 | 10.8 | lulus | `web/tests/cross-service.test.ts` › "recognises the calls, as the create-admin script shows"; `web/tests/cross-service.test.ts` › "finds none in the application" |
-| 10.9 | belum diuji | Spec 12: butuh proyek sungguhan dan persetujuan pemilik repo |
+| 10.9 | lulus | `docs/testing/deploy-pratinjau.md` › bagian "Langkah 6 — `create-admin` ke proyek sungguhan (23 November 2026)"; laporan pemilik repo: email tiba, kata sandi diatur, masuk dari HP berhasil |
 | 10.10 | lulus | `web/tests/emulator/create-admin.test.ts` › "sends the email again to an existing account that has no password yet (10.10)"; `web/tests/emulator/create-admin.test.ts` › "stops with a message when Authentication cannot be reached after 'ya' (10.10)" |
 | 10.11 | dikerjakan spec lain (`admin-auth`; dibuktikan di spec itu, task 6) | `web/e2e/sign-in.spec.ts` › "forgetting the password (R3)"; `web/e2e/sign-in.spec.ts` › "gives the same message for a registered and an unknown email, and the emulator holds a code for the registered one only (R3.2, R3.6, R3.7)" |
 | 10.12 | lulus | `web/tests/key-file-guard.test.ts` › "names the variable without its value when it is set (10.12)"; `web/tests/key-file-guard.test.ts` › "gives nothing when the variable is empty or not set (10.12)"; `web/tests/emulator/create-admin.test.ts` › "refuses a real project while GOOGLE_APPLICATION_CREDENTIALS is set, without printing its value (10.12)"; `web/tests/emulator/create-admin.test.ts` › "still writes to the emulator while GOOGLE_APPLICATION_CREDENTIALS is set (10.12)"; `web/tests/emulator/seed-sample-room.test.ts` › "refuses a real project while GOOGLE_APPLICATION_CREDENTIALS is set, without printing its value (10.12)"; `web/tests/emulator/seed-sample-room.test.ts` › "still writes to the emulators while GOOGLE_APPLICATION_CREDENTIALS is set (10.12)" |
@@ -410,9 +410,9 @@ Semua dibuktikan task 23 pada 19 November 2026, di proyek sungguhan dengan perse
 
 | Status | Jumlah kriteria |
 | --- | --- |
-| lulus | 233 |
-| lulus sebagian | 14 |
-| belum diuji | 13 |
+| lulus | 235 |
+| lulus sebagian | 13 |
+| belum diuji | 12 |
 | dikerjakan spec lain | 19 |
 | Jumlah | 279 |
 
@@ -422,7 +422,7 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 
 ### `gcp-deployment` (spec 12)
 
-- Semua kriteria **[nyata]** yang belum dibuktikan: 4.7, 5.8, 8.14, 8.15, 10.9, 11.21, 14.13, 14.14, 17.6, 19.8, 20.8; bersama spec 11: 14.15 dan 14.17 (`tasks.md`, "Kriteria yang tidak dikerjakan spec ini").
+- Semua kriteria **[nyata]** yang belum dibuktikan: 4.7, 5.8, 8.14, 8.15, 11.21, 14.13, 14.14, 17.6, 19.8, 20.8; bersama spec 11: 14.15 dan 14.17 (`tasks.md`, "Kriteria yang tidak dikerjakan spec ini").
 - Bagian container dari 20.1, 20.2, 20.4, dan 20.5 untuk `kost-ml`, serta 20.6 dan 20.7 (`requirements.md` Requirement 20).
 - `K_SERVICE` terisi di Cloud Run diperiksa langsung (3.7, 22.6).
 - Isi image sungguhan kedua layanan tanpa kunci, token, atau rujukan Secret Manager (2.8, 2.9; task 57).
@@ -434,7 +434,7 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 - Periksa ulang penguraian multipart di Node.js 24.16.0 milik image (`design.md` Risks, "Penguraian multipart bergantung pada versi Node.js").
 - Perilaku lapisan depan Cloud Run terhadap body besar, dan 413 dengan `Connection: close` di browser HP (11.21; catatan uji, "Lingkungan kerja").
 - Kebijakan kedaluwarsa otomatis untuk `chatVisitorQuotas` (`requirements.md`, "Belum bisa diuji di emulator").
-- Izin untuk `create-admin` di proyek sungguhan: hak membuat pengguna dan memasang claim, dan Identity Toolkit API aktif (catatan uji, task 33).
+- Izin untuk `create-admin` di proyek sungguhan: hak membuat pengguna dan memasang claim, dan Identity Toolkit API aktif (catatan uji, task 33). Terjawab untuk ADC pemilik proyek di deploy pratinjau, langkah 6.
 - Sebelum perintah apa pun ke proyek sungguhan, pastikan `GOOGLE_APPLICATION_CREDENTIALS` kosong, dan berhenti bila terisi (`design.md` Risks, "Berkas kunci lewat `GOOGLE_APPLICATION_CREDENTIALS`"; `docs/setup-gcp.md`, "Pemeriksaan awal").
 - Sebelum perintah apa pun ke proyek sungguhan, pastikan `gcloud config list` menunjukkan proyek `kost-umik-susi` dan akun pemilik proyek, dan berhenti bila salah satunya berbeda (`docs/setup-gcp.md`, "Pemeriksaan awal"; pemilik repo, 22 November 2026).
 - `create-admin` dan `seed-sample-room` menolak proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS` terisi; dikerjakan task 62 (10.12). Pemeriksaan kosong sebelum perintah ke proyek sungguhan di atas tetap berlaku.
@@ -442,6 +442,13 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 - Ubah template email atur ulang kata sandi di konsol Firebase ke bahasa Indonesia sebelum lupa kata sandi dibuktikan di proyek sungguhan (`admin-auth` 3.8, jawaban pemilik repo 22 November 2026).
 - Jalankan `npm run migrate-facilities` ke proyek sungguhan sesudah image `kost-web` dengan fasilitas baku di-deploy dan sebelum panel kamar dipakai, dengan persetujuan pemilik repo untuk perintah itu. Satu-satunya dokumen yang terdampak saat ini adalah `rooms/CONTOH-01` (`room-management` 11.7; design spec itu, "Rencana migrasi").
 - **[nyata]** Unggah satu foto asli dari kamera HP (bukan berkas buatan test) lewat panel di Cloud Run, lalu periksa ketiga objeknya di bucket: diperkecil, tegak, dan tanpa GPS (`room-management` task 13; permintaan pemilik repo, 23 November 2026). Di emulator hal ini sudah diuji dengan foto JPEG buatan yang memuat EXIF orientasi dan GPS buatan. Foto asli yang memuat lokasi tidak pernah di-commit atau disimpan di repo.
+- Sisa deploy pratinjau yang dihentikan pemilik repo pada 23 November 2026 (`docs/deploy-pratinjau.md`; status akhir di `docs/testing/deploy-pratinjau.md`):
+  - langkah 7, `migrate-facilities`;
+  - 8a.2, keluar;
+  - 8a.3, lupa kata sandi (`admin-auth` 3.8);
+  - 8b sampai 8f.
+
+  Bila dijalankan nanti, langkahnya mengikuti `docs/deploy-pratinjau.md`.
 - Sisa **[belum terverifikasi]** di `design.md` "Risks and Open Verification" dan `docs/setup-gcp.md`.
 
 ### `model-service-chatbot` (spec 11)

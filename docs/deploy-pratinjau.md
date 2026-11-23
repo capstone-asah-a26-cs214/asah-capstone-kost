@@ -5,6 +5,8 @@
 > **Kegunaan:** mencoba panel pengelola dan halaman kamar di HP lewat Cloud Run sebelum `public-catalog`. Ini deploy pratinjau di luar spec `gcp-deployment`, atas permintaan pemilik repo, 23 November 2026.
 >
 > **Status:** disetujui pemilik repo, 23 November 2026 ("setuju rencana"), dengan tambahan yang sudah dimasukkan ke berkas ini: 2h, laporan Console di langkah 4, aturan berhenti di langkah 3, 8f dipertahankan, dan bagian "Risiko". Tahap 2 berjalan bertahap. Langkah 1 dan 2 dikerjakan lebih dulu. Langkah 5 baru dimulai setelah pemilik repo melaporkan binding di langkah 3 sudah dijalankan. Hasilnya dicatat di `docs/testing/deploy-pratinjau.md`, hanya dengan bukti dari eksekusi nyata.
+>
+> **Dihentikan** pemilik repo, 23 November 2026, sesudah langkah 6 dan 8a.1. Status akhirnya ada di `docs/testing/deploy-pratinjau.md`.
 
 ## Aturan tahap 2
 

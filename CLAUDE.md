@@ -422,5 +422,8 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
   memberi izin IAM di luar service account `kost-web` dan `kost-ml`. Binding
   IAM tingkat proyek untuk `kost-web` dijalankan pemilik repo sendiri, karena
   aturan deny tidak punya pengecualian. Rinciannya ada di `docs/keputusan.md`.
+- Sampai semua alur wajib selesai dan spec `gcp-deployment` dimulai, tidak
+  ada perintah ke proyek Google Cloud sungguhan, kecuali pemilik repo
+  memintanya secara khusus. (Atas izin pemilik repo, 23 November 2026.)
 - Jangan mengklaim sebuah fitur selesai jika indikatornya di
   `docs/project-plan.md` belum terpenuhi. Laporkan status sebenarnya.

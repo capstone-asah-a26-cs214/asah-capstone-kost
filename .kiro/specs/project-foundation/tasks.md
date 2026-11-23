@@ -917,8 +917,10 @@ Kriteria **[nyata]** yang tidak dibuktikan task 23. Dicatat "belum diuji" di tas
 
 | Kriteria | Dibuktikan di |
 | --- | --- |
-| 4.7, 5.8, 8.14, 8.15, 10.9, 11.21, 14.13, 14.14, 17.6, 19.8, 20.8 | Spec 12 |
+| 4.7, 5.8, 8.14, 8.15, 11.21, 14.13, 14.14, 17.6, 19.8, 20.8 | Spec 12 |
 | 14.15, 14.17 | Spec 11 dan 12 |
+
+10.9 dibuktikan di deploy pratinjau, 23 November 2026 (`docs/testing/deploy-pratinjau.md`).
 
 ## Yang saya putuskan saat menyusun task
 

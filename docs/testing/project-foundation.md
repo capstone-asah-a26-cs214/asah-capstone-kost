@@ -5128,7 +5128,9 @@ Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.
 - Ditinjau nanti (dari STATUS): ESLint 10; `npm audit` dev (runtime 0);
   susunan kata pratinjau task 23; peringatan pendengar
   `@google-cloud/storage`; kirim atau tidaknya draf laporan Storage; durasi
-  `create-admin` dan `seed-sample-room`.
+  `create-admin` dan `seed-sample-room`; perbarui Node.js di PC ke 24.16.0,
+  sama dengan image (crash libuv 0xC0000409 saat `create-admin` keluar di
+  deploy pratinjau; pemilik repo, 23 November 2026).
 
 ### Dipindah dari `docs/STATUS.md`, 22 November 2026
 

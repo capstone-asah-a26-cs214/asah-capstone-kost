@@ -169,7 +169,28 @@ Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, li
 
 Kode 0xC0000409 sama dengan crash worker task 42, yang tidak diselidiki. Kali ini crash tidak diselidiki dan kode tidak diubah. Ini dilaporkan ke pemilik repo.
 
-**Belum terbukti:** email tiba, kata sandi diatur, lalu masuk di `/pengelola/masuk` (`project-foundation` 10.9). Bagian ini menunggu laporan pemilik repo.
+**Laporan pemilik repo (langkah 6 dan 8a.1, 23 November 2026):**
+
+- email atur kata sandi tiba di HP;
+- kata sandi diatur lewat tautan di email itu;
+- masuk di `/pengelola/masuk` dari HP berhasil, dan halaman panel tampil.
+
+Kata sandi tidak pernah diketik di percakapan. Tidak ada berkas kunci di seluruh langkah ini. Hasilnya, `project-foundation` 10.9 lulus.
+
+Panel hanya tampil sesudah server membuat cookie sesi dan memeriksanya dengan pemeriksaan pencabutan (`createSessionCookie` dan `verifySessionCookie(..., true)`, `web/lib/server/auth.ts`). Jadi kedua panggilan itu berjalan dengan service account `kost-web` dan `roles/firebaseauth.admin`, tanpa error izin lain. Kesimpulan ini diturunkan dari kode dan laporan pemilik repo, bukan dari log.
+
+## Status akhir (23 November 2026)
+
+Pemilik repo menghentikan deploy pratinjau sesudah langkah 6 dan 8a.1. Sesudah itu tidak ada perintah lagi ke proyek sungguhan.
+
+- **Selesai:** langkah 1 sampai 6, dan 8a.1.
+- **Belum dijalankan:** langkah 7 (`migrate-facilities`), 8a.2 (keluar), 8a.3 (lupa kata sandi), dan 8b sampai 8f. Semuanya dipindah ke daftar bawaan `gcp-deployment` di `docs/testing/project-foundation-bukti.md`. Bila dijalankan nanti, langkahnya mengikuti `docs/deploy-pratinjau.md`.
+- **Layanan:**
+  - revisi `kost-web-00002-wql` tetap melayani 100 persen trafik;
+  - `kost-web-00001-kl2` tetap ada, tanpa trafik.
+- **CONTOH-01** masih memakai bentuk fasilitas lama. Halamannya terbaca benar (K9, 5d-6), tetapi kamar itu belum bisa diubah lewat form sampai migrasi dijalankan (K15).
+- **UJI-01** tidak dibuat. Tidak ada foto yang diunggah.
+- **Crash libuv** saat proses Node keluar (langkah 6) hanya dicatat. Tindak lanjutnya, memperbarui Node.js di PC ke 24.16.0 agar sama dengan image, ada di "Ditinjau nanti" (`docs/testing/project-foundation.md`, "Lingkungan kerja").
 
 ## Langkah 4 — Console (laporan pemilik repo, 23 November 2026)
 
