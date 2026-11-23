@@ -9,17 +9,17 @@ import "./globals.css";
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <html lang="id">
-      <body className="min-h-screen bg-white font-sans text-neutral-900 antialiased">
+      <body className="min-h-screen bg-page font-sans text-ink antialiased">
         <title>Terjadi gangguan | Kost Umik Susi</title>
-        <main className="mx-auto max-w-md px-4 py-8">
-          <h1 className="text-xl font-semibold">Halaman sedang tidak bisa dimuat.</h1>
-          <p className="mt-2 text-sm text-neutral-600">Coba lagi beberapa saat lagi.</p>
+        <main className="mx-auto max-w-[480px] px-5 py-8">
+          <h1 className="text-[26px] leading-tight font-extrabold">Halaman sedang tidak bisa dimuat.</h1>
+          <p className="mt-2 text-sm text-ink-2">Coba lagi beberapa saat lagi.</p>
           <div className="mt-4 flex gap-4 text-sm font-medium">
-            <button type="button" onClick={() => retry()} className="underline">
+            <button type="button" onClick={() => retry()} className="inline-flex min-h-11 items-center text-accent underline hover:text-accent-hover">
               Coba lagi
             </button>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the router may be broken here */}
-            <a href="/" className="underline">
+            <a href="/" className="inline-flex min-h-11 items-center text-accent underline hover:text-accent-hover">
               Kembali ke katalog
             </a>
           </div>

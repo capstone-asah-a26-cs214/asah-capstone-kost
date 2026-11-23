@@ -61,7 +61,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Menunggu: task 1.
   - _Requirements: R4.3, R4.5_
 
-- [ ] **4a. Token tampilan, huruf, dan ikon** **[mandiri]**
+- [x] **4a. Token tampilan, huruf, dan ikon** **[mandiri]**
   - Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama.
   - Lebih dulu, periksa lisensi Plus Jakarta Sans dan nama keluarga huruf hasil `next/font` **[belum terverifikasi]**, lalu catat sumber dan tanggalnya di `docs/testing/public-catalog.md`. Bila `npm run build` gagal mengunduh huruf, berhenti dan laporkan.
   - `web/app/globals.css`: blok `@theme` dengan semua token di tabel "Token warna" `docs/tampilan.md`, dan `--font-sans` dari variabel huruf.

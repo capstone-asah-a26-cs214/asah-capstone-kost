@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { getConfig } from "@/lib/server/config";
@@ -12,6 +13,17 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   return siteMetadata(getConfig().publicBaseUrl);
 }
+
+// Plus Jakarta Sans (SIL Open Font License 1.1), weights 400 to 800 from the
+// variable file (docs/tampilan.md, "Huruf"). next/font downloads it during
+// `npm run build` and serves it from /_next/static/media, so the browser asks
+// nothing of Google (public-catalog R7.10). No new package: next/font is part
+// of next.
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-plus-jakarta-sans",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -30,8 +42,8 @@ async function RequestTime() {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id">
-      <body className="min-h-screen bg-white font-sans text-neutral-900 antialiased">
+    <html lang="id" className={plusJakartaSans.variable}>
+      <body className="min-h-screen bg-page font-sans text-ink antialiased">
         {children}
         <Suspense>
           <RequestTime />

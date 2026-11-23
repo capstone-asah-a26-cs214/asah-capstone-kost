@@ -359,7 +359,7 @@ Berkas `web/e2e/catalog.spec.ts`, `web/e2e/room-detail.spec.ts`, dan `web/e2e/ma
 - `web/e2e/fonts.spec.ts` (R7.10), di `/`, `/kamar/{code}`, `/pengelola/masuk`, dan `/pengelola/kamar`:
   - tidak ada request ke `fonts.googleapis.com` atau `fonts.gstatic.com`;
   - minimal satu berkas huruf dimuat dari `/_next/static/media/`;
-  - `font-family` di `body` memuat nama keluarga hasil `next/font` untuk Plus Jakarta Sans **[belum terverifikasi]**.
+  - `font-family` di `body` memuat nama keluarga hasil `next/font`, "Plus Jakarta Sans" (diperiksa di task 4a).
 
 **Alur utama `web/e2e/main-flow.spec.ts`** (360 px; R8.1, R8.2; `project-foundation` 21.8):
 
@@ -402,7 +402,7 @@ C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 | C13 | Teks katalog | Pengantar: "Lihat foto, harga, fasilitas, dan status setiap kamar, lalu tanyakan langsung ke pengelola." Kotak simulasi: "Sebagian kamar di halaman ini memakai data simulasi untuk uji coba, bukan data usaha. Kamar itu diberi label Simulasi." Keterangan urutan: "Kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi." Catatan kaki: "Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang." Kartu "Bagikan katalog" menumpuk bila tidak muat dalam 360 px. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
 | C14 | Kepala katalog | Ikon rumah di kotak `accent`, `KOST_NAME`, `KOST_CITY` = "Surabaya" (konstanta baru di `lib/server/site.ts`, bukan konfigurasi, karena kota bukan alamat), dan tautan "Tanya" bergaris ke `#tanya-pengelola`. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
 | C15 | Kolom dan tema | Kolom isi paling lebar 480 px di tengah layar, margin samping 20 px; satu tema terang tanpa mode gelap. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
-| C16 | Warna di luar mockup | `control-line` #8C8475 untuk batas komponen (menggantikan #CFC8BB), `placeholder-ink` #5B5446 untuk label dan ikon foto pengganti (menggantikan #6E6658), dan `inactive-bg` #EEEBE5 untuk bagian "Tidak aktif" panel. #8C8475 dan #5B5446 diusulkan pemilik repo, 23 November 2026; #EEEBE5 dipilih di sini. Menunggu persetujuan. |
+| C16 | Warna di luar mockup | `control-line` #8C8475 untuk batas komponen (menggantikan #CFC8BB), `placeholder-ink` #5B5446 untuk label dan ikon foto pengganti (menggantikan #6E6658), dan `inactive-bg` #EEEBE5 untuk bagian "Tidak aktif" panel. #8C8475 dan #5B5446 diusulkan pemilik repo, 23 November 2026; #EEEBE5 dipilih di sini. Disetujui pemilik repo, 23 November 2026. |
 
 ### Perubahan pada `project-foundation`
 
@@ -422,9 +422,9 @@ Arahan tampilan tidak menambah paket: `next/font/google` bagian dari `next` 16.4
 - **Kebijakan pemakaian embed OpenStreetMap** **[belum terverifikasi]**: halaman `export/embed.html` dan kebijakan tile OpenStreetMap Foundation untuk pemakaian kecil tanpa kunci diperiksa saat task. Bila tidak sesuai, pilihan cadangannya hanya tautan peta tanpa pratinjau, dan itu kembali ke pemilik repo.
 - **CSP kelak:** bila `next.config.ts` memasang Content-Security-Policy, `frame-src` dan `img-src data:` harus diizinkan untuk peta dan QR Code.
 - **Ukuran QR Code** untuk URL Cloud Run yang panjang: 192 px **[belum terverifikasi]** terbaca kamera HP dari layar dan cetakan; diperiksa manusia (R4.8).
-- **`next/font/google` saat build** **[belum terverifikasi]**: berkas huruf diunduh dari Google saat `npm run build`, di PC maupun Cloud Build. Bila build tanpa internet gagal, task 4a berhenti dan dilaporkan. Huruf sistem tidak dipakai diam-diam sebagai pengganti.
-- **Lisensi Plus Jakarta Sans** **[belum terverifikasi]**: diperkirakan SIL Open Font License. Diperiksa dan dicatat di `docs/testing/public-catalog.md` saat task 4a.
-- **Nama keluarga huruf hasil `next/font`** **[belum terverifikasi]**: nama yang dipakai di CSS (misalnya dengan awalan atau akhiran buatan Next.js) diperiksa saat task 4a, sebelum `fonts.spec.ts` ditulis.
+- **`next/font/google` saat build**: berkas huruf diunduh dari Google saat `npm run build`. Di PC terbukti di task 4a (`docs/testing/public-catalog.md`); di Cloud Build tetap **[belum terverifikasi]** sampai spec `gcp-deployment`. Bila build tanpa internet gagal, pekerjaan berhenti dan dilaporkan. Huruf sistem tidak dipakai diam-diam sebagai pengganti.
+- **Lisensi Plus Jakarta Sans**: SIL Open Font License 1.1, diperiksa di task 4a dari `METADATA.pb` dan `OFL.txt` di repo `google/fonts` (`docs/testing/public-catalog.md`).
+- **Nama keluarga huruf hasil `next/font`**: CSS hasil build memakai `font-family: Plus Jakarta Sans` dan cadangan `Plus Jakarta Sans Fallback`, tanpa awalan buatan; diperiksa di task 4a sebelum `fonts.spec.ts` ditulis.
 - **`sendBeacon` saat halaman berpindah** ke aplikasi WhatsApp di HP **[belum terverifikasi]** sampai ke server; sudah terbukti di Chromium desktop (task 42 spec 1), di HP diperiksa saat demo. Bila hilang, hanya hitungan yang berkurang.
 
 ## Jawaban pemilik repo atas design (22 November 2026)

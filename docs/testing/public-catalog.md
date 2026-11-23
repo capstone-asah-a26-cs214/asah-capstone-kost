@@ -107,3 +107,59 @@ Berkas:
   gagal memberi `null` dan komponen kosong, serta isi data URI sama dengan
   SVG. Komponen belum dipakai halaman mana pun; itu task 8 dan 11. Pemindaian
   sungguhan tetap **[nyata]** R4.8.
+
+## Task 4a — Token tampilan, huruf, dan ikon (23 November 2026)
+
+Pemeriksaan awal:
+
+- **Lisensi Plus Jakarta Sans:** SIL Open Font License 1.1. Sumber, diunduh 23
+  November 2026: `https://raw.githubusercontent.com/google/fonts/main/ofl/plusjakartasans/METADATA.pb`
+  (`license: "OFL"`, `name: "Plus Jakarta Sans"`, `designer: "Tokotype"`) dan
+  `OFL.txt` di folder yang sama ("Copyright 2020 The Plus Jakarta Sans Project
+  Authors (https://github.com/tokotype/PlusJakartaSans)"; "licensed under the
+  SIL Open Font License, Version 1.1").
+- **Data huruf di `next` 16.4.6** (`dist/compiled/@next/font/dist/google/font-data.json`):
+  berat 200 sampai 800 dan `variable`, sumbu `wght` 200–800, subset `latin`
+  tersedia. Berat 400–800 tercakup berkas variabel.
+- **Unduhan saat build di PC:** `npm run build` lulus (log
+  `113-pc4a-build-font.log`); empat berkas `.woff2` di `.next/static/media/`,
+  satu bertanda preload (`.p.`).
+- **Nama keluarga di CSS hasil build:** `@font-face{font-family:Plus Jakarta Sans`
+  dan `Plus Jakarta Sans Fallback`, tanpa awalan buatan. Nama ini yang
+  diperiksa `fonts.spec.ts`. Build di Cloud Build tetap **[belum
+  terverifikasi]** sampai `gcp-deployment`.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 4a-1 | `npx vitest run tests/design-tokens.test.ts tests/no-emoji.test.ts tests/status-pill.test.ts` | Lulus | 38 test kontras dan token, lalu 55 test emoji dan `StatusPill`, lulus. | Lulus |
+| 4a-2 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0. | Lulus |
+| 4a-3 | `npm run test:all` (run pertama) | Lulus | Unit: 57 berkas, 978 test lulus. Emulator: 37 berkas, 634 test lulus. | Lulus |
+| 4a-4 | `npm run test:e2e` (run pertama) | Lulus | **Gagal:** 18 gagal, 107 lulus. 13 test `rooms-panel.spec.ts` dan `rooms-photos.spec.ts` gagal di `expectFitsPhoneWidth` ("page width at 360 px", diterima 405), dan 5 test unggah foto habis waktu (60 detik). Penyebab: kolom berkas bawaan browser di `photo-manager.tsx` lebih lebar dengan huruf baru dan melebarkan halaman ubah kamar. `fonts.spec.ts` sudah lulus. | Gagal, diperbaiki |
+| 4a-5 | Perbaikan: kolom berkas diberi `w-full max-w-full min-w-0`; `npm run build`, lalu `playwright test e2e/rooms-panel.spec.ts e2e/rooms-photos.spec.ts` lewat emulator | Lulus | 35 test lulus. | Lulus |
+| 4a-6 | Percobaan negatif: `placeholder-ink` menjadi #6E6658 (nilai mockup lama, 3,96:1) di `docs/tampilan.md` dan `web/app/globals.css` | Gagal | 3 test gagal: "keep the values set by the owner (C16)", "placeholder-ink on placeholder-a (teks) meets its minimum, and the written ratio is the computed one", dan "placeholder-ink on placeholder-b (teks) …". Kedua berkas dikembalikan dari salinan di scratchpad, SHA-256 sama. | Lulus |
+| 4a-7 | `npm run test:all` (run kedua) | Lulus | Unit: 57 berkas, 978 test lulus. Emulator: 37 berkas, 634 test lulus. | Lulus |
+| 4a-8 | `npm run test:e2e` (run kedua, termasuk `npm run build`) | Lulus | 125 test lulus, termasuk 4 test `fonts.spec.ts`. | Lulus |
+
+Berkas:
+
+- `web/app/globals.css`: 27 token `@theme` dari "Token warna", `--font-sans`
+  dari variabel huruf (`@theme inline`), `color-scheme: light` (C15), dan
+  penanda fokus 2 px `accent`.
+- `web/app/layout.tsx`: `Plus_Jakarta_Sans` (`subsets: ["latin"]`,
+  `display: "swap"`, `variable: "--font-plus-jakarta-sans"`) di `<html>`;
+  `body` berlatar `page` dengan teks `ink`.
+- `web/components/ui/icons.tsx` (baru): sepuluh ikon SVG garis, `aria-hidden`,
+  `stroke="currentColor"`.
+- `web/components/ui/status-pill.tsx` (baru): `StatusPill` dengan teks, ikon,
+  dan warna; belum terkonfirmasi memakai lingkaran info dan garis putus.
+- `web/app/error.tsx`, `global-error.tsx`, `not-found.tsx`: token, kolom 480 px,
+  tautan dan tombol setinggi 44 px; teks tetap, termasuk "Kembali ke katalog".
+  `global-error.tsx` mengganti tata letak akar, jadi memakai huruf cadangan
+  sistem.
+- `web/components/rooms/photo-manager.tsx`: kolom berkas tidak lagi melebarkan
+  halaman (4a-4).
+- Test baru: `web/tests/design-tokens.test.ts`, `no-emoji.test.ts`,
+  `status-pill.test.ts`, dan `web/e2e/fonts.spec.ts`.
+- Dokumen: `docs/tampilan.md` (hasil uji dan catatan huruf), dan
+  `.kiro/specs/public-catalog/design.md` (risiko huruf terjawab, C16
+  disetujui).

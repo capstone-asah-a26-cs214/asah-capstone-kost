@@ -115,7 +115,7 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
             >
               <span className="font-medium">Pilih foto</span>
               <span className="text-sm text-neutral-600">JPEG, PNG, atau WebP. Foto diperkecil sebelum diunggah.</span>
-              <input id={fileId} name="file" type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 text-sm" />
+              <input id={fileId} name="file" type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 w-full max-w-full min-w-0 text-sm" />
             </label>
           </div>
           <div>

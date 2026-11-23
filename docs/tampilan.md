@@ -7,7 +7,7 @@
 > - **[turunan]**: rincian yang tidak disebut pemilik repo, ditetapkan supaya arahan bisa dikerjakan dan diuji. Nomornya ada di design spec terkait: C (`public-catalog`), A (`admin-auth`), dan K (`room-management`). Berstatus asumsi sampai dikonfirmasi.
 > - **[belum terverifikasi]**: bergantung pada perilaku pustaka atau layanan yang belum dibuktikan.
 >
-> **Hasil uji:** belum ada. Kontras di berkas ini dihitung dengan rumus WCAG 2.x, belum dibuktikan test. Test-nya dibuat di `public-catalog` task 4a.
+> **Hasil uji:** `web/tests/design-tokens.test.ts` (`public-catalog` task 4a) membuktikan bahwa token di `web/app/globals.css` sama dengan tabel "Token warna", dan bahwa setiap pasangan di "Pasangan warna" memenuhi minimumnya dengan rumus WCAG 2.x, dengan kolom "Kontras hitungan" sama dengan hasil hitungan sampai dua desimal. Hasilnya di `docs/testing/public-catalog.md`.
 
 ## Arah
 
@@ -113,7 +113,7 @@ Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menan
   - teks isi 14–15 px;
   - keterangan 12–13 px.
 - Huruf cadangan saat berkas belum termuat: huruf sans-serif sistem (`display: "swap"`) **[turunan]**.
-- **[belum terverifikasi]**: `next/font/google` butuh internet saat build, di PC maupun Cloud Build. Lisensi Plus Jakarta Sans (SIL Open Font License) diperiksa di `public-catalog` task 4a.
+- `next/font/google` butuh internet saat build. Di PC terbukti di `public-catalog` task 4a; di Cloud Build **[belum terverifikasi]** sampai spec `gcp-deployment`. Lisensi Plus Jakarta Sans: SIL Open Font License 1.1 (diperiksa di task 4a). Nama keluarga di CSS: "Plus Jakarta Sans".
 
 ## Bentuk
 
