@@ -2,7 +2,7 @@
 
 > **Status:** ditulis 22 November 2026 dari `requirements.md` dan `design.md` di folder ini, yang disetujui pemilik repo pada tanggal yang sama. Daftar task ini juga disetujui pemilik repo pada 22 November 2026, dan implementasi dimulai. Kotak centang tiap task menunjukkan keadaan terakhir.
 >
-> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** task 10 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+> **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** task 10 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
 >
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m" menunjuk kriteria spec 1. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec").
 
@@ -17,7 +17,7 @@ Spec `admin-auth`, `room-management`, dan `public-catalog` saling bergantung, ja
 5. `room-management` task 16 (rapikan tampilan).
 6. `public-catalog` task 5 sampai 13. Task 13, test alur utama `project-foundation` 21.8, adalah task terakhir dari ketiga spec.
 
-Langkah 3 sampai 6 ditambahkan 23 November 2026 dari arahan tampilan (`docs/tampilan.md`) dan menunggu persetujuan pemilik repo.
+Langkah 3 sampai 6 ditambahkan 23 November 2026 dari arahan tampilan (`docs/tampilan.md`) dan disetujui pemilik repo pada tanggal yang sama.
 
 Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]** tidak memakai hasil task spec lain, jadi boleh dikerjakan lebih awal dari urutan di atas, hanya bila pemilik repo memintanya. Task tanpa tanda itu menyebut task spec lain yang ditunggunya. Baris "Menunggu" menyebut semua task yang harus selesai lebih dulu, di spec yang sama maupun di spec lain. Task 1 sampai 9 spec ini **[mandiri]**, karena spec ini dikerjakan pertama. Task 10 menunggu token dari `public-catalog` task 4a.
 
@@ -114,7 +114,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - _Requirements: R6.1 sampai R6.4; R3.8 dan R5.4 (hanya dicatat, **[nyata]**); semua kriteria spec ini untuk tabel bukti_
 
 - [ ] **10. Rapikan tampilan sesuai `docs/tampilan.md`**
-  - Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan pemilik repo.
+  - Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama.
   - Halaman masuk dan form lupa kata sandi (A14):
     - ikon rumah di kotak aksen, judul "Masuk pengelola", dan satu kalimat;
     - kartu putih dengan kolom bergaris `control-line`;

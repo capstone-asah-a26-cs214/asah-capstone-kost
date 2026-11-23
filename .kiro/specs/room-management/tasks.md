@@ -2,7 +2,7 @@
 
 > **Status:** ditulis 22 November 2026 dari `requirements.md` dan `design.md` di folder ini, yang disetujui pemilik repo pada tanggal yang sama. Daftar task ini juga disetujui pemilik repo pada 22 November 2026, dan implementasi dimulai. Kotak centang tiap task menunjukkan keadaan terakhir.
 >
-> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** task 16 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+> **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** task 16 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
 >
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m" menunjuk kriteria spec 1. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec"). **PERUBAHAN BENTUK DOKUMEN**: task yang mengubah bentuk dokumen `rooms/{code}`, hanya di emulator dan test.
 
@@ -17,7 +17,7 @@ Spec `admin-auth`, `room-management`, dan `public-catalog` saling bergantung, ja
 5. `room-management` task 16 (rapikan tampilan).
 6. `public-catalog` task 5 sampai 13. Task 13, test alur utama `project-foundation` 21.8, adalah task terakhir dari ketiga spec.
 
-Langkah 3 sampai 6 ditambahkan 23 November 2026 dari arahan tampilan (`docs/tampilan.md`) dan menunggu persetujuan pemilik repo.
+Langkah 3 sampai 6 ditambahkan 23 November 2026 dari arahan tampilan (`docs/tampilan.md`) dan disetujui pemilik repo pada tanggal yang sama.
 
 Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]** tidak memakai hasil task spec lain, jadi boleh dikerjakan lebih awal dari urutan di atas, hanya bila pemilik repo memintanya. Task tanpa tanda itu menyebut task spec lain yang ditunggunya. Baris "Menunggu" menyebut semua task yang harus selesai lebih dulu, di spec yang sama maupun di spec lain. Di spec ini, task 1 sampai 8 **[mandiri]** (skema, repository, skrip, dan aksi tanpa layar); task 9 sampai 15 menunggu halaman masuk dan kepala panel `admin-auth`; task 16 menunggu `public-catalog` task 4a dan `admin-auth` task 10.
 
@@ -158,19 +158,20 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
 ## D. Tampilan
 
 - [ ] **16. Rapikan tampilan sesuai `docs/tampilan.md`**
-  - Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan pemilik repo.
+  - Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama.
   - `/pengelola/kamar` (`web/components/rooms/room-list.tsx` dan halamannya):
     - judul "Kamar" dengan tautan "Tambah kamar" di kanan;
-    - tiga kotak jumlah "Tersedia", "Belum terkonfirmasi", dan "Terisi" dari `summarizeRooms` atas hasil `listAdminRooms` yang sama, dengan keterangan "Kamar aktif, termasuk draf." (K16, R1.11);
+    - tiga kotak jumlah "Tersedia", "Belum terkonfirmasi", dan "Terisi" dari `summarizeCatalogRooms` atas hasil `listAdminRooms` yang sama, hanya untuk kamar yang tampil di katalog, dengan keterangan "Kamar yang tampil di katalog." dan jumlah draf di bawahnya (K16, R1.11). Perubahan K16 ditetapkan pemilik repo, 23 November 2026;
     - kamar aktif sebagai baris kartu (K17): gambar kecil 56 px, kode, tipe dan harga, `StatusPill`, "Terverifikasi" atau "Draf", "Data simulasi", dan panah;
     - baris draf bergaris putus-putus dengan "Belum tampil di katalog" (R1.12);
     - bagian "Tidak aktif" berlatar `inactive-bg` sesudah kamar aktif, hanya bila ada (K18, R1.1).
   - `status-badge.tsx` diganti `StatusPill` dari `public-catalog` task 4a.
   - Form tambah dan ubah, kontrol status, verifikasi, keaktifan, dan pengelola foto memakai gaya form halaman masuk (K19). Label, teks, dan perilaku tidak berubah.
   - Bukti:
-    - unit test bahwa kotak jumlah memakai `summarizeRooms` untuk kamar aktif termasuk draf dan tanpa kamar tidak aktif, dengan status di luar daftar dihitung belum terkonfirmasi;
+    - unit test `summarizeCatalogRooms`: hanya kamar aktif dan terverifikasi dihitung per status, draf aktif dihitung terpisah, kamar tidak aktif tidak dihitung, dan status di luar daftar dihitung belum terkonfirmasi;
+    - test emulator: `summarizeCatalogRooms(await listAdminRooms())` sama dengan jumlah kamar per status dari `listPublicRooms()` pada data campuran (draf, tidak aktif, ketiga status);
     - `web/e2e/rooms-panel.spec.ts` dan `web/e2e/rooms-photos.spec.ts` lulus. Bila sebuah nama yang dicari test berubah, test diperbarui di commit yang sama dan perubahannya dilaporkan;
-    - tambahan di `web/e2e/rooms-panel.spec.ts`: angka kotak sama dengan dokumen emulator; draf dengan "Belum tampil di katalog"; kamar aktif urut kode lalu bagian "Tidak aktif" urut kode; tanpa bagian "Tidak aktif" bila tidak ada; "Terverifikasi" dan "Draf" tanpa ikon centang; kontrol setinggi minimal 44 px (`MIN_TOUCH_TARGET_PX`); tanpa gulir mendatar di 360 px;
+    - tambahan di `web/e2e/rooms-panel.spec.ts`: angka kotak sama dengan jumlah kamar aktif dan terverifikasi per status di dokumen emulator; teks jumlah draf, termasuk "Tidak ada draf." tanpa draf; draf dengan "Belum tampil di katalog"; kamar aktif urut kode lalu bagian "Tidak aktif" urut kode; tanpa bagian "Tidak aktif" bila tidak ada; "Terverifikasi" dan "Draf" tanpa ikon centang; kontrol setinggi minimal 44 px (`MIN_TOUCH_TARGET_PX`); tanpa gulir mendatar di 360 px;
     - kontras lewat `web/tests/design-tokens.test.ts`, dengan pasangan `inactive-bg` di `docs/tampilan.md`.
   - Menunggu: `public-catalog` task 4a dan `admin-auth` task 10.
   - _Requirements: R1.1, R1.2, R1.4, R1.11, R1.12, R10.1, R10.6, R10.7_

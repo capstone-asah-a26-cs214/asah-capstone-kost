@@ -193,7 +193,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 
 - Kepala gelap: "Pengelola", "Kost Umik Susi", dan tombol "Keluar" bergaris **[turunan A13]**. Tautan "Kamar" tetap ada (`room-management` R1.9).
 - Judul "Kamar" dengan tombol "Tambah kamar" di kanan.
-- Tiga kotak jumlah: Tersedia, Belum terkonfirmasi, Terisi (`room-management` R1.11; **[turunan K16]**).
+- Tiga kotak jumlah: Tersedia, Belum terkonfirmasi, Terisi. Yang dihitung hanya kamar yang tampil di katalog, jadi angkanya sama dengan katalog. Jumlah draf ditulis terpisah di bawah kotak (`room-management` R1.11; **[turunan K16]**).
 - Daftar kamar sebagai baris kartu **[turunan K17]**:
   - gambar kecil 56 px;
   - kode, tipe dan harga;
@@ -213,5 +213,10 @@ Jawaban atas pertanyaan rencana arahan ini:
 2. Label foto pengganti dan ikonnya #5B5446, tanpa pita, dan dibuktikan test minimal 4,5:1 terhadap #DED7CA dan #E6E0D5.
 3. Kriteria non-teks 3:1 untuk batas komponen interaktif, dengan garis komponen #8C8475. Garis kartu dan pemisah dikecualikan.
 4. Task token di `public-catalog` bernomor 4a; nomor lain tetap.
+
+Keputusan berikutnya, juga 23 November 2026:
+
+5. Task `public-catalog` 4a, `admin-auth` 10, dan `room-management` 16 disetujui, beserta kriteria barunya. Rincian C11–C16, A13, A14, dan K17–K19 diterima.
+6. K16 diubah: ketiga kotak jumlah panel hanya menghitung kamar yang tampil di katalog (aktif dan terverifikasi), supaya angkanya sama dengan katalog. Jumlah draf ditulis terpisah di bawah kotak.
 
 Tidak ada paket baru.

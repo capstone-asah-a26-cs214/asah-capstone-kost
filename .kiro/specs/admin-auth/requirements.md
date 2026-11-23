@@ -2,7 +2,7 @@
 
 > **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Design disetujui pada tanggal yang sama; kriteria 1.9 ditambahkan dari jawaban atas design. Tasks ada di `tasks.md`.
 >
-> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** kriteria 1.10, 6.5, dan 6.6 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+> **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** kriteria 1.10, 6.5, dan 6.6 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
 >
 > **Pemilik spec:** Fawwaz (`CLAUDE.md` bagian 3).
 >

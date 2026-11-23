@@ -2,7 +2,7 @@
 
 > **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah kriteria 2.2, 2.3, 3.6, 4.2, 4.4, 6.4 sampai 6.6, 7.1, 7.3, 7.7, 8.7, 9.5, dan 10.4, dan menambah kriteria 1.10, 2.12, 3.7, 4.7, 4.8, 5.7, 7.9, 7.10, serta Requirement 11. Design disetujui pada tanggal yang sama; jawaban atas design mengubah 11.1 dan menambah 11.9 (AC). Tasks ada di `tasks.md`.
 >
-> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** kriteria 1.1 diubah, dan 1.11, 1.12, 10.6, serta 10.7 ditambahkan, dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+> **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** kriteria 1.1 diubah, dan 1.11, 1.12, 10.6, serta 10.7 ditambahkan, dari arahan tampilan pemilik repo (`docs/tampilan.md`).
 >
 > **Pemilik spec:** Fawwaz; data kamar Bondan (`CLAUDE.md` bagian 3).
 >
@@ -80,7 +80,7 @@ Acceptance criteria:
 - **1.8** THE setiap baris SHALL menautkan ke halaman ubah kamar itu, dan halaman SHALL menautkan ke `/pengelola/kamar/baru`.
 - **1.9** THE halaman panel SHALL menyediakan tautan ke daftar kamar pengelola. **[turunan]**
 - **1.10** WHILE `dataSource` sebuah kamar bernilai `simulated`, THE baris kamar itu SHALL menampilkan label "Data simulasi" yang jelas, tidak hanya warna. **[turunan]** (Jawaban lanjutan 2)
-- **1.11** THE halaman SHALL menampilkan tiga kotak jumlah, "Tersedia", "Belum terkonfirmasi", dan "Terisi", yang menghitung kamar aktif, termasuk draf, dari pembacaan `listAdminRooms` yang sama dengan daftar, dengan keterangan bahwa draf ikut dihitung. Kamar tidak aktif tidak dihitung. Label mengikuti label status yang berlaku (pemilik repo, 23 November 2026); yang dihitung **[turunan]**. Kotak ini bukan dashboard spec `room-dashboard`.
+- **1.11** THE halaman SHALL menampilkan tiga kotak jumlah, "Tersedia", "Belum terkonfirmasi", dan "Terisi", yang hanya menghitung kamar yang tampil di katalog (aktif dan terverifikasi), dari pembacaan `listAdminRooms` yang sama dengan daftar, sehingga jumlah di ketiga kotak sama dengan jumlah kamar per status di katalog. Status di luar daftar dihitung belum terkonfirmasi. Kamar tidak aktif tidak dihitung. Jumlah draf aktif SHALL ditulis terpisah di bawah kotak, misalnya "2 draf belum tampil di katalog."; bila tidak ada draf, "Tidak ada draf." **[turunan]**. Label mengikuti label status yang berlaku, dan yang dihitung ditetapkan pemilik repo (23 November 2026). Kotak ini bukan dashboard spec `room-dashboard`, yang tetap menghitung draf (`docs/keputusan.md`, ringkasan dashboard nomor 6).
 - **1.12** WHILE sebuah kamar aktif masih draf (belum terverifikasi), THE baris kamar itu SHALL bergaris putus-putus dan menampilkan teks "Belum tampil di katalog", sehingga draf tidak hanya ditandai garis. Dari arahan tampilan (`docs/tampilan.md`).
 
 ## Requirement 2 — Tambah kamar

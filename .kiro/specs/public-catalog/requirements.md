@@ -2,7 +2,7 @@
 
 > **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah kriteria 1.4, 1.6, 1.7, 2.3, 2.4, 2.6, 3.2, 3.6, 3.7, 4.5, 5.2 sampai 5.5, 6.4, dan 8.1, dan menambah kriteria 1.11, 3.9, dan 5.8. Design ditulis sesudahnya; tasks belum dibuat.
 >
-> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** kriteria 1.12, 3.10, 4.9, dan 7.7 sampai 7.11 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+> **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** kriteria 1.12, 3.10, 4.9, dan 7.7 sampai 7.11 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
 >
 > **Pemilik spec:** Darren; peta Azim (`CLAUDE.md` bagian 3).
 >

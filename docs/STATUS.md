@@ -36,12 +36,12 @@ menjalankan semuanya di `README.md`.
 | `project-foundation` | Implementasi semua 62 task selesai, dengan kriteria yang menunggu spec lain. Dari 279 kriteria: 235 lulus, 13 lulus sebagian, 12 belum diuji (kriteria [nyata] yang menunggu spec 11 dan 12), 19 dikerjakan spec lain (kriteria [layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T66 diterima. Kontrak v0.5: ya. |
 | `admin-auth` | Implementasi 9 dari 9 task selesai (23 November 2026). Kriteria: lulus kecuali R2.7, R2.9, R3.4, R6.3 (lulus sebagian) dan R3.8, R5.4 ([nyata], `gcp-deployment`). Rincian di `docs/testing/admin-auth.md`. | Requirements, design, tasks: ya, 22 November 2026; A10, K11, A11 dan perubahan A2 (temuan task 5) diterima |
 | `room-management` | Implementasi 15 dari 15 task selesai (23 November 2026). Bukti per kriteria di `docs/testing/room-management.md`, bagian "Task 15": bagian daftar katalog `/` (R3.5, R5.3, R5.4, R6.2, R8.6) dan alur utama R10.4 lulus sebagian sampai `public-catalog`; R3.4 lulus sebagian; R11.7 **[nyata]** di `gcp-deployment`. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo (11.9 baru: AC di `hasAc`). Tasks: ya, 22 November 2026. K12: rencana kerja 23 November 2026. K13 sampai K15: ya, 23 November 2026 |
-| `public-catalog` | Tasks ditulis: 14 task (1–13 dan 4a token tampilan); task 13 (alur utama 21.8) terakhir dari ketiga spec. Arahan tampilan (`docs/tampilan.md`): R1.12, R3.10, R4.9, R7.7–R7.11, task 4a, `admin-auth` 10, dan `room-management` 16 menunggu persetujuan. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo; `qrcode-generator` 2.0.4 disetujui, belum dipasang. Tasks: ya, 22 November 2026 |
+| `public-catalog` | Tasks ditulis: 14 task (1–13 dan 4a token tampilan); task 13 (alur utama 21.8) terakhir dari ketiga spec. Arahan tampilan (`docs/tampilan.md`): R1.12, R3.10, R4.9, R7.7–R7.11, task 4a, `admin-auth` 10, dan `room-management` 16 disetujui 23 November 2026, dengan K16 diubah (kotak jumlah panel hanya kamar katalog). | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo; `qrcode-generator` 2.0.4 disetujui, belum dipasang. Tasks: ya, 22 November 2026 |
 | Delapan spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Persetujuan task arahan tampilan, lalu `public-catalog` 1–4 dan 4a,
+1. `public-catalog` 1–4 dan 4a,
    `admin-auth` 10, `room-management` 16, dan `public-catalog` 5–13. Deploy
    pratinjau dihentikan sesudah langkah 6 dan 8a.1 (10.9 lulus); sisanya di
    `docs/testing/deploy-pratinjau.md`. Tanpa perintah ke proyek sungguhan (`CLAUDE.md` bagian 12).

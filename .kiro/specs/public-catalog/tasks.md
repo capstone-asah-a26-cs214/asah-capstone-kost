@@ -2,7 +2,7 @@
 
 > **Status:** ditulis 22 November 2026 dari `requirements.md` dan `design.md` di folder ini, yang disetujui pemilik repo pada tanggal yang sama. Daftar task ini juga disetujui pemilik repo pada 22 November 2026, dan implementasi dimulai. Kotak centang tiap task menunjukkan keadaan terakhir.
 >
-> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** task 4a ditambahkan, dan task 5 sampai 12 diberi butir tampilan, dari arahan tampilan pemilik repo (`docs/tampilan.md`). Nomor task lain tetap (pemilik repo, 23 November 2026).
+> **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** task 4a ditambahkan, dan task 5 sampai 12 diberi butir tampilan, dari arahan tampilan pemilik repo (`docs/tampilan.md`). Nomor task lain tetap (pemilik repo, 23 November 2026).
 >
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m", "`admin-auth` Rn.m", dan "`room-management` Rn.m" menunjuk kriteria spec lain. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec").
 
@@ -17,7 +17,7 @@ Spec `admin-auth`, `room-management`, dan `public-catalog` saling bergantung, ja
 5. `room-management` task 16 (rapikan tampilan).
 6. `public-catalog` task 5 sampai 13. Task 13, test alur utama `project-foundation` 21.8, adalah task terakhir dari ketiga spec.
 
-Langkah 3 sampai 6 ditambahkan 23 November 2026 dari arahan tampilan (`docs/tampilan.md`) dan menunggu persetujuan pemilik repo.
+Langkah 3 sampai 6 ditambahkan 23 November 2026 dari arahan tampilan (`docs/tampilan.md`) dan disetujui pemilik repo pada tanggal yang sama.
 
 Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5. Task bertanda **[mandiri]** tidak memakai hasil task spec lain, jadi boleh dikerjakan lebih awal dari urutan di atas, hanya bila pemilik repo memintanya. Task tanpa tanda itu menyebut task spec lain yang ditunggunya. Baris "Menunggu" menyebut semua task yang harus selesai lebih dulu, di spec yang sama maupun di spec lain. Di spec ini, task 1 sampai 4, 4a, dan 7 **[mandiri]**; task lain memakai bentuk fasilitas baru dan `photoAltText` dari `room-management`, dan task 13 memakai ketiga spec.
 
@@ -62,7 +62,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - _Requirements: R4.3, R4.5_
 
 - [ ] **4a. Token tampilan, huruf, dan ikon** **[mandiri]**
-  - Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan pemilik repo.
+  - Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama.
   - Lebih dulu, periksa lisensi Plus Jakarta Sans dan nama keluarga huruf hasil `next/font` **[belum terverifikasi]**, lalu catat sumber dan tanggalnya di `docs/testing/public-catalog.md`. Bila `npm run build` gagal mengunduh huruf, berhenti dan laporkan.
   - `web/app/globals.css`: blok `@theme` dengan semua token di tabel "Token warna" `docs/tampilan.md`, dan `--font-sans` dari variabel huruf.
   - `web/app/layout.tsx`: `Plus_Jakarta_Sans` dari `next/font/google` (`subsets: ["latin"]`, `display: "swap"`, `variable`); `body` berlatar `page` dengan teks `ink`. Tidak ada paket baru.
@@ -94,7 +94,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
     - kosong dengan keterangan; gagal lewat server standalone dengan Firestore tidak terjangkau, tanpa keterangan kosong;
     - status memuat; isi kamar ada di HTML awal lewat `request.get`;
     - tidak ada field di luar bentuk publik;
-    - kotak simulasi tampil bila ada kamar simulasi dan tidak tampil bila tidak ada (R1.12).
+    - kotak simulasi tampil bila ada kamar simulasi dan tidak tampil bila tidak ada (R1.12);
+    - angka ketiga kotak jumlah di `/pengelola/kamar` sama dengan jumlah kartu per status di `/` untuk data yang sama (`room-management` R1.11, K16; pemilik repo, 23 November 2026).
   - Tampilan sesuai `docs/tampilan.md`: kepala putih dengan "Surabaya" dan tautan "Tanya" ke `#tanya-pengelola` (C14), judul "Kamar kost dekat kampus UPN" dan pengantar, kotak simulasi, dan "Semua kamar" dengan keterangan urutan (C13).
   - Menunggu: task 3, 4a, dan 5; `room-management` task 2.
   - _Requirements: R1.1 sampai R1.12, R6.1, R6.2, R7.3, R7.6_
