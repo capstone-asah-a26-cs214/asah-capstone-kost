@@ -18,11 +18,13 @@ export function PanelHeader() {
     <header className="border-b border-neutral-200">
       <div className="mx-auto flex max-w-md items-start justify-between gap-3 px-4 py-3">
         <div className="min-w-0">
-          <Link href="/pengelola" className="block text-base font-semibold">
+          {/* Both links are at least 44 px high, for a finger
+              (room-management R10.1). */}
+          <Link href="/pengelola" className="flex min-h-11 items-center text-base font-semibold">
             Pengelola {KOST_NAME}
           </Link>
-          <nav aria-label="Menu panel" className="mt-1">
-            <Link href={ROOMS_LINK_PATH} className="text-sm underline">
+          <nav aria-label="Menu panel">
+            <Link href={ROOMS_LINK_PATH} className="inline-flex min-h-11 items-center text-base underline">
               Kamar
             </Link>
           </nav>

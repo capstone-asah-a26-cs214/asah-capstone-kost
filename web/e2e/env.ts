@@ -42,6 +42,17 @@ export const SECRETS_AUTH_DOWN_SERVER = { port: 3105, publicBaseUrl: "https://ko
 // email or password reaches the log.
 export const SIGN_IN_LOG_SERVER = { port: 3106, publicBaseUrl: "https://kost-tujuh.example.test" } as const;
 
+// The same build once more with Firestore pointed at a closed port, for the
+// failure views of the room panel (room-management R1.6, R2.9). Started by
+// e2e/rooms-panel.spec.ts itself. Authentication and Storage still use the
+// emulators, so the session stays valid.
+export const FIRESTORE_DOWN_SERVER = {
+  port: 3107,
+  publicBaseUrl: "https://kost-delapan.example.test",
+  // Nothing listens on port 1 of this machine.
+  firestoreEmulatorHost: "127.0.0.1:1",
+} as const;
+
 export const serverUrl = (port: number) => `http://127.0.0.1:${port}`;
 
 // A stand-in kost-ml that e2e/ml-down.spec.ts starts and shuts down (task

@@ -95,7 +95,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
 
 ## C. Layar panel
 
-- [ ] **9. Halaman daftar `/pengelola/kamar`**
+- [x] **9. Halaman daftar `/pengelola/kamar`**
+  - Selesai 23 November 2026. Ditambah `status-badge.tsx` dan `load-failed.tsx`; tautan kepala panel diberi tinggi 44 px.
   - `web/app/pengelola/(panel)/kamar/page.tsx` dengan `AdminGate` di dalam Suspense; `web/components/rooms/room-list.tsx` dan `simulated-badge.tsx`.
   - Tambahkan `/pengelola/kamar` ke daftar halaman `web/e2e/firebase-bundle.spec.ts` (`admin-auth` task 7).
   - Bukti: `web/e2e/rooms-panel.spec.ts` di 360 px untuk daftar kosong dengan tautan tambah, berisi (urutan kode, semua kolom, label "Data simulasi", belum terkonfirmasi tanpa gaya tersedia), gagal lewat server standalone dengan Firestore tidak terjangkau (tanpa keterangan kosong), status memuat, tautan dari kepala panel, dan tanpa gulir mendatar; `web/tests/panel-pages-guard.test.ts` lulus tanpa diubah.

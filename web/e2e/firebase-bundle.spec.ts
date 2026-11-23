@@ -94,4 +94,16 @@ test.describe("the browser Firebase SDK in the build output (R1.9, A10)", () => 
     expect(loaded.length).toBeGreaterThan(0);
     expect(loaded.filter((script) => chunks.has(script))).toEqual([]);
   });
+
+  // The room screens of spec room-management, added as each one is built.
+  for (const pathname of ["/pengelola/kamar"]) {
+    test(`is not loaded by the room panel page ${pathname} with a session`, async ({ page, context }) => {
+      const account = await accountWithSession({ admin: true });
+      await setSessionCookie(context, account.sessionCookie);
+      const loaded = await scriptsOf(page, pathname);
+      await expect(page).toHaveURL(new RegExp(`${pathname}$`));
+      expect(loaded.length).toBeGreaterThan(0);
+      expect(loaded.filter((script) => chunks.has(script))).toEqual([]);
+    });
+  }
 });

@@ -304,3 +304,34 @@ Berkas:
     - teks alternatif tersimpan dan revalidasi, dan 151 karakter ditolak pada kolom `altText`.
   - `web/tests/emulator/rooms-unreachable.test.ts`: `removeRoomPhoto`, `reorderRoomPhotos`, dan `setRoomPhotoAltText` gagal `SERVICE_UNAVAILABLE` di batas waktu tulis saat Firestore benar-benar tidak terjangkau.
   - Test penjaga 9.10 dan 9.12 lulus tanpa diubah dan mencakup ketiga aksi.
+
+## Task 9 — Halaman daftar `/pengelola/kamar` (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 9-1 | `e2e/rooms-panel.spec.ts`, `firebase-bundle.spec.ts`, `panel-page.spec.ts`, `sign-out.spec.ts` sesudah build | Lulus | Run pertama: 22 lulus, 1 gagal. Test gagal "with Firestore out of reach, …" memakai `getByRole("alert")`, yang juga menemukan pengumum route Next.js (`#__next-route-announcer__`). Locator dipersempit ke `main`. Setelah itu `rooms-panel.spec.ts` 5 lulus. | Gagal, diperbaiki |
+| 9-2 | Percobaan negatif: keadaan gagal di `kamar/page.tsx` dibuat menampilkan "Belum ada kamar." | Gagal | "with Firestore out of reach, shows a failure with a retry link and never the empty text (R1.6)" gagal; 4 lainnya lulus. Berkas dikembalikan dari salinan, SHA-256 sama. | Lulus |
+| 9-3 | Gerbang pertama: lint, tsc, `npm run test:all` | Lulus | lint dan tsc bersih. Unit 47 berkas, 817 test lulus. Emulator: 1 gagal, 633 lulus. Test yang gagal: `tests/emulator/chat-route.test.ts` › "requests at the same time (13.11) › calls kost-ml at most 20 times for 25 messages of one visitor", dengan `expected 0 to be greater than 0` (tidak ada dari 25 pesan yang dijawab, sesudah 20,3 detik). Test itu milik spec 1 dan tidak tersentuh task ini. Pola kontensi lock transaksi emulator yang sama dicatat di `project-foundation.md` untuk test 25 pesan di `chat-quota.test.ts`. Tidak diselidiki lebih jauh; bila muncul lagi, dilaporkan. | Gagal, tidak terkait |
+| 9-4 | Gerbang ulang lengkap: lint, tsc, `npm run test:all`, `npm run test:e2e` | Lulus | lint dan tsc bersih. Unit 47 berkas, 817 test lulus. Emulator 37 berkas, 634 test lulus. e2e 89 test lulus. | Lulus |
+
+Berkas:
+
+- `web/app/pengelola/(panel)/kamar/page.tsx`:
+  - `AdminGate` di dalam `Suspense`, dengan tampilan memuat "Memuat daftar kamar…";
+  - `listAdminRooms()`;
+  - `SERVICE_UNAVAILABLE` menampilkan `LoadFailed` dengan pesan dan tautan "Muat ulang", tanpa keterangan kosong;
+  - keadaan kosong "Belum ada kamar.", dan tautan "Tambah kamar".
+- `web/components/rooms/`:
+  - `room-list.tsx`: satu kartu tautan per kamar, berisi thumb (atau "Belum ada foto"), kode, tipe, nama, harga atau "Harga belum diisi", status, verifikasi, keaktifan, waktu status WIB, dan label simulasi;
+  - `status-badge.tsx`: hanya Tersedia yang hijau; Belum terkonfirmasi abu bergaris putus;
+  - `simulated-badge.tsx`: teks label simulasi yang sama dengan halaman publik;
+  - `load-failed.tsx`.
+- `web/lib/room-format.ts`: `ROOM_STATUS_LABELS`, `SOURCE_LABELS`, `VERIFICATION_LABELS`, `PRICE_NOT_FILLED_LABEL`, `formatWibDateTime`.
+- `web/components/panel/panel-header.tsx`: kedua tautan kepala panel kini setinggi 44 px (`min-h-11`); isi dan alamatnya tetap.
+- Test:
+  - `web/tests/room-format.test.ts`: `formatWibDateTime` (termasuk pergantian hari WIB) dan label status;
+  - `web/e2e/rooms-panel.spec.ts` (baru), di 360 px: kosong dengan tautan tambah; berisi (urutan kode dari data yang di-seed tidak urut, semua kolom, label simulasi hanya pada kamar simulasi, belum terkonfirmasi tanpa teks dan warna tersedia, thumb termuat dengan sesi, dan tautan baris); tampilan memuat di HTML awal; tautan dari kepala panel; gagal lewat server standalone dengan `FIRESTORE_EMULATOR_HOST=127.0.0.1:1` (`FIRESTORE_DOWN_SERVER`, port 3107, dijalankan test itu sendiri);
+  - `web/e2e/panel-helpers.ts` (baru): `expectPhoneReady` memeriksa lebar halaman ≤ 360 px dan bahwa setiap tombol, tautan, dan kolom di kepala panel dan `main` setinggi paling kecil 44 px (kotak centang dan radio lewat label pembungkusnya);
+  - `web/e2e/firebase-bundle.spec.ts`: `/pengelola/kamar` tidak memuat SDK Firebase browser;
+  - `web/tests/panel-pages-guard.test.ts` lulus tanpa diubah dan kini menemukan `kamar/page.tsx`.
+- Sampul di daftar katalog publik belum bisa diperiksa: `/` masih tempat sementara milik `public-catalog`.

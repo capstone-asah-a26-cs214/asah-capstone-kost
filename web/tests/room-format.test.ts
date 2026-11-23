@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { photoAltText } from "@/lib/room-format";
+import { formatWibDateTime, photoAltText, ROOM_STATUS_LABELS } from "@/lib/room-format";
 import { listFiles, webRoot } from "./helpers/repo-files";
 
 // room-management task 4: one default alternative text for room photos
@@ -15,6 +15,30 @@ describe("photoAltText (R7.10)", () => {
   it("gives Foto kamar {code} for a photo without text", () => {
     expect(photoAltText("B-01", null)).toBe("Foto kamar B-01");
     expect(photoAltText("CONTOH-01", "")).toBe("Foto kamar CONTOH-01");
+  });
+});
+
+describe("formatWibDateTime (room-management R1.2, R4.2)", () => {
+  it("writes a stored moment as WIB date and time", () => {
+    expect(formatWibDateTime("2026-01-01T00:00:00.000Z")).toBe("1 Januari 2026 pukul 07.00 WIB");
+    // 17.30 UTC is already the next day in WIB.
+    expect(formatWibDateTime("2026-11-23T17:30:00.000Z")).toBe("24 November 2026 pukul 00.30 WIB");
+  });
+
+  it("gives null for a missing or unreadable moment", () => {
+    expect(formatWibDateTime(null)).toBeNull();
+    expect(formatWibDateTime("bukan waktu")).toBeNull();
+  });
+});
+
+describe("status labels (room-management R1.4, R4.1, R4.5)", () => {
+  it("never write unconfirmed like available", () => {
+    expect(ROOM_STATUS_LABELS).toEqual({
+      available: "Tersedia",
+      occupied: "Terisi",
+      unconfirmed: "Belum terkonfirmasi",
+    });
+    expect(ROOM_STATUS_LABELS.unconfirmed).not.toContain(ROOM_STATUS_LABELS.available);
   });
 });
 
