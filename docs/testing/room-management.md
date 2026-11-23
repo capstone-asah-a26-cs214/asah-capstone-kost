@@ -614,3 +614,21 @@ Singkatan: P = `web/e2e/rooms-panel.spec.ts`, F = `web/e2e/rooms-photos.spec.ts`
 | R11.7 | belum diuji | **[nyata]**: dijalankan ke proyek sungguhan hanya di spec `gcp-deployment`, dengan persetujuan pemilik repo (berkas bukti spec 1, daftar `gcp-deployment`). |
 | R11.8 | lulus | E `rooms-facilities.test.ts` › "a document from before the change (R11.8, K9)"; P › "explains a document with the old facilities, …" |
 | R11.9 | lulus | E `rooms-facilities.test.ts` › "refuses AC as another facility and writes nothing (R11.9)"; `web/tests/room-schema.test.ts` › "rejects %j as another facility (R11.9, K11)" |
+
+### Percobaan panel di browser PC (23 November 2026)
+
+Langkah README dijalankan sesudah commit task 15, di luar gerbang:
+
+- `firebase emulators:start --only auth,firestore,storage` dan `npm run dev`. Nilai `web/.env.example` dimuat ke proses, tanpa membuat `web/.env.local`.
+- `npm run create-admin` dengan email buatan dan jawaban `ya` lewat stdin: akun dibuat tanpa kata sandi, claim admin dipasang, dan kode atur kata sandi muncul di emulator. Kata sandi buatan dipasang lewat REST emulator dengan kode itu.
+- Skrip Playwright di scratchpad (Chromium, 360 px), dengan kamar buatan `COBA-01` dan harga 750.000:
+  - masuk sampai `/pengelola`;
+  - tambah kamar sampai halaman ubahnya;
+  - unggah foto PNG buatan sampai "Foto tersimpan.";
+  - status Tersedia;
+  - "Tandai terverifikasi";
+  - `/kamar/COBA-01` menjawab 200 dengan harga dan foto sampul.
+
+  Semua langkah berhasil.
+- Run pertama gagal: `kost-web tidak bisa mulai. Variabel wajib belum diisi: KOST_ADDRESS`. Penyebabnya cara memuat variabel di shell percobaan (nilai berspasi terpotong), bukan aplikasi atau README. Diulang dengan pemuat per baris, lalu lulus.
+- Halaman kamar publik belum menampilkan status kamar; itu bagian `public-catalog`.

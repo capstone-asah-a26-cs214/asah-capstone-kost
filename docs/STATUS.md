@@ -13,8 +13,8 @@ Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 
 `project-foundation` selesai (62 task; uji nyata task 23 lulus, `kost-web`
 masih di Cloud Run). `admin-auth` selesai (masuk, lupa kata sandi, keluar).
-`room-management` task 1 sampai 13 selesai (fasilitas baku, skrip migrasi,
-repository, aksi, layar daftar, tambah, ubah, status, dan unggah foto). Cara
+`room-management` selesai (15 task: fasilitas baku, skrip migrasi, repository,
+aksi, layar daftar, tambah, ubah, status, unggah, hapus, dan urut foto). Cara
 menjalankan semuanya di `README.md`.
 
 ## Stack
@@ -35,18 +35,18 @@ menjalankan semuanya di `README.md`.
 | --- | --- | --- |
 | `project-foundation` | Implementasi semua 62 task selesai, dengan kriteria yang menunggu spec lain. Dari 279 kriteria: 234 lulus, 13 lulus sebagian, 13 belum diuji (kriteria [nyata] yang menunggu spec 11 dan 12), 19 dikerjakan spec lain (kriteria [layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T66 diterima. Kontrak v0.5: ya. |
 | `admin-auth` | Implementasi 9 dari 9 task selesai (23 November 2026). Kriteria: lulus kecuali R2.7, R2.9, R3.4, R6.3 (lulus sebagian) dan R3.8, R5.4 ([nyata], `gcp-deployment`). Rincian di `docs/testing/admin-auth.md`. | Requirements, design, tasks: ya, 22 November 2026; A10, K11, A11 dan perubahan A2 (temuan task 5) diterima |
-| `room-management` | Implementasi 13 dari 15 task (23 November 2026). Task 1 sampai 8: skema, repository, skrip (emulator saja), aksi. Task 9 sampai 13: layar daftar, tambah, ubah, status, verifikasi, keaktifan, dan unggah foto. Task 14 (hapus, urut, dan alt foto) dan 15 (bukti) belum. Rincian di `docs/testing/room-management.md`. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo (11.9 baru: AC di `hasAc`). Tasks: ya, 22 November 2026. K12: rencana kerja 23 November 2026. K13 sampai K15 menunggu konfirmasi |
+| `room-management` | Implementasi 15 dari 15 task selesai (23 November 2026). Bukti per kriteria di `docs/testing/room-management.md`, bagian "Task 15": bagian daftar katalog `/` (R3.5, R5.3, R5.4, R6.2, R8.6) dan alur utama R10.4 lulus sebagian sampai `public-catalog`; R3.4 lulus sebagian; R11.7 **[nyata]** di `gcp-deployment`. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo (11.9 baru: AC di `hasAc`). Tasks: ya, 22 November 2026. K12: rencana kerja 23 November 2026. K13 sampai K15 menunggu konfirmasi |
 | `public-catalog` | Tasks ditulis: 13 task; task 13 (alur utama 21.8) terakhir dari ketiga spec. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo; `qrcode-generator` 2.0.4 disetujui, belum dipasang. Tasks: ya, 22 November 2026 |
 | Delapan spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. `room-management` task 14 (hapus, urut, alt foto; draf kode dan test ada
-   di scratchpad sesi, belum di repo) dan task 15; lalu `public-catalog`.
-   Konfirmasi K13 (pesan aksi tak sampai), K14, dan K15 (form ubah).
+1. `public-catalog` (13 task), termasuk daftar katalog yang masih ditunggu
+   beberapa kriteria `room-management`. Konfirmasi K13 (pesan aksi tak
+   sampai), K14, dan K15 (form ubah).
 2. Hasil uji terakhir (23 November 2026, PC, Node.js 24.11.1,
-   `room-management` task 13): `test:all` (unit 845, emulator 634) dan
-   `test:e2e` 116 lulus. pytest terakhir 130 (task 62), tidak dijalankan
+   `room-management` task 15): `test:all` (unit 845, emulator 634) dan
+   `test:e2e` 121 lulus. pytest terakhir 130 (task 62), tidak dijalankan
    ulang karena `ml` tidak berubah.
 
 ## Keputusan terbuka
