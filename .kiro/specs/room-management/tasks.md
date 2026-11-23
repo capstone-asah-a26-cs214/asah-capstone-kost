@@ -79,7 +79,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Bukti: test emulator untuk hapus entri, ID tidak tercantum tanpa perubahan, urutan baru, urutan basi `VALIDATION_ERROR`, urutan sama tanpa penulisan (KP4), alt dirapikan, kosong menjadi `null`, lebih dari 150 karakter ditolak, ID tidak tercantum `NOT_FOUND`; ketiga objek terhapus dari emulator Storage, dan objek yang sudah tidak ada dianggap berhasil.
   - _Requirements: R8.1, R8.3, R8.4, R8.7_
 
-- [ ] **7. Aksi kamar** **[mandiri]**
+- [x] **7. Aksi kamar** **[mandiri]**
+  - Selesai 23 November 2026.
   - Skema aksi di `web/lib/schemas/room.ts`; `createRoomAction` (kedua sumber hanya `manager`, K1), `updateRoomAction` (tanpa sumber), `setRoomStatusAction`, `deactivateRoomAction`, dan `reactivateRoomAction` di `web/app/pengelola/(panel)/actions.ts`, semuanya `adminAction(schema, handler, revalidateAfterRoomChange)`.
   - Bukti: unit test skema (sumber selain `manager` ditolak; `updateRoomAction` menolak field sumber); `web/tests/panel-actions-guard.test.ts` dan test penjaga emulator 9.10 dan 9.12 lulus tanpa diubah dan mencakup aksi baru; test emulator bahwa setiap aksi memanggil revalidasi dan tidak mengalihkan.
   - Menunggu: task 5.

@@ -238,3 +238,39 @@ Berkas:
     - kamar tidak ada;
     - ketiga objek terhapus dari emulator Storage tanpa menyentuh foto lain;
     - objek yang sudah tidak ada dianggap berhasil, dua kali.
+
+## Task 7 — Aksi kamar (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 7-1 | `npx vitest run tests/room-action-schemas.test.ts` | Lulus | 19 test lulus. | Lulus |
+| 7-2 | `tests/emulator/room-actions.test.ts` dan `tests/emulator/panel-actions.test.ts` lewat `firebase emulators:exec` | Lulus | 2 berkas, 37 test lulus. `panel-actions.test.ts` tidak diubah dan kini memanggil enam ekspor (`signOut` dan lima aksi kamar) dalam keempat keadaannya. | Lulus |
+| 7-3 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 7-4 | `npm run test:all` | Lulus | Unit: 47 berkas, 809 test lulus. Emulator: 36 berkas, 609 test lulus. | Lulus |
+| 7-5 | `npm run test:e2e` | Lulus | 83 test lulus. | Lulus |
+| 7-6 | Percobaan negatif (rm-g): `createRoomAction` memakai `roomCreateSchema` biasa, yang menerima sumber apa pun | Gagal | `tests/emulator/room-actions.test.ts`: 2 dari 12 gagal, "refuses a interview source without writing or revalidating" dan "refuses a simulated source without writing or revalidating". Berkas dikembalikan, SHA-256 sama. | Lulus |
+
+Berkas:
+
+- `web/lib/schemas/room.ts`:
+  - `createRoomActionSchema`: `roomCreateSchema` dengan kedua sumber hanya `manager` (K1);
+  - `roomManagerUpdateSchema` dan `updateRoomActionSchema`: perubahan tanpa `dataSource` dan `statusSource`, sehingga keduanya menjadi field tak dikenal;
+  - `setRoomStatusActionSchema` dan `roomCodeActionSchema`;
+  - `NO_CHANGE_MESSAGE`; `roomUpdateSchema` kini dibangun dari fungsi yang sama, dengan perilaku tetap.
+- `web/app/pengelola/(panel)/actions.ts`: `createRoomAction`, `updateRoomAction`, `setRoomStatusAction`, `deactivateRoomAction`, dan `reactivateRoomAction`, semuanya `adminAction(schema, handler, revalidateAfterRoomChange)`. Handler mengembalikan `{ code }` dan tidak mengalihkan.
+- Test:
+  - `web/tests/room-action-schemas.test.ts` (baru):
+    - sumber selain `manager` ditolak, dan kedua sumber tetap wajib tanpa nilai bawaan;
+    - aturan lain `roomCreateSchema` tetap;
+    - `updateRoomActionSchema` menolak kedua sumber dan field tetap;
+    - perubahan kosong dan kode hilang ditolak;
+    - status di luar daftar ditolak;
+    - field tambahan pada aksi status dan keaktifan ditolak.
+  - `web/tests/emulator/room-actions.test.ts` (baru), dengan sesi admin sungguhan di emulator dan `revalidateAfterRoomChange` diganti pencatat:
+    - setiap aksi berhasil merevalidasi kode kamarnya dan tidak mengalihkan;
+    - sumber `interview` dan `simulated` di form tambah ditolak tanpa tulisan;
+    - kode dipakai menjadi `DUPLICATE_ROOM_CODE`;
+    - sumber di perubahan ditolak, dan kamar simulasi tetap bersumber `simulated` setelah ubah dan ubah status;
+    - kode tidak ada menjadi `NOT_FOUND` tanpa revalidasi dan tanpa dokumen baru;
+    - nonaktifkan lalu aktifkan kembali.
+  - `web/tests/panel-actions-guard.test.ts` dan `web/tests/emulator/panel-actions.test.ts` (9.10 sampai 9.12) lulus tanpa diubah dan mencakup kelima aksi.

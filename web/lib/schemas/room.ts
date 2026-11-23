@@ -182,21 +182,59 @@ export type RoomCreate = z.output<typeof roomCreateSchema>;
 // Changing fields other than `status` (6.14). Only the fields sent are
 // changed. The code, status, activity, photos, and time fields cannot be
 // sent here.
-export const roomUpdateSchema = z
-  .strictObject(
-    {
-      ...contentShape,
-      verificationStatus: verificationStatusSchema,
-    },
-    { error: OBJECT_ERROR },
-  )
-  .partial()
-  .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
-    message: "Belum ada kolom yang diubah. Ubah minimal satu kolom.",
-  });
+export const NO_CHANGE_MESSAGE = "Belum ada kolom yang diubah. Ubah minimal satu kolom.";
+
+function changeSchema<Shape extends z.ZodRawShape>(shape: Shape) {
+  return z
+    .strictObject(shape, { error: OBJECT_ERROR })
+    .partial()
+    .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
+      message: NO_CHANGE_MESSAGE,
+    });
+}
+
+export const roomUpdateSchema = changeSchema({ ...contentShape, verificationStatus: verificationStatusSchema });
 
 export type RoomUpdateInput = z.input<typeof roomUpdateSchema>;
 export type RoomUpdate = z.output<typeof roomUpdateSchema>;
+
+// Schemas of the panel actions (room-management design "Server Action
+// baru", K1). The repository checks again with its own schemas.
+
+// [turunan] K1: a room added in the panel comes from the manager, for its
+// data and for its status. The form sends both in writing (6.12).
+const MANAGER_SOURCE_MESSAGE = "Kamar yang ditambah lewat panel bersumber pengelola (manager).";
+
+export const createRoomActionSchema = roomCreateSchema.extend({
+  dataSource: z.literal("manager", { error: MANAGER_SOURCE_MESSAGE }),
+  statusSource: z.literal("manager", { error: MANAGER_SOURCE_MESSAGE }),
+});
+
+// The code of the room an action is about, as the page has it. The
+// repository answers NOT_FOUND for a code that cannot exist (6.17).
+const actionCodeSchema = z.string({ error: "Kode kamar harus berupa teks." });
+
+// [turunan] K1: the change form cannot send either source, so a simulated
+// room keeps its labels (R3.7, R4.8). dataSource and statusSource are
+// unknown fields here. Team scripts still call updateRoom directly.
+const managerContentShape = z.object(contentShape).omit({ dataSource: true, statusSource: true }).shape;
+
+export const roomManagerUpdateSchema = changeSchema({
+  ...managerContentShape,
+  verificationStatus: verificationStatusSchema,
+});
+
+export const updateRoomActionSchema = z.strictObject(
+  { code: actionCodeSchema, patch: roomManagerUpdateSchema },
+  { error: OBJECT_ERROR },
+);
+
+export const setRoomStatusActionSchema = z.strictObject(
+  { code: actionCodeSchema, status: roomStatusSchema },
+  { error: OBJECT_ERROR },
+);
+
+export const roomCodeActionSchema = z.strictObject({ code: actionCodeSchema }, { error: OBJECT_ERROR });
 
 export const VERIFIED_WITHOUT_PRICE_MESSAGE =
   "Isi harga per bulan sebelum kamar ditandai terverifikasi.";
