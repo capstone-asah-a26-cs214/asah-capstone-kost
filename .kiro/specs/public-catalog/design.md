@@ -171,11 +171,12 @@ Label status tetap "Belum terkonfirmasi"; mockup menulis "Belum dikonfirmasi", d
 `web/lib/whatsapp.ts` (baru, murni, tanpa impor server):
 
 ```ts
-export const ROOM_MESSAGE_TEMPLATE: (room: { code: string; roomType: string }) => string;
-export const GENERAL_MESSAGE: string;
+export function roomMessage(kostName: string, room: { code: string; roomType: string }): string;
+export function generalMessage(kostName: string): string;
 export function whatsappDigits(number: string | null): string | null;
-export function whatsappRoomUrl(number: string | null, room: { code: string; roomType: string }): string | null;
-export function whatsappGeneralUrl(number: string | null): string | null;
+export function whatsappRoomUrl(number: string | null, kostName: string, room: { code: string; roomType: string }): string | null;
+export function whatsappGeneralUrl(number: string | null, kostName: string): string | null;
+export const WHATSAPP_MISSING_NOTE: string; // C7
 ```
 
 - Pesan kamar **[asumsi]**: "Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di Kost Umik Susi. Apakah kamar ini masih tersedia?" (R3.2). Pesan umum **[asumsi]**: "Halo, saya ingin bertanya tentang kamar di Kost Umik Susi." (R3.9). "Kost Umik Susi" diambil dari `KOST_NAME` di `lib/server/site.ts`, diberikan halaman sebagai argumen, bukan ditulis ulang.

@@ -34,3 +34,26 @@ Catatan:
 - `npm install` melaporkan 5 kerentanan "high". `npm audit` menunjuk rantai
   `firebase` (`@firebase/firestore`), bukan `qrcode-generator`; tidak diubah
   di sini.
+
+## Task 2 — Tautan WhatsApp (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 2-1 | `npx vitest run tests/whatsapp.test.ts` | Lulus | 20 test lulus. | Lulus |
+| 2-2 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0. | Lulus |
+| 2-3 | Percobaan negatif: `encodeURIComponent` di `chatUrl` dibuang | Gagal | 3 test gagal: "opens a chat with the number and the encoded room message", "encodes characters that would break the link", dan "opens a chat with the general message and no room code". `lib/whatsapp.ts` dikembalikan dari salinan di scratchpad, SHA-256 sama. | Lulus |
+| 2-4 | `npm run test:all` | Lulus | Unit: 52 berkas, 865 test lulus. Emulator: 37 berkas, 634 test lulus. | Lulus |
+| 2-5 | `npm run test:e2e` | Lulus | 121 test lulus. | Lulus |
+
+Berkas:
+
+- `web/lib/whatsapp.ts` (baru, murni): `roomMessage` dan `generalMessage`
+  **[asumsi]** dengan nama kost sebagai argumen, `whatsappDigits` (C6),
+  `whatsappRoomUrl`, `whatsappGeneralUrl`, dan `WHATSAPP_MISSING_NOTE` (C7).
+- `web/tests/whatsapp.test.ts` (baru): kedua pesan dengan `KOST_NAME`,
+  pengodean URL, nomor dengan spasi, tanda hubung, atau `+`, awalan 0 tidak
+  diubah, nomor tanpa angka memberi `null`, dan pesan kamar hanya memuat nama
+  kost, kode, dan tipe (CP5).
+- `.kiro/specs/public-catalog/design.md`: tanda tangan fungsi di bagian
+  "Tombol WhatsApp" disesuaikan dengan task 2, yang memberikan nama kost
+  sebagai argumen.

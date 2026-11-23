@@ -45,7 +45,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Bukti: `npm ls qrcode-generator` menunjukkan 2.0.4 tanpa dependensi turunan; lisensi di `package-lock.json`; `npm run test:all` lulus; `npm run build` lulus.
   - _Requirements: R4.3, R4.5 (persiapan)_
 
-- [ ] **2. Tautan WhatsApp** **[mandiri]**
+- [x] **2. Tautan WhatsApp** **[mandiri]**
   - `web/lib/whatsapp.ts` (murni): template pesan kamar dan pesan umum **[asumsi]** dengan nama kost sebagai argumen, `whatsappDigits` (C6), `whatsappRoomUrl`, dan `whatsappGeneralUrl`, dengan `null` bila nomor tanpa angka (C7).
   - Bukti: `web/tests/whatsapp.test.ts` untuk kedua pesan dengan nama kost dari `KOST_NAME`, `encodeURIComponent`, nomor dengan spasi, tanda hubung, atau `+`, nomor tanpa angka, `null`, dan pesan kamar yang hanya memuat nama kost, kode, dan tipe (CP5).
   - _Requirements: R3.1, R3.2, R3.3, R3.6, R3.9_
