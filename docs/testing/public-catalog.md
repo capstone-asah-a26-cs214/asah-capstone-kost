@@ -83,3 +83,27 @@ Berkas:
   berbeda. Keterangan tersedia dan terisi sama-sama "Diperbarui {tanggal}",
   jadi yang diuji saling berbeda adalah label dan gabungan label dengan
   keterangannya.
+
+## Task 4 — QR Code di server (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 4-1 | `npx vitest run tests/qr-code.test.ts` | Lulus | 7 test lulus. | Lulus |
+| 4-2 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0. | Lulus |
+| 4-3 | Percobaan negatif: koreksi kesalahan `L` dan zona tepi 1 modul | Gagal | 3 test gagal: "is the library's SVG for exactly that URL, with error correction M and a quiet zone of 4 modules", "has a quiet zone of 4 modules around the code", dan "gives different codes for different URLs". `lib/server/qr-code.ts` dikembalikan dari salinan di scratchpad, SHA-256 sama. | Lulus |
+| 4-4 | `npm run test:all` | Lulus | Unit: 54 berkas, 885 test lulus. Emulator: 37 berkas, 634 test lulus. | Lulus |
+| 4-5 | `npm run test:e2e` | Lulus | 121 test lulus. | Lulus |
+
+Berkas:
+
+- `web/lib/server/qr-code.ts` (baru, `server-only`): `qrCodeSvg(url)` dengan
+  `qrcode-generator`, koreksi kesalahan M, zona tepi 4 modul (C8), dibuat
+  setiap panggilan (C9), `null` bila pustaka gagal.
+- `web/components/catalog/qr-code.tsx` (baru, server): data URI SVG 192 × 192
+  px, alt "QR Code untuk {url}", keterangan "Pindai untuk membuka halaman
+  ini", dan tidak merender apa pun bila hasilnya `null`.
+- `web/tests/qr-code.test.ts` (baru): SVG sama dengan keluaran pustaka untuk
+  URL itu, zona tepi 4 modul, URL berbeda memberi SVG berbeda, pustaka yang
+  gagal memberi `null` dan komponen kosong, serta isi data URI sama dengan
+  SVG. Komponen belum dipakai halaman mana pun; itu task 8 dan 11. Pemindaian
+  sungguhan tetap **[nyata]** R4.8.

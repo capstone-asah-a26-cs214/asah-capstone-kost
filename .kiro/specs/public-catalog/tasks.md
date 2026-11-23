@@ -55,7 +55,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Bukti: `web/tests/catalog.test.ts` untuk tiga kelompok, kode di dalam kelompok, dan status di luar daftar (CP2); `web/tests/room-format.test.ts` untuk batas hari WIB (16.59 dan 17.00 UTC), `statusUpdatedAt` kosong, dan setiap status punya label dan keterangan teks yang tidak kosong dan saling berbeda.
   - _Requirements: R1.4, R1.5, R1.11, R2.3, R2.4_
 
-- [ ] **4. QR Code di server** **[mandiri]**
+- [x] **4. QR Code di server** **[mandiri]**
   - `web/lib/server/qr-code.ts` (`server-only`): `qrCodeSvg(url)` dengan koreksi kesalahan M dan zona tepi 4 modul (C8), dibuat setiap request (C9); `web/components/catalog/qr-code.tsx` merender data URI SVG 192 × 192 px dengan alt dan keterangannya, atau tidak merender apa pun bila hasilnya `null`.
   - Bukti: `web/tests/qr-code.test.ts`: SVG dari sebuah URL sama dengan keluaran pustaka untuk string itu, URL berbeda menghasilkan SVG berbeda, dan kegagalan pustaka memberi `null`. Pemindaian sungguhan tetap **[nyata]** R4.8.
   - Menunggu: task 1.
