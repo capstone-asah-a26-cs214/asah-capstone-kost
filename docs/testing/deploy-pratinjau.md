@@ -131,7 +131,45 @@ Kode yang dibangun adalah isi `web` pada `7299397`, yang sama dengan commit gerb
 | 5d-7 | `curl /pengelola` dan `/pengelola/kamar` tanpa cookie | Keduanya 307 ke `https://kost-web-<nomor proyek>.asia-southeast2.run.app/pengelola/masuk`. `/pengelola/masuk` 200. | Lulus |
 | 5d-8 | `gcloud logging read` untuk revisi `kost-web-00002-wql`, satu jam terakhir | 0 entri WARNING ke atas, 0 `ConfigError`, dan log "Ready in 0ms" pukul 09:05:23 UTC | Lulus |
 
-Revisi lama `kost-web-00001-kl2` tetap ada, tanpa trafik. Langkah 6 (`create-admin`) menunggu "lanjut" dari pemilik repo.
+Revisi lama `kost-web-00001-kl2` tetap ada, tanpa trafik.
+
+## Langkah 6 — `create-admin` ke proyek sungguhan (23 November 2026)
+
+**Persetujuan.** Pemilik repo menjawab "lanjut" dan memberi alamat email. Email tidak ditulis di sini.
+
+**Cara menjalankan.** Skrip pembungkus di scratchpad:
+- berhenti bila `GOOGLE_APPLICATION_CREDENTIALS` terisi atau `web\.env.local` ada;
+- membuang variabel emulator;
+- memasang keenam nilai `deploy-env.yaml` hanya untuk proses itu;
+- menjalankan `npm --prefix web run create-admin` dengan email dan "ya" lewat stdin.
+
+Kredensialnya ADC pemilik proyek.
+
+**Keluaran.** Baris prompt dihilangkan:
+
+```
+.env.local not found. Continuing without it.
+Menulis ke proyek Firebase sungguhan: kost-umik-susi.
+Akun baru dibuat tanpa kata sandi.
+Claim admin dipasang.
+Email atur kata sandi dikirim ke alamat itu. Tautannya hanya ada di email itu.
+Selesai.
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 76
+```
+
+**Hasil:**
+
+| Hal | Hasil |
+| --- | --- |
+| Akun dibuat dan diberi claim admin di proyek sungguhan, tanpa berkas kunci | Lulus |
+| `accounts:sendOobCode` dari PC dengan API key web, tanpa referrer | Diterima. Jadi `browserKeyRestrictions` yang kosong (2h) tidak menolak permintaan tanpa referrer. |
+| Kode keluar | 0xC0000409 (-1073740791 di PowerShell), bukan 0 |
+
+**Temuan: proses Node gagal saat keluar.** Crash terjadi sesudah "Selesai.", ketika `process.exit(0)` berjalan. Pesannya assertion libuv di `src\win\async.c`. Semua langkah skrip sudah selesai sebelum itu.
+
+Kode 0xC0000409 sama dengan crash worker task 42, yang tidak diselidiki. Kali ini crash tidak diselidiki dan kode tidak diubah. Ini dilaporkan ke pemilik repo.
+
+**Belum terbukti:** email tiba, kata sandi diatur, lalu masuk di `/pengelola/masuk` (`project-foundation` 10.9). Bagian ini menunggu laporan pemilik repo.
 
 ## Langkah 4 — Console (laporan pemilik repo, 23 November 2026)
 
