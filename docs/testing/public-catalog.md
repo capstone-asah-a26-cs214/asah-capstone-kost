@@ -200,10 +200,51 @@ Catatan:
   `npm ci --dry-run --ignore-scripts` di folder kosong untuk setiap commit yang
   mengubah `web/package-lock.json`. `README.md` bagian 2 memuat langkah
   PowerShell yang sama.
-- Pemeriksaan otomatis tanpa jaringan diusulkan ke pemilik repo dan belum
-  dipasang.
+- Pemeriksaan otomatis tanpa jaringan diusulkan ke pemilik repo, lalu
+  disetujui dan dipasang (bagian berikut).
 - Firebase membutuhkan Node.js >= 24.12.0 (`engines` di 14 paket `@firebase/*`
   di lockfile), jadi Node.js 24.11.1 yang dipakai di PC sebelumnya sudah di
   bawah syarat. `engines.node` di `web/package.json` masih `>=22.12.0`; tidak
-  diubah di sini.
+  diubah di sini; dinaikkan di bagian berikut.
 - `npm ci` melaporkan 5 kerentanan "high", sama dengan task 1.
+
+## Test lockfile dan `engines.node` (23 November 2026)
+
+Keputusan pemilik repo atas laporan perbaikan lockfile. Lingkungan sama:
+PC, Node.js v24.16.0, npm 11.13.0.
+
+Perubahan:
+
+- `web/tests/lockfile.test.ts` (baru, **[turunan]**). Test ini hanya membaca
+  `package.json` dan `package-lock.json`, tanpa jaringan dan tanpa
+  `node_modules`. Isinya:
+  - lockfile versi 3;
+  - dependensi root dan `engines` di lockfile sama dengan `package.json`;
+  - setiap nama di `dependencies`, `optionalDependencies`, dan peer yang
+    tidak opsional pada setiap entri ditemukan lewat penelusuran
+    `node_modules` ke atas, seperti Node.js. Untuk root, `devDependencies`
+    juga diperiksa.
+
+  Yang diperiksa hanya nama, tanpa rentang versi, karena tidak ada paket
+  `semver`. Pemeriksaan `npm ci --dry-run` tetap wajib.
+- `web/package.json` dan root `web/package-lock.json`: `engines.node` dari
+  `>=22.12.0` menjadi `>=24.12.0`. Keduanya diubah satu baris dengan alat
+  Edit; `npm install --package-lock-only` tidak dipakai, karena npm 11.13.0
+  ikut menambah `devOptional` (L-3).
+- `web/tests/dockerfile.test.ts`: test baru "uses a Node.js image that meets
+  engines.node". `engines.node` harus berbentuk `>=X.Y.Z`, dan setiap
+  `FROM node:X.Y.Z` di `web/Dockerfile` (kini 24.16.0 di ketiga tahap) harus
+  memenuhinya.
+- `README.md` bagian 1: Node.js 24.12.0 atau lebih baru, diuji 24.16.0.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| E-1 | `npx vitest run tests/lockfile.test.ts` dengan lockfile saat ini | Lulus | 4 test lulus. | Lulus |
+| E-2 | Percobaan negatif: lockfile rusak dari `git show fd90ddf:web/package-lock.json`, sebelum `engines` diubah | Gagal, menyebut `@emnapi/runtime` | 1 dari 4 gagal: "has an entry for every dependency each package needs, on every platform". Daftar yang hilang antara lain `node_modules/@img/sharp-wasm32 -> @emnapi/runtime`, `node_modules/@napi-rs/wasm-runtime -> @emnapi/core`, dan `node_modules/@rolldown/binding-wasm32-wasi -> @emnapi/core`. Lockfile dikembalikan dari salinan di scratchpad, SHA-256 sama. | Lulus |
+| E-3 | `npx vitest run tests/lockfile.test.ts tests/dockerfile.test.ts`, `npx tsc --noEmit`, `npx eslint` kedua berkas | Lulus | 29 test lulus; tsc dan eslint kode keluar 0. | Lulus |
+| E-4 | Percobaan negatif: `engines.node` di `package.json` menjadi `>=24.17.0` (satu baris, `sed`) | Gagal | 2 dari 29 gagal: "uses a Node.js image that meets engines.node" (`FROM node:24.16.0 does not meet engines.node >=24.17.0`) dan "records the same root dependencies and engines as package.json". `package.json` dikembalikan dari salinan, SHA-256 sama. | Lulus |
+| E-5 | `npm ci --dry-run --ignore-scripts` di folder kosong berisi `package.json` dan `package-lock.json` baru | Lulus | Kode keluar 0, 581 paket. | Lulus |
+| E-6 | `git diff -- web/package-lock.json` | Satu baris | Hanya `"node": ">=22.12.0"` menjadi `">=24.12.0"` di root. | Lulus |
+| E-7 | `npm ci`, `npm ls --all` | Lulus | 581 paket, tanpa peringatan `EBADENGINE`; kedua kode keluar 0. | Lulus |
+| E-8 | `npm run test:all` | Lulus | Unit: 58 berkas, 993 test lulus. Emulator: 37 berkas, 636 test lulus. 3,8 menit. Tanpa crash 0xC0000409. | Lulus |
+| E-9 | `npm run test:e2e` (termasuk build) | Lulus | Build lulus; 130 test lulus. Tanpa crash 0xC0000409. | Lulus |

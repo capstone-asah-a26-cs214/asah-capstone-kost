@@ -82,6 +82,30 @@ describe("Dockerfile", () => {
     expect(copiesPublic).toBe(existsSync(path.join(webRoot, "public")));
   });
 
+  // Pemilik repo, 23 November 2026: the @firebase packages need Node.js
+  // 24.12.0 or later, so engines.node says so and every Node.js image of the
+  // build must meet it. Without a semver package only the ">=X.Y.Z" form can
+  // be compared, so any other form fails here.
+  it("uses a Node.js image that meets engines.node", () => {
+    const engines = (
+      JSON.parse(read("package.json")) as { engines?: { node?: string } }
+    ).engines?.node;
+    const minimum = engines?.match(/^>=(\d+)\.(\d+)\.(\d+)$/);
+    expect(minimum, `engines.node must be ">=X.Y.Z", got ${engines}`).not.toBeNull();
+    const wanted = minimum!.slice(1).map(Number);
+
+    const images = stages()
+      .map(({ lines }) => lines[0].match(/^FROM\s+node:(\d+)\.(\d+)\.(\d+)\b/i))
+      .filter((match) => match !== null);
+    expect(images.length).toBeGreaterThan(0);
+    for (const image of images) {
+      const version = image.slice(1).map(Number);
+      const index = version.findIndex((part, i) => part !== wanted[i]);
+      const meets = index === -1 || version[index] > wanted[index];
+      expect(meets, `${image[0]} does not meet engines.node ${engines}`).toBe(true);
+    }
+  });
+
   it("sets no emulator variable, key, or credential (20.4)", () => {
     const text = read("Dockerfile");
     expect(text).not.toMatch(

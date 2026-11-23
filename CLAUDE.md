@@ -89,8 +89,9 @@ Aturan tambahan:
   salinan `package.json` dan `package-lock.json`, dengan log tersimpan.
   Hasilnya dicatat di catatan uji. Alasannya: `npm install` di Windows bisa
   membuang entri opsional untuk platform lain, sehingga `npm ci` di build
-  Docker dan di clone baru gagal. **[turunan]** (Atas izin pemilik repo, 23
-  November 2026.)
+  Docker dan di clone baru gagal. `web/tests/lockfile.test.ts` memeriksa
+  hal yang sama tanpa jaringan (hanya nama paket), tetapi tidak menggantikan
+  pemeriksaan ini. **[turunan]** (Atas izin pemilik repo, 23 November 2026.)
 - `docs/STATUS.md` paling banyak sekitar 80 baris, dengan bagian ringkasan,
   stack, status spec, langkah berikutnya, keputusan terbuka, dan "Belum siap".
   Setiap sesi hanya memperbarui bagian yang berubah, bukan menambah bagian

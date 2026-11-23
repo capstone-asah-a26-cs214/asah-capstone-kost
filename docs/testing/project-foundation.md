@@ -3198,6 +3198,26 @@ sebelum aturan ini.
 | 22 November 2026, 14.47 | 56 | lulus | tidak | — |
 | 22 November 2026, 15.02 | 57 | lulus | tidak | — |
 
+#### Node.js 24.16.0 (sejak 23 November 2026)
+
+Keputusan pemilik repo, 23 November 2026: crash 0xC0000409 diamati di setiap
+run berikutnya, dan muncul atau tidaknya dicatat di sini. Run sesudah Node.js
+di PC diperbarui ke 24.16.0 (npm 11.13.0). Setiap log di scratchpad di-grep
+untuk `3221226505`, `0xC0000409`, `-1073740791`, dan `exited unexpectedly`.
+`test:all` ikut menjalankan skrip `create-admin` lewat
+`tests/emulator/create-admin.test.ts`, jadi crash saat skrip itu keluar
+(deploy pratinjau) juga teramati di sini, walaupun hanya di emulator.
+
+| Waktu (WIB) | Run | Hasil | Crash 0xC0000409 | Log |
+| --- | --- | --- | --- | --- |
+| 23 November 2026 | `npm ci` (perbaikan lockfile) | lulus | tidak | 146 |
+| 23 November 2026, 21.52 | `test:all` (perbaikan lockfile) | lulus, 988 dan 636 | tidak | 147 |
+| 23 November 2026, 21.56 | `test:e2e` (perbaikan lockfile) | lulus, 130 | tidak | 148 |
+| 23 November 2026 | `npm test` sebelum commit `163ef5f` | lulus, 988 | tidak | 149 |
+| 23 November 2026 | `npm ci` (engines) | lulus | tidak | 156 |
+| 23 November 2026, 22.09 | `test:all` (engines dan test lockfile) | lulus, 993 dan 636 | tidak | 157 |
+| 23 November 2026, 22.13 | `test:e2e` (engines dan test lockfile) | lulus, 130 | tidak | 158 |
+
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 
 PC, Node.js 24.11.1, npm 11.6.2. Tanpa Firestore dan tanpa `kost-ml`.
@@ -5131,8 +5151,9 @@ Dipindah saat `docs/STATUS.md` dipangkas menjadi sekitar 80 baris.
   `@google-cloud/storage`; kirim atau tidaknya draf laporan Storage; durasi
   `create-admin` dan `seed-sample-room`. Node.js di PC sudah diperbarui ke
   24.16.0 oleh pemilik repo (23 November 2026; alasannya crash libuv
-  0xC0000409 saat `create-admin` keluar di deploy pratinjau); crash itu belum
-  diuji ulang.
+  0xC0000409 saat `create-admin` keluar di deploy pratinjau); crash itu
+  diamati di setiap run ("Catatan crash worker per `npm run test:all`",
+  subbagian Node.js 24.16.0).
 
 ### Dipindah dari `docs/STATUS.md`, 22 November 2026
 

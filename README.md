@@ -21,7 +21,7 @@ kontrak API, catatan uji), dan `.kiro/specs/` (spec per fitur).
 | Alat | Versi | Untuk apa |
 | --- | --- | --- |
 | Git | apa saja | clone repo |
-| Node.js | 24 (diuji 24.11.1; paling rendah 22.12.0) | `web` |
+| Node.js | 24.12.0 atau lebih baru (diuji 24.16.0, sama dengan image `web`) | `web` |
 | npm | 11 (ikut Node.js) | `web` |
 | Java | 21 (OpenJDK) | Firebase Emulator Suite |
 | firebase CLI | 15.36.0 | emulator dan test |

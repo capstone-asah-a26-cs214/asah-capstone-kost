@@ -20,7 +20,7 @@ semuanya di `README.md`.
 
 ## Stack
 
-- `web`: Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, Tailwind CSS 4.3.5,
+- `web` (Node.js >= 24.12.0; image 24.16.0): Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, Tailwind CSS 4.3.5,
   Zod 4.6.7, `firebase-admin` 14.5.1, `firebase` 13.4.0 (hanya halaman masuk),
   `sharp` 0.35.5, `qrcode-generator` 2.0.4; huruf lewat `next/font`. Uji: Vitest (`npm run test:all`, wajib lulus sebelum
   centang) dan Playwright (`npm run test:e2e`).
@@ -46,10 +46,10 @@ semuanya di `README.md`.
    sesudah langkah 6 dan 8a.1 (10.9 lulus); sisanya di
    `docs/testing/deploy-pratinjau.md`. Tanpa perintah ke proyek sungguhan (`CLAUDE.md` bagian 12).
 2. Hasil uji terakhir (23 November 2026, PC, Node.js 24.16.0, npm 11.13.0,
-   sesudah lockfile diperbaiki): `npm ci`, `test:all` (unit 988, emulator
-   636), `test:e2e` 130 lulus; pytest 130 (task 62, `ml` tidak berubah).
-   Build Cloud Build dengan `next/font` belum diuji (`gcp-deployment`).
-   Pemeriksaan lockfile otomatis tanpa jaringan menunggu persetujuan.
+   `engines.node` >= 24.12.0 dan `tests/lockfile.test.ts`): `npm ci`,
+   `test:all` (unit 993, emulator 636), `test:e2e` 130 lulus; pytest 130
+   (task 62, `ml` tidak berubah). Build Cloud Build dengan `next/font` belum
+   diuji (`gcp-deployment`).
 
 ## Keputusan terbuka
 
@@ -69,9 +69,8 @@ Rincian di `docs/keputusan.md`.
   config list`), `WHATSAPP_NUMBER` berawalan 62, template email atur ulang, dan migrasi
   fasilitas CONTOH-01 dengan persetujuan.
 - Crash 0xC0000409 (worker task 42; `create-admin` saat keluar, deploy
-  pratinjau) belum diuji ulang di Node.js 24.16.0 (PC kini sama dengan image;
-  24.11.1 di bawah syarat `@firebase/*` >= 24.12.0). Lainnya: catatan uji,
-  "Lingkungan kerja".
+  pratinjau) diamati di setiap run di Node.js 24.16.0; belum muncul (tabel di
+  catatan uji `project-foundation`). Lainnya: catatan uji, "Lingkungan kerja".
 - Menunggu anggota tim: cara klasifikasi pertanyaan, pemisahan endpoint, letak
   logika cleaning, letak template prompt.
 - Belum terverifikasi: `design.md` "Risks and Open Verification",
