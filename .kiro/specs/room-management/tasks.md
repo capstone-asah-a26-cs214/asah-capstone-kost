@@ -4,6 +4,8 @@
 >
 > **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** task 16 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
 >
+> **Perubahan 24 November 2026, ditetapkan pemilik repo:** task 17 ditambahkan dari tinjauan tangkapan layar, sebelum `public-catalog` task 5.
+>
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m" menunjuk kriteria spec 1. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec"). **PERUBAHAN BENTUK DOKUMEN**: task yang mengubah bentuk dokumen `rooms/{code}`, hanya di emulator dan test.
 
 ## Urutan lintas spec
@@ -175,3 +177,26 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
     - kontras lewat `web/tests/design-tokens.test.ts`, dengan pasangan `inactive-bg` di `docs/tampilan.md`.
   - Menunggu: `public-catalog` task 4a dan `admin-auth` task 10.
   - _Requirements: R1.1, R1.2, R1.4, R1.11, R1.12, R10.1, R10.6, R10.7_
+
+- [x] **17. Penyesuaian tampilan setelah tinjauan**
+  - Selesai 24 November 2026. Tinggi baris di 360 px, percobaan negatif, dan hasil uji di `docs/testing/room-management.md`, bagian "Task 17". Baris dengan pil "Belum terkonfirmasi", baris simulasi, dan baris tidak aktif masih memakai dua baris label di 360 px.
+  - Ditambahkan 24 November 2026 dari tinjauan tangkapan layar pemilik repo, sebelum `public-catalog` task 5. Kriteria R1.2, R1.3, dan R1.11 diubah, dan R3.8 serta R7.11 ditambahkan; K16 dan K17 diubah, dan K20 ditambahkan.
+  - `/pengelola/kamar` (`web/components/rooms/room-list.tsx` dan halamannya):
+    1. tanpa label "Aktif" atau "Tidak aktif" di baris; bagiannya sudah menjelaskan (R1.2);
+    2. waktu di baris pendek, "Diperbarui 23 Nov, 21.30" (WIB), dari `formatWibShortDateTime` baru di `web/lib/room-format.ts`; waktu lengkap tetap di halaman ubah (R1.2);
+    3. kamar simulasi di baris hanya diberi label kecil "Data simulasi" bergaya sama dengan "Terverifikasi", tanpa kotak penjelasan; kotak itu tetap di halaman ubah (R1.3, K17);
+    4. di bawah judul hanya kalimat di atas kotak dan baris draf; kalimat "{n} kamar, termasuk draf…" dibuang (R1.11);
+    5. kotak jumlah berlatar warna status, dengan token baru `occupied-soft-bg` dan `occupied-soft-ink` di `web/app/globals.css` dan pasangan warnanya di `docs/tampilan.md` (K16);
+    6. baris lebih ringkas: kode dan tipe, harga, label, lalu waktu; tinggi baris di 360 px sebelum dan sesudah dicatat di `docs/testing/room-management.md` (K17).
+  - Halaman ubah kamar:
+    7. bagian Status paling atas, sebelum Data kamar (`web/app/pengelola/(panel)/kamar/[code]/page.tsx`, R3.8);
+    8. tombol "Pilih foto" dengan nama berkas terpilih dalam bahasa Indonesia; input berkasnya tetap bisa dicapai keyboard dan pembaca layar (`web/components/rooms/photo-manager.tsx`, R7.11, K20).
+  - Bukti:
+    - unit test `formatWibShortDateTime`, termasuk pergantian hari di WIB dan nilai kosong atau tidak sah;
+    - `web/tests/design-tokens.test.ts`: token baru sama dengan tabel, dan pasangan `occupied-soft-ink` di atas `occupied-soft-bg` wajib ada dan memenuhi 4,5:1;
+    - `web/e2e/rooms-panel.spec.ts`: tanpa label keaktifan di baris, waktu pendek, label "Data simulasi" tanpa kotak di baris, tanpa kalimat "termasuk draf", warna latar dan teks kotak jumlah, dan urutan bagian halaman ubah;
+    - `web/e2e/rooms-photos.spec.ts`: teks nama berkas sebelum memilih, sesudah memilih, dan sesudah unggahan berhasil; input berkas tercapai dengan keyboard dan labelnya bergaris fokus; tombolnya setinggi minimal 44 px;
+    - percobaan negatif untuk butir 1, 2 (waktu), 5, 7, dan 8;
+    - `npm run test:all` dan `npm run test:e2e` lulus, dengan log.
+  - Menunggu: task 16.
+  - _Requirements: R1.2, R1.3, R1.11, R3.8, R7.11, R10.1, R10.6, R10.7_

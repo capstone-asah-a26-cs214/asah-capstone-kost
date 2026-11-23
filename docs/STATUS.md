@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 23 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
+Diperbarui 24 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
 bagian yang berubah (`CLAUDE.md` bagian 2). Riwayat per sesi, rincian
 lingkungan kerja, versi lengkap, dan catatan tiap task ada di
 `docs/testing/project-foundation.md`.
@@ -13,7 +13,7 @@ Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 
 `project-foundation` selesai (62 task; uji nyata task 23 lulus, `kost-web`
 masih di Cloud Run). `admin-auth` selesai (masuk, lupa kata sandi, keluar,
-tampilan baru). `room-management` selesai (16 task, termasuk tampilan panel).
+tampilan baru). `room-management` selesai (17 task, termasuk tampilan panel dan penyesuaian setelah tinjauan).
 `public-catalog` task 1–4 dan 4a selesai (QR, WhatsApp, urutan, token, huruf
 Plus Jakarta Sans). Arahan tampilan di `docs/tampilan.md`. Cara menjalankan
 semuanya di `README.md`.
@@ -36,18 +36,18 @@ semuanya di `README.md`.
 | --- | --- | --- |
 | `project-foundation` | Implementasi semua 62 task selesai, dengan kriteria yang menunggu spec lain. Dari 279 kriteria: 235 lulus, 13 lulus sebagian, 12 belum diuji (kriteria [nyata] yang menunggu spec 11 dan 12), 19 dikerjakan spec lain (kriteria [layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T66 diterima. Kontrak v0.5: ya. |
 | `admin-auth` | Implementasi 10 dari 10 task selesai (23 November 2026; task 10 tampilan). Kriteria: lulus kecuali R2.7, R2.9, R3.4, R6.3 (lulus sebagian) dan R3.8, R5.4 ([nyata], `gcp-deployment`). Rincian di `docs/testing/admin-auth.md`. | Requirements, design, tasks: ya, 22 November 2026; A10, K11, A11 dan perubahan A2 (temuan task 5) diterima |
-| `room-management` | Implementasi 16 dari 16 task selesai (23 November 2026; task 16 tampilan, kotak jumlah K16 hanya kamar katalog). Bukti per kriteria di `docs/testing/room-management.md`, bagian "Task 15": bagian daftar katalog `/` (R3.5, R5.3, R5.4, R6.2, R8.6) dan alur utama R10.4 lulus sebagian sampai `public-catalog`; R3.4 lulus sebagian; R11.7 **[nyata]** di `gcp-deployment`. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo (11.9 baru: AC di `hasAc`). Tasks: ya, 22 November 2026. K12: rencana kerja 23 November 2026. K13 sampai K15: ya, 23 November 2026 |
+| `room-management` | Implementasi 17 dari 17 task selesai (24 November 2026; task 16 tampilan, task 17 penyesuaian setelah tinjauan tangkapan layar: R1.2, R1.3, R1.11 diubah, R3.8 dan R7.11 baru). Bukti per kriteria di `docs/testing/room-management.md`, bagian "Task 15": bagian daftar katalog `/` (R3.5, R5.3, R5.4, R6.2, R8.6) dan alur utama R10.4 lulus sebagian sampai `public-catalog`; R3.4 lulus sebagian; R11.7 **[nyata]** di `gcp-deployment`. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo (11.9 baru: AC di `hasAc`). Tasks: ya, 22 November 2026. K12: rencana kerja 23 November 2026. K13 sampai K15: ya, 23 November 2026 |
 | `public-catalog` | Implementasi 5 dari 14 task selesai (1–4 dan 4a, 23 November 2026). Task 5–13 belum; task 13 (alur utama 21.8) terakhir dari ketiga spec. Rincian di `docs/testing/public-catalog.md`. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo; `qrcode-generator` 2.0.4 disetujui dan dipasang. Tasks: ya, 22 November 2026. Arahan tampilan (R1.12, R3.10, R4.9, R7.7–R7.11, task 4a, C11–C16): ya, 23 November 2026 |
 | Delapan spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. `public-catalog` task 5–13, menunggu persetujuan tangkapan layar tampilan. Deploy pratinjau dihentikan
+1. `public-catalog` task 5–13. Arah tampilan disetujui; tangkapan layar `panel-daftar` dan `kamar-ubah` sesudah task 17 di `F:\tangkapan-tampilan\`. Deploy pratinjau dihentikan
    sesudah langkah 6 dan 8a.1 (10.9 lulus); sisanya di
    `docs/testing/deploy-pratinjau.md`. Tanpa perintah ke proyek sungguhan (`CLAUDE.md` bagian 12).
-2. Hasil uji terakhir (23 November 2026, PC, Node.js 24.16.0, npm 11.13.0,
-   `engines.node` >= 24.12.0 dan `tests/lockfile.test.ts`): `npm ci`,
-   `test:all` (unit 993, emulator 636), `test:e2e` 130 lulus; pytest 130
+2. Hasil uji terakhir (24 November 2026, PC, Node.js 24.16.0, npm 11.13.0,
+   `room-management` task 17): `test:all` (unit 996, emulator 636),
+   `test:e2e` 131 lulus; pytest 130
    (task 62, `ml` tidak berubah). Build Cloud Build dengan `next/font` belum
    diuji (`gcp-deployment`).
 

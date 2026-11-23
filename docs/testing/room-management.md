@@ -695,3 +695,90 @@ Berkas:
   berubah. Penggantian satu baris per kelas dilakukan dengan skrip `sed` di
   scratchpad.
 - `docs/tampilan.md`: pasangan `surface`/`error-ink` (tombol hapus).
+
+## Task 17 — Penyesuaian tampilan setelah tinjauan (24 November 2026)
+
+PC pengembang, Windows 11, Node.js v24.16.0, npm 11.13.0; hanya emulator
+`demo-kost-umik-susi`. Kamar di test dan tangkapan layar adalah kamar buatan
+(`E2E-RM-…`, `UJI-…`), tanpa Rp600 ribu; akun pengelola buatan. Delapan butir
+dari tinjauan tangkapan layar pemilik repo; kriteria R1.2, R1.3, R1.11 diubah,
+R3.8 dan R7.11 ditambahkan, K16 dan K17 diubah, dan K20 ditambahkan. Log ada
+di scratchpad sesi, nomor 160 sampai 171 dan seterusnya.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 17-1 | Ukur tinggi baris sebelum kode diubah (`heights.shots.ts`, di bawah) | Angka per baris | Lihat tabel tinggi baris. Run pertama (log 160) mengukur 0 px karena baris yang dialirkan masih di templat tersembunyi; skrip lalu menunggu setiap baris tampil, dan run log 161 dipakai. | Lulus |
+| 17-2 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0 untuk keduanya (log 162). | Lulus |
+| 17-3 | `npm test` | Lulus | 58 berkas, 996 test lulus (log 163). | Lulus |
+| 17-4 | `npm run build`, lalu `playwright test e2e/rooms-panel.spec.ts e2e/rooms-photos.spec.ts` lewat emulator | Lulus | 38 test lulus (log 164). | Lulus |
+| 17-5 | N-4 dan N-5: `month: "short"` diganti `"long"` di `lib/room-format.ts`; `--color-occupied-soft-ink` diganti #8A9090 di `app/globals.css`; `npx vitest run tests/room-format.test.ts tests/design-tokens.test.ts` | Gagal | 2 test gagal: "writes a stored moment as a short WIB date and time without the year" (diterima "23 November, 21.30") dan "are in app/globals.css with the same values, and nothing else is" (`occupied-soft-ink` #8A9090, bukan #2B3434) (log 165). Kedua berkas dikembalikan dari salinan, SHA-256 sama. | Lulus |
+| 17-6 | N-1: pil "Aktif"/"Tidak aktif" dikembalikan ke baris di `components/rooms/room-list.tsx`; build dan `e2e/rooms-panel.spec.ts` | Gagal | 2 test gagal: "lists every room by code with all its fields, …" (`not.toContainText("Tidak aktif")` di baris `E2E-RM-A`) dan "counts only the catalogue's rooms in the boxes, …" (`not.toContainText("Aktif")`); 25 lulus (log 166). Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 17-7 | N-2: bagian Status dipindah lagi ke bawah Data kamar di `kamar/[code]/page.tsx`; build dan test R3.1 | Gagal | "shows the stored room with the code and sources as text, …" gagal: urutan judul diterima "Data kamar", "Status", … (log 167). Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 17-8 | N-3: `sr-only` input berkas diganti `hidden` di `components/rooms/photo-manager.tsx`; build dan test R7.11 | Gagal | "shows a Pilih foto button whose file input …" gagal: `display` input `none` (log 168). Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 17-9 | N-3b: input tetap `sr-only` tetapi diberi `tabIndex={-1}`, supaya cek keyboard diuji tersendiri | Gagal | Test yang sama gagal di `toBeFocused()`: input tidak tercapai dengan Shift+Tab (log 169). Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 17-10 | Ukur tinggi baris sesudah perubahan, dari build kode akhir | Angka per baris | Lihat tabel tinggi baris (log 170). | Lulus |
+| 17-11 | Tangkapan layar 360 px `panel-daftar` dan `kamar-ubah` lewat `panel.shots.ts` di scratchpad | Dua berkas | Dibuat (log 171) dan disalin ke `F:\tangkapan-tampilan\` (di luar repo, menimpa yang lama); SHA-256 salinan sama dengan sumber. Tidak di-commit. | Lulus |
+| 17-12 | `npm run test:all` | Lulus | Unit: 58 berkas, 996 test lulus. Emulator: 37 berkas, 636 test lulus (log 172). | Lulus |
+| 17-13 | `npm run test:e2e` | Lulus | 131 test lulus (log 173). | Lulus |
+| 17-14 | `npm test`, sesudah hasil 17-12 dan 17-13 dicatat di dokumen | Lulus | 58 berkas, 996 test lulus (log 174). | Lulus |
+
+Tinggi baris `room-row` di layar 360 px, data `UJI-…` yang sama dengan
+tangkapan layar (`getBoundingClientRect().height`, px):
+
+| Kamar | Isi | Sebelum | Sesudah |
+| --- | --- | --- | --- |
+| UJI-A1 | tersedia, terverifikasi, dengan foto | 204 | 121 |
+| UJI-B1 | belum terkonfirmasi, terverifikasi | 205 | 151 |
+| UJI-C1 | terisi, terverifikasi | 204 | 121 |
+| UJI-D1 | draf aktif, harga belum diisi | 230,5 | 174,5 |
+| UJI-S1 | data dan status simulasi | 280 | 150 |
+| UJI-X1 | tidak aktif, terisi | 248 | 149 |
+
+Baris dengan pil "Belum terkonfirmasi", baris simulasi, dan baris di bagian
+"Tidak aktif" (yang lebih sempit karena latar bagiannya) masih memakai dua
+baris label di 360 px, karena ketiga label tidak muat dalam satu baris
+selebar sekitar 200 px. Ukuran pil tidak diubah di task ini.
+
+Skrip pengukuran: `heights.shots.ts` di scratchpad sesi (di luar repo),
+dijalankan dengan config Playwright tangkapan layar yang memakai
+`web/playwright.config.ts`. Skrip hanya membaca halaman dan menulis berkas
+JSON di scratchpad; tidak ada berkas repo yang diubah lewat skrip.
+
+Test yang diubah:
+
+- `web/e2e/rooms-panel.spec.ts`: baris `E2E-RM-A` tanpa "Tidak aktif" dan
+  dengan waktu pendek "Diperbarui 1 Jan, 07.00" berjudul waktu lengkap;
+  baris `E2E-RM-C` tanpa "Aktif", kode dan tipe di satu baris; baris
+  simulasi dengan `simulated-label` "Data simulasi" dan tanpa kotak
+  `simulated-badge`; daftar sesudah aktifkan kembali memakai waktu pendek.
+
+Test baru:
+
+- `web/tests/room-format.test.ts`: `formatWibShortDateTime`, termasuk
+  pergantian hari WIB ("24 Nov, 00.30"), "1 Agu, 08.05", dan nilai kosong
+  atau tidak sah.
+- `web/tests/design-tokens.test.ts`: pasangan `occupied-soft-ink` di atas
+  `occupied-soft-bg` wajib ada (10,19:1).
+- `web/e2e/rooms-panel.spec.ts`: warna latar dan teks ketiga kotak jumlah;
+  tanpa kalimat "termasuk draf" dan hanya baris draf di bawah kotak; tanpa
+  label keaktifan di semua baris; urutan judul halaman ubah "Status", "Data
+  kamar", "Verifikasi", "Keaktifan", "Foto".
+- `web/e2e/rooms-photos.spec.ts`: "shows a Pilih foto button whose file input
+  the keyboard and screen readers still reach (R7.11)" (tombol setinggi
+  minimal 44 px, input tidak `display: none`, `aria-describedby` ke teks nama
+  berkas, Shift+Tab dari kolom teks alternatif memfokuskan input, dan label
+  bergaris fokus); test unggah pertama memeriksa "Belum ada foto dipilih.",
+  "Foto dipilih: {nama}", lalu kembali kosong sesudah tersimpan.
+
+Berkas:
+
+- `web/lib/room-format.ts`: `formatWibShortDateTime`.
+- `web/components/rooms/room-list.tsx`: baris ringkas (K17) dan warna kotak
+  (K16).
+- `web/app/globals.css` dan `docs/tampilan.md`: token `occupied-soft-bg`
+  #E4E6E5 dan `occupied-soft-ink` #2B3434, dan pasangan warnanya.
+- `web/app/pengelola/(panel)/kamar/page.tsx`: kalimat "{n} kamar, termasuk
+  draf…" dibuang.
+- `web/app/pengelola/(panel)/kamar/[code]/page.tsx`: bagian Status paling
+  atas (R3.8).
+- `web/components/rooms/photo-manager.tsx`: tombol "Pilih foto" (K20).

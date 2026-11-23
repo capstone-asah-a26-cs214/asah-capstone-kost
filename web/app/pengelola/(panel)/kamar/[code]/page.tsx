@@ -17,7 +17,7 @@ import { AppError } from "@/lib/server/errors";
 import { getAdminRoom, type AdminRoom } from "@/lib/server/rooms";
 
 // /pengelola/kamar/{code}, the edit page of one room (room-management R3 to
-// R8). The session is checked by AdminGate inside Suspense, with a loading
+// R8), with the Status section first (R3.8). The session is checked by AdminGate inside Suspense, with a loading
 // view (R9.1). The room is read with getAdminRoom, the same read as the
 // catalogue and the dashboard. An unknown code gets the not-found page of
 // this folder (R3.2); Firestore out of reach gets a failure with a retry
@@ -83,6 +83,14 @@ async function RoomEditSection({ params }: Props) {
         <SourceNote dataSource={room.dataSource} statusSource={room.statusSource} />
       </header>
 
+      {/* Status first, the part the manager changes most (R3.8). */}
+      <section aria-labelledby="room-status-heading" className="space-y-3">
+        <h2 id="room-status-heading" className="text-lg font-bold">
+          Status
+        </h2>
+        <StatusControl code={room.code} status={room.status} statusTime={formatWibDateTime(room.statusUpdatedAt)} />
+      </section>
+
       <section aria-labelledby="room-data-heading" className="space-y-3">
         <h2 id="room-data-heading" className="text-lg font-bold">
           Data kamar
@@ -90,13 +98,6 @@ async function RoomEditSection({ params }: Props) {
         {/* No key from the stored time: a refresh after saving must not
             reset the form and its success message. */}
         <RoomEditForm code={room.code} initial={valuesFromRoom(room)} />
-      </section>
-
-      <section aria-labelledby="room-status-heading" className="space-y-3">
-        <h2 id="room-status-heading" className="text-lg font-bold">
-          Status
-        </h2>
-        <StatusControl code={room.code} status={room.status} statusTime={formatWibDateTime(room.statusUpdatedAt)} />
       </section>
 
       <section aria-labelledby="room-verification-heading" className="space-y-3">

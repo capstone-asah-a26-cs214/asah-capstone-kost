@@ -53,11 +53,9 @@ async function RoomsSection() {
         </div>
       ) : (
         <>
-          {/* Counted from the same read as the rows (R1.11, K16). */}
+          {/* Counted from the same read as the rows (R1.11, K16). Its caption
+              and draft line are the only text above the list (task 17). */}
           <RoomCounts counts={summarizeCatalogRooms(rooms)} />
-          <p className="text-sm text-ink-2">
-            {rooms.length} kamar, termasuk draf dan yang tidak aktif. Kamar draf tidak tampil di katalog.
-          </p>
           <RoomList rooms={rooms} />
         </>
       )}

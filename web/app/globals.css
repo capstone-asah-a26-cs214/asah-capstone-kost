@@ -18,6 +18,8 @@
   --color-available-ink: #0B5A4F;
   --color-occupied-bg: #3E4747;
   --color-occupied-ink: #FFFFFF;
+  --color-occupied-soft-bg: #E4E6E5;
+  --color-occupied-soft-ink: #2B3434;
   --color-unconfirmed-bg: #FFF6D6;
   --color-unconfirmed-line: #9A7300;
   --color-unconfirmed-ink: #5F4700;

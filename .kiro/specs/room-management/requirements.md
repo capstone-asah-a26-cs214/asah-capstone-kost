@@ -4,6 +4,8 @@
 >
 > **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** kriteria 1.1 diubah, dan 1.11, 1.12, 10.6, serta 10.7 ditambahkan, dari arahan tampilan pemilik repo (`docs/tampilan.md`).
 >
+> **Perubahan 24 November 2026, ditetapkan pemilik repo setelah meninjau tangkapan layar:** kriteria 1.2, 1.3, dan 1.11 diubah, dan 3.8 serta 7.11 ditambahkan (task 17).
+>
 > **Pemilik spec:** Fawwaz; data kamar Bondan (`CLAUDE.md` bagian 3).
 >
 > **Sumber:** tabel indikator (bagian B), risiko (bagian E), dan rencana pengujian (bagian F) di `docs/project-plan.md`; `docs/use-case.md`; `CLAUDE.md` bagian 6, 7, 8, dan 11; `docs/keputusan.md`; `docs/api-contract.md` bagian 1.3 dan 3.1; requirements, design, dan berkas bukti spec `project-foundation`.
@@ -71,8 +73,8 @@ Kondisi lulus dari Project Plan: baris "Pengelolaan data dan foto kamar" (bagian
 Acceptance criteria:
 
 - **1.1** WHEN `/pengelola/kamar` diminta dengan sesi pengelola yang sah, THE halaman SHALL menampilkan semua kamar dari `listAdminRooms`, termasuk draf dan tidak aktif: kamar aktif terurut menurut kode, lalu kamar tidak aktif di bagian terpisah "Tidak aktif", juga terurut menurut kode. Bagian terpisah itu dari arahan tampilan, 23 November 2026 (`docs/tampilan.md`).
-- **1.2** THE setiap baris daftar SHALL menampilkan kode, tipe, nama bila ada, harga per bulan atau keterangan "Harga belum diisi", status beserta waktu pembaruan status, status verifikasi (draf atau terverifikasi), keaktifan, dan foto sampul bila ada.
-- **1.3** WHILE `dataSource` atau `statusSource` sebuah kamar bernilai `simulated`, THE baris kamar itu SHALL menampilkan label simulasi yang sama dengan halaman publik.
+- **1.2** THE setiap baris daftar SHALL menampilkan kode, tipe, nama bila ada, harga per bulan atau keterangan "Harga belum diisi", status beserta waktu pembaruan status, status verifikasi (draf atau terverifikasi), dan foto sampul bila ada. Keaktifan ditunjukkan oleh bagian tempat baris itu berada, daftar aktif atau bagian "Tidak aktif" (1.1), tanpa label keaktifan di baris. Waktu pembaruan status di baris ditulis pendek dalam WIB, misalnya "Diperbarui 23 Nov, 21.30"; waktu lengkap tetap di halaman ubah (4.2). Diubah pemilik repo, 24 November 2026.
+- **1.3** WHILE `dataSource` atau `statusSource` sebuah kamar bernilai `simulated`, THE baris kamar itu di daftar SHALL menampilkan label kecil "Data simulasi", dan THE halaman ubah kamar itu SHALL menampilkan label simulasi yang sama dengan halaman publik. Diubah pemilik repo, 24 November 2026: kotak penjelasan hanya di halaman ubah.
 - **1.4** THE baris kamar berstatus belum terkonfirmasi SHALL tidak berlabel atau berwarna seperti kamar tersedia.
 - **1.5** WHEN belum ada kamar, THE halaman SHALL menampilkan keterangan bahwa belum ada kamar dan tautan ke `/pengelola/kamar/baru`.
 - **1.6** IF Firestore tidak terjangkau, THEN THE halaman SHALL menampilkan pesan gagal dengan ajakan mencoba lagi, dan SHALL tidak menampilkan keterangan "belum ada kamar" (`project-foundation` 7.8).
@@ -80,7 +82,7 @@ Acceptance criteria:
 - **1.8** THE setiap baris SHALL menautkan ke halaman ubah kamar itu, dan halaman SHALL menautkan ke `/pengelola/kamar/baru`.
 - **1.9** THE halaman panel SHALL menyediakan tautan ke daftar kamar pengelola. **[turunan]**
 - **1.10** WHILE `dataSource` sebuah kamar bernilai `simulated`, THE baris kamar itu SHALL menampilkan label "Data simulasi" yang jelas, tidak hanya warna. **[turunan]** (Jawaban lanjutan 2)
-- **1.11** THE halaman SHALL menampilkan tiga kotak jumlah, "Tersedia", "Belum terkonfirmasi", dan "Terisi", yang hanya menghitung kamar yang tampil di katalog (aktif dan terverifikasi), dari pembacaan `listAdminRooms` yang sama dengan daftar, sehingga jumlah di ketiga kotak sama dengan jumlah kamar per status di katalog. Status di luar daftar dihitung belum terkonfirmasi. Kamar tidak aktif tidak dihitung. Jumlah draf aktif SHALL ditulis terpisah di bawah kotak, misalnya "2 draf belum tampil di katalog."; bila tidak ada draf, "Tidak ada draf." **[turunan]**. Label mengikuti label status yang berlaku, dan yang dihitung ditetapkan pemilik repo (23 November 2026). Kotak ini bukan dashboard spec `room-dashboard`, yang tetap menghitung draf (`docs/keputusan.md`, ringkasan dashboard nomor 6).
+- **1.11** THE halaman SHALL menampilkan tiga kotak jumlah, "Tersedia", "Belum terkonfirmasi", dan "Terisi", yang hanya menghitung kamar yang tampil di katalog (aktif dan terverifikasi), dari pembacaan `listAdminRooms` yang sama dengan daftar, sehingga jumlah di ketiga kotak sama dengan jumlah kamar per status di katalog. Status di luar daftar dihitung belum terkonfirmasi. Kamar tidak aktif tidak dihitung. Jumlah draf aktif SHALL ditulis terpisah di bawah kotak, misalnya "2 draf belum tampil di katalog."; bila tidak ada draf, "Tidak ada draf." **[turunan]**. Label mengikuti label status yang berlaku, dan yang dihitung ditetapkan pemilik repo (23 November 2026). Kotak ini bukan dashboard spec `room-dashboard`, yang tetap menghitung draf (`docs/keputusan.md`, ringkasan dashboard nomor 6). Di antara judul dan daftar SHALL hanya ada dua keterangan: kalimat di atas kotak dan baris jumlah draf. Setiap kotak berlatar warna statusnya (warna di design K16). Diubah pemilik repo, 24 November 2026.
 - **1.12** WHILE sebuah kamar aktif masih draf (belum terverifikasi), THE baris kamar itu SHALL bergaris putus-putus dan menampilkan teks "Belum tampil di katalog", sehingga draf tidak hanya ditandai garis. Dari arahan tampilan (`docs/tampilan.md`).
 
 ## Requirement 2 — Tambah kamar
@@ -119,6 +121,7 @@ Acceptance criteria:
 - **3.5** WHEN simpan berhasil, THE katalog dan halaman kamar publik SHALL menampilkan data baru setelah dimuat ulang (`project-foundation` 17.1, 17.2).
 - **3.6** Bila dua perangkat mengubah kamar yang sama hampir bersamaan, simpan yang terakhir yang berlaku. Spec ini tidak memeriksa perubahan bersamaan; hal ini dicatat sebagai risiko di design (Jawaban 8).
 - **3.7** THE form ubah SHALL menampilkan sumber data dan sumber status sebagai teks, dan SHALL tidak pernah mengubah sumber data. **[turunan]** (Jawaban lanjutan 2)
+- **3.8** THE halaman ubah SHALL menampilkan bagian Status paling atas, sesudah judul dan label simulasi dan sebelum bagian Data kamar, karena status yang paling sering diubah pengelola. Ditetapkan pemilik repo, 24 November 2026.
 
 ## Requirement 4 — Status kamar
 
@@ -188,6 +191,7 @@ Acceptance criteria:
 - **7.8** THE form unggah SHALL tidak menyimpan foto di disk browser selain berkas yang dipilih pengelola, dan SHALL tidak mengirim berkas asli bila pengecilan berhasil. **[turunan]**
 - **7.9** THE form unggah SHALL menampilkan pengingat tetap bahwa foto tidak boleh menampilkan penghuni, barang pribadi, atau dokumen, tanpa kotak centang izin (Jawaban 5).
 - **7.10** WHERE sebuah foto tidak punya teks alternatif, THE halaman di spec ini SHALL memakai teks bawaan "Foto kamar {kode}" dari satu fungsi bersama. Fungsi yang sama dipakai halaman publik, teks alternatif gambar pratinjau tautan, dan chatbot bila memerlukannya, sehingga hanya ada satu versi teks bawaan (Jawaban lanjutan 3).
+- **7.11** THE form unggah SHALL menampilkan pemilih berkas sebagai tombol bergaya "Pilih foto", bukan input berkas bawaan browser, dan SHALL menampilkan nama berkas yang dipilih, atau keterangan belum ada berkas, dalam bahasa Indonesia. THE input berkas di baliknya SHALL tetap bisa dicapai dan dipakai dengan keyboard dan pembaca layar. Ditetapkan pemilik repo, 24 November 2026; rinciannya K20 **[turunan]**.
 
 ## Requirement 8 — Hapus, urutkan, dan beri teks alternatif foto
 

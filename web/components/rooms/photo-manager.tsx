@@ -26,6 +26,13 @@ export const PHOTO_LIMIT_REACHED_MESSAGE = `Batas ${MAX_PHOTOS_PER_ROOM} foto su
 export const PHOTO_REMINDER = "Foto tidak boleh menampilkan penghuni, barang pribadi, atau dokumen.";
 const NO_FILE_MESSAGE = "Pilih satu foto untuk diunggah.";
 
+// [turunan K20] Text of the photo picker (R7.11).
+export const PICK_PHOTO_LABEL = "Pilih foto";
+export const NO_FILE_CHOSEN_TEXT = "Belum ada foto dipilih.";
+export function fileNameText(name: string | null): string {
+  return name ? `Foto dipilih: ${name}` : NO_FILE_CHOSEN_TEXT;
+}
+
 // The envelope of docs/api-contract.md 1.3, as far as the form reads it.
 type UploadAnswer = { error?: { message?: unknown } } | null;
 
@@ -39,8 +46,11 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
   const router = useRouter();
   const fileId = useId();
   const altId = useId();
+  const fileNameId = useId();
+  const fileHintId = useId();
   const form = useRef<HTMLFormElement>(null);
   const [state, setState] = useState<UploadState>({ kind: "idle" });
+  const [fileName, setFileName] = useState<string | null>(null);
   const busy = useRef(false);
   const full = photos.length >= MAX_PHOTOS_PER_ROOM;
 
@@ -79,6 +89,7 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
     busy.current = false;
     if (response.status === 201) {
       form.current?.reset();
+      setFileName(null);
       setState({ kind: "saved", text: "Foto tersimpan." });
       router.refresh();
       return;
@@ -107,16 +118,34 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
           {PHOTO_REMINDER}
         </p>
         {full && <p className="text-sm font-semibold text-ink">{PHOTO_LIMIT_REACHED_MESSAGE}</p>}
-        <fieldset disabled={full || state.kind === "working"} className="space-y-3">
-          <div>
+        <fieldset disabled={full || state.kind === "working"} className="group space-y-3">
+          {/* A styled "Pilih foto" button instead of the browser's own file
+              input (R7.11, K20). The input stays in the label, hidden only to
+              the eye (sr-only, never display: none), so the keyboard and
+              screen readers still reach it; the label shows its focus. */}
+          <div className="space-y-1.5">
             <label
               htmlFor={fileId}
-              className="flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border border-dashed border-control-line bg-surface px-3 py-2 text-base"
+              data-testid="photo-picker"
+              className="relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent group-disabled:cursor-not-allowed group-disabled:text-ink-3 group-disabled:hover:border-control-line"
             >
-              <span className="font-medium">Pilih foto</span>
-              <span className="text-sm text-ink-2">JPEG, PNG, atau WebP. Foto diperkecil sebelum diunggah.</span>
-              <input id={fileId} name="file" type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 w-full max-w-full min-w-0 text-sm" />
+              {PICK_PHOTO_LABEL}
+              <input
+                id={fileId}
+                name="file"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-describedby={`${fileNameId} ${fileHintId}`}
+                onChange={(event) => setFileName(event.currentTarget.files?.[0]?.name ?? null)}
+                className="sr-only"
+              />
             </label>
+            <p id={fileNameId} data-testid="photo-file-name" aria-live="polite" className="text-sm break-words text-ink">
+              {fileNameText(fileName)}
+            </p>
+            <p id={fileHintId} className="text-[13px] text-ink-3">
+              JPEG, PNG, atau WebP. Foto diperkecil sebelum diunggah.
+            </p>
           </div>
           <div>
             <label htmlFor={altId} className="block text-sm font-semibold text-ink">

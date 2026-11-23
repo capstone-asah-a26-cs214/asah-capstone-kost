@@ -64,6 +64,28 @@ export function formatWibDateTime(iso: string | null): string | null {
   return Number.isNaN(time.getTime()) ? null : `${WIB_FORMAT.format(time)} WIB`;
 }
 
+const WIB_SHORT_FORMAT = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Asia/Jakarta",
+});
+
+// A stored moment as a short WIB date and time for the manager's list, for
+// example "23 Nov, 21.30", or null when there is none (room-management R1.2,
+// K17). Built from the parts, so the punctuation does not depend on ICU. No
+// year, as in the owner's example; the edit page shows the full time.
+export function formatWibShortDateTime(iso: string | null): string | null {
+  if (!iso) return null;
+  const time = new Date(iso);
+  if (Number.isNaN(time.getTime())) return null;
+  const parts = WIB_SHORT_FORMAT.formatToParts(time);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("day")} ${part("month")}, ${part("hour")}.${part("minute")}`;
+}
+
 const WIB_DATE_FORMAT = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "long",

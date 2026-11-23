@@ -129,6 +129,8 @@ describe("colour pairs (docs/tampilan.md, Pasangan warna)", () => {
     for (const [fore, back] of [
       ["available-ink", "available-bg"],
       ["occupied-ink", "occupied-bg"],
+      // The count boxes of the room panel (room-management task 17, K16).
+      ["occupied-soft-ink", "occupied-soft-bg"],
       ["unconfirmed-ink", "unconfirmed-bg"],
       ["simulated-ink", "simulated-bg"],
       ["error-ink", "error-bg"],

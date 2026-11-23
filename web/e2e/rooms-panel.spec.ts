@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
-import { formatWibDateTime } from "@/lib/room-format";
+import { formatWibDateTime, formatWibShortDateTime } from "@/lib/room-format";
 import { FIRESTORE_DOWN_SERVER, ML_STANDIN_PORT, serverUrl } from "./env";
 import { clearFirestore, db, seedPhoto, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectPhoneReady, signInAsManager } from "./panel-helpers";
@@ -15,6 +15,7 @@ import { startStandalone, type StandaloneProcess } from "./standalone-process";
 // A fixed status time, so the page can be checked against its WIB text.
 const OLD_STATUS_TIME = Timestamp.fromDate(new Date("2026-01-01T00:00:00.000Z"));
 const OLD_STATUS_TEXT = "1 Januari 2026 pukul 07.00 WIB";
+const OLD_STATUS_SHORT_TEXT = "1 Jan, 07.00";
 
 async function rowCodes(page: Page): Promise<string[]> {
   return page.getByTestId("room-row").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-code") ?? ""));
@@ -99,8 +100,13 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await expect(a).toContainText("Harga belum diisi");
     await expect(a).toContainText("Belum terkonfirmasi");
     await expect(a).toContainText("Draf");
-    await expect(a).toContainText("Tidak aktif");
-    await expect(a).toContainText(`Status diperbarui ${OLD_STATUS_TEXT}`);
+    // Its section says it is inactive; the row has no activity label, and a
+    // short WIB time with the full one in its title (R1.2, task 17).
+    await expect(page.getByTestId("inactive-rooms").locator('[data-code="E2E-RM-A"]')).toHaveCount(1);
+    await expect(a).not.toContainText("Tidak aktif");
+    await expect(a.getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_SHORT_TEXT}`);
+    await expect(a.getByTestId("status-time")).toHaveAttribute("title", OLD_STATUS_TEXT);
+    await expect(a).not.toContainText("Status diperbarui");
     await expect(a).toContainText("Belum ada foto");
     // Unconfirmed never reads or looks like available (R1.4, R4.5).
     await expect(a).not.toContainText("Tersedia");
@@ -113,16 +119,23 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     const b = page.locator('[data-code="E2E-RM-B"]');
     await expect(b).toContainText("Rp750.000 per bulan");
     await expect(b).toContainText("Terisi");
-    await expect(b.getByTestId("simulated-badge")).toContainText("Data simulasi");
-    await expect(b.getByTestId("simulated-badge")).toContainText("Status hunian simulasi.");
+    // A small label only; the note box stays on the edit page (R1.3, task 17).
+    await expect(b.getByTestId("simulated-label")).toHaveText("Data simulasi");
+    await expect(b.getByTestId("simulated-badge")).toHaveCount(0);
+    await expect(b.getByRole("note")).toHaveCount(0);
+    await expect(b).not.toContainText("Status hunian simulasi.");
+    await expect(b).not.toContainText("bukan data Kost Umik Susi");
 
     const c = page.locator('[data-code="E2E-RM-C"]');
     await expect(c).toContainText("Standar · Kamar sudut");
     await expect(c).toContainText("Rp900.000 per bulan");
     await expect(c).toContainText("Terverifikasi");
-    await expect(c).toContainText("Aktif");
+    // An active room has no "Aktif" label either (R1.2, task 17).
+    await expect(c).not.toContainText("Aktif");
+    // Code and type share one line (K17, task 17).
+    await expect(c.locator("p").first()).toHaveText("E2E-RM-C Standar · Kamar sudut");
     expect(await c.locator('[data-status="available"]').getAttribute("class")).toMatch(/bg-available-bg/);
-    await expect(c.getByTestId("simulated-badge")).toHaveCount(0);
+    await expect(c.getByTestId("simulated-label")).toHaveCount(0);
     // The cover is the thumbnail of the first photo, served with the session.
     const thumb = c.getByRole("img", { name: "Foto kamar E2E-RM-C" });
     await expect(thumb).toHaveAttribute("src", "/foto/E2E-RM-C/e2e-rm-foto-1/thumb.webp");
@@ -169,6 +182,30 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await expect(page.getByTestId("room-count").locator("dt")).toHaveText(["Tersedia", "Belum terkonfirmasi", "Terisi"]);
     await expect(page.getByText("Kamar yang tampil di katalog.")).toBeVisible();
     await expect(page.getByTestId("draft-count")).toHaveText("2 draf belum tampil di katalog.");
+    // Each box in its status colours (K16, task 17).
+    const looks: Record<string, [string, string]> = {};
+    for (const box of await page.getByTestId("room-count").all()) {
+      looks[(await box.getAttribute("data-status")) ?? ""] = await box.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [style.backgroundColor, style.color] as [string, string];
+      });
+    }
+    expect(looks).toEqual({
+      available: ["rgb(227, 241, 238)", "rgb(11, 90, 79)"],
+      unconfirmed: ["rgb(255, 246, 214)", "rgb(95, 71, 0)"],
+      occupied: ["rgb(228, 230, 229)", "rgb(43, 52, 52)"],
+    });
+    // Between the title and the list only the caption and the draft line
+    // (R1.11, task 17).
+    await expect(page.getByText(/termasuk draf/)).toHaveCount(0);
+    expect(
+      await page.getByRole("region", { name: "Kamar yang tampil di katalog." }).locator("p").allInnerTexts(),
+    ).toEqual(["2 draf belum tampil di katalog."]);
+    // No row carries an activity label (R1.2, task 17).
+    for (const row of await page.getByTestId("room-row").all()) {
+      await expect(row).not.toContainText("Aktif");
+      await expect(row).not.toContainText("Tidak aktif");
+    }
 
     // Active rooms by code, then "Tidak aktif" by code (R1.1, K18).
     expect(await rowCodes(page)).toEqual([
@@ -208,7 +245,7 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await expect(page.getByTestId("verification").locator("svg")).toHaveCount(0);
     await expect(page.locator('[data-code="E2E-RM-T1"]').getByTestId("verification")).toHaveText("Terverifikasi");
     await expect(page.locator('[data-code="E2E-RM-D1"]').getByTestId("verification")).toHaveText("Draf");
-    await expect(page.locator('[data-code="E2E-RM-T2"]').getByTestId("simulated-badge")).toContainText("Data simulasi");
+    await expect(page.locator('[data-code="E2E-RM-T2"]').getByTestId("simulated-label")).toHaveText("Data simulasi");
 
     await expectPhoneReady(page);
   });
@@ -539,6 +576,14 @@ test.describe("the edit page /pengelola/kamar/{code} (room-management task 11)",
     await expect(page.getByTestId("data-source")).toHaveText("Pengelola");
     await expect(page.getByTestId("status-source")).toHaveText("Wawancara tim");
     await expect(page.getByTestId("simulated-badge")).toHaveCount(0);
+    // Status comes first, the part the manager changes most (R3.8, task 17).
+    expect(await page.getByRole("heading", { level: 2 }).allInnerTexts()).toEqual([
+      "Status",
+      "Data kamar",
+      "Verifikasi",
+      "Keaktifan",
+      "Foto",
+    ]);
 
     const form = editForm(page);
     await expect(form.getByLabel("Nama kamar (opsional)")).toHaveValue("Kamar sudut");
@@ -698,10 +743,12 @@ async function publicHeading(page: Page, code: string): Promise<string> {
   }
 }
 
-// The WIB text of a stored moment, as the page writes it.
-async function storedTimeText(code: string, field: "statusUpdatedAt"): Promise<string> {
+// The WIB text of a stored moment, as the page writes it: in full on the
+// edit page, short in the list (task 17).
+async function storedTimeText(code: string, field: "statusUpdatedAt", form: "full" | "short" = "full"): Promise<string> {
   const value = (await db().doc(`rooms/${code}`).get()).get(field) as Timestamp;
-  return formatWibDateTime(value.toDate().toISOString())!;
+  const iso = value.toDate().toISOString();
+  return (form === "short" ? formatWibShortDateTime(iso) : formatWibDateTime(iso))!;
 }
 
 test.describe("status, verification, and activity on the edit page (room-management task 12)", () => {
@@ -894,10 +941,15 @@ test.describe("status, verification, and activity on the edit page (room-managem
     expect(await publicHeading(page, "E2E-RM-AKTIF")).toMatch(/^Kamar E2E-RM-AKTIF/);
     await expectPhoneReady(page);
 
-    // The list shows the same status and time.
+    // The list shows the same status and time, the time in its short form
+    // with the full one in its title (R1.2, task 17).
     await page.goto("/pengelola/kamar");
-    await expect(page.locator('[data-code="E2E-RM-AKTIF"]')).toContainText("Belum terkonfirmasi");
-    await expect(page.locator('[data-code="E2E-RM-AKTIF"]')).toContainText(`Status diperbarui ${newTime}`);
+    const row = page.locator('[data-code="E2E-RM-AKTIF"]');
+    await expect(row).toContainText("Belum terkonfirmasi");
+    await expect(row.getByTestId("status-time")).toHaveText(
+      `Diperbarui ${await storedTimeText("E2E-RM-AKTIF", "statusUpdatedAt", "short")}`,
+    );
+    await expect(row.getByTestId("status-time")).toHaveAttribute("title", newTime);
   });
 });
 

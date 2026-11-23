@@ -35,6 +35,8 @@ Nama token **[turunan]**; nilainya tetap. Tabel ini dibaca `web/tests/design-tok
 | `available-ink` | #0B5A4F | Status tersedia: teks dan ikon |
 | `occupied-bg` | #3E4747 | Status terisi: latar |
 | `occupied-ink` | #FFFFFF | Status terisi: teks dan ikon |
+| `occupied-soft-bg` | #E4E6E5 | Kotak jumlah "Terisi" di panel: latar (pemilik repo, 24 November 2026; nama token **[turunan]**) |
+| `occupied-soft-ink` | #2B3434 | Kotak jumlah "Terisi" di panel: teks (pemilik repo, 24 November 2026; nama token **[turunan]**) |
 | `unconfirmed-bg` | #FFF6D6 | Status belum terkonfirmasi: latar |
 | `unconfirmed-line` | #9A7300 | Status belum terkonfirmasi: garis 1,5 px putus-putus |
 | `unconfirmed-ink` | #5F4700 | Status belum terkonfirmasi: teks dan ikon |
@@ -83,6 +85,7 @@ Tabel ini dibaca `web/tests/design-tokens.test.ts`. Pasangan baru ditambahkan di
 | `surface` | `accent-hover` | teks | 4.5 | 9,47 |
 | `available-ink` | `available-bg` | teks | 4.5 | 6,98 |
 | `occupied-ink` | `occupied-bg` | teks | 4.5 | 9,56 |
+| `occupied-soft-ink` | `occupied-soft-bg` | teks | 4.5 | 10,19 |
 | `unconfirmed-ink` | `unconfirmed-bg` | teks | 4.5 | 8,13 |
 | `simulated-ink` | `simulated-bg` | teks | 4.5 | 8,77 |
 | `error-ink` | `error-bg` | teks | 4.5 | 7,87 |
@@ -198,14 +201,16 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 
 - Kepala gelap: "Pengelola", "Kost Umik Susi", dan tombol "Keluar" bergaris **[turunan A13]**. Tautan "Kamar" tetap ada (`room-management` R1.9).
 - Judul "Kamar" dengan tombol "Tambah kamar" di kanan.
-- Tiga kotak jumlah: Tersedia, Belum terkonfirmasi, Terisi. Yang dihitung hanya kamar yang tampil di katalog, jadi angkanya sama dengan katalog. Jumlah draf ditulis terpisah di bawah kotak (`room-management` R1.11; **[turunan K16]**).
-- Daftar kamar sebagai baris kartu **[turunan K17]**:
+- Tiga kotak jumlah: Tersedia, Belum terkonfirmasi, Terisi. Yang dihitung hanya kamar yang tampil di katalog, jadi angkanya sama dengan katalog. Jumlah draf ditulis terpisah di bawah kotak (`room-management` R1.11; **[turunan K16]**). Sejak task 17, setiap kotak berlatar warna statusnya: tersedia #E3F1EE dengan teks #0B5A4F, belum terkonfirmasi #FFF6D6 dengan teks #5F4700, terisi #E4E6E5 dengan teks #2B3434. Di antara judul dan daftar hanya ada kalimat di atas kotak dan baris draf.
+- Daftar kamar sebagai baris kartu **[turunan K17]**, sejak task 17 seringkas mungkin:
   - gambar kecil 56 px;
-  - kode, tipe dan harga;
-  - pil status;
-  - label Terverifikasi atau Draf;
-  - label Data simulasi;
+  - kode dan tipe di satu baris;
+  - harga;
+  - satu baris label: pil status, Terverifikasi atau Draf, dan Data simulasi (label kecil bergaya sama, tanpa kotak penjelasan);
+  - waktu pendek, misalnya "Diperbarui 23 Nov, 21.30" (WIB);
   - panah.
+  - Tanpa label "Aktif" atau "Tidak aktif"; bagiannya sudah menjelaskan.
+- Halaman ubah kamar: bagian Status paling atas, sebelum Data kamar, dan pemilih foto berupa tombol "Pilih foto" dengan nama berkas terpilih (`room-management` R3.8, R7.11; **[turunan K20]**).
 - Kamar draf bergaris putus-putus dengan keterangan "Belum tampil di katalog" (`room-management` R1.12).
 - Kamar tidak aktif di bagian terpisah "Tidak aktif", berlatar `inactive-bg` (`room-management` R1.1; **[turunan K18]**).
 - Form tambah dan ubah kamar memakai gaya form halaman masuk **[turunan K19]**.
@@ -223,5 +228,9 @@ Keputusan berikutnya, juga 23 November 2026:
 
 5. Task `public-catalog` 4a, `admin-auth` 10, dan `room-management` 16 disetujui, beserta kriteria barunya. Rincian C11–C16, A13, A14, dan K17–K19 diterima.
 6. K16 diubah: ketiga kotak jumlah panel hanya menghitung kamar yang tampil di katalog (aktif dan terverifikasi), supaya angkanya sama dengan katalog. Jumlah draf ditulis terpisah di bawah kotak.
+
+Sesudah meninjau tangkapan layar, 24 November 2026:
+
+7. Arah tampilan sesuai mockup. Penyesuaian daftar kamar dan halaman ubah dikerjakan di `room-management` task 17, termasuk warna kotak jumlah di atas.
 
 Tidak ada paket baru.

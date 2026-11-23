@@ -5,6 +5,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import {
   formatMonthlyPrice,
   formatWibDateTime,
+  formatWibShortDateTime,
   photoAltText,
   PRICE_NOT_FILLED_LABEL,
   ROOM_STATUS_LABELS,
@@ -12,7 +13,7 @@ import {
 } from "@/lib/room-format";
 import type { CatalogRoomCounts, AdminRoom } from "@/lib/server/rooms";
 import type { RoomStatus } from "@/lib/schemas/room";
-import { SimulatedBadge } from "./simulated-badge";
+import { isSimulatedRoom } from "./simulated-badge";
 
 // The rows of /pengelola/kamar (room-management R1.1 to R1.4, R1.8, R1.10 to
 // R1.12; K16 to K18), after docs/tampilan.md. Active rooms come first, by
@@ -36,8 +37,22 @@ export function draftCountText(drafts: number): string {
   return drafts === 0 ? "Tidak ada draf." : `${drafts} draf belum tampil di katalog.`;
 }
 
-// Three boxes without status colours, so they are not read as pills, and the
-// drafts on their own line (R1.11, K16).
+// The background and text of each count box, in its status colours (K16,
+// changed by the owner in task 17).
+const COUNT_LOOK: Record<RoomStatus, string> = {
+  available: "bg-available-bg text-available-ink",
+  unconfirmed: "bg-unconfirmed-bg text-unconfirmed-ink",
+  occupied: "bg-occupied-soft-bg text-occupied-soft-ink",
+};
+
+// A small neutral outlined label of a row: verification and simulation
+// (R1.3, R1.4, K17). No check icon, so none looks like the available status.
+const ROW_LABEL_CLASS =
+  "inline-flex items-center rounded-full border border-control-line px-2.5 py-1 text-[13px] leading-none font-semibold text-ink-2";
+export const SIMULATED_ROW_LABEL = "Data simulasi";
+
+// Three boxes in their status colours, and the drafts on their own line
+// (R1.11, K16).
 export function RoomCounts({ counts }: { counts: CatalogRoomCounts }) {
   return (
     <section aria-labelledby="room-counts-title" className="space-y-2">
@@ -50,10 +65,10 @@ export function RoomCounts({ counts }: { counts: CatalogRoomCounts }) {
             key={status}
             data-testid="room-count"
             data-status={status}
-            className="flex flex-col-reverse justify-end rounded-2xl border border-card-line bg-surface p-3"
+            className={`flex flex-col-reverse justify-end rounded-2xl p-3 ${COUNT_LOOK[status]}`}
           >
-            <dt className="text-[12px] leading-tight font-semibold text-ink-2">{ROOM_STATUS_LABELS[status]}</dt>
-            <dd className="text-[22px] leading-tight font-extrabold text-ink">{counts.byStatus[status]}</dd>
+            <dt className="text-[12px] leading-tight font-semibold">{ROOM_STATUS_LABELS[status]}</dt>
+            <dd className="text-[22px] leading-tight font-extrabold">{counts.byStatus[status]}</dd>
           </div>
         ))}
       </dl>
@@ -100,12 +115,16 @@ export function RoomList({ rooms }: { rooms: AdminRoom[] }) {
   );
 }
 
-// A card row (K17): thumbnail, code, type and price, status pill and time,
-// verification and activity, simulation labels, and an arrow. An active
-// draft has a dashed border and says it is not in the catalogue yet (R1.12).
+// A card row (K17, made shorter in task 17): thumbnail; code and type on one
+// line; price; one line of labels (status pill, verification, simulation);
+// the short status time; and an arrow. The section tells whether a room is
+// active, so the row has no activity label (R1.2). The simulation note box
+// is on the edit page only (R1.3). An active draft has a dashed border and
+// says it is not in the catalogue yet (R1.12).
 function RoomRow({ room }: { room: AdminRoom }) {
   const [cover] = room.photos;
-  const statusTime = formatWibDateTime(room.statusUpdatedAt);
+  const shortTime = formatWibShortDateTime(room.statusUpdatedAt);
+  const fullTime = formatWibDateTime(room.statusUpdatedAt);
   const isDraft = room.verificationStatus !== "verified";
   const notInCatalog = room.isActive && isDraft;
   return (
@@ -131,40 +150,40 @@ function RoomRow({ room }: { room: AdminRoom }) {
           Belum ada foto
         </div>
       )}
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <p className="text-base font-bold break-words text-ink">{room.code}</p>
-        <p className="text-sm break-words text-ink-2">
-          {room.roomType}
-          {room.name ? ` · ${room.name}` : ""}
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="break-words">
+          <span className="text-base font-bold text-ink">{room.code}</span>{" "}
+          <span className="text-sm text-ink-2">
+            {room.roomType}
+            {room.name ? ` · ${room.name}` : ""}
+          </span>
         </p>
         <p className="text-sm font-semibold text-ink">
           {room.monthlyPrice === null ? PRICE_NOT_FILLED_LABEL : formatMonthlyPrice(room.monthlyPrice)}
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
           <StatusPill status={room.status} />
-          {/* Neutral outlined pills without a check icon, so neither looks
-              like the available status (R1.4, K17). */}
-          <span
-            data-testid="verification"
-            className={`inline-flex items-center rounded-full border border-control-line px-2.5 py-1 text-[13px] leading-none font-semibold text-ink-2 ${
-              isDraft ? "border-dashed" : ""
-            }`}
-          >
+          <span data-testid="verification" className={`${ROW_LABEL_CLASS} ${isDraft ? "border-dashed" : ""}`}>
             {VERIFICATION_LABELS[room.verificationStatus]}
           </span>
-          <span className="inline-flex items-center rounded-full border border-control-line px-2.5 py-1 text-[13px] leading-none font-semibold text-ink-2">
-            {room.isActive ? "Aktif" : "Tidak aktif"}
-          </span>
+          {isSimulatedRoom(room) && (
+            <span data-testid="simulated-label" className={ROW_LABEL_CLASS}>
+              {SIMULATED_ROW_LABEL}
+            </span>
+          )}
         </div>
-        {statusTime && <p className="text-xs text-ink-3">Status diperbarui {statusTime}</p>}
+        {shortTime && room.statusUpdatedAt && (
+          <p className="text-xs text-ink-3">
+            <time data-testid="status-time" dateTime={room.statusUpdatedAt} title={fullTime ?? undefined}>
+              Diperbarui {shortTime}
+            </time>
+          </p>
+        )}
         {notInCatalog && (
           <p data-testid="not-in-catalog" className="text-[13px] font-semibold text-ink-2">
             {NOT_IN_CATALOG_TEXT}
           </p>
         )}
-        <div className="empty:hidden">
-          <SimulatedBadge dataSource={room.dataSource} statusSource={room.statusSource} />
-        </div>
       </div>
       <ArrowRightIcon className="mt-1 h-5 w-5 shrink-0 text-ink-3" />
     </Link>

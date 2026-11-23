@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatWibDate,
   formatWibDateTime,
+  formatWibShortDateTime,
   photoAltText,
   ROOM_STATUS_LABELS,
   shownStatus,
@@ -37,6 +38,21 @@ describe("formatWibDateTime (room-management R1.2, R4.2)", () => {
   it("gives null for a missing or unreadable moment", () => {
     expect(formatWibDateTime(null)).toBeNull();
     expect(formatWibDateTime("bukan waktu")).toBeNull();
+  });
+});
+
+// room-management task 17: the short time of the manager's list (R1.2, K17).
+describe("formatWibShortDateTime (room-management R1.2, K17)", () => {
+  it("writes a stored moment as a short WIB date and time without the year", () => {
+    expect(formatWibShortDateTime("2026-11-23T14:30:00.000Z")).toBe("23 Nov, 21.30");
+    // 17.30 UTC is already the next day in WIB, and midnight reads 00.
+    expect(formatWibShortDateTime("2026-11-23T17:30:00.000Z")).toBe("24 Nov, 00.30");
+    expect(formatWibShortDateTime("2026-08-01T01:05:00.000Z")).toBe("1 Agu, 08.05");
+  });
+
+  it("gives null for a missing or unreadable moment", () => {
+    expect(formatWibShortDateTime(null)).toBeNull();
+    expect(formatWibShortDateTime("bukan waktu")).toBeNull();
   });
 });
 

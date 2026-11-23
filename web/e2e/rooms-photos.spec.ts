@@ -1,9 +1,10 @@
+import path from "node:path";
 import { expect, test, type APIRequestContext, type Page, type Request } from "@playwright/test";
 import sharp from "sharp";
 import { makeExifPhoto, type ExifPhoto } from "../tests/fixtures/exif-photo";
 import { rawExif } from "../tests/fixtures/exif-reader";
 import { clearFirestore, db, metaContent, photoBucket, seedPhoto, seedRoom, updateRoomDocument } from "./helpers";
-import { expectPhoneReady, signInAsManager } from "./panel-helpers";
+import { expectPhoneReady, MIN_TOUCH_TARGET_PX, signInAsManager } from "./panel-helpers";
 import {
   MAX_PHOTO_BYTES_COPY,
   multipartBody,
@@ -115,11 +116,17 @@ test.describe("uploading a room photo from the edit page (room-management task 1
     // The page is not loaded again for the new photo (R7.6).
     await page.evaluate(() => ((window as unknown as { samePage: boolean }).samePage = true));
 
+    // The picker names the chosen file in Indonesian (R7.11, K20).
+    const fileName = form.getByTestId("photo-file-name");
+    await expect(fileName).toHaveText("Belum ada foto dipilih.");
     await fileInput.setInputFiles(photo.path);
+    await expect(fileName).toHaveText(`Foto dipilih: ${path.basename(photo.path)}`);
     const request = page.waitForRequest(isUpload);
     await form.getByRole("button", { name: "Unggah foto" }).click();
     expect((await request).headers()["content-type"]).toMatch(/^multipart\/form-data; boundary=/);
     await expect(form.getByRole("status")).toHaveText("Foto tersimpan.", { timeout: 30_000 });
+    // The form is emptied after the upload, and the text says so.
+    await expect(fileName).toHaveText("Belum ada foto dipilih.");
     const files = await sentFiles(page);
     expect(files).toHaveLength(1);
     const [sent] = files;
@@ -160,6 +167,33 @@ test.describe("uploading a room photo from the edit page (room-management task 1
     expect(topRed).toBeGreaterThan(topBlue + 80);
     expect(bottomBlue).toBeGreaterThan(bottomRed + 80);
 
+    await expectPhoneReady(page);
+  });
+
+  // room-management task 17: a styled "Pilih foto" button in place of the
+  // browser's own file input (R7.11, K20).
+  test("shows a Pilih foto button whose file input the keyboard and screen readers still reach (R7.11)", async ({ page }) => {
+    await seedRoom(CODE);
+    await openRoom(page);
+    const form = uploadForm(page);
+    const picker = form.getByTestId("photo-picker");
+    const fileInput = form.getByLabel("Pilih foto", { exact: true });
+    await expect(picker).toHaveText("Pilih foto");
+    await expect(fileInput).toHaveAttribute("type", "file");
+    expect((await picker.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    // The browser's own control is hidden to the eye only, never removed
+    // from the page, and its description is the file name text.
+    expect(await fileInput.evaluate((input) => getComputedStyle(input).display)).not.toBe("none");
+    const described = (await fileInput.getAttribute("aria-describedby"))?.split(" ") ?? [];
+    expect(described).toContain(await form.getByTestId("photo-file-name").getAttribute("id"));
+    await expect(form.getByTestId("photo-file-name")).toHaveText("Belum ada foto dipilih.");
+
+    // The keyboard reaches the input: one Shift+Tab back from the alt text
+    // field, and the button shows the focus line.
+    await form.getByLabel("Teks alternatif (opsional)").focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(fileInput).toBeFocused();
+    expect(await picker.evaluate((label) => getComputedStyle(label).outlineStyle)).not.toBe("none");
     await expectPhoneReady(page);
   });
 
