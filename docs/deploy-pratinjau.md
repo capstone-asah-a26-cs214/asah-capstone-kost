@@ -4,7 +4,7 @@
 >
 > **Kegunaan:** mencoba panel pengelola dan halaman kamar di HP lewat Cloud Run sebelum `public-catalog`. Ini deploy pratinjau di luar spec `gcp-deployment`, atas permintaan pemilik repo, 23 November 2026.
 >
-> **Status:** rencana. Belum ada perintah yang dijalankan ke proyek sungguhan. Tahap 2 baru dimulai setelah pemilik repo mengetik "setuju rencana". Hasilnya dicatat di `docs/testing/deploy-pratinjau.md`, hanya dengan bukti dari eksekusi nyata.
+> **Status:** disetujui pemilik repo, 23 November 2026 ("setuju rencana"), dengan tambahan yang sudah dimasukkan ke berkas ini: 2h, laporan Console di langkah 4, aturan berhenti di langkah 3, 8f dipertahankan, dan bagian "Risiko". Tahap 2 berjalan bertahap. Langkah 1 dan 2 dikerjakan lebih dulu. Langkah 5 baru dimulai setelah pemilik repo melaporkan binding di langkah 3 sudah dijalankan. Hasilnya dicatat di `docs/testing/deploy-pratinjau.md`, hanya dengan bukti dari eksekusi nyata.
 
 ## Aturan tahap 2
 
@@ -60,6 +60,13 @@ Semua perintah di bagian ini hanya membaca berkas atau konfigurasi di PC, tanpa 
 | 2e | `gcloud services list --enabled --project $PROJECT --filter="config.name=identitytoolkit.googleapis.com"` | `identitytoolkit.googleapis.com` tercantum. |
 | 2f | `gcloud iam service-accounts keys list --iam-account=$SA --managed-by=user --project $PROJECT` | Kosong: tidak ada kunci buatan pengguna. |
 | 2g | `gcloud run services get-iam-policy kost-web --region $REGION --project $PROJECT` | `allUsers` dengan `roles/run.invoker`, dipasang saat deploy task 23. |
+| 2h | `gcloud services api-keys list --project $PROJECT --format="yaml(displayName,restrictions)"` | Pembatasan setiap kunci terbaca. Untuk kunci web: daftar referrer memuat URL `run.app` layanan, atau kunci itu tanpa pembatasan referrer; daftar API, bila ada, memuat Identity Toolkit. |
+
+Aturan 2h:
+
+- `list` tidak mengembalikan string kunci; string kunci hanya keluar lewat `get-key-string`, yang tidak dipakai. `name` tidak dicetak, karena memuat nomor proyek. Bila sebuah keluaran ternyata memuat string kunci, keluaran itu tidak disalin ke catatan.
+- Yang dicatat: nama tampilan kunci, jenis pembatasan, dan daftar referrer serta API, dengan nomor proyek disamarkan. Kunci web dikenali dari nama tampilan atau dari pembatasannya, tanpa membandingkan string kunci.
+- Bila perintah ditolak karena API `apikeys.googleapis.com` belum aktif, berhenti dan laporkan. API itu tidak diaktifkan tanpa persetujuan pemilik repo.
 
 Izin Firebase Authentication yang dibutuhkan `kost-web`, dari kode:
 
@@ -82,7 +89,8 @@ gcloud projects add-iam-policy-binding kost-umik-susi --member="serviceAccount:k
 ```
 
 - Claude tidak menjalankannya. Perintah ini kena aturan deny, dan memberi izin IAM tetap dilarang bagi Claude.
-- `roles/firebaseauth.admin` dipilih karena perannya memuat ketiga izin di atas (diperiksa di 2d). Peran itu juga mencakup pengelolaan akun lain, jadi lebih luas dari yang dipakai kode. Peran yang lebih sempit belum dicari.
+- `roles/firebaseauth.admin` dipilih karena perannya memuat ketiga izin di atas (diperiksa di 2d). Diterima pemilik repo untuk MVP, 23 November 2026. Peran itu lebih luas dari yang dipakai kode (lihat "Risiko").
+- **Bila sesudah binding muncul error izin lain,** misalnya dari `serviceusage`, berhenti dan laporkan error itu apa adanya. Peran tambahan tidak ditebak.
 - Bila 2b atau 2c ternyata kurang, binding untuk kekurangan itu ditulis lengkap di catatan hasil, untuk dijalankan pemilik repo juga. Bentuk binding bucket ada di `docs/setup-gcp.md` langkah 10.
 - Sesudah binding, 2b diulang dan hasilnya dicatat.
 
@@ -109,6 +117,22 @@ gcloud projects add-iam-policy-binding kost-umik-susi --member="serviceAccount:k
     - Pembatasan tidak dilonggarkan demi skrip ini tanpa keputusan pemilik repo.
 
 Pemilik repo melaporkan keadaan setiap butir. Laporan itu dicatat apa adanya.
+
+**Laporan pemilik repo, 23 November 2026:**
+
+- Email/Password aktif.
+- "Enable create (sign-up)" sudah dimatikan.
+- Template email reset sudah diubah ke bahasa Indonesia.
+- Authorized domains berisi `localhost`, `kost-umik-susi.firebaseapp.com`, dan `kost-umik-susi.web.app`. Domain `run.app` tidak ada, dan tidak ditambahkan.
+- Pembatasan API key web belum dilaporkan. Claude memeriksanya sendiri lewat 2h, hanya membaca.
+
+**Temuan: authorized domains tanpa `run.app` sudah cukup.** Pemilik repo memeriksa kode, dan Claude mencocokkannya:
+
+- **Lupa kata sandi:** `sendPasswordResetEmail(clientAuth(config), email)` di `web/lib/firebase-client.ts:90` dipanggil tanpa `actionCodeSettings` atau `continueUrl`. Komentar di baris 84 menyebut tautannya memakai halaman Firebase sendiri.
+- **`create-admin`:** body ke `accounts:sendOobCode` hanya `{ requestType: "PASSWORD_RESET", email }`, tanpa `continueUrl` (`web/scripts/create-admin.ts:105`).
+- **Pencarian:** `continueUrl` dan `actionCodeSettings` dicari di `web/app`, `web/lib`, `web/components`, dan `web/scripts`. Satu-satunya hasil adalah komentar itu.
+
+Jadi tautan di email menuju halaman tindakan Firebase di domain `FIREBASE_AUTH_DOMAIN`, bukan ke `run.app`. Masuk dengan email dan kata sandi juga tidak memakai pengalihan. Buktinya di langkah 6 dan 8a.3.
 
 ## 5. Deploy `kost-web`
 
@@ -274,7 +298,7 @@ Browser memperkecil foto sebelum dikirim (K5), jadi uji ini membuktikan seluruh 
 2. **Foto UJI-01 tidak dihapus,** karena menghapus apa pun dilarang dalam rencana ini. Foto itu tetap privat dan sudah tanpa GPS. Pemilik repo boleh menghapusnya lewat panel nanti.
 3. **Keluar** dari panel.
 
-### 8f. Usulan tambahan (boleh dicoret saat menyetujui)
+### 8f. Pemeriksaan tambahan (disetujui pemilik repo, 23 November 2026)
 
 Keduanya hanya GET dengan `curl` dari PC:
 
@@ -291,7 +315,7 @@ Keduanya hanya GET dengan `curl` dari PC:
 | `room-management` R11.7 | Langkah 7 | lulus, dijalankan di deploy pratinjau atas keputusan pemilik repo |
 | Butir foto kamera HP di daftar `gcp-deployment` (`docs/testing/project-foundation-bukti.md`) | Langkah 8c | lulus |
 | Penguraian multipart di Node.js 24.16.0 (`docs/keputusan.md`, "Versi Node.js penguraian multipart") | Langkah 8c.3 | lulus untuk satu foto dari HP |
-| `project-foundation` 8.14 dan 5.8 | Langkah 8f, bila tidak dicoret | 8.14 lulus sebagian (cookie palsu saja), 5.8 lulus |
+| `project-foundation` 8.14 dan 5.8 | Langkah 8f | 8.14 lulus sebagian (cookie palsu saja), 5.8 lulus |
 
 Yang tidak terbukti dengan rencana ini:
 
@@ -316,6 +340,11 @@ gcloud run services update-traffic kost-web --region asia-southeast2 --to-revisi
 - **Data tidak dikembalikan.** Revisi lama tidak punya panel.
 - **Bila kembali sesudah langkah 7,** revisi lama menyalin `facilities` apa adanya (`toPublicRoom` di commit `ec337fb`). Akibatnya CONTOH-01 menampilkan `bed, wardrobe, desk`, bukan label, di halaman dan di `og:description`. Halaman tidak rusak, tetapi teksnya salah sampai revisi baru dipakai lagi. Bila kembali sebelum langkah 7, akibat itu tidak ada.
 - **Masalah lain di tengah tahap 2:** berhenti dan laporkan dulu. Pengalihan trafik bukan langkah otomatis.
+
+## Risiko
+
+- **`roles/firebaseauth.admin` lebih luas dari yang dipakai kode.** Kode `kost-web` hanya membuat cookie sesi, membaca akun saat memeriksa pencabutan, dan mencabut token (tabel di langkah 2). Peran itu juga mengizinkan pengelolaan akun lain di proyek, misalnya membuat atau menghapus akun. Isi persisnya dibaca di 2d. Diterima pemilik repo untuk MVP, 23 November 2026. Penangkalnya ada dua test. `web/tests/cross-service.test.ts` › "finds none in the application" memastikan aplikasi tidak memanggil fungsi pembuat akun atau pemasang claim (10.8). `web/tests/no-sign-up.test.ts` menjaga kode klien. Peran yang lebih sempit, atau peran khusus, ditinjau di spec `gcp-deployment`.
+- **Izin lain yang belum diketahui.** Bila deploy atau uji memunculkan error izin selain ketiga izin itu, pekerjaan berhenti dan error itu dilaporkan, tanpa menebak peran tambahan (langkah 3).
 
 ## Sesudah tahap 2
 
