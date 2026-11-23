@@ -19,6 +19,9 @@ import {
   listAdminRooms,
   listPublicRooms,
   reactivateRoom,
+  removeRoomPhoto,
+  reorderRoomPhotos,
+  setRoomPhotoAltText,
   setRoomStatus,
   updateRoom,
 } from "@/lib/server/rooms";
@@ -181,6 +184,10 @@ describe("status change and deactivation when Firestore cannot be reached (6.18,
     ["deactivateRoom", () => deactivateRoom("U-01")],
     // room-management task 5.
     ["reactivateRoom", () => reactivateRoom("U-01")],
+    // room-management tasks 6 and 8: the photo operations the actions call.
+    ["removeRoomPhoto", async () => void (await removeRoomPhoto("U-01", "foto-1"))],
+    ["reorderRoomPhotos", () => reorderRoomPhotos("U-01", ["foto-1"])],
+    ["setRoomPhotoAltText", () => setRoomPhotoAltText("U-01", "foto-1", "Teks")],
   ])("fails %s with SERVICE_UNAVAILABLE at the write deadline", async (name, call) => {
     const { result, ms } = await timeCall(() => withShortDeadlines(call));
     const error = rejectionOf(result);

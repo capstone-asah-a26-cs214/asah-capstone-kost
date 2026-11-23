@@ -31,6 +31,32 @@ export const photoEntrySchema = z.strictObject(
 
 export type PhotoEntryInput = z.input<typeof photoEntrySchema>;
 
+// Schemas of the photo actions of the panel (room-management task 8). The
+// code and the photo ID are checked again by the repository, which answers
+// NOT_FOUND for a code that cannot exist.
+const actionCodeSchema = z.string({ error: "Kode kamar harus berupa teks." });
+const actionPhotoIdSchema = z.string({ error: "ID foto harus berupa teks." });
+const ACTION_OBJECT_ERROR = "Data foto harus dikirim sebagai objek.";
+
+export const deletePhotoActionSchema = z.strictObject(
+  { code: actionCodeSchema, photoId: actionPhotoIdSchema },
+  { error: ACTION_OBJECT_ERROR },
+);
+
+export const reorderPhotosActionSchema = z.strictObject(
+  {
+    code: actionCodeSchema,
+    photoIds: z.array(actionPhotoIdSchema, { error: "Urutan foto harus berupa daftar ID foto." }),
+  },
+  { error: ACTION_OBJECT_ERROR },
+);
+
+// The same text rule as a photo entry; the repository checks it again.
+export const setPhotoAltTextActionSchema = z.strictObject(
+  { code: actionCodeSchema, photoId: actionPhotoIdSchema, altText: photoEntrySchema.shape.altText },
+  { error: ACTION_OBJECT_ERROR },
+);
+
 // The alternative text alone, with the rule of a photo entry: trimmed, at
 // most 150 characters, and empty stored as null (room-management R8.7).
 export const photoAltTextSchema = z.strictObject(

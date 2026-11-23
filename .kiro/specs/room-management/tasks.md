@@ -86,7 +86,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Menunggu: task 5.
   - _Requirements: R2.12, R3.7, R4.4, R4.8, R6.2, R6.3, R6.8, R9.2, R9.3, R9.4_
 
-- [ ] **8. Aksi foto** **[mandiri]**
+- [x] **8. Aksi foto** **[mandiri]**
+  - Selesai 23 November 2026.
   - `deletePhotoAction` (entri lebih dulu, lalu objek, K4), `reorderPhotosAction`, dan `setPhotoAltTextAction` dengan skema di `web/lib/schemas/photo.ts`.
   - Bukti: test emulator untuk Storage yang dibuat gagal setelah entri terhapus (aksi tetap berhasil, log tanpa kode kamar dan ID foto, `/foto/...` menjawab 404, KP5), Firestore tidak terjangkau (`SERVICE_UNAVAILABLE`), revalidasi; test penjaga 9.10 dan 9.12 mencakup ketiga aksi.
   - Menunggu: task 6.

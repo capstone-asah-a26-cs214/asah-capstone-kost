@@ -3,15 +3,31 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
+  deletePhotoActionSchema,
+  reorderPhotosActionSchema,
+  setPhotoAltTextActionSchema,
+} from "@/lib/schemas/photo";
+import {
   createRoomActionSchema,
   roomCodeActionSchema,
+  roomCodeSchema,
   setRoomStatusActionSchema,
   updateRoomActionSchema,
 } from "@/lib/schemas/room";
 import { adminAction } from "@/lib/server/admin-action";
 import { destroySession, SIGN_IN_PATH, SIGNED_OUT_THIS_DEVICE_PATH } from "@/lib/server/auth";
+import { deleteRoomPhotoFiles } from "@/lib/server/photo-store";
 import { revalidateAfterRoomChange } from "@/lib/server/revalidate";
-import { createRoom, deactivateRoom, reactivateRoom, setRoomStatus, updateRoom } from "@/lib/server/rooms";
+import {
+  createRoom,
+  deactivateRoom,
+  reactivateRoom,
+  removeRoomPhoto,
+  reorderRoomPhotos,
+  setRoomPhotoAltText,
+  setRoomStatus,
+  updateRoom,
+} from "@/lib/server/rooms";
 
 // Server Actions of the manager panel (9.1). Every export is made with
 // adminAction(); the guard test of task 30 calls each one without a valid
@@ -83,6 +99,56 @@ export const reactivateRoomAction = adminAction(
   roomCodeActionSchema,
   async ({ code }) => {
     await reactivateRoom(code);
+    return { code };
+  },
+  revalidateAfterRoomChange,
+);
+
+// Photo actions (room-management task 8). Uploading stays in the route
+// handler of project-foundation 11.1.
+
+// Deletes a photo (R8.1 to R8.3, K4): the entry first, in a transaction,
+// then its three stored objects. Firestore failing at the first step is a
+// failed result and the photo stays. A failure at the second step is only
+// logged, with the kind of error and without the room code or photo ID, and
+// the action still succeeds: /foto serves only listed photos, so the
+// objects left behind are never shown (KP5). An ID that is not listed is a
+// success without touching the objects, so a repeat is safe.
+export const deletePhotoAction = adminAction(
+  deletePhotoActionSchema,
+  async ({ code, photoId }) => {
+    const { removed } = await removeRoomPhoto(code, photoId);
+    // removeRoomPhoto has found the room, so the tidied code is valid.
+    const roomCode = roomCodeSchema.parse(code);
+    if (removed) {
+      try {
+        await deleteRoomPhotoFiles(roomCode, photoId);
+      } catch (error) {
+        console.error(
+          `Photo delete: the entry is gone, but its stored objects could not be removed (${error instanceof Error ? error.name : typeof error}).`,
+        );
+      }
+    }
+    return { code: roomCode };
+  },
+  revalidateAfterRoomChange,
+);
+
+// Puts the photos in a new order; the first is the cover (R8.4 to R8.6).
+export const reorderPhotosAction = adminAction(
+  reorderPhotosActionSchema,
+  async ({ code, photoIds }) => {
+    await reorderRoomPhotos(code, photoIds);
+    return { code };
+  },
+  revalidateAfterRoomChange,
+);
+
+// Changes the alternative text of one photo (R8.7).
+export const setPhotoAltTextAction = adminAction(
+  setPhotoAltTextActionSchema,
+  async ({ code, photoId, altText }) => {
+    await setRoomPhotoAltText(code, photoId, altText);
     return { code };
   },
   revalidateAfterRoomChange,

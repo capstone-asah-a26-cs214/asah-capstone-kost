@@ -274,3 +274,33 @@ Berkas:
     - kode tidak ada menjadi `NOT_FOUND` tanpa revalidasi dan tanpa dokumen baru;
     - nonaktifkan lalu aktifkan kembali.
   - `web/tests/panel-actions-guard.test.ts` dan `web/tests/emulator/panel-actions.test.ts` (9.10 sampai 9.12) lulus tanpa diubah dan mencakup kelima aksi.
+
+## Task 8 — Aksi foto (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 8-1 | `npx tsc --noEmit`, run pertama | Tanpa error | Gagal di test: baris baru `removeRoomPhoto` di `it.each` `rooms-unreachable.test.ts` mengembalikan `{ removed }`, bukan `void`. Baris itu dibungkus supaya mengembalikan `void`. | Gagal, diperbaiki |
+| 8-2 | `tests/emulator/photo-actions.test.ts`, `panel-actions.test.ts`, dan `rooms-unreachable.test.ts` lewat `firebase emulators:exec` | Lulus | 3 berkas, 62 test lulus. `panel-actions.test.ts` tidak diubah dan kini memanggil sembilan ekspor. | Lulus |
+| 8-3 | `npm run lint`, `npx tsc --noEmit` | Tanpa error | Kode keluar 0. | Lulus |
+| 8-4 | `npm run test:all` | Lulus | Unit: 47 berkas, 812 test lulus. Emulator: 37 berkas, 633 test lulus. | Lulus |
+| 8-5 | `npm run test:e2e` | Lulus | 83 test lulus. | Lulus |
+| 8-6 | Percobaan negatif (rm-h): kegagalan hapus objek di `deletePhotoAction` tidak lagi ditangkap | Gagal | `tests/emulator/photo-actions.test.ts` › "still succeeds when Storage fails after the entry is gone, logs without the code or ID, and /foto answers 404 (KP5)" gagal. Berkas dikembalikan, SHA-256 sama. | Lulus |
+
+Berkas:
+
+- `web/lib/schemas/photo.ts`: `deletePhotoActionSchema`, `reorderPhotosActionSchema`, dan `setPhotoAltTextActionSchema` (aturan teks alternatif sama dengan entri foto).
+- `web/app/pengelola/(panel)/actions.ts`, semuanya `adminAction(..., revalidateAfterRoomChange)`, tanpa pengalihan:
+  - `deletePhotoAction`: entri dihapus lebih dulu, lalu ketiga objek. Kegagalan hapus objek hanya dicatat dengan jenis error, tanpa kode kamar dan ID foto, dan aksi tetap berhasil (K4);
+  - `reorderPhotosAction`;
+  - `setPhotoAltTextAction`.
+- Test:
+  - `web/tests/emulator/photo-actions.test.ts` (baru), dengan sesi admin sungguhan; revalidasi, Storage, dan langkah pertama `removeRoomPhoto` bisa dibuat gagal lewat tiruan:
+    - hapus foto: entri dan ketiga objek hilang, foto lain tetap, revalidasi, `/foto` menjawab 404;
+    - Storage gagal setelah entri terhapus: aksi berhasil, objek tersisa, log tanpa kode kamar dan ID foto, dan `/foto` menjawab 404 untuk ketiga berkas tanpa sesi (KP5);
+    - Firestore tidak terjangkau: `SERVICE_UNAVAILABLE`, foto tetap tercantum dan tersaji, tanpa revalidasi (R8.9);
+    - hapus ulang tidak menyentuh objek;
+    - kamar tidak ada menjadi `NOT_FOUND`;
+    - urutan baru dengan revalidasi, dan urutan basi dengan pesan muat ulang tanpa revalidasi;
+    - teks alternatif tersimpan dan revalidasi, dan 151 karakter ditolak pada kolom `altText`.
+  - `web/tests/emulator/rooms-unreachable.test.ts`: `removeRoomPhoto`, `reorderRoomPhotos`, dan `setRoomPhotoAltText` gagal `SERVICE_UNAVAILABLE` di batas waktu tulis saat Firestore benar-benar tidak terjangkau.
+  - Test penjaga 9.10 dan 9.12 lulus tanpa diubah dan mencakup ketiga aksi.
