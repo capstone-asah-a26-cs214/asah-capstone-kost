@@ -38,7 +38,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
 
 ## Tasks
 
-- [ ] **1. Pasang `qrcode-generator` 2.0.4** **[mandiri]**
+- [x] **1. Pasang `qrcode-generator` 2.0.4** **[mandiri]**
   - `npm install --save-exact qrcode-generator@2.0.4` di `web`, sehingga paket tercatat di `dependencies` dengan versi persis. Paket ini disetujui pemilik repo, 22 November 2026; tidak ada paket lain yang dipasang.
   - Sebelum memasang, periksa ulang di indeks npm bahwa 2.0.4 masih versi yang dimaksud, berlisensi MIT, dan tanpa dependensi. Bila berbeda, berhenti dan laporkan.
   - Buat `docs/testing/public-catalog.md`.
