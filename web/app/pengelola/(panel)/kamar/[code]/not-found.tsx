@@ -6,11 +6,11 @@ import { ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
 export default function RoomNotFound() {
   return (
     <section className="space-y-3">
-      <h1 className="text-xl font-semibold">Kamar tidak ditemukan.</h1>
-      <p className="text-sm text-neutral-600">Periksa kode kamar, atau pilih kamar dari daftar.</p>
+      <h1 className="text-[26px] leading-tight font-extrabold">Kamar tidak ditemukan.</h1>
+      <p className="text-sm text-ink-2">Periksa kode kamar, atau pilih kamar dari daftar.</p>
       <Link
         href={ROOMS_PAGE_PATH}
-        className="inline-flex min-h-11 items-center rounded border border-neutral-500 px-4 text-base font-medium"
+        className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink"
       >
         Ke daftar kamar
       </Link>

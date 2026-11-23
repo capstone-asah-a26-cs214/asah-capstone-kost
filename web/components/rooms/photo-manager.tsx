@@ -97,29 +97,29 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
       <p data-testid="photo-count" className="text-sm font-medium">
         {photos.length} dari {MAX_PHOTOS_PER_ROOM} foto
       </p>
-      <p className="text-sm text-neutral-600">Foto pertama dipakai sebagai sampul dan gambar pratinjau tautan.</p>
+      <p className="text-sm text-ink-2">Foto pertama dipakai sebagai sampul dan gambar pratinjau tautan.</p>
 
       {photos.length > 0 && <PhotoList code={code} photos={photos} />}
 
-      <form ref={form} onSubmit={upload} aria-label="Unggah foto" className="space-y-3 rounded-md border border-neutral-300 p-3">
+      <form ref={form} onSubmit={upload} aria-label="Unggah foto" className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
         <h3 className="text-base font-semibold">Tambah foto</h3>
-        <p role="note" className="text-sm text-amber-900">
+        <p role="note" className="text-sm text-ink-2">
           {PHOTO_REMINDER}
         </p>
-        {full && <p className="text-sm font-medium text-neutral-800">{PHOTO_LIMIT_REACHED_MESSAGE}</p>}
+        {full && <p className="text-sm font-semibold text-ink">{PHOTO_LIMIT_REACHED_MESSAGE}</p>}
         <fieldset disabled={full || state.kind === "working"} className="space-y-3">
           <div>
             <label
               htmlFor={fileId}
-              className="flex min-h-11 cursor-pointer flex-col justify-center rounded border border-neutral-400 px-3 py-2 text-base"
+              className="flex min-h-11 cursor-pointer flex-col justify-center rounded-xl border border-dashed border-control-line bg-surface px-3 py-2 text-base"
             >
               <span className="font-medium">Pilih foto</span>
-              <span className="text-sm text-neutral-600">JPEG, PNG, atau WebP. Foto diperkecil sebelum diunggah.</span>
+              <span className="text-sm text-ink-2">JPEG, PNG, atau WebP. Foto diperkecil sebelum diunggah.</span>
               <input id={fileId} name="file" type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 w-full max-w-full min-w-0 text-sm" />
             </label>
           </div>
           <div>
-            <label htmlFor={altId} className="block text-sm font-medium">
+            <label htmlFor={altId} className="block text-sm font-semibold text-ink">
               Teks alternatif (opsional)
             </label>
             <input
@@ -129,18 +129,18 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
               maxLength={PHOTO_ALT_TEXT_MAX_LENGTH}
               placeholder={photoAltText(code, null)}
               autoComplete="off"
-              className="mt-1 min-h-11 w-full rounded border border-neutral-400 px-3 text-base"
+              className="mt-1 min-h-12 w-full min-w-0 rounded-xl border border-control-line bg-surface px-3.5 text-base text-ink"
             />
           </div>
           <button
             type="submit"
-            className="min-h-11 w-full rounded bg-neutral-900 px-4 text-base font-medium text-white disabled:bg-neutral-400"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover disabled:bg-ink-3"
           >
             {state.kind === "working" ? state.text : "Unggah foto"}
           </button>
         </fieldset>
         {state.kind === "working" && (
-          <p role="status" className="text-sm text-neutral-700">
+          <p role="status" className="text-sm text-ink-2">
             {state.text}
           </p>
         )}
@@ -152,7 +152,7 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
               <button
                 type="button"
                 onClick={reloadPhotos}
-                className="min-h-11 w-full rounded border border-neutral-900 px-4 text-base font-medium"
+                className="min-h-11 w-full rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink"
               >
                 Muat ulang daftar foto
               </button>

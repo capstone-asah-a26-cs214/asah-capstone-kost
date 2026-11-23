@@ -16,7 +16,7 @@ export default function PanelPage() {
 
 function PanelLoading() {
   return (
-    <p role="status" className="text-sm text-neutral-600">
+    <p role="status" className="text-sm text-ink-2">
       Memuat panel…
     </p>
   );
@@ -25,8 +25,8 @@ function PanelLoading() {
 function PanelHome() {
   return (
     <section>
-      <h1 className="text-xl font-semibold">Panel pengelola</h1>
-      <p className="mt-2 text-sm text-neutral-600">Ringkasan kamar akan tampil di sini.</p>
+      <h1 className="text-[26px] leading-tight font-extrabold">Panel pengelola</h1>
+      <p className="mt-2 text-sm text-ink-2">Ringkasan kamar akan tampil di sini.</p>
     </section>
   );
 }

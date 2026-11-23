@@ -35,7 +35,7 @@ export default function RoomEditPage({ params }: Props) {
 
 function RoomEditLoading() {
   return (
-    <p role="status" className="text-sm text-neutral-600">
+    <p role="status" className="text-sm text-ink-2">
       Memuat data kamar…
     </p>
   );
@@ -62,7 +62,7 @@ async function RoomEditSection({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <Link href={ROOMS_PAGE_PATH} className="inline-flex min-h-11 items-center text-base underline">
+      <Link href={ROOMS_PAGE_PATH} className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">
         Kembali ke daftar kamar
       </Link>
 
@@ -76,7 +76,7 @@ async function RoomEditSection({ params }: Props) {
       </SimulatedBadge>
 
       <header className="space-y-2">
-        <h1 className="text-xl font-semibold break-words">Kamar {room.code}</h1>
+        <h1 className="text-[26px] leading-tight font-extrabold break-words">Kamar {room.code}</h1>
         <p className="text-sm">
           Kode kamar: <span data-testid="room-code">{room.code}</span>. Kode tidak bisa diubah.
         </p>
@@ -84,7 +84,7 @@ async function RoomEditSection({ params }: Props) {
       </header>
 
       <section aria-labelledby="room-data-heading" className="space-y-3">
-        <h2 id="room-data-heading" className="text-lg font-semibold">
+        <h2 id="room-data-heading" className="text-lg font-bold">
           Data kamar
         </h2>
         {/* No key from the stored time: a refresh after saving must not
@@ -93,14 +93,14 @@ async function RoomEditSection({ params }: Props) {
       </section>
 
       <section aria-labelledby="room-status-heading" className="space-y-3">
-        <h2 id="room-status-heading" className="text-lg font-semibold">
+        <h2 id="room-status-heading" className="text-lg font-bold">
           Status
         </h2>
         <StatusControl code={room.code} status={room.status} statusTime={formatWibDateTime(room.statusUpdatedAt)} />
       </section>
 
       <section aria-labelledby="room-verification-heading" className="space-y-3">
-        <h2 id="room-verification-heading" className="text-lg font-semibold">
+        <h2 id="room-verification-heading" className="text-lg font-bold">
           Verifikasi
         </h2>
         <VerificationControl
@@ -112,14 +112,14 @@ async function RoomEditSection({ params }: Props) {
       </section>
 
       <section aria-labelledby="room-activity-heading" className="space-y-3">
-        <h2 id="room-activity-heading" className="text-lg font-semibold">
+        <h2 id="room-activity-heading" className="text-lg font-bold">
           Keaktifan
         </h2>
         <ActivityControl code={room.code} isActive={room.isActive} />
       </section>
 
       <section aria-labelledby="room-photos-heading" className="space-y-3">
-        <h2 id="room-photos-heading" className="text-lg font-semibold">
+        <h2 id="room-photos-heading" className="text-lg font-bold">
           Foto
         </h2>
         <PhotoManager code={room.code} photos={room.photos} />

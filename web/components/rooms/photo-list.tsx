@@ -82,7 +82,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                 setState({ kind: "idle" });
                 router.refresh();
               }}
-              className="min-h-11 w-full rounded border border-neutral-900 px-4 text-base font-medium"
+              className="min-h-11 w-full rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink"
             >
               Muat ulang daftar foto
             </button>
@@ -94,7 +94,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
         {photos.map((photo, index) => {
           const number = index + 1;
           return (
-            <li key={photo.id} data-testid="photo" data-photo-id={photo.id} className="space-y-2 rounded-md border border-neutral-300 p-3">
+            <li key={photo.id} data-testid="photo" data-photo-id={photo.id} className="space-y-2 rounded-2xl border border-card-line bg-surface p-4">
               <div className="flex gap-3">
                 <Image
                   src={`/foto/${code}/${photo.id}/thumb.webp`}
@@ -102,14 +102,14 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                   width={96}
                   height={72}
                   unoptimized
-                  className="h-18 w-24 shrink-0 rounded object-cover"
+                  className="h-18 w-24 shrink-0 rounded-xl object-cover"
                 />
                 <div className="min-w-0 text-sm">
                   <p className="font-medium">
                     Foto {number}
                     {index === 0 ? " (sampul)" : ""}
                   </p>
-                  <p className="break-words text-neutral-600">{photo.altText ?? "Tanpa teks alternatif"}</p>
+                  <p className="break-words text-ink-2">{photo.altText ?? "Tanpa teks alternatif"}</p>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -118,7 +118,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                   aria-label={`Naikkan foto ${number}`}
                   disabled={working || index === 0}
                   onClick={() => move(index, -1)}
-                  className="min-h-11 rounded border border-neutral-500 text-base disabled:opacity-40"
+                  className="min-h-11 rounded-xl border border-control-line bg-surface text-base text-ink disabled:opacity-40"
                 >
                   Naik
                 </button>
@@ -127,7 +127,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                   aria-label={`Turunkan foto ${number}`}
                   disabled={working || index === photos.length - 1}
                   onClick={() => move(index, 1)}
-                  className="min-h-11 rounded border border-neutral-500 text-base disabled:opacity-40"
+                  className="min-h-11 rounded-xl border border-control-line bg-surface text-base text-ink disabled:opacity-40"
                 >
                   Turun
                 </button>
@@ -136,7 +136,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                   aria-label={`Hapus foto ${number}`}
                   disabled={working}
                   onClick={() => askDelete(photo)}
-                  className="min-h-11 rounded border border-red-700 text-base text-red-800 disabled:opacity-40"
+                  className="min-h-11 rounded-xl border border-error-ink bg-surface text-base text-error-ink disabled:opacity-40"
                 >
                   Hapus
                 </button>
@@ -147,7 +147,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                 aria-label={`Teks alternatif foto ${number}`}
                 className="space-y-2"
               >
-                <label className="block text-sm font-medium">
+                <label className="block text-sm font-semibold text-ink">
                   Teks alternatif foto {number}
                   <input
                     name="altText"
@@ -156,13 +156,13 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                     maxLength={PHOTO_ALT_TEXT_MAX_LENGTH}
                     placeholder={photoAltText(code, null)}
                     autoComplete="off"
-                    className="mt-1 min-h-11 w-full rounded border border-neutral-400 px-3 text-base font-normal"
+                    className="mt-1 min-h-12 w-full min-w-0 rounded-xl border border-control-line bg-surface px-3.5 text-base font-normal text-ink"
                   />
                 </label>
                 <button
                   type="submit"
                   disabled={working}
-                  className="min-h-11 w-full rounded border border-neutral-500 px-3 text-base disabled:opacity-40"
+                  className="min-h-11 w-full rounded-xl border border-control-line bg-surface px-3 text-base text-ink disabled:opacity-40"
                 >
                   Simpan teks
                 </button>
@@ -176,12 +176,12 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
         ref={dialog}
         aria-labelledby="delete-photo-title"
         onClose={() => setDeleting(null)}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-md p-4 backdrop:bg-black/40"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-surface p-5 text-ink backdrop:bg-black/40"
       >
         <h3 id="delete-photo-title" className="text-base font-semibold">
           Hapus foto {deletingIndex + 1}?
         </h3>
-        <p className="mt-2 text-sm text-neutral-700">
+        <p className="mt-2 text-sm text-ink-2">
           Foto ini dihapus dari kamar dan tidak tampil lagi di katalog.
           {deletingIndex === 0 ? " Foto berikutnya menjadi sampul." : ""}
         </p>
@@ -189,11 +189,11 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
           <button
             type="button"
             onClick={() => dialog.current?.close()}
-            className="min-h-11 rounded border border-neutral-500 px-3 text-base"
+            className="min-h-11 rounded-xl border border-control-line bg-surface px-3 text-base text-ink"
           >
             Batal
           </button>
-          <button type="button" onClick={confirmDelete} className="min-h-11 rounded bg-red-800 px-3 text-base font-medium text-white">
+          <button type="button" onClick={confirmDelete} className="min-h-11 rounded-xl bg-error-ink px-3 text-base font-semibold text-surface">
             Ya, hapus
           </button>
         </div>

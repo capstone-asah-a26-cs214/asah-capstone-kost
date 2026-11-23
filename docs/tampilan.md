@@ -93,6 +93,7 @@ Tabel ini dibaca `web/tests/design-tokens.test.ts`. Pasangan baru ditambahkan di
 | `surface` | `ink-3` | teks | 4.5 | 6,00 |
 | `error-ink` | `surface` | teks | 4.5 | 8,96 |
 | `error-ink` | `page` | teks | 4.5 | 8,15 |
+| `surface` | `error-ink` | teks | 4.5 | 8,96 |
 | `panel-ink` | `panel-bg` | batas | 3 | 14,78 |
 | `control-line` | `surface` | batas | 3 | 3,70 |
 | `control-line` | `page` | batas | 3 | 3,37 |

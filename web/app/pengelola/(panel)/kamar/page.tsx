@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { LoadFailed } from "@/components/rooms/load-failed";
-import { NEW_ROOM_PATH, RoomList, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
+import { NEW_ROOM_PATH, RoomCounts, RoomList, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
 import { AppError } from "@/lib/server/errors";
-import { listAdminRooms, type AdminRoom } from "@/lib/server/rooms";
+import { listAdminRooms, summarizeCatalogRooms, type AdminRoom } from "@/lib/server/rooms";
 
 // /pengelola/kamar, every room for the manager (room-management R1). The
 // session is checked by AdminGate inside Suspense, with a loading view
@@ -24,7 +24,7 @@ export default function RoomsPage() {
 
 function RoomsLoading() {
   return (
-    <p role="status" className="text-sm text-neutral-600">
+    <p role="status" className="text-sm text-ink-2">
       {ROOMS_LOADING_TEXT}
     </p>
   );
@@ -41,19 +41,21 @@ async function RoomsSection() {
     throw error;
   }
   return (
-    <section className="space-y-4">
+    <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Kamar</h1>
+        <h1 className="text-[26px] leading-tight font-extrabold">Kamar</h1>
         <AddRoomLink />
       </div>
       {rooms.length === 0 ? (
-        <div className="space-y-3 rounded-md border border-neutral-300 p-4">
+        <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
           <p>{NO_ROOMS_TEXT}</p>
-          <p className="text-sm text-neutral-600">Tambahkan kamar pertama. Kamar baru tersimpan sebagai draf.</p>
+          <p className="text-sm text-ink-2">Tambahkan kamar pertama. Kamar baru tersimpan sebagai draf.</p>
         </div>
       ) : (
         <>
-          <p className="text-sm text-neutral-600">
+          {/* Counted from the same read as the rows (R1.11, K16). */}
+          <RoomCounts counts={summarizeCatalogRooms(rooms)} />
+          <p className="text-sm text-ink-2">
             {rooms.length} kamar, termasuk draf dan yang tidak aktif. Kamar draf tidak tampil di katalog.
           </p>
           <RoomList rooms={rooms} />
@@ -67,7 +69,7 @@ function AddRoomLink() {
   return (
     <Link
       href={NEW_ROOM_PATH}
-      className="inline-flex min-h-11 items-center rounded bg-neutral-900 px-4 text-base font-medium text-white"
+      className="inline-flex h-12 items-center rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover"
     >
       Tambah kamar
     </Link>

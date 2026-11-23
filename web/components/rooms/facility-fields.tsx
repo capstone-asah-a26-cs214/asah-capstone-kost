@@ -17,7 +17,7 @@ type Props = {
 };
 
 const choice =
-  "flex min-h-11 items-center gap-3 rounded border border-neutral-300 px-3 text-base has-[:checked]:border-neutral-900";
+  "flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-accent has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent";
 
 export function FacilityFields({ values, errors, disabled, onChange }: Props) {
   const toggle = (key: FacilityKey, checked: boolean) =>
@@ -60,7 +60,7 @@ export function FacilityFields({ values, errors, disabled, onChange }: Props) {
           </label>
         </div>
         {errors.hasAc && (
-          <p data-field-error="hasAc" className="text-sm text-red-700">
+          <p data-field-error="hasAc" className="text-sm text-error-ink">
             {errors.hasAc}
           </p>
         )}
@@ -86,7 +86,7 @@ export function FacilityFields({ values, errors, disabled, onChange }: Props) {
           ))}
         </div>
         {errors.facilities && (
-          <p data-field-error="facilities" className="text-sm text-red-700">
+          <p data-field-error="facilities" className="text-sm text-error-ink">
             {errors.facilities}
           </p>
         )}
@@ -94,7 +94,7 @@ export function FacilityFields({ values, errors, disabled, onChange }: Props) {
 
       <div className="space-y-2">
         <p className="text-sm font-medium">Fasilitas lainnya</p>
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-ink-2">
           Untuk fasilitas di luar daftar di atas. Paling banyak {OTHER_FACILITIES_MAX_COUNT} butir. AC diisi lewat pilihan
           AC.
         </p>
@@ -106,25 +106,25 @@ export function FacilityFields({ values, errors, disabled, onChange }: Props) {
                 aria-label={`Fasilitas lainnya ${index + 1}`}
                 value={text}
                 onChange={(event) => setOther(index, event.target.value)}
-                className="min-h-11 min-w-0 flex-1 rounded border border-neutral-400 px-3 text-base"
+                className="min-h-12 min-w-0 flex-1 rounded-xl border border-control-line bg-surface px-3.5 text-base text-ink"
               />
               <button
                 type="button"
                 onClick={() => onChange({ otherFacilities: values.otherFacilities.filter((_, at) => at !== index) })}
-                className="min-h-11 shrink-0 rounded border border-neutral-400 px-3 text-sm"
+                className="min-h-11 shrink-0 rounded-xl border border-control-line bg-surface px-3 text-sm text-ink"
               >
                 Hapus
               </button>
             </div>
             {errors[`otherFacilities.${index}`] && (
-              <p data-field-error={`otherFacilities.${index}`} className="text-sm text-red-700">
+              <p data-field-error={`otherFacilities.${index}`} className="text-sm text-error-ink">
                 {errors[`otherFacilities.${index}`]}
               </p>
             )}
           </div>
         ))}
         {errors.otherFacilities && (
-          <p data-field-error="otherFacilities" className="text-sm text-red-700">
+          <p data-field-error="otherFacilities" className="text-sm text-error-ink">
             {errors.otherFacilities}
           </p>
         )}
@@ -132,7 +132,7 @@ export function FacilityFields({ values, errors, disabled, onChange }: Props) {
           <button
             type="button"
             onClick={() => onChange({ otherFacilities: [...values.otherFacilities, ""] })}
-            className="min-h-11 rounded border border-neutral-400 px-3 text-sm"
+            className="min-h-11 rounded-xl border border-control-line bg-surface px-3 text-sm text-ink"
           >
             Tambah fasilitas lainnya
           </button>

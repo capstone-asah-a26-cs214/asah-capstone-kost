@@ -55,7 +55,7 @@ export function VerificationControl({ code, verificationStatus, dataSource, stat
       <p className="text-sm">
         Status verifikasi: <span data-testid="verification-status" className="font-medium">{VERIFICATION_LABELS[verificationStatus]}</span>
       </p>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-ink-2">
         Kamar draf tidak tampil di katalog. Kamar terverifikasi tampil di katalog selama kamar itu aktif.
       </p>
       <SimulatedBadge dataSource={dataSource} statusSource={statusSource} />
@@ -64,7 +64,7 @@ export function VerificationControl({ code, verificationStatus, dataSource, stat
         type="button"
         onClick={change}
         disabled={busy}
-        className="min-h-11 w-full rounded border border-neutral-900 px-4 text-base font-medium disabled:text-neutral-400"
+        className="min-h-11 w-full rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink disabled:text-ink-3"
       >
         {busy ? "Menyimpan…" : next === "verified" ? "Tandai terverifikasi" : "Kembalikan ke draf"}
       </button>

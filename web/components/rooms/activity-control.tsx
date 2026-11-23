@@ -40,7 +40,7 @@ export function ActivityControl({ code, isActive }: Props) {
   }
 
   const busy = state === "saving";
-  const button = "min-h-11 w-full rounded px-4 text-base font-medium disabled:opacity-50";
+  const button = "min-h-11 w-full rounded-xl px-4 text-base font-semibold disabled:opacity-50";
   return (
     <div className="space-y-3">
       <p className="text-sm">
@@ -48,7 +48,7 @@ export function ActivityControl({ code, isActive }: Props) {
       </p>
       {isActive ? (
         <>
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-ink-2">
             Kamar yang dinonaktifkan hilang dari katalog. Datanya dan fotonya tetap tersimpan.
           </p>
           {message && <Notice tone={state === "failed" ? "error" : "success"}>{message}</Notice>}
@@ -56,14 +56,14 @@ export function ActivityControl({ code, isActive }: Props) {
             type="button"
             disabled={busy}
             onClick={() => dialog.current?.showModal()}
-            className={`${button} border border-red-700 text-red-800`}
+            className={`${button} border border-error-ink bg-surface text-error-ink`}
           >
             {busy ? "Menyimpan…" : "Nonaktifkan"}
           </button>
         </>
       ) : (
         <>
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-ink-2">
             Bila diaktifkan kembali, status kamar menjadi Belum terkonfirmasi dengan waktu baru. Status verifikasinya
             tetap.
           </p>
@@ -72,7 +72,7 @@ export function ActivityControl({ code, isActive }: Props) {
             type="button"
             disabled={busy}
             onClick={() => run(reactivateRoomAction, "Kamar aktif lagi dengan status Belum terkonfirmasi.")}
-            className={`${button} bg-neutral-900 text-white`}
+            className={`${button} bg-accent text-surface hover:bg-accent-hover`}
           >
             {busy ? "Menyimpan…" : "Aktifkan kembali"}
           </button>
@@ -81,26 +81,26 @@ export function ActivityControl({ code, isActive }: Props) {
       <dialog
         ref={dialog}
         aria-labelledby="deactivate-title"
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-md p-4 backdrop:bg-black/40"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-surface p-5 text-ink backdrop:bg-black/40"
       >
         <h3 id="deactivate-title" className="text-base font-semibold">
           Nonaktifkan kamar {code}?
         </h3>
-        <p className="mt-2 text-sm text-neutral-700">
+        <p className="mt-2 text-sm text-ink-2">
           Kamar ini hilang dari katalog. Datanya dan fotonya tetap tersimpan, dan kamar bisa diaktifkan kembali.
         </p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => dialog.current?.close()}
-            className="min-h-11 rounded border border-neutral-500 px-3 text-base"
+            className="min-h-11 rounded-xl border border-control-line bg-surface px-3 text-base text-ink"
           >
             Batal
           </button>
           <button
             type="button"
             onClick={() => run(deactivateRoomAction, "Kamar dinonaktifkan dan tidak tampil di katalog.")}
-            className="min-h-11 rounded bg-red-800 px-3 text-base font-medium text-white"
+            className="min-h-11 rounded-xl bg-error-ink px-3 text-base font-semibold text-surface"
           >
             Ya, nonaktifkan
           </button>

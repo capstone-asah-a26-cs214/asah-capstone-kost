@@ -6,11 +6,11 @@ import type { ReactNode } from "react";
 
 export function Notice({ tone, children }: { tone: "error" | "success"; children: ReactNode }) {
   return tone === "error" ? (
-    <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+    <p role="alert" className="rounded-xl bg-error-bg p-3 text-sm text-error-ink">
       {children}
     </p>
   ) : (
-    <p role="status" className="rounded border border-green-300 bg-green-50 p-3 text-sm text-green-900">
+    <p role="status" className="rounded-xl bg-available-bg p-3 text-sm text-available-ink">
       {children}
     </p>
   );

@@ -632,3 +632,66 @@ Langkah README dijalankan sesudah commit task 15, di luar gerbang:
   Semua langkah berhasil.
 - Run pertama gagal: `kost-web tidak bisa mulai. Variabel wajib belum diisi: KOST_ADDRESS`. Penyebabnya cara memuat variabel di shell percobaan (nilai berspasi terpotong), bukan aplikasi atau README. Diulang dengan pemuat per baris, lalu lulus.
 - Halaman kamar publik belum menampilkan status kamar; itu bagian `public-catalog`.
+
+## Task 16 — Rapikan tampilan sesuai `docs/tampilan.md` (23 November 2026)
+
+PC pengembang, Windows 11, Node.js v24.11.1, npm 11.6.2; hanya emulator
+`demo-kost-umik-susi`. Kamar di test dan tangkapan layar adalah kamar buatan
+(`E2E-RM-…`, `UJI-…`), tanpa Rp600 ribu; akun pengelola buatan
+(`pengelola-{uuid}@example.test`).
+
+K16 dikerjakan dalam bentuk yang diubah pemilik repo (23 November 2026):
+ketiga kotak hanya menghitung kamar yang tampil di katalog, dan jumlah draf
+ditulis terpisah.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 16-1 | `npx vitest run tests/room-summary.test.ts tests/rooms-repository-guard.test.ts`, `npx tsc --noEmit`, `npm run lint` | Lulus, tanpa error | 20 test lulus; kode keluar 0. | Lulus |
+| 16-2 | `npm run build`, lalu `playwright test e2e/rooms-panel.spec.ts e2e/rooms-photos.spec.ts e2e/fonts.spec.ts` lewat emulator | Lulus | 41 test lulus. | Lulus |
+| 16-3 | Percobaan negatif: `summarizeCatalogRooms` menghitung semua kamar aktif, termasuk draf, seperti K16 lama | Gagal | Unit: 3 test gagal ("counts only active verified rooms per status, and the active drafts apart", "adds up to the number of catalogue rooms", "counts a draft only as a draft, never in a status box"). Emulator (`tests/emulator/rooms-admin.test.ts`): 2 test gagal ("gives the same numbers per status as listPublicRooms, with the active drafts apart", "follows the catalogue when a draft is verified and when a room is deactivated"). `lib/server/rooms.ts` dikembalikan dari salinan di scratchpad, SHA-256 sama. | Lulus |
+| 16-4 | `npm run test:all` | Lulus | Unit: 57 berkas, 987 test lulus. Emulator: 37 berkas, 636 test lulus. | Lulus |
+| 16-5 | `npm run test:e2e` | Lulus | 130 test lulus. | Lulus |
+| 16-5b | `npm run test:all`, diulang sesudah satu baris pasangan warna ditambahkan ke `docs/tampilan.md` | Lulus | Unit: 57 berkas, 988 test lulus. Emulator: 37 berkas, 636 test lulus. | Lulus |
+| 16-6 | Tangkapan layar 360 px lewat config Playwright di scratchpad (di luar repo), dari build 16-5 | Tiga berkas | `panel-daftar.png` (tersedia dengan foto, belum terkonfirmasi, terisi, draf, simulasi, tidak aktif), `kamar-baru.png`, `kamar-ubah.png`, disimpan di scratchpad sesi, tidak di repo. | Lulus |
+
+Test yang diubah, karena tampilan dan urutan R1.1 berubah:
+
+- `web/e2e/rooms-panel.spec.ts`, "lists every room by code …": urutan menjadi
+  kamar aktif lalu kamar tidak aktif (`E2E-RM-B`, `E2E-RM-C`, `E2E-RM-A`);
+  pemeriksaan kelas `/green/` diganti `bg-available-bg` untuk tersedia, dan
+  untuk belum terkonfirmasi: tanpa kelas `available` dan tanpa ikon centang.
+
+Test baru:
+
+- `web/tests/room-summary.test.ts`: `summarizeCatalogRooms`, yaitu hanya
+  kamar aktif dan terverifikasi per status, draf aktif terpisah, kamar tidak
+  aktif tidak dihitung, dan status di luar daftar sebagai belum terkonfirmasi.
+- `web/tests/emulator/rooms-admin.test.ts`: hasilnya sama dengan jumlah per
+  status dari `listPublicRooms` pada koleksi campuran, juga sesudah draf
+  diverifikasi dan kamar dinonaktifkan.
+- `web/e2e/rooms-panel.spec.ts`: angka kotak sama dengan dokumen emulator yang
+  aktif dan terverifikasi; urutan kotak Tersedia, Belum terkonfirmasi, Terisi;
+  "2 draf belum tampil di katalog." dan "Tidak ada draf."; draf aktif bergaris
+  putus dengan "Belum tampil di katalog"; bagian "Tidak aktif" berlatar
+  #EEEBE5 dan hanya bila ada; "Terverifikasi" dan "Draf" tanpa ikon; target
+  sentuh dan lebar 360 px.
+- `web/tests/rooms-repository-guard.test.ts`: dua ekspor baru
+  (`summarizeCatalogRooms`, `CatalogRoomCounts`) didaftarkan; keduanya tidak
+  menulis.
+
+Berkas:
+
+- `web/lib/server/rooms.ts`: `summarizeCatalogRooms` (K16). `summarizeRooms`
+  dan ringkasan dashboard tidak berubah.
+- `web/components/rooms/room-list.tsx`: `RoomCounts`, baris kartu (K17),
+  penanda draf (R1.12), dan bagian "Tidak aktif" (K18).
+- `web/app/pengelola/(panel)/kamar/page.tsx` dan `layout.tsx`: judul 26 px,
+  "Tambah kamar" `accent` 48 px, kolom 480 px.
+- `web/components/rooms/status-badge.tsx` dihapus (`git rm`); pemakaiannya
+  di daftar dan `status-control.tsx` diganti `StatusPill`.
+- K19: kelas form di `web/components/rooms/*`, halaman tambah dan ubah, dan
+  `components/panel/admin-gate.tsx` diganti token dan gaya form halaman masuk.
+  Label, teks, dan perilaku tidak berubah; nama yang dicari test tidak
+  berubah. Penggantian satu baris per kelas dilakukan dengan skrip `sed` di
+  scratchpad.
+- `docs/tampilan.md`: pasangan `surface`/`error-ink` (tombol hapus).

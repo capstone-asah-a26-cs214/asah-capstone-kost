@@ -607,6 +607,22 @@ export function summarizeRooms(rooms: readonly AdminRoom[]): RoomSummary {
   return summary;
 }
 
+// The count boxes of the manager's room list (room-management R1.11, K16;
+// owner, 23 November 2026): only the rooms the catalogue shows, which are the
+// active and verified ones (the rule of isPublicRoom), counted per status
+// with summarizeRooms, so the three numbers equal the catalogue's. The
+// active drafts are counted apart, for the line under the boxes. The
+// dashboard summary above keeps counting drafts.
+export type CatalogRoomCounts = {
+  byStatus: Record<RoomStatus, number>;
+  drafts: number;
+};
+
+export function summarizeCatalogRooms(rooms: readonly AdminRoom[]): CatalogRoomCounts {
+  const shown = summarizeRooms(rooms.filter((room) => room.verificationStatus === "verified"));
+  return { byStatus: shown.byStatus, drafts: summarizeRooms(rooms).drafts };
+}
+
 // From the same read and the same list as listAdminRooms.
 export async function getRoomSummary(): Promise<RoomSummary> {
   return summarizeRooms(await listAdminRooms());

@@ -7,7 +7,7 @@ import { callAction } from "@/lib/action-client";
 import { ROOM_STATUS_LABELS } from "@/lib/room-format";
 import { ROOM_STATUSES, type RoomStatus } from "@/lib/schemas/room";
 import { Notice } from "./notice";
-import { StatusBadge } from "./status-badge";
+import { StatusPill } from "@/components/ui/status-pill";
 
 // The status of a room on its edit page (room-management R4.1 to R4.6): the
 // stored status with its time, and the three choices. Saving the same
@@ -54,9 +54,9 @@ export function StatusControl({ code, status, statusTime }: Props) {
   return (
     <form onSubmit={submit} aria-label="Status kamar" aria-busy={busy} className="space-y-3">
       <p className="flex flex-wrap items-center gap-2 text-sm">
-        Status sekarang: <span data-testid="current-status"><StatusBadge status={status} /></span>
+        Status sekarang: <span data-testid="current-status"><StatusPill status={status} /></span>
       </p>
-      <p data-testid="status-time" className="text-sm text-neutral-600">
+      <p data-testid="status-time" className="text-sm text-ink-2">
         {statusTime ? `Diperbarui ${statusTime}` : "Waktu pembaruan status belum ada."}
       </p>
       <fieldset disabled={busy} className="space-y-2">
@@ -64,7 +64,7 @@ export function StatusControl({ code, status, statusTime }: Props) {
         {ROOM_STATUSES.map((value) => (
           <label
             key={value}
-            className="flex min-h-11 items-center gap-3 rounded border border-neutral-300 px-3 text-base has-[:checked]:border-neutral-900"
+            className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-accent has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent"
           >
             <input
               type="radio"
@@ -78,14 +78,14 @@ export function StatusControl({ code, status, statusTime }: Props) {
           </label>
         ))}
       </fieldset>
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-ink-2">
         Menyimpan status yang sama tetap memperbarui waktunya, sebagai tanda status sudah dipastikan ulang.
       </p>
       {message && <Notice tone={state === "failed" ? "error" : "success"}>{message}</Notice>}
       <button
         type="submit"
         disabled={busy}
-        className="min-h-11 w-full rounded bg-neutral-900 px-4 text-base font-medium text-white disabled:bg-neutral-400"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover disabled:bg-ink-3"
       >
         {busy ? "Menyimpan…" : "Simpan status"}
       </button>

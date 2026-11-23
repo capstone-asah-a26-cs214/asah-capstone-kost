@@ -90,7 +90,9 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
 
     await signInAsManager(context);
     await page.goto("/pengelola/kamar");
-    expect(await rowCodes(page)).toEqual(["E2E-RM-A", "E2E-RM-B", "E2E-RM-C"]);
+    // Active rooms by code, then the inactive one in its own section (R1.1,
+    // changed in task 16).
+    expect(await rowCodes(page)).toEqual(["E2E-RM-B", "E2E-RM-C", "E2E-RM-A"]);
 
     const a = page.locator('[data-code="E2E-RM-A"]');
     await expect(a).toContainText("Ekonomi");
@@ -104,7 +106,8 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await expect(a).not.toContainText("Tersedia");
     const unconfirmed = a.locator('[data-status="unconfirmed"]');
     await expect(unconfirmed).toHaveText("Belum terkonfirmasi");
-    expect(await unconfirmed.getAttribute("class")).not.toMatch(/green/);
+    expect(await unconfirmed.getAttribute("class")).not.toMatch(/available/);
+    await expect(unconfirmed.locator('[data-icon="check"]')).toHaveCount(0);
     await expect(a.getByTestId("simulated-badge")).toHaveCount(0);
 
     const b = page.locator('[data-code="E2E-RM-B"]');
@@ -118,7 +121,7 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await expect(c).toContainText("Rp900.000 per bulan");
     await expect(c).toContainText("Terverifikasi");
     await expect(c).toContainText("Aktif");
-    expect(await c.locator('[data-status="available"]').getAttribute("class")).toMatch(/green/);
+    expect(await c.locator('[data-status="available"]').getAttribute("class")).toMatch(/bg-available-bg/);
     await expect(c.getByTestId("simulated-badge")).toHaveCount(0);
     // The cover is the thumbnail of the first photo, served with the session.
     const thumb = c.getByRole("img", { name: "Foto kamar E2E-RM-C" });
@@ -129,6 +132,99 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
 
     // Each row opens the edit page of its room (R1.8).
     await expect(b).toHaveAttribute("href", "/pengelola/kamar/E2E-RM-B");
+  });
+
+  // room-management task 16: the layout of docs/tampilan.md (R1.1, R1.11,
+  // R1.12, R10.7; K16 to K18).
+  test("counts only the catalogue's rooms in the boxes, marks active drafts, and puts inactive rooms last in their own section (R1.1, R1.11, R1.12)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-RM-T1", { status: "available" });
+    await seedRoom("E2E-RM-T2", { status: "available", dataSource: "simulated", statusSource: "simulated" });
+    await seedRoom("E2E-RM-U1", { status: "unconfirmed" });
+    await seedRoom("E2E-RM-O1", { status: "occupied" });
+    await seedRoom("E2E-RM-D1", { status: "available", verificationStatus: "draft" });
+    await seedRoom("E2E-RM-D2", { status: "occupied", verificationStatus: "draft" });
+    await seedRoom("E2E-RM-X1", { status: "available", isActive: false });
+    await seedRoom("E2E-RM-X2", { status: "unconfirmed", verificationStatus: "draft", isActive: false });
+
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar");
+
+    // The boxes equal the active verified rooms per status in the emulator's
+    // documents, which are the catalogue's rooms (K16).
+    const docs = (await db().collection("rooms").get()).docs.map((doc) => doc.data());
+    const shown = docs.filter((data) => data.isActive === true && data.verificationStatus === "verified");
+    const boxes: Record<string, string> = {};
+    for (const box of await page.getByTestId("room-count").all()) {
+      boxes[(await box.getAttribute("data-status")) ?? ""] = (await box.locator("dd").innerText()).trim();
+    }
+    expect(boxes).toEqual({
+      available: String(shown.filter((data) => data.status === "available").length),
+      occupied: String(shown.filter((data) => data.status === "occupied").length),
+      unconfirmed: String(shown.filter((data) => data.status === "unconfirmed").length),
+    });
+    expect(boxes).toEqual({ available: "2", occupied: "1", unconfirmed: "1" });
+    await expect(page.getByTestId("room-count").locator("dt")).toHaveText(["Tersedia", "Belum terkonfirmasi", "Terisi"]);
+    await expect(page.getByText("Kamar yang tampil di katalog.")).toBeVisible();
+    await expect(page.getByTestId("draft-count")).toHaveText("2 draf belum tampil di katalog.");
+
+    // Active rooms by code, then "Tidak aktif" by code (R1.1, K18).
+    expect(await rowCodes(page)).toEqual([
+      "E2E-RM-D1",
+      "E2E-RM-D2",
+      "E2E-RM-O1",
+      "E2E-RM-T1",
+      "E2E-RM-T2",
+      "E2E-RM-U1",
+      "E2E-RM-X1",
+      "E2E-RM-X2",
+    ]);
+    const inactive = page.getByTestId("inactive-rooms");
+    await expect(inactive.getByRole("heading", { name: "Tidak aktif" })).toBeVisible();
+    expect(await inactive.getByTestId("room-row").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-code")))).toEqual([
+      "E2E-RM-X1",
+      "E2E-RM-X2",
+    ]);
+    expect(await inactive.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(238, 235, 229)");
+
+    // An active draft is dashed and says so in words (R1.12); a verified
+    // room and an inactive draft do not.
+    for (const code of ["E2E-RM-D1", "E2E-RM-D2"]) {
+      const row = page.locator(`[data-code="${code}"]`);
+      await expect(row.getByTestId("not-in-catalog")).toHaveText("Belum tampil di katalog");
+      expect(await row.evaluate((element) => getComputedStyle(element).borderTopStyle)).toBe("dashed");
+    }
+    for (const code of ["E2E-RM-T1", "E2E-RM-X2"]) {
+      await expect(page.locator(`[data-code="${code}"]`).getByTestId("not-in-catalog")).toHaveCount(0);
+    }
+    expect(await page.locator('[data-code="E2E-RM-T1"]').evaluate((element) => getComputedStyle(element).borderTopStyle)).toBe(
+      "solid",
+    );
+
+    // "Terverifikasi" and "Draf" carry no check icon, so neither looks like
+    // the available status (R1.4, K17).
+    await expect(page.getByTestId("verification").locator("svg")).toHaveCount(0);
+    await expect(page.locator('[data-code="E2E-RM-T1"]').getByTestId("verification")).toHaveText("Terverifikasi");
+    await expect(page.locator('[data-code="E2E-RM-D1"]').getByTestId("verification")).toHaveText("Draf");
+    await expect(page.locator('[data-code="E2E-RM-T2"]').getByTestId("simulated-badge")).toContainText("Data simulasi");
+
+    await expectPhoneReady(page);
+  });
+
+  test("says there is no draft and shows no inactive section when there is none (R1.11, K16, K18)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-RM-T1", { status: "available" });
+    await seedRoom("E2E-RM-O1", { status: "occupied" });
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar");
+    await expect(page.getByTestId("draft-count")).toHaveText("Tidak ada draf.");
+    await expect(page.getByTestId("inactive-rooms")).toHaveCount(0);
+    await expect(page.getByTestId("room-count").locator("dd")).toHaveText(["1", "0", "1"]);
+    await expectPhoneReady(page);
   });
 
   test("shows a loading view before the rooms are read (R1.7)", async ({ context, request }) => {

@@ -38,7 +38,7 @@ const FIX_FIELDS_MESSAGE = "Ada isian yang perlu diperbaiki. Lihat pesan di seti
 
 type Status = "idle" | "saving" | "saved" | "failed";
 
-const inputClass = "mt-1 min-h-11 w-full rounded border border-neutral-400 px-3 text-base disabled:bg-neutral-100";
+const inputClass = "mt-1 min-h-12 w-full min-w-0 rounded-xl border border-control-line bg-surface px-3.5 text-base text-ink disabled:bg-page disabled:text-ink-3";
 
 // The add-room form. One request ID is made when the form opens and sent
 // with every save from it, so saving again after a lost answer never makes a
@@ -100,7 +100,7 @@ export function RoomForm() {
         onChange={(code) => change({ code })}
       />
       <RoomFields values={values} errors={errors} disabled={busy} onChange={change} />
-      <p className="text-sm text-neutral-700">{NEW_ROOM_SOURCE_TEXT}</p>
+      <p className="text-sm text-ink-2">{NEW_ROOM_SOURCE_TEXT}</p>
       {message && <Notice tone={status === "failed" ? "error" : "success"}>{message}</Notice>}
       <SubmitButton saving={status === "saving"} disabled={busy} label="Simpan kamar" />
     </form>
@@ -228,7 +228,7 @@ function RoomFields({ values, errors, disabled, onChange }: FieldsProps) {
           ).map(([value, label]) => (
             <label
               key={value}
-              className="flex min-h-11 items-center gap-3 rounded border border-neutral-300 px-3 text-base has-[:checked]:border-neutral-900"
+              className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-accent has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent"
             >
               <input
                 type="radio"
@@ -243,7 +243,7 @@ function RoomFields({ values, errors, disabled, onChange }: FieldsProps) {
           ))}
         </div>
         {errors.houseLocation && (
-          <p data-field-error="houseLocation" className="text-sm text-red-700">
+          <p data-field-error="houseLocation" className="text-sm text-error-ink">
             {errors.houseLocation}
           </p>
         )}
@@ -259,7 +259,7 @@ function SubmitButton({ saving, disabled, label }: { saving: boolean; disabled: 
     <button
       type="submit"
       disabled={disabled}
-      className="min-h-11 w-full rounded bg-neutral-900 px-4 text-base font-medium text-white disabled:bg-neutral-400"
+      className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover disabled:bg-ink-3"
     >
       {saving ? "Menyimpan…" : label}
     </button>
@@ -282,11 +282,11 @@ function TextField({ label, hint, name, value, error, disabled, inputMode, autoC
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium">
+      <label htmlFor={id} className="block text-sm font-semibold text-ink">
         {label}
       </label>
       {hint && (
-        <p id={`${id}-hint`} className="text-sm text-neutral-600">
+        <p id={`${id}-hint`} className="text-sm text-ink-2">
           {hint}
         </p>
       )}
@@ -305,7 +305,7 @@ function TextField({ label, hint, name, value, error, disabled, inputMode, autoC
         className={inputClass}
       />
       {error && (
-        <p id={`${id}-error`} data-field-error={name} className="mt-1 text-sm text-red-700">
+        <p id={`${id}-error`} data-field-error={name} className="mt-1 text-sm text-error-ink">
           {error}
         </p>
       )}

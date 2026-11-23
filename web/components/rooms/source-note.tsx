@@ -9,9 +9,9 @@ export const NEW_ROOM_SOURCE_TEXT = "Sumber data dan sumber status: pengelola.";
 export function SourceNote({ dataSource, statusSource }: { dataSource: RoomSource; statusSource: RoomSource }) {
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-      <dt className="text-neutral-600">Sumber data</dt>
+      <dt className="text-ink-2">Sumber data</dt>
       <dd data-testid="data-source">{SOURCE_LABELS[dataSource]}</dd>
-      <dt className="text-neutral-600">Sumber status</dt>
+      <dt className="text-ink-2">Sumber status</dt>
       <dd data-testid="status-source">{SOURCE_LABELS[statusSource]}</dd>
     </dl>
   );

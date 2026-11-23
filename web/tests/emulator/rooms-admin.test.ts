@@ -9,6 +9,7 @@ import {
   listAdminRooms,
   listPublicRooms,
   setRoomStatus,
+  summarizeCatalogRooms,
   updateRoom,
 } from "@/lib/server/rooms";
 import { clearEmulatorBeforeEach } from "./helpers";
@@ -170,5 +171,41 @@ describe("getRoomSummary from the same collection as the catalogue (7.7, 7.10, T
     });
     expect(await listPublicRooms()).toEqual([]);
     expect(await listAdminRooms()).toHaveLength(2);
+  });
+});
+
+// room-management task 16 (R1.11, K16): the panel's count boxes equal the
+// catalogue's rooms per status, from the same collection.
+describe("summarizeCatalogRooms against the catalogue (room-management R1.11, K16)", () => {
+  function countPerStatus(rooms: Array<{ status: string }>): Record<string, number> {
+    const counts: Record<string, number> = { available: 0, occupied: 0, unconfirmed: 0 };
+    for (const room of rooms) counts[room.status] += 1;
+    return counts;
+  }
+
+  it("gives the same numbers per status as listPublicRooms, with the active drafts apart", async () => {
+    await fillCollection();
+    const counts = summarizeCatalogRooms(await listAdminRooms());
+    const publicRooms = await listPublicRooms();
+
+    // Active verified: 2 per status, plus SIM-01 (available). Active drafts:
+    // one per status.
+    expect(counts).toEqual({ byStatus: { available: 3, occupied: 2, unconfirmed: 2 }, drafts: 3 });
+    expect(counts.byStatus).toEqual(countPerStatus(publicRooms));
+  });
+
+  it("follows the catalogue when a draft is verified and when a room is deactivated", async () => {
+    await addRoom("C-01", { status: "available", verificationStatus: "draft", isActive: true });
+    await addRoom("C-02", { status: "occupied", verificationStatus: "verified", isActive: true });
+    expect(summarizeCatalogRooms(await listAdminRooms())).toEqual({
+      byStatus: { available: 0, occupied: 1, unconfirmed: 0 },
+      drafts: 1,
+    });
+
+    await updateRoom("C-01", { verificationStatus: "verified" });
+    await deactivateRoom("C-02");
+    const counts = summarizeCatalogRooms(await listAdminRooms());
+    expect(counts).toEqual({ byStatus: { available: 1, occupied: 0, unconfirmed: 0 }, drafts: 0 });
+    expect(counts.byStatus).toEqual(countPerStatus(await listPublicRooms()));
   });
 });

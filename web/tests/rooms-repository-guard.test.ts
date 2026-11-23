@@ -49,6 +49,9 @@ const KNOWN_EXPORTS = [
   "setRoomStatus",
   "summarizeRooms",
   "updateRoom",
+  // room-management task 16 (R1.11, K16): a pure count, no write.
+  "CatalogRoomCounts",
+  "summarizeCatalogRooms",
 ];
 
 // Calls that delete, replace, or write outside the repository's own checks.

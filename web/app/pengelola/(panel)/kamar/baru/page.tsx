@@ -14,11 +14,11 @@ export default function NewRoomPage() {
       <AdminGate>
         {() => (
           <section className="space-y-4">
-            <Link href={ROOMS_PAGE_PATH} className="inline-flex min-h-11 items-center text-base underline">
+            <Link href={ROOMS_PAGE_PATH} className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">
               Kembali ke daftar kamar
             </Link>
-            <h1 className="text-xl font-semibold">Tambah kamar</h1>
-            <p className="text-sm text-neutral-600">
+            <h1 className="text-[26px] leading-tight font-extrabold">Tambah kamar</h1>
+            <p className="text-sm text-ink-2">
               Kamar baru tersimpan sebagai draf dengan status belum terkonfirmasi, dan belum tampil di katalog.
             </p>
             <RoomForm />
@@ -31,7 +31,7 @@ export default function NewRoomPage() {
 
 function NewRoomLoading() {
   return (
-    <p role="status" className="text-sm text-neutral-600">
+    <p role="status" className="text-sm text-ink-2">
       Memuat form tambah kamar…
     </p>
   );

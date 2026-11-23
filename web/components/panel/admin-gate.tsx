@@ -35,10 +35,10 @@ export const SESSION_UNAVAILABLE_TITLE = "Sesi belum bisa diperiksa";
 
 function SessionUnavailable() {
   return (
-    <section role="alert" className="rounded border border-amber-300 bg-amber-50 p-4">
+    <section role="alert" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
       <h1 className="text-lg font-semibold">{SESSION_UNAVAILABLE_TITLE}</h1>
-      <p className="mt-2 text-sm text-neutral-700">{AUTH_UNAVAILABLE_MESSAGE}</p>
-      <p className="mt-2 text-sm text-neutral-700">Muat ulang halaman ini untuk mencoba lagi.</p>
+      <p className="mt-2 text-sm">{AUTH_UNAVAILABLE_MESSAGE}</p>
+      <p className="mt-2 text-sm">Muat ulang halaman ini untuk mencoba lagi.</p>
     </section>
   );
 }

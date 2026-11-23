@@ -157,7 +157,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
 
 ## D. Tampilan
 
-- [ ] **16. Rapikan tampilan sesuai `docs/tampilan.md`**
+- [x] **16. Rapikan tampilan sesuai `docs/tampilan.md`**
   - Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama.
   - `/pengelola/kamar` (`web/components/rooms/room-list.tsx` dan halamannya):
     - judul "Kamar" dengan tautan "Tambah kamar" di kanan;

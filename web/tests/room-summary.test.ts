@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROOM_STATUSES, VERIFICATION_STATUSES } from "@/lib/schemas/room";
-import { type AdminRoom, summarizeRooms } from "@/lib/server/rooms";
+import { type AdminRoom, summarizeCatalogRooms, summarizeRooms } from "@/lib/server/rooms";
 
 // Task 35, requirements 7.7 and 7.10, T37: the dashboard summary as a pure
 // function. The emulator test rooms-admin.test.ts checks it against the
@@ -98,5 +98,46 @@ describe("summarizeRooms (7.7, 7.10, T37)", () => {
   it("counts a status outside the list as unconfirmed, never as available", () => {
     const odd = room("ODD-1", { status: "tersedia" as AdminRoom["status"] });
     expect(summarizeRooms([odd]).byStatus).toEqual({ available: 0, occupied: 0, unconfirmed: 1 });
+  });
+});
+
+// room-management task 16 (R1.11, K16; owner, 23 November 2026): the count
+// boxes of the room list hold only the rooms of the catalogue, with the
+// active drafts apart.
+describe("summarizeCatalogRooms (room-management R1.11, K16)", () => {
+  it("counts only active verified rooms per status, and the active drafts apart", () => {
+    // combinations(1): per status, one active verified, one inactive
+    // verified, one active draft, one inactive draft.
+    expect(summarizeCatalogRooms(combinations(1))).toEqual({
+      byStatus: { available: 1, occupied: 1, unconfirmed: 1 },
+      drafts: 3,
+    });
+    expect(summarizeCatalogRooms(combinations(2))).toEqual({
+      byStatus: { available: 2, occupied: 2, unconfirmed: 2 },
+      drafts: 6,
+    });
+  });
+
+  it("adds up to the number of catalogue rooms", () => {
+    const rooms = combinations(3);
+    expect(sum(summarizeCatalogRooms(rooms).byStatus)).toBe(publicCount(rooms));
+  });
+
+  it("never counts an inactive room, verified or draft", () => {
+    const rooms = ROOM_STATUSES.flatMap((status, i) => [
+      room(`X-${i}`, { status, isActive: false }),
+      room(`Y-${i}`, { status, isActive: false, verificationStatus: "draft" }),
+    ]);
+    expect(summarizeCatalogRooms(rooms)).toEqual({ byStatus: { available: 0, occupied: 0, unconfirmed: 0 }, drafts: 0 });
+  });
+
+  it("counts a draft only as a draft, never in a status box", () => {
+    const draft = room("D-1", { status: "available", verificationStatus: "draft" });
+    expect(summarizeCatalogRooms([draft])).toEqual({ byStatus: { available: 0, occupied: 0, unconfirmed: 0 }, drafts: 1 });
+  });
+
+  it("counts a status outside the list as unconfirmed, never as available", () => {
+    const odd = room("ODD-1", { status: "tersedia" as AdminRoom["status"] });
+    expect(summarizeCatalogRooms([odd]).byStatus).toEqual({ available: 0, occupied: 0, unconfirmed: 1 });
   });
 });

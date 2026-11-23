@@ -23,7 +23,7 @@ export function SimulatedBadge({ dataSource, statusSource, children }: Props) {
     <div
       role="note"
       data-testid="simulated-badge"
-      className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+      className="rounded-xl bg-simulated-bg px-3 py-2 text-sm text-simulated-ink"
     >
       {dataSource === "simulated" && <p className="font-semibold">{SIMULATED_DATA_LABEL}</p>}
       {statusSource === "simulated" && <p>{SIMULATED_STATUS_LABEL}</p>}
