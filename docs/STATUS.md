@@ -41,8 +41,9 @@ menjalankan semuanya di `README.md`.
 
 ## Langkah berikutnya
 
-1. `public-catalog` (13 task), termasuk daftar katalog yang masih ditunggu
-   beberapa kriteria `room-management`.
+1. Deploy pratinjau `kost-web` di luar `gcp-deployment`: rencana di
+   `docs/deploy-pratinjau.md`, menunggu "setuju rencana". Lalu
+   `public-catalog` (13 task), yang juga ditunggu kriteria `room-management`.
 2. Hasil uji terakhir (23 November 2026, PC, Node.js 24.11.1,
    `room-management` task 15): `test:all` (unit 845, emulator 634) dan
    `test:e2e` 121 lulus. pytest terakhir 130 (task 62), tidak dijalankan
