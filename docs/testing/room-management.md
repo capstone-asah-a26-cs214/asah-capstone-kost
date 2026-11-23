@@ -436,3 +436,41 @@ Berkas:
   - **aktifkan kembali**: kamar tidak aktif `available` dengan waktu status 1 Januari 2026 pukul 07.00 WIB menjadi Belum terkonfirmasi. Di layar tampil waktu baru yang sama dengan dokumen, verifikasi tetap Terverifikasi, dan daftar kamar menampilkan status dan waktu yang sama.
 - Halaman publik untuk kamar draf atau tidak aktif dijawab 200 dengan halaman tidak ditemukan (notFound di dalam Suspense, temuan task 18 spec 1), jadi test membaca judul halaman di tab kedua, bukan kode status.
 - Daftar katalog (R5.3, R5.4 untuk `/`) menunggu `public-catalog`.
+
+## Task 13 — Unggah foto dari browser (23 November 2026)
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 13-1 | Spike pembuat foto uji (skrip di scratchpad, `node --import tsx`) | JPEG di atas 5 MB dengan Orientation 6 dan GPS | 16.717.561 byte. `rawExif`: `hasExif` benar, `orientation` 6, `hasGps` benar; tanpa GPS: `hasGps` salah. `sharp` membaca 4000 × 3000 dengan orientasi 6. Setelah diputar tegak, 3000 × 4000 dengan atas merah (183, 12, 28) dan bawah biru (22, 5, 208). | Lulus |
+| 13-2 | `tests/exif-reader.test.ts`, `photo-resize.test.ts`, `photo-upload-messages.test.ts` | Lulus | 6, 4, dan 1 test lulus. File di test pembaca berupa byte tetap, bukan hasil pembuat atau `sharp`. | Lulus |
+| 13-3 | `e2e/rooms-photos.spec.ts` sesudah build | Lulus | Run pertama: 5 lulus, 1 gagal. `request.postDataBuffer()` bernilai `null` untuk body multipart berisi blob di Chromium. Berkas yang dikirim halaman kini ditangkap lewat pembungkus `fetch` (`addInitScript`). Setelah itu 6 lulus. | Gagal, diperbaiki |
+| 13-4 | Percobaan negatif (b), atas permintaan pemilik repo: pembuat foto tanpa GPS | Gagal di pemeriksaan awal | Test unggah gagal di `expect(rawExif(photo.bytes)).toEqual({ hasExif: true, orientation: 6, hasGps: true })`, sebelum unggah. Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 13-5 | Percobaan negatif (a): berkas asli dikirim, pengecilan dilewati | Gagal | Test unggah gagal: "Foto tersimpan." tidak muncul dalam 30 detik, dan layar tetap "Mengunggah foto…". Temuan: kiriman 16,7 MB ke route yang menolak lewat Content-Length (413 dengan `Connection: close`, T42) tidak mendapat jawaban di browser dalam 30 detik. Tidak diselidiki, karena form selalu memperkecil foto lebih dulu. Berkas dikembalikan, SHA-256 sama. | Lulus |
+| 13-6 | Gerbang lengkap: lint, tsc, `npm run test:all`, `npm run test:e2e` | Lulus | lint dan tsc bersih. Unit 51 berkas, 845 test lulus. Emulator 37 berkas, 634 test lulus. e2e 116 test lulus. | Lulus |
+
+Berkas:
+
+- `web/lib/photo-resize.ts` (K5): `createImageBitmap` dengan `imageOrientation: "from-image"`, kanvas dengan sisi terpanjang paling besar 1600 px, JPEG 0,85; `resizedSize`.
+- `web/components/rooms/photo-manager.tsx`:
+  - hitungan "{n} dari 8 foto" dan daftar foto (tampilan);
+  - form unggah dengan `accept` tiga format tanpa `capture`, dan pengingat tetap;
+  - alt dengan placeholder `photoAltText`;
+  - status memperkecil, mengunggah, berhasil, dan gagal dengan `message` server;
+  - 503 dan koneksi putus menampilkan tombol "Muat ulang daftar foto";
+  - form nonaktif pada 8 foto.
+- Halaman ubah: bagian "Foto".
+- `web/tests/fixtures/exif-photo.ts` (pembuat foto uji, `sharp` tanpa metadata dan blok EXIF yang ditulis tangan) dan `web/tests/fixtures/exif-reader.ts` (pembaca EXIF JPEG dan WebP byte demi byte).
+- `web/e2e/photo-upload-helpers.ts`: salinan pesan 503 T53 dan batas 5 MB, dicek sama dengan aslinya oleh `tests/photo-upload-messages.test.ts`; body multipart buatan; GIF 1 × 1.
+- Test `web/e2e/rooms-photos.spec.ts`, di 360 px:
+  - foto uji diperiksa lebih dulu (di atas 5 MB, Orientation 6, GPS ada);
+  - berkas yang dikirim browser: JPEG 1200 × 1600, tanpa GPS, tanpa orientasi, lebih kecil dari asli;
+  - ketiga objek di bucket emulator: thumb 480 × 640, large 1200 × 1600, og 1200 × 630, tanpa GPS, dan large tegak (atas merah, bawah biru);
+  - alt kosong tersimpan `null`, dan foto tampil tanpa memuat ulang halaman;
+  - berkas rusak tanpa kiriman;
+  - 413 dan 415 dari server sungguhan (isi kiriman diganti di `page.route`, lalu diteruskan ke server);
+  - 503: kiriman diteruskan dan tersimpan, browser dijawab 503 dengan pesan T53, tombol muat ulang memperlihatkan foto itu;
+  - koneksi putus (K7);
+  - batas 8 foto.
+- `web/e2e/helpers.ts`: `photoBucket()`.
+- Berkas bukti spec 1, daftar `gcp-deployment`: uji **[nyata]** unggah foto kamera HP di Cloud Run dan pemeriksaan tanpa GPS. Foto asli yang memuat lokasi tidak pernah di-commit.
+- Tidak diuji di sini, tetap **[belum terverifikasi]**: konversi HEIC di iPhone, dan `imageOrientation` di browser HP lama.

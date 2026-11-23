@@ -14,6 +14,9 @@ function app(): App {
 
 export const db = () => getFirestore(app());
 
+// The photo bucket of the Storage emulator.
+export const photoBucket = () => getStorage(app()).bucket(E2E_BUCKET);
+
 export async function clearFirestore(): Promise<void> {
   const host = process.env.FIRESTORE_EMULATOR_HOST;
   if (!host) throw new Error("FIRESTORE_EMULATOR_HOST is not set.");

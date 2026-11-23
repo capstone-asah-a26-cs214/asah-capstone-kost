@@ -441,6 +441,7 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 - Pastikan `WHATSAPP_NUMBER` terisi di layanan `kost-web` dan berawalan 62 (format wa.me): angka saja, tanpa `+` dan tanpa angka 0 di depan. Awalan 62 ditetapkan pemilik repo, 22 November 2026 (`public-catalog` design C6). Bila kosong, tombol WhatsApp di halaman kamar dan tautan "Tanya pengelola" di katalog disembunyikan (`public-catalog` 3.6 dan 3.9, jawaban pemilik repo 22 November 2026).
 - Ubah template email atur ulang kata sandi di konsol Firebase ke bahasa Indonesia sebelum lupa kata sandi dibuktikan di proyek sungguhan (`admin-auth` 3.8, jawaban pemilik repo 22 November 2026).
 - Jalankan `npm run migrate-facilities` ke proyek sungguhan sesudah image `kost-web` dengan fasilitas baku di-deploy dan sebelum panel kamar dipakai, dengan persetujuan pemilik repo untuk perintah itu. Satu-satunya dokumen yang terdampak saat ini adalah `rooms/CONTOH-01` (`room-management` 11.7; design spec itu, "Rencana migrasi").
+- **[nyata]** Unggah satu foto asli dari kamera HP (bukan berkas buatan test) lewat panel di Cloud Run, lalu periksa ketiga objeknya di bucket: diperkecil, tegak, dan tanpa GPS (`room-management` task 13; permintaan pemilik repo, 23 November 2026). Di emulator hal ini sudah diuji dengan foto JPEG buatan yang memuat EXIF orientasi dan GPS buatan. Foto asli yang memuat lokasi tidak pernah di-commit atau disimpan di repo.
 - Sisa **[belum terverifikasi]** di `design.md` "Risks and Open Verification" dan `docs/setup-gcp.md`.
 
 ### `model-service-chatbot` (spec 11)

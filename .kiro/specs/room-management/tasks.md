@@ -124,7 +124,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Menunggu: task 11.
   - _Requirements: R4.1 sampai R4.8, R5.1 sampai R5.6, R6.1 sampai R6.6_
 
-- [ ] **13. Unggah foto dari browser**
+- [x] **13. Unggah foto dari browser**
+  - Selesai 23 November 2026. Foto uji dibuat saat test (`web/tests/fixtures/exif-photo.ts`, tidak di-commit) dan diperiksa dengan pembaca EXIF mentah tanpa `sharp` (`web/tests/fixtures/exif-reader.ts`), atas permintaan pemilik repo. Uji **[nyata]** foto kamera HP di Cloud Run dicatat di daftar `gcp-deployment` berkas bukti spec 1.
   - `web/lib/photo-resize.ts` (`createImageBitmap` dengan orientasi EXIF, sisi terpanjang paling besar 1600 px, JPEG 0,85; K5); unggah di `web/components/rooms/photo-manager.tsx` dengan `accept` tiga format tanpa `capture` (K6), semua jawaban route, 503 dengan tombol muat ulang, pesan putus (K7), batas 8, pengingat foto, dan placeholder dari `photoAltText`.
   - Bukti: `web/e2e/rooms-photos.spec.ts` untuk foto uji dari `web/tests/fixtures` yang terkirim sebagai JPEG paling besar 1600 px, berkas tidak terbaca tanpa kiriman, 413 dan 415 dari server, 503 tiruan dengan tombol muat ulang, jaringan putus, batas 8 dengan form nonaktif, foto baru tampil tanpa memuat ulang halaman, alt kosong tersimpan `null`, dan tanpa gulir mendatar.
   - Tidak diuji di sini: konversi HEIC di iPhone **[belum terverifikasi]**, dan `imageOrientation` di browser HP lama **[belum terverifikasi]**. Keduanya dicatat apa adanya di `docs/testing/room-management.md`.

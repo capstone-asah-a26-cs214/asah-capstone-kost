@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { ActivityControl } from "@/components/rooms/activity-control";
 import { LoadFailed } from "@/components/rooms/load-failed";
+import { PhotoManager } from "@/components/rooms/photo-manager";
 import { RoomEditForm } from "@/components/rooms/room-form";
 import { roomEditPath, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
 import { SimulatedBadge } from "@/components/rooms/simulated-badge";
@@ -115,6 +116,13 @@ async function RoomEditSection({ params }: Props) {
           Keaktifan
         </h2>
         <ActivityControl code={room.code} isActive={room.isActive} />
+      </section>
+
+      <section aria-labelledby="room-photos-heading" className="space-y-3">
+        <h2 id="room-photos-heading" className="text-lg font-semibold">
+          Foto
+        </h2>
+        <PhotoManager code={room.code} photos={room.photos} />
       </section>
     </div>
   );
