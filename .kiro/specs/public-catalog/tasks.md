@@ -2,6 +2,8 @@
 
 > **Status:** ditulis 22 November 2026 dari `requirements.md` dan `design.md` di folder ini, yang disetujui pemilik repo pada tanggal yang sama. Daftar task ini juga disetujui pemilik repo pada 22 November 2026, dan implementasi dimulai. Kotak centang tiap task menunjukkan keadaan terakhir.
 >
+> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** task 4a ditambahkan, dan task 5 sampai 12 diberi butir tampilan, dari arahan tampilan pemilik repo (`docs/tampilan.md`). Nomor task lain tetap (pemilik repo, 23 November 2026).
+>
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m", "`admin-auth` Rn.m", dan "`room-management` Rn.m" menunjuk kriteria spec lain. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec").
 
 ## Urutan lintas spec
@@ -10,9 +12,14 @@ Spec `admin-auth`, `room-management`, dan `public-catalog` saling bergantung, ja
 
 1. `admin-auth` task 1 sampai 9. Halaman masuk diperlukan untuk e2e panel di kedua spec berikutnya.
 2. `room-management` task 1 sampai 15.
-3. `public-catalog` task 1 sampai 13. Task 13, test alur utama `project-foundation` 21.8, adalah task terakhir dari ketiga spec.
+3. `public-catalog` task 1 sampai 4, lalu 4a (token tampilan dan huruf).
+4. `admin-auth` task 10 (rapikan tampilan).
+5. `room-management` task 16 (rapikan tampilan).
+6. `public-catalog` task 5 sampai 13. Task 13, test alur utama `project-foundation` 21.8, adalah task terakhir dari ketiga spec.
 
-Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]** tidak memakai hasil task spec lain, jadi boleh dikerjakan lebih awal dari urutan di atas, hanya bila pemilik repo memintanya. Task tanpa tanda itu menyebut task spec lain yang ditunggunya. Baris "Menunggu" menyebut semua task yang harus selesai lebih dulu, di spec yang sama maupun di spec lain. Di spec ini, task 1 sampai 4 dan 7 **[mandiri]**; task lain memakai bentuk fasilitas baru dan `photoAltText` dari `room-management`, dan task 13 memakai ketiga spec.
+Langkah 3 sampai 6 ditambahkan 23 November 2026 dari arahan tampilan (`docs/tampilan.md`) dan menunggu persetujuan pemilik repo.
+
+Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5. Task bertanda **[mandiri]** tidak memakai hasil task spec lain, jadi boleh dikerjakan lebih awal dari urutan di atas, hanya bila pemilik repo memintanya. Task tanpa tanda itu menyebut task spec lain yang ditunggunya. Baris "Menunggu" menyebut semua task yang harus selesai lebih dulu, di spec yang sama maupun di spec lain. Di spec ini, task 1 sampai 4, 4a, dan 7 **[mandiri]**; task lain memakai bentuk fasilitas baru dan `photoAltText` dari `room-management`, dan task 13 memakai ketiga spec.
 
 ## Aturan kerja
 
@@ -27,6 +34,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
 - Hasil uji dicatat di `docs/testing/public-catalog.md`, yang dibuat di task 1. Bila task mengubah rujukan di `docs/testing/project-foundation-bukti.md`, berkas itu diperbarui di commit yang sama.
 - Nomor WhatsApp, alamat, dan koordinat di test berupa nilai uji berlabel dari `web/e2e/env.ts`, tidak pernah nilai sungguhan; data kamar buatan atau simulasi berlabel, tanpa Rp600 ribu (R5.6, R6.3).
 - Tidak ada perintah ke proyek Google Cloud sungguhan di spec ini. Kriteria **[nyata]** R3.8, R4.8, dan R5.7 diperiksa manusia di spec `gcp-deployment` atau saat demo.
+- Tampilan setiap layar mengikuti `docs/tampilan.md` dan bagian "Arahan tampilan" di `design.md`. Pasangan warna baru ditambahkan ke tabel "Pasangan warna" di commit yang memakainya, dan `web/tests/design-tokens.test.ts` harus lulus. Tidak ada paket baru.
 
 ## Tasks
 
@@ -53,12 +61,29 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Menunggu: task 1.
   - _Requirements: R4.3, R4.5_
 
+- [ ] **4a. Token tampilan, huruf, dan ikon** **[mandiri]**
+  - Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan pemilik repo.
+  - Lebih dulu, periksa lisensi Plus Jakarta Sans dan nama keluarga huruf hasil `next/font` **[belum terverifikasi]**, lalu catat sumber dan tanggalnya di `docs/testing/public-catalog.md`. Bila `npm run build` gagal mengunduh huruf, berhenti dan laporkan.
+  - `web/app/globals.css`: blok `@theme` dengan semua token di tabel "Token warna" `docs/tampilan.md`, dan `--font-sans` dari variabel huruf.
+  - `web/app/layout.tsx`: `Plus_Jakarta_Sans` dari `next/font/google` (`subsets: ["latin"]`, `display: "swap"`, `variable`); `body` berlatar `page` dengan teks `ink`. Tidak ada paket baru.
+  - `web/components/ui/icons.tsx`: ikon SVG garis di daftar `docs/tampilan.md`, dengan `aria-hidden="true"` dan `stroke="currentColor"`.
+  - `web/components/ui/status-pill.tsx`: `StatusPill` dengan teks, ikon, dan warna (R7.11), tanpa centang untuk belum terkonfirmasi.
+  - `web/app/error.tsx`, `web/app/global-error.tsx`, dan `web/app/not-found.tsx` memakai token; teksnya tetap, termasuk "Kembali ke katalog".
+  - Bukti:
+    - `web/tests/design-tokens.test.ts`: token di `globals.css` sama dengan tabel "Token warna", dan setiap baris "Pasangan warna" memenuhi minimumnya, termasuk #5B5446 terhadap #DED7CA dan #E6E0D5, serta #9A7300 terhadap ketiga latarnya. Percobaan negatif: salah satu nilai di salinan scratchpad diubah sampai kurang dari minimum, test harus gagal, lalu berkas dikembalikan dan SHA-256-nya dicocokkan;
+    - test statis tanpa emoji di `web/app` dan `web/components`;
+    - unit test `StatusPill`: ikon berbeda per status, dan `unconfirmed` tanpa centang;
+    - `web/e2e/fonts.spec.ts` di 360 px untuk `/`, `/kamar/{code}`, `/pengelola/masuk`, dan `/pengelola/kamar` dengan sesi: tidak ada request ke `fonts.googleapis.com` atau `fonts.gstatic.com`, berkas huruf dimuat dari `/_next/static/media/`, dan `font-family` `body` memuat nama keluarga Plus Jakarta Sans;
+    - semua test yang ada tetap lulus; `npm run build` lulus.
+  - _Requirements: R7.7, R7.8, R7.10, R7.11 (komponen); `admin-auth` R6.5 dan `room-management` R10.6 (token dan test kontras)_
+
 - [ ] **5. Kartu kamar, status, dan foto pengganti**
   - `web/components/catalog/room-status.tsx` (label dan keterangan teks selalu tampil; warna hanya tambahan; C4), `photo-with-fallback.tsx`, dan `room-card.tsx` (foto `thumb.webp` dengan ukuran tersimpan, `loading="lazy"` kecuali tiga kartu pertama, C2; fasilitas paling banyak empat lalu "dan {n} lainnya", C3; AC hanya dari `hasAc`; label simulasi; tanpa tombol WhatsApp).
   - Alt foto dari `photoAltText`.
+  - Tampilan sesuai `docs/tampilan.md`: `room-status.tsx` memakai `StatusPill` (R7.11); kartu dengan foto 190 px dan pil di pojok kiri atas, harga 20 px berat 800, baris letak, AC, dan tanggal; foto pengganti bergaris diagonal (C16).
   - Bukti: test statis bahwa `room-card.tsx` tidak memuat tautan `wa.me`; e2e kartu di task 6.
-  - Menunggu: `room-management` task 2 dan 4.
-  - _Requirements: R1.2, R1.3, R1.5, R2.5, R2.6, R2.7, R3.7, R7.4_
+  - Menunggu: task 4a; `room-management` task 2 dan 4; `admin-auth` task 10 dan `room-management` task 16 (urutan lintas spec).
+  - _Requirements: R1.2, R1.3, R1.5, R2.5, R2.6, R2.7, R3.7, R7.4, R7.11_
 
 - [ ] **6. Halaman katalog `/`**
   - `web/app/(public)/page.tsx` menggantikan placeholder: judul, Suspense dengan `CatalogRooms` (berisi, kosong, gagal `SERVICE_UNAVAILABLE` dengan tautan muat ulang), dan tempat bagian spec lain sebagai komentar (C1).
@@ -68,22 +93,34 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
     - teks AC tepat sekali per kartu, termasuk dokumen lama yang menulis "AC" di fasilitas (`room-management` R11.9);
     - kosong dengan keterangan; gagal lewat server standalone dengan Firestore tidak terjangkau, tanpa keterangan kosong;
     - status memuat; isi kamar ada di HTML awal lewat `request.get`;
-    - tidak ada field di luar bentuk publik.
-  - Menunggu: task 3 dan 5; `room-management` task 2.
-  - _Requirements: R1.1 sampai R1.11, R6.1, R6.2, R7.3, R7.6_
+    - tidak ada field di luar bentuk publik;
+    - kotak simulasi tampil bila ada kamar simulasi dan tidak tampil bila tidak ada (R1.12).
+  - Tampilan sesuai `docs/tampilan.md`: kepala putih dengan "Surabaya" dan tautan "Tanya" ke `#tanya-pengelola` (C14), judul "Kamar kost dekat kampus UPN" dan pengantar, kotak simulasi, dan "Semua kamar" dengan keterangan urutan (C13).
+  - Menunggu: task 3, 4a, dan 5; `room-management` task 2.
+  - _Requirements: R1.1 sampai R1.12, R6.1, R6.2, R7.3, R7.6_
 
 - [ ] **7. Alamat dan peta** **[mandiri]**
   - `web/components/catalog/site-location.tsx` (alamat selalu tampil; tautan Google Maps URLs bila kedua koordinat ada) dan `map-preview.tsx` (tombol "Tampilkan peta", iframe OpenStreetMap setelah diketuk, atribusi ODbL, dan keterangan sumber; C10).
   - Lebih dulu, periksa kebijakan pemakaian `export/embed.html` dan tile OpenStreetMap Foundation **[belum terverifikasi]**, lalu catat sumber dan tanggalnya di `docs/testing/public-catalog.md`. Bila tidak sesuai untuk pemakaian ini, berhenti dan laporkan ke pemilik repo.
   - Bukti: `web/e2e/site-location.spec.ts` di 360 px pada halaman uji yang sudah ada (`/kamar/{code}` minimal) atau halaman yang dibuat task 6: tidak ada request ke host selain `kost-web` sebelum diketuk (CP6); iframe dengan `src` dan koordinat uji setelah diketuk, dengan request ke `openstreetmap.org` dibatalkan `page.route` supaya tidak bergantung pada internet; alamat dan tautan tetap tampil saat OSM diblokir; server dengan koordinat kosong hanya menampilkan alamat.
+  - Tampilan sesuai `docs/tampilan.md`: kartu Lokasi; kotak peta awal setinggi 240 px dengan ikon penanda peta, tombol "Tampilkan peta" bergaris, dan keterangan sumber (C10).
+  - Menunggu: task 4a.
   - _Requirements: R5.1 sampai R5.6, R5.8, R6.4_
 
 - [ ] **8. "Tanya pengelola" dan nomor WhatsApp kosong di katalog**
   - `web/components/catalog/ask-manager-link.tsx` (tautan umum tanpa beacon), ditambah bagian lokasi dan kontak serta QR Code katalog di luar batas Suspense kamar.
+  - `web/components/catalog/share-link.tsx` (dibuat di sini, dipakai ulang task 11) untuk `PUBLIC_BASE_URL` + `/` di kartu "Bagikan katalog" (R4.9).
+  - Tampilan sesuai `docs/tampilan.md`: blok "Tanya pengelola" (`id="tanya-pengelola"`) berlatar `accent` dengan tombol putih; kartu "Bagikan katalog" dengan QR Code di kiri, teks dan "Salin tautan" di kanan; catatan kaki (C13).
   - Server e2e tambahan di `web/playwright.config.ts` dengan `WHATSAPP_NUMBER` kosong.
-  - Bukti: test statis bahwa `ask-manager-link.tsx` tidak memanggil `sendBeacon` atau `fetch`; `web/e2e/catalog.spec.ts` untuk `href` tautan umum, tanpa request ke `/api/whatsapp-clicks` saat diklik, keterangan "Kontak WhatsApp pengelola belum tersedia." di server bernomor kosong, alamat dan tautan tetap tampil saat katalog kosong dan gagal, dan QR Code katalog berisi `PUBLIC_BASE_URL` + `/`.
-  - Menunggu: task 2, 4, 6, dan 7.
-  - _Requirements: R1.7, R3.6, R3.9, R4.5, R5.1_
+  - Bukti: test statis bahwa `ask-manager-link.tsx` tidak memanggil `sendBeacon` atau `fetch`; `web/e2e/catalog.spec.ts` untuk:
+    - `href` tautan umum, dan tanpa request ke `/api/whatsapp-clicks` saat diklik;
+    - keterangan "Kontak WhatsApp pengelola belum tersedia." di server bernomor kosong;
+    - alamat dan tautan tetap tampil saat katalog kosong dan gagal;
+    - QR Code katalog berisi `PUBLIC_BASE_URL` + `/`;
+    - "Salin tautan" katalog berhasil dengan izin clipboard dan gagal tanpa izin (R4.9);
+    - tautan "Tanya" di kepala menuju `#tanya-pengelola`.
+  - Menunggu: task 2, 4, 4a, 6, dan 7.
+  - _Requirements: R1.7, R3.6, R3.9, R4.5, R4.9, R5.1_
 
 - [ ] **9. Halaman detail `/kamar/{code}`**
   - `web/app/(public)/kamar/[code]/page.tsx` diperluas: galeri semua foto `large.webp` dalam urutan, fakta lengkap dengan semua fasilitas, status dan keterangannya, ajakan bertanya untuk belum terkonfirmasi, alamat, dan tautan kembali; tampilan gagal saat `SERVICE_UNAVAILABLE`; metadata situs dengan `noindex` saat Firestore tidak terjangkau (C5).
@@ -93,32 +130,40 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
     - ketiga status dengan tanggal atau keterangannya;
     - halaman tidak ditemukan yang sama untuk kode salah, draf, dan tidak aktif;
     - gagal saat Firestore tidak terjangkau, bukan tidak ditemukan, dengan `noindex`;
-    - status memuat.
-  - Menunggu: task 3, 5, dan 7; `room-management` task 2 dan 4.
-  - _Requirements: R2.1 sampai R2.11, R4.4, R4.7, R5.1, R6.1, R6.2_
+    - status memuat;
+    - galeri: penanda "k / n" di setiap foto dan gambar kecil yang menunjuk `#foto-k` (C11).
+  - Tampilan sesuai `docs/tampilan.md`: tautan "Semua kamar" di atas (halaman tidak ditemukan tetap "Kembali ke katalog"); galeri 290 px dengan baris gambar kecil (C11, `room-gallery.tsx`); harga 26 px; `StatusPill` dengan tanggal; kotak Letak dan Pendingin; kartu fasilitas dua kolom; kartu lokasi.
+  - Menunggu: task 3, 4a, 5, dan 7; `room-management` task 2 dan 4.
+  - _Requirements: R2.1 sampai R2.11, R4.4, R4.7, R5.1, R6.1, R6.2, R7.11_
 
 - [ ] **10. Tombol WhatsApp di halaman detail**
   - `web/components/catalog/whatsapp-button.tsx`: tautan biasa ke `whatsappRoomUrl`, dengan `sendBeacon` berisi `{ room_code }` di `try` tanpa `preventDefault`; keterangan nomor kosong bila URL `null`.
   - Bukti: test statis bahwa `whatsapp-button.tsx` tidak memanggil `preventDefault`; `web/e2e/room-detail.spec.ts` untuk `href` dengan nomor uji dan pesan berisi kode dan tipe (CP5), satu beacon per klik, percakapan (halaman baru) tetap terbuka saat `/api/whatsapp-clicks` dibatalkan (CP4), JavaScript mati dengan tautan tetap ada, keterangan di server bernomor kosong, dan klik dari sesi pengelola yang tidak dihitung (`project-foundation` 15.x tetap lulus).
-  - Menunggu: task 2 dan 9.
-  - _Requirements: R3.1 sampai R3.7_
+  - Tampilan sesuai `docs/tampilan.md`: bilah yang menempel di bawah layar (C12) dengan tombol utama 48 sampai 52 px, ikon gelembung pesan (bukan logo WhatsApp resmi), dan keterangan "Pesan bisa diubah sebelum dikirim." (R3.10).
+  - Bukti tambahan: keterangan R3.10 tampil di dekat tombol, dan tidak tampil di server bernomor kosong; bilah tidak menutup elemen terakhir halaman di 360 px setelah digulir ke bawah.
+  - Menunggu: task 2, 4a, dan 9.
+  - _Requirements: R3.1 sampai R3.7, R3.10_
 
 - [ ] **11. Tautan berbagi dan QR Code di halaman detail**
-  - `web/components/catalog/share-link.tsx` (URL dari `roomPageUrl`, salin dengan `navigator.clipboard`, cadangan teks terpilih) dan QR Code URL kamar.
+  - `web/components/catalog/share-link.tsx` dari task 8 dipakai untuk URL dari `roomPageUrl` (salin dengan `navigator.clipboard`, cadangan teks terpilih), ditambah QR Code URL kamar, di kartu bagikan sesuai `docs/tampilan.md`.
   - Bukti: `web/e2e/room-detail.spec.ts` untuk URL berawalan `PUBLIC_BASE_URL` uji dan tidak menunjuk `/pengelola` (CP3), salin berhasil dengan izin clipboard dan gagal tanpa izin, QR Code tampil, halaman terbuka tanpa sesi, dan satu build dengan `PUBLIC_BASE_URL` lain yang memakai nilai baru (pola test 2.7 yang ada).
-  - Menunggu: task 4 dan 9.
+  - Menunggu: task 4, 4a, 8, dan 9.
   - _Requirements: R4.1 sampai R4.4, R4.6, R4.7_
 
 - [ ] **12. Ketahanan, lebar layar, dan berkas bukti spec 1**
-  - `web/e2e/catalog.spec.ts` dan `web/e2e/room-detail.spec.ts`: tanpa gulir mendatar di 360 px dan 1280 px untuk katalog, detail, dan halaman tidak ditemukan; `kost-ml` mati (pola `ml-down.spec.ts`) tidak berpengaruh; tidak ada skrip atau isi pihak ketiga selain embed peta setelah diketuk.
+  - `web/e2e/catalog.spec.ts` dan `web/e2e/room-detail.spec.ts`:
+    - tanpa gulir mendatar di 360 px dan 1280 px untuk katalog, detail, dan halaman tidak ditemukan;
+    - `kost-ml` mati (pola `ml-down.spec.ts`) tidak berpengaruh;
+    - tidak ada skrip atau isi pihak ketiga selain embed peta setelah diketuk;
+    - setiap tautan dan tombol mandiri di katalog, detail, dan halaman tidak ditemukan setinggi minimal 44 px, dan tombol utama 48 sampai 52 px (R7.9; pola `MIN_TOUCH_TARGET_PX`).
   - `docs/testing/project-foundation-bukti.md`: baris 7.9 (katalog dan detail), 14.10 (katalog dan tombol WhatsApp), 15.12 sampai 15.14, 18.8 (bagian layar), dan 18.10 menunjuk test spec ini. `web/tests/evidence-map.test.ts` harus lulus.
   - `docs/testing/public-catalog.md`: tabel setiap kriteria dengan test atau catatannya; R3.8, R4.8, dan R5.7 dicatat sebagai **[nyata]**.
-  - Menunggu: task 1 sampai 11.
-  - _Requirements: R6.3, R6.4, R7.1 sampai R7.5; R3.8, R4.8, dan R5.7 (hanya dicatat, **[nyata]**)_
+  - Menunggu: task 1 sampai 11, termasuk 4a.
+  - _Requirements: R6.3, R6.4, R7.1 sampai R7.5, R7.9; R3.8, R4.8, dan R5.7 (hanya dicatat, **[nyata]**)_
 
 - [ ] **13. Test alur utama `project-foundation` 21.8**
   - `web/e2e/main-flow.spec.ts` di 360 px terhadap hasil build dan emulator, dengan sembilan langkah di design: masuk, tambah kamar berlabel uji, unggah foto uji, tandai terverifikasi dan tersedia, kartu di kelompok tersedia, detail dengan nilai sama dan `href` WhatsApp berisi kode dan tipe serta QR Code, ubah ke terisi lalu katalog menampilkan "Terisi", kembalikan ke draf lalu kamar hilang dan detail tidak ditemukan, lalu keluar.
   - `docs/testing/project-foundation-bukti.md`: baris 21.8 menunjuk test ini; catatan uji ketiga spec diperbarui.
   - Bukti: `npm run test:all` dan `npm run test:e2e` lulus, dengan log.
-  - Task terakhir dari ketiga spec. Menunggu: task 1 sampai 12; semua task `admin-auth` dan `room-management`.
+  - Task terakhir dari ketiga spec. Menunggu: task 1 sampai 12, termasuk 4a; semua task `admin-auth` dan `room-management`, termasuk `admin-auth` task 10 dan `room-management` task 16.
   - _Requirements: R8.1, R8.2; `admin-auth` R6.3; `room-management` R10.4_

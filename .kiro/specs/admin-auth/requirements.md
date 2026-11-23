@@ -2,6 +2,8 @@
 
 > **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Design disetujui pada tanggal yang sama; kriteria 1.9 ditambahkan dari jawaban atas design. Tasks ada di `tasks.md`.
 >
+> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** kriteria 1.10, 6.5, dan 6.6 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+>
 > **Pemilik spec:** Fawwaz (`CLAUDE.md` bagian 3).
 >
 > **Sumber:** tabel indikator (bagian B) dan rencana pengujian (bagian F) di `docs/project-plan.md`; `CLAUDE.md` bagian 4, 6, 7, 8, 11, dan 12; `docs/keputusan.md`; `docs/api-contract.md` bagian 1.3; requirements, design, dan berkas bukti spec `project-foundation` (`.kiro/specs/project-foundation/`, `docs/testing/project-foundation-bukti.md`).
@@ -79,6 +81,7 @@ Acceptance criteria:
 - **1.7** IF sesi tidak bisa diperiksa saat `/pengelola/masuk` diminta, THEN THE halaman SHALL tetap menampilkan form masuk dan SHALL tidak menghapus cookie. **[turunan]**
 - **1.8** IF JavaScript tidak berjalan di browser, THEN THE halaman masuk SHALL menampilkan keterangan bahwa masuk membutuhkan JavaScript, dan SHALL tidak mengirim email atau kata sandi ke `kost-web`. **[turunan]**
 - **1.9** THE SDK Firebase Authentication untuk browser SHALL hanya dimuat di `/pengelola/masuk`. IF halaman publik atau halaman panel memuat chunk JS hasil build yang berisi SDK itu, THEN THE test yang memeriksa hasil build SHALL gagal. Ditetapkan pemilik repo, 22 November 2026, sebagai syarat persetujuan design A4; cara test-nya di design (A10).
+- **1.10** THE halaman masuk SHALL menampilkan, di bawah form, keterangan bahwa halaman ini hanya untuk pengelola dan tautan "Lihat katalog kamar" ke `/`, tanpa sesi dan tanpa JavaScript. Dari arahan tampilan (`docs/tampilan.md`); teks keterangannya **[turunan]**.
 
 ## Requirement 2 — Masuk dengan email dan kata sandi
 
@@ -159,6 +162,8 @@ Acceptance criteria:
 - **6.2** THE setiap form di spec ini SHALL menampilkan status memuat, berhasil, dan gagal.
 - **6.3** THE test Playwright alur utama SHALL berjalan pada lebar 360 px dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya (`project-foundation` 21.8). Bagian spec ini adalah masuk dan keluar; test lengkapnya ditulis di spec `public-catalog` (Jawaban 5).
 - **6.4** THE test e2e spec ini SHALL memakai akun buatan di emulator Authentication dengan domain uji, dan SHALL tidak menulis email atau kata sandi sungguhan di repo.
+- **6.5** THE halaman masuk, form lupa kata sandi, dan kepala panel SHALL memenuhi kontras teks minimal 4,5:1 dan kontras batas komponen interaktif minimal 3:1 seperti `public-catalog` 7.7 dan 7.8, dengan pasangan warna di `docs/tampilan.md`. Ditetapkan pemilik repo, 23 November 2026.
+- **6.6** THE setiap tautan dan tombol mandiri di halaman masuk, form lupa kata sandi, dan kepala panel SHALL setinggi minimal 44 px, dan tombol "Masuk" 48 sampai 52 px. Dari arahan tampilan (`docs/tampilan.md`).
 
 ## Kriteria [layar] `project-foundation` yang dipenuhi spec ini
 

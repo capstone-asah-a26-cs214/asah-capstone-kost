@@ -2,6 +2,8 @@
 
 > **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah kriteria 1.4, 1.6, 1.7, 2.3, 2.4, 2.6, 3.2, 3.6, 3.7, 4.5, 5.2 sampai 5.5, 6.4, dan 8.1, dan menambah kriteria 1.11, 3.9, dan 5.8. Design ditulis sesudahnya; tasks belum dibuat.
 >
+> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** kriteria 1.12, 3.10, 4.9, dan 7.7 sampai 7.11 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+>
 > **Pemilik spec:** Darren; peta Azim (`CLAUDE.md` bagian 3).
 >
 > **Sumber:** tabel indikator (bagian B), risiko (bagian E), dan rencana pengujian (bagian F) di `docs/project-plan.md`; `docs/use-case.md`; `CLAUDE.md` bagian 6, 7, 8, dan 11; `docs/keputusan.md`; `docs/api-contract.md` bagian 2.4 dan 2.5; requirements, design, dan berkas bukti spec `project-foundation`.
@@ -82,6 +84,7 @@ Acceptance criteria:
 - **1.9** WHILE data kamar dibaca, THE katalog SHALL menampilkan status memuat di dalam batas Suspense (`project-foundation` 17.5).
 - **1.10** THE katalog SHALL menyediakan tempat untuk bagian "Paling banyak ditanyakan" dan widget chat, dan WHILE keduanya belum ada atau gagal, THE katalog SHALL tetap tampil lengkap. **[turunan]**
 - **1.11** WHILE status kamar tersedia atau terisi, THE kartu kamar SHALL menampilkan tanggal pembaruan status seperti 2.3, dan WHILE status kamar belum terkonfirmasi, THE kartu SHALL menampilkan "Ketersediaan belum dikonfirmasi". Penerapannya di kartu **[turunan]** dari Jawaban 8.
+- **1.12** WHILE katalog menampilkan minimal satu kamar dengan `isDataSimulated` atau `isStatusSimulated` benar, THE katalog SHALL menampilkan satu kotak pemberitahuan bahwa sebagian data di halaman itu adalah data simulasi, dan WHILE tidak ada kamar seperti itu, THE kotak itu SHALL tidak tampil. Label simulasi per kartu (6.1) tetap tampil. Dari arahan tampilan (`docs/tampilan.md`); teksnya **[turunan]**.
 
 ## Requirement 2 — Halaman detail kamar
 
@@ -120,6 +123,7 @@ Acceptance criteria:
 - **3.7** THE tombol WhatsApp per kamar SHALL hanya ada di halaman detail; THE kartu kamar di katalog SHALL tidak punya tombol WhatsApp (Jawaban 5).
 - **3.8** **[nyata]** WHEN tombol WhatsApp ditekan di HP yang memasang WhatsApp, THE aplikasi WhatsApp SHALL terbuka dengan nomor pengelola dan pesan template yang bisa diedit. Diperiksa manusia saat demo atau di spec `gcp-deployment`, dengan nomor dari konfigurasi lingkungan itu.
 - **3.9** THE katalog SHALL menampilkan satu tautan WhatsApp umum "Tanya pengelola" ke nomor yang sama dari `WHATSAPP_NUMBER`, dengan pesan template umum tanpa kode kamar, "Halo, saya ingin bertanya tentang kamar di Kost Umik Susi." **[asumsi]**. Pesan itu bisa diedit dan tidak terkirim otomatis. THE tautan umum SHALL tidak dicatat sebagai klik, karena "Paling banyak ditanyakan" dihitung per kamar. IF `WHATSAPP_NUMBER` kosong, THEN THE tautan umum SHALL disembunyikan dengan keterangan yang sama seperti 3.6. (Jawaban lanjutan 1)
+- **3.10** WHILE tombol WhatsApp tampil di halaman detail, THE halaman SHALL menampilkan di dekat tombol itu keterangan "Pesan bisa diubah sebelum dikirim." Dari arahan tampilan (`docs/tampilan.md`); teksnya **[turunan]**.
 
 ## Requirement 4 — Tautan berbagi dan QR Code
 
@@ -137,6 +141,7 @@ Acceptance criteria:
 - **4.6** WHEN satu hasil build dijalankan dengan `PUBLIC_BASE_URL` yang berbeda, THE tautan berbagi dan QR Code SHALL memakai nilai yang diberikan saat berjalan (`project-foundation` 2.7).
 - **4.7** WHEN tautan kamar yang salah atau kamar yang sudah tidak publik dibuka, THE halaman tidak ditemukan pada 2.8 SHALL tampil.
 - **4.8** **[nyata]** WHEN QR Code dipindai dengan kamera HP dari layar atau cetakan, THE HP SHALL membuka URL kamar lewat URL publik. Diperiksa manusia di spec `gcp-deployment` atau saat demo.
+- **4.9** THE katalog SHALL menyediakan tombol "Salin tautan" untuk `PUBLIC_BASE_URL` diikuti `/`, di samping QR Code katalog (4.5). IF penyalinan tidak didukung atau gagal, THEN THE katalog SHALL berperilaku seperti 4.2. Dari kartu "Bagikan katalog" di arahan tampilan (`docs/tampilan.md`).
 
 ## Requirement 5 — Alamat dan peta
 
@@ -182,6 +187,11 @@ Acceptance criteria:
 - **7.4** THE foto di katalog dan halaman detail SHALL punya lebar dan tinggi yang dinyatakan, sehingga halaman tidak bergeser saat foto termuat. **[turunan]**
 - **7.5** WHILE `kost-ml` atau Gemini mati, THE katalog, halaman detail, dan tombol WhatsApp SHALL tetap berfungsi dan tidak memanggil `kost-ml` (`project-foundation` 14.9, 14.10).
 - **7.6** THE halaman publik SHALL dirender di server, dan isi kamar SHALL ada di HTML awal tanpa menunggu JavaScript (`CLAUDE.md` bagian 7). **[turunan]** untuk katalog; halaman detail sudah diatur `project-foundation` 18.6.
+- **7.7** THE setiap teks di halaman publik SHALL punya kontras minimal 4,5:1 terhadap latarnya. Pasangan warnanya adalah tabel "Pasangan warna" berjenis teks di `docs/tampilan.md`, dan IF sebuah pasangan di tabel itu kurang dari minimumnya atau token di `web/app/globals.css` berbeda dari tabel "Token warna", THEN THE test kontras SHALL gagal. Contoh "minimal 4,5:1" dari arahan tampilan pemilik repo, 23 November 2026.
+- **7.8** THE batas komponen interaktif di halaman publik, yaitu kolom isian, tombol sekunder bergaris, pilihan, penanda fokus, dan garis putus status belum terkonfirmasi, SHALL punya kontras minimal 3:1 terhadap latar di sekitarnya, untuk pasangan berjenis batas di `docs/tampilan.md`. Garis kartu dan pemisah hanya hiasan dan dikecualikan. Ditetapkan pemilik repo, 23 November 2026; warna garis komponen #8C8475 **[turunan]**.
+- **7.9** THE setiap tautan dan tombol mandiri di halaman publik SHALL setinggi minimal 44 px, dan tombol utama 48 sampai 52 px. Tautan di dalam kalimat dikecualikan. Dari arahan tampilan (`docs/tampilan.md`).
+- **7.10** THE halaman publik SHALL memakai huruf Plus Jakarta Sans yang disajikan dari `kost-web` sendiri, dan THE browser SHALL tidak membuat request ke `fonts.googleapis.com` atau `fonts.gstatic.com` (sejalan dengan 6.4). Dari arahan tampilan; cara pengunduhan saat build **[belum terverifikasi]**.
+- **7.11** THE setiap status di kartu kamar dan halaman detail SHALL ditampilkan sebagai teks, ikon, dan warna: centang untuk tersedia, gembok untuk terisi, dan lingkaran info untuk belum terkonfirmasi. Ikon disembunyikan dari pembaca layar, sehingga status tetap terbaca dari teksnya. Memperluas C4 di design; dari arahan tampilan (`docs/tampilan.md`).
 
 ## Requirement 8 — Alur utama
 
@@ -214,7 +224,7 @@ Acceptance criteria:
 | Input salah | 2.8, 4.7 (kode atau tautan salah) |
 | Akses tanpa izin | 2.8 (kamar draf atau tidak aktif tampak seperti kode tidak dikenal), 4.1 (tidak menunjuk `/pengelola`), 6.2 |
 | Data kosong | 1.7 (tanpa kamar), 2.5 (harga kosong), 2.7 (tanpa foto), 3.6 dan 3.9 (nomor WhatsApp kosong), 5.5 (koordinat kosong) |
-| Layanan luar mati | 1.8, 2.9 (Firestore), 2.6 (foto gagal dimuat), 3.5 (pencatatan klik gagal), 4.2 (salin gagal), 5.4 (pratinjau peta gagal), 7.5 (`kost-ml` mati) |
+| Layanan luar mati | 1.8, 2.9 (Firestore), 2.6 (foto gagal dimuat), 3.5 (pencatatan klik gagal), 4.2 dan 4.9 (salin gagal), 5.4 (pratinjau peta gagal), 7.5 (`kost-ml` mati) |
 
 ## Keterlacakan
 

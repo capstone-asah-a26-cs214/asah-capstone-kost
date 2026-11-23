@@ -2,6 +2,8 @@
 
 > **Status:** ditulis 22 November 2026 dari `requirements.md` dan `design.md` di folder ini, yang disetujui pemilik repo pada tanggal yang sama. Daftar task ini juga disetujui pemilik repo pada 22 November 2026, dan implementasi dimulai. Kotak centang tiap task menunjukkan keadaan terakhir.
 >
+> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** task 10 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+>
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m" menunjuk kriteria spec 1. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec").
 
 ## Urutan lintas spec
@@ -10,9 +12,14 @@ Spec `admin-auth`, `room-management`, dan `public-catalog` saling bergantung, ja
 
 1. `admin-auth` task 1 sampai 9. Halaman masuk diperlukan untuk e2e panel di kedua spec berikutnya.
 2. `room-management` task 1 sampai 15.
-3. `public-catalog` task 1 sampai 13. Task 13, test alur utama `project-foundation` 21.8, adalah task terakhir dari ketiga spec.
+3. `public-catalog` task 1 sampai 4, lalu 4a (token tampilan dan huruf).
+4. `admin-auth` task 10 (rapikan tampilan).
+5. `room-management` task 16 (rapikan tampilan).
+6. `public-catalog` task 5 sampai 13. Task 13, test alur utama `project-foundation` 21.8, adalah task terakhir dari ketiga spec.
 
-Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]** tidak memakai hasil task spec lain, jadi boleh dikerjakan lebih awal dari urutan di atas, hanya bila pemilik repo memintanya. Task tanpa tanda itu menyebut task spec lain yang ditunggunya. Baris "Menunggu" menyebut semua task yang harus selesai lebih dulu, di spec yang sama maupun di spec lain. Semua task spec ini **[mandiri]**, karena spec ini dikerjakan pertama.
+Langkah 3 sampai 6 ditambahkan 23 November 2026 dari arahan tampilan (`docs/tampilan.md`) dan menunggu persetujuan pemilik repo.
+
+Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]** tidak memakai hasil task spec lain, jadi boleh dikerjakan lebih awal dari urutan di atas, hanya bila pemilik repo memintanya. Task tanpa tanda itu menyebut task spec lain yang ditunggunya. Baris "Menunggu" menyebut semua task yang harus selesai lebih dulu, di spec yang sama maupun di spec lain. Task 1 sampai 9 spec ini **[mandiri]**, karena spec ini dikerjakan pertama. Task 10 menunggu token dari `public-catalog` task 4a.
 
 ## Aturan kerja
 
@@ -105,3 +112,23 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Menunggu: task 1 sampai 8.
   - Hasil 23 November 2026: berkas bukti spec 1 diperbarui (2.8, 8.12, 8.13, 8.18, 10.11) dan `evidence-map.test.ts` lulus; tabel bukti semua kriteria ditulis (R2.7, R2.9, R3.4, dan R6.3 lulus sebagian; R3.8 dan R5.4 belum diuji, [nyata]); halaman masuk dicoba sungguhan dengan `create-admin` dan `npm run dev` terhadap emulator; `test:all` (unit 712, emulator 500) dan `test:e2e` (77) lulus. Catatan di `docs/testing/admin-auth.md`, "Task 9".
   - _Requirements: R6.1 sampai R6.4; R3.8 dan R5.4 (hanya dicatat, **[nyata]**); semua kriteria spec ini untuk tabel bukti_
+
+- [ ] **10. Rapikan tampilan sesuai `docs/tampilan.md`**
+  - Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan pemilik repo.
+  - Halaman masuk dan form lupa kata sandi (A14):
+    - ikon rumah di kotak aksen, judul "Masuk pengelola", dan satu kalimat;
+    - kartu putih dengan kolom bergaris `control-line`;
+    - tombol mata berupa ikon, dengan `aria-label` "Tampilkan kata sandi" atau "Sembunyikan kata sandi";
+    - kotak error `error-bg` dan `error-ink` dengan `role="alert"`;
+    - tombol "Masuk" selebar kartu, setinggi 48 sampai 52 px;
+    - tombol teks "Lupa kata sandi?";
+    - di bawah kartu, keterangan "Halaman ini hanya untuk pengelola Kost Umik Susi." dan tautan "Lihat katalog kamar" ke `/`, di luar Suspense (R1.10).
+  - Kepala panel gelap (A13) di `web/components/panel/panel-header.tsx`: label "Pengelola" dan "Kost Umik Susi" dalam satu tautan ke `/pengelola`, tautan "Kamar", dan tombol "Keluar" bergaris.
+  - Teks, perilaku form, dan pesan tidak berubah, kecuali label "Lupa kata sandi?".
+  - Bukti:
+    - `web/e2e/sign-in.spec.ts`, `web/e2e/sign-out.spec.ts`, dan `web/e2e/firebase-bundle.spec.ts` lulus. Bila sebuah nama yang dicari test berubah, test diperbarui di commit yang sama dan perubahannya dilaporkan;
+    - tambahan di `web/e2e/sign-in.spec.ts`: `href` "Lihat katalog kamar" ke `/` dan keterangan pengelola, juga di HTML tanpa JavaScript; semua kontrol halaman masuk dan form lupa kata sandi setinggi minimal 44 px (`MIN_TOUCH_TARGET_PX`); tombol "Masuk" setinggi 48 sampai 52 px; tanpa gulir mendatar di 360 px;
+    - tambahan di `web/e2e/sign-out.spec.ts`: kontrol kepala panel setinggi minimal 44 px;
+    - kontras lewat `web/tests/design-tokens.test.ts` (`public-catalog` task 4a); pasangan baru ditambahkan ke `docs/tampilan.md` bila ada.
+  - Menunggu: `public-catalog` task 4a.
+  - _Requirements: R1.10, R2.14, R6.1, R6.5, R6.6_

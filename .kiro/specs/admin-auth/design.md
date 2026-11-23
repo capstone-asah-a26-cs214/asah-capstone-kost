@@ -2,6 +2,8 @@
 
 > **Status:** ditulis 22 November 2026 dan disetujui pemilik repo pada tanggal yang sama, dengan jawaban di bagian akhir. Requirements disetujui pemilik repo pada tanggal yang sama. Tasks ada di `tasks.md`.
 >
+> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** bagian "Arahan tampilan", serta A13 dan A14, dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+>
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
@@ -61,6 +63,19 @@ Aturan batas:
 - Halaman masuk tidak membaca Firestore atau Cloud Storage (R1.2). Satu-satunya panggilan server adalah `getSession()`.
 
 ## Components and Interfaces
+
+### Arahan tampilan
+
+Ditambahkan 23 November 2026 dari arahan tampilan pemilik repo, dan menunggu persetujuan pemilik repo. Warna, huruf, bentuk, ikon, dan susunan layar mengikuti `docs/tampilan.md`. Token, huruf, `web/components/ui/icons.tsx`, dan `web/components/ui/status-pill.tsx` dibuat di `public-catalog` task 4a. Spec ini hanya memakainya, di task 10.
+
+- **Halaman masuk (A14):**
+  - ikon rumah di kotak aksen, judul "Masuk pengelola", dan satu kalimat;
+  - kartu putih berisi kolom email, kolom kata sandi dengan tombol ikon mata, kotak error, tombol "Masuk" selebar kartu, dan tombol teks "Lupa kata sandi?";
+  - di bawah kartu: keterangan "Halaman ini hanya untuk pengelola Kost Umik Susi." **[turunan]** dan tautan "Lihat katalog kamar" ke `/` (R1.10).
+
+  Keterangan dan tautan berada di kerangka halaman, di luar Suspense, sehingga tetap tampil tanpa JavaScript.
+- **Kepala panel (A13):** latar gelap berisi tautan ke `/pengelola` dengan label kecil "Pengelola" dan "Kost Umik Susi", tautan "Kamar", dan tombol "Keluar" bergaris.
+- Kontras (R6.5) dibuktikan `web/tests/design-tokens.test.ts` dari `public-catalog` task 4a. Target sentuh (R6.6) dibuktikan test e2e spec ini.
 
 ### Halaman `/pengelola/masuk`
 
@@ -245,6 +260,11 @@ Berkas `web/e2e/sign-in.spec.ts`. Akun dibuat dengan Admin SDK di emulator, berd
   2. membuka `/`, `/kamar/{code}`, halaman tidak ditemukan, serta `/pengelola` dan `/pengelola/kamar` dengan sesi, lalu mencatat semua aset JS yang dimuat, dari tag `<script>` di HTML dan dari `page.on("response")`. Tidak satu pun boleh berupa chunk berpenanda;
   3. membuka `/pengelola/masuk`, yang harus memuat minimal satu chunk berpenanda.
 - Halaman panel tanpa sesi di 360 px tiba di halaman masuk (R5.3).
+- Arahan tampilan (task 10; R1.10, R6.5, R6.6):
+  - tautan "Lihat katalog kamar" dengan `href` `/` dan keterangan pengelola, juga di HTML tanpa JavaScript;
+  - semua kontrol halaman masuk, form lupa kata sandi, dan kepala panel setinggi minimal 44 px (`MIN_TOUCH_TARGET_PX`), dan tombol "Masuk" setinggi 48 sampai 52 px;
+  - tanpa gulir mendatar di 360 px;
+  - kontras dari `web/tests/design-tokens.test.ts` (`public-catalog` task 4a).
 - Lebar 360 px tanpa gulir mendatar di halaman masuk, form lupa kata sandi, dan kepala panel (R6.1).
 
 **Tidak diuji di sini:** R3.8 dan R5.4 (**[nyata]**, spec `gcp-deployment`). Alur utama lengkap R6.3 ditulis di spec `public-catalog`.
@@ -275,6 +295,8 @@ A1 sampai A10 diterima pemilik repo, 22 November 2026; A10 diterima sesudah desi
 | A10 | Test SDK Firebase di hasil build | `web/e2e/firebase-bundle.spec.ts`: chunk berpenanda SDK Firebase Authentication dicari di `.next/static`, minimal satu harus ada, tidak satu pun dimuat halaman publik atau halaman panel, dan minimal satu dimuat `/pengelola/masuk`. String penanda dibuktikan saat task. Diterima pemilik repo, 22 November 2026. |
 | A11 | IndexedDB heartbeat Firebase | SDK membuat `firebase-heartbeat-database` (tanggal dan versi SDK) walaupun memakai `inMemoryPersistence`, dan tidak bisa dimatikan. Diterima sebagai satu-satunya penyimpanan browser yang boleh ada; test memeriksa isinya dengan penanda email, kata sandi, ID token, refresh token, dan uid. Ditetapkan pemilik repo, 23 November 2026, setelah temuan task 5; rumusan kalimatnya **[turunan]**. |
 | A12 | Urutan keluar dari klien saat masuk | `signOut(auth)` klien berada di `finally` blok `signInWithEmailAndPassword` dan `getIdToken`, sehingga selalu berjalan sebelum `exchangeIdToken`, baik masuk berhasil maupun gagal. Keluar dari klien tidak mencabut ID token. Design semula menaruhnya di `finally` sesudah penukaran, yang tidak berjalan sebelum pengalihan. Diterima pemilik repo, 23 November 2026, setelah laporan task 9. |
+| A13 | Kepala panel gelap | Latar `panel-bg`. Tautan ke `/pengelola` berisi label kecil "Pengelola" (`panel-label`) dan "Kost Umik Susi" (`panel-ink`). Nama aksesibelnya tetap "Pengelola Kost Umik Susi", yang dicari `web/e2e/sign-out.spec.ts`. Tautan "Kamar" ke `/pengelola/kamar` tetap ada walaupun tidak ada di mockup, karena `room-management` R1.9 mewajibkan tautan ke daftar kamar. Tombol "Keluar" bergaris putih. Semua kontrol setinggi minimal 44 px. Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
+| A14 | Halaman masuk | Susunan di bagian "Arahan tampilan". Tombol mata hanya berupa ikon (mata atau mata dicoret), dengan `aria-label` "Tampilkan kata sandi" atau "Sembunyikan kata sandi" (R2.14), setinggi dan selebar 44 px. Tombol teks berlabel "Lupa kata sandi?"; `getByRole` Playwright tanpa `exact` mencocokkan sebagian nama, jadi pencarian "Lupa kata sandi" di test yang ada tetap cocok, dan ini diperiksa saat task. Kotak error `error-bg` dan `error-ink` dengan `role="alert"` seperti sekarang (R2.13). Tombol "Masuk" setinggi 48 sampai 52 px. Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
 
 ### Perubahan pada `project-foundation`
 

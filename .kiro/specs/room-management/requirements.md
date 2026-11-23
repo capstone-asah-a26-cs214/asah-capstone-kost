@@ -2,6 +2,8 @@
 
 > **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah kriteria 2.2, 2.3, 3.6, 4.2, 4.4, 6.4 sampai 6.6, 7.1, 7.3, 7.7, 8.7, 9.5, dan 10.4, dan menambah kriteria 1.10, 2.12, 3.7, 4.7, 4.8, 5.7, 7.9, 7.10, serta Requirement 11. Design disetujui pada tanggal yang sama; jawaban atas design mengubah 11.1 dan menambah 11.9 (AC). Tasks ada di `tasks.md`.
 >
+> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** kriteria 1.1 diubah, dan 1.11, 1.12, 10.6, serta 10.7 ditambahkan, dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+>
 > **Pemilik spec:** Fawwaz; data kamar Bondan (`CLAUDE.md` bagian 3).
 >
 > **Sumber:** tabel indikator (bagian B), risiko (bagian E), dan rencana pengujian (bagian F) di `docs/project-plan.md`; `docs/use-case.md`; `CLAUDE.md` bagian 6, 7, 8, dan 11; `docs/keputusan.md`; `docs/api-contract.md` bagian 1.3 dan 3.1; requirements, design, dan berkas bukti spec `project-foundation`.
@@ -68,7 +70,7 @@ Kondisi lulus dari Project Plan: baris "Pengelolaan data dan foto kamar" (bagian
 
 Acceptance criteria:
 
-- **1.1** WHEN `/pengelola/kamar` diminta dengan sesi pengelola yang sah, THE halaman SHALL menampilkan semua kamar dari `listAdminRooms`, termasuk draf dan tidak aktif, terurut menurut kode.
+- **1.1** WHEN `/pengelola/kamar` diminta dengan sesi pengelola yang sah, THE halaman SHALL menampilkan semua kamar dari `listAdminRooms`, termasuk draf dan tidak aktif: kamar aktif terurut menurut kode, lalu kamar tidak aktif di bagian terpisah "Tidak aktif", juga terurut menurut kode. Bagian terpisah itu dari arahan tampilan, 23 November 2026 (`docs/tampilan.md`).
 - **1.2** THE setiap baris daftar SHALL menampilkan kode, tipe, nama bila ada, harga per bulan atau keterangan "Harga belum diisi", status beserta waktu pembaruan status, status verifikasi (draf atau terverifikasi), keaktifan, dan foto sampul bila ada.
 - **1.3** WHILE `dataSource` atau `statusSource` sebuah kamar bernilai `simulated`, THE baris kamar itu SHALL menampilkan label simulasi yang sama dengan halaman publik.
 - **1.4** THE baris kamar berstatus belum terkonfirmasi SHALL tidak berlabel atau berwarna seperti kamar tersedia.
@@ -78,6 +80,8 @@ Acceptance criteria:
 - **1.8** THE setiap baris SHALL menautkan ke halaman ubah kamar itu, dan halaman SHALL menautkan ke `/pengelola/kamar/baru`.
 - **1.9** THE halaman panel SHALL menyediakan tautan ke daftar kamar pengelola. **[turunan]**
 - **1.10** WHILE `dataSource` sebuah kamar bernilai `simulated`, THE baris kamar itu SHALL menampilkan label "Data simulasi" yang jelas, tidak hanya warna. **[turunan]** (Jawaban lanjutan 2)
+- **1.11** THE halaman SHALL menampilkan tiga kotak jumlah, "Tersedia", "Belum terkonfirmasi", dan "Terisi", yang menghitung kamar aktif, termasuk draf, dari pembacaan `listAdminRooms` yang sama dengan daftar, dengan keterangan bahwa draf ikut dihitung. Kamar tidak aktif tidak dihitung. Label mengikuti label status yang berlaku (pemilik repo, 23 November 2026); yang dihitung **[turunan]**. Kotak ini bukan dashboard spec `room-dashboard`.
+- **1.12** WHILE sebuah kamar aktif masih draf (belum terverifikasi), THE baris kamar itu SHALL bergaris putus-putus dan menampilkan teks "Belum tampil di katalog", sehingga draf tidak hanya ditandai garis. Dari arahan tampilan (`docs/tampilan.md`).
 
 ## Requirement 2 — Tambah kamar
 
@@ -230,6 +234,8 @@ Acceptance criteria:
 - **10.3** WHILE `kost-ml` atau Gemini mati, THE halaman spec ini SHALL tetap berfungsi dan tidak memanggil `kost-ml` (`project-foundation` 14.9, 14.10).
 - **10.4** THE test Playwright alur utama SHALL berjalan pada lebar 360 px dari masuk, menyimpan kamar, sampai katalog publik menampilkan perubahannya (`project-foundation` 21.8). Bagian spec ini adalah tambah kamar, ubah status, verifikasi, dan unggah foto; test lengkapnya ditulis di spec `public-catalog` (Jawaban 9).
 - **10.5** THE test e2e spec ini SHALL memakai data kamar buatan atau simulasi berlabel, bukan data Kost Umik Susi yang belum disetujui, dan SHALL tidak memakai Rp600 ribu sebagai harga.
+- **10.6** THE setiap halaman dan form spec ini SHALL memenuhi kontras teks minimal 4,5:1 dan kontras batas komponen interaktif minimal 3:1, termasuk kolom isian, kotak centang fasilitas, dan pilihan AC, seperti `public-catalog` 7.7 dan 7.8, dengan pasangan warna di `docs/tampilan.md`. Ditetapkan pemilik repo, 23 November 2026.
+- **10.7** THE setiap tautan dan tombol mandiri di halaman spec ini SHALL setinggi minimal 44 px. Batas ini sudah diperiksa test panel (`MIN_TOUCH_TARGET_PX` di `web/e2e/panel-helpers.ts`); kriteria ini meresmikannya. Dari arahan tampilan (`docs/tampilan.md`).
 
 ## Requirement 11 — Fasilitas baku
 

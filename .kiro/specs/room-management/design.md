@@ -2,6 +2,8 @@
 
 > **Status:** ditulis 22 November 2026 dan disetujui pemilik repo pada tanggal yang sama, dengan jawaban di bagian akhir. Requirements disetujui pemilik repo pada tanggal yang sama. Tasks ada di `tasks.md`.
 >
+> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** bagian "Arahan tampilan" serta K16 sampai K19, dari arahan tampilan pemilik repo (`docs/tampilan.md`).
+>
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
@@ -68,6 +70,14 @@ Aturan batas yang dipakai:
 - Aksi yang mengubah data tidak mengalihkan (`project-foundation` 9.11). Halaman yang berpindah, lewat `router.push` atau `router.refresh` di komponen klien.
 
 ## Components and Interfaces
+
+### Arahan tampilan
+
+Ditambahkan 23 November 2026 dari arahan tampilan pemilik repo, dan menunggu persetujuan pemilik repo. Warna, huruf, bentuk, ikon, dan susunan layar mengikuti `docs/tampilan.md`. Token, huruf, ikon, dan `web/components/ui/status-pill.tsx` dibuat di `public-catalog` task 4a; kepala panel gelap di `admin-auth` task 10 (A13). Spec ini memakainya di task 16:
+
+- `/pengelola/kamar`: judul "Kamar" dengan tautan "Tambah kamar" di kanan, kotak jumlah (K16), daftar kamar aktif sebagai baris kartu (K17), lalu bagian "Tidak aktif" (K18).
+- Form tambah dan ubah, kontrol status, verifikasi, keaktifan, dan pengelola foto memakai gaya form halaman masuk (K19).
+- Kontras (R10.6) dibuktikan `web/tests/design-tokens.test.ts` dari `public-catalog` task 4a. Target sentuh (R10.7) dibuktikan `MIN_TOUCH_TARGET_PX` di test panel yang sudah ada.
 
 ### Halaman
 
@@ -319,6 +329,7 @@ Berkas `web/e2e/rooms-panel.spec.ts`. Data kamar buatan atau simulasi berlabel, 
 - Unggah: foto uji dari `web/tests/fixtures`, ukuran yang terkirim paling besar 1600 px dan berjenis JPEG; berkas tidak terbaca; 413 dan 415 dari server dengan berkas asli lewat `setInputFiles` tanpa pengecilan; 503 tiruan lewat `page.route` dengan tombol muat ulang; batas 8 (R7).
 - Naik, turun, hapus, teks alternatif; sampul di katalog berubah (R8).
 - Lebar 360 px tanpa gulir mendatar di setiap halaman (R10.1).
+- Arahan tampilan (task 16): angka kotak jumlah sama dengan dokumen emulator, termasuk draf dan tanpa kamar tidak aktif (R1.11); baris draf dengan "Belum tampil di katalog" (R1.12); kamar aktif lebih dulu, lalu bagian "Tidak aktif" (R1.1); kontrol setinggi minimal 44 px (R10.7).
 
 Alur utama lengkap (R10.4) ditulis di spec `public-catalog`.
 
@@ -351,6 +362,10 @@ K1 sampai K11 diterima pemilik repo, 22 November 2026; K11 diterima sesudah desi
 | K13 | Aksi yang jawabannya tidak sampai | `callAction()` di `web/lib/action-client.ts` membungkus pemanggilan Server Action dari komponen klien. Hasil gagal `adminAction()` diteruskan apa adanya. Bila pemanggilan melempar (jaringan putus, jawaban terputus, atau jawaban yang bukan jawaban aksi, misalnya 503 dari proxy), hasilnya gagal dengan kode klien `CONNECTION_LOST` dan pesan "Permintaan tidak sampai ke server atau jawabannya terputus. Periksa sambungan, lalu coba lagi." Form tambah memakai pesannya sendiri, yang menyebut bahwa simpan ulang aman karena ID permintaannya sama. Dibuktikan di task 10 (Next.js 16.4.6): jawaban 503 lewat `page.route` membuat promise aksi ditolak, dan halaman tidak berpindah. Juga: `requestId` dari `crypto.getRandomValues` (baris `/pengelola/kamar/baru` di atas). Ditambahkan saat task 10. Diterima pemilik repo, 23 November 2026. |
 | K14 | Kolom yang dikirim form ubah | `changedFields` membandingkan nilai seperti skema membacanya: spasi di tepi teks, titik ribuan harga, dan urutan kotak fasilitas bukan perubahan. `facilities` dan `otherFacilities` dikirim berdua bila salah satunya berubah, supaya keadaan yang diperiksa repository selalu punya keduanya dalam bentuk baru. Ditambahkan saat task 11. Diterima pemilik repo, 23 November 2026. |
 | K15 | Form ubah untuk dokumen fasilitas lama | Bila simpan tanpa fasilitas ditolak karena fasilitas tersimpan masih bentuk lama (R11.8), form menampilkan di kelompok fasilitas: "Fasilitas kamar ini masih tersimpan dengan bentuk lama, jadi perubahan lain belum bisa disimpan. Periksa pilihan fasilitas, ubah bila perlu, lalu simpan lagi: fasilitas ikut tersimpan bersama perubahan ini." Simpan berikutnya dari form itu selalu mengirim kedua field fasilitas, sehingga dokumen itu tersimpan dalam bentuk baru. Teks lama tampil sebagai fasilitas lainnya (K9) dan tidak dipetakan otomatis ke kunci; pemetaan tetap tugas `migrate-facilities`. Ditambahkan saat task 11. Diterima pemilik repo, 23 November 2026. |
+| K16 | Kotak jumlah di daftar | Tiga kotak "Tersedia", "Belum terkonfirmasi", dan "Terisi" dari `summarizeRooms` di `rooms.ts`, yang sudah menghitung kamar aktif termasuk draf, dihitung dari hasil `listAdminRooms` yang sama dengan daftar, tanpa pembacaan kedua. Keterangan di bawahnya: "Kamar aktif, termasuk draf." Kamar tidak aktif tidak dihitung. Kotak tanpa warna status, supaya tidak dibaca sebagai pil (R1.11). Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
+| K17 | Baris kartu | Satu tautan per kamar ke halaman ubah, setinggi minimal 44 px. Isinya: gambar kecil 56 × 56 px (`thumb.webp`, atau kotak foto pengganti), kode, tipe dan harga, `StatusPill`, label "Terverifikasi" berupa pil bergaris netral tanpa ikon centang, atau "Draf" berupa pil bergaris putus netral, supaya keduanya tidak menyerupai status tersedia (R1.4), label "Data simulasi", dan ikon panah. Baris draf bergaris putus-putus dengan teks "Belum tampil di katalog" (R1.12). Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
+| K18 | Bagian "Tidak aktif" | Judul "Tidak aktif" dan baris kamar tidak aktif urut kode, berlatar `inactive-bg` #EEEBE5, sesudah semua kamar aktif (R1.1). Bila tidak ada kamar tidak aktif, bagian ini tidak tampil. Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
+| K19 | Gaya form panel | Seperti A14 `admin-auth`: kartu putih, kolom dan pilihan bergaris `control-line`, kotak error `error-bg`, tombol utama `accent` 48 sampai 52 px, dan tombol sekunder bergaris. Label, teks, dan perilaku form tidak berubah. Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
 
 ### Perubahan pada `project-foundation`
 

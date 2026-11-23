@@ -2,6 +2,8 @@
 
 > **Status:** ditulis 22 November 2026 dan disetujui pemilik repo pada tanggal yang sama, dengan jawaban di bagian akhir. Requirements disetujui pemilik repo pada tanggal yang sama. Tasks ada di `tasks.md`.
 >
+> **Perubahan 23 November 2026, menunggu persetujuan pemilik repo:** bagian "Arahan tampilan", susunan katalog dan detail, kolom gaya tabel status, serta C11 sampai C16, dari arahan tampilan pemilik repo (`docs/tampilan.md`), untuk R1.12, R3.10, R4.9, dan R7.7 sampai R7.11.
+>
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
@@ -65,25 +67,51 @@ Aturan yang dipakai:
 
 ## Components and Interfaces
 
+### Arahan tampilan
+
+Semua layar spec ini, dan layar `admin-auth` serta `room-management`, mengikuti `docs/tampilan.md`: token warna, pasangan warna dengan minimum kontrasnya, huruf, bentuk, ikon, status, dan susunan layar. Berkas itu menjadi rujukan. Nilai di bawah ini hanya menunjuk letaknya di kode.
+
+- **Token:** blok `@theme` di `web/app/globals.css`, yang kini hanya berisi `@import "tailwindcss"`. Nama dan nilai token sama dengan tabel "Token warna" di `docs/tampilan.md`, sehingga kelas Tailwind seperti `bg-page` atau `text-ink-3` tersedia. `body` berlatar `page` dengan teks `ink`, menggantikan `bg-white` dan `text-neutral-900` di `web/app/layout.tsx`.
+- **Huruf:** `Plus_Jakarta_Sans` dari `next/font/google` di `web/app/layout.tsx`, dengan `subsets: ["latin"]`, `display: "swap"`, dan `variable` yang dipakai `--font-sans` di `@theme`. Berkas huruf diunduh saat build dan disajikan dari `/_next/static/media/` milik `kost-web` (R7.10). Tidak ada paket baru, karena `next/font` bagian dari `next`.
+- **Ikon:** `web/components/ui/icons.tsx` (server), berisi komponen SVG garis dengan `aria-hidden="true"` dan `stroke="currentColor"`, sesuai daftar di `docs/tampilan.md`. Tanpa emoji dan tanpa logo WhatsApp resmi.
+- **Pil status:** `web/components/ui/status-pill.tsx` (server), `StatusPill({ status })` berisi ikon, label dari `ROOM_STATUS_LABELS`, dan warna token (R7.11). Dipakai `room-status.tsx` di spec ini dan baris daftar `room-management` (K17).
+- **Foto pengganti:** satu pola garis diagonal `placeholder-a` dan `placeholder-b` dengan label dan ikon `placeholder-ink` (C16), dipakai kartu, detail, dan gambar kecil panel.
+- **Kolom isi:** paling lebar 480 px di tengah layar, dengan margin samping 20 px (C15).
+- **Kontras:** `web/tests/design-tokens.test.ts` membaca tabel "Token warna" dan "Pasangan warna" di `docs/tampilan.md` serta `@theme` di `globals.css`. Test gagal bila sebuah token berbeda atau sebuah pasangan kurang dari minimumnya (R7.7, R7.8).
+
 ### Katalog `/`
 
 `web/app/(public)/page.tsx` menggantikan placeholder.
 
-- Kerangka: judul "Katalog kamar {KOST_NAME}", lalu `<Suspense fallback={<CatalogLoading/>}>` berisi `CatalogRooms`, lalu bagian lokasi dan kontak.
+- Kepala putih **[turunan C14]**:
+  - ikon rumah di kotak `accent`;
+  - "Kost Umik Susi" dari `KOST_NAME`, dan "Surabaya" dari konstanta baru `KOST_CITY` di samping `KOST_NAME` di `lib/server/site.ts`;
+  - tautan "Tanya" bergaris ke `#tanya-pengelola`, setinggi minimal 44 px. Tautan ini tetap ada saat nomor WhatsApp kosong, karena bagian itu tetap memuat keterangan C7.
+- Judul "Kamar kost dekat kampus UPN" dan satu kalimat pengantar "Lihat foto, harga, fasilitas, dan status setiap kamar, lalu tanyakan langsung ke pengelola." **[turunan C13]**.
+- Lalu `<Suspense fallback={<CatalogLoading/>}>` berisi `CatalogRooms`, lalu bagian lokasi dan kontak.
 - `CatalogRooms` (server): `await connection()` lalu `listPublicRooms()`:
-  - berhasil dan berisi: kartu dalam urutan `sortCatalogRooms` (R1.1 sampai R1.6);
+  - berhasil dan berisi:
+    - kotak pemberitahuan berlatar `simulated-bg` bila minimal satu kamar punya `isDataSimulated` atau `isStatusSimulated` benar: "Sebagian kamar di halaman ini memakai data simulasi untuk uji coba, bukan data usaha. Kamar itu diberi label Simulasi." (R1.12) **[turunan C13]**;
+    - judul "Semua kamar" dengan keterangan "Kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi." **[turunan C13]**;
+    - kartu dalam urutan `sortCatalogRooms` (R1.1 sampai R1.6);
   - berhasil dan kosong: "Belum ada kamar yang bisa ditampilkan." (R1.7);
   - `AppError` `SERVICE_UNAVAILABLE`: "Data kamar belum bisa dimuat. Muat ulang halaman ini sebentar lagi." dengan tautan `<a href="/">Muat ulang</a>`, dan tanpa keterangan kosong (R1.8). Error lain diteruskan ke `error.tsx`.
-- Bagian lokasi dan kontak berada di luar batas Suspense kamar, sehingga tetap tampil saat daftar kamar kosong atau gagal (R1.7): `SiteLocation`, `AskManagerLink`, dan `QrCode` untuk `${PUBLIC_BASE_URL}/` (R4.5).
+- Bagian lokasi dan kontak berada di luar batas Suspense kamar, sehingga tetap tampil saat daftar kamar kosong atau gagal (R1.7). Urutannya dari arahan tampilan:
+  1. tempat bagian "Paling banyak ditanyakan" (komentar, C1);
+  2. blok "Tanya pengelola" (`id="tanya-pengelola"`) berlatar `accent`, dengan `AskManagerLink` sebagai tombol putih, atau keterangan C7 bila nomor kosong (R3.9);
+  3. kartu Lokasi dengan `SiteLocation` (R5);
+  4. kartu "Bagikan katalog": `QrCode` untuk `${PUBLIC_BASE_URL}/` di kiri (R4.5), dan di kanan satu kalimat serta `ShareLink` untuk URL yang sama dengan tombol "Salin tautan" (R4.9). Di layar sempit kedua kolom tetap berdampingan selama muat dalam 360 px, dan menumpuk bila tidak **[turunan C13]**;
+  5. catatan kaki kecil: "Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang." **[turunan C13]**.
 - Tempat bagian "Paling banyak ditanyakan" (spec `popular-rooms`) dan widget chat (spec `model-service-chatbot`) ditandai dengan komentar di `page.tsx`, tanpa isi dan tanpa elemen kosong (R1.10) **[turunan C1]**.
 
 `sortCatalogRooms(rooms)` di `web/lib/catalog.ts` (baru, murni) **[Jawaban 6]**: kelompok `available`, lalu `unconfirmed`, lalu `occupied`; di dalam kelompok menurut kode. Status di luar tiga nilai masuk kelompok `unconfirmed`, seperti `summarizeRooms`. `listPublicRooms` tidak diubah, karena dipakai juga oleh chat dan "Paling banyak ditanyakan".
 
 ### Kartu kamar
 
-`web/components/catalog/room-card.tsx` (server). Seluruh kartu adalah tautan ke `/kamar/{code}` (R1.3).
+`web/components/catalog/room-card.tsx` (server). Seluruh kartu adalah tautan ke `/kamar/{code}` (R1.3). Kartu berlatar `surface`, radius 16 px, garis 1 px `card-line`, tanpa bayangan.
 
-- Foto sampul `thumb.webp` dengan lebar dan tinggi dari entri foto, rasio dijaga, `loading="lazy"` kecuali tiga kartu pertama (R1.2, R7.4) **[turunan C2]**. Tanpa foto: tempat pengganti "Foto belum tersedia" (R2.7). Gagal dimuat: `PhotoWithFallback` (di bawah).
+- Foto sampul `thumb.webp` di kotak setinggi 190 px dengan `object-cover`. Atribut lebar dan tinggi dari entri foto tetap dinyatakan, dan kotaknya berukuran tetap, sehingga halaman tidak bergeser (R1.2, R7.4). `loading="lazy"` kecuali tiga kartu pertama **[turunan C2]**. `StatusPill` di pojok kiri atas foto. Tanpa foto: tempat pengganti "Foto belum tersedia" (R2.7). Gagal dimuat: `PhotoWithFallback` (di bawah).
+- Urutan isi dari arahan tampilan: kode dan tipe, label Simulasi bila perlu, harga 20 px berat 800 dengan "per bulan", lalu satu baris letak, AC, dan tanggal pembaruan, lalu fasilitas.
 - Kode, tipe, nama bila ada, harga `formatMonthlyPrice` (termasuk "Harga belum tersedia", R2.5), letak `HOUSE_LABELS`, "AC" atau "Tanpa AC", fasilitas (paling banyak empat, lalu "dan {n} lainnya") **[turunan C3]**.
 - `RoomStatus` dengan tanggal (R1.5, R1.11).
 - Label simulasi dari `SIMULATED_DATA_LABEL` dan `SIMULATED_STATUS_LABEL` (R6.1).
@@ -93,11 +121,13 @@ Aturan yang dipakai:
 
 `web/components/catalog/room-status.tsx` (server) dan teks di `web/lib/room-format.ts`:
 
-| Status | Label | Keterangan | Gaya |
-| --- | --- | --- | --- |
-| `available` | Tersedia | "Diperbarui {tanggal WIB}" | hijau |
-| `occupied` | Terisi | "Diperbarui {tanggal WIB}" | abu-abu tua |
-| `unconfirmed` | Belum terkonfirmasi | "Ketersediaan belum dikonfirmasi" | kuning pucat dengan garis putus, tanpa ikon centang |
+| Status | Label | Keterangan | Gaya (`docs/tampilan.md`) | Ikon |
+| --- | --- | --- | --- | --- |
+| `available` | Tersedia | "Diperbarui {tanggal WIB}" | `available-bg`, `available-ink` | centang |
+| `occupied` | Terisi | "Diperbarui {tanggal WIB}" | `occupied-bg`, `occupied-ink` | gembok |
+| `unconfirmed` | Belum terkonfirmasi | "Ketersediaan belum dikonfirmasi" | `unconfirmed-bg`, `unconfirmed-ink`, garis 1,5 px putus-putus `unconfirmed-line` | lingkaran info, tidak pernah centang |
+
+Label status tetap "Belum terkonfirmasi"; mockup menulis "Belum dikonfirmasi", dan teks mockup mengikuti label yang berlaku (pemilik repo, 23 November 2026). Ikon disembunyikan dari pembaca layar (R7.11).
 
 - Belum terkonfirmasi tidak pernah memakai label, warna, atau ikon tersedia (R1.5, R2.4) **[turunan C4]** untuk warnanya.
 - Status tidak pernah dibedakan hanya dengan warna: setiap status selalu ditulis sebagai teks, yaitu label dan keterangannya di tabel, di kartu maupun halaman detail. Warna dan garis hanya tambahan (C4, tambahan pemilik repo 22 November 2026).
@@ -110,20 +140,31 @@ Aturan yang dipakai:
 - `RoomDetail` (server, di dalam Suspense):
   - `null`: `notFound()`, halaman tidak ditemukan yang sama untuk kode tidak dikenal, draf, dan tidak aktif (R2.8, R4.7);
   - `AppError` `SERVICE_UNAVAILABLE`: "Data kamar belum bisa dimuat. Muat ulang halaman ini sebentar lagi." dengan tautan ke URL yang sama dan ke katalog, bukan halaman tidak ditemukan (R2.9);
-  - isi:
-    - label simulasi (R6.1);
-    - galeri semua foto `large.webp` dalam urutan tersimpan, dengan lebar dan tinggi, foto pertama `priority` dan sisanya `loading="lazy"` (R2.1, R7.4);
-    - kode, tipe, nama, harga, letak, AC, semua fasilitas, status dan keterangannya, dengan ajakan menanyakan ke pengelola untuk belum terkonfirmasi (R2.1, R2.3, R2.4);
-    - `WhatsappButton` atau keterangan nomor kosong (R3);
-    - `ShareLink` dan `QrCode` untuk URL kamar (R4.1 sampai R4.3);
-    - `SiteLocation` (R5);
-    - tautan "Kembali ke katalog".
+  - isi, dalam urutan arahan tampilan:
+    - tautan "Semua kamar" ke `/` di atas, setinggi minimal 44 px. Di halaman ini tautan itu menggantikan "Kembali ke katalog". Halaman tidak ditemukan, `error.tsx`, dan `global-error.tsx` tetap memakai "Kembali ke katalog", yang dicari `web/e2e/room-page.spec.ts`;
+    - galeri semua foto `large.webp` dalam urutan tersimpan (C11), dengan lebar dan tinggi, foto pertama `priority` dan sisanya `loading="lazy"` (R2.1, R7.4);
+    - label simulasi (R6.1) dan kode kamar; judul (tipe, atau nama bila ada); harga 26 px berat 800 dengan "per bulan";
+    - `StatusPill` dengan tanggal pembaruan atau keterangannya, dan ajakan menanyakan ke pengelola untuk belum terkonfirmasi (R2.3, R2.4);
+    - dua kotak info "Letak" (`HOUSE_LABELS`) dan "Pendingin" ("AC" atau "Tanpa AC") (R2.1);
+    - kartu fasilitas dua kolom dengan ikon centang per fasilitas, berisi semua fasilitas (R2.1). Centang di sini menandai fasilitas yang ada, bukan status;
+    - kartu bagikan: `QrCode` dan `ShareLink` untuk URL kamar (R4.1 sampai R4.3);
+    - kartu lokasi: `SiteLocation` (R5);
+    - bilah WhatsApp yang menempel (C12): `WhatsappButton` dengan keterangan "Pesan bisa diubah sebelum dikirim." (R3.10), atau keterangan nomor kosong (R3.6).
 - Teks alternatif setiap foto dari `photoAltText(code, altText)` (design `room-management`, "Teks alternatif bawaan").
 - `generateMetadata` tetap memakai `buildRoomMetadata` (R2.11). Bila `loadPublicRoom` gagal dengan `SERVICE_UNAVAILABLE`, metadata menjadi judul situs dengan `robots: { index: false }`, supaya halaman tidak jatuh ke `error.tsx` dan pratinjau tidak menyimpan halaman gagal **[turunan C5]**. Status HTTP tetap 200 karena Cache Components, seperti halaman panel (`project-foundation` design, "Status halaman gagal: 200, bukan 503").
 
 ### Foto dengan pengganti
 
-`web/components/catalog/photo-with-fallback.tsx` (klien): `<img>` lewat `next/image` dengan `unoptimized`, seperti halaman minimal sekarang. `onError` mengganti gambar dengan kotak berukuran sama berisi teks alternatifnya dan "Foto belum bisa dimuat." (R2.6). Keterangan kamar tidak bergantung pada foto.
+`web/components/catalog/photo-with-fallback.tsx` (klien): `<img>` lewat `next/image` dengan `unoptimized`, seperti halaman minimal sekarang. `onError` mengganti gambar dengan kotak berukuran sama berisi teks alternatifnya dan "Foto belum bisa dimuat." (R2.6). Keterangan kamar tidak bergantung pada foto. Kotak pengganti, termasuk "Foto belum tersedia" (R2.7), memakai pola garis diagonal dengan label dan ikon `placeholder-ink` (C16).
+
+### Galeri halaman detail
+
+`web/components/catalog/room-gallery.tsx` (server) **[turunan C11]**:
+
+- Foto utama setinggi 290 px dalam satu baris geser mendatar dengan `scroll-snap-type: x mandatory`. Setiap foto mengisi lebar kolom dengan `object-cover`, dan punya `id="foto-{k}"` serta penanda "{k} / {n}" di pojoknya. Baris ini menggulir di dalam dirinya sendiri, jadi halaman tidak bergulir mendatar (R7.1).
+- Di bawahnya, baris gambar kecil (`thumb.webp`) berupa tautan `#foto-{k}`, setinggi minimal 44 px, dengan alt yang sama dari `photoAltText`. Tautan menggeser baris foto tanpa JavaScript.
+- Semua foto ada di HTML awal dalam urutan tersimpan, sehingga test "semua foto dalam urutan" tetap berlaku.
+- Satu foto: penanda "1 / 1" tanpa baris gambar kecil. Tanpa foto: satu kotak pengganti setinggi 290 px (R2.7).
 
 ### Tombol WhatsApp dan "Tanya pengelola"
 
@@ -147,6 +188,11 @@ export function whatsappGeneralUrl(number: string | null): string | null;
 - `<a href={url} target="_blank" rel="noopener noreferrer">Tanya kamar ini lewat WhatsApp</a>`, jadi percakapan terbuka tanpa JavaScript (R3.5).
 - `onClick`: di dalam `try`, `navigator.sendBeacon("/api/whatsapp-clicks", JSON.stringify({ room_code: code }))` bila tersedia; tanpa `preventDefault` dan tanpa menunggu (R3.4, R3.5). Body string dikirim sebagai `text/plain`, yang sudah diterima route (`project-foundation` design, "Klik WhatsApp", task 42).
 - Tidak ada pengiriman pesan dari `kost-web` (R3.3).
+- Tampil di bilah yang menempel di bawah layar **[turunan C12]**:
+  - `position: sticky; bottom: 0` di dalam kolom halaman detail, latar `surface`, garis atas `card-line`, dan bayangan tipis, satu-satunya bayangan di aplikasi;
+  - isinya tombol utama 48 sampai 52 px berlatar `accent` dengan ikon gelembung pesan (bukan logo WhatsApp resmi) dan keterangan "Pesan bisa diubah sebelum dikirim." (R3.10);
+  - karena bilah itu sticky, bukan fixed, isi terakhir halaman tidak tertutup bilah;
+  - bila URL `null`, bilah berisi keterangan C7.
 
 `web/components/catalog/ask-manager-link.tsx` (server), hanya di katalog: tautan biasa ke `whatsappGeneralUrl`, berlabel "Tanya pengelola", tanpa beacon, sehingga tidak dihitung di "Paling banyak ditanyakan" (R3.9).
 
@@ -155,7 +201,8 @@ export function whatsappGeneralUrl(number: string | null): string | null;
 `web/components/catalog/share-link.tsx` (klien), dengan URL dari server:
 
 - URL kamar dari `roomPageUrl(publicBaseUrl, code)` yang sudah ada di `lib/server/room-metadata.ts`, dibaca saat request (R4.1, R4.6). Kode kamar hanya berisi `A-Z`, angka, dan tanda hubung, jadi URL tidak pernah menunjuk `/pengelola` (R4.1).
-- Tampilan: URL sebagai `<input readonly>` yang bisa dipilih, dan tombol "Salin tautan".
+- Tampilan: URL sebagai `<input readonly>` yang bisa dipilih, dan tombol "Salin tautan" bergaris `control-line` dengan ikon salin.
+- Dipakai juga di kartu "Bagikan katalog" untuk `${PUBLIC_BASE_URL}/`, dengan perilaku salin dan cadangan yang sama (R4.9).
 - `navigator.clipboard.writeText(url)`: berhasil menampilkan "Tautan tersalin." (`role="status"`). Gagal atau tidak tersedia: teks di kolom dipilih (`select()`) dan tampil "Tautan belum tersalin. Salin teks di kolom ini secara manual." (R4.2).
 
 ### QR Code
@@ -196,7 +243,7 @@ Paket dipasang dengan versi persis di `dependencies` di task tersendiri.
 
 `web/components/catalog/map-preview.tsx` (klien) **[turunan C10]**:
 
-- Awal: tombol "Tampilkan peta" dan keterangan "Peta dimuat dari OpenStreetMap." Tidak ada elemen yang memuat apa pun dari luar (R5.8).
+- Awal: kotak setinggi 240 px berlatar pola foto pengganti, berisi ikon penanda peta, tombol "Tampilkan peta" bergaris, dan keterangan "Peta dimuat dari OpenStreetMap." Tidak ada elemen yang memuat apa pun dari luar (R5.8). Kotak itu sama tingginya dengan iframe, sehingga halaman tidak bergeser setelah diketuk.
 - Setelah diketuk: `<iframe>` ke `https://www.openstreetmap.org/export/embed.html?bbox={lng-0.005},{lat-0.005},{lng+0.005},{lat+0.005}&layer=mapnik&marker={lat},{lng}`, dengan:
   - `title="Peta lokasi {KOST_NAME}"`;
   - tinggi tetap 240 px dan lebar penuh, sehingga halaman tidak bergeser;
@@ -255,6 +302,12 @@ Rencana; belum ada yang dijalankan.
 - `qrCodeSvg`: SVG dari URL yang diberikan sama dengan keluaran pustaka untuk string itu, dan URL berbeda menghasilkan SVG berbeda. Pemindaian sungguhan tetap **[nyata]** R4.8.
 - Test statis: `whatsapp-button.tsx` tidak memanggil `preventDefault`, dan `ask-manager-link.tsx` tidak memanggil `sendBeacon` atau `fetch`.
 - Test metadata yang ada (`room-metadata.test.ts`) tetap lulus (R2.11).
+- `design-tokens.test.ts` (R7.7, R7.8):
+  - setiap token di tabel "Token warna" `docs/tampilan.md` ada di `@theme` `web/app/globals.css` dengan nilai sama, dan sebaliknya;
+  - setiap pasangan di tabel "Pasangan warna" memenuhi minimumnya menurut rumus kontras WCAG 2.x, termasuk `placeholder-ink` terhadap kedua garis diagonal dan `unconfirmed-line` terhadap ketiga latarnya;
+  - percobaan negatif saat task: satu nilai di salinan diubah sampai kurang dari minimum, dan test harus gagal.
+- Test statis tanpa emoji: tidak ada karakter `\p{Extended_Pictographic}` di `web/app` dan `web/components`.
+- `StatusPill`: setiap status punya ikon sendiri, dan `unconfirmed` tidak memakai ikon centang (R7.11).
 
 **Playwright (`npm run test:e2e`, 360 px dan 1280 px, build standalone dengan emulator):**
 
@@ -295,6 +348,17 @@ Berkas `web/e2e/catalog.spec.ts`, `web/e2e/room-detail.spec.ts`, dan `web/e2e/ma
   - koordinat kosong: hanya alamat (R5.5).
 - `kost-ml` mati: katalog dan detail tetap tampil, memakai pola `ml-down.spec.ts` (R7.5).
 - Tanpa gulir mendatar di 360 px dan 1280 px untuk katalog, detail, dan halaman tidak ditemukan (R7.1, R7.2).
+- Arahan tampilan:
+  - kotak simulasi tampil bila ada kamar simulasi dan tidak tampil bila tidak ada (R1.12);
+  - keterangan "Pesan bisa diubah sebelum dikirim." di dekat tombol WhatsApp (R3.10);
+  - "Salin tautan" di katalog untuk `PUBLIC_BASE_URL/`, berhasil dan gagal (R4.9);
+  - setiap tautan dan tombol mandiri setinggi minimal 44 px, dan tombol utama 48 sampai 52 px (R7.9), dengan pola `MIN_TOUCH_TARGET_PX` di `web/e2e/panel-helpers.ts`;
+  - bilah WhatsApp tidak menutup elemen terakhir halaman detail di 360 px setelah digulir ke bawah (C12);
+  - galeri: penanda "k / n" di setiap foto, dan tautan gambar kecil menunjuk `#foto-k` (C11).
+- `web/e2e/fonts.spec.ts` (R7.10), di `/`, `/kamar/{code}`, `/pengelola/masuk`, dan `/pengelola/kamar`:
+  - tidak ada request ke `fonts.googleapis.com` atau `fonts.gstatic.com`;
+  - minimal satu berkas huruf dimuat dari `/_next/static/media/`;
+  - `font-family` di `body` memuat nama keluarga hasil `next/font` untuk Plus Jakarta Sans **[belum terverifikasi]**.
 
 **Alur utama `web/e2e/main-flow.spec.ts`** (360 px; R8.1, R8.2; `project-foundation` 21.8):
 
@@ -332,6 +396,12 @@ C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 | C8 | Bentuk QR Code | SVG, koreksi kesalahan M, zona tepi 4 modul, tampil 192 × 192 px sebagai data URI. |
 | C9 | QR Code per request | Dibuat setiap request, tanpa cache. |
 | C10 | Embed peta | URL `export/embed.html` dengan `bbox` ±0,005 derajat dan penanda, tinggi 240 px, `referrerPolicy="no-referrer"`, atribusi ODbL, keterangan sumber peta. |
+| C11 | Galeri detail tanpa JavaScript | Baris geser `scroll-snap` dengan foto utama 290 px, penanda "{k} / {n}" di setiap foto, dan gambar kecil berupa tautan `#foto-{k}`. Semua foto ada di HTML awal. Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
+| C12 | Bilah WhatsApp yang menempel | `position: sticky; bottom: 0`, latar putih, garis atas, bayangan tipis; tombol utama 48 sampai 52 px dengan ikon gelembung pesan; keterangan R3.10; keterangan C7 bila nomor kosong. Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
+| C13 | Teks katalog | Pengantar: "Lihat foto, harga, fasilitas, dan status setiap kamar, lalu tanyakan langsung ke pengelola." Kotak simulasi: "Sebagian kamar di halaman ini memakai data simulasi untuk uji coba, bukan data usaha. Kamar itu diberi label Simulasi." Keterangan urutan: "Kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi." Catatan kaki: "Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang." Kartu "Bagikan katalog" menumpuk bila tidak muat dalam 360 px. Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
+| C14 | Kepala katalog | Ikon rumah di kotak `accent`, `KOST_NAME`, `KOST_CITY` = "Surabaya" (konstanta baru di `lib/server/site.ts`, bukan konfigurasi, karena kota bukan alamat), dan tautan "Tanya" bergaris ke `#tanya-pengelola`. Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
+| C15 | Kolom dan tema | Kolom isi paling lebar 480 px di tengah layar, margin samping 20 px; satu tema terang tanpa mode gelap. Ditambahkan 23 November 2026 dari arahan tampilan; menunggu persetujuan. |
+| C16 | Warna di luar mockup | `control-line` #8C8475 untuk batas komponen (menggantikan #CFC8BB), `placeholder-ink` #5B5446 untuk label dan ikon foto pengganti (menggantikan #6E6658), dan `inactive-bg` #EEEBE5 untuk bagian "Tidak aktif" panel. #8C8475 dan #5B5446 diusulkan pemilik repo, 23 November 2026; #EEEBE5 dipilih di sini. Menunggu persetujuan. |
 
 ### Perubahan pada `project-foundation`
 
@@ -344,11 +414,16 @@ Dikerjakan di task spec ini:
 
 `qrcode-generator` 2.0.4, disetujui pemilik repo 22 November 2026 (bagian "QR Code"). Dipasang di task tersendiri.
 
+Arahan tampilan tidak menambah paket: `next/font/google` bagian dari `next` 16.4.6 yang sudah terpasang, dan ikon ditulis sebagai SVG di kode.
+
 ## Risks and Open Verification
 
 - **Kebijakan pemakaian embed OpenStreetMap** **[belum terverifikasi]**: halaman `export/embed.html` dan kebijakan tile OpenStreetMap Foundation untuk pemakaian kecil tanpa kunci diperiksa saat task. Bila tidak sesuai, pilihan cadangannya hanya tautan peta tanpa pratinjau, dan itu kembali ke pemilik repo.
 - **CSP kelak:** bila `next.config.ts` memasang Content-Security-Policy, `frame-src` dan `img-src data:` harus diizinkan untuk peta dan QR Code.
 - **Ukuran QR Code** untuk URL Cloud Run yang panjang: 192 px **[belum terverifikasi]** terbaca kamera HP dari layar dan cetakan; diperiksa manusia (R4.8).
+- **`next/font/google` saat build** **[belum terverifikasi]**: berkas huruf diunduh dari Google saat `npm run build`, di PC maupun Cloud Build. Bila build tanpa internet gagal, task 4a berhenti dan dilaporkan. Huruf sistem tidak dipakai diam-diam sebagai pengganti.
+- **Lisensi Plus Jakarta Sans** **[belum terverifikasi]**: diperkirakan SIL Open Font License. Diperiksa dan dicatat di `docs/testing/public-catalog.md` saat task 4a.
+- **Nama keluarga huruf hasil `next/font`** **[belum terverifikasi]**: nama yang dipakai di CSS (misalnya dengan awalan atau akhiran buatan Next.js) diperiksa saat task 4a, sebelum `fonts.spec.ts` ditulis.
 - **`sendBeacon` saat halaman berpindah** ke aplikasi WhatsApp di HP **[belum terverifikasi]** sampai ke server; sudah terbukti di Chromium desktop (task 42 spec 1), di HP diperiksa saat demo. Bila hilang, hanya hitungan yang berkurang.
 
 ## Jawaban pemilik repo atas design (22 November 2026)

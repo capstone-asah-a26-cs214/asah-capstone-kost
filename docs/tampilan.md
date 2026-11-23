@@ -1,0 +1,217 @@
+# Arahan tampilan
+
+> **Status:** arah tampilan dan semua nilai dari prompt pemilik repo, 23 November 2026, berdasarkan mockup yang disetujui pemilik repo (dibuat di luar repo). Berkas ini menjadi rujukan tampilan semua spec layar: `public-catalog`, `admin-auth`, `room-management`, dan spec layar berikutnya.
+>
+> **Penanda:**
+>
+> - **[turunan]**: rincian yang tidak disebut pemilik repo, ditetapkan supaya arahan bisa dikerjakan dan diuji. Nomornya ada di design spec terkait: C (`public-catalog`), A (`admin-auth`), dan K (`room-management`). Berstatus asumsi sampai dikonfirmasi.
+> - **[belum terverifikasi]**: bergantung pada perilaku pustaka atau layanan yang belum dibuktikan.
+>
+> **Hasil uji:** belum ada. Kontras di berkas ini dihitung dengan rumus WCAG 2.x, belum dibuktikan test. Test-nya dibuat di `public-catalog` task 4a.
+
+## Arah
+
+- "Hangat dan tepercaya", mobile-first.
+- Lebar acuan 390 px. Setiap layar diuji di 360 px (`CLAUDE.md` bagian 7) dan di 1280 px untuk halaman publik.
+- Isi berada di satu kolom paling lebar 480 px di tengah layar **[turunan C15]**.
+- Satu tema terang; tidak mengikuti mode gelap sistem **[turunan C15]**.
+
+## Token warna
+
+Nama token **[turunan]**; nilainya tetap. Tabel ini dibaca `web/tests/design-tokens.test.ts` (dibuat di `public-catalog` task 4a), yang mencocokkannya dengan `@theme` di `web/app/globals.css`. Ubah format tabel hanya bersama test itu.
+
+| Token | Nilai | Pemakaian |
+| --- | --- | --- |
+| `page` | #F6F4EF | Latar halaman |
+| `surface` | #FFFFFF | Permukaan kartu |
+| `card-line` | #E3DED4 | Garis kartu dan pemisah (hiasan) |
+| `control-line` | #8C8475 | Garis kolom isian, tombol sekunder bergaris, dan pilihan **[turunan C16]** |
+| `ink` | #1E2A2B | Teks utama |
+| `ink-2` | #4A5455 | Teks kedua |
+| `ink-3` | #5B6566 | Teks keterangan |
+| `accent` | #0E6B5E | Tombol utama, harga, tautan, penanda fokus |
+| `accent-hover` | #0A4F45 | Tombol utama dan tautan saat hover |
+| `available-bg` | #E3F1EE | Status tersedia: latar |
+| `available-ink` | #0B5A4F | Status tersedia: teks dan ikon |
+| `occupied-bg` | #3E4747 | Status terisi: latar |
+| `occupied-ink` | #FFFFFF | Status terisi: teks dan ikon |
+| `unconfirmed-bg` | #FFF6D6 | Status belum terkonfirmasi: latar |
+| `unconfirmed-line` | #9A7300 | Status belum terkonfirmasi: garis 1,5 px putus-putus |
+| `unconfirmed-ink` | #5F4700 | Status belum terkonfirmasi: teks dan ikon |
+| `simulated-bg` | #F5EEFA | Label data simulasi: latar |
+| `simulated-ink` | #5E2A7E | Label data simulasi: teks |
+| `error-bg` | #FCEDEA | Pesan error: latar |
+| `error-ink` | #8A2414 | Pesan error: teks |
+| `panel-bg` | #1E2A2B | Kepala panel pengelola: latar |
+| `panel-ink` | #FFFFFF | Kepala panel pengelola: teks |
+| `panel-label` | #B9C3C3 | Kepala panel pengelola: label kecil |
+| `placeholder-a` | #DED7CA | Foto pengganti: garis diagonal pertama |
+| `placeholder-b` | #E6E0D5 | Foto pengganti: garis diagonal kedua |
+| `placeholder-ink` | #5B5446 | Foto pengganti: label dan ikon **[turunan C16]** |
+| `inactive-bg` | #EEEBE5 | Bagian "Tidak aktif" di panel: latar abu muda **[turunan C16]** |
+
+Perubahan dari nilai mockup, ditetapkan pemilik repo, 23 November 2026:
+
+- Garis input dan tombol sekunder #CFC8BB hanya 1,66:1 terhadap #FFFFFF, di bawah 3:1 untuk batas komponen. Garis itu diganti `control-line` #8C8475. #CFC8BB tidak dipakai untuk batas komponen.
+- Label foto pengganti #6E6658 hanya 3,96:1 terhadap #DED7CA dan 4,32:1 terhadap #E6E0D5. Label dan ikonnya diganti `placeholder-ink` #5B5446. Warna garis diagonal tidak berubah.
+- Latar abu muda "Tidak aktif" tidak punya nilai di mockup, jadi #EEEBE5 dipilih.
+
+## Pasangan warna
+
+Setiap pasangan di tabel ini wajib memenuhi minimumnya:
+
+- teks: 4,5:1 (`public-catalog` R7.7, `admin-auth` R6.5, `room-management` R10.6);
+- batas komponen: 3:1 (`public-catalog` R7.8 dan kriteria yang sama di kedua spec lain).
+
+Tabel ini dibaca `web/tests/design-tokens.test.ts`. Pasangan baru ditambahkan di sini setiap kali sebuah layar memakai kombinasi baru. Kontras di kolom terakhir adalah hitungan, bukan hasil test.
+
+| Depan | Latar | Jenis | Minimum | Kontras hitungan |
+| --- | --- | --- | --- | --- |
+| `ink` | `page` | teks | 4.5 | 13,44 |
+| `ink` | `surface` | teks | 4.5 | 14,78 |
+| `ink` | `inactive-bg` | teks | 4.5 | 12,42 |
+| `ink-2` | `page` | teks | 4.5 | 7,10 |
+| `ink-2` | `surface` | teks | 4.5 | 7,81 |
+| `ink-2` | `inactive-bg` | teks | 4.5 | 6,56 |
+| `ink-3` | `page` | teks | 4.5 | 5,46 |
+| `ink-3` | `surface` | teks | 4.5 | 6,00 |
+| `ink-3` | `inactive-bg` | teks | 4.5 | 5,05 |
+| `accent` | `page` | teks | 4.5 | 5,82 |
+| `accent` | `surface` | teks | 4.5 | 6,40 |
+| `accent` | `inactive-bg` | teks | 4.5 | 5,38 |
+| `surface` | `accent` | teks | 4.5 | 6,40 |
+| `surface` | `accent-hover` | teks | 4.5 | 9,47 |
+| `available-ink` | `available-bg` | teks | 4.5 | 6,98 |
+| `occupied-ink` | `occupied-bg` | teks | 4.5 | 9,56 |
+| `unconfirmed-ink` | `unconfirmed-bg` | teks | 4.5 | 8,13 |
+| `simulated-ink` | `simulated-bg` | teks | 4.5 | 8,77 |
+| `error-ink` | `error-bg` | teks | 4.5 | 7,87 |
+| `panel-ink` | `panel-bg` | teks | 4.5 | 14,78 |
+| `panel-label` | `panel-bg` | teks | 4.5 | 8,20 |
+| `placeholder-ink` | `placeholder-a` | teks | 4.5 | 5,24 |
+| `placeholder-ink` | `placeholder-b` | teks | 4.5 | 5,71 |
+| `control-line` | `surface` | batas | 3 | 3,70 |
+| `control-line` | `page` | batas | 3 | 3,37 |
+| `control-line` | `inactive-bg` | batas | 3 | 3,11 |
+| `accent` | `surface` | batas | 3 | 6,40 |
+| `accent` | `page` | batas | 3 | 5,82 |
+| `unconfirmed-line` | `unconfirmed-bg` | batas | 3 | 4,02 |
+| `unconfirmed-line` | `surface` | batas | 3 | 4,35 |
+| `unconfirmed-line` | `page` | batas | 3 | 3,96 |
+
+Batas komponen yang wajib 3:1 adalah kolom isian, tombol sekunder bergaris, pilihan (radio, kotak centang, pilihan AC), penanda fokus, dan garis putus status belum terkonfirmasi.
+
+Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menandai komponen. Kartu tetap terbaca dari isinya, jadi keduanya tidak wajib 3:1. Pil status di atas foto kartu punya latar sendiri, sehingga teksnya diukur terhadap latar pil, bukan terhadap foto.
+
+## Huruf
+
+- Plus Jakarta Sans lewat `next/font/google`, bagian dari `next` yang sudah terpasang, tanpa paket baru. Berkasnya diunduh saat `npm run build` dan disajikan dari `kost-web`, sehingga browser tidak meminta apa pun ke Google (`public-catalog` R7.10).
+- Berat 400 sampai 800, dari berkas huruf variabel **[turunan]**.
+- Ukuran:
+  - judul halaman 26–28 px, berat 800;
+  - harga 20 px di kartu dan 26 px di detail, berat 800;
+  - teks isi 14–15 px;
+  - keterangan 12–13 px.
+- Huruf cadangan saat berkas belum termuat: huruf sans-serif sistem (`display: "swap"`) **[turunan]**.
+- **[belum terverifikasi]**: `next/font/google` butuh internet saat build, di PC maupun Cloud Build. Lisensi Plus Jakarta Sans (SIL Open Font License) diperiksa di `public-catalog` task 4a.
+
+## Bentuk
+
+- Kartu: radius 16 px, garis 1 px `card-line`, tanpa bayangan.
+- Input dan tombol: radius 12–14 px.
+- Status: berbentuk pil.
+- Margin samping halaman: 20 px.
+- Target sentuh: minimal 44 px untuk setiap tautan dan tombol mandiri. Tombol utama 48–52 px. Tautan di dalam kalimat dikecualikan.
+- Penanda fokus: garis 2 px `accent` dengan jarak 2 px **[turunan]**.
+- Satu-satunya bayangan adalah bayangan tipis di bilah WhatsApp yang menempel di halaman detail.
+
+## Ikon
+
+- SVG garis (stroke) di dalam kode, `aria-hidden="true"`, di satu berkas `web/components/ui/icons.tsx` **[turunan]**.
+- Tanpa emoji dan tanpa logo WhatsApp resmi. Tombol WhatsApp memakai ikon gelembung pesan biasa.
+- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, dan gelembung pesan.
+
+## Status
+
+Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public-catalog`; `public-catalog` R7.11).
+
+| Status | Label | Latar | Teks dan ikon | Ikon | Garis |
+| --- | --- | --- | --- | --- | --- |
+| `available` | Tersedia | `available-bg` | `available-ink` | centang | tanpa |
+| `occupied` | Terisi | `occupied-bg` | `occupied-ink` | gembok | tanpa |
+| `unconfirmed` | Belum terkonfirmasi | `unconfirmed-bg` | `unconfirmed-ink` | lingkaran info | 1,5 px putus-putus `unconfirmed-line` |
+
+- Belum terkonfirmasi tidak pernah memakai ikon centang, warna tersedia, atau label "Tersedia" (`public-catalog` R1.5).
+- Mockup menulis "Belum dikonfirmasi". Teks mockup mengikuti label yang berlaku di repo, yaitu "Belum terkonfirmasi", termasuk di kotak jumlah panel. Kalimat di halaman publik tetap seperti `public-catalog` requirements, jawaban 8: "Ketersediaan belum dikonfirmasi" (pemilik repo, 23 November 2026).
+- Label data simulasi: latar `simulated-bg`, teks `simulated-ink`, dengan teks label yang sudah ada (`SIMULATED_DATA_LABEL`, `SIMULATED_STATUS_LABEL`).
+
+## Susunan layar
+
+### Katalog `/` (`public-catalog`)
+
+- Kepala putih: ikon rumah di kotak `accent`, "Kost Umik Susi", "Surabaya", dan tombol "Tanya" bergaris yang menuju bagian "Tanya pengelola" (`#tanya-pengelola`) **[turunan C14]**.
+- Judul "Kamar kost dekat kampus UPN" dengan satu kalimat pengantar **[turunan C13]** untuk teksnya.
+- Kotak pemberitahuan data simulasi, bila ada kamar simulasi (`public-catalog` R1.12).
+- "Semua kamar" dengan keterangan urutan **[turunan C13]** untuk teksnya.
+- Kartu kamar, seluruh kartu satu tautan:
+  - foto 190 px dengan pil status di pojok kiri atas;
+  - kode dan tipe;
+  - label Simulasi bila perlu;
+  - harga "per bulan";
+  - baris letak, AC, dan tanggal pembaruan;
+  - fasilitas paling banyak empat, lalu "dan {n} lainnya" (C3).
+- Tempat bagian "Paling banyak ditanyakan" (spec `popular-rooms`), cukup komentar (C1).
+- Blok "Tanya pengelola" berlatar `accent` dengan tombol putih.
+- Kartu Lokasi: alamat teks, kotak peta dengan tombol "Tampilkan peta" dan keterangan sumber, dan tautan "Buka di Google Maps".
+- Kartu "Bagikan katalog": QR Code di kiri, teks dan tombol "Salin tautan" di kanan (`public-catalog` R4.9).
+- Catatan kaki kecil **[turunan C13]** untuk teksnya.
+
+### Detail `/kamar/{code}` (`public-catalog`)
+
+- Tautan "Semua kamar" di atas.
+- Foto utama 290 px dengan penanda "1 / n", dan baris gambar kecil di bawahnya **[turunan C11]** untuk cara kerjanya tanpa JavaScript.
+- Label simulasi dan kode kamar; judul; harga besar.
+- Pil status dengan tanggal pembaruan.
+- Dua kotak info: Letak dan Pendingin.
+- Kartu fasilitas dua kolom dengan ikon centang. Centang di sini menandai fasilitas yang ada, bukan status.
+- Kartu bagikan dengan QR Code; kartu lokasi.
+- Tombol WhatsApp yang menempel di bawah layar (latar putih, garis atas, bayangan tipis), dengan keterangan bahwa pesan bisa diubah sebelum dikirim (`public-catalog` R3.10; **[turunan C12]**).
+
+### Masuk `/pengelola/masuk` (`admin-auth`)
+
+- Ikon rumah di kotak `accent`, judul "Masuk pengelola", dan satu kalimat.
+- Form dalam kartu putih:
+  - email;
+  - kata sandi dengan tombol ikon mata;
+  - kotak error;
+  - tombol "Masuk" selebar kartu;
+  - tombol teks "Lupa kata sandi?".
+- Di bawah kartu: keterangan bahwa halaman ini hanya untuk pengelola, dan tautan "Lihat katalog kamar" (`admin-auth` R1.10).
+- Rinciannya di **[turunan A14]**.
+
+### Panel `/pengelola/kamar` (`room-management`)
+
+- Kepala gelap: "Pengelola", "Kost Umik Susi", dan tombol "Keluar" bergaris **[turunan A13]**. Tautan "Kamar" tetap ada (`room-management` R1.9).
+- Judul "Kamar" dengan tombol "Tambah kamar" di kanan.
+- Tiga kotak jumlah: Tersedia, Belum terkonfirmasi, Terisi (`room-management` R1.11; **[turunan K16]**).
+- Daftar kamar sebagai baris kartu **[turunan K17]**:
+  - gambar kecil 56 px;
+  - kode, tipe dan harga;
+  - pil status;
+  - label Terverifikasi atau Draf;
+  - label Data simulasi;
+  - panah.
+- Kamar draf bergaris putus-putus dengan keterangan "Belum tampil di katalog" (`room-management` R1.12).
+- Kamar tidak aktif di bagian terpisah "Tidak aktif", berlatar `inactive-bg` (`room-management` R1.1; **[turunan K18]**).
+- Form tambah dan ubah kamar memakai gaya form halaman masuk **[turunan K19]**.
+
+## Keputusan pemilik repo (23 November 2026)
+
+Jawaban atas pertanyaan rencana arahan ini:
+
+1. Label status tetap "Belum terkonfirmasi" di semua tempat, termasuk kotak jumlah panel. Kalimat publik tetap seperti requirements `public-catalog`, jawaban 8.
+2. Label foto pengganti dan ikonnya #5B5446, tanpa pita, dan dibuktikan test minimal 4,5:1 terhadap #DED7CA dan #E6E0D5.
+3. Kriteria non-teks 3:1 untuk batas komponen interaktif, dengan garis komponen #8C8475. Garis kartu dan pemisah dikecualikan.
+4. Task token di `public-catalog` bernomor 4a; nomor lain tetap.
+
+Tidak ada paket baru.
