@@ -38,12 +38,15 @@ menjalankan semuanya di `README.md`.
 | `project-foundation` | Implementasi semua 62 task selesai, dengan kriteria yang menunggu spec lain. Dari 279 kriteria: 235 lulus, 13 lulus sebagian, 12 belum diuji (kriteria [nyata] yang menunggu spec 11 dan 12), 19 dikerjakan spec lain (kriteria [layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18 sampai 22 November 2026 yang ditetapkan pemilik repo (`docs/keputusan.md`, `design.md` "Design Decisions"). Rincian T1 sampai T66 diterima. Kontrak v0.5: ya. |
 | `admin-auth` | Implementasi 10 dari 10 task selesai (23 November 2026; task 10 tampilan). Kriteria: lulus kecuali R2.7, R2.9, R3.4, R6.3 (lulus sebagian) dan R3.8, R5.4 ([nyata], `gcp-deployment`). Rincian di `docs/testing/admin-auth.md`. | Requirements, design, tasks: ya, 22 November 2026; A10, K11, A11 dan perubahan A2 (temuan task 5) diterima |
 | `room-management` | Implementasi 17 dari 17 task selesai (24 November 2026; task 16 tampilan, task 17 penyesuaian setelah tinjauan tangkapan layar: R1.2, R1.3, R1.11 diubah, R3.8 dan R7.11 baru, lalu R1.2 tanpa label "Terverifikasi"; rincian [turunan] task 17 diterima). Label simulasi baris menjadi "Simulasi" (`public-catalog` task 9a). Bukti per kriteria di `docs/testing/room-management.md`, bagian "Task 15": R5.3, R5.4, dan R10.4 lulus lewat alur utama (`public-catalog` task 13); bagian katalog R3.5, R6.2, R8.6 dan R3.4 lulus sebagian; R11.7 **[nyata]** di `gcp-deployment`. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo (11.9 baru: AC di `hasAc`). Tasks: ya, 22 November 2026. K12: rencana kerja 23 November 2026. K13 sampai K15: ya, 23 November 2026 |
-| `public-catalog` | Implementasi 15 dari 15 task selesai (1–4 dan 4a, 23 November 2026; 5–13 dan 9a, 24 November 2026). Kriteria: lulus kecuali R3.5 (lulus sebagian: browser tanpa JavaScript, batas yang diterima, design "Risks") dan R3.8, R4.8, R5.7 (**[nyata]**). C17–C21 diterima (C17, C19 dengan perubahan, task 9a); C22 (kartu bagikan detail) menunggu konfirmasi. Rincian di `docs/testing/public-catalog.md`. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo; `qrcode-generator` 2.0.4 disetujui dan dipasang. Tasks: ya, 22 November 2026. Arahan tampilan (R1.12, R3.10, R4.9, R7.7–R7.11, task 4a, C11–C16): ya, 23 November 2026 |
-| Delapan spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
+| `public-catalog` | Implementasi 15 dari 15 task selesai (1–4 dan 4a, 23 November 2026; 5–13 dan 9a, 24 November 2026). Kriteria: lulus kecuali R3.5 (lulus sebagian: browser tanpa JavaScript, batas yang diterima, design "Risks") dan R3.8, R4.8, R5.7 (**[nyata]**). C17–C22 diterima (C17, C19 dengan perubahan, task 9a; C22 kartu bagikan detail, 24 November 2026). Rincian di `docs/testing/public-catalog.md`. | Requirements dan design: ya, 22 November 2026, dengan jawaban pemilik repo; `qrcode-generator` 2.0.4 disetujui dan dipasang. Tasks: ya, 22 November 2026. Arahan tampilan (R1.12, R3.10, R4.9, R7.7–R7.11, task 4a, C11–C16): ya, 23 November 2026 |
+| `room-dashboard` | Requirements ditulis (24 November 2026): ringkasan di `/pengelola` dengan kotak jumlah yang sama dengan `/pengelola/kamar` (K16), total kamar aktif, draf dan tidak aktif terpisah, waktu pembaruan, rekonsiliasi dengan daftar dan katalog; empat pertanyaan di akhir berkas. Design dan tasks belum. | Requirements: menunggu |
+| `popular-rooms` | Requirements ditulis (24 November 2026): bagian "Paling banyak ditanyakan" di katalog (tempat C1) dari `getMostAskedRooms` tanpa mengubah aturan hitung; sumber dan periode selalu tampil, kosong, gagal; empat pertanyaan di akhir berkas. Design dan tasks belum. | Requirements: menunggu |
+| Enam spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Spec berikutnya menunggu diminta (`CLAUDE.md` bagian 3). Tangkapan layar
+1. Persetujuan requirements `room-dashboard` dan `popular-rooms` beserta
+   jawaban pertanyaannya, lalu fase design. Tangkapan layar
    di `F:\tangkapan-tampilan\`. Deploy pratinjau berhenti sesudah langkah 6
    dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek
    sungguhan (`CLAUDE.md` bagian 12).
@@ -58,7 +61,7 @@ Rincian di `docs/keputusan.md`.
 - Terbuka: objek clustering; sumber dataset harga (hanya bila
   `price-prediction` dibuka).
 - Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi task 4
-  dan 5; `public-catalog` C22.
+  dan 5; pertanyaan requirements `room-dashboard` dan `popular-rooms`.
 - Batas yang diterima: tanpa JavaScript, halaman publik hanya menampilkan
   status memuat; metadata pratinjau tetap di HTML awal.
 - Menunggu UMKM: isi daftar fasilitas baku (lewat Bondan), teks kedua
