@@ -96,7 +96,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
   - Menunggu: task 4.
   - _Requirements: R1.3, R1.5, R1.6, R1.8, R1.9, R2.1, R2.2, R3.3, R3.4_
 
-- [ ] **6. E2E keadaan, akses, dan tampilan** **[mandiri]**
+- [x] **6. E2E keadaan, akses, dan tampilan** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/room-dashboard.md`, bagian "Task 6".
   - `web/e2e/dashboard.spec.ts` dan `web/e2e/ml-down.spec.ts`.
   - Bukti:
     - HTML awal `request.get("/pengelola")` dengan cookie sesi memuat "Memuat ringkasan kamar…" dan angka total;

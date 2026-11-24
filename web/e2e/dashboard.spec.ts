@@ -1,12 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
 import { formatWibDateTime } from "@/lib/room-format";
+import { accountWithSession } from "./auth-helpers";
+import { FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
 import { clearFirestore, seedRoom, updateRoomDocument } from "./helpers";
-import { signInAsManager } from "./panel-helpers";
+import { expectFitsPhoneWidth, expectTouchTargets, MIN_TOUCH_TARGET_PX, signInAsManager } from "./panel-helpers";
+import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // room-dashboard task 5: the dashboard /pengelola against the room list
 // /pengelola/kamar and the catalogue /, on the same emulator data, on a
-// 360 px phone screen with the standalone build. Every room is made up
+// 360 px phone screen with the standalone build. Task 6: its loading,
+// empty, and failure states, its access, and its screen at 360 and 1280 px.
+// Every room is made up
 // (codes E2E-R-...) or a labelled simulated room; no price is Rp600 ribu.
 //   E2E-R-A1  available
 //   E2E-R-A2  available, simulated data and status
@@ -63,6 +68,14 @@ async function dashboardNumbers(page: Page) {
   const drafts = Number((await page.getByTestId("draft-count").textContent())?.match(/\d+/)?.[0] ?? 0);
   return { total, drafts, boxes: await boxCounts(page) };
 }
+
+// Firestore pointed at a closed port, for the failure view (R5.3).
+let firestoreDown: StandaloneProcess | undefined;
+
+test.afterAll(async () => {
+  await firestoreDown?.stop();
+  firestoreDown = undefined;
+});
 
 test.beforeEach(async () => {
   await clearFirestore();
@@ -143,4 +156,115 @@ test.describe("the dashboard agrees with the room list and the catalogue (room-d
     const saved = await page.getByTestId("status-updated-at").locator("time").getAttribute("datetime");
     expect(Date.parse(saved as string)).toBeGreaterThan(Date.parse(LATEST_ACTIVE));
   });
+});
+
+const SIGN_IN_URL = /\/pengelola\/masuk$/;
+const FAILED_TITLE = "Ringkasan kamar belum bisa dimuat";
+const NO_ACTIVE_ROOMS = "Belum ada kamar aktif.";
+
+test.describe("the dashboard's states, access, and screen (room-dashboard task 6)", () => {
+  test("sends the loading view first and the numbers in the same HTML, not stored (R4.3, R5.1)", async ({ request }) => {
+    await seedDashboardRooms();
+    const account = await accountWithSession({ admin: true });
+    const response = await request.get("/pengelola", { headers: { cookie: `__session=${account.sessionCookie}` } });
+    expect(response.status()).toBe(200);
+    expect(response.headers()["cache-control"] ?? "").toContain("no-store");
+    const html = await response.text();
+    const loading = html.indexOf("Memuat ringkasan kamar…");
+    expect(loading).toBeGreaterThan(-1);
+    expect(html.slice(Math.max(0, loading - 200), loading)).toContain('role="status"');
+    const total = html.search(/data-testid="room-total"[^>]*><span[^>]*>7<\/span>/);
+    expect(total).toBeGreaterThan(loading);
+    expect(html).not.toContain(account.email);
+    expect(html).not.toContain(account.uid);
+  });
+
+  test("without active rooms shows 0, says so, keeps the inactive line, and links to adding a room (R5.2)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-R-X1", { status: "available", isActive: false });
+    await signInAsManager(context);
+    await page.goto("/pengelola");
+    await expect(page.getByRole("heading", { name: TITLE, exact: true })).toBeVisible();
+    await expect(page.getByTestId("room-total")).toHaveText("0kamar aktif");
+    for (const status of STATUSES) {
+      await expect(page.locator(`[data-testid="room-count"][data-status="${status}"] dd`)).toHaveText("0");
+    }
+    await expect(page.getByTestId("no-active-rooms")).toHaveText(NO_ACTIVE_ROOMS);
+    await expect(page.getByTestId("inactive-count")).toHaveText("1 kamar tidak aktif, tidak dihitung.");
+    await expect(page.getByTestId("status-updated-at")).toHaveText("Belum ada pembaruan status.");
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+    await page.getByRole("link", { name: "Tambah kamar" }).click();
+    await expect(page).toHaveURL(/\/pengelola\/kamar\/baru$/);
+  });
+
+  test("with Firestore out of reach shows a failure with a retry link, and no 0 or empty text (R5.3)", async ({
+    page,
+    context,
+  }) => {
+    firestoreDown ??= await startStandalone({
+      port: FIRESTORE_DOWN_SERVER.port,
+      publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
+      env: { FIRESTORE_EMULATOR_HOST: FIRESTORE_DOWN_SERVER.firestoreEmulatorHost },
+    });
+    const base = serverUrl(FIRESTORE_DOWN_SERVER.port);
+    // The cookie does not depend on the port.
+    await signInAsManager(context);
+
+    const response = await page.goto(`${base}/pengelola`);
+    expect(response?.status()).toBe(200);
+    expect(response?.headers()["cache-control"] ?? "").toContain("no-store");
+    const failed = page.getByRole("alert");
+    await expect(failed.getByRole("heading", { name: FAILED_TITLE })).toBeVisible();
+    await expect(failed.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", "/pengelola");
+    await expect(page.getByRole("heading", { name: TITLE, exact: true })).toHaveCount(0);
+    await expect(page.getByTestId("room-total")).toHaveCount(0);
+    await expect(page.getByTestId("room-count")).toHaveCount(0);
+    await expect(page.getByText(NO_ACTIVE_ROOMS)).toHaveCount(0);
+    // The panel header stays, with "Keluar" (design "Jalur cadangan").
+    await expect(page.getByRole("button", { name: "Keluar", exact: true })).toBeVisible();
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+  });
+
+  test("without a session goes to the sign-in page and shows no number (R4.1)", async ({ page }) => {
+    await seedDashboardRooms();
+    await page.goto("/pengelola");
+    await expect(page).toHaveURL(SIGN_IN_URL);
+    await expect(page.getByTestId("room-total")).toHaveCount(0);
+    await expect(page.getByTestId("room-count")).toHaveCount(0);
+  });
+
+  test("shows no email or uid of the manager (R4.4)", async ({ page, context }) => {
+    await seedDashboardRooms();
+    const account = await signInAsManager(context);
+    await page.goto("/pengelola");
+    await expect(page.getByTestId("room-total")).toBeVisible();
+    const rendered = await page.content();
+    expect(rendered).not.toContain(account.email);
+    expect(rendered).not.toContain(account.uid);
+  });
+
+  for (const width of [360, 1280]) {
+    test(`fits ${width} px without sideways scrolling, with every control at least 44 px (R6.1, R6.2)`, async ({
+      page,
+      context,
+    }) => {
+      await seedDashboardRooms();
+      await signInAsManager(context);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/pengelola");
+      await expect(page.getByTestId("room-total")).toBeVisible();
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scrollWidth, `page width at ${width} px`).toBeLessThanOrEqual(width);
+      await expectTouchTargets(page);
+      for (const name of ["Kelola kamar", "Lihat katalog"]) {
+        const link = page.getByRole("link", { name, exact: true });
+        await expect(link).toBeVisible();
+        expect((await link.boundingBox())?.height ?? 0, name).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+      }
+    });
+  }
 });

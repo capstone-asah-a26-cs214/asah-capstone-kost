@@ -176,3 +176,41 @@ Yang dibuktikan, dengan data yang sama di tiga halaman:
   tanpa build ulang (R3.3).
 
 Crash 0xC0000409 tidak muncul di log 307 sampai 311.
+
+## Task 6 — E2E keadaan, akses, dan tampilan (24 November 2026)
+
+`web/e2e/dashboard.spec.ts` mendapat tujuh test di blok "the dashboard's
+states, access, and screen (room-dashboard task 6)". `web/e2e/ml-down.spec.ts`
+kini juga memeriksa angka dashboard, bukan hanya judulnya, saat `kost-ml`
+hidup dan mati.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 6-1 | Build, `e2e/dashboard.spec.ts` dan `e2e/ml-down.spec.ts` (log 313) | Lulus | 12 test lulus. | Lulus |
+| 6-2 | Percobaan negatif: `SERVICE_UNAVAILABLE` sementara merender keadaan kosong, tanpa tampilan gagal (log 314) | Test Firestore mati gagal | Gagal di baris 220 (judul gagal tidak ada). | Lulus |
+| 6-3 | Percobaan negatif b: tampilan gagal dan keadaan kosong sama-sama dirender (log 315) | Pemeriksaan "tanpa angka" gagal | Gagal di baris 222: judul "Ringkasan kamar" dengan angka 0 ikut tampil. Sesudah kedua percobaan, berkas dikembalikan; SHA-256 `2228b411…` sama. | Lulus |
+| 6-4 | `npm run test:all` (log 316) | Lulus | Unit: 63 berkas, 1079 test. Emulator: 38 berkas, 638 test. | Lulus |
+| 6-5 | `npm run test:e2e` (log 317) | Lulus | Build lulus; 196 test lulus. | Lulus |
+
+Yang dibuktikan:
+
+- HTML awal dengan cookie sesi: status 200, `Cache-Control` memuat
+  `no-store`, "Memuat ringkasan kamar…" dengan `role="status"`, lalu angka
+  total 7 sesudahnya, tanpa email atau uid akun uji (R4.3, R5.1, R4.4);
+- tanpa kamar aktif (hanya satu kamar tidak aktif): total dan ketiga kotak
+  0, "Belum ada kamar aktif.", baris tidak aktif tetap ada, "Belum ada
+  pembaruan status.", dan "Tambah kamar" membuka `/pengelola/kamar/baru`
+  (R5.2, R2.3);
+- Firestore tidak terjangkau (server standalone `FIRESTORE_DOWN_SERVER`):
+  `role="alert"` dengan "Ringkasan kamar belum bisa dimuat" dan "Muat
+  ulang" ke `/pengelola`; tanpa judul dashboard, angka, kotak, atau "Belum
+  ada kamar aktif."; tombol "Keluar" di kepala panel tetap tampil (R5.3);
+- tanpa sesi: dialihkan ke `/pengelola/masuk` tanpa angka (R4.1);
+- halaman yang sudah dirender tidak memuat email atau uid (R4.4);
+- 360 px dan 1280 px tanpa gulir mendatar; semua tautan dan tombol di kepala
+  dan isi minimal 44 px, termasuk "Kelola kamar" dan "Lihat katalog" (R6.1,
+  R6.2);
+- `kost-ml` hidup lalu mati: dashboard tampil dengan total "1kamar aktif"
+  dan kotak "Belum terkonfirmasi" 1, tanpa panggilan ke `kost-ml` (R6.5).
+
+Crash 0xC0000409 tidak muncul di log 312 sampai 317.

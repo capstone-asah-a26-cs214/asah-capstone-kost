@@ -79,6 +79,9 @@ async function checkPagesAndRoutes(page: Page, context: BrowserContext, request:
   const panel = await page.goto("/pengelola");
   expect(panel?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
+  // The dashboard's numbers, not only its heading (room-dashboard R6.5).
+  await expect(page.getByTestId("room-total")).toHaveText("1kamar aktif");
+  await expect(page.locator('[data-testid="room-count"][data-status="unconfirmed"] dd')).toHaveText("1");
   await context.clearCookies();
 }
 
