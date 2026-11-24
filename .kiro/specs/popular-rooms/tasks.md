@@ -50,7 +50,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
     - percobaan negatif: tanda pisah sementara diganti "-", dan test teks persis harus gagal.
   - _Requirements: R1.3; P2_
 
-- [ ] **2. Penanda simulasi pada hasil `getMostAskedRooms`** **[mandiri]**
+- [x] **2. Penanda simulasi pada hasil `getMostAskedRooms`** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/popular-rooms.md`, bagian "Task 2".
   - Lebih dulu, `.kiro/specs/project-foundation/design.md`: baris T47 dan bentuk `MostAskedRoom` mendapat `isSimulated`, dengan catatan bahwa aturan hitung tidak berubah.
   - `web/lib/server/whatsapp-clicks.ts`: `isSimulated = room.isDataSimulated || room.isStatusSimulated` dari kamar publik yang sudah dibaca, tanpa pembacaan tambahan (P1).
   - Bukti: `web/tests/emulator/most-asked-rooms.test.ts`:

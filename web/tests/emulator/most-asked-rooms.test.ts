@@ -19,7 +19,7 @@ import {
 } from "@/lib/server/whatsapp-clicks";
 import { timeCall } from "../helpers/deadline-timing";
 import { expectShortDeadline, withShortDeadlines } from "../helpers/short-deadlines";
-import { clearEmulatorBeforeEach, EMULATOR_PROJECT_ID } from "./helpers";
+import { clearEmulatorBeforeEach, clearFirestore, EMULATOR_PROJECT_ID } from "./helpers";
 import { findClosedPort } from "./unreachable-auth";
 
 // Task 43: getMostAskedRooms (requirement 16) against the Firestore emulator.
@@ -66,7 +66,12 @@ type RoomState = "public" | "draft" | "inactive";
 async function makeRoom(
   code: string,
   state: RoomState = "public",
-  fields: { dataSource?: "manager" | "simulated"; name?: string; roomType?: string } = {},
+  fields: {
+    dataSource?: "manager" | "simulated";
+    statusSource?: "manager" | "simulated";
+    name?: string;
+    roomType?: string;
+  } = {},
 ): Promise<void> {
   await createRoom({
     code,
@@ -78,7 +83,7 @@ async function makeRoom(
     otherFacilities: [],
     houseLocation: "front",
     hasAc: false,
-    statusSource: "manager",
+    statusSource: fields.statusSource ?? "manager",
     dataSource: fields.dataSource ?? "manager",
   });
   if (state !== "draft") await updateRoom(code, { verificationStatus: "verified" });
@@ -147,7 +152,7 @@ describe("order and ties (16.1, 16.3, 16.4, 16.13)", () => {
     await makeRoom("M-40", "public", { name: "Kamar Contoh", roomType: "Besar" });
     await setDay("2026-11-21", { "M-40": 1 });
     expect((await getMostAskedRooms(NOW)).rooms).toEqual([
-      { rank: 1, code: "M-40", name: "Kamar Contoh", roomType: "Besar", whatsappClicks: 1 },
+      { rank: 1, code: "M-40", name: "Kamar Contoh", roomType: "Besar", whatsappClicks: 1, isSimulated: false },
     ]);
   });
 });
@@ -184,6 +189,49 @@ describe("which rooms may appear (16.2, 16.3, 16.9)", () => {
     await getDb().collection("rooms").doc("M-71").update({ status: "available" });
     await setDay("2026-11-21", { "M-70": 3, "M-71": 1, "M-72": 2 });
     expect(ranked(await getMostAskedRooms(NOW)).map((room) => room.code)).toEqual(["M-70", "M-72", "M-71"]);
+  });
+});
+
+// popular-rooms task 2 (R5.5, R5.6, P1, CP5): the result marks simulated
+// rooms for their label, and the mark never moves a room.
+describe("the simulation mark of a room (popular-rooms P1)", () => {
+  it("is true for a room with simulated data or a simulated status, and false otherwise", async () => {
+    await makeRoom("M-80");
+    await makeRoom("M-81", "public", { dataSource: "simulated" });
+    await makeRoom("M-82", "public", { statusSource: "simulated" });
+    await setDay("2026-11-21", { "M-80": 3, "M-81": 2, "M-82": 1 });
+    const marks = (await getMostAskedRooms(NOW)).rooms.map(({ code, isSimulated }) => ({ code, isSimulated }));
+    expect(marks).toEqual([
+      { code: "M-80", isSimulated: false },
+      { code: "M-81", isSimulated: true },
+      { code: "M-82", isSimulated: true },
+    ]);
+  });
+
+  it("CP5: gives the same order and ranks for the same clicks, whichever rooms are simulated", async () => {
+    const counts = { "M-90": 4, "M-91": 4, "M-92": 2, "M-93": 1 };
+    const codes = Object.keys(counts);
+    // Every way to mark the four rooms as simulated or not: 16 runs.
+    const outcomes = new Set<string>();
+    for (let mask = 0; mask < 1 << codes.length; mask += 1) {
+      await clearFirestore();
+      for (const [index, code] of codes.entries()) {
+        await makeRoom(code, "public", { dataSource: mask & (1 << index) ? "simulated" : "manager" });
+      }
+      await setDay("2026-11-21", counts);
+      const result = await getMostAskedRooms(NOW);
+      expect(result.rooms.map((room) => room.isSimulated)).toEqual(
+        result.rooms.map((room) => Boolean(mask & (1 << codes.indexOf(room.code)))),
+      );
+      outcomes.add(JSON.stringify(ranked(result)));
+    }
+    expect([...outcomes]).toEqual([
+      JSON.stringify([
+        { rank: 1, code: "M-90", whatsappClicks: 4 },
+        { rank: 1, code: "M-91", whatsappClicks: 4 },
+        { rank: 3, code: "M-92", whatsappClicks: 2 },
+      ]),
+    ]);
   });
 });
 

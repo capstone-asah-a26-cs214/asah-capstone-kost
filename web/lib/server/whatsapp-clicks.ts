@@ -47,6 +47,10 @@ export type MostAskedRoom = {
   name: string | null;
   roomType: string;
   whatsappClicks: number;
+  // The room has simulated data or a simulated status (7.5), for the
+  // "Simulasi" label of popular-rooms (R5.6, P1). Read from the public room
+  // already loaded; it never changes the order or the rank.
+  isSimulated: boolean;
 };
 
 export type MostAskedRooms = {
@@ -101,6 +105,7 @@ export async function getMostAskedRooms(now: Date = new Date()): Promise<MostAsk
     name: room.name,
     roomType: room.roomType,
     whatsappClicks: clicks,
+    isSimulated: room.isDataSimulated || room.isStatusSimulated,
   }));
 
   return {

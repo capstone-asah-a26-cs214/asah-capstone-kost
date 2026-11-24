@@ -40,3 +40,22 @@ teks persis contoh pemilik repo keluar tanpa penyesuaian (log 324).
 | 1-4 | `npm run test:e2e` (log 328) | Lulus | Build lulus; 196 test lulus. | Lulus |
 
 Crash 0xC0000409 tidak muncul di log 324 sampai 328.
+
+## Task 2 — Penanda simulasi pada hasil `getMostAskedRooms` (24 November 2026)
+
+Lebih dulu, `.kiro/specs/project-foundation/design.md`: butir "Pelaksanaan"
+`getMostAskedRooms` dan baris T47 menyebut `isSimulated` (P1), dengan
+catatan bahwa field itu tidak mengubah urutan, peringkat, atau aturan
+hitung. Lalu `web/lib/server/whatsapp-clicks.ts`: `MostAskedRoom` mendapat
+`isSimulated = room.isDataSimulated || room.isStatusSimulated` dari kamar
+publik yang sudah dibaca, tanpa pembacaan tambahan. Penjumlahan,
+penyaringan, urutan, `slice`, dan peringkat tidak berubah.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 2-1 | `tsc`, lint, `tests/emulator/most-asked-rooms.test.ts` lewat `firebase emulators:exec` (log 330) | Lulus | 19 test lulus: harapan `toEqual` dengan `isSimulated: false`; penanda benar untuk data simulasi dan status simulasi saja; CP5 untuk 16 cara menandai empat kamar (dua seri 4 klik, 2, dan 1) yang semuanya memberi urutan dan peringkat yang sama. | Lulus |
+| 2-2 | Percobaan negatif: kamar dengan data simulasi sementara diurutkan ke bawah sebelum jumlah klik (log 331) | Test CP5 gagal | 3 test gagal: CP5, penanda simulasi, dan test lama "orders simulated rooms by their clicks like any other, and ignores the room status". Berkas dikembalikan; SHA-256 `d1afcacf…` sama. | Lulus |
+| 2-3 | `npm run test:all` (log 332) | Lulus | Unit: 63 berkas, 1083 test. Emulator: 38 berkas, 640 test. | Lulus |
+| 2-4 | `npm run test:e2e` (log 333) | Lulus | Build lulus; 196 test lulus. | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 329 sampai 333.
