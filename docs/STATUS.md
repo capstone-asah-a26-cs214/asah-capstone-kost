@@ -10,14 +10,9 @@ Katalog online kamar Kost Umik Susi, Surabaya. Repo pribadi sebagai pembanding
 versi tim capstone Asah 2026 (A26-CS214). Stack-nya sengaja menyimpang dari
 Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 
-Selesai: `project-foundation` (62 task; uji nyata task 23 lulus, `kost-web`
-masih di Cloud Run), `admin-auth` (masuk, lupa kata sandi, keluar),
-`room-management` (17 task) dan `public-catalog` (15 task: katalog `/`,
-detail `/kamar/{code}` dengan WhatsApp, kartu bagikan, QR Code, peta
-OpenStreetMap opsional, test alur utama 21.8), `room-dashboard` (7 task:
-ringkasan `/pengelola`) dan `popular-rooms` (7 task: "Paling banyak
-ditanyakan" di katalog).
-Arahan tampilan di `docs/tampilan.md`; cara menjalankan di `README.md`.
+Selesai: spec 1 sampai 6 (`project-foundation` sampai `popular-rooms`;
+`kost-web` uji nyata masih di Cloud Run). Arahan tampilan di
+`docs/tampilan.md`; cara menjalankan di `README.md`.
 
 ## Stack
 
