@@ -5,6 +5,7 @@ import type { PublicRoom } from "@/lib/server/rooms";
 import type { SiteInfo } from "@/lib/server/site";
 import { RoomGallery } from "./room-gallery";
 import { RoomStatus } from "./room-status";
+import { ShareRoom } from "./share-room";
 import { SimulatedLabels } from "./simulated-labels";
 import { SiteLocation } from "./site-location";
 import { WhatsappBar } from "./whatsapp-bar";
@@ -13,19 +14,21 @@ import { WhatsappBar } from "./whatsapp-bar";
 // R7.11), after docs/tampilan.md: "Semua kamar" at the top, the gallery
 // (C11), the simulation labels, the code and title, the price, the status
 // with its date or note, two boxes for house and AC, every facility, and the
-// location card, then the sticky WhatsApp bar (R3, C12). Every value comes
-// from the public shape of the room, which is read once per request
-// (project-foundation 18.7), so the page shows what the document holds (CP7).
-// The share card follows in task 11.
+// share card (R4), the location card, then the sticky WhatsApp bar (R3,
+// C12). Every value comes from the public shape of the room, which is read
+// once per request (project-foundation 18.7), so the page shows what the
+// document holds (CP7).
 
 export const ALL_ROOMS_LABEL = "Semua kamar";
 // [turunan C21]
 export const UNCONFIRMED_ASK_TEXT = "Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang.";
 export const NO_FACILITIES_TEXT = "Fasilitas belum dicatat.";
 
-type Props = { room: PublicRoom; site: SiteInfo };
+// shareUrl is the room's public URL from PUBLIC_BASE_URL (roomPageUrl in
+// lib/server/room-metadata.ts), built by the page at request time (R4.1, R4.6).
+type Props = { room: PublicRoom; site: SiteInfo; shareUrl: string };
 
-export function RoomDetailView({ room, site }: Props) {
+export function RoomDetailView({ room, site, shareUrl }: Props) {
   const unconfirmed = shownStatus(room.status) === "unconfirmed";
   return (
     <article className="space-y-5">
@@ -105,6 +108,8 @@ export function RoomDetailView({ room, site }: Props) {
         )}
       </section>
 
+      <ShareRoom url={shareUrl} />
+
       <SiteLocation site={site} />
     </article>
   );
@@ -112,10 +117,10 @@ export function RoomDetailView({ room, site }: Props) {
 
 // The room page with its WhatsApp bar last in the page column, so the sticky
 // bar rests under the last card at the end of the page (C12).
-export function RoomDetailPage({ room, site }: Props) {
+export function RoomDetailPage({ room, site, shareUrl }: Props) {
   return (
     <>
-      <RoomDetailView room={room} site={site} />
+      <RoomDetailView room={room} site={site} shareUrl={shareUrl} />
       <WhatsappBar whatsappNumber={site.whatsappNumber} kostName={site.name} room={room} />
     </>
   );

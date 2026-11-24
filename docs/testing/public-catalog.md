@@ -656,6 +656,46 @@ Berkas: `web/components/catalog/whatsapp-button.tsx` dan `whatsapp-bar.tsx`
 `web/tests/catalog-static.test.ts`, `web/e2e/room-detail.spec.ts`; design
 "Risks" (browser tanpa JavaScript).
 
+## Task 11 — Tautan berbagi dan QR Code di halaman detail (24 November 2026)
+
+Lingkungan sama dengan task 5. Kamar buatan `E2E-D-…` dari task 9. Log nomor
+253 sampai 259.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 11-1 | `npx tsc --noEmit`, `npm run lint`, `npm test` | Lulus | Kode keluar 0; 61 berkas, 1052 test lulus (log 253, 254). Test tambahan adalah `no-emoji` untuk berkas baru `share-room.tsx` (log 259, reporter verbose). | Lulus |
+| 11-2 | `npm run build`, lalu `playwright test` untuk `room-detail`, `room-page`, `sample-room`, `room-photo-alt`, dan `fonts` | Lulus | 48 test lulus (log 255). | Lulus |
+| 11-3 | N-11a: URL bagikan tanpa `PUBLIC_BASE_URL` (`roomPageUrl("", code)`) di `app/(public)/kamar/[code]/page.tsx`; build dan test kartu bagikan | Gagal | 2 test gagal: "shares PUBLIC_BASE_URL/kamar/{code} as a link and a QR Code on both servers of one build (R4.1, R4.3, R4.6, CP3)" dan "copies the room link, and selects it with a message when copying fails (R4.2)"; 1 lulus (log 256). Berkas dikembalikan dari salinan, SHA-256 sama (`ef9b0feb…`). | Lulus |
+| 11-4 | `npm run test:all` | Lulus | Unit: 61 berkas, 1052 test lulus. Emulator: 37 berkas, 636 test lulus (log 257). | Lulus |
+| 11-5 | `npm run test:e2e` | Lulus | 174 test lulus (log 258). | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 253 sampai 259.
+
+Bukti per kriteria (`web/e2e/room-detail.spec.ts`, 360 px):
+
+- R4.1, R4.6, CP3, `project-foundation` 18.8: di kedua server satu build
+  (port 3100 dan 3101, `PUBLIC_BASE_URL` berbeda), kolom "Tautan kamar ini"
+  berisi `{PUBLIC_BASE_URL}/kamar/E2E-D-A1`, tanpa `/pengelola`, sama dengan
+  `link rel="canonical"`.
+- R4.3: QR Code dengan alt "QR Code untuk {URL}"; SVG di data URI sama
+  dengan keluaran `qrcode-generator` untuk URL itu (koreksi M, C8).
+- R4.2: "Salin tautan" setinggi minimal 44 px; berhasil dengan izin
+  clipboard ("Tautan tersalin.", isi clipboard sama dengan URL); gagal saat
+  clipboard menolak (pesan salin manual, kolom difokuskan dan seluruh teks
+  terpilih).
+- R4.4: halaman dibuka tanpa cookie sesi.
+- R4.7: kode salah, draf, dan tidak aktif tetap halaman tidak ditemukan
+  (test task 9).
+- C22: kartu sesudah fasilitas dan sebelum Lokasi; tanpa gulir mendatar.
+
+Test lama yang disesuaikan, judulnya tetap: "shows a stand-in box for a room
+without photos (R2.7)" kini mengecualikan gambar QR Code dari hitungan
+`main img`.
+
+Berkas: `web/components/catalog/share-room.tsx` (baru),
+`room-detail-view.tsx`, `web/app/(public)/kamar/[code]/page.tsx`; test
+`web/e2e/room-detail.spec.ts`; design C22.
+
 ## Tangkapan layar sesudah task 9 (24 November 2026)
 
 Skrip `catalog.shots.ts` di scratchpad sesi (di luar repo) dijalankan dengan

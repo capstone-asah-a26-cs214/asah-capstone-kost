@@ -165,7 +165,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Menunggu: task 2, 4a, dan 9.
   - _Requirements: R3.1 sampai R3.7, R3.10_
 
-- [ ] **11. Tautan berbagi dan QR Code di halaman detail**
+- [x] **11. Tautan berbagi dan QR Code di halaman detail**
+  - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 11". Kartu ada di `web/components/catalog/share-room.tsx`; rincian baru C22 (judul, label, dan letak kartu).
   - `web/components/catalog/share-link.tsx` dari task 8 dipakai untuk URL dari `roomPageUrl` (salin dengan `navigator.clipboard`, cadangan teks terpilih), ditambah QR Code URL kamar, di kartu bagikan sesuai `docs/tampilan.md`.
   - Bukti: `web/e2e/room-detail.spec.ts` untuk URL berawalan `PUBLIC_BASE_URL` uji dan tidak menunjuk `/pengelola` (CP3), salin berhasil dengan izin clipboard dan gagal tanpa izin, QR Code tampil, halaman terbuka tanpa sesi, dan satu build dengan `PUBLIC_BASE_URL` lain yang memakai nilai baru (pola test 2.7 yang ada).
   - Menunggu: task 4, 4a, 8, dan 9.

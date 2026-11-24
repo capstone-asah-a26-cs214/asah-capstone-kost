@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
+import qrcode from "qrcode-generator";
 import { acLabel, formatRupiah, formatWibDate, HOUSE_LABELS, UNCONFIRMED_NOTE } from "@/lib/room-format";
 import { toPublicFacilities } from "@/lib/schemas/facilities";
 import { whatsappRoomUrl } from "@/lib/whatsapp";
@@ -170,7 +171,8 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await openRoom(page, "E2E-D-B1");
     await expect(page.getByTestId("photo-placeholder")).toHaveText("Foto belum tersedia");
     await expect(page.getByTestId("gallery-photo")).toHaveCount(0);
-    await expect(page.locator("main img")).toHaveCount(0);
+    // The only image is the QR Code of the share card (task 11).
+    await expect(page.locator('main img:not([alt^="QR Code untuk "])')).toHaveCount(0);
     await expect(page.getByText("Fasilitas belum dicatat.")).toBeVisible();
   });
 
@@ -461,6 +463,98 @@ test.describe("the WhatsApp bar of the room page (public-catalog task 10)", () =
       const y = box.bottom - 2;
       return element.contains(document.elementFromPoint(x, y));
     })).toBe(true);
+    await expectFitsPhoneWidth(page);
+  });
+});
+
+// public-catalog task 11: the share card of the room page (R4.1 to R4.4,
+// R4.6, R4.7; C22; CP3; project-foundation 18.8).
+
+// The SVG of the same library call as lib/server/qr-code.ts (C8), which
+// cannot be imported here because it is server-only.
+function expectedQrSvg(url: string): string {
+  const code = qrcode(0, "M");
+  code.addData(url, "Byte");
+  code.make();
+  return code.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+}
+
+const NOT_COPIED_TEXT = "Tautan belum tersalin. Salin teks di kolom ini secara manual.";
+
+test.describe("the share card of the room page (public-catalog task 11)", () => {
+  test("shares PUBLIC_BASE_URL/kamar/{code} as a link and a QR Code on both servers of one build (R4.1, R4.3, R4.6, CP3)", async ({
+    page,
+    context,
+  }) => {
+    // No session in this context: the page is a public page (R4.4).
+    expect(await context.cookies()).toEqual([]);
+    for (const { port, publicBaseUrl } of SERVERS) {
+      const response = await page.goto(`${serverUrl(port)}/kamar/E2E-D-A1`);
+      expect(response?.status()).toBe(200);
+      const url = `${publicBaseUrl}/kamar/E2E-D-A1`;
+      const share = page.getByTestId("share-room");
+      await expect(share.getByRole("heading", { name: "Bagikan kamar ini" })).toBeVisible();
+      const field = share.getByLabel("Tautan kamar ini");
+      await expect(field).toHaveValue(url);
+      expect(url).not.toContain("/pengelola");
+      expect(url.startsWith(`${publicBaseUrl}/kamar/`)).toBe(true);
+
+      const image = share.getByRole("img", { name: `QR Code untuk ${url}` });
+      await expect(image).toBeVisible();
+      const src = (await image.getAttribute("src")) ?? "";
+      expect(src.startsWith("data:image/svg+xml;base64,")).toBe(true);
+      expect(Buffer.from(src.slice("data:image/svg+xml;base64,".length), "base64").toString("utf8")).toBe(expectedQrSvg(url));
+      await expect(share.locator("figcaption")).toHaveText("Pindai untuk membuka halaman ini");
+      // The canonical link of the metadata is the same URL (18.8).
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", url);
+    }
+    expect(SERVERS[0].publicBaseUrl).not.toBe(SERVERS[1].publicBaseUrl);
+  });
+
+  test("copies the room link, and selects it with a message when copying fails (R4.2)", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const url = `${SERVERS[0].publicBaseUrl}/kamar/E2E-D-C1`;
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: baseURL });
+    await openRoom(page, "E2E-D-C1");
+    const share = page.getByTestId("share-room");
+    const button = share.getByRole("button", { name: "Salin tautan" });
+    expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    await button.click();
+    await expect(share.getByTestId("copy-result")).toHaveText("Tautan tersalin.");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+
+    // A clipboard that refuses.
+    const refusing = await context.newPage();
+    await refusing.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: () => Promise.reject(new Error("refused for the test")) },
+      });
+    });
+    await openRoom(refusing, "E2E-D-C1");
+    const refusedShare = refusing.getByTestId("share-room");
+    await refusedShare.getByRole("button", { name: "Salin tautan" }).click();
+    await expect(refusedShare.getByTestId("copy-result")).toHaveText(NOT_COPIED_TEXT);
+    const field = refusedShare.getByLabel("Tautan kamar ini");
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([
+      0,
+      url.length,
+    ]);
+    await expectFitsPhoneWidth(refusing);
+  });
+
+  test("comes after the facilities and before the location card, and fits the phone width", async ({ page }) => {
+    await openRoom(page, "E2E-D-A1");
+    const order = await page.locator("article > *").evaluateAll((items) =>
+      items.map((item) => item.getAttribute("data-testid") ?? item.getAttribute("aria-labelledby") ?? item.tagName.toLowerCase()),
+    );
+    const share = order.indexOf("share-room");
+    expect(order[share - 1]).toBe("facilities-title");
+    expect(share).toBe(order.length - 2);
     await expectFitsPhoneWidth(page);
   });
 });

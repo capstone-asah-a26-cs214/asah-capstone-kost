@@ -152,7 +152,7 @@ Label status tetap "Belum terkonfirmasi"; mockup menulis "Belum dikonfirmasi", d
     - `StatusPill` dengan tanggal pembaruan atau keterangannya, dan ajakan menanyakan ke pengelola untuk belum terkonfirmasi (R2.3, R2.4);
     - dua kotak info "Letak" (`HOUSE_LABELS`) dan "Pendingin" ("AC" atau "Tanpa AC") (R2.1);
     - kartu fasilitas dua kolom dengan ikon centang per fasilitas, berisi semua fasilitas (R2.1). Centang di sini menandai fasilitas yang ada, bukan status;
-    - kartu bagikan: `QrCode` dan `ShareLink` untuk URL kamar (R4.1 sampai R4.3);
+    - kartu bagikan `share-room.tsx`: `QrCode` dan `ShareLink` untuk URL kamar dari `roomPageUrl`, yang dihitung `page.tsx` saat request (R4.1 sampai R4.3, R4.6), dengan tata letak kartu "Bagikan katalog" **[turunan C22]**;
     - kartu lokasi: `SiteLocation` (R5);
     - bilah WhatsApp yang menempel (C12): `WhatsappButton` dengan keterangan "Pesan bisa diubah sebelum dikirim." (R3.10), atau keterangan nomor kosong (R3.6).
 - Teks alternatif setiap foto dari `photoAltText(code, altText)` (design `room-management`, "Teks alternatif bawaan").
@@ -414,6 +414,7 @@ C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 | C19 | Teks blok "Tanya pengelola" dan kartu "Bagikan katalog" | Blok berjudul "Ada pertanyaan?" dengan kalimat "Tanyakan kamar, harga, atau waktu melihat kamar langsung ke pengelola lewat WhatsApp." dan tombol putih "Tanya pengelola" setinggi minimal 48 px. Kartu "Bagikan katalog": QR Code dengan keterangan "Pindai untuk membuka halaman ini" sebagai satu-satunya kalimat, kolom "Tautan katalog" yang bisa dipilih, dan tombol "Salin tautan". Saat salin gagal, kolom difokuskan lalu teksnya dipilih. Ditambahkan di task 8, 24 November 2026; diterima pemilik repo pada tanggal yang sama dengan perubahan: kalimat "Pindai QR Code atau salin tautan untuk membagikan katalog ini." dibuang karena maksudnya sama dengan keterangan QR Code, yang juga dipakai di halaman detail. |
 | C20 | Judul halaman detail | `<h1>` berisi baris kecil "Kamar {kode}" lalu judul besar (nama, atau tipe bila nama kosong), sehingga judul dokumen dan heading menyebut kamar yang sama dan test lama yang mencari "Kamar {kode}" tetap berlaku. Bila nama ada, tipe ditulis di bawahnya. Ditambahkan di task 9, 24 November 2026; diterima pemilik repo pada tanggal yang sama. |
 | C21 | Teks halaman detail | Ajakan untuk belum terkonfirmasi: "Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang." Tanpa fasilitas: "Fasilitas belum dicatat." Pesan gagal memakai kalimat katalog dengan tautan "Muat ulang" ke URL yang sama dan "Kembali ke katalog". Penanda "{k} / {n}" berlatar `panel-bg` dengan teks `panel-ink` (pasangan yang sudah ada). Ditambahkan di task 9, 24 November 2026; diterima pemilik repo pada tanggal yang sama. |
+| C22 | Kartu bagikan halaman detail | Judul "Bagikan kamar ini", QR Code dengan keterangan "Pindai untuk membuka halaman ini" sebagai satu-satunya kalimat, kolom "Tautan kamar ini" yang bisa dipilih, dan tombol "Salin tautan", dengan tata letak kartu "Bagikan katalog" (C13, C19). Letaknya sesudah kartu fasilitas dan sebelum kartu Lokasi. Ditambahkan di task 11, 24 November 2026; menunggu konfirmasi pemilik repo. |
 
 ### Perubahan pada `project-foundation`
 

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { RoomDetailPage } from "@/components/catalog/room-detail-view";
 import { getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
-import { buildRoomMetadata } from "@/lib/server/room-metadata";
+import { buildRoomMetadata, roomPageUrl } from "@/lib/server/room-metadata";
 import { loadPublicRoom } from "@/lib/server/room-page";
 import type { PublicRoom } from "@/lib/server/rooms";
 import { getSiteInfo, KOST_NAME } from "@/lib/server/site";
@@ -73,7 +73,11 @@ async function RoomDetail({ params }: Props) {
     throw error;
   }
   if (!room) notFound();
-  return <RoomDetailPage room={room} site={getSiteInfo()} />;
+  // The share link and QR Code use PUBLIC_BASE_URL read at request time, the
+  // same URL as the canonical link of the metadata (R4.1, R4.6; 18.8).
+  return (
+    <RoomDetailPage room={room} site={getSiteInfo()} shareUrl={roomPageUrl(getConfig().publicBaseUrl, room.code)} />
+  );
 }
 
 function RoomFailed({ code }: { code: string }) {
