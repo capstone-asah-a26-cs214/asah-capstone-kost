@@ -156,7 +156,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Bukti: unit test `formatWibShortDate` dan kartu; `web/e2e/catalog.spec.ts` dan `web/e2e/rooms-panel.spec.ts`; percobaan negatif; tinggi baris panel keenam kamar uji di 360 px sesudah perubahan; `npm run test:all` dan `npm run test:e2e` lulus.
   - _Requirements: R1.11, R4.9, R6.1; `room-management` R1.3, R1.10_
 
-- [ ] **10. Tombol WhatsApp di halaman detail**
+- [x] **10. Tombol WhatsApp di halaman detail**
+  - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 10". Bilah ada di `whatsapp-bar.tsx`, dipasang `RoomDetailPage` di `room-detail-view.tsx`. Temuan: di browser biasa tanpa JavaScript, isi halaman yang di-stream, termasuk tombol, tidak tampil walaupun tautannya ada di HTML awal. Pemilik repo menerimanya sebagai batas, dicatat di design "Risks", dengan test bahwa metadata pratinjau tetap ada di HTML awal tanpa JavaScript.
   - `web/components/catalog/whatsapp-button.tsx`: tautan biasa ke `whatsappRoomUrl`, dengan `sendBeacon` berisi `{ room_code }` di `try` tanpa `preventDefault`; keterangan nomor kosong bila URL `null`.
   - Bukti: test statis bahwa `whatsapp-button.tsx` tidak memanggil `preventDefault`; `web/e2e/room-detail.spec.ts` untuk `href` dengan nomor uji dan pesan berisi kode dan tipe (CP5), satu beacon per klik, percakapan (halaman baru) tetap terbuka saat `/api/whatsapp-clicks` dibatalkan (CP4), JavaScript mati dengan tautan tetap ada, keterangan di server bernomor kosong, dan klik dari sesi pengelola yang tidak dihitung (`project-foundation` 15.x tetap lulus).
   - Tampilan sesuai `docs/tampilan.md`: bilah yang menempel di bawah layar (C12) dengan tombol utama 48 sampai 52 px, ikon gelembung pesan (bukan logo WhatsApp resmi), dan keterangan "Pesan bisa diubah sebelum dikirim." (R3.10).

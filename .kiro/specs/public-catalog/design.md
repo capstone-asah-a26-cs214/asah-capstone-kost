@@ -191,7 +191,7 @@ export const WHATSAPP_MISSING_NOTE: string; // C7
 
 `web/components/catalog/whatsapp-button.tsx` (klien), hanya di halaman detail (R3.7):
 
-- `<a href={url} target="_blank" rel="noopener noreferrer">Tanya kamar ini lewat WhatsApp</a>`, jadi percakapan terbuka tanpa JavaScript (R3.5).
+- `<a href={url} target="_blank" rel="noopener noreferrer">Tanya kamar ini lewat WhatsApp</a>`, jadi tautannya tidak bergantung pada JavaScript (R3.5). Di browser biasa tanpa JavaScript, isi halaman yang di-stream, termasuk tombol ini, tidak tampil; lihat "Risks" (pemilik repo, 24 November 2026).
 - `onClick`: di dalam `try`, `navigator.sendBeacon("/api/whatsapp-clicks", JSON.stringify({ room_code: code }))` bila tersedia; tanpa `preventDefault` dan tanpa menunggu (R3.4, R3.5). Body string dikirim sebagai `text/plain`, yang sudah diterima route (`project-foundation` design, "Klik WhatsApp", task 42).
 - Tidak ada pengiriman pesan dari `kost-web` (R3.3).
 - Tampil di bilah yang menempel di bawah layar **[turunan C12]**:
@@ -437,6 +437,7 @@ Arahan tampilan tidak menambah paket: `next/font/google` bagian dari `next` 16.4
 - **Lisensi Plus Jakarta Sans**: SIL Open Font License 1.1, diperiksa di task 4a dari `METADATA.pb` dan `OFL.txt` di repo `google/fonts` (`docs/testing/public-catalog.md`).
 - **Nama keluarga huruf hasil `next/font`**: CSS hasil build memakai `font-family: Plus Jakarta Sans` dan cadangan `Plus Jakarta Sans Fallback`, tanpa awalan buatan; diperiksa di task 4a sebelum `fonts.spec.ts` ditulis.
 - **`sendBeacon` saat halaman berpindah** ke aplikasi WhatsApp di HP **[belum terverifikasi]** sampai ke server; sudah terbukti di Chromium desktop (task 42 spec 1), di HP diperiksa saat demo. Bila hilang, hanya hitungan yang berkurang.
+- **Browser tanpa JavaScript** (temuan task 10, 24 November 2026; diterima pemilik repo pada tanggal yang sama sebagai batas): data kamar sengaja dibaca dinamis setiap request, tanpa cache antarinstans (`project-foundation` 17.4), sehingga isi di dalam Suspense, termasuk fakta kamar dan tombol WhatsApp di halaman detail serta daftar kamar di katalog, di-stream dan baru ditampilkan oleh JavaScript. Tanpa JavaScript, browser biasa hanya menampilkan status memuat, walaupun tautan `wa.me` sudah ada di HTML awal. Karena itu bagian "JavaScript mati" di R3.5 dan CP4 terbukti untuk isi HTML, bukan untuk tombol yang terlihat. Yang dibaca WhatsApp tetap utuh: crawler WhatsApp (`htmlLimitedBots` Next.js) mendapat halaman tanpa streaming, dengan judul, deskripsi, dan `og:image` di `<head>` dan tombol yang terlihat; untuk browser biasa tanpa JavaScript, metadata yang sama ada di HTML awal, di body. Dibuktikan `web/e2e/room-detail.spec.ts` › "keeps the link and the preview metadata in the first HTML without JavaScript (R3.5, R2.11)". Kegagalan pencatatan klik (beacon dibatalkan atau `sendBeacon` melempar error) tetap membuka percakapan (CP4).
 
 ## Jawaban pemilik repo atas design (22 November 2026)
 

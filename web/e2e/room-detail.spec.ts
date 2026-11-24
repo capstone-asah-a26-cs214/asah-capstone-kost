@@ -1,10 +1,21 @@
-import { expect, test, type Page, type Request } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
 import { acLabel, formatRupiah, formatWibDate, HOUSE_LABELS, UNCONFIRMED_NOTE } from "@/lib/room-format";
 import { toPublicFacilities } from "@/lib/schemas/facilities";
-import { FIRESTORE_DOWN_SERVER, SERVER_ENV, serverUrl } from "./env";
-import { clearFirestore, db, seedPhoto, seedRoom, updateRoomDocument } from "./helpers";
-import { expectFitsPhoneWidth, MIN_TOUCH_TARGET_PX } from "./panel-helpers";
+import { whatsappRoomUrl } from "@/lib/whatsapp";
+import { BARE_SITE_SERVER, E2E_SITE, FIRESTORE_DOWN_SERVER, SERVER_ENV, SERVERS, serverUrl, USER_AGENTS } from "./env";
+import {
+  clearFirestore,
+  db,
+  headOf,
+  metaContent,
+  seedPhoto,
+  seedRoom,
+  titleOf,
+  unescapeHtml,
+  updateRoomDocument,
+} from "./helpers";
+import { expectFitsPhoneWidth, MIN_TOUCH_TARGET_PX, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // public-catalog task 9: the room page /kamar/{code} on a 360 px phone screen,
@@ -255,5 +266,201 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await expect.poll(() => blocked.length).toBeGreaterThan(0);
     expect((await blocked[0].allHeaders()).referer).toBe(`${new URL(baseURL as string).origin}/`);
     await expect(page.getByTestId("site-address")).toHaveText(SERVER_ENV.KOST_ADDRESS);
+  });
+});
+
+// public-catalog task 10: the WhatsApp button in its sticky bar (R3.1 to
+// R3.7, R3.10; C12; CP4, CP5; project-foundation 15.12 to 15.14). wa.me is
+// never reached: every request to it gets an empty page from the test.
+const KOST_NAME = "Kost Umik Susi";
+const BUTTON_NAME = "Tanya kamar ini lewat WhatsApp";
+const EDITABLE_NOTE = "Pesan bisa diubah sebelum dikirim.";
+const NUMBER_MISSING_TEXT = "Kontak WhatsApp pengelola belum tersedia.";
+const A1_CHAT = whatsappRoomUrl(E2E_SITE.whatsappNumber, KOST_NAME, { code: "E2E-D-A1", roomType: "Besar" }) as string;
+
+// The WIB date of today, as lib/server/day.ts gives it (fixed +07:00).
+function wibToday(): string {
+  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+async function clicksOf(code: string): Promise<number> {
+  const snapshot = await db().doc(`whatsappClickDays/${wibToday()}`).get();
+  const counts = (snapshot.data()?.counts ?? {}) as Record<string, number>;
+  return counts[code] ?? 0;
+}
+
+async function stubWhatsapp(context: BrowserContext): Promise<void> {
+  await context.route(/^https:\/\/wa\.me\//, (route) => route.fulfill({ status: 200, contentType: "text/plain", body: "" }));
+}
+
+// Clicks the button and gives the URL of the tab it opened.
+async function openChat(page: Page, context: BrowserContext): Promise<string> {
+  const opened = context.waitForEvent("page");
+  await page.getByRole("link", { name: BUTTON_NAME }).click();
+  const chat = await opened;
+  await chat.waitForLoadState();
+  const url = chat.url();
+  await chat.close();
+  return url;
+}
+
+test.describe("the WhatsApp bar of the room page (public-catalog task 10)", () => {
+  test("opens a chat with the room message and records one click (R3.1 to R3.4, R3.10, CP5)", async ({
+    page,
+    context,
+  }) => {
+    await stubWhatsapp(context);
+    const beacons: Request[] = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/whatsapp-clicks")) beacons.push(request);
+    });
+    await openRoom(page, "E2E-D-A1");
+
+    const button = page.getByRole("link", { name: BUTTON_NAME });
+    await expect(button).toHaveAttribute("href", A1_CHAT);
+    await expect(button).toHaveAttribute("target", "_blank");
+    // The message holds the kost name, the code, and the type only (CP5).
+    expect(decodeURIComponent(new URL(A1_CHAT).searchParams.get("text") ?? "")).toBe(
+      "Halo, saya ingin bertanya tentang kamar E2E-D-A1 (Besar) di Kost Umik Susi. Apakah kamar ini masih tersedia?",
+    );
+    expect(new URL(A1_CHAT).pathname).toBe(`/${E2E_SITE.whatsappNumber}`);
+    const height = (await button.boundingBox())?.height ?? 0;
+    expect(height).toBeGreaterThanOrEqual(48);
+    expect(height).toBeLessThanOrEqual(52);
+    // The note sits right under the button, in the same bar (R3.10).
+    const bar = page.getByTestId("whatsapp-bar");
+    await expect(bar.getByText(EDITABLE_NOTE)).toBeVisible();
+    const gap = ((await bar.getByText(EDITABLE_NOTE).boundingBox())?.y ?? 0) - ((await button.boundingBox())?.y ?? 0) - height;
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(16);
+    // One WhatsApp link on the page.
+    await expect(page.locator('a[href*="wa.me"]')).toHaveCount(1);
+
+    const counted = page.waitForResponse("**/api/whatsapp-clicks");
+    expect(await openChat(page, context)).toBe(A1_CHAT);
+    expect((await counted).status()).toBe(204);
+    await expect.poll(() => clicksOf("E2E-D-A1")).toBe(1);
+    await page.waitForTimeout(500);
+    expect(beacons).toHaveLength(1);
+    expect(beacons[0].method()).toBe("POST");
+    expect(beacons[0].postData()).toBe('{"room_code":"E2E-D-A1"}');
+  });
+
+  test("still opens the chat when the click cannot be recorded (R3.5, CP4)", async ({ page, context }) => {
+    await stubWhatsapp(context);
+    // The route refuses every beacon.
+    await page.route("**/api/whatsapp-clicks", (route) => route.abort());
+    await openRoom(page, "E2E-D-A1");
+    expect(await openChat(page, context)).toBe(A1_CHAT);
+
+    // And a browser whose sendBeacon throws.
+    const throwing = await context.newPage();
+    await throwing.addInitScript(() => {
+      Object.defineProperty(navigator, "sendBeacon", {
+        configurable: true,
+        value: () => {
+          throw new Error("refused for the test");
+        },
+      });
+    });
+    await openRoom(throwing, "E2E-D-A1");
+    expect(await openChat(throwing, context)).toBe(A1_CHAT);
+    expect(await clicksOf("E2E-D-A1")).toBe(0);
+  });
+
+  // Without JavaScript the link is in the first HTML, but the streamed part
+  // of the page, room and button included, stays hidden: the room is read on
+  // every request, without a cache shared between instances, so its content
+  // streams in and needs JavaScript to be shown (design "Risks", owner 24
+  // November 2026). What WhatsApp reads, the link preview metadata, is in the
+  // first HTML without JavaScript.
+  test("keeps the link and the preview metadata in the first HTML without JavaScript (R3.5, R2.11)", async ({
+    browser,
+    baseURL,
+  }) => {
+    const firstPhoto = ((await db().doc("rooms/E2E-D-A1").get()).get("photos") as Array<{ id: string }>)[0].id;
+    const publicBaseUrl = SERVERS[0].publicBaseUrl;
+    expect(serverUrl(SERVERS[0].port)).toBe(baseURL);
+    for (const userAgent of [USER_AGENTS.whatsapp, undefined]) {
+      const noScript = await browser.newContext({
+        javaScriptEnabled: false,
+        viewport: { width: 360, height: 780 },
+        ...(userAgent ? { userAgent } : {}),
+      });
+      try {
+        const page = await noScript.newPage();
+        const response = await page.goto(`${baseURL}/kamar/E2E-D-A1`);
+        const html = (await response?.text()) ?? "";
+        const label = userAgent ? "WhatsApp" : "browser";
+
+        const link = page.locator(`a[href="${A1_CHAT}"]`);
+        await expect(link, label).toHaveCount(1);
+        await expect(link, label).toHaveAttribute("target", "_blank");
+        expect(A1_CHAT).not.toMatch(/[&"<>]/);
+        expect(html, label).toContain(`href="${A1_CHAT}"`);
+        console.info(`no JavaScript (${label}): link visible=${await link.isVisible()}`);
+
+        // The preview metadata, in the first HTML.
+        const where = userAgent ? headOf(html) : html;
+        expect(titleOf(where), label).toBe("Kamar E2E-D-A1 (Besar) | Kost Umik Susi");
+        expect(unescapeHtml(metaContent(where, "name", "description") ?? ""), label).toMatch(/^Rp850\.000 per bulan\. /);
+        expect(metaContent(where, "property", "og:image"), label).toBe(
+          `${publicBaseUrl}/foto/E2E-D-A1/${firstPhoto}/og.jpg`,
+        );
+        console.info(`no JavaScript (${label}): metadata in head=${titleOf(headOf(html)) !== null}`);
+      } finally {
+        await noScript.close();
+      }
+    }
+  });
+
+  test("does not count a click from the manager's session (project-foundation 15.5)", async ({ page, context }) => {
+    await stubWhatsapp(context);
+    await signInAsManager(context);
+    await openRoom(page, "E2E-D-A1");
+    const answered = page.waitForResponse("**/api/whatsapp-clicks");
+    expect(await openChat(page, context)).toBe(A1_CHAT);
+    expect((await answered).status()).toBe(204);
+    // A visitor's click afterwards shows the route has done its work.
+    await context.clearCookies();
+    const visitor = page.waitForResponse("**/api/whatsapp-clicks");
+    await openChat(page, context);
+    await visitor;
+    await expect.poll(() => clicksOf("E2E-D-A1")).toBe(1);
+  });
+
+  test("shows the note instead of the button on a server without a number (R3.6)", async ({ page }) => {
+    await page.goto(`${serverUrl(BARE_SITE_SERVER.port)}/kamar/E2E-D-A1`);
+    const bar = page.getByTestId("whatsapp-bar");
+    await expect(bar.getByTestId("whatsapp-missing")).toHaveText(NUMBER_MISSING_TEXT);
+    await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+    await expect(page.getByText(EDITABLE_NOTE)).toHaveCount(0);
+    await expect(page.getByTestId("room-price")).toHaveText("Rp850.000 per bulan");
+  });
+
+  test("sticks to the bottom of the screen and covers nothing at the end (C12)", async ({ page }) => {
+    await openRoom(page, "E2E-D-A1");
+    const bar = page.getByTestId("whatsapp-bar");
+    const viewportHeight = page.viewportSize()?.height ?? 0;
+    // At the top of a long page the bar is already at the bottom of the screen.
+    const atTop = await bar.boundingBox();
+    expect(Math.abs((atTop?.y ?? 0) + (atTop?.height ?? 0) - viewportHeight)).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("link", { name: BUTTON_NAME })).toBeInViewport();
+
+    // At the end, the last card ends above the bar.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const last = page.locator("article > *").last();
+    await expect(last.getByTestId("site-address")).toBeVisible();
+    const lastBox = await last.boundingBox();
+    const barBox = await bar.boundingBox();
+    expect((lastBox?.y ?? 0) + (lastBox?.height ?? 0)).toBeLessThanOrEqual(barBox?.y ?? 0);
+    expect(await last.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.bottom - 2;
+      return element.contains(document.elementFromPoint(x, y));
+    })).toBe(true);
+    await expectFitsPhoneWidth(page);
   });
 });

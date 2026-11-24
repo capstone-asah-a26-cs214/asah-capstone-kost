@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { RoomDetailView } from "@/components/catalog/room-detail-view";
+import { RoomDetailPage } from "@/components/catalog/room-detail-view";
 import { getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
 import { buildRoomMetadata } from "@/lib/server/room-metadata";
@@ -73,7 +73,7 @@ async function RoomDetail({ params }: Props) {
     throw error;
   }
   if (!room) notFound();
-  return <RoomDetailView room={room} site={getSiteInfo()} />;
+  return <RoomDetailPage room={room} site={getSiteInfo()} />;
 }
 
 function RoomFailed({ code }: { code: string }) {

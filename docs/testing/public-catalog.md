@@ -599,6 +599,63 @@ Berkas: `web/lib/room-format.ts` (`formatWibShortDate`, `cardStatusDate`,
 `web/tests/room-card.test.ts`, `web/tests/room-format.test.ts`,
 `web/e2e/catalog.spec.ts`, `web/e2e/rooms-panel.spec.ts`.
 
+## Task 10 — Tombol WhatsApp di halaman detail (24 November 2026)
+
+Lingkungan sama dengan task 5. Kamar buatan `E2E-D-…` dari task 9, tanpa
+Rp600 ribu. Nomor WhatsApp nilai uji 620000000000; setiap request ke `wa.me`
+dijawab halaman kosong oleh test, jadi tidak ada yang keluar ke WhatsApp.
+Log nomor 239 sampai 251.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 10-1 | `npx tsc --noEmit`, `npm run lint`, `npm test` | Lulus | Kode keluar 0; 61 berkas, 1051 test lulus (log 239, 240). | Lulus |
+| 10-2 | `npm run build`, lalu `playwright test` untuk `room-detail`, `whatsapp-click`, `ml-down`, `room-page`, dan `sample-room` | Lulus | 42 test lulus (log 241). Test tanpa JavaScript mencatat `link visible=false`. | Lulus |
+| 10-3 | Pemeriksaan tanpa JavaScript dengan `nojs.shots.ts` (scratchpad) di `/kamar/{code}` dan `/` | Catatan | Di kedua halaman, browser tanpa JavaScript hanya menampilkan status memuat; fakta kamar, harga, dan tautan `wa.me` tidak terlihat (log 242, 243). Dilaporkan ke pemilik repo; diterima sebagai batas dan dicatat di design "Risks". | Temuan |
+| 10-4 | `playwright test e2e/room-detail.spec.ts` dengan test metadata tanpa JavaScript | Lulus | 18 test lulus (log 245). Crawler WhatsApp: tautan terlihat, metadata di `<head>`. Browser biasa tanpa JavaScript: tautan ada tetapi tidak terlihat, metadata ada di HTML awal (di body). | Lulus |
+| 10-5 | N-10a: `onClick` memanggil `event.preventDefault()` di `components/catalog/whatsapp-button.tsx`; `vitest run tests/catalog-static.test.ts`, build, dan test bilah WhatsApp | Gagal | Unit: "sends the beacon inside try and never prevents the link (R3.4, R3.5, CP4)" gagal (log 246). E2E: 3 test gagal, "opens a chat with the room message and records one click (R3.1 to R3.4, R3.10, CP5)", "still opens the chat when the click cannot be recorded (R3.5, CP4)", dan "does not count a click from the manager's session (project-foundation 15.5)"; 3 lulus (log 247). Berkas dikembalikan dari salinan, SHA-256 sama (`c1cf9b01…`). | Lulus |
+| 10-6 | N-10b: bilah `fixed inset-x-0` menggantikan `sticky` di `components/catalog/whatsapp-bar.tsx`; unit test dan build, lalu test "sticks…" | Gagal | Unit: "is sticky at the bottom, never fixed, so it covers no content at the end (C12)" gagal (log 248). E2E: "sticks to the bottom of the screen and covers nothing at the end (C12)" gagal, bawah kartu Lokasi 740 px sedangkan atas bilah 681,5 px (log 249). Berkas dikembalikan dari salinan, SHA-256 sama (`b701b1fd…`). | Lulus |
+| 10-7 | `npm run test:all` | Lulus | Unit: 61 berkas, 1051 test lulus. Emulator: 37 berkas, 636 test lulus (log 250). | Lulus |
+| 10-8 | `npm run test:e2e` | Lulus | 171 test lulus (log 251). | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 239 sampai 251.
+
+Bukti per kriteria (`web/e2e/room-detail.spec.ts`, 360 px, dan
+`web/tests/catalog-static.test.ts`):
+
+- R3.1, R3.2, CP5: `href` sama dengan `whatsappRoomUrl` untuk nomor uji;
+  pesan tepat "Halo, saya ingin bertanya tentang kamar E2E-D-A1 (Besar) di
+  Kost Umik Susi. Apakah kamar ini masih tersedia?"; satu tautan `wa.me` di
+  halaman; tab baru membuka URL itu.
+- R3.3: tidak ada pengiriman dari `kost-web`; tautan biasa.
+- R3.4, `project-foundation` 15.13: satu klik mengirim tepat satu `POST
+  /api/whatsapp-clicks` berisi `{"room_code":"E2E-D-A1"}`, dijawab 204, dan
+  hitungan hari ini menjadi 1.
+- R3.5, CP4, `project-foundation` 15.14: dengan beacon dibatalkan
+  `page.route` dan dengan `sendBeacon` yang melempar error, tab percakapan
+  tetap terbuka dengan URL yang sama, tanpa klik tercatat. JavaScript mati:
+  tautan ada di HTML awal (**lulus sebagian**, lihat 10-3 dan design "Risks").
+- R2.11 dan pratinjau tanpa JavaScript (permintaan pemilik repo): untuk
+  crawler WhatsApp tanpa JavaScript, `<head>` memuat judul "Kamar E2E-D-A1
+  (Besar) | Kost Umik Susi", deskripsi berawalan "Rp850.000 per bulan.", dan
+  `og:image` `PUBLIC_BASE_URL/foto/E2E-D-A1/{foto pertama}/og.jpg`; untuk
+  browser biasa tanpa JavaScript, ketiganya ada di HTML awal.
+- `project-foundation` 15.5: klik dari sesi pengelola dijawab 204 tanpa
+  dihitung; klik pengunjung sesudahnya dihitung 1.
+- R3.6: server tanpa nomor (port 3108) menampilkan "Kontak WhatsApp pengelola
+  belum tersedia." di bilah, tanpa tautan `wa.me` dan tanpa keterangan R3.10.
+- R3.10: "Pesan bisa diubah sebelum dikirim." tepat di bawah tombol, di bilah
+  yang sama (jarak < 16 px).
+- C12: tombol 48 sampai 52 px; di atas halaman, bilah menempel di bawah
+  layar; setelah digulir ke bawah, kartu Lokasi berakhir di atas bilah dan
+  titik bawahnya tidak tertutup; tanpa gulir mendatar.
+- R3.7: kartu katalog tetap tanpa tautan `wa.me` (`web/e2e/catalog.spec.ts`).
+
+Berkas: `web/components/catalog/whatsapp-button.tsx` dan `whatsapp-bar.tsx`
+(baru), `room-detail-view.tsx` (`RoomDetailPage`),
+`web/app/(public)/kamar/[code]/page.tsx`; test
+`web/tests/catalog-static.test.ts`, `web/e2e/room-detail.spec.ts`; design
+"Risks" (browser tanpa JavaScript).
+
 ## Tangkapan layar sesudah task 9 (24 November 2026)
 
 Skrip `catalog.shots.ts` di scratchpad sesi (di luar repo) dijalankan dengan

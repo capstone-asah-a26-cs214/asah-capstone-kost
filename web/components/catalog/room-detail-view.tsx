@@ -7,15 +7,16 @@ import { RoomGallery } from "./room-gallery";
 import { RoomStatus } from "./room-status";
 import { SimulatedLabels } from "./simulated-labels";
 import { SiteLocation } from "./site-location";
+import { WhatsappBar } from "./whatsapp-bar";
 
 // The room page /kamar/{code} (public-catalog R2.1 to R2.7, R5.1, R6.1,
 // R7.11), after docs/tampilan.md: "Semua kamar" at the top, the gallery
 // (C11), the simulation labels, the code and title, the price, the status
 // with its date or note, two boxes for house and AC, every facility, and the
-// location card. Every value comes from the public shape of the room, which
-// is read once per request (project-foundation 18.7), so the page shows what
-// the document holds (CP7). The share card and the WhatsApp bar follow in
-// tasks 10 and 11.
+// location card, then the sticky WhatsApp bar (R3, C12). Every value comes
+// from the public shape of the room, which is read once per request
+// (project-foundation 18.7), so the page shows what the document holds (CP7).
+// The share card follows in task 11.
 
 export const ALL_ROOMS_LABEL = "Semua kamar";
 // [turunan C21]
@@ -106,5 +107,16 @@ export function RoomDetailView({ room, site }: Props) {
 
       <SiteLocation site={site} />
     </article>
+  );
+}
+
+// The room page with its WhatsApp bar last in the page column, so the sticky
+// bar rests under the last card at the end of the page (C12).
+export function RoomDetailPage({ room, site }: Props) {
+  return (
+    <>
+      <RoomDetailView room={room} site={site} />
+      <WhatsappBar whatsappNumber={site.whatsappNumber} kostName={site.name} room={room} />
+    </>
   );
 }
