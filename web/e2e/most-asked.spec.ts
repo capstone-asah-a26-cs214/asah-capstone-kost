@@ -233,3 +233,102 @@ test.describe("fresh numbers, no clicks, and failure (popular-rooms task 5)", ()
     await expect(page.getByTestId("share-catalog")).toBeVisible();
   });
 });
+
+// The words the section must never use, compared without case (R2.2).
+const BANNED = ["sewa", "penyewa", "peminat", "diminati", "terlaris", "best seller", "favorit", "populer"];
+
+test.describe("the section's screen, words, and outside content (popular-rooms task 6)", () => {
+  for (const width of [360, 1280]) {
+    test(`fits ${width} px without sideways scrolling, with every row at least 44 px high (R7.1, R7.2)`, async ({
+      page,
+    }) => {
+      await seedRanked(Date.now());
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const all = await rows(page);
+      await expect(all).toHaveCount(3);
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scrollWidth, `page width at ${width} px`).toBeLessThanOrEqual(width);
+      const box = await section(page).boundingBox();
+      expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= width).toBe(true);
+      for (const row of await all.all()) {
+        expect((await row.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+      }
+    });
+  }
+
+  test("the reload link of the failure is at least 44 px high (R7.2)", async ({ page }) => {
+    firestoreDown ??= await startStandalone({
+      port: FIRESTORE_DOWN_SERVER.port,
+      publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
+      env: { FIRESTORE_EMULATOR_HOST: FIRESTORE_DOWN_SERVER.firestoreEmulatorHost },
+    });
+    await page.goto(`${serverUrl(FIRESTORE_DOWN_SERVER.port)}/`);
+    const reload = section(page).getByTestId("most-asked-failed").getByRole("link", { name: "Muat ulang" });
+    await expect(reload).toBeVisible();
+    expect((await reload.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  });
+
+  test("uses none of the banned words, in text or in aria-label and title, with rooms and without clicks (R2.1, R2.2)", async ({
+    page,
+  }) => {
+    const wordsOfSection = async () =>
+      section(page).evaluate((element) => {
+        const attributes = Array.from(element.querySelectorAll("[aria-label], [title]")).flatMap((node) => [
+          node.getAttribute("aria-label") ?? "",
+          node.getAttribute("title") ?? "",
+        ]);
+        return [
+          element.textContent ?? "",
+          element.getAttribute("aria-label") ?? "",
+          element.getAttribute("title") ?? "",
+          ...attributes,
+        ]
+          .join(" ")
+          .toLowerCase();
+      });
+
+    await seedRanked(Date.now());
+    await page.goto("/");
+    await expect(await rows(page)).toHaveCount(3);
+    const ranked = await wordsOfSection();
+    expect(BANNED.filter((word) => ranked.includes(word))).toEqual([]);
+
+    await clearFirestore();
+    await page.reload();
+    await expect(section(page).getByTestId("most-asked-empty")).toBeVisible();
+    const empty = await wordsOfSection();
+    expect(BANNED.filter((word) => empty.includes(word))).toEqual([]);
+  });
+
+  test("shows only room facts and click counts: no visitor, time of a click, or manager data (R6.1)", async ({
+    page,
+  }) => {
+    await seedRanked(Date.now());
+    await page.goto("/");
+    await expect(await rows(page)).toHaveCount(3);
+    const text = (await section(page).textContent()) ?? "";
+    expect(text).not.toMatch(/@|\b\d{1,2}[.:]\d{2}\b|pukul|pengelola/i);
+  });
+
+  test("loads nothing from another host (R7.5)", async ({ page, baseURL }) => {
+    await seedRanked(Date.now());
+    const origin = new URL(baseURL as string).origin;
+    const foreign: string[] = [];
+    page.on("request", (request) => {
+      const url = request.url();
+      if (!url.startsWith("data:") && new URL(url).origin !== origin) foreign.push(url);
+    });
+    await page.goto("/");
+    await expect(await rows(page)).toHaveCount(3);
+    await page.waitForLoadState("networkidle");
+    const outside = await section(page).evaluate((element, own) => {
+      const sources = Array.from(element.querySelectorAll("[src], [href]"), (node) =>
+        node.getAttribute("src") ?? node.getAttribute("href") ?? "",
+      );
+      return sources.filter((source) => new URL(source, own).origin !== own);
+    }, origin);
+    expect(outside).toEqual([]);
+    expect(foreign).toEqual([]);
+  });
+});

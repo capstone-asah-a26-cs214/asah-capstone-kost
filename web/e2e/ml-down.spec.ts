@@ -137,6 +137,11 @@ async function checkPublicScreens(page: Page, context: BrowserContext): Promise<
   await expect(card).toBeVisible();
   await expect(card.getByTestId("card-price")).toHaveText("Rp750.000 per bulan");
   await expect(page.locator("#tanya-pengelola").getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
+  // "Paling banyak ditanyakan" reads only Firestore (popular-rooms R7.6):
+  // its title shows, and it never shows its failure message.
+  const mostAsked = page.getByTestId("most-asked");
+  await expect(mostAsked.getByRole("heading", { name: "Paling banyak ditanyakan" })).toBeVisible();
+  await expect(mostAsked.getByTestId("most-asked-failed")).toHaveCount(0);
 
   await card.click();
   await expect(page).toHaveURL(new RegExp(`/kamar/${CODE}$`));

@@ -172,3 +172,34 @@ Yang dibuktikan:
   (R4.2, R4.3).
 
 Crash 0xC0000409 tidak muncul di log 347 sampai 352.
+
+## Task 6 — E2E tampilan dan ketahanan (24 November 2026)
+
+`web/e2e/most-asked.spec.ts` mendapat enam test di blok "the section's
+screen, words, and outside content (popular-rooms task 6)".
+`web/e2e/ml-down.spec.ts` kini memeriksa bahwa judul bagian ini tampil di `/`
+dan pesan gagalnya tidak tampil, saat `kost-ml` hidup dan mati.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 6-1 | Build, `e2e/most-asked.spec.ts` dan `e2e/ml-down.spec.ts` (log 354) | Lulus | 17 test lulus. | Lulus |
+| 6-2 | Percobaan negatif: `title="Kamar favorit"` sementara di elemen `<section>` bagian ini (log 355) | Test kata terlarang gagal | **Tidak gagal**: pemeriksa kata di browser membaca `aria-label` elemen bagian itu sendiri dan `aria-label` serta `title` turunannya, tetapi tidak `title` elemen itu sendiri. Test diperbaiki dengan membaca juga `title` elemen bagian. | Celah ditemukan |
+| 6-3 | Percobaan negatif diulang dengan test yang diperbaiki, terhadap build log 355 yang masih berisi mutasi (log 356) | Test kata terlarang gagal | Gagal di baris 295: "favorit" ditemukan. Berkas dikembalikan; SHA-256 `ee5eeea4…` sama. | Lulus |
+| 6-4 | `npm run test:all` (log 357) | Lulus | Unit: 64 berkas, 1099 test. Emulator: 38 berkas, 640 test. | Lulus |
+| 6-5 | `npm run test:e2e` (log 358) | Lulus | Build lulus; 211 test lulus. | Lulus |
+
+Yang dibuktikan:
+
+- 360 px dan 1280 px tanpa gulir mendatar, bagian ini di dalam lebar
+  layar, dan setiap baris tautan setinggi minimal 44 px; tautan "Muat
+  ulang" di keadaan gagal juga minimal 44 px (R7.1, R7.2);
+- teks bagian, `aria-label`, dan `title` tanpa kata terlarang R2.2, untuk
+  keadaan berisi dan kosong (R2.1, R2.2);
+- teks bagian tanpa `@`, jam, "pukul", atau "pengelola": hanya fakta kamar
+  dan jumlah klik (R6.1);
+- tidak ada request ke host lain dan tidak ada `src` atau `href` bagian ini
+  ke host lain (R7.5);
+- `kost-ml` hidup lalu mati: judul bagian tampil di `/`, tanpa pesan gagal
+  dan tanpa panggilan ke `kost-ml` (R7.6).
+
+Crash 0xC0000409 tidak muncul di log 353 sampai 358.

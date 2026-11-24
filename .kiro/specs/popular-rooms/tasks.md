@@ -102,7 +102,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
   - Menunggu: task 4.
   - _Requirements: R3.1, R3.2, R4.2, R4.3, R5.1, R5.4_
 
-- [ ] **6. E2E tampilan dan ketahanan** **[mandiri]**
+- [x] **6. E2E tampilan dan ketahanan** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/popular-rooms.md`, bagian "Task 6". Percobaan negatif menemukan celah: `title` elemen bagian itu sendiri belum diperiksa; test diperbaiki di task ini.
   - `web/e2e/most-asked.spec.ts` dan `web/e2e/ml-down.spec.ts`.
   - Bukti:
     - 360 px dan 1280 px tanpa gulir mendatar; setiap baris tautan minimal 44 px;
