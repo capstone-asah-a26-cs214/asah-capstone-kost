@@ -215,6 +215,19 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 - Kamar tidak aktif di bagian terpisah "Tidak aktif", berlatar `inactive-bg` (`room-management` R1.1; **[turunan K18]**).
 - Form tambah dan ubah kamar memakai gaya form halaman masuk **[turunan K19]**.
 
+### Dashboard `/pengelola` (`room-dashboard`)
+
+Rincian di design `room-dashboard` **[turunan D3, D4]**, menunggu persetujuan pemilik repo. Tanpa pasangan warna baru.
+
+- Kepala gelap yang sama dengan panel (A13).
+- Judul "Ringkasan kamar".
+- Kartu total putih: angka 28 px berat 800 dengan "kamar aktif", dan keterangan kecil "Termasuk draf. Kamar tidak aktif tidak dihitung."
+- Tiga kotak jumlah dan baris draf yang sama persis dengan `/pengelola/kamar` (komponen yang sama, K16), sehingga angkanya sama dengan daftar kamar dan katalog.
+- Baris "{n} kamar tidak aktif, tidak dihitung." dan "Termasuk {n} kamar simulasi.", masing-masing hanya bila nilainya lebih dari 0.
+- Dua waktu WIB: "Status terakhir diperbarui" dan "Angka dihitung".
+- Dua tautan bergaris `control-line` setinggi minimal 44 px: "Kelola kamar" dan "Lihat katalog".
+- Tanpa kamar aktif: angka 0 tetap tampil, dengan "Belum ada kamar aktif." dan tombol utama "Tambah kamar".
+
 ## Keputusan pemilik repo (23 November 2026)
 
 Jawaban atas pertanyaan rencana arahan ini:
