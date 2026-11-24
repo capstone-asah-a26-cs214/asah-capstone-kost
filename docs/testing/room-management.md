@@ -563,8 +563,8 @@ Singkatan: P = `web/e2e/rooms-panel.spec.ts`, F = `web/e2e/rooms-photos.spec.ts`
 | R4.8 | lulus | P › "keeps the sources of a simulated room when its status changes (R4.8)"; P › "labels a simulated room at the top …"; E `room-actions.test.ts` › "keeps both sources of a simulated room (R4.8)" |
 | R5.1 | lulus | P › "refuses to verify a room without a price, then verifies it and puts it back to draft (R5.1 to R5.6)" |
 | R5.2 | lulus | P › test yang sama |
-| R5.3 | lulus sebagian (daftar katalog `/` diuji di `public-catalog`) | P › test yang sama (`/kamar/{code}` menjawab 200) |
-| R5.4 | lulus sebagian (daftar katalog `/` diuji di `public-catalog`) | P › test yang sama (`/kamar/{code}` tidak ditemukan) |
+| R5.3 | lulus | P › test yang sama (`/kamar/{code}` menjawab 200); kartu di katalog `/` setelah ditandai terverifikasi lewat layar: `web/e2e/main-flow.spec.ts` (langkah 4 dan 5; `public-catalog` task 13) |
+| R5.4 | lulus | P › test yang sama (`/kamar/{code}` tidak ditemukan); kamar hilang dari katalog `/` setelah dikembalikan ke draf lewat layar: `web/e2e/main-flow.spec.ts` (langkah 8; `public-catalog` task 13) |
 | R5.5 | lulus | P › test yang sama |
 | R5.6 | lulus | P › test yang sama |
 | R5.7 | lulus | P › "labels a simulated room at the top …" |
@@ -603,7 +603,7 @@ Singkatan: P = `web/e2e/rooms-panel.spec.ts`, F = `web/e2e/rooms-photos.spec.ts`
 | R10.1 | lulus | Test P dan F berjalan di 360 px, dan setiap layar diperiksa dengan `expectPhoneReady` di `web/e2e/panel-helpers.ts` (tanpa gulir mendatar, target sentuh paling kecil 44 px). |
 | R10.2 | lulus | Memuat, berhasil, dan gagal: R1.6, R1.7, R2.9, R2.10, R3.4, R4.6, R7.4, R7.5, R8.9 di atas. |
 | R10.3 | lulus | P › "adds and changes a room while kost-ml answers and while it is down, and never calls it (R10.3)" |
-| R10.4 | lulus sebagian (test alur utama lengkap ditulis di `public-catalog` task 13) | Bagian spec ini: tambah kamar, ubah status, verifikasi, dan unggah foto di P dan F. |
+| R10.4 | lulus | Bagian spec ini: tambah kamar, ubah status, verifikasi, dan unggah foto di P dan F. Alur utama lengkap: `web/e2e/main-flow.spec.ts` › "main flow at 360 px: sign in, add and publish a room, see it in the catalogue, change it, sign out (project-foundation 21.8)" (`public-catalog` task 13, 24 November 2026) |
 | R10.5 | lulus | Kode kamar test `E2E-RM-…` dan kamar simulasi berlabel; P › "starts with every field empty, no source field, and no price example …" (tanpa "600"). |
 | R11.1 | lulus | `web/tests/facilities.test.ts` › "the standard facility list [asumsi] (R11.1)"; P › "saves a draft room, …" |
 | R11.2 | lulus | P › "starts with every field empty, …" |

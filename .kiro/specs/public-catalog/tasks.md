@@ -184,7 +184,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Menunggu: task 1 sampai 11, termasuk 4a.
   - _Requirements: R6.3, R6.4, R7.1 sampai R7.5, R7.9; R3.8, R4.8, dan R5.7 (hanya dicatat, **[nyata]**)_
 
-- [ ] **13. Test alur utama `project-foundation` 21.8**
+- [x] **13. Test alur utama `project-foundation` 21.8**
+  - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 13". Test berjalan hanya lewat layar, dengan foto uji yang dibuat saat test berjalan; tidak ada kode aplikasi yang berubah.
   - `web/e2e/main-flow.spec.ts` di 360 px terhadap hasil build dan emulator, dengan sembilan langkah di design: masuk, tambah kamar berlabel uji, unggah foto uji, tandai terverifikasi dan tersedia, kartu di kelompok tersedia, detail dengan nilai sama dan `href` WhatsApp berisi kode dan tipe serta QR Code, ubah ke terisi lalu katalog menampilkan "Terisi", kembalikan ke draf lalu kamar hilang dan detail tidak ditemukan, lalu keluar.
   - `docs/testing/project-foundation-bukti.md`: baris 21.8 menunjuk test ini; catatan uji ketiga spec diperbarui.
   - Bukti: `npm run test:all` dan `npm run test:e2e` lulus, dengan log.

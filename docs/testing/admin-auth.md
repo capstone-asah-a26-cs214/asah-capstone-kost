@@ -292,7 +292,7 @@ belum diuji. "SI" = `web/e2e/sign-in.spec.ts`, "SO" =
 | R5.4 | belum diuji | **[nyata]**, spec `gcp-deployment` |
 | R6.1 | lulus | Pemeriksaan lebar 360 px di SI dan SO (halaman masuk, form lupa kata sandi, kepala panel, halaman gagal) |
 | R6.2 | lulus | Status memuat, berhasil, dan gagal di SI (masuk, lupa kata sandi) dan SO (keluar) |
-| R6.3 | lulus sebagian (bagian masuk dan keluar terbukti; test alur utama lengkap di `public-catalog` task 13) | SI; SO |
+| R6.3 | lulus | SI; SO; alur utama lengkap 360 px dari masuk lewat form sampai keluar: `web/e2e/main-flow.spec.ts` › "main flow at 360 px: sign in, add and publish a room, see it in the catalogue, change it, sign out (project-foundation 21.8)" (`public-catalog` task 13, 24 November 2026) |
 | R6.4 | lulus | `web/e2e/sign-in-helpers.ts` `accountWithPassword`: email `@example.test` dan kata sandi acak per run |
 
 ### Mencoba halaman masuk di browser PC terhadap emulator

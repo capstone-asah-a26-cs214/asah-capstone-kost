@@ -3259,6 +3259,10 @@ untuk `3221226505`, `0xC0000409`, `-1073740791`, dan `exited unexpectedly`.
 | 24 November 2026 | `tsc`, `playwright test` per berkas, dan percobaan negatif (`public-catalog` task 12) | sesuai harapan | tidak | 261–267 |
 | 24 November 2026, 18.21 | `test:all` (`public-catalog` task 12) | lulus, 1052 dan 636 | tidak | 268 |
 | 24 November 2026, 18.25 | `test:e2e` (`public-catalog` task 12) | lulus, 185 | tidak | 269 |
+| 24 November 2026 | `npm test` sesudah dokumen (`public-catalog` task 12) | lulus | tidak | 270 |
+| 24 November 2026 | `tsc`, lint, `playwright test` alur utama, dan percobaan negatif (`public-catalog` task 13) | sesuai harapan | tidak | 271–273 |
+| 24 November 2026, 18.33 | `test:all` (`public-catalog` task 13) | lulus, 1052 dan 636 | tidak | 274 |
+| 24 November 2026, 18.37 | `test:e2e` (`public-catalog` task 13) | lulus, 186 | tidak | 275 |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 

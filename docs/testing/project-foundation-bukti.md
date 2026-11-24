@@ -385,7 +385,7 @@ Nomor baris di tabel task 23 langkah d2 memakai urutan lama: baris "20.2" di san
 | 21.5 | lulus | `web/e2e/room-page.spec.ts` › "shows the room, its price, and its photo without sideways scrolling"; `web/e2e/room-page.spec.ts` › "an unknown path gets the same page with status 404" |
 | 21.6 | lulus | `docs/testing/project-foundation.md` › bagian "Task 58 — `README.md` dan nilai lokal di `.env.example` (22 November 2026)" |
 | 21.7 | lulus | Berkas ini; `web/tests/evidence-map.test.ts` › "maps every criterion exactly once" |
-| 21.8 | dikerjakan spec lain (`admin-auth`, `room-management`, `public-catalog`) | Alur utama dari masuk sampai katalog. Bagian `admin-auth` dan `room-management` (tambah kamar, status, verifikasi, unggah foto) sudah ada; test lengkapnya menunggu `public-catalog` task 13 |
+| 21.8 | dikerjakan spec lain (`admin-auth`, `room-management`, `public-catalog`) | Alur utama dari masuk sampai katalog, selesai di `public-catalog` task 13: `web/e2e/main-flow.spec.ts` › "main flow at 360 px: sign in, add and publish a room, see it in the catalogue, change it, sign out (project-foundation 21.8)" (360 px, build standalone dan emulator: masuk lewat form, tambah kamar, unggah foto, verifikasi, tersedia, kartu dan detail, terisi, draf, keluar) |
 | 21.9 | lulus | `web/tests/deadline-scale.test.ts` › "ignores the scale when NODE_ENV is %s"; `web/tests/deadline-scale.test.ts` › "ignores the scale without an emulator host variable"; `web/tests/emulator/rooms-unreachable.test.ts` › "times out a plain read at the read deadline, while the emulator still answers"; `web/tests/firestore-call.test.ts` › "are 10 seconds for reads and 15 seconds for writes" |
 
 ## Requirement 22 — Uji nyata setelah kerangka

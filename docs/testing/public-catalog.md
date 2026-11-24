@@ -805,7 +805,57 @@ bagian catatan uji di berkas ini.
 | 7.9 | lulus | `catalog.spec.ts` › "the public screens at 360 px and 1280 px (public-catalog task 12)" (setiap tautan dan tombol minimal 44 px di ketiga halaman) dan "main buttons are 48 to 52 px high (R7.9)" |
 | 7.10 | lulus | `web/e2e/fonts.spec.ts` |
 | 7.11 | lulus | `web/tests/status-pill.test.ts`; `catalog.spec.ts` (forced colours) |
-| 8.1, 8.2 | lulus sebagian (test alur utama di task 13) | Bagian katalog dan detail di atas |
+| 8.1, 8.2 | lulus | `web/e2e/main-flow.spec.ts` › "main flow at 360 px: sign in, add and publish a room, see it in the catalogue, change it, sign out (project-foundation 21.8)" (task 13) |
+
+## Task 13 — Test alur utama `project-foundation` 21.8 (24 November 2026)
+
+Lingkungan sama dengan task 5. Kamar buatan `E2E-ALUR` (Standar, 825.000),
+akun pengelola buatan `@example.test` dengan kata sandi acak per run, dan
+foto uji 1200 × 900 yang dibuat `sharp` saat test berjalan. Tidak ada kode
+aplikasi yang berubah. Log nomor 271 sampai 275.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 13-1 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0 (log 271). | Lulus |
+| 13-2 | `playwright test e2e/main-flow.spec.ts` (build task 12, kode aplikasi sama) | Lulus | 1 test lulus, 15,5 detik (log 272). | Lulus |
+| 13-3 | N-13a: langkah 7 mengharapkan kartu "Tersedia" sesudah status diubah ke terisi | Gagal di langkah 7 | Gagal di baris 137: `data-status` diharapkan "available", diterima "occupied" (log 273). Berkas dikembalikan dari salinan, SHA-256 sama (`722acedc…`). | Lulus |
+| 13-4 | `npm run test:all` | Lulus | Unit: 61 berkas, 1052 test lulus. Emulator: 37 berkas, 636 test lulus (log 274). | Lulus |
+| 13-5 | `npm run test:e2e` | Lulus | 186 test lulus (log 275). | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 270 sampai 275.
+
+Langkah `web/e2e/main-flow.spec.ts` (360 px, hanya lewat layar kecuali
+pembacaan dokumen untuk pembanding):
+
+1. Masuk lewat form `/pengelola/masuk`; cookie sesi terpasang.
+2. "Tambah kamar" dari `/pengelola/kamar`: kode, tipe, harga "825.000",
+   rumah depan, ada AC, Kasur dan Meja belajar. Tersimpan sebagai draf, dan
+   `/kamar/E2E-ALUR` masih 404 untuk crawler.
+3. Unggah satu foto uji: "Foto tersimpan.".
+4. "Tandai terverifikasi", lalu status "Tersedia".
+5. Katalog `/`: kartu `available` dengan pil "Tersedia", "Rp825.000 per
+   bulan", "Rumah depan · AC · Diperbarui {tanggal pendek}", fasilitas, dan
+   `thumb.webp` foto itu yang termuat; tanpa gulir mendatar.
+6. Klik kartu: heading "Kamar E2E-ALUR Standar", harga, Letak dan Pendingin,
+   fasilitas, tanggal lengkap, satu foto galeri dengan id yang tersimpan,
+   `href` WhatsApp sama dengan `whatsappRoomUrl` (kode, tipe, template), QR
+   Code dan tautan `PUBLIC_BASE_URL/kamar/E2E-ALUR`.
+7. Status "Terisi" di panel; katalog menampilkan kartu `occupied` "Terisi"
+   tanpa "Tersedia" (R8.2).
+8. "Kembalikan ke draf": katalog menampilkan "Belum ada kamar yang bisa
+   ditampilkan.", dan `/kamar/E2E-ALUR` menjadi halaman tidak ditemukan
+   (R8.2).
+9. "Keluar": kembali ke `/pengelola/masuk` tanpa cookie sesi;
+   `/pengelola/kamar` diarahkan ke halaman masuk tanpa baris kamar.
+
+Catatan uji spec lain yang diperbarui: `docs/testing/admin-auth.md` R6.3 dan
+`docs/testing/room-management.md` R10.4, R5.3, R5.4 menjadi lulus;
+`docs/testing/project-foundation-bukti.md` baris 21.8 menunjuk test ini.
+Di `room-management`, R3.5, R6.2, dan R8.6 tetap lulus sebagian: alur ini
+tidak menyimpan perubahan data lewat form ubah, tidak menonaktifkan kamar,
+dan tidak mengubah sampul, jadi bagian katalog dari ketiganya belum diuji
+lewat layar (katalog tidak menampilkan kamar tidak aktif sudah diuji dengan
+data yang ditulis langsung, `web/e2e/catalog.spec.ts`).
 
 ## Tangkapan layar sesudah task 9 (24 November 2026)
 
