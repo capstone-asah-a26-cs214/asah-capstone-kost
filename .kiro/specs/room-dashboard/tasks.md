@@ -64,7 +64,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
     - tanpa emoji (`no-emoji.test.ts`); `design-tokens.test.ts` lulus tanpa pasangan warna baru.
   - _Requirements: R1.1, R1.2, R1.3, R1.4, R1.7, R1.9, R1.10, R2.1, R2.2, R2.3, R3.5, R4.5, R5.2, R6.3_
 
-- [ ] **4. Halaman `/pengelola` dan judul lama di test e2e (D5)** **[mandiri]**
+- [x] **4. Halaman `/pengelola` dan judul lama di test e2e (D5)** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/room-dashboard.md`, bagian "Task 4". `new Date()` terbukti sesuai design. Percobaan negatif N2b ditambahkan untuk pemeriksaan HTML halaman gagal; `sign-out.spec.ts` baris 113 memeriksa halaman yang sama dengan baris 109 dan tidak bisa dibuat gagal sendiri.
   - `web/app/pengelola/(panel)/page.tsx`: `AdminGate` di dalam Suspense tetap; `DashboardLoading` "Memuat ringkasan kamar…"; `DashboardSection` dengan `listAdminRooms`, `summarizeDashboard(rooms, new Date())`, dan `DashboardView`; `SERVICE_UNAVAILABLE` menampilkan `LoadFailed` "Ringkasan kamar belum bisa dimuat" dengan tautan "Muat ulang" ke `/pengelola` (D1).
   - **[belum terverifikasi]** `new Date()` sesudah `connection()` di `AdminGate` dengan Cache Components. Bila build atau render gagal karenanya, berhenti dan laporkan.
   - Di commit yang sama (D5):

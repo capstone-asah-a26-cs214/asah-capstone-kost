@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -19,6 +21,8 @@ import {
 import { COUNTS_CAPTION, draftCountText } from "@/components/rooms/room-list";
 import { formatWibDateTime } from "@/lib/room-format";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
+import { webRoot } from "./helpers/repo-files";
+import { stripComments } from "./helpers/source-text";
 
 // room-dashboard task 3 (D3, D4): the dashboard view rendered on its own, for
 // every state of the summary. The page around it is tested in Playwright.
@@ -124,6 +128,23 @@ describe("DashboardView, lines and times that are not there (R1.7, R1.9, R2.3)",
     const html = render(summary({ lastStatusUpdatedAt: null }));
     expect(byTestId(html, "status-updated-at")).toEqual([NO_STATUS_TIME_TEXT]);
     expect(html.match(/<time /g)).toHaveLength(1);
+  });
+});
+
+// room-dashboard task 4 (R3.1, R3.2): the page reads the rooms once per
+// request through the functions of /pengelola/kamar, with no cache and no
+// summary store of its own.
+describe("the dashboard page /pengelola (R3.1, R3.2)", () => {
+  const page = stripComments(readFileSync(path.join(webRoot, "app", "pengelola", "(panel)", "page.tsx"), "utf8"));
+
+  it("reads listAdminRooms once and summarizes it with summarizeDashboard", () => {
+    expect(page.match(/listAdminRooms\(\)/g)).toHaveLength(1);
+    expect(page.match(/summarizeDashboard\(/g)).toHaveLength(1);
+    expect(page).not.toMatch(/getRoomSummary|listPublicRooms|collection\(/);
+  });
+
+  it("caches nothing", () => {
+    expect(page).not.toMatch(/use cache|unstable_cache|cacheLife|cacheTag|revalidate\s*=/);
   });
 });
 

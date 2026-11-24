@@ -6,8 +6,13 @@ import { AUTH_DOWN_SERVER, serverUrl } from "./env";
 // the built server, on a 360 px phone screen. The sign-in page itself is
 // tested in e2e/sign-in.spec.ts (spec admin-auth); here only arriving at
 // /pengelola/masuk counts.
+//
+// Since room-dashboard (D5), /pengelola is the dashboard with the heading
+// "Ringkasan kamar". The checks that the page is not shown keep the heading
+// without exact matching, so "Ringkasan kamar belum bisa dimuat" counts too;
+// each was proven able to fail (room-dashboard task 4, N1 to N3).
 
-const PANEL_TITLE = "Panel pengelola";
+const PANEL_TITLE = "Ringkasan kamar";
 const FAILURE_TITLE = "Sesi belum bisa diperiksa";
 const SIGN_IN_URL = /\/pengelola\/masuk$/;
 
@@ -62,14 +67,14 @@ test.describe("the panel page with a valid session", () => {
     const response = await page.goto("/pengelola");
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/pengelola$/);
-    await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+    await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: FAILURE_TITLE })).toHaveCount(0);
     expect(cacheControl(response)).toContain("no-store");
     expect(await pageWidth(page)).toBeLessThanOrEqual(360);
 
     // The loading view is in the HTML sent before the session check (17.5).
     const html = await request.get("/pengelola", { headers: { cookie: `__session=${account.sessionCookie}` } });
-    expect(await html.text()).toContain("Memuat panel…");
+    expect(await html.text()).toContain("Memuat ringkasan kamar…");
   });
 });
 

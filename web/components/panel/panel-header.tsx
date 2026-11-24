@@ -3,8 +3,9 @@ import { KOST_NAME } from "@/lib/server/site";
 import { SignOutButton } from "./sign-out-button";
 
 // The header of every panel page (spec admin-auth R4.1, design A3): the
-// panel's name ("Pengelola Kost Umik Susi", which differs from the page
-// heading "Panel pengelola" that the spec 1 tests look for), a link to the
+// panel's name ("Pengelola Kost Umik Susi", which differs from the heading
+// "Ringkasan kamar" of the dashboard /pengelola that the e2e tests look
+// for; room-dashboard D5), a link to the
 // room list of spec room-management, and the
 // "Keluar" button. It holds no manager or room data, so it is rendered by
 // the layout before AdminGate checks the session, and it also shows on the

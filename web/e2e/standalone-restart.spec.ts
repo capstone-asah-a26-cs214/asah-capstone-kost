@@ -45,7 +45,7 @@ const PUBLIC = "E2E-ULANG-PUB";
 const PORT = RESTART_SERVER.port;
 const ORIGIN = serverUrl(PORT);
 const BOUNDARY = "batas-uji-ulang";
-const PANEL_TITLE = "Panel pengelola";
+const PANEL_TITLE = "Ringkasan kamar";
 // The sizes of design.md, "Unggah foto" (THUMB_MAX_WIDTH, LARGE_MAX_WIDTH,
 // OG_WIDTH and OG_HEIGHT in lib/server/photos.ts, which is server-only).
 const THUMB_MAX_WIDTH = 480;
@@ -167,7 +167,7 @@ test("the standalone build keeps sessions and data across a real restart (20.6, 
   await setSessionCookie(context, sessionCookie);
   const page = await context.newPage();
   await page.goto(`${ORIGIN}/pengelola`);
-  await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+  await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
 
   // The real stop.
   await server.stop();
@@ -183,7 +183,7 @@ test("the standalone build keeps sessions and data across a real restart (20.6, 
 
   // 20.6: the same cookie is still accepted, and nothing was lost.
   await page.goto(`${ORIGIN}/pengelola`);
-  await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+  await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
   const servedAfter = await rawRequest(PORT, "GET", photoPath, sessionHeader);
   expect(servedAfter.status).toBe(200);
   expect(sha256(servedAfter.body)).toBe(sha256(servedBefore.body));
@@ -200,7 +200,7 @@ test("the standalone build keeps sessions and data across a real restart (20.6, 
   expect((await rawRequest(PORT, "GET", "/")).status).toBe(200);
   expect((await rawRequest(PORT, "GET", `/kamar/${PUBLIC}`)).status).toBe(200);
   await page.goto(`${ORIGIN}/pengelola`);
-  await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+  await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
 
   // A request without the cookie gets no photo: what is checked above is the
   // session, not a page that answers everyone.

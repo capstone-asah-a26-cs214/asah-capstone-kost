@@ -77,3 +77,67 @@ tautan, `/pengelola/kamar` dan `/`, tanpa gambar, QR Code, "Bagikan",
 kamar aktif.", dan tautan "Tambah kamar" ke `/pengelola/kamar/baru`, dengan
 baris tidak aktif tetap tampil. Crash 0xC0000409 tidak muncul di log 292
 sampai 297.
+
+## Task 4 — Halaman `/pengelola` dan judul lama di test e2e (24 November 2026)
+
+`web/app/pengelola/(panel)/page.tsx` menggantikan halaman minimal task 32:
+`AdminGate` tetap di dalam Suspense; teks memuat "Memuat ringkasan kamar…"
+dengan `role="status"`; `DashboardSection` memanggil `listAdminRooms()`
+sekali, lalu `summarizeDashboard(rooms, new Date())` dan `DashboardView`;
+`SERVICE_UNAVAILABLE` menampilkan `LoadFailed` "Ringkasan kamar belum bisa
+dimuat" dengan tautan "Muat ulang" ke `/pengelola` (D1). Test statis di
+`web/tests/dashboard-view.test.ts` memastikan halaman membaca
+`listAdminRooms()` dan `summarizeDashboard` tepat sekali, tanpa
+`getRoomSummary`, `listPublicRooms`, atau cache (R3.1, R3.2).
+
+**[belum terverifikasi] `new Date()` di halaman: terbukti sesuai design.**
+`npm run build` lulus dengan `/pengelola` sebagai Partial Prerender (◐),
+tanpa galat waktu saat prerender, dan dashboard tampil di test e2e dengan
+sesi (log 300). `AdminGate` sudah menjalankan `await connection()` sebelum
+`DashboardSection` dirender.
+
+D5, di commit yang sama:
+
+- Penggantian mekanis satu baris per tempat, lewat `sed`, dengan `git diff`
+  diperiksa sebelum commit (`CLAUDE.md` bagian 2):
+  - `const PANEL_TITLE = "Panel pengelola";` menjadi `"Ringkasan kamar"` di
+    `e2e/ml-down.spec.ts`, `panel-page.spec.ts`, `sign-in.spec.ts`,
+    `sign-out.spec.ts`, dan `standalone-restart.spec.ts`;
+  - setiap `getByRole("heading", { name: PANEL_TITLE })).toBeVisible()`
+    diberi `exact: true` (10 tempat), karena judul gagal D1 memuat
+    "Ringkasan kamar";
+  - `toContain("Memuat panel…")` menjadi `toContain("Memuat ringkasan
+    kamar…")` di `panel-page.spec.ts`.
+- Pemeriksaan negatif (`toHaveCount(0)`, `not.toContain`) tetap tanpa
+  `exact`. Komentar `panel-header.tsx`, `ml-down.spec.ts`, dan
+  `panel-page.spec.ts` diperbarui dengan Edit. Nama test tidak berubah.
+- `grep "Panel pengelola\|Memuat panel"` di `app`, `components`, `e2e`,
+  `lib`, dan `tests` kosong.
+
+Percobaan negatif. Setiap berkas disalin ke scratchpad, diubah satu baris,
+dibangun ulang dan diuji dengan `run-e2e-file.ps1 -Build`, lalu dikembalikan
+dari salinan dengan SHA-256 sama. Nomor baris di bawah nomor sesudah
+komentar baru di `panel-page.spec.ts` (bergeser 5 dari nomor di design).
+
+| No | Perubahan sementara | Berkas yang diuji | Yang gagal (baris di log) | SHA-256 sesudah kembali | Status |
+| --- | --- | --- | --- | --- | --- |
+| N1 (log 301) | `app/pengelola/masuk/page.tsx` merender `<h2>Ringkasan kamar</h2>` | `panel-page`, `sign-out` | 5 test, semuanya di baris judul: `panel-page` 29, 40, 59; `sign-out` 109 dan 162 | `a03ad3ba…` sama | Lulus |
+| N2 (log 302) | `SessionUnavailable` di `admin-gate.tsx` merender `<h2>Ringkasan kamar</h2>` | `panel-page`, `sign-out` | `panel-page` 98 (halaman) | `58a98ec5…` sama | Lulus |
+| N2b (log 303) | `SessionUnavailable` merender `<p>Ringkasan kamar</p>`, bukan heading | `panel-page` | `panel-page` 125 (HTML) | `58a98ec5…` sama | Lulus |
+| N3 (log 304) | Teks memuat `/pengelola` menjadi "Memuat Ringkasan kamar…" | `panel-page`, `standalone-restart` | `panel-page` 47 (HTML cookie palsu); `standalone-restart` 239, dengan `panelHeading` di tiga berkas `route-cache` `/pengelola`. Ikut gagal, sesuai harapan: `panel-page` 77 (teks memuat) dan 125 (kerangka ikut di HTML halaman gagal) | `2228b411…` sama | Lulus |
+
+N2b ditambahkan karena di N2 test berhenti di baris 98, sehingga pemeriksaan
+HTML baris 125 belum terbukti. `sign-out.spec.ts` baris 113 memeriksa
+halaman yang sama dengan baris 109 (halaman masuk sesudah `goto
+/pengelola`), dan di N1 test berhenti di baris 109. Baris 113 tidak bisa
+dibuat gagal sendiri tanpa mengubah test, karena kedua baris memeriksa
+halaman yang sama; dicatat apa adanya.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 4-1 | `npx vitest run tests/dashboard-view.test.ts tests/panel-pages-guard.test.ts`, `tsc`, lint (log 299) | Lulus | 18 test lulus; `tsc` dan lint tanpa temuan. | Lulus |
+| 4-2 | Build dan lima berkas e2e berjudul baru (log 300) | Lulus | Build lulus; 39 test lulus. | Lulus |
+| 4-3 | `npm run test:all` (log 305) | Lulus | Unit: 63 berkas, 1079 test. Emulator: 38 berkas, 638 test. | Lulus |
+| 4-4 | `npm run test:e2e` (log 306) | Lulus | Build lulus; 186 test lulus. | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 298 sampai 306.

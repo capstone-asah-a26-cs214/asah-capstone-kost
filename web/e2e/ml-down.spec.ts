@@ -5,19 +5,20 @@ import { ML_STANDIN_PORT } from "./env";
 import { clearFirestore, db, seedPhoto, seedRoom } from "./helpers";
 
 // Task 49 (requirement 14.9, 14.10): the room page, the photo route, the
-// WhatsApp click, and the minimal panel keep working while kost-ml is down,
+// WhatsApp click, and the panel's dashboard keep working while kost-ml is down,
 // and none of them calls kost-ml. The standalone build points ML_BASE_URL at
 // a stand-in kost-ml on 127.0.0.1 (e2e/env.ts), which this test starts,
 // proves reachable through the warm-up route, and then shuts down. The
 // catalogue and the room page with its button are tested at the end of this
-// file (public-catalog task 12); the dashboard waits for its own spec.
+// file (public-catalog task 12); the dashboard's numbers in
+// room-dashboard task 6.
 // Made-up room:
 //   E2E-ML  public, with one photo
 
 const CODE = "E2E-ML";
 const PHOTO_ID = "e2e-ml-1";
 const PHOTO_PATH = `/foto/${CODE}/${PHOTO_ID}/large.webp`;
-const PANEL_TITLE = "Panel pengelola";
+const PANEL_TITLE = "Ringkasan kamar";
 
 let server: Server | null = null;
 const seen: string[] = [];
@@ -77,7 +78,7 @@ async function checkPagesAndRoutes(page: Page, context: BrowserContext, request:
   await setSessionCookie(context, sessionCookie);
   const panel = await page.goto("/pengelola");
   expect(panel?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+  await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
   await context.clearCookies();
 }
 

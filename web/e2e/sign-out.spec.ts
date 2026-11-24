@@ -7,7 +7,7 @@ import { sessionCookieOf } from "./sign-in-helpers";
 // panel page, in the built server, on a 360 px phone screen.
 
 const ORIGIN = serverUrl(SERVERS[0].port);
-const PANEL_TITLE = "Panel pengelola";
+const PANEL_TITLE = "Ringkasan kamar";
 const FAILURE_TITLE = "Sesi belum bisa diperiksa";
 const NOT_SIGNED_IN = "Sesi pengelola tidak sah atau sudah berakhir. Silakan masuk lagi.";
 const NOTICE = "Anda sudah keluar di perangkat ini.";
@@ -28,7 +28,7 @@ test.describe("the panel header (R4.1, A3)", () => {
     const account = await accountWithSession({ admin: true });
     await setSessionCookie(context, account.sessionCookie);
     await page.goto("/pengelola");
-    await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+    await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
     const header = page.locator("header");
     await expect(header.getByRole("link", { name: "Kamar" })).toHaveAttribute("href", "/pengelola/kamar");
     await expect(header.getByRole("link", { name: "Pengelola Kost Umik Susi" })).toHaveAttribute("href", "/pengelola");
@@ -45,7 +45,7 @@ test.describe("the panel header (R4.1, A3)", () => {
     const account = await accountWithSession({ admin: true });
     await setSessionCookie(context, account.sessionCookie);
     await page.goto("/pengelola");
-    await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+    await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
     const header = page.locator("header");
     const controls = header.locator("a, button");
     expect(await controls.count()).toBe(3);

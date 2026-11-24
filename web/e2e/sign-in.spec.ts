@@ -21,7 +21,7 @@ import { startStandalone, type StandaloneProcess } from "./standalone-process";
 // server, on a 360 px phone screen, against the Authentication emulator.
 
 const ORIGIN = serverUrl(SERVERS[0].port);
-const PANEL_TITLE = "Panel pengelola";
+const PANEL_TITLE = "Ringkasan kamar";
 const WRONG = "Email atau kata sandi salah.";
 const NOT_ADMIN = "Akun ini tidak punya akses pengelola.";
 const DISABLED = "Akun ini dinonaktifkan. Hubungi pemilik proyek.";
@@ -77,7 +77,7 @@ test.describe("the sign-in page (R1)", () => {
     await setSessionCookie(context, account.sessionCookie);
     await page.goto("/pengelola/masuk");
     await expect(page).toHaveURL(/\/pengelola$/);
-    await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+    await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
 
     await page.goto("/pengelola/masuk?keluar=perangkat-ini");
     await expect(page.getByText(NOTICE)).toBeVisible();
@@ -192,7 +192,7 @@ test.describe("signing in (R2)", () => {
     release();
 
     await expect(page).toHaveURL(/\/pengelola$/);
-    await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+    await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
     expect(signInRequests).toBe(1);
     expect(await sessionCookieOf(context, ORIGIN)).toBeTruthy();
   });
@@ -332,7 +332,7 @@ test.describe("what the manager types stays out of logs, URLs, and storage (R2.1
       const tokens = [answer.idToken, answer.refreshToken].filter((token): token is string => Boolean(token));
       if (scenario === "success") {
         await expect(page).toHaveURL(`${base}/pengelola`);
-        await expect(page.getByRole("heading", { name: PANEL_TITLE })).toBeVisible();
+        await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
       } else {
         const expected = scenario === "wrong password" ? WRONG : NOT_ADMIN;
         await expect(page.getByRole("alert").filter({ hasText: expected })).toBeVisible();
