@@ -820,3 +820,39 @@ Test yang diubah: `web/e2e/rooms-panel.spec.ts`, baris terverifikasi
 `E2E-RM-C` dan `E2E-RM-T1` tanpa "Terverifikasi" dan tanpa label
 `verification`, dan setiap label verifikasi yang tersisa berbunyi "Draf".
 Berkas: `web/components/rooms/room-list.tsx`.
+
+### Label "Simulasi" di baris (24 November 2026, `public-catalog` task 9a)
+
+Pemilik repo meminta baris panel diubah sama dengan kartu katalog bila
+penyebab baris UJI-S1 lebih tinggi 29 px juga label simulasi. Skrip ukur
+`s1-cause.shots.ts` di scratchpad sesi (di luar repo), terhadap build commit
+`556b5f9` dan emulator (log 228), mencatat isi baris di 360 px:
+
+| Kamar | Lebar isi baris | Label | Tinggi baris label |
+| --- | --- | --- | --- |
+| UJI-A1 | 194 px | "Tersedia" 90,7 px | 22 px |
+| UJI-S1 | 194 px | "Tersedia" 90,7 px, lalu "Data simulasi" 103,9 px yang turun 28 px ke baris kedua | 51 px |
+
+90,7 + 6 (jarak) + 103,9 = 200,6 px, lebih dari 194 px. Penyebabnya label
+simulasi, jadi label baris menjadi "Simulasi" (`SIMULATED_SHORT_LABEL`, sama
+dengan kartu katalog). R1.3, R1.10, dan K17 diubah lebih dulu. Form ubah tetap
+"Data simulasi" (R5.7). Bukti dan hasil uji di
+`docs/testing/public-catalog.md`, bagian "Task 9a".
+
+Tinggi baris `room-row` di 360 px, enam kamar `UJI-…` yang sama (px), diukur
+`heights.shots.ts` dari build log 236 (log 237):
+
+| Kamar | Sebelum (log 178) | Sesudah |
+| --- | --- | --- |
+| UJI-A1 | 120 | 120 |
+| UJI-B1 | 122 | 122 |
+| UJI-C1 | 120 | 120 |
+| UJI-D1 | 174,5 | 174,5 |
+| UJI-S1 | 149 | 121 |
+| UJI-X1 | 120 | 120 |
+
+`web/e2e/rooms-panel.spec.ts` memeriksa label "Simulasi" dan bahwa label itu
+berada di baris pil status untuk kamar tersedia (`E2E-RM-T2`). Kamar simulasi
+yang belum terkonfirmasi tidak diukur. Pil "Belum terkonfirmasi" sendiri
+165,1 px, jadi label "Simulasi" di sampingnya kemungkinan tetap turun ke baris
+kedua.

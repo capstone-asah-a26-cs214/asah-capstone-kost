@@ -193,6 +193,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
     8. tombol "Pilih foto" dengan nama berkas terpilih dalam bahasa Indonesia; input berkasnya tetap bisa dicapai keyboard dan pembaca layar (`web/components/rooms/photo-manager.tsx`, R7.11, K20).
   - Lanjutan, commit tersendiri (pemilik repo, 24 November 2026), sesudah kelima rincian [turunan] task 17 diterima:
     9. baris daftar tanpa label "Terverifikasi"; hanya kamar draf yang diberi label "Draf". Status verifikasi lengkap tetap di halaman ubah (R1.2, K17). Bukti: `web/e2e/rooms-panel.spec.ts` (baris terverifikasi tanpa label verifikasi, draf tetap "Draf" tanpa ikon centang), percobaan negatif, tinggi baris keenam kamar uji di 360 px sebelum dan sesudah, dan `npm run test:all` serta `npm run test:e2e` lulus.
+    10. label simulasi di baris menjadi "Simulasi" (R1.3, R1.10, K17), dikerjakan dan dibuktikan di `public-catalog` task 9a (pemilik repo, 24 November 2026).
   - Bukti:
     - unit test `formatWibShortDateTime`, termasuk pergantian hari di WIB dan nilai kosong atau tidak sah;
     - `web/tests/design-tokens.test.ts`: token baru sama dengan tabel, dan pasangan `occupied-soft-ink` di atas `occupied-soft-bg` wajib ada dan memenuhi 4,5:1;

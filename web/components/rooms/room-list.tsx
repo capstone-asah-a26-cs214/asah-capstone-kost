@@ -9,6 +9,7 @@ import {
   photoAltText,
   PRICE_NOT_FILLED_LABEL,
   ROOM_STATUS_LABELS,
+  SIMULATED_SHORT_LABEL,
   VERIFICATION_LABELS,
 } from "@/lib/room-format";
 import type { CatalogRoomCounts, AdminRoom } from "@/lib/server/rooms";
@@ -49,9 +50,11 @@ const COUNT_LOOK: Record<RoomStatus, string> = {
 // R1.4, K17). No check icon, so none looks like the available status. A
 // verified room gets no verification label: that is the usual state, and the
 // edit page shows the full verification status (owner, 24 November 2026).
+// The simulation label is the short "Simulasi" of the catalogue card, so it
+// fits next to the status pill at 360 px (owner, 24 November 2026).
 const ROW_LABEL_CLASS =
   "inline-flex items-center rounded-full border border-control-line px-2.5 py-1 text-[13px] leading-none font-semibold text-ink-2";
-export const SIMULATED_ROW_LABEL = "Data simulasi";
+export const SIMULATED_ROW_LABEL = SIMULATED_SHORT_LABEL;
 
 // Three boxes in their status colours, and the drafts on their own line
 // (R1.11, K16).

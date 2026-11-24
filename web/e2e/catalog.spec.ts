@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import qrcode from "qrcode-generator";
-import { formatWibDate, UNCONFIRMED_NOTE } from "@/lib/room-format";
+import { formatWibDate, formatWibShortDate, UNCONFIRMED_NOTE } from "@/lib/room-format";
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { BARE_SITE_SERVER, E2E_SITE, FIRESTORE_DOWN_SERVER, SERVER_ENV, SERVERS, serverUrl } from "./env";
 import { clearFirestore, seedPhoto, seedRoom, updateRoomDocument } from "./helpers";
@@ -20,7 +20,10 @@ import { startStandalone, type StandaloneProcess } from "./standalone-process";
 //   E2E-K-X1  inactive (available), never shown
 
 const STATUS_TIME = Timestamp.fromDate(new Date("2026-11-20T03:00:00.000Z"));
-const STATUS_DATE = formatWibDate(STATUS_TIME.toDate().toISOString()) as string;
+// The card writes the short date, "Diperbarui 20 Nov" (R1.11; task 9a); the
+// full date is the title of its time element and stays on the room page.
+const STATUS_DATE = formatWibShortDate(STATUS_TIME.toDate().toISOString()) as string;
+const STATUS_FULL_DATE = formatWibDate(STATUS_TIME.toDate().toISOString()) as string;
 const LOADING_TEXT = "Memuat daftar kamar…";
 const EMPTY_TEXT = "Belum ada kamar yang bisa ditampilkan.";
 const FAILED_TEXT = "Data kamar belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
@@ -106,6 +109,8 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(a1.locator("p").first()).toHaveText("E2E-K-A1 Standar · Kamar depan");
     await expect(a1.getByTestId("card-price")).toHaveText("Rp900.000 per bulan");
     await expect(a1.getByTestId("card-facts")).toHaveText(`Rumah depan · AC · Diperbarui ${STATUS_DATE}`);
+    expect(STATUS_DATE).toBe("20 Nov");
+    await expect(a1.getByTestId("status-date")).toHaveAttribute("title", STATUS_FULL_DATE);
     await expect(a1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari");
     await expect(a1.locator('[data-status="available"]')).toHaveText("Tersedia");
     const photo = a1.getByRole("img", { name: "Foto kamar E2E-K-A1" });
@@ -139,7 +144,10 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(b1).toHaveAttribute("data-status", "unconfirmed");
     await expect(b1).not.toContainText("Tersedia");
     await expect(b1).not.toContainText("Diperbarui");
-    await expect(b1.getByTestId("card-facts")).toHaveText(`Rumah depan · AC · ${UNCONFIRMED_NOTE}`);
+    // The pill is the status text; the facts line does not repeat it (R1.11).
+    await expect(b1.getByTestId("card-facts")).toHaveText("Rumah depan · AC");
+    await expect(b1).not.toContainText(UNCONFIRMED_NOTE);
+    await expect(b1.getByText(STATUS_LABELS.unconfirmed)).toHaveCount(1);
     await expect(b1.locator('[data-icon="check"]')).toHaveCount(0);
     expect(await b1.locator('[data-status="unconfirmed"]').getAttribute("class")).not.toMatch(/available/);
 
@@ -173,10 +181,13 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(page.getByTestId("simulated-notice")).toHaveText(NOTICE_TEXT);
     await expect(page.getByRole("note")).toHaveCount(1);
     const a2 = page.locator('[data-testid="room-card"][data-code="E2E-K-A2"]');
-    await expect(a2.getByTestId("simulated-label")).toHaveText([
-      "Data simulasi, bukan data Kost Umik Susi.",
-      "Status hunian simulasi.",
-    ]);
+    // One small label next to the code; the explanation is the notice (R6.1;
+    // task 9a).
+    await expect(a2.getByTestId("simulated-label")).toHaveText(["Simulasi"]);
+    // The label is in the line of the code and the type.
+    await expect(a2.getByTestId("simulated-label").locator("xpath=..")).toHaveText("E2E-K-A2 Besar Simulasi");
+    await expect(a2).not.toContainText("Data simulasi");
+    await expect(a2).not.toContainText("Status hunian simulasi");
     await expect(page.locator('[data-code="E2E-K-A1"]').getByTestId("simulated-label")).toHaveCount(0);
 
     // Back to a draft, the simulated room and the notice leave the page.
@@ -365,6 +376,11 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
       expect(Buffer.from(src.slice("data:image/svg+xml;base64,".length), "base64").toString("utf8")).toBe(expectedQrSvg(url));
       await expect(page.getByTestId("share-catalog").getByLabel("Tautan katalog")).toHaveValue(url);
     }
+    // One sentence in the card: the caption of the QR Code (C19; task 9a).
+    const share = page.getByTestId("share-catalog");
+    await expect(share.locator("figcaption")).toHaveText("Pindai untuk membuka halaman ini");
+    await expect(share).not.toContainText("Pindai QR Code atau salin tautan");
+    await expect(share.locator("p:not([data-testid])")).toHaveCount(0);
   });
 
   test("copies the catalogue link, and selects it with a message when copying fails (R4.2, R4.9)", async ({

@@ -120,7 +120,9 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await expect(b).toContainText("Rp750.000 per bulan");
     await expect(b).toContainText("Terisi");
     // A small label only; the note box stays on the edit page (R1.3, task 17).
-    await expect(b.getByTestId("simulated-label")).toHaveText("Data simulasi");
+    // The label reads "Simulasi" since public-catalog task 9a.
+    await expect(b.getByTestId("simulated-label")).toHaveText("Simulasi");
+    await expect(b).not.toContainText("Data simulasi");
     await expect(b.getByTestId("simulated-badge")).toHaveCount(0);
     await expect(b.getByRole("note")).toHaveCount(0);
     await expect(b).not.toContainText("Status hunian simulasi.");
@@ -251,7 +253,12 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await expect(page.locator('[data-code="E2E-RM-T1"]')).not.toContainText("Terverifikasi");
     await expect(page.locator('[data-code="E2E-RM-D1"]').getByTestId("verification")).toHaveText("Draf");
     for (const label of await page.getByTestId("verification").all()) await expect(label).toHaveText("Draf");
-    await expect(page.locator('[data-code="E2E-RM-T2"]').getByTestId("simulated-label")).toHaveText("Data simulasi");
+    const t2 = page.locator('[data-code="E2E-RM-T2"]');
+    await expect(t2.getByTestId("simulated-label")).toHaveText("Simulasi");
+    // The short label sits on the line of the status pill at 360 px (task 9a).
+    const pillTop = (await t2.locator("[data-status]").boundingBox())?.y ?? -1;
+    const labelTop = (await t2.getByTestId("simulated-label").boundingBox())?.y ?? -2;
+    expect(Math.abs(labelTop - pillTop)).toBeLessThan(4);
 
     await expectPhoneReady(page);
   });

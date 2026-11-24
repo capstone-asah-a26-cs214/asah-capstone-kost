@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  cardStatusDate,
   formatWibDate,
   formatWibDateTime,
+  formatWibShortDate,
   formatWibShortDateTime,
   photoAltText,
   ROOM_STATUS_LABELS,
@@ -84,6 +86,46 @@ describe("formatWibDate (public-catalog R2.3)", () => {
     expect(formatWibDate(null)).toBeNull();
     expect(formatWibDate("")).toBeNull();
     expect(formatWibDate("bukan waktu")).toBeNull();
+  });
+});
+
+// public-catalog task 9a: the short date of a catalogue card (R1.11, C17;
+// owner, 24 November 2026).
+describe("formatWibShortDate (public-catalog R1.11)", () => {
+  it("writes the short WIB date of a stored moment without the year", () => {
+    expect(formatWibShortDate("2026-11-23T03:00:00.000Z")).toBe("23 Nov");
+    expect(formatWibShortDate("2026-08-01T01:05:00.000Z")).toBe("1 Agu");
+    expect(formatWibShortDate("2026-05-09T03:00:00.000Z")).toBe("9 Mei");
+  });
+
+  it("moves to the next day at 17.00 UTC, not before", () => {
+    expect(formatWibShortDate("2026-11-22T16:59:59.000Z")).toBe("22 Nov");
+    expect(formatWibShortDate("2026-11-22T17:00:00.000Z")).toBe("23 Nov");
+  });
+
+  it("gives null for a missing or unreadable moment", () => {
+    expect(formatWibShortDate(null)).toBeNull();
+    expect(formatWibShortDate("")).toBeNull();
+    expect(formatWibShortDate("bukan waktu")).toBeNull();
+  });
+});
+
+describe("cardStatusDate (public-catalog R1.11, CP1)", () => {
+  const when = "2026-11-23T03:00:00.000Z";
+
+  it("gives Diperbarui with the short date for an available or occupied room", () => {
+    expect(cardStatusDate("available", when)).toBe("Diperbarui 23 Nov");
+    expect(cardStatusDate("occupied", when)).toBe("Diperbarui 23 Nov");
+  });
+
+  it("gives nothing without a stored time", () => {
+    expect(cardStatusDate("available", null)).toBeNull();
+    expect(cardStatusDate("occupied", "bukan waktu")).toBeNull();
+  });
+
+  it("never gives a date or a note for an unconfirmed room, or a status outside the list", () => {
+    expect(cardStatusDate("unconfirmed", when)).toBeNull();
+    expect(cardStatusDate("booked", when)).toBeNull();
   });
 });
 

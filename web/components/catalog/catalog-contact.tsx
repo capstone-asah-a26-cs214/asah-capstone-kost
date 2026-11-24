@@ -15,11 +15,11 @@ import { SiteLocation } from "./site-location";
 // footnote (C13). The configuration is read when the request arrives, so one
 // build follows the values it is started with (project-foundation 2.7).
 
-// [turunan C19] Text of the block and the card.
+// [turunan C19] Text of the block and the card. The card has one sentence,
+// the caption of the QR Code (owner, 24 November 2026).
 export const ASK_MANAGER_TITLE = "Ada pertanyaan?";
 export const ASK_MANAGER_TEXT = "Tanyakan kamar, harga, atau waktu melihat kamar langsung ke pengelola lewat WhatsApp.";
 export const SHARE_CATALOG_TITLE = "Bagikan katalog";
-export const SHARE_CATALOG_TEXT = "Pindai QR Code atau salin tautan untuk membagikan katalog ini.";
 // [turunan C13]
 export const CATALOG_FOOTNOTE = "Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang.";
 
@@ -54,8 +54,7 @@ export async function CatalogContact() {
         {/* Side by side while both fit, stacked on a narrow screen (C13). */}
         <div className="flex flex-wrap items-start gap-4">
           <QrCode url={catalogUrl} />
-          <div className="min-w-[12rem] flex-1 space-y-2">
-            <p className="text-sm text-ink-2">{SHARE_CATALOG_TEXT}</p>
+          <div className="min-w-[12rem] flex-1">
             <ShareLink url={catalogUrl} label="Tautan katalog" />
           </div>
         </div>

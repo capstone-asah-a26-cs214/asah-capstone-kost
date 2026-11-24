@@ -3,26 +3,27 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { cardFacilityText } from "@/lib/catalog";
 import {
   acLabel,
+  cardStatusDate,
   formatMonthlyPrice,
   formatRupiah,
+  formatWibDate,
   HOUSE_LABELS,
   photoAltText,
   shownStatus,
-  statusNote,
+  SIMULATED_SHORT_LABEL,
 } from "@/lib/room-format";
 import type { PublicRoom } from "@/lib/server/rooms";
 import { NO_PHOTO_TEXT, PhotoPlaceholder } from "./photo-placeholder";
 import { PhotoWithFallback } from "./photo-with-fallback";
-import { RoomStatusNote } from "./room-status";
-import { SimulatedLabels } from "./simulated-labels";
 
 // One room of the catalogue (public-catalog R1.2, R1.3, R1.5, R1.11, R2.5 to
 // R2.7, R6.1, R7.4, R7.11), after docs/tampilan.md: the whole card is one
 // link to the room page. The cover photo sits in a 190 px box with the status
-// pill in its top left corner; under it the code and type, the simulation
-// labels, the price, one line of house, AC, and status note (C17), and the
-// facilities (C3). There is no WhatsApp button on a card (R3.7); the room
-// page has it.
+// pill in its top left corner; under it the code and type with one small
+// "Simulasi" label when needed, the price, one line of house, AC, and the
+// short status date (C17), and the facilities (C3). The pill is the only
+// status text of an unconfirmed card (owner, 24 November 2026). There is no
+// WhatsApp button on a card (R3.7); the room page has it.
 
 export const roomPagePath = (code: string) => `/kamar/${code}`;
 
@@ -35,6 +36,8 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
   const [cover] = room.photos;
   const facilities = cardFacilityText(room.facilities);
   const status = shownStatus(room.status);
+  const statusDate = cardStatusDate(room.status, room.statusUpdatedAt);
+  const simulated = room.isDataSimulated || room.isStatusSimulated;
   return (
     <Link
       href={roomPagePath(room.code)}
@@ -67,8 +70,18 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
             {room.roomType}
             {room.name ? ` · ${room.name}` : ""}
           </span>
+          {simulated && (
+            <>
+              {" "}
+              <span
+                data-testid="simulated-label"
+                className="inline-flex rounded-lg bg-simulated-bg px-2 py-0.5 align-middle text-[12px] leading-tight font-semibold text-simulated-ink"
+              >
+                {SIMULATED_SHORT_LABEL}
+              </span>
+            </>
+          )}
         </p>
-        <SimulatedLabels isDataSimulated={room.isDataSimulated} isStatusSimulated={room.isStatusSimulated} />
         <p data-testid="card-price">
           {room.monthlyPrice === null ? (
             <span className="text-base font-bold text-ink-2">{formatMonthlyPrice(null)}</span>
@@ -81,12 +94,18 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
         </p>
         <p data-testid="card-facts" className="text-[13px] text-ink-2">
           {HOUSE_LABELS[room.houseLocation]} · {acLabel(room.hasAc)}
-          {/* No note, and no separator, for an available or occupied room
-              without a stored time (R2.3). */}
-          {statusNote(room.status, room.statusUpdatedAt) !== null && (
+          {/* No date, and no separator, for an unconfirmed room and for a
+              room without a stored time (R1.11, R2.3). */}
+          {statusDate !== null && room.statusUpdatedAt && (
             <>
               {" · "}
-              <RoomStatusNote status={room.status} statusUpdatedAt={room.statusUpdatedAt} />
+              <time
+                data-testid="status-date"
+                dateTime={room.statusUpdatedAt}
+                title={formatWibDate(room.statusUpdatedAt) ?? undefined}
+              >
+                {statusDate}
+              </time>
             </>
           )}
         </p>

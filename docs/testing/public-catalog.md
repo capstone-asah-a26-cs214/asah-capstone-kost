@@ -551,6 +551,54 @@ Berkas:
 - Test: `web/e2e/room-detail.spec.ts` (baru), `web/e2e/room-facilities.spec.ts`.
 - Spec: `design.md` C20 dan C21.
 
+## Task 9a — Lanjutan kartu katalog dan kartu "Bagikan katalog" (24 November 2026)
+
+Pemilik repo menerima C18, C20, C21, tambahan C10, pengecualian © di test
+emoji, dan nilai uji e2e, lalu menerima C17 dan C19 dengan empat perubahan.
+R1.11 dan R6.1 (dan `room-management` R1.3, R1.10, K17) diubah lebih dulu,
+lalu kode dan test. Lingkungan sama dengan task 5. Log nomor 228 sampai 237.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 9a-1 | Ukur baris panel UJI-S1 dengan `s1-cause.shots.ts` (scratchpad) | Penyebab tinggi baris | Label "Data simulasi" turun ke baris kedua; rincian di `docs/testing/room-management.md`, bagian "Label "Simulasi" di baris (24 November 2026, `public-catalog` task 9a)" (log 228). | Lulus |
+| 9a-2 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0 (log 229). | Lulus |
+| 9a-3 | `npm test` | Lulus | 61 berkas, 1045 test lulus (log 230). | Lulus |
+| 9a-4 | N-A2: kartu menulis lagi "Ketersediaan belum dikonfirmasi" untuk belum terkonfirmasi di `components/catalog/room-card.tsx`; `npx vitest run tests/room-card.test.ts` | Gagal | 1 test gagal: "writes its status once, as the pill label, and not again in the facts line (R1.11, C4)"; 15 lulus (log 231). Berkas dikembalikan dari salinan, SHA-256 sama (`242efcc6…`). | Lulus |
+| 9a-5 | N-A3: `cardStatusDate` memakai tanggal lengkap di `lib/room-format.ts`; `npx vitest run tests/room-card.test.ts tests/room-format.test.ts` | Gagal | 3 test gagal: "gives Diperbarui with the short date for an available or occupied room", "is one link to the room page with the code, type, price, house, AC, date, and facilities", dan "writes the short WIB date in a time element with the full date as its title (R1.11)"; 35 lulus (log 232). Berkas dikembalikan dari salinan, SHA-256 sama (`7fcd2794…`). | Lulus |
+| 9a-6 | `npm run test:all` | Lulus | Unit: 61 berkas, 1045 test lulus. Emulator: 37 berkas, 636 test lulus (log 233). | Lulus |
+| 9a-7 | `npm run test:e2e` (run pertama) | Lulus | **Gagal:** "shows one simulation notice only while a simulated room is public (R1.12, R6.1)". Selector test mengambil `<p>` pertama kartu, yang untuk kamar tanpa foto adalah kotak pengganti; selector diganti induk label. 164 lulus (log 234). | Gagal, diperbaiki |
+| 9a-8 | `playwright test e2e/catalog.spec.ts e2e/rooms-panel.spec.ts` | Lulus | 43 test lulus (log 235). | Lulus |
+| 9a-9 | `npm run test:e2e` (run kedua) | Lulus | 165 test lulus (log 236). | Lulus |
+| 9a-10 | `heights.shots.ts` dan `catalog.shots.ts` (scratchpad), build log 236 | Tinggi baris dan tangkapan | UJI-S1 149 menjadi 121 px, baris lain tetap (log 237). | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 228 sampai 237.
+
+Bukti per kriteria:
+
+- R1.11: kartu tersedia dan terisi "Rumah depan · AC · Diperbarui 20 Nov"
+  dengan `<time>` ber-`title` tanggal lengkap; kartu belum terkonfirmasi
+  "Rumah depan · AC", label "Belum terkonfirmasi" tepat sekali, tanpa
+  "Ketersediaan belum dikonfirmasi" (`web/tests/room-card.test.ts`,
+  `web/e2e/catalog.spec.ts`). Halaman detail tetap menulis tanggal lengkap
+  dan keterangan itu (`web/e2e/room-detail.spec.ts`, tanpa perubahan).
+- R6.1: kartu simulasi (data, status, atau keduanya) punya tepat satu label
+  "Simulasi" di baris kode, tanpa kedua kalimat penjelasan; kotak
+  pemberitahuan tetap (R1.12).
+- R4.9, C19: kartu "Bagikan katalog" hanya memuat keterangan QR Code
+  "Pindai untuk membuka halaman ini" sebagai kalimat.
+- `room-management` R1.3, R1.10: label baris "Simulasi"
+  (`web/e2e/rooms-panel.spec.ts`).
+
+`katalog-penuh.png` di `F:\tangkapan-tampilan\` diganti dengan tangkapan log
+237 (di luar repo, tidak di-commit); SHA-256 salinan sama dengan sumbernya
+(`03f55950…`).
+
+Berkas: `web/lib/room-format.ts` (`formatWibShortDate`, `cardStatusDate`,
+`SIMULATED_SHORT_LABEL`), `web/components/catalog/room-card.tsx`,
+`catalog-contact.tsx`, `web/components/rooms/room-list.tsx`; test
+`web/tests/room-card.test.ts`, `web/tests/room-format.test.ts`,
+`web/e2e/catalog.spec.ts`, `web/e2e/rooms-panel.spec.ts`.
+
 ## Tangkapan layar sesudah task 9 (24 November 2026)
 
 Skrip `catalog.shots.ts` di scratchpad sesi (di luar repo) dijalankan dengan

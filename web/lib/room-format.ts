@@ -107,6 +107,25 @@ export function formatWibDate(iso: string | null): string | null {
   return Number.isNaN(time.getTime()) ? null : WIB_DATE_FORMAT.format(time);
 }
 
+const WIB_SHORT_DATE_FORMAT = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  timeZone: "Asia/Jakarta",
+});
+
+// A stored moment as a short WIB date for a catalogue card, for example
+// "23 Nov", or null when there is none (public-catalog R1.11, C17; owner, 24
+// November 2026). Built from the parts, like formatWibShortDateTime; no year.
+// The room page keeps the full date (R2.3).
+export function formatWibShortDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const time = new Date(iso);
+  if (Number.isNaN(time.getTime())) return null;
+  const parts = WIB_SHORT_DATE_FORMAT.formatToParts(time);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("day")} ${part("month")}`;
+}
+
 // The status a public page shows. A status outside the three values cannot be
 // written by the repository; should one appear, it reads as unconfirmed,
 // never as available, like summarizeRooms (public-catalog R1.5, CP2).
@@ -127,6 +146,23 @@ export function statusNote(status: string, statusUpdatedAt: string | null): stri
   const date = formatWibDate(statusUpdatedAt);
   return date === null ? null : `Diperbarui ${date}`;
 }
+
+// The date on a catalogue card (public-catalog R1.11, C17): "Diperbarui 23
+// Nov" for an available or occupied room with a stored time. Null for an
+// unconfirmed room, whose pill already says "Belum terkonfirmasi", and for a
+// room without a stored time; a card never shows a date for an unconfirmed
+// room (CP1).
+export function cardStatusDate(status: string, statusUpdatedAt: string | null): string | null {
+  if (shownStatus(status) === "unconfirmed") return null;
+  const date = formatWibShortDate(statusUpdatedAt);
+  return date === null ? null : `Diperbarui ${date}`;
+}
+
+// The one small simulation label of a catalogue card and a panel row
+// (public-catalog R6.1, room-management R1.3; owner, 24 November 2026). The
+// explanation is in the catalogue's notice box, on the room page, and on the
+// edit page.
+export const SIMULATED_SHORT_LABEL = "Simulasi";
 
 // [turunan] Wording of the simulation labels on the page and in the preview.
 export const SIMULATED_DATA_LABEL = "Data simulasi, bukan data Kost Umik Susi.";

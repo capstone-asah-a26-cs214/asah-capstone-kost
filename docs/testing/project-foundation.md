@@ -3242,6 +3242,11 @@ untuk `3221226505`, `0xC0000409`, `-1073740791`, dan `exited unexpectedly`.
 | 24 November 2026, 10.47 | `test:all` (`public-catalog` task 9, run kedua) | lulus, 1036 dan 636 | tidak | 223 |
 | 24 November 2026, 10.51 | `test:e2e` (`public-catalog` task 9) | lulus, 165 | tidak | 224 |
 | 24 November 2026 | `npm test` sesudah dokumen, tangkapan layar katalog, dan `npm test` sesudah `docs/STATUS.md` (`public-catalog` task 9) | lulus | tidak | 225–227 |
+| 24 November 2026 | skrip ukur baris panel, `npm test`, dan `vitest run` percobaan negatif (`public-catalog` task 9a) | sesuai harapan | tidak | 228–232 |
+| 24 November 2026, 17.25 | `test:all` (`public-catalog` task 9a) | lulus, 1045 dan 636 | tidak | 233 |
+| 24 November 2026, 17.29 | `test:e2e` (`public-catalog` task 9a, run pertama) | gagal, 1 test (selector test) | tidak | 234 |
+| 24 November 2026, 17.35 | `playwright test` dua berkas, lalu `test:e2e` (`public-catalog` task 9a, run kedua) | lulus, 43, lalu 165 | tidak | 235–236 |
+| 24 November 2026 | tinggi baris dan tangkapan layar (`public-catalog` task 9a) | lulus | tidak | 237 |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 

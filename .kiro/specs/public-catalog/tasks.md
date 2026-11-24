@@ -4,6 +4,8 @@
 >
 > **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** task 4a ditambahkan, dan task 5 sampai 12 diberi butir tampilan, dari arahan tampilan pemilik repo (`docs/tampilan.md`). Nomor task lain tetap (pemilik repo, 23 November 2026).
 >
+> **Perubahan 24 November 2026, ditetapkan pemilik repo:** task 9a ditambahkan dari keputusan pemilik repo atas task 5 sampai 9.
+>
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m", "`admin-auth` Rn.m", dan "`room-management` Rn.m" menunjuk kriteria spec lain. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec").
 
 ## Urutan lintas spec
@@ -141,6 +143,18 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Tampilan sesuai `docs/tampilan.md`: tautan "Semua kamar" di atas (halaman tidak ditemukan tetap "Kembali ke katalog"); galeri 290 px dengan baris gambar kecil (C11, `room-gallery.tsx`); harga 26 px; `StatusPill` dengan tanggal; kotak Letak dan Pendingin; kartu fasilitas dua kolom; kartu lokasi.
   - Menunggu: task 3, 4a, 5, dan 7; `room-management` task 2 dan 4.
   - _Requirements: R2.1 sampai R2.11, R4.4, R4.7, R5.1, R6.1, R6.2, R7.11_
+
+- [x] **9a. Lanjutan kartu katalog dan kartu "Bagikan katalog"**
+  - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 9a". Baris panel UJI-S1 di 360 px turun dari 149 ke 121 px.
+  - Ditambahkan 24 November 2026 dari keputusan pemilik repo atas task 5 sampai 9, sebagai satu commit sebelum task 10. Kriteria R1.11 dan R6.1 diubah; C17 dan C19 diterima dengan perubahan.
+  - `web/components/catalog/room-card.tsx`:
+    1. kartu simulasi hanya diberi satu label kecil "Simulasi" di samping kode; penjelasan tetap di kotak pemberitahuan katalog dan di halaman detail (R6.1, R1.12);
+    2. tanggal pendek "Diperbarui 23 Nov" dari `formatWibShortDate` baru di `web/lib/room-format.ts`; tanggal lengkap tetap di halaman detail (R1.11, R2.3);
+    3. kartu belum terkonfirmasi tidak menulis keterangan status di baris info; label pil sudah menyebutnya (R1.11, C4).
+  - `web/components/catalog/catalog-contact.tsx`: kalimat kartu "Bagikan katalog" dibuang; keterangan QR Code tetap (C19).
+  - Baris daftar panel: label simulasi menjadi "Simulasi", karena pengukuran di 360 px menunjukkan label "Data simulasi" turun ke baris kedua di baris UJI-S1 (`room-management` R1.3, R1.10, K17).
+  - Bukti: unit test `formatWibShortDate` dan kartu; `web/e2e/catalog.spec.ts` dan `web/e2e/rooms-panel.spec.ts`; percobaan negatif; tinggi baris panel keenam kamar uji di 360 px sesudah perubahan; `npm run test:all` dan `npm run test:e2e` lulus.
+  - _Requirements: R1.11, R4.9, R6.1; `room-management` R1.3, R1.10_
 
 - [ ] **10. Tombol WhatsApp di halaman detail**
   - `web/components/catalog/whatsapp-button.tsx`: tautan biasa ke `whatsappRoomUrl`, dengan `sendBeacon` berisi `{ room_code }` di `try` tanpa `preventDefault`; keterangan nomor kosong bila URL `null`.

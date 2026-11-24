@@ -5,14 +5,21 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RoomCard } from "@/components/catalog/room-card";
 import { RoomStatus } from "@/components/catalog/room-status";
-import { SIMULATED_DATA_LABEL, SIMULATED_STATUS_LABEL, UNCONFIRMED_NOTE } from "@/lib/room-format";
+import {
+  SIMULATED_DATA_LABEL,
+  SIMULATED_SHORT_LABEL,
+  SIMULATED_STATUS_LABEL,
+  UNCONFIRMED_NOTE,
+} from "@/lib/room-format";
 import type { PublicRoom } from "@/lib/server/rooms";
 import { webRoot } from "./helpers/repo-files";
 import { stripComments } from "./helpers/source-text";
 
 // public-catalog task 5: the catalogue card and the status of a public room
 // (R1.2, R1.3, R1.5, R1.11, R2.5, R2.7, R3.7, R6.1, R7.4, R7.11; C2, C3, C4,
-// C17; CP1). Made-up rooms; no price of Rp600 ribu (R6.3).
+// C17; CP1), with the owner's changes of 24 November 2026 (task 9a): the
+// short date, one "Simulasi" label, and no status note on an unconfirmed
+// card. Made-up rooms; no price of Rp600 ribu (R6.3).
 
 const room = (fields: Partial<PublicRoom> = {}): PublicRoom => ({
   code: "UJI-K1",
@@ -42,8 +49,23 @@ describe("RoomCard (R1.2, R1.3)", () => {
     const text = textOf(html);
     expect(text).toContain("UJI-K1 Standar · Kamar sudut");
     expect(text).toContain("Rp750.000 per bulan");
-    expect(text).toContain("Rumah depan · AC · Diperbarui 22 November 2026");
+    expect(text).toContain("Rumah depan · AC · Diperbarui 22 Nov");
+    expect(text).not.toContain("November");
     expect(text).toContain("Kasur, Lemari");
+  });
+
+  it("writes the short WIB date in a time element with the full date as its title (R1.11)", () => {
+    const html = render(room({ status: "occupied", statusUpdatedAt: "2026-11-22T17:00:00.000Z" }));
+    expect(html).toMatch(
+      /<time data-testid="status-date" dateTime="2026-11-22T17:00:00.000Z" title="23 November 2026">Diperbarui 23 Nov<\/time>/,
+    );
+  });
+
+  it("leaves the date and its separator out when an available room has no stored time (R2.3)", () => {
+    const text = textOf(render(room({ statusUpdatedAt: null })));
+    expect(text).toContain("Rumah depan · AC");
+    expect(text).not.toContain("Diperbarui");
+    expect(text).not.toMatch(/AC ·/);
   });
 
   it("shows the thumbnail with its stored size and alternative text (R7.4)", () => {
@@ -84,12 +106,20 @@ describe("RoomCard (R1.2, R1.3)", () => {
     expect(text).not.toContain("Wi-Fi");
   });
 
-  it("labels simulated data and simulated status separately (R6.1)", () => {
-    expect(textOf(render(room({ isDataSimulated: true })))).toContain(SIMULATED_DATA_LABEL);
-    expect(textOf(render(room({ isDataSimulated: true })))).not.toContain(SIMULATED_STATUS_LABEL);
-    const both = textOf(render(room({ isDataSimulated: true, isStatusSimulated: true })));
-    expect(both).toContain(SIMULATED_DATA_LABEL);
-    expect(both).toContain(SIMULATED_STATUS_LABEL);
+  it("gives a simulated room one small Simulasi label next to its code, without the explanation (R6.1)", () => {
+    for (const fields of [
+      { isDataSimulated: true },
+      { isStatusSimulated: true },
+      { isDataSimulated: true, isStatusSimulated: true },
+    ]) {
+      const html = render(room(fields));
+      expect(html.match(/data-testid="simulated-label"/g)).toHaveLength(1);
+      expect(html).toMatch(/UJI-K1<\/span>.*<span data-testid="simulated-label"[^>]*>Simulasi<\/span><\/p>/);
+      const text = textOf(html);
+      expect(text).toContain(SIMULATED_SHORT_LABEL);
+      expect(text).not.toContain(SIMULATED_DATA_LABEL);
+      expect(text).not.toContain(SIMULATED_STATUS_LABEL);
+    }
     expect(render(room())).not.toContain('data-testid="simulated-label"');
   });
 });
@@ -99,18 +129,25 @@ describe("an unconfirmed card never looks available (R1.5, CP1, C4)", () => {
     const html = render(room({ status: "unconfirmed" }));
     const text = textOf(html);
     expect(html).toContain('data-status="unconfirmed"');
-    expect(text).toContain("Belum terkonfirmasi");
-    expect(text).toContain(UNCONFIRMED_NOTE);
     expect(text).not.toContain("Tersedia");
     expect(text).not.toContain("Diperbarui");
     expect(html).not.toContain('data-icon="check"');
     expect(html).not.toContain("available");
   });
 
+  it("writes its status once, as the pill label, and not again in the facts line (R1.11, C4)", () => {
+    const html = render(room({ status: "unconfirmed" }));
+    const text = textOf(html);
+    expect(text.match(/Belum terkonfirmasi/g)).toHaveLength(1);
+    expect(text).not.toContain(UNCONFIRMED_NOTE);
+    expect(html).toMatch(/<p data-testid="card-facts"[^>]*>Rumah depan · AC<\/p>/);
+  });
+
   it("shows a status outside the list as unconfirmed", () => {
     const html = render(room({ status: "booked" as PublicRoom["status"] }));
     expect(html).toContain('data-status="unconfirmed"');
-    expect(textOf(html)).toContain(UNCONFIRMED_NOTE);
+    expect(textOf(html)).toContain("Belum terkonfirmasi");
+    expect(textOf(html)).not.toContain("Diperbarui");
   });
 });
 

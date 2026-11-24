@@ -4,6 +4,8 @@
 >
 > **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** kriteria 1.12, 3.10, 4.9, dan 7.7 sampai 7.11 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
 >
+> **Perubahan 24 November 2026, ditetapkan pemilik repo setelah meninjau tangkapan layar task 5 sampai 9:** kriteria 1.11 dan 6.1 diubah. Kartu memakai tanggal pendek, kartu belum terkonfirmasi tidak mengulang teks statusnya, dan kartu simulasi hanya diberi satu label "Simulasi".
+>
 > **Pemilik spec:** Darren; peta Azim (`CLAUDE.md` bagian 3).
 >
 > **Sumber:** tabel indikator (bagian B), risiko (bagian E), dan rencana pengujian (bagian F) di `docs/project-plan.md`; `docs/use-case.md`; `CLAUDE.md` bagian 6, 7, 8, dan 11; `docs/keputusan.md`; `docs/api-contract.md` bagian 2.4 dan 2.5; requirements, design, dan berkas bukti spec `project-foundation`.
@@ -83,7 +85,7 @@ Acceptance criteria:
 - **1.8** IF `listPublicRooms` gagal karena Firestore tidak terjangkau, THEN THE katalog SHALL menampilkan pesan gagal yang jelas dengan tautan untuk memuat ulang, dan SHALL tidak menampilkan keterangan "belum ada kamar" (`project-foundation` 7.8, 7.9).
 - **1.9** WHILE data kamar dibaca, THE katalog SHALL menampilkan status memuat di dalam batas Suspense (`project-foundation` 17.5).
 - **1.10** THE katalog SHALL menyediakan tempat untuk bagian "Paling banyak ditanyakan" dan widget chat, dan WHILE keduanya belum ada atau gagal, THE katalog SHALL tetap tampil lengkap. **[turunan]**
-- **1.11** WHILE status kamar tersedia atau terisi, THE kartu kamar SHALL menampilkan tanggal pembaruan status seperti 2.3, dan WHILE status kamar belum terkonfirmasi, THE kartu SHALL menampilkan "Ketersediaan belum dikonfirmasi". Penerapannya di kartu **[turunan]** dari Jawaban 8.
+- **1.11** WHILE status kamar tersedia atau terisi, THE kartu kamar SHALL menampilkan tanggal pembaruan status dalam bentuk pendek WIB tanpa tahun, misalnya "Diperbarui 23 Nov", dan tanpa tanggal bila waktu status kosong seperti 2.3. WHILE status kamar belum terkonfirmasi, THE kartu SHALL tidak menampilkan tanggal dan SHALL tidak mengulang teks status di baris info, karena label status "Belum terkonfirmasi" sudah tertulis di kartu, sehingga status tetap terbaca sebagai teks (C4 di design tetap berlaku). Tanggal lengkap dan keterangan "Ketersediaan belum dikonfirmasi" tetap di halaman detail (2.3, 2.4). Penerapannya di kartu **[turunan]** dari Jawaban 8. Diubah pemilik repo, 24 November 2026.
 - **1.12** WHILE katalog menampilkan minimal satu kamar dengan `isDataSimulated` atau `isStatusSimulated` benar, THE katalog SHALL menampilkan satu kotak pemberitahuan bahwa sebagian data di halaman itu adalah data simulasi, dan WHILE tidak ada kamar seperti itu, THE kotak itu SHALL tidak tampil. Label simulasi per kartu (6.1) tetap tampil. Dari arahan tampilan (`docs/tampilan.md`); teksnya **[turunan]**.
 
 ## Requirement 2 — Halaman detail kamar
@@ -168,7 +170,7 @@ Kondisi lulus dari Project Plan: baris risiko "Detail kamar, foto, atau izin bel
 
 Acceptance criteria:
 
-- **6.1** WHILE `isDataSimulated` atau `isStatusSimulated` sebuah kamar benar, THE kartu kamar dan halaman detail SHALL menampilkan label simulasi yang sesuai (`project-foundation` 7.5).
+- **6.1** WHILE `isDataSimulated` atau `isStatusSimulated` sebuah kamar benar, THE kartu kamar SHALL menampilkan satu label kecil "Simulasi" di samping kode kamar, dan THE halaman detail SHALL menampilkan label simulasi yang sesuai beserta penjelasannya (`project-foundation` 7.5). Penjelasan data simulasi di katalog ada di kotak pemberitahuan 1.12. Diubah pemilik repo, 24 November 2026.
 - **6.2** THE katalog dan halaman detail SHALL tidak menampilkan data penghuni, data pengelola, `createRequestId`, atau field di luar bentuk publik kamar (`project-foundation` 7.2, 7.12).
 - **6.3** THE katalog dan halaman detail SHALL tidak memakai Rp600 ribu sebagai nilai bawaan atau contoh, dan test spec ini SHALL tidak memakainya sebagai harga (`CLAUDE.md` bagian 8).
 - **6.4** THE halaman publik SHALL tidak memuat skrip atau isi pihak ketiga, kecuali embed OpenStreetMap setelah pengunjung mengetuk "Tampilkan peta" (5.3, 5.8; Jawaban 3).

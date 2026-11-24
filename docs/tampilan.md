@@ -152,7 +152,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 
 - Belum terkonfirmasi tidak pernah memakai ikon centang, warna tersedia, atau label "Tersedia" (`public-catalog` R1.5).
 - Mockup menulis "Belum dikonfirmasi". Teks mockup mengikuti label yang berlaku di repo, yaitu "Belum terkonfirmasi", termasuk di kotak jumlah panel. Kalimat di halaman publik tetap seperti `public-catalog` requirements, jawaban 8: "Ketersediaan belum dikonfirmasi" (pemilik repo, 23 November 2026).
-- Label data simulasi: latar `simulated-bg`, teks `simulated-ink`, dengan teks label yang sudah ada (`SIMULATED_DATA_LABEL`, `SIMULATED_STATUS_LABEL`).
+- Label data simulasi: latar `simulated-bg`, teks `simulated-ink`. Di halaman detail dengan teks label yang sudah ada (`SIMULATED_DATA_LABEL`, `SIMULATED_STATUS_LABEL`); di kartu katalog cukup satu label kecil "Simulasi" (pemilik repo, 24 November 2026).
 
 ## Susunan layar
 
@@ -164,15 +164,14 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 - "Semua kamar" dengan keterangan urutan **[turunan C13]** untuk teksnya.
 - Kartu kamar, seluruh kartu satu tautan:
   - foto 190 px dengan pil status di pojok kiri atas;
-  - kode dan tipe;
-  - label Simulasi bila perlu;
+  - kode dan tipe, dengan label kecil "Simulasi" di sampingnya bila perlu;
   - harga "per bulan";
-  - baris letak, AC, dan tanggal pembaruan;
+  - baris letak, AC, dan tanggal pendek, misalnya "Diperbarui 23 Nov"; kamar belum terkonfirmasi tanpa keterangan status di baris ini, karena pil sudah menyebutnya (pemilik repo, 24 November 2026);
   - fasilitas paling banyak empat, lalu "dan {n} lainnya" (C3).
 - Tempat bagian "Paling banyak ditanyakan" (spec `popular-rooms`), cukup komentar (C1).
 - Blok "Tanya pengelola" berlatar `accent` dengan tombol putih.
 - Kartu Lokasi: alamat teks, kotak peta dengan tombol "Tampilkan peta" dan keterangan sumber, dan tautan "Buka di Google Maps".
-- Kartu "Bagikan katalog": QR Code di kiri, teks dan tombol "Salin tautan" di kanan (`public-catalog` R4.9).
+- Kartu "Bagikan katalog": QR Code dengan keterangannya di kiri, kolom tautan dan tombol "Salin tautan" di kanan, tanpa kalimat kedua (`public-catalog` R4.9, C19).
 - Catatan kaki kecil **[turunan C13]** untuk teksnya.
 
 ### Detail `/kamar/{code}` (`public-catalog`)
@@ -207,7 +206,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
   - gambar kecil 56 px;
   - kode dan tipe di satu baris;
   - harga;
-  - satu baris label: pil status, Draf (hanya untuk kamar draf; terverifikasi adalah keadaan biasa dan tidak diberi label, pemilik repo 24 November 2026), dan Data simulasi (label kecil bergaya sama, tanpa kotak penjelasan);
+  - satu baris label: pil status, Draf (hanya untuk kamar draf; terverifikasi adalah keadaan biasa dan tidak diberi label, pemilik repo 24 November 2026), dan Simulasi (label kecil bergaya sama, tanpa kotak penjelasan; teks "Simulasi" sejak 24 November 2026, supaya muat satu baris di 360 px);
   - waktu pendek, misalnya "Diperbarui 23 Nov, 21.30" (WIB);
   - panah.
   - Tanpa label "Aktif" atau "Tidak aktif"; bagiannya sudah menjelaskan.
