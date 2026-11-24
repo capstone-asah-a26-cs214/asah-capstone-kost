@@ -13,10 +13,6 @@ type Props = {
   children?: ReactNode;
 };
 
-export function isSimulatedRoom(room: { dataSource: RoomSource; statusSource: RoomSource }): boolean {
-  return room.dataSource === "simulated" || room.statusSource === "simulated";
-}
-
 export function SimulatedBadge({ dataSource, statusSource, children }: Props) {
   if (dataSource !== "simulated" && statusSource !== "simulated") return null;
   return (

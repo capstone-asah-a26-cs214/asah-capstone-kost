@@ -1,7 +1,7 @@
 // Display text for room facts, shared by the room page and its link preview.
 // Plain functions without server or browser dependencies.
 
-import { ROOM_STATUSES, type RoomStatus } from "@/lib/schemas/room";
+import { ROOM_STATUSES, type RoomSource, type RoomStatus } from "@/lib/schemas/room";
 
 export function formatRupiah(amount: number): string {
   return `Rp${new Intl.NumberFormat("id-ID").format(amount)}`;
@@ -167,3 +167,10 @@ export const SIMULATED_SHORT_LABEL = "Simulasi";
 // [turunan] Wording of the simulation labels on the page and in the preview.
 export const SIMULATED_DATA_LABEL = "Data simulasi, bukan data Kost Umik Susi.";
 export const SIMULATED_STATUS_LABEL = "Status hunian simulasi.";
+
+// A simulated room has simulated data or a simulated status
+// (project-foundation 7.5). The one rule for the panel's labels and the
+// dashboard's count (room-management R1.3; room-dashboard R1.9, D2).
+export function isSimulatedRoom(room: { dataSource: RoomSource; statusSource: RoomSource }): boolean {
+  return room.dataSource === "simulated" || room.statusSource === "simulated";
+}

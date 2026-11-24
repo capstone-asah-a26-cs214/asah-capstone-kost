@@ -6,6 +6,7 @@ import {
   formatMonthlyPrice,
   formatWibDateTime,
   formatWibShortDateTime,
+  isSimulatedRoom,
   photoAltText,
   PRICE_NOT_FILLED_LABEL,
   ROOM_STATUS_LABELS,
@@ -14,7 +15,6 @@ import {
 } from "@/lib/room-format";
 import type { CatalogRoomCounts, AdminRoom } from "@/lib/server/rooms";
 import type { RoomStatus } from "@/lib/schemas/room";
-import { isSimulatedRoom } from "./simulated-badge";
 
 // The rows of /pengelola/kamar (room-management R1.1 to R1.4, R1.8, R1.10 to
 // R1.12; K16 to K18), after docs/tampilan.md. Active rooms come first, by

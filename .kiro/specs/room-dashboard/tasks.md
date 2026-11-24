@@ -35,7 +35,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
 
 ## Tasks
 
-- [ ] **1. Catatan uji dan aturan kamar simulasi di `room-format`** **[mandiri]**
+- [x] **1. Catatan uji dan aturan kamar simulasi di `room-format`** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/room-dashboard.md`, bagian "Task 1".
   - Buat `docs/testing/room-dashboard.md`.
   - `isSimulatedRoom` pindah dari `web/components/rooms/simulated-badge.tsx` ke `web/lib/room-format.ts` tanpa perubahan perilaku; `simulated-badge.tsx` dan `room-list.tsx` mengimpornya dari sana (D2).
   - Bukti: unit test `isSimulatedRoom` di `web/tests/room-format.test.ts` untuk ketiga nilai `ROOM_SOURCES` di `dataSource` dan `statusSource`; test panel yang sudah ada tetap lulus.

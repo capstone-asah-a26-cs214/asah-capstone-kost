@@ -7,13 +7,14 @@ import {
   formatWibDateTime,
   formatWibShortDate,
   formatWibShortDateTime,
+  isSimulatedRoom,
   photoAltText,
   ROOM_STATUS_LABELS,
   shownStatus,
   statusNote,
   UNCONFIRMED_NOTE,
 } from "@/lib/room-format";
-import { ROOM_STATUSES } from "@/lib/schemas/room";
+import { ROOM_SOURCES, ROOM_STATUSES } from "@/lib/schemas/room";
 import { listFiles, webRoot } from "./helpers/repo-files";
 
 // room-management task 4: one default alternative text for room photos
@@ -161,6 +162,19 @@ describe("status text (public-catalog R1.5, R1.11, R2.3, R2.4; C4)", () => {
     for (const status of ROOM_STATUSES) expect(statusNote(status, when)?.trim()).toBeTruthy();
     expect(new Set(labels).size).toBe(3);
     expect(new Set(texts).size).toBe(3);
+  });
+});
+
+// room-dashboard task 1 (D2): the one rule for a simulated room, moved from
+// the panel's badge component so the dashboard's server module can use it.
+describe("isSimulatedRoom (project-foundation 7.5; room-dashboard R1.9)", () => {
+  it("is true when the data or the status is simulated, for every pair of sources", () => {
+    for (const dataSource of ROOM_SOURCES) {
+      for (const statusSource of ROOM_SOURCES) {
+        const expected = dataSource === "simulated" || statusSource === "simulated";
+        expect(isSimulatedRoom({ dataSource, statusSource }), `${dataSource}/${statusSource}`).toBe(expected);
+      }
+    }
   });
 });
 
