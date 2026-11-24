@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import qrcode from "qrcode-generator";
 import { formatWibDate, UNCONFIRMED_NOTE } from "@/lib/room-format";
-import { FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
+import { whatsappGeneralUrl } from "@/lib/whatsapp";
+import { BARE_SITE_SERVER, E2E_SITE, FIRESTORE_DOWN_SERVER, SERVER_ENV, SERVERS, serverUrl } from "./env";
 import { clearFirestore, seedPhoto, seedRoom, updateRoomDocument } from "./helpers";
-import { expectFitsPhoneWidth, signInAsManager } from "./panel-helpers";
+import { expectFitsPhoneWidth, MIN_TOUCH_TARGET_PX, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // public-catalog task 6: the catalogue / on a 360 px phone screen, against
@@ -118,8 +120,9 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(c1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari, Meja belajar, Kursi, dan 2 lainnya");
     await expect(c1.locator('[data-status="occupied"]')).toHaveText("Terisi");
     // Occupied rooms stay in the catalogue (R1.6) and a card has no WhatsApp
-    // link (R3.7).
-    await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+    // link (R3.7); the only one is the general link of task 8.
+    await expect(page.locator('[data-testid="room-card"][href*="wa.me"], [data-testid="room-card"] [href*="wa.me"]')).toHaveCount(0);
+    await expect(page.locator('a[href*="wa.me"]')).toHaveCount(1);
 
     // A room without photos gets the stand-in box (R2.7).
     await expect(page.locator('[data-code="E2E-K-B1"]').getByTestId("photo-placeholder")).toHaveText("Foto belum tersedia");
@@ -264,5 +267,149 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await page.evaluate(() => document.fonts.ready);
     await expectFitsPhoneWidth(page);
     await page.screenshot({ path: test.info().outputPath("katalog-360.png"), fullPage: true });
+  });
+});
+
+// public-catalog task 8: "Tanya pengelola", the catalogue's QR Code and link,
+// and an empty WhatsApp number (R1.7, R3.6, R3.9, R4.5, R4.9, R5.1).
+const KOST_NAME = "Kost Umik Susi";
+const NUMBER_MISSING_TEXT = "Kontak WhatsApp pengelola belum tersedia.";
+const askBlock = (page: Page) => page.locator("#tanya-pengelola");
+
+// The SVG of the same library call as lib/server/qr-code.ts (C8), which
+// cannot be imported here because it is server-only.
+function expectedQrSvg(url: string): string {
+  const code = qrcode(0, "M");
+  code.addData(url, "Byte");
+  code.make();
+  return code.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+}
+
+test.describe("ask the manager and share the catalogue (public-catalog task 8)", () => {
+  test("links to WhatsApp with the general message and records no click (R3.9)", async ({ page, context }) => {
+    await seedCatalog();
+    const clicks: string[] = [];
+    context.on("request", (request) => {
+      if (request.url().includes("/api/whatsapp-clicks")) clicks.push(request.url());
+    });
+    // wa.me is never reached; the new tab gets an empty page.
+    await context.route(/^https:\/\/wa\.me\//, (route) => route.fulfill({ status: 200, contentType: "text/plain", body: "" }));
+    await page.goto("/");
+
+    const link = askBlock(page).getByRole("link", { name: "Tanya pengelola" });
+    const expected = whatsappGeneralUrl(E2E_SITE.whatsappNumber, KOST_NAME) as string;
+    expect(expected).toBe(
+      `https://wa.me/${E2E_SITE.whatsappNumber}?text=${encodeURIComponent(`Halo, saya ingin bertanya tentang kamar di ${KOST_NAME}.`)}`,
+    );
+    await expect(link).toHaveAttribute("href", expected);
+    await expect(link).toHaveAttribute("target", "_blank");
+    expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);
+
+    const opened = context.waitForEvent("page");
+    await link.click();
+    const chat = await opened;
+    await chat.waitForLoadState();
+    expect(chat.url()).toBe(expected);
+    await page.waitForTimeout(500);
+    expect(clicks).toEqual([]);
+  });
+
+  test("goes from the header's Tanya link to the block", async ({ page }) => {
+    await page.goto("/");
+    const header = page.getByRole("banner").getByRole("link", { name: "Tanya", exact: true });
+    await expect(header).toHaveAttribute("href", "#tanya-pengelola");
+    expect((await header.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    await header.click();
+    await expect(page).toHaveURL(/#tanya-pengelola$/);
+    await expect(askBlock(page)).toBeInViewport();
+  });
+
+  test("shows the note instead of the link on a server without a number (R3.6, R3.9)", async ({ page }) => {
+    await page.goto(`${serverUrl(BARE_SITE_SERVER.port)}/`);
+    await expect(askBlock(page).getByTestId("whatsapp-missing")).toHaveText(NUMBER_MISSING_TEXT);
+    await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+    // The header link stays, and its target still holds the note.
+    await expect(page.getByRole("banner").getByRole("link", { name: "Tanya", exact: true })).toHaveAttribute(
+      "href",
+      "#tanya-pengelola",
+    );
+    await expectFitsPhoneWidth(page);
+  });
+
+  test("keeps the address and Tanya pengelola when the catalogue is empty or fails (R1.7, R5.1)", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("catalog-empty")).toBeVisible();
+    await expect(page.getByTestId("site-address")).toHaveText(SERVER_ENV.KOST_ADDRESS);
+    await expect(askBlock(page).getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
+
+    firestoreDown ??= await startStandalone({
+      port: FIRESTORE_DOWN_SERVER.port,
+      publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
+      env: { FIRESTORE_EMULATOR_HOST: FIRESTORE_DOWN_SERVER.firestoreEmulatorHost },
+    });
+    await page.goto(`${serverUrl(FIRESTORE_DOWN_SERVER.port)}/`);
+    await expect(page.getByTestId("catalog-failed")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("site-address")).toHaveText(SERVER_ENV.KOST_ADDRESS);
+    await expect(askBlock(page).getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
+    await expect(page.getByTestId("share-catalog")).toBeVisible();
+  });
+
+  test("shows a QR Code of PUBLIC_BASE_URL/ on both servers of one build (R4.5, CP3)", async ({ page }) => {
+    for (const { port, publicBaseUrl } of SERVERS) {
+      await page.goto(`${serverUrl(port)}/`);
+      const url = `${publicBaseUrl}/`;
+      const image = page.getByTestId("share-catalog").getByRole("img", { name: `QR Code untuk ${url}` });
+      await expect(image).toBeVisible();
+      const src = (await image.getAttribute("src")) ?? "";
+      expect(src.startsWith("data:image/svg+xml;base64,")).toBe(true);
+      expect(Buffer.from(src.slice("data:image/svg+xml;base64,".length), "base64").toString("utf8")).toBe(expectedQrSvg(url));
+      await expect(page.getByTestId("share-catalog").getByLabel("Tautan katalog")).toHaveValue(url);
+    }
+  });
+
+  test("copies the catalogue link, and selects it with a message when copying fails (R4.2, R4.9)", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const url = `${SERVERS[0].publicBaseUrl}/`;
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: baseURL });
+    await page.goto("/");
+    const share = page.getByTestId("share-catalog");
+    const button = share.getByRole("button", { name: "Salin tautan" });
+    expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    await button.click();
+    await expect(share.getByTestId("copy-result")).toHaveText("Tautan tersalin.");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+
+    // A clipboard that refuses.
+    const refusing = await context.newPage();
+    await refusing.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: () => Promise.reject(new Error("refused for the test")) },
+      });
+    });
+    await refusing.goto("/");
+    const refusedShare = refusing.getByTestId("share-catalog");
+    await refusedShare.getByRole("button", { name: "Salin tautan" }).click();
+    await expect(refusedShare.getByTestId("copy-result")).toHaveText(
+      "Tautan belum tersalin. Salin teks di kolom ini secara manual.",
+    );
+    const field = refusedShare.getByLabel("Tautan katalog");
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([
+      0,
+      url.length,
+    ]);
+    await expectFitsPhoneWidth(refusing);
+  });
+
+  test("ends with the footnote and fits the phone width", async ({ page }) => {
+    await seedCatalog();
+    await page.goto("/");
+    await cards(page);
+    await expect(page.getByText("Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang.")).toBeVisible();
+    await expectFitsPhoneWidth(page);
   });
 });

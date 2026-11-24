@@ -1,0 +1,35 @@
+import { MessageIcon } from "@/components/ui/icons";
+import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
+
+// The catalogue's general "Tanya pengelola" link (public-catalog R3.9): a
+// plain link to wa.me with the general message, which the visitor can still
+// edit and which is never sent by kost-web. It is not counted as a click,
+// because "Paling banyak ditanyakan" counts per room, so this file sends no
+// beacon and makes no request of its own. Without a number the link is left
+// out and the note of C7 is shown instead (R3.6, R3.9).
+
+export const ASK_MANAGER_LABEL = "Tanya pengelola";
+
+type Props = { whatsappNumber: string | null; kostName: string };
+
+export function AskManagerLink({ whatsappNumber, kostName }: Props) {
+  const url = whatsappGeneralUrl(whatsappNumber, kostName);
+  if (url === null) {
+    return (
+      <p data-testid="whatsapp-missing" className="text-sm font-semibold text-surface">
+        {WHATSAPP_MISSING_NOTE}
+      </p>
+    );
+  }
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-base font-bold text-accent hover:text-accent-hover"
+    >
+      <MessageIcon className="h-5 w-5 shrink-0" />
+      {ASK_MANAGER_LABEL}
+    </a>
+  );
+}

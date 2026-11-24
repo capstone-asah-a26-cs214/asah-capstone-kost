@@ -430,3 +430,57 @@ Berkas:
   `web/tests/no-emoji.test.ts` (pengecualian ©).
 - Spec dan dokumen: `design.md` C10 dan risiko embed, `docs/keputusan.md`,
   `docs/tampilan.md` (catatan ©).
+
+## Task 8 — "Tanya pengelola" dan nomor WhatsApp kosong (24 November 2026)
+
+Lingkungan sama dengan task 5. Nomor WhatsApp uji 620000000000;
+`https://wa.me/` tidak pernah dihubungi, karena tab baru dijawab
+`context.route`. Log nomor 210 sampai 216.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 8-1 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0 (log 210). | Lulus |
+| 8-2 | `npx vitest run tests/catalog-static.test.ts tests/no-emoji.test.ts` | Lulus | 64 test lulus (log 211). | Lulus |
+| 8-3 | `npm run build`, lalu `playwright test e2e/catalog.spec.ts e2e/site-location.spec.ts` | Lulus | 22 test lulus (log 212). | Lulus |
+| 8-4 | N-8a: `ask-manager-link.tsx` menjadi komponen klien yang mengirim `sendBeacon` ke `/api/whatsapp-clicks` saat diklik; `tests/catalog-static.test.ts` | Gagal | "sends no beacon and makes no request, so it is never counted as a click" gagal (log 213). | Lulus |
+| 8-5 | N-8a dan N-8b: yang sama, ditambah `share-link.tsx` tidak memfokuskan dan memilih kolom saat salin gagal; build dan `e2e/catalog.spec.ts` | Gagal | 2 test gagal: "links to WhatsApp with the general message and records no click (R3.9)" (daftar request klik tidak kosong) dan "copies the catalogue link, and selects it with a message when copying fails (R4.2, R4.9)" (`toBeFocused`); 14 lulus (log 214). Kedua berkas dikembalikan dari salinan, SHA-256 sama (`44e4b070…`, `f7556a5a…`). | Lulus |
+| 8-6 | `npm run test:all` | Lulus | Unit: 61 berkas, 1033 test lulus. Emulator: 37 berkas, 636 test lulus (log 215). | Lulus |
+| 8-7 | `npm run test:e2e` | Lulus | 153 test lulus (log 216). | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 210 sampai 216.
+
+Bukti per kriteria (`web/e2e/catalog.spec.ts`, describe "ask the manager and
+share the catalogue", dan `web/tests/catalog-static.test.ts`):
+
+- R3.9: tautan umum `href` sama dengan `whatsappGeneralUrl` untuk nomor uji
+  dan berisi pesan template umum, `target="_blank"`, tinggi minimal 48 px. Saat
+  diklik, tab baru membuka URL itu dan tidak ada request ke
+  `/api/whatsapp-clicks`. Sumbernya tanpa `sendBeacon`, `fetch`, atau
+  `"use client"`.
+- R3.6, R3.9, C7: di `BARE_SITE_SERVER` tampil "Kontak WhatsApp pengelola
+  belum tersedia." tanpa tautan `wa.me`; tautan "Tanya" di kepala tetap
+  menuju `#tanya-pengelola`. Unit: nomor `null`, kosong, dan tanpa angka
+  memberi keterangan itu.
+- R1.7, R5.1: saat katalog kosong dan saat Firestore tidak terjangkau,
+  alamat, "Tanya pengelola", dan kartu "Bagikan katalog" tetap tampil.
+- R4.5, CP3: di kedua server satu build, QR Code katalog beralt
+  "QR Code untuk {PUBLIC_BASE_URL}/", dan SVG di data URI sama dengan keluaran
+  `qrcode-generator` untuk URL itu dengan pengaturan C8. Kolom tautan berisi
+  URL yang sama.
+- R4.2, R4.9: dengan izin clipboard, "Salin tautan" menulis
+  `{PUBLIC_BASE_URL}/` ke clipboard dan tampil "Tautan tersalin."; dengan
+  clipboard yang menolak, kolom difokuskan dan seluruh teksnya terpilih,
+  dengan pesan salin manual. Tombol setinggi minimal 44 px.
+- C14: tautan "Tanya" di kepala setinggi minimal 44 px dan membawa blok
+  `#tanya-pengelola` ke layar. Catatan kaki C13 tampil; halaman tanpa gulir
+  mendatar di 360 px.
+
+Berkas:
+
+- `web/components/catalog/ask-manager-link.tsx`, `share-link.tsx` (klien,
+  dipakai ulang task 11) (baru); `catalog-contact.tsx`: blok "Tanya
+  pengelola", kartu "Bagikan katalog", dan catatan kaki.
+- Test: `web/tests/catalog-static.test.ts` (baru), `web/e2e/catalog.spec.ts`
+  (describe baru; pemeriksaan "tanpa `wa.me`" di test task 6 kini hanya untuk
+  kartu, karena tautan umum ada di halaman).
+- Spec: `design.md` C19.

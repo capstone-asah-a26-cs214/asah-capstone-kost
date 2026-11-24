@@ -111,7 +111,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Menunggu: task 4a.
   - _Requirements: R5.1 sampai R5.6, R5.8, R6.4_
 
-- [ ] **8. "Tanya pengelola" dan nomor WhatsApp kosong di katalog**
+- [x] **8. "Tanya pengelola" dan nomor WhatsApp kosong di katalog**
+  - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 8". Rincian baru C19 (teks blok dan kartu bagikan). Server tanpa nomor adalah `BARE_SITE_SERVER` dari task 7. Test statis dan test render tautan umum ada di `web/tests/catalog-static.test.ts`.
   - `web/components/catalog/ask-manager-link.tsx` (tautan umum tanpa beacon), ditambah bagian lokasi dan kontak serta QR Code katalog di luar batas Suspense kamar.
   - `web/components/catalog/share-link.tsx` (dibuat di sini, dipakai ulang task 11) untuk `PUBLIC_BASE_URL` + `/` di kartu "Bagikan katalog" (R4.9).
   - Tampilan sesuai `docs/tampilan.md`: blok "Tanya pengelola" (`id="tanya-pengelola"`) berlatar `accent` dengan tombol putih; kartu "Bagikan katalog" dengan QR Code di kiri, teks dan "Salin tautan" di kanan; catatan kaki (C13).
