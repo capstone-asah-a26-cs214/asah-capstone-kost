@@ -38,7 +38,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
 
 ## Tasks
 
-- [ ] **1. Catatan uji dan format periode** **[mandiri]**
+- [x] **1. Catatan uji dan format periode** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/popular-rooms.md`, bagian "Task 1". Singkatan "Okt" dan "Des" terbukti sesuai design.
   - Buat `docs/testing/popular-rooms.md`.
   - `formatClickPeriod({ start, end, days })` di `web/lib/room-format.ts`: tanggal dan bulan singkat `id-ID` dengan zona UTC atas tanggal WIB, tanda pisah en tanpa spasi, tahun di belakang, lalu "({days} hari, WIB)"; tahun di kedua tanggal bila tahunnya berbeda (P2).
   - **[belum terverifikasi]** Singkatan bulan ICU di Node.js 24.16.0 ("Okt", "Des"). Bila keluarannya berbeda dari contoh pemilik repo, berhenti dan laporkan sebelum mengubah format.

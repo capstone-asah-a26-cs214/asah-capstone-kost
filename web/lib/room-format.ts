@@ -126,6 +126,34 @@ export function formatWibShortDate(iso: string | null): string | null {
   return `${part("day")} ${part("month")}`;
 }
 
+// The day and short month of a WIB calendar date, YYYY-MM-DD, read in UTC: the
+// date is already the WIB date, so no time zone may move it.
+const CALENDAR_DAY_FORMAT = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function calendarDayParts(date: string): { day: string; month: string; year: string } {
+  const parts = CALENDAR_DAY_FORMAT.formatToParts(new Date(`${date}T00:00:00.000Z`));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  return { day: part("day"), month: part("month"), year: part("year") };
+}
+
+// The period of "Paling banyak ditanyakan", for example
+// "25 Okt–23 Nov 2026 (30 hari, WIB)": short dates joined by an en dash
+// without spaces, the year once at the end, then the days and the time zone
+// (popular-rooms R1.3, Jawaban 4). When the period crosses a new year, both
+// dates carry their year: "28 Des 2026–26 Jan 2027 (30 hari, WIB)" [turunan
+// P2]. Built from the parts, like formatWibShortDate.
+export function formatClickPeriod(period: { start: string; end: string; days: number }): string {
+  const start = calendarDayParts(period.start);
+  const end = calendarDayParts(period.end);
+  const first = start.year === end.year ? `${start.day} ${start.month}` : `${start.day} ${start.month} ${start.year}`;
+  return `${first}–${end.day} ${end.month} ${end.year} (${period.days} hari, WIB)`;
+}
+
 // The status a public page shows. A status outside the three values cannot be
 // written by the repository; should one appear, it reads as unconfirmed,
 // never as available, like summarizeRooms (public-catalog R1.5, CP2).

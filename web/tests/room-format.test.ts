@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   cardStatusDate,
+  formatClickPeriod,
   formatWibDate,
   formatWibDateTime,
   formatWibShortDate,
@@ -175,6 +176,53 @@ describe("isSimulatedRoom (project-foundation 7.5; room-dashboard R1.9)", () => 
         expect(isSimulatedRoom({ dataSource, statusSource }), `${dataSource}/${statusSource}`).toBe(expected);
       }
     }
+  });
+});
+
+// popular-rooms task 1 (R1.3, Jawaban 4, P2): the period of "Paling banyak
+// ditanyakan". The dates are WIB calendar dates from the day module.
+describe("formatClickPeriod (popular-rooms R1.3)", () => {
+  it("writes the owner's example exactly", () => {
+    expect(formatClickPeriod({ start: "2026-10-25", end: "2026-11-23", days: 30 })).toBe(
+      "25 Okt–23 Nov 2026 (30 hari, WIB)",
+    );
+  });
+
+  it("writes both years when the period crosses a new year (P2)", () => {
+    expect(formatClickPeriod({ start: "2026-12-28", end: "2027-01-26", days: 30 })).toBe(
+      "28 Des 2026–26 Jan 2027 (30 hari, WIB)",
+    );
+  });
+
+  it("joins the dates with an en dash without spaces", () => {
+    const text = formatClickPeriod({ start: "2026-10-25", end: "2026-11-23", days: 30 });
+    expect(text).toContain("Okt–23");
+    expect(text).not.toMatch(/ –|– |-/);
+  });
+
+  describe("in any time zone of the process", () => {
+    const originalTz = process.env.TZ;
+    afterEach(() => {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+    });
+
+    it("keeps the same dates, also west and east of UTC", () => {
+      const periods = [
+        { start: "2026-10-25", end: "2026-11-23", days: 30 },
+        { start: "2026-12-28", end: "2027-01-26", days: 30 },
+        { start: "2026-01-01", end: "2026-01-30", days: 30 },
+      ];
+      const expected = periods.map(formatClickPeriod);
+      for (const zone of ["America/Los_Angeles", "Pacific/Kiritimati", "Asia/Jakarta", "UTC"]) {
+        process.env.TZ = zone;
+        expect(periods.map(formatClickPeriod), zone).toEqual(expected);
+      }
+      expect(expected[2]).toBe("1 Jan–30 Jan 2026 (30 hari, WIB)");
+      // The zone change did reach the process.
+      process.env.TZ = "America/Los_Angeles";
+      expect(new Date("2026-01-01T00:00:00Z").getTimezoneOffset()).toBe(480);
+    });
   });
 });
 
