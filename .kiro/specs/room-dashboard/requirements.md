@@ -1,6 +1,6 @@
 # Requirements — room-dashboard
 
-> **Status:** draf, 24 November 2026, menunggu persetujuan pemilik repo. Design dan tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 24 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah contoh teks 1.9 dan menambah satu asumsi. Design ditulis sesudahnya; tasks belum dibuat.
 >
 > **Pemilik spec:** Bondan; tampilan Azim; modul server Fawwaz (`CLAUDE.md` bagian 3).
 >
@@ -18,7 +18,7 @@
 >
 > - **[turunan]**: rincian yang saya tetapkan supaya kriteria bisa diuji, tidak berasal dari pemilik repo atau UMKM. Berstatus asumsi sampai dikonfirmasi.
 > - **[asumsi]**: dugaan tentang keadaan UMKM atau pemakaian, bukan fakta.
-> - **(Pertanyaan n)**: kriteria ini bergantung pada pertanyaan nomor n di akhir berkas; isinya adalah usulan bawaan sampai dijawab.
+> - **(Jawaban n)**: kriteria ini ditetapkan oleh jawaban pemilik repo nomor n di akhir berkas. Rincian **[turunan]** yang dijawab di sana sudah diterima.
 > - "`project-foundation` n.m", "`room-management` Rn.m", dan sejenisnya menunjuk kriteria spec lain. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
 >
 > **Hasil uji:** belum ada.
@@ -76,13 +76,13 @@ Acceptance criteria:
 
 - **1.1** WHEN `/pengelola` diminta dengan sesi pengelola yang sah, THE dashboard SHALL menampilkan judul "Ringkasan kamar" **[turunan]** dan isi ringkasan di bawah kepala panel.
 - **1.2** THE dashboard SHALL menampilkan jumlah total kamar aktif, termasuk draf, dari `getRoomSummary().total` (`project-foundation` 7.7; keputusan 6). Kamar tidak aktif tidak dihitung.
-- **1.3** THE dashboard SHALL menampilkan kotak jumlah yang sama dengan `/pengelola/kamar`: komponen, label, warna, dan kalimat "Kamar yang tampil di katalog." yang sama, dengan angka dari `summarizeCatalogRooms` atas pembacaan `listAdminRooms` yang sama dengan angka lain di halaman itu (`room-management` R1.11, K16). Akibatnya, untuk data yang sama, angka setiap status di katalog, di `/pengelola/kamar`, dan di dashboard sama. **[turunan]** (Pertanyaan 1)
+- **1.3** THE dashboard SHALL menampilkan kotak jumlah yang sama dengan `/pengelola/kamar`: komponen, label, warna, dan kalimat "Kamar yang tampil di katalog." yang sama, dengan angka dari `summarizeCatalogRooms` atas pembacaan `listAdminRooms` yang sama dengan angka lain di halaman itu (`room-management` R1.11, K16). Akibatnya, untuk data yang sama, angka setiap status di katalog, di `/pengelola/kamar`, dan di dashboard sama. (Jawaban 1)
 - **1.4** THE dashboard SHALL menampilkan jumlah kamar draf sebagai angka terpisah dari jumlah total dan dari kotak jumlah, dengan keterangan bahwa kamar itu belum tampil di katalog (`project-foundation` 7.10, 7.11; keputusan 6).
-- **1.5** THE angka di dashboard SHALL memenuhi: jumlah total sama dengan jumlah ketiga kotak ditambah jumlah draf. **[turunan]** (Pertanyaan 1)
-- **1.6** THE dashboard SHALL tidak menampilkan jumlah per status yang ikut menghitung draf (`byStatus` dari `summarizeRooms`), supaya tidak ada dua angka berbeda dengan label status yang sama. Kriteria `project-foundation` 7.7 tetap berlaku sebagai sifat modul `rooms` dan tidak diubah. **[turunan]** (Pertanyaan 1)
+- **1.5** THE angka di dashboard SHALL memenuhi: jumlah total sama dengan jumlah ketiga kotak ditambah jumlah draf. (Jawaban 1)
+- **1.6** THE dashboard SHALL tidak menampilkan jumlah per status yang ikut menghitung draf (`byStatus` dari `summarizeRooms`), supaya tidak ada dua angka berbeda dengan label status yang sama. Kriteria `project-foundation` 7.7 tetap berlaku sebagai sifat modul `rooms` dan tidak diubah. Draf tidak dirinci per status. (Jawaban 1)
 - **1.7** THE dashboard SHALL menampilkan jumlah kamar tidak aktif dalam satu baris terpisah, misalnya "1 kamar tidak aktif, tidak dihitung.", supaya angka bisa dicocokkan dengan bagian "Tidak aktif" di `/pengelola/kamar` (`room-management` R1.1). Bila tidak ada kamar tidak aktif, baris itu tidak tampil. **[turunan]**
 - **1.8** WHILE sebuah kamar berstatus `unconfirmed` atau berstatus di luar daftar, THE dashboard SHALL menghitungnya sebagai belum terkonfirmasi, dan SHALL tidak pernah menghitung atau mewarnainya sebagai tersedia (`project-foundation` 7.4; `room-management` R1.4, R1.11).
-- **1.9** WHILE ada kamar simulasi di antara kamar yang dihitung, THE dashboard SHALL menulis berapa kamar simulasi yang ikut dihitung, misalnya "Termasuk 2 kamar data simulasi.", sebagai teks, supaya data simulasi tidak dibaca sebagai data usaha (`CLAUDE.md` bagian 8). Bila tidak ada, keterangan itu tidak tampil. **[turunan]** (Pertanyaan 3)
+- **1.9** WHILE ada kamar simulasi di antara kamar yang dihitung, THE dashboard SHALL menulis berapa kamar simulasi yang ikut dihitung, misalnya "Termasuk 2 kamar simulasi.", sebagai teks, supaya data simulasi tidak dibaca sebagai data usaha (`CLAUDE.md` bagian 8). Kamar simulasi tetap ikut dihitung di semua angka. Bila tidak ada, keterangan itu tidak tampil. (Jawaban 3)
 - **1.10** THE setiap angka SHALL ditulis sebagai angka dan teks label, tidak hanya warna, dan setiap status SHALL memakai teks, ikon, dan warna statusnya (`docs/tampilan.md`, bagian "Status"; `public-catalog` C4).
 
 ## Requirement 2 — Waktu pembaruan
@@ -93,8 +93,8 @@ Kondisi lulus dari Project Plan: bagian B, baris "Dashboard ringkasan kamar" (da
 
 Acceptance criteria:
 
-- **2.1** THE dashboard SHALL menampilkan waktu pembaruan status terakhir, yaitu `statusUpdatedAt` yang paling baru di antara kamar aktif, dalam WIB dengan format waktu lengkap yang sama dengan halaman ubah kamar (`room-management` R4.2). **[turunan]** (Pertanyaan 2)
-- **2.2** THE dashboard SHALL menampilkan waktu angka itu dihitung, yaitu saat permintaan dilayani, dalam WIB. **[turunan]** (Pertanyaan 2)
+- **2.1** THE dashboard SHALL menampilkan waktu pembaruan status terakhir, yaitu `statusUpdatedAt` yang paling baru di antara kamar aktif, dalam WIB dengan format waktu lengkap yang sama dengan halaman ubah kamar (`room-management` R4.2). (Jawaban 2)
+- **2.2** THE dashboard SHALL menampilkan waktu angka itu dihitung, yaitu saat permintaan dilayani, dalam WIB. Kedua waktu tampil bersama. (Jawaban 2)
 - **2.3** IF tidak ada kamar aktif yang punya `statusUpdatedAt`, THEN THE dashboard SHALL menulis bahwa belum ada pembaruan status, bukan tanggal kosong atau tanggal palsu. **[turunan]**
 
 ## Requirement 3 — Satu sumber data dan rekonsiliasi
@@ -195,6 +195,7 @@ Daftar dari `docs/testing/project-foundation-bukti.md`, bagian "Dibawa ke spec l
 - **[asumsi]** Pemilik membaca ringkasan dari HP pengelola atau dari penjelasan pengelola, tanpa akun sendiri.
 - **[asumsi]** Jumlah kamar sekitar 20 (`CLAUDE.md` bagian 1), sehingga satu pembacaan seluruh koleksi per permintaan cukup (`project-foundation` design, "sumber data bersama").
 - **[asumsi]** Pemilik membutuhkan jumlah per status dan jumlah draf, bukan riwayat atau grafik.
+- **[asumsi]** Rincian per rumah (depan dan belakang) atau per AC tidak diperlukan. Belum ditanyakan ke UMKM; ditanyakan nanti lewat pemilik repo (Jawaban 4).
 
 ## Pertanyaan untuk pemilik repo dan UMKM
 
@@ -202,3 +203,12 @@ Daftar dari `docs/testing/project-foundation-bukti.md`, bagian "Dibawa ke spec l
 2. **Waktu pembaruan (2.1, 2.2).** Yang ditampilkan: waktu pembaruan status terakhir, waktu angka dihitung, atau keduanya? Usulan: keduanya.
 3. **Kamar simulasi (1.9).** Kamar simulasi ikut dihitung dengan keterangan jumlahnya, atau dikeluarkan dari semua angka dashboard? Usulan: ikut dihitung dengan keterangan, karena kamar itu juga tampil di katalog dan di kotak jumlah panel.
 4. **Untuk UMKM, lewat pemilik repo.** Perlukah rincian per rumah (depan dan belakang) atau per AC? Usulan bawaan: tidak ada, karena tidak diminta Project Plan.
+
+## Jawaban pemilik repo (24 November 2026)
+
+Nomor 1 sampai 4 mengikuti pertanyaan di atas.
+
+1. Setuju: kotak jumlah K16, dengan fungsi dan komponen yang sama dengan `/pengelola/kamar`, ditambah jumlah total kamar aktif dan jumlah draf. `project-foundation` 7.7 tidak diubah. Draf tidak dirinci per status (1.3, 1.5, 1.6).
+2. Keduanya tampil: waktu pembaruan status terakhir dan waktu angka dihitung (2.1, 2.2).
+3. Kamar simulasi ikut dihitung, dengan keterangan jumlahnya, misalnya "termasuk 2 kamar simulasi" (1.9).
+4. Tanpa rincian per rumah atau per AC. **[asumsi]**; ditanyakan ke UMKM nanti (bagian "Asumsi").

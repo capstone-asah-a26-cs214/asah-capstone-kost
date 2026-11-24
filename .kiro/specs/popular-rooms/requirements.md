@@ -1,6 +1,6 @@
 # Requirements — popular-rooms
 
-> **Status:** draf, 24 November 2026, menunggu persetujuan pemilik repo. Design dan tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 24 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu menetapkan format periode di 1.3 dan menambah satu baris cakupan. Design ditulis sesudahnya; tasks belum dibuat.
 >
 > **Pemilik spec:** Darren; tim data (`CLAUDE.md` bagian 3). Slug tetap `popular-rooms`; isinya "Paling banyak ditanyakan" (`project-foundation` design, T13).
 >
@@ -18,7 +18,7 @@
 >
 > - **[turunan]**: rincian yang saya tetapkan supaya kriteria bisa diuji, tidak berasal dari pemilik repo atau UMKM. Berstatus asumsi sampai dikonfirmasi.
 > - **[asumsi]**: dugaan tentang keadaan UMKM atau pemakaian, bukan fakta.
-> - **(Pertanyaan n)**: kriteria ini bergantung pada pertanyaan nomor n di akhir berkas; isinya adalah usulan bawaan sampai dijawab.
+> - **(Jawaban n)**: kriteria ini ditetapkan oleh jawaban pemilik repo nomor n di akhir berkas. Rincian **[turunan]** yang dijawab di sana sudah diterima.
 > - "`project-foundation` n.m" dan "`public-catalog` Rn.m" menunjuk kriteria spec lain. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
 >
 > **Hasil uji:** belum ada.
@@ -37,6 +37,7 @@ Tidak termasuk:
 - Aturan hitung klik, jendela 30 hari, aturan seri, dan pembacaan. Semuanya sudah ada di `project-foundation` Requirement 15 dan 16 dan tidak diubah spec ini.
 - Tombol WhatsApp dan pengiriman klik (`public-catalog` Requirement 3).
 - Jumlah kunjungan dan rasio klik (spec tambahan `interaction-analytics`).
+- Tampilan bagian ini di dashboard pengelola. Bagian ini hanya ada di katalog (Jawaban 3).
 - Data acuan penyewaan yang diisi pengelola, koleksi `popularRoomReferences`, dan halaman `/pengelola/kamar-diminati`. Ketiganya tidak dipakai lagi (`project-foundation` design).
 - Peringkat dari hasil clustering, data simulasi, atau jumlah kamar tersedia (`CLAUDE.md` bagian 9).
 
@@ -72,9 +73,9 @@ Kondisi lulus dari Project Plan:
 
 Acceptance criteria:
 
-- **1.1** THE katalog SHALL menampilkan bagian ini sesudah daftar kamar dan sebelum blok "Tanya pengelola", di tempat komentar C1 di `web/app/(public)/page.tsx`. Komentar itu diganti isi bagian ini. (Pertanyaan 2)
+- **1.1** THE katalog SHALL menampilkan bagian ini sesudah daftar kamar dan sebelum blok "Tanya pengelola", di tempat komentar C1 di `web/app/(public)/page.tsx`. Komentar itu diganti isi bagian ini. (Jawaban 2)
 - **1.2** THE bagian ini SHALL berjudul "Paling banyak ditanyakan" (`project-foundation` 16.10).
-- **1.3** THE bagian ini SHALL selalu menampilkan keterangan sumber dari `sourceLabel` ("Jumlah klik tombol WhatsApp di katalog ini") dan periodenya, yaitu tanggal awal dan akhir dalam WIB beserta jumlah harinya, baik daftar berisi maupun kosong (`project-foundation` 16.10). Format tanggalnya, misalnya "25 Okt sampai 23 Nov 2026 (30 hari, WIB)", **[turunan]**. (Pertanyaan 4)
+- **1.3** THE bagian ini SHALL selalu menampilkan keterangan sumber dari `sourceLabel` ("Jumlah klik tombol WhatsApp di katalog ini") dan periodenya, yaitu tanggal awal dan akhir dalam WIB beserta jumlah harinya, baik daftar berisi maupun kosong (`project-foundation` 16.10). Formatnya "25 Okt–23 Nov 2026 (30 hari, WIB)": tanggal dan bulan singkat, tanda pisah tanpa spasi, tahun di belakang, lalu jumlah hari dan zona waktu dalam kurung. (Jawaban 4)
 - **1.4** WHEN hasil berisi kamar, THE bagian ini SHALL menampilkan setiap kamar dari hasil dalam urutan yang sama, tanpa menambah, membuang, atau mengurutkan ulang (`project-foundation` 16.3, 16.13).
 - **1.5** THE setiap baris SHALL menampilkan peringkat dari `rank`, kode kamar, tipe, nama bila ada, dan jumlah klik dengan `countLabel`, misalnya "5 klik tombol WhatsApp". Kamar dengan jumlah sama SHALL menampilkan peringkat yang sama (`project-foundation` 16.4).
 - **1.6** THE setiap baris SHALL menjadi tautan ke halaman detail `/kamar/{code}` kamar itu. **[turunan]**
@@ -132,7 +133,7 @@ Acceptance criteria:
 - **5.3** WHILE sebuah kamar draf atau tidak aktif, THE bagian ini SHALL tidak menampilkannya walaupun kamar itu punya klik (`project-foundation` 16.2).
 - **5.4** THE klik dari sesi pengelola SHALL tidak menambah angka di bagian ini (`project-foundation` 15.5, 15.15).
 - **5.5** THE urutan di bagian ini SHALL tidak berasal dari hasil clustering, data simulasi, atau jumlah kamar tersedia (`project-foundation` 16.9).
-- **5.6** WHILE kamar simulasi yang punya klik ada di daftar, THE baris kamar itu SHALL menampilkan label kecil "Simulasi" yang sama dengan kartu katalog (`public-catalog` R6.1). Klik pada kamar simulasi tetap klik nyata, sehingga kamar itu tidak dibuang dari daftar. **[turunan]** (Pertanyaan 1)
+- **5.6** WHILE kamar simulasi yang punya klik ada di daftar, THE baris kamar itu SHALL menampilkan label kecil "Simulasi" yang sama dengan kartu katalog (`public-catalog` R6.1). Klik pada kamar simulasi tetap klik nyata, sehingga kamar itu tidak dibuang dari daftar. Aturan `project-foundation` 16.x tidak diubah. (Jawaban 1)
 - **5.7** THE test bagian ini SHALL membuktikan, dengan data emulator, bahwa setiap angka di layar sama dengan jumlah `counts.{kode}` dokumen `whatsappClickDays` dalam periode, dan bahwa urutan dan peringkat seri di layar sama dengan hasil (`project-foundation` 16.4, 16.7, 16.13). **[turunan]**
 
 ## Requirement 6 — Aturan data
@@ -205,3 +206,12 @@ Daftar dari `docs/testing/project-foundation-bukti.md`, bagian "Dibawa ke spec l
 2. **Letak (1.1).** Sesudah daftar kamar dan sebelum blok "Tanya pengelola", sesuai komentar C1: setuju?
 3. **Dashboard.** Perlukah bagian ini juga tampil di dashboard pengelola (spec `room-dashboard`), supaya pemilik bisa membacanya lewat pengelola? Usulan bawaan: tidak; bagian ini hanya di katalog, yang juga bisa dibuka pengelola.
 4. **Format periode (1.3).** Misalnya "25 Okt sampai 23 Nov 2026 (30 hari, WIB)": setuju?
+
+## Jawaban pemilik repo (24 November 2026)
+
+Nomor 1 sampai 4 mengikuti pertanyaan di atas.
+
+1. Kamar simulasi yang punya klik tetap tampil dengan label "Simulasi". Aturan `project-foundation` tidak diubah (5.6).
+2. Setuju: sesudah daftar kamar, sebelum "Tanya pengelola" (1.1).
+3. Hanya di katalog, tidak di dashboard (bagian "Cakupan").
+4. Format periode: "25 Okt–23 Nov 2026 (30 hari, WIB)" (1.3).
