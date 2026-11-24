@@ -110,7 +110,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
   - Menunggu: task 4.
   - _Requirements: R4.1, R4.3, R4.4, R5.1, R5.2, R5.3, R6.1, R6.2, R6.5_
 
-- [ ] **7. Berkas bukti dan pemeriksaan akhir**
+- [x] **7. Berkas bukti dan pemeriksaan akhir**
+  - Selesai 24 November 2026. Bukti di `docs/testing/room-dashboard.md`, bagian "Task 7", termasuk tabel setiap kriteria dan tangkapan layar. 14.10 spec 1 naik menjadi `lulus`; ringkasan berkas bukti dihitung ulang (sudah tidak cocok sejak `public-catalog` task 12).
   - `docs/testing/project-foundation-bukti.md`: baris 7.9 (bagian dashboard), 7.11, dan 14.10 (bagian dashboard) menunjuk test spec ini, dan `room-dashboard` dihapus dari daftar "Dibawa ke spec lain" bila ketiganya terpenuhi. `web/tests/evidence-map.test.ts` harus lulus.
   - `docs/testing/room-dashboard.md`: tabel setiap kriteria R1.1 sampai R6.5 dengan test atau catatannya, dan semua percobaan negatif dengan hasilnya.
   - Pemeriksaan: `grep "Panel pengelola"` di `web` kosong; tanpa Rp600 ribu, email, atau kunci di berkas yang diubah spec ini; `npm run test:all` dan `npm run test:e2e` lulus dengan log.

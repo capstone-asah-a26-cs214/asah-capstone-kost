@@ -126,9 +126,9 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 7.6 | lulus | `web/tests/emulator/rooms-public.test.ts` › "returns an empty list for an empty collection"; `web/tests/emulator/rooms-public.test.ts` › "returns an empty list when every room is a draft or inactive" |
 | 7.7 | lulus | `web/tests/emulator/rooms-admin.test.ts` › "adds up: per status to the total, and total minus drafts to the catalogue"; `web/tests/room-summary.test.ts` › "counts active rooms only, drafts included, with drafts as their own number" |
 | 7.8 | lulus | `web/tests/emulator/rooms-unreachable.test.ts` › "fails listPublicRooms with SERVICE_UNAVAILABLE instead of an empty list"; `web/tests/emulator/rooms-unreachable.test.ts` › "manager reads when Firestore cannot be reached (7.8, 6.21)" |
-| 7.9 | dikerjakan spec lain (`public-catalog`, `room-dashboard`) | Status gagal di halaman katalog dan dashboard. Bagian `public-catalog` selesai (task 12): `web/e2e/catalog.spec.ts` › "shows a failure with a reload link, not the empty text, when Firestore is out of reach (R1.8)"; `web/e2e/room-detail.spec.ts` › "shows a failure, not the not-found page, with noindex when Firestore is out of reach (R2.9, C5)". Dashboard menunggu spec `room-dashboard` |
+| 7.9 | dikerjakan spec lain (`public-catalog`, `room-dashboard`) | Status gagal di halaman katalog dan dashboard. Bagian `public-catalog` selesai (task 12): `web/e2e/catalog.spec.ts` › "shows a failure with a reload link, not the empty text, when Firestore is out of reach (R1.8)"; `web/e2e/room-detail.spec.ts` › "shows a failure, not the not-found page, with noindex when Firestore is out of reach (R2.9, C5)". Bagian dashboard selesai di `room-dashboard` task 6: `web/e2e/dashboard.spec.ts` › "with Firestore out of reach shows a failure with a retry link, and no 0 or empty text (R5.3)" |
 | 7.10 | lulus | `web/tests/emulator/rooms-admin.test.ts` › "adds up: per status to the total, and total minus drafts to the catalogue"; `web/tests/room-summary.test.ts` › "keeps the sums for every prefix of a mixed list" |
-| 7.11 | dikerjakan spec lain (`room-dashboard`) | Angka draf di dashboard |
+| 7.11 | dikerjakan spec lain (`room-dashboard`) | Angka draf di dashboard, selesai di `room-dashboard` task 3 dan 5: `web/tests/dashboard-view.test.ts` › "has exactly the three count boxes of /pengelola/kamar, with their numbers, and the draft line (R1.3, R1.4, R1.10)"; `web/e2e/dashboard.spec.ts` › "each box equals the room list's box and the catalogue's cards; total, drafts, and inactive rooms reconcile (R1.3 to R1.9, R3.4)" |
 | 7.12 | lulus | `web/tests/emulator/rooms-public.test.ts` › "has exactly the allowed fields, also when the document holds more"; `web/tests/emulator/rooms-admin.test.ts` › "builds each room from the allow-list, without createRequestId" |
 
 ## Requirement 8 — Sesi pengelola
@@ -271,7 +271,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 14.7 | lulus | `web/tests/ml-client.test.ts` › "maps room facts to snake_case from an allow list" |
 | 14.8 | lulus | `web/tests/ml-client.test.ts` › "kost-web waits longer for kost-ml than kost-ml waits for Gemini" |
 | 14.9 | lulus | `web/tests/ml-boundary.test.ts` › "finds the import only in app/api/chat/route.ts and app/api/chat/warmup/route.ts"; `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it" |
-| 14.10 | lulus sebagian (dashboard dibuat spec `room-dashboard`; katalog, halaman kamar, tombol WhatsApp, panel, route foto, dan route klik WhatsApp sudah diuji) | `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it"; `web/e2e/ml-down.spec.ts` › "the catalogue and the room page with its WhatsApp button keep working with kost-ml down (R7.5)" |
+| 14.10 | lulus | `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it" (sejak `room-dashboard` task 6 termasuk angka dashboard `/pengelola`); `web/e2e/ml-down.spec.ts` › "the catalogue and the room page with its WhatsApp button keep working with kost-ml down (R7.5)" |
 | 14.11 | lulus | `ml/tests/test_boundaries.py` › `test_ml_reads_no_header_and_names_no_token`; `ml/tests/test_boundaries.py` › `test_recognises_token_checks` |
 | 14.12 | dikerjakan spec lain (`model-service-chatbot`) | Widget chat |
 | 14.13 | belum diuji | Spec 12: emulator tidak meniru IAM |
@@ -410,8 +410,8 @@ Semua dibuktikan task 23 pada 19 November 2026, di proyek sungguhan dengan perse
 
 | Status | Jumlah kriteria |
 | --- | --- |
-| lulus | 235 |
-| lulus sebagian | 13 |
+| lulus | 237 |
+| lulus sebagian | 11 |
 | belum diuji | 12 |
 | dikerjakan spec lain | 19 |
 | Jumlah | 279 |
@@ -471,5 +471,4 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 ### Spec layar lain
 
 - `public-catalog`: 7.9, 14.10 (bagian katalog dan tombol WhatsApp), 15.12, 15.13, 15.14, 18.8 (tautan berbagi dan QR Code), 18.10, 21.8.
-- `room-dashboard`: 7.9, 7.11, 14.10 (bagian dashboard).
 - `popular-rooms`: 16.10, 16.11, 16.12.

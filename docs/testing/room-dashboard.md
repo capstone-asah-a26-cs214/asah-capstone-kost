@@ -214,3 +214,87 @@ Yang dibuktikan:
   dan kotak "Belum terkonfirmasi" 1, tanpa panggilan ke `kost-ml` (R6.5).
 
 Crash 0xC0000409 tidak muncul di log 312 sampai 317.
+
+## Task 7 — Berkas bukti dan pemeriksaan akhir (24 November 2026)
+
+`docs/testing/project-foundation-bukti.md`:
+
+- 7.9 tetap `dikerjakan spec lain (…)`, karena kriteria [layar] memang
+  berstatus begitu (`web/tests/evidence-map.test.ts`); bagian dashboard kini
+  menunjuk test Firestore mati di `web/e2e/dashboard.spec.ts`.
+- 7.11, juga [layar], menunjuk test statis kotak dan draf dan test
+  rekonsiliasi.
+- 14.10 naik dari `lulus sebagian` menjadi `lulus`: test `ml-down` kini juga
+  memeriksa angka dashboard.
+- Baris `room-dashboard` dihapus dari daftar "Dibawa ke spec lain".
+- Tabel "Ringkasan" ternyata sudah tidak cocok sebelum task ini: tertulis
+  235 lulus dan 13 lulus sebagian, padahal tabel berisi 236 dan 12, karena
+  baris 18.8 berubah di `public-catalog` task 12 (commit `59bd4d8`) tanpa
+  ringkasannya. Ringkasan kini dihitung ulang dari tabel: 237 lulus, 11
+  lulus sebagian, 12 belum diuji, 19 dikerjakan spec lain, jumlah 279.
+
+### Bukti per kriteria `room-dashboard`
+
+| Kriteria | Status | Bukti |
+| --- | --- | --- |
+| R1.1 | lulus | `web/tests/dashboard-view.test.ts` (judul h1); `web/e2e/panel-page.spec.ts`, `sign-in.spec.ts`, `sign-out.spec.ts`, `standalone-restart.spec.ts`, `ml-down.spec.ts` (judul "Ringkasan kamar" dengan `exact`) |
+| R1.2 | lulus | `web/tests/room-dashboard.test.ts` (CP1); `web/e2e/dashboard.spec.ts` rekonsiliasi (total 7) |
+| R1.3 | lulus | `web/tests/dashboard-view.test.ts` (tiga kotak `RoomCounts`); `web/tests/emulator/room-dashboard.test.ts` (CP2); `web/e2e/dashboard.spec.ts` rekonsiliasi |
+| R1.4 | lulus | `web/tests/dashboard-view.test.ts` (baris draf); `web/e2e/dashboard.spec.ts` rekonsiliasi ("2 draf belum tampil di katalog.") |
+| R1.5 | lulus | `web/tests/room-dashboard.test.ts` (CP1, 144 kombinasi); `web/tests/emulator/room-dashboard.test.ts`; `web/e2e/dashboard.spec.ts` rekonsiliasi |
+| R1.6 | lulus | `web/tests/room-dashboard.test.ts` (CP4, bentuk tanpa `byStatus` yang ikut menghitung draf); `web/e2e/dashboard.spec.ts` (satu teks "Tersedia"); percobaan negatif 2-3 dan 5-2 |
+| R1.7 | lulus | `web/tests/room-dashboard.test.ts` (CP6); `web/tests/dashboard-view.test.ts` (baris tampil dan tidak tampil, percobaan 3-4); `web/e2e/dashboard.spec.ts` |
+| R1.8 | lulus | `web/tests/room-dashboard.test.ts` (CP3, status "tersedia" di luar daftar); `web/e2e/dashboard.spec.ts` (kamar E2E-R-B2 di kotak dan kartu belum terkonfirmasi) |
+| R1.9 | lulus | `web/tests/room-format.test.ts` (`isSimulatedRoom`); `web/tests/room-dashboard.test.ts` (CP6); `web/tests/dashboard-view.test.ts` ("Termasuk 2 kamar simulasi."); `web/e2e/dashboard.spec.ts` ("Termasuk 1 kamar simulasi.") |
+| R1.10 | lulus | `web/tests/dashboard-view.test.ts` (label teks di setiap kotak); komponen K16 yang sama dengan `/pengelola/kamar` |
+| R2.1 | lulus | `web/tests/room-dashboard.test.ts` (CP5); `web/e2e/dashboard.spec.ts` (waktu WIB dari waktu yang ditanam) |
+| R2.2 | lulus | `web/tests/dashboard-view.test.ts` (`<time dateTime>`); `web/e2e/dashboard.spec.ts` (waktu hitung di antara awal dan akhir permintaan) |
+| R2.3 | lulus | `web/tests/dashboard-view.test.ts` dan `web/e2e/dashboard.spec.ts` ("Belum ada pembaruan status.") |
+| R3.1 | lulus | `web/tests/dashboard-view.test.ts` (halaman memanggil `listAdminRooms()` dan `summarizeDashboard` tepat sekali); `web/tests/emulator/room-dashboard.test.ts` |
+| R3.2 | lulus | `web/tests/dashboard-view.test.ts` (tanpa cache, tanpa `getRoomSummary`); tidak ada koleksi, route, atau endpoint baru (`git diff` spec ini) |
+| R3.3 | lulus | `web/e2e/dashboard.spec.ts` (simpan status lalu angka baru tanpa build ulang) |
+| R3.4 | lulus | `web/e2e/dashboard.spec.ts` rekonsiliasi tiga halaman, dengan draf tersedia dan draf terisi |
+| R3.5 | lulus | `web/tests/dashboard-view.test.ts` (dua tautan); `web/e2e/dashboard.spec.ts` (tinggi 44 px) |
+| R4.1 | lulus | `web/e2e/dashboard.spec.ts` (tanpa sesi); `web/e2e/panel-page.spec.ts` (percobaan N1) |
+| R4.2 | lulus | `web/e2e/panel-page.spec.ts` (Authentication tidak terjangkau, percobaan N2 dan N2b) |
+| R4.3 | lulus | `web/e2e/dashboard.spec.ts` (`no-store` di halaman berisi dan halaman gagal); `web/e2e/panel-page.spec.ts` |
+| R4.4 | lulus | `web/e2e/dashboard.spec.ts` (tanpa email dan uid di HTML awal dan halaman) |
+| R4.5 | lulus | `web/tests/dashboard-view.test.ts` (tanpa tautan bagikan, QR Code, atau unduh); tidak ada route publik baru |
+| R5.1 | lulus | `web/e2e/dashboard.spec.ts` (teks memuat dengan `role="status"` sebelum angka di HTML awal) |
+| R5.2 | lulus | `web/tests/dashboard-view.test.ts`; `web/e2e/dashboard.spec.ts` (kosong) |
+| R5.3 | lulus | `web/e2e/dashboard.spec.ts` (Firestore mati; percobaan 6-2 dan 6-3) |
+| R6.1 | lulus | `web/e2e/dashboard.spec.ts` (360 px dan 1280 px) |
+| R6.2 | lulus | `web/e2e/dashboard.spec.ts` (`expectTouchTargets` dan kedua tautan) |
+| R6.3 | lulus | `web/tests/design-tokens.test.ts` lulus tanpa pasangan warna baru (task 3) |
+| R6.4 | lulus | Kepala panel A13 dan kolom 480 px dari `layout.tsx`; susunan di `docs/tampilan.md`, bagian "Dashboard `/pengelola`"; tombol "Keluar" tampil di test Firestore mati |
+| R6.5 | lulus | `web/e2e/ml-down.spec.ts` (angka dashboard saat `kost-ml` hidup dan mati, tanpa panggilan) |
+
+Tidak ada kriteria [nyata] di spec ini.
+
+### Pemeriksaan akhir
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 7-1 | `grep -rn "Panel pengelola\|Memuat panel"` di `web/app`, `components`, `e2e`, `lib`, `tests` | Kosong | Kosong. | Lulus |
+| 7-2 | `git diff` sejak sebelum task 1 di `web`, grep `600.000`, `600000`, `600_000`, dan alamat email | Kosong | Kosong. | Lulus |
+| 7-3 | `npm run test:all` (log 319), termasuk `evidence-map.test.ts` dengan berkas bukti baru | Lulus | Unit: 63 berkas, 1079 test. Emulator: 38 berkas, 638 test. | Lulus |
+| 7-4 | `npm run test:e2e` (log 320) | Lulus | Build lulus; 196 test lulus. | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 318 sampai 322.
+
+### Tangkapan layar (24 November 2026)
+
+Skrip `dashboard.shots.ts` di scratchpad sesi (di luar repo) dijalankan
+dengan config tangkapan layar yang memakai `web/playwright.config.ts`,
+terhadap build log 320 dan emulator. Data: kamar uji `UJI-A1` dan `UJI-A2`
+(tersedia), `UJI-B1` (belum terkonfirmasi), `UJI-C1` (terisi), `UJI-D1`
+(draf), `UJI-S1` (berlabel simulasi), dan `UJI-X1` (tidak aktif); harga
+700.000 sampai 950.000; akun pengelola buatan emulator. Run pertama (log
+321) menangkap status memuat di 360 dan 1280 px, karena `toHaveText` tidak
+menunggu isi yang di-stream tampil; skrip menunggu `toBeVisible` di run
+kedua (log 322). Tidak ada berkas repo yang diubah.
+
+Tiga berkas disalin ke `F:\tangkapan-tampilan\` (di luar repo, tidak
+di-commit), dan SHA-256 setiap salinan sama dengan sumbernya:
+`dashboard-360.png` (`5c257765…`), `dashboard-1280.png` (`c8906154…`), dan
+`dashboard-kosong.png` (`628f766e…`; hanya satu kamar tidak aktif).
