@@ -51,7 +51,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
     - percobaan negatif: `summarizeDashboard` sementara ikut menghitung draf di kotak jumlah, dan test CP4 harus gagal.
   - _Requirements: R1.2, R1.4, R1.5, R1.6, R1.7, R1.8, R1.9, R2.1, R2.3, R3.1, R3.2_
 
-- [ ] **3. `DashboardView`** **[mandiri]**
+- [x] **3. `DashboardView`** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/room-dashboard.md`, bagian "Task 3". Percobaan negatif tambahan menemukan celah test baris nol; test diperkuat di task ini.
   - `web/components/dashboard/dashboard-view.tsx` (server, murni, hanya menerima `summary`): susunan dan teks D3, keadaan kosong D4, `RoomCounts` dari `room-list.tsx` apa adanya; konstanta teks diekspor untuk test.
   - Bukti: render statis dengan `renderToStaticMarkup`:
     - tepat tiga `room-count` dengan angka dari `catalog.byStatus`, dan baris draf;

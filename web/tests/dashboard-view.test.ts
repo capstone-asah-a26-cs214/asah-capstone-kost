@@ -1,0 +1,149 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import {
+  ADD_ROOM_TEXT,
+  COMPUTED_TIME_LABEL,
+  DASHBOARD_TITLE,
+  DashboardView,
+  inactiveCountText,
+  MANAGE_ROOMS_TEXT,
+  NO_ACTIVE_ROOMS_TEXT,
+  NO_STATUS_TIME_TEXT,
+  simulatedCountText,
+  STATUS_TIME_LABEL,
+  TOTAL_LABEL,
+  TOTAL_NOTE,
+  VIEW_CATALOG_TEXT,
+} from "@/components/dashboard/dashboard-view";
+import { COUNTS_CAPTION, draftCountText } from "@/components/rooms/room-list";
+import { formatWibDateTime } from "@/lib/room-format";
+import type { DashboardSummary } from "@/lib/server/room-dashboard";
+
+// room-dashboard task 3 (D3, D4): the dashboard view rendered on its own, for
+// every state of the summary. The page around it is tested in Playwright.
+
+const STATUS_TIME = "2026-11-20T03:00:00.000Z";
+const COMPUTED_TIME = "2026-11-24T05:00:00.000Z";
+
+function summary(overrides: Partial<DashboardSummary> = {}): DashboardSummary {
+  return {
+    total: 9,
+    catalog: { byStatus: { available: 3, unconfirmed: 2, occupied: 1 }, drafts: 3 },
+    inactive: 1,
+    simulated: 2,
+    lastStatusUpdatedAt: STATUS_TIME,
+    computedAt: COMPUTED_TIME,
+    ...overrides,
+  };
+}
+
+const render = (value: DashboardSummary) => renderToStaticMarkup(createElement(DashboardView, { summary: value }));
+const EMPTY: DashboardSummary = {
+  total: 0,
+  catalog: { byStatus: { available: 0, unconfirmed: 0, occupied: 0 }, drafts: 0 },
+  inactive: 0,
+  simulated: 0,
+  lastStatusUpdatedAt: null,
+  computedAt: COMPUTED_TIME,
+};
+
+// The text of the elements with a data-testid, in order.
+function byTestId(html: string, id: string): string[] {
+  const found: string[] = [];
+  const pattern = new RegExp(`data-testid="${id}"[^>]*>(.*?)</(?:p|dd|div)>`, "g");
+  for (const match of html.matchAll(pattern)) found.push(match[1].replace(/<[^>]+>/g, ""));
+  return found;
+}
+
+describe("DashboardView with rooms (R1, R2, R3.5)", () => {
+  const html = render(summary());
+
+  it("has the title and the total with its note (R1.1, R1.2)", () => {
+    expect(html).toContain(`<h1 id="dashboard-title"`);
+    expect(html).toContain(`>${DASHBOARD_TITLE}</h1>`);
+    expect(byTestId(html, "room-total")).toEqual([`9${TOTAL_LABEL}`]);
+    expect(html).toContain(TOTAL_NOTE);
+  });
+
+  it("has exactly the three count boxes of /pengelola/kamar, with their numbers, and the draft line (R1.3, R1.4, R1.10)", () => {
+    expect(html).toContain(COUNTS_CAPTION);
+    const boxes = [...html.matchAll(/data-testid="room-count" data-status="(\w+)"[^>]*><dt[^>]*>([^<]+)<\/dt><dd[^>]*>(\d+)<\/dd>/g)];
+    expect(boxes.map(([, status, label, count]) => [status, label, count])).toEqual([
+      ["available", "Tersedia", "3"],
+      ["unconfirmed", "Belum terkonfirmasi", "2"],
+      ["occupied", "Terisi", "1"],
+    ]);
+    expect(byTestId(html, "draft-count")).toEqual([draftCountText(3)]);
+  });
+
+  it("writes the inactive and the simulated line (R1.7, R1.9)", () => {
+    expect(byTestId(html, "inactive-count")).toEqual([inactiveCountText(1)]);
+    expect(byTestId(html, "simulated-count")).toEqual(["Termasuk 2 kamar simulasi."]);
+    expect(simulatedCountText(2)).toBe("Termasuk 2 kamar simulasi.");
+    expect(inactiveCountText(1)).toBe("1 kamar tidak aktif, tidak dihitung.");
+  });
+
+  it("shows both times in WIB inside time elements (R2.1, R2.2)", () => {
+    expect(html).toContain(STATUS_TIME_LABEL);
+    expect(html).toContain(COMPUTED_TIME_LABEL);
+    expect(html).toContain(`<time dateTime="${STATUS_TIME}">${formatWibDateTime(STATUS_TIME)}</time>`);
+    expect(html).toContain(`<time dateTime="${COMPUTED_TIME}">${formatWibDateTime(COMPUTED_TIME)}</time>`);
+    expect(html).not.toContain(NO_STATUS_TIME_TEXT);
+  });
+
+  it("links to the room list and the catalogue, and to nothing to share or export (R3.5, R4.5)", () => {
+    expect(html).toContain(`href="/pengelola/kamar">${MANAGE_ROOMS_TEXT}</a>`);
+    expect(html).toContain(`href="/">${VIEW_CATALOG_TEXT}</a>`);
+    const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
+    expect(hrefs).toEqual(["/pengelola/kamar", "/"]);
+    expect(html).not.toMatch(/<img|<svg|<iframe|Salin tautan|Bagikan|QR|download|unduh/i);
+    expect(html).not.toContain(NO_ACTIVE_ROOMS_TEXT);
+  });
+});
+
+describe("DashboardView, lines and times that are not there (R1.7, R1.9, R2.3)", () => {
+  it("leaves out the inactive and the simulated line when they are zero", () => {
+    const html = render(summary({ inactive: 0, simulated: 0 }));
+    expect(html).not.toContain('data-testid="inactive-count"');
+    expect(html).not.toContain('data-testid="simulated-count"');
+    expect(html).not.toContain("tidak aktif, tidak dihitung");
+    expect(html).not.toContain("kamar simulasi");
+  });
+
+  it("leaves out only the line that is zero when the other one is shown", () => {
+    const onlyInactive = render(summary({ inactive: 1, simulated: 0 }));
+    expect(byTestId(onlyInactive, "inactive-count")).toEqual([inactiveCountText(1)]);
+    expect(onlyInactive).not.toContain('data-testid="simulated-count"');
+    const onlySimulated = render(summary({ inactive: 0, simulated: 1 }));
+    expect(byTestId(onlySimulated, "simulated-count")).toEqual([simulatedCountText(1)]);
+    expect(onlySimulated).not.toContain('data-testid="inactive-count"');
+  });
+
+  it("says there was no status update yet instead of an empty or made-up date", () => {
+    const html = render(summary({ lastStatusUpdatedAt: null }));
+    expect(byTestId(html, "status-updated-at")).toEqual([NO_STATUS_TIME_TEXT]);
+    expect(html.match(/<time /g)).toHaveLength(1);
+  });
+});
+
+describe("DashboardView without active rooms (R5.2, D4)", () => {
+  it("keeps the numbers at 0 and offers to add a room", () => {
+    const html = render(EMPTY);
+    expect(byTestId(html, "room-total")).toEqual([`0${TOTAL_LABEL}`]);
+    expect([...html.matchAll(/data-testid="room-count"[^>]*>.*?<dd[^>]*>(\d+)<\/dd>/g)].map(([, n]) => n)).toEqual([
+      "0",
+      "0",
+      "0",
+    ]);
+    expect(byTestId(html, "no-active-rooms")).toEqual([NO_ACTIVE_ROOMS_TEXT]);
+    expect(html).toContain(`href="/pengelola/kamar/baru"`);
+    expect(html).toContain(`>${ADD_ROOM_TEXT}</a>`);
+  });
+
+  it("still writes the inactive line, so no active rooms does not read as no rooms", () => {
+    const html = render({ ...EMPTY, inactive: 2 });
+    expect(byTestId(html, "no-active-rooms")).toEqual([NO_ACTIVE_ROOMS_TEXT]);
+    expect(byTestId(html, "inactive-count")).toEqual([inactiveCountText(2)]);
+  });
+});

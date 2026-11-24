@@ -48,3 +48,32 @@ status (tiga nilai dan "tersedia" di luar daftar) × verifikasi × aktif ×
 | 2-5 | `npm run test:e2e` (log 290) | Lulus | Build lulus; 186 test lulus. | Lulus |
 
 Crash 0xC0000409 tidak muncul di log 286 sampai 290.
+
+## Task 3 — `DashboardView` (24 November 2026)
+
+Berkas baru `web/components/dashboard/dashboard-view.tsx`, komponen server
+murni yang hanya menerima `summary`, dengan susunan dan teks D3 dan keadaan
+kosong D4. `RoomCounts` dari `room-list.tsx` dipakai apa adanya. Tidak ada
+pasangan warna baru: teks `ink`, `ink-2`, `ink-3` di `surface` dan `page`,
+tombol `surface` di `accent`, dan tautan bergaris `control-line`. Test
+statis baru `web/tests/dashboard-view.test.ts`.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 3-1 | `npx vitest run tests/dashboard-view.test.ts tests/no-emoji.test.ts tests/design-tokens.test.ts tests/lint-boundaries.test.ts tests/structure.test.ts`, `tsc`, lint (log 292) | Lulus | 173 test lulus; `tsc` dan lint tanpa temuan. | Lulus |
+| 3-2 | Percobaan negatif pertama: baris simulasi sementara tampil juga saat nol (log 293) | Test baris nol gagal | **Tidak gagal**: pembungkus kedua baris ikut tersembunyi bila keduanya nol, jadi test hanya memeriksa keadaan keduanya nol. Berkas dikembalikan; SHA-256 `97a9b9a1…` sama. | Celah ditemukan |
+| 3-3 | Test ditambah: satu baris nol saat baris lain tampil (log 294) | Lulus | 10 test lulus. | Lulus |
+| 3-4 | Percobaan negatif diulang dengan test baru (log 295) | Test baru gagal | 1 test gagal: "leaves out only the line that is zero when the other one is shown". Berkas dikembalikan; SHA-256 `97a9b9a1…` sama. | Lulus |
+| 3-5 | `npm run test:all` (log 296) | Lulus | Unit: 63 berkas, 1077 test. Emulator: 38 berkas, 638 test. | Lulus |
+| 3-6 | `npm run test:e2e` (log 297) | Lulus | Build lulus; 186 test lulus. | Lulus |
+
+Yang diperiksa test statis: judul h1; total dengan "kamar aktif" dan
+keterangannya; tepat tiga `room-count` dengan label dan angka dari
+`catalog.byStatus`, dan baris draf; baris tidak aktif dan "Termasuk 2 kamar
+simulasi."; kedua waktu di dalam `<time dateTime>` dengan
+`formatWibDateTime`, dan "Belum ada pembaruan status." bila null; hanya dua
+tautan, `/pengelola/kamar` dan `/`, tanpa gambar, QR Code, "Bagikan",
+"Salin tautan", atau unduh (R4.5); keadaan kosong dengan angka 0, "Belum ada
+kamar aktif.", dan tautan "Tambah kamar" ke `/pengelola/kamar/baru`, dengan
+baris tidak aktif tetap tampil. Crash 0xC0000409 tidak muncul di log 292
+sampai 297.

@@ -1,0 +1,106 @@
+import Link from "next/link";
+import { NEW_ROOM_PATH, RoomCounts, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
+import { formatWibDateTime } from "@/lib/room-format";
+import type { DashboardSummary } from "@/lib/server/room-dashboard";
+
+// The dashboard /pengelola (spec room-dashboard, design "DashboardView", D3
+// and D4), after docs/tampilan.md, "Dashboard /pengelola". It only shows the
+// summary it is given: every number comes from summarizeDashboard over the
+// one read of the page. The count boxes are those of /pengelola/kamar, as
+// they are (R1.3; room-management K16). Nothing here is shared publicly or
+// exported (R4.5).
+
+// [turunan D3] Text of the dashboard.
+export const DASHBOARD_TITLE = "Ringkasan kamar";
+export const TOTAL_LABEL = "kamar aktif";
+export const TOTAL_NOTE = "Termasuk draf. Kamar tidak aktif tidak dihitung.";
+export const STATUS_TIME_LABEL = "Status terakhir diperbarui";
+export const NO_STATUS_TIME_TEXT = "Belum ada pembaruan status.";
+export const COMPUTED_TIME_LABEL = "Angka dihitung";
+export const MANAGE_ROOMS_TEXT = "Kelola kamar";
+export const VIEW_CATALOG_TEXT = "Lihat katalog";
+// [turunan D4] Text of the empty state.
+export const NO_ACTIVE_ROOMS_TEXT = "Belum ada kamar aktif.";
+export const ADD_ROOM_TEXT = "Tambah kamar";
+
+export function inactiveCountText(inactive: number): string {
+  return `${inactive} kamar tidak aktif, tidak dihitung.`;
+}
+
+// The owner's wording (room-dashboard Jawaban 3).
+export function simulatedCountText(simulated: number): string {
+  return `Termasuk ${simulated} kamar simulasi.`;
+}
+
+const OUTLINE_LINK_CLASS =
+  "inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink";
+
+export function DashboardView({ summary }: { summary: DashboardSummary }) {
+  const statusTime = formatWibDateTime(summary.lastStatusUpdatedAt);
+  const computedTime = formatWibDateTime(summary.computedAt);
+  return (
+    <section aria-labelledby="dashboard-title" className="space-y-5">
+      <h1 id="dashboard-title" className="text-[26px] leading-tight font-extrabold">
+        {DASHBOARD_TITLE}
+      </h1>
+
+      <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
+        <p data-testid="room-total" className="flex items-baseline gap-2 text-ink">
+          <span className="text-[28px] leading-none font-extrabold">{summary.total}</span>
+          <span className="text-base font-semibold">{TOTAL_LABEL}</span>
+        </p>
+        <p className="text-[13px] text-ink-2">{TOTAL_NOTE}</p>
+        {summary.total === 0 && (
+          <div className="space-y-3">
+            <p data-testid="no-active-rooms" className="text-ink">
+              {NO_ACTIVE_ROOMS_TEXT}
+            </p>
+            <Link
+              href={NEW_ROOM_PATH}
+              className="inline-flex h-12 items-center rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover"
+            >
+              {ADD_ROOM_TEXT}
+            </Link>
+          </div>
+        )}
+      </div>
+
+      <RoomCounts counts={summary.catalog} />
+
+      {(summary.inactive > 0 || summary.simulated > 0) && (
+        <div className="space-y-1 text-[13px] text-ink-2">
+          {summary.inactive > 0 && <p data-testid="inactive-count">{inactiveCountText(summary.inactive)}</p>}
+          {summary.simulated > 0 && <p data-testid="simulated-count">{simulatedCountText(summary.simulated)}</p>}
+        </div>
+      )}
+
+      <dl className="space-y-2 rounded-2xl border border-card-line bg-surface p-4 text-sm">
+        <div>
+          <dt className="text-[13px] text-ink-3">{STATUS_TIME_LABEL}</dt>
+          <dd data-testid="status-updated-at" className="font-semibold text-ink">
+            {statusTime !== null && summary.lastStatusUpdatedAt !== null ? (
+              <time dateTime={summary.lastStatusUpdatedAt}>{statusTime}</time>
+            ) : (
+              NO_STATUS_TIME_TEXT
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[13px] text-ink-3">{COMPUTED_TIME_LABEL}</dt>
+          <dd data-testid="computed-at" className="font-semibold text-ink">
+            <time dateTime={summary.computedAt}>{computedTime}</time>
+          </dd>
+        </div>
+      </dl>
+
+      <div className="flex flex-wrap gap-3">
+        <Link href={ROOMS_PAGE_PATH} className={OUTLINE_LINK_CLASS}>
+          {MANAGE_ROOMS_TEXT}
+        </Link>
+        <Link href="/" className={OUTLINE_LINK_CLASS}>
+          {VIEW_CATALOG_TEXT}
+        </Link>
+      </div>
+    </section>
+  );
+}
