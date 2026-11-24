@@ -77,7 +77,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
     - semua test yang ada tetap lulus; `npm run build` lulus.
   - _Requirements: R7.7, R7.8, R7.10, R7.11 (komponen); `admin-auth` R6.5 dan `room-management` R10.6 (token dan test kontras)_
 
-- [ ] **5. Kartu kamar, status, dan foto pengganti**
+- [x] **5. Kartu kamar, status, dan foto pengganti**
+  - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 5". Rincian baru C17 (baris fakta dan fasilitas kartu) di design. Kotak pengganti menjadi `photo-placeholder.tsx` tersendiri; test statis dan test render kartu ada di `web/tests/room-card.test.ts`.
   - `web/components/catalog/room-status.tsx` (label dan keterangan teks selalu tampil; warna hanya tambahan; C4), `photo-with-fallback.tsx`, dan `room-card.tsx` (foto `thumb.webp` dengan ukuran tersimpan, `loading="lazy"` kecuali tiga kartu pertama, C2; fasilitas paling banyak empat lalu "dan {n} lainnya", C3; AC hanya dari `hasAc`; label simulasi; tanpa tombol WhatsApp).
   - Alt foto dari `photoAltText`.
   - Tampilan sesuai `docs/tampilan.md`: `room-status.tsx` memakai `StatusPill` (R7.11); kartu dengan foto 190 px dan pil di pojok kiri atas, harga 20 px berat 800, baris letak, AC, dan tanggal; foto pengganti bergaris diagonal (C16).

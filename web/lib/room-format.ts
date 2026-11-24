@@ -16,6 +16,12 @@ export const HOUSE_LABELS = {
   back: "Rumah belakang",
 } as const;
 
+// AC on the public card and room page (public-catalog R1.2, R2.1). It comes
+// from hasAc only, never from the facilities (room-management R11.9).
+export function acLabel(hasAc: boolean): string {
+  return hasAc ? "AC" : "Tanpa AC";
+}
+
 // The alternative text of a room photo (room-management R7.10): its own
 // text when it has one, or "Foto kamar {kode}". The one place that writes
 // the default text; the room page, the link preview, the manager's pages,

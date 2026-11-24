@@ -248,3 +248,42 @@ Perubahan:
 | E-7 | `npm ci`, `npm ls --all` | Lulus | 581 paket, tanpa peringatan `EBADENGINE`; kedua kode keluar 0. | Lulus |
 | E-8 | `npm run test:all` | Lulus | Unit: 58 berkas, 993 test lulus. Emulator: 37 berkas, 636 test lulus. 3,8 menit. Tanpa crash 0xC0000409. | Lulus |
 | E-9 | `npm run test:e2e` (termasuk build) | Lulus | Build lulus; 130 test lulus. Tanpa crash 0xC0000409. | Lulus |
+
+## Task 5 — Kartu kamar, status, dan foto pengganti (24 November 2026)
+
+PC, Windows 11, Node.js v24.16.0, npm 11.13.0; hanya emulator
+`demo-kost-umik-susi`. Kamar di test adalah kamar buatan (`UJI-K1`), tanpa
+Rp600 ribu. Log di scratchpad sesi, nomor 182 sampai 186. Tidak ada paket
+baru; `web/package-lock.json` tidak berubah.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 5-1 | `npx vitest run tests/room-card.test.ts tests/catalog.test.ts` | Lulus | 22 test lulus (log 182). | Lulus |
+| 5-2 | N-5a dan N-5b: `StatusPill` belum terkonfirmasi memakai `CheckIcon` di `components/ui/status-pill.tsx`; `CARD_FACILITY_LIMIT` menjadi 5 di `lib/catalog.ts`; test yang sama | Gagal | 4 test gagal: "has no Tersedia, no check icon, no available colours, and no date", "shows four facilities and counts the rest (C3)", "shows at most four labels", dan "counts the rest after four" (log 183). Kedua berkas dikembalikan dari salinan, SHA-256 sama (`dc6cbcdb…`, `872cd9b9…`). | Lulus |
+| 5-3 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0 (log 184). | Lulus |
+| 5-4 | `npm run test:all` | Lulus | Unit: 59 berkas, 1017 test lulus. Emulator: 37 berkas, 636 test lulus (log 185). | Lulus |
+| 5-5 | `npm run test:e2e` (termasuk build) | Lulus | 131 test lulus (log 186). Kartu belum dipakai halaman; e2e kartu di task 6. | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 182 sampai 186.
+
+Bukti per kriteria (unit, `web/tests/room-card.test.ts`): satu tautan ke
+`/kamar/{kode}` (R1.3); kode, tipe, nama, harga, letak, AC, tanggal, dan
+fasilitas (R1.2, C17); foto `thumb.webp` dengan lebar dan tinggi tersimpan
+serta alt `photoAltText` (R7.4); `loading="eager"` untuk tiga kartu pertama
+dan `lazy` sesudahnya (C2); kotak "Foto belum tersedia" tanpa foto (R2.7);
+"Harga belum tersedia" tanpa angka (R2.5); AC tepat sekali dari `hasAc`
+(`room-management` R11.9); empat fasilitas lalu "dan {n} lainnya" (C3);
+label data dan status simulasi terpisah (R6.1); belum terkonfirmasi tanpa
+"Tersedia", tanpa centang, tanpa warna tersedia, dan tanpa tanggal (R1.5,
+CP1); `RoomStatus` menulis label dan keterangan sebagai teks (C4, R7.11);
+`room-card.tsx` tanpa `wa.me` dan tanpa `sendBeacon` (R3.7). Foto gagal
+dimuat (R2.6) diuji e2e di task 9.
+
+Berkas:
+
+- `web/components/catalog/room-card.tsx`, `room-status.tsx`,
+  `photo-with-fallback.tsx` (klien), dan `photo-placeholder.tsx` (baru).
+- `web/lib/catalog.ts`: `cardFacilityText` dan `CARD_FACILITY_LIMIT`.
+- `web/lib/room-format.ts`: `acLabel`.
+- Test: `web/tests/room-card.test.ts` (baru), `web/tests/catalog.test.ts`.
+- Spec: `design.md` C17 dan catatan foto pengganti.

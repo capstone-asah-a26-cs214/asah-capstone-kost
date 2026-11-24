@@ -1,0 +1,35 @@
+import { HomeIcon } from "@/components/ui/icons";
+
+// The stand-in for a room photo (public-catalog R2.6, R2.7; C16): diagonal
+// stripes of placeholder-a and placeholder-b with the label and icon in
+// placeholder-ink, at the size of the photo it replaces, so the page does not
+// shift. Used for a room without photos and for a photo that failed to load.
+
+export const NO_PHOTO_TEXT = "Foto belum tersedia";
+export const PHOTO_FAILED_TEXT = "Foto belum bisa dimuat.";
+
+export const PLACEHOLDER_PATTERN_CLASS =
+  "bg-[repeating-linear-gradient(135deg,var(--color-placeholder-a)_0_8px,var(--color-placeholder-b)_8px_16px)]";
+
+type Props = {
+  // The main line: "Foto belum tersedia", or the photo's alternative text.
+  label: string;
+  // A second line, such as "Foto belum bisa dimuat."
+  detail?: string;
+  // Size of the box, the same as the photo's.
+  className: string;
+  testId?: string;
+};
+
+export function PhotoPlaceholder({ label, detail, className, testId = "photo-placeholder" }: Props) {
+  return (
+    <div
+      data-testid={testId}
+      className={`flex flex-col items-center justify-center gap-1.5 p-3 text-center text-placeholder-ink ${PLACEHOLDER_PATTERN_CLASS} ${className}`}
+    >
+      <HomeIcon className="h-6 w-6 shrink-0" />
+      <p className="text-sm font-semibold">{label}</p>
+      {detail ? <p className="text-[13px]">{detail}</p> : null}
+    </div>
+  );
+}

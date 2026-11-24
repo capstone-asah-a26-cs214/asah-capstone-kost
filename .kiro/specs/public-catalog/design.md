@@ -4,6 +4,8 @@
 >
 > **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** bagian "Arahan tampilan", susunan katalog dan detail, kolom gaya tabel status, serta C11 sampai C16, dari arahan tampilan pemilik repo (`docs/tampilan.md`), untuk R1.12, R3.10, R4.9, dan R7.7 sampai R7.11.
 >
+> **Perubahan 24 November 2026, saat implementasi task 5 sampai 9:** rincian **[turunan]** C17 dan seterusnya ditambahkan di task yang memakainya, dan menunggu konfirmasi pemilik repo.
+>
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
@@ -111,7 +113,8 @@ Semua layar spec ini, dan layar `admin-auth` serta `room-management`, mengikuti 
 `web/components/catalog/room-card.tsx` (server). Seluruh kartu adalah tautan ke `/kamar/{code}` (R1.3). Kartu berlatar `surface`, radius 16 px, garis 1 px `card-line`, tanpa bayangan.
 
 - Foto sampul `thumb.webp` di kotak setinggi 190 px dengan `object-cover`. Atribut lebar dan tinggi dari entri foto tetap dinyatakan, dan kotaknya berukuran tetap, sehingga halaman tidak bergeser (R1.2, R7.4). `loading="lazy"` kecuali tiga kartu pertama **[turunan C2]**. `StatusPill` di pojok kiri atas foto. Tanpa foto: tempat pengganti "Foto belum tersedia" (R2.7). Gagal dimuat: `PhotoWithFallback` (di bawah).
-- Urutan isi dari arahan tampilan: kode dan tipe, label Simulasi bila perlu, harga 20 px berat 800 dengan "per bulan", lalu satu baris letak, AC, dan tanggal pembaruan, lalu fasilitas.
+- Urutan isi dari arahan tampilan: kode dan tipe, label Simulasi bila perlu, harga 20 px berat 800 dengan "per bulan", lalu satu baris letak, AC, dan tanggal pembaruan, lalu fasilitas. Baris fakta ditulis "{letak} · {AC atau Tanpa AC} · {keterangan status}", dengan titik tengah sebagai pemisah **[turunan C17]**.
+- Fasilitas kartu dari fungsi murni `cardFacilityText(facilities)` di `web/lib/catalog.ts`: paling banyak empat label dipisah koma, lalu ", dan {n} lainnya" bila lebih (C3); tanpa fasilitas, baris itu tidak tampil **[turunan C17]**.
 - Kode, tipe, nama bila ada, harga `formatMonthlyPrice` (termasuk "Harga belum tersedia", R2.5), letak `HOUSE_LABELS`, "AC" atau "Tanpa AC", fasilitas (paling banyak empat, lalu "dan {n} lainnya") **[turunan C3]**.
 - `RoomStatus` dengan tanggal (R1.5, R1.11).
 - Label simulasi dari `SIMULATED_DATA_LABEL` dan `SIMULATED_STATUS_LABEL` (R6.1).
@@ -155,7 +158,7 @@ Label status tetap "Belum terkonfirmasi"; mockup menulis "Belum dikonfirmasi", d
 
 ### Foto dengan pengganti
 
-`web/components/catalog/photo-with-fallback.tsx` (klien): `<img>` lewat `next/image` dengan `unoptimized`, seperti halaman minimal sekarang. `onError` mengganti gambar dengan kotak berukuran sama berisi teks alternatifnya dan "Foto belum bisa dimuat." (R2.6). Keterangan kamar tidak bergantung pada foto. Kotak pengganti, termasuk "Foto belum tersedia" (R2.7), memakai pola garis diagonal dengan label dan ikon `placeholder-ink` (C16).
+`web/components/catalog/photo-with-fallback.tsx` (klien): `<img>` lewat `next/image` dengan `unoptimized`, seperti halaman minimal sekarang. `onError` mengganti gambar dengan kotak berukuran sama berisi teks alternatifnya dan "Foto belum bisa dimuat." (R2.6). Error yang terjadi sebelum hydration tidak hilang: `next/image` 16.4.6 memasang ulang `src` sesudah hydration bila ada `onError` (`dist/client/image-component.js`), sehingga error terulang dan tertangkap; dibuktikan e2e di task 9. Kotak pengganti adalah `PhotoPlaceholder` di `web/components/catalog/photo-placeholder.tsx` (server), dipakai juga untuk "Foto belum tersedia". Keterangan kamar tidak bergantung pada foto. Kotak pengganti, termasuk "Foto belum tersedia" (R2.7), memakai pola garis diagonal dengan label dan ikon `placeholder-ink` (C16).
 
 ### Galeri halaman detail
 
@@ -403,6 +406,7 @@ C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 | C14 | Kepala katalog | Ikon rumah di kotak `accent`, `KOST_NAME`, `KOST_CITY` = "Surabaya" (konstanta baru di `lib/server/site.ts`, bukan konfigurasi, karena kota bukan alamat), dan tautan "Tanya" bergaris ke `#tanya-pengelola`. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
 | C15 | Kolom dan tema | Kolom isi paling lebar 480 px di tengah layar, margin samping 20 px; satu tema terang tanpa mode gelap. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
 | C16 | Warna di luar mockup | `control-line` #8C8475 untuk batas komponen (menggantikan #CFC8BB), `placeholder-ink` #5B5446 untuk label dan ikon foto pengganti (menggantikan #6E6658), dan `inactive-bg` #EEEBE5 untuk bagian "Tidak aktif" panel. #8C8475 dan #5B5446 diusulkan pemilik repo, 23 November 2026; #EEEBE5 dipilih di sini. Disetujui pemilik repo, 23 November 2026. |
+| C17 | Baris kartu | Baris fakta "{letak} · {AC atau Tanpa AC} · {keterangan status}"; fasilitas paling banyak empat dipisah koma, lalu ", dan {n} lainnya"; tanpa fasilitas, baris fasilitas tidak tampil. Ditambahkan di task 5, 24 November 2026; menunggu konfirmasi pemilik repo. |
 
 ### Perubahan pada `project-foundation`
 

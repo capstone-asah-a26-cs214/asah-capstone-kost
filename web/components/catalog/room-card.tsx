@@ -1,0 +1,118 @@
+import Link from "next/link";
+import { StatusPill } from "@/components/ui/status-pill";
+import { cardFacilityText } from "@/lib/catalog";
+import {
+  acLabel,
+  formatMonthlyPrice,
+  formatRupiah,
+  HOUSE_LABELS,
+  photoAltText,
+  shownStatus,
+  SIMULATED_DATA_LABEL,
+  SIMULATED_STATUS_LABEL,
+  statusNote,
+} from "@/lib/room-format";
+import type { PublicRoom } from "@/lib/server/rooms";
+import { NO_PHOTO_TEXT, PhotoPlaceholder } from "./photo-placeholder";
+import { PhotoWithFallback } from "./photo-with-fallback";
+import { RoomStatusNote } from "./room-status";
+
+// One room of the catalogue (public-catalog R1.2, R1.3, R1.5, R1.11, R2.5 to
+// R2.7, R6.1, R7.4, R7.11), after docs/tampilan.md: the whole card is one
+// link to the room page. The cover photo sits in a 190 px box with the status
+// pill in its top left corner; under it the code and type, the simulation
+// labels, the price, one line of house, AC, and status note (C17), and the
+// facilities (C3). There is no WhatsApp button on a card (R3.7); the room
+// page has it.
+
+export const roomPagePath = (code: string) => `/kamar/${code}`;
+
+// [turunan C2] The first three cards load their photo at once.
+export const EAGER_CARD_COUNT = 3;
+
+const PHOTO_BOX_CLASS = "h-[190px] w-full";
+
+export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) {
+  const [cover] = room.photos;
+  const facilities = cardFacilityText(room.facilities);
+  const status = shownStatus(room.status);
+  return (
+    <Link
+      href={roomPagePath(room.code)}
+      data-testid="room-card"
+      data-code={room.code}
+      data-status={status}
+      className="block overflow-hidden rounded-2xl border border-card-line bg-surface hover:border-ink"
+    >
+      <div className="relative">
+        {cover ? (
+          <PhotoWithFallback
+            src={`/foto/${room.code}/${cover.id}/thumb.webp`}
+            alt={photoAltText(room.code, cover.altText)}
+            width={cover.width}
+            height={cover.height}
+            lazy={!eager}
+            className={PHOTO_BOX_CLASS}
+          />
+        ) : (
+          <PhotoPlaceholder label={NO_PHOTO_TEXT} className={PHOTO_BOX_CLASS} />
+        )}
+        <span className="absolute top-3 left-3">
+          <StatusPill status={room.status} />
+        </span>
+      </div>
+      <div className="space-y-1.5 p-4">
+        <p className="break-words">
+          <span className="text-base font-bold text-ink">{room.code}</span>{" "}
+          <span className="text-sm text-ink-2">
+            {room.roomType}
+            {room.name ? ` · ${room.name}` : ""}
+          </span>
+        </p>
+        {(room.isDataSimulated || room.isStatusSimulated) && (
+          <div className="flex flex-wrap gap-1.5">
+            {room.isDataSimulated && <SimulatedLabel text={SIMULATED_DATA_LABEL} />}
+            {room.isStatusSimulated && <SimulatedLabel text={SIMULATED_STATUS_LABEL} />}
+          </div>
+        )}
+        <p data-testid="card-price">
+          {room.monthlyPrice === null ? (
+            <span className="text-base font-bold text-ink-2">{formatMonthlyPrice(null)}</span>
+          ) : (
+            <>
+              <span className="text-[20px] leading-tight font-extrabold text-accent">{formatRupiah(room.monthlyPrice)}</span>{" "}
+              <span className="text-[13px] text-ink-3">per bulan</span>
+            </>
+          )}
+        </p>
+        <p data-testid="card-facts" className="text-[13px] text-ink-2">
+          {HOUSE_LABELS[room.houseLocation]} · {acLabel(room.hasAc)}
+          {/* No note, and no separator, for an available or occupied room
+              without a stored time (R2.3). */}
+          {statusNote(room.status, room.statusUpdatedAt) !== null && (
+            <>
+              {" · "}
+              <RoomStatusNote status={room.status} statusUpdatedAt={room.statusUpdatedAt} />
+            </>
+          )}
+        </p>
+        {facilities !== null && (
+          <p data-testid="card-facilities" className="text-[13px] text-ink-3">
+            {facilities}
+          </p>
+        )}
+      </div>
+    </Link>
+  );
+}
+
+function SimulatedLabel({ text }: { text: string }) {
+  return (
+    <span
+      data-testid="simulated-label"
+      className="inline-flex rounded-lg bg-simulated-bg px-2.5 py-1 text-[12px] leading-tight font-semibold text-simulated-ink"
+    >
+      {text}
+    </span>
+  );
+}

@@ -16,6 +16,18 @@ function compareCodes(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+// [turunan C3, C17] The facilities of a card: at most four labels, then
+// ", dan {n} lainnya" for the rest. Null when the room has none, so the card
+// leaves the line out. The room page lists them all.
+export const CARD_FACILITY_LIMIT = 4;
+
+export function cardFacilityText(facilities: readonly string[]): string | null {
+  if (facilities.length === 0) return null;
+  const shown = facilities.slice(0, CARD_FACILITY_LIMIT).join(", ");
+  const rest = facilities.length - CARD_FACILITY_LIMIT;
+  return rest > 0 ? `${shown}, dan ${rest} lainnya` : shown;
+}
+
 // A new array in catalogue order; the input is left as it is. Inside a group
 // the rooms follow their code. A status outside the three values goes to the
 // unconfirmed group, never to the available one.

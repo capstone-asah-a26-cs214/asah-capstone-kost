@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortCatalogRooms } from "@/lib/catalog";
+import { CARD_FACILITY_LIMIT, cardFacilityText, sortCatalogRooms } from "@/lib/catalog";
 
 // public-catalog task 3: order of the catalogue (R1.4, CP2).
 
@@ -51,5 +51,28 @@ describe("sortCatalogRooms (R1.4, CP2)", () => {
 
   it("gives an empty list for no rooms", () => {
     expect(sortCatalogRooms([])).toEqual([]);
+  });
+});
+
+// public-catalog task 5: the facilities of a card (C3, C17).
+describe("cardFacilityText (C3, C17)", () => {
+  const labels = ["Kasur", "Lemari", "Meja", "Kursi", "Wi-Fi", "Kipas angin", "Rak buku"];
+
+  it("shows at most four labels", () => {
+    expect(CARD_FACILITY_LIMIT).toBe(4);
+  });
+
+  it("is null for a room without facilities, so the card leaves the line out", () => {
+    expect(cardFacilityText([])).toBeNull();
+  });
+
+  it("lists one to four facilities as they are", () => {
+    expect(cardFacilityText(["Kasur"])).toBe("Kasur");
+    expect(cardFacilityText(labels.slice(0, 4))).toBe("Kasur, Lemari, Meja, Kursi");
+  });
+
+  it("counts the rest after four", () => {
+    expect(cardFacilityText(labels.slice(0, 5))).toBe("Kasur, Lemari, Meja, Kursi, dan 1 lainnya");
+    expect(cardFacilityText(labels)).toBe("Kasur, Lemari, Meja, Kursi, dan 3 lainnya");
   });
 });
