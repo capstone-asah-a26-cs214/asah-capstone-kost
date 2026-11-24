@@ -100,3 +100,43 @@ Yang diperiksa test statis:
   atribut (CP3; R2.1, R2.2).
 
 Crash 0xC0000409 tidak muncul di log 334 sampai 340.
+
+## Task 4 — Bagian di katalog dan e2e isi (24 November 2026)
+
+`MostAskedRooms` (async) di `web/components/catalog/most-asked-rooms.tsx`:
+`await connection()`, `getMostAskedRooms()`, lalu `MostAskedView`;
+`SERVICE_UNAVAILABLE` menjadi keadaan gagal bagian itu saja; error lain
+diteruskan ke `app/error.tsx`. `web/app/(public)/page.tsx`: komentar C1
+diganti Suspense sendiri dengan `MostAskedLoading`, sesudah Suspense daftar
+kamar dan sebelum `CatalogContact`; komentar kepala berkas diperbarui, dan
+komentar tempat widget chat tetap. Test e2e baru `web/e2e/most-asked.spec.ts`,
+dengan dokumen `whatsappClickDays` ditanam di emulator dari tanggal WIB yang
+dihitung sekali di awal setiap test.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 4-1 | `tsc`, lint, `vitest run` berkas terkait (log 342) | Lulus | 67 test lulus; `tsc` dan lint tanpa temuan. | Lulus |
+| 4-2 | Build, `e2e/most-asked.spec.ts`, `catalog.spec.ts`, `main-flow.spec.ts`, `ml-down.spec.ts` (log 343) | Lulus | 33 test lulus. Test katalog, alur utama, dan `ml-down` yang sudah ada tidak perlu diubah: locator mereka memakai `data-testid` kartu dan blok, sehingga tautan `/kamar/…` dan "Muat ulang" kedua dari bagian ini tidak membuatnya ambigu. | Lulus |
+| 4-3 | Percobaan negatif: `WINDOW_DAYS` sementara 31 di `lib/server/day.ts` (log 344) | Test hari ke-30 gagal | 2 test gagal: urutan dan jumlah di baris 91 (E2E-P-C1, dengan 10 klik hari ke-30, naik ke posisi pertama) dan HTML awal di baris 133. Berkas dikembalikan; SHA-256 `be04a6f8…` sama. | Lulus |
+| 4-4 | `npm run test:all` (log 345) | Lulus | Unit: 64 berkas, 1099 test. Emulator: 38 berkas, 640 test. | Lulus |
+| 4-5 | `npm run test:e2e` (log 346) | Lulus | Build lulus; 200 test lulus. | Lulus |
+
+Yang dibuktikan e2e:
+
+- di DOM, bagian ini berada sesudah daftar kamar dan sebelum
+  `#tanya-pengelola` (R1.1);
+- E2E-P-A1 (3 klik hari ini, 2 di hari ke-29) dan E2E-P-S1 (5 klik hari
+  ini) sama-sama peringkat 1; E2E-P-C1 peringkat 3 dengan 1 klik, karena 10
+  klik di hari ke-30 di luar periode; setiap angka sama dengan jumlah
+  dokumen yang ditanam (CP2; R1.4, R1.5, R5.2, R5.7);
+- kamar draf (9 klik), kamar tidak aktif (8 klik), dan kamar tanpa klik
+  tidak tampil (CP6; R5.3);
+- kalimat sumber dan periode sama dengan `formatClickPeriod` dari tanggal
+  hari ini dan hari ke-29; tautan ke `/kamar/E2E-P-A1`; "Standar · Kamar
+  depan";
+- kamar simulasi dengan klik tampil di tempatnya dengan label "Simulasi"
+  (R5.5, R5.6);
+- HTML awal memuat teks memuat bagian ini, lalu judul dan baris dengan
+  peringkat dan jumlah klik (R4.1, R7.4).
+
+Crash 0xC0000409 tidak muncul di log 341 sampai 346.

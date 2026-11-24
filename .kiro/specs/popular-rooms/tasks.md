@@ -75,7 +75,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
   - Menunggu: task 1.
   - _Requirements: R1.2, R1.3, R1.4, R1.5, R1.6, R1.7, R2.1, R2.2, R2.3, R3.1, R4.1, R4.2, R6.1, R7.3; P3 sampai P6_
 
-- [ ] **4. Bagian di katalog dan e2e isi** **[mandiri]**
+- [x] **4. Bagian di katalog dan e2e isi** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/popular-rooms.md`, bagian "Task 4". Test katalog, alur utama, dan `ml-down` yang ada tetap lulus tanpa perubahan.
   - `MostAskedRooms` (async) di berkas yang sama: `await connection()`, `getMostAskedRooms()`, lalu `MostAskedView`; `SERVICE_UNAVAILABLE` menjadi keadaan gagal; error lain diteruskan ke `app/error.tsx`.
   - `web/app/(public)/page.tsx`: komentar C1 `popular-rooms` diganti Suspense sendiri dengan `MostAskedLoading`, sesudah Suspense `CatalogRooms` dan sebelum `CatalogContact`; komentar kepala berkas diperbarui; komentar tempat widget chat tetap.
   - Bukti: berkas baru `web/e2e/most-asked.spec.ts`, dengan dokumen `whatsappClickDays` ditanam di emulator dari `dayWindow(new Date())` yang dihitung sekali di awal test:

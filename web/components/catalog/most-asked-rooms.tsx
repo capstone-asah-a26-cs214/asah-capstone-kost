@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { formatClickPeriod, SIMULATED_SHORT_LABEL } from "@/lib/room-format";
-import type { MostAskedRooms as MostAskedResult } from "@/lib/server/whatsapp-clicks";
+import { AppError } from "@/lib/server/errors";
+import { getMostAskedRooms, type MostAskedRooms as MostAskedResult } from "@/lib/server/whatsapp-clicks";
 
 // "Paling banyak ditanyakan" in the catalogue / (spec popular-rooms, design
 // "Komponen bagian", P3 to P6), after docs/tampilan.md, "Katalog /". It shows
@@ -21,6 +23,23 @@ export const MOST_ASKED_FAILED_TEXT = "Daftar ini belum bisa dimuat. Muat ulang 
 export const RANK_LABEL = "Peringkat";
 
 const CARD_CLASS = "space-y-3 rounded-2xl border border-card-line bg-surface p-4";
+
+// The section on the page, in its own Suspense boundary (R4.1). Read on every
+// request, never from a cache, so a new click counts on the next request
+// (R5.1; project-foundation 16.7, 17.4). Firestore out of reach fails this
+// section only, with its own message and never the empty message (R4.2,
+// R4.3); any other error goes on to error.tsx, as for the room list.
+export async function MostAskedRooms() {
+  await connection();
+  let result: MostAskedResult;
+  try {
+    result = await getMostAskedRooms();
+  } catch (error) {
+    if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") return <MostAskedView failed />;
+    throw error;
+  }
+  return <MostAskedView result={result} />;
+}
 
 export function MostAskedLoading() {
   return (

@@ -1,0 +1,136 @@
+import { expect, test, type Page } from "@playwright/test";
+import { Timestamp } from "firebase-admin/firestore";
+import { formatClickPeriod } from "@/lib/room-format";
+import { clearFirestore, db, seedRoom } from "./helpers";
+
+// popular-rooms task 4: the section "Paling banyak ditanyakan" in the
+// catalogue /, on a 360 px phone screen with the standalone build and the
+// emulators. Click days are written straight into the emulator, with dates
+// counted back from today (WIB) once at the start of each test. Every room is
+// made up (codes E2E-P-...) or a labelled simulated room; no price is Rp600
+// ribu, and no name or type holds a banned word of R2.2. Nothing is written
+// to a real project (R3.3).
+//   E2E-P-A1  public, "Kamar depan"; 3 clicks today and 2 on day 29: 5
+//   E2E-P-S1  public, simulated data and status; 5 clicks today: tied first
+//   E2E-P-C1  public; 1 click on day 29, and 10 on day 30, which is outside
+//   E2E-P-B1  public, no clicks
+//   E2E-P-D1  draft, 9 clicks today, never shown
+//   E2E-P-X1  inactive, 8 clicks today, never shown
+
+const TITLE = "Paling banyak ditanyakan";
+const SOURCE_LABEL = "Jumlah klik tombol WhatsApp di katalog ini";
+const COUNT_LABEL = "klik tombol WhatsApp";
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The WIB date `back` days before today, as lib/server/day.ts counts it
+// (fixed +07:00, stepped at noon UTC).
+function wibDay(back: number, now = Date.now()): string {
+  const today = new Date(now + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${today}T12:00:00.000Z`) - back * DAY_MS).toISOString().slice(0, 10);
+}
+
+async function setClicks(day: string, counts: Record<string, number>): Promise<void> {
+  await db().doc(`whatsappClickDays/${day}`).set({ counts, updatedAt: Timestamp.now() });
+}
+
+async function seedRanked(now: number): Promise<void> {
+  await seedRoom("E2E-P-A1", { name: "Kamar depan", status: "available" });
+  await seedRoom("E2E-P-S1", {
+    roomType: "Besar",
+    monthlyPrice: 800000,
+    status: "available",
+    dataSource: "simulated",
+    statusSource: "simulated",
+  });
+  await seedRoom("E2E-P-C1", { roomType: "Ekonomi", monthlyPrice: 700000, status: "occupied" });
+  await seedRoom("E2E-P-B1", { status: "unconfirmed" });
+  await seedRoom("E2E-P-D1", { status: "available", verificationStatus: "draft" });
+  await seedRoom("E2E-P-X1", { status: "available", isActive: false });
+  await setClicks(wibDay(0, now), { "E2E-P-A1": 3, "E2E-P-S1": 5, "E2E-P-D1": 9, "E2E-P-X1": 8 });
+  await setClicks(wibDay(29, now), { "E2E-P-A1": 2, "E2E-P-C1": 1 });
+  await setClicks(wibDay(30, now), { "E2E-P-C1": 10 });
+}
+
+const section = (page: Page) => page.getByTestId("most-asked");
+
+// The rows once React has moved them out of the streamed hidden part.
+async function rows(page: Page) {
+  await expect(section(page).getByRole("heading", { name: TITLE })).toBeVisible();
+  return section(page).getByTestId("most-asked-room");
+}
+
+test.beforeEach(async () => {
+  await clearFirestore();
+});
+
+test.describe("the section in the catalogue (popular-rooms task 4)", () => {
+  test("sits after the room list and before Tanya pengelola (R1.1)", async ({ page }) => {
+    await seedRanked(Date.now());
+    await page.goto("/");
+    await expect(page.getByTestId("room-card").first()).toBeVisible();
+    await expect(section(page)).toBeVisible();
+    const order = await page.evaluate(() => {
+      const list = document.querySelector('[aria-labelledby="all-rooms-title"]');
+      const mostAsked = document.querySelector('[data-testid="most-asked"]');
+      const ask = document.querySelector("#tanya-pengelola");
+      if (!list || !mostAsked || !ask) return "missing";
+      const after = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return after(list, mostAsked) && after(mostAsked, ask) ? "list, section, ask" : "other";
+    });
+    expect(order).toBe("list, section, ask");
+  });
+
+  test("counts today and day 29 but not day 30, ranks ties alike, and shows only public rooms (R1.4, R1.5, R5.2, R5.3, R5.7)", async ({
+    page,
+  }) => {
+    const now = Date.now();
+    await seedRanked(now);
+    await page.goto("/");
+    const all = await rows(page);
+    await expect(all).toHaveCount(3);
+    expect(await all.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-code")))).toEqual([
+      "E2E-P-A1",
+      "E2E-P-S1",
+      "E2E-P-C1",
+    ]);
+    expect(await all.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-rank")))).toEqual([
+      "1",
+      "1",
+      "3",
+    ]);
+    // Each number is the sum of the day documents in the window: 3 + 2, 5,
+    // and 1 (the 10 clicks of day 30 are outside).
+    await expect(section(page).getByTestId("most-asked-clicks")).toHaveText([
+      `5 ${COUNT_LABEL}`,
+      `5 ${COUNT_LABEL}`,
+      `1 ${COUNT_LABEL}`,
+    ]);
+    for (const code of ["E2E-P-D1", "E2E-P-X1", "E2E-P-B1"]) {
+      await expect(section(page).locator(`[data-code="${code}"]`), code).toHaveCount(0);
+    }
+    await expect(section(page).getByTestId("most-asked-source")).toHaveText(
+      `${SOURCE_LABEL}, ${formatClickPeriod({ start: wibDay(29, now), end: wibDay(0, now), days: 30 })}.`,
+    );
+    await expect(section(page).locator('[data-code="E2E-P-A1"]')).toHaveAttribute("href", "/kamar/E2E-P-A1");
+    await expect(section(page).locator('[data-code="E2E-P-A1"]')).toContainText("Standar · Kamar depan");
+  });
+
+  test("labels the simulated room that has clicks, without moving it (R5.5, R5.6)", async ({ page }) => {
+    await seedRanked(Date.now());
+    await page.goto("/");
+    await expect(await rows(page)).toHaveCount(3);
+    await expect(section(page).getByTestId("simulated-label")).toHaveCount(1);
+    await expect(section(page).locator('[data-code="E2E-P-S1"]').getByTestId("simulated-label")).toHaveText("Simulasi");
+  });
+
+  test("is in the first HTML, after its loading view (R4.1, R7.4)", async ({ request }) => {
+    await seedRanked(Date.now());
+    const html = await (await request.get("/")).text();
+    const loading = html.indexOf("Memuat daftar paling banyak ditanyakan…");
+    expect(loading).toBeGreaterThan(-1);
+    const heading = html.indexOf(`>${TITLE}</h2>`);
+    expect(heading).toBeGreaterThan(loading);
+    expect(html).toContain('data-code="E2E-P-A1" data-rank="1"');
+    expect(html).toContain(`5 ${COUNT_LABEL}`);
+  });
+});

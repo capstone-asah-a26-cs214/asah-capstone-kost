@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { CatalogContact } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms";
+import { MostAskedLoading, MostAskedRooms } from "@/components/catalog/most-asked-rooms";
 
 // The public catalogue / (public-catalog R1), after docs/tampilan.md: the
 // header (C14), the title and introduction (C13), then the rooms inside
@@ -9,10 +10,12 @@ import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms
 // server, so its content is in the first HTML (R7.6). Nothing here calls
 // kost-ml (R7.5).
 //
-// Places for the sections of other specs, without content and without empty
-// elements (R1.10, C1):
-// - "Paling banyak ditanyakan" (popular-rooms) comes after the room list;
-// - the chat widget (model-service-chatbot) comes at the end of the page.
+// "Paling banyak ditanyakan" (spec popular-rooms) comes after the room list
+// and before "Tanya pengelola", in its own Suspense boundary, so it never
+// holds back or breaks the other sections (popular-rooms R1.1, R4.1, R4.3).
+// The place of the chat widget (model-service-chatbot) is kept as a comment
+// at the end of the page, without content and without empty elements
+// (R1.10, C1).
 
 export default function CatalogPage() {
   return (
@@ -28,7 +31,9 @@ export default function CatalogPage() {
         <Suspense fallback={<CatalogLoading />}>
           <CatalogRooms />
         </Suspense>
-        {/* popular-rooms: "Paling banyak ditanyakan" goes here (C1). */}
+        <Suspense fallback={<MostAskedLoading />}>
+          <MostAskedRooms />
+        </Suspense>
         {/* Location and contact, outside the rooms' boundary, so they stay
             when the list is empty or fails (R1.7). */}
         <Suspense fallback={null}>
