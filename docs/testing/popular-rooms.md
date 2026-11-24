@@ -59,3 +59,44 @@ penyaringan, urutan, `slice`, dan peringkat tidak berubah.
 | 2-4 | `npm run test:e2e` (log 333) | Lulus | Build lulus; 196 test lulus. | Lulus |
 
 Crash 0xC0000409 tidak muncul di log 329 sampai 333.
+
+## Task 3 — Tampilan bagian: `MostAskedView` dan `MostAskedLoading` (24 November 2026)
+
+Berkas baru `web/components/catalog/most-asked-rooms.tsx`: `MostAskedView`
+murni dengan masukan `{ result }` atau `{ failed: true }` (P4 sampai P6),
+`MostAskedLoading` (P3), dan konstanta teksnya. Jumlah klik ditulis sebagai
+satu string, supaya HTML dari server tidak memecahnya dengan komentar
+React. Tidak ada pasangan warna baru: `ink`, `ink-2`, `ink-3` di `surface`,
+lingkaran peringkat `ink` di `page`, label `simulated-ink` di
+`simulated-bg`, dan `error-ink` di `surface`. Test statis baru
+`web/tests/most-asked-view.test.ts`.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 3-1 | `npx vitest run tests/most-asked-view.test.ts tests/no-emoji.test.ts tests/design-tokens.test.ts tests/lint-boundaries.test.ts tests/structure.test.ts`, `tsc`, lint (log 335) | Lulus | 2 test gagal. Penyebabnya test, bukan komponen: pembantu `text()` mengganti setiap tag dengan spasi, sehingga "25 Okt</time>–<time>23 Nov" terbaca "25 Okt – 23 Nov". Test diubah: kalimat sumber dibaca dari paragrafnya, dengan tag dibuang tanpa spasi. Ditambah test periode lintas tahun di elemen `<time>`. | Diperbaiki |
+| 3-2 | Perintah yang sama sesudah perbaikan (log 336) | Lulus | 180 test lulus, 16 di antaranya di berkas baru; `tsc` dan lint tanpa temuan. | Lulus |
+| 3-3 | Percobaan negatif a: `<ol aria-label="Daftar populer">` sementara (log 337) | Test CP3 gagal | 1 test gagal: "uses none of the banned words with rooms, in text or in aria-label and title". | Lulus |
+| 3-4 | Percobaan negatif b: teks gagal sementara ditambah `emptyMessage` (log 338) | Test CP4 gagal | 1 test gagal: "says so in the section, with a reload link, and never the empty message or the period". Sesudah kedua percobaan, berkas dikembalikan; SHA-256 `79c6ab86…` sama. | Lulus |
+| 3-5 | `npm run test:all` (log 339) | Lulus | Unit: 64 berkas, 1099 test. Emulator: 38 berkas, 640 test. | Lulus |
+| 3-6 | `npm run test:e2e` (log 340) | Lulus | Build lulus; 196 test lulus. | Lulus |
+
+Yang diperiksa test statis:
+
+- berisi: judul h2; kalimat "Jumlah klik tombol WhatsApp di katalog ini,
+  25 Okt–23 Nov 2026 (30 hari, WIB)." dengan kedua tanggal di
+  `<time dateTime>`; periode lintas tahun "28 Des 2026–26 Jan 2027";
+  `<ol>` dengan tiga baris dalam urutan hasil dan peringkat 1, 1, 3;
+  "Peringkat" khusus pembaca layar; jumlah klik "5 klik tombol WhatsApp";
+  tautan `/kamar/{kode}`; "Standar · Kamar depan" atau tipe saja; label
+  "Simulasi" hanya di kamar simulasi; tanpa "Rp", `<img>`, atau status
+  (CP1; R1.2 sampai R1.7, R5.6);
+- kosong: `emptyMessage`, sumber, periode, tanpa `<ol>` dan tanpa teks gagal
+  (CP4; R3.1);
+- gagal: `role="alert"`, teks P6, tautan "Muat ulang" ke `/`, tanpa
+  `emptyMessage`, sumber, `<time>`, atau `<ol>` (CP4; R4.2);
+- memuat: `role="status"` dengan teks P3 (R4.1);
+- kata terlarang R2.2 di teks dan atribut `aria-label` serta `title` untuk
+  keempat keadaan, dan pemeriksa kata itu sendiri menangkap kata di
+  atribut (CP3; R2.1, R2.2).
+
+Crash 0xC0000409 tidak muncul di log 334 sampai 340.

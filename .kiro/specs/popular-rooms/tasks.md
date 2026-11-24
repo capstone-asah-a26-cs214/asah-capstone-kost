@@ -61,7 +61,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
     - percobaan negatif: kamar simulasi sementara diurutkan ke bawah, dan test CP5 harus gagal.
   - _Requirements: R5.5, R5.6; P1; `project-foundation` 16.9, 16.13 (tetap)_
 
-- [ ] **3. Tampilan bagian: `MostAskedView` dan `MostAskedLoading`** **[mandiri]**
+- [x] **3. Tampilan bagian: `MostAskedView` dan `MostAskedLoading`** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/popular-rooms.md`, bagian "Task 3".
   - `web/components/catalog/most-asked-rooms.tsx`: `MostAskedView` murni dengan masukan `{ result }` atau `{ failed: true }` sesuai P4 sampai P6, dan `MostAskedLoading` "Memuat daftar paling banyak ditanyakan…" dengan `role="status"` (P3). Konstanta teks diekspor untuk test.
   - Bukti: berkas baru `web/tests/most-asked-view.test.ts` dengan `renderToStaticMarkup`:
     - berisi: urutan dan peringkat seri (5, 5, 3 menjadi 1, 1, 3), teks "Peringkat" khusus pembaca layar, tautan `/kamar/{code}`, label "Simulasi" hanya untuk `isSimulated`, nama kosong, "{n} klik tombol WhatsApp", dan tanpa "Rp", `<img>`, atau pil status (CP1);

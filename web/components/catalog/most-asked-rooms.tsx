@@ -1,0 +1,122 @@
+import Link from "next/link";
+import { ArrowRightIcon } from "@/components/ui/icons";
+import { formatClickPeriod, SIMULATED_SHORT_LABEL } from "@/lib/room-format";
+import type { MostAskedRooms as MostAskedResult } from "@/lib/server/whatsapp-clicks";
+
+// "Paling banyak ditanyakan" in the catalogue / (spec popular-rooms, design
+// "Komponen bagian", P3 to P6), after docs/tampilan.md, "Katalog /". It shows
+// the result of getMostAskedRooms as it is: the same rooms, in the same order,
+// with their rank and their number of WhatsApp button clicks (R1.4, R1.5).
+// The text speaks of clicks of the WhatsApp button only, never of renting,
+// interest, or popularity (R2).
+
+// [turunan] Text of the section.
+export const MOST_ASKED_TITLE = "Paling banyak ditanyakan";
+// [turunan P3]
+export const MOST_ASKED_LOADING_TEXT = "Memuat daftar paling banyak ditanyakan…";
+// [turunan P6]
+export const MOST_ASKED_FAILED_TEXT = "Daftar ini belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
+// [turunan P5] Read before the rank number by screen readers only: the
+// number of the <ol> item is not the rank when rooms are tied.
+export const RANK_LABEL = "Peringkat";
+
+const CARD_CLASS = "space-y-3 rounded-2xl border border-card-line bg-surface p-4";
+
+export function MostAskedLoading() {
+  return (
+    <p role="status" className="text-sm text-ink-2">
+      {MOST_ASKED_LOADING_TEXT}
+    </p>
+  );
+}
+
+type Props = { result: MostAskedResult; failed?: undefined } | { failed: true; result?: undefined };
+
+export function MostAskedView(props: Props) {
+  return (
+    <section aria-labelledby="most-asked-title" data-testid="most-asked" className={CARD_CLASS}>
+      <h2 id="most-asked-title" className="text-lg font-extrabold text-ink">
+        {MOST_ASKED_TITLE}
+      </h2>
+      {props.failed ? <MostAskedFailed /> : <MostAskedContent result={props.result} />}
+    </section>
+  );
+}
+
+function MostAskedContent({ result }: { result: MostAskedResult }) {
+  const { start, end } = result.period;
+  const period = formatClickPeriod(result.period);
+  // The period text with both dates inside <time>, split where the dates are.
+  const dash = period.indexOf("–");
+  const close = period.indexOf(" (");
+  return (
+    <>
+      <p data-testid="most-asked-source" className="text-[13px] text-ink-3">
+        {result.sourceLabel}, <time dateTime={start}>{period.slice(0, dash)}</time>
+        {"–"}
+        <time dateTime={end}>{period.slice(dash + 1, close)}</time>
+        {period.slice(close)}.
+      </p>
+      {result.state === "empty" || result.rooms.length === 0 ? (
+        <p data-testid="most-asked-empty" className="text-ink">
+          {result.emptyMessage}
+        </p>
+      ) : (
+        <ol className="space-y-2">
+          {result.rooms.map((room) => (
+            <li key={room.code}>
+              <Link
+                href={`/kamar/${room.code}`}
+                data-testid="most-asked-room"
+                data-code={room.code}
+                data-rank={room.rank}
+                className="flex min-h-11 items-center gap-3 rounded-xl border border-card-line px-3 py-2 text-ink hover:border-ink"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-page text-sm font-extrabold text-ink">
+                  <span className="sr-only">{RANK_LABEL} </span>
+                  {room.rank}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-bold">{room.code}</span>
+                    {room.isSimulated && (
+                      <span
+                        data-testid="simulated-label"
+                        className="inline-flex rounded-lg bg-simulated-bg px-2 py-0.5 text-[12px] leading-tight font-semibold text-simulated-ink"
+                      >
+                        {SIMULATED_SHORT_LABEL}
+                      </span>
+                    )}
+                  </span>
+                  <span className="block text-[13px] text-ink-2">
+                    {room.name ? `${room.roomType} · ${room.name}` : room.roomType}
+                  </span>
+                  <span data-testid="most-asked-clicks" className="block text-[13px] font-semibold text-ink">
+                    {`${room.whatsappClicks} ${result.countLabel}`}
+                  </span>
+                </span>
+                <ArrowRightIcon className="h-5 w-5 shrink-0 text-ink-3" />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+}
+
+function MostAskedFailed() {
+  return (
+    <div role="alert" data-testid="most-asked-failed" className="space-y-3">
+      <p className="text-sm font-semibold text-error-ink">{MOST_ASKED_FAILED_TEXT}</p>
+      {/* A plain link, so the retry is a full new request. */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a reload, not client navigation */}
+      <a
+        href="/"
+        className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink"
+      >
+        Muat ulang
+      </a>
+    </div>
+  );
+}
