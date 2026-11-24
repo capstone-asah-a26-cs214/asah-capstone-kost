@@ -45,8 +45,10 @@ const COUNT_LOOK: Record<RoomStatus, string> = {
   occupied: "bg-occupied-soft-bg text-occupied-soft-ink",
 };
 
-// A small neutral outlined label of a row: verification and simulation
-// (R1.3, R1.4, K17). No check icon, so none looks like the available status.
+// A small neutral outlined label of a row: draft and simulation (R1.2, R1.3,
+// R1.4, K17). No check icon, so none looks like the available status. A
+// verified room gets no verification label: that is the usual state, and the
+// edit page shows the full verification status (owner, 24 November 2026).
 const ROW_LABEL_CLASS =
   "inline-flex items-center rounded-full border border-control-line px-2.5 py-1 text-[13px] leading-none font-semibold text-ink-2";
 export const SIMULATED_ROW_LABEL = "Data simulasi";
@@ -116,7 +118,8 @@ export function RoomList({ rooms }: { rooms: AdminRoom[] }) {
 }
 
 // A card row (K17, made shorter in task 17): thumbnail; code and type on one
-// line; price; one line of labels (status pill, verification, simulation);
+// line; price; one line of labels (status pill, "Draf" for a draft only,
+// simulation);
 // the short status time; and an arrow. The section tells whether a room is
 // active, so the row has no activity label (R1.2). The simulation note box
 // is on the edit page only (R1.3). An active draft has a dashed border and
@@ -163,9 +166,11 @@ function RoomRow({ room }: { room: AdminRoom }) {
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
           <StatusPill status={room.status} />
-          <span data-testid="verification" className={`${ROW_LABEL_CLASS} ${isDraft ? "border-dashed" : ""}`}>
-            {VERIFICATION_LABELS[room.verificationStatus]}
-          </span>
+          {isDraft && (
+            <span data-testid="verification" className={`${ROW_LABEL_CLASS} border-dashed`}>
+              {VERIFICATION_LABELS.draft}
+            </span>
+          )}
           {isSimulatedRoom(room) && (
             <span data-testid="simulated-label" className={ROW_LABEL_CLASS}>
               {SIMULATED_ROW_LABEL}

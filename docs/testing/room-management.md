@@ -782,3 +782,41 @@ Berkas:
 - `web/app/pengelola/(panel)/kamar/[code]/page.tsx`: bagian Status paling
   atas (R3.8).
 - `web/components/rooms/photo-manager.tsx`: tombol "Pilih foto" (K20).
+
+### Lanjutan: label "Draf" saja (24 November 2026)
+
+Pemilik repo menerima kelima rincian [turunan] task 17 dan meminta label
+"Terverifikasi" dibuang dari baris daftar kamar: terverifikasi adalah keadaan
+biasa, jadi yang ditandai hanya "Draf". Status verifikasi lengkap tetap di
+halaman ubah. R1.2 dan K17 diubah lebih dulu, lalu kode dan test.
+Lingkungan sama dengan di atas; log nomor 175 sampai 180.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 17-15 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0 untuk keduanya (log 175). | Lulus |
+| 17-16 | `npm test` | Lulus | 58 berkas, 996 test lulus (log 176). | Lulus |
+| 17-17 | N-A1: label verifikasi dirender lagi untuk setiap baris di `components/rooms/room-list.tsx`; build dan `e2e/rooms-panel.spec.ts` | Gagal | 2 test gagal: "lists every room by code with all its fields, …" (`not.toContainText` di baris `E2E-RM-C`) dan "counts only the catalogue's rooms in the boxes, …" (`toHaveCount(0)` untuk label di baris `E2E-RM-T1`); 25 lulus (log 177). Berkas dikembalikan dari salinan, SHA-256 sama (`6dec29e6…`). | Lulus |
+| 17-18 | Ukur tinggi baris dengan `heights.shots.ts`, dari build kode akhir | Angka per baris | Lihat tabel di bawah (log 178). | Lulus |
+| 17-19 | `npm run test:all` | Lulus | Unit: 58 berkas, 996 test lulus. Emulator: 37 berkas, 636 test lulus (log 179). | Lulus |
+| 17-20 | `npm run test:e2e` | Lulus | 131 test lulus (log 180). | Lulus |
+
+Tinggi baris `room-row` di 360 px, enam kamar `UJI-…` yang sama (px).
+"Sebelum" adalah hasil task 17 di atas (log 170):
+
+| Kamar | Isi | Sebelum | Sesudah |
+| --- | --- | --- | --- |
+| UJI-A1 | tersedia, terverifikasi, dengan foto | 121 | 120 |
+| UJI-B1 | belum terkonfirmasi, terverifikasi | 151 | 122 |
+| UJI-C1 | terisi, terverifikasi | 121 | 120 |
+| UJI-D1 | draf aktif, harga belum diisi | 174,5 | 174,5 |
+| UJI-S1 | data dan status simulasi | 150 | 149 |
+| UJI-X1 | tidak aktif, terisi | 149 | 120 |
+
+Baris B1 dan X1 kini setinggi baris lain (120 px). Baris S1 tetap 29 px
+lebih tinggi; penyebabnya tidak diukur terpisah di sini. D1 tidak berubah
+karena labelnya tetap "Draf", ditambah keterangan "Belum tampil di katalog".
+
+Test yang diubah: `web/e2e/rooms-panel.spec.ts`, baris terverifikasi
+`E2E-RM-C` dan `E2E-RM-T1` tanpa "Terverifikasi" dan tanpa label
+`verification`, dan setiap label verifikasi yang tersisa berbunyi "Draf".
+Berkas: `web/components/rooms/room-list.tsx`.

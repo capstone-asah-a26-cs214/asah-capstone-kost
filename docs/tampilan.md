@@ -206,7 +206,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
   - gambar kecil 56 px;
   - kode dan tipe di satu baris;
   - harga;
-  - satu baris label: pil status, Terverifikasi atau Draf, dan Data simulasi (label kecil bergaya sama, tanpa kotak penjelasan);
+  - satu baris label: pil status, Draf (hanya untuk kamar draf; terverifikasi adalah keadaan biasa dan tidak diberi label, pemilik repo 24 November 2026), dan Data simulasi (label kecil bergaya sama, tanpa kotak penjelasan);
   - waktu pendek, misalnya "Diperbarui 23 Nov, 21.30" (WIB);
   - panah.
   - Tanpa label "Aktif" atau "Tidak aktif"; bagiannya sudah menjelaskan.

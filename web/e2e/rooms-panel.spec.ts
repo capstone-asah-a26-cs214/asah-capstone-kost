@@ -129,7 +129,10 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     const c = page.locator('[data-code="E2E-RM-C"]');
     await expect(c).toContainText("Standar · Kamar sudut");
     await expect(c).toContainText("Rp900.000 per bulan");
-    await expect(c).toContainText("Terverifikasi");
+    // A verified room carries no verification label; only drafts are marked
+    // (R1.2, K17, follow-up of task 17).
+    await expect(c).not.toContainText("Terverifikasi");
+    await expect(c.getByTestId("verification")).toHaveCount(0);
     // An active room has no "Aktif" label either (R1.2, task 17).
     await expect(c).not.toContainText("Aktif");
     // Code and type share one line (K17, task 17).
@@ -240,11 +243,14 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
       "solid",
     );
 
-    // "Terverifikasi" and "Draf" carry no check icon, so neither looks like
-    // the available status (R1.4, K17).
+    // Only a draft is marked, and "Draf" carries no check icon, so it does
+    // not look like the available status (R1.2, R1.4, K17). A verified row
+    // has no verification label at all (follow-up of task 17).
     await expect(page.getByTestId("verification").locator("svg")).toHaveCount(0);
-    await expect(page.locator('[data-code="E2E-RM-T1"]').getByTestId("verification")).toHaveText("Terverifikasi");
+    await expect(page.locator('[data-code="E2E-RM-T1"]').getByTestId("verification")).toHaveCount(0);
+    await expect(page.locator('[data-code="E2E-RM-T1"]')).not.toContainText("Terverifikasi");
     await expect(page.locator('[data-code="E2E-RM-D1"]').getByTestId("verification")).toHaveText("Draf");
+    for (const label of await page.getByTestId("verification").all()) await expect(label).toHaveText("Draf");
     await expect(page.locator('[data-code="E2E-RM-T2"]').getByTestId("simulated-label")).toHaveText("Data simulasi");
 
     await expectPhoneReady(page);

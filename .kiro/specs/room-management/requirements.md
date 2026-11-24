@@ -4,7 +4,7 @@
 >
 > **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** kriteria 1.1 diubah, dan 1.11, 1.12, 10.6, serta 10.7 ditambahkan, dari arahan tampilan pemilik repo (`docs/tampilan.md`).
 >
-> **Perubahan 24 November 2026, ditetapkan pemilik repo setelah meninjau tangkapan layar:** kriteria 1.2, 1.3, dan 1.11 diubah, dan 3.8 serta 7.11 ditambahkan (task 17).
+> **Perubahan 24 November 2026, ditetapkan pemilik repo setelah meninjau tangkapan layar:** kriteria 1.2, 1.3, dan 1.11 diubah, dan 3.8 serta 7.11 ditambahkan (task 17). Pada hari yang sama, sebagai lanjutan task 17, kriteria 1.2 diubah lagi: baris tanpa label "Terverifikasi", hanya draf yang diberi label "Draf".
 >
 > **Pemilik spec:** Fawwaz; data kamar Bondan (`CLAUDE.md` bagian 3).
 >
@@ -73,7 +73,7 @@ Kondisi lulus dari Project Plan: baris "Pengelolaan data dan foto kamar" (bagian
 Acceptance criteria:
 
 - **1.1** WHEN `/pengelola/kamar` diminta dengan sesi pengelola yang sah, THE halaman SHALL menampilkan semua kamar dari `listAdminRooms`, termasuk draf dan tidak aktif: kamar aktif terurut menurut kode, lalu kamar tidak aktif di bagian terpisah "Tidak aktif", juga terurut menurut kode. Bagian terpisah itu dari arahan tampilan, 23 November 2026 (`docs/tampilan.md`).
-- **1.2** THE setiap baris daftar SHALL menampilkan kode, tipe, nama bila ada, harga per bulan atau keterangan "Harga belum diisi", status beserta waktu pembaruan status, status verifikasi (draf atau terverifikasi), dan foto sampul bila ada. Keaktifan ditunjukkan oleh bagian tempat baris itu berada, daftar aktif atau bagian "Tidak aktif" (1.1), tanpa label keaktifan di baris. Waktu pembaruan status di baris ditulis pendek dalam WIB, misalnya "Diperbarui 23 Nov, 21.30"; waktu lengkap tetap di halaman ubah (4.2). Diubah pemilik repo, 24 November 2026.
+- **1.2** THE setiap baris daftar SHALL menampilkan kode, tipe, nama bila ada, harga per bulan atau keterangan "Harga belum diisi", status beserta waktu pembaruan status, label "Draf" bila kamar itu draf, dan foto sampul bila ada. Kamar terverifikasi tidak diberi label verifikasi di baris, karena itu keadaan biasa; status verifikasi lengkap tetap di halaman ubah (5.1). Label "Terverifikasi" dibuang pemilik repo, 24 November 2026 (lanjutan task 17). Keaktifan ditunjukkan oleh bagian tempat baris itu berada, daftar aktif atau bagian "Tidak aktif" (1.1), tanpa label keaktifan di baris. Waktu pembaruan status di baris ditulis pendek dalam WIB, misalnya "Diperbarui 23 Nov, 21.30"; waktu lengkap tetap di halaman ubah (4.2). Diubah pemilik repo, 24 November 2026.
 - **1.3** WHILE `dataSource` atau `statusSource` sebuah kamar bernilai `simulated`, THE baris kamar itu di daftar SHALL menampilkan label kecil "Data simulasi", dan THE halaman ubah kamar itu SHALL menampilkan label simulasi yang sama dengan halaman publik. Diubah pemilik repo, 24 November 2026: kotak penjelasan hanya di halaman ubah.
 - **1.4** THE baris kamar berstatus belum terkonfirmasi SHALL tidak berlabel atau berwarna seperti kamar tersedia.
 - **1.5** WHEN belum ada kamar, THE halaman SHALL menampilkan keterangan bahwa belum ada kamar dan tautan ke `/pengelola/kamar/baru`.
