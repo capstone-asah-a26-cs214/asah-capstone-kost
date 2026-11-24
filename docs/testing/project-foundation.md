@@ -3263,6 +3263,7 @@ untuk `3221226505`, `0xC0000409`, `-1073740791`, dan `exited unexpectedly`.
 | 24 November 2026 | `tsc`, lint, `playwright test` alur utama, dan percobaan negatif (`public-catalog` task 13) | sesuai harapan | tidak | 271–273 |
 | 24 November 2026, 18.33 | `test:all` (`public-catalog` task 13) | lulus, 1052 dan 636 | tidak | 274 |
 | 24 November 2026, 18.37 | `test:e2e` (`public-catalog` task 13) | lulus, 186 | tidak | 275 |
+| 24 November 2026 | `npm test` sesudah dokumen, tangkapan layar detail, dan `npm test` sesudah `docs/STATUS.md` (`public-catalog` task 13) | lulus | tidak | 276–281 |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 

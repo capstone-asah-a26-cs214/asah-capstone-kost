@@ -857,6 +857,23 @@ dan tidak mengubah sampul, jadi bagian katalog dari ketiganya belum diuji
 lewat layar (katalog tidak menampilkan kamar tidak aktif sudah diuji dengan
 data yang ditulis langsung, `web/e2e/catalog.spec.ts`).
 
+## Tangkapan layar sesudah task 9a dan 13 (24 November 2026)
+
+Skrip `catalog.shots.ts` di scratchpad sesi (di luar repo), data sama dengan
+bagian di bawah. `katalog-penuh.png` diambil ulang sesudah task 9a (log 237,
+SHA-256 `03f55950…`). Sesudah task 13, terhadap build log 275, tiga
+tangkapan halaman detail diambil ulang dan menimpa yang lama di
+`F:\tangkapan-tampilan\` (log 277 sampai 279), dengan SHA-256 salinan sama
+dengan sumbernya: `detail-tersedia.png` (`8775eb75…`), `detail-terisi.png`
+(`f9b741f5…`), dan `detail-tanpa-foto.png` (`b0f66e75…`).
+
+Tangkapan `fullPage` pertama (log 277) menggambar bilah WhatsApp yang
+menempel di posisi bawah layar pertama, menutupi isi, karena tangkapan
+`fullPage` Chromium tidak menata ulang elemen sticky. Di browser bilah itu
+tidak menutup isi (test C12 task 10). Untuk tangkapan, viewport disamakan
+dengan tinggi halaman, sehingga bilah tergambar di tempatnya di akhir
+halaman, dan baris foto dikembalikan ke foto pertama (log 279).
+
 ## Tangkapan layar sesudah task 9 (24 November 2026)
 
 Skrip `catalog.shots.ts` di scratchpad sesi (di luar repo) dijalankan dengan
