@@ -126,7 +126,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 7.6 | lulus | `web/tests/emulator/rooms-public.test.ts` › "returns an empty list for an empty collection"; `web/tests/emulator/rooms-public.test.ts` › "returns an empty list when every room is a draft or inactive" |
 | 7.7 | lulus | `web/tests/emulator/rooms-admin.test.ts` › "adds up: per status to the total, and total minus drafts to the catalogue"; `web/tests/room-summary.test.ts` › "counts active rooms only, drafts included, with drafts as their own number" |
 | 7.8 | lulus | `web/tests/emulator/rooms-unreachable.test.ts` › "fails listPublicRooms with SERVICE_UNAVAILABLE instead of an empty list"; `web/tests/emulator/rooms-unreachable.test.ts` › "manager reads when Firestore cannot be reached (7.8, 6.21)" |
-| 7.9 | dikerjakan spec lain (`public-catalog`, `room-dashboard`) | Status gagal di halaman katalog dan dashboard |
+| 7.9 | dikerjakan spec lain (`public-catalog`, `room-dashboard`) | Status gagal di halaman katalog dan dashboard. Bagian `public-catalog` selesai (task 12): `web/e2e/catalog.spec.ts` › "shows a failure with a reload link, not the empty text, when Firestore is out of reach (R1.8)"; `web/e2e/room-detail.spec.ts` › "shows a failure, not the not-found page, with noindex when Firestore is out of reach (R2.9, C5)". Dashboard menunggu spec `room-dashboard` |
 | 7.10 | lulus | `web/tests/emulator/rooms-admin.test.ts` › "adds up: per status to the total, and total minus drafts to the catalogue"; `web/tests/room-summary.test.ts` › "keeps the sums for every prefix of a mixed list" |
 | 7.11 | dikerjakan spec lain (`room-dashboard`) | Angka draf di dashboard |
 | 7.12 | lulus | `web/tests/emulator/rooms-public.test.ts` › "has exactly the allowed fields, also when the document holds more"; `web/tests/emulator/rooms-admin.test.ts` › "builds each room from the allow-list, without createRequestId" |
@@ -271,7 +271,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 14.7 | lulus | `web/tests/ml-client.test.ts` › "maps room facts to snake_case from an allow list" |
 | 14.8 | lulus | `web/tests/ml-client.test.ts` › "kost-web waits longer for kost-ml than kost-ml waits for Gemini" |
 | 14.9 | lulus | `web/tests/ml-boundary.test.ts` › "finds the import only in app/api/chat/route.ts and app/api/chat/warmup/route.ts"; `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it" |
-| 14.10 | lulus sebagian (halaman katalog, dashboard, dan tombol WhatsApp dibuat spec `public-catalog` dan `room-dashboard`; yang ada sekarang diuji: halaman kamar, panel, route foto, dan route klik WhatsApp) | `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it" |
+| 14.10 | lulus sebagian (dashboard dibuat spec `room-dashboard`; katalog, halaman kamar, tombol WhatsApp, panel, route foto, dan route klik WhatsApp sudah diuji) | `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it"; `web/e2e/ml-down.spec.ts` › "the catalogue and the room page with its WhatsApp button keep working with kost-ml down (R7.5)" |
 | 14.11 | lulus | `ml/tests/test_boundaries.py` › `test_ml_reads_no_header_and_names_no_token`; `ml/tests/test_boundaries.py` › `test_recognises_token_checks` |
 | 14.12 | dikerjakan spec lain (`model-service-chatbot`) | Widget chat |
 | 14.13 | belum diuji | Spec 12: emulator tidak meniru IAM |
@@ -295,9 +295,9 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 15.9 | lulus | `web/tests/emulator/whatsapp-clicks.test.ts` › "stores only the code and the count of a click with visitor headers, and logs none of them" |
 | 15.10 | lulus | `web/tests/emulator/whatsapp-clicks.test.ts` › "leaves yesterday's document as it was" |
 | 15.11 | lulus | `web/tests/cross-service.test.ts` › "finds no messaging host in the application"; `web/tests/cross-service.test.ts` › "has no messaging package among the dependencies, direct or locked"; `ml/tests/test_boundaries.py` › `test_ml_registers_no_whatsapp_route` |
-| 15.12 | dikerjakan spec lain (`public-catalog`) | Tombol WhatsApp |
-| 15.13 | dikerjakan spec lain (`public-catalog`) | Tombol WhatsApp; `Content-Type` dari `sendBeacon` sudah diuji di `web/e2e/whatsapp-click.spec.ts` › "sendBeacon sends text/plain;charset=UTF-8 and the route counts it" |
-| 15.14 | dikerjakan spec lain (`public-catalog`) | Tombol WhatsApp |
+| 15.12 | dikerjakan spec lain (`public-catalog`) | Tombol WhatsApp, selesai di `public-catalog` task 10: `web/e2e/room-detail.spec.ts` › "opens a chat with the room message and records one click (R3.1 to R3.4, R3.10, CP5)"; `web/tests/catalog-static.test.ts` › "is a plain link to wa.me with the room message, opened in a new tab, and the editable note" |
+| 15.13 | dikerjakan spec lain (`public-catalog`) | Tombol WhatsApp, selesai di `public-catalog` task 10: `web/e2e/room-detail.spec.ts` › "opens a chat with the room message and records one click (R3.1 to R3.4, R3.10, CP5)"; `web/tests/catalog-static.test.ts` › "sends the beacon inside try and never prevents the link (R3.4, R3.5, CP4)"; `Content-Type` dari `sendBeacon` di `web/e2e/whatsapp-click.spec.ts` › "sendBeacon sends text/plain;charset=UTF-8 and the route counts it" |
+| 15.14 | dikerjakan spec lain (`public-catalog`) | Tombol WhatsApp, selesai di `public-catalog` task 10 untuk pencatatan gagal: `web/e2e/room-detail.spec.ts` › "still opens the chat when the click cannot be recorded (R3.5, CP4)". JavaScript mati: tautan ada di HTML awal, tetapi isi halaman yang di-stream tidak tampil di browser biasa (batas yang diterima pemilik repo, design `public-catalog` "Risks"): `web/e2e/room-detail.spec.ts` › "keeps the link and the preview metadata in the first HTML without JavaScript (R3.5, R2.11)" |
 | 15.15 | lulus | `web/tests/emulator/whatsapp-clicks.test.ts` › "does not count a click whose session cannot be checked (15.15), and keeps the cookie" |
 
 ## Requirement 16 — "Paling banyak ditanyakan"
@@ -340,9 +340,9 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 18.5 | lulus | `web/e2e/room-page.spec.ts` › "an unknown path gets the same page with status 404"; `docs/testing/project-foundation.md` › bagian "Task 18 — Halaman `/kamar/{code}` minimal dan halaman tidak ditemukan (18 November 2026)" |
 | 18.6 | lulus | `web/e2e/room-page.spec.ts` › "is in <head> for the WhatsApp crawler"; perayap WhatsApp sungguhan di `docs/testing/project-foundation.md` › bagian "Langkah f dan g: HP dan WhatsApp (manusia)" |
 | 18.7 | lulus | `web/tests/room-page-static.test.ts` › "loads the room only through the request-scoped cached loader" |
-| 18.8 | lulus sebagian (tautan berbagi dan QR Code di layar dibuat spec `public-catalog`; URL metadata dan gambar pratinjau sudah diuji) | `web/tests/room-metadata.test.ts` › "starts every URL with PUBLIC_BASE_URL and never points to /pengelola" |
+| 18.8 | lulus | `web/tests/room-metadata.test.ts` › "starts every URL with PUBLIC_BASE_URL and never points to /pengelola"; `web/e2e/room-detail.spec.ts` › "shares PUBLIC_BASE_URL/kamar/{code} as a link and a QR Code on both servers of one build (R4.1, R4.3, R4.6, CP3)"; `web/e2e/catalog.spec.ts` › "shows a QR Code of PUBLIC_BASE_URL/ on both servers of one build (R4.5, CP3)" |
 | 18.9 | lulus | `web/tests/room-metadata.test.ts` › "keeps crawlers out of /pengelola" |
-| 18.10 | dikerjakan spec lain (`public-catalog`) | Halaman tidak ditemukan |
+| 18.10 | dikerjakan spec lain (`public-catalog`) | Halaman tidak ditemukan, selesai di `public-catalog` task 9 dan 12: `web/e2e/room-detail.spec.ts` › "gives an unknown code, a draft, and an inactive room the same not-found page (R2.8, R4.7)"; `web/e2e/catalog.spec.ts` › "the public screens at 360 px and 1280 px (public-catalog task 12)" (lebar layar, tautan "Kembali ke katalog" setinggi minimal 44 px, tanpa isi pihak ketiga) |
 | 18.11 | lulus | `web/tests/site.test.ts` › "is one constant"; `web/tests/site.test.ts` › "is not read from the environment in the source of lib/server/site.ts"; `web/tests/ml-client.test.ts` › "sends the contract body and passes on the answer" |
 | 18.12 | lulus | `web/tests/site.test.ts` › "sets metadataBase to %s"; `web/tests/site.test.ts` › "makes the fallback preview image a full URL under %s"; `web/e2e/room-page.spec.ts` › "preview and canonical URLs follow the value the server was started with" |
 

@@ -172,7 +172,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Menunggu: task 4, 4a, 8, dan 9.
   - _Requirements: R4.1 sampai R4.4, R4.6, R4.7_
 
-- [ ] **12. Ketahanan, lebar layar, dan berkas bukti spec 1**
+- [x] **12. Ketahanan, lebar layar, dan berkas bukti spec 1**
+  - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 12", termasuk tabel setiap kriteria. Test tiga halaman ada di satu blok `catalog.spec.ts`; test `kost-ml` mati untuk katalog dan detail ada di `ml-down.spec.ts`. Tautan atribusi OpenStreetMap dinaikkan ke 44 px.
   - `web/e2e/catalog.spec.ts` dan `web/e2e/room-detail.spec.ts`:
     - tanpa gulir mendatar di 360 px dan 1280 px untuk katalog, detail, dan halaman tidak ditemukan;
     - `kost-ml` mati (pola `ml-down.spec.ts`) tidak berpengaruh;

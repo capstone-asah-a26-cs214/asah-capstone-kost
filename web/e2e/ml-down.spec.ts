@@ -9,8 +9,9 @@ import { clearFirestore, db, seedPhoto, seedRoom } from "./helpers";
 // and none of them calls kost-ml. The standalone build points ML_BASE_URL at
 // a stand-in kost-ml on 127.0.0.1 (e2e/env.ts), which this test starts,
 // proves reachable through the warm-up route, and then shuts down. The
-// catalogue and the dashboard are tested again by their own specs once their
-// screens exist. Made-up room:
+// catalogue and the room page with its button are tested at the end of this
+// file (public-catalog task 12); the dashboard waits for its own spec.
+// Made-up room:
 //   E2E-ML  public, with one photo
 
 const CODE = "E2E-ML";
@@ -120,4 +121,52 @@ test("pages and routes keep working with kost-ml down, and never call it", async
   expect(warmDown.status()).toBe(204);
   expect(await warmDown.text()).toBe("");
   expect(seen).toEqual([]);
+});
+
+// public-catalog task 12 (R7.5; project-foundation 14.9, 14.10): the
+// catalogue and the room page with its WhatsApp button and share card keep
+// working while kost-ml is down, and never call it. wa.me is never reached.
+async function checkPublicScreens(page: Page, context: BrowserContext): Promise<void> {
+  const catalogue = await page.goto("/");
+  expect(catalogue?.status()).toBe(200);
+  const card = page.locator(`[data-testid="room-card"][data-code="${CODE}"]`);
+  await expect(card).toBeVisible();
+  await expect(card.getByTestId("card-price")).toHaveText("Rp750.000 per bulan");
+  await expect(page.locator("#tanya-pengelola").getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
+
+  await card.click();
+  await expect(page).toHaveURL(new RegExp(`/kamar/${CODE}$`));
+  await expect(page.getByTestId("room-price")).toHaveText("Rp750.000 per bulan");
+  await expect(page.getByTestId("share-room")).toBeVisible();
+  const clicked = page.waitForResponse("**/api/whatsapp-clicks");
+  const opened = context.waitForEvent("page");
+  await page.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" }).click();
+  const chat = await opened;
+  await chat.waitForLoadState();
+  expect(chat.url().startsWith("https://wa.me/")).toBe(true);
+  await chat.close();
+  expect((await clicked).status()).toBe(204);
+}
+
+test("the catalogue and the room page with its WhatsApp button keep working with kost-ml down (R7.5)", async ({
+  page,
+  context,
+  request,
+}) => {
+  await context.route(/^https:\/\/wa\.me\//, (route) => route.fulfill({ status: 200, contentType: "text/plain", body: "" }));
+  // The stand-in answers, and the build reaches it through the warm-up.
+  await startStandIn();
+  expect((await request.post("/api/chat/warmup")).status()).toBe(204);
+  expect(seen).toEqual(["GET /health"]);
+  seen.length = 0;
+
+  // While it answers, neither screen calls it.
+  await checkPublicScreens(page, context);
+  expect(seen).toEqual([]);
+  await expect.poll(() => clicksOf(CODE)).toBe(1);
+
+  await stopStandIn();
+  await checkPublicScreens(page, context);
+  expect(seen).toEqual([]);
+  await expect.poll(() => clicksOf(CODE)).toBe(2);
 });

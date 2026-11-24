@@ -696,6 +696,117 @@ Berkas: `web/components/catalog/share-room.tsx` (baru),
 `room-detail-view.tsx`, `web/app/(public)/kamar/[code]/page.tsx`; test
 `web/e2e/room-detail.spec.ts`; design C22.
 
+## Task 12 — Ketahanan, lebar layar, dan berkas bukti spec 1 (24 November 2026)
+
+Lingkungan sama dengan task 5. Kamar buatan dari `seedCatalog` (`E2E-K-…`)
+dan `E2E-ML`. Log nomor 261 sampai 269.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 12-1 | `npm run build`, lalu `playwright test e2e/catalog.spec.ts -g "task 12"` | Lulus | 10 test lulus (log 262): tiga halaman × (lebar, sasaran sentuh, pihak ketiga), dan tombol utama. | Lulus |
+| 12-2 | `playwright test e2e/ml-down.spec.ts e2e/site-location.spec.ts` | Lulus | 8 test lulus (log 264). | Lulus |
+| 12-3 | N-12b: judul rujukan 14.10 di `docs/testing/project-foundation-bukti.md` dipendekkan; `vitest run tests/evidence-map.test.ts` | Gagal | "points every reference at a file, test, or section that exists" gagal; 8 lulus (log 265). Berkas dikembalikan dari salinan, SHA-256 sama (`2ce3a9ec…`). | Lulus |
+| 12-4 | N-12a: kelas `inline-flex min-h-11 items-center` dibuang dari tautan atribusi di `components/catalog/map-preview.tsx`; build dan test sasaran sentuh | Gagal | 2 test gagal, "catalogue: every link and button is at least 44 px high (R7.9)" dan "room page: …", keduanya karena tautan "kontributor OpenStreetMap" 15 px; halaman tidak ditemukan lulus (log 266). Berkas dikembalikan dari salinan, SHA-256 sama (`f382e51e…`). | Lulus |
+| 12-5 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0 (log 267). | Lulus |
+| 12-6 | `npm run test:all` | Lulus | Unit: 61 berkas, 1052 test lulus. Emulator: 37 berkas, 636 test lulus (log 268). | Lulus |
+| 12-7 | `npm run test:e2e` | Lulus | 185 test lulus (log 269). | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 260 sampai 269.
+
+Perubahan kode: tautan atribusi OpenStreetMap kini setinggi minimal 44 px
+(`map-preview.tsx`); sebelumnya 15 px, ditemukan oleh test sasaran sentuh
+(12-4). Design C10 menyebutnya.
+
+Test baru: `web/e2e/catalog.spec.ts` › "the public screens at 360 px and
+1280 px (public-catalog task 12)" untuk katalog, halaman kamar, dan halaman
+tidak ditemukan:
+
+- tanpa gulir mendatar di 360 px dan 1280 px, dan kolom isi paling lebar
+  480 px di 1280 px (R7.1, R7.2, C15);
+- `expectTouchTargets` dari `web/e2e/panel-helpers.ts`: setiap tautan,
+  tombol, dan kolom di `header` dan `main` minimal 44 px (R7.9);
+- tanpa request ke host lain sampai `networkidle`, dan tanpa `script`,
+  `iframe`, `img`, atau stylesheet dari host lain (R6.4).
+
+Ditambah "main buttons are 48 to 52 px high (R7.9)" untuk "Tanya pengelola"
+dan tombol WhatsApp, dan `web/e2e/ml-down.spec.ts` › "the catalogue and the
+room page with its WhatsApp button keep working with kost-ml down (R7.5)":
+dengan stand-in `kost-ml` yang terbukti terjangkau lewat warm-up, katalog,
+halaman kamar, kartu bagikan, dan klik WhatsApp (beacon 204, hitungan naik)
+tidak memanggilnya; sesudah stand-in dimatikan, semuanya tetap berjalan.
+
+`docs/testing/project-foundation-bukti.md`: baris 7.9, 15.12 sampai 15.14,
+dan 18.10 (kriteria [layar], status tetap "dikerjakan spec lain") diberi
+rujukan test spec ini; 14.10 tinggal dashboard; 18.8 menjadi lulus.
+`web/tests/evidence-map.test.ts` lulus.
+
+### Bukti per kriteria `public-catalog`
+
+Status mengikuti bentuk berkas bukti spec 1: lulus, lulus sebagian (isi
+kurung menyebut bagian yang belum), atau belum diuji. Test e2e berjalan di
+360 px terhadap build standalone dan emulator `demo-`; "task n" menunjuk
+bagian catatan uji di berkas ini.
+
+| Kriteria | Status | Bukti |
+| --- | --- | --- |
+| 1.1 | lulus | `web/e2e/catalog.spec.ts` › "shows every public room as a card, in catalogue order, with its facts (R1.1 to R1.6, R1.11, CP2)" (draf dan tidak aktif tidak tampil) |
+| 1.2 | lulus | `catalog.spec.ts`, test yang sama; `web/tests/room-card.test.ts` |
+| 1.3 | lulus | `catalog.spec.ts`, test yang sama (`href` dan klik ke `/kamar/E2E-K-A1`) |
+| 1.4 | lulus | `catalog.spec.ts`, test yang sama (CP2); `web/tests/catalog.test.ts` |
+| 1.5 | lulus | `catalog.spec.ts` › "never shows an unconfirmed room as available, also with forced colours (R1.5, CP1, C4)"; `room-card.test.ts` |
+| 1.6 | lulus | `catalog.spec.ts`, test task 6 pertama (kartu terisi tampil dengan "Terisi") |
+| 1.7 | lulus | `catalog.spec.ts` › "says that no room can be shown yet when none is public (R1.7)" dan "keeps the address and Tanya pengelola when the catalogue is empty or fails (R1.7, R5.1)" |
+| 1.8 | lulus | `catalog.spec.ts` › "shows a failure with a reload link, not the empty text, when Firestore is out of reach (R1.8)" |
+| 1.9 | lulus | `catalog.spec.ts` › "has the rooms in the first HTML after the loading view, without fields outside the public shape (R1.9, R6.2, R7.6)" |
+| 1.10 | lulus | Komentar tempat bagian lain di `web/app/(public)/page.tsx` tanpa elemen kosong (C1); diperiksa di task 6 |
+| 1.11 | lulus | `room-card.test.ts`; `catalog.spec.ts` (tanggal pendek, belum terkonfirmasi tanpa keterangan; task 9a) |
+| 1.12 | lulus | `catalog.spec.ts` › "shows one simulation notice only while a simulated room is public (R1.12, R6.1)" |
+| 2.1 | lulus | `web/e2e/room-detail.spec.ts` › "shows the same values as the stored document (R2.1, R2.2, CP7)" dan "shows every photo in the stored order, with k / n and thumbnails to #foto-k (R2.1, C11)" |
+| 2.2 | lulus | `room-detail.spec.ts` › "shows the same values as the stored document (R2.1, R2.2, CP7)" |
+| 2.3, 2.4 | lulus | `room-detail.spec.ts` › "shows each status with its date or note, and unconfirmed never as available (R2.3, R2.4, CP1)" |
+| 2.5 | lulus | `room-detail.spec.ts` › "says Harga belum tersedia, without a number, for an empty price (R2.5)"; `room-card.test.ts` |
+| 2.6 | lulus | `room-detail.spec.ts` › "replaces photos that fail to load and keeps the facts (R2.6)" |
+| 2.7 | lulus | `room-detail.spec.ts` › "shows a stand-in box for a room without photos (R2.7)"; `catalog.spec.ts` (kartu tanpa foto) |
+| 2.8 | lulus | `room-detail.spec.ts` › "gives an unknown code, a draft, and an inactive room the same not-found page (R2.8, R4.7)" |
+| 2.9 | lulus | `room-detail.spec.ts` › "shows a failure, not the not-found page, with noindex when Firestore is out of reach (R2.9, C5)" |
+| 2.10 | lulus | `room-detail.spec.ts` › "has the loading view and the room in the first HTML (R2.10, R7.6)" |
+| 2.11 | lulus | `web/tests/room-metadata.test.ts`; `room-detail.spec.ts` › "keeps the link and the preview metadata in the first HTML without JavaScript (R3.5, R2.11)" |
+| 3.1, 3.2, 3.3 | lulus | `room-detail.spec.ts` › "opens a chat with the room message and records one click (R3.1 to R3.4, R3.10, CP5)"; `web/tests/whatsapp.test.ts`; `web/tests/catalog-static.test.ts` |
+| 3.4 | lulus | `room-detail.spec.ts`, test yang sama (satu beacon, hitungan 1) |
+| 3.5 | lulus sebagian (JavaScript mati: tautan ada di HTML awal tetapi isi yang di-stream tidak tampil di browser biasa; batas yang diterima pemilik repo, design "Risks") | `room-detail.spec.ts` › "still opens the chat when the click cannot be recorded (R3.5, CP4)" dan "keeps the link and the preview metadata in the first HTML without JavaScript (R3.5, R2.11)" |
+| 3.6 | lulus | `room-detail.spec.ts` › "shows the note instead of the button on a server without a number (R3.6)"; `catalog.spec.ts` › "shows the note instead of the link on a server without a number (R3.6, R3.9)" |
+| 3.7 | lulus | `catalog.spec.ts`, test task 6 pertama (tanpa `wa.me` di kartu); `room-card.test.ts` |
+| 3.8 | belum diuji | **[nyata]**: HP dengan WhatsApp, spec `gcp-deployment` atau demo |
+| 3.9 | lulus | `catalog.spec.ts` › "links to WhatsApp with the general message and records no click (R3.9)" |
+| 3.10 | lulus | `room-detail.spec.ts`, test task 10 pertama (keterangan di bawah tombol) |
+| 4.1, 4.3, 4.6 | lulus | `room-detail.spec.ts` › "shares PUBLIC_BASE_URL/kamar/{code} as a link and a QR Code on both servers of one build (R4.1, R4.3, R4.6, CP3)" |
+| 4.2 | lulus | `room-detail.spec.ts` › "copies the room link, and selects it with a message when copying fails (R4.2)" |
+| 4.4 | lulus | `room-detail.spec.ts`, test task 11 pertama (tanpa cookie sesi) |
+| 4.5 | lulus | `catalog.spec.ts` › "shows a QR Code of PUBLIC_BASE_URL/ on both servers of one build (R4.5, CP3)" |
+| 4.7 | lulus | Sama dengan 2.8 |
+| 4.8 | belum diuji | **[nyata]**: pemindaian kamera HP, spec `gcp-deployment` atau demo |
+| 4.9 | lulus | `catalog.spec.ts` › "copies the catalogue link, and selects it with a message when copying fails (R4.2, R4.9)" |
+| 5.1 | lulus | `web/e2e/site-location.spec.ts` › "keeps the address and the Google Maps link when the map is blocked (R5.1, R5.2, R5.4, R5.6)"; `room-detail.spec.ts` (kartu Lokasi) |
+| 5.2, 5.4, 5.6 | lulus | `site-location.spec.ts`, test yang sama; `web/tests/map-links.test.ts` |
+| 5.3 | lulus | `site-location.spec.ts` › "after the tap, embeds the test point and sends OpenStreetMap only the origin as Referer (R5.3, C10)" |
+| 5.5 | lulus | `site-location.spec.ts` › "shows only the address on a server without coordinates (R5.5)" |
+| 5.7 | belum diuji | **[nyata]**: alamat dan titik sungguhan diperiksa bersama pengelola |
+| 5.8 | lulus | `site-location.spec.ts` › "loads nothing from OpenStreetMap or any other host before the tap (R5.8, R6.4, CP6)" |
+| 6.1 | lulus | `catalog.spec.ts` (label "Simulasi"); `room-detail.spec.ts` › "labels simulated data and simulated status (R6.1)" |
+| 6.2 | lulus | `catalog.spec.ts` › "has the rooms in the first HTML after the loading view, without fields outside the public shape (R1.9, R6.2, R7.6)"; `room-detail.spec.ts` › "has the loading view and the room in the first HTML (R2.10, R7.6)" |
+| 6.3 | lulus | Data uji spec ini tanpa Rp600 ribu; diperiksa dengan grep diff setiap commit |
+| 6.4 | lulus | `catalog.spec.ts` › "the public screens at 360 px and 1280 px (public-catalog task 12)" (tanpa request dan sumber skrip, frame, gambar, atau stylesheet dari host lain di katalog, detail, dan halaman tidak ditemukan); `site-location.spec.ts` (peta hanya setelah diketuk) |
+| 7.1, 7.2 | lulus | `catalog.spec.ts` › "the public screens at 360 px and 1280 px (public-catalog task 12)" (tanpa gulir mendatar di 360 dan 1280 px, kolom paling lebar 480 px) |
+| 7.3 | lulus | Memuat, berhasil, dan gagal: 1.8, 1.9, 2.9, 2.10 |
+| 7.4 | lulus | `room-card.test.ts` (lebar dan tinggi tersimpan); `catalog.spec.ts` dan `room-detail.spec.ts` (kotak 190 px dan 290 px) |
+| 7.5 | lulus | `web/e2e/ml-down.spec.ts` › "the catalogue and the room page with its WhatsApp button keep working with kost-ml down (R7.5)" |
+| 7.6 | lulus | Sama dengan 1.9 dan 2.10 |
+| 7.7, 7.8 | lulus | `web/tests/design-tokens.test.ts` (task 4a) |
+| 7.9 | lulus | `catalog.spec.ts` › "the public screens at 360 px and 1280 px (public-catalog task 12)" (setiap tautan dan tombol minimal 44 px di ketiga halaman) dan "main buttons are 48 to 52 px high (R7.9)" |
+| 7.10 | lulus | `web/e2e/fonts.spec.ts` |
+| 7.11 | lulus | `web/tests/status-pill.test.ts`; `catalog.spec.ts` (forced colours) |
+| 8.1, 8.2 | lulus sebagian (test alur utama di task 13) | Bagian katalog dan detail di atas |
+
 ## Tangkapan layar sesudah task 9 (24 November 2026)
 
 Skrip `catalog.shots.ts` di scratchpad sesi (di luar repo) dijalankan dengan

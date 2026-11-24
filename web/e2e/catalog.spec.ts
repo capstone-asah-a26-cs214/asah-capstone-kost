@@ -5,7 +5,7 @@ import { formatWibDate, formatWibShortDate, UNCONFIRMED_NOTE } from "@/lib/room-
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { BARE_SITE_SERVER, E2E_SITE, FIRESTORE_DOWN_SERVER, SERVER_ENV, SERVERS, serverUrl } from "./env";
 import { clearFirestore, seedPhoto, seedRoom, updateRoomDocument } from "./helpers";
-import { expectFitsPhoneWidth, MIN_TOUCH_TARGET_PX, signInAsManager } from "./panel-helpers";
+import { expectFitsPhoneWidth, expectTouchTargets, MIN_TOUCH_TARGET_PX, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // public-catalog task 6: the catalogue / on a 360 px phone screen, against
@@ -427,5 +427,95 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
     await cards(page);
     await expect(page.getByText("Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang.")).toBeVisible();
     await expectFitsPhoneWidth(page);
+  });
+});
+
+// public-catalog task 12: the three public screens (the catalogue, a room
+// page, and the not-found page) at 360 px and 1280 px, their touch targets,
+// and what they load (R6.4, R7.1, R7.2, R7.9; project-foundation 18.10).
+const PUBLIC_SCREENS = [
+  { name: "catalogue", path: "/", ready: (page: Page) => cards(page) },
+  {
+    name: "room page",
+    path: "/kamar/E2E-K-A1",
+    ready: (page: Page) => expect(page.getByTestId("whatsapp-bar")).toBeVisible(),
+  },
+  {
+    name: "not-found page",
+    path: "/kamar/ZZ-404",
+    ready: (page: Page) => expect(page.getByRole("heading", { name: "Kamar atau halaman tidak ditemukan." })).toBeVisible(),
+  },
+] as const;
+
+async function pageWidth(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth);
+}
+
+test.describe("the public screens at 360 px and 1280 px (public-catalog task 12)", () => {
+  test.beforeEach(async () => {
+    await seedCatalog();
+  });
+
+  for (const screen of PUBLIC_SCREENS) {
+    test(`${screen.name}: no sideways scrolling at 360 px and 1280 px (R7.1, R7.2)`, async ({ page }) => {
+      await page.goto(screen.path);
+      await screen.ready(page);
+      expect(await pageWidth(page)).toBeLessThanOrEqual(360);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await screen.ready(page);
+      expect(await pageWidth(page)).toBeLessThanOrEqual(1280);
+      // The content column stays at most 480 px wide on a wide screen (C15).
+      expect((await page.locator("main").boundingBox())?.width ?? 0).toBeLessThanOrEqual(480);
+    });
+
+    test(`${screen.name}: every link and button is at least 44 px high (R7.9)`, async ({ page }) => {
+      await page.goto(screen.path);
+      await screen.ready(page);
+      await expectTouchTargets(page);
+    });
+
+    test(`${screen.name}: loads nothing from another host (R6.4)`, async ({ page, baseURL }) => {
+      const origin = new URL(baseURL as string).origin;
+      const foreign: string[] = [];
+      page.on("request", (request) => {
+        const url = request.url();
+        if (!url.startsWith("data:") && new URL(url).origin !== origin) foreign.push(url);
+      });
+      await page.goto(screen.path);
+      await screen.ready(page);
+      await page.waitForLoadState("networkidle");
+      // Every script and frame of the page is our own; no third-party
+      // content before the map is tapped.
+      const outside = await page.evaluate((own) => {
+        const sources = [
+          ...Array.from(document.querySelectorAll("script[src]"), (element) => element.getAttribute("src") ?? ""),
+          ...Array.from(document.querySelectorAll("iframe"), (element) => element.getAttribute("src") ?? ""),
+          ...Array.from(document.querySelectorAll("img[src]"), (element) => element.getAttribute("src") ?? ""),
+          ...Array.from(document.querySelectorAll('link[rel="stylesheet"]'), (element) => element.getAttribute("href") ?? ""),
+        ];
+        return sources.filter((source) => !source.startsWith("data:") && new URL(source, own).origin !== own);
+      }, origin);
+      expect(outside).toEqual([]);
+      expect(foreign).toEqual([]);
+    });
+  }
+
+  test("main buttons are 48 to 52 px high (R7.9)", async ({ page, context }) => {
+    await context.route(/^https:\/\/wa\.me\//, (route) => route.fulfill({ status: 200, contentType: "text/plain", body: "" }));
+    await page.goto("/");
+    await cards(page);
+    const ask = askBlock(page).getByRole("link", { name: "Tanya pengelola" });
+    await page.goto("/kamar/E2E-K-A1");
+    const whatsapp = page.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" });
+    for (const [name, control, url] of [
+      ["Tanya pengelola", ask, "/"],
+      ["Tanya kamar ini lewat WhatsApp", whatsapp, "/kamar/E2E-K-A1"],
+    ] as const) {
+      await page.goto(url);
+      await expect(control, name).toBeVisible();
+      const height = (await control.boundingBox())?.height ?? 0;
+      expect(height, name).toBeGreaterThanOrEqual(48);
+      expect(height, name).toBeLessThanOrEqual(52);
+    }
   });
 });

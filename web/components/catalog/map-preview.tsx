@@ -56,7 +56,13 @@ export function MapPreview({ lat, lng, title }: Props) {
       )}
       <p data-testid="map-attribution" className="text-[12px] text-ink-3">
         ©{" "}
-        <a href={OSM_COPYRIGHT_URL} target="_blank" rel="noopener" className="underline hover:text-ink">
+        {/* A standalone link, so it is as high as any other (R7.9). */}
+        <a
+          href={OSM_COPYRIGHT_URL}
+          target="_blank"
+          rel="noopener"
+          className="inline-flex min-h-11 items-center underline hover:text-ink"
+        >
           kontributor OpenStreetMap
         </a>
       </p>
