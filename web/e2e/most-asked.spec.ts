@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
 import { formatClickPeriod } from "@/lib/room-format";
+import { FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
+import { signInAsManager } from "./panel-helpers";
+import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // popular-rooms task 4: the section "Paling banyak ditanyakan" in the
 // catalogue /, on a 360 px phone screen with the standalone build and the
@@ -59,9 +62,37 @@ async function rows(page: Page) {
   return section(page).getByTestId("most-asked-room");
 }
 
+// Firestore pointed at a closed port, for the failure view (R4.2).
+let firestoreDown: StandaloneProcess | undefined;
+
+test.afterAll(async () => {
+  await firestoreDown?.stop();
+  firestoreDown = undefined;
+});
+
 test.beforeEach(async () => {
   await clearFirestore();
 });
+
+const EMPTY_MESSAGE = "Belum ada klik tombol WhatsApp pada periode ini.";
+const FAILED_TEXT = "Daftar ini belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
+
+// One click through the public route, as the WhatsApp button sends it.
+async function postClick(page: Page, code: string): Promise<number> {
+  const origin = new URL(page.url()).origin;
+  const response = await page.request.post("/api/whatsapp-clicks", {
+    headers: { origin, "content-type": "text/plain;charset=UTF-8" },
+    data: JSON.stringify({ room_code: code }),
+  });
+  return response.status();
+}
+
+async function clicksShown(page: Page, code: string): Promise<string> {
+  await page.reload();
+  const row = section(page).locator(`[data-code="${code}"]`);
+  await expect(row).toBeVisible();
+  return (await row.getByTestId("most-asked-clicks").textContent()) ?? "";
+}
 
 test.describe("the section in the catalogue (popular-rooms task 4)", () => {
   test("sits after the room list and before Tanya pengelola (R1.1)", async ({ page }) => {
@@ -132,5 +163,73 @@ test.describe("the section in the catalogue (popular-rooms task 4)", () => {
     expect(heading).toBeGreaterThan(loading);
     expect(html).toContain('data-code="E2E-P-A1" data-rank="1"');
     expect(html).toContain(`5 ${COUNT_LABEL}`);
+  });
+});
+
+test.describe("fresh numbers, no clicks, and failure (popular-rooms task 5)", () => {
+  test("counts a new click of a visitor on the next request, without a new build (R5.1)", async ({ page }) => {
+    await seedRanked(Date.now());
+    await page.goto("/");
+    await expect(await rows(page)).toHaveCount(3);
+    expect(await clicksShown(page, "E2E-P-C1")).toBe(`1 ${COUNT_LABEL}`);
+    expect(await postClick(page, "E2E-P-C1")).toBe(204);
+    expect(await clicksShown(page, "E2E-P-C1")).toBe(`2 ${COUNT_LABEL}`);
+  });
+
+  test("does not count a click from the manager's session (R5.4)", async ({ page, context }) => {
+    await seedRanked(Date.now());
+    await signInAsManager(context);
+    await page.goto("/");
+    await expect(await rows(page)).toHaveCount(3);
+    expect(await clicksShown(page, "E2E-P-C1")).toBe(`1 ${COUNT_LABEL}`);
+    expect(await postClick(page, "E2E-P-C1")).toBe(204);
+    expect(await clicksShown(page, "E2E-P-C1")).toBe(`1 ${COUNT_LABEL}`);
+  });
+
+  test("without clicks in the period says so, with the source and the period (R3.1)", async ({ page }) => {
+    const now = Date.now();
+    await seedRoom("E2E-P-A1", { status: "available" });
+    // Clicks outside the period only.
+    await setClicks(wibDay(30, now), { "E2E-P-A1": 4 });
+    await page.goto("/");
+    await expect(section(page).getByRole("heading", { name: TITLE })).toBeVisible();
+    await expect(section(page).getByTestId("most-asked-empty")).toHaveText(EMPTY_MESSAGE);
+    await expect(section(page).getByTestId("most-asked-source")).toHaveText(
+      `${SOURCE_LABEL}, ${formatClickPeriod({ start: wibDay(29, now), end: wibDay(0, now), days: 30 })}.`,
+    );
+    await expect(section(page).getByTestId("most-asked-room")).toHaveCount(0);
+    await expect(section(page).locator("ol")).toHaveCount(0);
+  });
+
+  test("without public rooms shows the same empty section (R3.2)", async ({ page }) => {
+    await seedRoom("E2E-P-D1", { status: "available", verificationStatus: "draft" });
+    await setClicks(wibDay(0), { "E2E-P-D1": 6 });
+    await page.goto("/");
+    await expect(page.getByTestId("catalog-empty")).toBeVisible();
+    await expect(section(page).getByTestId("most-asked-empty")).toHaveText(EMPTY_MESSAGE);
+    await expect(section(page).getByTestId("most-asked-source")).toContainText(SOURCE_LABEL);
+  });
+
+  test("with Firestore out of reach fails on its own, without the empty message, and the contact sections stay (R4.2, R4.3)", async ({
+    page,
+  }) => {
+    firestoreDown ??= await startStandalone({
+      port: FIRESTORE_DOWN_SERVER.port,
+      publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
+      env: { FIRESTORE_EMULATOR_HOST: FIRESTORE_DOWN_SERVER.firestoreEmulatorHost },
+    });
+    const response = await page.goto(`${serverUrl(FIRESTORE_DOWN_SERVER.port)}/`);
+    expect(response?.status()).toBe(200);
+    const failed = section(page).getByTestId("most-asked-failed");
+    await expect(failed).toBeVisible();
+    await expect(failed).toContainText(FAILED_TEXT);
+    await expect(failed.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", "/");
+    await expect(section(page).getByRole("heading", { name: TITLE })).toBeVisible();
+    await expect(section(page)).not.toContainText(EMPTY_MESSAGE);
+    await expect(section(page).getByTestId("most-asked-source")).toHaveCount(0);
+    // The other sections do not depend on this one.
+    await expect(page.locator("#tanya-pengelola").getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
+    await expect(page.getByTestId("site-location")).toBeVisible();
+    await expect(page.getByTestId("share-catalog")).toBeVisible();
   });
 });

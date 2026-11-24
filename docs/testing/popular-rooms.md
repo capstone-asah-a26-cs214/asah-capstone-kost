@@ -140,3 +140,35 @@ Yang dibuktikan e2e:
   peringkat dan jumlah klik (R4.1, R7.4).
 
 Crash 0xC0000409 tidak muncul di log 341 sampai 346.
+
+## Task 5 — E2E kesegaran, kosong, dan gagal (24 November 2026)
+
+`web/e2e/most-asked.spec.ts` mendapat lima test di blok "fresh numbers, no
+clicks, and failure (popular-rooms task 5)". Klik dikirim lewat
+`POST /api/whatsapp-clicks` dengan `origin` dan `text/plain`, seperti tombol
+WhatsApp.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 5-1 | Build dan `e2e/most-asked.spec.ts` (log 348) | Lulus | 9 test lulus. | Lulus |
+| 5-2 | Percobaan negatif: `SERVICE_UNAVAILABLE` sementara merender keadaan kosong (log 349) | Test Firestore mati gagal | Gagal di baris 224: tampilan gagal tidak ada. | Lulus |
+| 5-3 | Percobaan negatif b: teks gagal sementara ditambah `emptyMessage` (log 350) | Pemeriksaan "tanpa pesan kosong" gagal | Gagal di baris 228, `not.toContainText(EMPTY_MESSAGE)`. Sesudah kedua percobaan, berkas dikembalikan; SHA-256 `ee5eeea4…` sama. | Lulus |
+| 5-4 | `npm run test:all` (log 351) | Lulus | Unit: 64 berkas, 1099 test. Emulator: 38 berkas, 640 test. | Lulus |
+| 5-5 | `npm run test:e2e` (log 352) | Lulus | Build lulus; 205 test lulus. | Lulus |
+
+Yang dibuktikan:
+
+- satu klik tanpa sesi (204), lalu muat ulang: E2E-P-C1 naik dari 1 ke 2
+  klik tanpa build ulang (R5.1);
+- klik yang sama dengan cookie sesi pengelola (204) tidak menambah angka
+  (R5.4; `project-foundation` 15.5);
+- hanya klik di hari ke-30: judul, "Belum ada klik tombol WhatsApp pada
+  periode ini.", sumber, dan periode, tanpa `<ol>` dan tanpa baris (R3.1);
+- tanpa kamar publik (hanya kamar draf dengan klik): katalog kosong, dan
+  bagian ini tetap tampil dengan pesan kosong dan sumber (R3.2);
+- Firestore tidak terjangkau: bagian ini menampilkan teks gagal P6 dan
+  "Muat ulang" ke `/`, tanpa pesan kosong dan tanpa kalimat periode;
+  "Tanya pengelola", kartu Lokasi, dan "Bagikan katalog" tetap tampil
+  (R4.2, R4.3).
+
+Crash 0xC0000409 tidak muncul di log 347 sampai 352.

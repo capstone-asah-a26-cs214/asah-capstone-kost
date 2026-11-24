@@ -90,7 +90,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
   - Menunggu: task 2 dan 3.
   - _Requirements: R1.1, R1.4, R1.5, R5.2, R5.3, R5.5, R5.6, R5.7, R7.4_
 
-- [ ] **5. E2E kesegaran, kosong, dan gagal** **[mandiri]**
+- [x] **5. E2E kesegaran, kosong, dan gagal** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/popular-rooms.md`, bagian "Task 5".
   - `web/e2e/most-asked.spec.ts`.
   - Bukti:
     - satu `POST /api/whatsapp-clicks` tanpa sesi, lalu muat ulang, dan angka kamar itu bertambah satu, tanpa build ulang;
