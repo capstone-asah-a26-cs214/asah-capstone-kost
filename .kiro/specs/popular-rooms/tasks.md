@@ -114,7 +114,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
   - Menunggu: task 4.
   - _Requirements: R2.2, R6.1, R7.1, R7.2, R7.5, R7.6_
 
-- [ ] **7. Berkas bukti dan pemeriksaan akhir**
+- [x] **7. Berkas bukti dan pemeriksaan akhir**
+  - Selesai 24 November 2026. Bukti di `docs/testing/popular-rooms.md`, bagian "Task 7", termasuk tabel setiap kriteria dan tangkapan layar. Indikator "Kamar paling diminati" tetap tidak diklaim.
   - `docs/testing/project-foundation-bukti.md`: baris 16.10, 16.11, dan 16.12 menunjuk test spec ini, dan `popular-rooms` dihapus dari daftar "Dibawa ke spec lain". `web/tests/evidence-map.test.ts` harus lulus.
   - `docs/testing/popular-rooms.md`:
     - tabel setiap kriteria R1.1 sampai R7.7 dengan test atau catatannya, dan semua percobaan negatif dengan hasilnya;

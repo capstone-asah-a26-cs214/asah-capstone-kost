@@ -313,9 +313,9 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 16.7 | lulus | `web/tests/emulator/most-asked-rooms.test.ts` › "counts a click recorded through the route on the next call"; `web/tests/emulator/most-asked-rooms.test.ts` › "gives numbers anyone can recount from the day documents" |
 | 16.8 | lulus | `web/tests/emulator/most-asked-rooms.test.ts` › "counts the 30th day back and not the 31st, and moves at 17.00.00 UTC"; `web/tests/day.test.ts` › "moves by one day at 17.00.00 UTC, at both ends" |
 | 16.9 | lulus | `web/tests/emulator/most-asked-rooms.test.ts` › "orders simulated rooms by their clicks like any other, and ignores the room status" |
-| 16.10 | dikerjakan spec lain (`popular-rooms`) | Bagian "Paling banyak ditanyakan" |
-| 16.11 | dikerjakan spec lain (`popular-rooms`) | Bagian "Paling banyak ditanyakan" |
-| 16.12 | dikerjakan spec lain (`popular-rooms`) | Bagian "Paling banyak ditanyakan" |
+| 16.10 | dikerjakan spec lain (`popular-rooms`) | Bagian "Paling banyak ditanyakan", selesai di `popular-rooms` task 3 dan 4: `web/tests/most-asked-view.test.ts` › "has the title, and the source with the period in time elements (R1.2, R1.3)"; `web/e2e/most-asked.spec.ts` › "counts today and day 29 but not day 30, ranks ties alike, and shows only public rooms (R1.4, R1.5, R5.2, R5.3, R5.7)" |
+| 16.11 | dikerjakan spec lain (`popular-rooms`) | Kata di bagian itu, selesai di `popular-rooms` task 3 dan 6: `web/tests/most-asked-view.test.ts` › "finds a banned word in an attribute, so the check itself works"; `web/e2e/most-asked.spec.ts` › "uses none of the banned words, in text or in aria-label and title, with rooms and without clicks (R2.1, R2.2)" |
+| 16.12 | dikerjakan spec lain (`popular-rooms`) | Keadaan tanpa klik, selesai di `popular-rooms` task 3 dan 5: `web/tests/most-asked-view.test.ts` › "says there were no clicks, with the title, the source, and the period, and no list"; `web/e2e/most-asked.spec.ts` › "without clicks in the period says so, with the source and the period (R3.1)" |
 | 16.13 | lulus | `web/tests/emulator/most-asked-rooms.test.ts` › "cuts a tie at the edge of the three by code, keeping the larger count first"; `web/tests/emulator/most-asked-rooms.test.ts` › "keeps three rooms when more than three share the top count" |
 
 ## Requirement 17 — Pembaruan langsung setelah simpan
@@ -471,4 +471,3 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 ### Spec layar lain
 
 - `public-catalog`: 7.9, 14.10 (bagian katalog dan tombol WhatsApp), 15.12, 15.13, 15.14, 18.8 (tautan berbagi dan QR Code), 18.10, 21.8.
-- `popular-rooms`: 16.10, 16.11, 16.12.

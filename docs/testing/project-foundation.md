@@ -3304,6 +3304,10 @@ untuk `3221226505`, `0xC0000409`, `-1073740791`, dan `exited unexpectedly`.
 | 24 November 2026 | `npm test` sesudah dokumen (`popular-rooms` task 5); `playwright test` per berkas dan percobaan negatif (`popular-rooms` task 6) | sesuai harapan (run 355 menemukan celah test, diperbaiki) | tidak | 353–356 |
 | 24 November 2026, 23.38 | `test:all` (`popular-rooms` task 6) | lulus, 1099 dan 640 | tidak | 357 |
 | 24 November 2026, 23.42 | `test:e2e` (`popular-rooms` task 6) | lulus, 211 | tidak | 358 |
+| 24 November 2026 | `npm test` sesudah dokumen (`popular-rooms` task 6) | lulus | tidak | 359 |
+| 24 November 2026, 23.48 | `test:all` (`popular-rooms` task 7) | lulus, 1099 dan 640 | tidak | 360 |
+| 24 November 2026, 23.52 | `test:e2e` (`popular-rooms` task 7) | lulus, 211 | tidak | 361 |
+| 24 November 2026 | Tangkapan layar "Paling banyak ditanyakan" (`popular-rooms` task 7) | 2 lulus | tidak | 362 |
 
 ## Task 44 — Skema chat dan validasi `POST /api/chat` (21 November 2026)
 

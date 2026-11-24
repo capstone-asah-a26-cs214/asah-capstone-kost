@@ -203,3 +203,84 @@ Yang dibuktikan:
   dan tanpa panggilan ke `kost-ml` (R7.6).
 
 Crash 0xC0000409 tidak muncul di log 353 sampai 358.
+
+## Task 7 — Berkas bukti dan pemeriksaan akhir (24 November 2026)
+
+`docs/testing/project-foundation-bukti.md`: baris 16.10, 16.11, dan 16.12
+tetap berstatus `dikerjakan spec lain (…)`, karena ketiganya kriteria
+[layar] (`web/tests/evidence-map.test.ts`), dan kini menunjuk test spec
+ini. Baris `popular-rooms` dihapus dari daftar "Dibawa ke spec lain".
+Ringkasan berkas bukti tidak berubah, karena tidak ada status yang berubah.
+
+### Bukti per kriteria `popular-rooms`
+
+| Kriteria | Status | Bukti |
+| --- | --- | --- |
+| R1.1 | lulus | `web/e2e/most-asked.spec.ts` (urutan DOM: daftar kamar, bagian ini, `#tanya-pengelola`) |
+| R1.2 | lulus | `web/tests/most-asked-view.test.ts` (judul h2, tiga keadaan); `web/e2e/most-asked.spec.ts` |
+| R1.3 | lulus | `web/tests/room-format.test.ts` (`formatClickPeriod`, teks persis contoh pemilik); `web/tests/most-asked-view.test.ts` (sumber, periode, `<time>`, kosong); `web/e2e/most-asked.spec.ts` (periode dari tanggal hari ini) |
+| R1.4 | lulus | `web/tests/most-asked-view.test.ts` (CP1); `web/e2e/most-asked.spec.ts` (urutan hasil) |
+| R1.5 | lulus | `web/tests/most-asked-view.test.ts` (peringkat 1, 1, 3, "Peringkat", jumlah klik); `web/e2e/most-asked.spec.ts` (seri) |
+| R1.6 | lulus | `web/tests/most-asked-view.test.ts` (tautan `/kamar/{kode}`); `web/e2e/most-asked.spec.ts` (`href`) |
+| R1.7 | lulus | `web/tests/most-asked-view.test.ts` (tanpa "Rp", `<img>`, atau status) |
+| R2.1 | lulus | `web/tests/most-asked-view.test.ts` dan `web/e2e/most-asked.spec.ts` (kata terlarang; percobaan negatif 3-3 dan 6-3) |
+| R2.2 | lulus | Sama dengan R2.1, termasuk atribut `aria-label` dan `title` dan pemeriksa kata yang terbukti menangkap kata di atribut |
+| R2.3 | lulus | Teks tetap bagian ini hanya judul, sumber, periode, jumlah klik, pesan kosong, dan pesan gagal (`web/tests/most-asked-view.test.ts`); tidak ada kalimat yang menyimpulkan ketersediaan atau kualitas |
+| R3.1 | lulus | `web/tests/most-asked-view.test.ts` (CP4); `web/e2e/most-asked.spec.ts` (hanya klik di luar periode) |
+| R3.2 | lulus | `web/e2e/most-asked.spec.ts` (tanpa kamar publik) |
+| R3.3 | lulus | Catatan ini: bagian ini terbukti hanya dengan data emulator; tidak ada klik buatan yang ditulis ke proyek sungguhan, dan belum ada klik nyata di `kost-web` yang di-deploy |
+| R4.1 | lulus | `web/tests/most-asked-view.test.ts` (`MostAskedLoading`); `web/e2e/most-asked.spec.ts` (teks memuat sebelum isi di HTML awal); Suspense sendiri di `web/app/(public)/page.tsx` |
+| R4.2 | lulus | `web/tests/most-asked-view.test.ts` (CP4, percobaan 3-4); `web/e2e/most-asked.spec.ts` (Firestore mati, percobaan 5-2 dan 5-3) |
+| R4.3 | lulus | `web/e2e/most-asked.spec.ts` ("Tanya pengelola", Lokasi, dan "Bagikan katalog" tetap tampil saat Firestore mati) |
+| R5.1 | lulus | `web/tests/emulator/most-asked-rooms.test.ts` (klik lewat route dihitung di panggilan berikutnya, task 43 spec 1); `web/e2e/most-asked.spec.ts` (POST lalu muat ulang) |
+| R5.2 | lulus | `web/e2e/most-asked.spec.ts` (hari ke-29 dihitung, hari ke-30 tidak; percobaan 4-3) |
+| R5.3 | lulus | `web/e2e/most-asked.spec.ts` (draf dan tidak aktif dengan klik tidak tampil) |
+| R5.4 | lulus | `web/e2e/most-asked.spec.ts` (klik dengan sesi pengelola tidak menambah) |
+| R5.5 | lulus | `web/tests/emulator/most-asked-rooms.test.ts` (CP5, 16 cara menandai; percobaan 2-2) |
+| R5.6 | lulus | `web/tests/emulator/most-asked-rooms.test.ts` (`isSimulated`); `web/tests/most-asked-view.test.ts` dan `web/e2e/most-asked.spec.ts` (label "Simulasi") |
+| R5.7 | lulus | `web/e2e/most-asked.spec.ts` (setiap angka sama dengan jumlah dokumen yang ditanam; peringkat seri sama dengan hasil) |
+| R6.1 | lulus | `web/e2e/most-asked.spec.ts` (tanpa `@`, jam, "pukul", atau "pengelola") |
+| R6.2 | lulus | Data test spec ini tanpa Rp600 ribu (pemeriksaan akhir 7-2) |
+| R7.1 | lulus | `web/e2e/most-asked.spec.ts` (360 px dan 1280 px) |
+| R7.2 | lulus | `web/e2e/most-asked.spec.ts` (baris dan "Muat ulang" minimal 44 px) |
+| R7.3 | lulus | `web/tests/design-tokens.test.ts` lulus tanpa pasangan warna baru (task 3) |
+| R7.4 | lulus | `web/e2e/most-asked.spec.ts` (isi di HTML awal); batas tanpa JavaScript sama dengan halaman publik lain |
+| R7.5 | lulus | `web/e2e/most-asked.spec.ts` (tanpa request dan tautan ke host lain) |
+| R7.6 | lulus | `web/e2e/ml-down.spec.ts` (judul bagian tampil, tanpa pesan gagal, saat `kost-ml` hidup dan mati) |
+| R7.7 | lulus | `docs/tampilan.md`, bagian "Katalog `/`", sejak fase design (commit `f1296cc`) |
+
+Indikator "Kamar paling diminati" di Project Plan tetap **tidak diklaim
+terpenuhi**: yang dilaporkan adalah "Paling banyak ditanyakan" beserta
+sumber dan periodenya, dengan data emulator saja.
+
+### Pemeriksaan akhir
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 7-1 | `grep -rniE` kata terlarang R2.2 di `web/components/catalog/most-asked-rooms.tsx` dan `web/app/(public)/page.tsx` | Kosong | Kosong. | Lulus |
+| 7-2 | `git diff` sejak sebelum task 1 di `web`, grep `600.000`, `600000`, `600_000`, dan alamat email | Kosong | Kosong. | Lulus |
+| 7-3 | `npm run test:all` (log 360), termasuk `evidence-map.test.ts` dengan berkas bukti baru | Lulus | Unit: 64 berkas, 1099 test. Emulator: 38 berkas, 640 test. | Lulus |
+| 7-4 | `npm run test:e2e` (log 361) | Lulus | Build lulus; 211 test lulus. | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 359 sampai 362.
+
+### Tangkapan layar (24 November 2026)
+
+Skrip `most-asked.shots.ts` di scratchpad sesi (di luar repo) dijalankan
+dengan config tangkapan layar yang memakai `web/playwright.config.ts`,
+terhadap build log 361 dan emulator (log 362). Data: kamar uji `UJI-A1`
+("Kamar depan", 3 klik hari ini dan 2 klik enam hari lalu), `UJI-S1`
+(berlabel simulasi, 5 klik hari ini), `UJI-C1` (2 klik), dan `UJI-B1`
+(tanpa klik); harga 800.000 sampai 950.000; dokumen klik hanya di emulator.
+Setiap gambar dipotong dari kartu kamar terakhir di atas bagian ini sampai
+akhir bagian, di lebar 360 px. Tidak ada berkas repo yang diubah.
+
+Dua berkas disalin ke `F:\tangkapan-tampilan\` (di luar repo, tidak
+di-commit), dan SHA-256 setiap salinan sama dengan sumbernya:
+`katalog-ditanyakan.png` (`ec683d30…`; UJI-A1 dan UJI-S1 seri di peringkat
+1, UJI-S1 dengan label "Simulasi", UJI-C1 peringkat 3) dan
+`katalog-ditanyakan-kosong.png` (`ec7a89fc…`; tanpa dokumen klik).
+
+Pengamatan dari tangkapan, belum diubah: di 360 px kalimat sumber memecah
+"26 Okt" ke dua baris ("26" di akhir baris pertama). Belum ada kriteria
+yang melarangnya; diserahkan ke pemilik repo.
