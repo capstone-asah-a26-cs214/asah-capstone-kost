@@ -82,7 +82,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
   - Menunggu: task 2 dan 3.
   - _Requirements: R1.1, R3.2, R4.1, R4.2, R4.3, R5.1, R5.3, R6.4; D1, D5_
 
-- [ ] **5. E2E rekonsiliasi dan kesegaran** **[mandiri]**
+- [x] **5. E2E rekonsiliasi dan kesegaran** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/room-dashboard.md`, bagian "Task 5".
   - Berkas baru `web/e2e/dashboard.spec.ts`. Data: kamar terverifikasi di ketiga status, satu draf tersedia, satu draf terisi, satu kamar tidak aktif, satu kamar simulasi, dan satu kamar berstatus di luar daftar (lewat Admin SDK).
   - Bukti:
     - setiap kotak dashboard sama dengan kotak yang sama di `/pengelola/kamar` dan dengan jumlah kartu katalog berstatus itu;

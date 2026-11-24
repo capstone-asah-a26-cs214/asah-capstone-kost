@@ -141,3 +141,38 @@ halaman yang sama; dicatat apa adanya.
 | 4-4 | `npm run test:e2e` (log 306) | Lulus | Build lulus; 186 test lulus. | Lulus |
 
 Crash 0xC0000409 tidak muncul di log 298 sampai 306.
+
+## Task 5 — E2E rekonsiliasi dan kesegaran (24 November 2026)
+
+Berkas baru `web/e2e/dashboard.spec.ts`, dengan delapan kamar buatan
+`E2E-R-…`: tersedia, tersedia bertanda simulasi (data dan status),
+belum terkonfirmasi, status "tersedia" di luar daftar (ditulis langsung
+dengan `updateRoomDocument`, melewati skema), terisi, draf tersedia, draf
+terisi, dan kamar tidak aktif tersedia dengan waktu status paling baru.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 5-1 | Build dan `e2e/dashboard.spec.ts` (log 308) | Lulus | 3 test lulus. | Lulus |
+| 5-2 | Percobaan negatif: kotak "Tersedia" sementara diisi `summarizeRooms(rooms).byStatus.available`, yang ikut menghitung draf (log 309) | Test rekonsiliasi gagal | 2 test gagal: rekonsiliasi di baris 80 (angka "Tersedia" 3, harapan 2) dan kesegaran di baris 132. Berkas dikembalikan; SHA-256 `c7f95e26…` sama. | Lulus |
+| 5-3 | `npm run test:all` (log 310) | Lulus | Unit: 63 berkas, 1079 test. Emulator: 38 berkas, 638 test. | Lulus |
+| 5-4 | `npm run test:e2e` (log 311) | Lulus | Build lulus; 189 test lulus. | Lulus |
+
+Yang dibuktikan, dengan data yang sama di tiga halaman:
+
+- dashboard: total 7, draf 2, kotak Tersedia 2, Belum terkonfirmasi 2,
+  Terisi 1; "1 kamar tidak aktif, tidak dihitung." dan "Termasuk 1 kamar
+  simulasi."; hanya satu teks "Tersedia" di halaman, sehingga tidak ada
+  angka kedua yang ikut menghitung draf (R1.6);
+- `/pengelola/kamar`: kotak yang sama, dua baris "Belum tampil di katalog",
+  dan satu baris di bagian "Tidak aktif" (R3.4);
+- katalog: jumlah kartu = total − draf, jumlah kartu per status sama dengan
+  kotaknya, dan kamar berstatus di luar daftar tampil sebagai belum
+  terkonfirmasi (R1.8);
+- waktu status = teks `formatWibDateTime` dari waktu draf yang ditanam,
+  karena waktu kamar tidak aktif yang lebih baru diabaikan; waktu hitung di
+  antara awal dan akhir permintaan (R2.1, R2.2);
+- setelah status E2E-R-A1 disimpan "Terisi" lewat halaman ubah kamar,
+  dashboard menampilkan Tersedia 1 dan Terisi 2, dengan waktu status baru,
+  tanpa build ulang (R3.3).
+
+Crash 0xC0000409 tidak muncul di log 307 sampai 311.
