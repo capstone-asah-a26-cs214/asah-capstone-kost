@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { CatalogContact } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms";
 
@@ -28,6 +29,11 @@ export default function CatalogPage() {
           <CatalogRooms />
         </Suspense>
         {/* popular-rooms: "Paling banyak ditanyakan" goes here (C1). */}
+        {/* Location and contact, outside the rooms' boundary, so they stay
+            when the list is empty or fails (R1.7). */}
+        <Suspense fallback={null}>
+          <CatalogContact />
+        </Suspense>
         {/* model-service-chatbot: the chat widget goes here (C1). */}
       </main>
     </>

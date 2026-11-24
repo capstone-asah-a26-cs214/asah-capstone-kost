@@ -342,3 +342,91 @@ Berkas:
 - `web/lib/server/site.ts`: `KOST_CITY`.
 - Test: `web/e2e/catalog.spec.ts` (baru).
 - Spec: `design.md` C18 dan letak komponen.
+
+## Task 7 — Alamat dan peta (24 November 2026)
+
+Lingkungan sama dengan task 5. Alamat, nomor WhatsApp, dan titik peta berupa
+nilai uji berlabel di `web/e2e/env.ts`: "Alamat uji e2e", 620000000000, dan
+-0,25, 0,75 (laut di Teluk Guinea, jelas bukan lokasi kost) (R5.6). Log nomor
+195 sampai 208.
+
+Pemeriksaan awal (agen pembaca halaman, 24 November 2026):
+
+- **Tile Usage Policy OSMF**, `https://operations.osmfoundation.org/policies/tiles/`
+  (halaman tanpa tanggal pembaruan). Tidak meminta kunci API ("We welcome
+  creative uses and do not require you to use a specific API"), mengizinkan
+  "Normal interactive viewing by a human", dan mewajibkan atribusi yang
+  terlihat, HTTPS, dan Referer yang sah. Kebijakan itu melarang "Set a
+  restrictive Referrer-Policy that prevents the HTTP Referer header being
+  sent", dan lalu lintas yang membuang referer "may be blocked without
+  notice". Larangan ini bertentangan dengan `referrerPolicy="no-referrer"` di
+  C10.
+- **Wiki OpenStreetMap "Export"**, `https://wiki.openstreetmap.org/wiki/Export`
+  (terakhir disunting 9 September 2026). Potongan HTML embed memuat peta
+  "within an iframe" dan boleh dipakai "on any web page elsewhere on the
+  web". Tidak ada larangan embed. Atribusi baku: "© OpenStreetMap
+  contributors" dengan tautan ke `https://www.openstreetmap.org/copyright`.
+- Pemilik repo memutuskan, 24 November 2026: iframe memakai
+  `referrerPolicy="strict-origin-when-cross-origin"`, C10 diubah, dan test
+  membuktikan bahwa OpenStreetMap hanya menerima origin, tanpa path halaman.
+  Header `Referrer-Policy` aplikasi tidak boleh mengalahkannya. Atribusi
+  selalu tampil di dekat peta, dan tidak ada request ke OpenStreetMap sebelum
+  diketuk (`docs/keputusan.md`).
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 7-1 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Run pertama `tsc` gagal di `playwright.config.ts` (tipe `env` server baru tidak cocok dengan `TestConfigWebServer`); daftar server diberi tipe `ServerRun[]`, lalu `tsc` dan lint keluar 0 (log 195). | Lulus |
+| 7-2 | `npx vitest run tests/map-links.test.ts` | Lulus | 5 test lulus (log 196). | Lulus |
+| 7-3 | `npm run build`, lalu `playwright test e2e/site-location.spec.ts e2e/catalog.spec.ts e2e/no-google-credentials.spec.ts` | Lulus | 17 test lulus (log 197). | Lulus |
+| 7-4 | N-7b: `MAP_BBOX_MARGIN` 0,05 di `lib/map-links.ts`; `tests/map-links.test.ts` | Gagal | 2 test gagal: "frames the point with a margin of 0.005 degrees and puts a marker on it" dan "rounds the box to six decimals" (log 198). | Lulus |
+| 7-5 | N-7a: iframe langsung dimuat (`useState(true)`) di `components/catalog/map-preview.tsx`; build dan `e2e/site-location.spec.ts` | Gagal | 5 test gagal, semuanya karena tombol "Tampilkan peta" tidak ada (log 199). Percobaan ini tidak membuktikan pemeriksaan request, jadi ditambah 7-6. | Lulus |
+| 7-6 | N-7a2: tombol tetap ada, tetapi kotak awal memuat `<img src="https://tile.openstreetmap.org/0/0/0.png">` | Gagal | "loads nothing from OpenStreetMap or any other host before the tap (R5.8, R6.4, CP6)" gagal dengan daftar request berisi `https://tile.openstreetmap.org/0/0/0.png`. Test kedua ikut gagal karena request pertama yang dibatalkan bukan embed (log 200). Di test pertama request itu tidak dibatalkan, jadi browser uji kemungkinan sungguh meminta satu tile dari `tile.openstreetmap.org` sekali. | Lulus |
+| 7-7 | N-7c: `MAP_REFERRER_POLICY` menjadi `no-referrer` | Gagal | Test Referer gagal pada atribut `referrerpolicy` (diterima `no-referrer`) (log 201). Sesudah run ini, test diubah memeriksa header Referer lebih dulu, lalu atribut. | Lulus |
+| 7-8 | N-7d: `MAP_REFERRER_POLICY` menjadi `unsafe-url` | Gagal | "after the tap, embeds the test point and sends OpenStreetMap only the origin as Referer (R5.3, C10)" gagal: Referer diharapkan `http://127.0.0.1:3100/`, diterima `http://127.0.0.1:3100/?asal=uji-peta` (log 202). | Lulus |
+| 7-9 | `npm run test:all` (run pertama) | Lulus | **Gagal:** "components/catalog/map-preview.tsx holds no emoji". Tanda © (U+00A9) termasuk `Extended_Pictographic`. Unit: 1 gagal, 1026 lulus (log 203). | Gagal, diperbaiki |
+| 7-10 | Perbaikan: `tests/no-emoji.test.ts` mengecualikan hanya © tanpa penanda variasi emoji (U+FE0F), dengan test bahwa ©+FE0F, ®, dan emoji lain tetap tertangkap; `npx vitest run tests/no-emoji.test.ts` | Lulus | 59 test lulus (log 205). | Lulus |
+| 7-11 | `npm run test:all` (run kedua) | Lulus | **Gagal:** unit 60 berkas, 1028 test lulus. Emulator: 1 gagal, 635 lulus. Yang gagal "lets at most 20 of 25 messages of one visitor through, and never counts more than 20" (`tests/emulator/chat-quota.test.ts`), `expected 0 to be greater than 0` setelah 20,9 detik: tidak satu pun dari 25 transaksi bersamaan lolos. Task ini tidak menyentuh kode chat; test ini peka pada perebutan transaksi di emulator (lihat `project-foundation.md`, "Penyelidikan kegagalan chat-quota"). Dijalankan ulang tanpa perubahan (log 206). | Gagal, tidak terkait |
+| 7-12 | `npm run test:all` (run ketiga, tanpa perubahan) | Lulus | Unit: 60 berkas, 1028 test lulus. Emulator: 37 berkas, 636 test lulus (log 207). | Lulus |
+| 7-13 | `npm run test:e2e` | Lulus | 146 test lulus (log 208). | Lulus |
+
+Setiap percobaan negatif dikembalikan dari salinan di scratchpad, dan SHA-256
+kedua berkas sama dengan sebelum diubah (`d7f15991…` untuk `map-preview.tsx`,
+`a7b12413…` untuk `map-links.ts`). Crash 0xC0000409 tidak muncul di log 195
+sampai 208.
+
+Bukti per kriteria (`web/e2e/site-location.spec.ts` di `/`, 360 px, dan
+`web/tests/map-links.test.ts`):
+
+- R5.8, R6.4, CP6: sejak sebelum halaman dimuat sampai `networkidle`, setiap
+  request menuju origin `kost-web`, tidak ada request ke OpenStreetMap, dan
+  tidak ada iframe. Jawaban `/` tanpa header `Referrer-Policy`.
+- R5.3, C10: sesudah diketuk, iframe `src` sama dengan URL embed dengan bbox
+  `0.745,-0.255,0.755,-0.245` dan penanda di titik uji, `title` "Peta lokasi
+  Kost Umik Susi", tinggi 240 px. Request embed (dibatalkan `page.route`)
+  membawa Referer `http://127.0.0.1:3100/`, bukan
+  `http://127.0.0.1:3100/?asal=uji-peta`.
+- R5.1, R5.2, R5.4, R5.6: alamat dari konfigurasi dan tautan "Buka di Google
+  Maps" ke Maps URLs resmi (`target="_blank"`, `rel="noopener noreferrer"`)
+  tetap tampil saat OpenStreetMap diblokir.
+- Atribusi "© kontributor OpenStreetMap" bertaut ke halaman copyright, tampil
+  sebelum dan sesudah peta dimuat.
+- R5.5: server `BARE_SITE_SERVER` tanpa koordinat hanya menampilkan alamat,
+  tanpa tombol, tautan Maps, atau atribusi.
+- R7.9: tombol "Tampilkan peta" dan tautan Maps setinggi minimal 44 px; kotak
+  awal 240 px, sama dengan iframe.
+- Unit: Maps URLs tanpa kunci, bbox ±0,005 dibulatkan enam desimal, dan URL
+  embed tetap di `https://www.openstreetmap.org`.
+
+Berkas:
+
+- `web/components/catalog/site-location.tsx`, `map-preview.tsx` (klien), dan
+  `catalog-contact.tsx` (baru); `web/app/(public)/page.tsx` memasang bagian
+  lokasi di luar batas Suspense kamar.
+- `web/lib/map-links.ts` (baru).
+- `web/e2e/env.ts`: nilai uji `WHATSAPP_NUMBER`, `KOST_MAP_LAT`, dan
+  `KOST_MAP_LNG` di `SERVER_ENV`, `E2E_SITE`, dan `BARE_SITE_SERVER`;
+  `web/playwright.config.ts`: server keempat.
+- Test: `web/e2e/site-location.spec.ts`, `web/tests/map-links.test.ts` (baru),
+  `web/tests/no-emoji.test.ts` (pengecualian ©).
+- Spec dan dokumen: `design.md` C10 dan risiko embed, `docs/keputusan.md`,
+  `docs/tampilan.md` (catatan ©).

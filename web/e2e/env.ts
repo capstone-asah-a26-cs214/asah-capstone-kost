@@ -53,6 +53,18 @@ export const FIRESTORE_DOWN_SERVER = {
   firestoreEmulatorHost: "127.0.0.1:1",
 } as const;
 
+// The same build once more without a WhatsApp number and without map
+// coordinates (public-catalog R3.6, R3.9, R5.5; tasks 7 and 8).
+export const BARE_SITE_SERVER = { port: 3108, publicBaseUrl: "https://kost-sembilan.example.test" } as const;
+
+// Labelled test values of the public pages (public-catalog R5.6): a number
+// of zeros, and a point in the sea off West Africa, far from any kost.
+export const E2E_SITE = {
+  whatsappNumber: "620000000000",
+  mapLat: -0.25,
+  mapLng: 0.75,
+} as const;
+
 export const serverUrl = (port: number) => `http://127.0.0.1:${port}`;
 
 // A stand-in kost-ml that e2e/ml-down.spec.ts starts and shuts down (task
@@ -69,6 +81,9 @@ export const SERVER_ENV = {
   FIREBASE_AUTH_DOMAIN: `${E2E_PROJECT_ID}.firebaseapp.com`,
   STORAGE_BUCKET: E2E_BUCKET,
   KOST_ADDRESS: "Alamat uji e2e",
+  WHATSAPP_NUMBER: E2E_SITE.whatsappNumber,
+  KOST_MAP_LAT: String(E2E_SITE.mapLat),
+  KOST_MAP_LNG: String(E2E_SITE.mapLng),
   ML_BASE_URL: `http://127.0.0.1:${ML_STANDIN_PORT}`,
   HOSTNAME: "127.0.0.1",
   // No Google credentials are looked up on this laptop (21.4, task 61): no

@@ -102,7 +102,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Menunggu: task 3, 4a, dan 5; `room-management` task 2.
   - _Requirements: R1.1 sampai R1.12, R6.1, R6.2, R7.3, R7.6_
 
-- [ ] **7. Alamat dan peta** **[mandiri]**
+- [x] **7. Alamat dan peta** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 7". Pemeriksaan kebijakan OSMF menemukan bahwa `referrerPolicy="no-referrer"` di C10 dilarang; pemilik repo mengubah C10 menjadi `strict-origin-when-cross-origin` (`docs/keputusan.md`). Kartu Lokasi dipasang di katalog lewat `catalog-contact.tsx`; halaman detail menyusul di task 9. Server e2e tambahan `BARE_SITE_SERVER` (port 3108, tanpa koordinat dan tanpa nomor WhatsApp) dibuat di sini dan dipakai juga oleh task 8.
   - `web/components/catalog/site-location.tsx` (alamat selalu tampil; tautan Google Maps URLs bila kedua koordinat ada) dan `map-preview.tsx` (tombol "Tampilkan peta", iframe OpenStreetMap setelah diketuk, atribusi ODbL, dan keterangan sumber; C10).
   - Lebih dulu, periksa kebijakan pemakaian `export/embed.html` dan tile OpenStreetMap Foundation **[belum terverifikasi]**, lalu catat sumber dan tanggalnya di `docs/testing/public-catalog.md`. Bila tidak sesuai untuk pemakaian ini, berhenti dan laporkan ke pemilik repo.
   - Bukti: `web/e2e/site-location.spec.ts` di 360 px pada halaman uji yang sudah ada (`/kamar/{code}` minimal) atau halaman yang dibuat task 6: tidak ada request ke host selain `kost-web` sebelum diketuk (CP6); iframe dengan `src` dan koordinat uji setelah diketuk, dengan request ke `openstreetmap.org` dibatalkan `page.route` supaya tidak bergantung pada internet; alamat dan tautan tetap tampil saat OSM diblokir; server dengan koordinat kosong hanya menampilkan alamat.

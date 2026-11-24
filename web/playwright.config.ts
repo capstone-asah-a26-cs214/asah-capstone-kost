@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { AUTH_DOWN_SERVER, E2E_PROJECT_ID, SERVER_ENV, SERVERS, serverUrl } from "./e2e/env";
+import { AUTH_DOWN_SERVER, BARE_SITE_SERVER, E2E_PROJECT_ID, SERVER_ENV, SERVERS, serverUrl } from "./e2e/env";
 import { isolateFromGoogleCredentials } from "./tests/helpers/no-google-credentials";
 
 // No Google credential of this machine is visible to the Playwright process,
@@ -22,6 +22,26 @@ if (process.env.K_SERVICE) {
   throw new Error("K_SERVICE is set; end-to-end tests never run on Cloud Run.");
 }
 
+type ServerRun = { port: number; publicBaseUrl: string; extraEnv: Record<string, string> };
+
+// One build, started twice with a different PUBLIC_BASE_URL (2.7), a third
+// time with Firebase Authentication unreachable (8.9, task 32), and a fourth
+// time without a WhatsApp number and map coordinates, where an empty value
+// counts as not set (public-catalog tasks 7 and 8).
+const SERVER_RUNS: ServerRun[] = [
+  ...SERVERS.map(({ port, publicBaseUrl }) => ({ port, publicBaseUrl, extraEnv: {} })),
+  {
+    port: AUTH_DOWN_SERVER.port,
+    publicBaseUrl: AUTH_DOWN_SERVER.publicBaseUrl,
+    extraEnv: { FIREBASE_AUTH_EMULATOR_HOST: AUTH_DOWN_SERVER.authEmulatorHost },
+  },
+  {
+    port: BARE_SITE_SERVER.port,
+    publicBaseUrl: BARE_SITE_SERVER.publicBaseUrl,
+    extraEnv: { WHATSAPP_NUMBER: "", KOST_MAP_LAT: "", KOST_MAP_LNG: "" },
+  },
+];
+
 export default defineConfig({
   testDir: "e2e",
   // All tests share one set of emulators and clear their data.
@@ -41,16 +61,7 @@ export default defineConfig({
     locale: "id-ID",
     screenshot: "only-on-failure",
   },
-  // One build, started twice with a different PUBLIC_BASE_URL (2.7), and a
-  // third time with Firebase Authentication unreachable (8.9, task 32).
-  webServer: [
-    ...SERVERS.map(({ port, publicBaseUrl }) => ({ port, publicBaseUrl, extraEnv: {} })),
-    {
-      port: AUTH_DOWN_SERVER.port,
-      publicBaseUrl: AUTH_DOWN_SERVER.publicBaseUrl,
-      extraEnv: { FIREBASE_AUTH_EMULATOR_HOST: AUTH_DOWN_SERVER.authEmulatorHost },
-    },
-  ].map(({ port, publicBaseUrl, extraEnv }) => ({
+  webServer: SERVER_RUNS.map(({ port, publicBaseUrl, extraEnv }) => ({
     command: "node .next/standalone/server.js",
     url: `${serverUrl(port)}/health`,
     reuseExistingServer: false,
