@@ -168,7 +168,11 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
   - harga "per bulan";
   - baris letak, AC, dan tanggal pendek, misalnya "Diperbarui 23 Nov"; kamar belum terkonfirmasi tanpa keterangan status di baris ini, karena pil sudah menyebutnya (pemilik repo, 24 November 2026);
   - fasilitas paling banyak empat, lalu "dan {n} lainnya" (C3).
-- Tempat bagian "Paling banyak ditanyakan" (spec `popular-rooms`), cukup komentar (C1).
+- Bagian "Paling banyak ditanyakan" (spec `popular-rooms`), menggantikan komentar C1. Rincian di design `popular-rooms` **[turunan P4 sampai P6]**, menunggu persetujuan pemilik repo. Tanpa pasangan warna baru.
+  - Kartu putih dengan judul "Paling banyak ditanyakan" dan satu kalimat sumber dan periode, misalnya "Jumlah klik tombol WhatsApp di katalog ini, 25 Okt–23 Nov 2026 (30 hari, WIB)." (Jawaban 4 `popular-rooms`).
+  - Paling banyak tiga baris, masing-masing satu tautan ke halaman kamar setinggi minimal 44 px: lingkaran peringkat berlatar `page`, kode dengan label kecil "Simulasi" bila perlu, tipe dan nama, "{n} klik tombol WhatsApp", dan panah. Tanpa harga, foto, atau pil status.
+  - Belum ada klik: "Belum ada klik tombol WhatsApp pada periode ini.", tetap dengan kalimat sumber dan periode.
+  - Gagal: pesan gagal dengan tautan "Muat ulang" di dalam kartu, tanpa pesan kosong.
 - Blok "Tanya pengelola" berlatar `accent` dengan tombol putih.
 - Kartu Lokasi: alamat teks, kotak peta dengan tombol "Tampilkan peta" dan keterangan sumber, dan tautan "Buka di Google Maps".
 - Kartu "Bagikan katalog": QR Code dengan keterangannya di kiri, kolom tautan dan tombol "Salin tautan" di kanan, tanpa kalimat kedua (`public-catalog` R4.9, C19).
