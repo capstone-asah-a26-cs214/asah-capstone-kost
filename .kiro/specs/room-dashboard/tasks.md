@@ -42,7 +42,8 @@ Berkas yang disentuh kedua spec, sehingga dikerjakan bergantian dan tidak pernah
   - Bukti: unit test `isSimulatedRoom` di `web/tests/room-format.test.ts` untuk ketiga nilai `ROOM_SOURCES` di `dataSource` dan `statusSource`; test panel yang sudah ada tetap lulus.
   - _Requirements: R1.9 (persiapan); D2_
 
-- [ ] **2. `summarizeDashboard`** **[mandiri]**
+- [x] **2. `summarizeDashboard`** **[mandiri]**
+  - Selesai 24 November 2026. Bukti di `docs/testing/room-dashboard.md`, bagian "Task 2".
   - `web/lib/server/room-dashboard.ts` (`server-only`): bentuk `DashboardSummary` dan fungsi murni `summarizeDashboard(rooms, computedAt)` di atas `summarizeRooms` dan `summarizeCatalogRooms` (D2).
   - Bukti:
     - `web/tests/room-dashboard.test.ts`: enumerasi lengkap kombinasi status (tiga nilai dan satu di luar daftar) × verifikasi × `isActive` × `dataSource` × `statusSource`, satu kamar per kombinasi, untuk CP1, CP3, CP4, dan CP6; kasus tertulis satu draf tersedia dan satu draf terisi; CP5 (nilai terbesar, null, kamar tidak aktif yang lebih baru diabaikan); `computedAt` sama dengan masukan;
