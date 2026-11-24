@@ -1,8 +1,8 @@
 # Design — room-dashboard
 
-> **Status:** draf, 24 November 2026, menunggu persetujuan pemilik repo. Requirements disetujui pemilik repo pada tanggal yang sama, dengan jawaban di bagian akhir `requirements.md`. Tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 24 November 2026. Rincian D1 sampai D5 diterima; D5 dengan syarat percobaan negatif (bagian "Ubahan pada test lama"). Requirements disetujui pada tanggal yang sama, dengan jawaban di bagian akhir `requirements.md`. Tasks ditulis sesudahnya.
 >
-> **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti design spec lain. Isinya berbahasa Indonesia.
+> **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti design spec lain. Isinya berbahasa Indonesia. Peringatan format Kiro di editor, misalnya bagian Correctness Properties yang dianggap kosong, diabaikan; susunan spec repo ini tetap (pemilik repo, 24 November 2026).
 >
 > **Penanda:**
 >
@@ -135,6 +135,13 @@ Konstanta teks ditulis di berkas komponen dan diekspor untuk test, seperti `COUN
 Judul halaman `/pengelola` berubah dari "Panel pengelola" menjadi "Ringkasan kamar". Judul lama dipakai sebagai konstanta `PANEL_TITLE` di `e2e/ml-down.spec.ts`, `e2e/panel-page.spec.ts`, `e2e/sign-in.spec.ts`, `e2e/sign-out.spec.ts`, dan `e2e/standalone-restart.spec.ts`. Sebagian di antaranya pernyataan negatif (`toHaveCount(0)`, `not.toContain`), yang akan lulus tanpa arti bila judulnya tidak lagi ada di halaman.
 
 - Konstanta itu diganti menjadi "Ringkasan kamar" di kelima berkas, dalam commit yang sama dengan perubahan halaman.
+- `getByRole("heading", { name })` mencocokkan sebagian nama, dan judul gagal D1 "Ringkasan kamar belum bisa dimuat" memuat "Ringkasan kamar". Pemeriksaan positif (`toBeVisible`) diberi `exact: true`, supaya tidak lulus di halaman gagal. Pemeriksaan negatif tetap tanpa `exact`, karena dengan begitu lebih ketat.
+- Setiap pemeriksaan "halaman tidak tampil" diberi percobaan negatif (pemilik repo, 24 November 2026): halaman sementara dibuat tampil untuk sesi yang seharusnya ditolak, dan test itu harus gagal, dengan baris gagal di log berupa baris judul, bukan baris lain. Banyak test memeriksa URL halaman masuk lebih dulu, jadi judul dibuat tampil di halaman yang dituju sesi itu:
+  - N1: halaman `/pengelola/masuk` sementara merender heading "Ringkasan kamar". Yang harus gagal: `panel-page.spec.ts` baris 24, 35, dan 54, dan `sign-out.spec.ts` baris 109 atau 113, dan 162.
+  - N2: halaman "Sesi belum bisa diperiksa" dari `AdminGate` sementara merender heading itu. Yang harus gagal: `panel-page.spec.ts` baris 93 dan 120.
+  - N3: kerangka memuat `/pengelola` sementara memuat teks "Ringkasan kamar". Yang harus gagal: `panel-page.spec.ts` baris 42 dan `standalone-restart.spec.ts` baris 226 (judul tidak boleh ada di `route-cache`).
+
+  Teks memuat yang sebenarnya, "Memuat ringkasan kamar…", tidak memuat "Ringkasan kamar" karena pemeriksaan `includes` peka huruf besar, sehingga baris 42 dan 226 tetap lulus tanpa mutasi. Nomor baris di atas dari commit `d188bd7`.
 - `e2e/panel-page.spec.ts` baris 72 memeriksa "Memuat panel…" dan diganti "Memuat ringkasan kamar…".
 - Komentar di `components/panel/panel-header.tsx` yang menyebut judul "Panel pengelola" ikut diperbarui.
 - Nama test tidak berubah, sehingga rujukan di `docs/testing/project-foundation-bukti.md` tetap cocok. Bila sebuah nama berubah, berkas bukti diperbarui di commit yang sama (`CLAUDE.md` bagian 2).
@@ -221,6 +228,8 @@ Uji dijalankan di task dengan `npm run test:all` dan `npm run test:e2e`, dengan 
 
 Jawaban atas pertanyaan requirements: kotak K16 ditambah total dan draf, tanpa rincian draf per status (Jawaban 1); kedua waktu tampil (Jawaban 2); kamar simulasi ikut dihitung dengan keterangan jumlahnya (Jawaban 3); tanpa rincian per rumah atau AC, sebagai **[asumsi]** yang nanti ditanyakan ke UMKM (Jawaban 4).
 
+Persetujuan design: rincian D1 sampai D5 diterima. Untuk D5, kelima berkas e2e yang memakai judul lama diganti di commit yang sama dengan halaman, dan setiap pemeriksaan "halaman tidak tampil" diberi percobaan negatif N1 sampai N3 (bagian "Ubahan pada test lama"). Peringatan format Kiro di editor diabaikan.
+
 ### Rincian turunan
 
 | No | Rincian | Untuk |
@@ -229,7 +238,7 @@ Jawaban atas pertanyaan requirements: kotak K16 ditambah total dan draf, tanpa r
 | D2 | `summarizeDashboard` di `web/lib/server/room-dashboard.ts` dengan bentuk `DashboardSummary` tanpa jumlah per status yang ikut menghitung draf; `isSimulatedRoom` dipindah ke `web/lib/room-format.ts`. | R1.2 sampai R1.9, R2, R3.1 |
 | D3 | Susunan dan teks `DashboardView`: kartu total "kamar aktif" dengan keterangan "Termasuk draf. Kamar tidak aktif tidak dihitung.", `RoomCounts` apa adanya, baris tidak aktif dan simulasi, daftar waktu dengan label "Status terakhir diperbarui" dan "Angka dihitung", dan tautan "Kelola kamar" dan "Lihat katalog". | R1, R2, R3.5 |
 | D4 | Keadaan kosong memakai susunan yang sama dengan angka 0, ditambah "Belum ada kamar aktif." dan tombol "Tambah kamar". | R5.2 |
-| D5 | Judul "Panel pengelola" di lima berkas e2e diganti "Ringkasan kamar" dalam commit yang sama dengan halaman. | R1.1 |
+| D5 | Judul "Panel pengelola" di lima berkas e2e diganti "Ringkasan kamar" dalam commit yang sama dengan halaman; pemeriksaan positif dengan `exact: true`; percobaan negatif N1 sampai N3 untuk setiap pemeriksaan "halaman tidak tampil". | R1.1, R4.1, R4.2 |
 
 ### Perubahan pada spec lain
 
@@ -243,6 +252,6 @@ Tidak ada.
 ## Risks and Open Verification
 
 - **[belum terverifikasi]** `new Date()` di komponen server dengan Cache Components menuntut data request diakses lebih dulu. `AdminGate` sudah menjalankan `await connection()` sebelum anaknya dirender, jadi `DashboardSection` seharusnya boleh memanggil `new Date()`. Dibuktikan build dan test e2e di task.
-- Pernyataan negatif berjudul lama di test spec lain bisa lulus tanpa arti bila salah satu berkas terlewat (D5). Di task, `grep "Panel pengelola"` di `web/e2e` harus kosong sebelum commit.
+- Pernyataan negatif berjudul lama di test spec lain bisa lulus tanpa arti bila salah satu berkas terlewat (D5). Di task, `grep "Panel pengelola"` di `web` harus kosong sebelum commit, dan percobaan negatif N1 sampai N3 membuktikan setiap pernyataan negatif masih bisa gagal.
 - Waktu "Angka dihitung" adalah waktu server, bukan waktu data dibaca dari Firestore. Selisihnya sebatas satu permintaan.
 - Satu pembacaan seluruh koleksi per permintaan cukup untuk sekitar 20 kamar (**[asumsi]**, `requirements.md` bagian "Asumsi").

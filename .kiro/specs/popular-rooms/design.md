@@ -1,8 +1,8 @@
 # Design — popular-rooms
 
-> **Status:** draf, 24 November 2026, menunggu persetujuan pemilik repo. Requirements disetujui pemilik repo pada tanggal yang sama, dengan jawaban di bagian akhir `requirements.md`. Tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 24 November 2026. Rincian P1 sampai P6 diterima. Requirements disetujui pada tanggal yang sama, dengan jawaban di bagian akhir `requirements.md`. Tasks ditulis sesudahnya.
 >
-> **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti design spec lain. Isinya berbahasa Indonesia.
+> **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti design spec lain. Isinya berbahasa Indonesia. Peringatan format Kiro di editor diabaikan; susunan spec repo ini tetap (pemilik repo, 24 November 2026).
 >
 > **Penanda:**
 >
@@ -214,6 +214,8 @@ Uji dijalankan di task dengan `npm run test:all` dan `npm run test:e2e`, dengan 
 ### Ditetapkan pemilik repo, 24 November 2026
 
 Jawaban atas pertanyaan requirements: kamar simulasi yang punya klik tetap tampil dengan label "Simulasi", tanpa mengubah aturan spec 1 (Jawaban 1); letak sesudah daftar kamar dan sebelum "Tanya pengelola" (Jawaban 2); hanya di katalog (Jawaban 3); format periode "25 Okt–23 Nov 2026 (30 hari, WIB)" (Jawaban 4).
+
+Persetujuan design: rincian P1 sampai P6 diterima. Peringatan format Kiro di editor diabaikan.
 
 ### Rincian turunan
 

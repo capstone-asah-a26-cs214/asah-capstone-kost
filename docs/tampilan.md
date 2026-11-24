@@ -168,7 +168,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
   - harga "per bulan";
   - baris letak, AC, dan tanggal pendek, misalnya "Diperbarui 23 Nov"; kamar belum terkonfirmasi tanpa keterangan status di baris ini, karena pil sudah menyebutnya (pemilik repo, 24 November 2026);
   - fasilitas paling banyak empat, lalu "dan {n} lainnya" (C3).
-- Bagian "Paling banyak ditanyakan" (spec `popular-rooms`), menggantikan komentar C1. Rincian di design `popular-rooms` **[turunan P4 sampai P6]**, menunggu persetujuan pemilik repo. Tanpa pasangan warna baru.
+- Bagian "Paling banyak ditanyakan" (spec `popular-rooms`), menggantikan komentar C1. Rincian di design `popular-rooms` **[turunan P4 sampai P6]**, diterima pemilik repo, 24 November 2026. Tanpa pasangan warna baru.
   - Kartu putih dengan judul "Paling banyak ditanyakan" dan satu kalimat sumber dan periode, misalnya "Jumlah klik tombol WhatsApp di katalog ini, 25 Okt–23 Nov 2026 (30 hari, WIB)." (Jawaban 4 `popular-rooms`).
   - Paling banyak tiga baris, masing-masing satu tautan ke halaman kamar setinggi minimal 44 px: lingkaran peringkat berlatar `page`, kode dengan label kecil "Simulasi" bila perlu, tipe dan nama, "{n} klik tombol WhatsApp", dan panah. Tanpa harga, foto, atau pil status.
   - Belum ada klik: "Belum ada klik tombol WhatsApp pada periode ini.", tetap dengan kalimat sumber dan periode.
@@ -221,7 +221,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 
 ### Dashboard `/pengelola` (`room-dashboard`)
 
-Rincian di design `room-dashboard` **[turunan D3, D4]**, menunggu persetujuan pemilik repo. Tanpa pasangan warna baru.
+Rincian di design `room-dashboard` **[turunan D3, D4]**, diterima pemilik repo, 24 November 2026. Tanpa pasangan warna baru.
 
 - Kepala gelap yang sama dengan panel (A13).
 - Judul "Ringkasan kamar".
