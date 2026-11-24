@@ -8,14 +8,13 @@ import {
   HOUSE_LABELS,
   photoAltText,
   shownStatus,
-  SIMULATED_DATA_LABEL,
-  SIMULATED_STATUS_LABEL,
   statusNote,
 } from "@/lib/room-format";
 import type { PublicRoom } from "@/lib/server/rooms";
 import { NO_PHOTO_TEXT, PhotoPlaceholder } from "./photo-placeholder";
 import { PhotoWithFallback } from "./photo-with-fallback";
 import { RoomStatusNote } from "./room-status";
+import { SimulatedLabels } from "./simulated-labels";
 
 // One room of the catalogue (public-catalog R1.2, R1.3, R1.5, R1.11, R2.5 to
 // R2.7, R6.1, R7.4, R7.11), after docs/tampilan.md: the whole card is one
@@ -69,12 +68,7 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
             {room.name ? ` · ${room.name}` : ""}
           </span>
         </p>
-        {(room.isDataSimulated || room.isStatusSimulated) && (
-          <div className="flex flex-wrap gap-1.5">
-            {room.isDataSimulated && <SimulatedLabel text={SIMULATED_DATA_LABEL} />}
-            {room.isStatusSimulated && <SimulatedLabel text={SIMULATED_STATUS_LABEL} />}
-          </div>
-        )}
+        <SimulatedLabels isDataSimulated={room.isDataSimulated} isStatusSimulated={room.isStatusSimulated} />
         <p data-testid="card-price">
           {room.monthlyPrice === null ? (
             <span className="text-base font-bold text-ink-2">{formatMonthlyPrice(null)}</span>
@@ -103,16 +97,5 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
         )}
       </div>
     </Link>
-  );
-}
-
-function SimulatedLabel({ text }: { text: string }) {
-  return (
-    <span
-      data-testid="simulated-label"
-      className="inline-flex rounded-lg bg-simulated-bg px-2.5 py-1 text-[12px] leading-tight font-semibold text-simulated-ink"
-    >
-      {text}
-    </span>
   );
 }

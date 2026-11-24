@@ -127,7 +127,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Menunggu: task 2, 4, 4a, 6, dan 7.
   - _Requirements: R1.7, R3.6, R3.9, R4.5, R4.9, R5.1_
 
-- [ ] **9. Halaman detail `/kamar/{code}`**
+- [x] **9. Halaman detail `/kamar/{code}`**
+  - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 9". Rincian baru C20 (isi `<h1>`) dan C21 (teks detail). Isi halaman ada di `web/components/catalog/room-detail-view.tsx`; label simulasi dipindah ke `simulated-labels.tsx` dan dipakai kartu dan detail. Kartu bagikan dan bilah WhatsApp tetap untuk task 10 dan 11.
   - `web/app/(public)/kamar/[code]/page.tsx` diperluas: galeri semua foto `large.webp` dalam urutan, fakta lengkap dengan semua fasilitas, status dan keterangannya, ajakan bertanya untuk belum terkonfirmasi, alamat, dan tautan kembali; tampilan gagal saat `SERVICE_UNAVAILABLE`; metadata situs dengan `noindex` saat Firestore tidak terjangkau (C5).
   - Bukti: `web/tests/room-metadata.test.ts` tetap lulus; `web/e2e/room-detail.spec.ts` di 360 px untuk:
     - nilai sama dengan dokumen emulator (CP7); teks AC tepat sekali (`room-management` R11.9);

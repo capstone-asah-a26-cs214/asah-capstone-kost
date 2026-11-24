@@ -484,3 +484,69 @@ Berkas:
   (describe baru; pemeriksaan "tanpa `wa.me`" di test task 6 kini hanya untuk
   kartu, karena tautan umum ada di halaman).
 - Spec: `design.md` C19.
+
+## Task 9 — Halaman detail `/kamar/{code}` (24 November 2026)
+
+Lingkungan sama dengan task 5. Kamar buatan `E2E-D-…`, termasuk satu kamar
+berlabel simulasi, tanpa Rp600 ribu. Log nomor 218 sampai 224.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 9-1 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | Kode keluar 0 (log 218). | Lulus |
+| 9-2 | `npx vitest run tests/room-card.test.ts tests/room-page-static.test.ts tests/room-metadata.test.ts tests/no-emoji.test.ts` | Lulus | 92 test lulus, termasuk test metadata (R2.11) dan struktur Suspense halaman kamar (log 219). | Lulus |
+| 9-3 | `npm run build`, lalu `playwright test` untuk `room-detail`, `room-page`, `room-facilities`, `room-photo-alt`, `sample-room`, `ml-down`, `rooms-photos`, dan `catalog` | Lulus | 67 test lulus (log 220). | Lulus |
+| 9-4 | N-9a dan N-9b: galeri membalik urutan foto di `components/catalog/room-gallery.tsx`; `generateMetadata` melempar lagi error `SERVICE_UNAVAILABLE` (tanpa C5) di `app/(public)/kamar/[code]/page.tsx`; build dan `e2e/room-detail.spec.ts` | Gagal | 2 test gagal: "shows every photo in the stored order, with k / n and thumbnails to #foto-k (R2.1, C11)" (urutan terbalik) dan "shows a failure, not the not-found page, with noindex when Firestore is out of reach (R2.9, C5)" (pesan gagal tidak ada, halaman jatuh ke `error.tsx`); 10 lulus (log 221). Kedua berkas dikembalikan dari salinan, SHA-256 sama (`bdbf1220…`, `2b8e44ba…`). | Lulus |
+| 9-5 | `npm run test:all` (run pertama) | Lulus | **Gagal:** "the default text has one source (R7.10) › is written only in lib/room-format.ts". `aria-label="Foto kamar"` di daftar galeri memuat teks bawaan alt foto. Label diganti "Galeri foto" (log 222). | Gagal, diperbaiki |
+| 9-6 | `npm run test:all` (run kedua) | Lulus | Unit: 61 berkas, 1036 test lulus. Emulator: 37 berkas, 636 test lulus (log 223). | Lulus |
+| 9-7 | `npm run test:e2e` (termasuk build dengan perbaikan 9-5) | Lulus | 165 test lulus (log 224). | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 218 sampai 224.
+
+Bukti per kriteria (`web/e2e/room-detail.spec.ts`, 360 px):
+
+- R2.1, R2.2, CP7: heading "Kamar E2E-D-A1 {nama}", tipe, harga, letak,
+  pendingin, dan fasilitas sama dengan dokumen yang dibaca lewat Admin SDK
+  (`toPublicFacilities` untuk fasilitas); "AC" tepat sekali
+  (`room-management` R11.9); tautan "Semua kamar" ke `/` setinggi minimal
+  44 px.
+- R2.1, C11: tiga foto `large.webp` dalam urutan tersimpan dengan `id`
+  `foto-1` sampai `foto-3` dan penanda "1 / 3" sampai "3 / 3"; gambar kecil
+  menuju `#foto-k`, dan mengetuk yang ketiga menggeser baris foto
+  (`scrollLeft` > 0) tanpa gulir mendatar halaman; urutan baru tampil setelah
+  dokumen diubah. Satu foto: "1 / 1" tanpa gambar kecil. Foto 290 px.
+- R2.6: dengan `/foto/**` dibatalkan, kotak pengganti 290 px berisi alt dan
+  "Foto belum bisa dimuat.", dan fakta tetap tampil. Ini juga membuktikan
+  bahwa error foto sebelum hydration tertangkap (design "Foto dengan
+  pengganti").
+- R2.7: kamar tanpa foto menampilkan "Foto belum tersedia" tanpa `<img>`.
+- R2.5: harga kosong yang ditulis langsung ke dokumen menjadi "Harga belum
+  tersedia" tanpa angka.
+- R2.3, R2.4, CP1: tersedia dan terisi dengan "Diperbarui {tanggal WIB}";
+  belum terkonfirmasi dengan "Ketersediaan belum dikonfirmasi" dan ajakan ke
+  pengelola, tanpa "Tersedia", tanpa tanggal, dan tanpa centang.
+- R6.1: label data dan status simulasi.
+- R2.8, R4.7: kode tidak dikenal, draf, dan tidak aktif mendapat halaman tidak
+  ditemukan yang sama dengan "Kembali ke katalog".
+- R2.9, C5: dengan Firestore di port tertutup, pesan gagal dengan "Muat
+  ulang" ke URL yang sama dan "Kembali ke katalog", bukan halaman tidak
+  ditemukan; setiap `meta robots` berisi `noindex`; judul "Kost Umik Susi".
+- R2.10, R7.6, R6.2: HTML awal memuat "Memuat data kamar…", nama, dan harga,
+  tanpa `createRequestId`, `verificationStatus`, atau `dataSource`.
+- R5.1, C10: kartu Lokasi dengan alamat dari konfigurasi; dari halaman kamar,
+  request embed OpenStreetMap juga hanya membawa origin sebagai Referer.
+
+Test lama yang disesuaikan, judulnya tetap: `web/e2e/room-facilities.spec.ts`
+membaca kotak "Pendingin" (dulu "AC": "Ada"/"Tidak ada") dan daftar
+`facility`. Tiga baris harapannya diubah dengan `sed` satu baris per tempat;
+`git diff` diperiksa sebelum commit. `room-page.spec.ts`, `sample-room.spec.ts`,
+`room-photo-alt.spec.ts`, `ml-down.spec.ts`, dan `rooms-photos.spec.ts` lulus
+tanpa perubahan.
+
+Berkas:
+
+- `web/app/(public)/kamar/[code]/page.tsx`: halaman detail, tampilan gagal,
+  dan metadata C5.
+- `web/components/catalog/room-detail-view.tsx`, `room-gallery.tsx`, dan
+  `simulated-labels.tsx` (baru); `room-card.tsx` memakai `SimulatedLabels`.
+- Test: `web/e2e/room-detail.spec.ts` (baru), `web/e2e/room-facilities.spec.ts`.
+- Spec: `design.md` C20 dan C21.

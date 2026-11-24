@@ -146,7 +146,7 @@ Label status tetap "Belum terkonfirmasi"; mockup menulis "Belum dikonfirmasi", d
   - isi, dalam urutan arahan tampilan:
     - tautan "Semua kamar" ke `/` di atas, setinggi minimal 44 px. Di halaman ini tautan itu menggantikan "Kembali ke katalog". Halaman tidak ditemukan, `error.tsx`, dan `global-error.tsx` tetap memakai "Kembali ke katalog", yang dicari `web/e2e/room-page.spec.ts`;
     - galeri semua foto `large.webp` dalam urutan tersimpan (C11), dengan lebar dan tinggi, foto pertama `priority` dan sisanya `loading="lazy"` (R2.1, R7.4);
-    - label simulasi (R6.1) dan kode kamar; judul (tipe, atau nama bila ada); harga 26 px berat 800 dengan "per bulan";
+    - label simulasi (R6.1) dan kode kamar; judul (tipe, atau nama bila ada) **[turunan C20]**; harga 26 px berat 800 dengan "per bulan";
     - `StatusPill` dengan tanggal pembaruan atau keterangannya, dan ajakan menanyakan ke pengelola untuk belum terkonfirmasi (R2.3, R2.4);
     - dua kotak info "Letak" (`HOUSE_LABELS`) dan "Pendingin" ("AC" atau "Tanpa AC") (R2.1);
     - kartu fasilitas dua kolom dengan ikon centang per fasilitas, berisi semua fasilitas (R2.1). Centang di sini menandai fasilitas yang ada, bukan status;
@@ -410,6 +410,8 @@ C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 | C17 | Baris kartu | Baris fakta "{letak} · {AC atau Tanpa AC} · {keterangan status}"; fasilitas paling banyak empat dipisah koma, lalu ", dan {n} lainnya"; tanpa fasilitas, baris fasilitas tidak tampil. Ditambahkan di task 5, 24 November 2026; menunggu konfirmasi pemilik repo. |
 | C18 | Tampilan memuat dan kosong katalog | "Memuat daftar kamar…" dengan `role="status"`; keterangan kosong dan pesan gagal di kartu sendiri, pesan gagal berlatar `error-bg` dengan tautan bergaris "Muat ulang" setinggi 44 px. Ditambahkan di task 6, 24 November 2026; menunggu konfirmasi pemilik repo. |
 | C19 | Teks blok "Tanya pengelola" dan kartu "Bagikan katalog" | Blok berjudul "Ada pertanyaan?" dengan kalimat "Tanyakan kamar, harga, atau waktu melihat kamar langsung ke pengelola lewat WhatsApp." dan tombol putih "Tanya pengelola" setinggi minimal 48 px. Kartu "Bagikan katalog": "Pindai QR Code atau salin tautan untuk membagikan katalog ini.", kolom "Tautan katalog" yang bisa dipilih, dan tombol "Salin tautan". Saat salin gagal, kolom difokuskan lalu teksnya dipilih. Ditambahkan di task 8, 24 November 2026; menunggu konfirmasi pemilik repo. |
+| C20 | Judul halaman detail | `<h1>` berisi baris kecil "Kamar {kode}" lalu judul besar (nama, atau tipe bila nama kosong), sehingga judul dokumen dan heading menyebut kamar yang sama dan test lama yang mencari "Kamar {kode}" tetap berlaku. Bila nama ada, tipe ditulis di bawahnya. Ditambahkan di task 9, 24 November 2026; menunggu konfirmasi pemilik repo. |
+| C21 | Teks halaman detail | Ajakan untuk belum terkonfirmasi: "Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang." Tanpa fasilitas: "Fasilitas belum dicatat." Pesan gagal memakai kalimat katalog dengan tautan "Muat ulang" ke URL yang sama dan "Kembali ke katalog". Penanda "{k} / {n}" berlatar `panel-bg` dengan teks `panel-ink` (pasangan yang sudah ada). Ditambahkan di task 9, 24 November 2026; menunggu konfirmasi pemilik repo. |
 
 ### Perubahan pada `project-foundation`
 

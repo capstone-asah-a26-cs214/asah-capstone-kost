@@ -21,14 +21,19 @@ test.beforeEach(async () => {
   await updateRoomDocument("E2E-LAMA2", { facilities: ["AC", "Lemari"], otherFacilities: FieldValue.delete() });
 });
 
+// The facts of the room page (public-catalog task 9): the "Letak" and
+// "Pendingin" boxes, and every facility of the "Fasilitas" card, joined as
+// the old page wrote them.
 async function facts(page: Page): Promise<Record<string, string>> {
-  return page.locator("dl").evaluate((list) => {
+  const boxes = await page.locator("dl").evaluate((list) => {
     const result: Record<string, string> = {};
     for (const term of Array.from(list.querySelectorAll("dt"))) {
       result[term.textContent ?? ""] = term.nextElementSibling?.textContent ?? "";
     }
     return result;
   });
+  const facilities = await page.getByTestId("facility").allInnerTexts();
+  return { ...boxes, Fasilitas: facilities.join(", ") };
 }
 
 // Every "AC" as a word on the page body, in any case.
@@ -45,7 +50,7 @@ test.describe("facilities on the public room page at 360 px", () => {
   test("a new room shows the labels, then its other facilities, and AC once", async ({ page }) => {
     await page.goto("/kamar/E2E-BARU");
     await expect(page.getByRole("heading", { name: /Kamar E2E-BARU/ })).toBeVisible();
-    expect(await facts(page)).toMatchObject({ AC: "Ada", Fasilitas: "Kasur, Wi-Fi, Rak buku" });
+    expect(await facts(page)).toMatchObject({ Pendingin: "AC", Fasilitas: "Kasur, Wi-Fi, Rak buku" });
     expect(await acWords(page)).toBe(1);
     await expect(page.locator("main")).not.toContainText("wifi");
     await expectNoSidewaysScroll(page);
@@ -55,7 +60,7 @@ test.describe("facilities on the public room page at 360 px", () => {
     const response = await page.goto("/kamar/E2E-LAMA");
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: /Kamar E2E-LAMA/ })).toBeVisible();
-    expect(await facts(page)).toMatchObject({ AC: "Ada", Fasilitas: "Kasur, Rak sepatu" });
+    expect(await facts(page)).toMatchObject({ Pendingin: "AC", Fasilitas: "Kasur, Rak sepatu" });
     expect(await acWords(page)).toBe(1);
     await expectNoSidewaysScroll(page);
     await page.screenshot({ path: test.info().outputPath("kamar-e2e-lama-360.png"), fullPage: true });
@@ -64,7 +69,7 @@ test.describe("facilities on the public room page at 360 px", () => {
   test("an old document with AC as text but without AC says no AC, once", async ({ page }) => {
     await page.goto("/kamar/E2E-LAMA2");
     await expect(page.getByRole("heading", { name: /Kamar E2E-LAMA2/ })).toBeVisible();
-    expect(await facts(page)).toMatchObject({ AC: "Tidak ada", Fasilitas: "Lemari" });
+    expect(await facts(page)).toMatchObject({ Pendingin: "Tanpa AC", Fasilitas: "Lemari" });
     expect(await acWords(page)).toBe(1);
     await expectNoSidewaysScroll(page);
   });

@@ -1,42 +1,53 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { RoomDetailView } from "@/components/catalog/room-detail-view";
 import { getConfig } from "@/lib/server/config";
+import { AppError } from "@/lib/server/errors";
 import { buildRoomMetadata } from "@/lib/server/room-metadata";
-import {
-  formatMonthlyPrice,
-  HOUSE_LABELS,
-  photoAltText,
-  SIMULATED_DATA_LABEL,
-  SIMULATED_STATUS_LABEL,
-} from "@/lib/room-format";
 import { loadPublicRoom } from "@/lib/server/room-page";
+import type { PublicRoom } from "@/lib/server/rooms";
+import { getSiteInfo, KOST_NAME } from "@/lib/server/site";
 
-// /kamar/{code}, the minimal room page of the real-world test (task 18). The
-// full detail screen belongs to the public-catalog spec.
+// /kamar/{code}, the room page of the public catalogue (public-catalog R2;
+// project-foundation 18). It replaces the minimal page of the real-world test.
 //
 // The params are request data, so everything that reads them sits inside
-// Suspense with a loading view (17.5). The room is read from Firestore on
-// every request, never from a cache (17.4). An unknown code, a draft, and an
-// inactive room all get the same not-found page (18.5).
+// Suspense with a loading view (R2.10; project-foundation 17.5). The room is
+// read from Firestore on every request, never from a cache (17.4), once for
+// the metadata and the page together (18.7). An unknown code, a draft, and an
+// inactive room all get the same not-found page (R2.8; 18.5). Firestore out
+// of reach gives a failure view with a reload link, never the not-found page
+// (R2.9).
 
 type Props = { params: Promise<{ code: string }> };
 
-// Title, description, and preview image for shared links (18.1 to 18.4). It
-// shares the room read with the page (18.7). An unknown, draft, or inactive
-// room gets no room metadata (18.5). The base URL is read from the
-// configuration at request time, after the request-bound room read.
+const ROOM_FAILED_TEXT = "Data kamar belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
+
+const isUnavailable = (error: unknown) => error instanceof AppError && error.code === "SERVICE_UNAVAILABLE";
+
+// Title, description, and preview image for shared links (18.1 to 18.4),
+// unchanged (R2.11). An unknown, draft, or inactive room gets no room
+// metadata (18.5). [turunan C5] With Firestore out of reach, the site title
+// with noindex, so the page does not fall to error.tsx and no preview keeps
+// the failed page.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
-  const room = await loadPublicRoom(code);
+  let room: PublicRoom | null;
+  try {
+    room = await loadPublicRoom(code);
+  } catch (error) {
+    if (isUnavailable(error)) return { title: KOST_NAME, robots: { index: false } };
+    throw error;
+  }
   if (!room) notFound();
   return buildRoomMetadata(getConfig().publicBaseUrl, room);
 }
 
 export default function RoomPage({ params }: Props) {
   return (
-    <main className="mx-auto max-w-md px-4 py-6">
+    <main className="mx-auto max-w-[480px] px-5 pt-4 pb-10">
       <Suspense fallback={<RoomLoading />}>
         <RoomDetail params={params} />
       </Suspense>
@@ -46,7 +57,7 @@ export default function RoomPage({ params }: Props) {
 
 function RoomLoading() {
   return (
-    <p role="status" className="text-sm text-neutral-600">
+    <p role="status" className="py-4 text-sm text-ink-2">
       Memuat data kamar…
     </p>
   );
@@ -54,53 +65,33 @@ function RoomLoading() {
 
 async function RoomDetail({ params }: Props) {
   const { code } = await params;
-  const room = await loadPublicRoom(code);
+  let room: PublicRoom | null;
+  try {
+    room = await loadPublicRoom(code);
+  } catch (error) {
+    if (isUnavailable(error)) return <RoomFailed code={code} />;
+    throw error;
+  }
   if (!room) notFound();
+  return <RoomDetailView room={room} site={getSiteInfo()} />;
+}
 
-  const [cover] = room.photos;
+function RoomFailed({ code }: { code: string }) {
   return (
-    <article className="space-y-4">
-      {(room.isDataSimulated || room.isStatusSimulated) && (
-        <div
-          role="note"
-          className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+    <section role="alert" data-testid="room-failed" className="mt-4 space-y-3 rounded-2xl bg-error-bg p-4 text-error-ink">
+      <p className="text-sm font-semibold">{ROOM_FAILED_TEXT}</p>
+      <div className="flex flex-wrap gap-3">
+        {/* A plain link, so the retry is a full new request. */}
+        <a
+          href={`/kamar/${encodeURIComponent(code)}`}
+          className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink"
         >
-          {room.isDataSimulated && <p>{SIMULATED_DATA_LABEL}</p>}
-          {room.isStatusSimulated && <p>{SIMULATED_STATUS_LABEL}</p>}
-        </div>
-      )}
-
-      {cover && (
-        <Image
-          src={`/foto/${room.code}/${cover.id}/large.webp`}
-          alt={photoAltText(room.code, cover.altText)}
-          width={cover.width}
-          height={cover.height}
-          unoptimized
-          priority
-          className="h-auto w-full rounded-md"
-        />
-      )}
-
-      <header>
-        <h1 className="text-xl font-semibold">Kamar {room.code}</h1>
-        <p className="text-neutral-700">{room.roomType}</p>
-      </header>
-
-      <p className="text-lg font-semibold">{formatMonthlyPrice(room.monthlyPrice)}</p>
-
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-        <dt className="text-neutral-600">Letak</dt>
-        <dd>{HOUSE_LABELS[room.houseLocation]}</dd>
-        <dt className="text-neutral-600">AC</dt>
-        <dd>{room.hasAc ? "Ada" : "Tidak ada"}</dd>
-        {room.facilities.length > 0 && (
-          <>
-            <dt className="text-neutral-600">Fasilitas</dt>
-            <dd>{room.facilities.join(", ")}</dd>
-          </>
-        )}
-      </dl>
-    </article>
+          Muat ulang
+        </a>
+        <Link href="/" className="inline-flex min-h-11 items-center text-base font-semibold text-error-ink underline">
+          Kembali ke katalog
+        </Link>
+      </div>
+    </section>
   );
 }
