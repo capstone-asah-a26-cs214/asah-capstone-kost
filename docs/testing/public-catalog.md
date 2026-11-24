@@ -550,3 +550,20 @@ Berkas:
   `simulated-labels.tsx` (baru); `room-card.tsx` memakai `SimulatedLabels`.
 - Test: `web/e2e/room-detail.spec.ts` (baru), `web/e2e/room-facilities.spec.ts`.
 - Spec: `design.md` C20 dan C21.
+
+## Tangkapan layar sesudah task 9 (24 November 2026)
+
+Skrip `catalog.shots.ts` di scratchpad sesi (di luar repo) dijalankan dengan
+config Playwright tangkapan layar yang memakai `web/playwright.config.ts`,
+terhadap build log 224 (sama dengan commit task 9) dan emulator (log 226).
+Data: kamar uji `UJI-A1` (tersedia, dua foto), `UJI-B1` (belum
+terkonfirmasi), `UJI-C1` (terisi), `UJI-T1` (tanpa foto), dan `UJI-S1`
+(berlabel simulasi); harga 700.000 sampai 950.000. Peta tidak diketuk, jadi
+tidak ada yang dimuat dari OpenStreetMap. Skrip hanya mengisi emulator dan
+mengambil gambar; tidak ada berkas repo yang diubah.
+
+Enam berkas 360 px disalin ke `F:\tangkapan-tampilan\` (di luar repo, tidak
+di-commit), dan SHA-256 setiap salinan sama dengan sumbernya:
+`katalog-atas.png` (sampai kartu pertama), `katalog-penuh.png`,
+`katalog-kosong.png`, `detail-tersedia.png`, `detail-terisi.png`, dan
+`detail-tanpa-foto.png`.
