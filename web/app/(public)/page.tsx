@@ -1,12 +1,35 @@
-// Placeholder for the public catalog. The real catalog belongs to the
-// public-catalog spec.
+import { Suspense } from "react";
+import { CatalogHeader } from "@/components/catalog/catalog-header";
+import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms";
+
+// The public catalogue / (public-catalog R1), after docs/tampilan.md: the
+// header (C14), the title and introduction (C13), then the rooms inside
+// Suspense with a loading view (R1.9). The room list is rendered on the
+// server, so its content is in the first HTML (R7.6). Nothing here calls
+// kost-ml (R7.5).
+//
+// Places for the sections of other specs, without content and without empty
+// elements (R1.10, C1):
+// - "Paling banyak ditanyakan" (popular-rooms) comes after the room list;
+// - the chat widget (model-service-chatbot) comes at the end of the page.
+
 export default function CatalogPage() {
   return (
-    <main className="mx-auto max-w-md px-4 py-8">
-      <h1 className="text-xl font-semibold">Katalog kamar</h1>
-      <p className="mt-2 text-sm text-neutral-600">
-        Katalog kamar sedang disiapkan.
-      </p>
-    </main>
+    <>
+      <CatalogHeader />
+      <main className="mx-auto max-w-[480px] space-y-6 px-5 pt-6 pb-10">
+        <div className="space-y-2">
+          <h1 className="text-[28px] leading-tight font-extrabold text-ink">Kamar kost dekat kampus UPN</h1>
+          <p className="text-[15px] text-ink-2">
+            Lihat foto, harga, fasilitas, dan status setiap kamar, lalu tanyakan langsung ke pengelola.
+          </p>
+        </div>
+        <Suspense fallback={<CatalogLoading />}>
+          <CatalogRooms />
+        </Suspense>
+        {/* popular-rooms: "Paling banyak ditanyakan" goes here (C1). */}
+        {/* model-service-chatbot: the chat widget goes here (C1). */}
+      </main>
+    </>
   );
 }

@@ -1,0 +1,268 @@
+import { expect, test, type Page } from "@playwright/test";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { formatWibDate, UNCONFIRMED_NOTE } from "@/lib/room-format";
+import { FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
+import { clearFirestore, seedPhoto, seedRoom, updateRoomDocument } from "./helpers";
+import { expectFitsPhoneWidth, signInAsManager } from "./panel-helpers";
+import { startStandalone, type StandaloneProcess } from "./standalone-process";
+
+// public-catalog task 6: the catalogue / on a 360 px phone screen, against
+// the standalone build and the emulators. Every room is made up (codes
+// E2E-K-...) or a labelled simulated room; no price is Rp600 ribu (R6.3).
+//   E2E-K-A1  available, with a photo and a name
+//   E2E-K-A2  available, simulated data and status
+//   E2E-K-B1  unconfirmed
+//   E2E-K-A0  occupied; first by code, last by group
+//   E2E-K-C1  occupied, without AC, six facilities
+//   E2E-K-D1  draft (available), never shown
+//   E2E-K-X1  inactive (available), never shown
+
+const STATUS_TIME = Timestamp.fromDate(new Date("2026-11-20T03:00:00.000Z"));
+const STATUS_DATE = formatWibDate(STATUS_TIME.toDate().toISOString()) as string;
+const LOADING_TEXT = "Memuat daftar kamar…";
+const EMPTY_TEXT = "Belum ada kamar yang bisa ditampilkan.";
+const FAILED_TEXT = "Data kamar belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
+const NOTICE_TEXT =
+  "Sebagian kamar di halaman ini memakai data simulasi untuk uji coba, bukan data usaha. Kamar itu diberi label Simulasi.";
+const STATUS_LABELS = { available: "Tersedia", unconfirmed: "Belum terkonfirmasi", occupied: "Terisi" } as const;
+
+async function seedCatalog(): Promise<void> {
+  const photo = await seedPhoto("E2E-K-A1", "e2e-k-foto-1");
+  await seedRoom("E2E-K-A1", {
+    name: "Kamar depan",
+    monthlyPrice: 900000,
+    status: "available",
+    statusUpdatedAt: STATUS_TIME,
+    photos: [photo],
+  });
+  await seedRoom("E2E-K-A2", {
+    roomType: "Besar",
+    monthlyPrice: 800000,
+    houseLocation: "back",
+    status: "available",
+    statusUpdatedAt: STATUS_TIME,
+    dataSource: "simulated",
+    statusSource: "simulated",
+  });
+  await seedRoom("E2E-K-B1", { status: "unconfirmed", statusUpdatedAt: STATUS_TIME });
+  await seedRoom("E2E-K-C1", {
+    roomType: "Ekonomi",
+    monthlyPrice: 700000,
+    hasAc: false,
+    status: "occupied",
+    statusUpdatedAt: STATUS_TIME,
+    facilities: ["bed", "wardrobe", "desk", "chair", "fan", "wifi"],
+  });
+  // Its code comes first, its group last, so the order by code alone fails.
+  await seedRoom("E2E-K-A0", { status: "occupied", statusUpdatedAt: STATUS_TIME });
+  await seedRoom("E2E-K-D1", { status: "available", verificationStatus: "draft" });
+  await seedRoom("E2E-K-X1", { status: "available", isActive: false });
+}
+
+// The cards once React has moved them out of the streamed hidden part.
+async function cards(page: Page) {
+  const all = page.getByTestId("room-card");
+  await expect(all.first()).toBeVisible();
+  for (const card of await all.all()) await expect(card).toBeVisible();
+  return all;
+}
+
+async function cardCodes(page: Page): Promise<string[]> {
+  return (await cards(page)).evaluateAll((elements) => elements.map((element) => element.getAttribute("data-code") ?? ""));
+}
+
+// Firestore pointed at a closed port, for the failure view (R1.8).
+let firestoreDown: StandaloneProcess | undefined;
+
+test.afterAll(async () => {
+  await firestoreDown?.stop();
+  firestoreDown = undefined;
+});
+
+test.beforeEach(async () => {
+  await clearFirestore();
+});
+
+test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
+  test("shows every public room as a card, in catalogue order, with its facts (R1.1 to R1.6, R1.11, CP2)", async ({
+    page,
+  }) => {
+    await seedCatalog();
+    const response = await page.goto("/");
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: "Kamar kost dekat kampus UPN" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Semua kamar" })).toBeVisible();
+
+    // Available by code, then unconfirmed, then occupied; no draft, no
+    // inactive room (R1.1, R1.4).
+    expect(await cardCodes(page)).toEqual(["E2E-K-A1", "E2E-K-A2", "E2E-K-B1", "E2E-K-A0", "E2E-K-C1"]);
+    await expect(page.locator('[data-code="E2E-K-D1"]')).toHaveCount(0);
+    await expect(page.locator('[data-code="E2E-K-X1"]')).toHaveCount(0);
+
+    const a1 = page.locator('[data-testid="room-card"][data-code="E2E-K-A1"]');
+    await expect(a1).toHaveAttribute("href", "/kamar/E2E-K-A1");
+    await expect(a1.locator("p").first()).toHaveText("E2E-K-A1 Standar · Kamar depan");
+    await expect(a1.getByTestId("card-price")).toHaveText("Rp900.000 per bulan");
+    await expect(a1.getByTestId("card-facts")).toHaveText(`Rumah depan · AC · Diperbarui ${STATUS_DATE}`);
+    await expect(a1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari");
+    await expect(a1.locator('[data-status="available"]')).toHaveText("Tersedia");
+    const photo = a1.getByRole("img", { name: "Foto kamar E2E-K-A1" });
+    // next/image sets the src again after hydration (to replay an early
+    // error), which makes the attribute a full URL; the path is what counts.
+    await expect(photo).toHaveAttribute("src", /^(http:\/\/127\.0\.0\.1:\d+)?\/foto\/E2E-K-A1\/e2e-k-foto-1\/thumb\.webp$/);
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+    expect(Math.round((await photo.boundingBox())?.height ?? 0)).toBe(190);
+
+    const c1 = page.locator('[data-testid="room-card"][data-code="E2E-K-C1"]');
+    await expect(c1.getByTestId("card-facts")).toHaveText(`Rumah depan · Tanpa AC · Diperbarui ${STATUS_DATE}`);
+    await expect(c1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari, Meja belajar, Kursi, dan 2 lainnya");
+    await expect(c1.locator('[data-status="occupied"]')).toHaveText("Terisi");
+    // Occupied rooms stay in the catalogue (R1.6) and a card has no WhatsApp
+    // link (R3.7).
+    await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+
+    // A room without photos gets the stand-in box (R2.7).
+    await expect(page.locator('[data-code="E2E-K-B1"]').getByTestId("photo-placeholder")).toHaveText("Foto belum tersedia");
+
+    await a1.click();
+    await expect(page).toHaveURL(/\/kamar\/E2E-K-A1$/);
+  });
+
+  test("never shows an unconfirmed room as available, also with forced colours (R1.5, CP1, C4)", async ({ page }) => {
+    await seedCatalog();
+    await page.goto("/");
+    await cards(page);
+    const b1 = page.locator('[data-testid="room-card"][data-code="E2E-K-B1"]');
+    await expect(b1).toHaveAttribute("data-status", "unconfirmed");
+    await expect(b1).not.toContainText("Tersedia");
+    await expect(b1).not.toContainText("Diperbarui");
+    await expect(b1.getByTestId("card-facts")).toHaveText(`Rumah depan · AC · ${UNCONFIRMED_NOTE}`);
+    await expect(b1.locator('[data-icon="check"]')).toHaveCount(0);
+    expect(await b1.locator('[data-status="unconfirmed"]').getAttribute("class")).not.toMatch(/available/);
+
+    // Without the page's colours, every status still reads as text.
+    await page.emulateMedia({ forcedColors: "active" });
+    for (const card of await (await cards(page)).all()) {
+      const status = (await card.getAttribute("data-status")) as keyof typeof STATUS_LABELS;
+      await expect(card.locator(`[data-status="${status}"]`)).toHaveText(STATUS_LABELS[status]);
+      await expect(card.locator(`[data-status="${status}"]`)).toBeVisible();
+    }
+  });
+
+  test("writes AC once per card, also for an old document with AC in its facilities (room-management R11.9)", async ({
+    page,
+  }) => {
+    await seedCatalog();
+    await seedRoom("E2E-K-L1", { hasAc: false, status: "available", statusUpdatedAt: STATUS_TIME });
+    await updateRoomDocument("E2E-K-L1", { facilities: ["Kasur", "AC", " ac "], otherFacilities: FieldValue.delete() });
+    await page.goto("/");
+    for (const card of await (await cards(page)).all()) {
+      const text = await card.innerText();
+      expect((text.match(/\bac\b/gi) ?? []).length, await card.getAttribute("data-code") ?? "").toBe(1);
+    }
+    await expect(page.locator('[data-code="E2E-K-L1"]').getByTestId("card-facilities")).toHaveText("Kasur");
+  });
+
+  test("shows one simulation notice only while a simulated room is public (R1.12, R6.1)", async ({ page }) => {
+    await seedCatalog();
+    await page.goto("/");
+    await cards(page);
+    await expect(page.getByTestId("simulated-notice")).toHaveText(NOTICE_TEXT);
+    await expect(page.getByRole("note")).toHaveCount(1);
+    const a2 = page.locator('[data-testid="room-card"][data-code="E2E-K-A2"]');
+    await expect(a2.getByTestId("simulated-label")).toHaveText([
+      "Data simulasi, bukan data Kost Umik Susi.",
+      "Status hunian simulasi.",
+    ]);
+    await expect(page.locator('[data-code="E2E-K-A1"]').getByTestId("simulated-label")).toHaveCount(0);
+
+    // Back to a draft, the simulated room and the notice leave the page.
+    await updateRoomDocument("E2E-K-A2", { verificationStatus: "draft" });
+    await page.reload();
+    await cards(page);
+    await expect(page.locator('[data-code="E2E-K-A2"]')).toHaveCount(0);
+    await expect(page.getByTestId("simulated-notice")).toHaveCount(0);
+  });
+
+  test("says that no room can be shown yet when none is public (R1.7)", async ({ page }) => {
+    await seedRoom("E2E-K-D1", { verificationStatus: "draft" });
+    await page.goto("/");
+    await expect(page.getByTestId("catalog-empty")).toHaveText(EMPTY_TEXT);
+    await expect(page.getByTestId("room-card")).toHaveCount(0);
+    await expect(page.getByTestId("simulated-notice")).toHaveCount(0);
+    await expectFitsPhoneWidth(page);
+  });
+
+  test("shows a failure with a reload link, not the empty text, when Firestore is out of reach (R1.8)", async ({
+    page,
+  }) => {
+    firestoreDown ??= await startStandalone({
+      port: FIRESTORE_DOWN_SERVER.port,
+      publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
+      env: { FIRESTORE_EMULATOR_HOST: FIRESTORE_DOWN_SERVER.firestoreEmulatorHost },
+    });
+    const response = await page.goto(`${serverUrl(FIRESTORE_DOWN_SERVER.port)}/`);
+    expect(response?.status()).toBe(200);
+    const failed = page.getByTestId("catalog-failed");
+    await expect(failed).toBeVisible({ timeout: 30_000 });
+    await expect(failed).toContainText(FAILED_TEXT);
+    await expect(failed.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", "/");
+    await expect(page.getByText(EMPTY_TEXT)).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "Kamar kost dekat kampus UPN" })).toBeVisible();
+    await expectFitsPhoneWidth(page);
+  });
+
+  test("has the rooms in the first HTML after the loading view, without fields outside the public shape (R1.9, R6.2, R7.6)", async ({
+    request,
+  }) => {
+    await seedCatalog();
+    const response = await request.get("/");
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain(LOADING_TEXT);
+    for (const code of ["E2E-K-A0", "E2E-K-A1", "E2E-K-A2", "E2E-K-B1", "E2E-K-C1"]) expect(html).toContain(code);
+    for (const hidden of ["E2E-K-D1", "E2E-K-X1", "createRequestId", "verificationStatus", "dataSource", "statusSource"]) {
+      expect(html).not.toContain(hidden);
+    }
+  });
+
+  test("counts the same rooms per status as the count boxes of /pengelola/kamar (room-management R1.11, K16)", async ({
+    page,
+    context,
+  }) => {
+    await seedCatalog();
+    // One more of each kind that both pages leave out or count.
+    await seedRoom("E2E-K-B2", { status: "unconfirmed" });
+    await seedRoom("E2E-K-D2", { status: "occupied", verificationStatus: "draft" });
+    await seedRoom("E2E-K-X2", { status: "unconfirmed", isActive: false });
+
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar");
+    const boxes = page.getByTestId("room-count");
+    await expect(boxes).toHaveCount(3);
+    const panel: Record<string, number> = {};
+    for (const box of await boxes.all()) {
+      await expect(box).toBeVisible();
+      panel[(await box.getAttribute("data-status")) as string] = Number(await box.locator("dd").innerText());
+    }
+    // Let the streamed page finish before leaving it.
+    await page.waitForLoadState("load");
+    await context.clearCookies();
+
+    await page.goto("/");
+    const catalogue: Record<string, number> = { available: 0, unconfirmed: 0, occupied: 0 };
+    for (const card of await (await cards(page)).all()) catalogue[(await card.getAttribute("data-status")) as string] += 1;
+
+    expect(catalogue).toEqual({ available: 2, unconfirmed: 2, occupied: 2 });
+    expect(panel).toEqual(catalogue);
+  });
+
+  test("fits the phone width with every card shown", async ({ page }) => {
+    await seedCatalog();
+    await page.goto("/");
+    await cards(page);
+    await page.evaluate(() => document.fonts.ready);
+    await expectFitsPhoneWidth(page);
+    await page.screenshot({ path: test.info().outputPath("katalog-360.png"), fullPage: true });
+  });
+});

@@ -90,7 +90,7 @@ Semua layar spec ini, dan layar `admin-auth` serta `room-management`, mengikuti 
   - "Kost Umik Susi" dari `KOST_NAME`, dan "Surabaya" dari konstanta baru `KOST_CITY` di samping `KOST_NAME` di `lib/server/site.ts`;
   - tautan "Tanya" bergaris ke `#tanya-pengelola`, setinggi minimal 44 px. Tautan ini tetap ada saat nomor WhatsApp kosong, karena bagian itu tetap memuat keterangan C7.
 - Judul "Kamar kost dekat kampus UPN" dan satu kalimat pengantar "Lihat foto, harga, fasilitas, dan status setiap kamar, lalu tanyakan langsung ke pengelola." **[turunan C13]**.
-- Lalu `<Suspense fallback={<CatalogLoading/>}>` berisi `CatalogRooms`, lalu bagian lokasi dan kontak.
+- Lalu `<Suspense fallback={<CatalogLoading/>}>` berisi `CatalogRooms`, lalu bagian lokasi dan kontak. `CatalogLoading` menulis "Memuat daftar kamar…" dengan `role="status"` **[turunan C18]**. `CatalogRooms`, `CatalogLoading`, dan teksnya ada di `web/components/catalog/catalog-rooms.tsx`, dan kepala di `catalog-header.tsx`, karena berkas `page.tsx` hanya boleh mengekspor halaman.
 - `CatalogRooms` (server): `await connection()` lalu `listPublicRooms()`:
   - berhasil dan berisi:
     - kotak pemberitahuan berlatar `simulated-bg` bila minimal satu kamar punya `isDataSimulated` atau `isStatusSimulated` benar: "Sebagian kamar di halaman ini memakai data simulasi untuk uji coba, bukan data usaha. Kamar itu diberi label Simulasi." (R1.12) **[turunan C13]**;
@@ -407,6 +407,7 @@ C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 | C15 | Kolom dan tema | Kolom isi paling lebar 480 px di tengah layar, margin samping 20 px; satu tema terang tanpa mode gelap. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
 | C16 | Warna di luar mockup | `control-line` #8C8475 untuk batas komponen (menggantikan #CFC8BB), `placeholder-ink` #5B5446 untuk label dan ikon foto pengganti (menggantikan #6E6658), dan `inactive-bg` #EEEBE5 untuk bagian "Tidak aktif" panel. #8C8475 dan #5B5446 diusulkan pemilik repo, 23 November 2026; #EEEBE5 dipilih di sini. Disetujui pemilik repo, 23 November 2026. |
 | C17 | Baris kartu | Baris fakta "{letak} · {AC atau Tanpa AC} · {keterangan status}"; fasilitas paling banyak empat dipisah koma, lalu ", dan {n} lainnya"; tanpa fasilitas, baris fasilitas tidak tampil. Ditambahkan di task 5, 24 November 2026; menunggu konfirmasi pemilik repo. |
+| C18 | Tampilan memuat dan kosong katalog | "Memuat daftar kamar…" dengan `role="status"`; keterangan kosong dan pesan gagal di kartu sendiri, pesan gagal berlatar `error-bg` dengan tautan bergaris "Muat ulang" setinggi 44 px. Ditambahkan di task 6, 24 November 2026; menunggu konfirmasi pemilik repo. |
 
 ### Perubahan pada `project-foundation`
 

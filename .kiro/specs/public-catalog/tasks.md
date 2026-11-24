@@ -86,7 +86,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Menunggu: task 4a; `room-management` task 2 dan 4; `admin-auth` task 10 dan `room-management` task 16 (urutan lintas spec).
   - _Requirements: R1.2, R1.3, R1.5, R2.5, R2.6, R2.7, R3.7, R7.4, R7.11_
 
-- [ ] **6. Halaman katalog `/`**
+- [x] **6. Halaman katalog `/`**
+  - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 6". Rincian baru C18 (tampilan memuat, kosong, dan gagal). Tautan "Tanya" di kepala sudah menuju `#tanya-pengelola`; bagian itu dibuat di task 8.
   - `web/app/(public)/page.tsx` menggantikan placeholder: judul, Suspense dengan `CatalogRooms` (berisi, kosong, gagal `SERVICE_UNAVAILABLE` dengan tautan muat ulang), dan tempat bagian spec lain sebagai komentar (C1).
   - Bukti: `web/e2e/catalog.spec.ts` di 360 px untuk:
     - urutan kelompok dan kode; semua fakta di kartu; label simulasi; draf dan tidak aktif tidak tampil;

@@ -287,3 +287,58 @@ Berkas:
 - `web/lib/room-format.ts`: `acLabel`.
 - Test: `web/tests/room-card.test.ts` (baru), `web/tests/catalog.test.ts`.
 - Spec: `design.md` C17 dan catatan foto pengganti.
+
+## Task 6 — Halaman katalog `/` (24 November 2026)
+
+Lingkungan sama dengan task 5. Kamar buatan `E2E-K-…`, termasuk satu kamar
+berlabel simulasi, tanpa Rp600 ribu. Log nomor 188 sampai 193.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 6-1 | `npx tsc --noEmit`, `npm run lint` | Tanpa error | `tsc` keluar 0. Lint run pertama menolak `<a href="/">` di pesan gagal (`no-html-link-for-pages`); tautan itu sengaja memuat ulang penuh, jadi diberi `eslint-disable-next-line` dengan alasannya, lalu lint keluar 0 (log 188). | Lulus |
+| 6-2 | `npm run build`, lalu `playwright test e2e/catalog.spec.ts e2e/room-page.spec.ts e2e/fonts.spec.ts e2e/firebase-bundle.spec.ts` | Lulus | Run pertama: 41 lulus, 1 gagal. `src` foto kartu terbaca sebagai URL lengkap, karena `next/image` memasang ulang `src` sesudah hydration (penangkap error awal, lihat design "Foto dengan pengganti"); test diubah memeriksa path-nya. Server juga mencatat satu `unhandledRejection: Cannot pipe to a closed or destroyed stream` saat test K16 berpindah dari panel sebelum halaman selesai dialirkan; test kini menunggu `load` dulu (log 189). | Gagal, diperbaiki |
+| 6-3 | `playwright test e2e/catalog.spec.ts` | Lulus | 9 test lulus, tanpa pesan `unhandledRejection` (log 190). | Lulus |
+| 6-4 | N-6a dan N-6b: `CatalogRooms` tidak memanggil `sortCatalogRooms`, dan kotak simulasi selalu tampil, di `components/catalog/catalog-rooms.tsx`; build dan `e2e/catalog.spec.ts` | Gagal | 2 test gagal: "shows every public room as a card, in catalogue order, …" (urutan menurut kode saja) dan "shows one simulation notice only while a simulated room is public (R1.12, R6.1)" (`toHaveCount(0)`); 7 lulus (log 191). Berkas dikembalikan dari salinan, SHA-256 sama (`641cecbe…`). | Lulus |
+| 6-5 | `npm run test:all` | Lulus | Unit: 59 berkas, 1019 test lulus. Emulator: 37 berkas, 636 test lulus (log 192). | Lulus |
+| 6-6 | `npm run test:e2e` | Lulus | 140 test lulus (log 193). | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 188 sampai 193.
+
+Bukti per kriteria (`web/e2e/catalog.spec.ts`, 360 px):
+
+- R1.1, R1.4, CP2: kartu urut tersedia (kode), belum terkonfirmasi, terisi
+  (kode); kamar `E2E-K-A0` terisi sengaja paling awal menurut kode supaya
+  urutan menurut kode saja gagal. Draf dan tidak aktif tidak tampil.
+- R1.2, R1.3, R1.6, R1.11, R2.7, R7.4: fakta kartu, tautan ke
+  `/kamar/{kode}`, kamar terisi tetap tampil, foto `thumb.webp` setinggi
+  190 px, dan kotak "Foto belum tersedia".
+- R1.5, CP1, C4: kartu belum terkonfirmasi tanpa "Tersedia", tanpa tanggal,
+  dan tanpa centang; dengan `forcedColors: "active"` setiap status tetap
+  terbaca sebagai teks.
+- `room-management` R11.9: "AC" tepat sekali per kartu, termasuk dokumen lama
+  yang menulis "AC" di `facilities`.
+- R1.12, R6.1: satu kotak simulasi saat kamar simulasi tampil, hilang setelah
+  kamar itu menjadi draf; label per kartu.
+- R1.7: keterangan kosong. R1.8: server dengan Firestore di port tertutup
+  menampilkan pesan gagal dan "Muat ulang", tanpa keterangan kosong.
+- R1.9, R6.2, R7.6: HTML awal memuat "Memuat daftar kamar…" dan kode setiap
+  kamar publik, tanpa draf, kamar tidak aktif, `createRequestId`,
+  `verificationStatus`, `dataSource`, atau `statusSource`.
+- `room-management` R1.11, K16: angka ketiga kotak jumlah di
+  `/pengelola/kamar` sama dengan jumlah kartu per status di `/`, untuk data
+  yang memuat draf dan kamar tidak aktif.
+- R3.7: tidak ada tautan `wa.me` di katalog (tautan umum menyusul di task 8).
+- R1.10, C1: tempat "Paling banyak ditanyakan" dan widget chat berupa
+  komentar di `page.tsx`.
+
+Tiga baris harapan di `catalog.spec.ts` (urutan, kode di HTML, jumlah K16)
+diubah dengan `sed` satu baris per tempat saat kamar `E2E-K-A0` ditambahkan;
+`git diff` diperiksa sebelum commit.
+
+Berkas:
+
+- `web/app/(public)/page.tsx`: katalog menggantikan placeholder.
+- `web/components/catalog/catalog-header.tsx` dan `catalog-rooms.tsx` (baru).
+- `web/lib/server/site.ts`: `KOST_CITY`.
+- Test: `web/e2e/catalog.spec.ts` (baru).
+- Spec: `design.md` C18 dan letak komponen.

@@ -12,6 +12,10 @@ import { getConfig } from "./config";
 
 export const KOST_NAME = "Kost Umik Susi";
 
+// [turunan C14] The city under the name in the catalogue header. A constant,
+// not configuration: the city is not the address (KOST_ADDRESS).
+export const KOST_CITY = "Surabaya";
+
 export type SiteInfo = {
   name: string;
   address: string;
