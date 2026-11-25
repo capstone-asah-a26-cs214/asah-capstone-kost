@@ -1,0 +1,41 @@
+# Catatan uji — chatbot-question-dataset
+
+Berkas ini memuat hasil pemeriksaan yang dijalankan sungguhan saat task spec
+`chatbot-question-dataset` dikerjakan. Setiap catatan menyebut tanggal,
+perintah, hasil yang diharapkan, dan hasil aktual dari log run. Kriteria "Rn.m"
+merujuk `.kiro/specs/chatbot-question-dataset/requirements.md`; "Qn", "CPn",
+dan "N1"–"N6" merujuk `design.md` spec yang sama.
+
+Lingkungan untuk semua catatan di bawah, kecuali disebut lain: PC pengembang,
+Windows 11, Python 3.12.10 di `ml/.venv` (`pytest 9.2.0`), Node.js 24.16.0,
+npm 11.13.0. Seluruh pipeline dan uji berjalan 100% luring (*offline*) tanpa
+menyentuh proyek Google Cloud, Firebase, Firestore, Cloud Storage, atau Gemini.
+Output lengkap setiap run disimpan ke berkas log bernomor di scratchpad
+(`F:\kost-scratch\`, `CLAUDE.md` bagian 2). Percobaan negatif selalu menyalin
+berkas asli ke `F:\kost-scratch\`, memulihkannya dari salinan itu, dan
+memverifikasi SHA-256 identik.
+
+**Pelaporan jujur (Jawaban 5; `CLAUDE.md` bagian 12):** pertanyaan buatan tim
+di `data/simulated/chatbot-questions/questions.csv` disusun dengan bantuan
+asisten AI lalu ditinjau pemilik repo, **bukan** dikumpulkan dari calon
+penghuni. Selama task 8 (tinjauan pemilik repo dan pembagian ulang) belum
+selesai 100% `reviewed`, indikator "label yang diperiksa" di
+`docs/project-plan.md` baris 49 dilaporkan sebagai *sebagian (menunggu
+peninjauan pemilik repo)*, dan hasil pembagian dari task 6 ditandai **belum
+final** (`preliminary_unreviewed`, `ready_for_spec_10: false`).
+
+## Task 1 — Catatan uji dan pembaruan kontrak API 4.3 (25 November 2026)
+
+Berkas catatan uji ini dibuat. `docs/api-contract.md` bagian 4.3
+(`POST /classify`) diperbarui dengan tabel tujuh kategori intent yang disetujui
+pemilik repo (`price`, `facilities`, `availability`, `location_and_contact`,
+`ambiguous_or_general`, `house_rules`, `out_of_scope`) serta catatan bahwa
+`unknown` hanya keluaran runtime saat keyakinan rendah; satu baris catatan v0.5
+ditambahkan ke bagian 6 "Riwayat perubahan" tanpa mengubah endpoint, field,
+atau kode error (Jawaban 1, Jawaban 6; `CLAUDE.md` bagian 5).
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 1-1 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 378) | Lulus | 130 passed (1 warning depresiasi `httpx` bawaan Starlette), termasuk `test_boundaries.py`. | Lulus |
+| 1-2 | `npm test` di `web/` (log 379) | Lulus | 64 berkas, 1100 test lulus, termasuk `repo-secrets.test.ts` dan `evidence-map.test.ts`. | Lulus |
+| 1-3 | Pemeriksaan manual daftar 7 kategori di `docs/api-contract.md` bagian 4.3 | Persis sama dengan Jawaban 1 | Memuat tepat `price`, `facilities`, `availability`, `location_and_contact`, `ambiguous_or_general`, `house_rules`, `out_of_scope` dan catatan `unknown` hanya keluaran runtime. | Lulus |

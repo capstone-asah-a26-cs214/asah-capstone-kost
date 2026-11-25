@@ -359,7 +359,19 @@ Kontrak ini berlaku untuk model yang dilatih sendiri maupun Gemini:
 - Pemanggil hanya memakai `intent` dan `is_confident`. Ambang keyakinan adalah urusan dalam layanan.
 - `confidence` dan `alternatives` boleh kosong, sehingga pengklasifikasi yang tidak menghasilkan probabilitas tetap memenuhi kontrak.
 - `classifier.kind` hanya untuk pencatatan dan laporan evaluasi. Pemanggil tidak boleh bercabang berdasarkan nilainya.
-- Daftar kategori berasal dari spec `chatbot-question-dataset` dan ditambahkan ke berkas ini setelah disepakati.
+- Daftar tujuh kategori intent yang disetujui pemilik repo (spec `chatbot-question-dataset`, 25 November 2026):
+
+| `intent` | Cakupan topik |
+| --- | --- |
+| `price` | Harga sewa kamar bulanan, kisaran harga, perbandingan harga antar-kamar atau tipe. |
+| `facilities` | Fasilitas kamar yang tercatat di katalog (AC, kasur, lemari, meja, kamar mandi, Wi-Fi, dll.). |
+| `availability` | Ketersediaan kamar saat ini (tersedia, terisi, jumlah kamar kosong, waktu pembaruan status). |
+| `location_and_contact` | Alamat kost, pembagian rumah depan/belakang, peta/tautan lokasi, dan cara menghubungi pengelola via WhatsApp. |
+| `ambiguous_or_general` | Pertanyaan terlalu umum atau samar yang perlu klarifikasi sebelum dijawab. |
+| `house_rules` | Aturan dan info umum kost (jam malam, tamu, parkir, listrik/air, deposit, khusus putra/putri, keamanan, dll.). |
+| `out_of_scope` | Permintaan di luar cakupan aplikasi (booking, pembayaran/DP/transfer, negosiasi, keluhan, data pribadi, atau topik luar kost). |
+
+- Nilai `unknown` **bukan** label kelas di dalam dataset; `unknown` hanya dikembalikan saat runtime ketika keyakinan pengklasifikasi di bawah ambang batas (`is_confident: false`). Bisa atau tidaknya pertanyaan dijawab ditentukan `POST /chat` saat berjalan dari fakta yang tersedia.
 
 ### 4.4 `POST /chat`
 
@@ -436,3 +448,4 @@ Tetap tidak ada:
 | 0.5, catatan | 21 November 2026 | Task 42: `Content-Type` body `POST /api/whatsapp-clicks` dari `navigator.sendBeacon` (`text/plain;charset=UTF-8`) dicatat dan diterima route, sebagai pengecualian di 1.2; batas body 1 KiB (2.4). Keduanya **[turunan]** (T46), diterima pemilik repo pada 21 November 2026. Tidak ada endpoint, field, atau kode error yang berubah. |
 | 0.5, catatan | 21 November 2026 | Task 44: `POST /api/chat` menghitung karakter dalam code point Unicode dan membatasi body 64 KiB dengan 413 `PAYLOAD_TOO_LARGE`, kode yang sudah ada di 1.3 (2.2). Baris 422 di 2.2 diperjelas sesuai requirement 13.3. Keduanya rincian T48, diterima pemilik repo, 22 November 2026. Tidak ada endpoint atau field yang berubah. |
 | 0.5, catatan | 22 November 2026 | T53 (pemilik repo): baris 503 di 3.1 diperjelas. 503 setelah foto disimpan, saat hasil penulisan entri tidak pasti, berarti foto mungkin sudah tersimpan, dan `message` meminta pengelola memuat ulang daftar foto sebelum mengunggah ulang. Kode error tetap `SERVICE_UNAVAILABLE`; tidak ada endpoint, field, atau kode yang berubah. Diterima pemilik repo, 22 November 2026. |
+| 0.5, catatan | 25 November 2026 | Spec `chatbot-question-dataset` task 1 (Jawaban 1 dan 6 pemilik repo): daftar tujuh kategori intent (`price`, `facilities`, `availability`, `location_and_contact`, `ambiguous_or_general`, `house_rules`, `out_of_scope`) dan catatan bahwa `unknown` hanya keluaran runtime ditambahkan di bagian 4.3 sebelum kode yang memakainya ditulis. Tidak ada endpoint, field, atau kode error yang berubah. |

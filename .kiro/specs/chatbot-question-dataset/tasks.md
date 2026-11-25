@@ -26,7 +26,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya. Baris `Menunggu:`
 
 ## Tasks
 
-- [ ] **1. Catatan uji dan pembaruan kontrak API 4.3**
+- [x] **1. Catatan uji dan pembaruan kontrak API 4.3**
   - Buat `docs/testing/chatbot-question-dataset.md` sebagai catatan uji spec ini.
   - Perbarui `docs/api-contract.md` bagian 4.3 (`POST /classify`) dengan tabel tujuh kategori intent yang disetujui (`price`, `facilities`, `availability`, `location_and_contact`, `ambiguous_or_general`, `house_rules`, `out_of_scope`) serta catatan bahwa `unknown` hanya keluaran runtime saat keyakinan rendah; tambahkan satu baris di bagian 6 "Riwayat perubahan" (catatan v0.5, tanpa mengubah endpoint, field, atau kode error). Dilakukan lebih dulu sebelum kode yang memakainya ditulis (`CLAUDE.md` bagian 5; Jawaban 6).
   - Bukti: `pytest` di `ml/` dan `npm test` di `web/` lulus dengan log tersimpan di `F:\kost-scratch\`; pemeriksaan manual bahwa daftar 7 kategori di kontrak 4.3 persis sama dengan Jawaban 1.
