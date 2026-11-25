@@ -159,13 +159,13 @@ Bagian **Status** diletakkan paling atas di halaman kamar agar cepat diubah dari
    - **Tersedia**
    - **Terisi**
    - **Belum terkonfirmasi**
-4. Ketuk tombol **Kirim status baru**.
+4. Ketuk tombol **Simpan status**.
 5. Jika berhasil, muncul pesan `"Status tersimpan: ..."` bersama status barunya, dan tanggal pembaruan langsung berubah ke waktu sekarang (WIB).
 
 ### Kenapa status perlu diperbarui rutin?
 
 - Calon penghuni melihat tanggal terakhir status diperbarui di katalog. Jika tanggalnya masih baru, calon penghuni lebih percaya bahwa kamar memang benar masih kosong dan tidak ragu menghubungi Anda.
-- Meskipun status kamar tidak berubah (misalnya minggu ini masih tetap **Tersedia** atau masih tetap **Terisi**), Anda tetap bisa memilih status yang sama lalu mengetuk **Kirim status baru**.
+- Meskipun status kamar tidak berubah (misalnya minggu ini masih tetap **Tersedia** atau masih tetap **Terisi**), Anda tetap bisa memilih status yang sama lalu mengetuk **Simpan status**.
 - Seperti keterangan di layar: `"Menyimpan status yang sama tetap memperbarui waktunya, sebagai tanda status sudah dipastikan ulang."`
 
 ---
