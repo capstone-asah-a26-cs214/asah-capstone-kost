@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 24 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
+Diperbarui 25 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
 bagian yang berubah (`CLAUDE.md` bagian 2). Riwayat per sesi dan lingkungan
 kerja ada di `docs/testing/project-foundation.md`.
 
@@ -18,8 +18,7 @@ Selesai: spec 1 sampai 6 (`project-foundation` sampai `popular-rooms`;
 
 - `web` (Node.js >= 24.12.0; image 24.16.0): Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, Tailwind CSS 4.3.5,
   Zod 4.6.7, `firebase-admin` 14.5.1, `firebase` 13.4.0 (hanya halaman masuk),
-  `sharp` 0.35.5, `qrcode-generator` 2.0.4; huruf lewat `next/font`. Uji: Vitest (`npm run test:all`, wajib lulus sebelum
-  centang) dan Playwright (`npm run test:e2e`).
+  `sharp` 0.35.5, `qrcode-generator` 2.0.4; huruf lewat `next/font`. Uji: Vitest (`npm run test:all`) dan Playwright (`npm run test:e2e`), keduanya wajib lulus sebelum centang untuk task `web`.
 - `ml`: Python 3.12.10 di venv `ml/.venv` (tidak dilacak); fastapi 0.165.0,
   uvicorn 0.54.0, pydantic 2.14.4; pytest 9.2.0 dan httpx 0.28.1; semua
   dipin `==`. Image `python:3.12.16-slim-trixie`. Perintah di `README.md`.
@@ -30,25 +29,23 @@ Selesai: spec 1 sampai 6 (`project-foundation` sampai `popular-rooms`;
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Semua 62 task selesai. Dari 279 kriteria: 237 lulus, 11 lulus sebagian, 12 belum diuji ([nyata], menunggu spec 11 dan 12), 19 dikerjakan spec lain ([layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18–22 November 2026 (`docs/keputusan.md`, `design.md` "Design Decisions"). T1–T66 diterima. Kontrak v0.5: ya. |
+| `project-foundation` | Semua 62 task selesai. Dari 279 kriteria: 237 lulus, 11 lulus sebagian, 12 belum diuji ([nyata], menunggu spec 11 dan 12), 19 dikerjakan spec lain ([layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17 November 2026, dengan perubahan 18–22 November 2026 (`docs/keputusan.md`, `design.md` "Design Decisions"). T1–T67 diterima. Kontrak v0.5: ya. |
 | `admin-auth` | 10 dari 10 task selesai (23 November 2026). Lulus kecuali R2.7, R2.9, R3.4, R6.3 (sebagian) dan R3.8, R5.4 ([nyata]). Rincian di `docs/testing/admin-auth.md`. | Semua fase: ya, 22 November 2026; A10, A11, K11, dan perubahan A2 diterima |
 | `room-management` | 17 dari 17 task selesai (24 November 2026; task 17: R1.2, R1.3, R1.11 diubah, R3.8 dan R7.11 baru). Bukti di `docs/testing/room-management.md`, bagian "Task 15"; R3.4, R3.5, R6.2, R8.6 lulus sebagian; R11.7 [nyata]. | Requirements, design, tasks: ya, 22 November 2026. K12–K15 dan rincian task 17: ya |
 | `public-catalog` | 15 dari 15 task selesai (23–24 November 2026). Lulus kecuali R3.5 (sebagian: tanpa JavaScript, batas yang diterima) dan R3.8, R4.8, R5.7 ([nyata]). C17–C22 diterima. Rincian di `docs/testing/public-catalog.md`. | Requirements, design, tasks: ya, 22 November 2026; arahan tampilan dan C11–C16: ya, 23 November 2026 |
 | `room-dashboard` | 7 dari 7 task selesai (24 November 2026). Semua 31 kriteria lulus; tidak ada [nyata]. Judul lama diganti di lima e2e dengan percobaan negatif N1–N3 dan N2b. `new Date()` terbukti sesuai design. Rincian di `docs/testing/room-dashboard.md`. | Requirements, design, tasks: ya, 24 November 2026; D1–D5 diterima |
-| `popular-rooms` | 7 dari 7 task selesai (24 November 2026). Semua 32 kriteria lulus, dengan data emulator saja (R3.3). "Okt" terbukti sesuai design. Indikator "Kamar paling diminati" tidak diklaim. Rincian di `docs/testing/popular-rooms.md`. | Requirements, design, tasks: ya, 24 November 2026; P1–P6 diterima |
+| `popular-rooms` | 7 dari 7 task selesai (24 November 2026); perbaikan pemecahan tanggal 360 px dengan `U+00A0` selesai (25 November 2026). Semua 32 kriteria lulus, dengan data emulator saja (R3.3). Indikator "Kamar paling diminati" tidak diklaim. Rincian di `docs/testing/popular-rooms.md`. | Requirements, design, tasks: ya, 24 November 2026; P1–P6 diterima |
 | Enam spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Tinjauan pemilik repo atas spec 5 dan 6 dan lima tangkapan layar baru di
-   `F:\tangkapan-tampilan\` (`dashboard-*`, `katalog-ditanyakan*`), lalu
-   spec berikutnya. Tanpa paket baru.
+1. Tinjauan pemilik repo atas perbaikan pemecahan tanggal di 360 px (`F:\tangkapan-tampilan\katalog-ditanyakan.png` diperbarui) dan perapian dokumen, lalu spec berikutnya. Tanpa paket baru.
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1
    (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan
    (`CLAUDE.md` bagian 12).
-3. Uji terakhir (24 November 2026, Node.js 24.16.0, `popular-rooms` task 7):
-   `test:all` (unit 1099, emulator 640), `test:e2e` 211; pytest 130 (task 62).
-   Build Cloud Build dengan `next/font` belum diuji (`gcp-deployment`).
+3. Uji terakhir (25 November 2026, Node.js 24.16.0): `test:all` (unit 1100,
+   emulator 640), `test:e2e` 213; `pytest` 130 (task 62). Build Cloud Build
+   dengan `next/font` belum diuji (`gcp-deployment`).
 
 ## Keputusan terbuka
 
@@ -56,9 +53,8 @@ Rincian di `docs/keputusan.md`.
 
 - Terbuka: objek clustering; sumber dataset harga (hanya bila
   `price-prediction` dibuka).
-- Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi task 4
-  dan 5; tanggal periode "26 Okt" terpecah dua baris di 360 px
-  (`docs/testing/popular-rooms.md`, "Tangkapan layar").
+- Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi
+  `project-foundation` task 5 (dan akibat "Docker lokal tidak dipasang").
 - Batas yang diterima: tanpa JavaScript, halaman publik hanya menampilkan
   status memuat; metadata pratinjau tetap di HTML awal.
 - Menunggu UMKM: daftar fasilitas baku (lewat Bondan), teks kedua template
