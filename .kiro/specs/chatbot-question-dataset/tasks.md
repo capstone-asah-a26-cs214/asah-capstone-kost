@@ -32,7 +32,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya. Baris `Menunggu:`
   - Bukti: `pytest` di `ml/` dan `npm test` di `web/` lulus dengan log tersimpan di `F:\kost-scratch\`; pemeriksaan manual bahwa daftar 7 kategori di kontrak 4.3 persis sama dengan Jawaban 1.
   - _Requirements: R1.1, R1.5, R7.4, R7.5_
 
-- [ ] **2. Kerangka paket `chatbot_dataset`, skema, dan modul validasi**
+- [x] **2. Kerangka paket `chatbot_dataset`, skema, dan modul validasi**
   - Buat paket `ml/pipelines/chatbot_dataset/` (100% pustaka standar Python 3.12, tanpa paket baru):
     - `__init__.py`
     - `schema.py`: konstanta `INTENTS`, `INTENT_ANSWERABLE`, `CSV_COLUMNS`, dataclass `QuestionRow`, `normalize_text(text)` (Q7), dan aturan urutan prioritas Q1.

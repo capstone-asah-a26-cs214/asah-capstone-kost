@@ -39,3 +39,15 @@ atau kode error (Jawaban 1, Jawaban 6; `CLAUDE.md` bagian 5).
 | 1-1 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 378) | Lulus | 130 passed (1 warning depresiasi `httpx` bawaan Starlette), termasuk `test_boundaries.py`. | Lulus |
 | 1-2 | `npm test` di `web/` (log 379) | Lulus | 64 berkas, 1100 test lulus, termasuk `repo-secrets.test.ts` dan `evidence-map.test.ts`. | Lulus |
 | 1-3 | Pemeriksaan manual daftar 7 kategori di `docs/api-contract.md` bagian 4.3 | Persis sama dengan Jawaban 1 | Memuat tepat `price`, `facilities`, `availability`, `location_and_contact`, `ambiguous_or_general`, `house_rules`, `out_of_scope` dan catatan `unknown` hanya keluaran runtime. | Lulus |
+
+## Task 2 — Kerangka paket `chatbot_dataset`, skema, dan modul validasi (25 November 2026)
+
+Dibuat `ml/pipelines/__init__.py` dan paket `ml/pipelines/chatbot_dataset/`
+(`__init__.py`, `schema.py`, `validate.py`, `__main__.py`) dengan 100% pustaka
+standar Python 3.12 (tanpa paket baru) serta suite awal
+`ml/tests/test_chatbot_dataset.py` (7 test).
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 2-1 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 380) | Lulus | 137 passed (7 test baru di `test_chatbot_dataset.py` + 130 test lama termasuk `test_boundaries.py` dan `test_gcloudignore.py`). | Lulus |
+| 2-2 | `npm test` di `web/` (log 381) | Lulus | 64 berkas, 1100 test lulus. | Lulus |
