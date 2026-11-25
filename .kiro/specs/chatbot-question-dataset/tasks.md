@@ -93,7 +93,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya. Baris `Menunggu:`
   - Menunggu: task 2, 3, 4.
   - _Requirements: R4.1, R4.2, R4.3, R4.4, R4.5, R4.6, R7.2, R7.3; Q2, Q6, Q9, Q10_
 
-- [ ] **7. Kamus data (`data/data-dictionary.md`)**
+- [x] **7. Kamus data (`data/data-dictionary.md`)**
   - Tambahkan bagian `## Dataset pertanyaan chatbot` di `data/data-dictionary.md` sesuai R7.1, Jawaban 1–5, dan tambahan Q1:
     - pengungkapan eksplisit bahwa pertanyaan buatan tim disusun dengan bantuan asisten AI lalu ditinjau pemilik repo, **bukan** dikumpulkan dari calon penghuni (Jawaban 5);
     - lokasi kedua folder sumber (`data/simulated/chatbot-questions/` dan `data/clean/chatbot-questions/`), lisensi/izin, dan tanggal dibuat;

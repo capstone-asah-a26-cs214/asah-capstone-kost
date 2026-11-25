@@ -119,3 +119,29 @@ selesai.
 | 6-3 | Percobaan negatif **N6**: tukar seluruh grup `PG_PRICE_01` <-> `PG_PRICE_04` antara `train.csv` dan `test.csv` tanpa mengubah `questions.csv` (log 399) | Test CP3/Q10 gagal sementara CP1 tetap lulus | Tepat: zero-leakage test lulus, tetapi `test_repo_split_files_match_fresh_seed_42_run_byte_for_byte` gagal. Kedua berkas dipulihkan dari salinan `F:\kost-scratch\`; SHA-256 `train.csv` (`01E7D419…`) dan `test.csv` (`73EF5E66…`) identik. | Lulus |
 | 6-4 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 400) | Lulus | 150 passed (4 test baru mencakup CP1–CP3, CP5, penukaran grup kecil, gabungan `simulated`+`clean`, R4.6, finalitas split, dan Q10 byte-per-byte), termasuk `test_boundaries.py`. | Lulus |
 | 6-5 | `npm test` di `web/` (log 401) | Lulus | 64 berkas, 1100 test lulus. | Lulus |
+
+## Task 7 — Kamus data (`data/data-dictionary.md`) (25 November 2026)
+
+Ditambahkan bagian `## Dataset pertanyaan chatbot` di `data/data-dictionary.md`
+yang memuat seluruh butir R7.1, Jawaban 1–5, contoh pertanyaan campuran Q1
+(*"Kamar AC yang kosong harganya berapa?"* -> `price`), catatan bahwa nilai
+`answerable` dapat berubah bila UMKM menambah data, keterbatasan ukuran sampel
+uji kecil (R3.5), angka dan status peninjauan apa adanya (`reviewed = 0`,
+`pending = 210`), serta penanda tegas bahwa hasil pembagian dari task 6 **belum
+final** (`preliminary_unreviewed`, `ready_for_spec_10: false`) sampai task 8
+selesai. Tidak menyebut nama literal platform properti yang dikecualikan.
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 7-1 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 402) | Lulus | 150 passed, termasuk `test_boundaries.py` pada `data/data-dictionary.md`. | Lulus |
+| 7-2 | `npm test` di `web/` (log 403) | Lulus | 64 berkas, 1100 test lulus, termasuk `repo-secrets.test.ts`. | Lulus |
+| 7-3 | Pemeriksaan manual kelengkapan seluruh butir R7.1 dan aturan finalitas | Lengkap | Seluruh butir R7.1, contoh Q1, pengungkapan pembuatan berbantuan AI, dan status belum final tercantum. | Lulus |
+
+## Status berhenti sebelum Task 8 (25 November 2026)
+
+Task 1 sampai 7 selesai. Eksekusi berhenti sebelum **Task 8 (`[Pemilik repo]`)**
+karena tinjauan label pada `data/simulated/chatbot-questions/review/*.md`
+dikerjakan langsung oleh pemilik repo. Indikator "label yang diperiksa" di
+`docs/project-plan.md` baris 49 tetap dilaporkan *sebagian (menunggu peninjauan
+pemilik repo)* hingga Task 8 selesai 100% `reviewed` dan pembagian ulang
+menghasilkan `split_status: "final_reviewed"`.
