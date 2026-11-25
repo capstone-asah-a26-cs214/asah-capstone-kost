@@ -7,11 +7,17 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from pipelines.chatbot_dataset.review import (
+    DEFAULT_REVIEW_DIR,
+    apply_review_files,
+    export_review_files,
+)
 from pipelines.chatbot_dataset.schema import INTENTS
 from pipelines.chatbot_dataset.validate import (
     DEFAULT_CLEAN_PATH,
     DEFAULT_SIMULATED_PATH,
     load_sources,
+    read_csv_source,
     validate_dataset,
 )
 
@@ -45,6 +51,45 @@ def build_parser() -> argparse.ArgumentParser:
         help="Abaikan berkas clean meskipun ada.",
     )
 
+    export_cmd = subparsers.add_parser(
+        "review-export",
+        help="Mengekspor 7 berkas tinjauan Markdown per kategori untuk pemilik repo.",
+    )
+    export_cmd.add_argument(
+        "--simulated",
+        type=Path,
+        default=DEFAULT_SIMULATED_PATH,
+        help="Path berkas CSV pertanyaan buatan tim.",
+    )
+    export_cmd.add_argument(
+        "--review-dir",
+        type=Path,
+        default=DEFAULT_REVIEW_DIR,
+        help="Direktori tujuan berkas tinjauan Markdown.",
+    )
+
+    apply_cmd = subparsers.add_parser(
+        "review-apply",
+        help="Menerapkan hasil tinjauan pemilik repo ke questions.csv dengan verifikasi group_hash.",
+    )
+    apply_cmd.add_argument(
+        "--simulated",
+        type=Path,
+        default=DEFAULT_SIMULATED_PATH,
+        help="Path berkas CSV pertanyaan buatan tim.",
+    )
+    apply_cmd.add_argument(
+        "--review-dir",
+        type=Path,
+        default=DEFAULT_REVIEW_DIR,
+        help="Direktori berkas tinjauan Markdown.",
+    )
+    apply_cmd.add_argument(
+        "--reviewer",
+        required=True,
+        help="Nama panggilan atau inisial pemilik repo (tanpa email atau 6+ digit).",
+    )
+
     return parser
 
 
@@ -71,11 +116,75 @@ def _run_validate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_review_export(args: argparse.Namespace) -> int:
+    rows, pre_issues = read_csv_source(args.simulated, expected_source_type="team_authored")
+    issues = validate_dataset(rows, pre_issues=pre_issues, check_thresholds=False)
+    if issues:
+        print(
+            f"Ekspor tinjauan dibatalkan: ditemukan {len(issues)} pelanggaran validasi.",
+            file=sys.stderr,
+        )
+        for issue in issues:
+            print(f"- {issue.format_line()}", file=sys.stderr)
+        return 1
+
+    written = export_review_files(rows, review_dir=args.review_dir)
+    group_count = len({row.paraphrase_group for row in rows})
+    print(
+        f"Ekspor tinjauan selesai: {len(written)} berkas kategori di {args.review_dir} "
+        f"({group_count} grup parafrasa, {len(rows)} baris)."
+    )
+    return 0
+
+
+def _run_review_apply(args: argparse.Namespace) -> int:
+    result = apply_review_files(
+        sim_path=args.simulated,
+        review_dir=args.review_dir,
+        reviewer=args.reviewer,
+    )
+    if not result.ok:
+        print("Penerapan tinjauan ditolak; questions.csv tidak diubah.", file=sys.stderr)
+        for err in result.errors:
+            print(f"- {err}", file=sys.stderr)
+        for group_id, suggested in result.conflicts:
+            print(
+                f"- Konflik pada {group_id}: dicentang [x] sekaligus mengisi "
+                f"'Label seharusnya: {suggested}'.",
+                file=sys.stderr,
+            )
+        for group_id, expected_hash, actual_hash in result.hash_mismatches:
+            print(
+                f"- Hash tidak cocok pada {group_id}: di questions.csv={expected_hash}, "
+                f"di berkas tinjauan={actual_hash or '<kosong>'}. Jalankan review-export ulang.",
+                file=sys.stderr,
+            )
+        return 1
+
+    print(
+        f"Penerapan tinjauan selesai: {len(result.reviewed_groups)} grup ({result.reviewed_rows} baris) reviewed, "
+        f"{len(result.pending_groups)} grup ({result.pending_rows} baris) pending, "
+        f"{len(result.needs_revision)} grup perlu diperbaiki."
+    )
+    for group_id, suggested, note in result.needs_revision:
+        details: list[str] = []
+        if suggested:
+            details.append(f"Label seharusnya: {suggested}")
+        if note:
+            details.append(f"Catatan: {note}")
+        print(f"- Perlu diperbaiki ({group_id}): {'; '.join(details)}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "validate":
         return _run_validate(args)
+    if args.command == "review-export":
+        return _run_review_export(args)
+    if args.command == "review-apply":
+        return _run_review_apply(args)
     parser.error(f"Subperintah tidak dikenal: {args.command}")
     return 2
 

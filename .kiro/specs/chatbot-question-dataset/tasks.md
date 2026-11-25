@@ -64,7 +64,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya. Baris `Menunggu:`
   - Menunggu: task 1, 2, 3.
   - _Requirements: R1.1–R1.5, R2.1–R2.7, R3.1–R3.4, R5.2, R6.1, R6.3, R6.4, R7.4_
 
-- [ ] **5. Modul tinjauan pemilik repo dan ekspor berkas tinjauan per kategori**
+- [x] **5. Modul tinjauan pemilik repo dan ekspor berkas tinjauan per kategori**
   - Buat `ml/pipelines/chatbot_dataset/review.py` dan tambahkan subperintah `review-export` serta `review-apply --reviewer <inisial>` di `__main__.py` (Q3, Q4):
     - `compute_group_hash(rows)`: 12 hex pertama SHA-256 kanonis atas isi grup.
     - `export_review_files`: menghasilkan 7 berkas Markdown per kategori di `data/simulated/chatbot-questions/review/<intent>.md`, tiap grup memuat `group_hash`, daftar baris, `- [ ] Sudah ditinjau pemilik repo`, `- Label seharusnya:`, dan `- Catatan:`. Mempertahankan centang/catatan lama hanya bila `group_hash` tidak berubah.

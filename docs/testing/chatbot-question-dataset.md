@@ -83,3 +83,20 @@ seluruh grup 2–4 variasi), 100% `source_type = team_authored`, 100%
 | 4-4 | Percobaan negatif **N4**: ubah `source_type` baris `Q004` menjadi `real_anonymized` (log 388) | Test CP6 gagal | Gagal tepat pada `source_type_folder_mismatch` (`wajib 'team_authored'`). Berkas dipulihkan dari `F:\kost-scratch\questions-task4.csv.bak`; SHA-256 `4EBCA4E3…` identik. | Lulus |
 | 4-5 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 389) | Lulus | 143 passed (3 test baru untuk `questions.csv` repo nyata dan sinkronisasi kontrak API 4.3), termasuk `test_boundaries.py` dan `test_gitattributes.py`. | Lulus |
 | 4-6 | `npm test` di `web/` (log 390) | Lulus | 64 berkas, 1100 test lulus. | Lulus |
+
+## Task 5 — Modul tinjauan pemilik repo dan ekspor 7 berkas tinjauan (25 November 2026)
+
+Dibuat `ml/pipelines/chatbot_dataset/review.py` (`compute_group_hash`,
+`export_review_files`, `apply_review_files`) serta subperintah CLI
+`review-export` dan `review-apply --reviewer <inisial>` di `__main__.py`.
+Tujuh berkas `data/simulated/chatbot-questions/review/<intent>.md` diekspor
+dengan seluruh kotak centang `[ ]` (tidak dicentang asisten; Jawaban 5).
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 5-1 | `.\.venv\Scripts\python.exe -m pipelines.chatbot_dataset review-export` di `ml/` (log 391) | 7 berkas `<intent>.md` terbentuk | Lulus: 7 berkas kategori di `data/simulated/chatbot-questions/review/` (70 grup parafrasa, 210 baris, seluruhnya `[ ]`). | Lulus |
+| 5-2 | Percobaan negatif **N5(a)**: centang `[x]` pada `PG_PRICE_01` di `review/price.md` lalu ubah satu kata di `Q001`, panggil `review-apply --reviewer "UjiN5"` (log 392) | Keluar kode `1` (hash tidak cocok), `questions.csv` tidak diubah | Keluar kode `1`: `Hash tidak cocok pada PG_PRICE_01: di questions.csv=d265432d91e5, di berkas tinjauan=802677671c53`. Hash `questions.csv` tidak berubah. | Lulus |
+| 5-3 | Percobaan negatif **N5(b)**: centang `[x]` sekaligus isi `Label seharusnya: facilities` pada `PG_PRICE_01`, panggil `review-apply --reviewer "UjiN5"` (log 393) | Keluar kode `1` (konflik), `questions.csv` tidak diubah | Keluar kode `1`: `Konflik pada PG_PRICE_01: dicentang [x] sekaligus mengisi 'Label seharusnya: facilities'`. Hash `questions.csv` tidak berubah. Kedua berkas dipulihkan dari salinan di `F:\kost-scratch\`; SHA-256 `questions.csv` (`4EBCA4E3…`) dan `review/price.md` (`5361D723…`) identik. | Lulus |
+| 5-4 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 394) | Lulus | 1 gagal dari 146 di test unit `test_review_apply_rejects_conflict_and_hash_mismatch_without_modifying_csv`: subkasus (b) memakai ulang direktori tinjauan subkasus (a), sehingga `export_review_files` mempertahankan konflik lama yang `group_hash`-nya belum berubah. Test diperbaiki memakai `review_dir_b` terpisah. | Diperbaiki |
+| 5-5 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 395) | Lulus | 146 passed (3 test baru untuk CP8 dan sinkronisasi 7 berkas `review/*.md` nyata di repo), termasuk `test_boundaries.py`. | Lulus |
+| 5-6 | `npm test` di `web/` (log 396) | Lulus | 64 berkas, 1100 test lulus. | Lulus |

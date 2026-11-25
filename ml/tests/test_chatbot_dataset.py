@@ -8,6 +8,13 @@ from pathlib import Path
 
 from pipelines.chatbot_dataset.__main__ import main as cli_main
 from pipelines.chatbot_dataset.privacy import scan_row_privacy, scan_text_privacy
+from pipelines.chatbot_dataset.review import (
+    DEFAULT_REVIEW_DIR,
+    apply_review_files,
+    compute_group_hash,
+    export_review_files,
+    parse_review_file,
+)
 from pipelines.chatbot_dataset.schema import (
     CSV_COLUMNS,
     INTENTS,
@@ -438,3 +445,148 @@ def test_api_contract_4_3_lists_all_seven_intents() -> None:
     for intent in INTENTS:
         assert f"`{intent}`" in section, f"Intent {intent!r} missing from api-contract.md 4.3"
     assert "`unknown`" in section
+
+
+# --- Owner review workflow tests (Task 5 / Q3, Q4, CP8) ---
+
+
+def test_review_export_and_apply_happy_path_and_needs_revision(tmp_path: Path) -> None:
+    rows = _make_valid_rows(per_intent=30, groups_per_intent=10)
+    sim_path = _write_csv(tmp_path / "questions.csv", [r.to_csv_values() for r in rows])
+    review_dir = tmp_path / "review"
+
+    written = export_review_files(rows, review_dir=review_dir)
+    assert len(written) == len(INTENTS)
+    price_md = review_dir / "price.md"
+    content = price_md.read_text(encoding="utf-8")
+    assert "\r" not in content
+    assert "- [ ] Sudah ditinjau pemilik repo" in content
+    assert "- Label seharusnya:" in content
+    assert "- Catatan:" in content
+
+    # Check PG_PRICE_01 cleanly, add Label seharusnya on PG_PRICE_02 (unchecked),
+    # add Catatan on PG_PRICE_03 (unchecked) and Catatan on PG_PRICE_04 (checked).
+    blocks = content.split("## ")
+    updated_blocks = [blocks[0]]
+    for block in blocks[1:]:
+        if block.startswith("PG_PRICE_01 "):
+            block = block.replace("- [ ] Sudah ditinjau pemilik repo", "- [x] Sudah ditinjau pemilik repo", 1)
+        elif block.startswith("PG_PRICE_02 "):
+            block = block.replace("- Label seharusnya:", "- Label seharusnya: facilities", 1)
+        elif block.startswith("PG_PRICE_03 "):
+            block = block.replace("- Catatan:", "- Catatan: Perbaiki typo", 1)
+        elif block.startswith("PG_PRICE_04 "):
+            block = block.replace("- [ ] Sudah ditinjau pemilik repo", "- [x] Sudah ditinjau pemilik repo", 1)
+            block = block.replace("- Catatan:", "- Catatan: Cek ulang kalimat", 1)
+        updated_blocks.append(block)
+    price_md.write_bytes("## ".join(updated_blocks).encode("utf-8"))
+
+    res = apply_review_files(sim_path=sim_path, review_dir=review_dir, reviewer="Adis")
+    assert res.ok is True
+    assert res.reviewed_groups == ["PG_PRICE_01"]
+    assert res.reviewed_rows == 3
+    revision_ids = [item[0] for item in res.needs_revision]
+    assert revision_ids == ["PG_PRICE_02", "PG_PRICE_03", "PG_PRICE_04"]
+
+    reloaded, pre = read_csv_source(sim_path, expected_source_type="team_authored")
+    assert pre == []
+    assert validate_dataset(reloaded) == []
+    for row in reloaded:
+        if row.paraphrase_group == "PG_PRICE_01":
+            assert row.review_status == "reviewed"
+            assert row.reviewed_by == "Adis"
+        else:
+            assert row.review_status == "pending"
+            assert row.reviewed_by == ""
+
+
+def test_review_apply_rejects_conflict_and_hash_mismatch_without_modifying_csv(
+    tmp_path: Path,
+    capsys: object,
+) -> None:
+    rows = _make_valid_rows(per_intent=30, groups_per_intent=10)
+    sim_path = _write_csv(tmp_path / "questions.csv", [r.to_csv_values() for r in rows])
+    review_dir = tmp_path / "review"
+    export_review_files(rows, review_dir=review_dir)
+
+    price_md = review_dir / "price.md"
+    orig_csv_bytes = sim_path.read_bytes()
+
+    # (a) Conflict: checked [x] AND filled Label seharusnya -> exit 1, CSV untouched.
+    conflict_text = price_md.read_text(encoding="utf-8")
+    conflict_text = conflict_text.replace(
+        "- [ ] Sudah ditinjau pemilik repo\n- Label seharusnya:",
+        "- [x] Sudah ditinjau pemilik repo\n- Label seharusnya: facilities",
+        1,
+    )
+    price_md.write_bytes(conflict_text.encode("utf-8"))
+    rc_conflict = cli_main(
+        ["review-apply", "--simulated", str(sim_path), "--review-dir", str(review_dir), "--reviewer", "Adis"]
+    )
+    assert rc_conflict == 1
+    err_conflict = capsys.readouterr().err  # type: ignore[attr-defined]
+    assert "Konflik" in err_conflict
+    assert "PG_PRICE_01" in err_conflict
+    assert sim_path.read_bytes() == orig_csv_bytes
+
+    # (b) Hash mismatch: clean [x], then edit one word in questions.csv -> exit 1, CSV untouched.
+    review_dir_b = tmp_path / "review_b"
+    export_review_files(rows, review_dir=review_dir_b)
+    price_md_b = review_dir_b / "price.md"
+    checked_text = price_md_b.read_text(encoding="utf-8").replace(
+        "- [ ] Sudah ditinjau pemilik repo",
+        "- [x] Sudah ditinjau pemilik repo",
+        1,
+    )
+    price_md_b.write_bytes(checked_text.encode("utf-8"))
+    mutated_rows = list(rows)
+    mutated_rows[0] = QuestionRow(**{**mutated_rows[0].__dict__, "text": mutated_rows[0].text + " revisi"})
+    _write_csv(sim_path, [r.to_csv_values() for r in mutated_rows])
+    mutated_csv_bytes = sim_path.read_bytes()
+
+    rc_hash = cli_main(
+        ["review-apply", "--simulated", str(sim_path), "--review-dir", str(review_dir_b), "--reviewer", "Adis"]
+    )
+    assert rc_hash == 1
+    err_hash = capsys.readouterr().err  # type: ignore[attr-defined]
+    assert "Hash tidak cocok" in err_hash
+    assert "PG_PRICE_01" in err_hash
+    assert sim_path.read_bytes() == mutated_csv_bytes
+
+    # (c) Re-export resets changed group to [ ] while keeping unchanged [x] groups.
+    checked_two = price_md_b.read_text(encoding="utf-8").replace(
+        "- [ ] Sudah ditinjau pemilik repo",
+        "- [x] Sudah ditinjau pemilik repo",
+        1,
+    )
+    price_md_b.write_bytes(checked_two.encode("utf-8"))
+    export_review_files(mutated_rows, review_dir=review_dir_b)
+    parsed = parse_review_file(price_md_b)
+    assert parsed["PG_PRICE_01"].checked is False
+    assert parsed["PG_PRICE_02"].checked is True
+
+    # (d) Invalid reviewer (email / digits) is rejected without touching CSV.
+    res_bad_reviewer = apply_review_files(sim_path=sim_path, review_dir=review_dir_b, reviewer="adis@mail.com")
+    assert res_bad_reviewer.ok is False
+
+
+def test_repo_review_files_are_synced_with_questions_csv() -> None:
+    rows, pre_issues = read_csv_source(DEFAULT_SIMULATED_PATH, expected_source_type="team_authored")
+    assert pre_issues == []
+    grouped: dict[str, list[QuestionRow]] = {}
+    for row in rows:
+        grouped.setdefault(row.paraphrase_group, []).append(row)
+
+    parsed_all = {}
+    for intent in INTENTS:
+        md_path = DEFAULT_REVIEW_DIR / f"{intent}.md"
+        assert md_path.is_file(), f"Missing review file: {md_path}"
+        assert b"\r" not in md_path.read_bytes()
+        parsed_all.update(parse_review_file(md_path))
+
+    assert set(parsed_all.keys()) == set(grouped.keys())
+    for group_id, group_rows in grouped.items():
+        entry = parsed_all[group_id]
+        assert entry.group_hash == compute_group_hash(group_rows)
+        if all(r.review_status == "pending" for r in group_rows):
+            assert entry.checked is False
