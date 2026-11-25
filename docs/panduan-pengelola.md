@@ -122,7 +122,7 @@ Artinya, foto urutan pertama akan menjadi foto utama di katalog dan gambar yang 
    - Format yang diterima: **JPEG, PNG, atau WebP**.
    - Di bawah tombol akan muncul nama foto yang dipilih (sebelum memilih tertulis `"Belum ada foto dipilih."`).
    - Foto otomatis diperkecil dulu di HP sebelum dikirim agar lebih cepat dan hemat kuota.
-3. Kolom **Teks alternatif (opsional)** boleh dikosongkan, atau diisi keterangan singkat foto (misalnya "Tampak kasur dan lemari").
+3. Kolom **Teks alternatif (opsional)** — artinya keterangan singkat foto yang dibacakan untuk pengguna pembaca layar, boleh dikosongkan — bisa dibiarkan kosong atau diisi keterangan singkat foto (misalnya "Tampak kasur dan lemari").
 4. Ketuk tombol **Unggah foto**. Tunggu tulisan **Memperkecil foto…** lalu **Mengunggah foto…** hingga muncul pesan `"Foto tersimpan."`.
 5. Jika sudah ada 8 foto, layar menampilkan `"Batas 8 foto sudah tercapai. Hapus satu foto untuk menambah yang baru."` dan tombol unggah dinonaktifkan sementara sampai ada foto yang dihapus.
 
@@ -134,8 +134,9 @@ Artinya, foto urutan pertama akan menjadi foto utama di katalog dan gambar yang 
 
 ### Mengubah keterangan foto
 
-- Ketik keterangan pada kolom di bawah foto, lalu ketuk **Simpan teks**.
-- Jika berhasil, muncul pesan `"Teks alternatif tersimpan."`.
+- Di bawah setiap foto ada kolom **Teks alternatif foto 1** (angkanya mengikuti urutan foto). **Teks alternatif** artinya keterangan singkat foto yang dibacakan untuk pengguna pembaca layar, dan boleh dikosongkan.
+- Ketik keterangan pada kolom tersebut (atau biarkan kosong jika tidak perlu), lalu ketuk **Simpan teks**.
+- Jika berhasil, muncul pesan `"Teks alternatif tersimpan."` (artinya keterangan singkat foto untuk pembaca layar tersebut sudah disimpan).
 
 ### Menghapus foto
 
