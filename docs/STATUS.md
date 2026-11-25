@@ -35,17 +35,17 @@ Selesai: spec 1 sampai 6 (`project-foundation` sampai `popular-rooms`;
 | `public-catalog` | 15 dari 15 task selesai (23–24 November 2026). Lulus kecuali R3.5 (sebagian: tanpa JavaScript, batas yang diterima) dan R3.8, R4.8, R5.7 ([nyata]). C17–C22 diterima. Rincian di `docs/testing/public-catalog.md`. | Requirements, design, tasks: ya, 22 November 2026; arahan tampilan dan C11–C16: ya, 23 November 2026 |
 | `room-dashboard` | 7 dari 7 task selesai (24 November 2026). Semua 31 kriteria lulus; tidak ada [nyata]. Judul lama diganti di lima e2e dengan percobaan negatif N1–N3 dan N2b. `new Date()` terbukti sesuai design. Rincian di `docs/testing/room-dashboard.md`. | Requirements, design, tasks: ya, 24 November 2026; D1–D5 diterima |
 | `popular-rooms` | 7 dari 7 task selesai (24 November 2026); perbaikan pemecahan tanggal 360 px dengan `U+00A0` selesai (25 November 2026). Semua 32 kriteria lulus, dengan data emulator saja (R3.3). Indikator "Kamar paling diminati" tidak diklaim. Rincian di `docs/testing/popular-rooms.md`. | Requirements, design, tasks: ya, 24 November 2026; P1–P6 diterima |
-| `chatbot-question-dataset` | Fase tasks (draf 25 November 2026, 9 task; menunggu persetujuan sebelum implementasi). | Requirements dan design: ya, 25 November 2026 (Jawaban 1–6; Q1–Q10 diterima dengan tambahan Q1, Q3, Q4) |
+| `chatbot-question-dataset` | 7 dari 9 task selesai (25 November 2026); berhenti sebelum task 8 (tinjauan pemilik repo). Draf 210 baris 100% `pending`, 7 berkas `review/*.md`, split sementara (`preliminary_unreviewed`, belum final). Rincian di `docs/testing/chatbot-question-dataset.md`. | Requirements, design, tasks: ya, 25 November 2026 (Jawaban 1–6; Q1–Q10; aturan finalitas split) |
 | Lima spec lain | Belum dibuat (`CLAUDE.md` bagian 3). | Belum |
 
 ## Langkah berikutnya
 
-1. Tinjauan dan persetujuan pemilik repo atas `tasks.md` spec 8 (`chatbot-question-dataset`, 9 task) sebelum implementasi task 1, serta verifikasi `GEMINI.md` di sesi Antigravity baru.
+1. Task 8 spec 8 (`chatbot-question-dataset`): pemilik repo meninjau 7 berkas di `data/simulated/chatbot-questions/review/*.md`, lalu `review-apply`, `split` ulang (`final_reviewed`), dan task 9.
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1
    (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan
    (`CLAUDE.md` bagian 12).
 3. Uji terakhir (25 November 2026, Node.js 24.16.0): `test:all` (unit 1100,
-   emulator 640), `test:e2e` 213; `pytest` 130 (task 62). Build Cloud Build
+   emulator 640), `test:e2e` 213; `pytest` 150 (spec 8 task 7). Build Cloud Build
    dengan `next/font` belum diuji (`gcp-deployment`).
 
 ## Keputusan terbuka
