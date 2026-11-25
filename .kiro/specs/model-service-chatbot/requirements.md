@@ -1,0 +1,274 @@
+# Requirements — model-service-chatbot
+
+> **Status:** draf fase requirements (25 November 2026), menunggu persetujuan pemilik repo.
+>
+> **Pemilik spec:** Andi, Azim; Fawwaz, Darren (`CLAUDE.md` bagian 3).
+>
+> **Sumber:**
+>
+> - `docs/project-plan.md`:
+>   - baris 51 (bagian B, tabel indikator: "Chatbot FAQ generatif");
+>   - baris 52 (bagian B, tabel indikator: "REST API model melalui FastAPI", dengan catatan penyimpangan `kost-ml` privat pada `docs/keputusan.md`);
+>   - baris 88 dan 97 (bagian D: konteks kamar terbatas ke API generatif, klarifikasi pertanyaan ambigu, fallback FAQ statis saat kuota habis atau gangguan);
+>   - baris 111 (bagian E, tabel risiko: "API proprietary gagal atau jawabannya tidak sesuai fakta kamar" — fallback tidak menggantikan layanan generatif);
+>   - baris 131 (bagian F, rencana pengujian: "Chatbot generatif dan penanganan gangguan");
+>   - baris 132 (bagian F, rencana pengujian: "Serving model dan aplikasi online");
+> - `docs/use-case.md` baris 215 (bantuan menjawab pertanyaan umum harga, fasilitas, ketersediaan, lokasi; pertanyaan di luar itu diarahkan ke pengelola) dan baris 220–225 (hal di luar scope);
+> - `CLAUDE.md` bagian 4, 5, 6, 7, 8, 10, 11, dan 12;
+> - `docs/keputusan.md` (T48, T49, T50, T51, T52, T55–T59, T63; "Letak template prompt" `[asumsi]`; "Arahan tampilan");
+> - `docs/api-contract.md` bagian 1.3, 2.2 (`POST /api/chat`), 2.3 (`POST /api/chat/warmup`), 4.1, 4.3 (`POST /classify`), 4.4 (`POST /chat`), dan 4.5 (`docs/openapi.json`);
+> - `docs/tampilan.md`;
+> - `.kiro/specs/project-foundation/requirements.md` dan `docs/testing/project-foundation-bukti.md` (kriteria yang sudah ada di spec 1, serta kriteria `[layar]` 13.16, 14.12, catatan T48, `[nyata]` 14.15, 14.17, dan T63);
+> - `.kiro/specs/public-catalog/requirements.md` (R1.10 tempat widget chat, R3.6/R3.9 perilaku saat `WHATSAPP_NUMBER` kosong, R7.5–R7.10 aturan tampilan publik);
+> - `.kiro/specs/chatbot-question-dataset/requirements.md` (tujuh kategori intent) dan `.kiro/specs/question-classification/requirements.md` (pengklasifikasi intent dan `is_confident`).
+>
+> **Format:** acceptance criteria memakai EARS. Kata kunci `WHEN`, `IF`, `THEN`, `WHILE`, `WHERE`, dan `SHALL` tetap berbahasa Inggris. Subjek "THE SYSTEM" diganti nama komponen yang diuji (`POST /chat`, `kost-ml`, `widget chat`, `halaman publik`, atau `test`).
+>
+> **Penanda:**
+>
+> - **[turunan]**: rincian yang diturunkan supaya kriteria dapat diuji, tidak berasal langsung dari pemilik repo, Andi, atau UMKM. Berstatus asumsi sampai dikonfirmasi.
+> - **[asumsi]**: dugaan atas keputusan tim atau isi FAQ/aturan kost yang belum dikonfirmasi UMKM, bukan fakta terkonfirmasi.
+> - **[nyata]**: tidak dapat dibuktikan di emulator atau dengan Gemini tiruan; hanya dijalankan di spec 12 (`gcp-deployment`) dengan persetujuan tertulis pemilik repo.
+> - **[belum terverifikasi]**: bergantung pada perilaku layanan luar (misalnya ketersediaan nama `GEMINI_MODEL` di region Vertex AI) yang baru terbukti di spec 12.
+> - "`project-foundation` n.m" atau "`public-catalog` Rn.m" menunjuk kriteria spec lain yang sudah ada dan diuji di sana; spec ini memakainya atau melengkapi bagian `[layar]`-nya tanpa menulis ulang.
+
+## Cakupan
+
+Termasuk:
+
+- Implementasi endpoint `POST /chat` di `kost-ml` sesuai `docs/api-contract.md` bagian 4.4: pengklasifikasian intent (memakai modul pengklasifikasi spec 10), penyaringan konteks kamar terverifikasi yang relevan, penyusunan jawaban melalui Gemini di Vertex AI, klarifikasi untuk pertanyaan ambigu, dan jawaban cadangan (FAQ statis + arahan ke pengelola) per kategori dan per kondisi gangguan.
+- Aturan kepatuhan fakta kamar terverifikasi, perlakuan kamar dengan `is_status_simulated: true` (amanat `docs/api-contract.md` bagian 4.4), kamar `unconfirmed`, kamar tanpa harga, serta larangan mengarang harga/fasilitas/status/booking atau membuka data pengelola/pribadi.
+- Klien Gemini di Vertex AI hanya di dalam `kost-ml` memakai service account (tanpa API key/berkas kunci), antarmuka Gemini tiruan untuk seluruh test otomatis, serta catatan paket Python baru yang menunggu persetujuan sebelum dipasang.
+- Isi FAQ statis berbahasa Indonesia yang ditandai **[asumsi]** karena aturan kost belum dikonfirmasi UMKM.
+- Widget chat di halaman publik `web` mengikuti `docs/tampilan.md`, terhubung ke `POST /api/chat` dan `POST /api/chat/warmup` yang sudah ada, dengan penghitung karakter sesuai cara hitung server (T48), status memuat/berhasil/gagal, penanganan 429 (`project-foundation` 13.16), pemanasan saat widget dibuka (`project-foundation` 14.12), dan uji Playwright pada lebar 360 px.
+- Ekspor ulang `docs/openapi.json` (`python -m app.export_openapi`) dan pengujian otomatis penuh di `ml` (`pytest` dengan Gemini tiruan) serta `web` (`npm run test:all` dan `npm run test:e2e` pada 360 px).
+
+Tidak termasuk:
+
+- Implementasi ulang `POST /api/chat`, `POST /api/chat/warmup`, `chat-quota`, cookie `visitor`, atau `ml-client` di `kost-web` (sudah selesai dan diuji di spec 1 `project-foundation`; spec ini hanya memakainya atau menyesuaikan bila ada celah kontrak yang disetujui lebih dulu).
+- Pelatihan dan evaluasi model klasifikasi intent serta endpoint `POST /classify` (milik spec 10 `question-classification`).
+- Pengujian panggilan nyata ke Gemini di Vertex AI, pengukuran latensi Cloud Run, dan deploy `kost-ml`/`kost-web` ke proyek Google Cloud sungguhan (milik spec 12 `gcp-deployment`, dengan persetujuan tertulis pemilik repo).
+- Penyimpanan riwayat percakapan di Firestore atau `localStorage`/`sessionStorage`, booking, pembayaran, pesan WhatsApp otomatis, WhatsApp Cloud API, RAG dengan vector database, model sentimen, atau hosting LLM lokal (`CLAUDE.md` bagian 6; `project-foundation` 5.6, 13.15).
+
+## Dibangun di atas `project-foundation`, `public-catalog`, dan `question-classification`
+
+Spec ini tidak menulis ulang kriteria mekanisme server yang sudah lulus di spec 1; tabel berikut merujuknya secara langsung:
+
+| Mekanisme yang sudah ada | Kriteria rujukan | Dipakai spec ini untuk |
+| --- | --- | --- |
+| `POST /api/chat` (validasi, `visitor`, kuota, filter kamar publik non-simulasi, fallback Firestore/ML) | `project-foundation` 13.1–13.15, 13.17, 14.4–14.5; kontrak 2.2; T48, T49, T51 | Pintu tunggal dari widget chat browser ke `kost-ml`; menjamin batas 500 code point Unicode, 64 KiB body, 20 pesan/pengunjung/hari, 500 pesan/hari WIB, tanpa kamar `dataSource == simulated`, dan tanpa data pribadi. |
+| `POST /api/chat/warmup` | `project-foundation` 14.1–14.3; kontrak 2.3; T52 | Dipanggil widget chat satu kali saat pertama kali dibuka (`14.12`), selalu menjawab 204 tanpa mengurangi kuota. |
+| `ml-client` (ID token HTTPS, pemetaan `snake_case`, batas waktu berjenjang, filter `room_codes`) | `project-foundation` 14.4–14.10, 14.16; kontrak 4.1, 4.4; T50 | Meneruskan fakta kamar publik ke `POST /chat` `kost-ml`, menjaga `ML_TIMEOUT_SECONDS` (15 dtk) > `GEMINI_TIMEOUT_SECONDS` (10 dtk), dan mengembalikan `ml_unavailable` bila `kost-ml` gagal/mati. |
+| Dasar `kost-ml`, error kontrak, log aman, OpenAPI | `project-foundation` 1.9–1.11, 2.3–2.5, 2.11, 4.4–4.5, 14.11, 19.1–19.7, 21.4 | Menjamin `kost-ml` mulai tanpa kredensial, tidak menyentuh Firestore/Storage, tidak mencatat isi pesan pengguna ke log, dan `docs/openapi.json` selalu sinkron. |
+| Tempat widget chat dan aturan WhatsApp publik | `public-catalog` R1.10, R3.6, R3.9, R7.5, R7.7–R7.10; `docs/tampilan.md` | Slot widget chat di halaman publik, tautan WhatsApp umum saat `WHATSAPP_NUMBER` ada atau keterangan pengganti saat kosong, dan konsistensi token/kontras/huruf/ikon. |
+| Pengklasifikasi intent | `question-classification` R4, R5; kontrak 4.3 | Menghasilkan `intent`, `confidence`, `is_confident`, dan `alternatives` yang dipakai `POST /chat` untuk memilih alur jawaban, klarifikasi, atau fallback. |
+
+## Istilah
+
+| Istilah | Arti |
+| --- | --- |
+| Fakta kamar terverifikasi | Daftar `rooms` dan `site` yang dikirim `kost-web` ke `POST /chat` (hanya kamar aktif, `verified`, dan `dataSource != simulated` sesuai `project-foundation` 13.14). |
+| Kamar berstatus simulasi | Kamar di dalam `rooms` dengan `is_status_simulated == true` (`docs/api-contract.md` bagian 4.4): data kamar terverifikasi, tetapi status ketersediaannya bukan fakta terverifikasi UMKM. |
+| Konteks terbatas | Subset kecil dari `rooms` dan `site` yang relevan dengan intent dan pertanyaan pengguna, yang dikirim `kost-ml` ke Gemini (`CLAUDE.md` bagian 8; `docs/api-contract.md` bagian 4.4). |
+| FAQ statis | Kumpulan jawaban cadangan berbahasa Indonesia yang tetap (tidak dihasilkan Gemini), dipakai saat `no_data`, `low_confidence`, `out_of_scope`, `timeout`, `quota_exhausted`, atau `provider_error`. Isinya bertanda **[asumsi]** sampai dikonfirmasi UMKM. |
+| Gemini tiruan | Implementasi palsu dari antarmuka `Gemini` di `ml/app/services/gemini.py` yang dipakai seluruh test otomatis untuk menyimulasikan jawaban normal, timeout, kuota habis, dan error tanpa menghubungi Vertex AI. |
+
+## Requirement 1 — Endpoint `POST /chat` dan routing per kategori intent
+
+**User story:** Sebagai calon penghuni, saya ingin pertanyaan saya tentang kamar Kost Umik Susi dijawab cepat dari data kamar yang benar, diklarifikasi bila masih samar, atau diarahkan ke pengelola bila informasinya tidak ada atau di luar cakupan.
+
+Kondisi lulus dari Project Plan:
+
+- `docs/project-plan.md` baris 51 (bagian B, "Chatbot FAQ generatif"): chatbot menjawab berdasarkan fakta kamar yang tersedia; pertanyaan ambigu menghasilkan klarifikasi; pertanyaan tanpa data, keyakinan rendah, atau gangguan API menghasilkan fallback dan arahan ke pengelola;
+- `docs/project-plan.md` baris 52 dan 132 (FastAPI sesuai kontrak);
+- `docs/project-plan.md` baris 131 (bagian F, "Chatbot generatif dan penanganan gangguan"): pertanyaan berbasis fakta, kurang jelas, harga kosong, status berubah, timeout/kuota habis, dan di luar topik;
+- `CLAUDE.md` bagian 7; `docs/api-contract.md` bagian 4.4.
+
+Acceptance criteria:
+
+- **1.1** WHEN `POST /chat` menerima payload JSON sah sesuai `docs/api-contract.md` bagian 4.4 (`message` 1–500 karakter Unicode setelah spasi tepi dibuang, `history` opsional paling banyak 6 entri dengan `role` `user`/`assistant` dan `content` paling banyak 500 karakter, `rooms` daftar fakta kamar publik yang boleh kosong, dan `site` berisi `name` serta `address`), THE `kost-ml` SHALL menjawab HTTP 200 dengan objek JSON memuat tepat field kontrak 4.4: `reply`, `reply_type`, `fallback_reason`, `intent`, `confidence`, `is_confident`, `room_codes`, `generated_by`, dan `model`.
+- **1.2** IF body permintaan `POST /chat` bukan JSON yang sah, THEN THE `kost-ml` SHALL menjawab 400 `BAD_REQUEST`; IF field wajib hilang, panjang/nilai tidak sah, atau ada field tidak dikenal, THEN THE `kost-ml` SHALL menjawab 422 `VALIDATION_ERROR` dalam bentuk error kontrak (`project-foundation` 19.1–19.2; kontrak 4.4).
+- **1.3** WHEN `POST /chat` memproses `message`, THE `kost-ml` SHALL terlebih dahulu mengklasifikasikan pertanyaan lewat pengklasifikasi intent spec 10 (antarmuka internal yang sama dengan `POST /classify`) dan menentukan jalur respons menurut tabel berikut:
+
+| Hasil klasifikasi | Kondisi fakta kamar / layanan | `reply_type` | `fallback_reason` | `generated_by` | `model` | Memanggil Gemini? |
+| --- | --- | --- | --- | --- | --- | --- |
+| `is_confident == false` / `intent == "unknown"` atau pengklasifikasi belum siap | Apa pun | `fallback` | `low_confidence` | `static_faq` | `null` | Tidak |
+| `out_of_scope` | Apa pun | `fallback` | `out_of_scope` | `static_faq` | `null` | Tidak |
+| `house_rules` | Data aturan kost belum ada di fakta kamar saat ini | `fallback` | `no_data` | `static_faq` | `null` | Tidak |
+| `ambiguous_or_general` | Pertanyaan terlalu umum/samar | `clarification` | `null` | `static_faq` atau `generative` *(ditetapkan di design)* **[turunan]** | `null` atau nama model | Opsional *(sesuai design)* |
+| `price`, `facilities`, `availability` | `rooms` kosong, kode kamar yang ditanyakan tidak ditemukan, atau fakta relevan (mis. harga semua kamar terkait) kosong | `fallback` | `no_data` | `static_faq` | `null` | Tidak |
+| `location_and_contact` | `site.address` kosong dan tidak ada lokasi relevan | `fallback` | `no_data` | `static_faq` | `null` | Tidak |
+| `price`, `facilities`, `availability`, `location_and_contact` | Fakta relevan tersedia dan Gemini berhasil | `answer` | `null` | `generative` | Nama `GEMINI_MODEL` | Ya (konteks terbatas) |
+| Jalur generatif mana pun | Gemini melewati batas waktu / kehabisan kuota / error penyedia | `fallback` | `timeout` / `quota_exhausted` / `provider_error` | `static_faq` | `null` | Ya (gagal -> fallback) |
+
+- **1.4** THE setiap jawaban dengan `reply_type == "fallback"` SHALL memiliki `fallback_reason` tidak `null` (salah satu dari `no_data`, `low_confidence`, `out_of_scope`, `timeout`, `quota_exhausted`, `provider_error`), `generated_by == "static_faq"`, `model == null`, dan teks `reply` yang mengarahkan calon penghuni menghubungi pengelola lewat tombol WhatsApp. THE setiap jawaban dengan `reply_type` bernilai `answer` atau `clarification` SHALL memiliki `fallback_reason == null` (selaras validasi `ml-client` di `web/lib/server/ml-client.ts`).
+- **1.5** WHEN pertanyaan termasuk kategori `ambiguous_or_general`, THE `POST /chat` SHALL mengembalikan `reply_type == "clarification"` yang meminta calon penghuni memperjelas informasi yang dicari (harga, fasilitas, ketersediaan, atau lokasi/kontak), dan WHEN pengguna mengirim pesan lanjutan dengan `history` yang relevan, THE `POST /chat` SHALL mempertimbangkan `history` (maks 6 entri terbaru) tanpa menyimpan percakapan di server (`docs/api-contract.md` bagian 2.2 dan 4.4).
+- **1.6** WHEN pertanyaan termasuk kategori `house_rules` (misalnya jam malam, aturan tamu, parkir, listrik/air, deposit, khusus putra/putri) dan data aturan kost belum tercatat di fakta kamar, THE `POST /chat` SHALL tidak memanggil Gemini untuk mengarang aturan kost, melainkan menjawab dengan `reply_type == "fallback"`, `fallback_reason == "no_data"`, FAQ statis **[asumsi]**, dan arahan ke pengelola lewat WhatsApp (`chatbot-question-dataset` Jawaban 1).
+- **1.7** WHEN pertanyaan termasuk kategori `out_of_scope` (booking, pembayaran/DP/transfer, negosiasi, data penghuni, keluhan, atau topik di luar kost), THE `POST /chat` SHALL tidak memanggil Gemini, melainkan menjawab sopan dengan `reply_type == "fallback"`, `fallback_reason == "out_of_scope"`, menyatakan bahwa hal tersebut tidak dilayani di katalog/chatbot, dan mengarahkan calon penghuni ke pengelola lewat WhatsApp (`CLAUDE.md` bagian 6 dan 7).
+
+## Requirement 2 — Kepatuhan fakta kamar terverifikasi, `is_status_simulated`, dan larangan mengarang
+
+**User story:** Sebagai pengelola UMKM dan pemilik repo, saya ingin chatbot hanya berbicara berdasarkan fakta kamar yang terverifikasi pada request saat itu dan tidak pernah mengarang harga, fasilitas, ketersediaan, atau booking, supaya calon penghuni tidak mendapat janji atau angka yang salah.
+
+Kondisi lulus dari Project Plan:
+
+- `docs/project-plan.md` baris 51 (bagian B) dan baris 131 (bagian F): jawaban didukung data yang sudah terverifikasi; harga kosong dan status berubah ditangani benar; tidak membuka data admin dan tidak mengarang fasilitas, harga, status, maupun booking;
+- `docs/project-plan.md` baris 88 dan 97 (bagian D): data yang dikirim ke API generatif hanya data kamar yang diperlukan;
+- `CLAUDE.md` bagian 6, 7, 8; `docs/api-contract.md` bagian 4.4.
+
+Acceptance criteria:
+
+- **2.1** WHEN `POST /chat` memanggil Gemini, THE `kost-ml` SHALL mengirim hanya konteks terbatas yang diperlukan untuk pertanyaan dan intent tersebut (misalnya field harga/tipe/AC untuk `price`, fasilitas/AC untuk `facilities`, status/waktu pembaruan untuk `availability`, atau `site.address` dan `house_location` untuk `location_and_contact`), dan SHALL tidak pernah mengirim data pengelola, pengenal pengunjung, atau data pribadi (`CLAUDE.md` bagian 8; `docs/api-contract.md` bagian 4.4).
+- **2.2** WHEN `POST /chat` mengembalikan `room_codes`, THE setiap kode di dalam `room_codes` SHALL merupakan kode kamar yang benar-benar ada di daftar `rooms` pada request itu dan relevan dengan jawaban; THE `POST /chat` SHALL tidak pernah mengembalikan kode kamar rekaan atau kode di luar `rooms`.
+- **2.3** WHEN sebuah kamar pada `rooms` memiliki `is_status_simulated == true` (`docs/api-contract.md` bagian 4.4):
+  - untuk pertanyaan harga, fasilitas, tipe, atau letak rumah (`price`, `facilities`, `location_and_contact`), fakta selain status dari kamar itu SHALL tetap boleh dipakai bila ada;
+  - untuk pertanyaan ketersediaan (`availability`), THE `POST /chat` SHALL tidak pernah menyatakan kamar itu "tersedia" atau "terisi" sebagai fakta terverifikasi; statusnya SHALL diperlakukan seperti belum terkonfirmasi/simulasi, dan chatbot SHALL menyarankan calon penghuni memastikan ketersediaan langsung ke pengelola lewat WhatsApp. **[turunan]**
+- **2.4** WHILE sebuah kamar memiliki `status == "unconfirmed"`, THE `POST /chat` SHALL tidak pernah menyebut kamar itu tersedia dan SHALL menyarankan memastikan ketersediaan ke pengelola (`CLAUDE.md` bagian 7).
+- **2.5** WHEN status atau harga sebuah kamar berubah di Firestore antara dua request `POST /api/chat`, THE jawaban `POST /chat` pada request berikutnya SHALL mencerminkan fakta `rooms` terbaru tanpa cache lintas request (`docs/project-plan.md` baris 131; `project-foundation` 17.4).
+- **2.6** IF sebuah kamar memiliki `monthly_price == null`, THEN THE `POST /chat` SHALL tidak mengarang angka harga untuk kamar tersebut (dan SHALL tidak pernah menyebut contoh nominal wawancara Rp600 ribu, `CLAUDE.md` bagian 8); IF tidak ada satu pun kamar relevan yang punya harga saat pengguna menanyakan harga, THEN THE `POST /chat` SHALL mengembalikan `fallback` dengan `fallback_reason == "no_data"`.
+- **2.7** THE instruksi prompt sistem dan pemeriksaan keluaran di `kost-ml` SHALL melarang chatbot mengarang harga, fasilitas, status hunian, aturan kost, atau konfirmasi booking/pembayaran, serta melarang membuka data pengelola, kamar draf, kamar tidak aktif, atau data pribadi penghuni (`CLAUDE.md` bagian 6, 7, 8). IF keluaran Gemini kosong atau melanggar pemeriksaan dasar keamanan/format keluaran di `kost-ml`, THEN THE `kost-ml` SHALL menggantinya dengan jawaban cadangan `fallback` (`provider_error`, `static_faq`, `model: null`). **[turunan]**
+
+## Requirement 3 — Integrasi Gemini di Vertex AI, FAQ statis `[asumsi]`, dan pengujian tiruan
+
+**User story:** Sebagai pemilik repo, saya ingin pemanggilan Gemini terisolasi di `kost-ml` lewat service account tanpa API key, seluruh test memakai Gemini tiruan tanpa menyentuh proyek Google Cloud sungguhan, dan gangguan Gemini selalu berujung pada jawaban cadangan yang rapi.
+
+Kondisi lulus dari Project Plan:
+
+- `docs/project-plan.md` baris 51, 88, 111, dan 131 (penanganan timeout, kuota habis, dan gangguan API dengan FAQ statis + arahan ke pengelola; panggilan API tanpa menampilkan key/secret; fallback tidak menggantikan layanan generatif);
+- `CLAUDE.md` bagian 4, 5, 11, dan 12; `project-foundation` 1.10, 2.3–2.5, 2.9, 2.11, 14.8, 14.15–14.17, 20.8, 21.4.
+
+Daftar paket Python baru yang diusulkan untuk klien Gemini Vertex AI (**versi diperiksa langsung dari PyPI pada 25 November 2026; status: menunggu persetujuan pemilik repo, belum dipasang**):
+
+| Paket | Versi PyPI saat ini | Syarat Python | Alasan |
+| --- | --- | --- | --- |
+| `google-genai` *(usulan; alternatif: panggilan REST Vertex AI langsung)* | `3.6.1` | `>=3.11` | SDK resmi Google Gen AI yang mendukung mode Vertex AI (`vertexai=True`) dengan Application Default Credentials / service account Cloud Run tanpa API key. Dependensi transitif langsung (dipin `==` bila disetujui): `google-auth[requests]`, `httpx2`, `requests`, `tenacity`, `websockets`, `distro`, `sniffio` (`anyio`, `pydantic`, dan `typing-extensions` sudah ada di `ml/requirements.txt`). |
+
+Acceptance criteria:
+
+- **3.1** THE pemanggilan Gemini di Vertex AI SHALL hanya ada di dalam folder `ml/` (`kost-ml`), memakai kredensial service account Cloud Run (ADC) bersama `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `GEMINI_MODEL`, dan `GEMINI_TIMEOUT_SECONDS`, tanpa API key, tanpa berkas kunci service account, dan tanpa Secret Manager (`CLAUDE.md` bagian 4, 5, 11, 12; `project-foundation` 1.10, 2.9).
+- **3.2** THE template prompt sistem dan penyusunan konteks chatbot SHALL disimpan di dalam layanan `kost-ml` (`docs/keputusan.md` baris 221). **[asumsi]**
+- **3.3** WHEN panggilan ke Gemini melewati `GEMINI_TIMEOUT_SECONDS`, ditolak karena kuota habis, atau gagal karena gangguan penyedia/jaringan, THE `kost-ml` SHALL tetap menjawab HTTP 200 dengan `reply_type == "fallback"`, `generated_by == "static_faq"`, `model == null`, dan `fallback_reason` yang tepat:
+  - `timeout` saat batas waktu `GEMINI_TIMEOUT_SECONDS` terlampaui;
+  - `quota_exhausted` saat penyedia melaporkan batas kuota/rate limit habis;
+  - `provider_error` saat terjadi kegagalan penyedia atau klien lain (`docs/api-contract.md` bagian 4.4).
+- **3.4** THE seluruh teks FAQ statis (untuk `no_data`, `low_confidence`, `out_of_scope`, `house_rules`, `timeout`, `quota_exhausted`, dan `provider_error`) SHALL ditulis dalam bahasa Indonesia yang jelas, menyertakan arahan menghubungi pengelola lewat WhatsApp, tidak mengklaim aturan kost atau tarif yang belum dikonfirmasi UMKM (termasuk tidak menyebut Rp600 ribu), dan ditandai **[asumsi]** sampai dikonfirmasi UMKM.
+- **3.5** WHILE `pytest`, Vitest (`npm run test:all`), atau Playwright (`npm run test:e2e`) berjalan, THE seluruh test SHALL memakai Gemini tiruan (melalui antarmuka `Gemini` di `ml/app/services/gemini.py`) tanpa memanggil Vertex AI sungguhan dan tanpa membaca kredensial Google (`project-foundation` 21.4).
+- **3.6** THE paket `google-genai==3.6.1` (atau paket klien alternatif) SHALL tidak dipasang sebelum pemilik repo menyetujuinya secara tertulis; bila disetujui di fase implementasi, seluruh paket dan dependensi transitifnya dipin `==` di `ml/requirements.txt` (`project-foundation` T55).
+- **3.7** **[nyata]** WHEN `kost-ml` sudah di-deploy ke Cloud Run pada spec 12 (`gcp-deployment`) dengan persetujuan tertulis pemilik repo, THE panggilan nyata ke Gemini di Vertex AI SHALL diuji untuk membuktikan: (a) jawaban generatif dari fakta kamar terverifikasi berfungsi lewat service account `kost-ml` tanpa API key (`project-foundation` 20.8); (b) ketersediaan nilai `GEMINI_MODEL` di region yang dipakai (`project-foundation` T63 **[belum terverifikasi]**); dan (c) batas waktu berjenjang serta pengukuran durasi nyata Gemini dan cold start `kost-ml` (`project-foundation` 14.15, 14.17).
+- **3.8** WHILE memproses `POST /chat` (baik berhasil maupun gagal), THE `kost-ml` SHALL tidak menulis `message`, `history`, atau isi jawaban Gemini ke log stdout maupun ke body error (`project-foundation` 2.11, 19.3).
+
+## Requirement 4 — Widget chat di halaman publik (`web`)
+
+**User story:** Sebagai calon penghuni yang membuka katalog di HP, saya ingin widget chat yang mudah dibuka, menunjukkan batas karakter secara jujur, menampilkan status memuat/berhasil/gagal dengan jelas, dan langsung memberi jalan ke WhatsApp pengelola saat chatbot tidak bisa menjawab atau kuota habis.
+
+Kondisi lulus dari Project Plan:
+
+- `docs/project-plan.md` baris 51 (Chatbot FAQ generatif), baris 53 (Aplikasi web online: seluruh alur utama dapat digunakan melalui browser HP; status loading, berhasil, dan gagal jelas), dan baris 132 (Serving model dan aplikasi online);
+- `CLAUDE.md` bagian 7; `docs/keputusan.md` (T48); `project-foundation` 13.16, 14.12; `public-catalog` R1.10, R3.6, R3.9.
+
+Acceptance criteria:
+
+- **4.1** THE halaman katalog publik `/` SHALL menampilkan widget chat pada slot yang disediakan (`public-catalog` R1.10) dalam keadaan tertutup secara bawaan agar tidak menutupi daftar kamar saat halaman pertama dibuka, dengan tombol pembuka yang jelas dan mudah dijangkau di HP. **[turunan]** *(Apakah widget juga tampil di halaman detail `/kamar/{code}` tanpa menutupi bilah WhatsApp menempel diajukan di Pertanyaan 2.)*
+- **4.2** WHEN pengunjung membuka widget chat untuk pertama kali pada sesi halaman itu, THE widget chat SHALL mengirim `POST /api/chat/warmup` tepat satu kali tanpa menunggu jawabannya dan tanpa menghambat pengetikan pesan (`project-foundation` 14.12). IF widget ditutup lalu dibuka kembali pada halaman yang sama, THEN THE widget chat SHALL tidak mengirim permintaan pemanasan berulang **[turunan]**.
+- **4.3** THE kolom masukan pesan di widget chat SHALL menampilkan penghitung karakter yang menghitung panjang teks dalam **code point Unicode setelah spasi tepi dibuang** terhadap batas **500 karakter** — identik dengan cara hitung server `POST /api/chat` (`docs/keputusan.md` T48; `web/lib/schemas/chat.ts`), bukan hanya mengandalkan atribut `maxlength` UTF-16. Satu emoji ber-code-point tunggal dihitung 1 karakter seperti di server.
+- **4.4** IF pesan kosong (atau hanya spasi) atau melebihi 500 code point Unicode setelah spasi tepi dibuang, THEN THE widget chat SHALL tidak mengirim permintaan ke `POST /api/chat` dan SHALL menampilkan petunjuk singkat berbahasa Indonesia yang menjelaskan apa yang harus diperbaiki.
+- **4.5** WHEN pengunjung mengirim pertanyaan yang sah, THE widget chat SHALL mengirim `POST /api/chat` berisi `{ message, history }` (dengan `history` paling banyak 6 entri terbaru dari percakapan sesi halaman itu), menampilkan status **memuat** yang jelas, dan menonaktifkan pengiriman ganda selama permintaan berlangsung.
+- **4.6** WHEN `POST /api/chat` menjawab HTTP 200:
+  - THE widget chat SHALL menampilkan teks `reply` sebagai balasan asisten (status **berhasil**), membedakan secara jelas pesan pengguna dan balasan asisten (termasuk penanda bahwa jawaban adalah klarifikasi atau jawaban cadangan bila relevan);
+  - WHEN `room_codes` tidak kosong, THE widget chat SHALL menyediakan tautan ke halaman detail `/kamar/{code}` untuk kode kamar yang dirujuk **[turunan]**;
+  - WHEN `suggest_contact == true` (yaitu `reply_type == "fallback"`), THE widget chat SHALL menampilkan jalan langsung ke tautan WhatsApp pengelola umum (`public-catalog` R3.9) — atau keterangan bahwa kontak pengelola belum tersedia apabila `WHATSAPP_NUMBER` kosong (`public-catalog` R3.6).
+- **4.7** IF `POST /api/chat` menjawab 429 (`RATE_LIMITED` atau `CHAT_DAILY_LIMIT_REACHED`), THEN THE widget chat SHALL menampilkan `error.message` dari server apa adanya dan tetap menyediakan jalan ke tombol/tautan WhatsApp pengelola (atau keterangan kontak belum tersedia bila `WHATSAPP_NUMBER` kosong) (`project-foundation` 13.16).
+- **4.8** IF `POST /api/chat` menjawab 400/413/422 atau permintaan jaringan gagal sebelum mencapai server, THEN THE widget chat SHALL menampilkan status **gagal** dengan pesan berbahasa Indonesia yang jelas (memakai `error.message` dari server bila ada, atau pesan sambungan gagal), mempertahankan teks yang belum terkirim agar bisa diperbaiki/dicoba ulang, dan tetap menyediakan jalan ke pengelola.
+- **4.9** THE widget chat SHALL menyimpan riwayat percakapan hanya di memori komponen halaman saat itu (maksimal 6 entri dikirim ulang pada `history`), dan SHALL tidak menulis isi pertanyaan, jawaban, atau riwayat percakapan ke `localStorage`, `sessionStorage`, IndexedDB, URL, atau Firestore (`project-foundation` 5.6, 13.15).
+
+## Requirement 5 — Tampilan (`docs/tampilan.md`), layar 360 px, dan ketahanan
+
+**User story:** Sebagai calon penghuni di HP layar kecil, saya ingin widget chat serasi dengan tampilan katalog, terbaca jelas tanpa gulir mendatar di 360 px, dan tidak pernah merusak katalog bila layanan chatbot sedang mati.
+
+Kondisi lulus dari Project Plan:
+
+- `docs/project-plan.md` baris 53 (Aplikasi web online) dan baris 132 (Serving model dan aplikasi online);
+- `CLAUDE.md` bagian 7; `docs/tampilan.md`; `public-catalog` R7.1–R7.10; `project-foundation` 14.9–14.10.
+
+Acceptance criteria:
+
+- **5.1** THE widget chat SHALL mengikuti arahan tampilan `docs/tampilan.md`: memakai token warna yang sudah ada di `web/app/globals.css` (bila membutuhkan pasangan warna baru, wajib didaftarkan ke tabel "Pasangan warna" di `docs/tampilan.md` dan lulus `web/tests/design-tokens.test.ts`), kontras teks minimal **4,5:1**, kontras batas komponen interaktif minimal **3:1** (`control-line` / `accent`), satu tema terang, dan huruf Plus Jakarta Sans yang disajikan dari `kost-web` sendiri tanpa permintaan ke Google Fonts (`public-catalog` R7.7, R7.8, R7.10).
+- **5.2** THE ikon pada widget chat SHALL berupa SVG garis di `web/components/ui/icons.tsx` dengan `aria-hidden="true"`, tanpa emoji dan tanpa logo WhatsApp resmi (`docs/tampilan.md`; lulus `web/tests/no-emoji.test.ts`).
+- **5.3** THE setiap tombol dan tautan mandiri di widget chat (tombol buka/tutup, tombol kirim, tautan kamar terkait, tautan WhatsApp) SHALL memiliki target sentuh setinggi minimal **44 px** (tombol utama 48–52 px) dan penanda fokus yang jelas (`docs/tampilan.md`; `public-catalog` R7.9).
+- **5.4** THE halaman publik dengan widget chat (baik tertutup maupun terbuka, pada status awal, memuat, berhasil, fallback, 429, dan gagal) SHALL dapat digunakan pada lebar layar **360 px** (dan **1280 px** **[turunan]**) tanpa gulir mendatar, dibuktikan dengan test Playwright pada 360 px (`CLAUDE.md` bagian 7).
+- **5.5** WHILE `kost-ml` atau Gemini mati (atau `ML_BASE_URL` kosong), THE halaman publik (katalog, detail kamar, "Paling banyak ditanyakan", peta, QR Code, tombol WhatsApp) SHALL tetap tampil dan berfungsi penuh tanpa memanggil `kost-ml` saat halaman dimuat (`project-foundation` 14.9, 14.10), dan ketika pengunjung mengirim pertanyaan lewat widget chat, THE widget SHALL tetap menampilkan jawaban cadangan `ml_unavailable` dengan jalan ke pengelola.
+- **5.6** THE widget chat SHALL tidak memuat skrip, huruf, atau aset pihak ketiga mana pun (`public-catalog` R6.4), dan SHALL tidak pernah memuat nilai `FIREBASE_WEB_API_KEY`, rahasia, atau data pengelola (`project-foundation` 2.8, 2.9).
+
+## Requirement 6 — Sinkronisasi kontrak, OpenAPI, dan pemeriksaan otomatis
+
+**User story:** Sebagai anggota tim yang mengintegrasikan `kost-web` dan `kost-ml`, saya ingin skema OpenAPI dan seluruh penjaga batas layanan selalu sinkron setelah endpoint `POST /chat` dan widget chat ditambahkan.
+
+Kondisi lulus dari `docs/project-plan.md` baris 52 dan 132; `docs/api-contract.md` bagian 4.4 dan 4.5; `project-foundation` 19.5–19.6, 21.3–21.4.
+
+Acceptance criteria:
+
+- **6.1** WHEN `POST /chat` ditambahkan ke `kost-ml`, THE skema OpenAPI SHALL diekspor ulang ke `docs/openapi.json` lewat `python -m app.export_openapi` tanpa memerlukan `GEMINI_MODEL` atau kredensial Google, dan `ml/tests/test_openapi.py` SHALL lulus (`project-foundation` 19.5–19.6).
+- **6.2** THE suite `pytest` di `ml/tests/` SHALL menguji seluruh jalur `POST /chat` dengan Gemini tiruan: jawaban berbasis fakta (`price`, `facilities`, `availability`, `location_and_contact`), klarifikasi (`ambiguous_or_general`), fallback (`house_rules` -> `no_data`, `out_of_scope`, `low_confidence`/`unknown`, fakta kosong/harga kosong -> `no_data`), perlakuan `is_status_simulated: true` dan `status == "unconfirmed"`, konteks terbatas ke Gemini, `room_codes` tanpa kode rekaan, gangguan Gemini (`timeout`, `quota_exhausted`, `provider_error`), input salah (400/422), serta log tanpa isi pesan pengguna.
+- **6.3** THE suite `web` (`npm run test:all` dan `npm run test:e2e` pada 360 px) SHALL menguji widget chat terhadap server tiruan/emulator: pemanasan satu kali saat dibuka (14.12), penghitung karakter Unicode T48 (termasuk emoji dan batas 500), status memuat/berhasil/fallback/429 (13.16)/gagal jaringan, tautan `room_codes`, jalan ke WhatsApp (termasuk saat `WHATSAPP_NUMBER` kosong), ketahanan saat `kost-ml` mati (14.10), tidak ada data di `localStorage`/`sessionStorage`, dan tata letak tanpa gulir mendatar di 360 px.
+- **6.4** THE seluruh perubahan spec ini SHALL tetap lulus pemeriksaan penjaga repo yang ada (`ml/tests/test_boundaries.py`, `ml/tests/test_requirements.py`, `web/tests/cross-service.test.ts`, `web/tests/ml-boundary.test.ts`, `web/tests/repo-secrets.test.ts`, `web/tests/design-tokens.test.ts`, `web/tests/no-emoji.test.ts`).
+
+## Kriteria `[layar]` dan `[nyata]` `project-foundation` yang dipenuhi spec ini
+
+| Kriteria `project-foundation` | Jenis | Kriteria di sini |
+| --- | --- | --- |
+| 13.16 (tampilan 429 di widget chat + jalan ke WhatsApp) | `[layar]` | 4.7 |
+| 14.12 (kirim `POST /api/chat/warmup` satu kali saat widget dibuka) | `[layar]` | 4.2 |
+| Catatan T48 (penghitung karakter Unicode di widget chat) | `[turunan]` | 4.3, 4.4 |
+| 14.15 (batas waktu berjenjang Gemini sungguhan -> fallback dari `kost-ml`) | `[nyata]` (bersama spec 12) | 3.3, 3.7 |
+| 14.17 (pengukuran ulang batas waktu 15 dtk / 10 dtk di Cloud Run) | `[nyata]` (bersama spec 12) | 3.7 |
+| T63 (ketersediaan `GEMINI_MODEL` di region Vertex AI) | `[belum terverifikasi]` (bersama spec 12) | 3.7 |
+
+## Kasus gagal
+
+| Kategori | Kriteria |
+| --- | --- |
+| Input salah | 1.2 (body bukan JSON -> 400; field invalid/asing -> 422), 4.3–4.4 (pesan kosong atau >500 code point Unicode ditolak di widget sebelum dikirim), 4.8 (error 400/413/422 ditampilkan jelas di widget). |
+| Akses tanpa izin / privasi | 2.1, 2.7 (tidak membuka data pengelola, kamar draf, kamar tidak aktif, atau data pribadi; tidak mengarang booking/pembayaran), 3.1 (tidak ada API key atau berkas kunci; Gemini hanya dari `kost-ml`), 3.8 (isi pesan tidak masuk log), 4.9 (riwayat tidak disimpan di storage browser/database), 5.6 (tanpa skrip pihak ketiga dan tanpa rahasia). |
+| Data kosong / belum terkonfirmasi / di luar cakupan | 1.3, 1.6 (`house_rules` tanpa data aturan -> `fallback:no_data`), 1.3, 1.7 (`out_of_scope` -> `fallback:out_of_scope`), 1.3 (`unknown`/`low_confidence` atau pengklasifikasi belum siap -> `fallback:low_confidence`), 1.3, 2.6 (`rooms` kosong atau harga kosong -> `fallback:no_data` tanpa mengarang harga/Rp600 ribu), 2.3–2.4 (`is_status_simulated: true` dan `unconfirmed` tidak pernah disebut tersedia), 4.6–4.7 (`WHATSAPP_NUMBER` kosong menampilkan keterangan pengganti). |
+| Layanan luar mati / gangguan / batas kuota | 3.3 (Gemini timeout -> `timeout`, kuota habis -> `quota_exhausted`, error lain -> `provider_error`, semuanya 200 `static_faq`), 2.7 (keluaran Gemini kosong/melanggar pengaman -> `provider_error`), 4.7 (429 `RATE_LIMITED` / `CHAT_DAILY_LIMIT_REACHED` dari `POST /api/chat`), 4.8 (gagal jaringan di browser), 5.5 (`kost-ml` atau Gemini mati -> katalog tetap berfungsi penuh, widget memberi cadangan `ml_unavailable`). |
+
+## Keterlacakan
+
+| Requirement | Baris `docs/project-plan.md` | Sumber / spec lain |
+| --- | --- | --- |
+| 1 | B baris 51, 52; D baris 97; F baris 131, 132 | `CLAUDE.md` bagian 6, 7; `docs/api-contract.md` 4.3, 4.4; `chatbot-question-dataset` Jawaban 1; `question-classification` R4, R5 |
+| 2 | B baris 51; D baris 88, 97; E baris 111; F baris 131 | `CLAUDE.md` bagian 6, 7, 8; `docs/api-contract.md` 4.4 (`is_status_simulated`); `project-foundation` 13.14, 17.4 |
+| 3 | B baris 51; D baris 88; E baris 111; F baris 131 | `CLAUDE.md` bagian 4, 5, 11, 12; `docs/keputusan.md` baris 221; `project-foundation` 1.10, 2.9, 2.11, 14.15–14.17, 20.8, 21.4 |
+| 4 | B baris 51, 53; F baris 132 | `CLAUDE.md` bagian 7; `docs/keputusan.md` T48; `project-foundation` 13.1–13.17, 14.1–14.12; `public-catalog` R1.10, R3.6, R3.9 |
+| 5 | B baris 53; F baris 132 | `CLAUDE.md` bagian 7; `docs/tampilan.md`; `public-catalog` R6.4, R7.1–R7.10; `project-foundation` 2.8–2.9, 14.9–14.10 |
+| 6 | B baris 52; F baris 132 | `docs/api-contract.md` 4.4, 4.5; `project-foundation` 19.5–19.6, 21.3–21.4 |
+
+## Asumsi
+
+- **[asumsi]** Isi FAQ statis berbahasa Indonesia (untuk `house_rules`, `no_data`, `low_confidence`, `out_of_scope`, `timeout`, `quota_exhausted`, `provider_error`) disusun tim sebagai teks sementara karena aturan kost (jam malam, tamu, parkir, listrik/air, deposit, putra/putri) belum dikonfirmasi UMKM. FAQ statis tidak mengklaim fakta aturan kost yang belum dikonfirmasi (Pertanyaan 9).
+- **[asumsi]** Template prompt sistem chatbot disimpan di dalam layanan `kost-ml` (`docs/keputusan.md` baris 221, menunggu konfirmasi Andi — Pertanyaan 7).
+- **[asumsi]** Pengklasifikasi intent dari spec 10 memakai model ringan terlatih; apabila Andi mengubah cara klasifikasi ke Gemini API (`docs/project-plan.md` baris 86), `POST /chat` tetap memanggil antarmuka pengklasifikasi yang sama sehingga kontrak 4.4 tidak berubah (Pertanyaan 6).
+- **[turunan]** Untuk kamar dengan `is_status_simulated == true`, fakta selain status (harga, fasilitas, letak, AC) boleh dijawab, sedangkan status ketersediaannya tidak pernah disebut terverifikasi dan diarahkan ke pengelola (Pertanyaan 1).
+- **[turunan]** Widget chat tertutup secara bawaan di katalog `/` (diisi pada placeholder `public-catalog` R1.10), mengirim `POST /api/chat/warmup` paling banyak satu kali per sesi halaman, dan menampilkan tautan `/kamar/{code}` bila `room_codes` terisi (Pertanyaan 2, 3).
+- **[turunan]** Pada `ambiguous_or_general`, `POST /chat` dapat mengembalikan klarifikasi deterministik (`static_faq`) tanpa membakar kuota Gemini, atau memakai Gemini bila konteks `history` memadai (detail ditetapkan di `design.md` — Pertanyaan 4).
+- **[belum terverifikasi]** Ketersediaan nama `GEMINI_MODEL` pada region Vertex AI yang dipakai baru terverifikasi saat uji nyata di spec 12 (`project-foundation` T63).
+
+## Pertanyaan untuk pemilik repo, Andi, dan UMKM
+
+### Untuk pemilik repo
+
+1. **Perlakuan kamar `is_status_simulated: true` (Requirement 2.3; kontrak 4.4).** Apakah disetujui bahwa untuk kamar berstatus simulasi, chatbot tetap boleh menjawab harga/fasilitas/letak (karena data kamarnya terverifikasi), tetapi untuk ketersediaan selalu menyatakan statusnya belum terkonfirmasi/simulasi dan mengarahkan calon penghuni memastikan ke pengelola?
+2. **Letak widget chat di halaman publik (Requirement 4.1).** Apakah widget chat cukup tampil di halaman katalog `/` saja (mengisi placeholder `public-catalog` R1.10), atau juga perlu tampil di halaman detail `/kamar/{code}` (dengan catatan halaman detail sudah memiliki bilah WhatsApp menempel di bawah layar 360 px)?
+3. **Bentuk widget chat di katalog `/` (Requirement 4.1, 5.1–5.4).** Apakah pemilik repo lebih memilih widget berupa kartu lipat/bagian inline di dalam kolom 480 px (di posisi komentar C1 setelah kartu bagikan / di dekat blok "Tanya pengelola"), atau tombol mengambang (*floating button*) di pojok kanan bawah yang membuka panel chat?
+4. **Klarifikasi untuk `ambiguous_or_general` (Requirement 1.3, 1.5).** Apakah klarifikasi untuk pertanyaan terlalu umum/samar lebih baik dijawab dengan pesan klarifikasi terstruktur langsung dari `kost-ml` (`generated_by: "static_faq"`, hemat kuota Gemini dan deterministik), atau tetap lewat Gemini dengan batas konteks?
+5. **Klien Gemini Vertex AI dan persetujuan paket Python baru (Requirement 3.1, 3.6).** Untuk panggilan nyata Gemini di Vertex AI dari `kost-ml` (yang baru diuji nyata di spec 12), apakah pemilik repo menyetujui penambahan paket resmi `google-genai==3.6.1` (PyPI 25 November 2026) beserta dependensi transitifnya ke `ml/requirements.txt` pada fase implementasi, atau lebih memilih panggilan HTTPS REST langsung ke endpoint Vertex AI (`google-auth` + HTTP client) agar jumlah dependensi container lebih kecil?
+
+### Untuk Andi (pemilik spec 10 dan 11) — masih terbuka [asumsi]
+
+6. **Integrasi pengklasifikasi dengan `POST /chat` (Requirement 1.3).** Apakah `POST /chat` memanggil fungsi pengklasifikasi secara internal di dalam proses `kost-ml` (modul yang sama dengan `POST /classify`, tanpa overhead HTTP tambahan ke diri sendiri), dan apakah kontrak 4.4 (`intent`, `confidence`, `is_confident`, `room_codes`, `generated_by`, `model`) sudah sesuai kebutuhan evaluasi?
+7. **Letak template prompt (`docs/keputusan.md` baris 221; Requirement 3.2).** Apakah penyimpanan template prompt sistem di `kost-ml` (bukan di `kost-web`) sudah dikonfirmasi?
+8. **Pilihan nama `GEMINI_MODEL` dan region Vertex AI (Requirement 3.7).** Model Gemini dan `GOOGLE_CLOUD_LOCATION` mana yang dipilih tim untuk uji nyata di spec 12 (misalnya `asia-southeast1` / `us-central1` / `global` yang mendukung model terpilih)?
+
+### Untuk UMKM / pengelola (lewat pemilik repo) — masih terbuka [asumsi]
+
+9. **Konfirmasi aturan kost untuk FAQ statis (Requirement 1.6, 3.4).** Apakah pengelola berkenan mengonfirmasi informasi umum kost yang boleh dimasukkan ke FAQ statis (misalnya khusus putra/putri/campur, jam malam, parkir motor/mobil, apakah listrik dan air sudah termasuk tarif bulanan, aturan tamu, dan uang jaminan/deposit)? Selama belum dikonfirmasi, FAQ statis tetap bertanda **[asumsi]** dan hanya mengarahkan calon penghuni ke WhatsApp pengelola tanpa menyebut aturan apa pun.
