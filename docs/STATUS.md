@@ -41,11 +41,11 @@ di `docs/tampilan.md`; cara menjalankan di `README.md`.
 | `question-classification` | Draf requirements selesai (25 Nov 2026); **ditahan menunggu keputusan Andi** (cara klasifikasi, paket `scikit-learn`). | Belum |
 | `model-service-chatbot` | Draf requirements selesai (25 Nov 2026); **ditahan menunggu keputusan Andi** (klien Gemini, paket `google-genai`). | Belum |
 | `room-data-analysis` & `clustering-comparison` | Belum dibuat; **ditahan sampai data kamar dari UMKM tersedia**. | Belum |
-| `gcp-deployment` | Draf requirements selesai (25 Nov 2026); menunggu persetujuan. Bagian `kost-ml`/Gemini bergantung pada spec 11. | Belum |
+| `gcp-deployment` | Requirements disetujui (Jawaban 1–10); draf design dan tasks (Tahap A: `kost-web` tanpa chatbot, `migrate-facilities`, uji HP; Tahap B: `kost-ml`/chatbot, bergantung spec 11) selesai 25 Nov 2026; eksekusi ditahan menunggu keputusan pemilik repo. | Requirements: ya (25 Nov 2026); design & tasks: belum |
 
 ## Langkah berikutnya
 
-1. Menunggu persetujuan pemilik repo atas requirements `gcp-deployment` (spec 12) dan jawaban pertanyaan deploy; spec 10–11 ditahan menunggu Andi; spec 7 & 9 ditahan menunggu data kamar UMKM; task 8–9 spec 8 menunggu tinjauan pemilik repo (`train.csv`/`test.csv` tetap `preliminary_unreviewed`).
+1. Menunggu persetujuan pemilik repo atas design & tasks `gcp-deployment` (spec 12, Tahap A & Tahap B; eksekusi ditahan tanpa perintah GCP); spec 10–11 ditahan menunggu Andi; spec 7 & 9 ditahan menunggu data kamar UMKM; task 8–9 spec 8 menunggu tinjauan pemilik repo (`train.csv`/`test.csv` tetap `preliminary_unreviewed`).
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
 3. Uji terakhir (25 Nov 2026, Node.js 24.16.0): `test:all` (unit 1104, emulator 640), `test:e2e` 213; `pytest` 150. Build Cloud Build dengan `next/font` belum diuji (`gcp-deployment`).
 
@@ -55,7 +55,7 @@ Rincian di `docs/keputusan.md`.
 
 - **Ditahan menunggu Andi (spec 10 & 11):** cara klasifikasi (model ringan vs Gemini API), pemisahan endpoint, klien Gemini (`google-genai` vs REST), paket `scikit-learn` & `google-genai` (belum dipasang), letak template prompt, pilihan `GEMINI_MODEL` & region Vertex AI.
 - **Ditahan menunggu data kamar UMKM (spec 7 & 9):** data kamar & foto asli UMKM, objek clustering, letak logika cleaning (Bondan); sumber dataset harga (hanya bila `price-prediction` dibuka).
-- **Menunggu UMKM & pemilik repo (`gcp-deployment`):** nomor WhatsApp `62...`, alamat resmi, titik peta, email pengelola, daftar fasilitas baku (Bondan), teks WhatsApp, kamar terisi tetap tampil, rincian dashboard, aturan kost untuk FAQ statis, kebijakan TTL `chatVisitorQuotas`, peran Auth, pembatasan API key web, dan deploy bertahap vs menunggu spec 11.
+- **Menunggu UMKM (`gcp-deployment` & fitur terkait):** nomor WhatsApp `62...`, alamat resmi, titik peta, email pengelola (akun sendiri; akun pemilik untuk uji sampai serah terima), daftar fasilitas baku (Bondan), teks WhatsApp, kamar terisi tetap tampil, rincian dashboard, dan aturan kost untuk FAQ statis. Sudah diputuskan untuk `gcp-deployment`: `--max-instances 2` keduanya, `roles/firebaseauth.admin` untuk MVP, persempit API kunci web tanpa referrer + uji HP, TTL `chatVisitorQuotas` di Tahap B, `CONTOH-01` dinonaktifkan setelah kamar asli masuk, `[alamat situs]` boleh ditulis saat deploy, Tahap A & Tahap B.
 - Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi `project-foundation` task 5 (dan akibat "Docker lokal tidak dipasang").
 - Batas yang diterima: tanpa JavaScript, halaman publik hanya menampilkan status memuat; metadata pratinjau tetap di HTML awal.
 - PC: gcloud masuk dengan akun pemilik, ADC `authorized_user` ada, `GOOGLE_APPLICATION_CREDENTIALS` kosong; test tidak membacanya (task 61). Folder `F:\readme-uji-58` dan `F:\readme-uji-58-2` diserahkan ke pemilik.
