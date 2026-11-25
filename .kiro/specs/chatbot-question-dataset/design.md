@@ -1,0 +1,426 @@
+# Design — chatbot-question-dataset
+
+> **Status:** draf design, 25 November 2026, menunggu persetujuan pemilik repo atas rincian turunan **Q1** sampai **Q10** sebelum fase `tasks`. Requirements disetujui pada 25 November 2026 dengan Jawaban 1 sampai 6 di bagian akhir `requirements.md`; Pertanyaan 7 sampai 11 tetap terbuka dengan bawaan **[asumsi]**.
+>
+> **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti design spec lain. Isinya berbahasa Indonesia. Peringatan format Kiro di editor diabaikan; susunan spec repo ini tetap (`docs/keputusan.md`, 24 November 2026).
+>
+> **Penanda:**
+>
+> - **[turunan]**: rincian yang saya tetapkan supaya requirement bisa dikerjakan dan diuji. Nomornya **Q1**, **Q2**, dan seterusnya, di tabel "Rincian turunan". Awalan **Q** (*question dataset*) membedakannya dari T (`project-foundation`), A (`admin-auth`), K (`room-management`), C (`public-catalog`), D (`room-dashboard`), dan P (`popular-rooms`). Berstatus asumsi sampai dikonfirmasi.
+> - **[asumsi]** dan **[belum terverifikasi]**: seperti di spec lain.
+> - "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m" menunjuk kriteria spec `project-foundation`.
+>
+> **Yang diperiksa (25 November 2026):** kode dan konfigurasi pada commit `467fa78`, terutama `ml/requirements.txt`, `ml/requirements-dev.txt`, `ml/pytest.ini`, `ml/tests/test_boundaries.py`, `data/data-dictionary.md`, `docs/api-contract.md` (bagian 4.3 dan 4.4), dan `web/tests/repo-secrets.test.ts`.
+
+## Overview
+
+Spec ini menyediakan dataset pertanyaan calon penghuni berbahasa Indonesia yang tervalidasi, terpisah secara deterministik tanpa kebocoran parafrasa, mudah ditinjau oleh pemilik repo, serta terdokumentasi di `data/data-dictionary.md` dan `docs/api-contract.md` bagian 4.3.
+
+Yang dibangun spec ini:
+
+1. Pembaruan daftar tujuh kategori intent pada `docs/api-contract.md` bagian 4.3 sebelum kode yang memakainya ditulis (R7.5; Jawaban 6).
+2. Paket pipeline Python murni di `ml/pipelines/chatbot_dataset/` (tanpa paket Python baru) dengan empat subperintah: `validate`, `split`, `review-export`, dan `review-apply`.
+3. Berkas dataset sumber buatan tim di `data/simulated/chatbot-questions/questions.csv` (minimal 30 contoh dan 10 grup parafrasa per kategori untuk 7 kategori = minimal 210 contoh, seluruhnya berstatus awal `pending`), serta dukungan penggabungan otomatis dengan `data/clean/chatbot-questions/questions.csv` bila kelak ada pertanyaan nyata berizin.
+4. Berkas hasil pembagian deterministik (`train.csv`, `test.csv`, `split-summary.json`) dengan rasio 80/20 per grup parafrasa (`seed = 42`) dan 0 kebocoran grup.
+5. Berkas tinjauan Markdown per kategori di `data/simulated/chatbot-questions/review/<intent>.md` yang dapat langsung dibaca dan dicentang pemilik repo, dilindungi `group_hash` agar perubahan isi membatalkan centang secara otomatis.
+6. Pembaruan `data/data-dictionary.md` dan suite uji `ml/tests/test_chatbot_dataset.py` (termasuk 6 percobaan negatif N1–N6).
+
+Spec ini tidak menyentuh `web/`, tidak menambah endpoint FastAPI, tidak memanggil Gemini/Firestore/Storage, dan **tidak menambah paket Python baru**.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    subgraph Sumber["Berkas sumber dataset (CSV UTF-8 LF)"]
+        S1["data/simulated/chatbot-questions/questions.csv<br>(source_type = team_authored)"]
+        S2["data/clean/chatbot-questions/questions.csv<br>(opsional; source_type = real_anonymized)"]
+    end
+
+    subgraph Pipeline["ml/pipelines/chatbot_dataset (Python 3.12 stdlib)"]
+        SCH["schema.py<br>konstanta kategori, urutan prioritas, QuestionRow"]
+        PRV["privacy.py<br>pemindai PII, Rp600rb, platform terlarang"]
+        VAL["validate.py<br>skema, folder vs source_type, duplikat, grup, ambang"]
+        SPL["split.py<br>stratifikasi 80/20 per paraphrase_group (seed=42)"]
+        REV["review.py<br>review-export & review-apply + group_hash"]
+    end
+
+    subgraph Keluaran["Keluaran & artefak review"]
+        TR["train.csv"]
+        TE["test.csv"]
+        SM["split-summary.json"]
+        RM["review/<intent>.md<br>(7 berkas tinjauan pemilik repo)"]
+    end
+
+    subgraph Dokumen["Dokumen terkait"]
+        AC["docs/api-contract.md<br>(bagian 4.3: 7 kategori)"]
+        DD["data/data-dictionary.md<br>(sumber, kolom, batas, status tinjauan)"]
+    end
+
+    S1 --> VAL
+    S2 --> VAL
+    SCH --> VAL
+    PRV --> VAL
+    VAL -->|"lolos validasi"| SPL
+    SPL --> TR
+    SPL --> TE
+    SPL --> SM
+    VAL --> REV
+    REV -->|"review-export"| RM
+    RM -->|"dicentang pemilik repo -> review-apply"| S1
+    SCH -.->|"selaras"| AC
+    SM -.->|"angka dicatat"| DD
+```
+
+Aturan arsitektur:
+
+- **Luring dan mandiri (R7.3):** seluruh modul di `ml/pipelines/chatbot_dataset/` hanya membaca/menulis berkas lokal di repo (atau direktori sementara saat `pytest`), tanpa sambungan jaringan, tanpa kredensial Google, tanpa Firestore/Storage, dan tanpa mengimpor `web/` (`project-foundation` 1.9, 1.11, 21.4).
+- **Kepatuhan batas statis `ml/tests/test_boundaries.py` (R7.4):**
+  - `test_boundaries.py` memindai seluruh konstanta string di `ml/app` dan `ml/pipelines` terhadap kata `authorization`, `bearer`, `x-api-key`, dan kata `tok` + `en`. Seluruh kode di `ml/pipelines/chatbot_dataset/` tidak boleh memuat kata-kata tersebut di dalam konstanta string (misalnya di teks pesan error atau definisi pola regex).
+  - `test_boundaries.py` juga memindai seluruh byte di `data/` dan `ml/` terhadap nama platform properti yang dikecualikan. Karena itu, pola pencocokan platform terlarang di `privacy.py` dan di `ml/tests/test_chatbot_dataset.py` dibangun lewat penggabungan string di runtime (pola yang sama dengan `test_boundaries.py` baris 267), dan `data/data-dictionary.md` menyebutnya *"platform properti yang dikecualikan"*.
+- **Gagal tanpa menimpa keluaran (R4.6):** subperintah `split` selalu menyelesaikan validasi penuh di memori sebelum menulis satu byte pun ke `train.csv`, `test.csv`, atau `split-summary.json`.
+
+## Components and Interfaces
+
+### 1. Struktur direktori dan berkas dataset
+
+```text
+data/
+  data-dictionary.md                        # Diperbarui: bagian dataset pertanyaan chatbot
+  simulated/
+    chatbot-questions/
+      questions.csv                         # Sumber pertanyaan buatan tim (source_type=team_authored)
+      train.csv                             # Hasil pipeline split (80% grup per kategori)
+      test.csv                              # Hasil pipeline split (20% grup per kategori)
+      split-summary.json                    # Ringkasan statistik, seed, status tinjauan
+      review/
+        price.md                            # Berkas tinjauan pemilik repo: kategori price
+        facilities.md                       # Berkas tinjauan pemilik repo: kategori facilities
+        availability.md                     # Berkas tinjauan pemilik repo: kategori availability
+        location_and_contact.md             # Berkas tinjauan pemilik repo: kategori location_and_contact
+        ambiguous_or_general.md             # Berkas tinjauan pemilik repo: kategori ambiguous_or_general
+        house_rules.md                      # Berkas tinjauan pemilik repo: kategori house_rules
+        out_of_scope.md                     # Berkas tinjauan pemilik repo: kategori out_of_scope
+  clean/
+    chatbot-questions/
+      .gitkeep                              # Tempat questions.csv nyata berizin bila kelak ada (source_type=real_anonymized)
+```
+
+Aturan letak berkas:
+
+- `data/simulated/chatbot-questions/questions.csv` hanya boleh berisi baris dengan `source_type = team_authored` (R2.2; Jawaban 3).
+- `data/clean/chatbot-questions/questions.csv` bersifat opsional; bila berkas itu ada, semua barisnya wajib `source_type = real_anonymized` (R2.2; Jawaban 3).
+- Selama sumber gabungan masih mengandung baris `team_authored`, berkas keluaran `train.csv`, `test.csv`, dan `split-summary.json` ditulis ke `data/simulated/chatbot-questions/` agar data simulasi tidak pernah masuk ke `data/clean/` (`CLAUDE.md` bagian 8) **[turunan Q2]**. Apabila suatu hari seluruh sumber adalah `real_anonymized`, argumen `--out-dir` dapat mengarahkannya ke `data/clean/chatbot-questions/`.
+
+### 2. Skema kolom CSV (`schema.py`)
+
+Semua berkas CSV (`questions.csv`, `train.csv`, `test.csv`) memakai UTF-8 tanpa BOM, koma `,`, header eksplisit, dan akhiran baris LF (`\n`) (R2.1). Delapan kolom wajib dalam urutan tetap:
+
+| Urutan | Kolom | Tipe / format | Aturan validasi |
+| --- | --- | --- | --- |
+| 1 | `id` | string `^[A-Z][A-Z0-9_-]{2,31}$` (mis. `Q001` untuk `simulated`, `R001` untuk `clean`) | Unik lintas seluruh berkas sumber gabungan. |
+| 2 | `text` | string UTF-8 | 1 sampai 500 karakter Unicode (`len(text.strip())`) setelah spasi tepi dibuang; tidak boleh punya spasi tepi atau baris baru (`\r`/`\n`); teks ternormalisasi unik di seluruh gabungan (R2.3, R2.6). |
+| 3 | `intent` | enum 7 nilai | Salah satu dari: `price`, `facilities`, `availability`, `location_and_contact`, `ambiguous_or_general`, `house_rules`, `out_of_scope` (Jawaban 1). Nilai `unknown` ditolak (R1.5). |
+| 4 | `paraphrase_group` | string `^PG_[A-Z0-9_]+$` (mis. `PG_PRICE_01`) | Semua baris dengan `paraphrase_group` sama wajib punya `intent` dan `answerable` yang identik (R2.4). |
+| 5 | `answerable` | enum 3 nilai | `yes`, `clarify`, atau `no`. Saat dataset dibuat wajib cocok dengan peta bawaan kategori (`price`/`facilities`/`availability`/`location_and_contact` -> `yes`; `ambiguous_or_general` -> `clarify`; `house_rules`/`out_of_scope` -> `no`). Dicatat di kamus data bahwa nilai `house_rules` bisa berubah bila UMKM menambah data aturan kost (Jawaban 1). |
+| 6 | `source_type` | enum 2 nilai | `team_authored` (hanya di `data/simulated/chatbot-questions/`) atau `real_anonymized` (hanya di `data/clean/chatbot-questions/`) (Jawaban 3). |
+| 7 | `review_status` | enum 2 nilai | `pending` atau `reviewed` **[turunan Q3]** (Jawaban 5). |
+| 8 | `reviewed_by` | string | Wajib kosong `""` bila `review_status == "pending"`; wajib terisi (2–40 karakter, huruf/angka/spasi/tanda hubung, tanpa `@` dan tanpa deretan ≥6 digit) bila `review_status == "reviewed"` (R5.1, R6.1). |
+
+`train.csv` dan `test.csv` mempertahankan seluruh 8 kolom yang sama **[turunan Q9]** agar spec 10 (`question-classification`) dapat langsung mengaudit `paraphrase_group`, `source_type`, dan `review_status` tanpa menggabung ulang berkas.
+
+Urutan prioritas pelabelan tunggal untuk pertanyaan campuran dua topik **[turunan Q1]** (Jawaban 2):
+
+1. `out_of_scope` — jika kalimat mengandung permintaan transaksi/layanan di luar cakupan (booking, DP, transfer, negosiasi, keluhan penghuni, data pribadi, topik luar kost).
+2. `house_rules` — jika fokus utama menanyakan aturan atau info umum kost di luar fakta kamar (jam malam, tamu, parkir, listrik/air, deposit, khusus putra/putri, bawa hewan/memasak, keamanan).
+3. Topik inti kalimat di antara empat kategori fakta kamar (`price`, `availability`, `facilities`, `location_and_contact`) sesuai pertanyaan utamanya (misalnya *"Kamar AC yang kosong harganya berapa?"* -> pertanyaan utamanya *"berapa harganya"* -> `price`). Jika dua topik sejajar tanpa satu fokus yang jelas, dipakai pemecah seri tetap: `availability` > `price` > `facilities` > `location_and_contact`.
+4. `ambiguous_or_general` — hanya bila tidak menyebut topik spesifik mana pun.
+
+### 3. Paket modul `ml/pipelines/chatbot_dataset/` **[turunan Q5]**
+
+Dipanggil dari folder `ml/` dengan `python -m pipelines.chatbot_dataset <subcommand>` (`CLAUDE.md` bagian 4). Rincian tanggung jawab tiap berkas:
+
+| Berkas | Fungsi utama | Tugas |
+| --- | --- | --- |
+| `ml/pipelines/chatbot_dataset/__init__.py` | Ekspor konstanta & tipe publik | Penanda paket Python. |
+| `ml/pipelines/chatbot_dataset/schema.py` | `INTENTS`, `INTENT_ANSWERABLE`, `CSV_COLUMNS`, `QuestionRow`, `normalize_text(text)` | Definisi 7 kategori resmi, peta `answerable`, aturan kolom, dan fungsi normalisasi duplikat **[turunan Q7]**. |
+| `ml/pipelines/chatbot_dataset/privacy.py` | `scan_row_privacy(row)`, `scan_text_privacy(text)` | Pemindai data pribadi, nominal Rp600 ribu, tautan pribadi, dan platform terlarang **[turunan Q8]**. |
+| `ml/pipelines/chatbot_dataset/validate.py` | `load_sources(sim_path, clean_path)`, `validate_dataset(rows, ...)` | Membaca dan menggabungkan kedua sumber, memeriksa seluruh aturan skema, folder vs `source_type`, konsistensi `paraphrase_group`, keunikan `id` & teks ternormalisasi, ambang minimum (≥30 contoh, ≥10 grup, rasio ≤1,5:1), dan memanggil `privacy.py`. Mengembalikan daftar `ValidationIssue` terstruktur. |
+| `ml/pipelines/chatbot_dataset/split.py` | `stratified_group_split(rows, seed=42, test_ratio=0.2)`, `write_split_outputs(...)`, `build_summary(...)` | Pemisahan terstratifikasi per `paraphrase_group` dengan `random.Random(seed)` **[turunan Q6]**, verifikasi pasca-pisah (0 grup bocor, 0 teks bocor, tiap kategori ≥2 grup & ≥5 contoh di `test`), penulisan atomik `train.csv`, `test.csv`, dan `split-summary.json`. |
+| `ml/pipelines/chatbot_dataset/review.py` | `compute_group_hash(rows)`, `export_review_files(rows, review_dir)`, `apply_review_files(sim_path, review_dir, reviewer)` | Ekspor 7 berkas tinjauan Markdown per kategori dan penerapan hasil centang pemilik repo dengan validasi `group_hash` **[turunan Q4]**. |
+| `ml/pipelines/chatbot_dataset/__main__.py` | CLI `argparse`: `validate`, `split`, `review-export`, `review-apply` | Antarmuka satu perintah yang mengembalikan kode keluar `0` (berhasil) atau `1` (gagal validasi/tinjauan, pesan ke stderr dalam bahasa Indonesia). |
+
+### 4. Normalisasi teks dan algoritma pembagian per grup
+
+**Normalisasi duplikat (`normalize_text`) [turunan Q7]:**
+
+1. Normalisasi Unicode NFC (`unicodedata.normalize("NFC", text)`).
+2. `casefold()` (huruf kecil konsisten).
+3. Ringkas semua spasi beruntun menjadi satu spasi (`re.sub(r"\s+", " ", s)`).
+4. Buang spasi dan tanda baca tepi (`?.!,:;'"()[]`).
+
+Dua baris dianggap duplikat bila `normalize_text(row.text)` sama (R2.6).
+
+**Algoritma `stratified_group_split` [turunan Q6] (R4.1–R4.5):**
+
+1. Kelompokkan semua baris menurut `(intent, paraphrase_group)`. Urutkan `intent` mengikuti urutan tetap `INTENTS` dan urutkan `paraphrase_group` secara leksikal agar tidak bergantung pada urutan baris CSV.
+2. Buat generator lokal `rng = random.Random(seed)` (bawaan `seed = 42`; tidak menyentuh state global `random`).
+3. Untuk setiap `intent`:
+   - Salin daftar grup terurut lalu acak dengan `rng.shuffle(groups)`.
+   - Hitung target jumlah grup uji `k = max(2, round(len(groups) * test_ratio))` (untuk 10 grup, `k = 2`; untuk 15 grup, `k = 3`), dengan batas atas `k <= len(groups) - 2` agar `train` selalu menyisakan minimal 2 grup.
+   - Ambil `test_groups = groups[:k]` dan `train_groups = groups[k:]`.
+   - Periksa syarat minimal 5 contoh uji per kategori (R4.4): bila total baris di `test_groups` kurang dari 5, cari secara deterministik indeks grup terkecil di `test_groups` dan tukar dengan grup pertama di `train_groups` yang berukuran lebih besar hingga total baris `test_groups >= 5`. Bila secara matematis tidak mungkin mencapai ≥5 contoh dengan `k` grup, gagalkan dengan pesan error yang jelas.
+4. Kumpulkan baris `train` dan `test`, masing-masing diurutkan stabil menurut `(urutan INTENTS, paraphrase_group, id)` sebelum ditulis ke CSV dengan akhiran baris LF (`\n`).
+5. Jalankan pemeriksaan pasca-pisah (*post-condition assertion*):
+   - `set(train_groups) & set(test_groups) == set()` (0 grup bocor, R4.2);
+   - `set(train_norm_texts) & set(test_norm_texts) == set()` (0 teks bocor, R4.3);
+   - `len(train) + len(test) == len(rows)` (tidak ada baris hilang/ganda, R4.3);
+   - setiap `intent` di `INTENTS` muncul di `train` dan `test`, dengan ≥2 grup dan ≥5 contoh di `test` (R4.4).
+
+### 5. Cara pemilik repo meninjau label (`review.py`) **[turunan Q4]**
+
+Dirancang agar pemilik repo dapat meninjau ~210 baris secara nyaman per kategori tanpa mengedit CSV mentah secara manual, sekaligus mencegah asisten mengisi `reviewed` sendiri (Jawaban 5):
+
+1. **Ekspor berkas tinjauan (`review-export`)**:
+   Perintah `python -m pipelines.chatbot_dataset review-export` menghasilkan 7 berkas di `data/simulated/chatbot-questions/review/<intent>.md`. Contoh isi satu blok grup:
+
+   ```markdown
+   # Tinjauan Label — `price`
+
+   Petunjuk: periksa label dan teks tiap grup. Centang `[x]` pada grup yang sudah
+   sesuai. Bila perlu revisi, biarkan `[ ]` kosong dan tulis koreksi pada baris
+   "Catatan". Jangan ubah baris `group_hash`.
+
+   ## PG_PRICE_01 (`price`, `answerable=yes`)
+   <!-- group_hash: 8f3a1c2d9e4b -->
+
+   - `Q001` — Harga kamar per bulan berapa kak?
+   - `Q002` — Sewa bulanan di sini berapaan ya?
+   - `Q003` — Berapa tarif kamar sebulan?
+
+   - [ ] Sudah ditinjau pemilik repo
+   - Catatan:
+   ```
+
+   - `group_hash` adalah 12 karakter pertama SHA-256 atas gabungan kanonis `(id, text, intent, answerable, source_type)` semua baris pada grup tersebut.
+   - Bila berkas tinjauan sudah ada, `review-export` mempertahankan centang `[x]` dan `Catatan:` hanya untuk grup yang `group_hash`-nya tidak berubah; grup yang isinya diubah selalu kembali ke `[ ]` (belum ditinjau).
+2. **Peninjauan oleh pemilik repo**:
+   - Pemilik repo membuka berkas per kategori (masing-masing ~10 grup = ~30 pertanyaan), mengganti `- [ ]` menjadi `- [x]` pada grup yang disetujui, atau menulis revisi di baris `- Catatan:`.
+   - Bila ada catatan revisi, asisten mengubah `questions.csv` sesuai permintaan pemilik repo (status tetap `pending`), lalu menjalankan `review-export` ulang sehingga grup yang direvisi kembali `[ ]` untuk diperiksa ulang pemilik repo.
+3. **Penerapan hasil tinjauan (`review-apply`)**:
+   - Perintah `python -m pipelines.chatbot_dataset review-apply --reviewer "<inisial>"` (hanya dijalankan sesudah pemilik repo menandai `[x]` di berkas tinjauan):
+     - Memeriksa setiap blok yang bertanda `[x]`: memverifikasi `group_hash` di berkas Markdown cocok persis dengan `compute_group_hash` baris di `questions.csv`. Bila tidak cocok, perintah gagal dan menolak menandai grup itu `reviewed`.
+     - Untuk grup yang bertanda `[x]` dan hash cocok: mengisi `review_status = reviewed` dan `reviewed_by = <inisial>` pada seluruh baris grup itu di `questions.csv`.
+     - Untuk grup yang bertanda `[ ]`: menjaga `review_status = pending` dan `reviewed_by = ""`.
+     - Menulis ulang `questions.csv` secara deterministik (LF) dan melaporkan ringkasan jumlah grup/baris `reviewed` vs `pending`.
+4. **Aturan keras bagi asisten (R5.2, Jawaban 5)**:
+   - Selama implementasi spec 8, asisten tidak boleh menyentuh kotak centang `[x]` di `review/*.md`, tidak boleh mengisi `review_status = reviewed` di `questions.csv`, dan tidak boleh menjalankan `review-apply` sebelum pemilik repo sendiri menyunting berkas tinjauan dan meminta penerapannya.
+
+### 6. Pemeriksaan privasi dan larangan data (`privacy.py`) **[turunan Q8]**
+
+Pemindaian berjalan pada setiap `row.text` dan `row.reviewed_by` (R2.7, R6.1, R6.4):
+
+| Pemeriksaan | Pola / aturan | Alasan & catatan pencegahan *false positive* |
+| --- | --- | --- |
+| Nomor HP / WhatsApp | `(?<!\d)(?:\+?62|0)8[\d\s\-().]{7,13}\d(?!\d)` | Menangkap nomor HP Indonesia dengan atau tanpa spasi/tanda hubung. |
+| Deretan angka sensitif ≥9 digit | Hapus spasi dan tanda `-`/`.` di antara digit, lalu cari `(?<!\d)\d{9,}(?!\d)` | Menangkap nomor rekening (10–16 digit), NIK/KTP (16 digit), NIM, atau nomor telepon tanpa awalan `08`; nominal harga kamar 6–7 digit (mis. `750.000`, `1.200.000`) aman dan tidak kena *false positive*. |
+| Alamat email | `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}` | Mencegah email pribadi. |
+| Tautan chat / media sosial pribadi | `(?i)(?:wa\.me/|api\.whatsapp\.com|t\.me/|instagram\.com/|facebook\.com/|tiktok\.com/)` | Mencegah tautan akun pribadi atau nomor WA tertanam. |
+| Harga contoh terlarang Rp600 ribu | `(?i)(?:rp\.?\s*)?600(?:\s*[.,]\s*000|\s*(?:rb|ribu|k))\b` | Mematuhi `CLAUDE.md` bagian 8 (Rp600 ribu adalah contoh wawancara, bukan tarif resmi). |
+| Platform properti dikecualikan | Substring `("mami" + "kost")` (case-insensitive, dibangun lewat penggabungan string) | Mematuhi `CLAUDE.md` bagian 10 dan `ml/tests/test_boundaries.py`. |
+| Kolom `reviewed_by` | Tolak jika memuat `@` atau ≥6 digit | Memastikan `reviewed_by` hanya nama panggilan/inisial (R5.1). |
+
+Catatan: kata umum seperti *"rekening"*, *"transfer"*, atau *"DP"* **tanpa angka** tetap diizinkan pada teks pertanyaan karena dibutuhkan oleh kategori `out_of_scope` (mis. *"Bisa bayar DP lewat transfer bank?"*). Keterbatasan deteksi nama orang asli dicatat di bagian "Risks and Open Verification".
+
+### 7. Pembaruan dokumen lain
+
+1. **`docs/api-contract.md` bagian 4.3 (`POST /classify`)** (R7.5; Jawaban 6):
+   - Diperbarui di task awal implementasi spec 8, sebelum kode `ml/pipelines/chatbot_dataset/` ditulis (`CLAUDE.md` bagian 5).
+   - Menambahkan tabel tujuh kategori intent yang disetujui (`price`, `facilities`, `availability`, `location_and_contact`, `ambiguous_or_general`, `house_rules`, `out_of_scope`) beserta catatan bahwa `unknown` hanya keluaran runtime saat keyakinan rendah.
+   - Menambahkan satu baris di bagian 6 "Riwayat perubahan" (catatan v0.5, tanpa mengubah endpoint, field, atau kode error).
+2. **`data/data-dictionary.md`** (R7.1; Jawaban 1, 3, 4, 5):
+   - Menambahkan bagian `## Dataset pertanyaan chatbot` yang memuat:
+     - pernyataan jujur bahwa pertanyaan di `data/simulated/chatbot-questions/questions.csv` disusun dengan bantuan asisten AI lalu ditinjau pemilik repo, **bukan** dikumpulkan dari calon penghuni (Jawaban 5);
+     - kedua folder sumber (`data/simulated/chatbot-questions/` dan `data/clean/chatbot-questions/`), lisensi (buatan sendiri / izin pengelola), dan tanggal dibuat;
+     - tabel tujuh kategori intent, batas inklusi/eksklusi, urutan prioritas pertanyaan campuran (Q1), nilai `answerable` saat dataset dibuat, dan catatan bahwa nilai `answerable` bisa berubah bila UMKM menambah data (Jawaban 1);
+     - tabel 8 kolom CSV, aturan pemisahan 80/20 per `paraphrase_group` dengan `seed = 42`, perintah `python -m pipelines.chatbot_dataset ...`, serta ringkasan angka dan status peninjauan (`reviewed` vs `pending`) apa adanya.
+   - Tidak menyebut nama literal platform properti yang dikecualikan agar `ml/tests/test_boundaries.py` tetap lulus.
+
+## Data Models
+
+### Baris dataset (`QuestionRow`)
+
+```python
+@dataclass(frozen=True)
+class QuestionRow:
+    id: str
+    text: str
+    intent: str
+    paraphrase_group: str
+    answerable: str
+    source_type: str
+    review_status: str
+    reviewed_by: str
+    source_file: str  # metadata internal untuk pesan error, tidak ditulis ke CSV
+    line_number: int  # nomor baris di berkas sumber untuk pesan error
+```
+
+### Bentuk `split-summary.json`
+
+```json
+{
+  "dataset_kind": "simulated_only",
+  "seed": 42,
+  "test_ratio": 0.2,
+  "sources": {
+    "simulated": "data/simulated/chatbot-questions/questions.csv",
+    "clean": null
+  },
+  "totals": {
+    "rows": 210,
+    "groups": 70,
+    "train_rows": 168,
+    "test_rows": 42,
+    "train_groups": 56,
+    "test_groups": 14
+  },
+  "by_source_type": {
+    "team_authored": 210,
+    "real_anonymized": 0
+  },
+  "review": {
+    "reviewed_rows": 0,
+    "pending_rows": 210,
+    "fully_reviewed": false
+  },
+  "by_intent": {
+    "price": {
+      "total_rows": 30,
+      "total_groups": 10,
+      "train_rows": 24,
+      "train_groups": 8,
+      "test_rows": 6,
+      "test_groups": 2
+    }
+  },
+  "leakage": {
+    "overlapping_groups": 0,
+    "overlapping_normalized_texts": 0
+  }
+}
+```
+
+(`dataset_kind` bernilai `"simulated_only"` bila 100% `team_authored`, `"mixed"` bila gabungan keduanya, atau `"real_only"` bila 100% `real_anonymized`.)
+
+## Correctness Properties
+
+| No | Sifat |
+| --- | --- |
+| CP1 | **Nol kebocoran grup parafrasa.** Irisan `paraphrase_group` antara `train.csv` dan `test.csv` selalu kosong (R4.2; `docs/project-plan.md` baris 110). |
+| CP2 | **Nol duplikat teks dan keutuhan baris.** Irisan `normalize_text(text)` antara `train.csv` dan `test.csv` selalu kosong, tidak ada duplikat di dalam sumber gabungan, dan `len(train) + len(test) == len(sumber)` (R2.6, R4.3). |
+| CP3 | **Determinisme byte-per-byte.** Menjalankan ulang `split` pada sumber dan `seed = 42` yang sama menghasilkan `train.csv`, `test.csv`, dan `split-summary.json` yang identik byte-per-byte, serta cocok dengan berkas tersimpan di repo (R4.5; Q10). |
+| CP4 | **Konsistensi grup parafrasa.** Setiap `paraphrase_group` punya tepat satu `intent` dan satu `answerable` (R2.4). |
+| CP5 | **Ambang minimum dan stratifikasi.** Setiap dari 7 kategori punya ≥30 contoh dan ≥10 grup di sumber, rasio maks/min ≤1,5:1, dan muncul di `train` maupun `test` dengan ≥2 grup dan ≥5 contoh di `test` (R3.1–R3.3, R4.4). |
+| CP6 | **Keterpisahan sumber dan folder.** Berkas di `data/simulated/chatbot-questions/` hanya berisi `team_authored`; berkas di `data/clean/chatbot-questions/` hanya berisi `real_anonymized` (R2.2). |
+| CP7 | **Kebersihan privasi dan data terlarang.** Tidak ada nomor HP/WA, deretan ≥9 digit, email, tautan pribadi, Rp600 ribu, atau nama platform terlarang di dataset maupun `reviewed_by` (R2.7, R6.1, R6.4). |
+| CP8 | **Integritas tinjauan pemilik repo.** `review-apply` hanya menandai `reviewed` untuk grup yang dicentang `[x]` dan `group_hash`-nya cocok dengan `questions.csv`; perubahan isi membatalkan kecocokan hash sehingga grup tetap `pending` (R5.2; Q4). |
+
+## Error Handling
+
+| Keadaan | Perilaku pipeline | Kode keluar | Kriteria |
+| --- | --- | --- | --- |
+| Berkas `simulated/questions.csv` tidak ada atau kosong | Berhenti dengan pesan jelas menyebutkan path berkas; tidak menulis keluaran. | `1` | R4.6 |
+| Header CSV salah, kolom hilang, atau kolom asing | Berhenti menyebutkan kolom yang hilang/asing; tidak menulis keluaran. | `1` | R2.3, R4.6 |
+| Baris melanggar skema (`id` ganda, `text` kosong/>500, `intent` bukan 7 resmi, `unknown`, `answerable` tak cocok, `source_type` salah folder, `review_status`/`reviewed_by` tak konsisten) | Kumpulkan **semua** pelanggaran (berkas, nomor baris, kolom, alasan), cetak ke stderr, keluar tanpa menimpa `train.csv`/`test.csv`. | `1` | R1.5, R2.2, R2.3, R4.6 |
+| Satu `paraphrase_group` bercampur `intent` atau `answerable` | Laporan menyebut ID grup dan daftar label yang bentrok; keluar tanpa menimpa keluaran. | `1` | R2.4, R4.6 |
+| Duplikat `normalize_text(text)` | Laporan menyebut kedua nomor baris/ID yang duplikat; keluar tanpa menimpa keluaran. | `1` | R2.6, R4.6 |
+| Temuan privasi, Rp600 ribu, atau platform terlarang | Laporan menyebut berkas, nomor baris, dan **jenis temuan saja** (tanpa mencetak ulang isi teks sensitif ke log); keluar tanpa menimpa keluaran. | `1` | R2.7, R6.1, R6.4 |
+| Kategori <30 contoh, <10 grup, rasio >1,5:1, atau tidak dapat memenuhi ≥5 contoh uji per kategori | Laporan menyebut kategori dan angka aktual vs minimum; keluar tanpa menimpa keluaran. | `1` | R3.1–R3.3, R4.4, R4.6 |
+| `review-apply` menemukan `[x]` dengan `group_hash` tidak cocok atau `--reviewer` kosong/memuat `@`/digit | Menolak menerapkan tinjauan, menyebutkan ID grup yang hash-nya tidak cocok, dan tidak mengubah `questions.csv`. | `1` | R5.1, R5.2 |
+
+### Jalur cadangan bila Andi memilih pendekatan `docs/project-plan.md` baris 86 (R4.7)
+
+Apabila Andi mengonfirmasi bahwa klasifikasi dilakukan langsung lewat Gemini API tanpa pelatihan model lokal, pipeline spec ini tidak perlu dibuang: berkas `test.csv` yang sudah dipisahkan per `paraphrase_group` tetap dipakai sebagai *benchmark* evaluasi tanpa menyentuh atau menyesuaikan isinya (`CLAUDE.md` bagian 9), dan `requirements.md` serta `design.md` spec ini dan spec 10 diperbarui lebih dulu sebelum perubahan kode (`CLAUDE.md` bagian 2).
+
+## Testing Strategy
+
+Rencana; belum ada yang dijalankan. Seluruh uji berjalan luring lewat `pytest` di `ml/` (output disimpan ke berkas log bernomor di `F:\kost-scratch\`).
+
+### Suite `ml/tests/test_chatbot_dataset.py`
+
+1. **Uji unit skema & normalisasi (`schema.py`)**: 7 kategori resmi, penolakan `unknown`, normalisasi NFC/casefold/spasi/tanda baca tepi, panjang 500 karakter Unicode (termasuk emoji sebagai 1 code point).
+2. **Uji unit pemindai privasi (`privacy.py`)**:
+   - mendeteksi nomor HP (`0812...`, `+62 812-...`, `62812...`), nomor rekening 10–16 digit, NIK 16 digit, email, tautan `wa.me/`, `Rp600.000` / `600rb` / `600 ribu`, dan platform terlarang (dibangun dari potongan string);
+   - **tidak** memicu *false positive* pada pertanyaan sah seperti *"Kamar 750 ribu masih ada?"*, *"Harga 1.200.000 sudah termasuk Wi-Fi?"*, dan *"Bisa bayar DP lewat transfer ke rekening kost?"*.
+3. **Uji validasi kasus gagal (`validate.py`)**: dataset buatan di `tmp_path` untuk setiap baris tabel Error Handling (kolom hilang/asing, `source_type` salah folder, `id` ganda, `text` kosong / >500, `intent` tidak sah, `paraphrase_group` bercampur label, duplikat ternormalisasi, <30 contoh, <10 grup, rasio >1,5:1, `reviewed` tanpa `reviewed_by`, `pending` dengan `reviewed_by` terisi).
+4. **Uji penggabungan `simulated` + `clean`**: membuktikan `load_sources` menggabungkan keduanya, menjaga `source_type`, menolak duplikat lintas berkas, dan mencatat `by_source_type` serta `dataset_kind = "mixed"` di ringkasan.
+5. **Uji pembagian per grup (`split.py`)**:
+   - CP1 (0 irisan `paraphrase_group`), CP2 (0 irisan teks ternormalisasi, `train + test == all`), CP5 (tiap kategori muncul di `train` dan `test`, ≥2 grup & ≥5 contoh di `test`);
+   - kasus batas: grup berukuran kecil yang memerlukan penukaran deterministik agar `test` tetap ≥5 contoh;
+   - CP3 (determinisme: dua kali pemanggilan pada direktori sementara menghasilkan byte SHA-256 identik untuk `train.csv`, `test.csv`, `split-summary.json`);
+   - R4.6: kegagalan validasi tidak menulis atau menimpa berkas keluaran yang sudah ada.
+6. **Uji alur tinjauan (`review.py`)**:
+   - `review-export` menulis 7 berkas `<intent>.md` dengan `group_hash` dan `- [ ]`;
+   - menandai `[x]` pada satu grup lalu `review-apply --reviewer "Adis"` mengubah hanya baris di grup itu menjadi `reviewed` dengan `reviewed_by="Adis"`, sementara grup lain tetap `pending`;
+   - mengubah satu kata di `questions.csv` setelah `[x]` dicentang membuat `review-apply` gagal dan menolak menandai `reviewed` (CP8);
+   - menjalankan `review-export` ulang setelah revisi mengembalikan grup berubah ke `[ ]` sambil mempertahankan `[x]` pada grup yang tidak berubah.
+7. **Uji dataset nyata di repo (Q10)**:
+   - berkas `data/simulated/chatbot-questions/questions.csv` lulus seluruh validasi (`validate_dataset` mengembalikan 0 pelanggaran);
+   - menjalankan ulang `stratified_group_split(..., seed=42)` di memori menghasilkan `train.csv`, `test.csv`, dan `split-summary.json` yang identik byte-per-byte dengan berkas tersimpan di `data/simulated/chatbot-questions/`;
+   - seluruh 7 berkas `review/<intent>.md` ada dan sinkron dengan `questions.csv`;
+   - `docs/api-contract.md` bagian 4.3 memuat ketujuh kategori `INTENTS`.
+8. **Uji penjaga lama tetap lulus**: `ml/tests/test_boundaries.py` (termasuk `TOKEN_WORDS` dan platform terlarang pada semua berkas baru di `ml/pipelines/` dan `data/`) serta `web/tests/repo-secrets.test.ts` (`npm test` di `web/`).
+
+### Percobaan negatif wajib (`CLAUDE.md` bagian 2)
+
+Setiap percobaan negatif menyalin berkas asli ke `F:\kost-scratch\`, menyisipkan pelanggaran sementara, menjalankan `pytest` (dengan log tersimpan) untuk memastikan gagal tepat pada pemeriksaan yang dimaksud, memulihkan dari salinan di `F:\kost-scratch\`, lalu memverifikasi SHA-256 kembali identik:
+
+| No | Berkas yang diuji sementara | Mutasi negatif | Test yang wajib gagal |
+| --- | --- | --- | --- |
+| N1 | `data/simulated/chatbot-questions/test.csv` | Menyisipkan satu baris dari sebuah `paraphrase_group` yang ada di `train.csv` | Pemeriksaan CP1 (kebocoran grup) dan CP3 (sinkronisasi split) |
+| N2 | `data/simulated/chatbot-questions/questions.csv` | Mengubah `intent` satu baris di dalam sebuah `paraphrase_group` | Pemeriksaan CP4 (konsistensi `paraphrase_group`) |
+| N3 | `data/simulated/chatbot-questions/questions.csv` | Menyisipkan nomor HP buatan (`081234567890`) di satu baris dan `600rb` di baris lain | Pemeriksaan CP7 (`privacy.py`: nomor HP dan Rp600 ribu) |
+| N4 | `data/simulated/chatbot-questions/questions.csv` | Mengubah `source_type` satu baris menjadi `real_anonymized` | Pemeriksaan CP6 (folder `simulated` vs `source_type`) |
+| N5 | `data/simulated/chatbot-questions/questions.csv` + berkas `review/price.md` | Mencentang `[x]` pada satu grup lalu mengubah satu kata pada teks baris grup itu di `questions.csv`, kemudian memanggil `review-apply` | Pemeriksaan CP8 (`group_hash` tidak cocok, menolak menandai `reviewed`) |
+| N6 | `data/simulated/chatbot-questions/train.csv` & `test.csv` | Menukar satu grup antara `train.csv` dan `test.csv` tanpa mengubah `questions.csv` | Pemeriksaan CP3 / Q10 (split tersimpan tidak cocok dengan hasil run ulang `seed = 42`) |
+
+## Design Decisions
+
+### Ditetapkan pemilik repo, 25 November 2026
+
+Enam jawaban pemilik repo di `requirements.md`: 7 kategori final dengan `house_rules` menggantikan `unavailable_info` dan `answerable` sebagai potret data saat dibuat (Jawaban 1); pelabelan tunggal berprioritas (Jawaban 2); pemisahan folder `data/simulated/chatbot-questions/` dan `data/clean/chatbot-questions/` yang digabung pipeline (Jawaban 3); ambang minimal 30 contoh, 10 grup, rasio maks 1,5:1, 80/20 per grup, `seed = 42` dengan pelaporan evaluasi kecil apa adanya (Jawaban 4); peninjau kedua adalah pemilik repo, pengungkapan jujur pembuatan berbantuan AI di `data/data-dictionary.md`, dan larangan asisten mengisi `reviewed` sendiri (Jawaban 5); penambahan daftar kategori ke `docs/api-contract.md` bagian 4.3 di fase implementasi spec 8 sebelum kode yang memakainya (Jawaban 6).
+
+### Rincian turunan
+
+| No | Rincian | Untuk |
+| --- | --- | --- |
+| Q1 | Urutan prioritas pelabelan tunggal pertanyaan campuran: `out_of_scope` > `house_rules` > pertanyaan inti di antara (`price`, `availability`, `facilities`, `location_and_contact`) dengan pemecah seri `availability` > `price` > `facilities` > `location_and_contact` > `ambiguous_or_general`. | R1.3, R1.4 |
+| Q2 | Lokasi berkas keluaran `train.csv`, `test.csv`, dan `split-summary.json` berada di `data/simulated/chatbot-questions/` selama sumber gabungan masih memuat baris `team_authored` (dapat diarahkan via `--out-dir` ke `data/clean/chatbot-questions/` bila suatu hari 100% `real_anonymized`). | R2.2, R4.1 |
+| Q3 | Kolom `review_status` memakai tepat dua nilai: `pending` (bawaan untuk baris baru atau direvisi) dan `reviewed` (hanya setelah pemilik repo meninjau dan menerapkan hasil centang). | R2.3, R5.1, R5.2 |
+| Q4 | Berkas tinjauan pemilik repo berupa 7 berkas Markdown per kategori di `data/simulated/chatbot-questions/review/<intent>.md`, dikelompokkan per `paraphrase_group` dengan kotak centang `- [ ]` dan `group_hash` (12 hex SHA-256) untuk menolak perubahan isi diam-diam saat `review-apply`. | R5.2, R5.3 |
+| Q5 | Paket modul `ml/pipelines/chatbot_dataset/` (`schema.py`, `privacy.py`, `validate.py`, `split.py`, `review.py`, `__main__.py`) dengan CLI `python -m pipelines.chatbot_dataset <validate\|split\|review-export\|review-apply>`. | R4.1, R7.2 |
+| Q6 | Algoritma `stratified_group_split`: pengacakan grup terurut per kategori memakai `random.Random(seed)` (`seed = 42`), memilih `max(2, round(0.2 * n_grup))` grup ke `test`, dengan penukaran deterministik bila jumlah contoh uji kategori itu < 5. | R4.2–R4.5 |
+| Q7 | Normalisasi duplikat: NFC + `casefold()` + ringkas spasi beruntun + buang spasi dan tanda baca tepi (`?.!,:;'"()[]`). | R2.6, R4.3 |
+| Q8 | Pola pemindaian privasi (`privacy.py`): nomor HP/WA, deretan ≥9 digit, email, tautan chat/sosmed pribadi, Rp600 ribu, platform terlarang (dibangun lewat penggabungan string), dan larangan `@`/≥6 digit pada `reviewed_by`; kata umum tanpa angka pada `out_of_scope` tetap diizinkan. | R2.7, R6.1, R6.4 |
+| Q9 | `train.csv` dan `test.csv` mempertahankan seluruh 8 kolom yang sama dengan `questions.csv` agar spec 10 bisa memeriksa `paraphrase_group`, `source_type`, dan `review_status` langsung. | R2.1, R4.1 |
+| Q10 | `test_chatbot_dataset.py` memverifikasi bahwa `train.csv`, `test.csv`, dan `split-summary.json` yang tersimpan di repo identik byte-per-byte dengan hasil pemisahan ulang `questions.csv` memakai `seed = 42`. | R4.5, R7.2 |
+
+### Perubahan pada dokumen dan spec lain
+
+- `docs/api-contract.md`: bagian 4.3 ditambah tabel 7 kategori intent (plus `unknown` runtime) dan bagian 6 ditambah satu baris catatan v0.5, di task pertama implementasi spec 8 sebelum kode ditulis (Jawaban 6).
+- `data/data-dictionary.md`: ditambah bagian `## Dataset pertanyaan chatbot` (R7.1).
+- Tidak ada perubahan pada `web/`, `ml/app/`, `docs/openapi.json`, `ml/Dockerfile`, maupun spec 1 sampai 6.
+
+### Dependensi baru
+
+**Tidak ada paket Python baru.** Seluruh modul `ml/pipelines/chatbot_dataset/` hanya memakai pustaka standar Python 3.12 (`argparse`, `csv`, `dataclasses`, `hashlib`, `json`, `pathlib`, `random`, `re`, `sys`, `unicodedata`) dan diuji memakai `pytest==9.2.0` yang sudah terpasang di `ml/requirements-dev.txt`. `ml/requirements.txt` dan `ml/requirements-dev.txt` tidak diubah di spec ini.
+
+## Risks and Open Verification
+
+- **Deteksi nama orang asli tidak bisa 100% otomatis:** regex di `privacy.py` tidak memiliki kamus seluruh nama orang Indonesia. Risiko nama asli masuk ke dataset ditutup oleh dua lapis: (1) seluruh baris awal adalah `team_authored` tanpa mengambil nama sungguhan, dan (2) tinjauan manusia oleh pemilik repo pada berkas `review/<intent>.md` sebelum baris ditandai `reviewed`.
+- **Ukuran data uji kecil pada batas minimum:** pada 30 contoh (10 grup) per kategori dan rasio 80/20, tiap kategori di `test.csv` berisi sekitar 6–8 contoh (2 grup). Satu kesalahan prediksi menggeser recall kelas itu sekitar 12–17 poin persentase. Sesuai Jawaban 4, keterbatasan ini dicatat terbuka di `data/data-dictionary.md` dan dilaporkan apa adanya pada evaluasi spec 10.
+- **Kepatuhan statis `ml/tests/test_boundaries.py`:** `test_boundaries.py` menolak konstanta string yang memuat kata `tok`+`en` di `ml/pipelines/` serta byte nama platform terlarang di `ml/` dan `data/`. Setiap task implementasi spec ini wajib menjalankan seluruh suite `pytest` (termasuk `test_boundaries.py`) agar pelanggaran tertangkap seketika.
+- **Pertanyaan terbuka 7–11 untuk Andi dan UMKM (`requirements.md`):**
+  - Kontradiksi `docs/project-plan.md` baris 86 vs baris 49/60/97/99/110/130 masih berstatus **[asumsi]** menunggu konfirmasi Andi.
+  - Kesesuaian 7 kategori dan kecukupan batas minimum 30 contoh/kategori untuk spec 10 & 11 menunggu konfirmasi Andi.
+  - Topik pertanyaan nyata dan izin contoh pertanyaan dari chat WhatsApp menunggu konfirmasi UMKM lewat pemilik repo.
+- **Status kelulusan indikator Project Plan baris 49 selama tinjauan belum selesai:** saat task implementasi menyusun `questions.csv`, semua baris berstatus `pending`. Selama pemilik repo belum meninjau dan menerapkan `review-apply`, laporan uji spec 8 wajib mencatat kriteria "label yang diperiksa" sebagai *sebagian (menunggu peninjauan pemilik repo)* (`CLAUDE.md` bagian 12).
