@@ -64,16 +64,16 @@ describe("MostAskedView with rooms (CP1; R1.2 to R1.7)", () => {
   it("has the title, and the source with the period in time elements (R1.2, R1.3)", () => {
     expect(html).toContain(`>${MOST_ASKED_TITLE}</h2>`);
     expect(sourceText(html)).toBe(`${SOURCE_LABEL}, ${formatClickPeriod(PERIOD)}.`);
-    expect(sourceText(html)).toBe(`${SOURCE_LABEL}, 25 Okt–23 Nov 2026 (30 hari, WIB).`);
-    expect(html).toContain('<time dateTime="2026-10-25">25 Okt</time>');
-    expect(html).toContain('<time dateTime="2026-11-23">23 Nov 2026</time>');
+    expect(sourceText(html)).toBe(`${SOURCE_LABEL}, 25\u00A0Okt–23\u00A0Nov 2026 (30 hari, WIB).`);
+    expect(html).toContain('<time dateTime="2026-10-25">25\u00A0Okt</time>');
+    expect(html).toContain('<time dateTime="2026-11-23">23\u00A0Nov 2026</time>');
   });
 
   it("puts each date of a period across a new year in its own time element (P2)", () => {
     const crossing = render({ result: { ...RANKED, period: { start: "2026-12-28", end: "2027-01-26", days: 30 } } });
-    expect(sourceText(crossing)).toBe(`${SOURCE_LABEL}, 28 Des 2026–26 Jan 2027 (30 hari, WIB).`);
-    expect(crossing).toContain('<time dateTime="2026-12-28">28 Des 2026</time>');
-    expect(crossing).toContain('<time dateTime="2027-01-26">26 Jan 2027</time>');
+    expect(sourceText(crossing)).toBe(`${SOURCE_LABEL}, 28\u00A0Des 2026–26\u00A0Jan 2027 (30 hari, WIB).`);
+    expect(crossing).toContain('<time dateTime="2026-12-28">28\u00A0Des 2026</time>');
+    expect(crossing).toContain('<time dateTime="2027-01-26">26\u00A0Jan 2027</time>');
   });
 
   it("lists the rooms of the result in the same order, with their rank and clicks (CP1; R1.4, R1.5)", () => {

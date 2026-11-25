@@ -109,7 +109,7 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(a1.locator("p").first()).toHaveText("E2E-K-A1 Standar · Kamar depan");
     await expect(a1.getByTestId("card-price")).toHaveText("Rp900.000 per bulan");
     await expect(a1.getByTestId("card-facts")).toHaveText(`Rumah depan · AC · Diperbarui ${STATUS_DATE}`);
-    expect(STATUS_DATE).toBe("20 Nov");
+    expect(STATUS_DATE).toBe("20\u00A0Nov");
     await expect(a1.getByTestId("status-date")).toHaveAttribute("title", STATUS_FULL_DATE);
     await expect(a1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari");
     await expect(a1.locator('[data-status="available"]')).toHaveText("Tersedia");
@@ -269,6 +269,59 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
 
     expect(catalogue).toEqual({ available: 2, unconfirmed: 2, occupied: 2 });
     expect(panel).toEqual(catalogue);
+  });
+
+  test("keeps the card's short date day and month on the same line at 360 px", async ({ page }) => {
+    const wideDate = Timestamp.fromDate(new Date("2026-08-28T03:00:00.000Z"));
+    await seedRoom("E2E-K-W1", {
+      houseLocation: "back",
+      hasAc: false,
+      status: "available",
+      statusUpdatedAt: wideDate,
+    });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/");
+    await cards(page);
+    await page.evaluate(() => document.fonts.ready);
+
+    const time = page.locator('[data-testid="room-card"][data-code="E2E-K-W1"]').getByTestId("status-date");
+    await expect(time).toBeVisible();
+    const measured = await time.evaluate((element) => {
+      const textNode = element.firstChild;
+      const text = textNode?.textContent ?? "";
+      const match = /(\d+)(\s+)([A-Za-z]+)$/.exec(text);
+      if (!textNode || !match) return { text, ok: false, rects: 0, dayTop: 0, monthTop: 0, separator: "" };
+      const start = match.index;
+      const dayEnd = start + match[1].length;
+      const monthStart = dayEnd + match[2].length;
+      const monthEnd = monthStart + match[3].length;
+
+      const pairRange = document.createRange();
+      pairRange.setStart(textNode, start);
+      pairRange.setEnd(textNode, monthEnd);
+
+      const dayRange = document.createRange();
+      dayRange.setStart(textNode, start);
+      dayRange.setEnd(textNode, dayEnd);
+
+      const monthRange = document.createRange();
+      monthRange.setStart(textNode, monthStart);
+      monthRange.setEnd(textNode, monthEnd);
+
+      return {
+        text,
+        ok: true,
+        rects: pairRange.getClientRects().length,
+        dayTop: dayRange.getBoundingClientRect().top,
+        monthTop: monthRange.getBoundingClientRect().top,
+        separator: match[2],
+      };
+    });
+
+    expect(measured.ok, measured.text).toBe(true);
+    expect(measured.rects, `day and month split across lines in "${measured.text}"`).toBe(1);
+    expect(Math.abs(measured.dayTop - measured.monthTop), `line top mismatch in "${measured.text}"`).toBeLessThan(1);
+    expect(measured.separator, measured.text).toBe("\u00A0");
   });
 
   test("fits the phone width with every card shown", async ({ page }) => {

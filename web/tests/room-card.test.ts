@@ -49,7 +49,7 @@ describe("RoomCard (R1.2, R1.3)", () => {
     const text = textOf(html);
     expect(text).toContain("UJI-K1 Standar · Kamar sudut");
     expect(text).toContain("Rp750.000 per bulan");
-    expect(text).toContain("Rumah depan · AC · Diperbarui 22 Nov");
+    expect(text).toContain("Rumah depan · AC · Diperbarui 22\u00A0Nov");
     expect(text).not.toContain("November");
     expect(text).toContain("Kasur, Lemari");
   });
@@ -57,7 +57,7 @@ describe("RoomCard (R1.2, R1.3)", () => {
   it("writes the short WIB date in a time element with the full date as its title (R1.11)", () => {
     const html = render(room({ status: "occupied", statusUpdatedAt: "2026-11-22T17:00:00.000Z" }));
     expect(html).toMatch(
-      /<time data-testid="status-date" dateTime="2026-11-22T17:00:00.000Z" title="23 November 2026">Diperbarui 23 Nov<\/time>/,
+      /<time data-testid="status-date" dateTime="2026-11-22T17:00:00\.000Z" title="23 November 2026">Diperbarui 23\u00A0Nov<\/time>/,
     );
   });
 

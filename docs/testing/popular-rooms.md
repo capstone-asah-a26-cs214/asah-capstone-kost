@@ -284,3 +284,37 @@ di-commit), dan SHA-256 setiap salinan sama dengan sumbernya:
 Pengamatan dari tangkapan, belum diubah: di 360 px kalimat sumber memecah
 "26 Okt" ke dua baris ("26" di akhir baris pertama). Belum ada kriteria
 yang melarangnya; diserahkan ke pemilik repo.
+
+## Perbaikan pemecahan tanggal di 360 px (25 November 2026)
+
+Atas arahan pemilik repo, spasi antara angka tanggal dan nama bulan di
+`formatClickPeriod` (`web/lib/room-format.ts`) diganti spasi tak terputus
+`U+00A0` (`\u00A0`) untuk kedua tanggal (satu tahun maupun lintas tahun).
+
+Pemeriksaan fungsi format tanggal lain di `web/lib/room-format.ts` pada
+lebar 360 px:
+
+- `formatWibShortDate` (dipakai `cardStatusDate`, misalnya `"Rumah
+  belakang · Tanpa AC · Diperbarui 28 Agu"` di kartu katalog dengan lebar
+  isi 286 px): baris fakta nyaris menyentuh tepi kanan kartu (sisa ~1–2 px
+  di 360 px, sehingga tanggal dan bulan berisiko pecah ke dua baris pada
+  font/skala sedikit lebih lebar). Ikut diperbaiki dengan `U+00A0` antara
+  tanggal dan bulan.
+- `formatWibShortDateTime` (`"Diperbarui 24 Nov, 01.02"` di daftar panel),
+  `formatWibDate` (`"Diperbarui 23 November 2026"` di halaman detail), dan
+  `formatWibDateTime` (`"24 November 2026 pukul 22.36 WIB"` di dashboard
+  dan halaman ubah): tanggal dan bulan selalu di awal baris/elemen sendiri
+  dengan ruang kanan memadai, sehingga tidak terpecah di 360 px dan tidak
+  diubah.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| P-1 | `npx tsc --noEmit`, `npm run lint`, `npx vitest run tests/room-format.test.ts tests/most-asked-view.test.ts tests/room-card.test.ts` (log 363) | Lulus | 3 berkas, 59 test lulus; `tsc` dan lint tanpa temuan. | Lulus |
+| P-2 | Build, `e2e/most-asked.spec.ts`, `e2e/catalog.spec.ts` (log 364) | Lulus | 43 test lulus, termasuk test baru di 360 px bahwa tanggal dan bulan berada pada satu baris (`Range.getClientRects().length === 1`). | Lulus |
+| P-3 | Percobaan negatif unit: `NBSP` sementara diganti `" "` di `web/lib/room-format.ts` (log 365) | Test unit gagal | 3 berkas gagal, 11 dari 59 test gagal (7 di `room-format.test.ts`, 2 di `room-card.test.ts`, 2 di `most-asked-view.test.ts`). | Lulus |
+| P-4 | Percobaan negatif e2e 360 px dengan mutasi yang sama, `-g same.line.at.360.px` (log 367; percobaan log 366 memakai tanda petik tunggal yang dianggap harfiah oleh `cmd.exe`) | Kedua test e2e gagal | 2 dari 2 test gagal: `e2e/most-asked.spec.ts:304` gagal langsung pada baris visual (`day and month split across lines in "27 Okt"`, `Expected: 1, Received: 2`); `e2e/catalog.spec.ts:324` gagal pada pemisah (`Expected: "\u00A0", Received: " "`). Berkas dipulihkan dari `F:\kost-scratch\room-format.ts.bak`; SHA-256 `39B4F264…` sama persis dengan sebelum diubah. | Lulus |
+| P-5 | `npm run test:all` (log 368) | Lulus | Unit: 64 berkas, 1100 test. Emulator: 38 berkas, 640 test. | Lulus |
+| P-6 | `npm run test:e2e` (log 369) | Lulus | Build lulus; 213 test lulus. | Lulus |
+| P-7 | Tangkapan layar ulang `F:\kost-scratch\most-asked.shots.spec.ts` ke `F:\tangkapan-tampilan\katalog-ditanyakan.png` (log 370) | `"27 Okt"` pada satu baris | Lulus; kalimat sumber tampil dua baris rapi (`"Jumlah klik tombol WhatsApp di katalog ini,"` lalu `"27 Okt–25 Nov 2026 (30 hari, WIB)."`). SHA-256 salinan sama dengan sumber: `B8BE5CBB…`. | Lulus |
+
+Crash 0xC0000409 tidak muncul di log 363 sampai 370.

@@ -107,6 +107,10 @@ export function formatWibDate(iso: string | null): string | null {
   return Number.isNaN(time.getTime()) ? null : WIB_DATE_FORMAT.format(time);
 }
 
+// Non-breaking space between a day number and its short month so narrow
+// 360 px lines never leave a bare day number at the end of a line.
+const NBSP = "\u00A0";
+
 const WIB_SHORT_DATE_FORMAT = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",
   month: "short",
@@ -114,8 +118,10 @@ const WIB_SHORT_DATE_FORMAT = new Intl.DateTimeFormat("id-ID", {
 });
 
 // A stored moment as a short WIB date for a catalogue card, for example
-// "23 Nov", or null when there is none (public-catalog R1.11, C17; owner, 24
-// November 2026). Built from the parts, like formatWibShortDateTime; no year.
+// "23\u00A0Nov", or null when there is none (public-catalog R1.11, C17; owner,
+// 24 November 2026). Built from the parts, like formatWibShortDateTime; no
+// year. Uses U+00A0 between day and month so a long facts line ("Rumah
+// belakang · Tanpa AC · Diperbarui 28 Agu") never splits them at 360 px.
 // The room page keeps the full date (R2.3).
 export function formatWibShortDate(iso: string | null): string | null {
   if (!iso) return null;
@@ -123,7 +129,7 @@ export function formatWibShortDate(iso: string | null): string | null {
   if (Number.isNaN(time.getTime())) return null;
   const parts = WIB_SHORT_DATE_FORMAT.formatToParts(time);
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("day")} ${part("month")}`;
+  return `${part("day")}${NBSP}${part("month")}`;
 }
 
 // The day and short month of a WIB calendar date, YYYY-MM-DD, read in UTC: the
@@ -142,16 +148,20 @@ function calendarDayParts(date: string): { day: string; month: string; year: str
 }
 
 // The period of "Paling banyak ditanyakan", for example
-// "25 Okt–23 Nov 2026 (30 hari, WIB)": short dates joined by an en dash
-// without spaces, the year once at the end, then the days and the time zone
-// (popular-rooms R1.3, Jawaban 4). When the period crosses a new year, both
-// dates carry their year: "28 Des 2026–26 Jan 2027 (30 hari, WIB)" [turunan
-// P2]. Built from the parts, like formatWibShortDate.
+// "25\u00A0Okt–23\u00A0Nov 2026 (30 hari, WIB)": short dates joined by an en
+// dash without spaces, U+00A0 between each day and month so 360 px lines never
+// split "26 Okt" across two lines, the year once at the end, then the days and
+// the time zone (popular-rooms R1.3, Jawaban 4). When the period crosses a new
+// year, both dates carry their year: "28\u00A0Des 2026–26\u00A0Jan 2027 (30
+// hari, WIB)" [turunan P2]. Built from the parts, like formatWibShortDate.
 export function formatClickPeriod(period: { start: string; end: string; days: number }): string {
   const start = calendarDayParts(period.start);
   const end = calendarDayParts(period.end);
-  const first = start.year === end.year ? `${start.day} ${start.month}` : `${start.day} ${start.month} ${start.year}`;
-  return `${first}–${end.day} ${end.month} ${end.year} (${period.days} hari, WIB)`;
+  const first =
+    start.year === end.year
+      ? `${start.day}${NBSP}${start.month}`
+      : `${start.day}${NBSP}${start.month} ${start.year}`;
+  return `${first}–${end.day}${NBSP}${end.month} ${end.year} (${period.days} hari, WIB)`;
 }
 
 // The status a public page shows. A status outside the three values cannot be

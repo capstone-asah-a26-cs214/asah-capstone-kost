@@ -257,6 +257,56 @@ test.describe("the section's screen, words, and outside content (popular-rooms t
     });
   }
 
+  test("keeps each period date's day and month on the same line at 360 px", async ({ page }) => {
+    await seedRanked(Date.now());
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/");
+    await expect(await rows(page)).toHaveCount(3);
+    await page.evaluate(() => document.fonts.ready);
+
+    const times = section(page).getByTestId("most-asked-source").locator("time");
+    await expect(times).toHaveCount(2);
+    const measurements = await times.evaluateAll((elements) =>
+      elements.map((element) => {
+        const textNode = element.firstChild;
+        const text = textNode?.textContent ?? "";
+        const match = /^(\d+)(\s+)([A-Za-z]+)/.exec(text);
+        if (!textNode || !match) return { text, ok: false, rects: 0, dayTop: 0, monthTop: 0, separator: "" };
+        const dayEnd = match[1].length;
+        const monthStart = dayEnd + match[2].length;
+        const monthEnd = monthStart + match[3].length;
+
+        const pairRange = document.createRange();
+        pairRange.setStart(textNode, 0);
+        pairRange.setEnd(textNode, monthEnd);
+
+        const dayRange = document.createRange();
+        dayRange.setStart(textNode, 0);
+        dayRange.setEnd(textNode, dayEnd);
+
+        const monthRange = document.createRange();
+        monthRange.setStart(textNode, monthStart);
+        monthRange.setEnd(textNode, monthEnd);
+
+        return {
+          text,
+          ok: true,
+          rects: pairRange.getClientRects().length,
+          dayTop: dayRange.getBoundingClientRect().top,
+          monthTop: monthRange.getBoundingClientRect().top,
+          separator: match[2],
+        };
+      }),
+    );
+
+    for (const item of measurements) {
+      expect(item.ok, item.text).toBe(true);
+      expect(item.rects, `day and month split across lines in "${item.text}"`).toBe(1);
+      expect(Math.abs(item.dayTop - item.monthTop), `line top mismatch in "${item.text}"`).toBeLessThan(1);
+      expect(item.separator, item.text).toBe("\u00A0");
+    }
+  });
+
   test("the reload link of the failure is at least 44 px high (R7.2)", async ({ page }) => {
     firestoreDown ??= await startStandalone({
       port: FIRESTORE_DOWN_SERVER.port,

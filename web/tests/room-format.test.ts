@@ -92,17 +92,19 @@ describe("formatWibDate (public-catalog R2.3)", () => {
 });
 
 // public-catalog task 9a: the short date of a catalogue card (R1.11, C17;
-// owner, 24 November 2026).
+// owner, 24 November 2026). Day and month are joined by U+00A0 so 360 px cards
+// never leave a bare day number at the end of a line.
 describe("formatWibShortDate (public-catalog R1.11)", () => {
-  it("writes the short WIB date of a stored moment without the year", () => {
-    expect(formatWibShortDate("2026-11-23T03:00:00.000Z")).toBe("23 Nov");
-    expect(formatWibShortDate("2026-08-01T01:05:00.000Z")).toBe("1 Agu");
-    expect(formatWibShortDate("2026-05-09T03:00:00.000Z")).toBe("9 Mei");
+  it("writes the short WIB date of a stored moment without the year, with U+00A0 between day and month", () => {
+    expect(formatWibShortDate("2026-11-23T03:00:00.000Z")).toBe("23\u00A0Nov");
+    expect(formatWibShortDate("2026-08-01T01:05:00.000Z")).toBe("1\u00A0Agu");
+    expect(formatWibShortDate("2026-05-09T03:00:00.000Z")).toBe("9\u00A0Mei");
+    expect(formatWibShortDate("2026-08-28T03:00:00.000Z")).not.toContain(" ");
   });
 
   it("moves to the next day at 17.00 UTC, not before", () => {
-    expect(formatWibShortDate("2026-11-22T16:59:59.000Z")).toBe("22 Nov");
-    expect(formatWibShortDate("2026-11-22T17:00:00.000Z")).toBe("23 Nov");
+    expect(formatWibShortDate("2026-11-22T16:59:59.000Z")).toBe("22\u00A0Nov");
+    expect(formatWibShortDate("2026-11-22T17:00:00.000Z")).toBe("23\u00A0Nov");
   });
 
   it("gives null for a missing or unreadable moment", () => {
@@ -116,8 +118,8 @@ describe("cardStatusDate (public-catalog R1.11, CP1)", () => {
   const when = "2026-11-23T03:00:00.000Z";
 
   it("gives Diperbarui with the short date for an available or occupied room", () => {
-    expect(cardStatusDate("available", when)).toBe("Diperbarui 23 Nov");
-    expect(cardStatusDate("occupied", when)).toBe("Diperbarui 23 Nov");
+    expect(cardStatusDate("available", when)).toBe("Diperbarui 23\u00A0Nov");
+    expect(cardStatusDate("occupied", when)).toBe("Diperbarui 23\u00A0Nov");
   });
 
   it("gives nothing without a stored time", () => {
@@ -184,14 +186,26 @@ describe("isSimulatedRoom (project-foundation 7.5; room-dashboard R1.9)", () => 
 describe("formatClickPeriod (popular-rooms R1.3)", () => {
   it("writes the owner's example exactly", () => {
     expect(formatClickPeriod({ start: "2026-10-25", end: "2026-11-23", days: 30 })).toBe(
-      "25 Okt–23 Nov 2026 (30 hari, WIB)",
+      "25\u00A0Okt–23\u00A0Nov 2026 (30 hari, WIB)",
     );
   });
 
   it("writes both years when the period crosses a new year (P2)", () => {
     expect(formatClickPeriod({ start: "2026-12-28", end: "2027-01-26", days: 30 })).toBe(
-      "28 Des 2026–26 Jan 2027 (30 hari, WIB)",
+      "28\u00A0Des 2026–26\u00A0Jan 2027 (30 hari, WIB)",
     );
+  });
+
+  it("joins each day and month with U+00A0 and never a plain space", () => {
+    const sameYear = formatClickPeriod({ start: "2026-10-26", end: "2026-11-24", days: 30 });
+    expect(sameYear).toContain("26\u00A0Okt");
+    expect(sameYear).toContain("24\u00A0Nov");
+    expect(sameYear).not.toMatch(/\d [A-Z]/);
+
+    const crossYear = formatClickPeriod({ start: "2026-12-28", end: "2027-01-26", days: 30 });
+    expect(crossYear).toContain("28\u00A0Des 2026");
+    expect(crossYear).toContain("26\u00A0Jan 2027");
+    expect(crossYear).not.toMatch(/\d [A-Z]/);
   });
 
   it("joins the dates with an en dash without spaces", () => {
@@ -218,7 +232,7 @@ describe("formatClickPeriod (popular-rooms R1.3)", () => {
         process.env.TZ = zone;
         expect(periods.map(formatClickPeriod), zone).toEqual(expected);
       }
-      expect(expected[2]).toBe("1 Jan–30 Jan 2026 (30 hari, WIB)");
+      expect(expected[2]).toBe("1\u00A0Jan–30\u00A0Jan 2026 (30 hari, WIB)");
       // The zone change did reach the process.
       process.env.TZ = "America/Los_Angeles";
       expect(new Date("2026-01-01T00:00:00Z").getTimezoneOffset()).toBe(480);
