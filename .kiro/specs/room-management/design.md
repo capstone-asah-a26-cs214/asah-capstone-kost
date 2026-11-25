@@ -17,7 +17,7 @@
 >
 > **Yang diperiksa (22 November 2026):** kode di `web` pada commit `1ceba7f`, terutama `lib/server/rooms.ts`, `lib/schemas/room.ts`, `lib/schemas/photo.ts`, `lib/server/photo-store.ts`, `lib/server/storage.ts`, `lib/server/revalidate.ts`, `lib/server/admin-action.ts`, `components/panel/admin-gate.tsx`, `scripts/seed-sample-room.ts`, `tests/rooms-repository-guard.test.ts`; `docs/api-contract.md` 3.1; `data/simulated/sample-room.json`.
 >
-> **Hasil uji:** task 1 sampai 15 selesai, 23 November 2026. Hasil dan bukti per kriteria ada di `docs/testing/room-management.md`, bagian "Task 15". Bagian "Testing Strategy" tetap rencananya.
+> **Hasil uji:** semua 17 task selesai (24 November 2026). Hasil dan bukti per kriteria ada di `docs/testing/room-management.md` (bagian "Task 15" sampai "Task 17"). Bagian "Testing Strategy" tetap rencananya.
 
 ## Overview
 
@@ -99,7 +99,7 @@ Kepala panel dengan tautan "Kamar" datang dari spec `admin-auth` (A3 di sana), y
 
 | Komponen | Jenis | Isi |
 | --- | --- | --- |
-| `room-list.tsx` | server | Baris: foto sampul (`thumb.webp` lewat `/foto`, dengan sesi), kode, tipe, nama, harga (`formatMonthlyPrice`) atau "Harga belum diisi", status dan tanggal WIB, draf atau terverifikasi, aktif atau tidak aktif, dan label "Simulasi" (R1.2, R1.3, R1.10; teks diubah 24 November 2026). Status belum terkonfirmasi memakai gaya netral, berbeda dari tersedia (R1.4, R4.5). |
+| `room-list.tsx` | server | Baris: foto sampul (`thumb.webp` lewat `/foto`, dengan sesi), kode, tipe, nama, harga (`formatMonthlyPrice`) atau "Harga belum diisi", status dan waktu pendek WIB, label "Draf" untuk kamar draf saja (label "Terverifikasi" dan label keaktifan "Aktif"/"Tidak aktif" dibuang di task 17 dan lanjutannya, 24 November 2026; keaktifan ditunjukkan bagiannya, R1.2, K17), dan label "Simulasi" (R1.3, R1.10; teks diubah 24 November 2026). Status belum terkonfirmasi memakai gaya netral, berbeda dari tersedia (R1.4, R4.5). |
 | `room-form.tsx` | klien | Satu komponen untuk tambah dan ubah. Validasi di browser dengan `roomCreateSchema` atau `roomUpdateSchema` yang sama dengan repository (R2.4). Pesan per kolom dari `details` hasil aksi (R2.5). Status `idle`, `saving`, `saved`, `failed`; tombol nonaktif selama `saving` (R2.10). |
 | `facility-fields.tsx` | klien | Kotak centang daftar baku, mulai tidak tercentang pada form tambah (R11.1, R11.2), dan daftar "Fasilitas lainnya" dengan tombol tambah dan hapus baris. Kotak "AC" tampil di kelompok yang sama, tetapi terikat ke field `hasAc`, bukan ke `facilities` (R11.9). Karena `hasAc` wajib tanpa nilai bawaan (`project-foundation` 6.12), AC berupa pilihan "Ada AC" atau "Tanpa AC" yang mulai belum dipilih, bukan satu kotak centang yang tidak tercentang berarti "tanpa AC" (R2.3). |
 | `source-note.tsx` | server | Sumber data dan sumber status sebagai teks: "Pengelola", "Wawancara tim", atau "Simulasi" (R3.7, R4.4). Form tambah menuliskan "Sumber data dan sumber status: pengelola" (R2.12). |

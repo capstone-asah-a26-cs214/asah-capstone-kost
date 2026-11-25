@@ -56,9 +56,10 @@ Aturan tambahan:
 - Perubahan kecil (teks, warna, typo) tidak perlu spec.
 - Jika permintaan menyentuh keputusan yang masih terbuka (bagian 10) atau
   daftar larangan (bagian 6), berhenti dan tanyakan.
-- Jangan menandai task selesai jika test gagal atau belum dijalankan. Sebuah
-  task baru boleh dicentang setelah `npm run test:all` di `web` lulus, bukan
-  hanya `npm test`.
+- Jangan menandai task selesai jika test gagal atau belum dijalankan. Setiap
+  task yang menyentuh `web` baru boleh dicentang setelah `npm run test:all`
+  dan `npm run test:e2e` di `web` lulus, dengan log tersimpan di scratchpad.
+  (Atas izin pemilik repo, 25 November 2026.)
 - Tandai setiap asumsi sebagai asumsi. Jangan menuliskannya sebagai fakta UMKM.
 - Jika requirement berubah, perbarui `requirements.md` dulu, lalu `design.md`
   dan `tasks.md`, baru kode.
@@ -169,7 +170,8 @@ Perintah (berlaku setelah spec `project-foundation` diimplementasikan):
   emulator), `npm run test:emulator` (Vitest untuk `web/tests/emulator` lewat
   `firebase emulators:exec`), `npm run test:all` (keduanya berurutan),
   `npm run test:e2e` (Playwright), `npm run create-admin` (akun pengelola
-  dan claim admin)
+  dan claim admin), `npm run migrate-facilities` (migrasi bentuk fasilitas
+  dokumen kamar)
 - ml: `uvicorn app.main:app --reload`, `pytest`, `python -m pipelines.<nama>`,
   `python -m app.export_openapi` (menulis `docs/openapi.json`)
 - lokal: `firebase emulators:start`
@@ -198,8 +200,11 @@ docs/openapi.json    skema OpenAPI kost-ml hasil ekspor
 firebase.json, firestore.rules, storage.rules   emulator dan security rules
 ```
 
-- Hanya kode server di `web/lib/server` yang menyentuh Firestore dan Storage.
-  Security rules menolak semua akses klien.
+- Hanya kode server di `web/lib/server` yang menyentuh Firestore dan Storage
+  di kode aplikasi; `web/scripts`, `web/tests`, dan `web/e2e` dikecualikan
+  untuk Admin SDK dengan syarat kode aplikasi tidak boleh mengimpor dari
+  ketiga folder itu (`docs/keputusan.md`, Keputusan 1; atas izin pemilik
+  repo, 25 November 2026). Security rules menolak semua akses klien.
 - Halaman publik dan halaman pengelola berada di folder route terpisah.
 - Server Action pengelola ditulis di berkas `actions.ts` di bawah
   `web/app/pengelola/(panel)/` dan semuanya dibungkus `adminAction()`.
@@ -365,8 +370,11 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 - Memori `kost-web` 1 GiB, karena foto diolah di memori.
 - Setiap layanan mendengarkan `0.0.0.0` pada port dari env `PORT` dan punya
   endpoint `GET /health`.
-- Stateless: tidak ada sesi di memori proses dan tidak ada berkas yang
-  disimpan di disk container.
+- Stateless: tidak ada sesi di memori proses dan tidak ada berkas data
+  aplikasi yang disimpan di disk container. Pengecualian: cache kerangka
+  statis milik Next.js di `.next/server/route-cache/` tanpa data kamar maupun
+  sesi (`project-foundation/design.md`, "Cache halaman di disk"; atas izin
+  pemilik repo, 25 November 2026).
 - Tiap layanan memakai service account sendiri. Akses ke Firestore, Cloud
   Storage, Firebase Authentication, dan Vertex AI memakai service account
   itu, tanpa berkas kunci.

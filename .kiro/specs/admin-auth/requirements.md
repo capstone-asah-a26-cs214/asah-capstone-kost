@@ -19,7 +19,7 @@
 > - **(Jawaban n)**: kriteria ini mengikuti jawaban pemilik repo nomor n di akhir berkas.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
 >
-> **Hasil uji:** belum ada.
+> **Hasil uji:** 10 dari 10 task selesai (23 November 2026); bukti per kriteria ada di `docs/testing/admin-auth.md` (R2.7, R2.9, R3.4, dan R6.3 lulus sebagian; R3.8 dan R5.4 **[nyata]** menunggu `gcp-deployment`; alur utama R6.3 selesai di `public-catalog` task 13).
 
 ## Cakupan
 

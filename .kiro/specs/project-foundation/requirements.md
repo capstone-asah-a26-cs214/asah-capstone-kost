@@ -10,14 +10,14 @@
 >
 > **Penanda:**
 >
-> - **[turunan]**: angka atau nama dari rincian T1 sampai T16 di `design.md` (tanpa T12) dan rincian sesudahnya. T1 sampai T39 sudah diterima pemilik repo, terakhir 20 November 2026 (T12, T17, dan T18 sejak 17 November 2026); tandanya dipertahankan sebagai penunjuk asal. Rincian baru berstatus asumsi sampai dikonfirmasi.
+> - **[turunan]**: angka atau nama dari rincian T1 sampai T16 di `design.md` (tanpa T12) dan rincian sesudahnya. T1 sampai T67 sudah diterima pemilik repo, bertahap hingga 23 November 2026 (T12, T17, dan T18 sejak 17 November 2026; T1 sampai T39 hingga 20 November 2026); tandanya dipertahankan sebagai penunjuk asal. Rincian baru berstatus asumsi sampai dikonfirmasi.
 > - **[belum terverifikasi]**: bergantung pada perilaku yang belum ditemukan di dokumentasi resmi dan dibuktikan saat task dikerjakan.
 > - **[layar: `nama-spec`]**: kriteria tampilan. Ditulis di sini karena memakai mekanisme fondasi, tetapi dikerjakan dan diuji spec yang disebut.
 > - **[nyata]**: tidak bisa dibuktikan di Firebase Emulator Suite atau di mesin lokal. Daftarnya ada di bagian "Belum bisa diuji di emulator".
 > - **(Keputusan n)**: mengikuti keputusan pemilik repo atas selisih nomor n; lihat bagian "Keputusan atas selisih dengan design".
 > - **(Keputusan 17 November 2026)**: mengikuti keputusan pemilik repo tentang uji nyata; lihat bagian "Perubahan 17 November 2026".
 >
-> **Hasil uji:** belum ada. Tidak ada kriteria di berkas ini yang sudah diuji, karena repo belum berisi kode.
+> **Hasil uji:** semua 62 task selesai; peta bukti per kriteria ada di `docs/testing/project-foundation-bukti.md` (237 lulus, 11 lulus sebagian, 12 belum diuji **[nyata]**, 19 dikerjakan spec lain **[layar]**). Catatan run ada di `docs/testing/project-foundation.md`.
 
 ## Cakupan
 
@@ -597,7 +597,7 @@ Lima belas butir berikut muncul saat kriteria dibuat bisa diuji dan belum tertul
 | 4 | Bentuk body `GET /health` milik `kost-web` | Datar, tanpa pembungkus `data`, sebagai pengecualian dari kontrak 1.2. | 4.1 |
 | 5 | Field khusus pengelola | Daftar izin: hanya field yang ditampilkan katalog, ditambah penanda simulasi. | 7.2 |
 | 6 | Kamar draf di ringkasan dashboard | Semua kamar aktif dihitung, termasuk draf. Jumlah kamar draf ditampilkan sebagai angka terpisah, supaya bisa dicocokkan dengan jumlah kamar di katalog. | 7.7, 7.10, 7.11 |
-| 7 | Firebase Authentication tidak terjangkau saat sesi diperiksa | Ditolak dengan 503 dan pesan coba lagi. Tidak diarahkan ke halaman masuk. | 8.8, 8.9, 9.15, 9.16 |
+| 7 | Firebase Authentication tidak terjangkau saat sesi diperiksa | Ditolak dengan 503 dan pesan coba lagi. Tidak diarahkan ke halaman masuk. *(Digantikan untuk halaman panel oleh Perubahan 20 November 2026, kriteria 8.9: status 200 dengan `noindex`, `no-store`, dan tanpa data panel; aksi dan route tetap 503.)* | 8.8, 8.9, 9.15, 9.16 |
 | 8 | Header `Origin` kosong pada route pengelola | Ditolak 403. | 9.13 |
 | 9 | Pola ID cookie `visitor` | UUID versi 4. | 13.4 |
 | 10 | Kedua batas chat tercapai bersamaan | Batas harian semua pengunjung didahulukan. | 13.17 |
@@ -613,7 +613,7 @@ Rincian yang saya turunkan dari keputusan itu. Semuanya asumsi sampai dikonfirma
 - **Angka batas waktu** (14.16, keputusan 12). Angka 10 dan 15 detik belum diukur (T14).
 - **Sesi tidak bisa diperiksa di tempat lain.** Keputusan 7 hanya menyebut pemeriksaan sesi pengelola. Saya menambahkan tiga perilaku (T16): aksi tukar token gagal dengan `SERVICE_UNAVAILABLE` (8.16); route foto menjawab 404 untuk kamar yang bukan kamar publik, supaya "tidak ada" dan "tidak boleh" tetap tidak bisa dibedakan (12.9); route klik tidak menghitung klik (15.15).
 - **Status 503 untuk halaman** (8.9). Cara mengirim status 503 dari halaman App Router **[belum terverifikasi]**. Untuk aksi panel dan route handler, kode `SERVICE_UNAVAILABLE` tidak bergantung pada hal itu. Diganti 20 November 2026: halaman tidak bisa mengirim 503 dengan Cache Components, jadi halaman gagal dikirim dengan status 200 ("Perubahan 20 November 2026").
-- **Akibat keputusan 7 untuk aksi keluar.** Aksi keluar dibungkus `adminAction()`, jadi selama Firebase Authentication tidak terjangkau pengelola tidak bisa keluar (9.15).
+- **Akibat keputusan 7 untuk aksi keluar.** Aksi keluar dibungkus `adminAction()`, jadi selama Firebase Authentication tidak terjangkau pengelola tidak bisa keluar (9.15). *(Digantikan oleh Perubahan 19–20 November 2026, kriteria 8.17 dan 9.17: pengelola tetap bisa keluar di perangkat itu dengan menghapus cookie dan pengalihan ke `/pengelola/masuk?keluar=perangkat-ini`.)*
 
 ## Perubahan 17 November 2026
 

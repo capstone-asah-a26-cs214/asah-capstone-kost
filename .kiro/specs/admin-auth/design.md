@@ -14,7 +14,7 @@
 >
 > **Yang diperiksa (22 November 2026):** kode di `web` pada commit `1ceba7f`; paket `firebase` 13.4.0 dan `@firebase/auth` 1.13.11 yang terpasang di `web/node_modules`; `project-foundation/design.md`, bagian "Alur login pengelola" dan "`adminAction()`".
 >
-> **Hasil uji:** belum ada. Bagian "Testing Strategy" adalah rencana.
+> **Hasil uji:** 10 dari 10 task selesai (23 November 2026); bukti per kriteria ada di `docs/testing/admin-auth.md`. Bagian "Testing Strategy" tetap rencananya.
 
 ## Overview
 

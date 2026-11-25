@@ -21,7 +21,7 @@
 > - **(Jawaban n)**: kriteria ini mengikuti jawaban pemilik repo nomor n di akhir berkas; **(Jawaban lanjutan)** menunjuk jawaban atas pertanyaan sesudahnya, di bagian yang sama.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
 >
-> **Hasil uji:** bukti per kriteria ada di `docs/testing/room-management.md`, bagian "Task 15" (23 November 2026). Kriteria yang menyentuh daftar katalog `/` dan alur utama 10.4 lulus sebagian sampai `public-catalog` selesai; 11.7 **[nyata]** menunggu `gcp-deployment`.
+> **Hasil uji:** semua 17 task selesai (24 November 2026); bukti per kriteria ada di `docs/testing/room-management.md` (bagian "Task 15" sampai "Task 17"). `public-catalog` sudah selesai (24 November 2026), sehingga bagian katalog `/` dan alur utama 10.4 (`project-foundation` 21.8) sudah lulus di `web/e2e/main-flow.spec.ts`; R3.4, R3.5, R6.2, R8.6 lulus sebagian; 11.7 **[nyata]** menunggu `gcp-deployment`.
 
 ## Cakupan
 

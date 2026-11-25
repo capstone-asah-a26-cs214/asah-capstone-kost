@@ -12,7 +12,7 @@
 >
 > **Yang diperiksa (24 November 2026):** kode di `web` pada commit `867f7e4`, terutama `app/(public)/page.tsx`, `components/catalog/catalog-rooms.tsx`, `components/catalog/catalog-contact.tsx`, `components/catalog/room-card.tsx`, `lib/server/whatsapp-clicks.ts`, `lib/server/day.ts`, `lib/server/rooms.ts`, `lib/room-format.ts`; `tests/emulator/most-asked-rooms.test.ts`; `e2e/catalog.spec.ts` dan `e2e/whatsapp-click.spec.ts`.
 >
-> **Hasil uji:** belum ada. Bagian "Testing Strategy" adalah rencana.
+> **Hasil uji:** 7 dari 7 task selesai (24 November 2026); bukti per kriteria ada di `docs/testing/popular-rooms.md`. Bagian "Testing Strategy" tetap rencananya.
 >
 > **Pelaporan:** indikator "Kamar paling diminati" di Project Plan tetap **tidak diklaim terpenuhi** (`requirements.md`, kepala berkas).
 

@@ -1,6 +1,6 @@
 # Requirements — room-dashboard
 
-> **Status:** disetujui pemilik repo, 24 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah contoh teks 1.9 dan menambah satu asumsi. Design ditulis sesudahnya; tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 24 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah contoh teks 1.9 dan menambah satu asumsi. Design dan tasks disetujui pada 24 November 2026, dan semua 7 task selesai pada tanggal yang sama.
 >
 > **Pemilik spec:** Bondan; tampilan Azim; modul server Fawwaz (`CLAUDE.md` bagian 3).
 >
@@ -21,7 +21,7 @@
 > - **(Jawaban n)**: kriteria ini ditetapkan oleh jawaban pemilik repo nomor n di akhir berkas. Rincian **[turunan]** yang dijawab di sana sudah diterima.
 > - "`project-foundation` n.m", "`room-management` Rn.m", dan sejenisnya menunjuk kriteria spec lain. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
 >
-> **Hasil uji:** belum ada.
+> **Hasil uji:** 7 dari 7 task selesai (24 November 2026); semua 31 kriteria lulus (tanpa **[nyata]**). Bukti per kriteria ada di `docs/testing/room-dashboard.md`.
 
 ## Cakupan
 

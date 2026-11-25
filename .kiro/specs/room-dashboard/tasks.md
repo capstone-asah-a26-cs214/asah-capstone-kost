@@ -1,6 +1,6 @@
 # Tasks — room-dashboard
 
-> **Status:** ditulis 24 November 2026 dari `requirements.md` dan `design.md` di folder ini, yang disetujui pemilik repo pada tanggal yang sama (rincian D1 sampai D5 diterima). Menunggu persetujuan pemilik repo sebelum implementasi. Kotak centang tiap task menunjukkan keadaan terakhir.
+> **Status:** ditulis 24 November 2026 dari `requirements.md` dan `design.md` di folder ini, yang disetujui pemilik repo pada tanggal yang sama (rincian D1 sampai D5 diterima). Daftar task disetujui pemilik repo pada 24 November 2026, dan semua 7 task selesai pada tanggal yang sama. Kotak centang tiap task menunjukkan keadaan terakhir.
 >
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m", "`room-management` Rn.m", dan sejenisnya menunjuk kriteria spec lain. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec"). "CPn" menunjuk "Correctness Properties" di `design.md`; "N1" sampai "N3" menunjuk percobaan negatif D5 di bagian "Ubahan pada test lama".
 

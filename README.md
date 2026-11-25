@@ -150,7 +150,8 @@ Arti variabel `ml` (`ml\.env`):
 | `GEMINI_TIMEOUT_SECONDS` | Batas waktu panggilan ke Gemini. Kosong: 10 detik. |
 
 Next.js membaca `web\.env.local` sendiri, begitu pula skrip `npm run
-create-admin` dan `npm run seed-sample-room`. Variabel yang sudah terpasang di
+create-admin`, `npm run seed-sample-room`, dan `npm run migrate-facilities`.
+Variabel yang sudah terpasang di
 terminal didahulukan atas isi berkas itu. Bila berkasnya tidak ada, skrip
 mencetak satu baris `.env.local not found. Continuing without it.` lalu tetap
 berjalan dengan variabel terminal saja.
@@ -229,9 +230,10 @@ emulator tidak ada email yang terkirim, dan tautannya ditampilkan di terminal
 emulator (terminal 1).
 
 Jangan menjalankan skrip ini ke proyek sungguhan. Itu menunggu persetujuan
-pemilik repo di spec `gcp-deployment`. Ke proyek sungguhan, `create-admin` dan
-`seed-sample-room` menolak berjalan selama `GOOGLE_APPLICATION_CREDENTIALS`
-terisi, karena repo ini tidak memakai berkas kunci.
+pemilik repo di spec `gcp-deployment`. Ke proyek sungguhan, `create-admin`,
+`seed-sample-room`, dan `migrate-facilities` menolak berjalan selama
+`GOOGLE_APPLICATION_CREDENTIALS` terisi, karena repo ini tidak memakai berkas
+kunci.
 
 ## 7. Menjalankan test
 

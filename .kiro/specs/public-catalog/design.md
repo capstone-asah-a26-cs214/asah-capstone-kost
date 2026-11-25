@@ -16,7 +16,7 @@
 >
 > **Yang diperiksa (22 November 2026):** kode di `web` pada commit `1ceba7f`, terutama `app/(public)/page.tsx`, `app/(public)/kamar/[code]/page.tsx`, `lib/server/rooms.ts`, `lib/server/room-page.ts`, `lib/server/room-metadata.ts`, `lib/server/site.ts`, `lib/server/config.ts`, `lib/room-format.ts`, `app/api/whatsapp-clicks/route.ts`, `next.config.ts`; `docs/api-contract.md` 2.4 dan 2.5; indeks npm untuk pustaka QR Code.
 >
-> **Hasil uji:** belum ada. Bagian "Testing Strategy" adalah rencana.
+> **Hasil uji:** 15 dari 15 task selesai (23–24 November 2026); bukti per kriteria ada di `docs/testing/public-catalog.md`. Bagian "Testing Strategy" tetap rencananya.
 
 ## Overview
 

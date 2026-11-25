@@ -12,7 +12,7 @@
 >
 > **Yang diperiksa (24 November 2026):** kode di `web` pada commit `c48e258`, terutama `app/pengelola/(panel)/page.tsx` dan `layout.tsx`, `app/pengelola/(panel)/kamar/page.tsx`, `components/panel/admin-gate.tsx`, `components/panel/panel-header.tsx`, `components/rooms/room-list.tsx`, `components/rooms/load-failed.tsx`, `components/rooms/simulated-badge.tsx`, `lib/server/rooms.ts`, `lib/room-format.ts`; test e2e yang memakai judul halaman `/pengelola`.
 >
-> **Hasil uji:** belum ada. Bagian "Testing Strategy" adalah rencana.
+> **Hasil uji:** 7 dari 7 task selesai (24 November 2026); bukti per kriteria ada di `docs/testing/room-dashboard.md`. Bagian "Testing Strategy" tetap rencananya.
 
 ## Overview
 

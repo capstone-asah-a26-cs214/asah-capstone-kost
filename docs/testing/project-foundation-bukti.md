@@ -461,13 +461,13 @@ Dikumpulkan dari `design.md` (Design Decisions dan Risks), `requirements.md`, `t
 ### `admin-auth` (spec 2)
 
 - Separuh 2.8, halaman teks 8.18, 8.12, 8.13, dan 10.11: selesai di task 1 sampai 9 spec itu (23 November 2026); rujukannya di tabel di atas.
-- 21.8 (**[layar]**): bagian masuk dan keluar sudah ada; test lengkapnya menunggu `public-catalog` task 13.
+- 21.8 (**[layar]**): selesai di `public-catalog` task 13 (24 November 2026); rujukannya di tabel di atas.
 
 ### `room-management` (spec 3)
 
 - 6.24, 11.18, 11.19, dan 11.20: selesai di task 10 dan 13 spec itu (23 November 2026); rujukannya di tabel di atas.
-- 21.8 (**[layar]**): bagian tambah kamar, ubah status, verifikasi, dan unggah foto sudah ada; test lengkapnya menunggu `public-catalog` task 13.
+- 21.8 (**[layar]**): selesai di `public-catalog` task 13 (24 November 2026); rujukannya di tabel di atas.
 
-### Spec layar lain
+### `public-catalog` (spec 4)
 
-- `public-catalog`: 7.9, 14.10 (bagian katalog dan tombol WhatsApp), 15.12, 15.13, 15.14, 18.8 (tautan berbagi dan QR Code), 18.10, 21.8.
+- 7.9 (katalog dan detail), 14.10 (katalog dan tombol WhatsApp), 15.12 sampai 15.14, 18.8 (tautan berbagi dan QR Code), 18.10, dan 21.8: selesai di task 10 sampai 13 spec itu (24 November 2026); rujukannya di tabel di atas.

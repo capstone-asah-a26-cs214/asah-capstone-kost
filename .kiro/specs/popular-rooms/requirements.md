@@ -1,6 +1,6 @@
 # Requirements — popular-rooms
 
-> **Status:** disetujui pemilik repo, 24 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu menetapkan format periode di 1.3 dan menambah satu baris cakupan. Design ditulis sesudahnya; tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 24 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu menetapkan format periode di 1.3 dan menambah satu baris cakupan. Design dan tasks disetujui pada 24 November 2026, dan semua 7 task selesai pada tanggal yang sama.
 >
 > **Pemilik spec:** Darren; tim data (`CLAUDE.md` bagian 3). Slug tetap `popular-rooms`; isinya "Paling banyak ditanyakan" (`project-foundation` design, T13).
 >
@@ -21,7 +21,7 @@
 > - **(Jawaban n)**: kriteria ini ditetapkan oleh jawaban pemilik repo nomor n di akhir berkas. Rincian **[turunan]** yang dijawab di sana sudah diterima.
 > - "`project-foundation` n.m" dan "`public-catalog` Rn.m" menunjuk kriteria spec lain. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
 >
-> **Hasil uji:** belum ada.
+> **Hasil uji:** 7 dari 7 task selesai (24 November 2026); semua 32 kriteria lulus dengan data emulator saja (R3.3). Bukti per kriteria ada di `docs/testing/popular-rooms.md`.
 >
 > **Pelaporan:** indikator "Kamar paling diminati" di Project Plan **tidak diklaim terpenuhi** oleh spec ini. Yang dilaporkan adalah "Paling banyak ditanyakan" beserta sumber dan periodenya (`docs/keputusan.md`, "Akibat untuk pelaporan"; `project-foundation` Requirement 16).
 

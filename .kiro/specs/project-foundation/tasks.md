@@ -4,7 +4,7 @@
 >
 > **Urutan:** bagian A (kerangka) lebih dulu, lalu task 23 (uji nyata), baru bagian C sampai I. Urutan ini ditetapkan pemilik repo pada 17 November 2026. Pengecualian: task 37 dikerjakan sebelum task 21 (pemilik repo, 18 November 2026), dan task 60 dikerjakan setelah task 23 dan sebelum task 24 (pemilik repo, 19 November 2026).
 >
-> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo, kecuali rincian T1 sampai T66 di `design.md`, yang sudah diterima (terakhir 22 November 2026). **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
+> **Penanda:** sama dengan `requirements.md`. **[turunan]** dan **[asumsi]** belum dikonfirmasi pemilik repo, kecuali rincian T1 sampai T67 di `design.md`, yang sudah diterima (terakhir 23 November 2026). **[belum terverifikasi]** dibuktikan saat task dikerjakan, dan hasilnya dicatat apa adanya. **[nyata]** tidak bisa dibuktikan di emulator.
 
 ## Aturan kerja
 
@@ -907,7 +907,7 @@ Kriteria **[layar]**, dikerjakan dan diuji spec pemiliknya:
 | Spec | Kriteria |
 | --- | --- |
 | `admin-auth` | 8.12, 8.13, 10.11, 21.8; juga separuh 2.8 (lihat task 57) |
-| `room-management` | 11.18, 11.19, 11.20, 21.8 |
+| `room-management` | 6.24, 11.18, 11.19, 11.20, 21.8 |
 | `public-catalog` | 7.9, 15.12, 15.13, 15.14, 18.10, 21.8 |
 | `room-dashboard` | 7.9, 7.11 |
 | `popular-rooms` | 16.10, 16.11, 16.12 |

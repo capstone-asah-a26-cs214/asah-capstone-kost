@@ -1,6 +1,6 @@
 # Requirements — public-catalog
 
-> **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah kriteria 1.4, 1.6, 1.7, 2.3, 2.4, 2.6, 3.2, 3.6, 3.7, 4.5, 5.2 sampai 5.5, 6.4, dan 8.1, dan menambah kriteria 1.11, 3.9, dan 5.8. Design ditulis sesudahnya; tasks belum dibuat.
+> **Status:** disetujui pemilik repo, 22 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah kriteria 1.4, 1.6, 1.7, 2.3, 2.4, 2.6, 3.2, 3.6, 3.7, 4.5, 5.2 sampai 5.5, 6.4, dan 8.1, dan menambah kriteria 1.11, 3.9, dan 5.8. Design dan tasks disetujui pada 22 November 2026 (tambahan 23–24 November 2026), dan semua 15 task selesai pada 24 November 2026.
 >
 > **Perubahan 23 November 2026, disetujui pemilik repo pada tanggal yang sama:** kriteria 1.12, 3.10, 4.9, dan 7.7 sampai 7.11 ditambahkan dari arahan tampilan pemilik repo (`docs/tampilan.md`).
 >
@@ -21,7 +21,7 @@
 > - **(Jawaban n)**: kriteria ini mengikuti jawaban pemilik repo nomor n di akhir berkas; **(Jawaban lanjutan n)** menunjuk jawaban atas pertanyaan sesudahnya, di bagian yang sama.
 > - "`project-foundation` n.m" menunjuk kriteria spec 1. Perilaku itu sudah ada dan diuji di sana; spec ini memakainya, tidak menulisnya ulang.
 >
-> **Hasil uji:** belum ada.
+> **Hasil uji:** 15 dari 15 task selesai (23–24 November 2026); bukti per kriteria ada di `docs/testing/public-catalog.md` (R3.5 lulus sebagian untuk batas tanpa JavaScript yang diterima; R3.8, R4.8, dan R5.7 **[nyata]** menunggu `gcp-deployment` atau demo).
 
 ## Cakupan
 
