@@ -51,3 +51,16 @@ standar Python 3.12 (tanpa paket baru) serta suite awal
 | --- | --- | --- | --- | --- |
 | 2-1 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 380) | Lulus | 137 passed (7 test baru di `test_chatbot_dataset.py` + 130 test lama termasuk `test_boundaries.py` dan `test_gcloudignore.py`). | Lulus |
 | 2-2 | `npm test` di `web/` (log 381) | Lulus | 64 berkas, 1100 test lulus. | Lulus |
+
+## Task 3 — Pemindai privasi dan integrasi ke validasi (25 November 2026)
+
+Dibuat `ml/pipelines/chatbot_dataset/privacy.py` (Q8) dan disambungkan sebagai
+pemindai bawaan `validate_dataset` di `validate.py`. Pola URL WhatsApp dan nama
+platform properti yang dikecualikan dibangun dari potongan string agar
+`ml/tests/test_boundaries.py` tetap lulus.
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 3-1 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 382) | Lulus | 1 gagal dari 140: `test_privacy_scanner_detects_all_prohibited_patterns_without_echoing_sensitive_text` karena pesan error `forbidden_price_600k` sempat menulis `"Rp600 ribu"`. Pesan diubah menjadi `"Teks memuat nominal harga contoh wawancara yang dilarang (CLAUDE.md bagian 8)."`. | Diperbaiki |
+| 3-2 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 383) | Lulus | 140 passed (3 test baru: deteksi CP7 tanpa bocor teks sensitif, anti-*false positive*, dan integrasi ke `validate_dataset`), termasuk `test_boundaries.py`. | Lulus |
+| 3-3 | `npm test` di `web/` (log 384) | Lulus | 64 berkas, 1100 test lulus. | Lulus |

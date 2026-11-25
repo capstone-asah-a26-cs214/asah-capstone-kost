@@ -1,5 +1,10 @@
 """Validation, owner-review, and deterministic splitting for chatbot questions."""
 
+from pipelines.chatbot_dataset.privacy import (
+    scan_reviewer_privacy,
+    scan_row_privacy,
+    scan_text_privacy,
+)
 from pipelines.chatbot_dataset.schema import (
     CSV_COLUMNS,
     INTENTS,
@@ -39,5 +44,8 @@ __all__ = [
     "load_sources",
     "normalize_text",
     "read_csv_source",
+    "scan_reviewer_privacy",
+    "scan_row_privacy",
+    "scan_text_privacy",
     "validate_dataset",
 ]

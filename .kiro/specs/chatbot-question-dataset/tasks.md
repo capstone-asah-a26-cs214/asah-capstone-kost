@@ -43,7 +43,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya. Baris `Menunggu:`
   - Menunggu: task 1.
   - _Requirements: R1.1, R1.4, R1.5, R2.1, R2.2, R2.3, R2.4, R2.6, R3.1, R3.2, R3.3, R4.6, R7.2, R7.3, R7.4; Q1, Q3, Q5, Q7_
 
-- [ ] **3. Pemindai privasi dan integrasi ke validasi**
+- [x] **3. Pemindai privasi dan integrasi ke validasi**
   - Buat `ml/pipelines/chatbot_dataset/privacy.py` (Q8): memindai `row.text` terhadap nomor HP/WA (`08`/`+62`/`628`), deretan ≥9 digit (rekening/NIK/KTP/NIM), alamat email, tautan chat/media sosial pribadi (`wa.me/`, `t.me/`, `instagram.com/`, dll.), nominal terlarang Rp600 ribu (`600rb`, `600.000`, `600 ribu`, `600k`), dan nama platform properti yang dikecualikan (dibangun dari potongan string agar lolos `test_boundaries.py`); memindai `row.reviewed_by` agar tidak memuat `@` atau ≥6 digit. Pelanggaran hanya melaporkan berkas, nomor baris, dan jenis temuan tanpa mencetak teks sensitif.
   - Integrasikan `privacy.py` ke `validate.py`.
   - Tambah test di `ml/tests/test_chatbot_dataset.py`: deteksi seluruh pola larangan (CP7) serta uji anti-*false positive* (*"Kamar 750 ribu masih ada?"*, *"Harga 1.200.000 sudah termasuk Wi-Fi?"*, *"Bisa bayar DP lewat transfer ke rekening kost?"*).

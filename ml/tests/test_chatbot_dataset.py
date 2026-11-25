@@ -7,6 +7,7 @@ import io
 from pathlib import Path
 
 from pipelines.chatbot_dataset.__main__ import main as cli_main
+from pipelines.chatbot_dataset.privacy import scan_row_privacy, scan_text_privacy
 from pipelines.chatbot_dataset.schema import (
     CSV_COLUMNS,
     INTENTS,
@@ -322,3 +323,76 @@ def test_cli_validate_exit_codes_and_messages(tmp_path: Path, capsys: object) ->
     assert code_bad == 1
     captured = capsys.readouterr()  # type: ignore[attr-defined]
     assert "Validasi gagal" in captured.err
+
+
+# --- Privacy & banned-content scanner tests (Task 3 / Q8 / CP7) ---
+
+
+def test_privacy_scanner_detects_all_prohibited_patterns_without_echoing_sensitive_text() -> None:
+    excluded = "mami" + "kost"
+    wa_api = "api." + "whatsapp.com/send?phone=62812"
+    cases = [
+        ("Hubungi saya di 081234567890 ya kak", "privacy_phone", "081234567890"),
+        ("WA saya +62 812-3456-7890 dong", "privacy_phone", "812-3456-7890"),
+        ("Nomor 6281234567890 aktif?", "privacy_phone", "6281234567890"),
+        ("Transfer ke rekening 1234-5678-9012 bisa?", "privacy_long_digits", "1234-5678-9012"),
+        ("Ini NIK saya 3578012345670001", "privacy_long_digits", "3578012345670001"),
+        ("Kirim detail ke calon.penghuni@example.com", "privacy_email", "calon.penghuni@example.com"),
+        ("Chat lewat https://wa.me/6281234567890 ya", "privacy_social_link", "wa.me/"),
+        (f"Atau buka https://{wa_api} sekarang", "privacy_social_link", wa_api),
+        ("DM ke instagram.com/akunpribadi kak", "privacy_social_link", "akunpribadi"),
+        ("Ada kamar harga 600rb sebulan?", "forbidden_price_600k", "600rb"),
+        ("Apakah tarif Rp600.000 sudah termasuk kasur?", "forbidden_price_600k", "600.000"),
+        ("Kamar 600 ribu per bulan masih kosong?", "forbidden_price_600k", "600 ribu"),
+        ("Ada yang 600k nggak kak?", "forbidden_price_600k", "600k"),
+        (f"Lihat iklan kost ini di {excluded} kemarin", "forbidden_excluded_platform", excluded),
+    ]
+
+    for text, expected_code, secret_snippet in cases:
+        findings = scan_text_privacy(text)
+        codes = [code for code, _ in findings]
+        assert expected_code in codes, f"Expected {expected_code} for {text!r}, got {codes}"
+        for _, message in findings:
+            assert secret_snippet.lower() not in message.lower()
+
+
+def test_privacy_scanner_allows_legitimate_questions_without_false_positives() -> None:
+    allowed_texts = [
+        "Kamar 750 ribu masih ada?",
+        "Harga 1.200.000 sudah termasuk Wi-Fi?",
+        "Bisa bayar DP lewat transfer ke rekening kost?",
+        "Ada kamar sewa 1.600.000 dengan AC?",
+        "Kamar 850rb di rumah belakang masih kosong kak?",
+        "Kalau bayar bulanan lewat transfer bank apa bisa?",
+    ]
+    for text in allowed_texts:
+        assert scan_text_privacy(text) == [], f"Unexpected finding for {text!r}"
+
+
+def test_validate_dataset_integrates_privacy_checks_for_text_and_reviewer() -> None:
+    rows = _make_valid_rows()
+    rows[0] = QuestionRow(**{**rows[0].__dict__, "text": "Kirim info ke 081234567890 ya kak"})
+    rows[1] = QuestionRow(
+        **{
+            **rows[1].__dict__,
+            "review_status": "reviewed",
+            "reviewed_by": "adis@example.com",
+        }
+    )
+    rows[2] = QuestionRow(
+        **{
+            **rows[2].__dict__,
+            "review_status": "reviewed",
+            "reviewed_by": "User 123456",
+        }
+    )
+
+    issues = validate_dataset(rows)
+    codes = {i.code for i in issues}
+    assert {"privacy_phone", "privacy_reviewer_email", "privacy_reviewer_digits"} <= codes
+    for issue in issues:
+        if issue.code == "privacy_phone":
+            assert "081234567890" not in issue.format_line()
+    assert scan_row_privacy(
+        QuestionRow(**{**rows[3].__dict__, "review_status": "reviewed", "reviewed_by": "Adis"})
+    ) == []

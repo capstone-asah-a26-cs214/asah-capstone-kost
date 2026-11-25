@@ -8,6 +8,7 @@ from collections import defaultdict
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from pipelines.chatbot_dataset.privacy import scan_row_privacy
 from pipelines.chatbot_dataset.schema import (
     CSV_COLUMNS,
     GROUP_PATTERN,
@@ -197,7 +198,7 @@ def validate_dataset(
     pre_issues: Sequence[ValidationIssue] = (),
     *,
     check_thresholds: bool = True,
-    privacy_scanner: PrivacyScanner | None = None,
+    privacy_scanner: PrivacyScanner | None = scan_row_privacy,
 ) -> list[ValidationIssue]:
     """Validate all rows against schema, uniqueness, group consistency, and thresholds."""
     issues: list[ValidationIssue] = list(pre_issues)
