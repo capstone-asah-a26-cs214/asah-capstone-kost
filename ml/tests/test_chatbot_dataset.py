@@ -16,7 +16,14 @@ from pipelines.chatbot_dataset.schema import (
     QuestionRow,
     normalize_text,
 )
-from pipelines.chatbot_dataset.validate import load_sources, read_csv_source, validate_dataset
+from pipelines.chatbot_dataset.validate import (
+    DEFAULT_CLEAN_PATH,
+    DEFAULT_SIMULATED_PATH,
+    REPO_ROOT,
+    load_sources,
+    read_csv_source,
+    validate_dataset,
+)
 
 
 def _write_csv(path: Path, rows: list[list[str]], *, header: list[str] | None = None, newline: str = "\n", bom: bool = False) -> Path:
@@ -396,3 +403,38 @@ def test_validate_dataset_integrates_privacy_checks_for_text_and_reviewer() -> N
     assert scan_row_privacy(
         QuestionRow(**{**rows[3].__dict__, "review_status": "reviewed", "reviewed_by": "Adis"})
     ) == []
+
+
+# --- Real repo dataset & contract tests (Task 4) ---
+
+
+def test_repo_questions_csv_passes_full_validation_and_has_valid_review_metadata() -> None:
+    rows, pre_issues = load_sources(sim_path=DEFAULT_SIMULATED_PATH, clean_path=DEFAULT_CLEAN_PATH)
+    assert pre_issues == []
+    issues = validate_dataset(rows, pre_issues=pre_issues)
+    assert issues == [], "\n".join(i.format_line() for i in issues)
+    assert len(rows) >= 210
+    assert {row.intent for row in rows} == set(INTENTS)
+
+
+def test_repo_questions_csv_starts_all_pending_before_owner_review() -> None:
+    rows, pre_issues = load_sources(sim_path=DEFAULT_SIMULATED_PATH, clean_path=DEFAULT_CLEAN_PATH)
+    assert pre_issues == []
+    # Before task 8 (owner review), every AI-drafted row must stay pending unless
+    # reviewed_by is genuinely populated by owner review-apply.
+    for row in rows:
+        if row.review_status == "pending":
+            assert row.reviewed_by == ""
+        else:
+            assert row.review_status == "reviewed"
+            assert row.reviewed_by != ""
+
+
+def test_api_contract_4_3_lists_all_seven_intents() -> None:
+    contract = (REPO_ROOT / "docs" / "api-contract.md").read_text(encoding="utf-8")
+    section_start = contract.index("### 4.3 `POST /classify`")
+    section_end = contract.index("### 4.4 `POST /chat`")
+    section = contract[section_start:section_end]
+    for intent in INTENTS:
+        assert f"`{intent}`" in section, f"Intent {intent!r} missing from api-contract.md 4.3"
+    assert "`unknown`" in section

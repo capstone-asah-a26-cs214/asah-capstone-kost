@@ -51,7 +51,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya. Baris `Menunggu:`
   - Menunggu: task 2.
   - _Requirements: R2.7, R6.1, R6.4, R7.2, R7.4; Q8_
 
-- [ ] **4. Draf dataset pertanyaan buatan tim oleh asisten AI (berstatus `pending`)**
+- [x] **4. Draf dataset pertanyaan buatan tim oleh asisten AI (berstatus `pending`)**
   - **Pekerjaan asisten AI (bukan dari calon penghuni nyata):** susun draf `data/simulated/chatbot-questions/questions.csv` (`source_type = team_authored`) dan siapkan `data/clean/chatbot-questions/.gitkeep`.
   - Isi dataset: tepat 7 kategori resmi, masing-masing minimal 30 contoh dan minimal 10 grup parafrasa unik (total ≥210 contoh, mayoritas grup 2–4 variasi, rasio maks/min ≤1,5:1), variasi gaya bahasa formal dan santai calon penghuni Surabaya/UPN, mengikuti batas kategori & urutan prioritas Q1, bebas duplikat/PII/Rp600 ribu/platform terlarang.
   - **Wajib `pending`:** seluruh baris ditulis dengan `review_status = pending` dan `reviewed_by = ""`. Asisten tidak mengisi `reviewed` pada satu baris pun (Jawaban 5).

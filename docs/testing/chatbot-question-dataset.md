@@ -64,3 +64,22 @@ platform properti yang dikecualikan dibangun dari potongan string agar
 | 3-1 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 382) | Lulus | 1 gagal dari 140: `test_privacy_scanner_detects_all_prohibited_patterns_without_echoing_sensitive_text` karena pesan error `forbidden_price_600k` sempat menulis `"Rp600 ribu"`. Pesan diubah menjadi `"Teks memuat nominal harga contoh wawancara yang dilarang (CLAUDE.md bagian 8)."`. | Diperbaiki |
 | 3-2 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 383) | Lulus | 140 passed (3 test baru: deteksi CP7 tanpa bocor teks sensitif, anti-*false positive*, dan integrasi ke `validate_dataset`), termasuk `test_boundaries.py`. | Lulus |
 | 3-3 | `npm test` di `web/` (log 384) | Lulus | 64 berkas, 1100 test lulus. | Lulus |
+
+## Task 4 — Draf dataset pertanyaan buatan tim oleh asisten AI (25 November 2026)
+
+Disusun `data/simulated/chatbot-questions/questions.csv` oleh asisten AI
+(bukan dari calon penghuni nyata; Jawaban 5): 210 baris, 70 grup parafrasa
+(tepat 30 contoh dan 10 grup per kategori untuk 7 kategori, rasio 1,00 : 1,
+seluruh grup 2–4 variasi), 100% `source_type = team_authored`, 100%
+`review_status = pending`, `reviewed_by = ""`. Ditambahkan
+`data/clean/chatbot-questions/.gitkeep` serta aturan `text eol=lf` di
+`.gitattributes` untuk berkas dataset chatbot.
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 4-1 | `.\.venv\Scripts\python.exe -m pipelines.chatbot_dataset validate` di `ml/` (log 385) | Keluar kode `0` | Lulus: `210 baris, 70 grup parafrasa, 7 kategori (reviewed=0, pending=210).` | Lulus |
+| 4-2 | Percobaan negatif **N2**: `Q001` di `PG_PRICE_01` sementara diubah ke `facilities` (log 386) | Test CP4 gagal | Gagal tepat pada `group_mixed_intent` (`Grup PG_PRICE_01 memuat lebih dari satu intent: facilities, price.`). | Lulus |
+| 4-3 | Percobaan negatif **N3**: sisipkan `081234567890` di `Q002` dan `600rb` di `Q003` (log 387) | Test CP7 gagal pada keduanya | Gagal tepat pada `privacy_phone` (baris 3, tanpa mencetak nomor HP) dan `forbidden_price_600k` (baris 4). | Lulus |
+| 4-4 | Percobaan negatif **N4**: ubah `source_type` baris `Q004` menjadi `real_anonymized` (log 388) | Test CP6 gagal | Gagal tepat pada `source_type_folder_mismatch` (`wajib 'team_authored'`). Berkas dipulihkan dari `F:\kost-scratch\questions-task4.csv.bak`; SHA-256 `4EBCA4E3…` identik. | Lulus |
+| 4-5 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 389) | Lulus | 143 passed (3 test baru untuk `questions.csv` repo nyata dan sinkronisasi kontrak API 4.3), termasuk `test_boundaries.py` dan `test_gitattributes.py`. | Lulus |
+| 4-6 | `npm test` di `web/` (log 390) | Lulus | 64 berkas, 1100 test lulus. | Lulus |

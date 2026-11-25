@@ -3,6 +3,13 @@
 # comparison with the export, which always writes LF, would fail.
 docs/openapi.json text eol=lf
 
+# Chatbot question dataset files (spec 8, R2.1 and Q10): must keep LF across
+# clones so CSV validation and exact-byte split reproducibility pass on Windows.
+data/simulated/chatbot-questions/*.csv text eol=lf
+data/clean/chatbot-questions/*.csv text eol=lf
+data/simulated/chatbot-questions/split-summary.json text eol=lf
+data/simulated/chatbot-questions/review/*.md text eol=lf
+
 # Build files that Docker and gcloud read on Linux (owner's decision,
 # 22 November 2026). A Windows clone with core.autocrlf=true would otherwise
 # check them out with CRLF. There are no *.sh files in web or ml yet.
