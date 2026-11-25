@@ -13,6 +13,12 @@ from pipelines.chatbot_dataset.review import (
     export_review_files,
 )
 from pipelines.chatbot_dataset.schema import INTENTS
+from pipelines.chatbot_dataset.split import (
+    DEFAULT_OUT_DIR,
+    DEFAULT_SEED,
+    DEFAULT_TEST_RATIO,
+    write_split_outputs,
+)
 from pipelines.chatbot_dataset.validate import (
     DEFAULT_CLEAN_PATH,
     DEFAULT_SIMULATED_PATH,
@@ -88,6 +94,46 @@ def build_parser() -> argparse.ArgumentParser:
         "--reviewer",
         required=True,
         help="Nama panggilan atau inisial pemilik repo (tanpa email atau 6+ digit).",
+    )
+
+    split_cmd = subparsers.add_parser(
+        "split",
+        help="Memvalidasi dan membagi dataset menjadi train.csv, test.csv, dan split-summary.json.",
+    )
+    split_cmd.add_argument(
+        "--simulated",
+        type=Path,
+        default=DEFAULT_SIMULATED_PATH,
+        help="Path berkas CSV pertanyaan buatan tim.",
+    )
+    split_cmd.add_argument(
+        "--clean",
+        type=Path,
+        default=DEFAULT_CLEAN_PATH,
+        help="Path berkas CSV pertanyaan nyata berizin (opsional).",
+    )
+    split_cmd.add_argument(
+        "--no-clean",
+        action="store_true",
+        help="Abaikan berkas clean meskipun ada.",
+    )
+    split_cmd.add_argument(
+        "--out-dir",
+        type=Path,
+        default=DEFAULT_OUT_DIR,
+        help="Direktori keluaran train.csv, test.csv, dan split-summary.json.",
+    )
+    split_cmd.add_argument(
+        "--seed",
+        type=int,
+        default=DEFAULT_SEED,
+        help="Seed deterministik pembagian grup (bawaan: 42).",
+    )
+    split_cmd.add_argument(
+        "--test-ratio",
+        type=float,
+        default=DEFAULT_TEST_RATIO,
+        help="Rasio target grup data uji (bawaan: 0.2).",
     )
 
     return parser
@@ -176,6 +222,36 @@ def _run_review_apply(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_split(args: argparse.Namespace) -> int:
+    clean_path = None if args.no_clean else args.clean
+    summary, issues = write_split_outputs(
+        sim_path=args.simulated,
+        clean_path=clean_path,
+        out_dir=args.out_dir,
+        seed=args.seed,
+        test_ratio=args.test_ratio,
+    )
+    if issues or summary is None:
+        print(
+            f"Pembagian dibatalkan: ditemukan {len(issues)} pelanggaran; keluaran tidak diubah.",
+            file=sys.stderr,
+        )
+        for issue in issues:
+            print(f"- {issue.format_line()}", file=sys.stderr)
+        return 1
+
+    totals = summary["totals"]
+    review = summary["review"]
+    print(
+        f"Pembagian selesai (seed={summary['seed']}, status={summary['split_status']}, "
+        f"ready_for_spec_10={summary['ready_for_spec_10']}): "
+        f"train={totals['train_rows']} baris ({totals['train_groups']} grup), "
+        f"test={totals['test_rows']} baris ({totals['test_groups']} grup), "
+        f"reviewed={review['reviewed_rows']}, pending={review['pending_rows']}."
+    )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -185,6 +261,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_review_export(args)
     if args.command == "review-apply":
         return _run_review_apply(args)
+    if args.command == "split":
+        return _run_split(args)
     parser.error(f"Subperintah tidak dikenal: {args.command}")
     return 2
 

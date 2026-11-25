@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
+import json
 from pathlib import Path
 
 from pipelines.chatbot_dataset.__main__ import main as cli_main
@@ -22,6 +24,16 @@ from pipelines.chatbot_dataset.schema import (
     PRIORITY_ORDER_Q1,
     QuestionRow,
     normalize_text,
+)
+from pipelines.chatbot_dataset.split import (
+    DEFAULT_OUT_DIR,
+    DEFAULT_SEED,
+    DEFAULT_TEST_RATIO,
+    MIN_TEST_GROUPS_PER_INTENT,
+    MIN_TEST_ROWS_PER_INTENT,
+    render_split_bytes,
+    stratified_group_split,
+    write_split_outputs,
 )
 from pipelines.chatbot_dataset.validate import (
     DEFAULT_CLEAN_PATH,
@@ -590,3 +602,186 @@ def test_repo_review_files_are_synced_with_questions_csv() -> None:
         assert entry.group_hash == compute_group_hash(group_rows)
         if all(r.review_status == "pending" for r in group_rows):
             assert entry.checked is False
+
+
+# --- Stratified group split tests (Task 6 / Q2, Q6, Q9, Q10, CP1-CP3, CP5) ---
+
+
+def test_stratified_group_split_enforces_zero_leakage_determinism_and_small_group_swap(
+    tmp_path: Path,
+) -> None:
+    # Build synthetic dataset with many size-2 groups and a few size-4 groups to
+    # exercise the deterministic swap that guarantees >= 5 test rows per intent.
+    rows: list[QuestionRow] = []
+    counter = 1
+    sizes = [2, 2, 2, 2, 2, 2, 4, 4, 5, 5]  # 10 groups, 30 rows per intent
+    for intent in INTENTS:
+        answerable = INTENT_ANSWERABLE[intent]
+        tag = intent.upper()
+        for g_idx, size in enumerate(sizes, start=1):
+            for _ in range(size):
+                rows.append(
+                    QuestionRow(
+                        id=f"Q{counter:03d}",
+                        text=f"Kalimat uji split {intent} grup {g_idx} nomor {counter}?",
+                        intent=intent,
+                        paraphrase_group=f"PG_{tag}_{g_idx:02d}",
+                        answerable=answerable,
+                        source_type="team_authored",
+                        review_status="pending",
+                        reviewed_by="",
+                        source_file="synthetic.csv",
+                        line_number=counter + 1,
+                        expected_source_type="team_authored",
+                    )
+                )
+                counter += 1
+
+    train, test = stratified_group_split(rows, seed=DEFAULT_SEED, test_ratio=DEFAULT_TEST_RATIO)
+    assert len(train) + len(test) == len(rows)
+    assert ({r.paraphrase_group for r in train} & {r.paraphrase_group for r in test}) == set()
+    assert ({normalize_text(r.text) for r in train} & {normalize_text(r.text) for r in test}) == set()
+    for intent in INTENTS:
+        i_test = [r for r in test if r.intent == intent]
+        assert len({r.paraphrase_group for r in i_test}) >= MIN_TEST_GROUPS_PER_INTENT
+        assert len(i_test) >= MIN_TEST_ROWS_PER_INTENT
+
+    # Byte-for-byte determinism across two independent runs (CP3).
+    sim_path = _write_csv(tmp_path / "sim" / "questions.csv", [r.to_csv_values() for r in rows])
+    out_a = tmp_path / "out_a"
+    out_b = tmp_path / "out_b"
+    summary_a, issues_a = write_split_outputs(sim_path=sim_path, clean_path=None, out_dir=out_a)
+    summary_b, issues_b = write_split_outputs(sim_path=sim_path, clean_path=None, out_dir=out_b)
+    assert issues_a == [] and issues_b == []
+    assert summary_a == summary_b
+    for name in ("train.csv", "test.csv", "split-summary.json"):
+        hash_a = hashlib.sha256((out_a / name).read_bytes()).hexdigest()
+        hash_b = hashlib.sha256((out_b / name).read_bytes()).hexdigest()
+        assert hash_a == hash_b
+
+
+def test_split_merges_simulated_and_clean_and_sets_finality_flags_and_protects_outputs_on_error(
+    tmp_path: Path,
+) -> None:
+    # 1. Mixed simulated + clean dataset, all reviewed -> final_reviewed & ready_for_spec_10=True.
+    sim_rows = _make_valid_rows(
+        per_intent=30,
+        groups_per_intent=10,
+        source_type="team_authored",
+        id_prefix="Q",
+        review_status="reviewed",
+        reviewed_by="Adis",
+    )
+    clean_rows = [
+        QuestionRow(
+            id="R001",
+            text="Permisi, kamar AC yang kosong bulan ini ada berapa ya?",
+            intent="availability",
+            paraphrase_group="PG_AVAILABILITY_REAL_01",
+            answerable="yes",
+            source_type="real_anonymized",
+            review_status="reviewed",
+            reviewed_by="Adis",
+        ),
+        QuestionRow(
+            id="R002",
+            text="Kamar AC kosong bulan ini sisa berapa unit kak?",
+            intent="availability",
+            paraphrase_group="PG_AVAILABILITY_REAL_01",
+            answerable="yes",
+            source_type="real_anonymized",
+            review_status="reviewed",
+            reviewed_by="Adis",
+        ),
+    ]
+    sim_path = _write_csv(tmp_path / "sim" / "questions.csv", [r.to_csv_values() for r in sim_rows])
+    clean_path = _write_csv(tmp_path / "clean" / "questions.csv", [r.to_csv_values() for r in clean_rows])
+    out_dir = tmp_path / "out"
+
+    summary, issues = write_split_outputs(sim_path=sim_path, clean_path=clean_path, out_dir=out_dir)
+    assert issues == [] and summary is not None
+    assert summary["dataset_kind"] == "mixed"
+    assert summary["by_source_type"] == {"team_authored": 210, "real_anonymized": 2}
+    assert summary["split_status"] == "final_reviewed"
+    assert summary["ready_for_spec_10"] is True
+    assert summary["review"]["fully_reviewed"] is True
+    assert summary["review"]["pending_rows"] == 0
+
+    # Snapshot existing valid output bytes.
+    before_bytes = {
+        name: (out_dir / name).read_bytes()
+        for name in ("train.csv", "test.csv", "split-summary.json")
+    }
+
+    # 2. Validation failure (R4.6) must NOT overwrite existing train/test/summary outputs.
+    bad_sim_path = _write_csv(tmp_path / "sim" / "bad.csv", [sim_rows[0].to_csv_values()])
+    rc = cli_main(
+        ["split", "--simulated", str(bad_sim_path), "--no-clean", "--out-dir", str(out_dir)]
+    )
+    assert rc == 1
+    for name, expected in before_bytes.items():
+        assert (out_dir / name).read_bytes() == expected
+
+
+def test_repo_split_files_have_zero_leakage_and_meet_thresholds() -> None:
+    source_rows, pre = load_sources(sim_path=DEFAULT_SIMULATED_PATH, clean_path=DEFAULT_CLEAN_PATH)
+    assert pre == []
+
+    train_path = DEFAULT_OUT_DIR / "train.csv"
+    test_path = DEFAULT_OUT_DIR / "test.csv"
+    summary_path = DEFAULT_OUT_DIR / "split-summary.json"
+    assert train_path.is_file() and test_path.is_file() and summary_path.is_file()
+
+    train_rows, train_pre = read_csv_source(train_path, expected_source_type="")
+    test_rows, test_pre = read_csv_source(test_path, expected_source_type="")
+    assert train_pre == [] and test_pre == []
+
+    # CP1: zero paraphrase_group overlap
+    overlap_groups = {r.paraphrase_group for r in train_rows} & {r.paraphrase_group for r in test_rows}
+    assert overlap_groups == set(), f"Kebocoran paraphrase_group: {sorted(overlap_groups)}"
+
+    # CP2: zero normalized text overlap and exact row conservation
+    overlap_texts = {normalize_text(r.text) for r in train_rows} & {normalize_text(r.text) for r in test_rows}
+    assert overlap_texts == set(), f"Kebocoran teks ternormalisasi: {sorted(overlap_texts)}"
+    assert len(train_rows) + len(test_rows) == len(source_rows)
+
+    # CP5: every intent present in train & test with >= 2 groups and >= 5 rows in test
+    for intent in INTENTS:
+        i_test = [r for r in test_rows if r.intent == intent]
+        i_train = [r for r in train_rows if r.intent == intent]
+        assert len({r.paraphrase_group for r in i_test}) >= MIN_TEST_GROUPS_PER_INTENT
+        assert len(i_test) >= MIN_TEST_ROWS_PER_INTENT
+        assert len({r.paraphrase_group for r in i_train}) >= 2
+
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+    if any(r.review_status == "pending" for r in source_rows):
+        assert summary["split_status"] == "preliminary_unreviewed"
+        assert summary["ready_for_spec_10"] is False
+        assert summary["review"]["fully_reviewed"] is False
+    else:
+        assert summary["split_status"] == "final_reviewed"
+        assert summary["ready_for_spec_10"] is True
+        assert summary["review"]["fully_reviewed"] is True
+
+
+def test_repo_split_files_match_fresh_seed_42_run_byte_for_byte() -> None:
+    rows, pre = load_sources(sim_path=DEFAULT_SIMULATED_PATH, clean_path=DEFAULT_CLEAN_PATH)
+    assert pre == []
+    assert validate_dataset(rows, pre_issues=pre) == []
+
+    clean_label = (
+        "data/clean/chatbot-questions/questions.csv"
+        if DEFAULT_CLEAN_PATH.exists()
+        else None
+    )
+    expected_train, expected_test, expected_summary, _ = render_split_bytes(
+        rows,
+        seed=DEFAULT_SEED,
+        test_ratio=DEFAULT_TEST_RATIO,
+        sim_source_label="data/simulated/chatbot-questions/questions.csv",
+        clean_source_label=clean_label,
+    )
+
+    assert (DEFAULT_OUT_DIR / "train.csv").read_bytes() == expected_train
+    assert (DEFAULT_OUT_DIR / "test.csv").read_bytes() == expected_test
+    assert (DEFAULT_OUT_DIR / "split-summary.json").read_bytes() == expected_summary

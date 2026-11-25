@@ -100,3 +100,22 @@ dengan seluruh kotak centang `[ ]` (tidak dicentang asisten; Jawaban 5).
 | 5-4 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 394) | Lulus | 1 gagal dari 146 di test unit `test_review_apply_rejects_conflict_and_hash_mismatch_without_modifying_csv`: subkasus (b) memakai ulang direktori tinjauan subkasus (a), sehingga `export_review_files` mempertahankan konflik lama yang `group_hash`-nya belum berubah. Test diperbaiki memakai `review_dir_b` terpisah. | Diperbaiki |
 | 5-5 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 395) | Lulus | 146 passed (3 test baru untuk CP8 dan sinkronisasi 7 berkas `review/*.md` nyata di repo), termasuk `test_boundaries.py`. | Lulus |
 | 5-6 | `npm test` di `web/` (log 396) | Lulus | 64 berkas, 1100 test lulus. | Lulus |
+
+## Task 6 — Modul dan eksekusi pembagian data latih dan uji deterministik (25 November 2026)
+
+Dibuat `ml/pipelines/chatbot_dataset/split.py` (`stratified_group_split`,
+`build_summary`, `render_split_bytes`, `write_split_outputs`) dan subperintah
+CLI `split` (`--seed 42`, `--test-ratio 0.2`, `--out-dir`). Hasil keluaran di
+`data/simulated/chatbot-questions/` (`train.csv`, `test.csv`,
+`split-summary.json`) **hanya bukti bahwa pipeline berjalan dan ditandai belum
+final** (`split_status: "preliminary_unreviewed"`, `ready_for_spec_10: false`,
+`reviewed_rows: 0`, `pending_rows: 210`, `fully_reviewed: false`) sampai task 8
+selesai.
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 6-1 | `.\.venv\Scripts\python.exe -m pipelines.chatbot_dataset split` di `ml/` (log 397) | Keluar kode `0`; 0 kebocoran; status `preliminary_unreviewed` | Lulus: `train=170 baris (56 grup)`, `test=40 baris (14 grup)`, 5–6 contoh uji dan 2 grup uji per kategori, `overlapping_groups=0`, `overlapping_normalized_texts=0`, `ready_for_spec_10=False`. | Lulus |
+| 6-2 | Percobaan negatif **N1**: sisipkan satu baris dari grup `PG_PRICE_01` milik `train.csv` ke `test.csv` (log 398) | Test CP1 dan CP3/Q10 gagal | Keduanya gagal: `test_repo_split_files_have_zero_leakage_and_meet_thresholds` (`Kebocoran paraphrase_group: ['PG_PRICE_01']`) dan `test_repo_split_files_match_fresh_seed_42_run_byte_for_byte`. | Lulus |
+| 6-3 | Percobaan negatif **N6**: tukar seluruh grup `PG_PRICE_01` <-> `PG_PRICE_04` antara `train.csv` dan `test.csv` tanpa mengubah `questions.csv` (log 399) | Test CP3/Q10 gagal sementara CP1 tetap lulus | Tepat: zero-leakage test lulus, tetapi `test_repo_split_files_match_fresh_seed_42_run_byte_for_byte` gagal. Kedua berkas dipulihkan dari salinan `F:\kost-scratch\`; SHA-256 `train.csv` (`01E7D419…`) dan `test.csv` (`73EF5E66…`) identik. | Lulus |
+| 6-4 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 400) | Lulus | 150 passed (4 test baru mencakup CP1–CP3, CP5, penukaran grup kecil, gabungan `simulated`+`clean`, R4.6, finalitas split, dan Q10 byte-per-byte), termasuk `test_boundaries.py`. | Lulus |
+| 6-5 | `npm test` di `web/` (log 401) | Lulus | 64 berkas, 1100 test lulus. | Lulus |

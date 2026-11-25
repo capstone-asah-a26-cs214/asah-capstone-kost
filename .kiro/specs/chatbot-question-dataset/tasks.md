@@ -80,7 +80,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya. Baris `Menunggu:`
   - Menunggu: task 2, 3, 4.
   - _Requirements: R5.1, R5.2, R5.3, R5.4, R5.5, R7.2; Q3, Q4_
 
-- [ ] **6. Modul dan eksekusi pembagian data latih dan uji deterministik**
+- [x] **6. Modul dan eksekusi pembagian data latih dan uji deterministik**
   - Buat `ml/pipelines/chatbot_dataset/split.py` dan tambahkan subperintah `split` (`--seed 42`, `--test-ratio 0.2`, `--out-dir`) di `__main__.py` (Q2, Q6, Q9):
     - `stratified_group_split`: stratifikasi per `intent` berdasarkan `paraphrase_group` dengan `random.Random(seed)`, ≥2 grup & ≥5 contoh uji per kategori (dengan penukaran deterministik bila perlu), post-condition assertion CP1, CP2, CP5.
     - `build_summary` & `write_split_outputs`: validasi penuh sebelum menulis satu byte pun (R4.6), menulis `train.csv`, `test.csv` (8 kolom Q9, LF), dan `split-summary.json` (melaporkan `split_status` bernilai `"preliminary_unreviewed"` bila masih ada baris `pending` atau `"final_reviewed"` bila 100% `reviewed`, `ready_for_spec_10` bernilai `false`/`true`, `reviewed_rows`, `pending_rows`, `fully_reviewed`, `dataset_kind`, `by_source_type`, `by_intent`, `leakage`).
