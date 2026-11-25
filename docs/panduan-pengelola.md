@@ -1,0 +1,295 @@
+# Panduan Pengelola — Katalog Online Kamar Kost Umik Susi
+
+Panduan ini dibuat untuk pengelola Kost Umik Susi agar mudah memperbarui data, foto, dan status kamar langsung dari HP.
+
+> **Catatan alamat situs:** Alamat `[alamat situs]` di panduan ini akan diganti dengan alamat resmi situs katalog setelah situs aktif. Semua contoh kamar dan gambar di panduan ini adalah contoh tampilan buatan, bukan kamar asli Kost Umik Susi.
+
+> **Aturan privasi penting:** Jangan menuliskan nama penghuni, nomor HP penghuni, kontak keluarga, atau catatan pribadi penghuni di kolom mana pun.
+
+---
+
+## 1. Masuk, lupa kata sandi, dan keluar
+
+### Membuka halaman masuk dan masuk
+
+1. Buka aplikasi internet di HP (misalnya Chrome atau Safari).
+2. Ketik alamat `[alamat situs]/pengelola/masuk`.
+3. Halaman **Masuk pengelola** akan terbuka.
+4. Isi kolom **Email** dengan email akun pengelola.
+5. Isi kolom **Kata sandi**. Jika ingin mengecek ketikan, ketuk ikon mata di kanan kolom (**Tampilkan kata sandi** / **Sembunyikan kata sandi**).
+6. Ketuk tombol **Masuk**. Tombol akan berubah menjadi **Memproses…**.
+7. Jika berhasil, Anda langsung masuk ke halaman **Ringkasan kamar**.
+
+![Tampilan halaman Masuk pengelola di HP](panduan/01-masuk.png)
+
+### Jika lupa kata sandi
+
+1. Di halaman **Masuk pengelola**, ketuk **Lupa kata sandi?**.
+2. Di layar **Lupa kata sandi**, tulis email akun pengelola pada kolom **Email**.
+3. Ketuk tombol **Kirim tautan atur ulang** (berubah menjadi **Mengirim…**).
+4. Akan muncul pesan:
+   > "Bila email itu terdaftar, tautan untuk mengatur ulang kata sandi sudah dikirim. Periksa kotak masuk dan folder spam."
+5. Buka email masuk di HP Anda, ketuk tautan atur ulang kata sandi, lalu buat kata sandi baru.
+6. Kembali ke halaman masuk (atau ketuk **Kembali ke masuk**), lalu masuk dengan kata sandi baru.
+
+### Keluar dari halaman pengelola
+
+1. Di bagian atas kanan setiap halaman pengelola, ketuk tombol **Keluar**. Tombol akan berubah menjadi **Keluar…**.
+2. Anda akan dikembalikan ke halaman **Masuk pengelola**.
+3. Jika sambungan sedang terganggu saat keluar, Anda mungkin melihat pesan:
+   > "Anda sudah keluar di perangkat ini. Sesi di perangkat lain belum bisa diakhiri; masuk lalu keluar lagi nanti untuk mengakhirinya."
+   Artinya HP yang sedang dipakai sudah aman keluar. Jika sebelumnya Anda juga masuk di HP lain, masuk lalu keluar sekali lagi saat sambungan normal.
+
+---
+
+## 2. Melihat ringkasan kamar
+
+Setelah berhasil masuk (atau saat membuka `[alamat situs]/pengelola`), Anda akan melihat halaman **Ringkasan kamar**.
+
+![Tampilan halaman Ringkasan kamar di HP](panduan/02-ringkasan.png)
+
+Cara membaca angka di halaman ini:
+
+- **Angka besar `kamar aktif`**: jumlah semua kamar yang masih aktif. Di bawahnya tertulis `"Termasuk draf. Kamar tidak aktif tidak dihitung."`
+- **Tiga kotak warna di bawah judul `"Kamar yang tampil di katalog."`**: hanya menghitung kamar yang sudah tampil di katalog umum, yaitu **Tersedia**, **Belum terkonfirmasi**, dan **Terisi**.
+- **Keterangan draf di bawah kotak warna**: menunjukkan berapa kamar draf yang belum tampil di katalog (atau `"Tidak ada draf."`).
+- **Waktu pembaruan**:
+  - **Status terakhir diperbarui**: waktu terakhir ada status kamar yang disimpan.
+  - **Angka dihitung**: waktu ringkasan ini ditampilkan.
+- **Tombol pintasan di bawah**:
+  - **Kelola kamar**: membuka daftar semua kamar untuk ditambah atau diubah.
+  - **Lihat katalog**: membuka halaman katalog yang dilihat calon penghuni.
+  - Jika belum ada kamar sama sekali, ada tombol **Tambah kamar**.
+
+Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, atau ketuk **Kamar** untuk membuka daftar kamar.
+
+---
+
+## 3. Menambah kamar baru
+
+1. Buka halaman daftar kamar dengan mengetuk **Kamar** di atas atau **Kelola kamar** di ringkasan.
+2. Ketuk tombol **Tambah kamar**.
+
+![Tampilan halaman daftar Kamar di HP](panduan/03-daftar-kamar.png)
+
+3. Isi data kamar pada halaman **Tambah kamar**:
+   - **Kode kamar**: kode unik tiap kamar, misalnya `D-01` atau `B-05`. Hanya huruf A–Z, angka, dan tanda hubung (`-`), tanpa spasi. **Perhatian: kode kamar tidak bisa diubah setelah kamar disimpan.**
+   - **Nama kamar (opsional)**: boleh dikosongkan.
+   - **Tipe kamar**: wajib diisi. Beberapa kamar boleh punya tipe yang sama.
+   - **Harga per bulan (rupiah)**: isi angka saja (boleh pakai titik ribuan). Boleh dikosongkan dulu selama kamar masih draf.
+   - **Letak kamar**: pilih **Rumah depan** atau **Rumah belakang**.
+   - **Fasilitas**:
+     - Pada bagian **AC**, pilih **Ada AC** atau **Tanpa AC**.
+     - Pada **Fasilitas baku**, centang yang tersedia di kamar: **Kasur**, **Lemari**, **Meja belajar**, **Kursi**, **Kamar mandi dalam**, **Kipas angin**, **Wi-Fi**.
+     - Jika ada fasilitas di luar daftar itu, ketuk **Tambah fasilitas lainnya**, ketik namanya (jangan tulis "AC" di sini karena AC sudah ada pilihannya sendiri). Ketuk **Hapus** untuk menghapus baris yang tidak perlu.
+4. Ketuk tombol **Simpan kamar** (berubah menjadi **Menyimpan…**).
+5. Kamar baru otomatis tersimpan sebagai **Draf** dengan status **Belum terkonfirmasi**, sehingga **belum tampil di katalog**. Anda langsung dibawa ke halaman kamar tersebut untuk melengkapi foto, status, dan verifikasi.
+
+Jika ingin kembali ke daftar kamar kapan saja, ketuk **Kembali ke daftar kamar**.
+
+---
+
+## 4. Mengubah data kamar
+
+1. Buka menu **Kamar**, lalu ketuk kamar yang ingin diubah.
+2. Gulir ke bawah ke bagian **Data kamar**.
+3. Ubah kolom yang perlu (nama kamar, tipe kamar, harga per bulan, letak kamar, AC, atau fasilitas). **Kode kamar tidak bisa diubah.**
+4. Ketuk tombol **Simpan perubahan**.
+5. Jika berhasil, muncul pesan `"Perubahan tersimpan."` dan katalog langsung ikut berubah.
+6. Jika tidak ada kolom yang diubah saat menekan simpan, akan muncul pesan:
+   > "Belum ada kolom yang diubah. Ubah minimal satu kolom."
+
+> **Catatan jika ada label `Simulasi`:** Kamar contoh berlabel **Simulasi** tidak dipakai sebagai kamar sungguhan. Untuk memasukkan kamar asli, tambahkan kamar baru dengan kode lain, lalu nonaktifkan kamar contoh tersebut.
+
+---
+
+## 5. Mengunggah, mengurutkan, dan menghapus foto
+
+> **Aturan penting foto kamar:**
+> `"Foto tidak boleh menampilkan penghuni, barang pribadi, atau dokumen."`
+> Pastikan kamar rapi dan kosong dari orang, KTP, surat, tas/pakaian pribadi, atau nomor pribadi sebelum memotret.
+
+Satu kamar bisa menyimpan maksimal **8 foto**. Keterangan di layar mengingatkan:
+`"Foto pertama dipakai sebagai sampul dan gambar pratinjau tautan."`
+Artinya, foto urutan pertama akan menjadi foto utama di katalog dan gambar yang muncul saat tautan kamar dibagikan di WhatsApp.
+
+![Tampilan bagian Foto kamar di HP](panduan/05-foto-kamar.png)
+
+### Mengunggah foto baru
+
+1. Buka halaman kamar yang diinginkan, lalu gulir ke bagian **Foto** hingga kotak **Tambah foto**.
+2. Ketuk tombol **Pilih foto**, lalu pilih satu foto dari galeri atau kamera HP.
+   - Format yang diterima: **JPEG, PNG, atau WebP**.
+   - Di bawah tombol akan muncul nama foto yang dipilih (sebelum memilih tertulis `"Belum ada foto dipilih."`).
+   - Foto otomatis diperkecil dulu di HP sebelum dikirim agar lebih cepat dan hemat kuota.
+3. Kolom **Teks alternatif (opsional)** boleh dikosongkan, atau diisi keterangan singkat foto (misalnya "Tampak kasur dan lemari").
+4. Ketuk tombol **Unggah foto**. Tunggu tulisan **Memperkecil foto…** lalu **Mengunggah foto…** hingga muncul pesan `"Foto tersimpan."`.
+5. Jika sudah ada 8 foto, layar menampilkan `"Batas 8 foto sudah tercapai. Hapus satu foto untuk menambah yang baru."` dan tombol unggah dinonaktifkan sementara sampai ada foto yang dihapus.
+
+### Mengurutkan foto (mengganti foto sampul)
+
+- Foto paling atas bertanda **(sampul)**.
+- Untuk memindahkan urutan foto, ketuk tombol **Naik** atau **Turun** pada foto tersebut.
+- Jika berhasil, muncul pesan `"Urutan foto tersimpan."` dan sampul katalog langsung mengikuti foto nomor 1 yang baru.
+
+### Mengubah keterangan foto
+
+- Ketik keterangan pada kolom di bawah foto, lalu ketuk **Simpan teks**.
+- Jika berhasil, muncul pesan `"Teks alternatif tersimpan."`.
+
+### Menghapus foto
+
+1. Ketuk tombol **Hapus** pada foto yang ingin dihapus.
+2. Muncul kotak konfirmasi. Ketuk **Batal** jika berubah pikiran, atau **Ya, hapus** untuk menghapus.
+3. Jika berhasil, muncul pesan `"Foto dihapus."`. Jika yang dihapus adalah foto pertama, foto berikutnya otomatis menjadi sampul.
+
+---
+
+## 6. Memperbarui status kamar (dan kenapa perlu rutin)
+
+Bagian **Status** diletakkan paling atas di halaman kamar agar cepat diubah dari HP.
+
+![Tampilan bagian Status kamar di HP](panduan/04-ubah-status.png)
+
+### Cara mengubah status kamar
+
+1. Buka menu **Kamar**, lalu ketuk kamar yang ingin diperbarui.
+2. Di bagian **Status**, lihat **Status sekarang:** dan waktu terakhir diperbarui.
+3. Di bawah **Ubah status**, pilih salah satu:
+   - **Tersedia**
+   - **Terisi**
+   - **Belum terkonfirmasi**
+4. Ketuk tombol **Kirim status baru**.
+5. Jika berhasil, muncul pesan `"Status tersimpan: ..."` bersama status barunya, dan tanggal pembaruan langsung berubah ke waktu sekarang (WIB).
+
+### Kenapa status perlu diperbarui rutin?
+
+- Calon penghuni melihat tanggal terakhir status diperbarui di katalog. Jika tanggalnya masih baru, calon penghuni lebih percaya bahwa kamar memang benar masih kosong dan tidak ragu menghubungi Anda.
+- Meskipun status kamar tidak berubah (misalnya minggu ini masih tetap **Tersedia** atau masih tetap **Terisi**), Anda tetap bisa memilih status yang sama lalu mengetuk **Kirim status baru**.
+- Seperti keterangan di layar: `"Menyimpan status yang sama tetap memperbarui waktunya, sebagai tanda status sudah dipastikan ulang."`
+
+---
+
+## 7. Draf dan verifikasi
+
+Setiap kamar punya **Status verifikasi:** berupa **Draf** atau **Terverifikasi**.
+
+- **Draf**: kamar masih disimpan di catatan pengelola saja dan **tidak tampil di katalog**. Di daftar kamar, kamar draf bergaris putus-putus dengan tanda **Draf** dan tulisan **Belum tampil di katalog**.
+- **Terverifikasi**: kamar sudah diperiksa pengelola dan **tampil di katalog** selama kamar itu aktif.
+
+Penjelasan di layar: `"Kamar draf tidak tampil di katalog. Kamar terverifikasi tampil di katalog selama kamar itu aktif."`
+
+### Cara menampilkan kamar draf ke katalog
+
+1. Pastikan data kamar (terutama **Harga per bulan (rupiah)**) sudah benar dan sudah disimpan.
+   - Jika harga masih kosong, sistem akan menolak dengan pesan: `"Isi harga per bulan sebelum kamar ditandai terverifikasi."`
+2. Gulir ke bagian **Verifikasi**.
+3. Ketuk tombol **Tandai terverifikasi**.
+4. Jika berhasil, muncul pesan `"Kamar ditandai terverifikasi."` dan kamar langsung muncul di katalog.
+
+### Cara menyembunyikan sementara kamar ke draf
+
+1. Di bagian **Verifikasi**, ketuk tombol **Kembalikan ke draf**.
+2. Muncul pesan `"Kamar dikembalikan ke draf."`. Kamar langsung hilang dari katalog, tetapi seluruh data dan fotonya tetap aman tersimpan.
+
+---
+
+## 8. Menonaktifkan dan mengaktifkan kembali kamar
+
+Jika sebuah kamar tidak lagi disewakan (misalnya sedang direnovasi atau sudah tidak dipakai), Anda bisa menonaktifkannya. Kamar tidak dihapus permanen agar catatan dan fotonya tidak hilang.
+
+### Menonaktifkan kamar
+
+1. Buka halaman kamar, lalu gulir ke bagian **Keaktifan**.
+2. Baca keterangan: `"Kamar yang dinonaktifkan hilang dari katalog. Datanya dan fotonya tetap tersimpan."`
+3. Ketuk tombol **Nonaktifkan**.
+4. Pada kotak konfirmasi, ketuk **Batal** jika ingin membatalkan, atau **Ya, nonaktifkan** untuk melanjutkan.
+5. Muncul pesan `"Kamar dinonaktifkan dan tidak tampil di katalog."`. Kamar pindah ke bagian **Tidak aktif** di bawah daftar kamar.
+
+### Mengaktifkan kembali kamar
+
+1. Buka menu **Kamar**, gulir ke bawah ke kotak **Tidak aktif**, lalu ketuk kamar tersebut.
+2. Gulir ke bagian **Keaktifan**. Di sana tertulis:
+   > "Bila diaktifkan kembali, status kamar menjadi Belum terkonfirmasi dengan waktu baru. Status verifikasinya tetap."
+3. Ketuk tombol **Aktifkan kembali**.
+4. Muncul pesan `"Kamar aktif lagi dengan status Belum terkonfirmasi."`.
+5. Setelah itu, periksa kembali apakah kamar kosong atau terisi, lalu perbarui di bagian **Status**. (Status otomatis dibuat **Belum terkonfirmasi** agar kamar lama tidak langsung tampil sebagai tersedia sebelum Anda memastikan.)
+
+---
+
+## 9. Arti setiap status di katalog
+
+Di halaman katalog umum (`[alamat situs]`), kamar diurutkan seperti keterangan di layar:
+`"Kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi."`
+
+| Status kamar | Apa yang dilihat calon penghuni | Artinya |
+| --- | --- | --- |
+| **Tersedia** | Tanda hijau **Tersedia** dan tanggal terakhir diperbarui (`Diperbarui ...`). Tampil di urutan paling atas. | Kamar siap ditanyakan dan masih kosong saat terakhir Anda periksa. |
+| **Belum terkonfirmasi** | Tanda kuning bergaris putus-putus **Belum terkonfirmasi** (tanpa tanggal). Di halaman detail ada tulisan `"Ketersediaan belum dikonfirmasi"` dan `"Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang."` | Pengelola belum memastikan ulang apakah kamar sedang kosong atau terisi. Kamar ini tidak pernah disebut tersedia. |
+| **Terisi** | Tanda gelap **Terisi** dan tanggal terakhir diperbarui (`Diperbarui ...`). Tampil di urutan paling bawah. | Kamar sedang ada penghuninya, tetapi tetap tampil agar calon penghuni tahu pilihan tipe dan harga kamar di kost ini. |
+
+---
+
+## 10. Bagian "Paling banyak ditanyakan"
+
+Di halaman katalog umum ada kotak berjudul **Paling banyak ditanyakan**.
+
+![Tampilan bagian Paling banyak ditanyakan di katalog](panduan/06-paling-banyak-ditanyakan.png)
+
+- Bagian ini menampilkan maksimal **3 kamar** yang tombol WhatsApp-nya paling sering diketuk pengunjung dalam **30 hari terakhir** (waktu WIB).
+- Keterangan sumbernya tertulis jelas: `"Jumlah klik tombol WhatsApp di katalog ini"` dengan satuan `klik tombol WhatsApp`.
+- Jika dalam 30 hari terakhir belum ada yang mengetuk tombol WhatsApp, layar menampilkan: `"Belum ada klik tombol WhatsApp pada periode ini."`
+- **Hal penting untuk diketahui:**
+  - Angka ini adalah **jumlah ketukan tombol WhatsApp**, **bukan** jumlah kamar yang disewa.
+  - Jika Anda membuka katalog dari HP yang sedang dalam keadaan masuk sebagai pengelola, ketukan tombol WhatsApp Anda **tidak ikut dihitung**.
+
+---
+
+## 11. Bila muncul pesan gagal atau "belum bisa dipastikan tersimpan"
+
+Jangan panik jika muncul kotak pesan merah. Data yang sudah tersimpan sebelumnya tidak akan rusak. Ikuti langkah sesuai pesan yang muncul:
+
+### A. Gagal saat masuk
+
+- `"Email atau kata sandi salah."` → Periksa kembali ejaan email dan kata sandi (pakai ikon mata untuk melihat ketikan). Jika lupa, gunakan **Lupa kata sandi?**.
+- `"Terlalu banyak percobaan. Masuk sedang dibatasi; coba lagi beberapa menit lagi."` → Tunggu beberapa menit sebelum mencoba lagi.
+- `"Tidak bisa terhubung ke layanan masuk. Periksa sambungan, lalu coba lagi."` → Periksa sinyal atau Wi-Fi di HP, lalu coba lagi.
+
+### B. Halaman tidak bisa dibuka atau muncul `Sesi belum bisa diperiksa`
+
+- Jika muncul judul **Sesi belum bisa diperiksa** dengan pesan `"Layanan masuk sedang tidak bisa dihubungi, jadi sesi Anda belum bisa diperiksa. Coba lagi beberapa saat lagi."` → Tunggu sebentar, lalu muat ulang halaman (tarik layar ke bawah atau tekan tombol muat ulang).
+- Jika muncul pesan `"Layanan data sedang tidak bisa dihubungi. Coba lagi beberapa saat lagi."` atau tombol **Muat ulang** → Tunggu beberapa saat lalu ketuk **Muat ulang**.
+
+### C. Pesan "belum pasti kamar ini tersimpan" saat menambah kamar
+
+Jika muncul pesan:
+> "Permintaan tidak sampai ke server atau jawabannya terputus, jadi belum pasti kamar ini tersimpan. Periksa sambungan, lalu tekan Simpan kamar lagi. Kamar tidak akan tersimpan dua kali."
+
+**Yang harus dilakukan:**
+1. Jangan tutup atau memuat ulang halaman dulu.
+2. Pastikan sinyal HP sudah stabil.
+3. Langsung ketuk tombol **Simpan kamar** lagi dari halaman yang sama. Sistem sudah menjaga agar kamar tidak tercatat ganda.
+
+### D. Pesan "belum bisa dipastikan apakah foto ini sudah tersimpan" saat unggah foto
+
+Jika muncul salah satu pesan ini:
+- `"Layanan data sedang terganggu, jadi belum bisa dipastikan apakah foto ini sudah tersimpan. Muat ulang daftar foto kamar ini dulu, lalu unggah ulang hanya bila foto itu belum ada, supaya tidak tercantum dua kali."`
+- `"Unggahan tidak sampai ke server. Periksa sambungan, lalu muat ulang daftar foto sebelum mencoba lagi."`
+
+**Yang harus dilakukan:**
+1. Ketuk tombol **Muat ulang daftar foto** yang muncul tepat di bawah pesan merah.
+2. Periksa daftar foto kamar tersebut:
+   - **Jika foto sudah ada** di daftar → selesai, tidak perlu mengunggah lagi.
+   - **Jika foto belum ada** di daftar → baru pilih dan ketuk **Unggah foto** sekali lagi.
+
+### E. Foto ditolak karena berkas atau ukuran
+
+- `"Berkas ini tidak bisa dibaca. Pilih foto JPEG, PNG, atau WebP."` atau `"Format foto harus JPEG, PNG, atau WebP."` → Pilih foto lain berformat JPEG, PNG, atau WebP (bukan video atau dokumen).
+- `"Foto paling besar 5 MB. Perkecil foto, lalu unggah lagi."` → Gunakan foto dengan ukuran lebih kecil.
+- `"Penyimpanan foto sedang tidak bisa dihubungi. Coba lagi beberapa saat lagi."` → Tunggu sebentar lalu coba unggah lagi.
+
+### F. Gagal saat menyimpan perubahan data, status, atau urutan foto
+
+- Jika muncul `"Ada isian yang perlu diperbaiki. Lihat pesan di setiap kolom."` → Gulir ke kolom yang ada tulisan merahnya, perbaiki isiannya, lalu simpan lagi.
+- Jika muncul `"Permintaan tidak sampai ke server atau jawabannya terputus. Periksa sambungan, lalu coba lagi."` → Periksa sambungan internet HP, muat ulang halaman untuk memastikan data terakhir, lalu coba simpan lagi.
+- Jika setelah beberapa kali dicoba masalah tetap muncul, catat pesan yang tampil di layar (atau ambil tangkapan layar) dan hubungi pemilik proyek atau tim pembuat aplikasi.

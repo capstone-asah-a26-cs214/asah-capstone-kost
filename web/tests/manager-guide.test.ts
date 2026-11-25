@@ -1,0 +1,200 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { DASHBOARD_TITLE, MANAGE_ROOMS_TEXT, VIEW_CATALOG_TEXT, ADD_ROOM_TEXT } from "@/components/dashboard/dashboard-view";
+import { MOST_ASKED_TITLE } from "@/components/catalog/most-asked-rooms";
+import { SESSION_UNAVAILABLE_TITLE } from "@/components/panel/admin-gate";
+import { SIGN_OUT_BUSY_LABEL, SIGN_OUT_LABEL } from "@/components/panel/sign-out-button";
+import {
+  PHOTO_LIMIT_REACHED_MESSAGE,
+  PHOTO_REMINDER,
+  PICK_PHOTO_LABEL,
+  NO_FILE_CHOSEN_TEXT,
+  UPLOAD_LOST_MESSAGE,
+} from "@/components/rooms/photo-manager";
+import { CREATE_CONNECTION_LOST_MESSAGE } from "@/components/rooms/room-form";
+import { COUNTS_CAPTION, INACTIVE_TITLE, NOT_IN_CATALOG_TEXT } from "@/components/rooms/room-list";
+import { FORGOT_PASSWORD_LABEL } from "@/components/sign-in/login-form";
+import { HIDE_PASSWORD_LABEL, SHOW_PASSWORD_LABEL } from "@/components/sign-in/password-field";
+import { RESET_BUSY_LABEL, RESET_BUTTON_LABEL } from "@/components/sign-in/password-reset-fields";
+import { SIGN_IN_BUSY_LABEL, SIGN_IN_BUTTON_LABEL } from "@/components/sign-in/sign-in-fields";
+import { CONNECTION_LOST_MESSAGE } from "@/lib/action-client";
+import { UNREADABLE_PHOTO_MESSAGE } from "@/lib/photo-resize";
+import { ROOM_STATUS_LABELS, UNCONFIRMED_NOTE, VERIFICATION_LABELS } from "@/lib/room-format";
+import { FACILITY_OPTIONS } from "@/lib/schemas/facilities";
+import { NO_CHANGE_MESSAGE, VERIFIED_WITHOUT_PRICE_MESSAGE } from "@/lib/schemas/room";
+import {
+  NETWORK_MESSAGE,
+  RESET_SENT_MESSAGE,
+  TOO_MANY_REQUESTS_MESSAGE,
+  WRONG_CREDENTIALS_MESSAGE,
+} from "@/lib/sign-in-messages";
+import { SIGNED_OUT_THIS_DEVICE_NOTICE } from "@/lib/sign-out-notice";
+import { AUTH_UNAVAILABLE_MESSAGE, FIRESTORE_UNAVAILABLE_MESSAGE, STORAGE_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
+import { PHOTO_UPLOAD_UNCERTAIN_MESSAGE } from "@/lib/server/photo-store";
+import { PHOTO_FORMAT_MESSAGE, PHOTO_TOO_LARGE_MESSAGE } from "@/lib/server/photos";
+import {
+  MOST_ASKED_COUNT_LABEL,
+  MOST_ASKED_EMPTY_MESSAGE,
+  MOST_ASKED_SOURCE_LABEL,
+} from "@/lib/server/whatsapp-clicks";
+
+const REPO_ROOT = path.resolve(process.cwd(), "..");
+const GUIDE_PATH = path.join(REPO_ROOT, "docs", "panduan-pengelola.md");
+
+function readRepoFile(relativePath: string): string {
+  return fs.readFileSync(path.join(REPO_ROOT, relativePath), "utf8");
+}
+
+// Button labels, headings, and status messages that live as literals inside
+// component files (not exported as standalone constants). Each entry must
+// appear in BOTH the source file and docs/panduan-pengelola.md.
+const LITERAL_UI_QUOTES: ReadonlyArray<{ text: string; source: string }> = [
+  { text: "Masuk pengelola", source: "web/app/pengelola/masuk/page.tsx" },
+  { text: "Lupa kata sandi", source: "web/components/sign-in/password-reset-fields.tsx" },
+  { text: "Kembali ke masuk", source: "web/components/sign-in/password-reset-fields.tsx" },
+  { text: "Kamar", source: "web/components/panel/panel-header.tsx" },
+  { text: "Kembali ke daftar kamar", source: "web/app/pengelola/(panel)/kamar/baru/page.tsx" },
+  { text: "Simpan kamar", source: "web/components/rooms/room-form.tsx" },
+  { text: "Simpan perubahan", source: "web/components/rooms/room-form.tsx" },
+  { text: "Perubahan tersimpan.", source: "web/components/rooms/room-form.tsx" },
+  { text: "Ada isian yang perlu diperbaiki. Lihat pesan di setiap kolom.", source: "web/components/rooms/room-form.tsx" },
+  { text: "Rumah depan", source: "web/components/rooms/room-form.tsx" },
+  { text: "Rumah belakang", source: "web/components/rooms/room-form.tsx" },
+  { text: "Ada AC", source: "web/components/rooms/facility-fields.tsx" },
+  { text: "Tanpa AC", source: "web/components/rooms/facility-fields.tsx" },
+  { text: "Tambah fasilitas lainnya", source: "web/components/rooms/facility-fields.tsx" },
+  { text: "Unggah foto", source: "web/components/rooms/photo-manager.tsx" },
+  { text: "Memperkecil foto…", source: "web/components/rooms/photo-manager.tsx" },
+  { text: "Mengunggah foto…", source: "web/components/rooms/photo-manager.tsx" },
+  { text: "Foto tersimpan.", source: "web/components/rooms/photo-manager.tsx" },
+  { text: "Muat ulang daftar foto", source: "web/components/rooms/photo-manager.tsx" },
+  { text: "Foto pertama dipakai sebagai sampul dan gambar pratinjau tautan.", source: "web/components/rooms/photo-manager.tsx" },
+  { text: "Naik", source: "web/components/rooms/photo-list.tsx" },
+  { text: "Turun", source: "web/components/rooms/photo-list.tsx" },
+  { text: "Hapus", source: "web/components/rooms/photo-list.tsx" },
+  { text: "Ya, hapus", source: "web/components/rooms/photo-list.tsx" },
+  { text: "Simpan teks", source: "web/components/rooms/photo-list.tsx" },
+  { text: "Urutan foto tersimpan.", source: "web/components/rooms/photo-list.tsx" },
+  { text: "Foto dihapus.", source: "web/components/rooms/photo-list.tsx" },
+  { text: "Teks alternatif tersimpan.", source: "web/components/rooms/photo-list.tsx" },
+  { text: "Simpan status", source: "web/components/rooms/status-control.tsx" },
+  {
+    text: "Menyimpan status yang sama tetap memperbarui waktunya, sebagai tanda status sudah dipastikan ulang.",
+    source: "web/components/rooms/status-control.tsx",
+  },
+  { text: "Tandai terverifikasi", source: "web/components/rooms/verification-control.tsx" },
+  { text: "Kembalikan ke draf", source: "web/components/rooms/verification-control.tsx" },
+  { text: "Kamar ditandai terverifikasi.", source: "web/components/rooms/verification-control.tsx" },
+  { text: "Kamar dikembalikan ke draf.", source: "web/components/rooms/verification-control.tsx" },
+  {
+    text: "Kamar draf tidak tampil di katalog. Kamar terverifikasi tampil di katalog selama kamar itu aktif.",
+    source: "web/components/rooms/verification-control.tsx",
+  },
+  { text: "Nonaktifkan", source: "web/components/rooms/activity-control.tsx" },
+  { text: "Ya, nonaktifkan", source: "web/components/rooms/activity-control.tsx" },
+  { text: "Aktifkan kembali", source: "web/components/rooms/activity-control.tsx" },
+  { text: "Kamar dinonaktifkan dan tidak tampil di katalog.", source: "web/components/rooms/activity-control.tsx" },
+  {
+    text: "Kamar aktif lagi dengan status Belum terkonfirmasi.",
+    source: "web/components/rooms/activity-control.tsx",
+  },
+  { text: "Muat ulang", source: "web/components/rooms/load-failed.tsx" },
+  {
+    text: "Kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi.",
+    source: "web/components/catalog/catalog-rooms.tsx",
+  },
+  {
+    text: "Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang.",
+    source: "web/components/catalog/room-detail-view.tsx",
+  },
+];
+
+// Exported constants imported directly from the application modules.
+const EXPORTED_UI_QUOTES: readonly string[] = [
+  SIGN_IN_BUTTON_LABEL,
+  SIGN_IN_BUSY_LABEL,
+  SHOW_PASSWORD_LABEL,
+  HIDE_PASSWORD_LABEL,
+  FORGOT_PASSWORD_LABEL,
+  RESET_BUTTON_LABEL,
+  RESET_BUSY_LABEL,
+  SIGN_OUT_LABEL,
+  SIGN_OUT_BUSY_LABEL,
+  DASHBOARD_TITLE,
+  MANAGE_ROOMS_TEXT,
+  VIEW_CATALOG_TEXT,
+  ADD_ROOM_TEXT,
+  COUNTS_CAPTION,
+  NOT_IN_CATALOG_TEXT,
+  INACTIVE_TITLE,
+  MOST_ASKED_TITLE,
+  MOST_ASKED_SOURCE_LABEL,
+  MOST_ASKED_COUNT_LABEL,
+  MOST_ASKED_EMPTY_MESSAGE,
+  PICK_PHOTO_LABEL,
+  NO_FILE_CHOSEN_TEXT,
+  PHOTO_REMINDER,
+  PHOTO_LIMIT_REACHED_MESSAGE,
+  UPLOAD_LOST_MESSAGE,
+  CREATE_CONNECTION_LOST_MESSAGE,
+  CONNECTION_LOST_MESSAGE,
+  PHOTO_UPLOAD_UNCERTAIN_MESSAGE,
+  PHOTO_TOO_LARGE_MESSAGE,
+  PHOTO_FORMAT_MESSAGE,
+  UNREADABLE_PHOTO_MESSAGE,
+  NO_CHANGE_MESSAGE,
+  VERIFIED_WITHOUT_PRICE_MESSAGE,
+  WRONG_CREDENTIALS_MESSAGE,
+  TOO_MANY_REQUESTS_MESSAGE,
+  NETWORK_MESSAGE,
+  RESET_SENT_MESSAGE,
+  SIGNED_OUT_THIS_DEVICE_NOTICE,
+  SESSION_UNAVAILABLE_TITLE,
+  AUTH_UNAVAILABLE_MESSAGE,
+  FIRESTORE_UNAVAILABLE_MESSAGE,
+  STORAGE_UNAVAILABLE_MESSAGE,
+  UNCONFIRMED_NOTE,
+  ...Object.values(ROOM_STATUS_LABELS),
+  ...Object.values(VERIFICATION_LABELS),
+  ...FACILITY_OPTIONS.map((option) => option.label),
+];
+
+describe("docs/panduan-pengelola.md", () => {
+  const guide = fs.readFileSync(GUIDE_PATH, "utf8");
+
+  it("quotes every exported UI label and message verbatim", () => {
+    const missing = EXPORTED_UI_QUOTES.filter((text) => !guide.includes(text));
+    expect(missing).toEqual([]);
+  });
+
+  it("matches every literal UI button and message against the current source file", () => {
+    const missingInSource: string[] = [];
+    const missingInGuide: string[] = [];
+    for (const { text, source } of LITERAL_UI_QUOTES) {
+      if (!readRepoFile(source).includes(text)) missingInSource.push(`${source}: ${text}`);
+      if (!guide.includes(text)) missingInGuide.push(text);
+    }
+    expect(missingInSource).toEqual([]);
+    expect(missingInGuide).toEqual([]);
+  });
+
+  it("uses [alamat situs] placeholder and holds no real URL, email, phone number, or Rp600 example", () => {
+    expect(guide).toContain("[alamat situs]");
+    expect(guide).not.toMatch(/https?:\/\//i);
+    expect(guide).not.toMatch(/run\.app/i);
+    expect(guide).not.toMatch(/\S+@\S+/);
+    expect(guide).not.toMatch(/\b(?:08|628)\d{7,}\b/);
+    expect(guide).not.toMatch(/(?:Rp\s*600|600\.000|600000)/i);
+  });
+
+  it("links only to existing screenshot files under docs/panduan/", () => {
+    const matches = [...guide.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((m) => m[1]);
+    expect(matches.length).toBeGreaterThan(0);
+    for (const rel of matches) {
+      expect(rel.startsWith("panduan/")).toBe(true);
+      const fullPath = path.join(REPO_ROOT, "docs", rel);
+      expect(fs.existsSync(fullPath), `missing image ${rel}`).toBe(true);
+    }
+  });
+});
