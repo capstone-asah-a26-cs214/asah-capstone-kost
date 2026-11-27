@@ -1,6 +1,6 @@
 # Design — `gcp-deployment` (Spec 12)
 
-> **Status:** Draf design (25 November 2026), menunggu persetujuan pemilik repo. Requirements disetujui pada 25 November 2026 dengan Jawaban 1–10. Eksekusi Tahap A maupun Tahap B menunggu keputusan pemilik repo; **tidak ada perintah Google Cloud yang dijalankan saat menyusun berkas ini**.
+> **Status:** Disetujui pemilik repo (27 November 2026); rincian turunan G1–G8 diterima, termasuk G3 (uji langsung route unggah dengan berkas buatan ~4,5 MB dan >5 MB, tanpa GPS dan tanpa isi pribadi). Requirements disetujui pada 25 November 2026 dengan Jawaban 1–10. Eksekusi Tahap A belum dimulai (menunggu data UMKM dan keputusan pemilik repo); Tahap B tetap terkunci sampai spec 10 dan 11 selesai; **tidak ada perintah Google Cloud yang dijalankan**.
 >
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, isi berbahasa Indonesia (`docs/keputusan.md`).
 >
@@ -223,7 +223,7 @@ Tidak ada koleksi Firestore, field dokumen, atau endpoint kontrak API baru pada 
   - Foto asli kamera HP dengan lokasi menyala (tanpa orang/dokumen), salin via kabel ke luar repo, cek `rawExif` harus `hasGps: true`, lalu pemilik hapus salinan asli.
   - Unggah foto yang sama dari HP ke `UJI-01` → `"Foto tersimpan."` dan tampil tegak (membuktikan multipart Node 24.16.0 di Cloud Run).
   - Salin 3 objek (`thumb.webp`, `large.webp`, `og.jpg`) dari bucket ke `F:\kost-scratch\gcp-deploy\uji-01\`: cek ukuran maksimal (480, 1280, 1200×630), tegak, dan **tanpa EXIF/GPS** (`rawExif` + pencarian chunk `EXIF` RIFF); cek `curl /foto/UJI-01/<photoId>/large.webp` tanpa cookie → 404.
-  - Untuk kriteria `11.21` (olah foto mendekati 5 MB di memori 1 GiB) dan catatan lapisan depan Cloud Run untuk `413 Connection: close`: (a) satu unggahan JPEG buatan ~4,5 MB langsung ke route unggah (atau dicatat batasnya bila pemilik memilih tidak memakai cookie sesi di `curl`) untuk menguji puncak memori 1 GiB tanpa resize klien, dan (b) satu unggahan >5 MB untuk mencatat perilaku lapisan depan Cloud Run serta status `413 Connection: close`. Bila tersedia iPhone / HP lama, catat hasil HEIC & `imageOrientation`; bila tidak, pertahankan **[belum terverifikasi]**.
+  - Untuk kriteria `11.21` (olah foto mendekati 5 MB di memori 1 GiB) dan catatan lapisan depan Cloud Run untuk `413 Connection: close` (G3, diterima pemilik repo 27 November 2026): uji langsung route unggah memakai berkas buatan ~4,5 MB (puncak memori 1 GiB tanpa resize klien) dan >5 MB (perilaku lapisan depan Cloud Run serta status `413 Connection: close`), keduanya **tanpa GPS dan tanpa isi pribadi**. Bila tersedia iPhone / HP lama, catat hasil HEIC & `imageOrientation`; bila tidak, pertahankan **[belum terverifikasi]**.
   - Nonaktifkan `UJI-01` di akhir uji (foto tidak dihapus).
 - **Kesegaran Lintas Instans **[turunan G4]**, Katalog Publik HP, & Pemantauan Memori:**
   - Ubah harga & status `CONTOH-01` di panel HP; pastikan `/`, `/kamar/CONTOH-01`, `og:description`, dan `/pengelola` langsung memperbarui tanpa build ulang. Untuk `17.6` (lintas instans pada `--max-instances 2`), kirim dua permintaan serentak dan periksa `instanceId` di log Cloud Run untuk memastikan tidak ada cache lintas instans yang basi (bila Cloud Run hanya menyalakan 1 instans, catat apa adanya sebagai `lulus sebagian`).
@@ -246,9 +246,9 @@ Tidak ada koleksi Firestore, field dokumen, atau endpoint kontrak API baru pada 
 
 ## Design Decisions
 
-### Ditetapkan Pemilik Repo (25 November 2026)
+### Ditetapkan Pemilik Repo (25–27 November 2026)
 
-Seluruh Jawaban 1–10 pada `requirements.md`:
+Seluruh Jawaban 1–10 pada `requirements.md` (25 November 2026):
 - Jawaban 1–2: nomor WhatsApp, alamat, dan titik peta menunggu UMKM (tetap **[asumsi]**).
 - Jawaban 3: pengelola UMKM dibuatkan akun sendiri dengan emailnya; akun pemilik repo tetap untuk pengujian, nasibnya diputuskan saat serah terima.
 - Jawaban 4: `CONTOH-01` dinonaktifkan setelah kamar asli UMKM dimasukkan.
@@ -259,13 +259,18 @@ Seluruh Jawaban 1–10 pada `requirements.md`:
 - Jawaban 9: `design.md` dan `tasks.md` ditulis lengkap dan dibagi Tahap A (`kost-web` tanpa chatbot, `migrate-facilities`, uji HP) dan Tahap B (`kost-ml` dan chatbot, bergantung spec 11); eksekusi keduanya menunggu keputusan pemilik repo.
 - Jawaban 10: `[alamat situs]` di `docs/panduan-pengelola.md` boleh ditulis di repo saat deploy.
 
-### Rincian Turunan
+Persetujuan design dan tasks (27 November 2026):
+- `design.md` dan `tasks.md` spec `gcp-deployment` disetujui.
+- Seluruh rincian turunan **G1–G8 diterima**, termasuk **G3** (uji langsung route unggah dengan berkas buatan ~4,5 MB dan >5 MB, tanpa GPS dan tanpa isi pribadi).
+- Eksekusi Tahap A belum dimulai: menunggu data UMKM (nomor WhatsApp, alamat, titik peta, email pengelola, data kamar) dan keputusan pemilik repo. Tahap B tetap terkunci sampai spec 10 dan 11 selesai.
+
+### Rincian Turunan (Diterima Pemilik Repo, 27 November 2026)
 
 | No | Rincian **[turunan]** | Untuk |
 | --- | --- | --- |
 | **G1** | Semua berkas sementara deploy (YAML env, cadangan pembatasan API key, salinan 3 objek foto `uji-01`) ditempatkan di `F:\kost-scratch\gcp-deploy\`, terpisah dari repo. | R1.7 |
 | **G2** | Penyempitan daftar API `FIREBASE_WEB_API_KEY` dimulai dengan dua API minimum (`identitytoolkit.googleapis.com` dan `securetoken.googleapis.com`) tanpa pembatasan referrer, dengan cadangan daftar 27 API sebelumnya di scratchpad sebelum diubah. | R2.5, Jawaban 7 |
-| **G3** | Pembuktian `11.21` (foto mendekati 5 MB di memori 1 GiB) dan lapisan depan `413 Connection: close` dipisahkan dari uji kamera HP (yang sudah di-resize browser): dilakukan lewat berkas uji buatan ~4,5 MB dan >5 MB jika pemilik repo menyetujui uji langsung route unggah, atau dicatat batasnya secara jujur bila hanya memakai jalur browser HP. | R5.2, `11.21` |
+| **G3** | Pembuktian `11.21` (foto mendekati 5 MB di memori 1 GiB) dan lapisan depan `413 Connection: close` dipisahkan dari uji kamera HP (yang sudah di-resize browser): dilakukan lewat uji langsung route unggah memakai berkas buatan ~4,5 MB dan >5 MB, **tanpa GPS dan tanpa isi pribadi** (diterima pemilik repo, 27 November 2026). | R5.2, `11.21` |
 | **G4** | Verifikasi lintas instans `17.6` pada `--max-instances 2` dicek dengan permintaan serentak dan inspeksi `instanceId` di log Cloud Run; bila skala tetap 1 instans, status dicatat jujur `lulus sebagian`. | R5.3, `17.6` |
 | **G5** | Pembuktian `uvicorn` PID 1 dan berhenti rapi saat `SIGTERM` diambil dari log Cloud Run `kost-ml` saat instans skala turun ke 0 atau saat pergantian revisi (mencari `Shutting down` / `Finished server process` tanpa penghentian paksa). | R4.4 |
 | **G6** | Saat `[alamat situs]` di `docs/panduan-pengelola.md` diganti URL resmi `kost-web` pada Task A10 (Jawaban 10), `web/tests/manager-guide.test.ts` diperbarui pada commit yang sama agar mengizinkan URL resmi `kost-web` saja sambil tetap menolak URL asing, email, nomor HP, dan `Rp600`. | R6.4, R6.5, Jawaban 10 |

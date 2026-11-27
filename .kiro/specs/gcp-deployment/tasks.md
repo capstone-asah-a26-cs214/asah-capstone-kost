@@ -1,6 +1,6 @@
 # Tasks — `gcp-deployment` (Spec 12)
 
-> **Status:** Draf tasks (25 November 2026), menunggu persetujuan pemilik repo. **Eksekusi Tahap A maupun Tahap B ditahan menunggu keputusan pemilik repo; belum ada satu pun perintah Google Cloud yang dijalankan.**
+> **Status:** Disetujui pemilik repo (27 November 2026); rincian turunan G1–G8 diterima. **Eksekusi Tahap A belum dimulai (menunggu data UMKM: nomor WhatsApp, alamat, titik peta, email pengelola, data kamar, serta keputusan pemilik repo); Tahap B tetap terkunci sampai spec 10 dan 11 selesai; belum ada satu pun perintah Google Cloud yang dijalankan.**
 >
 > **Aturan keselamatan wajib (`GEMINI.md`, `CLAUDE.md` bagian 12, Requirement 1):**
 > - Karena asisten Antigravity tidak dilindungi aturan deny `.claude/settings.json`, **setiap** perintah ke proyek sungguhan `kost-umik-susi` di berkas ini mencantumkan: **Pelaksana**, **Titik berhenti**, **Perintah lengkap (PowerShell)**, **Pemeriksaan sesudahnya**, dan **Cara kembali bila gagal (tanpa menghapus apa pun)**.
@@ -24,7 +24,7 @@
 
 ## Tahap A — Deploy Penuh `kost-web` Tanpa Chatbot, Migrasi Fasilitas, dan Uji HP
 
-*(Bergantung pada spec 1–6 & `docs/panduan-pengelola.md`, semuanya sudah selesai. Eksekusi menunggu persetujuan pemilik repo. Nilai UMKM pada Jawaban 1–2 boleh dilengkapi di Task A4 jika sudah tersedia, atau menyusul di Task A9.)*
+*(Bergantung pada spec 1–6 & `docs/panduan-pengelola.md`, semuanya sudah selesai. Eksekusi Tahap A belum dimulai: menunggu data UMKM — nomor WhatsApp, alamat, titik peta, email pengelola, data kamar — dan keputusan pemilik repo.)*
 
 - [ ] **Task A1 — Pemeriksaan awal wajib, gerbang lokal `web`, dan verifikasi daftar unggahan Cloud Build** *(R1.1, R1.2, R1.7)*
   - **Pelaksana:** Pemilik repo sendiri (memindahkan `web/.env.local` bila ada); asisten dengan persetujuan tertulis per perintah spesifik (atau pemilik repo sendiri) untuk perintah baca-saja `gcloud` dan gerbang lokal.
@@ -241,7 +241,7 @@
        curl.exe -sS -i "https://kost-web-<nomor proyek>.asia-southeast2.run.app/foto/UJI-01/<photoId>/large.webp"
        ```
     6. Periksa ketiga objek di `F:\kost-scratch\gcp-deploy\uji-01\` (mengikuti pola test `room-management` task 13): `thumb.webp` ≤ 480 px, `large.webp` ≤ 1280 px, `og.jpg` ≤ 1200 × 630 px, tegak, dan **tanpa EXIF maupun GPS** (`rawExif` untuk `og.jpg`, cek chunk `EXIF` RIFF untuk WebP).
-    7. **Uji `11.21` (memori 1 GiB mendekati 5 MB) & perilaku lapisan depan `413 Connection: close` (G3):** bila pemilik repo menyetujui uji unggah berkas buatan ~4,5 MB dan >5 MB ke `UJI-01`, catat hasil aktual (tanpa OOM pada ~4,5 MB; status & header `Connection: close` untuk >5 MB); bila tidak dijalankan, catat batasnya secara jujur. Bila tersedia iPhone/HP lama, catat hasil HEIC & `imageOrientation`; bila tidak, pertahankan **[belum terverifikasi]**.
+    7. **Uji `11.21` (memori 1 GiB mendekati 5 MB) & perilaku lapisan depan `413 Connection: close` (G3, diterima 27 November 2026):** uji langsung route unggah ke `UJI-01` dengan berkas buatan ~4,5 MB dan >5 MB (**tanpa GPS dan tanpa isi pribadi**), lalu catat hasil aktual (tanpa OOM pada ~4,5 MB; status & header `Connection: close` untuk >5 MB). Bila tersedia iPhone/HP lama, catat hasil HEIC & `imageOrientation`; bila tidak, pertahankan **[belum terverifikasi]**.
     8. Di HP, pemilik repo menonaktifkan `UJI-01` lewat tombol **Nonaktifkan** → **Ya, nonaktifkan**. Foto `UJI-01` **tidak dihapus** (tetap privat dan sudah tanpa GPS).
   - **Pemeriksaan sesudahnya:**
     - `curl /kamar/UJI-01` → 404; `curl /foto/UJI-01/<photoId>/large.webp` tanpa cookie → 404.

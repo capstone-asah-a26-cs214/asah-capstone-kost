@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 25 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
+Diperbarui 27 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
 bagian yang berubah (`CLAUDE.md` bagian 2). Riwayat per sesi dan lingkungan
 kerja ada di `docs/testing/project-foundation.md`.
 
@@ -41,11 +41,11 @@ di `docs/tampilan.md`; cara menjalankan di `README.md`.
 | `question-classification` | Draf requirements selesai (25 Nov 2026); **ditahan menunggu keputusan Andi** (cara klasifikasi, paket `scikit-learn`). | Belum |
 | `model-service-chatbot` | Draf requirements selesai (25 Nov 2026); **ditahan menunggu keputusan Andi** (klien Gemini, paket `google-genai`). | Belum |
 | `room-data-analysis` & `clustering-comparison` | Belum dibuat; **ditahan sampai data kamar dari UMKM tersedia**. | Belum |
-| `gcp-deployment` | Requirements disetujui (Jawaban 1–10); draf design dan tasks (Tahap A: `kost-web` tanpa chatbot, `migrate-facilities`, uji HP; Tahap B: `kost-ml`/chatbot, bergantung spec 11) selesai 25 Nov 2026; eksekusi ditahan menunggu keputusan pemilik repo. | Requirements: ya (25 Nov 2026); design & tasks: belum |
+| `gcp-deployment` | Requirements, design, dan tasks selesai (Tahap A: `kost-web` tanpa chatbot, `migrate-facilities`, uji HP; Tahap B: `kost-ml`/chatbot, terkunci sampai spec 10–11 selesai). Eksekusi Tahap A belum dimulai: menunggu data UMKM & keputusan pemilik repo. | Semua fase: ya (25–27 Nov 2026); Jawaban 1–10 & G1–G8 diterima |
 
 ## Langkah berikutnya
 
-1. Menunggu persetujuan pemilik repo atas design & tasks `gcp-deployment` (spec 12, Tahap A & Tahap B; eksekusi ditahan tanpa perintah GCP); spec 10–11 ditahan menunggu Andi; spec 7 & 9 ditahan menunggu data kamar UMKM; task 8–9 spec 8 menunggu tinjauan pemilik repo (`train.csv`/`test.csv` tetap `preliminary_unreviewed`).
+1. Eksekusi Tahap A `gcp-deployment` (spec 12) belum dimulai: menunggu data UMKM (nomor WhatsApp, alamat, titik peta, email pengelola, data kamar) dan keputusan pemilik repo; Tahap B terkunci sampai spec 10–11 selesai (ditahan menunggu Andi); spec 7 & 9 ditahan menunggu data kamar UMKM; task 8–9 spec 8 menunggu tinjauan pemilik repo (`train.csv`/`test.csv` tetap `preliminary_unreviewed`).
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
 3. Uji terakhir (25 Nov 2026, Node.js 24.16.0): `test:all` (unit 1104, emulator 640), `test:e2e` 213; `pytest` 150. Build Cloud Build dengan `next/font` belum diuji (`gcp-deployment`).
 
