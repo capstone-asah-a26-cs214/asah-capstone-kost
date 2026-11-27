@@ -269,7 +269,7 @@ Acceptance criteria:
 
 ### Untuk UMKM / pengelola (lewat pemilik repo) — masih terbuka [asumsi]
 
-10. **Topik pertanyaan nyata calon penghuni.** Pertanyaan apa saja yang paling sering diajukan calon penghuni di WhatsApp selain harga, fasilitas, ketersediaan, dan alamat (misalnya aturan jam malam, tamu, parkir, listrik/air, deposit, khusus putra/putri, boleh membawa peralatan elektronik, atau jarak ke kampus UPN), agar variasi di kategori `house_rules` dan `out_of_scope` mencerminkan kebutuhan nyata?
+10. **Topik pertanyaan nyata calon penghuni (diperbarui 27 November 2026).** Dari ringkasan wawancara `docs/wawancara/2026-11-24-pengelola.md`, topik yang sering ditanyakan meliputi fasilitas (kasur, lemari, AC, kamar mandi dalam), apakah listrik dan air termasuk harga serta cakupan harga, biaya alat listrik (batas watt, setrika, *rice cooker*, laptop), dan aturan sekamar berdua (kasur dan biaya orang kedua). Pertanyaan apa lagi yang paling sering diajukan calon penghuni di WhatsApp (misalnya jam malam, tamu, parkir, deposit, khusus putra/putri, atau jarak ke kampus UPN), dan bagaimana konfirmasi resmi UMKM atas pertanyaan aturan kost tersebut (daftar konfirmasi UMKM dicatat di `docs/STATUS.md` dan spec 11)?
 11. **Izin pemakaian contoh pertanyaan nyata (Requirement 6.2).** Jika pengelola bersedia berbagi beberapa contoh pertanyaan umum yang sering masuk di WhatsApp, apakah ada izin untuk memasukkannya ke dataset di `data/clean/chatbot-questions/` dalam bentuk yang sudah ditulis ulang tanpa nama, nomor, atau identitas pribadi?
 
 ## Jawaban pemilik repo (25 November 2026)

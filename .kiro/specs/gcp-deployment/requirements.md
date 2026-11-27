@@ -244,6 +244,14 @@ Acceptance criteria:
 3. **Email akun pengelola (`create-admin`, Requirement 2.4):** Apakah saat demo dan pemakaian UMKM akan memakai akun email pemilik repo yang sudah dibuat pada 23 November 2026, atau perlu dibuatkan akun pengelola baru memakai alamat email pengelola Kost Umik Susi? (Email tidak ditulis di repo, hanya diberikan saat eksekusi `create-admin`.)
 4. **Kamar contoh `CONTOH-01` dan data kamar asli saat demo (Requirement 6.5):** Sebelum demo UMKM, apakah kamar contoh `CONTOH-01` akan tetap dibiarkan sebagai contoh berlabel simulasi, atau dinonaktifkan setelah data kamar asli Kost Umik Susi dimasukkan?
 
+#### Pertanyaan tambahan untuk UMKM (27 November 2026, dari `docs/wawancara/2026-11-24-pengelola.md`) — masih terbuka `[perlu konfirmasi UMKM]`
+
+- **Kamar mandi dalam dan AC per kamar (untuk pengisian data kamar asli Tahap A):** kamar mana saja yang memiliki kamar mandi dalam, dan kamar mana saja yang ber-AC?
+- **Listrik dan air (untuk FAQ/chatbot Tahap B):** apakah listrik dan air sudah termasuk harga sewa bulanan?
+- **Biaya alat listrik (untuk FAQ/chatbot Tahap B):** berapa besaran pasti biaya alat listrik — batas watt, alat apa saja yang dikenai biaya, berapa nominalnya, apakah per bulan atau sekali bayar, dan apakah laptop ikut kena?
+- **Aturan sekamar berdua (untuk FAQ/chatbot Tahap B):** bagaimana ketentuan resmi biaya orang kedua dan soal penyediaan satu atau dua kasur?
+- **Izin data hunian untuk spec 7 (`room-data-analysis`):** apakah ringkasan hunian per kamar per bulan sejak Agustus–Oktober 2026, tanpa nama penghuni dan tanpa nominal pembayaran, boleh dipakai untuk analisis?
+
 ### Untuk Pemilik Repo
 
 5. **Kebijakan TTL Firestore `chatVisitorQuotas.expiresAt` (Requirement 2.6):** Apakah kebijakan TTL otomatis Firestore pada field `expiresAt` di koleksi `chatVisitorQuotas` akan diaktifkan di spec 12, atau dibiarkan tidak aktif selama MVP empat minggu?
