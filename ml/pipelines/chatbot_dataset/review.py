@@ -17,6 +17,7 @@ from pipelines.chatbot_dataset.schema import (
     CSV_COLUMNS,
     INTENTS,
     REVIEWER_PATTERN,
+    SIMULATED_SOURCE_TYPES,
     QuestionRow,
 )
 from pipelines.chatbot_dataset.validate import (
@@ -165,7 +166,8 @@ def _render_review_markdown(
         lines.append(f"<!-- group_hash: {group_hash} -->")
         lines.append("")
         for row in group_rows:
-            lines.append(f"- `{row.id}` — {row.text}")
+            source_tag = f" [`{row.source_type}`]" if row.source_type != "team_authored" else ""
+            lines.append(f"- `{row.id}`{source_tag} — {row.text}")
         lines.append("")
         lines.append(f"- [{checkbox_mark}] Sudah ditinjau pemilik repo")
         lines.append(
@@ -229,7 +231,7 @@ def apply_review_files(
         for _, message in scan_reviewer_privacy(reviewer):
             errors.append(message)
 
-    rows, pre_issues = read_csv_source(sim_path, expected_source_type="team_authored")
+    rows, pre_issues = read_csv_source(sim_path, expected_source_type=SIMULATED_SOURCE_TYPES)
     validation_issues = validate_dataset(rows, pre_issues=pre_issues, check_thresholds=False)
     for issue in validation_issues:
         errors.append(issue.format_line())

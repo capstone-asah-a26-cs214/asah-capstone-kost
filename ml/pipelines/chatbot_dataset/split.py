@@ -161,10 +161,12 @@ def build_summary(
 ) -> dict[str, Any]:
     """Build deterministic split-summary.json payload including finality status."""
     team_count = sum(1 for r in all_rows if r.source_type == "team_authored")
+    interview_count = sum(1 for r in all_rows if r.source_type == "interview_informed")
     real_count = sum(1 for r in all_rows if r.source_type == "real_anonymized")
+    sim_count = team_count + interview_count
     if real_count == 0:
         dataset_kind = "simulated_only"
-    elif team_count == 0:
+    elif sim_count == 0:
         dataset_kind = "real_only"
     else:
         dataset_kind = "mixed"
@@ -222,6 +224,7 @@ def build_summary(
         },
         "by_source_type": {
             "team_authored": team_count,
+            "interview_informed": interview_count,
             "real_anonymized": real_count,
         },
         "review": {

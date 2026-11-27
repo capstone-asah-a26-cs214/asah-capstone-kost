@@ -145,3 +145,22 @@ dikerjakan langsung oleh pemilik repo. Indikator "label yang diperiksa" di
 `docs/project-plan.md` baris 49 tetap dilaporkan *sebagian (menunggu peninjauan
 pemilik repo)* hingga Task 8 selesai 100% `reviewed` dan pembagian ulang
 menghasilkan `split_status: "final_reviewed"`.
+
+## Revisi draf dataset dari wawancara pengelola (27 November 2026)
+
+Selama Task 8 masih ditunda, `requirements.md`, `design.md`, dan `tasks.md`
+spec 8 diperbarui lebih dulu (`CLAUDE.md` bagian 2) untuk menambahkan nilai
+`source_type = interview_informed` di folder `data/simulated/chatbot-questions/`
+serta contoh aturan prioritas *"harga itu sudah termasuk apa saja"*
+(`house_rules` vs `price`). Pipeline (`schema.py`, `validate.py`, `split.py`,
+`review.py`, `__main__.py`), `questions.csv` (+20 baris `Q211`–`Q230`
+berstatus `interview_informed` tanpa angka wawancara, pemindahan `Q175` ke
+`PG_RULES_13` untuk mencegah kebocoran parafrasa), `review/*.md`,
+`train.csv`/`test.csv`/`split-summary.json` (tetap `preliminary_unreviewed`,
+`ready_for_spec_10: false`, `pending = 230`), `data/data-dictionary.md`, dan
+`ml/tests/test_chatbot_dataset.py` (+2 test baru) diperbarui.
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| R1-1 | `.\.venv\Scripts\python.exe -m pipelines.chatbot_dataset validate && review-export && split` di `ml/` (log 422) | Keluar kode `0`; 230 baris, 77 grup, rasio ≤ 1,5:1, 0 kebocoran, tetap `preliminary_unreviewed` | Lulus: `230 baris, 77 grup parafrasa, 7 kategori (reviewed=0, pending=230)`, rasio `1,47 : 1` (`house_rules` 44 vs min 30), `train=186 baris (62 grup)`, `test=44 baris (15 grup)`, `overlapping_groups=0`, `overlapping_normalized_texts=0`, `ready_for_spec_10=False`. | Lulus |
+| R1-2 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 423) | Lulus | 152 passed (termasuk 2 test baru `interview_informed` dan `test_boundaries.py`). | Lulus |

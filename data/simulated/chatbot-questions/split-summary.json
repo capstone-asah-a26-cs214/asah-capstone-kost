@@ -9,46 +9,47 @@
     "clean": null
   },
   "totals": {
-    "rows": 210,
-    "groups": 70,
-    "train_rows": 170,
-    "test_rows": 40,
-    "train_groups": 56,
-    "test_groups": 14
+    "rows": 230,
+    "groups": 77,
+    "train_rows": 186,
+    "test_rows": 44,
+    "train_groups": 62,
+    "test_groups": 15
   },
   "by_source_type": {
     "team_authored": 210,
+    "interview_informed": 20,
     "real_anonymized": 0
   },
   "review": {
     "reviewed_rows": 0,
-    "pending_rows": 210,
+    "pending_rows": 230,
     "fully_reviewed": false,
     "note": "Hasil pembagian sementara (belum final): hanya bukti bahwa pipeline berjalan sebelum tinjauan pemilik repo selesai. Jalankan ulang split sesudah review-apply pada task 8; hanya hasil sesudah 100% reviewed yang boleh dipakai spec 10."
   },
   "by_intent": {
     "price": {
-      "total_rows": 30,
-      "total_groups": 10,
-      "train_rows": 24,
-      "train_groups": 8,
+      "total_rows": 33,
+      "total_groups": 11,
+      "train_rows": 27,
+      "train_groups": 9,
       "test_rows": 6,
       "test_groups": 2
     },
     "facilities": {
-      "total_rows": 30,
-      "total_groups": 10,
-      "train_rows": 24,
-      "train_groups": 8,
+      "total_rows": 33,
+      "total_groups": 11,
+      "train_rows": 27,
+      "train_groups": 9,
       "test_rows": 6,
       "test_groups": 2
     },
     "availability": {
       "total_rows": 30,
       "total_groups": 10,
-      "train_rows": 24,
+      "train_rows": 23,
       "train_groups": 8,
-      "test_rows": 6,
+      "test_rows": 7,
       "test_groups": 2
     },
     "location_and_contact": {
@@ -62,25 +63,25 @@
     "ambiguous_or_general": {
       "total_rows": 30,
       "total_groups": 10,
-      "train_rows": 25,
-      "train_groups": 8,
-      "test_rows": 5,
-      "test_groups": 2
-    },
-    "house_rules": {
-      "total_rows": 30,
-      "total_groups": 10,
       "train_rows": 24,
       "train_groups": 8,
       "test_rows": 6,
       "test_groups": 2
+    },
+    "house_rules": {
+      "total_rows": 44,
+      "total_groups": 15,
+      "train_rows": 37,
+      "train_groups": 12,
+      "test_rows": 7,
+      "test_groups": 3
     },
     "out_of_scope": {
       "total_rows": 30,
       "total_groups": 10,
-      "train_rows": 24,
+      "train_rows": 23,
       "train_groups": 8,
-      "test_rows": 6,
+      "test_rows": 7,
       "test_groups": 2
     }
   },

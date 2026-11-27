@@ -46,11 +46,11 @@ Status hunian tidak ada di berkas: kamar baru selalu "belum terkonfirmasi" (`unc
 
 | Hal | Isi |
 | --- | --- |
-| Jenis & pengungkapan sumber | **Pertanyaan buatan tim (`team_authored` / simulasi).** Pertanyaan di `data/simulated/chatbot-questions/questions.csv` **disusun dengan bantuan asisten AI lalu ditinjau pemilik repo, bukan dikumpulkan dari calon penghuni** dan bukan rekaman chat WhatsApp nyata Kost Umik Susi (spec `chatbot-question-dataset`, Jawaban 5). |
-| Lokasi sumber | 1. `data/simulated/chatbot-questions/questions.csv` — khusus pertanyaan buatan tim (`source_type = team_authored`).<br>2. `data/clean/chatbot-questions/questions.csv` — opsional (saat ini baru `.gitkeep`); khusus pertanyaan nyata berizin pengelola yang sudah ditulis ulang tanpa identitas (`source_type = real_anonymized`). Pipeline menggabungkan keduanya dan menolak ketidakcocokan folder terhadap `source_type`. |
-| Berkas turunan & tinjauan | `data/simulated/chatbot-questions/train.csv`, `test.csv`, `split-summary.json` (hasil pipeline `split`, tetap di folder `simulated` selama ada baris `team_authored`), serta 7 berkas tinjauan pemilik repo di `data/simulated/chatbot-questions/review/<intent>.md`. |
+| Jenis & pengungkapan sumber | **Pertanyaan buatan tim (`team_authored` dan `interview_informed` / simulasi).** Pertanyaan di `data/simulated/chatbot-questions/questions.csv` **disusun dengan bantuan asisten AI lalu ditinjau pemilik repo, bukan dikumpulkan dari calon penghuni** dan bukan rekaman chat WhatsApp nyata Kost Umik Susi (spec `chatbot-question-dataset`, Jawaban 5). Baris `interview_informed` ditulis tim berdasarkan topik yang disebut pengelola pada ringkasan wawancara `docs/wawancara/2026-11-24-pengelola.md`, tanpa menyebut angka belum pasti dari wawancara. |
+| Lokasi sumber | 1. `data/simulated/chatbot-questions/questions.csv` — khusus pertanyaan buatan tim (`source_type = team_authored` atau `interview_informed`).<br>2. `data/clean/chatbot-questions/questions.csv` — opsional (saat ini baru `.gitkeep`); khusus pertanyaan nyata berizin pengelola yang sudah ditulis ulang tanpa identitas (`source_type = real_anonymized`). Pipeline menggabungkan keduanya dan menolak ketidakcocokan folder terhadap `source_type`. |
+| Berkas turunan & tinjauan | `data/simulated/chatbot-questions/train.csv`, `test.csv`, `split-summary.json` (hasil pipeline `split`, tetap di folder `simulated` selama ada baris `team_authored`/`interview_informed`), serta 7 berkas tinjauan pemilik repo di `data/simulated/chatbot-questions/review/<intent>.md`. |
 | Lisensi / izin | Buatan sendiri di repo ini; tidak diambil atau di-scrape dari pihak lain maupun platform properti yang dikecualikan (`CLAUDE.md` bagian 6, 8, 10). Pertanyaan nyata (jika kelak ditambahkan ke `data/clean/chatbot-questions/`) hanya boleh masuk dengan izin eksplisit pengelola dan anonimisasi penuh. |
-| Tanggal dibuat / diperbarui | 25 November 2026 (draf awal `pending`, sebelum tinjauan pemilik repo pada task 8). |
+| Tanggal dibuat / diperbarui | 25 November 2026; direvisi 27 November 2026 (tambahan 20 baris `interview_informed`; seluruh baris tetap `pending` sebelum tinjauan pemilik repo pada task 8). |
 | Format berkas | CSV berenkode UTF-8 tanpa BOM, pemisah koma (`,`), header eksplisit 8 kolom, akhiran baris LF (`\n`, dijaga `.gitattributes`). |
 | Kebersihan data | Bebas data pribadi (nama asli, nomor HP/WA, email, deretan ≥9 digit rekening/NIK/KTP/NIM, tautan chat/sosmed pribadi), bebas nominal harga contoh wawancara yang dilarang (`CLAUDE.md` bagian 8), dan bebas nama platform properti yang dikecualikan. |
 
@@ -60,31 +60,31 @@ Model klasifikasi hanya menebak **topik** pertanyaan; bisa atau tidaknya pertany
 
 | `intent` | `answerable` (saat dibuat) | Cakupan inklusi | Batas eksklusi |
 | --- | --- | --- | --- |
-| `price` | `yes` | Harga sewa bulanan, kisaran harga, kamar termurah/termahal, perbandingan harga AC vs non-AC atau rumah depan vs belakang. | Negosiasi/diskon/cicilan/cara bayar (`out_of_scope`); biaya listrik/air atau deposit (`house_rules`). |
-| `facilities` | `yes` | Fasilitas kamar yang tercatat di katalog: AC, Wi-Fi, kasur, lemari, meja belajar, kamar mandi, kipas angin, rincian fasilitas tipe kamar. | Parkir, hewan peliharaan, memasak, listrik/air, keamanan umum (`house_rules`). |
+| `price` | `yes` | Harga sewa bulanan, kisaran harga, kamar termurah/termahal, perbandingan harga AC vs non-AC atau rumah depan vs belakang, serta pertanyaan *"harga itu sudah dapat apa saja"* bila intinya menanyakan **angka harga**. | Negosiasi/diskon/cicilan/cara bayar (`out_of_scope`); biaya listrik/air, biaya tambahan alat listrik, atau deposit (`house_rules`). |
+| `facilities` | `yes` | Fasilitas kamar yang tercatat di katalog: AC, Wi-Fi, kasur, lemari, meja belajar, kamar mandi (termasuk kombinasi AC + kamar mandi dalam), kipas angin, rincian fasilitas tipe kamar. | Parkir, hewan peliharaan, memasak, listrik/air, keamanan umum (`house_rules`). |
 | `availability` | `yes` | Ketersediaan kamar saat ini (kosong/tersedia, terisi, sisa kamar, kamar AC/non-AC atau rumah depan/belakang yang kosong, waktu pembaruan status). | Permintaan booking/tahan kamar atau daftar tunggu (`out_of_scope`). |
 | `location_and_contact` | `yes` | Alamat kost, jarak ke kampus UPN Surabaya, pembagian rumah depan/belakang, tautan peta, cara menghubungi pengelola via WhatsApp, berbagi tautan/QR katalog. | Permintaan kontak pribadi penghuni (`out_of_scope`); parkir/jam malam (`house_rules`). |
 | `ambiguous_or_general` | `clarify` | Pertanyaan terlalu umum, samar, sapaan tanpa topik spesifik, atau merujuk kamar tanpa atribut yang jelas. | Pertanyaan yang sudah menyebut topik spesifik (harga, fasilitas, ketersediaan, lokasi, aturan kost, atau transaksi). |
-| `house_rules` | `no` | Aturan dan info umum kost yang saat ini belum tercatat di data kamar: jam malam, listrik/air, tamu, parkir, khusus putra/putri/campur, deposit, hewan peliharaan, memasak/elektronik, keamanan/CCTV, sekamar berdua. | Permintaan transaksi/layanan di luar cakupan aplikasi (`out_of_scope`). |
+| `house_rules` | `no` | Aturan dan info umum kost yang saat ini belum tercatat di data kamar: jam malam, listrik/air, *"harga itu sudah termasuk apa saja"* bila intinya listrik atau biaya tambahan, biaya alat listrik (batas watt, setrika, *rice cooker*, laptop), tamu, parkir, khusus putra/putri/campur, deposit, hewan peliharaan, memasak, keamanan/CCTV, sekamar berdua (boleh/tidak, satu atau dua kasur, biaya orang kedua). | Permintaan transaksi/layanan di luar cakupan aplikasi (`out_of_scope`). |
 | `out_of_scope` | `no` | Permintaan di luar cakupan (`CLAUDE.md` bagian 6): booking/pesan kamar, pembayaran/DP/transfer/QRIS/e-wallet, negosiasi/cicilan, data pribadi penghuni, keluhan perbaikan, penjadwalan survei otomatis, kwitansi/pembukuan, pendaftaran akun, notifikasi WA otomatis, atau topik di luar kost. | Pertanyaan informasi aturan kost (`house_rules`). |
 
 **Urutan prioritas pelabelan tunggal (pertanyaan campuran, Q1):**
 
 1. `out_of_scope` — jika kalimat meminta transaksi atau layanan di luar cakupan (misalnya *"Kamar AC yang kosong bisa langsung saya booking dan bayar DP sekarang?"* -> `out_of_scope`).
-2. `house_rules` — jika fokus utama menanyakan aturan/ketentuan umum kost (misalnya *"Kamar yang tersedia harganya sudah termasuk listrik dan air belum?"* -> `house_rules`).
-3. **Pertanyaan inti** di antara empat kategori fakta kamar (`price`, `availability`, `facilities`, `location_and_contact`). Contoh: *"Kamar AC yang kosong harganya berapa?"* berlabel **`price`** karena inti pertanyaannya menanyakan harga, meskipun menyebut fasilitas AC dan kondisi kosong. Pemecah seri tetap (`availability` > `price` > `facilities` > `location_and_contact`) **hanya** dipakai apabila inti pertanyaan benar-benar tidak jelas.
+2. `house_rules` — jika fokus utama menanyakan aturan/ketentuan umum kost, termasuk pertanyaan *"harga itu sudah termasuk apa saja"* bila intinya menanyakan listrik atau biaya tambahan (misalnya *"Kamar yang tersedia harganya sudah termasuk listrik dan air belum?"* atau *"Harga sewa kamar itu sudah termasuk apa saja, apakah listrik ikut atau masih ada biaya tambahan?"* -> **`house_rules`**).
+3. **Pertanyaan inti** di antara empat kategori fakta kamar (`price`, `availability`, `facilities`, `location_and_contact`). Contoh: *"Kamar AC yang kosong harganya berapa?"* dan *"Harga kamar per bulan di sini berapa dan harga segitu sudah dapat apa saja?"* berlabel **`price`** karena inti pertanyaannya menanyakan angka harga, bukan aturan listrik/biaya tambahan. Pemecah seri tetap (`availability` > `price` > `facilities` > `location_and_contact`) **hanya** dipakai apabila inti pertanyaan benar-benar tidak jelas.
 4. `ambiguous_or_general` — hanya bila tidak menyebut topik spesifik mana pun.
 
 ### Kolom CSV (`questions.csv`, `train.csv`, `test.csv`)
 
 | Urutan | Kolom | Tipe / format | Arti & aturan |
 | --- | --- | --- | --- |
-| 1 | `id` | teks `^[A-Z][A-Z0-9_-]{2,31}$` | Pengenal unik baris lintas sumber gabungan (mis. `Q001`–`Q210` di `simulated`, `R001` dst. di `clean`). |
+| 1 | `id` | teks `^[A-Z][A-Z0-9_-]{2,31}$` | Pengenal unik baris lintas sumber gabungan (mis. `Q001`–`Q230` di `simulated`, `R001` dst. di `clean`). |
 | 2 | `text` | teks UTF-8 (1–500 code point) | Kalimat pertanyaan calon penghuni berbahasa Indonesia (tanpa spasi tepi atau baris baru); teks ternormalisasi unik di seluruh gabungan. |
 | 3 | `intent` | enum 7 nilai | Salah satu dari tujuh kategori intent resmi pada tabel di atas (`unknown` ditolak). |
 | 4 | `paraphrase_group` | teks `^PG_[A-Z0-9_]+$` | Pengenal kelompok parafrasa bermakna sama. Semua baris pada satu grup wajib punya `intent` dan `answerable` identik serta selalu ditempatkan utuh di `train.csv` atau utuh di `test.csv`. |
 | 5 | `answerable` | `yes` \| `clarify` \| `no` | Keadaan keterjawaban terhadap data katalog saat dataset dibuat (dapat berubah bila UMKM menambah data). |
-| 6 | `source_type` | `team_authored` \| `real_anonymized` | Penanda asal pertanyaan; wajib cocok dengan folder (`simulated` vs `clean`). |
+| 6 | `source_type` | `team_authored` \| `interview_informed` \| `real_anonymized` | Penanda asal pertanyaan; wajib cocok dengan folder (`team_authored` atau `interview_informed` di `simulated`; `real_anonymized` di `clean`). `interview_informed` berarti ditulis tim berdasarkan ringkasan wawancara pengelola, bukan chat calon penghuni. |
 | 7 | `review_status` | `pending` \| `reviewed` | Status peninjauan pemilik repo. Baris baru/revisi selalu `pending`; `reviewed` hanya diisi lewat `review-apply` sesudah pemilik repo benar-benar meninjau. |
 | 8 | `reviewed_by` | teks (2–40 karakter) atau kosong | Nama panggilan atau inisial peninjau tanpa `@` dan tanpa deretan ≥6 digit; wajib kosong saat `pending` dan wajib terisi saat `reviewed`. |
 
@@ -96,13 +96,13 @@ Model klasifikasi hanya menebak **topik** pertanyaan; bisa atau tidaknya pertany
   - Ekspor 7 berkas tinjauan pemilik repo: `python -m pipelines.chatbot_dataset review-export`
   - Terapkan hasil tinjauan pemilik repo: `python -m pipelines.chatbot_dataset review-apply --reviewer "<inisial>"`
   - Pembagian deterministik latih/uji: `python -m pipelines.chatbot_dataset split` (bawaan `--seed 42 --test-ratio 0.2`)
-- **Keterbatasan ukuran sampel uji (R3.5; Jawaban 4):** pada batas minimum 30 contoh (10 grup) per kategori dan rasio 80/20, setiap kategori di `test.csv` hanya memuat 5–6 contoh (2 grup). Satu kesalahan prediksi menggeser recall kelas tersebut sekitar 17–20 poin persentase. Hasil evaluasi spec 10 wajib dilaporkan apa adanya beserta keterbatasan ini.
+- **Keterbatasan ukuran sampel uji (R3.5; Jawaban 4):** pada batas minimum 30–44 contoh (10–15 grup) per kategori dan rasio 80/20, setiap kategori di `test.csv` hanya memuat 5–7 contoh (2–3 grup). Satu kesalahan prediksi menggeser recall kelas tersebut sekitar 14–20 poin persentase. Hasil evaluasi spec 10 wajib dilaporkan apa adanya beserta keterbatasan ini.
 
-### Ringkasan keadaan dataset saat ini (25 November 2026 — sebelum task 8)
+### Ringkasan keadaan dataset saat ini (27 November 2026 — sebelum task 8)
 
-> **Status pembagian: BELUM FINAL (`preliminary_unreviewed`, `ready_for_spec_10: false`).** Berkas `train.csv`, `test.csv`, dan `split-summary.json` hasil task 6 hanya membuktikan bahwa pipeline berjalan tanpa kebocoran parafrasa sebelum tinjauan pemilik repo. **Jangan dipakai untuk melatih atau mengevaluasi spec 10 (`question-classification`)** sebelum task 8 selesai (tinjauan pemilik repo pada `review/*.md`, `review-apply`, lalu `split` ulang hingga 100% `reviewed` dan `split_status: "final_reviewed"`).
+> **Status pembagian: BELUM FINAL (`preliminary_unreviewed`, `ready_for_spec_10: false`).** Berkas `train.csv`, `test.csv`, dan `split-summary.json` hanya membuktikan bahwa pipeline berjalan tanpa kebocoran parafrasa sebelum tinjauan pemilik repo. **Jangan dipakai untuk melatih atau mengevaluasi spec 10 (`question-classification`)** sebelum task 8 selesai (tinjauan pemilik repo pada `review/*.md`, `review-apply`, lalu `split` ulang hingga 100% `reviewed` dan `split_status: "final_reviewed"`).
 
-- **Total sumber gabungan:** 210 baris, 70 grup parafrasa (tepat 30 contoh dan 10 grup per kategori; rasio maks/min `1,00 : 1`; seluruh grup berukuran 2–4 variasi).
-- **Berdasarkan `source_type`:** `team_authored = 210`, `real_anonymized = 0` (`dataset_kind = "simulated_only"`).
-- **Status peninjauan label:** `reviewed = 0`, `pending = 210` (`fully_reviewed = false`). Indikator "label yang diperiksa" di `docs/project-plan.md` baris 49 belum terpenuhi penuh (menunggu task 8).
-- **Pembagian sementara (`seed = 42`, belum final):** `train.csv` = 170 baris (56 grup), `test.csv` = 40 baris (14 grup; `price` 6, `facilities` 6, `availability` 6, `location_and_contact` 5, `ambiguous_or_general` 5, `house_rules` 6, `out_of_scope` 6; masing-masing 2 grup uji), kebocoran grup = `0`, kebocoran teks ternormalisasi = `0`.
+- **Total sumber gabungan:** 230 baris, 77 grup parafrasa (`price` 33 / 11 grup, `facilities` 33 / 11 grup, `availability` 30 / 10 grup, `location_and_contact` 30 / 10 grup, `ambiguous_or_general` 30 / 10 grup, `house_rules` 44 / 15 grup, `out_of_scope` 30 / 10 grup; rasio maks/min `1,47 : 1` ≤ `1,5 : 1`; seluruh grup berukuran 2–4 variasi).
+- **Berdasarkan `source_type`:** `team_authored = 210`, `interview_informed = 20`, `real_anonymized = 0` (`dataset_kind = "simulated_only"`).
+- **Status peninjauan label:** `reviewed = 0`, `pending = 230` (`fully_reviewed = false`). Indikator "label yang diperiksa" di `docs/project-plan.md` baris 49 belum terpenuhi penuh (menunggu task 8).
+- **Pembagian sementara (`seed = 42`, belum final):** `train.csv` = 186 baris (62 grup), `test.csv` = 44 baris (15 grup; `price` 6 / 2 grup, `facilities` 6 / 2 grup, `availability` 7 / 2 grup, `location_and_contact` 5 / 2 grup, `ambiguous_or_general` 6 / 2 grup, `house_rules` 7 / 3 grup, `out_of_scope` 7 / 2 grup), kebocoran grup = `0`, kebocoran teks ternormalisasi = `0`.

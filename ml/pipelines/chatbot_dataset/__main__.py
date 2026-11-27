@@ -12,7 +12,7 @@ from pipelines.chatbot_dataset.review import (
     apply_review_files,
     export_review_files,
 )
-from pipelines.chatbot_dataset.schema import INTENTS
+from pipelines.chatbot_dataset.schema import INTENTS, SIMULATED_SOURCE_TYPES
 from pipelines.chatbot_dataset.split import (
     DEFAULT_OUT_DIR,
     DEFAULT_SEED,
@@ -163,7 +163,7 @@ def _run_validate(args: argparse.Namespace) -> int:
 
 
 def _run_review_export(args: argparse.Namespace) -> int:
-    rows, pre_issues = read_csv_source(args.simulated, expected_source_type="team_authored")
+    rows, pre_issues = read_csv_source(args.simulated, expected_source_type=SIMULATED_SOURCE_TYPES)
     issues = validate_dataset(rows, pre_issues=pre_issues, check_thresholds=False)
     if issues:
         print(

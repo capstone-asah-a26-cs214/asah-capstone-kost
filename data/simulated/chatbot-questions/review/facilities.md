@@ -114,3 +114,14 @@ Jangan ubah baris `group_hash`.
 - [ ] Sudah ditinjau pemilik repo
 - Label seharusnya:
 - Catatan:
+
+## PG_FACILITIES_11 (`facilities`, `answerable=yes`)
+<!-- group_hash: 48e8d84ffa18 -->
+
+- `Q214` [`interview_informed`] — Apakah ada kamar yang sekaligus dilengkapi AC dan kamar mandi dalam?
+- `Q215` [`interview_informed`] — Kamar buat keluarga yang ada kamar mandi dalamnya di sini tersedia gak kak?
+- `Q216` [`interview_informed`] — Kmr yg udah pakai ac plus kamar mandi dlm ada gak ya?
+
+- [ ] Sudah ditinjau pemilik repo
+- Label seharusnya:
+- Catatan:

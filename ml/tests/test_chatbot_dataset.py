@@ -22,6 +22,7 @@ from pipelines.chatbot_dataset.schema import (
     INTENTS,
     INTENT_ANSWERABLE,
     PRIORITY_ORDER_Q1,
+    SIMULATED_SOURCE_TYPES,
     QuestionRow,
     normalize_text,
 )
@@ -583,7 +584,7 @@ def test_review_apply_rejects_conflict_and_hash_mismatch_without_modifying_csv(
 
 
 def test_repo_review_files_are_synced_with_questions_csv() -> None:
-    rows, pre_issues = read_csv_source(DEFAULT_SIMULATED_PATH, expected_source_type="team_authored")
+    rows, pre_issues = read_csv_source(DEFAULT_SIMULATED_PATH, expected_source_type=SIMULATED_SOURCE_TYPES)
     assert pre_issues == []
     grouped: dict[str, list[QuestionRow]] = {}
     for row in rows:
@@ -701,7 +702,11 @@ def test_split_merges_simulated_and_clean_and_sets_finality_flags_and_protects_o
     summary, issues = write_split_outputs(sim_path=sim_path, clean_path=clean_path, out_dir=out_dir)
     assert issues == [] and summary is not None
     assert summary["dataset_kind"] == "mixed"
-    assert summary["by_source_type"] == {"team_authored": 210, "real_anonymized": 2}
+    assert summary["by_source_type"] == {
+        "team_authored": 210,
+        "interview_informed": 0,
+        "real_anonymized": 2,
+    }
     assert summary["split_status"] == "final_reviewed"
     assert summary["ready_for_spec_10"] is True
     assert summary["review"]["fully_reviewed"] is True
@@ -785,3 +790,74 @@ def test_repo_split_files_match_fresh_seed_42_run_byte_for_byte() -> None:
     assert (DEFAULT_OUT_DIR / "train.csv").read_bytes() == expected_train
     assert (DEFAULT_OUT_DIR / "test.csv").read_bytes() == expected_test
     assert (DEFAULT_OUT_DIR / "split-summary.json").read_bytes() == expected_summary
+
+
+def test_interview_informed_source_type_folder_rules_summary_and_review_tag(
+    tmp_path: Path,
+) -> None:
+    sim_rows = _make_valid_rows(per_intent=30, groups_per_intent=10, source_type="team_authored")
+    sim_rows.append(
+        QuestionRow(
+            id="Q301",
+            text="Apakah alat listrik berdaya besar kena biaya tambahan di kamar?",
+            intent="house_rules",
+            paraphrase_group="PG_HOUSE_RULES_10",
+            answerable="no",
+            source_type="interview_informed",
+            review_status="pending",
+            reviewed_by="",
+        )
+    )
+    sim_path = _write_csv(tmp_path / "sim" / "questions.csv", [r.to_csv_values() for r in sim_rows])
+    loaded, pre = load_sources(sim_path=sim_path, clean_path=None)
+    assert pre == []
+    assert validate_dataset(loaded, pre_issues=pre) == []
+
+    out_dir = tmp_path / "out"
+    summary, issues = write_split_outputs(sim_path=sim_path, clean_path=None, out_dir=out_dir)
+    assert issues == [] and summary is not None
+    assert summary["dataset_kind"] == "simulated_only"
+    assert summary["by_source_type"] == {
+        "team_authored": 210,
+        "interview_informed": 1,
+        "real_anonymized": 0,
+    }
+
+    review_dir = tmp_path / "review"
+    export_review_files(loaded, review_dir=review_dir)
+    rules_md = (review_dir / "house_rules.md").read_text(encoding="utf-8")
+    assert "`Q301` [`interview_informed`]" in rules_md
+
+    # interview_informed must be rejected in clean/ folder (CP6).
+    bad_clean = _write_csv(
+        tmp_path / "clean" / "questions.csv",
+        [
+            [
+                "R101",
+                "Pertanyaan wawancara yang salah ditaruh di folder clean?",
+                "house_rules",
+                "PG_RULES_BAD_01",
+                "no",
+                "interview_informed",
+                "pending",
+                "",
+            ]
+        ],
+    )
+    bad_loaded, bad_pre = load_sources(sim_path=sim_path, clean_path=bad_clean)
+    assert "source_type_folder_mismatch" in [
+        i.code for i in validate_dataset(bad_loaded, pre_issues=bad_pre)
+    ]
+
+
+def test_repo_interview_informed_rows_present_and_free_of_interview_numbers() -> None:
+    rows, pre = load_sources(sim_path=DEFAULT_SIMULATED_PATH, clean_path=DEFAULT_CLEAN_PATH)
+    assert pre == []
+    interview_rows = [row for row in rows if row.source_type == "interview_informed"]
+    assert len(interview_rows) >= 20
+
+    forbidden_snippets = ("100", "350", "50", "600", "lima puluh", "enam ratus")
+    for row in interview_rows:
+        lowered = row.text.casefold()
+        for snippet in forbidden_snippets:
+            assert snippet not in lowered, f"Angka wawancara terlarang {snippet!r} pada {row.id}"

@@ -44,7 +44,9 @@ CSV_COLUMNS: tuple[str, ...] = (
     "reviewed_by",
 )
 
-VALID_SOURCE_TYPES: frozenset[str] = frozenset({"team_authored", "real_anonymized"})
+SIMULATED_SOURCE_TYPES: frozenset[str] = frozenset({"team_authored", "interview_informed"})
+CLEAN_SOURCE_TYPES: frozenset[str] = frozenset({"real_anonymized"})
+VALID_SOURCE_TYPES: frozenset[str] = SIMULATED_SOURCE_TYPES | CLEAN_SOURCE_TYPES
 VALID_REVIEW_STATUSES: frozenset[str] = frozenset({"pending", "reviewed"})
 
 # Single-label priority order for mixed questions (Q1). Among the four
@@ -89,7 +91,15 @@ class QuestionRow:
     reviewed_by: str
     source_file: str = ""
     line_number: int = 0
-    expected_source_type: str = ""
+    expected_source_type: str | tuple[str, ...] = ""
+
+    def allowed_source_types(self) -> tuple[str, ...]:
+        """Return normalized tuple of allowed source_type values for this row's folder."""
+        if not self.expected_source_type:
+            return ()
+        if isinstance(self.expected_source_type, str):
+            return (self.expected_source_type,)
+        return self.expected_source_type
 
     def to_csv_values(self) -> list[str]:
         """Return field values in canonical CSV_COLUMNS order."""

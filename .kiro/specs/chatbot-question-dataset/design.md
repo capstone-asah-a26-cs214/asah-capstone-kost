@@ -1,6 +1,6 @@
 # Design — chatbot-question-dataset
 
-> **Status:** disetujui pemilik repo, 25 November 2026. Rincian turunan **Q1** sampai **Q10** diterima, dengan tambahan pada Q1 (contoh pertanyaan campuran di kamus data) serta Q3 dan Q4 (baris `Label seharusnya:` dan `Catatan:`, serta pelaporan konflik dan perlu diperbaiki di `review-apply`). Requirements disetujui pada 25 November 2026 dengan Jawaban 1 sampai 6 di bagian akhir `requirements.md`; Pertanyaan 7 sampai 11 tetap terbuka dengan bawaan **[asumsi]**. Tasks ditulis sesudahnya.
+> **Status:** disetujui pemilik repo, 25 November 2026. Rincian turunan **Q1** sampai **Q10** diterima, dengan tambahan pada Q1 (contoh pertanyaan campuran di kamus data) serta Q3 dan Q4 (baris `Label seharusnya:` dan `Catatan:`, serta pelaporan konflik dan perlu diperbaiki di `review-apply`). Diperbarui 27 November 2026 atas persetujuan pemilik repo (task 8 masih ditunda): menambah nilai `source_type = interview_informed` di folder `simulated`, memperbarui `by_source_type` dan penanda tinjauan `[interview_informed]`, serta menambah contoh Q1 untuk grup *"harga itu sudah termasuk apa saja"* (`house_rules` vs `price`). Requirements disetujui pada 25 November 2026 dengan Jawaban 1 sampai 6 di bagian akhir `requirements.md`; Pertanyaan 7 sampai 11 tetap terbuka dengan bawaan **[asumsi]**. Tasks ditulis sesudahnya.
 >
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti design spec lain. Isinya berbahasa Indonesia. Peringatan format Kiro di editor diabaikan; susunan spec repo ini tetap (`docs/keputusan.md`, 24 November 2026).
 >
@@ -32,7 +32,7 @@ Spec ini tidak menyentuh `web/`, tidak menambah endpoint FastAPI, tidak memanggi
 ```mermaid
 flowchart TB
     subgraph Sumber["Berkas sumber dataset (CSV UTF-8 LF)"]
-        S1["data/simulated/chatbot-questions/questions.csv<br>(source_type = team_authored)"]
+        S1["data/simulated/chatbot-questions/questions.csv<br>(source_type = team_authored | interview_informed)"]
         S2["data/clean/chatbot-questions/questions.csv<br>(opsional; source_type = real_anonymized)"]
     end
 
@@ -107,9 +107,9 @@ data/
 
 Aturan letak berkas:
 
-- `data/simulated/chatbot-questions/questions.csv` hanya boleh berisi baris dengan `source_type = team_authored` (R2.2; Jawaban 3).
+- `data/simulated/chatbot-questions/questions.csv` hanya boleh berisi baris dengan `source_type` bernilai `team_authored` atau `interview_informed` (R2.2; Jawaban 3; pembaruan 27 November 2026). Satu `paraphrase_group` boleh memuat campuran `team_authored` dan `interview_informed` bila keduanya merupakan parafrasa bermakna sama agar tidak terjadi kebocoran parafrasa lintas `train`/`test`.
 - `data/clean/chatbot-questions/questions.csv` bersifat opsional; bila berkas itu ada, semua barisnya wajib `source_type = real_anonymized` (R2.2; Jawaban 3).
-- Selama sumber gabungan masih mengandung baris `team_authored`, berkas keluaran `train.csv`, `test.csv`, dan `split-summary.json` ditulis ke `data/simulated/chatbot-questions/` agar data simulasi tidak pernah masuk ke `data/clean/` (`CLAUDE.md` bagian 8) **[turunan Q2]**. Apabila suatu hari seluruh sumber adalah `real_anonymized`, argumen `--out-dir` dapat mengarahkannya ke `data/clean/chatbot-questions/`.
+- Selama sumber gabungan masih mengandung baris `team_authored` atau `interview_informed`, berkas keluaran `train.csv`, `test.csv`, dan `split-summary.json` ditulis ke `data/simulated/chatbot-questions/` agar data simulasi tidak pernah masuk ke `data/clean/` (`CLAUDE.md` bagian 8) **[turunan Q2]**. Apabila suatu hari seluruh sumber adalah `real_anonymized`, argumen `--out-dir` dapat mengarahkannya ke `data/clean/chatbot-questions/`.
 
 ### 2. Skema kolom CSV (`schema.py`)
 
@@ -122,7 +122,7 @@ Semua berkas CSV (`questions.csv`, `train.csv`, `test.csv`) memakai UTF-8 tanpa 
 | 3 | `intent` | enum 7 nilai | Salah satu dari: `price`, `facilities`, `availability`, `location_and_contact`, `ambiguous_or_general`, `house_rules`, `out_of_scope` (Jawaban 1). Nilai `unknown` ditolak (R1.5). |
 | 4 | `paraphrase_group` | string `^PG_[A-Z0-9_]+$` (mis. `PG_PRICE_01`) | Semua baris dengan `paraphrase_group` sama wajib punya `intent` dan `answerable` yang identik (R2.4). |
 | 5 | `answerable` | enum 3 nilai | `yes`, `clarify`, atau `no`. Saat dataset dibuat wajib cocok dengan peta bawaan kategori (`price`/`facilities`/`availability`/`location_and_contact` -> `yes`; `ambiguous_or_general` -> `clarify`; `house_rules`/`out_of_scope` -> `no`). Dicatat di kamus data bahwa nilai `house_rules` bisa berubah bila UMKM menambah data aturan kost (Jawaban 1). |
-| 6 | `source_type` | enum 2 nilai | `team_authored` (hanya di `data/simulated/chatbot-questions/`) atau `real_anonymized` (hanya di `data/clean/chatbot-questions/`) (Jawaban 3). |
+| 6 | `source_type` | enum 3 nilai | `team_authored` (buatan tim) atau `interview_informed` (ditulis tim berdasarkan ringkasan wawancara pengelola, bukan chat calon penghuni) — keduanya hanya di `data/simulated/chatbot-questions/`; atau `real_anonymized` (hanya di `data/clean/chatbot-questions/`) (Jawaban 3; pembaruan 27 November 2026). |
 | 7 | `review_status` | enum 2 nilai | `pending` atau `reviewed` **[turunan Q3]** (Jawaban 5). |
 | 8 | `reviewed_by` | string | Wajib kosong `""` bila `review_status == "pending"`; wajib terisi (2–40 karakter, huruf/angka/spasi/tanda hubung, tanpa `@` dan tanpa deretan ≥6 digit) bila `review_status == "reviewed"` (R5.1, R6.1). |
 
@@ -131,8 +131,8 @@ Semua berkas CSV (`questions.csv`, `train.csv`, `test.csv`) memakai UTF-8 tanpa 
 Urutan prioritas pelabelan tunggal untuk pertanyaan campuran dua topik **[turunan Q1]** (Jawaban 2):
 
 1. `out_of_scope` — jika kalimat mengandung permintaan transaksi/layanan di luar cakupan (booking, DP, transfer, negosiasi, keluhan penghuni, data pribadi, topik luar kost).
-2. `house_rules` — jika fokus utama menanyakan aturan atau info umum kost di luar fakta kamar (jam malam, tamu, parkir, listrik/air, deposit, khusus putra/putri, bawa hewan/memasak, keamanan).
-3. Topik inti kalimat di antara empat kategori fakta kamar (`price`, `availability`, `facilities`, `location_and_contact`) sesuai pertanyaan utamanya (misalnya *"Kamar AC yang kosong harganya berapa?"* berlabel `price` karena intinya menanyakan harga). Pemecah seri tetap (`availability` > `price` > `facilities` > `location_and_contact`) **hanya** dipakai bila inti pertanyaan benar-benar tidak jelas (persetujuan pemilik repo, 25 November 2026).
+2. `house_rules` — jika fokus utama menanyakan aturan atau info umum kost di luar fakta kamar (jam malam, tamu, parkir, listrik/air, cakupan *"harga itu sudah termasuk apa saja"* bila intinya listrik atau biaya tambahan, biaya alat listrik, sekamar berdua dan kasurnya, deposit, khusus putra/putri, bawa hewan/memasak, keamanan). Contoh: *"Harga sewa kamar itu sudah termasuk apa saja, apakah listrik ikut atau masih ada biaya tambahan?"* -> **`house_rules`**.
+3. Topik inti kalimat di antara empat kategori fakta kamar (`price`, `availability`, `facilities`, `location_and_contact`) sesuai pertanyaan utamanya (misalnya *"Kamar AC yang kosong harganya berapa?"* atau *"Harga kamar per bulan di sini berapa dan harga segitu sudah dapat apa saja?"* berlabel **`price`** karena intinya menanyakan angka harga). Pemecah seri tetap (`availability` > `price` > `facilities` > `location_and_contact`) **hanya** dipakai bila inti pertanyaan benar-benar tidak jelas (persetujuan pemilik repo, 25 dan 27 November 2026).
 4. `ambiguous_or_general` — hanya bila tidak menyebut topik spesifik mana pun.
 
 ### 3. Paket modul `ml/pipelines/chatbot_dataset/` **[turunan Q5]**
@@ -203,7 +203,7 @@ Dirancang agar pemilik repo dapat meninjau ~210 baris secara nyaman per kategori
    - Catatan:
    ```
 
-   - `group_hash` adalah 12 karakter pertama SHA-256 atas gabungan kanonis `(id, text, intent, answerable, source_type)` semua baris pada grup tersebut.
+   - `group_hash` adalah 12 karakter pertama SHA-256 atas gabungan kanonis `(id, text, intent, answerable, source_type)` semua baris pada grup tersebut. Baris dengan `source_type = interview_informed` ditandai `` [`interview_informed`] `` di samping ID baris pada berkas tinjauan agar pemilik repo mudah membedakannya saat meninjau.
    - Bila berkas tinjauan sudah ada, `review-export` mempertahankan centang `[x]`, `Label seharusnya:`, dan `Catatan:` hanya untuk grup yang `group_hash`-nya tidak berubah; grup yang isinya diubah selalu kembali ke `[ ]` dengan kedua baris koreksi kosong (belum ditinjau).
 2. **Peninjauan oleh pemilik repo**:
    - Pemilik repo membuka berkas per kategori (masing-masing ~10 grup = ~30 pertanyaan), mengganti `- [ ]` menjadi `- [x]` pada grup yang disetujui, atau mengisi `- Label seharusnya:` dan/atau `- Catatan:` pada grup yang perlu diperbaiki.
@@ -289,6 +289,7 @@ class QuestionRow:
   },
   "by_source_type": {
     "team_authored": 210,
+    "interview_informed": 20,
     "real_anonymized": 0
   },
   "review": {
@@ -313,7 +314,7 @@ class QuestionRow:
 }
 ```
 
-(`dataset_kind` bernilai `"simulated_only"` bila 100% `team_authored`, `"mixed"` bila gabungan keduanya, atau `"real_only"` bila 100% `real_anonymized`.)
+(`dataset_kind` bernilai `"simulated_only"` bila 100% `team_authored`/`interview_informed` tanpa `real_anonymized`, `"mixed"` bila gabungan `simulated` dan `real_anonymized`, atau `"real_only"` bila 100% `real_anonymized`.)
 
 ## Correctness Properties
 
@@ -324,7 +325,7 @@ class QuestionRow:
 | CP3 | **Determinisme byte-per-byte.** Menjalankan ulang `split` pada sumber dan `seed = 42` yang sama menghasilkan `train.csv`, `test.csv`, dan `split-summary.json` yang identik byte-per-byte, serta cocok dengan berkas tersimpan di repo (R4.5; Q10). |
 | CP4 | **Konsistensi grup parafrasa.** Setiap `paraphrase_group` punya tepat satu `intent` dan satu `answerable` (R2.4). |
 | CP5 | **Ambang minimum dan stratifikasi.** Setiap dari 7 kategori punya ≥30 contoh dan ≥10 grup di sumber, rasio maks/min ≤1,5:1, dan muncul di `train` maupun `test` dengan ≥2 grup dan ≥5 contoh di `test` (R3.1–R3.3, R4.4). |
-| CP6 | **Keterpisahan sumber dan folder.** Berkas di `data/simulated/chatbot-questions/` hanya berisi `team_authored`; berkas di `data/clean/chatbot-questions/` hanya berisi `real_anonymized` (R2.2). |
+| CP6 | **Keterpisahan sumber dan folder.** Berkas di `data/simulated/chatbot-questions/` hanya berisi `team_authored` atau `interview_informed`; berkas di `data/clean/chatbot-questions/` hanya berisi `real_anonymized` (R2.2). |
 | CP7 | **Kebersihan privasi dan data terlarang.** Tidak ada nomor HP/WA, deretan ≥9 digit, email, tautan pribadi, Rp600 ribu, atau nama platform terlarang di dataset maupun `reviewed_by` (R2.7, R6.1, R6.4). |
 | CP8 | **Integritas tinjauan pemilik repo.** `review-apply` hanya menandai `reviewed` untuk grup yang dicentang `[x]`, `Label seharusnya:` dan `Catatan:` kosong, serta `group_hash`-nya cocok dengan `questions.csv`; perubahan isi membatalkan hash, isian koreksi membuat grup dilaporkan perlu diperbaiki (`pending`), dan `[x]` + `Label seharusnya:` dilaporkan sebagai konflik dengan kode keluar `1` (R5.2; Q3, Q4). |
 

@@ -114,3 +114,14 @@ Jangan ubah baris `group_hash`.
 - [ ] Sudah ditinjau pemilik repo
 - Label seharusnya:
 - Catatan:
+
+## PG_PRICE_11 (`price`, `answerable=yes`)
+<!-- group_hash: 47fe8a65b1da -->
+
+- `Q211` [`interview_informed`] — Harga kamar per bulan di sini berapa dan harga segitu sudah dapat apa saja?
+- `Q212` [`interview_informed`] — Tarif sewa sebulan berapaan kak, terus udah dapat kelengkapan apa aja?
+- `Q213` [`interview_informed`] — Berapa biaya sewa bulanan kamar di sini berikut fasilitas yang didapat?
+
+- [ ] Sudah ditinjau pemilik repo
+- Label seharusnya:
+- Catatan:

@@ -5,11 +5,12 @@ from __future__ import annotations
 import csv
 import io
 from collections import defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
 
 from pipelines.chatbot_dataset.privacy import scan_row_privacy
 from pipelines.chatbot_dataset.schema import (
+    CLEAN_SOURCE_TYPES,
     CSV_COLUMNS,
     GROUP_PATTERN,
     ID_PATTERN,
@@ -22,6 +23,7 @@ from pipelines.chatbot_dataset.schema import (
     MIN_GROUPS_PER_INTENT,
     MIN_TEXT_LENGTH,
     REVIEWER_PATTERN,
+    SIMULATED_SOURCE_TYPES,
     VALID_ANSWERABLE,
     VALID_REVIEW_STATUSES,
     VALID_SOURCE_TYPES,
@@ -46,10 +48,15 @@ def _display_path(path: Path) -> str:
 
 def read_csv_source(
     path: Path,
-    expected_source_type: str,
+    expected_source_type: str | Collection[str] = (),
 ) -> tuple[list[QuestionRow], list[ValidationIssue]]:
     """Read one dataset CSV enforcing UTF-8 no-BOM, LF endings, and 8 columns."""
     label = _display_path(path)
+    normalized_expected: str | tuple[str, ...] = (
+        expected_source_type
+        if isinstance(expected_source_type, str)
+        else tuple(sorted(expected_source_type))
+    )
     issues: list[ValidationIssue] = []
     if not path.is_file():
         issues.append(
@@ -164,7 +171,7 @@ def read_csv_source(
                 reviewed_by=raw_row[7],
                 source_file=label,
                 line_number=line_no,
-                expected_source_type=expected_source_type,
+                expected_source_type=normalized_expected,
             )
         )
 
@@ -179,13 +186,13 @@ def load_sources(
     rows: list[QuestionRow] = []
     issues: list[ValidationIssue] = []
 
-    sim_rows, sim_issues = read_csv_source(sim_path, expected_source_type="team_authored")
+    sim_rows, sim_issues = read_csv_source(sim_path, expected_source_type=SIMULATED_SOURCE_TYPES)
     rows.extend(sim_rows)
     issues.extend(sim_issues)
 
     if clean_path is not None and clean_path.exists():
         clean_rows, clean_issues = read_csv_source(
-            clean_path, expected_source_type="real_anonymized"
+            clean_path, expected_source_type=CLEAN_SOURCE_TYPES
         )
         rows.extend(clean_rows)
         issues.extend(clean_issues)
@@ -379,6 +386,7 @@ def validate_dataset(
             )
 
         # 6. source_type vs folder (CP6)
+        allowed_sources = row.allowed_source_types()
         if row.source_type not in VALID_SOURCE_TYPES:
             issues.append(
                 ValidationIssue(
@@ -389,7 +397,12 @@ def validate_dataset(
                     message=f"Nilai source_type tidak sah: {row.source_type!r}.",
                 )
             )
-        elif row.expected_source_type and row.source_type != row.expected_source_type:
+        elif allowed_sources and row.source_type not in allowed_sources:
+            expected_desc = (
+                repr(allowed_sources[0])
+                if len(allowed_sources) == 1
+                else "salah satu dari " + ", ".join(repr(val) for val in allowed_sources)
+            )
             issues.append(
                 ValidationIssue(
                     source_file=row.source_file,
@@ -398,7 +411,7 @@ def validate_dataset(
                     code="source_type_folder_mismatch",
                     message=(
                         f"source_type={row.source_type!r} tidak sesuai folder "
-                        f"(wajib {row.expected_source_type!r})."
+                        f"(wajib {expected_desc})."
                     ),
                 )
             )
