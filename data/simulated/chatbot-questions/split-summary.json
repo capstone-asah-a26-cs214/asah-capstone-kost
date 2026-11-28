@@ -22,10 +22,12 @@
     "real_anonymized": 0
   },
   "review": {
-    "reviewed_rows": 0,
-    "pending_rows": 242,
+    "reviewed_rows": 220,
+    "pending_rows": 22,
     "fully_reviewed": false,
-    "reviewers": {},
+    "reviewers": {
+      "Gemini-Antigravity": 220
+    },
     "note": "Hasil pembagian sementara (belum final): hanya bukti bahwa pipeline berjalan sebelum seluruh baris berstatus reviewed. Jalankan ulang split sesudah review-apply pada task 8; hanya hasil sesudah 100% reviewed yang boleh dipakai spec 10."
   },
   "by_intent": {

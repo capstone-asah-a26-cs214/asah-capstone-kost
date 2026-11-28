@@ -1,46 +1,46 @@
 id,text,intent,paraphrase_group,answerable,source_type,review_status,reviewed_by
-Q012,Harga kamar paling murah di sini berapa?,price,PG_PRICE_04,yes,team_authored,pending,
-Q013,Tarif kost termurah mulai dari berapaan kak?,price,PG_PRICE_04,yes,team_authored,pending,
-Q014,Sing paling murah sewa kamarnya piro ya?,price,PG_PRICE_04,yes,team_authored,pending,
-Q024,Selisih harga kamar AC dan non-AC berapa per bulan?,price,PG_PRICE_08,yes,team_authored,pending,
-Q025,Kmr ac sama non ac beda hrgnya jauh gak kak?,price,PG_PRICE_08,yes,team_authored,pending,
-Q026,Perbandingan tarif kamar ber-AC dengan tanpa AC berapa?,price,PG_PRICE_08,yes,team_authored,pending,
-Q042,Apakah kamar sudah dapat kasur dan lemari pakaian?,facilities,PG_FACILITIES_04,yes,team_authored,pending,
-Q043,Di kmr udah dpt kasur sama lemari blm kak?,facilities,PG_FACILITIES_04,yes,team_authored,pending,
-Q044,Isi kamar sudah termasuk tempat tidur dan lemari?,facilities,PG_FACILITIES_04,yes,team_authored,pending,
-Q045,Apakah setiap kamar menyediakan meja belajar dan kursi?,facilities,PG_FACILITIES_05,yes,team_authored,pending,
-Q046,Ada meja belajar buat nugas kuliah gak di kamarnya?,facilities,PG_FACILITIES_05,yes,team_authored,pending,
-Q047,Kmr sudah dpt meja sama kursi belajar blm ya?,facilities,PG_FACILITIES_05,yes,team_authored,pending,
-Q065,Ada berapa kamar yang masih kosong saat ini?,availability,PG_AVAILABILITY_02,yes,team_authored,pending,
-Q066,Sisa kmr yg msh tersedia tinggal brp ya kak?,availability,PG_AVAILABILITY_02,yes,team_authored,pending,
-Q067,Jumlah kamar kosong sekarang ada berapa unit?,availability,PG_AVAILABILITY_02,yes,team_authored,pending,
-Q068,Tinggal piro kamar sing kosong saiki?,availability,PG_AVAILABILITY_02,yes,team_authored,pending,
-Q078,Di rumah belakang apakah masih ada kamar yang kosong?,availability,PG_AVAILABILITY_06,yes,team_authored,pending,
-Q079,Kmr rumah belakang msh ada yg kosong gak ya?,availability,PG_AVAILABILITY_06,yes,team_authored,pending,
-Q080,Rumah belakang sisa berapa kamar tersedia?,availability,PG_AVAILABILITY_06,yes,team_authored,pending,
-Q102,Apakah ada tautan peta atau titik lokasi untuk kost ini?,location_and_contact,PG_LOCATION_04,yes,team_authored,pending,
-Q103,Bisa lihat titik maps kostnya di mana kak?,location_and_contact,PG_LOCATION_04,yes,team_authored,pending,
-Q104,Link peta menuju Kost Umik Susi ada di halaman mana?,location_and_contact,PG_LOCATION_04,yes,team_authored,pending,
+Q012,Harga kamar paling murah di sini berapa?,price,PG_PRICE_04,yes,team_authored,reviewed,Gemini-Antigravity
+Q013,Tarif kost termurah mulai dari berapaan kak?,price,PG_PRICE_04,yes,team_authored,reviewed,Gemini-Antigravity
+Q014,Sing paling murah sewa kamarnya piro ya?,price,PG_PRICE_04,yes,team_authored,reviewed,Gemini-Antigravity
+Q024,Selisih harga kamar AC dan non-AC berapa per bulan?,price,PG_PRICE_08,yes,team_authored,reviewed,Gemini-Antigravity
+Q025,Kmr ac sama non ac beda hrgnya jauh gak kak?,price,PG_PRICE_08,yes,team_authored,reviewed,Gemini-Antigravity
+Q026,Perbandingan tarif kamar ber-AC dengan tanpa AC berapa?,price,PG_PRICE_08,yes,team_authored,reviewed,Gemini-Antigravity
+Q042,Apakah kamar sudah dapat kasur dan lemari pakaian?,facilities,PG_FACILITIES_04,yes,team_authored,reviewed,Gemini-Antigravity
+Q043,Di kmr udah dpt kasur sama lemari blm kak?,facilities,PG_FACILITIES_04,yes,team_authored,reviewed,Gemini-Antigravity
+Q044,Isi kamar sudah termasuk tempat tidur dan lemari?,facilities,PG_FACILITIES_04,yes,team_authored,reviewed,Gemini-Antigravity
+Q045,Apakah setiap kamar menyediakan meja belajar dan kursi?,facilities,PG_FACILITIES_05,yes,team_authored,reviewed,Gemini-Antigravity
+Q046,Ada meja belajar buat nugas kuliah gak di kamarnya?,facilities,PG_FACILITIES_05,yes,team_authored,reviewed,Gemini-Antigravity
+Q047,Kmr sudah dpt meja sama kursi belajar blm ya?,facilities,PG_FACILITIES_05,yes,team_authored,reviewed,Gemini-Antigravity
+Q065,Ada berapa kamar yang masih kosong saat ini?,availability,PG_AVAILABILITY_02,yes,team_authored,reviewed,Gemini-Antigravity
+Q066,Sisa kmr yg msh tersedia tinggal brp ya kak?,availability,PG_AVAILABILITY_02,yes,team_authored,reviewed,Gemini-Antigravity
+Q067,Jumlah kamar kosong sekarang ada berapa unit?,availability,PG_AVAILABILITY_02,yes,team_authored,reviewed,Gemini-Antigravity
+Q068,Tinggal piro kamar sing kosong saiki?,availability,PG_AVAILABILITY_02,yes,team_authored,reviewed,Gemini-Antigravity
+Q078,Di rumah belakang apakah masih ada kamar yang kosong?,availability,PG_AVAILABILITY_06,yes,team_authored,reviewed,Gemini-Antigravity
+Q079,Kmr rumah belakang msh ada yg kosong gak ya?,availability,PG_AVAILABILITY_06,yes,team_authored,reviewed,Gemini-Antigravity
+Q080,Rumah belakang sisa berapa kamar tersedia?,availability,PG_AVAILABILITY_06,yes,team_authored,reviewed,Gemini-Antigravity
+Q102,Apakah ada tautan peta atau titik lokasi untuk kost ini?,location_and_contact,PG_LOCATION_04,yes,team_authored,reviewed,Gemini-Antigravity
+Q103,Bisa lihat titik maps kostnya di mana kak?,location_and_contact,PG_LOCATION_04,yes,team_authored,reviewed,Gemini-Antigravity
+Q104,Link peta menuju Kost Umik Susi ada di halaman mana?,location_and_contact,PG_LOCATION_04,yes,team_authored,reviewed,Gemini-Antigravity
 Q237,Pengelola kost bisa dihubungi jam berapa saja?,location_and_contact,PG_LOCATION_12,yes,team_authored,pending,
 Q238,Kalau chat WA ke pengelola biasanya dibalas jam berapa kak?,location_and_contact,PG_LOCATION_12,yes,team_authored,pending,
 Q239,Jam piro iso takon langsung nang pengelola?,location_and_contact,PG_LOCATION_12,yes,team_authored,pending,
-Q129,Ada rekomendasi kamar yang enak di sini?,ambiguous_or_general,PG_AMBIGUOUS_03,clarify,team_authored,pending,
-Q130,Menurut kakak kamar yg paling bagus yg mana ya?,ambiguous_or_general,PG_AMBIGUOUS_03,clarify,team_authored,pending,
-Q131,Kamar sing paling nyaman yang mana kak?,ambiguous_or_general,PG_AMBIGUOUS_03,clarify,team_authored,pending,
-Q144,Kalau yang itu gimana kak?,ambiguous_or_general,PG_AMBIGUOUS_08,clarify,team_authored,pending,
-Q145,Yang kamar sebelah situ keterangannya gimana ya?,ambiguous_or_general,PG_AMBIGUOUS_08,clarify,team_authored,pending,
-Q146,Info lengkap buat kamar yg tadi dong,ambiguous_or_general,PG_AMBIGUOUS_08,clarify,team_authored,pending,
-Q159,Apakah penghuni boleh membawa tamu atau teman ke dalam kamar?,house_rules,PG_RULES_03,no,team_authored,pending,
-Q160,Aturan bawa tamu atau temen nginep di kost ini gimana kak?,house_rules,PG_RULES_03,no,team_authored,pending,
-Q161,Tamu lawan jenis boleh masuk area kamar tidak?,house_rules,PG_RULES_03,no,team_authored,pending,
+Q129,Ada rekomendasi kamar yang enak di sini?,ambiguous_or_general,PG_AMBIGUOUS_03,clarify,team_authored,reviewed,Gemini-Antigravity
+Q130,Menurut kakak kamar yg paling bagus yg mana ya?,ambiguous_or_general,PG_AMBIGUOUS_03,clarify,team_authored,reviewed,Gemini-Antigravity
+Q131,Kamar sing paling nyaman yang mana kak?,ambiguous_or_general,PG_AMBIGUOUS_03,clarify,team_authored,reviewed,Gemini-Antigravity
+Q144,Kalau yang itu gimana kak?,ambiguous_or_general,PG_AMBIGUOUS_08,clarify,team_authored,reviewed,Gemini-Antigravity
+Q145,Yang kamar sebelah situ keterangannya gimana ya?,ambiguous_or_general,PG_AMBIGUOUS_08,clarify,team_authored,reviewed,Gemini-Antigravity
+Q146,Info lengkap buat kamar yg tadi dong,ambiguous_or_general,PG_AMBIGUOUS_08,clarify,team_authored,reviewed,Gemini-Antigravity
+Q159,Apakah penghuni boleh membawa tamu atau teman ke dalam kamar?,house_rules,PG_RULES_03,no,team_authored,reviewed,Gemini-Antigravity
+Q160,Aturan bawa tamu atau temen nginep di kost ini gimana kak?,house_rules,PG_RULES_03,no,team_authored,reviewed,Gemini-Antigravity
+Q161,Tamu lawan jenis boleh masuk area kamar tidak?,house_rules,PG_RULES_03,no,team_authored,reviewed,Gemini-Antigravity
 Q174,Apakah penghuni boleh memasak sendiri di area kost?,house_rules,PG_RULES_08,no,team_authored,pending,
 Q176,Ada dapur bersama buat masak-masak gak kak?,house_rules,PG_RULES_08,no,team_authored,pending,
-Q227,Kalau satu kamar dipakai berdua apakah disediakan dua kasur atau satu kasur dipakai bersama?,house_rules,PG_RULES_14,no,interview_informed,pending,
-Q228,Misal sekamar berdua nanti bisa dapat tambahan kasur atau tetap satu tempat tidur kak?,house_rules,PG_RULES_14,no,interview_informed,pending,
-Q181,Kamar AC yang kosong bisa langsung saya booking dan bayar DP sekarang?,out_of_scope,PG_OOS_01,no,team_authored,pending,
-Q182,Tolong bokking satu kamar atas nama saya untuk bulan depan ya,out_of_scope,PG_OOS_01,no,team_authored,pending,
-Q183,Bisa pesan dan tahan kamar lewat chat ini sekarang gak kak?,out_of_scope,PG_OOS_01,no,team_authored,pending,
-Q184,Saya mau langsung booking kamar rumah depan dari sini,out_of_scope,PG_OOS_01,no,team_authored,pending,
-Q195,Saya penghuni lama mau lapor keran kamar mandi bocor minta diperbaiki,out_of_scope,PG_OOS_05,no,team_authored,pending,
-Q196,Keluhan AC kamar tidak dingin lapor lewat chat ini ya?,out_of_scope,PG_OOS_05,no,team_authored,pending,
-Q197,Tolong catat laporan lampu koridor mati dari kemarin malam,out_of_scope,PG_OOS_05,no,team_authored,pending,
+Q227,Kalau satu kamar dipakai berdua apakah disediakan dua kasur atau satu kasur dipakai bersama?,house_rules,PG_RULES_14,no,interview_informed,reviewed,Gemini-Antigravity
+Q228,Misal sekamar berdua nanti bisa dapat tambahan kasur atau tetap satu tempat tidur kak?,house_rules,PG_RULES_14,no,interview_informed,reviewed,Gemini-Antigravity
+Q181,Kamar AC yang kosong bisa langsung saya booking dan bayar DP sekarang?,out_of_scope,PG_OOS_01,no,team_authored,reviewed,Gemini-Antigravity
+Q182,Tolong bokking satu kamar atas nama saya untuk bulan depan ya,out_of_scope,PG_OOS_01,no,team_authored,reviewed,Gemini-Antigravity
+Q183,Bisa pesan dan tahan kamar lewat chat ini sekarang gak kak?,out_of_scope,PG_OOS_01,no,team_authored,reviewed,Gemini-Antigravity
+Q184,Saya mau langsung booking kamar rumah depan dari sini,out_of_scope,PG_OOS_01,no,team_authored,reviewed,Gemini-Antigravity
+Q195,Saya penghuni lama mau lapor keran kamar mandi bocor minta diperbaiki,out_of_scope,PG_OOS_05,no,team_authored,reviewed,Gemini-Antigravity
+Q196,Keluhan AC kamar tidak dingin lapor lewat chat ini ya?,out_of_scope,PG_OOS_05,no,team_authored,reviewed,Gemini-Antigravity
+Q197,Tolong catat laporan lampu koridor mati dari kemarin malam,out_of_scope,PG_OOS_05,no,team_authored,reviewed,Gemini-Antigravity

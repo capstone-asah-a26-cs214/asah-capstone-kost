@@ -13,7 +13,7 @@ Jangan ubah baris `group_hash`.
 - `Q183` — Bisa pesan dan tahan kamar lewat chat ini sekarang gak kak?
 - `Q184` — Saya mau langsung booking kamar rumah depan dari sini
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -25,7 +25,7 @@ Jangan ubah baris `group_hash`.
 - `Q187` — Pembayaran kost bisa diproses langsung lewat chat ini tidak?
 - `Q188` — Bayar uang sewa pakai e-wallet langsung di sini iso ta?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -36,7 +36,7 @@ Jangan ubah baris `group_hash`.
 - `Q190` — Klo bayar langsung setahun dpt potongan hrg gak kak?
 - `Q191` — Bisa nyicil bayar sewa bulan pertama dua kali gak ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -47,7 +47,7 @@ Jangan ubah baris `group_hash`.
 - `Q193` — Boleh minta kontak penghuni kamar sebelah buat tanya-tanya?
 - `Q194` — Penghuni kamar lain jurusan kuliahnya apa saja ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -58,7 +58,7 @@ Jangan ubah baris `group_hash`.
 - `Q196` — Keluhan AC kamar tidak dingin lapor lewat chat ini ya?
 - `Q197` — Tolong catat laporan lampu koridor mati dari kemarin malam
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -69,7 +69,7 @@ Jangan ubah baris `group_hash`.
 - `Q199` — Bisa bikin janji temu survei kamar langsung di sistem ini?
 - `Q200` — Daftarkan jadwal kunjungan saya hari Minggu pagi ya min
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -80,7 +80,7 @@ Jangan ubah baris `group_hash`.
 - `Q202` — Tolong kirim bukti lunas tagihan kost bulan ini dong
 - `Q203` — Minta rekap pembukuan pembayaran sewa saya selama satu semester
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -91,7 +91,7 @@ Jangan ubah baris `group_hash`.
 - `Q205` — Menu login buat anak kost atau penyewa baru ada di mana?
 - `Q206` — Saya mau buat akun supaya bisa simpan kamar favorit di sini
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -101,7 +101,7 @@ Jangan ubah baris `group_hash`.
 - `Q207` — Tolong kirim notifikasi WA otomatis kalau nanti ada kamar AC kosong
 - `Q208` — Masukkan saya ke daftar tunggu otomatis kalau kamar sudah kosong ya
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -111,6 +111,6 @@ Jangan ubah baris `group_hash`.
 - `Q209` — Rekomendasi warung makan murah dekat kampus UPN apa ya?
 - `Q210` — Jadwal registrasi ulang mahasiswa UPN semester ini tanggal berapa?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:

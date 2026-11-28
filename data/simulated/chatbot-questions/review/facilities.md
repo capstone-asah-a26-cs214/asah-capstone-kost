@@ -13,7 +13,7 @@ Jangan ubah baris `group_hash`.
 - `Q033` — Di kamar kost ini isinya opo ae rek?
 - `Q034` — Kelengkapan fasilitas tiap kamar apa saja?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -25,7 +25,7 @@ Jangan ubah baris `group_hash`.
 - `Q037` — Ndek sini ono kamar sing ber-AC ta?
 - `Q038` — Kamar mana saja yang sudah ada fasilitas AC-nya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -36,7 +36,7 @@ Jangan ubah baris `group_hash`.
 - `Q040` — Ada wiffi di kost ini gak kak?
 - `Q041` — Fasilitas internet Wi-Fi tersedia di kamar tidak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -47,7 +47,7 @@ Jangan ubah baris `group_hash`.
 - `Q043` — Di kmr udah dpt kasur sama lemari blm kak?
 - `Q044` — Isi kamar sudah termasuk tempat tidur dan lemari?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -58,7 +58,7 @@ Jangan ubah baris `group_hash`.
 - `Q046` — Ada meja belajar buat nugas kuliah gak di kamarnya?
 - `Q047` — Kmr sudah dpt meja sama kursi belajar blm ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -69,7 +69,7 @@ Jangan ubah baris `group_hash`.
 - `Q049` — Kmr mandi dlm ada gak kak atau kmd luar semua?
 - `Q050` — Fasilitas kamar mandi di sini pakai kamar mandi dalam?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -80,7 +80,7 @@ Jangan ubah baris `group_hash`.
 - `Q052` — Beda fasil kmr ac sama yg non ac apa aja kak?
 - `Q053` — Selain AC apakah fasilitas kamar ber-AC berbeda dengan tanpa AC?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -91,7 +91,7 @@ Jangan ubah baris `group_hash`.
 - `Q055` — Fasil kmr rumah depan sama belakang beda gak ya?
 - `Q056` — Kamar di rumah belakang dapat fasilitas apa saja?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -101,7 +101,7 @@ Jangan ubah baris `group_hash`.
 - `Q057` — Untuk kamar tanpa AC apakah disediakan kipas angin?
 - `Q058` — Kmr non ac ada kipas anginnya gak kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
