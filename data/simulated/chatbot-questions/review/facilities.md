@@ -106,9 +106,9 @@ Jangan ubah baris `group_hash`.
 - Catatan:
 
 ## PG_FACILITIES_10 (`facilities`, `answerable=yes`)
-<!-- group_hash: 120d31b0e897 -->
+<!-- group_hash: 7de385138120 -->
 
-- `Q059` — Apakah kamar harga di bawah 1 juta sudah ada Wi-Fi dan meja belajar?
+- `Q059` — Untuk kamar tipe standar, fasilitas apa saja yang sudah disediakan?
 - `Q060` — Kmr tipe standar fasilitasnya dapat apa saja ya?
 
 - [ ] Sudah ditinjau
@@ -116,10 +116,10 @@ Jangan ubah baris `group_hash`.
 - Catatan:
 
 ## PG_FACILITIES_11 (`facilities`, `answerable=yes`)
-<!-- group_hash: 48e8d84ffa18 -->
+<!-- group_hash: b61813bb1a4f -->
 
 - `Q214` [`interview_informed`] — Apakah ada kamar yang sekaligus dilengkapi AC dan kamar mandi dalam?
-- `Q215` [`interview_informed`] — Kamar buat keluarga yang ada kamar mandi dalamnya di sini tersedia gak kak?
+- `Q215` [`interview_informed`] — Buat keluarga, ada kamar yang sudah ber-AC sekaligus punya kamar mandi dalam gak kak?
 - `Q216` [`interview_informed`] — Kmr yg udah pakai ac plus kamar mandi dlm ada gak ya?
 
 - [ ] Sudah ditinjau

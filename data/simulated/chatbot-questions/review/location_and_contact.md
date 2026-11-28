@@ -6,12 +6,12 @@ diperbaiki, biarkan `[ ]` kosong dan isi `Label seharusnya:` dan/atau `Catatan:`
 Jangan ubah baris `group_hash`.
 
 ## PG_LOCATION_01 (`location_and_contact`, `answerable=yes`)
-<!-- group_hash: 5518e4334dab -->
+<!-- group_hash: b491d61ade1d -->
 
 - `Q091` — Di mana alamat lengkap Kost Umik Susi Surabaya?
 - `Q092` — Almat lengkap kostnya dmn ya kak?
-- `Q093` — Kost Umik Susi lokasinya ndek daerah mana rek?
 - `Q094` — Boleh minta alamat jelas kost ini?
+- `Q107` — Kamar rumah depan alamat lengkapnya di mana ya?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:
@@ -30,11 +30,14 @@ Jangan ubah baris `group_hash`.
 - Catatan:
 
 ## PG_LOCATION_03 (`location_and_contact`, `answerable=yes`)
-<!-- group_hash: c81cfee719c3 -->
+<!-- group_hash: 00e917265146 -->
 
 - `Q099` — Bagaimana cara menghubungi pengelola Kost Umik Susi lewat WhatsApp?
 - `Q100` — Kontak WA pengelola kost bisa dihubungi lewat mana kak?
 - `Q101` — Kalau mau chat pengelola langsung klik tombol mana ya?
+- `Q111` — Ke mana saya bisa bertanya langsung ke pemilik atau pengelola?
+- `Q112` — Ada kontak admin atau pengelola yg bisa ditanya lebih lanjut?
+- `Q113` — Kalau butuh info lanjutan hubungi pengelola lewat jalur apa?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:
@@ -52,33 +55,24 @@ Jangan ubah baris `group_hash`.
 - Catatan:
 
 ## PG_LOCATION_05 (`location_and_contact`, `answerable=yes`)
-<!-- group_hash: df558567486d -->
+<!-- group_hash: c69e3046049c -->
 
 - `Q105` — Apa maksud pembagian rumah depan dan rumah belakang di katalog?
 - `Q106` — Letak rumah depan sama rumah belakang itu bersebelahan atau gimana kak?
-- `Q107` — Kamar rumah depan alamat lengkapnya di mana ya?
+- `Q119` — Apakah Kost Umik Susi terdiri dari dua bangunan rumah?
+- `Q120` — Total bangunan kost ini beneran ada dua rumah depan belakang ya?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_LOCATION_06 (`location_and_contact`, `answerable=yes`)
-<!-- group_hash: 723aa612e7e7 -->
+<!-- group_hash: f67e45438e0b -->
 
+- `Q093` — Kost Umik Susi lokasinya ndek daerah mana rek?
 - `Q108` — Kost Umik Susi masuk wilayah Surabaya bagian mana?
 - `Q109` — Ini daerah sekitar Rungkut atau Gunung Anyar sby ya?
 - `Q110` — Kecamatan dan kelurahan lokasi kost ini di mana?
-
-- [ ] Sudah ditinjau
-- Label seharusnya:
-- Catatan:
-
-## PG_LOCATION_07 (`location_and_contact`, `answerable=yes`)
-<!-- group_hash: 05c31aaa1fe7 -->
-
-- `Q111` — Ke mana saya bisa bertanya langsung ke pemilik atau pengelola?
-- `Q112` — Ada kontak admin atau pengelola yg bisa ditanya lebih lanjut?
-- `Q113` — Kalau butuh info lanjutan hubungi pengelola lewat jalur apa?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:
@@ -105,11 +99,23 @@ Jangan ubah baris `group_hash`.
 - Label seharusnya:
 - Catatan:
 
-## PG_LOCATION_10 (`location_and_contact`, `answerable=yes`)
-<!-- group_hash: 978108eb829a -->
+## PG_LOCATION_11 (`location_and_contact`, `answerable=yes`)
+<!-- group_hash: e702b36d5482 -->
 
-- `Q119` — Apakah Kost Umik Susi terdiri dari dua bangunan rumah?
-- `Q120` — Total bangunan kost ini beneran ada dua rumah depan belakang ya?
+- `Q234` — Kamar nomor 5 itu ada di rumah depan atau rumah belakang?
+- `Q235` — Kmr yg ber-AC posisinya di rumah depan apa belakang kak?
+- `Q236` — Kamar nomer 2 letake ndek omah ngarep opo mburi?
+
+- [ ] Sudah ditinjau
+- Label seharusnya:
+- Catatan:
+
+## PG_LOCATION_12 (`location_and_contact`, `answerable=yes`)
+<!-- group_hash: 8c0e0f8c4488 -->
+
+- `Q237` — Pengelola kost bisa dihubungi jam berapa saja?
+- `Q238` — Kalau chat WA ke pengelola biasanya dibalas jam berapa kak?
+- `Q239` — Jam piro iso takon langsung nang pengelola?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:

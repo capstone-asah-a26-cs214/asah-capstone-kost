@@ -9,21 +9,21 @@
     "clean": null
   },
   "totals": {
-    "rows": 230,
-    "groups": 77,
-    "train_rows": 186,
-    "test_rows": 44,
-    "train_groups": 62,
+    "rows": 242,
+    "groups": 75,
+    "train_rows": 197,
+    "test_rows": 45,
+    "train_groups": 60,
     "test_groups": 15
   },
   "by_source_type": {
-    "team_authored": 210,
+    "team_authored": 222,
     "interview_informed": 20,
     "real_anonymized": 0
   },
   "review": {
     "reviewed_rows": 0,
-    "pending_rows": 230,
+    "pending_rows": 242,
     "fully_reviewed": false,
     "reviewers": {},
     "note": "Hasil pembagian sementara (belum final): hanya bukti bahwa pipeline berjalan sebelum seluruh baris berstatus reviewed. Jalankan ulang split sesudah review-apply pada task 8; hanya hasil sesudah 100% reviewed yang boleh dipakai spec 10."
@@ -46,34 +46,34 @@
       "test_groups": 2
     },
     "availability": {
-      "total_rows": 30,
+      "total_rows": 33,
       "total_groups": 10,
-      "train_rows": 23,
+      "train_rows": 26,
       "train_groups": 8,
       "test_rows": 7,
       "test_groups": 2
     },
     "location_and_contact": {
-      "total_rows": 30,
+      "total_rows": 36,
       "total_groups": 10,
-      "train_rows": 25,
+      "train_rows": 30,
       "train_groups": 8,
-      "test_rows": 5,
+      "test_rows": 6,
       "test_groups": 2
     },
     "ambiguous_or_general": {
-      "total_rows": 30,
+      "total_rows": 33,
       "total_groups": 10,
-      "train_rows": 24,
+      "train_rows": 27,
       "train_groups": 8,
       "test_rows": 6,
       "test_groups": 2
     },
     "house_rules": {
       "total_rows": 44,
-      "total_groups": 15,
+      "total_groups": 13,
       "train_rows": 37,
-      "train_groups": 12,
+      "train_groups": 10,
       "test_rows": 7,
       "test_groups": 3
     },

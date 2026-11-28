@@ -164,3 +164,29 @@ berstatus `interview_informed` tanpa angka wawancara, pemindahan `Q175` ke
 | --- | --- | --- | --- | --- |
 | R1-1 | `.\.venv\Scripts\python.exe -m pipelines.chatbot_dataset validate && review-export && split` di `ml/` (log 422) | Keluar kode `0`; 230 baris, 77 grup, rasio ≤ 1,5:1, 0 kebocoran, tetap `preliminary_unreviewed` | Lulus: `230 baris, 77 grup parafrasa, 7 kategori (reviewed=0, pending=230)`, rasio `1,47 : 1` (`house_rules` 44 vs min 30), `train=186 baris (62 grup)`, `test=44 baris (15 grup)`, `overlapping_groups=0`, `overlapping_normalized_texts=0`, `ready_for_spec_10=False`. | Lulus |
 | R1-2 | `.\.venv\Scripts\pytest.exe -v` di `ml/` (log 423) | Lulus | 152 passed (termasuk 2 test baru `interview_informed` dan `test_boundaries.py`). | Lulus |
+
+## Task 8a & Revisi Audit 77 Grup (28 November 2026)
+
+Atas persetujuan pemilik repo (Jawaban 5a & Q11 di `docs/keputusan.md`), pipeline
+diperbarui pada Task 8a (kotak centang netral `- [ ] Sudah ditinjau`, pelestarian
+`reviewed_by` multi-peninjau, dan field `review.reviewers` di `split-summary.json`;
+log 431 `pytest` 153 passed, log 432 `npm test` 1104 passed).
+
+Selanjutnya seluruh 77 grup (230 baris) direvisi berdasarkan audit 28 November
+2026 (58 grup tidak berubah; 19 grup diperbaiki untuk menutup potensi kebocoran
+parafrasa antar-grup dan ketidakcocokan kalimat; 4 grup baru ditambahkan agar
+setiap kategori tetap memiliki ≥10 grup):
+
+| Jenis revisi | Rincian perubahan |
+| --- | --- |
+| 6 penggabungan grup | `PG_AVAILABILITY_07` → `PG_AVAILABILITY_01` (7 baris); `PG_LOCATION_07` → `PG_LOCATION_03` (6 baris); `PG_LOCATION_10` → `PG_LOCATION_05` (4 baris); `PG_AMBIGUOUS_10` (`Q150` → `PG_AMBIGUOUS_01`, `Q149` → `PG_AMBIGUOUS_04`); `PG_RULES_11` → `PG_RULES_02` (7 baris campuran); `PG_RULES_13` → `PG_RULES_12` (7 baris campuran). |
+| 2 pemindahan baris | `Q093` (`PG_LOCATION_01` → `PG_LOCATION_06`, wilayah); `Q107` (`PG_LOCATION_05` → `PG_LOCATION_01`, alamat lengkap). |
+| 4 penulisan ulang | `Q059` (`PG_FACILITIES_10`), `Q215` (`PG_FACILITIES_11`), `Q136` (`PG_AMBIGUOUS_05`), `Q174` (`PG_RULES_08`). |
+| 4 grup baru (`Q231`–`Q242`, `team_authored`) | `PG_AVAILABILITY_11` (status kamar tertentu), `PG_LOCATION_11` (letak rumah kamar tertentu), `PG_LOCATION_12` (jam pengelola bisa dihubungi), `PG_AMBIGUOUS_11` (kesan umum kost). |
+
+Hasil setelah revisi (sebelum `review-apply`, seluruh baris tetap `pending`):
+**242 baris, 75 grup** (`price` 33/11, `facilities` 33/11, `availability` 33/10,
+`location_and_contact` 36/10, `ambiguous_or_general` 33/10, `house_rules` 44/13,
+`out_of_scope` 30/10; rasio maks/min `1,47 : 1` ≤ `1,5 : 1`; 222 `team_authored` +
+20 `interview_informed`). Log verifikasi Task 4: `log-433-pytest-t4.txt` dan
+`log-434-unit-t4.txt`.

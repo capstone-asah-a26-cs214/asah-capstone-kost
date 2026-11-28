@@ -6,12 +6,15 @@ diperbaiki, biarkan `[ ]` kosong dan isi `Label seharusnya:` dan/atau `Catatan:`
 Jangan ubah baris `group_hash`.
 
 ## PG_AVAILABILITY_01 (`availability`, `answerable=yes`)
-<!-- group_hash: bfda0f9ce08e -->
+<!-- group_hash: 7daa51582781 -->
 
 - `Q061` — Apakah saat ini ada kamar yang masih tersedia?
 - `Q062` — Kak msh ada kmr kosong gak skrg?
 - `Q063` — Kmar kosongg masih ono ta rek?
 - `Q064` — Permisi mau cek apakah masih ada kamar terseda?
+- `Q081` — Apakah semua kamar di Kost Umik Susi sudah terisi penuh?
+- `Q082` — Kostnya udah penuh semua ya kak?
+- `Q083` — Sekarang lagi full semua atau masih ada yang kosong?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:
@@ -73,17 +76,6 @@ Jangan ubah baris `group_hash`.
 - Label seharusnya:
 - Catatan:
 
-## PG_AVAILABILITY_07 (`availability`, `answerable=yes`)
-<!-- group_hash: 37dfb3482ea3 -->
-
-- `Q081` — Apakah semua kamar di Kost Umik Susi sudah terisi penuh?
-- `Q082` — Kostnya udah penuh semua ya kak?
-- `Q083` — Sekarang lagi full semua atau masih ada yang kosong?
-
-- [ ] Sudah ditinjau
-- Label seharusnya:
-- Catatan:
-
 ## PG_AVAILABILITY_08 (`availability`, `answerable=yes`)
 <!-- group_hash: 5666f967f9fc -->
 
@@ -110,6 +102,17 @@ Jangan ubah baris `group_hash`.
 
 - `Q089` — Untuk masuk awal bulan ini apakah masih ada kamar tersedia?
 - `Q090` — Buat masuk semester baru nanti masih ada kamar kosong kak?
+
+- [ ] Sudah ditinjau
+- Label seharusnya:
+- Catatan:
+
+## PG_AVAILABILITY_11 (`availability`, `answerable=yes`)
+<!-- group_hash: 7ac5cad65bfd -->
+
+- `Q231` — Kamar nomor 3 sekarang masih kosong atau sudah terisi?
+- `Q232` — Kmr no 7 msh tersedia gak kak?
+- `Q233` — Kamar nomer 4 wis ono sing ngisi durung rek?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:

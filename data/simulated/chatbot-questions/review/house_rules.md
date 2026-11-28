@@ -18,12 +18,15 @@ Jangan ubah baris `group_hash`.
 - Catatan:
 
 ## PG_RULES_02 (`house_rules`, `answerable=no`)
-<!-- group_hash: 928e20319271 -->
+<!-- group_hash: fca66b33454c -->
 
 - `Q155` — Apakah harga kamar sudah termasuk biaya listrik dan air?
 - `Q156` — Kamar yang tersedia harganya sudah termasuk listrik dan air belum?
 - `Q157` — Listriknya pakai meteran prabayar sendiri atau ikut tagihan kost?
 - `Q158` — Bayar air sama listriknya udah include sewa bln gak kak?
+- `Q217` [`interview_informed`] — Harga sewa kamar itu sudah termasuk apa saja, apakah listrik ikut atau masih ada biaya tambahan?
+- `Q218` [`interview_informed`] — Tarif bulanan di sini udah include apa aja kak, masih kena biaya listrik atau tambahan lain gak?
+- `Q219` [`interview_informed`] — Sewa per bulan sudah mencakup semuanya atau ada biaya tambahan lagi di luar harga kamar?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:
@@ -85,9 +88,9 @@ Jangan ubah baris `group_hash`.
 - Catatan:
 
 ## PG_RULES_08 (`house_rules`, `answerable=no`)
-<!-- group_hash: 0751a51d97d3 -->
+<!-- group_hash: d457b8314597 -->
 
-- `Q174` — Apakah boleh memasak atau membawa rice cooker dan setrika di kamar?
+- `Q174` — Apakah penghuni boleh memasak sendiri di area kost?
 - `Q176` — Ada dapur bersama buat masak-masak gak kak?
 
 - [ ] Sudah ditinjau
@@ -115,32 +118,13 @@ Jangan ubah baris `group_hash`.
 - Label seharusnya:
 - Catatan:
 
-## PG_RULES_11 (`house_rules`, `answerable=no`)
-<!-- group_hash: 669b2fed7e76 -->
-
-- `Q217` [`interview_informed`] — Harga sewa kamar itu sudah termasuk apa saja, apakah listrik ikut atau masih ada biaya tambahan?
-- `Q218` [`interview_informed`] — Tarif bulanan di sini udah include apa aja kak, masih kena biaya listrik atau tambahan lain gak?
-- `Q219` [`interview_informed`] — Sewa per bulan sudah mencakup semuanya atau ada biaya tambahan lagi di luar harga kamar?
-
-- [ ] Sudah ditinjau
-- Label seharusnya:
-- Catatan:
-
 ## PG_RULES_12 (`house_rules`, `answerable=no`)
-<!-- group_hash: 571bdb880fe5 -->
+<!-- group_hash: ececcfb409ea -->
 
+- `Q175` — Kalau bawa magic com sama kipas sendiri kena biaya tambahan gak?
 - `Q220` [`interview_informed`] — Alat listrik apa saja yang dikenai biaya tambahan kalau dipakai di dalam kamar?
 - `Q221` [`interview_informed`] — Ada batas watt tertentu untuk barang elektronik yang kena biaya tambahan listrik gak kak?
 - `Q222` [`interview_informed`] — Barang elektronik berdaya besar yang kena tambahan biaya listrik ditentukan dari batas watt-nya ya?
-
-- [ ] Sudah ditinjau
-- Label seharusnya:
-- Catatan:
-
-## PG_RULES_13 (`house_rules`, `answerable=no`)
-<!-- group_hash: 60482de18618 -->
-
-- `Q175` — Kalau bawa magic com sama kipas sendiri kena biaya tambahan gak?
 - `Q223` [`interview_informed`] — Apakah membawa setrika dan rice cooker ke kamar dikenakan biaya listrik tambahan?
 - `Q224` [`interview_informed`] — Kalau bawa laptop ke kamar kost apakah ikut kena biaya tambahan listrik juga kak?
 - `Q225` [`interview_informed`] — Antara setrika, rice cooker, sama laptop, mana saja yang kena tambahan biaya listrik?

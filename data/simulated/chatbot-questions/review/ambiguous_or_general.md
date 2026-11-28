@@ -6,12 +6,13 @@ diperbaiki, biarkan `[ ]` kosong dan isi `Label seharusnya:` dan/atau `Catatan:`
 Jangan ubah baris `group_hash`.
 
 ## PG_AMBIGUOUS_01 (`ambiguous_or_general`, `answerable=clarify`)
-<!-- group_hash: f24f789cd952 -->
+<!-- group_hash: aa54100fdfb0 -->
 
 - `Q121` — Info kost dong kak
 - `Q122` — Boleh minta informasi umum tentang Kost Umik Susi?
 - `Q123` — Minta detail soal kost ini ya min
 - `Q124` — Tolong jelasin tentang kostnya dong rek
+- `Q150` — Min info lengkapnya dong
 
 - [ ] Sudah ditinjau
 - Label seharusnya:
@@ -41,21 +42,22 @@ Jangan ubah baris `group_hash`.
 - Catatan:
 
 ## PG_AMBIGUOUS_04 (`ambiguous_or_general`, `answerable=clarify`)
-<!-- group_hash: c84be3141dee -->
+<!-- group_hash: 9cc3f7128b5e -->
 
 - `Q132` — Halo kak, permisi mau tanya
 - `Q133` — Permisi admin saya mau tanya-tanya dulu boleh?
 - `Q134` — Halo min mau nanya sek tentang kost ini
+- `Q149` — Mau tanya soal kostnya kak
 
 - [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_AMBIGUOUS_05 (`ambiguous_or_general`, `answerable=clarify`)
-<!-- group_hash: 759ee21b19c2 -->
+<!-- group_hash: 475654aab42a -->
 
 - `Q135` — Bisa bantu jelaskan pilihan kamar yang ada di sini?
-- `Q136` — Di sini ada tipe kamar apa saja ya?
+- `Q136` — Kamar di sini ada pilihan apa aja ya kak?
 - `Q137` — Pilihan kmr di kost ini gimana aja kak?
 
 - [ ] Sudah ditinjau
@@ -105,11 +107,12 @@ Jangan ubah baris `group_hash`.
 - Label seharusnya:
 - Catatan:
 
-## PG_AMBIGUOUS_10 (`ambiguous_or_general`, `answerable=clarify`)
-<!-- group_hash: 8e2af1813fd7 -->
+## PG_AMBIGUOUS_11 (`ambiguous_or_general`, `answerable=clarify`)
+<!-- group_hash: 0201df31d0b3 -->
 
-- `Q149` — Mau tanya soal kostnya kak
-- `Q150` — Min info lengkapnya dong
+- `Q240` — Ngekos di sini enak nggak sih kak?
+- `Q241` — Worth it gak ngekos di Kost Umik Susi?
+- `Q242` — Penak ta kos ndek kene rek?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:
