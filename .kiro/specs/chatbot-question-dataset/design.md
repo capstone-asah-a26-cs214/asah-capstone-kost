@@ -1,6 +1,6 @@
 # Design — chatbot-question-dataset
 
-> **Status:** disetujui pemilik repo, 25 November 2026. Rincian turunan **Q1** sampai **Q10** diterima, dengan tambahan pada Q1 (contoh pertanyaan campuran di kamus data) serta Q3 dan Q4 (baris `Label seharusnya:` dan `Catatan:`, serta pelaporan konflik dan perlu diperbaiki di `review-apply`). Diperbarui 27 November 2026 atas persetujuan pemilik repo (task 8 masih ditunda): menambah nilai `source_type = interview_informed` di folder `simulated`, memperbarui `by_source_type` dan penanda tinjauan `[interview_informed]`, serta menambah contoh Q1 untuk grup *"harga itu sudah termasuk apa saja"* (`house_rules` vs `price`). Requirements disetujui pada 25 November 2026 dengan Jawaban 1 sampai 6 di bagian akhir `requirements.md`; Pertanyaan 7 sampai 11 tetap terbuka dengan bawaan **[asumsi]**. Tasks ditulis sesudahnya.
+> **Status:** disetujui pemilik repo, 25 November 2026. Rincian turunan **Q1** sampai **Q10** diterima, dengan tambahan pada Q1 (contoh pertanyaan campuran di kamus data) serta Q3 dan Q4 (baris `Label seharusnya:` dan `Catatan:`, serta pelaporan konflik dan perlu diperbaiki di `review-apply`). Diperbarui 27 November 2026 atas persetujuan pemilik repo (task 8 masih ditunda): menambah nilai `source_type = interview_informed` di folder `simulated`, memperbarui `by_source_type` dan penanda tinjauan `[interview_informed]`, serta menambah contoh Q1 untuk grup *"harga itu sudah termasuk apa saja"* (`house_rules` vs `price`). Diperbarui lagi 28 November 2026 (Jawaban 5a & rincian turunan **Q11**): kotak centang tinjauan netral (`- [ ] Sudah ditinjau`), pelestarian `reviewed_by` lama pada baris `reviewed` yang hash-nya tidak berubah (dukungan multi-peninjau), serta field `review.reviewers` dan catatan netral di `split-summary.json`. Requirements disetujui pada 25 November 2026 dengan Jawaban 1 sampai 6 (dilengkapi Jawaban 5a pada 28 November 2026); Pertanyaan 7 sampai 11 tetap terbuka dengan bawaan **[asumsi]**. Tasks ditulis sesudahnya.
 >
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti design spec lain. Isinya berbahasa Indonesia. Peringatan format Kiro di editor diabaikan; susunan spec repo ini tetap (`docs/keputusan.md`, 24 November 2026).
 >
@@ -176,9 +176,9 @@ Dua baris dianggap duplikat bila `normalize_text(row.text)` sama (R2.6).
    - `len(train) + len(test) == len(rows)` (tidak ada baris hilang/ganda, R4.3);
    - setiap `intent` di `INTENTS` muncul di `train` dan `test`, dengan ≥2 grup dan ≥5 contoh di `test` (R4.4).
 
-### 5. Cara pemilik repo meninjau label (`review.py`) **[turunan Q4]**
+### 5. Cara peninjauan label (`review.py`) **[turunan Q4, Q11]**
 
-Dirancang agar pemilik repo dapat meninjau ~210 baris secara nyaman per kategori tanpa mengedit CSV mentah secara manual, sekaligus mencegah asisten mengisi `reviewed` sendiri (Jawaban 5):
+Dirancang agar peninjauan ~242 baris nyaman dilakukan per kategori tanpa mengedit CSV mentah secara manual, mendukung lebih dari satu peninjau (`Gemini-Antigravity` + pemilik repo sesuai Jawaban 5a), dan menjaga keutuhan isi grup dengan `group_hash`:
 
 1. **Ekspor berkas tinjauan (`review-export`)**:
    Perintah `python -m pipelines.chatbot_dataset review-export` menghasilkan 7 berkas di `data/simulated/chatbot-questions/review/<intent>.md`. Contoh isi satu blok grup:
@@ -198,26 +198,26 @@ Dirancang agar pemilik repo dapat meninjau ~210 baris secara nyaman per kategori
    - `Q002` — Sewa bulanan di sini berapaan ya?
    - `Q003` — Berapa tarif kamar sebulan?
 
-   - [ ] Sudah ditinjau pemilik repo
+   - [ ] Sudah ditinjau
    - Label seharusnya:
    - Catatan:
    ```
 
-   - `group_hash` adalah 12 karakter pertama SHA-256 atas gabungan kanonis `(id, text, intent, answerable, source_type)` semua baris pada grup tersebut. Baris dengan `source_type = interview_informed` ditandai `` [`interview_informed`] `` di samping ID baris pada berkas tinjauan agar pemilik repo mudah membedakannya saat meninjau.
+   - `group_hash` adalah 12 karakter pertama SHA-256 atas gabungan kanonis `(id, text, intent, answerable, source_type)` semua baris pada grup tersebut. Baris dengan `source_type = interview_informed` ditandai `` [`interview_informed`] `` di samping ID baris pada berkas tinjauan agar peninjau mudah membedakannya.
    - Bila berkas tinjauan sudah ada, `review-export` mempertahankan centang `[x]`, `Label seharusnya:`, dan `Catatan:` hanya untuk grup yang `group_hash`-nya tidak berubah; grup yang isinya diubah selalu kembali ke `[ ]` dengan kedua baris koreksi kosong (belum ditinjau).
-2. **Peninjauan oleh pemilik repo**:
-   - Pemilik repo membuka berkas per kategori (masing-masing ~10 grup = ~30 pertanyaan), mengganti `- [ ]` menjadi `- [x]` pada grup yang disetujui, atau mengisi `- Label seharusnya:` dan/atau `- Catatan:` pada grup yang perlu diperbaiki.
-   - Bila ada grup yang dilaporkan perlu diperbaiki atau konflik, asisten mengubah `questions.csv` sesuai arahan pemilik repo (status tetap `pending`), lalu menjalankan `review-export` ulang sehingga grup yang direvisi kembali `[ ]` untuk diperiksa ulang pemilik repo.
+2. **Peninjauan oleh peninjau**:
+   - Peninjau membuka berkas per kategori, mengganti `- [ ] Sudah ditinjau` menjadi `- [x] Sudah ditinjau` pada grup yang disetujui, atau mengisi `- Label seharusnya:` dan/atau `- Catatan:` pada grup yang perlu diperbaiki.
+   - Bila ada grup yang dilaporkan perlu diperbaiki atau konflik, `questions.csv` diperbarui (status tetap `pending`), lalu `review-export` dijalankan ulang sehingga grup yang direvisi kembali `[ ]` untuk diperiksa ulang.
 3. **Penerapan hasil tinjauan (`review-apply`)**:
-   - Perintah `python -m pipelines.chatbot_dataset review-apply --reviewer "<inisial>"` (hanya dijalankan sesudah pemilik repo meninjau berkas tinjauan) memeriksa setiap blok grup dengan aturan berikut (tambahan persetujuan pemilik repo, 25 November 2026):
+   - Perintah `python -m pipelines.chatbot_dataset review-apply --reviewer "<peninjau>"` memeriksa setiap blok grup dengan aturan berikut (tambahan persetujuan pemilik repo, 25 dan 28 November 2026):
      - **Konflik:** grup yang dicentang `[x]` **sekaligus** memiliki `Label seharusnya:` terisi dianggap konflik; `review-apply` melaporkannya dengan ID grup, tidak menandai grup itu `reviewed`, dan keluar dengan kode `1` tanpa mengubah `questions.csv`.
      - **Perlu diperbaiki:** grup yang memiliki `Label seharusnya:` terisi (pada `[ ]`) atau `Catatan:` terisi (baik pada `[ ]` maupun `[x]`) **tidak** ditandai `reviewed`, tetap `pending` dengan `reviewed_by = ""`, dan dilaporkan dalam daftar grup yang perlu diperbaiki.
      - **Hash tidak cocok:** grup yang dicentang `[x]` dengan `group_hash` tidak cocok terhadap `compute_group_hash` di `questions.csv` ditolak dengan kode `1` tanpa mengubah `questions.csv`.
-     - **Disetujui (`reviewed`):** hanya grup yang bertanda `[x]`, `Label seharusnya:` kosong, `Catatan:` kosong, dan `group_hash` cocok yang diubah menjadi `review_status = reviewed` dan `reviewed_by = <inisial>` pada seluruh baris grup itu di `questions.csv`.
+     - **Disetujui (`reviewed`) & dukungan multi-peninjau (Q11):** hanya grup yang bertanda `[x]`, `Label seharusnya:` kosong, `Catatan:` kosong, dan `group_hash` cocok yang berstatus `review_status = reviewed`. Bila suatu baris pada grup tersebut **sudah** berstatus `reviewed` dengan `reviewed_by` terisi (dan `group_hash` tetap cocok), `reviewed_by` lamanya **dipertahankan** agar run `review-apply` berikutnya oleh peninjau berbeda (misalnya pemilik repo sesudah `Gemini-Antigravity`) tidak menimpa peninjau sebelumnya. Baris `pending` yang baru disetujui diisi `reviewed_by = <peninjau>`.
      - **Belum ditinjau:** grup bertanda `[ ]` tanpa isian koreksi tetap `review_status = pending` dan `reviewed_by = ""`.
      - Bila tidak ada konflik atau ketidakcocokan hash, `review-apply` menulis ulang `questions.csv` secara deterministik (LF) dan mencetak ringkasan jumlah grup/baris `reviewed`, `pending`, dan `perlu diperbaiki`.
-4. **Aturan keras bagi asisten (R5.2, Jawaban 5)**:
-   - Selama implementasi spec 8, asisten tidak boleh menyentuh kotak centang `[x]` di `review/*.md`, tidak boleh mengisi `review_status = reviewed` di `questions.csv`, dan tidak boleh menjalankan `review-apply` sebelum pemilik repo sendiri menyunting berkas tinjauan dan meminta penerapannya.
+4. **Aturan kejujuran peninjau (R5.2, Jawaban 5, Jawaban 5a)**:
+   - Asisten tidak boleh memakai nama/inisial pemilik repo pada `reviewed_by`, dan hanya boleh menerapkan `reviewed_by = "Gemini-Antigravity"` atas persetujuan eksplisit pemilik repo (Jawaban 5a). Delapan grup berisi kalimat baru/ubah tetap dibiarkan `[ ]` dan `pending` sampai pemilik repo meninjaunya sendiri dan memberi perintah `review-apply --reviewer "<inisial>"`.
 
 ### 6. Pemeriksaan privasi dan larangan data (`privacy.py`) **[turunan Q8]**
 
@@ -295,7 +295,9 @@ class QuestionRow:
   "review": {
     "reviewed_rows": 0,
     "pending_rows": 210,
-    "fully_reviewed": false
+    "fully_reviewed": false,
+    "reviewers": {},
+    "note": "..."
   },
   "by_intent": {
     "price": {
@@ -413,6 +415,7 @@ Persetujuan design (25 November 2026): rincian **Q1** sampai **Q10** diterima se
 | Q8 | Pola pemindaian privasi (`privacy.py`): nomor HP/WA, deretan ≥9 digit, email, tautan chat/sosmed pribadi, Rp600 ribu, platform terlarang (dibangun lewat penggabungan string), dan larangan `@`/≥6 digit pada `reviewed_by`; kata umum tanpa angka pada `out_of_scope` tetap diizinkan (diterima pemilik repo, 25 November 2026). | R2.7, R6.1, R6.4 |
 | Q9 | `train.csv` dan `test.csv` mempertahankan seluruh 8 kolom yang sama dengan `questions.csv` agar spec 10 bisa memeriksa `paraphrase_group`, `source_type`, dan `review_status` langsung (diterima pemilik repo, 25 November 2026). | R2.1, R4.1 |
 | Q10 | `test_chatbot_dataset.py` memverifikasi bahwa `train.csv`, `test.csv`, dan `split-summary.json` yang tersimpan di repo identik byte-per-byte dengan hasil pemisahan ulang `questions.csv` memakai `seed = 42` (diterima pemilik repo, 25 November 2026). | R4.5, R7.2 |
+| Q11 | Peninjauan jujur multi-peninjau (Jawaban 5a): kotak centang tinjauan memakai teks netral `- [ ] Sudah ditinjau`; `review-apply` mempertahankan nilai `reviewed_by` lama pada baris yang sudah `reviewed` dan hash-nya cocok agar run berikutnya oleh peninjau berbeda tidak menimpanya; `split-summary.json` memuat `review.reviewers` (jumlah baris per `reviewed_by`) dan `review.note` netral (diterima pemilik repo, 28 November 2026). | R5.1, R5.2, R5.5, R7.1 |
 
 ### Perubahan pada dokumen dan spec lain
 
