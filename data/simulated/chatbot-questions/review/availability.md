@@ -13,7 +13,7 @@ Jangan ubah baris `group_hash`.
 - `Q063` — Kmar kosongg masih ono ta rek?
 - `Q064` — Permisi mau cek apakah masih ada kamar terseda?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -25,7 +25,7 @@ Jangan ubah baris `group_hash`.
 - `Q067` — Jumlah kamar kosong sekarang ada berapa unit?
 - `Q068` — Tinggal piro kamar sing kosong saiki?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -36,7 +36,7 @@ Jangan ubah baris `group_hash`.
 - `Q070` — Kmr ac msh ada yg kosong gak kak?
 - `Q071` — Kamar ber-AC yang tersedia saat ini sisa berapa?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -47,7 +47,7 @@ Jangan ubah baris `group_hash`.
 - `Q073` — Kmr tanpa ac yg kosong msh ada gak ya?
 - `Q074` — Untuk kamar non-AC apakah masih ada slot kosong?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -58,7 +58,7 @@ Jangan ubah baris `group_hash`.
 - `Q076` — Kmr di rumah depan msh ada yg tersedia gak kak?
 - `Q077` — Rumah depan masih ono kamar kosong ta?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -69,7 +69,7 @@ Jangan ubah baris `group_hash`.
 - `Q079` — Kmr rumah belakang msh ada yg kosong gak ya?
 - `Q080` — Rumah belakang sisa berapa kamar tersedia?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -80,7 +80,7 @@ Jangan ubah baris `group_hash`.
 - `Q082` — Kostnya udah penuh semua ya kak?
 - `Q083` — Sekarang lagi full semua atau masih ada yang kosong?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -91,7 +91,7 @@ Jangan ubah baris `group_hash`.
 - `Q085` — Kmr mana aja yg statusnya msh ready skrg kak?
 - `Q086` — Daftar kode kamar yang kosong hari ini mana saja?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -101,7 +101,7 @@ Jangan ubah baris `group_hash`.
 - `Q087` — Kapan terakhir kali status ketersediaan kamar diperbarui?
 - `Q088` — Data kmr kosong di katalog ini update terakhir kapan ya?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -111,6 +111,6 @@ Jangan ubah baris `group_hash`.
 - `Q089` — Untuk masuk awal bulan ini apakah masih ada kamar tersedia?
 - `Q090` — Buat masuk semester baru nanti masih ada kamar kosong kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:

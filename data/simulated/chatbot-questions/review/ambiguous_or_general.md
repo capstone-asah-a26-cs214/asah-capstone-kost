@@ -13,7 +13,7 @@ Jangan ubah baris `group_hash`.
 - `Q123` — Minta detail soal kost ini ya min
 - `Q124` — Tolong jelasin tentang kostnya dong rek
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -25,7 +25,7 @@ Jangan ubah baris `group_hash`.
 - `Q127` — Kamar di Kost Umik Susi seperti apa ya?
 - `Q128` — Boleh tanya soal kamar-kamarnya di sini?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -36,7 +36,7 @@ Jangan ubah baris `group_hash`.
 - `Q130` — Menurut kakak kamar yg paling bagus yg mana ya?
 - `Q131` — Kamar sing paling nyaman yang mana kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -47,7 +47,7 @@ Jangan ubah baris `group_hash`.
 - `Q133` — Permisi admin saya mau tanya-tanya dulu boleh?
 - `Q134` — Halo min mau nanya sek tentang kost ini
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -58,7 +58,7 @@ Jangan ubah baris `group_hash`.
 - `Q136` — Di sini ada tipe kamar apa saja ya?
 - `Q137` — Pilihan kmr di kost ini gimana aja kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -69,7 +69,7 @@ Jangan ubah baris `group_hash`.
 - `Q139` — Kalau buat pekerja sekitar kampus enaknya ambil yang mana ya?
 - `Q140` — Kmr mana yg paling pas buat anak kuliahan kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -80,7 +80,7 @@ Jangan ubah baris `group_hash`.
 - `Q142` — Perbedaan antar kamar di katalog ini gimana kak?
 - `Q143` — Kamar satu sama lain bedanya di apanya sih?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -91,7 +91,7 @@ Jangan ubah baris `group_hash`.
 - `Q145` — Yang kamar sebelah situ keterangannya gimana ya?
 - `Q146` — Info lengkap buat kamar yg tadi dong
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -101,7 +101,7 @@ Jangan ubah baris `group_hash`.
 - `Q147` — Saya lagi cari kost sekitar sini boleh info?
 - `Q148` — Lagi nyari kost buat kuliah bisa dibantu info gak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -111,6 +111,6 @@ Jangan ubah baris `group_hash`.
 - `Q149` — Mau tanya soal kostnya kak
 - `Q150` — Min info lengkapnya dong
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:

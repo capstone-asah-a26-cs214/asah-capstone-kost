@@ -13,7 +13,7 @@ Jangan ubah baris `group_hash`.
 - `Q153` — Kalau pulang malam kuliah atau kerja masih bisa masuk gerbang?
 - `Q154` — Ono jam malam ta ndek kost ini rek?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -25,7 +25,7 @@ Jangan ubah baris `group_hash`.
 - `Q157` — Listriknya pakai meteran prabayar sendiri atau ikut tagihan kost?
 - `Q158` — Bayar air sama listriknya udah include sewa bln gak kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -36,7 +36,7 @@ Jangan ubah baris `group_hash`.
 - `Q160` — Aturan bawa tamu atau temen nginep di kost ini gimana kak?
 - `Q161` — Tamu lawan jenis boleh masuk area kamar tidak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -47,7 +47,7 @@ Jangan ubah baris `group_hash`.
 - `Q163` — Parkiranya cukup buat motor matic sama mobil gak kak?
 - `Q164` — Di sini parkir sepeda motornya gratis atau kena biaya tambahan?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -58,7 +58,7 @@ Jangan ubah baris `group_hash`.
 - `Q166` — Ini kost cowok apa cewek ya kak?
 - `Q167` — Apakah mahasiswa putra boleh ngekos di sini?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -69,7 +69,7 @@ Jangan ubah baris `group_hash`.
 - `Q169` — Pas awal masuk perlu bayar uang jaminan gak kak?
 - `Q170` — Ketentuan pengembalian deposit kalau pindah kost gimana?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -80,7 +80,7 @@ Jangan ubah baris `group_hash`.
 - `Q172` — Boleh bawa kucing ke dalam kamar gak kak?
 - `Q173` — Aturan soal hewan peliharaan di kost ini piye ya?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -90,7 +90,7 @@ Jangan ubah baris `group_hash`.
 - `Q174` — Apakah boleh memasak atau membawa rice cooker dan setrika di kamar?
 - `Q176` — Ada dapur bersama buat masak-masak gak kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -100,7 +100,7 @@ Jangan ubah baris `group_hash`.
 - `Q177` — Apakah area kost dilengkapi CCTV dan keamanan malam?
 - `Q178` — Keamanan lingkungan kost sama gerbangnya aman gak ya kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -111,7 +111,7 @@ Jangan ubah baris `group_hash`.
 - `Q180` — Iso sekamar berdua sama temen sekampus gak kak?
 - `Q226` [`interview_informed`] — Apakah di Kost Umik Susi satu kamar diperbolehkan untuk dua orang?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -122,7 +122,7 @@ Jangan ubah baris `group_hash`.
 - `Q218` [`interview_informed`] — Tarif bulanan di sini udah include apa aja kak, masih kena biaya listrik atau tambahan lain gak?
 - `Q219` [`interview_informed`] — Sewa per bulan sudah mencakup semuanya atau ada biaya tambahan lagi di luar harga kamar?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -133,7 +133,7 @@ Jangan ubah baris `group_hash`.
 - `Q221` [`interview_informed`] — Ada batas watt tertentu untuk barang elektronik yang kena biaya tambahan listrik gak kak?
 - `Q222` [`interview_informed`] — Barang elektronik berdaya besar yang kena tambahan biaya listrik ditentukan dari batas watt-nya ya?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -145,7 +145,7 @@ Jangan ubah baris `group_hash`.
 - `Q224` [`interview_informed`] — Kalau bawa laptop ke kamar kost apakah ikut kena biaya tambahan listrik juga kak?
 - `Q225` [`interview_informed`] — Antara setrika, rice cooker, sama laptop, mana saja yang kena tambahan biaya listrik?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -155,7 +155,7 @@ Jangan ubah baris `group_hash`.
 - `Q227` [`interview_informed`] — Kalau satu kamar dipakai berdua apakah disediakan dua kasur atau satu kasur dipakai bersama?
 - `Q228` [`interview_informed`] — Misal sekamar berdua nanti bisa dapat tambahan kasur atau tetap satu tempat tidur kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -165,6 +165,6 @@ Jangan ubah baris `group_hash`.
 - `Q229` [`interview_informed`] — Jika satu kamar diisi dua orang apakah ada biaya tambahan untuk penghuni kedua?
 - `Q230` [`interview_informed`] — Kalau sekamar berdua tarif sewanya nambah buat orang kedua atau tetap sama kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:

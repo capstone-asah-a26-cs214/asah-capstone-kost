@@ -473,7 +473,7 @@ def test_review_export_and_apply_happy_path_and_needs_revision(tmp_path: Path) -
     price_md = review_dir / "price.md"
     content = price_md.read_text(encoding="utf-8")
     assert "\r" not in content
-    assert "- [ ] Sudah ditinjau pemilik repo" in content
+    assert "- [ ] Sudah ditinjau" in content
     assert "- Label seharusnya:" in content
     assert "- Catatan:" in content
 
@@ -483,13 +483,13 @@ def test_review_export_and_apply_happy_path_and_needs_revision(tmp_path: Path) -
     updated_blocks = [blocks[0]]
     for block in blocks[1:]:
         if block.startswith("PG_PRICE_01 "):
-            block = block.replace("- [ ] Sudah ditinjau pemilik repo", "- [x] Sudah ditinjau pemilik repo", 1)
+            block = block.replace("- [ ] Sudah ditinjau", "- [x] Sudah ditinjau", 1)
         elif block.startswith("PG_PRICE_02 "):
             block = block.replace("- Label seharusnya:", "- Label seharusnya: facilities", 1)
         elif block.startswith("PG_PRICE_03 "):
             block = block.replace("- Catatan:", "- Catatan: Perbaiki typo", 1)
         elif block.startswith("PG_PRICE_04 "):
-            block = block.replace("- [ ] Sudah ditinjau pemilik repo", "- [x] Sudah ditinjau pemilik repo", 1)
+            block = block.replace("- [ ] Sudah ditinjau", "- [x] Sudah ditinjau", 1)
             block = block.replace("- Catatan:", "- Catatan: Cek ulang kalimat", 1)
         updated_blocks.append(block)
     price_md.write_bytes("## ".join(updated_blocks).encode("utf-8"))
@@ -528,8 +528,8 @@ def test_review_apply_rejects_conflict_and_hash_mismatch_without_modifying_csv(
     # (a) Conflict: checked [x] AND filled Label seharusnya -> exit 1, CSV untouched.
     conflict_text = price_md.read_text(encoding="utf-8")
     conflict_text = conflict_text.replace(
-        "- [ ] Sudah ditinjau pemilik repo\n- Label seharusnya:",
-        "- [x] Sudah ditinjau pemilik repo\n- Label seharusnya: facilities",
+        "- [ ] Sudah ditinjau\n- Label seharusnya:",
+        "- [x] Sudah ditinjau\n- Label seharusnya: facilities",
         1,
     )
     price_md.write_bytes(conflict_text.encode("utf-8"))
@@ -547,8 +547,8 @@ def test_review_apply_rejects_conflict_and_hash_mismatch_without_modifying_csv(
     export_review_files(rows, review_dir=review_dir_b)
     price_md_b = review_dir_b / "price.md"
     checked_text = price_md_b.read_text(encoding="utf-8").replace(
-        "- [ ] Sudah ditinjau pemilik repo",
-        "- [x] Sudah ditinjau pemilik repo",
+        "- [ ] Sudah ditinjau",
+        "- [x] Sudah ditinjau",
         1,
     )
     price_md_b.write_bytes(checked_text.encode("utf-8"))
@@ -568,8 +568,8 @@ def test_review_apply_rejects_conflict_and_hash_mismatch_without_modifying_csv(
 
     # (c) Re-export resets changed group to [ ] while keeping unchanged [x] groups.
     checked_two = price_md_b.read_text(encoding="utf-8").replace(
-        "- [ ] Sudah ditinjau pemilik repo",
-        "- [x] Sudah ditinjau pemilik repo",
+        "- [ ] Sudah ditinjau",
+        "- [x] Sudah ditinjau",
         1,
     )
     price_md_b.write_bytes(checked_two.encode("utf-8"))
@@ -711,6 +711,8 @@ def test_split_merges_simulated_and_clean_and_sets_finality_flags_and_protects_o
     assert summary["ready_for_spec_10"] is True
     assert summary["review"]["fully_reviewed"] is True
     assert summary["review"]["pending_rows"] == 0
+    assert summary["review"]["reviewers"] == {"Adis": 212}
+    assert "pemilik repo" not in summary["review"]["note"]
 
     # Snapshot existing valid output bytes.
     before_bytes = {
@@ -861,3 +863,50 @@ def test_repo_interview_informed_rows_present_and_free_of_interview_numbers() ->
         lowered = row.text.casefold()
         for snippet in forbidden_snippets:
             assert snippet not in lowered, f"Angka wawancara terlarang {snippet!r} pada {row.id}"
+
+
+def test_review_apply_preserves_previous_reviewer_and_split_reports_reviewers_counts(
+    tmp_path: Path,
+) -> None:
+    rows = _make_valid_rows(per_intent=30, groups_per_intent=10)
+    sim_path = _write_csv(tmp_path / "sim" / "questions.csv", [r.to_csv_values() for r in rows])
+    review_dir = tmp_path / "review"
+    out_dir = tmp_path / "out"
+
+    export_review_files(rows, review_dir=review_dir)
+    price_md = review_dir / "price.md"
+    raw = price_md.read_text(encoding="utf-8")
+    assert "- [ ] Sudah ditinjau" in raw
+    assert "Sudah ditinjau pemilik repo" not in raw
+
+    # First reviewer checks PG_PRICE_01 only.
+    first_checked = raw.replace("- [ ] Sudah ditinjau", "- [x] Sudah ditinjau", 1)
+    price_md.write_bytes(first_checked.encode("utf-8"))
+    res1 = apply_review_files(sim_path=sim_path, review_dir=review_dir, reviewer="Gemini-Antigravity")
+    assert res1.ok is True
+    assert res1.reviewed_groups == ["PG_PRICE_01"]
+
+    # Second reviewer checks PG_PRICE_02 while PG_PRICE_01 stays checked.
+    second_checked = first_checked.replace("- [ ] Sudah ditinjau", "- [x] Sudah ditinjau", 1)
+    price_md.write_bytes(second_checked.encode("utf-8"))
+    res2 = apply_review_files(sim_path=sim_path, review_dir=review_dir, reviewer="Adis")
+    assert res2.ok is True
+    assert set(res2.reviewed_groups) == {"PG_PRICE_01", "PG_PRICE_02"}
+
+    reloaded, pre = read_csv_source(sim_path, expected_source_type=SIMULATED_SOURCE_TYPES)
+    assert pre == []
+    for row in reloaded:
+        if row.paraphrase_group == "PG_PRICE_01":
+            assert row.review_status == "reviewed"
+            assert row.reviewed_by == "Gemini-Antigravity"
+        elif row.paraphrase_group == "PG_PRICE_02":
+            assert row.review_status == "reviewed"
+            assert row.reviewed_by == "Adis"
+        else:
+            assert row.review_status == "pending"
+            assert row.reviewed_by == ""
+
+    summary, issues = write_split_outputs(sim_path=sim_path, clean_path=None, out_dir=out_dir)
+    assert issues == [] and summary is not None
+    assert summary["split_status"] == "preliminary_unreviewed"
+    assert summary["review"]["reviewers"] == {"Adis": 3, "Gemini-Antigravity": 3}

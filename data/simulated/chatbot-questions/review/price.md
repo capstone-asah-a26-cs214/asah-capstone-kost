@@ -13,7 +13,7 @@ Jangan ubah baris `group_hash`.
 - `Q003` — Sewa bulanan kamar kost ini piro rek?
 - `Q004` — Biaya kost perbulanya berapaan kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -25,7 +25,7 @@ Jangan ubah baris `group_hash`.
 - `Q007` — Kmr yg ada ac hargaa per bln brp ya kak?
 - `Q008` — Kalau ambil kamar AC bayarnya piro sebulan?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -36,7 +36,7 @@ Jangan ubah baris `group_hash`.
 - `Q010` — Kamar non-AC yang masih tersedia tarifnya berapa kak?
 - `Q011` — Kmr non ac sebulannya kena brp ya?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -47,7 +47,7 @@ Jangan ubah baris `group_hash`.
 - `Q013` — Tarif kost termurah mulai dari berapaan kak?
 - `Q014` — Sing paling murah sewa kamarnya piro ya?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -58,7 +58,7 @@ Jangan ubah baris `group_hash`.
 - `Q016` — Kamar termahal di sini tarif bulanannya berapa?
 - `Q017` — Hrg kmr paling tinggi di sini brp kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -69,7 +69,7 @@ Jangan ubah baris `group_hash`.
 - `Q019` — Range hrg sewa kmr di sini kisaran brp ya?
 - `Q020` — Rentang tarif bulanan semua tipe kamar berapaan?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -80,7 +80,7 @@ Jangan ubah baris `group_hash`.
 - `Q022` — Beda hrg kmr depan sama belakang brp kak?
 - `Q023` — Selisih tarif sewa rumah depan dan belakang berapaan?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -91,7 +91,7 @@ Jangan ubah baris `group_hash`.
 - `Q025` — Kmr ac sama non ac beda hrgnya jauh gak kak?
 - `Q026` — Perbandingan tarif kamar ber-AC dengan tanpa AC berapa?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -101,7 +101,7 @@ Jangan ubah baris `group_hash`.
 - `Q027` — Apakah ada kamar dengan harga di bawah 1 juta per bulan?
 - `Q028` — Kmr yg hrgnya kisaran 750rb sampai 900rb ada gak ya?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -111,7 +111,7 @@ Jangan ubah baris `group_hash`.
 - `Q029` — Berapa harga sewa bulanan untuk kamar tipe standar?
 - `Q030` — Kmr tipe standar tarifnya brp sebulan kak?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -122,6 +122,6 @@ Jangan ubah baris `group_hash`.
 - `Q212` [`interview_informed`] — Tarif sewa sebulan berapaan kak, terus udah dapat kelengkapan apa aja?
 - `Q213` [`interview_informed`] — Berapa biaya sewa bulanan kamar di sini berikut fasilitas yang didapat?
 
-- [ ] Sudah ditinjau pemilik repo
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:

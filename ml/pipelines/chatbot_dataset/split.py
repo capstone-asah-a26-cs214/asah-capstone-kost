@@ -174,13 +174,19 @@ def build_summary(
     reviewed_rows = sum(1 for r in all_rows if r.review_status == "reviewed")
     pending_rows = len(all_rows) - reviewed_rows
     fully_reviewed = len(all_rows) > 0 and pending_rows == 0
+    reviewer_counts: dict[str, int] = defaultdict(int)
+    for row in all_rows:
+        if row.review_status == "reviewed" and row.reviewed_by:
+            reviewer_counts[row.reviewed_by] += 1
+    reviewers = {name: reviewer_counts[name] for name in sorted(reviewer_counts)}
     split_status = "final_reviewed" if fully_reviewed else "preliminary_unreviewed"
     review_note = (
-        "Semua baris sudah berstatus reviewed oleh pemilik repo; hasil pembagian final dan siap dipakai spec 10."
+        "Semua baris sudah berstatus reviewed (rincian peninjau pada field reviewers); "
+        "hasil pembagian final dan siap dipakai spec 10."
         if fully_reviewed
         else (
             "Hasil pembagian sementara (belum final): hanya bukti bahwa pipeline berjalan sebelum "
-            "tinjauan pemilik repo selesai. Jalankan ulang split sesudah review-apply pada task 8; "
+            "seluruh baris berstatus reviewed. Jalankan ulang split sesudah review-apply pada task 8; "
             "hanya hasil sesudah 100% reviewed yang boleh dipakai spec 10."
         )
     )
@@ -231,6 +237,7 @@ def build_summary(
             "reviewed_rows": reviewed_rows,
             "pending_rows": pending_rows,
             "fully_reviewed": fully_reviewed,
+            "reviewers": reviewers,
             "note": review_note,
         },
         "by_intent": by_intent,

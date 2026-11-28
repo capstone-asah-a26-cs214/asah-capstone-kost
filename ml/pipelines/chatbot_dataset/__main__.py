@@ -59,7 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     export_cmd = subparsers.add_parser(
         "review-export",
-        help="Mengekspor 7 berkas tinjauan Markdown per kategori untuk pemilik repo.",
+        help="Mengekspor 7 berkas tinjauan Markdown per kategori.",
     )
     export_cmd.add_argument(
         "--simulated",
@@ -76,7 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     apply_cmd = subparsers.add_parser(
         "review-apply",
-        help="Menerapkan hasil tinjauan pemilik repo ke questions.csv dengan verifikasi group_hash.",
+        help="Menerapkan hasil tinjauan ke questions.csv dengan verifikasi group_hash.",
     )
     apply_cmd.add_argument(
         "--simulated",
@@ -93,7 +93,7 @@ def build_parser() -> argparse.ArgumentParser:
     apply_cmd.add_argument(
         "--reviewer",
         required=True,
-        help="Nama panggilan atau inisial pemilik repo (tanpa email atau 6+ digit).",
+        help="Identitas peninjau (inisial/nama panggilan atau penanda peninjau AI, tanpa email atau 6+ digit).",
     )
 
     split_cmd = subparsers.add_parser(

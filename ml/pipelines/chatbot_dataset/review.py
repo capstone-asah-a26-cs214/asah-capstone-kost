@@ -31,7 +31,7 @@ DEFAULT_REVIEW_DIR = REPO_ROOT / "data" / "simulated" / "chatbot-questions" / "r
 
 _GROUP_HEADING_RE = re.compile(r"^##\s+(PG_[A-Z0-9_]+)\s+\(")
 _GROUP_HASH_RE = re.compile(r"^<!--\s*group_hash:\s*([0-9a-fA-F]{12})\s*-->$")
-_CHECKBOX_RE = re.compile(r"^-\s+\[([ xX])\]\s+Sudah ditinjau pemilik repo\s*$")
+_CHECKBOX_RE = re.compile(r"^-\s+\[([ xX])\]\s+Sudah ditinjau\s*$")
 _LABEL_CORRECTION_RE = re.compile(r"^-\s+Label seharusnya:\s*(.*)$")
 _NOTE_RE = re.compile(r"^-\s+Catatan:\s*(.*)$")
 
@@ -169,7 +169,7 @@ def _render_review_markdown(
             source_tag = f" [`{row.source_type}`]" if row.source_type != "team_authored" else ""
             lines.append(f"- `{row.id}`{source_tag} — {row.text}")
         lines.append("")
-        lines.append(f"- [{checkbox_mark}] Sudah ditinjau pemilik repo")
+        lines.append(f"- [{checkbox_mark}] Sudah ditinjau")
         lines.append(
             f"- Label seharusnya: {suggested_label}" if suggested_label else "- Label seharusnya:"
         )
@@ -300,6 +300,11 @@ def apply_review_files(
     updated_rows: list[QuestionRow] = []
     for row in rows:
         if row.paraphrase_group in approved_group_set:
+            preserved_reviewer = (
+                row.reviewed_by
+                if row.review_status == "reviewed" and row.reviewed_by
+                else reviewer
+            )
             updated_rows.append(
                 QuestionRow(
                     id=row.id,
@@ -309,7 +314,7 @@ def apply_review_files(
                     answerable=row.answerable,
                     source_type=row.source_type,
                     review_status="reviewed",
-                    reviewed_by=reviewer,
+                    reviewed_by=preserved_reviewer,
                     source_file=row.source_file,
                     line_number=row.line_number,
                     expected_source_type=row.expected_source_type,
