@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 27 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
+Diperbarui 29 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
 bagian yang berubah (`CLAUDE.md` bagian 2). Riwayat per sesi dan lingkungan
 kerja ada di `docs/testing/project-foundation.md`.
 
@@ -11,10 +11,11 @@ versi tim capstone Asah 2026 (A26-CS214). Stack-nya sengaja menyimpang dari
 Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 
 Selesai: spec 1 sampai 6 (`project-foundation` sampai `popular-rooms`;
-`kost-web` uji nyata masih di Cloud Run) dan `docs/panduan-pengelola.md` (hasil
-akhir wajib `project-plan` baris 64, dengan tangkapan layar 360 px di
-`docs/panduan/` dan penjaga `web/tests/manager-guide.test.ts`). Arahan tampilan
-di `docs/tampilan.md`; cara menjalankan di `README.md`.
+`kost-web` uji nyata masih di Cloud Run), spec 8 (`chatbot-question-dataset`),
+dan `docs/panduan-pengelola.md` (hasil akhir wajib `project-plan` baris 64,
+dengan tangkapan layar 360 px di `docs/panduan/` dan penjaga
+`web/tests/manager-guide.test.ts`). Arahan tampilan di `docs/tampilan.md`;
+cara menjalankan di `README.md`.
 
 ## Stack
 
@@ -37,24 +38,24 @@ di `docs/tampilan.md`; cara menjalankan di `README.md`.
 | `public-catalog` | 15 dari 15 task selesai (23–24 Nov 2026). Lulus kecuali R3.5 (sebagian: tanpa JS, batas diterima) dan R3.8, R4.8, R5.7 ([nyata]). Bukti: `docs/testing/public-catalog.md`. | Semua fase: ya, 22–23 Nov 2026; arahan tampilan dan C11–C22: ya |
 | `room-dashboard` | 7 dari 7 task selesai (24 Nov 2026). Semua 31 kriteria lulus; tanpa [nyata]. Bukti: `docs/testing/room-dashboard.md`. | Semua fase: ya, 24 Nov 2026; D1–D5 diterima |
 | `popular-rooms` | 7 dari 7 task selesai (24–25 Nov 2026). Semua 32 kriteria lulus (data emulator saja, R3.3). Indikator "Kamar paling diminati" tidak diklaim. Bukti: `docs/testing/popular-rooms.md`. | Semua fase: ya, 24 Nov 2026; P1–P6 diterima |
-| `chatbot-question-dataset` | 7 dari 9 task selesai (25 Nov 2026); direvisi 27 Nov 2026 (+20 baris `interview_informed` dari wawancara tanpa angka wawancara: 230 baris, 77 grup, rasio 1,47:1). Task 8 (tinjauan pemilik repo) dan task 9 ditunda menunggu pemilik repo; seluruh baris tetap `pending` dan `train.csv`/`test.csv` tetap `preliminary_unreviewed` (`ready_for_spec_10: false`). Bukti: `docs/testing/chatbot-question-dataset.md`. | Requirements, design, tasks: ya, 25 & 27 Nov 2026 (Jawaban 1–6; Q1–Q10; `interview_informed`; aturan finalitas split) |
-| `question-classification` | Draf requirements selesai (25 Nov 2026); **ditahan menunggu keputusan Andi** (cara klasifikasi, paket `scikit-learn`). | Belum |
+| `chatbot-question-dataset` | 9 dari 9 task selesai (29 Nov 2026). 248 baris / 76 grup (222 `team_authored` + 26 `interview_informed`; `real_anonymized = 0`; rasio `1,47:1`), 100% `reviewed` oleh `Abhista` (`final_reviewed`, `ready_for_spec_10: true`; audit AI hanya pra-tinjauan; belum ditinjau Andi). `train` 200/61 grup, `test` 48/15 grup, 0 kebocoran (`seed = 42`). Bukti: `docs/testing/chatbot-question-dataset.md`. | Semua fase & revisi: ya, 25–29 Nov 2026 (Jawaban 1–6; Q1–Q12; sesi tinjauan 14 giliran) |
+| `question-classification` | Draf requirements selesai (25 Nov 2026); **ditahan menunggu keputusan Andi** (cara klasifikasi, paket `scikit-learn`; `ready_for_spec_10: true` di spec 8 hanya berarti dataset siap). | Belum |
 | `model-service-chatbot` | Draf requirements selesai (25 Nov 2026; diperbarui 27 Nov 2026 dengan kandidat fakta `house_rules` `[perlu konfirmasi UMKM]` yang dilarang dipakai sebelum dikonfirmasi); **ditahan menunggu keputusan Andi** (klien Gemini, paket `google-genai`). | Belum |
-| `room-data-analysis` & `clustering-comparison` | Belum dibuat; **ditahan sampai data kamar dari UMKM tersedia**. | Belum |
+| `room-data-analysis` & `clustering-comparison` | Belum dibuat; tidak lagi harus menunggu data UMKM (keputusan 29 Nov 2026), tetapi objek clustering dan sumber datasetnya menunggu keputusan pemilik repo. | Belum |
 | `gcp-deployment` | Requirements, design, dan tasks selesai (Tahap A: `kost-web` tanpa chatbot, `migrate-facilities`, uji HP; Tahap B: `kost-ml`/chatbot, terkunci sampai spec 10–11 selesai). Eksekusi Tahap A belum dimulai: menunggu data UMKM & keputusan pemilik repo. | Semua fase: ya (25–27 Nov 2026); Jawaban 1–10 & G1–G8 diterima |
 
 ## Langkah berikutnya
 
-1. Eksekusi Tahap A `gcp-deployment` (spec 12) belum dimulai: menunggu data UMKM (nomor WhatsApp, alamat, titik peta, email pengelola, data kamar) dan keputusan pemilik repo; Tahap B terkunci sampai spec 10–11 selesai (ditahan menunggu Andi); spec 7 & 9 ditahan menunggu data kamar UMKM; task 8–9 spec 8 menunggu tinjauan pemilik repo (`train.csv`/`test.csv` tetap `preliminary_unreviewed`).
+1. Eksekusi Tahap A `gcp-deployment` (spec 12) belum dimulai: menunggu data UMKM (nomor WhatsApp, alamat, titik peta, email pengelola, data kamar) dan keputusan pemilik repo; Tahap B terkunci sampai spec 10–11 selesai (ditahan menunggu Andi; `ready_for_spec_10` di spec 8 hanya berarti dataset siap); spec 7 & 9 menunggu keputusan pemilik repo atas objek clustering dan sumber dataset (tidak lagi harus menunggu data UMKM per keputusan 29 Nov 2026).
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
-3. Uji terakhir (27 Nov 2026, Node.js 24.16.0): `pytest` 152, `npm test` 1104 (uji penuh terakhir 25 Nov 2026: emulator 640, `test:e2e` 213). Build Cloud Build dengan `next/font` belum diuji (`gcp-deployment`).
+3. Uji terakhir (29 Nov 2026, Node.js 24.16.0): `pytest` 154, `npm test` 1104 (uji penuh terakhir 25 Nov 2026: emulator 640, `test:e2e` 213). Build Cloud Build dengan `next/font` belum diuji (`gcp-deployment`).
 
 ## Keputusan terbuka
 
 Rincian di `docs/keputusan.md` dan ringkasan wawancara di `docs/wawancara/2026-11-24-pengelola.md`.
 
 - **Ditahan menunggu Andi (spec 10 & 11):** cara klasifikasi (model ringan vs Gemini API), pemisahan endpoint, klien Gemini (`google-genai` vs REST), paket `scikit-learn` & `google-genai` (belum dipasang), letak template prompt, pilihan `GEMINI_MODEL` & region Vertex AI.
-- **Ditahan menunggu data kamar UMKM (spec 7 & 9):** data kamar & foto asli UMKM, objek clustering, letak logika cleaning (Bondan); sumber dataset harga (hanya bila `price-prediction` dibuka); **pertanyaan spec 7 untuk UMKM:** apakah ringkasan hunian per kamar per bulan sejak Agustus–Oktober 2026, tanpa nama penghuni dan tanpa nominal pembayaran, boleh dipakai untuk analisis.
+- **Spec 7 & 9 (tidak lagi harus menunggu data UMKM — keputusan 29 Nov 2026):** proyek boleh memakai dataset publik berlisensi jelas atau data dummy buatan tim berlabel jelas (tanpa dilaporkan sebagai data usaha/bukti data nyata), **tetapi objek clustering dan sumber datasetnya masih perlu diputuskan pemilik repo** (beserta letak logika cleaning Bondan; sumber dataset harga hanya bila `price-prediction` dibuka). Bila memakai data UMKM, tetap perlu data kamar/foto asli & jawaban UMKM apakah ringkasan hunian per kamar per bulan sejak Agustus–Oktober 2026 tanpa nama/nominal boleh dipakai.
 - **Menunggu UMKM (`gcp-deployment` & fitur terkait):** nomor WhatsApp `62...`, alamat resmi, titik peta, email pengelola (akun sendiri; akun pemilik untuk uji sampai serah terima), daftar fasilitas baku (Bondan), teks WhatsApp, kamar terisi tetap tampil, rincian dashboard, aturan kost untuk FAQ statis, serta **konfirmasi lanjutan dari wawancara 24 Nov 2026:** (1) apakah listrik dan air termasuk harga; (2) besaran pasti biaya alat listrik (batas watt, alat apa saja, nominal, per bulan atau sekali bayar, apakah laptop kena); (3) aturan sekamar berdua (biaya orang kedua & soal kasur); (4) kamar mana saja yang punya kamar mandi dalam dan kamar mana yang ber-AC. Sudah diputuskan untuk `gcp-deployment`: `--max-instances 2` keduanya, `roles/firebaseauth.admin` untuk MVP, persempit API kunci web tanpa referrer + uji HP, TTL `chatVisitorQuotas` di Tahap B, `CONTOH-01` dinonaktifkan setelah kamar asli masuk, `[alamat situs]` boleh ditulis saat deploy, Tahap A & Tahap B.
 - Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi `project-foundation` task 5 (dan akibat "Docker lokal tidak dipasang").
 - Batas yang diterima: tanpa JavaScript, halaman publik hanya menampilkan status memuat; metadata pratinjau tetap di HTML awal.

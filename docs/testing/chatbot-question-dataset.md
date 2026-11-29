@@ -15,14 +15,21 @@ Output lengkap setiap run disimpan ke berkas log bernomor di scratchpad
 berkas asli ke `F:\kost-scratch\`, memulihkannya dari salinan itu, dan
 memverifikasi SHA-256 identik.
 
-**Pelaporan jujur (Jawaban 5; `CLAUDE.md` bagian 12):** pertanyaan buatan tim
-di `data/simulated/chatbot-questions/questions.csv` disusun dengan bantuan
-asisten AI lalu ditinjau pemilik repo, **bukan** dikumpulkan dari calon
-penghuni. Selama task 8 (tinjauan pemilik repo dan pembagian ulang) belum
-selesai 100% `reviewed`, indikator "label yang diperiksa" di
-`docs/project-plan.md` baris 49 dilaporkan sebagai *sebagian (menunggu
-peninjauan pemilik repo)*, dan hasil pembagian dari task 6 ditandai **belum
-final** (`preliminary_unreviewed`, `ready_for_spec_10: false`).
+**Pelaporan jujur (Jawaban 5; keputusan 29 November 2026; `CLAUDE.md` bagian 8, 9, dan 12):**
+dataset di `data/simulated/chatbot-questions/questions.csv` terdiri atas
+**26 baris `interview_informed`** (ditulis tim dari topik wawancara primer
+pengelola 24 November 2026 tanpa kutipan langsung dan tanpa angka wawancara;
+ringkasan di `docs/wawancara/2026-11-24-pengelola.md`) dan **222 baris
+`team_authored`** (data dummy buatan tim berbantuan asisten AI sesuai keputusan
+pemilik repo 29 November 2026 di `docs/keputusan.md`), dengan
+`real_anonymized = 0` (**bukan** dikumpulkan dari calon penghuni). Per 29
+November 2026, seluruh 76 grup (248 baris) telah selesai ditinjau dan disetujui
+secara eksplisit oleh pemilik repo (`Abhista`, `pending = 0`,
+`split_status = "final_reviewed"`, `ready_for_spec_10 = true`), sedangkan audit
+AI sebelumnya (`Gemini-Antigravity`) hanya dicatat sebagai **pra-tinjauan**.
+Indikator "label yang diperiksa" di `docs/project-plan.md` baris 49 dilaporkan
+sebagai ***sebagian (ditinjau 100% oleh pemilik repo `Abhista` di repo
+pembanding pribadi ini, belum ditinjau Andi sesuai peran tim)***.
 
 ## Task 1 — Catatan uji dan pembaruan kontrak API 4.3 (25 November 2026)
 
@@ -249,3 +256,112 @@ Hasil setelah revisi (sebelum `review-apply`, seluruh baris tetap `pending`):
 | 13 | `PG_OOS_04`, `PG_OOS_06`, `PG_OOS_09` (3 grup, 8 baris) | Disetujui apa adanya | Diterapkan `review-apply --reviewer "Abhista"` (log `log-455-pytest-review-g13.txt`). | `reviewed` (`Abhista`) |
 | 13 | `PG_OOS_10` | Ubah teks `Q210` | `"Jadwal registrasi ulang mahasiswa UPN semester ini tanggal berapa?"` → `"Ini yang balas bot ya kak?"` (`out_of_scope` tetap 30 baris / 10 grup). Lolos pra-cek R2.6, R2.7, Q12, R3.1–R3.3. | `pending` (tampil ulang di Giliran 14) |
 | 14 | `PG_OOS_10` (1 grup, 2 baris) | Disetujui apa adanya | Diterapkan `review-apply --reviewer "Abhista"` (log `log-456-pytest-review-final-t8.txt`). Kategori `out_of_scope` selesai 100% (10/10 grup, 30 baris). **Seluruh 76 grup (248 baris) mencapai 100% `reviewed` oleh `Abhista` (`pending = 0`).** | `reviewed` (`Abhista`) |
+
+## Task 9 — Split final, tabel keterlacakan R1.1–R7.5, dan penutupan spec 8 (29 November 2026)
+
+### Ringkasan hasil akhir sesi tinjauan pemilik repo (Task 8)
+
+- **Pelaksanaan sesi:** 14 giliran interaktif (`log-442` sampai `log-456`, commit `b65c9da`, didahului klarifikasi aturan `ambiguous_or_general` pada commit `e86600b`). Setiap dari 76 grup disetujui secara eksplisit oleh pemilik repo (`Abhista`) lewat `review/*.md` dan `review-apply --reviewer "Abhista"`.
+- **Rekap perubahan selama sesi (dibanding keadaan `e7e1e04`, 249 baris / 76 grup):**
+  - `+1` baris ditambah (`Q250` di `PG_RULES_08`);
+  - `-2` baris dihapus (`Q222` di `PG_RULES_12`, `Q098` di `PG_LOCATION_02`);
+  - `29` teks diubah (`Q003`, `Q033`, `Q035`, `Q063`, `Q093`, `Q095`–`Q097`, `Q099`–`Q104`, `Q124`, `Q154`, `Q192`–`Q194`, `Q198`–`Q200`, `Q207`–`Q208`, `Q210`, `Q233`, `Q240`–`Q242`), termasuk penggantian sapaan `"rek"` menjadi `"Kak"` di seluruh 7 baris terkait;
+  - `0` perpindahan `intent` atau `paraphrase_group`.
+- **Keadaan final (`data/simulated/chatbot-questions/split-summary.json`, `seed = 42`, tidak diubah di Task 9):**
+  - **248 baris / 76 grup** (`team_authored = 222`, `interview_informed = 26`, `real_anonymized = 0`, `dataset_kind = "simulated_only"`);
+  - `train.csv` = **200 baris / 61 grup**, `test.csv` = **48 baris / 15 grup** (`price` 33/11 → 27/9 & 6/2; `facilities` 37/11 → 29/9 & 8/2; `availability` 36/11 → 29/9 & 7/2; `location_and_contact` 35/10 → 29/8 & 6/2; `ambiguous_or_general` 33/10 → 27/8 & 6/2; `house_rules` 44/13 → 36/10 & 8/3; `out_of_scope` 30/10 → 23/8 & 7/2);
+  - rasio keseimbangan maks/min `44 / 30 = 1,47 : 1` ≤ `1,5 : 1`;
+  - `reviewed_rows = 248`, `pending_rows = 0`, `fully_reviewed = true`, `reviewers = {"Abhista": 248}`, `split_status = "final_reviewed"`, `ready_for_spec_10 = true`, `overlapping_groups = 0`, `overlapping_normalized_texts = 0`.
+
+### Tabel keterlacakan kriteria `R1.1`–`R7.5`
+
+| Kriteria | Ringkasan syarat | Bukti (test / berkas) | Status nyata |
+| --- | --- | --- | --- |
+| `R1.1` | Tepat 7 kategori intent resmi | `test_schema_defines_exact_seven_intents_and_excludes_unknown`, `test_repo_questions_csv_passes_full_validation_and_has_valid_review_metadata` (`ml/tests/test_chatbot_dataset.py`) | Lulus |
+| `R1.2` | Menyertakan `house_rules` dan `out_of_scope` (dapat & tidak dapat dijawab) | `test_schema_defines_exact_seven_intents_and_excludes_unknown`, `test_repo_questions_csv_passes_full_validation_and_has_valid_review_metadata`, `split-summary.json` (`house_rules` 44, `out_of_scope` 30) | Lulus |
+| `R1.3` | Definisi inklusi/eksklusi, `answerable` saat dibuat, prioritas tunggal (3 cabang *"harga dapat apa saja"* + atribut potongan `ambiguous_or_general`) di kamus data | `data/data-dictionary.md` ("Kategori intent dan aturan pelabelan tunggal"), `.kiro/specs/chatbot-question-dataset/requirements.md`, commit `e86600b` | Lulus |
+| `R1.4` | Single-label `snake_case` Inggris pada setiap baris | `test_schema_defines_exact_seven_intents_and_excludes_unknown`, `test_validate_dataset_catches_row_level_and_group_and_threshold_errors`, `test_repo_questions_csv_passes_full_validation_and_has_valid_review_metadata` | Lulus |
+| `R1.5` | Label `unknown` dilarang di dataset (hanya keluaran runtime) | `test_schema_defines_exact_seven_intents_and_excludes_unknown`, `test_validate_dataset_catches_row_level_and_group_and_threshold_errors` (`forbidden_unknown_intent`), `test_api_contract_4_3_lists_all_seven_intents` | Lulus |
+| `R2.1` | CSV UTF-8 tanpa BOM, koma, header eksplisit, LF | `test_read_csv_source_rejects_missing_bom_crlf_empty_and_bad_headers`, `test_repo_questions_csv_passes_full_validation_and_has_valid_review_metadata`, `test_repo_split_files_have_zero_leakage_and_meet_thresholds`, `.gitattributes` | Lulus |
+| `R2.2` | Pemisahan folder `simulated` (`team_authored`/`interview_informed`) vs `clean` (`real_anonymized`) & penggabungan pipeline | `test_load_sources_merges_simulated_and_clean_and_rejects_cross_file_duplicates`, `test_interview_informed_source_type_folder_rules_summary_and_review_tag`, percobaan negatif **N4** (`log-388`) | Lulus |
+| `R2.3` | Tepat 8 kolom wajib tanpa kolom asing/kosong; panjang teks 1–500 code point Unicode | `test_text_length_uses_unicode_code_points_including_emoji`, `test_read_csv_source_rejects_missing_bom_crlf_empty_and_bad_headers`, `test_validate_dataset_catches_row_level_and_group_and_threshold_errors`, `test_repo_questions_csv_passes_full_validation_and_has_valid_review_metadata` | Lulus |
+| `R2.4` | Satu `paraphrase_group` wajib punya `intent` dan `answerable` identik | `test_validate_dataset_catches_row_level_and_group_and_threshold_errors` (`group_mixed_intent`), percobaan negatif **N2** (`log-386`) | Lulus |
+| `R2.5` | Variasi gaya bahasa formal, santai/chat, singkatan, Suroboyoan `[asumsi]` | Pemeriksaan manual & tinjauan 76 grup oleh `Abhista` pada `data/simulated/chatbot-questions/questions.csv` (Task 8, Giliran 1–14) | Lulus *(pemeriksaan manual; `[asumsi]`, bukan dari chat nyata)* |
+| `R2.6` | Tidak ada duplikat teks ternormalisasi (intra maupun lintas sumber) | `test_normalize_text_handles_nfc_casefold_whitespace_and_edge_punctuation`, `test_validate_dataset_catches_row_level_and_group_and_threshold_errors`, `test_load_sources_merges_simulated_and_clean_and_rejects_cross_file_duplicates`, `test_repo_questions_csv_passes_full_validation_and_has_valid_review_metadata` | Lulus |
+| `R2.7` | Bebas `Rp600 ribu` (angka/huruf), angka wawancara Q12, dan platform properti terlarang di seluruh baris | `test_privacy_scanner_detects_all_prohibited_patterns_without_echoing_sensitive_text`, `test_interview_number_closed_list_guard_catches_positives_and_allows_negatives`, `test_repo_all_rows_free_of_interview_numbers_and_interview_informed_present`, `test_data_and_ml_hold_nothing_from_the_excluded_source` (`test_boundaries.py`), **N3** (`log-387`), uji negatif Q12 `Rp50.000` (`log-439`) | Lulus |
+| `R3.1` | Minimal 30 contoh per kategori (total ≥210) | `test_validate_dataset_catches_row_level_and_group_and_threshold_errors` (`below_min_examples`), `test_repo_questions_csv_passes_full_validation_and_has_valid_review_metadata`, `split-summary.json` (30–44 baris/kategori, total 248) | Lulus |
+| `R3.2` | Minimal 10 grup unik per kategori; mayoritas 2–4 variasi | `test_validate_dataset_catches_row_level_and_group_and_threshold_errors` (`below_min_groups`), `split-summary.json` (10–13 grup/kategori, total 76; 69/76 grup berukuran 2–4 variasi) | Lulus |
+| `R3.3` | Rasio kategori terbanyak : tersedikit ≤ `1,5 : 1` | `test_validate_dataset_catches_row_level_and_group_and_threshold_errors` (`category_imbalance`), `split-summary.json` (`44 / 30 = 1,47 : 1`) | Lulus |
+| `R3.4` | Memuat `answerable = yes`, `clarify`, dan `no` (`house_rules` + `out_of_scope`) | `test_repo_questions_csv_passes_full_validation_and_has_valid_review_metadata`, `data/simulated/chatbot-questions/questions.csv` (`yes` 141, `clarify` 33, `no` 74) | Lulus |
+| `R3.5` | Melaporkan keterbatasan ukuran data uji kecil apa adanya | `data/data-dictionary.md` ("Sumber dan keterbatasan"), berkas catatan uji ini | Lulus sebagian *(bagian laporan dataset selesai; pelaporan evaluasi model dibawa ke spec 10)* |
+| `R4.1` | Pipeline `split` (`seed = 42`) gabung, validasi, tulis `train.csv`, `test.csv`, `split-summary.json` | `test_stratified_group_split_enforces_zero_leakage_determinism_and_small_group_swap`, `test_split_merges_simulated_and_clean_and_sets_finality_flags_and_protects_outputs_on_error`, `split-summary.json` | Lulus |
+| `R4.2` | 0 kebocoran `paraphrase_group` antara `train.csv` dan `test.csv` | `test_repo_split_files_have_zero_leakage_and_meet_thresholds`, percobaan negatif **N1** (`log-398`), `split-summary.json` (`overlapping_groups = 0`) | Lulus |
+| `R4.3` | 0 kebocoran teks ternormalisasi & konservasi jumlah baris (`train + test = total`) | `test_repo_split_files_have_zero_leakage_and_meet_thresholds`, `split-summary.json` (`200 + 48 = 248`, `overlapping_normalized_texts = 0`) | Lulus |
+| `R4.4` | Stratifikasi 80/20 per `intent`, minimal 2 grup & 5 contoh uji tiap kategori | `test_stratified_group_split_enforces_zero_leakage_determinism_and_small_group_swap`, `test_repo_split_files_have_zero_leakage_and_meet_thresholds`, `split-summary.json` (2–3 grup & 6–8 contoh uji per kategori) | Lulus |
+| `R4.5` | Deterministik byte-per-byte pada sumber & `seed = 42` sama | `test_stratified_group_split_enforces_zero_leakage_determinism_and_small_group_swap`, `test_repo_split_files_match_fresh_seed_42_run_byte_for_byte`, percobaan negatif **N6** (`log-399`) | Lulus |
+| `R4.6` | Gagal validasi keluar kode ≠ 0 tanpa menimpa `train.csv`/`test.csv` | `test_cli_validate_exit_codes_and_messages`, `test_split_merges_simulated_and_clean_and_sets_finality_flags_and_protects_outputs_on_error` | Lulus |
+| `R4.7` | `test.csv` tetap bisa dipakai sebagai *benchmark* bila Andi memilih Gemini langsung `[asumsi]` | `data/simulated/chatbot-questions/test.csv` (terpisah per grup tanpa diubah) | Berlaku bersyarat *(menunggu konfirmasi Andi atas Pertanyaan 7)* |
+| `R5.1` | Mencatat `review_status` dan `reviewed_by` (inisial pemilik repo, tanpa email/digit/nama asisten) | `test_validate_dataset_integrates_privacy_checks_for_text_and_reviewer`, `test_repo_questions_csv_starts_all_pending_before_owner_review`, `split-summary.json` (`reviewers = {"Abhista": 248}`) | Lulus |
+| `R5.2` | Asisten dilarang mengisi `reviewed` sendiri; `reviewed` hanya lewat keputusan eksplisit pemilik repo per grup | Audit `Gemini-Antigravity` di-reset di Task 8b (`b322d47`), seluruh 76 grup disetujui eksplisit oleh `Abhista` pada 14 giliran Task 8 (`b65c9da`), `test_review_export_and_apply_happy_path_and_needs_revision`, `test_repo_review_files_are_synced_with_questions_csv` | Lulus |
+| `R5.3` | Perubahan diterapkan konsisten ke seluruh grup, tercatat di catatan revisi, dan grup berubah kembali `pending` via `group_hash` | `test_review_apply_rejects_conflict_and_hash_mismatch_without_modifying_csv`, percobaan negatif **N5(a)–(b)** (`log-392`, `log-393`), tabel revisi Task 8 di berkas ini | Lulus |
+| `R5.4` | Selama masih ada `pending`, status `preliminary_unreviewed` & angka `pending`/`reviewed` dilaporkan jujur | `test_split_merges_simulated_and_clean_and_sets_finality_flags_and_protects_outputs_on_error`, `test_review_apply_preserves_previous_reviewer_and_split_reports_reviewers_counts`, log riwayat Task 6–8e | Lulus |
+| `R5.5` | 100% `reviewed` oleh pemilik repo → `final_reviewed` (`ready_for_spec_10: true`) sambil melapor jujur belum ditinjau Andi | `test_repo_split_files_have_zero_leakage_and_meet_thresholds`, `split-summary.json`, `data/data-dictionary.md`, berkas catatan uji ini | Lulus sebagian *(100% ditinjau pemilik repo `Abhista` & `final_reviewed` di repo pembanding pribadi; indikator `docs/project-plan.md` baris 49 belum ditinjau Andi)* |
+| `R6.1` | Dataset, berkas tinjauan, catatan, dan log bebas data pribadi | `test_privacy_scanner_detects_all_prohibited_patterns_without_echoing_sensitive_text`, `test_validate_dataset_integrates_privacy_checks_for_text_and_reviewer`, `test_repo_questions_csv_passes_full_validation_and_has_valid_review_metadata`, `web/tests/repo-secrets.test.ts` | Lulus |
+| `R6.2` | Pertanyaan chat sungguhan berizin masuk `data/clean/` dengan `real_anonymized` | `test_load_sources_merges_simulated_and_clean_and_rejects_cross_file_duplicates`, `test_split_merges_simulated_and_clean_and_sets_finality_flags_and_protects_outputs_on_error`, `data/clean/chatbot-questions/.gitkeep` | Lulus mekanisme pipeline *(data nyata saat ini = 0)* |
+| `R6.3` | Pertanyaan `team_authored`/`interview_informed` disimpan di `data/simulated/` dengan pelaporan jujur | `test_interview_informed_source_type_folder_rules_summary_and_review_tag`, `data/data-dictionary.md`, `docs/keputusan.md` (29 Nov 2026) | Lulus |
+| `R6.4` | Pemindai privasi mendeteksi HP/WA, ≥9 digit, email, tautan pribadi, `Rp600 ribu` (angka & huruf), platform terlarang tanpa *false positive* | `test_privacy_scanner_detects_all_prohibited_patterns_without_echoing_sensitive_text`, `test_privacy_scanner_allows_legitimate_questions_without_false_positives`, `test_validate_dataset_integrates_privacy_checks_for_text_and_reviewer` | Lulus |
+| `R6.5` | Pemindaian seluruh baris dataset (semua `source_type`) terhadap daftar tertutup Q12 tanpa *false positive* | `test_interview_number_closed_list_guard_catches_positives_and_allows_negatives`, `test_repo_all_rows_free_of_interview_numbers_and_interview_informed_present`, uji negatif Q12 `Rp50.000` (`log-439`) | Lulus |
+| `R7.1` | `data/data-dictionary.md` memuat bagian lengkap dataset pertanyaan chatbot | `data/data-dictionary.md` ("Dataset pertanyaan chatbot"), pemeriksaan manual Task 7, 8e, 9 | Lulus |
+| `R7.2` | Suite `pytest` menguji seluruh aturan validasi, privasi, Q12, tinjauan, dan pembagian pada data nyata & kasus salah | `ml/tests/test_chatbot_dataset.py` (24 fungsi test) | Lulus |
+| `R7.3` | Pipeline & test 100% luring tanpa Gemini/Firestore/Storage/jaringan/impor `web/` | `ml/tests/test_boundaries.py` (`test_ml_does_not_import_or_read_web`, `test_ml_has_no_firestore_or_storage_code`), seluruh run `pytest` tanpa kredensial Google | Lulus |
+| `R7.4` | Lulus penjaga lintas repo (`test_boundaries.py` dan `repo-secrets.test.ts`) | `ml/tests/test_boundaries.py`, `web/tests/repo-secrets.test.ts` (lihat gerbang akhir Task 9) | Lulus |
+| `R7.5` | Daftar 7 kategori ditambahkan ke `docs/api-contract.md` 4.3 & riwayat bagian 6 sebelum kode ditulis | `docs/api-contract.md` bagian 4.3 & 6 (Task 1), `test_api_contract_4_3_lists_all_seven_intents` | Lulus |
+
+### Ringkasan seluruh percobaan negatif (`N1`–`N6` & Q12)
+
+| ID | Target | Mutasi sementara | Hasil kegagalan aktual | Log & bukti pemulihan SHA-256 |
+| --- | --- | --- | --- | --- |
+| **N1** | CP1, CP3 (`R4.2`) | Sisipkan 1 baris `PG_PRICE_01` dari `train.csv` ke `test.csv` | `test_repo_split_files_have_zero_leakage_and_meet_thresholds` & `test_repo_split_files_match_fresh_seed_42_run_byte_for_byte` gagal tepat pada `PG_PRICE_01` | `log-398`; dipulihkan dari `F:\kost-scratch\`, SHA-256 `train.csv` (`01E7D419…`) & `test.csv` (`73EF5E66…`) identik |
+| **N2** | CP4 (`R2.4`) | Ubah `intent` `Q001` di `PG_PRICE_01` ke `facilities` | Gagal tepat pada `group_mixed_intent` (`PG_PRICE_01`) | `log-386`; dipulihkan dari `F:\kost-scratch\questions-task4.csv.bak`, SHA-256 `4EBCA4E3…` identik |
+| **N3** | CP7 (`R2.7`, `R6.4`) | Sisipkan `081234567890` di `Q002` & `600rb` di `Q003` | Gagal tepat pada `privacy_phone` (tanpa mencetak nomor) dan `forbidden_price_600k` | `log-387`; dipulihkan dari `F:\kost-scratch\questions-task4.csv.bak`, SHA-256 `4EBCA4E3…` identik |
+| **N4** | CP6 (`R2.2`) | Ubah `source_type` `Q004` di `simulated/` ke `real_anonymized` | Gagal tepat pada `source_type_folder_mismatch` | `log-388`; dipulihkan dari `F:\kost-scratch\questions-task4.csv.bak`, SHA-256 `4EBCA4E3…` identik |
+| **N5(a)** | CP8 (`R5.3`) | Centang `[x]` `PG_PRICE_01` lalu ubah 1 kata di `Q001` | `review-apply` keluar kode `1` (`Hash tidak cocok pada PG_PRICE_01`), `questions.csv` tidak diubah | `log-392`; dipulihkan dari `F:\kost-scratch\`, SHA-256 `questions.csv` (`4EBCA4E3…`) & `review/price.md` (`5361D723…`) identik |
+| **N5(b)** | CP8 (`R5.3`) | Centang `[x]` sekaligus isi `Label seharusnya: facilities` di `PG_PRICE_01` | `review-apply` keluar kode `1` (`Konflik pada PG_PRICE_01`), `questions.csv` tidak diubah | `log-393`; dipulihkan dari `F:\kost-scratch\`, SHA-256 identik |
+| **N6** | CP3 / Q10 (`R4.5`) | Tukar `PG_PRICE_01` <-> `PG_PRICE_04` antara `train.csv` & `test.csv` | Zero-leakage lulus, tetapi `test_repo_split_files_match_fresh_seed_42_run_byte_for_byte` gagal | `log-399`; dipulihkan dari `F:\kost-scratch\`, SHA-256 identik |
+| **Q12** | Q12 (`R6.5`) | Sisip baris sementara `Q250` berisi `Rp50.000` di `questions.csv` | Gagal tepat pada `test_repo_all_rows_free_of_interview_numbers_and_interview_informed_present` | `log-439-pytest-t8d-neg.txt`; dipulihkan dari `F:\kost-scratch\questions-backup-t8d.csv`, SHA-256 `EB6F429A…` identik |
+
+### Daftar catatan terkumpul selama sesi tinjauan untuk Spec 10 dan Spec 11
+
+**Catatan untuk Spec 10 (`question-classification`):**
+1. **Keterbatasan ukuran sampel uji kecil (`R3.5`):** `test.csv` hanya berisi 48 baris / 15 grup (6–8 baris / 2–3 grup per kategori); 1 kesalahan prediksi menggeser recall kelas sekitar 12,5–17 poin persentase. Wajib dilaporkan apa adanya di laporan evaluasi spec 10.
+2. **Kemiripan templat antargrup `availability`:** grup-grup `availability` saling mirip antargrup (mis. `Q062`–`Q070` 0,75; `Q061`–`Q072` 0,70) karena hanya berbeda keterangan AC/non-AC/rumah depan/belakang. Tidak ada label tertukar, tetapi skor `availability` di spec 10 dapat tampak tinggi karena kemiripan templat — laporkan sebagai keterbatasan.
+3. **Pasangan batas tipis (`Q211` vs `Q243`) & konvensi `"ada gak"`:** `Q211` (`PG_PRICE_11`, `price`) vs `Q243` (`PG_FACILITIES_01`, `facilities`) dibedakan hanya oleh ada/tidaknya pertanyaan angka harga; kalimat `"ada gak"` (`Q036`, `Q049` di `facilities` vs `Q070`, `Q248` di `availability`) dapat bermakna ganda di percakapan nyata. Keduanya perlu dicermati pada analisis kesalahan (*confusion matrix*) spec 10.
+4. **Batas keseimbangan `house_rules` (`R3.3`):** `house_rules` kini 44 baris vs `out_of_scope` 30 baris (`1,47 : 1`), tersisa ruang maksimal 1 baris sebelum batas `1,5 : 1` bila kelak dataset ditambah.
+5. **Status penahanan spec 10:** `ready_for_spec_10: true` di `split-summary.json` hanya menyatakan berkas dataset sudah final dan siap; pelaksanaan spec 10 tetap ditahan menunggu keputusan Andi (cara klasifikasi, paket `scikit-learn`).
+
+**Catatan untuk Spec 11 (`model-service-chatbot`):**
+1. **Gabungan fakta harga & fasilitas (`Q211` vs `Q243`):** pertanyaan berlabel `price` atau `facilities` sebaiknya menerima konteks fakta harga dan fasilitas sekaligus agar pertanyaan gabungan seperti `Q211` terjawab utuh.
+2. **Istilah `"tipe standar"` (`PG_PRICE_10`, `PG_FACILITIES_10`):** masih berstatus `[asumsi]` tim dan belum dikonfirmasi sebagai nama tipe kamar resmi Kost Umik Susi.
+3. **Status ketersediaan & pencocokan kode/nomor kamar (`PG_AVAILABILITY_10`, `PG_AVAILABILITY_11`):** `PG_AVAILABILITY_10` (masuk awal bulan/semester baru) hanya dijawab dengan status ketersediaan saat ini plus arahan ke pengelola; `PG_AVAILABILITY_11` memakai nomor kamar sedangkan katalog memakai kode kamar, sehingga chatbot perlu mencocokkan keduanya.
+4. **Fakta lokasi & kontak yang tidak ada di katalog (`PG_LOCATION_02`, `03`, `05`, `09`, `12`):** posisi gang/jalan besar (`PG_LOCATION_02`), posisi relatif rumah depan/belakang (`PG_LOCATION_05`), rute/patokan jalan (`PG_LOCATION_09`), dan jam balas pengelola (`PG_LOCATION_12`) tidak tercatat di katalog. Chatbot tidak boleh mengarang: jawab dengan alamat dan tautan peta yang ada lalu arahkan ke pengelola. Permintaan nomor WA (`PG_LOCATION_03`) dijawab dari konfigurasi atau tombol WhatsApp, tidak dikarang.
+5. **Permintaan rekomendasi (`PG_AMBIGUOUS_03`, `PG_AMBIGUOUS_06`):** dijawab dengan klarifikasi kriteria (AC, kamar mandi dalam, kisaran harga, rumah depan/belakang) lalu daftar kamar yang cocok berdasarkan fakta terverifikasi; chatbot tidak memilihkan kamar karena rekomendasi personal di luar cakupan (`CLAUDE.md` bagian 6).
+6. **Batas `availability` vs `out_of_scope` (`PG_OOS_09`) & `house_rules` vs `out_of_scope` (`Q209`):** meminta dikabari/antre kamar kosong adalah `out_of_scope`, info tempat sekitar kampus (`Q209`) adalah `out_of_scope`, sedangkan info lingkungan sekitar kost adalah `house_rules`.
+7. **Pertanyaan apakah yang membalas bot (`Q210`):** dijawab jujur bahwa ini asisten otomatis lalu ditawarkan kontak pengelola, bukan pesan *"di luar cakupan"* biasa.
+
+### Status jujur indikator `docs/project-plan.md` baris 49 dan Pertanyaan 7–11 `[asumsi]`
+
+- **Indikator `docs/project-plan.md` baris 49 (*"Dataset pertanyaan Chatbot"* — kategori jelas, variasi pertanyaan, label diperiksa, contoh dapat/tidak dapat dijawab, dipisah latih & uji):** dilaporkan sebagai **sebagian**. Seluruh aspek teknis dan tinjauan 100% baris telah diselesaikan oleh pemilik repo (`Abhista`) di repo pembanding pribadi ini, tetapi dataset **belum ditinjau Andi** sesuai pembagian peran tim di Project Plan.
+- **Pengungkapan sumber data:** 26 baris `interview_informed` berasal dari topik wawancara primer pengelola 24 November 2026 (bukan kutipan langsung, tanpa angka wawancara) dan 222 baris `team_authored` adalah data dummy buatan tim berbantuan asisten AI yang dibolehkan keputusan pemilik repo 29 November 2026 (`docs/keputusan.md`), tidak dilaporkan sebagai data usaha Kost Umik Susi maupun bukti performa pada data nyata. `dataset_kind = "simulated_only"` di `split-summary.json` adalah istilah teknis pipeline yang berarti `data/clean/chatbot-questions/` masih kosong (`real_anonymized = 0`).
+- **Pertanyaan terbuka 7–11 (`[asumsi]`, belum dikonfirmasi):**
+  - **Untuk Andi (Pertanyaan 7–9):** kontradiksi cara klasifikasi di `docs/project-plan.md` baris 86 vs model ringan terlatih (`CLAUDE.md` bagian 10), kecocokan 7 kategori untuk spec 10 & 11, dan kecukupan ukuran dataset 30–44 baris / 10–13 grup per kategori.
+  - **Untuk UMKM / pengelola (Pertanyaan 10–11):** daftar lengkap topik pertanyaan nyata calon penghuni serta konfirmasi resmi aturan kost (`house_rules`), dan izin memasukkan contoh pertanyaan WhatsApp nyata yang sudah dianonimkan ke `data/clean/chatbot-questions/`.
+
+### Hasil gerbang uji akhir Task 9 (29 November 2026)
+
+Berkas `questions.csv`, `train.csv`, `test.csv`, `split-summary.json`, `review/*.md`, serta seluruh kode di `ml/pipelines/`, `ml/tests/`, dan `ml/requirements*.txt` **tidak diubah** pada Task 9; keidentikan byte-per-byte hasil pembagian `seed = 42` diverifikasi langsung oleh `test_repo_split_files_match_fresh_seed_42_run_byte_for_byte`.
+
+| No | Perintah | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 9-1 | `.\.venv\Scripts\python.exe -m pytest -v` di `ml/` (`F:\kost-scratch\log-457-pytest-t9.txt`) | Lulus | **154 passed**, 1 warning depresiasi `httpx` bawaan Starlette dalam 20,22 detik (`EXIT=0`), mencakup 24 test di `test_chatbot_dataset.py` (validasi penuh, Q12, sinkronisasi `review/*.md`, 0 kebocoran, byte-per-byte `seed = 42`) dan `test_boundaries.py` (termasuk `data/data-dictionary.md`). | Lulus |
+| 9-2 | `npm test` di `F:\github repo\capstone-asah\web` (`F:\kost-scratch\log-458-npm-test-t9.txt`) | Lulus | **65 berkas, 1104 test lulus** dalam 35,24 detik (`EXIT=0`, tanpa crash `0xC0000409`), mencakup `repo-secrets.test.ts`, `evidence-map.test.ts`, dan `manager-guide.test.ts`. | Lulus |
+| 9-3 | Verifikasi `git diff --name-only` & panjang `docs/STATUS.md` | Hanya berkas dokumentasi/spec berubah; `docs/STATUS.md` ≤ ~80 baris | Hanya `docs/keputusan.md` (commit `23e3612`), `data/data-dictionary.md`, `docs/testing/chatbot-question-dataset.md`, `docs/STATUS.md` (70 baris), dan `.kiro/specs/chatbot-question-dataset/tasks.md` yang berubah; 0 perubahan pada dataset, split, berkas tinjauan, maupun kode pipeline. | Lulus |

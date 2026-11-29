@@ -159,7 +159,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya (`1`–`7` -> `8a`
   - Menunggu: task 8e.
   - _Requirements: R5.1, R5.2, R5.3, R5.4, R5.5, R7.2; Q3, Q4, Q11_
 
-- [ ] **9. Split final, berkas bukti spec 8, dan pembaruan dokumen akhir**
+- [x] **9. Split final, berkas bukti spec 8, dan pembaruan dokumen akhir**
   - Syarat mulai: 100% baris berstatus `reviewed` dengan `reviewed_by` = inisial pemilik repo (`pending_rows = 0`).
   - Jalankan ulang `python -m pipelines.chatbot_dataset split` (`seed = 42`) dan pastikan `split-summary.json` menunjukkan `split_status: "final_reviewed"`, `ready_for_spec_10: true`, `fully_reviewed: true`, `pending_rows: 0`, `reviewers: {"<inisial>": N}`, `overlapping_groups: 0`, dan `overlapping_normalized_texts: 0`.
   - Perbarui `data/data-dictionary.md` dengan angka pembagian final, status `final_reviewed` (`ready_for_spec_10: true`), identitas tinjauan pemilik repo, catatan bahwa audit AI hanyalah pra-tinjauan, dan keterbatasan belum ditinjau Andi.
