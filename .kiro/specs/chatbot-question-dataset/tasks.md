@@ -140,7 +140,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya (`1`–`7` -> `8a`
   - Menunggu: task 8c.
   - _Requirements: R2.7, R6.4, R6.5, R7.2; Q8, Q12_
 
-- [ ] **8e. Sinkronkan `data/data-dictionary.md` sebelum sesi tinjauan**
+- [x] **8e. Sinkronkan `data/data-dictionary.md` sebelum sesi tinjauan**
   - Perbarui bagian `## Dataset pertanyaan chatbot` di `data/data-dictionary.md`:
     - perbarui tabel kategori (`price`, `facilities`, `availability`) dan aturan prioritas Q1 dengan pemisahan tiga bentuk *"harga itu sudah dapat/termasuk apa saja"* beserta contoh *"Harga segitu udah dapat apa aja kak?"* -> `facilities`;
     - perbarui ringkasan jumlah baris dan grup aktual (**249 baris / 76 grup**, `Q001`–`Q249`; `team_authored = 222`, `interview_informed = 27`; rincian per kategori dan hasil `split` sementara `seed = 42`);
