@@ -6,12 +6,14 @@ diperbaiki, biarkan `[ ]` kosong dan isi `Label seharusnya:` dan/atau `Catatan:`
 Jangan ubah baris `group_hash`.
 
 ## PG_FACILITIES_01 (`facilities`, `answerable=yes`)
-<!-- group_hash: 926382da0a08 -->
+<!-- group_hash: 472821aeda8c -->
 
 - `Q031` — Apa saja fasilitas kamar yang tersedia di Kost Umik Susi?
 - `Q032` — Fasilias di dalam kmr dpt apa aja ya kak?
 - `Q033` — Di kamar kost ini isinya opo ae rek?
 - `Q034` — Kelengkapan fasilitas tiap kamar apa saja?
+- `Q243` [`interview_informed`] — Harga segitu udah dapat apa aja kak?
+- `Q244` [`interview_informed`] — Dengan harga sewa itu, kamarnya sudah dapat fasilitas apa saja?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:
@@ -41,11 +43,13 @@ Jangan ubah baris `group_hash`.
 - Catatan:
 
 ## PG_FACILITIES_04 (`facilities`, `answerable=yes`)
-<!-- group_hash: 35feff166f21 -->
+<!-- group_hash: f770642c1672 -->
 
 - `Q042` — Apakah kamar sudah dapat kasur dan lemari pakaian?
 - `Q043` — Di kmr udah dpt kasur sama lemari blm kak?
 - `Q044` — Isi kamar sudah termasuk tempat tidur dan lemari?
+- `Q245` [`interview_informed`] — Tempat tidur sama lemari itu masuk nggak ya?
+- `Q246` [`interview_informed`] — Kamarnya udah dikasih kasur sama lemari belum kak?
 
 - [ ] Sudah ditinjau
 - Label seharusnya:

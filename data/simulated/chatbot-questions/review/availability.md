@@ -117,3 +117,14 @@ Jangan ubah baris `group_hash`.
 - [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
+
+## PG_AVAILABILITY_12 (`availability`, `answerable=yes`)
+<!-- group_hash: 8fb945ef271a -->
+
+- `Q247` [`interview_informed`] — Kamar yang ada kamar mandi dalamnya masih ada yang kosong?
+- `Q248` [`interview_informed`] — Msh ada kmr kosong yg km mandi dlm gak kak?
+- `Q249` [`interview_informed`] — Buat keluarga, kamar dengan kamar mandi dalam yang kosong sekarang ada?
+
+- [ ] Sudah ditinjau
+- Label seharusnya:
+- Catatan:

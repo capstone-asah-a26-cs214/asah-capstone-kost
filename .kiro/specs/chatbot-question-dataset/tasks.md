@@ -119,7 +119,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya (`1`–`7` -> `8a`
   - Menunggu: task 8a.
   - _Requirements: R5.1, R5.2, R5.4, R7.2_
 
-- [ ] **8c. Tambah 7 baris `interview_informed` baru (Usulan A, B, dan C; mulai `Q243`)**
+- [x] **8c. Tambah 7 baris `interview_informed` baru (Usulan A, B, dan C; mulai `Q243`)**
   - Tambahkan 7 baris baru pada `data/simulated/chatbot-questions/questions.csv` (semua `source_type = interview_informed`, `review_status = pending`, `reviewed_by = ""`, tanpa Usulan D agar rasio `house_rules` tetap 44:30 = 1,47:1):
     - **Usulan A (`PG_FACILITIES_01`, `facilities`, `answerable=yes`, +2):** `Q243` (*"Harga segitu udah dapat apa aja kak?"*), `Q244` (*"Dengan harga sewa itu, kamarnya sudah dapat fasilitas apa saja?"*);
     - **Usulan B (`PG_FACILITIES_04`, `facilities`, `answerable=yes`, +2):** `Q245` (*"Tempat tidur sama lemari itu masuk nggak ya?"*), `Q246` (*"Kamarnya udah dikasih kasur sama lemari belum kak?"*);
