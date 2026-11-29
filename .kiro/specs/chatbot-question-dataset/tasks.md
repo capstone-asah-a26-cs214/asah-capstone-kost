@@ -130,12 +130,12 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya (`1`–`7` -> `8a`
   - Menunggu: task 8b.
   - _Requirements: R1.3, R2.2, R2.3, R2.4, R2.6, R2.7, R3.1, R3.2, R3.3, R5.2_
 
-- [ ] **8d. Penjaga angka wawancara tertutup di `privacy.py` dan `ml/tests/test_chatbot_dataset.py` (Q12)**
-  - Perluas `_PRICE_600K_PATTERN` di `ml/pipelines/chatbot_dataset/privacy.py` untuk menangkap bentuk huruf (`enam ratus`, `enam ratus ribu`, `enam ratus rb`, `enam ratusan`) dan bentuk `600an` dengan batas kata.
+- [x] **8d. Penjaga angka wawancara tertutup di `privacy.py` dan `ml/tests/test_chatbot_dataset.py` (Q12)**
+  - Perluas `_PRICE_600K_PATTERN` di `ml/pipelines/chatbot_dataset/privacy.py` untuk menangkap bentuk huruf (`enam ratus`, `enam ratus ribu`, `enam ratus rb`, `enam ratusan`) dan bentuk `600an`/`600ribuan` dengan batas kata.
   - Perbarui `ml/tests/test_chatbot_dataset.py`:
-    - tambah uji unit `privacy.py` untuk bentuk huruf (`enam ratus`, `enam ratus ribu`, `enam ratus rb`, `enam ratusan`) dan `600an`, serta uji anti-*false positive* (`750rb`, `900rb`, `1 juta`, `1.500.000`);
-    - perbarui pemeriksaan angka wawancara agar memindai **seluruh baris dataset** (semua `source_type`) terhadap daftar tertutup Q12 di `design.md` (pola angka dengan satuan `rb`/`ribu`/`k`/`watt`/`w`/`an` di dalam pola sebelum batas belakang, serta bentuk huruf termasuk akhiran `-an` seperti `seratusan`, `lima puluhan`, `tiga ratusan`);
-    - tambah uji unit daftar tertutup Q12 dengan kasus positif wajib tertangkap (`50rb`, `50 ribu`, `50an`, `100w`, `100 watt`, `350watt`, `600rb`, `600.000`, `seratus watt`, `seratusan`, `tiga ratusan`, `lima puluh ribu`, `lima puluhan`, `enam ratus ribu`) dan kasus negatif wajib lolos (`750rb`, `900rb`, `1 juta`, `1.500.000`).
+    - tambah uji unit `privacy.py` untuk bentuk huruf (`enam ratus`, `enam ratus ribu`, `enam ratus rb`, `enam ratusan`), `600an`, `600ribuan`, `Rp600rb`, `Rp.600.000`, serta uji anti-*false positive* (`750rb`, `900rb`, `1 juta`, `1.500.000`, `Rp750rb`);
+    - perbarui pemeriksaan angka wawancara agar memindai **seluruh baris dataset** (semua `source_type`) terhadap daftar tertutup Q12 di `design.md` (pola angka dengan awalan `(?:rp\.?\s*)?` dan satuan `rb`/`ribu`/`k`/`watt`/`w` yang boleh diikuti `-an` atau akhiran `-an` langsung di dalam pola sebelum batas belakang, serta bentuk huruf termasuk akhiran `-an` seperti `seratusan`, `lima puluhan`, `tiga ratusan`);
+    - tambah uji unit daftar tertutup Q12 dengan kasus positif wajib tertangkap (`50rb`, `50 ribu`, `50an`, `50ribuan`, `Rp50.000`, `rp50rb`, `Rp.50.000`, `Rp 350`, `100w`, `100 watt`, `350watt`, `600rb`, `600.000`, `seratus watt`, `seratusan`, `tiga ratusan`, `lima puluh ribu`, `lima puluhan`, `enam ratus ribu`) dan kasus negatif wajib lolos (`750rb`, `900rb`, `1 juta`, `1.500.000`, `Rp750rb`).
   - Bukti: `.venv\Scripts\python -m pytest` di `ml/` lulus dengan log tersimpan di `F:\kost-scratch\`.
   - Menunggu: task 8c.
   - _Requirements: R2.7, R6.4, R6.5, R7.2; Q8, Q12_

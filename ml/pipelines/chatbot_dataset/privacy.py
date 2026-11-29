@@ -20,7 +20,11 @@ _SOCIAL_LINK_PATTERN = re.compile(
 )
 
 _PRICE_600K_PATTERN = re.compile(
-    r"(?i)(?<![\d.,])(?:rp\.?\s*)?600(?:\s*[.,]\s*000|\s*(?:rb|ribu|k))\b"
+    r"(?i)(?:"
+    r"(?<![\d.,A-Za-z])(?:rp\.?\s*)?600(?:[.,]000)?(?:\s*(?:rb|ribu|k)(?:an)?|an)(?![\dA-Za-z])"
+    r"|(?<![\d.,A-Za-z])(?:rp\.?\s*)?600[.,]000(?![\dA-Za-z])"
+    r"|\benam\s+ratus(?:an)?(?:\s+(?:rb|ribu)(?:an)?)?\b"
+    r")"
 )
 
 # Built from pieces to satisfy ml/tests/test_boundaries.py (19.7).

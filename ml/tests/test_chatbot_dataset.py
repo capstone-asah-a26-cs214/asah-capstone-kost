@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 
 from pipelines.chatbot_dataset.__main__ import main as cli_main
 from pipelines.chatbot_dataset.privacy import scan_row_privacy, scan_text_privacy
@@ -370,8 +371,16 @@ def test_privacy_scanner_detects_all_prohibited_patterns_without_echoing_sensiti
         ("DM ke instagram.com/akunpribadi kak", "privacy_social_link", "akunpribadi"),
         ("Ada kamar harga 600rb sebulan?", "forbidden_price_600k", "600rb"),
         ("Apakah tarif Rp600.000 sudah termasuk kasur?", "forbidden_price_600k", "600.000"),
+        ("Tarif Rp.600.000 per bulan untuk kamar apa kak?", "forbidden_price_600k", "600.000"),
+        ("Ada kamar Rp600rb di lantai bawah?", "forbidden_price_600k", "600rb"),
         ("Kamar 600 ribu per bulan masih kosong?", "forbidden_price_600k", "600 ribu"),
         ("Ada yang 600k nggak kak?", "forbidden_price_600k", "600k"),
+        ("Kisaran 600an per bulan ada gak kak?", "forbidden_price_600k", "600an"),
+        ("Kamar harga 600ribuan masih tersedia?", "forbidden_price_600k", "600ribuan"),
+        ("Ada kamar yang sewanya enam ratus sebulan?", "forbidden_price_600k", "enam ratus"),
+        ("Apakah harga enam ratus ribu masih ada?", "forbidden_price_600k", "enam ratus ribu"),
+        ("Sewa enam ratus rb dapat fasilitas apa aja?", "forbidden_price_600k", "enam ratus rb"),
+        ("Kamar harga enam ratusan masih kosong kak?", "forbidden_price_600k", "enam ratusan"),
         (f"Lihat iklan kost ini di {excluded} kemarin", "forbidden_excluded_platform", excluded),
     ]
 
@@ -386,6 +395,11 @@ def test_privacy_scanner_detects_all_prohibited_patterns_without_echoing_sensiti
 def test_privacy_scanner_allows_legitimate_questions_without_false_positives() -> None:
     allowed_texts = [
         "Kamar 750 ribu masih ada?",
+        "Ada kamar harga 750rb per bulan?",
+        "Tarif Rp750rb sudah termasuk Wi-Fi?",
+        "Kamar yang 900rb masih kosong kak?",
+        "Sewa 1 juta sebulan dapat AC gak?",
+        "Harga 1.500.000 itu tipe kamar apa?",
         "Harga 1.200.000 sudah termasuk Wi-Fi?",
         "Bisa bayar DP lewat transfer ke rekening kost?",
         "Ada kamar sewa 1.600.000 dengan AC?",
@@ -852,17 +866,90 @@ def test_interview_informed_source_type_folder_rules_summary_and_review_tag(
     ]
 
 
-def test_repo_interview_informed_rows_present_and_free_of_interview_numbers() -> None:
+# --- Closed-list interview-number guard (R2.7, R6.5, Q12) ---
+
+_INTERVIEW_NUMBER_DIGIT_PATTERN = re.compile(
+    r"(?i)(?<![\d.,A-Za-z])(?:rp\.?\s*)?(?:100|350|50|600)"
+    r"(?:[.,]000)?(?:\s*(?:rb|ribu|k|watt|w)(?:an)?|an)?(?![\dA-Za-z])"
+)
+_INTERVIEW_NUMBER_WORD_PATTERN = re.compile(
+    r"(?i)\b(?:"
+    r"seratus(?:an)?"
+    r"|tiga\s+ratus(?:\s+lima\s+puluh(?:an)?|an)?"
+    r"|lima\s+puluh(?:an)?"
+    r"|enam\s+ratus(?:an)?"
+    r")(?:\s+(?:rb|ribu|k|watt|w)(?:an)?)?\b"
+)
+
+
+def _find_interview_number_matches(text: str) -> list[str]:
+    matches = _INTERVIEW_NUMBER_DIGIT_PATTERN.findall(text)
+    matches.extend(_INTERVIEW_NUMBER_WORD_PATTERN.findall(text))
+    return matches
+
+
+def test_interview_number_closed_list_guard_catches_positives_and_allows_negatives() -> None:
+    must_catch = [
+        "50rb",
+        "50 ribu",
+        "50an",
+        "50ribuan",
+        "Rp50.000",
+        "rp50rb",
+        "Rp.50.000",
+        "Rp 350",
+        "100w",
+        "100 watt",
+        "350watt",
+        "600rb",
+        "600.000",
+        "seratus watt",
+        "seratusan",
+        "tiga ratusan",
+        "tiga ratus lima puluh watt",
+        "lima puluh ribu",
+        "lima puluhan",
+        "enam ratus ribu",
+        "enam ratusan",
+        "Kalau bawa setrika 350watt kena charge Rp50.000 per bulan ya kak?",
+        "Listrik alat di atas seratus watt kena biaya lima puluhan ribu?",
+    ]
+    for sample in must_catch:
+        assert _find_interview_number_matches(sample), (
+            f"Pola Q12 gagal menangkap kasus positif wajib: {sample!r}"
+        )
+
+    must_allow = [
+        "750rb",
+        "900rb",
+        "1 juta",
+        "1.500.000",
+        "Rp750rb",
+        "750 ribu",
+        "1.200.000",
+        "1.600.000",
+        "Kamar harga Rp750rb atau 900rb masih ada gak kak?",
+        "Sewa 1 juta sampai 1.500.000 per bulan fasilitasnya apa saja?",
+    ]
+    for sample in must_allow:
+        assert _find_interview_number_matches(sample) == [], (
+            f"Pola Q12 memicu false positive pada kasus negatif: {sample!r}"
+        )
+
+
+def test_repo_all_rows_free_of_interview_numbers_and_interview_informed_present() -> None:
     rows, pre = load_sources(sim_path=DEFAULT_SIMULATED_PATH, clean_path=DEFAULT_CLEAN_PATH)
     assert pre == []
     interview_rows = [row for row in rows if row.source_type == "interview_informed"]
     assert len(interview_rows) >= 20
 
-    forbidden_snippets = ("100", "350", "50", "600", "lima puluh", "enam ratus")
-    for row in interview_rows:
-        lowered = row.text.casefold()
-        for snippet in forbidden_snippets:
-            assert snippet not in lowered, f"Angka wawancara terlarang {snippet!r} pada {row.id}"
+    # R6.5 / Q12: scan ALL dataset rows across every source_type.
+    for row in rows:
+        matches = _find_interview_number_matches(row.text)
+        assert matches == [], (
+            f"Angka wawancara terlarang (Q12) terdeteksi pada {row.id} "
+            f"({row.source_type}): {matches!r}"
+        )
 
 
 def test_review_apply_preserves_previous_reviewer_and_split_reports_reviewers_counts(
