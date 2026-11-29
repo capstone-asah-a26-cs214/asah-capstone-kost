@@ -1,6 +1,6 @@
 # Design — chatbot-question-dataset
 
-> **Status:** disetujui pemilik repo, 25 November 2026. Rincian turunan **Q1** sampai **Q10** diterima, dengan tambahan pada Q1 (contoh pertanyaan campuran di kamus data) serta Q3 dan Q4 (baris `Label seharusnya:` dan `Catatan:`, serta pelaporan konflik dan perlu diperbaiki di `review-apply`). Diperbarui 27 November 2026 atas persetujuan pemilik repo (task 8 masih ditunda): menambah nilai `source_type = interview_informed` di folder `simulated`, memperbarui `by_source_type` dan penanda tinjauan `[interview_informed]`, serta menambah contoh Q1 untuk grup *"harga itu sudah termasuk apa saja"* (`house_rules` vs `price`). Diperbarui lagi 28 November 2026 (Jawaban 5a & rincian turunan **Q11**): kotak centang tinjauan netral (`- [ ] Sudah ditinjau`), pelestarian `reviewed_by` lama pada baris `reviewed` yang hash-nya tidak berubah (dukungan multi-peninjau), serta field `review.reviewers` dan catatan netral di `split-summary.json`. Requirements disetujui pada 25 November 2026 dengan Jawaban 1 sampai 6 (dilengkapi Jawaban 5a pada 28 November 2026); Pertanyaan 7 sampai 11 tetap terbuka dengan bawaan **[asumsi]**. Tasks ditulis sesudahnya.
+> **Status:** disetujui pemilik repo, 25 November 2026. Rincian turunan **Q1** sampai **Q10** diterima, dengan tambahan pada Q1 (contoh pertanyaan campuran di kamus data) serta Q3 dan Q4 (baris `Label seharusnya:` dan `Catatan:`, serta pelaporan konflik dan perlu diperbaiki di `review-apply`). Diperbarui 27 November 2026 atas persetujuan pemilik repo (task 8 masih ditunda): menambah nilai `source_type = interview_informed` di folder `simulated`, memperbarui `by_source_type` dan penanda tinjauan `[interview_informed]`, serta menambah contoh Q1 untuk grup *"harga itu sudah termasuk apa saja"* (`house_rules` vs `price`). Diperbarui 28 November 2026 (Jawaban 5a & rincian turunan **Q11**): kotak centang tinjauan netral (`- [ ] Sudah ditinjau`), pelestarian `reviewed_by` lama pada baris `reviewed` yang hash-nya tidak berubah, serta field `review.reviewers` dan catatan netral di `split-summary.json`. **Diperbarui 29 November 2026 (Revisi pemilik repo & rincian turunan Q12):** (1) melengkapi Q1 dengan cabang ketiga *"harga segitu dapat apa aja"* tanpa angka harga dan tanpa listrik/biaya tambahan -> `facilities` (`PG_FACILITIES_01`); (2) menggantikan penggunaan `reviewed_by = "Gemini-Antigravity"` menjadi sesi tinjauan interaktif pemilik repo per kategori (maks 10 grup/giliran, keputusan eksplisit per grup, `reviewed_by` selalu inisial pemilik repo, audit AI dicatat sebagai pra-tinjauan); (3) menetapkan **Q12** berupa daftar tertutup angka terlarang wawancara (`100`, `350`, `50`, `600`, bentuk huruf, dan satuannya dengan batas kata) yang dipindai di seluruh baris dataset serta perluasan `_PRICE_600K_PATTERN` di `privacy.py` untuk bentuk huruf. Pertanyaan 7 sampai 11 tetap terbuka dengan bawaan **[asumsi]**. Tasks diperbarui selaras.
 >
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti design spec lain. Isinya berbahasa Indonesia. Peringatan format Kiro di editor diabaikan; susunan spec repo ini tetap (`docs/keputusan.md`, 24 November 2026).
 >
@@ -132,7 +132,11 @@ Urutan prioritas pelabelan tunggal untuk pertanyaan campuran dua topik **[turuna
 
 1. `out_of_scope` — jika kalimat mengandung permintaan transaksi/layanan di luar cakupan (booking, DP, transfer, negosiasi, keluhan penghuni, data pribadi, topik luar kost).
 2. `house_rules` — jika fokus utama menanyakan aturan atau info umum kost di luar fakta kamar (jam malam, tamu, parkir, listrik/air, cakupan *"harga itu sudah termasuk apa saja"* bila intinya listrik atau biaya tambahan, biaya alat listrik, sekamar berdua dan kasurnya, deposit, khusus putra/putri, bawa hewan/memasak, keamanan). Contoh: *"Harga sewa kamar itu sudah termasuk apa saja, apakah listrik ikut atau masih ada biaya tambahan?"* -> **`house_rules`**.
-3. Topik inti kalimat di antara empat kategori fakta kamar (`price`, `availability`, `facilities`, `location_and_contact`) sesuai pertanyaan utamanya (misalnya *"Kamar AC yang kosong harganya berapa?"* atau *"Harga kamar per bulan di sini berapa dan harga segitu sudah dapat apa saja?"* berlabel **`price`** karena intinya menanyakan angka harga). Pemecah seri tetap (`availability` > `price` > `facilities` > `location_and_contact`) **hanya** dipakai bila inti pertanyaan benar-benar tidak jelas (persetujuan pemilik repo, 25 dan 27 November 2026).
+3. Topik inti kalimat di antara empat kategori fakta kamar (`price`, `availability`, `facilities`, `location_and_contact`) sesuai pertanyaan utamanya:
+   - *"Kamar AC yang kosong harganya berapa?"* atau *"Harga kamar per bulan di sini berapa dan harga segitu sudah dapat apa saja?"* -> **`price`** (intinya menanyakan angka harga sewa).
+   - *"Harga segitu udah dapat apa aja kak?"* atau *"Dengan harga sewa itu, kamarnya sudah dapat fasilitas apa saja?"* -> **`facilities`** (harga sudah dianggap diketahui, tidak menanyakan angka harga dan tidak menyinggung listrik/biaya tambahan; masuk ke `PG_FACILITIES_01` agar tidak bocor dengan *"Apa saja fasilitas kamar"*).
+   - *"Kamar yang ada kamar mandi dalamnya masih ada yang kosong?"* -> **`availability`** (menanyakan status kamar kosong saat ini).
+   Pemecah seri tetap (`availability` > `price` > `facilities` > `location_and_contact`) **hanya** dipakai bila inti pertanyaan benar-benar tidak jelas (persetujuan pemilik repo, 25, 27, dan 29 November 2026).
 4. `ambiguous_or_general` — hanya bila tidak menyebut topik spesifik mana pun.
 
 ### 3. Paket modul `ml/pipelines/chatbot_dataset/` **[turunan Q5]**
@@ -178,7 +182,7 @@ Dua baris dianggap duplikat bila `normalize_text(row.text)` sama (R2.6).
 
 ### 5. Cara peninjauan label (`review.py`) **[turunan Q4, Q11]**
 
-Dirancang agar peninjauan ~242 baris nyaman dilakukan per kategori tanpa mengedit CSV mentah secara manual, mendukung lebih dari satu peninjau (`Gemini-Antigravity` + pemilik repo sesuai Jawaban 5a), dan menjaga keutuhan isi grup dengan `group_hash`:
+Dirancang agar peninjauan seluruh grup nyaman dilakukan per kategori tanpa mengedit CSV mentah secara manual dan menjaga keutuhan isi grup dengan `group_hash`. Sesuai revisi 29 November 2026, status `reviewed` dengan `reviewed_by = "Gemini-Antigravity"` dari 28 November 2026 tidak berlaku sebagai tinjauan; seluruh baris dikembalikan ke `pending` lalu ditinjau ulang dalam **sesi tinjauan interaktif pemilik repo**:
 
 1. **Ekspor berkas tinjauan (`review-export`)**:
    Perintah `python -m pipelines.chatbot_dataset review-export` menghasilkan 7 berkas di `data/simulated/chatbot-questions/review/<intent>.md`. Contoh isi satu blok grup:
@@ -205,35 +209,56 @@ Dirancang agar peninjauan ~242 baris nyaman dilakukan per kategori tanpa mengedi
 
    - `group_hash` adalah 12 karakter pertama SHA-256 atas gabungan kanonis `(id, text, intent, answerable, source_type)` semua baris pada grup tersebut. Baris dengan `source_type = interview_informed` ditandai `` [`interview_informed`] `` di samping ID baris pada berkas tinjauan agar peninjau mudah membedakannya.
    - Bila berkas tinjauan sudah ada, `review-export` mempertahankan centang `[x]`, `Label seharusnya:`, dan `Catatan:` hanya untuk grup yang `group_hash`-nya tidak berubah; grup yang isinya diubah selalu kembali ke `[ ]` dengan kedua baris koreksi kosong (belum ditinjau).
-2. **Peninjauan oleh peninjau**:
-   - Peninjau membuka berkas per kategori, mengganti `- [ ] Sudah ditinjau` menjadi `- [x] Sudah ditinjau` pada grup yang disetujui, atau mengisi `- Label seharusnya:` dan/atau `- Catatan:` pada grup yang perlu diperbaiki.
-   - Bila ada grup yang dilaporkan perlu diperbaiki atau konflik, `questions.csv` diperbarui (status tetap `pending`), lalu `review-export` dijalankan ulang sehingga grup yang direvisi kembali `[ ]` untuk diperiksa ulang.
+2. **Sesi tinjauan interaktif pemilik repo (revisi 29 November 2026)**:
+   - Sebelum sesi dimulai, asisten menanyakan inisial pemilik repo untuk `--reviewer`.
+   - Asisten menampilkan grup per kategori `intent`, paling banyak **10 grup per giliran**, memuat: ID grup, `intent`, `answerable`, seluruh teks baris beserta ID baris dan `source_type`, serta catatan pra-tinjauan bila ada (atau *"tidak ada catatan"*).
+   - Pemilik repo menjawab per grup dengan salah satu keputusan eksplisit: *"setuju"*, *"setuju semua"* (untuk seluruh grup di giliran itu), *"ubah label ke X"*, *"ubah teks QNNN menjadi ..."*, *"pindah QNNN ke grup Y"*, atau *"hapus QNNN"*. Diam, *"oke"*, *"lanjut"*, atau jawaban tidak jelas **bukan** persetujuan dan wajib ditanyakan ulang.
+   - Hanya grup yang disetujui eksplisit yang dicentang `[x]` pada `review/<intent>.md` oleh asisten lalu diterapkan dengan `review-apply --reviewer "<inisial>"`.
+   - Bila pemilik repo meminta perubahan label/teks/pemindahan/penghapusan: periksa dulu kepatuhan R2.4, R2.6, R2.7, dan R3.1–R3.3 (laporkan sebelum menerapkan bila melanggar); terapkan konsisten ke seluruh grup (R5.3), catat di catatan revisi terpisah, jalankan `review-export` agar `group_hash` diperbarui dan grup kembali `[ ]`, lalu tampilkan ulang grup tersebut di giliran berikutnya.
 3. **Penerapan hasil tinjauan (`review-apply`)**:
-   - Perintah `python -m pipelines.chatbot_dataset review-apply --reviewer "<peninjau>"` memeriksa setiap blok grup dengan aturan berikut (tambahan persetujuan pemilik repo, 25 dan 28 November 2026):
+   - Perintah `python -m pipelines.chatbot_dataset review-apply --reviewer "<inisial>"` memeriksa setiap blok grup dengan aturan berikut (persetujuan pemilik repo, 25, 28, dan 29 November 2026):
      - **Konflik:** grup yang dicentang `[x]` **sekaligus** memiliki `Label seharusnya:` terisi dianggap konflik; `review-apply` melaporkannya dengan ID grup, tidak menandai grup itu `reviewed`, dan keluar dengan kode `1` tanpa mengubah `questions.csv`.
      - **Perlu diperbaiki:** grup yang memiliki `Label seharusnya:` terisi (pada `[ ]`) atau `Catatan:` terisi (baik pada `[ ]` maupun `[x]`) **tidak** ditandai `reviewed`, tetap `pending` dengan `reviewed_by = ""`, dan dilaporkan dalam daftar grup yang perlu diperbaiki.
      - **Hash tidak cocok:** grup yang dicentang `[x]` dengan `group_hash` tidak cocok terhadap `compute_group_hash` di `questions.csv` ditolak dengan kode `1` tanpa mengubah `questions.csv`.
-     - **Disetujui (`reviewed`) & dukungan multi-peninjau (Q11):** hanya grup yang bertanda `[x]`, `Label seharusnya:` kosong, `Catatan:` kosong, dan `group_hash` cocok yang berstatus `review_status = reviewed`. Bila suatu baris pada grup tersebut **sudah** berstatus `reviewed` dengan `reviewed_by` terisi (dan `group_hash` tetap cocok), `reviewed_by` lamanya **dipertahankan** agar run `review-apply` berikutnya oleh peninjau berbeda (misalnya pemilik repo sesudah `Gemini-Antigravity`) tidak menimpa peninjau sebelumnya. Baris `pending` yang baru disetujui diisi `reviewed_by = <peninjau>`.
+     - **Disetujui (`reviewed`) & dukungan multi-peninjau (Q11):** hanya grup yang bertanda `[x]`, `Label seharusnya:` kosong, `Catatan:` kosong, dan `group_hash` cocok yang berstatus `review_status = reviewed`. Secara mekanisme di `review.py`, baris `reviewed` yang hash-nya tetap cocok melestarikan `reviewed_by` lamanya; pada repo ini, karena seluruh baris terlebih dahulu dikembalikan ke `pending`, hasil akhir seluruh `reviewed_by` berisi inisial pemilik repo.
      - **Belum ditinjau:** grup bertanda `[ ]` tanpa isian koreksi tetap `review_status = pending` dan `reviewed_by = ""`.
      - Bila tidak ada konflik atau ketidakcocokan hash, `review-apply` menulis ulang `questions.csv` secara deterministik (LF) dan mencetak ringkasan jumlah grup/baris `reviewed`, `pending`, dan `perlu diperbaiki`.
-4. **Aturan kejujuran peninjau (R5.2, Jawaban 5, Jawaban 5a)**:
-   - Asisten tidak boleh memakai nama/inisial pemilik repo pada `reviewed_by`, dan hanya boleh menerapkan `reviewed_by = "Gemini-Antigravity"` atas persetujuan eksplisit pemilik repo (Jawaban 5a). Delapan grup berisi kalimat baru/ubah tetap dibiarkan `[ ]` dan `pending` sampai pemilik repo meninjaunya sendiri dan memberi perintah `review-apply --reviewer "<inisial>"`.
+4. **Aturan kejujuran peninjau (R5.1, R5.2, Jawaban 5, revisi 29 November 2026)**:
+   - Asisten **dilarang** mengisi `review_status = reviewed` atas penilaiannya sendiri dan **tidak pernah** menulis nama asisten pada `reviewed_by`. Asisten hanya menuliskan centang dan menjalankan `review-apply --reviewer "<inisial>"` atas keputusan eksplisit pemilik repo per grup dalam sesi tinjauan. Hasil audit AI sebelumnya dicatat di `docs/testing/chatbot-question-dataset.md` sebagai **pra-tinjauan**, bukan tinjauan resmi.
 
-### 6. Pemeriksaan privasi dan larangan data (`privacy.py`) **[turunan Q8]**
+### 6. Pemeriksaan privasi dan larangan data (`privacy.py` & daftar tertutup Q12) **[turunan Q8, Q12]**
 
 Pemindaian berjalan pada setiap `row.text` dan `row.reviewed_by` (R2.7, R6.1, R6.4):
 
 | Pemeriksaan | Pola / aturan | Alasan & catatan pencegahan *false positive* |
 | --- | --- | --- |
-| Nomor HP / WhatsApp | `(?<!\d)(?:\+?62|0)8[\d\s\-().]{7,13}\d(?!\d)` | Menangkap nomor HP Indonesia dengan atau tanpa spasi/tanda hubung. |
+| Nomor HP / WhatsApp | `(?<!\d)(?:\+?62[\s\-]?\|0)8[\d\s\-().]{7,14}\d(?!\d)` | Menangkap nomor HP Indonesia dengan atau tanpa spasi/tanda hubung. |
 | Deretan angka sensitif ≥9 digit | Hapus spasi dan tanda `-`/`.` di antara digit, lalu cari `(?<!\d)\d{9,}(?!\d)` | Menangkap nomor rekening (10–16 digit), NIK/KTP (16 digit), NIM, atau nomor telepon tanpa awalan `08`; nominal harga kamar 6–7 digit (mis. `750.000`, `1.200.000`) aman dan tidak kena *false positive*. |
 | Alamat email | `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}` | Mencegah email pribadi. |
-| Tautan chat / media sosial pribadi | `(?i)(?:wa\.me/|api\.whatsapp\.com|t\.me/|instagram\.com/|facebook\.com/|tiktok\.com/)` | Mencegah tautan akun pribadi atau nomor WA tertanam. |
-| Harga contoh terlarang Rp600 ribu | `(?i)(?:rp\.?\s*)?600(?:\s*[.,]\s*000|\s*(?:rb|ribu|k))\b` | Mematuhi `CLAUDE.md` bagian 8 (Rp600 ribu adalah contoh wawancara, bukan tarif resmi). |
+| Tautan chat / media sosial pribadi | `(?i)(?:wa\.me/\|api\.whatsapp\.com\|t\.me/\|instagram\.com/\|facebook\.com/\|tiktok\.com/)` | Mencegah tautan akun pribadi atau nomor WA tertanam. |
+| Harga contoh terlarang Rp600 ribu (angka & huruf) | `(?i)(?:(?<![\d.,A-Za-z])(?:rp\.?\s*)?600(?:[.,]000)?(?:\s*(?:rb\|ribu\|k\|an))(?![\dA-Za-z])\|(?<![\d.,A-Za-z])(?:rp\.?\s*)?600[.,]000(?![\dA-Za-z])\|\benam\s+ratus(?:an)?(?:\s+(?:rb\|ribu))?\b)` | Mematuhi `CLAUDE.md` bagian 8 (Rp600 ribu adalah contoh wawancara, bukan tarif resmi), mencakup bentuk angka (`600rb`, `600.000`, `600 ribu`, `600k`, `600an`) maupun bentuk huruf (`enam ratus`, `enam ratus ribu`, `enam ratus rb`, `enam ratusan`) dengan batas kata. |
 | Platform properti dikecualikan | Substring `("mami" + "kost")` (case-insensitive, dibangun lewat penggabungan string) | Mematuhi `CLAUDE.md` bagian 10 dan `ml/tests/test_boundaries.py`. |
-| Kolom `reviewed_by` | Tolak jika memuat `@` atau ≥6 digit | Memastikan `reviewed_by` hanya nama panggilan/inisial (R5.1). |
+| Kolom `reviewed_by` | Tolak jika memuat `@` atau ≥6 digit | Memastikan `reviewed_by` hanya nama panggilan/inisial pemilik repo (R5.1). |
 
 Catatan: kata umum seperti *"rekening"*, *"transfer"*, atau *"DP"* **tanpa angka** tetap diizinkan pada teks pertanyaan karena dibutuhkan oleh kategori `out_of_scope` (mis. *"Bisa bayar DP lewat transfer bank?"*). Keterbatasan deteksi nama orang asli dicatat di bagian "Risks and Open Verification".
+
+#### Daftar tertutup angka terlarang wawancara (R2.7, R6.5) **[turunan Q12]**
+
+Selain pemindaian `privacy.py` di atas, `ml/tests/test_chatbot_dataset.py` memindai **seluruh baris dataset** (semua `source_type`: `team_authored`, `interview_informed`, dan `real_anonymized`) terhadap daftar tertutup berikut dengan pencocokan batas kata (*case-insensitive*):
+
+| Nilai wawancara | Bentuk angka (dengan/tanpa satuan atau `-an`) | Bentuk huruf (termasuk akhiran `-an`) | Bentuk satuan / akhiran opsional |
+| --- | --- | --- | --- |
+| `100` (batas watt) | `100` | `seratus`, `seratusan` | `rb`, `ribu`, `k`, `watt`, `w`, `an` |
+| `350` (daya setrika) | `350` | `tiga ratus lima puluh`, `tiga ratus lima puluhan`, `tiga ratus`, `tiga ratusan` | `rb`, `ribu`, `k`, `watt`, `w`, `an` |
+| `50` (perkiraan biaya) | `50` (termasuk `50.000` / `50,000`) | `lima puluh`, `lima puluhan` *(muncul persis di wawancara)* | `rb`, `ribu`, `k`, `watt`, `w`, `an` |
+| `600` (contoh harga) | `600` (termasuk `600.000` / `600,000`) | `enam ratus`, `enam ratusan` | `rb`, `ribu`, `k`, `watt`, `w`, `an` |
+
+Pola pencocokan batas kata (Q12):
+
+- **Bentuk angka (satuan di dalam pola sebelum pemeriksaan batas belakang):** `(?i)(?<![\d.,A-Za-z])(?:100|350|50|600)(?:[.,]000)?(?:\s*(?:rb|ribu|k|watt|w|an))?(?![\dA-Za-z])`
+- **Bentuk huruf (termasuk akhiran `-an` seperti `seratusan`, `lima puluhan`, dan ratusan yang didahului angka huruf seperti `tiga ratusan`, `enam ratusan`):** `(?i)\b(?:seratus(?:an)?|tiga\s+ratus(?:\s+lima\s+puluh(?:an)?|an)?|lima\s+puluh(?:an)?|enam\s+ratus(?:an)?)(?:\s+(?:rb|ribu|k|watt|w))?\b`
+- **Kasus positif yang wajib tertangkap di test:** `50rb`, `50 ribu`, `50an`, `100w`, `100 watt`, `350watt`, `600rb`, `600.000`, `seratus watt`, `seratusan`, `tiga ratusan`, `lima puluh ribu`, `lima puluhan`, `enam ratus ribu` (plus bentuk berdiri sendiri di daftar tertutup di atas).
+- **Kasus negatif yang wajib lolos di test (anti-*false positive*):** `750rb`, `900rb`, `1 juta`, `1.500.000` (serta `750 ribu` dan `1.200.000` yang sudah diuji di `privacy.py`). Karena batas kata di depan menolak digit maupun titik/koma sebelum `50`, `"750rb"` dan `"1.500.000"` tidak memicu temuan.
 
 ### 7. Pembaruan dokumen lain
 
@@ -356,9 +381,10 @@ Rencana; belum ada yang dijalankan. Seluruh uji berjalan luring lewat `pytest` d
 ### Suite `ml/tests/test_chatbot_dataset.py`
 
 1. **Uji unit skema & normalisasi (`schema.py`)**: 7 kategori resmi, penolakan `unknown`, normalisasi NFC/casefold/spasi/tanda baca tepi, panjang 500 karakter Unicode (termasuk emoji sebagai 1 code point).
-2. **Uji unit pemindai privasi (`privacy.py`)**:
-   - mendeteksi nomor HP (`0812...`, `+62 812-...`, `62812...`), nomor rekening 10–16 digit, NIK 16 digit, email, tautan `wa.me/`, `Rp600.000` / `600rb` / `600 ribu`, dan platform terlarang (dibangun dari potongan string);
-   - **tidak** memicu *false positive* pada pertanyaan sah seperti *"Kamar 750 ribu masih ada?"*, *"Harga 1.200.000 sudah termasuk Wi-Fi?"*, dan *"Bisa bayar DP lewat transfer ke rekening kost?"*.
+2. **Uji unit pemindai privasi (`privacy.py`) dan penjaga angka tertutup (`Q12`)**:
+   - mendeteksi nomor HP (`0812...`, `+62 812-...`, `62812...`), nomor rekening 10–16 digit, NIK 16 digit, email, tautan `wa.me/`, `Rp600.000` / `600rb` / `600 ribu` / `600k` / `600an` **serta bentuk huruf** `enam ratus` / `enam ratus ribu` / `enam ratus rb` / `enam ratusan`, dan platform terlarang (dibangun dari potongan string);
+   - memeriksa daftar tertutup angka terlarang wawancara Q12 beserta seluruh kasus positif yang wajib tertangkap (`50rb`, `50 ribu`, `50an`, `100w`, `100 watt`, `350watt`, `600rb`, `600.000`, `seratus watt`, `seratusan`, `tiga ratusan`, `lima puluh ribu`, `lima puluhan`, `enam ratus ribu`);
+   - **tidak** memicu *false positive* pada kasus negatif yang wajib lolos (`750rb`, `900rb`, `1 juta`, `1.500.000`, serta *"Kamar 750 ribu masih ada?"*, *"Harga 1.200.000 sudah termasuk Wi-Fi?"*, dan *"Bisa bayar DP lewat transfer ke rekening kost?"*).
 3. **Uji validasi kasus gagal (`validate.py`)**: dataset buatan di `tmp_path` untuk setiap baris tabel Error Handling (kolom hilang/asing, `source_type` salah folder, `id` ganda, `text` kosong / >500, `intent` tidak sah, `paraphrase_group` bercampur label, duplikat ternormalisasi, <30 contoh, <10 grup, rasio >1,5:1, `reviewed` tanpa `reviewed_by`, `pending` dengan `reviewed_by` terisi).
 4. **Uji penggabungan `simulated` + `clean`**: membuktikan `load_sources` menggabungkan keduanya, menjaga `source_type`, menolak duplikat lintas berkas, dan mencatat `by_source_type` serta `dataset_kind = "mixed"` di ringkasan.
 5. **Uji pembagian per grup (`split.py`)**:
@@ -367,14 +393,15 @@ Rencana; belum ada yang dijalankan. Seluruh uji berjalan luring lewat `pytest` d
    - CP3 (determinisme: dua kali pemanggilan pada direktori sementara menghasilkan byte SHA-256 identik untuk `train.csv`, `test.csv`, `split-summary.json`);
    - R4.6: kegagalan validasi tidak menulis atau menimpa berkas keluaran yang sudah ada.
 6. **Uji alur tinjauan (`review.py`)**:
-   - `review-export` menulis 7 berkas `<intent>.md` dengan `group_hash`, `- [ ] Sudah ditinjau pemilik repo`, `- Label seharusnya:`, dan `- Catatan:`;
+   - `review-export` menulis 7 berkas `<intent>.md` dengan `group_hash`, `- [ ] Sudah ditinjau`, `- Label seharusnya:`, dan `- Catatan:`;
    - menandai `[x]` pada satu grup (dengan `Label seharusnya:` dan `Catatan:` kosong) lalu `review-apply --reviewer "Adis"` mengubah hanya baris di grup itu menjadi `reviewed` dengan `reviewed_by="Adis"`, sementara grup lain tetap `pending`;
    - mengisi `Label seharusnya:` (pada `[ ]`) atau `Catatan:` (pada `[ ]` maupun `[x]`) membuat grup tidak ditandai `reviewed` dan dilaporkan sebagai "perlu diperbaiki";
    - mencentang `[x]` sekaligus mengisi `Label seharusnya:` dilaporkan sebagai **konflik** dengan kode keluar `1` dan tidak mengubah `questions.csv`;
    - mengubah satu kata di `questions.csv` setelah `[x]` dicentang membuat `review-apply` gagal dan menolak menandai `reviewed` (CP8);
    - menjalankan `review-export` ulang setelah revisi mengembalikan grup berubah ke `[ ]` sambil mempertahankan `[x]` pada grup yang tidak berubah.
-7. **Uji dataset nyata di repo (Q10)**:
+7. **Uji dataset nyata di repo (Q10, Q12)**:
    - berkas `data/simulated/chatbot-questions/questions.csv` lulus seluruh validasi (`validate_dataset` mengembalikan 0 pelanggaran);
+   - **seluruh baris dataset** (semua `source_type`) bebas dari daftar tertutup angka terlarang wawancara Q12 (`R6.5`);
    - menjalankan ulang `stratified_group_split(..., seed=42)` di memori menghasilkan `train.csv`, `test.csv`, dan `split-summary.json` yang identik byte-per-byte dengan berkas tersimpan di `data/simulated/chatbot-questions/`;
    - seluruh 7 berkas `review/<intent>.md` ada dan sinkron dengan `questions.csv`;
    - `docs/api-contract.md` bagian 4.3 memuat ketujuh kategori `INTENTS`.
@@ -405,17 +432,18 @@ Persetujuan design (25 November 2026): rincian **Q1** sampai **Q10** diterima se
 
 | No | Rincian | Untuk |
 | --- | --- | --- |
-| Q1 | Urutan prioritas pelabelan tunggal pertanyaan campuran: `out_of_scope` > `house_rules` > pertanyaan inti di antara (`price`, `availability`, `facilities`, `location_and_contact`) dengan pemecah seri (`availability` > `price` > `facilities` > `location_and_contact`) hanya dipakai bila inti pertanyaan benar-benar tidak jelas > `ambiguous_or_general`; dicontohkan di `data/data-dictionary.md` (diterima pemilik repo, 25 November 2026). | R1.3, R1.4 |
+| Q1 | Urutan prioritas pelabelan tunggal pertanyaan campuran: `out_of_scope` > `house_rules` (termasuk *"harga itu sudah termasuk apa saja"* bila intinya listrik atau biaya tambahan) > pertanyaan inti di antara (`price`, `availability`, `facilities`, `location_and_contact`) termasuk pemisahan *"harga segitu dapat apa aja"* -> `price` bila menanyakan angka harga dan -> `facilities` (`PG_FACILITIES_01`) bila harga sudah dianggap diketahui, tidak menanyakan angka harga, dan tidak menyinggung listrik/biaya tambahan, dengan pemecah seri (`availability` > `price` > `facilities` > `location_and_contact`) hanya dipakai bila inti pertanyaan benar-benar tidak jelas > `ambiguous_or_general`; dicontohkan di `data/data-dictionary.md` (diterima pemilik repo, 25, 27, dan 29 November 2026). | R1.3, R1.4 |
 | Q2 | Lokasi berkas keluaran `train.csv`, `test.csv`, dan `split-summary.json` berada di `data/simulated/chatbot-questions/` selama sumber gabungan masih memuat baris `team_authored` (dapat diarahkan via `--out-dir` ke `data/clean/chatbot-questions/` bila suatu hari 100% `real_anonymized`) (diterima pemilik repo, 25 November 2026). | R2.2, R4.1 |
-| Q3 | Kolom `review_status` memakai tepat dua nilai: `pending` (bawaan untuk baris baru atau direvisi) dan `reviewed` (hanya setelah pemilik repo meninjau dengan centang `[x]` tanpa isian koreksi dan menerapkan `review-apply`) (diterima pemilik repo, 25 November 2026). | R2.3, R5.1, R5.2 |
+| Q3 | Kolom `review_status` memakai tepat dua nilai: `pending` (bawaan untuk baris baru atau direvisi) dan `reviewed` (hanya setelah pemilik repo menyetujui secara eksplisit per grup tanpa isian koreksi dan diterapkan lewat `review-apply` memakai inisial pemilik repo) (diterima pemilik repo, 25 dan 29 November 2026). | R2.3, R5.1, R5.2 |
 | Q4 | Berkas tinjauan pemilik repo berupa 7 berkas Markdown per kategori di `data/simulated/chatbot-questions/review/<intent>.md`, dikelompokkan per `paraphrase_group` dengan kotak centang `- [ ]`, baris `Label seharusnya:`, baris `Catatan:`, dan `group_hash` (12 hex SHA-256). `review-apply` menolak perubahan isi diam-diam, melaporkan grup berisi koreksi sebagai perlu diperbaiki (`pending`), dan melaporkan `[x]` + `Label seharusnya:` sebagai konflik dengan kode `1` (diterima pemilik repo, 25 November 2026). | R5.2, R5.3 |
 | Q5 | Paket modul `ml/pipelines/chatbot_dataset/` (`schema.py`, `privacy.py`, `validate.py`, `split.py`, `review.py`, `__main__.py`) dengan CLI `python -m pipelines.chatbot_dataset <validate\|split\|review-export\|review-apply>` (diterima pemilik repo, 25 November 2026). | R4.1, R7.2 |
 | Q6 | Algoritma `stratified_group_split`: pengacakan grup terurut per kategori memakai `random.Random(seed)` (`seed = 42`), memilih `max(2, round(0.2 * n_grup))` grup ke `test`, dengan penukaran deterministik bila jumlah contoh uji kategori itu < 5 (diterima pemilik repo, 25 November 2026). | R4.2–R4.5 |
 | Q7 | Normalisasi duplikat: NFC + `casefold()` + ringkas spasi beruntun + buang spasi dan tanda baca tepi (`?.!,:;'"()[]`) (diterima pemilik repo, 25 November 2026). | R2.6, R4.3 |
-| Q8 | Pola pemindaian privasi (`privacy.py`): nomor HP/WA, deretan ≥9 digit, email, tautan chat/sosmed pribadi, Rp600 ribu, platform terlarang (dibangun lewat penggabungan string), dan larangan `@`/≥6 digit pada `reviewed_by`; kata umum tanpa angka pada `out_of_scope` tetap diizinkan (diterima pemilik repo, 25 November 2026). | R2.7, R6.1, R6.4 |
+| Q8 | Pola pemindaian privasi (`privacy.py`): nomor HP/WA, deretan ≥9 digit, email, tautan chat/sosmed pribadi, Rp600 ribu bentuk angka (`600rb`, `600.000`, `600 ribu`, `600k`, `600an`) maupun bentuk huruf (`enam ratus`, `enam ratus ribu`, `enam ratus rb`, `enam ratusan`) dengan batas kata, platform terlarang (dibangun lewat penggabungan string), dan larangan `@`/≥6 digit pada `reviewed_by`; kata umum tanpa angka pada `out_of_scope` tetap diizinkan (diterima pemilik repo, 25 dan 29 November 2026). | R2.7, R6.1, R6.4 |
 | Q9 | `train.csv` dan `test.csv` mempertahankan seluruh 8 kolom yang sama dengan `questions.csv` agar spec 10 bisa memeriksa `paraphrase_group`, `source_type`, dan `review_status` langsung (diterima pemilik repo, 25 November 2026). | R2.1, R4.1 |
 | Q10 | `test_chatbot_dataset.py` memverifikasi bahwa `train.csv`, `test.csv`, dan `split-summary.json` yang tersimpan di repo identik byte-per-byte dengan hasil pemisahan ulang `questions.csv` memakai `seed = 42` (diterima pemilik repo, 25 November 2026). | R4.5, R7.2 |
-| Q11 | Peninjauan jujur multi-peninjau (Jawaban 5a): kotak centang tinjauan memakai teks netral `- [ ] Sudah ditinjau`; `review-apply` mempertahankan nilai `reviewed_by` lama pada baris yang sudah `reviewed` dan hash-nya cocok agar run berikutnya oleh peninjau berbeda tidak menimpanya; `split-summary.json` memuat `review.reviewers` (jumlah baris per `reviewed_by`) dan `review.note` netral (diterima pemilik repo, 28 November 2026). | R5.1, R5.2, R5.5, R7.1 |
+| Q11 | Mekanisme berkas tinjauan dan ringkasan split: kotak centang tinjauan memakai teks netral `- [ ] Sudah ditinjau`; `review-apply` mempertahankan nilai `reviewed_by` lama pada baris `reviewed` yang hash-nya cocok; `split-summary.json` memuat `review.reviewers` (jumlah baris per `reviewed_by`) dan `review.note` netral. Pada 29 November 2026 pemilik repo menegaskan bahwa di repo ini seluruh baris ditinjau ulang dalam sesi tinjauan pemilik repo sehingga `reviewed_by` final hanya berisi inisial pemilik repo (bukan nama asisten). | R5.1, R5.2, R5.5, R7.1 |
+| Q12 | Daftar tertutup penjaga angka terlarang wawancara (`R2.7`, `R6.5`) di `ml/tests/test_chatbot_dataset.py`: memindai **seluruh baris dataset** (semua `source_type`) terhadap nilai `100`, `350`, `50`, `600` (satuan `rb`/`ribu`/`k`/`watt`/`w`/`an` dan `[.,]000` di dalam pola sebelum batas belakang `(?![\dA-Za-z])`) serta bentuk huruf termasuk akhiran `-an` (`seratus`/`seratusan`, `tiga ratus`/`tiga ratusan`/`tiga ratus lima puluh`/`tiga ratus lima puluhan`, `lima puluh`/`lima puluhan`, `enam ratus`/`enam ratusan`), diuji dengan kasus positif wajib tertangkap (`50rb`, `50 ribu`, `50an`, `100w`, `100 watt`, `350watt`, `600rb`, `600.000`, `seratus watt`, `seratusan`, `tiga ratusan`, `lima puluh ribu`, `lima puluhan`, `enam ratus ribu`) dan kasus negatif wajib lolos (`750rb`, `900rb`, `1 juta`, `1.500.000`) (ditetapkan pemilik repo, 29 November 2026). | R2.7, R6.4, R6.5, R7.2 |
 
 ### Perubahan pada dokumen dan spec lain
 

@@ -1,27 +1,27 @@
 # Tasks — chatbot-question-dataset
 
-> **Status:** disetujui pemilik repo, 25 November 2026, dari `requirements.md` dan `design.md` di folder ini (Jawaban 1–6; rincian Q1–Q10 diterima dengan tambahan pada Q1, Q3, dan Q4; dicatat di `docs/keputusan.md`), dengan satu tambahan sebelum implementasi: hasil pembagian dari task 6 hanya bukti bahwa pipeline berjalan dan ditandai **belum final** di `split-summary.json` serta `data/data-dictionary.md`; task 8 wajib menjalankan ulang pembagian sesudah `review-apply`, dan hanya pembagian sesudah 100% `reviewed` yang boleh dipakai spec 10. Pada 27 November 2026 (selama task 8 masih ditunda), draf dataset direvisi atas persetujuan pemilik repo dengan penambahan `source_type = interview_informed` (20 baris baru dari topik wawancara pengelola tanpa angka wawancara; seluruh baris tetap `pending` dan split tetap `preliminary_unreviewed`). Pada 28 November 2026 (Jawaban 5a & Q11), pemilik repo menyetujui penambahan task 8a (pipeline peninjau netral + multi-peninjau + `review.reviewers`), revisi 77 grup hasil audit (242 baris / 75 grup), penerapan tinjauan `Gemini-Antigravity` pada 67 grup (220 baris), dan tinjauan pemilik repo atas 8 grup berisi kalimat baru/ubah (22 baris) sebelum split final (`final_reviewed`, `ready_for_spec_10: true`), dengan indikator Project Plan baris 49 dilaporkan `sebagian`. Kotak centang tiap task menunjukkan keadaan terakhir.
+> **Status:** disetujui pemilik repo, 25 November 2026, dari `requirements.md` dan `design.md` di folder ini (Jawaban 1–6; rincian Q1–Q10 diterima dengan tambahan pada Q1, Q3, dan Q4; dicatat di `docs/keputusan.md`), dengan satu tambahan sebelum implementasi: hasil pembagian dari task 6 hanya bukti bahwa pipeline berjalan dan ditandai **belum final** di `split-summary.json` serta `data/data-dictionary.md`; task 8 wajib menjalankan ulang pembagian sesudah `review-apply`, dan hanya pembagian sesudah 100% `reviewed` yang boleh dipakai spec 10. Pada 27 November 2026 (selama task 8 masih ditunda), draf dataset direvisi atas persetujuan pemilik repo dengan penambahan `source_type = interview_informed` (20 baris baru dari topik wawancara pengelola tanpa angka wawancara; seluruh baris tetap `pending` dan split tetap `preliminary_unreviewed`). Pada 28 November 2026 (Jawaban 5a & Q11), pipeline tinjauan diperbarui (task 8a, commit `869f962`) dan struktur grup direvisi sesuai audit 77 grup menjadi 242 baris / 75 grup (commit `89db373`), sempat diikuti penerapan `reviewed_by = "Gemini-Antigravity"` pada 67 grup (commit `c39de68`). **Pada 29 November 2026 (Revisi pemilik repo & Q12):** pemilik repo menetapkan bahwa status `reviewed` dengan `reviewed_by = "Gemini-Antigravity"` **tidak berlaku sebagai tinjauan** dan menambahkan task bernomor **8b–8e** sebelum sesi tinjauan pemilik repo (**task 8**) dan split final (**task 9**): (a) mengembalikan baris `Gemini-Antigravity` ke `pending`, (b) menambah 7 baris `interview_informed` baru (Usulan A, B, C mulai `Q243`; tanpa Usulan D), (c) menutup celah penjaga angka wawancara (`privacy.py` + test Q12), (d) menyinkronkan `data/data-dictionary.md`, (e) sesi tinjauan interaktif pemilik repo atas seluruh 76 grup memakai inisial pemilik repo, dan (f) split final & dokumen akhir. Kotak centang tiap task menunjukkan keadaan terakhir.
 >
-> **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m" menunjuk kriteria spec `project-foundation`; "CPn" menunjuk "Correctness Properties" di `design.md`; "Q1" sampai "Q10" menunjuk "Rincian turunan" di `design.md`; "N1" sampai "N6" menunjuk percobaan negatif di `design.md`.
+> **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m" menunjuk kriteria spec `project-foundation`; "CPn" menunjuk "Correctness Properties" di `design.md`; "Q1" sampai "Q12" menunjuk "Rincian turunan" di `design.md`; "N1" sampai "N6" menunjuk percobaan negatif di `design.md`.
 >
-> **Pelaporan jujur:** pertanyaan buatan tim di `data/simulated/chatbot-questions/` disusun dengan bantuan asisten AI lalu ditinjau pemilik repo, **bukan** dikumpulkan dari calon penghuni (Jawaban 5). Selama task 8 (tinjauan pemilik repo) belum selesai 100%, indikator "label yang diperiksa" di `docs/project-plan.md` baris 49 dilaporkan sebagai *sebagian (menunggu peninjauan pemilik repo)* (`CLAUDE.md` bagian 12). Pertanyaan 7–11 untuk Andi dan UMKM tetap terbuka dengan bawaan **[asumsi]**.
+> **Pelaporan jujur:** pertanyaan buatan tim di `data/simulated/chatbot-questions/` disusun dengan bantuan asisten AI lalu ditinjau pemilik repo, **bukan** dikumpulkan dari calon penghuni (Jawaban 5). Hasil audit AI sebelumnya dicatat di catatan uji sebagai **pra-tinjauan**, bukan tinjauan resmi. Selama task 8 (sesi tinjauan pemilik repo) belum selesai 100%, indikator "label yang diperiksa" di `docs/project-plan.md` baris 49 dilaporkan sebagai *sebagian (menunggu peninjauan pemilik repo)* (`CLAUDE.md` bagian 12). Pertanyaan 7–11 untuk Andi dan UMKM tetap terbuka dengan bawaan **[asumsi]**.
 
 ## Urutan dan ketergantungan
 
 Spec ini tidak menyentuh `web/`, `ml/app/`, atau proyek Google Cloud, dan tidak bergantung pada spec 7 (`room-data-analysis`) maupun spec 9 (`clustering-comparison`). Hasilnya menjadi masukan spec 10 (`question-classification`) dan spec 11 (`model-service-chatbot`).
 
-Di dalam spec ini, task dikerjakan berurutan menurut nomornya. Baris `Menunggu:` menyebut task yang harus selesai lebih dulu. Task 8 (**[Pemilik repo]**) dikerjakan oleh pemilik repo sendiri, bukan asisten.
+Di dalam spec ini, task dikerjakan berurutan menurut nomornya (`1`–`7` -> `8a` -> `8b` -> `8c` -> `8d` -> `8e` -> `8` -> `9`). Baris `Menunggu:` menyebut task yang harus selesai lebih dulu. Pada **task 8**, pemilik repo memutuskan setiap grup secara eksplisit dalam sesi tinjauan, dan asisten hanya menuliskan hasilnya lewat `review-export`/`review-apply` memakai inisial pemilik repo.
 
 ## Aturan kerja
 
 - Satu task per giliran: ubah berkas/kode, jalankan test, laporkan berkas yang berubah dan hasil test, lalu centang. Task berikutnya menunggu diminta.
 - Satu task satu commit. Pesan commit berbahasa Inggris.
-- Gerbang uji untuk spec ini (tidak menyentuh `web/`): setiap task baru boleh dicentang setelah `.\.venv\Scripts\pytest.exe` di `ml/` **dan** `npm test` di `web/` (penjaga `repo-secrets.test.ts` dan `evidence-map.test.ts`) lulus, dengan output lengkap tersimpan ke berkas log bernomor di scratchpad (`F:\kost-scratch\`). Working tree tidak diubah selama sebuah run test berjalan (`CLAUDE.md` bagian 2).
+- Gerbang uji untuk spec ini (tidak menyentuh `web/`): setelah setiap task implementasi (`8b`–`8e`) dan setiap giliran sesi tinjauan (`8`), jalankan `.venv\Scripts\python -m pytest` di folder `ml/` dengan output lengkap tersimpan ke berkas log bernomor di scratchpad (`F:\kost-scratch\`); pada pemeriksaan akhir (`task 9`) jalankan `pytest` di `ml/` **dan** `npm test` di `web/` (penjaga `repo-secrets.test.ts` dan `evidence-map.test.ts`). Bila ada test gagal, sebutkan nama test dari log. Working tree tidak diubah selama sebuah run test berjalan (`CLAUDE.md` bagian 2).
 - Percobaan negatif (N1–N6): salin berkas asli ke `F:\kost-scratch\` sebelum diubah, jalankan `pytest` dengan log tersimpan dan pastikan gagal tepat pada pemeriksaan yang dimaksud, pulihkan dari salinan di `F:\kost-scratch\`, lalu pastikan SHA-256 identik dengan sebelum diubah. Dilarang memakai `git checkout --` atau `git stash`. Hasilnya dicatat di `docs/testing/chatbot-question-dataset.md`.
 - Tidak ada paket Python baru; seluruh modul memakai pustaka standar Python 3.12 dan `pytest==9.2.0` yang sudah terpasang (`ml/requirements.txt` dan `ml/requirements-dev.txt` tidak diubah).
 - Kepatuhan `ml/tests/test_boundaries.py`: tidak ada impor atau path ke `web/`, tidak ada Firestore/Storage, tidak ada konstanta string memuat `tok`+`en` / `authorization` / `bearer` / `x-api-key` di `ml/pipelines/`, dan tidak ada byte nama platform properti yang dikecualikan di `ml/` maupun `data/`.
-- Aturan kejujuran tinjauan (Jawaban 5 & Jawaban 5a): asisten **dilarang** memakai nama/inisial pemilik repo pada `reviewed_by`; asisten hanya boleh menerapkan `reviewed_by = "Gemini-Antigravity"` pada 67 grup yang telah diaudit atas persetujuan tertulis pemilik repo (28 November 2026), sementara 8 grup berisi kalimat baru/ubah wajib dibiarkan `[ ]` dan `pending` sampai pemilik repo meninjaunya sendiri.
-- Tanpa data pribadi (nama asli, nomor HP/WA, email, rekening, NIK/KTP/NIM, tautan akun pribadi), tanpa Rp600 ribu, dan tanpa perintah ke proyek Google Cloud sungguhan.
+- Aturan kejujuran tinjauan (Jawaban 5; revisi 29 November 2026): asisten **dilarang** mengisi `review_status = reviewed` atas penilaiannya sendiri dan **tidak pernah** menulis nama asisten pada `reviewed_by`. Status `reviewed` hanya ditulis lewat `review-apply --reviewer "<inisial>"` untuk grup yang dijawab secara eksplisit oleh pemilik repo (*"setuju"* / *"setuju semua"*) dalam sesi tinjauan; diam, *"oke"*, *"lanjut"*, atau jawaban tidak jelas bukan persetujuan dan wajib ditanyakan ulang.
+- Tanpa data pribadi (nama asli, nomor HP/WA, email, rekening, NIK/KTP/NIM, tautan akun pribadi), tanpa Rp600 ribu (bentuk angka maupun huruf), tanpa angka wawancara (daftar tertutup Q12), dan tanpa perintah ke proyek Google Cloud sungguhan.
 - Hasil uji tiap task dicatat di `docs/testing/chatbot-question-dataset.md`, yang dibuat di task 1.
 
 ## Tasks
@@ -104,27 +104,70 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya. Baris `Menunggu:`
   - Menunggu: task 5 dan 6.
   - _Requirements: R1.3, R3.5, R5.4, R6.3, R7.1, R7.4; Q1_
 
-- [ ] **8a. Pembaruan pipeline peninjau netral, multi-peninjau, dan `review.reviewers` (Jawaban 5a, Q11)**
-  - Ubah `ml/pipelines/chatbot_dataset/review.py`: teks kotak centang menjadi `- [ ] Sudah ditinjau` (dan regex `_CHECKBOX_RE` selaras), petunjuk header netral, serta pelestarian `reviewed_by` lama pada baris yang sudah `reviewed` dan hash-nya tetap cocok saat `review-apply` dijalankan oleh peninjau berbeda.
+- [x] **8a. Pembaruan pipeline peninjau netral, multi-peninjau, dan `review.reviewers` (Q11 — selesai di commit `869f962`)**
+  - Ubah `ml/pipelines/chatbot_dataset/review.py`: teks kotak centang menjadi `- [ ] Sudah ditinjau` (dan regex `_CHECKBOX_RE` selaras), petunjuk header netral, serta pelestarian `reviewed_by` lama pada baris yang sudah `reviewed` dan hash-nya tetap cocok.
   - Ubah `ml/pipelines/chatbot_dataset/split.py`: tambah `review.reviewers` (jumlah baris per `reviewed_by`) dan teks `review.note` yang netral saat `fully_reviewed = true`.
-  - Ubah teks bantuan di `ml/pipelines/chatbot_dataset/__main__.py` agar netral.
-  - Perbarui dan tambah test di `ml/tests/test_chatbot_dataset.py` (kotak centang baru, pelestarian multi-peninjau, dan `review.reviewers`), jalankan `review-export` dan `split` ulang (masih `preliminary_unreviewed`).
-  - Bukti: `pytest` dan `npm test` lulus dengan log tersimpan di `F:\kost-scratch\`.
+  - Ubah teks bantuan di `ml/pipelines/chatbot_dataset/__main__.py` agar netral; perbarui dan tambah test di `ml/tests/test_chatbot_dataset.py`.
+  - Bukti: commit `869f962`, `pytest` 153 lulus (`log-431`) dan `npm test` 1104 lulus (`log-432`); struktur grup audit 77 grup juga sudah diterapkan di commit `89db373` (242 baris / 75 grup, `log-433` & `log-434`) dan dicatat sebagai pra-tinjauan.
   - Menunggu: task 5, 6, 7.
   - _Requirements: R5.1, R5.2, R5.5, R7.2; Q11_
 
-- [ ] **8. Revisi audit 77 grup, penerapan tinjauan `Gemini-Antigravity` (67 grup), tinjauan pemilik repo (8 grup), dan `split` final**
-  - **8.1 Revisi `questions.csv` sesuai audit 77 grup** (6 penggabungan, 2 pemindahan, 4 penulisan ulang, 4 grup baru `Q231`–`Q242` -> 242 baris / 75 grup, rasio 1,47:1, 0 kebocoran, semua tetap `pending`), jalankan `validate`, `review-export`, `split` (sementara), dan catat tabel audit ke `docs/testing/chatbot-question-dataset.md`.
-  - **8.2 Penerapan tinjauan `Gemini-Antigravity` (67 grup / 220 baris):** centang `[x]` pada 67 grup yang tidak diubah kalimatnya atau hanya digabung/dipindah, biarkan 8 grup berisi kalimat baru/ubah (22 baris: `PG_FACILITIES_10`, `PG_FACILITIES_11`, `PG_AVAILABILITY_11`, `PG_LOCATION_11`, `PG_LOCATION_12`, `PG_AMBIGUOUS_05`, `PG_AMBIGUOUS_11`, `PG_RULES_08`) tetap `[ ]`, jalankan `review-apply --reviewer "Gemini-Antigravity"` dan `split` (masih `preliminary_unreviewed`), lalu berhenti menampilkan 8 grup tersebut untuk ditinjau pemilik repo.
-  - **8.3 Tinjauan pemilik repo atas 8 grup (22 baris) & `split` final:** setelah pemilik repo menyetujui/merevisi 8 grup tersebut dan memberi inisial `--reviewer`, jalankan `review-apply --reviewer "<inisial>"` (melestarikan `Gemini-Antigravity` pada 220 baris sebelumnya), jalankan ulang `split` (`seed = 42`) hingga `split_status: "final_reviewed"`, `ready_for_spec_10: true`, `fully_reviewed: true`, `pending_rows: 0`, dan perbarui `data/data-dictionary.md` (termasuk komposisi `reviewers` dan keterbatasan tinjauan AI).
-  - Bukti: `split-summary.json` menunjukkan `split_status: "final_reviewed"`, `ready_for_spec_10: true`, `fully_reviewed: true` (`pending_rows: 0`, 100% `reviewed`, rincian `reviewers` lengkap), `pytest` dan `npm test` lulus dengan log tersimpan, catatan audit dan hasil tinjauan dicatat di `docs/testing/chatbot-question-dataset.md`.
+- [ ] **8b. Kembalikan seluruh baris `reviewed_by = Gemini-Antigravity` ke `pending` (`reviewed_by` kosong)**
+  - Kembalikan 220 baris (67 grup) pada `data/simulated/chatbot-questions/questions.csv` dari `reviewed`/`Gemini-Antigravity` menjadi `pending` dengan `reviewed_by` kosong (`""`), sehingga seluruh 242 baris berstatus `pending` (`reviewed = 0`).
+  - Jalankan `python -m pipelines.chatbot_dataset review-export` (seluruh 7 berkas `review/<intent>.md` kembali `- [ ] Sudah ditinjau`, tanpa `[x]`), `validate`, dan `split` (tetap `preliminary_unreviewed`, `ready_for_spec_10: false`, `reviewers: {}`).
+  - Bukti: `.venv\Scripts\python -m pytest` di `ml/` lulus dengan log tersimpan di `F:\kost-scratch\`; 0 baris `reviewed` di `questions.csv` dan `split-summary.json`.
   - Menunggu: task 8a.
-  - _Requirements: R5.1, R5.2, R5.3, R5.4, R5.5, R7.1; Q11_
+  - _Requirements: R5.1, R5.2, R5.4, R7.2_
 
-- [ ] **9. Pemeriksaan akhir dan berkas bukti spec 8**
+- [ ] **8c. Tambah 7 baris `interview_informed` baru (Usulan A, B, dan C; mulai `Q243`)**
+  - Tambahkan 7 baris baru pada `data/simulated/chatbot-questions/questions.csv` (semua `source_type = interview_informed`, `review_status = pending`, `reviewed_by = ""`, tanpa Usulan D agar rasio `house_rules` tetap 44:30 = 1,47:1):
+    - **Usulan A (`PG_FACILITIES_01`, `facilities`, `answerable=yes`, +2):** `Q243` (*"Harga segitu udah dapat apa aja kak?"*), `Q244` (*"Dengan harga sewa itu, kamarnya sudah dapat fasilitas apa saja?"*);
+    - **Usulan B (`PG_FACILITIES_04`, `facilities`, `answerable=yes`, +2):** `Q245` (*"Tempat tidur sama lemari itu masuk nggak ya?"*), `Q246` (*"Kamarnya udah dikasih kasur sama lemari belum kak?"*);
+    - **Usulan C (grup baru `PG_AVAILABILITY_12`, `availability`, `answerable=yes`, +3):** `Q247` (*"Kamar yang ada kamar mandi dalamnya masih ada yang kosong?"*), `Q248` (*"Msh ada kmr kosong yg km mandi dlm gak kak?"*), `Q249` (*"Buat keluarga, kamar dengan kamar mandi dalam yang kosong sekarang ada?"*).
+  - Total menjadi **249 baris / 76 grup** (`team_authored` 222, `interview_informed` 27; `facilities` 37/11, `availability` 36/11, lainnya tetap; rasio `44 / 30 = 1,47 : 1`).
+  - Jalankan `validate`, `review-export`, dan `split` (`preliminary_unreviewed`, `ready_for_spec_10: false`).
+  - Bukti: `.venv\Scripts\python -m pytest` di `ml/` lulus dengan log tersimpan di `F:\kost-scratch\`.
+  - Menunggu: task 8b.
+  - _Requirements: R1.3, R2.2, R2.3, R2.4, R2.6, R2.7, R3.1, R3.2, R3.3, R5.2_
+
+- [ ] **8d. Penjaga angka wawancara tertutup di `privacy.py` dan `ml/tests/test_chatbot_dataset.py` (Q12)**
+  - Perluas `_PRICE_600K_PATTERN` di `ml/pipelines/chatbot_dataset/privacy.py` untuk menangkap bentuk huruf (`enam ratus`, `enam ratus ribu`, `enam ratus rb`, `enam ratusan`) dan bentuk `600an` dengan batas kata.
+  - Perbarui `ml/tests/test_chatbot_dataset.py`:
+    - tambah uji unit `privacy.py` untuk bentuk huruf (`enam ratus`, `enam ratus ribu`, `enam ratus rb`, `enam ratusan`) dan `600an`, serta uji anti-*false positive* (`750rb`, `900rb`, `1 juta`, `1.500.000`);
+    - perbarui pemeriksaan angka wawancara agar memindai **seluruh baris dataset** (semua `source_type`) terhadap daftar tertutup Q12 di `design.md` (pola angka dengan satuan `rb`/`ribu`/`k`/`watt`/`w`/`an` di dalam pola sebelum batas belakang, serta bentuk huruf termasuk akhiran `-an` seperti `seratusan`, `lima puluhan`, `tiga ratusan`);
+    - tambah uji unit daftar tertutup Q12 dengan kasus positif wajib tertangkap (`50rb`, `50 ribu`, `50an`, `100w`, `100 watt`, `350watt`, `600rb`, `600.000`, `seratus watt`, `seratusan`, `tiga ratusan`, `lima puluh ribu`, `lima puluhan`, `enam ratus ribu`) dan kasus negatif wajib lolos (`750rb`, `900rb`, `1 juta`, `1.500.000`).
+  - Bukti: `.venv\Scripts\python -m pytest` di `ml/` lulus dengan log tersimpan di `F:\kost-scratch\`.
+  - Menunggu: task 8c.
+  - _Requirements: R2.7, R6.4, R6.5, R7.2; Q8, Q12_
+
+- [ ] **8e. Sinkronkan `data/data-dictionary.md` sebelum sesi tinjauan**
+  - Perbarui bagian `## Dataset pertanyaan chatbot` di `data/data-dictionary.md`:
+    - perbarui tabel kategori (`price`, `facilities`, `availability`) dan aturan prioritas Q1 dengan pemisahan tiga bentuk *"harga itu sudah dapat/termasuk apa saja"* beserta contoh *"Harga segitu udah dapat apa aja kak?"* -> `facilities`;
+    - perbarui ringkasan jumlah baris dan grup aktual (**249 baris / 76 grup**, `Q001`–`Q249`; `team_authored = 222`, `interview_informed = 27`; rincian per kategori dan hasil `split` sementara `seed = 42`);
+    - perbarui status tinjauan apa adanya (`reviewed = 0`, `pending = 249`, `preliminary_unreviewed`, `ready_for_spec_10: false`) dan catat bahwa hasil audit AI sebelumnya adalah pra-tinjauan sebelum sesi tinjauan pemilik repo.
+  - Bukti: `.venv\Scripts\python -m pytest` di `ml/` lulus dengan log tersimpan di `F:\kost-scratch\`.
+  - Menunggu: task 8d.
+  - _Requirements: R1.3, R3.5, R5.4, R6.3, R7.1, R7.4; Q1_
+
+- [ ] **8. Sesi tinjauan pemilik repo atas seluruh 76 grup (`review-export` / `review-apply`)**
+  - Sebelum sesi dimulai, tanyakan inisial pemilik repo untuk `--reviewer`.
+  - Tampilkan grup per kategori `intent`, paling banyak **10 grup per giliran** (ID grup, `intent`, `answerable`, seluruh teks baris + ID + `source_type`, serta catatan pra-tinjauan bila ada atau *"tidak ada catatan"*).
+  - Terapkan hanya keputusan eksplisit pemilik repo (*"setuju"*, *"setuju semua"*, *"ubah label ke X"*, *"ubah teks QNNN menjadi ..."*, *"pindah QNNN ke grup Y"*, *"hapus QNNN"*); diam, *"oke"*, *"lanjut"*, atau jawaban ambigu bukan persetujuan dan wajib ditanyakan ulang.
+  - Untuk setiap perubahan: periksa R2.4, R2.6, R2.7, dan R3.1–R3.3 sebelum menerapkan (laporkan bila melanggar); terapkan ke seluruh grup (R5.3), catat di catatan revisi terpisah, jalankan `review-export`, dan tampilkan ulang grup yang berubah di giliran berikutnya.
+  - Di setiap akhir giliran: centang `[x]` hanya grup yang disetujui eksplisit di `review/<intent>.md`, jalankan `review-apply --reviewer "<inisial>"` (tidak pernah nama asisten) dan `.venv\Scripts\python -m pytest` (log di `F:\kost-scratch\`), lalu laporkan sisa grup `pending`.
+  - Bukti: seluruh 76 grup (100% baris) berstatus `reviewed` dengan `reviewed_by` = inisial pemilik repo lewat `review-apply`, seluruh revisi tercatat, dan `pytest` lulus dengan log tersimpan.
+  - Menunggu: task 8e.
+  - _Requirements: R5.1, R5.2, R5.3, R5.4, R5.5, R7.2; Q3, Q4, Q11_
+
+- [ ] **9. Split final, berkas bukti spec 8, dan pembaruan dokumen akhir**
+  - Syarat mulai: 100% baris berstatus `reviewed` dengan `reviewed_by` = inisial pemilik repo (`pending_rows = 0`).
+  - Jalankan ulang `python -m pipelines.chatbot_dataset split` (`seed = 42`) dan pastikan `split-summary.json` menunjukkan `split_status: "final_reviewed"`, `ready_for_spec_10: true`, `fully_reviewed: true`, `pending_rows: 0`, `reviewers: {"<inisial>": N}`, `overlapping_groups: 0`, dan `overlapping_normalized_texts: 0`.
+  - Perbarui `data/data-dictionary.md` dengan angka pembagian final, status `final_reviewed` (`ready_for_spec_10: true`), identitas tinjauan pemilik repo, catatan bahwa audit AI hanyalah pra-tinjauan, dan keterbatasan belum ditinjau Andi.
   - Lengkapi `docs/testing/chatbot-question-dataset.md`:
-    - tabel keterlacakan seluruh kriteria R1.1 sampai R7.5 dengan test atau catatannya, dan ringkasan hasil seluruh percobaan negatif N1–N6;
-    - status jujur indikator `docs/project-plan.md` baris 49 dilaporkan sebagai **`sebagian`** (Jawaban 5a, `3b`: 67 grup ditinjau oleh asisten AI `Gemini-Antigravity`, 8 grup revisi ditinjau pemilik repo, belum ditinjau Andi/manusia secara menyeluruh), pengungkapan asal data buatan tim berbantuan AI, keterbatasan tinjauan AI yang sama dengan penyusun draf, keterbatasan ukuran data uji kecil (R3.5), dan catatan bahwa Pertanyaan 7–11 untuk Andi dan UMKM masih terbuka dengan bawaan **[asumsi]**.
-  - Pemeriksaan akhir: tanpa Rp600 ribu, angka wawancara, data pribadi, rahasia, platform terlarang, atau paket Python baru; `pytest` di `ml/` dan `npm test` di `web/` lulus seluruhnya dengan log tersimpan di `F:\kost-scratch\`. Perbarui `docs/STATUS.md` (≤ 80 baris).
+    - tabel keterlacakan seluruh kriteria R1.1 sampai R7.5 (termasuk R6.5) dengan test atau catatannya, dan ringkasan hasil seluruh percobaan negatif N1–N6;
+    - catatan pra-tinjauan audit AI sebelumnya dan catatan revisi selama sesi tinjauan pemilik repo;
+    - status jujur indikator `docs/project-plan.md` baris 49 (ditinjau 100% oleh pemilik repo di repo pembanding pribadi ini, tetapi belum ditinjau Andi sesuai peran tim), pengungkapan asal data buatan tim berbantuan AI, keterbatasan ukuran data uji kecil (R3.5), dan Pertanyaan 7–11 `[asumsi]`.
+  - Perbarui `docs/STATUS.md` (hanya bagian yang berubah, tetap ≤ ~80 baris).
+  - Pemeriksaan akhir: tanpa Rp600 ribu (angka/huruf), angka wawancara (Q12), data pribadi, rahasia, platform terlarang, atau paket Python baru; jalankan `.venv\Scripts\python -m pytest` di `ml/` **dan** `npm test` di `web/` dengan log tersimpan di `F:\kost-scratch\`.
   - Menunggu: task 1 sampai 8.
-  - _Requirements: semua kriteria spec ini (rekap), R3.5, R5.4, R5.5, R7.4_
+  - _Requirements: semua kriteria spec ini (R1.1–R7.5), R3.5, R4.1–R4.5, R5.5, R6.3, R6.5, R7.1, R7.4; Q10, Q12_
