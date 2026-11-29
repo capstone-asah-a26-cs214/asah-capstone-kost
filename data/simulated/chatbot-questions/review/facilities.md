@@ -6,28 +6,28 @@ diperbaiki, biarkan `[ ]` kosong dan isi `Label seharusnya:` dan/atau `Catatan:`
 Jangan ubah baris `group_hash`.
 
 ## PG_FACILITIES_01 (`facilities`, `answerable=yes`)
-<!-- group_hash: 472821aeda8c -->
+<!-- group_hash: 8bfcc792d422 -->
 
 - `Q031` — Apa saja fasilitas kamar yang tersedia di Kost Umik Susi?
 - `Q032` — Fasilias di dalam kmr dpt apa aja ya kak?
-- `Q033` — Di kamar kost ini isinya opo ae rek?
+- `Q033` — Kak, kamar kost iki isine opo ae?
 - `Q034` — Kelengkapan fasilitas tiap kamar apa saja?
 - `Q243` [`interview_informed`] — Harga segitu udah dapat apa aja kak?
 - `Q244` [`interview_informed`] — Dengan harga sewa itu, kamarnya sudah dapat fasilitas apa saja?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_FACILITIES_02 (`facilities`, `answerable=yes`)
-<!-- group_hash: 2a544f5b55dc -->
+<!-- group_hash: ab982d36b2e5 -->
 
-- `Q035` — Apakah di sini tersedia kamar yang dilengkapi AC?
+- `Q035` — Apakah di sini ada kamar yang dilengkapi AC?
 - `Q036` — Kmr yg pakai ac ada gak kak?
 - `Q037` — Ndek sini ono kamar sing ber-AC ta?
 - `Q038` — Kamar mana saja yang sudah ada fasilitas AC-nya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -38,7 +38,7 @@ Jangan ubah baris `group_hash`.
 - `Q040` — Ada wiffi di kost ini gak kak?
 - `Q041` — Fasilitas internet Wi-Fi tersedia di kamar tidak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -51,7 +51,7 @@ Jangan ubah baris `group_hash`.
 - `Q245` [`interview_informed`] — Tempat tidur sama lemari itu masuk nggak ya?
 - `Q246` [`interview_informed`] — Kamarnya udah dikasih kasur sama lemari belum kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -62,7 +62,7 @@ Jangan ubah baris `group_hash`.
 - `Q046` — Ada meja belajar buat nugas kuliah gak di kamarnya?
 - `Q047` — Kmr sudah dpt meja sama kursi belajar blm ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -73,7 +73,7 @@ Jangan ubah baris `group_hash`.
 - `Q049` — Kmr mandi dlm ada gak kak atau kmd luar semua?
 - `Q050` — Fasilitas kamar mandi di sini pakai kamar mandi dalam?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -84,7 +84,7 @@ Jangan ubah baris `group_hash`.
 - `Q052` — Beda fasil kmr ac sama yg non ac apa aja kak?
 - `Q053` — Selain AC apakah fasilitas kamar ber-AC berbeda dengan tanpa AC?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -95,7 +95,7 @@ Jangan ubah baris `group_hash`.
 - `Q055` — Fasil kmr rumah depan sama belakang beda gak ya?
 - `Q056` — Kamar di rumah belakang dapat fasilitas apa saja?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -105,7 +105,7 @@ Jangan ubah baris `group_hash`.
 - `Q057` — Untuk kamar tanpa AC apakah disediakan kipas angin?
 - `Q058` — Kmr non ac ada kipas anginnya gak kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -115,7 +115,7 @@ Jangan ubah baris `group_hash`.
 - `Q059` — Untuk kamar tipe standar, fasilitas apa saja yang sudah disediakan?
 - `Q060` — Kmr tipe standar fasilitasnya dapat apa saja ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -126,6 +126,6 @@ Jangan ubah baris `group_hash`.
 - `Q215` [`interview_informed`] — Buat keluarga, ada kamar yang sudah ber-AC sekaligus punya kamar mandi dalam gak kak?
 - `Q216` [`interview_informed`] — Kmr yg udah pakai ac plus kamar mandi dlm ada gak ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:

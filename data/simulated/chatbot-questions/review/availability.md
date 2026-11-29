@@ -6,17 +6,17 @@ diperbaiki, biarkan `[ ]` kosong dan isi `Label seharusnya:` dan/atau `Catatan:`
 Jangan ubah baris `group_hash`.
 
 ## PG_AVAILABILITY_01 (`availability`, `answerable=yes`)
-<!-- group_hash: 7daa51582781 -->
+<!-- group_hash: 0a6295b73334 -->
 
 - `Q061` — Apakah saat ini ada kamar yang masih tersedia?
 - `Q062` — Kak msh ada kmr kosong gak skrg?
-- `Q063` — Kmar kosongg masih ono ta rek?
+- `Q063` — Kak, kamar kosong masih ono ta?
 - `Q064` — Permisi mau cek apakah masih ada kamar terseda?
 - `Q081` — Apakah semua kamar di Kost Umik Susi sudah terisi penuh?
 - `Q082` — Kostnya udah penuh semua ya kak?
 - `Q083` — Sekarang lagi full semua atau masih ada yang kosong?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -28,7 +28,7 @@ Jangan ubah baris `group_hash`.
 - `Q067` — Jumlah kamar kosong sekarang ada berapa unit?
 - `Q068` — Tinggal piro kamar sing kosong saiki?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -39,7 +39,7 @@ Jangan ubah baris `group_hash`.
 - `Q070` — Kmr ac msh ada yg kosong gak kak?
 - `Q071` — Kamar ber-AC yang tersedia saat ini sisa berapa?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -50,7 +50,7 @@ Jangan ubah baris `group_hash`.
 - `Q073` — Kmr tanpa ac yg kosong msh ada gak ya?
 - `Q074` — Untuk kamar non-AC apakah masih ada slot kosong?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -61,7 +61,7 @@ Jangan ubah baris `group_hash`.
 - `Q076` — Kmr di rumah depan msh ada yg tersedia gak kak?
 - `Q077` — Rumah depan masih ono kamar kosong ta?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -72,7 +72,7 @@ Jangan ubah baris `group_hash`.
 - `Q079` — Kmr rumah belakang msh ada yg kosong gak ya?
 - `Q080` — Rumah belakang sisa berapa kamar tersedia?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -83,7 +83,7 @@ Jangan ubah baris `group_hash`.
 - `Q085` — Kmr mana aja yg statusnya msh ready skrg kak?
 - `Q086` — Daftar kode kamar yang kosong hari ini mana saja?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -93,7 +93,7 @@ Jangan ubah baris `group_hash`.
 - `Q087` — Kapan terakhir kali status ketersediaan kamar diperbarui?
 - `Q088` — Data kmr kosong di katalog ini update terakhir kapan ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -103,18 +103,18 @@ Jangan ubah baris `group_hash`.
 - `Q089` — Untuk masuk awal bulan ini apakah masih ada kamar tersedia?
 - `Q090` — Buat masuk semester baru nanti masih ada kamar kosong kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_AVAILABILITY_11 (`availability`, `answerable=yes`)
-<!-- group_hash: 7ac5cad65bfd -->
+<!-- group_hash: f14df8d63664 -->
 
 - `Q231` — Kamar nomor 3 sekarang masih kosong atau sudah terisi?
 - `Q232` — Kmr no 7 msh tersedia gak kak?
-- `Q233` — Kamar nomer 4 wis ono sing ngisi durung rek?
+- `Q233` — Kak, kamar nomer 4 wis ono sing ngisi durung?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -125,6 +125,6 @@ Jangan ubah baris `group_hash`.
 - `Q248` [`interview_informed`] — Msh ada kmr kosong yg km mandi dlm gak kak?
 - `Q249` [`interview_informed`] — Buat keluarga, kamar dengan kamar mandi dalam yang kosong sekarang ada?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:

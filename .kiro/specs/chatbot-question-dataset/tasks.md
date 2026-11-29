@@ -149,7 +149,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya (`1`–`7` -> `8a`
   - Menunggu: task 8d.
   - _Requirements: R1.3, R3.5, R5.4, R6.3, R7.1, R7.4; Q1_
 
-- [ ] **8. Sesi tinjauan pemilik repo atas seluruh 76 grup (`review-export` / `review-apply`)**
+- [x] **8. Sesi tinjauan pemilik repo atas seluruh 76 grup (`review-export` / `review-apply`)**
   - Sebelum sesi dimulai, tanyakan inisial pemilik repo untuk `--reviewer`.
   - Tampilkan grup per kategori `intent`, paling banyak **10 grup per giliran** (ID grup, `intent`, `answerable`, seluruh teks baris + ID + `source_type`, serta catatan pra-tinjauan bila ada atau *"tidak ada catatan"*).
   - Terapkan hanya keputusan eksplisit pemilik repo (*"setuju"*, *"setuju semua"*, *"ubah label ke X"*, *"ubah teks QNNN menjadi ..."*, *"pindah QNNN ke grup Y"*, *"hapus QNNN"*); diam, *"oke"*, *"lanjut"*, atau jawaban ambigu bukan persetujuan dan wajib ditanyakan ulang.

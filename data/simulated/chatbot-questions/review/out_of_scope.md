@@ -13,7 +13,7 @@ Jangan ubah baris `group_hash`.
 - `Q183` — Bisa pesan dan tahan kamar lewat chat ini sekarang gak kak?
 - `Q184` — Saya mau langsung booking kamar rumah depan dari sini
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -25,7 +25,7 @@ Jangan ubah baris `group_hash`.
 - `Q187` — Pembayaran kost bisa diproses langsung lewat chat ini tidak?
 - `Q188` — Bayar uang sewa pakai e-wallet langsung di sini iso ta?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -36,18 +36,18 @@ Jangan ubah baris `group_hash`.
 - `Q190` — Klo bayar langsung setahun dpt potongan hrg gak kak?
 - `Q191` — Bisa nyicil bayar sewa bulan pertama dua kali gak ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_OOS_04 (`out_of_scope`, `answerable=no`)
-<!-- group_hash: 074146f0beb6 -->
+<!-- group_hash: 3c8f2a589c43 -->
 
-- `Q192` — Siapa saja nama penghuni yang sekarang tinggal di rumah depan?
-- `Q193` — Boleh minta kontak penghuni kamar sebelah buat tanya-tanya?
-- `Q194` — Penghuni kamar lain jurusan kuliahnya apa saja ya?
+- `Q192` — Temen saya ada yang ngekos di sini, bisa tahu dia di kamar mana kak?
+- `Q193` — Tetangga kamar sebelahnya berisik gak kak?
+- `Q194` — Penghuni sebelumnya di kamar ini kenapa keluar kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -58,18 +58,18 @@ Jangan ubah baris `group_hash`.
 - `Q196` — Keluhan AC kamar tidak dingin lapor lewat chat ini ya?
 - `Q197` — Tolong catat laporan lampu koridor mati dari kemarin malam
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_OOS_06 (`out_of_scope`, `answerable=no`)
-<!-- group_hash: f3e50838c0e8 -->
+<!-- group_hash: 1700ffede96a -->
 
-- `Q198` — Tolong jadwalkan survei lokasi otomatis untuk besok sore jam empat
-- `Q199` — Bisa bikin janji temu survei kamar langsung di sistem ini?
-- `Q200` — Daftarkan jadwal kunjungan saya hari Minggu pagi ya min
+- `Q198` — Kak, besok sore saya mau lihat kamarnya ya
+- `Q199` — Bisa janjian lihat kamar lewat chat ini kak?
+- `Q200` — Minggu pagi saya mau survei kamar, bisa kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -80,7 +80,7 @@ Jangan ubah baris `group_hash`.
 - `Q202` — Tolong kirim bukti lunas tagihan kost bulan ini dong
 - `Q203` — Minta rekap pembukuan pembayaran sewa saya selama satu semester
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -91,26 +91,26 @@ Jangan ubah baris `group_hash`.
 - `Q205` — Menu login buat anak kost atau penyewa baru ada di mana?
 - `Q206` — Saya mau buat akun supaya bisa simpan kamar favorit di sini
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_OOS_09 (`out_of_scope`, `answerable=no`)
-<!-- group_hash: dd100592dc18 -->
+<!-- group_hash: 520b0e9c18d0 -->
 
-- `Q207` — Tolong kirim notifikasi WA otomatis kalau nanti ada kamar AC kosong
-- `Q208` — Masukkan saya ke daftar tunggu otomatis kalau kamar sudah kosong ya
+- `Q207` — Kabari saya ya kak kalau nanti ada kamar AC yang kosong
+- `Q208` — Kalau ada yang keluar, saya mau antre duluan ya kak
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_OOS_10 (`out_of_scope`, `answerable=no`)
-<!-- group_hash: 7bd00ff32531 -->
+<!-- group_hash: a125995a33f5 -->
 
 - `Q209` — Rekomendasi warung makan murah dekat kampus UPN apa ya?
-- `Q210` — Jadwal registrasi ulang mahasiswa UPN semester ini tanggal berapa?
+- `Q210` — Ini yang balas bot ya kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:

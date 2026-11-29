@@ -13,44 +13,43 @@ Jangan ubah baris `group_hash`.
 - `Q094` — Boleh minta alamat jelas kost ini?
 - `Q107` — Kamar rumah depan alamat lengkapnya di mana ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_LOCATION_02 (`location_and_contact`, `answerable=yes`)
-<!-- group_hash: ae3b112edce2 -->
+<!-- group_hash: 1c55acc7d9bd -->
 
-- `Q095` — Apakah lokasi Kost Umik Susi dekat dengan kampus UPN Surabaya?
-- `Q096` — Kostnya dkt sama UPN Veteran Jatim gak kak?
-- `Q097` — Lokasinya cedek kampus UPN Sby ta?
-- `Q098` — Berapa jauh letak kost ini dari gerbang UPN?
+- `Q095` — Kostnya di pinggir jalan besar atau masuk gang kak?
+- `Q096` — Kak, kost e ndek gang opo pinggir dalan gede?
+- `Q097` — Rumah kostnya masuk gang sempit atau dekat jalan raya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_LOCATION_03 (`location_and_contact`, `answerable=yes`)
-<!-- group_hash: 00e917265146 -->
+<!-- group_hash: 0ecdfa4458d3 -->
 
-- `Q099` — Bagaimana cara menghubungi pengelola Kost Umik Susi lewat WhatsApp?
-- `Q100` — Kontak WA pengelola kost bisa dihubungi lewat mana kak?
-- `Q101` — Kalau mau chat pengelola langsung klik tombol mana ya?
+- `Q099` — Nomor WA pengelolanya berapa kak?
+- `Q100` — Minta kontak yang bisa dihubungi dong kak
+- `Q101` — Bisa langsung ngobrol sama pengelolanya aja gak?
 - `Q111` — Ke mana saya bisa bertanya langsung ke pemilik atau pengelola?
 - `Q112` — Ada kontak admin atau pengelola yg bisa ditanya lebih lanjut?
 - `Q113` — Kalau butuh info lanjutan hubungi pengelola lewat jalur apa?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_LOCATION_04 (`location_and_contact`, `answerable=yes`)
-<!-- group_hash: f5c835b1e532 -->
+<!-- group_hash: 03ae154e814e -->
 
-- `Q102` — Apakah ada tautan peta atau titik lokasi untuk kost ini?
-- `Q103` — Bisa lihat titik maps kostnya di mana kak?
-- `Q104` — Link peta menuju Kost Umik Susi ada di halaman mana?
+- `Q102` — Share lokasinya dong kak
+- `Q103` — Minta link Google Maps-nya kak
+- `Q104` — Kirimin titik lokasinya biar gampang dicari, bisa kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -62,19 +61,19 @@ Jangan ubah baris `group_hash`.
 - `Q119` — Apakah Kost Umik Susi terdiri dari dua bangunan rumah?
 - `Q120` — Total bangunan kost ini beneran ada dua rumah depan belakang ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_LOCATION_06 (`location_and_contact`, `answerable=yes`)
-<!-- group_hash: f67e45438e0b -->
+<!-- group_hash: 3ee4b1cd87d8 -->
 
-- `Q093` — Kost Umik Susi lokasinya ndek daerah mana rek?
+- `Q093` — Kak, Kost Umik Susi lokasinya ndek daerah mana?
 - `Q108` — Kost Umik Susi masuk wilayah Surabaya bagian mana?
 - `Q109` — Ini daerah sekitar Rungkut atau Gunung Anyar sby ya?
 - `Q110` — Kecamatan dan kelurahan lokasi kost ini di mana?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -85,7 +84,7 @@ Jangan ubah baris `group_hash`.
 - `Q115` — Bisa share tautan detail kamar atau QR-nya gak kak?
 - `Q116` — Link halaman kamar bisa dibagikan langsung lewat WA ya?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -95,7 +94,7 @@ Jangan ubah baris `group_hash`.
 - `Q117` — Akses jalan menuju lokasi kost dari arah UPN lewat mana?
 - `Q118` — Patokan jalan buat ke Kost Umik Susi apa ya kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -106,7 +105,7 @@ Jangan ubah baris `group_hash`.
 - `Q235` — Kmr yg ber-AC posisinya di rumah depan apa belakang kak?
 - `Q236` — Kamar nomer 2 letake ndek omah ngarep opo mburi?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -117,6 +116,6 @@ Jangan ubah baris `group_hash`.
 - `Q238` — Kalau chat WA ke pengelola biasanya dibalas jam berapa kak?
 - `Q239` — Jam piro iso takon langsung nang pengelola?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:

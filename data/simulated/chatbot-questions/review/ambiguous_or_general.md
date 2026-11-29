@@ -6,15 +6,15 @@ diperbaiki, biarkan `[ ]` kosong dan isi `Label seharusnya:` dan/atau `Catatan:`
 Jangan ubah baris `group_hash`.
 
 ## PG_AMBIGUOUS_01 (`ambiguous_or_general`, `answerable=clarify`)
-<!-- group_hash: aa54100fdfb0 -->
+<!-- group_hash: d6b4783625a8 -->
 
 - `Q121` — Info kost dong kak
 - `Q122` — Boleh minta informasi umum tentang Kost Umik Susi?
 - `Q123` — Minta detail soal kost ini ya min
-- `Q124` — Tolong jelasin tentang kostnya dong rek
+- `Q124` — Kak, tolong jelasin tentang kostnya dong
 - `Q150` — Min info lengkapnya dong
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -26,7 +26,7 @@ Jangan ubah baris `group_hash`.
 - `Q127` — Kamar di Kost Umik Susi seperti apa ya?
 - `Q128` — Boleh tanya soal kamar-kamarnya di sini?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -37,7 +37,7 @@ Jangan ubah baris `group_hash`.
 - `Q130` — Menurut kakak kamar yg paling bagus yg mana ya?
 - `Q131` — Kamar sing paling nyaman yang mana kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -49,7 +49,7 @@ Jangan ubah baris `group_hash`.
 - `Q134` — Halo min mau nanya sek tentang kost ini
 - `Q149` — Mau tanya soal kostnya kak
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -60,7 +60,7 @@ Jangan ubah baris `group_hash`.
 - `Q136` — Kamar di sini ada pilihan apa aja ya kak?
 - `Q137` — Pilihan kmr di kost ini gimana aja kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -71,7 +71,7 @@ Jangan ubah baris `group_hash`.
 - `Q139` — Kalau buat pekerja sekitar kampus enaknya ambil yang mana ya?
 - `Q140` — Kmr mana yg paling pas buat anak kuliahan kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -82,7 +82,7 @@ Jangan ubah baris `group_hash`.
 - `Q142` — Perbedaan antar kamar di katalog ini gimana kak?
 - `Q143` — Kamar satu sama lain bedanya di apanya sih?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -93,7 +93,7 @@ Jangan ubah baris `group_hash`.
 - `Q145` — Yang kamar sebelah situ keterangannya gimana ya?
 - `Q146` — Info lengkap buat kamar yg tadi dong
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -103,17 +103,17 @@ Jangan ubah baris `group_hash`.
 - `Q147` — Saya lagi cari kost sekitar sini boleh info?
 - `Q148` — Lagi nyari kost buat kuliah bisa dibantu info gak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
 ## PG_AMBIGUOUS_11 (`ambiguous_or_general`, `answerable=clarify`)
-<!-- group_hash: 0201df31d0b3 -->
+<!-- group_hash: e9b4015ea04c -->
 
-- `Q240` — Ngekos di sini enak nggak sih kak?
-- `Q241` — Worth it gak ngekos di Kost Umik Susi?
-- `Q242` — Penak ta kos ndek kene rek?
+- `Q240` — Yang AC kak?
+- `Q241` — Kalau yang non-AC kak?
+- `Q242` — Nek sing rumah ngarep piye kak?
 
-- [ ] Sudah ditinjau
+- [x] Sudah ditinjau
 - Label seharusnya:
 - Catatan:

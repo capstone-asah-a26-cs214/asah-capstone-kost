@@ -1,6 +1,6 @@
 {
-  "split_status": "preliminary_unreviewed",
-  "ready_for_spec_10": false,
+  "split_status": "final_reviewed",
+  "ready_for_spec_10": true,
   "dataset_kind": "simulated_only",
   "seed": 42,
   "test_ratio": 0.2,
@@ -9,24 +9,26 @@
     "clean": null
   },
   "totals": {
-    "rows": 249,
+    "rows": 248,
     "groups": 76,
-    "train_rows": 202,
-    "test_rows": 47,
+    "train_rows": 200,
+    "test_rows": 48,
     "train_groups": 61,
     "test_groups": 15
   },
   "by_source_type": {
     "team_authored": 222,
-    "interview_informed": 27,
+    "interview_informed": 26,
     "real_anonymized": 0
   },
   "review": {
-    "reviewed_rows": 0,
-    "pending_rows": 249,
-    "fully_reviewed": false,
-    "reviewers": {},
-    "note": "Hasil pembagian sementara (belum final): hanya bukti bahwa pipeline berjalan sebelum seluruh baris berstatus reviewed. Jalankan ulang split sesudah review-apply pada task 8; hanya hasil sesudah 100% reviewed yang boleh dipakai spec 10."
+    "reviewed_rows": 248,
+    "pending_rows": 0,
+    "fully_reviewed": true,
+    "reviewers": {
+      "Abhista": 248
+    },
+    "note": "Semua baris sudah berstatus reviewed (rincian peninjau pada field reviewers); hasil pembagian final dan siap dipakai spec 10."
   },
   "by_intent": {
     "price": {
@@ -54,9 +56,9 @@
       "test_groups": 2
     },
     "location_and_contact": {
-      "total_rows": 36,
+      "total_rows": 35,
       "total_groups": 10,
-      "train_rows": 30,
+      "train_rows": 29,
       "train_groups": 8,
       "test_rows": 6,
       "test_groups": 2
@@ -72,9 +74,9 @@
     "house_rules": {
       "total_rows": 44,
       "total_groups": 13,
-      "train_rows": 37,
+      "train_rows": 36,
       "train_groups": 10,
-      "test_rows": 7,
+      "test_rows": 8,
       "test_groups": 3
     },
     "out_of_scope": {
