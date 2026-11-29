@@ -14,7 +14,7 @@ Jangan ubah baris `group_hash`.
 - `Q124` — Tolong jelasin tentang kostnya dong rek
 - `Q150` — Min info lengkapnya dong
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -26,7 +26,7 @@ Jangan ubah baris `group_hash`.
 - `Q127` — Kamar di Kost Umik Susi seperti apa ya?
 - `Q128` — Boleh tanya soal kamar-kamarnya di sini?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -37,7 +37,7 @@ Jangan ubah baris `group_hash`.
 - `Q130` — Menurut kakak kamar yg paling bagus yg mana ya?
 - `Q131` — Kamar sing paling nyaman yang mana kak?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -49,7 +49,7 @@ Jangan ubah baris `group_hash`.
 - `Q134` — Halo min mau nanya sek tentang kost ini
 - `Q149` — Mau tanya soal kostnya kak
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -71,7 +71,7 @@ Jangan ubah baris `group_hash`.
 - `Q139` — Kalau buat pekerja sekitar kampus enaknya ambil yang mana ya?
 - `Q140` — Kmr mana yg paling pas buat anak kuliahan kak?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -82,7 +82,7 @@ Jangan ubah baris `group_hash`.
 - `Q142` — Perbedaan antar kamar di katalog ini gimana kak?
 - `Q143` — Kamar satu sama lain bedanya di apanya sih?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -93,7 +93,7 @@ Jangan ubah baris `group_hash`.
 - `Q145` — Yang kamar sebelah situ keterangannya gimana ya?
 - `Q146` — Info lengkap buat kamar yg tadi dong
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -103,7 +103,7 @@ Jangan ubah baris `group_hash`.
 - `Q147` — Saya lagi cari kost sekitar sini boleh info?
 - `Q148` — Lagi nyari kost buat kuliah bisa dibantu info gak?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 

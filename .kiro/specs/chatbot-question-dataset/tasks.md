@@ -112,7 +112,7 @@ Di dalam spec ini, task dikerjakan berurutan menurut nomornya (`1`–`7` -> `8a`
   - Menunggu: task 5, 6, 7.
   - _Requirements: R5.1, R5.2, R5.5, R7.2; Q11_
 
-- [ ] **8b. Kembalikan seluruh baris `reviewed_by = Gemini-Antigravity` ke `pending` (`reviewed_by` kosong)**
+- [x] **8b. Kembalikan seluruh baris `reviewed_by = Gemini-Antigravity` ke `pending` (`reviewed_by` kosong)**
   - Kembalikan 220 baris (67 grup) pada `data/simulated/chatbot-questions/questions.csv` dari `reviewed`/`Gemini-Antigravity` menjadi `pending` dengan `reviewed_by` kosong (`""`), sehingga seluruh 242 baris berstatus `pending` (`reviewed = 0`).
   - Jalankan `python -m pipelines.chatbot_dataset review-export` (seluruh 7 berkas `review/<intent>.md` kembali `- [ ] Sudah ditinjau`, tanpa `[x]`), `validate`, dan `split` (tetap `preliminary_unreviewed`, `ready_for_spec_10: false`, `reviewers: {}`).
   - Bukti: `.venv\Scripts\python -m pytest` di `ml/` lulus dengan log tersimpan di `F:\kost-scratch\`; 0 baris `reviewed` di `questions.csv` dan `split-summary.json`.

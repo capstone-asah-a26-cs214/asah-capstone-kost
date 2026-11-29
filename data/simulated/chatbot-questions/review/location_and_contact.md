@@ -13,7 +13,7 @@ Jangan ubah baris `group_hash`.
 - `Q094` — Boleh minta alamat jelas kost ini?
 - `Q107` — Kamar rumah depan alamat lengkapnya di mana ya?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -25,7 +25,7 @@ Jangan ubah baris `group_hash`.
 - `Q097` — Lokasinya cedek kampus UPN Sby ta?
 - `Q098` — Berapa jauh letak kost ini dari gerbang UPN?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -39,7 +39,7 @@ Jangan ubah baris `group_hash`.
 - `Q112` — Ada kontak admin atau pengelola yg bisa ditanya lebih lanjut?
 - `Q113` — Kalau butuh info lanjutan hubungi pengelola lewat jalur apa?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -50,7 +50,7 @@ Jangan ubah baris `group_hash`.
 - `Q103` — Bisa lihat titik maps kostnya di mana kak?
 - `Q104` — Link peta menuju Kost Umik Susi ada di halaman mana?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -62,7 +62,7 @@ Jangan ubah baris `group_hash`.
 - `Q119` — Apakah Kost Umik Susi terdiri dari dua bangunan rumah?
 - `Q120` — Total bangunan kost ini beneran ada dua rumah depan belakang ya?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -74,7 +74,7 @@ Jangan ubah baris `group_hash`.
 - `Q109` — Ini daerah sekitar Rungkut atau Gunung Anyar sby ya?
 - `Q110` — Kecamatan dan kelurahan lokasi kost ini di mana?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -85,7 +85,7 @@ Jangan ubah baris `group_hash`.
 - `Q115` — Bisa share tautan detail kamar atau QR-nya gak kak?
 - `Q116` — Link halaman kamar bisa dibagikan langsung lewat WA ya?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
@@ -95,7 +95,7 @@ Jangan ubah baris `group_hash`.
 - `Q117` — Akses jalan menuju lokasi kost dari arah UPN lewat mana?
 - `Q118` — Patokan jalan buat ke Kost Umik Susi apa ya kak?
 
-- [x] Sudah ditinjau
+- [ ] Sudah ditinjau
 - Label seharusnya:
 - Catatan:
 
