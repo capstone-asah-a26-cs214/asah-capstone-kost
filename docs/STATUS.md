@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 29 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
+Diperbarui 30 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
 bagian yang berubah (`CLAUDE.md` bagian 2). Riwayat per sesi dan lingkungan
 kerja ada di `docs/testing/project-foundation.md`.
 
@@ -46,9 +46,9 @@ cara menjalankan di `README.md`.
 
 ## Langkah berikutnya
 
-1. Eksekusi Tahap A `gcp-deployment` (spec 12) belum dimulai: menunggu data UMKM (nomor WhatsApp, alamat, titik peta, email pengelola, data kamar) dan keputusan pemilik repo; Tahap B terkunci sampai spec 10–11 selesai (ditahan menunggu Andi; `ready_for_spec_10` di spec 8 hanya berarti dataset siap); spec 7 & 9 menunggu keputusan pemilik repo atas objek clustering dan sumber dataset (tidak lagi harus menunggu data UMKM per keputusan 29 Nov 2026).
+1. Eksekusi Tahap A `gcp-deployment` (spec 12) belum dimulai: menunggu sisa data UMKM (alamat resmi, konfirmasi titik peta, data kamar; nomor WhatsApp & email pengelola diterima 30 Nov 2026) dan keputusan pemilik repo; Tahap B terkunci sampai spec 10–11 selesai (ditahan menunggu Andi; `ready_for_spec_10` di spec 8 hanya berarti dataset siap); spec 7 & 9 menunggu keputusan pemilik repo atas objek clustering dan sumber dataset (tidak lagi harus menunggu data UMKM per keputusan 29 Nov 2026).
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
-3. Uji terakhir (29 Nov 2026, Node.js 24.16.0): `pytest` 154, `npm test` 1104 (uji penuh terakhir 25 Nov 2026: emulator 640, `test:e2e` 213). Build Cloud Build dengan `next/font` belum diuji (`gcp-deployment`).
+3. Uji terakhir (Node.js 24.16.0): `npm test` 1104 (30 Nov 2026), `pytest` 154 (29 Nov 2026); uji penuh terakhir 25 Nov 2026: emulator 640, `test:e2e` 213. Build Cloud Build dengan `next/font` belum diuji (`gcp-deployment`).
 
 ## Keputusan terbuka
 
@@ -56,7 +56,7 @@ Rincian di `docs/keputusan.md` dan ringkasan wawancara di `docs/wawancara/2026-1
 
 - **Ditahan menunggu Andi (spec 10 & 11):** cara klasifikasi (model ringan vs Gemini API), pemisahan endpoint, klien Gemini (`google-genai` vs REST), paket `scikit-learn` & `google-genai` (belum dipasang), letak template prompt, pilihan `GEMINI_MODEL` & region Vertex AI.
 - **Spec 7 & 9 (tidak lagi harus menunggu data UMKM — keputusan 29 Nov 2026):** proyek boleh memakai dataset publik berlisensi jelas atau data dummy buatan tim berlabel jelas (tanpa dilaporkan sebagai data usaha/bukti data nyata), **tetapi objek clustering dan sumber datasetnya masih perlu diputuskan pemilik repo** (beserta letak logika cleaning Bondan; sumber dataset harga hanya bila `price-prediction` dibuka). Bila memakai data UMKM, tetap perlu data kamar/foto asli & jawaban UMKM apakah ringkasan hunian per kamar per bulan sejak Agustus–Oktober 2026 tanpa nama/nominal boleh dipakai.
-- **Menunggu UMKM (`gcp-deployment` & fitur terkait):** nomor WhatsApp `62...`, alamat resmi, titik peta, email pengelola (akun sendiri; akun pemilik untuk uji sampai serah terima), daftar fasilitas baku (Bondan), teks WhatsApp, kamar terisi tetap tampil, rincian dashboard, aturan kost untuk FAQ statis, serta **konfirmasi lanjutan dari wawancara 24 Nov 2026:** (1) apakah listrik dan air termasuk harga; (2) besaran pasti biaya alat listrik (batas watt, alat apa saja, nominal, per bulan atau sekali bayar, apakah laptop kena); (3) aturan sekamar berdua (biaya orang kedua & soal kasur); (4) kamar mana saja yang punya kamar mandi dalam dan kamar mana yang ber-AC. Sudah diputuskan untuk `gcp-deployment`: `--max-instances 2` keduanya, `roles/firebaseauth.admin` untuk MVP, persempit API kunci web tanpa referrer + uji HP, TTL `chatVisitorQuotas` di Tahap B, `CONTOH-01` dinonaktifkan setelah kamar asli masuk, `[alamat situs]` boleh ditulis saat deploy, Tahap A & Tahap B.
+- **Menunggu UMKM (`gcp-deployment` & fitur terkait):** nomor WhatsApp `62...` (diterima 30 Nov 2026), email pengelola (diterima 30 Nov 2026; akun sendiri; akun pemilik untuk uji sampai serah terima), titik peta (sementara dari pin Google Maps buatan penghuni, perlu konfirmasi pengelola), alamat resmi (menunggu konfirmasi ejaan dan format), daftar fasilitas baku (Bondan), teks WhatsApp, kamar terisi tetap tampil, rincian dashboard, aturan kost untuk FAQ statis, serta **konfirmasi lanjutan dari wawancara 24 Nov 2026:** (1) apakah listrik dan air termasuk harga; (2) besaran pasti biaya alat listrik (batas watt, alat apa saja, nominal, per bulan atau sekali bayar, apakah laptop kena); (3) rincian sekamar berdua (izin dua orang sudah pasti; biaya orang kedua & soal kasur belum); (4) kamar mana saja yang punya kamar mandi dalam dan kamar mana yang ber-AC. Sudah diputuskan untuk `gcp-deployment`: `--max-instances 2` keduanya, `roles/firebaseauth.admin` untuk MVP, persempit API kunci web tanpa referrer + uji HP, TTL `chatVisitorQuotas` di Tahap B, `CONTOH-01` dinonaktifkan setelah kamar asli masuk, `[alamat situs]` boleh ditulis saat deploy, Tahap A & Tahap B.
 - Menunggu konfirmasi pemilik repo: perintah `web` dan `ml`, asumsi `project-foundation` task 5 (dan akibat "Docker lokal tidak dipasang").
 - Batas yang diterima: tanpa JavaScript, halaman publik hanya menampilkan status memuat; metadata pratinjau tetap di HTML awal.
 - PC: gcloud masuk dengan akun pemilik, ADC `authorized_user` ada, `GOOGLE_APPLICATION_CREDENTIALS` kosong; test tidak membacanya (task 61). Folder `F:\readme-uji-58` dan `F:\readme-uji-58-2` diserahkan ke pemilik.

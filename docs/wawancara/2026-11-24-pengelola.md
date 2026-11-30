@@ -25,7 +25,7 @@
 4. **Permintaan AC dan kamar mandi dalam** — *(tingkat keyakinan: `jelas`)*
    - Fasilitas AC dan kamar mandi dalam adalah yang paling sulit dipenuhi: mahasiswa biasanya mencari AC, sedangkan keluarga biasanya mencari kamar mandi dalam *(daftar kamar mana saja yang ber-AC dan mana yang memiliki kamar mandi dalam masih perlu konfirmasi UMKM)*.
 5. **Aturan sekamar berdua dan ketersediaan kasur** — *(tingkat keyakinan: `sebagian`)*
-   - Satu kamar boleh dipakai dua orang. Bila ada kamar kosong, kasur diambil dari kamar kosong tersebut sehingga tersedia dua kasur; bila tidak ada kamar kosong, satu kasur dipakai berdua *(belum ada kepastian mengenai ada atau tidaknya biaya tambahan untuk orang kedua)*.
+   - Satu kamar boleh dipakai dua orang — izin satu kamar dihuni dua orang ini juga disebut pada wawancara 21 Oktober 2026, sehingga izinnya dianggap pasti. Bila ada kamar kosong, kasur diambil dari kamar kosong tersebut sehingga tersedia dua kasur; bila tidak ada kamar kosong, satu kasur dipakai berdua *(biaya tambahan untuk orang kedua dan ketentuan soal kasur tetap perlu konfirmasi pengelola)*.
 6. **Biaya tambahan alat listrik — batas daya dan jenis alat** — *(tingkat keyakinan: `sebagian`)*
    - Alat listrik dengan daya di atas sekitar 100 watt disebut dikenai biaya tambahan. Setrika (disebut sekitar 350 watt) pasti kena biaya tambahan; *rice cooker* juga disebut; laptop sempat disinggung tetapi tidak jelas apakah dikenai biaya tambahan *(seluruh angka watt dan daftar lengkap alat belum pasti dan wajib dikonfirmasi UMKM)*.
 7. **Besaran dan dasar hitung biaya tambahan alat listrik** — *(tingkat keyakinan: `tidak pasti`)*
