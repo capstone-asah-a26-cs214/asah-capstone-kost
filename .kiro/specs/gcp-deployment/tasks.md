@@ -280,6 +280,7 @@
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Tidak ada deploy di A8; bila `CONTOH-01` tertinggal di harga uji, kembalikan ke `750000` dari panel. Bila ditemukan kebocoran PII/secret di log atau masalah memori, hentikan sebelum demo UMKM dan perbaiki kode lebih dulu.
 
 - [ ] **Task A9 — Pembuatan akun pengelola UMKM, pembaruan env UMKM, pemasukan kamar asli, dan penonaktifan `CONTOH-01`** *(R1.4, R2.4, R3.3, R6.5, Jawaban 1–4, G8)*
+  - **Status:** Ditunda atas keputusan pemilik repo, 30 November 2026, sampai presentasi akhir atau serah terima.
   *(Dijalankan sesudah UMKM menyerahkan nomor WhatsApp `62...`, alamat resmi, titik peta, email pengelola, dan data/foto kamar asli.)*
   - **Pelaksana:** **Pemilik repo sendiri** (pembuatan akun pengelola UMKM, pemasukan kamar asli bersama pengelola, penonaktifan `CONTOH-01`); pembaruan env `kost-web` dengan persetujuan tertulis pemilik repo (atau oleh pemilik repo sendiri).
   - **Titik berhenti:**
@@ -304,6 +305,7 @@
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Bila `gcloud run services update` gagal atau env salah, alihkan trafik kembali ke revisi sebelumnya lewat `gcloud run services update-traffic kost-web --region asia-southeast2 --to-revisions "<revisi-sebelumnya>=100" --project kost-umik-susi`. Bila `CONTOH-01` perlu ditampilkan sementara lagi, gunakan tombol **Aktifkan kembali** di panel (tidak dihapus).
 
 - [ ] **Task A10 — Demo bersama PIC/pengelola UMKM dan pengisian `[alamat situs]` resmi di `docs/panduan-pengelola.md`** *(R6.2, R6.4, R6.5, Jawaban 10, G6)*
+  - **Status:** Ditunda atas keputusan pemilik repo, 30 November 2026, sampai presentasi akhir atau serah terima.
   - **Pelaksana:** **Pemilik repo sendiri** (memandu demo bersama PIC UMKM memakai `docs/panduan-pengelola.md` dan mencatat waktu, bantuan yang dibutuhkan, serta masukan PIC); asisten (sesudah izin pemilik repo) mengganti `[alamat situs]` di `docs/panduan-pengelola.md` dan memperbarui `web/tests/manager-guide.test.ts` sesuai G6 dalam satu commit.
   - **Titik berhenti:** Tunggu konfirmasi pemilik repo bahwa URL resmi siap ditulis di repo sebelum mengubah `docs/panduan-pengelola.md` dan `web/tests/manager-guide.test.ts`.
   - **Perintah lengkap (lokal saja, tanpa perintah GCP):**
