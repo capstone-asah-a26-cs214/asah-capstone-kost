@@ -60,6 +60,26 @@ Eksekusi Tahap A dimulai pada **30 November 2026** atas keputusan pemilik repo. 
 
 - **Titik berhenti:** seluruh pemeriksaan Task A2 lulus tanpa temuan penyimpangan keamanan; eksekusi berhenti sebelum Task A3 (pembatasan API key web dan uji HP oleh pemilik repo sendiri).
 
+### Task A3 — Persempit daftar API `FIREBASE_WEB_API_KEY` (tanpa pembatasan referrer) dan uji masuk serta lupa kata sandi dari HP (30 November 2026)
+
+- **Penyimpangan berizin dari `tasks.md` (pemilik repo, 30 November 2026):**
+  - Pada `tasks.md` baris 7 dan Task A3, perubahan pembatasan API key web ditetapkan dijalankan pemilik repo sendiri. Atas izin tertulis pemilik repo pada 30 November 2026, **asisten** menjalankan `gcloud services api-keys update --help`, `gcloud services api-keys update`, dan baca ulang `gcloud services api-keys list` (tanpa pembatasan HTTP referrer dan tanpa pernah mencetak string kunci, `<KEY_UID>`, nomor proyek, maupun email). Seluruh pengujian fisik di HP tetap dilakukan **pemilik repo sendiri**.
+- **Cadangan dan berkas keluaran (hanya di `F:\kost-scratch\gcp-deploy\`, tidak pernah di-commit):** `api-key-restrictions-backup.yaml` (cadangan 27 API dari Task A2), `a3-update-help.txt`, `a3-update-output.txt`, dan `a3-api-key-after-update.yaml`.
+
+#### Hasil Pemeriksaan Task A3
+
+| No | Pemeriksaan (`tasks.md` Task A3) | Hasil Aktual | Kriteria Lulus & Status |
+| --- | --- | --- | --- |
+| 1 | Titik berhenti 1: keberadaan cadangan sebelum ubah kunci | `F:\kost-scratch\gcp-deploy\api-key-restrictions-backup.yaml` ada (`1.348` byte, 27 API, bebas string kunci, `uid` terbaca). | Cadangan terbukti ada sebelum perubahan — **Lulus** |
+| 2 | Pemeriksaan flag `--help` & pembaruan `gcloud services api-keys update` | `--help` lulus (`EXIT=0`, sintaks `--api-target=service=...` terkonfirmasi); `update` ke `identitytoolkit.googleapis.com` dan `securetoken.googleapis.com` tanpa pembatasan HTTP referrer lulus (`EXIT=0`). | Pembaruan selesai tanpa error dan tanpa referrer — **Lulus** |
+| 3 | Baca ulang pembatasan (`gcloud services api-keys list`) | `EXIT=0` (`a3-api-key-after-update.yaml`, bebas string kunci): 1 kunci (`Browser key (auto created by Firebase)`), `apiTargets` tepat **2 layanan** (`identitytoolkit.googleapis.com`, `securetoken.googleapis.com`), `allowedReferrers` tidak ada (`False`). | Tepat 2 API login & 0 referrer — **Lulus** |
+| 4 | Uji HP 1 — Masuk *(laporan pemilik repo, 30 Nov 2026)* | Masuk di `/pengelola/masuk` dengan akun pemilik repo berhasil, masuk ke panel `/pengelola`. | Masuk berhasil — **Lulus** |
+| 5 | Uji HP 2 — Keluar & pengalihan (`8a.2`) *(laporan pemilik repo, 30 Nov 2026)* | Mengetuk **Keluar** mengembalikan ke `/pengelola/masuk`; membuka `/pengelola` lagi dialihkan ke `/pengelola/masuk`. | Sesi terhapus & pengalihan aktif — **Lulus** |
+| 6 | Uji HP 3 — Lupa kata sandi (`8a.3`, `admin-auth` R3.8) *(laporan pemilik repo, 30 Nov 2026)* | Email atur ulang kata sandi berbahasa Indonesia masuk ke kotak masuk, kata sandi baru berhasil diatur lewat tautan email, dan masuk dengan kata sandi baru berhasil. Tidak ada error API diblokir. | Reset bahasa Indonesia & masuk ulang berhasil — **Lulus** |
+
+- **Catatan hasil:** pembatasan daftar API ke 2 layanan (`identitytoolkit.googleapis.com`, `securetoken.googleapis.com`) tanpa pembatasan HTTP referrer terbukti bekerja dengan Firebase JS SDK 13.4.0 tanpa memblokir login, logout, maupun reset kata sandi (sinkronisasi status `admin-auth` R3.8 & R5.4 ke `docs/testing/admin-auth.md` dilakukan pada Task A11).
+- **Titik berhenti:** Task A3 selesai; eksekusi berhenti sebelum Task A4 (penyusunan `web-env-stage-a.yaml` dan deploy `kost-web` terbaru).
+
 ---
 
 ## Bagian B — Tahap B (`kost-ml` & Chatbot)

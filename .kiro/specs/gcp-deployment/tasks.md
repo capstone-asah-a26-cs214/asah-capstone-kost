@@ -1,6 +1,6 @@
 # Tasks — `gcp-deployment` (Spec 12)
 
-> **Status:** Disetujui pemilik repo (27 November 2026); rincian turunan G1–G8 diterima. **Eksekusi Tahap A dimulai 30 November 2026 (Task A1–A2 selesai; Task A1–A8 memakai `CONTOH-01` tanpa menunggu data kamar UMKM; Task A9 menunggu jadwal pengelola memasukkan kamar asli). Tahap B tetap terkunci sampai spec 10 dan 11 selesai.**
+> **Status:** Disetujui pemilik repo (27 November 2026); rincian turunan G1–G8 diterima. **Eksekusi Tahap A dimulai 30 November 2026 (Task A1–A3 selesai; Task A1–A8 memakai `CONTOH-01` tanpa menunggu data kamar UMKM; Task A9 menunggu jadwal pengelola memasukkan kamar asli). Tahap B tetap terkunci sampai spec 10 dan 11 selesai.**
 >
 > **Aturan keselamatan wajib (`GEMINI.md`, `CLAUDE.md` bagian 12, Requirement 1):**
 > - Karena asisten Antigravity tidak dilindungi aturan deny `.claude/settings.json`, **setiap** perintah ke proyek sungguhan `kost-umik-susi` di berkas ini mencantumkan: **Pelaksana**, **Titik berhenti**, **Perintah lengkap (PowerShell)**, **Pemeriksaan sesudahnya**, dan **Cara kembali bila gagal (tanpa menghapus apa pun)**.
@@ -103,7 +103,7 @@
     - Budget alert `kost-umik-susi` (50%, 90%, 100%) terkonfirmasi aktif.
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Seluruh perintah di A2 bersifat baca-saja; tidak ada perubahan pada proyek. Bila ada ketidaksesuaian, berhenti dan laporkan ke pemilik repo sebelum lanjut.
 
-- [ ] **Task A3 — Persempit daftar API `FIREBASE_WEB_API_KEY` (tanpa pembatasan referrer) dan uji masuk serta lupa kata sandi dari HP** *(R1.4, R2.4, R2.5, R5.1, `admin-auth` R3.8 & R5.4, Jawaban 7, G2)*
+- [x] **Task A3 — Persempit daftar API `FIREBASE_WEB_API_KEY` (tanpa pembatasan referrer) dan uji masuk serta lupa kata sandi dari HP** *(R1.4, R2.4, R2.5, R5.1, `admin-auth` R3.8 & R5.4, Jawaban 7, G2)*
   - **Pelaksana:** **Pemilik repo sendiri** (perubahan kunci web & pengujian di HP); asisten hanya membaca ulang pembatasan (setelah persetujuan per perintah) bila diminta.
   - **Titik berhenti:**
     1. Berhenti sebelum mengubah kunci sampai cadangan `F:\kost-scratch\gcp-deploy\api-key-restrictions-backup.yaml` dari Task A2 terbukti ada.
