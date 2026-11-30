@@ -14,10 +14,11 @@ type Props = {
   whatsappNumber: string | null;
   kostName: string;
   room: { code: string; roomType: string };
+  publicBaseUrl: string;
 };
 
-export function WhatsappBar({ whatsappNumber, kostName, room }: Props) {
-  const url = whatsappRoomUrl(whatsappNumber, kostName, room);
+export function WhatsappBar({ whatsappNumber, kostName, room, publicBaseUrl }: Props) {
+  const url = whatsappRoomUrl(whatsappNumber, kostName, room, publicBaseUrl);
   return (
     <div
       data-testid="whatsapp-bar"

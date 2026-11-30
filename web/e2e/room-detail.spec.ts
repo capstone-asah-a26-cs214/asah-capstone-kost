@@ -278,7 +278,13 @@ const KOST_NAME = "Kost Umik Susi";
 const BUTTON_NAME = "Tanya kamar ini lewat WhatsApp";
 const EDITABLE_NOTE = "Pesan bisa diubah sebelum dikirim.";
 const NUMBER_MISSING_TEXT = "Kontak WhatsApp pengelola belum tersedia.";
-const A1_CHAT = whatsappRoomUrl(E2E_SITE.whatsappNumber, KOST_NAME, { code: "E2E-D-A1", roomType: "Besar" }) as string;
+const A1_ROOM_URL = `${SERVERS[0].publicBaseUrl}/kamar/E2E-D-A1`;
+const A1_CHAT = whatsappRoomUrl(
+  E2E_SITE.whatsappNumber,
+  KOST_NAME,
+  { code: "E2E-D-A1", roomType: "Besar" },
+  SERVERS[0].publicBaseUrl,
+) as string;
 
 // The WIB date of today, as lib/server/day.ts gives it (fixed +07:00).
 function wibToday(): string {
@@ -321,10 +327,17 @@ test.describe("the WhatsApp bar of the room page (public-catalog task 10)", () =
     const button = page.getByRole("link", { name: BUTTON_NAME });
     await expect(button).toHaveAttribute("href", A1_CHAT);
     await expect(button).toHaveAttribute("target", "_blank");
-    // The message holds the kost name, the code, and the type only (CP5).
-    expect(decodeURIComponent(new URL(A1_CHAT).searchParams.get("text") ?? "")).toBe(
-      "Halo, saya ingin bertanya tentang kamar E2E-D-A1 (Besar) di Kost Umik Susi. Apakah kamar ini masih tersedia?",
+    // The message holds the kost name, the code, the type, and the public room
+    // URL from PUBLIC_BASE_URL on the last line, encoded with %0A (CP5, C24).
+    expect(A1_CHAT).toContain(`%0A${encodeURIComponent(A1_ROOM_URL)}`);
+    const message = new URL(A1_CHAT).searchParams.get("text") ?? "";
+    expect(message).toBe(
+      `Halo, saya ingin bertanya tentang kamar E2E-D-A1 (Besar) di Kost Umik Susi. Apakah kamar ini masih tersedia?\n${A1_ROOM_URL}`,
     );
+    expect(message.split("\n")).toHaveLength(2);
+    expect(message.split("\n")[1]).toBe(A1_ROOM_URL);
+    expect(message).not.toContain("/pengelola");
+    expect(message).not.toContain("127.0.0.1");
     expect(new URL(A1_CHAT).pathname).toBe(`/${E2E_SITE.whatsappNumber}`);
     const height = (await button.boundingBox())?.height ?? 0;
     expect(height).toBeGreaterThanOrEqual(48);
@@ -464,6 +477,31 @@ test.describe("the WhatsApp bar of the room page (public-catalog task 10)", () =
       return element.contains(document.elementFromPoint(x, y));
     })).toBe(true);
     await expectFitsPhoneWidth(page);
+  });
+
+  test("builds the WhatsApp room link from PUBLIC_BASE_URL, not Host, on both servers of one build (R3.2, C24)", async ({
+    page,
+  }) => {
+    for (const { port, publicBaseUrl } of SERVERS) {
+      const response = await page.goto(`${serverUrl(port)}/kamar/E2E-D-A1`);
+      expect(response?.status()).toBe(200);
+      const expectedRoomUrl = `${publicBaseUrl}/kamar/E2E-D-A1`;
+      const expectedChatUrl = whatsappRoomUrl(
+        E2E_SITE.whatsappNumber,
+        KOST_NAME,
+        { code: "E2E-D-A1", roomType: "Besar" },
+        publicBaseUrl,
+      ) as string;
+      const button = page.getByRole("link", { name: BUTTON_NAME });
+      await expect(button).toHaveAttribute("href", expectedChatUrl);
+      const href = (await button.getAttribute("href")) ?? "";
+      expect(href).toContain(`%0A${encodeURIComponent(expectedRoomUrl)}`);
+      const text = new URL(href).searchParams.get("text") ?? "";
+      expect(text.split("\n").at(-1)).toBe(expectedRoomUrl);
+      expect(text).not.toContain("/pengelola");
+      expect(text).not.toContain("127.0.0.1");
+    }
+    expect(SERVERS[0].publicBaseUrl).not.toBe(SERVERS[1].publicBaseUrl);
   });
 });
 

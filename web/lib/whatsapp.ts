@@ -8,11 +8,19 @@
 
 export type WhatsappRoom = { code: string; roomType: string };
 
+// [turunan C24] Builds the room's public URL from PUBLIC_BASE_URL read on the
+// server, always under /kamar/{encoded-code} and never /pengelola (R3.2).
+export function publicRoomUrl(publicBaseUrl: string, code: string): string {
+  const base = publicBaseUrl.replace(/\/+$/, "");
+  return `${base}/kamar/${encodeURIComponent(code)}`;
+}
+
 // [asumsi] Wording of both messages until the UMKM confirms it (R3.2, R3.9).
-// The room message holds the kost name, the code, and the type, and nothing
-// else (CP5).
-export function roomMessage(kostName: string, room: WhatsappRoom): string {
-  return `Halo, saya ingin bertanya tentang kamar ${room.code} (${room.roomType}) di ${kostName}. Apakah kamar ini masih tersedia?`;
+// The room message holds the kost name, the code, the type, and on the last
+// line the public room URL from PUBLIC_BASE_URL, and nothing else (CP5).
+export function roomMessage(kostName: string, room: WhatsappRoom, publicBaseUrl: string): string {
+  const roomUrl = publicRoomUrl(publicBaseUrl, room.code);
+  return `Halo, saya ingin bertanya tentang kamar ${room.code} (${room.roomType}) di ${kostName}. Apakah kamar ini masih tersedia?\n${roomUrl}`;
 }
 
 export function generalMessage(kostName: string): string {
@@ -34,9 +42,14 @@ function chatUrl(digits: string, message: string): string {
 
 // The room page's button (R3.1), or null when there is no number, so the page
 // shows the note instead (R3.6, C7).
-export function whatsappRoomUrl(number: string | null, kostName: string, room: WhatsappRoom): string | null {
+export function whatsappRoomUrl(
+  number: string | null,
+  kostName: string,
+  room: WhatsappRoom,
+  publicBaseUrl: string,
+): string | null {
   const digits = whatsappDigits(number);
-  return digits === null ? null : chatUrl(digits, roomMessage(kostName, room));
+  return digits === null ? null : chatUrl(digits, roomMessage(kostName, room, publicBaseUrl));
 }
 
 // The catalogue's "Tanya pengelola" link (R3.9), or null as above.

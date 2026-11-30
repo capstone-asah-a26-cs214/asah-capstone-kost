@@ -116,12 +116,13 @@ export function RoomDetailView({ room, site, shareUrl }: Props) {
 }
 
 // The room page with its WhatsApp bar last in the page column, so the sticky
-// bar rests under the last card at the end of the page (C12).
-export function RoomDetailPage({ room, site, shareUrl }: Props) {
+// bar rests under the last card at the end of the page (C12). publicBaseUrl is
+// read on the server from PUBLIC_BASE_URL (C24), never from request headers.
+export function RoomDetailPage({ room, site, shareUrl, publicBaseUrl }: Props & { publicBaseUrl: string }) {
   return (
     <>
       <RoomDetailView room={room} site={site} shareUrl={shareUrl} />
-      <WhatsappBar whatsappNumber={site.whatsappNumber} kostName={site.name} room={room} />
+      <WhatsappBar whatsappNumber={site.whatsappNumber} kostName={site.name} room={room} publicBaseUrl={publicBaseUrl} />
     </>
   );
 }

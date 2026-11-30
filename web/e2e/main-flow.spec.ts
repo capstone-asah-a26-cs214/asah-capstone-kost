@@ -122,10 +122,17 @@ test("main flow at 360 px: sign in, add and publish a room, see it in the catalo
   await expect(page.getByTestId("gallery-photo")).toHaveCount(1);
   await expect(page.getByTestId("gallery-photo").first()).toHaveAttribute("data-photo-id", entry.id);
   const whatsapp = page.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" });
-  const chatUrl = whatsappRoomUrl(E2E_SITE.whatsappNumber, KOST_NAME, { code: CODE, roomType: ROOM_TYPE }) as string;
-  await expect(whatsapp).toHaveAttribute("href", chatUrl);
-  expect(decodeURIComponent(chatUrl)).toContain(`kamar ${CODE} (${ROOM_TYPE}) di ${KOST_NAME}`);
   const roomUrl = `${SERVERS[0].publicBaseUrl}/kamar/${CODE}`;
+  const chatUrl = whatsappRoomUrl(
+    E2E_SITE.whatsappNumber,
+    KOST_NAME,
+    { code: CODE, roomType: ROOM_TYPE },
+    SERVERS[0].publicBaseUrl,
+  ) as string;
+  await expect(whatsapp).toHaveAttribute("href", chatUrl);
+  const chatText = new URL(chatUrl).searchParams.get("text") ?? "";
+  expect(chatText).toContain(`kamar ${CODE} (${ROOM_TYPE}) di ${KOST_NAME}`);
+  expect(chatText.split("\n").at(-1)).toBe(roomUrl);
   await expect(page.getByTestId("share-room").getByRole("img", { name: `QR Code untuk ${roomUrl}` })).toBeVisible();
   await expect(page.getByTestId("share-room").getByLabel("Tautan kamar ini")).toHaveValue(roomUrl);
   await expectFitsPhoneWidth(page);

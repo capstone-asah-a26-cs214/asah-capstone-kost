@@ -771,7 +771,7 @@ bagian catatan uji di berkas ini.
 | 2.9 | lulus | `room-detail.spec.ts` › "shows a failure, not the not-found page, with noindex when Firestore is out of reach (R2.9, C5)" |
 | 2.10 | lulus | `room-detail.spec.ts` › "has the loading view and the room in the first HTML (R2.10, R7.6)" |
 | 2.11 | lulus | `web/tests/room-metadata.test.ts`; `room-detail.spec.ts` › "keeps the link and the preview metadata in the first HTML without JavaScript (R3.5, R2.11)" |
-| 3.1, 3.2, 3.3 | lulus | `room-detail.spec.ts` › "opens a chat with the room message and records one click (R3.1 to R3.4, R3.10, CP5)"; `web/tests/whatsapp.test.ts`; `web/tests/catalog-static.test.ts` |
+| 3.1, 3.2, 3.3 | lulus | `room-detail.spec.ts` › "opens a chat with the room message and records one click (R3.1 to R3.4, R3.10, CP5)" dan "builds the WhatsApp room link from PUBLIC_BASE_URL, not Host, on both servers of one build (R3.2, C24)" (task 15); `web/tests/whatsapp.test.ts`; `web/tests/catalog-static.test.ts` |
 | 3.4 | lulus | `room-detail.spec.ts`, test yang sama (satu beacon, hitungan 1) |
 | 3.5 | lulus sebagian (JavaScript mati: tautan ada di HTML awal tetapi isi yang di-stream tidak tampil di browser biasa; batas yang diterima pemilik repo, design "Risks") | `room-detail.spec.ts` › "still opens the chat when the click cannot be recorded (R3.5, CP4)" dan "keeps the link and the preview metadata in the first HTML without JavaScript (R3.5, R2.11)" |
 | 3.6 | lulus | `room-detail.spec.ts` › "shows the note instead of the button on a server without a number (R3.6)"; `catalog.spec.ts` › "shows the note instead of the link on a server without a number (R3.6, R3.9)" |
@@ -909,3 +909,32 @@ Lingkungan: Windows 11, Node.js `v24.16.0`. Log nomor 472 sampai 475 di
 | 14-2 | `npm run lint` | 0 error | `EXIT=0` (`log-473-maps-lint.txt`) | Lulus |
 | 14-3 | `npm run test:all` | Lulus | `EXIT=0` — unit **66 berkas / 1138 lulus** (7,42 dtk) + emulator **38 berkas / 640 lulus** (210,50 dtk); tanpa crash `0xC0000409` (`log-474-maps-test-all.txt`) | Lulus |
 | 14-4 | `npm run test:e2e` | Lulus | `EXIT=0` — build standalone + Playwright 360 px **215 lulus** (4,7 mnt), termasuk cabang terisi `KOST_MAPS_URL`/`KOST_MAPS_EMBED_URL` dan cabang kosong cadangan OSM/koordinat; tanpa crash `0xC0000409` (`log-475-maps-test-e2e.txt`) | Lulus |
+
+## Task 15 — Tautan publik halaman kamar pada pesan template tombol WhatsApp (30 November 2026)
+
+Perubahan pemilik repo 30 November 2026 (menggantikan sebagian Jawaban 1):
+pesan template tombol WhatsApp di halaman detail kamar menyertakan tautan
+absolut halaman kamar publik (`<PUBLIC_BASE_URL>/kamar/<encodeURIComponent(kode)>`)
+di baris terakhir (baris baru `\n` di-encode menjadi `%0A` di parameter `text`
+`wa.me`), dibuat di server saat request dari `getConfig().publicBaseUrl`
+(bukan dari header `Host` atau URL permintaan), selalu ke jalur publik
+`/kamar/...` dan tidak pernah ke `/pengelola`. Tautan "Tanya pengelola" di
+katalog (`generalMessage` / `whatsappGeneralUrl`), sifat pesan bisa diedit
+dan tidak terkirim otomatis, serta `sendBeacon` / pengecualian sesi pengelola
+tidak berubah. Lingkungan: Windows 11, Node.js `v24.16.0`. Log nomor 485
+sampai 489 di `F:\kost-scratch\`.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 15-1 | `npx tsc --noEmit` | 0 error | `EXIT=0` (`0x00000000`, `log-485-wa-link-tsc.txt`) | Lulus |
+| 15-2 | `npm run lint` | 0 error | `EXIT=0` (`0x00000000`, `log-486-wa-link-lint.txt`) | Lulus |
+| 15-3 | `npm run test:all` (run pertama) | Lulus | Unit **66 berkas / 1141 lulus** (7,55 dtk). Emulator: 37 berkas / 626 lulus, 1 worker crash `exit code 3221226505` (**`0xC0000409`**) pada `web/tests/emulator/photo-upload-checks.test.ts` (tidak terkait perubahan WhatsApp; `log-487-wa-link-test-all.txt`). Dijalankan ulang tanpa perubahan kode. | Crash `0xC0000409` pada worker emulator, diulang |
+| 15-4 | `npm run test:all` (run kedua, tanpa perubahan) | Lulus | `EXIT=0` (`0x00000000`) — unit **66 berkas / 1141 lulus** + emulator **38 berkas / 640 lulus** (217,32 dtk); tanpa crash `0xC0000409` (`log-488-wa-link-test-all-retry.txt`) | Lulus |
+| 15-5 | `npm run test:e2e` | Lulus | `EXIT=0` (`0x00000000`) — build standalone + Playwright 360 px **216 lulus** (5,1 mnt), termasuk verifikasi `href` tombol WhatsApp `/kamar/E2E-D-A1` lintas dua server satu build (`SERVERS[0]` & `SERVERS[1]` dengan `PUBLIC_BASE_URL` berbeda), `main-flow.spec.ts`, dan `Tanya pengelola` tetap tanpa tautan kamar; tanpa crash `0xC0000409` (`log-489-wa-link-test-e2e.txt`) | Lulus |
+
+Berkas: `web/lib/whatsapp.ts` (`publicRoomUrl`, `roomMessage`, `whatsappRoomUrl`),
+`web/components/catalog/whatsapp-bar.tsx`, `web/components/catalog/room-detail-view.tsx`,
+`web/app/(public)/kamar/[code]/page.tsx`; test `web/tests/whatsapp.test.ts`,
+`web/tests/catalog-static.test.ts`, `web/e2e/room-detail.spec.ts`,
+`web/e2e/main-flow.spec.ts`, `web/e2e/catalog.spec.ts`; aturan dan spec
+`CLAUDE.md` bagian 7, `docs/keputusan.md`, `.kiro/specs/public-catalog/{requirements,design,tasks}.md`.

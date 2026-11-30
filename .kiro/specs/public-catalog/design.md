@@ -8,6 +8,8 @@
 >
 > **Perubahan 30 November 2026, disetujui pemilik repo pada tanggal yang sama:** menggantikan sebagian Jawaban 3. Menambahkan dua variabel konfigurasi opsional tervalidasi Zod (`KOST_MAPS_URL` dan `KOST_MAPS_EMBED_URL`, dibaca di server saat request, bukan `NEXT_PUBLIC_*`) untuk tautan tempat resmi dan sematan resmi Google Maps (*Bagikan > Sematkan peta*, tanpa API key) dengan cadangan pencarian koordinat dan OpenStreetMap bila kosong, serta rincian `C23`. Peta tetap baru dimuat setelah pengunjung mengetuk "Tampilkan peta".
 >
+> **Perubahan 30 November 2026 (pesan tombol WhatsApp halaman kamar), disetujui pemilik repo pada tanggal yang sama:** menggantikan sebagian Jawaban 1. `web/lib/whatsapp.ts` menerima `publicBaseUrl` dari server (`getConfig().publicBaseUrl` saat request, bukan dari header `Host` atau URL permintaan) dan menyusun tautan publik `<PUBLIC_BASE_URL>/kamar/<encodeURIComponent(kode)>` di baris terakhir pesan kamar (baris baru menjadi `%0A` di parameter `text` `wa.me`), selalu ke jalur publik `/kamar/...` dan tidak pernah ke `/pengelola`. "Tanya pengelola" di katalog (`generalMessage`/`whatsappGeneralUrl`) tidak berubah. Rincian `C24` ditambahkan.
+>
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
@@ -178,16 +180,22 @@ Label status tetap "Belum terkonfirmasi"; mockup menulis "Belum dikonfirmasi", d
 `web/lib/whatsapp.ts` (baru, murni, tanpa impor server):
 
 ```ts
-export function roomMessage(kostName: string, room: { code: string; roomType: string }): string;
+export function publicRoomUrl(publicBaseUrl: string, code: string): string;
+export function roomMessage(kostName: string, room: { code: string; roomType: string }, publicBaseUrl: string): string;
 export function generalMessage(kostName: string): string;
 export function whatsappDigits(number: string | null): string | null;
-export function whatsappRoomUrl(number: string | null, kostName: string, room: { code: string; roomType: string }): string | null;
+export function whatsappRoomUrl(
+  number: string | null,
+  kostName: string,
+  room: { code: string; roomType: string },
+  publicBaseUrl: string,
+): string | null;
 export function whatsappGeneralUrl(number: string | null, kostName: string): string | null;
 export const WHATSAPP_MISSING_NOTE: string; // C7
 ```
 
-- Pesan kamar **[asumsi]**: "Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di Kost Umik Susi. Apakah kamar ini masih tersedia?" (R3.2). Pesan umum **[asumsi]**: "Halo, saya ingin bertanya tentang kamar di Kost Umik Susi." (R3.9). "Kost Umik Susi" diambil dari `KOST_NAME` di `lib/server/site.ts`, diberikan halaman sebagai argumen, bukan ditulis ulang.
-- URL: `https://wa.me/{digit}?text={encodeURIComponent(pesan)}` (R3.1).
+- Pesan kamar **[asumsi]** (diperbarui 30 November 2026): `"Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di Kost Umik Susi. Apakah kamar ini masih tersedia?\n{PUBLIC_BASE_URL}/kamar/{encodeURIComponent(kode)}"` (R3.2). Tautan pada baris terakhir dibangun oleh `publicRoomUrl(publicBaseUrl, room.code)` dengan `publicBaseUrl` yang dibaca di server saat request (`getConfig().publicBaseUrl` di `web/app/(public)/kamar/[code]/page.tsx`, diteruskan ke `RoomDetailPage` → `WhatsappBar`, keduanya komponen server), bukan dari header `Host` atau URL permintaan, selalu menunjuk jalur publik `/kamar/...`, dan tidak pernah `/pengelola` **[turunan C24]**. Pesan umum **[asumsi]**: "Halo, saya ingin bertanya tentang kamar di Kost Umik Susi." (R3.9), tidak berubah dan tanpa tautan kamar. "Kost Umik Susi" diambil dari `KOST_NAME` di `lib/server/site.ts`, diberikan halaman sebagai argumen, bukan ditulis ulang.
+- URL: `https://wa.me/{digit}?text={encodeURIComponent(pesan)}` (R3.1), sehingga `\n` di pesan kamar menjadi `%0A` dan kode kamar di dalam tautan ter-encode dengan benar.
 - `whatsappDigits` hanya menyimpan angka dari `WHATSAPP_NUMBER`; hasil tanpa angka dianggap kosong dan URL menjadi `null` **[turunan C6]**. Bahwa nomor harus berawalan 62 (format wa.me, tanpa `+` dan tanpa 0 di depan) menjadi pemeriksaan di `gcp-deployment`, di daftar bawaan berkas bukti spec 1 (jawaban pemilik repo atas design); kode tidak mengubah awalan 0 menjadi 62.
 - URL `null`: tombol dan tautan umum tidak dirender, diganti "Kontak WhatsApp pengelola belum tersedia." (R3.6, R3.9) **[turunan C7]**.
 
@@ -282,7 +290,7 @@ Tidak ada data pengunjung yang disimpan. Klik tombol WhatsApp dicatat route spec
 | CP2 | **Urutan.** Untuk setiap daftar kamar publik, katalog menampilkan semua kamar tersedia sebelum semua belum terkonfirmasi, dan semuanya sebelum semua terisi; di dalam kelompok, kode naik. |
 | CP3 | **Tautan publik.** Setiap tautan berbagi dan isi QR Code berawalan `PUBLIC_BASE_URL` dan menunjuk `/` atau `/kamar/{code}`. |
 | CP4 | **WhatsApp tetap terbuka.** Untuk setiap kegagalan pencatatan klik, termasuk JavaScript mati, tombol tetap berupa tautan `wa.me` yang bisa diikuti. |
-| CP5 | **Pesan kamar.** URL tombol WhatsApp memuat kode dan tipe kamar itu, dan tidak memuat data lain selain nama kost. |
+| CP5 | **Pesan kamar.** URL tombol WhatsApp memuat kode, tipe kamar itu, dan tautan publik halaman kamar (`PUBLIC_BASE_URL/kamar/{encoded-code}`) di baris terakhir, dan tidak memuat data lain selain nama kost (diperbarui 30 November 2026). |
 | CP6 | **Tanpa pihak ketiga sebelum diketuk.** Sebelum "Tampilkan peta" diketuk, halaman tidak membuat request ke host selain `kost-web`. |
 | CP7 | **Isi sama dengan dokumen.** Setiap nilai kamar di halaman detail sama dengan dokumen Firestore kamar itu. |
 
@@ -424,6 +432,7 @@ C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 | C21 | Teks halaman detail | Ajakan untuk belum terkonfirmasi: "Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang." Tanpa fasilitas: "Fasilitas belum dicatat." Pesan gagal memakai kalimat katalog dengan tautan "Muat ulang" ke URL yang sama dan "Kembali ke katalog". Penanda "{k} / {n}" berlatar `panel-bg` dengan teks `panel-ink` (pasangan yang sudah ada). Ditambahkan di task 9, 24 November 2026; diterima pemilik repo pada tanggal yang sama. |
 | C22 | Kartu bagikan halaman detail | Judul "Bagikan kamar ini", QR Code dengan keterangan "Pindai untuk membuka halaman ini" sebagai satu-satunya kalimat, kolom "Tautan kamar ini" yang bisa dipilih, dan tombol "Salin tautan", dengan tata letak kartu "Bagikan katalog" (C13, C19). Letaknya sesudah kartu fasilitas dan sebelum kartu Lokasi. Ditambahkan di task 11, 24 November 2026; diterima pemilik repo pada tanggal yang sama. |
 | C23 | Sematan resmi Google Maps & tautan tempat | Validasi Zod di `config.ts` menolak `port`, userinfo, parameter `key`, dan jalur `/maps/embed/v1`; pesan `ConfigError` statis tanpa nilai. Mode `"google"` memakai teks `"Peta dimuat dari Google Maps."` tanpa baris atribusi OSM; cadangan `"osm"` mempertahankan teks dan atribusi ODbL. Tinggi iframe tetap 240 px, `loading="lazy"`, `referrerPolicy="strict-origin-when-cross-origin"`. Ditambahkan 30 November 2026 dari persetujuan pemilik repo atas perubahan peta. |
+| C24 | Tautan publik kamar di pesan WhatsApp | `publicRoomUrl(publicBaseUrl, code)` di `web/lib/whatsapp.ts` menghapus garis miring di akhir `publicBaseUrl` dan menggabungkan `/kamar/${encodeURIComponent(code)}`. `RoomDetail` membaca `getConfig().publicBaseUrl` sekali saat request lalu meneruskannya ke `RoomDetailPage` → `WhatsappBar` (server-side), sehingga `WhatsappButton` (klien) hanya menerima `url` jadi tanpa membaca `Host` atau URL browser. Baris baru `\n` di-encode menjadi `%0A` di parameter `text` `wa.me`; "Tanya pengelola" di katalog tetap tanpa tautan kamar. Ditambahkan 30 November 2026 atas persetujuan pemilik repo. |
 
 ### Perubahan pada `project-foundation`
 

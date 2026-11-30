@@ -73,10 +73,17 @@ async function RoomDetail({ params }: Props) {
     throw error;
   }
   if (!room) notFound();
-  // The share link and QR Code use PUBLIC_BASE_URL read at request time, the
-  // same URL as the canonical link of the metadata (R4.1, R4.6; 18.8).
+  // The share link, QR Code, and room WhatsApp link all use PUBLIC_BASE_URL
+  // read at request time, the same base as the canonical metadata URL (R3.2,
+  // R4.1, R4.6; 18.8; C24).
+  const { publicBaseUrl } = getConfig();
   return (
-    <RoomDetailPage room={room} site={getSiteInfo()} shareUrl={roomPageUrl(getConfig().publicBaseUrl, room.code)} />
+    <RoomDetailPage
+      room={room}
+      site={getSiteInfo()}
+      shareUrl={roomPageUrl(publicBaseUrl, room.code)}
+      publicBaseUrl={publicBaseUrl}
+    />
   );
 }
 

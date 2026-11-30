@@ -365,6 +365,9 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
     expect(expected).toBe(
       `https://wa.me/${E2E_SITE.whatsappNumber}?text=${encodeURIComponent(`Halo, saya ingin bertanya tentang kamar di ${KOST_NAME}.`)}`,
     );
+    expect(expected).not.toContain("%0A");
+    expect(new URL(expected).searchParams.get("text") ?? "").not.toContain("/kamar/");
+    expect(new URL(expected).searchParams.get("text") ?? "").not.toContain(SERVERS[0].publicBaseUrl);
     await expect(link).toHaveAttribute("href", expected);
     await expect(link).toHaveAttribute("target", "_blank");
     expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(48);

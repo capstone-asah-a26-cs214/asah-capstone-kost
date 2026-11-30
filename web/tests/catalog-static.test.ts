@@ -41,16 +41,19 @@ describe("AskManagerLink (R3.9)", () => {
   });
 });
 
-// public-catalog task 10: the WhatsApp button and bar of a room page (R3.1 to
-// R3.6, R3.10; C12; project-foundation 15.12 to 15.14).
+// public-catalog task 10 & task 15: the WhatsApp button and bar of a room page
+// (R3.1 to R3.6, R3.10; C12, C24; project-foundation 15.12 to 15.14).
 describe("WhatsappBar and WhatsappButton (R3)", () => {
+  const TEST_BASE_URL = "https://kost.example.test";
   const room = { code: "UJI-W1", roomType: "Standar" };
   const renderBar = (whatsappNumber: string | null) =>
-    renderToStaticMarkup(createElement(WhatsappBar, { whatsappNumber, kostName: KOST, room }));
+    renderToStaticMarkup(createElement(WhatsappBar, { whatsappNumber, kostName: KOST, room, publicBaseUrl: TEST_BASE_URL }));
 
   it("is a plain link to wa.me with the room message, opened in a new tab, and the editable note", () => {
     const html = renderBar(TEST_NUMBER);
-    expect(html).toContain(`href="${whatsappRoomUrl(TEST_NUMBER, KOST, room)}"`);
+    const expectedUrl = whatsappRoomUrl(TEST_NUMBER, KOST, room, TEST_BASE_URL)!;
+    expect(expectedUrl).toContain(`%0A${encodeURIComponent(`${TEST_BASE_URL}/kamar/${room.code}`)}`);
+    expect(html).toContain(`href="${expectedUrl}"`);
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain(`${WHATSAPP_BUTTON_LABEL}</a>`);

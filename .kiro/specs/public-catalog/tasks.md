@@ -8,6 +8,8 @@
 >
 > **Perubahan 30 November 2026, disetujui pemilik repo pada tanggal yang sama:** task 14 ditambahkan untuk sematan resmi Google Maps (`KOST_MAPS_EMBED_URL`) dan tautan tempat resmi (`KOST_MAPS_URL`) dengan validasi Zod dan cadangan OpenStreetMap/koordinat (menggantikan sebagian Jawaban 3).
 >
+> **Perubahan 30 November 2026 (pesan tombol WhatsApp halaman kamar), disetujui pemilik repo pada tanggal yang sama:** task 15 ditambahkan agar pesan template tombol WhatsApp halaman kamar menyertakan tautan absolut halaman kamar publik (`<PUBLIC_BASE_URL>/kamar/<kode kamar ter-encode>`) di baris terakhir (menggantikan sebagian Jawaban 1), sementara "Tanya pengelola" di katalog tetap tidak berubah.
+>
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m", "`admin-auth` Rn.m", dan "`room-management` Rn.m" menunjuk kriteria spec lain. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec").
 
 ## Urutan lintas spec
@@ -203,3 +205,12 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Dokumen konfigurasi: perbarui `CLAUDE.md` bagian 11, `web/.env.example` (nilai kosong), `README.md`, `docs/keputusan.md` (catat Jawaban 3 digantikan sebagian), dan `.kiro/specs/gcp-deployment/design.md`.
   - Bukti: unit test validasi Zod di `web/tests/config.test.ts` (termasuk pesan tanpa nilai dan `.env.example`), `web/tests/site.test.ts`, `web/tests/site-location.test.ts` (semua cabang), dan `web/e2e/site-location.spec.ts` di 360 px untuk cabang terisi (`MAPS_EMBED_SERVER`) dan cabang kosong (`SERVERS[0]` & `BARE_SITE_SERVER`), termasuk 0 request ke Google/OSM sebelum "Tampilkan peta" diketuk; `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` lulus dengan log di `F:\kost-scratch\`.
   - _Requirements: R5.2 sampai R5.8, R6.4, R7.1, R7.9_
+
+- [x] **15. Tautan publik halaman kamar pada pesan template tombol WhatsApp**
+  - Selesai 30 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 15".
+  - Ditambahkan 30 November 2026 atas persetujuan pemilik repo (menggantikan sebagian Jawaban 1).
+  - `web/lib/whatsapp.ts`: tambahkan `publicRoomUrl(publicBaseUrl, code)`, perbarui `roomMessage` dan `whatsappRoomUrl` agar menambahkan baris baru (`\n` → `%0A`) berisi `<PUBLIC_BASE_URL>/kamar/<encodeURIComponent(kode)>` di baris terakhir; `generalMessage` dan `whatsappGeneralUrl` ("Tanya pengelola") tetap tidak berubah.
+  - `web/app/(public)/kamar/[code]/page.tsx`, `web/components/catalog/room-detail-view.tsx`, dan `web/components/catalog/whatsapp-bar.tsx`: teruskan `getConfig().publicBaseUrl` yang dibaca di server saat request (bukan dari header `Host` atau URL permintaan) ke `WhatsappBar` untuk membentuk tautan `wa.me` halaman kamar. `WhatsappButton` (`sendBeacon` dan pengecualian sesi pengelola) tidak berubah.
+  - Dokumen aturan & keputusan: perbarui `CLAUDE.md` bagian 7 (atas izin pemilik repo) dan `docs/keputusan.md`.
+  - Bukti: unit test di `web/tests/whatsapp.test.ts` dan `web/tests/catalog-static.test.ts` (tautan di baris terakhir dengan `%0A`, berasal dari `PUBLIC_BASE_URL`, kode kamar ter-encode, tidak pernah `/pengelola`, "Tanya pengelola" tetap tanpa tautan); e2e 360 px di `web/e2e/room-detail.spec.ts` (termasuk lintas dua server satu build dengan `PUBLIC_BASE_URL` berbeda), `web/e2e/main-flow.spec.ts`, dan `web/e2e/catalog.spec.ts`; `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` lulus dengan log di `F:\kost-scratch\`; dicatat di `docs/testing/public-catalog.md`.
+  - _Requirements: R3.1, R3.2, R3.3, R3.4, R3.5, R3.9_
