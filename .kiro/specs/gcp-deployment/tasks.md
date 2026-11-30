@@ -1,6 +1,6 @@
 # Tasks — `gcp-deployment` (Spec 12)
 
-> **Status:** Disetujui pemilik repo (27 November 2026); rincian turunan G1–G8 diterima. **Eksekusi Tahap A belum dimulai (menunggu data UMKM: nomor WhatsApp, alamat, titik peta, email pengelola, data kamar, serta keputusan pemilik repo); Tahap B tetap terkunci sampai spec 10 dan 11 selesai; belum ada satu pun perintah Google Cloud yang dijalankan.**
+> **Status:** Disetujui pemilik repo (27 November 2026); rincian turunan G1–G8 diterima. **Eksekusi Tahap A dimulai 30 November 2026 (Task A1 selesai; Task A1–A8 memakai `CONTOH-01` tanpa menunggu data kamar UMKM; Task A9 menunggu jadwal pengelola memasukkan kamar asli). Tahap B tetap terkunci sampai spec 10 dan 11 selesai.**
 >
 > **Aturan keselamatan wajib (`GEMINI.md`, `CLAUDE.md` bagian 12, Requirement 1):**
 > - Karena asisten Antigravity tidak dilindungi aturan deny `.claude/settings.json`, **setiap** perintah ke proyek sungguhan `kost-umik-susi` di berkas ini mencantumkan: **Pelaksana**, **Titik berhenti**, **Perintah lengkap (PowerShell)**, **Pemeriksaan sesudahnya**, dan **Cara kembali bila gagal (tanpa menghapus apa pun)**.
@@ -24,9 +24,9 @@
 
 ## Tahap A — Deploy Penuh `kost-web` Tanpa Chatbot, Migrasi Fasilitas, dan Uji HP
 
-*(Bergantung pada spec 1–6 & `docs/panduan-pengelola.md`, semuanya sudah selesai. Eksekusi Tahap A belum dimulai: menunggu data UMKM — nomor WhatsApp, alamat, titik peta, email pengelola, data kamar — dan keputusan pemilik repo.)*
+*(Bergantung pada spec 1–6 & `docs/panduan-pengelola.md`, semuanya sudah selesai. Eksekusi Tahap A dimulai 30 November 2026: Task A1–A8 memakai `CONTOH-01` dan tidak menunggu data kamar; Task A9 menunggu jadwal pengelola memasukkan kamar asli.)*
 
-- [ ] **Task A1 — Pemeriksaan awal wajib, gerbang lokal `web`, dan verifikasi daftar unggahan Cloud Build** *(R1.1, R1.2, R1.7)*
+- [x] **Task A1 — Pemeriksaan awal wajib, gerbang lokal `web`, dan verifikasi daftar unggahan Cloud Build** *(R1.1, R1.2, R1.7)*
   - **Pelaksana:** Pemilik repo sendiri (memindahkan `web/.env.local` bila ada); asisten dengan persetujuan tertulis per perintah spesifik (atau pemilik repo sendiri) untuk perintah baca-saja `gcloud` dan gerbang lokal.
   - **Titik berhenti:** Berhenti sebelum perintah `gcloud` pertama bila salah satu syarat lokal gagal (`GOOGLE_APPLICATION_CREDENTIALS` terisi, proyek bukan `kost-umik-susi`, akun bukan pemilik proyek, ADC bukan `authorized_user`, working tree kotor, `HEAD != origin/main`, `web/.env.local` ada, atau berkas sensitif ikut daftar unggahan).
   - **Perintah lengkap (PowerShell):**
