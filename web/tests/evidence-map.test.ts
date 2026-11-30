@@ -129,7 +129,7 @@ describe("the evidence file of project-foundation (21.7)", () => {
 
   it("marks the pending [nyata] criteria of tasks.md as belum diuji", () => {
     const pending = pendingReal();
-    expect(pending).toEqual(expect.arrayContaining(["4.7", "8.14", "20.8", "14.15", "14.17"]));
+    expect(pending).toEqual(expect.arrayContaining(["4.7", "8.15", "20.8", "14.15", "14.17"]));
     expect(pending.filter((id) => byId.get(id)?.status !== "belum diuji")).toEqual([]);
   });
 

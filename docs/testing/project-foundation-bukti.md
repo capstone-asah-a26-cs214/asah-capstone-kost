@@ -82,7 +82,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 5.5 | lulus | `web/tests/cross-service.test.ts` › "passes only those constants to .collection(), and uses all four"; `web/tests/cross-service.test.ts` › "defines the four collection names once each, with the names of the design"; `web/tests/emulator/rooms-create.test.ts` › "writes rooms/{code} with the starting values, the request ID, and server times"; `web/tests/emulator/whatsapp-clicks.test.ts` › "adds one to counts.{code} of today's document, with updatedAt, and nothing else"; `web/tests/emulator/chat-quota.test.ts` › "keeps only count, day, expiresAt, and updatedAt for a visitor, and count and updatedAt for the day" |
 | 5.6 | lulus | `web/tests/cross-service.test.ts` › "never names a document by a path string"; `web/tests/emulator/chat-quota.test.ts` › "stores no address, user agent, or message text"; `web/tests/emulator/whatsapp-clicks.test.ts` › "stores only the code and the count of a click with visitor headers, and logs none of them" |
 | 5.7 | lulus | `web/tests/emulator/rooms-create.test.ts` › "does not accept time fields or a status from the caller (5.7)"; `web/tests/emulator/rooms-create.test.ts` › "writes rooms/{code} with the starting values, the request ID, and server times" |
-| 5.8 | belum diuji | Spec 12: emulator Storage tidak meniru IAM bucket |
+| 5.8 | lulus | `docs/testing/gcp-deployment.md` › bagian "Task A6 — Pemeriksaan keamanan HTTP & akses langsung bucket (30 November 2026)" (akses langsung URL `storage.googleapis.com` tanpa kredensial dijawab `403 AccessDenied`) |
 | 5.9 | lulus | `web/tests/emulator/storage-unreachable.test.ts` › "fails openObjectStream with UPSTREAM_ERROR at the read deadline"; `web/tests/emulator/storage-unreachable.test.ts` › "fails saveObject with UPSTREAM_ERROR at the write deadline"; `web/tests/storage-deadline.test.ts` › "are 10 seconds for reads and 30 seconds for writes" |
 
 ## Requirement 6 — Repository kamar
@@ -148,7 +148,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 8.11 | lulus | `web/e2e/proxy.spec.ts` › "does not run on /api/... or on public pages"; `web/tests/proxy.test.ts` › "proxy.ts checks no session (8.11)" |
 | 8.12 | dikerjakan spec lain (`admin-auth`; dibuktikan di spec itu, task 5) | `web/e2e/sign-in.spec.ts` › "gives one message for a wrong password and an unknown email, keeps the email, and sets no cookie (R2.3, R2.13, A7)" |
 | 8.13 | dikerjakan spec lain (`admin-auth`; dibuktikan di spec itu, task 5) | `web/e2e/sign-in.spec.ts` › "shows the message of the server for an account without the admin claim, and sets no cookie (R2.5)"; `web/e2e/sign-in.spec.ts` › "what the manager types stays out of logs, URLs, and storage (R2.10, R2.11)" |
-| 8.14 | belum diuji | Spec 12: emulator Authentication menerima token tanpa tanda tangan |
+| 8.14 | lulus | `docs/testing/gcp-deployment.md` › bagian "Task A6 — Pemeriksaan keamanan HTTP & akses langsung bucket (30 November 2026)" (cookie `__session` bertanda tangan palsu ditolak di proyek sungguhan: `/pengelola` menjawab `200` `no-store` dengan `NEXT_REDIRECT;replace;/pengelola/masuk;307;` dan 0 data panel, Playwright berakhir di `/pengelola/masuk`, serta `POST /api/admin/rooms/CONTOH-01/photos` dengan `Origin` sah menjawab `401 UNAUTHENTICATED`) |
 | 8.15 | belum diuji | Spec 12: pengaturan proyek sungguhan |
 | 8.16 | lulus | `web/tests/emulator/masuk-action.test.ts` › "returns SERVICE_UNAVAILABLE without a cookie when nothing listens"; `web/tests/emulator/auth-create-session.test.ts` › "fails with SERVICE_UNAVAILABLE when nothing listens"; `web/tests/auth.test.ts` › "fails with SERVICE_UNAVAILABLE when Authentication does not answer in time" |
 | 8.17 | lulus | `web/tests/emulator/panel-sign-out.test.ts` › "still removes the cookie and says only this device was signed out"; `web/tests/emulator/panel-sign-out.test.ts` › "removes the cookie without running the handler when nothing listens"; `web/tests/emulator/auth-session.test.ts` › "still removes the cookie and logs no personal data when Authentication cannot be reached" |
@@ -410,9 +410,9 @@ Semua dibuktikan task 23 pada 19 November 2026, di proyek sungguhan dengan perse
 
 | Status | Jumlah kriteria |
 | --- | --- |
-| lulus | 237 |
+| lulus | 239 |
 | lulus sebagian | 11 |
-| belum diuji | 12 |
+| belum diuji | 10 |
 | dikerjakan spec lain | 19 |
 | Jumlah | 279 |
 

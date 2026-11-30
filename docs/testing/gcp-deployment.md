@@ -144,6 +144,25 @@ Eksekusi Tahap A dimulai pada **30 November 2026** atas keputusan pemilik repo. 
 - **Pemantauan crash `0xC0000409`:** tidak muncul pada ketiga run `migrate-facilities` di Node.js `v24.16.0` (bukti `room-management` R11.7 siap disinkronkan pada Task A11).
 - **Titik berhenti:** seluruh kriteria Task A5 lulus; eksekusi berhenti sebelum Task A6 (`curl` cookie `__session` palsu 307 & akses langsung bucket 401/403).
 
+### Task A6 — Pemeriksaan keamanan HTTP & akses langsung bucket (30 November 2026)
+
+- **Cakupan perintah:** seluruh perintah bersifat baca-saja atau ditolak sebelum menyentuh data apa pun; nomor proyek, nama bucket, dan `<photoId>` disamarkan dan tidak pernah dicetak ke repo.
+- **Keputusan pemilik repo atas langkah 1 (30 November 2026):** permintaan `curl /pengelola` dengan `Cookie: __session=palsu.tanda.tangan` menghasilkan `HTTP/1.1 200 OK` (`x-nextjs-postponed: 1`, `cache-control: private, no-cache, no-store, max-age=0, must-revalidate`) dengan payload `NEXT_REDIRECT;replace;/pengelola/masuk;307;` dan **0 data panel**. Asisten berhenti di titik berhenti dan melaporkan penyebabnya (`proxy.ts` hanya mengecek keberadaan cookie, sedangkan `AdminGate` di dalam `<Suspense>` Cache Components mengirim status `200` bersama kerangka statis sesuai keputusan 20 November 2026 di `docs/keputusan.md` baris 174). Pemilik repo menerima perilaku tersebut, merevisi teks "Pemeriksaan sesudahnya" Task A6 di `tasks.md`, serta menyetujui verifikasi tambahan lewat Chromium Playwright dan route handler panel sebelum melanjutkan pemeriksaan bucket `5.8`.
+- **Keluaran mentah (hanya di `F:\kost-scratch\gcp-deploy\`):** `a6-curl-forged-cookie.txt`, `a6-curl-admin-route.txt`, `a6-storage-ls-contoh01.txt`, dan `a6-curl-direct-bucket.txt`.
+
+#### Hasil Pemeriksaan Task A6
+
+| No | Pemeriksaan (`tasks.md` Task A6 + verifikasi tambahan) | Hasil Aktual | Kriteria Lulus & Status |
+| --- | --- | --- | --- |
+| 1 | `curl /pengelola` dengan `Cookie: __session=palsu.tanda.tangan` (`8.14`) | `HTTP/1.1 200 OK`, `x-nextjs-postponed: 1`, `cache-control: private, no-cache, no-store, max-age=0, must-revalidate`; body memuat `NEXT_REDIRECT;replace;/pengelola/masuk;307;` dengan **0 data panel** (`Ringkasan kamar = False`, `CONTOH-01 = False`, `\bA-1\b = False`, `<h1>` kosong). | Redirect ke `/pengelola/masuk` tanpa data panel + `no-store` (diterima pemilik repo, 30 Nov 2026) — **Lulus** |
+| 2 | Verifikasi Chromium Playwright 360 px pada `/pengelola` dengan cookie `__session=palsu.tanda.tangan` (`8.14`) | Navigasi otomatis berakhir di `/pengelola/masuk` (`PW_ENDED_AT_SIGN_IN=true`), form masuk tampil (`PW_HAS_SIGN_IN_FORM=true`), dan **0 data panel** tampil sepanjang navigasi (`PW_LEAKED_PANEL=false`). | Browser berakhir di `/pengelola/masuk` tanpa data panel — **Lulus** |
+| 3 | Route handler panel non-streaming: `POST /api/admin/rooms/CONTOH-01/photos` (`web/app/api/admin/rooms/[code]/photos/route.ts` baris 51–52 memeriksa `requireAdminRequest(request)` sebelum membaca `params`, Firestore, atau body) dengan `Origin` sah, `Content-Length: 0`, & `Cookie: __session=palsu.tanda.tangan` (`8.14`) | `HTTP/1.1 401 Unauthorized`, body JSON `code: "UNAUTHENTICATED"`, `Cache-Control: no-store`, `Set-Cookie` menghapus cookie palsu, tanpa efek samping apa pun. *(Catatan: percobaan pertama tanpa header `Content-Length: 0` ditolak lapisan Google Frontend dengan `411 Length Required` sebelum menyentuh kontainer.)* | `401 UNAUTHENTICATED` tanpa efek samping — **Lulus** |
+| 4 | `gcloud storage ls "gs://<bucket>/rooms/CONTOH-01/**"` (baca-saja) | `EXIT=0`, ditemukan tepat 3 objek turunan (`large.webp`, `og.jpg`, `thumb.webp`) di bawah `rooms/CONTOH-01/<photoId>/`. | Objek `og.jpg` ditemukan tanpa mencetak bucket/`photoId` — **Lulus** |
+| 5 | `curl` langsung ke `https://storage.googleapis.com/<bucket>/rooms/CONTOH-01/<photoId>/og.jpg` tanpa kredensial (`5.8`) | **`HTTP/1.1 403 Forbidden`** (`<Code>AccessDenied</Code>`). | Ditolak `403` (bukan `200`) — **Lulus** |
+
+- **Pembaruan berkas bukti spec 1:** baris `5.8` dan `8.14` di `docs/testing/project-foundation-bukti.md` diperbarui menjadi `lulus` (beserta pemindahan keduanya dari tabel pending di `.kiro/specs/project-foundation/tasks.md` dan penyesuaian penjaga `web/tests/evidence-map.test.ts`).
+- **Titik berhenti:** seluruh kriteria Task A6 (`8.14` dan `5.8`) lulus; eksekusi berhenti sebelum Task A7 (uji HP `UJI-01` draf, foto kamera asli dengan GPS, multipart Node `24.16.0`, batas 5 MB / 1 GiB).
+
 ---
 
 ## Bagian B — Tahap B (`kost-ml` & Chatbot)

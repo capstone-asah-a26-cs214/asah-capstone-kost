@@ -201,12 +201,12 @@
     - Catat kode keluar proses Node 24.16.0 apa adanya (apakah crash libuv `0xC0000409` muncul atau tidak).
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Bila dry-run pertama tidak cocok rencana, berhenti sebelum mengetik `"ya"` (0 data berubah). Bila run kedua gagal sebagian, hentikan dan laporkan keluaran aktual; skrip ini idempoten (kamar yang sudah bermigrasi dilewati pada run berikutnya) dan tidak pernah menghapus dokumen kamar. Catat bahwa bila sesudah A5 dilakukan rollback trafik `kost-web` ke revisi lama `00001-kl2`, label fasilitas `CONTOH-01` tampil sebagai kunci mentah sampai revisi baru aktif kembali (`00002-wql` dan revisi Tahap A membaca bentuk baru dengan benar).
 
-- [ ] **Task A6 — Pemeriksaan keamanan HTTP & akses langsung bucket (`curl` 8.14 & 5.8)** *(R2.2, R5.1, `project-foundation` 5.8, 8.14)*
+- [x] **Task A6 — Pemeriksaan keamanan HTTP & akses langsung bucket (`curl` 8.14 & 5.8)** *(R2.2, R5.1, `project-foundation` 5.8, 8.14)*
   - **Pelaksana:** Asisten dengan persetujuan tertulis per perintah spesifik (atau pemilik repo sendiri).
-  - **Titik berhenti:** Berhenti dan laporkan segera bila `/pengelola` dengan cookie palsu tidak menghasilkan 307 ke `/pengelola/masuk` atau URL langsung bucket menghasilkan 200.
+  - **Titik berhenti:** Berhenti dan laporkan segera bila `/pengelola` dengan cookie palsu tidak mengalihkan ke `/pengelola/masuk` atau memuat data panel (revisi 30 November 2026), atau URL langsung bucket menghasilkan `200`.
   - **Perintah lengkap (PowerShell):**
     ```powershell
-    # 1. Kriteria 8.14: /pengelola dengan cookie __session bertanda tangan palsu harus 307 ke /pengelola/masuk
+    # 1. Kriteria 8.14: /pengelola dengan cookie __session bertanda tangan palsu harus menolak sesi tanpa data panel dan mengalihkan ke /pengelola/masuk
     curl.exe -sS -i -H "Cookie: __session=palsu.tanda.tangan" "https://kost-web-<nomor proyek>.asia-southeast2.run.app/pengelola"
 
     # 2. Baca nama objek foto CONTOH-01 di bucket (hanya baca untuk mendapat <photoId>)
@@ -215,8 +215,8 @@
     # 3. Kriteria 5.8: URL langsung objek Cloud Storage tanpa kredensial harus 401 atau 403
     curl.exe -sS -i "https://storage.googleapis.com/<bucket>/rooms/CONTOH-01/<photoId>/og.jpg"
     ```
-  - **Pemeriksaan sesudahnya:**
-    - Permintaan pertama menjawab `HTTP/1.1 307` (atau `HTTP/2 307`) dengan header `location` menuju `/pengelola/masuk` dan tanpa data panel.
+  - **Pemeriksaan sesudahnya (revisi pemilik repo, 30 November 2026):**
+    - Untuk halaman panel `/pengelola` dengan cookie `__session` bertanda tangan palsu, lulus bila respons berisi redirect ke `/pengelola/masuk` tanpa data panel (status `200` dengan `no-store` dan payload `NEXT_REDIRECT` di dalam stream sesuai keputusan 20 November 2026 di `docs/keputusan.md` baris 174) atau `307`, diperkuat browser berakhir di `/pengelola/masuk` dan route handler pengelola menjawab `401`/`403` tanpa efek samping. *(Menggantikan rumusan lama "HTTP/1.1 307 dengan header `location`", yang keliru untuk halaman panel Cache Components ketika cookie palsu ikut dikirim.)*
     - Permintaan ketiga menjawab `401` atau `403` (akses ditolak).
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Perintah bersifat baca-saja. Bila salah satu gagal, hentikan pengujian lanjutan dan laporkan temuan keamanan ke pemilik repo.
 

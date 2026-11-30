@@ -32,7 +32,7 @@ cara menjalankan di `README.md`.
 
 | Spec | Fase | Disetujui |
 | --- | --- | --- |
-| `project-foundation` | Semua 62 task selesai. Dari 279 kriteria: 237 lulus, 11 lulus sebagian, 12 belum diuji ([nyata], menunggu spec 11 dan 12), 19 dikerjakan spec lain ([layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17–22 Nov 2026 (`docs/keputusan.md`). T1–T67 dan Kontrak v0.5: ya. |
+| `project-foundation` | Semua 62 task selesai. Dari 279 kriteria: 239 lulus, 11 lulus sebagian, 10 belum diuji ([nyata], menunggu spec 11 dan 12; `5.8` & `8.14` lulus di Task A6, 30 Nov 2026), 19 dikerjakan spec lain ([layar]). Rincian di `docs/testing/project-foundation-bukti.md`. | Requirements, design, tasks: ya, 17–22 Nov 2026 (`docs/keputusan.md`). T1–T67 dan Kontrak v0.5: ya. |
 | `admin-auth` | 10 dari 10 task selesai (23 Nov 2026). Lulus kecuali R2.7, R2.9, R3.4, R6.3 (sebagian) dan R3.8, R5.4 ([nyata]). Bukti: `docs/testing/admin-auth.md`. | Semua fase: ya, 22 Nov 2026; A10, A11, K11, dan perubahan A2 diterima |
 | `room-management` | 17 dari 17 task selesai (24 Nov 2026). Bukti: `docs/testing/room-management.md` ("Task 15"); R3.4, R3.5, R6.2, R8.6 sebagian; R11.7 [nyata]. | Semua fase: ya, 22 Nov 2026; K12–K15 dan task 17: ya |
 | `public-catalog` | 16 dari 16 task selesai (23–24 Nov 2026; Task 14 revisi sematan Google Maps & tautan tempat selesai 30 Nov 2026). Lulus kecuali R3.5 (sebagian: tanpa JS, batas diterima) dan R3.8, R4.8, R5.7 ([nyata]). Bukti: `docs/testing/public-catalog.md`. | Semua fase: ya, 22–23 Nov 2026; C11–C23 & revisi Jawaban 3 (30 Nov 2026): ya |
@@ -42,11 +42,11 @@ cara menjalankan di `README.md`.
 | `question-classification` | Draf requirements selesai (25 Nov 2026); **ditahan menunggu keputusan Andi** (cara klasifikasi, paket `scikit-learn`; `ready_for_spec_10: true` di spec 8 hanya berarti dataset siap). | Belum |
 | `model-service-chatbot` | Draf requirements selesai (25 Nov 2026; diperbarui 27 Nov 2026 dengan kandidat fakta `house_rules` `[perlu konfirmasi UMKM]` yang dilarang dipakai sebelum dikonfirmasi); **ditahan menunggu keputusan Andi** (klien Gemini, paket `google-genai`). | Belum |
 | `room-data-analysis` & `clustering-comparison` | Belum dibuat; tidak lagi harus menunggu data UMKM (keputusan 29 Nov 2026), tetapi objek clustering dan sumber datasetnya menunggu keputusan pemilik repo. | Belum |
-| `gcp-deployment` | Tahap A berjalan (30 Nov 2026): Task A1–A5 (+ A4 ulang) selesai (5/11 Tahap A; `kost-web-00004-d9h` aktif 100% dengan 11 env UMKM + Google Maps; `CONTOH-01` selesai bermigrasi fasilitas; berhenti sebelum Task A6). Task A1–A8 memakai `CONTOH-01` dan tidak menunggu data kamar; Task A9 menunggu jadwal pengelola memasukkan kamar asli. Tahap B (`kost-ml`/chatbot) terkunci sampai spec 10–11 selesai. Bukti: `docs/testing/gcp-deployment.md`. | Semua fase: ya (25–27 Nov 2026); Jawaban 1–10 & G1–G8 diterima |
+| `gcp-deployment` | Tahap A berjalan (30 Nov 2026): Task A1–A6 (+ A4 ulang) selesai (6/11 Tahap A; `kost-web-00004-d9h` aktif 100%; `CONTOH-01` bermigrasi; keamanan `8.14` & `5.8` lulus; berhenti sebelum Task A7). Task A1–A8 memakai `CONTOH-01` dan tidak menunggu data kamar; Task A9 menunggu jadwal pengelola memasukkan kamar asli. Tahap B (`kost-ml`/chatbot) terkunci sampai spec 10–11 selesai. Bukti: `docs/testing/gcp-deployment.md`. | Semua fase: ya (25–27 Nov 2026); Jawaban 1–10 & G1–G8 diterima |
 
 ## Langkah berikutnya
 
-1. Eksekusi Tahap A `gcp-deployment` (spec 12) berjalan (Task A1–A5 selesai; lanjut Task A6 untuk pemeriksaan keamanan HTTP `8.14` & akses langsung bucket `5.8`): Task A1–A8 memakai `CONTOH-01` dan tidak menunggu data kamar; Task A9 menunggu jadwal pengelola memasukkan kamar asli (nomor WhatsApp, email pengelola, alamat resmi, titik peta, serta tautan & sematan Google Maps diterima 30 Nov 2026; nilai UMKM lokal disimpan di `F:\kost-scratch\env-umkm\`). Tahap B terkunci sampai spec 10–11 selesai (ditahan menunggu Andi; `ready_for_spec_10` di spec 8 hanya berarti dataset siap); spec 7 & 9 menunggu keputusan pemilik repo atas objek clustering dan sumber dataset (tidak lagi harus menunggu data UMKM per keputusan 29 Nov 2026).
+1. Eksekusi Tahap A `gcp-deployment` (spec 12) berjalan (Task A1–A6 selesai; lanjut Task A7 untuk uji HP `UJI-01` draf, foto kamera asli tanpa GPS, multipart Node `24.16.0`, batas 5 MB / 1 GiB): Task A1–A8 memakai `CONTOH-01` dan tidak menunggu data kamar; Task A9 menunggu jadwal pengelola memasukkan kamar asli (nomor WhatsApp, email pengelola, alamat resmi, titik peta, serta tautan & sematan Google Maps diterima 30 Nov 2026; nilai UMKM lokal disimpan di `F:\kost-scratch\env-umkm\`). Tahap B terkunci sampai spec 10–11 selesai (ditahan menunggu Andi; `ready_for_spec_10` di spec 8 hanya berarti dataset siap); spec 7 & 9 menunggu keputusan pemilik repo atas objek clustering dan sumber dataset (tidak lagi harus menunggu data UMKM per keputusan 29 Nov 2026).
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
 3. Uji terakhir (Node.js 24.16.0, 30 Nov 2026): `web` `tsc` 0 error, `lint` 0 error, unit 1138, emulator 640, `test:e2e` 215 (tanpa crash `0xC0000409`); `ml` `pytest` 154 (29 Nov 2026). Build Cloud Build dengan `next/font` lulus pada 30 Nov 2026 (`kost-web-00004-d9h`).
 
@@ -62,7 +62,7 @@ Rincian di `docs/keputusan.md` dan ringkasan wawancara di `docs/wawancara/2026-1
 - PC: gcloud masuk dengan akun pemilik, ADC `authorized_user` ada, `GOOGLE_APPLICATION_CREDENTIALS` kosong; test tidak membacanya (task 61). Folder `F:\readme-uji-58` dan `F:\readme-uji-58-2` diserahkan ke pemilik.
 - Dibawa ke spec lain: akhir `docs/testing/project-foundation-bukti.md` dan `.kiro/specs/gcp-deployment/requirements.md`.
 - Crash 0xC0000409 (worker task 42, `create-admin`, deploy pratinjau) dipantau di setiap run di Node.js 24.16.0 dan belum muncul.
-- Belum terverifikasi: `design.md` "Risks and Open Verification", `docs/setup-gcp.md`, sesi pengelola di proyek sungguhan (8.14, 8.15).
+- Belum terverifikasi: `design.md` "Risks and Open Verification", `docs/setup-gcp.md`, sesi pengelola di proyek sungguhan (8.15; 8.14 & 5.8 lulus di Task A6).
 
 ## Belum siap
 
