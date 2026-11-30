@@ -1,6 +1,6 @@
 # Tasks — `gcp-deployment` (Spec 12)
 
-> **Status:** Disetujui pemilik repo (27 November 2026); rincian turunan G1–G8 diterima. **Eksekusi Tahap A dimulai 30 November 2026 (Task A1 selesai; Task A1–A8 memakai `CONTOH-01` tanpa menunggu data kamar UMKM; Task A9 menunggu jadwal pengelola memasukkan kamar asli). Tahap B tetap terkunci sampai spec 10 dan 11 selesai.**
+> **Status:** Disetujui pemilik repo (27 November 2026); rincian turunan G1–G8 diterima. **Eksekusi Tahap A dimulai 30 November 2026 (Task A1–A2 selesai; Task A1–A8 memakai `CONTOH-01` tanpa menunggu data kamar UMKM; Task A9 menunggu jadwal pengelola memasukkan kamar asli). Tahap B tetap terkunci sampai spec 10 dan 11 selesai.**
 >
 > **Aturan keselamatan wajib (`GEMINI.md`, `CLAUDE.md` bagian 12, Requirement 1):**
 > - Karena asisten Antigravity tidak dilindungi aturan deny `.claude/settings.json`, **setiap** perintah ke proyek sungguhan `kost-umik-susi` di berkas ini mencantumkan: **Pelaksana**, **Titik berhenti**, **Perintah lengkap (PowerShell)**, **Pemeriksaan sesudahnya**, dan **Cara kembali bila gagal (tanpa menghapus apa pun)**.
@@ -64,7 +64,7 @@
     - Keluaran `gcloud meta list-files-for-upload .` tidak memuat `.env*` selain `.env.example`, `node_modules`, `.next`, `*.pem`, atau `*key.json`.
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Tidak ada perubahan pada proyek Google Cloud. Perbaiki kondisi lokal (misalnya kosongkan `GOOGLE_APPLICATION_CREDENTIALS`, pindahkan sementara `web/.env.local` oleh pemilik repo, atau perbaiki test) lalu ulangi Task A1.
 
-- [ ] **Task A2 — Verifikasi baca-saja prasyarat proyek, keamanan IAM, revisi berjalan, dan cadangan pembatasan API key** *(R1.1, R1.7, R2.1, R2.3, R2.5, R3.2, G1)*
+- [x] **Task A2 — Verifikasi baca-saja prasyarat proyek, keamanan IAM, revisi berjalan, dan cadangan pembatasan API key** *(R1.1, R1.7, R2.1, R2.3, R2.5, R3.2, G1)*
   - **Pelaksana:** Asisten dengan persetujuan tertulis per perintah spesifik (atau pemilik repo sendiri) untuk perintah baca-saja; pemilik repo sendiri untuk verifikasi Console Firebase Auth (`Enable create (sign-up)` mati, template reset bahasa Indonesia) dan budget alert bila dicek lewat Console.
   - **Titik berhenti:** Berhenti dan tampilkan setiap perintah baca-saja sebelum dijalankan. Berhenti bila ada peran IAM tak terduga, kunci SA buatan pengguna > 0, bucket punya `allUsers`, atau API `apikeys.googleapis.com` belum aktif.
   - **Perintah lengkap (PowerShell):**

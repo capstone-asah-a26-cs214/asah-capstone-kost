@@ -37,6 +37,29 @@ Eksekusi Tahap A dimulai pada **30 November 2026** atas keputusan pemilik repo. 
 - **Pemantauan crash `0xC0000409`:** tidak muncul pada seluruh gerbang lokal (`tsc`, `lint`, `test:all`, `test:e2e`) di Node.js `v24.16.0`.
 - **Titik berhenti:** Task A1 selesai; eksekusi berhenti sebelum Task A2 menunggu persetujuan tertulis pemilik repo untuk perintah baca-saja Task A2.
 
+### Task A2 — Verifikasi baca-saja prasyarat proyek, keamanan IAM, revisi berjalan, dan cadangan pembatasan API key (30 November 2026)
+
+- **Cakupan perintah:** hanya perintah baca-saja pada Task A2 langkah 1–7 ditambah `gcloud billing accounts list` (disetujui tertulis oleh pemilik repo, 30 November 2026). Tidak ada perubahan pada proyek `kost-umik-susi`.
+- **Penyimpangan berizin dari `tasks.md` (pemilik repo, 30 November 2026):**
+  - Dua pemeriksaan Console Firebase Authentication (*Enable create (sign-up)* mati dan template reset kata sandi berbahasa Indonesia) dicoba asisten melalui satu kali permintaan `GET` baca-saja ke `https://identitytoolkit.googleapis.com/admin/v2/projects/kost-umik-susi/config` memakai token akses dari `gcloud` di variabel memori tanpa pernah mencetak, menyimpan, atau mencatat token tersebut. Kedua field terbaca jelas dan terkonfirmasi pada percobaan tunggal tersebut.
+- **Target rollback yang dicatat:** revisi `kost-web-00002-wql` (melayani 100% trafik).
+- **Berkas cadangan (hanya di `F:\kost-scratch\gcp-deploy\`, tidak pernah di-commit):** `running-env-before-a.yaml` dan `api-key-restrictions-backup.yaml` (beserta keluaran mentah baca-saja lainnya di folder yang sama; token tidak pernah ditulis ke disk).
+
+#### Hasil Pemeriksaan Task A2
+
+| No | Pemeriksaan (`tasks.md` Task A2) | Hasil Aktual | Kriteria Lulus & Status |
+| --- | --- | --- | --- |
+| 1 | Firestore `(default)` (`gcloud firestore databases describe`) | `locationId = asia-southeast2`, `type = FIRESTORE_NATIVE`, `deleteProtectionState = DELETE_PROTECTION_ENABLED`. Rules tolak-semua terkonfirmasi sebelumnya pada task 23 (`docs/testing/project-foundation-bukti.md`) dan tidak diubah. | `asia-southeast2`, `FIRESTORE_NATIVE` — **Lulus** |
+| 2 | Revisi berjalan `kost-web` & cadangan env (`gcloud run services describe`) | `latestReadyRevisionName = kost-web-00002-wql` (100% trafik). `running-env-before-a.yaml` tersimpan di scratchpad dengan tepat 6 nama variabel (`PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`, `KOST_ADDRESS`), 0 variabel emulator. | Target rollback dicatat, cadangan tersimpan tanpa nilai dicetak — **Lulus** |
+| 3 | Bucket foto privat (`gcloud storage buckets describe` & `get-iam-policy`) | `location = ASIA-SOUTHEAST2`, `uniform_bucket_level_access = True`, `public_access_prevention = enforced`. IAM: `roles/storage.objectUser` untuk `serviceAccount:kost-web@kost-umik-susi.iam.gserviceaccount.com` + peran bawaan legacy `projectOwner`/`projectEditor`/`projectViewer`; **tidak ada `allUsers`** maupun `allAuthenticatedUsers`. | `ASIA-SOUTHEAST2`, UBLA aktif, PAP `enforced`, `objectUser` untuk `kost-web`, 0 akses publik — **Lulus** |
+| 4 | Service account `kost-web`, kunci buatan pengguna, & IAM proyek | SA `kost-web@kost-umik-susi.iam.gserviceaccount.com` (`displayName = kost-web`) aktif; `--managed-by=user` = **0 kunci**; peran IAM proyek tepat **`roles/datastore.user`** dan **`roles/firebaseauth.admin`** (risiko peran luas `firebaseauth.admin` tetap dicatat sesuai Jawaban 6). | Aktif, 0 kunci buatan pengguna, peran tepat 2 — **Lulus** |
+| 5 | Kebijakan IAM layanan `kost-web` (`gcloud run services get-iam-policy`) | Tepat satu binding: **`roles/run.invoker: allUsers`**. | Publik `allUsers` tanpa peran tak terduga — **Lulus** |
+| 6 | Cadangan pembatasan API key web (`gcloud services api-keys list`) | `EXIT=0` (`apikeys.googleapis.com` aktif). `api-key-restrictions-backup.yaml` tersimpan (1.348 byte), terverifikasi **tanpa string API key**. 1 kunci (`Browser key (auto created by Firebase)`), objek `browserKeyRestrictions` tanpa `allowedReferrers` (0 referrer), **27 `apiTargets`** termasuk `identitytoolkit.googleapis.com` dan `securetoken.googleapis.com`. | API aktif, cadangan ada & bebas string kunci — **Lulus** |
+| 7 | Budget alert (`gcloud billing accounts list` & `gcloud billing budgets list`) | Pada 1 billing account aktif (`OPEN=True`): budget **`budget-umik-susi`** aktif, plafon `IDR 100.000`, ambang **`50%`, `90%`, `100%`**, dan perbandingan lokal di scratchpad memastikan filter proyeknya menargetkan `kost-umik-susi` (`True`). | Budget aktif dengan ambang 50%, 90%, 100% — **Lulus** |
+| 8 | Konfigurasi Firebase Auth *(penyimpangan berizin, 1× `GET` Identity Toolkit)* | `signIn.email.enabled = True`, `signIn.email.passwordRequired = True`, **`client.permissions.disabledUserSignup = True`** (*Enable create (sign-up)* mati), **`notification.defaultLocale = id`**, `resetPasswordTemplate.subject = "Reset sandi Anda untuk %APP_NAME%"` (`HTML`). | Sign-up mati & template reset bahasa Indonesia — **Lulus** |
+
+- **Titik berhenti:** seluruh pemeriksaan Task A2 lulus tanpa temuan penyimpangan keamanan; eksekusi berhenti sebelum Task A3 (pembatasan API key web dan uji HP oleh pemilik repo sendiri).
+
 ---
 
 ## Bagian B — Tahap B (`kost-ml` & Chatbot)
