@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
-import { BARE_SITE_SERVER, E2E_SITE, SERVER_ENV, serverUrl } from "./env";
+import { BARE_SITE_SERVER, E2E_SITE, MAPS_EMBED_SERVER, SERVER_ENV, serverUrl } from "./env";
 import { clearFirestore } from "./helpers";
 import { expectFitsPhoneWidth, MIN_TOUCH_TARGET_PX } from "./panel-helpers";
 
@@ -29,6 +29,16 @@ function recordRequests(page: Page): Request[] {
 async function blockOpenStreetMap(page: Page): Promise<Request[]> {
   const blocked: Request[] = [];
   await page.route(/^https?:\/\/([a-z0-9-]+\.)*openstreetmap\.org\//, (route) => {
+    blocked.push(route.request());
+    return route.abort();
+  });
+  return blocked;
+}
+
+// Aborts and records every request to Google map hosts.
+async function blockGoogleMaps(page: Page): Promise<Request[]> {
+  const blocked: Request[] = [];
+  await page.route(/^https?:\/\/([a-z0-9-]+\.)*(google\.com|gstatic\.com|googleapis\.com)\//, (route) => {
     blocked.push(route.request());
     return route.abort();
   });
@@ -132,6 +142,67 @@ test.describe("the address and the map of the catalogue (public-catalog task 7)"
     await expect(location(page).getByTestId("map-attribution")).toHaveCount(0);
     await expect(page.locator('a[href*="google.com/maps"]')).toHaveCount(0);
     expect(requests.some((request) => request.url().includes("openstreetmap"))).toBe(false);
+    await expectFitsPhoneWidth(page);
+  });
+});
+
+test.describe("official Google Maps embed and place link (public-catalog task 14)", () => {
+  const mapsOrigin = serverUrl(MAPS_EMBED_SERVER.port);
+
+  test("loads nothing from Google or OpenStreetMap before the tap (R5.8, R6.4, CP6)", async ({ page }) => {
+    const requests = recordRequests(page);
+    await page.goto(`${mapsOrigin}${PAGE_PATH}`);
+    await expect(location(page).getByRole("button", { name: "Tampilkan peta" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+
+    const elsewhere = requests
+      .map((request) => request.url())
+      .filter((url) => !url.startsWith("data:") && new URL(url).origin !== mapsOrigin);
+    expect(elsewhere).toEqual([]);
+    expect(requests.some((request) => /google\.com|gstatic\.com|openstreetmap\.org/.test(request.url()))).toBe(false);
+    await expect(page.locator("iframe")).toHaveCount(0);
+    await expect(location(page).getByTestId("map-placeholder")).toContainText("Peta dimuat dari Google Maps.");
+    await expect(location(page).getByTestId("map-placeholder")).toHaveCSS("height", "240px");
+    await expect(location(page).getByTestId("map-attribution")).toHaveCount(0);
+    await expectFitsPhoneWidth(page);
+  });
+
+  test("loads KOST_MAPS_EMBED_URL after the tap, keeps address when blocked, and links to KOST_MAPS_URL (R5.2 to R5.4, R7.9)", async ({
+    page,
+  }) => {
+    const blocked = await blockGoogleMaps(page);
+    await page.goto(`${mapsOrigin}${PAGE_PATH}`);
+
+    const button = location(page).getByRole("button", { name: "Tampilkan peta" });
+    const mapsLink = location(page).getByRole("link", { name: "Buka di Google Maps" });
+    await expect(mapsLink).toHaveAttribute("href", MAPS_EMBED_SERVER.mapsUrl);
+    await expect(mapsLink).toHaveAttribute("target", "_blank");
+    await expect(mapsLink).toHaveAttribute("rel", "noopener noreferrer");
+    for (const control of [button, mapsLink]) {
+      expect((await control.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    }
+
+    expect(blocked).toEqual([]);
+    await button.click();
+
+    await expect.poll(() => blocked.length).toBeGreaterThan(0);
+    const [embedRequest] = blocked;
+    expect(embedRequest.url()).toBe(MAPS_EMBED_SERVER.mapsEmbedUrl);
+    const headers = await embedRequest.allHeaders();
+    expect(headers.referer).toBe(`${mapsOrigin}/`);
+    expect(headers.referer).not.toContain("asal");
+
+    const frame = location(page).locator("iframe");
+    await expect(frame).toHaveCount(1);
+    await expect(frame).toHaveAttribute("src", MAPS_EMBED_SERVER.mapsEmbedUrl);
+    await expect(frame).toHaveAttribute("title", "Peta lokasi Kost Umik Susi");
+    await expect(frame).toHaveAttribute("loading", "lazy");
+    await expect(frame).toHaveAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    expect(Math.round((await frame.boundingBox())?.height ?? 0)).toBe(240);
+
+    await expect(location(page).getByTestId("site-address")).toHaveText(SERVER_ENV.KOST_ADDRESS);
+    await expect(mapsLink).toHaveAttribute("href", MAPS_EMBED_SERVER.mapsUrl);
+    await expect(location(page).getByTestId("map-attribution")).toHaveCount(0);
     await expectFitsPhoneWidth(page);
   });
 });

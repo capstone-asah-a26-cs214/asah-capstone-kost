@@ -1,5 +1,7 @@
 import "server-only";
 
+import { z } from "zod";
+
 // Reads and validates the environment of kost-web. Nothing is cached:
 // getConfig() reads the environment on every call, so one build follows
 // whatever values the running service was given, and the emulator guard is
@@ -21,6 +23,8 @@ export const OPTIONAL_VARIABLES = [
   "WHATSAPP_NUMBER",
   "KOST_MAP_LAT",
   "KOST_MAP_LNG",
+  "KOST_MAPS_URL",
+  "KOST_MAPS_EMBED_URL",
 ] as const;
 
 // Local and test only. With the Auth emulator variable set, the Admin SDK
@@ -46,6 +50,8 @@ export type Config = {
   whatsappNumber: string | null;
   kostMapLat: number | null;
   kostMapLng: number | null;
+  kostMapsUrl: string | null;
+  kostMapsEmbedUrl: string | null;
   isCloudRun: boolean;
   usesEmulator: boolean;
 };
@@ -84,6 +90,45 @@ function parseNumber(value: string, min: number, max: number): number | null {
   const parsed = Number(value);
   return parsed >= min && parsed <= max ? parsed : null;
 }
+
+const KOST_MAPS_URL_RULE =
+  "harus URL https ke maps.app.goo.gl, maps.google.com, atau www.google.com/maps tanpa kunci API";
+const KOST_MAPS_EMBED_URL_RULE =
+  "harus URL https ke www.google.com dengan path /maps/embed tanpa kunci API";
+
+function parseHttpsNoKeyUrl(value: string): URL | null {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:") return null;
+  if (url.port !== "" || url.username !== "" || url.password !== "") return null;
+  for (const param of url.searchParams.keys()) {
+    if (param.toLowerCase() === "key") return null;
+  }
+  return url;
+}
+
+const kostMapsUrlSchema = z.string().refine((value) => {
+  const url = parseHttpsNoKeyUrl(value);
+  if (!url) return false;
+  if (url.hostname === "maps.app.goo.gl") return url.pathname.length > 1;
+  if (url.hostname === "maps.google.com") return true;
+  if (url.hostname === "www.google.com") {
+    return url.pathname === "/maps" || url.pathname.startsWith("/maps/");
+  }
+  return false;
+}, KOST_MAPS_URL_RULE);
+
+const kostMapsEmbedUrlSchema = z.string().refine((value) => {
+  const url = parseHttpsNoKeyUrl(value);
+  if (!url) return false;
+  if (url.hostname !== "www.google.com") return false;
+  if (url.pathname.startsWith("/maps/embed/v1")) return false;
+  return url.pathname === "/maps/embed" || url.pathname.startsWith("/maps/embed/");
+}, KOST_MAPS_EMBED_URL_RULE);
 
 export function getConfig(env: Env = process.env): Config {
   const isCloudRun = read(env, "K_SERVICE") !== null;
@@ -135,6 +180,21 @@ export function getConfig(env: Env = process.env): Config {
     invalid.push({ name: "KOST_MAP_LNG", rule: "harus angka antara -180 dan 180" });
   }
 
+  const mapsUrlRaw = read(env, "KOST_MAPS_URL");
+  const mapsUrlResult = mapsUrlRaw === null ? null : kostMapsUrlSchema.safeParse(mapsUrlRaw);
+  const kostMapsUrl = mapsUrlResult?.success ? mapsUrlResult.data : null;
+  if (mapsUrlRaw !== null && !mapsUrlResult?.success) {
+    invalid.push({ name: "KOST_MAPS_URL", rule: KOST_MAPS_URL_RULE });
+  }
+
+  const mapsEmbedUrlRaw = read(env, "KOST_MAPS_EMBED_URL");
+  const mapsEmbedUrlResult =
+    mapsEmbedUrlRaw === null ? null : kostMapsEmbedUrlSchema.safeParse(mapsEmbedUrlRaw);
+  const kostMapsEmbedUrl = mapsEmbedUrlResult?.success ? mapsEmbedUrlResult.data : null;
+  if (mapsEmbedUrlRaw !== null && !mapsEmbedUrlResult?.success) {
+    invalid.push({ name: "KOST_MAPS_EMBED_URL", rule: KOST_MAPS_EMBED_URL_RULE });
+  }
+
   if (missing.length > 0 || invalid.length > 0) {
     const parts: string[] = [];
     if (missing.length > 0) {
@@ -163,6 +223,8 @@ export function getConfig(env: Env = process.env): Config {
     whatsappNumber: read(env, "WHATSAPP_NUMBER"),
     kostMapLat,
     kostMapLng,
+    kostMapsUrl,
+    kostMapsEmbedUrl,
     isCloudRun,
     usesEmulator: emulatorsSet.length > 0,
   };

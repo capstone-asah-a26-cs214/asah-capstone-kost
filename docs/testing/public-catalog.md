@@ -786,12 +786,12 @@ bagian catatan uji di berkas ini.
 | 4.7 | lulus | Sama dengan 2.8 |
 | 4.8 | belum diuji | **[nyata]**: pemindaian kamera HP, spec `gcp-deployment` atau demo |
 | 4.9 | lulus | `catalog.spec.ts` › "copies the catalogue link, and selects it with a message when copying fails (R4.2, R4.9)" |
-| 5.1 | lulus | `web/e2e/site-location.spec.ts` › "keeps the address and the Google Maps link when the map is blocked (R5.1, R5.2, R5.4, R5.6)"; `room-detail.spec.ts` (kartu Lokasi) |
-| 5.2, 5.4, 5.6 | lulus | `site-location.spec.ts`, test yang sama; `web/tests/map-links.test.ts` |
-| 5.3 | lulus | `site-location.spec.ts` › "after the tap, embeds the test point and sends OpenStreetMap only the origin as Referer (R5.3, C10)" |
-| 5.5 | lulus | `site-location.spec.ts` › "shows only the address on a server without coordinates (R5.5)" |
-| 5.7 | belum diuji | **[nyata]**: alamat dan titik sungguhan diperiksa bersama pengelola |
-| 5.8 | lulus | `site-location.spec.ts` › "loads nothing from OpenStreetMap or any other host before the tap (R5.8, R6.4, CP6)" |
+| 5.1 | lulus | `web/e2e/site-location.spec.ts` › "keeps the address and the Google Maps link when the map is blocked (R5.1, R5.2, R5.4, R5.6)" dan blok task 14; `room-detail.spec.ts` (kartu Lokasi) |
+| 5.2, 5.4, 5.6 | lulus | `site-location.spec.ts` (cabang terisi `KOST_MAPS_URL` & cabang kosong cadangan koordinat); `web/tests/config.test.ts` (validasi Zod `KOST_MAPS_URL` & `KOST_MAPS_EMBED_URL`, tanpa nilai di `ConfigError`); `web/tests/site.test.ts`; `web/tests/site-location.test.ts`; `web/tests/map-links.test.ts` |
+| 5.3 | lulus | `site-location.spec.ts` › "loads KOST_MAPS_EMBED_URL after the tap, keeps address when blocked, and links to KOST_MAPS_URL (R5.2 to R5.4, R7.9)" (cabang Google Maps) dan "after the tap, embeds the test point and sends OpenStreetMap only the origin as Referer (R5.3, C10)" (cadangan OSM) |
+| 5.5 | lulus | `site-location.spec.ts` › "shows only the address on a server without coordinates (R5.5)"; `web/tests/site-location.test.ts` |
+| 5.7 | belum diuji | **[nyata]**: alamat, tautan, dan peta sungguhan diperiksa bersama pengelola |
+| 5.8 | lulus | `site-location.spec.ts` › "loads nothing from Google or OpenStreetMap before the tap (R5.8, R6.4, CP6)" dan "loads nothing from OpenStreetMap or any other host before the tap (R5.8, R6.4, CP6)" |
 | 6.1 | lulus | `catalog.spec.ts` (label "Simulasi"); `room-detail.spec.ts` › "labels simulated data and simulated status (R6.1)" |
 | 6.2 | lulus | `catalog.spec.ts` › "has the rooms in the first HTML after the loading view, without fields outside the public shape (R1.9, R6.2, R7.6)"; `room-detail.spec.ts` › "has the loading view and the room in the first HTML (R2.10, R7.6)" |
 | 6.3 | lulus | Data uji spec ini tanpa Rp600 ribu; diperiksa dengan grep diff setiap commit |
@@ -890,3 +890,22 @@ di-commit), dan SHA-256 setiap salinan sama dengan sumbernya:
 `katalog-atas.png` (sampai kartu pertama), `katalog-penuh.png`,
 `katalog-kosong.png`, `detail-tersedia.png`, `detail-terisi.png`, dan
 `detail-tanpa-foto.png`.
+
+## Task 14 — Sematan resmi Google Maps dan tautan tempat lewat konfigurasi (30 November 2026)
+
+Perubahan pemilik repo 30 November 2026 (menggantikan sebagian Jawaban 3):
+menambahkan `KOST_MAPS_URL` dan `KOST_MAPS_EMBED_URL` (opsional, dibaca di
+server saat request, divalidasi Zod di `web/lib/server/config.ts` tanpa API key
+dan tanpa mencetak nilai pada `ConfigError`), memperbarui `SiteInfo`,
+`SiteLocation`, dan `MapPreview` (tetap opt-in setelah "Tampilkan peta", dengan
+cadangan OpenStreetMap dan pencarian koordinat bila kosong). Nilai uji di e2e
+(`MAPS_EMBED_SERVER` port `3109`) adalah nilai buatan berlabel di laut.
+Lingkungan: Windows 11, Node.js `v24.16.0`. Log nomor 472 sampai 475 di
+`F:\kost-scratch\`.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 14-1 | `npx tsc --noEmit` | 0 error | `EXIT=0` (`log-472-maps-tsc.txt`) | Lulus |
+| 14-2 | `npm run lint` | 0 error | `EXIT=0` (`log-473-maps-lint.txt`) | Lulus |
+| 14-3 | `npm run test:all` | Lulus | `EXIT=0` — unit **66 berkas / 1138 lulus** (7,42 dtk) + emulator **38 berkas / 640 lulus** (210,50 dtk); tanpa crash `0xC0000409` (`log-474-maps-test-all.txt`) | Lulus |
+| 14-4 | `npm run test:e2e` | Lulus | `EXIT=0` — build standalone + Playwright 360 px **215 lulus** (4,7 mnt), termasuk cabang terisi `KOST_MAPS_URL`/`KOST_MAPS_EMBED_URL` dan cabang kosong cadangan OSM/koordinat; tanpa crash `0xC0000409` (`log-475-maps-test-e2e.txt`) | Lulus |

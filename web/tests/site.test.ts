@@ -50,11 +50,19 @@ describe("kost name (18.11)", () => {
 
 describe("address, map point, and WhatsApp number from the configuration", () => {
   it("passes the configured values through", () => {
-    stubEnv({ KOST_MAP_LAT: "-7.33", KOST_MAP_LNG: "112.79", WHATSAPP_NUMBER: "6280000000000" });
+    stubEnv({
+      KOST_MAP_LAT: "-7.33",
+      KOST_MAP_LNG: "112.79",
+      KOST_MAPS_URL: "https://maps.app.goo.gl/contohUjiSite",
+      KOST_MAPS_EMBED_URL: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d0",
+      WHATSAPP_NUMBER: "6280000000000",
+    });
     expect(getSiteInfo()).toEqual({
       name: KOST_NAME,
       address: "Jalan Contoh Nomor 1",
       mapLocation: { lat: -7.33, lng: 112.79 },
+      mapsUrl: "https://maps.app.goo.gl/contohUjiSite",
+      mapsEmbedUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d0",
       whatsappNumber: "6280000000000",
     });
   });
@@ -71,8 +79,13 @@ describe("address, map point, and WhatsApp number from the configuration", () =>
     expect(getSiteInfo().mapLocation).toBeNull();
     stubEnv({ KOST_MAP_LAT: undefined, KOST_MAP_LNG: "112.79" });
     expect(getSiteInfo().mapLocation).toBeNull();
-    stubEnv({ KOST_MAP_LAT: undefined, KOST_MAP_LNG: undefined });
-    expect(getSiteInfo()).toMatchObject({ mapLocation: null, whatsappNumber: null });
+    stubEnv({ KOST_MAP_LAT: undefined, KOST_MAP_LNG: undefined, KOST_MAPS_URL: undefined, KOST_MAPS_EMBED_URL: undefined });
+    expect(getSiteInfo()).toMatchObject({
+      mapLocation: null,
+      mapsUrl: null,
+      mapsEmbedUrl: null,
+      whatsappNumber: null,
+    });
   });
 });
 

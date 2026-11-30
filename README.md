@@ -137,7 +137,9 @@ Arti variabel `web` (`web\.env.local`):
 | `ML_BASE_URL` | Alamat `kost-ml`. Kosong: chatbot langsung memakai jawaban cadangan. |
 | `ML_TIMEOUT_SECONDS` | Batas waktu panggilan ke `kost-ml`. Kosong: 15 detik. |
 | `WHATSAPP_NUMBER` | Nomor WhatsApp pengelola untuk tombol WhatsApp. |
-| `KOST_MAP_LAT`, `KOST_MAP_LNG` | Titik peta kost. |
+| `KOST_MAP_LAT`, `KOST_MAP_LNG` | Titik peta kost (cadangan bila tautan/sematan Google Maps kosong). |
+| `KOST_MAPS_URL` | Tautan tempat resmi Google Maps untuk tombol "Buka di Google Maps" (opsional; tanpa API key). |
+| `KOST_MAPS_EMBED_URL` | Sumber iframe sematan resmi Google Maps (*Bagikan > Sematkan peta*, opsional; tanpa API key). |
 | `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST`, `FIREBASE_STORAGE_EMULATOR_HOST` | Host emulator. Hanya untuk lokal dan test. |
 
 Arti variabel `ml` (`ml\.env`):

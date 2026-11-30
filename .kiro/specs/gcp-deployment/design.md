@@ -112,6 +112,8 @@ Seluruh berkas sementara yang memuat nilai lingkungan proyek sungguhan, cadangan
 | `STORAGE_BUCKET` | Wajib | Wajib | Dari revisi berjalan (`<bucket>` privat). |
 | `KOST_ADDRESS` | Wajib | Wajib | Nilai terverifikasi UMKM (Jawaban 2 **[asumsi]**); selama belum ada, pertahankan nilai contoh dan catat `public-catalog` R5.7 belum lulus. |
 | `KOST_MAP_LAT`, `KOST_MAP_LNG` | Opsional | Opsional | Pasang keduanya sekaligus bila sudah diverifikasi UMKM (Jawaban 2 **[asumsi]**); kosongkan bila belum. |
+| `KOST_MAPS_URL` | Opsional | Opsional | Tautan tempat resmi Google Maps (`https` ke `maps.app.goo.gl`, `maps.google.com`, atau `www.google.com/maps`, tanpa API key); bila kosong, tombol memakai pencarian koordinat. |
+| `KOST_MAPS_EMBED_URL` | Opsional | Opsional | Sumber iframe sematan resmi Google Maps (*Bagikan > Sematkan peta*, `https://www.google.com/maps/embed...`, tanpa API key); bila kosong, peta memakai cadangan OpenStreetMap. |
 | `WHATSAPP_NUMBER` | Opsional | Opsional | Format angka saja berawalan `62` (`^62[0-9]+$`, `public-catalog` C6) bila resmi dari UMKM (Jawaban 1 **[asumsi]**); kosongkan bila belum ada (tombol WhatsApp otomatis tersembunyi). |
 | `ML_BASE_URL` | **Tidak dipasang** | Wajib | URL `run.app` `kost-ml` (`https://kost-ml-<nomor proyek>.asia-southeast2.run.app`). |
 | `ML_TIMEOUT_SECONDS` | **Tidak dipasang** | Opsional (`15`) | Nilai awal `15`; disetel ulang setelah pengukuran T14 bila perlu (selalu lebih besar dari `GEMINI_TIMEOUT_SECONDS`). |

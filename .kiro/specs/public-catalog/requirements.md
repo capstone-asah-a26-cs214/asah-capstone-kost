@@ -6,6 +6,8 @@
 >
 > **Perubahan 24 November 2026, ditetapkan pemilik repo setelah meninjau tangkapan layar task 5 sampai 9:** kriteria 1.11 dan 6.1 diubah. Kartu memakai tanggal pendek, kartu belum terkonfirmasi tidak mengulang teks statusnya, dan kartu simulasi hanya diberi satu label "Simulasi".
 >
+> **Perubahan 30 November 2026, disetujui pemilik repo pada tanggal yang sama:** menggantikan sebagian Jawaban 3. Kriteria 5.2, 5.3, 5.5, 5.6, 5.8, dan 6.4 diperbarui: peta memakai sematan resmi Google Maps (*Bagikan > Sematkan peta*, tanpa API key) lewat variabel opsional `KOST_MAPS_EMBED_URL` (dengan cadangan embed OpenStreetMap bila kosong), dan tombol "Buka di Google Maps" memakai tautan tempat resmi lewat variabel opsional `KOST_MAPS_URL` (dengan cadangan pencarian koordinat bila kosong). Kedua variabel dibaca di server saat request (bukan `NEXT_PUBLIC_*`) dan divalidasi Zod. Peta tetap baru dimuat setelah pengunjung mengetuk "Tampilkan peta".
+>
 > **Pemilik spec:** Darren; peta Azim (`CLAUDE.md` bagian 3).
 >
 > **Sumber:** tabel indikator (bagian B), risiko (bagian E), dan rencana pengujian (bagian F) di `docs/project-plan.md`; `docs/use-case.md`; `CLAUDE.md` bagian 6, 7, 8, dan 11; `docs/keputusan.md`; `docs/api-contract.md` bagian 2.4 dan 2.5; requirements, design, dan berkas bukti spec `project-foundation`.
@@ -154,12 +156,12 @@ Kondisi lulus dari Project Plan: baris "Alamat dan peta lokasi" (bagian B: alama
 Acceptance criteria:
 
 - **5.1** THE katalog dan halaman detail SHALL menampilkan alamat teks dari `KOST_ADDRESS` (`getSiteInfo`). Menampilkannya di kedua halaman **[turunan]**.
-- **5.2** WHILE kedua koordinat terisi, THE halaman SHALL menampilkan tautan "Buka di Google Maps" dengan format Maps URLs resmi, `https://www.google.com/maps/search/?api=1&query={lat},{lng}`, tanpa kunci API (Jawaban 3).
-- **5.3** WHILE kedua koordinat terisi, THE halaman SHALL menampilkan tombol "Tampilkan peta". WHEN tombol itu diketuk, THE halaman SHALL memuat pratinjau peta OpenStreetMap berupa embed dengan penanda di koordinat itu, tanpa kunci API (Jawaban 3).
+- **5.2** WHILE `KOST_MAPS_URL` terisi, THE halaman SHALL menampilkan tautan "Buka di Google Maps" menuju nilai `KOST_MAPS_URL` tersebut (`target="_blank"`, `rel="noopener noreferrer"`), tanpa kunci API. WHILE `KOST_MAPS_URL` kosong dan kedua koordinat terisi, THE halaman SHALL tetap memakai format Maps URLs resmi pencarian koordinat, `https://www.google.com/maps/search/?api=1&query={lat},{lng}`, tanpa kunci API (diperbarui pemilik repo, 30 November 2026, menggantikan sebagian Jawaban 3).
+- **5.3** WHILE `KOST_MAPS_EMBED_URL` terisi atau kedua koordinat terisi, THE halaman SHALL menampilkan tombol "Tampilkan peta". WHEN tombol itu diketuk, THE halaman SHALL memuat iframe pratinjau peta dengan `title` yang jelas, `loading="lazy"`, dan tinggi yang pas di layar 360 px: memakai sematan resmi Google Maps dari `KOST_MAPS_EMBED_URL` tanpa kunci API bila terisi, atau cadangan embed OpenStreetMap dengan penanda di koordinat itu tanpa kunci API bila `KOST_MAPS_EMBED_URL` kosong (diperbarui pemilik repo, 30 November 2026, menggantikan sebagian Jawaban 3).
 - **5.4** IF pratinjau peta gagal dimuat, diblokir, atau lambat, THEN THE alamat teks dan tautan peta SHALL tetap tampil dan bisa dipakai, dan bagian lain halaman SHALL tidak menunggu pratinjau itu (`CLAUDE.md` bagian 7).
-- **5.5** WHILE salah satu koordinat kosong, THE halaman SHALL hanya menampilkan alamat teks, tanpa tombol pratinjau peta dan tanpa tautan peta yang rusak (`design.md` modul `site`).
-- **5.8** WHILE pengunjung belum mengetuk "Tampilkan peta", THE halaman SHALL tidak memuat apa pun dari OpenStreetMap atau layanan peta lain (Jawaban 3).
-- **5.6** THE alamat, koordinat, dan nomor WhatsApp SHALL hanya dibaca dari konfigurasi, tidak ditulis di kode, test, atau data contoh (`CLAUDE.md` bagian 8). Test memakai nilai buatan berlabel.
+- **5.5** WHILE `KOST_MAPS_URL` kosong, `KOST_MAPS_EMBED_URL` kosong, dan salah satu koordinat kosong, THE halaman SHALL hanya menampilkan alamat teks, tanpa tombol pratinjau peta dan tanpa tautan peta yang rusak (`design.md` modul `site`; diperbarui 30 November 2026).
+- **5.8** WHILE pengunjung belum mengetuk "Tampilkan peta", THE halaman SHALL tidak memuat apa pun dari Google, OpenStreetMap, atau layanan peta lain (Jawaban 3; diperbarui 30 November 2026).
+- **5.6** THE alamat, koordinat, `KOST_MAPS_URL`, `KOST_MAPS_EMBED_URL`, dan nomor WhatsApp SHALL hanya dibaca dari konfigurasi di server saat request (bukan `NEXT_PUBLIC_*`), tidak ditulis di kode, test, atau data contoh (`CLAUDE.md` bagian 8 dan 11). `KOST_MAPS_URL` dan `KOST_MAPS_EMBED_URL` divalidasi Zod dan nilai tidak valid ditolak saat mulai dengan `ConfigError` yang jelas tanpa mencetak nilainya. Test memakai nilai buatan berlabel. (Diperbarui 30 November 2026.)
 - **5.7** **[nyata]** THE alamat dan titik koordinat di lingkungan sungguhan SHALL sesuai lokasi kost yang diverifikasi pengelola. Diperiksa bersama pengelola saat demo atau di spec `gcp-deployment`; spec ini tidak menulis nilai sungguhan.
 
 ## Requirement 6 — Data simulasi dan aturan data
@@ -173,7 +175,7 @@ Acceptance criteria:
 - **6.1** WHILE `isDataSimulated` atau `isStatusSimulated` sebuah kamar benar, THE kartu kamar SHALL menampilkan satu label kecil "Simulasi" di samping kode kamar, dan THE halaman detail SHALL menampilkan label simulasi yang sesuai beserta penjelasannya (`project-foundation` 7.5). Penjelasan data simulasi di katalog ada di kotak pemberitahuan 1.12. Diubah pemilik repo, 24 November 2026.
 - **6.2** THE katalog dan halaman detail SHALL tidak menampilkan data penghuni, data pengelola, `createRequestId`, atau field di luar bentuk publik kamar (`project-foundation` 7.2, 7.12).
 - **6.3** THE katalog dan halaman detail SHALL tidak memakai Rp600 ribu sebagai nilai bawaan atau contoh, dan test spec ini SHALL tidak memakainya sebagai harga (`CLAUDE.md` bagian 8).
-- **6.4** THE halaman publik SHALL tidak memuat skrip atau isi pihak ketiga, kecuali embed OpenStreetMap setelah pengunjung mengetuk "Tampilkan peta" (5.3, 5.8; Jawaban 3).
+- **6.4** THE halaman publik SHALL tidak memuat skrip atau isi pihak ketiga, kecuali sematan resmi Google Maps (`KOST_MAPS_EMBED_URL`, host `https://www.google.com`) atau cadangan embed OpenStreetMap setelah pengunjung mengetuk "Tampilkan peta" (5.3, 5.8; diperbarui pemilik repo, 30 November 2026).
 
 ## Requirement 7 — Tampilan dan ketahanan
 
@@ -256,7 +258,7 @@ Nomor 1 sampai 9 mengikuti pertanyaan yang diajukan bersama draf requirements in
 
 1. Template pesan kamar: "Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di Kost Umik Susi. Apakah kamar ini masih tersedia?" **[asumsi]** (3.2).
 2. `WHATSAPP_NUMBER` kosong: tombol disembunyikan dengan keterangan; spec 1 tidak diubah. Pemeriksaan variabel itu masuk daftar bawaan `gcp-deployment` (3.6).
-3. Peta: embed OpenStreetMap yang baru dimuat setelah pengunjung mengetuk "Tampilkan peta", ditambah tautan "Buka di Google Maps" memakai Maps URLs resmi (`https://www.google.com/maps/search/?api=1&query=lat,lng`). Tanpa kunci API. Alamat teks selalu tampil (5.1 sampai 5.5, 5.8, 6.4).
+3. Peta: embed OpenStreetMap yang baru dimuat setelah pengunjung mengetuk "Tampilkan peta", ditambah tautan "Buka di Google Maps" memakai Maps URLs resmi (`https://www.google.com/maps/search/?api=1&query=lat,lng`). Tanpa kunci API. Alamat teks selalu tampil (5.1 sampai 5.5, 5.8, 6.4). *(Digantikan sebagian oleh pemilik repo pada 30 November 2026: bila `KOST_MAPS_EMBED_URL` terisi, pratinjau peta memakai sematan resmi Google Maps tanpa API key dan bila `KOST_MAPS_URL` terisi, tombol "Buka di Google Maps" membuka tautan tempat resmi tersebut; bila kosong, cadangan OpenStreetMap dan pencarian koordinat tetap berlaku. Peta tetap baru dimuat setelah pengunjung mengetuk "Tampilkan peta".)*
 4. QR Code: ada di katalog dan di halaman detail (4.3, 4.5).
 5. Tombol WhatsApp: hanya di halaman detail (3.7).
 6. Urutan: tersedia, lalu belum terkonfirmasi, lalu terisi; di dalam kelompok menurut kode (1.4).

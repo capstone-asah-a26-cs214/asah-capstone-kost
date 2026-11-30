@@ -21,6 +21,8 @@ export type SiteInfo = {
   address: string;
   // Only set when both coordinates are configured [turunan].
   mapLocation: { lat: number; lng: number } | null;
+  mapsUrl: string | null;
+  mapsEmbedUrl: string | null;
   whatsappNumber: string | null;
 };
 
@@ -49,6 +51,8 @@ export function getSiteInfo(): SiteInfo {
     name: KOST_NAME,
     address: config.kostAddress,
     mapLocation,
+    mapsUrl: config.kostMapsUrl,
+    mapsEmbedUrl: config.kostMapsEmbedUrl,
     whatsappNumber: config.whatsappNumber,
   };
 }

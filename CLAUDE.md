@@ -394,7 +394,7 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 - Konfigurasi `kost-web`: `PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`,
   `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`,
   `ML_BASE_URL`, `ML_TIMEOUT_SECONDS`, `WHATSAPP_NUMBER`, `KOST_ADDRESS`,
-  `KOST_MAP_LAT`, `KOST_MAP_LNG`.
+  `KOST_MAP_LAT`, `KOST_MAP_LNG`, `KOST_MAPS_URL`, `KOST_MAPS_EMBED_URL`.
 - Konfigurasi `kost-ml`: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`,
   `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`.
 - `FIREBASE_WEB_API_KEY` adalah pengenal publik proyek yang memang terlihat

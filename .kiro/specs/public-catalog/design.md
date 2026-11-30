@@ -6,6 +6,8 @@
 >
 > **Perubahan 24 November 2026, saat implementasi task 5 sampai 9:** rincian **[turunan]** C17 dan seterusnya ditambahkan di task yang memakainya, dan menunggu konfirmasi pemilik repo. Pada hari yang sama pemilik repo menerima C18, C20, C21, dan tambahan C10, dan menerima C17 serta C19 dengan perubahan (R1.11 dan R6.1 diubah): kartu memakai tanggal pendek dan satu label "Simulasi", kartu belum terkonfirmasi tidak mengulang teks statusnya, dan kartu "Bagikan katalog" memakai satu kalimat.
 >
+> **Perubahan 30 November 2026, disetujui pemilik repo pada tanggal yang sama:** menggantikan sebagian Jawaban 3. Menambahkan dua variabel konfigurasi opsional tervalidasi Zod (`KOST_MAPS_URL` dan `KOST_MAPS_EMBED_URL`, dibaca di server saat request, bukan `NEXT_PUBLIC_*`) untuk tautan tempat resmi dan sematan resmi Google Maps (*Bagikan > Sematkan peta*, tanpa API key) dengan cadangan pencarian koordinat dan OpenStreetMap bila kosong, serta rincian `C23`. Peta tetap baru dimuat setelah pengunjung mengetuk "Tampilkan peta".
+>
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
@@ -44,8 +46,8 @@ flowchart TB
         B3["Tampilkan peta<br>(iframe setelah diketuk)"]
         B4["Salin tautan"]
     end
-    OSM["www.openstreetmap.org<br>(embed)"]
-    GM["Google Maps<br>(tautan Maps URLs)"]
+    GME["www.google.com/maps/embed<br>(sematan resmi; cadangan OSM)"]
+    GM["Google Maps<br>(KOST_MAPS_URL atau Maps URLs)"]
     WAPP["wa.me"]
 
     C --> Q
@@ -55,7 +57,7 @@ flowchart TB
     B1 -->|"POST /api/whatsapp-clicks"| Server
     B1 --> WAPP
     B2 --> WAPP
-    B3 -->|"hanya setelah diketuk"| OSM
+    B3 -->|"hanya setelah diketuk"| GME
     D -.->|"tautan"| GM
     C -.->|"tautan"| GM
 ```
@@ -239,26 +241,32 @@ Paket dipasang dengan versi persis di `dependencies` di task tersendiri.
 
 ### Alamat dan peta
 
+Konfigurasi di `web/lib/server/config.ts` (server-only, dibaca saat request, bukan `NEXT_PUBLIC_*`, divalidasi Zod; pembaruan pemilik repo 30 November 2026):
+
+- `KOST_MAPS_URL` (opsional): URL `https`, tanpa `port`/userinfo dan tanpa parameter `key`, dengan host salah satu dari `maps.app.goo.gl` (path non-root), `maps.google.com`, atau `www.google.com` dengan path `/maps` atau diawali `/maps/`.
+- `KOST_MAPS_EMBED_URL` (opsional): URL `https`, tanpa `port`/userinfo, host `www.google.com`, path `/maps/embed` atau diawali `/maps/embed/`, tanpa parameter `key` dan bukan jalur API berbayar `/maps/embed/v1`.
+- Nilai tidak valid ditolak saat mulai (`checkConfigAtStartup`) maupun saat request dengan `ConfigError` yang hanya menyebut nama variabel dan aturan, tanpa pernah mencetak nilainya.
+- `getSiteInfo()` di `web/lib/server/site.ts` menambahkan `mapsUrl: string | null` dan `mapsEmbedUrl: string | null` pada `SiteInfo` (payload ke `kost-ml` di `/api/chat` tetap hanya mengirim `name` dan `address`).
+
 `web/components/catalog/site-location.tsx` (server) dengan `getSiteInfo()`:
 
 - Alamat teks `KOST_ADDRESS` selalu tampil, di luar komponen peta (R5.1, R5.4).
-- Bila `mapLocation` ada:
-  - tautan "Buka di Google Maps" ke `https://www.google.com/maps/search/?api=1&query={lat},{lng}`, `target="_blank"` dan `rel="noopener noreferrer"` (R5.2);
-  - `MapPreview` (R5.3).
-- Bila tidak ada: hanya alamat (R5.5).
+- Tautan "Buka di Google Maps" (`target="_blank"`, `rel="noopener noreferrer"`): memakai `site.mapsUrl` bila terisi, atau cadangan `https://www.google.com/maps/search/?api=1&query={lat},{lng}` bila kosong dan kedua koordinat ada (R5.2).
+- `MapPreview`: memakai sematan resmi Google Maps (`provider: "google"`, `embedUrl: site.mapsEmbedUrl`) bila `site.mapsEmbedUrl` terisi, atau cadangan OpenStreetMap (`provider: "osm"`, `lat`, `lng`) bila kosong dan kedua koordinat ada (R5.3).
+- Bila `mapsUrl`, `mapsEmbedUrl`, dan salah satu koordinat kosong: hanya alamat teks (R5.5).
 
-`web/components/catalog/map-preview.tsx` (klien) **[turunan C10]**:
+`web/components/catalog/map-preview.tsx` (klien) **[turunan C10, C23]**:
 
-- Awal: kotak setinggi 240 px berlatar pola foto pengganti, berisi ikon penanda peta, tombol "Tampilkan peta" bergaris, dan keterangan "Peta dimuat dari OpenStreetMap." Tidak ada elemen yang memuat apa pun dari luar (R5.8). Kotak itu sama tingginya dengan iframe, sehingga halaman tidak bergeser setelah diketuk.
-- Setelah diketuk: `<iframe>` ke `https://www.openstreetmap.org/export/embed.html?bbox={lng-0.005},{lat-0.005},{lng+0.005},{lat+0.005}&layer=mapnik&marker={lat},{lng}`, dengan:
+- Awal: kotak setinggi 240 px berlatar pola foto pengganti, berisi ikon penanda peta, tombol "Tampilkan peta" bergaris, dan keterangan sumber: `"Peta dimuat dari Google Maps."` untuk mode Google Maps, atau `"Peta dimuat dari OpenStreetMap."` untuk cadangan OSM. Tidak ada elemen yang memuat apa pun dari luar (R5.8). Kotak itu sama tingginya dengan iframe, sehingga halaman tidak bergeser setelah diketuk.
+- Setelah diketuk: `<iframe>` dengan `src` sesuai mode (`embedUrl` Google Maps atau `osmEmbedUrl(lat, lng)`):
   - `title="Peta lokasi {KOST_NAME}"`;
-  - tinggi tetap 240 px dan lebar penuh, sehingga halaman tidak bergeser;
-  - `loading="lazy"` dan `referrerPolicy="strict-origin-when-cross-origin"`, sehingga OpenStreetMap menerima Referer berisi origin `kost-web` saja, tanpa path halaman. Diubah pemilik repo, 24 November 2026, dari `no-referrer`: Tile Usage Policy OSMF (`https://operations.osmfoundation.org/policies/tiles/`, dibaca 24 November 2026) melarang "a restrictive Referrer-Policy that prevents the HTTP Referer header being sent", dan lalu lintas tanpa referer "may be blocked without notice" **[turunan C10]**. `kost-web` tidak memasang header `Referrer-Policy` sendiri (`next.config.ts`), dan atribut iframe berlaku untuk permintaan iframe itu;
-  - bbox dibulatkan enam desimal (`Number(x.toFixed(6))`), supaya URL tidak membawa sisa pecahan biner **[turunan C10]**;
-- Atribusi "© kontributor OpenStreetMap", yang menautkan ke `https://www.openstreetmap.org/copyright` (tautan setinggi minimal 44 px seperti tautan lain, R7.9; task 12), selalu tampil di bawah kotak peta, sebelum dan sesudah peta dimuat, karena data OpenStreetMap berlisensi ODbL dan kebijakan OSMF meminta atribusi yang terlihat (pemilik repo, 24 November 2026).
+  - tinggi tetap 240 px dan lebar penuh, pas di layar 360 px tanpa gulir mendatar;
+  - `loading="lazy"` dan `referrerPolicy="strict-origin-when-cross-origin"`, sehingga layanan peta hanya menerima Referer berisi origin `kost-web` saja, tanpa path halaman (tetap memenuhi Tile Usage Policy OSMF pada mode cadangan OSM **[turunan C10]**);
+  - untuk cadangan OSM: bbox dibulatkan enam desimal (`Number(x.toFixed(6))`) **[turunan C10]**.
+- Atribusi `"© kontributor OpenStreetMap"` (`https://www.openstreetmap.org/copyright`, tinggi minimal 44 px) hanya tampil pada mode cadangan OpenStreetMap (sebelum dan sesudah peta dimuat); pada mode sematan resmi Google Maps, atribusi Google tampil di dalam sematan resmi itu sendiri **[turunan C23]**.
 - Kegagalan iframe tidak bisa dideteksi dengan andal dari halaman. Karena itu alamat dan tautan Google Maps selalu tampil di luar komponen ini dan tidak menunggu iframe (R5.4).
-- Tidak ada skrip peta di halaman kita; skrip OpenStreetMap hanya berjalan di dalam iframe setelah diketuk (R6.4).
-- `next.config.ts` belum memasang CSP. Bila kelak dipasang, `frame-src` harus mengizinkan `https://www.openstreetmap.org`; ini dicatat di "Risks".
+- Tidak ada skrip peta dan tidak ada API key Google Maps di halaman kita; sematan hanya dimuat di dalam iframe setelah diketuk (R6.4).
+- `next.config.ts` saat ini belum memasang CSP. Bila kelak dipasang untuk membatasi frame, `frame-src` mengizinkan hanya `https://www.google.com` untuk sematan Google Maps ini (dan `https://www.openstreetmap.org` hanya bila cadangan OSM dipakai); ini dicatat di "Risks".
 
 ## Data Models
 
@@ -415,6 +423,7 @@ C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 | C20 | Judul halaman detail | `<h1>` berisi baris kecil "Kamar {kode}" lalu judul besar (nama, atau tipe bila nama kosong), sehingga judul dokumen dan heading menyebut kamar yang sama dan test lama yang mencari "Kamar {kode}" tetap berlaku. Bila nama ada, tipe ditulis di bawahnya. Ditambahkan di task 9, 24 November 2026; diterima pemilik repo pada tanggal yang sama. |
 | C21 | Teks halaman detail | Ajakan untuk belum terkonfirmasi: "Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang." Tanpa fasilitas: "Fasilitas belum dicatat." Pesan gagal memakai kalimat katalog dengan tautan "Muat ulang" ke URL yang sama dan "Kembali ke katalog". Penanda "{k} / {n}" berlatar `panel-bg` dengan teks `panel-ink` (pasangan yang sudah ada). Ditambahkan di task 9, 24 November 2026; diterima pemilik repo pada tanggal yang sama. |
 | C22 | Kartu bagikan halaman detail | Judul "Bagikan kamar ini", QR Code dengan keterangan "Pindai untuk membuka halaman ini" sebagai satu-satunya kalimat, kolom "Tautan kamar ini" yang bisa dipilih, dan tombol "Salin tautan", dengan tata letak kartu "Bagikan katalog" (C13, C19). Letaknya sesudah kartu fasilitas dan sebelum kartu Lokasi. Ditambahkan di task 11, 24 November 2026; diterima pemilik repo pada tanggal yang sama. |
+| C23 | Sematan resmi Google Maps & tautan tempat | Validasi Zod di `config.ts` menolak `port`, userinfo, parameter `key`, dan jalur `/maps/embed/v1`; pesan `ConfigError` statis tanpa nilai. Mode `"google"` memakai teks `"Peta dimuat dari Google Maps."` tanpa baris atribusi OSM; cadangan `"osm"` mempertahankan teks dan atribusi ODbL. Tinggi iframe tetap 240 px, `loading="lazy"`, `referrerPolicy="strict-origin-when-cross-origin"`. Ditambahkan 30 November 2026 dari persetujuan pemilik repo atas perubahan peta. |
 
 ### Perubahan pada `project-foundation`
 
@@ -432,7 +441,7 @@ Arahan tampilan tidak menambah paket: `next/font/google` bagian dari `next` 16.4
 ## Risks and Open Verification
 
 - **Kebijakan pemakaian embed OpenStreetMap**: diperiksa di task 7, 24 November 2026 (`docs/testing/public-catalog.md`, bagian "Task 7"). Kebijakan tile OSMF tidak meminta kunci API dan tidak melarang embed; halaman wiki "Export" menyebut potongan HTML embed boleh dipakai "on any web page elsewhere on the web". Syaratnya atribusi yang terlihat, HTTPS, tanpa unduhan massal, dan Referer yang tidak dibuang, sehingga C10 diubah. Lalu lintas yang dianggap berlebihan tetap bisa diblokir tanpa pemberitahuan; bila itu terjadi, alamat dan tautan Google Maps tetap tampil (R5.4).
-- **CSP kelak:** bila `next.config.ts` memasang Content-Security-Policy, `frame-src` dan `img-src data:` harus diizinkan untuk peta dan QR Code.
+- **CSP kelak:** bila `next.config.ts` memasang Content-Security-Policy, `frame-src` mengizinkan hanya `https://www.google.com` untuk sematan resmi Google Maps ini (serta `https://www.openstreetmap.org` hanya bila cadangan OSM dipakai) dan `img-src data:` untuk QR Code.
 - **Ukuran QR Code** untuk URL Cloud Run yang panjang: 192 px **[belum terverifikasi]** terbaca kamera HP dari layar dan cetakan; diperiksa manusia (R4.8).
 - **`next/font/google` saat build**: berkas huruf diunduh dari Google saat `npm run build`. Di PC terbukti di task 4a (`docs/testing/public-catalog.md`); di Cloud Build tetap **[belum terverifikasi]** sampai spec `gcp-deployment`. Bila build tanpa internet gagal, pekerjaan berhenti dan dilaporkan. Huruf sistem tidak dipakai diam-diam sebagai pengganti.
 - **Lisensi Plus Jakarta Sans**: SIL Open Font License 1.1, diperiksa di task 4a dari `METADATA.pb` dan `OFL.txt` di repo `google/fonts` (`docs/testing/public-catalog.md`).

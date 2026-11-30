@@ -1,5 +1,13 @@
 import { defineConfig } from "@playwright/test";
-import { AUTH_DOWN_SERVER, BARE_SITE_SERVER, E2E_PROJECT_ID, SERVER_ENV, SERVERS, serverUrl } from "./e2e/env";
+import {
+  AUTH_DOWN_SERVER,
+  BARE_SITE_SERVER,
+  E2E_PROJECT_ID,
+  MAPS_EMBED_SERVER,
+  SERVER_ENV,
+  SERVERS,
+  serverUrl,
+} from "./e2e/env";
 import { isolateFromGoogleCredentials } from "./tests/helpers/no-google-credentials";
 
 // No Google credential of this machine is visible to the Playwright process,
@@ -38,7 +46,21 @@ const SERVER_RUNS: ServerRun[] = [
   {
     port: BARE_SITE_SERVER.port,
     publicBaseUrl: BARE_SITE_SERVER.publicBaseUrl,
-    extraEnv: { WHATSAPP_NUMBER: "", KOST_MAP_LAT: "", KOST_MAP_LNG: "" },
+    extraEnv: {
+      WHATSAPP_NUMBER: "",
+      KOST_MAP_LAT: "",
+      KOST_MAP_LNG: "",
+      KOST_MAPS_URL: "",
+      KOST_MAPS_EMBED_URL: "",
+    },
+  },
+  {
+    port: MAPS_EMBED_SERVER.port,
+    publicBaseUrl: MAPS_EMBED_SERVER.publicBaseUrl,
+    extraEnv: {
+      KOST_MAPS_URL: MAPS_EMBED_SERVER.mapsUrl,
+      KOST_MAPS_EMBED_URL: MAPS_EMBED_SERVER.mapsEmbedUrl,
+    },
   },
 ];
 

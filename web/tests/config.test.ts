@@ -70,6 +70,8 @@ describe("required variables (2.2)", () => {
     expect(config.whatsappNumber).toBeNull();
     expect(config.kostMapLat).toBeNull();
     expect(config.kostMapLng).toBeNull();
+    expect(config.kostMapsUrl).toBeNull();
+    expect(config.kostMapsEmbedUrl).toBeNull();
     expect(config.isCloudRun).toBe(false);
     expect(config.usesEmulator).toBe(false);
   });
@@ -84,12 +86,35 @@ describe("optional variables", () => {
       WHATSAPP_NUMBER: "620000000000",
       KOST_MAP_LAT: "-7.3",
       KOST_MAP_LNG: "112.7",
+      KOST_MAPS_URL: "https://maps.app.goo.gl/contohKodeTempatUji",
+      KOST_MAPS_EMBED_URL: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d0",
     });
     expect(config.mlBaseUrl).toBe("http://127.0.0.1:8000");
     expect(config.mlTimeoutSeconds).toBe(20);
     expect(config.whatsappNumber).toBe("620000000000");
     expect(config.kostMapLat).toBe(-7.3);
     expect(config.kostMapLng).toBe(112.7);
+    expect(config.kostMapsUrl).toBe("https://maps.app.goo.gl/contohKodeTempatUji");
+    expect(config.kostMapsEmbedUrl).toBe("https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d0");
+  });
+
+  it.each([
+    "https://maps.app.goo.gl/contohKodeTempatUji",
+    "https://maps.google.com/?q=-0.25,0.75",
+    "https://maps.google.com/maps?q=-0.25,0.75",
+    "https://www.google.com/maps",
+    "https://www.google.com/maps/place/Tempat+Uji/@-0.25,0.75,17z",
+  ])("accepts valid KOST_MAPS_URL=%s", (value) => {
+    const config = getConfig({ ...requiredEnv, KOST_MAPS_URL: value });
+    expect(config.kostMapsUrl).toBe(value);
+  });
+
+  it.each([
+    "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d0",
+    "https://www.google.com/maps/embed/contoh?pb=1",
+  ])("accepts valid KOST_MAPS_EMBED_URL=%s", (value) => {
+    const config = getConfig({ ...requiredEnv, KOST_MAPS_EMBED_URL: value });
+    expect(config.kostMapsEmbedUrl).toBe(value);
   });
 
   it.each([
@@ -102,6 +127,25 @@ describe("optional variables", () => {
     ["KOST_MAP_LAT", "91"],
     ["KOST_MAP_LAT", "1e2"],
     ["KOST_MAP_LNG", "-181"],
+    ["KOST_MAPS_URL", "http://maps.app.goo.gl/contoh"],
+    ["KOST_MAPS_URL", "https://maps.app.goo.gl/"],
+    ["KOST_MAPS_URL", "https://www.google.com/"],
+    ["KOST_MAPS_URL", "https://www.google.com/search?q=kost"],
+    ["KOST_MAPS_URL", "https://www.google.com/maps-lain"],
+    ["KOST_MAPS_URL", "https://maps.example.test/maps"],
+    ["KOST_MAPS_URL", "https://maps.google.com/?key=buatan"],
+    ["KOST_MAPS_URL", "https://maps.google.com:8443/?q=0,0"],
+    ["KOST_MAPS_URL", "https://user:pass@maps.google.com/?q=0,0"],
+    ["KOST_MAPS_URL", "javascript:alert(1)"],
+    ["KOST_MAPS_EMBED_URL", "http://www.google.com/maps/embed?pb=1"],
+    ["KOST_MAPS_EMBED_URL", "https://maps.google.com/maps/embed?pb=1"],
+    ["KOST_MAPS_EMBED_URL", "https://www.google.com/maps"],
+    ["KOST_MAPS_EMBED_URL", "https://www.google.com/maps/embed-palsu?pb=1"],
+    ["KOST_MAPS_EMBED_URL", "https://www.google.com/maps/embed?pb=1&key=buatan"],
+    ["KOST_MAPS_EMBED_URL", "https://www.google.com/maps/embed?pb=1&KEY=buatan"],
+    ["KOST_MAPS_EMBED_URL", "https://www.google.com/maps/embed/v1/place?q=kost"],
+    ["KOST_MAPS_EMBED_URL", "https://www.google.com:8443/maps/embed?pb=1"],
+    ["KOST_MAPS_EMBED_URL", "https://evil.example.test/maps/embed?pb=1"],
   ])("rejects %s=%s and names the variable", (name, value) => {
     const error = captureError({ ...requiredEnv, [name]: value });
     expect(error.variables).toEqual([name]);
@@ -168,6 +212,8 @@ describe("messages never show values (2.2, 3.6)", () => {
     ["a missing variable", { ...requiredEnv, KOST_ADDRESS: undefined }],
     ["an emulator variable on Cloud Run", { ...requiredEnv, ...emulatorEnv, K_SERVICE: `kost-web-${MARK}` }],
     ["an invalid value", { ...requiredEnv, ML_TIMEOUT_SECONDS: `x-${MARK}` }],
+    ["an invalid KOST_MAPS_URL", { ...requiredEnv, KOST_MAPS_URL: `https://evil.example.test/${MARK}` }],
+    ["an invalid KOST_MAPS_EMBED_URL", { ...requiredEnv, KOST_MAPS_EMBED_URL: `https://www.google.com/maps/embed?pb=${MARK}&key=1` }],
   ])("for %s", (_label, env) => {
     const error = captureError(env);
     expect(error.message).not.toContain(MARK);
@@ -191,6 +237,8 @@ const LOCAL_VALUES: Record<string, string> = {
   WHATSAPP_NUMBER: "620000000000",
   KOST_MAP_LAT: "0",
   KOST_MAP_LNG: "0",
+  KOST_MAPS_URL: "",
+  KOST_MAPS_EMBED_URL: "",
   FIRESTORE_EMULATOR_HOST: "127.0.0.1:8080",
   FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
   FIREBASE_STORAGE_EMULATOR_HOST: "127.0.0.1:9199",

@@ -57,6 +57,17 @@ export const FIRESTORE_DOWN_SERVER = {
 // coordinates (public-catalog R3.6, R3.9, R5.5; tasks 7 and 8).
 export const BARE_SITE_SERVER = { port: 3108, publicBaseUrl: "https://kost-sembilan.example.test" } as const;
 
+// The same build once more with official Google Maps link and embed URL
+// configured (public-catalog task 14; R5.2, R5.3, R5.8, R6.4). Labelled
+// made-up test values in the sea off West Africa, never the real kost.
+export const MAPS_EMBED_SERVER = {
+  port: 3109,
+  publicBaseUrl: "https://kost-sepuluh.example.test",
+  mapsUrl: "https://maps.app.goo.gl/ujiContohPetaKost",
+  mapsEmbedUrl:
+    "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d0!2d0.75!3d-0.25!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sid!2sid!4v0",
+} as const;
+
 // Labelled test values of the public pages (public-catalog R5.6): a number
 // of zeros, and a point in the sea off West Africa, far from any kost.
 export const E2E_SITE = {

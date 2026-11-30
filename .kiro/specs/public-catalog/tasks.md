@@ -6,6 +6,8 @@
 >
 > **Perubahan 24 November 2026, ditetapkan pemilik repo:** task 9a ditambahkan dari keputusan pemilik repo atas task 5 sampai 9.
 >
+> **Perubahan 30 November 2026, disetujui pemilik repo pada tanggal yang sama:** task 14 ditambahkan untuk sematan resmi Google Maps (`KOST_MAPS_EMBED_URL`) dan tautan tempat resmi (`KOST_MAPS_URL`) dengan validasi Zod dan cadangan OpenStreetMap/koordinat (menggantikan sebagian Jawaban 3).
+>
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m", "`admin-auth` Rn.m", dan "`room-management` Rn.m" menunjuk kriteria spec lain. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec").
 
 ## Urutan lintas spec
@@ -191,3 +193,13 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Bukti: `npm run test:all` dan `npm run test:e2e` lulus, dengan log.
   - Task terakhir dari ketiga spec. Menunggu: task 1 sampai 12, termasuk 4a; semua task `admin-auth` dan `room-management`, termasuk `admin-auth` task 10 dan `room-management` task 16.
   - _Requirements: R8.1, R8.2; `admin-auth` R6.3; `room-management` R10.4_
+
+- [x] **14. Sematan resmi Google Maps dan tautan tempat lewat konfigurasi**
+  - Selesai 30 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 14".
+  - Ditambahkan 30 November 2026 atas persetujuan pemilik repo (menggantikan sebagian Jawaban 3).
+  - `web/lib/server/config.ts`: tambahkan `KOST_MAPS_URL` dan `KOST_MAPS_EMBED_URL` ke `OPTIONAL_VARIABLES` (dibaca di server saat request, bukan `NEXT_PUBLIC_*`), divalidasi dengan Zod (`https`, host dan path sesuai aturan, tanpa API key), menolak nilai tidak valid saat mulai dengan `ConfigError` tanpa mencetak nilainya.
+  - `web/lib/server/site.ts`: tambahkan `mapsUrl` dan `mapsEmbedUrl` ke `SiteInfo` dari `getConfig()`.
+  - `web/components/catalog/site-location.tsx` dan `map-preview.tsx`: tombol "Buka di Google Maps" memakai `KOST_MAPS_URL` bila terisi (cadangan pencarian koordinat bila kosong); pratinjau peta baru dimuat setelah pengunjung mengetuk "Tampilkan peta", memakai sematan resmi Google Maps `KOST_MAPS_EMBED_URL` bila terisi (cadangan embed OpenStreetMap bila kosong), dengan `title` jelas, `loading="lazy"`, tinggi 240 px pas di layar 360 px, alamat teks tetap tampil saat peta gagal, tanpa API key.
+  - Dokumen konfigurasi: perbarui `CLAUDE.md` bagian 11, `web/.env.example` (nilai kosong), `README.md`, `docs/keputusan.md` (catat Jawaban 3 digantikan sebagian), dan `.kiro/specs/gcp-deployment/design.md`.
+  - Bukti: unit test validasi Zod di `web/tests/config.test.ts` (termasuk pesan tanpa nilai dan `.env.example`), `web/tests/site.test.ts`, `web/tests/site-location.test.ts` (semua cabang), dan `web/e2e/site-location.spec.ts` di 360 px untuk cabang terisi (`MAPS_EMBED_SERVER`) dan cabang kosong (`SERVERS[0]` & `BARE_SITE_SERVER`), termasuk 0 request ke Google/OSM sebelum "Tampilkan peta" diketuk; `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` lulus dengan log di `F:\kost-scratch\`.
+  - _Requirements: R5.2 sampai R5.8, R6.4, R7.1, R7.9_
