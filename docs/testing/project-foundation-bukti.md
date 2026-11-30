@@ -220,7 +220,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 11.18 | dikerjakan spec lain (`room-management`; dibuktikan di spec itu, task 13) | `web/e2e/rooms-photos.spec.ts` › "sends the test photo as an upright JPEG of at most 1600 px without GPS, and stores it small, upright, and without GPS (R7.1, R7.2, R7.6, R7.8)"; `web/tests/photo-resize.test.ts` › "brings the longest side down to 1600 px and keeps the shape" |
 | 11.19 | dikerjakan spec lain (`room-management`; dibuktikan di spec itu, task 13) | `web/e2e/rooms-photos.spec.ts` › "sends nothing for a file the browser cannot read, and names the formats (R7.3)" |
 | 11.20 | dikerjakan spec lain (`room-management`; dibuktikan di spec itu, task 13) | `web/e2e/rooms-photos.spec.ts` › "shows the server's own message for a file above 5 MB (413) and for a GIF (415) (R7.4)"; `web/e2e/rooms-photos.spec.ts` › "on a 503 says the photo may be stored, and the reload button shows the photo that was (R7.5, T53)"; `web/e2e/rooms-photos.spec.ts` › "says the upload did not arrive when the connection is lost, with the reload button (K7)" |
-| 11.21 | belum diuji | Spec 12: batas memori 1 GiB hanya di Cloud Run |
+| 11.21 | lulus | `docs/testing/gcp-deployment.md` › bagian "Task A7 — Uji HP `UJI-01` (draf), unggah foto, pembuangan GPS buatan, multipart Node `24.16.0`, dan batas 5 MB / 1 GiB (30 November 2026)" (unggah `4,64 MB` di Cloud Run `1 GiB` sukses `201` dalam `1,78 dtk` tanpa OOM; `5,81 MB` ditolak `413 PAYLOAD_TOO_LARGE` dalam `439 ms`; Google Frontend / HTTP/2 menanggalkan header hop-by-hop `Connection: close`) |
 
 ## Requirement 12 — Route `/foto/...`
 
@@ -371,7 +371,7 @@ Nomor baris di tabel task 23 langkah d2 memakai urutan lama: baris "20.2" di san
 | 20.4 | lulus sebagian (image `kost-ml` diuji lewat Cloud Build saat deploy di spec 12) | `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build"; `web/tests/dockerfile.test.ts` › "sets no emulator variable, key, or credential (20.4)"; `ml/tests/test_dockerfile.py` › `test_dockerignore_leaves_out_local_and_secret_files` |
 | 20.5 | lulus sebagian (image `kost-ml` dibangun dan dijalankan di spec 12) | `ml/tests/test_dockerfile.py` › `test_copies_only_app_artifacts_and_requirements`; `ml/tests/test_dockerfile.py` › `test_app_downloads_nothing_at_start` |
 | 20.6 | lulus sebagian (bagian container diuji lewat Cloud Build saat deploy di spec 12) | `web/e2e/standalone-restart.spec.ts` › "the standalone build keeps sessions and data across a real restart (20.6, 20.7)" |
-| 20.7 | lulus sebagian (unggah foto di container Cloud Run dibuktikan di spec 12 bersama 11.21) | `web/e2e/standalone-restart.spec.ts` › "the standalone build keeps sessions and data across a real restart (20.6, 20.7)"; `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build" |
+| 20.7 | lulus | `web/e2e/standalone-restart.spec.ts` › "the standalone build keeps sessions and data across a real restart (20.6, 20.7)"; `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build"; `docs/testing/gcp-deployment.md` › bagian "Task A7 — Uji HP `UJI-01` (draf), unggah foto, pembuangan GPS buatan, multipart Node `24.16.0`, dan batas 5 MB / 1 GiB (30 November 2026)" |
 | 20.8 | belum diuji | Spec 12. Sebagian teramati di task 23: `kost-web` membaca Firestore dan bucket privat dengan service account-nya, tanpa berkas kunci (`docs/testing/project-foundation.md` › bagian "Langkah d3: pengisian kamar contoh") |
 
 ## Requirement 21 — Lingkungan lokal dan perintah uji
@@ -410,9 +410,9 @@ Semua dibuktikan task 23 pada 19 November 2026, di proyek sungguhan dengan perse
 
 | Status | Jumlah kriteria |
 | --- | --- |
-| lulus | 239 |
-| lulus sebagian | 11 |
-| belum diuji | 10 |
+| lulus | 241 |
+| lulus sebagian | 10 |
+| belum diuji | 9 |
 | dikerjakan spec lain | 19 |
 | Jumlah | 279 |
 

@@ -220,7 +220,7 @@
     - Permintaan ketiga menjawab `401` atau `403` (akses ditolak).
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Perintah bersifat baca-saja. Bila salah satu gagal, hentikan pengujian lanjutan dan laporkan temuan keamanan ke pemilik repo.
 
-- [ ] **Task A7 — Uji HP `UJI-01` (draf), unggah foto kamera HP asli tanpa GPS, multipart Node 24.16.0, dan batas 5 MB / 1 GiB** *(R5.2, `project-foundation` 11.21, 20.6, 20.7, `room-management` task 13, G3)*
+- [x] **Task A7 — Uji HP `UJI-01` (draf), unggah foto kamera HP asli tanpa GPS, multipart Node 24.16.0, dan batas 5 MB / 1 GiB** *(R5.2, `project-foundation` 11.21, 20.6, 20.7, `room-management` task 13, G3)*
   - **Pelaksana:** **Pemilik repo sendiri** (buat `UJI-01` di HP, memotret dengan GPS menyala tanpa wajah/orang/dokumen, menyalin berkas asli lewat kabel ke luar repo lalu menghapus salinan asli di PC, mengunggah dari HP, menonaktifkan `UJI-01` di akhir uji); asisten (hanya dengan persetujuan per perintah) untuk memeriksa `rawExif` pada salinan lokal sementara, menyalin 3 objek olahan dari bucket ke `F:\kost-scratch\gcp-deploy\uji-01\`, dan menjalankan `curl` 404.
   - **Titik berhenti:**
     1. Berhenti bila pemeriksaan `rawExif` pada berkas asli kamera HP menghasilkan `hasGps: false` (pakai foto lain agar uji "tanpa GPS" tidak lulus kosong).
