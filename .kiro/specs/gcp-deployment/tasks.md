@@ -171,7 +171,7 @@
     ```
     Revisi baru tetap disimpan dengan 0% trafik (tidak dihapus), lalu verifikasi ulang `describe`, `/health`, dan `/kamar/CONTOH-01`.
 
-- [ ] **Task A5 — Jalankan `npm run migrate-facilities` ke proyek sungguhan untuk `rooms/CONTOH-01`** *(R1.2, R1.3, R3.4, `room-management` R11.7)*
+- [x] **Task A5 — Jalankan `npm run migrate-facilities` ke proyek sungguhan untuk `rooms/CONTOH-01`** *(R1.2, R1.3, R3.4, `room-management` R11.7)*
   - **Pelaksana:** Asisten dengan **dua titik persetujuan tertulis pemilik repo** (sebelum dry-run dan sebelum tulis `"ya"`), atau pemilik repo sendiri.
   - **Titik berhenti:**
     1. Pastikan `Test-Path web\.env.local` bernilai `False` dan `GOOGLE_APPLICATION_CREDENTIALS` kosong sebelum mulai.

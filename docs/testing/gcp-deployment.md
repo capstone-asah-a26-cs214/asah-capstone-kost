@@ -125,6 +125,25 @@ Eksekusi Tahap A dimulai pada **30 November 2026** atas keputusan pemilik repo. 
 
 - **Titik berhenti:** seluruh pemeriksaan **A4 ulang** lulus (rollback ke `kost-web-00003-lnn` tidak diperlukan); eksekusi berhenti sebelum Task A5 (`npm run migrate-facilities` untuk `CONTOH-01` dengan dua titik persetujuan tertulis).
 
+### Task A5 — Jalankan `npm run migrate-facilities` ke proyek sungguhan untuk `rooms/CONTOH-01` (30 November 2026)
+
+- **Lingkungan & pengaman awal:** Windows 11, Node.js `v24.16.0`; `GOOGLE_APPLICATION_CREDENTIALS` kosong (`true`), `Test-Path web\.env.local` = `False`; 11 variabel dari `F:\kost-scratch\gcp-deploy\web-env-stage-a.yaml` dimuat hanya ke lingkungan proses eksekusi tanpa variabel emulator (`CHILD_HAS_EMULATOR=false`) dan tanpa mencetak nilainya.
+- **Catatan perbedaan hitungan `Dilewati` dibanding `tasks.md`:** pada Run 1 muncul satu kamar lain selain `CONTOH-01`, yaitu **`A-1`** dengan status `sudah berbentuk baru, dilewati.`. Asisten berhenti di Titik Berhenti 2 sesuai aturan, lalu pemilik repo mengonfirmasi bahwa kamar **`A-1`** ditambahkan pemilik repo sendiri lewat panel pada 30 November 2026 sehingga wajar sudah berbentuk baru dan dilewati. Akibatnya ringkasan Run 2 mencatat **`Dilewati: 1`** (bukan `0` seperti di `tasks.md`) dan Run 3 mencatat **`Dilewati: 2`**. Kamar **`A-1`** tidak diubah, tidak dinonaktifkan, dan tidak dihapus oleh migrasi.
+- **Keluaran mentah (hanya di `F:\kost-scratch\gcp-deploy\`):** `a5-migrate-run1.txt`, `a5-migrate-run2.txt`, `a5-migrate-run3.txt`, dan `a5-curl-contoh01.txt`.
+
+#### Hasil Pemeriksaan Task A5
+
+| No | Pemeriksaan (`tasks.md` Task A5) | Hasil Aktual | Kode Keluar & `0xC0000409` | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Pengaman awal | `GOOGLE_APPLICATION_CREDENTIALS` kosong (`true`), `Test-Path web\.env.local = False`, 11 variabel dari `web-env-stage-a.yaml` tanpa emulator. | — | **Lulus** |
+| 2 | Run 1 — Dry-run pertama (jawab `"tidak"`) | Target: `Menulis ke proyek Google Cloud sungguhan: kost-umik-susi.` Rencana: `A-1: sudah berbentuk baru, dilewati.` dan `CONTOH-01: fasilitas baku "Kasur", "Lemari", "Meja belajar"; fasilitas lainnya (kosong).` → `1 kamar akan diubah.` → `Dibatalkan. Tidak ada yang ditulis.` (Berhenti melaporkan `A-1` sebelum meminta persetujuan Run 2.) | `EXIT=1` (`0x00000001`, batal normal via `StopError`); crash `0xC0000409`: **tidak muncul** | **Lulus** |
+| 3 | Run 2 — Run tulis (jawab `"ya"`, setelah persetujuan tertulis pemilik repo atas `A-1`) | `A-1: sudah berbentuk baru, dilewati.`; `CONTOH-01: fasilitas baku "Kasur", "Lemari", "Meja belajar"; fasilitas lainnya (kosong).` → `Selesai. Diubah: 1. Dilewati: 1. Konflik: 0. Gagal: 0.` (Hanya `CONTOH-01` yang diubah; `A-1` dilewati tanpa disentuh.) | `EXIT=0` (`0x00000000`); crash `0xC0000409`: **tidak muncul** | **Lulus** |
+| 4 | Run 3 — Dry-run ketiga (idempoten) | `A-1: sudah berbentuk baru, dilewati.`; `CONTOH-01: sudah berbentuk baru, dilewati.`; `Tidak ada kamar yang perlu diubah. Dilewati: 2. Konflik: 0.` (selesai langsung tanpa prompt). | `EXIT=0` (`0x00000000`); crash `0xC0000409`: **tidak muncul** | **Lulus** |
+| 5 | HTTP `curl /kamar/CONTOH-01` (`-A "WhatsApp/2"`) | `HTTP 200`, memuat `"Kasur"`, `"Lemari"`, `"Meja belajar"`, `"Rp750.000"`, dan 0 kunci mentah (`meja_belajar`, dll.). | `CURL_EXIT=0` | **Lulus** |
+
+- **Pemantauan crash `0xC0000409`:** tidak muncul pada ketiga run `migrate-facilities` di Node.js `v24.16.0` (bukti `room-management` R11.7 siap disinkronkan pada Task A11).
+- **Titik berhenti:** seluruh kriteria Task A5 lulus; eksekusi berhenti sebelum Task A6 (`curl` cookie `__session` palsu 307 & akses langsung bucket 401/403).
+
 ---
 
 ## Bagian B — Tahap B (`kost-ml` & Chatbot)
