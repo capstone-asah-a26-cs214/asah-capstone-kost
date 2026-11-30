@@ -1,6 +1,6 @@
 # Tasks — `gcp-deployment` (Spec 12)
 
-> **Status:** Disetujui pemilik repo (27 November 2026); rincian turunan G1–G8 diterima. **Eksekusi Tahap A dimulai 30 November 2026 (Task A1–A3 selesai; Task A1–A8 memakai `CONTOH-01` tanpa menunggu data kamar UMKM; Task A9 menunggu jadwal pengelola memasukkan kamar asli). Tahap B tetap terkunci sampai spec 10 dan 11 selesai.**
+> **Status:** Disetujui pemilik repo (27 November 2026); rincian turunan G1–G8 diterima. **Eksekusi Tahap A dimulai 30 November 2026 (Task A1–A4 selesai; revisi `kost-web-00003-lnn` aktif 100%; Task A1–A8 memakai `CONTOH-01` tanpa menunggu data kamar UMKM; Task A9 menunggu jadwal pengelola memasukkan kamar asli). Tahap B tetap terkunci sampai spec 10 dan 11 selesai.**
 >
 > **Aturan keselamatan wajib (`GEMINI.md`, `CLAUDE.md` bagian 12, Requirement 1):**
 > - Karena asisten Antigravity tidak dilindungi aturan deny `.claude/settings.json`, **setiap** perintah ke proyek sungguhan `kost-umik-susi` di berkas ini mencantumkan: **Pelaksana**, **Titik berhenti**, **Perintah lengkap (PowerShell)**, **Pemeriksaan sesudahnya**, dan **Cara kembali bila gagal (tanpa menghapus apa pun)**.
@@ -129,7 +129,7 @@
        - Ketuk **Lupa kata sandi?** (`8a.3`, `admin-auth` R3.8) → email atur ulang kata sandi **berbahasa Indonesia** tiba, atur kata sandi baru lewat tautan, lalu masuk dengan kata sandi baru berhasil.
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Bila masuk atau lupa kata sandi di HP gagal dengan error API diblokir (`API_KEY_SERVICE_BLOCKED` atau sejenisnya), catat nama API yang diminta, lalu **pemilik repo sendiri** mengembalikan daftar 27 API dari cadangan `F:\kost-scratch\gcp-deploy\api-key-restrictions-backup.yaml` lewat Console (`APIs & Services > Credentials > Browser key > API restrictions`) atau `gcloud services api-keys update "<KEY_UID>" --project kost-umik-susi --api-target=...` (atau menambahkan hanya API minimum yang diminta), lalu ulangi uji masuk dan lupa kata sandi di HP. Kunci tidak pernah dihapus.
 
-- [ ] **Task A4 — Susun berkas env Tahap A dan deploy `kost-web` terbaru lewat Cloud Build ke Cloud Run** *(R1.2, R1.3, R3.1, R3.2, R3.3, R3.5, `project-foundation` 2.8, 2.9, 3.7, 20.1, 20.3, 20.7, 22.6, `public-catalog` `next/font/google`, Jawaban 8, G1)*
+- [x] **Task A4 — Susun berkas env Tahap A dan deploy `kost-web` terbaru lewat Cloud Build ke Cloud Run** *(R1.2, R1.3, R3.1, R3.2, R3.3, R3.5, `project-foundation` 2.8, 2.9, 3.7, 20.1, 20.3, 20.7, 22.6, `public-catalog` `next/font/google`, Jawaban 8, G1)*
   - **Pelaksana:** Asisten menulis `F:\kost-scratch\gcp-deploy\web-env-stage-a.yaml` dari nilai revisi berjalan (plus `WHATSAPP_NUMBER` berawalan `62` / alamat / koordinat **hanya bila UMKM sudah mengonfirmasi**, Jawaban 1–2; `ML_BASE_URL` dan `ML_TIMEOUT_SECONDS` dikosongkan) dan memeriksa kebersihannya; perintah `gcloud run deploy` dijalankan asisten **hanya setelah persetujuan tertulis pemilik repo untuk perintah ini** (atau pemilik repo sendiri).
   - **Titik berhenti:**
     1. Berhenti sesudah `web-env-stage-a.yaml` dibuat untuk menampilkan daftar nama variabel (tanpa nilai sensitif) dan hasil pemeriksaan bebas emulator / bebas nilai `.env.example`.

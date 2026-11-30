@@ -80,6 +80,29 @@ Eksekusi Tahap A dimulai pada **30 November 2026** atas keputusan pemilik repo. 
 - **Catatan hasil:** pembatasan daftar API ke 2 layanan (`identitytoolkit.googleapis.com`, `securetoken.googleapis.com`) tanpa pembatasan HTTP referrer terbukti bekerja dengan Firebase JS SDK 13.4.0 tanpa memblokir login, logout, maupun reset kata sandi (sinkronisasi status `admin-auth` R3.8 & R5.4 ke `docs/testing/admin-auth.md` dilakukan pada Task A11).
 - **Titik berhenti:** Task A3 selesai; eksekusi berhenti sebelum Task A4 (penyusunan `web-env-stage-a.yaml` dan deploy `kost-web` terbaru).
 
+### Task A4 — Susun berkas env Tahap A dan deploy `kost-web` terbaru lewat Cloud Build ke Cloud Run (30 November 2026)
+
+- **Kode yang di-deploy:** isi folder `web/` pada commit `34018d8` (identik dengan commit gerbang penuh Task A1 `f87b395`, dibuktikan `git diff f87b395..HEAD -- web` kosong; working tree bersih; `Test-Path web\.env.local = False`).
+- **Berkas env Tahap A (hanya di `F:\kost-scratch\gcp-deploy\web-env-stage-a.yaml`, tidak pernah di-commit):** disusun dari 5 nilai proyek revisi berjalan (`running-env-before-a.yaml`) ditambah 4 nilai UMKM terkonfirmasi dari `F:\kost-scratch\env-umkm\.env.local` (tanpa pernah mencetak nilai nomor, alamat, koordinat, nomor proyek, nama bucket, maupun string kunci).
+- **Revisi baru:** **`kost-web-00003-lnn`** (100% trafik; revisi rollback `kost-web-00002-wql` tetap tersimpan tanpa dihapus).
+- **Keluaran mentah (hanya di `F:\kost-scratch\gcp-deploy\`):** `web-env-stage-a.yaml`, `a4-deploy-output.txt`, `build-web-stage-a.log`, `a4-service-describe.yaml`, `a4-curl-health.txt`, `a4-curl-root.txt`, `a4-curl-contoh01.txt`, `a4-curl-pengelola.txt`, dan `a4-cloud-run-logs.txt`.
+
+#### Hasil Pemeriksaan Task A4
+
+| No | Pemeriksaan (`tasks.md` Task A4) | Hasil Aktual | Kriteria Lulus & Status |
+| --- | --- | --- | --- |
+| 1 | Titik berhenti 1: validasi `web-env-stage-a.yaml` sebelum deploy | Tepat 9 nama variabel (`PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`, `KOST_ADDRESS`, `WHATSAPP_NUMBER`, `KOST_MAP_LAT`, `KOST_MAP_LNG`). Seluruh 16 pemeriksaan lulus (`True`): 0 `*_EMULATOR_HOST`, 0 `PORT`, 0 `ML_BASE_URL`/`ML_TIMEOUT_SECONDS`, bebas nilai `demo-`/`localhost`/`buatan`/`web/.env.example`, `WHATSAPP_NUMBER` cocok `^62[0-9]+$`, koordinat angka valid non-nol, `web\.env.local` tidak ada. | Seluruh validasi env lulus tanpa mencetak nilai — **Lulus** |
+| 2 | `gcloud run deploy kost-web --source .` (`1Gi`, `--max-instances 2`, SA `kost-web`) | `DEPLOY_EXIT=0`; revisi **`kost-web-00003-lnn`** aktif melayani 100% trafik. | Deploy berhasil — **Lulus** |
+| 3 | Cloud Build (`gcloud builds list --region=asia-southeast2` & `builds log`) | Build `76eec782-9e78-44c7-ac84-145377027af1` (`2026-11-30T07:44:18+00:00`), status **`SUCCESS`**: `added 582 packages in 25s`, `✓ Compiled successfully in 21.4s`, langkah 16/21 **`sharp ok 267`**, 0 error/peringatan `next/font/google` (preload `.woff2` hadir di HTML `/`), 0 `.env.local`/`.pem`/`-key.json` pada log build. | `SUCCESS`, `next/font/google` & `sharp ok` lulus — **Lulus** |
+| 4 | `gcloud run services describe` & `get-iam-policy` | `latestReadyRevisionName = kost-web-00003-lnn` (100% trafik), `serviceAccountName = kost-web@kost-umik-susi.iam.gserviceaccount.com`, `memory: 1Gi`, `cpu: 1000m`, `maxScale: '2'`, tepat 9 nama env (0 emulator, 0 `ML_BASE_URL`); IAM layanan tetap tepat 1 binding `roles/run.invoker: allUsers`. | Konfigurasi & IAM sesuai — **Lulus** |
+| 5 | HTTP `curl /health` | `HTTP/1.1 200 OK`, `{"status":"ok","service":"kost-web","version":"0.1.0",...}`. | 200 JSON valid — **Lulus** |
+| 6 | HTTP `curl /` (katalog publik + verifikasi env UMKM) | `HTTP/1.1 200 OK`. Pemeriksaan programatik terhadap `web-env-stage-a.yaml` mengonfirmasi halaman memuat `KOST_ADDRESS` terkonfigurasi (`True`), tautan `wa.me` dengan `WHATSAPP_NUMBER` terkonfigurasi (`True`, tanpa catatan kontak belum tersedia), tautan Google Maps dengan koordinat terkonfigurasi (`True`), tombol `Tampilkan peta` (`True`, tanpa `iframe` OSM prematur), preload `.woff2` (`True`), dan `CONTOH-01` (`True`). | 200 + alamat, `wa.me`, dan peta dari konfigurasi — **Lulus** |
+| 7 | HTTP `curl -A "WhatsApp/2" /kamar/CONTOH-01` | `HTTP/1.1 200 OK`, memuat `Rp750.000`, label simulasi, `og:description`, `og:image`, serta alamat dan tautan `wa.me` terkonfigurasi. | 200 + metadata pratinjau & label simulasi — **Lulus** |
+| 8 | HTTP `curl /pengelola` | `HTTP/1.1 307 Temporary Redirect` dengan `location: /pengelola/masuk`. | 307 ke `/pengelola/masuk` — **Lulus** |
+| 9 | Log Cloud Run `kost-web-00003-lnn` (`gcloud logging read`) | `EXIT=0`, **0 `ConfigError`**, **0 entri `WARNING` ke atas**, startup Next.js 16.4.6 `✓ Ready in 0ms`, probe TCP port 8080 berhasil pada percobaan pertama; bebas cookie/token/email/secret. | Startup bersih, 0 `ConfigError`, 0 `WARNING+` — **Lulus** |
+
+- **Titik berhenti:** seluruh pemeriksaan pasca-deploy lulus (rollback tidak diperlukan); eksekusi berhenti sebelum Task A5 (`npm run migrate-facilities` untuk `CONTOH-01` dengan dua titik persetujuan tertulis).
+
 ---
 
 ## Bagian B — Tahap B (`kost-ml` & Chatbot)
