@@ -327,7 +327,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 17.3 | lulus | `web/e2e/room-page.spec.ts` › "a room made a draft is not found on the next request"; `web/tests/emulator/rooms-status.test.ts` › "takes the room out of the public reads" |
 | 17.4 | lulus | `web/tests/cross-service.test.ts` › "finds neither in the application"; `web/tests/room-page-static.test.ts` › "has no 'use cache' directive anywhere in app/ or lib/"; kerangka statis Next.js di `.next/server/route-cache/` tanpa data kamar diterima pemilik repo (`design.md` Risks, "Cache halaman di disk") |
 | 17.5 | lulus | `web/tests/room-page-static.test.ts` › "turns on cacheComponents in next.config.ts"; `web/tests/room-page-static.test.ts` › "reads the room inside a Suspense boundary with a loading view" |
-| 17.6 | belum diuji | Spec 12: lebih dari satu instans hanya di Cloud Run |
+| 17.6 | lulus sebagian (Cloud Run hanya menyalakan 1 instans pada uji 30 permintaan serentak; skenario > 1 instans belum terpicu) | `docs/testing/gcp-deployment.md` › bagian "Task A8 — Uji HP kesegaran data lintas instans (17.6), katalog publik, WhatsApp & sendBeacon, QR 192 px, Google Maps, kebersihan log, dan memori 1 GiB (30 November 2026)" (perubahan harga/status `CONTOH-01` langsung tampil di `/`, `/kamar/CONTOH-01`, `og:description`, dan `/pengelola` tanpa build ulang; 30/30 permintaan serentak menjawab 200 dengan data baru pada 1 `instanceId` unik) |
 
 ## Requirement 18 — Metadata halaman kamar dan tautan publik
 
@@ -411,8 +411,8 @@ Semua dibuktikan task 23 pada 19 November 2026, di proyek sungguhan dengan perse
 | Status | Jumlah kriteria |
 | --- | --- |
 | lulus | 241 |
-| lulus sebagian | 10 |
-| belum diuji | 9 |
+| lulus sebagian | 11 |
+| belum diuji | 8 |
 | dikerjakan spec lain | 19 |
 | Jumlah | 279 |
 
