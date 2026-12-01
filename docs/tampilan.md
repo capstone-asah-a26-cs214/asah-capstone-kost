@@ -138,7 +138,7 @@ Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menan
 - SVG garis (stroke) di dalam kode, `aria-hidden="true"`, di satu berkas `web/components/ui/icons.tsx` **[turunan]**.
 - Tanpa emoji dan tanpa logo WhatsApp resmi. Tombol WhatsApp memakai ikon gelembung pesan biasa.
 - Tanda © di atribusi peta ("© kontributor OpenStreetMap") adalah teks, bukan emoji; `web/tests/no-emoji.test.ts` hanya mengecualikan tanda itu tanpa penanda variasi emoji (`public-catalog` task 7) **[turunan]**.
-- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, dan gelembung pesan.
+- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), dan bagikan (`room-promotion` PR8).
 
 ## Status
 
@@ -230,8 +230,27 @@ Rincian di design `room-dashboard` **[turunan D3, D4]**, diterima pemilik repo, 
 - Tiga kotak jumlah dan baris draf yang sama persis dengan `/pengelola/kamar` (komponen yang sama, K16), sehingga angkanya sama dengan daftar kamar dan katalog.
 - Baris "{n} kamar tidak aktif, tidak dihitung." dan "Termasuk {n} kamar simulasi.", masing-masing hanya bila nilainya lebih dari 0.
 - Dua waktu WIB: "Status terakhir diperbarui" dan "Angka dihitung".
-- Dua tautan bergaris `control-line` setinggi minimal 44 px: "Kelola kamar" dan "Lihat katalog".
+- Empat tautan bergaris `control-line` setinggi minimal 44 px: "Kelola kamar", "Bagikan kamar kosong" (`/pengelola/bagikan`), "Poster & label cetak" (`/pengelola/poster`), dan "Lihat katalog" (`room-promotion` **[turunan PR1]**).
 - Tanpa kamar aktif: angka 0 tetap tampil, dengan "Belum ada kamar aktif." dan tombol utama "Tambah kamar".
+
+### Bagikan kamar kosong `/pengelola/bagikan` (`room-promotion`)
+
+Rincian di design `room-promotion` **[turunan PR1–PR3, PR7, PR8]**, diterima pemilik repo, 1 Desember 2026. Tanpa token dan tanpa pasangan warna baru.
+
+- Kepala gelap panel yang sama (tersembunyi saat dicetak, `print:hidden`), dengan tautan navigasi "Kamar", "Bagikan", dan "Poster".
+- Judul "Bagikan kamar kosong" dan ringkasan jumlah kamar tersedia yang dimasukkan ke teks.
+- Pemberitahuan berlatar `simulated-bg` / `simulated-ink` bila ada kamar simulasi yang ikut tercantum.
+- Kartu putih (`surface` bergaris `card-line`) berisi bidang teks baca-saja (`control-line`), tombol utama "Salin teks" (`accent` / `surface`, tinggi `>= 48 px`), tombol sekunder "Bagikan" (`control-line` / `surface`, hanya muncul bila Web Share API tersedia), status salin (`role="status"`), dan catatan bahwa pesan tidak dikirim otomatis.
+- Bila tidak ada kamar tersedia: kotak berisi "Belum ada kamar tersedia untuk dibagikan" dan tautan "Kelola kamar", tanpa bidang teks kosong atau tombol salin/bagikan.
+
+### Poster `/pengelola/poster` dan Label `/pengelola/poster/label` (`room-promotion`)
+
+Rincian di design `room-promotion` **[turunan PR3–PR6, PR8]**, diterima pemilik repo, 1 Desember 2026. Tanpa token dan tanpa pasangan warna baru.
+
+- Di layar 360 px: bilah aksi atas (`print:hidden`) berisi judul halaman, tombol utama "Cetak / simpan PDF" (`window.print()`, tinggi `>= 48 px`), dan tautan berpindah antara poster A4 dan label QR per kamar.
+- Lembar poster `/pengelola/poster`: bingkai hitam kontras tinggi (`border-2`), nama kost, "Cek kamar kosong dan harga terbaru", keunggulan faktual dari kamar asli terverifikasi (tanpa jumlah kamar dan tanpa harga), QR Code besar (`224 px` di layar 360 px; `9 cm × 9 cm` saat cetak A4) ke `<PUBLIC_BASE_URL>/?tersedia=1` dengan URL tertulis di bawahnya, serta alamat kost.
+- Lembar label `/pengelola/poster/label`: panel pemilih kamar (`print:hidden`) berisi tombol "Pilih semua", "Kosongkan pilihan", dan kotak centang per kamar terverifikasi (tinggi `>= 44 px`); di bawahnya kisi label 1 kolom di layar dan 2 kolom di cetak A4 (`break-inside-avoid`, garis potong `border-dashed`), tiap label memuat nama kost, kode kamar, tipe, penanda "Simulasi" bila relevan, QR Code ke `<PUBLIC_BASE_URL>/kamar/<kode>`, dan URL tertulis.
+- Saat dicetak (`@media print`): `@page { size: A4 portrait; margin: 12mm; }`, navigasi panel dan tombol layar disembunyikan, kolom isi melebar penuh A4, warna hitam murni `#000000` di atas putih `#FFFFFF` agar tajam saat difotokopi.
 
 ## Keputusan pemilik repo (23 November 2026)
 
