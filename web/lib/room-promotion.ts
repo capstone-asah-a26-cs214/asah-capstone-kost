@@ -1,5 +1,5 @@
-// Pure promotion helpers for /pengelola/bagikan, /pengelola/poster, and
-// /pengelola/poster/label (spec room-promotion R1, R2, R3; PR2, PR3, PR4).
+// Pure promotion helpers for /pengelola/bagikan and /pengelola/poster
+// (spec room-promotion R1, R2; PR2, PR3, PR4).
 // Plain functions without server or browser dependencies.
 
 import { PRIVATE_BATHROOM_LABEL } from "@/lib/room-filter";
@@ -11,7 +11,6 @@ import { publicRoomUrl } from "@/lib/whatsapp";
 export const PROMOTION_ROUTES = {
   share: "/pengelola/bagikan",
   poster: "/pengelola/poster",
-  labels: "/pengelola/poster/label",
 } as const;
 
 export const SHARE_PAGE_TITLE = "Bagikan kamar kosong";
@@ -32,11 +31,6 @@ export const POSTER_QR_MISSING_NOTE = "QR Code belum bisa dibuat. Buka alamat di
 export const POSTER_NO_REAL_ROOMS_NOTE =
   "Keunggulan otomatis muncul setelah ada kamar asli yang terverifikasi.";
 
-export const LABELS_PAGE_TITLE = "Label QR per kamar";
-export const EMPTY_VERIFIED_LABELS_MESSAGE = "Belum ada kamar terverifikasi untuk dicetak labelnya.";
-export const SELECT_ONE_ROOM_MESSAGE = "Pilih minimal satu kamar untuk dicetak.";
-export const SELECT_ALL_ROOMS_LABEL = "Pilih semua";
-export const CLEAR_SELECTED_ROOMS_LABEL = "Kosongkan pilihan";
 export const PRINT_BUTTON_LABEL = "Cetak / simpan PDF";
 
 export type PromotionRoom = {
@@ -63,9 +57,9 @@ export function publicAvailableCatalogUrl(
   return source ? appendTrafficSource(url, source) : url;
 }
 
-// Builds a public room URL tagged with a closed promotion source (`dari=label`
-// or `dari=bagikan`, spec business-indicators R2.1). Canonical room URLs and
-// WhatsApp message links remain untagged via `publicRoomUrl`.
+// Builds a public room URL tagged with a closed promotion source (`dari=bagikan`,
+// spec business-indicators R2.1). Canonical room URLs and WhatsApp message
+// links remain untagged via `publicRoomUrl`.
 export function publicPromotionRoomUrl(
   publicBaseUrl: string,
   code: string,

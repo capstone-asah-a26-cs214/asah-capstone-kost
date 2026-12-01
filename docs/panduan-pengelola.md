@@ -59,11 +59,11 @@ Cara membaca angka di halaman ini:
 - **Tombol pintasan di bawah**:
   - **Kelola kamar**: membuka daftar semua kamar untuk ditambah atau diubah.
   - **Bagikan kamar kosong**: menyusun teks daftar kamar tersedia untuk ditempel ke grup atau WhatsApp.
-  - **Poster & label cetak**: membuka poster A4 dan label QR per kamar yang siap dicetak.
+  - **Poster cetak**: membuka poster A4 yang siap dicetak.
   - **Lihat katalog**: membuka halaman katalog yang dilihat calon penghuni.
   - Jika belum ada kamar sama sekali, ada tombol **Tambah kamar**.
 
-Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster dan label QR.
+Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster A4.
 
 ---
 
@@ -268,11 +268,9 @@ Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, g
 
 ---
 
-## 12. Mencetak poster A4 dan label QR per kamar
+## 12. Mencetak poster A4
 
-### Mencetak poster A4 untuk ditempel di kost atau mading kampus
-
-1. Dari **Ringkasan kamar**, ketuk **Poster & label cetak** (atau ketuk **Poster** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/poster`).
+1. Dari **Ringkasan kamar**, ketuk **Poster cetak** (atau ketuk **Poster** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/poster`).
 2. Halaman **Poster cetak A4** menampilkan poster hitam-putih kontras tinggi (agar tetap jelas saat difotokopi) berisi:
    - nama **Kost Umik Susi** dan tulisan `"Cek kamar kosong dan harga terbaru"`;
    - keunggulan kamar yang diambil otomatis dari kamar asli yang sudah terverifikasi (misalnya `"Tersedia kamar ber-AC"` hanya muncul jika memang ada kamar asli ber-AC yang terverifikasi; bila belum ada kamar asli terverifikasi, muncul catatan layar `"Keunggulan otomatis muncul setelah ada kamar asli yang terverifikasi."`);
@@ -280,16 +278,6 @@ Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, g
    - Poster sengaja **tidak** mencantumkan jumlah kamar maupun harga agar tidak cepat basi saat ditempel lama.
 3. Ketuk tombol **Cetak / simpan PDF**.
 4. Di dialog cetak HP atau komputer, pilih kertas **A4** (posisi tegak / *portrait*) lalu cetak ke printer atau simpan sebagai PDF. Bilah navigasi pengelola dan tombol layar otomatis disembunyikan saat dicetak.
-
-### Mencetak label QR kecil per kamar
-
-1. Di halaman **Poster cetak A4**, ketuk tombol **Label QR per kamar** (alamat `[alamat situs]/pengelola/poster/label`).
-2. Halaman menampilkan daftar seluruh kamar aktif yang sudah **Terverifikasi** dengan kotak centang (semuanya terpilih secara bawaan):
-   - Lepas centang pada kamar yang tidak ingin dicetak, atau gunakan tombol **Pilih semua** dan **Kosongkan pilihan**.
-   - Jika tidak ada satu pun kamar yang dicentang, muncul pesan `"Pilih minimal satu kamar untuk dicetak."` dan tombol cetak dinonaktifkan sementara.
-   - Jika belum ada kamar terverifikasi sama sekali, muncul pesan `"Belum ada kamar terverifikasi untuk dicetak labelnya."`
-3. Ketuk **Cetak / simpan PDF** untuk mencetak beberapa label dalam satu kertas A4. Setiap label berisi kode kamar, tipe kamar, QR Code langsung ke halaman kamar tersebut (`[alamat situs]/kamar/[kode]?dari=label`), dan garis potong putus-putus agar mudah digunting dan ditempel di pintu kamar atau papan info.
-4. Untuk kembali ke poster utama, ketuk **Kembali ke poster A4**.
 
 ---
 
@@ -305,7 +293,7 @@ Halaman ini membantu Anda dan pemilik kost melihat tingkat keterisian kamar asli
    - Tingkat keterisian bulanan (WIB) dihitung dari `hari terisi / (hari terisi + hari tersedia)`. Hari **Belum terkonfirmasi** ditampilkan di kolom terpisah dan tidak dihitung sebagai kosong maupun terisi.
    - Di bawahnya tampil kartu **Kamar kosong terlama** serta daftar tiap kamar yang sedang berstatus **Tersedia** beserta lama kosongnya (`Kosong sejak N hari`). Jika sedang tidak ada kamar tersedia, muncul pesan `"Tidak ada kamar asli terverifikasi berstatus tersedia saat ini."`
 4. Bagian **Sumber promosi & minat saringan (30 hari terakhir)**:
-   - Menampilkan tabel 30 hari terakhir (WIB) untuk lima sumber: **Poster QR**, **Label QR kamar**, **Teks bagikan**, **Tautan dibagikan pengunjung** (pengunjung yang datang dari QR Code atau tombol **Salin tautan** di katalog dan halaman kamar publik dengan penanda `?dari=tautan`), dan **Langsung** (jumlah kunjungan, klik WhatsApp, serta perbandingan klik per kunjungan), diikuti jumlah pemakaian tiap saringan katalog (AC / Non-AC, kamar mandi dalam, rumah depan / belakang, dan hanya tersedia).
+   - Menampilkan tabel 30 hari terakhir (WIB) untuk empat sumber: **Poster QR**, **Teks bagikan**, **Tautan dibagikan pengunjung** (pengunjung yang datang dari QR Code atau tombol **Salin tautan** di katalog dan halaman kamar publik dengan penanda `?dari=tautan`), dan **Langsung** (jumlah kunjungan, klik WhatsApp, serta perbandingan klik per kunjungan), diikuti jumlah pemakaian tiap saringan katalog (AC / Non-AC, kamar mandi dalam, rumah depan / belakang, dan hanya tersedia).
    - Keterangan penting di layar: `"Angka kunjungan dan klik WhatsApp bukan jumlah penyewa atau pemesanan. Pencatatan hanya berjalan saat JavaScript aktif di browser dan bisa tidak lengkap."` Kunjungan atau klik saat Anda sedang masuk sebagai pengelola tidak ikut dihitung.
 5. Bagian **Aktivitas chatbot (30 hari terakhir)**:
    - Menampilkan ringkasan 30 hari terakhir (WIB) untuk pertanyaan yang masuk ke chatbot katalog: persentase dan jumlah pertanyaan yang **Dijawab Gemini** dibanding **FAQ / fallback**, serta tabel jumlah pertanyaan per kategori intent (harga, fasilitas, ketersediaan, lokasi & kontak, perlu klarifikasi, aturan kost, di luar cakupan, keyakinan rendah, dan layanan tidak tersedia).

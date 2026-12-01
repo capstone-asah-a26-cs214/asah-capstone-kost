@@ -567,14 +567,12 @@ export function summarizeTrafficWindow(
 ): TrafficSummary {
   const visitsBySource: Record<TrafficSource, number> = {
     poster: 0,
-    label: 0,
     bagikan: 0,
     tautan: 0,
     langsung: 0,
   };
   const clicksBySource: Record<TrafficSource, number> = {
     poster: 0,
-    label: 0,
     bagikan: 0,
     tautan: 0,
     langsung: 0,

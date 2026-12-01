@@ -1,6 +1,6 @@
 # Requirements — room-promotion
 
-> **Status:** disetujui pemilik repo, 1 Desember 2026 (persetujuan sekaligus untuk `requirements.md`, `design.md`, dan `tasks.md` beserta rincian turunan `PR1`–`PR8`; tercatat di `docs/keputusan.md`).
+> **Status:** disetujui pemilik repo, 1 Desember 2026 (persetujuan sekaligus untuk `requirements.md`, `design.md`, dan `tasks.md` beserta rincian turunan `PR1`–`PR8`; tercatat di `docs/keputusan.md`). **Revisi 1 Desember 2026:** fitur Label QR per kamar (`/pengelola/poster/label`) dan sumber `"label"` dicabut atas keputusan pemilik repo; `?dari=label` yang masuk diperlakukan sebagai `"langsung"`.
 >
 > **Pemilik spec:** Pemilik repo (`CLAUDE.md` bagian 1 & 3).
 >
@@ -24,7 +24,7 @@
 Termasuk:
 
 - **Fitur 1 — Bagikan kamar kosong (`/pengelola/bagikan`)**: halaman panel pengelola (hanya admin) dengan tautan dari dashboard `/pengelola` dan kepala panel, yang menyusun teks promosi dari kamar aktif, terverifikasi, dan berstatus `available` memakai sumber data katalog (`listPublicRooms()`), dilengkapi tombol `"Salin teks"` (clipboard) dan `"Bagikan"` (Web Share API kondisional).
-- **Fitur 2 — Poster A4 (`/pengelola/poster`) dan Label QR per kamar (`/pengelola/poster/label`)**: halaman panel pengelola (hanya admin) dengan tata letak cetak A4 hitam-putih kontras tinggi (`@media print`, tanpa navigasi panel saat dicetak), tombol `"Cetak / simpan PDF"` (`window.print()`), QR Code dari pembuat QR server yang sudah ada (`qrcode-generator`, tanpa paket baru), serta pemilih kamar yang dicetak pada halaman label.
+- **Fitur 2 — Poster cetak A4 (`/pengelola/poster`)**: halaman panel pengelola (hanya admin) dengan tata letak cetak A4 hitam-putih kontras tinggi (`@media print`, tanpa navigasi panel saat dicetak), tombol `"Cetak / simpan PDF"` (`window.print()`), dan QR Code dari pembuat QR server yang sudah ada (`qrcode-generator`, tanpa paket baru). *(Bagian Label QR per kamar `/pengelola/poster/label` dicabut pada revisi 1 Desember 2026.)*
 - Tautan navigasi internal dari dashboard `/pengelola` dan kepala panel ke alat promosi, tanpa mengubah halaman katalog `/`, halaman kamar `/kamar/[code]`, maupun aturan bahwa ringkasan dashboard sendiri tidak dibagikan atau diekspor (`room-dashboard` R4.5).
 
 Tidak termasuk:
@@ -62,7 +62,7 @@ Tidak termasuk:
 
 Acceptance criteria:
 
-- **1.1** WHEN pengelola bersesi sah membuka `/pengelola`, THE dashboard SHALL menyediakan tautan mandiri `"Bagikan kamar kosong"` menuju `/pengelola/bagikan` (dan `"Poster & label cetak"` menuju `/pengelola/poster`; **[turunan PR1]**).
+- **1.1** WHEN pengelola bersesi sah membuka `/pengelola`, THE dashboard SHALL menyediakan tautan mandiri `"Bagikan kamar kosong"` menuju `/pengelola/bagikan` dan `"Poster cetak"` menuju `/pengelola/poster` (**[turunan PR1]**).
 - **1.2** WHEN pengelola bersesi sah membuka `/pengelola/bagikan` dan terdapat minimal satu kamar tersedia, THE halaman SHALL menyusun teks dari kamar publik berstatus `available` saja (sumber `listPublicRooms()`, urutan kode kamar menaik). Kamar draf, tidak aktif, `unconfirmed`, `occupied`, dan status di luar daftar SHALL tidak pernah masuk ke teks.
 - **1.3** THE teks yang disusun SHALL memuat:
   - judul `"Kamar tersedia di Kost Umik Susi"` beserta tanggal saat permintaan dilayani dalam zona waktu `Asia/Jakarta` (**[turunan PR2]**);
@@ -82,7 +82,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **2.1** WHEN pengelola bersesi sah membuka `/pengelola/poster`, THE halaman SHALL menampilkan pratinjau poster dengan tata letak cetak A4 (`@media print`) dan tombol `"Cetak / simpan PDF"` yang memanggil `window.print()`, serta tautan menuju `/pengelola/poster/label`.
+- **2.1** WHEN pengelola bersesi sah membuka `/pengelola/poster`, THE halaman SHALL menampilkan pratinjau poster dengan tata letak cetak A4 (`@media print`) dan tombol `"Cetak / simpan PDF"` yang memanggil `window.print()`, tanpa tautan ke `/pengelola/poster/label`.
 - **2.2** THE poster SHALL memuat:
   - nama kost (`KOST_NAME`, `"Kost Umik Susi"`);
   - tulisan `"Cek kamar kosong dan harga terbaru"`;
@@ -94,18 +94,15 @@ Acceptance criteria:
 - **2.5** IF belum ada kamar asli terverifikasi (misalnya hanya ada kamar simulasi atau belum ada kamar sama sekali), THEN THE poster SHALL tetap dapat ditampilkan dan dicetak tanpa daftar keunggulan yang dikarang, dan SHALL menampilkan keterangan khusus layar (`print:hidden`) bahwa keunggulan muncul setelah ada kamar asli terverifikasi.
 - **2.6** IF pembuat QR gagal (`qrCodeDataUri === null`), THEN THE poster SHALL tetap menampilkan URL tertulis `<PUBLIC_BASE_URL>/?tersedia=1` dan keterangan bahwa QR belum bisa dibuat, tanpa error 500.
 
-## Requirement 3 — Label QR per kamar (`/pengelola/poster/label`)
+## Requirement 3 — Pencabutan Label QR per kamar (`/pengelola/poster/label`) *(Revisi 1 Desember 2026)*
 
-**User story:** Sebagai pengelola, saya ingin mencetak label QR kecil untuk beberapa kamar sekaligus pada kertas A4 bergaris potong, agar tiap pintu kamar atau papan info punya QR yang langsung membuka halaman kamar tersebut.
+> **Catatan revisi:** Fitur label QR per kamar dicabut atas keputusan pemilik repo (1 Desember 2026) untuk menyederhanakan panel promosi dan saluran atribusi.
 
 Acceptance criteria:
 
-- **3.1** WHEN pengelola bersesi sah membuka `/pengelola/poster/label`, THE halaman SHALL membaca seluruh kamar aktif terverifikasi (`listPublicRooms()`) dan membuat QR Code tiap kamar di server menuju `<PUBLIC_BASE_URL>/kamar/<kode ter-encode>` (**[turunan PR6]**). Kamar draf dan tidak aktif SHALL tidak pernah tampil.
-- **3.2** THE halaman SHALL menyediakan pemilih kamar (checkbox per kamar, semua terpilih secara bawaan, ditambah tombol `"Pilih semua"` dan `"Kosongkan pilihan"`) agar pengelola dapat memilih kamar mana saja yang akan dicetak, serta tombol `"Cetak / simpan PDF"` (`window.print()`).
-- **3.3** THE lembar label cetak SHALL hanya menampilkan label untuk kamar yang dipilih. Setiap label SHALL memuat nama kost, kode kamar, tipe kamar, penanda `Simulasi` bila kamar simulasi, QR Code ke `<PUBLIC_BASE_URL>/kamar/<kode ter-encode>`, URL tertulis, dan garis potong putus-putus (`border-dashed`).
-- **3.4** WHILE halaman `/pengelola/poster/label` dicetak (`@media print`), THE tata letak SHALL menyembunyikan navigasi panel dan panel pemilih (`print:hidden`), menyusun beberapa label per halaman A4 dalam kisi dua kolom hitam-putih kontras tinggi, dan mencegah satu label terpotong di antara dua halaman (`break-inside-avoid`; **[turunan PR5]**).
-- **3.5** IF pengelola mengosongkan seluruh pilihan (0 kamar dipilih), THEN THE halaman SHALL menonaktifkan tombol `"Cetak / simpan PDF"` dan menampilkan pesan `"Pilih minimal satu kamar untuk dicetak."` pada area pratinjau label.
-- **3.6** IF belum ada kamar aktif terverifikasi sama sekali, THEN THE halaman SHALL menampilkan pesan `"Belum ada kamar terverifikasi untuk dicetak labelnya."` dan tautan ke `/pengelola/kamar`, tanpa tombol cetak.
+- **3.1** IF `/pengelola/poster/label` diminta oleh pengelola bersesi sah, THEN THE `kost-web` SHALL menjawab `404` (halaman tidak ditemukan). IF `/pengelola/poster/label` diminta tanpa cookie sesi, THEN THE `kost-web` SHALL mengalihkan ke `/pengelola/masuk` (`307`) mengikuti pola `proxy.ts` panel tanpa membocorkan data apa pun.
+- **3.2** THE halaman `/pengelola/poster`, dashboard `/pengelola`, kepala panel, dan modul `room-promotion` SHALL tidak lagi memuat tautan, komponen, maupun konstanta rute `/pengelola/poster/label`.
+- **3.3** WHEN pengunjung membuka halaman publik dengan parameter `?dari=label`, THE sistem atribusi SHALL mengabaikan nilai `label` dan memperlakukannya sebagai `"langsung"`; `"label"` SHALL tidak lagi tercantum pada daftar tertutup sumber, tabel `/pengelola/indikator`, maupun ekspor CSV harian.
 
 ## Requirement 4 — Akses panel, status memuat/gagal, privasi, dan ketahanan
 
@@ -113,22 +110,22 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **4.1** IF `/pengelola/bagikan`, `/pengelola/poster`, atau `/pengelola/poster/label` diminta tanpa cookie sesi, dengan cookie tidak sah, atau dengan sesi tanpa claim `admin`, THEN THE `kost-web` SHALL mengalihkan permintaan ke `/pengelola/masuk` tanpa merender konten promosi apa pun (`project-foundation` 8.5, 8.10).
-- **4.2** IF Firebase Authentication tidak dapat dihubungi saat memeriksa sesi, THEN THE ketiga halaman SHALL menampilkan halaman gagal `Sesi belum bisa diperiksa` tanpa data kamar (`project-foundation` 8.9).
-- **4.3** THE ketiga halaman (baik berhasil maupun gagal) SHALL dikirim dengan `Cache-Control` memuat `no-store` (`project-foundation` 8.19) dan meta `robots` memuat `noindex` (dari layout panel).
-- **4.4** WHILE data kamar sedang dibaca, THE ketiga halaman SHALL menampilkan status memuat dengan `role="status"` (`project-foundation` 17.5).
-- **4.5** IF Firestore tidak terjangkau (`SERVICE_UNAVAILABLE`), THEN THE ketiga halaman SHALL menampilkan kotak gagal (`LoadFailed`, `role="alert"`) dengan tautan `"Muat ulang"` ke halaman masing-masing, dan SHALL tidak menampilkan pesan kosong palsu (`project-foundation` 7.8, 7.9).
-- **4.6** THE ketiga halaman SHALL tidak pernah menampilkan email atau UID pengelola, data penghuni, maupun nomor telepon pribadi di HTML, dan SHALL tidak pernah memuat SDK Firebase browser (`admin-auth` R1.9).
-- **4.7** WHILE `kost-ml` atau Gemini mati, THE ketiga halaman SHALL tetap berfungsi penuh dan tidak pernah memanggil `kost-ml` (`project-foundation` 14.9, 14.10).
+- **4.1** IF `/pengelola/bagikan` atau `/pengelola/poster` diminta tanpa cookie sesi, dengan cookie tidak sah, atau dengan sesi tanpa claim `admin`, THEN THE `kost-web` SHALL mengalihkan permintaan ke `/pengelola/masuk` tanpa merender konten promosi apa pun (`project-foundation` 8.5, 8.10).
+- **4.2** IF Firebase Authentication tidak dapat dihubungi saat memeriksa sesi, THEN THE kedua halaman SHALL menampilkan halaman gagal `Sesi belum bisa diperiksa` tanpa data kamar (`project-foundation` 8.9).
+- **4.3** THE kedua halaman (baik berhasil maupun gagal) SHALL dikirim dengan `Cache-Control` memuat `no-store` (`project-foundation` 8.19) dan meta `robots` memuat `noindex` (dari layout panel).
+- **4.4** WHILE data kamar sedang dibaca, THE kedua halaman SHALL menampilkan status memuat dengan `role="status"` (`project-foundation` 17.5).
+- **4.5** IF Firestore tidak terjangkau (`SERVICE_UNAVAILABLE`), THEN THE kedua halaman SHALL menampilkan kotak gagal (`LoadFailed`, `role="alert"`) dengan tautan `"Muat ulang"` ke halaman masing-masing, dan SHALL tidak menampilkan pesan kosong palsu (`project-foundation` 7.8, 7.9).
+- **4.6** THE kedua halaman SHALL tidak pernah menampilkan email atau UID pengelola, data penghuni, maupun nomor telepon pribadi di HTML, dan SHALL tidak pernah memuat SDK Firebase browser (`admin-auth` R1.9).
+- **4.7** WHILE `kost-ml` atau Gemini mati, THE kedua halaman SHALL tetap berfungsi penuh dan tidak pernah memanggil `kost-ml` (`project-foundation` 14.9, 14.10).
 
 ## Requirement 5 — Tampilan mobile-first 360 px dan batas teknis
 
-**User story:** Sebagai pengelola yang sering bekerja dari HP, saya ingin layar bagikan, poster, dan label mudah dibaca dan disentuh di layar 360 px, berbahasa Indonesia, dan tidak menambah paket baru.
+**User story:** Sebagai pengelola yang sering bekerja dari HP, saya ingin layar bagikan dan poster mudah dibaca dan disentuh di layar 360 px, berbahasa Indonesia, dan tidak menambah paket baru.
 
 Acceptance criteria:
 
-- **5.1** THE ketiga halaman SHALL tampil di layar tanpa gulir mendatar pada lebar 360 px dan 1280 px (`CLAUDE.md` bagian 7).
-- **5.2** THE setiap tombol, tautan mandiri, dan label pilihan di ketiga halaman serta tautan baru di dashboard dan kepala panel SHALL memiliki tinggi target sentuh minimal 44 px (`docs/tampilan.md`, bagian "Bentuk").
+- **5.1** THE kedua halaman SHALL tampil di layar tanpa gulir mendatar pada lebar 360 px dan 1280 px (`CLAUDE.md` bagian 7).
+- **5.2** THE setiap tombol dan tautan mandiri di kedua halaman serta tautan baru di dashboard dan kepala panel SHALL memiliki tinggi target sentuh minimal 44 px (`docs/tampilan.md`, bagian "Bentuk").
 - **5.3** THE seluruh teks antarmuka SHALL berbahasa Indonesia, tanpa emoji (`web/tests/no-emoji.test.ts`), dan untuk tampilan layar hanya memakai token serta pasangan warna yang sudah terverifikasi di `docs/tampilan.md` (`web/tests/design-tokens.test.ts`; **[turunan PR8]**).
 - **5.4** THE implementasi SHALL tidak menambah paket atau framework baru ke `web/package.json` maupun `web/package-lock.json`, serta tidak memuat skrip atau aset pihak ketiga.
 
@@ -136,9 +133,9 @@ Acceptance criteria:
 
 | Kategori | Kondisi dan penanganan | Kriteria |
 | --- | --- | --- |
-| Input salah / pilihan kosong | Pengelola mengosongkan seluruh centang kamar di `/pengelola/poster/label` → tombol cetak dinonaktifkan dan tampil pesan `"Pilih minimal satu kamar untuk dicetak."`. Clipboard gagal → teks dipilih otomatis + pesan salin manual. Web Share dibatalkan (`AbortError`) → bukan error; gagal lain → arahkan ke `"Salin teks"`. | 1.6, 1.7, 3.5 |
-| Akses tanpa izin | Akses `/pengelola/bagikan`, `/pengelola/poster`, atau `/pengelola/poster/label` tanpa sesi, dengan cookie palsu, atau akun non-admin → dialihkan ke `/pengelola/masuk` tanpa merender data kamar; respons `no-store` dan `noindex`. | 4.1, 4.3, 4.6 |
-| Data kosong | (1) 0 kamar tersedia di `/pengelola/bagikan` → pesan `"Belum ada kamar tersedia untuk dibagikan"`, tanpa textarea atau tombol salin/bagikan. (2) 0 kamar asli terverifikasi di `/pengelola/poster` → poster tetap tampil tanpa daftar keunggulan palsu. (3) 0 kamar terverifikasi di `/pengelola/poster/label` → pesan kosong + tautan `"Kelola kamar"`. | 1.8, 2.5, 3.6 |
+| Input salah / rute dicabut | Akses `/pengelola/poster/label` bersesi sah → `404`; tanpa sesi → `307` ke `/pengelola/masuk`. Kunjungan publik `?dari=label` → diperlakukan sebagai `"langsung"`. Clipboard gagal → teks dipilih otomatis + pesan salin manual. Web Share dibatalkan (`AbortError`) → bukan error; gagal lain → arahkan ke `"Salin teks"`. | 1.6, 1.7, 3.1, 3.3 |
+| Akses tanpa izin | Akses `/pengelola/bagikan` atau `/pengelola/poster` tanpa sesi, dengan cookie palsu, atau akun non-admin → dialihkan ke `/pengelola/masuk` tanpa merender data kamar; respons `no-store` dan `noindex`. | 4.1, 4.3, 4.6 |
+| Data kosong | (1) 0 kamar tersedia di `/pengelola/bagikan` → pesan `"Belum ada kamar tersedia untuk dibagikan"`, tanpa textarea atau tombol salin/bagikan. (2) 0 kamar asli terverifikasi di `/pengelola/poster` → poster tetap tampil tanpa daftar keunggulan palsu. | 1.8, 2.5 |
 | Layanan luar mati | Firestore mati (`SERVICE_UNAVAILABLE`) → `LoadFailed` (`role="alert"`) + tautan `"Muat ulang"`, bukan pesan kosong. Firebase Authentication mati → `Sesi belum bisa diperiksa`. `kost-ml` / Gemini mati → semua halaman tetap berjalan penuh. Pembuat QR gagal → URL tertulis tetap tampil. | 2.6, 4.2, 4.5, 4.7 |
 
 ## Keterlacakan
@@ -147,7 +144,7 @@ Acceptance criteria:
 | --- | --- |
 | 1 | Rincian pemilik repo 1 Des 2026 (Fitur 1); `CLAUDE.md` bagian 6, 7, 8; `public-catalog` R1.5, R3.2; `room-filter` F1 |
 | 2 | Rincian pemilik repo 1 Des 2026 (Fitur 2 — Poster); `CLAUDE.md` bagian 7, 8, 11; `public-catalog` R4.3, R4.5, R5.1 |
-| 3 | Rincian pemilik repo 1 Des 2026 (Fitur 2 — Label); `CLAUDE.md` bagian 7, 8, 11; `public-catalog` R4.3, R4.5 |
+| 3 | Revisi pemilik repo 1 Des 2026 (penghapusan label QR per kamar dan sumber `"label"`) |
 | 4 | Rincian pemilik repo 1 Des 2026 (Umum); `project-foundation` 7.1, 7.8, 8.5, 8.9, 8.10, 8.19, 14.9, 14.10, 17.5; `admin-auth` R1.9 |
 | 5 | Rincian pemilik repo 1 Des 2026 (Umum); `CLAUDE.md` bagian 4 & 7; `docs/tampilan.md` |
 
@@ -155,4 +152,3 @@ Acceptance criteria:
 
 - **[asumsi]** Promosi di grup kampus dan WhatsApp oleh pengelola paling efektif dalam bentuk satu pesan teks siap tempel berisi ringkasan kamar tersedia dan tautan langsung tiap kamar, sehingga calon penghuni melihat foto dan harga terbaru saat mengetuk tautan.
 - **[asumsi]** Poster cetak A4 umumnya ditempel di depan kost atau mading kampus untuk jangka mingguan/bulanan dan kadang difotokopi hitam-putih, sehingga tidak mencantumkan jumlah kamar maupun harga dan didesain hitam-putih kontras tinggi dengan QR besar (`>= 8 cm`).
-- **[asumsi]** Jumlah kamar Kost Umik Susi sekitar 20 kamar, sehingga pembuatan QR SVG seluruh kamar terverifikasi di server per permintaan pada `/pengelola/poster/label` ringan dan tidak membutuhkan cache atau endpoint terpisah.

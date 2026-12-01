@@ -2,10 +2,10 @@
 // R2.1, R2.3, R2.5, R2.6). Plain constants and helpers without server or
 // browser dependencies.
 
-export const PROMOTION_SOURCES = ["poster", "label", "bagikan", "tautan"] as const;
+export const PROMOTION_SOURCES = ["poster", "bagikan", "tautan"] as const;
 export type PromotionSource = (typeof PROMOTION_SOURCES)[number];
 
-export const TRAFFIC_SOURCES = ["poster", "label", "bagikan", "tautan", "langsung"] as const;
+export const TRAFFIC_SOURCES = ["poster", "bagikan", "tautan", "langsung"] as const;
 export type TrafficSource = (typeof TRAFFIC_SOURCES)[number];
 
 export const TRAFFIC_SOURCE_PARAM = "dari";
@@ -15,7 +15,6 @@ export type FilterUsageKey = (typeof FILTER_USAGE_KEYS)[number];
 
 export const TRAFFIC_SOURCE_LABELS: Record<TrafficSource, string> = {
   poster: "Poster QR",
-  label: "Label QR kamar",
   bagikan: "Teks bagikan",
   tautan: "Tautan dibagikan pengunjung",
   langsung: "Langsung",

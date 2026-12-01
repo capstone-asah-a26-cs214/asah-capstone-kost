@@ -38,3 +38,11 @@
   - Tambahkan bagian `"Deploy ulang promosi (room-promotion)"` di `docs/testing/gcp-deployment.md`.
   - Perbarui `docs/panduan-pengelola.md` (cara membagikan kamar kosong dan mencetak poster A4 serta label QR) dan `web/tests/manager-guide.test.ts`.
   - Perbarui `docs/STATUS.md` (maks ~80 baris), centang Task 5, jalankan `npm test` dengan log di `F:\kost-scratch\`, pindai diff untuk nol kebocoran, commit, push, lalu berhenti.
+
+- [x] **Task 6 — Revisi (1 Des 2026): Hapus label QR per kamar dan sumber `"label"`**
+  - Requirement: R1.1, R2.1, R3.1–R3.3, R4.1–R4.7, R5.1–R5.4; penyelarasan `business-indicators` R2.1, R2.3, R2.6, R2.7, R3.2.
+  - Hapus `web/app/pengelola/(panel)/poster/label/page.tsx` dan `web/components/promotion/room-qr-labels.tsx`.
+  - Hapus tautan/konstanta label di `web/components/promotion/poster-view.tsx`, `web/lib/room-promotion.ts`, dan ubah tautan dashboard `POSTER_PRINT_TEXT` menjadi `"Poster cetak"`.
+  - Hapus `"label"` dari `PROMOTION_SOURCES`, `TRAFFIC_SOURCES`, `TRAFFIC_SOURCE_LABELS`, `summarizeTrafficWindow`, dan ekspor CSV harian; pastikan `?dari=label` diperlakukan sebagai `"langsung"`.
+  - Perbarui `docs/api-contract.md`, `data/data-dictionary.md`, `docs/tampilan.md`, `docs/panduan-pengelola.md`, `docs/keputusan.md`, serta seluruh unit/emulator/E2E test (`room-promotion*.test.ts`, `business-indicators.test.ts`, `manager-guide.test.ts`, `emulator/visits.test.ts`, `emulator/whatsapp-clicks.test.ts`, `e2e/room-promotion.spec.ts`, `e2e/business-indicators.spec.ts`, `e2e/firebase-bundle.spec.ts`).
+  - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit tersendiri.

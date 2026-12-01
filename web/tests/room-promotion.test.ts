@@ -45,8 +45,8 @@ describe("publicAvailableCatalogUrl and publicPromotionRoomUrl (R1.4, R2.2; PR2;
       "https://kost-uji.example.test/?tersedia=1&dari=bagikan",
     );
     expect(publicAvailableCatalogUrl(BASE_URL, "poster")).not.toContain("/pengelola");
-    expect(publicPromotionRoomUrl(`${BASE_URL}/`, "A 01/UJI", "label")).toBe(
-      "https://kost-uji.example.test/kamar/A%2001%2FUJI?dari=label",
+    expect(publicPromotionRoomUrl(`${BASE_URL}/`, "A 01/UJI", "bagikan")).toBe(
+      "https://kost-uji.example.test/kamar/A%2001%2FUJI?dari=bagikan",
     );
   });
 });

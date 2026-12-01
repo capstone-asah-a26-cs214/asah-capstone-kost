@@ -335,6 +335,13 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
     expect((await sharedWaClick).status()).toBe(204);
     await sharedVisitorPage.close();
 
+    // 3c. A visitor landing with retired ?dari=label is counted as "langsung".
+    const legacyLabelPage = await context.newPage();
+    const legacyLabelVisit = legacyLabelPage.waitForResponse("**/api/visits");
+    await legacyLabelPage.goto("/kamar/E2E-BI-01?dari=label");
+    expect((await legacyLabelVisit).status()).toBe(204);
+    await legacyLabelPage.close();
+
     // 4. Manager session visits & clicks must NOT be counted (R2.5, R2.6).
     const managerPage = await context.newPage();
     const account = await signInAsManager(context);
@@ -367,6 +374,14 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
     await expect(shareRow.getByTestId("source-visits")).toHaveText("0");
     await expect(shareRow.getByTestId("source-clicks")).toHaveText("0");
 
+    const directRow = managerPage.locator('[data-testid="traffic-source-row"][data-source="langsung"]');
+    await expect(directRow.getByTestId("source-visits")).toHaveText("1");
+    await expect(directRow.getByTestId("source-clicks")).toHaveText("0");
+
+    // Retired "label" source must not appear in table or CSV.
+    await expect(managerPage.locator('[data-testid="traffic-source-row"]')).toHaveCount(4);
+    await expect(managerPage.locator('[data-testid="traffic-source-row"][data-source="label"]')).toHaveCount(0);
+
     await expect(
       managerPage.locator('[data-testid="filter-usage-row"][data-filter="ac"]').getByTestId("filter-usage-count"),
     ).toHaveText("1");
@@ -377,7 +392,7 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
       managerPage.locator('[data-testid="filter-usage-row"][data-filter="tersedia"]').getByTestId("filter-usage-count"),
     ).toHaveText("1");
 
-    // Daily CSV reflects the exact recorded day counts (5 sources + saringan_harian).
+    // Daily CSV reflects the exact recorded day counts (4 sources + saringan_harian).
     const dailyCsv = await request.get("/pengelola/indikator/unduh?jenis=harian", {
       headers: { cookie: `__session=${account.sessionCookie}`, "sec-fetch-site": "same-origin" },
     });
@@ -386,6 +401,8 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
     expect(csvText).toContain(`${today},poster,3,1,`);
     expect(csvText).toContain(`${today},tautan,2,1,`);
     expect(csvText).toContain(`${today},bagikan,0,0,`);
+    expect(csvText).toContain(`${today},langsung,1,0,`);
+    expect(csvText).not.toContain(`${today},label,`);
     expect(csvText).toContain(`${today},${CSV_DAILY_FILTER_ROW_SOURCE},,,ac=1;kmd=1;rumah=0;tersedia=1`);
   });
 });

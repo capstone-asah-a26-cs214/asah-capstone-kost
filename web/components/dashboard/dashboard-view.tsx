@@ -24,7 +24,7 @@ export const VIEW_CATALOG_TEXT = "Lihat katalog";
 // [turunan PR1, BI8] Internal navigation links to indicators & promotion tools.
 export const INDICATORS_LINK_TEXT = "Indikator usaha";
 export const SHARE_AVAILABLE_TEXT = "Bagikan kamar kosong";
-export const POSTER_PRINT_TEXT = "Poster & label cetak";
+export const POSTER_PRINT_TEXT = "Poster cetak";
 // [turunan D4] Text of the empty state.
 export const NO_ACTIVE_ROOMS_TEXT = "Belum ada kamar aktif.";
 export const ADD_ROOM_TEXT = "Tambah kamar";

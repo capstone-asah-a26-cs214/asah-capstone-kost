@@ -3,14 +3,11 @@ import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LABELS_LINK_TEXT, PosterView } from "@/components/promotion/poster-view";
-import { BACK_TO_POSTER_TEXT, RoomQrLabels } from "@/components/promotion/room-qr-labels";
+import { PosterView } from "@/components/promotion/poster-view";
 import { ShareAvailableRooms } from "@/components/promotion/share-available-rooms";
 import {
   COPY_TEXT_LABEL,
   EMPTY_SHARE_ROOMS_MESSAGE,
-  EMPTY_VERIFIED_LABELS_MESSAGE,
-  LABELS_PAGE_TITLE,
   MANUAL_SEND_NOTE,
   POSTER_HEADLINE,
   POSTER_NO_REAL_ROOMS_NOTE,
@@ -112,8 +109,7 @@ describe("PosterView (R2.1 to R2.6; PR4, PR5)", () => {
 
     expect(html).toContain(POSTER_PAGE_TITLE);
     expect(html).toContain(PRINT_BUTTON_LABEL);
-    expect(html).toContain(`href="/pengelola/poster/label"`);
-    expect(html).toContain(LABELS_LINK_TEXT);
+    expect(html).not.toContain("/pengelola/poster/label");
     expect(html).toContain("Kost Umik Susi");
     expect(html).toContain(POSTER_HEADLINE);
     expect(html).toContain("Tersedia kamar ber-AC");
@@ -151,73 +147,20 @@ describe("PosterView (R2.1 to R2.6; PR4, PR5)", () => {
   });
 });
 
-describe("RoomQrLabels (R3.1 to R3.6; PR5)", () => {
-  it("renders selectable checkboxes, dashed cut-line labels, A4 print grid, and back link", () => {
-    const html = renderToStaticMarkup(
-      createElement(RoomQrLabels, {
-        kostName: "Kost Umik Susi",
-        items: [
-          {
-            code: "A-01",
-            roomType: "Standar",
-            url: "https://kost-uji.example.test/kamar/A-01",
-            qrDataUri: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
-            isSimulated: false,
-          },
-          {
-            code: "CONTOH-01",
-            roomType: "Contoh",
-            url: "https://kost-uji.example.test/kamar/CONTOH-01",
-            qrDataUri: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
-            isSimulated: true,
-          },
-        ],
-      }),
-    );
-
-    expect(html).toContain(LABELS_PAGE_TITLE);
-    expect(html).toContain(BACK_TO_POSTER_TEXT);
-    expect(html).toContain(PRINT_BUTTON_LABEL);
-    expect(html).toContain("Dipilih 2 dari 2 kamar.");
-    expect(html).toContain("border-dashed");
-    expect(html).toContain("break-inside-avoid");
-    expect(html).toContain("print:grid-cols-2");
-    expect(html).toContain("https://kost-uji.example.test/kamar/A-01");
-    expect(html).toContain("https://kost-uji.example.test/kamar/CONTOH-01");
-    expect(html).toContain("Simulasi");
-  });
-
-  it("renders empty state without print button when there are no verified rooms (R3.6)", () => {
-    const html = renderToStaticMarkup(
-      createElement(RoomQrLabels, { kostName: "Kost Umik Susi", items: [] }),
-    );
-
-    expect(html).toContain(EMPTY_VERIFIED_LABELS_MESSAGE);
-    expect(html).toContain('href="/pengelola/kamar"');
-    expect(html).not.toContain(PRINT_BUTTON_LABEL);
-    expect(html).not.toContain('data-testid="room-label"');
-  });
-});
-
-describe("poster and label pages source guards (R2, R3, R4)", () => {
+describe("poster page source guards (R2, R3, R4)", () => {
   const posterSource = stripComments(
     readFileSync(path.join(webRoot, "app", "pengelola", "(panel)", "poster", "page.tsx"), "utf8"),
-  );
-  const labelSource = stripComments(
-    readFileSync(path.join(webRoot, "app", "pengelola", "(panel)", "poster", "label", "page.tsx"), "utf8"),
   );
   const headerSource = stripComments(
     readFileSync(path.join(webRoot, "components", "panel", "panel-header.tsx"), "utf8"),
   );
 
   it("reads listPublicRooms once, uses server qrCodeDataUri, hides PanelHeader in print, and never calls kost-ml", () => {
-    for (const src of [posterSource, labelSource]) {
-      expect(src.match(/listPublicRooms\(\)/g)).toHaveLength(1);
-      expect(src).toContain("AdminGate");
-      expect(src).toContain("qrCodeDataUri");
-      expect(src).not.toMatch(/use cache|unstable_cache|cacheLife|cacheTag|revalidate\s*=/);
-      expect(src).not.toMatch(/ml-client|ML_BASE_URL|askChatbot|listAdminRooms/);
-    }
+    expect(posterSource.match(/listPublicRooms\(\)/g)).toHaveLength(1);
+    expect(posterSource).toContain("AdminGate");
+    expect(posterSource).toContain("qrCodeDataUri");
+    expect(posterSource).not.toMatch(/use cache|unstable_cache|cacheLife|cacheTag|revalidate\s*=/);
+    expect(posterSource).not.toMatch(/ml-client|ML_BASE_URL|askChatbot|listAdminRooms/);
     expect(headerSource).toContain("print:hidden");
   });
 });

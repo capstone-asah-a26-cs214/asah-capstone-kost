@@ -3,8 +3,8 @@
 import { PrinterIcon } from "@/components/ui/icons";
 import { PRINT_BUTTON_LABEL } from "@/lib/room-promotion";
 
-// Screen-only print trigger for /pengelola/poster and /pengelola/poster/label
-// (spec room-promotion R2.1, R3.2; PR5). Hidden automatically in @media print.
+// Screen-only print trigger for /pengelola/poster (spec room-promotion R2.1;
+// PR5). Hidden automatically in @media print.
 
 type Props = {
   disabled?: boolean;

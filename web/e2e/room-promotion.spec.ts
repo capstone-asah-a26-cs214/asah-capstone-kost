@@ -6,13 +6,14 @@ import { clearFirestore, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
-// room-promotion Task 4 (R1 to R5): end-to-end verification of
-// /pengelola/bagikan, /pengelola/poster, and /pengelola/poster/label at 360 px,
-// 1280 px, and @media print against the standalone build and Firebase emulators.
+// room-promotion Task 4 & Task 6 (R1 to R5): end-to-end verification of
+// /pengelola/bagikan and /pengelola/poster at 360 px, 1280 px, and @media print
+// against the standalone build and Firebase emulators, plus confirmation that
+// the retired /pengelola/poster/label route is no longer served.
 // Every room is made up (codes E2E-PR-...); no price is Rp600 ribu.
 
 const SIGN_IN_URL = /\/pengelola\/masuk$/;
-const ROUTES = ["/pengelola/bagikan", "/pengelola/poster", "/pengelola/poster/label"] as const;
+const ROUTES = ["/pengelola/bagikan", "/pengelola/poster"] as const;
 // 8 cm at CSS 96 dpi = 8 / 2.54 * 96 ≈ 302.36 px. Poster QR uses 9 cm (~340 px).
 const MIN_PRINT_QR_PX = 302;
 
@@ -150,7 +151,6 @@ test.describe("access control and resilience for room-promotion pages (R4)", () 
       await expect(alert).toBeVisible();
       await expect(alert.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", route);
       await expect(page.getByText("Belum ada kamar tersedia untuk dibagikan")).toHaveCount(0);
-      await expect(page.getByText("Belum ada kamar terverifikasi untuk dicetak labelnya.")).toHaveCount(0);
     }
   });
 });
@@ -295,7 +295,7 @@ test.describe("Fitur 1 — /pengelola/bagikan (R1, R4, R5)", () => {
   });
 });
 
-test.describe("Fitur 2 — /pengelola/poster and /pengelola/poster/label (R2, R3, R4, R5)", () => {
+test.describe("Fitur 2 — /pengelola/poster and retired /pengelola/poster/label (R2, R3, R4, R5)", () => {
   async function stubWindowPrint(page: Page): Promise<void> {
     await page.addInitScript(() => {
       (window as unknown as { __printCalls: number }).__printCalls = 0;
@@ -376,71 +376,19 @@ test.describe("Fitur 2 — /pengelola/poster and /pengelola/poster/label (R2, R3
     expect(qrBox?.height ?? 0).toBeGreaterThanOrEqual(MIN_PRINT_QR_PX);
     await page.emulateMedia({ media: "screen" });
     await page.setViewportSize({ width: 360, height: 800 });
+    await expect(page.locator('a[href="/pengelola/poster/label"]')).toHaveCount(0);
   });
 
-  test("renders selectable verified room QR labels with exact per-room QR, cut lines, and empty selection guard (R3)", async ({
+  test("retires /pengelola/poster/label (307 unauthenticated, 404 authenticated) and fits 1280 px without foreign requests (R3.1, R3.2, R5)", async ({
     page,
     context,
+    request,
   }) => {
-    await seedPromotionRooms();
-    await signInAsManager(context);
-    await stubWindowPrint(page);
+    // Unauthenticated request follows panel proxy.ts pattern -> 307 to /pengelola/masuk.
+    const unauth = await request.get("/pengelola/poster/label", { maxRedirects: 0 });
+    expect(unauth.status()).toBe(307);
+    expect(unauth.headers().location ?? "").toContain("/pengelola/masuk");
 
-    await page.goto("/pengelola/poster/label");
-    await expectFitsPhoneWidth(page);
-    await expectTouchTargets(page);
-
-    // 4 verified active rooms (E2E-PR-01..04); draft D1 and inactive X1 excluded (R3.1).
-    const labels = page.getByTestId("room-label");
-    await expect(labels).toHaveCount(4);
-    await expect(page.getByText("E2E-PR-D1")).toHaveCount(0);
-    await expect(page.getByText("E2E-PR-X1")).toHaveCount(0);
-
-    // Verify exact QR SVG for E2E-PR-01 on SERVERS[0] and SERVERS[1].
-    const firstLabel = page.locator('[data-testid="room-label"][data-code="E2E-PR-01"]');
-    const url0 = `${SERVERS[0].publicBaseUrl}/kamar/E2E-PR-01?dari=label`;
-    await expect(firstLabel.getByTestId("room-label-url")).toHaveText(url0);
-    expect(decodeDataUriSvg(await firstLabel.getByTestId("room-label-qr").getAttribute("src"))).toBe(
-      expectedQrSvg(url0),
-    );
-
-    // Uncheck E2E-PR-02 -> removed from printable labels (R3.2, R3.3).
-    await page.getByLabel(/E2E-PR-02/).uncheck();
-    await expect(page.getByTestId("labels-selected-count")).toHaveText("Dipilih 3 dari 4 kamar.");
-    await expect(page.locator('[data-testid="room-label"][data-code="E2E-PR-02"]')).toHaveCount(0);
-
-    // Clear all -> print disabled & empty selection message (R3.5).
-    await page.getByRole("button", { name: "Kosongkan pilihan" }).click();
-    await expect(page.getByRole("button", { name: "Cetak / simpan PDF" })).toBeDisabled();
-    await expect(page.getByTestId("labels-none-selected")).toContainText("Pilih minimal satu kamar untuk dicetak.");
-
-    // Select all -> restored & printable with hidden header and dashed border (R3.4).
-    await page.getByRole("button", { name: "Pilih semua" }).click();
-    await expect(labels).toHaveCount(4);
-    await page.getByRole("button", { name: "Cetak / simpan PDF" }).click();
-    expect(await page.evaluate(() => (window as unknown as { __printCalls: number }).__printCalls)).toBe(1);
-
-    await page.emulateMedia({ media: "print" });
-    await expect(page.locator("header")).toBeHidden();
-    await expect(page.getByRole("button", { name: "Pilih semua" })).toBeHidden();
-    await expect(firstLabel).toBeVisible();
-    const borderStyle = await firstLabel.evaluate((el) => getComputedStyle(el).borderTopStyle);
-    expect(borderStyle).toBe("dashed");
-    await page.emulateMedia({ media: "screen" });
-
-    // SERVERS[1] produces SERVERS[1].publicBaseUrl QR.
-    await page.goto(`${serverUrl(SERVERS[1].port)}/pengelola/poster/label`);
-    const url1 = `${SERVERS[1].publicBaseUrl}/kamar/E2E-PR-01?dari=label`;
-    const firstLabelServer2 = page.locator('[data-testid="room-label"][data-code="E2E-PR-01"]');
-    expect(decodeDataUriSvg(await firstLabelServer2.getByTestId("room-label-qr").getAttribute("src"))).toBe(
-      expectedQrSvg(url1),
-    );
-  });
-
-  test("shows empty state on /pengelola/poster/label when no verified rooms exist, and fits 1280 px without foreign requests (R3.6, R5)", async ({
-    page,
-    context,
-  }) => {
     await signInAsManager(context);
 
     const foreignHosts: string[] = [];
@@ -451,11 +399,13 @@ test.describe("Fitur 2 — /pengelola/poster and /pengelola/poster/label (R2, R3
       if (host !== "127.0.0.1" && host !== "localhost") foreignHosts.push(url);
     });
 
-    await page.goto("/pengelola/poster/label");
-    await expect(page.getByTestId("labels-empty")).toContainText(
-      "Belum ada kamar terverifikasi untuk dicetak labelnya.",
-    );
-    await expect(page.getByRole("button", { name: "Cetak / simpan PDF" })).toHaveCount(0);
+    // Authenticated request to retired route returns 404.
+    const retired = await page.goto("/pengelola/poster/label");
+    expect(retired?.status()).toBe(404);
+
+    // Dashboard uses "Poster cetak" link without label mention.
+    await page.goto("/pengelola");
+    await expect(page.getByRole("link", { name: "Poster cetak" })).toHaveAttribute("href", "/pengelola/poster");
 
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const route of ROUTES) {

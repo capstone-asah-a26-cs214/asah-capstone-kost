@@ -24,6 +24,9 @@ import {
   csvEscape,
 } from "@/lib/indicators-csv";
 import { appendTrafficSource, parsePromotionSource } from "@/lib/traffic-source";
+import { captureAndResolveTrafficSource } from "@/lib/visit-attribution";
+import { visitInputSchema } from "@/lib/schemas/visit";
+import { whatsappClickSchema } from "@/lib/schemas/whatsapp-click";
 
 // business-indicators Task 2 (R1.3 to R1.8, R2.7, R3.1, R3.2; BI2, BI3, BI7):
 // pure unit tests for monthly WIB occupancy, vacancy streak, GET filter
@@ -58,9 +61,9 @@ function event(
 }
 
 describe("traffic-source helpers", () => {
-  it("accepts only the closed promotion source list and ignores unknown values", () => {
+  it("accepts only the closed promotion source list and treats legacy label as unknown/langsung", () => {
     expect(parsePromotionSource("poster")).toBe("poster");
-    expect(parsePromotionSource("label")).toBe("label");
+    expect(parsePromotionSource("label")).toBeNull();
     expect(parsePromotionSource("bagikan")).toBe("bagikan");
     expect(parsePromotionSource("tautan")).toBe("tautan");
     expect(parsePromotionSource("langsung")).toBeNull();
@@ -68,14 +71,17 @@ describe("traffic-source helpers", () => {
     expect(parsePromotionSource("POSTER")).toBeNull();
     expect(parsePromotionSource("TAUTAN")).toBeNull();
     expect(parsePromotionSource(null)).toBeNull();
+    expect(captureAndResolveTrafficSource("?dari=label")).toBe("langsung");
+    expect(visitInputSchema.safeParse({ page: "katalog", source: "label" }).success).toBe(false);
+    expect(whatsappClickSchema.safeParse({ room_code: "A-01", source: "label" }).success).toBe(false);
   });
 
   it("appends ?dari= or &dari= cleanly and replaces any existing dari parameter", () => {
     expect(appendTrafficSource("https://kost.example.test/?tersedia=1", "poster")).toBe(
       "https://kost.example.test/?tersedia=1&dari=poster",
     );
-    expect(appendTrafficSource("https://kost.example.test/kamar/A-01", "label")).toBe(
-      "https://kost.example.test/kamar/A-01?dari=label",
+    expect(appendTrafficSource("https://kost.example.test/kamar/A-01", "bagikan")).toBe(
+      "https://kost.example.test/kamar/A-01?dari=bagikan",
     );
     expect(appendTrafficSource("https://kost.example.test/", "tautan")).toBe(
       "https://kost.example.test/?dari=tautan",
@@ -360,8 +366,8 @@ describe("summarizeTrafficWindow (R2.7)", () => {
     const visits: VisitDayRecord[] = [
       {
         day: "2026-11-30",
-        sources: { poster: 8, label: 2, bagikan: 4, tautan: 5, langsung: 6 },
-        pages: { katalog: 15, kamar: 10 },
+        sources: { poster: 8, bagikan: 4, tautan: 5, langsung: 6 },
+        pages: { katalog: 15, kamar: 8 },
         rooms: { "A-01": 5 },
         filters: { ac: 3, kmd: 2, rumah: 1, tersedia: 7 },
       },
@@ -384,13 +390,12 @@ describe("summarizeTrafficWindow (R2.7)", () => {
       days: 30,
     });
 
-    expect(summary.totalVisits).toBe(34);
+    expect(summary.totalVisits).toBe(32);
     expect(summary.totalWhatsappClicks).toBe(10);
     expect(summary.catalogVisits).toBe(20);
-    expect(summary.roomVisits).toBe(14);
+    expect(summary.roomVisits).toBe(12);
     expect(summary.bySource).toEqual([
       { source: "poster", label: "Poster QR", visits: 10, whatsappClicks: 5, clicksPerVisit: 0.5 },
-      { source: "label", label: "Label QR kamar", visits: 2, whatsappClicks: 0, clicksPerVisit: 0 },
       { source: "bagikan", label: "Teks bagikan", visits: 4, whatsappClicks: 1, clicksPerVisit: 0.25 },
       {
         source: "tautan",
@@ -452,7 +457,7 @@ describe("CSV builders (R3.1, R3.2; BI7)", () => {
     );
   });
 
-  it("builds 5-column daily recap CSV with 5 source rows plus 1 saringan_harian row per day", () => {
+  it("builds 5-column daily recap CSV with 4 source rows plus 1 saringan_harian row per day", () => {
     const csv = buildDailyRecapCsv(
       [
         {
@@ -470,7 +475,6 @@ describe("CSV builders (R3.1, R3.2; BI7)", () => {
       [
         CSV_DAILY_HEADER,
         "2026-12-01,poster,5,2,",
-        "2026-12-01,label,0,0,",
         "2026-12-01,bagikan,0,1,",
         "2026-12-01,tautan,2,1,",
         "2026-12-01,langsung,3,0,",

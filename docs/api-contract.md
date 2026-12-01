@@ -208,7 +208,7 @@ Request:
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
 | `room_code` | string | ya | Kode kamar publik. |
-| `source` | string | tidak | Sumber promosi dari daftar tertutup: `poster`, `label`, `bagikan`, `tautan`, atau `langsung` (spec `business-indicators`, 1 Desember 2026). Jika disertakan, ikut menambah counter `bySource.{source}` di dokumen `whatsappClickDays/{YYYY-MM-DD}` yang sama. Hitungan per kamar (`counts.{code}`) dan "Paling banyak ditanyakan" tidak berubah. |
+| `source` | string | tidak | Sumber promosi dari daftar tertutup: `poster`, `bagikan`, `tautan`, atau `langsung` (spec `business-indicators` & revisi pencabutan `label`, 1 Desember 2026; `?dari=label` diperlakukan sebagai `langsung`). Jika disertakan, ikut menambah counter `bySource.{source}` di dokumen `whatsappClickDays/{YYYY-MM-DD}` yang sama. Hitungan per kamar (`counts.{code}`) dan "Paling banyak ditanyakan" tidak berubah. |
 
 Body dan `Content-Type` (T46, diterima pemilik repo, 21 November 2026):
 
@@ -274,7 +274,7 @@ Request:
 | --- | --- | --- | --- |
 | `page` | string | ya | `katalog` atau `kamar`. |
 | `room_code` | string | wajib jika `page = kamar`; dilarang jika `page = katalog` | Kode kamar publik. |
-| `source` | string | ya | Daftar tertutup: `poster`, `label`, `bagikan`, `tautan`, atau `langsung`. |
+| `source` | string | ya | Daftar tertutup: `poster`, `bagikan`, `tautan`, atau `langsung` (`?dari=label` diperlakukan sebagai `langsung`). |
 | `filters` | objek | opsional jika `page = katalog`; dilarang jika `page = kamar` | Flag boolean ketat: `ac`, `kmd`, `rumah`, `tersedia`. |
 
 Body dan perlindungan (mengikuti bagian 2.4 / T46):

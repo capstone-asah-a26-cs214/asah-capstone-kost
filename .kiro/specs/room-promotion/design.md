@@ -1,23 +1,24 @@
 # Design — room-promotion
 
-> **Status:** disetujui pemilik repo, 1 Desember 2026 (`docs/keputusan.md`).
+> **Status:** disetujui pemilik repo, 1 Desember 2026 (`docs/keputusan.md`). **Revisi 1 Desember 2026:** `/pengelola/poster/label` (`RoomQrLabels`) dan sumber `"label"` dicabut.
 >
 > **Penanda:** rincian turunan ditandai **[turunan PRn]** (`PR1`–`PR8`), diterima bersama rencana implementasi 1 Desember 2026.
 
 ## Overview
 
-Spec `room-promotion` menambahkan tiga halaman baca-saja di dalam panel pengelola yang terautentikasi:
+Spec `room-promotion` menambahkan dua halaman baca-saja di dalam panel pengelola yang terautentikasi:
 
 1. `/pengelola/bagikan` — penyusun teks promosi kamar tersedia (salin ke clipboard atau bagikan via Web Share API bila didukung).
-2. `/pengelola/poster` — poster cetak A4 hitam-putih dengan QR besar (`9 cm × 9 cm` saat dicetak) menuju `<PUBLIC_BASE_URL>/?tersedia=1`.
-3. `/pengelola/poster/label` — pemilih kamar terverifikasi dan lembar cetak A4 label QR bergaris potong menuju `<PUBLIC_BASE_URL>/kamar/<kode>`.
+2. `/pengelola/poster` — poster cetak A4 hitam-putih dengan QR besar (`9 cm × 9 cm` saat dicetak) menuju `<PUBLIC_BASE_URL>/?tersedia=1&dari=poster`.
+
+*(Halaman `/pengelola/poster/label` dicabut pada revisi 1 Desember 2026; akses bersesi pengelola mengembalikan `404` dan akses tanpa sesi dialihkan `307` ke `/pengelola/masuk` oleh `proxy.ts`.)*
 
 Seluruh data kamar dibaca dari `listPublicRooms()` (sumber tunggal yang sama dengan katalog `/`), seluruh tautan dan QR dibentuk di server dari `PUBLIC_BASE_URL` saat request, dan tidak ada endpoint API baru, Server Action baru, paket baru, maupun ketergantungan ke `kost-ml`.
 
 ## Architecture
 
 ```
-Request GET /pengelola/{bagikan | poster | poster/label}
+Request GET /pengelola/{bagikan | poster}
   │
   ├─ proxy.ts (matcher "/pengelola/:path*"): tanpa cookie __session -> 307 /pengelola/masuk
   │
@@ -28,11 +29,10 @@ Request GET /pengelola/{bagikan | poster | poster/label}
                       ├─ listPublicRooms()        (Firestore; SERVICE_UNAVAILABLE -> LoadFailed)
                       ├─ getConfig().publicBaseUrl (request-time)
                       ├─ getSiteInfo()            (KOST_NAME + KOST_ADDRESS untuk poster)
-                      └─ qrCodeDataUri(url)       (server-only qrcode-generator untuk poster & label)
+                      └─ qrCodeDataUri(url)       (server-only qrcode-generator untuk poster)
                            │
-                           ├─ /pengelola/bagikan      -> ShareAvailableRooms (client: clipboard + conditional navigator.share)
-                           ├─ /pengelola/poster       -> PosterView (server) + PrintButton (client: window.print)
-                           └─ /pengelola/poster/label -> RoomQrLabels (client: checkbox selection + PrintButton)
+                           ├─ /pengelola/bagikan -> ShareAvailableRooms (client: clipboard + conditional navigator.share)
+                           └─ /pengelola/poster  -> PosterView (server) + PrintButton (client: window.print)
 ```
 
 ## Components and Interfaces
@@ -41,7 +41,7 @@ Request GET /pengelola/{bagikan | poster | poster/label}
 
 Tanpa `import "server-only"` dan tanpa dependensi browser, sehingga dapat diuji langsung di Vitest unit dan dipakai di komponen server maupun klien:
 
-- `PROMOTION_ROUTES`: `{ share: "/pengelola/bagikan", poster: "/pengelola/poster", labels: "/pengelola/poster/label" }`.
+- `PROMOTION_ROUTES`: `{ share: "/pengelola/bagikan", poster: "/pengelola/poster" }`.
 - `EMPTY_SHARE_ROOMS_MESSAGE = "Belum ada kamar tersedia untuk dibagikan"`.
 - `POSTER_HEADLINE = "Cek kamar kosong dan harga terbaru"`.
 - `PRINT_BUTTON_LABEL = "Cetak / simpan PDF"`.
@@ -79,7 +79,7 @@ Tanpa `import "server-only"` dan tanpa dependensi browser, sehingga dapat diuji 
 
 - `web/components/panel/panel-header.tsx`: `<header className="bg-panel-bg text-panel-ink print:hidden">` dan `<nav aria-label="Menu panel">` dengan tautan `Kamar` (`/pengelola/kamar`), `Bagikan` (`/pengelola/bagikan`), dan `Poster` (`/pengelola/poster`), masing-masing `min-h-11`, `flex flex-wrap gap-x-4`.
 - `web/app/pengelola/(panel)/layout.tsx`: `<main className="mx-auto max-w-[480px] px-5 py-6 print:max-w-none print:p-0">`.
-- `web/components/dashboard/dashboard-view.tsx`: menambahkan dua tautan mandiri `min-h-11` (`OUTLINE_LINK_CLASS`): `"Bagikan kamar kosong"` (`/pengelola/bagikan`) dan `"Poster & label cetak"` (`/pengelola/poster`). `web/tests/dashboard-view.test.ts` disesuaikan untuk 4 tautan navigasi internal tersebut sambil tetap mempertahankan larangan ekspor/berbagi ringkasan dashboard (`room-dashboard` R4.5).
+- `web/components/dashboard/dashboard-view.tsx`: menambahkan dua tautan mandiri `min-h-11` (`OUTLINE_LINK_CLASS`): `"Bagikan kamar kosong"` (`/pengelola/bagikan`) dan `"Poster cetak"` (`/pengelola/poster`). `web/tests/dashboard-view.test.ts` disesuaikan sambil tetap mempertahankan larangan ekspor/berbagi ringkasan dashboard (`room-dashboard` R4.5).
 - `web/app/globals.css`: menambahkan blok `@media print` dengan `@page { size: A4 portrait; margin: 12mm; }` dan latar `#FFFFFF` / teks `#000000` tanpa menambah `--color-*` token baru (**[turunan PR8]**).
 - `web/components/ui/icons.tsx`: menambahkan ikon garis SVG `PrinterIcon` dan `ShareIcon` (`aria-hidden="true"`, tanpa emoji).
 
@@ -93,10 +93,6 @@ Tanpa `import "server-only"` dan tanpa dependensi browser, sehingga dapat diuji 
   - `<Suspense>` (`role="status"` `"Memuat poster cetak…"`) + `<AdminGate>`.
   - Memanggil `listPublicRooms()`, `getSiteInfo()`, `getConfig().publicBaseUrl`, dan `qrCodeDataUri(availableUrl)`.
   - QR poster: `w-56 h-56 max-w-full print:h-[9cm] print:w-[9cm]` (`>= 8 cm` saat dicetak, **[turunan PR5]**).
-- `web/app/pengelola/(panel)/poster/label/page.tsx` + `web/components/promotion/room-qr-labels.tsx` (`"use client"`):
-  - `<Suspense>` (`role="status"` `"Memuat label QR kamar…"`) + `<AdminGate>`.
-  - Memanggil `listPublicRooms()` (diurutkan menurut kode kamar) dan membuat `{ code, roomType, url, qrDataUri, isSimulated }[]` di server.
-  - `RoomQrLabels` menyimpan `selectedCodes` (default semua kode terpilih), menyediakan `"Pilih semua"`, `"Kosongkan pilihan"`, checkbox per kamar (`min-h-11`), `PrintButton` (nonaktif bila 0 terpilih), dan kisi cetak `grid-cols-1 gap-3 print:grid-cols-2 print:gap-0` dengan `break-inside-avoid` dan `border-dashed`.
 
 ## Data Models
 
@@ -106,11 +102,11 @@ Tidak ada perubahan skema Firestore maupun `PublicRoom`. Semua fungsi promosi me
 
 | ID | Rincian | Alasan |
 | --- | --- | --- |
-| PR1 | Tautan `"Bagikan kamar kosong"` dan `"Poster & label cetak"` di dashboard, plus `"Bagikan"` dan `"Poster"` di `PanelHeader` | Akses cepat dari layar pertama setelah login maupun dari halaman panel mana pun tanpa mengganggu `room-dashboard` R4.5. |
-| PR2 | Format teks bagikan memakai `formatWibDate` (`Asia/Jakarta`), `AC`/`Non-AC`, `, kamar mandi dalam`, `publicRoomUrl`, dan penutup `/?tersedia=1` tanpa nomor WA | Selaras dengan permintaan pemilik repo, bebas hardcode nomor telepon, dan tetap jalan meski `WHATSAPP_NUMBER` kosong. |
-| PR3 | Kamar simulasi diberi `[Simulasi]` + peringatan di `/pengelola/bagikan` dan `Simulasi` di label, tetapi dikecualikan dari keunggulan `/pengelola/poster` | Menegakkan `CLAUDE.md` bagian 8 agar data simulasi tetap bisa diuji namun tidak pernah dicetak sebagai klaim usaha Kost Umik Susi. |
+| PR1 | Tautan `"Bagikan kamar kosong"` dan `"Poster cetak"` di dashboard, plus `"Bagikan"` dan `"Poster"` di `PanelHeader` | Akses cepat dari layar pertama setelah login maupun dari halaman panel mana pun tanpa mengganggu `room-dashboard` R4.5. |
+| PR2 | Format teks bagikan memakai `formatWibDate` (`Asia/Jakarta`), `AC`/`Non-AC`, `, kamar mandi dalam`, `publicRoomUrl`, dan penutup `/?tersedia=1&dari=bagikan` tanpa nomor WA | Selaras dengan permintaan pemilik repo, bebas hardcode nomor telepon, dan tetap jalan meski `WHATSAPP_NUMBER` kosong. |
+| PR3 | Kamar simulasi diberi `[Simulasi]` + peringatan di `/pengelola/bagikan`, tetapi dikecualikan dari keunggulan `/pengelola/poster` | Menegakkan `CLAUDE.md` bagian 8 agar data simulasi tetap bisa diuji namun tidak pernah dicetak sebagai klaim usaha Kost Umik Susi. |
 | PR4 | Maksimal 6 butir keunggulan faktual di poster berdasarkan `hasAc` dan fasilitas baku kamar asli terverifikasi | Memastikan setiap klaim poster benar-benar diturunkan dari data dan tidak mencantumkan jumlah atau harga. |
-| PR5 | `@page { size: A4 portrait; margin: 12mm }`, QR poster `9cm × 9cm` (`>= 8 cm`), label 2 kolom A4 dengan `break-inside-avoid` dan `border-dashed`, `PanelHeader` & kontrol layar `print:hidden` | Memenuhi syarat cetak A4 hitam-putih kontras tinggi yang terbaca saat difotokopi tanpa navigasi panel ikut tercetak. |
+| PR5 | `@page { size: A4 portrait; margin: 12mm }`, QR poster `9cm × 9cm` (`>= 8 cm`), `PanelHeader` & kontrol layar `print:hidden` | Memenuhi syarat cetak A4 hitam-putih kontras tinggi yang terbaca saat difotokopi tanpa navigasi panel ikut tercetak. |
 | PR6 | Helper `qrCodeDataUri` di `web/lib/server/qr-code.ts` | Memakai ulang `qrcode-generator` yang sudah ada, nol paket baru, nol JS QR di bundle browser. |
 | PR7 | Tombol `"Bagikan"` (Web Share API) hanya tampil sesudah deteksi `navigator.share` via `useSyncExternalStore` (nilai SSR `false`); `AbortError` diabaikan | Menghindari ketidakcocokan SSR/hydration, menghindari `setState` sinkron di `useEffect`, dan mencegah error palsu ketika pengelola membatalkan menu bagikan. |
 | PR8 | Nol token warna dan nol pasangan warna baru di `docs/tampilan.md` / `globals.css`; hanya dua ikon SVG garis (`PrinterIcon`, `ShareIcon`) | Menjaga `web/tests/design-tokens.test.ts` dan `web/tests/no-emoji.test.ts` lulus tanpa kompromi. |
@@ -118,16 +114,17 @@ Tidak ada perubahan skema Firestore maupun `PublicRoom`. Semua fungsi promosi me
 ## Error Handling
 
 - **Sesi tidak sah / non-admin**: `proxy.ts` mengalihkan GET tanpa cookie (`307`), dan `AdminGate` mengalihkan cookie palsu atau akun non-admin ke `/pengelola/masuk` di server sebelum membaca Firestore.
+- **Rute dicabut (`/pengelola/poster/label`)**: tanpa sesi dialihkan `307` oleh `proxy.ts`; dengan sesi pengelola mengembalikan `404`.
 - **Auth mati**: `AdminGate` merender `Sesi belum bisa diperiksa` (`role="alert"`, `no-store`, `noindex`) tanpa data kamar.
 - **Firestore mati (`SERVICE_UNAVAILABLE`)**: setiap halaman menangkap `AppError("SERVICE_UNAVAILABLE")` dan merender `<LoadFailed>` dengan tautan `"Muat ulang"` ke path halaman itu sendiri.
-- **Pembuat QR gagal**: `qrCodeDataUri` mengembalikan `null`; poster dan label tetap merender URL tertulis dan catatan singkat tanpa crash.
+- **Pembuat QR gagal**: `qrCodeDataUri` mengembalikan `null`; poster tetap merender URL tertulis dan catatan singkat tanpa crash.
 - **Clipboard / Web Share gagal**: `ShareAvailableRooms` memilih teks di `<textarea>` dan memberi pesan salin manual.
 
 ## Testing Strategy
 
 1. **Unit (`web/tests/room-promotion.test.ts`)**: penyaringan status `available`, format harga/tanggal WIB/AC/Non-AC/kamar mandi dalam/simulasi, tautan dari `PUBLIC_BASE_URL` dan encoding kode kamar, kasus kosong `null`, `derivePosterHighlights` (termasuk pengecualian simulasi dan larangan jumlah/harga), serta `qrCodeDataUri`.
-2. **Render statis & penjaga (`web/tests/room-promotion-view.test.ts`, `web/tests/dashboard-view.test.ts`, `web/tests/panel-pages-guard.test.ts`)**: `AdminGate` + `Suspense` pada ketiga halaman, tanpa cache dan tanpa `kost-ml`, `ShareAvailableRooms` (kosong, berisi, SSR tanpa `"Bagikan"`), `PosterView` (`print:h-[9cm] print:w-[9cm]`, tanpa `Rp`/jumlah), `RoomQrLabels` (`border-dashed`, kosong).
-3. **E2E Playwright (`web/e2e/room-promotion.spec.ts`, `web/e2e/firebase-bundle.spec.ts`)**: akses tanpa sesi & non-admin ditolak, `no-store`, `AUTH_DOWN` & `FIRESTORE_DOWN`, alur salin teks + Web Share API + kasus kosong, poster & label QR diverifikasi terhadap `qrCodeSvg` pada dua `PUBLIC_BASE_URL`, emulasi `@media print` (navigasi tersembunyi, QR `>= 8 cm`), pemilih kamar di `/pengelola/poster/label`, 360 px & 1280 px, target sentuh `>= 44 px`, nol SDK Firebase browser, dan ketahanan saat `kost-ml` mati.
+2. **Render statis & penjaga (`web/tests/room-promotion-view.test.ts`, `web/tests/dashboard-view.test.ts`, `web/tests/panel-pages-guard.test.ts`)**: `AdminGate` + `Suspense` pada kedua halaman, tanpa cache dan tanpa `kost-ml`, `ShareAvailableRooms` (kosong, berisi, SSR tanpa `"Bagikan"`), `PosterView` (`print:h-[9cm] print:w-[9cm]`, tanpa `Rp`/jumlah, tanpa tautan `/pengelola/poster/label`).
+3. **E2E Playwright (`web/e2e/room-promotion.spec.ts`, `web/e2e/firebase-bundle.spec.ts`)**: akses tanpa sesi & non-admin ditolak, `no-store`, `AUTH_DOWN` & `FIRESTORE_DOWN`, alur salin teks + Web Share API + kasus kosong, poster QR diverifikasi terhadap `qrCodeSvg` pada dua `PUBLIC_BASE_URL`, emulasi `@media print` (navigasi tersembunyi, QR `>= 8 cm`), `/pengelola/poster/label` mengembalikan `307` tanpa sesi dan `404` bersesi pengelola, 360 px & 1280 px, target sentuh `>= 44 px`, nol SDK Firebase browser, dan ketahanan saat `kost-ml` mati.
 
 ## Risks
 

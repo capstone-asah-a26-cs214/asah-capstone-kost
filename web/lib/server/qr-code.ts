@@ -24,8 +24,8 @@ export function qrCodeSvg(url: string): string | null {
   }
 }
 
-// [turunan PR6] Base64 SVG data URI built on the server so poster and label
-// screens never ship qrcode-generator to the browser bundle.
+// [turunan PR6] Base64 SVG data URI built on the server so the poster screen
+// never ships qrcode-generator to the browser bundle.
 export function qrCodeDataUri(url: string): string | null {
   const svg = qrCodeSvg(url);
   if (svg === null) return null;

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { CheckIcon } from "@/components/ui/icons";
 import {
   POSTER_HEADLINE,
@@ -6,15 +5,14 @@ import {
   POSTER_PAGE_TITLE,
   POSTER_QR_CAPTION,
   POSTER_QR_MISSING_NOTE,
-  PROMOTION_ROUTES,
 } from "@/lib/room-promotion";
 import { PrintButton } from "./print-button";
 
 // /pengelola/poster (spec room-promotion R2; PR3 to PR6).
 // High-contrast black-and-white A4 print layout with QR >= 8 cm (9 cm x 9 cm
-// in @media print) pointing to <PUBLIC_BASE_URL>/?tersedia=1, factual
-// highlights from real verified rooms only, kost address from KOST_ADDRESS,
-// and never any room count or price that could go stale.
+// in @media print) pointing to <PUBLIC_BASE_URL>/?tersedia=1&dari=poster,
+// factual highlights from real verified rooms only, kost address from
+// KOST_ADDRESS, and never any room count or price that could go stale.
 
 type Props = {
   kostName: string;
@@ -23,8 +21,6 @@ type Props = {
   qrDataUri: string | null;
   highlights: readonly string[];
 };
-
-export const LABELS_LINK_TEXT = "Label QR per kamar";
 
 export function PosterView({ kostName, address, availableUrl, qrDataUri, highlights }: Props) {
   const trimmedAddress = address.trim();
@@ -44,12 +40,6 @@ export function PosterView({ kostName, address, availableUrl, qrDataUri, highlig
 
         <div className="flex flex-wrap gap-3">
           <PrintButton />
-          <Link
-            href={PROMOTION_ROUTES.labels}
-            className="inline-flex min-h-12 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink"
-          >
-            {LABELS_LINK_TEXT}
-          </Link>
         </div>
 
         {highlights.length === 0 && (

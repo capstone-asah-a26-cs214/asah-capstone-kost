@@ -200,7 +200,7 @@ describe("GET /pengelola/indikator/unduh CSV exports (R3.1, R3.2; BI7)", () => {
     const lines = text.trim().split("\n");
     expect(lines[0]).toBe(CSV_DAILY_HEADER);
     expect(lines).toContain("2026-12-01,poster,1,1,");
-    expect(lines).toContain("2026-12-01,label,0,0,");
+    expect(lines).not.toContain("2026-12-01,label,0,0,");
     expect(lines).toContain("2026-12-01,bagikan,0,0,");
     expect(lines).toContain("2026-12-01,tautan,1,1,");
     expect(lines).toContain("2026-12-01,langsung,0,0,");
