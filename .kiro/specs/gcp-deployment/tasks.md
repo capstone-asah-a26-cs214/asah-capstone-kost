@@ -335,7 +335,7 @@
 > 3. Spec 11 (`model-service-chatbot`) disetujui dan seluruh implementasi + test (dengan Gemini tiruan) lulus;
 > 4. Pemilik repo memberi persetujuan eksplisit untuk memulai eksekusi Tahap B.
 
-- [ ] **Task B1 — Pemeriksaan awal wajib Tahap B, gerbang lokal `ml` & `web`, dan daftar unggahan `ml/`** *(R1.1, R1.2, R4.2)*
+- [x] **Task B1 — Pemeriksaan awal wajib Tahap B, gerbang lokal `ml` & `web`, dan daftar unggahan `ml/`** *(R1.1, R1.2, R4.2)*
   - **Pelaksana:** Asisten dengan persetujuan tertulis per perintah spesifik (atau pemilik repo sendiri).
   - **Titik berhenti:** Berhenti bila gerbang pengunci Tahap B belum lengkap, pemeriksaan awal (R1.1) gagal, `ml/artifacts/` kosong/belum final, `pytest` atau gerbang `web` gagal, atau `gcloud meta list-files-for-upload .` di `ml` memuat `.env`, `.venv`, atau berkas kunci.
   - **Perintah lengkap (PowerShell):**
@@ -359,7 +359,7 @@
   - **Pemeriksaan sesudahnya:** Pemeriksaan awal lulus, `ml/artifacts/` final tercantum pada daftar unggahan, tidak ada `.env`, `.venv`, `requirements-dev.txt`, `tests/`, `*.pem`, atau `*key.json` pada daftar unggahan `ml/`, dan seluruh test lulus.
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Tidak ada perubahan GCP; perbaiki `ml/.gcloudignore`, artefak, atau test lokal sebelum melanjutkan.
 
-- [ ] **Task B2 — Aktifkan Vertex AI API, buat service account `kost-ml`, dan binding peran minimum Vertex AI** *(R1.3, R1.4, R1.5, R4.1, `project-foundation` 20.8)*
+- [x] **Task B2 — Aktifkan Vertex AI API, buat service account `kost-ml`, dan binding peran minimum Vertex AI** *(R1.3, R1.4, R1.5, R4.1, `project-foundation` 20.8)*
   - **Pelaksana:**
     - `gcloud services enable aiplatform.googleapis.com`, `gcloud iam service-accounts create kost-ml`, dan `gcloud iam roles describe roles/aiplatform.user`: asisten dengan persetujuan tertulis per perintah spesifik (atau pemilik repo sendiri).
     - **Binding IAM tingkat proyek (`gcloud projects add-iam-policy-binding`): WAJIB dijalankan pemilik repo sendiri.**
@@ -390,7 +390,7 @@
     Lulus bila: `aiplatform.googleapis.com` aktif, `kost-ml` ada, 0 kunci buatan pengguna, dan peran proyek `kost-ml` hanya `roles/aiplatform.user` (tanpa `roles/datastore.user`, tanpa `roles/storage.*`, tanpa `roles/firebaseauth.*`).
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Bila muncul error izin saat `describe`/`binding`, berhenti dan lapor tanpa menebak peran tambahan dan tanpa menghapus SA.
 
-- [ ] **Task B3 — Aktifkan kebijakan TTL Firestore pada `chatVisitorQuotas.expiresAt`** *(R1.4, R2.6, Jawaban 5)*
+- [x] **Task B3 — Aktifkan kebijakan TTL Firestore pada `chatVisitorQuotas.expiresAt`** *(R1.4, R2.6, Jawaban 5)*
   - **Pelaksana:** **Pemilik repo sendiri** (karena TTL menghapus dokumen kadaluarsa secara otomatis).
   - **Titik berhenti:** Cek sintaks lewat `--help` lebih dulu karena flag CLI bertanda **[belum terverifikasi]**; pastikan nama collection group tepat `chatVisitorQuotas` dan field tepat `expiresAt`.
   - **Perintah lengkap (PowerShell — dijalankan pemilik repo sendiri):**
@@ -411,7 +411,7 @@
     gcloud firestore fields ttls update expiresAt --collection-group=chatVisitorQuotas --disable-ttl --project kost-umik-susi
     ```
 
-- [ ] **Task B4 — Susun berkas env `kost-ml` dan deploy layanan privat `kost-ml` lewat Cloud Build ke Cloud Run** *(R1.3, R4.2, R4.3, `project-foundation` 2.9, 20.1, 20.2, 20.4, 20.5, T7, Jawaban 8, G1)*
+- [x] **Task B4 — Susun berkas env `kost-ml` dan deploy layanan privat `kost-ml` lewat Cloud Build ke Cloud Run** *(R1.3, R4.2, R4.3, `project-foundation` 2.9, 20.1, 20.2, 20.4, 20.5, T7, Jawaban 8, G1)*
   - **Pelaksana:** Asisten menulis `F:\kost-scratch\gcp-deploy\ml-env-stage-b.yaml` (`GOOGLE_CLOUD_PROJECT=kost-umik-susi`, `GOOGLE_CLOUD_LOCATION=<VERTEX_REGION>`, `GEMINI_MODEL=<GEMINI_MODEL>`, `GEMINI_TIMEOUT_SECONDS=10` — nilai region & model sesuai keputusan Andi di spec 11); perintah `gcloud run deploy` dijalankan asisten **hanya setelah persetujuan tertulis pemilik repo** (atau pemilik repo sendiri).
   - **Titik berhenti:**
     1. Tampilkan daftar nama variabel di `ml-env-stage-b.yaml` dan pastikan tidak ada `PORT`, kunci rahasia, atau variabel emulator.
@@ -435,7 +435,7 @@
     gcloud run services update-traffic kost-ml --region asia-southeast2 --to-revisions "<revisi-ml-sebelumnya>=100" --project kost-umik-susi
     ```
 
-- [ ] **Task B5 — Beri `roles/run.invoker` pada `kost-ml` khusus untuk SA `kost-web` dan uji penolakan tanpa ID token** *(R1.4, R4.3, `project-foundation` 4.7, 19.8)*
+- [x] **Task B5 — Beri `roles/run.invoker` pada `kost-ml` khusus untuk SA `kost-web` dan uji penolakan tanpa ID token** *(R1.4, R4.3, `project-foundation` 4.7, 19.8)*
   - **Pelaksana:** **Binding IAM layanan wajib dijalankan pemilik repo sendiri**; pemeriksaan `get-iam-policy` dan uji `curl` tanpa token dijalankan asisten dengan persetujuan tertulis per perintah spesifik (atau pemilik repo sendiri).
   - **Titik berhenti:** Berhenti dan laporkan segera bila ada satu pun endpoint `kost-ml` yang menjawab 200 tanpa header `Authorization` (atau bila `allUsers` muncul di `get-iam-policy`).
   - **Perintah lengkap (PowerShell):**
@@ -455,7 +455,7 @@
   - **Pemeriksaan sesudahnya:** `get-iam-policy` hanya memuat `serviceAccount:kost-web@kost-umik-susi.iam.gserviceaccount.com` pada `roles/run.invoker` (tanpa `allUsers`); keempat permintaan `curl` tanpa token ditolak Cloud Run IAM dengan status `401` atau `403` (catat kode status aktualnya).
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Bila `allUsers` ternyata terpasang atau endpoint terbuka, jangan pasang `ML_BASE_URL` di `kost-web` dan segera laporkan ke pemilik repo untuk koreksi kebijakan IAM.
 
-- [ ] **Task B6 — Buktikan `uvicorn` berjalan sebagai PID 1 dan berhenti rapi saat menerima `SIGTERM`** *(R4.4, `project-foundation/design.md` Risks, G5)*
+- [x] **Task B6 — Buktikan `uvicorn` berjalan sebagai PID 1 dan berhenti rapi saat menerima `SIGTERM`** *(R4.4, `project-foundation/design.md` Risks, G5; catatan 1 Desember 2026: PID 1 terbukti dari `Started server process [1]`, sedangkan `SIGTERM` scale-to-zero belum muncul karena uji HP baru berakhir ~6 menit sebelumnya dan dicatat `lulus sebagian`)*
   - **Pelaksana:** Asisten dengan persetujuan tertulis per perintah spesifik (atau pemilik repo sendiri).
   - **Titik berhenti:** Amati log setelah satu instans `kost-ml` skala turun ke 0 (sesudah masa diam) atau sesudah pergantian revisi `kost-ml`.
   - **Perintah lengkap (PowerShell):**
@@ -465,7 +465,7 @@
   - **Pemeriksaan sesudahnya:** Log menampilkan pesan penghentian rapi uvicorn (`Shutting down` / `Waiting for application shutdown` / `Application shutdown complete` / `Finished server process`) setelah sinyal `SIGTERM` dari Cloud Run tanpa timeout paksa (`SIGKILL`).
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Perintah baca-saja. Bila `uvicorn` dihentikan paksa, catat sebagai temuan pada `ml/Dockerfile` `CMD` dan laporkan sebelum lanjut.
 
-- [ ] **Task B7 — Pasang `ML_BASE_URL` & `ML_TIMEOUT_SECONDS` dan deploy `kost-web` Tahap B (dengan widget chat spec 11)** *(R1.3, R3.2, R3.3, R3.5, R4.5, G1)*
+- [x] **Task B7 — Pasang `ML_BASE_URL` & `ML_TIMEOUT_SECONDS` dan deploy `kost-web` Tahap B (dengan widget chat spec 11)** *(R1.3, R3.2, R3.3, R3.5, R4.5, G1)*
   - **Pelaksana:** Asisten menyusun `F:\kost-scratch\gcp-deploy\web-env-stage-b.yaml` (sama dengan Tahap A ditambah `ML_BASE_URL=https://kost-ml-<nomor proyek>.asia-southeast2.run.app` dan `ML_TIMEOUT_SECONDS=15`); `gcloud run deploy` dijalankan asisten **hanya setelah persetujuan tertulis pemilik repo** (atau pemilik repo sendiri).
   - **Titik berhenti:** Catat nama revisi Tahap A yang sedang melayani 100% trafik sebagai target rollback; tampilkan daftar nama variabel `web-env-stage-b.yaml`; tunggu persetujuan tertulis sebelum deploy.
   - **Perintah lengkap (PowerShell):**
@@ -480,7 +480,7 @@
     gcloud run services update-traffic kost-web --region asia-southeast2 --to-revisions "<revisi-tahap-a>=100" --project kost-umik-susi
     ```
 
-- [ ] **Task B8 — Uji nyata ID token (`14.13`), pemanasan dingin `POST /api/chat/warmup` (`14.14`, T52), panggilan Gemini sungguhan di Vertex AI, pengukuran T14 (`14.17`), dan fallback timeout (`14.15`)** *(R4.5, R4.6, `project-foundation` 14.13–14.15, 14.17, T14, T52, T63, `model-service-chatbot` R3.7)*
+- [x] **Task B8 — Uji nyata ID token (`14.13`), pemanasan dingin `POST /api/chat/warmup` (`14.14`, T52), panggilan Gemini sungguhan di Vertex AI, pengukuran T14 (`14.17`), dan fallback timeout (`14.15`)** *(R4.5, R4.6, `project-foundation` 14.13–14.15, 14.17, T14, T52, T63, `model-service-chatbot` R3.7; catatan 1 Desember 2026: `14.13`, `14.17`, dan `T63` lulus nyata, `14.14` lulus sebagian pada instans hangat, `14.15` timeout paksa Vertex AI tetap `belum diuji`)*
   - **Pelaksana:** **Persetujuan tertulis eksplisit pemilik repo wajib sebelum panggilan Gemini sungguhan (berbiaya Vertex AI)**; perintah `curl` dan `gcloud logging read` dijalankan asisten dengan persetujuan per perintah (atau pemilik repo sendiri).
   - **Titik berhenti:**
     1. Berhenti sebelum memicu panggilan Gemini sungguhan pertama dan minta persetujuan eksplisit pemilik repo.
@@ -508,7 +508,7 @@
     - Fallback `14.15` terverifikasi dan log `kost-web` maupun `kost-ml` bebas isi pesan pengguna, cookie, token, atau kredensial.
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Bila integrasi gagal atau biaya/error Vertex AI tak terduga, alihkan trafik `kost-web` kembali ke revisi Tahap A (`gcloud run services update-traffic kost-web --region asia-southeast2 --to-revisions "<revisi-tahap-a>=100" --project kost-umik-susi`, dengan persetujuan pemilik repo) sehingga katalog publik kembali beroperasi penuh tanpa chatbot.
 
-- [ ] **Task B9 — Uji widget chat di HP 360 px dan ketahanan katalog** *(R4.6, R5.5, `CLAUDE.md` bagian 7)*
+- [x] **Task B9 — Uji widget chat di HP 360 px dan ketahanan katalog** *(R4.6, R5.5, `CLAUDE.md` bagian 7)*
   - **Pelaksana:** **Pemilik repo sendiri** di HP 360 px; asisten (dengan persetujuan per perintah) untuk memeriksa kebersihan log Cloud Run sesudahnya.
   - **Titik berhenti:** Berhenti dan laporkan bila chatbot mengarang harga/fasilitas/status/booking, membuka data pengelola, gagal menjaga tampilan 360 px tanpa gulir mendatar, atau menulis isi pesan pengguna ke log.
   - **Langkah dan perintah lengkap:**
@@ -521,7 +521,7 @@
   - **Pemeriksaan sesudahnya:** Semua alur widget chat berjalan benar di 360 px; log bersih dari isi pesan pengguna, cookie, token, email, dan secret.
   - **Cara kembali bila gagal (tanpa menghapus apa pun):** Bila ditemukan jawaban melenceng atau kebocoran log, rollback trafik `kost-web` ke revisi Tahap A (dengan persetujuan pemilik repo) tanpa menghapus revisi mana pun.
 
-- [ ] **Task B10 — Lengkapi laporan bukti Tahap B, perbarui berkas bukti, jalankan penjaga repo, dan perbarui `docs/STATUS.md`** *(R6.1, R6.3, R6.4, G7)*
+- [x] **Task B10 — Lengkapi laporan bukti Tahap B, perbarui berkas bukti, jalankan penjaga repo, dan perbarui `docs/STATUS.md`** *(R6.1, R6.3, R6.4, G7)*
   - **Pelaksana:** Asisten (penulisan dokumen hanya dari bukti aktual + gerbang uji lokal).
   - **Titik berhenti:** Pastikan setiap angka pengukuran (T14, T52) dan status kriteria di `docs/testing/project-foundation-bukti.md` sesuai 100% dengan bukti nyata, tanpa angka perkiraan.
   - **Perintah lengkap (lokal saja):**

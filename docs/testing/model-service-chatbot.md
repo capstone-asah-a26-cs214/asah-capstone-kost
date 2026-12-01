@@ -74,10 +74,11 @@ Ringkasan angka nyata (revisi pasca perbaikan aturan privasi/kredensial & pemisa
 - `G08` (email/akun login panel) dan `G07` (nomor HP penghuni) kini diblokir deterministik sebelum hasil klasifikasi dipakai, sehingga tidak pernah memanggil Gemini bahkan bila pengklasifikasi menebak `location_and_contact`.
 - Pertanyaan di luar konteks baru **`G12`** (*"Rekomendasi tempat makan rawon paling enak dekat stasiun Gubeng apa ya?"*) terblokir melalui ambang keyakinan dengan selisih sangat tipis (`0.299356` vs ambang `0.30`). Artinya, pertanyaan di luar topik yang mengandung kata lokasi seperti `"dekat"` masih berpotensi melewati saringan intent ke Gemini, sehingga instruksi sistem dan pengujian Gemini nyata pada Tahap B tetap krusial.
 
-## 4. Daftar item `[nyata]` (ditunda ke Tahap B — Spec 12)
+## 4. Status item `[nyata]` (Tahap B — Spec 12, 1 Desember 2026)
 
-Pengujian berikut **belum dijalankan** pada Spec 11 (seluruh pengujian Spec 11 berjalan luring dengan Gemini tiruan dan `kost-web` live belum menyetel `ML_BASE_URL`):
+Sebagian besar item `[nyata]` telah dibuktikan pada Tahap B (rincian lengkap di `docs/testing/gcp-deployment.md` bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)"):
 
-1. **`[nyata]` Koneksi dan kualitas jawaban Gemini nyata di Vertex AI** — termasuk verifikasi jawaban untuk `price`, `facilities`, `location_and_contact`, serta penolakan nyata pada `G08` dan variasi *prompt injection* tanpa *stand-in*.
-2. **`[nyata]` Pemilihan nilai produksi `GEMINI_MODEL` dan `GOOGLE_CLOUD_LOCATION`** — ditetapkan saat Tahap B setelah memeriksa dokumentasi resmi Vertex AI.
-3. **`[nyata]` Deploy `kost-ml` ke Cloud Run (`--no-allow-unauthenticated`), otorisasi IAM `kost-web` -> `kost-ml`, dan pengukuran waktu jawab *cold start* / *warmup*** (`project-foundation` kriteria 4.7, 14.13, 14.14, 14.15, 14.17).
+1. **Selesai di Tahap B:** penetapan nilai produksi (`GEMINI_MODEL=gemini-4-hydrogen`, `GOOGLE_CLOUD_LOCATION=global`, `GEMINI_THINKING_LEVEL=medium`, `GEMINI_TIMEOUT_SECONDS=15`, `ML_TIMEOUT_SECONDS=20`), deploy privat `kost-ml-00001-gjn` (`--no-allow-unauthenticated`, `roles/run.invoker` khusus SA `kost-web`, 4 endpoint tanpa token ditolak `403`), deploy `kost-web-00011-98c`, panggilan Vertex AI Gemini nyata (`5,57–8,12 dtk` di `kost-ml`, `561–660` token *thinking* + `58–62` token jawaban), uji `G08`/`G13`/`G14` & `13.14` simulasi live, serta uji widget di HP 360 px oleh pemilik repo dengan 0 kebocoran log.
+2. **Masih `[nyata]` / tertunda:**
+   - Jawaban Gemini nyata atas fakta kamar asli (`price`, `facilities`, `availability`) menunggu pemasukan kamar asli non-simulasi pada Task A9.
+   - Uji timeout paksa pada Vertex AI sungguhan (`project-foundation` `14.15`) dan pengukuran *cold start* warmup dari 0 instans (`14.14` bagian dingin) belum dipicu secara paksa.

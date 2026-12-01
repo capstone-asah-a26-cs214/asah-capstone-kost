@@ -69,7 +69,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 4.4 | lulus | `ml/tests/test_health.py` › `test_answers_200_with_a_flat_body`; `ml/tests/test_health.py` › `test_does_not_call_gemini` |
 | 4.5 | lulus | `ml/tests/test_health.py` › `test_answers_while_gemini_fails` |
 | 4.6 | lulus | `web/tests/health.test.ts` › "has no healthz route folder"; `ml/tests/test_health.py` › `test_healthz_is_an_unknown_path` |
-| 4.7 | belum diuji | Spec 12: emulator tidak meniru IAM |
+| 4.7 | lulus | `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)" (`kost-ml` hanya memberi `roles/run.invoker` ke SA `kost-web`, `GET /health` tanpa ID token ditolak `403`, dan lewat ID token `kost-web` menjawab `200`) |
 
 ## Requirement 5 — Koleksi Firestore dan security rules
 
@@ -274,11 +274,11 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 14.10 | lulus | `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it" (sejak `room-dashboard` task 6 termasuk angka dashboard `/pengelola`); `web/e2e/ml-down.spec.ts` › "the catalogue and the room page with its WhatsApp button keep working with kost-ml down (R7.5)" |
 | 14.11 | lulus | `ml/tests/test_boundaries.py` › `test_ml_reads_no_header_and_names_no_token`; `ml/tests/test_boundaries.py` › `test_recognises_token_checks` |
 | 14.12 | dikerjakan spec lain (`model-service-chatbot`) | Widget chat, selesai di `model-service-chatbot` task 5: `web/e2e/chatbot-widget.spec.ts` › "inline collapsible widget warms up once, validates Unicode T48, answers with room link, records chatEvents without text, and shows in indikator (R4, R5, R7)" |
-| 14.13 | belum diuji | Spec 12: emulator tidak meniru IAM |
-| 14.14 | belum diuji | Spec 12: cold start hanya di Cloud Run |
-| 14.15 | belum diuji | Spec 11 dan 12: Vertex AI tidak punya emulator |
+| 14.13 | lulus | `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)" (`kost-web` memanggil `GET /health` dan `POST /chat` pada `kost-ml` privat lewat ID token metadata server, sementara permintaan tanpa token ditolak `403`) |
+| 14.14 | lulus sebagian (warmup `204 no-store` dan `GET /health` ber-ID-token terverifikasi di Cloud Run saat instans `kost-ml` hangat; skenario cold start 0 instans belum terukur) | `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)" |
+| 14.15 | belum diuji | Spec 11 dan 12: panggilan Gemini nyata normal terbukti di Tahap B, tetapi timeout paksa Vertex AI sungguhan belum dipicu |
 | 14.16 | lulus | `web/tests/config.test.ts` › "accepts all required variables with every optional one empty (2.4)"; `ml/tests/test_config.py` › `test_default_gemini_timeout_is_10_seconds` |
-| 14.17 | belum diuji | Spec 11 dan 12: waktu jawab sungguhan baru ada setelah deploy |
+| 14.17 | lulus | `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)" (waktu jawab Gemini nyata `gemini-4-hydrogen` `MEDIUM` terukur `5,57–8,12 dtk` di `kost-ml`, `7,54–8,40 dtk` di klien; `GEMINI_TIMEOUT_SECONDS=15` dan `ML_TIMEOUT_SECONDS=20` disetujui pemilik repo) |
 
 ## Requirement 15 — Pencatatan klik WhatsApp
 
@@ -357,7 +357,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 19.5 | lulus | `ml/tests/test_openapi.py` › `test_command_runs_without_gemini_model_or_credentials_and_is_repeatable`; `ml/tests/test_openapi.py` › `test_default_output_is_docs_openapi_json` |
 | 19.6 | lulus | `ml/tests/test_openapi.py` › `test_file_matches_the_export_of_the_app_schema` |
 | 19.7 | lulus | `ml/tests/test_openapi.py` › `test_no_price_prediction_endpoint_is_registered`; `ml/tests/test_boundaries.py` › `test_data_and_ml_hold_nothing_from_the_excluded_source` |
-| 19.8 | belum diuji | Spec 12: emulator tidak meniru IAM |
+| 19.8 | lulus | `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)" (`GET /health`, `GET /docs`, `POST /classify`, dan `POST /chat` tanpa ID token semuanya ditolak Cloud Run IAM dengan `403`, tanpa `allUsers`) |
 
 ## Requirement 20 — Container dan dasar deploy
 
@@ -365,14 +365,14 @@ Nomor baris di tabel task 23 langkah d2 memakai urutan lama: baris "20.2" di san
 
 | Kriteria | Status | Bukti |
 | --- | --- | --- |
-| 20.1 | lulus sebagian (image `kost-ml` dibangun Cloud Build saat deploy di spec 12) | `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build"; `web/tests/dockerfile.test.ts` › "builds in the builder stage and runs the standalone server in the last stage (20.1)"; `ml/tests/test_dockerfile.py` › `test_base_image_is_python_3_12_with_an_exact_patch_tag` |
-| 20.2 | lulus sebagian (container `kost-ml` diuji lewat Cloud Build saat deploy di spec 12) | `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build"; `ml/tests/test_image_command.py` › `test_image_command_listens_on_port_and_logs_to_stdout_without_client_addresses`; `ml/tests/test_dockerfile.py` › `test_cmd_reads_port_and_listens_on_all_interfaces_without_reload` |
+| 20.1 | lulus | `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build"; `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)"; `web/tests/dockerfile.test.ts` › "builds in the builder stage and runs the standalone server in the last stage (20.1)"; `ml/tests/test_dockerfile.py` › `test_base_image_is_python_3_12_with_an_exact_patch_tag` |
+| 20.2 | lulus | `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build"; `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)"; `ml/tests/test_image_command.py` › `test_image_command_listens_on_port_and_logs_to_stdout_without_client_addresses`; `ml/tests/test_dockerfile.py` › `test_cmd_reads_port_and_listens_on_all_interfaces_without_reload` |
 | 20.3 | lulus sebagian (folder `public` belum ada; Dockerfile menyalinnya begitu folder itu dibuat) | `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build"; `web/tests/dockerfile.test.ts` › "copies public once the folder exists [turunan]" |
-| 20.4 | lulus sebagian (image `kost-ml` diuji lewat Cloud Build saat deploy di spec 12) | `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build"; `web/tests/dockerfile.test.ts` › "sets no emulator variable, key, or credential (20.4)"; `ml/tests/test_dockerfile.py` › `test_dockerignore_leaves_out_local_and_secret_files` |
-| 20.5 | lulus sebagian (image `kost-ml` dibangun dan dijalankan di spec 12) | `ml/tests/test_dockerfile.py` › `test_copies_only_app_artifacts_and_requirements`; `ml/tests/test_dockerfile.py` › `test_app_downloads_nothing_at_start` |
+| 20.4 | lulus | `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build"; `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)"; `web/tests/dockerfile.test.ts` › "sets no emulator variable, key, or credential (20.4)"; `ml/tests/test_dockerfile.py` › `test_dockerignore_leaves_out_local_and_secret_files` |
+| 20.5 | lulus | `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)"; `ml/tests/test_dockerfile.py` › `test_copies_only_app_artifacts_and_requirements`; `ml/tests/test_dockerfile.py` › `test_app_downloads_nothing_at_start` |
 | 20.6 | lulus sebagian (bagian container diuji lewat Cloud Build saat deploy di spec 12) | `web/e2e/standalone-restart.spec.ts` › "the standalone build keeps sessions and data across a real restart (20.6, 20.7)" |
 | 20.7 | lulus | `web/e2e/standalone-restart.spec.ts` › "the standalone build keeps sessions and data across a real restart (20.6, 20.7)"; `docs/testing/project-foundation.md` › bagian "Langkah d2: bukti 20.1 sampai 20.4 dari Cloud Build"; `docs/testing/gcp-deployment.md` › bagian "Task A7 — Uji HP `UJI-01` (draf), unggah foto, pembuangan GPS buatan, multipart Node `24.16.0`, dan batas 5 MB / 1 GiB (30 November 2026)" |
-| 20.8 | belum diuji | Spec 12. Sebagian teramati di task 23: `kost-web` membaca Firestore dan bucket privat dengan service account-nya, tanpa berkas kunci (`docs/testing/project-foundation.md` › bagian "Langkah d3: pengisian kamar contoh") |
+| 20.8 | lulus | `docs/testing/project-foundation.md` › bagian "Langkah d3: pengisian kamar contoh"; `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)" (kedua layanan memakai SA masing-masing dengan peran minimum dan 0 berkas kunci) |
 
 ## Requirement 21 — Lingkungan lokal dan perintah uji
 
@@ -410,9 +410,9 @@ Semua dibuktikan task 23 pada 19 November 2026, di proyek sungguhan dengan perse
 
 | Status | Jumlah kriteria |
 | --- | --- |
-| lulus | 241 |
-| lulus sebagian | 11 |
-| belum diuji | 8 |
+| lulus | 250 |
+| lulus sebagian | 8 |
+| belum diuji | 2 |
 | dikerjakan spec lain | 19 |
 | Jumlah | 279 |
 

@@ -917,13 +917,14 @@ Kriteria **[nyata]** yang tidak dibuktikan task 23. Dicatat "belum diuji" di tas
 
 | Kriteria | Dibuktikan di |
 | --- | --- |
-| 4.7, 8.15, 14.13, 14.14, 19.8, 20.8 | Spec 12 |
-| 14.15, 14.17 | Spec 11 dan 12 |
+| 8.15 | Spec 12 |
+| 14.15 | Spec 11 dan 12 |
 
 10.9 dibuktikan di deploy pratinjau, 23 November 2026 (`docs/testing/deploy-pratinjau.md`).
 5.8 dan 8.14 dibuktikan di Task A6 spec 12, 30 November 2026 (`docs/testing/gcp-deployment.md`).
 11.21 dibuktikan di Task A7 spec 12, 30 November 2026 (`docs/testing/gcp-deployment.md`).
 17.6 diuji di Task A8 spec 12, 30 November 2026 (`docs/testing/gcp-deployment.md`): kesegaran data langsung terbukti tanpa build ulang, tetapi Cloud Run hanya menyalakan 1 instans pada 30 permintaan serentak (`lulus sebagian`).
+4.7, 14.13, 14.17, 19.8, dan 20.8 dibuktikan di Tahap B spec 12 (Task B2–B9), 1 Desember 2026 (`docs/testing/gcp-deployment.md`); 14.14 diuji di Task B8 dengan `204 no-store` dan `GET /health` ber-ID-token saat instans `kost-ml` hangat (`lulus sebagian`, skenario cold start 0 instans belum terukur).
 
 ## Yang saya putuskan saat menyusun task
 
