@@ -105,7 +105,7 @@ def test_a_body_that_is_not_json_gives_400(client: TestClient, content: bytes, h
     assert MARKER not in response.text
 
 
-@pytest.mark.parametrize("method, path", [("GET", "/belum-ada"), ("GET", "/classify"), ("POST", "/chat"), ("GET", "/healthz"), ("POST", "/health"), ("GET", "/test/echo")])
+@pytest.mark.parametrize("method, path", [("GET", "/belum-ada"), ("GET", "/classify"), ("GET", "/chat"), ("GET", "/healthz"), ("POST", "/health"), ("GET", "/test/echo")])
 def test_unknown_paths_and_methods_give_404(client: TestClient, method: str, path: str) -> None:
     response = client.request(method, path)
     assert response.status_code == 404

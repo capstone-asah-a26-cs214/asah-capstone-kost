@@ -79,13 +79,14 @@ async function RoomDetail({ params }: Props) {
   // R4.1, R4.6; 18.8; C24). [turunan BI9] The visitor share link and QR Code
   // carry ?dari=tautan (never forwarding any incoming ?dari=), while canonical
   // metadata (og:url) and the WhatsApp message stay clean without ?dari=.
-  const { publicBaseUrl } = getConfig();
+  const { publicBaseUrl, mlBaseUrl } = getConfig();
   return (
     <RoomDetailPage
       room={room}
       site={getSiteInfo()}
       shareUrl={appendTrafficSource(roomPageUrl(publicBaseUrl, room.code), "tautan")}
       publicBaseUrl={publicBaseUrl}
+      chatbotEnabled={mlBaseUrl !== null}
     />
   );
 }

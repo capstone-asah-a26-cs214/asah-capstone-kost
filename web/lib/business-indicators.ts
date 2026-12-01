@@ -30,6 +30,7 @@ export const INDICATOR_ROUTES = {
 export const INDICATOR_PAGE_TITLE = "Indikator usaha";
 export const INDICATOR_OCCUPANCY_TITLE = "Keterisian & kamar kosong";
 export const INDICATOR_TRAFFIC_TITLE = "Sumber promosi & minat saringan (30 hari terakhir)";
+export const INDICATOR_CHATBOT_TITLE = "Aktivitas chatbot (30 hari terakhir)";
 export const INDICATOR_DOWNLOAD_TITLE = "Unduh data untuk analisis (CSV)";
 
 export const INDICATOR_NO_REAL_ROOMS_MESSAGE =
@@ -40,6 +41,10 @@ export const INDICATOR_RECORDED_DISCLAIMER =
   "Angka hanya dihitung sejak tanggal catatan pertama tiap kamar dan tidak mencerminkan masa sebelum pencatatan.";
 export const INDICATOR_TRAFFIC_DISCLAIMER =
   "Angka kunjungan dan klik WhatsApp bukan jumlah penyewa atau pemesanan. Pencatatan hanya berjalan saat JavaScript aktif di browser dan bisa tidak lengkap.";
+export const INDICATOR_CHATBOT_EMPTY_MESSAGE =
+  "Belum ada pertanyaan chatbot pada periode ini.";
+export const INDICATOR_CHATBOT_PRIVACY_NOTE =
+  "Hanya mencatat metadata jawaban chatbot tanpa teks pertanyaan, isi jawaban, atau identitas pengunjung.";
 export const INDICATOR_CSV_PRIVACY_NOTE =
   "Berkas CSV berformat UTF-8 dan tidak memuat data pribadi penghuni maupun pengelola.";
 export const INDICATOR_DOWNLOAD_STATUS_LABEL = "Unduh riwayat status (CSV)";
@@ -629,5 +634,116 @@ export function summarizeTrafficWindow(
     catalogVisits,
     roomVisits,
     filterUsage,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 30-day chatbot metadata summary (spec 11 R7.5)
+
+export type ChatEventGeneratedBy = "generative" | "static_faq" | "web_fallback";
+
+export type ChatEventRecord = {
+  day: string;
+  intent: string | null;
+  isConfident: boolean | null;
+  generatedBy: ChatEventGeneratedBy;
+  fallbackReason: string | null;
+  roomCodesCount: number;
+};
+
+export const CHAT_INTENT_KEYS = [
+  "price",
+  "facilities",
+  "availability",
+  "location_and_contact",
+  "ambiguous_or_general",
+  "house_rules",
+  "out_of_scope",
+  "unknown",
+  "unavailable",
+] as const;
+
+export type ChatIntentRowKey = (typeof CHAT_INTENT_KEYS)[number];
+
+export const CHAT_INTENT_LABELS: Readonly<Record<ChatIntentRowKey, string>> = {
+  price: "Harga sewa (price)",
+  facilities: "Fasilitas kamar (facilities)",
+  availability: "Ketersediaan kamar (availability)",
+  location_and_contact: "Lokasi & kontak (location_and_contact)",
+  ambiguous_or_general: "Perlu klarifikasi (ambiguous_or_general)",
+  house_rules: "Aturan kost (house_rules)",
+  out_of_scope: "Di luar cakupan (out_of_scope)",
+  unknown: "Keyakinan rendah (unknown)",
+  unavailable: "Layanan tidak tersedia",
+};
+
+export type ChatIntentRow = {
+  intent: ChatIntentRowKey;
+  label: string;
+  count: number;
+};
+
+export type ChatActivitySummary = {
+  period: { start: string; end: string; days: number };
+  totalQuestions: number;
+  generativeCount: number;
+  fallbackOrFaqCount: number;
+  generativeRate: number | null;
+  fallbackOrFaqRate: number | null;
+  byIntent: ChatIntentRow[];
+};
+
+const KNOWN_INTENT_SET: ReadonlySet<string> = new Set(CHAT_INTENT_KEYS);
+
+export function summarizeChatEventsWindow(
+  events: readonly ChatEventRecord[],
+  period: { start: string; end: string; days: number },
+): ChatActivitySummary {
+  const counts: Record<ChatIntentRowKey, number> = {
+    price: 0,
+    facilities: 0,
+    availability: 0,
+    location_and_contact: 0,
+    ambiguous_or_general: 0,
+    house_rules: 0,
+    out_of_scope: 0,
+    unknown: 0,
+    unavailable: 0,
+  };
+
+  let generativeCount = 0;
+  let fallbackOrFaqCount = 0;
+
+  for (const event of events) {
+    if (event.generatedBy === "generative") {
+      generativeCount += 1;
+    } else {
+      fallbackOrFaqCount += 1;
+    }
+
+    if (event.intent === null || event.intent === "") {
+      counts.unavailable += 1;
+    } else if (KNOWN_INTENT_SET.has(event.intent)) {
+      counts[event.intent as ChatIntentRowKey] += 1;
+    } else {
+      counts.unknown += 1;
+    }
+  }
+
+  const totalQuestions = generativeCount + fallbackOrFaqCount;
+  const byIntent: ChatIntentRow[] = CHAT_INTENT_KEYS.map((intent) => ({
+    intent,
+    label: CHAT_INTENT_LABELS[intent],
+    count: counts[intent],
+  }));
+
+  return {
+    period,
+    totalQuestions,
+    generativeCount,
+    fallbackOrFaqCount,
+    generativeRate: totalQuestions > 0 ? generativeCount / totalQuestions : null,
+    fallbackOrFaqRate: totalQuestions > 0 ? fallbackOrFaqCount / totalQuestions : null,
+    byIntent,
   };
 }

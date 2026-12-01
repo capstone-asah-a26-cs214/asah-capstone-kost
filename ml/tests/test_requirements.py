@@ -1,5 +1,6 @@
 """Pinned dependencies of kost-ml (owner's rules of 22 November 2026;
-scikit-learn and its transitive runtime dependencies approved 1 December 2026).
+scikit-learn approved 1 December 2026 for spec 10; google-genai and its
+transitive runtime dependencies approved 1 December 2026 for spec 11).
 """
 
 from __future__ import annotations
@@ -9,10 +10,15 @@ import re
 from tests.support.server import ML_ROOT
 
 PIN = re.compile(r"^(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)==(?P<version>[0-9][0-9A-Za-z.]*)(\s*;\s*(?P<marker>[^#]+?))?\s*(#.*)?$")
-# scikit-learn (and its transitive runtime dependencies) was approved by the
-# repo owner on 1 December 2026 for spec 10 (question-classification).
-# Packages for future specs (Gemini/Vertex AI, pandas, OTel exporters) stay blocked.
-FORBIDDEN = re.compile(r"^(google|vertexai|pandas|opentelemetry-sdk|opentelemetry-exporter)", re.I)
+# Approved Google runtime packages (spec 11, owner approval 1 December 2026):
+# google-genai (Vertex AI mode via ADC) and its transitive dependency google-auth.
+# All other Google Cloud / legacy Gemini / Firestore / Storage / pandas / OTel
+# exporter packages remain blocked.
+ALLOWED_GOOGLE_PACKAGES = {"google-genai", "google-auth"}
+FORBIDDEN = re.compile(
+    r"^(google|vertexai|firebase-admin|pandas|opentelemetry-sdk|opentelemetry-exporter)",
+    re.I,
+)
 
 
 def lines(name: str) -> list[str]:
@@ -45,6 +51,16 @@ def test_runtime_file_pins_every_package() -> None:
         "cloudpickle",
         "narwhals",
         "threadpoolctl",
+        "google-genai",
+        "google-auth",
+        "httpx2",
+        "httpcore2",
+        "requests",
+        "tenacity",
+        "websockets",
+        "distro",
+        "sniffio",
+        "certifi",
     } <= runtime.keys()
     assert not [line for line in lines("requirements.txt") if line.startswith("-")]
 
@@ -73,4 +89,6 @@ def test_colorama_only_on_windows() -> None:
 def test_no_forbidden_packages() -> None:
     for name in ["requirements.txt", "requirements-dev.txt"]:
         for package in packages(name):
+            if package in ALLOWED_GOOGLE_PACKAGES:
+                continue
             assert not FORBIDDEN.match(package), f"{name}: {package} needs the owner's approval"

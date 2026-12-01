@@ -251,8 +251,26 @@ function kindOf(error: unknown, signal: AbortSignal): string {
   return "unreachable";
 }
 
-export async function askKostMl(input: MlChatInput, settings: MlSettings = mlSettings()): Promise<ChatReply> {
-  if (!settings.baseUrl) return fallbackReply("ml_unavailable");
+export type MlChatMeta = {
+  isConfident: boolean | null;
+  generatedBy: "generative" | "static_faq" | "web_fallback";
+};
+
+export type MlChatResult = {
+  reply: ChatReply;
+  meta: MlChatMeta;
+};
+
+export async function askKostMlWithMeta(
+  input: MlChatInput,
+  settings: MlSettings = mlSettings(),
+): Promise<MlChatResult> {
+  if (!settings.baseUrl) {
+    return {
+      reply: fallbackReply("ml_unavailable"),
+      meta: { isConfident: null, generatedBy: "web_fallback" },
+    };
+  }
   const signal = AbortSignal.timeout(effectiveTimeoutMs(settings.timeoutMs));
   const rooms = input.rooms.map(toMlRoom);
   const sentCodes = new Set(rooms.map((room) => room.code));
@@ -293,17 +311,30 @@ export async function askKostMl(input: MlChatInput, settings: MlSettings = mlSet
       throw new MlCallError("shape");
     }
     return {
-      reply: answer.reply,
-      reply_type: answer.reply_type,
-      fallback_reason: answer.fallback_reason,
-      intent: answer.intent,
-      room_codes: answer.room_codes.filter((code) => sentCodes.has(code)),
-      suggest_contact: answer.reply_type === "fallback",
+      reply: {
+        reply: answer.reply,
+        reply_type: answer.reply_type,
+        fallback_reason: answer.fallback_reason,
+        intent: answer.intent,
+        room_codes: answer.room_codes.filter((code) => sentCodes.has(code)),
+        suggest_contact: answer.reply_type === "fallback",
+      },
+      meta: {
+        isConfident: answer.is_confident,
+        generatedBy: answer.generated_by,
+      },
     };
   } catch (error) {
     logFailure(kindOf(error, signal));
-    return fallbackReply("ml_unavailable");
+    return {
+      reply: fallbackReply("ml_unavailable"),
+      meta: { isConfident: null, generatedBy: "web_fallback" },
+    };
   }
+}
+
+export async function askKostMl(input: MlChatInput, settings: MlSettings = mlSettings()): Promise<ChatReply> {
+  return (await askKostMlWithMeta(input, settings)).reply;
 }
 
 // ---------------------------------------------------------------------------

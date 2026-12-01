@@ -184,6 +184,7 @@ Catatan:
 - Gangguan `kost-ml` atau Gemini bukan error HTTP. `kost-web` tetap menjawab 200 dengan `reply_type` bernilai `fallback`. Ini termasuk saat `kost-ml` tidak terjangkau, menolak panggilan, atau melewati batas waktu (`ml_unavailable`).
 - Bila Firestore tidak terjangkau, penghitung dan fakta kamar tidak bisa dibaca. `kost-web` tidak memanggil `kost-ml` dan menjawab 200 dengan `fallback_reason` bernilai `no_data`.
 - `kost-web` yang membaca fakta kamar dari Firestore dan mengirimnya ke `kost-ml` (bagian 4.4).
+- Setelah menghasilkan jawaban 200 (ketika Firestore terjangkau), `kost-web` mencatat metadata jawaban saja ke koleksi `chatEvents` (tanggal WIB, `intent`, `is_confident`, `generated_by`, `fallback_reason`, jumlah `room_codes`, dan waktu server), tanpa teks pesan, isi jawaban, ID pengunjung, atau IP; kegagalan pencatatan tidak mengganggu respons 200 (spec `model-service-chatbot`, 1 Desember 2026).
 
 ### 2.3 `POST /api/chat/warmup`
 
@@ -449,7 +450,7 @@ Request:
 
 `kost-web` yang mengisi `rooms` dan `site`, karena `kost-ml` tidak menyentuh database. Request tidak boleh memuat data pengelola, kamar draf, kamar dengan sumber data simulasi, pengenal pengunjung, atau data pribadi siapa pun.
 
-Kamar dengan `is_status_simulated` bernilai `true` tetap dikirim, tetapi statusnya bukan fakta terverifikasi. Cara chatbot memperlakukannya ditetapkan di spec `model-service-chatbot`.
+Kamar dengan `is_status_simulated` bernilai `true` tetap dikirim, tetapi statusnya bukan fakta terverifikasi: `price`, `facilities`, dan `location_and_contact` boleh dijawab dari fakta terverifikasi kamar tersebut, sedangkan `availability` selalu diperlakukan belum terkonfirmasi dan diarahkan ke pengelola lewat WhatsApp (spec `model-service-chatbot`, 1 Desember 2026).
 
 Response 200:
 
@@ -465,13 +466,19 @@ Response 200:
 | `generated_by` | string | `generative` atau `static_faq`. |
 | `model` | string atau null | Nama model generatif yang dipakai. `null` untuk FAQ statis. |
 
-Error: 422 `VALIDATION_ERROR`.
+Error:
+
+| HTTP | `code` | Kapan |
+| --- | --- | --- |
+| 400 | `BAD_REQUEST` | Body bukan JSON yang sah, kosong, atau bukan `application/json` (sesuai 1.3). |
+| 422 | `VALIDATION_ERROR` | Field wajib hilang, panjang/nilai tidak sah, atau ada field yang tidak dikenal. |
 
 Catatan:
 
 - Timeout, kuota habis, dan error Gemini dijawab 200 dengan `reply_type` bernilai `fallback`, bukan error HTTP.
+- `ambiguous_or_general` (`reply_type: "clarification"`) dan `out_of_scope` (`reply_type: "fallback"`) dijawab teks tetap dari `kost-ml` (`generated_by: "static_faq"`, `model: null`) tanpa memanggil Gemini.
 - `kost-ml` hanya mengirim ke Gemini fakta kamar yang diperlukan untuk pertanyaan itu.
-- `kost-web` meneruskan `reply`, `reply_type`, `fallback_reason`, `intent`, dan `room_codes` ke browser. Field lain hanya untuk pencatatan di sisi server.
+- `kost-web` meneruskan `reply`, `reply_type`, `fallback_reason`, `intent`, dan `room_codes` ke browser. Field lain hanya untuk pencatatan di sisi server (termasuk metadata `chatEvents`).
 
 ### 4.5 Skema OpenAPI
 
@@ -513,3 +520,4 @@ Tetap tidak ada:
 | 0.6 | 1 Desember 2026 | Spec `business-indicators` (keputusan pemilik repo, 1 Desember 2026): menambah field opsional `source` pada `POST /api/whatsapp-clicks` (2.4), menambah route publik `POST /api/visits` (2.6), dan menambah route pengelola `GET /pengelola/indikator/unduh?jenis=status\|harian` (3.2). |
 | 0.6, revisi | 1 Desember 2026 | Revisi spec `business-indicators` (keputusan pemilik repo, 1 Desember 2026): menambah nilai `tautan` ke daftar tertutup `source` pada `POST /api/whatsapp-clicks` (2.4) dan `POST /api/visits` (2.6) untuk saluran mulut ke mulut. Tidak ada endpoint atau kode error baru. |
 | 0.6, catatan | 1 Desember 2026 | Spec `question-classification` (keputusan pemilik repo, 1 Desember 2026): melengkapi baris `400 BAD_REQUEST` pada tabel error `POST /classify` (4.3, konsisten dengan 1.3). Tidak ada endpoint, field, atau kode error baru. |
+| 0.6, catatan | 1 Desember 2026 | Spec `model-service-chatbot` (keputusan pemilik repo, 1 Desember 2026): mencatat pencatatan metadata-only `chatEvents` pada `POST /api/chat` (2.2), melengkapi baris `400 BAD_REQUEST` pada `POST /chat` (4.4), serta menuliskan aturan `is_status_simulated: true` dan `ambiguous_or_general`/`out_of_scope` memakai `static_faq`. Tidak ada endpoint, field, atau kode error baru. |

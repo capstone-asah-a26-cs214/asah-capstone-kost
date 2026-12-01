@@ -7,7 +7,6 @@
 pytest==9.2.0
 httpx==0.28.1  # used by the FastAPI TestClient
 
-certifi==2026.11.20  # httpx, httpcore
 colorama==0.4.6 ; sys_platform == "win32"  # pytest
 httpcore==1.0.9  # httpx
 iniconfig==2.3.1  # pytest

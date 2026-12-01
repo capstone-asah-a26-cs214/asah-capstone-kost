@@ -255,7 +255,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 13.13 | lulus | `web/tests/emulator/chat-route.test.ts` › "answers 200 no_data at the short write deadline when Firestore is out of reach" |
 | 13.14 | lulus | `web/tests/emulator/chat-route.test.ts` › "sends only public rooms whose data is not simulated, and nothing about the visitor" |
 | 13.15 | lulus | `web/tests/emulator/chat-quota.test.ts` › "keeps only count, day, expiresAt, and updatedAt for a visitor, and count and updatedAt for the day"; `web/tests/emulator/chat-quota.test.ts` › "stores no address, user agent, or message text" |
-| 13.16 | dikerjakan spec lain (`model-service-chatbot`) | Widget chat |
+| 13.16 | dikerjakan spec lain (`model-service-chatbot`) | Widget chat, selesai di `model-service-chatbot` task 5: `web/e2e/chatbot-widget.spec.ts` › "room detail widget handles kost-ml down fallback and 429 quota limit without colliding with WhatsApp bar (R4.6, R4.7, R5.4, 13.16)"; `web/tests/chat-widget.test.ts` › "counts trimmed Unicode code points identically to Zod 4.6.7, including single-code-point emoji" |
 | 13.17 | lulus | `web/tests/emulator/chat-quota.test.ts` › "reports the daily limit when both are reached (13.17)" |
 
 ## Requirement 14 — Pemanasan dan klien `kost-ml`
@@ -273,7 +273,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 14.9 | lulus | `web/tests/ml-boundary.test.ts` › "finds the import only in app/api/chat/route.ts and app/api/chat/warmup/route.ts"; `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it" |
 | 14.10 | lulus | `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it" (sejak `room-dashboard` task 6 termasuk angka dashboard `/pengelola`); `web/e2e/ml-down.spec.ts` › "the catalogue and the room page with its WhatsApp button keep working with kost-ml down (R7.5)" |
 | 14.11 | lulus | `ml/tests/test_boundaries.py` › `test_ml_reads_no_header_and_names_no_token`; `ml/tests/test_boundaries.py` › `test_recognises_token_checks` |
-| 14.12 | dikerjakan spec lain (`model-service-chatbot`) | Widget chat |
+| 14.12 | dikerjakan spec lain (`model-service-chatbot`) | Widget chat, selesai di `model-service-chatbot` task 5: `web/e2e/chatbot-widget.spec.ts` › "inline collapsible widget warms up once, validates Unicode T48, answers with room link, records chatEvents without text, and shows in indikator (R4, R5, R7)" |
 | 14.13 | belum diuji | Spec 12: emulator tidak meniru IAM |
 | 14.14 | belum diuji | Spec 12: cold start hanya di Cloud Run |
 | 14.15 | belum diuji | Spec 11 dan 12: Vertex AI tidak punya emulator |

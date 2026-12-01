@@ -5,6 +5,9 @@ import {
   formatPercentId,
   hasNonDefaultIndicatorFilter,
   INDICATOR_APPLY_FILTER_LABEL,
+  INDICATOR_CHATBOT_EMPTY_MESSAGE,
+  INDICATOR_CHATBOT_PRIVACY_NOTE,
+  INDICATOR_CHATBOT_TITLE,
   INDICATOR_CSV_PRIVACY_NOTE,
   INDICATOR_DOWNLOAD_DAILY_LABEL,
   INDICATOR_DOWNLOAD_STATUS_LABEL,
@@ -23,7 +26,9 @@ import {
   INDICATOR_TRAFFIC_TITLE,
   indicatorFilterQuery,
   periodParamValue,
+  summarizeChatEventsWindow,
   vacantDaysText,
+  type ChatActivitySummary,
   type IndicatorFilter,
   type OccupancyIndicators,
   type TrafficSummary,
@@ -44,12 +49,15 @@ type Props = {
   filter: IndicatorFilter;
   occupancy: OccupancyIndicators;
   traffic: TrafficSummary;
+  chat?: ChatActivitySummary;
 };
 
-export function IndicatorsView({ filter, occupancy, traffic }: Props) {
+export function IndicatorsView({ filter, occupancy, traffic, chat }: Props) {
   const filterKey = indicatorFilterQuery(filter);
   const nonDefault = hasNonDefaultIndicatorFilter(filter);
   const periodLabel = formatClickPeriod(traffic.period);
+  const chatSummary = chat ?? summarizeChatEventsWindow([], traffic.period);
+  const chatPeriodLabel = formatClickPeriod(chatSummary.period);
 
   return (
     <div className="space-y-6">
@@ -357,6 +365,88 @@ export function IndicatorsView({ filter, occupancy, traffic }: Props) {
         >
           {INDICATOR_TRAFFIC_DISCLAIMER}
         </p>
+      </section>
+
+      {/* Aktivitas chatbot (30 hari terakhir, spec 11 R7.5) */}
+      <section aria-labelledby="chatbot-indicators-title" className="space-y-4">
+        <div>
+          <h2 id="chatbot-indicators-title" className="text-lg font-extrabold text-ink">
+            {INDICATOR_CHATBOT_TITLE}
+          </h2>
+          <p className="text-[13px] text-ink-3">{chatPeriodLabel}</p>
+        </div>
+
+        {chatSummary.totalQuestions === 0 ? (
+          <div
+            data-testid="chatbot-indicators-empty"
+            className="space-y-2 rounded-2xl border border-card-line bg-surface p-4"
+          >
+            <p className="text-sm font-semibold text-ink">{INDICATOR_CHATBOT_EMPTY_MESSAGE}</p>
+            <p data-testid="chatbot-indicators-note" className="text-[13px] text-ink-2">
+              {INDICATOR_CHATBOT_PRIVACY_NOTE}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div
+                data-testid="chatbot-gemini-share"
+                className="space-y-1 rounded-2xl border border-card-line bg-surface p-4"
+              >
+                <p className="text-xs font-semibold text-ink-3">Dijawab Gemini</p>
+                <p className="text-xl font-extrabold text-accent">
+                  {formatPercentId(chatSummary.generativeRate)}
+                </p>
+                <p className="text-xs text-ink-2">
+                  {chatSummary.generativeCount} dari {chatSummary.totalQuestions} pertanyaan
+                </p>
+              </div>
+              <div
+                data-testid="chatbot-fallback-share"
+                className="space-y-1 rounded-2xl border border-card-line bg-surface p-4"
+              >
+                <p className="text-xs font-semibold text-ink-3">FAQ / fallback</p>
+                <p className="text-xl font-extrabold text-ink">
+                  {formatPercentId(chatSummary.fallbackOrFaqRate)}
+                </p>
+                <p className="text-xs text-ink-2">
+                  {chatSummary.fallbackOrFaqCount} dari {chatSummary.totalQuestions} pertanyaan
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-card-line bg-surface p-4">
+              <div className="overflow-x-auto">
+                <table data-testid="chatbot-intent-table" className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-card-line text-xs text-ink-3">
+                      <th className="py-2 pr-3 font-semibold">Kategori pertanyaan (intent)</th>
+                      <th className="py-2 text-right font-semibold">Jumlah</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {chatSummary.byIntent.map((row) => (
+                      <tr
+                        key={row.intent}
+                        data-testid="chatbot-intent-row"
+                        data-intent={row.intent}
+                        className="border-b border-card-line last:border-b-0"
+                      >
+                        <td className="py-2 pr-3 font-medium text-ink">{row.label}</td>
+                        <td data-testid="chatbot-intent-count" className="py-2 text-right font-bold text-ink">
+                          {row.count}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p data-testid="chatbot-indicators-note" className="mt-3 text-xs text-ink-3">
+                {INDICATOR_CHATBOT_PRIVACY_NOTE}
+              </p>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Fitur 3 — Unduh data CSV */}

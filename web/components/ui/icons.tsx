@@ -17,7 +17,8 @@ export type IconName =
   | "map-pin"
   | "message"
   | "printer"
-  | "share";
+  | "share"
+  | "chevron-down";
 
 type IconProps = { className?: string };
 
@@ -153,6 +154,14 @@ export function ShareIcon(props: IconProps) {
       <circle cx="18" cy="19" r="2.5" />
       <path d="m8.3 10.8 7.4-4.6" />
       <path d="m8.3 13.2 7.4 4.6" />
+    </Icon>
+  );
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <Icon name="chevron-down" {...props}>
+      <path d="m6 9 6 6 6-6" />
     </Icon>
   );
 }

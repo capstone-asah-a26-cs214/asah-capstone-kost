@@ -138,7 +138,7 @@ Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menan
 - SVG garis (stroke) di dalam kode, `aria-hidden="true"`, di satu berkas `web/components/ui/icons.tsx` **[turunan]**.
 - Tanpa emoji dan tanpa logo WhatsApp resmi. Tombol WhatsApp memakai ikon gelembung pesan biasa.
 - Tanda © di atribusi peta ("© kontributor OpenStreetMap") adalah teks, bukan emoji; `web/tests/no-emoji.test.ts` hanya mengecualikan tanda itu tanpa penanda variasi emoji (`public-catalog` task 7) **[turunan]**.
-- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), dan bagikan (`room-promotion` PR8).
+- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), bagikan (`room-promotion` PR8), dan panah lipat `chevron-down` (`model-service-chatbot`).
 
 ## Status
 
@@ -178,6 +178,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 - Kartu Lokasi: alamat teks, kotak peta dengan tombol "Tampilkan peta" dan keterangan sumber, dan tautan "Buka di Google Maps".
 - Kartu "Bagikan katalog": QR Code dengan keterangannya di kiri, kolom tautan dan tombol "Salin tautan" di kanan, tanpa kalimat kedua (`public-catalog` R4.9, C19).
 - Catatan kaki kecil **[turunan C13]** untuk teksnya.
+- Kartu lipat inline **Tanya chatbot** (`model-service-chatbot` R4.1, CB6–CB7), tampil hanya bila `ML_BASE_URL` terisi pada server (tidak dirender sama sekali bila kosong), tertutup secara bawaan, tanpa token/pasangan warna baru.
 
 ### Detail `/kamar/{code}` (`public-catalog`)
 
@@ -188,6 +189,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 - Dua kotak info: Letak dan Pendingin.
 - Kartu fasilitas dua kolom dengan ikon centang. Centang di sini menandai fasilitas yang ada, bukan status.
 - Kartu bagikan dengan QR Code; kartu lokasi.
+- Kartu lipat inline **Tanya chatbot** (hanya bila `ML_BASE_URL` terisi; di antara kartu lokasi dan bilah WhatsApp menempel agar tidak bertabrakan di 360 px, `model-service-chatbot` CB8).
 - Tombol WhatsApp yang menempel di bawah layar (latar putih, garis atas, bayangan tipis), dengan keterangan bahwa pesan bisa diubah sebelum dikirim (`public-catalog` R3.10; **[turunan C12]**).
 
 ### Masuk `/pengelola/masuk` (`admin-auth`)
@@ -261,7 +263,8 @@ Rincian di design `business-indicators` **[turunan BI2, BI3, BI7, BI8]**, diteri
 - Bagian **Keterisian & kamar kosong**:
   - Bila belum ada kamar asli terverifikasi: kartu putih berisi pesan jelas (tanpa angka `0%`) dan tautan "Kelola kamar".
   - Bila ada: keterangan "Data tercatat sejak `<tanggal>`" beserta catatan bahwa angka tidak mencerminkan masa sebelum pencatatan; kartu ringkasan kamar kosong terlama (bila ada kamar tersedia); tabel keterisian bulanan WIB (`Bulan`, `Terisi`, `Tersedia`, `Keterisian`, dan `Belum terkonfirmasi` terpisah; `overflow-x-auto` agar halaman tidak menggulir mendatar di 360 px); daftar tiap kamar tersedia dengan lama "Kosong sejak N hari".
-- Bagian **Sumber promosi & minat saringan (30 hari terakhir)**: periode WIB, tabel 4 sumber (`Poster QR`, `Label QR kamar`, `Teks bagikan`, `Langsung`: kunjungan, klik WhatsApp, klik per kunjungan), daftar pemakaian 4 saringan (`AC / Non-AC`, `Kamar mandi dalam`, `Rumah depan / belakang`, `Hanya tersedia`), dan keterangan di layar bahwa angka bukan jumlah penyewa serta pencatatan hanya berjalan saat JavaScript aktif.
+- Bagian **Sumber promosi & minat saringan (30 hari terakhir)**: periode WIB, tabel 5 sumber (`Poster QR`, `Label QR kamar`, `Teks bagikan`, `Tautan dibagikan pengunjung`, `Langsung`: kunjungan, klik WhatsApp, klik per kunjungan), daftar pemakaian 4 saringan (`AC / Non-AC`, `Kamar mandi dalam`, `Rumah depan / belakang`, `Hanya tersedia`), dan keterangan di layar bahwa angka bukan jumlah penyewa serta pencatatan hanya berjalan saat JavaScript aktif.
+- Bagian **Aktivitas chatbot (30 hari terakhir)** (`model-service-chatbot` R7.5): periode WIB, ringkasan persentase & jumlah pertanyaan yang dijawab Gemini vs FAQ/fallback, tabel jumlah pertanyaan per kategori intent (`overflow-x-auto`), keadaan kosong tanpa angka `0%`, dan keterangan bahwa hanya metadata yang dicatat tanpa teks pertanyaan/jawaban/identitas pengunjung.
 - Bagian **Unduh data (CSV)**: dua tautan bergaris `control-line` setinggi minimal 44 px untuk mengunduh riwayat status (`?jenis=status`) dan rekap harian (`?jenis=harian`), dengan catatan bahwa berkas tidak memuat data pribadi.
 
 ## Keputusan pemilik repo (23 November 2026)

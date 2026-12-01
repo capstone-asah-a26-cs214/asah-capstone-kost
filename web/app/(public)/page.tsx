@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { CatalogChat } from "@/components/catalog/catalog-chat";
 import { CatalogContact } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms";
@@ -45,7 +46,9 @@ export default function CatalogPage({
         <Suspense fallback={null}>
           <CatalogContact />
         </Suspense>
-        {/* model-service-chatbot: the chat widget goes here (C1). */}
+        <Suspense fallback={null}>
+          <CatalogChat />
+        </Suspense>
       </main>
     </>
   );

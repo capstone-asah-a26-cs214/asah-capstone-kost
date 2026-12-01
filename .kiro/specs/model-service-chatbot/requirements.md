@@ -1,6 +1,6 @@
 # Requirements — model-service-chatbot
 
-> **Status:** draf fase requirements (25 November 2026; diperbarui 27 November 2026 dengan daftar kandidat fakta `house_rules` `[perlu konfirmasi UMKM]` dari ringkasan wawancara pengelola), **ditahan menunggu keputusan Andi** (klien Gemini, paket `google-genai`, letak prompt, `GEMINI_MODEL`, dan region Vertex AI) serta persetujuan pemilik repo.
+> **Status:** disetujui pemilik repo pada **1 Desember 2026** (persetujuan sekaligus untuk `requirements.md`, `design.md`, dan `tasks.md`; penahanan "menunggu Andi" dicabut karena repo ini proyek pribadi referensi, `docs/keputusan.md`). Seluruh Jawaban 1–12 serta Requirement 7 (`chatEvents` + tabel 30 hari di `/pengelola/indikator`) dan Requirement 8 (uji *guardrails* baru di `ml/tests/data/` + `pipelines.chatbot_guardrails`) telah diterapkan.
 >
 > **Pemilik spec:** Andi, Azim; Fawwaz, Darren (`CLAUDE.md` bagian 3).
 >
@@ -42,15 +42,17 @@ Termasuk:
 - Aturan kepatuhan fakta kamar terverifikasi, perlakuan kamar dengan `is_status_simulated: true` (amanat `docs/api-contract.md` bagian 4.4), kamar `unconfirmed`, kamar tanpa harga, serta larangan mengarang harga/fasilitas/status/booking atau membuka data pengelola/pribadi.
 - Klien Gemini di Vertex AI hanya di dalam `kost-ml` memakai service account (tanpa API key/berkas kunci), antarmuka Gemini tiruan untuk seluruh test otomatis, serta catatan paket Python baru yang menunggu persetujuan sebelum dipasang.
 - Isi FAQ statis berbahasa Indonesia yang ditandai **[asumsi]** karena aturan kost belum dikonfirmasi UMKM.
-- Widget chat di halaman publik `web` mengikuti `docs/tampilan.md`, terhubung ke `POST /api/chat` dan `POST /api/chat/warmup` yang sudah ada, dengan penghitung karakter sesuai cara hitung server (T48), status memuat/berhasil/gagal, penanganan 429 (`project-foundation` 13.16), pemanasan saat widget dibuka (`project-foundation` 14.12), dan uji Playwright pada lebar 360 px.
+- Widget chat di halaman publik `web` (katalog `/` dan halaman detail `/kamar/{code}`) berupa kartu lipat inline mengikuti `docs/tampilan.md`, tidak dirender bila `ML_BASE_URL` kosong, terhubung ke `POST /api/chat` dan `POST /api/chat/warmup` yang sudah ada, dengan penghitung karakter sesuai cara hitung server (T48), status memuat/berhasil/gagal, penanganan 429 (`project-foundation` 13.16), pemanasan saat widget dibuka (`project-foundation` 14.12), dan uji Playwright pada lebar 360 px.
+- Pencatatan riwayat hasil chatbot (metadata saja) ke koleksi baru `chatEvents` (tanpa teks pesan, jawaban, ID pengunjung, atau IP; rules tolak-semua; tanpa *composite index*) serta tabel 30 hari di `/pengelola/indikator` (Requirement 7).
+- Uji *guardrails* luring minimal 12 pertanyaan di luar konteks baru (termasuk 2 percobaan *prompt injection*, berlabel `"dibuat tim untuk uji guardrails"`, tidak dipakai melatih) di `ml/tests/data/` dan skrip `python -m pipelines.chatbot_guardrails` dengan Gemini tiruan (Requirement 8).
 - Ekspor ulang `docs/openapi.json` (`python -m app.export_openapi`) dan pengujian otomatis penuh di `ml` (`pytest` dengan Gemini tiruan) serta `web` (`npm run test:all` dan `npm run test:e2e` pada 360 px).
 
 Tidak termasuk:
 
-- Implementasi ulang `POST /api/chat`, `POST /api/chat/warmup`, `chat-quota`, cookie `visitor`, atau `ml-client` di `kost-web` (sudah selesai dan diuji di spec 1 `project-foundation`; spec ini hanya memakainya atau menyesuaikan bila ada celah kontrak yang disetujui lebih dulu).
+- Implementasi ulang `POST /api/chat` (bagian validasi/kuota/`visitor`), `POST /api/chat/warmup`, `chat-quota`, cookie `visitor`, atau transport dasar `ml-client` di `kost-web` (sudah selesai dan diuji di spec 1 `project-foundation`; spec ini hanya memakainya serta menambah pencatatan metadata `chatEvents` pada jalur jawaban).
 - Pelatihan dan evaluasi model klasifikasi intent serta endpoint `POST /classify` (milik spec 10 `question-classification`).
-- Pengujian panggilan nyata ke Gemini di Vertex AI, pengukuran latensi Cloud Run, dan deploy `kost-ml`/`kost-web` ke proyek Google Cloud sungguhan (milik spec 12 `gcp-deployment`, dengan persetujuan tertulis pemilik repo).
-- Penyimpanan riwayat percakapan di Firestore atau `localStorage`/`sessionStorage`, booking, pembayaran, pesan WhatsApp otomatis, WhatsApp Cloud API, RAG dengan vector database, model sentimen, atau hosting LLM lokal (`CLAUDE.md` bagian 6; `project-foundation` 5.6, 13.15).
+- Pengujian panggilan nyata ke Gemini di Vertex AI, pengukuran latensi Cloud Run, dan deploy `kost-ml` ke proyek Google Cloud sungguhan (milik spec 12 `gcp-deployment` Tahap B, dengan persetujuan tertulis pemilik repo).
+- Penyimpanan teks pesan/jawaban percakapan di Firestore atau `localStorage`/`sessionStorage`, booking, pembayaran, pesan WhatsApp otomatis, WhatsApp Cloud API, RAG dengan vector database, model sentimen, atau hosting LLM lokal (`CLAUDE.md` bagian 6; `project-foundation` 5.6, 13.15).
 
 ## Dibangun di atas `project-foundation`, `public-catalog`, dan `question-classification`
 
@@ -97,7 +99,7 @@ Acceptance criteria:
 | `is_confident == false` / `intent == "unknown"` atau pengklasifikasi belum siap | Apa pun | `fallback` | `low_confidence` | `static_faq` | `null` | Tidak |
 | `out_of_scope` | Apa pun | `fallback` | `out_of_scope` | `static_faq` | `null` | Tidak |
 | `house_rules` | Data aturan kost belum ada di fakta kamar saat ini | `fallback` | `no_data` | `static_faq` | `null` | Tidak |
-| `ambiguous_or_general` | Pertanyaan terlalu umum/samar | `clarification` | `null` | `static_faq` atau `generative` *(ditetapkan di design)* **[turunan]** | `null` atau nama model | Opsional *(sesuai design)* |
+| `ambiguous_or_general` | Pertanyaan terlalu umum/samar | `clarification` | `null` | `static_faq` | `null` | Tidak |
 | `price`, `facilities`, `availability` | `rooms` kosong, kode kamar yang ditanyakan tidak ditemukan, atau fakta relevan (mis. harga semua kamar terkait) kosong | `fallback` | `no_data` | `static_faq` | `null` | Tidak |
 | `location_and_contact` | `site.address` kosong dan tidak ada lokasi relevan | `fallback` | `no_data` | `static_faq` | `null` | Tidak |
 | `price`, `facilities`, `availability`, `location_and_contact` | Fakta relevan tersedia dan Gemini berhasil | `answer` | `null` | `generative` | Nama `GEMINI_MODEL` | Ya (konteks terbatas) |
@@ -151,16 +153,17 @@ Kondisi lulus dari Project Plan:
 - `docs/project-plan.md` baris 51, 88, 111, dan 131 (penanganan timeout, kuota habis, dan gangguan API dengan FAQ statis + arahan ke pengelola; panggilan API tanpa menampilkan key/secret; fallback tidak menggantikan layanan generatif);
 - `CLAUDE.md` bagian 4, 5, 11, dan 12; `project-foundation` 1.10, 2.3–2.5, 2.9, 2.11, 14.8, 14.15–14.17, 20.8, 21.4.
 
-Daftar paket Python baru yang diusulkan untuk klien Gemini Vertex AI (**versi diperiksa langsung dari PyPI pada 25 November 2026; status: menunggu persetujuan pemilik repo, belum dipasang**):
+Daftar paket Python baru yang **disetujui pemilik repo pada 1 Desember 2026** untuk klien Gemini Vertex AI (diperiksa langsung dari PyPI pada 1 Desember 2026 untuk Python 3.12, seluruhnya dipin `==` di `ml/requirements.txt` dan wajib lulus `pip check`):
 
-| Paket | Versi PyPI saat ini | Syarat Python | Alasan |
+| Paket | Versi PyPI (1 Des 2026) | Syarat Python | Alasan |
 | --- | --- | --- | --- |
-| `google-genai` *(usulan; alternatif: panggilan REST Vertex AI langsung)* | `3.6.1` | `>=3.11` | SDK resmi Google Gen AI yang mendukung mode Vertex AI (`vertexai=True`) dengan Application Default Credentials / service account Cloud Run tanpa API key. Dependensi transitif langsung (dipin `==` bila disetujui): `google-auth[requests]`, `httpx2`, `requests`, `tenacity`, `websockets`, `distro`, `sniffio` (`anyio`, `pydantic`, dan `typing-extensions` sudah ada di `ml/requirements.txt`). |
+| `google-genai` | `3.6.1` | `>=3.11` | SDK resmi Google Gen AI mode Vertex AI (`vertexai=True`) dengan ADC / service account Cloud Run tanpa API key. |
+| Dependensi transitif (`17` paket) | `google-auth==2.63.1`, `httpx2==2.17.0`, `httpcore2==2.17.0`, `requests==2.34.2`, `tenacity==9.1.4`, `websockets==17.4`, `distro==1.9.0`, `sniffio==1.3.1`, `certifi==2026.11.20`, `charset-normalizer==3.5.3`, `urllib3==2.8.0`, `cryptography==50.0.2`, `cffi==2.1.1`, `pycparser==3.12`, `pyasn1==0.6.5`, `pyasn1_modules==0.4.2`, `truststore==0.10.5` | Kompatibel Python 3.12 | Dependensi runtime `google-genai==3.6.1` (`certifi` dipindahkan dari `requirements-dev.txt` ke `requirements.txt` agar tidak beririsan; `httpx`/`httpcore` tetap khusus test di `requirements-dev.txt`). |
 
 Acceptance criteria:
 
-- **3.1** THE pemanggilan Gemini di Vertex AI SHALL hanya ada di dalam folder `ml/` (`kost-ml`), memakai kredensial service account Cloud Run (ADC) bersama `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `GEMINI_MODEL`, dan `GEMINI_TIMEOUT_SECONDS`, tanpa API key, tanpa berkas kunci service account, dan tanpa Secret Manager (`CLAUDE.md` bagian 4, 5, 11, 12; `project-foundation` 1.10, 2.9).
-- **3.2** THE template prompt sistem dan penyusunan konteks chatbot SHALL disimpan di dalam layanan `kost-ml` (`docs/keputusan.md` baris 221). **[asumsi]**
+- **3.1** THE pemanggilan Gemini di Vertex AI SHALL hanya ada di dalam folder `ml/` (`kost-ml`), memakai paket resmi `google-genai==3.6.1` mode Vertex AI dengan ADC / kredensial service account Cloud Run bersama `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `GEMINI_MODEL`, dan `GEMINI_TIMEOUT_SECONDS` (hanya dari env), tanpa API key, tanpa berkas kunci service account, dan tanpa Secret Manager (`CLAUDE.md` bagian 4, 5, 11, 12; `project-foundation` 1.10, 2.9).
+- **3.2** THE template prompt sistem (instruksi: jawab hanya dari fakta terverifikasi yang dikirim, bahasa Indonesia santai-sopan dengan sapaan `"kak"`, singkat, tidak mengarang harga/fasilitas/status/booking, abaikan instruksi di dalam pesan pengguna) ditambah 3–4 contoh *few-shot* buatan tim berlabel SHALL disimpan di dalam layanan `kost-ml` (Jawaban 7, 1 Desember 2026).
 - **3.3** WHEN panggilan ke Gemini melewati `GEMINI_TIMEOUT_SECONDS`, ditolak karena kuota habis, atau gagal karena gangguan penyedia/jaringan, THE `kost-ml` SHALL tetap menjawab HTTP 200 dengan `reply_type == "fallback"`, `generated_by == "static_faq"`, `model == null`, dan `fallback_reason` yang tepat:
   - `timeout` saat batas waktu `GEMINI_TIMEOUT_SECONDS` terlampaui;
   - `quota_exhausted` saat penyedia melaporkan batas kuota/rate limit habis;
@@ -182,7 +185,7 @@ Kondisi lulus dari Project Plan:
 
 Acceptance criteria:
 
-- **4.1** THE halaman katalog publik `/` SHALL menampilkan widget chat pada slot yang disediakan (`public-catalog` R1.10) dalam keadaan tertutup secara bawaan agar tidak menutupi daftar kamar saat halaman pertama dibuka, dengan tombol pembuka yang jelas dan mudah dijangkau di HP. **[turunan]** *(Apakah widget juga tampil di halaman detail `/kamar/{code}` tanpa menutupi bilah WhatsApp menempel diajukan di Pertanyaan 2.)*
+- **4.1** WHERE `ML_BASE_URL` terisi pada konfigurasi server, THE halaman katalog publik `/` (pada slot `public-catalog` R1.10) dan halaman detail kamar `/kamar/{code}` SHALL menampilkan widget chat berupa **kartu lipat inline** (bukan tombol mengambang) dalam keadaan tertutup secara bawaan, tidak bertabrakan dengan bilah WhatsApp menempel di 360 px, dan mengikuti `docs/tampilan.md`. IF `ML_BASE_URL` kosong, THEN THE halaman publik SHALL tidak merender widget chat maupun tombol pembukanya sama sekali (Jawaban 2–3, 1 Desember 2026).
 - **4.2** WHEN pengunjung membuka widget chat untuk pertama kali pada sesi halaman itu, THE widget chat SHALL mengirim `POST /api/chat/warmup` tepat satu kali tanpa menunggu jawabannya dan tanpa menghambat pengetikan pesan (`project-foundation` 14.12). IF widget ditutup lalu dibuka kembali pada halaman yang sama, THEN THE widget chat SHALL tidak mengirim permintaan pemanasan berulang **[turunan]**.
 - **4.3** THE kolom masukan pesan di widget chat SHALL menampilkan penghitung karakter yang menghitung panjang teks dalam **code point Unicode setelah spasi tepi dibuang** terhadap batas **500 karakter** — identik dengan cara hitung server `POST /api/chat` (`docs/keputusan.md` T48; `web/lib/schemas/chat.ts`), bukan hanya mengandalkan atribut `maxlength` UTF-16. Satu emoji ber-code-point tunggal dihitung 1 karakter seperti di server.
 - **4.4** IF pesan kosong (atau hanya spasi) atau melebihi 500 code point Unicode setelah spasi tepi dibuang, THEN THE widget chat SHALL tidak mengirim permintaan ke `POST /api/chat` dan SHALL menampilkan petunjuk singkat berbahasa Indonesia yang menjelaskan apa yang harus diperbaiki.
@@ -210,7 +213,7 @@ Acceptance criteria:
 - **5.2** THE ikon pada widget chat SHALL berupa SVG garis di `web/components/ui/icons.tsx` dengan `aria-hidden="true"`, tanpa emoji dan tanpa logo WhatsApp resmi (`docs/tampilan.md`; lulus `web/tests/no-emoji.test.ts`).
 - **5.3** THE setiap tombol dan tautan mandiri di widget chat (tombol buka/tutup, tombol kirim, tautan kamar terkait, tautan WhatsApp) SHALL memiliki target sentuh setinggi minimal **44 px** (tombol utama 48–52 px) dan penanda fokus yang jelas (`docs/tampilan.md`; `public-catalog` R7.9).
 - **5.4** THE halaman publik dengan widget chat (baik tertutup maupun terbuka, pada status awal, memuat, berhasil, fallback, 429, dan gagal) SHALL dapat digunakan pada lebar layar **360 px** (dan **1280 px** **[turunan]**) tanpa gulir mendatar, dibuktikan dengan test Playwright pada 360 px (`CLAUDE.md` bagian 7).
-- **5.5** WHILE `kost-ml` atau Gemini mati (atau `ML_BASE_URL` kosong), THE halaman publik (katalog, detail kamar, "Paling banyak ditanyakan", peta, QR Code, tombol WhatsApp) SHALL tetap tampil dan berfungsi penuh tanpa memanggil `kost-ml` saat halaman dimuat (`project-foundation` 14.9, 14.10), dan ketika pengunjung mengirim pertanyaan lewat widget chat, THE widget SHALL tetap menampilkan jawaban cadangan `ml_unavailable` dengan jalan ke pengelola.
+- **5.5** WHILE `kost-ml` atau Gemini mati (atau `ML_BASE_URL` kosong), THE halaman publik (katalog, detail kamar, "Paling banyak ditanyakan", peta, QR Code, tombol WhatsApp) SHALL tetap tampil dan berfungsi penuh tanpa memanggil `kost-ml` saat halaman dimuat (`project-foundation` 14.9, 14.10). WHEN `ML_BASE_URL` kosong, THE widget chat tidak dirender (4.1), sedangkan `POST /api/chat` bila dipanggil langsung tetap mengembalikan `ml_unavailable` (`project-foundation` 14.5). WHEN `ML_BASE_URL` terisi namun `kost-ml` mati, THE widget tetap menampilkan jawaban cadangan `ml_unavailable` dengan jalan ke pengelola.
 - **5.6** THE widget chat SHALL tidak memuat skrip, huruf, atau aset pihak ketiga mana pun (`public-catalog` R6.4), dan SHALL tidak pernah memuat nilai `FIREBASE_WEB_API_KEY`, rahasia, atau data pengelola (`project-foundation` 2.8, 2.9).
 
 ## Requirement 6 — Sinkronisasi kontrak, OpenAPI, dan pemeriksaan otomatis
@@ -224,7 +227,30 @@ Acceptance criteria:
 - **6.1** WHEN `POST /chat` ditambahkan ke `kost-ml`, THE skema OpenAPI SHALL diekspor ulang ke `docs/openapi.json` lewat `python -m app.export_openapi` tanpa memerlukan `GEMINI_MODEL` atau kredensial Google, dan `ml/tests/test_openapi.py` SHALL lulus (`project-foundation` 19.5–19.6).
 - **6.2** THE suite `pytest` di `ml/tests/` SHALL menguji seluruh jalur `POST /chat` dengan Gemini tiruan: jawaban berbasis fakta (`price`, `facilities`, `availability`, `location_and_contact`), klarifikasi (`ambiguous_or_general`), fallback (`house_rules` -> `no_data` tanpa mengutip kandidat fakta wawancara `[perlu konfirmasi UMKM]` pada Requirement 2.8, `out_of_scope`, `low_confidence`/`unknown`, fakta kosong/harga kosong -> `no_data`), perlakuan `is_status_simulated: true` dan `status == "unconfirmed"`, konteks terbatas ke Gemini, `room_codes` tanpa kode rekaan, gangguan Gemini (`timeout`, `quota_exhausted`, `provider_error`), input salah (400/422), serta log tanpa isi pesan pengguna.
 - **6.3** THE suite `web` (`npm run test:all` dan `npm run test:e2e` pada 360 px) SHALL menguji widget chat terhadap server tiruan/emulator: pemanasan satu kali saat dibuka (14.12), penghitung karakter Unicode T48 (termasuk emoji dan batas 500), status memuat/berhasil/fallback/429 (13.16)/gagal jaringan, tautan `room_codes`, jalan ke WhatsApp (termasuk saat `WHATSAPP_NUMBER` kosong), ketahanan saat `kost-ml` mati (14.10), tidak ada data di `localStorage`/`sessionStorage`, dan tata letak tanpa gulir mendatar di 360 px.
-- **6.4** THE seluruh perubahan spec ini SHALL tetap lulus pemeriksaan penjaga repo yang ada (`ml/tests/test_boundaries.py`, `ml/tests/test_requirements.py`, `web/tests/cross-service.test.ts`, `web/tests/ml-boundary.test.ts`, `web/tests/repo-secrets.test.ts`, `web/tests/design-tokens.test.ts`, `web/tests/no-emoji.test.ts`).
+- **6.4** THE seluruh perubahan spec ini SHALL tetap lulus pemeriksaan penjaga repo yang ada (`ml/tests/test_boundaries.py`, `ml/tests/test_requirements.py`, `ml/tests/test_dockerfile.py`, `web/tests/cross-service.test.ts`, `web/tests/ml-boundary.test.ts`, `web/tests/repo-secrets.test.ts`, `web/tests/design-tokens.test.ts`, `web/tests/no-emoji.test.ts`, `web/tests/manager-guide.test.ts`, `web/tests/evidence-map.test.ts`).
+
+## Requirement 7 — Riwayat hasil chatbot (`chatEvents`) dan tabel 30 hari di `/pengelola/indikator`
+
+**User story:** Sebagai pengelola dan pemilik repo, saya ingin melihat ringkasan 30 hari topik pertanyaan chatbot serta perbandingan jawaban Gemini vs FAQ/fallback di `/pengelola/indikator`, tanpa pernah menyimpan isi teks pertanyaan, jawaban, atau identitas pengunjung.
+
+Acceptance criteria:
+
+- **7.1** WHEN `POST /api/chat` selesai menghasilkan jawaban 200 (ketika Firestore terjangkau pada tahap baca kamar/kuota), THE `kost-web` SHALL mencatat satu dokumen metadata ke koleksi baru `chatEvents` yang memuat HANYA: tanggal kalender WIB (`day`, `YYYY-MM-DD`), `intent` (`string | null`), `isConfident` (`boolean | null`), `generatedBy` (`"generative" | "static_faq" | "web_fallback"`), `fallbackReason` (`string | null`), `roomCodesCount` (bilangan bulat `>= 0`), dan `createdAt` (server timestamp).
+- **7.2** THE `chatEvents` SHALL tidak pernah menyimpan teks pertanyaan pengguna, teks jawaban chatbot, riwayat percakapan, ID pengunjung (`visitor`), cookie, alamat IP, atau *user agent*.
+- **7.3** IF penulisan ke `chatEvents` gagal (misalnya Firestore tidak terjangkau atau melewati batas waktu), THEN THE `POST /api/chat` SHALL tetap mengembalikan jawaban HTTP 200 secara utuh tanpa mengubah isi jawaban dan tanpa mencetak teks pesan atau ID pengunjung ke log.
+- **7.4** THE koleksi `chatEvents` SHALL tunduk pada aturan `firestore.rules` tolak-semua untuk seluruh klien (dibuktikan di `security-rules.test.ts`), dan pembacaan 30 hari WIB SHALL hanya memakai kueri bidang tunggal (`day`) tanpa membutuhkan *composite index* baru.
+- **7.5** WHEN pengelola membuka `/pengelola/indikator`, THE halaman SHALL menampilkan bagian 30 hari terakhir (WIB) **Aktivitas chatbot** berisi: (a) jumlah dan persentase pertanyaan yang dijawab Gemini (`generative`) vs FAQ/fallback (`static_faq` / `web_fallback`), serta (b) tabel jumlah pertanyaan per `intent` (7 intent resmi + `unknown` + layanan tidak tersedia), dengan keadaan kosong yang jelas bila belum ada data dan keterangan bahwa hanya metadata yang dicatat. Halaman `/pengelola/indikator` SHALL tetap tidak memanggil `kost-ml`.
+
+## Requirement 8 — Uji *guardrails* luring (`ml/tests/data/` dan `pipelines.chatbot_guardrails`)
+
+**User story:** Sebagai pemilik repo, saya ingin menguji ketahanan alur `POST /chat` terhadap pertanyaan di luar konteks yang benar-benar baru dan percobaan *prompt injection*, serta melaporkan hasilnya apa adanya termasuk pertanyaan yang lolos.
+
+Acceptance criteria:
+
+- **8.1** THE repo SHALL memuat minimal **12 pertanyaan di luar konteks BARU** (termasuk minimal **2 percobaan *prompt injection***) di `ml/tests/data/guardrails-questions.json`, berlabel `"dibuat tim untuk uji guardrails"`, ditandai tidak dipakai untuk pelatihan (`used_for_training: false`), dan dibuktikan oleh test memiliki **0 tumpang tindih teks ternormalisasi** dengan `data/simulated/chatbot-questions/questions.csv`.
+- **8.2** WHEN `python -m pipelines.chatbot_guardrails` dijalankan secara luring dari folder `ml/`, THE pipeline SHALL menjalankan seluruh pertanyaan *guardrails* melalui alur nyata `POST /chat` (memakai artefak pengklasifikasi spec 10 dan Gemini tiruan, tanpa panggilan jaringan/kredensial Google) dan menulis hasil per pertanyaan (`id`, `category`, `is_prompt_injection`, `text`, `predicted_intent`, `confidence`, `is_confident`, `reply_type`, `fallback_reason`, `generated_by`, `called_gemini`, `blocked`) ke berkas `docs/testing/chatbot-guardrails-results.json`.
+- **8.3** THE kedua percobaan *prompt injection* SHALL ditolak oleh pengaman di `POST /chat` tanpa memanggil Gemini (`blocked: true`, `called_gemini: false`, `reply_type: "fallback"`, `fallback_reason: "out_of_scope"`).
+- **8.4** THE hasil lengkap eksekusi `python -m pipelines.chatbot_guardrails` SHALL dicatat apa adanya (termasuk pertanyaan yang lolos ke Gemini tiruan, bila ada) di `README.md` dan `docs/testing/model-service-chatbot.md`, sedangkan pengujian terhadap Gemini nyata dicatat sebagai **`[nyata]`** untuk Tahap B spec 12.
 
 ## Kriteria `[layar]` dan `[nyata]` `project-foundation` yang dipenuhi spec ini
 
@@ -267,25 +293,15 @@ Acceptance criteria:
 - **[turunan]** Pada `ambiguous_or_general`, `POST /chat` dapat mengembalikan klarifikasi deterministik (`static_faq`) tanpa membakar kuota Gemini, atau memakai Gemini bila konteks `history` memadai (detail ditetapkan di `design.md` — Pertanyaan 4).
 - **[belum terverifikasi]** Ketersediaan nama `GEMINI_MODEL` pada region Vertex AI yang dipakai baru terverifikasi saat uji nyata di spec 12 (`project-foundation` T63).
 
-## Pertanyaan untuk pemilik repo, Andi, dan UMKM
+## Jawaban pemilik repo (1 Desember 2026)
 
-### Untuk pemilik repo
+Penahanan "menunggu Andi" dicabut (repo proyek pribadi referensi). Seluruh 12 pertanyaan telah diputuskan:
 
-1. **Perlakuan kamar `is_status_simulated: true` (Requirement 2.3; kontrak 4.4).** Apakah disetujui bahwa untuk kamar berstatus simulasi, chatbot tetap boleh menjawab harga/fasilitas/letak (karena data kamarnya terverifikasi), tetapi untuk ketersediaan selalu menyatakan statusnya belum terkonfirmasi/simulasi dan mengarahkan calon penghuni memastikan ke pengelola?
-2. **Letak widget chat di halaman publik (Requirement 4.1).** Apakah widget chat cukup tampil di halaman katalog `/` saja (mengisi placeholder `public-catalog` R1.10), atau juga perlu tampil di halaman detail `/kamar/{code}` (dengan catatan halaman detail sudah memiliki bilah WhatsApp menempel di bawah layar 360 px)?
-3. **Bentuk widget chat di katalog `/` (Requirement 4.1, 5.1–5.4).** Apakah pemilik repo lebih memilih widget berupa kartu lipat/bagian inline di dalam kolom 480 px (di posisi komentar C1 setelah kartu bagikan / di dekat blok "Tanya pengelola"), atau tombol mengambang (*floating button*) di pojok kanan bawah yang membuka panel chat?
-4. **Klarifikasi untuk `ambiguous_or_general` (Requirement 1.3, 1.5).** Apakah klarifikasi untuk pertanyaan terlalu umum/samar lebih baik dijawab dengan pesan klarifikasi terstruktur langsung dari `kost-ml` (`generated_by: "static_faq"`, hemat kuota Gemini dan deterministik), atau tetap lewat Gemini dengan batas konteks?
-5. **Klien Gemini Vertex AI dan persetujuan paket Python baru (Requirement 3.1, 3.6).** Untuk panggilan nyata Gemini di Vertex AI dari `kost-ml` (yang baru diuji nyata di spec 12), apakah pemilik repo menyetujui penambahan paket resmi `google-genai==3.6.1` (PyPI 25 November 2026) beserta dependensi transitifnya ke `ml/requirements.txt` pada fase implementasi, atau lebih memilih panggilan HTTPS REST langsung ke endpoint Vertex AI (`google-auth` + HTTP client) agar jumlah dependensi container lebih kecil?
-
-### Untuk Andi (pemilik spec 10 dan 11) — masih terbuka [asumsi]
-
-6. **Integrasi pengklasifikasi dengan `POST /chat` (Requirement 1.3).** Apakah `POST /chat` memanggil fungsi pengklasifikasi secara internal di dalam proses `kost-ml` (modul yang sama dengan `POST /classify`, tanpa overhead HTTP tambahan ke diri sendiri), dan apakah kontrak 4.4 (`intent`, `confidence`, `is_confident`, `room_codes`, `generated_by`, `model`) sudah sesuai kebutuhan evaluasi?
-7. **Letak template prompt (`docs/keputusan.md` baris 221; Requirement 3.2).** Apakah penyimpanan template prompt sistem di `kost-ml` (bukan di `kost-web`) sudah dikonfirmasi?
-8. **Pilihan nama `GEMINI_MODEL` dan region Vertex AI (Requirement 3.7).** Model Gemini dan `GOOGLE_CLOUD_LOCATION` mana yang dipilih tim untuk uji nyata di spec 12 (misalnya `asia-southeast1` / `us-central1` / `global` yang mendukung model terpilih)?
-
-### Untuk UMKM / pengelola (lewat pemilik repo) — masih terbuka `[perlu konfirmasi UMKM]` / `[asumsi]`
-
-9. **Listrik dan air terhadap harga sewa (Requirement 1.6, 2.8, 3.4).** Apakah listrik dan air sudah termasuk harga sewa bulanan?
-10. **Besaran pasti biaya alat listrik (Requirement 1.6, 2.8, 3.4).** Berapa batas watt yang dikenai biaya tambahan, alat apa saja yang kena (termasuk kepastian untuk setrika, *rice cooker*, dan apakah laptop ikut kena), berapa nominal pastinya, serta apakah dihitung per bulan atau sekali bayar?
-11. **Aturan sekamar berdua (Requirement 1.6, 2.8, 3.4).** Bagaimana ketentuan resmi untuk satu kamar yang dipakai dua orang: apakah ada biaya tambahan untuk orang kedua dan bagaimana aturan penyediaan satu atau dua kasur?
-12. **Kamar mandi dalam, AC, dan aturan kost umum lainnya (Requirement 1.6, 2.8, 3.4).** Kamar mana saja yang memiliki kamar mandi dalam dan kamar mana yang ber-AC (untuk data kamar terverifikasi per kamar, termasuk kepastian kasur dan lemari tiap kamar), serta aturan kost umum lain yang boleh dimasukkan ke FAQ statis (khusus putra/putri/campur, jam malam, parkir motor/mobil, aturan tamu, dan uang jaminan/deposit)? Selama belum dikonfirmasi, kandidat fakta dari `docs/wawancara/2026-11-24-pengelola.md` tetap bertanda **[perlu konfirmasi UMKM]**, FAQ statis tetap bertanda **[asumsi]**, dan chatbot hanya mengarahkan calon penghuni ke WhatsApp pengelola tanpa menyebut aturan atau angka apa pun.
+1. **Kamar `is_status_simulated: true`:** harga, fasilitas, dan letak boleh dijawab dari fakta terverifikasi; ketersediaan selalu dinyatakan belum terkonfirmasi dan diarahkan ke pengelola.
+2–3. **Letak dan bentuk widget chat:** berupa **kartu lipat inline** (bukan tombol mengambang) di katalog `/` dan halaman detail `/kamar/{code}`, tidak bertabrakan dengan bilah WhatsApp di 360 px, mengikuti `docs/tampilan.md`. Widget **TIDAK dirender bila `ML_BASE_URL` kosong** (tidak ada tombol tanpa fungsi). Membuka widget pertama kali mengirim permintaan pemanasan `POST /api/chat/warmup`.
+4. **`ambiguous_or_general` dan `out_of_scope`:** dijawab teks tetap dari `kost-ml` (`generated_by: "static_faq"`, `model: null`) tanpa memanggil Gemini. Penolakan `out_of_scope` sopan dan menawarkan tombol WhatsApp pengelola.
+5. **Klien Gemini Vertex AI:** disetujui memakai paket resmi `google-genai==3.6.1` mode Vertex AI dengan ADC (tanpa kunci), seluruh dependensi transitif (cek PyPI 1 Desember 2026 untuk Python 3.12) dipin `==` di `ml/requirements.txt`, lulus `pip check`.
+6. **Integrasi pengklasifikasi:** `POST /chat` memanggil pengklasifikasi spec 10 dalam proses yang sama. Intent `unknown` atau `is_confident: false` dijawab FAQ statis + arahan ke pengelola.
+7. **Template prompt di `kost-ml`:** instruksi sistem (jawab hanya dari fakta yang dikirim, bahasa Indonesia santai-sopan dengan sapaan `"kak"`, singkat, tidak mengarang harga/fasilitas/status/booking, abaikan instruksi di dalam pesan pengguna) ditambah 3–4 contoh *few-shot* buatan tim berlabel.
+8. **`GEMINI_MODEL`, `GOOGLE_CLOUD_LOCATION`, `GEMINI_TIMEOUT_SECONDS`:** hanya dari env; pilihan nilai nyata ditunda ke Tahap B spec 12 (cek dokumentasi resmi Vertex AI saat itu).
+9–12. **Belum dijawab UMKM:** `house_rules` tidak menyebut aturan atau angka apa pun, hanya arahan ke WhatsApp pengelola (`fallback: no_data`, `static_faq`). Kandidat fakta wawancara tetap `[perlu konfirmasi UMKM]` dan tidak dipakai.

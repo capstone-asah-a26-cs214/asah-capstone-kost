@@ -16,7 +16,7 @@ from fastapi.openapi.utils import get_openapi
 from app.config import Settings
 from app.errors import install_error_handlers
 from app.log import get_logger
-from app.routers import classify, health
+from app.routers import chat, classify, health
 from app.schemas.health import HealthBody
 from app.services.classifier import (
     DEFAULT_ARTIFACTS_DIR,
@@ -24,7 +24,7 @@ from app.services.classifier import (
     ArtifactQuestionClassifier,
     QuestionClassifier,
 )
-from app.services.gemini import Gemini, GeminiNotConnected
+from app.services.gemini import Gemini, GeminiNotConnected, VertexAIGemini
 from app.version import VERSION
 
 
@@ -58,7 +58,16 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(title="kost-ml", version=VERSION)
     app.state.settings = settings
-    app.state.gemini = gemini if gemini is not None else GeminiNotConnected()
+    if gemini is not None:
+        app.state.gemini = gemini
+    elif settings.google_cloud_project and settings.google_cloud_location:
+        app.state.gemini = VertexAIGemini(
+            model=settings.gemini_model,
+            project=settings.google_cloud_project,
+            location=settings.google_cloud_location,
+        )
+    else:
+        app.state.gemini = GeminiNotConnected()
     app.state.classifier = (
         classifier
         if classifier is not None
@@ -74,5 +83,6 @@ def create_app(
         responses={200: {"model": HealthBody, "description": "Layanan hidup."}},
     )
     app.include_router(classify.router)
+    app.include_router(chat.router)
     _install_contract_openapi(app)
     return app

@@ -1,8 +1,14 @@
+import { recordChatEventSafe } from "@/lib/server/chat-events";
 import { consumeChatQuota, visitorCookieHeader, visitorOf } from "@/lib/server/chat-quota";
 import { readChatRequest } from "@/lib/server/chat-request";
 import { AppError } from "@/lib/server/errors";
 import { appErrorResponse, JSON_CONTENT_TYPE } from "@/lib/server/http";
-import { askKostMl, fallbackReply, type ChatReply } from "@/lib/server/ml-client";
+import {
+  askKostMlWithMeta,
+  fallbackReply,
+  type ChatReply,
+  type MlChatMeta,
+} from "@/lib/server/ml-client";
 import { listPublicRooms } from "@/lib/server/rooms";
 import { getSiteInfo } from "@/lib/server/site";
 
@@ -89,17 +95,31 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   let reply: ChatReply;
+  let meta: MlChatMeta;
   try {
     const site = getSiteInfo();
-    reply = await askKostMl({
+    const result = await askKostMlWithMeta({
       message: chat.message,
       history: chat.history ?? [],
       rooms,
       site: { name: site.name, address: site.address },
     });
+    reply = result.reply;
+    meta = result.meta;
   } catch {
     console.error("Chat reply not asked (unexpected).");
     reply = fallbackReply("ml_unavailable");
+    meta = { isConfident: null, generatedBy: "web_fallback" };
   }
+
+  // Metadata-only chatbot outcome log (spec 11 R7, CB5); never disrupts the 200 answer.
+  await recordChatEventSafe({
+    intent: reply.intent,
+    isConfident: meta.isConfident,
+    generatedBy: meta.generatedBy,
+    fallbackReason: reply.fallback_reason,
+    roomCodesCount: reply.room_codes.length,
+  });
+
   return replyResponse(reply, cookie);
 }

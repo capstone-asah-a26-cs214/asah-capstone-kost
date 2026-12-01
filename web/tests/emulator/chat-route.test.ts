@@ -5,6 +5,9 @@ import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/chat/route";
 import {
+  CHAT_EVENTS_COLLECTION,
+} from "@/lib/server/chat-events";
+import {
   CHAT_DAILY_LIMIT,
   CHAT_DAILY_LIMIT_MESSAGE,
   CHAT_QUOTA_DAYS_COLLECTION,
@@ -312,6 +315,32 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
     expect(received.body).not.toContain(MARK_VISITOR);
     expect(received.body).not.toContain("C-02");
     expect(received.body).not.toContain("C-03");
+
+    // Spec 11 R7: metadata-only record written to chatEvents without message, reply, or visitor ID.
+    const eventsSnap = await getDb().collection(CHAT_EVENTS_COLLECTION).get();
+    expect(eventsSnap.size).toBe(1);
+    const eventDoc = eventsSnap.docs[0].data();
+    expect(Object.keys(eventDoc).sort()).toEqual([
+      "createdAt",
+      "day",
+      "fallbackReason",
+      "generatedBy",
+      "intent",
+      "isConfident",
+      "roomCodesCount",
+    ]);
+    expect(eventDoc).toMatchObject({
+      day: wibDate(),
+      intent: "availability",
+      isConfident: true,
+      generatedBy: "generative",
+      fallbackReason: null,
+      roomCodesCount: 1,
+    });
+    const serializedEvent = JSON.stringify(eventDoc);
+    expect(serializedEvent).not.toContain(MARK_MESSAGE);
+    expect(serializedEvent).not.toContain(MARK_VISITOR);
+    expect(serializedEvent).not.toContain(ANSWER.reply);
   });
 
   it("counts the message before kost-ml is called", async () => {

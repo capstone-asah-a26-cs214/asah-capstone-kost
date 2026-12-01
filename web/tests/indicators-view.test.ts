@@ -6,6 +6,10 @@ import { describe, expect, it } from "vitest";
 import { IndicatorsView } from "@/components/indicators/indicators-view";
 import {
   DEFAULT_INDICATOR_FILTER,
+  INDICATOR_APPLY_FILTER_LABEL,
+  INDICATOR_CHATBOT_EMPTY_MESSAGE,
+  INDICATOR_CHATBOT_PRIVACY_NOTE,
+  INDICATOR_CHATBOT_TITLE,
   INDICATOR_CSV_PRIVACY_NOTE,
   INDICATOR_DOWNLOAD_DAILY_LABEL,
   INDICATOR_DOWNLOAD_STATUS_LABEL,
@@ -15,6 +19,7 @@ import {
   INDICATOR_RECORDED_DISCLAIMER,
   INDICATOR_RESET_FILTER_LABEL,
   INDICATOR_TRAFFIC_DISCLAIMER,
+  summarizeChatEventsWindow,
   summarizeTrafficWindow,
   type OccupancyIndicators,
 } from "@/lib/business-indicators";
@@ -162,6 +167,82 @@ describe("IndicatorsView static render (R1, R2.7, R3)", () => {
     expect(html).toContain('data-testid="occupancy-no-match"');
     expect(html).toContain(INDICATOR_NO_MATCHING_ROOMS_MESSAGE);
     expect(html).not.toContain('data-testid="occupancy-table"');
+  });
+
+  it("renders 30-day chatbot activity table with Gemini vs FAQ/fallback shares and empty notice (spec 11 R7.5)", () => {
+    const emptyOccupancy: OccupancyIndicators = {
+      hasRealVerifiedRooms: false,
+      hasMatchingRooms: false,
+      dataRecordedSince: null,
+      months: [],
+      vacantRooms: [],
+      longestVacantRoom: null,
+    };
+
+    const emptyHtml = renderToStaticMarkup(
+      createElement(IndicatorsView, {
+        filter: DEFAULT_INDICATOR_FILTER,
+        occupancy: emptyOccupancy,
+        traffic: EMPTY_TRAFFIC,
+      }),
+    );
+    expect(emptyHtml).toContain(INDICATOR_CHATBOT_TITLE);
+    expect(emptyHtml).toContain(INDICATOR_CHATBOT_EMPTY_MESSAGE);
+    expect(emptyHtml).toContain(INDICATOR_CHATBOT_PRIVACY_NOTE);
+    expect(emptyHtml).not.toContain('data-testid="chatbot-intent-table"');
+
+    const chat = summarizeChatEventsWindow(
+      [
+        {
+          day: "2026-12-01",
+          intent: "price",
+          isConfident: true,
+          generatedBy: "generative",
+          fallbackReason: null,
+          roomCodesCount: 1,
+        },
+        {
+          day: "2026-12-01",
+          intent: "price",
+          isConfident: true,
+          generatedBy: "generative",
+          fallbackReason: null,
+          roomCodesCount: 1,
+        },
+        {
+          day: "2026-12-01",
+          intent: "price",
+          isConfident: true,
+          generatedBy: "generative",
+          fallbackReason: null,
+          roomCodesCount: 1,
+        },
+        {
+          day: "2026-12-01",
+          intent: "out_of_scope",
+          isConfident: true,
+          generatedBy: "static_faq",
+          fallbackReason: "out_of_scope",
+          roomCodesCount: 0,
+        },
+      ],
+      EMPTY_TRAFFIC.period,
+    );
+
+    const populatedHtml = renderToStaticMarkup(
+      createElement(IndicatorsView, {
+        filter: DEFAULT_INDICATOR_FILTER,
+        occupancy: emptyOccupancy,
+        traffic: EMPTY_TRAFFIC,
+        chat,
+      }),
+    );
+    expect(populatedHtml).toContain('data-testid="chatbot-intent-table"');
+    expect(populatedHtml).toContain("75%");
+    expect(populatedHtml).toContain("25%");
+    expect(populatedHtml).toContain("3 dari 4 pertanyaan");
+    expect(populatedHtml).toContain("1 dari 4 pertanyaan");
+    expect(populatedHtml).toContain(INDICATOR_APPLY_FILTER_LABEL);
   });
 });
 

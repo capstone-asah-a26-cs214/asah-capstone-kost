@@ -19,6 +19,7 @@ const COLLECTIONS = [
   "visitDays",
   "chatQuotaDays",
   "chatVisitorQuotas",
+  "chatEvents",
   "someOtherCollection",
 ];
 const SUBCOLLECTION_DOC = "rooms/SEED-01/notes/seed";

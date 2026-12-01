@@ -3,6 +3,7 @@ import { ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
 import { acLabel, formatMonthlyPrice, formatRupiah, HOUSE_LABELS, shownStatus } from "@/lib/room-format";
 import type { PublicRoom } from "@/lib/server/rooms";
 import type { SiteInfo } from "@/lib/server/site";
+import { ChatWidget } from "./chat-widget";
 import { RoomGallery } from "./room-gallery";
 import { RoomStatus } from "./room-status";
 import { ShareRoom } from "./share-room";
@@ -116,14 +117,27 @@ export function RoomDetailView({ room, site, shareUrl }: Props) {
   );
 }
 
-// The room page with its WhatsApp bar last in the page column, so the sticky
-// bar rests under the last card at the end of the page (C12). publicBaseUrl is
-// read on the server from PUBLIC_BASE_URL (C24), never from request headers.
-export function RoomDetailPage({ room, site, shareUrl, publicBaseUrl }: Props & { publicBaseUrl: string }) {
+// The room page with its optional inline chat widget (only when ML_BASE_URL is
+// configured, spec 11 R4.1, CB8) and sticky WhatsApp bar last in the page
+// column, so the sticky bar rests under the last card at the end of the page
+// (C12). publicBaseUrl is read on the server from PUBLIC_BASE_URL (C24), never
+// from request headers.
+export function RoomDetailPage({
+  room,
+  site,
+  shareUrl,
+  publicBaseUrl,
+  chatbotEnabled = false,
+}: Props & { publicBaseUrl: string; chatbotEnabled?: boolean }) {
   return (
     <>
       <VisitTracker page="kamar" roomCode={room.code} />
       <RoomDetailView room={room} site={site} shareUrl={shareUrl} />
+      {chatbotEnabled && (
+        <div className="mt-5">
+          <ChatWidget whatsappNumber={site.whatsappNumber} kostName={site.name} />
+        </div>
+      )}
       <WhatsappBar whatsappNumber={site.whatsappNumber} kostName={site.name} room={room} publicBaseUrl={publicBaseUrl} />
     </>
   );

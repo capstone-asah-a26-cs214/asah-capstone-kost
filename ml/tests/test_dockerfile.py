@@ -161,12 +161,17 @@ def test_dockerignore_on_the_real_ml_tree() -> None:
 
 
 FORBIDDEN_IMPORTS = ("httpx", "requests", "urllib.request", "urllib3", "http.client", "socket", "aiohttp", "google", "vertexai")
+ALLOWED_LAZY_GEMINI_IMPORTS = {"google", "google.genai"}
 
 
 def test_app_downloads_nothing_at_start() -> None:
-    # 20.5: artifacts come from the image, so nothing in ml/app may fetch them.
+    # 20.5: artifacts come from the image, so nothing in ml/app may fetch them
+    # at startup. Spec 11 allows google.genai ONLY as a lazy import inside a
+    # method of app/services/gemini.py (never at module top level).
+    gemini_file = (ML_ROOT / "app" / "services" / "gemini.py").resolve()
     for source in sorted((ML_ROOT / "app").rglob("*.py")):
         tree = ast.parse(source.read_text("utf-8"))
+        top_level_nodes = set(tree.body)
         for node in ast.walk(tree):
             names = []
             if isinstance(node, ast.Import):
@@ -174,4 +179,11 @@ def test_app_downloads_nothing_at_start() -> None:
             elif isinstance(node, ast.ImportFrom) and node.module:
                 names = [node.module]
             for name in names:
+                is_lazy_gemini = (
+                    source.resolve() == gemini_file
+                    and node not in top_level_nodes
+                    and (name in ALLOWED_LAZY_GEMINI_IMPORTS or name.startswith("google.genai."))
+                )
+                if is_lazy_gemini:
+                    continue
                 assert not any(name == bad or name.startswith(bad + ".") for bad in FORBIDDEN_IMPORTS), (source, name)

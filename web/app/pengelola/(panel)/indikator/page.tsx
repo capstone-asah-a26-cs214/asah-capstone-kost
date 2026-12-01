@@ -7,9 +7,11 @@ import {
   INDICATOR_ROUTES,
   indicatorFilterQuery,
   parseIndicatorFilter,
+  summarizeChatEventsWindow,
   summarizeTrafficWindow,
 } from "@/lib/business-indicators";
 import type { RawSearchParams } from "@/lib/room-filter";
+import { listChatEventsWindow } from "@/lib/server/chat-events";
 import { AppError } from "@/lib/server/errors";
 import { listRoomStatusEvents } from "@/lib/server/room-status-events";
 import { listAdminRooms } from "@/lib/server/rooms";
@@ -58,12 +60,14 @@ async function IndicatorsSection({
   let events: Awaited<ReturnType<typeof listRoomStatusEvents>>;
   let visitWindow: Awaited<ReturnType<typeof listVisitDaysWindow>>;
   let clickDays: Awaited<ReturnType<typeof listWhatsappClickDaysWindow>>;
+  let chatWindow: Awaited<ReturnType<typeof listChatEventsWindow>>;
   try {
-    [rooms, events, visitWindow, clickDays] = await Promise.all([
+    [rooms, events, visitWindow, clickDays, chatWindow] = await Promise.all([
       listAdminRooms(),
       listRoomStatusEvents(),
       listVisitDaysWindow(now),
       listWhatsappClickDaysWindow(now),
+      listChatEventsWindow(now),
     ]);
   } catch (error) {
     if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") {
@@ -84,6 +88,11 @@ async function IndicatorsSection({
     end: visitWindow.window.end,
     days: visitWindow.window.days.length,
   });
+  const chat = summarizeChatEventsWindow(chatWindow.records, {
+    start: chatWindow.window.start,
+    end: chatWindow.window.end,
+    days: chatWindow.window.days.length,
+  });
 
-  return <IndicatorsView filter={filter} occupancy={occupancy} traffic={traffic} />;
+  return <IndicatorsView filter={filter} occupancy={occupancy} traffic={traffic} chat={chat} />;
 }

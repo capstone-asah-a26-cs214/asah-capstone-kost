@@ -307,7 +307,11 @@ Halaman ini membantu Anda dan pemilik kost melihat tingkat keterisian kamar asli
 4. Bagian **Sumber promosi & minat saringan (30 hari terakhir)**:
    - Menampilkan tabel 30 hari terakhir (WIB) untuk lima sumber: **Poster QR**, **Label QR kamar**, **Teks bagikan**, **Tautan dibagikan pengunjung** (pengunjung yang datang dari QR Code atau tombol **Salin tautan** di katalog dan halaman kamar publik dengan penanda `?dari=tautan`), dan **Langsung** (jumlah kunjungan, klik WhatsApp, serta perbandingan klik per kunjungan), diikuti jumlah pemakaian tiap saringan katalog (AC / Non-AC, kamar mandi dalam, rumah depan / belakang, dan hanya tersedia).
    - Keterangan penting di layar: `"Angka kunjungan dan klik WhatsApp bukan jumlah penyewa atau pemesanan. Pencatatan hanya berjalan saat JavaScript aktif di browser dan bisa tidak lengkap."` Kunjungan atau klik saat Anda sedang masuk sebagai pengelola tidak ikut dihitung.
-5. Bagian **Unduh data untuk analisis (CSV)**:
+5. Bagian **Aktivitas chatbot (30 hari terakhir)**:
+   - Menampilkan ringkasan 30 hari terakhir (WIB) untuk pertanyaan yang masuk ke chatbot katalog: persentase dan jumlah pertanyaan yang **Dijawab Gemini** dibanding **FAQ / fallback**, serta tabel jumlah pertanyaan per kategori intent (harga, fasilitas, ketersediaan, lokasi & kontak, perlu klarifikasi, aturan kost, di luar cakupan, keyakinan rendah, dan layanan tidak tersedia).
+   - Jika belum ada pertanyaan chatbot dalam 30 hari terakhir, layar menampilkan pesan `"Belum ada pertanyaan chatbot pada periode ini."` tanpa angka `0%`.
+   - Keterangan privasi di layar: `"Hanya mencatat metadata jawaban chatbot tanpa teks pertanyaan, isi jawaban, atau identitas pengunjung."`
+6. Bagian **Unduh data untuk analisis (CSV)**:
    - Ketuk **Unduh riwayat status (CSV)** untuk mengunduh riwayat perubahan status, verifikasi, dan keaktifan kamar (`[alamat situs]/pengelola/indikator/unduh?jenis=status`).
    - Ketuk **Unduh rekap harian (CSV)** untuk mengunduh rekap kunjungan, klik WhatsApp per sumber, dan pemakaian saringan harian (`[alamat situs]/pengelola/indikator/unduh?jenis=harian`).
    - Keterangan privasi di layar: `"Berkas CSV berformat UTF-8 dan tidak memuat data pribadi penghuni maupun pengelola."`

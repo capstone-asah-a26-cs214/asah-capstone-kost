@@ -27,6 +27,9 @@ vi.mock("@/lib/server/rooms", () => ({ listPublicRooms: async () => [] }));
 vi.mock("@/lib/server/site", () => ({
   getSiteInfo: () => ({ name: "Kost uji", address: "Alamat uji", mapLocation: null, whatsappNumber: null }),
 }));
+vi.mock("@/lib/server/chat-events", () => ({
+  recordChatEventSafe: async () => undefined,
+}));
 vi.mock("@/lib/server/ml-client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/server/ml-client")>();
   return {
@@ -34,6 +37,13 @@ vi.mock("@/lib/server/ml-client", async (importOriginal) => {
     askKostMl: async () => {
       calls.kostMl += 1;
       return actual.fallbackReply("ml_unavailable");
+    },
+    askKostMlWithMeta: async () => {
+      calls.kostMl += 1;
+      return {
+        reply: actual.fallbackReply("ml_unavailable"),
+        meta: { isConfident: null, generatedBy: "web_fallback" as const },
+      };
     },
   };
 });
