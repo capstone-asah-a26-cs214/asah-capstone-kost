@@ -70,26 +70,26 @@ function MostAskedContent({ result }: { result: MostAskedResult }) {
   const close = period.indexOf(" (");
   return (
     <>
-      <p data-testid="most-asked-source" className="text-[13px] text-ink-3">
+      <p data-testid="most-asked-source" className="max-w-[70ch] text-[13px] text-ink-3">
         {result.sourceLabel}, <time dateTime={start}>{period.slice(0, dash)}</time>
         {"–"}
         <time dateTime={end}>{period.slice(dash + 1, close)}</time>
         {period.slice(close)}.
       </p>
       {result.state === "empty" || result.rooms.length === 0 ? (
-        <p data-testid="most-asked-empty" className="text-ink">
+        <p data-testid="most-asked-empty" className="max-w-[70ch] text-ink">
           {result.emptyMessage}
         </p>
       ) : (
-        <ol className="space-y-2">
+        <ol className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-3">
           {result.rooms.map((room) => (
-            <li key={room.code}>
+            <li key={room.code} className="flex">
               <Link
                 href={`/kamar/${room.code}`}
                 data-testid="most-asked-room"
                 data-code={room.code}
                 data-rank={room.rank}
-                className="flex min-h-11 items-center gap-3 rounded-xl border border-card-line px-3 py-2 text-ink hover:border-ink"
+                className="flex h-full min-h-11 w-full items-center gap-3 rounded-xl border border-card-line px-3 py-2 text-ink transition-colors hover:border-ink"
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-page text-sm font-extrabold text-ink">
                   <span className="sr-only">{RANK_LABEL} </span>

@@ -30,6 +30,11 @@ export type MapPreviewSource =
 
 type Props = { source: MapPreviewSource; title: string };
 
+// [turunan RP6] Exact 240 px on mobile (< 768 px) and proportional 16:10
+// height on tablet/desktop (at least 240 px) on both placeholder and iframe,
+// preventing layout shift when the map is opened.
+const MAP_BOX_CLASS = "h-[240px] w-full md:h-auto md:aspect-[16/10] md:min-h-[240px]";
+
 export function MapPreview({ source, title }: Props) {
   const [shown, setShown] = useState(false);
   const isGoogle = source.provider === "google";
@@ -44,18 +49,18 @@ export function MapPreview({ source, title }: Props) {
           title={title}
           loading="lazy"
           referrerPolicy={MAP_REFERRER_POLICY}
-          className="block h-[240px] w-full rounded-xl border-0"
+          className={`block ${MAP_BOX_CLASS} rounded-xl border-0`}
         />
       ) : (
         <div
           data-testid="map-placeholder"
-          className={`flex h-[240px] flex-col items-center justify-center gap-3 rounded-xl p-4 text-center text-placeholder-ink ${PLACEHOLDER_PATTERN_CLASS}`}
+          className={`flex ${MAP_BOX_CLASS} flex-col items-center justify-center gap-3 rounded-xl p-4 text-center text-placeholder-ink ${PLACEHOLDER_PATTERN_CLASS}`}
         >
           <MapPinIcon className="h-7 w-7 shrink-0" />
           <button
             type="button"
             onClick={() => setShown(true)}
-            className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink"
+            className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink transition-colors hover:border-ink"
           >
             {SHOW_MAP_LABEL}
           </button>

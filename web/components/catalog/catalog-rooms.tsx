@@ -101,15 +101,15 @@ export async function CatalogRooms({
           data-testid="simulated-notice"
           className="rounded-2xl bg-simulated-bg p-4 text-sm text-simulated-ink"
         >
-          {SIMULATED_NOTICE_TEXT}
+          <span className="block max-w-[70ch]">{SIMULATED_NOTICE_TEXT}</span>
         </p>
       )}
-      <section aria-labelledby="all-rooms-title" className="space-y-3">
+      <section aria-labelledby="all-rooms-title" className="space-y-3 md:space-y-4">
         <div>
           <h2 id="all-rooms-title" className="text-lg font-extrabold text-ink">
             Semua kamar
           </h2>
-          <p className="text-[13px] text-ink-3">{ROOM_ORDER_TEXT}</p>
+          <p className="max-w-[70ch] text-[13px] text-ink-3">{ROOM_ORDER_TEXT}</p>
         </div>
         <RoomFilterForm filter={filter} />
         <p data-testid="filter-result-count" className="text-sm font-medium text-ink-2">
@@ -120,19 +120,23 @@ export async function CatalogRooms({
             data-testid="filter-empty"
             className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 text-ink"
           >
-            <p className="text-sm font-semibold">{FILTER_EMPTY_TEXT}</p>
+            <p className="max-w-[70ch] text-sm font-semibold">{FILTER_EMPTY_TEXT}</p>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */}
             <a
               href="/"
-              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink"
+              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink"
             >
               {CLEAR_FILTER_LABEL}
             </a>
           </div>
         ) : (
-          <ul aria-label="Daftar kamar" className="space-y-4">
+          <ul
+            aria-label="Daftar kamar"
+            data-testid="room-list"
+            className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3"
+          >
             {sorted.map((room, index) => (
-              <li key={room.code}>
+              <li key={room.code} className="flex">
                 <RoomCard room={room} eager={index < EAGER_CARD_COUNT} />
               </li>
             ))}

@@ -11,7 +11,12 @@ import { PhotoWithFallback } from "./photo-with-fallback";
 // the row without a script. One photo gets "1 / 1" and no thumbnails; a room
 // without photos gets one stand-in box of the same 290 px.
 
-const PHOTO_BOX_CLASS = "h-[290px] w-full";
+// [turunan RP5] Keeps 290 px on mobile (< 768 px) without regression and uses
+// a fixed 4:3 frame on tablet/desktop where width stays <= 720 px
+// (<= LARGE_MAX_WIDTH = 1280 px), preventing upscaling past uploaded resolution.
+const PHOTO_BOX_CLASS = "h-[290px] w-full md:h-auto md:aspect-[4/3]";
+export const GALLERY_PHOTO_SIZES = "(min-width: 1024px) 700px, (min-width: 768px) 720px, calc(100vw - 40px)";
+export const THUMB_PHOTO_SIZES = "(min-width: 768px) 64px, 56px";
 
 export const photoAnchor = (index: number) => `foto-${index + 1}`;
 
@@ -39,9 +44,11 @@ export function RoomGallery({ code, photos }: Props) {
           >
             <PhotoWithFallback
               src={`/foto/${code}/${photo.id}/large.webp`}
+              srcSet={`/foto/${code}/${photo.id}/thumb.webp 480w, /foto/${code}/${photo.id}/large.webp 1280w`}
               alt={photoAltText(code, photo.altText)}
               width={photo.width}
               height={photo.height}
+              sizes={GALLERY_PHOTO_SIZES}
               priority={index === 0}
               lazy={index > 0}
               className={PHOTO_BOX_CLASS}
@@ -62,15 +69,16 @@ export function RoomGallery({ code, photos }: Props) {
               <a
                 href={`#${photoAnchor(index)}`}
                 data-testid="gallery-thumb"
-                className="block h-14 w-14 overflow-hidden rounded-xl border border-card-line"
+                className="block h-14 w-14 overflow-hidden rounded-xl border border-card-line transition-colors hover:border-ink md:h-16 md:w-16"
               >
                 <PhotoWithFallback
                   src={`/foto/${code}/${photo.id}/thumb.webp`}
                   alt={photoAltText(code, photo.altText)}
                   width={photo.width}
                   height={photo.height}
+                  sizes={THUMB_PHOTO_SIZES}
                   lazy
-                  className="h-14 w-14"
+                  className="h-14 w-14 md:h-16 md:w-16"
                 />
               </a>
             </li>

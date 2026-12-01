@@ -12,12 +12,12 @@ import { ShareLink } from "./share-link";
 export const SHARE_ROOM_TITLE = "Bagikan kamar ini";
 export const SHARE_ROOM_LINK_LABEL = "Tautan kamar ini";
 
-export function ShareRoom({ url }: { url: string }) {
+export function ShareRoom({ url, className }: { url: string; className?: string }) {
   return (
     <section
       aria-labelledby="share-room-title"
       data-testid="share-room"
-      className="space-y-3 rounded-2xl border border-card-line bg-surface p-4"
+      className={`space-y-3 rounded-2xl border border-card-line bg-surface p-4${className ? ` ${className}` : ""}`}
     >
       <h2 id="share-room-title" className="text-lg font-extrabold text-ink">
         {SHARE_ROOM_TITLE}

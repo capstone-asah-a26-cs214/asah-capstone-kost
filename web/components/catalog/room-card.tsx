@@ -30,7 +30,11 @@ export const roomPagePath = (code: string) => `/kamar/${code}`;
 // [turunan C2] The first three cards load their photo at once.
 export const EAGER_CARD_COUNT = 3;
 
-const PHOTO_BOX_CLASS = "h-[190px] w-full";
+// [turunan RP5] Keeps 190 px on mobile (< 768 px) without regression and
+// switches to a fixed 4:3 frame on tablet/desktop where card width stays
+// <= 480 px (THUMB_MAX_WIDTH), preventing upscaling past uploaded resolution.
+const PHOTO_BOX_CLASS = "h-[190px] w-full md:h-auto md:aspect-[4/3]";
+export const CARD_PHOTO_SIZES = "(min-width: 1024px) 366px, (min-width: 768px) calc(50vw - 34px), calc(100vw - 40px)";
 
 export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) {
   const [cover] = room.photos;
@@ -44,15 +48,17 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
       data-testid="room-card"
       data-code={room.code}
       data-status={status}
-      className="block overflow-hidden rounded-2xl border border-card-line bg-surface hover:border-ink"
+      className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-card-line bg-surface transition-colors hover:border-ink"
     >
       <div className="relative">
         {cover ? (
           <PhotoWithFallback
             src={`/foto/${room.code}/${cover.id}/thumb.webp`}
+            srcSet={`/foto/${room.code}/${cover.id}/thumb.webp 480w, /foto/${room.code}/${cover.id}/large.webp 1280w`}
             alt={photoAltText(room.code, cover.altText)}
             width={cover.width}
             height={cover.height}
+            sizes={CARD_PHOTO_SIZES}
             lazy={!eager}
             className={PHOTO_BOX_CLASS}
           />
@@ -63,7 +69,7 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
           <StatusPill status={room.status} />
         </span>
       </div>
-      <div className="space-y-1.5 p-4">
+      <div className="flex flex-1 flex-col space-y-1.5 p-4">
         <p className="break-words">
           <span className="text-base font-bold text-ink">{room.code}</span>{" "}
           <span className="text-sm text-ink-2">

@@ -12,8 +12,13 @@
 ## Arah
 
 - "Hangat dan tepercaya", mobile-first.
-- Lebar acuan 390 px. Setiap layar diuji di 360 px (`CLAUDE.md` bagian 7) dan di 1280 px untuk halaman publik.
-- Isi berada di satu kolom paling lebar 480 px di tengah layar **[turunan C15]**.
+- Lebar acuan HP `390 px`. Setiap layar pengelola diuji di `360 px` (`CLAUDE.md` bagian 7) dan `1280 px`; halaman publik (`/` dan `/kamar/{code}`) diuji di 5 ukuran (`360x800`, `768x1024`, `1024x768`, `1280x800`, `1920x1080`).
+- **Halaman pengelola (`/pengelola/**` dan `/pengelola/masuk`):** tetap satu kolom paling lebar `480 px` di tengah layar **[turunan C15]** (tidak diubah oleh spec `responsive-public`).
+- **Halaman publik (`/` dan `/kamar/{code}`, spec `responsive-public`, 1 Desember 2026 — menggantikan batas `480 px` C15 khusus halaman publik):**
+  - **HP (`< 640 px`):** satu kolom paling lebar `480 px` (`px-5`), kartu kamar 1 kolom (`190 px`), galeri `290 px`, peta `240 px`, bilah WhatsApp menempel di bawah layar (`sticky bottom-0`) — tanpa perubahan dari tampilan sebelumnya.
+  - **Tablet (`>= 768 px` dan `< 1024 px`):** wadah terpusat maks `960 px` di `/` dan `768 px` di `/kamar/{code}` (`px-6`); kartu kamar 2 kolom (`aspect-[4/3]`); saringan dalam satu baris di atas daftar; kartu Lokasi/peta (`aspect-[16/10]`) berdampingan dengan blok kontak dan kartu bagikan; bilah WhatsApp di `/kamar/{code}` tetap menempel di bawah layar.
+  - **Desktop (`>= 1024 px`):** wadah terpusat maks `1200 px` (`px-8`); kartu kamar 3 kolom (`aspect-[4/3]`, lebar kartu `<= 366 px` agar `thumb.webp` 480 px tidak diregangkan); saringan satu baris di atas daftar; halaman kamar 2 kolom (galeri, bagikan, lokasi, dan widget chat di kiri; harga, status, letak/AC, fasilitas, dan tombol WhatsApp di panel kanan yang menempel saat digulir); tanpa bilah WhatsApp menempel di bawah layar.
+  - **Keterbacaan & interaksi layar lebar:** paragraf teks dibatasi sekitar `70` karakter (`max-w-[70ch]`); foto memakai atribut `sizes` sesuai breakpoint tanpa diregangkan melampaui resolusi unggah; status `:hover` dan fokus keyboard `:focus-visible` terlihat jelas dengan target sentuh tetap minimal `44 px`.
 - Satu tema terang; tidak mengikuti mode gelap sistem **[turunan C15]**.
 
 ## Token warna
@@ -232,7 +237,7 @@ Rincian di design `room-dashboard` **[turunan D3, D4]**, diterima pemilik repo, 
 - Tiga kotak jumlah dan baris draf yang sama persis dengan `/pengelola/kamar` (komponen yang sama, K16), sehingga angkanya sama dengan daftar kamar dan katalog.
 - Baris "{n} kamar tidak aktif, tidak dihitung." dan "Termasuk {n} kamar simulasi.", masing-masing hanya bila nilainya lebih dari 0.
 - Dua waktu WIB: "Status terakhir diperbarui" dan "Angka dihitung".
-- Empat tautan bergaris `control-line` setinggi minimal 44 px: "Kelola kamar", "Indikator usaha" (`/pengelola/indikator`), "Bagikan kamar kosong" (`/pengelola/bagikan`), "Poster & label cetak" (`/pengelola/poster`), dan "Lihat katalog" (`room-promotion` **[turunan PR1]**; `business-indicators` **[turunan BI8]**).
+- Empat tautan bergaris `control-line` setinggi minimal 44 px: "Kelola kamar", "Indikator usaha" (`/pengelola/indikator`), "Bagikan kamar kosong" (`/pengelola/bagikan`), "Poster cetak" (`/pengelola/poster`), dan "Lihat katalog" (`room-promotion` **[turunan PR1]**; `business-indicators` **[turunan BI8]**).
 - Tanpa kamar aktif: angka 0 tetap tampil, dengan "Belum ada kamar aktif." dan tombol utama "Tambah kamar".
 
 ### Bagikan kamar kosong `/pengelola/bagikan` (`room-promotion`)
@@ -245,13 +250,12 @@ Rincian di design `room-promotion` **[turunan PR1–PR3, PR7, PR8]**, diterima p
 - Kartu putih (`surface` bergaris `card-line`) berisi bidang teks baca-saja (`control-line`), tombol utama "Salin teks" (`accent` / `surface`, tinggi `>= 48 px`), tombol sekunder "Bagikan" (`control-line` / `surface`, hanya muncul bila Web Share API tersedia), status salin (`role="status"`), dan catatan bahwa pesan tidak dikirim otomatis.
 - Bila tidak ada kamar tersedia: kotak berisi "Belum ada kamar tersedia untuk dibagikan" dan tautan "Kelola kamar", tanpa bidang teks kosong atau tombol salin/bagikan.
 
-### Poster `/pengelola/poster` dan Label `/pengelola/poster/label` (`room-promotion`)
+### Poster cetak A4 `/pengelola/poster` (`room-promotion`)
 
-Rincian di design `room-promotion` **[turunan PR3–PR6, PR8]**, diterima pemilik repo, 1 Desember 2026; penanda sumber `?dari=poster` dan `?dari=label` ditambahkan oleh `business-indicators` (1 Desember 2026). Tanpa token dan tanpa pasangan warna baru.
+Rincian di design `room-promotion` **[turunan PR3–PR6, PR8]**, diterima pemilik repo, 1 Desember 2026; penanda sumber `?dari=poster` ditambahkan oleh `business-indicators` (1 Desember 2026); halaman label QR per kamar `/pengelola/poster/label` dicabut pada 1 Desember 2026. Tanpa token dan tanpa pasangan warna baru.
 
-- Di layar 360 px: bilah aksi atas (`print:hidden`) berisi judul halaman, tombol utama "Cetak / simpan PDF" (`window.print()`, tinggi `>= 48 px`), dan tautan berpindah antara poster A4 dan label QR per kamar.
+- Di layar 360 px: bilah aksi atas (`print:hidden`) berisi judul halaman dan tombol utama "Cetak / simpan PDF" (`window.print()`, tinggi `>= 48 px`).
 - Lembar poster `/pengelola/poster`: bingkai hitam kontras tinggi (`border-2`), nama kost, "Cek kamar kosong dan harga terbaru", keunggulan faktual dari kamar asli terverifikasi (tanpa jumlah kamar dan tanpa harga), QR Code besar (`224 px` di layar 360 px; `9 cm × 9 cm` saat cetak A4) ke `<PUBLIC_BASE_URL>/?tersedia=1&dari=poster` dengan URL tertulis di bawahnya, serta alamat kost.
-- Lembar label `/pengelola/poster/label`: panel pemilih kamar (`print:hidden`) berisi tombol "Pilih semua", "Kosongkan pilihan", dan kotak centang per kamar terverifikasi (tinggi `>= 44 px`); di bawahnya kisi label 1 kolom di layar dan 2 kolom di cetak A4 (`break-inside-avoid`, garis potong `border-dashed`), tiap label memuat nama kost, kode kamar, tipe, penanda "Simulasi" bila relevan, QR Code ke `<PUBLIC_BASE_URL>/kamar/<kode>?dari=label`, dan URL tertulis.
 - Saat dicetak (`@media print`): `@page { size: A4 portrait; margin: 12mm; }`, navigasi panel dan tombol layar disembunyikan, kolom isi melebar penuh A4, warna hitam murni `#000000` di atas putih `#FFFFFF` agar tajam saat difotokopi.
 
 ### Indikator usaha `/pengelola/indikator` (`business-indicators`)
@@ -263,7 +267,7 @@ Rincian di design `business-indicators` **[turunan BI2, BI3, BI7, BI8]**, diteri
 - Bagian **Keterisian & kamar kosong**:
   - Bila belum ada kamar asli terverifikasi: kartu putih berisi pesan jelas (tanpa angka `0%`) dan tautan "Kelola kamar".
   - Bila ada: keterangan "Data tercatat sejak `<tanggal>`" beserta catatan bahwa angka tidak mencerminkan masa sebelum pencatatan; kartu ringkasan kamar kosong terlama (bila ada kamar tersedia); tabel keterisian bulanan WIB (`Bulan`, `Terisi`, `Tersedia`, `Keterisian`, dan `Belum terkonfirmasi` terpisah; `overflow-x-auto` agar halaman tidak menggulir mendatar di 360 px); daftar tiap kamar tersedia dengan lama "Kosong sejak N hari".
-- Bagian **Sumber promosi & minat saringan (30 hari terakhir)**: periode WIB, tabel 5 sumber (`Poster QR`, `Label QR kamar`, `Teks bagikan`, `Tautan dibagikan pengunjung`, `Langsung`: kunjungan, klik WhatsApp, klik per kunjungan), daftar pemakaian 4 saringan (`AC / Non-AC`, `Kamar mandi dalam`, `Rumah depan / belakang`, `Hanya tersedia`), dan keterangan di layar bahwa angka bukan jumlah penyewa serta pencatatan hanya berjalan saat JavaScript aktif.
+- Bagian **Sumber promosi & minat saringan (30 hari terakhir)**: periode WIB, tabel 4 sumber (`Poster QR`, `Teks bagikan`, `Tautan dibagikan pengunjung`, `Langsung`: kunjungan, klik WhatsApp, klik per kunjungan), daftar pemakaian 4 saringan (`AC / Non-AC`, `Kamar mandi dalam`, `Rumah depan / belakang`, `Hanya tersedia`), dan keterangan di layar bahwa angka bukan jumlah penyewa serta pencatatan hanya berjalan saat JavaScript aktif.
 - Bagian **Aktivitas chatbot (30 hari terakhir)** (`model-service-chatbot` R7.5): periode WIB, ringkasan persentase & jumlah pertanyaan yang dijawab Gemini vs FAQ/fallback, tabel jumlah pertanyaan per kategori intent (`overflow-x-auto`), keadaan kosong tanpa angka `0%`, dan keterangan bahwa hanya metadata yang dicatat tanpa teks pertanyaan/jawaban/identitas pengunjung.
 - Bagian **Unduh data (CSV)**: dua tautan bergaris `control-line` setinggi minimal 44 px untuk mengunduh riwayat status (`?jenis=status`) dan rekap harian (`?jenis=harian`), dengan catatan bahwa berkas tidak memuat data pribadi.
 

@@ -595,12 +595,17 @@ test.describe("the share card of the room page (public-catalog task 11; business
 
   test("comes after the facilities and before the location card, and fits the phone width", async ({ page }) => {
     await openRoom(page, "E2E-D-A1");
-    const order = await page.locator("article > *").evaluateAll((items) =>
-      items.map((item) => item.getAttribute("data-testid") ?? item.getAttribute("aria-labelledby") ?? item.tagName.toLowerCase()),
-    );
-    const share = order.indexOf("share-room");
-    expect(order[share - 1]).toBe("facilities-title");
-    expect(share).toBe(order.length - 2);
+    const order = await page
+      .locator('article section[aria-labelledby="facilities-title"], article [data-testid="share-room"], article [data-testid="site-location"]')
+      .evaluateAll((items) =>
+        items.map((item) => item.getAttribute("data-testid") ?? item.getAttribute("aria-labelledby") ?? item.tagName.toLowerCase()),
+      );
+    expect(order).toEqual(["facilities-title", "share-room", "site-location"]);
+    const facilitiesBox = await page.locator('article section[aria-labelledby="facilities-title"]').boundingBox();
+    const shareBox = await page.getByTestId("share-room").boundingBox();
+    const locationBox = await page.getByTestId("site-location").boundingBox();
+    expect((facilitiesBox?.y ?? 0) + (facilitiesBox?.height ?? 0)).toBeLessThanOrEqual((shareBox?.y ?? 0) + 1);
+    expect((shareBox?.y ?? 0) + (shareBox?.height ?? 0)).toBeLessThanOrEqual((locationBox?.y ?? 0) + 1);
     await expectFitsPhoneWidth(page);
   });
 });

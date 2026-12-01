@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function RoomPage({ params }: Props) {
   return (
-    <main className="mx-auto max-w-[480px] px-5 pt-4 pb-10">
+    <main className="mx-auto max-w-[480px] px-5 pt-4 pb-10 md:max-w-[768px] md:px-6 lg:max-w-[1200px] lg:px-8 lg:pt-6">
       <Suspense fallback={<RoomLoading />}>
         <RoomDetail params={params} />
       </Suspense>

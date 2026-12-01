@@ -15,7 +15,7 @@ import { MapPreview, type MapPreviewSource } from "./map-preview";
 
 export const OPEN_IN_MAPS_LABEL = "Buka di Google Maps";
 
-export function SiteLocation({ site }: { site: SiteInfo }) {
+export function SiteLocation({ site, className }: { site: SiteInfo; className?: string }) {
   const point = site.mapLocation;
   const mapSource: MapPreviewSource | null = site.mapsEmbedUrl
     ? { provider: "google", embedUrl: site.mapsEmbedUrl }
@@ -28,12 +28,12 @@ export function SiteLocation({ site }: { site: SiteInfo }) {
     <section
       aria-labelledby="site-location-title"
       data-testid="site-location"
-      className="space-y-3 rounded-2xl border border-card-line bg-surface p-4"
+      className={`space-y-3 rounded-2xl border border-card-line bg-surface p-4${className ? ` ${className}` : ""}`}
     >
       <h2 id="site-location-title" className="text-lg font-extrabold text-ink">
         Lokasi
       </h2>
-      <p className="flex items-start gap-2 text-[15px] text-ink">
+      <p className="flex max-w-[70ch] items-start gap-2 text-[15px] text-ink">
         <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
         <span data-testid="site-address">{site.address}</span>
       </p>
@@ -43,7 +43,7 @@ export function SiteLocation({ site }: { site: SiteInfo }) {
           href={mapsHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline hover:text-accent-hover"
+          className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline transition-colors hover:text-accent-hover"
         >
           {OPEN_IN_MAPS_LABEL}
         </a>

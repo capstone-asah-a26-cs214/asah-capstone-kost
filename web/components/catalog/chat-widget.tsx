@@ -191,7 +191,7 @@ export function ChatWidget({ whatsappNumber, kostName }: Props) {
         aria-expanded={isOpen}
         aria-controls={panelId}
         data-testid="chat-widget-toggle"
-        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl text-left"
+        className="group flex min-h-12 w-full items-center justify-between gap-3 rounded-xl text-left"
       >
         <span className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-surface">
@@ -201,10 +201,10 @@ export function ChatWidget({ whatsappNumber, kostName }: Props) {
             <span id="chat-widget-title" className="block text-base font-extrabold text-ink">
               {CHAT_WIDGET_TITLE}
             </span>
-            <span className="block text-[13px] text-ink-2">{CHAT_WIDGET_SUBTITLE}</span>
+            <span className="block max-w-[70ch] text-[13px] text-ink-2">{CHAT_WIDGET_SUBTITLE}</span>
           </span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-control-line bg-surface px-3 py-2 text-xs font-bold text-ink">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-control-line bg-surface px-3 py-2 text-xs font-bold text-ink transition-colors group-hover:border-ink">
           <span>{isOpen ? CHAT_CLOSE_LABEL : CHAT_OPEN_LABEL}</span>
           <ChevronDownIcon
             className={`h-4 w-4 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
@@ -228,7 +228,7 @@ export function ChatWidget({ whatsappNumber, kostName }: Props) {
                 turn.role === "user" ? (
                   <li key={turn.id} data-testid="chat-message-user" className="flex justify-end">
                     <div className="max-w-[85%] rounded-2xl bg-accent px-3.5 py-2.5 text-sm break-words text-surface">
-                      <p className="whitespace-pre-wrap">{turn.content}</p>
+                      <p className="max-w-[70ch] whitespace-pre-wrap">{turn.content}</p>
                     </div>
                   </li>
                 ) : (
@@ -244,7 +244,7 @@ export function ChatWidget({ whatsappNumber, kostName }: Props) {
                             : CHAT_FALLBACK_BADGE}
                         </p>
                       )}
-                      <p className="whitespace-pre-wrap">{turn.content}</p>
+                      <p className="max-w-[70ch] whitespace-pre-wrap">{turn.content}</p>
                       {turn.roomCodes.length > 0 && (
                         <div data-testid="chat-room-links" className="space-y-1.5 pt-1">
                           <p className="text-xs font-semibold text-ink-2">
@@ -298,7 +298,7 @@ export function ChatWidget({ whatsappNumber, kostName }: Props) {
             data-testid="chat-privacy-notice"
             className="rounded-xl border border-card-line bg-page px-3 py-2 text-xs leading-relaxed text-ink-2"
           >
-            {CHAT_PRIVACY_NOTICE}
+            <span className="block max-w-[70ch]">{CHAT_PRIVACY_NOTICE}</span>
           </p>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-3">

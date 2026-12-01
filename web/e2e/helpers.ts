@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { getApps, initializeApp, type App } from "firebase-admin/app";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
@@ -87,6 +88,26 @@ export async function seedPhoto(code: string, photoId: string): Promise<RoomFiel
       .save(data, { contentType, resumable: false });
   }
   return { id: photoId, altText: null, width: 1280, height: 960, createdAt: Timestamp.now() };
+}
+
+export async function seedPhotoFromFile(
+  code: string,
+  photoId: string,
+  filePath: string,
+  altText: string | null = null,
+): Promise<RoomFields> {
+  const image = sharp(readFileSync(filePath));
+  const large = await image.clone().resize({ width: 1280, withoutEnlargement: true }).webp().toBuffer({ resolveWithObject: true });
+  const files: Array<[string, Buffer, string]> = [
+    ["thumb.webp", await image.clone().resize({ width: 480, withoutEnlargement: true }).webp().toBuffer(), "image/webp"],
+    ["large.webp", large.data, "image/webp"],
+    ["og.jpg", await image.clone().resize(1200, 630, { fit: "cover" }).jpeg().toBuffer(), "image/jpeg"],
+  ];
+  const bucket = getStorage(app()).bucket(E2E_BUCKET);
+  for (const [name, data, contentType] of files) {
+    await bucket.file(`rooms/${code}/${photoId}/${name}`).save(data, { contentType, resumable: false });
+  }
+  return { id: photoId, altText, width: large.info.width, height: large.info.height, createdAt: Timestamp.now() };
 }
 
 // The <head> of an HTML document, or "" when it has none.

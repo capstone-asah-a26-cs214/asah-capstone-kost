@@ -520,8 +520,10 @@ test.describe("the public screens at 360 px and 1280 px (public-catalog task 12)
       await page.setViewportSize({ width: 1280, height: 800 });
       await screen.ready(page);
       expect(await pageWidth(page)).toBeLessThanOrEqual(1280);
-      // The content column stays at most 480 px wide on a wide screen (C15).
-      expect((await page.locator("main").boundingBox())?.width ?? 0).toBeLessThanOrEqual(480);
+      // Responsive public layout allows up to 1200 px on desktop (/ and
+      // /kamar/{code}), while not-found stays <= 480 px (spec responsive-public).
+      const maxWidth = screen.name === "not-found page" ? 480 : 1200;
+      expect((await page.locator("main").boundingBox())?.width ?? 0).toBeLessThanOrEqual(maxWidth);
     });
 
     test(`${screen.name}: every link and button is at least 44 px high (R7.9)`, async ({ page }) => {

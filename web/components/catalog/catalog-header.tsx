@@ -11,7 +11,7 @@ export const ASK_MANAGER_ANCHOR = "tanya-pengelola";
 export function CatalogHeader() {
   return (
     <header className="border-b border-card-line bg-surface">
-      <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3 px-5 py-3">
+      <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3 px-5 py-3 md:max-w-[960px] md:px-6 lg:max-w-[1200px] lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-surface">
             <HomeIcon className="h-5 w-5" />
@@ -23,7 +23,7 @@ export function CatalogHeader() {
         </div>
         <a
           href={`#${ASK_MANAGER_ANCHOR}`}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink hover:border-ink"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink"
         >
           Tanya
         </a>

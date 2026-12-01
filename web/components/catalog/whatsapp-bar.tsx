@@ -15,14 +15,15 @@ type Props = {
   kostName: string;
   room: { code: string; roomType: string };
   publicBaseUrl: string;
+  className?: string;
 };
 
-export function WhatsappBar({ whatsappNumber, kostName, room, publicBaseUrl }: Props) {
+export function WhatsappBar({ whatsappNumber, kostName, room, publicBaseUrl, className }: Props) {
   const url = whatsappRoomUrl(whatsappNumber, kostName, room, publicBaseUrl);
   return (
     <div
       data-testid="whatsapp-bar"
-      className="sticky bottom-0 z-10 -mx-5 mt-6 border-t border-card-line bg-surface px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgb(0_0_0/0.06)]"
+      className={`sticky bottom-0 z-10 -mx-5 mt-1 border-t border-card-line bg-surface px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgb(0_0_0/0.06)] md:-mx-6 md:px-6 lg:static lg:mx-0 lg:mt-0 lg:border-t lg:border-card-line lg:bg-transparent lg:px-0 lg:pt-4 lg:pb-0 lg:shadow-none${className ? ` ${className}` : ""}`}
     >
       {url === null ? (
         <p data-testid="whatsapp-missing" className="py-2 text-center text-sm font-semibold text-ink-2">

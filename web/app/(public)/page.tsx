@@ -28,10 +28,10 @@ export default function CatalogPage({
   return (
     <>
       <CatalogHeader />
-      <main className="mx-auto max-w-[480px] space-y-6 px-5 pt-6 pb-10">
+      <main className="mx-auto max-w-[480px] space-y-6 px-5 pt-6 pb-10 md:max-w-[960px] md:space-y-8 md:px-6 lg:max-w-[1200px] lg:px-8">
         <div className="space-y-2">
           <h1 className="text-[28px] leading-tight font-extrabold text-ink">Kamar kost dekat kampus UPN</h1>
-          <p className="text-[15px] text-ink-2">
+          <p className="max-w-[70ch] text-[15px] text-ink-2">
             Lihat foto, harga, fasilitas, dan status setiap kamar, lalu tanyakan langsung ke pengelola.
           </p>
         </div>

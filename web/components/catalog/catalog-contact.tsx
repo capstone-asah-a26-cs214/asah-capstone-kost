@@ -33,38 +33,43 @@ export async function CatalogContact() {
   const catalogShareUrl = appendTrafficSource(`${getConfig().publicBaseUrl}/`, "tautan");
   return (
     <div className="space-y-6">
-      <section
-        id={ASK_MANAGER_ANCHOR}
-        aria-labelledby="ask-manager-title"
-        className="scroll-mt-4 space-y-3 rounded-2xl bg-accent p-5 text-surface"
+      <div
+        data-testid="catalog-contact-grid"
+        className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]"
       >
-        <h2 id="ask-manager-title" className="text-lg font-extrabold">
-          {ASK_MANAGER_TITLE}
-        </h2>
-        <p className="text-[15px]">{ASK_MANAGER_TEXT}</p>
-        <AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} />
-      </section>
+        <section
+          id={ASK_MANAGER_ANCHOR}
+          aria-labelledby="ask-manager-title"
+          className="scroll-mt-4 space-y-3 rounded-2xl bg-accent p-5 text-surface md:col-start-2 md:row-start-1"
+        >
+          <h2 id="ask-manager-title" className="text-lg font-extrabold">
+            {ASK_MANAGER_TITLE}
+          </h2>
+          <p className="max-w-[70ch] text-[15px]">{ASK_MANAGER_TEXT}</p>
+          <AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} />
+        </section>
 
-      <SiteLocation site={site} />
+        <SiteLocation site={site} className="md:col-start-1 md:row-span-2 md:row-start-1" />
 
-      <section
-        aria-labelledby="share-catalog-title"
-        data-testid="share-catalog"
-        className="space-y-3 rounded-2xl border border-card-line bg-surface p-4"
-      >
-        <h2 id="share-catalog-title" className="text-lg font-extrabold text-ink">
-          {SHARE_CATALOG_TITLE}
-        </h2>
-        {/* Side by side while both fit, stacked on a narrow screen (C13). */}
-        <div className="flex flex-wrap items-start gap-4">
-          <QrCode url={catalogShareUrl} />
-          <div className="min-w-[12rem] flex-1">
-            <ShareLink url={catalogShareUrl} label="Tautan katalog" />
+        <section
+          aria-labelledby="share-catalog-title"
+          data-testid="share-catalog"
+          className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 md:col-start-2 md:row-start-2"
+        >
+          <h2 id="share-catalog-title" className="text-lg font-extrabold text-ink">
+            {SHARE_CATALOG_TITLE}
+          </h2>
+          {/* Side by side while both fit, stacked on a narrow screen (C13). */}
+          <div className="flex flex-wrap items-start gap-4">
+            <QrCode url={catalogShareUrl} />
+            <div className="min-w-[12rem] flex-1">
+              <ShareLink url={catalogShareUrl} label="Tautan katalog" />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
-      <p className="text-[12px] text-ink-3">{CATALOG_FOOTNOTE}</p>
+      <p className="max-w-[70ch] text-[12px] text-ink-3">{CATALOG_FOOTNOTE}</p>
     </div>
   );
 }
