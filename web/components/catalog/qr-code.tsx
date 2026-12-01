@@ -12,12 +12,20 @@ export function qrCodeAlt(url: string): string {
   return `QR Code untuk ${url}`;
 }
 
-export function QrCode({ url, imageClassName }: { url: string; imageClassName?: string }) {
+export function QrCode({
+  url,
+  imageClassName,
+  figureClassName,
+}: {
+  url: string;
+  imageClassName?: string;
+  figureClassName?: string;
+}) {
   const svg = qrCodeSvg(url);
   if (svg === null) return null;
   const src = `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
   return (
-    <figure className="flex flex-col items-start gap-2">
+    <figure className={`flex flex-col items-start gap-2${figureClassName ? ` ${figureClassName}` : ""}`}>
       {/* A data URI needs no image optimisation (next/image would only pass it through). */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img

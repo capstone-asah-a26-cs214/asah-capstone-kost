@@ -48,3 +48,24 @@
   - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit & push.
   - Deploy ulang `kost-web` prosedur B7 dengan 13 env yang sama (rollback ke `kost-web-00012-6km` bila gagal); cek GET (`/health`, `/`, `/kamar/CONTOH-01`, `/pengelola` `307`) + log Cloud Run + tepat **1** `POST /api/chat` live.
   - Perbarui `docs/testing/responsive-public.md`, `docs/testing/model-service-chatbot.md`, `docs/testing/gcp-deployment.md`, dan `docs/STATUS.md` (`<= 80` baris), jalankan `npm test` penutup + pindai nol kebocoran, commit & push, lalu laporkan letak tangkapan layar.
+
+## Fase 3 — Perapian tata letak, widget chat ringkas, dan perbaikan bug alamat (2 Desember 2026)
+
+- [x] **Task 11 — Pembaruan spec (`model-service-chatbot`, `responsive-public`) dan `docs/tampilan.md`**
+  - Requirement: `responsive-public` R1.1, R2.1, R3.1, R4.2–R4.3, R5.1, R5.5; `model-service-chatbot` R4.1, R4.3, R4.5, R4.10.
+  - Perbarui `requirements.md`, `design.md`, dan `tasks.md` kedua spec serta `docs/tampilan.md` sebelum mengubah kode.
+
+- [x] **Task 12 — Perbaikan encoding berkas env scratchpad dan penjaga mojibake `KOST_ADDRESS` di `config.ts`**
+  - Requirement: `responsive-public` R5.5 (`RP14`).
+  - Perbaiki `F:\kost-scratch\gcp-deploy\web-env-stage-b.yaml` menjadi UTF-8 tanpa BOM dengan `U+00E2 U+20AC U+201C` dipulihkan ke `U+2013` (`–`), tanpa mencetak nilai alamat.
+  - Tambah penjaga mojibake (`"â€"`, `"Ã"`, `"Â"`) di `web/lib/server/config.ts` dan test unit di `web/tests/config.test.ts`.
+
+- [x] **Task 13 — Perapian header, widget chat ringkas, dan tata letak D1–D4**
+  - Requirement: `responsive-public` R1.1, R2.1, R3.1, R4.2–R4.3, R5.1 (`RP15`–`RP17`); `model-service-chatbot` R4.1, R4.3, R4.5, R4.10.
+  - Hapus navigasi jangkar header di `catalog-header.tsx`; ringkas `chat-text.ts` & `chat-widget.tsx` (tanpa subjudul, gelembung pembuka + 4 pil cepat, auto-grow 1–4 baris + `Enter`/`Shift+Enter` + tombol panah `44 px`, penghitung `>= 400`, R4.10 padat + `"Info"` di bawah input, launcher `×` saat terbuka); rapikan `page.tsx`, `map-preview.tsx`, `site-location.tsx`, `qr-code.tsx`, `share-room.tsx`, dan `photo-with-fallback.tsx`. Halaman pengelola tidak diubah.
+
+- [ ] **Task 14 — Pembaruan unit & E2E, tangkapan layar, deploy ulang `kost-web` B7, dan penutupan dokumen**
+  - Requirement: `responsive-public` R1–R5; `model-service-chatbot` R4–R5; `gcp-deployment` B7.
+  - Perbarui `chat-widget.test.ts`, `room-card.test.ts`, `chatbot-widget.spec.ts`, dan `responsive-public.spec.ts`; jalankan `tsc`, `lint`, `test:all`, `test:e2e` dengan log di `F:\kost-scratch\`; tinjau tangkapan layar terbaru di `docs/testing/responsive-public/`; commit & push.
+  - Deploy ulang `kost-web` prosedur B7 dengan berkas env yang sudah diperbaiki encodingnya (13 env, rollback `kost-web-00013-gl5` bila gagal), cek `KOST_ADDRESS` bebas mojibake & UTF-8 valid (ya/tidak saja), cek GET + tepat 1 `POST /api/chat` + log Cloud Run.
+  - Perbarui `docs/testing/{responsive-public,model-service-chatbot,gcp-deployment}.md` dan `docs/STATUS.md` (`<= 80` baris), jalankan `npm test` penutup + pindai kebocoran, commit & push.

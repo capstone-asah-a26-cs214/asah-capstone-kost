@@ -9,13 +9,13 @@ Spec ini menyelesaikan alur chatbot ujung-ke-ujung antara `kost-ml` dan `kost-we
 1. **`kost-ml` (`ml/`):** endpoint `POST /chat` (kontrak `docs/api-contract.md` bagian 4.4) yang memanggil pengklasifikasi intent spec 10 dalam proses yang sama, menyaring konteks fakta kamar terbatas, menerapkan pengaman *prompt injection* dan keluaran, memakai FAQ statis untuk `ambiguous_or_general`, `out_of_scope`, `house_rules`, `unknown`/rendah, data kosong, atau gangguan penyedia, serta menyediakan klien resmi `google-genai==3.6.1` mode Vertex AI (ADC tanpa API key) yang diuji penuh secara luring dengan Gemini tiruan.
 2. **Uji *guardrails* luring (`ml/`):** 14 pertanyaan luar konteks baru (termasuk 2 percobaan *prompt injection*) di `ml/tests/data/guardrails-questions.json` yang dijalankan lewat `python -m pipelines.chatbot_guardrails` menuju alur nyata `POST /chat` (Gemini tiruan) dan menulis hasil per pertanyaan ke `docs/testing/chatbot-guardrails-results.json`.
 3. **Riwayat metadata & indikator (`web/`):** pencatatan metadata jawaban saja ke koleksi Firestore baru `chatEvents` (tanpa teks pesan, jawaban, ID pengunjung, atau IP; rules tolak-semua; tanpa *composite index*) serta tabel 30 hari aktivitas chatbot di `/pengelola/indikator`.
-4. **Widget chat publik (`web/`):** kartu lipat inline di `/` dan `/kamar/{code}` yang mengikuti `docs/tampilan.md`, tidak bertabrakan dengan bilah WhatsApp di 360 px, **tidak dirender sama sekali bila `ML_BASE_URL` kosong**, memanggil `POST /api/chat/warmup` sekali saat pertama dibuka, dan memakai penghitung karakter Unicode T48.
+4. **Widget chat publik (`web/`):** launcher mengambang di pojok kanan bawah pada `/` dan `/kamar/{code}` yang mengikuti `docs/tampilan.md` & `responsive-public` (panel dialog mengambang `380 × maks 560 px` pada `>= 768 px` dan layar penuh `100dvh` pada `< 768 px`, tanpa subjudul, gelembung pembuka + 4 pil pertanyaan cepat, kolom ketik 1–4 baris + tombol kirim ikon panah `44 px`, privasi R4.10 padat satu baris + `"Info"` di bawah input, penghitung Unicode T48 tampil saat `>= 400`, launcher berubah menjadi tombol tutup `×` saat terbuka), **tidak dirender bila `ML_BASE_URL` kosong maupun tanpa JS**, `print:hidden`, dan memanggil `POST /api/chat/warmup` sekali saat pertama dibuka.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    Browser["Browser HP 360 px<br/>ChatWidget (inline collapsible)<br/>/ dan /kamar/{code}"]
+    Browser["Browser Publik (360–1920 px)<br/>ChatWidget (launcher mengambang)<br/>/ dan /kamar/{code}"]
     WebChat["kost-web<br/>POST /api/chat & /api/chat/warmup"]
     FS["Firestore<br/>rooms, chatQuotaDays,<br/>chatVisitorQuotas, chatEvents"]
     Indikator["kost-web<br/>/pengelola/indikator<br/>(Tabel 30 hari chatEvents)"]
@@ -110,19 +110,22 @@ flowchart LR
 - `web/app/api/chat/route.ts`: pada tahap 5 (setelah kuota & baca kamar sukses), memanggil `await recordChatEventSafe(...)` yang menelan kegagalan penulisan tanpa mengganggu respons 200 maupun membocorkan data ke log (`CB5`).
 - `web/lib/business-indicators.ts` & `web/components/indicators/indicators-view.tsx`: fungsi murni `summarizeChatEventsWindow` dan bagian **Aktivitas chatbot (30 hari terakhir)** di `/pengelola/indikator` menampilkan ringkasan persentase Gemini vs FAQ/fallback + tabel jumlah pertanyaan per intent + catatan privasi.
 
-### 5. Widget Chat Kartu Lipat Inline (`web/`)
+### 5. Widget Chat Mengambang Ringkas (`web/`)
 
-- `web/lib/chat-text.ts`: `countUnicodeCodePoints(text)` (`Array.from(text.trim()).length`, identik Zod 4.6.7 T48) dan konstanta teks widget.
+- `web/lib/chat-text.ts`: `countUnicodeCodePoints(text)` (`Array.from(text.trim()).length`, identik Zod 4.6.7 T48), `validateChatDraft(text)`, `CHAT_GREETING_MESSAGE`, `CHAT_QUICK_PROMPTS` (4 pil: `"Harga kamar"`, `"Kamar tersedia"`, `"Fasilitas"`, `"Lokasi"` beserta pertanyaan lengkapnya), `CHAT_COUNTER_VISIBLE_AT = 400`, `CHAT_PRIVACY_SHORT_NOTICE` + `CHAT_PRIVACY_NOTICE` penuh, `CHAT_SEND_ARIA_LABEL = "Kirim"`, dan konstanta teks widget lainnya.
 - `web/components/catalog/chat-widget.tsx` (`"use client"`):
-  - Kartu lipat inline (`data-testid="chat-widget"`), tertutup secara bawaan, tombol buka/tutup `min-h-12` (48 px), `aria-expanded`, `aria-controls`.
-  - Teks saat tertutup (`"Tanya chatbot"`, `"Tanyakan harga, fasilitas, ketersediaan, atau lokasi kamar."`) bebas `\bac\b`, `"Tersedia"`, `Rp\d`, tautan `wa.me`, dan `role="note"` agar tidak melanggar invarian halaman detail & katalog (`CB6`).
-  - Saat panel terbuka, tepat di atas kolom pesan (`<form>`), tampil pemberitahuan privasi `CHAT_PRIVACY_NOTICE` (`data-testid="chat-privacy-notice"`, R4.10): `"Jangan menulis nama, nomor HP, atau data pribadi lain. Pertanyaan diproses layanan AI Google di luar Indonesia. Untuk hal pribadi, hubungi pengelola lewat WhatsApp."`.
-  - Membuka pertama kali memicu tepat 1× `POST /api/chat/warmup` (*fire-and-forget*, `useRef`).
-  - Kolom pertanyaan menampilkan penghitung Unicode `"{count} / 500"` tanpa atribut `maxLength` UTF-16 yang memotong emoji; validasi lokal menolak 0 atau >500 karakter sebelum mengirim; status memuat + cegah kirim ganda; balasan membedakan pengguna/asisten + penanda `Klarifikasi`/`Jawaban cadangan`; tautan `/kamar/{code}` untuk `room_codes`; tombol WhatsApp pengelola (atau catatan kontak belum tersedia bila `WHATSAPP_NUMBER` kosong) saat `suggest_contact`, 429, atau error. Riwayat hanya di state memori React (maks 6 entri), 0 tulis ke `localStorage`/`sessionStorage`.
+  - Hanya dirender setelah JavaScript aktif (`useSyncExternalStore` → `null` pada SSR/tanpa JS sehingga tidak ada tombol mati) dan memakai `print:hidden`.
+  - Launcher `56 px` `position: fixed` (`data-testid="chat-widget-toggle"`): saat tertutup berbentuk pil `"Tanya chatbot"` (`right-6 bottom-6`) di Desktop (`>= 1024 px`) dan bulat ikon chat (`right-4 bottom-4`) di Tablet/HP (naik `tinggi bilah + 12 px` di atas `[data-testid="whatsapp-bar"]` via `ResizeObserver` pada `/kamar/{code}` `< 1024 px`), `aria-label="Buka chatbot"`; saat panel terbuka berubah menjadi tombol tutup bulat `56 px` berikon `×` (`aria-label="Tutup chatbot"`).
+  - Panel dialog (`role="dialog"`, `aria-modal="true"`, `data-testid="chat-widget-panel"`): mengambang `380 × maks min(560px, 100dvh - 120px)` di `>= 768 px` dan layar penuh `100dvh` + penguncian gulir `document.body` di `< 768 px`, dengan *focus trap* (termasuk `<summary>`) dan `Escape` / tombol tutup mengembalikan fokus ke launcher.
+  - Header panel ringkas: ikon + `"Tanya chatbot"` + tombol tutup `44 px` tanpa subjudul.
+  - Area pesan: gelembung pembuka `"Halo kak, mau tanya apa soal kamar?"` (`data-testid="chat-greeting"`) + 4 pil pertanyaan cepat (`min-h-11`, `data-testid="chat-quick-prompt"`) yang langsung memanggil jalur `POST /api/chat` & kuota yang sama lalu hilang setelah pesan pertama terkirim.
+  - Composer ringkas: label `sr-only`, `<textarea rows={1}>` memanjang otomatis 1–4 baris (`placeholder="Tulis pertanyaan…"`), `Enter` mengirim / `Shift+Enter` baris baru, tombol kirim ikon panah `44 × 44 px` (`aria-label="Kirim"`, `data-testid="chat-submit"`), penghitung Unicode T48 (`data-testid="chat-char-counter"`) hanya tampil saat `>= 400` karakter, dan di bawah kolom ketik terdapat `<details data-testid="chat-privacy-notice">` satu baris kecil (`"Jangan tulis data pribadi. Diproses AI Google di luar Indonesia."` + `"Info"` untuk membuka teks penuh `CHAT_PRIVACY_NOTICE`).
+  - Membuka pertama kali memicu tepat 1× `POST /api/chat/warmup` (*fire-and-forget*, `useRef`); validasi lokal menolak 0 atau >500 code point; status memuat + cegah kirim ganda; balasan membedakan pengguna/asisten + penanda `Klarifikasi`/`Jawaban cadangan`; tautan `/kamar/{code}` untuk `room_codes`; tombol WhatsApp pengelola (atau catatan kontak belum tersedia bila `WHATSAPP_NUMBER` kosong) saat `suggest_contact`, 429, atau error. Riwayat hanya di state memori React (maks 6 entri), 0 tulis ke `localStorage`/`sessionStorage`.
+- `web/components/catalog/open-chat-button.tsx`: tombol pemicu sekunder (header Desktop/Tablet, kartu `"Ada pertanyaan?"` HP, dan `"Tanya chatbot soal kamar ini"` di halaman kamar) yang hanya tampil setelah JS aktif dan membuka panel yang sama lewat event `kost:open-chatbot`.
 - `web/components/catalog/catalog-chat.tsx`: Server Component yang membaca `getConfig().mlBaseUrl !== null` saat request; mengembalikan `null` bila `ML_BASE_URL` kosong (`CB7`).
 - Penempatan:
-  - `/`: di `web/app/(public)/page.tsx` pada slot `C1` dalam `<Suspense fallback={null}>`.
-  - `/kamar/{code}`: di `web/components/catalog/room-detail-view.tsx` (`RoomDetailPage`) sebagai *sibling* antara `<RoomDetailView>` (`<article>`) dan `<WhatsappBar>` (`mt-5`), hanya bila `chatbotEnabled` bernilai `true` (`CB8`).
+  - `/`: di `web/app/(public)/page.tsx` di dalam `<Suspense fallback={null}><CatalogChat /></Suspense>`.
+  - `/kamar/{code}`: di `web/components/catalog/room-detail-view.tsx` (`RoomDetailPage`) dengan `hasStickyWhatsappBar`, hanya bila `chatbotEnabled` bernilai `true` (`CB8`).
 
 ## Design Decisions (`[turunan]`)
 

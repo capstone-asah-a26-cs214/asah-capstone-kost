@@ -1,6 +1,6 @@
 # Requirements — responsive-public
 
-> **Status:** disetujui pemilik repo sekaligus (`requirements.md`, `design.md`, dan `tasks.md`), 1 Desember 2026 (`docs/keputusan.md`); direvisi sesuai desain baru pemilik repo pada 1 Desember 2026 (persetujuan sekaligus).
+> **Status:** disetujui pemilik repo sekaligus (`requirements.md`, `design.md`, dan `tasks.md`), 1 Desember 2026 (`docs/keputusan.md`); direvisi 1 Desember 2026 dan dirapikan 2 Desember 2026 (persetujuan sekaligus).
 >
 > **Pemilik spec:** Pemilik repo (`CLAUDE.md` bagian 1 & 3).
 >
@@ -37,9 +37,8 @@ Tidak termasuk:
 
 Acceptance criteria:
 
-- **1.1** THE header katalog (`CatalogHeader`) SHALL menampilkan logo (ikon rumah di kotak `accent`) + `"Kost Umik Susi"` / `"Surabaya"`:
-  - WHILE viewport `>= 1024 px` (Desktop): SHALL menampilkan navigasi jangkar `"Kamar"` (`#kamar`), `"Lokasi"` (`#lokasi`), dan `"Tanya"` (`#tanya-pengelola`), serta di kanan tombol garis `"Tanya chatbot"` (hanya bila `ML_BASE_URL` terisi dan JS aktif) dan tombol utama `"Chat pengelola"` (tautan `wa.me` pesan umum, atau `#tanya-pengelola` bila `WHATSAPP_NUMBER` kosong);
-  - WHILE viewport `768–1023 px` (Tablet): SHALL menyembunyikan navigasi jangkar dan tetap menampilkan dua tombol kanan (`"Tanya chatbot"` bila aktif + `"Chat pengelola"`);
+- **1.1** THE header katalog (`CatalogHeader`) SHALL menampilkan logo (ikon rumah di kotak `accent`) + `"Kost Umik Susi"` / `"Surabaya"` di kiri tanpa tautan navigasi jangkar (`Kamar`, `Lokasi`, `Tanya`):
+  - WHILE viewport `>= 768 px` (Tablet dan Desktop): SHALL menampilkan di kanan tombol garis `"Tanya chatbot"` (hanya bila `ML_BASE_URL` terisi dan JS aktif) dan tombol utama `"Chat pengelola"` (tautan `wa.me` pesan umum, atau `#tanya-pengelola` bila `WHATSAPP_NUMBER` kosong);
   - WHILE viewport `< 768 px` (HP): SHALL menempel di atas layar (`sticky top-0`) dengan satu tombol utama `"Chat"` (tautan `wa.me` pesan umum, atau `#tanya-pengelola` bila `WHATSAPP_NUMBER` kosong).
 - **1.2** THE bagian pembuka katalog `/` SHALL menampilkan label kecil `"Kost dekat kampus UPN · Surabaya"`, H1 `"Lihat kamar, harga, dan statusnya sebelum datang."`, satu paragraf pendek (`max-w-[70ch]`), dan chip fakta dari **data nyata katalog**: `"N kamar tersedia"` (disembunyikan bila `0`), `"Ada kamar ber-AC"` (hanya bila ada kamar ber-AC), dan `"Rumah depan & belakang"` (hanya bila keduanya ada). WHILE viewport `>= 768 px`, THE pembuka SHALL menampilkan tombol `"Lihat kamar tersedia"` (ke `/?tersedia=1#kamar`) dan `"Tanya pengelola"`.
 - **1.3** WHEN terdapat kamar simulasi di daftar yang tampil, THE katalog `/` SHALL menampilkan pemberitahuan simulasi dalam satu baris ringkas.
@@ -53,7 +52,7 @@ Acceptance criteria:
 Acceptance criteria:
 
 - **2.1** WHILE viewport `>= 1024 px` (Desktop):
-  - THE pembuka katalog SHALL tersusun 2 kolom (`7:5`) dengan kartu Lokasi (peta muat-saat-diketuk, alamat, `"Buka di Google Maps"`) di kolom kanan;
+  - THE pembuka katalog SHALL tersusun 2 kolom (`7:5`) dengan kolom kiri dirata tengah vertikal terhadap kartu Lokasi di kolom kanan (peta muat-saat-diketuk, alamat, dan keterangan peta + `"Buka di Google Maps"` rapat tanpa celah besar);
   - THE isi utama SHALL tersusun 2 kolom: panel samping kiri selebar `272 px` berisi kartu `"Saring kamar"` vertikal (Pendingin `Semua`/`AC`/`Non-AC` dan Rumah `Semua`/`Depan`/`Belakang` berbasis `<input type="radio">`, dua kotak centang, tombol `"Terapkan"` + tautan `"Reset"` bila aktif) lalu kartu `"Paling banyak ditanyakan"` ringkas di bawahnya; kolom kanan memuat judul `"Semua kamar"` + jumlah dan kisi kartu **3 kolom di `>= 1280 px`** serta **2 kolom di `1024–1279 px`**;
   - THE bagian bawah SHALL menampilkan pita 2 kartu sama tinggi: `"Ada pertanyaan?"` (hijau, tombol WhatsApp) dan `"Bagikan katalog"` (QR sekitar `104 px` + `"Salin tautan"`).
 - **2.2** WHILE viewport `768–1023 px` (Tablet):
@@ -72,8 +71,8 @@ Acceptance criteria:
 
 - **3.1** WHILE viewport `>= 1024 px` (Desktop):
   - THE halaman `/kamar/{code}` SHALL menampilkan `CatalogHeader` dan breadcrumb `"Semua kamar / KODE"`, lalu grid `7:5`;
-  - THE kolom kiri (`7`) SHALL menampilkan galeri `4:3` dengan tombol sebelumnya/berikutnya (`>= 44 px`, `aria-label`), penghitung `"1 / N"`, dan baris thumbnail 4 kolom; kartu `"Fasilitas kamar"` 3 kolom dengan ikon centang; serta kartu Lokasi 2 kolom (teks kiri, peta `16:10` kanan);
-  - THE kolom kanan (`5`) SHALL menempel saat digulir (`position: sticky`) memuat label simulasi, `"Kamar KODE · tipe"` (bila ada nama) / `"Kamar KODE"`, H1 nama/tipe, harga besar per bulan, status + tanggal diperbarui, **tiga petak** `Letak` / `Pendingin` / `Kamar mandi` (dari fasilitas, **[turunan RP11]**), tombol utama `52 px` `"Tanya kamar ini lewat WhatsApp"`, tombol garis `"Tanya chatbot soal kamar ini"` (bila `ML_BASE_URL` terisi & JS aktif), catatan pesan bisa diubah, serta di bawahnya kartu `"Bagikan kamar ini"` ringkas (QR `88 px` + `"Salin tautan"`).
+  - THE kolom kiri (`7`) SHALL menampilkan galeri `4:3` dengan tombol sebelumnya/berikutnya (`>= 44 px`, `aria-label`), penghitung `"1 / N"`, dan baris thumbnail 4 kolom; kartu `"Fasilitas kamar"` 3 kolom dengan ikon centang; serta kartu Lokasi 2 kolom (teks alamat dan `"Buka di Google Maps"` rapat di atas kiri, peta `16:10` di kanan);
+  - THE kolom kanan (`5`) SHALL menempel saat digulir (`position: sticky`) memuat label simulasi, `"Kamar KODE · tipe"` (bila ada nama) / `"Kamar KODE"`, H1 nama/tipe, harga besar per bulan, status + tanggal diperbarui, **tiga petak** `Letak` / `Pendingin` / `Kamar mandi` (dari fasilitas, **[turunan RP11]**), tombol utama `52 px` `"Tanya kamar ini lewat WhatsApp"`, tombol garis `"Tanya chatbot soal kamar ini"` (bila `ML_BASE_URL` terisi & JS aktif), catatan pesan bisa diubah, serta di bawahnya kartu `"Bagikan kamar ini"` dengan QR di atas/kiri (`88 px`) dan kolom tautan + `"Salin tautan"` selebar kartu di bawahnya tanpa terpotong.
 - **3.2** WHILE viewport `768–1023 px` (Tablet):
   - THE halaman `/kamar/{code}` SHALL menampilkan header ringkas (kembali `"Semua kamar"`, nama kost), galeri `16:10` + baris thumbnail, kartu info (judul dan harga satu baris, status, tiga petak), `"Fasilitas kamar"` 3 kolom, baris 2 kolom Lokasi (`3fr`) | Bagikan (`2fr`, QR `88 px`), serta bilah bawah menempel (`sticky bottom-0`) berisi harga + `"per bulan · {status}"` + tombol WhatsApp + catatan.
 - **3.3** WHILE viewport `< 768 px` (HP):
@@ -87,14 +86,14 @@ Acceptance criteria:
 Acceptance criteria:
 
 - **4.1** WHERE `ML_BASE_URL` terisi pada server, THE halaman publik (`/` dan `/kamar/{code}`) SHALL merender launcher dan panel chatbot mengambang **hanya setelah JavaScript aktif** (tanpa tombol mati saat JS mati) dan menyembunyikannya saat dicetak (`print:hidden`). IF `ML_BASE_URL` kosong, THEN THE halaman publik SHALL tidak merender launcher, panel, maupun tombol pemicu chatbot mana pun (`model-service-chatbot` R4.1).
-- **4.2** THE launcher chatbot SHALL berbentuk tombol `56 px` berwarna `accent` dengan ikon gelembung chat (`position: fixed`), `aria-label="Buka chatbot"`, `aria-expanded`, dan `aria-controls`:
-  - WHILE viewport `>= 1024 px`: kanan `24 px`, bawah `24 px`, berbentuk pil dengan teks `"Tanya chatbot"`;
-  - WHILE viewport `< 1024 px`: bulat ikon saja (`56 × 56 px`), kanan `16 px`, bawah `16 px`;
+- **4.2** THE launcher chatbot SHALL berbentuk tombol `56 px` berwarna `accent` (`position: fixed`), `aria-expanded`, dan `aria-controls`:
+  - WHILE panel tertutup: `aria-label="Buka chatbot"` dengan ikon gelembung chat; pada `>= 1024 px` kanan `24 px`, bawah `24 px`, berbentuk pil dengan teks `"Tanya chatbot"`; pada `< 1024 px` bulat ikon saja (`56 × 56 px`), kanan `16 px`, bawah `16 px`;
+  - WHILE panel terbuka: berubah menjadi tombol tutup bulat `56 px` berikon `×` (`aria-label="Tutup chatbot"`), dan saat panel ditutup kembali seperti semula;
   - WHILE berada di `/kamar/{code}` pada `< 1024 px` (halaman dengan bilah WhatsApp menempel): THE launcher SHALL naik di atas bilah (`bottom = tinggi bilah + 12 px`) sehingga kotak batas launcher dan bilah/tombol WhatsApp tidak pernah bertumpuk.
 - **4.3** WHEN panel chatbot dibuka:
   - WHILE viewport `>= 768 px`: THE panel SHALL tampil mengambang selebar `380 px` dan tinggi maksimal `min(560px, 100dvh - 120px)` di atas launcher dengan sudut membulat dan bayangan halus;
   - WHILE viewport `< 768 px`: THE panel SHALL tampil layar penuh (`100dvh`) dengan header dan tombol tutup serta mengunci gulir halaman di belakangnya;
-  - THE isi panel SHALL memuat judul `"Tanya chatbot"`, tombol tutup (`aria-label`), pemberitahuan privasi R4.10 tepat di atas kolom pesan, daftar pesan, kolom input dengan penghitung karakter Unicode T48, dan tombol kirim;
+  - THE isi panel SHALL memuat header tanpa subjudul (ikon + `"Tanya chatbot"` + tombol tutup `aria-label`), satu gelembung pembuka `"Halo kak, mau tanya apa soal kamar?"`, 4 pil pertanyaan cepat (`>= 44 px`: `"Harga kamar"`, `"Kamar tersedia"`, `"Fasilitas"`, `"Lokasi"`) yang langsung mengirim pertanyaan lengkap lalu hilang setelah pesan pertama terkirim, daftar pesan, kolom input satu baris memanjang otomatis hingga 4 baris (`placeholder="Tulis pertanyaan…"`, label `sr-only`, `Enter` mengirim / `Shift+Enter` baris baru), tombol kirim ikon panah `44 px` (`aria-label="Kirim"`), penghitung karakter Unicode T48 hanya saat `>= 400` karakter, serta pemberitahuan privasi R4.10 padat satu baris di bawah kolom ketik (`"Jangan tulis data pribadi. Diproses AI Google di luar Indonesia."` + `"Info"` `<details>`/`<summary>`);
   - WHILE panel terbuka, THE fokus keyboard SHALL terkunci di dalam panel (*focus trap*); WHEN tombol `Escape` atau tombol tutup ditekan, THE panel SHALL menutup dan mengembalikan fokus ke launcher.
 - **4.4** WHEN pengunjung menekan tombol `"Tanya chatbot"` di header Desktop/Tablet, tombol chatbot di kartu `"Ada pertanyaan?"` HP, atau tombol `"Tanya chatbot soal kamar ini"` di halaman kamar, THE tombol tersebut SHALL membuka panel chatbot yang sama, tetap mengirim `POST /api/chat/warmup` paling banyak satu kali per halaman, mempertahankan riwayat percakapan di memori komponen, dan tidak mengubah perilaku kuota/fallback/`chatEvents`/log.
 
@@ -104,10 +103,11 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **5.1** THE `PhotoWithFallback` pada kartu kamar dan galeri kamar SHALL memakai atribut `sizes` sesuai breakpoint, rasio tetap (`object-cover`), dan tidak diregangkan melampaui resolusi unggah (`480 px` untuk kartu, `1280 px` untuk galeri).
+- **5.1** THE `PhotoWithFallback` pada kartu kamar dan galeri kamar SHALL memakai atribut `sizes` sesuai breakpoint, rasio tetap (`object-cover`), latar pola foto pengganti (`PLACEHOLDER_PATTERN_CLASS`) selama gambar memuat (bukan putih polos), dan tidak diregangkan melampaui resolusi unggah (`480 px` untuk kartu, `1280 px` untuk galeri).
 - **5.2** THE `MapPreview` SHALL mengikuti lebar kolom dengan tinggi proporsional (`240 px` pada `< 768 px`; `aspect-[16/10]` minimal `240 px` pada `>= 768 px`) tanpa loncatan tata letak dan tanpa memuat host peta sebelum `"Tampilkan peta"` diketuk.
 - **5.3** THE seluruh kontrol interaktif di halaman publik SHALL menampilkan `:hover` dan `:focus-visible` (garis 2 px `accent` berjarak 2 px), target sentuh minimal `44 px` (`48–52 px` untuk tombol utama), dan kontras sesuai `docs/tampilan.md` (lulus `design-tokens.test.ts` & `no-emoji.test.ts`), tanpa paket npm baru dan tanpa token warna baru.
 - **5.4** THE perubahan SHALL tidak mengubah halaman pengelola (`/pengelola/**` dan `/pengelola/masuk`), metadata pratinjau, URL kanonis, `VisitTracker`, penanda `?dari=tautan`, pencatatan klik WhatsApp, maupun kontrak `POST /api/chat`.
+- **5.5** IF `KOST_ADDRESS` pada konfigurasi server (`web/lib/server/config.ts`) mengandung urutan mojibake umum (`"â€"`, `"Ã"`, atau `"Â"`), THEN THE `getConfig()` SHALL menolak konfigurasi dengan `ConfigError` (`variables: ["KOST_ADDRESS"]`) yang menjelaskan penyebabnya tanpa pernah menampilkan nilai `KOST_ADDRESS` (keputusan pemilik repo, 2 Desember 2026).
 
 ## Kasus gagal
 

@@ -1,12 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { CloseIcon, MessageIcon } from "@/components/ui/icons";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import { ArrowRightIcon, CloseIcon, MessageIcon } from "@/components/ui/icons";
 import {
   CHAT_CLARIFICATION_BADGE,
   CHAT_CLOSE_ARIA_LABEL,
+  CHAT_COUNTER_VISIBLE_AT,
   CHAT_FALLBACK_BADGE,
+  CHAT_GREETING_MESSAGE,
   CHAT_HISTORY_LIMIT,
   CHAT_INPUT_LABEL,
   CHAT_INPUT_PLACEHOLDER,
@@ -14,12 +25,13 @@ import {
   CHAT_LOADING_MESSAGE,
   CHAT_MESSAGE_LIMIT,
   CHAT_NETWORK_ERROR,
+  CHAT_PRIVACY_INFO_LABEL,
   CHAT_PRIVACY_NOTICE,
+  CHAT_PRIVACY_SHORT_NOTICE,
+  CHAT_QUICK_PROMPTS,
   CHAT_RELATED_ROOMS_LABEL,
-  CHAT_SEND_LABEL,
-  CHAT_SENDING_LABEL,
+  CHAT_SEND_ARIA_LABEL,
   CHAT_WHATSAPP_LABEL,
-  CHAT_WIDGET_SUBTITLE,
   CHAT_WIDGET_TITLE,
   OPEN_CHATBOT_EVENT,
   countUnicodeCodePoints,
@@ -28,16 +40,18 @@ import {
 import type { ChatHistoryEntry } from "@/lib/schemas/chat";
 import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
 
-// Floating chatbot launcher and dialog panel for public pages / and
+// Compact floating chatbot launcher and dialog panel for public pages / and
 // /kamar/{code} (spec model-service-chatbot R4 & R5; responsive-public R4,
-// RP8). Rendered ONLY when ML_BASE_URL is configured on the server AND after
-// JavaScript mounts (zero dead buttons without JS), hidden when printed.
+// RP8, RP15). Rendered ONLY when ML_BASE_URL is configured on the server AND
+// after JavaScript mounts (zero dead buttons without JS), hidden when printed.
 // Sends POST /api/chat/warmup at most once on first open (14.12) and stores
 // conversation strictly in React state memory.
 
 const LAUNCHER_SIZE_PX = 56;
 const LAUNCHER_GAP_PX = 12;
 const DEFAULT_BAR_OFFSET_PX = 116;
+// 1 line = 44 px (leading-6 24 px + py-2.5 20 px); 4 lines = 4 * 24 + 20 = 116 px.
+const MAX_TEXTAREA_HEIGHT_PX = 116;
 
 const subscribeNoop = () => () => {};
 const useIsClient = () => useSyncExternalStore(subscribeNoop, () => true, () => false);
@@ -61,6 +75,7 @@ const FOCUSABLE_SELECTOR = [
   "input:not([disabled])",
   "textarea:not([disabled])",
   "select:not([disabled])",
+  "summary",
   '[tabindex]:not([tabindex="-1"])',
 ].join(", ");
 
@@ -125,7 +140,9 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
 
   const whatsappUrl = whatsappGeneralUrl(whatsappNumber, kostName);
   const charCount = countUnicodeCodePoints(draft);
+  const showCharCounter = charCount >= CHAT_COUNTER_VISIBLE_AT;
   const isOverLimit = charCount > CHAT_MESSAGE_LIMIT;
+  const showQuickPrompts = turns.length === 0 && !isSending;
 
   const triggerWarmup = useCallback(() => {
     if (warmedUpRef.current) return;
@@ -185,6 +202,15 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
       document.body.style.overflow = previousOverflow;
     };
   }, [isOpen, isMobile]);
+
+  // Auto-grow composer textarea smoothly from 1 line up to 4 lines.
+  useEffect(() => {
+    if (!isOpen) return;
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT_PX)}px`;
+  }, [draft, isOpen]);
 
   // Focus input when opened, trap Tab/Shift+Tab inside panel, and close on Escape.
   useEffect(() => {
@@ -250,11 +276,10 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
     }));
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function sendMessage(rawText: string, clearDraft: boolean) {
     if (isSending) return;
 
-    const checked = validateChatDraft(draft);
+    const checked = validateChatDraft(rawText);
     if (!checked.ok) {
       setValidationError(checked.error);
       return;
@@ -293,7 +318,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
             suggestContact: Boolean(data.suggest_contact),
           },
         ]);
-        setDraft("");
+        if (clearDraft) setDraft("");
       } else {
         const serverMessage =
           payload && "error" in payload && typeof payload.error?.message === "string" && payload.error.message.trim()
@@ -305,6 +330,18 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
       setRequestError(CHAT_NETWORK_ERROR);
     } finally {
       setIsSending(false);
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void sendMessage(draft, true);
+  }
+
+  function handleTextareaKeyDown(event: ReactKeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      void sendMessage(draft, true);
     }
   }
 
@@ -347,17 +384,25 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
         ref={launcherRef}
         type="button"
         onClick={handleLauncherClick}
-        aria-label={CHAT_LAUNCHER_ARIA_LABEL}
+        aria-label={isOpen ? CHAT_CLOSE_ARIA_LABEL : CHAT_LAUNCHER_ARIA_LABEL}
         aria-expanded={isOpen}
         aria-controls={panelId}
         data-testid="chat-widget-toggle"
         style={launcherStyle}
-        className="fixed right-4 bottom-4 z-40 inline-flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-accent text-surface shadow-[0_6px_20px_rgb(30_42_43/0.20)] transition-colors hover:bg-accent-hover lg:right-6 lg:bottom-6 lg:w-auto lg:px-5"
+        className={`fixed right-4 bottom-4 z-40 inline-flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-accent text-surface shadow-[0_6px_20px_rgb(30_42_43/0.20)] transition-colors hover:bg-accent-hover lg:right-6 lg:bottom-6${
+          isOpen ? "" : " lg:w-auto lg:px-5"
+        }`}
       >
-        <MessageIcon className="h-6 w-6 shrink-0" />
-        <span className="hidden text-sm font-bold whitespace-nowrap lg:inline">
-          {CHAT_WIDGET_TITLE}
-        </span>
+        {isOpen ? (
+          <CloseIcon className="h-6 w-6 shrink-0" />
+        ) : (
+          <>
+            <MessageIcon className="h-6 w-6 shrink-0" />
+            <span className="hidden text-sm font-bold whitespace-nowrap lg:inline">
+              {CHAT_WIDGET_TITLE}
+            </span>
+          </>
+        )}
       </button>
 
       {isOpen && (
@@ -376,12 +421,9 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-surface">
                 <MessageIcon className="h-4 w-4 shrink-0" />
               </span>
-              <div className="min-w-0">
-                <h2 id={titleId} className="text-base leading-tight font-extrabold text-ink">
-                  {CHAT_WIDGET_TITLE}
-                </h2>
-                <p className="truncate text-[12px] text-ink-2">{CHAT_WIDGET_SUBTITLE}</p>
-              </div>
+              <h2 id={titleId} className="truncate text-base leading-tight font-extrabold text-ink">
+                {CHAT_WIDGET_TITLE}
+              </h2>
             </div>
             <button
               type="button"
@@ -395,10 +437,32 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
           </div>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-page px-4 py-3">
-            {turns.length === 0 && !isSending && !requestError && (
-              <p className="max-w-[70ch] rounded-2xl border border-card-line bg-surface p-3.5 text-sm text-ink-2">
-                {CHAT_WIDGET_SUBTITLE}
-              </p>
+            <div
+              data-testid="chat-greeting"
+              className="max-w-[85%] rounded-2xl border border-card-line bg-surface px-3.5 py-2.5 text-sm text-ink"
+            >
+              <p className="max-w-[70ch]">{CHAT_GREETING_MESSAGE}</p>
+            </div>
+
+            {showQuickPrompts && (
+              <div
+                data-testid="chat-quick-prompts"
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label="Pertanyaan cepat"
+              >
+                {CHAT_QUICK_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt.label}
+                    type="button"
+                    data-testid="chat-quick-prompt"
+                    onClick={() => void sendMessage(prompt.question, false)}
+                    className="inline-flex min-h-11 items-center rounded-full border border-control-line bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent"
+                  >
+                    {prompt.label}
+                  </button>
+                ))}
+              </div>
             )}
 
             {turns.length > 0 && (
@@ -480,41 +544,40 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="shrink-0 space-y-2.5 border-t border-card-line bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-            <p
-              data-testid="chat-privacy-notice"
-              className="rounded-xl border border-card-line bg-page px-3 py-2 text-xs leading-relaxed text-ink-2"
-            >
-              <span className="block max-w-[70ch]">{CHAT_PRIVACY_NOTICE}</span>
-            </p>
-
-            <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
-              <div className="space-y-1">
-                <label htmlFor={inputId} className="block text-xs font-semibold text-ink-2">
-                  {CHAT_INPUT_LABEL}
-                </label>
+          <div className="shrink-0 space-y-2 border-t border-card-line bg-surface px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <form onSubmit={handleSubmit} noValidate className="space-y-1.5">
+              <label htmlFor={inputId} className="sr-only">
+                {CHAT_INPUT_LABEL}
+              </label>
+              <div className="flex items-end gap-2">
                 <textarea
                   ref={inputRef}
                   id={inputId}
-                  rows={2}
+                  rows={1}
                   value={draft}
                   onChange={(event) => {
                     setDraft(event.target.value);
                     if (validationError) setValidationError(null);
                   }}
+                  onKeyDown={handleTextareaKeyDown}
                   placeholder={CHAT_INPUT_PLACEHOLDER}
                   disabled={isSending}
                   data-testid="chat-input"
-                  className="w-full rounded-xl border border-control-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3"
+                  className="min-h-11 flex-1 resize-none overflow-y-auto rounded-xl border border-control-line bg-surface px-3 py-2.5 text-sm leading-6 text-ink placeholder:text-ink-3"
                 />
+                <button
+                  type="submit"
+                  disabled={isSending}
+                  aria-label={CHAT_SEND_ARIA_LABEL}
+                  data-testid="chat-submit"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-surface transition-colors hover:bg-accent-hover disabled:opacity-60"
+                >
+                  <ArrowRightIcon className="h-5 w-5 shrink-0" />
+                </button>
+              </div>
+              {(showCharCounter || validationError) && (
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span
-                    data-testid="chat-char-counter"
-                    className={isOverLimit ? "font-bold text-error-ink" : "text-ink-3"}
-                  >
-                    {charCount} / {CHAT_MESSAGE_LIMIT}
-                  </span>
-                  {validationError && (
+                  {validationError ? (
                     <span
                       role="alert"
                       data-testid="chat-validation-error"
@@ -522,18 +585,38 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                     >
                       {validationError}
                     </span>
+                  ) : (
+                    <span />
+                  )}
+                  {showCharCounter && (
+                    <span
+                      data-testid="chat-char-counter"
+                      className={isOverLimit ? "font-bold text-error-ink" : "text-ink-3"}
+                    >
+                      {charCount} / {CHAT_MESSAGE_LIMIT}
+                    </span>
                   )}
                 </div>
-              </div>
-              <button
-                type="submit"
-                disabled={isSending}
-                data-testid="chat-submit"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-accent px-5 text-base font-bold text-surface transition-colors hover:bg-accent-hover disabled:opacity-60"
-              >
-                {isSending ? CHAT_SENDING_LABEL : CHAT_SEND_LABEL}
-              </button>
+              )}
             </form>
+
+            <details
+              data-testid="chat-privacy-notice"
+              className="text-[11px] leading-snug text-ink-3"
+            >
+              <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <span>{CHAT_PRIVACY_SHORT_NOTICE} </span>
+                <span className="font-semibold text-accent underline">
+                  {CHAT_PRIVACY_INFO_LABEL}
+                </span>
+              </summary>
+              <p
+                data-testid="chat-privacy-detail"
+                className="mt-1.5 rounded-xl border border-card-line bg-page px-3 py-2 text-xs leading-relaxed text-ink-2"
+              >
+                <span className="block max-w-[70ch]">{CHAT_PRIVACY_NOTICE}</span>
+              </p>
+            </details>
           </div>
         </div>
       )}

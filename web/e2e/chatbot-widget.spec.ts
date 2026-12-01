@@ -147,8 +147,9 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   await startMlStandIn();
   await page.goto("/");
 
-  const launcher = page.getByRole("button", { name: "Buka chatbot" });
+  const launcher = page.getByTestId("chat-widget-toggle");
   await expect(launcher).toBeVisible();
+  await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
   await expect(launcher).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByTestId("chat-widget-panel")).toHaveCount(0);
   // Warmup not sent until opened (14.12).
@@ -158,51 +159,92 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   await launcher.click();
   expect((await warmupPromise).status()).toBe(204);
   await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
+  // Launcher transforms into close button while panel is open (R4.1).
+  await expect(launcher).toHaveAttribute("aria-label", "Tutup chatbot");
+  await expect(launcher).toHaveAttribute("aria-expanded", "true");
+
+  // Header has no subtitle; greeting bubble and 4 quick-question pills (>= 44 px) appear (R4.5).
+  await expect(page.getByTestId("chat-greeting")).toHaveText("Halo kak, mau tanya apa soal kamar?");
+  const quickPills = page.getByTestId("chat-quick-prompt");
+  await expect(quickPills).toHaveText(["Harga kamar", "Kamar tersedia", "Fasilitas", "Lokasi"]);
+  for (let i = 0; i < 4; i++) {
+    const pillBox = await quickPills.nth(i).boundingBox();
+    expect(pillBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+
+  // Compact 1-line privacy notice sits BELOW input, with inline "Info" details/summary (R4.10).
   const notice = page.getByTestId("chat-privacy-notice");
   await expect(notice).toBeVisible();
-  await expect(notice).toHaveText(
-    "Jangan menulis nama, nomor HP, atau data pribadi lain. Pertanyaan diproses layanan AI Google di luar Indonesia. Untuk hal pribadi, hubungi pengelola lewat WhatsApp.",
-  );
+  await expect(notice).toContainText("Jangan tulis data pribadi. Diproses AI Google di luar Indonesia.");
+  await expect(page.getByTestId("chat-privacy-detail")).not.toBeVisible();
   const noticeBox = await notice.boundingBox();
   const inputBox = await page.getByTestId("chat-input").boundingBox();
-  expect((noticeBox?.y ?? 0) + (noticeBox?.height ?? 0)).toBeLessThanOrEqual((inputBox?.y ?? 0) + 1);
+  expect(noticeBox?.y ?? 0).toBeGreaterThanOrEqual((inputBox?.y ?? 0) + (inputBox?.height ?? 0) - 1);
+  await notice.locator("summary").click();
+  await expect(page.getByTestId("chat-privacy-detail")).toBeVisible();
+  await expect(page.getByTestId("chat-privacy-detail")).toHaveText(
+    "Jangan menulis nama, nomor HP, atau data pribadi lain. Pertanyaan diproses layanan AI Google di luar Indonesia. Untuk hal pribadi, hubungi pengelola lewat WhatsApp.",
+  );
+  await notice.locator("summary").click();
+  await expect(page.getByTestId("chat-privacy-detail")).not.toBeVisible();
+
   await expect.poll(() => standInRequests.filter((r) => r.url === "/health").length).toBe(1);
 
-  // Closing via close button returns focus to launcher, and reopening must NOT send a second warmup.
+  // Closing via close button returns focus to launcher (which reverts to "Buka chatbot"),
+  // and reopening must NOT send a second warmup.
   await page.getByTestId("chat-widget-close").click();
   await expect(page.getByTestId("chat-widget-panel")).toHaveCount(0);
+  await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
   await expect(launcher).toBeFocused();
   await launcher.click();
   await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
   await page.waitForTimeout(300);
   expect(standInRequests.filter((r) => r.url === "/health")).toHaveLength(1);
 
-  // Empty submit rejected client-side without calling /api/chat.
+  // Arrow send button is 44 px with aria-label="Kirim"; counter hidden below 400 chars (R4.3, R4.5).
   const input = page.getByTestId("chat-input");
   const submit = page.getByTestId("chat-submit");
+  await expect(submit).toHaveAttribute("aria-label", "Kirim");
+  const submitBox = await submit.boundingBox();
+  expect(Math.round(submitBox?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  expect(Math.round(submitBox?.width ?? 0)).toBeGreaterThanOrEqual(44);
+  await expect(page.getByTestId("chat-char-counter")).toHaveCount(0);
+
+  // Empty submit rejected client-side without calling /api/chat; quick pills remain.
   await submit.click();
   await expect(page.getByTestId("chat-validation-error")).toContainText("Tulis pertanyaan lebih dulu.");
   expect(standInRequests.filter((r) => r.url === "/chat")).toHaveLength(0);
+  await expect(page.getByTestId("chat-quick-prompts")).toBeVisible();
 
-  // Unicode code point counter (T48): 501 emoji rejected locally.
+  // Unicode code point counter (T48): appears at >= 400 chars and rejects 501 emoji locally.
   const smile = String.fromCodePoint(0x1f642);
+  await input.fill(smile.repeat(400));
+  await expect(page.getByTestId("chat-char-counter")).toHaveText("400 / 500");
   await input.fill(smile.repeat(501));
   await expect(page.getByTestId("chat-char-counter")).toHaveText("501 / 500");
   await submit.click();
   await expect(page.getByTestId("chat-validation-error")).toContainText("500 karakter");
   expect(standInRequests.filter((r) => r.url === "/chat")).toHaveLength(0);
+  await input.fill("");
+  await expect(page.getByTestId("chat-char-counter")).toHaveCount(0);
 
-  // Send valid message -> answer with room link.
-  await input.fill(`Harga kamar AC berapa? ${SECRET_MARKER}`);
-  await submit.click();
-  await expect(page.getByTestId("chat-message-assistant")).toContainText(`kamar ${ROOM_CODE}`);
+  // Tapping quick-question pill sends the full question via /api/chat and hides pills afterwards (R4.5).
+  await page.getByTestId("chat-quick-prompt").filter({ hasText: "Harga kamar" }).click();
+  await expect(page.getByTestId("chat-message-user").first()).toHaveText("Berapa harga kamar per bulan?");
+  await expect(page.getByTestId("chat-message-assistant").first()).toContainText(`kamar ${ROOM_CODE}`);
+  await expect(page.getByTestId("chat-quick-prompts")).toHaveCount(0);
   const roomLink = page.getByTestId("chat-room-links").getByRole("link", { name: `Kamar ${ROOM_CODE}` });
   await expect(roomLink).toHaveAttribute("href", `/kamar/${ROOM_CODE}`);
 
-  // Clarification reply displays badge.
+  // Shift+Enter adds a newline without sending; Enter submits the message (R4.5).
   standInMode = "clarification";
-  await input.fill("Info kost dong kak");
-  await submit.click();
+  await input.click();
+  await page.keyboard.type("Info kost dong");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type(`kak ${SECRET_MARKER}`);
+  await expect(input).toHaveValue(`Info kost dong\nkak ${SECRET_MARKER}`);
+  expect(standInRequests.filter((r) => r.url === "/chat")).toHaveLength(1);
+  await page.keyboard.press("Enter");
   await expect(page.getByTestId("chat-reply-badge")).toHaveText("Klarifikasi");
 
   // Layout fits 360 px and touch targets >= 44 px.
@@ -212,6 +254,7 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   // Escape closes panel and returns focus to launcher.
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("chat-widget-panel")).toHaveCount(0);
+  await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
   await expect(launcher).toBeFocused();
 
   // No conversation stored in localStorage or sessionStorage (R4.9).

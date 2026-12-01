@@ -75,6 +75,26 @@ describe("required variables (2.2)", () => {
     expect(config.isCloudRun).toBe(false);
     expect(config.usesEmulator).toBe(false);
   });
+
+  it.each([
+    ["en-dash mojibake", `Jalan Contoh \u00E2\u20AC\u201C Surabaya ${MARK}`],
+    ["Latin-1 Ã mojibake", `Jalan Contoh \u00C3\u00A9 Surabaya ${MARK}`],
+    ["Latin-1 Â mojibake", `Jalan Contoh \u00C2\u00B7 Surabaya ${MARK}`],
+  ])("rejects KOST_ADDRESS with %s without showing its value (RP14)", (_label, value) => {
+    const error = captureError({ ...requiredEnv, KOST_ADDRESS: value });
+    expect(error.variables).toEqual(["KOST_ADDRESS"]);
+    expect(error.message).toContain("KOST_ADDRESS");
+    expect(error.message).toContain("UTF-8");
+    expect(error.message).not.toContain(MARK);
+    expect(String(error)).not.toContain(MARK);
+  });
+
+  it("accepts valid UTF-8 KOST_ADDRESS with en-dash or ASCII hyphen (RP14)", () => {
+    const withEnDash = getConfig({ ...requiredEnv, KOST_ADDRESS: "Jalan Contoh \u2013 Surabaya" });
+    expect(withEnDash.kostAddress).toBe("Jalan Contoh \u2013 Surabaya");
+    const withHyphen = getConfig({ ...requiredEnv, KOST_ADDRESS: "Jalan Contoh - Surabaya" });
+    expect(withHyphen.kostAddress).toBe("Jalan Contoh - Surabaya");
+  });
 });
 
 describe("optional variables", () => {

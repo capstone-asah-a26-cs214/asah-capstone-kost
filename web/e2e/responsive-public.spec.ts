@@ -205,9 +205,12 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       // Card column count: 1 (360), 2 (768), 2 (1024), 3 (1280), 3 (1920).
       expect(await countFirstRowColumns(page), `card columns at ${vp.name}`).toBe(vp.expectedCols);
 
-      // Card photo has sizes, fixed ratio, and never upscales beyond thumb naturalWidth.
+      // Card photo has sizes, placeholder pattern background while loading, fixed ratio,
+      // and never upscales beyond thumb naturalWidth.
       const cardImg = page.locator('[data-testid="room-card"][data-code="CONTOH-01"] img');
       await expect(cardImg).toHaveAttribute("sizes", /\(min-width: 1024px\)/);
+      const cardImgBg = await cardImg.evaluate((img) => getComputedStyle(img).backgroundImage);
+      expect(cardImgBg).toContain("repeating-linear-gradient");
       await expect.poll(() => cardImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
       const cardPhotoMetrics = await cardImg.evaluate((img: HTMLImageElement) => {
         const rect = img.getBoundingClientRect();
@@ -234,8 +237,11 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         const askBox = await page.locator("#tanya-pengelola").boundingBox();
         expect((locBox?.x ?? 0) + (locBox?.width ?? 0)).toBeLessThanOrEqual((askBox?.x ?? 0) + 2);
       } else {
-        // Desktop: 272 px sidebar to the left of room grid; Hero 7:5 with Lokasi on right;
+        // Desktop: header has no anchor nav; 272 px sidebar to the left of room grid;
+        // Hero 7:5 vertically centered against Lokasi on right; tight Lokasi footer;
         // equal-height Ask & Share bottom band.
+        await expect(page.locator("header nav")).toHaveCount(0);
+
         const filterBox = await page.getByTestId("room-filter-form").boundingBox();
         const listBox = await page.getByTestId("room-list").boundingBox();
         expect(Math.round(filterBox?.width ?? 0)).toBeGreaterThanOrEqual(260);
@@ -245,6 +251,16 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         const heroBox = await page.getByTestId("catalog-hero").boundingBox();
         const locBox = await page.getByTestId("site-location").boundingBox();
         expect((heroBox?.x ?? 0) + (heroBox?.width ?? 0)).toBeLessThanOrEqual((locBox?.x ?? 0) + 2);
+        const heroCenterY = (heroBox?.y ?? 0) + (heroBox?.height ?? 0) / 2;
+        const locCenterY = (locBox?.y ?? 0) + (locBox?.height ?? 0) / 2;
+        expect(Math.abs(heroCenterY - locCenterY)).toBeLessThanOrEqual(4);
+
+        const mapBox = await page.getByTestId("map-placeholder").boundingBox();
+        const mapsLinkBox = await page
+          .getByTestId("site-location")
+          .getByRole("link", { name: "Buka di Google Maps" })
+          .boundingBox();
+        expect((mapsLinkBox?.y ?? 0) - ((mapBox?.y ?? 0) + (mapBox?.height ?? 0))).toBeLessThanOrEqual(16);
 
         const askBox = await page.locator("#tanya-pengelola").boundingBox();
         const shareBox = await page.getByTestId("share-catalog").boundingBox();
@@ -279,9 +295,12 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       await expect(page.locator('main a[href*="wa.me"]')).toHaveCount(1);
       await expect(page.locator("dl dd")).toHaveText(["Rumah depan", "AC", "Dalam"]);
 
-      // Gallery photo has sizes, expected aspect/height, and never upscales past naturalWidth.
+      // Gallery photo has sizes, placeholder pattern background while loading,
+      // expected aspect/height, and never upscales past naturalWidth.
       const galleryImg = page.getByTestId("gallery-photo").first().locator("img");
       await expect(galleryImg).toHaveAttribute("sizes", /\(min-width: 1024px\)/);
+      const galleryImgBg = await galleryImg.evaluate((img) => getComputedStyle(img).backgroundImage);
+      expect(galleryImgBg).toContain("repeating-linear-gradient");
       await expect.poll(() => galleryImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
       const galleryMetrics = await galleryImg.evaluate((img: HTMLImageElement) => {
         const rect = img.getBoundingClientRect();
@@ -330,6 +349,19 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         const galleryBox = await page.getByTestId("gallery").boundingBox();
         const panelBox = await page.getByTestId("room-summary-panel").boundingBox();
         expect(panelBox?.x ?? 0).toBeGreaterThanOrEqual((galleryBox?.x ?? 0) + (galleryBox?.width ?? 0) - 1);
+
+        // ShareRoom link input spans full card width underneath QR on desktop (D2).
+        const shareCardBox = await page.getByTestId("share-room").boundingBox();
+        const shareInputBox = await page.getByTestId("share-room").locator("input").boundingBox();
+        expect(shareInputBox?.width ?? 0).toBeGreaterThanOrEqual((shareCardBox?.width ?? 0) - 40);
+
+        // Room Lokasi Google Maps link stays tight under address at the top (D3).
+        const addrBox = await page.getByTestId("site-address").boundingBox();
+        const roomMapsBox = await page
+          .getByTestId("site-location")
+          .getByRole("link", { name: "Buka di Google Maps" })
+          .boundingBox();
+        expect((roomMapsBox?.y ?? 0) - ((addrBox?.y ?? 0) + (addrBox?.height ?? 0))).toBeLessThanOrEqual(24);
 
         // Scrolling down keeps the sticky right rail pinned near top of viewport.
         await page.evaluate(() => window.scrollTo(0, 220));
@@ -398,18 +430,17 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       await expect(page.getByTestId("room-card").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
 
-      const launcher = page.getByRole("button", { name: "Buka chatbot" });
+      const launcher = page.getByTestId("chat-widget-toggle");
       await expect(launcher).toBeVisible();
+      await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
       await launcher.click();
 
       const panel = page.getByTestId("chat-widget-panel");
       await expect(panel).toBeVisible();
+      await expect(launcher).toHaveAttribute("aria-label", "Tutup chatbot");
+      await expect(page.getByTestId("chat-greeting")).toBeVisible();
+      await expect(page.getByTestId("chat-quick-prompt")).toHaveCount(4);
       await expect(page.getByTestId("chat-privacy-notice")).toBeVisible();
-
-      // Send one stand-in question so the screenshot shows a realistic conversation.
-      await page.getByTestId("chat-input").fill("Lokasi kost di mana?");
-      await page.getByTestId("chat-submit").click();
-      await expect(page.getByTestId("chat-message-assistant")).toContainText("katalog");
 
       const panelBox = await panel.boundingBox();
       if (chatVp.fullscreen) {
@@ -422,9 +453,15 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         expect(Math.round(panelBox?.height ?? 0)).toBeLessThanOrEqual(Math.min(560, chatVp.height - 120) + 1);
       }
 
+      // Capture freshly opened compact panel (greeting + 4 quick pills + 1-line privacy + × launcher).
       await page.screenshot({
         path: path.join(SCREENSHOT_DIR, `chat-open-${chatVp.name}.png`),
       });
+
+      // Tapping a quick-question pill sends the question and hides pills afterwards.
+      await page.getByTestId("chat-quick-prompt").filter({ hasText: "Lokasi" }).click();
+      await expect(page.getByTestId("chat-message-assistant")).toContainText("katalog");
+      await expect(page.getByTestId("chat-quick-prompts")).toHaveCount(0);
 
       // Focus trap keeps Tab inside panel while open.
       for (let i = 0; i < 6; i++) {
@@ -436,9 +473,10 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         expect(inside, `focus escaped panel on Tab #${i + 1} at ${chatVp.name}`).toBe(true);
       }
 
-      // Escape closes panel and restores focus to launcher.
+      // Escape closes panel, restores focus to launcher, and reverts launcher label.
       await page.keyboard.press("Escape");
       await expect(panel).toHaveCount(0);
+      await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
       await expect(launcher).toBeFocused();
     }
 

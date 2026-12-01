@@ -9,11 +9,10 @@ import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { OpenChatButton } from "./open-chat-button";
 
 // Shared public header (spec responsive-public R1.1, RP12):
-// - Desktop (>= 1024 px): brand + anchor nav (Kamar, Lokasi, Tanya) + optional
-//   "Tanya chatbot" button (when ML_BASE_URL is set & JS active) + primary
-//   "Chat pengelola" button (general wa.me message, or #tanya-pengelola when
-//   WHATSAPP_NUMBER is empty).
-// - Tablet (768-1023 px): no anchor nav; both right buttons remain.
+// - Tablet & Desktop (>= 768 px): brand on left; optional "Tanya chatbot"
+//   button (when ML_BASE_URL is set & JS active) + primary "Chat pengelola"
+//   button (general wa.me message, or #tanya-pengelola when WHATSAPP_NUMBER
+//   is empty) on right. No anchor navigation links.
 // - Mobile (< 768 px): sticky header with one primary "Chat" button.
 
 export const ASK_MANAGER_ANCHOR = "tanya-pengelola";
@@ -26,8 +25,6 @@ type Props = {
 };
 
 export function CatalogHeader({ context = "catalog", className }: Props) {
-  const roomsHref = context === "room" ? `/#${ROOMS_ANCHOR}` : `#${ROOMS_ANCHOR}`;
-  const locationHref = `#${LOCATION_ANCHOR}`;
   const askHref = context === "room" ? `/#${ASK_MANAGER_ANCHOR}` : `#${ASK_MANAGER_ANCHOR}`;
 
   return (
@@ -44,27 +41,6 @@ export function CatalogHeader({ context = "catalog", className }: Props) {
             <span className="block text-[13px] text-ink-3">{KOST_CITY}</span>
           </span>
         </Link>
-
-        <nav aria-label="Navigasi halaman" className="hidden items-center gap-1 lg:flex">
-          <a
-            href={roomsHref}
-            className="inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold text-ink-2 transition-colors hover:bg-page hover:text-ink"
-          >
-            Kamar
-          </a>
-          <a
-            href={locationHref}
-            className="inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold text-ink-2 transition-colors hover:bg-page hover:text-ink"
-          >
-            Lokasi
-          </a>
-          <a
-            href={askHref}
-            className="inline-flex min-h-11 items-center rounded-xl px-3.5 text-sm font-semibold text-ink-2 transition-colors hover:bg-page hover:text-ink"
-          >
-            Tanya
-          </a>
-        </nav>
 
         <div className="flex shrink-0 items-center gap-2">
           <Suspense fallback={null}>

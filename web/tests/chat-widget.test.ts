@@ -8,11 +8,18 @@ import { OpenChatButton } from "@/components/catalog/open-chat-button";
 import { summarizeChatEventsWindow } from "@/lib/business-indicators";
 import {
   CHAT_CLOSE_ARIA_LABEL,
+  CHAT_COUNTER_VISIBLE_AT,
   CHAT_EMPTY_MESSAGE_ERROR,
+  CHAT_GREETING_MESSAGE,
+  CHAT_INPUT_PLACEHOLDER,
   CHAT_LAUNCHER_ARIA_LABEL,
   CHAT_MESSAGE_LIMIT,
+  CHAT_PRIVACY_INFO_LABEL,
   CHAT_PRIVACY_NOTICE,
+  CHAT_PRIVACY_SHORT_NOTICE,
+  CHAT_QUICK_PROMPTS,
   CHAT_ROOM_TRIGGER_LABEL,
+  CHAT_SEND_ARIA_LABEL,
   CHAT_TOO_LONG_ERROR,
   CHAT_WIDGET_TITLE,
   countUnicodeCodePoints,
@@ -66,8 +73,23 @@ describe("Floating ChatWidget SSR guard and source invariants (R4, R5, RP8)", ()
     expect(widgetHtml).toBe("");
     expect(triggerHtml).toBe("");
     expect(CHAT_WIDGET_TITLE).toBe("Tanya chatbot");
+    expect(CHAT_GREETING_MESSAGE).toBe("Halo kak, mau tanya apa soal kamar?");
+    expect(CHAT_QUICK_PROMPTS.map((p) => p.label)).toEqual([
+      "Harga kamar",
+      "Kamar tersedia",
+      "Fasilitas",
+      "Lokasi",
+    ]);
+    expect(CHAT_QUICK_PROMPTS.every((p) => p.question.length >= 10)).toBe(true);
+    expect(CHAT_INPUT_PLACEHOLDER).toBe("Tulis pertanyaan…");
+    expect(CHAT_SEND_ARIA_LABEL).toBe("Kirim");
+    expect(CHAT_COUNTER_VISIBLE_AT).toBe(400);
     expect(CHAT_LAUNCHER_ARIA_LABEL).toBe("Buka chatbot");
     expect(CHAT_CLOSE_ARIA_LABEL).toBe("Tutup chatbot");
+    expect(CHAT_PRIVACY_SHORT_NOTICE).toBe(
+      "Jangan tulis data pribadi. Diproses AI Google di luar Indonesia.",
+    );
+    expect(CHAT_PRIVACY_INFO_LABEL).toBe("Info");
     expect(CHAT_PRIVACY_NOTICE).toBe(
       "Jangan menulis nama, nomor HP, atau data pribadi lain. Pertanyaan diproses layanan AI Google di luar Indonesia. Untuk hal pribadi, hubungi pengelola lewat WhatsApp.",
     );

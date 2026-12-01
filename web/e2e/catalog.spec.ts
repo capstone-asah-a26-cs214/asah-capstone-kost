@@ -385,20 +385,21 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
     expect(clicks).toEqual([]);
   });
 
-  test("goes from the header's Tanya link to the block on desktop and keeps Chat on phone", async ({ page }) => {
+  test("keeps Chat on phone and Chat pengelola without anchor nav on desktop (responsive-public R1.1)", async ({
+    page,
+  }) => {
     await page.goto("/");
-    const mobileChat = page.getByRole("banner").getByTestId("header-whatsapp-link");
+    const header = page.getByRole("banner");
+    const mobileChat = header.getByTestId("header-whatsapp-link");
     await expect(mobileChat).toBeVisible();
     await expect(mobileChat).toContainText("Chat");
     expect((await mobileChat.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    const navTanya = page.getByRole("banner").getByRole("link", { name: "Tanya", exact: true });
-    await expect(navTanya).toHaveAttribute("href", "#tanya-pengelola");
-    expect((await navTanya.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
-    await navTanya.click();
-    await expect(page).toHaveURL(/#tanya-pengelola$/);
-    await expect(askBlock(page)).toBeInViewport();
+    await expect(header.locator("nav")).toHaveCount(0);
+    await expect(mobileChat).toContainText("Chat pengelola");
+    await expect(mobileChat).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+    expect((await mobileChat.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
   });
 
   test("shows the note instead of the link on a server without a number (R3.6, R3.9)", async ({ page }) => {

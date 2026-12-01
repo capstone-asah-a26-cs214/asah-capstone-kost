@@ -18,9 +18,13 @@ export function ShareRoom({ url, className }: { url: string; className?: string 
       <h2 id="share-room-title" className="text-base font-extrabold text-ink">
         {SHARE_ROOM_TITLE}
       </h2>
-      <div className="flex flex-wrap items-start gap-3 lg:flex-nowrap">
-        <QrCode url={url} imageClassName="h-20 w-20 shrink-0 md:h-[88px] md:w-[88px]" />
-        <div className="min-w-[10rem] flex-1 lg:min-w-0">
+      <div className="flex flex-wrap items-start gap-3 lg:flex-col">
+        <QrCode
+          url={url}
+          imageClassName="h-20 w-20 shrink-0 md:h-[88px] md:w-[88px]"
+          figureClassName="lg:flex-row lg:items-center lg:gap-3"
+        />
+        <div className="min-w-[10rem] flex-1 lg:w-full lg:flex-none">
           <ShareLink url={url} label={SHARE_ROOM_LINK_LABEL} />
         </div>
       </div>

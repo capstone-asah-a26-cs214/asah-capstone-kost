@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { MapPinIcon } from "@/components/ui/icons";
 import { OSM_COPYRIGHT_URL, osmEmbedUrl } from "@/lib/map-links";
 import { PLACEHOLDER_PATTERN_CLASS } from "./photo-placeholder";
@@ -28,21 +28,21 @@ export type MapPreviewSource =
   | { provider: "google"; embedUrl: string }
   | { provider: "osm"; lat: number; lng: number };
 
-type Props = { source: MapPreviewSource; title: string };
+type Props = { source: MapPreviewSource; title: string; actionSlot?: ReactNode };
 
 // [turunan RP6] Exact 240 px on mobile (< 768 px) and proportional 16:10
 // height on tablet/desktop (at least 240 px) on both placeholder and iframe,
 // preventing layout shift when the map is opened.
 const MAP_BOX_CLASS = "h-[240px] w-full md:h-auto md:aspect-[16/10] md:min-h-[240px]";
 
-export function MapPreview({ source, title }: Props) {
+export function MapPreview({ source, title, actionSlot }: Props) {
   const [shown, setShown] = useState(false);
   const isGoogle = source.provider === "google";
   const src = isGoogle ? source.embedUrl : osmEmbedUrl(source.lat, source.lng);
   const sourceText = isGoogle ? MAP_SOURCE_TEXT_GOOGLE : MAP_SOURCE_TEXT;
 
   return (
-    <div className="space-y-1.5">
+    <div>
       {shown ? (
         <iframe
           src={src}
@@ -67,19 +67,24 @@ export function MapPreview({ source, title }: Props) {
           <p className="text-[13px] font-semibold">{sourceText}</p>
         </div>
       )}
-      {!isGoogle && (
-        <p data-testid="map-attribution" className="text-[12px] text-ink-3">
-          ©{" "}
-          {/* A standalone link, so it is as high as any other (R7.9). */}
-          <a
-            href={OSM_COPYRIGHT_URL}
-            target="_blank"
-            rel="noopener"
-            className="inline-flex min-h-11 items-center underline hover:text-ink"
-          >
-            kontributor OpenStreetMap
-          </a>
-        </p>
+      {(actionSlot || !isGoogle) && (
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-0">
+          {actionSlot}
+          {!isGoogle && (
+            <p data-testid="map-attribution" className="text-[12px] text-ink-3">
+              ©{" "}
+              {/* A standalone link, so it is as high as any other (R7.9). */}
+              <a
+                href={OSM_COPYRIGHT_URL}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex min-h-11 items-center underline hover:text-ink"
+              >
+                kontributor OpenStreetMap
+              </a>
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

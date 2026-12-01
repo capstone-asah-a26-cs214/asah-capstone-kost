@@ -95,6 +95,11 @@ const KOST_MAPS_URL_RULE =
   "harus URL https ke maps.app.goo.gl, maps.google.com, atau www.google.com/maps tanpa kunci API";
 const KOST_MAPS_EMBED_URL_RULE =
   "harus URL https ke www.google.com dengan path /maps/embed tanpa kunci API";
+// [turunan RP14] Rejects common UTF-8-as-Windows-1252/Latin-1 mojibake
+// sequences in KOST_ADDRESS without ever echoing the address value.
+const KOST_ADDRESS_MOJIBAKE_PATTERN = /â€|Ã|Â/;
+const KOST_ADDRESS_MOJIBAKE_RULE =
+  "mengandung urutan karakter rusak (mojibake); simpan berkas konfigurasi sebagai UTF-8 tanpa BOM";
 
 function parseHttpsNoKeyUrl(value: string): URL | null {
   let url: URL;
@@ -146,6 +151,11 @@ export function getConfig(env: Env = process.env): Config {
 
   const missing: string[] = REQUIRED_VARIABLES.filter((name) => read(env, name) === null);
   const invalid: Array<{ name: string; rule: string }> = [];
+
+  const kostAddressRaw = read(env, "KOST_ADDRESS");
+  if (kostAddressRaw !== null && KOST_ADDRESS_MOJIBAKE_PATTERN.test(kostAddressRaw)) {
+    invalid.push({ name: "KOST_ADDRESS", rule: KOST_ADDRESS_MOJIBAKE_RULE });
+  }
 
   const publicBaseUrlRaw = read(env, "PUBLIC_BASE_URL");
   const publicBaseUrl = publicBaseUrlRaw === null ? null : parseHttpUrl(publicBaseUrlRaw);

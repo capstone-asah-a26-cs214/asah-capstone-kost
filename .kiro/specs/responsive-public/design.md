@@ -1,8 +1,8 @@
 # Design — responsive-public
 
-> **Status:** direvisi dan disetujui pemilik repo, 1 Desember 2026 (`docs/keputusan.md`).
+> **Status:** direvisi 1 Desember 2026 dan dirapikan 2 Desember 2026 (disetujui pemilik repo sekaligus, `docs/keputusan.md`).
 >
-> **Penanda:** rincian turunan ditandai **[turunan RPn]** (`RP1`–`RP13`), diterima bersama rencana implementasi 1 Desember 2026.
+> **Penanda:** rincian turunan ditandai **[turunan RPn]** (`RP1`–`RP17`), diterima bersama rencana implementasi 1–2 Desember 2026.
 
 ## Overview
 
@@ -20,9 +20,9 @@ Prinsip arsitektur yang dijaga:
 
 ```text
 +======================================================================================+
-| [H] Kost Umik Susi / Surabaya   | Kamar  Lokasi  Tanya | [Tanya chatbot*] [Chat WA]  |
+| [H] Kost Umik Susi / Surabaya                            [Tanya chatbot*] [Chat WA]  |
 +======================================================================================+
-| HERO 2 KOLOM (7:5)                                                                   |
+| HERO 2 KOLOM (7:5, kolom kiri rata tengah vertikal terhadap Lokasi)                  |
 | +----------------------------------------------+  +--------------------------------+ |
 | | Kost dekat kampus UPN · Surabaya             |  | Lokasi                         | |
 | | Lihat kamar, harga, dan statusnya            |  | Alamat teks                    | |
@@ -30,7 +30,7 @@ Prinsip arsitektur yang dijaga:
 | | Paragraf pengantar singkat (<= 70ch)...      |  | | Peta muat-saat-diketuk     | | |
 | | [N kamar tersedia] [Ada kamar ber-AC]        |  | | (aspect 16:10)             | | |
 | | [Rumah depan & belakang]                     |  | +----------------------------+ | |
-| | [Lihat kamar tersedia] [Tanya pengelola]     |  | Buka di Google Maps            | |
+| | [Lihat kamar tersedia] [Tanya pengelola]     |  | Buka di Google Maps  © OSM     | |
 | +----------------------------------------------+  +--------------------------------+ |
 | [ Pemberitahuan simulasi: satu baris ringkas (hanya bila ada kamar simulasi) ]       |
 |                                                                                      |
@@ -137,7 +137,7 @@ Prinsip arsitektur yang dijaga:
 ```text
 DESKTOP (>= 1024 px, maks 1200 px, TANPA bilah WA bawah)
 +======================================================================================+
-| [H] Kost Umik Susi / Surabaya   | Kamar  Lokasi  Tanya | [Tanya chatbot*] [Chat WA]  |
+| [H] Kost Umik Susi / Surabaya                            [Tanya chatbot*] [Chat WA]  |
 +======================================================================================+
 | Semua kamar / KODE                                                                   |
 | +----------------------------------------------+  +--------------------------------+ |
@@ -153,9 +153,12 @@ DESKTOP (>= 1024 px, maks 1200 px, TANPA bilah WA bawah)
 | | +------------------------------------------+ |  | | [Tanya chatbot soal kamar*]| | |
 | |                                              |  | | Pesan bisa diubah...       | | |
 | | +------------------------------------------+ |  | +----------------------------+ | |
-| | | Lokasi (2 kol: teks kiri | peta 16:10)   | |  | +----------------------------+ | |
-| | +------------------------------------------+ |  | | Bagikan (QR 88px + Salin)  | | |
-| +----------------------------------------------+  | +----------------------------+ | |
+| | | Lokasi (2 kol: teks+Maps rapat atas kiri | |  | +----------------------------+ | |
+| | |         | peta 16:10 kanan)              | |  | | Bagikan kamar ini          | | |
+| | +------------------------------------------+ |  | | [QR 88px] Pindai untuk...  | | |
+| +----------------------------------------------+  | | [Tautan selebar kartu    ] | | |
+|                                                   | | [Salin tautan]             | | |
+|                                                   | +----------------------------+ | |
 |                                                   +--------------------------------+ |
 |                                                         [ (o) Tanya chatbot ] (fixed)|
 +======================================================================================+
@@ -186,25 +189,27 @@ TABLET (768–1023 px, maks 768 px)                   HP (< 768 px, maks 480 px)
 +==============================================+
 ```
 
-### 5. Panel Chatbot Mengambang (`>= 768 px` vs `< 768 px`)
+### 5. Panel Chatbot Mengambang Ringkas (`>= 768 px` vs `< 768 px`)
 
 ```text
 >= 768 px (380 px x maks min(560px, 100dvh - 120px))     < 768 px (100dvh layar penuh)
 +--------------------------------------+                 +----------------------------------+
-| Tanya chatbot                    [X] |                 | Tanya chatbot                [X] |
+| [o] Tanya chatbot                [X] |                 | [o] Tanya chatbot            [X] |
 +--------------------------------------+                 +----------------------------------+
-| (Daftar pesan scroll-y)              |                 | (Daftar pesan scroll-y, flex-1)  |
+| [Halo kak, mau tanya apa soal kamar?]|                 | [Halo kak, mau tanya apa...]     |
+| (Harga kamar) (Kamar tersedia)       |                 | (Harga kamar) (Kamar tersedia)   |
+| (Fasilitas)   (Lokasi)               |                 | (Fasilitas)   (Lokasi)           |
 |   [Pesan pengguna]                   |                 |   [Pesan pengguna]               |
 | [Balasan asisten + tautan kamar/WA]  |                 | [Balasan asisten + kamar / WA]   |
 +--------------------------------------+                 +----------------------------------+
-| Pemberitahuan privasi R4.10          |                 | Pemberitahuan privasi R4.10      |
-| [ Kolom input pesan                ] |                 | [ Kolom input pesan            ] |
-| 0 / 500                    [ Kirim ] |                 | 0 / 500                [ Kirim ] |
+| [ Tulis pertanyaan…          ] [ -> ]|                 | [ Tulis pertanyaan…      ] [ -> ]|
+| (penghitung hanya tampil >= 400)     |                 | (penghitung hanya tampil >= 400) |
+| Jangan tulis data pribadi... Info    |                 | Jangan tulis data pribadi... Info|
 +--------------------------------------+                 +----------------------------------+
-                        [Launcher 56px]                   (gulir body belakang dikunci)
+                                  [ X ]                   (gulir body belakang dikunci)
 ```
 
-## Architecture & Key Decisions (`RP1`–`RP13`)
+## Architecture & Key Decisions (`RP1`–`RP17`)
 
 | ID | Rincian | Alasan |
 | --- | --- | --- |
@@ -221,6 +226,10 @@ TABLET (768–1023 px, maks 768 px)                   HP (< 768 px, maks 480 px)
 | RP11 | **Petak ke-3 `"Kamar mandi"` pada `/kamar/{code}`**: `"Dalam"` jika `room.facilities` memuat `"Kamar mandi dalam"`, `"Luar"` jika tertulis `"Kamar mandi luar"`, selain itu `"Belum dicatat"`. | Factual dan tidak mengarang fasilitas bila pengelola belum mencatat (`CLAUDE.md` bagian 8). |
 | RP12 | **Tautan `wa.me` header & kamar**: di `/`, header `"Chat"` (HP) / `"Chat pengelola"` (Tablet/Desktop) dan hero `"Tanya pengelola"` (`>= 768`) memakai `whatsappGeneralUrl` (jatuh ke `#tanya-pengelola` bila `WHATSAPP_NUMBER` kosong). Di `/kamar/{code}`, `<main>` hanya memiliki **1** tautan `wa.me` kamar (`[data-testid="whatsapp-button"]`) yang berganti teks responsif (`"Tanya lewat WhatsApp"` di HP, `"Tanya kamar ini lewat WhatsApp"` di Tablet/Desktop). | Nol tautan rusak saat nomor WA kosong, tepat 1 tautan `wa.me` kamar di DOM. |
 | RP13 | **Ruang bawah halaman (`pb-24`)**: memastikan launcher mengambang `56 px` di pojok kanan bawah tidak menutupi teks footer di `/`, maupun kartu terakhir di `/kamar/{code}`. | Footer selalu terbaca utuh pada seluruh ukuran layar. |
+| RP14 | **Penjaga mojibake `KOST_ADDRESS` (`web/lib/server/config.ts`)**: `getConfig()` menolak nilai `KOST_ADDRESS` yang mengandung urutan mojibake umum (`"â€"`, `"Ã"`, `"Â"`) sebagai `ConfigError` (`variables: ["KOST_ADDRESS"]`) tanpa menampilkan nilainya. | Mencegah alamat rusak tampil di situs produksi bila berkas env tersimpan bukan UTF-8. |
+| RP15 | **Widget chat ringkas (`ChatWidget` + `chat-text.ts`)**: header tanpa subjudul, gelembung pembuka `"Halo kak, mau tanya apa soal kamar?"` + 4 pil pertanyaan cepat (`>= 44 px`, langsung mengirim lalu hilang), textarea 1–4 baris auto-grow + `Enter`/`Shift+Enter` + tombol kirim ikon panah `44 px` (`aria-label="Kirim"`), penghitung tampil mulai `>= 400`, privasi R4.10 padat 1 baris + `"Info"` (`<details>`/`<summary>`) di bawah input, dan launcher berubah menjadi tombol tutup bulat `×` (`aria-label="Tutup chatbot"`) saat terbuka. | Memaksimalkan ruang percakapan, mempercepat interaksi satu ketukan, dan menjaga privasi R4.10 tetap jelas tanpa memakan ruang. |
+| RP16 | **Perapian `CatalogHero`, `SiteLocation`, dan `ShareRoom`**: `CatalogHero` memakai `lg:self-center`; `SiteLocation` mode satu kolom meneruskan `"Buka di Google Maps"` ke baris bawah `MapPreview` (`flex-wrap justify-between`, `>= 44 px`), sedangkan mode dua kolom memakai `lg:grid-rows-[auto_1fr] lg:gap-y-1`; `ShareRoom` memakai tumpukan vertikal di Desktop (`lg:flex-col`) dengan QR + keterangan di atas dan `<ShareLink>` selebar kartu (`lg:w-full`) di bawahnya. | Menghilangkan celah kosong besar dan mencegah kolom tautan terpotong di panel kanan Desktop tanpa duplikasi DOM. |
+| RP17 | **Latar pola foto pengganti saat memuat (`PhotoWithFallback`)**: `<img>` memakai `PLACEHOLDER_PATTERN_CLASS` (`placeholder-a`/`placeholder-b`) sehingga kotak foto tidak pernah tampil putih polos selama gambar diunduh. | Transisi pemuatan hangat selaras `docs/tampilan.md` tanpa token warna atau pembungkus DOM baru. |
 
 ## Testing Strategy
 

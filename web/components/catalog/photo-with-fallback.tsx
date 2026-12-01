@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PHOTO_FAILED_TEXT, PhotoPlaceholder } from "./photo-placeholder";
+import { PHOTO_FAILED_TEXT, PLACEHOLDER_PATTERN_CLASS, PhotoPlaceholder } from "./photo-placeholder";
 
 // A room photo of the public pages that turns into a stand-in box of the same
 // size when it fails to load, with its alternative text and "Foto belum bisa
@@ -68,7 +68,7 @@ export function PhotoWithFallback({
       loading={priority ? "eager" : lazy ? "lazy" : "eager"}
       fetchPriority={priority ? "high" : undefined}
       onError={() => setFailed(true)}
-      className={`object-cover ${className}`}
+      className={`block object-cover ${PLACEHOLDER_PATTERN_CLASS} ${className}`}
     />
   );
 }

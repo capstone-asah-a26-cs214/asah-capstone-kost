@@ -68,12 +68,13 @@ describe("RoomCard (R1.2, R1.3)", () => {
     expect(text).not.toMatch(/AC ·/);
   });
 
-  it("shows the thumbnail with its stored size, responsive sizes attribute, and alternative text (R7.4; responsive-public R4.1)", () => {
+  it("shows the thumbnail with its stored size, responsive sizes attribute, placeholder pattern background, and alternative text (R7.4; responsive-public R5.1)", () => {
     const html = render(room());
     expect(html).toMatch(/<img[^>]*alt="Foto kamar UJI-K1"/);
     expect(html).toMatch(/<img[^>]*src="\/foto\/UJI-K1\/foto-1\/thumb\.webp"/);
     expect(html).toMatch(/<img[^>]*width="1600"[^>]*height="1200"/);
     expect(html).toMatch(/<img[^>]*sizes="[^"]*\(min-width: 1024px\)/);
+    expect(html).toMatch(/<img[^>]*class="[^"]*--color-placeholder-a/);
   });
 
   it("loads the photo lazily only after the first three cards (C2)", () => {

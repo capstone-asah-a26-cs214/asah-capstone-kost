@@ -26,6 +26,16 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
       : null;
   const mapsHref = site.mapsUrl ?? (point ? googleMapsUrl(point.lat, point.lng) : null);
   const twoCol = desktopTwoColumn && mapSource !== null;
+  const mapsLink = mapsHref ? (
+    <a
+      href={mapsHref}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex min-h-11 items-center text-base font-semibold text-accent underline transition-colors hover:text-accent-hover${twoCol ? " lg:col-start-1 lg:row-start-2 lg:self-start" : ""}`}
+    >
+      {OPEN_IN_MAPS_LABEL}
+    </a>
+  ) : null;
 
   return (
     <section
@@ -37,11 +47,11 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
       <div
         className={
           twoCol
-            ? "space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start lg:gap-x-5 lg:gap-y-3 lg:space-y-0"
-            : "space-y-3"
+            ? "space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5 lg:gap-y-1 lg:space-y-0"
+            : ""
         }
       >
-        <div className={twoCol ? "space-y-3 lg:col-start-1 lg:row-start-1" : "space-y-3"}>
+        <div className={twoCol ? "space-y-2.5 lg:col-start-1 lg:row-start-1" : "space-y-2.5"}>
           <h2 id="site-location-title" className="text-lg font-extrabold text-ink">
             Lokasi
           </h2>
@@ -52,21 +62,16 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
         </div>
 
         {mapSource && (
-          <div className={twoCol ? "lg:col-start-2 lg:row-span-2 lg:row-start-1" : undefined}>
-            <MapPreview source={mapSource} title={`Peta lokasi ${site.name}`} />
+          <div className={twoCol ? "lg:col-start-2 lg:row-span-2 lg:row-start-1" : "mt-3"}>
+            <MapPreview
+              source={mapSource}
+              title={`Peta lokasi ${site.name}`}
+              actionSlot={!twoCol ? mapsLink : undefined}
+            />
           </div>
         )}
 
-        {mapsHref && (
-          <a
-            href={mapsHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex min-h-11 items-center text-base font-semibold text-accent underline transition-colors hover:text-accent-hover${twoCol ? " lg:col-start-1 lg:row-start-2 lg:self-start" : ""}`}
-          >
-            {OPEN_IN_MAPS_LABEL}
-          </a>
-        )}
+        {twoCol ? mapsLink : !mapSource && mapsLink ? <div className="mt-1">{mapsLink}</div> : null}
       </div>
     </section>
   );
