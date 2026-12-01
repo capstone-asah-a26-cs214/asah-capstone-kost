@@ -22,7 +22,7 @@
   - Buat `web/e2e/room-filter.spec.ts` menguji setiap saringan, kombinasi lewat form GET, hasil kosong & `"Hapus saringan"`, parameter salah/asing (HTTP 200), URL dapat dibagikan, tanpa JavaScript (form interaktif non-streaming & HTML awal + metadata browser biasa), invarian `"Paling banyak ditanyakan"` / QR / `"Tautan katalog"` / `"Tanya pengelola"`, lebar 360 px & 1280 px, target sentuh minimal 44 px, tanpa request host luar, dan Firestore mati di URL tersaring.
   - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit tersendiri, lalu push sebelum deploy ulang `kost-web`.
 
-- [ ] **Task 4 — Bukti uji, catatan deploy ulang saringan, dan pembaruan status**
+- [x] **Task 4 — Bukti uji, catatan deploy ulang saringan, dan pembaruan status**
   - Requirement: seluruh R1–R5 & pelaporan jujur `CLAUDE.md` bagian 2 & 12.
   - Tulis `docs/testing/room-filter.md` (peta bukti per kriteria, daftar log scratchpad, catatan batas tanpa JS `F7`, dan hasil `curl` pasca-deploy).
   - Tambahkan bagian `"Deploy ulang saringan"` di `docs/testing/gcp-deployment.md`.

@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 30 November 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
+Diperbarui 1 Desember 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
 bagian yang berubah (`CLAUDE.md` bagian 2). Riwayat per sesi dan lingkungan
 kerja ada di `docs/testing/project-foundation.md`.
 
@@ -10,8 +10,7 @@ Katalog online kamar Kost Umik Susi, Surabaya. Repo pribadi sebagai pembanding
 versi tim capstone Asah 2026 (A26-CS214). Stack-nya sengaja menyimpang dari
 Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 
-Selesai: spec 1 sampai 6 (`project-foundation` sampai `popular-rooms`;
-`kost-web` uji nyata masih di Cloud Run), spec 8 (`chatbot-question-dataset`),
+Selesai: spec 1 sampai 6 (`project-foundation` sampai `popular-rooms`), spec 8 (`chatbot-question-dataset`), spec tambahan `room-filter` (saringan katalog `/`, 1 Des 2026),
 dan `docs/panduan-pengelola.md` (hasil akhir wajib `project-plan` baris 64,
 dengan tangkapan layar 360 px di `docs/panduan/` dan penjaga
 `web/tests/manager-guide.test.ts`). Arahan tampilan di `docs/tampilan.md`;
@@ -42,13 +41,14 @@ cara menjalankan di `README.md`.
 | `question-classification` | Draf requirements selesai (25 Nov 2026); **ditahan menunggu keputusan Andi** (cara klasifikasi, paket `scikit-learn`; `ready_for_spec_10: true` di spec 8 hanya berarti dataset siap). | Belum |
 | `model-service-chatbot` | Draf requirements selesai (25 Nov 2026; diperbarui 27 Nov 2026 dengan kandidat fakta `house_rules` `[perlu konfirmasi UMKM]` yang dilarang dipakai sebelum dikonfirmasi); **ditahan menunggu keputusan Andi** (klien Gemini, paket `google-genai`). | Belum |
 | `room-data-analysis` & `clustering-comparison` | Belum dibuat; tidak lagi harus menunggu data UMKM (keputusan 29 Nov 2026), tetapi objek clustering dan sumber datasetnya menunggu keputusan pemilik repo. | Belum |
-| `gcp-deployment` | Tahap A: **A1–A8 selesai; A9–A10 ditunda sampai presentasi/serah terima** (30 Nov 2026; cukup untuk MVP dengan A1–A8 selesai; revisi aktif **`kost-web-00005-9bk`** 100% pasca deploy ulang tautan WhatsApp, `17.6` lulus sebagian 1 instans, memori 1 GiB stabil 15–20% / puncak ~35%, 11 `MaxListenersExceededWarning` dipantau). Selama penundaan: katalog publik menampilkan `CONTOH-01` berlabel simulasi, belum ada akun pengelola UMKM (panel hanya dipakai akun pemilik repo), dan belum ada kamar asli terverifikasi. Tahap B (`kost-ml`/chatbot) terkunci sampai spec 10–11 selesai. Bukti: `docs/testing/gcp-deployment.md`. | Semua fase: ya (25–27 Nov 2026); Jawaban 1–10, G1–G8, & penundaan A9–A10 (30 Nov 2026) diterima |
+| `gcp-deployment` | Tahap A: **A1–A8 selesai; A9–A10 ditunda sampai presentasi/serah terima** (30 Nov 2026; cukup untuk MVP dengan A1–A8 selesai; revisi aktif **`kost-web-00006-7md`** 100% pasca deploy ulang saringan 1 Des 2026, `17.6` lulus sebagian 1 instans, memori 1 GiB stabil 15–20% / puncak ~35%, 11 `MaxListenersExceededWarning` dipantau). Selama penundaan: katalog publik menampilkan `CONTOH-01` berlabel simulasi, belum ada akun pengelola UMKM (panel hanya dipakai akun pemilik repo), dan belum ada kamar asli terverifikasi. Tahap B (`kost-ml`/chatbot) terkunci sampai spec 10–11 selesai. Bukti: `docs/testing/gcp-deployment.md`. | Semua fase: ya (25–27 Nov 2026); Jawaban 1–10, G1–G8, & penundaan A9–A10 (30 Nov 2026) diterima |
+| `room-filter` *(tambahan)* | 4 dari 4 task selesai (1 Des 2026) dan terdeploy di `kost-web-00006-7md`. Saringan server-side di `/` via form GET (`?ac=ya\|tidak&kmd=1&rumah=depan\|belakang&tersedia=1`); R2.2 lulus sebagian (batas streaming `cacheComponents` tanpa JS, `F7`); seluruh invarian terjaga. Bukti: `docs/testing/room-filter.md`. | Semua fase & `F1`–`F8`: ya, 1 Des 2026 (melonggarkan urutan `CLAUDE.md` bagian 3 khusus `room-filter`) |
 
 ## Langkah berikutnya
 
 1. `gcp-deployment` (spec 12) Tahap A: **A1–A8 selesai; A9–A10 ditunda sampai presentasi akhir atau serah terima** (keputusan pemilik repo 30 Nov 2026; cukup untuk MVP; selama penundaan katalog menampilkan `CONTOH-01` berlabel simulasi, belum ada akun pengelola UMKM dan panel hanya dipakai akun pemilik repo, belum ada kamar asli terverifikasi; 11 `MaxListenersExceededWarning` di `[PassThrough]` tetap dipantau; A11 penutup bukti Tahap A menunggu arahan pemilik repo). Tahap B terkunci sampai spec 10–11 selesai (ditahan menunggu Andi; `ready_for_spec_10` di spec 8 hanya berarti dataset siap); spec 7 & 9 menunggu keputusan pemilik repo atas objek clustering dan sumber dataset (tidak lagi harus menunggu data UMKM per keputusan 29 Nov 2026).
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
-3. Uji terakhir (Node.js 24.16.0, 30 Nov 2026): `web` `tsc` 0 error, `lint` 0 error, unit 1141, emulator 640 (lulus pada ulangan `log-488` setelah 1x crash worker `0xC0000409` di `photo-upload-checks.test.ts` pada `log-487`), `test:e2e` 216; `ml` `pytest` 154 (29 Nov 2026). Build Cloud Build dengan `next/font` lulus pada 30 Nov 2026 (`kost-web-00005-9bk`).
+3. Uji terakhir (Node.js 24.16.0, 1 Des 2026): `web` `tsc` 0 error, `lint` 0 error, unit 68/1164, emulator 38/640 (`log-511`, 0 crash `0xC0000409`), `test:e2e` 225 (`log-512`); `ml` `pytest` 154 (29 Nov 2026). Build Cloud Build dengan `next/font` lulus pada 1 Des 2026 (`kost-web-00006-7md`).
 
 ## Keputusan terbuka
 

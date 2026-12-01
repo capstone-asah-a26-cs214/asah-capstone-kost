@@ -230,6 +230,22 @@ Eksekusi Tahap A dimulai pada **30 November 2026** atas keputusan pemilik repo. 
 
 - **Titik berhenti:** seluruh pemeriksaan pasca-deploy lulus (rollback ke `kost-web-00004-d9h` tidak diperlukan); eksekusi berhenti.
 
+### Deploy ulang saringan (`room-filter` — 1 Desember 2026)
+
+Deploy ulang `kost-web` setelah spec tambahan `room-filter` selesai (Tasks 1–3, commit `a6b2522`, `2caeb11`, `00ff923`, `3c56b09`: saringan katalog server-side via form GET berbahasa Indonesia `?ac=ya|tidak&kmd=1&rumah=depan|belakang&tersedia=1`, lulus `tsc` 0 error, `lint` 0 error, `test:all` 68/1164 unit + 38/640 emulator, dan `test:e2e` 225 passed di `F:\kost-scratch\log-509` s.d. `log-512`), memakai prosedur Task A4 dan berkas env yang sama persis (`F:\kost-scratch\gcp-deploy\web-env-stage-a.yaml`, tanpa perubahan env).
+
+| No | Pemeriksaan (`tasks.md` Task A4 + URL saringan) | Hasil Aktual | Kriteria Lulus & Status |
+| --- | --- | --- | --- |
+| 1 | Titik berhenti 1: validasi `web-env-stage-a.yaml` (Zod `getConfig()` pada `K_SERVICE=kost-web`) & `gcloud meta list-files-for-upload .` | Proyek `kost-umik-susi`, `GOOGLE_APPLICATION_CREDENTIALS` kosong, `web\.env.local` tidak ada; tepat 11 nama variabel sama (`zodCloudRunOk=true`, 0 emulator, 0 `ML_BASE_URL`, `WHATSAPP_NUMBER` `^62[0-9]+$`); unggah 297 berkas dengan 0 berkas terlarang (1 hasil pola `.env` hanyalah template `.env.example` yang dikecualikan `.dockerignore`). | Validasi env & berkas unggah lulus tanpa mencetak nilai — **Lulus** |
+| 2 | `gcloud run deploy kost-web --source .` (`1Gi`, `--max-instances 2`, SA `kost-web`) | `DEPLOY_EXIT=0`; revisi **`kost-web-00006-7md`** aktif melayani 100% trafik (`kost-web-00005-9bk` tetap tersimpan di 0% sebagai rollback). | Deploy berhasil — **Lulus** |
+| 3 | Cloud Build (`gcloud builds list --region=asia-southeast2` & `builds log`) | Build `9754b5a2-c47b-4edb-82e6-a18a81b5fcfb`, status **`SUCCESS`**: `Compiled successfully in 19.9s`, `sharp` terverifikasi di build, 0 error `next/font/google`, 0 berkas rahasia. | `SUCCESS`, `next/font/google` & `sharp` lulus — **Lulus** |
+| 4 | `gcloud run services describe` & `get-iam-policy` | `latestReadyRevisionName = kost-web-00006-7md` (100% trafik), `serviceAccountName = kost-web@kost-umik-susi.iam.gserviceaccount.com`, `memory: 1Gi`, `maxScale: '2'`, tepat 11 nama env (0 emulator, 0 `ML_BASE_URL`); IAM layanan tetap `roles/run.invoker: allUsers`. | Konfigurasi & IAM sesuai — **Lulus** |
+| 5 | HTTP `curl /health`, `/`, `/kamar/CONTOH-01`, dan `/pengelola` | `/health` `200 OK` JSON (`status: ok`); `/` `200 OK` memuat form GET saringan, `CONTOH-01` (`Menampilkan 1 kamar.`), QR & tautan bagikan tetap `<PUBLIC_BASE_URL>/`, dan `"Tanya pengelola"` tidak berubah; `/kamar/CONTOH-01` `200 OK` (`Rp750.000`, `Belum terkonfirmasi`, `og:description`, `og:image`, dan tautan WhatsApp 2 baris tetap utuh); `/pengelola` `307` ke `/pengelola/masuk`. | Rute utama & invarian tetap utuh — **Lulus** |
+| 6 | HTTP `curl` URL saringan & parameter salah (`-A "WhatsApp/2"`) | `/?ac=ya` `200 OK` (`<option value="ya" selected="">`, 0 `room-card`, `"Menampilkan 0 dari 1 kamar."`, `"Tidak ada kamar yang cocok"`, `"Hapus saringan"`, `most-asked-room` tetap `CONTOH-01`, tautan bagikan tetap `<PUBLIC_BASE_URL>/`); `/?ac=tidak` `200 OK` (`<option value="tidak" selected="">`, 1 `room-card` `CONTOH-01`, `"Menampilkan 1 dari 1 kamar."`); `/?rumah=belakang&tersedia=1` `200 OK` (0 `room-card`, `"Tidak ada kamar yang cocok"`, `"Hapus saringan"`, `most-asked-room` tetap `CONTOH-01`); `/?ac=xyz&kmd=99&asing=1` `200 OK` (diabaikan aman menjadi `"semua"`, 1 `room-card` `CONTOH-01`, `"Menampilkan 1 kamar."`, tanpa `"Hapus saringan"`). | Seluruh URL saringan & parameter salah HTTP 200 sesuai spesifikasi — **Lulus** |
+| 7 | Log Cloud Run `kost-web-00006-7md` (`gcloud logging read --limit 50`) | 9 entri total (8 log aplikasi + 1 `cloudaudit.googleapis.com/system_event` `/Services.ReplaceService` bawaan GCP); pada seluruh 8 log aplikasi: `Ready in` terkonfirmasi, **0 `ConfigError`**, **0 `WARNING` ke atas**, dan **0 temuan** cookie, token, email, atau nomor WhatsApp. | Startup bersih, 0 `ConfigError`, 0 `WARNING+`, 0 kebocoran log aplikasi — **Lulus** |
+
+- **Titik berhenti:** seluruh 35 pemeriksaan otomatis di `F:\kost-scratch\gcp-deploy\room-filter-verify-post-deploy.mjs` lulus (`allPass: true`, `VERIFY_EXIT=0`); rollback ke `kost-web-00005-9bk` tidak diperlukan.
+
 ---
 
 ## Bagian B — Tahap B (`kost-ml` & Chatbot)
