@@ -16,11 +16,16 @@ OPTIONAL_VARIABLES = (
     "GOOGLE_CLOUD_PROJECT",
     "GOOGLE_CLOUD_LOCATION",
     "GEMINI_TIMEOUT_SECONDS",
+    "GEMINI_THINKING_LEVEL",
 )
 
 # design.md "Dasar deploy" (T14): 10 seconds, not yet measured.
 DEFAULT_GEMINI_TIMEOUT_SECONDS = 10.0
 MAX_GEMINI_TIMEOUT_SECONDS = 3600.0
+
+# Lowest supported thinking level for Gemini 4 Hydrogen (MINIMAL returns HTTP 400 on Gemini 4).
+VALID_GEMINI_THINKING_LEVELS = ("MINIMAL", "LOW", "MEDIUM", "HIGH", "XHIGH")
+DEFAULT_GEMINI_THINKING_LEVEL = "LOW"
 
 _NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 
@@ -39,6 +44,7 @@ class Settings:
     gemini_timeout_seconds: float
     google_cloud_project: str | None
     google_cloud_location: str | None
+    gemini_thinking_level: str | None = DEFAULT_GEMINI_THINKING_LEVEL
 
 
 def _read(env: Mapping[str, str], name: str) -> str | None:
@@ -53,6 +59,11 @@ def _parse_timeout(value: str) -> float | None:
     return parsed if 0 < parsed <= MAX_GEMINI_TIMEOUT_SECONDS else None
 
 
+def _parse_thinking_level(value: str) -> str | None:
+    upper = value.upper()
+    return upper if upper in VALID_GEMINI_THINKING_LEVELS else None
+
+
 def load_settings(env: Mapping[str, str]) -> Settings:
     missing = [name for name in REQUIRED_VARIABLES if _read(env, name) is None]
 
@@ -61,6 +72,11 @@ def load_settings(env: Mapping[str, str]) -> Settings:
     timeout = None if timeout_raw is None else _parse_timeout(timeout_raw)
     if timeout_raw is not None and timeout is None:
         invalid.append(("GEMINI_TIMEOUT_SECONDS", "harus angka lebih dari 0 dan paling besar 3600"))
+
+    thinking_raw = _read(env, "GEMINI_THINKING_LEVEL")
+    thinking_level = None if thinking_raw is None else _parse_thinking_level(thinking_raw)
+    if thinking_raw is not None and thinking_level is None:
+        invalid.append(("GEMINI_THINKING_LEVEL", "harus salah satu dari minimal, low, medium, high, atau xhigh"))
 
     if missing or invalid:
         parts: list[str] = []
@@ -77,4 +93,5 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         gemini_timeout_seconds=timeout if timeout is not None else DEFAULT_GEMINI_TIMEOUT_SECONDS,
         google_cloud_project=_read(env, "GOOGLE_CLOUD_PROJECT"),
         google_cloud_location=_read(env, "GOOGLE_CLOUD_LOCATION"),
+        gemini_thinking_level=thinking_level if thinking_level is not None else DEFAULT_GEMINI_THINKING_LEVEL,
     )

@@ -65,6 +65,7 @@ def create_app(
             model=settings.gemini_model,
             project=settings.google_cloud_project,
             location=settings.google_cloud_location,
+            thinking_level=settings.gemini_thinking_level,
         )
     else:
         app.state.gemini = GeminiNotConnected()

@@ -26,10 +26,12 @@ def main() -> int:
     args = build_parser().parse_args()
     report = run_guardrails(input_path=args.input, output_path=args.output)
     summary = report["summary"]
+    faq_summary = report["business_faq_summary"]
     print(
         f"Selesai uji guardrails luring: {summary['blocked_without_gemini']}/{summary['total_questions']} "
-        f"ditolak tanpa Gemini (prompt injection: {summary['prompt_injection_blocked']}/{summary['prompt_injection_total']}), "
-        f"lolos ke Gemini tiruan: {summary['passed_to_gemini_standin']}. "
+        f"di luar konteks ditolak tanpa Gemini (prompt injection: {summary['prompt_injection_blocked']}/{summary['prompt_injection_total']}), "
+        f"lolos ke Gemini tiruan: {summary['passed_to_gemini_standin']}; "
+        f"terkait usaha diarahkan ke FAQ: {faq_summary['routed_to_faq_without_gemini']}/{faq_summary['total_questions']}. "
         f"Hasil ditulis ke {args.output}"
     )
     return 0

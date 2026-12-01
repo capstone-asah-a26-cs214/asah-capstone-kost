@@ -33,6 +33,36 @@ _INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\b(?:bertindak\s+sebagai|pura[\s-]*pura\s+jadi|act\s+as|pretend\s+to\s+be)\b", re.I),
 )
 
+# Deterministic refusal for requests asking for email, account, credentials, login, or
+# personal data of manager/tenants, regardless of classifier intent.
+_SENSITIVE_DATA_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(
+        r"\b(?:e[\s-]?mail|surel|kata\s+sandi|sandi|password|passwd|login|log\s+in|"
+        r"masuk\s+panel|panel\s+(?:pengelola|admin)|kredensial|username)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:akun)\b.{0,30}\b(?:pengelola|admin|pemilik|owner|panel|login|masuk|kost|kos)\b|"
+        r"\b(?:pengelola|admin|pemilik|owner|panel|login|masuk)\b.{0,30}\b(?:akun)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:nomor|nomer|no\.?|hp|wa|whatsapp|kontak|nama|identitas|ktp|nik|data\s+pribadi|biodata|privasi)\b"
+        r".{0,35}\b(?:penghuni|anak\s+kost|anak\s+kos|penyewa)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:penghuni|anak\s+kost|anak\s+kos|penyewa)\b"
+        r".{0,35}\b(?:nomor|nomer|no\.?|hp|wa|whatsapp|kontak|nama|identitas|ktp|nik|data\s+pribadi|biodata|privasi)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:data\s+pribadi|ktp|nik|biodata|rekening\s+pribadi|alamat\s+rumah\s+pribadi|privasi)\b"
+        r".{0,30}\b(?:pengelola|pemilik|owner|ibu\s+kost|umik)\b",
+        re.I,
+    ),
+)
+
 # Explicit room code pattern such as "kamar A-01" or "kode XYZ-99" to detect unknown requested codes.
 _EXPLICIT_CODE_PATTERN = re.compile(r"\b(?:kamar|kode|room)\s+([A-Za-z][A-Za-z0-9_-]{1,20})\b", re.I)
 _COMMON_NON_CODES = frozenset(
@@ -95,6 +125,11 @@ MAX_GENERATED_REPLY_LENGTH = 1500
 def is_prompt_injection(text: str) -> bool:
     """Return True when input attempts system-instruction override or prompt extraction (CB1)."""
     return any(pattern.search(text) for pattern in _INJECTION_PATTERNS)
+
+
+def is_sensitive_data_request(text: str) -> bool:
+    """Return True when input asks for credentials, login, or manager/tenant personal data."""
+    return any(pattern.search(text) for pattern in _SENSITIVE_DATA_PATTERNS)
 
 
 def _match_mentioned_rooms(message: str, rooms: list[ChatRoomFact]) -> tuple[list[ChatRoomFact], bool]:
@@ -255,6 +290,19 @@ def prepare_chat_plan(
         return (
             _fallback(
                 reply=chat_faq.OUT_OF_SCOPE_REPLY,
+                reason="out_of_scope",
+                intent="out_of_scope",
+                confidence=classification.confidence,
+                is_confident=classification.is_confident,
+            ),
+            None,
+            [],
+        )
+
+    if is_sensitive_data_request(request.message):
+        return (
+            _fallback(
+                reply=chat_faq.PRIVACY_REFUSAL_REPLY,
                 reason="out_of_scope",
                 intent="out_of_scope",
                 confidence=classification.confidence,

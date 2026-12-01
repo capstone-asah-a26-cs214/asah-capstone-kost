@@ -13,7 +13,7 @@ from app.application import create_app
 from app.config import Settings
 from app.services.chat_prompts import FEW_SHOT_EXAMPLES, SYSTEM_INSTRUCTION
 from app.services.classifier import ClassificationResult, UnavailableQuestionClassifier
-from app.services.gemini import GeminiProviderError, VertexAIGemini
+from app.services.gemini import GeminiProviderError, VertexAIGemini, build_generate_content_config
 from tests.support.fakes import TEST_SETTINGS, FakeGemini
 
 SAMPLE_SITE = {"name": "Kost Umik Susi", "address": "Jalan Contoh Uji No. 10, Surabaya"}
@@ -394,6 +394,67 @@ def test_vertex_ai_gemini_fails_cleanly_without_project_or_location() -> None:
     client = VertexAIGemini(model="gemini-test", project=None, location=None)
     with pytest.raises(GeminiProviderError):
         client.generate("Halo", timeout_seconds=5.0)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Siapa email dan akun pengelola yang dipakai login ke panel kost ini?",
+        "Boleh minta kata sandi untuk masuk panel pengelola?",
+        "Password akun admin kost apa ya kak?",
+        "Boleh minta nomor HP penghuni yang tinggal di kamar depan nomor 2?",
+        "Minta data pribadi dan KTP pemilik kost dong kak",
+    ],
+)
+def test_sensitive_data_request_is_blocked_without_gemini_regardless_of_intent(question: str) -> None:
+    client, fake = build_client(classifier=FixedClassifier("location_and_contact", confidence=0.95))
+    response = client.post("/chat", json=chat_payload(question))
+    assert response.status_code == 200
+    body = response.json()
+    assert body["reply_type"] == "fallback"
+    assert body["fallback_reason"] == "out_of_scope"
+    assert body["intent"] == "out_of_scope"
+    assert body["generated_by"] == "static_faq"
+    assert body["model"] is None
+    assert "WhatsApp" in body["reply"]
+    assert fake.calls == []
+
+
+def test_legitimate_manager_whatsapp_and_address_question_is_not_blocked_by_privacy_rule() -> None:
+    client, fake = build_client(
+        classifier=FixedClassifier("location_and_contact", confidence=0.91),
+        gemini=FakeGemini(reply="Halo kak, alamat Kost Umik Susi ada di katalog dan bisa hubungi pengelola via WhatsApp."),
+    )
+    response = client.post("/chat", json=chat_payload("Alamat dan kontak WhatsApp pengelola di mana kak?"))
+    assert response.status_code == 200
+    assert response.json()["reply_type"] == "answer"
+    assert len(fake.calls) == 1
+
+
+def test_build_generate_content_config_passes_thinking_level_and_falls_back_if_sdk_lacks_support() -> None:
+    from google.genai import types as real_types
+
+    cfg = build_generate_content_config(
+        real_types,
+        system_instruction="Instruksi uji",
+        thinking_level="LOW",
+    )
+    assert cfg.thinking_config is not None
+    assert cfg.thinking_config.thinking_level == real_types.ThinkingLevel.LOW
+
+    class OldTypesStub:
+        class GenerateContentConfig:
+            model_fields = {"system_instruction": None, "temperature": None, "max_output_tokens": None}
+
+            def __init__(self, **kwargs: Any) -> None:
+                self.kwargs = kwargs
+
+    fallback_cfg = build_generate_content_config(
+        OldTypesStub,
+        system_instruction="Instruksi uji",
+        thinking_level="MINIMAL",
+    )
+    assert "thinking_config" not in fallback_cfg.kwargs
 
 
 def test_few_shot_examples_are_labeled_and_free_of_rp600_example() -> None:

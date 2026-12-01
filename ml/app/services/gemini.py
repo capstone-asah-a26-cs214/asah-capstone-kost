@@ -10,7 +10,9 @@ stand-in following the same Protocol.
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Any, Protocol
+
+from app.log import get_logger
 
 
 class GeminiUnavailable(Exception):
@@ -52,6 +54,44 @@ class GeminiNotConnected:
         raise GeminiProviderError("Gemini is not connected.")
 
 
+def build_generate_content_config(
+    types_module: Any,
+    *,
+    system_instruction: str | None,
+    thinking_level: str | None,
+) -> Any:
+    """Build GenerateContentConfig, attaching thinking_config only if supported by the installed SDK."""
+    thinking_config: Any = None
+    if thinking_level:
+        thinking_config_cls = getattr(types_module, "ThinkingConfig", None)
+        gcc_fields = getattr(types_module.GenerateContentConfig, "model_fields", {})
+        tc_fields = getattr(thinking_config_cls, "model_fields", {}) if thinking_config_cls is not None else {}
+        if (
+            thinking_config_cls is not None
+            and "thinking_config" in gcc_fields
+            and "thinking_level" in tc_fields
+        ):
+            level_value: Any = thinking_level
+            thinking_level_enum = getattr(types_module, "ThinkingLevel", None)
+            if thinking_level_enum is not None and hasattr(thinking_level_enum, thinking_level):
+                level_value = getattr(thinking_level_enum, thinking_level)
+            thinking_config = thinking_config_cls(thinking_level=level_value)
+        else:
+            get_logger().warning("Installed google-genai SDK does not support thinking_level; using model default.")
+    if thinking_config is not None:
+        return types_module.GenerateContentConfig(
+            system_instruction=system_instruction,
+            temperature=0.2,
+            max_output_tokens=1024,
+            thinking_config=thinking_config,
+        )
+    return types_module.GenerateContentConfig(
+        system_instruction=system_instruction,
+        temperature=0.2,
+        max_output_tokens=1024,
+    )
+
+
 class VertexAIGemini:
     """Official google-genai client in Vertex AI mode using ADC / service account (no API key)."""
 
@@ -61,10 +101,12 @@ class VertexAIGemini:
         model: str,
         project: str | None,
         location: str | None,
+        thinking_level: str | None = None,
     ) -> None:
         self.model = model
         self.project = (project or "").strip() or None
         self.location = (location or "").strip() or None
+        self.thinking_level = (thinking_level or "").strip().upper() or None
 
     def generate(
         self,
@@ -88,10 +130,10 @@ class VertexAIGemini:
                 location=self.location,
                 http_options=types.HttpOptions(timeout=timeout_ms),
             )
-            config = types.GenerateContentConfig(
+            config = build_generate_content_config(
+                types,
                 system_instruction=system_instruction,
-                temperature=0.2,
-                max_output_tokens=300,
+                thinking_level=self.thinking_level,
             )
             response = client.models.generate_content(
                 model=self.model,

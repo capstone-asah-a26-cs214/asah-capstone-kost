@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from app.config import DEFAULT_GEMINI_TIMEOUT_SECONDS, ConfigError, load_settings
+from app.config import (
+    DEFAULT_GEMINI_THINKING_LEVEL,
+    DEFAULT_GEMINI_TIMEOUT_SECONDS,
+    ConfigError,
+    load_settings,
+)
 
 MARKERS = {
     "GOOGLE_CLOUD_PROJECT": "penanda-proyek-7f3a",
@@ -20,19 +25,37 @@ def test_reads_all_variables() -> None:
             "GEMINI_TIMEOUT_SECONDS": "7.5",
             "GOOGLE_CLOUD_PROJECT": "proyek",
             "GOOGLE_CLOUD_LOCATION": "asia-southeast2",
+            "GEMINI_THINKING_LEVEL": " low ",
         }
     )
     assert settings.gemini_model == "gemini-test"
     assert settings.gemini_timeout_seconds == 7.5
     assert settings.google_cloud_project == "proyek"
     assert settings.google_cloud_location == "asia-southeast2"
+    assert settings.gemini_thinking_level == "LOW"
 
 
 def test_optional_variables_may_be_empty() -> None:
-    settings = load_settings({"GEMINI_MODEL": "gemini-test", "GOOGLE_CLOUD_PROJECT": "", "GEMINI_TIMEOUT_SECONDS": "  "})
+    settings = load_settings(
+        {
+            "GEMINI_MODEL": "gemini-test",
+            "GOOGLE_CLOUD_PROJECT": "",
+            "GEMINI_TIMEOUT_SECONDS": "  ",
+            "GEMINI_THINKING_LEVEL": "",
+        }
+    )
     assert settings.google_cloud_project is None
     assert settings.google_cloud_location is None
     assert settings.gemini_timeout_seconds == DEFAULT_GEMINI_TIMEOUT_SECONDS
+    assert settings.gemini_thinking_level == DEFAULT_GEMINI_THINKING_LEVEL
+
+
+def test_invalid_thinking_level_is_rejected_without_echoing_value() -> None:
+    with pytest.raises(ConfigError) as caught:
+        load_settings({"GEMINI_MODEL": "gemini-test", "GEMINI_THINKING_LEVEL": "penanda-level-7f3a"})
+    assert caught.value.variables == ("GEMINI_THINKING_LEVEL",)
+    assert "GEMINI_THINKING_LEVEL" in str(caught.value)
+    assert "penanda-level-7f3a" not in str(caught.value)
 
 
 def test_default_gemini_timeout_is_10_seconds() -> None:

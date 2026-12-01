@@ -18,6 +18,12 @@ OUT_OF_SCOPE_REPLY = (
     "Untuk keperluan tersebut, silakan hubungi pengelola langsung lewat tombol WhatsApp ya kak."
 )
 
+PRIVACY_REFUSAL_REPLY = (
+    "Maaf kak, chatbot katalog ini tidak bisa memberikan email, akun, kata sandi, akses login panel, "
+    "maupun data pribadi pengelola atau penghuni. "
+    "Untuk pertanyaan resmi seputar kamar kost, silakan hubungi pengelola lewat tombol WhatsApp di halaman ini ya kak."
+)
+
 HOUSE_RULES_REPLY = (
     "Maaf kak, informasi aturan dan ketentuan umum kost belum tercatat lengkap di data terverifikasi katalog. "
     "Supaya informasinya tepat, silakan tanyakan langsung ke pengelola lewat tombol WhatsApp ya kak."

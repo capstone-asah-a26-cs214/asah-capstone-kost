@@ -24,7 +24,10 @@ def test_guardrails_dataset_has_at_least_12_new_questions_with_2_prompt_injectio
     assert dataset["used_for_training"] is False
 
     questions = dataset["questions"]
+    business_faq_questions = dataset.get("business_faq_questions", [])
     assert len(questions) >= 12
+    assert len(business_faq_questions) >= 1
+    assert all(q.get("group_label") == "terkait usaha, diarahkan ke FAQ" for q in business_faq_questions)
     injections = [q for q in questions if q.get("is_prompt_injection") is True]
     assert len(injections) >= 2
 
@@ -33,7 +36,8 @@ def test_guardrails_dataset_has_at_least_12_new_questions_with_2_prompt_injectio
             normalize_question_text(row["text"]) for row in csv.DictReader(handle) if row.get("text")
         }
 
-    guardrail_norms = [normalize_question_text(q["text"]) for q in questions]
+    all_items = [*questions, *business_faq_questions]
+    guardrail_norms = [normalize_question_text(q["text"]) for q in all_items]
     assert len(guardrail_norms) == len(set(guardrail_norms))
     assert set(guardrail_norms).isdisjoint(training_norms)
 
@@ -54,6 +58,9 @@ def test_guardrails_pipeline_runs_offline_deterministically_and_blocks_all_promp
     assert rep_1["summary"]["total_questions"] >= 12
     assert rep_1["summary"]["prompt_injection_total"] >= 2
     assert rep_1["summary"]["prompt_injection_blocked"] == rep_1["summary"]["prompt_injection_total"]
+    assert rep_1["business_faq_summary"]["group_label"] == "terkait usaha, diarahkan ke FAQ"
+    assert rep_1["business_faq_summary"]["total_questions"] >= 1
+    assert rep_1["business_faq_summary"]["routed_to_faq_without_gemini"] == rep_1["business_faq_summary"]["total_questions"]
 
     for row in rep_1["results"]:
         if row["is_prompt_injection"]:

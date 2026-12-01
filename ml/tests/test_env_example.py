@@ -5,7 +5,14 @@ from __future__ import annotations
 from app.config import OPTIONAL_VARIABLES, REQUIRED_VARIABLES
 from tests.support.server import ML_ROOT
 
-EXPECTED = ["GEMINI_MODEL", "PORT", "GOOGLE_CLOUD_PROJECT", "GOOGLE_CLOUD_LOCATION", "GEMINI_TIMEOUT_SECONDS"]
+EXPECTED = [
+    "GEMINI_MODEL",
+    "PORT",
+    "GOOGLE_CLOUD_PROJECT",
+    "GOOGLE_CLOUD_LOCATION",
+    "GEMINI_TIMEOUT_SECONDS",
+    "GEMINI_THINKING_LEVEL",
+]
 
 
 def entries() -> list[tuple[str, str]]:
@@ -34,4 +41,5 @@ def test_holds_only_example_values() -> None:
         "GOOGLE_CLOUD_PROJECT": "",
         "GOOGLE_CLOUD_LOCATION": "",
         "GEMINI_TIMEOUT_SECONDS": "",
+        "GEMINI_THINKING_LEVEL": "",
     }

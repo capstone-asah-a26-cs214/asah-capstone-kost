@@ -405,7 +405,7 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
   `ML_BASE_URL`, `ML_TIMEOUT_SECONDS`, `WHATSAPP_NUMBER`, `KOST_ADDRESS`,
   `KOST_MAP_LAT`, `KOST_MAP_LNG`, `KOST_MAPS_URL`, `KOST_MAPS_EMBED_URL`.
 - Konfigurasi `kost-ml`: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`,
-  `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`.
+  `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`, `GEMINI_THINKING_LEVEL`.
 - `FIREBASE_WEB_API_KEY` adalah pengenal publik proyek yang memang terlihat
   di browser, bukan kunci rahasia. Kunci rahasia tidak boleh ada.
 - Konfigurasi dibaca di server saat request, supaya satu image bisa dipakai
