@@ -26,7 +26,7 @@
   - Perluas `web/tests/room-promotion-view.test.ts` untuk `PosterView`, `RoomQrLabels`, dan penjaga kedua halaman poster/label.
   - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit tersendiri.
 
-- [ ] **Task 4 — Uji E2E Playwright 360 px (dan cetak A4) serta penjaga bundle Firebase**
+- [x] **Task 4 — Uji E2E Playwright 360 px (dan cetak A4) serta penjaga bundle Firebase**
   - Requirement: R1.1–R1.10, R2.1–R2.6, R3.1–R3.6, R4.1–R4.7, R5.1–R5.4.
   - Buat `web/e2e/room-promotion.spec.ts` (akses tanpa sesi/non-admin ditolak, `no-store`, Auth/Firestore mati, bagikan kamar kosong & salin teks & Web Share & kasus kosong, poster & label QR dengan verifikasi SVG QR di dua `PUBLIC_BASE_URL`, emulasi `@media print` untuk navigasi tersembunyi dan QR `>= 8 cm`, pemilih kamar label, 360 px & 1280 px, target sentuh `>= 44 px`, dan `kost-ml` mati).
   - Perbarui `web/e2e/firebase-bundle.spec.ts` untuk ketiga route panel baru.

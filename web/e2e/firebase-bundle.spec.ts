@@ -95,10 +95,16 @@ test.describe("the browser Firebase SDK in the build output (R1.9, A10)", () => 
     expect(loaded.filter((script) => chunks.has(script))).toEqual([]);
   });
 
-  // The room screens of spec room-management, added as each one is built.
-  // The edit page holds the status, verification, and activity controls
-  // since task 12, and the photo manager since task 13.
-  for (const pathname of ["/pengelola/kamar", "/pengelola/kamar/baru", `/pengelola/kamar/${ROOM}`]) {
+  // The room screens of spec room-management and promotion screens of
+  // room-promotion (R4.6): none loads the browser Firebase SDK.
+  for (const pathname of [
+    "/pengelola/kamar",
+    "/pengelola/kamar/baru",
+    `/pengelola/kamar/${ROOM}`,
+    "/pengelola/bagikan",
+    "/pengelola/poster",
+    "/pengelola/poster/label",
+  ]) {
     test(`is not loaded by the room panel page ${pathname} with a session`, async ({ page, context }) => {
       const account = await accountWithSession({ admin: true });
       await setSessionCookie(context, account.sessionCookie);

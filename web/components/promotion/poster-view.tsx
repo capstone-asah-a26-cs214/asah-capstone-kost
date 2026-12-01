@@ -102,7 +102,7 @@ export function PosterView({ kostName, address, availableUrl, qrDataUri, highlig
               data-testid="poster-qr"
               src={qrDataUri}
               alt={`QR Code untuk ${availableUrl}`}
-              className="h-56 w-56 max-w-full bg-surface print:h-[9cm] print:w-[9cm] print:bg-white"
+              className="h-56 w-56 max-w-full bg-surface print:h-[9cm] print:w-[9cm] print:max-w-none print:bg-white"
             />
           ) : (
             <p data-testid="poster-qr-missing" className="text-center text-sm font-semibold">
