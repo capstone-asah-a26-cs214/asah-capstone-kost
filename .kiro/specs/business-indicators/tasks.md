@@ -9,7 +9,7 @@
   - Tambahkan `roomStatusEvents` dan `visitDays` ke `web/tests/emulator/security-rules.test.ts` serta buat `web/tests/emulator/room-status-events.test.ts`.
   - Jalankan `tsc`, `lint`, `test:all`, `test:e2e` (log tersimpan), lalu commit.
 
-- [ ] **Task 2 — Modul murni indikator keterisian, sumber trafik, & pembentuk CSV + uji unit** *(R1.3–R1.8, R2.7, R3.1, R3.2; BI2, BI3, BI7)*
+- [x] **Task 2 — Modul murni indikator keterisian, sumber trafik, & pembentuk CSV + uji unit** *(R1.3–R1.8, R2.7, R3.1, R3.2; BI2, BI3, BI7)*
   - Buat `web/lib/traffic-source.ts`, `web/lib/business-indicators.ts`, dan `web/lib/indicators-csv.ts`.
   - Buat `web/tests/business-indicators.test.ts` (pergantian bulan, dinonaktifkan/diaktifkan di tengah bulan, `unconfirmed`, tanpa event, `vacantDays`, filter GET + parameter salah, agregasi 30 hari, format CSV `status` & `harian`).
   - Jalankan `tsc`, `lint`, `test:all`, `test:e2e` (log tersimpan), lalu commit.
