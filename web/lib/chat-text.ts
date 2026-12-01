@@ -6,6 +6,8 @@ import { MAX_CHAT_HISTORY, MAX_CHAT_MESSAGE_LENGTH } from "@/lib/schemas/chat";
 export const CHAT_WIDGET_TITLE = "Tanya chatbot";
 export const CHAT_WIDGET_SUBTITLE =
   "Tanyakan harga, fasilitas, ketersediaan, atau lokasi kamar.";
+export const CHAT_PRIVACY_NOTICE =
+  "Jangan menulis nama, nomor HP, atau data pribadi lain. Pertanyaan diproses layanan AI Google di luar Indonesia. Untuk hal pribadi, hubungi pengelola lewat WhatsApp.";
 export const CHAT_OPEN_LABEL = "Buka";
 export const CHAT_CLOSE_LABEL = "Tutup";
 export const CHAT_INPUT_LABEL = "Tulis pertanyaan tentang kamar";

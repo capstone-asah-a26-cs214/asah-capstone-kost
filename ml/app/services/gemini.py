@@ -82,14 +82,34 @@ def build_generate_content_config(
         return types_module.GenerateContentConfig(
             system_instruction=system_instruction,
             temperature=0.2,
-            max_output_tokens=1024,
+            max_output_tokens=2048,
             thinking_config=thinking_config,
         )
     return types_module.GenerateContentConfig(
         system_instruction=system_instruction,
         temperature=0.2,
-        max_output_tokens=1024,
+        max_output_tokens=2048,
     )
+
+
+def _log_usage_metadata(response: Any) -> None:
+    """Log integer usage counts only (never message/reply text or PII)."""
+    usage = getattr(response, "usage_metadata", None)
+    if usage is None:
+        return
+    try:
+        in_count = usage.prompt_token_count
+    except AttributeError:
+        in_count = None
+    try:
+        out_count = usage.candidates_token_count
+    except AttributeError:
+        out_count = None
+    try:
+        think_count = usage.thoughts_token_count
+    except AttributeError:
+        think_count = None
+    get_logger().info("Gemini usage (in=%s, out=%s, think=%s).", in_count, out_count, think_count)
 
 
 class VertexAIGemini:
@@ -156,6 +176,7 @@ class VertexAIGemini:
                 raise GeminiTimeoutError("Gemini transport timed out.") from exc
             raise GeminiProviderError("Gemini provider call failed.") from exc
 
+        _log_usage_metadata(response)
         text = getattr(response, "text", None)
         if not isinstance(text, str) or not text.strip():
             raise GeminiProviderError("Gemini returned empty output.")

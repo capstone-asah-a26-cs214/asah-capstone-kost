@@ -437,10 +437,11 @@ def test_build_generate_content_config_passes_thinking_level_and_falls_back_if_s
     cfg = build_generate_content_config(
         real_types,
         system_instruction="Instruksi uji",
-        thinking_level="LOW",
+        thinking_level="MEDIUM",
     )
+    assert cfg.max_output_tokens == 2048
     assert cfg.thinking_config is not None
-    assert cfg.thinking_config.thinking_level == real_types.ThinkingLevel.LOW
+    assert cfg.thinking_config.thinking_level == real_types.ThinkingLevel.MEDIUM
 
     class OldTypesStub:
         class GenerateContentConfig:

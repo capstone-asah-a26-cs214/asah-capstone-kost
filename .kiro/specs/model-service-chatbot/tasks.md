@@ -39,3 +39,9 @@
   - Deploy `kost-web` ke Cloud Run (`1Gi`, `--max-instances 2`, SA `kost-web`); rollback ke `kost-web-00009-tfk` bila pemeriksaan gagal.
   - Verifikasi baca-saja pasca-deploy (**0 `POST` ke situs live**): `/health`, `/` dan `/kamar/CONTOH-01` `200` **tanpa widget chat**, `/pengelola` & `/pengelola/indikator` `307`, dan log Cloud Run bersih.
   - Catat di `docs/testing/gcp-deployment.md`, perbarui `docs/STATUS.md` (`<= 80` baris), commit, push, dan berhenti.
+
+- [x] **Task 8 — Pemberitahuan privasi widget chat (R4.10), `max_output_tokens=2048` untuk `thinking=MEDIUM`, & catatan keputusan Tahap B** *(R3.1, R4.10)*
+  - Perbarui `requirements.md` (R4.10), `design.md`, `tasks.md`, dan `docs/keputusan.md` (pemrosesan `gemini-4-hydrogen` multi-region `us`/`eu` via `global`, pilihan `thinking=MEDIUM`, `GEMINI_TIMEOUT_SECONDS=15`, `max_output_tokens=2048`, `ML_TIMEOUT_SECONDS=20`).
+  - Naikkan `max_output_tokens` ke `2048` dan catat jumlah token `usage_metadata` bebas-PII di `ml/app/services/gemini.py`; perbarui `ml/tests/test_chat_endpoint.py`.
+  - Tampilkan `CHAT_PRIVACY_NOTICE` di atas kolom pesan saat panel `ChatWidget` dibuka (`web/lib/chat-text.ts`, `web/components/catalog/chat-widget.tsx`), perbarui `web/tests/chat-widget.test.ts` & `web/e2e/chatbot-widget.spec.ts`.
+  - Lulus `pytest`, `tsc`, `lint`, `npm run test:all`, dan `npm run test:e2e` (360 px) sebelum commit/push dan deploy B4/B7.

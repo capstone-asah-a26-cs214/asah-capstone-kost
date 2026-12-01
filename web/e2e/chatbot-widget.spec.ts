@@ -154,6 +154,14 @@ test("inline collapsible widget warms up once, validates Unicode T48, answers wi
   await toggle.click();
   expect((await warmupPromise).status()).toBe(204);
   await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
+  const notice = page.getByTestId("chat-privacy-notice");
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveText(
+    "Jangan menulis nama, nomor HP, atau data pribadi lain. Pertanyaan diproses layanan AI Google di luar Indonesia. Untuk hal pribadi, hubungi pengelola lewat WhatsApp.",
+  );
+  const noticeBox = await notice.boundingBox();
+  const inputBox = await page.getByTestId("chat-input").boundingBox();
+  expect((noticeBox?.y ?? 0) + (noticeBox?.height ?? 0)).toBeLessThanOrEqual((inputBox?.y ?? 0) + 1);
   await expect.poll(() => standInRequests.filter((r) => r.url === "/health").length).toBe(1);
 
   // Closing and reopening must NOT send a second warmup request.
@@ -244,6 +252,7 @@ test("room detail widget handles kost-ml down fallback and 429 quota limit witho
   await expect(widget).toBeVisible();
   await page.getByTestId("chat-widget-toggle").click();
   await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
+  await expect(page.getByTestId("chat-privacy-notice")).toBeVisible();
 
   await page.getByTestId("chat-input").fill("Kamar ini masih kosong?");
   await page.getByTestId("chat-submit").click();

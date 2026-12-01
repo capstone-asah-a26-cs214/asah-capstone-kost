@@ -14,6 +14,7 @@ import {
   CHAT_MESSAGE_LIMIT,
   CHAT_NETWORK_ERROR,
   CHAT_OPEN_LABEL,
+  CHAT_PRIVACY_NOTICE,
   CHAT_RELATED_ROOMS_LABEL,
   CHAT_SEND_LABEL,
   CHAT_SENDING_LABEL,
@@ -292,6 +293,13 @@ export function ChatWidget({ whatsappNumber, kostName }: Props) {
               <div>{renderWhatsappAction()}</div>
             </div>
           )}
+
+          <p
+            data-testid="chat-privacy-notice"
+            className="rounded-xl border border-card-line bg-page px-3 py-2 text-xs leading-relaxed text-ink-2"
+          >
+            {CHAT_PRIVACY_NOTICE}
+          </p>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-3">
             <div className="space-y-1.5">

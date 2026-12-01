@@ -8,6 +8,7 @@ import { summarizeChatEventsWindow } from "@/lib/business-indicators";
 import {
   CHAT_EMPTY_MESSAGE_ERROR,
   CHAT_MESSAGE_LIMIT,
+  CHAT_PRIVACY_NOTICE,
   CHAT_TOO_LONG_ERROR,
   CHAT_WIDGET_SUBTITLE,
   CHAT_WIDGET_TITLE,
@@ -58,6 +59,10 @@ describe("ChatWidget static render and source guards (R4, R5, CB6)", () => {
     expect(html).toContain(CHAT_WIDGET_SUBTITLE);
     expect(html).toContain('aria-expanded="false"');
     expect(html).not.toContain('data-testid="chat-widget-panel"');
+    expect(html).not.toContain('data-testid="chat-privacy-notice"');
+    expect(CHAT_PRIVACY_NOTICE).toBe(
+      "Jangan menulis nama, nomor HP, atau data pribadi lain. Pertanyaan diproses layanan AI Google di luar Indonesia. Untuk hal pribadi, hubungi pengelola lewat WhatsApp.",
+    );
     expect(html).not.toMatch(/\bac\b/i);
     expect(html).not.toContain("Tersedia");
     expect(html).not.toMatch(/Rp\d/);
