@@ -40,9 +40,9 @@ function readUrlPromotionSource(search: string): TrafficSource | null {
   }
 }
 
-// Captures a valid `?dari=poster|label|bagikan` from the URL into
+// Captures a valid `?dari=poster|label|bagikan|tautan` from the URL into
 // sessionStorage (ignoring unknown values) and returns the effective source
-// (`poster` | `label` | `bagikan` | `langsung`).
+// (`poster` | `label` | `bagikan` | `tautan` | `langsung`).
 export function captureAndResolveTrafficSource(
   search: string = typeof window !== "undefined" ? window.location.search : "",
 ): TrafficSource {

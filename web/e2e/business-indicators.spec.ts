@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
 import { CSV_DAILY_FILTER_ROW_SOURCE, CSV_DAILY_HEADER, CSV_STATUS_HEADER } from "@/lib/indicators-csv";
 import { accountWithSession, setSessionCookie } from "./auth-helpers";
-import { AUTH_DOWN_SERVER, FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
+import { AUTH_DOWN_SERVER, FIRESTORE_DOWN_SERVER, SERVERS, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
@@ -287,6 +287,10 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
     await page.goto("/?tersedia=1&dari=poster");
     expect((await firstVisit).status()).toBe(204);
     await expect(page.locator('[data-testid="room-card"][data-code="E2E-BI-01"]')).toBeVisible();
+    // Share card on the catalogue stays ?dari=tautan even when opened with ?dari=poster (BI9).
+    await expect(page.getByTestId("share-catalog").getByLabel("Tautan katalog")).toHaveValue(
+      `${SERVERS[0].publicBaseUrl}/?dari=tautan`,
+    );
 
     // Reloading same catalog filter state in same tab must NOT send another visit (BI4).
     await page.reload();
@@ -312,6 +316,25 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
     await tab.close();
     expect((await waClick).status()).toBe(204);
 
+    // 3b. A second visitor arrives via a visitor-shared link (?dari=tautan) -> 2 visits & 1 WA click under tautan.
+    const sharedVisitorPage = await context.newPage();
+    const sharedCatalogVisit = sharedVisitorPage.waitForResponse("**/api/visits");
+    await sharedVisitorPage.goto("/?dari=tautan");
+    expect((await sharedCatalogVisit).status()).toBe(204);
+
+    const sharedRoomVisit = sharedVisitorPage.waitForResponse("**/api/visits");
+    await sharedVisitorPage.locator('[data-testid="room-card"][data-code="E2E-BI-01"]').click();
+    await expect(sharedVisitorPage).toHaveURL(/\/kamar\/E2E-BI-01$/);
+    expect((await sharedRoomVisit).status()).toBe(204);
+
+    const sharedWaClick = sharedVisitorPage.waitForResponse("**/api/whatsapp-clicks");
+    const sharedChatTab = context.waitForEvent("page");
+    await sharedVisitorPage.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" }).click();
+    const tabShared = await sharedChatTab;
+    await tabShared.close();
+    expect((await sharedWaClick).status()).toBe(204);
+    await sharedVisitorPage.close();
+
     // 4. Manager session visits & clicks must NOT be counted (R2.5, R2.6).
     const managerPage = await context.newPage();
     const account = await signInAsManager(context);
@@ -327,12 +350,18 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
     await tab2.close();
     expect((await managerWa).status()).toBe(204);
 
-    // 5. Inspect /pengelola/indikator as manager: poster=3 visits / 1 click / 33,3%, bagikan=0 / 0.
+    // 5. Inspect /pengelola/indikator as manager: poster=3/1/33,3%, tautan=2/1/50%, bagikan=0/0.
     await managerPage.goto("/pengelola/indikator");
     const posterRow = managerPage.locator('[data-testid="traffic-source-row"][data-source="poster"]');
     await expect(posterRow.getByTestId("source-visits")).toHaveText("3");
     await expect(posterRow.getByTestId("source-clicks")).toHaveText("1");
     await expect(posterRow.getByTestId("source-ratio")).toHaveText("33,3%");
+
+    const tautanRow = managerPage.locator('[data-testid="traffic-source-row"][data-source="tautan"]');
+    await expect(tautanRow).toContainText("Tautan dibagikan pengunjung");
+    await expect(tautanRow.getByTestId("source-visits")).toHaveText("2");
+    await expect(tautanRow.getByTestId("source-clicks")).toHaveText("1");
+    await expect(tautanRow.getByTestId("source-ratio")).toHaveText("50%");
 
     const shareRow = managerPage.locator('[data-testid="traffic-source-row"][data-source="bagikan"]');
     await expect(shareRow.getByTestId("source-visits")).toHaveText("0");
@@ -348,13 +377,14 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
       managerPage.locator('[data-testid="filter-usage-row"][data-filter="tersedia"]').getByTestId("filter-usage-count"),
     ).toHaveText("1");
 
-    // Daily CSV reflects the exact recorded day counts.
+    // Daily CSV reflects the exact recorded day counts (5 sources + saringan_harian).
     const dailyCsv = await request.get("/pengelola/indikator/unduh?jenis=harian", {
       headers: { cookie: `__session=${account.sessionCookie}`, "sec-fetch-site": "same-origin" },
     });
     const csvText = await dailyCsv.text();
     const today = wibToday();
     expect(csvText).toContain(`${today},poster,3,1,`);
+    expect(csvText).toContain(`${today},tautan,2,1,`);
     expect(csvText).toContain(`${today},bagikan,0,0,`);
     expect(csvText).toContain(`${today},${CSV_DAILY_FILTER_ROW_SOURCE},,,ac=1;kmd=1;rumah=0;tersedia=1`);
   });

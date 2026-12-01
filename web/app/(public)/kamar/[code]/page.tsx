@@ -9,6 +9,7 @@ import { buildRoomMetadata, roomPageUrl } from "@/lib/server/room-metadata";
 import { loadPublicRoom } from "@/lib/server/room-page";
 import type { PublicRoom } from "@/lib/server/rooms";
 import { getSiteInfo, KOST_NAME } from "@/lib/server/site";
+import { appendTrafficSource } from "@/lib/traffic-source";
 
 // /kamar/{code}, the room page of the public catalogue (public-catalog R2;
 // project-foundation 18). It replaces the minimal page of the real-world test.
@@ -75,13 +76,15 @@ async function RoomDetail({ params }: Props) {
   if (!room) notFound();
   // The share link, QR Code, and room WhatsApp link all use PUBLIC_BASE_URL
   // read at request time, the same base as the canonical metadata URL (R3.2,
-  // R4.1, R4.6; 18.8; C24).
+  // R4.1, R4.6; 18.8; C24). [turunan BI9] The visitor share link and QR Code
+  // carry ?dari=tautan (never forwarding any incoming ?dari=), while canonical
+  // metadata (og:url) and the WhatsApp message stay clean without ?dari=.
   const { publicBaseUrl } = getConfig();
   return (
     <RoomDetailPage
       room={room}
       site={getSiteInfo()}
-      shareUrl={roomPageUrl(publicBaseUrl, room.code)}
+      shareUrl={appendTrafficSource(roomPageUrl(publicBaseUrl, room.code), "tautan")}
       publicBaseUrl={publicBaseUrl}
     />
   );

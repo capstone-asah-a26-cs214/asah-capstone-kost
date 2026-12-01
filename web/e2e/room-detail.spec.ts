@@ -519,7 +519,7 @@ function expectedQrSvg(url: string): string {
 
 const NOT_COPIED_TEXT = "Tautan belum tersalin. Salin teks di kolom ini secara manual.";
 
-test.describe("the share card of the room page (public-catalog task 11)", () => {
+test.describe("the share card of the room page (public-catalog task 11; business-indicators BI9)", () => {
   test("shares PUBLIC_BASE_URL/kamar/{code} as a link and a QR Code on both servers of one build (R4.1, R4.3, R4.6, CP3)", async ({
     page,
     context,
@@ -529,40 +529,48 @@ test.describe("the share card of the room page (public-catalog task 11)", () => 
     for (const { port, publicBaseUrl } of SERVERS) {
       const response = await page.goto(`${serverUrl(port)}/kamar/E2E-D-A1`);
       expect(response?.status()).toBe(200);
-      const url = `${publicBaseUrl}/kamar/E2E-D-A1`;
+      const canonicalUrl = `${publicBaseUrl}/kamar/E2E-D-A1`;
+      const shareUrl = `${canonicalUrl}?dari=tautan`;
       const share = page.getByTestId("share-room");
       await expect(share.getByRole("heading", { name: "Bagikan kamar ini" })).toBeVisible();
       const field = share.getByLabel("Tautan kamar ini");
-      await expect(field).toHaveValue(url);
-      expect(url).not.toContain("/pengelola");
-      expect(url.startsWith(`${publicBaseUrl}/kamar/`)).toBe(true);
+      await expect(field).toHaveValue(shareUrl);
+      expect(shareUrl).not.toContain("/pengelola");
+      expect(shareUrl.startsWith(`${publicBaseUrl}/kamar/`)).toBe(true);
 
-      const image = share.getByRole("img", { name: `QR Code untuk ${url}` });
+      const image = share.getByRole("img", { name: `QR Code untuk ${shareUrl}` });
       await expect(image).toBeVisible();
       const src = (await image.getAttribute("src")) ?? "";
       expect(src.startsWith("data:image/svg+xml;base64,")).toBe(true);
-      expect(Buffer.from(src.slice("data:image/svg+xml;base64,".length), "base64").toString("utf8")).toBe(expectedQrSvg(url));
+      expect(Buffer.from(src.slice("data:image/svg+xml;base64,".length), "base64").toString("utf8")).toBe(
+        expectedQrSvg(shareUrl),
+      );
       await expect(share.locator("figcaption")).toHaveText("Pindai untuk membuka halaman ini");
-      // The canonical link of the metadata is the same URL (18.8).
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", url);
+      // Canonical URL and og:url stay clean without ?dari= (18.8; BI9).
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonicalUrl);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonicalUrl);
     }
     expect(SERVERS[0].publicBaseUrl).not.toBe(SERVERS[1].publicBaseUrl);
   });
 
-  test("copies the room link, and selects it with a message when copying fails (R4.2)", async ({
+  test("copies the room link with ?dari=tautan (never forwarding an incoming ?dari=), and selects it when copying fails (R4.2, BI9)", async ({
     page,
     context,
     baseURL,
   }) => {
-    const url = `${SERVERS[0].publicBaseUrl}/kamar/E2E-D-C1`;
+    const canonicalUrl = `${SERVERS[0].publicBaseUrl}/kamar/E2E-D-C1`;
+    const shareUrl = `${canonicalUrl}?dari=tautan`;
     await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: baseURL });
-    await openRoom(page, "E2E-D-C1");
+    await page.goto("/kamar/E2E-D-C1?dari=poster");
     const share = page.getByTestId("share-room");
     const button = share.getByRole("button", { name: "Salin tautan" });
     expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
     await button.click();
     await expect(share.getByTestId("copy-result")).toHaveText("Tautan tersalin.");
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shareUrl);
+    // WhatsApp message keeps the clean room URL without ?dari=.
+    const waHref = (await page.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" }).getAttribute("href")) ?? "";
+    expect(new URL(waHref).searchParams.get("text")?.split("\n").at(-1)).toBe(canonicalUrl);
 
     // A clipboard that refuses.
     const refusing = await context.newPage();
@@ -580,7 +588,7 @@ test.describe("the share card of the room page (public-catalog task 11)", () => 
     await expect(field).toBeFocused();
     expect(await field.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([
       0,
-      url.length,
+      shareUrl.length,
     ]);
     await expectFitsPhoneWidth(refusing);
   });

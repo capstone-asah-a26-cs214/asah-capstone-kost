@@ -1,16 +1,16 @@
 # Design — business-indicators
 
-> **Status:** disetujui pemilik repo, 1 Desember 2026 (`docs/keputusan.md`).
+> **Status:** disetujui pemilik repo, 1 Desember 2026 (`docs/keputusan.md`). **Revisi 1 Desember 2026:** menambah sumber `"tautan"` (`"Tautan dibagikan pengunjung"`) untuk saluran mulut ke mulut pada QR Code dan tombol `"Salin tautan"` di katalog `/` serta halaman kamar `/kamar/<kode>`.
 >
-> **Penanda:** rincian turunan ditandai **[turunan BIn]** (`BI1`–`BI8`), diterima bersama rencana implementasi 1 Desember 2026.
+> **Penanda:** rincian turunan ditandai **[turunan BIn]** (`BI1`–`BI9`), diterima bersama rencana implementasi 1 Desember 2026.
 
 ## Overview
 
 Spec `business-indicators` menambahkan pencatatan data usaha Kost Umik Susi di sisi server tanpa menambah layanan, database, composite index, maupun paket baru:
 
 1. **Pencatatan transaksional `roomStatusEvents`** di `web/lib/server/rooms.ts` (melalui helper `web/lib/server/room-status-events.ts`) pada setiap pembuatan kamar dan perubahan `status`, `verificationStatus`, serta `isActive`.
-2. **Atribusi saluran promosi (`?dari=poster|label|bagikan`)** pada `room-promotion`, komponen klien `VisitTracker` (`sessionStorage` + `POST /api/visits`), koleksi counter harian WIB `visitDays`, serta field opsional `source` pada `POST /api/whatsapp-clicks` yang menambah `bySource` di dokumen `whatsappClickDays/{YYYY-MM-DD}` yang sama.
-3. **Halaman panel `/pengelola/indikator`** (hanya admin, `no-store`, ditautkan dari dashboard dan kepala panel) yang menghitung keterisian bulanan WIB, lama kamar kosong, tabel 30 hari per sumber, dan pemakaian saringan, dilengkapi **unduhan CSV UTF-8** di `GET /pengelola/indikator/unduh?jenis=status|harian`.
+2. **Atribusi saluran promosi dan mulut ke mulut (`?dari=poster|label|bagikan|tautan`)** pada `room-promotion` serta kartu bagikan halaman publik (`CatalogContact` dan `ShareRoom`), komponen klien `VisitTracker` (`sessionStorage` + `POST /api/visits`), koleksi counter harian WIB `visitDays`, serta field opsional `source` pada `POST /api/whatsapp-clicks` yang menambah `bySource` di dokumen `whatsappClickDays/{YYYY-MM-DD}` yang sama.
+3. **Halaman panel `/pengelola/indikator`** (hanya admin, `no-store`, ditautkan dari dashboard dan kepala panel) yang menghitung keterisian bulanan WIB, lama kamar kosong, tabel 30 hari per sumber (5 sumber), dan pemakaian saringan, dilengkapi **unduhan CSV UTF-8** di `GET /pengelola/indikator/unduh?jenis=status|harian`.
 
 ## Architecture
 
@@ -61,14 +61,14 @@ Hanya menambah koleksi baru dan field baru (disetujui 1 Desember 2026); field la
    - `isSimulated: boolean` — salinan `dataSource === "simulated" || statusSource === "simulated"` saat transaksi.
    - Tidak ada `uid`, `email`, atau data penghuni.
 2. **Koleksi baru `visitDays/{YYYY-MM-DD}`** (ID = tanggal kalender WIB `UTC+7`):
-   - `sources?: Partial<Record<"poster" | "label" | "bagikan" | "langsung", number>>`
+   - `sources?: Partial<Record<"poster" | "label" | "bagikan" | "tautan" | "langsung", number>>`
    - `pages?: Partial<Record<"katalog" | "kamar", number>>`
    - `rooms?: Record<string, number>` (kode kamar publik, hanya untuk `page = "kamar"`)
    - `filters?: Partial<Record<"ac" | "kmd" | "rumah" | "tersedia", number>>` (hanya untuk `page = "katalog"` saat flag `true`)
    - `updatedAt: Timestamp`
    - Tidak ada IP, user agent, referrer, atau ID pengunjung.
 3. **Field opsional baru pada `whatsappClickDays/{YYYY-MM-DD}`** (**[turunan BI5]**):
-   - `bySource?: Partial<Record<"poster" | "label" | "bagikan" | "langsung", number>>`
+   - `bySource?: Partial<Record<"poster" | "label" | "bagikan" | "tautan" | "langsung", number>>`
    - Field lama `counts` dan `updatedAt` tidak berubah; `getMostAskedRooms()` tetap hanya membaca `counts`.
 
 ## Components and Interfaces
@@ -92,13 +92,14 @@ Hanya menambah koleksi baru dan field baru (disetujui 1 Desember 2026); field la
   - Hari hanya dihitung bila pada hari tersebut `active && verified`; hari sebelum catatan pertama tidak pernah dihitung.
   - Per bulan WIB: `occupancyRate = occupiedDays + availableDays > 0 ? occupiedDays / (occupiedDays + availableDays) : null`; `unconfirmedDays` dipisah.
   - Untuk kamar tersedia saat ini (`isActive && verified && !isSimulated && status === "available"`): menelusuri mundur melewati konfirmasi ulang `available -> available` untuk menemukan tanggal mulai kosong (`vacantSinceWib`) dan `vacantDays`, mengurutkan menurun lalu menurut kode kamar, dan mengambil `longestVacantRoom`.
-- `summarizeTrafficWindow(visitDays, clickDays, window)`: menjumlahkan 30 hari WIB untuk 4 sumber (`poster`, `label`, `bagikan`, `langsung`) dengan `clicksPerVisit = visits > 0 ? whatsappClicks / visits : null`, serta 4 counter saringan.
-- `buildStatusHistoryCsv` (8 kolom `kode,rumah,ac,jenis,dari,ke,tanggal_wib,simulasi`) dan `buildDailyRecapCsv` (5 kolom `tanggal,sumber,kunjungan,klik,saringan`, 4 baris sumber + 1 baris `saringan_harian` per tanggal WIB tercatat).
+- `summarizeTrafficWindow(visitDays, clickDays, window)`: menjumlahkan 30 hari WIB untuk 5 sumber (`poster`, `label`, `bagikan`, `tautan`, `langsung`) dengan `clicksPerVisit = visits > 0 ? whatsappClicks / visits : null`, serta 4 counter saringan.
+- `buildStatusHistoryCsv` (8 kolom `kode,rumah,ac,jenis,dari,ke,tanggal_wib,simulasi`) dan `buildDailyRecapCsv` (5 kolom `tanggal,sumber,kunjungan,klik,saringan`, 5 baris sumber + 1 baris `saringan_harian` per tanggal WIB tercatat).
 
-### 3. Pelacakan Publik & Route API (`POST /api/visits`, `POST /api/whatsapp-clicks`, `VisitTracker`) **[turunan BI4, BI5]**
+### 3. Pelacakan Publik & Route API (`POST /api/visits`, `POST /api/whatsapp-clicks`, `VisitTracker`) **[turunan BI4, BI5, BI9]**
 
-- `room-promotion.ts`: menambahkan `?dari=poster` (poster), `?dari=label` (label), dan `?dari=bagikan` (teks bagikan). URL kanonis, metadata pratinjau, bagikan publik, dan pesan template WhatsApp tidak diubah.
-- `VisitTracker`: klien ringan (merender `null`) di `CatalogRooms` dan `RoomDetailPage`; menyimpan `?dari=` sah ke `sessionStorage` (`kost_traffic_source`), melakukan dedup sesi tab pada kunci `katalog[:filter]` atau `kamar:<code>`, lalu mengirim `POST /api/visits` via `navigator.sendBeacon` (fallback `fetch` `keepalive: true`) di dalam `try/catch`.
+- `room-promotion.ts`: menambahkan `?dari=poster` (poster), `?dari=label` (label), dan `?dari=bagikan` (teks bagikan).
+- Kartu bagikan halaman publik (**[turunan BI9]**): `CatalogContact` (`web/components/catalog/catalog-contact.tsx`) membangun URL QR Code & tombol `"Salin tautan"` di server dengan `appendTrafficSource(`${getConfig().publicBaseUrl}/`, "tautan")`, sedangkan `RoomDetail` (`web/app/(public)/kamar/[code]/page.tsx`) meneruskan `shareUrl = appendTrafficSource(roomPageUrl(publicBaseUrl, room.code), "tautan")` ke `ShareRoom`. Keduanya tidak membaca `searchParams` halaman yang sedang dibuka, sehingga kunjungan yang sudah membawa `?dari=...` tidak pernah meneruskan sumber lama; `appendTrafficSource` juga menimpa parameter `dari` lama jika pernah dipanggil pada URL ber-query. URL kanonis (`link[rel="canonical"]`), metadata pratinjau (`og:url`), dan pesan tombol WhatsApp (`WhatsappBar`) tetap memakai URL bersih tanpa `?dari=`.
+- `VisitTracker`: klien ringan (merender `null`) di `CatalogRooms` dan `RoomDetailPage`; menyimpan `?dari=` sah (`poster | label | bagikan | tautan`) ke `sessionStorage` (`kost_traffic_source`), melakukan dedup sesi tab pada kunci `katalog[:filter]` atau `kamar:<code>`, lalu mengirim `POST /api/visits` via `navigator.sendBeacon` (fallback `fetch` `keepalive: true`) di dalam `try/catch`.
 - `WhatsappButton`: membaca sumber dari `sessionStorage` / URL (bawaan `"langsung"`) dan mengirim `{ room_code, source }` ke `POST /api/whatsapp-clicks`.
 - `POST /api/visits` mengikuti urutan dan perlindungan penuh `POST /api/whatsapp-clicks` (Origin, batas 1 KiB, JSON apa pun `Content-Type`, Zod ketat, kamar publik, abaikan sesi pengelola / Auth mati, selalu `204 no-store`, log tanpa PII).
 
@@ -109,7 +110,7 @@ Hanya menambah koleksi baru dan field baru (disetujui 1 Desember 2026); field la
 - `/pengelola/indikator/page.tsx`: `<Suspense>` + `<AdminGate>`, membaca `rooms`, `roomStatusEvents`, `visitDays` (30 hari), dan `whatsappClickDays` (30 hari) secara paralel, tanpa cache dan tanpa `kost-ml`.
 - `/pengelola/indikator/unduh/route.ts`: `requireAdminRequest(..., { allowMissingOriginOnGet: true })`, validasi `?jenis=status|harian`, mengembalikan `text/csv; charset=utf-8` dengan `Cache-Control: no-store`.
 
-## Design Decisions (`BI1`–`BI8`)
+## Design Decisions (`BI1`–`BI9`)
 
 | ID | Rincian | Untuk |
 | --- | --- | --- |
@@ -119,8 +120,9 @@ Hanya menambah koleksi baru dan field baru (disetujui 1 Desember 2026); field la
 | BI4 | Dedup `VisitTracker` di `sessionStorage` per kunci halaman + kombinasi saringan kanonis (mengabaikan `dari`); tidak pernah menyentuh `sessionStorage` di `/pengelola/masuk`. | R2.3, R2.4 |
 | BI5 | Field baru `whatsappClickDays.bySource` ditulis atomik bersama `counts.{code}` hanya saat `source` dikirim; `WhatsappButton` mengirim `source` (`langsung` bila tanpa `dari`). | R2.6 |
 | BI6 | Opsi `{ allowMissingOriginOnGet: true }` di `requireAdminRequest` khusus untuk `GET /pengelola/indikator/unduh`, tetap menolak `Origin` asing dan `Sec-Fetch-Site: cross-site`. | R3.1, R4.2 |
-| BI7 | CSV `harian` 5 kolom memakai 4 baris sumber + 1 baris `saringan_harian` per hari WIB agar counter saringan tidak terhitung ganda; CSV `status` 8 kolom. | R3.1, R3.2, R3.4 |
+| BI7 | CSV `harian` 5 kolom memakai 5 baris sumber (`poster`, `label`, `bagikan`, `tautan`, `langsung`) + 1 baris `saringan_harian` per hari WIB agar counter saringan tidak terhitung ganda; CSV `status` 8 kolom. | R3.1, R3.2, R3.4 |
 | BI8 | Tautan `"Indikator"` di `PanelHeader` (6 kontrol) dan `"Indikator usaha"` di `DashboardView` (5 tautan); nol token/pasangan warna baru; nol paket baru. | R1.3, R5.1 |
+| BI9 | URL QR Code dan tombol `"Salin tautan"` di katalog (`/`) serta halaman kamar (`/kamar/<kode>`) dibangun di server langsung dari `PUBLIC_BASE_URL` + `?dari=tautan` (tanpa membaca `searchParams`), sehingga tidak meneruskan `?dari=` lama sementara URL kanonis, `og:url`, dan pesan tombol WhatsApp tetap bersih tanpa `?dari=`. | R2.1, R2.2 |
 
 ## Error Handling
 

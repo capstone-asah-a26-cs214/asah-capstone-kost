@@ -77,10 +77,10 @@ function safeNonNegativeInt(value: unknown): number {
 }
 
 // [turunan BI7] 5-column daily recap CSV: tanggal,sumber,kunjungan,klik,saringan.
-// For each recorded WIB date (ascending), emits 4 source rows (poster, label,
-// bagikan, langsung) with empty `saringan` plus 1 `saringan_harian` row carrying
-// `ac=<n>;kmd=<n>;rumah=<n>;tersedia=<n>` and empty `kunjungan`/`klik` so pandas
-// aggregations never double-count daily filter usage.
+// For each recorded WIB date (ascending), emits 5 source rows (poster, label,
+// bagikan, tautan, langsung) with empty `saringan` plus 1 `saringan_harian` row
+// carrying `ac=<n>;kmd=<n>;rumah=<n>;tersedia=<n>` and empty `kunjungan`/`klik`
+// so pandas aggregations never double-count daily filter usage.
 export function buildDailyRecapCsv(
   visitDays: readonly VisitDayRecord[],
   clickDays: readonly ClickDaySourceRecord[],

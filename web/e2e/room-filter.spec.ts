@@ -240,10 +240,10 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
         await expect(form.getByLabel("Kamar mandi dalam")).toBeChecked();
         await expect(form.getByLabel("Hanya yang tersedia")).toBeChecked();
 
-        const catalogUrl = `${publicBaseUrl}/`;
+        const catalogShareUrl = `${publicBaseUrl}/?dari=tautan`;
         const share = page.getByTestId("share-catalog");
-        await expect(share.getByRole("img", { name: `QR Code untuk ${catalogUrl}` })).toBeVisible();
-        await expect(share.getByLabel("Tautan katalog")).toHaveValue(catalogUrl);
+        await expect(share.getByRole("img", { name: `QR Code untuk ${catalogShareUrl}` })).toBeVisible();
+        await expect(share.getByLabel("Tautan katalog")).toHaveValue(catalogShareUrl);
         await expect(page.locator("#tanya-pengelola").getByRole("link", { name: "Tanya pengelola" })).toHaveAttribute(
           "href",
           expectedGeneral,

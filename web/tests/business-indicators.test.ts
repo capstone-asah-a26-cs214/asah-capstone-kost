@@ -62,18 +62,29 @@ describe("traffic-source helpers", () => {
     expect(parsePromotionSource("poster")).toBe("poster");
     expect(parsePromotionSource("label")).toBe("label");
     expect(parsePromotionSource("bagikan")).toBe("bagikan");
+    expect(parsePromotionSource("tautan")).toBe("tautan");
     expect(parsePromotionSource("langsung")).toBeNull();
     expect(parsePromotionSource("instagram")).toBeNull();
     expect(parsePromotionSource("POSTER")).toBeNull();
+    expect(parsePromotionSource("TAUTAN")).toBeNull();
     expect(parsePromotionSource(null)).toBeNull();
   });
 
-  it("appends ?dari= or &dari= cleanly", () => {
+  it("appends ?dari= or &dari= cleanly and replaces any existing dari parameter", () => {
     expect(appendTrafficSource("https://kost.example.test/?tersedia=1", "poster")).toBe(
       "https://kost.example.test/?tersedia=1&dari=poster",
     );
     expect(appendTrafficSource("https://kost.example.test/kamar/A-01", "label")).toBe(
       "https://kost.example.test/kamar/A-01?dari=label",
+    );
+    expect(appendTrafficSource("https://kost.example.test/", "tautan")).toBe(
+      "https://kost.example.test/?dari=tautan",
+    );
+    expect(appendTrafficSource("https://kost.example.test/?dari=poster", "tautan")).toBe(
+      "https://kost.example.test/?dari=tautan",
+    );
+    expect(appendTrafficSource("https://kost.example.test/?tersedia=1&dari=poster", "tautan")).toBe(
+      "https://kost.example.test/?tersedia=1&dari=tautan",
     );
   });
 });
@@ -349,21 +360,21 @@ describe("summarizeTrafficWindow (R2.7)", () => {
     const visits: VisitDayRecord[] = [
       {
         day: "2026-11-30",
-        sources: { poster: 8, label: 2, bagikan: 4, langsung: 6 },
-        pages: { katalog: 12, kamar: 8 },
+        sources: { poster: 8, label: 2, bagikan: 4, tautan: 5, langsung: 6 },
+        pages: { katalog: 15, kamar: 10 },
         rooms: { "A-01": 5 },
         filters: { ac: 3, kmd: 2, rumah: 1, tersedia: 7 },
       },
       {
         day: "2026-12-01",
-        sources: { poster: 2, langsung: 4 },
-        pages: { katalog: 4, kamar: 2 },
+        sources: { poster: 2, tautan: 3, langsung: 4 },
+        pages: { katalog: 5, kamar: 4 },
         rooms: { "A-01": 2 },
         filters: { ac: 1, tersedia: 3 },
       },
     ];
     const clicks: ClickDaySourceRecord[] = [
-      { day: "2026-11-30", bySource: { poster: 3, bagikan: 1 } },
+      { day: "2026-11-30", bySource: { poster: 3, bagikan: 1, tautan: 2 } },
       { day: "2026-12-01", bySource: { poster: 2, langsung: 2 } },
     ];
 
@@ -373,14 +384,21 @@ describe("summarizeTrafficWindow (R2.7)", () => {
       days: 30,
     });
 
-    expect(summary.totalVisits).toBe(26);
-    expect(summary.totalWhatsappClicks).toBe(8);
-    expect(summary.catalogVisits).toBe(16);
-    expect(summary.roomVisits).toBe(10);
+    expect(summary.totalVisits).toBe(34);
+    expect(summary.totalWhatsappClicks).toBe(10);
+    expect(summary.catalogVisits).toBe(20);
+    expect(summary.roomVisits).toBe(14);
     expect(summary.bySource).toEqual([
       { source: "poster", label: "Poster QR", visits: 10, whatsappClicks: 5, clicksPerVisit: 0.5 },
       { source: "label", label: "Label QR kamar", visits: 2, whatsappClicks: 0, clicksPerVisit: 0 },
       { source: "bagikan", label: "Teks bagikan", visits: 4, whatsappClicks: 1, clicksPerVisit: 0.25 },
+      {
+        source: "tautan",
+        label: "Tautan dibagikan pengunjung",
+        visits: 8,
+        whatsappClicks: 2,
+        clicksPerVisit: 0.25,
+      },
       { source: "langsung", label: "Langsung", visits: 10, whatsappClicks: 2, clicksPerVisit: 0.2 },
     ]);
     expect(summary.filterUsage).toEqual([
@@ -434,18 +452,18 @@ describe("CSV builders (R3.1, R3.2; BI7)", () => {
     );
   });
 
-  it("builds 5-column daily recap CSV with 4 source rows plus 1 saringan_harian row per day", () => {
+  it("builds 5-column daily recap CSV with 5 source rows plus 1 saringan_harian row per day", () => {
     const csv = buildDailyRecapCsv(
       [
         {
           day: "2026-12-01",
-          sources: { poster: 5, langsung: 3 },
-          pages: { katalog: 6, kamar: 2 },
+          sources: { poster: 5, tautan: 2, langsung: 3 },
+          pages: { katalog: 7, kamar: 3 },
           rooms: {},
           filters: { ac: 2, kmd: 1, tersedia: 4 },
         },
       ],
-      [{ day: "2026-12-01", bySource: { poster: 2, bagikan: 1 } }],
+      [{ day: "2026-12-01", bySource: { poster: 2, bagikan: 1, tautan: 1 } }],
     );
 
     expect(csv).toBe(
@@ -454,6 +472,7 @@ describe("CSV builders (R3.1, R3.2; BI7)", () => {
         "2026-12-01,poster,5,2,",
         "2026-12-01,label,0,0,",
         "2026-12-01,bagikan,0,1,",
+        "2026-12-01,tautan,2,1,",
         "2026-12-01,langsung,3,0,",
         `2026-12-01,${CSV_DAILY_FILTER_ROW_SOURCE},,,ac=2;kmd=1;rumah=0;tersedia=4`,
         "",

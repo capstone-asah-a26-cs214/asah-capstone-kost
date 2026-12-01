@@ -165,18 +165,23 @@ describe("POST /api/visits valid counts (R2.5)", () => {
         await sendVisit({ page: "kamar", room_code: " v-01 ", source: "label" }),
       ),
     ).toEqual(EXPECTED_204);
+    expect(
+      await answerOf(
+        await sendVisit({ page: "kamar", room_code: "V-01", source: "tautan" }),
+      ),
+    ).toEqual(EXPECTED_204);
 
     const data = await todayDoc();
     expect(Object.keys(data ?? {}).sort()).toEqual(["filters", "pages", "rooms", "sources", "updatedAt"]);
-    expect(data?.sources).toEqual({ poster: 1, label: 1 });
-    expect(data?.pages).toEqual({ katalog: 1, kamar: 1 });
-    expect(data?.rooms).toEqual({ "V-01": 1 });
+    expect(data?.sources).toEqual({ poster: 1, label: 1, tautan: 1 });
+    expect(data?.pages).toEqual({ katalog: 1, kamar: 2 });
+    expect(data?.rooms).toEqual({ "V-01": 2 });
     expect(data?.filters).toEqual({ ac: 1, rumah: 1, tersedia: 1 });
     expect(data?.updatedAt).toBeInstanceOf(Timestamp);
 
     const { records } = await listVisitDaysWindow();
     expect(records).toHaveLength(1);
-    expect(records[0].sources).toEqual({ poster: 1, label: 1 });
+    expect(records[0].sources).toEqual({ poster: 1, label: 1, tautan: 1 });
     expect(records[0].filters).toEqual({ ac: 1, rumah: 1, tersedia: 1 });
   });
 

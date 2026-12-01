@@ -133,8 +133,9 @@ test("main flow at 360 px: sign in, add and publish a room, see it in the catalo
   const chatText = new URL(chatUrl).searchParams.get("text") ?? "";
   expect(chatText).toContain(`kamar ${CODE} (${ROOM_TYPE}) di ${KOST_NAME}`);
   expect(chatText.split("\n").at(-1)).toBe(roomUrl);
-  await expect(page.getByTestId("share-room").getByRole("img", { name: `QR Code untuk ${roomUrl}` })).toBeVisible();
-  await expect(page.getByTestId("share-room").getByLabel("Tautan kamar ini")).toHaveValue(roomUrl);
+  const shareRoomUrl = `${roomUrl}?dari=tautan`;
+  await expect(page.getByTestId("share-room").getByRole("img", { name: `QR Code untuk ${shareRoomUrl}` })).toBeVisible();
+  await expect(page.getByTestId("share-room").getByLabel("Tautan kamar ini")).toHaveValue(shareRoomUrl);
   await expectFitsPhoneWidth(page);
 
   // 7. Occupied: the catalogue shows Terisi after a reload (R8.2).

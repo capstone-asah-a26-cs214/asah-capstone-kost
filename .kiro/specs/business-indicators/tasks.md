@@ -38,3 +38,15 @@
   - Tambahkan dokumentasi kedua format CSV ke `data/data-dictionary.md`.
   - Buat `docs/testing/business-indicators.md`, perbarui `docs/testing/gcp-deployment.md`, `docs/panduan-pengelola.md` (+ `web/tests/manager-guide.test.ts`), dan `docs/STATUS.md` (`<= 80` baris).
   - Jalankan `tsc`, `lint`, `npm test` (log tersimpan) + pemindaian kebocoran, commit, dan push.
+
+- [x] **Task 7 — Revisi sumber `"tautan"` untuk saluran mulut ke mulut, CSV harian, kamus data, & uji lengkap** *(revisi 1 Des 2026; R2.1–R2.3, R2.6, R2.7, R3.2, R3.4; BI7, BI9)*
+  - Perbarui `requirements.md`, `design.md`, `tasks.md`, `docs/keputusan.md`, dan `docs/api-contract.md` (bagian 2.4, 2.6, 6).
+  - Tambah `"tautan"` (`"Tautan dibagikan pengunjung"`) ke daftar tertutup di `web/lib/traffic-source.ts`, `web/lib/business-indicators.ts`, `web/lib/indicators-csv.ts`, dan `web/lib/visit-attribution.ts`.
+  - Perbarui QR Code dan tombol `"Salin tautan"` di katalog (`web/components/catalog/catalog-contact.tsx`) ke `<PUBLIC_BASE_URL>/?dari=tautan` dan di halaman kamar publik (`web/app/(public)/kamar/[code]/page.tsx`) ke `<PUBLIC_BASE_URL>/kamar/<kode>?dari=tautan` tanpa meneruskan `?dari=` lama; jaga URL kanonis, `og:url`, dan pesan tombol WhatsApp tetap tanpa `?dari=`.
+  - Perbarui `data/data-dictionary.md` (5 baris sumber + `saringan_harian`), uji unit (`business-indicators.test.ts`, `indicators-view.test.ts`), uji emulator (`visits.test.ts`, `whatsapp-clicks.test.ts`, `indicators-download.test.ts`), dan uji E2E (`catalog.spec.ts`, `room-detail.spec.ts`, `main-flow.spec.ts`, `room-filter.spec.ts`, `business-indicators.spec.ts`).
+  - Jalankan `tsc`, `lint`, `test:all`, `test:e2e` (log tersimpan), commit, lalu push.
+
+- [ ] **Task 8 — Deploy ulang `kost-web` revisi `"tautan"`, catatan uji, panduan pengelola, dan pembaruan status** *(deploy Task A4; rollback ke `kost-web-00008-zhs`)*
+  - Deploy ulang `kost-web` dengan prosedur Task A4 dan env yang sama (`web-env-stage-a.yaml`, 0 `POST` ke live; verifikasi baca-saja `/health`, `/`, `/?dari=poster`, `/kamar/CONTOH-01`, `/kamar/CONTOH-01?dari=poster`, penolakan `/pengelola/indikator` dan `/pengelola/indikator/unduh` tanpa sesi; rollback ke `kost-web-00008-zhs` bila gagal).
+  - Catat hasil uji dan deploy di `docs/testing/business-indicators.md` dan `docs/testing/gcp-deployment.md`; perbarui `docs/panduan-pengelola.md` (+ `web/tests/manager-guide.test.ts`) dan `docs/STATUS.md` (`<= 80` baris).
+  - Jalankan `tsc`, `lint`, `npm test` (log tersimpan) + pemindaian kebocoran, commit, dan push.

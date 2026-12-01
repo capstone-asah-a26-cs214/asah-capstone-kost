@@ -186,7 +186,9 @@ describe("GET /pengelola/indikator/unduh CSV exports (R3.1, R3.2; BI7)", () => {
       },
       fixedDate,
     );
+    await recordVisit({ page: "katalog", source: "tautan" }, fixedDate);
     await recordWhatsappClick("DL-02", fixedDate, "poster");
+    await recordWhatsappClick("DL-02", fixedDate, "tautan");
 
     const res = await GET(makeGet("?jenis=harian", { cookie: `__session=${adminCookie}` }));
     expect(res.status).toBe(200);
@@ -200,6 +202,7 @@ describe("GET /pengelola/indikator/unduh CSV exports (R3.1, R3.2; BI7)", () => {
     expect(lines).toContain("2026-12-01,poster,1,1,");
     expect(lines).toContain("2026-12-01,label,0,0,");
     expect(lines).toContain("2026-12-01,bagikan,0,0,");
+    expect(lines).toContain("2026-12-01,tautan,1,1,");
     expect(lines).toContain("2026-12-01,langsung,0,0,");
     expect(lines).toContain(`2026-12-01,${CSV_DAILY_FILTER_ROW_SOURCE},,,ac=1;kmd=0;rumah=1;tersedia=1`);
     expect(text).not.toContain(adminEmail);

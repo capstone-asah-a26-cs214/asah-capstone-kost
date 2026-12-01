@@ -164,12 +164,12 @@ Dua format CSV UTF-8 (tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`, pelolo
 | --- | --- |
 | Sumber Firestore | Gabungan koleksi `visitDays/{YYYY-MM-DD}` (kunjungan halaman publik dan pemakaian saringan) dan field `bySource` pada `whatsappClickDays/{YYYY-MM-DD}` (klik tombol WhatsApp per sumber). |
 | Nama berkas | `kost-umik-susi-rekap-harian-YYYY-MM-DD.csv` (tanggal unduh dalam WIB). |
-| Urutan baris | Menaik menurut tanggal kalender WIB (`YYYY-MM-DD`); untuk setiap tanggal tercatat dikeluarkan 4 baris sumber (`poster`, `label`, `bagikan`, `langsung`) diikuti 1 baris `saringan_harian`. |
+| Urutan baris | Menaik menurut tanggal kalender WIB (`YYYY-MM-DD`); untuk setiap tanggal tercatat dikeluarkan 5 baris sumber (`poster`, `label`, `bagikan`, `tautan`, `langsung`) diikuti 1 baris `saringan_harian`. |
 
 | Urutan | Kolom | Tipe / format | Arti |
 | --- | --- | --- | --- |
 | 1 | `tanggal` | `YYYY-MM-DD` | Tanggal kalender WIB (`UTC+7`, hari berganti pukul `17:00 UTC`). |
-| 2 | `sumber` | `poster` \| `label` \| `bagikan` \| `langsung` \| `saringan_harian` | Saluran asal pengunjung dari daftar tertutup (`?dari=poster`, `?dari=label`, `?dari=bagikan`, atau kunjungan langsung), atau baris ringkasan saringan harian (`saringan_harian`). |
+| 2 | `sumber` | `poster` \| `label` \| `bagikan` \| `tautan` \| `langsung` \| `saringan_harian` | Saluran asal pengunjung dari daftar tertutup (`?dari=poster`, `?dari=label`, `?dari=bagikan`, `?dari=tautan` dari QR/tombol `"Salin tautan"` yang dibagikan pengunjung, atau kunjungan langsung), atau baris ringkasan saringan harian (`saringan_harian`). |
 | 3 | `kunjungan` | bilangan bulat >= 0, atau kosong pada `saringan_harian` | Jumlah kunjungan halaman publik (`/` dan `/kamar/<kode>`) dari sumber tersebut pada tanggal WIB itu (dideduplikasi per kunci halaman/saringan dalam satu sesi tab). |
 | 4 | `klik` | bilangan bulat >= 0, atau kosong pada `saringan_harian` | Jumlah ketukan tombol WhatsApp di halaman kamar dari sumber tersebut pada tanggal WIB itu (`whatsappClickDays.bySource`). |
 | 5 | `saringan` | kosong pada baris sumber; `ac=<n>;kmd=<n>;rumah=<n>;tersedia=<n>` pada `saringan_harian` | Jumlah pemakaian tiap saringan katalog `/` pada tanggal WIB itu. Ditempatkan pada baris `saringan_harian` terpisah agar penjumlahan `kunjungan`, `klik`, maupun counter saringan di pandas tidak pernah terhitung ganda. |

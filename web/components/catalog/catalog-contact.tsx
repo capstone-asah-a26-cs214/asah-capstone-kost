@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { getConfig } from "@/lib/server/config";
 import { getSiteInfo } from "@/lib/server/site";
+import { appendTrafficSource } from "@/lib/traffic-source";
 import { AskManagerLink } from "./ask-manager-link";
 import { ASK_MANAGER_ANCHOR } from "./catalog-header";
 import { QrCode } from "./qr-code";
@@ -26,7 +27,10 @@ export const CATALOG_FOOTNOTE = "Harga dan ketersediaan bisa berubah. Pastikan k
 export async function CatalogContact() {
   await connection();
   const site = getSiteInfo();
-  const catalogUrl = `${getConfig().publicBaseUrl}/`;
+  // [turunan BI9] Public catalogue QR Code and "Salin tautan" always carry
+  // ?dari=tautan built from PUBLIC_BASE_URL without reading current searchParams,
+  // so an incoming ?dari=... is never forwarded.
+  const catalogShareUrl = appendTrafficSource(`${getConfig().publicBaseUrl}/`, "tautan");
   return (
     <div className="space-y-6">
       <section
@@ -53,9 +57,9 @@ export async function CatalogContact() {
         </h2>
         {/* Side by side while both fit, stacked on a narrow screen (C13). */}
         <div className="flex flex-wrap items-start gap-4">
-          <QrCode url={catalogUrl} />
+          <QrCode url={catalogShareUrl} />
           <div className="min-w-[12rem] flex-1">
-            <ShareLink url={catalogUrl} label="Tautan katalog" />
+            <ShareLink url={catalogShareUrl} label="Tautan katalog" />
           </div>
         </div>
       </section>

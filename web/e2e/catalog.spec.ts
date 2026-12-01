@@ -424,7 +424,7 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
   test("shows a QR Code of PUBLIC_BASE_URL/ on both servers of one build (R4.5, CP3)", async ({ page }) => {
     for (const { port, publicBaseUrl } of SERVERS) {
       await page.goto(`${serverUrl(port)}/`);
-      const url = `${publicBaseUrl}/`;
+      const url = `${publicBaseUrl}/?dari=tautan`;
       const image = page.getByTestId("share-catalog").getByRole("img", { name: `QR Code untuk ${url}` });
       await expect(image).toBeVisible();
       const src = (await image.getAttribute("src")) ?? "";
@@ -439,14 +439,14 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
     await expect(share.locator("p:not([data-testid])")).toHaveCount(0);
   });
 
-  test("copies the catalogue link, and selects it with a message when copying fails (R4.2, R4.9)", async ({
+  test("copies the catalogue link with ?dari=tautan (never forwarding an incoming ?dari=), and selects it when copying fails (R4.2, R4.9, BI9)", async ({
     page,
     context,
     baseURL,
   }) => {
-    const url = `${SERVERS[0].publicBaseUrl}/`;
+    const url = `${SERVERS[0].publicBaseUrl}/?dari=tautan`;
     await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: baseURL });
-    await page.goto("/");
+    await page.goto("/?dari=poster");
     const share = page.getByTestId("share-catalog");
     const button = share.getByRole("button", { name: "Salin tautan" });
     expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);

@@ -437,11 +437,12 @@ describe("optional source attribution on WhatsApp clicks (business-indicators R2
     await click(null, { body: JSON.stringify({ room_code: "W-60", source: "poster" }) });
     await click(null, { body: JSON.stringify({ room_code: "W-60", source: "poster" }) });
     await click(null, { body: JSON.stringify({ room_code: "W-60", source: "label" }) });
+    await click(null, { body: JSON.stringify({ room_code: "W-60", source: "tautan" }) });
     await click(null, { body: JSON.stringify({ room_code: "W-60", source: "langsung" }) });
 
     const data = await today();
-    expect(data?.counts).toEqual({ "W-60": 4 });
-    expect(data?.bySource).toEqual({ poster: 2, label: 1, langsung: 1 });
+    expect(data?.counts).toEqual({ "W-60": 5 });
+    expect(data?.bySource).toEqual({ poster: 2, label: 1, tautan: 1, langsung: 1 });
   });
 
   it("rejects unknown source values without counting either counts or bySource", async () => {

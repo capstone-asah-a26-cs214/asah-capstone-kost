@@ -207,7 +207,7 @@ Request:
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
 | `room_code` | string | ya | Kode kamar publik. |
-| `source` | string | tidak | Sumber promosi dari daftar tertutup: `poster`, `label`, `bagikan`, atau `langsung` (spec `business-indicators`, 1 Desember 2026). Jika disertakan, ikut menambah counter `bySource.{source}` di dokumen `whatsappClickDays/{YYYY-MM-DD}` yang sama. Hitungan per kamar (`counts.{code}`) dan "Paling banyak ditanyakan" tidak berubah. |
+| `source` | string | tidak | Sumber promosi dari daftar tertutup: `poster`, `label`, `bagikan`, `tautan`, atau `langsung` (spec `business-indicators`, 1 Desember 2026). Jika disertakan, ikut menambah counter `bySource.{source}` di dokumen `whatsappClickDays/{YYYY-MM-DD}` yang sama. Hitungan per kamar (`counts.{code}`) dan "Paling banyak ditanyakan" tidak berubah. |
 
 Body dan `Content-Type` (T46, diterima pemilik repo, 21 November 2026):
 
@@ -273,7 +273,7 @@ Request:
 | --- | --- | --- | --- |
 | `page` | string | ya | `katalog` atau `kamar`. |
 | `room_code` | string | wajib jika `page = kamar`; dilarang jika `page = katalog` | Kode kamar publik. |
-| `source` | string | ya | Daftar tertutup: `poster`, `label`, `bagikan`, atau `langsung`. |
+| `source` | string | ya | Daftar tertutup: `poster`, `label`, `bagikan`, `tautan`, atau `langsung`. |
 | `filters` | objek | opsional jika `page = katalog`; dilarang jika `page = kamar` | Flag boolean ketat: `ac`, `kmd`, `rumah`, `tersedia`. |
 
 Body dan perlindungan (mengikuti bagian 2.4 / T46):
@@ -510,3 +510,4 @@ Tetap tidak ada:
 | 0.5, catatan | 22 November 2026 | T53 (pemilik repo): baris 503 di 3.1 diperjelas. 503 setelah foto disimpan, saat hasil penulisan entri tidak pasti, berarti foto mungkin sudah tersimpan, dan `message` meminta pengelola memuat ulang daftar foto sebelum mengunggah ulang. Kode error tetap `SERVICE_UNAVAILABLE`; tidak ada endpoint, field, atau kode yang berubah. Diterima pemilik repo, 22 November 2026. |
 | 0.5, catatan | 25 November 2026 | Spec `chatbot-question-dataset` task 1 (Jawaban 1 dan 6 pemilik repo): daftar tujuh kategori intent (`price`, `facilities`, `availability`, `location_and_contact`, `ambiguous_or_general`, `house_rules`, `out_of_scope`) dan catatan bahwa `unknown` hanya keluaran runtime ditambahkan di bagian 4.3 sebelum kode yang memakainya ditulis. Tidak ada endpoint, field, atau kode error yang berubah. |
 | 0.6 | 1 Desember 2026 | Spec `business-indicators` (keputusan pemilik repo, 1 Desember 2026): menambah field opsional `source` pada `POST /api/whatsapp-clicks` (2.4), menambah route publik `POST /api/visits` (2.6), dan menambah route pengelola `GET /pengelola/indikator/unduh?jenis=status\|harian` (3.2). |
+| 0.6, revisi | 1 Desember 2026 | Revisi spec `business-indicators` (keputusan pemilik repo, 1 Desember 2026): menambah nilai `tautan` ke daftar tertutup `source` pada `POST /api/whatsapp-clicks` (2.4) dan `POST /api/visits` (2.6) untuk saluran mulut ke mulut. Tidak ada endpoint atau kode error baru. |

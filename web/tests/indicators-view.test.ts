@@ -135,6 +135,8 @@ describe("IndicatorsView static render (R1, R2.7, R3)", () => {
     expect(html).toContain("5 hari");
     expect(html).toContain("25%");
     expect(html).toContain("Poster QR");
+    expect(html).toContain("Tautan dibagikan pengunjung");
+    expect(html).toContain('data-source="tautan"');
     expect(html).toContain("Kamar mandi dalam");
     expect(html).toContain(INDICATOR_RESET_FILTER_LABEL);
   });
