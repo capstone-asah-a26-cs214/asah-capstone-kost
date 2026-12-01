@@ -11,7 +11,7 @@
   - Buat `web/tests/room-promotion.test.ts` (kamar `available` saja, format harga, AC/Non-AC, kamar mandi dalam, tanggal WIB, tautan dari `PUBLIC_BASE_URL` dan encoding kode, penanda simulasi, kasus kosong, keunggulan poster hanya dari kamar asli terverifikasi tanpa jumlah/harga, serta `qrCodeDataUri`).
   - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit tersendiri.
 
-- [ ] **Task 2 — Fitur 1: Halaman `/pengelola/bagikan`, tautan dashboard & kepala panel, dan uji statis**
+- [x] **Task 2 — Fitur 1: Halaman `/pengelola/bagikan`, tautan dashboard & kepala panel, dan uji statis**
   - Requirement: R1.1–R1.10, R4.1–R4.7, R5.1–R5.4.
   - Tambah `PrinterIcon` dan `ShareIcon` di `web/components/ui/icons.tsx`.
   - Perbarui `web/components/panel/panel-header.tsx` (`print:hidden`, tautan `Bagikan` dan `Poster`) dan `web/components/dashboard/dashboard-view.tsx` (tautan `"Bagikan kamar kosong"` dan `"Poster & label cetak"`), serta selaraskan `web/tests/dashboard-view.test.ts`.

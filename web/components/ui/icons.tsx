@@ -15,7 +15,9 @@ export type IconName =
   | "arrow-right"
   | "copy"
   | "map-pin"
-  | "message";
+  | "message"
+  | "printer"
+  | "share";
 
 type IconProps = { className?: string };
 
@@ -129,6 +131,28 @@ export function MessageIcon(props: IconProps) {
   return (
     <Icon name="message" {...props}>
       <path d="M4 5h16v11H9l-5 4V5Z" />
+    </Icon>
+  );
+}
+
+export function PrinterIcon(props: IconProps) {
+  return (
+    <Icon name="printer" {...props}>
+      <path d="M6 9V4h12v5" />
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+      <rect x="6" y="14" width="12" height="6" />
+    </Icon>
+  );
+}
+
+export function ShareIcon(props: IconProps) {
+  return (
+    <Icon name="share" {...props}>
+      <circle cx="18" cy="5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="19" r="2.5" />
+      <path d="m8.3 10.8 7.4-4.6" />
+      <path d="m8.3 13.2 7.4 4.6" />
     </Icon>
   );
 }

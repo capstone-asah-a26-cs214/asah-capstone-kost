@@ -88,7 +88,7 @@ Tanpa `import "server-only"` dan tanpa dependensi browser, sehingga dapat diuji 
 - `web/app/pengelola/(panel)/bagikan/page.tsx` + `web/components/promotion/share-available-rooms.tsx` (`"use client"`):
   - `<Suspense>` (`role="status"` `"Memuat daftar kamar tersedia…"`) + `<AdminGate>`.
   - Memanggil `listPublicRooms()` sekali per request. `SERVICE_UNAVAILABLE` → `<LoadFailed retryHref="/pengelola/bagikan" />`.
-  - `ShareAvailableRooms` menerima `{ shareText, availableCount, hasSimulated }`. Deteksi Web Share API (`typeof navigator.share === "function"`) dilakukan dalam `useEffect` agar tidak memicu hydration mismatch (**[turunan PR7]**).
+  - `ShareAvailableRooms` menerima `{ shareText, availableCount, hasSimulated }`. Deteksi Web Share API (`typeof navigator.share === "function"`) dilakukan lewat `useSyncExternalStore` (nilai server `false`) agar tidak memicu hydration mismatch (**[turunan PR7]**).
 - `web/app/pengelola/(panel)/poster/page.tsx` + `web/components/promotion/poster-view.tsx` + `web/components/promotion/print-button.tsx`:
   - `<Suspense>` (`role="status"` `"Memuat poster cetak…"`) + `<AdminGate>`.
   - Memanggil `listPublicRooms()`, `getSiteInfo()`, `getConfig().publicBaseUrl`, dan `qrCodeDataUri(availableUrl)`.
@@ -112,7 +112,7 @@ Tidak ada perubahan skema Firestore maupun `PublicRoom`. Semua fungsi promosi me
 | PR4 | Maksimal 6 butir keunggulan faktual di poster berdasarkan `hasAc` dan fasilitas baku kamar asli terverifikasi | Memastikan setiap klaim poster benar-benar diturunkan dari data dan tidak mencantumkan jumlah atau harga. |
 | PR5 | `@page { size: A4 portrait; margin: 12mm }`, QR poster `9cm × 9cm` (`>= 8 cm`), label 2 kolom A4 dengan `break-inside-avoid` dan `border-dashed`, `PanelHeader` & kontrol layar `print:hidden` | Memenuhi syarat cetak A4 hitam-putih kontras tinggi yang terbaca saat difotokopi tanpa navigasi panel ikut tercetak. |
 | PR6 | Helper `qrCodeDataUri` di `web/lib/server/qr-code.ts` | Memakai ulang `qrcode-generator` yang sudah ada, nol paket baru, nol JS QR di bundle browser. |
-| PR7 | Tombol `"Bagikan"` (Web Share API) hanya tampil sesudah deteksi `navigator.share` di `useEffect`; `AbortError` diabaikan | Menghindari ketidakcocokan SSR/hydration dan perilaku error palsu ketika pengelola membatalkan menu bagikan. |
+| PR7 | Tombol `"Bagikan"` (Web Share API) hanya tampil sesudah deteksi `navigator.share` via `useSyncExternalStore` (nilai SSR `false`); `AbortError` diabaikan | Menghindari ketidakcocokan SSR/hydration, menghindari `setState` sinkron di `useEffect`, dan mencegah error palsu ketika pengelola membatalkan menu bagikan. |
 | PR8 | Nol token warna dan nol pasangan warna baru di `docs/tampilan.md` / `globals.css`; hanya dua ikon SVG garis (`PrinterIcon`, `ShareIcon`) | Menjaga `web/tests/design-tokens.test.ts` dan `web/tests/no-emoji.test.ts` lulus tanpa kompromi. |
 
 ## Error Handling

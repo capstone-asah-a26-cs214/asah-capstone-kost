@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PROMOTION_ROUTES } from "@/lib/room-promotion";
 import { KOST_NAME } from "@/lib/server/site";
 import { SignOutButton } from "./sign-out-button";
 
@@ -21,21 +22,33 @@ export const ROOMS_LINK_PATH = "/pengelola/kamar";
 // room-management R1.9 needs a link to the room list.
 export function PanelHeader() {
   return (
-    <header className="bg-panel-bg text-panel-ink">
+    <header className="bg-panel-bg text-panel-ink print:hidden">
       <div className="mx-auto flex max-w-[480px] items-start justify-between gap-3 px-5 py-3">
         <div className="min-w-0">
-          {/* Both links are at least 44 px high, for a finger
-              (room-management R10.1). */}
+          {/* Every link is at least 44 px high, for a finger
+              (room-management R10.1; room-promotion R5.2). */}
           <Link href="/pengelola" className="flex min-h-11 flex-col justify-center">
             <span className="text-xs font-semibold tracking-wide text-panel-label uppercase">Pengelola</span>{" "}
             <span className="text-base font-bold">{KOST_NAME}</span>
           </Link>
-          <nav aria-label="Menu panel">
+          <nav aria-label="Menu panel" className="flex flex-wrap gap-x-4">
             <Link
               href={ROOMS_LINK_PATH}
               className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
             >
               Kamar
+            </Link>
+            <Link
+              href={PROMOTION_ROUTES.share}
+              className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
+            >
+              Bagikan
+            </Link>
+            <Link
+              href={PROMOTION_ROUTES.poster}
+              className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
+            >
+              Poster
             </Link>
           </nav>
         </div>
