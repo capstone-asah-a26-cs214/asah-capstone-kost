@@ -4,7 +4,7 @@
 >
 > **Aturan centang (`CLAUDE.md` bagian 2):** setiap task cukup kecil untuk satu commit dan merujuk nomor requirement. Setiap task yang menyentuh `web/` (Task 1–4) baru boleh dicentang setelah `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` di `web` lulus dengan log tersimpan di `F:\kost-scratch\`.
 
-- [ ] **Task 1 — Modul logika murni promosi, helper QR data URI, dan uji unit**
+- [x] **Task 1 — Modul logika murni promosi, helper QR data URI, dan uji unit**
   - Requirement: R1.2–R1.4, R1.8, R1.10, R2.2, R2.3, R2.5, R2.6, R3.1, R5.4.
   - Buat `web/lib/room-promotion.ts` (`PROMOTION_ROUTES`, `publicAvailableCatalogUrl`, `filterAvailablePromotionRooms`, `buildAvailableRoomsShareText`, `derivePosterHighlights`, dan konstanta teks bersama).
   - Tambahkan `qrCodeDataUri` di `web/lib/server/qr-code.ts`.
