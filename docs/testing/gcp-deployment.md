@@ -246,6 +246,22 @@ Deploy ulang `kost-web` setelah spec tambahan `room-filter` selesai (Tasks 1–3
 
 - **Titik berhenti:** seluruh 35 pemeriksaan otomatis di `F:\kost-scratch\gcp-deploy\room-filter-verify-post-deploy.mjs` lulus (`allPass: true`, `VERIFY_EXIT=0`); rollback ke `kost-web-00005-9bk` tidak diperlukan.
 
+### Deploy ulang promosi (`room-promotion` — 1 Desember 2026)
+
+Deploy ulang `kost-web` setelah spec `room-promotion` selesai (Tasks 1–4, commit `37eca54`, `4667076`, `05e4108`, `18ce51b`, `6f7dc29`: halaman panel `/pengelola/bagikan`, `/pengelola/poster`, dan `/pengelola/poster/label` beserta tautan dari dashboard dan kepala panel, lulus `tsc` 0 error, `lint` 0 error, `test:all` 70/1193 unit + 38/640 emulator, dan `test:e2e` 236 passed di `F:\kost-scratch\log-545` s.d. `log-548`), memakai prosedur Task A4 dan berkas env yang sama persis (`F:\kost-scratch\gcp-deploy\web-env-stage-a.yaml`, tanpa perubahan env).
+
+| No | Pemeriksaan (`tasks.md` Task A4 + proteksi rute promosi) | Hasil Aktual | Kriteria Lulus & Status |
+| --- | --- | --- | --- |
+| 1 | Titik berhenti 1: validasi `web-env-stage-a.yaml` & `gcloud meta list-files-for-upload web` | Proyek `kost-umik-susi`, `GOOGLE_APPLICATION_CREDENTIALS` kosong, `web\.env.local` tidak ada; tepat 11 variabel env sama (0 emulator, 0 `ML_BASE_URL`, `WHATSAPP_NUMBER` `^62[0-9]+$`); unggah 309 berkas dengan 0 berkas terlarang (`room-promotion-predeploy.mjs` `allPass: true`). | Validasi env & berkas unggah lulus tanpa mencetak nilai — **Lulus** |
+| 2 | `gcloud run deploy kost-web --source web` (`1Gi`, `--max-instances 2`, SA `kost-web`) | `DEPLOY_EXIT=0`; revisi **`kost-web-00007-rf2`** aktif melayani 100% trafik (`kost-web-00006-7md` tetap tersimpan di 0% sebagai rollback). | Deploy berhasil — **Lulus** |
+| 3 | Cloud Build (`builds log`) | Build `592294b2-3200-47e7-8bb9-8d6c97b286b1`, status **`SUCCESS`**: `Compiled successfully in 19.8s`, `sharp` terverifikasi, 0 error `next/font/google`, 0 berkas rahasia. | `SUCCESS`, `next/font/google` & `sharp` lulus — **Lulus** |
+| 4 | `gcloud run services describe` & `get-iam-policy` | `latestReadyRevisionName = kost-web-00007-rf2` (100% trafik), `serviceAccountName = kost-web@kost-umik-susi.iam.gserviceaccount.com`, `memory: 1Gi`, `maxScale: '2'`, tepat 11 nama env; IAM layanan tetap `roles/run.invoker: allUsers`. | Konfigurasi & IAM sesuai — **Lulus** |
+| 5 | HTTP `curl /health`, `/`, `/kamar/CONTOH-01`, dan `/pengelola` | `/health` `200 OK` (`status: ok`); `/` `200 OK` (`CONTOH-01` tampil); `/kamar/CONTOH-01` `200 OK` (`Rp750.000`, tautan WhatsApp dengan URL kamar publik utuh); `/pengelola` `307` ke `/pengelola/masuk`. | Rute utama & invarian tetap utuh — **Lulus** |
+| 6 | HTTP `curl` rute promosi tanpa sesi (`/pengelola/bagikan`, `/pengelola/poster`, `/pengelola/poster/label`) | Ketiganya menjawab **`307 Temporary Redirect`** dengan `Location: /pengelola/masuk` dan 0 kebocoran data kamar di body respons. | Seluruh rute promosi terlindungi di server — **Lulus** |
+| 7 | Log Cloud Run `kost-web-00007-rf2` (`gcloud logging read --limit 50`) | 9 entri total (8 log aplikasi + 1 `cloudaudit.googleapis.com/system_event` `/Services.ReplaceService` bawaan GCP); pada seluruh 8 log aplikasi: `Ready in` terkonfirmasi, **0 `ConfigError`**, **0 `WARNING` ke atas**, dan **0 temuan** cookie, token, email, atau nomor WhatsApp. | Startup bersih, 0 `ConfigError`, 0 `WARNING+`, 0 kebocoran log aplikasi — **Lulus** |
+
+- **Titik berhenti:** seluruh pemeriksaan baca-saja pasca-deploy lulus; rollback ke `kost-web-00006-7md` tidak diperlukan.
+
 ---
 
 ## Bagian B — Tahap B (`kost-ml` & Chatbot)

@@ -1,10 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DASHBOARD_TITLE, MANAGE_ROOMS_TEXT, VIEW_CATALOG_TEXT, ADD_ROOM_TEXT } from "@/components/dashboard/dashboard-view";
+import {
+  ADD_ROOM_TEXT,
+  DASHBOARD_TITLE,
+  MANAGE_ROOMS_TEXT,
+  POSTER_PRINT_TEXT,
+  SHARE_AVAILABLE_TEXT,
+  VIEW_CATALOG_TEXT,
+} from "@/components/dashboard/dashboard-view";
 import { MOST_ASKED_TITLE } from "@/components/catalog/most-asked-rooms";
 import { SESSION_UNAVAILABLE_TITLE } from "@/components/panel/admin-gate";
 import { SIGN_OUT_BUSY_LABEL, SIGN_OUT_LABEL } from "@/components/panel/sign-out-button";
+import { LABELS_LINK_TEXT } from "@/components/promotion/poster-view";
+import { BACK_TO_POSTER_TEXT } from "@/components/promotion/room-qr-labels";
 import {
   PHOTO_LIMIT_REACHED_MESSAGE,
   PHOTO_REMINDER,
@@ -21,6 +30,23 @@ import { SIGN_IN_BUSY_LABEL, SIGN_IN_BUTTON_LABEL } from "@/components/sign-in/s
 import { CONNECTION_LOST_MESSAGE } from "@/lib/action-client";
 import { UNREADABLE_PHOTO_MESSAGE } from "@/lib/photo-resize";
 import { ROOM_STATUS_LABELS, UNCONFIRMED_NOTE, VERIFICATION_LABELS } from "@/lib/room-format";
+import {
+  CLEAR_SELECTED_ROOMS_LABEL,
+  COPY_TEXT_LABEL,
+  EMPTY_SHARE_ROOMS_MESSAGE,
+  EMPTY_VERIFIED_LABELS_MESSAGE,
+  MANUAL_SEND_NOTE,
+  POSTER_HEADLINE,
+  POSTER_NO_REAL_ROOMS_NOTE,
+  POSTER_PAGE_TITLE,
+  PRINT_BUTTON_LABEL,
+  SELECT_ALL_ROOMS_LABEL,
+  SELECT_ONE_ROOM_MESSAGE,
+  SHARE_TEXT_LABEL,
+  SIMULATED_SHARE_WARNING,
+  TEXT_COPIED_MESSAGE,
+  TEXT_NOT_COPIED_MESSAGE,
+} from "@/lib/room-promotion";
 import { FACILITY_OPTIONS } from "@/lib/schemas/facilities";
 import { NO_CHANGE_MESSAGE, VERIFIED_WITHOUT_PRICE_MESSAGE } from "@/lib/schemas/room";
 import {
@@ -123,8 +149,27 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   SIGN_OUT_BUSY_LABEL,
   DASHBOARD_TITLE,
   MANAGE_ROOMS_TEXT,
+  SHARE_AVAILABLE_TEXT,
+  POSTER_PRINT_TEXT,
   VIEW_CATALOG_TEXT,
   ADD_ROOM_TEXT,
+  COPY_TEXT_LABEL,
+  SHARE_TEXT_LABEL,
+  TEXT_COPIED_MESSAGE,
+  TEXT_NOT_COPIED_MESSAGE,
+  MANUAL_SEND_NOTE,
+  EMPTY_SHARE_ROOMS_MESSAGE,
+  SIMULATED_SHARE_WARNING,
+  POSTER_PAGE_TITLE,
+  POSTER_HEADLINE,
+  POSTER_NO_REAL_ROOMS_NOTE,
+  LABELS_LINK_TEXT,
+  BACK_TO_POSTER_TEXT,
+  PRINT_BUTTON_LABEL,
+  SELECT_ALL_ROOMS_LABEL,
+  CLEAR_SELECTED_ROOMS_LABEL,
+  SELECT_ONE_ROOM_MESSAGE,
+  EMPTY_VERIFIED_LABELS_MESSAGE,
   COUNTS_CAPTION,
   NOT_IN_CATALOG_TEXT,
   INACTIVE_TITLE,

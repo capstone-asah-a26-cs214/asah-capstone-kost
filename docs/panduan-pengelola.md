@@ -58,10 +58,12 @@ Cara membaca angka di halaman ini:
   - **Angka dihitung**: waktu ringkasan ini ditampilkan.
 - **Tombol pintasan di bawah**:
   - **Kelola kamar**: membuka daftar semua kamar untuk ditambah atau diubah.
+  - **Bagikan kamar kosong**: menyusun teks daftar kamar tersedia untuk ditempel ke grup atau WhatsApp.
+  - **Poster & label cetak**: membuka poster A4 dan label QR per kamar yang siap dicetak.
   - **Lihat katalog**: membuka halaman katalog yang dilihat calon penghuni.
   - Jika belum ada kamar sama sekali, ada tombol **Tambah kamar**.
 
-Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, atau ketuk **Kamar** untuk membuka daftar kamar.
+Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster dan label QR.
 
 ---
 
@@ -246,7 +248,52 @@ Di halaman katalog umum ada kotak berjudul **Paling banyak ditanyakan**.
 
 ---
 
-## 11. Bila muncul pesan gagal atau "belum bisa dipastikan tersimpan"
+## 11. Membagikan daftar kamar kosong
+
+Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, grup WhatsApp, atau calon penghuni tanpa harus mengetik ulang harga dan tautan satu per satu.
+
+1. Dari halaman **Ringkasan kamar**, ketuk **Bagikan kamar kosong** (atau ketuk **Bagikan** pada bilah gelap paling atas, alamat `[alamat situs]/pengelola/bagikan`).
+2. Sistem otomatis menyusun teks dari kamar yang **aktif**, **Terverifikasi**, dan berstatus **Tersedia** saja (kamar draf, tidak aktif, terisi, atau belum terkonfirmasi tidak dimasukkan).
+3. Isi teks yang disusun memuat:
+   - judul `"Kamar tersedia di Kost Umik Susi"` beserta tanggal hari ini (WIB);
+   - per kamar: kode kamar, tipe kamar, harga per bulan, keterangan AC atau Non-AC, kamar mandi dalam bila ada, serta tautan langsung `[alamat situs]/kamar/[kode]`;
+   - penutup berisi tautan `[alamat situs]/?tersedia=1` dan ajakan menghubungi pengelola.
+4. Untuk membagikan teks:
+   - Ketuk **Salin teks** untuk menyalin ke papan klip, lalu tempel di WhatsApp atau grup kampus. Jika berhasil, muncul pesan `"Teks tersalin. Tempel di grup atau WhatsApp lalu periksa sebelum mengirim."`
+   - Jika HP atau browser mendukung menu bagikan bawaan, muncul juga tombol **Bagikan** untuk langsung memilih aplikasi tujuan.
+   - Keterangan di layar mengingatkan: `"Pesan tidak dikirim otomatis. Anda bisa memeriksa atau mengubah teks sebelum mengirim."`
+   - Jika penyalinan otomatis gagal (muncul `"Teks belum tersalin. Salin teks di kotak ini secara manual."`), teks di kotak otomatis terpilih agar bisa disalin manual.
+5. Jika sedang tidak ada kamar yang berstatus **Tersedia**, layar menampilkan pesan `"Belum ada kamar tersedia untuk dibagikan"` tanpa kotak teks kosong. Perbarui status kamar dulu melalui **Kelola kamar**.
+6. Jika masih ada kamar contoh berlabel **Simulasi** yang berstatus tersedia, layar menampilkan peringatan: `"Daftar ini memuat kamar berlabel Simulasi. Jangan bagikan data simulasi sebagai kamar sungguhan."`
+
+---
+
+## 12. Mencetak poster A4 dan label QR per kamar
+
+### Mencetak poster A4 untuk ditempel di kost atau mading kampus
+
+1. Dari **Ringkasan kamar**, ketuk **Poster & label cetak** (atau ketuk **Poster** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/poster`).
+2. Halaman **Poster cetak A4** menampilkan poster hitam-putih kontras tinggi (agar tetap jelas saat difotokopi) berisi:
+   - nama **Kost Umik Susi** dan tulisan `"Cek kamar kosong dan harga terbaru"`;
+   - keunggulan kamar yang diambil otomatis dari kamar asli yang sudah terverifikasi (misalnya `"Tersedia kamar ber-AC"` hanya muncul jika memang ada kamar asli ber-AC yang terverifikasi; bila belum ada kamar asli terverifikasi, muncul catatan layar `"Keunggulan otomatis muncul setelah ada kamar asli yang terverifikasi."`);
+   - QR Code besar (berukuran minimal 8 cm saat dicetak) yang langsung membuka `[alamat situs]/?tersedia=1`, beserta alamat situs tertulis di bawahnya dan alamat kost.
+   - Poster sengaja **tidak** mencantumkan jumlah kamar maupun harga agar tidak cepat basi saat ditempel lama.
+3. Ketuk tombol **Cetak / simpan PDF**.
+4. Di dialog cetak HP atau komputer, pilih kertas **A4** (posisi tegak / *portrait*) lalu cetak ke printer atau simpan sebagai PDF. Bilah navigasi pengelola dan tombol layar otomatis disembunyikan saat dicetak.
+
+### Mencetak label QR kecil per kamar
+
+1. Di halaman **Poster cetak A4**, ketuk tombol **Label QR per kamar** (alamat `[alamat situs]/pengelola/poster/label`).
+2. Halaman menampilkan daftar seluruh kamar aktif yang sudah **Terverifikasi** dengan kotak centang (semuanya terpilih secara bawaan):
+   - Lepas centang pada kamar yang tidak ingin dicetak, atau gunakan tombol **Pilih semua** dan **Kosongkan pilihan**.
+   - Jika tidak ada satu pun kamar yang dicentang, muncul pesan `"Pilih minimal satu kamar untuk dicetak."` dan tombol cetak dinonaktifkan sementara.
+   - Jika belum ada kamar terverifikasi sama sekali, muncul pesan `"Belum ada kamar terverifikasi untuk dicetak labelnya."`
+3. Ketuk **Cetak / simpan PDF** untuk mencetak beberapa label dalam satu kertas A4. Setiap label berisi kode kamar, tipe kamar, QR Code langsung ke halaman kamar tersebut (`[alamat situs]/kamar/[kode]`), dan garis potong putus-putus agar mudah digunting dan ditempel di pintu kamar atau papan info.
+4. Untuk kembali ke poster utama, ketuk **Kembali ke poster A4**.
+
+---
+
+## 13. Bila muncul pesan gagal atau "belum bisa dipastikan tersimpan"
 
 Jangan panik jika muncul kotak pesan merah. Data yang sudah tersimpan sebelumnya tidak akan rusak. Ikuti langkah sesuai pesan yang muncul:
 

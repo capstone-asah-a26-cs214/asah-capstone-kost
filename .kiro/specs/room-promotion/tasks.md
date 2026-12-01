@@ -32,7 +32,7 @@
   - Perbarui `web/e2e/firebase-bundle.spec.ts` untuk ketiga route panel baru.
   - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit tersendiri, lalu push sebelum deploy ulang `kost-web`.
 
-- [ ] **Task 5 — Bukti uji, catatan deploy ulang, panduan pengelola, dan pembaruan status**
+- [x] **Task 5 — Bukti uji, catatan deploy ulang, panduan pengelola, dan pembaruan status**
   - Requirement: seluruh R1–R5 & pelaporan jujur `CLAUDE.md` bagian 2 & 12.
   - Tulis `docs/testing/room-promotion.md` (peta bukti per kriteria, daftar log scratchpad, hasil E2E & print media, dan hasil pemeriksaan pasca-deploy).
   - Tambahkan bagian `"Deploy ulang promosi (room-promotion)"` di `docs/testing/gcp-deployment.md`.
