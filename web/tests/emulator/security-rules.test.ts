@@ -14,7 +14,9 @@ import { EMULATOR_PROJECT_ID, parseHost, readRepoFile } from "./helpers";
 
 const COLLECTIONS = [
   "rooms",
+  "roomStatusEvents",
   "whatsappClickDays",
+  "visitDays",
   "chatQuotaDays",
   "chatVisitorQuotas",
   "someOtherCollection",

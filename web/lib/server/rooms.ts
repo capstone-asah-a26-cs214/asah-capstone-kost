@@ -17,9 +17,10 @@ import {
   type VerificationStatus,
 } from "@/lib/schemas/room";
 import { z } from "zod";
-import { AppError, isFirestoreAlreadyExists, isFirestoreNotFound } from "./errors";
+import { AppError, isFirestoreAlreadyExists } from "./errors";
 import { getDb, serverTimestamp, Timestamp } from "./firebase";
 import { firestoreRead, firestoreWrite } from "./firestore-call";
+import { writeRoomStatusEvent } from "./room-status-events";
 
 // The room repository. It is the only code that writes `rooms/{code}`, and it
 // validates every write with the schema the admin form uses (6.19). Every
@@ -59,21 +60,31 @@ export async function createRoom(input: unknown): Promise<{ code: string }> {
   }
   const { code, requestId, ...content } = parsed.data;
   const ref = roomRef(code);
-  const now = serverTimestamp();
 
   try {
     await firestoreWrite(() =>
-      ref.create({
-        ...content,
-        status: "unconfirmed",
-        verificationStatus: "draft",
-        isActive: true,
-        photos: [],
-        createRequestId: requestId,
-        // Server time, never the browser's (5.7).
-        createdAt: now,
-        updatedAt: now,
-        statusUpdatedAt: now,
+      getDb().runTransaction(async (transaction) => {
+        const now = serverTimestamp();
+        transaction.create(ref, {
+          ...content,
+          status: "unconfirmed",
+          verificationStatus: "draft",
+          isActive: true,
+          photos: [],
+          createRequestId: requestId,
+          // Server time, never the browser's (5.7).
+          createdAt: now,
+          updatedAt: now,
+          statusUpdatedAt: now,
+        });
+        writeRoomStatusEvent(transaction, {
+          roomCode: code,
+          kind: "created",
+          from: null,
+          to: "unconfirmed",
+          at: now,
+          isSimulated: content.dataSource === "simulated" || content.statusSource === "simulated",
+        });
       }),
     );
   } catch (error) {
@@ -129,21 +140,27 @@ export async function updateRoom(code: unknown, patch: unknown): Promise<void> {
       if (!state.success) {
         throw new AppError("VALIDATION_ERROR", INVALID_ROOM_MESSAGE, toFieldErrors(state.error));
       }
-      transaction.update(ref, { ...changes, updatedAt: serverTimestamp() });
+      const now = serverTimestamp();
+      transaction.update(ref, { ...changes, updatedAt: now });
+      if (
+        typeof changes.verificationStatus === "string" &&
+        changes.verificationStatus !== stored.verificationStatus
+      ) {
+        writeRoomStatusEvent(transaction, {
+          roomCode,
+          kind: "verified",
+          from: typeof stored.verificationStatus === "string" ? stored.verificationStatus : null,
+          to: changes.verificationStatus,
+          at: now,
+          isSimulated: isStoredRoomSimulated(stored),
+        });
+      }
     }),
   );
 }
 
-// A Firestore update() of a document that does not exist fails with
-// NOT_FOUND and creates nothing, which is the answer 6.17 asks for.
-async function updateExisting(roomCode: string, fields: Record<string, unknown>): Promise<void> {
-  const ref = roomRef(roomCode);
-  try {
-    await firestoreWrite(() => ref.update(fields));
-  } catch (error) {
-    if (isFirestoreNotFound(error)) throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
-    throw error;
-  }
+function isStoredRoomSimulated(data: RoomData): boolean {
+  return data.dataSource === "simulated" || data.statusSource === "simulated";
 }
 
 function parseExistingCode(code: unknown): string {
@@ -182,12 +199,21 @@ export async function setRoomStatus(code: unknown, status: unknown): Promise<voi
     getDb().runTransaction(async (transaction) => {
       const snapshot = await transaction.get(ref);
       if (!snapshot.exists) throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
+      const stored = snapshot.data() ?? {};
       const now = serverTimestamp();
       transaction.update(ref, {
         status: parsedStatus.data.status,
         statusUpdatedAt: now,
         updatedAt: now,
-        ...statusSourceChange(snapshot.data() ?? {}),
+        ...statusSourceChange(stored),
+      });
+      writeRoomStatusEvent(transaction, {
+        roomCode,
+        kind: "status",
+        from: typeof stored.status === "string" ? stored.status : null,
+        to: parsedStatus.data.status,
+        at: now,
+        isSimulated: isStoredRoomSimulated(stored),
       });
     }),
   );
@@ -219,6 +245,14 @@ export async function reactivateRoom(code: unknown): Promise<void> {
         updatedAt: now,
         ...statusSourceChange(stored),
       });
+      writeRoomStatusEvent(transaction, {
+        roomCode,
+        kind: "active",
+        from: "inactive",
+        to: "active",
+        at: now,
+        isSimulated: isStoredRoomSimulated(stored),
+      });
     }),
   );
 }
@@ -229,7 +263,26 @@ export async function reactivateRoom(code: unknown): Promise<void> {
 // active again (room-management R6.4).
 export async function deactivateRoom(code: unknown): Promise<void> {
   const roomCode = parseExistingCode(code);
-  await updateExisting(roomCode, { isActive: false, updatedAt: serverTimestamp() });
+  const ref = roomRef(roomCode);
+  await firestoreWrite(() =>
+    getDb().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw new AppError("NOT_FOUND", roomNotFoundMessage(roomCode));
+      const stored = snapshot.data() ?? {};
+      const now = serverTimestamp();
+      transaction.update(ref, { isActive: false, updatedAt: now });
+      if (stored.isActive !== false) {
+        writeRoomStatusEvent(transaction, {
+          roomCode,
+          kind: "active",
+          from: "active",
+          to: "inactive",
+          at: now,
+          isSimulated: isStoredRoomSimulated(stored),
+        });
+      }
+    }),
+  );
 }
 
 export const INVALID_PHOTO_MESSAGE = "Data foto tidak sah. Perbaiki kolom yang ditandai.";

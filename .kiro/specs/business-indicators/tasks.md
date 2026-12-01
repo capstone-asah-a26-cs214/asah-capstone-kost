@@ -2,7 +2,7 @@
 
 > **Status:** disetujui pemilik repo, 1 Desember 2026 (`docs/keputusan.md`). Setiap task yang menyentuh `web` wajib lulus `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log tersimpan di `F:\kost-scratch\` sebelum dicentang.
 
-- [ ] **Task 1 — Pencatatan transaksional `roomStatusEvents` di `rooms.ts` & uji security rules** *(R1.1, R1.2, R4.5; BI1)*
+- [x] **Task 1 — Pencatatan transaksional `roomStatusEvents` di `rooms.ts` & uji security rules** *(R1.1, R1.2, R4.5; BI1)*
   - Ekspor `type Transaction` dari `web/lib/server/firebase.ts`.
   - Buat `web/lib/server/room-status-events.ts` (`ROOM_STATUS_EVENTS_COLLECTION`, `writeRoomStatusEvent`, `listRoomStatusEvents`).
   - Perbarui `createRoom`, `updateRoom`, `setRoomStatus`, `deactivateRoom`, dan `reactivateRoom` di `web/lib/server/rooms.ts` agar menulis `roomStatusEvents` di transaksi Firestore yang sama tanpa UID/email/PII dan tetap menjaga seluruh guard test.

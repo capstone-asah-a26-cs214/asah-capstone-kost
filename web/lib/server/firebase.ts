@@ -2,7 +2,13 @@ import "server-only";
 
 import { applicationDefault, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
-import { FieldValue, getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
+import {
+  FieldValue,
+  getFirestore,
+  Timestamp,
+  type Firestore,
+  type Transaction,
+} from "firebase-admin/firestore";
 import { getStorage, type Storage } from "firebase-admin/storage";
 import { getConfig } from "./config";
 
@@ -51,5 +57,5 @@ export function increment(by: number): FieldValue {
 }
 
 export { Timestamp };
-export type { Firestore };
+export type { FieldValue, Firestore, Transaction };
 export type { DecodedIdToken } from "firebase-admin/auth";
