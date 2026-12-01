@@ -4,7 +4,7 @@
 >
 > **Aturan centang (`CLAUDE.md` bagian 2):** setiap task cukup kecil untuk satu commit dan merujuk nomor requirement. Setiap task yang menyentuh `web/` (Task 1–3) baru boleh dicentang setelah `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` di `web` lulus dengan log tersimpan di `F:\kost-scratch\`.
 
-- [ ] **Task 1 — Modul logika saringan dan pembacaan parameter URL + uji unit**
+- [x] **Task 1 — Modul logika saringan dan pembacaan parameter URL + uji unit**
   - Requirement: R1.1–R1.5, R1.7, R2.1, R2.4, R2.5, R3.1, R5.4.
   - Buat `web/lib/room-filter.ts` (modul murni: `parseRoomFilter`, `hasActiveRoomFilter`, `roomFilterQuery`, `filterPublicRooms`, `filterResultCountText`, `PRIVATE_BATHROOM_LABEL` dari `facilityLabel("private_bathroom")`).
   - Buat `web/tests/room-filter.test.ts` mencakup semua saringan tunggal, kombinasi, `unconfirmed`/status asing pada `tersedia=1`, `private_bathroom`, nilai salah/kosong/array/parameter asing/teks mirip skrip, dan immutability.

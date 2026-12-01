@@ -1,0 +1,128 @@
+// Pure filtering and URL query parsing for the public catalogue /
+// (spec room-filter R1, R2, R3.1; F1, F2, F3). No server or browser
+// dependencies, so server components and unit tests share it directly.
+
+import { shownStatus } from "@/lib/room-format";
+import { facilityLabel } from "@/lib/schemas/facilities";
+import type { HouseLocation } from "@/lib/schemas/room";
+
+export type RawSearchParams = Record<string, string | string[] | undefined>;
+
+export type RoomFilter = {
+  ac: boolean | null;
+  privateBathroom: boolean;
+  house: HouseLocation | null;
+  availableOnly: boolean;
+};
+
+export type FilterableRoom = {
+  hasAc: boolean;
+  facilities: readonly string[];
+  houseLocation: HouseLocation;
+  status: string;
+};
+
+// [turunan F2] Indonesian URL query parameter names and accepted values.
+export const FILTER_PARAMS = {
+  ac: "ac",
+  privateBathroom: "kmd",
+  house: "rumah",
+  availableOnly: "tersedia",
+} as const;
+
+export const AC_FILTER_VALUES = {
+  yes: "ya",
+  no: "tidak",
+} as const;
+
+export const HOUSE_FILTER_VALUES = {
+  front: "depan",
+  back: "belakang",
+} as const;
+
+export const FLAG_ENABLED_VALUE = "1";
+
+export const EMPTY_ROOM_FILTER: RoomFilter = {
+  ac: null,
+  privateBathroom: false,
+  house: null,
+  availableOnly: false,
+};
+
+// [turunan F1] PublicRoom.facilities holds the standard label from
+// facilityLabel("private_bathroom"), keeping the PublicRoom allow-list intact.
+export const PRIVATE_BATHROOM_LABEL = facilityLabel("private_bathroom");
+
+function firstParam(raw: RawSearchParams | undefined, key: string): string | undefined {
+  if (!raw || !Object.prototype.hasOwnProperty.call(raw, key)) return undefined;
+  const value = raw[key];
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return typeof value[0] === "string" ? value[0] : undefined;
+  return undefined;
+}
+
+// Parses Next.js searchParams into a validated RoomFilter. Unknown keys,
+// empty values (such as from an HTML GET <select> with value=""), duplicate
+// arrays, and invalid values are safely ignored as "all" / inactive (R2.4, R2.5).
+export function parseRoomFilter(raw?: RawSearchParams): RoomFilter {
+  const acRaw = firstParam(raw, FILTER_PARAMS.ac);
+  const kmdRaw = firstParam(raw, FILTER_PARAMS.privateBathroom);
+  const houseRaw = firstParam(raw, FILTER_PARAMS.house);
+  const availableRaw = firstParam(raw, FILTER_PARAMS.availableOnly);
+
+  const ac =
+    acRaw === AC_FILTER_VALUES.yes ? true : acRaw === AC_FILTER_VALUES.no ? false : null;
+  const privateBathroom = kmdRaw === FLAG_ENABLED_VALUE;
+  const house: HouseLocation | null =
+    houseRaw === HOUSE_FILTER_VALUES.front
+      ? "front"
+      : houseRaw === HOUSE_FILTER_VALUES.back
+        ? "back"
+        : null;
+  const availableOnly = availableRaw === FLAG_ENABLED_VALUE;
+
+  return { ac, privateBathroom, house, availableOnly };
+}
+
+export function hasActiveRoomFilter(filter: RoomFilter): boolean {
+  return (
+    filter.ac !== null ||
+    filter.privateBathroom ||
+    filter.house !== null ||
+    filter.availableOnly
+  );
+}
+
+// Canonical query string for active filters only (e.g. "?ac=ya&kmd=1"), or ""
+// when no filter is active. Used for the form key and retry links (F5, F6).
+export function roomFilterQuery(filter: RoomFilter): string {
+  const params = new URLSearchParams();
+  if (filter.ac === true) params.set(FILTER_PARAMS.ac, AC_FILTER_VALUES.yes);
+  else if (filter.ac === false) params.set(FILTER_PARAMS.ac, AC_FILTER_VALUES.no);
+  if (filter.privateBathroom) params.set(FILTER_PARAMS.privateBathroom, FLAG_ENABLED_VALUE);
+  if (filter.house === "front") params.set(FILTER_PARAMS.house, HOUSE_FILTER_VALUES.front);
+  else if (filter.house === "back") params.set(FILTER_PARAMS.house, HOUSE_FILTER_VALUES.back);
+  if (filter.availableOnly) params.set(FILTER_PARAMS.availableOnly, FLAG_ENABLED_VALUE);
+  const encoded = params.toString();
+  return encoded ? `?${encoded}` : "";
+}
+
+// Filters public rooms in memory on the server without mutating the input.
+// An unconfirmed or unknown status never matches availableOnly (R1.4).
+export function filterPublicRooms<T extends FilterableRoom>(
+  rooms: readonly T[],
+  filter: RoomFilter,
+): T[] {
+  return rooms.filter((room) => {
+    if (filter.ac !== null && room.hasAc !== filter.ac) return false;
+    if (filter.privateBathroom && !room.facilities.includes(PRIVATE_BATHROOM_LABEL)) return false;
+    if (filter.house !== null && room.houseLocation !== filter.house) return false;
+    if (filter.availableOnly && shownStatus(room.status) !== "available") return false;
+    return true;
+  });
+}
+
+// [turunan F3] Result count text shown above the filtered list.
+export function filterResultCountText(matched: number, total: number, active: boolean): string {
+  return active ? `Menampilkan ${matched} dari ${total} kamar.` : `Menampilkan ${total} kamar.`;
+}
