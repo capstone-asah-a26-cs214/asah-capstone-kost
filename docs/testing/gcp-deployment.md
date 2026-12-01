@@ -331,6 +331,18 @@ Eksekusi Tahap B disetujui eksplisit oleh pemilik repo pada **1 Desember 2026** 
 
 - **Ringkasan keputusan waktu & biaya `thinking=MEDIUM`:** respons hangat Gemini nyata berada di **`5,57–7,35 dtk`** di `kost-ml` (`~37–49%` dari `GEMINI_TIMEOUT_SECONDS=15 dtk`; margin aman terhadap `ML_TIMEOUT_SECONDS=20 dtk`), sehingga pemilik repo memutuskan mempertahankan `thinking=MEDIUM` untuk saat ini. Rollback ke `kost-web-00010-x9r` tidak diperlukan.
 
+### Deploy ulang pencabutan label QR & halaman publik responsif (`room-promotion` Task 6 + `responsive-public` — 1 Desember 2026)
+
+Deploy ulang `kost-web` memakai prosedur Task B7 dan berkas env yang sama persis (`F:\kost-scratch\gcp-deploy\web-env-stage-b.yaml`: **13 variabel env**, termasuk `ML_BASE_URL` dan `ML_TIMEOUT_SECONDS=20`, `0` emulator) setelah commit `34aec9e` (pencabutan `/pengelola/poster/label` & sumber `"label"`) dan `a2895b9` (halaman publik responsif 5 ukuran layar) lulus penuh (`tsc` 0, `lint` 0, `test:all` 73/1226 unit + 42/711 emulator, `test:e2e` 249/249 di `log-669`, `log-670`, `log-672`, `log-673`). Tidak ada `POST` yang dikirim ke situs live.
+
+| No | Pemeriksaan (prosedur B7 + GET-only live) | Hasil Aktual | Status |
+| --- | --- | --- | --- |
+| 1 | Pradeploy (`log-674`) | Proyek `kost-umik-susi`, `GOOGLE_APPLICATION_CREDENTIALS` kosong, `web\.env.local` tidak ada, revisi sebelum deploy `kost-web-00011-98c`, tepat 13 variabel env sama. | **Lulus** |
+| 2 | `gcloud run deploy kost-web --source web` (`1Gi`, `--max-instances 2`, SA `kost-web`) | `DEPLOY_EXIT=0`; revisi **`kost-web-00012-6km`** aktif melayani `100%` trafik (`kost-web-00011-98c` tetap di `0%` sebagai target rollback); Cloud Build `8b839d04-fa08-48fb-82cd-d328d11cb679` **`SUCCESS`**. | **Lulus** |
+| 3 | Konfigurasi `gcloud run services describe` | `latestReadyRevisionName = kost-web-00012-6km`, SA `kost-web@kost-umik-susi.iam.gserviceaccount.com`, `memory: 1Gi`, `maxScale: 2`, tepat 13 env (termasuk `ML_BASE_URL` & `ML_TIMEOUT_SECONDS`), `0` emulator. | **Lulus** |
+| 4 | HTTP `GET` baca-saja (`0 POST`, `log-675`) | `/health` `200`; `/` `200` (wadah `max-w-[1200px]`, `lg:grid-cols-3`, `catalog-contact-grid`, `sizes=`, `chat-widget` tertutup); `/kamar/CONTOH-01` `200` (`room-summary-panel`, `whatsapp-bar`, `sizes=`); `/pengelola` tanpa sesi `307` ke `/pengelola/masuk`; `/pengelola/poster/label` tanpa sesi `307` ke `/pengelola/masuk` tanpa kebocoran konten (`404` terautentikasi dibuktikan di E2E). | **Lulus** |
+| 5 | Log Cloud Run `kost-web-00012-6km` | `0` error aplikasi dan `0` kebocoran rahasia/PII. Rollback ke `kost-web-00011-98c` tidak diperlukan. | **Lulus** |
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

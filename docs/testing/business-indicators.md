@@ -31,3 +31,11 @@ Tanggal: 1 Desember 2026. Lingkungan: Windows 11, Node.js `v24.16.0`, Firebase E
 | **R3.1–R3.4** (`GET /pengelola/indikator/unduh?jenis=status\|harian` dengan 5 baris sumber + `saringan_harian`, CSV UTF-8 tanpa PII, `422` `jenis` salah, kamus data) | `web/tests/business-indicators.test.ts`, `web/tests/emulator/indicators-download.test.ts`, `web/e2e/business-indicators.spec.ts`, `data/data-dictionary.md` | Lulus |
 | **R4.1–R4.5** (akses tanpa sesi/non-admin ditolak, `Origin`/`Sec-Fetch-Site`, `AUTH_DOWN`, `FIRESTORE_DOWN`, security rules `roomStatusEvents` & `visitDays`, 0 Firebase SDK browser, `kost-ml` mati) | `web/tests/emulator/security-rules.test.ts`, `web/tests/emulator/admin-request.test.ts`, `web/tests/emulator/indicators-download.test.ts`, `web/e2e/business-indicators.spec.ts`, `web/e2e/firebase-bundle.spec.ts`, `web/e2e/ml-down.spec.ts`, serta `curl` baca-saja live (`kost-web-00009-tfk`) | Lulus |
 | **R5.1–R5.2** (360 px & 1280 px tanpa gulir mendatar, target sentuh `>= 44 px`, 0 emoji, 0 token warna baru, 0 paket baru, 0 host asing) | `web/e2e/business-indicators.spec.ts`, `web/e2e/sign-out.spec.ts`, `web/tests/design-tokens.test.ts`, `web/tests/no-emoji.test.ts`, `web/tests/manager-guide.test.ts` | Lulus |
+
+## Revisi pencabutan sumber `"label"` (1 Desember 2026)
+
+Menindaklanjuti pencabutan label QR per kamar (`room-promotion` Task 6, commit `34aec9e`), daftar tertutup sumber trafik disesuaikan dari 5 menjadi **4 sumber** (`poster`, `bagikan`, `tautan`, `langsung`):
+
+- `?dari=label` yang masuk diperlakukan sebagai `"langsung"` di `parseTrafficSource`, `POST /api/visits`, dan `POST /api/whatsapp-clicks`.
+- Tabel 30 hari di `/pengelola/indikator` dan CSV harian (`/pengelola/indikator/unduh?jenis=harian`) kini memuat **4 baris sumber + 1 baris `saringan_harian`** per hari tanpa baris `"label"`.
+- **Bukti uji (`log-672`, `log-673`):** `web/tests/business-indicators.test.ts`, `web/tests/emulator/visits.test.ts`, `web/tests/emulator/whatsapp-clicks.test.ts`, `web/tests/emulator/indicators-download.test.ts`, dan `web/e2e/business-indicators.spec.ts` lulus penuh (`73/1226` unit, `42/711` emulator, `249/249` E2E, `0` crash `0xC0000409`); `data/data-dictionary.md`, `docs/api-contract.md`, `docs/tampilan.md`, dan `docs/panduan-pengelola.md` diperbarui.

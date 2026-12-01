@@ -39,3 +39,12 @@ Rincian penuh deploy ulang ada di `docs/testing/gcp-deployment.md`, bagian **"De
 - `/`: HTTP 200 (`CONTOH-01` tampil utuh).
 - `/kamar/CONTOH-01`: HTTP 200 (`Rp750.000`, tautan WhatsApp dengan URL kamar publik utuh).
 - `/pengelola`, `/pengelola/bagikan`, `/pengelola/poster`, dan `/pengelola/poster/label` tanpa sesi: keempatnya **HTTP 307** ke `/pengelola/masuk` tanpa membocorkan konten panel maupun data kamar.
+
+## Revisi pencabutan label QR per kamar (Task 6 — 1 Desember 2026)
+
+Sesuai keputusan pemilik repo tanggal 1 Desember 2026 (`docs/keputusan.md`), fitur label QR per kamar dicabut (commit `34aec9e`, diverifikasi pada gerbang penuh `log-669`, `log-670`, `log-672`, `log-673` serta deploy `kost-web-00012-6km`):
+
+- Rute `/pengelola/poster/label`, komponen `RoomQrLabels`, tautan dari `/pengelola/poster`, serta aturan cetak label dihapus; tautan dashboard `/pengelola` diperbarui dari `"Poster & label cetak"` menjadi `"Poster cetak"`.
+- Sumber `"label"` dihapus dari daftar tertutup `PROMOTION_SOURCES` / `TRAFFIC_SOURCES` (kunjungan `?dari=label` masuk diperlakukan sebagai `"langsung"`).
+- **Bukti uji:** `web/tests/room-promotion.test.ts`, `web/tests/room-promotion-view.test.ts`, `web/tests/manager-guide.test.ts`, dan `web/e2e/room-promotion.spec.ts` membuktikan `/pengelola/poster/label` menjawab **`307`** tanpa sesi dan **`404`** saat sudah masuk sebagai pengelola.
+- **Verifikasi live (`kost-web-00012-6km`, `log-675`):** `GET /pengelola/poster/label` tanpa sesi menjawab **`307`** ke `/pengelola/masuk` tanpa kebocoran konten (`0 POST`).

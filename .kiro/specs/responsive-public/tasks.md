@@ -26,7 +26,7 @@
   - Simpan 10 tangkapan layar (`/` dan `/kamar/CONTOH-01` di kelima ukuran) ke `docs/testing/responsive-public/` memakai data simulasi (`CONTOH-01`, `foto-contoh.jpg`, tanpa data asli UMKM).
   - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit dan push.
 
-- [ ] **Task 5 — Deploy ulang `kost-web` (prosedur B7), catatan uji, dan `STATUS.md`**
+- [x] **Task 5 — Deploy ulang `kost-web` (prosedur B7), catatan uji, dan `STATUS.md`**
   - Requirement: R1–R5 & prosedur B7 `gcp-deployment`.
   - Deploy ulang `kost-web` dengan 13 variabel env yang sama (`web-env-stage-b.yaml`); rollback ke `kost-web-00011-98c` bila pemeriksaan gagal; tanpa `POST` ke situs live.
   - Verifikasi GET-only: `/pengelola/poster/label` (`307` ke `/pengelola/masuk` sesuai pola panel), `/` (`200`), `/kamar/CONTOH-01` (`200`), `/pengelola` tanpa sesi (`307`), konfigurasi revisi & log Cloud Run (0 error, 0 kebocoran).
