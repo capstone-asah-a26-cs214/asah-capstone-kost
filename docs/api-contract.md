@@ -12,15 +12,15 @@
 
 | Kelompok | Pemanggil | Isi |
 | --- | --- | --- |
-| Route API publik `kost-web` | Browser, pemeriksa kesehatan | `GET /health`, `POST /api/chat`, `POST /api/chat/warmup`, `POST /api/whatsapp-clicks`, `GET /foto/...` |
-| Route API pengelola `kost-web` | Browser dengan sesi pengelola | `POST /api/admin/rooms/{code}/photos` |
+| Route API publik `kost-web` | Browser, pemeriksa kesehatan | `GET /health`, `POST /api/chat`, `POST /api/chat/warmup`, `POST /api/whatsapp-clicks`, `POST /api/visits`, `GET /foto/...` |
+| Route API pengelola `kost-web` | Browser dengan sesi pengelola | `POST /api/admin/rooms/{code}/photos`, `GET /pengelola/indikator/unduh` |
 | Kontrak `kost-web` ke `kost-ml` | Hanya `kost-web` | `GET /health`, `POST /classify`, `POST /chat` |
 
 Halaman dan Server Action bukan bagian kontrak ini. Keduanya dijelaskan di `design.md`.
 
 ### 1.2 Format
 
-- Body request dan response memakai `application/json; charset=utf-8`. Pengecualian: `GET /foto/...` mengembalikan berkas gambar, unggah foto memakai `multipart/form-data`, dan body `POST /api/whatsapp-clicks` dibaca sebagai JSON apa pun `Content-Type`-nya, karena `navigator.sendBeacon` mengirimnya sebagai `text/plain;charset=UTF-8` (bagian 2.4; diterima pemilik repo, 21 November 2026).
+- Body request dan response memakai `application/json; charset=utf-8`. Pengecualian: `GET /foto/...` mengembalikan berkas gambar, `GET /pengelola/indikator/unduh` mengembalikan `text/csv; charset=utf-8`, unggah foto memakai `multipart/form-data`, dan body `POST /api/whatsapp-clicks` serta `POST /api/visits` dibaca sebagai JSON apa pun `Content-Type`-nya, karena `navigator.sendBeacon` mengirimnya sebagai `text/plain;charset=UTF-8` (bagian 2.4 dan 2.6; diterima pemilik repo, 21 November & 1 Desember 2026).
 - Nama field memakai `snake_case`. Nama field di Firestore memakai `camelCase`; pemetaannya dilakukan `kost-web`.
 - Waktu memakai ISO 8601 dalam UTC, misalnya `2026-11-15T03:00:00Z`.
 - Harga adalah bilangan bulat rupiah per bulan.
@@ -207,6 +207,7 @@ Request:
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
 | `room_code` | string | ya | Kode kamar publik. |
+| `source` | string | tidak | Sumber promosi dari daftar tertutup: `poster`, `label`, `bagikan`, atau `langsung` (spec `business-indicators`, 1 Desember 2026). Jika disertakan, ikut menambah counter `bySource.{source}` di dokumen `whatsappClickDays/{YYYY-MM-DD}` yang sama. Hitungan per kamar (`counts.{code}`) dan "Paling banyak ditanyakan" tidak berubah. |
 
 Body dan `Content-Type` (T46, diterima pemilik repo, 21 November 2026):
 
@@ -262,6 +263,40 @@ Error:
 
 Catatan: salinan foto yang sudah tersimpan di browser tetap bisa tampil setelah kamar ditarik dari katalog, sampai umur cache-nya habis.
 
+### 2.6 `POST /api/visits`
+
+Mencatat satu kunjungan halaman publik (`/` atau `/kamar/{code}`) beserta sumber promosi dan saringan aktif di katalog. Pemilik: `business-indicators` (disetujui pemilik repo, 1 Desember 2026).
+
+Request:
+
+| Field | Tipe | Wajib | Aturan |
+| --- | --- | --- | --- |
+| `page` | string | ya | `katalog` atau `kamar`. |
+| `room_code` | string | wajib jika `page = kamar`; dilarang jika `page = katalog` | Kode kamar publik. |
+| `source` | string | ya | Daftar tertutup: `poster`, `label`, `bagikan`, atau `langsung`. |
+| `filters` | objek | opsional jika `page = katalog`; dilarang jika `page = kamar` | Flag boolean ketat: `ac`, `kmd`, `rumah`, `tersedia`. |
+
+Body dan perlindungan (mengikuti bagian 2.4 / T46):
+
+- Body dibaca sebagai JSON apa pun `Content-Type`-nya (mendukung `navigator.sendBeacon` dengan `text/plain;charset=UTF-8` dan `application/json`).
+- Body paling besar 1 KiB. Field tidak dikenal ditolak oleh skema ketat.
+- Header `Origin` boleh tidak ada; bila ada, wajib cocok dengan host (`"null"` dan host asing ditolak).
+
+Response: selalu `204` tanpa body dengan `Cache-Control: no-store`. Response tidak menunjukkan apakah kunjungan dihitung.
+
+Kunjungan tidak dihitung bila:
+
+- body tidak sah, nilai di luar daftar tertutup, atau `room_code` (pada `page = kamar`) bukan kamar publik;
+- request membawa cookie sesi pengelola yang sah atau sesi tidak bisa diperiksa (cookie tidak pernah dihapus);
+- header `Origin` ada dan tidak cocok dengan host;
+- Firestore tidak terjangkau.
+
+Catatan:
+
+- Counter harian WIB (`UTC+7`) di-increment atomik pada dokumen `visitDays/{YYYY-MM-DD}` (`sources`, `pages`, `rooms`, `filters`, `updatedAt`).
+- Tidak menyimpan alamat IP, user agent, referrer, atau ID pengunjung, dan tidak mencetaknya ke log.
+- Browser tanpa JavaScript tidak mengirim permintaan ini (batas diterima). Kegagalan pencatatan tidak mengganggu tampilan halaman.
+
 ## 3. Route API pengelola (`kost-web`)
 
 ### 3.1 `POST /api/admin/rooms/{code}/photos`
@@ -307,6 +342,31 @@ Error:
 | 503 | `SERVICE_UNAVAILABLE` | Firestore tidak terjangkau, atau sesi tidak bisa diperiksa karena Firebase Authentication tidak terjangkau. Sebelum foto disimpan, tidak ada data yang berubah. Bila hasil penulisan entri foto tidak pasti (batas waktu, Firestore tidak terjangkau, atau transaksi ABORTED), foto mungkin sudah tersimpan: `message` meminta pengelola memuat ulang daftar foto sebelum mengunggah ulang (T53). |
 
 Catatan: setelah foto tersimpan, halaman terkait diperbarui dengan cara yang sama seperti setelah Server Action.
+
+### 3.2 `GET /pengelola/indikator/unduh`
+
+Mengunduh data usaha dalam format CSV UTF-8 untuk analisis (termasuk bahan data primer spec 7). Pemilik: `business-indicators` (disetujui pemilik repo, 1 Desember 2026).
+
+Query parameter:
+
+| Parameter | Wajib | Nilai |
+| --- | --- | --- |
+| `jenis` | ya | `status` (riwayat perubahan status kamar) atau `harian` (rekap kunjungan, klik WhatsApp per sumber, dan saringan harian WIB). |
+
+Pemeriksaan akses (`requireAdminRequest` dengan izin GET same-origin, **[turunan BI6]**):
+
+- Tanpa cookie `__session`, `proxy.ts` mengalihkan `GET` dengan `307` ke `/pengelola/masuk`.
+- Di route handler: `Origin` (bila ada) wajib cocok dengan host, `Sec-Fetch-Site` (bila ada) tidak boleh `cross-site` (ditolak `403 FORBIDDEN`), lalu cookie sesi dan claim admin diperiksa (`401 UNAUTHENTICATED` atau `503 SERVICE_UNAVAILABLE` bila Firebase Authentication tidak terjangkau, cookie tetap dibiarkan pada `503`).
+
+Response `200`:
+
+- `Content-Type: text/csv; charset=utf-8`
+- `Content-Disposition: attachment; filename="kost-umik-susi-riwayat-status-YYYY-MM-DD.csv"` atau `rekap-harian-YYYY-MM-DD.csv`
+- `Cache-Control: no-store`
+- `X-Content-Type-Options: nosniff`
+- Tanpa UID, email, nomor HP, atau data pribadi penghuni. Rincian kolom dan batas ada di `data/data-dictionary.md`.
+
+Error (JSON bentuk 1.3, `Cache-Control: no-store`): `401 UNAUTHENTICATED`, `403 FORBIDDEN`, `422 VALIDATION_ERROR` (bila `jenis` kosong atau bukan `status`/`harian`), `503 SERVICE_UNAVAILABLE` (Auth atau Firestore tidak terjangkau).
 
 ## 4. Kontrak `kost-web` ke `kost-ml`
 
@@ -430,8 +490,8 @@ Dihapus dari v0.2 karena digantikan halaman yang dirender di server dan Server A
 Tetap tidak ada:
 
 - Endpoint prediksi harga. Spec tambahan `price-prediction` tidak dibuka di repo ini.
-- Endpoint filter katalog dan analitik kunjungan (spec tambahan).
-- Endpoint yang membaca hitungan klik WhatsApp. Hitungan dibaca halaman yang dirender di server.
+- Endpoint filter katalog (saringan katalog memakai form GET di halaman `/`, spec `room-filter`).
+- Endpoint yang membaca hitungan klik WhatsApp untuk publik. Hitungan dibaca halaman yang dirender di server.
 - Endpoint pendaftaran akun, booking, pembayaran, atau data penghuni.
 - Endpoint yang mengirim pesan WhatsApp. Tautan WhatsApp dibuat di `web`.
 - Endpoint QR Code. QR Code dibuat di `web`.
@@ -449,3 +509,4 @@ Tetap tidak ada:
 | 0.5, catatan | 21 November 2026 | Task 44: `POST /api/chat` menghitung karakter dalam code point Unicode dan membatasi body 64 KiB dengan 413 `PAYLOAD_TOO_LARGE`, kode yang sudah ada di 1.3 (2.2). Baris 422 di 2.2 diperjelas sesuai requirement 13.3. Keduanya rincian T48, diterima pemilik repo, 22 November 2026. Tidak ada endpoint atau field yang berubah. |
 | 0.5, catatan | 22 November 2026 | T53 (pemilik repo): baris 503 di 3.1 diperjelas. 503 setelah foto disimpan, saat hasil penulisan entri tidak pasti, berarti foto mungkin sudah tersimpan, dan `message` meminta pengelola memuat ulang daftar foto sebelum mengunggah ulang. Kode error tetap `SERVICE_UNAVAILABLE`; tidak ada endpoint, field, atau kode yang berubah. Diterima pemilik repo, 22 November 2026. |
 | 0.5, catatan | 25 November 2026 | Spec `chatbot-question-dataset` task 1 (Jawaban 1 dan 6 pemilik repo): daftar tujuh kategori intent (`price`, `facilities`, `availability`, `location_and_contact`, `ambiguous_or_general`, `house_rules`, `out_of_scope`) dan catatan bahwa `unknown` hanya keluaran runtime ditambahkan di bagian 4.3 sebelum kode yang memakainya ditulis. Tidak ada endpoint, field, atau kode error yang berubah. |
+| 0.6 | 1 Desember 2026 | Spec `business-indicators` (keputusan pemilik repo, 1 Desember 2026): menambah field opsional `source` pada `POST /api/whatsapp-clicks` (2.4), menambah route publik `POST /api/visits` (2.6), dan menambah route pengelola `GET /pengelola/indikator/unduh?jenis=status\|harian` (3.2). |

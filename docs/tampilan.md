@@ -230,14 +230,14 @@ Rincian di design `room-dashboard` **[turunan D3, D4]**, diterima pemilik repo, 
 - Tiga kotak jumlah dan baris draf yang sama persis dengan `/pengelola/kamar` (komponen yang sama, K16), sehingga angkanya sama dengan daftar kamar dan katalog.
 - Baris "{n} kamar tidak aktif, tidak dihitung." dan "Termasuk {n} kamar simulasi.", masing-masing hanya bila nilainya lebih dari 0.
 - Dua waktu WIB: "Status terakhir diperbarui" dan "Angka dihitung".
-- Empat tautan bergaris `control-line` setinggi minimal 44 px: "Kelola kamar", "Bagikan kamar kosong" (`/pengelola/bagikan`), "Poster & label cetak" (`/pengelola/poster`), dan "Lihat katalog" (`room-promotion` **[turunan PR1]**).
+- Empat tautan bergaris `control-line` setinggi minimal 44 px: "Kelola kamar", "Indikator usaha" (`/pengelola/indikator`), "Bagikan kamar kosong" (`/pengelola/bagikan`), "Poster & label cetak" (`/pengelola/poster`), dan "Lihat katalog" (`room-promotion` **[turunan PR1]**; `business-indicators` **[turunan BI8]**).
 - Tanpa kamar aktif: angka 0 tetap tampil, dengan "Belum ada kamar aktif." dan tombol utama "Tambah kamar".
 
 ### Bagikan kamar kosong `/pengelola/bagikan` (`room-promotion`)
 
 Rincian di design `room-promotion` **[turunan PR1–PR3, PR7, PR8]**, diterima pemilik repo, 1 Desember 2026. Tanpa token dan tanpa pasangan warna baru.
 
-- Kepala gelap panel yang sama (tersembunyi saat dicetak, `print:hidden`), dengan tautan navigasi "Kamar", "Bagikan", dan "Poster".
+- Kepala gelap panel yang sama (tersembunyi saat dicetak, `print:hidden`), dengan tautan navigasi "Kamar", "Indikator", "Bagikan", dan "Poster".
 - Judul "Bagikan kamar kosong" dan ringkasan jumlah kamar tersedia yang dimasukkan ke teks.
 - Pemberitahuan berlatar `simulated-bg` / `simulated-ink` bila ada kamar simulasi yang ikut tercantum.
 - Kartu putih (`surface` bergaris `card-line`) berisi bidang teks baca-saja (`control-line`), tombol utama "Salin teks" (`accent` / `surface`, tinggi `>= 48 px`), tombol sekunder "Bagikan" (`control-line` / `surface`, hanya muncul bila Web Share API tersedia), status salin (`role="status"`), dan catatan bahwa pesan tidak dikirim otomatis.
@@ -245,12 +245,24 @@ Rincian di design `room-promotion` **[turunan PR1–PR3, PR7, PR8]**, diterima p
 
 ### Poster `/pengelola/poster` dan Label `/pengelola/poster/label` (`room-promotion`)
 
-Rincian di design `room-promotion` **[turunan PR3–PR6, PR8]**, diterima pemilik repo, 1 Desember 2026. Tanpa token dan tanpa pasangan warna baru.
+Rincian di design `room-promotion` **[turunan PR3–PR6, PR8]**, diterima pemilik repo, 1 Desember 2026; penanda sumber `?dari=poster` dan `?dari=label` ditambahkan oleh `business-indicators` (1 Desember 2026). Tanpa token dan tanpa pasangan warna baru.
 
 - Di layar 360 px: bilah aksi atas (`print:hidden`) berisi judul halaman, tombol utama "Cetak / simpan PDF" (`window.print()`, tinggi `>= 48 px`), dan tautan berpindah antara poster A4 dan label QR per kamar.
-- Lembar poster `/pengelola/poster`: bingkai hitam kontras tinggi (`border-2`), nama kost, "Cek kamar kosong dan harga terbaru", keunggulan faktual dari kamar asli terverifikasi (tanpa jumlah kamar dan tanpa harga), QR Code besar (`224 px` di layar 360 px; `9 cm × 9 cm` saat cetak A4) ke `<PUBLIC_BASE_URL>/?tersedia=1` dengan URL tertulis di bawahnya, serta alamat kost.
-- Lembar label `/pengelola/poster/label`: panel pemilih kamar (`print:hidden`) berisi tombol "Pilih semua", "Kosongkan pilihan", dan kotak centang per kamar terverifikasi (tinggi `>= 44 px`); di bawahnya kisi label 1 kolom di layar dan 2 kolom di cetak A4 (`break-inside-avoid`, garis potong `border-dashed`), tiap label memuat nama kost, kode kamar, tipe, penanda "Simulasi" bila relevan, QR Code ke `<PUBLIC_BASE_URL>/kamar/<kode>`, dan URL tertulis.
+- Lembar poster `/pengelola/poster`: bingkai hitam kontras tinggi (`border-2`), nama kost, "Cek kamar kosong dan harga terbaru", keunggulan faktual dari kamar asli terverifikasi (tanpa jumlah kamar dan tanpa harga), QR Code besar (`224 px` di layar 360 px; `9 cm × 9 cm` saat cetak A4) ke `<PUBLIC_BASE_URL>/?tersedia=1&dari=poster` dengan URL tertulis di bawahnya, serta alamat kost.
+- Lembar label `/pengelola/poster/label`: panel pemilih kamar (`print:hidden`) berisi tombol "Pilih semua", "Kosongkan pilihan", dan kotak centang per kamar terverifikasi (tinggi `>= 44 px`); di bawahnya kisi label 1 kolom di layar dan 2 kolom di cetak A4 (`break-inside-avoid`, garis potong `border-dashed`), tiap label memuat nama kost, kode kamar, tipe, penanda "Simulasi" bila relevan, QR Code ke `<PUBLIC_BASE_URL>/kamar/<kode>?dari=label`, dan URL tertulis.
 - Saat dicetak (`@media print`): `@page { size: A4 portrait; margin: 12mm; }`, navigasi panel dan tombol layar disembunyikan, kolom isi melebar penuh A4, warna hitam murni `#000000` di atas putih `#FFFFFF` agar tajam saat difotokopi.
+
+### Indikator usaha `/pengelola/indikator` (`business-indicators`)
+
+Rincian di design `business-indicators` **[turunan BI2, BI3, BI7, BI8]**, diterima pemilik repo, 1 Desember 2026. Tanpa token warna dan tanpa pasangan warna baru.
+
+- Kepala gelap panel yang sama (`Kamar`, `Indikator`, `Bagikan`, `Poster`, `Keluar`).
+- Judul "Indikator usaha" dengan form saringan GET (`rumah`, `ac`, `periode`: Bulan ini / 3 bulan terakhir / 6 bulan terakhir), tombol utama "Terapkan" (`accent` / `surface`, tinggi `>= 44 px`), dan tautan "Reset filter" bila saringan aktif.
+- Bagian **Keterisian & kamar kosong**:
+  - Bila belum ada kamar asli terverifikasi: kartu putih berisi pesan jelas (tanpa angka `0%`) dan tautan "Kelola kamar".
+  - Bila ada: keterangan "Data tercatat sejak `<tanggal>`" beserta catatan bahwa angka tidak mencerminkan masa sebelum pencatatan; kartu ringkasan kamar kosong terlama (bila ada kamar tersedia); tabel keterisian bulanan WIB (`Bulan`, `Terisi`, `Tersedia`, `Keterisian`, dan `Belum terkonfirmasi` terpisah; `overflow-x-auto` agar halaman tidak menggulir mendatar di 360 px); daftar tiap kamar tersedia dengan lama "Kosong sejak N hari".
+- Bagian **Sumber promosi & minat saringan (30 hari terakhir)**: periode WIB, tabel 4 sumber (`Poster QR`, `Label QR kamar`, `Teks bagikan`, `Langsung`: kunjungan, klik WhatsApp, klik per kunjungan), daftar pemakaian 4 saringan (`AC / Non-AC`, `Kamar mandi dalam`, `Rumah depan / belakang`, `Hanya tersedia`), dan keterangan di layar bahwa angka bukan jumlah penyewa serta pencatatan hanya berjalan saat JavaScript aktif.
+- Bagian **Unduh data (CSV)**: dua tautan bergaris `control-line` setinggi minimal 44 px untuk mengunduh riwayat status (`?jenis=status`) dan rekap harian (`?jenis=harian`), dengan catatan bahwa berkas tidak memuat data pribadi.
 
 ## Keputusan pemilik repo (23 November 2026)
 
