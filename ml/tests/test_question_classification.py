@@ -340,3 +340,36 @@ def test_cli_runs_offline_in_temp_dir_without_google_credentials(tmp_path: Path)
     assert (artifacts_dir / MODEL_FILENAME).is_file()
     assert (artifacts_dir / META_FILENAME).is_file()
     assert (artifacts_dir / EVAL_FILENAME).is_file()
+
+
+def test_training_and_inference_share_identical_text_normalization_function() -> None:
+    """Guarantee training and runtime inference call the exact same stateless normalizer (R2.3 deviation)."""
+    from app.services import classifier as classifier_module
+    from pipelines.question_classification import training as training_module
+
+    assert training_module.normalize_question_text is normalize_question_text
+    assert classifier_module.normalize_question_text is normalize_question_text
+
+    official_dir = ML_ROOT / "artifacts"
+    pipeline = joblib.load(official_dir / MODEL_FILENAME)
+    assert pipeline.named_steps["tfidf"].lowercase is False
+
+    runtime_clf = classifier_module.ArtifactQuestionClassifier.from_dir(official_dir)
+    assert isinstance(runtime_clf, classifier_module.ArtifactQuestionClassifier)
+
+    samples = [
+        "  BERAPA Harga Kamar Non-AC?!  ",
+        "Fasilitas kasur + lemari di kamar ada nggak???",
+        "kafe\u0301 dekat lokasi kost alamatnya dimana",
+    ]
+    normalized_samples = [normalize_question_text(text) for text in samples]
+    train_labels, train_scores, _ = training_module._predict_with_nnz(pipeline, normalized_samples)
+
+    for raw_text, expected_label, expected_score in zip(samples, train_labels, train_scores, strict=True):
+        result = runtime_clf.classify(raw_text)
+        assert result.confidence == round(expected_score, 6)
+        if result.is_confident:
+            assert result.intent == expected_label
+        else:
+            assert result.alternatives[0][0] == expected_label
+

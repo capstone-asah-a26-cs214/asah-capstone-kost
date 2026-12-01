@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.metadata
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +17,17 @@ DEFAULT_ARTIFACTS_DIR = ML_ROOT / "artifacts"
 MODEL_FILENAME = "question-classifier.joblib"
 META_FILENAME = "question-classifier-meta.json"
 DEFAULT_CLASSIFY_TIMEOUT_SECONDS = 5.0
+CHECKED_RUNTIME_PACKAGES: tuple[str, ...] = ("scikit-learn", "numpy", "scipy", "joblib")
+
+
+def _installed_package_versions() -> dict[str, str]:
+    installed: dict[str, str] = {}
+    for name in CHECKED_RUNTIME_PACKAGES:
+        try:
+            installed[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            installed[name] = ""
+    return installed
 
 
 class ClassifierUnavailableError(Exception):
@@ -103,6 +115,16 @@ class ArtifactQuestionClassifier:
             return UnavailableQuestionClassifier("invalid_metadata")
         if kind not in {"trained", "generative"}:
             return UnavailableQuestionClassifier("invalid_metadata")
+
+        # Verify runtime ML package versions before unpickling joblib artifact.
+        recorded_versions = meta.get("package_versions")
+        if not isinstance(recorded_versions, dict):
+            return UnavailableQuestionClassifier("version_mismatch")
+        installed_versions = _installed_package_versions()
+        for package_name in CHECKED_RUNTIME_PACKAGES:
+            recorded = recorded_versions.get(package_name)
+            if not isinstance(recorded, str) or recorded != installed_versions[package_name]:
+                return UnavailableQuestionClassifier("version_mismatch")
 
         try:
             pipeline = joblib.load(model_path)

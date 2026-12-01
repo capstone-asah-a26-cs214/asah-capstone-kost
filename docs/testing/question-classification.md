@@ -33,6 +33,30 @@ dari eksekusi nyata pipeline `python -m pipelines.question_classification`
   non-alfanumerik menjadi spasi -> peruntuhan spasi beruntun menjadi satu spasi
   dan pembuangan spasi tepi. Fungsi ini *stateless* dan dipakai identik pada
   pelatihan, validasi silang, evaluasi `test.csv`, dan inferensi `POST /classify`.
+- **Penyimpangan terkelola dari R2.3:** secara literal R2.3 menyebut fungsi
+  preprocessing dibungkus di dalam berkas artefak tersimpan, sedangkan di repo
+  ini `normalize_question_text` dijalankan sebagai fungsi bersama *stateless*
+  di `ml/app/services/text_normalization.py` **di luar** `Pipeline` `joblib`
+  (`question-classifier.joblib` hanya berisi `TfidfVectorizer(lowercase=False)`
+  dan `LogisticRegression` standar `scikit-learn`). Alasannya: menjaga berkas
+  `joblib` bebas dari *unpickle* fungsi kustom lintas lingkungan (serta
+  kompatibel dengan `ml/Dockerfile` yang menyalin `app/` dan `artifacts/` tanpa
+  `pipelines/`), sekaligus memungkinkan pemeriksaan teks kosong / 0 fitur
+  dikenal (`nnz == 0`) secara eksplisit sebelum `predict_proba` (R4.3, `QC2`).
+  Kesamaan antara pelatihan dan inferensi dijamin otomatis oleh test
+  `ml/tests/test_question_classification.py` ›
+  `test_training_and_inference_share_identical_text_normalization_function`
+  (memeriksa identitas objek fungsi pada modul latih dan inferensi,
+  `TfidfVectorizer.lowercase is False`, serta kesamaan label teratas dan
+  probabilitas antara jalur latih dan `ArtifactQuestionClassifier.classify`).
+- **Validasi versi paket saat memuat artefak:** sebelum memanggil `joblib.load`,
+  `ArtifactQuestionClassifier.from_dir` membandingkan `package_versions` di
+  `question-classifier-meta.json` dengan versi `scikit-learn`, `numpy`,
+  `scipy`, dan `joblib` yang terpasang. Bila berbeda, model tidak dimuat
+  (alasan internal `"version_mismatch"`), `GET /health` tetap `200`, dan
+  `POST /classify` menjawab `503 SERVICE_UNAVAILABLE` dengan pesan umum bahasa
+  Indonesia (diverifikasi oleh `test_classify_loads_when_metadata_package_versions_match`
+  dan `test_classify_returns_503_on_package_version_mismatch_without_loading_joblib`).
 - **Anti-kebocoran:** `TfidfVectorizer` (kosakata & bobot IDF), pemilihan
   konfigurasi, penyetelan hyperparameter (`C`, `class_weight`), verifikasi
   ambang keyakinan, dan *learning curve* seluruhnya dihitung **hanya dari
@@ -179,6 +203,10 @@ Baris = label asli, kolom = label prediksi:
 - Keyakinan rendah (`is_confident = false`, dikembalikan `unknown`): **14 dari 48** contoh uji (`29,17%`); 0 contoh uji dengan fitur kosong (`zero_feature_count = 0`).
 - Akurasi pada subset yakin: **`85,29%`** (`29/34`, meningkat dibanding akurasi mentah `81,25%`); akurasi efektif dengan ambang: `60,42%` (`29/48`).
 
+### Membaca hasil
+
+Skor model terpilih pada `test.csv` (`macro-F1 = 0.8139`, `accuracy = 0.8125`) lebih tinggi daripada skor validasi silang 5-fold di `train.csv` (`0.6557 ± 0.0862`) karena ukuran data uji sangat kecil (hanya `48` baris / `15` grup parafrasa sehingga varians antar-pembagian tinggi, sementara model final dilatih memakai seluruh `61` grup `train.csv` dibanding rata-rata `48,8` grup per fold CV); karena itu, **skor CV (`0.6557 ± 0.0862`) dipakai sebagai perkiraan kinerja utama**, bukan skor `test.csv`. Kesalahan terbesar pada `test.csv` terjadi pada kategori `facilities` (`recall = 0.5000`, `F1 = 0.6154`), di mana `3` dari `8` contoh uji (seluruhnya pada grup parafrasa `PG_FACILITIES_04`, pertanyaan apakah kasur/tempat tidur dan lemari sudah termasuk di dalam kamar) tertebak `house_rules` (dan `1` contoh tertebak `ambiguous_or_general`) karena frasa seperti *"sudah termasuk"* dan penyebutan *"kasur/tempat tidur"* pada data latih bertumpang tindih dengan pola kategori `house_rules`. Karena *learning curve* di `train.csv` masih naik tajam dari `25%` ke `100%` grup latih (`0.4824 -> 0.5718 -> 0.5879 -> 0.6557`, naik `+0.0677` pada langkah terakhir `75% -> 100%`) dan seluruh dataset masih berstatus `simulated_only`, langkah perbaikan yang paling berdampak sebelum menaikkan kompleksitas model adalah **meminta contoh pertanyaan asli calon penghuni** dari pengelola (teranonimkan di `data/clean/chatbot-questions/` bila kelak diizinkan UMKM), khususnya variasi pertanyaan perabot/fasilitas kamar dibanding aturan kost.
+
 ### Keterbatasan
 
 1. **Ukuran data uji kecil:** hanya `48` baris / `15` grup parafrasa (6–8 contoh dan 2–3 grup per kategori); satu grup uji yang salah klasifikasi (seperti 3 baris `facilities` yang masuk `house_rules`) langsung menggeser `macro-F1` beberapa poin persentase.
@@ -202,3 +230,5 @@ Baris = label asli, kolom = label prediksi:
 | 8 | Task 6 | `python -m pipelines.question_classification` di `ml/` (eksekusi resmi sekali) | `log-605-qc-official-run.txt` | Keluar `0`; terpilih `char_wb_tfidf_logreg` (CV `0.6557 ± 0.0862`, ambang `0.30`, test acc `0.8125`, test macro-F1 `0.8139`); 1 berkas `.joblib` tersimpan di `ml/artifacts/`. | Lulus |
 | 9 | Task 6 | `pytest -v` penuh di `ml/` (dengan artefak resmi) | `log-606-qc-t6-pytest.txt` | **`182 passed`** (termasuk verifikasi `POST /classify` memuat artefak resmi, `test_openapi.py`, `test_boundaries.py`, `test_image_secrets.py`). | Lulus |
 | 10 | Task 6 | `npm test` di `web/` (dengan artefak resmi) | `log-607-qc-t6-web-unit.txt` | **`72 passed` (`1223 tests`)**, 0 temuan rahasia di seluruh repo termasuk `ml/artifacts/`. | Lulus |
+| 11 | Perbaikan pasca-tinjauan | `pytest -v` penuh di `ml/` (validasi `package_versions`, penyimpangan R2.3 & jaminan fungsi normalisasi bersama; tanpa mengubah `ml/artifacts/`) | `log-610-qc-fix-pytest.txt` | **`189 passed`** (+7 test baru: 1 versi cocok `200`, 5 versi tidak cocok/hilang `503` tanpa memanggil `joblib.load`, 1 kesamaan fungsi normalisasi latih/inferensi). | Lulus |
+| 12 | Perbaikan pasca-tinjauan | `npm test` di `web/` | `log-611-qc-fix-web-unit.txt` | **`72 passed` (`1223 tests`)**, termasuk `repo-secrets.test.ts` dan `evidence-map.test.ts`. | Lulus |

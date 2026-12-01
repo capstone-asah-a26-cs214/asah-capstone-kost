@@ -327,6 +327,22 @@ Test tidak butuh kredensial Google dan tidak memanggil Gemini.
   **`0.5879 ± 0.0836`**, dan **`0.6557 ± 0.0862`**. Kurva **masih naik**
   (`+0.1733` dari 25% ke 100%, dan masih naik `+0.0677` dari 75% ke 100%),
   sehingga penambahan data latih beragam berpotensi masih membantu.
+- **Membaca hasil:** skor model terpilih pada `test.csv` (`macro-F1 = 0.8139`,
+  `accuracy = 0.8125`) lebih tinggi daripada skor CV di `train.csv`
+  (`0.6557 ± 0.0862`) karena data uji sangat kecil (hanya `48` baris / `15` grup
+  parafrasa sehingga varians antar-pembagian tinggi, sementara model final
+  dilatih dengan seluruh `61` grup `train.csv` dibanding rata-rata `48,8` grup
+  per fold CV), sehingga **skor CV dipakai sebagai perkiraan kinerja utama**,
+  bukan skor `test.csv`. Kesalahan terbesar pada `test.csv` terjadi pada
+  kategori `facilities` (`recall = 0.5000`, `F1 = 0.6154`): `3` dari `8` baris
+  uji (pada grup `PG_FACILITIES_04`, pertanyaan apakah kasur/tempat tidur dan
+  lemari sudah termasuk) tertebak `house_rules` (dan `1` baris tertebak
+  `ambiguous_or_general`) karena frasa seperti *"sudah termasuk"* dan
+  *"kasur/tempat tidur"* di data latih bertumpang tindih dengan pola
+  `house_rules`. Mengingat *learning curve* masih naik (`+0.0677` dari `75%` ke
+  `100%`) dan data masih seluruhnya `simulated_only`, rekomendasi utama adalah
+  meminta contoh pertanyaan asli calon penghuni dari pengelola (teranonimkan
+  bila kelak diizinkan UMKM) sebelum mengubah arsitektur model.
 - **Keterbatasan:** data uji hanya **48 baris / 15 grup** (6–8 contoh dan 2–3
   grup per kategori), seluruh data berstatus **`simulated_only`** buatan tim
   (bukan rekaman chat calon penghuni asli), dan kelemahan utama pada `test.csv`

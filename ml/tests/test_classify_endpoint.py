@@ -15,10 +15,12 @@ from app.application import create_app
 from app.schemas.classify import ClassifyResponse
 from app.services.classifier import (
     ArtifactQuestionClassifier,
+    CHECKED_RUNTIME_PACKAGES,
     ClassificationResult,
     ClassifierTimeoutError,
     META_FILENAME,
     MODEL_FILENAME,
+    UnavailableQuestionClassifier,
 )
 from app.services.text_normalization import INTENTS, UNKNOWN_INTENT
 from pipelines.question_classification.training import run_pipeline
@@ -270,4 +272,58 @@ def test_default_app_loads_official_trained_artifact_and_classifies() -> None:
     assert parsed.classifier.version == "qc-v1-char_wb_tfidf_logreg-seed42"
     assert parsed.intent == "price"
     assert parsed.is_confident is True
+
+
+def test_classify_loads_when_metadata_package_versions_match(trained_artifacts_dir: Path) -> None:
+    app = create_app(TEST_SETTINGS, FakeGemini(), artifacts_dir=trained_artifacts_dir)
+    client = TestClient(app)
+
+    assert isinstance(app.state.classifier, ArtifactQuestionClassifier)
+    assert client.get("/health").status_code == 200
+    response = client.post("/classify", json={"text": "Kak harga tarif sewa bulanan berapa?"})
+    assert response.status_code == 200
+    ClassifyResponse.model_validate(response.json())
+
+
+@pytest.mark.parametrize(
+    "tampered_package",
+    [*CHECKED_RUNTIME_PACKAGES, "__missing__"],
+    ids=[*CHECKED_RUNTIME_PACKAGES, "missing_package_versions"],
+)
+def test_classify_returns_503_on_package_version_mismatch_without_loading_joblib(
+    trained_artifacts_dir: Path,
+    tampered_package: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    meta_path = trained_artifacts_dir / META_FILENAME
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    if tampered_package == "__missing__":
+        meta.pop("package_versions", None)
+    else:
+        meta["package_versions"][tampered_package] = "0.0.0"
+    meta_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+    def fail_if_joblib_called(_path: Path) -> object:
+        raise AssertionError("joblib.load must not be called when package_versions mismatches")
+
+    monkeypatch.setattr("app.services.classifier.joblib.load", fail_if_joblib_called)
+
+    app = create_app(TEST_SETTINGS, FakeGemini(), artifacts_dir=trained_artifacts_dir)
+    assert isinstance(app.state.classifier, UnavailableQuestionClassifier)
+    assert app.state.classifier.reason == "version_mismatch"
+
+    client = TestClient(app)
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+
+    response = client.post("/classify", json={"text": "Berapa harga sewa kamar per bulan?"})
+    assert response.status_code == 503
+    assert response.headers["cache-control"] == "no-store"
+    error = response.json()["error"]
+    assert error["code"] == "SERVICE_UNAVAILABLE"
+    assert "version_mismatch" not in response.text
+    assert "0.0.0" not in response.text
+    assert tampered_package not in response.text
+
 
