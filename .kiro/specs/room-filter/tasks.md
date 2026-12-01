@@ -10,7 +10,7 @@
   - Buat `web/tests/room-filter.test.ts` mencakup semua saringan tunggal, kombinasi, `unconfirmed`/status asing pada `tersedia=1`, `private_bathroom`, nilai salah/kosong/array/parameter asing/teks mirip skrip, dan immutability.
   - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit tersendiri.
 
-- [ ] **Task 2 — Komponen form GET saringan dan integrasi di katalog `/` + uji statis**
+- [x] **Task 2 — Komponen form GET saringan dan integrasi di katalog `/` + uji statis**
   - Requirement: R1.1–R1.7, R2.1–R2.5, R3.1–R3.7, R4.1–R4.6, R5.1–R5.4.
   - Buat `web/components/catalog/room-filter-form.tsx` (Server Component murni, `<form method="get" action="/">`, kontrol minimal 44 px, token warna `docs/tampilan.md`, tanpa `"use client"`, tanpa emoji).
   - Perbarui `web/components/catalog/catalog-rooms.tsx` dan `web/app/(public)/page.tsx` agar meneruskan `searchParams` hanya ke `CatalogRooms`, menyaring hasil `listPublicRooms()` di server, menampilkan jumlah hasil, kotak kosong `"Tidak ada kamar yang cocok"` + tautan `"Hapus saringan"`, menjaga `catalog-empty` saat 0 kamar publik, dan mempertahankan `MostAskedRooms`, `CatalogContact`, serta metadata pratinjau.

@@ -3,12 +3,14 @@ import { CatalogContact } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms";
 import { MostAskedLoading, MostAskedRooms } from "@/components/catalog/most-asked-rooms";
+import type { RawSearchParams } from "@/lib/room-filter";
 
-// The public catalogue / (public-catalog R1), after docs/tampilan.md: the
-// header (C14), the title and introduction (C13), then the rooms inside
-// Suspense with a loading view (R1.9). The room list is rendered on the
-// server, so its content is in the first HTML (R7.6). Nothing here calls
-// kost-ml (R7.5).
+// The public catalogue / (public-catalog R1; room-filter R1–R4), after
+// docs/tampilan.md: the header (C14), the title and introduction (C13), then
+// the rooms and filter form inside Suspense with a loading view (R1.9). Only
+// CatalogRooms receives searchParams, so MostAskedRooms and CatalogContact
+// (QR, share link, "Tanya pengelola", location) are never affected by filter
+// parameters (room-filter R4.1–R4.4). Nothing here calls kost-ml (R7.5).
 //
 // "Paling banyak ditanyakan" (spec popular-rooms) comes after the room list
 // and before "Tanya pengelola", in its own Suspense boundary, so it never
@@ -17,7 +19,11 @@ import { MostAskedLoading, MostAskedRooms } from "@/components/catalog/most-aske
 // at the end of the page, without content and without empty elements
 // (R1.10, C1).
 
-export default function CatalogPage() {
+export default function CatalogPage({
+  searchParams,
+}: {
+  searchParams?: Promise<RawSearchParams>;
+}) {
   return (
     <>
       <CatalogHeader />
@@ -29,7 +35,7 @@ export default function CatalogPage() {
           </p>
         </div>
         <Suspense fallback={<CatalogLoading />}>
-          <CatalogRooms />
+          <CatalogRooms searchParams={searchParams} />
         </Suspense>
         <Suspense fallback={<MostAskedLoading />}>
           <MostAskedRooms />

@@ -1,19 +1,30 @@
 import { connection } from "next/server";
 import { sortCatalogRooms } from "@/lib/catalog";
+import {
+  filterPublicRooms,
+  filterResultCountText,
+  hasActiveRoomFilter,
+  parseRoomFilter,
+  roomFilterQuery,
+  type RawSearchParams,
+} from "@/lib/room-filter";
 import { AppError } from "@/lib/server/errors";
 import { listPublicRooms, type PublicRoom } from "@/lib/server/rooms";
 import { EAGER_CARD_COUNT, RoomCard } from "./room-card";
+import { CLEAR_FILTER_LABEL, RoomFilterForm } from "./room-filter-form";
 
-// The rooms of the catalogue / (public-catalog R1.1 to R1.12). Read from
-// Firestore on every request inside the page's Suspense boundary, never from
-// a cache (project-foundation 17.4, 17.5). Only listPublicRooms is used, so a
-// draft or an inactive room never reaches the page (R1.1). Firestore out of
-// reach gives a failure message with a reload link, never the "no rooms" text
-// (R1.8).
+// The rooms of the catalogue / (public-catalog R1.1 to R1.12; room-filter
+// R1 to R3). Read from Firestore on every request inside the page's Suspense
+// boundary, never from a cache (project-foundation 17.4, 17.5). Only
+// listPublicRooms is used, so a draft or an inactive room never reaches the
+// page (R1.1). Filtering runs on the server from URL searchParams against
+// that same room list. Firestore out of reach gives a failure message with a
+// reload link, never the "no rooms" text (R1.8).
 
 // [turunan C18] Loading view of the room list.
 export const CATALOG_LOADING_TEXT = "Memuat daftar kamar…";
 export const CATALOG_EMPTY_TEXT = "Belum ada kamar yang bisa ditampilkan.";
+export const FILTER_EMPTY_TEXT = "Tidak ada kamar yang cocok";
 export const CATALOG_FAILED_TEXT = "Data kamar belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
 // [turunan C13]
 export const SIMULATED_NOTICE_TEXT =
@@ -28,25 +39,48 @@ export function CatalogLoading() {
   );
 }
 
-export async function CatalogRooms() {
+export async function CatalogRooms({
+  searchParams,
+}: {
+  searchParams?: Promise<RawSearchParams>;
+} = {}) {
   await connection();
+  const filter = parseRoomFilter(searchParams ? await searchParams : undefined);
+  const active = hasActiveRoomFilter(filter);
+  const query = roomFilterQuery(filter);
+  const retryHref = query ? `/${query}` : "/";
+
   let rooms: PublicRoom[];
   try {
     rooms = await listPublicRooms();
   } catch (error) {
-    if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") return <CatalogFailed />;
+    if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") {
+      return <CatalogFailed retryHref={retryHref} />;
+    }
     throw error;
   }
 
   if (rooms.length === 0) {
     return (
-      <p data-testid="catalog-empty" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
-        {CATALOG_EMPTY_TEXT}
-      </p>
+      <div className="space-y-3">
+        <p data-testid="catalog-empty" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
+          {CATALOG_EMPTY_TEXT}
+        </p>
+        {active && (
+          /* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */
+          <a
+            href="/"
+            className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink"
+          >
+            {CLEAR_FILTER_LABEL}
+          </a>
+        )}
+      </div>
     );
   }
 
-  const sorted = sortCatalogRooms(rooms);
+  const sorted = sortCatalogRooms(filterPublicRooms(rooms, filter));
+  // [turunan F4] Show simulation notice only when a visible room is simulated.
   const hasSimulated = sorted.some((room) => room.isDataSimulated || room.isStatusSimulated);
   return (
     <div className="space-y-5">
@@ -67,26 +101,46 @@ export async function CatalogRooms() {
           </h2>
           <p className="text-[13px] text-ink-3">{ROOM_ORDER_TEXT}</p>
         </div>
-        <ul aria-label="Daftar kamar" className="space-y-4">
-          {sorted.map((room, index) => (
-            <li key={room.code}>
-              <RoomCard room={room} eager={index < EAGER_CARD_COUNT} />
-            </li>
-          ))}
-        </ul>
+        <RoomFilterForm filter={filter} />
+        <p data-testid="filter-result-count" className="text-sm font-medium text-ink-2">
+          {filterResultCountText(sorted.length, rooms.length, active)}
+        </p>
+        {sorted.length === 0 ? (
+          <div
+            data-testid="filter-empty"
+            className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 text-ink"
+          >
+            <p className="text-sm font-semibold">{FILTER_EMPTY_TEXT}</p>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */}
+            <a
+              href="/"
+              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink"
+            >
+              {CLEAR_FILTER_LABEL}
+            </a>
+          </div>
+        ) : (
+          <ul aria-label="Daftar kamar" className="space-y-4">
+            {sorted.map((room, index) => (
+              <li key={room.code}>
+                <RoomCard room={room} eager={index < EAGER_CARD_COUNT} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );
 }
 
-function CatalogFailed() {
+function CatalogFailed({ retryHref }: { retryHref: string }) {
   return (
     <section role="alert" data-testid="catalog-failed" className="rounded-2xl bg-error-bg p-4 text-error-ink">
       <p className="text-sm font-semibold">{CATALOG_FAILED_TEXT}</p>
       {/* A plain link, so the retry is a full new request. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a reload, not client navigation */}
       <a
-        href="/"
+        href={retryHref}
         className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink"
       >
         Muat ulang
