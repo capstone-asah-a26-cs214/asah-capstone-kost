@@ -34,7 +34,7 @@
   - Jalankan `pytest` penuh (`ml`), serta `tsc`, `lint`, `npm run test:all`, dan `npm run test:e2e` (`web`), seluruh log tersimpan di `F:\kost-scratch\`.
   - Tulis laporan jujur di `docs/testing/model-service-chatbot.md`, perbarui `README.md`, `docs/testing/project-foundation-bukti.md`, dan `docs/panduan-pengelola.md` (+ `web/tests/manager-guide.test.ts`). Commit dan push ke `origin/main`.
 
-- [ ] **Task 7 — Deploy ulang `kost-web` prosedur Task A4 tanpa `ML_BASE_URL` dan pembaruan akhir** *(Deployment langkah 4–5)*
+- [x] **Task 7 — Deploy ulang `kost-web` prosedur Task A4 tanpa `ML_BASE_URL` dan pembaruan akhir** *(Deployment langkah 4–5)*
   - Validasi pra-deploy (env sama `web-env-stage-a.yaml` tanpa `ML_BASE_URL`, `gcloud meta list-files-for-upload .`, `web\.env.local` tidak ada, `GOOGLE_APPLICATION_CREDENTIALS` kosong).
   - Deploy `kost-web` ke Cloud Run (`1Gi`, `--max-instances 2`, SA `kost-web`); rollback ke `kost-web-00009-tfk` bila pemeriksaan gagal.
   - Verifikasi baca-saja pasca-deploy (**0 `POST` ke situs live**): `/health`, `/` dan `/kamar/CONTOH-01` `200` **tanpa widget chat**, `/pengelola` & `/pengelola/indikator` `307`, dan log Cloud Run bersih.

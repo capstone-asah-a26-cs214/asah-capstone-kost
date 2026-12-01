@@ -12,10 +12,9 @@ Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 
 Selesai: spec 1 sampai 6 (`project-foundation` sampai `popular-rooms`), spec 8
 (`chatbot-question-dataset`), spec 10 (`question-classification`, 1 Des 2026),
-spec `room-filter` (saringan katalog `/`, 1 Des 2026), spec `room-promotion`
-(bagikan kamar kosong, poster A4, dan label QR cetak, 1 Des 2026), spec
-`business-indicators` (`roomStatusEvents`, `/pengelola/indikator`, atribusi
-`?dari=` & `POST /api/visits`, ekspor CSV, 1 Des 2026), dan
+spec 11 (`model-service-chatbot`, luring + deploy ulang `kost-web` tanpa
+`ML_BASE_URL`, 1 Des 2026), spec `room-filter`, spec `room-promotion`, spec
+`business-indicators` (termasuk revisi `"tautan"`, 1 Des 2026), dan
 `docs/panduan-pengelola.md` (tangkapan layar 360 px di `docs/panduan/`,
 penjaga `web/tests/manager-guide.test.ts`). Arahan tampilan di
 `docs/tampilan.md`; cara menjalankan di `README.md`.
@@ -26,8 +25,8 @@ penjaga `web/tests/manager-guide.test.ts`). Arahan tampilan di
   Zod 4.6.7, `firebase-admin` 14.5.1, `firebase` 13.4.0 (hanya halaman masuk),
   `sharp` 0.35.5, `qrcode-generator` 2.0.4; huruf lewat `next/font`. Uji: Vitest (`npm run test:all`) dan Playwright (`npm run test:e2e`), keduanya wajib lulus sebelum centang untuk task `web`.
 - `ml`: Python 3.12.10 di venv `ml/.venv` (tidak dilacak); fastapi 0.165.0,
-  uvicorn 0.54.0, pydantic 2.14.4, scikit-learn 1.9.1 (numpy 2.5.5, scipy 1.18.1,
-  joblib 1.6.0, cloudpickle 3.1.3, narwhals 2.30.0, threadpoolctl 3.8.0; cek PyPI 1 Des 2026);
+  uvicorn 0.54.0, pydantic 2.14.4, scikit-learn 1.9.1 (+ transitif), `google-genai` 3.6.1
+  (mode Vertex AI ADC + 17 transitif; cek PyPI 1 Des 2026);
   pytest 9.2.0 dan httpx 0.28.1; semua dipin `==`. Image `python:3.12.16-slim-trixie`. Perintah di `README.md`.
 - Google Cloud: Firestore dan bucket foto privat di `asia-southeast2`; Cloud
   Run dan Cloud Build untuk deploy.
@@ -44,24 +43,24 @@ penjaga `web/tests/manager-guide.test.ts`). Arahan tampilan di
 | `popular-rooms` | 7 dari 7 task selesai (24–25 Nov 2026). Semua 32 kriteria lulus (data emulator saja, R3.3). Indikator "Kamar paling diminati" tidak diklaim. Bukti: `docs/testing/popular-rooms.md`. | Semua fase: ya, 24 Nov 2026; P1–P6 diterima |
 | `chatbot-question-dataset` | 9 dari 9 task selesai (29 Nov 2026). 248 baris / 76 grup (222 `team_authored` + 26 `interview_informed`; `real_anonymized = 0`; rasio `1,47:1`), 100% `reviewed` oleh `Abhista` (`final_reviewed`, `ready_for_spec_10: true`). `train` 200/61 grup, `test` 48/15 grup, 0 kebocoran (`seed = 42`). Bukti: `docs/testing/chatbot-question-dataset.md`. | Semua fase & revisi: ya, 25–29 Nov 2026 (Jawaban 1–6; Q1–Q12; sesi tinjauan) |
 | `question-classification` | 7 dari 7 task selesai + perbaikan pasca-tinjauan (1 Des 2026, luring, tanpa deploy `kost-ml`). `pipelines.question_classification` (`seed = 42`): terpilih `char_wb_tfidf_logreg` (`C=2.0`, `balanced`, CV `0,6557 ± 0,0862` vs A `0,5611`, baseline `0,0435`; ambang OOF `0,30`; *learning curve* masih naik `0,4824 -> 0,6557`); `test.csv` (48/15 grup, `simulated_only`): acc `0,8125`, macro-F1 `0,8139`. `POST /classify` (termasuk cek `package_versions` sebelum `joblib.load`) + `docs/openapi.json` + artefak tunggal di `ml/artifacts/`. Bukti: `docs/testing/question-classification.md`. | Semua fase, Jawaban 1–6, R7, `QC1`–`QC5`, & perbaikan pasca-tinjauan: ya, 1 Des 2026 (penahanan menunggu Andi dicabut) |
-| `model-service-chatbot` | Draf requirements selesai (25 Nov 2026; diperbarui 27 Nov 2026 dengan kandidat fakta `house_rules` `[perlu konfirmasi UMKM]` yang dilarang dipakai sebelum dikonfirmasi); **belum disetujui / ditahan** (klien Gemini, paket `google-genai`). | Belum |
+| `model-service-chatbot` | 7 dari 7 task selesai (1 Des 2026, luring dengan Gemini tiruan + deploy ulang `kost-web-00010-x9r` tanpa `ML_BASE_URL`; uji Gemini nyata `[nyata]` ditunda ke Tahap B). `POST /chat` + `google-genai==3.6.1` Vertex AI ADC + prompt sistem & 4 *few-shot*; `pipelines.chatbot_guardrails` 13/14 (`92,86%`) diblokir tanpa Gemini (`2/2` *prompt injection*, `1/14` `G08` lolos ke Gemini tiruan); koleksi metadata `chatEvents` + tabel 30 hari di `/pengelola/indikator`; widget kartu lipat *inline* di `/` & `/kamar/{code}` tersembunyi bila `ML_BASE_URL` kosong. Bukti: `docs/testing/model-service-chatbot.md`. | Semua fase, Jawaban 1–12, R7–R8, & `CB1`–`CB8`: ya, 1 Des 2026 (penahanan menunggu Andi dicabut) |
 | `room-data-analysis` & `clustering-comparison` | Belum dibuat; tidak lagi harus menunggu data UMKM (keputusan 29 Nov 2026), tetapi objek clustering dan sumber datasetnya menunggu keputusan pemilik repo. | Belum |
-| `gcp-deployment` | Tahap A: **A1–A8 selesai; A9–A10 ditunda sampai presentasi/serah terima** (30 Nov 2026; revisi aktif **`kost-web-00009-tfk`** 100% pasca revisi `"tautan"` 1 Des 2026, memori 1 GiB stabil 15–20% / puncak ~35%, 11 `MaxListenersExceededWarning` dipantau). Selama penundaan: `CONTOH-01` simulasi tampil, belum ada akun pengelola UMKM maupun kamar asli terverifikasi. Tahap B (`kost-ml`/chatbot) terkunci sampai spec 11 selesai. Bukti: `docs/testing/gcp-deployment.md`. | Semua fase: ya (25–27 Nov 2026); Jawaban 1–10, G1–G8, & penundaan A9–A10 (30 Nov 2026) diterima |
-| `room-filter` | 4 dari 4 task selesai (1 Des 2026), terdeploy di `kost-web-00009-tfk`. Saringan server-side `/` via form GET; R2.2 lulus sebagian (tanpa JS, `F7`). Bukti: `docs/testing/room-filter.md`. | Semua fase & `F1`–`F8`: ya, 1 Des 2026 |
-| `room-promotion` | 5 dari 5 task selesai (1 Des 2026), terdeploy di `kost-web-00009-tfk`. `/pengelola/bagikan`, `/pengelola/poster`, `/pengelola/poster/label`; tanpa sesi dialihkan `307`. Bukti: `docs/testing/room-promotion.md`. | Semua fase & `PR1`–`PR8`: ya, 1 Des 2026 |
-| `business-indicators` | 8 dari 8 task selesai (1 Des 2026), terdeploy di `kost-web-00009-tfk`. `roomStatusEvents`, `/pengelola/indikator`, `?dari=poster\|label\|bagikan\|tautan`, `POST /api/visits` (`visitDays`), `whatsappClickDays.bySource`, CSV `/pengelola/indikator/unduh?jenis=status\|harian`. Bukti: `docs/testing/business-indicators.md`. | Semua fase, skema tambahan, `BI1`–`BI9`, & revisi `"tautan"`: ya, 1 Des 2026 |
+| `gcp-deployment` | Tahap A: **A1–A8 selesai; A9–A10 ditunda sampai presentasi/serah terima** (30 Nov 2026; revisi aktif **`kost-web-00010-x9r`** 100% pasca Spec 11 tanpa `ML_BASE_URL` 1 Des 2026, memori 1 GiB, widget tersembunyi di `/` & `/kamar/CONTOH-01`). Selama penundaan: `CONTOH-01` simulasi tampil, belum ada akun pengelola UMKM maupun kamar asli terverifikasi. Tahap B (`kost-ml`/chatbot & Gemini nyata) siap dimulai bila disetujui pemilik repo. Bukti: `docs/testing/gcp-deployment.md`. | Semua fase: ya (25–27 Nov 2026); Jawaban 1–10, G1–G8, & penundaan A9–A10 (30 Nov 2026) diterima |
+| `room-filter` | 4 dari 4 task selesai (1 Des 2026), terdeploy di `kost-web-00010-x9r`. Saringan server-side `/` via form GET; R2.2 lulus sebagian (tanpa JS, `F7`). Bukti: `docs/testing/room-filter.md`. | Semua fase & `F1`–`F8`: ya, 1 Des 2026 |
+| `room-promotion` | 5 dari 5 task selesai (1 Des 2026), terdeploy di `kost-web-00010-x9r`. `/pengelola/bagikan`, `/pengelola/poster`, `/pengelola/poster/label`; tanpa sesi dialihkan `307`. Bukti: `docs/testing/room-promotion.md`. | Semua fase & `PR1`–`PR8`: ya, 1 Des 2026 |
+| `business-indicators` | 8 dari 8 task selesai (1 Des 2026), terdeploy di `kost-web-00010-x9r`. `roomStatusEvents`, `/pengelola/indikator` (+ aktivitas chatbot), `?dari=poster\|label\|bagikan\|tautan`, `POST /api/visits`, `whatsappClickDays.bySource`, CSV `/pengelola/indikator/unduh?jenis=status\|harian`. Bukti: `docs/testing/business-indicators.md`. | Semua fase, skema tambahan, `BI1`–`BI9`, & revisi `"tautan"`: ya, 1 Des 2026 |
 
 ## Langkah berikutnya
 
-1. `gcp-deployment` (spec 12) Tahap A: **A1–A8 selesai; A9–A10 ditunda sampai presentasi/serah terima** (A11 penutup bukti Tahap A menunggu arahan pemilik repo). Tahap B (`kost-ml`/chatbot) tetap terkunci sampai spec 11 (`model-service-chatbot`) selesai; spec 7 & 9 menunggu keputusan pemilik repo atas objek clustering dan sumber dataset.
+1. `gcp-deployment` (spec 12) Tahap A: **A1–A8 selesai; A9–A10 ditunda sampai presentasi/serah terima** (A11 penutup bukti Tahap A menunggu arahan pemilik repo). Tahap B (`kost-ml`, `GEMINI_MODEL`/`GOOGLE_CLOUD_LOCATION` nyata, & uji `[nyata]` Vertex AI) siap dimulai bila diizinkan pemilik repo; spec 7 & 9 menunggu keputusan pemilik repo atas objek clustering dan sumber dataset.
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
-3. Uji terakhir (1 Des 2026): `web` `tsc` 0 error, `lint` 0 error, unit 72/1223 (`log-611`), emulator 41/697 (`log-593`, 0 crash `0xC0000409`), `test:e2e` 242 (`log-594`, 6.4m); `ml` `pytest` **189 passed** (`log-610`, `pip check` bersih `log-598`).
+3. Uji terakhir (1 Des 2026): `web` `tsc` 0 error (`log-616`), `lint` 0 error (`log-617`), unit 73/1231 & emulator 42/711 (`log-621`, 0 crash `0xC0000409`), `test:e2e` 245 (`log-622`, 6.4m); `ml` `pytest` **211 passed** (`log-614`, `pip check` bersih `log-612`), *guardrails* `13/14` (`log-615`).
 
 ## Keputusan terbuka
 
 Rincian di `docs/keputusan.md` dan `docs/wawancara/2026-11-24-pengelola.md`.
 
-- **Spec 11 (`model-service-chatbot`, belum dibuka):** klien Gemini (`google-genai` vs REST), paket `google-genai` (belum dipasang), letak template prompt, pilihan `GEMINI_MODEL` & region Vertex AI.
+- **Tahap B (`gcp-deployment` spec 12):** pilihan nilai produksi `GEMINI_MODEL` & `GOOGLE_CLOUD_LOCATION` (cek dokumentasi resmi Vertex AI) dan izin deploy `kost-ml` + uji Gemini nyata `[nyata]`.
 - **Spec 7 & 9:** boleh memakai dataset publik berlisensi jelas atau data dummy berlabel jelas (29 Nov 2026), tetapi objek clustering dan sumber datasetnya menunggu keputusan pemilik repo (beserta letak logika cleaning Bondan; sumber dataset harga hanya bila `price-prediction` dibuka).
 - **Menunggu UMKM:** daftar fasilitas baku (Bondan), teks WhatsApp, kamar terisi tetap tampil, rincian dashboard, aturan kost untuk FAQ statis, serta konfirmasi lanjutan wawancara 24 Nov 2026 (listrik/air, biaya alat listrik, sekamar berdua, daftar kamar KMD & AC). Nomor WA, email pengelola, alamat resmi, dan titik peta sudah diterima 30 Nov 2026.
 - Batas diterima: tanpa JavaScript halaman publik hanya menampilkan status memuat; metadata pratinjau tetap di HTML awal.

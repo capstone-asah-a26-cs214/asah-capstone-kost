@@ -294,11 +294,27 @@ Deploy ulang `kost-web` setelah revisi spec `business-indicators` selesai (Task 
 
 - **Titik berhenti:** seluruh pemeriksaan baca-saja pasca-deploy di `F:\kost-scratch\gcp-deploy\tautan-verify-post-deploy.mjs` lulus (`allPass: true`); rollback ke `kost-web-00008-zhs` tidak diperlukan.
 
+### Deploy ulang chatbot (`model-service-chatbot` Task 7 — 1 Desember 2026)
+
+Deploy ulang `kost-web` setelah spec 11 `model-service-chatbot` selesai (Tasks 1–6, commit `ef847f1`: `POST /chat` + `google-genai==3.6.1` Vertex AI ADC + pipeline *guardrails* di `kost-ml`; koleksi metadata `chatEvents`, tabel 30 hari aktivitas chatbot di `/pengelola/indikator`, dan widget chat kartu lipat *inline* di `/` dan `/kamar/{code}` yang tidak dirender bila `ML_BASE_URL` kosong; lulus `ml` `pip check` + `pytest` 211 passed + `pipelines.chatbot_guardrails` 13/14 diblokir, serta `web` `tsc` 0 error, `lint` 0 error, `test:all` 73/1231 unit + 42/711 emulator, dan `test:e2e` 245 passed di `F:\kost-scratch\log-612`, `log-614`–`log-617`, `log-621`–`log-623`), memakai prosedur Task A4 dan berkas env yang sama persis (`F:\kost-scratch\gcp-deploy\web-env-stage-a.yaml`, **tanpa `ML_BASE_URL`**, tanpa deploy `kost-ml`, tanpa panggilan Gemini nyata, dan tanpa mengirim `POST` ke situs live).
+
+| No | Pemeriksaan (`tasks.md` Task A4 + widget tersembunyi tanpa `ML_BASE_URL`) | Hasil Aktual | Kriteria Lulus & Status |
+| --- | --- | --- | --- |
+| 1 | Titik berhenti 1: validasi `web-env-stage-a.yaml` & `gcloud meta list-files-for-upload .` (`log-624`) | Proyek `kost-umik-susi`, region `asia-southeast2`, `GOOGLE_APPLICATION_CREDENTIALS` kosong, `web\.env.local` tidak ada; tepat 11 variabel env sama (0 emulator, **0 `ML_BASE_URL`**, `WHATSAPP_NUMBER` `^62[0-9]+$`); unggah 333 berkas dengan 0 berkas terlarang. | Validasi env & berkas unggah lulus tanpa mencetak nilai — **Lulus** |
+| 2 | `gcloud run deploy kost-web --source .` (`1Gi`, `--max-instances 2`, SA `kost-web`, `log-625`) | `DEPLOY_EXIT=0`; revisi **`kost-web-00010-x9r`** aktif melayani 100% trafik (`kost-web-00009-tfk` tetap tersimpan di 0% sebagai rollback). | Deploy berhasil — **Lulus** |
+| 3 | Cloud Build (`builds log`) | Build `77209de7-456d-4862-bc5f-8100b81bdfde`, status **`SUCCESS`**: `Compiled successfully in 23.7s`, `sharp` terverifikasi, 0 error `next/font/google`, 0 berkas rahasia. | `SUCCESS`, `next/font/google` & `sharp` lulus — **Lulus** |
+| 4 | `gcloud run services describe` & `get-iam-policy` | `latestReadyRevisionName = kost-web-00010-x9r` (100% trafik), `serviceAccountName = kost-web@kost-umik-susi.iam.gserviceaccount.com`, `memory: 1Gi`, `maxScale: 2`, tepat 11 nama env (0 emulator, 0 `ML_BASE_URL`); IAM layanan tetap `roles/run.invoker: allUsers`. | Konfigurasi & IAM sesuai — **Lulus** |
+| 5 | HTTP `curl` baca-saja `/health`, `/`, dan `/kamar/CONTOH-01` (0 `POST`, `log-627`) | `/health` `200 OK` (`status: ok`); `/` `200 OK` (`CONTOH-01` tampil, **0 `chat-widget`**, **0 `"Tanya chatbot"`**); `/kamar/CONTOH-01` `200 OK` (`Rp750.000` tampil, **0 `chat-widget`**, **0 `"Tanya chatbot"`**). | Rute utama utuh & widget tidak dirender saat `ML_BASE_URL` kosong — **Lulus** |
+| 6 | HTTP `curl` baca-saja rute pengelola & indikator tanpa sesi (`/pengelola`, `/pengelola/indikator`) | Keduanya menjawab **`307 Temporary Redirect`** dengan `Location: /pengelola/masuk`. | Rute pengelola & indikator terlindungi di server — **Lulus** |
+| 7 | Log Cloud Run `kost-web-00010-x9r` (`gcloud logging read --limit 50`) | 13 entri total (12 log aplikasi + 1 `cloudaudit.googleapis.com` bawaan GCP); pada seluruh 12 log aplikasi: `Ready in` terkonfirmasi, **0 `ConfigError`**, **0 `WARNING` ke atas**, dan **0 temuan** cookie, token, API key, atau nomor WhatsApp. | Startup bersih, 0 `ConfigError`, 0 `WARNING+`, 0 kebocoran log aplikasi — **Lulus** |
+
+- **Titik berhenti:** seluruh pemeriksaan baca-saja pasca-deploy di `F:\kost-scratch\log-627-chatbot-postdeploy.txt` lulus (`allPass: True`); rollback ke `kost-web-00009-tfk` tidak diperlukan.
+
 ---
 
 ## Bagian B — Tahap B (`kost-ml` & Chatbot)
 
-**Status:** belum diuji — **terkunci** sampai spec 10 (`question-classification`) dan spec 11 (`model-service-chatbot`) selesai serta disetujui pemilik repo (`design.md`, Jawaban 9).
+**Status:** belum diuji — spec 10 (`question-classification`) dan spec 11 (`model-service-chatbot`) sudah selesai secara luring (1 Desember 2026); deploy `kost-ml`, penetapan nilai produksi `GEMINI_MODEL` & `GOOGLE_CLOUD_LOCATION`, serta pengujian Gemini nyata di Vertex AI menunggu persetujuan pemilik repo untuk memulai Tahap B (`design.md`, Jawaban 9).
 
 ---
 
