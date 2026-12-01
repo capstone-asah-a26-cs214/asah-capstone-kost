@@ -1,0 +1,361 @@
+import { expect, test, type BrowserContext } from "@playwright/test";
+import { Timestamp } from "firebase-admin/firestore";
+import { CSV_DAILY_FILTER_ROW_SOURCE, CSV_DAILY_HEADER, CSV_STATUS_HEADER } from "@/lib/indicators-csv";
+import { accountWithSession, setSessionCookie } from "./auth-helpers";
+import { AUTH_DOWN_SERVER, FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
+import { clearFirestore, db, seedRoom } from "./helpers";
+import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
+import { startStandalone, type StandaloneProcess } from "./standalone-process";
+
+// business-indicators Task 5 (R1 to R5): end-to-end verification of
+// /pengelola/indikator, /pengelola/indikator/unduh, ?dari= attribution through
+// WhatsApp click, manager exclusion, 360 px & 1280 px layout, and resilience.
+// Every room is made up (codes E2E-BI-...); no price is Rp600 ribu.
+
+const SIGN_IN_URL = /\/pengelola\/masuk$/;
+
+function wibToday(): string {
+  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+async function stubWhatsapp(context: BrowserContext): Promise<void> {
+  await context.route(/^https:\/\/wa\.me\//, (route) =>
+    route.fulfill({ status: 200, contentType: "text/plain", body: "" }),
+  );
+}
+
+let firestoreDown: StandaloneProcess | undefined;
+
+test.afterAll(async () => {
+  await firestoreDown?.stop();
+  firestoreDown = undefined;
+});
+
+test.beforeEach(async () => {
+  await clearFirestore();
+});
+
+test.describe("access control and resilience (R4)", () => {
+  test("rejects unauthenticated, forged-cookie, and non-admin requests to /pengelola/indikator and /pengelola/indikator/unduh (R4.1)", async ({
+    page,
+    context,
+    request,
+  }) => {
+    await seedRoom("E2E-BI-SEC", { status: "available", monthlyPrice: 900000 });
+
+    // Without session cookie: proxy.ts redirects GET with 307 to /pengelola/masuk.
+    for (const route of [
+      "/pengelola/indikator",
+      "/pengelola/indikator/unduh?jenis=status",
+      "/pengelola/indikator/unduh?jenis=harian",
+    ]) {
+      await context.clearCookies();
+      const raw = await request.get(route, { maxRedirects: 0 });
+      expect(raw.status(), route).toBe(307);
+      expect(raw.headers().location ?? "", route).toContain("/pengelola/masuk");
+      expect(await raw.text(), route).not.toContain("E2E-BI-SEC");
+    }
+
+    // Forged cookie: page redirects to sign-in, download route returns 401 no-store.
+    await setSessionCookie(context, "cookie-palsu");
+    const forgedPage = await page.goto("/pengelola/indikator");
+    await expect(page).toHaveURL(SIGN_IN_URL);
+    expect(forgedPage?.headers()["cache-control"] ?? "").toContain("no-store");
+    await expect(page.getByText("E2E-BI-SEC")).toHaveCount(0);
+
+    const forgedCsv = await request.get("/pengelola/indikator/unduh?jenis=status", {
+      headers: { cookie: "__session=cookie-palsu" },
+      maxRedirects: 0,
+    });
+    expect(forgedCsv.status()).toBe(401);
+    expect(forgedCsv.headers()["cache-control"] ?? "").toContain("no-store");
+    expect(await forgedCsv.text()).not.toContain("E2E-BI-SEC");
+
+    // Non-admin account: rejected identically.
+    const nonAdmin = await accountWithSession({ admin: false });
+    await setSessionCookie(context, nonAdmin.sessionCookie);
+    await page.goto("/pengelola/indikator");
+    await expect(page).toHaveURL(SIGN_IN_URL);
+    const nonAdminCsv = await request.get("/pengelola/indikator/unduh?jenis=harian", {
+      headers: { cookie: `__session=${nonAdmin.sessionCookie}` },
+      maxRedirects: 0,
+    });
+    expect(nonAdminCsv.status()).toBe(401);
+  });
+
+  test("handles AUTH_DOWN and FIRESTORE_DOWN cleanly without leaking data or showing fake empty state (R4.3, R4.4)", async ({
+    page,
+    context,
+    request,
+  }) => {
+    const account = await signInAsManager(context);
+
+    const authDownBase = serverUrl(AUTH_DOWN_SERVER.port);
+    const authRes = await page.goto(`${authDownBase}/pengelola/indikator`);
+    expect(authRes?.status()).toBe(200);
+    expect(authRes?.headers()["cache-control"] ?? "").toContain("no-store");
+    await expect(page.getByRole("heading", { name: "Sesi belum bisa diperiksa" })).toBeVisible();
+    const authHtml = await page.content();
+    expect(authHtml).not.toContain(account.email);
+    expect(authHtml).not.toContain(account.uid);
+
+    const authCsv = await request.get(`${authDownBase}/pengelola/indikator/unduh?jenis=status`, {
+      headers: { cookie: `__session=${account.sessionCookie}` },
+      maxRedirects: 0,
+    });
+    expect(authCsv.status()).toBe(503);
+    expect(authCsv.headers()["set-cookie"]).toBeUndefined();
+
+    firestoreDown ??= await startStandalone({
+      port: FIRESTORE_DOWN_SERVER.port,
+      publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
+      env: { FIRESTORE_EMULATOR_HOST: FIRESTORE_DOWN_SERVER.firestoreEmulatorHost },
+    });
+    const firestoreDownBase = serverUrl(FIRESTORE_DOWN_SERVER.port);
+    const fsRes = await page.goto(`${firestoreDownBase}/pengelola/indikator?rumah=depan`);
+    expect(fsRes?.status()).toBe(200);
+    expect(fsRes?.headers()["cache-control"] ?? "").toContain("no-store");
+    const alert = page.locator("main").getByRole("alert");
+    await expect(alert).toBeVisible();
+    await expect(alert.getByRole("link", { name: "Muat ulang" })).toHaveAttribute(
+      "href",
+      "/pengelola/indikator?rumah=depan",
+    );
+    await expect(page.getByTestId("occupancy-empty")).toHaveCount(0);
+
+    const fsCsv = await request.get(`${firestoreDownBase}/pengelola/indikator/unduh?jenis=status`, {
+      headers: { cookie: `__session=${account.sessionCookie}` },
+      maxRedirects: 0,
+    });
+    expect(fsCsv.status()).toBe(503);
+  });
+});
+
+test.describe("Fitur 1 & 3 — /pengelola/indikator, GET filters, empty state, and CSV downloads", () => {
+  test("shows clear empty state without 0% when only simulated or draft rooms exist (R1.8)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-BI-SIM", {
+      status: "available",
+      dataSource: "simulated",
+      statusSource: "simulated",
+    });
+    await seedRoom("E2E-BI-DRF", { status: "available", verificationStatus: "draft" });
+    await signInAsManager(context);
+
+    await page.goto("/pengelola/indikator");
+    await expect(page.getByTestId("occupancy-empty")).toContainText(
+      "Belum ada kamar asli terverifikasi untuk dihitung indikator keterisiannya.",
+    );
+    await expect(page.getByTestId("occupancy-table")).toHaveCount(0);
+    const mainText = await page.locator("main").innerText();
+    expect(mainText).not.toContain("0%");
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+  });
+
+  test("navigates from dashboard, filters by house/ac/period, ignores invalid params, downloads both CSVs, and fits 360 px & 1280 px (R1, R3, R5)", async ({
+    page,
+    context,
+    request,
+  }) => {
+    const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+    const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    await seedRoom("E2E-BI-F1", {
+      roomType: "AC Depan",
+      monthlyPrice: 1_200_000,
+      houseLocation: "front",
+      hasAc: true,
+      status: "available",
+      statusUpdatedAt: Timestamp.fromDate(tenDaysAgo),
+    });
+    await seedRoom("E2E-BI-B1", {
+      roomType: "Non-AC Belakang",
+      monthlyPrice: 750_000,
+      houseLocation: "back",
+      hasAc: false,
+      status: "occupied",
+      statusUpdatedAt: Timestamp.fromDate(threeDaysAgo),
+    });
+    await db().collection("roomStatusEvents").add({
+      roomCode: "E2E-BI-F1",
+      kind: "status",
+      from: "unconfirmed",
+      to: "available",
+      at: Timestamp.fromDate(tenDaysAgo),
+      isSimulated: false,
+    });
+
+    const account = await signInAsManager(context);
+
+    const foreignHosts: string[] = [];
+    page.on("request", (req) => {
+      const url = req.url();
+      if (!url.startsWith("http://") && !url.startsWith("https://")) return;
+      const host = new URL(url).hostname;
+      if (host !== "127.0.0.1" && host !== "localhost") foreignHosts.push(url);
+    });
+
+    await page.goto("/pengelola");
+    await page.getByRole("link", { name: "Indikator usaha" }).click();
+    await expect(page).toHaveURL(/\/pengelola\/indikator$/);
+
+    await expect(page.getByTestId("data-recorded-since")).toContainText("Data tercatat sejak");
+    await expect(page.getByTestId("longest-vacant")).toContainText("E2E-BI-F1");
+    await expect(page.getByTestId("longest-vacant")).toContainText("Kosong sejak 10 hari");
+    await expect(page.getByTestId("occupancy-month-row")).toHaveCount(3);
+    await expect(page.getByTestId("traffic-disclaimer")).toContainText("bukan jumlah penyewa");
+
+    // Filter GET: back house, non-AC, 1 month.
+    await page.locator("#ind-rumah").selectOption("belakang");
+    await page.locator("#ind-ac").selectOption("tidak");
+    await page.locator("#ind-periode").selectOption("1-bulan");
+    await page.getByRole("button", { name: "Terapkan" }).click();
+    await expect(page).toHaveURL(/rumah=belakang/);
+    await expect(page).toHaveURL(/ac=tidak/);
+    await expect(page).toHaveURL(/periode=1-bulan/);
+    await expect(page.getByTestId("occupancy-month-row")).toHaveCount(1);
+    await expect(page.getByTestId("longest-vacant")).toHaveCount(0);
+
+    // Invalid query parameters safely fall back without 500 (R1.7).
+    const invalidRes = await page.goto("/pengelola/indikator?rumah=x&ac=y&periode=99");
+    expect(invalidRes?.status()).toBe(200);
+    await expect(page.getByTestId("occupancy-month-row")).toHaveCount(3);
+
+    // Check 360 px fit, touch targets, and 1280 px fit (R5.1, R5.2).
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+    await page.setViewportSize({ width: 360, height: 800 });
+    expect(foreignHosts).toEqual([]);
+
+    // Download both CSV endpoints with admin cookie (R3.1 to R3.3).
+    const statusCsv = await request.get("/pengelola/indikator/unduh?jenis=status", {
+      headers: { cookie: `__session=${account.sessionCookie}`, "sec-fetch-site": "same-origin" },
+    });
+    expect(statusCsv.status()).toBe(200);
+    expect(statusCsv.headers()["content-type"]).toBe("text/csv; charset=utf-8");
+    expect(statusCsv.headers()["cache-control"]).toBe("no-store");
+    const statusBody = await statusCsv.text();
+    expect(statusBody.split("\n")[0]).toBe(CSV_STATUS_HEADER);
+    expect(statusBody).toContain("E2E-BI-F1,depan,ya,status,unconfirmed,available,");
+    expect(statusBody).not.toContain(account.email);
+    expect(statusBody).not.toContain(account.uid);
+
+    const dailyCsv = await request.get("/pengelola/indikator/unduh?jenis=harian", {
+      headers: { cookie: `__session=${account.sessionCookie}`, "sec-fetch-site": "same-origin" },
+    });
+    expect(dailyCsv.status()).toBe(200);
+    expect(dailyCsv.headers()["content-type"]).toBe("text/csv; charset=utf-8");
+    expect(dailyCsv.headers()["cache-control"]).toBe("no-store");
+    expect((await dailyCsv.text()).split("\n")[0]).toBe(CSV_DAILY_HEADER);
+
+    const invalidCsv = await request.get("/pengelola/indikator/unduh?jenis=salah", {
+      headers: { cookie: `__session=${account.sessionCookie}`, "sec-fetch-site": "same-origin" },
+    });
+    expect(invalidCsv.status()).toBe(422);
+  });
+});
+
+test.describe("Fitur 2 — promotion source attribution through WhatsApp click & manager exclusion", () => {
+  test("carries ?dari=poster via sessionStorage to room detail and WhatsApp click, tracks filters, deduplicates reloads, and excludes manager sessions (R2)", async ({
+    page,
+    context,
+    request,
+  }) => {
+    await stubWhatsapp(context);
+    await seedRoom("E2E-BI-01", {
+      roomType: "AC KMD",
+      monthlyPrice: 1_250_000,
+      hasAc: true,
+      facilities: ["bed", "private_bathroom"],
+      houseLocation: "front",
+      status: "available",
+    });
+
+    const visitPayloads: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().endsWith("/api/visits")) {
+        visitPayloads.push(req.postData() ?? "");
+      }
+    });
+
+    // 1. Visitor lands from poster QR -> 1 visit with source=poster, tersedia=true.
+    const firstVisit = page.waitForResponse("**/api/visits");
+    await page.goto("/?tersedia=1&dari=poster");
+    expect((await firstVisit).status()).toBe(204);
+    await expect(page.locator('[data-testid="room-card"][data-code="E2E-BI-01"]')).toBeVisible();
+
+    // Reloading same catalog filter state in same tab must NOT send another visit (BI4).
+    await page.reload();
+    await expect(page.locator('[data-testid="room-card"][data-code="E2E-BI-01"]')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(visitPayloads).toHaveLength(1);
+
+    // 2. Visitor applies AC + private bathroom filter -> carries source=poster from sessionStorage.
+    const filterVisit = page.waitForResponse("**/api/visits");
+    await page.goto("/?ac=ya&kmd=1");
+    expect((await filterVisit).status()).toBe(204);
+
+    // 3. Visitor opens room detail -> carries source=poster, then clicks WhatsApp -> attributed to poster.
+    const roomVisit = page.waitForResponse("**/api/visits");
+    await page.locator('[data-testid="room-card"][data-code="E2E-BI-01"]').click();
+    await expect(page).toHaveURL(/\/kamar\/E2E-BI-01$/);
+    expect((await roomVisit).status()).toBe(204);
+
+    const waClick = page.waitForResponse("**/api/whatsapp-clicks");
+    const chatTab = context.waitForEvent("page");
+    await page.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" }).click();
+    const tab = await chatTab;
+    await tab.close();
+    expect((await waClick).status()).toBe(204);
+
+    // 4. Manager session visits & clicks must NOT be counted (R2.5, R2.6).
+    const managerPage = await context.newPage();
+    const account = await signInAsManager(context);
+    const managerVisit = managerPage.waitForResponse("**/api/visits");
+    await managerPage.goto("/?tersedia=1&dari=bagikan");
+    expect((await managerVisit).status()).toBe(204);
+
+    await managerPage.goto("/kamar/E2E-BI-01");
+    const managerWa = managerPage.waitForResponse("**/api/whatsapp-clicks");
+    const managerChatTab = context.waitForEvent("page");
+    await managerPage.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" }).click();
+    const tab2 = await managerChatTab;
+    await tab2.close();
+    expect((await managerWa).status()).toBe(204);
+
+    // 5. Inspect /pengelola/indikator as manager: poster=3 visits / 1 click / 33,3%, bagikan=0 / 0.
+    await managerPage.goto("/pengelola/indikator");
+    const posterRow = managerPage.locator('[data-testid="traffic-source-row"][data-source="poster"]');
+    await expect(posterRow.getByTestId("source-visits")).toHaveText("3");
+    await expect(posterRow.getByTestId("source-clicks")).toHaveText("1");
+    await expect(posterRow.getByTestId("source-ratio")).toHaveText("33,3%");
+
+    const shareRow = managerPage.locator('[data-testid="traffic-source-row"][data-source="bagikan"]');
+    await expect(shareRow.getByTestId("source-visits")).toHaveText("0");
+    await expect(shareRow.getByTestId("source-clicks")).toHaveText("0");
+
+    await expect(
+      managerPage.locator('[data-testid="filter-usage-row"][data-filter="ac"]').getByTestId("filter-usage-count"),
+    ).toHaveText("1");
+    await expect(
+      managerPage.locator('[data-testid="filter-usage-row"][data-filter="kmd"]').getByTestId("filter-usage-count"),
+    ).toHaveText("1");
+    await expect(
+      managerPage.locator('[data-testid="filter-usage-row"][data-filter="tersedia"]').getByTestId("filter-usage-count"),
+    ).toHaveText("1");
+
+    // Daily CSV reflects the exact recorded day counts.
+    const dailyCsv = await request.get("/pengelola/indikator/unduh?jenis=harian", {
+      headers: { cookie: `__session=${account.sessionCookie}`, "sec-fetch-site": "same-origin" },
+    });
+    const csvText = await dailyCsv.text();
+    const today = wibToday();
+    expect(csvText).toContain(`${today},poster,3,1,`);
+    expect(csvText).toContain(`${today},bagikan,0,0,`);
+    expect(csvText).toContain(`${today},${CSV_DAILY_FILTER_ROW_SOURCE},,,ac=1;kmd=1;rumah=0;tersedia=1`);
+  });
+});

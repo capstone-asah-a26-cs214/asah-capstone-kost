@@ -101,6 +101,7 @@ test.describe("the browser Firebase SDK in the build output (R1.9, A10)", () => 
     "/pengelola/kamar",
     "/pengelola/kamar/baru",
     `/pengelola/kamar/${ROOM}`,
+    "/pengelola/indikator",
     "/pengelola/bagikan",
     "/pengelola/poster",
     "/pengelola/poster/label",

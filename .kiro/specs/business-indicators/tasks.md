@@ -28,7 +28,7 @@
   - Buat `web/tests/indicators-view.test.ts`, `web/tests/emulator/indicators-download.test.ts`, dan perbarui `web/tests/emulator/admin-request.test.ts`.
   - Jalankan `tsc`, `lint`, `test:all`, `test:e2e` (log tersimpan), lalu commit.
 
-- [ ] **Task 5 — Uji E2E Playwright 360 px & 1280 px serta penjaga bundle & `kost-ml` mati** *(R1–R5)*
+- [x] **Task 5 — Uji E2E Playwright 360 px & 1280 px serta penjaga bundle & `kost-ml` mati** *(R1–R5)*
   - Buat `web/e2e/business-indicators.spec.ts` (akses tanpa sesi/cookie palsu/non-admin ditolak, `AUTH_DOWN`/`FIRESTORE_DOWN`, keadaan kosong tanpa `0%`, filter GET, unduh CSV, atribusi `?dari=poster` sampai klik WhatsApp, klik/kunjungan pengelola tidak dihitung, 360 px & 1280 px, target sentuh `>= 44 px`, nol request asing).
   - Tambahkan `/pengelola/indikator` ke `web/e2e/firebase-bundle.spec.ts` dan `web/e2e/ml-down.spec.ts`.
   - Jalankan `tsc`, `lint`, `test:all`, `test:e2e` (log tersimpan), commit, lalu push.

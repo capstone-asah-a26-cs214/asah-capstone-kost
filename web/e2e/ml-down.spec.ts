@@ -82,6 +82,10 @@ async function checkPagesAndRoutes(page: Page, context: BrowserContext, request:
   // The dashboard's numbers, not only its heading (room-dashboard R6.5).
   await expect(page.getByTestId("room-total")).toHaveText("1kamar aktif");
   await expect(page.locator('[data-testid="room-count"][data-status="unconfirmed"] dd')).toHaveText("1");
+  // Business indicators page also keeps working without kost-ml (business-indicators R4.5).
+  const indicators = await page.goto("/pengelola/indikator");
+  expect(indicators?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Indikator usaha", exact: true })).toBeVisible();
   await context.clearCookies();
 }
 
