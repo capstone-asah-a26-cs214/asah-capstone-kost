@@ -41,7 +41,7 @@
   - Requirement: `responsive-public` R3.1–R3.4, R4.2, R4.4, R5.1–R5.4.
   - Perbarui `kamar/[code]/page.tsx`, `RoomGallery` + `RoomGalleryControls`, `RoomDetailView`/`RoomDetailPage`, `WhatsappBar`/`WhatsappButton`, dan `ShareRoom` dengan tepat 1 tautan `wa.me` kamar di `<main>`.
 
-- [ ] **Task 10 — Pembaruan Unit & E2E 5 Ukuran Layar, 13 Tangkapan Layar, Deploy Ulang `kost-web` B7, dan Penutupan Dokumen**
+- [x] **Task 10 — Pembaruan Unit & E2E 5 Ukuran Layar, 13 Tangkapan Layar, Deploy Ulang `kost-web` B7, dan Penutupan Dokumen**
   - Requirement: `responsive-public` R1–R5; `model-service-chatbot` R4–R5; `gcp-deployment` B7.
   - Perbarui unit test & E2E test (`responsive-public.spec.ts`, `chatbot-widget.spec.ts`, `room-filter.spec.ts`, `catalog.spec.ts`, `room-detail.spec.ts`, `main-flow.spec.ts`, `ml-down.spec.ts`, dan `project-foundation-bukti.md` bila rujukan judul berubah).
   - Ambil ulang 10 tangkapan layar (`/` & `/kamar/CONTOH-01` di 5 ukuran) + 3 tangkapan panel chat terbuka (`360`, `768`, `1280`) ke `docs/testing/responsive-public/` dan tinjau visual.

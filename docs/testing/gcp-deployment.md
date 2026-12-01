@@ -343,6 +343,19 @@ Deploy ulang `kost-web` memakai prosedur Task B7 dan berkas env yang sama persis
 | 4 | HTTP `GET` baca-saja (`0 POST`, `log-675`) | `/health` `200`; `/` `200` (wadah `max-w-[1200px]`, `lg:grid-cols-3`, `catalog-contact-grid`, `sizes=`, `chat-widget` tertutup); `/kamar/CONTOH-01` `200` (`room-summary-panel`, `whatsapp-bar`, `sizes=`); `/pengelola` tanpa sesi `307` ke `/pengelola/masuk`; `/pengelola/poster/label` tanpa sesi `307` ke `/pengelola/masuk` tanpa kebocoran konten (`404` terautentikasi dibuktikan di E2E). | **Lulus** |
 | 5 | Log Cloud Run `kost-web-00012-6km` | `0` error aplikasi dan `0` kebocoran rahasia/PII. Rollback ke `kost-web-00011-98c` tidak diperlukan. | **Lulus** |
 
+### Deploy ulang revisi tata letak publik & chatbot mengambang (`responsive-public` Task 10 — 2 Desember 2026)
+
+Deploy ulang `kost-web` memakai prosedur Task B7 dan berkas env yang sama persis (`F:\kost-scratch\gcp-deploy\web-env-stage-b.yaml`: **13 variabel env**, termasuk `ML_BASE_URL` dan `ML_TIMEOUT_SECONDS=20`, `0` emulator) setelah commit `7c65f61` (revisi tata letak PC/Tablet/HP + chatbot mengambang `model-service-chatbot` R4) lulus penuh (`tsc` 0, `lint` 0, `test:all` 73/1230 unit + 42/711 emulator, `test:e2e` 250/250 di `log-689`–`log-692`). Tanpa `POST` ke situs live kecuali tepat **1** `POST /api/chat` atas izin eksplisit pemilik repo untuk memastikan chatbot live tetap menjawab.
+
+| No | Pemeriksaan (prosedur B7 + GET live + 1 `POST /api/chat`) | Hasil Aktual | Status |
+| --- | --- | --- | --- |
+| 1 | Pradeploy (`log-693`) | Proyek `kost-umik-susi`, `region=asia-southeast2`, tepat 13 variabel env sama (`0` emulator), SA `kost-web@kost-umik-susi.iam.gserviceaccount.com`. | **Lulus** |
+| 2 | `gcloud run deploy kost-web --source web` (`1Gi`, `--max-instances 2`, SA `kost-web`) | `DEPLOY_EXIT=0`; revisi **`kost-web-00013-gl5`** aktif melayani `100%` trafik (`kost-web-00012-6km` tetap di `0%` sebagai target rollback). | **Lulus** |
+| 3 | Konfigurasi `gcloud run services describe` (`log-694`) | `latestReadyRevisionName = kost-web-00013-gl5`, SA `kost-web@kost-umik-susi.iam.gserviceaccount.com`, `memory: 1Gi`, `maxScale: 2`, tepat 13 env, `0` emulator. | **Lulus** |
+| 4 | HTTP `GET` baca-saja (`log-694`) | `/health` `200`; `/` `200` (H1 baru, `<details>` `mobile-filter-toggle`, `catalog-footer`, 0 tombol mati chatbot saat SSR); `/kamar/CONTOH-01` `200` (`room-breadcrumb`, `room-sticky-rail`, `room-summary-panel`, `whatsapp-bar`, `"Fasilitas kamar"`, `sizes=`); `/pengelola` & `/pengelola/poster/label` tanpa sesi `307` ke `/pengelola/masuk`. | **Lulus** |
+| 5 | Tepat 1 `POST /api/chat` live (`log-694`) | HTTP **`200`** dalam `11,94 dtk` (termasuk bangun dingin `kost-ml` via ID token terautentikasi), menghasilkan jawaban valid (`reply_type=fallback`, `intent=unknown`, `fallback_reason=low_confidence`, `214` karakter, bukan `ml_unavailable`). | **Lulus** |
+| 6 | Log Cloud Run `kost-web-00013-gl5` (`log-694`) | `0` error aplikasi (`ERROR`/`CRITICAL`) dan `0` kebocoran pesan/rahasia/PII. Rollback ke `kost-web-00012-6km` tidak diperlukan. | **Lulus** |
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
