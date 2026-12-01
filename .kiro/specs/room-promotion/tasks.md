@@ -19,7 +19,7 @@
   - Buat `web/tests/room-promotion-view.test.ts` untuk `ShareAvailableRooms` dan penjaga halaman `/pengelola/bagikan`.
   - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit tersendiri.
 
-- [ ] **Task 3 — Fitur 2: Poster A4 `/pengelola/poster`, Label QR `/pengelola/poster/label`, CSS `@media print`, dan uji statis**
+- [x] **Task 3 — Fitur 2: Poster A4 `/pengelola/poster`, Label QR `/pengelola/poster/label`, CSS `@media print`, dan uji statis**
   - Requirement: R2.1–R2.6, R3.1–R3.6, R4.1–R4.7, R5.1–R5.4.
   - Perbarui `web/app/globals.css` (`@media print` A4 hitam-putih tanpa token baru) dan `web/app/pengelola/(panel)/layout.tsx` (`print:max-w-none print:p-0`).
   - Buat `web/components/promotion/print-button.tsx`, `web/components/promotion/poster-view.tsx`, `web/app/pengelola/(panel)/poster/page.tsx`, `web/components/promotion/room-qr-labels.tsx`, dan `web/app/pengelola/(panel)/poster/label/page.tsx`.

@@ -18,7 +18,7 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <PanelHeader />
-      <main className="mx-auto max-w-[480px] px-5 py-6">{children}</main>
+      <main className="mx-auto max-w-[480px] px-5 py-6 print:max-w-none print:p-0">{children}</main>
     </>
   );
 }

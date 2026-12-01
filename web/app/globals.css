@@ -57,3 +57,21 @@
     outline-offset: 2px;
   }
 }
+
+/* A4 high-contrast black-and-white print sheet for /pengelola/poster and
+   /pengelola/poster/label (room-promotion R2.4, R3.4; PR5). Adds no colour
+   tokens so design-tokens.test.ts stays unchanged. */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
