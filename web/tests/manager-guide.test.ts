@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   ADD_ROOM_TEXT,
   DASHBOARD_TITLE,
+  INDICATORS_LINK_TEXT,
   MANAGE_ROOMS_TEXT,
   POSTER_PRINT_TEXT,
   SHARE_AVAILABLE_TEXT,
@@ -28,6 +29,22 @@ import { HIDE_PASSWORD_LABEL, SHOW_PASSWORD_LABEL } from "@/components/sign-in/p
 import { RESET_BUSY_LABEL, RESET_BUTTON_LABEL } from "@/components/sign-in/password-reset-fields";
 import { SIGN_IN_BUSY_LABEL, SIGN_IN_BUTTON_LABEL } from "@/components/sign-in/sign-in-fields";
 import { CONNECTION_LOST_MESSAGE } from "@/lib/action-client";
+import {
+  INDICATOR_APPLY_FILTER_LABEL,
+  INDICATOR_CSV_PRIVACY_NOTE,
+  INDICATOR_DOWNLOAD_DAILY_LABEL,
+  INDICATOR_DOWNLOAD_STATUS_LABEL,
+  INDICATOR_DOWNLOAD_TITLE,
+  INDICATOR_NO_AVAILABLE_ROOMS_MESSAGE,
+  INDICATOR_NO_MATCHING_ROOMS_MESSAGE,
+  INDICATOR_NO_REAL_ROOMS_MESSAGE,
+  INDICATOR_OCCUPANCY_TITLE,
+  INDICATOR_PAGE_TITLE,
+  INDICATOR_RECORDED_DISCLAIMER,
+  INDICATOR_RESET_FILTER_LABEL,
+  INDICATOR_TRAFFIC_DISCLAIMER,
+  INDICATOR_TRAFFIC_TITLE,
+} from "@/lib/business-indicators";
 import { UNREADABLE_PHOTO_MESSAGE } from "@/lib/photo-resize";
 import { ROOM_STATUS_LABELS, UNCONFIRMED_NOTE, VERIFICATION_LABELS } from "@/lib/room-format";
 import {
@@ -80,6 +97,7 @@ const LITERAL_UI_QUOTES: ReadonlyArray<{ text: string; source: string }> = [
   { text: "Lupa kata sandi", source: "web/components/sign-in/password-reset-fields.tsx" },
   { text: "Kembali ke masuk", source: "web/components/sign-in/password-reset-fields.tsx" },
   { text: "Kamar", source: "web/components/panel/panel-header.tsx" },
+  { text: "Indikator", source: "web/components/panel/panel-header.tsx" },
   { text: "Kembali ke daftar kamar", source: "web/app/pengelola/(panel)/kamar/baru/page.tsx" },
   { text: "Simpan kamar", source: "web/components/rooms/room-form.tsx" },
   { text: "Simpan perubahan", source: "web/components/rooms/room-form.tsx" },
@@ -149,10 +167,25 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   SIGN_OUT_BUSY_LABEL,
   DASHBOARD_TITLE,
   MANAGE_ROOMS_TEXT,
+  INDICATORS_LINK_TEXT,
   SHARE_AVAILABLE_TEXT,
   POSTER_PRINT_TEXT,
   VIEW_CATALOG_TEXT,
   ADD_ROOM_TEXT,
+  INDICATOR_PAGE_TITLE,
+  INDICATOR_OCCUPANCY_TITLE,
+  INDICATOR_TRAFFIC_TITLE,
+  INDICATOR_DOWNLOAD_TITLE,
+  INDICATOR_NO_REAL_ROOMS_MESSAGE,
+  INDICATOR_NO_MATCHING_ROOMS_MESSAGE,
+  INDICATOR_NO_AVAILABLE_ROOMS_MESSAGE,
+  INDICATOR_RECORDED_DISCLAIMER,
+  INDICATOR_TRAFFIC_DISCLAIMER,
+  INDICATOR_CSV_PRIVACY_NOTE,
+  INDICATOR_DOWNLOAD_STATUS_LABEL,
+  INDICATOR_DOWNLOAD_DAILY_LABEL,
+  INDICATOR_APPLY_FILTER_LABEL,
+  INDICATOR_RESET_FILTER_LABEL,
   COPY_TEXT_LABEL,
   SHARE_TEXT_LABEL,
   TEXT_COPIED_MESSAGE,

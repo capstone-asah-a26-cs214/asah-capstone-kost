@@ -33,7 +33,7 @@
   - Tambahkan `/pengelola/indikator` ke `web/e2e/firebase-bundle.spec.ts` dan `web/e2e/ml-down.spec.ts`.
   - Jalankan `tsc`, `lint`, `test:all`, `test:e2e` (log tersimpan), commit, lalu push.
 
-- [ ] **Task 6 — Deploy ulang `kost-web`, kamus data, catatan uji, panduan pengelola, dan pembaruan status** *(R3.4, deploy Task A4)*
+- [x] **Task 6 — Deploy ulang `kost-web`, kamus data, catatan uji, panduan pengelola, dan pembaruan status** *(R3.4, deploy Task A4)*
   - Deploy ulang `kost-web` dengan env yang sama (`web-env-stage-a.yaml`, tanpa `POST` ke situs live; verifikasi baca-saja `/health`, `/`, `/kamar/CONTOH-01`, penolakan `/pengelola/indikator` dan `/pengelola/indikator/unduh` tanpa sesi; rollback ke `kost-web-00007-rf2` bila gagal).
   - Tambahkan dokumentasi kedua format CSV ke `data/data-dictionary.md`.
   - Buat `docs/testing/business-indicators.md`, perbarui `docs/testing/gcp-deployment.md`, `docs/panduan-pengelola.md` (+ `web/tests/manager-guide.test.ts`), dan `docs/STATUS.md` (`<= 80` baris).

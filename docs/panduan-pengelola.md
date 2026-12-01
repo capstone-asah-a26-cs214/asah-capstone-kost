@@ -256,8 +256,8 @@ Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, g
 2. Sistem otomatis menyusun teks dari kamar yang **aktif**, **Terverifikasi**, dan berstatus **Tersedia** saja (kamar draf, tidak aktif, terisi, atau belum terkonfirmasi tidak dimasukkan).
 3. Isi teks yang disusun memuat:
    - judul `"Kamar tersedia di Kost Umik Susi"` beserta tanggal hari ini (WIB);
-   - per kamar: kode kamar, tipe kamar, harga per bulan, keterangan AC atau Non-AC, kamar mandi dalam bila ada, serta tautan langsung `[alamat situs]/kamar/[kode]`;
-   - penutup berisi tautan `[alamat situs]/?tersedia=1` dan ajakan menghubungi pengelola.
+   - per kamar: kode kamar, tipe kamar, harga per bulan, keterangan AC atau Non-AC, kamar mandi dalam bila ada, serta tautan langsung `[alamat situs]/kamar/[kode]?dari=bagikan`;
+   - penutup berisi tautan `[alamat situs]/?tersedia=1&dari=bagikan` dan ajakan menghubungi pengelola (penanda `?dari=bagikan` membantu halaman **Indikator usaha** mengetahui pengunjung yang datang dari teks bagikan).
 4. Untuk membagikan teks:
    - Ketuk **Salin teks** untuk menyalin ke papan klip, lalu tempel di WhatsApp atau grup kampus. Jika berhasil, muncul pesan `"Teks tersalin. Tempel di grup atau WhatsApp lalu periksa sebelum mengirim."`
    - Jika HP atau browser mendukung menu bagikan bawaan, muncul juga tombol **Bagikan** untuk langsung memilih aplikasi tujuan.
@@ -276,7 +276,7 @@ Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, g
 2. Halaman **Poster cetak A4** menampilkan poster hitam-putih kontras tinggi (agar tetap jelas saat difotokopi) berisi:
    - nama **Kost Umik Susi** dan tulisan `"Cek kamar kosong dan harga terbaru"`;
    - keunggulan kamar yang diambil otomatis dari kamar asli yang sudah terverifikasi (misalnya `"Tersedia kamar ber-AC"` hanya muncul jika memang ada kamar asli ber-AC yang terverifikasi; bila belum ada kamar asli terverifikasi, muncul catatan layar `"Keunggulan otomatis muncul setelah ada kamar asli yang terverifikasi."`);
-   - QR Code besar (berukuran minimal 8 cm saat dicetak) yang langsung membuka `[alamat situs]/?tersedia=1`, beserta alamat situs tertulis di bawahnya dan alamat kost.
+   - QR Code besar (berukuran minimal 8 cm saat dicetak) yang langsung membuka `[alamat situs]/?tersedia=1&dari=poster`, beserta alamat situs tertulis di bawahnya dan alamat kost.
    - Poster sengaja **tidak** mencantumkan jumlah kamar maupun harga agar tidak cepat basi saat ditempel lama.
 3. Ketuk tombol **Cetak / simpan PDF**.
 4. Di dialog cetak HP atau komputer, pilih kertas **A4** (posisi tegak / *portrait*) lalu cetak ke printer atau simpan sebagai PDF. Bilah navigasi pengelola dan tombol layar otomatis disembunyikan saat dicetak.
@@ -288,12 +288,33 @@ Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, g
    - Lepas centang pada kamar yang tidak ingin dicetak, atau gunakan tombol **Pilih semua** dan **Kosongkan pilihan**.
    - Jika tidak ada satu pun kamar yang dicentang, muncul pesan `"Pilih minimal satu kamar untuk dicetak."` dan tombol cetak dinonaktifkan sementara.
    - Jika belum ada kamar terverifikasi sama sekali, muncul pesan `"Belum ada kamar terverifikasi untuk dicetak labelnya."`
-3. Ketuk **Cetak / simpan PDF** untuk mencetak beberapa label dalam satu kertas A4. Setiap label berisi kode kamar, tipe kamar, QR Code langsung ke halaman kamar tersebut (`[alamat situs]/kamar/[kode]`), dan garis potong putus-putus agar mudah digunting dan ditempel di pintu kamar atau papan info.
+3. Ketuk **Cetak / simpan PDF** untuk mencetak beberapa label dalam satu kertas A4. Setiap label berisi kode kamar, tipe kamar, QR Code langsung ke halaman kamar tersebut (`[alamat situs]/kamar/[kode]?dari=label`), dan garis potong putus-putus agar mudah digunting dan ditempel di pintu kamar atau papan info.
 4. Untuk kembali ke poster utama, ketuk **Kembali ke poster A4**.
 
 ---
 
-## 13. Bila muncul pesan gagal atau "belum bisa dipastikan tersimpan"
+## 13. Membaca indikator usaha dan mengunduh data (CSV)
+
+Halaman ini membantu Anda dan pemilik kost melihat tingkat keterisian kamar asli per bulan, kamar mana yang paling lama kosong, saluran promosi mana yang paling banyak membawa pengunjung dan klik WhatsApp, serta fasilitas apa yang paling sering dicari.
+
+1. Dari **Ringkasan kamar**, ketuk **Indikator usaha** (atau ketuk **Indikator** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/indikator`).
+2. Di bagian atas tersedia saringan menurut **Rumah** (`Rumah depan` / `Rumah belakang`), **AC** (`AC` / `Non-AC`), dan **Periode** (`Bulan ini`, `3 bulan terakhir`, atau `6 bulan terakhir`). Pilih saringan lalu ketuk **Terapkan**, atau ketuk **Reset filter** untuk kembali ke tampilan bawaan.
+3. Bagian **Keterisian & kamar kosong**:
+   - Hanya menghitung kamar yang **aktif**, **Terverifikasi**, dan **bukan simulasi**. Jika belum ada kamar asli yang terverifikasi, layar menampilkan pesan: `"Belum ada kamar asli terverifikasi untuk dihitung indikator keterisiannya."` (tanpa angka `0%`). Jika saringan tidak cocok dengan kamar mana pun, muncul pesan `"Tidak ada kamar asli terverifikasi yang cocok dengan saringan ini."`
+   - Jika sudah ada kamar asli terverifikasi, layar menampilkan tanggal awal pencatatan (`Data tercatat sejak ...`) dengan catatan: `"Angka hanya dihitung sejak tanggal catatan pertama tiap kamar dan tidak mencerminkan masa sebelum pencatatan."`
+   - Tingkat keterisian bulanan (WIB) dihitung dari `hari terisi / (hari terisi + hari tersedia)`. Hari **Belum terkonfirmasi** ditampilkan di kolom terpisah dan tidak dihitung sebagai kosong maupun terisi.
+   - Di bawahnya tampil kartu **Kamar kosong terlama** serta daftar tiap kamar yang sedang berstatus **Tersedia** beserta lama kosongnya (`Kosong sejak N hari`). Jika sedang tidak ada kamar tersedia, muncul pesan `"Tidak ada kamar asli terverifikasi berstatus tersedia saat ini."`
+4. Bagian **Sumber promosi & minat saringan (30 hari terakhir)**:
+   - Menampilkan tabel 30 hari terakhir (WIB) untuk empat sumber: **Poster QR**, **Label QR kamar**, **Teks bagikan**, dan **Langsung** (jumlah kunjungan, klik WhatsApp, serta perbandingan klik per kunjungan), diikuti jumlah pemakaian tiap saringan katalog (AC / Non-AC, kamar mandi dalam, rumah depan / belakang, dan hanya tersedia).
+   - Keterangan penting di layar: `"Angka kunjungan dan klik WhatsApp bukan jumlah penyewa atau pemesanan. Pencatatan hanya berjalan saat JavaScript aktif di browser dan bisa tidak lengkap."` Kunjungan atau klik saat Anda sedang masuk sebagai pengelola tidak ikut dihitung.
+5. Bagian **Unduh data untuk analisis (CSV)**:
+   - Ketuk **Unduh riwayat status (CSV)** untuk mengunduh riwayat perubahan status, verifikasi, dan keaktifan kamar (`[alamat situs]/pengelola/indikator/unduh?jenis=status`).
+   - Ketuk **Unduh rekap harian (CSV)** untuk mengunduh rekap kunjungan, klik WhatsApp per sumber, dan pemakaian saringan harian (`[alamat situs]/pengelola/indikator/unduh?jenis=harian`).
+   - Keterangan privasi di layar: `"Berkas CSV berformat UTF-8 dan tidak memuat data pribadi penghuni maupun pengelola."`
+
+---
+
+## 14. Bila muncul pesan gagal atau "belum bisa dipastikan tersimpan"
 
 Jangan panik jika muncul kotak pesan merah. Data yang sudah tersimpan sebelumnya tidak akan rusak. Ikuti langkah sesuai pesan yang muncul:
 

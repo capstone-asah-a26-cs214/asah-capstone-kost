@@ -129,3 +129,54 @@ Kebocoran pembagian (`seed = 42`): `overlapping_groups = 0`, `overlapping_normal
 - **Peninjau kedua:** di repo pembanding pribadi ini, peninjau kedua adalah pemilik repo (`Abhista`, 100% baris / 76 grup); dataset **belum ditinjau Andi** sesuai peran tim pada `docs/project-plan.md` baris 49 dan 130. Audit AI sebelumnya hanya berstatus pra-tinjauan.
 - **Ukuran data uji kecil (R3.5; Jawaban 4):** `test.csv` hanya memuat **48 baris / 15 grup** (sekitar **2 grup per kategori**, atau 3 grup untuk `house_rules`, dengan 6–8 contoh per kategori). Satu kesalahan prediksi menggeser recall kelas tersebut sekitar 12,5–17 poin persentase, sehingga skor evaluasi spec 10 mudah berubah dan wajib dilaporkan apa adanya beserta keterbatasan ini.
 - **Kemiripan templat antargrup & pasangan batas tipis:** grup-grup pada kategori `availability` saling mirip antargrup (misalnya `Q062`–`Q070` 0,75 dan `Q061`–`Q072` 0,70) karena hanya berbeda keterangan AC/non-AC/rumah depan/belakang, sehingga skor `availability` di spec 10 dapat tampak lebih tinggi karena templat yang mirip. Selain itu terdapat pasangan batas tipis (`Q211` di `price` vs `Q243` di `facilities`) serta konvensi `"ada gak"` (`facilities` vs `availability` yang bisa bermakna ganda di chat nyata); keduanya dicatat untuk pelaporan spec 10 dan penanganan fakta di spec 11 (`docs/testing/chatbot-question-dataset.md`).
+
+## Ekspor CSV Indikator Usaha (`/pengelola/indikator/unduh`)
+
+Dua format CSV UTF-8 (tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`, pelolosan RFC 4180) yang dihasilkan oleh route khusus pengelola `GET /pengelola/indikator/unduh?jenis=status|harian` (spec `business-indicators`, disetujui pemilik repo 1 Desember 2026) sebagai data primer terstruktur untuk analisis usaha Kost Umik Susi dan spec 7 (`room-data-analysis`). Kedua format bebas data pribadi (tanpa UID, email, nomor HP, nama penghuni, IP, user agent, atau ID pengunjung).
+
+### 1. Riwayat status kamar (`?jenis=status`)
+
+| Hal | Isi |
+| --- | --- |
+| Sumber Firestore | Koleksi `roomStatusEvents` (ditulis atomik di transaksi yang sama dengan `rooms.ts`) digabung atribut rumah dan AC dari koleksi `rooms`. |
+| Nama berkas | `kost-umik-susi-riwayat-status-YYYY-MM-DD.csv` (tanggal unduh dalam WIB). |
+| Urutan baris | Menaik menurut waktu server `at`, lalu `kode`, lalu ID dokumen event. |
+
+| Urutan | Kolom | Tipe / format | Arti |
+| --- | --- | --- | --- |
+| 1 | `kode` | teks (`roomCode`) | Kode unik kamar, misalnya `A-01`. |
+| 2 | `rumah` | `depan` \| `belakang` \| kosong | Lokasi rumah kamar (`houseLocation` dari dokumen `rooms`). Kosong bila metadata kamar tidak tersedia. |
+| 3 | `ac` | `ya` \| `tidak` \| kosong | Status pendingin udara (`hasAc` dari dokumen `rooms`). |
+| 4 | `jenis` | `created` \| `status` \| `verified` \| `active` | Jenis peristiwa: pembuatan kamar (`created`), pembaruan/konfirmasi status (`status`), perubahan status verifikasi (`verified`), atau nonaktif/aktif kembali (`active`). |
+| 5 | `dari` | teks atau kosong | Nilai sebelum perubahan. Selalu kosong pada peristiwa `created`. |
+| 6 | `ke` | teks | Nilai sesudah perubahan (`unconfirmed`, `available`, `occupied`, `draft`, `verified`, `active`, `inactive`). Pada `jenis = active` dengan `ke = active` (aktifkan kembali), status kamar di `rooms.ts` ikut kembali menjadi `unconfirmed`. |
+| 7 | `tanggal_wib` | `YYYY-MM-DDTHH:mm:ss+07:00` | Waktu server peristiwa dalam zona Waktu Indonesia Barat (offset tetap `+07:00`). |
+| 8 | `simulasi` | `ya` \| `tidak` | Salinan penanda simulasi kamar (`dataSource === "simulated" \|\| statusSource === "simulated"`) saat transaksi terjadi. Baris `simulasi = ya` **wajib dikeluarkan** dari laporan kinerja usaha nyata. |
+
+**Batas data riwayat status:**
+- Pencatatan dimulai sejak fitur `business-indicators` diaktifkan; **tidak ada backfill** untuk riwayat sebelum tanggal tersebut.
+- Konfirmasi ulang status yang sama (`dari = available`, `ke = available`) dicatat sebagai baris peristiwa `status` terpisah sebagai tanda pengelola memastikan ulang ketersediaan.
+- Tidak memuat identitas pengelola (UID/email) maupun data penghuni.
+
+### 2. Rekap harian kunjungan & klik (`?jenis=harian`)
+
+| Hal | Isi |
+| --- | --- |
+| Sumber Firestore | Gabungan koleksi `visitDays/{YYYY-MM-DD}` (kunjungan halaman publik dan pemakaian saringan) dan field `bySource` pada `whatsappClickDays/{YYYY-MM-DD}` (klik tombol WhatsApp per sumber). |
+| Nama berkas | `kost-umik-susi-rekap-harian-YYYY-MM-DD.csv` (tanggal unduh dalam WIB). |
+| Urutan baris | Menaik menurut tanggal kalender WIB (`YYYY-MM-DD`); untuk setiap tanggal tercatat dikeluarkan 4 baris sumber (`poster`, `label`, `bagikan`, `langsung`) diikuti 1 baris `saringan_harian`. |
+
+| Urutan | Kolom | Tipe / format | Arti |
+| --- | --- | --- | --- |
+| 1 | `tanggal` | `YYYY-MM-DD` | Tanggal kalender WIB (`UTC+7`, hari berganti pukul `17:00 UTC`). |
+| 2 | `sumber` | `poster` \| `label` \| `bagikan` \| `langsung` \| `saringan_harian` | Saluran asal pengunjung dari daftar tertutup (`?dari=poster`, `?dari=label`, `?dari=bagikan`, atau kunjungan langsung), atau baris ringkasan saringan harian (`saringan_harian`). |
+| 3 | `kunjungan` | bilangan bulat >= 0, atau kosong pada `saringan_harian` | Jumlah kunjungan halaman publik (`/` dan `/kamar/<kode>`) dari sumber tersebut pada tanggal WIB itu (dideduplikasi per kunci halaman/saringan dalam satu sesi tab). |
+| 4 | `klik` | bilangan bulat >= 0, atau kosong pada `saringan_harian` | Jumlah ketukan tombol WhatsApp di halaman kamar dari sumber tersebut pada tanggal WIB itu (`whatsappClickDays.bySource`). |
+| 5 | `saringan` | kosong pada baris sumber; `ac=<n>;kmd=<n>;rumah=<n>;tersedia=<n>` pada `saringan_harian` | Jumlah pemakaian tiap saringan katalog `/` pada tanggal WIB itu. Ditempatkan pada baris `saringan_harian` terpisah agar penjumlahan `kunjungan`, `klik`, maupun counter saringan di pandas tidak pernah terhitung ganda. |
+
+**Batas data rekap harian:**
+- **Bukan jumlah penyewa atau pemesanan:** `kunjungan` dan `klik` hanya mencatat interaksi browser di katalog dan ketukan tombol WhatsApp.
+- **Hanya saat JavaScript aktif:** pengunjung tanpa JavaScript atau dengan pemblokir `sendBeacon`/`fetch` tidak tercatat, sehingga angka merupakan batas bawah dan bisa tidak lengkap.
+- **Kunjungan & klik pengelola dikecualikan:** permintaan dengan cookie sesi pengelola sah (atau saat sesi tidak bisa diperiksa) tidak dihitung.
+- **Tanpa identitas pengunjung:** tidak menyimpan IP, user agent, referrer, atau ID pengunjung; kunjungan/klik berulang dari pengunjung yang membuka tab baru tetap terhitung.
+- **Tanpa backfill klik lama:** klik WhatsApp dari hari sebelum `business-indicators` aktif hanya memiliki `counts` per kamar dan tidak memiliki `bySource`, sehingga tidak muncul pada kolom `klik` per sumber.
