@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NEW_ROOM_PATH, RoomCounts, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
+import { INDICATOR_ROUTES } from "@/lib/business-indicators";
 import { formatWibDateTime } from "@/lib/room-format";
 import { PROMOTION_ROUTES } from "@/lib/room-promotion";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
@@ -20,7 +21,8 @@ export const NO_STATUS_TIME_TEXT = "Belum ada pembaruan status.";
 export const COMPUTED_TIME_LABEL = "Angka dihitung";
 export const MANAGE_ROOMS_TEXT = "Kelola kamar";
 export const VIEW_CATALOG_TEXT = "Lihat katalog";
-// [turunan PR1] Internal navigation links to the room-promotion tools.
+// [turunan PR1, BI8] Internal navigation links to indicators & promotion tools.
+export const INDICATORS_LINK_TEXT = "Indikator usaha";
 export const SHARE_AVAILABLE_TEXT = "Bagikan kamar kosong";
 export const POSTER_PRINT_TEXT = "Poster & label cetak";
 // [turunan D4] Text of the empty state.
@@ -100,6 +102,9 @@ export function DashboardView({ summary }: { summary: DashboardSummary }) {
       <div className="flex flex-wrap gap-3">
         <Link href={ROOMS_PAGE_PATH} className={OUTLINE_LINK_CLASS}>
           {MANAGE_ROOMS_TEXT}
+        </Link>
+        <Link href={INDICATOR_ROUTES.page} className={OUTLINE_LINK_CLASS}>
+          {INDICATORS_LINK_TEXT}
         </Link>
         <Link href={PROMOTION_ROUTES.share} className={OUTLINE_LINK_CLASS}>
           {SHARE_AVAILABLE_TEXT}

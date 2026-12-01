@@ -9,6 +9,7 @@ import {
   DASHBOARD_TITLE,
   DashboardView,
   inactiveCountText,
+  INDICATORS_LINK_TEXT,
   MANAGE_ROOMS_TEXT,
   NO_ACTIVE_ROOMS_TEXT,
   NO_STATUS_TIME_TEXT,
@@ -98,13 +99,20 @@ describe("DashboardView with rooms (R1, R2, R3.5)", () => {
     expect(html).not.toContain(NO_STATUS_TIME_TEXT);
   });
 
-  it("links to the room list, promotion tools, and the catalogue, and to nothing to export the summary (R3.5, R4.5; room-promotion PR1)", () => {
+  it("links to the room list, indicators, promotion tools, and the catalogue, and to nothing to export the summary (R3.5, R4.5; room-promotion PR1; business-indicators BI8)", () => {
     expect(html).toContain(`href="/pengelola/kamar">${MANAGE_ROOMS_TEXT}</a>`);
+    expect(html).toContain(`href="/pengelola/indikator">${INDICATORS_LINK_TEXT}</a>`);
     expect(html).toContain(`href="/pengelola/bagikan">${SHARE_AVAILABLE_TEXT}</a>`);
     expect(html).toContain(`href="/pengelola/poster">${POSTER_PRINT_TEXT.replace(/&/g, "&amp;")}</a>`);
     expect(html).toContain(`href="/">${VIEW_CATALOG_TEXT}</a>`);
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
-    expect(hrefs).toEqual(["/pengelola/kamar", "/pengelola/bagikan", "/pengelola/poster", "/"]);
+    expect(hrefs).toEqual([
+      "/pengelola/kamar",
+      "/pengelola/indikator",
+      "/pengelola/bagikan",
+      "/pengelola/poster",
+      "/",
+    ]);
     expect(html).not.toMatch(/<img|<svg|<iframe|Salin tautan|download|unduh/i);
     expect(html).not.toContain(NO_ACTIVE_ROOMS_TEXT);
   });

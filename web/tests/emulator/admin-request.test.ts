@@ -189,3 +189,27 @@ describe("requireAdminRequest with a valid session", () => {
     expect(result.ok).toBe(true);
   });
 });
+
+describe("requireAdminRequest with allowMissingOriginOnGet (business-indicators BI6)", () => {
+  it("allows same-origin GET without Origin when session is valid, but refuses cross-site or POST", async () => {
+    const cookie = await adminCookie();
+    const getReq = new Request(`https://${HOST}/pengelola/indikator/unduh?jenis=status`, {
+      method: "GET",
+      headers: { host: HOST, "sec-fetch-site": "same-origin", cookie: `__session=${cookie}` },
+    });
+    expect((await requireAdminRequest(getReq, { allowMissingOriginOnGet: true })).ok).toBe(true);
+
+    const crossSite = new Request(`https://${HOST}/pengelola/indikator/unduh?jenis=status`, {
+      method: "GET",
+      headers: { host: HOST, "sec-fetch-site": "cross-site", cookie: `__session=${cookie}` },
+    });
+    const crossRefusal = await refusal(await requireAdminRequest(crossSite, { allowMissingOriginOnGet: true }));
+    expect(crossRefusal.response.status).toBe(403);
+
+    const postWithoutOrigin = request({ cookie: `__session=${cookie}` });
+    const postRefusal = await refusal(
+      await requireAdminRequest(postWithoutOrigin, { allowMissingOriginOnGet: true }),
+    );
+    expect(postRefusal.response.status).toBe(403);
+  });
+});

@@ -150,11 +150,29 @@ function sameOrigin(request: Request): boolean {
   return !!origin && originMatchesHost(origin, request);
 }
 
+// [turunan BI6] For safe GET/HEAD panel download routes where browsers omit
+// Origin on same-origin link clicks: still refuses any foreign/null Origin or
+// cross-site Sec-Fetch-Site before checking the session cookie.
+function sameOriginOrSafeGet(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (origin !== null) return originMatchesHost(origin, request);
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite !== null && fetchSite !== "same-origin" && fetchSite !== "none") return false;
+  return request.method === "GET" || request.method === "HEAD";
+}
+
 // The __session cookie of a request, for route handlers that read it without
 // requireAdminRequest, such as the photo route (task 40).
 export function sessionCookieOf(request: Request): string | undefined {
   return requestCookie(request, SESSION_COOKIE_NAME);
 }
+
+export type RequireAdminRequestOptions = {
+  // Allows same-origin GET/HEAD requests without an Origin header (for browser
+  // download links like GET /pengelola/indikator/unduh; BI6). Defaults to false
+  // so mutating panel route handlers always require Origin.
+  allowMissingOriginOnGet?: boolean;
+};
 
 // For route handlers of the panel (9.13, 9.14, 9.16). Route handlers do not
 // get the Origin check Next.js gives Server Actions, so the Origin is checked
@@ -162,8 +180,12 @@ export function sessionCookieOf(request: Request): string | undefined {
 // the error shape of docs/api-contract.md section 1.3.
 export async function requireAdminRequest(
   request: Request,
+  options: RequireAdminRequestOptions = {},
 ): Promise<{ ok: true; session: Session } | { ok: false; response: Response }> {
-  if (!sameOrigin(request)) {
+  const originAllowed = options.allowMissingOriginOnGet
+    ? sameOriginOrSafeGet(request)
+    : sameOrigin(request);
+  if (!originAllowed) {
     return { ok: false, response: errorResponse(403, "FORBIDDEN", FORBIDDEN_ORIGIN_MESSAGE) };
   }
   const session = await checkSessionCookie(sessionCookieOf(request));
