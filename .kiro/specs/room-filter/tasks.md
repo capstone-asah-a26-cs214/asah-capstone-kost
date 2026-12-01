@@ -17,7 +17,7 @@
   - Buat `web/tests/room-filter-view.test.ts` (render statis form default & aktif, tanpa `"use client"` / JS handler / `wa.me`, penjaga isolasi `searchParams` di `page.tsx`).
   - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit tersendiri.
 
-- [ ] **Task 3 — Uji E2E Playwright 360 px (dan 1280 px) untuk saringan katalog**
+- [x] **Task 3 — Uji E2E Playwright 360 px (dan 1280 px) untuk saringan katalog**
   - Requirement: R1.1–R1.7, R2.1–R2.5, R3.1–R3.7, R4.1–R4.6, R5.1–R5.4.
   - Buat `web/e2e/room-filter.spec.ts` menguji setiap saringan, kombinasi lewat form GET, hasil kosong & `"Hapus saringan"`, parameter salah/asing (HTTP 200), URL dapat dibagikan, tanpa JavaScript (form interaktif non-streaming & HTML awal + metadata browser biasa), invarian `"Paling banyak ditanyakan"` / QR / `"Tautan katalog"` / `"Tanya pengelola"`, lebar 360 px & 1280 px, target sentuh minimal 44 px, tanpa request host luar, dan Firestore mati di URL tersaring.
   - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit tersendiri, lalu push sebelum deploy ulang `kost-web`.
