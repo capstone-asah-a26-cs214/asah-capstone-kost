@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { ClickDaySourceRecord } from "@/lib/business-indicators";
+import { TRAFFIC_SOURCES, type TrafficSource } from "@/lib/traffic-source";
 import { dayWindow, WINDOW_DAYS, wibDate } from "./day";
 import { getDb, increment, serverTimestamp } from "./firebase";
 import { firestoreRead, firestoreWrite } from "./firestore-call";
@@ -7,8 +9,9 @@ import { listPublicRooms } from "./rooms";
 
 // WhatsApp click counts (requirement 15, design.md "Klik WhatsApp dan
 // 'Paling banyak ditanyakan'"). One document per WIB day,
-// whatsappClickDays/{YYYY-MM-DD}, with only `counts` (room code to number)
-// and `updatedAt`. Nothing about the visitor is stored (15.9).
+// whatsappClickDays/{YYYY-MM-DD}, with `counts` (room code to number),
+// optional `bySource` (spec business-indicators R2.6; BI5), and `updatedAt`.
+// Nothing about the visitor is stored (15.9).
 
 export const WHATSAPP_CLICK_DAYS_COLLECTION = "whatsappClickDays";
 
@@ -19,13 +22,23 @@ export const MAX_CLICK_BODY_BYTES = 1024;
 // Adds one click for a public room to the document of today (WIB). The
 // increment is atomic on the server, so clicks that arrive together are all
 // counted (15.8), and only the document of today is ever written (15.10).
-// The caller has already checked that the code is a public room. `now` is
-// for tests; the route always counts the click on the day it arrives.
-export async function recordWhatsappClick(code: string, now: Date = new Date()): Promise<void> {
+// When `source` is provided, atomically increments `bySource.{source}` in the
+// same day document (BI5). When omitted, only `counts` and `updatedAt` are
+// written, keeping full backward compatibility.
+export async function recordWhatsappClick(
+  code: string,
+  now: Date = new Date(),
+  source?: TrafficSource,
+): Promise<void> {
   const ref = getDb().collection(WHATSAPP_CLICK_DAYS_COLLECTION).doc(wibDate(now));
-  await firestoreWrite(() =>
-    ref.set({ counts: { [code]: increment(1) }, updatedAt: serverTimestamp() }, { merge: true }),
-  );
+  const payload: Record<string, unknown> = {
+    counts: { [code]: increment(1) },
+    updatedAt: serverTimestamp(),
+  };
+  if (source !== undefined) {
+    payload.bySource = { [source]: increment(1) };
+  }
+  await firestoreWrite(() => ref.set(payload, { merge: true }));
 }
 
 // "Paling banyak ditanyakan" (requirement 16, decision 13, T9). At most this
@@ -116,4 +129,51 @@ export async function getMostAskedRooms(now: Date = new Date()): Promise<MostAsk
     countLabel: MOST_ASKED_COUNT_LABEL,
     emptyMessage: MOST_ASKED_EMPTY_MESSAGE,
   };
+}
+
+function toClickDaySourceRecord(
+  day: string,
+  data: Record<string, unknown> | undefined,
+): ClickDaySourceRecord | null {
+  if (!data) return null;
+  const raw = data.bySource;
+  const bySource: Partial<Record<TrafficSource, number>> = {};
+  if (raw && typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    for (const source of TRAFFIC_SOURCES) {
+      const val = obj[source];
+      if (isPositiveCount(val)) bySource[source] = val;
+    }
+  }
+  return { day, bySource };
+}
+
+// Reads per-source WhatsApp click counts across the last 30 WIB days for
+// /pengelola/indikator (spec business-indicators R2.7).
+export async function listWhatsappClickDaysWindow(
+  now: Date = new Date(),
+): Promise<ClickDaySourceRecord[]> {
+  const window = dayWindow(now);
+  const collection = getDb().collection(WHATSAPP_CLICK_DAYS_COLLECTION);
+  const refs = window.days.map((day) => collection.doc(day));
+  const snapshots = await firestoreRead(() => getDb().getAll(...refs));
+  const records: ClickDaySourceRecord[] = [];
+  for (const snapshot of snapshots) {
+    if (!snapshot.exists) continue;
+    const record = toClickDaySourceRecord(snapshot.id, snapshot.data());
+    if (record) records.push(record);
+  }
+  return records;
+}
+
+// Reads all whatsappClickDays documents for CSV daily recap export.
+export async function listAllWhatsappClickDays(): Promise<ClickDaySourceRecord[]> {
+  const collection = getDb().collection(WHATSAPP_CLICK_DAYS_COLLECTION);
+  const snapshot = await firestoreRead(() => collection.get());
+  const records: ClickDaySourceRecord[] = [];
+  for (const doc of snapshot.docs) {
+    const record = toClickDaySourceRecord(doc.id, doc.data());
+    if (record) records.push(record);
+  }
+  return records.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
 }

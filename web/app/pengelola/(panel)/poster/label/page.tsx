@@ -2,13 +2,16 @@ import { Suspense } from "react";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { RoomQrLabels, type RoomLabelItem } from "@/components/promotion/room-qr-labels";
 import { LoadFailed } from "@/components/rooms/load-failed";
-import { isSimulatedPromotionRoom, PROMOTION_ROUTES } from "@/lib/room-promotion";
+import {
+  isSimulatedPromotionRoom,
+  PROMOTION_ROUTES,
+  publicPromotionRoomUrl,
+} from "@/lib/room-promotion";
 import { getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
 import { qrCodeDataUri } from "@/lib/server/qr-code";
 import { listPublicRooms, type PublicRoom } from "@/lib/server/rooms";
 import { KOST_NAME } from "@/lib/server/site";
-import { publicRoomUrl } from "@/lib/whatsapp";
 
 // /pengelola/poster/label (spec room-promotion R3, R4). Session and admin
 // claim are checked by AdminGate inside Suspense. Every verified active room
@@ -52,7 +55,7 @@ async function LabelsSection() {
 
   const publicBaseUrl = getConfig().publicBaseUrl;
   const items: RoomLabelItem[] = rooms.map((room) => {
-    const url = publicRoomUrl(publicBaseUrl, room.code);
+    const url = publicPromotionRoomUrl(publicBaseUrl, room.code, "label");
     return {
       code: room.code,
       roomType: room.roomType,

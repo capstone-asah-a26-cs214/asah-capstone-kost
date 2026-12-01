@@ -191,11 +191,11 @@ test.describe("Fitur 1 — /pengelola/bagikan (R1, R4, R5)", () => {
     expect(text).toContain("Kamar tersedia di Kost Umik Susi");
     expect(text).toContain("E2E-PR-01 (AC Deluxe) — Rp1.200.000 per bulan");
     expect(text).toContain("AC, kamar mandi dalam");
-    expect(text).toContain(`${SERVERS[0].publicBaseUrl}/kamar/E2E-PR-01`);
+    expect(text).toContain(`${SERVERS[0].publicBaseUrl}/kamar/E2E-PR-01?dari=bagikan`);
     expect(text).toContain("E2E-PR-02 (Non-AC Standar) — Rp750.000 per bulan");
     expect(text).toContain("Non-AC");
-    expect(text).toContain(`${SERVERS[0].publicBaseUrl}/kamar/E2E-PR-02`);
-    expect(text).toContain(`${SERVERS[0].publicBaseUrl}/?tersedia=1`);
+    expect(text).toContain(`${SERVERS[0].publicBaseUrl}/kamar/E2E-PR-02?dari=bagikan`);
+    expect(text).toContain(`${SERVERS[0].publicBaseUrl}/?tersedia=1&dari=bagikan`);
     expect(text).not.toContain("E2E-PR-03");
     expect(text).not.toContain("E2E-PR-04");
     expect(text).not.toContain("E2E-PR-D1");
@@ -230,8 +230,8 @@ test.describe("Fitur 1 — /pengelola/bagikan (R1, R4, R5)", () => {
     // Same build on SERVERS[1] uses SERVERS[1].publicBaseUrl (R1.4).
     await page.goto(`${serverUrl(SERVERS[1].port)}/pengelola/bagikan`);
     const secondText = await page.getByTestId("share-text").inputValue();
-    expect(secondText).toContain(`${SERVERS[1].publicBaseUrl}/kamar/E2E-PR-01`);
-    expect(secondText).toContain(`${SERVERS[1].publicBaseUrl}/?tersedia=1`);
+    expect(secondText).toContain(`${SERVERS[1].publicBaseUrl}/kamar/E2E-PR-01?dari=bagikan`);
+    expect(secondText).toContain(`${SERVERS[1].publicBaseUrl}/?tersedia=1&dari=bagikan`);
     expect(secondText).not.toContain(SERVERS[0].publicBaseUrl);
   });
 
@@ -267,7 +267,7 @@ test.describe("Fitur 1 — /pengelola/bagikan (R1, R4, R5)", () => {
       () => (window as unknown as { __shareState: { shared: { title?: string; text?: string } | null } }).__shareState.shared,
     );
     expect(shared?.text).toContain("E2E-PR-01");
-    expect(shared?.text).toContain(`${SERVERS[0].publicBaseUrl}/?tersedia=1`);
+    expect(shared?.text).toContain(`${SERVERS[0].publicBaseUrl}/?tersedia=1&dari=bagikan`);
 
     await page.evaluate(() => {
       (window as unknown as { __shareState: { abortNext: boolean } }).__shareState.abortNext = true;
@@ -335,7 +335,7 @@ test.describe("Fitur 2 — /pengelola/poster and /pengelola/poster/label (R2, R3
       expect(response?.status()).toBe(200);
       expect(response?.headers()["cache-control"] ?? "").toContain("no-store");
 
-      const expectedUrl = `${server.publicBaseUrl}/?tersedia=1`;
+      const expectedUrl = `${server.publicBaseUrl}/?tersedia=1&dari=poster`;
       const sheet = page.getByTestId("poster-sheet");
       await expect(sheet).toBeVisible();
       await expect(page.getByTestId("poster-kost-name")).toHaveText("Kost Umik Susi");
@@ -398,7 +398,7 @@ test.describe("Fitur 2 — /pengelola/poster and /pengelola/poster/label (R2, R3
 
     // Verify exact QR SVG for E2E-PR-01 on SERVERS[0] and SERVERS[1].
     const firstLabel = page.locator('[data-testid="room-label"][data-code="E2E-PR-01"]');
-    const url0 = `${SERVERS[0].publicBaseUrl}/kamar/E2E-PR-01`;
+    const url0 = `${SERVERS[0].publicBaseUrl}/kamar/E2E-PR-01?dari=label`;
     await expect(firstLabel.getByTestId("room-label-url")).toHaveText(url0);
     expect(decodeDataUriSvg(await firstLabel.getByTestId("room-label-qr").getAttribute("src"))).toBe(
       expectedQrSvg(url0),
@@ -430,7 +430,7 @@ test.describe("Fitur 2 — /pengelola/poster and /pengelola/poster/label (R2, R3
 
     // SERVERS[1] produces SERVERS[1].publicBaseUrl QR.
     await page.goto(`${serverUrl(SERVERS[1].port)}/pengelola/poster/label`);
-    const url1 = `${SERVERS[1].publicBaseUrl}/kamar/E2E-PR-01`;
+    const url1 = `${SERVERS[1].publicBaseUrl}/kamar/E2E-PR-01?dari=label`;
     const firstLabelServer2 = page.locator('[data-testid="room-label"][data-code="E2E-PR-01"]');
     expect(decodeDataUriSvg(await firstLabelServer2.getByTestId("room-label-qr").getAttribute("src"))).toBe(
       expectedQrSvg(url1),

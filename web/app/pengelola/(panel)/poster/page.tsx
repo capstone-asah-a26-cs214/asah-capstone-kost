@@ -54,7 +54,7 @@ async function PosterSection() {
   }
 
   const site = getSiteInfo();
-  const availableUrl = publicAvailableCatalogUrl(getConfig().publicBaseUrl);
+  const availableUrl = publicAvailableCatalogUrl(getConfig().publicBaseUrl, "poster");
   const qrDataUri = qrCodeDataUri(availableUrl);
   const highlights = derivePosterHighlights(rooms);
 

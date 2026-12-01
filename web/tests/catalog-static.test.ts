@@ -80,7 +80,9 @@ describe("WhatsappBar and WhatsappButton (R3)", () => {
   it("sends the beacon inside try and never prevents the link (R3.4, R3.5, CP4)", () => {
     const button = source("whatsapp-button.tsx");
     expect(button).not.toMatch(/preventDefault|stopPropagation|await|fetch\(/);
-    expect(button).toMatch(/try\s*\{\s*navigator\.sendBeacon\?\.\(WHATSAPP_CLICKS_PATH, JSON\.stringify\(\{ room_code: roomCode \}\)\)/);
+    expect(button).toMatch(
+      /try\s*\{[\s\S]*navigator\.sendBeacon\?\.\(\s*WHATSAPP_CLICKS_PATH,\s*JSON\.stringify\(\{\s*room_code:\s*roomCode,\s*source\s*\}\),\s*\)/,
+    );
     expect(WHATSAPP_CLICKS_PATH).toBe("/api/whatsapp-clicks");
   });
 });

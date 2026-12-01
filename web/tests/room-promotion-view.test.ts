@@ -28,7 +28,7 @@ import { stripComments } from "./helpers/source-text";
 // for /pengelola/bagikan.
 
 const SAMPLE_TEXT =
-  "Kamar tersedia di Kost Umik Susi (1 Desember 2026)\n\n- A-01 (Standar) — Rp850.000 per bulan\n  AC\n  https://kost-uji.example.test/kamar/A-01\n\nLihat semua kamar tersedia:\nhttps://kost-uji.example.test/?tersedia=1";
+  "Kamar tersedia di Kost Umik Susi (1 Desember 2026)\n\n- A-01 (Standar) — Rp850.000 per bulan\n  AC\n  https://kost-uji.example.test/kamar/A-01?dari=bagikan\n\nLihat semua kamar tersedia:\nhttps://kost-uji.example.test/?tersedia=1&dari=bagikan";
 
 describe("ShareAvailableRooms (R1.5 to R1.10; PR7)", () => {
   it("renders the read-only text box and Copy button, hides Web Share button on SSR, and shows manual-send note", () => {
@@ -96,7 +96,7 @@ describe("/pengelola/bagikan page source guards (R1.2, R4.1, R4.7)", () => {
 });
 
 describe("PosterView (R2.1 to R2.6; PR4, PR5)", () => {
-  const AVAILABLE_URL = "https://kost-uji.example.test/?tersedia=1";
+  const AVAILABLE_URL = "https://kost-uji.example.test/?tersedia=1&dari=poster";
   const FAKE_QR = "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=";
 
   it("renders kost name, headline, factual highlights, 9cm print QR, URL, address, print button, and no stale counts or prices", () => {
@@ -120,7 +120,7 @@ describe("PosterView (R2.1 to R2.6; PR4, PR5)", () => {
     expect(html).toContain("Tersedia kamar mandi dalam");
     expect(html).toContain("print:h-[9cm]");
     expect(html).toContain("print:w-[9cm]");
-    expect(html).toContain(AVAILABLE_URL);
+    expect(html).toContain(AVAILABLE_URL.replace(/&/g, "&amp;"));
     expect(html).toContain("Jalan Uji Coba No. 1, Surabaya");
     expect(html).not.toContain(POSTER_NO_REAL_ROOMS_NOTE);
 
@@ -146,7 +146,7 @@ describe("PosterView (R2.1 to R2.6; PR4, PR5)", () => {
     expect(html).not.toContain('data-testid="poster-highlights"');
     expect(html).not.toContain('data-testid="poster-qr"');
     expect(html).toContain(POSTER_QR_MISSING_NOTE);
-    expect(html).toContain(AVAILABLE_URL);
+    expect(html).toContain(AVAILABLE_URL.replace(/&/g, "&amp;"));
     expect(html).not.toContain('data-testid="poster-address"');
   });
 });

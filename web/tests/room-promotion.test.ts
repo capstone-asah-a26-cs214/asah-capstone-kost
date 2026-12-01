@@ -4,6 +4,7 @@ import {
   derivePosterHighlights,
   filterAvailablePromotionRooms,
   publicAvailableCatalogUrl,
+  publicPromotionRoomUrl,
   type PromotionRoom,
 } from "@/lib/room-promotion";
 import { facilityLabel } from "@/lib/schemas/facilities";
@@ -34,12 +35,19 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe("publicAvailableCatalogUrl (R1.4, R2.2; PR2)", () => {
-  it("builds <PUBLIC_BASE_URL>/?tersedia=1 without double slashes or /pengelola", () => {
+describe("publicAvailableCatalogUrl and publicPromotionRoomUrl (R1.4, R2.2; PR2; business-indicators R2.1)", () => {
+  it("builds <PUBLIC_BASE_URL>/?tersedia=1 with optional closed source tag without double slashes or /pengelola", () => {
     expect(publicAvailableCatalogUrl(BASE_URL)).toBe("https://kost-uji.example.test/?tersedia=1");
-    expect(publicAvailableCatalogUrl(`${BASE_URL}/`)).toBe("https://kost-uji.example.test/?tersedia=1");
-    expect(publicAvailableCatalogUrl(`${BASE_URL}///`)).toBe("https://kost-uji.example.test/?tersedia=1");
-    expect(publicAvailableCatalogUrl(BASE_URL)).not.toContain("/pengelola");
+    expect(publicAvailableCatalogUrl(`${BASE_URL}/`, "poster")).toBe(
+      "https://kost-uji.example.test/?tersedia=1&dari=poster",
+    );
+    expect(publicAvailableCatalogUrl(`${BASE_URL}///`, "bagikan")).toBe(
+      "https://kost-uji.example.test/?tersedia=1&dari=bagikan",
+    );
+    expect(publicAvailableCatalogUrl(BASE_URL, "poster")).not.toContain("/pengelola");
+    expect(publicPromotionRoomUrl(`${BASE_URL}/`, "A 01/UJI", "label")).toBe(
+      "https://kost-uji.example.test/kamar/A%2001%2FUJI?dari=label",
+    );
   });
 });
 
@@ -102,11 +110,11 @@ describe("buildAvailableRoomsShareText (R1.2 to R1.4, R1.8, R1.10; PR2, PR3)", (
     const lines = text!.split("\n");
 
     expect(lines[0]).toBe("Kamar tersedia di Kost Umik Susi (2 Desember 2026)");
-    expect(text).toContain("- A-01 (AC Premium) — Rp1.200.000 per bulan\n  AC, kamar mandi dalam\n  https://kost-uji.example.test/kamar/A-01");
-    expect(text).toContain("- B-05 (Non-AC Hemat) — Rp750.000 per bulan\n  Non-AC\n  https://kost-uji.example.test/kamar/B-05");
+    expect(text).toContain("- A-01 (AC Premium) — Rp1.200.000 per bulan\n  AC, kamar mandi dalam\n  https://kost-uji.example.test/kamar/A-01?dari=bagikan");
+    expect(text).toContain("- B-05 (Non-AC Hemat) — Rp750.000 per bulan\n  Non-AC\n  https://kost-uji.example.test/kamar/B-05?dari=bagikan");
     expect(text).not.toContain("C-01");
     expect(text).not.toContain("C-02");
-    expect(text).toContain("https://kost-uji.example.test/?tersedia=1");
+    expect(text).toContain("https://kost-uji.example.test/?tersedia=1&dari=bagikan");
     expect(text).toMatch(/hubungi pengelola/i);
     expect(text).not.toContain("/pengelola");
     expect(text).not.toContain("[Simulasi]");
@@ -132,8 +140,8 @@ describe("buildAvailableRoomsShareText (R1.2 to R1.4, R1.8, R1.10; PR2, PR3)", (
     expect(text).not.toBeNull();
     expect(text).toContain("1 Desember 2026");
     expect(text).toContain("[Simulasi]");
-    expect(text).toContain("https://contoh-lain.example.test/kamar/A%2001%2FUJI");
-    expect(text).toContain("https://contoh-lain.example.test/?tersedia=1");
+    expect(text).toContain("https://contoh-lain.example.test/kamar/A%2001%2FUJI?dari=bagikan");
+    expect(text).toContain("https://contoh-lain.example.test/?tersedia=1&dari=bagikan");
   });
 
   it("handles a null monthly price gracefully without NaN", () => {

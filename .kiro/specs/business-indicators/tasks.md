@@ -14,7 +14,7 @@
   - Buat `web/tests/business-indicators.test.ts` (pergantian bulan, dinonaktifkan/diaktifkan di tengah bulan, `unconfirmed`, tanpa event, `vacantDays`, filter GET + parameter salah, agregasi 30 hari, format CSV `status` & `harian`).
   - Jalankan `tsc`, `lint`, `test:all`, `test:e2e` (log tersimpan), lalu commit.
 
-- [ ] **Task 3 — Fitur 2: Penanda `?dari=`, `POST /api/visits`, `visitDays`, `VisitTracker`, & sumber klik WhatsApp** *(R2.1–R2.6, R4.4, R4.5; BI4, BI5)*
+- [x] **Task 3 — Fitur 2: Penanda `?dari=`, `POST /api/visits`, `visitDays`, `VisitTracker`, & sumber klik WhatsApp** *(R2.1–R2.6, R4.4, R4.5; BI4, BI5)*
   - Perbarui `web/lib/room-promotion.ts`, `web/app/pengelola/(panel)/poster/page.tsx`, dan `web/app/pengelola/(panel)/poster/label/page.tsx` dengan penanda `?dari=poster`, `?dari=label`, `?dari=bagikan` (kanonis & metadata tetap tanpa parameter).
   - Buat `web/lib/schemas/visit.ts`, `web/lib/server/visits.ts`, `web/app/api/visits/route.ts`, `web/lib/visit-attribution.ts`, dan `web/components/catalog/visit-tracker.tsx`.
   - Perbarui `web/lib/schemas/whatsapp-click.ts`, `web/lib/server/whatsapp-clicks.ts`, `web/app/api/whatsapp-clicks/route.ts`, `web/components/catalog/catalog-rooms.tsx`, `web/components/catalog/room-detail-view.tsx`, dan `web/components/catalog/whatsapp-button.tsx`.

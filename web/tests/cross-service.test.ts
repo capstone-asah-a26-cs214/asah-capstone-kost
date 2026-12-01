@@ -158,9 +158,10 @@ describe("no Gemini or Vertex AI call outside ml (1.10)", () => {
 describe("the code writes only the four collections of the design (5.5, 5.6)", () => {
   const COLLECTIONS: Record<string, string> = {
     ROOMS_COLLECTION: "rooms",
-    // business-indicators (owner decision 1 Dec 2026): transactional room status history.
+    // business-indicators (owner decision 1 Dec 2026): transactional room status history & daily visits.
     ROOM_STATUS_EVENTS_COLLECTION: "roomStatusEvents",
     WHATSAPP_CLICK_DAYS_COLLECTION: "whatsappClickDays",
+    VISIT_DAYS_COLLECTION: "visitDays",
     CHAT_QUOTA_DAYS_COLLECTION: "chatQuotaDays",
     CHAT_VISITOR_QUOTAS_COLLECTION: "chatVisitorQuotas",
   };

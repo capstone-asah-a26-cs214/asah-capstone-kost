@@ -358,7 +358,7 @@ test.describe("the WhatsApp bar of the room page (public-catalog task 10)", () =
     await page.waitForTimeout(500);
     expect(beacons).toHaveLength(1);
     expect(beacons[0].method()).toBe("POST");
-    expect(beacons[0].postData()).toBe('{"room_code":"E2E-D-A1"}');
+    expect(beacons[0].postData()).toBe('{"room_code":"E2E-D-A1","source":"langsung"}');
   });
 
   test("still opens the chat when the click cannot be recorded (R3.5, CP4)", async ({ page, context }) => {

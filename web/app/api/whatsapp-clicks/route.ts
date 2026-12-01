@@ -1,4 +1,4 @@
-import { whatsappClickSchema } from "@/lib/schemas/whatsapp-click";
+import { whatsappClickSchema, type WhatsappClickInput } from "@/lib/schemas/whatsapp-click";
 import { originMatchesHost, sessionCookieOf } from "@/lib/server/admin-action";
 import { checkSessionCookie } from "@/lib/server/auth";
 import { AppError } from "@/lib/server/errors";
@@ -30,7 +30,7 @@ function noContent(): Response {
 
 const notValid = () => new AppError("BAD_REQUEST", "Isi permintaan tidak sah.");
 
-async function readClick(request: Request): Promise<string | null> {
+async function readClick(request: Request): Promise<WhatsappClickInput | null> {
   let body: Buffer;
   try {
     body = await readLimitedBody(request, MAX_CLICK_BODY_BYTES, notValid);
@@ -44,7 +44,7 @@ async function readClick(request: Request): Promise<string | null> {
     return null;
   }
   const parsed = whatsappClickSchema.safeParse(value);
-  return parsed.success ? parsed.data.room_code : null;
+  return parsed.success ? parsed.data : null;
 }
 
 async function isManagerOrUnknown(request: Request): Promise<boolean> {
@@ -54,22 +54,22 @@ async function isManagerOrUnknown(request: Request): Promise<boolean> {
   return session.status !== "none";
 }
 
-// The code of the room to count, or null when the click is not counted.
-async function countableRoom(request: Request): Promise<string | null> {
+// The room click to count, or null when the click is not counted.
+async function countableClick(request: Request): Promise<WhatsappClickInput | null> {
   const origin = request.headers.get("origin");
   if (origin !== null && !originMatchesHost(origin, request)) return null;
-  const code = await readClick(request);
-  if (code === null) return null;
-  const room = await getPublicRoom(code);
+  const click = await readClick(request);
+  if (click === null) return null;
+  const room = await getPublicRoom(click.room_code);
   if (!room) return null;
   if (await isManagerOrUnknown(request)) return null;
-  return room.code;
+  return { room_code: room.code, source: click.source };
 }
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const code = await countableRoom(request);
-    if (code !== null) await recordWhatsappClick(code);
+    const click = await countableClick(request);
+    if (click !== null) await recordWhatsappClick(click.room_code, undefined, click.source);
   } catch (error) {
     // Only the kind of failure goes into the log: no room code, header,
     // address, user agent, or cookie (15.9).

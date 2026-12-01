@@ -5,6 +5,7 @@
 import { PRIVATE_BATHROOM_LABEL } from "@/lib/room-filter";
 import { formatMonthlyPrice, formatWibDate, shownStatus } from "@/lib/room-format";
 import { facilityLabel } from "@/lib/schemas/facilities";
+import { appendTrafficSource, type PromotionSource } from "@/lib/traffic-source";
 import { publicRoomUrl } from "@/lib/whatsapp";
 
 export const PROMOTION_ROUTES = {
@@ -50,10 +51,27 @@ export type PromotionRoom = {
 };
 
 // [turunan PR2] Builds the filtered public catalog URL for available rooms
-// from PUBLIC_BASE_URL read on the server, never /pengelola.
-export function publicAvailableCatalogUrl(publicBaseUrl: string): string {
+// from PUBLIC_BASE_URL read on the server, never /pengelola. Optionally tags
+// the closed promotion source (`dari=poster` or `dari=bagikan`, spec
+// business-indicators R2.1).
+export function publicAvailableCatalogUrl(
+  publicBaseUrl: string,
+  source?: PromotionSource,
+): string {
   const base = publicBaseUrl.replace(/\/+$/, "");
-  return `${base}/?tersedia=1`;
+  const url = `${base}/?tersedia=1`;
+  return source ? appendTrafficSource(url, source) : url;
+}
+
+// Builds a public room URL tagged with a closed promotion source (`dari=label`
+// or `dari=bagikan`, spec business-indicators R2.1). Canonical room URLs and
+// WhatsApp message links remain untagged via `publicRoomUrl`.
+export function publicPromotionRoomUrl(
+  publicBaseUrl: string,
+  code: string,
+  source: PromotionSource,
+): string {
+  return appendTrafficSource(publicRoomUrl(publicBaseUrl, code), source);
 }
 
 function compareCodes(a: string, b: string): number {
@@ -107,11 +125,11 @@ export function buildAvailableRoomsShareText(
   const blocks = available.map((room) => {
     const price = formatMonthlyPrice(room.monthlyPrice);
     const simulated = isSimulatedPromotionRoom(room) ? " [Simulasi]" : "";
-    const url = publicRoomUrl(publicBaseUrl, room.code);
+    const url = publicPromotionRoomUrl(publicBaseUrl, room.code, "bagikan");
     return `- ${room.code} (${room.roomType}) — ${price}${simulated}\n  ${roomFeatureLine(room)}\n  ${url}`;
   });
 
-  const catalogUrl = publicAvailableCatalogUrl(publicBaseUrl);
+  const catalogUrl = publicAvailableCatalogUrl(publicBaseUrl, "bagikan");
   const closing = [
     "Lihat semua kamar tersedia:",
     catalogUrl,

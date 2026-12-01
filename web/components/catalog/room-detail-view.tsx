@@ -8,6 +8,7 @@ import { RoomStatus } from "./room-status";
 import { ShareRoom } from "./share-room";
 import { SimulatedLabels } from "./simulated-labels";
 import { SiteLocation } from "./site-location";
+import { VisitTracker } from "./visit-tracker";
 import { WhatsappBar } from "./whatsapp-bar";
 
 // The room page /kamar/{code} (public-catalog R2.1 to R2.7, R5.1, R6.1,
@@ -121,6 +122,7 @@ export function RoomDetailView({ room, site, shareUrl }: Props) {
 export function RoomDetailPage({ room, site, shareUrl, publicBaseUrl }: Props & { publicBaseUrl: string }) {
   return (
     <>
+      <VisitTracker page="kamar" roomCode={room.code} />
       <RoomDetailView room={room} site={site} shareUrl={shareUrl} />
       <WhatsappBar whatsappNumber={site.whatsappNumber} kostName={site.name} room={room} publicBaseUrl={publicBaseUrl} />
     </>

@@ -12,6 +12,7 @@ import { AppError } from "@/lib/server/errors";
 import { listPublicRooms, type PublicRoom } from "@/lib/server/rooms";
 import { EAGER_CARD_COUNT, RoomCard } from "./room-card";
 import { CLEAR_FILTER_LABEL, RoomFilterForm } from "./room-filter-form";
+import { VisitTracker } from "./visit-tracker";
 
 // The rooms of the catalogue / (public-catalog R1.1 to R1.12; room-filter
 // R1 to R3). Read from Firestore on every request inside the page's Suspense
@@ -60,9 +61,17 @@ export async function CatalogRooms({
     throw error;
   }
 
+  const visitFilters = {
+    ac: filter.ac !== null,
+    kmd: filter.privateBathroom,
+    rumah: filter.house !== null,
+    tersedia: filter.availableOnly,
+  };
+
   if (rooms.length === 0) {
     return (
       <div className="space-y-3">
+        <VisitTracker page="katalog" filters={visitFilters} />
         <p data-testid="catalog-empty" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
           {CATALOG_EMPTY_TEXT}
         </p>
@@ -84,6 +93,7 @@ export async function CatalogRooms({
   const hasSimulated = sorted.some((room) => room.isDataSimulated || room.isStatusSimulated);
   return (
     <div className="space-y-5">
+      <VisitTracker page="katalog" filters={visitFilters} />
       {/* One notice for the whole page; each card keeps its own label (R1.12, R6.1). */}
       {hasSimulated && (
         <p

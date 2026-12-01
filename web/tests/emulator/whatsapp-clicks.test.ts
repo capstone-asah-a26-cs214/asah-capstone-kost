@@ -430,3 +430,26 @@ describe("days that have passed are never changed (15.10)", () => {
     expect(await countOf("W-51", "2026-11-22")).toBe(1);
   });
 });
+
+describe("optional source attribution on WhatsApp clicks (business-indicators R2.6; BI5)", () => {
+  it("increments bySource.{source} in the same day document alongside counts.{code}", async () => {
+    await makeRoom("W-60");
+    await click(null, { body: JSON.stringify({ room_code: "W-60", source: "poster" }) });
+    await click(null, { body: JSON.stringify({ room_code: "W-60", source: "poster" }) });
+    await click(null, { body: JSON.stringify({ room_code: "W-60", source: "label" }) });
+    await click(null, { body: JSON.stringify({ room_code: "W-60", source: "langsung" }) });
+
+    const data = await today();
+    expect(data?.counts).toEqual({ "W-60": 4 });
+    expect(data?.bySource).toEqual({ poster: 2, label: 1, langsung: 1 });
+  });
+
+  it("rejects unknown source values without counting either counts or bySource", async () => {
+    await makeRoom("W-61");
+    const response = await click(null, {
+      body: JSON.stringify({ room_code: "W-61", source: "instagram" }),
+    });
+    expect(await answerOf(response)).toEqual(EXPECTED_ANSWER);
+    expect(await clickDays()).toEqual([]);
+  });
+});
