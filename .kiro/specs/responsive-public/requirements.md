@@ -1,106 +1,130 @@
 # Requirements — responsive-public
 
-> **Status:** disetujui pemilik repo sekaligus (`requirements.md`, `design.md`, dan `tasks.md`), 1 Desember 2026 (`docs/keputusan.md`).
+> **Status:** disetujui pemilik repo sekaligus (`requirements.md`, `design.md`, dan `tasks.md`), 1 Desember 2026 (`docs/keputusan.md`); direvisi sesuai desain baru pemilik repo pada 1 Desember 2026 (persetujuan sekaligus).
 >
 > **Pemilik spec:** Pemilik repo (`CLAUDE.md` bagian 1 & 3).
 >
 > **Sumber:**
 >
-> - Keputusan pemilik repo, 1 Desember 2026 (`docs/keputusan.md`): mengganti aturan `"satu kolom paling lebar 480 px"` (C15) khusus halaman publik;
+> - Keputusan pemilik repo, 1 Desember 2026 (`docs/keputusan.md`): mengganti aturan `"satu kolom paling lebar 480 px"` (C15) khusus halaman publik dan menerapkan tata letak baru PC/tablet/HP serta chatbot mengambang;
 > - `docs/tampilan.md`;
-> - `public-catalog`, `room-filter`, `popular-rooms`, `business-indicators`, dan `model-service-chatbot`.
+> - `public-catalog`, `room-filter`, `popular-rooms`, `business-indicators`, dan `model-service-chatbot` (R4 yang diperbarui).
 >
-> **Format:** acceptance criteria memakai EARS. Kata kunci `WHEN`, `IF`, `THEN`, `WHILE`, dan `SHALL` tetap berbahasa Inggris. Subjek "THE SYSTEM" diganti nama bagian aplikasi yang diuji.
+> **Format:** acceptance criteria memakai EARS. Kata kunci `WHEN`, `IF`, `THEN`, `WHILE`, `WHERE`, dan `SHALL` tetap berbahasa Inggris. Subjek "THE SYSTEM" diganti nama bagian aplikasi yang diuji.
 >
 > **Penanda:**
 >
-> - **[turunan]**: rincian turunan `RP1`–`RP7` di `design.md` (disetujui bersama rencana implementasi, 1 Desember 2026).
+> - **[turunan]**: rincian turunan `RP1`–`RP13` di `design.md` (disetujui bersama rencana implementasi, 1 Desember 2026).
 
 ## Cakupan
 
 Termasuk:
 
 - Tata letak responsif **HANYA untuk halaman publik**: katalog `/`, halaman detail kamar `/kamar/{code}`, dan komponen bersama di `web/components/catalog/`.
-- Pembaruan `docs/keputusan.md` dan `docs/tampilan.md` untuk aturan per ukuran layar (HP `< 640 px`, Tablet `>= 768 px`, Desktop `>= 1024 px`).
-- Pengujian Playwright pada 5 ukuran layar (`360x800`, `768x1024`, `1024x768`, `1280x800`, `1920x1080`) serta 10 tangkapan layar (`/` dan `/kamar/CONTOH-01`) di `docs/testing/responsive-public/`.
+- Perubahan widget chatbot di seluruh halaman publik dari kartu inline menjadi **launcher mengambang di pojok kanan bawah** dengan panel dialog (`model-service-chatbot` R4 yang diperbarui).
+- Pembaruan `docs/tampilan.md` (aturan per ukuran layar, pasangan warna batas `surface` pada `accent`, bayangan halus launcher/panel, ikon SVG baru, dan susunan layar).
+- Pengujian Playwright pada 5 ukuran layar (`360x800`, `768x1024`, `1024x768`, `1280x800`, `1920x1080`) serta 13 tangkapan layar (`10` halaman `/` & `/kamar/CONTOH-01` + `3` panel chat terbuka pada `360`, `768`, `1280` dengan `kost-ml` tiruan) di `docs/testing/responsive-public/`.
 
 Tidak termasuk:
 
 - Halaman pengelola (`/pengelola/**` dan `/pengelola/masuk`), yang tetap satu kolom maks `480 px`.
-- Penambahan paket npm baru, token warna baru, pasangan warna baru, endpoint baru, maupun fitur FAQ/data chatbot (tetap ditunda).
-- Perubahan metadata pratinjau (`generateMetadata`, `og:*`, `twitter:*`), URL kanonis, `VisitTracker`, pencatatan klik WhatsApp, maupun cara kerja `POST /api/chat`.
+- Penambahan paket npm baru, token warna baru, endpoint baru, maupun fitur FAQ/data chatbot (tetap ditunda).
+- Perubahan metadata pratinjau (`generateMetadata`, `og:*`, `twitter:*`), URL kanonis, `VisitTracker`, penanda `?dari=tautan`, pencatatan klik WhatsApp, maupun cara kerja `POST /api/chat`.
 
-## Requirement 1 — Wadah per Ukuran Layar, Keterbacaan, dan Tanpa Regresi HP
+## Requirement 1 — Header, Pembuka Katalog, Wadah, dan Footer Umum
 
-**User story:** Sebagai calon penghuni yang membuka katalog dari HP, tablet, atau laptop, saya ingin tampilan rapi dan proporsional tanpa ruang kosong berlebihan maupun gulir mendatar, sementara tampilan HP tetap nyaman seperti sebelumnya.
-
-Acceptance criteria:
-
-- **1.1** WHILE viewport kurang dari `640 px` (termasuk `360x800`), THE halaman katalog `/` dan `/kamar/{code}` SHALL mempertahankan tampilan mobile-first yang berlaku sebelumnya tanpa regresi (satu kolom maks `480 px`, foto kartu `190 px`, foto galeri `290 px`, peta `240 px`, bilah WhatsApp menempel di bawah layar).
-- **1.2** WHILE viewport `>= 768 px` dan `< 1024 px` (tablet tegak dan mendatar, termasuk `768x1024`), THE wadah utama katalog `/` SHALL melebar terpusat hingga paling lebar `960 px` dan `/kamar/{code}` hingga paling lebar `768 px` (**[turunan RP1]**).
-- **1.3** WHILE viewport `>= 1024 px` (desktop, termasuk `1024x768`, `1280x800`, dan `1920x1080`), THE wadah utama `/` dan `/kamar/{code}` serta isi `CatalogHeader` SHALL terpusat dengan lebar maksimal `1200 px` (**[turunan RP1]**).
-- **1.4** THE seluruh halaman publik (`/` dan `/kamar/{code}`) SHALL tidak memiliki gulir mendatar (`scrollWidth <= viewportWidth`) pada ukuran `360x800`, `768x1024`, `1024x768`, `1280x800`, dan `1920x1080`.
-- **1.5** THE paragraf teks penjelasan di halaman publik (pengantar katalog, pemberitahuan simulasi, keterangan urutan, teks kontak, keterangan sumber "Paling banyak ditanyakan", catatan kaki, catatan status belum terkonfirmasi, pemberitahuan privasi dan pesan asisten chatbot) SHALL dibatasi lebar maksimal sekitar `70` karakter (`max-w-[70ch]`) agar nyaman dibaca pada layar lebar (**[turunan RP2]**).
-
-## Requirement 2 — Katalog `/` Responsif (Tablet & Desktop)
-
-**User story:** Sebagai calon penghuni di tablet atau desktop, saya ingin membandingkan beberapa kamar sekaligus dalam kisi multi-kolom dengan saringan ringkas di atas daftar serta alamat/peta dan kontak/bagikan yang tersusun rapi.
+**User story:** Sebagai calon penghuni di HP, tablet, atau laptop, saya ingin tajuk yang jelas, informasi ringkas dari data nyata katalog, navigasi yang tepat per ukuran layar, dan footer yang tidak tertutup tombol mengambang.
 
 Acceptance criteria:
 
-- **2.1** THE daftar kartu kamar di `/` SHALL menampilkan **1 kolom** pada `< 768 px`, **2 kolom** pada `>= 768 px` hingga `< 1024 px`, dan **3 kolom** pada `>= 1024 px`, dengan tinggi kartu seragam dalam satu baris.
-- **2.2** WHILE viewport `>= 768 px` (tablet dan desktop), THE kartu saringan `RoomFilterForm` SHALL tersusun sebagai satu baris kontrol di atas daftar kartu (tetap form HTML GET murni tanpa JavaScript, **[turunan RP3]**) dan tetap menyaring kamar di server sama seperti sebelumnya.
-- **2.3** WHILE viewport `>= 768 px`, THE bagian bawah katalog (`CatalogContact`) SHALL menampilkan kartu Lokasi (alamat dan peta) berdampingan dengan blok `"Ada pertanyaan?"` / `"Tanya pengelola"` dan kartu `"Bagikan katalog"` dalam dua kolom, sementara pada `< 768 px` susunan vertikal awal tetap terjaga.
-- **2.4** WHILE viewport `>= 768 px`, THE daftar kamar pada bagian `"Paling banyak ditanyakan"` SHALL tersusun horizontal (hingga 3 kolom) bila berisi baris kamar, tanpa mengubah teks, sumber, periode, maupun keadaan kosong/gagal.
+- **1.1** THE header katalog (`CatalogHeader`) SHALL menampilkan logo (ikon rumah di kotak `accent`) + `"Kost Umik Susi"` / `"Surabaya"`:
+  - WHILE viewport `>= 1024 px` (Desktop): SHALL menampilkan navigasi jangkar `"Kamar"` (`#kamar`), `"Lokasi"` (`#lokasi`), dan `"Tanya"` (`#tanya-pengelola`), serta di kanan tombol garis `"Tanya chatbot"` (hanya bila `ML_BASE_URL` terisi dan JS aktif) dan tombol utama `"Chat pengelola"` (tautan `wa.me` pesan umum, atau `#tanya-pengelola` bila `WHATSAPP_NUMBER` kosong);
+  - WHILE viewport `768–1023 px` (Tablet): SHALL menyembunyikan navigasi jangkar dan tetap menampilkan dua tombol kanan (`"Tanya chatbot"` bila aktif + `"Chat pengelola"`);
+  - WHILE viewport `< 768 px` (HP): SHALL menempel di atas layar (`sticky top-0`) dengan satu tombol utama `"Chat"` (tautan `wa.me` pesan umum, atau `#tanya-pengelola` bila `WHATSAPP_NUMBER` kosong).
+- **1.2** THE bagian pembuka katalog `/` SHALL menampilkan label kecil `"Kost dekat kampus UPN · Surabaya"`, H1 `"Lihat kamar, harga, dan statusnya sebelum datang."`, satu paragraf pendek (`max-w-[70ch]`), dan chip fakta dari **data nyata katalog**: `"N kamar tersedia"` (disembunyikan bila `0`), `"Ada kamar ber-AC"` (hanya bila ada kamar ber-AC), dan `"Rumah depan & belakang"` (hanya bila keduanya ada). WHILE viewport `>= 768 px`, THE pembuka SHALL menampilkan tombol `"Lihat kamar tersedia"` (ke `/?tersedia=1#kamar`) dan `"Tanya pengelola"`.
+- **1.3** WHEN terdapat kamar simulasi di daftar yang tampil, THE katalog `/` SHALL menampilkan pemberitahuan simulasi dalam satu baris ringkas.
+- **1.4** THE footer halaman katalog `/` SHALL menampilkan nama kost · alamat (dari `KOST_ADDRESS`) dan kalimat `"Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang."`, serta THE konten bawah halaman publik SHALL memiliki ruang bawah yang cukup agar launcher chatbot tidak menutupi teks footer.
+- **1.5** THE wadah utama `/` dan `/kamar/{code}` SHALL terpusat dengan lebar maksimal `1200 px` di Desktop (`>= 1024 px`), `960 px` (`/`)/`768 px` (`/kamar/{code}`) di Tablet (`768–1023 px`), dan `480 px` di HP (`< 768 px`) tanpa gulir mendatar (`scrollWidth <= viewportWidth`) pada `360x800`, `768x1024`, `1024x768`, `1280x800`, dan `1920x1080`, serta paragraf panjang dibatasi `max-w-[70ch]`.
 
-## Requirement 3 — Halaman Kamar `/kamar/{code}` Dua Kolom & Bilah WhatsApp
+## Requirement 2 — Katalog `/` Responsif (Desktop, Tablet, HP)
 
-**User story:** Sebagai calon penghuni di laptop/desktop, saya ingin melihat galeri foto kamar di kiri sambil tetap melihat harga, status, fasilitas, dan tombol WhatsApp di panel kanan saat menggulir, tanpa terganggu bilah bawah penuh layar.
-
-Acceptance criteria:
-
-- **3.1** WHILE viewport `>= 1024 px` (`1024x768`, `1280x800`, `1920x1080`), THE halaman `/kamar/{code}` SHALL tersusun dalam dua kolom: kolom kiri memuat galeri foto, kartu `"Bagikan kamar ini"`, kartu `"Lokasi"`, dan widget chat (bila aktif); kolom kanan (`room-summary-panel`) memuat label simulasi, kode/judul, harga, status, letak/AC, fasilitas, dan tombol WhatsApp (serta keterangan `"Pesan bisa diubah sebelum dikirim."`) dalam satu panel yang menempel saat halaman digulir (`position: sticky`, **[turunan RP4]**).
-- **3.2** WHILE viewport `< 1024 px` (`360x800` dan `768x1024`), THE tombol WhatsApp SHALL tampil di dalam bilah bawah yang menempel di bawah layar (`position: sticky; bottom: 0`) dan tidak menutupi kartu terakhir di akhir halaman.
-- **3.3** WHILE viewport `>= 1024 px`, THE bilah WhatsApp menempel di bawah layar SHALL tidak aktif (`whatsapp-bar` berposisi `static` di dalam panel kanan tanpa bayangan bilah bawah).
-- **3.4** THE halaman `/kamar/{code}` SHALL tetap merender tepat **satu** tautan `a[href*="wa.me"]` di DOM (baik dengan maupun tanpa JavaScript) ketika `WHATSAPP_NUMBER` terkonfigurasi, dan nol tautan `wa.me` beserta catatan `WHATSAPP_MISSING_NOTE` ketika `WHATSAPP_NUMBER` kosong (**[turunan RP4]**).
-
-## Requirement 4 — Foto, Peta, dan Widget Chat Responsif
-
-**User story:** Sebagai calon penghuni, saya ingin foto kamar tajam tanpa terdistorsi atau diregangkan melampaui resolusi unggah, peta mudah dilihat pada layar lebar, dan widget chat tetap bekerja rapi.
+**User story:** Sebagai calon penghuni, saya ingin menyaring kamar dengan cepat lewat panel samping di PC, kartu horizontal di tablet, atau tombol saringan ringkas di HP yang tetap bekerja tanpa JavaScript, serta melihat kisi kamar yang lapang.
 
 Acceptance criteria:
 
-- **4.1** THE komponen `PhotoWithFallback` pada kartu kamar (`RoomCard`) dan galeri kamar (`RoomGallery`) SHALL menyertakan atribut `sizes` yang sesuai tiap ukuran layar (**[turunan RP5]**).
-- **4.2** THE foto kartu kamar (`thumb.webp`, maks lebar `480 px`) dan foto galeri utama (`large.webp`, maks lebar `1280 px`) SHALL mempertahankan rasio tetap (`object-cover`, `190 px`/`290 px` di `< 768 px` dan `aspect-[4/3]` di `>= 768 px`) serta tidak diregangkan melampaui lebar resolusi hasil unggah pada kelima ukuran uji (**[turunan RP5]**).
-- **4.3** THE kotak pratinjau dan `iframe` peta di `MapPreview` SHALL mengikuti lebar kolom dengan tinggi proporsional (`240 px` pada `< 768 px`; `aspect-[16/10]` dengan tinggi minimal `240 px` pada `>= 768 px`), tanpa loncatan tata letak saat `"Tampilkan peta"` diketuk dan tetap tidak memuat host peta sebelum diketuk (**[turunan RP6]**).
-- **4.4** THE widget chat inline (`ChatWidget`) SHALL tetap berfungsi penuh pada seluruh ukuran layar ketika `ML_BASE_URL` terisi, dan SHALL tidak dirender sama sekali ketika `ML_BASE_URL` kosong (`model-service-chatbot` R4.1).
+- **2.1** WHILE viewport `>= 1024 px` (Desktop):
+  - THE pembuka katalog SHALL tersusun 2 kolom (`7:5`) dengan kartu Lokasi (peta muat-saat-diketuk, alamat, `"Buka di Google Maps"`) di kolom kanan;
+  - THE isi utama SHALL tersusun 2 kolom: panel samping kiri selebar `272 px` berisi kartu `"Saring kamar"` vertikal (Pendingin `Semua`/`AC`/`Non-AC` dan Rumah `Semua`/`Depan`/`Belakang` berbasis `<input type="radio">`, dua kotak centang, tombol `"Terapkan"` + tautan `"Reset"` bila aktif) lalu kartu `"Paling banyak ditanyakan"` ringkas di bawahnya; kolom kanan memuat judul `"Semua kamar"` + jumlah dan kisi kartu **3 kolom di `>= 1280 px`** serta **2 kolom di `1024–1279 px`**;
+  - THE bagian bawah SHALL menampilkan pita 2 kartu sama tinggi: `"Ada pertanyaan?"` (hijau, tombol WhatsApp) dan `"Bagikan katalog"` (QR sekitar `104 px` + `"Salin tautan"`).
+- **2.2** WHILE viewport `768–1023 px` (Tablet):
+  - THE saringan SHALL berupa kartu horizontal (Pendingin, Rumah, dua kotak centang, lalu baris jumlah kamar + `"Reset"` + `"Terapkan"`);
+  - THE kisi kartu kamar SHALL berjumlah **2 kolom**, diikuti `"Paling banyak ditanyakan"` di bawah kisi, lalu pita 2 kolom: Lokasi di kiri dan (`"Ada pertanyaan?"` + `"Bagikan katalog"` ringkas QR `88 px`) di kanan, lalu footer.
+- **2.3** WHILE viewport `< 768 px` (HP):
+  - THE saringan SHALL diringkas menjadi tombol `"Saring"` / `"Saring · N"` berbasis `<details>`/`<summary>` agar tetap dapat dibuka dan dikirim tanpa JavaScript (**[turunan RP9]**), disertai chip saringan aktif yang dapat dihapus melalui tautan GET murni;
+  - THE daftar kamar SHALL tampil **1 kolom**, diikuti `"Paling banyak ditanyakan"`, kartu hijau `"Ada pertanyaan?"` (tombol WhatsApp + tombol `"Tanya chatbot"` bila `ML_BASE_URL` terisi & JS aktif), kartu Lokasi, `"Bagikan katalog"` ringkas (QR `80 px`), lalu footer.
+- **2.4** THE seluruh kontrol saringan (`Pendingin`, `Rumah`, `Kamar mandi dalam`, `Hanya yang tersedia`, `"Terapkan"`, `"Reset"`, dan chip hapus) SHALL tetap berupa form/tautan HTML GET murni tanpa JavaScript (`room-filter` R2) dan tidak mengubah metadata pratinjau, `"Paling banyak ditanyakan"`, maupun tautan/QR bagikan katalog.
 
-## Requirement 5 — Aksesibilitas, Interaksi Layar Lebar, dan Non-Regresi
+## Requirement 3 — Halaman Kamar `/kamar/{code}` Responsif (Desktop, Tablet, HP)
 
-**User story:** Sebagai pengunjung yang memakai mouse maupun keyboard di berbagai perangkat, saya ingin status hover dan fokus terlihat jelas, kontrol mudah diketuk, kontras terjaga, dan seluruh fungsi katalog tetap berjalan normal.
+**User story:** Sebagai calon penghuni yang membuka detail kamar, saya ingin galeri foto yang mudah dinavigasi, informasi harga/status/tiga petak utama yang langsung terlihat, dan tombol WhatsApp yang selalu mudah dijangkau tanpa menduplikasi tautan kamar di DOM.
 
 Acceptance criteria:
 
-- **5.1** THE seluruh kontrol interaktif di halaman publik (kartu kamar, kontrol saringan, tautan navigasi, thumbnail galeri, tombol peta, tombol salin tautan, tombol WhatsApp, tombol/input widget chat) SHALL menampilkan status `:hover` dan fokus keyboard `:focus-visible` yang jelas (garis 2 px `accent` berjarak 2 px) dengan kontras sesuai token `docs/tampilan.md` tanpa token atau pasangan warna baru (**[turunan RP7]**).
-- **5.2** THE setiap tautan dan tombol mandiri pada halaman publik SHALL mempertahankan tinggi target sentuh minimal `44 px` (`48–52 px` untuk tombol utama) pada seluruh ukuran layar.
-- **5.3** THE implementasi SHALL tidak menambah paket baru ke `web/package.json` atau `web/package-lock.json`, tidak mengubah halaman pengelola (`/pengelola/**`), dan tidak mengubah metadata pratinjau, URL kanonis, `VisitTracker`, maupun pencatatan klik WhatsApp.
-- **5.4** THE seluruh test `360 px` yang sudah ada (kecuali yang terkait pencabutan label QR pada Bagian A) SHALL tetap lulus tanpa mengubah ekspektasinya.
+- **3.1** WHILE viewport `>= 1024 px` (Desktop):
+  - THE halaman `/kamar/{code}` SHALL menampilkan `CatalogHeader` dan breadcrumb `"Semua kamar / KODE"`, lalu grid `7:5`;
+  - THE kolom kiri (`7`) SHALL menampilkan galeri `4:3` dengan tombol sebelumnya/berikutnya (`>= 44 px`, `aria-label`), penghitung `"1 / N"`, dan baris thumbnail 4 kolom; kartu `"Fasilitas kamar"` 3 kolom dengan ikon centang; serta kartu Lokasi 2 kolom (teks kiri, peta `16:10` kanan);
+  - THE kolom kanan (`5`) SHALL menempel saat digulir (`position: sticky`) memuat label simulasi, `"Kamar KODE · tipe"` (bila ada nama) / `"Kamar KODE"`, H1 nama/tipe, harga besar per bulan, status + tanggal diperbarui, **tiga petak** `Letak` / `Pendingin` / `Kamar mandi` (dari fasilitas, **[turunan RP11]**), tombol utama `52 px` `"Tanya kamar ini lewat WhatsApp"`, tombol garis `"Tanya chatbot soal kamar ini"` (bila `ML_BASE_URL` terisi & JS aktif), catatan pesan bisa diubah, serta di bawahnya kartu `"Bagikan kamar ini"` ringkas (QR `88 px` + `"Salin tautan"`).
+- **3.2** WHILE viewport `768–1023 px` (Tablet):
+  - THE halaman `/kamar/{code}` SHALL menampilkan header ringkas (kembali `"Semua kamar"`, nama kost), galeri `16:10` + baris thumbnail, kartu info (judul dan harga satu baris, status, tiga petak), `"Fasilitas kamar"` 3 kolom, baris 2 kolom Lokasi (`3fr`) | Bagikan (`2fr`, QR `88 px`), serta bilah bawah menempel (`sticky bottom-0`) berisi harga + `"per bulan · {status}"` + tombol WhatsApp + catatan.
+- **3.3** WHILE viewport `< 768 px` (HP):
+  - THE halaman `/kamar/{code}` SHALL menampilkan header ringkas (kembali `"Semua kamar"`), galeri selebar layar (`full-bleed`) setinggi `270 px` dengan titik indikator (`#foto-k`, target sentuh `>= 44 px`), blok info tanpa kartu + tiga petak, `"Fasilitas kamar"` 2 kolom, Lokasi, `"Bagikan kamar ini"` ringkas (QR `80 px`), serta bilah bawah menempel (`sticky bottom-0`) berisi harga + tombol `"Tanya lewat WhatsApp"` + catatan.
+- **3.4** THE halaman `/kamar/{code}` SHALL merender **tepat satu** tautan `wa.me` kamar (`[data-testid="whatsapp-button"]`) di dalam `<main>` (baik dengan maupun tanpa JavaScript) ketika `WHATSAPP_NUMBER` terkonfigurasi, dan nol tautan `wa.me` beserta catatan `WHATSAPP_MISSING_NOTE` ketika `WHATSAPP_NUMBER` kosong (**[turunan RP12]**). Bilah WhatsApp menempel di bawah layar SHALL aktif hanya pada `< 1024 px`.
+
+## Requirement 4 — Chatbot Mengambang (Seluruh Halaman Publik)
+
+**User story:** Sebagai calon penghuni, saya ingin tombol chatbot yang selalu mudah diakses di pojok kanan bawah tanpa memenuhi alur baca katalog, membuka panel yang nyaman di semua perangkat, dan tidak pernah menutupi tombol WhatsApp atau teks footer.
+
+Acceptance criteria:
+
+- **4.1** WHERE `ML_BASE_URL` terisi pada server, THE halaman publik (`/` dan `/kamar/{code}`) SHALL merender launcher dan panel chatbot mengambang **hanya setelah JavaScript aktif** (tanpa tombol mati saat JS mati) dan menyembunyikannya saat dicetak (`print:hidden`). IF `ML_BASE_URL` kosong, THEN THE halaman publik SHALL tidak merender launcher, panel, maupun tombol pemicu chatbot mana pun (`model-service-chatbot` R4.1).
+- **4.2** THE launcher chatbot SHALL berbentuk tombol `56 px` berwarna `accent` dengan ikon gelembung chat (`position: fixed`), `aria-label="Buka chatbot"`, `aria-expanded`, dan `aria-controls`:
+  - WHILE viewport `>= 1024 px`: kanan `24 px`, bawah `24 px`, berbentuk pil dengan teks `"Tanya chatbot"`;
+  - WHILE viewport `< 1024 px`: bulat ikon saja (`56 × 56 px`), kanan `16 px`, bawah `16 px`;
+  - WHILE berada di `/kamar/{code}` pada `< 1024 px` (halaman dengan bilah WhatsApp menempel): THE launcher SHALL naik di atas bilah (`bottom = tinggi bilah + 12 px`) sehingga kotak batas launcher dan bilah/tombol WhatsApp tidak pernah bertumpuk.
+- **4.3** WHEN panel chatbot dibuka:
+  - WHILE viewport `>= 768 px`: THE panel SHALL tampil mengambang selebar `380 px` dan tinggi maksimal `min(560px, 100dvh - 120px)` di atas launcher dengan sudut membulat dan bayangan halus;
+  - WHILE viewport `< 768 px`: THE panel SHALL tampil layar penuh (`100dvh`) dengan header dan tombol tutup serta mengunci gulir halaman di belakangnya;
+  - THE isi panel SHALL memuat judul `"Tanya chatbot"`, tombol tutup (`aria-label`), pemberitahuan privasi R4.10 tepat di atas kolom pesan, daftar pesan, kolom input dengan penghitung karakter Unicode T48, dan tombol kirim;
+  - WHILE panel terbuka, THE fokus keyboard SHALL terkunci di dalam panel (*focus trap*); WHEN tombol `Escape` atau tombol tutup ditekan, THE panel SHALL menutup dan mengembalikan fokus ke launcher.
+- **4.4** WHEN pengunjung menekan tombol `"Tanya chatbot"` di header Desktop/Tablet, tombol chatbot di kartu `"Ada pertanyaan?"` HP, atau tombol `"Tanya chatbot soal kamar ini"` di halaman kamar, THE tombol tersebut SHALL membuka panel chatbot yang sama, tetap mengirim `POST /api/chat/warmup` paling banyak satu kali per halaman, mempertahankan riwayat percakapan di memori komponen, dan tidak mengubah perilaku kuota/fallback/`chatEvents`/log.
+
+## Requirement 5 — Foto, Peta, Aksesibilitas, dan Non-Regresi
+
+**User story:** Sebagai pengunjung yang memakai mouse, sentuhan, maupun keyboard di berbagai perangkat, saya ingin foto tajam dengan rasio tetap, peta proporsional, fokus keyboard dan hover jelas, serta seluruh perilaku inti katalog tidak berubah.
+
+Acceptance criteria:
+
+- **5.1** THE `PhotoWithFallback` pada kartu kamar dan galeri kamar SHALL memakai atribut `sizes` sesuai breakpoint, rasio tetap (`object-cover`), dan tidak diregangkan melampaui resolusi unggah (`480 px` untuk kartu, `1280 px` untuk galeri).
+- **5.2** THE `MapPreview` SHALL mengikuti lebar kolom dengan tinggi proporsional (`240 px` pada `< 768 px`; `aspect-[16/10]` minimal `240 px` pada `>= 768 px`) tanpa loncatan tata letak dan tanpa memuat host peta sebelum `"Tampilkan peta"` diketuk.
+- **5.3** THE seluruh kontrol interaktif di halaman publik SHALL menampilkan `:hover` dan `:focus-visible` (garis 2 px `accent` berjarak 2 px), target sentuh minimal `44 px` (`48–52 px` untuk tombol utama), dan kontras sesuai `docs/tampilan.md` (lulus `design-tokens.test.ts` & `no-emoji.test.ts`), tanpa paket npm baru dan tanpa token warna baru.
+- **5.4** THE perubahan SHALL tidak mengubah halaman pengelola (`/pengelola/**` dan `/pengelola/masuk`), metadata pratinjau, URL kanonis, `VisitTracker`, penanda `?dari=tautan`, pencatatan klik WhatsApp, maupun kontrak `POST /api/chat`.
 
 ## Kasus gagal
 
 | Kategori | Kondisi dan penanganan | Kriteria |
 | --- | --- | --- |
-| Data kosong / saringan nihil | Katalog kosong (`rooms.length === 0`) atau hasil saringan 0 kamar → kotak kosong tetap tampil rapi di dalam wadah responsif tanpa grid pecah; `CatalogContact` dan peta tetap tampil. | 1.4, 2.2, 2.3 |
-| Layanan luar mati | Firestore mati (`SERVICE_UNAVAILABLE`) → kotak gagal dengan tombol `"Muat ulang"` tampil rapi tanpa gulir mendatar di semua ukuran; `kost-ml` mati → katalog & halaman kamar tetap utuh dan widget chat menampilkan fallback; `ML_BASE_URL` kosong → widget tidak dirender. | 1.4, 4.4 |
-| Foto / peta / WA kosong | Kamar tanpa foto atau foto gagal muat → kotak pengganti (`PhotoPlaceholder` / `photo-failed`) memakai kelas dimensi dan rasio yang sama persis (`h-[190px]`/`h-[290px]` di HP, `aspect-[4/3]` di `>= 768 px`). Koordinat & embed peta kosong → hanya alamat tampil. `WHATSAPP_NUMBER` kosong → `WHATSAPP_MISSING_NOTE` tampil di bilah `< 1024 px` maupun panel kanan `>= 1024 px` tanpa tautan `wa.me`. | 3.4, 4.2, 4.3 |
-| Layar ekstrem & tanpa JS | Viewport sempit `360x800` maupun sangat lebar `1920x1080` → `scrollWidth <= viewportWidth`, wadah tetap `<= 1200 px` terpusat, teks tetap `<= ~70ch`. Tanpa JavaScript → metadata pratinjau, tautan `wa.me` tunggal, dan form GET saringan tetap tersedia di HTML awal. | 1.3, 1.4, 1.5, 3.4, 5.3 |
+| Data kosong / saringan nihil | `rooms.length === 0` → chip data nyata di Hero tidak tampil, kotak kosong tampil rapi, Lokasi/Kontak/Bagikan/Footer tetap tampil. Hasil saringan `0` → kotak `"Tidak ada kamar yang cocok"` + tombol `"Reset"` tampil rapi tanpa gulir mendatar. | 1.2, 1.5, 2.4 |
+| Layanan luar mati | Firestore mati (`SERVICE_UNAVAILABLE`) → H1, Lokasi, Kontak, Bagikan, Footer tetap utuh, kotak gagal dengan `"Muat ulang"` menjaga query saringan. `kost-ml` mati → katalog & halaman kamar utuh, panel chatbot memberi fallback + WhatsApp. `ML_BASE_URL` kosong → launcher, panel, dan seluruh tombol pemicu chatbot tidak dirender. | 1.5, 4.1, 4.4 |
+| Tanpa JavaScript | Saringan HP (`<details>`/`<summary>`, radio segmen, checkbox, chip hapus `<a>`) tetap dapat dibuka dan dikirim via GET murni; tautan `wa.me` tunggal kamar & metadata pratinjau tetap ada di HTML awal; launcher dan tombol pemicu chatbot tidak dirender sehingga tidak ada tombol mati. | 2.3, 2.4, 3.4, 4.1 |
+| Konfigurasi parsial / foto gagal | `WHATSAPP_NUMBER` kosong → nol tautan `wa.me` di header, hero, kartu kontak, maupun bilah kamar (`WHATSAPP_MISSING_NOTE` tampil). Foto gagal muat / kosong → kotak pengganti menjaga rasio & tinggi yang sama. Koordinat & embed kosong → hanya alamat tampil. | 1.1, 3.4, 5.1, 5.2 |
+| Layar ekstrem & tumpang tindih | `360x800` sampai `1920x1080` → `scrollWidth <= viewportWidth`, wadah `<= 1200 px`, teks `<= 70ch`; di `/kamar/{code}` pada `360` & `768`, kotak batas launcher chatbot tidak bertumpuk dengan bilah WhatsApp; footer punya ruang bawah cukup. | 1.4, 1.5, 4.2, 4.3 |
 
 ## Keterlacakan
 
 | Requirement | Rujukan |
 | --- | --- |
-| 1 | Keputusan pemilik repo 1 Des 2026 (Bagian B); `docs/tampilan.md`; `public-catalog` R7.1, R7.2 |
-| 2 | Keputusan pemilik repo 1 Des 2026 (Bagian B); `public-catalog` R1; `room-filter` R2; `popular-rooms` R1 |
-| 3 | Keputusan pemilik repo 1 Des 2026 (Bagian B); `public-catalog` R2, R3; `model-service-chatbot` R4 |
-| 4 | Keputusan pemilik repo 1 Des 2026 (Bagian B); `web/lib/server/photos.ts`; `public-catalog` R2.6, R2.7, R5; `model-service-chatbot` R4.1 |
-| 5 | Keputusan pemilik repo 1 Des 2026 (Bagian B); `docs/tampilan.md`; `CLAUDE.md` bagian 4 & 7 |
+| 1 | Keputusan pemilik repo 1 Des 2026 (revisi `responsive-public`); `docs/tampilan.md`; `public-catalog` R1, R7 |
+| 2 | Keputusan pemilik repo 1 Des 2026 (revisi `responsive-public`); `room-filter` R1–R5; `popular-rooms` R1 |
+| 3 | Keputusan pemilik repo 1 Des 2026 (revisi `responsive-public`); `public-catalog` R2, R3, R4, R5 |
+| 4 | Keputusan pemilik repo 1 Des 2026 (chatbot mengambang); `model-service-chatbot` R4, R5 |
+| 5 | Keputusan pemilik repo 1 Des 2026; `docs/tampilan.md`; `CLAUDE.md` bagian 4, 7, 8 |

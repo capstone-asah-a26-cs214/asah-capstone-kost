@@ -153,7 +153,7 @@ async function checkPublicScreens(page: Page, context: BrowserContext): Promise<
   await expect(page.getByTestId("share-room")).toBeVisible();
   const clicked = page.waitForResponse("**/api/whatsapp-clicks");
   const opened = context.waitForEvent("page");
-  await page.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" }).click();
+  await page.getByTestId("whatsapp-button").click();
   const chat = await opened;
   await chat.waitForLoadState();
   expect(chat.url().startsWith("https://wa.me/")).toBe(true);

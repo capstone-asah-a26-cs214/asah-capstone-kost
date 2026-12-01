@@ -156,11 +156,13 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     await page.goto("/");
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 4 kamar.");
 
+    await page.getByTestId("mobile-filter-toggle").click();
     const form = page.getByTestId("room-filter-form");
-    await expect(form.getByRole("link", { name: "Hapus saringan" })).toHaveCount(0);
+    await expect(form).toBeVisible();
+    await expect(form.getByRole("link", { name: "Reset" })).toHaveCount(0);
 
-    await form.getByLabel("AC").selectOption("ya");
-    await form.getByLabel("Rumah").selectOption("depan");
+    await form.locator('label:has(input[name="ac"][value="ya"])').click();
+    await form.locator('label:has(input[name="rumah"][value="depan"])').click();
     await form.getByLabel("Kamar mandi dalam").check();
     await form.getByLabel("Hanya yang tersedia").check();
     await form.getByRole("button", { name: "Terapkan" }).click();
@@ -174,17 +176,23 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
 
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 1 dari 4 kamar.");
-    await expect(form.getByLabel("AC")).toHaveValue("ya");
-    await expect(form.getByLabel("Rumah")).toHaveValue("depan");
+    await expect(page.getByTestId("mobile-filter-toggle")).toContainText("Saring · 4");
+    await expect(page.getByTestId("active-filter-chips")).toBeVisible();
+    await expect(page.getByTestId("filter-chip-ac")).toBeVisible();
+
+    await page.getByTestId("mobile-filter-toggle").click();
+    await expect(form.locator('input[name="ac"][value="ya"]')).toBeChecked();
+    await expect(form.locator('input[name="rumah"][value="depan"]')).toBeChecked();
     await expect(form.getByLabel("Kamar mandi dalam")).toBeChecked();
     await expect(form.getByLabel("Hanya yang tersedia")).toBeChecked();
 
-    await form.getByRole("link", { name: "Hapus saringan" }).click();
+    await form.getByRole("link", { name: "Reset" }).click();
     await page.waitForURL((url) => url.pathname === "/" && url.search === "");
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2", "E2E-F-B1", "E2E-F-C1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 4 kamar.");
-    await expect(form.getByLabel("AC")).toHaveValue("");
-    await expect(form.getByLabel("Rumah")).toHaveValue("");
+    await page.getByTestId("mobile-filter-toggle").click();
+    await expect(form.locator('input[name="ac"][value=""]')).toBeChecked();
+    await expect(form.locator('input[name="rumah"][value=""]')).toBeChecked();
     await expect(form.getByLabel("Kamar mandi dalam")).not.toBeChecked();
     await expect(form.getByLabel("Hanya yang tersedia")).not.toBeChecked();
   });
@@ -200,7 +208,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     await expect(page.getByText(CATALOG_EMPTY_TEXT)).toHaveCount(0);
     await expectFitsPhoneWidth(page);
 
-    await empty.getByRole("link", { name: "Hapus saringan" }).click();
+    await empty.getByRole("link", { name: "Reset" }).click();
     await page.waitForURL((url) => url.pathname === "/" && url.search === "");
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2", "E2E-F-B1", "E2E-F-C1"]);
   });
@@ -215,7 +223,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     expect(response?.status()).toBe(200);
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2", "E2E-F-B1", "E2E-F-C1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 4 kamar.");
-    await expect(page.getByTestId("room-filter-form").getByRole("link", { name: "Hapus saringan" })).toHaveCount(0);
+    await expect(page.getByTestId("room-filter-form").getByRole("link", { name: "Reset" })).toHaveCount(0);
     const visibleText = `${await page.locator("header").innerText()}\n${await page.locator("main").innerText()}`;
     expect(visibleText).not.toContain("PENANDA_TIDAK_BOLEH_TAMPIL");
     expect(visibleText).not.toContain("samping");
@@ -234,9 +242,10 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
         await page.goto(`${serverUrl(port)}/?ac=tidak&kmd=1&rumah=belakang&tersedia=1`);
         expect(await visibleCardCodes(page)).toEqual(["E2E-F-A2"]);
         await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 1 dari 4 kamar.");
+        await page.getByTestId("mobile-filter-toggle").click();
         const form = page.getByTestId("room-filter-form");
-        await expect(form.getByLabel("AC")).toHaveValue("tidak");
-        await expect(form.getByLabel("Rumah")).toHaveValue("belakang");
+        await expect(form.locator('input[name="ac"][value="tidak"]')).toBeChecked();
+        await expect(form.locator('input[name="rumah"][value="belakang"]')).toBeChecked();
         await expect(form.getByLabel("Kamar mandi dalam")).toBeChecked();
         await expect(form.getByLabel("Hanya yang tersedia")).toBeChecked();
 
@@ -304,11 +313,13 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
         await expect(form, label).toHaveCount(1);
         await expect(form, label).toHaveAttribute("method", "get");
         await expect(form, label).toHaveAttribute("action", "/");
-        await expect(form.locator('select[name="ac"] option[value="ya"]'), label).toHaveAttribute("selected", "");
-        await expect(form.locator('select[name="rumah"] option[value="depan"]'), label).toHaveAttribute("selected", "");
+        await expect(form.locator('input[type="radio"][name="ac"][value="ya"]'), label).toHaveAttribute("checked", "");
+        await expect(form.locator('input[type="radio"][name="rumah"][value="depan"]'), label).toHaveAttribute("checked", "");
         await expect(form.locator('input[name="kmd"]'), label).toHaveAttribute("checked", "");
         await expect(form.locator('input[name="tersedia"]'), label).toHaveAttribute("checked", "");
         await expect(form.locator('a[href="/"]'), label).toHaveCount(1);
+        await expect(page.getByTestId("mobile-filter-toggle"), label).toContainText("Saring · 4");
+        await expect(page.getByTestId("filter-chip-ac"), label).toHaveCount(1);
 
         expect(
           await page.getByTestId("room-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-code"))),
@@ -336,7 +347,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
         expect(emptyRes?.status(), label).toBe(200);
         await expect(page.getByTestId("room-card"), label).toHaveCount(0);
         await expect(page.getByTestId("filter-empty"), label).toContainText(FILTER_EMPTY_TEXT);
-        await expect(page.getByTestId("filter-empty").locator('a[href="/"]'), label).toHaveText("Hapus saringan");
+        await expect(page.getByTestId("filter-empty").locator('a[href="/"]'), label).toHaveText("Reset");
       } finally {
         await noJs.close();
       }
@@ -358,11 +369,13 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     for (const path of ["/", "/?ac=ya&kmd=1", "/?ac=ya&rumah=belakang&tersedia=1"]) {
       await page.setViewportSize({ width: 360, height: 780 });
       await page.goto(path);
+      await page.getByTestId("mobile-filter-toggle").click();
       await expect(page.getByTestId("room-filter-form")).toBeVisible();
       await expectFitsPhoneWidth(page);
       await expectTouchTargets(page);
 
       await page.setViewportSize({ width: 1280, height: 800 });
+      await expect(page.getByTestId("room-filter-form")).toBeVisible();
       const width1280 = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(width1280, path).toBeLessThanOrEqual(1280);
     }

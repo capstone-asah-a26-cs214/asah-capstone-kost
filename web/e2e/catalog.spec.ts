@@ -95,7 +95,9 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await seedCatalog();
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1, name: "Kamar kost dekat kampus UPN" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Lihat kamar, harga, dan statusnya sebelum datang." }),
+    ).toBeVisible();
     await expect(page.getByRole("heading", { name: "Semua kamar" })).toBeVisible();
 
     // Available by code, then unconfirmed, then occupied; no draft, no
@@ -125,9 +127,9 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(c1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari, Meja belajar, Kursi, dan 2 lainnya");
     await expect(c1.locator('[data-status="occupied"]')).toHaveText("Terisi");
     // Occupied rooms stay in the catalogue (R1.6) and a card has no WhatsApp
-    // link (R3.7); the only one is the general link of task 8.
+    // link (R3.7); general links live in the header, hero (>= 768), and ask block.
     await expect(page.locator('[data-testid="room-card"][href*="wa.me"], [data-testid="room-card"] [href*="wa.me"]')).toHaveCount(0);
-    await expect(page.locator('a[href*="wa.me"]')).toHaveCount(1);
+    expect(await page.locator('a[href*="wa.me"]').count()).toBeGreaterThanOrEqual(1);
 
     // A room without photos gets the stand-in box (R2.7).
     await expect(page.locator('[data-code="E2E-K-B1"]').getByTestId("photo-placeholder")).toHaveText("Foto belum tersedia");
@@ -222,7 +224,9 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(failed).toContainText(FAILED_TEXT);
     await expect(failed.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", "/");
     await expect(page.getByText(EMPTY_TEXT)).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1, name: "Kamar kost dekat kampus UPN" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Lihat kamar, harga, dan statusnya sebelum datang." }),
+    ).toBeVisible();
     await expectFitsPhoneWidth(page);
   });
 
@@ -381,12 +385,18 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
     expect(clicks).toEqual([]);
   });
 
-  test("goes from the header's Tanya link to the block", async ({ page }) => {
+  test("goes from the header's Tanya link to the block on desktop and keeps Chat on phone", async ({ page }) => {
     await page.goto("/");
-    const header = page.getByRole("banner").getByRole("link", { name: "Tanya", exact: true });
-    await expect(header).toHaveAttribute("href", "#tanya-pengelola");
-    expect((await header.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
-    await header.click();
+    const mobileChat = page.getByRole("banner").getByTestId("header-whatsapp-link");
+    await expect(mobileChat).toBeVisible();
+    await expect(mobileChat).toContainText("Chat");
+    expect((await mobileChat.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const navTanya = page.getByRole("banner").getByRole("link", { name: "Tanya", exact: true });
+    await expect(navTanya).toHaveAttribute("href", "#tanya-pengelola");
+    expect((await navTanya.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    await navTanya.click();
     await expect(page).toHaveURL(/#tanya-pengelola$/);
     await expect(askBlock(page)).toBeInViewport();
   });
@@ -395,8 +405,8 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
     await page.goto(`${serverUrl(BARE_SITE_SERVER.port)}/`);
     await expect(askBlock(page).getByTestId("whatsapp-missing")).toHaveText(NUMBER_MISSING_TEXT);
     await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
-    // The header link stays, and its target still holds the note.
-    await expect(page.getByRole("banner").getByRole("link", { name: "Tanya", exact: true })).toHaveAttribute(
+    // Without a number, the header Chat link falls back to the ask block holding the note.
+    await expect(page.getByRole("banner").getByTestId("header-whatsapp-fallback")).toHaveAttribute(
       "href",
       "#tanya-pengelola",
     );
@@ -564,10 +574,10 @@ test.describe("the public screens at 360 px and 1280 px (public-catalog task 12)
     await cards(page);
     const ask = askBlock(page).getByRole("link", { name: "Tanya pengelola" });
     await page.goto("/kamar/E2E-K-A1");
-    const whatsapp = page.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" });
+    const whatsapp = page.getByTestId("whatsapp-button");
     for (const [name, control, url] of [
       ["Tanya pengelola", ask, "/"],
-      ["Tanya kamar ini lewat WhatsApp", whatsapp, "/kamar/E2E-K-A1"],
+      ["Tanya lewat WhatsApp", whatsapp, "/kamar/E2E-K-A1"],
     ] as const) {
       await page.goto(url);
       await expect(control, name).toBeVisible();

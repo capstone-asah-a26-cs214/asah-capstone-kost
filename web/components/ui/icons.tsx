@@ -18,7 +18,11 @@ export type IconName =
   | "message"
   | "printer"
   | "share"
-  | "chevron-down";
+  | "chevron-down"
+  | "chevron-left"
+  | "chevron-right"
+  | "close"
+  | "sliders";
 
 type IconProps = { className?: string };
 
@@ -162,6 +166,41 @@ export function ChevronDownIcon(props: IconProps) {
   return (
     <Icon name="chevron-down" {...props}>
       <path d="m6 9 6 6 6-6" />
+    </Icon>
+  );
+}
+
+export function ChevronLeftIcon(props: IconProps) {
+  return (
+    <Icon name="chevron-left" {...props}>
+      <path d="m15 18-6-6 6-6" />
+    </Icon>
+  );
+}
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <Icon name="chevron-right" {...props}>
+      <path d="m9 18 6-6-6-6" />
+    </Icon>
+  );
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <Icon name="close" {...props}>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </Icon>
+  );
+}
+
+export function SlidersIcon(props: IconProps) {
+  return (
+    <Icon name="sliders" {...props}>
+      <path d="M4 6h16" />
+      <path d="M7 12h10" />
+      <path d="M10 18h4" />
     </Icon>
   );
 }

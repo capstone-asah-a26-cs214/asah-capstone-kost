@@ -14,10 +14,11 @@
 - "Hangat dan tepercaya", mobile-first.
 - Lebar acuan HP `390 px`. Setiap layar pengelola diuji di `360 px` (`CLAUDE.md` bagian 7) dan `1280 px`; halaman publik (`/` dan `/kamar/{code}`) diuji di 5 ukuran (`360x800`, `768x1024`, `1024x768`, `1280x800`, `1920x1080`).
 - **Halaman pengelola (`/pengelola/**` dan `/pengelola/masuk`):** tetap satu kolom paling lebar `480 px` di tengah layar **[turunan C15]** (tidak diubah oleh spec `responsive-public`).
-- **Halaman publik (`/` dan `/kamar/{code}`, spec `responsive-public`, 1 Desember 2026 — menggantikan batas `480 px` C15 khusus halaman publik):**
-  - **HP (`< 640 px`):** satu kolom paling lebar `480 px` (`px-5`), kartu kamar 1 kolom (`190 px`), galeri `290 px`, peta `240 px`, bilah WhatsApp menempel di bawah layar (`sticky bottom-0`) — tanpa perubahan dari tampilan sebelumnya.
-  - **Tablet (`>= 768 px` dan `< 1024 px`):** wadah terpusat maks `960 px` di `/` dan `768 px` di `/kamar/{code}` (`px-6`); kartu kamar 2 kolom (`aspect-[4/3]`); saringan dalam satu baris di atas daftar; kartu Lokasi/peta (`aspect-[16/10]`) berdampingan dengan blok kontak dan kartu bagikan; bilah WhatsApp di `/kamar/{code}` tetap menempel di bawah layar.
-  - **Desktop (`>= 1024 px`):** wadah terpusat maks `1200 px` (`px-8`); kartu kamar 3 kolom (`aspect-[4/3]`, lebar kartu `<= 366 px` agar `thumb.webp` 480 px tidak diregangkan); saringan satu baris di atas daftar; halaman kamar 2 kolom (galeri, bagikan, lokasi, dan widget chat di kiri; harga, status, letak/AC, fasilitas, dan tombol WhatsApp di panel kanan yang menempel saat digulir); tanpa bilah WhatsApp menempel di bawah layar.
+- **Halaman publik (`/` dan `/kamar/{code}`, spec `responsive-public`, direvisi 1 Desember 2026 — menggantikan batas `480 px` C15 khusus halaman publik):**
+  - **HP (`< 768 px`, acuan `360x800`):** satu kolom paling lebar `480 px` (`px-5`); header katalog menempel dengan satu tombol utama `"Chat"`; saringan diringkas menjadi `<details>`/`<summary>` `"Saring"` / `"Saring · N"` + chip saringan aktif yang dapat dihapus tanpa JS; kartu kamar 1 kolom (`190 px`); galeri halaman kamar selebar layar (`full-bleed`) `270 px` dengan titik indikator; 3 petak info tanpa kartu; Fasilitas 2 kolom; bilah WhatsApp menempel di bawah layar (`sticky bottom-0`) dengan harga + `"Tanya lewat WhatsApp"`.
+  - **Tablet (`768–1023 px`):** wadah terpusat maks `960 px` di `/` dan `768 px` di `/kamar/{code}` (`px-6`); header katalog tanpa navigasi jangkar dengan tombol `"Tanya chatbot"` (jika aktif) + `"Chat pengelola"`; saringan kartu horizontal dengan baris jumlah kamar + `"Reset"` + `"Terapkan"`; kartu kamar 2 kolom (`aspect-[4/3]`); `"Paling banyak ditanyakan"` di bawah kisi; bagian bawah 2 kolom (`Lokasi` | `"Ada pertanyaan?"` + `"Bagikan katalog"` QR `88 px`); halaman kamar header ringkas, galeri `16:10` + thumbnail, kartu info 1 baris judul/harga + 3 petak, Fasilitas 3 kolom, `Lokasi (3fr) | Bagikan (2fr)`, bilah bawah menempel (`harga + "per bulan · status" + tombol WhatsApp`).
+  - **Desktop (`>= 1024 px`):** wadah terpusat maks `1200 px` (`px-8`); header dengan navigasi jangkar (`Kamar`, `Lokasi`, `Tanya`) + `"Tanya chatbot"` (jika aktif) + `"Chat pengelola"`; pembuka katalog 2 kolom (`7:5`) dengan kartu Lokasi di kanan; isi utama 2 kolom (panel samping kiri `272 px` berisi kartu saringan vertikal radio segmen + `"Paling banyak ditanyakan"` ringkas; kanan berisi `"Semua kamar"` + kisi **2 kolom di `1024–1279 px`** dan **3 kolom di `>= 1280 px`**); pita bawah 2 kartu sama tinggi (`"Ada pertanyaan?"` & `"Bagikan katalog"` QR `104 px`); halaman kamar dengan breadcrumb `"Semua kamar / KODE"`, grid `7:5` (kiri: galeri `4:3` + prev/next `44 px` + thumbnail 4 kolom, `"Fasilitas kamar"` 3 kolom, Lokasi 2 kolom teks/peta `16:10`; kanan: panel menempel saat digulir dengan 3 petak, tombol WA `52 px`, `"Tanya chatbot soal kamar ini"`, catatan, dan kartu bagikan ringkas QR `88 px` di bawahnya); tanpa bilah WhatsApp menempel di bawah layar.
+  - **Chatbot mengambang (semua halaman publik, `model-service-chatbot` R4):** dirender hanya saat `ML_BASE_URL` terisi dan JS aktif, disembunyikan saat dicetak (`print:hidden`). Launcher `56 px` `bg-accent` (`position: fixed`): pil `"Tanya chatbot"` (`right-6 bottom-6`) di Desktop; bulat ikon (`right-4 bottom-4`) di Tablet/HP, naik `tinggi bilah + 12 px` di atas bilah WhatsApp pada `/kamar/{code}` `< 1024 px`. Panel: mengambang `380 px × maks min(560px, 100dvh - 120px)` di `>= 768 px`; layar penuh `100dvh` + kunci gulir belakang di `< 768 px`. Konten bawah halaman diberi ruang `pb-24` agar footer tidak tertutup launcher.
   - **Keterbacaan & interaksi layar lebar:** paragraf teks dibatasi sekitar `70` karakter (`max-w-[70ch]`); foto memakai atribut `sizes` sesuai breakpoint tanpa diregangkan melampaui resolusi unggah; status `:hover` dan fokus keyboard `:focus-visible` terlihat jelas dengan target sentuh tetap minimal `44 px`.
 - Satu tema terang; tidak mengikuti mode gelap sistem **[turunan C15]**.
 
@@ -108,6 +109,7 @@ Tabel ini dibaca `web/tests/design-tokens.test.ts`. Pasangan baru ditambahkan di
 | `control-line` | `inactive-bg` | batas | 3 | 3,11 |
 | `accent` | `surface` | batas | 3 | 6,40 |
 | `accent` | `page` | batas | 3 | 5,82 |
+| `surface` | `accent` | batas | 3 | 6,40 |
 | `unconfirmed-line` | `unconfirmed-bg` | batas | 3 | 4,02 |
 | `unconfirmed-line` | `surface` | batas | 3 | 4,35 |
 | `unconfirmed-line` | `page` | batas | 3 | 3,96 |
@@ -136,14 +138,14 @@ Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menan
 - Margin samping halaman: 20 px.
 - Target sentuh: minimal 44 px untuk setiap tautan dan tombol mandiri. Tombol utama 48–52 px. Tautan di dalam kalimat dikecualikan.
 - Penanda fokus: garis 2 px `accent` dengan jarak 2 px **[turunan]**.
-- Satu-satunya bayangan adalah bayangan tipis di bilah WhatsApp yang menempel di halaman detail.
+- Bayangan halus hanya dipakai pada bilah WhatsApp yang menempel di halaman detail (`< 1024 px`) serta launcher dan panel mengambang chatbot (`>= 768 px`, `model-service-chatbot` R4).
 
 ## Ikon
 
 - SVG garis (stroke) di dalam kode, `aria-hidden="true"`, di satu berkas `web/components/ui/icons.tsx` **[turunan]**.
 - Tanpa emoji dan tanpa logo WhatsApp resmi. Tombol WhatsApp memakai ikon gelembung pesan biasa.
 - Tanda © di atribusi peta ("© kontributor OpenStreetMap") adalah teks, bukan emoji; `web/tests/no-emoji.test.ts` hanya mengecualikan tanda itu tanpa penanda variasi emoji (`public-catalog` task 7) **[turunan]**.
-- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), bagikan (`room-promotion` PR8), dan panah lipat `chevron-down` (`model-service-chatbot`).
+- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), bagikan (`room-promotion` PR8), panah lipat `chevron-down` (`model-service-chatbot`), serta `close`, `chevron-left`, `chevron-right`, dan `sliders` (`responsive-public` revisi 1 Des 2026).
 
 ## Status
 
@@ -161,41 +163,30 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 
 ## Susunan layar
 
-### Katalog `/` (`public-catalog`)
+### Katalog `/` (`public-catalog` & `responsive-public`)
 
-- Kepala putih: ikon rumah di kotak `accent`, "Kost Umik Susi", "Surabaya", dan tombol "Tanya" bergaris yang menuju bagian "Tanya pengelola" (`#tanya-pengelola`) **[turunan C14]**.
-- Judul "Kamar kost dekat kampus UPN" dengan satu kalimat pengantar **[turunan C13]** untuk teksnya.
-- Kotak pemberitahuan data simulasi, bila ada kamar simulasi (`public-catalog` R1.12).
-- "Semua kamar" dengan keterangan urutan **[turunan C13]** untuk teksnya.
-- Kartu saringan kamar (`room-filter` **[turunan F6]**), di dalam bagian "Semua kamar" sebelum daftar kartu: form GET murni berlatar `surface` bergaris `card-line` dengan dua pilihan dropdown (`AC`, `Rumah`), dua kotak centang terbungkus label (`Kamar mandi dalam`, `Hanya yang tersedia`), tombol utama `Terapkan` (`accent` / `surface`), tautan `Hapus saringan` (`control-line` / `surface`) saat saringan aktif, dan baris jumlah hasil di bawah kartu. Semua kontrol minimal 44 px; tanpa token dan tanpa pasangan warna baru.
+- Kepala putih: ikon rumah di kotak `accent`, "Kost Umik Susi", "Surabaya"; di Desktop (`>= 1024 px`) ditambah navigasi jangkar (`Kamar`, `Lokasi`, `Tanya`), tombol garis `"Tanya chatbot"` (jika `ML_BASE_URL` terisi & JS aktif), dan tombol utama `"Chat pengelola"` (`wa.me` pesan umum); di Tablet (`768–1023 px`) tanpa navigasi jangkar dengan dua tombol kanan; di HP (`< 768 px`) kepala menempel (`sticky top-0`) dengan satu tombol utama `"Chat"`.
+- Bagian pembuka: label kecil `"Kost dekat kampus UPN · Surabaya"`, H1 `"Lihat kamar, harga, dan statusnya sebelum datang."`, satu paragraf pendek (`max-w-[70ch]`), chip data nyata katalog (`"N kamar tersedia"` disembunyikan bila 0, `"Ada kamar ber-AC"` bila ada, `"Rumah depan & belakang"` bila keduanya ada), serta tombol `"Lihat kamar tersedia"` (`/?tersedia=1#kamar`) dan `"Tanya pengelola"` pada Tablet & Desktop. Di Desktop, kolom kanan pembuka (grid `7:5`) menampilkan kartu Lokasi.
+- Pemberitahuan data simulasi dalam satu baris ringkas, bila ada kamar simulasi (`public-catalog` R1.12).
+- Saringan kamar (`room-filter` & `responsive-public` **[turunan RP9]**): form GET murni tanpa JS dengan tombol segmen radio (`Pendingin`: `Semua`/`AC`/`Non-AC`; `Rumah`: `Semua`/`Depan`/`Belakang`), dua kotak centang (`Kamar mandi dalam`, `Hanya yang tersedia`), tombol utama `"Terapkan"`, dan tautan `"Reset"` saat aktif. Di Desktop berupa kartu vertikal di panel samping `272 px`; di Tablet kartu horizontal dengan baris jumlah kamar + `"Reset"` + `"Terapkan"`; di HP diringkas dalam `<details>`/`<summary>` `"Saring"` / `"Saring · N"` plus chip saringan aktif yang dapat dihapus via tautan GET.
+- Bagian `"Semua kamar"` dengan jumlah hasil dan keterangan urutan, kisi kartu `1` kolom (HP), `2` kolom (Tablet & `1024–1279 px`), dan `3` kolom (`>= 1280 px`).
 - Kartu kamar, seluruh kartu satu tautan:
-  - foto 190 px dengan pil status di pojok kiri atas;
+  - foto `190 px` di HP / `aspect-[4/3]` di Tablet & Desktop dengan pil status di pojok kiri atas;
   - kode dan tipe, dengan label kecil "Simulasi" di sampingnya bila perlu;
   - harga "per bulan";
-  - baris letak, AC, dan tanggal pendek, misalnya "Diperbarui 23 Nov"; kamar belum terkonfirmasi tanpa keterangan status di baris ini, karena pil sudah menyebutnya (pemilik repo, 24 November 2026);
+  - baris letak, AC, dan tanggal pendek, misalnya "Diperbarui 23 Nov"; kamar belum terkonfirmasi tanpa keterangan status di baris ini;
   - fasilitas paling banyak empat, lalu "dan {n} lainnya" (C3).
-- Bagian "Paling banyak ditanyakan" (spec `popular-rooms`), menggantikan komentar C1. Rincian di design `popular-rooms` **[turunan P4 sampai P6]**, diterima pemilik repo, 24 November 2026. Tanpa pasangan warna baru.
-  - Kartu putih dengan judul "Paling banyak ditanyakan" dan satu kalimat sumber dan periode, misalnya "Jumlah klik tombol WhatsApp di katalog ini, 25 Okt–23 Nov 2026 (30 hari, WIB)." (Jawaban 4 `popular-rooms`).
-  - Paling banyak tiga baris, masing-masing satu tautan ke halaman kamar setinggi minimal 44 px: lingkaran peringkat berlatar `page`, kode dengan label kecil "Simulasi" bila perlu, tipe dan nama, "{n} klik tombol WhatsApp", dan panah. Tanpa harga, foto, atau pil status.
-  - Belum ada klik: "Belum ada klik tombol WhatsApp pada periode ini.", tetap dengan kalimat sumber dan periode.
-  - Gagal: pesan gagal dengan tautan "Muat ulang" di dalam kartu, tanpa pesan kosong.
-- Blok "Tanya pengelola" berlatar `accent` dengan tombol putih.
-- Kartu Lokasi: alamat teks, kotak peta dengan tombol "Tampilkan peta" dan keterangan sumber, dan tautan "Buka di Google Maps".
-- Kartu "Bagikan katalog": QR Code dengan keterangannya di kiri, kolom tautan dan tombol "Salin tautan" di kanan, tanpa kalimat kedua (`public-catalog` R4.9, C19).
-- Catatan kaki kecil **[turunan C13]** untuk teksnya.
-- Kartu lipat inline **Tanya chatbot** (`model-service-chatbot` R4.1, CB6–CB7), tampil hanya bila `ML_BASE_URL` terisi pada server (tidak dirender sama sekali bila kosong), tertutup secara bawaan, tanpa token/pasangan warna baru.
+- Bagian `"Paling banyak ditanyakan"` (`popular-rooms`): kartu ringkas 1 kolom di panel samping Desktop di bawah saringan, 3 kolom horizontal di bawah kisi pada Tablet, dan 1 kolom di bawah daftar pada HP; sumber, periode, keadaan kosong, dan keadaan gagal tetap sama.
+- Blok `"Ada pertanyaan?"` berlatar `accent` dengan tombol putih WhatsApp (ditambah tombol garis `"Tanya chatbot"` pada HP bila `ML_BASE_URL` terisi & JS aktif), kartu Lokasi, dan kartu `"Bagikan katalog"` (QR `80 px` HP, `88 px` Tablet, `104 px` Desktop + `"Salin tautan"`). Di Desktop, `"Ada pertanyaan?"` dan `"Bagikan katalog"` membentuk pita 2 kartu sama tinggi; di Tablet, Lokasi di kiri berdampingan dengan `"Ada pertanyaan?"` + `"Bagikan katalog"` di kanan.
+- Footer: `"Kost Umik Susi · <alamat>"` dan `"Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang."` dengan ruang bawah agar bebas dari launcher chatbot.
+- Launcher & panel chatbot mengambang (`model-service-chatbot` R4): tampil hanya bila `ML_BASE_URL` terisi & JS aktif, `print:hidden`.
 
-### Detail `/kamar/{code}` (`public-catalog`)
+### Detail `/kamar/{code}` (`public-catalog` & `responsive-public`)
 
-- Tautan "Semua kamar" di atas.
-- Foto utama 290 px dengan penanda "1 / n", dan baris gambar kecil di bawahnya **[turunan C11]** untuk cara kerjanya tanpa JavaScript.
-- Label simulasi dan kode kamar; judul; harga besar.
-- Pil status dengan tanggal pembaruan.
-- Dua kotak info: Letak dan Pendingin.
-- Kartu fasilitas dua kolom dengan ikon centang. Centang di sini menandai fasilitas yang ada, bukan status.
-- Kartu bagikan dengan QR Code; kartu lokasi.
-- Kartu lipat inline **Tanya chatbot** (hanya bila `ML_BASE_URL` terisi; di antara kartu lokasi dan bilah WhatsApp menempel agar tidak bertabrakan di 360 px, `model-service-chatbot` CB8).
-- Tombol WhatsApp yang menempel di bawah layar (latar putih, garis atas, bayangan tipis), dengan keterangan bahwa pesan bisa diubah sebelum dikirim (`public-catalog` R3.10; **[turunan C12]**).
+- Desktop (`>= 1024 px`): header katalog + breadcrumb `"Semua kamar / KODE"`, lalu grid `7:5`. Kiri: galeri `4:3` dengan tombol prev/next `44 px`, penghitung `"1 / N"`, dan baris thumbnail 4 kolom; kartu `"Fasilitas kamar"` 3 kolom ikon centang; kartu Lokasi 2 kolom (teks kiri, peta `16:10` kanan). Kanan (menempel saat digulir): label simulasi, `"Kamar KODE · tipe"`, H1 nama/tipe, harga besar per bulan, status + tanggal, tiga petak (`Letak`, `Pendingin`, `Kamar mandi`), tombol utama `52 px` `"Tanya kamar ini lewat WhatsApp"`, tombol garis `"Tanya chatbot soal kamar ini"` (jika `ML_BASE_URL` terisi & JS aktif), catatan pesan bisa diubah, dan kartu bagikan ringkas (QR `88 px`) di bawahnya.
+- Tablet (`768–1023 px`): header ringkas (`<- Semua kamar` dan nama kost), galeri `16:10` + thumbnail, kartu info (judul & harga satu baris, status, tiga petak), `"Fasilitas kamar"` 3 kolom, `Lokasi (3fr) | Bagikan (2fr, QR 88 px)`, dan bilah bawah menempel (`harga + "per bulan · status" + tombol WhatsApp`).
+- HP (`< 768 px`): header ringkas (`<- Semua kamar`), galeri selebar layar `270 px` dengan titik indikator (`#foto-k`), info tanpa kartu + tiga petak, `"Fasilitas kamar"` 2 kolom, Lokasi, Bagikan ringkas (QR `80 px`), dan bilah bawah menempel (`harga + tombol "Tanya lewat WhatsApp"`).
+- Tetap tepat satu tautan `wa.me` kamar di `<main>`. Launcher chatbot naik di atas bilah WhatsApp (`bottom = tinggi bilah + 12 px`) pada `< 1024 px` sehingga tidak pernah menutupi tombol WhatsApp.
 
 ### Masuk `/pengelola/masuk` (`admin-auth`)
 

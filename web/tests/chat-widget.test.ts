@@ -4,13 +4,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ChatWidget } from "@/components/catalog/chat-widget";
+import { OpenChatButton } from "@/components/catalog/open-chat-button";
 import { summarizeChatEventsWindow } from "@/lib/business-indicators";
 import {
+  CHAT_CLOSE_ARIA_LABEL,
   CHAT_EMPTY_MESSAGE_ERROR,
+  CHAT_LAUNCHER_ARIA_LABEL,
   CHAT_MESSAGE_LIMIT,
   CHAT_PRIVACY_NOTICE,
+  CHAT_ROOM_TRIGGER_LABEL,
   CHAT_TOO_LONG_ERROR,
-  CHAT_WIDGET_SUBTITLE,
   CHAT_WIDGET_TITLE,
   countUnicodeCodePoints,
   validateChatDraft,
@@ -18,8 +21,9 @@ import {
 import { webRoot } from "./helpers/repo-files";
 import { stripComments } from "./helpers/source-text";
 
-// Spec 11 unit tests: Unicode code point counter (T48), collapsed ChatWidget
-// invariants (CB6), no storage / no ml-client import, and 30-day chat summary.
+// Spec 11 & responsive-public revision unit tests: Unicode code point counter
+// (T48), floating ChatWidget SSR empty guard (no dead buttons without JS),
+// no storage / no ml-client import, and 30-day chat summary.
 
 describe("Unicode code point counter and draft validation (T48, R4.3, R4.4)", () => {
   it("counts trimmed Unicode code points identically to Zod 4.6.7, including single-code-point emoji", () => {
@@ -46,31 +50,30 @@ describe("Unicode code point counter and draft validation (T48, R4.3, R4.4)", ()
   });
 });
 
-describe("ChatWidget static render and source guards (R4, R5, CB6)", () => {
-  it("renders collapsed by default without standalone AC, Tersedia, Rp, wa.me, or role=note", () => {
-    const html = renderToStaticMarkup(
+describe("Floating ChatWidget SSR guard and source invariants (R4, R5, RP8)", () => {
+  it("renders nothing during SSR so there are no dead chatbot buttons when JavaScript is disabled", () => {
+    const widgetHtml = renderToStaticMarkup(
       createElement(ChatWidget, {
         whatsappNumber: "620000000000",
         kostName: "Kost Umik Susi",
       }),
     );
-    expect(html).toContain('data-testid="chat-widget"');
-    expect(html).toContain(CHAT_WIDGET_TITLE);
-    expect(html).toContain(CHAT_WIDGET_SUBTITLE);
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).not.toContain('data-testid="chat-widget-panel"');
-    expect(html).not.toContain('data-testid="chat-privacy-notice"');
+    const triggerHtml = renderToStaticMarkup(
+      createElement(OpenChatButton, {
+        label: CHAT_ROOM_TRIGGER_LABEL,
+      }),
+    );
+    expect(widgetHtml).toBe("");
+    expect(triggerHtml).toBe("");
+    expect(CHAT_WIDGET_TITLE).toBe("Tanya chatbot");
+    expect(CHAT_LAUNCHER_ARIA_LABEL).toBe("Buka chatbot");
+    expect(CHAT_CLOSE_ARIA_LABEL).toBe("Tutup chatbot");
     expect(CHAT_PRIVACY_NOTICE).toBe(
       "Jangan menulis nama, nomor HP, atau data pribadi lain. Pertanyaan diproses layanan AI Google di luar Indonesia. Untuk hal pribadi, hubungi pengelola lewat WhatsApp.",
     );
-    expect(html).not.toMatch(/\bac\b/i);
-    expect(html).not.toContain("Tersedia");
-    expect(html).not.toMatch(/Rp\d/);
-    expect(html).not.toContain("wa.me");
-    expect(html).not.toContain('role="note"');
   });
 
-  it("never uses localStorage, sessionStorage, IndexedDB, or ml-client", () => {
+  it("never uses localStorage, sessionStorage, IndexedDB, or ml-client and hides when printing", () => {
     const widgetSource = stripComments(
       readFileSync(path.join(webRoot, "components", "catalog", "chat-widget.tsx"), "utf8"),
     );
@@ -78,6 +81,9 @@ describe("ChatWidget static render and source guards (R4, R5, CB6)", () => {
       readFileSync(path.join(webRoot, "components", "catalog", "catalog-chat.tsx"), "utf8"),
     );
     expect(widgetSource).not.toMatch(/localStorage|sessionStorage|indexedDB|ml-client/i);
+    expect(widgetSource).toContain("print:hidden");
+    expect(widgetSource).toContain('event.key === "Escape"');
+    expect(widgetSource).toContain("OPEN_CHATBOT_EVENT");
     expect(wrapperSource).not.toMatch(/ml-client/);
     expect(wrapperSource).toContain("getConfig().mlBaseUrl === null");
   });

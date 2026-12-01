@@ -12,7 +12,7 @@ export function qrCodeAlt(url: string): string {
   return `QR Code untuk ${url}`;
 }
 
-export function QrCode({ url }: { url: string }) {
+export function QrCode({ url, imageClassName }: { url: string; imageClassName?: string }) {
   const svg = qrCodeSvg(url);
   if (svg === null) return null;
   const src = `data:image/svg+xml;base64,${Buffer.from(svg, "utf8").toString("base64")}`;
@@ -20,7 +20,13 @@ export function QrCode({ url }: { url: string }) {
     <figure className="flex flex-col items-start gap-2">
       {/* A data URI needs no image optimisation (next/image would only pass it through). */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} width={QR_CODE_SIZE_PX} height={QR_CODE_SIZE_PX} alt={qrCodeAlt(url)} />
+      <img
+        src={src}
+        width={QR_CODE_SIZE_PX}
+        height={QR_CODE_SIZE_PX}
+        alt={qrCodeAlt(url)}
+        className={imageClassName}
+      />
       <figcaption className="text-sm">{QR_CODE_CAPTION}</figcaption>
     </figure>
   );

@@ -116,12 +116,12 @@ test("main flow at 360 px: sign in, add and publish a room, see it in the catalo
   await expect(page).toHaveURL(new RegExp(`/kamar/${CODE}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Kamar ${CODE} ${ROOM_TYPE}`);
   await expect(page.getByTestId("room-price")).toHaveText(`${formatRupiah(PRICE)} per bulan`);
-  await expect(page.locator("dl dd")).toHaveText(["Rumah depan", "AC"]);
+  await expect(page.locator("dl dd")).toHaveText(["Rumah depan", "AC", "Belum dicatat"]);
   await expect(page.getByTestId("facility")).toHaveText(["Kasur", "Meja belajar"]);
   await expect(page.getByTestId("status-note")).toHaveText(`Diperbarui ${formatWibDate(statusIso)}`);
   await expect(page.getByTestId("gallery-photo")).toHaveCount(1);
   await expect(page.getByTestId("gallery-photo").first()).toHaveAttribute("data-photo-id", entry.id);
-  const whatsapp = page.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" });
+  const whatsapp = page.getByTestId("whatsapp-button");
   const roomUrl = `${SERVERS[0].publicBaseUrl}/kamar/${CODE}`;
   const chatUrl = whatsappRoomUrl(
     E2E_SITE.whatsappNumber,

@@ -4,6 +4,8 @@ import {
   EMPTY_ROOM_FILTER,
   FILTER_PARAMS,
   PRIVATE_BATHROOM_LABEL,
+  activeRoomFilterChips,
+  countActiveRoomFilters,
   filterPublicRooms,
   filterResultCountText,
   hasActiveRoomFilter,
@@ -251,5 +253,25 @@ describe("filterResultCountText (R3.1, F3)", () => {
     expect(filterResultCountText(5, 5, false)).toBe("Menampilkan 5 kamar.");
     expect(filterResultCountText(2, 5, true)).toBe("Menampilkan 2 dari 5 kamar.");
     expect(filterResultCountText(0, 5, true)).toBe("Menampilkan 0 dari 5 kamar.");
+  });
+});
+
+describe("countActiveRoomFilters and activeRoomFilterChips (responsive-public RP9)", () => {
+  it("counts active criteria and builds pure GET removal links per chip", () => {
+    expect(countActiveRoomFilters(EMPTY_ROOM_FILTER)).toBe(0);
+    expect(activeRoomFilterChips(EMPTY_ROOM_FILTER)).toEqual([]);
+
+    const filter = parseRoomFilter({ ac: "tidak", rumah: "depan", kmd: "1", tersedia: "1" });
+    expect(countActiveRoomFilters(filter)).toBe(4);
+    expect(activeRoomFilterChips(filter)).toEqual([
+      { key: "ac", label: "Non-AC", removeHref: "/?kmd=1&rumah=depan&tersedia=1#kamar" },
+      { key: "house", label: "Rumah depan", removeHref: "/?ac=tidak&kmd=1&tersedia=1#kamar" },
+      { key: "privateBathroom", label: "Kamar mandi dalam", removeHref: "/?ac=tidak&rumah=depan&tersedia=1#kamar" },
+      { key: "availableOnly", label: "Tersedia", removeHref: "/?ac=tidak&kmd=1&rumah=depan#kamar" },
+    ]);
+
+    expect(activeRoomFilterChips(parseRoomFilter({ ac: "ya" }))).toEqual([
+      { key: "ac", label: "AC", removeHref: "/#kamar" },
+    ]);
   });
 });

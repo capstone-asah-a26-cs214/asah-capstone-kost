@@ -311,7 +311,7 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
 
     const waClick = page.waitForResponse("**/api/whatsapp-clicks");
     const chatTab = context.waitForEvent("page");
-    await page.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" }).click();
+    await page.getByTestId("whatsapp-button").click();
     const tab = await chatTab;
     await tab.close();
     expect((await waClick).status()).toBe(204);
@@ -329,7 +329,7 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
 
     const sharedWaClick = sharedVisitorPage.waitForResponse("**/api/whatsapp-clicks");
     const sharedChatTab = context.waitForEvent("page");
-    await sharedVisitorPage.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" }).click();
+    await sharedVisitorPage.getByTestId("whatsapp-button").click();
     const tabShared = await sharedChatTab;
     await tabShared.close();
     expect((await sharedWaClick).status()).toBe(204);
@@ -352,7 +352,7 @@ test.describe("Fitur 2 — promotion source attribution through WhatsApp click &
     await managerPage.goto("/kamar/E2E-BI-01");
     const managerWa = managerPage.waitForResponse("**/api/whatsapp-clicks");
     const managerChatTab = context.waitForEvent("page");
-    await managerPage.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" }).click();
+    await managerPage.getByTestId("whatsapp-button").click();
     const tab2 = await managerChatTab;
     await tab2.close();
     expect((await managerWa).status()).toBe(204);

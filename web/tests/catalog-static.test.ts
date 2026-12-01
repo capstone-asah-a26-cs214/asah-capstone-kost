@@ -5,7 +5,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AskManagerLink } from "@/components/catalog/ask-manager-link";
 import { MESSAGE_EDITABLE_NOTE, WhatsappBar } from "@/components/catalog/whatsapp-bar";
-import { WHATSAPP_BUTTON_LABEL, WHATSAPP_CLICKS_PATH } from "@/components/catalog/whatsapp-button";
+import {
+  WHATSAPP_BUTTON_LABEL,
+  WHATSAPP_BUTTON_MOBILE_LABEL,
+  WHATSAPP_CLICKS_PATH,
+} from "@/components/catalog/whatsapp-button";
 import { generalMessage, WHATSAPP_MISSING_NOTE, whatsappRoomUrl } from "@/lib/whatsapp";
 import { webRoot } from "./helpers/repo-files";
 import { stripComments } from "./helpers/source-text";
@@ -56,7 +60,8 @@ describe("WhatsappBar and WhatsappButton (R3)", () => {
     expect(html).toContain(`href="${expectedUrl}"`);
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
-    expect(html).toContain(`${WHATSAPP_BUTTON_LABEL}</a>`);
+    expect(html).toContain(WHATSAPP_BUTTON_LABEL);
+    expect(html).toContain(WHATSAPP_BUTTON_MOBILE_LABEL);
     expect(html).toContain(MESSAGE_EDITABLE_NOTE);
     expect(html).not.toContain(WHATSAPP_MISSING_NOTE);
   });

@@ -87,12 +87,15 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await openRoom(page, "E2E-D-A1");
     const stored = (await db().doc("rooms/E2E-D-A1").get()).data() as Record<string, unknown>;
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Kamar E2E-D-A1 ${stored.name as string}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      `Kamar E2E-D-A1 · ${stored.roomType as string} ${stored.name as string}`,
+    );
     await expect(page.getByTestId("room-type")).toHaveText(stored.roomType as string);
     await expect(page.getByTestId("room-price")).toHaveText(`${formatRupiah(stored.monthlyPrice as number)} per bulan`);
     const boxes = page.locator("dl");
     await expect(boxes.locator("dd").nth(0)).toHaveText(HOUSE_LABELS[stored.houseLocation as "front" | "back"]);
     await expect(boxes.locator("dd").nth(1)).toHaveText(acLabel(stored.hasAc as boolean));
+    await expect(boxes.locator("dd").nth(2)).toHaveText("Belum dicatat");
     await expect(page.getByTestId("facility")).toHaveText(toPublicFacilities(stored.facilities, stored.otherFacilities));
     await expect(page.locator('[data-status="available"]')).toHaveText("Tersedia");
     await expect(page.getByTestId("status-note")).toHaveText(
@@ -120,20 +123,20 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
       await expect(photos.nth(index)).toHaveAttribute("id", `foto-${index + 1}`);
       await expect(photos.nth(index).locator("img")).toHaveAttribute("src", new RegExp(`/foto/E2E-D-A1/${id}/large\\.webp$`));
     }
-    const thumbs = page.getByTestId("gallery-thumb");
-    await expect(thumbs).toHaveCount(3);
-    expect(await thumbs.evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual([
+    const dots = page.getByTestId("gallery-dot");
+    await expect(dots).toHaveCount(3);
+    expect(await dots.evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual([
       "#foto-1",
       "#foto-2",
       "#foto-3",
     ]);
-    expect((await thumbs.first().boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    expect((await dots.first().boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
     const first = photos.first().locator("img");
     await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
-    expect(Math.round((await first.boundingBox())?.height ?? 0)).toBe(290);
+    expect(Math.round((await first.boundingBox())?.height ?? 0)).toBe(270);
 
     // The row scrolls inside itself; the page does not (R7.1).
-    await thumbs.nth(2).click();
+    await dots.nth(2).click();
     await expect(page).toHaveURL(/#foto-3$/);
     await expect.poll(() => page.getByTestId("gallery").evaluate((row) => row.scrollLeft)).toBeGreaterThan(0);
     await expectFitsPhoneWidth(page);
@@ -162,7 +165,7 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await expect(failed).toBeVisible();
     await expect(failed).toContainText("Foto kamar E2E-D-A1");
     await expect(failed).toContainText("Foto belum bisa dimuat.");
-    expect(Math.round((await failed.boundingBox())?.height ?? 0)).toBe(290);
+    expect(Math.round((await failed.boundingBox())?.height ?? 0)).toBe(270);
     await expect(page.getByTestId("room-price")).toHaveText("Rp850.000 per bulan");
     await expect(page.getByTestId("facility").first()).toBeVisible();
   });
@@ -275,7 +278,7 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
 // R3.7, R3.10; C12; CP4, CP5; project-foundation 15.12 to 15.14). wa.me is
 // never reached: every request to it gets an empty page from the test.
 const KOST_NAME = "Kost Umik Susi";
-const BUTTON_NAME = "Tanya kamar ini lewat WhatsApp";
+const BUTTON_NAME = "Tanya lewat WhatsApp";
 const EDITABLE_NOTE = "Pesan bisa diubah sebelum dikirim.";
 const NUMBER_MISSING_TEXT = "Kontak WhatsApp pengelola belum tersedia.";
 const A1_ROOM_URL = `${SERVERS[0].publicBaseUrl}/kamar/E2E-D-A1`;
@@ -348,8 +351,8 @@ test.describe("the WhatsApp bar of the room page (public-catalog task 10)", () =
     const gap = ((await bar.getByText(EDITABLE_NOTE).boundingBox())?.y ?? 0) - ((await button.boundingBox())?.y ?? 0) - height;
     expect(gap).toBeGreaterThanOrEqual(0);
     expect(gap).toBeLessThan(16);
-    // One WhatsApp link on the page.
-    await expect(page.locator('a[href*="wa.me"]')).toHaveCount(1);
+    // Exactly one room WhatsApp link in <main>.
+    await expect(page.locator('main a[href*="wa.me"]')).toHaveCount(1);
 
     const counted = page.waitForResponse("**/api/whatsapp-clicks");
     expect(await openChat(page, context)).toBe(A1_CHAT);
@@ -462,14 +465,14 @@ test.describe("the WhatsApp bar of the room page (public-catalog task 10)", () =
     expect(Math.abs((atTop?.y ?? 0) + (atTop?.height ?? 0) - viewportHeight)).toBeLessThanOrEqual(1);
     await expect(page.getByRole("link", { name: BUTTON_NAME })).toBeInViewport();
 
-    // At the end, the last card ends above the bar.
+    // At the end, the last card (share-room on HP) ends above the bar.
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-    const last = page.locator("article > *").last();
-    await expect(last.getByTestId("site-address")).toBeVisible();
+    const last = page.getByTestId("share-room");
+    await expect(last).toBeVisible();
     const lastBox = await last.boundingBox();
     const barBox = await bar.boundingBox();
-    expect((lastBox?.y ?? 0) + (lastBox?.height ?? 0)).toBeLessThanOrEqual(barBox?.y ?? 0);
+    expect((lastBox?.y ?? 0) + (lastBox?.height ?? 0)).toBeLessThanOrEqual((barBox?.y ?? 0) + 1);
     expect(await last.evaluate((element) => {
       const box = element.getBoundingClientRect();
       const x = box.left + box.width / 2;
@@ -569,7 +572,7 @@ test.describe("the share card of the room page (public-catalog task 11; business
     await expect(share.getByTestId("copy-result")).toHaveText("Tautan tersalin.");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shareUrl);
     // WhatsApp message keeps the clean room URL without ?dari=.
-    const waHref = (await page.getByRole("link", { name: "Tanya kamar ini lewat WhatsApp" }).getAttribute("href")) ?? "";
+    const waHref = (await page.getByTestId("whatsapp-button").getAttribute("href")) ?? "";
     expect(new URL(waHref).searchParams.get("text")?.split("\n").at(-1)).toBe(canonicalUrl);
 
     // A clipboard that refuses.
@@ -593,19 +596,13 @@ test.describe("the share card of the room page (public-catalog task 11; business
     await expectFitsPhoneWidth(refusing);
   });
 
-  test("comes after the facilities and before the location card, and fits the phone width", async ({ page }) => {
+  test("comes after facilities and location on phone, and fits the phone width", async ({ page }) => {
     await openRoom(page, "E2E-D-A1");
-    const order = await page
-      .locator('article section[aria-labelledby="facilities-title"], article [data-testid="share-room"], article [data-testid="site-location"]')
-      .evaluateAll((items) =>
-        items.map((item) => item.getAttribute("data-testid") ?? item.getAttribute("aria-labelledby") ?? item.tagName.toLowerCase()),
-      );
-    expect(order).toEqual(["facilities-title", "share-room", "site-location"]);
     const facilitiesBox = await page.locator('article section[aria-labelledby="facilities-title"]').boundingBox();
-    const shareBox = await page.getByTestId("share-room").boundingBox();
     const locationBox = await page.getByTestId("site-location").boundingBox();
-    expect((facilitiesBox?.y ?? 0) + (facilitiesBox?.height ?? 0)).toBeLessThanOrEqual((shareBox?.y ?? 0) + 1);
-    expect((shareBox?.y ?? 0) + (shareBox?.height ?? 0)).toBeLessThanOrEqual((locationBox?.y ?? 0) + 1);
+    const shareBox = await page.getByTestId("share-room").boundingBox();
+    expect((facilitiesBox?.y ?? 0) + (facilitiesBox?.height ?? 0)).toBeLessThanOrEqual((locationBox?.y ?? 0) + 1);
+    expect((locationBox?.y ?? 0) + (locationBox?.height ?? 0)).toBeLessThanOrEqual((shareBox?.y ?? 0) + 1);
     await expectFitsPhoneWidth(page);
   });
 });

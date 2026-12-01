@@ -8,6 +8,10 @@ export const CHAT_WIDGET_SUBTITLE =
   "Tanyakan harga, fasilitas, ketersediaan, atau lokasi kamar.";
 export const CHAT_PRIVACY_NOTICE =
   "Jangan menulis nama, nomor HP, atau data pribadi lain. Pertanyaan diproses layanan AI Google di luar Indonesia. Untuk hal pribadi, hubungi pengelola lewat WhatsApp.";
+export const CHAT_LAUNCHER_ARIA_LABEL = "Buka chatbot";
+export const CHAT_CLOSE_ARIA_LABEL = "Tutup chatbot";
+export const CHAT_ROOM_TRIGGER_LABEL = "Tanya chatbot soal kamar ini";
+export const OPEN_CHATBOT_EVENT = "kost:open-chatbot";
 export const CHAT_OPEN_LABEL = "Buka";
 export const CHAT_CLOSE_LABEL = "Tutup";
 export const CHAT_INPUT_LABEL = "Tulis pertanyaan tentang kamar";

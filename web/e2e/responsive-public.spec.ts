@@ -8,15 +8,25 @@ import { clearFirestore, seedPhotoFromFile, seedRoom } from "./helpers";
 import { expectTouchTargets } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
-// Spec responsive-public Task 4 (R1 to R5): verifies public pages / and
-// /kamar/CONTOH-01 across 5 viewports (360x800, 768x1024, 1024x768, 1280x800,
-// 1920x1080) and saves 10 review screenshots to docs/testing/responsive-public/
-// using strictly simulated data (CONTOH-01 + data/simulated/foto-contoh.jpg).
+// Spec responsive-public revision (R1 to R5; model-service-chatbot R4):
+// - Verifies / and /kamar/CONTOH-01 across 5 viewports (360x800, 768x1024,
+//   1024x768, 1280x800, 1920x1080): card columns (1/2/2/3/3), 272 px desktop
+//   sidebar, sticky right panel on desktop room page, sticky bottom WA bar
+//   strictly < 1024 px, zero horizontal scroll, photo sizes & ratio, touch
+//   targets >= 44 px, and non-overlapping floating launcher above WA bar on
+//   360 and 768.
+// - Verifies mobile <details> filter opens and submits without JS.
+// - Verifies floating chatbot: absent without ML_BASE_URL and without JS;
+//   present with stand-in kost-ml; fullscreen at 360 and floating 380x<=560 at
+//   >= 768; Escape closes & returns focus to launcher; focus trapped inside;
+//   privacy notice visible; all secondary triggers open the same panel.
+// - Saves 13 screenshots to docs/testing/responsive-public/ (10 pages + 3 open
+//   chat panels at 360, 768, 1280) using strictly simulated data.
 
 const VIEWPORTS = [
   { name: "360x800", width: 360, height: 800, expectedCols: 1, maxMainCatalog: 480, maxMainDetail: 480, stickyBottomBar: true },
   { name: "768x1024", width: 768, height: 1024, expectedCols: 2, maxMainCatalog: 960, maxMainDetail: 768, stickyBottomBar: true },
-  { name: "1024x768", width: 1024, height: 768, expectedCols: 3, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
+  { name: "1024x768", width: 1024, height: 768, expectedCols: 2, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
   { name: "1280x800", width: 1280, height: 800, expectedCols: 3, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
   { name: "1920x1080", width: 1920, height: 1080, expectedCols: 3, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
 ] as const;
@@ -145,6 +155,13 @@ async function countFirstRowColumns(page: Page): Promise<number> {
   return boxes.filter((b) => Math.abs(b.y - firstRowY) < 8).length;
 }
 
+function boxesOverlap(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+): boolean {
+  return !(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y);
+}
+
 test.beforeEach(async () => {
   await clearFirestore();
   await seedResponsiveCatalog();
@@ -159,7 +176,7 @@ test.afterAll(async () => {
   noMlServer = undefined;
 });
 
-test.describe("responsive public pages across 5 viewports (spec responsive-public)", () => {
+test.describe("responsive public pages across 5 viewports (spec responsive-public revision)", () => {
   for (const vp of VIEWPORTS) {
     test(`catalogue / and /kamar/CONTOH-01 match layout rules and capture screenshots at ${vp.name}`, async ({
       page,
@@ -174,16 +191,21 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       await expect(page.getByTestId("room-card").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
 
-      // No horizontal overflow and container stays within max width.
+      // Real-data hero chips reflect seeded rooms (2 available, has AC, front & back).
+      await expect(page.getByTestId("hero-chip-available")).toHaveText("2 kamar tersedia");
+      await expect(page.getByTestId("hero-chip-ac")).toHaveText("Ada kamar ber-AC");
+      await expect(page.getByTestId("hero-chip-houses")).toHaveText("Rumah depan & belakang");
+
+      // Zero horizontal overflow and container max width.
       const catScrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(catScrollWidth, `catalog scrollWidth at ${vp.name}`).toBeLessThanOrEqual(vp.width);
       const catMainBox = await page.locator("main").boundingBox();
       expect(catMainBox?.width ?? 0).toBeLessThanOrEqual(vp.maxMainCatalog + 1);
 
-      // Card column count matches breakpoint (1 / 2 / 3).
+      // Card column count: 1 (360), 2 (768), 2 (1024), 3 (1280), 3 (1920).
       expect(await countFirstRowColumns(page), `card columns at ${vp.name}`).toBe(vp.expectedCols);
 
-      // Card photo has sizes, fixed ratio, and is never upscaled beyond uploaded thumb naturalWidth.
+      // Card photo has sizes, fixed ratio, and never upscales beyond thumb naturalWidth.
       const cardImg = page.locator('[data-testid="room-card"][data-code="CONTOH-01"] img');
       await expect(cardImg).toHaveAttribute("sizes", /\(min-width: 1024px\)/);
       await expect.poll(() => cardImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
@@ -198,30 +220,44 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         expect(cardPhotoMetrics.renderedWidth / cardPhotoMetrics.renderedHeight).toBeCloseTo(4 / 3, 1);
       }
 
-      // Filter form sits on one horizontal row at >= 768 px.
-      if (vp.width >= 768) {
-        const filterBoxes = await page.getByTestId("room-filter-form").evaluate((form) => {
-          const ac = form.querySelector("#filter-ac")!.getBoundingClientRect();
-          const rumah = form.querySelector("#filter-rumah")!.getBoundingClientRect();
-          const apply = form.querySelector('button[type="submit"]')!.getBoundingClientRect();
-          return { acBottom: ac.bottom, rumahBottom: rumah.bottom, applyBottom: apply.bottom };
-        });
-        expect(Math.abs(filterBoxes.acBottom - filterBoxes.rumahBottom)).toBeLessThan(8);
-        expect(Math.abs(filterBoxes.acBottom - filterBoxes.applyBottom)).toBeLessThan(8);
-
-        // Location/map sits side-by-side with AskManager/ShareCatalog.
+      // Breakpoint-specific catalog structure.
+      if (vp.width < 768) {
+        // Mobile: sticky header, compact filter toggle collapsed by default.
+        const headerPos = await page.locator("header").evaluate((el) => getComputedStyle(el).position);
+        expect(headerPos).toBe("sticky");
+        await expect(page.getByTestId("mobile-filter-toggle")).toBeVisible();
+        await expect(page.getByTestId("room-filter-form")).not.toBeVisible();
+      } else if (vp.width < 1024) {
+        // Tablet: filter visible horizontally, Lokasi side-by-side with Ask/Share.
+        await expect(page.getByTestId("room-filter-form")).toBeVisible();
         const locBox = await page.getByTestId("site-location").boundingBox();
         const askBox = await page.locator("#tanya-pengelola").boundingBox();
         expect((locBox?.x ?? 0) + (locBox?.width ?? 0)).toBeLessThanOrEqual((askBox?.x ?? 0) + 2);
+      } else {
+        // Desktop: 272 px sidebar to the left of room grid; Hero 7:5 with Lokasi on right;
+        // equal-height Ask & Share bottom band.
+        const filterBox = await page.getByTestId("room-filter-form").boundingBox();
+        const listBox = await page.getByTestId("room-list").boundingBox();
+        expect(Math.round(filterBox?.width ?? 0)).toBeGreaterThanOrEqual(260);
+        expect(Math.round(filterBox?.width ?? 0)).toBeLessThanOrEqual(280);
+        expect((filterBox?.x ?? 0) + (filterBox?.width ?? 0)).toBeLessThanOrEqual((listBox?.x ?? 0) + 2);
+
+        const heroBox = await page.getByTestId("catalog-hero").boundingBox();
+        const locBox = await page.getByTestId("site-location").boundingBox();
+        expect((heroBox?.x ?? 0) + (heroBox?.width ?? 0)).toBeLessThanOrEqual((locBox?.x ?? 0) + 2);
+
+        const askBox = await page.locator("#tanya-pengelola").boundingBox();
+        const shareBox = await page.getByTestId("share-catalog").boundingBox();
+        expect(Math.abs((askBox?.height ?? 0) - (shareBox?.height ?? 0))).toBeLessThanOrEqual(2);
       }
 
-      // Map placeholder has proportional height >= 240 px.
-      const mapBox = await page.getByTestId("map-placeholder").boundingBox();
-      expect(Math.round(mapBox?.height ?? 0)).toBeGreaterThanOrEqual(240);
-
-      // Touch targets >= 44 px and widget visible (ML_BASE_URL configured on SERVERS[0]).
+      // Floating launcher visible (ML_BASE_URL set on SERVERS[0]) & touch targets >= 44 px.
+      const launcher = page.getByRole("button", { name: "Buka chatbot" });
+      await expect(launcher).toBeVisible();
+      if (vp.width >= 1024) {
+        await expect(launcher).toContainText("Tanya chatbot");
+      }
       await expectTouchTargets(page);
-      await expect(page.getByTestId("chat-widget")).toBeVisible();
 
       await page.screenshot({
         path: path.join(SCREENSHOT_DIR, `katalog-${vp.name}.png`),
@@ -239,10 +275,11 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       const detailMainBox = await page.locator("main").boundingBox();
       expect(detailMainBox?.width ?? 0).toBeLessThanOrEqual(vp.maxMainDetail + 1);
 
-      // Exactly 1 wa.me link in DOM across all viewports (R3.4).
-      await expect(page.locator('a[href*="wa.me"]')).toHaveCount(1);
+      // Strictly 1 room wa.me link inside <main> and 3 info tiles (incl. Kamar mandi = Dalam).
+      await expect(page.locator('main a[href*="wa.me"]')).toHaveCount(1);
+      await expect(page.locator("dl dd")).toHaveText(["Rumah depan", "AC", "Dalam"]);
 
-      // Gallery photo has sizes and is never upscaled beyond naturalWidth.
+      // Gallery photo has sizes, expected aspect/height, and never upscales past naturalWidth.
       const galleryImg = page.getByTestId("gallery-photo").first().locator("img");
       await expect(galleryImg).toHaveAttribute("sizes", /\(min-width: 1024px\)/);
       await expect.poll(() => galleryImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
@@ -252,38 +289,58 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       });
       expect(galleryMetrics.renderedWidth).toBeLessThanOrEqual(galleryMetrics.naturalWidth + 1);
       if (vp.width < 768) {
-        expect(Math.round(galleryMetrics.renderedHeight)).toBe(290);
+        expect(Math.round(galleryMetrics.renderedHeight)).toBe(270);
+        await expect(page.getByTestId("gallery-dots")).toBeVisible();
+      } else if (vp.width < 1024) {
+        expect(galleryMetrics.renderedWidth / galleryMetrics.renderedHeight).toBeCloseTo(16 / 10, 1);
+        await expect(page.getByTestId("gallery-thumbs")).toBeVisible();
       } else {
         expect(galleryMetrics.renderedWidth / galleryMetrics.renderedHeight).toBeCloseTo(4 / 3, 1);
+        await expect(page.getByTestId("room-breadcrumb")).toContainText("Semua kamar");
+        await expect(page.getByTestId("room-breadcrumb")).toContainText("CONTOH-01");
+        await expect(page.getByTestId("gallery-prev")).toBeVisible();
+        await expect(page.getByTestId("gallery-next")).toBeVisible();
       }
 
       // Sticky bottom WhatsApp bar ONLY < 1024 px; sticky right panel ONLY >= 1024 px.
       const barPos = await page.getByTestId("whatsapp-bar").evaluate((el) => getComputedStyle(el).position);
-      const panelPos = await page.getByTestId("room-summary-panel").evaluate((el) => ({
+      const railPos = await page.getByTestId("room-sticky-rail").evaluate((el) => ({
         display: getComputedStyle(el).display,
         position: getComputedStyle(el).position,
       }));
+      const detailLauncher = page.getByRole("button", { name: "Buka chatbot" });
+      await expect(detailLauncher).toBeVisible();
+
       if (vp.stickyBottomBar) {
         expect(barPos).toBe("sticky");
-        expect(panelPos.display).toBe("contents");
+        expect(railPos.display).toBe("contents");
+
+        // Launcher MUST NOT overlap the sticky WhatsApp bar or WhatsApp button (360 & 768).
+        const lBox = await detailLauncher.boundingBox();
+        const bBox = await page.getByTestId("whatsapp-bar").boundingBox();
+        const waBtnBox = await page.getByTestId("whatsapp-button").boundingBox();
+        expect(lBox && bBox && !boxesOverlap(lBox, bBox), `launcher overlaps bar at ${vp.name}`).toBe(true);
+        expect(lBox && waBtnBox && !boxesOverlap(lBox, waBtnBox), `launcher overlaps WA button at ${vp.name}`).toBe(
+          true,
+        );
+        expect((lBox?.y ?? 0) + (lBox?.height ?? 0)).toBeLessThanOrEqual((bBox?.y ?? 0) + 1);
       } else {
         expect(barPos).toBe("static");
-        expect(panelPos.position).toBe("sticky");
+        expect(railPos.position).toBe("sticky");
         const galleryBox = await page.getByTestId("gallery").boundingBox();
         const panelBox = await page.getByTestId("room-summary-panel").boundingBox();
         expect(panelBox?.x ?? 0).toBeGreaterThanOrEqual((galleryBox?.x ?? 0) + (galleryBox?.width ?? 0) - 1);
 
-        // Scrolling down keeps the right panel pinned near the top of the viewport.
-        await page.evaluate(() => window.scrollTo(0, 400));
+        // Scrolling down keeps the sticky right rail pinned near top of viewport.
+        await page.evaluate(() => window.scrollTo(0, 220));
         await page.waitForTimeout(100);
-        const scrolledPanelTop = await page.getByTestId("room-summary-panel").evaluate((el) => el.getBoundingClientRect().top);
-        expect(scrolledPanelTop).toBeGreaterThanOrEqual(0);
-        expect(scrolledPanelTop).toBeLessThanOrEqual(48);
+        const scrolledTop = await page.getByTestId("room-sticky-rail").evaluate((el) => el.getBoundingClientRect().top);
+        expect(scrolledTop).toBeGreaterThanOrEqual(0);
+        expect(scrolledTop).toBeLessThanOrEqual(48);
         await page.evaluate(() => window.scrollTo(0, 0));
       }
 
       await expectTouchTargets(page);
-      await expect(page.getByTestId("chat-widget")).toBeVisible();
 
       await page.screenshot({
         path: path.join(SCREENSHOT_DIR, `contoh-01-${vp.name}.png`),
@@ -292,20 +349,124 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     });
   }
 
-  test("filter, opt-in map, chat widget, keyboard focus, and hidden widget without ML_BASE_URL work at desktop 1280x800 (R2, R4, R5)", async ({
+  test("mobile <details> filter opens and submits without JS, and no dead chatbot button renders without JS (R2.3, R4.1)", async ({
+    browser,
+    baseURL,
+  }) => {
+    const noJs = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 360, height: 800 },
+    });
+    try {
+      const page = await noJs.newPage();
+      const res = await page.goto(`${baseURL}/`);
+      expect(res?.status()).toBe(200);
+      // No dead chatbot launcher or secondary trigger buttons when JS is off.
+      await expect(page.getByTestId("chat-widget")).toHaveCount(0);
+      await expect(page.getByTestId("header-chatbot-button")).toHaveCount(0);
+      await expect(page.getByTestId("ask-card-chatbot-button")).toHaveCount(0);
+
+      // HTML contains the native <details> filter with radio inputs & submit.
+      await expect(page.getByTestId("mobile-filter-toggle")).toHaveCount(1);
+      await expect(page.locator('details.filter-details form[method="get"]')).toHaveCount(1);
+      await expect(page.locator('input[type="radio"][name="ac"][value="ya"]')).toHaveCount(1);
+
+      // On /kamar/CONTOH-01 without JS: zero chatbot buttons too.
+      await page.goto(`${baseURL}/kamar/CONTOH-01`);
+      await expect(page.getByTestId("chat-widget")).toHaveCount(0);
+      await expect(page.getByTestId("room-chatbot-button")).toHaveCount(0);
+    } finally {
+      await noJs.close();
+    }
+  });
+
+  test("floating chatbot works across 360/768/1280 (fullscreen vs floating, Escape, focus trap, triggers, no-ML hidden) and saves 3 open-panel screenshots (R4)", async ({
     page,
   }) => {
+    mkdirSync(SCREENSHOT_DIR, { recursive: true });
     await startMlStandIn();
-    await page.setViewportSize({ width: 1280, height: 800 });
-
-    // Abort OpenStreetMap so test is strictly offline.
     await page.route(/^https?:\/\/([a-z0-9-]+\.)*openstreetmap\.org\//, (route) => route.abort());
 
+    // 1. Capture open chat panel at 360x800 (fullscreen + body scroll lock), 768x1024 (floating), 1280x800 (floating).
+    for (const chatVp of [
+      { name: "360x800", width: 360, height: 800, fullscreen: true },
+      { name: "768x1024", width: 768, height: 1024, fullscreen: false },
+      { name: "1280x800", width: 1280, height: 800, fullscreen: false },
+    ] as const) {
+      await page.setViewportSize({ width: chatVp.width, height: chatVp.height });
+      await page.goto("/");
+      await expect(page.getByTestId("room-card").first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      const launcher = page.getByRole("button", { name: "Buka chatbot" });
+      await expect(launcher).toBeVisible();
+      await launcher.click();
+
+      const panel = page.getByTestId("chat-widget-panel");
+      await expect(panel).toBeVisible();
+      await expect(page.getByTestId("chat-privacy-notice")).toBeVisible();
+
+      // Send one stand-in question so the screenshot shows a realistic conversation.
+      await page.getByTestId("chat-input").fill("Lokasi kost di mana?");
+      await page.getByTestId("chat-submit").click();
+      await expect(page.getByTestId("chat-message-assistant")).toContainText("katalog");
+
+      const panelBox = await panel.boundingBox();
+      if (chatVp.fullscreen) {
+        expect(Math.round(panelBox?.width ?? 0)).toBe(chatVp.width);
+        expect(Math.round(panelBox?.height ?? 0)).toBe(chatVp.height);
+        const bodyOverflow = await page.evaluate(() => document.body.style.overflow);
+        expect(bodyOverflow).toBe("hidden");
+      } else {
+        expect(Math.round(panelBox?.width ?? 0)).toBe(380);
+        expect(Math.round(panelBox?.height ?? 0)).toBeLessThanOrEqual(Math.min(560, chatVp.height - 120) + 1);
+      }
+
+      await page.screenshot({
+        path: path.join(SCREENSHOT_DIR, `chat-open-${chatVp.name}.png`),
+      });
+
+      // Focus trap keeps Tab inside panel while open.
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press("Tab");
+        const inside = await page.evaluate(() => {
+          const dlg = document.querySelector('[data-testid="chat-widget-panel"]');
+          return Boolean(dlg && document.activeElement && dlg.contains(document.activeElement));
+        });
+        expect(inside, `focus escaped panel on Tab #${i + 1} at ${chatVp.name}`).toBe(true);
+      }
+
+      // Escape closes panel and restores focus to launcher.
+      await page.keyboard.press("Escape");
+      await expect(panel).toHaveCount(0);
+      await expect(launcher).toBeFocused();
+    }
+
+    // 2. Secondary triggers open the SAME panel:
+    // Desktop header "Tanya chatbot"
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await page.getByTestId("header-chatbot-button").click();
+    await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("chat-widget-panel")).toHaveCount(0);
+
+    // Mobile "Ada pertanyaan?" card "Tanya chatbot"
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByTestId("ask-card-chatbot-button").click();
+    await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Room page "Tanya chatbot soal kamar ini" (Desktop)
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/kamar/CONTOH-01");
+    await page.getByTestId("room-chatbot-button").click();
+    await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // 3. Keyboard focus-visible indicator + desktop sidebar filter + opt-in map.
     await page.goto("/");
     await expect(page.getByTestId("room-card")).toHaveCount(4);
-    await expect(page.getByTestId("room-card").first()).toBeVisible();
-
-    // Keyboard focus-visible indicator renders 2 px accent outline on desktop.
     await page.keyboard.press("Tab");
     const focusStyle = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
@@ -317,16 +478,15 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     expect(focusStyle?.outlineStyle).toBe("solid");
     expect(focusStyle?.outlineWidth).toBe("2px");
 
-    // Filter GET works on desktop.
-    await page.locator("#filter-ac").selectOption("ya");
-    await page.locator('input[name="tersedia"]').check();
-    await page.getByRole("button", { name: "Terapkan" }).click();
+    const form = page.getByTestId("room-filter-form");
+    await form.locator('label:has(input[name="ac"][value="ya"])').click();
+    await form.locator('input[name="tersedia"]').check();
+    await form.getByRole("button", { name: "Terapkan" }).click();
     await expect(page).toHaveURL(/ac=ya/);
     await expect(page).toHaveURL(/tersedia=1/);
     await expect(page.getByTestId("room-card")).toHaveCount(1);
     await expect(page.locator('[data-testid="room-card"][data-code="CONTOH-01"]')).toBeVisible();
 
-    // Map opens with matching proportional height (no shift).
     const beforeHeight = Math.round((await page.getByTestId("map-placeholder").boundingBox())?.height ?? 0);
     expect(beforeHeight).toBeGreaterThanOrEqual(240);
     await page.getByRole("button", { name: "Tampilkan peta" }).click();
@@ -335,14 +495,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     const afterHeight = Math.round((await iframe.boundingBox())?.height ?? 0);
     expect(Math.abs(afterHeight - beforeHeight)).toBeLessThanOrEqual(2);
 
-    // Chat widget opens and answers on desktop.
-    await page.getByTestId("chat-widget-toggle").click();
-    await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
-    await page.getByTestId("chat-input").fill("Lokasi kost di mana?");
-    await page.getByTestId("chat-submit").click();
-    await expect(page.getByTestId("chat-message-assistant")).toContainText("katalog");
-
-    // Without ML_BASE_URL, widget stays completely hidden on desktop too (R4.4).
+    // 4. Without ML_BASE_URL, launcher AND all secondary triggers stay absent (R4.1).
     noMlServer ??= await startStandalone({
       port: NO_ML_PORT,
       publicBaseUrl: "https://kost-tanpa-ml-resp.example.test",
@@ -350,7 +503,10 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     });
     await page.goto(`${serverUrl(NO_ML_PORT)}/`);
     await expect(page.getByTestId("chat-widget")).toHaveCount(0);
+    await expect(page.getByTestId("header-chatbot-button")).toHaveCount(0);
+    await expect(page.getByTestId("ask-card-chatbot-button")).toHaveCount(0);
     await page.goto(`${serverUrl(NO_ML_PORT)}/kamar/CONTOH-01`);
     await expect(page.getByTestId("chat-widget")).toHaveCount(0);
+    await expect(page.getByTestId("room-chatbot-button")).toHaveCount(0);
   });
 });

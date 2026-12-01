@@ -85,12 +85,61 @@ export function parseRoomFilter(raw?: RawSearchParams): RoomFilter {
 }
 
 export function hasActiveRoomFilter(filter: RoomFilter): boolean {
+  return countActiveRoomFilters(filter) > 0;
+}
+
+export function countActiveRoomFilters(filter: RoomFilter): number {
   return (
-    filter.ac !== null ||
-    filter.privateBathroom ||
-    filter.house !== null ||
-    filter.availableOnly
+    (filter.ac !== null ? 1 : 0) +
+    (filter.privateBathroom ? 1 : 0) +
+    (filter.house !== null ? 1 : 0) +
+    (filter.availableOnly ? 1 : 0)
   );
+}
+
+export type ActiveRoomFilterChip = {
+  key: "ac" | "house" | "privateBathroom" | "availableOnly";
+  label: string;
+  removeHref: string;
+};
+
+// [turunan RP9] Removable active filter chips for mobile (< 768 px) built as
+// plain GET links so removing any filter works without JavaScript.
+export function activeRoomFilterChips(filter: RoomFilter): ActiveRoomFilterChip[] {
+  const chips: ActiveRoomFilterChip[] = [];
+  if (filter.ac !== null) {
+    const next = roomFilterQuery({ ...filter, ac: null });
+    chips.push({
+      key: "ac",
+      label: filter.ac ? "AC" : "Non-AC",
+      removeHref: next ? `/${next}#kamar` : "/#kamar",
+    });
+  }
+  if (filter.house !== null) {
+    const next = roomFilterQuery({ ...filter, house: null });
+    chips.push({
+      key: "house",
+      label: filter.house === "front" ? "Rumah depan" : "Rumah belakang",
+      removeHref: next ? `/${next}#kamar` : "/#kamar",
+    });
+  }
+  if (filter.privateBathroom) {
+    const next = roomFilterQuery({ ...filter, privateBathroom: false });
+    chips.push({
+      key: "privateBathroom",
+      label: "Kamar mandi dalam",
+      removeHref: next ? `/${next}#kamar` : "/#kamar",
+    });
+  }
+  if (filter.availableOnly) {
+    const next = roomFilterQuery({ ...filter, availableOnly: false });
+    chips.push({
+      key: "availableOnly",
+      label: "Tersedia",
+      removeHref: next ? `/${next}#kamar` : "/#kamar",
+    });
+  }
+  return chips;
 }
 
 // Canonical query string for active filters only (e.g. "?ac=ya&kmd=1"), or ""

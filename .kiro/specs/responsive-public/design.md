@@ -1,203 +1,231 @@
 # Design — responsive-public
 
-> **Status:** disetujui pemilik repo, 1 Desember 2026 (`docs/keputusan.md`).
+> **Status:** direvisi dan disetujui pemilik repo, 1 Desember 2026 (`docs/keputusan.md`).
 >
-> **Penanda:** rincian turunan ditandai **[turunan RPn]** (`RP1`–`RP7`), diterima bersama rencana implementasi 1 Desember 2026.
+> **Penanda:** rincian turunan ditandai **[turunan RPn]** (`RP1`–`RP13`), diterima bersama rencana implementasi 1 Desember 2026.
 
 ## Overview
 
-Spec `responsive-public` memperluas tata letak **khusus halaman publik** (`/` dan `/kamar/{code}`, plus komponen bersama di `web/components/catalog/`) agar adaptif di HP (`< 640 px`), Tablet (`>= 768 px`), dan Desktop (`>= 1024 px`, wadah terpusat maks `1200 px`), sambil mempertahankan:
+Revisi spec `responsive-public` menerapkan tata letak baru **khusus halaman publik** (`/` dan `/kamar/{code}`, serta komponen bersama di `web/components/catalog/`) untuk Desktop (`>= 1024 px`, dengan kisi 2 kolom di `1024–1279 px` dan 3 kolom di `>= 1280 px`), Tablet (`768–1023 px`), dan HP (`< 768 px`), sekaligus mengganti kartu chat inline menjadi **chatbot mengambang di pojok kanan bawah** (`model-service-chatbot` R4).
 
-1. **Nol regresi di HP (`< 640 px`):** seluruh dimensi, urutan, dan perilaku pada `360x800` identik dengan tampilan sekarang.
+Prinsip arsitektur yang dijaga:
+1. **Tanpa duplikasi komponen di DOM:** `SiteLocation`, `MostAskedRooms`, `AskManager`, `ShareCatalog`, `RoomFilterForm`, dan tautan `wa.me` kamar masing-masing dirender tepat satu kali di DOM melalui penempatan CSS Grid/Flex responsif.
 2. **Halaman pengelola tidak diubah:** `/pengelola/**` dan `/pengelola/masuk` tetap satu kolom maks `480 px`.
-3. **Nol paket baru, nol token/pasangan warna baru, dan perilaku inti tetap utuh** (metadata pratinjau, URL kanonis, `VisitTracker`, klik WhatsApp, saringan GET murni tanpa JS, dan widget chat opsional).
+3. **Nol paket baru & nol token warna baru:** hanya menambah 1 pasangan batas komponen (`surface` di atas `accent`, kontras `6,40:1`) di `docs/tampilan.md` dan 4 ikon SVG garis di `web/components/ui/icons.tsx`.
+4. **Tetap jalan tanpa JS untuk alur inti:** saringan GET (termasuk `<details>`/`<summary>`, radio segmen, dan chip hapus tautan di HP), tautan `wa.me`, dan metadata pratinjau tetap tersedia tanpa JS; sedangkan launcher & tombol pemicu chatbot hanya tampil setelah JS aktif agar tidak ada tombol mati.
 
 ## Wireframe Tata Letak per Ukuran Layar
 
-### 1. HP (`< 640 px`, acuan `360x800` — tidak berubah)
+### 1. Katalog `/` — Desktop (`>= 1024 px`, wadah maks `1200 px` terpusat)
 
 ```text
-Katalog / (max-w 480 px, px 20 px)        Detail /kamar/{code} (max-w 480 px)
-+----------------------------------+      +----------------------------------+
-| [H] Kost Umik Susi       [Tanya] |      | <- Semua kamar                   |
-+----------------------------------+      +----------------------------------+
-| Kamar kost dekat kampus UPN      |      | [   Galeri Foto (h=290px) 1/n  ] |
-| Lihat foto, harga, fasilitas...  |      | [t1] [t2] [t3]                   |
-+----------------------------------+      +----------------------------------+
-| [ Pemberitahuan simulasi (jika) ]|      | Kamar A-01 / Judul               |
-+----------------------------------+      | Rp850.000 per bulan              |
-| Semua kamar                      |      | [Tersedia] Diperbarui ...        |
-| +------------------------------+ |      | +-------------+ +--------------+ |
-| | Saring kamar                 | |      | | Letak       | | Pendingin    | |
-| | [AC v]         [Rumah v]     | |      | +-------------+ +--------------+ |
-| | [ ] Kamar mandi dalam        | |      | +------------------------------+ |
-| | [ ] Hanya yang tersedia      | |      | | Fasilitas (2 kol)            | |
-| | [Terapkan] [Hapus saringan]  | |      | +------------------------------+ |
-| +------------------------------+ |      | +------------------------------+ |
-| +------------------------------+ |      | | Bagikan kamar ini (QR+link)  | |
-| | Kartu Kamar 1 (1 kol, 190px) | |      | +------------------------------+ |
-| +------------------------------+ |      | +------------------------------+ |
-| +------------------------------+ |      | | Lokasi + Peta (h=240px)      | |
-| | Kartu Kamar 2 (1 kol, 190px) | |      | +------------------------------+ |
-| +------------------------------+ |      | +------------------------------+ |
-| +------------------------------+ |      | | Tanya chatbot (jika aktif)   | |
-| | Paling banyak ditanyakan     | |      | +------------------------------+ |
-| +------------------------------+ |      +==================================+
-| | Ada pertanyaan? (WA umum)    | |      | [ Tanya kamar ini lewat WA     ] |
-| +------------------------------+ |      |   Pesan bisa diubah sebelum...   |
-| | Lokasi + Peta (h=240px)      | |      +==================================+
-| +------------------------------+ |        (bilah sticky bottom-0, <1024px)
-| | Bagikan katalog (QR+link)    | |
-| +------------------------------+ |
-| Catatan kaki                     |
-| +------------------------------+ |
-| | Tanya chatbot (jika aktif)   | |
-| +------------------------------+ |
-+----------------------------------+
++======================================================================================+
+| [H] Kost Umik Susi / Surabaya   | Kamar  Lokasi  Tanya | [Tanya chatbot*] [Chat WA]  |
++======================================================================================+
+| HERO 2 KOLOM (7:5)                                                                   |
+| +----------------------------------------------+  +--------------------------------+ |
+| | Kost dekat kampus UPN · Surabaya             |  | Lokasi                         | |
+| | Lihat kamar, harga, dan statusnya            |  | Alamat teks                    | |
+| | sebelum datang.                              |  | +----------------------------+ | |
+| | Paragraf pengantar singkat (<= 70ch)...      |  | | Peta muat-saat-diketuk     | | |
+| | [N kamar tersedia] [Ada kamar ber-AC]        |  | | (aspect 16:10)             | | |
+| | [Rumah depan & belakang]                     |  | +----------------------------+ | |
+| | [Lihat kamar tersedia] [Tanya pengelola]     |  | Buka di Google Maps            | |
+| +----------------------------------------------+  +--------------------------------+ |
+| [ Pemberitahuan simulasi: satu baris ringkas (hanya bila ada kamar simulasi) ]       |
+|                                                                                      |
+| ISI UTAMA 2 KOLOM (Sidebar 272px + Kanan fleksibel)                                  |
+| +--------------------+  Semua kamar · Menampilkan N kamar                            |
+| | Saring kamar       |  Keterangan urutan kamar...                                   |
+| | Pendingin          |  +-----------------+ +-----------------+ +-----------------+  |
+| | [Semua|AC|Non-AC]  |  | Kartu 1 (4:3)   | | Kartu 2 (4:3)   | | Kartu 3 (4:3)   |  |
+| | Rumah              |  +-----------------+ +-----------------+ +-----------------+  |
+| | [Semua|Depan|Blkg] |  (>= 1280px: 3 kolom | 1024-1279px: 2 kolom)                  |
+| | [ ] KM dalam       |  +-----------------+ +-----------------+ +-----------------+  |
+| | [ ] Hanya tersedia |  | Kartu 4         | | ...             | | ...             |  |
+| | [Terapkan] [Reset] |  +-----------------+ +-----------------+ +-----------------+  |
+| +--------------------+                                                               |
+| +--------------------+                                                               |
+| | Paling banyak      |                                                               |
+| | ditanyakan (1 kol) |                                                               |
+| | 1. Kode ...        |                                                               |
+| +--------------------+                                                               |
+|                                                                                      |
+| PITA BAWAH 2 KARTU SAMA TINGGI (50:50)                                               |
+| +-----------------------------------------+  +-------------------------------------+ |
+| | Ada pertanyaan? (hijau bg-accent)       |  | Bagikan katalog                     | |
+| | Tanyakan kamar, harga, atau jadwal...   |  | [QR ~104px]  [Tautan katalog      ] | |
+| | [ Tanya pengelola (WhatsApp) ]          |  |              [Salin tautan]         | |
+| +-----------------------------------------+  +-------------------------------------+ |
+| Footer: Kost Umik Susi · Alamat | Harga dan ketersediaan bisa berubah...   (pb-24)   |
+|                                                         [ (o) Tanya chatbot ] (fixed)|
++======================================================================================+
+  * Tombol chatbot hanya tampil bila ML_BASE_URL terisi & JS aktif.
 ```
 
-### 2. Tablet (`>= 768 px` hingga `< 1024 px`, tegak `768x1024` & mendatar)
+### 2. Katalog `/` — Tablet (`768–1023 px`, wadah maks `960 px` terpusat)
 
 ```text
-Katalog / (max-w 960 px, mx-auto, px 24 px)
-+----------------------------------------------------------------------+
-| [H] Kost Umik Susi Surabaya                                  [Tanya] |
-+----------------------------------------------------------------------+
-| Kamar kost dekat kampus UPN                                          |
-| Lihat foto, harga, fasilitas, dan status... (<= ~70ch)               |
-+----------------------------------------------------------------------+
++======================================================================+
+| [H] Kost Umik Susi / Surabaya      [Tanya chatbot*] [Chat pengelola] |
++======================================================================+
+| Kost dekat kampus UPN · Surabaya                                     |
+| Lihat kamar, harga, dan statusnya sebelum datang.                    |
+| Paragraf singkat... [chips data nyata]                               |
+| [Lihat kamar tersedia] [Tanya pengelola]                             |
+| [ Pemberitahuan simulasi: satu baris ringkas (jika ada) ]            |
+| +------------------------------------------------------------------+ |
+| | Saring kamar (kartu horizontal)                                  | |
+| | Pendingin [Semua|AC|Non-AC]  Rumah [Semua|Depan|Blkg]            | |
+| | [ ] Kamar mandi dalam   [ ] Hanya yang tersedia                  | |
+| | Menampilkan N kamar.                         [Reset] [Terapkan]  | |
+| +------------------------------------------------------------------+ |
 | Semua kamar                                                          |
-| +------------------------------------------------------------------+ |
-| | [AC v] [Rumah v] [ ] KMD  [ ] Hanya tersedia   [Terapkan] [Reset]| |
-| +------------------------------------------------------------------+ |
 | +-------------------------------+  +-------------------------------+ |
-| | Kartu Kamar 1 (4:3, <=477px)  |  | Kartu Kamar 2 (4:3, <=477px)  | |
-| +-------------------------------+  +-------------------------------+ |
-| +-------------------------------+  +-------------------------------+ |
-| | Kartu Kamar 3                 |  | Kartu Kamar 4                 | |
+| | Kartu Kamar 1 (4:3, 2 kolom)  |  | Kartu Kamar 2 (4:3, 2 kolom)  | |
 | +-------------------------------+  +-------------------------------+ |
 | +------------------------------------------------------------------+ |
-| | Paling banyak ditanyakan                                         | |
-| | [ 1. Kamar A ]       [ 2. Kamar B ]       [ 3. Kamar C ]         | |
+| | Paling banyak ditanyakan (3 kolom horizontal)                    | |
 | +------------------------------------------------------------------+ |
 | +-------------------------------+  +-------------------------------+ |
 | | Lokasi                        |  | Ada pertanyaan? (bg-accent)   | |
-| | Alamat teks                   |  | [ Tanya pengelola ]           | |
-| | [ Peta 16:10 (min 240px) ]    |  +-------------------------------+ |
-| | Buka di Google Maps           |  | Bagikan katalog               | |
-| |                               |  | [QR] [Tautan + Salin tautan]  | |
+| | Alamat + Peta 16:10           |  | [ Tanya pengelola ]           | |
+| | Buka di Google Maps           |  +-------------------------------+ |
+| |                               |  | Bagikan katalog (QR 88px)     | |
 | +-------------------------------+  +-------------------------------+ |
-| Catatan kaki (<= ~70ch)                                              |
-| +------------------------------------------------------------------+ |
-| | Tanya chatbot (kartu lipat inline, hanya jika ML_BASE_URL terisi)| |
-| +------------------------------------------------------------------+ |
-+----------------------------------------------------------------------+
-
-Detail /kamar/{code} di Tablet (max-w 768 px, 1 kolom, bilah WA sticky bawah)
-+----------------------------------------------------------------------+
-| <- Semua kamar                                                       |
-| [        Galeri Foto (aspect 4:3, <=720px)                   1 / n ] |
-| [t1] [t2] [t3]                                                       |
-| Kode, Judul, Harga, Status, [Letak | Pendingin], Fasilitas           |
-| [ Bagikan kamar ini ]                                                |
-| [ Lokasi + Peta (aspect 16:10) ]                                     |
-| [ Tanya chatbot (jika aktif) ]                                       |
-+======================================================================+
-| [                 Tanya kamar ini lewat WhatsApp                   ] |
-|                 Pesan bisa diubah sebelum dikirim.                   |
+| Footer: Kost Umik Susi · Alamat | Harga dan ketersediaan...  (pb-24) |
+|                                                        [(o)] (fixed) |
 +======================================================================+
 ```
 
-### 3. Desktop (`>= 1024 px`: `1024x768`, `1280x800`, `1920x1080`, maks `1200 px` terpusat)
+### 3. Katalog `/` — HP (`< 768 px`, acuan `360x800`, maks `480 px`)
 
 ```text
-Katalog / (max-w 1200 px, mx-auto, px 32 px)
-+--------------------------------------------------------------------------------------+
-| [H] Kost Umik Susi Surabaya                                                  [Tanya] |
-+--------------------------------------------------------------------------------------+
-| Kamar kost dekat kampus UPN                                                          |
-| Lihat foto, harga, fasilitas, dan status setiap kamar... (max-w 70ch)                |
-+--------------------------------------------------------------------------------------+
-| Semua kamar                                                                          |
-| +----------------------------------------------------------------------------------+ |
-| | Saring kamar: [AC v] [Rumah v] [ ] KMD  [ ] Hanya tersedia    [Terapkan] [Hapus] | |
-| +----------------------------------------------------------------------------------+ |
-| +------------------------+  +------------------------+  +------------------------+   |
-| | Kartu 1 (4:3, ~366px)  |  | Kartu 2 (4:3, ~366px)  |  | Kartu 3 (4:3, ~366px)  |   |
-| +------------------------+  +------------------------+  +------------------------+   |
-| +----------------------------------------------------------------------------------+ |
-| | Paling banyak ditanyakan:   [ 1. Kamar A ]    [ 2. Kamar B ]    [ 3. Kamar C ]   | |
-| +----------------------------------------------------------------------------------+ |
-| +----------------------------------------+  +--------------------------------------+ |
-| | Lokasi (1.2fr)                         |  | Ada pertanyaan? (1fr, bg-accent)     | |
-| | Alamat teks                            |  | [ Tanya pengelola ]                  | |
-| | [ Peta 16:10 proporsional lebar ]      |  +--------------------------------------+ |
-| | Buka di Google Maps                    |  | Bagikan katalog                      | |
-| |                                        |  | [QR] [Tautan katalog + Salin tautan] | |
-| +----------------------------------------+  +--------------------------------------+ |
-| Catatan kaki (max-w 70ch)                                                            |
-| +----------------------------------------------------------------------------------+ |
-| | Tanya chatbot (kartu lipat inline, hanya jika ML_BASE_URL terisi)                | |
-| +----------------------------------------------------------------------------------+ |
-+--------------------------------------------------------------------------------------+
-
-Detail /kamar/{code} di Desktop (max-w 1200 px, 2 kolom, TANPA bilah WA bawah)
-+--------------------------------------------------------------------------------------+
-| <- Semua kamar                                                                       |
-+--------------------------------------------------+  +--------------------------------+
-| KOLOM KIRI (~1.35fr, maks ~700px)                |  | PANEL KANAN (340-420px)        |
-| +----------------------------------------------+ |  | [sticky top-6 saat digulir]    |
-| |        Galeri Foto (aspect 4:3)       1 / n  | |  | Simulasi (jika ada)            |
-| +----------------------------------------------+ |  | Kamar CONTOH-01                |
-| [t1] [t2] [t3]                                   |  | Contoh Kamar                   |
-|                                                  |  | Rp750.000 per bulan            |
-| +----------------------------------------------+ |  | [Tersedia] Diperbarui ...      |
-| | Bagikan kamar ini                            | |  | +------------+ +-------------+ |
-| | [QR]   [Tautan kamar ini + Salin tautan]     | |  | | Letak      | | Pendingin   | |
-| +----------------------------------------------+ |  | +------------+ +-------------+ |
-|                                                  |  | Fasilitas                      |
-| +----------------------------------------------+ |  | v Kasur       v Lemari         |
-| | Lokasi                                       | |  | ------------------------------ |
-| | Alamat teks                                  | |  | [ Tanya kamar ini lewat WA   ] |
-| | [ Peta 16:10 proporsional lebar ]            | |  | Pesan bisa diubah sebelum...   |
-| | Buka di Google Maps                          | |  +--------------------------------+
-| +----------------------------------------------+ |
-|                                                  |
-| +----------------------------------------------+ |
-| | Tanya chatbot (jika ML_BASE_URL terisi)      | |
-| +----------------------------------------------+ |
-+--------------------------------------------------+
++----------------------------------+
+| [H] Kost Umik Susi      [ Chat ] |  (sticky top-0)
++----------------------------------+
+| Kost dekat kampus UPN · Surabaya |
+| Lihat kamar, harga, dan          |
+| statusnya sebelum datang.        |
+| Paragraf singkat + chips nyata   |
+| [ Pemberitahuan simulasi (jika) ]|
+| [v Saring · N ] [AC x] [Depan x] |  (<details>/<summary> tanpa JS)
+| Semua kamar · Menampilkan N      |
+| +------------------------------+ |
+| | Kartu Kamar 1 (1 kol, 190px) | |
+| +------------------------------+ |
+| +------------------------------+ |
+| | Paling banyak ditanyakan     | |
+| +------------------------------+ |
+| +------------------------------+ |
+| | Ada pertanyaan? (hijau)      | |
+| | [ Tanya pengelola (WA) ]     | |
+| | [ Tanya chatbot* ]           | |
+| +------------------------------+ |
+| +------------------------------+ |
+| | Lokasi + Peta (240px)        | |
+| +------------------------------+ |
+| +------------------------------+ |
+| | Bagikan katalog (QR 80px)    | |
+| +------------------------------+ |
+| Footer (pb-24)             [(o)] |  (launcher 56px right-16 bottom-16)
++----------------------------------+
 ```
 
-## Architecture & Key Decisions (`RP1`–`RP7`)
+### 4. Halaman Kamar `/kamar/{code}` — Desktop (`>= 1024 px`), Tablet (`768–1023 px`), HP (`< 768 px`)
+
+```text
+DESKTOP (>= 1024 px, maks 1200 px, TANPA bilah WA bawah)
++======================================================================================+
+| [H] Kost Umik Susi / Surabaya   | Kamar  Lokasi  Tanya | [Tanya chatbot*] [Chat WA]  |
++======================================================================================+
+| Semua kamar / KODE                                                                   |
+| +----------------------------------------------+  +--------------------------------+ |
+| | KOLOM KIRI (7/12)                            |  | KOLOM KANAN (5/12, sticky)     | |
+| | +------------------------------------------+ |  | +----------------------------+ | |
+| | | [<]  Galeri 4:3                    [>]   | |  | | Simulasi (jika ada)        | | |
+| | |                                    1 / N | |  | | Kamar KODE · tipe          | | |
+| | +------------------------------------------+ |  | | H1 Nama kamar              | | |
+| | [t1] [t2] [t3] [t4] (thumbnail 4 kolom)      |  | | Rp750.000 per bulan        | | |
+| |                                              |  | | [Tersedia] Diperbarui ...  | | |
+| | +------------------------------------------+ |  | | [Letak] [AC] [KM] (3 petak)| | |
+| | | Fasilitas kamar (3 kolom ikon centang)   | |  | | [Tanya kamar lewat WA 52px]| | |
+| | +------------------------------------------+ |  | | [Tanya chatbot soal kamar*]| | |
+| |                                              |  | | Pesan bisa diubah...       | | |
+| | +------------------------------------------+ |  | +----------------------------+ | |
+| | | Lokasi (2 kol: teks kiri | peta 16:10)   | |  | +----------------------------+ | |
+| | +------------------------------------------+ |  | | Bagikan (QR 88px + Salin)  | | |
+| +----------------------------------------------+  | +----------------------------+ | |
+|                                                   +--------------------------------+ |
+|                                                         [ (o) Tanya chatbot ] (fixed)|
++======================================================================================+
+
+TABLET (768–1023 px, maks 768 px)                   HP (< 768 px, maks 480 px)
++----------------------------------------------+    +----------------------------------+
+| <- Semua kamar               Kost Umik Susi  |    | <- Semua kamar                   |
++----------------------------------------------+    +----------------------------------+
+| [ Galeri 16:10 + tombol prev/next     1 / N ]|    |[    Galeri full-bleed 270px     ]|
+| [t1] [t2] [t3] [t4]                          |    |           o  •  o  (titik)       |
+| +------------------------------------------+ |    | Simulasi / Kamar KODE · tipe     |
+| | Judul & kode              Rp750.000 /bln | |    | H1 Nama / Harga / Status         |
+| | [Status] Diperbarui ...                  | |    | [Letak]  [Pendingin]  [KM]       |
+| | [Letak]     [Pendingin]    [Kamar mandi] | |    | [Tanya chatbot soal kamar ini*]  |
+| | [Tanya chatbot soal kamar ini*]          | |    | +------------------------------+ |
+| +------------------------------------------+ |    | | Fasilitas kamar (2 kolom)    | |
+| +------------------------------------------+ |    | +------------------------------+ |
+| | Fasilitas kamar (3 kolom)                | |    | | Lokasi + Peta (240px)        | |
+| +------------------------------------------+ |    | +------------------------------+ |
+| +-------------------------+ +--------------+ |    | | Bagikan ringkas (QR 80px)    | |
+| | Lokasi (3fr)            | | Bagikan(2fr) | |    | +------------------------------+ |
+| | Alamat + Peta 16:10     | | QR 88px+Link | |    |                           [(o)]  | <- bottom = barH + 12px
+| +-------------------------+ +--------------+ |    +==================================+
+|                                       [(o)]  |    | Rp750.000 [Tanya lewat WhatsApp] |
++==============================================+    | Pesan bisa diubah sebelum dikirim|
+| Rp750.000 per bulan · Status [Tanya kamar WA]|    +==================================+
+| Pesan bisa diubah sebelum dikirim.           |
++==============================================+
+```
+
+### 5. Panel Chatbot Mengambang (`>= 768 px` vs `< 768 px`)
+
+```text
+>= 768 px (380 px x maks min(560px, 100dvh - 120px))     < 768 px (100dvh layar penuh)
++--------------------------------------+                 +----------------------------------+
+| Tanya chatbot                    [X] |                 | Tanya chatbot                [X] |
++--------------------------------------+                 +----------------------------------+
+| (Daftar pesan scroll-y)              |                 | (Daftar pesan scroll-y, flex-1)  |
+|   [Pesan pengguna]                   |                 |   [Pesan pengguna]               |
+| [Balasan asisten + tautan kamar/WA]  |                 | [Balasan asisten + kamar / WA]   |
++--------------------------------------+                 +----------------------------------+
+| Pemberitahuan privasi R4.10          |                 | Pemberitahuan privasi R4.10      |
+| [ Kolom input pesan                ] |                 | [ Kolom input pesan            ] |
+| 0 / 500                    [ Kirim ] |                 | 0 / 500                [ Kirim ] |
++--------------------------------------+                 +----------------------------------+
+                        [Launcher 56px]                   (gulir body belakang dikunci)
+```
+
+## Architecture & Key Decisions (`RP1`–`RP13`)
 
 | ID | Rincian | Alasan |
 | --- | --- | --- |
-| RP1 | Breakpoint wadah publik: `< 768 px` `max-w-[480px] px-5`; `md` (`>= 768 px`) `max-w-[960px] px-6` untuk `/` dan `max-w-[768px] px-6` untuk `/kamar/{code}`; `lg` (`>= 1024 px`) `max-w-[1200px] px-8` untuk keduanya dan `CatalogHeader`. | Menjaga HP `< 640 px` identik tanpa regresi, mencegah `thumb.webp` (480 px) diregangkan pada layar 640–767 px, dan memberi proporsi lapang terpusat hingga 1200 px di desktop. |
-| RP2 | Paragraf teks panjang memakai `max-w-[70ch]` pada pengantar katalog, pemberitahuan simulasi, keterangan urutan, teks kontak, keterangan sumber "Paling banyak ditanyakan", catatan kaki, catatan belum terkonfirmasi, pemberitahuan privasi & jawaban chatbot, serta halaman `not-found`. | Menjaga keterbacaan sekitar 60–75 karakter per baris pada layar lebar hingga 1920 px. |
-| RP3 | **Saringan desktop memakai baris atas horizontal** (sama dengan tablet `>= 768 px`), bukan panel samping. | Saringan hanya berisi 4 kontrol ringkas (`AC`, `Rumah`, `KMD`, `Hanya tersedia`) + tombol aksi. Baris atas menyisakan lebar penuh 1200 px bagi 3 kolom kartu kamar (`~366 px`/kartu vs `~270 px` bila memakai panel samping 260 px di 1024 px), menjaga satu form GET murni tanpa JS, dan konsisten antara tablet dan desktop. |
-| RP4 | Panel kanan `/kamar/{code}` memakai satu wadah `<div data-testid="room-summary-panel" className="contents lg:sticky lg:top-6 ...">` di dalam `<article className="contents">` yang dibungkus kontainer `flex flex-col lg:grid`. `WhatsappBar` berada di dalamnya dengan `order-10 sticky bottom-0` untuk `< 1024 px` dan `lg:order-none lg:static lg:shadow-none` untuk `>= 1024 px`. | Menghasilkan **satu** tautan `a[href*="wa.me"]` tunggal di DOM (wajib lulus `room-detail.spec.ts` & SSR tanpa JS), menjaga bilah bawah `sticky bottom-0` di `< 1024 px` berada setelah `SiteLocation` & `ChatWidget`, dan membuat seluruh ringkasan + tombol WhatsApp menempel rapi sebagai satu panel kanan di `>= 1024 px`. |
-| RP5 | `PhotoWithFallback` menerima `sizes?: string`. `RoomCard`: `h-[190px] w-full md:h-auto md:aspect-[4/3]` + `sizes="(min-width: 1024px) 366px, (min-width: 768px) calc(50vw - 34px), calc(100vw - 40px)"`. `RoomGallery`: `h-[290px] w-full md:h-auto md:aspect-[4/3]` + `sizes="(min-width: 1024px) 700px, (min-width: 768px) 720px, calc(100vw - 40px)"`. | Mempertahankan tepat `190 px` & `290 px` di HP 360 px, rasio `4:3` tetap di tablet/desktop, dan lebar tampil selalu `<= 480 px` (`thumb.webp`) / `<= 1280 px` (`large.webp`) sehingga foto unggahan tidak diregangkan melampaui resolusi hasil olah `sharp`. |
-| RP6 | `MapPreview` memakai `h-[240px] w-full md:h-auto md:aspect-[16/10] md:min-h-[240px]` pada placeholder sekaligus `iframe`. | Mempertahankan tepat `240 px` di HP 360 px (`site-location.spec.ts`), proporsional mengikuti lebar kolom di tablet/desktop, dan nol loncatan tata letak saat `"Tampilkan peta"` diketuk. |
-| RP7 | Hover dan fokus keyboard jelas memakai token eksisting (`hover:border-ink`, `hover:bg-accent-hover`, `hover:text-accent-hover`, `transition-colors`, `:focus-visible` 2 px `accent` berjarak 2 px), tanpa token warna baru, tanpa pasangan warna baru, dan tanpa paket baru. | Menjaga `design-tokens.test.ts` dan `no-emoji.test.ts` lulus 100% serta memenuhi kontras WCAG 2.x. |
-
-## Components and Interfaces
-
-- `web/app/(public)/page.tsx` & `web/components/catalog/catalog-header.tsx`: wadah responsif `480 / 960 / 1200 px` dan pengantar `max-w-[70ch]`.
-- `web/components/catalog/catalog-rooms.tsx` & `web/components/catalog/room-filter-form.tsx`: grid kartu `1 / 2 / 3` kolom dan saringan GET horizontal di `>= 768 px`.
-- `web/components/catalog/room-card.tsx`, `room-gallery.tsx`, `photo-with-fallback.tsx`: atribut `sizes`, rasio tetap `aspect-[4/3]` di `>= 768 px`, dan `h-[190px]`/`h-[290px]` di `< 768 px`.
-- `web/components/catalog/most-asked-rooms.tsx`, `catalog-contact.tsx`, `site-location.tsx`, `map-preview.tsx`: grid 3 kolom untuk 3 baris "Paling banyak ditanyakan", grid 2 kolom berdampingan antara `SiteLocation` dan `#tanya-pengelola` + `ShareCatalog` pada `>= 768 px`, dan peta proporsional `aspect-[16/10]`.
-- `web/app/(public)/kamar/[code]/page.tsx`, `web/components/catalog/room-detail-view.tsx`, `web/components/catalog/whatsapp-bar.tsx`: tata letak 2 kolom di `>= 1024 px` dengan `room-summary-panel` sticky di kanan dan `WhatsappBar` sticky bawah hanya `< 1024 px`.
-- `web/components/catalog/chat-widget.tsx` & `web/components/catalog/share-link.tsx`: `max-w-[70ch]` pada teks keterangan/pesan dan transisi hover yang jelas.
+| RP1 | Wadah publik: `< 768 px` `max-w-[480px] px-5`; `md` (`768–1023 px`) `max-w-[960px] px-6` (`/`) dan `max-w-[768px] px-6` (`/kamar/{code}`); `lg` (`>= 1024 px`) `max-w-[1200px] px-8` untuk keduanya & header. | Proporsi lapang terpusat tanpa gulir mendatar pada 5 ukuran uji. |
+| RP2 | Paragraf teks penjelasan dibatasi `max-w-[70ch]`. | Keterbacaan optimal sekitar 60–75 karakter per baris. |
+| RP3 | **Grid 4-track Desktop pada `/`** (`272px`, `calc(50% - 308px)`, `calc(8.3333% - 24px)`, `minmax(0, 1fr)` dengan `gap-x-6`): memberi Hero 7:5 tepat, sidebar `272 px` tepat, dan pita bawah 50:50 tepat sambil merender `SiteLocation`, `MostAskedRooms`, `AskManager`, dan `ShareCatalog` **tepat 1 kali** di DOM. | Nol duplikasi ID/peta/test-id, menjaga isolasi `<Suspense>` pada `page.tsx`, dan mempertahankan urutan DOM `all-rooms-title → most-asked → tanya-pengelola`. |
+| RP4 | Panel kanan `/kamar/{code}` memakai `lg:grid-cols-12` (7:5) dengan wadah `contents lg:sticky lg:top-6 lg:col-start-8 lg:col-span-5` agar `room-summary-panel` + `ShareRoom` menempel di Desktop sementara `< 1024 px` mengikuti urutan vertikal Tablet/HP tanpa menduplikasi `WhatsappBar`. | Tepat **satu** tautan `wa.me` kamar di DOM, panel kanan sticky di Desktop, bilah bawah sticky hanya `< 1024 px`. |
+| RP5 | `PhotoWithFallback` memakai `<img>` asli + `srcSet` (`480w`, `1280w`) + `sizes` per breakpoint (`RoomCard`: `190 px` di HP, `aspect-[4/3]` di `>= 768 px`, maks lebar kartu `<= 420 px <= 480 px`; `RoomGallery`: `270 px` full-bleed di HP, `aspect-[16/10]` di Tablet, `aspect-[4/3]` di Desktop `<= 660 px <= 1280 px`). | Tidak pernah meregangkan foto melampaui resolusi unggah `sharp`. |
+| RP6 | `MapPreview`: `h-[240px]` pada `< 768 px`, `aspect-[16/10] min-h-[240px]` pada `>= 768 px`, tetap opt-in tanpa permintaan ke host peta sebelum diketuk. | Proporsional di layar lebar, nol pergeseran tata letak, lulus `site-location.spec.ts`. |
+| RP7 | Hover & fokus jelas dengan token eksisting + 1 pasangan warna batas baru (`surface` di atas `accent`, kontras `6,40:1`) di `docs/tampilan.md` + 4 ikon SVG baru (`close`, `chevron-left`, `chevron-right`, `sliders`). | Nol token warna baru, nol paket npm baru, lulus `design-tokens.test.ts` & `no-emoji.test.ts`. |
+| RP8 | **Chatbot mengambang (`ChatWidget` + `OpenChatButton`)**: `mounted` guard (`useEffect`) sehingga tidak dirender saat SSR / tanpa JS; `print:hidden`; `ResizeObserver` pada `[data-testid="whatsapp-bar"]` untuk menaikkan launcher `barHeight + 12 px` di `/kamar/{code}` `< 1024 px`; focus trap + `Escape` mengembalikan fokus ke launcher; penguncian gulir `document.body` pada `< 768 px`; event `kost:open-chatbot` menghubungkan tombol header, kartu HP, dan halaman kamar ke satu panel yang sama. | Tanpa tombol mati saat JS mati, tidak pernah menumpuk tombol WhatsApp di 360/768 px, aksesibel penuh lewat keyboard. |
+| RP9 | **Saringan HP `<details>`/`<summary>` tanpa JS + auto-terbuka `>= 768 px`**: tombol `"Saring"` (saat `0` aktif) / `"Saring · N"` (saat `N > 0` aktif) + chip hapus `<a href>` (GET murni); CSS `@media (min-width: 768px) { .filter-details::details-content { display: block; content-visibility: visible; } }` membuka formulir di Tablet/Desktop tanpa `"use client"`. Radio segmen `Pendingin` & `Rumah` memakai `<input type="radio" className="peer sr-only">` dalam `<label className="min-h-11 ... has-[:checked]:bg-accent has-[:checked]:text-surface">`. | Pure Server Component tanpa JS, target sentuh `>= 44 px`, bekerja di semua 5 ukuran layar. |
+| RP10 | **Deduplikasi pembacaan katalog (`loadPublicRooms = cache(listPublicRooms)`)**: dipakai bersama oleh `CatalogHeroChips` dan `CatalogRooms` sehingga Firestore tetap hanya dibaca 1 kali per request tanpa menyentuh isolasi `searchParams`. | Chip data nyata akurat, performa terjaga, dan `CatalogRooms`/`MostAskedRooms`/`CatalogContact` tetap terisolasi. |
+| RP11 | **Petak ke-3 `"Kamar mandi"` pada `/kamar/{code}`**: `"Dalam"` jika `room.facilities` memuat `"Kamar mandi dalam"`, `"Luar"` jika tertulis `"Kamar mandi luar"`, selain itu `"Belum dicatat"`. | Factual dan tidak mengarang fasilitas bila pengelola belum mencatat (`CLAUDE.md` bagian 8). |
+| RP12 | **Tautan `wa.me` header & kamar**: di `/`, header `"Chat"` (HP) / `"Chat pengelola"` (Tablet/Desktop) dan hero `"Tanya pengelola"` (`>= 768`) memakai `whatsappGeneralUrl` (jatuh ke `#tanya-pengelola` bila `WHATSAPP_NUMBER` kosong). Di `/kamar/{code}`, `<main>` hanya memiliki **1** tautan `wa.me` kamar (`[data-testid="whatsapp-button"]`) yang berganti teks responsif (`"Tanya lewat WhatsApp"` di HP, `"Tanya kamar ini lewat WhatsApp"` di Tablet/Desktop). | Nol tautan rusak saat nomor WA kosong, tepat 1 tautan `wa.me` kamar di DOM. |
+| RP13 | **Ruang bawah halaman (`pb-24`)**: memastikan launcher mengambang `56 px` di pojok kanan bawah tidak menutupi teks footer di `/`, maupun kartu terakhir di `/kamar/{code}`. | Footer selalu terbaca utuh pada seluruh ukuran layar. |
 
 ## Testing Strategy
 
-1. **Unit & Static Guards (`npm run test:all`):** seluruh 73+ suite unit & 42 suite emulator tetap lulus, termasuk `design-tokens.test.ts`, `no-emoji.test.ts`, `room-card.test.ts`, `room-filter-view.test.ts`, `catalog-static.test.ts`, `site-location.test.ts`.
+1. **Unit & Penjaga Statis (`npm run test:all`):** `design-tokens.test.ts`, `no-emoji.test.ts`, `evidence-map.test.ts`, `repo-secrets.test.ts`, `room-filter.test.ts`, `room-filter-view.test.ts`, `chat-widget.test.ts`, `catalog-static.test.ts`, `room-card.test.ts`, `qr-code.test.ts`, `site-location.test.ts`, `most-asked-view.test.ts`, dan seluruh suite emulator.
 2. **E2E Playwright (`npm run test:e2e`):**
-   - Seluruh suite 360 px eksisting tetap lulus (dengan 2 penyesuaian selektor yang disetujui pada `catalog.spec.ts` 1280 px dan `room-detail.spec.ts:598`).
-   - Suite baru `web/e2e/responsive-public.spec.ts` memverifikasi kelima ukuran (`360x800`, `768x1024`, `1024x768`, `1280x800`, `1920x1080`) untuk gulir mendatar, jumlah kolom kartu, batas lebar `<main>`, saringan, peta, `sizes` & rasio foto (tidak melampaui `naturalWidth`), panel kanan sticky & bilah WhatsApp `< 1024 px`, widget chat (aktif & tersembunyi tanpa `ML_BASE_URL`), fokus keyboard & target sentuh `>= 44 px`, serta menyimpan 10 tangkapan layar ke `docs/testing/responsive-public/`.
-
-## Risks
-
-- **Kombinasi `display: contents` + aksesibilitas pembaca layar di browser lama:** pada Chromium modern (dan Firefox/Safari terbaru sejak 2023+) `display: contents` pada elemen `<div>` netral (tanpa peran semantik) tidak memengaruhi pohon aksesibilitas. `<article className="contents">` mempertahankan heading `<h1>` dan `<section aria-labelledby>` utuh di dalam landmark `<main>`; kita memverifikasi dengan uji Playwright aksesibilitas/role di semua 5 ukuran.
-- **Tinggi panel kanan sticky di layar desktop pendek (`1024x768`):** bila kamar memiliki sangat banyak fasilitas, panel kanan bisa mendekati `768 px`. Dengan `lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto` (opsional hanya bila melebihi viewport), tombol WhatsApp tetap dapat dijangkau; untuk jumlah fasilitas normal (2–8 butir dalam 2 kolom), panel kanan sekitar `480–560 px` sehingga muat penuh di `768 px` tanpa scroll internal.
+   - Seluruh suite eksisting (`catalog.spec.ts`, `room-filter.spec.ts`, `room-detail.spec.ts`, `chatbot-widget.spec.ts`, `site-location.spec.ts`, `most-asked.spec.ts`, `main-flow.spec.ts`, `ml-down.spec.ts`, dll.) lulus dengan penyesuaian yang disetujui.
+   - `web/e2e/responsive-public.spec.ts` memverifikasi 5 ukuran layar (`360x800`, `768x1024`, `1024x768`, `1280x800`, `1920x1080`): kolom kisi (`1/2/2/3/3`), panel samping `272 px`, panel kanan sticky, bilah bawah `< 1024 px`, saringan HP `<details>` tanpa JS, tanpa gulir mendatar, launcher hilang tanpa `ML_BASE_URL` dan tanpa JS, panel layar penuh `< 768` & mengambang `>= 768`, `Escape` + fokus kembali ke launcher + focus trap, launcher tidak menumpuk tombol WhatsApp di `/kamar/CONTOH-01` pada `360` & `768`, pemberitahuan privasi R4.10, dan menyimpan **13 tangkapan layar** (`10` halaman + `3` panel chat terbuka `360/768/1280`) ke `docs/testing/responsive-public/`.
+3. **Verifikasi Live Cloud Run (`kost-web`):** prosedur B7 dengan 13 env yang sama, GET checks (`/health`, `/`, `/kamar/CONTOH-01`, `/pengelola` 307), log Cloud Run 0 error/0 kebocoran, dan tepat **1** `POST /api/chat` untuk memastikan chatbot live tetap menjawab.

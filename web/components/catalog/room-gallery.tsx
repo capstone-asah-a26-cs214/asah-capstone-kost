@@ -1,89 +1,199 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { photoAltText } from "@/lib/room-format";
 import type { PublicRoomPhoto } from "@/lib/server/rooms";
 import { NO_PHOTO_TEXT, PhotoPlaceholder } from "./photo-placeholder";
 import { PhotoWithFallback } from "./photo-with-fallback";
 
-// The photos of the room page (public-catalog R2.1, R2.6, R2.7, R7.1, R7.4;
-// C11), without JavaScript: every large.webp in its stored order sits in one
-// row that scrolls sideways inside itself and snaps to each photo, so the page
-// never scrolls sideways. Each photo has id="foto-{k}" and a "{k} / {n}"
-// marker; under the row, the thumbnails are links to #foto-{k}, which moves
-// the row without a script. One photo gets "1 / 1" and no thumbnails; a room
-// without photos gets one stand-in box of the same 290 px.
+// Room gallery (public-catalog R2.1, R2.6, R2.7, R7.1, R7.4; responsive-public
+// R3, RP5):
+// - Mobile (< 768 px): edge-to-edge full-bleed 270 px gallery with #foto-k dot
+//   indicators (>= 44 px tap target) and snap scrolling.
+// - Tablet (768-1023 px): rounded 16:10 gallery with prev/next buttons and
+//   thumbnail row.
+// - Desktop (>= 1024 px): rounded 4:3 gallery with 44 px prev/next buttons,
+//   "1 / N" counter, and 4-column thumbnail grid.
+// Without JavaScript, snap scrolling and #foto-k links work natively.
 
-// [turunan RP5] Keeps 290 px on mobile (< 768 px) without regression and uses
-// a fixed 4:3 frame on tablet/desktop where width stays <= 720 px
-// (<= LARGE_MAX_WIDTH = 1280 px), preventing upscaling past uploaded resolution.
-const PHOTO_BOX_CLASS = "h-[290px] w-full md:h-auto md:aspect-[4/3]";
-export const GALLERY_PHOTO_SIZES = "(min-width: 1024px) 700px, (min-width: 768px) 720px, calc(100vw - 40px)";
-export const THUMB_PHOTO_SIZES = "(min-width: 768px) 64px, 56px";
+const PHOTO_BOX_CLASS = "h-[270px] w-full md:h-auto md:aspect-[16/10] lg:aspect-[4/3]";
+export const GALLERY_PHOTO_SIZES = "(min-width: 1024px) 660px, (min-width: 768px) 720px, 100vw";
+export const THUMB_PHOTO_SIZES = "(min-width: 1024px) 150px, 80px";
 
 export const photoAnchor = (index: number) => `foto-${index + 1}`;
 
 type Props = { code: string; photos: PublicRoomPhoto[] };
 
 export function RoomGallery({ code, photos }: Props) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || photos.length <= 1) return;
+
+    const handleScroll = () => {
+      const width = list.clientWidth;
+      if (width <= 0) return;
+      const next = Math.round(list.scrollLeft / width);
+      setActiveIndex(Math.max(0, Math.min(photos.length - 1, next)));
+    };
+
+    list.addEventListener("scroll", handleScroll, { passive: true });
+    return () => list.removeEventListener("scroll", handleScroll);
+  }, [photos.length]);
+
   if (photos.length === 0) {
-    return <PhotoPlaceholder label={NO_PHOTO_TEXT} className={`${PHOTO_BOX_CLASS} rounded-2xl`} />;
+    return (
+      <div className="-mx-5 md:mx-0">
+        <PhotoPlaceholder label={NO_PHOTO_TEXT} className={`${PHOTO_BOX_CLASS} md:rounded-2xl`} />
+      </div>
+    );
   }
+
   const total = photos.length;
+
+  function scrollToIndex(targetIndex: number) {
+    const clamped = (targetIndex + total) % total;
+    setActiveIndex(clamped);
+    const list = listRef.current;
+    if (!list) return;
+    list.scrollTo({ left: clamped * list.clientWidth, behavior: "smooth" });
+  }
+
   return (
-    <div className="space-y-2">
-      <ul
-        aria-label="Galeri foto"
-        data-testid="gallery"
-        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-2xl [scrollbar-width:none]"
-      >
-        {photos.map((photo, index) => (
-          <li
-            key={photo.id}
-            id={photoAnchor(index)}
-            data-testid="gallery-photo"
-            data-photo-id={photo.id}
-            className="relative w-full shrink-0 snap-start"
-          >
-            <PhotoWithFallback
-              src={`/foto/${code}/${photo.id}/large.webp`}
-              srcSet={`/foto/${code}/${photo.id}/thumb.webp 480w, /foto/${code}/${photo.id}/large.webp 1280w`}
-              alt={photoAltText(code, photo.altText)}
-              width={photo.width}
-              height={photo.height}
-              sizes={GALLERY_PHOTO_SIZES}
-              priority={index === 0}
-              lazy={index > 0}
-              className={PHOTO_BOX_CLASS}
-            />
-            <span
-              data-testid="photo-counter"
-              className="absolute right-3 bottom-3 rounded-full bg-panel-bg px-2.5 py-1 text-[12px] font-semibold text-panel-ink"
-            >
-              {index + 1} / {total}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {total > 1 && (
-        <ul aria-label="Pilih foto" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+    <div className="space-y-2.5">
+      <div className="relative -mx-5 md:mx-0">
+        <ul
+          ref={listRef}
+          aria-label="Galeri foto"
+          data-testid="gallery"
+          className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain md:rounded-2xl [scrollbar-width:none]"
+        >
           {photos.map((photo, index) => (
-            <li key={photo.id} className="shrink-0">
-              <a
-                href={`#${photoAnchor(index)}`}
-                data-testid="gallery-thumb"
-                className="block h-14 w-14 overflow-hidden rounded-xl border border-card-line transition-colors hover:border-ink md:h-16 md:w-16"
+            <li
+              key={photo.id}
+              id={photoAnchor(index)}
+              data-testid="gallery-photo"
+              data-photo-id={photo.id}
+              className="relative w-full shrink-0 snap-start"
+            >
+              <PhotoWithFallback
+                src={`/foto/${code}/${photo.id}/large.webp`}
+                srcSet={`/foto/${code}/${photo.id}/thumb.webp 480w, /foto/${code}/${photo.id}/large.webp 1280w`}
+                alt={photoAltText(code, photo.altText)}
+                width={photo.width}
+                height={photo.height}
+                sizes={GALLERY_PHOTO_SIZES}
+                priority={index === 0}
+                lazy={index > 0}
+                className={PHOTO_BOX_CLASS}
+              />
+              <span
+                data-testid="photo-counter"
+                className="absolute right-3 bottom-3 rounded-full bg-panel-bg px-2.5 py-1 text-[12px] font-semibold text-panel-ink"
               >
-                <PhotoWithFallback
-                  src={`/foto/${code}/${photo.id}/thumb.webp`}
-                  alt={photoAltText(code, photo.altText)}
-                  width={photo.width}
-                  height={photo.height}
-                  sizes={THUMB_PHOTO_SIZES}
-                  lazy
-                  className="h-14 w-14 md:h-16 md:w-16"
-                />
-              </a>
+                {index + 1} / {total}
+              </span>
             </li>
           ))}
         </ul>
+
+        {total > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => scrollToIndex(activeIndex - 1)}
+              aria-label="Foto sebelumnya"
+              data-testid="gallery-prev"
+              className="absolute top-1/2 left-3 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-control-line bg-surface/95 text-ink shadow-sm transition-colors hover:border-ink md:inline-flex"
+            >
+              <ChevronLeftIcon className="h-5 w-5 shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToIndex(activeIndex + 1)}
+              aria-label="Foto berikutnya"
+              data-testid="gallery-next"
+              className="absolute top-1/2 right-3 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-control-line bg-surface/95 text-ink shadow-sm transition-colors hover:border-ink md:inline-flex"
+            >
+              <ChevronRightIcon className="h-5 w-5 shrink-0" />
+            </button>
+          </>
+        )}
+      </div>
+
+      {total > 1 && (
+        <>
+          {/* Mobile (< 768 px): dot indicators with >= 44 px touch targets */}
+          <ul
+            aria-label="Indikator foto"
+            data-testid="gallery-dots"
+            className="flex items-center justify-center gap-1 md:hidden"
+          >
+            {photos.map((photo, index) => {
+              const isCurrent = index === activeIndex;
+              return (
+                <li key={photo.id}>
+                  <a
+                    href={`#${photoAnchor(index)}`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      scrollToIndex(index);
+                      window.history.replaceState(null, "", `#${photoAnchor(index)}`);
+                    }}
+                    aria-label={`Foto ${index + 1} dari ${total}`}
+                    aria-current={isCurrent ? "true" : undefined}
+                    data-testid="gallery-dot"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full"
+                  >
+                    <span
+                      className={`h-2.5 w-2.5 rounded-full transition-colors ${
+                        isCurrent ? "bg-accent" : "bg-control-line"
+                      }`}
+                    />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Tablet & Desktop (>= 768 px): thumbnail row (4-col grid on Desktop) */}
+          <ul
+            aria-label="Pilih foto"
+            data-testid="gallery-thumbs"
+            className="hidden gap-2 md:flex md:overflow-x-auto lg:grid lg:grid-cols-4 lg:gap-2.5 [scrollbar-width:none]"
+          >
+            {photos.map((photo, index) => {
+              const isCurrent = index === activeIndex;
+              return (
+                <li key={photo.id} className="shrink-0 lg:shrink">
+                  <a
+                    href={`#${photoAnchor(index)}`}
+                    onClick={() => setActiveIndex(index)}
+                    data-testid="gallery-thumb"
+                    className={`block h-16 w-20 overflow-hidden rounded-xl border transition-colors lg:h-auto lg:w-full lg:aspect-[4/3] ${
+                      isCurrent
+                        ? "border-2 border-accent"
+                        : "border-card-line hover:border-ink"
+                    }`}
+                  >
+                    <PhotoWithFallback
+                      src={`/foto/${code}/${photo.id}/thumb.webp`}
+                      alt={photoAltText(code, photo.altText)}
+                      width={photo.width}
+                      height={photo.height}
+                      sizes={THUMB_PHOTO_SIZES}
+                      lazy
+                      className="h-full w-full"
+                    />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
     </div>
   );

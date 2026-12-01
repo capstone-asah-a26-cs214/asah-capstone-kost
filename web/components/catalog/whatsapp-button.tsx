@@ -4,18 +4,12 @@ import { MessageIcon } from "@/components/ui/icons";
 import { resolveStoredTrafficSource } from "@/lib/visit-attribution";
 
 // The WhatsApp button of a room page (public-catalog R3.1 to R3.5, R3.7;
-// project-foundation 15.12 to 15.14; business-indicators R2.6). A plain link
-// to wa.me with the room message, so the chat opens without JavaScript and the
-// visitor can still edit the message; kost-web sends nothing to WhatsApp (R3.3).
-//
-// A click also tells POST /api/whatsapp-clicks which room was asked about and
-// the tab's promotion source (default "langsung"), with navigator.sendBeacon,
-// which neither waits nor blocks the link (15.13). The call sits in try and
-// the click is never prevented, so a missing or failing beacon still leaves
-// the chat to open (R3.5, CP4). The route decides whether the click counts; a
-// manager's click does not (15.5).
+// project-foundation 15.12 to 15.14; business-indicators R2.6;
+// responsive-public R3, RP12). A plain link to wa.me with the room message, so
+// the chat opens without JavaScript and the visitor can still edit the message.
 
 export const WHATSAPP_BUTTON_LABEL = "Tanya kamar ini lewat WhatsApp";
+export const WHATSAPP_BUTTON_MOBILE_LABEL = "Tanya lewat WhatsApp";
 export const WHATSAPP_CLICKS_PATH = "/api/whatsapp-clicks";
 
 type Props = { url: string; roomCode: string };
@@ -40,10 +34,11 @@ export function WhatsappButton({ url, roomCode }: Props) {
       rel="noopener noreferrer"
       onClick={recordClick}
       data-testid="whatsapp-button"
-      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-base font-bold text-surface hover:bg-accent-hover"
+      className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-center text-sm font-bold text-surface transition-colors hover:bg-accent-hover md:flex-none md:px-5 md:text-base lg:min-h-[52px] lg:w-full"
     >
       <MessageIcon className="h-5 w-5 shrink-0" />
-      {WHATSAPP_BUTTON_LABEL}
+      <span className="md:hidden">{WHATSAPP_BUTTON_MOBILE_LABEL}</span>
+      <span className="hidden md:inline">{WHATSAPP_BUTTON_LABEL}</span>
     </a>
   );
 }

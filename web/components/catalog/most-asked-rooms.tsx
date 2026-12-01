@@ -22,7 +22,8 @@ export const MOST_ASKED_FAILED_TEXT = "Daftar ini belum bisa dimuat. Muat ulang 
 // number of the <ol> item is not the rank when rooms are tied.
 export const RANK_LABEL = "Peringkat";
 
-const CARD_CLASS = "space-y-3 rounded-2xl border border-card-line bg-surface p-4";
+const CARD_CLASS =
+  "space-y-3 rounded-2xl border border-card-line bg-surface p-4 md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-4 lg:mt-5";
 
 // The section on the page, in its own Suspense boundary (R4.1). Read on every
 // request, never from a cache, so a new click counts on the next request
@@ -81,7 +82,7 @@ function MostAskedContent({ result }: { result: MostAskedResult }) {
           {result.emptyMessage}
         </p>
       ) : (
-        <ol className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-3">
+        <ol className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-3 lg:grid-cols-1 lg:gap-2">
           {result.rooms.map((room) => (
             <li key={room.code} className="flex">
               <Link

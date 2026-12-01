@@ -58,6 +58,16 @@
   }
 }
 
+/* [turunan RP9] Mobile room filter uses native <details>/<summary> so it stays
+   collapsible without JavaScript on < 768 px, while opening automatically on
+   tablet/desktop (>= 768 px) without client JS or duplicated forms. */
+@media (min-width: 768px) {
+  .filter-details::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+}
+
 /* A4 high-contrast black-and-white print sheet for /pengelola/poster
    (room-promotion R2.4; PR5). Adds no colour tokens so
    design-tokens.test.ts stays unchanged. */

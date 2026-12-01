@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { RoomDetailPage } from "@/components/catalog/room-detail-view";
 import { getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
@@ -12,15 +13,9 @@ import { getSiteInfo, KOST_NAME } from "@/lib/server/site";
 import { appendTrafficSource } from "@/lib/traffic-source";
 
 // /kamar/{code}, the room page of the public catalogue (public-catalog R2;
-// project-foundation 18). It replaces the minimal page of the real-world test.
-//
-// The params are request data, so everything that reads them sits inside
-// Suspense with a loading view (R2.10; project-foundation 17.5). The room is
-// read from Firestore on every request, never from a cache (17.4), once for
-// the metadata and the page together (18.7). An unknown code, a draft, and an
-// inactive room all get the same not-found page (R2.8; 18.5). Firestore out
-// of reach gives a failure view with a reload link, never the not-found page
-// (R2.9).
+// project-foundation 18; responsive-public R3). Read from Firestore on every
+// request via request-scoped loadPublicRoom inside Suspense with a loading
+// view. Metadata and canonical URL stay unchanged.
 
 type Props = { params: Promise<{ code: string }> };
 
@@ -28,11 +23,6 @@ const ROOM_FAILED_TEXT = "Data kamar belum bisa dimuat. Muat ulang halaman ini s
 
 const isUnavailable = (error: unknown) => error instanceof AppError && error.code === "SERVICE_UNAVAILABLE";
 
-// Title, description, and preview image for shared links (18.1 to 18.4),
-// unchanged (R2.11). An unknown, draft, or inactive room gets no room
-// metadata (18.5). [turunan C5] With Firestore out of reach, the site title
-// with noindex, so the page does not fall to error.tsx and no preview keeps
-// the failed page.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
   let room: PublicRoom | null;
@@ -48,11 +38,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function RoomPage({ params }: Props) {
   return (
-    <main className="mx-auto max-w-[480px] px-5 pt-4 pb-10 md:max-w-[768px] md:px-6 lg:max-w-[1200px] lg:px-8 lg:pt-6">
-      <Suspense fallback={<RoomLoading />}>
-        <RoomDetail params={params} />
-      </Suspense>
-    </main>
+    <>
+      <CatalogHeader context="room" className="hidden lg:block" />
+      <main className="mx-auto max-w-[480px] px-5 pt-3 pb-0 md:max-w-[768px] md:px-6 md:pt-5 lg:max-w-[1200px] lg:px-8 lg:pt-6 lg:pb-24">
+        <Suspense fallback={<RoomLoading />}>
+          <RoomDetail params={params} />
+        </Suspense>
+      </main>
+    </>
   );
 }
 
@@ -74,11 +67,6 @@ async function RoomDetail({ params }: Props) {
     throw error;
   }
   if (!room) notFound();
-  // The share link, QR Code, and room WhatsApp link all use PUBLIC_BASE_URL
-  // read at request time, the same base as the canonical metadata URL (R3.2,
-  // R4.1, R4.6; 18.8; C24). [turunan BI9] The visitor share link and QR Code
-  // carry ?dari=tautan (never forwarding any incoming ?dari=), while canonical
-  // metadata (og:url) and the WhatsApp message stay clean without ?dari=.
   const { publicBaseUrl, mlBaseUrl } = getConfig();
   return (
     <RoomDetailPage
@@ -99,7 +87,7 @@ function RoomFailed({ code }: { code: string }) {
         {/* A plain link, so the retry is a full new request. */}
         <a
           href={`/kamar/${encodeURIComponent(code)}`}
-          className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink"
+          className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink transition-colors hover:border-ink"
         >
           Muat ulang
         </a>

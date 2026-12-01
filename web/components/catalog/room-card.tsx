@@ -30,11 +30,12 @@ export const roomPagePath = (code: string) => `/kamar/${code}`;
 // [turunan C2] The first three cards load their photo at once.
 export const EAGER_CARD_COUNT = 3;
 
-// [turunan RP5] Keeps 190 px on mobile (< 768 px) without regression and
-// switches to a fixed 4:3 frame on tablet/desktop where card width stays
-// <= 480 px (THUMB_MAX_WIDTH), preventing upscaling past uploaded resolution.
+// [turunan RP5] Keeps 190 px on mobile (< 768 px) and switches to a fixed 4:3
+// frame on tablet/desktop where card width stays <= 420 px (<= 480 px
+// THUMB_MAX_WIDTH), preventing upscaling past uploaded resolution.
 const PHOTO_BOX_CLASS = "h-[190px] w-full md:h-auto md:aspect-[4/3]";
-export const CARD_PHOTO_SIZES = "(min-width: 1024px) 366px, (min-width: 768px) calc(50vw - 34px), calc(100vw - 40px)";
+export const CARD_PHOTO_SIZES =
+  "(min-width: 1280px) 270px, (min-width: 1024px) 340px, (min-width: 768px) calc(50vw - 34px), calc(100vw - 40px)";
 
 export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) {
   const [cover] = room.photos;

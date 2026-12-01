@@ -1,33 +1,50 @@
 # Tasks — responsive-public
 
-> **Status:** disetujui pemilik repo, 1 Desember 2026 (`docs/keputusan.md`).
+> **Status:** disetujui pemilik repo, 1 Desember 2026 (`docs/keputusan.md`); revisi Task 6–10 disetujui bersama rencana implementasi, 1 Desember 2026.
 >
 > **Aturan centang (`CLAUDE.md` bagian 2):** setiap task yang menyentuh `web/` baru boleh dicentang setelah `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` lulus dengan log tersimpan di `F:\kost-scratch\`.
 
+## Fase 1 — Tata letak responsif awal (selesai 1 Desember 2026)
+
 - [x] **Task 1 — Dokumen keputusan, arahan tampilan, dan spec `responsive-public`**
-  - Requirement: R1.1–R1.5, R2.1–R2.4, R3.1–R3.4, R4.1–R4.4, R5.1–R5.4.
-  - Tulis `.kiro/specs/responsive-public/requirements.md`, `design.md` (termasuk wireframe ASCII per ukuran layar), dan `tasks.md`.
-  - Catat penggantian aturan `"satu kolom paling lebar 480 px"` khusus halaman publik di `docs/keputusan.md` dan perbarui `docs/tampilan.md` dengan aturan per ukuran layar.
+  - Requirement: R1.1–R1.5, R2.1–R2.4, R3.1–R3.4, R4.1–R4.4, R5.1–R5.4 (versi awal).
+  - Menulis `.kiro/specs/responsive-public/{requirements,design,tasks}.md`, mencatat keputusan di `docs/keputusan.md`, dan memperbarui `docs/tampilan.md`.
 
 - [x] **Task 2 — Katalog `/` responsif, foto `sizes`, peta proporsional, dan keterbacaan `~70ch`**
-  - Requirement: R1.1–R1.5, R2.1–R2.4, R4.1–R4.4, R5.1–R5.4.
-  - Perbarui `CatalogHeader`, `web/app/(public)/page.tsx`, `CatalogRooms`, `RoomFilterForm` (satu baris pada `>= 768 px`), `RoomCard`, `PhotoWithFallback` (prop `sizes`), `MostAskedRooms`, `CatalogContact` (Lokasi berdampingan dengan Kontak/Bagikan di `>= 768 px`), `MapPreview` (`aspect-[16/10]` di `>= 768 px`), `ChatWidget`, `ShareLink`, dan `NotFound`.
-  - Pastikan halaman pengelola (`/pengelola/**`) tidak berubah dan `design-tokens.test.ts` + `no-emoji.test.ts` tetap lulus.
+  - Requirement: R1–R2, R4–R5 (versi awal).
 
 - [x] **Task 3 — Halaman kamar `/kamar/{code}` dua kolom dengan panel kanan sticky dan bilah WhatsApp `< 1024 px`**
-  - Requirement: R1.1–R1.5, R3.1–R3.4, R4.1–R4.4, R5.1–R5.4.
-  - Perbarui `web/app/(public)/kamar/[code]/page.tsx`, `RoomDetailView`/`RoomDetailPage`, `RoomGallery`, dan `WhatsappBar`.
-  - Pastikan hanya ada 1 tautan `a[href*="wa.me"]` di DOM, panel kanan `room-summary-panel` menempel saat digulir di `>= 1024 px`, dan bilah WhatsApp menempel di bawah layar hanya untuk `< 1024 px`.
-  - Selaraskan 2 selektor yang disetujui pada `web/e2e/catalog.spec.ts` (1280 px) dan `web/e2e/room-detail.spec.ts:598` tanpa mengubah ekspektasi 360 px.
+  - Requirement: R1, R3–R5 (versi awal).
 
 - [x] **Task 4 — E2E Playwright 5 ukuran layar, 10 tangkapan layar, dan gerbang penuh**
-  - Requirement: R1.1–R5.4.
-  - Buat `web/e2e/responsive-public.spec.ts` untuk `360x800`, `768x1024`, `1024x768`, `1280x800`, dan `1920x1080` (tanpa gulir mendatar, jumlah kolom kartu, batas lebar wadah, bilah WhatsApp `< 1024 px`, panel kanan sticky `>= 1024 px`, saringan, peta, `sizes` & rasio foto, widget chat, hover/fokus, target sentuh `>= 44 px`).
-  - Simpan 10 tangkapan layar (`/` dan `/kamar/CONTOH-01` di kelima ukuran) ke `docs/testing/responsive-public/` memakai data simulasi (`CONTOH-01`, `foto-contoh.jpg`, tanpa data asli UMKM).
-  - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit dan push.
+  - Requirement: R1–R5 (versi awal).
 
 - [x] **Task 5 — Deploy ulang `kost-web` (prosedur B7), catatan uji, dan `STATUS.md`**
-  - Requirement: R1–R5 & prosedur B7 `gcp-deployment`.
-  - Deploy ulang `kost-web` dengan 13 variabel env yang sama (`web-env-stage-b.yaml`); rollback ke `kost-web-00011-98c` bila pemeriksaan gagal; tanpa `POST` ke situs live.
-  - Verifikasi GET-only: `/pengelola/poster/label` (`307` ke `/pengelola/masuk` sesuai pola panel), `/` (`200`), `/kamar/CONTOH-01` (`200`), `/pengelola` tanpa sesi (`307`), konfigurasi revisi & log Cloud Run (0 error, 0 kebocoran).
-  - Tulis `docs/testing/responsive-public.md`, perbarui `docs/testing/room-promotion.md`, `docs/testing/business-indicators.md`, `docs/testing/gcp-deployment.md`, dan `docs/STATUS.md` (`<= 80` baris). Jalankan `npm test` dengan log, pindai diff untuk nol kebocoran, commit, push, dan laporkan letak tangkapan layar.
+  - Requirement: R1–R5 & prosedur B7 `gcp-deployment` (`kost-web-00012-6km`).
+
+## Fase 2 — Revisi tata letak PC/Tablet/HP & chatbot mengambang (1 Desember 2026)
+
+- [x] **Task 6 — Revisi spec `responsive-public`, `model-service-chatbot` R4, dan `docs/tampilan.md`**
+  - Requirement: `responsive-public` R1–R5 (revisi); `model-service-chatbot` R4.1–R4.10, R5.1–R5.4.
+  - Perbarui `.kiro/specs/responsive-public/{requirements,design,tasks}.md`, `.kiro/specs/model-service-chatbot/requirements.md` (R4/R5), dan `docs/tampilan.md` (pasangan warna batas `surface` di atas `accent`, bayangan launcher/panel, ikon baru, susunan layar baru `/` dan `/kamar/{code}`).
+
+- [x] **Task 7 — Chatbot mengambang (`ChatWidget` + `OpenChatButton`) dan utilitas bersama**
+  - Requirement: `responsive-public` R4.1–R4.4, R5.3; `model-service-chatbot` R4.1–R4.10, R5.1–R5.4.
+  - Tambah ikon SVG (`close`, `chevron-left`, `chevron-right`, `sliders`), aturan `.filter-details::details-content` di `globals.css`, helper chip/hitung filter di `room-filter.ts`, `loadPublicRooms` di `catalog-page.ts`, dan `OpenChatButton`.
+  - Ubah `ChatWidget` menjadi launcher mengambang (`56 px`, pil Desktop, bulat ikon Tablet/HP, naik di atas `whatsapp-bar` `< 1024 px` via `ResizeObserver`, `print:hidden`, hanya tampil setelah JS aktif) + dialog panel (`380 × <= 560` di `>= 768`, layar penuh `100dvh` + scroll lock di `< 768`, `Escape` → fokus launcher, focus trap, pemberitahuan privasi R4.10, semua pemicu membuka panel yang sama).
+
+- [x] **Task 8 — Tata letak baru Katalog `/` (Header, Hero 7:5, Sidebar 272 px, Saringan `<details>`/Radio Segmen, Pita Bawah, Footer)**
+  - Requirement: `responsive-public` R1.1–R1.5, R2.1–R2.4, R5.1–R5.4.
+  - Perbarui `CatalogHeader`, `CatalogHero`, `page.tsx`, `RoomFilterForm`, `CatalogRooms`, `RoomCard`, `MostAskedRooms`, `QrCode`, `SiteLocation`, dan `CatalogContact` tanpa duplikasi komponen di DOM dan tanpa mengubah halaman pengelola.
+
+- [x] **Task 9 — Tata letak baru Halaman Kamar `/kamar/{code}` (Grid 7:5, Galeri 4:3/16:10/270px, 3 Petak, Fasilitas, Lokasi 2 Kolom, Panel Kanan Sticky, Bilah Bawah `< 1024 px`)**
+  - Requirement: `responsive-public` R3.1–R3.4, R4.2, R4.4, R5.1–R5.4.
+  - Perbarui `kamar/[code]/page.tsx`, `RoomGallery` + `RoomGalleryControls`, `RoomDetailView`/`RoomDetailPage`, `WhatsappBar`/`WhatsappButton`, dan `ShareRoom` dengan tepat 1 tautan `wa.me` kamar di `<main>`.
+
+- [ ] **Task 10 — Pembaruan Unit & E2E 5 Ukuran Layar, 13 Tangkapan Layar, Deploy Ulang `kost-web` B7, dan Penutupan Dokumen**
+  - Requirement: `responsive-public` R1–R5; `model-service-chatbot` R4–R5; `gcp-deployment` B7.
+  - Perbarui unit test & E2E test (`responsive-public.spec.ts`, `chatbot-widget.spec.ts`, `room-filter.spec.ts`, `catalog.spec.ts`, `room-detail.spec.ts`, `main-flow.spec.ts`, `ml-down.spec.ts`, dan `project-foundation-bukti.md` bila rujukan judul berubah).
+  - Ambil ulang 10 tangkapan layar (`/` & `/kamar/CONTOH-01` di 5 ukuran) + 3 tangkapan panel chat terbuka (`360`, `768`, `1280`) ke `docs/testing/responsive-public/` dan tinjau visual.
+  - Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, `npm run test:e2e` dengan log di `F:\kost-scratch\`. Commit & push.
+  - Deploy ulang `kost-web` prosedur B7 dengan 13 env yang sama (rollback ke `kost-web-00012-6km` bila gagal); cek GET (`/health`, `/`, `/kamar/CONTOH-01`, `/pengelola` `307`) + log Cloud Run + tepat **1** `POST /api/chat` live.
+  - Perbarui `docs/testing/responsive-public.md`, `docs/testing/model-service-chatbot.md`, `docs/testing/gcp-deployment.md`, dan `docs/STATUS.md` (`<= 80` baris), jalankan `npm test` penutup + pindai nol kebocoran, commit & push, lalu laporkan letak tangkapan layar.
