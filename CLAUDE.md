@@ -5,8 +5,10 @@ Hal yang belum diputuskan ditandai `<ISI>`: tanyakan, jangan menebak.
 
 ## 1. Proyek
 
-- Capstone Asah 2026, tim A26-CS214. Hasilnya MVP empat minggu untuk demonstrasi
-  dan validasi bersama UMKM, bukan sistem produksi.
+- Proyek pribadi pemilik repo sebagai referensi untuk memecahkan masalah bisnis
+  Kost Umik Susi (terkait studi kasus Capstone Asah 2026, tim A26-CS214), bukan
+  dokumen tim. Tujuannya hasil yang sangat baik, tidak terikat Project Plan tim
+  (keputusan pemilik repo, 1 Desember 2026).
 - UMKM: Kost Umik Susi, Surabaya. Sekitar 20 kamar di dua rumah (12 di belakang,
   8 di depan), 4 kamar ber-AC.
 - Masalah: foto, harga, fasilitas, dan ketersediaan kamar belum tersedia lengkap
@@ -25,29 +27,32 @@ Hal yang belum diputuskan ditandai `<ISI>`: tanyakan, jangan menebak.
 
 Dokumen rujukan (baca saat relevan, jangan diubah tanpa diminta):
 
-- `docs/project-plan.md` — indikator keberhasilan dan rencana pengujian per fitur.
-- `docs/use-case.md` — latar belakang, scope MVP, aturan data.
+- `docs/project-plan.md` — rujukan indikator keberhasilan dan rencana pengujian per fitur (rujukan saja, bukan batasan wajib).
+- `docs/use-case.md` — latar belakang masalah, konteks awal, dan aturan data.
 - `docs/keputusan.md` — keputusan tim. Jika berkas ini bertentangan dengan
   CLAUDE.md, ikuti `docs/keputusan.md` dan beri tahu saya.
 - `docs/api-contract.md` — kontrak API antar layanan.
 
 ## 2. Cara bekerja: spec dulu, baru kode
 
-Setiap fitur dikerjakan lewat tiga berkas di `.kiro/specs/<nama-spec>/`.
-Berhenti dan minta persetujuan di akhir setiap fase.
+Setiap fitur baru dikerjakan lewat tiga berkas di `.kiro/specs/<nama-spec>/`.
+Pemilik repo boleh menyetujui `requirements.md`, `design.md`, dan `tasks.md`
+sekaligus dalam satu prompt (keputusan pemilik repo, 1 Desember 2026); bila
+tidak disetujui sekaligus, berhenti dan minta persetujuan di akhir fase.
 
 1. `requirements.md` — user story dan acceptance criteria berformat EARS
    (`WHEN ... THE SYSTEM SHALL ...`, `IF ... THEN THE SYSTEM SHALL ...`,
-   `WHILE ... THE SYSTEM SHALL ...`). Ambil kondisi lulus dari tabel indikator
-   dan rencana pengujian di `docs/project-plan.md`. Tulis juga kasus gagal:
-   input salah, akses tanpa izin, data kosong, layanan luar mati.
+   `WHILE ... THE SYSTEM SHALL ...`). Tabel indikator dan rencana pengujian di
+   `docs/project-plan.md` dapat dijadikan rujukan bila relevan, bukan batasan.
+   Tulis juga kasus gagal: input salah, akses tanpa izin, data kosong, layanan
+   luar mati.
 2. `design.md` — komponen yang disentuh, model data, endpoint (sesuai kontrak),
    penanganan error, jalur cadangan, strategi uji.
 3. `tasks.md` — daftar task bernomor dengan kotak centang. Setiap task cukup
    kecil untuk satu commit dan merujuk nomor requirement.
-4. Implementasi — kerjakan satu task per giliran: ubah kode, jalankan test,
-   laporkan berkas yang berubah dan hasil test, lalu centang task. Jangan
-   lanjut ke task berikutnya tanpa diminta.
+4. Implementasi — ubah kode, jalankan test, laporkan berkas yang berubah dan
+   hasil test, lalu centang task. Kerjakan sesuai cakupan yang disetujui
+   pemilik repo (satu task per giliran atau beberapa task sekaligus).
 
 Aturan tambahan:
 
@@ -55,7 +60,8 @@ Aturan tambahan:
   perbarui berkas itu.
 - Perubahan kecil (teks, warna, typo) tidak perlu spec.
 - Jika permintaan menyentuh keputusan yang masih terbuka (bagian 10) atau
-  daftar larangan (bagian 6), berhenti dan tanyakan.
+  fitur yang butuh keputusan pemilik repo / batas tetap (bagian 6), berhenti
+  dan tanyakan.
 - Jangan menandai task selesai jika test gagal atau belum dijalankan. Setiap
   task yang menyentuh `web` baru boleh dicentang setelah `npm run test:all`
   dan `npm run test:e2e` di `web` lulus, dengan log tersimpan di scratchpad.
@@ -78,13 +84,8 @@ Aturan tambahan:
   test, kembalikan dari salinan itu, lalu pastikan isinya sama persis dengan
   sebelum diubah. Jangan memakai `git checkout --` atau `git stash` untuk ini,
   karena keduanya bisa membuang perubahan yang belum di-commit.
-- Jangan mengubah working tree selama `npm run test:all` untuk sebuah commit
-  masih berjalan. Catatan dan draf ditulis di scratchpad dulu, lalu dipindah
-  setelah run selesai. (Atas izin pemilik repo, 22 November 2026.)
-- Setiap run test (`npm test`, `npm run test:emulator`, `npm run test:all`,
-  `npm run test:e2e`, `pytest`) menyimpan output lengkapnya ke berkas log di
-  scratchpad. Bila ada kegagalan, laporkan nama test yang gagal dari log itu.
-  (Atas izin pemilik repo, 22 November 2026.)
+- Setiap run test disimpan lognya di scratchpad. Bila ada kegagalan, laporkan
+  nama test yang gagal dari log itu.
 - Setiap commit yang mengubah `web/package-lock.json` wajib lulus
   `npm ci --dry-run --ignore-scripts` di folder kosong yang hanya berisi
   salinan `package.json` dan `package-lock.json`, dengan log tersimpan.
@@ -120,27 +121,21 @@ Aturan tambahan:
 | 11 | model-service-chatbot | FastAPI, chatbot generatif, fallback, widget chat | Andi, Azim; Fawwaz, Darren |
 | 12 | gcp-deployment | Dua layanan di Cloud Run: `kost-web` publik dan `kost-ml` privat | Azim, Fawwaz, Darren |
 
-Spec tambahan, hanya setelah seluruh alur wajib stabil: `room-filter` (Azim),
-`interaction-analytics` (Fawwaz; jumlah kunjungan dan rasio klik, karena
-pencatatan klik WhatsApp sudah wajib di spec 6), `price-prediction` (Andi;
-tidak dibuka di repo ini, lihat bagian 10).
+Spec tambahan maupun spec baru (misalnya `room-filter`, `interaction-analytics`,
+atau fitur lain untuk memecahkan masalah bisnis Kost Umik Susi) boleh dibuka
+kapan saja atas permintaan pemilik repo, tanpa kewajiban urutan tertentu
+(keputusan pemilik repo, 1 Desember 2026). `price-prediction` tetap tidak
+dibuka kecuali pemilik repo memutuskan lain (bagian 10).
 
-Urutan: spec 1 lebih dulu. Di dalam spec 1, task pertama setelah kerangka
-(irisan tipis) adalah uji nyata: satu halaman kamar contoh berlabel data
-simulasi dideploy ke Cloud Run dan dibuka di HP, tautannya dibagikan di
-WhatsApp, dan pratinjaunya diperiksa (judul, harga, foto). Task itu juga
-membuktikan `generateMetadata` dan Cache Components. Hasilnya dicatat di
-`docs/testing/` dengan tangkapan layar. Jika pratinjau gagal, berhenti dan
-laporkan sebelum task berikutnya. Rinciannya ada di `docs/keputusan.md`.
-Setelah spec 1 selesai, spec 2 sampai 5 dan 7 sampai 10 berjalan paralel. Spec 6, 11, dan
-12 menyusul. Seluruh alur wajib harus terhubung di akhir minggu ketiga; minggu
-keempat hanya untuk pengujian, demo, perbaikan, dan dokumentasi.
+Catatan urutan: spec 1 (`project-foundation`, termasuk uji nyata pratinjau
+tautan di Cloud Run) telah diselesaikan lebih dulu; spec berikutnya dikerjakan
+sesuai prioritas pemilik repo.
 
 ## 4. Stack
 
-Ditetapkan pemilik repo pada 15 November 2026. Repo ini repo pribadi sebagai
-pembanding versi tim, jadi stack-nya sengaja menyimpang dari Project Plan.
-Catatan penyimpangan ada di `docs/keputusan.md`.
+Ditetapkan pemilik repo pada 15 November 2026. Repo ini proyek pribadi sebagai
+referensi dan tidak terikat Project Plan tim; catatan perbedaannya ada di
+`docs/keputusan.md`.
 
 - `web`: Next.js (App Router) dengan TypeScript, dirender di server. Frontend
   dan backend satu basis kode. Tidak ada folder `api/` dan tidak ada Express.
@@ -221,18 +216,30 @@ firebase.json, firestore.rules, storage.rules   emulator dan security rules
 - Logika yang dinilai (cleaning, pelatihan, evaluasi) ditulis sebagai skrip di
   `ml/pipelines`. Notebook hanya memanggil skrip dan menampilkan hasil.
 
-## 6. Batas cakupan
+## 6. Fitur yang butuh keputusan pemilik repo dan batas tetap
 
-Jangan membuat, mengusulkan sebagai task, atau menyisipkan:
+Keputusan pemilik repo, 1 Desember 2026: daftar berikut bukan lagi larangan
+mutlak, melainkan **fitur yang membutuhkan keputusan pemilik repo per fitur
+sebelum dikerjakan** (jangan dikerjakan atau disisipkan tanpa keputusan
+eksplisit pemilik repo):
 
 - booking, pembayaran, payment gateway, pembukuan
 - data penghuni, kontak keluarga, pelacakan keluhan
 - notifikasi otomatis, pesan WhatsApp otomatis, WhatsApp Cloud API
 - rekomendasi personal
 - RAG dengan vector database, model sentimen, hosting LLM lokal
-- scraping atau pengambilan data dari platform properti
 - pengelolaan akun media sosial atau Google Maps milik UMKM
 - akun untuk calon penghuni
+
+Batas tetap yang tetap berlaku:
+
+- **Tanpa scraping:** tidak melakukan scraping atau pengambilan data dari
+  platform properti.
+- **Tanpa WhatsApp otomatis tanpa persetujuan:** tidak mengirim pesan WhatsApp
+  otomatis tanpa persetujuan eksplisit pemilik repo dan pengelola.
+- **Data pribadi penghuni:** fitur yang menyimpan data pribadi penghuni wajib
+  memakai data dummy berlabel jelas sampai ada persetujuan pengelola dan dasar
+  hukum sesuai UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.
 
 ## 7. Aturan tetap fitur
 
@@ -334,8 +341,8 @@ Daftar lengkap ada di `docs/keputusan.md`. Ringkasannya:
 
 Ditetapkan pemilik repo:
 
-- Stack di bagian 4. Stack ini menyimpang dari Project Plan dengan sengaja,
-  karena repo ini repo pribadi pembanding versi tim.
+- Stack di bagian 4. Repo ini proyek pribadi sebagai referensi dan tidak terikat
+  Project Plan tim (`docs/keputusan.md`, diperbarui 1 Desember 2026).
 - Design spec `project-foundation` (16 November 2026), termasuk bucket foto
   privat, login email dan kata sandi, kode kamar yang tidak bisa diubah, dan
   path halaman berbahasa Indonesia.
@@ -448,5 +455,5 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 - Sampai semua alur wajib selesai dan spec `gcp-deployment` dimulai, tidak
   ada perintah ke proyek Google Cloud sungguhan, kecuali pemilik repo
   memintanya secara khusus. (Atas izin pemilik repo, 23 November 2026.)
-- Jangan mengklaim sebuah fitur selesai jika indikatornya di
-  `docs/project-plan.md` belum terpenuhi. Laporkan status sebenarnya.
+- Jangan mengklaim sebuah fitur selesai jika kriteria penerimaan atau
+  pengujiannya belum terpenuhi. Laporkan status sebenarnya.
