@@ -41,13 +41,13 @@
   - Jalankan `pytest` penuh dan `npm test` di `web` dengan log di scratchpad; commit kode implementasi.
   - *Rujukan:* Requirement 4.1–4.5, 5.1–5.8, 6.2–6.3.
 
-- [ ] **Task 6 — Eksekusi pipeline resmi sekali dan verifikasi artefak**
+- [x] **Task 6 — Eksekusi pipeline resmi sekali dan verifikasi artefak**
   - Jalankan `ml\.venv\Scripts\python -m pipelines.question_classification` sekali terhadap `data/simulated/chatbot-questions/` dengan log tersimpan di scratchpad.
   - Verifikasi `ml/artifacts/` hanya menyimpan satu model terpilih (`question-classifier.joblib`), `question-classifier-meta.json`, dan `classification-eval.json`.
   - Jalankan `pytest -v` penuh di `ml/` (termasuk verifikasi `POST /classify` memakai artefak resmi dan seluruh penjaga) serta `npm test` di `web/` (`repo-secrets.test.ts`, `evidence-map.test.ts`, `cross-service.test.ts`), dengan log di scratchpad.
   - *Rujukan:* Requirement 1.1, 2.4–2.6, 3.1–3.5, 5.1, 6.3, 7.1–7.7.
 
-- [ ] **Task 7 — Laporan evaluasi, `README.md`, `docs/STATUS.md`, dan push**
+- [x] **Task 7 — Laporan evaluasi, `README.md`, `docs/STATUS.md`, dan push**
   - Tulis `docs/testing/question-classification.md` lengkap berdasarkan angka nyata dari `ml/artifacts/classification-eval.json` dan log run di scratchpad.
   - Tambahkan bagian **"Model klasifikasi pertanyaan"** di `README.md` root (masalah, sumber data `simulated_only`, preprocessing, tabel perbandingan CV & test, alasan pemilihan, keseimbangan kelas & `class_weight`, *learning curve*, keterbatasan, dan perintah jalankan ulang — seluruh angka persis dari `ml/artifacts/classification-eval.json`).
   - Perbarui `docs/STATUS.md` (`<= 80` baris) dan centang seluruh task di `tasks.md`.

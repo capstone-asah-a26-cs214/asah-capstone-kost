@@ -255,3 +255,19 @@ def test_real_uvicorn_classify_paths_never_log_question_text() -> None:
 
     assert marker not in output
     assert "Traceback" not in output
+
+
+def test_default_app_loads_official_trained_artifact_and_classifies() -> None:
+    """Verify the committed ml/artifacts/ bundle loads cleanly and serves POST /classify 200."""
+    client = TestClient(create_app(TEST_SETTINGS, FakeGemini()))
+    assert client.get("/health").status_code == 200
+
+    response = client.post("/classify", json={"text": "Berapa harga sewa kamar per bulan?"})
+    assert response.status_code == 200
+    body = response.json()
+    parsed = ClassifyResponse.model_validate(body)
+    assert parsed.classifier.kind == "trained"
+    assert parsed.classifier.version == "qc-v1-char_wb_tfidf_logreg-seed42"
+    assert parsed.intent == "price"
+    assert parsed.is_confident is True
+

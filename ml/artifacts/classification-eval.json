@@ -1,0 +1,1399 @@
+{
+  "class_balance": {
+    "class_weight_cv_comparison": {
+      "char_wb_tfidf_logreg": {
+        "balanced_helped": true,
+        "balanced_minus_none": 0.009495,
+        "best_balanced": {
+          "C": 2.0,
+          "cv_macro_f1_mean": 0.655668,
+          "cv_macro_f1_std": 0.086226
+        },
+        "best_none": {
+          "C": 2.0,
+          "cv_macro_f1_mean": 0.646173,
+          "cv_macro_f1_std": 0.09167
+        }
+      },
+      "word_tfidf_logreg": {
+        "balanced_helped": true,
+        "balanced_minus_none": 0.02207,
+        "best_balanced": {
+          "C": 0.5,
+          "cv_macro_f1_mean": 0.561148,
+          "cv_macro_f1_std": 0.107912
+        },
+        "best_none": {
+          "C": 2.0,
+          "cv_macro_f1_mean": 0.539078,
+          "cv_macro_f1_std": 0.08388
+        }
+      }
+    },
+    "conclusion": "Pada konfigurasi terpilih (char_wb_tfidf_logreg), class_weight='balanced' meningkatkan rata-rata macro-F1 CV sebesar +0.0095 (0.6462 -> 0.6557).",
+    "overall_max_rows": 44,
+    "overall_max_to_min_ratio": 1.4667,
+    "overall_min_rows": 30,
+    "train_max_rows": 36,
+    "train_max_to_min_ratio": 1.5652,
+    "train_min_rows": 23
+  },
+  "classifier": {
+    "kind": "trained",
+    "version": "qc-v1-char_wb_tfidf_logreg-seed42"
+  },
+  "cv_candidates": [
+    {
+      "config_name": "dummy_most_frequent",
+      "cv_fold_scores": [
+        0.045714,
+        0.042553,
+        0.037267,
+        0.043478,
+        0.048632
+      ],
+      "cv_macro_f1_mean": 0.043529,
+      "cv_macro_f1_std": 0.003768,
+      "params": {
+        "strategy": "most_frequent"
+      }
+    },
+    {
+      "config_name": "word_tfidf_logreg",
+      "cv_fold_scores": [
+        0.451834,
+        0.463889,
+        0.398834,
+        0.442857,
+        0.379516
+      ],
+      "cv_macro_f1_mean": 0.427386,
+      "cv_macro_f1_std": 0.032485,
+      "params": {
+        "C": 0.5,
+        "analyzer": "word",
+        "class_weight": null,
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "word_tfidf_logreg",
+      "cv_fold_scores": [
+        0.476551,
+        0.664925,
+        0.592855,
+        0.673543,
+        0.397868
+      ],
+      "cv_macro_f1_mean": 0.561148,
+      "cv_macro_f1_std": 0.107912,
+      "params": {
+        "C": 0.5,
+        "analyzer": "word",
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "word_tfidf_logreg",
+      "cv_fold_scores": [
+        0.472777,
+        0.667517,
+        0.500722,
+        0.594913,
+        0.442451
+      ],
+      "cv_macro_f1_mean": 0.535676,
+      "cv_macro_f1_std": 0.083379,
+      "params": {
+        "C": 1.0,
+        "analyzer": "word",
+        "class_weight": null,
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "word_tfidf_logreg",
+      "cv_fold_scores": [
+        0.476798,
+        0.664925,
+        0.563627,
+        0.693166,
+        0.397868
+      ],
+      "cv_macro_f1_mean": 0.559277,
+      "cv_macro_f1_std": 0.111322,
+      "params": {
+        "C": 1.0,
+        "analyzer": "word",
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "word_tfidf_logreg",
+      "cv_fold_scores": [
+        0.492811,
+        0.658503,
+        0.493878,
+        0.615494,
+        0.434704
+      ],
+      "cv_macro_f1_mean": 0.539078,
+      "cv_macro_f1_std": 0.08388,
+      "params": {
+        "C": 2.0,
+        "analyzer": "word",
+        "class_weight": null,
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "word_tfidf_logreg",
+      "cv_fold_scores": [
+        0.479919,
+        0.630102,
+        0.563627,
+        0.691002,
+        0.401077
+      ],
+      "cv_macro_f1_mean": 0.553145,
+      "cv_macro_f1_std": 0.103463,
+      "params": {
+        "C": 2.0,
+        "analyzer": "word",
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "word_tfidf_logreg",
+      "cv_fold_scores": [
+        0.479919,
+        0.674712,
+        0.494401,
+        0.594039,
+        0.434704
+      ],
+      "cv_macro_f1_mean": 0.535555,
+      "cv_macro_f1_std": 0.086885,
+      "params": {
+        "C": 5.0,
+        "analyzer": "word",
+        "class_weight": null,
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "word_tfidf_logreg",
+      "cv_fold_scores": [
+        0.479919,
+        0.630102,
+        0.563627,
+        0.691002,
+        0.419274
+      ],
+      "cv_macro_f1_mean": 0.556785,
+      "cv_macro_f1_std": 0.098238,
+      "params": {
+        "C": 5.0,
+        "analyzer": "word",
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "word_tfidf_logreg",
+      "cv_fold_scores": [
+        0.479919,
+        0.651897,
+        0.494401,
+        0.615494,
+        0.417017
+      ],
+      "cv_macro_f1_mean": 0.531746,
+      "cv_macro_f1_std": 0.08797,
+      "params": {
+        "C": 10.0,
+        "analyzer": "word",
+        "class_weight": null,
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "word_tfidf_logreg",
+      "cv_fold_scores": [
+        0.479919,
+        0.630102,
+        0.536787,
+        0.665028,
+        0.402948
+      ],
+      "cv_macro_f1_mean": 0.542957,
+      "cv_macro_f1_std": 0.096031,
+      "params": {
+        "C": 10.0,
+        "analyzer": "word",
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          1,
+          2
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "char_wb_tfidf_logreg",
+      "cv_fold_scores": [
+        0.474769,
+        0.63477,
+        0.524751,
+        0.598077,
+        0.500837
+      ],
+      "cv_macro_f1_mean": 0.546641,
+      "cv_macro_f1_std": 0.060258,
+      "params": {
+        "C": 0.5,
+        "analyzer": "char_wb",
+        "class_weight": null,
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          2,
+          5
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "char_wb_tfidf_logreg",
+      "cv_fold_scores": [
+        0.504793,
+        0.723077,
+        0.720957,
+        0.769357,
+        0.505257
+      ],
+      "cv_macro_f1_mean": 0.644688,
+      "cv_macro_f1_std": 0.115339,
+      "params": {
+        "C": 0.5,
+        "analyzer": "char_wb",
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          2,
+          5
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "char_wb_tfidf_logreg",
+      "cv_fold_scores": [
+        0.57619,
+        0.659559,
+        0.661049,
+        0.696651,
+        0.505669
+      ],
+      "cv_macro_f1_mean": 0.619824,
+      "cv_macro_f1_std": 0.069449,
+      "params": {
+        "C": 1.0,
+        "analyzer": "char_wb",
+        "class_weight": null,
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          2,
+          5
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "char_wb_tfidf_logreg",
+      "cv_fold_scores": [
+        0.508318,
+        0.723077,
+        0.720957,
+        0.73388,
+        0.490215
+      ],
+      "cv_macro_f1_mean": 0.635289,
+      "cv_macro_f1_std": 0.111296,
+      "params": {
+        "C": 1.0,
+        "analyzer": "char_wb",
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          2,
+          5
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "char_wb_tfidf_logreg",
+      "cv_fold_scores": [
+        0.5844,
+        0.697227,
+        0.716038,
+        0.736944,
+        0.496259
+      ],
+      "cv_macro_f1_mean": 0.646173,
+      "cv_macro_f1_std": 0.09167,
+      "params": {
+        "C": 2.0,
+        "analyzer": "char_wb",
+        "class_weight": null,
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          2,
+          5
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "char_wb_tfidf_logreg",
+      "cv_fold_scores": [
+        0.552405,
+        0.723077,
+        0.720957,
+        0.73388,
+        0.548023
+      ],
+      "cv_macro_f1_mean": 0.655668,
+      "cv_macro_f1_std": 0.086226,
+      "params": {
+        "C": 2.0,
+        "analyzer": "char_wb",
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          2,
+          5
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "char_wb_tfidf_logreg",
+      "cv_fold_scores": [
+        0.562271,
+        0.697227,
+        0.677262,
+        0.73388,
+        0.467033
+      ],
+      "cv_macro_f1_mean": 0.627535,
+      "cv_macro_f1_std": 0.09865,
+      "params": {
+        "C": 5.0,
+        "analyzer": "char_wb",
+        "class_weight": null,
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          2,
+          5
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "char_wb_tfidf_logreg",
+      "cv_fold_scores": [
+        0.552928,
+        0.723077,
+        0.686682,
+        0.707483,
+        0.529185
+      ],
+      "cv_macro_f1_mean": 0.639871,
+      "cv_macro_f1_std": 0.081849,
+      "params": {
+        "C": 5.0,
+        "analyzer": "char_wb",
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          2,
+          5
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "char_wb_tfidf_logreg",
+      "cv_fold_scores": [
+        0.562271,
+        0.723077,
+        0.677262,
+        0.73388,
+        0.463946
+      ],
+      "cv_macro_f1_mean": 0.632087,
+      "cv_macro_f1_std": 0.103757,
+      "params": {
+        "C": 10.0,
+        "analyzer": "char_wb",
+        "class_weight": null,
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          2,
+          5
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    },
+    {
+      "config_name": "char_wb_tfidf_logreg",
+      "cv_fold_scores": [
+        0.552928,
+        0.723077,
+        0.679356,
+        0.707483,
+        0.527615
+      ],
+      "cv_macro_f1_mean": 0.638092,
+      "cv_macro_f1_std": 0.081484,
+      "params": {
+        "C": 10.0,
+        "analyzer": "char_wb",
+        "class_weight": "balanced",
+        "max_iter": 1000,
+        "min_df": 1,
+        "ngram_range": [
+          2,
+          5
+        ],
+        "solver": "lbfgs",
+        "sublinear_tf": true
+      }
+    }
+  ],
+  "cv_setup": {
+    "group_column": "paraphrase_group",
+    "n_splits": 5,
+    "seed": 42,
+    "selection_metric": "macro_f1",
+    "shuffle": true,
+    "splitter": "StratifiedGroupKFold"
+  },
+  "dataset": {
+    "by_intent": {
+      "ambiguous_or_general": {
+        "test_groups": 2,
+        "test_rows": 6,
+        "total_groups": 10,
+        "total_rows": 33,
+        "train_groups": 8,
+        "train_rows": 27
+      },
+      "availability": {
+        "test_groups": 2,
+        "test_rows": 7,
+        "total_groups": 11,
+        "total_rows": 36,
+        "train_groups": 9,
+        "train_rows": 29
+      },
+      "facilities": {
+        "test_groups": 2,
+        "test_rows": 8,
+        "total_groups": 11,
+        "total_rows": 37,
+        "train_groups": 9,
+        "train_rows": 29
+      },
+      "house_rules": {
+        "test_groups": 3,
+        "test_rows": 8,
+        "total_groups": 13,
+        "total_rows": 44,
+        "train_groups": 10,
+        "train_rows": 36
+      },
+      "location_and_contact": {
+        "test_groups": 2,
+        "test_rows": 6,
+        "total_groups": 10,
+        "total_rows": 35,
+        "train_groups": 8,
+        "train_rows": 29
+      },
+      "out_of_scope": {
+        "test_groups": 2,
+        "test_rows": 7,
+        "total_groups": 10,
+        "total_rows": 30,
+        "train_groups": 8,
+        "train_rows": 23
+      },
+      "price": {
+        "test_groups": 2,
+        "test_rows": 6,
+        "total_groups": 11,
+        "total_rows": 33,
+        "train_groups": 9,
+        "train_rows": 27
+      }
+    },
+    "by_source_type": {
+      "interview_informed": 26,
+      "real_anonymized": 0,
+      "team_authored": 222
+    },
+    "dataset_kind": "simulated_only",
+    "ready_for_spec_10": true,
+    "split_seed": 42,
+    "split_status": "final_reviewed",
+    "totals": {
+      "groups": 76,
+      "rows": 248,
+      "test_groups": 15,
+      "test_rows": 48,
+      "train_groups": 61,
+      "train_rows": 200
+    }
+  },
+  "learning_curve": {
+    "delta_25_to_100": 0.173255,
+    "delta_75_to_100": 0.067738,
+    "interpretation": "Kurva belajar masih naik: rata-rata macro-F1 CV meningkat sebesar +0.1733 dari 25% ke 100% grup latih dan masih naik +0.0677 dari 75% ke 100% grup latih, sehingga penambahan data latih beragam berpotensi masih membantu.",
+    "method": "StratifiedGroupKFold on train.csv with stratified group sub-sampling per fold (QC3)",
+    "points": [
+      {
+        "cv_fold_scores": [
+          0.425069,
+          0.557509,
+          0.660728,
+          0.432377,
+          0.336381
+        ],
+        "cv_macro_f1_mean": 0.482413,
+        "cv_macro_f1_std": 0.113625,
+        "fraction": 0.25,
+        "percent": 25,
+        "train_groups_mean": 14.0,
+        "train_rows_mean": 46.2
+      },
+      {
+        "cv_fold_scores": [
+          0.536385,
+          0.633533,
+          0.603546,
+          0.666976,
+          0.418398
+        ],
+        "cv_macro_f1_mean": 0.571768,
+        "cv_macro_f1_std": 0.087936,
+        "fraction": 0.5,
+        "percent": 50,
+        "train_groups_mean": 26.2,
+        "train_rows_mean": 83.6
+      },
+      {
+        "cv_fold_scores": [
+          0.489225,
+          0.505103,
+          0.699878,
+          0.663636,
+          0.581807
+        ],
+        "cv_macro_f1_mean": 0.58793,
+        "cv_macro_f1_std": 0.083552,
+        "fraction": 0.75,
+        "percent": 75,
+        "train_groups_mean": 34.8,
+        "train_rows_mean": 115.2
+      },
+      {
+        "cv_fold_scores": [
+          0.552405,
+          0.723077,
+          0.720957,
+          0.73388,
+          0.548023
+        ],
+        "cv_macro_f1_mean": 0.655668,
+        "cv_macro_f1_std": 0.086226,
+        "fraction": 1.0,
+        "percent": 100,
+        "train_groups_mean": 48.8,
+        "train_rows_mean": 160.0
+      }
+    ],
+    "seed": 42,
+    "trend": "still_rising"
+  },
+  "limitations": [
+    "Ukuran data uji sangat kecil (48 baris / 15 grup parafrasa, hanya 6-8 contoh dan 2-3 grup per kategori), sehingga satu grup uji yang salah klasifikasi dapat menggeser macro-F1 secara terasa.",
+    "Seluruh dataset berstatus simulated_only (buatan tim berbantuan AI yang ditinjau pemilik repo, bukan rekaman chat calon penghuni asli), sehingga variasi bahasa pengguna nyata di lapangan bisa berbeda.",
+    "Evaluasi hanya memakai metrik klasifikasi; tidak ada metrik clustering yang dipakai."
+  ],
+  "package_versions": {
+    "cloudpickle": "3.1.3",
+    "joblib": "1.6.0",
+    "narwhals": "2.30.0",
+    "numpy": "2.5.5",
+    "python": "3.12.10",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "threadpoolctl": "3.8.0"
+  },
+  "preprocessing": {
+    "function": "app.services.text_normalization.normalize_question_text",
+    "stateless": true,
+    "steps": [
+      "Normalisasi Unicode NFC",
+      "Konversi huruf kecil dengan casefold()",
+      "Penggantian tanda baca dan simbol non-alfanumerik menjadi spasi",
+      "Peruntuhan spasi beruntun menjadi satu spasi dan pembuangan spasi tepi"
+    ],
+    "vectorizer_fit_scope": "train.csv only (and train fold only during CV)"
+  },
+  "pypi_checked_date": "2026-12-01",
+  "schema_version": 1,
+  "seed": 42,
+  "selection": {
+    "best_by_config": {
+      "char_wb_tfidf_logreg": {
+        "config_name": "char_wb_tfidf_logreg",
+        "cv_fold_scores": [
+          0.552405,
+          0.723077,
+          0.720957,
+          0.73388,
+          0.548023
+        ],
+        "cv_macro_f1_mean": 0.655668,
+        "cv_macro_f1_std": 0.086226,
+        "params": {
+          "C": 2.0,
+          "analyzer": "char_wb",
+          "class_weight": "balanced",
+          "max_iter": 1000,
+          "min_df": 1,
+          "ngram_range": [
+            2,
+            5
+          ],
+          "solver": "lbfgs",
+          "sublinear_tf": true
+        }
+      },
+      "dummy_most_frequent": {
+        "config_name": "dummy_most_frequent",
+        "cv_fold_scores": [
+          0.045714,
+          0.042553,
+          0.037267,
+          0.043478,
+          0.048632
+        ],
+        "cv_macro_f1_mean": 0.043529,
+        "cv_macro_f1_std": 0.003768,
+        "params": {
+          "strategy": "most_frequent"
+        }
+      },
+      "word_tfidf_logreg": {
+        "config_name": "word_tfidf_logreg",
+        "cv_fold_scores": [
+          0.476551,
+          0.664925,
+          0.592855,
+          0.673543,
+          0.397868
+        ],
+        "cv_macro_f1_mean": 0.561148,
+        "cv_macro_f1_std": 0.107912,
+        "params": {
+          "C": 0.5,
+          "analyzer": "word",
+          "class_weight": "balanced",
+          "max_iter": 1000,
+          "min_df": 1,
+          "ngram_range": [
+            1,
+            2
+          ],
+          "solver": "lbfgs",
+          "sublinear_tf": true
+        }
+      }
+    },
+    "reason": "Dipilih char_wb_tfidf_logreg (C=2.0, class_weight=balanced) karena memperoleh rata-rata macro-F1 StratifiedGroupKFold (5 fold) tertinggi di train.csv sebesar 0.6557 (std 0.0862), dibanding word_tfidf_logreg terbaik 0.5611 (std 0.1079) dan baseline dummy_most_frequent 0.0435. Keputusan diambil sebelum test.csv dibuka.",
+    "selected_config": "char_wb_tfidf_logreg",
+    "selected_cv_macro_f1_mean": 0.655668,
+    "selected_cv_macro_f1_std": 0.086226,
+    "selected_params": {
+      "C": 2.0,
+      "analyzer": "char_wb",
+      "class_weight": "balanced",
+      "max_iter": 1000,
+      "min_df": 1,
+      "ngram_range": [
+        2,
+        5
+      ],
+      "solver": "lbfgs",
+      "sublinear_tf": true
+    },
+    "selection_basis": "StratifiedGroupKFold macro-F1 on train.csv only (never test.csv)"
+  },
+  "test_evaluation": {
+    "by_config": {
+      "char_wb_tfidf_logreg": {
+        "accuracy": 0.8125,
+        "confusion_matrix": {
+          "labels": [
+            "price",
+            "facilities",
+            "availability",
+            "location_and_contact",
+            "ambiguous_or_general",
+            "house_rules",
+            "out_of_scope"
+          ],
+          "matrix": [
+            [
+              5,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              4,
+              0,
+              0,
+              1,
+              3,
+              0
+            ],
+            [
+              1,
+              0,
+              6,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              5,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              8,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              0,
+              1,
+              5
+            ]
+          ]
+        },
+        "cv_macro_f1_mean": 0.655668,
+        "cv_macro_f1_std": 0.086226,
+        "macro_f1": 0.813919,
+        "macro_precision": 0.831973,
+        "macro_recall": 0.819728,
+        "params": {
+          "C": 2.0,
+          "analyzer": "char_wb",
+          "class_weight": "balanced",
+          "max_iter": 1000,
+          "min_df": 1,
+          "ngram_range": [
+            2,
+            5
+          ],
+          "solver": "lbfgs",
+          "sublinear_tf": true
+        },
+        "per_class": {
+          "ambiguous_or_general": {
+            "f1": 0.833333,
+            "precision": 0.833333,
+            "predicted_count": 6,
+            "recall": 0.833333,
+            "support": 6,
+            "true_positives": 5,
+            "undefined_reason": null
+          },
+          "availability": {
+            "f1": 0.923077,
+            "precision": 1.0,
+            "predicted_count": 6,
+            "recall": 0.857143,
+            "support": 7,
+            "true_positives": 6,
+            "undefined_reason": null
+          },
+          "facilities": {
+            "f1": 0.615385,
+            "precision": 0.8,
+            "predicted_count": 5,
+            "recall": 0.5,
+            "support": 8,
+            "true_positives": 4,
+            "undefined_reason": null
+          },
+          "house_rules": {
+            "f1": 0.8,
+            "precision": 0.666667,
+            "predicted_count": 12,
+            "recall": 1.0,
+            "support": 8,
+            "true_positives": 8,
+            "undefined_reason": null
+          },
+          "location_and_contact": {
+            "f1": 0.923077,
+            "precision": 0.857143,
+            "predicted_count": 7,
+            "recall": 1.0,
+            "support": 6,
+            "true_positives": 6,
+            "undefined_reason": null
+          },
+          "out_of_scope": {
+            "f1": 0.769231,
+            "precision": 0.833333,
+            "predicted_count": 6,
+            "recall": 0.714286,
+            "support": 7,
+            "true_positives": 5,
+            "undefined_reason": null
+          },
+          "price": {
+            "f1": 0.833333,
+            "precision": 0.833333,
+            "predicted_count": 6,
+            "recall": 0.833333,
+            "support": 6,
+            "true_positives": 5,
+            "undefined_reason": null
+          }
+        }
+      },
+      "dummy_most_frequent": {
+        "accuracy": 0.166667,
+        "confusion_matrix": {
+          "labels": [
+            "price",
+            "facilities",
+            "availability",
+            "location_and_contact",
+            "ambiguous_or_general",
+            "house_rules",
+            "out_of_scope"
+          ],
+          "matrix": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              8,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              7,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              8,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              7,
+              0
+            ]
+          ]
+        },
+        "cv_macro_f1_mean": 0.043529,
+        "cv_macro_f1_std": 0.003768,
+        "macro_f1": 0.040816,
+        "macro_precision": 0.02381,
+        "macro_recall": 0.142857,
+        "params": {
+          "strategy": "most_frequent"
+        },
+        "per_class": {
+          "ambiguous_or_general": {
+            "f1": null,
+            "precision": null,
+            "predicted_count": 0,
+            "recall": 0.0,
+            "support": 6,
+            "true_positives": 0,
+            "undefined_reason": "precision tidak terdefinisi (0 prediksi untuk kelas ambiguous_or_general); F1 tidak terdefinisi karena pembagi 0 pada kelas ambiguous_or_general"
+          },
+          "availability": {
+            "f1": null,
+            "precision": null,
+            "predicted_count": 0,
+            "recall": 0.0,
+            "support": 7,
+            "true_positives": 0,
+            "undefined_reason": "precision tidak terdefinisi (0 prediksi untuk kelas availability); F1 tidak terdefinisi karena pembagi 0 pada kelas availability"
+          },
+          "facilities": {
+            "f1": null,
+            "precision": null,
+            "predicted_count": 0,
+            "recall": 0.0,
+            "support": 8,
+            "true_positives": 0,
+            "undefined_reason": "precision tidak terdefinisi (0 prediksi untuk kelas facilities); F1 tidak terdefinisi karena pembagi 0 pada kelas facilities"
+          },
+          "house_rules": {
+            "f1": 0.285714,
+            "precision": 0.166667,
+            "predicted_count": 48,
+            "recall": 1.0,
+            "support": 8,
+            "true_positives": 8,
+            "undefined_reason": null
+          },
+          "location_and_contact": {
+            "f1": null,
+            "precision": null,
+            "predicted_count": 0,
+            "recall": 0.0,
+            "support": 6,
+            "true_positives": 0,
+            "undefined_reason": "precision tidak terdefinisi (0 prediksi untuk kelas location_and_contact); F1 tidak terdefinisi karena pembagi 0 pada kelas location_and_contact"
+          },
+          "out_of_scope": {
+            "f1": null,
+            "precision": null,
+            "predicted_count": 0,
+            "recall": 0.0,
+            "support": 7,
+            "true_positives": 0,
+            "undefined_reason": "precision tidak terdefinisi (0 prediksi untuk kelas out_of_scope); F1 tidak terdefinisi karena pembagi 0 pada kelas out_of_scope"
+          },
+          "price": {
+            "f1": null,
+            "precision": null,
+            "predicted_count": 0,
+            "recall": 0.0,
+            "support": 6,
+            "true_positives": 0,
+            "undefined_reason": "precision tidak terdefinisi (0 prediksi untuk kelas price); F1 tidak terdefinisi karena pembagi 0 pada kelas price"
+          }
+        }
+      },
+      "word_tfidf_logreg": {
+        "accuracy": 0.708333,
+        "confusion_matrix": {
+          "labels": [
+            "price",
+            "facilities",
+            "availability",
+            "location_and_contact",
+            "ambiguous_or_general",
+            "house_rules",
+            "out_of_scope"
+          ],
+          "matrix": [
+            [
+              5,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              3,
+              0,
+              0,
+              1,
+              4,
+              0
+            ],
+            [
+              1,
+              0,
+              6,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              4,
+              1,
+              0,
+              1
+            ],
+            [
+              0,
+              1,
+              0,
+              1,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              1,
+              6,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              6
+            ]
+          ]
+        },
+        "cv_macro_f1_mean": 0.561148,
+        "cv_macro_f1_std": 0.107912,
+        "macro_f1": 0.711913,
+        "macro_precision": 0.7235,
+        "macro_recall": 0.715136,
+        "params": {
+          "C": 0.5,
+          "analyzer": "word",
+          "class_weight": "balanced",
+          "max_iter": 1000,
+          "min_df": 1,
+          "ngram_range": [
+            1,
+            2
+          ],
+          "solver": "lbfgs",
+          "sublinear_tf": true
+        },
+        "per_class": {
+          "ambiguous_or_general": {
+            "f1": 0.615385,
+            "precision": 0.571429,
+            "predicted_count": 7,
+            "recall": 0.666667,
+            "support": 6,
+            "true_positives": 4,
+            "undefined_reason": null
+          },
+          "availability": {
+            "f1": 0.857143,
+            "precision": 0.857143,
+            "predicted_count": 7,
+            "recall": 0.857143,
+            "support": 7,
+            "true_positives": 6,
+            "undefined_reason": null
+          },
+          "facilities": {
+            "f1": 0.461538,
+            "precision": 0.6,
+            "predicted_count": 5,
+            "recall": 0.375,
+            "support": 8,
+            "true_positives": 3,
+            "undefined_reason": null
+          },
+          "house_rules": {
+            "f1": 0.631579,
+            "precision": 0.545455,
+            "predicted_count": 11,
+            "recall": 0.75,
+            "support": 8,
+            "true_positives": 6,
+            "undefined_reason": null
+          },
+          "location_and_contact": {
+            "f1": 0.727273,
+            "precision": 0.8,
+            "predicted_count": 5,
+            "recall": 0.666667,
+            "support": 6,
+            "true_positives": 4,
+            "undefined_reason": null
+          },
+          "out_of_scope": {
+            "f1": 0.857143,
+            "precision": 0.857143,
+            "predicted_count": 7,
+            "recall": 0.857143,
+            "support": 7,
+            "true_positives": 6,
+            "undefined_reason": null
+          },
+          "price": {
+            "f1": 0.833333,
+            "precision": 0.833333,
+            "predicted_count": 6,
+            "recall": 0.833333,
+            "support": 6,
+            "true_positives": 5,
+            "undefined_reason": null
+          }
+        }
+      }
+    },
+    "selected_config": "char_wb_tfidf_logreg",
+    "selected_model_threshold_summary": {
+      "confident_accuracy": 0.852941,
+      "confident_accuracy_undefined_reason": null,
+      "confident_count": 34,
+      "coverage": 0.708333,
+      "effective_accuracy_with_threshold": 0.604167,
+      "low_confidence_count": 14,
+      "threshold": 0.3,
+      "total_test_rows": 48,
+      "zero_feature_count": 0
+    }
+  },
+  "threshold_calibration": {
+    "candidates": [
+      {
+        "confident_accuracy": 0.810811,
+        "confident_accuracy_undefined_reason": null,
+        "confident_count": 111,
+        "coverage": 0.555,
+        "effective_accuracy_with_threshold": 0.45,
+        "low_confidence_count": 89,
+        "threshold": 0.3
+      },
+      {
+        "confident_accuracy": 0.869048,
+        "confident_accuracy_undefined_reason": null,
+        "confident_count": 84,
+        "coverage": 0.42,
+        "effective_accuracy_with_threshold": 0.365,
+        "low_confidence_count": 116,
+        "threshold": 0.35
+      },
+      {
+        "confident_accuracy": 0.95082,
+        "confident_accuracy_undefined_reason": null,
+        "confident_count": 61,
+        "coverage": 0.305,
+        "effective_accuracy_with_threshold": 0.29,
+        "low_confidence_count": 139,
+        "threshold": 0.4
+      },
+      {
+        "confident_accuracy": 0.958333,
+        "confident_accuracy_undefined_reason": null,
+        "confident_count": 48,
+        "coverage": 0.24,
+        "effective_accuracy_with_threshold": 0.23,
+        "low_confidence_count": 152,
+        "threshold": 0.45
+      },
+      {
+        "confident_accuracy": 0.972973,
+        "confident_accuracy_undefined_reason": null,
+        "confident_count": 37,
+        "coverage": 0.185,
+        "effective_accuracy_with_threshold": 0.18,
+        "low_confidence_count": 163,
+        "threshold": 0.5
+      },
+      {
+        "confident_accuracy": 1.0,
+        "confident_accuracy_undefined_reason": null,
+        "confident_count": 23,
+        "coverage": 0.115,
+        "effective_accuracy_with_threshold": 0.115,
+        "low_confidence_count": 177,
+        "threshold": 0.55
+      },
+      {
+        "confident_accuracy": 1.0,
+        "confident_accuracy_undefined_reason": null,
+        "confident_count": 21,
+        "coverage": 0.105,
+        "effective_accuracy_with_threshold": 0.105,
+        "low_confidence_count": 179,
+        "threshold": 0.6
+      }
+    ],
+    "decision_reason": "Tidak ada kandidat ambang mencapai cakupan >= 0.70 pada OOF CV train.csv; dipilih 0.30 dengan cakupan tertinggi (0.5550).",
+    "initial_threshold": 0.45,
+    "method": "StratifiedGroupKFold OOF on train.csv only (no margin rule; QC1)",
+    "min_coverage_guard": 0.7,
+    "oof_raw_accuracy": 0.675,
+    "oof_raw_macro_f1": 0.668514,
+    "selected_threshold": 0.3
+  }
+}
