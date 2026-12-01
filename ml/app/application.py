@@ -1,26 +1,70 @@
 """Builds the kost-ml application.
 
-Tests and tools call create_app with their own settings and Gemini stand-in.
-The uvicorn entry point is app.main, which reads the environment first.
+Tests and tools call create_app with their own settings, Gemini stand-in, or
+classifier stand-in. The uvicorn entry point is app.main, which reads the
+environment first.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
+from typing import Any
+
 from fastapi import FastAPI
+from fastapi.openapi.utils import get_openapi
 
 from app.config import Settings
 from app.errors import install_error_handlers
 from app.log import get_logger
-from app.routers import health
+from app.routers import classify, health
 from app.schemas.health import HealthBody
+from app.services.classifier import (
+    DEFAULT_ARTIFACTS_DIR,
+    DEFAULT_CLASSIFY_TIMEOUT_SECONDS,
+    ArtifactQuestionClassifier,
+    QuestionClassifier,
+)
 from app.services.gemini import Gemini, GeminiNotConnected
 from app.version import VERSION
 
 
-def create_app(settings: Settings, gemini: Gemini | None = None) -> FastAPI:
+def _install_contract_openapi(app: FastAPI) -> None:
+    """Keep docs/openapi.json free of FastAPI's default HTTPValidationError schemas (QC5)."""
+
+    def custom_openapi() -> dict[str, Any]:
+        if app.openapi_schema is not None:
+            return app.openapi_schema
+        schema = get_openapi(
+            title=app.title,
+            version=app.version,
+            routes=app.routes,
+        )
+        schemas = schema.get("components", {}).get("schemas", {})
+        schemas.pop("HTTPValidationError", None)
+        schemas.pop("ValidationError", None)
+        app.openapi_schema = schema
+        return schema
+
+    app.openapi = custom_openapi  # type: ignore[method-assign]
+
+
+def create_app(
+    settings: Settings,
+    gemini: Gemini | None = None,
+    *,
+    classifier: QuestionClassifier | None = None,
+    artifacts_dir: Path | None = None,
+    classify_timeout_seconds: float = DEFAULT_CLASSIFY_TIMEOUT_SECONDS,
+) -> FastAPI:
     app = FastAPI(title="kost-ml", version=VERSION)
     app.state.settings = settings
     app.state.gemini = gemini if gemini is not None else GeminiNotConnected()
+    app.state.classifier = (
+        classifier
+        if classifier is not None
+        else ArtifactQuestionClassifier.from_dir(artifacts_dir or DEFAULT_ARTIFACTS_DIR)
+    )
+    app.state.classify_timeout_seconds = classify_timeout_seconds
     get_logger()
     install_error_handlers(app)
     # The model only documents the body in the OpenAPI schema; the route still
@@ -29,4 +73,6 @@ def create_app(settings: Settings, gemini: Gemini | None = None) -> FastAPI:
         health.router,
         responses={200: {"model": HealthBody, "description": "Layanan hidup."}},
     )
+    app.include_router(classify.router)
+    _install_contract_openapi(app)
     return app

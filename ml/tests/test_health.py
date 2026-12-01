@@ -81,7 +81,9 @@ def test_healthz_is_an_unknown_path(settings: Settings, fake_gemini: FakeGemini)
     client = client_with(settings, fake_gemini)
     assert client.get("/healthz").status_code == 404
     paths = set(create_app(settings, fake_gemini).openapi()["paths"])
-    assert paths == {"/health"}
+    assert "/health" in paths
+    assert "/healthz" not in paths
+    assert not any("healthz" in path.lower() for path in paths)
 
 
 def test_route_takes_no_request_and_imports_nothing_that_reaches_gemini() -> None:

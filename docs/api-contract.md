@@ -410,7 +410,8 @@ Error:
 
 | HTTP | `code` | Kapan |
 | --- | --- | --- |
-| 422 | `VALIDATION_ERROR` | Teks kosong atau terlalu panjang. |
+| 400 | `BAD_REQUEST` | Body bukan JSON yang sah, kosong, atau bukan `application/json` (sesuai 1.3). |
+| 422 | `VALIDATION_ERROR` | Teks kosong atau terlalu panjang, bukan string, atau ada field yang tidak dikenal. |
 | 503 | `SERVICE_UNAVAILABLE` | Pengklasifikasi belum siap dipakai. |
 | 504 | `UPSTREAM_TIMEOUT` | Pengklasifikasi tidak menjawab dalam batas waktu. |
 
@@ -511,3 +512,4 @@ Tetap tidak ada:
 | 0.5, catatan | 25 November 2026 | Spec `chatbot-question-dataset` task 1 (Jawaban 1 dan 6 pemilik repo): daftar tujuh kategori intent (`price`, `facilities`, `availability`, `location_and_contact`, `ambiguous_or_general`, `house_rules`, `out_of_scope`) dan catatan bahwa `unknown` hanya keluaran runtime ditambahkan di bagian 4.3 sebelum kode yang memakainya ditulis. Tidak ada endpoint, field, atau kode error yang berubah. |
 | 0.6 | 1 Desember 2026 | Spec `business-indicators` (keputusan pemilik repo, 1 Desember 2026): menambah field opsional `source` pada `POST /api/whatsapp-clicks` (2.4), menambah route publik `POST /api/visits` (2.6), dan menambah route pengelola `GET /pengelola/indikator/unduh?jenis=status\|harian` (3.2). |
 | 0.6, revisi | 1 Desember 2026 | Revisi spec `business-indicators` (keputusan pemilik repo, 1 Desember 2026): menambah nilai `tautan` ke daftar tertutup `source` pada `POST /api/whatsapp-clicks` (2.4) dan `POST /api/visits` (2.6) untuk saluran mulut ke mulut. Tidak ada endpoint atau kode error baru. |
+| 0.6, catatan | 1 Desember 2026 | Spec `question-classification` (keputusan pemilik repo, 1 Desember 2026): melengkapi baris `400 BAD_REQUEST` pada tabel error `POST /classify` (4.3, konsisten dengan 1.3). Tidak ada endpoint, field, atau kode error baru. |

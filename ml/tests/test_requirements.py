@@ -1,4 +1,6 @@
-"""Pinned dependencies of kost-ml (owner's rules of 22 November 2026)."""
+"""Pinned dependencies of kost-ml (owner's rules of 22 November 2026;
+scikit-learn and its transitive runtime dependencies approved 1 December 2026).
+"""
 
 from __future__ import annotations
 
@@ -7,7 +9,10 @@ import re
 from tests.support.server import ML_ROOT
 
 PIN = re.compile(r"^(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)==(?P<version>[0-9][0-9A-Za-z.]*)(\s*;\s*(?P<marker>[^#]+?))?\s*(#.*)?$")
-FORBIDDEN = re.compile(r"^(google|vertexai|scikit-learn|sklearn|pandas|opentelemetry-sdk|opentelemetry-exporter)", re.I)
+# scikit-learn (and its transitive runtime dependencies) was approved by the
+# repo owner on 1 December 2026 for spec 10 (question-classification).
+# Packages for future specs (Gemini/Vertex AI, pandas, OTel exporters) stay blocked.
+FORBIDDEN = re.compile(r"^(google|vertexai|pandas|opentelemetry-sdk|opentelemetry-exporter)", re.I)
 
 
 def lines(name: str) -> list[str]:
@@ -28,7 +33,19 @@ def packages(name: str) -> dict[str, str]:
 
 def test_runtime_file_pins_every_package() -> None:
     runtime = packages("requirements.txt")
-    assert {"fastapi", "uvicorn", "pydantic", "opentelemetry-api"} <= runtime.keys()
+    assert {
+        "fastapi",
+        "uvicorn",
+        "pydantic",
+        "opentelemetry-api",
+        "scikit-learn",
+        "numpy",
+        "scipy",
+        "joblib",
+        "cloudpickle",
+        "narwhals",
+        "threadpoolctl",
+    } <= runtime.keys()
     assert not [line for line in lines("requirements.txt") if line.startswith("-")]
 
 

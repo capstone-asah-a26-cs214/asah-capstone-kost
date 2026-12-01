@@ -1,20 +1,29 @@
 # Runtime packages of kost-ml. Every package, including the ones pulled in by
-# another package, is pinned to an exact version taken from the PyPI index on
-# 22 November 2026 for Python 3.12. The comment names the package that needs it.
-# Test tools live in requirements-dev.txt.
+# another package, is pinned to an exact version taken from the PyPI index for
+# Python 3.12 (base stack checked 22 November 2026; scikit-learn and its
+# transitive runtime dependencies checked 1 December 2026, owner approval).
+# The comment names the package that needs it. Test tools live in
+# requirements-dev.txt.
 
 fastapi==0.165.0
 uvicorn==0.54.0
 pydantic==2.14.4
+scikit-learn==1.9.1
 
 annotated-doc==0.0.7  # fastapi
 annotated-types==0.8.0  # pydantic
 anyio==4.16.0  # fastapi, starlette
 click==8.5.1  # uvicorn
+cloudpickle==3.1.3  # joblib
 h11==0.16.0  # uvicorn
 idna==3.20  # anyio
+joblib==1.6.0  # scikit-learn
+narwhals==2.30.0  # scikit-learn
+numpy==2.5.5  # scikit-learn, scipy
 opentelemetry-api==1.45.2  # fastapi; interface only, no SDK or exporter
 pydantic_core==2.50.5  # pydantic
+scipy==1.18.1  # scikit-learn
 starlette==1.10.0  # fastapi
+threadpoolctl==3.8.0  # scikit-learn
 typing-inspection==0.4.5  # fastapi, pydantic
 typing_extensions==4.16.0  # fastapi, pydantic, anyio, starlette

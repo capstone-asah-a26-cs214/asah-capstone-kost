@@ -1,6 +1,201 @@
 {
   "components": {
     "schemas": {
+      "ClassifierInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "trained",
+              "generative"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "version"
+        ],
+        "title": "ClassifierInfo",
+        "type": "object"
+      },
+      "ClassifyAlternative": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "intent": {
+            "enum": [
+              "price",
+              "facilities",
+              "availability",
+              "location_and_contact",
+              "ambiguous_or_general",
+              "house_rules",
+              "out_of_scope"
+            ],
+            "title": "Intent",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intent",
+          "confidence"
+        ],
+        "title": "ClassifyAlternative",
+        "type": "object"
+      },
+      "ClassifyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "Pertanyaan calon penghuni, 1 sampai 500 karakter Unicode setelah spasi tepi dibuang.",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ClassifyRequest",
+        "type": "object"
+      },
+      "ClassifyResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ClassifyAlternative"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "classifier": {
+            "$ref": "#/components/schemas/ClassifierInfo"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "intent": {
+            "enum": [
+              "price",
+              "facilities",
+              "availability",
+              "location_and_contact",
+              "ambiguous_or_general",
+              "house_rules",
+              "out_of_scope",
+              "unknown"
+            ],
+            "title": "Intent",
+            "type": "string"
+          },
+          "is_confident": {
+            "title": "Is Confident",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "intent",
+          "is_confident",
+          "alternatives",
+          "classifier"
+        ],
+        "title": "ClassifyResponse",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorObject"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "description": "Nama kolom yang gagal validasi.",
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "description": "Pesan perbaikan berbahasa Indonesia untuk kolom tersebut.",
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "message"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ErrorObject": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "Kode error tetap dari docs/api-contract.md bagian 1.3.",
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ErrorDetail"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hanya disertakan pada VALIDATION_ERROR (422).",
+            "title": "Details"
+          },
+          "message": {
+            "description": "Pesan error berbahasa Indonesia tanpa isi masukan pengguna.",
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorObject",
+        "type": "object"
+      },
       "HealthBody": {
         "additionalProperties": false,
         "properties": {
@@ -42,6 +237,74 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/classify": {
+      "post": {
+        "operationId": "classify_question",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassifyResponse"
+                }
+              }
+            },
+            "description": "Hasil klasifikasi kategori pertanyaan."
+          },
+          "400": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Body bukan JSON yang sah atau kosong (BAD_REQUEST)."
+          },
+          "422": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Isi permintaan tidak memenuhi aturan validasi (VALIDATION_ERROR)."
+          },
+          "503": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Pengklasifikasi belum siap dipakai (SERVICE_UNAVAILABLE)."
+          },
+          "504": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Pengklasifikasi melewati batas waktu (UPSTREAM_TIMEOUT)."
+          }
+        },
+        "summary": "Classify question"
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",
