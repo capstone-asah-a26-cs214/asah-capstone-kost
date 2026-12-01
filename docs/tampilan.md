@@ -162,6 +162,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 - Judul "Kamar kost dekat kampus UPN" dengan satu kalimat pengantar **[turunan C13]** untuk teksnya.
 - Kotak pemberitahuan data simulasi, bila ada kamar simulasi (`public-catalog` R1.12).
 - "Semua kamar" dengan keterangan urutan **[turunan C13]** untuk teksnya.
+- Kartu saringan kamar (`room-filter` **[turunan F6]**), di dalam bagian "Semua kamar" sebelum daftar kartu: form GET murni berlatar `surface` bergaris `card-line` dengan dua pilihan dropdown (`AC`, `Rumah`), dua kotak centang terbungkus label (`Kamar mandi dalam`, `Hanya yang tersedia`), tombol utama `Terapkan` (`accent` / `surface`), tautan `Hapus saringan` (`control-line` / `surface`) saat saringan aktif, dan baris jumlah hasil di bawah kartu. Semua kontrol minimal 44 px; tanpa token dan tanpa pasangan warna baru.
 - Kartu kamar, seluruh kartu satu tautan:
   - foto 190 px dengan pil status di pojok kiri atas;
   - kode dan tipe, dengan label kecil "Simulasi" di sampingnya bila perlu;
