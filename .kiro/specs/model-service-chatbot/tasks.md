@@ -46,7 +46,7 @@
   - Tampilkan `CHAT_PRIVACY_NOTICE` di atas kolom pesan saat panel `ChatWidget` dibuka (`web/lib/chat-text.ts`, `web/components/catalog/chat-widget.tsx`), perbarui `web/tests/chat-widget.test.ts` & `web/e2e/chatbot-widget.spec.ts`.
   - Lulus `pytest`, `tsc`, `lint`, `npm run test:all`, dan `npm run test:e2e` (360 px) sebelum commit/push dan deploy B4/B7.
 
-- [ ] **Task 9 — Perapian widget chat mengambang ringkas, pil pertanyaan cepat, R4.10 padat, dan launcher tombol tutup (2 Desember 2026)** *(R4.1, R4.3, R4.5, R4.10, R5.1–R5.4)*
+- [x] **Task 9 — Perapian widget chat mengambang ringkas, pil pertanyaan cepat, R4.10 padat, dan launcher tombol tutup (2 Desember 2026)** *(R4.1, R4.3, R4.5, R4.10, R5.1–R5.4)*
   - Perbarui `requirements.md`, `design.md`, dan `tasks.md` spec ini bersama revisi `responsive-public` Fase 3.
   - Ringkas `ChatWidget` & `web/lib/chat-text.ts`: header tanpa subjudul, gelembung pembuka `"Halo kak, mau tanya apa soal kamar?"`, 4 pil pertanyaan cepat (`>= 44 px`, langsung mengirim lalu hilang), kolom ketik 1–4 baris auto-grow + `Enter`/`Shift+Enter` + tombol kirim ikon panah `44 px` (`aria-label="Kirim"`), penghitung tampil mulai `>= 400` karakter, privasi R4.10 padat satu baris + `"Info"` (`<details>`/`<summary>`) di bawah input, dan launcher berubah menjadi tombol tutup `×` (`aria-label="Tutup chatbot"`) saat panel terbuka.
   - Perbarui unit (`web/tests/chat-widget.test.ts`) dan e2e (`web/e2e/chatbot-widget.spec.ts`, `web/e2e/responsive-public.spec.ts`), lulus `tsc`, `lint`, `npm run test:all`, `npm run test:e2e` dengan log, serta verifikasi pasca-deploy `kost-web` B7.

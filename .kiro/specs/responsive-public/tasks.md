@@ -64,7 +64,7 @@
   - Requirement: `responsive-public` R1.1, R2.1, R3.1, R4.2–R4.3, R5.1 (`RP15`–`RP17`); `model-service-chatbot` R4.1, R4.3, R4.5, R4.10.
   - Hapus navigasi jangkar header di `catalog-header.tsx`; ringkas `chat-text.ts` & `chat-widget.tsx` (tanpa subjudul, gelembung pembuka + 4 pil cepat, auto-grow 1–4 baris + `Enter`/`Shift+Enter` + tombol panah `44 px`, penghitung `>= 400`, R4.10 padat + `"Info"` di bawah input, launcher `×` saat terbuka); rapikan `page.tsx`, `map-preview.tsx`, `site-location.tsx`, `qr-code.tsx`, `share-room.tsx`, dan `photo-with-fallback.tsx`. Halaman pengelola tidak diubah.
 
-- [ ] **Task 14 — Pembaruan unit & E2E, tangkapan layar, deploy ulang `kost-web` B7, dan penutupan dokumen**
+- [x] **Task 14 — Pembaruan unit & E2E, tangkapan layar, deploy ulang `kost-web` B7, dan penutupan dokumen**
   - Requirement: `responsive-public` R1–R5; `model-service-chatbot` R4–R5; `gcp-deployment` B7.
   - Perbarui `chat-widget.test.ts`, `room-card.test.ts`, `chatbot-widget.spec.ts`, dan `responsive-public.spec.ts`; jalankan `tsc`, `lint`, `test:all`, `test:e2e` dengan log di `F:\kost-scratch\`; tinjau tangkapan layar terbaru di `docs/testing/responsive-public/`; commit & push.
   - Deploy ulang `kost-web` prosedur B7 dengan berkas env yang sudah diperbaiki encodingnya (13 env, rollback `kost-web-00013-gl5` bila gagal), cek `KOST_ADDRESS` bebas mojibake & UTF-8 valid (ya/tidak saja), cek GET + tepat 1 `POST /api/chat` + log Cloud Run.

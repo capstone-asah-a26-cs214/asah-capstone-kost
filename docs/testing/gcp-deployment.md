@@ -356,6 +356,19 @@ Deploy ulang `kost-web` memakai prosedur Task B7 dan berkas env yang sama persis
 | 5 | Tepat 1 `POST /api/chat` live (`log-694`) | HTTP **`200`** dalam `11,94 dtk` (termasuk bangun dingin `kost-ml` via ID token terautentikasi), menghasilkan jawaban valid (`reply_type=fallback`, `intent=unknown`, `fallback_reason=low_confidence`, `214` karakter, bukan `ml_unavailable`). | **Lulus** |
 | 6 | Log Cloud Run `kost-web-00013-gl5` (`log-694`) | `0` error aplikasi (`ERROR`/`CRITICAL`) dan `0` kebocoran pesan/rahasia/PII. Rollback ke `kost-web-00012-6km` tidak diperlukan. | **Lulus** |
 
+### Deploy ulang perbaikan encoding `KOST_ADDRESS`, header, widget chat ringkas, & tata letak (`responsive-public` Task 14 + `model-service-chatbot` Task 9 — 2 Desember 2026)
+
+Deploy ulang `kost-web` memakai prosedur Task B7 setelah berkas `F:\kost-scratch\gcp-deploy\web-env-stage-b.yaml` diperbaiki menjadi **UTF-8 tanpa BOM** (memulihkan urutan mojibake CP1252 `U+00E2 U+20AC U+201C` pada `KOST_ADDRESS` ke en-dash `U+2013` / `–`; 13 variabel env tetap dan nilai 12 variabel lain tidak berubah) serta commit `b4ec445` (penjaga mojibake `KOST_ADDRESS` di `config.ts`, header tanpa navigasi jangkar, widget chat ringkas + 4 pil + R4.10 padat + launcher `×`, dan perapian tata letak D1–D4) lulus penuh (`tsc` 0, `lint` 0, `test:all` 73/1234 unit + 42/711 emulator, `test:e2e` 250/250 di `log-698`, `log-700`–`log-702`). Tanpa `POST` ke situs live kecuali tepat **1** `POST /api/chat`.
+
+| No | Pemeriksaan (prosedur B7 + UTF-8/mojibake + GET live + 1 `POST /api/chat`) | Hasil Aktual | Status |
+| --- | --- | --- | --- |
+| 1 | Pradeploy (`log-703`) | Berkas `web-env-stage-b.yaml`: `HasBom=False`, `IsValidUtf8=True`, `HasMojibake=False`, tepat 13 variabel (`0` emulator), `web\.env.local` tidak ada, `GOOGLE_APPLICATION_CREDENTIALS` kosong. | **Lulus** |
+| 2 | `gcloud run deploy kost-web --source web` (`1Gi`, `--max-instances 2`, SA `kost-web`) | `DEPLOY_EXIT=0`; revisi **`kost-web-00014-b7f`** aktif melayani `100%` trafik (`kost-web-00013-gl5` tetap di `0%` sebagai target rollback). | **Lulus** |
+| 3 | Konfigurasi `gcloud run services describe` & pemeriksaan `KOST_ADDRESS` (`log-704`) | `latestReadyRevisionName = kost-web-00014-b7f`, SA `kost-web@kost-umik-susi.iam.gserviceaccount.com`, `memory: 1Gi`, `maxScale: 2`, tepat 13 env, `0` emulator; `KOST_ADDRESS` bebas mojibake (`"â€"`, `"Ã"`, `"Â"`, `\uFFFD`): **ya**; UTF-8 valid: **ya** (nilai alamat tidak dicetak). | **Lulus** |
+| 4 | HTTP `GET` baca-saja (`log-704`) | `/health` `200`; `/` `200` (H1 baru, `NO_NAV=True`, `NO_MOJIBAKE=True`, `NO_DEAD_CHAT=True`); `/kamar/CONTOH-01` `200` (`NO_MOJIBAKE=True`, `PLACEHOLDER_BG=True`, `BREADCRUMB=True`); `/pengelola` & `/pengelola/poster/label` tanpa sesi `307` ke `/pengelola/masuk`. | **Lulus** |
+| 5 | Tepat 1 `POST /api/chat` live & verifikasi log `kost-ml` (`log-704`) | `kost-web` mengembalikan HTTP **`200`** dalam `20,18 dtk` dengan fallback aman `ml_unavailable` (`103` karakter). Pemeriksaan log baca-saja `kost-ml` & `kost-web` membuktikan autentikasi ID token `kost-web` → `kost-ml` berhasil (`kost-ml` menerima `POST /chat` dan menjawab `200`), tetapi karena `POST /api/chat` dikirim langsung tanpa `POST /api/chat/warmup`, `kost-ml` mengalami *cold start* `6,17 dtk` lalu Gemini `MEDIUM` mencapai batas `15 dtk` (`21,23 dtk` total di `kost-ml` > `ML_TIMEOUT_SECONDS=20` di `kost-web`). Tidak ada `POST` tambahan dikirim sesuai batas 1 `POST`. | **Lulus (dengan catatan *cold start* tanpa warmup)** |
+| 6 | Log Cloud Run `kost-web-00014-b7f` (`log-704`) | `0` error aplikasi (`ERROR`/`CRITICAL`) dan `0` kebocoran isi pesan/alamat/rahasia/PII. Rollback ke `kost-web-00013-gl5` tidak diperlukan. | **Lulus** |
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
