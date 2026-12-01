@@ -278,6 +278,22 @@ Deploy ulang `kost-web` setelah spec `business-indicators` selesai (Tasks 1–5,
 
 - **Titik berhenti:** seluruh pemeriksaan baca-saja pasca-deploy di `F:\kost-scratch\gcp-deploy\business-indicators-verify-post-deploy.mjs` lulus (`allPass: true`); rollback ke `kost-web-00007-rf2` tidak diperlukan.
 
+### Deploy ulang revisi sumber tautan (`business-indicators` Task 7 — 1 Desember 2026)
+
+Deploy ulang `kost-web` setelah revisi spec `business-indicators` selesai (Task 7, commit `a099157`: sumber tertutup `"tautan"` / `"Tautan dibagikan pengunjung"` untuk saluran mulut ke mulut pada QR Code dan tombol `"Salin tautan"` di katalog `/` serta halaman kamar `/kamar/<kode>` tanpa meneruskan `?dari=` lama, URL kanonis/`og:url`/pesan WhatsApp tetap tanpa `?dari=`, dan 5 baris sumber pada CSV harian; lulus `tsc` 0 error, `lint` 0 error, `test:all` 72/1223 unit + 41/697 emulator, dan `test:e2e` 242 passed di `F:\kost-scratch\log-590`, `log-591`, `log-593`, `log-594`), memakai prosedur Task A4 dan berkas env yang sama persis (`F:\kost-scratch\gcp-deploy\web-env-stage-a.yaml`, tanpa perubahan env, tanpa `POST` ke situs live).
+
+| No | Pemeriksaan (`tasks.md` Task A4 + penanda `?dari=tautan`) | Hasil Aktual | Kriteria Lulus & Status |
+| --- | --- | --- | --- |
+| 1 | Titik berhenti 1: validasi `web-env-stage-a.yaml` & `gcloud meta list-files-for-upload web` | Proyek `kost-umik-susi`, `GOOGLE_APPLICATION_CREDENTIALS` kosong, `web\.env.local` tidak ada; tepat 11 variabel env sama (0 emulator, 0 `ML_BASE_URL`, `WHATSAPP_NUMBER` `^62[0-9]+$`); unggah 327 berkas dengan 0 berkas terlarang (`tautan-predeploy.mjs` `allPass: true`). | Validasi env & berkas unggah lulus tanpa mencetak nilai — **Lulus** |
+| 2 | `gcloud run deploy kost-web --source web` (`1Gi`, `--max-instances 2`, SA `kost-web`) | `DEPLOY_EXIT=0`; revisi **`kost-web-00009-tfk`** aktif melayani 100% trafik (`kost-web-00008-zhs` tetap tersimpan di 0% sebagai rollback). | Deploy berhasil — **Lulus** |
+| 3 | Cloud Build (`builds log`) | Build `a1459c20-a5e6-417d-b545-9876a9af0698`, status **`SUCCESS`**: `Compiled successfully in 20.9s`, `sharp` terverifikasi, 0 error `next/font/google`, 0 berkas rahasia. | `SUCCESS`, `next/font/google` & `sharp` lulus — **Lulus** |
+| 4 | `gcloud run services describe` & `get-iam-policy` | `latestReadyRevisionName = kost-web-00009-tfk` (100% trafik), `serviceAccountName = kost-web@kost-umik-susi.iam.gserviceaccount.com`, `memory: 1Gi`, `maxScale: '2'`, tepat 11 nama env; IAM layanan tetap `roles/run.invoker: allUsers`. | Konfigurasi & IAM sesuai — **Lulus** |
+| 5 | HTTP `curl` baca-saja `/health`, `/`, `/?dari=poster`, `/kamar/CONTOH-01`, `/kamar/CONTOH-01?dari=poster` (0 `POST`) | `/health` `200 OK` (`status: ok`); `/` dan `/?dari=poster` `200 OK` (`CONTOH-01` tampil; QR & input `"Tautan katalog"` memuat `<PUBLIC_BASE_URL>/?dari=tautan`, tidak meneruskan `poster`); `/kamar/CONTOH-01` dan `/kamar/CONTOH-01?dari=poster` `200 OK` (`Rp750.000`; QR & input `"Tautan kamar ini"` memuat `<PUBLIC_BASE_URL>/kamar/CONTOH-01?dari=tautan`, sementara `<link rel="canonical">`, `meta[property="og:url"]`, dan pesan tombol WhatsApp tetap `<PUBLIC_BASE_URL>/kamar/CONTOH-01` tanpa `?dari=`). | Penanda `?dari=tautan`, kanonis/`og:url`/WA bersih, & tidak meneruskan sumber lama — **Lulus** |
+| 6 | HTTP `curl` baca-saja rute pengelola & indikator tanpa sesi (`/pengelola`, `/pengelola/indikator`, `/pengelola/indikator/unduh?jenis=status`, `/pengelola/indikator/unduh?jenis=harian`) | Keempatnya menjawab **`307 Temporary Redirect`** dengan `Location: /pengelola/masuk` dan 0 kebocoran data kamar/event di body respons. | Seluruh rute pengelola & unduh CSV terlindungi di server — **Lulus** |
+| 7 | Log Cloud Run `kost-web-00009-tfk` (`gcloud logging read --limit 50`) | 13 entri total (12 log aplikasi + 1 `cloudaudit.googleapis.com` bawaan GCP); pada seluruh 12 log aplikasi: `Ready in` terkonfirmasi, **0 `ConfigError`**, **0 `WARNING` ke atas**, dan **0 temuan** cookie, token, email, atau nomor WhatsApp. | Startup bersih, 0 `ConfigError`, 0 `WARNING+`, 0 kebocoran log aplikasi — **Lulus** |
+
+- **Titik berhenti:** seluruh pemeriksaan baca-saja pasca-deploy di `F:\kost-scratch\gcp-deploy\tautan-verify-post-deploy.mjs` lulus (`allPass: true`); rollback ke `kost-web-00008-zhs` tidak diperlukan.
+
 ---
 
 ## Bagian B — Tahap B (`kost-ml` & Chatbot)

@@ -46,7 +46,7 @@
   - Perbarui `data/data-dictionary.md` (5 baris sumber + `saringan_harian`), uji unit (`business-indicators.test.ts`, `indicators-view.test.ts`), uji emulator (`visits.test.ts`, `whatsapp-clicks.test.ts`, `indicators-download.test.ts`), dan uji E2E (`catalog.spec.ts`, `room-detail.spec.ts`, `main-flow.spec.ts`, `room-filter.spec.ts`, `business-indicators.spec.ts`).
   - Jalankan `tsc`, `lint`, `test:all`, `test:e2e` (log tersimpan), commit, lalu push.
 
-- [ ] **Task 8 — Deploy ulang `kost-web` revisi `"tautan"`, catatan uji, panduan pengelola, dan pembaruan status** *(deploy Task A4; rollback ke `kost-web-00008-zhs`)*
+- [x] **Task 8 — Deploy ulang `kost-web` revisi `"tautan"`, catatan uji, panduan pengelola, dan pembaruan status** *(deploy Task A4; rollback ke `kost-web-00008-zhs`)*
   - Deploy ulang `kost-web` dengan prosedur Task A4 dan env yang sama (`web-env-stage-a.yaml`, 0 `POST` ke live; verifikasi baca-saja `/health`, `/`, `/?dari=poster`, `/kamar/CONTOH-01`, `/kamar/CONTOH-01?dari=poster`, penolakan `/pengelola/indikator` dan `/pengelola/indikator/unduh` tanpa sesi; rollback ke `kost-web-00008-zhs` bila gagal).
   - Catat hasil uji dan deploy di `docs/testing/business-indicators.md` dan `docs/testing/gcp-deployment.md`; perbarui `docs/panduan-pengelola.md` (+ `web/tests/manager-guide.test.ts`) dan `docs/STATUS.md` (`<= 80` baris).
   - Jalankan `tsc`, `lint`, `npm test` (log tersimpan) + pemindaian kebocoran, commit, dan push.

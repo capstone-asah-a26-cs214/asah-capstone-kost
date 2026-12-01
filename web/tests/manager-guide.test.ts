@@ -73,6 +73,7 @@ import {
   WRONG_CREDENTIALS_MESSAGE,
 } from "@/lib/sign-in-messages";
 import { SIGNED_OUT_THIS_DEVICE_NOTICE } from "@/lib/sign-out-notice";
+import { TRAFFIC_SOURCE_LABELS } from "@/lib/traffic-source";
 import { AUTH_UNAVAILABLE_MESSAGE, FIRESTORE_UNAVAILABLE_MESSAGE, STORAGE_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
 import { PHOTO_UPLOAD_UNCERTAIN_MESSAGE } from "@/lib/server/photo-store";
 import { PHOTO_FORMAT_MESSAGE, PHOTO_TOO_LARGE_MESSAGE } from "@/lib/server/photos";
@@ -235,6 +236,7 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   UNCONFIRMED_NOTE,
   ...Object.values(ROOM_STATUS_LABELS),
   ...Object.values(VERIFICATION_LABELS),
+  ...Object.values(TRAFFIC_SOURCE_LABELS),
   ...FACILITY_OPTIONS.map((option) => option.label),
 ];
 
