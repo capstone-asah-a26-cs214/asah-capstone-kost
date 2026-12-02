@@ -55,7 +55,7 @@ tampilan di `docs/tampilan.md`; cara menjalankan di `README.md`.
 
 1. `room-data-analysis` (spec 7): **draf laporan menunggu tinjauan pemilik repo** (`docs/analysis/laporan-analisis-data.md`); `gcp-deployment` (spec 12): Tahap A (A1–A8) & Tahap B (B1–B10) selesai, A9–A10 ditunda sampai presentasi/serah terima (A11 menunggu arahan); fitur FAQ/data chatbot ditunda; spec 9 (`clustering-comparison`) menunggu keputusan objek clustering & sumber dataset.
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
-3. Uji terakhir (2 Des 2026): `web` `tsc` 0 error (`log-706`), `lint` 0 error (`log-707`), unit 73/1234 (`log-735`, `log-708`) & emulator 42/711 (`log-708`, 0 crash `0xC0000409`), `test:e2e` 250 (`log-710`, 6.3m); `ml` `pytest` **241 passed** (`log-741`/`log-743`/`log-744`/`log-746`, `pip check` bersih `log-736`), *guardrails* `14/14` + `1/1` FAQ (`log-629`), `pipelines.price_prediction` v3 resmi `EXIT=0` (`log-742`), `pipelines.market_analysis` revisi 1 resmi `EXIT=0` (`log-745`).
+3. Uji terakhir (2 Des 2026): `web` `tsc` 0 error (`log-706`), `lint` 0 error (`log-707`), unit 73/1234 (`log-748`, `0` crash `0xC0000409`) & emulator 42/711 (`log-708`, 0 crash `0xC0000409`), `test:e2e` 250 (`log-710`, 6.3m); `ml` `pytest` **241 passed** (`log-747`, `pip check` bersih `log-736`), *guardrails* `14/14` + `1/1` FAQ (`log-629`), `pipelines.price_prediction` v3 resmi `EXIT=0` (`log-742`), `pipelines.market_analysis` revisi 1 resmi `EXIT=0` (`log-745`).
 
 ## Keputusan terbuka
 

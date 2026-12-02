@@ -25,11 +25,13 @@ Diperbarui: 2 Desember 2026 (Iterasi 1, Iterasi 2 — Fitur Lokasi, & **Iterasi 
 | **Status target `R² > 0,80` (data uji)** | **BELUM TERCAPAI** | **BELUM TERCAPAI** | **BELUM TERCAPAI** |
 | **Status artefak aktif** | Diarsipkan | Diarsipkan | **Aktif (perbaikan cakupan data, `PP14`)** |
 
-**Pembacaan jujur perbandingan v1, v2, dan v3:**
-- **Target `R² > 0,80` pada data uji tetap BELUM TERCAPAI** pada Iterasi 3 (`Test R² = 0,7670`, masih `-0,0330` di bawah `0,80`; rata-rata `CV R² = 0,7321 ± 0,0248`).
-- Angka v3 **tidak dapat dibandingkan langsung secara apel-ke-apel** dengan v1/v2 karena `102` baris `kontrakan` (`88` baris lolos flag kualitas) telah dikeluarkan sebelum pembagian data, sehingga komposisi himpunan latih dan uji ikut berubah (`1.869 → 1.839` baris uji).
-- Mengeluarkan rumah `kontrakan` yang bertarif jauh lebih tinggi dan berstruktur harga berbeda secara nyata membersihkan segmen ekor atas (`>= Rp2.000.000`: `RMSE` turun dari `Rp821.595` di v2 menjadi `Rp624.500` di v3), dan membuat `hist_gradient_boosting_log` (`lr=0.05, max_leaf_nodes=31, min_samples_leaf=20, max_iter=500, l2_regularization=5.0`) mengungguli seluruh 7 konfigurasi lain baik di CV latih (`0,7321` vs `0,7300` untuk `raw`) maupun di data uji (`0,7670` vs `0,7620`).
-- Perhatikan pula bahwa simpangan baku `CV R²` pada v3 sedikit melebar (`±0,0248`, rentang fold `0,6919–0,7671`) karena masih ada sebagian kecil iklan kamar kost eksklusif bertarif tinggi (hingga `Rp9.500.000` di data latih) yang terkonsentrasi di fold ke-4 (`0,6919`), sementara pada data uji skor `0,7670` berada di sisi atas rentang CV. Karenanya, **rata-rata CV (`0,7321 ± 0,0248`, `CV MAE Rp185.284`)** tetap menjadi patokan kehati-hatian utama bersama metrik uji.
+### Membaca hasil v3
+
+Dari v2 (`ml/artifacts/price-eval-v2.json`) ke v3 (`ml/artifacts/price-eval.json`), `CV R²` hanya naik tipis dari **`0,7281`** menjadi **`0,7321`** (`+0,0040`), sedangkan `Test R²` melonjak jauh lebih besar dari **`0,6975`** menjadi **`0,7670`** (`+0,0695`) dan `Test RMSE` turun tajam dari **`Rp318.017`** menjadi **`Rp253.957`** (`-Rp64.060`). Lonjakan skor uji yang jauh lebih besar daripada kenaikan CV tersebut terjadi **terutama karena himpunan data uji ikut berubah** (`1.869 → 1.839` baris): baris rumah `kontrakan` yang bertarif mahal dan sulit ditebak ikut keluar dari data uji (sehingga `RMSE` segmen `>= Rp2.000.000` turun dari `Rp821.595` di v2 ke `Rp624.500` di v3). Oleh karena itu, **`CV R²` (`0,7321`, `CV MAE Rp185.284`) dipakai sebagai perkiraan kinerja utama**, bukan `Test R²` (`0,7670`). Selain itu, **simpangan baku CV v3 lebih besar (`±0,0248`, rentang 5 fold `0,6919–0,7671`)** dibanding v2 (`±0,0041`) maupun v1 (`±0,0104`), karena masih ada sebagian kecil iklan kamar kost eksklusif bertarif tinggi di data latih (hingga `Rp9.500.000`) yang menumpuk di fold ke-4 (`0,6919`). Target `R² > 0,80` pada data uji tetap **BELUM TERCAPAI** (`Test R² = 0,7670`, `-0,0330` di bawah `0,80`).
+
+**Catatan tambahan perbandingan v1, v2, dan v3:**
+- Angka v3 **tidak dapat dibandingkan langsung secara apel-ke-apel** dengan v1/v2 karena `102` baris `kontrakan` (`88` baris lolos flag kualitas) telah dikeluarkan sebelum pembagian data, sehingga komposisi himpunan latih dan uji ikut berubah (`7.528 → 7.470` latih; `1.869 → 1.839` uji).
+- Setelah baris `kontrakan` dikeluarkan, `hist_gradient_boosting_log` (`lr=0.05, max_leaf_nodes=31, min_samples_leaf=20, max_iter=500, l2_regularization=5.0`) mengungguli seluruh 7 konfigurasi lain baik di CV latih (`0,7321` vs `0,7300` untuk `raw`) maupun di data uji (`0,7670` vs `0,7620`).
 
 ---
 
