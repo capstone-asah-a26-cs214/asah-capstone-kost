@@ -13,10 +13,13 @@ planted in a copy of a real source file makes it fail.
 from __future__ import annotations
 
 import ast
+from decimal import Decimal, ROUND_HALF_UP
 import os
 import re
 import subprocess
 from pathlib import Path
+
+import pytest
 
 from app.application import create_app
 from tests.support.fakes import TEST_SETTINGS, FakeGemini
@@ -377,3 +380,117 @@ def test_gitignore_blocks_mamikos_csv_patterns(tmp_path: Path) -> None:
         if not fields[idx + 2] or fields[idx + 2].startswith("!")
     ]
     assert not_ignored == [], f"Pola .gitignore tidak memblokir: {not_ignored}"
+
+
+# Kost coordinate privacy guard:
+# When the local scratchpad deploy env exists, no git-tracked file may contain
+# the pair (KOST_MAP_LAT, KOST_MAP_LNG) from that file up to 3 decimal places.
+
+LOCAL_KOST_ENV_PATH = Path(r"F:\kost-scratch\gcp-deploy\web-env-stage-b.yaml")
+DECIMAL_3DP_TOKEN = re.compile(r"(?<![A-Za-z0-9_])(-?\d+\.\d{3,})")
+
+
+def _coordinate_forms_3dp(num_str: str) -> set[str]:
+    sign = "-" if num_str.startswith("-") else ""
+    whole, frac = num_str.lstrip("-").split(".", 1)
+    truncated = f"{sign}{whole}.{frac[:3].ljust(3, '0')}"
+    rounded = str(Decimal(num_str).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP))
+    return {truncated, rounded}
+
+
+def _read_kost_coord_forms_from_env(env_path: Path) -> tuple[set[str], set[str]] | None:
+    raw = env_path.read_text(encoding="utf-8")
+    m_lat = re.search(r'^KOST_MAP_LAT\s*:\s*["\']?(-?\d+\.\d+)', raw, re.M)
+    m_lng = re.search(r'^KOST_MAP_LNG\s*:\s*["\']?(-?\d+\.\d+)', raw, re.M)
+    if not m_lat or not m_lng:
+        return None
+    return _coordinate_forms_3dp(m_lat.group(1)), _coordinate_forms_3dp(m_lng.group(1))
+
+
+def find_kost_coordinate_pair_in_text(
+    rel_path: str,
+    text: str,
+    lat_forms: set[str],
+    lng_forms: set[str],
+) -> str | None:
+    lat_lines: list[int] = []
+    lng_lines: list[int] = []
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        for match in DECIMAL_3DP_TOKEN.finditer(line):
+            forms = _coordinate_forms_3dp(match.group(1))
+            if forms & lat_forms:
+                lat_lines.append(lineno)
+            if forms & lng_forms:
+                lng_lines.append(lineno)
+    if lat_lines and lng_lines:
+        lines = sorted(set(lat_lines + lng_lines))
+        return f"{rel_path}: baris {lines}"
+    return None
+
+
+def test_recognises_kost_coordinate_pair_to_three_decimals() -> None:
+    lat_forms = _coordinate_forms_3dp("-6.1238")
+    lng_forms = _coordinate_forms_3dp("106.9872")
+
+    hit = find_kost_coordinate_pair_in_text(
+        "contoh.py",
+        "lat = -6.12391\nother = 1\nlng = 106.98744\n",
+        lat_forms,
+        lng_forms,
+    )
+    assert hit == "contoh.py: baris [1, 3]"
+    assert "-6.123" not in hit and "106.987" not in hit
+
+    hit_rounded = find_kost_coordinate_pair_in_text(
+        "contoh_bulat.py",
+        "coords = (-6.124, 106.987)\n",
+        lat_forms,
+        lng_forms,
+    )
+    assert hit_rounded == "contoh_bulat.py: baris [1]"
+
+    assert (
+        find_kost_coordinate_pair_in_text("satu_sisi.py", "lat = -6.1238\nlng = 106.9999\n", lat_forms, lng_forms)
+        is None
+    )
+    assert (
+        find_kost_coordinate_pair_in_text("berbeda.py", "lat = -6.1288\nlng = 106.9812\n", lat_forms, lng_forms)
+        is None
+    )
+
+
+def test_no_tracked_file_contains_kost_coordinates_to_three_decimals() -> None:
+    if not LOCAL_KOST_ENV_PATH.is_file():
+        pytest.skip("Berkas env lokal scratchpad tidak ada; penjaga koordinat kost dilewati.")
+
+    coord_forms = _read_kost_coord_forms_from_env(LOCAL_KOST_ENV_PATH)
+    if coord_forms is None:
+        pytest.skip("Berkas env lokal scratchpad tidak memuat KOST_MAP_LAT dan KOST_MAP_LNG.")
+    lat_forms, lng_forms = coord_forms
+
+    result = subprocess.run(
+        ["git", "ls-files"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    tracked = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    assert "ml/tests/test_market_analysis.py" in tracked
+    assert "ml/tests/test_predict_price_endpoint.py" in tracked
+
+    offending: list[str] = []
+    for rel in tracked:
+        file_path = REPO_ROOT / rel
+        if not file_path.is_file():
+            continue
+        try:
+            text = file_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        finding = find_kost_coordinate_pair_in_text(rel, text, lat_forms, lng_forms)
+        if finding is not None:
+            offending.append(finding)
+
+    assert offending == [], f"Pasangan koordinat kost (3 desimal) terdeteksi pada berkas git: {offending}"

@@ -33,8 +33,8 @@ def _sample_payload(**overrides: object) -> dict[str, object]:
         "size_m2": 12.0,
         "gender": "putri",
         "electricity_included": "tidak",
-        "latitude": -7.3201,
-        "longitude": 112.7801,
+        "latitude": -7.316284,
+        "longitude": 112.783491,
         "nearest_campus": "UPN_Veteran",
         "dist_nearest_campus_km": 1.25,
         "facilities": {
@@ -194,8 +194,8 @@ def test_predict_price_logs_contain_no_feature_values(caplog: pytest.LogCaptureF
     caplog.set_level(logging.DEBUG, logger="kost_ml")
     client = TestClient(create_app(TEST_SETTINGS, FakeGemini()))
 
-    marker_lat = -7.31987
-    marker_lon = 112.78432
+    marker_lat = -7.31364
+    marker_lon = 112.78819
     marker_dist = 1.4321
     client.post(
         "/predict-price",
@@ -212,7 +212,7 @@ def test_predict_price_logs_contain_no_feature_values(caplog: pytest.LogCaptureF
     )
 
     combined = "\n".join(record.getMessage() for record in caplog.records)
-    for secret in ("-7.31987", "112.78432", "1.4321", "UPN_Veteran", "Rungkut", "fac_room_ac"):
+    for secret in (str(marker_lat), str(marker_lon), str(marker_dist), "UPN_Veteran", "Rungkut", "fac_room_ac"):
         assert secret not in combined
 
 
@@ -231,7 +231,7 @@ def test_price_model_loads_without_pipelines_package_like_docker_image(tmp_path:
         "pred = ArtifactPricePredictor.from_dir(Path('artifacts'))\n"
         "res = pred.predict(PricePredictionInput(\n"
         "    size_m2=12.0, gender='putri', electricity_included='tidak',\n"
-        "    latitude=-7.3201, longitude=112.7801, nearest_campus='UPN_Veteran',\n"
+        "    latitude=-7.317492, longitude=112.781936, nearest_campus='UPN_Veteran',\n"
         "    dist_nearest_campus_km=1.25, facilities={'fac_room_ac': 1}\n"
         "))\n"
         "assert res.predicted_price > 0 and res.resolved_subdistrict == 'Rungkut'\n"

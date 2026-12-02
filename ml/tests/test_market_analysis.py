@@ -162,8 +162,8 @@ def _build_synthetic_market_csv(path: Path, *, include_small_cell: bool = True) 
 def _write_synthetic_kost_env(path: Path) -> dict[str, str]:
     """Write a synthetic env file with unique sentinel values near KecAlpha."""
     sentinels = {
-        "KOST_MAP_LAT": "-7.3198765",
-        "KOST_MAP_LNG": "112.7801234",
+        "KOST_MAP_LAT": "-7.3147283",
+        "KOST_MAP_LNG": "112.7864192",
         "KOST_ADDRESS": "Jalan Rahasia Sintetis No 999 Surabaya",
         "WHATSAPP_NUMBER": "62899998888777",
         "KOST_MAPS_URL": "https://maps.app.goo.gl/SintetisRahasia999",
@@ -380,8 +380,8 @@ def test_kost_address_and_coordinates_never_appear_in_outputs_or_cli(
     sensitive_fragments = [
         sentinels["KOST_MAP_LAT"],
         sentinels["KOST_MAP_LNG"],
-        "-7.3198",
-        "112.7801",
+        sentinels["KOST_MAP_LAT"][:7],
+        sentinels["KOST_MAP_LNG"][:8],
         sentinels["KOST_ADDRESS"],
         "Rahasia Sintetis",
         sentinels["WHATSAPP_NUMBER"],
