@@ -31,3 +31,9 @@ blob-report/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+
+# External price-prediction dataset (kept outside the repo)
+data/external/*.csv
+data/external/**/*.csv
+kos_surabaya*.csv
+surabaya_kos*.csv

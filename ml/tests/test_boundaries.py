@@ -13,7 +13,9 @@ planted in a copy of a real source file makes it fail.
 from __future__ import annotations
 
 import ast
+import os
 import re
+import subprocess
 from pathlib import Path
 
 from app.application import create_app
@@ -291,3 +293,87 @@ def test_data_and_ml_hold_nothing_from_the_excluded_source() -> None:
         if EXCLUDED_SOURCE in path.name.lower().encode("utf-8") or EXCLUDED_SOURCE in path.read_bytes().lower()
     ]
     assert found == []
+
+
+# Price-prediction governance guard (owner decision, 2 December 2026):
+# External Mamikos Surabaya CSV dataset must stay outside the repo and never be tracked by git.
+
+MAMIKOS_CSV_PATTERNS = (
+    re.compile(r"(^|/)data/external/.+\.csv$", re.I),
+    re.compile(r"(^|/)kos_surabaya[^/]*\.csv$", re.I),
+    re.compile(r"(^|/)surabaya_kos[^/]*\.csv$", re.I),
+    re.compile(r"mami" + r"kos[^/]*\.csv$", re.I),
+    re.compile(r"(^|/)[^/]*mami" + r"kos[^/]*/.+\.csv$", re.I),
+)
+
+
+def is_forbidden_tracked_price_csv(rel_path: str) -> bool:
+    normalized = rel_path.replace("\\", "/")
+    return any(pattern.search(normalized) for pattern in MAMIKOS_CSV_PATTERNS)
+
+
+def test_recognises_forbidden_price_csv_paths() -> None:
+    assert is_forbidden_tracked_price_csv("data/external/kos_surabaya_clean.csv")
+    assert is_forbidden_tracked_price_csv("data/external/raw/prices.csv")
+    assert is_forbidden_tracked_price_csv("kos_surabaya_clean.csv")
+    assert is_forbidden_tracked_price_csv("ml/surabaya_kos_2026.csv")
+    assert is_forbidden_tracked_price_csv("data/mamikos/sample.csv")
+    assert not is_forbidden_tracked_price_csv("data/simulated/chatbot-questions/questions.csv")
+    assert not is_forbidden_tracked_price_csv("data/data-dictionary.md")
+
+
+def test_no_mamikos_csv_data_is_tracked_by_git() -> None:
+    result = subprocess.run(
+        ["git", "ls-files"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    tracked = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    assert "CLAUDE.md" in tracked
+    assert "data/data-dictionary.md" in tracked
+    offending = [path for path in tracked if is_forbidden_tracked_price_csv(path)]
+    assert offending == [], f"Berkas data harga Mamikos tidak boleh ter-track git: {offending}"
+
+
+def test_gitignore_blocks_mamikos_csv_patterns(tmp_path: Path) -> None:
+    sample_paths = [
+        "data/external/sample.csv",
+        "data/external/mamikos/kos_surabaya_clean.csv",
+        "kos_surabaya_clean.csv",
+        "surabaya_kos_2026.csv",
+        "ml/kos_surabaya_test.csv",
+    ]
+    empty = tmp_path / "empty-excludes"
+    empty.write_text("", encoding="utf-8")
+    env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": str(empty)}
+    result = subprocess.run(
+        [
+            "git",
+            "-c",
+            f"core.excludesFile={empty}",
+            "check-ignore",
+            "--no-index",
+            "--verbose",
+            "--non-matching",
+            "--stdin",
+            "-z",
+        ],
+        cwd=REPO_ROOT,
+        input="\0".join(sample_paths) + "\0",
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=env,
+    )
+    assert result.returncode in (0, 1), result.stderr
+    fields = result.stdout.split("\0")[:-1]
+    assert len(fields) == 4 * len(sample_paths)
+    not_ignored = [
+        fields[idx + 3]
+        for idx in range(0, len(fields), 4)
+        if not fields[idx + 2] or fields[idx + 2].startswith("!")
+    ]
+    assert not_ignored == [], f"Pola .gitignore tidak memblokir: {not_ignored}"

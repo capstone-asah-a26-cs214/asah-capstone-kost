@@ -122,10 +122,10 @@ Aturan tambahan:
 | 12 | gcp-deployment | Dua layanan di Cloud Run: `kost-web` publik dan `kost-ml` privat | Azim, Fawwaz, Darren |
 
 Spec tambahan maupun spec baru (misalnya `room-filter`, `interaction-analytics`,
-atau fitur lain untuk memecahkan masalah bisnis Kost Umik Susi) boleh dibuka
-kapan saja atas permintaan pemilik repo, tanpa kewajiban urutan tertentu
-(keputusan pemilik repo, 1 Desember 2026). `price-prediction` tetap tidak
-dibuka kecuali pemilik repo memutuskan lain (bagian 10).
+`price-prediction`, atau fitur lain untuk memecahkan masalah bisnis Kost Umik
+Susi) boleh dibuka kapan saja atas permintaan pemilik repo, tanpa kewajiban
+urutan tertentu (keputusan pemilik repo, 1–2 Desember 2026). `price-prediction`
+dibuka pada 2 Desember 2026 memakai dataset eksternal di luar repo (bagian 10).
 
 Catatan urutan: spec 1 (`project-foundation`, termasuk uji nyata pratinjau
 tautan di Cloud Run) telah diselesaikan lebih dulu; spec berikutnya dikerjakan
@@ -233,8 +233,13 @@ eksplisit pemilik repo):
 
 Batas tetap yang tetap berlaku:
 
-- **Tanpa scraping:** tidak melakukan scraping atau pengambilan data dari
-  platform properti.
+- **Tanpa scraping (dengan pengecualian tunggal):** tidak melakukan scraping
+  atau pengambilan data dari platform properti. Pengecualian tunggal atas
+  keputusan pemilik repo (2 Desember 2026): batas ini dicabut **khusus untuk
+  dataset Mamikos pada spec `price-prediction`** (hasil scraping anggota tim
+  Andi sekitar 12 November 2026, disimpan sengaja di luar repo dan tidak pernah
+  disalin atau di-commit ke repo; hanya untuk analisis dan perkiraan internal,
+  tidak dipublikasikan ulang; `docs/keputusan.md`).
 - **Tanpa WhatsApp otomatis tanpa persetujuan:** tidak mengirim pesan WhatsApp
   otomatis tanpa persetujuan eksplisit pemilik repo dan pengelola.
 - **Data pribadi penghuni:** fitur yang menyimpan data pribadi penghuni wajib
@@ -348,8 +353,13 @@ Ditetapkan pemilik repo:
   path halaman berbahasa Indonesia.
 - "Paling banyak ditanyakan" dari klik WhatsApp menggantikan "kamar paling
   diminati". Pencatatan klik WhatsApp wajib.
-- Dataset Mamikost tidak dipakai. Prediksi harga tetap di luar cakupan: spec
-  tambahan `price-prediction` tidak dibuka.
+- Spec `price-prediction` dibuka pada 2 Desember 2026 (menggantikan keputusan
+  16 November 2026) memakai dataset eksternal iklan kost Surabaya hasil scraping
+  Mamikos oleh anggota tim (Andi) sekitar 12 November 2026 yang disimpan sengaja
+  di luar repo dan tidak boleh disalin atau di-commit ke repo. Syarat penggunaan
+  Mamikos belum diperiksa (risiko diterima pemilik repo); data hanya dipakai
+  untuk analisis serta perkiraan harga internal (bukan harga resmi) dan tidak
+  dipublikasikan ulang (`docs/keputusan.md`).
 
 Sudah dikonfirmasi:
 
@@ -367,8 +377,6 @@ Sudah dipakai sebagai bawaan (tandai asumsi sampai dikonfirmasi):
 
 Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 
-- Sumber dataset harga. Hanya diperlukan bila `price-prediction` dibuka.
-  Hanya dataset publik berlisensi jelas; tanpa scraping; bukan Mamikost.
 - Objek clustering: data primer kamar atau dataset pembanding. Satu dataset
   untuk kedua konfigurasi.
 
