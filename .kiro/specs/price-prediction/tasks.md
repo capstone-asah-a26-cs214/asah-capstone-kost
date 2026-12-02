@@ -78,3 +78,18 @@
 - [x] **Task 15 — Laporan perbandingan v1/v2/v3, verifikasi akhir, dan commit Bagian A** (R9.6)
   - Perbarui `docs/testing/price-prediction.md`, `README.md` (`## 10. Prediksi harga`), dan `data/data-dictionary.md` (bagian dataset harga) dengan tabel v1, v2, v3 berdampingan, status `R² > 0,80`, alasan penggantian aktif tanpa gerbang skor CV, galat & *permutation importance* v3, serta catatan jujur Iterasi 3.
   - Jalankan `pytest -v` penuh pasca-run di `ml/` (`log-743`: `241 passed`), pastikan `git status` bersih dari CSV Mamikos dan nilai sensitif, lalu commit Bagian A.
+
+### Iterasi 4 — Fitur Jarak ke Kampus (Bagian A, Keputusan 2 Desember 2026, `PP15`–`PP16`)
+
+- [x] **Task 16 — Arsipkan pembanding v3 dan perbarui spec serta keputusan** (R10.1–R10.4)
+  - Salin `ml/artifacts/price-eval.json` → `price-eval-v3.json` dan `ml/artifacts/price-model-meta.json` → `price-model-meta-v3.json` apa adanya (verifikasi SHA-256 identik).
+  - Perbarui `.kiro/specs/price-prediction/{requirements.md, design.md, tasks.md}` (`PP15`–`PP16`) dan `docs/keputusan.md`.
+
+- [x] **Task 17 — Implementasi fitur `nearest_campus` & `dist_nearest_campus_km` serta `pytest`** (R10.2–R10.6)
+  - Perbarui `schema.py` (`nearest_campus` di `CORE_CATEGORICAL_FEATURES`, `dist_nearest_campus_km` di `CORE_NUMERIC_FEATURES`), `training.py` (`ARTIFACT_VERSION = "4.0.0"`, `ITERATION_NUMBER = 4`, `ITERATION_DISCLOSURE` Iterasi 4, `cv_mape_pct_mean` di meta, `top_by_group` di `permutation_importance`).
+  - Perluas `ml/tests/test_price_prediction.py` (kolom kampus di generator sintetis, gerbang fitur kampus, kedua cabang `--baseline-eval`, `0` kontrakan, 0 koordinat individual di `.joblib`) dan jalankan `pytest` pra-run (`log-749`, `log-750`).
+
+- [x] **Task 18 — Eksekusi pipeline resmi Iterasi 4 sekali, laporan v1–v4, dan commit Bagian A** (R10.1, R10.4, R10.7)
+  - Jalankan `python -m pipelines.price_prediction --data F:\kost-scratch\data\mamikos\kos_surabaya_clean.csv --baseline-eval artifacts\price-eval-v3.json` sekali (`log-751`: `EXIT=0`, `CV R² 0,7321 → 0,7348`, `delta=+0,0026`, `Test R² 0,7728`, `MAE Rp166.656`, `MAPE 16,19%`, `RMSE Rp250.805` → v4 menggantikan v3 sebagai model aktif).
+  - Audit `.joblib` aktif (5 atribut agregat saja, 0 koordinat individual, 0 `group_id`) dan verifikasi arsip v1/v2/v3 utuh.
+  - Perbarui `docs/testing/price-prediction.md`, `README.md`, `data/data-dictionary.md`, dan `docs/STATUS.md` dengan tabel **v1–v4** berdampingan + catatan jujur (*data uji sudah dibuka pada iterasi 1–3; v4 dipilih dari CV*), jalankan `pytest -v` pasca-run, lalu commit Bagian A.

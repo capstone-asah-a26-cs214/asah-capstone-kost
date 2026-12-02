@@ -62,6 +62,7 @@ def _generate_synthetic_csv(
     rng = np.random.default_rng(seed)
     subdistricts = ["Rungkut", "Sukolilo", "Gubeng", "Wonokromo"]
     sub_base = {"Rungkut": 750_000, "Sukolilo": 950_000, "Gubeng": 1_100_000, "Wonokromo": 850_000}
+    campuses = ["UPN_Veteran", "ITS", "UNAIR_B", "UNESA_Ketintang"]
     elec_choices = ["termasuk", "tidak", "tidak_diketahui"]
     genders = [0, 1, 2]
 
@@ -69,6 +70,8 @@ def _generate_synthetic_csv(
     idx = 0
     for g in range(n_groups):
         sub = subdistricts[g % len(subdistricts)]
+        campus = campuses[g % len(campuses)]
+        dist_campus = round(0.4 + (g % 8) * 0.65, 3)
         # Distinct 4-decimal coordinate per group; rooms in the same group differ only at 5th decimal
         base_lat = round(-7.25 - (g // 10) * 0.02 - (g % 10) * 0.0015, 4)
         base_lon = round(112.70 + (g % 10) * 0.0020, 4)
@@ -92,6 +95,7 @@ def _generate_synthetic_csv(
                 + ac * 450_000
                 + kmd * 250_000
                 + int(size_m2 * 30_000)
+                - int(dist_campus * 18_000)
                 + (100_000 if elec == "termasuk" else 0)
                 + wifi * 50_000
                 + int(rng.normal(0, 40_000))
@@ -154,6 +158,8 @@ def _generate_synthetic_csv(
                     "size_m2": size_m2,
                     "electricity_included": elec,
                     "facility_total": fac_total,
+                    "nearest_campus": campus,
+                    "dist_nearest_campus_km": dist_campus,
                     "fac_room_ac": ac,
                     "fac_room_kasur": kasur,
                     "fac_room_lemari_storage": lemari,
@@ -243,7 +249,6 @@ def test_forbidden_columns_are_strictly_rejected(tmp_path: Path) -> None:
 
     for outside_allowlist in (
         "building_age",
-        "nearest_campus",
         "dist_city_center_km",
         "property_category",
     ):
@@ -372,7 +377,7 @@ def test_kontrakan_rows_are_excluded_from_train_and_test(tmp_path: Path) -> None
         rf_estimators=15,
         hgb_max_iter_cap=20,
     )
-    assert report["iteration"] == 3
+    assert report["iteration"] == 4
     assert report["selection"]["replaces_active"] is True
     assert report["selection"]["replacement_basis"] == "scope_change_no_cv_gate"
     assert report["dataset"]["row_counts"]["dropped_kontrakan"] == 3
@@ -564,6 +569,10 @@ def test_cli_with_env_var_and_artifact_cleanliness_and_inference(tmp_path: Path)
     assert "scikit-learn" in meta["package_versions"]
     assert meta["dataset"]["source_filename"] == "env_syn.csv"
     assert meta["feature_columns"]["derived_location"] == list(DERIVED_LOCATION_FEATURES)
+    assert "nearest_campus" in meta["feature_columns"]["categorical"]
+    assert "dist_nearest_campus_km" in meta["feature_columns"]["numeric"]
+    assert "cv_mape_pct_mean" in meta["selected_model"]
+    assert "top_by_group" in report["permutation_importance"]
     assert len(meta["dataset"]["sha256"]) == 64
 
     # Saved model loads and predicts unseen rooms (synthetic coords + missing-coord fallback)
@@ -574,10 +583,12 @@ def test_cli_with_env_var_and_artifact_cleanliness_and_inference(tmp_path: Path)
                 "subdistrict": "Gunung Anyar",  # unseen in synthetic data
                 "gender": "2",
                 "electricity_included": np.nan,
+                "nearest_campus": "UPN_Veteran",
                 "size_m2": 12.0,
                 "facility_total": 6.0,
                 "latitude": -7.3100,  # synthetic test coordinate
                 "longitude": 112.7800,
+                "dist_nearest_campus_km": 1.2,
                 "fac_bath_k_mandi_dalam": 1.0,
                 "fac_near_kampus_sekolah": 1.0,
                 "fac_park_parkir_motor": 1.0,
@@ -590,10 +601,12 @@ def test_cli_with_env_var_and_artifact_cleanliness_and_inference(tmp_path: Path)
                 "subdistrict": "Rungkut",
                 "gender": "1",
                 "electricity_included": "termasuk",
+                "nearest_campus": "ITS",
                 "size_m2": 10.0,
                 "facility_total": 4.0,
                 "latitude": np.nan,
                 "longitude": np.nan,
+                "dist_nearest_campus_km": np.nan,
                 "fac_bath_k_mandi_dalam": 0.0,
                 "fac_near_kampus_sekolah": 1.0,
                 "fac_park_parkir_motor": 1.0,
@@ -790,6 +803,7 @@ def test_baseline_comparison_gate_replaces_only_when_cv_r2_strictly_improves(tmp
     (art_keep / META_FILENAME).write_text("SENTINEL_ACTIVE_META", encoding="utf-8")
     (art_keep / EVAL_FILENAME).write_text("SENTINEL_ACTIVE_EVAL", encoding="utf-8")
     (art_keep / "price-eval-v2.json").write_text("SENTINEL_ARCHIVE_V2", encoding="utf-8")
+    (art_keep / "price-eval-v3.json").write_text("SENTINEL_ARCHIVE_V3", encoding="utf-8")
     baseline_high = _make_baseline(tmp_path / "base_high.json", cv_r2_mean=0.9999)
 
     rep_keep = run_pipeline(
@@ -809,6 +823,7 @@ def test_baseline_comparison_gate_replaces_only_when_cv_r2_strictly_improves(tmp
     assert (art_keep / META_FILENAME).read_text(encoding="utf-8") == "SENTINEL_ACTIVE_META"
     assert (art_keep / EVAL_FILENAME).read_text(encoding="utf-8") == "SENTINEL_ACTIVE_EVAL"
     assert (art_keep / "price-eval-v2.json").read_text(encoding="utf-8") == "SENTINEL_ARCHIVE_V2"
+    assert (art_keep / "price-eval-v3.json").read_text(encoding="utf-8") == "SENTINEL_ARCHIVE_V3"
     assert (art_keep / EVAL_CANDIDATE_FILENAME).is_file()
 
     # Branch 2: candidate CV R2 > baseline (-1.0) -> candidate replaces active model, meta, and eval
@@ -831,7 +846,7 @@ def test_baseline_comparison_gate_replaces_only_when_cv_r2_strictly_improves(tmp
     )
     assert rep_replace["selection"]["replaces_active"] is True
     assert rep_replace["baseline_comparison"]["replaces_active"] is True
-    assert rep_replace["baseline_comparison"]["active_model_iteration"] == 3
+    assert rep_replace["baseline_comparison"]["active_model_iteration"] == 4
     assert (art_replace / MODEL_FILENAME).read_bytes() != b"SENTINEL_ACTIVE_MODEL"
     assert (art_replace / META_FILENAME).read_text(encoding="utf-8") != "SENTINEL_ACTIVE_META"
     assert (art_replace / EVAL_FILENAME).read_text(encoding="utf-8") != "SENTINEL_ACTIVE_EVAL"

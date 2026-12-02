@@ -198,7 +198,7 @@ Dua format CSV UTF-8 (tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`, pelolo
 
 ### Kolom yang dipakai oleh `pipelines.price_prediction`
 
-Pipeline hanya memakai kolom target, tiga flag penyaringan kualitas, kolom pembentuk `group_id`, dan **84 kolom fitur masukan** (Iterasi 1: `82` fitur tanpa koordinat; Iterasi 2: ditambah `latitude` & `longitude` serta `2` fitur turunan lokasi di dalam pipeline menjadi `86` fitur terolah) yang seluruhnya juga dapat diisi untuk kamar Kost Umik Susi:
+Pipeline hanya memakai kolom target, tiga flag penyaringan kualitas, kolom pembentuk `group_id`, dan **86 kolom fitur masukan** (Iterasi 1: `82`; Iterasi 2–3: `84` + `2` lokasi turunan = `86`; Iterasi 4: ditambah `nearest_campus` & `dist_nearest_campus_km` menjadi `86` masukan + `2` lokasi turunan = `88` fitur terolah) yang seluruhnya juga dapat diisi untuk kamar Kost Umik Susi:
 
 | Peran | Kolom | Tipe / nilai | Arti & aturan pakai |
 | --- | --- | --- | --- |
@@ -206,10 +206,11 @@ Pipeline hanya memakai kolom target, tiga flag penyaringan kualitas, kolom pembe
 | Penyaringan cakupan (Iterasi 3) | `property_category` | `kos` \| `kontrakan` | Jenis properti pada iklan (`kos = 9.398`, `kontrakan = 102` di data mentah). Mulai Iterasi 3 (`PP13`), seluruh baris `kontrakan` (rumah sewa utuh) dibuang di Tahap 1 sebelum pembagian data agar model dan analisis hanya mencakup pasar kamar kost (tidak dipakai sebagai fitur). |
 | Penyaringan kualitas | `flag_price_any`, `flag_size_invalid`, `flag_coord_invalid` | boolean (`True` / `False`) | Flag kualitas dari tahap pembersihan awal. Baris dibuang bila salah satu bernilai `True` (tidak dipakai sebagai fitur). |
 | Pengelompokan anti-bocor & fitur lokasi (Iterasi 2) | `latitude`, `longitude`, `subdistrict` | float koordinat + teks kecamatan | Dipakai membentuk `group_id = "<subdistrict_norm>\|<lat:.4f>\|<lon:.4f>"` agar kamar dari properti yang sama tidak terpecah antara data latih dan uji. Pada Iterasi 2 (`PP9`), `latitude` dan `longitude` (sesudah `flag_coord_invalid` dibuang) juga masuk sebagai fitur numerik sekaligus dipakai `LocationFeatureTransformer` di dalam pipeline (fit per fold saja) untuk membentuk `dist_to_subdistrict_center_km` (jarak haversine ke median kecamatan) dan `listing_density_1km` (kepadatan iklan radius 1 km berbasis matriks sel grid agregat `0,0025°` tanpa menghitung `group_id` sama pada data fit; artefak model hanya menyimpan statistik agregat tanpa koordinat iklan individual). |
-| Fitur kategorikal (3) | `subdistrict` | teks (31 kecamatan di Kota Surabaya) | Kecamatan lokasi kost. |
-| Fitur kategorikal (3) | `gender` | kategori string (`"0"` campur, `"1"` putra, `"2"` putri) | Jenis penghuni kost; diperlakukan sebagai kategori (bukan angka berurutan). |
-| Fitur kategorikal (3) | `electricity_included` | `termasuk` \| `tidak` \| `tidak_diketahui` | Keterangan apakah tarif iklan sudah termasuk listrik. |
-| Fitur numerik masukan (4) | `size_m2`, `facility_total`, `latitude`, `longitude` | float / bilangan bulat | Luas kamar (m²), jumlah total fasilitas tercatat, serta koordinat lokasi valid (Iterasi 2). |
+| Fitur kategorikal (4) | `subdistrict` | teks (31 kecamatan di Kota Surabaya) | Kecamatan lokasi kost. |
+| Fitur kategorikal (4) | `gender` | kategori string (`"0"` campur, `"1"` putra, `"2"` putri) | Jenis penghuni kost; diperlakukan sebagai kategori (bukan angka berurutan). |
+| Fitur kategorikal (4) | `electricity_included` | `termasuk` \| `tidak` \| `tidak_diketahui` | Keterangan apakah tarif iklan sudah termasuk listrik. |
+| Fitur kategorikal (4) | `nearest_campus` | `ITS` \| `UBAYA` \| `UINSA` \| `UK_Petra` \| `UNAIR_B` \| `UNAIR_C` \| `UNESA_Ketintang` \| `UPN_Veteran` | Kampus terdekat di antara 8 kampus Surabaya (ditambahkan pada Iterasi 4, `PP15`). |
+| Fitur numerik masukan (5) | `size_m2`, `facility_total`, `latitude`, `longitude`, `dist_nearest_campus_km` | float / bilangan bulat | Luas kamar (m²), jumlah total fasilitas tercatat, koordinat lokasi valid (Iterasi 2), serta jarak garis lurus ke kampus terdekat dalam km (Iterasi 4, `0,01–16,24 km` pada data bersih). |
 | Fitur turunan dalam pipeline (2) | `dist_to_subdistrict_center_km`, `listing_density_1km` | float (km) & cacah `>= 0` | Dihitung murni dari data fit di tiap fold oleh `LocationFeatureTransformer` (Iterasi 2). |
 | Fitur biner fasilitas (77) | `fac_room_*` (23), `fac_bath_*` (10), `fac_share_*` (33), `fac_park_*` (3), `fac_near_*` (8) | biner `0` / `1` | Indikator ketersediaan tiap fasilitas kamar (mis. `fac_room_ac`, `fac_room_kasur`, `fac_room_lemari_storage`, `fac_room_meja`), kamar mandi (mis. `fac_bath_k_mandi_dalam`, `fac_bath_kloset_duduk`, `fac_bath_shower`), bersama (mis. `fac_share_wifi`, `fac_share_dapur`, `fac_share_cctv`), parkir (`fac_park_parkir_motor`, `fac_park_parkir_mobil`, `fac_park_parkir_sepeda`), dan lingkungan sekitar (`fac_near_*`). |
 

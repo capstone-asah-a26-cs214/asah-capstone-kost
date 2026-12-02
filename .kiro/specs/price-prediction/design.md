@@ -1,6 +1,6 @@
 # Design — price-prediction
 
-> **Status:** Iterasi 1 disetujui sekaligus bersama `requirements.md` dan `tasks.md` pada 2 Desember 2026 (`PP1`–`PP8`); Iterasi 2 (fitur lokasi, `PP9`–`PP12`) disetujui sekaligus 2 Desember 2026; **Iterasi 3 (keluarkan `property_category = kontrakan`, `PP13`–`PP14`)** disetujui pemilik repo sekaligus pada 2 Desember 2026 (`docs/keputusan.md`). Aturan penggantian Iterasi 3 pada dokumen ini ditulis **sebelum** menjalankan Iterasi 3.
+> **Status:** Iterasi 1 disetujui sekaligus bersama `requirements.md` dan `tasks.md` pada 2 Desember 2026 (`PP1`–`PP8`); Iterasi 2 (fitur lokasi, `PP9`–`PP12`) disetujui sekaligus 2 Desember 2026; Iterasi 3 (keluarkan `property_category = kontrakan`, `PP13`–`PP14`) disetujui sekaligus 2 Desember 2026; **Iterasi 4 (fitur jarak ke kampus, `PP15`–`PP16`)** disetujui pemilik repo sekaligus pada 2 Desember 2026 (`docs/keputusan.md`). Aturan penggantian Iterasi 4 pada dokumen ini ditulis **sebelum** menjalankan Iterasi 4.
 
 ## Overview
 
@@ -49,19 +49,21 @@ flowchart TD
 
 ## Feature Allowlist and Forbidden Column List (`PP3`, `PP9`)
 
-### Kolom yang Diizinkan (Iterasi 2: 84 fitur masukan → 86 fitur terolah)
+### Kolom yang Diizinkan (Iterasi 4: 86 fitur masukan → 88 fitur terolah, `PP15`)
 
-Seluruh fitur masukan dapat diisi secara realistis untuk kamar Kost Umik Susi (koordinat Kost Umik Susi tersedia dari konfigurasi lingkungan, tidak pernah ditulis ke repo):
+Seluruh fitur masukan dapat diisi secara realistis untuk kamar Kost Umik Susi (koordinat Kost Umik Susi tersedia dari konfigurasi lingkungan, tidak pernah ditulis ke repo; kampus terdekat & jarak garis lurus km diisi pengelola di profil kost):
 
-1. **Kategorikal (3):**
+1. **Kategorikal (4):**
    - `subdistrict` (kecamatan di Kota Surabaya)
    - `gender` (dikonversi ke string kategori `"0"` campur, `"1"` putra, `"2"` putri — tidak pernah dipakai sebagai bilangan berurutan)
    - `electricity_included` (`"termasuk"`, `"tidak"`, `"tidak_diketahui"`)
-2. **Numerik masukan (4):**
+   - **`nearest_campus`** *(Iterasi 4, `PP15`)*: 8 kampus di Surabaya (`ITS`, `UBAYA`, `UINSA`, `UK_Petra`, `UNAIR_B`, `UNAIR_C`, `UNESA_Ketintang`, `UPN_Veteran`)
+2. **Numerik masukan (5):**
    - `size_m2` (luas kamar dalam m²)
    - `facility_total` (jumlah fasilitas tercatat)
    - **`latitude`** (ditambahkan pada Iterasi 2 setelah baris `flag_coord_invalid` dibuang)
    - **`longitude`** (ditambahkan pada Iterasi 2 setelah baris `flag_coord_invalid` dibuang)
+   - **`dist_nearest_campus_km`** *(Iterasi 4, `PP15`)*: jarak garis lurus ke kampus terdekat dalam km (rentang `0,01–16,24 km` pada data bersih Surabaya; `0` nilai kosong sesudah Tahap 3)
 3. **Numerik turunan lokasi di dalam `Pipeline` (2, dihitung murni dari data fit per fold, `PP9`):**
    - **`dist_to_subdistrict_center_km`**: jarak haversine (`R = 6371,0088 km`) ke titik tengah (median `latitude`, median `longitude`) kecamatan dari data fit; cadangan median global data fit untuk kecamatan tak dikenal.
    - **`listing_density_1km`**: jumlah iklan dalam radius `1,0 km` dari data fit saja (di-agregasi lewat matriks sel grid spasial 2D berukuran `0,0025°` ≈ `278 m × 276 m` berkuantisasi), tanpa menghitung iklan dengan `group_id` yang sama pada saat `fit_transform`.
@@ -130,14 +132,16 @@ Seluruh keluarga model diuji dengan `raw` (langsung pada `price_monthly`) dan `l
 | `random_forest_raw` / `random_forest_log` | `RandomForestRegressor` | `raw`, `log` | `n_estimators=150`, `random_state=seed`, `n_jobs=1`; 6 kombinasi `(max_depth, min_samples_leaf, max_features)`: `(16,2,"sqrt")`, `(16,5,"sqrt")`, `(None,1,"sqrt")`, `(None,3,"sqrt")`, `(20,2,0.5)`, `(None,5,0.5)` |
 | `hist_gradient_boosting_raw` / `hist_gradient_boosting_log` | `HistGradientBoostingRegressor` | `raw`, `log` | `early_stopping=False`, `random_state=seed`; **24 kombinasi (`PP10`, superset ketat 8 kombinasi v1)**: `learning_rate ∈ [0.05, 0.1]` × `max_leaf_nodes ∈ [31, 63]` × `min_samples_leaf ∈ [10, 20]` × `(max_iter, l2_regularization) ∈ [(300, 1.0), (500, 1.0), (500, 5.0)]` |
 
-### Aturan Pemilihan Iterasi 3 vs Iterasi 2 (`PP14`, ditetapkan SEBELUM menjalankan Iterasi 3)
+### Aturan Pemilihan Iterasi 4 vs Iterasi 3 (`PP16`, ditetapkan SEBELUM menjalankan Iterasi 4)
 
-1. Kandidat terbaik Iterasi 3 dipilih murni dari rata-rata CV `R²` skala rupiah di data latih **kos-saja** (`GroupKFold` 5 lipatan, tie-breaker CV `MAE` terendah) **tanpa menyentuh data uji**.
-2. **Gerbang `CV R² v3 > CV R² v2` TIDAK dipakai pada Iterasi 3:** skor CV v2 (`9.397` baris termasuk `88` kontrakan) dan v3 (`9.309` baris khusus kamar kost) dihitung pada dataset yang berbeda sehingga tidak sebanding langsung. Model v3 dijalankan **tanpa** `--baseline-eval` dan **langsung menggantikan v2 sebagai model aktif apa pun skornya** atas dasar **perbaikan cakupan data** (mengeluarkan rumah kontrakan).
-3. Arsip Iterasi 1 (`price-eval-v1.json`, `price-model-meta-v1.json`) dan arsip Iterasi 2 (`price-eval-v2.json`, `price-model-meta-v2.json`) tetap disimpan utuh dan **tidak boleh tertimpa**.
-4. Opsi `--baseline-eval` tetap dipertahankan di pipeline untuk **iterasi berikutnya yang memakai dataset yang sama** (dengan berkas cadangan saat kandidat ditolak bernama `price-eval-candidate.json`, bukan `price-eval-v2.json`, agar arsip v2 aman).
-5. Data uji dibuka tepat **satu kali** setelah kandidat terbaik Iterasi 3 terkunci dari CV data latih kos-saja.
+1. Data bersih kos-saja (`9.309` baris / `8.429` grup, `0` kontrakan), `group_id`, split `80/20` (`seed = 42`), `GroupKFold(5)`, fitur v3 lain, dan grid model identik 100% dengan Iterasi 3, sehingga skor CV v4 dan v3 **sebanding langsung**.
+2. Sebelum menjalankan Iterasi 4, arsip v3 disimpan byte-per-byte di `ml/artifacts/price-eval-v3.json` dan `ml/artifacts/price-model-meta-v3.json` (arsip v1, v2, dan v3 tidak pernah tertimpa).
+3. Gerbang CV aktif kembali lewat `--baseline-eval artifacts/price-eval-v3.json`:
+   - `v4` menggantikan `price-model.joblib`, `price-model-meta.json`, dan `price-eval.json` aktif **hanya bila** `CV R² v4 > CV R² v3` (`0,732132`), dikunci **sebelum** data uji dibuka;
+   - bila `CV R² v4 <= 0,732132`, artefak aktif v3 dibiarkan utuh dan evaluasi kandidat v4 ditulis ke `ml/artifacts/price-eval-candidate.json`.
+4. Data uji dibuka tepat sekali pasca-kunci dengan catatan jujur: *"data uji sudah dibuka pada iterasi 1–3; v4 dipilih dari CV"*.
 
+*(Catatan historis Iterasi 3 vs Iterasi 2 — `PP14`: pada Iterasi 3, gerbang CV tidak dipakai karena cakupan data berubah dari 9.397 baris menjadi 9.309 baris kos-saja tanpa kontrakan.)*
 *(Catatan historis Iterasi 2 vs Iterasi 1 — `PP11`: pada pembagian data identik `9.397` baris, gerbang ketat `CV R² v2 > 0.715203` diterapkan dan dimenangkan v2 dengan `0.728140`.)*
 
 ## Output Artifacts Schema (`PP6`, `PP7`, `PP11`, `PP12`, `PP13`, `PP14`)

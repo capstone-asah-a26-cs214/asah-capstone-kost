@@ -25,6 +25,7 @@ CORE_CATEGORICAL_FEATURES: tuple[str, ...] = (
     "subdistrict",
     "gender",
     "electricity_included",
+    "nearest_campus",
 )
 
 CORE_NUMERIC_FEATURES: tuple[str, ...] = (
@@ -32,6 +33,7 @@ CORE_NUMERIC_FEATURES: tuple[str, ...] = (
     "facility_total",
     "latitude",
     "longitude",
+    "dist_nearest_campus_km",
 )
 
 # Derived numeric features created inside the sklearn Pipeline strictly from fit folds (PP9).

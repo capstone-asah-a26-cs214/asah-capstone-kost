@@ -46,12 +46,12 @@ META_FILENAME = "price-model-meta.json"
 EVAL_FILENAME = "price-eval.json"
 EVAL_CANDIDATE_FILENAME = "price-eval-candidate.json"
 
-ARTIFACT_VERSION = "3.0.0"
-ITERATION_NUMBER = 3
+ARTIFACT_VERSION = "4.0.0"
+ITERATION_NUMBER = 4
 ITERATION_DISCLOSURE = (
-    "Iterasi 3 memperbaiki cakupan data (mengeluarkan rumah kontrakan); "
-    "data uji ikut berubah karena baris kontrakan dikeluarkan; "
-    "data uji sudah pernah dibuka pada iterasi 1 dan 2."
+    "Iterasi 4 menambahkan fitur jarak ke kampus (nearest_campus dan dist_nearest_campus_km) "
+    "pada dataset kos-saja yang sama dengan iterasi 3; v4 dipilih dari CV dan menggantikan v3 "
+    "hanya bila CV R2 v4 > CV R2 v3; data uji sudah dibuka pada iterasi 1 sampai 3."
 )
 DEFAULT_SEED = 42
 DEFAULT_CV_SPLITS = 5
@@ -89,7 +89,7 @@ STANDARD_LIMITATIONS: tuple[str, ...] = (
     "Faktor kualitas non-terstruktur (kondisi fisik/foto kamar, kebersihan, lebar gang, reputasi pengelola) tidak tersedia sebagai fitur yang setara.",
     "Keterangan electricity_included didominasi nilai tidak_diketahui (~60,1% pada data bersih kos-saja); baris property_category=kontrakan telah dikeluarkan sejak tahap cakupan agar model khusus pasar kamar kost.",
     "Fitur kepadatan iklan 1 km memakai agregasi matriks grid spasial 0,0025 derajat (~278 m) agar artefak model bebas koordinat iklan individual, sehingga jarak tepi 1 km merupakan aproksimasi blok wilayah.",
-    "Iterasi 3 memperbaiki cakupan data (mengeluarkan rumah kontrakan); data uji ikut berubah karena baris kontrakan dikeluarkan; data uji sudah pernah dibuka pada iterasi 1 dan 2.",
+    "Iterasi 4 menambahkan fitur jarak garis lurus ke 8 kampus Surabaya (nearest_campus dan dist_nearest_campus_km) pada dataset kos-saja yang sama dengan iterasi 3; v4 dipilih dari CV; data uji sudah dibuka pada iterasi 1 sampai 3.",
     "Syarat penggunaan (Terms of Service) Mamikos belum diperiksa (risiko diterima pemilik repo); dataset hanya untuk analisis internal dan tidak dipublikasikan ulang.",
 )
 
@@ -348,6 +348,12 @@ def compute_feature_importance(
         )
     ]
     ranked.sort(key=lambda item: (-float(item["importance_mean"]), str(item["feature"])))
+    room_bath_top = [
+        item for item in ranked if str(item["feature"]).startswith(("fac_room_", "fac_bath_"))
+    ][:top_k]
+    share_park_near_top = [
+        item for item in ranked if str(item["feature"]).startswith(("fac_share_", "fac_park_", "fac_near_"))
+    ][:top_k]
     return {
         "method": "permutation_importance",
         "scoring": "r2",
@@ -357,6 +363,10 @@ def compute_feature_importance(
         "note": "Dihitung sekali pada data uji setelah model dikunci; tidak dipakai untuk seleksi fitur.",
         "total_features_evaluated": len(ranked),
         "top_features": ranked[:top_k],
+        "top_by_group": {
+            "room_bath": room_bath_top,
+            "share_park_near": share_park_near_top,
+        },
     }
 
 
@@ -723,6 +733,7 @@ def run_pipeline(
             "selection_basis": "train_group_kfold_cv_r2_rupiah",
             "cv_r2_mean": selection.selected_cv_r2_mean,
             "cv_r2_std": selection.selected_cv_r2_std,
+            "cv_mape_pct_mean": float(winner_outcome.cv_metrics["mape_pct"]["mean"]),
             "test_r2": winner_test_metrics["r2"],
         },
         "feature_columns": {

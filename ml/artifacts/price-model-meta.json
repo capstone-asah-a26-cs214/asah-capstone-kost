@@ -1,5 +1,5 @@
 {
-  "artifact_version": "3.0.0",
+  "artifact_version": "4.0.0",
   "dataset": {
     "group_counts": {
       "overlapping_groups": 0,
@@ -34,10 +34,12 @@
       "subdistrict",
       "gender",
       "electricity_included",
+      "nearest_campus",
       "size_m2",
       "facility_total",
       "latitude",
       "longitude",
+      "dist_nearest_campus_km",
       "fac_bath_air_panas",
       "fac_bath_bak_mandi",
       "fac_bath_bathtub",
@@ -198,7 +200,8 @@
     "categorical": [
       "subdistrict",
       "gender",
-      "electricity_included"
+      "electricity_included",
+      "nearest_campus"
     ],
     "derived_location": [
       "dist_to_subdistrict_center_km",
@@ -208,12 +211,13 @@
       "size_m2",
       "facility_total",
       "latitude",
-      "longitude"
+      "longitude",
+      "dist_nearest_campus_km"
     ]
   },
   "forbidden_columns_verified": true,
   "grouping_rule": "subdistrict_norm|round(latitude,4)|round(longitude,4)",
-  "iteration": 3,
+  "iteration": 4,
   "location_transformer": {
     "cell_size_deg": 0.0025,
     "grid_shape": [
@@ -247,15 +251,16 @@
       "learning_rate": 0.05,
       "max_iter": 500,
       "max_leaf_nodes": 31,
-      "min_samples_leaf": 20
+      "min_samples_leaf": 10
     },
     "config_name": "hist_gradient_boosting_log",
-    "cv_r2_mean": 0.732132,
-    "cv_r2_std": 0.02479,
+    "cv_mape_pct_mean": 17.0976,
+    "cv_r2_mean": 0.734752,
+    "cv_r2_std": 0.025315,
     "model_family": "hist_gradient_boosting",
     "selection_basis": "train_group_kfold_cv_r2_rupiah",
     "target_transform": "log",
-    "test_r2": 0.767004
+    "test_r2": 0.772752
   },
   "target_column": "price_monthly"
 }
