@@ -1,5 +1,5 @@
 {
-  "artifact_version": "1.0.0",
+  "artifact_version": "2.0.0",
   "dataset": {
     "group_counts": {
       "overlapping_groups": 0,
@@ -32,6 +32,8 @@
       "electricity_included",
       "size_m2",
       "facility_total",
+      "latitude",
+      "longitude",
       "fac_bath_air_panas",
       "fac_bath_bak_mandi",
       "fac_bath_bathtub",
@@ -194,13 +196,33 @@
       "gender",
       "electricity_included"
     ],
+    "derived_location": [
+      "dist_to_subdistrict_center_km",
+      "listing_density_1km"
+    ],
     "numeric": [
       "size_m2",
-      "facility_total"
+      "facility_total",
+      "latitude",
+      "longitude"
     ]
   },
   "forbidden_columns_verified": true,
   "grouping_rule": "subdistrict_norm|round(latitude,4)|round(longitude,4)",
+  "iteration": 2,
+  "location_transformer": {
+    "cell_size_deg": 0.0025,
+    "grid_shape": [
+      77,
+      91
+    ],
+    "nonzero_grid_cells": 1733,
+    "radius_km": 1.0,
+    "stores_group_ids": false,
+    "stores_individual_coordinates": false,
+    "subdistrict_centroids_count": 31,
+    "total_fit_rows_counted": 7528
+  },
   "package_versions": {
     "cloudpickle": "3.1.3",
     "joblib": "1.6.0",
@@ -217,17 +239,19 @@
   "seed": 42,
   "selected_model": {
     "best_params": {
+      "l2_regularization": 1.0,
       "learning_rate": 0.05,
+      "max_iter": 300,
       "max_leaf_nodes": 31,
       "min_samples_leaf": 10
     },
     "config_name": "hist_gradient_boosting_raw",
-    "cv_r2_mean": 0.715203,
-    "cv_r2_std": 0.010374,
+    "cv_r2_mean": 0.72814,
+    "cv_r2_std": 0.004131,
     "model_family": "hist_gradient_boosting",
     "selection_basis": "train_group_kfold_cv_r2_rupiah",
     "target_transform": "raw",
-    "test_r2": 0.704106
+    "test_r2": 0.697502
   },
   "target_column": "price_monthly"
 }

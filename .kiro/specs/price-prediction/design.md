@@ -1,6 +1,6 @@
 # Design — price-prediction
 
-> **Status:** disetujui pemilik repo sekaligus bersama `requirements.md` dan `tasks.md` pada 2 Desember 2026 (`docs/keputusan.md`). Rincian turunan `PP1`–`PP8` diterima melalui persetujuan rencana kerja 2 Desember 2026.
+> **Status:** Iterasi 1 disetujui sekaligus bersama `requirements.md` dan `tasks.md` pada 2 Desember 2026 (`PP1`–`PP8`); **Iterasi 2 (fitur lokasi, `PP9`–`PP12`)** disetujui pemilik repo sekaligus pada 2 Desember 2026 (`docs/keputusan.md`). Aturan pemilihan v2 vs v1 pada dokumen ini ditulis **sebelum** menjalankan Iterasi 2.
 
 ## Overview
 
@@ -19,52 +19,54 @@ Pipeline ini **tidak menambahkan endpoint HTTP**, **tidak mengubah `ml/app/` ata
 flowchart TD
     A["CLI --data / env PRICE_DATA_PATH\n(CSV eksternal di luar repo)"] --> B["Validasi path + SHA-256\n(tanpa default ke repo)"]
     B --> C["Penyaringan baris bertahap\n(price_monthly > 0 & 3 flag False)"]
-    C --> D["Allowlist 82 fitur + Denylist keras\n(assert_no_forbidden_features)"]
+    C --> D["Allowlist 84 fitur (+lat, lon)\n+ Denylist keras tetap sama"]
     C --> E["Bangun group_id\nsubdistrict_norm|lat_4dp|lon_4dp"]
     D --> F["GroupShuffleSplit 80/20\n(seed = 42, 0 group overlap)"]
     E --> F
     F --> G["Data Latih (80% grup)\nGroupKFold 5 lipatan"]
-    F --> H["Data Uji (20% grup)\nTERKUNCI sampai model dipilih"]
-    G --> I["Preprocessing identik per fold\n(ColumnTransformer) +\n4 model x (raw, log)"]
-    I --> J["Pilih hyperparameter & pemenang\nmurni dari CV R2 skala rupiah"]
+    F --> H["Data Uji (20% grup)\nTERKUNCI sampai pilihan dikunci"]
+    G --> I["LocationFeatureTransformer (fit per fold:\nmedian centroid + grid agregat 1 km)\n+ ColumnTransformer + 4 model x (raw, log)"]
+    I --> J["Pilih kandidat v2 dari CV R2 latih\n& kunci gerbang: CV R2 v2 > 0.715203 (v1)?"]
     J --> K["Refit 8 konfigurasi terbaik\npada 100% data latih"]
-    K --> L["Buka Data Uji SEKALI:\nR2, MAE, MAPE, RMSE,\nGalat rentang harga & kecamatan,\nPermutation Importance"]
+    K --> L["Buka Data Uji SEKALI:\nR2, MAE, MAPE, RMSE, Galat,\nPermutation Importance (84 & 86 fitur)"]
     H --> L
-    L --> M["ml/artifacts/\nprice-model.joblib\nprice-model-meta.json\nprice-eval.json"]
+    L --> M["ml/artifacts/\nArsip: price-eval-v1.json, price-model-meta-v1.json\nAktif v2 (jika menang) atau v1 tetap + price-eval-v2.json"]
 ```
 
 ## Components and Modules
 
 | Berkas | Tanggung jawab |
 | --- | --- |
-| `ml/pipelines/price_prediction/schema.py` | Definisi konstanta target, 3 flag penyaringan, kolom `group_id`, allowlist fitur inti + pola `fac_*`, daftar lengkap `FORBIDDEN_COLUMNS` & `FORBIDDEN_PREFIXES`, `PricePipelineError`, dan fungsi penjaga `resolve_feature_columns()` / `assert_no_forbidden_features()`. |
-| `ml/pipelines/price_prediction/data.py` | Resolusi path `--data` / `PRICE_DATA_PATH`, SHA-256 streaming, pembacaan CSV via `pandas.read_csv`, penyaringan baris bertahap dengan pencatatan `row_counts`, normalisasi tipe fitur (`gender` → string kategorikal), pembentukan `group_id` (`PP1`), dan `GroupShuffleSplit` 80/20 dengan verifikasi ulang 0 kebocoran. |
-| `ml/pipelines/price_prediction/models.py` | Estimator baseline kustom `SubdistrictMedianRegressor(BaseEstimator, RegressorMixin)`, pembuat preprocessing bersama `build_preprocessor(...)` (`PP4`), pembungkus target `raw` vs `log` (`TransformedTargetRegressor`), dan definisi 8 konfigurasi + grid hyperparameter deterministik (`PP5`). |
-| `ml/pipelines/price_prediction/training.py` | Perhitungan metrik skala rupiah (`R²`, `MAE`, `MAPE`, `RMSE`), `GroupKFold(n_splits=5)` di data latih saja, pemilihan pemenang murni dari CV, evaluasi satu kali pada data uji, galat per rentang harga dan per `subdistrict` (`min_support=20`), `permutation_importance` pasca-kunci (`PP6`), serta penulisan atomik `price-model.joblib`, `price-model-meta.json`, dan `price-eval.json` (`PP7`). |
-| `ml/pipelines/price_prediction/__main__.py` | Titik masuk CLI `python -m pipelines.price_prediction` dengan argumen `--data`, `--artifacts-dir`, dan `--seed`. |
-| `ml/tests/test_price_prediction.py` | Suite uji `pytest` dengan generator data sintetis kecil di `tmp_path` (`PP8`). |
+| `ml/pipelines/price_prediction/schema.py` | Definisi konstanta target, 3 flag penyaringan, kolom `group_id`, allowlist fitur inti (`84` masukan termasuk `latitude`, `longitude`) + `DERIVED_LOCATION_FEATURES` + pola `fac_*`, daftar lengkap `FORBIDDEN_COLUMNS` & `FORBIDDEN_PREFIXES` (tidak berubah dari v1), `PricePipelineError`, dan fungsi penjaga `resolve_feature_columns()` / `assert_no_forbidden_features()`. |
+| `ml/pipelines/price_prediction/location.py` | Rumus `haversine_km()` dan `LocationFeatureTransformer(BaseEstimator, TransformerMixin)` (`PP9`) yang menghitung `dist_to_subdistrict_center_km` dan `listing_density_1km` murni dari data fit per fold tanpa menyimpan koordinat iklan individual maupun `group_id`. |
+| `ml/pipelines/price_prediction/data.py` | Resolusi path `--data` / `PRICE_DATA_PATH`, SHA-256 streaming, pembacaan CSV via `pandas.read_csv`, penyaringan baris bertahap dengan pencatatan `row_counts`, normalisasi tipe fitur (`gender` → string kategorikal), pembentukan `group_id` (`PP1`), dan `GroupShuffleSplit` 80/20 (identik dengan v1) dengan verifikasi ulang 0 kebocoran. |
+| `ml/pipelines/price_prediction/models.py` | Estimator baseline kustom `SubdistrictMedianRegressor(BaseEstimator, RegressorMixin)`, pembuat preprocessing bersama `build_preprocessor(...)` (`PP4`), pembungkusan `LocationFeatureTransformer` di dalam `Pipeline`, pembungkus target `raw` vs `log` (`TransformedTargetRegressor`), dan definisi 8 konfigurasi + grid hyperparameter deterministik (termasuk grid HGB v2 24 kombinasi, `PP5`, `PP10`). |
+| `ml/pipelines/price_prediction/training.py` | Perhitungan metrik skala rupiah (`R²`, `MAE`, `MAPE`, `RMSE`), `GroupKFold(n_splits=5)` di data latih saja, gerbang keputusan `CV R² v2 > CV R² v1 (0.715203)` sebelum data uji dibuka (`PP11`), evaluasi satu kali pada data uji, galat per rentang harga & `subdistrict`, *permutation importance* 2 lapis (`PP12`), serta penulisan deterministik artefak v2 atau pemertahanan artefak aktif v1. |
+| `ml/pipelines/price_prediction/__main__.py` | Titik masuk CLI `python -m pipelines.price_prediction` dengan argumen `--data`, `--artifacts-dir`, `--seed`, dan `--baseline-eval`. |
+| `ml/tests/test_price_prediction.py` | Suite uji `pytest` dengan generator data sintetis kecil di `tmp_path` (`PP8`), termasuk uji anti-kebocoran `LocationFeatureTransformer`, pengecualian `group_id` sama, audit 0 koordinat individual di `.joblib`, dan gerbang v2 vs v1. |
 | `ml/tests/test_boundaries.py` | Penjaga git untuk memastikan tidak ada berkas CSV Mamikos ter-track git dan `.gitignore` memblokir polanya. |
 | `ml/requirements-dev.txt` & `ml/tests/test_requirements.py` | Menambahkan `pandas==3.1.2`, `python-dateutil==4.0.0`, dan `tzdata==2026.6` hanya untuk lingkungan dev/pipeline (tidak masuk `ml/requirements.txt`). |
 
-## Feature Allowlist and Forbidden Column List (`PP3`)
+## Feature Allowlist and Forbidden Column List (`PP3`, `PP9`)
 
-### Kolom yang Diizinkan (82 fitur pada dataset Surabaya)
+### Kolom yang Diizinkan (Iterasi 2: 84 fitur masukan → 86 fitur terolah)
 
-Seluruh fitur yang diizinkan dapat diisi secara realistis untuk kamar Kost Umik Susi:
+Seluruh fitur masukan dapat diisi secara realistis untuk kamar Kost Umik Susi (koordinat Kost Umik Susi tersedia dari konfigurasi lingkungan, tidak pernah ditulis ke repo):
 
 1. **Kategorikal (3):**
    - `subdistrict` (kecamatan di Kota Surabaya)
    - `gender` (dikonversi ke string kategori `"0"` campur, `"1"` putra, `"2"` putri — tidak pernah dipakai sebagai bilangan berurutan)
    - `electricity_included` (`"termasuk"`, `"tidak"`, `"tidak_diketahui"`)
-2. **Numerik kontinu/hitungan (2):**
+2. **Numerik masukan (4):**
    - `size_m2` (luas kamar dalam m²)
    - `facility_total` (jumlah fasilitas tercatat)
-3. **Biner fasilitas `fac_*` (77 kolom pada dataset Surabaya, 0/1):**
-   - `fac_room_*` (23 kolom: AC, bantal, cermin, cleaning service, dapur pribadi, dispenser, guling, jendela, kasur, kipas angin, kulkas, kursi, lemari storage, meja, meja makan, meja rias, microwave, sofa, TV, ventilasi, wastafel, water heater, wifi kamar)
-   - `fac_bath_*` (10 kolom: air panas, bak mandi, bathtub, ember mandi, kamar mandi dalam, kamar mandi luar, kloset duduk, kloset jongkok, shower, wastafel)
-   - `fac_share_*` (33 kolom: air jernih, balkon, bebas banjir, CCTV, dapur, dispenser, duplikat gerbang, gazebo, joglo, jual makanan, k. mandi luar, kartu akses, kompor, kulkas, kunci gerbang, laundry, loker, meja umum, mesin cuci, mushola, pengurus kos, penjaga kos, ruang cuci, ruang jemur, ruang keluarga, ruang makan, ruang santai, ruang tamu, rice cooker, rooftop, taman, TV, wifi bersama)
-   - `fac_park_*` (3 kolom: parkir mobil, parkir motor, parkir sepeda)
-   - `fac_near_*` (8 kolom: apotek/klinik, ATM/bank, halte bus/pos ojek, kampus/sekolah, masjid, minimarket/warung kelontong, pusat belanja/mall, warung makan/rumah makan)
+   - **`latitude`** (ditambahkan pada Iterasi 2 setelah baris `flag_coord_invalid` dibuang)
+   - **`longitude`** (ditambahkan pada Iterasi 2 setelah baris `flag_coord_invalid` dibuang)
+3. **Numerik turunan lokasi di dalam `Pipeline` (2, dihitung murni dari data fit per fold, `PP9`):**
+   - **`dist_to_subdistrict_center_km`**: jarak haversine (`R = 6371,0088 km`) ke titik tengah (median `latitude`, median `longitude`) kecamatan dari data fit; cadangan median global data fit untuk kecamatan tak dikenal.
+   - **`listing_density_1km`**: jumlah iklan dalam radius `1,0 km` dari data fit saja (di-agregasi lewat matriks sel grid spasial 2D berukuran `0,0025°` ≈ `278 m × 276 m` berkuantisasi), tanpa menghitung iklan dengan `group_id` yang sama pada saat `fit_transform`.
+4. **Biner fasilitas `fac_*` (77 kolom pada dataset Surabaya, 0/1):**
+   - `fac_room_*` (23), `fac_bath_*` (10), `fac_share_*` (33), `fac_park_*` (3), `fac_near_*` (8).
 
 ### Kolom yang Dilarang (`FORBIDDEN_COLUMNS` & `FORBIDDEN_PREFIXES`)
 
@@ -94,17 +96,28 @@ Pembulatan 4 desimal koordinat (~11 meter di Surabaya) digabung nama kecamatan m
 2. Buang baris dengan salah satu flag `flag_price_any`, `flag_size_invalid`, atau `flag_coord_invalid` bernilai benar (`True`/`1`), atau dengan `latitude`/`longitude` kosong/non-finite.
 3. Tidak ada pembuangan baris outlier tambahan di luar langkah 1–2; data uji tidak pernah disaring ulang demi mengejar skor. Ekor kanan distribusi harga ditangani secara matematis melalui variasi target `log(price_monthly)`.
 
-### Preprocessing Bersama (`PP4`)
+### Preprocessing Bersama & Fitur Lokasi (`PP4`, `PP9`)
 
-Semua model (`Ridge`, `RandomForestRegressor`, `HistGradientBoostingRegressor`) memakai objek `ColumnTransformer` identik di dalam `Pipeline` (di-fit ulang di setiap fold CV dan di 100% data latih):
+Semua model ML (`Ridge`, `RandomForestRegressor`, `HistGradientBoostingRegressor`) membungkus `LocationFeatureTransformer` diikuti `ColumnTransformer` identik di dalam `Pipeline` (di-fit ulang di setiap fold CV dan di 100% data latih):
 
-- Numerik (`size_m2`, `facility_total`): `SimpleImputer(strategy="median")` → `StandardScaler()`
-- Biner (`fac_*`): `SimpleImputer(strategy="most_frequent")`
-- Kategorikal (`subdistrict`, `gender`, `electricity_included`): `SimpleImputer(strategy="constant", fill_value="__missing__")` → `OneHotEncoder(handle_unknown="ignore", sparse_output=False)`
+1. **`LocationFeatureTransformer` (`PP9`, bebas koordinat iklan individual):**
+   - Pada `fit(X_fit)`:
+     - Menghitung median `(latitude, longitude)` per `subdistrict` ternormalisasi (`subdistrict_centroids_`) serta `global_centroid_` sebagai cadangan untuk kecamatan tak dikenal.
+     - Mengagregasi titik valid `X_fit` ke matriks histogram sel 2D (`grid_counts_`, `dtype=int32`) dengan ukuran sel tetap `cell_size_deg = 0.0025°` (~`278 m × 276 m` di Surabaya) dan titik asal grid terkuantisasi (`floor(min_val / cell_size_deg) * cell_size_deg`) agar nilai minimum iklan individual tidak tersimpan.
+     - Tidak menyimpan array koordinat mentah maupun daftar `group_id` pada atribut estimator.
+   - Pada `fit_transform(X_fit)`:
+     - Menghitung `dist_to_subdistrict_center_km` (haversine, `R = 6371,0088 km`) ke centroid kecamatan hasil `fit`.
+     - Menghitung `listing_density_1km` dari jumlah cacah seluruh sel `grid_counts_` yang pusatnya berjarak haversine `<= 1,0 km`, lalu mengurangi jumlah baris pada `X_fit` dengan `group_id` sama yang jatuh di dalam radius itu (dihitung sementara di memori saat `fit_transform` lalu dibuang).
+   - Pada `transform(X_new)`:
+     - Menghitung `dist_to_subdistrict_center_km` dan `listing_density_1km` murni dari `subdistrict_centroids_`, `global_centroid_`, dan `grid_counts_` hasil `fit`. Untuk data validasi CV, data uji, dan inferensi kamar baru, irisan `group_id` dengan data latih dijamin `0`. Koordinat `NaN` menghasilkan `np.nan` agar diimputasi aman oleh `SimpleImputer(strategy="median")`.
+2. **`ColumnTransformer` (`PP4`):**
+   - Numerik (`size_m2`, `facility_total`, `latitude`, `longitude`, `dist_to_subdistrict_center_km`, `listing_density_1km`): `SimpleImputer(strategy="median")` → `StandardScaler()`
+   - Biner (`fac_*`): `SimpleImputer(strategy="most_frequent")`
+   - Kategorikal (`subdistrict`, `gender`, `electricity_included`): `SimpleImputer(strategy="constant", fill_value="__missing__")` → `OneHotEncoder(handle_unknown="ignore", sparse_output=False)`
 
-Untuk baseline `SubdistrictMedianRegressor`: membaca kolom `subdistrict` dari DataFrame fitur (sesudah `SimpleImputer` / normalisasi string), menyimpan median target `y` per `subdistrict` dari data latih fold, dan memakai median global data latih fold untuk `subdistrict` yang tidak dikenal.
+Untuk baseline `SubdistrictMedianRegressor`: membaca kolom `subdistrict` dari DataFrame fitur, menyimpan median target `y` per `subdistrict` dari data latih fold, dan memakai median global data latih fold untuk `subdistrict` yang tidak dikenal (identik dengan v1).
 
-### 8 Konfigurasi Model (`PP5`)
+### 8 Konfigurasi Model & Grid HGB Iterasi 2 (`PP5`, `PP10`)
 
 Seluruh keluarga model diuji dengan `raw` (langsung pada `price_monthly`) dan `log` (`TransformedTargetRegressor(regressor=..., func=np.log, inverse_func=np.exp)`):
 
@@ -114,25 +127,33 @@ Seluruh keluarga model diuji dengan `raw` (langsung pada `price_monthly`) dan `l
 | `baseline_subdistrict_median_log` | `SubdistrictMedianRegressor` | `log` | tanpa hyperparameter |
 | `ridge_raw` / `ridge_log` | `Ridge` | `raw`, `log` | `alpha ∈ [0.1, 1.0, 10.0, 50.0, 100.0]` |
 | `random_forest_raw` / `random_forest_log` | `RandomForestRegressor` | `raw`, `log` | `n_estimators=150`, `random_state=seed`, `n_jobs=1`; 6 kombinasi `(max_depth, min_samples_leaf, max_features)`: `(16,2,"sqrt")`, `(16,5,"sqrt")`, `(None,1,"sqrt")`, `(None,3,"sqrt")`, `(20,2,0.5)`, `(None,5,0.5)` |
-| `hist_gradient_boosting_raw` / `hist_gradient_boosting_log` | `HistGradientBoostingRegressor` | `raw`, `log` | `max_iter=300`, `l2_regularization=1.0`, `early_stopping=False`, `random_state=seed`; 8 kombinasi `learning_rate ∈ [0.05, 0.1]` × `max_leaf_nodes ∈ [31, 63]` × `min_samples_leaf ∈ [10, 20]` |
+| `hist_gradient_boosting_raw` / `hist_gradient_boosting_log` | `HistGradientBoostingRegressor` | `raw`, `log` | `early_stopping=False`, `random_state=seed`; **24 kombinasi (`PP10`, superset ketat 8 kombinasi v1)**: `learning_rate ∈ [0.05, 0.1]` × `max_leaf_nodes ∈ [31, 63]` × `min_samples_leaf ∈ [10, 20]` × `(max_iter, l2_regularization) ∈ [(300, 1.0), (500, 1.0), (500, 5.0)]` |
 
-## Output Artifacts Schema (`PP6`, `PP7`)
+### Aturan Pemilihan Iterasi 2 vs Iterasi 1 (`PP11`, ditetapkan SEBELUM menjalankan Iterasi 2)
 
-1. **`ml/artifacts/price-model.joblib`**: hanya pipeline model pemenang akhir (`joblib.dump(..., compress=3)`).
-2. **`ml/artifacts/price-model-meta.json`**:
-   - `artifact_version`, `seed`, `python_version`, `package_versions`
-   - `dataset`: `filename` (basename saja, tanpa path lokal), `sha256`, `scraped_at_min`, `scraped_at_max`, `row_counts`
-   - `selected_model`: `config_name`, `model_family`, `target_transform`, `best_params`, `selection_metric`
-   - `target_column`, `grouping_rule`, `feature_columns` (daftar eksplisit + rincian kategori/numerik/biner), `forbidden_columns_verified`
-3. **`ml/artifacts/price-eval.json`**:
+1. Kandidat terbaik Iterasi 2 dipilih murni dari rata-rata CV `R²` skala rupiah di data latih (`GroupKFold` 5 lipatan, tie-breaker CV `MAE` terendah) **tanpa menyentuh data uji**.
+2. Rata-rata CV `R²` kandidat terbaik Iterasi 2 dibandingkan secara ketat (`>`) dengan CV `R²` pemenang Iterasi 1 yang tersimpan di `ml/artifacts/price-eval-v1.json` (**`0.715203`**, dibulatkan `0,7152`):
+   - **Bila `CV R² v2 > 0.715203`:** model v2 menggantikan artefak aktif (`ml/artifacts/price-model.joblib`, `price-model-meta.json`, `price-eval.json`), sementara `price-eval-v1.json` dan `price-model-meta-v1.json` tetap disimpan sebagai pembanding.
+   - **Bila `CV R² v2 <= 0.715203`:** artefak aktif v1 (`price-model.joblib`, `price-model-meta.json`, `price-eval.json`) **tidak ditimpa** (v1 tetap dipakai), dan hasil evaluasi lengkap Iterasi 2 ditulis ke `ml/artifacts/price-eval-v2.json`.
+3. Data uji dibuka tepat **satu kali** setelah kandidat terbaik Iterasi 2 dan keputusan gerbang `v2_replaces_v1` terkunci.
+
+## Output Artifacts Schema (`PP6`, `PP7`, `PP11`, `PP12`)
+
+1. **`ml/artifacts/price-eval-v1.json` & `ml/artifacts/price-model-meta-v1.json`**: arsip byte-per-byte apa adanya dari Iterasi 1 sebagai pembanding historis.
+2. **`ml/artifacts/price-model.joblib`**: hanya pipeline model pemenang aktif (`joblib.dump(..., compress=3)`). Bebas koordinat iklan individual dan bebas `group_id` (hanya statistik agregat: median per kecamatan + matriks grid integer 2D).
+3. **`ml/artifacts/price-model-meta.json`**:
+   - `artifact_version` (`"2.0.0"` jika v2 aktif), `iteration`, `seed`, `python_version`, `package_versions`
+   - `dataset`: `source_filename` (basename saja, tanpa path lokal), `sha256`, `scraped_at_min`, `scraped_at_max`, `row_counts`, `group_counts`
+   - `selected_model`: `config_name`, `model_family`, `target_transform`, `best_params`, `selection_basis`, `cv_r2_mean`, `cv_r2_std`, `test_r2`
+   - `target_column`, `grouping_rule`, `feature_columns` (daftar eksplisit masukan 84 kolom + `derived_location` 2 kolom), `location_transformer` (ringkasan parameter agregat saja: `cell_size_deg`, `radius_km`, `subdistrict_centroids_count`, `grid_shape`), `forbidden_columns_verified`
+4. **`ml/artifacts/price-eval.json`** (atau `price-eval-v2.json` bila v1 dipertahankan):
+   - `artifact_version`, `iteration`, `iteration_disclosure`, `seed`, `target_r2_threshold` (`0.80`)
+   - `baseline_comparison` (perbandingan langsung v1 vs v2: CV `R²`, delta CV, `v2_replaces_v1`, `active_model_iteration`, dan metrik uji berdampingan)
    - `dataset` (metadata tanpa baris mentah + `row_counts` + `group_counts` + `train_price_quantiles` + `leakage_check`)
-   - `target_r2_threshold` (`0.80`)
-   - `selection` (`selected_config`, `selected_cv_r2_mean`, `selected_cv_r2_std`, `selection_basis: "train_group_kfold_cv_only"`)
-   - `models`: pemetaan ke-8 konfigurasi dengan `cv` (`r2`, `mae`, `mape`, `rmse` masing-masing `mean`, `std`, `folds`), `test` (`r2`, `mae`, `mape`, `rmse`), `best_params`, dan `target_r2_met`
-   - `error_by_price_band`: 4 rentang harga pada data uji untuk model terpilih
-   - `error_by_subdistrict`: `min_support = 20`, daftar kecamatan memenuhi syarat + ringkasan jumlah kecamatan `< 20`
-   - `permutation_importance`: `scoring="r2"`, `n_repeats=10`, `computed_on="locked_test_set_post_selection"`, `top_features` (15 teratas)
-   - `limitations`: daftar keterbatasan data dan model
+   - `selection`, `models` (8 konfigurasi CV + uji), `error_by_price_band`, `error_by_subdistrict` (`min_support = 20`)
+   - `permutation_importance`: pada **84 kolom input** (`scoring="r2"`, `n_repeats=10`, `computed_on="locked_test_set_post_selection"`, top 15)
+   - `permutation_importance_post_location` (`PP12`): pada **86 fitur pasca-`LocationFeatureTransformer`** pada data uji pasca-kunci agar kontribusi `dist_to_subdistrict_center_km` dan `listing_density_1km` terlihat terpisah dari `latitude`/`longitude`
+   - `limitations`: daftar keterbatasan data, model, serta catatan aproksimasi grid agregat `~278 m` dan keterbukaan iterasi kedua pada pembagian data yang sama.
 
 ## Error Handling
 

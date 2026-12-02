@@ -1,8 +1,150 @@
 # Catatan Uji dan Evaluasi — `price-prediction`
 
-Diperbarui: 2 Desember 2026. Seluruh angka model pada dokumen ini berasal langsung dari eksekusi nyata pipeline `python -m pipelines.price_prediction` yang tersimpan di `ml/artifacts/price-eval.json` dan `ml/artifacts/price-model-meta.json` (`CLAUDE.md` bagian 9 dan 12).
+Diperbarui: 2 Desember 2026 (Iterasi 1 & **Iterasi 2 — Fitur Lokasi**). Seluruh angka model pada dokumen ini berasal langsung dari eksekusi nyata pipeline `python -m pipelines.price_prediction` yang tersimpan di `ml/artifacts/price-eval-v1.json` (arsip Iterasi 1), `ml/artifacts/price-eval.json` (Iterasi 2 aktif), `ml/artifacts/price-model-meta-v1.json`, dan `ml/artifacts/price-model-meta.json` (`CLAUDE.md` bagian 9 dan 12).
 
-## 1. Lingkungan dan Ringkasan Run
+## Ringkasan Perbandingan Iterasi 1 (v1) vs Iterasi 2 (v2)
+
+> **Catatan jujur (pengungkapan metodologi):** **iterasi kedua pada pembagian data yang sama; data uji sudah pernah dibuka di iterasi 1; perubahan fitur ditetapkan dari alasan domain, bukan dari skor uji.** Alasan domain yang ditetapkan sebelum menjalankan Iterasi 2: harga kost di Surabaya sangat dipengaruhi posisi mikro (kedekatan kampus, jalan besar, pusat kegiatan), sedangkan Iterasi 1 hanya memakai nama kecamatan (`subdistrict`), dan koordinat tersedia untuk Kost Umik Susi dari konfigurasi.
+
+Pembagian data latih/uji (`9.500 → 9.397` baris valid, `7.528` latih / `6.811` grup, `1.869` uji / `1.703` grup, `0` irisan `group_id`), aturan `group_id`, `seed = 42`, penyaringan baris, dan daftar kolom terlarang (`FORBIDDEN_COLUMNS` & `FORBIDDEN_PREFIXES`) **100% identik** antara v1 dan v2.
+
+**Aturan pemilihan (ditetapkan di `design.md` sebelum menjalankan Iterasi 2):** model v2 menggantikan v1 **hanya** bila rata-rata CV `R²` di data latih lebih tinggi daripada CV `R²` v1 (`0,715203`). Pada eksekusi nyata, CV `R²` naik dari **`0,7152 ± 0,0104`** (v1) menjadi **`0,7281 ± 0,0041`** (v2, **`+0,0129`**), sehingga **v2 menggantikan v1** sebagai model aktif (`ml/artifacts/price-model.joblib`), sementara hasil v1 tetap diarsipkan utuh di `ml/artifacts/price-eval-v1.json` dan `ml/artifacts/price-model-meta-v1.json`.
+
+| Metrik (Model terpilih: `hist_gradient_boosting_raw`) | Iterasi 1 (v1, `82` fitur tanpa koordinat) | Iterasi 2 (v2, `84` fitur input + `2` fitur lokasi turunan) | Selisih (`v2 - v1`) |
+| --- | ---: | ---: | ---: |
+| **CV `R²` (`mean ± std`, 5-fold latih)** | `0.7152 ± 0.0104` | **`0.7281 ± 0.0041`** | **`+0.0129`** |
+| **Test `R²` (`n = 1.869`)** | `0.7041` | **`0.6975`** | `-0.0066` |
+| **CV `MAE` (Rp)** | `196.816 ± 3.106` | **`191.656 ± 3.152`** | **`-5.160`** |
+| **Test `MAE` (Rp)** | `191.952` | **`189.922`** | **`-2.030`** |
+| **CV `MAPE` (%)** | `19.13 ± 0.51` | **`18.65 ± 0.49`** | **`-0.48 pp`** |
+| **Test `MAPE` (%)** | `18.07` | **`17.89`** | **`-0.18 pp`** |
+| **CV `RMSE` (Rp)** | `301.183 ± 8.308` | **`294.345 ± 8.183`** | **`-6.838`** |
+| **Test `RMSE` (Rp)** | `314.526` | **`318.017`** | `+3.491` |
+| **Status target `R² > 0,80` (data uji)** | **BELUM TERCAPAI** | **BELUM TERCAPAI** | — |
+| **Model aktif (`ml/artifacts/price-model.joblib`)** | Diarsipkan (`price-eval-v1.json`) | **Aktif (menang CV `R²` sebelum uji)** | — |
+
+**Pembacaan jujur perbandingan v1 vs v2:**
+- **Target `R² > 0,80` pada data uji tetap BELUM TERCAPAI** pada Iterasi 2 (`Test R² = 0,6975`, selisih `-0,1025` di bawah `0,80`).
+- Di seluruh 5 lipatan CV data latih, penambahan fitur lokasi meningkatkan keempat metrik secara konsisten (`CV R² +0,0129`, simpangan baku CV turun lebih dari separuh dari `0,0104` ke `0,0041`, `CV MAE -Rp5.160`, `CV MAPE -0,48 pp`, `CV RMSE -Rp6.838`).
+- Di data uji (`1.869` baris), galat tipikal membaik (`Test MAE` turun `-Rp2.030` ke `Rp189.922`, `Test MAPE` turun `-0,18 pp` ke `17,89%`, khususnya pada segmen menengah `Rp750.000–< Rp2.000.000`), namun `Test R²` sedikit turun (`0,7041 → 0,6975`) dan `Test RMSE` naik tipis (`+Rp3.491`) karena segmen ekor atas `>= Rp2.000.000` (`n = 143`) memiliki galat kuadrat lebih besar (`RMSE Rp821.595` vs `Rp801.789` di v1).
+- Seperti pada v1, varian target logaritma (`hist_gradient_boosting_log`, dengan parameter terpilih dari grid v2 `lr=0.05, max_leaf_nodes=63, min_samples_leaf=10, max_iter=500, l2_regularization=5.0`) memperoleh `CV R² = 0,7223 ± 0,0101` (di bawah `raw` `0,7281`) tetapi sedikit lebih tinggi pada data uji (`Test R² = 0,7127`, `Test MAE = Rp182.786`, `Test MAPE = 16,63%`, `Test RMSE = Rp309.931`). Sesuai aturan anti-kebocoran, pemenang tidak diganti secara retroaktif setelah melihat data uji.
+
+---
+
+## Iterasi 2 — Fitur Lokasi Anti-Bocor (Aktif, 2 Desember 2026)
+
+### 2.1 Lingkungan, Log, dan Audit Artefak Iterasi 2
+
+- **Perintah pipeline resmi Iterasi 2 (dijalankan sekali):**
+  ```powershell
+  cd ml
+  .venv\Scripts\python -m pipelines.price_prediction --data <path-eksternal>\kos_surabaya_clean.csv --baseline-eval artifacts\price-eval-v1.json
+  ```
+- **Log tersimpan di scratchpad (`F:\kost-scratch\`):**
+  - `log-732-ml-pytest-v2-pre.txt` — `pytest -v` penuh di `ml/` (pra-run resmi): `234 passed` (`247,34 dtk`, termasuk 4 uji sintetis baru Iterasi 2)
+  - `log-733-price-prediction-v2-official.txt` — eksekusi resmi pipeline Iterasi 2: `EXIT=0`, durasi `895,1 dtk`
+  - `log-734-ml-pytest-v2-post.txt` — `pytest -v` penuh di `ml/` (pasca-run resmi): `234 passed` (`252,18 dtk`)
+  - `log-735-web-unit-v2-final.txt` — `npm test` di `web/` (verifikasi penjaga lintas layanan & `evidence-map.test.ts`): `73/73` berkas, `1.234/1.234` test lulus (`9,00 dtk`, `0` crash `0xC0000409`)
+- **Fitur Iterasi 2 (`84` masukan → `86` terolah, `forbidden_columns_verified = true`):**
+  - `82` fitur v1 + `latitude` dan `longitude` (sesudah baris `flag_coord_invalid` dibuang) + `2` fitur lokasi turunan di dalam `LocationFeatureTransformer` (di-fit hanya pada data latih per fold):
+    1. `dist_to_subdistrict_center_km`: jarak haversine (km) ke median `(lat, lon)` kecamatan dari data fit (cadangan median global data fit untuk kecamatan tak dikenal);
+    2. `listing_density_1km`: jumlah iklan latih dalam radius `1,0 km` melalui matriks histogram sel grid spasial 2D berkuantisasi (`cell_size_deg = 0,0025°` ≈ `278 m × 276 m`), tanpa menghitung baris dengan `group_id` yang sama pada `fit_transform`.
+- **Audit privasi artefak (`ml/artifacts/`):**
+  - `price-model.joblib` (`453.302` byte, `compress=3`): atribut `LocationFeatureTransformer` terverifikasi hanya menyimpan 5 atribut statistik agregat (`subdistrict_centroids_` untuk `31` kecamatan, `global_centroid_`, `grid_origin_lat_`, `grid_origin_lon_`, `grid_counts_` matriks `int32` berukuran `77 × 91` dengan `1.733` sel non-nol dan total cacah `7.528`). **Nol koordinat iklan individual dan nol `group_id` tersimpan** (`stores_individual_coordinates = false`, `stores_group_ids = false`).
+  - `price-model-meta.json` (`7.036` byte), `price-eval.json` (`27.270` byte), arsip `price-eval-v1.json` (`21.832` byte), `price-model-meta-v1.json` (`6.479` byte): pemindaian URL/judul/path lokal/`group_id` menghasilkan `0` temuan (`ARTIFACT_LEAK_HITS = 0`).
+  - Tidak ada endpoint baru di `kost-ml`, tidak ada perubahan `docs/openapi.json`, tidak ada perubahan `ml/requirements.txt` atau `web/`, dan tidak ada deploy.
+
+### 2.2 Tabel Perbandingan 8 Konfigurasi Iterasi 2 (CV 5-Fold `GroupKFold` vs Data Uji)
+
+Grid `HistGradientBoostingRegressor` diperluas menjadi **24 kombinasi** (superset ketat 8 kombinasi v1: `lr ∈ {0.05, 0.1}` × `max_leaf_nodes ∈ {31, 63}` × `min_samples_leaf ∈ {10, 20}` × `(max_iter, l2_regularization) ∈ {(300, 1.0), (500, 1.0), (500, 5.0)}`). Grid baseline, `Ridge`, dan `RandomForestRegressor` tetap identik dengan v1. Seluruh angka dari `ml/artifacts/price-eval.json`.
+
+| Konfigurasi | Skala target | Parameter terbaik (CV latih) | CV `R²` (`mean ± std`) | Test `R²` | CV `MAE` (Rp) | Test `MAE` (Rp) | CV `MAPE` (%) | Test `MAPE` (%) | CV `RMSE` (Rp) | Test `RMSE` (Rp) |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `baseline_subdistrict_median_raw` | `raw` | — | `-0.0624 ± 0.0238` | `-0.0616` | `421.333 ± 11.205` | `422.523` | `39.71 ± 1.60` | `38.70` | `581.819 ± 15.675` | `595.766` |
+| `baseline_subdistrict_median_log` | `log` | — | `-0.0624 ± 0.0238` | `-0.0617` | `421.335 ± 11.204` | `422.524` | `39.71 ± 1.60` | `38.69` | `581.825 ± 15.678` | `595.780` |
+| `ridge_raw` | `raw` | `alpha=10.0` | `0.6725 ± 0.0070` | `0.6657` | `214.391 ± 4.264` | `209.734` | `21.05 ± 0.78` | `20.05` | `323.170 ± 12.276` | `334.320` |
+| `ridge_log` | `log` | `alpha=0.1` | `0.6680 ± 0.0066` | `0.6811` | `204.067 ± 3.008` | `196.839` | `18.80 ± 0.64` | `17.65` | `325.357 ± 12.068` | `326.532` |
+| `random_forest_raw` | `raw` | `max_depth=20, min_samples_leaf=2, max_features=0.5` | `0.7137 ± 0.0114` | `0.6849` | `194.749 ± 3.486` | `190.642` | `18.91 ± 0.38` | `17.93` | `302.160 ± 13.438` | `324.552` |
+| `random_forest_log` | `log` | `max_depth=20, min_samples_leaf=2, max_features=0.5` | `0.7026 ± 0.0164` | `0.6862` | `190.849 ± 4.027` | `185.364` | `17.61 ± 0.39` | `16.57` | `307.941 ± 16.120` | `323.889` |
+| **`hist_gradient_boosting_raw` (terpilih, aktif)** | **`raw`** | **`lr=0.05, max_leaf_nodes=31, min_samples_leaf=10, max_iter=300, l2=1.0`** | **`0.7281 ± 0.0041`** | **`0.6975`** | **`191.656 ± 3.152`** | **`189.922`** | **`18.65 ± 0.49`** | **`17.89`** | **`294.345 ± 8.183`** | **`318.017`** |
+| `hist_gradient_boosting_log` | `log` | `lr=0.05, max_leaf_nodes=63, min_samples_leaf=10, max_iter=500, l2=5.0` | `0.7223 ± 0.0101` | `0.7127` | `188.462 ± 2.663` | `182.786` | `17.66 ± 0.37` | `16.63` | `297.470 ± 11.022` | `309.931` |
+
+### 2.3 Analisis Galat Model Terpilih Iterasi 2 (`hist_gradient_boosting_raw`) pada Data Uji
+
+#### Per Rentang Harga Bulanan (`n = 1.869`)
+
+| Rentang harga aktual | Jumlah (`n`) | `MAE` (Rp) | Median galat absolut (Rp) | `MAPE` (%) | `RMSE` (Rp) | Bias `mean(pred - aktual)` (Rp) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `< Rp750.000` | `545` | `123.393` | `87.007` | `23.04` | `178.133` | `+100.130` |
+| `Rp750.000 – < Rp1.250.000` | `646` | `164.508` | `122.541` | `17.27` | `232.898` | `+34.207` |
+| `Rp1.250.000 – < Rp2.000.000` | `535` | `198.967` | `152.393` | `12.80` | `273.979` | `-37.147` |
+| `>= Rp2.000.000` | `143` | `524.446` | `404.940` | `20.02` | `821.595` | `-435.339` |
+
+Dibanding v1, galat pada dua segmen menengah (`Rp750.000–< Rp1.250.000` dan `Rp1.250.000–< Rp2.000.000`, `63,2%` data uji) membaik (`MAE` turun `-Rp3.925` dan `-Rp6.876`; `MAPE` turun ke `17,27%` dan `12,80%`), sementara segmen `>= Rp2.000.000` masih menjadi sumber galat kuadrat terbesar (`bias = -Rp435.339`, `RMSE = Rp821.595`).
+
+#### Per `subdistrict` pada Data Uji (`min_support = 20`; `21` kecamatan memenuhi syarat, `10` kecamatan dengan total `104` baris di bawah ambang)
+
+| Kecamatan | `n` | Median aktual (Rp) | `MAE` (Rp) | `MAPE` (%) | `RMSE` (Rp) | `R²` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gubeng | `256` | `850.000` | `171.948` | `15.99` | `271.705` | `0.7836` |
+| Sukolilo | `241` | `1.000.000` | `181.916` | `16.95` | `271.898` | `0.7071` |
+| Rungkut | `173` | `1.149.999` | `182.468` | `16.86` | `286.442` | `0.6100` |
+| Mulyorejo | `119` | `1.500.000` | `217.934` | `15.97` | `328.807` | `0.7001` |
+| Wonokromo | `105` | `850.000` | `156.042` | `15.69` | `215.547` | `0.7528` |
+| Sawahan | `96` | `950.000` | `206.992` | `19.40` | `293.953` | `0.8176` |
+| Tambaksari | `90` | `1.000.000` | `204.378` | `20.99` | `276.316` | `0.6589` |
+| Dukuh Pakis | `87` | `900.000` | `172.664` | `17.62` | `242.637` | `0.8312` |
+| Wonocolo | `75` | `900.000` | `189.120` | `19.57` | `251.678` | `0.7751` |
+| Tenggilis Mejoyo | `64` | `1.100.000` | `224.327` | `19.58` | `370.963` | `0.6083` |
+| Sambikerep | `62` | `1.200.000` | `206.268` | `16.72` | `305.613` | `0.7880` |
+| Gayungan | `59` | `1.300.000` | `198.488` | `16.91` | `266.134` | `0.7249` |
+| Gunung Anyar | `58` | `1.075.000` | `184.227` | `19.90` | `278.943` | `0.4574` |
+| Tegalsari | `47` | `900.000` | `300.733` | `20.70` | `964.607` | `0.4525` |
+| Wiyung | `47` | `900.000` | `218.241` | `23.65` | `396.906` | `0.3089` |
+| Sukomanunggal | `37` | `850.000` | `181.611` | `18.97` | `226.371` | `0.8193` |
+| Lakarsantri | `35` | `800.000` | `169.218` | `17.55` | `241.076` | `0.6408` |
+| Jambangan | `34` | `1.100.000` | `231.149` | `21.10` | `286.707` | `0.6529` |
+| Karang Pilang | `30` | `775.000` | `132.415` | `17.47` | `195.034` | `0.8428` |
+| Krembangan | `27` | `950.000` | `188.420` | `15.22` | `308.467` | `0.5405` |
+| Bubutan | `23` | `750.000` | `150.151` | `16.38` | `227.644` | `0.8432` |
+
+### 2.4 Pentingnya Fitur Iterasi 2 (*Permutation Importance*, Pasca-Kunci)
+
+#### Lapis 1 — 84 Fitur Input Mentah (sebanding langsung dengan v1; `scoring="r2"`, `n_repeats=10`, `seed=42`)
+
+| Peringkat | Fitur | Penurunan `R²` rata-rata | Simpangan baku |
+| ---: | --- | ---: | ---: |
+| 1 | `fac_room_ac` | `0.4517` | `0.0198` |
+| 2 | `latitude` | `0.0352` | `0.0059` |
+| 3 | `fac_bath_air_panas` | `0.0352` | `0.0094` |
+| 4 | `size_m2` | `0.0322` | `0.0058` |
+| 5 | `fac_park_parkir_mobil` | `0.0244` | `0.0045` |
+| 6 | `electricity_included` | `0.0177` | `0.0038` |
+| 7 | `longitude` | `0.0167` | `0.0025` |
+| 8 | `gender` | `0.0134` | `0.0070` |
+| 9 | `fac_bath_k_mandi_dalam` | `0.0116` | `0.0017` |
+| 10 | `fac_bath_shower` | `0.0102` | `0.0019` |
+| 11 | `fac_share_r_tamu` | `0.0092` | `0.0029` |
+| 12 | `fac_bath_k_mandi_luar` | `0.0065` | `0.0011` |
+| 13 | `fac_room_tv` | `0.0053` | `0.0019` |
+| 14 | `fac_room_kursi` | `0.0045` | `0.0011` |
+| 15 | `subdistrict` | `0.0043` | `0.0019` |
+
+#### Lapis 2 — Rincian Fitur Lokasi pada 86 Fitur Pasca-`LocationFeatureTransformer` (`PP12`)
+
+| Fitur lokasi | Penurunan `R²` rata-rata | Simpangan baku | Keterangan |
+| --- | ---: | ---: | --- |
+| `latitude` | `0.0232` | `0.0038` | Peringkat #5 keseluruhan pasca-lokasi |
+| `longitude` | `0.0101` | `0.0020` | Peringkat #10 keseluruhan pasca-lokasi |
+| `listing_density_1km` | `0.0067` | `0.0017` | Peringkat #12 keseluruhan pasca-lokasi |
+| `subdistrict` | `0.0022` | `0.0014` | Sebagian besar sinyal lokasi kini diserap koordinat kontinu |
+| `dist_to_subdistrict_center_km` | `0.0015` | `0.0018` | Pengaruh kecil (dalam rentang simpangan baku) |
+
+---
+
+## Arsip Iterasi 1 (Pembanding — `ml/artifacts/price-eval-v1.json`)
+
+## 1. Lingkungan dan Ringkasan Run (Iterasi 1)
 
 - **Python & paket (`ml/.venv`):** Python `3.12.10`, `scikit-learn==1.9.1`, `numpy==2.5.5`, `scipy==1.18.1`, `joblib==1.6.0`, `pandas==3.1.2` (hanya di `ml/requirements-dev.txt`; `ml/requirements.txt` dan image `kost-ml` tidak berubah), `python-dateutil==4.0.0`, `tzdata==2026.6`.
 - **Perintah pipeline resmi (dijalankan sekali):**

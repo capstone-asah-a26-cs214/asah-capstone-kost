@@ -15,11 +15,15 @@ import joblib
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.compose import TransformedTargetRegressor
+from sklearn.pipeline import Pipeline
 
 from pipelines.price_prediction.data import build_group_ids, load_and_split_dataset, resolve_data_path
+from pipelines.price_prediction.location import LocationFeatureTransformer, haversine_km
 from pipelines.price_prediction.models import get_model_specs
 from pipelines.price_prediction.schema import (
     CORE_FEATURES,
+    DERIVED_LOCATION_FEATURES,
     FORBIDDEN_COLUMNS,
     PricePipelineError,
     assert_no_forbidden_features,
@@ -27,6 +31,7 @@ from pipelines.price_prediction.schema import (
 )
 from pipelines.price_prediction.training import (
     EVAL_FILENAME,
+    EVAL_V2_FILENAME,
     META_FILENAME,
     MODEL_FILENAME,
     run_pipeline,
@@ -191,7 +196,12 @@ def test_forbidden_columns_are_strictly_rejected(tmp_path: Path) -> None:
         with pytest.raises(PricePipelineError, match="Kolom terlarang"):
             assert_no_forbidden_features([*base_allowed, extra_prefixed])
 
-    for outside_allowlist in ("latitude", "longitude", "building_age", "nearest_campus", "dist_city_center_km"):
+    for outside_allowlist in (
+        "building_age",
+        "nearest_campus",
+        "dist_city_center_km",
+        "property_category",
+    ):
         with pytest.raises(PricePipelineError, match="di luar daftar izin"):
             assert_no_forbidden_features([*base_allowed, outside_allowlist])
 
@@ -199,6 +209,7 @@ def test_forbidden_columns_are_strictly_rejected(tmp_path: Path) -> None:
     header = pd.read_csv(csv_path, nrows=0).columns.tolist()
     cat_cols, num_cols, bin_cols = resolve_feature_columns(header)
     selected = cat_cols + num_cols + bin_cols
+    assert "latitude" in num_cols and "longitude" in num_cols
     assert set(selected) & FORBIDDEN_COLUMNS == set()
     assert selected == [*CORE_FEATURES, *sorted(SYNTHETIC_FAC_COLS)]
 
@@ -304,8 +315,8 @@ def test_mutating_test_targets_never_changes_selection_or_cv_scores(tmp_path: Pa
         seed=42,
         subdistrict_min_support=3,
         permutation_repeats=3,
-        rf_estimators=20,
-        hgb_max_iter=30,
+        rf_estimators=15,
+        hgb_max_iter_cap=20,
     )
     rep_b = run_pipeline(
         data_path=csv_b,
@@ -313,8 +324,8 @@ def test_mutating_test_targets_never_changes_selection_or_cv_scores(tmp_path: Pa
         seed=42,
         subdistrict_min_support=3,
         permutation_repeats=3,
-        rf_estimators=20,
-        hgb_max_iter=30,
+        rf_estimators=15,
+        hgb_max_iter_cap=20,
     )
 
     assert rep_a["selection"]["selected_config"] == rep_b["selection"]["selected_config"]
@@ -342,8 +353,8 @@ def test_two_runs_with_same_seed_are_byte_identical_and_deterministic(tmp_path: 
         seed=42,
         subdistrict_min_support=3,
         permutation_repeats=3,
-        rf_estimators=20,
-        hgb_max_iter=30,
+        rf_estimators=15,
+        hgb_max_iter_cap=20,
     )
     run_pipeline(
         data_path=csv_path,
@@ -351,8 +362,8 @@ def test_two_runs_with_same_seed_are_byte_identical_and_deterministic(tmp_path: 
         seed=42,
         subdistrict_min_support=3,
         permutation_repeats=3,
-        rf_estimators=20,
-        hgb_max_iter=30,
+        rf_estimators=15,
+        hgb_max_iter_cap=20,
     )
 
     assert (art_1 / EVAL_FILENAME).read_bytes() == (art_2 / EVAL_FILENAME).read_bytes()
@@ -384,7 +395,7 @@ def test_cli_with_env_var_and_artifact_cleanliness_and_inference(tmp_path: Path)
         env=env,
         capture_output=True,
         text=True,
-        timeout=120,
+        timeout=240,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "Selesai: model terpilih=" in result.stdout
@@ -418,18 +429,24 @@ def test_cli_with_env_var_and_artifact_cleanliness_and_inference(tmp_path: Path)
     assert report["dataset"]["leakage_check"]["overlapping_groups"] == 0
     assert report["dataset"]["leakage_check"]["forbidden_columns_verified"] is True
     assert report["dataset"]["leakage_check"]["test_used_for_selection"] is False
+    assert report["dataset"]["leakage_check"]["location_features_fit_inside_folds"] is True
+    assert report["dataset"]["leakage_check"]["individual_coordinates_stored_in_artifact"] is False
     assert len(report["error_by_price_band"]) == 4
     assert report["permutation_importance"]["computed_on"] == "locked_test_set_post_selection"
     assert len(report["permutation_importance"]["top_features"]) > 0
+    assert report["permutation_importance_post_location"] is not None
+    assert "dist_to_subdistrict_center_km" in report["permutation_importance_post_location"]["location_features_summary"]
+    assert "listing_density_1km" in report["permutation_importance_post_location"]["location_features_summary"]
     assert len(report["limitations"]) >= 5
     assert "pandas" in meta["package_versions"]
     assert "scikit-learn" in meta["package_versions"]
     assert meta["dataset"]["source_filename"] == "env_syn.csv"
+    assert meta["feature_columns"]["derived_location"] == list(DERIVED_LOCATION_FEATURES)
     assert len(meta["dataset"]["sha256"]) == 64
 
-    # Saved model loads and predicts a Kost Umik Susi-like room, including unseen subdistrict & NaN
+    # Saved model loads and predicts unseen rooms (synthetic coords + missing-coord fallback)
     model = joblib.load(model_path)
-    sample_room = pd.DataFrame(
+    sample_rooms = pd.DataFrame(
         [
             {
                 "subdistrict": "Gunung Anyar",  # unseen in synthetic data
@@ -437,6 +454,8 @@ def test_cli_with_env_var_and_artifact_cleanliness_and_inference(tmp_path: Path)
                 "electricity_included": np.nan,
                 "size_m2": 12.0,
                 "facility_total": 6.0,
+                "latitude": -7.3100,  # synthetic test coordinate
+                "longitude": 112.7800,
                 "fac_bath_k_mandi_dalam": 1.0,
                 "fac_near_kampus_sekolah": 1.0,
                 "fac_park_parkir_motor": 1.0,
@@ -444,10 +463,251 @@ def test_cli_with_env_var_and_artifact_cleanliness_and_inference(tmp_path: Path)
                 "fac_room_kasur": 1.0,
                 "fac_room_lemari_storage": 1.0,
                 "fac_share_wifi": 1.0,
-            }
+            },
+            {
+                "subdistrict": "Rungkut",
+                "gender": "1",
+                "electricity_included": "termasuk",
+                "size_m2": 10.0,
+                "facility_total": 4.0,
+                "latitude": np.nan,
+                "longitude": np.nan,
+                "fac_bath_k_mandi_dalam": 0.0,
+                "fac_near_kampus_sekolah": 1.0,
+                "fac_park_parkir_motor": 1.0,
+                "fac_room_ac": 0.0,
+                "fac_room_kasur": 1.0,
+                "fac_room_lemari_storage": 1.0,
+                "fac_share_wifi": 1.0,
+            },
         ],
         columns=meta["feature_columns"]["all"],
     )
-    pred = model.predict(sample_room)
-    assert pred.shape == (1,)
-    assert np.isfinite(pred[0]) and pred[0] > 0
+    preds = model.predict(sample_rooms)
+    assert preds.shape == (2,)
+    assert np.all(np.isfinite(preds)) and np.all(preds > 0)
+
+
+def test_location_transformer_fits_centroids_and_density_strictly_from_fit_data() -> None:
+    """Centroids and 1 km listing density must depend strictly on fit data, never validation/test rows (R8.3, R8.7)."""
+    fit_df = pd.DataFrame(
+        [
+            {"subdistrict": "Rungkut", "latitude": -7.3200, "longitude": 112.7800},
+            {"subdistrict": "Rungkut", "latitude": -7.3220, "longitude": 112.7820},
+            {"subdistrict": "Rungkut", "latitude": -7.3300, "longitude": 112.7900},
+            {"subdistrict": "Sukolilo", "latitude": -7.2800, "longitude": 112.7900},
+            {"subdistrict": "Sukolilo", "latitude": -7.2820, "longitude": 112.7920},
+        ]
+    )
+    val_base = pd.DataFrame(
+        [
+            # Close to the first two Rungkut fit rows (~0.1-0.25 km), far from Sukolilo
+            {"subdistrict": "Rungkut", "latitude": -7.3210, "longitude": 112.7810},
+            # Far (~8 km) from all fit rows
+            {"subdistrict": "Sukolilo", "latitude": -7.2100, "longitude": 112.7000},
+            # Unseen subdistrict -> falls back to global fit median centroid
+            {"subdistrict": "Gunung Anyar", "latitude": -7.3210, "longitude": 112.7810},
+        ]
+    )
+
+    # Append 25 extra validation points tightly clustered around both val_base rows and Rungkut
+    extra_val = pd.DataFrame(
+        [
+            {"subdistrict": "Rungkut", "latitude": -7.3210 + i * 0.00005, "longitude": 112.7810}
+            for i in range(15)
+        ]
+        + [
+            {"subdistrict": "Sukolilo", "latitude": -7.2100 + i * 0.00005, "longitude": 112.7000}
+            for i in range(10)
+        ]
+    )
+    val_augmented = pd.concat([val_base, extra_val], ignore_index=True)
+
+    transformer = LocationFeatureTransformer().fit(fit_df)
+    out_base = transformer.transform(val_base)
+    out_aug = transformer.transform(val_augmented).iloc[: len(val_base)]
+
+    # Adding 25 clustered validation rows must change ZERO digits of centroids or density
+    np.testing.assert_allclose(
+        out_base["dist_to_subdistrict_center_km"].to_numpy(),
+        out_aug["dist_to_subdistrict_center_km"].to_numpy(),
+        rtol=0,
+        atol=0,
+    )
+    np.testing.assert_allclose(
+        out_base["listing_density_1km"].to_numpy(),
+        out_aug["listing_density_1km"].to_numpy(),
+        rtol=0,
+        atol=0,
+    )
+
+    # Verify exact median centroid formula (Rungkut fit median = (-7.3220, 112.7820))
+    expected_rungkut_dist = float(haversine_km(-7.3210, 112.7810, -7.3220, 112.7820))
+    assert out_base.loc[0, "dist_to_subdistrict_center_km"] == pytest.approx(expected_rungkut_dist, abs=1e-9)
+
+    # Verify unseen subdistrict falls back to global fit median (-7.3200, 112.7820)
+    global_lat = float(np.median(fit_df["latitude"].to_numpy()))
+    global_lon = float(np.median(fit_df["longitude"].to_numpy()))
+    expected_fallback_dist = float(haversine_km(-7.3210, 112.7810, global_lat, global_lon))
+    assert out_base.loc[2, "dist_to_subdistrict_center_km"] == pytest.approx(expected_fallback_dist, abs=1e-9)
+
+    # Verify density reflects fit rows only: 2 fit rows within 1 km of (-7.3210, 112.7810), 0 near (-7.2100, 112.7000)
+    assert out_base.loc[0, "listing_density_1km"] == pytest.approx(2.0)
+    assert out_base.loc[1, "listing_density_1km"] == pytest.approx(0.0)
+
+
+def test_location_transformer_excludes_same_group_id_in_density_on_fit() -> None:
+    """During fit_transform, sibling rooms sharing the same group_id must be excluded from 1 km density (R8.3, R8.7)."""
+    fit_df = pd.DataFrame(
+        [
+            # Group G1: 3 rooms at same 4-decimal coord
+            {"subdistrict": "Rungkut", "latitude": -7.25001, "longitude": 112.75001},
+            {"subdistrict": "Rungkut", "latitude": -7.25002, "longitude": 112.75002},
+            {"subdistrict": "Rungkut", "latitude": -7.25003, "longitude": 112.75003},
+            # Group G2: 2 rooms ~0.22 km away from G1 (within 1 km)
+            {"subdistrict": "Rungkut", "latitude": -7.25201, "longitude": 112.75001},
+            {"subdistrict": "Rungkut", "latitude": -7.25202, "longitude": 112.75002},
+            # Group G3: 4 rooms ~5.56 km away from G1/G2 (outside 1 km)
+            {"subdistrict": "Sukolilo", "latitude": -7.30001, "longitude": 112.75001},
+            {"subdistrict": "Sukolilo", "latitude": -7.30002, "longitude": 112.75002},
+            {"subdistrict": "Sukolilo", "latitude": -7.30003, "longitude": 112.75003},
+            {"subdistrict": "Sukolilo", "latitude": -7.30004, "longitude": 112.75004},
+        ]
+    )
+    out = LocationFeatureTransformer().fit_transform(fit_df)
+    densities = out["listing_density_1km"].tolist()
+    assert densities == [2.0, 2.0, 2.0, 3.0, 3.0, 0.0, 0.0, 0.0, 0.0]
+
+
+def test_saved_model_artifact_contains_no_individual_listing_coordinates_or_group_ids(tmp_path: Path) -> None:
+    """Persisted joblib model must store only aggregate spatial stats, zero individual coords or group_ids (R1.5, R8.7)."""
+    csv_path = _generate_synthetic_csv(tmp_path / "agg.csv", n_groups=35, rows_per_group=3, seed=88)
+    artifacts_dir = tmp_path / "art"
+    run_pipeline(
+        data_path=csv_path,
+        artifacts_dir=artifacts_dir,
+        seed=42,
+        subdistrict_min_support=3,
+        permutation_repeats=2,
+        rf_estimators=15,
+        hgb_max_iter_cap=20,
+    )
+
+    model = joblib.load(artifacts_dir / MODEL_FILENAME)
+    inner = model.regressor_ if isinstance(model, TransformedTargetRegressor) else model
+    assert isinstance(inner, Pipeline)
+    loc = inner.named_steps["location"]
+    assert isinstance(loc, LocationFeatureTransformer)
+
+    fitted_attrs = {k for k in vars(loc) if k.endswith("_")}
+    assert fitted_attrs == {
+        "subdistrict_centroids_",
+        "global_centroid_",
+        "grid_origin_lat_",
+        "grid_origin_lon_",
+        "grid_counts_",
+    }
+    assert len(loc.subdistrict_centroids_) <= 4
+    assert loc.grid_counts_.ndim == 2
+    assert loc.grid_counts_.dtype == np.int32
+    # Quantized grid origin must be an exact multiple of cell_size_deg (never a raw listing min coord)
+    assert (loc.grid_origin_lat_ / loc.cell_size_deg) == pytest.approx(
+        round(loc.grid_origin_lat_ / loc.cell_size_deg), abs=1e-6
+    )
+    assert (loc.grid_origin_lon_ / loc.cell_size_deg) == pytest.approx(
+        round(loc.grid_origin_lon_ / loc.cell_size_deg), abs=1e-6
+    )
+
+    meta = json.loads((artifacts_dir / META_FILENAME).read_text(encoding="utf-8"))
+    eval_text = (artifacts_dir / EVAL_FILENAME).read_text(encoding="utf-8")
+    assert meta["location_transformer"]["stores_individual_coordinates"] is False
+    assert meta["location_transformer"]["stores_group_ids"] is False
+    assert "rungkut|-7." not in eval_text.lower()
+
+
+def test_baseline_comparison_gate_replaces_only_when_cv_r2_strictly_improves(tmp_path: Path) -> None:
+    """Model v2 must replace v1 active artifacts ONLY when CV R2 > v1 CV R2; otherwise keep v1 intact (R8.6, R8.7)."""
+    csv_path = _generate_synthetic_csv(tmp_path / "gate.csv", n_groups=35, rows_per_group=3, seed=66)
+
+    def _make_baseline(path: Path, cv_r2_mean: float) -> Path:
+        payload = {
+            "selection": {
+                "selected_config": "hist_gradient_boosting_raw",
+                "selected_cv_r2_mean": cv_r2_mean,
+                "selected_cv_r2_std": 0.01,
+                "selected_test_r2": 0.70,
+                "selected_test_mae": 190000.0,
+                "selected_test_mape_pct": 18.0,
+                "selected_test_rmse": 310000.0,
+            },
+            "models": {
+                "hist_gradient_boosting_raw": {
+                    "cv": {
+                        "r2": {"mean": cv_r2_mean, "std": 0.01},
+                        "mae": {"mean": 195000.0, "std": 3000.0},
+                        "mape_pct": {"mean": 19.0, "std": 0.5},
+                        "rmse": {"mean": 300000.0, "std": 8000.0},
+                    },
+                    "test": {
+                        "r2": 0.70,
+                        "mae": 190000.0,
+                        "mape_pct": 18.0,
+                        "rmse": 310000.0,
+                    },
+                }
+            },
+        }
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
+    # Branch 1: v2 CV R2 <= v1 CV R2 (0.9999) -> v1 active artifacts MUST remain untouched; write price-eval-v2.json
+    art_keep = tmp_path / "art_keep"
+    art_keep.mkdir()
+    (art_keep / MODEL_FILENAME).write_bytes(b"SENTINEL_V1_MODEL")
+    (art_keep / META_FILENAME).write_text("SENTINEL_V1_META", encoding="utf-8")
+    (art_keep / EVAL_FILENAME).write_text("SENTINEL_V1_EVAL", encoding="utf-8")
+    baseline_high = _make_baseline(tmp_path / "v1_high.json", cv_r2_mean=0.9999)
+
+    rep_keep = run_pipeline(
+        data_path=csv_path,
+        artifacts_dir=art_keep,
+        baseline_eval_path=baseline_high,
+        seed=42,
+        subdistrict_min_support=3,
+        permutation_repeats=2,
+        rf_estimators=15,
+        hgb_max_iter_cap=20,
+    )
+    assert rep_keep["selection"]["v2_replaces_v1"] is False
+    assert rep_keep["baseline_comparison"]["v2_replaces_v1"] is False
+    assert rep_keep["baseline_comparison"]["active_model_iteration"] == 1
+    assert (art_keep / MODEL_FILENAME).read_bytes() == b"SENTINEL_V1_MODEL"
+    assert (art_keep / META_FILENAME).read_text(encoding="utf-8") == "SENTINEL_V1_META"
+    assert (art_keep / EVAL_FILENAME).read_text(encoding="utf-8") == "SENTINEL_V1_EVAL"
+    assert (art_keep / EVAL_V2_FILENAME).is_file()
+
+    # Branch 2: v2 CV R2 > v1 CV R2 (-1.0) -> v2 replaces active model, meta, and eval
+    art_replace = tmp_path / "art_replace"
+    art_replace.mkdir()
+    (art_replace / MODEL_FILENAME).write_bytes(b"SENTINEL_V1_MODEL")
+    (art_replace / META_FILENAME).write_text("SENTINEL_V1_META", encoding="utf-8")
+    (art_replace / EVAL_FILENAME).write_text("SENTINEL_V1_EVAL", encoding="utf-8")
+    baseline_low = _make_baseline(tmp_path / "v1_low.json", cv_r2_mean=-1.0)
+
+    rep_replace = run_pipeline(
+        data_path=csv_path,
+        artifacts_dir=art_replace,
+        baseline_eval_path=baseline_low,
+        seed=42,
+        subdistrict_min_support=3,
+        permutation_repeats=2,
+        rf_estimators=15,
+        hgb_max_iter_cap=20,
+    )
+    assert rep_replace["selection"]["v2_replaces_v1"] is True
+    assert rep_replace["baseline_comparison"]["v2_replaces_v1"] is True
+    assert rep_replace["baseline_comparison"]["active_model_iteration"] == 2
+    assert (art_replace / MODEL_FILENAME).read_bytes() != b"SENTINEL_V1_MODEL"
+    assert (art_replace / META_FILENAME).read_text(encoding="utf-8") != "SENTINEL_V1_META"
+    assert (art_replace / EVAL_FILENAME).read_text(encoding="utf-8") != "SENTINEL_V1_EVAL"
+    assert not (art_replace / EVAL_V2_FILENAME).exists()

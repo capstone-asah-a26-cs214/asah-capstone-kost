@@ -13,23 +13,28 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.base import BaseEstimator
+from sklearn.base import BaseEstimator, RegressorMixin
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.model_selection import GroupKFold
+from sklearn.pipeline import Pipeline
 
 from pipelines.price_prediction.data import (
     GROUPING_RULE_DESCRIPTION,
     PreparedDataset,
     load_and_split_dataset,
 )
+from pipelines.price_prediction.location import LocationFeatureTransformer
 from pipelines.price_prediction.models import (
     ModelConfigSpec,
     build_estimator,
     get_model_specs,
 )
 from pipelines.price_prediction.schema import (
+    DERIVED_LOCATION_FEATURES,
     TARGET_COLUMN,
+    PricePipelineError,
     assert_no_forbidden_features,
 )
 
@@ -39,8 +44,14 @@ DEFAULT_ARTIFACTS_DIR = ML_ROOT / "artifacts"
 MODEL_FILENAME = "price-model.joblib"
 META_FILENAME = "price-model-meta.json"
 EVAL_FILENAME = "price-eval.json"
+EVAL_V2_FILENAME = "price-eval-v2.json"
 
-ARTIFACT_VERSION = "1.0.0"
+ARTIFACT_VERSION = "2.0.0"
+ITERATION_NUMBER = 2
+ITERATION_DISCLOSURE = (
+    "Iterasi kedua pada pembagian data yang sama; data uji sudah pernah dibuka di iterasi 1; "
+    "perubahan fitur ditetapkan dari alasan domain, bukan dari skor uji."
+)
 DEFAULT_SEED = 42
 DEFAULT_CV_SPLITS = 5
 DEFAULT_TEST_SIZE = 0.2
@@ -76,6 +87,8 @@ STANDARD_LIMITATIONS: tuple[str, ...] = (
     "Bias platform: hanya mencakup iklan kost Surabaya di Mamikos; kost tradisional sekitar kampus yang tidak beriklan di platform tidak terwakili.",
     "Faktor kualitas non-terstruktur (kondisi fisik/foto kamar, kebersihan, lebar gang, reputasi pengelola) tidak tersedia sebagai fitur yang setara.",
     "Keterangan electricity_included didominasi nilai tidak_diketahui (~60,5% pada data bersih), dan sebagian kecil baris (~88 baris) berlabel kontrakan.",
+    "Fitur kepadatan iklan 1 km memakai agregasi matriks grid spasial 0,0025 derajat (~278 m) agar artefak model bebas koordinat iklan individual, sehingga jarak tepi 1 km merupakan aproksimasi blok wilayah.",
+    "Iterasi kedua dijalankan pada pembagian data yang sama dengan iterasi 1 (data uji sudah pernah dibuka di iterasi 1); perubahan fitur ditetapkan dari alasan domain sebelum melihat hasil iterasi 2.",
     "Syarat penggunaan (Terms of Service) Mamikos belum diperiksa (risiko diterima pemilik repo); dataset hanya untuk analisis internal dan tidak dipublikasikan ulang.",
 )
 
@@ -143,6 +156,7 @@ def select_models_from_train(
     specs: tuple[ModelConfigSpec, ...] | None = None,
     rf_estimators: int = 150,
     hgb_max_iter: int = 300,
+    hgb_max_iter_cap: int | None = None,
 ) -> TrainSelectionResult:
     """Run GroupKFold CV and pick best hyperparameters and winning config strictly on train."""
     assert_no_forbidden_features(list(X_train.columns))
@@ -171,6 +185,7 @@ def select_models_from_train(
                     seed=seed,
                     rf_estimators=rf_estimators,
                     hgb_max_iter=hgb_max_iter,
+                    hgb_max_iter_cap=hgb_max_iter_cap,
                 )
                 estimator.fit(X_fold_tr, y_fold_tr)
                 preds = estimator.predict(X_fold_val)
@@ -344,6 +359,125 @@ def compute_feature_importance(
     }
 
 
+class _FittedPostLocationEstimator(BaseEstimator, RegressorMixin):
+    """Read-only wrapper around fitted (preprocessor -> model) for post-location permutation importance."""
+
+    def __init__(self, sub_pipeline: Pipeline, is_log_target: bool = False) -> None:
+        self.sub_pipeline = sub_pipeline
+        self.is_log_target = is_log_target
+
+    def fit(self, X: Any, y: Any = None) -> _FittedPostLocationEstimator:  # noqa: ARG002
+        return self
+
+    def predict(self, X: Any) -> np.ndarray:
+        raw_preds = np.asarray(self.sub_pipeline.predict(X), dtype=np.float64)
+        return np.exp(raw_preds) if self.is_log_target else raw_preds
+
+
+def _extract_location_step(estimator: BaseEstimator) -> tuple[LocationFeatureTransformer | None, Pipeline | None, bool]:
+    is_log = isinstance(estimator, TransformedTargetRegressor)
+    inner = estimator.regressor_ if is_log else estimator
+    if not isinstance(inner, Pipeline) or "location" not in inner.named_steps:
+        return None, None, is_log
+    loc_step = inner.named_steps["location"]
+    if not isinstance(loc_step, LocationFeatureTransformer):
+        return None, None, is_log
+    sub_pipeline = Pipeline(
+        steps=[
+            ("preprocessor", inner.named_steps["preprocessor"]),
+            ("model", inner.named_steps["model"]),
+        ]
+    )
+    return loc_step, sub_pipeline, is_log
+
+
+def compute_post_location_feature_importance(
+    estimator: BaseEstimator,
+    X_test: pd.DataFrame,
+    y_test: np.ndarray,
+    *,
+    seed: int = DEFAULT_SEED,
+    n_repeats: int = DEFAULT_PERMUTATION_REPEATS,
+    top_k: int = DEFAULT_TOP_IMPORTANCE_COUNT,
+) -> dict[str, Any] | None:
+    """Compute post-lock permutation importance on the 86 post-location features (PP12)."""
+    loc_step, sub_pipeline, is_log = _extract_location_step(estimator)
+    if loc_step is None or sub_pipeline is None:
+        return None
+
+    X_test_with_loc = loc_step.transform(X_test)
+    wrapped = _FittedPostLocationEstimator(sub_pipeline=sub_pipeline, is_log_target=is_log)
+    perm = permutation_importance(
+        wrapped,
+        X_test_with_loc,
+        y_test,
+        scoring="r2",
+        n_repeats=n_repeats,
+        random_state=seed,
+        n_jobs=1,
+    )
+    ranked = [
+        {
+            "feature": col,
+            "importance_mean": round(float(mean), 6),
+            "importance_std": round(float(std), 6),
+        }
+        for col, mean, std in zip(
+            X_test_with_loc.columns.tolist(),
+            perm.importances_mean.tolist(),
+            perm.importances_std.tolist(),
+            strict=True,
+        )
+    ]
+    ranked.sort(key=lambda item: (-float(item["importance_mean"]), str(item["feature"])))
+    derived_scores = {
+        entry["feature"]: entry
+        for entry in ranked
+        if entry["feature"] in (*DERIVED_LOCATION_FEATURES, "latitude", "longitude", "subdistrict")
+    }
+    return {
+        "method": "permutation_importance_post_location",
+        "scoring": "r2",
+        "n_repeats": int(n_repeats),
+        "seed": int(seed),
+        "computed_on": "locked_test_set_post_selection",
+        "note": (
+            "Dihitung sekali pada data uji setelah transformasi lokasi (pasca-kunci) untuk melihat "
+            "kontribusi terpisah latitude, longitude, dist_to_subdistrict_center_km, dan listing_density_1km."
+        ),
+        "total_features_evaluated": len(ranked),
+        "location_features_summary": derived_scores,
+        "top_features": ranked[:top_k],
+    }
+
+
+def _load_baseline_eval(baseline_eval_path: Path) -> dict[str, Any]:
+    """Load and validate v1 baseline evaluation JSON before starting training (PP11)."""
+    if not baseline_eval_path.exists() or not baseline_eval_path.is_file():
+        raise PricePipelineError(
+            f"Berkas evaluasi pembanding (--baseline-eval) tidak ditemukan: {baseline_eval_path.name}"
+        )
+    try:
+        payload = json.loads(baseline_eval_path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        raise PricePipelineError(
+            f"Gagal membaca JSON evaluasi pembanding ({baseline_eval_path.name}): {exc.__class__.__name__}."
+        ) from exc
+
+    selection = payload.get("selection")
+    models = payload.get("models")
+    if not isinstance(selection, dict) or not isinstance(models, dict):
+        raise PricePipelineError("Struktur berkas evaluasi pembanding tidak valid (selection/models hilang).")
+
+    selected_cfg = selection.get("selected_config")
+    cv_r2 = selection.get("selected_cv_r2_mean")
+    if not isinstance(selected_cfg, str) or not isinstance(cv_r2, (int, float)):
+        raise PricePipelineError("Berkas evaluasi pembanding tidak memuat selected_config / selected_cv_r2_mean.")
+    if selected_cfg not in models:
+        raise PricePipelineError(f"Konfigurasi terpilih '{selected_cfg}' tidak ditemukan di models pembanding.")
+    return payload
+
+
 def collect_package_versions() -> dict[str, str]:
     versions: dict[str, str] = {}
     for pkg in TRACKED_PACKAGES:
@@ -363,6 +497,7 @@ def run_pipeline(
     *,
     data_path: Path,
     artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
+    baseline_eval_path: Path | None = None,
     seed: int = DEFAULT_SEED,
     test_size: float = DEFAULT_TEST_SIZE,
     cv_splits: int = DEFAULT_CV_SPLITS,
@@ -371,10 +506,17 @@ def run_pipeline(
     specs: tuple[ModelConfigSpec, ...] | None = None,
     rf_estimators: int = 150,
     hgb_max_iter: int = 300,
+    hgb_max_iter_cap: int | None = None,
 ) -> dict[str, Any]:
     """Run the full deterministic price-prediction pipeline and persist artifacts."""
     random.seed(seed)
     np.random.seed(seed)
+
+    baseline_eval: dict[str, Any] | None = None
+    baseline_cv_r2_mean: float | None = None
+    if baseline_eval_path is not None:
+        baseline_eval = _load_baseline_eval(baseline_eval_path)
+        baseline_cv_r2_mean = float(baseline_eval["selection"]["selected_cv_r2_mean"])
 
     dataset: PreparedDataset = load_and_split_dataset(
         data_path,
@@ -396,6 +538,14 @@ def run_pipeline(
         specs=specs,
         rf_estimators=rf_estimators,
         hgb_max_iter=hgb_max_iter,
+        hgb_max_iter_cap=hgb_max_iter_cap,
+    )
+
+    # Lock replacement decision strictly from train CV R2 BEFORE opening test set (PP11)
+    v2_replaces_v1 = (
+        True
+        if baseline_cv_r2_mean is None
+        else bool(selection.selected_cv_r2_mean > baseline_cv_r2_mean)
     )
 
     # Phase 2: Refit each locked configuration on 100% train and open test set ONCE
@@ -413,6 +563,7 @@ def run_pipeline(
             seed=seed,
             rf_estimators=rf_estimators,
             hgb_max_iter=hgb_max_iter,
+            hgb_max_iter_cap=hgb_max_iter_cap,
         )
         estimator.fit(dataset.X_train, dataset.y_train)
         test_preds = np.asarray(estimator.predict(dataset.X_test), dtype=np.float64)
@@ -448,10 +599,64 @@ def run_pipeline(
         seed=seed,
         n_repeats=permutation_repeats,
     )
+    perm_importance_post_location = compute_post_location_feature_importance(
+        winner_estimator,
+        dataset.X_test,
+        dataset.y_test,
+        seed=seed,
+        n_repeats=permutation_repeats,
+    )
+
+    loc_step, _, _ = _extract_location_step(winner_estimator)
+    location_metadata = loc_step.aggregate_metadata() if loc_step is not None else None
 
     package_versions = collect_package_versions()
     winner_outcome = selection.by_config[selection.selected_config]
     winner_test_metrics = models_report[selection.selected_config]["test"]
+
+    baseline_comparison: dict[str, Any] | None = None
+    if baseline_eval is not None and baseline_eval_path is not None and baseline_cv_r2_mean is not None:
+        v1_sel = baseline_eval["selection"]
+        v1_cfg = str(v1_sel["selected_config"])
+        v1_cv = baseline_eval["models"][v1_cfg]["cv"]
+        v1_test = baseline_eval["models"][v1_cfg]["test"]
+        v2_cv = winner_outcome.cv_metrics
+        baseline_comparison = {
+            "baseline_filename": baseline_eval_path.name,
+            "rule": "v2 menggantikan v1 hanya bila CV R2 rata-rata v2 > CV R2 rata-rata v1 (dikunci sebelum data uji dibuka).",
+            "v1_selected_config": v1_cfg,
+            "v1_cv": {
+                "r2_mean": float(v1_cv["r2"]["mean"]),
+                "r2_std": float(v1_cv["r2"]["std"]),
+                "mae_mean": float(v1_cv["mae"]["mean"]),
+                "mape_pct_mean": float(v1_cv["mape_pct"]["mean"]),
+                "rmse_mean": float(v1_cv["rmse"]["mean"]),
+            },
+            "v1_test": {
+                "r2": float(v1_test["r2"]),
+                "mae": float(v1_test["mae"]),
+                "mape_pct": float(v1_test["mape_pct"]),
+                "rmse": float(v1_test["rmse"]),
+            },
+            "v2_selected_config": selection.selected_config,
+            "v2_cv": {
+                "r2_mean": float(v2_cv["r2"]["mean"]),
+                "r2_std": float(v2_cv["r2"]["std"]),
+                "mae_mean": float(v2_cv["mae"]["mean"]),
+                "mape_pct_mean": float(v2_cv["mape_pct"]["mean"]),
+                "rmse_mean": float(v2_cv["rmse"]["mean"]),
+            },
+            "v2_test": {
+                "r2": float(winner_test_metrics["r2"]),
+                "mae": float(winner_test_metrics["mae"]),
+                "mape_pct": float(winner_test_metrics["mape_pct"]),
+                "rmse": float(winner_test_metrics["rmse"]),
+            },
+            "cv_r2_delta": round(float(selection.selected_cv_r2_mean - baseline_cv_r2_mean), 6),
+            "test_r2_delta": round(float(winner_test_metrics["r2"] - float(v1_test["r2"])), 6),
+            "v2_replaces_v1": v2_replaces_v1,
+            "active_model_iteration": ITERATION_NUMBER if v2_replaces_v1 else 1,
+        }
 
     dataset_summary = {
         "source_filename": dataset.source_filename,
@@ -466,20 +671,25 @@ def run_pipeline(
         "group_counts": dataset.group_counts,
         "train_price_quantiles": dataset.train_price_quantiles,
         "feature_counts": {
-            "total": len(dataset.feature_cols),
+            "total_input": len(dataset.feature_cols),
+            "total_with_derived_location": len(dataset.feature_cols) + len(DERIVED_LOCATION_FEATURES),
             "categorical": len(dataset.categorical_cols),
-            "numeric": len(dataset.numeric_cols),
+            "numeric_input": len(dataset.numeric_cols),
+            "derived_location": len(DERIVED_LOCATION_FEATURES),
             "binary_fac": len(dataset.binary_fac_cols),
         },
         "leakage_check": {
             "overlapping_groups": dataset.group_counts["overlapping_groups"],
             "forbidden_columns_verified": True,
             "test_used_for_selection": False,
+            "location_features_fit_inside_folds": True,
+            "individual_coordinates_stored_in_artifact": False,
         },
     }
 
     meta_payload: dict[str, Any] = {
         "artifact_version": ARTIFACT_VERSION,
+        "iteration": ITERATION_NUMBER,
         "seed": int(seed),
         "python_version": platform.python_version(),
         "package_versions": package_versions,
@@ -507,15 +717,20 @@ def run_pipeline(
             "all": list(dataset.feature_cols),
             "categorical": list(dataset.categorical_cols),
             "numeric": list(dataset.numeric_cols),
+            "derived_location": list(DERIVED_LOCATION_FEATURES),
             "binary_fac": list(dataset.binary_fac_cols),
         },
+        "location_transformer": location_metadata,
         "forbidden_columns_verified": True,
     }
 
     eval_payload: dict[str, Any] = {
         "artifact_version": ARTIFACT_VERSION,
+        "iteration": ITERATION_NUMBER,
+        "iteration_disclosure": ITERATION_DISCLOSURE,
         "seed": int(seed),
         "target_r2_threshold": TARGET_R2_THRESHOLD,
+        "baseline_comparison": baseline_comparison,
         "dataset": dataset_summary,
         "selection": {
             "selected_config": selection.selected_config,
@@ -530,17 +745,24 @@ def run_pipeline(
             "selected_test_mape_pct": winner_test_metrics["mape_pct"],
             "selected_test_rmse": winner_test_metrics["rmse"],
             "target_r2_met": bool(winner_test_metrics["r2"] > TARGET_R2_THRESHOLD),
+            "v2_replaces_v1": v2_replaces_v1,
         },
+        "location_transformer": location_metadata,
         "models": models_report,
         "error_by_price_band": error_by_price_band,
         "error_by_subdistrict": error_by_subdistrict,
         "permutation_importance": perm_importance,
+        "permutation_importance_post_location": perm_importance_post_location,
         "limitations": list(STANDARD_LIMITATIONS),
         "package_versions": package_versions,
     }
 
     artifacts_dir.mkdir(parents=True, exist_ok=True)
-    joblib.dump(winner_estimator, artifacts_dir / MODEL_FILENAME, compress=3)
-    _write_json_deterministic(artifacts_dir / META_FILENAME, meta_payload)
-    _write_json_deterministic(artifacts_dir / EVAL_FILENAME, eval_payload)
+    if v2_replaces_v1:
+        joblib.dump(winner_estimator, artifacts_dir / MODEL_FILENAME, compress=3)
+        _write_json_deterministic(artifacts_dir / META_FILENAME, meta_payload)
+        _write_json_deterministic(artifacts_dir / EVAL_FILENAME, eval_payload)
+    else:
+        # Preserve active v1 model/meta/eval artifacts untouched; record v2 eval separately.
+        _write_json_deterministic(artifacts_dir / EVAL_V2_FILENAME, eval_payload)
     return eval_payload

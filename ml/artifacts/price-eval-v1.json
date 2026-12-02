@@ -1,0 +1,912 @@
+{
+  "artifact_version": "1.0.0",
+  "dataset": {
+    "cv_splits": 5,
+    "feature_counts": {
+      "binary_fac": 77,
+      "categorical": 3,
+      "numeric": 2,
+      "total": 82
+    },
+    "group_counts": {
+      "overlapping_groups": 0,
+      "test_groups": 1703,
+      "total_groups": 8514,
+      "train_groups": 6811
+    },
+    "grouping_rule": "subdistrict_norm|round(latitude,4)|round(longitude,4)",
+    "leakage_check": {
+      "forbidden_columns_verified": true,
+      "overlapping_groups": 0,
+      "test_used_for_selection": false
+    },
+    "row_counts": {
+      "after_valid_price_rows": 9500,
+      "dropped_invalid_price": 0,
+      "dropped_quality_flags_union": 103,
+      "flagged_flag_coord_invalid": 23,
+      "flagged_flag_price_any": 34,
+      "flagged_flag_size_invalid": 47,
+      "flagged_missing_coord": 23,
+      "raw_rows": 9500,
+      "test_rows": 1869,
+      "train_rows": 7528,
+      "valid_rows": 9397
+    },
+    "scraped_at_max": "2026-11-12T11:48:30+00:00",
+    "scraped_at_min": "2026-11-12T07:25:38+00:00",
+    "sha256": "97a622dec9acf69f4a79f473af756ae0b7cd99579f32e64bbbb4512b24f714ff",
+    "source_filename": "kos_surabaya_clean.csv",
+    "split_ratio": {
+      "test": 0.2,
+      "train": 0.8
+    },
+    "target_column": "price_monthly",
+    "train_price_quantiles": {
+      "max": 5500000.0,
+      "median": 975000.0,
+      "min": 225000.0,
+      "p05": 500000.0,
+      "p25": 700000.0,
+      "p75": 1450000.0,
+      "p95": 2200000.0,
+      "p99": 3000000.0
+    }
+  },
+  "error_by_price_band": [
+    {
+      "band": "< Rp750.000",
+      "bias": 99493.67,
+      "mae": 122109.59,
+      "mape_pct": 22.9164,
+      "median_abs_error": 87631.49,
+      "n": 545,
+      "rmse": 178173.77
+    },
+    {
+      "band": "Rp750.000 - < Rp1.250.000",
+      "bias": 34759.3,
+      "mae": 168432.98,
+      "mape_pct": 17.6349,
+      "median_abs_error": 131029.53,
+      "n": 646,
+      "rmse": 230362.6
+    },
+    {
+      "band": "Rp1.250.000 - < Rp2.000.000",
+      "bias": -38047.44,
+      "mae": 205843.02,
+      "mape_pct": 13.2443,
+      "median_abs_error": 156919.63,
+      "n": 535,
+      "rmse": 278116.13
+    },
+    {
+      "band": ">= Rp2.000.000",
+      "bias": -435549.84,
+      "mae": 512411.94,
+      "mape_pct": 19.6158,
+      "median_abs_error": 392050.03,
+      "n": 143,
+      "rmse": 801789.3
+    }
+  ],
+  "error_by_subdistrict": {
+    "excluded_below_min_support_count": 10,
+    "excluded_below_min_support_rows": 104,
+    "included_subdistricts_count": 21,
+    "min_support": 20,
+    "subdistricts": [
+      {
+        "mae": 177031.05,
+        "mape_pct": 16.0843,
+        "median_actual_price": 850000.0,
+        "n": 256,
+        "r2": 0.761564,
+        "rmse": 285178.45,
+        "subdistrict": "Gubeng"
+      },
+      {
+        "mae": 191747.07,
+        "mape_pct": 17.8864,
+        "median_actual_price": 1000000.0,
+        "n": 241,
+        "r2": 0.69632,
+        "rmse": 276855.98,
+        "subdistrict": "Sukolilo"
+      },
+      {
+        "mae": 182736.93,
+        "mape_pct": 16.2823,
+        "median_actual_price": 1149999.0,
+        "n": 173,
+        "r2": 0.635049,
+        "rmse": 277081.57,
+        "subdistrict": "Rungkut"
+      },
+      {
+        "mae": 212627.99,
+        "mape_pct": 15.3983,
+        "median_actual_price": 1500000.0,
+        "n": 119,
+        "r2": 0.749155,
+        "rmse": 300705.64,
+        "subdistrict": "Mulyorejo"
+      },
+      {
+        "mae": 158045.35,
+        "mape_pct": 15.9935,
+        "median_actual_price": 850000.0,
+        "n": 105,
+        "r2": 0.76459,
+        "rmse": 210339.2,
+        "subdistrict": "Wonokromo"
+      },
+      {
+        "mae": 218886.47,
+        "mape_pct": 20.412,
+        "median_actual_price": 950000.0,
+        "n": 96,
+        "r2": 0.815855,
+        "rmse": 295394.29,
+        "subdistrict": "Sawahan"
+      },
+      {
+        "mae": 197515.04,
+        "mape_pct": 21.7547,
+        "median_actual_price": 1000000.0,
+        "n": 90,
+        "r2": 0.626366,
+        "rmse": 289178.21,
+        "subdistrict": "Tambaksari"
+      },
+      {
+        "mae": 173233.39,
+        "mape_pct": 17.2643,
+        "median_actual_price": 900000.0,
+        "n": 87,
+        "r2": 0.837069,
+        "rmse": 238385.08,
+        "subdistrict": "Dukuh Pakis"
+      },
+      {
+        "mae": 174810.77,
+        "mape_pct": 17.9185,
+        "median_actual_price": 900000.0,
+        "n": 75,
+        "r2": 0.815724,
+        "rmse": 227830.33,
+        "subdistrict": "Wonocolo"
+      },
+      {
+        "mae": 228969.02,
+        "mape_pct": 20.5419,
+        "median_actual_price": 1100000.0,
+        "n": 64,
+        "r2": 0.650357,
+        "rmse": 350501.06,
+        "subdistrict": "Tenggilis Mejoyo"
+      },
+      {
+        "mae": 227283.56,
+        "mape_pct": 19.3882,
+        "median_actual_price": 1200000.0,
+        "n": 62,
+        "r2": 0.785295,
+        "rmse": 307577.88,
+        "subdistrict": "Sambikerep"
+      },
+      {
+        "mae": 200601.08,
+        "mape_pct": 17.4779,
+        "median_actual_price": 1300000.0,
+        "n": 59,
+        "r2": 0.705435,
+        "rmse": 275368.8,
+        "subdistrict": "Gayungan"
+      },
+      {
+        "mae": 191213.75,
+        "mape_pct": 19.6036,
+        "median_actual_price": 1075000.0,
+        "n": 58,
+        "r2": 0.509483,
+        "rmse": 265222.65,
+        "subdistrict": "Gunung Anyar"
+      },
+      {
+        "mae": 305620.86,
+        "mape_pct": 21.2687,
+        "median_actual_price": 900000.0,
+        "n": 47,
+        "r2": 0.454358,
+        "rmse": 962938.58,
+        "subdistrict": "Tegalsari"
+      },
+      {
+        "mae": 220927.69,
+        "mape_pct": 23.7544,
+        "median_actual_price": 900000.0,
+        "n": 47,
+        "r2": 0.320106,
+        "rmse": 393669.0,
+        "subdistrict": "Wiyung"
+      },
+      {
+        "mae": 162802.48,
+        "mape_pct": 17.5526,
+        "median_actual_price": 850000.0,
+        "n": 37,
+        "r2": 0.848088,
+        "rmse": 207559.63,
+        "subdistrict": "Sukomanunggal"
+      },
+      {
+        "mae": 169921.99,
+        "mape_pct": 17.4795,
+        "median_actual_price": 800000.0,
+        "n": 35,
+        "r2": 0.664214,
+        "rmse": 233088.07,
+        "subdistrict": "Lakarsantri"
+      },
+      {
+        "mae": 208249.15,
+        "mape_pct": 18.5369,
+        "median_actual_price": 1100000.0,
+        "n": 34,
+        "r2": 0.697763,
+        "rmse": 267545.61,
+        "subdistrict": "Jambangan"
+      },
+      {
+        "mae": 130251.81,
+        "mape_pct": 16.413,
+        "median_actual_price": 775000.0,
+        "n": 30,
+        "r2": 0.797661,
+        "rmse": 221288.83,
+        "subdistrict": "Karang Pilang"
+      },
+      {
+        "mae": 178306.68,
+        "mape_pct": 15.0907,
+        "median_actual_price": 950000.0,
+        "n": 27,
+        "r2": 0.618557,
+        "rmse": 281063.04,
+        "subdistrict": "Krembangan"
+      },
+      {
+        "mae": 131890.93,
+        "mape_pct": 15.5315,
+        "median_actual_price": 750000.0,
+        "n": 23,
+        "r2": 0.903432,
+        "rmse": 178670.1,
+        "subdistrict": "Bubutan"
+      }
+    ]
+  },
+  "limitations": [
+    "Hasil prediksi adalah perkiraan harga pasar sebagai bahan pertimbangan pemilik Kost Umik Susi, bukan harga resmi.",
+    "Harga pada dataset (price_monthly) merupakan harga penawaran iklan di Mamikos, bukan harga transaksi akhir setelah negosiasi.",
+    "Dataset hanya merekam satu waktu pengambilan (potret 12 November 2026) sehingga tidak menangkap perubahan musiman maupun inflasi.",
+    "Bias platform: hanya mencakup iklan kost Surabaya di Mamikos; kost tradisional sekitar kampus yang tidak beriklan di platform tidak terwakili.",
+    "Faktor kualitas non-terstruktur (kondisi fisik/foto kamar, kebersihan, lebar gang, reputasi pengelola) tidak tersedia sebagai fitur yang setara.",
+    "Keterangan electricity_included didominasi nilai tidak_diketahui (~60,5% pada data bersih), dan sebagian kecil baris (~88 baris) berlabel kontrakan.",
+    "Syarat penggunaan (Terms of Service) Mamikos belum diperiksa (risiko diterima pemilik repo); dataset hanya untuk analisis internal dan tidak dipublikasikan ulang."
+  ],
+  "models": {
+    "baseline_subdistrict_median_log": {
+      "best_params": {},
+      "candidates_tried": 1,
+      "cv": {
+        "mae": {
+          "folds": [
+            425813.73,
+            418161.27,
+            419298.07,
+            438921.18,
+            404479.55
+          ],
+          "mean": 421334.76,
+          "std": 11204.11
+        },
+        "mape_pct": {
+          "folds": [
+            39.1559,
+            39.0271,
+            38.7983,
+            42.8892,
+            38.6981
+          ],
+          "mean": 39.7137,
+          "std": 1.596
+        },
+        "r2": {
+          "folds": [
+            -0.108874,
+            -0.042022,
+            -0.058002,
+            -0.051196,
+            -0.051918
+          ],
+          "mean": -0.062402,
+          "std": 0.02379
+        },
+        "rmse": {
+          "folds": [
+            583615.7,
+            585628.46,
+            582476.32,
+            603110.42,
+            554295.81
+          ],
+          "mean": 581825.34,
+          "std": 15678.15
+        }
+      },
+      "model_family": "baseline_subdistrict_median",
+      "target_r2_met": false,
+      "target_transform": "log",
+      "test": {
+        "mae": 422524.44,
+        "mape_pct": 38.6945,
+        "r2": -0.061678,
+        "rmse": 595779.52
+      }
+    },
+    "baseline_subdistrict_median_raw": {
+      "best_params": {},
+      "candidates_tried": 1,
+      "cv": {
+        "mae": {
+          "folds": [
+            425815.07,
+            418134.35,
+            419319.52,
+            438919.14,
+            404478.28
+          ],
+          "mean": 421333.27,
+          "std": 11204.72
+        },
+        "mape_pct": {
+          "folds": [
+            39.1563,
+            39.0281,
+            38.8008,
+            42.8909,
+            38.6984
+          ],
+          "mean": 39.7149,
+          "std": 1.5962
+        },
+        "r2": {
+          "folds": [
+            -0.108875,
+            -0.041935,
+            -0.05802,
+            -0.051158,
+            -0.051906
+          ],
+          "mean": -0.062379,
+          "std": 0.023809
+        },
+        "rmse": {
+          "folds": [
+            583615.98,
+            585603.94,
+            582481.44,
+            603099.6,
+            554292.59
+          ],
+          "mean": 581818.71,
+          "std": 15675.21
+        }
+      },
+      "model_family": "baseline_subdistrict_median",
+      "target_r2_met": false,
+      "target_transform": "raw",
+      "test": {
+        "mae": 422523.33,
+        "mape_pct": 38.6966,
+        "r2": -0.061631,
+        "rmse": 595766.25
+      }
+    },
+    "hist_gradient_boosting_log": {
+      "best_params": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 10
+      },
+      "candidates_tried": 8,
+      "cv": {
+        "mae": {
+          "folds": [
+            196081.5,
+            189452.4,
+            190878.12,
+            197635.08,
+            191141.25
+          ],
+          "mean": 193037.67,
+          "std": 3209.84
+        },
+        "mape_pct": {
+          "folds": [
+            18.2403,
+            17.3653,
+            17.8819,
+            18.6967,
+            17.9797
+          ],
+          "mean": 18.0328,
+          "std": 0.437
+        },
+        "r2": {
+          "folds": [
+            0.723945,
+            0.713513,
+            0.716891,
+            0.702109,
+            0.701446
+          ],
+          "mean": 0.711581,
+          "std": 0.008686
+        },
+        "rmse": {
+          "folds": [
+            291194.93,
+            307068.84,
+            301308.94,
+            321058.41,
+            295299.23
+          ],
+          "mean": 303186.07,
+          "std": 10430.82
+        }
+      },
+      "model_family": "hist_gradient_boosting",
+      "target_r2_met": false,
+      "target_transform": "log",
+      "test": {
+        "mae": 187640.44,
+        "mape_pct": 17.0007,
+        "r2": 0.71115,
+        "rmse": 310760.34
+      }
+    },
+    "hist_gradient_boosting_raw": {
+      "best_params": {
+        "learning_rate": 0.05,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 10
+      },
+      "candidates_tried": 8,
+      "cv": {
+        "mae": {
+          "folds": [
+            199987.64,
+            191790.42,
+            197386.53,
+            199883.67,
+            195032.03
+          ],
+          "mean": 196816.06,
+          "std": 3105.94
+        },
+        "mape_pct": {
+          "folds": [
+            19.3478,
+            18.3397,
+            19.2589,
+            19.8599,
+            18.8312
+          ],
+          "mean": 19.1275,
+          "std": 0.512
+        },
+        "r2": {
+          "folds": [
+            0.726452,
+            0.726472,
+            0.709461,
+            0.714262,
+            0.69937
+          ],
+          "mean": 0.715203,
+          "std": 0.010374
+        },
+        "rmse": {
+          "folds": [
+            289869.55,
+            300043.98,
+            305237.05,
+            314440.88,
+            296323.85
+          ],
+          "mean": 301183.06,
+          "std": 8307.94
+        }
+      },
+      "model_family": "hist_gradient_boosting",
+      "target_r2_met": false,
+      "target_transform": "raw",
+      "test": {
+        "mae": 191952.04,
+        "mape_pct": 18.0698,
+        "r2": 0.704106,
+        "rmse": 314526.23
+      }
+    },
+    "random_forest_log": {
+      "best_params": {
+        "max_depth": 20,
+        "max_features": 0.5,
+        "min_samples_leaf": 2
+      },
+      "candidates_tried": 6,
+      "cv": {
+        "mae": {
+          "folds": [
+            194175.9,
+            193735.45,
+            194812.84,
+            202829.55,
+            190314.82
+          ],
+          "mean": 195173.71,
+          "std": 4133.16
+        },
+        "mape_pct": {
+          "folds": [
+            17.9532,
+            17.5237,
+            18.0881,
+            18.8458,
+            17.8182
+          ],
+          "mean": 18.0458,
+          "std": 0.4415
+        },
+        "r2": {
+          "folds": [
+            0.715742,
+            0.687459,
+            0.707496,
+            0.669335,
+            0.695132
+          ],
+          "mean": 0.695033,
+          "std": 0.016137
+        },
+        "rmse": {
+          "folds": [
+            295489.78,
+            320728.25,
+            306267.42,
+            338259.08,
+            298405.12
+          ],
+          "mean": 311829.93,
+          "std": 15848.33
+        }
+      },
+      "model_family": "random_forest",
+      "target_r2_met": false,
+      "target_transform": "log",
+      "test": {
+        "mae": 190879.84,
+        "mape_pct": 17.1147,
+        "r2": 0.679478,
+        "rmse": 327354.25
+      }
+    },
+    "random_forest_raw": {
+      "best_params": {
+        "max_depth": 20,
+        "max_features": 0.5,
+        "min_samples_leaf": 2
+      },
+      "candidates_tried": 6,
+      "cv": {
+        "mae": {
+          "folds": [
+            198247.38,
+            192946.21,
+            197973.94,
+            202241.03,
+            193712.54
+          ],
+          "mean": 197024.22,
+          "std": 3382.62
+        },
+        "mape_pct": {
+          "folds": [
+            19.175,
+            18.3439,
+            19.2028,
+            19.7785,
+            18.878
+          ],
+          "mean": 19.0756,
+          "std": 0.4679
+        },
+        "r2": {
+          "folds": [
+            0.725716,
+            0.707034,
+            0.709484,
+            0.692669,
+            0.698903
+          ],
+          "mean": 0.706761,
+          "std": 0.011199
+        },
+        "rmse": {
+          "folds": [
+            290259.46,
+            310521.66,
+            305225.02,
+            326105.64,
+            296553.84
+          ],
+          "mean": 305733.12,
+          "std": 12344.4
+        }
+      },
+      "model_family": "random_forest",
+      "target_r2_met": false,
+      "target_transform": "raw",
+      "test": {
+        "mae": 195256.08,
+        "mape_pct": 18.3525,
+        "r2": 0.681031,
+        "rmse": 326560.29
+      }
+    },
+    "ridge_log": {
+      "best_params": {
+        "alpha": 1.0
+      },
+      "candidates_tried": 5,
+      "cv": {
+        "mae": {
+          "folds": [
+            206675.14,
+            203097.02,
+            203465.38,
+            209484.74,
+            200482.63
+          ],
+          "mean": 204640.98,
+          "std": 3119.54
+        },
+        "mape_pct": {
+          "folds": [
+            19.0201,
+            18.2028,
+            18.438,
+            20.048,
+            18.5753
+          ],
+          "mean": 18.8568,
+          "std": 0.6524
+        },
+        "r2": {
+          "folds": [
+            0.677604,
+            0.663045,
+            0.6626,
+            0.660582,
+            0.672063
+          ],
+          "mean": 0.667179,
+          "std": 0.006544
+        },
+        "rmse": {
+          "folds": [
+            314688.22,
+            333019.4,
+            328933.1,
+            342706.39,
+            309489.62
+          ],
+          "mean": 325767.35,
+          "std": 12142.96
+        }
+      },
+      "model_family": "ridge",
+      "target_r2_met": false,
+      "target_transform": "log",
+      "test": {
+        "mae": 196884.1,
+        "mape_pct": 17.6636,
+        "r2": 0.682028,
+        "rmse": 326049.39
+      }
+    },
+    "ridge_raw": {
+      "best_params": {
+        "alpha": 10.0
+      },
+      "candidates_tried": 5,
+      "cv": {
+        "mae": {
+          "folds": [
+            217637.0,
+            211385.51,
+            213967.62,
+            222348.42,
+            209980.83
+          ],
+          "mean": 215063.88,
+          "std": 4477.84
+        },
+        "mape_pct": {
+          "folds": [
+            21.4429,
+            20.0834,
+            20.711,
+            22.5434,
+            20.8552
+          ],
+          "mean": 21.1272,
+          "std": 0.8297
+        },
+        "r2": {
+          "folds": [
+            0.681919,
+            0.67222,
+            0.666857,
+            0.660871,
+            0.674658
+          ],
+          "mean": 0.671305,
+          "std": 0.007119
+        },
+        "rmse": {
+          "folds": [
+            312575.09,
+            328454.28,
+            326851.52,
+            342560.89,
+            308262.5
+          ],
+          "mean": 323740.86,
+          "std": 12250.23
+        }
+      },
+      "model_family": "ridge",
+      "target_r2_met": false,
+      "target_transform": "raw",
+      "test": {
+        "mae": 209453.2,
+        "mape_pct": 20.0245,
+        "r2": 0.665665,
+        "rmse": 334333.82
+      }
+    }
+  },
+  "package_versions": {
+    "cloudpickle": "3.1.3",
+    "joblib": "1.6.0",
+    "narwhals": "2.30.0",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "python-dateutil": "4.0.0",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "threadpoolctl": "3.8.0",
+    "tzdata": "2026.6"
+  },
+  "permutation_importance": {
+    "computed_on": "locked_test_set_post_selection",
+    "method": "permutation_importance",
+    "n_repeats": 10,
+    "note": "Dihitung sekali pada data uji setelah model dikunci; tidak dipakai untuk seleksi fitur.",
+    "scoring": "r2",
+    "seed": 42,
+    "top_features": [
+      {
+        "feature": "fac_room_ac",
+        "importance_mean": 0.436988,
+        "importance_std": 0.020297
+      },
+      {
+        "feature": "size_m2",
+        "importance_mean": 0.037093,
+        "importance_std": 0.006618
+      },
+      {
+        "feature": "fac_bath_air_panas",
+        "importance_mean": 0.033604,
+        "importance_std": 0.00909
+      },
+      {
+        "feature": "subdistrict",
+        "importance_mean": 0.030815,
+        "importance_std": 0.002548
+      },
+      {
+        "feature": "fac_park_parkir_mobil",
+        "importance_mean": 0.025941,
+        "importance_std": 0.003719
+      },
+      {
+        "feature": "electricity_included",
+        "importance_mean": 0.019855,
+        "importance_std": 0.004391
+      },
+      {
+        "feature": "fac_bath_k_mandi_dalam",
+        "importance_mean": 0.011544,
+        "importance_std": 0.001463
+      },
+      {
+        "feature": "fac_bath_shower",
+        "importance_mean": 0.010751,
+        "importance_std": 0.001741
+      },
+      {
+        "feature": "fac_room_tv",
+        "importance_mean": 0.010678,
+        "importance_std": 0.002382
+      },
+      {
+        "feature": "gender",
+        "importance_mean": 0.00993,
+        "importance_std": 0.005487
+      },
+      {
+        "feature": "fac_share_r_tamu",
+        "importance_mean": 0.009899,
+        "importance_std": 0.003673
+      },
+      {
+        "feature": "fac_bath_k_mandi_luar",
+        "importance_mean": 0.008228,
+        "importance_std": 0.001568
+      },
+      {
+        "feature": "fac_room_kursi",
+        "importance_mean": 0.004877,
+        "importance_std": 0.000834
+      },
+      {
+        "feature": "fac_share_r_makan",
+        "importance_mean": 0.004814,
+        "importance_std": 0.001884
+      },
+      {
+        "feature": "fac_bath_bak_mandi",
+        "importance_mean": 0.004762,
+        "importance_std": 0.003479
+      }
+    ],
+    "total_features_evaluated": 82
+  },
+  "seed": 42,
+  "selection": {
+    "selected_best_params": {
+      "learning_rate": 0.05,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 10
+    },
+    "selected_config": "hist_gradient_boosting_raw",
+    "selected_cv_r2_mean": 0.715203,
+    "selected_cv_r2_std": 0.010374,
+    "selected_model_family": "hist_gradient_boosting",
+    "selected_target_transform": "raw",
+    "selected_test_mae": 191952.04,
+    "selected_test_mape_pct": 18.0698,
+    "selected_test_r2": 0.704106,
+    "selected_test_rmse": 314526.23,
+    "selection_basis": "train_group_kfold_cv_r2_rupiah",
+    "target_r2_met": false
+  },
+  "target_r2_threshold": 0.8
+}

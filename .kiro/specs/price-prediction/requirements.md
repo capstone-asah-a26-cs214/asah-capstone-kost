@@ -1,12 +1,13 @@
 # Requirements — price-prediction
 
-> **Status:** disetujui pemilik repo sekaligus (`requirements.md`, `design.md`, dan `tasks.md`, 2 Desember 2026; `docs/keputusan.md`).
+> **Status:** Iterasi 1 disetujui sekaligus (`requirements.md`, `design.md`, `tasks.md`, 2 Desember 2026); **Iterasi 2 (fitur lokasi, `PP9`–`PP12`)** disetujui pemilik repo sekaligus pada 2 Desember 2026 (`docs/keputusan.md`).
 >
 > **Pemilik spec:** proyek pribadi pemilik repo (rujukan peran tim awal: tim data / Andi, `CLAUDE.md` bagian 3 dan 10).
 >
 > **Sumber:**
 >
 > - Keputusan pemilik repo (2 Desember 2026, `docs/keputusan.md`): membuka spec `price-prediction` dengan dataset eksternal iklan kost Surabaya hasil *scraping* Mamikos oleh anggota tim (Andi) sekitar 12 November 2026 (`kos_surabaya_clean.csv`, disimpan sengaja di luar repo dan tidak boleh disalin atau di-commit ke repo); pengecualian tunggal terhadap batas "tanpa scraping" di `CLAUDE.md` bagian 6 khusus untuk dataset ini; syarat penggunaan Mamikos belum diperiksa (risiko diterima pemilik repo); data hanya dipakai untuk analisis dan perkiraan harga pasar internal (bahan pertimbangan pemilik, bukan harga resmi Kost Umik Susi) dan tidak dipublikasikan ulang; rincian turunan `PP1`–`PP8`;
+> - Keputusan pemilik repo — Iterasi 2 fitur lokasi (2 Desember 2026, `docs/keputusan.md`): menambah fitur lokasi (`latitude`, `longitude`, jarak haversine ke titik tengah kecamatan, dan kepadatan iklan radius 1 km) atas **alasan domain yang ditetapkan sebelum melihat hasil iterasi 2** (harga kost sangat bergantung pada lokasi tepat dekat kampus/jalan besar/pusat kegiatan, dan koordinat juga tersedia untuk Kost Umik Susi dari konfigurasi); arsip pembanding v1; gerbang penggantian `CV R² > 0,7152`; larangan koordinat iklan individual di artefak commit; rincian turunan `PP9`–`PP12`;
 > - `CLAUDE.md` bagian 2, 3, 5, 6, 8, 9, 10, dan 12;
 > - `data/data-dictionary.md` bagian "Dataset harga kost Surabaya (eksternal — di luar repo)".
 >
@@ -14,7 +15,7 @@
 >
 > **Penanda:**
 >
-> - **[turunan]**: rincian teknis `PP1`–`PP8` yang diterima pemilik repo pada 2 Desember 2026 lewat persetujuan rencana kerja.
+> - **[turunan]**: rincian teknis `PP1`–`PP8` (Iterasi 1) dan `PP9`–`PP12` (Iterasi 2) yang diterima pemilik repo pada 2 Desember 2026 lewat persetujuan rencana kerja.
 
 ## Cakupan
 
@@ -54,7 +55,7 @@ Acceptance criteria:
 - **1.2** IF `--data` dan `PRICE_DATA_PATH` keduanya kosong, atau path yang diberikan tidak ada, berupa direktori, tidak terbaca, atau bukan berkas CSV valid, THEN THE pipeline SHALL berhenti dengan kode keluar bukan nol, mencetak pesan error berbahasa Indonesia yang jelas, dan SHALL tidak menulis atau menimpa artefak apa pun.
 - **1.3** THE `.gitignore` repositori SHALL memblokir pola `data/external/*.csv`, `data/external/**/*.csv`, `kos_surabaya*.csv`, dan `surabaya_kos*.csv`.
 - **1.4** THE suite `pytest` (`ml/tests/test_boundaries.py`) SHALL menyertakan test penjaga yang memeriksa daftar berkas ter-track git (`git ls-files`) dan pola `.gitignore`, dan SHALL gagal apabila ada berkas CSV data Mamikos yang ter-track git atau tidak terblokir `.gitignore`.
-- **1.5** THE artefak yang ditulis pipeline (`price-model.joblib`, `price-model-meta.json`, `price-eval.json`) dan seluruh dokumentasi repo SHALL tidak pernah memuat data mentah, sampel baris iklan, daftar iklan, URL iklan, `listing_id`, `room_title`, maupun path absolut lokal mesin pengembang (`PP7`).
+- **1.5** THE artefak yang ditulis pipeline (`price-model.joblib`, `price-model-meta.json`, `price-eval.json`, `price-eval-v1.json`, `price-model-meta-v1.json`, serta `price-eval-v2.json` bila v1 dipertahankan) dan seluruh dokumentasi repo SHALL tidak pernah memuat data mentah, sampel baris iklan, daftar iklan, URL iklan, `listing_id`, `room_title`, koordinat iklan individual (`PP9`), koordinat/alamat Kost Umik Susi, maupun path absolut lokal mesin pengembang (`PP7`).
 
 ## Requirement 2 — Target `price_monthly` dan penyaringan baris bertahap
 
@@ -86,7 +87,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **4.1** THE pipeline SHALL hanya mengizinkan kolom fitur dari daftar izin (*allowlist*): `subdistrict`, `gender` (sebagai kategori string, bukan angka berurutan), `size_m2`, `electricity_included`, `facility_total`, dan kolom biner berawalan `fac_*` (kamar, kamar mandi, bersama, parkir, dan sekitar `fac_near_*`).
+- **4.1** THE pipeline SHALL hanya mengizinkan kolom fitur masukan dari daftar izin (*allowlist*): `subdistrict`, `gender` (sebagai kategori string, bukan angka berurutan), `size_m2`, `electricity_included`, `facility_total`, **`latitude`**, **`longitude`** (ditambahkan pada Iterasi 2 setelah baris `flag_coord_invalid` dibuang, karena koordinat juga tersedia untuk Kost Umik Susi dari konfigurasi), dan kolom biner berawalan `fac_*` (kamar, kamar mandi, bersama, parkir, dan sekitar `fac_near_*`), ditambah 2 fitur lokasi turunan (`dist_to_subdistrict_center_km`, `listing_density_1km`) yang dihitung hanya di dalam `Pipeline` dari data fit per lipatan (`R8`).
 - **4.2** THE pipeline SHALL melarang keras seluruh kolom bocor atau tidak tersedia untuk Kost Umik Susi masuk sebagai fitur: semua kolom harga lain dan turunannya (`price_monthly`, `price_yearly`, `price_quarterly`, `price_weekly`, `price_daily`, `price_semiannual`, `title_price`, `title_price_unit`, `price_per_m2`, `price_title_time`, `price_remark`, `price_monthly_source`, `price_tag`), seluruh `offers_*`, seluruh `flag_*`, `rating`, `review_count`, `view_count`, `love_count`, `is_booking`, `is_mamirooms`, `goldplus_status`, `level_name`, `available_room`, `booking_type`, `room_tier`, `url`, `listing_id`, `room_title`, `scraped_at`, `property_group`, `kost_type`, dan `room_type_clean`.
 - **4.3** IF suatu daftar fitur memuat satu saja kolom terlarang, kolom berawalan `offers_`/`price_`/`flag_`, atau kolom di luar daftar izin R4.1, THEN fungsi validasi fitur SHALL melempar error (`PricePipelineError`) dan menolak pelatihan; perilaku ini SHALL dibuktikan oleh test unit di `ml/tests/test_price_prediction.py`.
 
@@ -132,4 +133,24 @@ Acceptance criteria:
 - **7.2** THE `ml/artifacts/price-model-meta.json` SHALL mencatat versi Python, versi paket terpin (`scikit-learn`, `numpy`, `scipy`, `joblib`, `pandas`, dsb.), daftar fitur lengkap, SHA-256 dataset, basename berkas (tanpa path absolut lokal), rentang `scraped_at`, jumlah baris/grup per tahap, dan parameter model terpilih; `ml/artifacts/price-model.joblib` SHALL dapat dimuat kembali dengan `joblib.load` dan menghasilkan prediksi numerik pada masukan fitur kamar baru.
 - **7.3** THE `ml/requirements.txt` dan image `kost-ml` SHALL tidak berubah; paket `pandas` terpin hanya boleh berada di `ml/requirements-dev.txt` dan lingkungan `ml/.venv` SHALL lulus `pip check`.
 - **7.4** THE suite `pytest` (`ml/tests/test_price_prediction.py`) SHALL berjalan luring hanya menggunakan data sintetis kecil buatan test di direktori sementara (`tmp_path`, bukan potongan data Mamikos) dan SHALL menguji: gerbang kolom terlarang, determinisme dua kali run, 0 kebocoran `group_id`, data uji tidak dipakai memilih model, pesan jelas bila `--data` / `PRICE_DATA_PATH` tidak ada, serta penyaringan baris.
-- **7.5** THE `README.md` SHALL memiliki bagian `"Prediksi harga"` yang menjelaskan masalah bisnis (perkiraan harga pasar untuk bahan pertimbangan pemilik, bukan harga resmi), sumber data secara jujur, preprocessing, tabel perbandingan seluruh konfigurasi (CV vs uji), alasan pemilihan model, keterbatasan, serta perintah menjalankan ulang pipeline, dengan seluruh angka diambil langsung dari `ml/artifacts/price-eval.json`.
+- **7.5** THE `README.md` SHALL memiliki bagian `"Prediksi harga"` yang menjelaskan masalah bisnis (perkiraan harga pasar untuk bahan pertimbangan pemilik, bukan harga resmi), sumber data secara jujur, preprocessing, tabel perbandingan seluruh konfigurasi (CV vs uji), alasan pemilihan model, keterbatasan, serta perintah menjalankan ulang pipeline, dengan seluruh angka diambil langsung dari `ml/artifacts/price-eval.json` (serta `price-eval-v1.json` dan `price-eval-v2.json` bila v1 dipertahankan).
+
+## Requirement 8 — Iterasi 2: Fitur lokasi anti-bocor, arsip v1, gerbang CV `R² > 0,7152`, dan pelaporan jujur v1 vs v2
+
+**User story:** Sebagai pemilik repo, saya ingin menguji penambahan fitur lokasi atas alasan domain pada pembagian data yang identik dengan Iterasi 1, menyimpan hasil Iterasi 1 apa adanya sebagai pembanding, mengganti model aktif hanya bila CV `R²` benar-benar meningkat, dan memastikan artefak commit bebas koordinat iklan individual.
+
+Acceptance criteria:
+
+- **8.1** BEFORE menjalankan Iterasi 2, THE repositori SHALL menyimpan salinan apa adanya dari `ml/artifacts/price-eval.json` dan `ml/artifacts/price-model-meta.json` Iterasi 1 sebagai `ml/artifacts/price-eval-v1.json` dan `ml/artifacts/price-model-meta-v1.json`.
+- **8.2** WHILE menjalankan Iterasi 2, THE pembagian data latih/uji (`80/20` per `group_id`), aturan pembentukan `group_id`, `seed = 42`, penyaringan baris R2, dan daftar kolom terlarang R4.2 (`FORBIDDEN_COLUMNS` & `FORBIDDEN_PREFIXES`) SHALL tetap identik dengan Iterasi 1.
+- **8.3** WHEN melatih setiap lipatan CV maupun pelatihan akhir, THE `LocationFeatureTransformer` di dalam `Pipeline` `scikit-learn` SHALL menghasilkan:
+  - fitur langsung `latitude` dan `longitude` (sesudah `flag_coord_invalid` dibuang);
+  - `dist_to_subdistrict_center_km`: jarak haversine (km) ke titik tengah (median `(lat, lon)`) kecamatannya yang dihitung **hanya dari data fit** (di dalam tiap lipatan CV dari data latih lipatan itu, dengan cadangan median global data fit untuk kecamatan tak dikenal);
+  - `listing_density_1km`: jumlah iklan dalam radius `1,0 km` yang dihitung **hanya dari data fit**, tanpa menghitung iklan dengan `group_id` yang sama pada saat `fit_transform`, dan menyimpan **hanya statistik agregat** (grid spasial 2D berkuantisasi + median per kecamatan, tanpa koordinat iklan individual maupun daftar `group_id`, `PP9`).
+- **8.4** IF baris inferensi baru memiliki `subdistrict` tak dikenal atau `latitude`/`longitude` hilang (`NaN`), THEN `LocationFeatureTransformer` + `SimpleImputer` SHALL tetap menghasilkan prediksi numerik finite (memakai median global data fit untuk kecamatan tak dikenal dan imputasi median untuk nilai hilang) tanpa error.
+- **8.5** WHEN membandingkan 4 keluarga model × (`raw`, `log`) pada Iterasi 2, THE pipeline SHALL tetap memakai `scikit-learn` saja dan boleh memperluas grid `HistGradientBoostingRegressor` (`max_iter`, `l2_regularization`, `PP10`) yang dicatat eksplisit di `design.md` dan `price-eval*.json`.
+- **8.6** WHEN kandidat terbaik Iterasi 2 dipilih murni dari rata-rata CV `R²` data latih, THE pipeline SHALL membandingkannya dengan CV `R²` Iterasi 1 (`0,715203` di `price-eval-v1.json`) **sebelum** data uji dibuka (`PP11`):
+  - IF `CV R² v2 > CV R² v1`, THEN model v2 menggantikan `price-model.joblib`, `price-model-meta.json`, dan `price-eval.json` aktif;
+  - IF `CV R² v2 <= CV R² v1`, THEN `price-model.joblib`, `price-model-meta.json`, dan `price-eval.json` milik v1 SHALL tidak ditimpa (v1 tetap dipakai), sementara hasil evaluasi v2 ditulis ke `ml/artifacts/price-eval-v2.json`.
+- **8.7** THE suite `pytest` sintetis (`ml/tests/test_price_prediction.py`) SHALL membuktikan bahwa titik tengah kecamatan dan kepadatan 1 km hanya dihitung dari data fit, iklan dengan `group_id` sama tidak ikut terhitung saat `fit_transform`, artefak `price-model.joblib` tidak menyimpan koordinat iklan individual maupun `group_id`, dan kedua cabang gerbang penggantian v2 vs v1 bekerja benar.
+- **8.8** THE `docs/testing/price-prediction.md` dan `README.md` SHALL memuat tabel perbandingan v1 vs v2 berdampingan (CV dan uji; `R²`, `MAE`, `MAPE`, `RMSE`), status target `R² > 0,80` apa adanya, galat per rentang harga, *permutation importance* v2 (`PP12`), serta catatan jujur: *"iterasi kedua pada pembagian data yang sama; data uji sudah pernah dibuka di iterasi 1; perubahan fitur ditetapkan dari alasan domain, bukan dari skor uji"*, dengan seluruh angka hanya berasal dari berkas eval.

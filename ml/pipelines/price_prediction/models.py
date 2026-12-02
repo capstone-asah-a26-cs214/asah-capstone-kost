@@ -17,6 +17,9 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.utils.validation import check_is_fitted
 
+from pipelines.price_prediction.location import LocationFeatureTransformer
+from pipelines.price_prediction.schema import DERIVED_LOCATION_FEATURES
+
 TARGET_RAW = "raw"
 TARGET_LOG = "log"
 
@@ -136,10 +139,13 @@ def get_model_specs() -> tuple[ModelConfigSpec, ...]:
             "learning_rate": lr,
             "max_leaf_nodes": leaves,
             "min_samples_leaf": min_leaf,
+            "max_iter": max_iter,
+            "l2_regularization": l2_reg,
         }
         for lr in (0.05, 0.1)
         for leaves in (31, 63)
         for min_leaf in (10, 20)
+        for max_iter, l2_reg in ((300, 1.0), (500, 1.0), (500, 5.0))
     )
 
     return (
@@ -204,6 +210,7 @@ def build_estimator(
     seed: int,
     rf_estimators: int = 150,
     hgb_max_iter: int = 300,
+    hgb_max_iter_cap: int | None = None,
 ) -> BaseEstimator:
     """Instantiate an unfitted sklearn estimator for a given config and parameter set."""
     if spec.model_family == FAMILY_BASELINE:
@@ -211,7 +218,9 @@ def build_estimator(
             steps=[("model", SubdistrictMedianRegressor(subdistrict_col="subdistrict"))]
         )
     else:
-        preprocessor = build_preprocessor(categorical_cols, numeric_cols, binary_fac_cols)
+        location_transformer = LocationFeatureTransformer()
+        all_numeric_cols = [*numeric_cols, *DERIVED_LOCATION_FEATURES]
+        preprocessor = build_preprocessor(categorical_cols, all_numeric_cols, binary_fac_cols)
         if spec.model_family == FAMILY_RIDGE:
             regressor: BaseEstimator = Ridge(alpha=float(params["alpha"]))
         elif spec.model_family == FAMILY_RF:
@@ -224,12 +233,15 @@ def build_estimator(
                 n_jobs=1,
             )
         elif spec.model_family == FAMILY_HGB:
+            resolved_max_iter = int(params.get("max_iter", hgb_max_iter))
+            if hgb_max_iter_cap is not None:
+                resolved_max_iter = min(resolved_max_iter, int(hgb_max_iter_cap))
             regressor = HistGradientBoostingRegressor(
                 learning_rate=float(params["learning_rate"]),
                 max_leaf_nodes=int(params["max_leaf_nodes"]),
                 min_samples_leaf=int(params["min_samples_leaf"]),
-                max_iter=hgb_max_iter,
-                l2_regularization=1.0,
+                max_iter=resolved_max_iter,
+                l2_regularization=float(params.get("l2_regularization", 1.0)),
                 early_stopping=False,
                 random_state=seed,
             )
@@ -238,6 +250,7 @@ def build_estimator(
 
         base_pipeline = Pipeline(
             steps=[
+                ("location", location_transformer),
                 ("preprocessor", preprocessor),
                 ("model", regressor),
             ]

@@ -1,6 +1,6 @@
 # Tasks — price-prediction
 
-> **Status:** disetujui pemilik repo sekaligus bersama `requirements.md` dan `design.md` pada 2 Desember 2026 (`docs/keputusan.md`).
+> **Status:** Iterasi 1 (Task 0–6) dan **Iterasi 2 (Task 7–11, fitur lokasi, `PP9`–`PP12`)** disetujui pemilik repo sekaligus bersama `requirements.md` dan `design.md` pada 2 Desember 2026 (`docs/keputusan.md`).
 >
 > **Aturan centang:** tidak ada task yang dicentang sebelum implementasi dan test terkait lulus dengan log tersimpan di scratchpad (`F:\kost-scratch\`). Tidak ada endpoint baru, tidak ada perubahan `web/`, dan tidak ada deploy.
 
@@ -37,3 +37,25 @@
   - Tambahkan bagian `"Prediksi harga"` di `README.md` (masalah bisnis, sumber jujur, preprocessing, tabel perbandingan CV & uji, alasan pemilihan, keterbatasan; angka hanya dari `price-eval.json`).
   - Perbarui `docs/STATUS.md` (`<= 80` baris, hanya bagian yang berubah) dan centang seluruh task selesai.
   - Jalankan `pytest -v` penuh di `ml/`, `npm test` di `web/` (cek `evidence-map.test.ts` & penjaga lintas layanan), pastikan `git status` bebas berkas CSV Mamikos dan tanpa kebocoran data sensitif, commit, push, dan laporkan tabel hasil.
+
+### Iterasi 2 — Penambahan Fitur Lokasi (Keputusan 2 Desember 2026, `PP9`–`PP12`)
+
+- [x] **Task 7 — Arsipkan pembanding v1 dan perbarui spec, keputusan, serta kamus data** (R1.5, R4.1, R8.1–R8.6)
+  - Salin `ml/artifacts/price-eval.json` → `price-eval-v1.json` dan `price-model-meta.json` → `price-model-meta-v1.json` apa adanya (verifikasi SHA-256 identik).
+  - Perbarui `.kiro/specs/price-prediction/{requirements.md, design.md, tasks.md}` (termasuk aturan pemilihan `CV R² v2 > 0,7152` sebelum run, `PP9`–`PP12`), `docs/keputusan.md`, dan `data/data-dictionary.md`.
+
+- [x] **Task 8 — Implementasi `LocationFeatureTransformer`, grid HGB v2, dan gerbang v2 vs v1** (R4.1, R8.2–R8.6)
+  - Buat `ml/pipelines/price_prediction/location.py` (`haversine_km` + `LocationFeatureTransformer` agregat grid 2D `0,0025°` bebas koordinat iklan individual & `group_id`).
+  - Perbarui `schema.py` (`latitude`, `longitude` masuk allowlist `CORE_NUMERIC_FEATURES`; `FORBIDDEN_COLUMNS` & `FORBIDDEN_PREFIXES` tidak berubah), `models.py` (bungkus `LocationFeatureTransformer` di dalam `Pipeline` + grid HGB 24 kombinasi), `training.py` (gerbang `CV R² v2 > CV R² v1`, 2 lapis *permutation importance*, penulisan artefak bersyarat), dan `__main__.py` (`--baseline-eval`).
+
+- [x] **Task 9 — Perluas `pytest` sintetis anti-kebocoran fitur lokasi dan jalankan `pytest` penuh** (R8.7)
+  - Tambah uji sintetis di `ml/tests/test_price_prediction.py`: centroid & kepadatan hanya dari data fit, pengecualian `group_id` sama pada `fit_transform`, audit 0 koordinat iklan individual / `group_id` di `.joblib`, serta kedua cabang gerbang `v2_replaces_v1` (`True` dan `False`).
+  - Jalankan `pytest -v` penuh di `ml/` dengan log di scratchpad.
+
+- [x] **Task 10 — Eksekusi pipeline resmi Iterasi 2 sekali dan audit artefak** (R1.5, R8.2, R8.6)
+  - Jalankan `python -m pipelines.price_prediction --data F:\kost-scratch\data\mamikos\kos_surabaya_clean.csv --baseline-eval artifacts\price-eval-v1.json` sekali dengan log di scratchpad (`log-733`: `EXIT=0`, `895,1 dtk`; `CV R² 0,7281 > 0,7152` → v2 menggantikan v1).
+  - Verifikasi split 100% identik dengan v1 (`row_counts`, `group_counts`, `train_price_quantiles`) dan artefak commit bebas CSV Mamikos, sampel baris, URL/judul iklan, path lokal, maupun koordinat iklan individual (`LOC_FITTED_ATTRS` hanya 5 atribut agregat, `ARTIFACT_LEAK_HITS=0`).
+
+- [x] **Task 11 — Laporan perbandingan v1 vs v2, verifikasi akhir, commit, dan push** (R8.8)
+  - Perbarui `docs/testing/price-prediction.md`, `README.md` (bagian `"Prediksi harga"`), dan `docs/STATUS.md` (`<= 80` baris) dengan tabel v1 vs v2 berdampingan, status `R² > 0,80`, galat per rentang harga, *permutation importance* v2, serta catatan jujur iterasi kedua pada split yang sama.
+  - Jalankan `pytest -v` penuh di `ml/` (`log-734`: `234 passed`) dan `npm test` di `web/` (`log-735`: `73/73` berkas, `1.234/1.234` test lulus), pastikan tidak ada kebocoran data sensitif, commit, push, dan laporkan tabel v1 vs v2.

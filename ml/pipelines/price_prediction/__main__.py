@@ -13,6 +13,7 @@ from pipelines.price_prediction.training import (
     DEFAULT_ARTIFACTS_DIR,
     DEFAULT_SEED,
     EVAL_FILENAME,
+    EVAL_V2_FILENAME,
     META_FILENAME,
     MODEL_FILENAME,
     run_pipeline,
@@ -43,6 +44,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Direktori keluaran untuk price-model.joblib, price-model-meta.json, dan price-eval.json.",
     )
     parser.add_argument(
+        "--baseline-eval",
+        type=Path,
+        default=None,
+        help=(
+            "Opsional: path berkas evaluasi iterasi sebelumnya (mis. artifacts/price-eval-v1.json). "
+            "Jika diberikan, model baru menggantikan artefak aktif hanya bila CV R2 lebih tinggi."
+        ),
+    )
+    parser.add_argument(
         "--seed",
         type=int,
         default=DEFAULT_SEED,
@@ -60,6 +70,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         report = run_pipeline(
             data_path=data_path,
             artifacts_dir=args.artifacts_dir,
+            baseline_eval_path=args.baseline_eval,
             seed=args.seed,
         )
     except PricePipelineError as exc:
@@ -82,10 +93,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"Baris: mentah={rows['raw_rows']}, valid={rows['valid_rows']}, "
         f"latih={rows['train_rows']}, uji={rows['test_rows']}."
     )
-    print(
-        f"Artefak tersimpan: {MODEL_FILENAME}, {META_FILENAME}, dan {EVAL_FILENAME} "
-        f"di {args.artifacts_dir}."
-    )
+    cmp_info = report.get("baseline_comparison")
+    if cmp_info is not None:
+        decision_label = "v2 MENGGANTIKAN v1" if cmp_info["v2_replaces_v1"] else "v1 DIPERTAHANKAN"
+        print(
+            f"Perbandingan CV R2 vs v1 ({cmp_info['baseline_filename']}): "
+            f"v1={cmp_info['v1_cv']['r2_mean']:.4f} -> v2={cmp_info['v2_cv']['r2_mean']:.4f} "
+            f"(delta={cmp_info['cv_r2_delta']:+.4f}) => {decision_label}."
+        )
+    if sel["v2_replaces_v1"]:
+        print(
+            f"Artefak tersimpan: {MODEL_FILENAME}, {META_FILENAME}, dan {EVAL_FILENAME} "
+            f"di {args.artifacts_dir}."
+        )
+    else:
+        print(
+            f"Artefak aktif v1 dipertahankan; hasil evaluasi v2 tersimpan di {EVAL_V2_FILENAME} "
+            f"dalam {args.artifacts_dir}."
+        )
     return 0
 
 
