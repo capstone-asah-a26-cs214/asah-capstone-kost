@@ -187,14 +187,14 @@ Dua format CSV UTF-8 (tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`, pelolo
 
 | Hal | Isi |
 | --- | --- |
-| Nama berkas rujukan | `kos_surabaya_clean.csv` (disimpan di luar repo; dibaca pipeline `pipelines.price_prediction` lewat `--data <path>` atau env `PRICE_DATA_PATH`, tanpa nilai bawaan yang menunjuk ke dalam repo). |
+| Nama berkas rujukan | `kos_surabaya_clean.csv` (disimpan di luar repo; dibaca pipeline `pipelines.price_prediction` dan `pipelines.market_analysis` lewat `--data <path>` atau env `PRICE_DATA_PATH`, tanpa nilai bawaan yang menunjuk ke dalam repo). |
 | Sumber | Hasil *scraping* iklan kamar kost di Kota Surabaya dari platform **Mamikos** oleh anggota tim (**Andi**), sekitar 12 November 2026. |
 | Status lisensi & kepatuhan | **Syarat penggunaan (*Terms of Service*) Mamikos belum diperiksa**; risiko hukum dan operasional diterima pemilik repo (`docs/keputusan.md`, 2 Desember 2026). Data tidak dipublikasikan ulang dan tidak disimpan di repo. |
 | Rentang `scraped_at` | `2026-11-12T07:25:38+00:00` s.d. `2026-11-12T11:48:30+00:00` (satu kali pengambilan pada 12 November 2026, ~4 jam 23 menit). |
 | Ukuran | **9.500 baris** × **158 kolom** (`12.553.240` byte, UTF-8). |
 | SHA-256 berkas | `97a622dec9acf69f4a79f473af756ae0b7cd99579f32e64bbbb4512b24f714ff` |
 | Cara mendapatkan berkas | Diminta langsung ke pemilik repo secara luring; tidak tersedia untuk diunduh dari repo. |
-| Dipakai oleh | Pipeline luring `python -m pipelines.price_prediction --data <path>` (spec `price-prediction`). Suite `pytest` memakai data sintetis kecil buatan test, bukan potongan data ini. |
+| Dipakai oleh | Pipeline luring `python -m pipelines.price_prediction --data <path>` (spec `price-prediction`) dan `python -m pipelines.market_analysis --data <path>` (spec 7 `room-data-analysis`). Suite `pytest` memakai data sintetis kecil buatan test, bukan potongan data ini. |
 
 ### Kolom yang dipakai oleh `pipelines.price_prediction`
 
@@ -221,3 +221,91 @@ Pipeline hanya memakai kolom target, tiga flag penyaringan kualitas, kolom pembe
 - **Bias platform:** hanya mencakup kost Surabaya yang beriklan di Mamikos; kost tradisional sekitar kampus yang hanya mengandalkan spanduk atau rekomendasi mulut ke mulut tidak terwakili.
 - **Ketidaklengkapan keterangan listrik & kategori campur:** pada subset bersih (`9.397` baris), `electricity_included` didominasi `tidak_diketahui` (`5.681` baris / `60,5%`), dan terdapat `88` baris berlabel `property_category = kontrakan` yang tetap dipertahankan sesuai aturan penyaringan eksplisit.
 - **Syarat penggunaan belum diperiksa:** kepatuhan terhadap *Terms of Service* Mamikos belum diaudit; dataset tidak boleh dipublikasikan ulang atau disalin ke repo.
+
+## Agregat Analisis Pasar (`data/clean/market-analysis/*.csv`) — Spec 7 `room-data-analysis`
+
+Enam berkas CSV **agregat murni** (UTF-8 tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`) yang dibangkitkan secara deterministik oleh `python -m pipelines.market_analysis --data <path-csv-eksternal> --kost-env <path-env-lokal> --seed 42` untuk draf laporan `docs/analysis/laporan-analisis-data.md` dan 4 grafik di `docs/analysis/figures/`.
+
+| Hal | Isi |
+| --- | --- |
+| Sumber masukan | 1. Dataset eksternal `kos_surabaya_clean.csv` di luar repo (Mamikos, 12 November 2026, SHA-256 `97a622dec9acf69f4a79f473af756ae0b7cd99579f32e64bbbb4512b24f714ff`).<br>2. Dataset pertanyaan chatbot Spec 8 (`data/simulated/chatbot-questions/questions.csv` + opsional `data/clean/chatbot-questions/questions.csv`; saat ini `222 team_authored` + `26 interview_informed` + `0 real_anonymized`).<br>3. Rujukan baca-saja `ml/artifacts/price-eval.json` (model `price-prediction` v2, tanpa pelatihan ulang).<br>4. Nama kecamatan fokus (`Rungkut`) ditentukan di memori dari `KOST_MAP_LAT`/`KOST_MAP_LNG` env lokal scratchpad + 5 tetangga terdekat (`Gunung Anyar`, `Sukolilo`, `Tenggilis Mejoyo`, `Wonocolo`, `Wonokromo`). Data aplikasi Firestore tidak diambil. |
+| Aturan privasi & agregasi | **Tidak ada baris per iklan**, tidak ada `listing_id`, `url`, `room_title`, `group_id`, koordinat iklan, alamat resmi, nomor WhatsApp, maupun koordinat Kost Umik Susi. Setiap baris ringkasan wajib memenuhi `n >= 10`; kelompok dengan `n < 10` diberi `status_sampel = "data terlalu sedikit"` dengan angka statistik dikosongkan (`""`). |
+| Tanggal dibangkitkan | 2 Desember 2026 (`seed = 42`, deterministik). |
+| Pemanggil notebook | `ml/notebooks/analisis-pasar.ipynb` (notebook tipis pemanggil pipeline). |
+
+### 1. `data/clean/market-analysis/wrangling-summary.csv`
+Ringkasan terstruktur tahap `gathering`, `assessing`, dan `cleaning` (`28` baris).
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `tahap` | `gathering` \| `assessing` \| `cleaning` | Tahap penyiapan data. |
+| `metrik` | teks | Nama indikator yang diukur (jumlah baris, SHA-256, nilai kosong, duplikasi `group_id`, flag kualitas, outlier, konsistensi harga judul, tahapan penyaringan). |
+| `nilai` | teks | Nilai agregat terukur. |
+| `satuan` | teks | Satuan pengukuran (`baris`, `kolom`, `iklan`, `grup_dan_baris`, `teks`, `hex`, `waktu_utc`). |
+| `catatan` | teks | Penjelasan singkat metode atau konteks batas data. |
+
+### 2. `data/clean/market-analysis/sanity-checks.csv`
+Hasil uji kewajaran dan konsistensi kolom (`10` pemeriksaan, `SC01`–`SC10`).
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `kode_cek` | teks (`SC01`–`SC10`) | Pengenal pemeriksaan. |
+| `pemeriksaan` | teks | Uraian konsistensi/kewajaran yang diuji. |
+| `status` | `LULUS` \| `CATATAN` | Status hasil pemeriksaan (`CATATAN` menandai temuan kualitas jujur yang ditangani eksplisit, misalnya tumpang-tindih `k_mandi_dalam` vs `k_mandi_luar`). |
+| `nilai_terukur` | teks | Angka hasil pemeriksaan pada data bersih. |
+| `batas_atau_acuan` | teks | Kriteria kewajaran atau berkas pembanding. |
+| `catatan` | teks | Penjelasan dampak atau aturan penanganan. |
+
+### 3. `data/clean/market-analysis/bq1-price-by-area-segment.csv`
+Kisaran harga sewa iklan bulanan per wilayah dan segmen AC × kamar mandi (`40` baris).
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `cakupan` | `kecamatan_fokus` \| `ringkasan_wilayah` | Tingkat agregasi wilayah. |
+| `kecamatan` | teks | Nama kecamatan (`Rungkut`, 5 tetangga) atau label ringkasan wilayah (tanpa koordinat). |
+| `peran_wilayah` | teks | `kecamatan_kost`, `tetangga_1`..`tetangga_5`, `gabungan_sekitar`, atau `seluruh_surabaya`. |
+| `status_ac` | `AC` \| `Non-AC` \| `Semua` | Pemisahan fasilitas pendingin udara (`fac_room_ac == 1` vs `0`). |
+| `status_kamar_mandi` | `KM Dalam` \| `KM Luar / lainnya` \| `Semua` | Pemisahan kamar mandi dalam (`fac_bath_k_mandi_dalam == 1` vs `0`, selaras `has_private_bathroom`). |
+| `n_iklan` | bilangan bulat | Jumlah iklan bersih di kelompok tersebut. |
+| `n_grup_properti` | bilangan bulat | Jumlah grup properti unik (`group_id`) di kelompok tersebut. |
+| `median_rp`, `p25_rp`, `p75_rp` | bilangan bulat rupiah atau kosong | Median, kuartil bawah (P25), dan kuartil atas (P75) harga iklan per bulan; kosong bila `n_iklan < 10`. |
+| `status_sampel` | `cukup` \| `data terlalu sedikit` | Penanda ketercukupan sampel terhadap batas `n >= 10`. |
+
+### 4. `data/clean/market-analysis/bq2-ac-price-gap.csv`
+Selisih harga iklan kamar AC dibanding Non-AC pada kecamatan dan kelompok fasilitas serupa, ditambah 1 baris rujukan baca-saja `price-eval.json` (`20` baris).
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `tingkat_perbandingan` | `kecamatan_kmd` \| `strata_fasilitas_serupa` \| `rujukan_model_v2` | Lapisan pembandingan atau baris rujukan model v2. |
+| `wilayah` | teks | Nama kecamatan atau cakupan wilayah. |
+| `kelompok_fasilitas` | teks | Definisi kelompok fasilitas yang disamakan (mis. `KM Dalam`, `Strata (kecamatan x KMD x Wi-Fi x kelompok luas)`). |
+| `n_ac`, `n_non_ac` | bilangan bulat atau kosong | Jumlah iklan AC dan Non-AC yang dibandingkan. |
+| `jumlah_strata_valid` | bilangan bulat atau kosong | Jumlah strata yang memenuhi `n_ac >= 10` dan `n_non_ac >= 10`. |
+| `median_ac_rp`, `median_non_ac_rp` | bilangan bulat rupiah atau kosong | Median (atau rata-rata tertimbang median strata) harga iklan AC dan Non-AC; kosong bila `n < 10`. |
+| `selisih_rp`, `selisih_persen` | bilangan bulat / desimal 1 digit atau kosong | Selisih rupiah (`AC - Non-AC`) dan persentase terhadap Non-AC; kosong bila `n < 10`. |
+| `status_sampel` | `cukup` \| `data terlalu sedikit` \| `rujukan_eval_v2` | Status kecukupan sampel atau penanda baris rujukan model v2. |
+| `catatan` | teks | Pengungkapan hubungan asosiatif (bukan sebab-akibat) dan harga iklan (bukan transaksi), atau rincian *permutation importance* `fac_room_ac`. |
+
+### 5. `data/clean/market-analysis/bq3-facility-prevalence.csv`
+Persentase keberadaan 16 fasilitas utama pada 3 cakupan wilayah (`48` baris).
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `cakupan` | teks | `Rungkut`, `Area sekitar (Rungkut + 5 tetangga)`, atau `Surabaya keseluruhan`. |
+| `kode_fasilitas`, `nama_fasilitas`, `kategori` | teks | Kode baku, label bahasa Indonesia, dan kategori fasilitas. |
+| `n_iklan_ada`, `n_iklan_total`, `persen_iklan` | bilangan bulat / desimal 1 digit | Cacah dan persentase iklan yang mencantumkan fasilitas tersebut (`persen_iklan` kosong bila `n_iklan_total < 10`). |
+| `n_properti_ada`, `n_properti_total`, `persen_properti` | bilangan bulat / desimal 1 digit | Cacah dan persentase properti unik (`group_id`) yang memiliki fasilitas tersebut. |
+| `status_sampel` | `cukup` \| `data terlalu sedikit` | Status ketercukupan sampel terhadap batas `n >= 10`. |
+| `kost_umik_susi` | teks tetap | Selalu bernilai `"[perlu data pengelola]"` sampai fasilitas resmi Kost Umik Susi dikonfirmasi pengelola. |
+
+### 6. `data/clean/market-analysis/bq4-chatbot-intent-distribution.csv`
+Sebaran 7 kategori intent dataset pertanyaan chatbot Spec 8 (`7` baris).
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `intent`, `label_bahasa_indonesia` | teks | Nama kelas intent resmi Spec 8 dan penjelasannya dalam bahasa Indonesia. |
+| `answerable_saat_dibuat` | `yes` \| `clarify` \| `no` | Keterjawaban pada data katalog saat dataset Spec 8 dibuat. |
+| `n_baris`, `persen_baris`, `n_grup_parafrasa` | bilangan bulat / desimal 1 digit | Jumlah baris, persentase terhadap total, dan jumlah grup parafrasa per intent. |
+| `n_team_authored`, `n_interview_informed`, `n_real_anonymized` | bilangan bulat | Rincian asal baris pertanyaan. |
+| `status_sampel` | `cukup` \| `data terlalu sedikit` | Status ketercukupan sampel (`n_baris >= 10`). |
+| `catatan_sumber` | teks | Pengungkapan eksplisit bahwa mayoritas dataset adalah buatan tim sehingga merupakan perkiraan, bukan perilaku pengunjung nyata. |

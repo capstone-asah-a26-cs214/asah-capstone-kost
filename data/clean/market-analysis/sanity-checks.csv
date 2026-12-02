@@ -1,0 +1,11 @@
+kode_cek,pemeriksaan,status,nilai_terukur,batas_atau_acuan,catatan
+SC01,Konsistensi has_ac vs fac_room_ac,LULUS,0 selisih dari 9397 baris,0 selisih,Memastikan indikator fasilitas biner yang dipakai analisis selaras dengan kolom ringkasan dataset.
+SC02,Konsistensi has_private_bathroom vs fac_bath_k_mandi_dalam,LULUS,0 selisih dari 9397 baris,0 selisih,Memastikan indikator fasilitas biner yang dipakai analisis selaras dengan kolom ringkasan dataset.
+SC03,Konsistensi has_wifi vs (fac_share_wifi | fac_room_wifi),LULUS,0 selisih dari 9397 baris,0 selisih,Memastikan indikator fasilitas biner yang dipakai analisis selaras dengan kolom ringkasan dataset.
+SC04,Konsistensi has_car_parking vs fac_park_parkir_mobil,LULUS,0 selisih dari 9397 baris,0 selisih,Memastikan indikator fasilitas biner yang dipakai analisis selaras dengan kolom ringkasan dataset.
+SC05,Konsistensi has_hot_water vs (fac_bath_air_panas | fac_room_water_heater),LULUS,0 selisih dari 9397 baris,0 selisih,Memastikan indikator fasilitas biner yang dipakai analisis selaras dengan kolom ringkasan dataset.
+SC06,Eksklusivitas fac_bath_k_mandi_dalam vs fac_bath_k_mandi_luar,CATATAN,keduanya_0=629; keduanya_1=602,Idealnya 0; ditangani dengan definisi KM Dalam = fac_bath_k_mandi_dalam==1,"Karena has_private_bathroom cocok 100% dengan fac_bath_k_mandi_dalam, BQ1-BQ2 memisah 'KM Dalam' vs 'KM Luar / lainnya' (RA4)."
+SC07,Kewajaran rentang median harga per kecamatan,LULUS,Rp600.000 s.d. Rp1.300.000,Rp300.000 s.d. Rp5.000.000 per bulan,Diperiksa di seluruh 31 kecamatan pada data bersih.
+SC08,Arah harga median kamar AC lebih tinggi daripada Non-AC,LULUS,AC=Rp1.500.000 vs Non-AC=Rp700.000,median AC > median Non-AC,Pemeriksaan arah ekonomi dasar pada keseluruhan data bersih Surabaya.
+SC09,Arah harga median KM Dalam lebih tinggi daripada KM Luar / lainnya,LULUS,KMD=Rp1.300.000 vs Non-KMD=Rp750.000,median KM Dalam > median KM Luar / lainnya,Pemeriksaan arah ekonomi dasar pada keseluruhan data bersih Surabaya.
+SC10,Kecocokan baris bersih & group_id dengan ml/artifacts/price-eval.json,LULUS,baris=9397 (eval=9397); grup=8514 (eval=8514),Identik dengan spec price-prediction,Memastikan aturan penyaringan dan pengelompokan properti sama persis dengan model prediksi harga v2.

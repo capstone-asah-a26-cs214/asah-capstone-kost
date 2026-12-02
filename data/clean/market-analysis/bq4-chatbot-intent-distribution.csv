@@ -1,0 +1,8 @@
+intent,label_bahasa_indonesia,answerable_saat_dibuat,n_baris,persen_baris,n_grup_parafrasa,n_team_authored,n_interview_informed,n_real_anonymized,status_sampel,catatan_sumber
+house_rules,Aturan kost & biaya tambahan,no,44,17.7,13,31,13,0,cukup,"Gabungan Spec 8: 222 team_authored + 26 interview_informed + 0 real_anonymized (sebagian besar buatan tim; perkiraan, bukan perilaku pengunjung nyata)."
+facilities,Fasilitas kamar & umum,yes,37,14.9,11,30,7,0,cukup,"Gabungan Spec 8: 222 team_authored + 26 interview_informed + 0 real_anonymized (sebagian besar buatan tim; perkiraan, bukan perilaku pengunjung nyata)."
+availability,Ketersediaan kamar kosong,yes,36,14.5,11,33,3,0,cukup,"Gabungan Spec 8: 222 team_authored + 26 interview_informed + 0 real_anonymized (sebagian besar buatan tim; perkiraan, bukan perilaku pengunjung nyata)."
+location_and_contact,"Lokasi, alamat & kontak pengelola",yes,35,14.1,10,35,0,0,cukup,"Gabungan Spec 8: 222 team_authored + 26 interview_informed + 0 real_anonymized (sebagian besar buatan tim; perkiraan, bukan perilaku pengunjung nyata)."
+ambiguous_or_general,Pertanyaan umum / perlu klarifikasi,clarify,33,13.3,10,33,0,0,cukup,"Gabungan Spec 8: 222 team_authored + 26 interview_informed + 0 real_anonymized (sebagian besar buatan tim; perkiraan, bukan perilaku pengunjung nyata)."
+price,Harga sewa bulanan,yes,33,13.3,11,30,3,0,cukup,"Gabungan Spec 8: 222 team_authored + 26 interview_informed + 0 real_anonymized (sebagian besar buatan tim; perkiraan, bukan perilaku pengunjung nyata)."
+out_of_scope,Di luar cakupan (booking/bayar/dll.),no,30,12.1,10,30,0,0,cukup,"Gabungan Spec 8: 222 team_authored + 26 interview_informed + 0 real_anonymized (sebagian besar buatan tim; perkiraan, bukan perilaku pengunjung nyata)."

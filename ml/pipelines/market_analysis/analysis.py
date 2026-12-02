@@ -1,0 +1,591 @@
+"""Aggregate business-question calculations (BQ1-BQ4), n>=10 enforcement, and CSV writing."""
+
+from __future__ import annotations
+
+import csv
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from pipelines.chatbot_dataset.schema import INTENTS
+from pipelines.chatbot_dataset.validate import (
+    DEFAULT_CLEAN_PATH,
+    DEFAULT_SIMULATED_PATH,
+    load_sources,
+)
+from pipelines.market_analysis.location_lookup import FocusArea
+from pipelines.market_analysis.schema import (
+    AC_STATUS_ORDER,
+    BATH_STATUS_ORDER,
+    CURATED_FACILITIES,
+    INSUFFICIENT_DATA_LABEL,
+    INTENT_LABELS_ID,
+    KOST_PLACEHOLDER_VALUE,
+    MIN_GROUP_N,
+    SIZE_BAND_ORDER,
+    SUFFICIENT_DATA_LABEL,
+    FacilitySpec,
+    MarketAnalysisError,
+)
+from pipelines.price_prediction.schema import TARGET_COLUMN
+
+
+@dataclass(frozen=True)
+class ModelV2Reference:
+    """Read-only summary extracted from ml/artifacts/price-eval.json (never retrained)."""
+
+    selected_config: str
+    cv_r2_mean: float
+    test_r2: float
+    test_mae: float
+    ac_rank_input: int
+    ac_importance_mean: float
+    ac_importance_std: float
+    total_input_features: int
+    second_feature_name: str
+    second_importance_mean: float
+
+
+def load_model_v2_reference(price_eval_path: Path) -> ModelV2Reference:
+    """Read permutation importance and test metrics from ml/artifacts/price-eval.json."""
+    if not price_eval_path.exists() or not price_eval_path.is_file():
+        raise MarketAnalysisError(
+            f"Berkas rujukan evaluasi model v2 tidak ditemukan: {price_eval_path.name}."
+        )
+    try:
+        payload = json.loads(price_eval_path.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        raise MarketAnalysisError(
+            f"Gagal membaca JSON rujukan model v2 ({price_eval_path.name}): {exc.__class__.__name__}."
+        ) from exc
+
+    selection = payload.get("selection")
+    perm = payload.get("permutation_importance")
+    if not isinstance(selection, dict) or not isinstance(perm, dict):
+        raise MarketAnalysisError(
+            f"Struktur berkas rujukan {price_eval_path.name} tidak memuat 'selection' atau 'permutation_importance'."
+        )
+    top_features = perm.get("top_features")
+    if not isinstance(top_features, list) or not top_features:
+        raise MarketAnalysisError(
+            f"Struktur 'permutation_importance.top_features' kosong di {price_eval_path.name}."
+        )
+
+    ac_rank = -1
+    ac_mean = 0.0
+    ac_std = 0.0
+    for idx, entry in enumerate(top_features, start=1):
+        if isinstance(entry, dict) and entry.get("feature") == "fac_room_ac":
+            ac_rank = idx
+            ac_mean = float(entry["importance_mean"])
+            ac_std = float(entry.get("importance_std", 0.0))
+            break
+    if ac_rank < 0:
+        raise MarketAnalysisError(
+            f"Fitur 'fac_room_ac' tidak ditemukan pada top_features di {price_eval_path.name}."
+        )
+
+    second_name = ""
+    second_mean = 0.0
+    for entry in top_features:
+        if isinstance(entry, dict) and entry.get("feature") != "fac_room_ac":
+            second_name = str(entry["feature"])
+            second_mean = float(entry["importance_mean"])
+            break
+
+    return ModelV2Reference(
+        selected_config=str(selection.get("selected_config", "")),
+        cv_r2_mean=float(selection["selected_cv_r2_mean"]),
+        test_r2=float(selection["selected_test_r2"]),
+        test_mae=float(selection["selected_test_mae"]),
+        ac_rank_input=ac_rank,
+        ac_importance_mean=ac_mean,
+        ac_importance_std=ac_std,
+        total_input_features=int(perm.get("total_features_evaluated", len(top_features))),
+        second_feature_name=second_name,
+        second_importance_mean=second_mean,
+    )
+
+
+def _format_int_rp(value: float) -> str:
+    return str(int(round(float(value))))
+
+
+def _summarize_price_group(
+    subset: pd.DataFrame,
+    *,
+    min_group_n: int = MIN_GROUP_N,
+) -> tuple[int, int, str, str, str, str]:
+    """Return (n_iklan, n_grup, median_rp, p25_rp, p75_rp, status_sampel) enforcing n >= min_group_n."""
+    n_rows = int(len(subset))
+    n_groups = int(subset["group_id"].nunique()) if n_rows > 0 else 0
+    if n_rows < min_group_n:
+        return n_rows, n_groups, "", "", "", INSUFFICIENT_DATA_LABEL
+
+    prices = subset[TARGET_COLUMN].to_numpy(dtype=np.float64)
+    p25, median, p75 = np.percentile(prices, [25, 50, 75])
+    return (
+        n_rows,
+        n_groups,
+        _format_int_rp(median),
+        _format_int_rp(p25),
+        _format_int_rp(p75),
+        SUFFICIENT_DATA_LABEL,
+    )
+
+
+def compute_bq1_price_segments(
+    clean_df: pd.DataFrame,
+    focus_area: FocusArea,
+    *,
+    min_group_n: int = MIN_GROUP_N,
+) -> list[dict[str, Any]]:
+    """Compute BQ1 monthly price ranges (median, P25-P75, n) by subdistrict x AC x KMD."""
+    rows: list[dict[str, Any]] = []
+
+    def append_scope_rows(
+        scope_df: pd.DataFrame,
+        *,
+        cakupan: str,
+        kecamatan: str,
+        peran: str,
+    ) -> None:
+        # 4 segments: AC/Non-AC x KM Dalam/KM Luar
+        for ac_label in AC_STATUS_ORDER:
+            ac_flag = ac_label == "AC"
+            for bath_label in BATH_STATUS_ORDER:
+                bath_flag = bath_label == "KM Dalam"
+                seg = scope_df.loc[(scope_df["is_ac"] == ac_flag) & (scope_df["is_kmd"] == bath_flag)]
+                n_rows, n_groups, med, p25, p75, status = _summarize_price_group(
+                    seg, min_group_n=min_group_n
+                )
+                rows.append(
+                    {
+                        "cakupan": cakupan,
+                        "kecamatan": kecamatan,
+                        "peran_wilayah": peran,
+                        "status_ac": ac_label,
+                        "status_kamar_mandi": bath_label,
+                        "n_iklan": n_rows,
+                        "n_grup_properti": n_groups,
+                        "median_rp": med,
+                        "p25_rp": p25,
+                        "p75_rp": p75,
+                        "status_sampel": status,
+                    }
+                )
+        # Overall row for this area
+        n_rows, n_groups, med, p25, p75, status = _summarize_price_group(
+            scope_df, min_group_n=min_group_n
+        )
+        rows.append(
+            {
+                "cakupan": cakupan,
+                "kecamatan": kecamatan,
+                "peran_wilayah": peran,
+                "status_ac": "Semua",
+                "status_kamar_mandi": "Semua",
+                "n_iklan": n_rows,
+                "n_grup_properti": n_groups,
+                "median_rp": med,
+                "p25_rp": p25,
+                "p75_rp": p75,
+                "status_sampel": status,
+            }
+        )
+
+    # 1. Home subdistrict
+    home = focus_area.home_subdistrict
+    append_scope_rows(
+        clean_df.loc[clean_df["subdistrict"] == home],
+        cakupan="kecamatan_fokus",
+        kecamatan=home,
+        peran="kecamatan_kost",
+    )
+
+    # 2. Nearest neighbor subdistricts
+    for idx, nbr in enumerate(focus_area.neighbor_subdistricts, start=1):
+        append_scope_rows(
+            clean_df.loc[clean_df["subdistrict"] == nbr],
+            cakupan="kecamatan_fokus",
+            kecamatan=nbr,
+            peran=f"tetangga_{idx}",
+        )
+
+    # 3. Combined focus area (home + neighbors)
+    focus_set = set(focus_area.all_subdistricts)
+    focus_df = clean_df.loc[clean_df["subdistrict"].isin(focus_set)]
+    area_label = f"Area sekitar ({home} + {len(focus_area.neighbor_subdistricts)} tetangga)"
+    append_scope_rows(
+        focus_df,
+        cakupan="ringkasan_wilayah",
+        kecamatan=area_label,
+        peran="gabungan_sekitar",
+    )
+
+    # 4. City-wide Surabaya reference
+    append_scope_rows(
+        clean_df,
+        cakupan="ringkasan_wilayah",
+        kecamatan="Surabaya keseluruhan",
+        peran="seluruh_surabaya",
+    )
+    return rows
+
+
+def _compute_weighted_strata_gap(
+    scope_df: pd.DataFrame,
+    *,
+    min_group_n: int = MIN_GROUP_N,
+) -> tuple[int, int, int, str, str, str, str, str]:
+    """Compare AC vs Non-AC strictly inside matched (subdistrict, KMD, Wi-Fi, size_band) strata."""
+    strata_weights: list[float] = []
+    ac_meds: list[float] = []
+    non_meds: list[float] = []
+    diffs_rp: list[float] = []
+    diffs_pct: list[float] = []
+    total_ac = 0
+    total_non = 0
+    valid_strata = 0
+
+    for sub in sorted(scope_df["subdistrict"].unique().tolist()):
+        sub_df = scope_df.loc[scope_df["subdistrict"] == sub]
+        for kmd_flag in (True, False):
+            for wifi_flag in (True, False):
+                for band in SIZE_BAND_ORDER:
+                    cell = sub_df.loc[
+                        (sub_df["is_kmd"] == kmd_flag)
+                        & (sub_df["is_wifi"] == wifi_flag)
+                        & (sub_df["size_band"] == band)
+                    ]
+                    if cell.empty:
+                        continue
+                    ac_vals = cell.loc[cell["is_ac"], TARGET_COLUMN].to_numpy(dtype=np.float64)
+                    non_vals = cell.loc[~cell["is_ac"], TARGET_COLUMN].to_numpy(dtype=np.float64)
+                    n_ac = int(len(ac_vals))
+                    n_non = int(len(non_vals))
+                    if n_ac < min_group_n or n_non < min_group_n:
+                        continue
+                    med_ac = float(np.median(ac_vals))
+                    med_non = float(np.median(non_vals))
+                    diff_rp = med_ac - med_non
+                    diff_pct = (diff_rp / med_non) * 100.0 if med_non > 0 else 0.0
+                    weight = float(n_ac + n_non)
+                    strata_weights.append(weight)
+                    ac_meds.append(med_ac)
+                    non_meds.append(med_non)
+                    diffs_rp.append(diff_rp)
+                    diffs_pct.append(diff_pct)
+                    total_ac += n_ac
+                    total_non += n_non
+                    valid_strata += 1
+
+    if valid_strata == 0:
+        return 0, 0, 0, "", "", "", "", INSUFFICIENT_DATA_LABEL
+
+    w = np.asarray(strata_weights, dtype=np.float64)
+    w_sum = float(np.sum(w))
+    w_ac = float(np.sum(w * np.asarray(ac_meds)) / w_sum)
+    w_non = float(np.sum(w * np.asarray(non_meds)) / w_sum)
+    w_diff_rp = float(np.sum(w * np.asarray(diffs_rp)) / w_sum)
+    w_diff_pct = float(np.sum(w * np.asarray(diffs_pct)) / w_sum)
+    return (
+        total_ac,
+        total_non,
+        valid_strata,
+        _format_int_rp(w_ac),
+        _format_int_rp(w_non),
+        _format_int_rp(w_diff_rp),
+        f"{w_diff_pct:.1f}",
+        SUFFICIENT_DATA_LABEL,
+    )
+
+
+def compute_bq2_ac_gap(
+    clean_df: pd.DataFrame,
+    focus_area: FocusArea,
+    model_ref: ModelV2Reference,
+    *,
+    min_group_n: int = MIN_GROUP_N,
+) -> list[dict[str, Any]]:
+    """Compute BQ2 AC vs Non-AC price gap within same subdistrict & similar facility groups."""
+    rows: list[dict[str, Any]] = []
+
+    def append_kmd_pair(scope_df: pd.DataFrame, wilayah: str, note: str) -> None:
+        for bath_label in BATH_STATUS_ORDER:
+            bath_flag = bath_label == "KM Dalam"
+            sub_bath = scope_df.loc[scope_df["is_kmd"] == bath_flag]
+            ac_vals = sub_bath.loc[sub_bath["is_ac"], TARGET_COLUMN].to_numpy(dtype=np.float64)
+            non_vals = sub_bath.loc[~sub_bath["is_ac"], TARGET_COLUMN].to_numpy(dtype=np.float64)
+            n_ac = int(len(ac_vals))
+            n_non = int(len(non_vals))
+            if n_ac < min_group_n or n_non < min_group_n:
+                rows.append(
+                    {
+                        "tingkat_perbandingan": "kecamatan_kmd",
+                        "wilayah": wilayah,
+                        "kelompok_fasilitas": bath_label,
+                        "n_ac": n_ac,
+                        "n_non_ac": n_non,
+                        "jumlah_strata_valid": 0,
+                        "median_ac_rp": "",
+                        "median_non_ac_rp": "",
+                        "selisih_rp": "",
+                        "selisih_persen": "",
+                        "status_sampel": INSUFFICIENT_DATA_LABEL,
+                        "catatan": note,
+                    }
+                )
+            else:
+                med_ac = float(np.median(ac_vals))
+                med_non = float(np.median(non_vals))
+                diff_rp = med_ac - med_non
+                diff_pct = (diff_rp / med_non) * 100.0 if med_non > 0 else 0.0
+                rows.append(
+                    {
+                        "tingkat_perbandingan": "kecamatan_kmd",
+                        "wilayah": wilayah,
+                        "kelompok_fasilitas": bath_label,
+                        "n_ac": n_ac,
+                        "n_non_ac": n_non,
+                        "jumlah_strata_valid": 1,
+                        "median_ac_rp": _format_int_rp(med_ac),
+                        "median_non_ac_rp": _format_int_rp(med_non),
+                        "selisih_rp": _format_int_rp(diff_rp),
+                        "selisih_persen": f"{diff_pct:.1f}",
+                        "status_sampel": SUFFICIENT_DATA_LABEL,
+                        "catatan": note,
+                    }
+                )
+
+    caution_note = "Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi)."
+    for sub in focus_area.all_subdistricts:
+        append_kmd_pair(clean_df.loc[clean_df["subdistrict"] == sub], sub, caution_note)
+
+    home = focus_area.home_subdistrict
+    focus_df = clean_df.loc[clean_df["subdistrict"].isin(set(focus_area.all_subdistricts))]
+    area_label = f"Area sekitar ({home} + {len(focus_area.neighbor_subdistricts)} tetangga)"
+    append_kmd_pair(focus_df, area_label, caution_note)
+    append_kmd_pair(clean_df, "Surabaya keseluruhan", caution_note)
+
+    # Tighter matched strata: (subdistrict, KMD, Wi-Fi, size_band) weighted by stratum sample size
+    strata_scopes = (
+        (clean_df.loc[clean_df["subdistrict"] == home], home),
+        (focus_df, area_label),
+        (clean_df, "Surabaya keseluruhan"),
+    )
+    for scope_df, wilayah in strata_scopes:
+        n_ac, n_non, n_strata, w_ac, w_non, w_diff_rp, w_diff_pct, status = _compute_weighted_strata_gap(
+            scope_df, min_group_n=min_group_n
+        )
+        rows.append(
+            {
+                "tingkat_perbandingan": "strata_fasilitas_serupa",
+                "wilayah": wilayah,
+                "kelompok_fasilitas": "Strata (kecamatan x KMD x Wi-Fi x kelompok luas)",
+                "n_ac": n_ac,
+                "n_non_ac": n_non,
+                "jumlah_strata_valid": n_strata,
+                "median_ac_rp": w_ac,
+                "median_non_ac_rp": w_non,
+                "selisih_rp": w_diff_rp,
+                "selisih_persen": w_diff_pct,
+                "status_sampel": status,
+                "catatan": (
+                    "Rata-rata tertimbang jumlah iklan hanya pada strata dengan n_ac>=10 dan n_non_ac>=10. "
+                    + caution_note
+                ),
+            }
+        )
+
+    # Read-only reference row from ml/artifacts/price-eval.json (no retraining)
+    rows.append(
+        {
+            "tingkat_perbandingan": "rujukan_model_v2",
+            "wilayah": "Surabaya (data uji model v2)",
+            "kelompok_fasilitas": f"permutation_importance fac_room_ac (peringkat #{model_ref.ac_rank_input} dari {model_ref.total_input_features} fitur)",
+            "n_ac": "",
+            "n_non_ac": "",
+            "jumlah_strata_valid": "",
+            "median_ac_rp": "",
+            "median_non_ac_rp": "",
+            "selisih_rp": "",
+            "selisih_persen": "",
+            "status_sampel": "rujukan_eval_v2",
+            "catatan": (
+                f"Model {model_ref.selected_config} (CV R2={model_ref.cv_r2_mean:.4f}, Test R2={model_ref.test_r2:.4f}, "
+                f"Test MAE=Rp{int(round(model_ref.test_mae)):,}): fac_room_ac delta_R2={model_ref.ac_importance_mean:.4f} "
+                f"(+/-{model_ref.ac_importance_std:.4f}), jauh di atas peringkat #2 ({model_ref.second_feature_name} "
+                f"delta_R2={model_ref.second_importance_mean:.4f}). Dirujuk tanpa melatih ulang."
+            ).replace(",", "."),
+        }
+    )
+    return rows
+
+
+def _facility_mask(df: pd.DataFrame, spec: FacilitySpec) -> np.ndarray:
+    if spec.mode == "electricity_included":
+        if "electricity_included" not in df.columns:
+            return np.zeros(len(df), dtype=bool)
+        return df["electricity_included"].astype(str).str.strip().str.lower().to_numpy() == "termasuk"
+
+    mask = np.zeros(len(df), dtype=bool)
+    for col in spec.columns:
+        if col in df.columns:
+            vals = pd.to_numeric(df[col], errors="coerce").fillna(0.0).to_numpy(dtype=np.float64)
+            mask |= vals >= 1.0
+    return mask
+
+
+def compute_bq3_facilities(
+    clean_df: pd.DataFrame,
+    focus_area: FocusArea,
+    *,
+    min_group_n: int = MIN_GROUP_N,
+) -> list[dict[str, Any]]:
+    """Compute BQ3 facility prevalence (listing-level and unique property group_id level)."""
+    home = focus_area.home_subdistrict
+    focus_df = clean_df.loc[clean_df["subdistrict"].isin(set(focus_area.all_subdistricts))]
+    area_label = f"Area sekitar ({home} + {len(focus_area.neighbor_subdistricts)} tetangga)"
+
+    # Determine deterministic sort order by prevalence in focus area (desc), then code (asc)
+    order_scores: dict[str, float] = {}
+    if len(focus_df) > 0:
+        for spec in CURATED_FACILITIES:
+            order_scores[spec.code] = float(np.mean(_facility_mask(focus_df, spec)))
+    ordered_specs = sorted(
+        CURATED_FACILITIES,
+        key=lambda spec: (-order_scores.get(spec.code, 0.0), spec.code),
+    )
+
+    scopes = (
+        (home, clean_df.loc[clean_df["subdistrict"] == home]),
+        (area_label, focus_df),
+        ("Surabaya keseluruhan", clean_df),
+    )
+
+    rows: list[dict[str, Any]] = []
+    for scope_name, scope_df in scopes:
+        n_total = int(len(scope_df))
+        n_prop_total = int(scope_df["group_id"].nunique()) if n_total > 0 else 0
+        for spec in ordered_specs:
+            mask = _facility_mask(scope_df, spec)
+            n_ada = int(np.sum(mask))
+            # Unique property (group_id) prevalence: property has facility if any room in group has it
+            if n_total > 0:
+                prop_series = pd.Series(mask, index=scope_df.index).groupby(scope_df["group_id"]).any()
+                n_prop_ada = int(prop_series.sum())
+            else:
+                n_prop_ada = 0
+
+            if n_total < min_group_n:
+                pct_listing = ""
+                pct_prop = ""
+                status = INSUFFICIENT_DATA_LABEL
+            else:
+                pct_listing = f"{(n_ada / n_total) * 100.0:.1f}"
+                pct_prop = f"{(n_prop_ada / n_prop_total) * 100.0:.1f}" if n_prop_total >= min_group_n else ""
+                status = SUFFICIENT_DATA_LABEL
+
+            rows.append(
+                {
+                    "cakupan": scope_name,
+                    "kode_fasilitas": spec.code,
+                    "nama_fasilitas": spec.label_id,
+                    "kategori": spec.category,
+                    "n_iklan_ada": n_ada,
+                    "n_iklan_total": n_total,
+                    "persen_iklan": pct_listing,
+                    "n_properti_ada": n_prop_ada,
+                    "n_properti_total": n_prop_total,
+                    "persen_properti": pct_prop,
+                    "status_sampel": status,
+                    "kost_umik_susi": KOST_PLACEHOLDER_VALUE,
+                }
+            )
+    return rows
+
+
+def compute_bq4_chatbot_intents(
+    *,
+    chatbot_simulated_path: Path = DEFAULT_SIMULATED_PATH,
+    chatbot_clean_path: Path | None = DEFAULT_CLEAN_PATH,
+    min_group_n: int = MIN_GROUP_N,
+) -> list[dict[str, Any]]:
+    """Compute BQ4 intent distribution from Spec 8 chatbot question dataset (honest source breakdown)."""
+    rows_loaded, pre_issues = load_sources(sim_path=chatbot_simulated_path, clean_path=chatbot_clean_path)
+    if pre_issues:
+        first = pre_issues[0]
+        raise MarketAnalysisError(
+            f"Gagal memuat dataset pertanyaan chatbot Spec 8: {first.format_line()}"
+        )
+    if not rows_loaded:
+        raise MarketAnalysisError(
+            "Dataset pertanyaan chatbot Spec 8 kosong; periksa data/simulated/chatbot-questions/questions.csv."
+        )
+
+    total_rows = len(rows_loaded)
+    total_real = sum(1 for r in rows_loaded if r.source_type == "real_anonymized")
+    total_interview = sum(1 for r in rows_loaded if r.source_type == "interview_informed")
+    total_team = sum(1 for r in rows_loaded if r.source_type == "team_authored")
+
+    source_disclosure = (
+        f"Gabungan Spec 8: {total_team} team_authored + {total_interview} interview_informed + "
+        f"{total_real} real_anonymized (sebagian besar buatan tim; perkiraan, bukan perilaku pengunjung nyata)."
+    )
+
+    stats: list[dict[str, Any]] = []
+    for intent in INTENTS:
+        subset = [r for r in rows_loaded if r.intent == intent]
+        n_baris = len(subset)
+        n_groups = len({r.paraphrase_group for r in subset})
+        n_team = sum(1 for r in subset if r.source_type == "team_authored")
+        n_interview = sum(1 for r in subset if r.source_type == "interview_informed")
+        n_real = sum(1 for r in subset if r.source_type == "real_anonymized")
+        answerable = subset[0].answerable if subset else ""
+
+        if n_baris < min_group_n:
+            pct = ""
+            status = INSUFFICIENT_DATA_LABEL
+        else:
+            pct = f"{(n_baris / total_rows) * 100.0:.1f}"
+            status = SUFFICIENT_DATA_LABEL
+
+        stats.append(
+            {
+                "intent": intent,
+                "label_bahasa_indonesia": INTENT_LABELS_ID.get(intent, intent),
+                "answerable_saat_dibuat": answerable,
+                "n_baris": n_baris,
+                "persen_baris": pct,
+                "n_grup_parafrasa": n_groups,
+                "n_team_authored": n_team,
+                "n_interview_informed": n_interview,
+                "n_real_anonymized": n_real,
+                "status_sampel": status,
+                "catatan_sumber": source_disclosure,
+            }
+        )
+
+    # Sort deterministically by n_baris descending, then intent ascending
+    stats.sort(key=lambda item: (-int(item["n_baris"]), str(item["intent"])))
+    return stats
+
+
+def write_deterministic_csv(path: Path, fieldnames: list[str], rows: list[dict[str, Any]]) -> None:
+    """Write UTF-8 (no BOM) CSV with LF line endings and deterministic column ordering."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=fieldnames,
+            lineterminator="\n",
+            extrasaction="raise",
+        )
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(row)

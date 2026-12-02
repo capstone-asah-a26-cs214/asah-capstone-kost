@@ -1,0 +1,29 @@
+tahap,metrik,nilai,satuan,catatan
+gathering,berkas_sumber,kos_surabaya_clean.csv,teks,Dataset eksternal di luar repo (hasil scraping Mamikos oleh anggota tim Andi sekitar 12 Nov 2026; tidak disalin/di-commit ke repo).
+gathering,sha256_berkas,97a622dec9acf69f4a79f473af756ae0b7cd99579f32e64bbbb4512b24f714ff,hex,Sidik jari integritas berkas masukan.
+gathering,jumlah_baris_mentah,9500,baris,Total baris sebelum penyaringan kualitas.
+gathering,jumlah_kolom_mentah,158,kolom,Total kolom pada berkas masukan.
+gathering,rentang_scraped_at,2026-11-12T07:25:38+00:00 s.d. 2026-11-12T11:48:30+00:00,waktu_utc,"Potret satu waktu pengambilan (single-snapshot), bukan deret waktu musiman."
+assessing,nilai_kosong_price_monthly,0,baris,Jumlah nilai kosong/NaN pada kolom price_monthly sebelum cleaning.
+assessing,nilai_kosong_subdistrict,0,baris,Jumlah nilai kosong/NaN pada kolom subdistrict sebelum cleaning.
+assessing,nilai_kosong_latitude,23,baris,Jumlah nilai kosong/NaN pada kolom latitude sebelum cleaning.
+assessing,nilai_kosong_longitude,23,baris,Jumlah nilai kosong/NaN pada kolom longitude sebelum cleaning.
+assessing,nilai_kosong_size_m2,47,baris,Jumlah nilai kosong/NaN pada kolom size_m2 sebelum cleaning.
+assessing,nilai_kosong_gender,0,baris,Jumlah nilai kosong/NaN pada kolom gender sebelum cleaning.
+assessing,nilai_kosong_electricity_included,0,baris,Jumlah nilai kosong/NaN pada kolom electricity_included sebelum cleaning.
+assessing,listing_id_unik,9500,iklan,Duplikat persis listing_id = 0 baris.
+assessing,cacah_flag_price_any,34,baris,Jumlah baris bertanda True pada flag kualitas bawaan dataset.
+assessing,cacah_flag_price_out_of_range,3,baris,Jumlah baris bertanda True pada flag kualitas bawaan dataset.
+assessing,cacah_flag_price_per_m2_extreme,20,baris,Jumlah baris bertanda True pada flag kualitas bawaan dataset.
+assessing,cacah_flag_price_title_mismatch,13,baris,Jumlah baris bertanda True pada flag kualitas bawaan dataset.
+assessing,cacah_flag_size_invalid,47,baris,Jumlah baris bertanda True pada flag kualitas bawaan dataset.
+assessing,cacah_flag_coord_invalid,23,baris,Jumlah baris bertanda True pada flag kualitas bawaan dataset.
+assessing,cacah_flag_coord_far_from_subdistrict,12,baris,Jumlah baris bertanda True pada flag kualitas bawaan dataset.
+assessing,sebaran_title_price_unit,6 bulan=1; bulan=8269; hari=1230,baris,Satuan harga pada judul iklan sebelum dinormalkan ke price_monthly.
+assessing,konsistensi_price_monthly_vs_title_price_bulanan,cocok=7784; beda>0=485; beda>10%=130,baris,Dari 8269 iklan bersatuan judul 'bulan'; perbedaan >10% dicatat sebagai flag_price_title_mismatch atau variasi promo/diskon.
+assessing,sebaran_property_category,kontrakan=102; kos=9398,baris,Dipertahankan apa adanya pada penyaringan standar agar konsisten dengan spec price-prediction.
+assessing,duplikasi_group_id_properti,grup_unik=8514; grup_multi_iklan=718; baris_ekstra=883; maks_per_grup=9,grup_dan_baris,"Aturan sama dengan price-prediction (subdistrict_norm|round(latitude,4)|round(longitude,4)). Satu kost bisa memasang lebih dari satu tipe kamar; tidak dihapus melainkan dilaporkan juga versi unik per properti di BQ3."
+assessing,outlier_harga_iqr_dan_p99,di_atas_Q3+1.5IQR(Rp2.700.000)=145; di_atas_P99(Rp3.000.000)=67,baris,Dilaporkan secara deskriptif tanpa pembuangan tambahan (kost eksklusif Surabaya sah berada di atas batas IQR); statistik utama memakai median dan P25-P75 agar tahan outlier.
+cleaning,tahap_1_dibuang_harga_tidak_valid,0,baris,Membuang price_monthly kosong/non-numerik/<=0; tersisa 9500 baris.
+cleaning,tahap_2_dibuang_flag_kualitas_dan_koordinat,103,baris,"Gabungan flag_price_any (34), flag_size_invalid (47), flag_coord_invalid (23), dan koordinat kosong (23)."
+cleaning,jumlah_baris_bersih_akhir,9397,baris,Retensi 98.92% dari 9500 baris mentah (8514 grup properti unik; 31 kecamatan).

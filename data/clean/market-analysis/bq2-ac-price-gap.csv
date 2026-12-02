@@ -1,0 +1,21 @@
+tingkat_perbandingan,wilayah,kelompok_fasilitas,n_ac,n_non_ac,jumlah_strata_valid,median_ac_rp,median_non_ac_rp,selisih_rp,selisih_persen,status_sampel,catatan
+kecamatan_kmd,Rungkut,KM Dalam,315,145,1,1450000,850000,600000,70.6,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Rungkut,KM Luar / lainnya,178,255,1,1200000,750000,450000,60.0,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Gunung Anyar,KM Dalam,113,72,1,1350000,850000,500000,58.8,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Gunung Anyar,KM Luar / lainnya,47,100,1,1100000,700000,400000,57.1,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Sukolilo,KM Dalam,384,110,1,1500000,850000,650000,76.5,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Sukolilo,KM Luar / lainnya,190,589,1,1250000,650000,600000,92.3,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Tenggilis Mejoyo,KM Dalam,134,45,1,1500000,800000,700000,87.5,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Tenggilis Mejoyo,KM Luar / lainnya,39,79,1,1100000,650000,450000,69.2,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Wonocolo,KM Dalam,189,81,1,1500000,800000,700000,87.5,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Wonocolo,KM Luar / lainnya,67,141,1,1200000,650000,550000,84.6,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Wonokromo,KM Dalam,159,71,1,1500000,800000,700000,87.5,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Wonokromo,KM Luar / lainnya,41,236,1,1200000,627500,572500,91.2,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Area sekitar (Rungkut + 5 tetangga),KM Dalam,1294,524,1,1500000,800000,700000,87.5,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Area sekitar (Rungkut + 5 tetangga),KM Luar / lainnya,562,1400,1,1200000,700000,500000,71.4,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Surabaya keseluruhan,KM Dalam,3033,1724,1,1500000,800000,700000,87.5,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+kecamatan_kmd,Surabaya keseluruhan,KM Luar / lainnya,1225,3415,1,1300000,650000,650000,100.0,cukup,Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+strata_fasilitas_serupa,Rungkut,Strata (kecamatan x KMD x Wi-Fi x kelompok luas),468,339,8,1338321,789870,548451,70.6,cukup,Rata-rata tertimbang jumlah iklan hanya pada strata dengan n_ac>=10 dan n_non_ac>=10. Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+strata_fasilitas_serupa,Area sekitar (Rungkut + 5 tetangga),Strata (kecamatan x KMD x Wi-Fi x kelompok luas),1492,1398,31,1331348,762069,569279,75.5,cukup,Rata-rata tertimbang jumlah iklan hanya pada strata dengan n_ac>=10 dan n_non_ac>=10. Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+strata_fasilitas_serupa,Surabaya keseluruhan,Strata (kecamatan x KMD x Wi-Fi x kelompok luas),2912,2818,73,1380182,765594,614588,81.2,cukup,Rata-rata tertimbang jumlah iklan hanya pada strata dengan n_ac>=10 dan n_non_ac>=10. Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi).
+rujukan_model_v2,Surabaya (data uji model v2),permutation_importance fac_room_ac (peringkat #1 dari 84 fitur),,,,,,,,rujukan_eval_v2,Model hist_gradient_boosting_raw (CV R2=0.7281. Test R2=0.6975. Test MAE=Rp189.922): fac_room_ac delta_R2=0.4517 (+/-0.0198). jauh di atas peringkat #2 (latitude delta_R2=0.0352). Dirujuk tanpa melatih ulang.

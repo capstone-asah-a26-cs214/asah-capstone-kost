@@ -1,0 +1,41 @@
+cakupan,kecamatan,peran_wilayah,status_ac,status_kamar_mandi,n_iklan,n_grup_properti,median_rp,p25_rp,p75_rp,status_sampel
+kecamatan_fokus,Rungkut,kecamatan_kost,AC,KM Dalam,315,297,1450000,1250000,1600000,cukup
+kecamatan_fokus,Rungkut,kecamatan_kost,AC,KM Luar / lainnya,178,165,1200000,1000000,1398750,cukup
+kecamatan_fokus,Rungkut,kecamatan_kost,Non-AC,KM Dalam,145,140,850000,700000,1000000,cukup
+kecamatan_fokus,Rungkut,kecamatan_kost,Non-AC,KM Luar / lainnya,255,243,750000,600000,850000,cukup
+kecamatan_fokus,Rungkut,kecamatan_kost,Semua,Semua,893,823,1100000,800000,1400000,cukup
+kecamatan_fokus,Gunung Anyar,tetangga_1,AC,KM Dalam,113,109,1350000,1200000,1500000,cukup
+kecamatan_fokus,Gunung Anyar,tetangga_1,AC,KM Luar / lainnya,47,46,1100000,1000000,1300000,cukup
+kecamatan_fokus,Gunung Anyar,tetangga_1,Non-AC,KM Dalam,72,65,850000,700000,1000000,cukup
+kecamatan_fokus,Gunung Anyar,tetangga_1,Non-AC,KM Luar / lainnya,100,97,700000,600000,800000,cukup
+kecamatan_fokus,Gunung Anyar,tetangga_1,Semua,Semua,332,306,1000000,750000,1300000,cukup
+kecamatan_fokus,Sukolilo,tetangga_2,AC,KM Dalam,384,360,1500000,1350000,1800000,cukup
+kecamatan_fokus,Sukolilo,tetangga_2,AC,KM Luar / lainnya,190,178,1250000,1100000,1500000,cukup
+kecamatan_fokus,Sukolilo,tetangga_2,Non-AC,KM Dalam,110,109,850000,700000,987500,cukup
+kecamatan_fokus,Sukolilo,tetangga_2,Non-AC,KM Luar / lainnya,589,526,650000,550000,750000,cukup
+kecamatan_fokus,Sukolilo,tetangga_2,Semua,Semua,1273,1124,935000,650000,1450000,cukup
+kecamatan_fokus,Tenggilis Mejoyo,tetangga_3,AC,KM Dalam,134,119,1500000,1200000,1700000,cukup
+kecamatan_fokus,Tenggilis Mejoyo,tetangga_3,AC,KM Luar / lainnya,39,37,1100000,1000000,1300000,cukup
+kecamatan_fokus,Tenggilis Mejoyo,tetangga_3,Non-AC,KM Dalam,45,44,800000,660000,850000,cukup
+kecamatan_fokus,Tenggilis Mejoyo,tetangga_3,Non-AC,KM Luar / lainnya,79,76,650000,562500,787500,cukup
+kecamatan_fokus,Tenggilis Mejoyo,tetangga_3,Semua,Semua,297,268,1100000,750000,1500000,cukup
+kecamatan_fokus,Wonocolo,tetangga_4,AC,KM Dalam,189,177,1500000,1250000,1700000,cukup
+kecamatan_fokus,Wonocolo,tetangga_4,AC,KM Luar / lainnya,67,65,1200000,1000000,1400000,cukup
+kecamatan_fokus,Wonocolo,tetangga_4,Non-AC,KM Dalam,81,79,800000,700000,900000,cukup
+kecamatan_fokus,Wonocolo,tetangga_4,Non-AC,KM Luar / lainnya,141,132,650000,550000,750000,cukup
+kecamatan_fokus,Wonocolo,tetangga_4,Semua,Semua,478,434,1000000,702500,1422916,cukup
+kecamatan_fokus,Wonokromo,tetangga_5,AC,KM Dalam,159,155,1500000,1300000,1800000,cukup
+kecamatan_fokus,Wonokromo,tetangga_5,AC,KM Luar / lainnya,41,39,1200000,1000000,1500000,cukup
+kecamatan_fokus,Wonokromo,tetangga_5,Non-AC,KM Dalam,71,66,800000,700000,1000000,cukup
+kecamatan_fokus,Wonokromo,tetangga_5,Non-AC,KM Luar / lainnya,236,218,627500,550000,750000,cukup
+kecamatan_fokus,Wonokromo,tetangga_5,Semua,Semua,507,463,850000,627500,1400000,cukup
+ringkasan_wilayah,Area sekitar (Rungkut + 5 tetangga),gabungan_sekitar,AC,KM Dalam,1294,1217,1500000,1300000,1700000,cukup
+ringkasan_wilayah,Area sekitar (Rungkut + 5 tetangga),gabungan_sekitar,AC,KM Luar / lainnya,562,530,1200000,1000000,1400000,cukup
+ringkasan_wilayah,Area sekitar (Rungkut + 5 tetangga),gabungan_sekitar,Non-AC,KM Dalam,524,503,800000,700000,1000000,cukup
+ringkasan_wilayah,Area sekitar (Rungkut + 5 tetangga),gabungan_sekitar,Non-AC,KM Luar / lainnya,1400,1292,700000,571250,800000,cukup
+ringkasan_wilayah,Area sekitar (Rungkut + 5 tetangga),gabungan_sekitar,Semua,Semua,3780,3418,1000000,700000,1400000,cukup
+ringkasan_wilayah,Surabaya keseluruhan,seluruh_surabaya,AC,KM Dalam,3033,2824,1500000,1300000,1800000,cukup
+ringkasan_wilayah,Surabaya keseluruhan,seluruh_surabaya,AC,KM Luar / lainnya,1225,1158,1300000,1100000,1500000,cukup
+ringkasan_wilayah,Surabaya keseluruhan,seluruh_surabaya,Non-AC,KM Dalam,1724,1672,800000,650000,938750,cukup
+ringkasan_wilayah,Surabaya keseluruhan,seluruh_surabaya,Non-AC,KM Luar / lainnya,3415,3161,650000,550000,800000,cukup
+ringkasan_wilayah,Surabaya keseluruhan,seluruh_surabaya,Semua,Semua,9397,8514,1000000,700000,1500000,cukup

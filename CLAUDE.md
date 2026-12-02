@@ -114,7 +114,7 @@ Aturan tambahan:
 | 4 | public-catalog | Katalog, detail, tautan dan QR Code, tombol WhatsApp, alamat dan peta | Darren; peta Azim |
 | 5 | room-dashboard | Dashboard ringkasan kamar | Bondan; tampilan Azim; modul server Fawwaz |
 | 6 | popular-rooms | "Paling banyak ditanyakan": pencatatan klik WhatsApp dan tampilannya | Darren; tim data |
-| 7 | room-data-analysis | Data bersih, kamus data, laporan analisis | Bondan, Abhista |
+| 7 | room-data-analysis | Data bersih, kamus data, laporan analisis | Abhista (pemilik repo) |
 | 8 | chatbot-question-dataset | Dataset pertanyaan dan kategori intent | Abhista; ditinjau Andi |
 | 9 | clustering-comparison | Perbandingan dua konfigurasi clustering | Andi, Abhista, Bondan |
 | 10 | question-classification | Klasifikasi pertanyaan dan evaluasinya | Andi |
@@ -233,13 +233,14 @@ eksplisit pemilik repo):
 
 Batas tetap yang tetap berlaku:
 
-- **Tanpa scraping (dengan pengecualian tunggal):** tidak melakukan scraping
-  atau pengambilan data dari platform properti. Pengecualian tunggal atas
+- **Tanpa scraping (dengan pengecualian terbatas):** tidak melakukan scraping
+  atau pengambilan data dari platform properti. Pengecualian terbatas atas
   keputusan pemilik repo (2 Desember 2026): batas ini dicabut **khusus untuk
-  dataset Mamikos pada spec `price-prediction`** (hasil scraping anggota tim
-  Andi sekitar 12 November 2026, disimpan sengaja di luar repo dan tidak pernah
-  disalin atau di-commit ke repo; hanya untuk analisis dan perkiraan internal,
-  tidak dipublikasikan ulang; `docs/keputusan.md`).
+  dataset Mamikos pada spec `price-prediction` dan spec 7 `room-data-analysis`**
+  (hasil scraping anggota tim Andi sekitar 12 November 2026, disimpan sengaja di
+  luar repo dan tidak pernah disalin atau di-commit ke repo; hanya untuk
+  analisis dan perkiraan internal, tidak dipublikasikan ulang;
+  `docs/keputusan.md`).
 - **Tanpa WhatsApp otomatis tanpa persetujuan:** tidak mengirim pesan WhatsApp
   otomatis tanpa persetujuan eksplisit pemilik repo dan pengelola.
 - **Data pribadi penghuni:** fitur yang menyimpan data pribadi penghuni wajib
@@ -353,13 +354,14 @@ Ditetapkan pemilik repo:
   path halaman berbahasa Indonesia.
 - "Paling banyak ditanyakan" dari klik WhatsApp menggantikan "kamar paling
   diminati". Pencatatan klik WhatsApp wajib.
-- Spec `price-prediction` dibuka pada 2 Desember 2026 (menggantikan keputusan
-  16 November 2026) memakai dataset eksternal iklan kost Surabaya hasil scraping
-  Mamikos oleh anggota tim (Andi) sekitar 12 November 2026 yang disimpan sengaja
-  di luar repo dan tidak boleh disalin atau di-commit ke repo. Syarat penggunaan
-  Mamikos belum diperiksa (risiko diterima pemilik repo); data hanya dipakai
-  untuk analisis serta perkiraan harga internal (bukan harga resmi) dan tidak
-  dipublikasikan ulang (`docs/keputusan.md`).
+- Spec `price-prediction` dan spec 7 `room-data-analysis` (pemilik: Abhista)
+  dibuka pada 2 Desember 2026 (menggantikan keputusan 16 November 2026) memakai
+  dataset eksternal iklan kost Surabaya hasil scraping Mamikos oleh anggota tim
+  (Andi) sekitar 12 November 2026 yang disimpan sengaja di luar repo dan tidak
+  boleh disalin atau di-commit ke repo. Syarat penggunaan Mamikos belum
+  diperiksa (risiko diterima pemilik repo); data hanya dipakai untuk analisis
+  serta perkiraan harga internal (bukan harga resmi) dan tidak dipublikasikan
+  ulang (`docs/keputusan.md`).
 
 Sudah dikonfirmasi:
 
