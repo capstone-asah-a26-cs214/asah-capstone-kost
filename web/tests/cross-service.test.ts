@@ -166,6 +166,8 @@ describe("the code writes only the four collections of the design (5.5, 5.6)", (
     CHAT_VISITOR_QUOTAS_COLLECTION: "chatVisitorQuotas",
     // model-service-chatbot (owner decision 1 Dec 2026): metadata-only chatbot outcome events.
     CHAT_EVENTS_COLLECTION: "chatEvents",
+    // price-prediction Tahap 2 (owner decision 2 Dec 2026): manager-only siteSettings/kostProfile.
+    SITE_SETTINGS_COLLECTION: "siteSettings",
   };
   const COLLECTION_CALL = /\.(?:collection|collectionGroup)\s*\(\s*([^)]*?)\s*\)/g;
   // A document path written as a string, such as db.doc("rooms/A").

@@ -3,6 +3,7 @@ import { NEW_ROOM_PATH, RoomCounts, ROOMS_PAGE_PATH } from "@/components/rooms/r
 import { INDICATOR_ROUTES } from "@/lib/business-indicators";
 import { formatWibDateTime } from "@/lib/room-format";
 import { PROMOTION_ROUTES } from "@/lib/room-promotion";
+import { KOST_PROFILE_ROUTE } from "@/lib/schemas/kost-profile";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
 
 // The dashboard /pengelola (spec room-dashboard, design "DashboardView", D3
@@ -20,6 +21,7 @@ export const STATUS_TIME_LABEL = "Status terakhir diperbarui";
 export const NO_STATUS_TIME_TEXT = "Belum ada pembaruan status.";
 export const COMPUTED_TIME_LABEL = "Angka dihitung";
 export const MANAGE_ROOMS_TEXT = "Kelola kamar";
+export const KOST_PROFILE_LINK_TEXT = "Profil kost";
 export const VIEW_CATALOG_TEXT = "Lihat katalog";
 // [turunan PR1, BI8] Internal navigation links to indicators & promotion tools.
 export const INDICATORS_LINK_TEXT = "Indikator usaha";
@@ -102,6 +104,9 @@ export function DashboardView({ summary }: { summary: DashboardSummary }) {
       <div className="flex flex-wrap gap-3">
         <Link href={ROOMS_PAGE_PATH} className={OUTLINE_LINK_CLASS}>
           {MANAGE_ROOMS_TEXT}
+        </Link>
+        <Link href={KOST_PROFILE_ROUTE} className={OUTLINE_LINK_CLASS}>
+          {KOST_PROFILE_LINK_TEXT}
         </Link>
         <Link href={INDICATOR_ROUTES.page} className={OUTLINE_LINK_CLASS}>
           {INDICATORS_LINK_TEXT}

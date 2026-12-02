@@ -270,7 +270,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 14.6 | lulus | `web/tests/ml-client.test.ts` › "http: no token is asked for and none is sent"; `web/tests/ml-client.test.ts` › "https: a token from the metadata server, with the origin as audience" |
 | 14.7 | lulus | `web/tests/ml-client.test.ts` › "maps room facts to snake_case from an allow list" |
 | 14.8 | lulus | `web/tests/ml-client.test.ts` › "kost-web waits longer for kost-ml than kost-ml waits for Gemini" |
-| 14.9 | lulus | `web/tests/ml-boundary.test.ts` › "finds the import only in app/api/chat/route.ts and app/api/chat/warmup/route.ts"; `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it" |
+| 14.9 | lulus | `web/tests/ml-boundary.test.ts` › "finds the import only in chat routes and server price prediction"; `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it" |
 | 14.10 | lulus | `web/e2e/ml-down.spec.ts` › "pages and routes keep working with kost-ml down, and never call it" (sejak `room-dashboard` task 6 termasuk angka dashboard `/pengelola`); `web/e2e/ml-down.spec.ts` › "the catalogue and the room page with its WhatsApp button keep working with kost-ml down (R7.5)" |
 | 14.11 | lulus | `ml/tests/test_boundaries.py` › `test_ml_reads_no_header_and_names_no_token`; `ml/tests/test_boundaries.py` › `test_recognises_token_checks` |
 | 14.12 | dikerjakan spec lain (`model-service-chatbot`) | Widget chat, selesai di `model-service-chatbot` task 5 (direvisi mengambang di `responsive-public` 1 Des 2026): `web/e2e/chatbot-widget.spec.ts` › "floating chatbot widget warms up once, validates Unicode T48, answers with room link, records chatEvents without text, and shows in indikator (R4, R5, R7)" |
@@ -356,7 +356,7 @@ Ditulis 22 November 2026 untuk task 59 (requirement 21.7). Berkas ini memetakan 
 | 19.4 | lulus | `ml/tests/test_errors.py` › `test_unknown_paths_and_methods_give_404` |
 | 19.5 | lulus | `ml/tests/test_openapi.py` › `test_command_runs_without_gemini_model_or_credentials_and_is_repeatable`; `ml/tests/test_openapi.py` › `test_default_output_is_docs_openapi_json` |
 | 19.6 | lulus | `ml/tests/test_openapi.py` › `test_file_matches_the_export_of_the_app_schema` |
-| 19.7 | lulus | `ml/tests/test_openapi.py` › `test_no_price_prediction_endpoint_is_registered`; `ml/tests/test_boundaries.py` › `test_data_and_ml_hold_nothing_from_the_excluded_source` |
+| 19.7 | lulus | `ml/tests/test_openapi.py` › `test_predict_price_endpoint_is_documented` (diperbarui 2 Des 2026: spec `price-prediction` Tahap 2 dibuka resmi oleh pemilik repo sebagai endpoint internal `POST /predict-price` pada kontrak v0.7); `ml/tests/test_boundaries.py` › `test_data_and_ml_hold_nothing_from_the_excluded_source` |
 | 19.8 | lulus | `docs/testing/gcp-deployment.md` › bagian "Bagian B — Tahap B (kost-ml & Chatbot — 1 Desember 2026)" (`GET /health`, `GET /docs`, `POST /classify`, dan `POST /chat` tanpa ID token semuanya ditolak Cloud Run IAM dengan `403`, tanpa `allUsers`) |
 
 ## Requirement 20 — Container dan dasar deploy

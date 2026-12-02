@@ -6,12 +6,11 @@
 
 pytest==9.2.0
 httpx==0.28.1  # used by the FastAPI TestClient
-pandas==3.1.2  # price-prediction & room-data-analysis offline pipelines (owner approval 2 December 2026)
 matplotlib==3.11.2  # room-data-analysis offline charts (owner approval 2 December 2026)
 
 colorama==0.4.6 ; sys_platform == "win32"  # pytest
 contourpy==1.4.0  # matplotlib
-cycler==0.12.1  # matplotlib
+cycler==1.4.0  # matplotlib
 fonttools==4.69.1  # matplotlib
 httpcore==1.0.9  # httpx
 iniconfig==2.3.1  # pytest
@@ -21,5 +20,3 @@ pillow==13.0.0  # matplotlib
 pluggy==1.7.0  # pytest
 Pygments==2.21.0  # pytest
 pyparsing==3.3.3  # matplotlib
-python-dateutil==4.0.0  # pandas, matplotlib
-tzdata==2026.6  # pandas, python-dateutil

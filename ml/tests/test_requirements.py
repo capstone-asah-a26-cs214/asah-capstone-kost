@@ -1,8 +1,8 @@
 """Pinned dependencies of kost-ml (owner's rules of 22 November 2026;
 scikit-learn approved 1 December 2026 for spec 10; google-genai and its
 transitive runtime dependencies approved 1 December 2026 for spec 11;
-pandas approved 2 December 2026 ONLY in requirements-dev.txt for the
-offline price-prediction pipeline so the kost-ml container image stays unchanged).
+pandas and its transitive dependencies approved 2 December 2026 in
+requirements.txt for POST /predict-price inference in price-prediction Phase 2).
 """
 
 from __future__ import annotations
@@ -14,12 +14,12 @@ from tests.support.server import ML_ROOT
 PIN = re.compile(r"^(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)==(?P<version>[0-9][0-9A-Za-z.]*)(\s*;\s*(?P<marker>[^#]+?))?\s*(#.*)?$")
 # Approved Google runtime packages (spec 11, owner approval 1 December 2026):
 # google-genai (Vertex AI mode via ADC) and its transitive dependency google-auth.
-# All other Google Cloud / legacy Gemini / Firestore / Storage / pandas / OTel
-# exporter packages remain blocked in requirements.txt.
+# Approved runtime data package (price-prediction Phase 2, owner approval 2 December 2026):
+# pandas (with python-dateutil and tzdata) for POST /predict-price DataFrame inference.
+# All other Google Cloud / legacy Gemini / Firestore / Storage / OTel exporter
+# packages remain blocked.
 ALLOWED_GOOGLE_PACKAGES = {"google-genai", "google-auth"}
-# Approved dev/offline-pipeline packages (owner approval 2 December 2026):
-# pandas is allowed ONLY in requirements-dev.txt, never in requirements.txt.
-ALLOWED_DEV_ONLY_PACKAGES = {"pandas"}
+ALLOWED_RUNTIME_DATA_PACKAGES = {"pandas"}
 FORBIDDEN = re.compile(
     r"^(google|vertexai|firebase-admin|pandas|opentelemetry-sdk|opentelemetry-exporter)",
     re.I,
@@ -53,6 +53,9 @@ def test_runtime_file_pins_every_package() -> None:
         "numpy",
         "scipy",
         "joblib",
+        "pandas",
+        "python-dateutil",
+        "tzdata",
         "cloudpickle",
         "narwhals",
         "threadpoolctl",
@@ -89,9 +92,7 @@ def test_test_tools_are_not_runtime_packages() -> None:
         "pluggy",
         "pygments",
         "colorama",
-        "pandas",
-        "python-dateutil",
-        "tzdata",
+        "matplotlib",
     ]:
         assert name not in runtime
 
@@ -107,8 +108,8 @@ def test_no_forbidden_packages() -> None:
         for package in packages(name):
             if package in ALLOWED_GOOGLE_PACKAGES:
                 continue
-            if name == "requirements-dev.txt" and package in ALLOWED_DEV_ONLY_PACKAGES:
+            if name == "requirements.txt" and package in ALLOWED_RUNTIME_DATA_PACKAGES:
                 continue
             assert not FORBIDDEN.match(package), f"{name}: {package} needs the owner's approval"
-    assert "pandas" in packages("requirements-dev.txt")
-    assert "pandas" not in packages("requirements.txt")
+    assert "pandas" in packages("requirements.txt")
+    assert "pandas" not in packages("requirements-dev.txt")

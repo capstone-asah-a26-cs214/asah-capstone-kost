@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import type { MlPricePrediction, MlPricePredictionPayload } from "@/lib/price-estimate";
 import type { ChatHistoryEntry } from "@/lib/schemas/chat";
 import { getConfig } from "./config";
 import { effectiveTimeoutMs, testOverridesAllowed } from "./deadline";
@@ -8,7 +9,8 @@ import type { PublicRoom } from "./rooms";
 
 // The only module that calls kost-ml (requirement 14, docs/api-contract.md
 // section 4, design.md "Hubungan kost-web ke kost-ml"). Imported only by
-// POST /api/chat and POST /api/chat/warmup (14.9, task 49).
+// POST /api/chat, POST /api/chat/warmup, and server-side manager price
+// prediction (lib/server/price-prediction.ts).
 //
 // - ML_BASE_URL empty: the fallback answer, with no network connection at
 //   all (14.5).
@@ -354,5 +356,83 @@ export async function warmKostMl(settings: MlSettings = mlSettings()): Promise<v
     await response.body?.cancel().catch(() => undefined);
   } catch (error) {
     logFailure(`warmup ${kindOf(error, signal)}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// POST /predict-price (contract 4.5, price-prediction Tahap 2)
+
+export type { MlPricePrediction };
+
+const mlPricePredictionAnswerSchema = z.object({
+  predicted_price: z.number().int().nonnegative(),
+  lower_bound: z.number().int().nonnegative(),
+  upper_bound: z.number().int().nonnegative(),
+  cv_mape_pct: z.number().finite().nonnegative(),
+  model_version: z.string().min(1),
+  resolved_subdistrict: z.string().min(1),
+  assumed_absent_features: z.array(z.string()),
+});
+
+// Calls kost-ml POST /predict-price for manager-panel room price estimates.
+// Returns null on any failure (missing ML_BASE_URL, timeout, non-2xx, invalid
+// shape, token error) and logs only the failure kind without feature values.
+export async function predictKostMlPrice(
+  input: MlPricePredictionPayload,
+  settings: MlSettings = mlSettings(),
+): Promise<MlPricePrediction | null> {
+  if (!settings.baseUrl) return null;
+  const signal = AbortSignal.timeout(effectiveTimeoutMs(settings.timeoutMs));
+  const body = JSON.stringify({
+    size_m2: input.size_m2,
+    gender: input.gender,
+    electricity_included: input.electricity_included,
+    latitude: input.latitude,
+    longitude: input.longitude,
+    nearest_campus: input.nearest_campus,
+    dist_nearest_campus_km: input.dist_nearest_campus_km,
+    facilities: input.facilities,
+    facility_total: input.facility_total,
+  });
+  try {
+    const headers = await authHeaders(settings.baseUrl, signal);
+    let response: Response;
+    try {
+      response = await fetch(`${settings.baseUrl}/predict-price`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json; charset=utf-8" },
+        body,
+        signal,
+        redirect: "error",
+      });
+    } catch {
+      throw new MlCallError(signal.aborted ? "timeout" : "unreachable");
+    }
+    if (response.status < 200 || response.status > 299) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new MlCallError("status");
+    }
+    let value: unknown;
+    try {
+      value = JSON.parse(await response.text());
+    } catch {
+      throw new MlCallError(signal.aborted ? "timeout" : "shape");
+    }
+    const parsed = mlPricePredictionAnswerSchema.safeParse(value);
+    if (!parsed.success) throw new MlCallError("shape");
+    const answer = parsed.data;
+    if (answer.lower_bound > answer.upper_bound) throw new MlCallError("shape");
+    return {
+      predictedPrice: answer.predicted_price,
+      lowerBound: answer.lower_bound,
+      upperBound: answer.upper_bound,
+      cvMapePct: answer.cv_mape_pct,
+      modelVersion: answer.model_version,
+      resolvedSubdistrict: answer.resolved_subdistrict,
+      assumedAbsentFeatures: answer.assumed_absent_features,
+    };
+  } catch (error) {
+    logFailure(`predict price ${kindOf(error, signal)}`);
+    return null;
   }
 }

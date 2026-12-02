@@ -93,3 +93,34 @@
   - Jalankan `python -m pipelines.price_prediction --data F:\kost-scratch\data\mamikos\kos_surabaya_clean.csv --baseline-eval artifacts\price-eval-v3.json` sekali (`log-751`: `EXIT=0`, `CV R² 0,7321 → 0,7348`, `delta=+0,0026`, `Test R² 0,7728`, `MAE Rp166.656`, `MAPE 16,19%`, `RMSE Rp250.805` → v4 menggantikan v3 sebagai model aktif).
   - Audit `.joblib` aktif (5 atribut agregat saja, 0 koordinat individual, 0 `group_id`) dan verifikasi arsip v1/v2/v3 utuh.
   - Perbarui `docs/testing/price-prediction.md`, `README.md`, `data/data-dictionary.md`, dan `docs/STATUS.md` dengan tabel **v1–v4** berdampingan + catatan jujur (*data uji sudah dibuka pada iterasi 1–3; v4 dipilih dari CV*), jalankan `pytest -v` pasca-run, lalu commit Bagian A.
+
+### Tahap 2 — Integrasi ke Panel Pengelola (Bagian B, Model Aktif v4, `PP17`–`PP24`)
+
+- [x] **Task 19 — Perbarui spec Tahap 2 & `docs/api-contract.md` (v0.7)** (R11–R13, R12.1)
+  - Perbarui `.kiro/specs/price-prediction/{requirements.md, design.md, tasks.md}` dengan tabel pemetaan fasilitas v4 lengkap (`PP17`–`PP20`) dan rancangan integrasi.
+  - Perbarui `docs/api-contract.md` ke v0.7 menambahkan kontrak `POST /predict-price` (bagian 1.1, 4.5, dan 5).
+
+- [x] **Task 20 — Implementasi `POST /predict-price` di `kost-ml`, `pandas` runtime, & `docs/openapi.json`** (R12.1–R12.6)
+  - Pindahkan `pandas==3.1.2`, `python-dateutil==4.0.0`, dan `tzdata==2026.6` ke `ml/requirements.txt` (perbarui `ml/requirements-dev.txt` dan `ml/tests/test_requirements.py`; lulus `pip check`).
+  - Buat `ml/app/services/price_location.py`, `ml/app/services/price_predictor.py` (penjaga versi paket `503`, redirect unpickler tanpa `pipelines/`, resolusi kecamatan dari centroid), `ml/app/schemas/predict_price.py`, dan `ml/app/routers/predict_price.py`, lalu daftarkan di `ml/app/application.py`.
+  - Ekspor ulang `docs/openapi.json`, perbarui `ml/tests/test_openapi.py` & baris `19.7` di `docs/testing/project-foundation-bukti.md`, dan tambahkan `ml/tests/test_predict_price_endpoint.py`.
+
+- [x] **Task 21 — Skema fasilitas baru, ukuran kamar opsional, profil kost Firestore, & klien `kost-ml` di `kost-web`** (R11.1–R11.6, R13.5)
+  - Tambahkan 4 key fasilitas baru (`hot_water`, `tv`, `shower`, `sitting_toilet`) ke `web/lib/schemas/facilities.ts`.
+  - Tambahkan `roomLengthM` & `roomWidthM` opsional ke `room.ts`, `rooms.ts` (`AdminRoom` saja), `room-form.ts`, dan `room-form.tsx`.
+  - Buat `web/lib/schemas/kost-profile.ts`, `web/lib/server/kost-profile.ts` (`siteSettings/kostProfile`), `web/lib/price-estimate.ts`, `web/lib/server/price-prediction.ts`, serta perluas `web/lib/server/ml-client.ts`, `revalidate.ts`, dan `(panel)/actions.ts`.
+  - Perbarui penjaga `cross-service.test.ts`, `ml-boundary.test.ts`, `security-rules.test.ts`, dan baris `14.9` `docs/testing/project-foundation-bukti.md`.
+
+- [x] **Task 22 — Halaman `/pengelola/profil-kost` & kartu "Perkiraan harga pasar" + simulasi di `/pengelola/kamar/[code]`** (R11.3–R11.6, R13.1–R13.5)
+  - Buat `/pengelola/profil-kost/page.tsx`, `kost-profile-form.tsx`, dan tautan di `panel-header.tsx` & `dashboard-view.tsx`.
+  - Buat `price-estimate-card.tsx`, `room-price-estimate-section.tsx`, dan pasang di `/pengelola/kamar/[code]/page.tsx` dalam `<Suspense>` terpisah (panel-only).
+
+- [x] **Task 23 — Uji lengkap (unit, emulator, E2E 360 px & 1280 px), dokumentasi, commit, & push** (R13.6)
+  - Tulis `web/tests/price-estimate.test.ts`, `web/tests/emulator/kost-profile.test.ts`, dan `web/e2e/price-prediction.spec.ts` (360 px & 1280 px).
+  - Perbarui `docs/panduan-pengelola.md` (sinkron dengan `manager-guide.test.ts`), `docs/testing/price-prediction.md`, `README.md`, `docs/STATUS.md`, dan `docs/keputusan.md`.
+  - Jalankan seluruh gerbang dengan log (`ml`: `pip check` `log-760` + `pytest -v` 266/266 `log-761`; `web`: `tsc` `log-765`, `lint` `log-766`, unit 74/1259 `log-767`, emulator 43/734 `log-762`, `test:e2e` 251/251 `log-768`), commit, dan push.
+
+- [ ] **Task 24 — Deploy berurutan `kost-ml` (B4) → `kost-web` (B7) & verifikasi live** (R13.6)
+  - Deploy `kost-ml` lebih dulu (prosedur B4, `ml-env-stage-b.yaml`, rollback `kost-ml-00003-crn`), verifikasi IAM/403/log.
+  - Deploy `kost-web` (prosedur B7, `web-env-stage-b.yaml`, rollback `kost-web-00015-xx5`), verifikasi `GET`/publik bersih/`307`/log + 1 panggilan perkiraan kamar simulasi tanpa asisten menyentuh kata sandi.
+  - Catat hasil deploy di `docs/testing/gcp-deployment.md`, `docs/testing/price-prediction.md`, dan `docs/STATUS.md`, commit, push, dan serahkan langkah uji di HP.

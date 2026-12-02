@@ -7,6 +7,7 @@ import { LoadFailed } from "@/components/rooms/load-failed";
 import { PhotoManager } from "@/components/rooms/photo-manager";
 import { RoomEditForm } from "@/components/rooms/room-form";
 import { roomEditPath, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
+import { RoomPriceEstimateSection } from "@/components/rooms/room-price-estimate-section";
 import { SimulatedBadge } from "@/components/rooms/simulated-badge";
 import { SourceNote } from "@/components/rooms/source-note";
 import { StatusControl } from "@/components/rooms/status-control";
@@ -99,6 +100,16 @@ async function RoomEditSection({ params }: Props) {
             reset the form and its success message. */}
         <RoomEditForm code={room.code} initial={valuesFromRoom(room)} />
       </section>
+
+      <Suspense
+        fallback={
+          <p role="status" className="text-sm text-ink-2">
+            Menghitung perkiraan harga pasar…
+          </p>
+        }
+      >
+        <RoomPriceEstimateSection room={room} />
+      </Suspense>
 
       <section aria-labelledby="room-verification-heading" className="space-y-3">
         <h2 id="room-verification-heading" className="text-lg font-bold">

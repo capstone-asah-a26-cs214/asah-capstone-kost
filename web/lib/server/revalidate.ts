@@ -37,3 +37,13 @@ export function revalidateRoomPages(code: unknown): void {
 export function revalidateAfterRoomChange(_input: unknown, data: { code: string }): void {
   revalidateRoomPages(data.code);
 }
+
+// Saving siteSettings/kostProfile affects manager panel pages only (never the
+// public catalogue).
+export function revalidateAfterKostProfileChange(): void {
+  revalidatePath(PANEL_LAYOUT_PATH, "layout");
+}
+
+// For read-only panel actions (such as what-if market price simulation) that
+// write nothing to Firestore and need no path revalidation.
+export function revalidateNothing(): void {}

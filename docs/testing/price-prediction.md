@@ -464,3 +464,29 @@ Dihitung sekali pada data uji (`scoring="r2"`, `n_repeats=10`, `seed=42`, tidak 
 6. Keterangan `electricity_included` didominasi `tidak_diketahui` (`~60,1%` pada data bersih kos-saja); baris `property_category = kontrakan` (`102` mentah; `88` lolos flag kualitas) telah dikeluarkan pada Iterasi 3 agar model khusus pasar kamar kost.
 7. Iterasi 3 memperbaiki cakupan data (mengeluarkan rumah kontrakan); data uji ikut berubah karena baris kontrakan dikeluarkan; data uji sudah pernah dibuka pada iterasi 1 dan 2.
 8. Syarat penggunaan (*Terms of Service*) Mamikos belum diperiksa (risiko diterima pemilik repo); dataset tidak disimpan di repo dan tidak dipublikasikan ulang.
+
+---
+
+## 7. Tahap 2 — Integrasi ke Panel Pengelola (Model Aktif v4, 2 Desember 2026)
+
+Integrasi Tahap 2 menghubungkan model aktif **v4 (`4.0.0`, `hist_gradient_boosting_log`, `CV MAPE = 17,10%`)** ke **panel pengelola saja** (tidak ada satu pun tampilan atau teks prediksi harga di halaman publik `/` maupun `/kamar/[code]`).
+
+### 7.1 Ringkasan Perubahan
+- **Kontrak & `kost-ml`:**
+  - `docs/api-contract.md` v0.7 menambahkan kontrak `POST /predict-price` (bagian 4.5); `docs/openapi.json` diekspor ulang (`python -m app.export_openapi`).
+  - `pandas==3.1.2`, `python-dateutil==4.0.0`, dan `tzdata==2026.6` dipindahkan ke `ml/requirements.txt` (`pip check` bersih, `log-760`).
+  - `ml/app/services/price_location.py` menyediakan `LocationFeatureTransformer` mandiri tanpa impor `pipelines.*`, dan `ml/app/services/price_predictor.py` memeriksa `package_versions` sebelum memuat `price-model.joblib` (beda versi → `503 SERVICE_UNAVAILABLE` sementara `/health` tetap `200`), memakai unpickler portabel yang teruji di subproses tanpa paket `pipelines` (paritas image Docker), serta menentukan kecamatan otomatis dari titik tengah terdekat pada artefak.
+  - `ml/tests/test_predict_price_endpoint.py` (25 tes): determinisme, kisaran `±MAPE CV`, AC > non-AC, beda versi paket `503`, masukan tidak sah / kolom terlarang `422`, JSON rusak `400`, batas waktu `504`, log bebas nilai fitur, dan pemuatan tanpa `pipelines`.
+- **`kost-web` (panel pengelola saja):**
+  - 4 key fasilitas baru di `web/lib/schemas/facilities.ts` (`hot_water`, `tv`, `shower`, `sitting_toilet`) tanpa migrasi (tampil di form kamar & halaman publik).
+  - Dimensi kamar opsional `roomLengthM` & `roomWidthM` pada `rooms/{code}` (dibaca di `AdminRoom` saja, tidak ada di `PublicRoom`; dokumen lama tanpa keduanya terbaca `null`).
+  - Dokumen profil kost `siteSettings/kostProfile` dikelola di `/pengelola/profil-kost` (`AdminGate`, `adminAction`, Zod, `no-store`; `firestore.rules` tetap tolak-semua untuk klien).
+  - Kartu **Perkiraan harga pasar** + **Simulasi ubah fasilitas** di `/pengelola/kamar/[code]` dalam `<Suspense>` terpisah (memanggil `kost-ml` lewat ID token pada `https:`, 0 panggilan saat data belum lengkap, degradasi aman saat `kost-ml` mati, 0 tulis Firestore saat simulasi, badge `Simulasi` pada kamar simulasi).
+  - `docs/panduan-pengelola.md` diperbarui dan terverifikasi verbatim lewat `web/tests/manager-guide.test.ts`.
+
+### 7.2 Verifikasi Lokal Tahap 2 (Log Scratchpad `F:\kost-scratch\`)
+- `log-760-ml-pip-check.txt`: `pip check` bersih (`No broken requirements found.`, `EXIT=0`).
+- `log-761-ml-pytest-full.txt`: `pytest -v` penuh di `ml/` — **266 passed** (`348,94 dtk`, `EXIT=0`).
+- `log-765-web-tsc.txt`, `log-766-web-lint.txt`, `log-767-web-unit.txt`: `tsc --noEmit` (`0` error), `eslint .` (`0` error), unit **74/74 berkas, 1.259/1.259 tes lulus** (`0` crash `0xC0000409`).
+- `log-762-web-test-all.txt`: emulator **43/43 berkas, 734/734 tes lulus** (`0` crash `0xC0000409`), termasuk `price-estimate.test.ts`, `emulator/kost-profile.test.ts`, `emulator/security-rules.test.ts`, `ml-boundary.test.ts`, `cross-service.test.ts`, `manager-guide.test.ts`, dan `evidence-map.test.ts`.
+- `log-768-web-e2e.txt`: Playwright E2E penuh **251/251 tes lulus** (`6,9 m`, `EXIT=0`, `360×800` & `1280×800`, termasuk `e2e/price-prediction.spec.ts` yang memverifikasi redirect `307`, data tidak lengkap dengan 0 panggilan `kost-ml`, `siteSettings/kostProfile`, 4 fasilitas baru, simulasi 0 tulis Firestore, degradasi aman saat `kost-ml` mati, label `Simulasi`, dan ketiadaan elemen prediksi harga di halaman publik `/` maupun `/kamar/[code]`).

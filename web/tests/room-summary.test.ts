@@ -12,6 +12,8 @@ function room(code: string, overrides: Partial<AdminRoom> = {}): AdminRoom {
     name: null,
     roomType: "Standar",
     monthlyPrice: 700_000,
+    roomLengthM: null,
+    roomWidthM: null,
     facilities: [],
     otherFacilities: [],
     houseLocation: "front",

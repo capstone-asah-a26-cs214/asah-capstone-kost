@@ -184,3 +184,53 @@ Acceptance criteria:
 - **10.5** THE `price-eval*.json` Iterasi 4 SHALL juga mencatat rincian *permutation importance* per kelompok (`room_bath` dan `share_park_near`) di samping `top_features` top 15, serta `cv_mape_pct_mean` pada metadata model terpilih agar integrasi tahap 2 merujuk langsung angka resmi artefak.
 - **10.6** THE suite `pytest` sintetis (`ml/tests/test_price_prediction.py`) SHALL memverifikasi masuknya `nearest_campus` dan `dist_nearest_campus_km`, penolakan kolom terlarang, `0` kontrakan di latih & uji, kedua cabang gerbang `--baseline-eval` (`v4 > v3` vs `v4 <= v3`), dan 0 koordinat iklan individual di `.joblib`.
 - **10.7** THE `docs/testing/price-prediction.md` dan `README.md` SHALL memuat tabel perbandingan berdampingan **v1, v2, v3, dan v4** (CV dan uji; `R²`, `MAE`, `MAPE`, `RMSE`; jumlah baris; model aktif), status target `R² > 0,80`, serta catatan jujur: *"data uji sudah dibuka pada iterasi 1–3; v4 dipilih dari CV"*.
+
+## Requirement 11 — Tahap 2: Pemetaan fasilitas kamar, ukuran kamar opsional, dan profil kost Firestore (`PP17`–`PP20`)
+
+**User story:** Sebagai pengelola, saya ingin melengkapi ukuran kamar di form kamar yang sudah ada dan mengisi profil umum kost sekali saja di halaman khusus pengelola tanpa mengganggu data kamar lama maupun katalog publik.
+
+Acceptance criteria:
+
+- **11.1** THE `web/lib/schemas/facilities.ts` (`FACILITY_OPTIONS`) SHALL tetap mempertahankan seluruh 7 key fasilitas baku lama (`bed`, `wardrobe`, `desk`, `chair`, `private_bathroom`, `fan`, `wifi`) dan menambahkan tepat **4 key baru** berdasar *permutation importance* tertinggi pada `ml/artifacts/price-eval.json` v4 aktif: `hot_water` (`"Air panas"`, `0,0421`), `tv` (`"TV"`, `0,0087`), `shower` (`"Shower"`, `0,0080`), dan `sitting_toilet` (`"Kloset duduk"`, pasangan `fac_bath_kloset_jongkok` `0,0064`), tanpa migrasi dokumen kamar lama; keempat key baru tampil di form kamar yang sama dan di halaman publik seperti fasilitas baku lainnya (`PP17`).
+- **11.2** THE `rooms/{code}` SHALL menambah hanya dua field opsional baru: `roomLengthM` (panjang kamar dalam meter) dan `roomWidthM` (lebar kamar dalam meter), keduanya berupa angka positif `0,5–20` meter (maks 2 desimal) atau `null` (aturan pasangan: isi keduanya atau kosongkan keduanya; tanpa `.default()` di `room.ts`). Dokumen kamar lama tanpa kedua field terbaca sebagai `null` tanpa migrasi, dan `PublicRoom` SHALL tidak mengekspor `roomLengthM` maupun `roomWidthM`.
+- **11.3** THE Firestore SHALL menambah tepat satu dokumen baru `siteSettings/kostProfile` (aturan `firestore.rules` tetap tolak-semua untuk seluruh akses klien; tanpa migrasi atau perubahan field lama), dikelola lewat halaman pengelola baru `/pengelola/profil-kost` (`AdminGate` + `<Suspense>`, `no-store`, `adminAction`, skema Zod tunggal form & server, tautan di kepala panel dan dashboard `/pengelola`).
+- **11.4** THE `/pengelola/profil-kost` SHALL memuat hanya:
+  - jenis kost (`putra`, `putri`, `campur`);
+  - listrik termasuk harga (`termasuk` / `tidak` / `tidak_diketahui`);
+  - 8 fasilitas bersama/parkir/sekitar terpilih berdasar *permutation importance* tertinggi pada `price-eval.json` v4 (`car_parking`, `drying_area`, `shared_dispenser`, `near_minimarket`, `living_room`, `shared_tv`, `laundry_area`, `motorcycle_parking`);
+  - karena model aktif v4 memakai fitur kampus: pilihan 8 kampus terdekat (`ITS`, `UBAYA`, `UINSA`, `UK_Petra`, `UNAIR_B`, `UNAIR_C`, `UNESA_Ketintang`, `UPN_Veteran`) dan jarak garis lurus ke kampus dalam km (`0–20`, maks 2 desimal) dengan petunjuk di layar: *"Ukur garis lurus dengan fitur Ukur jarak di Google Maps, dari pin kost ke pin kampus."*
+- **11.5** IF pengelola mengirim data profil kost atau ukuran kamar tidak sah (di luar rentang, satu sisi pasangan kosong, atau key tidak dikenal), THEN sistem SHALL menolak dengan pesan berbahasa Indonesia pada kolom terkait dan tidak menulis ke Firestore.
+- **11.6** IF pengguna tanpa sesi pengelola sah mengakses `/pengelola/profil-kost` atau memanggil aksi simpannya, THEN halaman dialihkan ke `/pengelola/masuk` (`307`) dan aksi ditolak dengan `UNAUTHENTICATED` tanpa membaca atau menulis Firestore.
+
+## Requirement 12 — Tahap 2: Endpoint internal `POST /predict-price` di `kost-ml` (`PP21`–`PP22`)
+
+**User story:** Sebagai layanan `kost-web`, saya ingin memanggil endpoint internal `POST /predict-price` di `kost-ml` secara deterministik, tervalidasi ketat, terlindungi dari ketidakcocokan versi paket, dan bebas kebocoran log.
+
+Acceptance criteria:
+
+- **12.1** THE `docs/api-contract.md` SHALL diperbarui lebih dulu (v0.7) mendokumentasikan `POST /predict-price`, lalu skema OpenAPI diekspor ulang ke `docs/openapi.json` (`python -m app.export_openapi`) dan terverifikasi byte-per-byte.
+- **12.2** WHEN `kost-ml` menerima `POST /predict-price` dengan fitur model aktif v4 yang sah (`size_m2`, `gender`, `electricity_included`, `latitude`, `longitude`, `nearest_campus`, `dist_nearest_campus_km`, `facilities`, opsional `subdistrict` & `facility_total`), THE layanan SHALL:
+  - menentukan kecamatan dari `(latitude, longitude)` terhadap titik tengah 31 kecamatan pada `LocationFeatureTransformer` artefak model (dipetakan ke nama kecamatan Title Case pada `OneHotEncoder`) bila `subdistrict` tidak diberikan, tanpa menyimpan koordinat atau nama kecamatan kost secara statis di repo;
+  - menghitung perkiraan harga deterministik (`predicted_price`), batas bawah (`max(0, round(pred * (1 - cv_mape_pct / 100)))`), batas atas (`round(pred * (1 + cv_mape_pct / 100))`), `cv_mape_pct`, `model_version`, `resolved_subdistrict`, dan `assumed_absent_features` (daftar terurut kolom biner `fac_*` model yang tidak dikirim / dianggap `0`);
+  - membalas `200` dengan `Cache-Control: no-store`.
+- **12.3** WHEN `kost-ml` memuat `ml/artifacts/price-model.joblib` saat mulai, THE layanan SHALL memeriksa kecocokan `package_versions` (`scikit-learn`, `numpy`, `scipy`, `joblib`, `pandas`, `python-dateutil`, `tzdata`) terhadap `price-model-meta.json` **sebelum** `joblib.load`. IF versi paket berbeda, artefak hilang, atau artefak rusak, THEN `/health` SHALL tetap menjawab `200` dan `POST /predict-price` SHALL menjawab `503 SERVICE_UNAVAILABLE`.
+- **12.4** THE `ml/requirements.txt` SHALL memin `pandas==3.1.2`, `python-dateutil==4.0.0`, dan `tzdata==2026.6` (dipindah dari `requirements-dev.txt`, lulus `pip check`), dan pemuatan `price-model.joblib` SHALL berhasil di dalam image `kost-ml` yang hanya menyalin `app`, `artifacts`, dan `requirements.txt` (tanpa `pipelines/`).
+- **12.5** IF body `POST /predict-price` bukan JSON sah → `400 BAD_REQUEST`; IF ada field wajib hilang, nilai di luar rentang, field tak dikenal, atau kunci kolom terlarang (`FORBIDDEN_COLUMNS` / `offers_*` / `price_*` / `flag_*` / di luar allowlist `fac_*`) → `422 VALIDATION_ERROR`; IF inferensi melewati batas waktu → `504 UPSTREAM_TIMEOUT`.
+- **12.6** THE log `kost-ml` pada jalur normal maupun error `POST /predict-price` SHALL tidak pernah mencetak nilai fitur (koordinat, ukuran, fasilitas, kecamatan, atau hasil rupiah).
+
+## Requirement 13 — Tahap 2: Kartu "Perkiraan harga pasar" & simulasi di halaman edit kamar (`PP17`–`PP20`)
+
+**User story:** Sebagai pengelola, saya ingin melihat kisaran perkiraan harga pasar kamar dan mencoba simulasi perubahan fasilitas di halaman edit kamar, tanpa pernah menampilkan perkiraan di halaman publik dan tanpa mengganggu pekerjaan harian saat layanan ML mati.
+
+Acceptance criteria:
+
+- **13.1** THE kartu **"Perkiraan harga pasar"** SHALL tampil **hanya** pada halaman edit kamar pengelola `/pengelola/kamar/[code]` di dalam batas `<Suspense>` terpisah, dan SHALL tidak pernah tampil pada halaman publik `/` maupun `/kamar/[code]`.
+- **13.2** WHEN isian minimum belum lengkap (salah satu dari: `roomLengthM`/`roomWidthM`, `hasAc`, jenis kost `gender`, atau `nearestCampus`/`distNearestCampusKm` untuk model aktif v4; catatan: `private_bathroom` tidak dicentang berarti KM luar), THE kartu SHALL menampilkan `"Data kamar belum cukup untuk perkiraan"`, daftar isian yang kurang beserta tautan ke tempat mengisinya (`/pengelola/profil-kost` dan/atau `#room-data-heading`), dan SHALL **tidak memanggil `kost-ml`**. Begitu isian lengkap, perkiraan tampil otomatis tanpa deploy ulang.
+- **13.3** WHEN isian minimum lengkap dan `kost-ml` menjawab `200`, THE kartu SHALL menampilkan:
+  - kisaran `"Rp X – Rp Y per bulan"`;
+  - harga resmi kamar di sebelahnya beserta posisi terhadap kisaran (`Di bawah kisaran`, `Dalam kisaran`, `Di atas kisaran`, atau `"Harga resmi belum diisi (draf)"` bila `monthlyPrice` kosong);
+  - label **`Simulasi`** bila kamar bersumber data atau status simulasi (`dataSource === "simulated" || statusSource === "simulated"`);
+  - keterangan tetap: *"Perkiraan dari iklan Mamikos Surabaya (Nov 2026). Bukan harga resmi. Fasilitas lain dianggap tidak ada."*
+- **13.4** WHILE melihat kartu yang berhasil dimuat, pengelola SHALL dapat mencentang/melepas kotak centang sementara (**Simulasi "bagaimana jika"**, tidak disimpan ke Firestore) untuk `AC`, `Kamar mandi dalam`, dan 3 fasilitas paling berpengaruh lainnya (`Air panas`, `TV`, `Parkir mobil`), yang memanggil Server Action `adminAction` untuk menghitung ulang perkiraan, menampilkan kisaran baru dan selisihnya dalam rupiah & persen, serta catatan: *"Bandingkan dengan biaya pemasangan dan listrik."*
+- **13.5** THE pemanggilan `kost-web` ke `kost-ml` SHALL berjalan di server melalui `ml-client.ts` memakai ID token metadata server saat `https:` (pola sama dengan chat), tanpa menulis apa pun ke Firestore. IF `ML_BASE_URL` kosong atau `kost-ml` mati, mengembalikan `503`, atau timeout, THEN kartu SHALL menampilkan `"Perkiraan sedang tidak tersedia"` sementara seluruh bagian lain halaman edit kamar dan halaman lain tetap berfungsi normal.
+- **13.6** THE fitur Tahap 2 SHALL diverifikasi dengan test unit, emulator, dan Playwright E2E pada lebar `360 px` dan `1280 px`, didokumentasikan di `docs/panduan-pengelola.md`, `docs/testing/price-prediction.md`, `docs/STATUS.md`, dan `docs/keputusan.md`, serta di-deploy berurutan (`kost-ml` B4 lebih dulu, lalu `kost-web` B7) hanya sesudah seluruh gerbang lulus.

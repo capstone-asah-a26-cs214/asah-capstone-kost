@@ -355,7 +355,7 @@ test.describe("the add-room page /pengelola/kamar/baru (room-management task 10)
       await expect(page.getByLabel(label)).not.toBeChecked();
     }
     for (const checkbox of await page.getByRole("checkbox").all()) await expect(checkbox).not.toBeChecked();
-    await expect(page.getByRole("checkbox")).toHaveCount(7);
+    await expect(page.getByRole("checkbox")).toHaveCount(11);
     // AC is a choice bound to hasAc, never a standard facility box (R11.9).
     await expect(page.getByRole("checkbox", { name: "AC" })).toHaveCount(0);
     await expect(page.getByText("Sumber data dan sumber status: pengelola.")).toBeVisible();
@@ -593,6 +593,7 @@ test.describe("the edit page /pengelola/kamar/{code} (room-management task 11)",
     expect(await page.getByRole("heading", { level: 2 }).allInnerTexts()).toEqual([
       "Status",
       "Data kamar",
+      "Perkiraan harga pasar",
       "Verifikasi",
       "Keaktifan",
       "Foto",

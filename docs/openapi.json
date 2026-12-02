@@ -517,6 +517,186 @@
         ],
         "title": "HealthBody",
         "type": "object"
+      },
+      "PredictPriceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dist_nearest_campus_km": {
+            "description": "Jarak garis lurus ke kampus terdekat dalam km (0 sampai 20).",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Dist Nearest Campus Km",
+            "type": "number"
+          },
+          "electricity_included": {
+            "description": "Status listrik termasuk harga: termasuk, tidak, atau tidak_diketahui.",
+            "enum": [
+              "termasuk",
+              "tidak",
+              "tidak_diketahui"
+            ],
+            "title": "Electricity Included",
+            "type": "string"
+          },
+          "facilities": {
+            "additionalProperties": {
+              "enum": [
+                0,
+                1
+              ],
+              "type": "integer"
+            },
+            "description": "Peta fitur biner fac_* yang diizinkan model aktif (0 atau 1).",
+            "title": "Facilities",
+            "type": "object"
+          },
+          "facility_total": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opsional: jumlah fasilitas aktif. Bila kosong, dihitung dari jumlah nilai 1 pada facilities.",
+            "title": "Facility Total"
+          },
+          "gender": {
+            "description": "Jenis penghuni kost: campur, putra, atau putri.",
+            "enum": [
+              "campur",
+              "putra",
+              "putri"
+            ],
+            "title": "Gender",
+            "type": "string"
+          },
+          "latitude": {
+            "description": "Lintang kost dari konfigurasi server.",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "description": "Bujur kost dari konfigurasi server.",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude",
+            "type": "number"
+          },
+          "nearest_campus": {
+            "description": "Kampus terdekat dari 8 kampus Surabaya pada model aktif.",
+            "enum": [
+              "ITS",
+              "UBAYA",
+              "UINSA",
+              "UK_Petra",
+              "UNAIR_B",
+              "UNAIR_C",
+              "UNESA_Ketintang",
+              "UPN_Veteran"
+            ],
+            "title": "Nearest Campus",
+            "type": "string"
+          },
+          "size_m2": {
+            "description": "Luas kamar dalam meter persegi (0 < x <= 200).",
+            "exclusiveMinimum": 0.0,
+            "maximum": 200.0,
+            "title": "Size M2",
+            "type": "number"
+          },
+          "subdistrict": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Opsional: nama kecamatan. Bila kosong, ditentukan dari titik tengah kecamatan terdekat.",
+            "title": "Subdistrict"
+          }
+        },
+        "required": [
+          "size_m2",
+          "gender",
+          "electricity_included",
+          "latitude",
+          "longitude",
+          "nearest_campus",
+          "dist_nearest_campus_km"
+        ],
+        "title": "PredictPriceRequest",
+        "type": "object"
+      },
+      "PredictPriceResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "assumed_absent_features": {
+            "description": "Daftar kolom fasilitas model yang tidak dikirim sehingga dianggap 0.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumed Absent Features",
+            "type": "array"
+          },
+          "cv_mape_pct": {
+            "description": "Rata-rata MAPE CV (%) model aktif.",
+            "exclusiveMaximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Cv Mape Pct",
+            "type": "number"
+          },
+          "lower_bound": {
+            "description": "Batas bawah kisaran: perkiraan * (1 - MAPE CV).",
+            "minimum": 0.0,
+            "title": "Lower Bound",
+            "type": "integer"
+          },
+          "model_version": {
+            "description": "Versi artefak model aktif.",
+            "minLength": 1,
+            "title": "Model Version",
+            "type": "string"
+          },
+          "predicted_price": {
+            "description": "Perkiraan harga pasar per bulan dalam rupiah bulat.",
+            "minimum": 0.0,
+            "title": "Predicted Price",
+            "type": "integer"
+          },
+          "resolved_subdistrict": {
+            "description": "Kecamatan yang dipakai model.",
+            "minLength": 1,
+            "title": "Resolved Subdistrict",
+            "type": "string"
+          },
+          "upper_bound": {
+            "description": "Batas atas kisaran: perkiraan * (1 + MAPE CV).",
+            "minimum": 0.0,
+            "title": "Upper Bound",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "predicted_price",
+          "lower_bound",
+          "upper_bound",
+          "cv_mape_pct",
+          "model_version",
+          "resolved_subdistrict",
+          "assumed_absent_features"
+        ],
+        "title": "PredictPriceResponse",
+        "type": "object"
       }
     }
   },
@@ -658,6 +838,74 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/predict-price": {
+      "post": {
+        "operationId": "predict_price",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PredictPriceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictPriceResponse"
+                }
+              }
+            },
+            "description": "Perkiraan kisaran harga pasar kamar kost."
+          },
+          "400": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Body bukan JSON yang sah atau kosong (BAD_REQUEST)."
+          },
+          "422": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Isi permintaan tidak memenuhi aturan validasi (VALIDATION_ERROR)."
+          },
+          "503": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Model perkiraan harga belum siap dipakai (SERVICE_UNAVAILABLE)."
+          },
+          "504": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Model perkiraan harga melewati batas waktu (UPSTREAM_TIMEOUT)."
+          }
+        },
+        "summary": "Predict monthly market price range"
       }
     }
   }

@@ -218,6 +218,33 @@ function RoomFields({ values, errors, disabled, onChange }: FieldsProps) {
       />
 
       <fieldset className="space-y-2" disabled={disabled}>
+        <legend className="text-sm font-semibold text-ink">Ukuran kamar (meter, opsional)</legend>
+        <p className="text-sm text-ink-2">
+          Hanya dipakai di panel untuk perkiraan harga pasar; tidak tampil di katalog publik.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            label="Panjang (m)"
+            name="roomLengthM"
+            value={values.roomLengthM}
+            error={errors.roomLengthM}
+            disabled={disabled}
+            inputMode="decimal"
+            onChange={(roomLengthM) => onChange({ roomLengthM })}
+          />
+          <TextField
+            label="Lebar (m)"
+            name="roomWidthM"
+            value={values.roomWidthM}
+            error={errors.roomWidthM}
+            disabled={disabled}
+            inputMode="decimal"
+            onChange={(roomWidthM) => onChange({ roomWidthM })}
+          />
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-2" disabled={disabled}>
         <legend className="text-base font-semibold">Letak kamar</legend>
         <div className="grid grid-cols-2 gap-2">
           {(
@@ -273,7 +300,7 @@ type TextFieldProps = {
   value: string;
   error?: string;
   disabled: boolean;
-  inputMode?: "numeric";
+  inputMode?: "numeric" | "decimal";
   autoCapitalize?: "characters";
   onChange: (value: string) => void;
 };

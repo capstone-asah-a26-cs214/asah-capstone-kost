@@ -14,6 +14,9 @@ export type RoomFormValues = {
   roomType: string;
   // As typed. Empty means "not filled in yet".
   monthlyPrice: string;
+  // Optional room dimensions in meters (as typed; empty means null).
+  roomLengthM: string;
+  roomWidthM: string;
   houseLocation: HouseLocation | "";
   // "" until the manager picks "Ada AC" or "Tanpa AC" (K11).
   hasAc: "yes" | "no" | "";
@@ -26,6 +29,8 @@ export const EMPTY_ROOM_FORM: RoomFormValues = {
   name: "",
   roomType: "",
   monthlyPrice: "",
+  roomLengthM: "",
+  roomWidthM: "",
   houseLocation: "",
   hasAc: "",
   facilities: [],
@@ -43,12 +48,24 @@ export function priceInput(typed: string): number | string | null {
   return text;
 }
 
+// A typed dimension in meters as the schema gets it. Accepts comma or dot as
+// decimal separator; empty is null. Invalid text stays text so the schema
+// gives its Indonesian message.
+export function dimensionInput(typed: string): number | string | null {
+  const text = typed.trim().replace(",", ".");
+  if (text === "") return null;
+  if (/^-?\d+(\.\d+)?$/.test(text)) return Number(text);
+  return text;
+}
+
 // The fields of the content shape of the schema, from the form's values.
 export function contentInput(values: RoomFormValues): Record<string, unknown> {
   return {
     name: values.name,
     roomType: values.roomType,
     monthlyPrice: priceInput(values.monthlyPrice),
+    roomLengthM: dimensionInput(values.roomLengthM),
+    roomWidthM: dimensionInput(values.roomWidthM),
     facilities: values.facilities,
     otherFacilities: values.otherFacilities,
     houseLocation: values.houseLocation === "" ? undefined : values.houseLocation,
@@ -101,6 +118,8 @@ export function valuesFromRoom(room: {
   name: string | null;
   roomType: string;
   monthlyPrice: number | null;
+  roomLengthM?: number | null;
+  roomWidthM?: number | null;
   houseLocation: HouseLocation;
   hasAc: boolean;
   facilities: FacilityKey[];
@@ -111,6 +130,8 @@ export function valuesFromRoom(room: {
     name: room.name ?? "",
     roomType: room.roomType,
     monthlyPrice: room.monthlyPrice === null ? "" : String(room.monthlyPrice),
+    roomLengthM: room.roomLengthM == null ? "" : String(room.roomLengthM),
+    roomWidthM: room.roomWidthM == null ? "" : String(room.roomWidthM),
     houseLocation: room.houseLocation,
     hasAc: room.hasAc ? "yes" : "no",
     facilities: [...room.facilities],
@@ -128,7 +149,8 @@ const tidy = (texts: readonly string[]) => texts.map((text) => text.trim());
 // is not a change. [turunan] K14: the standard facilities and the other
 // facilities go together when either changed, or when `facilities` is set
 // (K15), so the state the repository checks always has both in the new
-// shape. An empty result means nothing changed.
+// shape. Dimensions also travel together when either changes so paired
+// validation runs immediately in the browser. An empty result means nothing changed.
 export function changedFields(
   initial: RoomFormValues,
   current: RoomFormValues,
@@ -140,6 +162,13 @@ export function changedFields(
   const text = (value: unknown) => (typeof value === "string" ? value.trim() : value);
   for (const field of ["name", "roomType", "monthlyPrice", "houseLocation", "hasAc"] as const) {
     if (text(before[field]) !== text(after[field])) patch[field] = after[field];
+  }
+  if (
+    text(before.roomLengthM) !== text(after.roomLengthM) ||
+    text(before.roomWidthM) !== text(after.roomWidthM)
+  ) {
+    patch.roomLengthM = after.roomLengthM;
+    patch.roomWidthM = after.roomWidthM;
   }
   const facilitiesChanged =
     !sameList([...initial.facilities].sort(), [...current.facilities].sort()) ||

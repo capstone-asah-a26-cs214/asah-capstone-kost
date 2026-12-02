@@ -59,6 +59,8 @@ describe("normal save (6.1, 5.7)", () => {
       name: null,
       roomType: "Standar",
       monthlyPrice: 750_000,
+      roomLengthM: null,
+      roomWidthM: null,
       // Keys in the order of the standard list, other facilities trimmed
       // (room-management R11.3).
       facilities: ["bed", "wardrobe"],

@@ -7,7 +7,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const revalidatePath = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ revalidatePath }));
 
-const { revalidateAfterRoomChange, revalidateRoomPages } = await import("@/lib/server/revalidate");
+const {
+  revalidateAfterKostProfileChange,
+  revalidateAfterRoomChange,
+  revalidateNothing,
+  revalidateRoomPages,
+} = await import("@/lib/server/revalidate");
 
 beforeEach(() => {
   revalidatePath.mockClear();
@@ -48,5 +53,17 @@ describe("revalidateAfterRoomChange, the adminAction() argument (9.7, T39)", () 
   it("passes on the code the handler returned, not the input", () => {
     revalidateAfterRoomChange({ code: "X-99" }, { code: "C-03" });
     expect(calls()).toEqual([["/"], ["/kamar/C-03"], ["/pengelola", "layout"]]);
+  });
+});
+
+describe("revalidateAfterKostProfileChange and revalidateNothing (price-prediction Tahap 2)", () => {
+  it("refreshes only the panel layout after kostProfile changes", () => {
+    revalidateAfterKostProfileChange();
+    expect(calls()).toEqual([["/pengelola", "layout"]]);
+  });
+
+  it("refreshes nothing for read-only simulation actions", () => {
+    revalidateNothing();
+    expect(calls()).toEqual([]);
   });
 });

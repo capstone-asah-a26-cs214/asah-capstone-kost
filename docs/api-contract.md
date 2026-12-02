@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | Route API publik `kost-web` | Browser, pemeriksa kesehatan | `GET /health`, `POST /api/chat`, `POST /api/chat/warmup`, `POST /api/whatsapp-clicks`, `POST /api/visits`, `GET /foto/...` |
 | Route API pengelola `kost-web` | Browser dengan sesi pengelola | `POST /api/admin/rooms/{code}/photos`, `GET /pengelola/indikator/unduh` |
-| Kontrak `kost-web` ke `kost-ml` | Hanya `kost-web` | `GET /health`, `POST /classify`, `POST /chat` |
+| Kontrak `kost-web` ke `kost-ml` | Hanya `kost-web` | `GET /health`, `POST /classify`, `POST /chat`, `POST /predict-price` |
 
 Halaman dan Server Action bukan bagian kontrak ini. Keduanya dijelaskan di `design.md`.
 
@@ -480,7 +480,51 @@ Catatan:
 - `kost-ml` hanya mengirim ke Gemini fakta kamar yang diperlukan untuk pertanyaan itu.
 - `kost-web` meneruskan `reply`, `reply_type`, `fallback_reason`, `intent`, dan `room_codes` ke browser. Field lain hanya untuk pencatatan di sisi server (termasuk metadata `chatEvents`).
 
-### 4.5 Skema OpenAPI
+### 4.5 `POST /predict-price`
+
+Menghitung perkiraan harga pasar kamar kost bulanan dari fitur model aktif (`price-prediction` v4) sebagai bahan pertimbangan internal pengelola. Pemilik: `price-prediction` (Tahap 2, keputusan pemilik repo 2 Desember 2026). Hanya dipanggil di server oleh `kost-web` untuk panel pengelola; tidak ada route publik pada `kost-web`.
+
+Request (semua field tidak dikenal atau kolom terlarang ditolak `422 VALIDATION_ERROR`):
+
+| Field | Tipe | Wajib | Aturan |
+| --- | --- | --- | --- |
+| `size_m2` | number | ya | Luas kamar dalam m², finite, `> 0` dan `<= 200`. |
+| `gender` | string | ya | Salah satu dari `campur`, `putra`, `putri`. |
+| `electricity_included` | string | ya | Salah satu dari `termasuk`, `tidak`, `tidak_diketahui`. |
+| `latitude` | number | ya | Lintang kost dari konfigurasi server (`KOST_MAP_LAT`), finite, `-90` s.d. `90`. Tidak dicatat di log. |
+| `longitude` | number | ya | Bujur kost dari konfigurasi server (`KOST_MAP_LNG`), finite, `-180` s.d. `180`. Tidak dicatat di log. |
+| `nearest_campus` | string | ya | Salah satu dari 8 kampus dataset aktif v4: `ITS`, `UBAYA`, `UINSA`, `UK_Petra`, `UNAIR_B`, `UNAIR_C`, `UNESA_Ketintang`, `UPN_Veteran`. |
+| `dist_nearest_campus_km` | number | ya | Jarak garis lurus ke kampus terdekat dalam km, finite, `0` s.d. `20`. |
+| `facilities` | objek (`string -> 0\|1`) | tidak (bawaan `{}`) | Peta fitur biner `fac_*` yang diizinkan model aktif. Kunci terlarang (`price_*`, `offers_*`, `flag_*`, `rating`, `url`, dll.) atau di luar daftar `binary_fac` model ditolak `422`. Kolom `binary_fac` model yang tidak dikirim dianggap `0`. |
+| `subdistrict` | string atau null | tidak | Opsional; bila kosong/`null`, `kost-ml` menentukan kecamatan dari titik tengah terdekat pada artefak `LocationFeatureTransformer` dan memetakannya ke kategori kecamatan model. |
+| `facility_total` | integer atau null | tidak | Opsional (`0` s.d. `200`); bila kosong/`null`, `kost-ml` menghitung jumlah nilai `1` pada `facilities`. |
+
+Response 200 (`Cache-Control: no-store`):
+
+| Field | Tipe | Keterangan |
+| --- | --- | --- |
+| `predicted_price` | integer | Perkiraan harga pasar (rupiah per bulan, bilangan bulat). Bukan harga resmi. |
+| `lower_bound` | integer | Batas bawah kisaran: `max(0, round(predicted_price * (1 - cv_mape_pct / 100)))`. |
+| `upper_bound` | integer | Batas atas kisaran: `round(predicted_price * (1 + cv_mape_pct / 100))`. |
+| `cv_mape_pct` | number | Rata-rata MAPE CV (%) model aktif yang dipakai menghitung batas kisaran. |
+| `model_version` | string | Versi artefak model aktif (misalnya `4.0.0`). |
+| `resolved_subdistrict` | string | Nama kecamatan yang dipakai model (dari `subdistrict` atau titik tengah terdekat). |
+| `assumed_absent_features` | array string | Daftar terurut kolom biner `fac_*` model yang tidak dikirim pada `facilities` sehingga dianggap tidak ada (`0`). |
+
+Error:
+
+| HTTP | `code` | Kapan |
+| --- | --- | --- |
+| 400 | `BAD_REQUEST` | Body bukan JSON yang sah, kosong, atau bukan `application/json` (sesuai 1.3). |
+| 422 | `VALIDATION_ERROR` | Field wajib hilang, nilai di luar rentang, field tidak dikenal, atau kunci `facilities` terlarang / di luar daftar izin model. |
+| 503 | `SERVICE_UNAVAILABLE` | Model prediksi harga belum siap, artefak hilang/rusak, atau versi paket runtime tidak cocok dengan metadata artefak. |
+| 504 | `UPSTREAM_TIMEOUT` | Inferensi melewati batas waktu. |
+
+Catatan:
+- Log `kost-ml` tidak pernah mencetak nilai fitur (koordinat, ukuran, fasilitas, kecamatan, atau hasil rupiah).
+- `kost-web` tidak mencatat hasil perkiraan atau simulasi ke Firestore.
+
+### 4.6 Skema OpenAPI
 
 - Skema OpenAPI `kost-ml` diekspor ke `docs/openapi.json` dengan `python -m app.export_openapi`.
 - Berkas itu pengganti `/docs` yang tidak terbuka untuk umum. Isinya dihasilkan dari kode, tidak ditulis tangan.
@@ -497,7 +541,7 @@ Dihapus dari v0.2 karena digantikan halaman yang dirender di server dan Server A
 
 Tetap tidak ada:
 
-- Endpoint prediksi harga. Spec tambahan `price-prediction` tidak dibuka di repo ini.
+- Endpoint publik prediksi harga di `kost-web`. Prediksi harga hanya berjalan secara internal `kost-web` → `kost-ml` (`POST /predict-price`, bagian 4.5) khusus untuk panel pengelola.
 - Endpoint filter katalog (saringan katalog memakai form GET di halaman `/`, spec `room-filter`).
 - Endpoint yang membaca hitungan klik WhatsApp untuk publik. Hitungan dibaca halaman yang dirender di server.
 - Endpoint pendaftaran akun, booking, pembayaran, atau data penghuni.
@@ -521,3 +565,4 @@ Tetap tidak ada:
 | 0.6, revisi | 1 Desember 2026 | Revisi spec `business-indicators` (keputusan pemilik repo, 1 Desember 2026): menambah nilai `tautan` ke daftar tertutup `source` pada `POST /api/whatsapp-clicks` (2.4) dan `POST /api/visits` (2.6) untuk saluran mulut ke mulut. Tidak ada endpoint atau kode error baru. |
 | 0.6, catatan | 1 Desember 2026 | Spec `question-classification` (keputusan pemilik repo, 1 Desember 2026): melengkapi baris `400 BAD_REQUEST` pada tabel error `POST /classify` (4.3, konsisten dengan 1.3). Tidak ada endpoint, field, atau kode error baru. |
 | 0.6, catatan | 1 Desember 2026 | Spec `model-service-chatbot` (keputusan pemilik repo, 1 Desember 2026): mencatat pencatatan metadata-only `chatEvents` pada `POST /api/chat` (2.2), melengkapi baris `400 BAD_REQUEST` pada `POST /chat` (4.4), serta menuliskan aturan `is_status_simulated: true` dan `ambiguous_or_general`/`out_of_scope` memakai `static_faq`. Tidak ada endpoint, field, atau kode error baru. |
+| 0.7 | 2 Desember 2026 | Spec `price-prediction` Tahap 2 (keputusan pemilik repo, 2 Desember 2026): menambah endpoint internal `kost-web` → `kost-ml` `POST /predict-price` (bagian 1.1, 4.5, dan 5) khusus untuk panel pengelola memakai model aktif v4 (`price-model.joblib`), tanpa endpoint publik di `kost-web`. |

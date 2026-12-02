@@ -33,11 +33,15 @@ describe("ml-client is imported only by the chat routes (14.9)", () => {
     expect(ML_CLIENT_IMPORT.test('// the ml-client module')).toBe(false);
   });
 
-  it("finds the import only in app/api/chat/route.ts and app/api/chat/warmup/route.ts", () => {
+  it("finds the import only in chat routes and server price prediction", () => {
     const importing = applicationFiles()
       .filter((file) => file !== "lib/server/ml-client.ts")
       .filter((file) => ML_CLIENT_IMPORT.test(readFileSync(path.join(webRoot, file), "utf8")))
       .sort();
-    expect(importing).toEqual(["app/api/chat/route.ts", "app/api/chat/warmup/route.ts"]);
+    expect(importing).toEqual([
+      "app/api/chat/route.ts",
+      "app/api/chat/warmup/route.ts",
+      "lib/server/price-prediction.ts",
+    ]);
   });
 });

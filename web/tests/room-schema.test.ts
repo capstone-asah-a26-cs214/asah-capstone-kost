@@ -220,6 +220,35 @@ describe("monthly price (6.7)", () => {
   });
 });
 
+describe("optional room dimensions (price-prediction Tahap 2)", () => {
+  it("stores omitted dimensions as null and accepts valid pairs", () => {
+    const omitted = roomCreateSchema.parse(validRoom);
+    expect(omitted.roomLengthM).toBeNull();
+    expect(omitted.roomWidthM).toBeNull();
+    const sized = roomCreateSchema.parse({ ...validRoom, roomLengthM: 3.5, roomWidthM: 4 });
+    expect(sized.roomLengthM).toBe(3.5);
+    expect(sized.roomWidthM).toBe(4);
+  });
+
+  it("rejects half-filled, out-of-range, or >2-decimal dimensions", () => {
+    expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, roomLengthM: 3, roomWidthM: null }))).toEqual([
+      "roomWidthM",
+    ]);
+    expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, roomLengthM: null, roomWidthM: 3 }))).toEqual([
+      "roomLengthM",
+    ]);
+    expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, roomLengthM: 0.4, roomWidthM: 3 }))).toEqual([
+      "roomLengthM",
+    ]);
+    expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, roomLengthM: 21, roomWidthM: 3 }))).toEqual([
+      "roomLengthM",
+    ]);
+    expect(fieldsOf(roomCreateSchema.safeParse({ ...validRoom, roomLengthM: 3.125, roomWidthM: 3 }))).toEqual([
+      "roomLengthM",
+    ]);
+  });
+});
+
 describe("price and verification (6.10, 6.11)", () => {
   it("lets a draft have no price", () => {
     expect(checkVerifiedPrice({ verificationStatus: "draft", monthlyPrice: null })).toEqual([]);

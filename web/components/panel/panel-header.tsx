@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { INDICATOR_ROUTES } from "@/lib/business-indicators";
 import { PROMOTION_ROUTES } from "@/lib/room-promotion";
+import { KOST_PROFILE_ROUTE } from "@/lib/schemas/kost-profile";
 import { KOST_NAME } from "@/lib/server/site";
 import { SignOutButton } from "./sign-out-button";
 
@@ -38,6 +39,12 @@ export function PanelHeader() {
               className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
             >
               Kamar
+            </Link>
+            <Link
+              href={KOST_PROFILE_ROUTE}
+              className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
+            >
+              Profil kost
             </Link>
             <Link
               href={INDICATOR_ROUTES.page}

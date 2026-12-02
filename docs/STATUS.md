@@ -15,7 +15,7 @@ Selesai: spec 1 sampai 6 (`project-foundation` sampai `popular-rooms`), spec 8
 spec 11 (`model-service-chatbot`, aktif di live `gemini-3.5-flash-lite` `LOW`,
 2 Des 2026), spec `room-filter`, spec `room-promotion` (pencabutan label QR),
 spec `business-indicators` (4 sumber trafik), spec `responsive-public` (5 ukuran
-layar), spec `price-prediction` (luring, **v3 kos-saja** `hist_gradient_boosting_log`, 2 Des 2026),
+layar), spec `price-prediction` (**v4 kos-saja + kampus** `hist_gradient_boosting_log` & integrasi Tahap 2 khusus panel pengelola, 2 Des 2026),
 spec 7 `room-data-analysis` (luring, revisi 1 kos-saja + listrik, draf menunggu tinjauan pemilik, 2 Des 2026),
 dan `docs/panduan-pengelola.md` (`web/tests/manager-guide.test.ts`). Arahan
 tampilan di `docs/tampilan.md`; cara menjalankan di `README.md`.
@@ -25,7 +25,7 @@ tampilan di `docs/tampilan.md`; cara menjalankan di `README.md`.
 - `web` (Node.js >= 24.12.0; image 24.16.0): Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, Tailwind CSS 4.3.5,
   Zod 4.6.7, `firebase-admin` 14.5.1, `firebase` 13.4.0 (hanya halaman masuk),
   `sharp` 0.35.5, `qrcode-generator` 2.0.4; huruf lewat `next/font`. Uji: Vitest (`npm run test:all`) dan Playwright (`npm run test:e2e`), keduanya wajib lulus sebelum centang untuk task `web`.
-- `ml`: Python 3.12.10 di venv `ml/.venv` (tidak dilacak); runtime `requirements.txt` (`fastapi 0.165.0`, `uvicorn 0.54.0`, `pydantic 2.14.4`, `scikit-learn 1.9.1`, `google-genai 3.6.1` Vertex AI ADC + transitif); dev/pipeline `requirements-dev.txt` (`pytest 9.2.0`, `httpx 0.28.1`, `pandas 3.1.2`, `matplotlib 3.11.2` + transitif); semua dipin `==`. Image `python:3.12.16-slim-trixie`. Perintah di `README.md`.
+- `ml`: Python 3.12.10 di venv `ml/.venv` (tidak dilacak); runtime `requirements.txt` (`fastapi 0.165.0`, `uvicorn 0.54.0`, `pydantic 2.14.4`, `scikit-learn 1.9.1`, `pandas 3.1.2`, `google-genai 3.6.1` Vertex AI ADC + transitif); dev/pipeline `requirements-dev.txt` (`pytest 9.2.0`, `httpx 0.28.1`, `matplotlib 3.11.2` + transitif); semua dipin `==`. Image `python:3.12.16-slim-trixie`. Perintah di `README.md`.
 - Google Cloud: Firestore dan bucket foto privat di `asia-southeast2`; Cloud
   Run dan Cloud Build untuk deploy.
 
@@ -49,13 +49,13 @@ tampilan di `docs/tampilan.md`; cara menjalankan di `README.md`.
 | `room-promotion` | 6 dari 6 task selesai (1 Des 2026), terdeploy di `kost-web-00015-xx5`. `/pengelola/bagikan` & `/pengelola/poster`; `/pengelola/poster/label` dicabut (Task 6: `307` tanpa sesi, `404` terautentikasi). Bukti: `docs/testing/room-promotion.md`. | Semua fase, `PR1`–`PR8`, & pencabutan label QR: ya, 1 Des 2026 |
 | `business-indicators` | 8 dari 8 task selesai + revisi pencabutan `"label"` (1 Des 2026), terdeploy di `kost-web-00015-xx5`. `roomStatusEvents`, `/pengelola/indikator` (+ chatbot), 4 sumber (`poster\|bagikan\|tautan\|langsung`; `?dari=label`→`langsung`), `POST /api/visits`, `whatsappClickDays.bySource`, CSV. Bukti: `docs/testing/business-indicators.md`. | Semua fase, `BI1`–`BI9`, revisi `"tautan"`, & pencabutan `"label"`: ya, 1 Des 2026 |
 | `responsive-public` | 14 dari 14 task selesai (Fase 1–3 termasuk perapian header/widget/textarea/tata letak & penjaga mojibake `KOST_ADDRESS`, 2 Des 2026), terdeploy di `kost-web-00015-xx5`. Khusus `/` & `/kamar/{code}`, 13 tangkapan layar terbaru di `docs/testing/responsive-public/`. Bukti: `docs/testing/responsive-public.md`. | Semua fase & revisi `RP1`–`RP17`: ya, 1–2 Des 2026 |
-| `price-prediction` | 19 dari 19 task Bagian A selesai (Iterasi 1–4; **Iterasi 4 +2 fitur kampus `nearest_campus` & `dist_nearest_campus_km`**, 2 Des 2026). Arsip v1/v2/v3 utuh. **v4 aktif** (`--baseline-eval` lulus `CV R² 0,7321→0,7348`, `+0,0026`, `PP15`–`PP16`, `seed=42`, `9.309` kos-saja, `7.470`/`1.839`, `0` kontrakan, `86`+`2` lokasi, `hist_gradient_boosting_log`): CV `R² 0,7348±0,0253`, CV `MAPE 17,10%`, Test `R² 0,7728` [target `>0,80` belum tercapai], `MAE Rp166.656`, `MAPE 16,19%`, `RMSE Rp250.805`. Bukti: `docs/testing/price-prediction.md`. | Semua fase, `PP1`–`PP16` (v1–v4): ya, 2 Des 2026 |
+| `price-prediction` | Task 1–23 selesai (Iterasi 1–4 + Tahap 2 integrasi panel; Task 24 deploy live berjalan). **v4 aktif** (`--baseline-eval` lulus `CV R² 0,7321→0,7348`, `+0,0026`, `seed=42`, `9.309` kos-saja, `7.470`/`1.839`, `0` kontrakan, `86`+`2` lokasi, `hist_gradient_boosting_log`): CV `R² 0,7348±0,0253`, CV `MAPE 17,10%`, Test `R² 0,7728` [target `>0,80` belum tercapai], `MAE Rp166.656`, `MAPE 16,19%`, `RMSE Rp250.805`. Tahap 2: `POST /predict-price` + `openapi.json`, 4 fasilitas baru, dimensi kamar opsional (`AdminRoom`), `siteSettings/kostProfile` (`/pengelola/profil-kost`), & kartu perkiraan+simulasi khusus panel (`/pengelola/kamar/[code]`). Bukti: `docs/testing/price-prediction.md`. | Semua fase, `PP1`–`PP24`: ya, 2 Des 2026 |
 
 ## Langkah berikutnya
 
 1. `room-data-analysis` (spec 7): **draf laporan menunggu tinjauan pemilik repo** (`docs/analysis/laporan-analisis-data.md`); `gcp-deployment` (spec 12): Tahap A (A1–A8) & Tahap B (B1–B10) selesai, A9–A10 ditunda sampai presentasi/serah terima (A11 menunggu arahan); fitur FAQ/data chatbot ditunda; spec 9 (`clustering-comparison`) menunggu keputusan objek clustering & sumber dataset.
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
-3. Uji terakhir (2 Des 2026): `web` `tsc` 0 error (`log-706`), `lint` 0 error (`log-707`), unit 73/1234 (`log-748`, `0` crash `0xC0000409`) & emulator 42/711 (`log-708`, 0 crash `0xC0000409`), `test:e2e` 250 (`log-710`, 6.3m); `ml` `pytest` **241 passed** (`log-747`, `pip check` bersih `log-736`), *guardrails* `14/14` + `1/1` FAQ (`log-629`), `pipelines.price_prediction` v3 resmi `EXIT=0` (`log-742`), `pipelines.market_analysis` revisi 1 resmi `EXIT=0` (`log-745`).
+3. Uji terakhir (2 Des 2026): `web` `tsc` 0 error (`log-765`), `lint` 0 error (`log-766`), unit 74/1259 (`log-767`, `0` crash `0xC0000409`) & emulator 43/734 (`log-762`, `0` crash `0xC0000409`), `test:e2e` 251/251 (`log-768`, 6.9m); `ml` `pip check` bersih (`log-760`), `pytest` **266 passed** (`log-761`), *guardrails* `14/14` + `1/1` FAQ (`log-629`), `pipelines.price_prediction` v4 resmi `EXIT=0` (`log-751`), `pipelines.market_analysis` revisi 1 resmi `EXIT=0` (`log-745`).
 
 ## Keputusan terbuka
 

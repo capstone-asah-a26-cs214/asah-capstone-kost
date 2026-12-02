@@ -184,3 +184,67 @@ Seluruh keluarga model diuji dengan `raw` (langsung pada `price_monthly`) dan `l
 - **Target `R² > 0,80` mungkin tidak tercapai** dengan hanya fitur terstruktur yang tersedia untuk Kost Umik Susi (karena foto, kondisi bangunan, kualitas lingkungan mikro/gang, reputasi pemilik, dan teks deskripsi tidak tersedia sebagai fitur yang setara). Sesuai `CLAUDE.md` bagian 9 dan 12, bila tidak tercapai, hasil tetap dilaporkan apa adanya.
 - **Ukuran artefak `price-model.joblib`:** bila `RandomForestRegressor` menang, berkas bisa lebih besar dari `HistGradientBoostingRegressor` atau `Ridge`; penggunaan `compress=3` dan `n_estimators=150` menjaga ukuran tetap terkendali di git.
 - **Data mentah tetap di luar repo:** siapapun yang ingin menjalankan ulang pelatihan resmi harus meminta berkas CSV ke pemilik repo; sementara seluruh `pytest` tetap berjalan luring tanpa berkas eksternal.
+
+---
+
+## Tahap 2 — Desain Integrasi ke Panel Pengelola (Model Aktif v4, `PP17`–`PP24`)
+
+### 1. Tabel Pemetaan Fasilitas & Fitur Model Aktif v4 (`PP17`–`PP20`)
+
+Model aktif hasil Bagian A adalah **v4 (`4.0.0`, `hist_gradient_boosting_log`, `CV MAPE = 17,0976%`, `86` masukan + `2` lokasi turunan = `88` fitur)**. Teks bebas `otherFacilities` **tidak dipetakan** ke kolom model.
+
+#### A. Fitur Kamar (`rooms/{code}` — `hasAc`, `FACILITY_OPTIONS`, & dimensi opsional)
+
+| Sumber di `kost-web` | Status | Kolom model v4 | Aturan pemetaan & dasar *permutation importance* (`price-eval.json` v4) |
+| --- | --- | --- | --- |
+| `room.roomLengthM × room.roomWidthM` | Field opsional baru (`AdminRoom` saja) | `size_m2` | Luas kamar m² (`ΔR² = 0,0463`, #2 keseluruhan). Keduanya wajib terisi untuk perkiraan. |
+| `room.hasAc` | Sudah ada | `fac_room_ac` | `true → 1`, `false → 0` (`ΔR² = 0,5070`, #1 keseluruhan). |
+| `facilities`: `bed` (`"Kasur"`) | Sudah ada | `fac_room_kasur` | Dicentang `→ 1`, tidak `→ 0`. |
+| `facilities`: `wardrobe` (`"Lemari"`) | Sudah ada | `fac_room_lemari_storage` | Dicentang `→ 1`, tidak `→ 0`. |
+| `facilities`: `desk` (`"Meja belajar"`) | Sudah ada | `fac_room_meja` | Dicentang `→ 1`, tidak `→ 0`. |
+| `facilities`: `chair` (`"Kursi"`) | Sudah ada | `fac_room_kursi` | Dicentang `→ 1`, tidak `→ 0` (`ΔR² = 0,0018`). |
+| `facilities`: `private_bathroom` (`"Kamar mandi dalam"`) | Sudah ada | `fac_bath_k_mandi_dalam`, `fac_bath_k_mandi_luar`, `fac_share_k_mandi_luar` | Dicentang: `k_mandi_dalam=1`, `k_mandi_luar=0`, `share_k_mandi_luar=0`; tidak dicentang (KM luar): `k_mandi_dalam=0`, `k_mandi_luar=1`, `share_k_mandi_luar=1` (`ΔR² = 0,0110`, `0,0133`, `0,0033`). |
+| `facilities`: `fan` (`"Kipas angin"`) | Sudah ada | `fac_room_kipas_angin` | Dicentang `→ 1`, tidak `→ 0` (`ΔR² = 0,0041`). |
+| `facilities`: `wifi` (`"Wi-Fi"`) | Sudah ada | `fac_share_wifi` | Dicentang `→ 1`, tidak `→ 0` (`ΔR² = 0,0021`; di data latih Surabaya `5.134` baris memakai `fac_share_wifi` vs hanya `4` baris pada `fac_room_wifi`, `PP18`). |
+| `facilities`: `hot_water` (`"Air panas"`) | **Key baru #1** (`PP17`, tanpa migrasi) | `fac_bath_air_panas` | Peringkat #3 keseluruhan (`ΔR² = 0,0421 ± 0,0049`). Tampil di form & halaman publik. |
+| `facilities`: `tv` (`"TV"`) | **Key baru #2** (`PP17`, tanpa migrasi) | `fac_room_tv` | Peringkat #11 keseluruhan (`ΔR² = 0,0087 ± 0,0008`). Tampil di form & halaman publik. |
+| `facilities`: `shower` (`"Shower"`) | **Key baru #3** (`PP17`, tanpa migrasi) | `fac_bath_shower` | Peringkat #13 keseluruhan (`ΔR² = 0,0080 ± 0,0008`). Tampil di form & halaman publik. |
+| `facilities`: `sitting_toilet` (`"Kloset duduk"`) | **Key baru #4** (`PP17`, tanpa migrasi) | `fac_bath_kloset_duduk` | Pasangan `fac_bath_kloset_jongkok` (#15 keseluruhan, `ΔR² = 0,0064`). Dicentang `→ fac_bath_kloset_duduk=1`; tidak dicentang `→ 0` (tidak mengarang `kloset_jongkok=1`). Tampil di form & halaman publik. |
+
+#### B. Fitur Profil Kost (`siteSettings/kostProfile` — `/pengelola/profil-kost`) & Konfigurasi Server
+
+| Sumber | Kolom model v4 | Aturan & dasar *permutation importance* (`price-eval.json` v4) |
+| --- | --- | --- |
+| `profile.gender` (`campur` / `putra` / `putri`) | `gender` (`"0"` / `"1"` / `"2"`) | Wajib untuk perkiraan (`ΔR² = 0,0067`, #14). Diterjemahkan ke kode kategori string model di `kost-ml`. |
+| `profile.electricityIncluded` (`termasuk` / `tidak` / `tidak_diketahui`) | `electricity_included` | Pilihan `"Ya"` / `"Tidak"` / `"Belum diisi"` (`ΔR² = 0,0144`, #7). |
+| `profile.nearestCampus` (8 kampus) | `nearest_campus` | Wajib untuk perkiraan pada model aktif v4 (`ITS`, `UBAYA`, `UINSA`, `UK_Petra`, `UNAIR_B`, `UNAIR_C`, `UNESA_Ketintang`, `UPN_Veteran`). |
+| `profile.distNearestCampusKm` (`0–20` km) | `dist_nearest_campus_km` | Wajib untuk perkiraan pada model aktif v4 (`ΔR² = 0,0085`, #12). |
+| `profile.sharedFacilities`: `car_parking` (`"Parkir mobil"`) | `fac_park_parkir_mobil` | #1 `share_park_near` (`ΔR² = 0,0247`). |
+| `profile.sharedFacilities`: `drying_area` (`"Ruang jemur"`) | `fac_share_r_jemur` | #2 `share_park_near` (`ΔR² = 0,0039`). |
+| `profile.sharedFacilities`: `shared_dispenser` (`"Dispenser bersama"`) | `fac_share_dispenser` | #3 `share_park_near` (`ΔR² = 0,0031`). |
+| `profile.sharedFacilities`: `near_minimarket` (`"Dekat minimarket / warung"`) | `fac_near_mini_market_warung_kelontong` | #4 `share_park_near` (`ΔR² = 0,0027`). |
+| `profile.sharedFacilities`: `living_room` (`"Ruang tamu bersama"`) | `fac_share_r_tamu` | #5 `share_park_near` (`ΔR² = 0,0018`). |
+| `profile.sharedFacilities`: `shared_tv` (`"TV bersama"`) | `fac_share_tv` | #6 `share_park_near` (`ΔR² = 0,0017`). |
+| `profile.sharedFacilities`: `laundry_area` (`"Ruang cuci"`) | `fac_share_r_cuci` | #7 `share_park_near` (`ΔR² = 0,0016`). |
+| `profile.sharedFacilities`: `motorcycle_parking` (`"Parkir motor"`) | `fac_park_parkir_motor` | #8 `share_park_near` (`ΔR² = 0,0016`). |
+| Env server `KOST_MAP_LAT`, `KOST_MAP_LNG` | `latitude`, `longitude`, & `subdistrict` (via centroid artefak) | Dibaca di server saat request (`getConfig()`); tidak pernah disimpan di Firestore/repo/log. `kost-ml` menentukan `resolved_subdistrict` terdekat dari 31 centroid `LocationFeatureTransformer` dan memetakannya ke kategori Title Case `OneHotEncoder`. |
+| Dihitung otomatis (`PP20`) | `facility_total` | Jumlah eksak kolom biner `fac_*` bernilai `1` hasil pemetaan kamar + profil kost di atas. |
+| 56 kolom `fac_*` model lainnya | `0` (dikembalikan di `assumed_absent_features`) | Tidak diinput di panel; dikirim/dianggap `0` dengan keterangan layar *"Fasilitas lain dianggap tidak ada."* |
+
+### 2. Bentuk Data Firestore & Penjaga
+
+- **`rooms/{code}`:** hanya menambah field opsional `roomLengthM: number | null` dan `roomWidthM: number | null` (diisi atau `null` pada `AdminRoom`; tidak ada di `PublicRoom`; dokumen lama tanpa keduanya terbaca sebagai `null` tanpa migrasi).
+- **`siteSettings/kostProfile`:** dokumen tunggal di koleksi `siteSettings` (`SITE_SETTINGS_COLLECTION` di `web/lib/server/kost-profile.ts`, terdaftar di `web/tests/cross-service.test.ts` dan `web/tests/emulator/security-rules.test.ts`). Field: `gender`, `electricityIncluded`, `sharedFacilities`, `nearestCampus`, `distNearestCampusKm`, `updatedAt`. `firestore.rules` tetap tolak-semua untuk klien.
+
+### 3. Layanan `kost-ml` (`POST /predict-price`) & Kompatibilitas Image Docker (`PP21`)
+
+- `ml/requirements.txt`: memindahkan `pandas==3.1.2`, `python-dateutil==4.0.0`, `tzdata==2026.6` dari `requirements-dev.txt` (lulus `pip check`).
+- `ml/app/services/price_location.py`: memuat `haversine_km`, `_normalize_subdistrict_key`, dan `LocationFeatureTransformer` tanpa impor `pipelines.*` sehingga `ml/Dockerfile` tetap hanya menyalin `app`, `artifacts`, dan `requirements.txt`.
+- `ml/app/services/price_predictor.py`: memeriksa kecocokan `package_versions` sebelum `joblib.load` (beda versi → `UnavailablePricePredictor` → `503`), lalu memuat `price-model.joblib` memakai `NumpyUnpickler` kustom yang mengalihkan `pipelines.price_prediction.location.LocationFeatureTransformer` ke `app.services.price_location.LocationFeatureTransformer`.
+- `ml/app/routers/predict_price.py`: batas waktu `5,0` detik, `Cache-Control: no-store`, dan log bebas nilai fitur.
+
+### 4. Komponen `kost-web` & Degradasi Aman
+
+- `web/lib/server/ml-client.ts`: menambahkan `predictKostMlPrice(...)` dengan ID token metadata server saat `https:` dan timeout `ML_TIMEOUT_SECONDS`. Hanya `app/api/chat/route.ts`, `app/api/chat/warmup/route.ts`, dan `lib/server/price-prediction.ts` yang boleh mengimpor `ml-client.ts` (`web/tests/ml-boundary.test.ts`).
+- `web/app/pengelola/(panel)/kamar/[code]/page.tsx`: membungkus `<RoomPriceEstimateSection>` dalam `<Suspense>` sendiri agar `kost-ml` lambat/mati tidak pernah memblokir Status, Data kamar, Verifikasi, Keaktifan, atau Foto.
+- Simulasi *"bagaimana jika"* memakai `simulateRoomPriceAction` (`adminAction` dengan `revalidateNothing`, 0 tulis Firestore) dengan 5 kotak centang sementara: `AC`, `Kamar mandi dalam`, `Air panas`, `TV`, dan `Parkir mobil`.

@@ -551,6 +551,10 @@ export type AdminRoom = {
   name: string | null;
   roomType: string;
   monthlyPrice: number | null;
+  // Optional room dimensions (meters) for manager-only market price estimate
+  // (price-prediction Tahap 2). Never part of PublicRoom.
+  roomLengthM: number | null;
+  roomWidthM: number | null;
   // Standard keys and other facilities, for the boxes and rows of the form
   // (room-management design, "Bentuk pengelola").
   facilities: FacilityKey[];
@@ -568,12 +572,18 @@ export type AdminRoom = {
   updatedAt: string | null;
 };
 
+function toOptionalNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
 function toAdminRoom(code: string, data: RoomData): AdminRoom {
   return {
     code,
     name: (data.name as string | null | undefined) ?? null,
     roomType: data.roomType as string,
     monthlyPrice: (data.monthlyPrice as number | null | undefined) ?? null,
+    roomLengthM: toOptionalNumber(data.roomLengthM),
+    roomWidthM: toOptionalNumber(data.roomWidthM),
     // Documents from before the change read too (room-management K9).
     ...toAdminFacilities(data.facilities, data.otherFacilities),
     houseLocation: data.houseLocation as HouseLocation,

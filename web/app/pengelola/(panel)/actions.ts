@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { simulateRoomPriceActionSchema } from "@/lib/price-estimate";
+import { kostProfileSchema } from "@/lib/schemas/kost-profile";
 import {
   deletePhotoActionSchema,
   reorderPhotosActionSchema,
@@ -16,8 +18,14 @@ import {
 } from "@/lib/schemas/room";
 import { adminAction } from "@/lib/server/admin-action";
 import { destroySession, SIGN_IN_PATH, SIGNED_OUT_THIS_DEVICE_PATH } from "@/lib/server/auth";
+import { saveKostProfile } from "@/lib/server/kost-profile";
 import { deleteRoomPhotoFiles } from "@/lib/server/photo-store";
-import { revalidateAfterRoomChange } from "@/lib/server/revalidate";
+import { simulateRoomMarketPrice } from "@/lib/server/price-prediction";
+import {
+  revalidateAfterKostProfileChange,
+  revalidateAfterRoomChange,
+  revalidateNothing,
+} from "@/lib/server/revalidate";
 import {
   createRoom,
   deactivateRoom,
@@ -152,4 +160,19 @@ export const setPhotoAltTextAction = adminAction(
     return { code };
   },
   revalidateAfterRoomChange,
+);
+
+// Saves siteSettings/kostProfile for manager-only market price estimation
+// (price-prediction Tahap 2).
+export const saveKostProfileAction = adminAction(
+  kostProfileSchema,
+  async (input) => saveKostProfile(input),
+  revalidateAfterKostProfileChange,
+);
+
+// Runs a read-only what-if market price simulation (zero Firestore writes).
+export const simulateRoomPriceAction = adminAction(
+  simulateRoomPriceActionSchema,
+  async ({ code, overrides }) => simulateRoomMarketPrice(code, overrides),
+  revalidateNothing,
 );

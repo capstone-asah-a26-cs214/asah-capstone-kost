@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   changedFields,
   createInput,
+  dimensionInput,
   EMPTY_ROOM_FORM,
   fieldMessages,
   isStoredFacilityProblem,
@@ -61,6 +62,8 @@ describe("createInput", () => {
         name: "",
         roomType: "Standar",
         monthlyPrice: "",
+        roomLengthM: "",
+        roomWidthM: "",
         houseLocation: "front",
         hasAc: "yes",
         facilities: ["wifi", "bed"],
@@ -74,6 +77,8 @@ describe("createInput", () => {
       name: "",
       roomType: "Standar",
       monthlyPrice: null,
+      roomLengthM: null,
+      roomWidthM: null,
       facilities: ["wifi", "bed"],
       otherFacilities: ["Rak sepatu"],
       houseLocation: "front",
@@ -119,15 +124,44 @@ describe("changedFields (R3.3, K14)", () => {
       name: "",
       roomType: "Standar",
       monthlyPrice: "750000",
+      roomLengthM: "",
+      roomWidthM: "",
       houseLocation: "back",
       hasAc: "no",
       facilities: ["bed", "desk"],
       otherFacilities: ["Rak sepatu"],
     });
-    expect(valuesFromRoom({ ...stored, name: "Sudut", monthlyPrice: null, hasAc: true, houseLocation: "front" })).toMatchObject({
+    expect(
+      valuesFromRoom({
+        ...stored,
+        name: "Sudut",
+        monthlyPrice: null,
+        roomLengthM: 3.5,
+        roomWidthM: 4,
+        hasAc: true,
+        houseLocation: "front",
+      }),
+    ).toMatchObject({
       name: "Sudut",
       monthlyPrice: "",
+      roomLengthM: "3.5",
+      roomWidthM: "4",
       hasAc: "yes",
+    });
+  });
+
+  it("parses decimal room dimensions with comma or dot and sends both together when either changes", () => {
+    expect(dimensionInput("")).toBeNull();
+    expect(dimensionInput("3,5")).toBe(3.5);
+    expect(dimensionInput("4.25")).toBe(4.25);
+    expect(dimensionInput("abc")).toBe("abc");
+    expect(changedFields(stored, { ...stored, roomLengthM: "3,5", roomWidthM: "4" })).toEqual({
+      roomLengthM: 3.5,
+      roomWidthM: 4,
+    });
+    expect(changedFields(stored, { ...stored, roomLengthM: "3" })).toEqual({
+      roomLengthM: 3,
+      roomWidthM: null,
     });
   });
 

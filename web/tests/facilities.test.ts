@@ -27,6 +27,10 @@ describe("the standard facility list [asumsi] (R11.1)", () => {
       { key: "private_bathroom", label: "Kamar mandi dalam" },
       { key: "fan", label: "Kipas angin" },
       { key: "wifi", label: "Wi-Fi" },
+      { key: "hot_water", label: "Air panas" },
+      { key: "tv", label: "TV" },
+      { key: "shower", label: "Shower" },
+      { key: "sitting_toilet", label: "Kloset duduk" },
     ]);
     expect(FACILITY_KEYS).toEqual(FACILITY_OPTIONS.map((option) => option.key));
   });

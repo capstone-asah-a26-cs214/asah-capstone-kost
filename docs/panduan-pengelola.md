@@ -58,12 +58,13 @@ Cara membaca angka di halaman ini:
   - **Angka dihitung**: waktu ringkasan ini ditampilkan.
 - **Tombol pintasan di bawah**:
   - **Kelola kamar**: membuka daftar semua kamar untuk ditambah atau diubah.
+  - **Profil kost**: mengisi profil umum kost (jenis kost, listrik, kampus terdekat, dan fasilitas bersama/parkir) untuk perkiraan harga pasar di panel pengelola.
   - **Bagikan kamar kosong**: menyusun teks daftar kamar tersedia untuk ditempel ke grup atau WhatsApp.
   - **Poster cetak**: membuka poster A4 yang siap dicetak.
   - **Lihat katalog**: membuka halaman katalog yang dilihat calon penghuni.
   - Jika belum ada kamar sama sekali, ada tombol **Tambah kamar**.
 
-Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster A4.
+Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Profil kost** untuk mengatur profil kost, ketuk **Indikator** untuk melihat indikator usaha, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster A4.
 
 ---
 
@@ -79,10 +80,11 @@ Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Peng
    - **Nama kamar (opsional)**: boleh dikosongkan.
    - **Tipe kamar**: wajib diisi. Beberapa kamar boleh punya tipe yang sama.
    - **Harga per bulan (rupiah)**: isi angka saja (boleh pakai titik ribuan). Boleh dikosongkan dulu selama kamar masih draf.
+   - **Ukuran kamar (meter, opsional)**: isi **Panjang (m)** dan **Lebar (m)** bila ingin melihat perkiraan harga pasar di halaman edit kamar (keduanya diisi atau keduanya dikosongkan; hanya tampil di panel pengelola, tidak tampil di katalog publik).
    - **Letak kamar**: pilih **Rumah depan** atau **Rumah belakang**.
    - **Fasilitas**:
      - Pada bagian **AC**, pilih **Ada AC** atau **Tanpa AC**.
-     - Pada **Fasilitas baku**, centang yang tersedia di kamar: **Kasur**, **Lemari**, **Meja belajar**, **Kursi**, **Kamar mandi dalam**, **Kipas angin**, **Wi-Fi**.
+     - Pada **Fasilitas baku**, centang yang tersedia di kamar: **Kasur**, **Lemari**, **Meja belajar**, **Kursi**, **Kamar mandi dalam**, **Kipas angin**, **Wi-Fi**, **Air panas**, **TV**, **Shower**, **Kloset duduk**.
      - Jika ada fasilitas di luar daftar itu, ketuk **Tambah fasilitas lainnya**, ketik namanya (jangan tulis "AC" di sini karena AC sudah ada pilihannya sendiri). Ketuk **Hapus** untuk menghapus baris yang tidak perlu.
 4. Ketuk tombol **Simpan kamar** (berubah menjadi **Menyimpan…**).
 5. Kamar baru otomatis tersimpan sebagai **Draf** dengan status **Belum terkonfirmasi**, sehingga **belum tampil di katalog**. Anda langsung dibawa ke halaman kamar tersebut untuk melengkapi foto, status, dan verifikasi.
@@ -102,6 +104,22 @@ Jika ingin kembali ke daftar kamar kapan saja, ketuk **Kembali ke daftar kamar**
    > "Belum ada kolom yang diubah. Ubah minimal satu kolom."
 
 > **Catatan jika ada label `Simulasi`:** Kamar contoh berlabel **Simulasi** tidak dipakai sebagai kamar sungguhan. Untuk memasukkan kamar asli, tambahkan kamar baru dengan kode lain, lalu nonaktifkan kamar contoh tersebut.
+
+### Profil kost dan Perkiraan harga pasar (khusus panel pengelola)
+
+Bagian ini hanya tampil di panel pengelola dan tidak pernah ditampilkan di katalog publik.
+
+1. Buka menu **Profil kost** (alamat `[alamat situs]/pengelola/profil-kost`), lalu lengkapi:
+   - **Jenis kost** (`Campur`, `Putra`, atau `Putri`);
+   - **Listrik termasuk harga kamar** (`Ya, termasuk harga kamar`, `Tidak termasuk`, atau `Belum diisi`);
+   - **Kampus terdekat** dan **Jarak garis lurus (km)** (ukur dari lokasi kost ke kampus memakai fitur **Ukur jarak** di Google Maps);
+   - **Fasilitas bersama, parkir, dan sekitar** yang tersedia di kost.
+   - Ketuk **Simpan profil kost** hingga muncul pesan `"Profil kost tersimpan."`.
+2. Buka halaman edit kamar (`[alamat situs]/pengelola/kamar/[kode]`) dan gulir ke bagian **Perkiraan harga pasar**:
+   - Jika ukuran kamar, pilihan AC, jenis kost, atau kampus terdekat belum diisi, muncul pesan `"Data kamar belum cukup untuk perkiraan"` beserta daftar kolom yang perlu dilengkapi.
+   - Jika data sudah lengkap, layar menampilkan kisaran harga pasar per bulan di samping harga resmi kamar dan posisinya (**Di bawah kisaran**, **Dalam kisaran**, **Di atas kisaran**, atau **Harga resmi belum diisi**), dengan keterangan tetap: `"Perkiraan dari iklan Mamikos Surabaya (Nov 2026). Bukan harga resmi. Fasilitas lain dianggap tidak ada."`
+   - Di bawahnya ada bagian **Simulasi ubah fasilitas** untuk mencoba menambah atau mengurangi beberapa fasilitas sementara tanpa mengubah data kamar maupun profil kost. Ketuk **Kembalikan ke kondisi kamar** untuk kembali ke kondisi asli. Di bawah simulasi tercantum catatan: `"Bandingkan dengan biaya pemasangan dan listrik."`
+   - Jika layanan perkiraan sedang tidak terjangkau, layar menampilkan `"Perkiraan harga pasar sedang tidak tersedia."`, sementara pengelolaan status, data kamar, dan foto tetap bisa dipakai seperti biasa.
 
 ---
 

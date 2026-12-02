@@ -97,21 +97,19 @@ def test_export_imports_nothing_that_reads_the_environment_or_reaches_google() -
     assert not any(name.split(".")[0] in {"google", "vertexai", "os"} for name in imported)
 
 
-def test_no_price_prediction_endpoint_is_registered() -> None:
-    # Both the committed file and the app itself, so a new route is caught
-    # even before the file is exported again.
-    words = ("price", "harga", "predict", "prediksi")
-    app = build_export_app()
-    # all_route_paths also walks included routers, which FastAPI 0.165.0
-    # keeps as one entry in app.routes (found in task 55).
-    texts = all_route_paths(app)
-    for document in (schema(), app.openapi()):
-        for path, operations in document["paths"].items():
-            texts.append(path)
-            for operation in operations.values():
-                texts.extend([operation.get("operationId", ""), operation.get("summary", ""), *operation.get("tags", [])])
-    for text in texts:
-        assert not any(word in text.lower() for word in words), text
+def test_predict_price_endpoint_is_documented() -> None:
+    # Price-prediction Phase 2 (owner decision, 2 December 2026):
+    # POST /predict-price is registered strictly as an internal kost-web -> kost-ml endpoint
+    # (docs/api-contract.md 4.5) and documented in docs/openapi.json.
+    document = schema()
+    assert "/predict-price" in document["paths"]
+    op = document["paths"]["/predict-price"]["post"]
+    assert op["operationId"] == "predict_price"
+    assert set(op["responses"].keys()) >= {"200", "400", "422", "503", "504"}
+    assert "PredictPriceRequest" in document["components"]["schemas"]
+    assert "PredictPriceResponse" in document["components"]["schemas"]
+    req_schema = document["components"]["schemas"]["PredictPriceRequest"]
+    assert req_schema["additionalProperties"] is False
 
 
 def test_health_body_is_documented_with_four_required_fields() -> None:

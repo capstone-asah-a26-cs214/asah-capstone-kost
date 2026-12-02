@@ -77,6 +77,48 @@ const monthlyPriceSchema = z
   .nonnegative("Harga per bulan tidak boleh negatif.")
   .nullable();
 
+// Optional room dimensions in meters (price-prediction Tahap 2, PP17).
+// Stored on AdminRoom only, never on PublicRoom.
+export const ROOM_DIMENSION_MIN_M = 0.5;
+export const ROOM_DIMENSION_MAX_M = 20;
+export const ROOM_DIMENSION_PAIR_MESSAGE =
+  "Isi panjang dan lebar kamar keduanya, atau kosongkan keduanya.";
+
+function hasAtMostTwoDecimals(value: number): boolean {
+  return Math.abs(value * 100 - Math.round(value * 100)) < 1e-9;
+}
+
+function dimensionSchema(label: "Panjang" | "Lebar") {
+  return z
+    .number({
+      error: `${label} kamar harus berupa angka dalam meter, atau dikosongkan.`,
+    })
+    .finite(`${label} kamar harus berupa angka yang sah.`)
+    .min(
+      ROOM_DIMENSION_MIN_M,
+      `${label} kamar paling kecil ${ROOM_DIMENSION_MIN_M.toString().replace(".", ",")} meter.`,
+    )
+    .max(ROOM_DIMENSION_MAX_M, `${label} kamar paling besar ${ROOM_DIMENSION_MAX_M} meter.`)
+    .refine(hasAtMostTwoDecimals, `${label} kamar paling banyak 2 angka di belakang koma.`)
+    .nullable();
+}
+
+const roomLengthSchema = dimensionSchema("Panjang");
+const roomWidthSchema = dimensionSchema("Lebar");
+
+export function checkRoomDimensions(room: {
+  roomLengthM: number | null;
+  roomWidthM: number | null;
+}): FieldError[] {
+  if (room.roomLengthM !== null && room.roomWidthM === null) {
+    return [{ field: "roomWidthM", message: ROOM_DIMENSION_PAIR_MESSAGE }];
+  }
+  if (room.roomLengthM === null && room.roomWidthM !== null) {
+    return [{ field: "roomLengthM", message: ROOM_DIMENSION_PAIR_MESSAGE }];
+  }
+  return [];
+}
+
 // PERUBAHAN BENTUK DOKUMEN (room-management R11.3): keys of the standard
 // list, each once, stored in the order of the list. Air conditioning is
 // `hasAc`, not a key (R11.9).
@@ -139,6 +181,8 @@ const contentShape = {
   name: nameSchema,
   roomType: roomTypeSchema,
   monthlyPrice: monthlyPriceSchema,
+  roomLengthM: roomLengthSchema,
+  roomWidthM: roomWidthSchema,
   facilities: facilitiesSchema,
   otherFacilities: otherFacilitiesSchema,
   houseLocation: houseLocationSchema,
@@ -163,18 +207,27 @@ export const ROOM_CONTENT_FIELDS = Object.keys(contentShape) as Array<keyof type
 
 const OBJECT_ERROR = "Data kamar harus dikirim sebagai objek berisi kolom kamar.";
 
-// Creating a room. `name` and `monthlyPrice` may be left out, which means
-// "not filled in" (null), not a default value. Unknown fields are rejected.
-export const roomCreateSchema = z.strictObject(
+// Creating a room. `name`, `monthlyPrice`, `roomLengthM`, and `roomWidthM`
+// may be left out, which means "not filled in" (null), not a default value.
+// Unknown fields are rejected.
+const roomCreateBaseSchema = z.strictObject(
   {
     code: roomCodeSchema,
     requestId: requestIdSchema,
     ...contentShape,
     name: nameSchema.optional().transform((value) => value ?? null),
     monthlyPrice: monthlyPriceSchema.optional().transform((value) => value ?? null),
+    roomLengthM: roomLengthSchema.optional().transform((value) => value ?? null),
+    roomWidthM: roomWidthSchema.optional().transform((value) => value ?? null),
   },
   { error: OBJECT_ERROR },
 );
+
+export const roomCreateSchema = roomCreateBaseSchema.superRefine((room, context) => {
+  for (const { field, message } of checkRoomDimensions(room)) {
+    context.addIssue({ code: "custom", path: [field], message });
+  }
+});
 
 export type RoomCreateInput = z.input<typeof roomCreateSchema>;
 export type RoomCreate = z.output<typeof roomCreateSchema>;
@@ -205,10 +258,16 @@ export type RoomUpdate = z.output<typeof roomUpdateSchema>;
 // data and for its status. The form sends both in writing (6.12).
 const MANAGER_SOURCE_MESSAGE = "Kamar yang ditambah lewat panel bersumber pengelola (manager).";
 
-export const createRoomActionSchema = roomCreateSchema.extend({
-  dataSource: z.literal("manager", { error: MANAGER_SOURCE_MESSAGE }),
-  statusSource: z.literal("manager", { error: MANAGER_SOURCE_MESSAGE }),
-});
+export const createRoomActionSchema = roomCreateBaseSchema
+  .extend({
+    dataSource: z.literal("manager", { error: MANAGER_SOURCE_MESSAGE }),
+    statusSource: z.literal("manager", { error: MANAGER_SOURCE_MESSAGE }),
+  })
+  .superRefine((room, context) => {
+    for (const { field, message } of checkRoomDimensions(room)) {
+      context.addIssue({ code: "custom", path: [field], message });
+    }
+  });
 
 // The code of the room an action is about, as the page has it. The
 // repository answers NOT_FOUND for a code that cannot exist (6.17).
@@ -222,6 +281,15 @@ const managerContentShape = z.object(contentShape).omit({ dataSource: true, stat
 export const roomManagerUpdateSchema = changeSchema({
   ...managerContentShape,
   verificationStatus: verificationStatusSchema,
+}).superRefine((patch, context) => {
+  if (patch.roomLengthM !== undefined && patch.roomWidthM !== undefined) {
+    for (const { field, message } of checkRoomDimensions({
+      roomLengthM: patch.roomLengthM,
+      roomWidthM: patch.roomWidthM,
+    })) {
+      context.addIssue({ code: "custom", path: [field], message });
+    }
+  }
 });
 
 export const updateRoomActionSchema = z.strictObject(
@@ -252,11 +320,20 @@ export function checkVerifiedPrice(room: {
 }
 
 // The content and verification of a room as stored, for checking the result
-// of a change before it is written.
+// of a change before it is written. Optional dimensions absent from older
+// documents are read as null without requiring migration.
 export const roomStateSchema = z
-  .object({ ...contentShape, verificationStatus: verificationStatusSchema })
+  .object({
+    ...contentShape,
+    roomLengthM: roomLengthSchema.optional().transform((value) => value ?? null),
+    roomWidthM: roomWidthSchema.optional().transform((value) => value ?? null),
+    verificationStatus: verificationStatusSchema,
+  })
   .superRefine((room, context) => {
     for (const { field, message } of checkVerifiedPrice(room)) {
+      context.addIssue({ code: "custom", path: [field], message });
+    }
+    for (const { field, message } of checkRoomDimensions(room)) {
       context.addIssue({ code: "custom", path: [field], message });
     }
   });

@@ -9,6 +9,7 @@ import {
   METADATA_IDENTITY_URL,
   METADATA_TIMEOUT_MS,
   metadataIdentityUrl,
+  predictKostMlPrice,
   resetTokenCache,
   TEST_METADATA_URL_ENV,
   TOKEN_REFRESH_MARGIN_MS,
@@ -616,6 +617,96 @@ describe("warmKostMl (14.1, 14.2)", () => {
     const seen = interceptHttps(() => new Response(null, { status: 200 }));
     await warmKostMl({ baseUrl: HTTPS_BASE, timeoutMs: 2_000 });
     expect(seen[0].url).toBe(`${HTTPS_BASE}/health`);
+    expect(seen[0].headers.authorization).toMatch(/^Bearer /);
+  });
+});
+
+describe("predictKostMlPrice (contract 4.5, price-prediction Tahap 2)", () => {
+  const SAMPLE_PAYLOAD = {
+    size_m2: 12,
+    gender: "putri" as const,
+    electricity_included: "tidak" as const,
+    latitude: -7.31,
+    longitude: 112.78,
+    nearest_campus: "UPN_Veteran" as const,
+    dist_nearest_campus_km: 1.5,
+    facilities: {
+      fac_room_ac: 1 as const,
+      fac_room_kasur: 1 as const,
+      fac_bath_k_mandi_dalam: 1 as const,
+      fac_bath_k_mandi_luar: 0 as const,
+      fac_share_k_mandi_luar: 0 as const,
+    },
+    facility_total: 3,
+  };
+
+  const VALID_ANSWER = {
+    predicted_price: 1_250_000,
+    lower_bound: 1_036_000,
+    upper_bound: 1_464_000,
+    cv_mape_pct: 17.1,
+    model_version: "4.0.0",
+    resolved_subdistrict: "Rungkut",
+    assumed_absent_features: ["fac_bath_air_panas"],
+  };
+
+  it("posts the payload and maps a valid 200 response", async () => {
+    kostMl.handle((_request, response) => json(response, 200, VALID_ANSWER));
+    const result = await predictKostMlPrice(SAMPLE_PAYLOAD, local());
+    expect(result).toEqual({
+      predictedPrice: 1_250_000,
+      lowerBound: 1_036_000,
+      upperBound: 1_464_000,
+      cvMapePct: 17.1,
+      modelVersion: "4.0.0",
+      resolvedSubdistrict: "Rungkut",
+      assumedAbsentFeatures: ["fac_bath_air_panas"],
+    });
+    expect(kostMl.seen[0].method).toBe("POST");
+    expect(kostMl.seen[0].url).toBe("/predict-price");
+    expect(kostMl.seen[0].headers.authorization).toBeUndefined();
+    expect(JSON.parse(kostMl.seen[0].body)).toEqual(SAMPLE_PAYLOAD);
+  });
+
+  it("returns null without calling fetch when ML_BASE_URL is empty", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await expect(predictKostMlPrice(SAMPLE_PAYLOAD, local({ baseUrl: null }))).resolves.toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns null on 503, invalid shape, or lower_bound > upper_bound and logs no feature values", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((...args) => logs.push(args.join(" ")));
+
+    kostMl.handle((_request, response) => json(response, 503, { error: { code: "SERVICE_UNAVAILABLE" } }));
+    await expect(predictKostMlPrice(SAMPLE_PAYLOAD, local())).resolves.toBeNull();
+
+    kostMl.handle((_request, response) => json(response, 200, { ...VALID_ANSWER, lower_bound: 2_000_000 }));
+    await expect(predictKostMlPrice(SAMPLE_PAYLOAD, local())).resolves.toBeNull();
+
+    kostMl.handle((_request, response) => json(response, 200, { bad: true }));
+    await expect(predictKostMlPrice(SAMPLE_PAYLOAD, local())).resolves.toBeNull();
+
+    expect(logs.length).toBe(3);
+    for (const line of logs) {
+      expect(line).toMatch(/^kost-ml call failed \([a-z ]+\)\.$/);
+      expect(line).not.toContain("-7.31");
+      expect(line).not.toContain("112.78");
+      expect(line).not.toContain("UPN_Veteran");
+    }
+  });
+
+  it("sends an ID token over https", async () => {
+    const seen = interceptHttps(
+      () =>
+        new Response(JSON.stringify(VALID_ANSWER), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+    const result = await predictKostMlPrice(SAMPLE_PAYLOAD, { baseUrl: HTTPS_BASE, timeoutMs: 2_000 });
+    expect(result?.predictedPrice).toBe(1_250_000);
+    expect(seen[0].url).toBe(`${HTTPS_BASE}/predict-price`);
     expect(seen[0].headers.authorization).toMatch(/^Bearer /);
   });
 });

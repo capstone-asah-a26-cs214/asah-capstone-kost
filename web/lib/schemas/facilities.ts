@@ -16,6 +16,13 @@ export const FACILITY_OPTIONS = [
   { key: "private_bathroom", label: "Kamar mandi dalam" },
   { key: "fan", label: "Kipas angin" },
   { key: "wifi", label: "Wi-Fi" },
+  // [turunan PP17] 4 key tambahan berbasis permutation importance model v4
+  // (price-prediction Tahap 2, keputusan pemilik repo 2 Desember 2026).
+  // Tanpa migrasi; tampil di form kamar dan halaman publik seperti fasilitas lain.
+  { key: "hot_water", label: "Air panas" },
+  { key: "tv", label: "TV" },
+  { key: "shower", label: "Shower" },
+  { key: "sitting_toilet", label: "Kloset duduk" },
 ] as const;
 
 export type FacilityKey = (typeof FACILITY_OPTIONS)[number]["key"];
