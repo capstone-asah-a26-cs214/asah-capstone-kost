@@ -13,22 +13,18 @@ Project Plan (`docs/keputusan.md`, "Penyimpangan dari Project Plan").
 Selesai: spec 1 sampai 6 (`project-foundation` sampai `popular-rooms`), spec 8
 (`chatbot-question-dataset`), spec 10 (`question-classification`, 1 Des 2026),
 spec 11 (`model-service-chatbot`, aktif di live `gemini-3.5-flash-lite` `LOW`,
-2 Des 2026), spec `room-filter`, spec `room-promotion` (termasuk pencabutan label
-QR, 1 Des 2026), spec `business-indicators` (4 sumber trafik, 1 Des 2026), spec
-`responsive-public` (halaman publik responsif 5 ukuran layar, 1 Des 2026), dan
-`docs/panduan-pengelola.md` (tangkapan layar 360 px di `docs/panduan/`,
-penjaga `web/tests/manager-guide.test.ts`). Arahan tampilan di
-`docs/tampilan.md`; cara menjalankan di `README.md`.
+2 Des 2026), spec `room-filter`, spec `room-promotion` (pencabutan label QR),
+spec `business-indicators` (4 sumber trafik), spec `responsive-public` (5 ukuran
+layar), spec `price-prediction` (luring, `hist_gradient_boosting_raw`, 2 Des 2026),
+dan `docs/panduan-pengelola.md` (`web/tests/manager-guide.test.ts`). Arahan
+tampilan di `docs/tampilan.md`; cara menjalankan di `README.md`.
 
 ## Stack
 
 - `web` (Node.js >= 24.12.0; image 24.16.0): Next.js 16.4.6, React 19.3.1, TypeScript 6.0.3, Tailwind CSS 4.3.5,
   Zod 4.6.7, `firebase-admin` 14.5.1, `firebase` 13.4.0 (hanya halaman masuk),
   `sharp` 0.35.5, `qrcode-generator` 2.0.4; huruf lewat `next/font`. Uji: Vitest (`npm run test:all`) dan Playwright (`npm run test:e2e`), keduanya wajib lulus sebelum centang untuk task `web`.
-- `ml`: Python 3.12.10 di venv `ml/.venv` (tidak dilacak); fastapi 0.165.0,
-  uvicorn 0.54.0, pydantic 2.14.4, scikit-learn 1.9.1 (+ transitif), `google-genai` 3.6.1
-  (mode Vertex AI ADC + 17 transitif; cek PyPI 1 Des 2026);
-  pytest 9.2.0 dan httpx 0.28.1; semua dipin `==`. Image `python:3.12.16-slim-trixie`. Perintah di `README.md`.
+- `ml`: Python 3.12.10 di venv `ml/.venv` (tidak dilacak); runtime `requirements.txt` (`fastapi 0.165.0`, `uvicorn 0.54.0`, `pydantic 2.14.4`, `scikit-learn 1.9.1`, `google-genai 3.6.1` Vertex AI ADC + transitif); dev/pipeline `requirements-dev.txt` (`pytest 9.2.0`, `httpx 0.28.1`, `pandas 3.1.2` + transitif); semua dipin `==`. Image `python:3.12.16-slim-trixie`. Perintah di `README.md`.
 - Google Cloud: Firestore dan bucket foto privat di `asia-southeast2`; Cloud
   Run dan Cloud Build untuk deploy.
 
@@ -51,19 +47,20 @@ penjaga `web/tests/manager-guide.test.ts`). Arahan tampilan di
 | `room-promotion` | 6 dari 6 task selesai (1 Des 2026), terdeploy di `kost-web-00015-xx5`. `/pengelola/bagikan` & `/pengelola/poster`; `/pengelola/poster/label` dicabut (Task 6: `307` tanpa sesi, `404` terautentikasi). Bukti: `docs/testing/room-promotion.md`. | Semua fase, `PR1`–`PR8`, & pencabutan label QR: ya, 1 Des 2026 |
 | `business-indicators` | 8 dari 8 task selesai + revisi pencabutan `"label"` (1 Des 2026), terdeploy di `kost-web-00015-xx5`. `roomStatusEvents`, `/pengelola/indikator` (+ chatbot), 4 sumber (`poster\|bagikan\|tautan\|langsung`; `?dari=label`→`langsung`), `POST /api/visits`, `whatsappClickDays.bySource`, CSV. Bukti: `docs/testing/business-indicators.md`. | Semua fase, `BI1`–`BI9`, revisi `"tautan"`, & pencabutan `"label"`: ya, 1 Des 2026 |
 | `responsive-public` | 14 dari 14 task selesai (Fase 1–3 termasuk perapian header/widget/textarea/tata letak & penjaga mojibake `KOST_ADDRESS`, 2 Des 2026), terdeploy di `kost-web-00015-xx5`. Khusus `/` & `/kamar/{code}`, 13 tangkapan layar terbaru di `docs/testing/responsive-public/`. Bukti: `docs/testing/responsive-public.md`. | Semua fase & revisi `RP1`–`RP17`: ya, 1–2 Des 2026 |
+| `price-prediction` | 7 dari 7 task selesai (Task 0–6, 2 Des 2026, luring, tanpa endpoint/UI/deploy). `pipelines.price_prediction` (`seed=42`, `9.500→9.397` valid, `8.514` `group_id`, 80/20 `0` bocor, `82` fitur, `pandas 3.1.2` dev-only): terpilih `hist_gradient_boosting_raw` (CV `R² 0,7152±0,0104`; Test `R² 0,7041` [target `>0,80` belum tercapai], `MAE Rp191.952`, `MAPE 18,07%`, `RMSE Rp314.526`). Artefak di `ml/artifacts/price-*`; CSV eksternal di luar repo + penjaga git. Bukti: `docs/testing/price-prediction.md`. | Semua fase & `PP1`–`PP8`: ya, 2 Des 2026 |
 
 ## Langkah berikutnya
 
 1. `gcp-deployment` (spec 12): **Tahap A (A1–A8) & Tahap B (B1–B10) selesai**; A9–A10 ditunda sampai presentasi/serah terima (A11 penutup bukti Tahap A menunggu arahan pemilik repo); fitur FAQ/data chatbot ditunda; spec 7 & 9 menunggu keputusan pemilik repo atas objek clustering dan sumber dataset.
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
-3. Uji terakhir (2 Des 2026): `web` `tsc` 0 error (`log-706`), `lint` 0 error (`log-707`), unit 73/1234 & emulator 42/711 (`log-708`, 0 crash `0xC0000409`), `test:e2e` 250 (`log-710`, 6.3m); `ml` `pytest` **220 passed** (`log-717`, `pip check` bersih `log-612`), *guardrails* `14/14` + `1/1` FAQ (`log-629`).
+3. Uji terakhir (2 Des 2026): `web` `tsc` 0 error (`log-706`), `lint` 0 error (`log-707`), unit 73/1234 & emulator 42/711 (`log-708`, 0 crash `0xC0000409`), `test:e2e` 250 (`log-710`, 6.3m); `ml` `pytest` **230 passed** (`log-728`/`log-730`, `pip check` bersih `log-726`), *guardrails* `14/14` + `1/1` FAQ (`log-629`), `pipelines.price_prediction` resmi `EXIT=0` (`log-729`).
 
 ## Keputusan terbuka
 
 Rincian di `docs/keputusan.md` dan `docs/wawancara/2026-11-24-pengelola.md`.
 
 - **Penyetelan lanjutan chatbot:** model sudah diganti ke `gemini-3.5-flash-lite` `LOW` (`kost-ml-00003-crn`: `kost-ml` `0,96–2,29 dtk`, `think=None`); jawaban fakta kamar asli menunggu Task A9.
-- **Spec 7 & 9:** boleh memakai dataset publik berlisensi jelas atau data dummy berlabel jelas (29 Nov 2026), tetapi objek clustering dan sumber datasetnya menunggu keputusan pemilik repo (beserta letak logika cleaning Bondan; sumber dataset harga hanya bila `price-prediction` dibuka).
+- **Spec 7 & 9:** boleh memakai dataset publik berlisensi jelas atau data dummy berlabel jelas (29 Nov 2026), tetapi objek clustering dan sumber datasetnya menunggu keputusan pemilik repo (beserta letak logika cleaning Bondan).
 - **Menunggu UMKM:** daftar fasilitas baku (Bondan), teks WhatsApp, kamar terisi tetap tampil, rincian dashboard, aturan kost untuk FAQ statis, serta konfirmasi lanjutan wawancara 24 Nov 2026 (listrik/air, biaya alat listrik, sekamar berdua, daftar kamar KMD & AC). Nomor WA, email pengelola, alamat resmi, dan titik peta sudah diterima 30 Nov 2026.
 - Batas diterima: tanpa JavaScript halaman publik hanya menampilkan status memuat; metadata pratinjau tetap di HTML awal.
 - PC: gcloud masuk akun pemilik, ADC `authorized_user` ada, `GOOGLE_APPLICATION_CREDENTIALS` kosong; test tidak membacanya (task 61). Crash `0xC0000409` dipantau di tiap run Node.js 24.16.0. Belum terverifikasi: `design.md` "Risks and Open Verification", `docs/setup-gcp.md`, sesi pengelola di proyek sungguhan (8.15).

@@ -1,0 +1,135 @@
+# Requirements — price-prediction
+
+> **Status:** disetujui pemilik repo sekaligus (`requirements.md`, `design.md`, dan `tasks.md`, 2 Desember 2026; `docs/keputusan.md`).
+>
+> **Pemilik spec:** proyek pribadi pemilik repo (rujukan peran tim awal: tim data / Andi, `CLAUDE.md` bagian 3 dan 10).
+>
+> **Sumber:**
+>
+> - Keputusan pemilik repo (2 Desember 2026, `docs/keputusan.md`): membuka spec `price-prediction` dengan dataset eksternal iklan kost Surabaya hasil *scraping* Mamikos oleh anggota tim (Andi) sekitar 12 November 2026 (`kos_surabaya_clean.csv`, disimpan sengaja di luar repo dan tidak boleh disalin atau di-commit ke repo); pengecualian tunggal terhadap batas "tanpa scraping" di `CLAUDE.md` bagian 6 khusus untuk dataset ini; syarat penggunaan Mamikos belum diperiksa (risiko diterima pemilik repo); data hanya dipakai untuk analisis dan perkiraan harga pasar internal (bahan pertimbangan pemilik, bukan harga resmi Kost Umik Susi) dan tidak dipublikasikan ulang; rincian turunan `PP1`–`PP8`;
+> - `CLAUDE.md` bagian 2, 3, 5, 6, 8, 9, 10, dan 12;
+> - `data/data-dictionary.md` bagian "Dataset harga kost Surabaya (eksternal — di luar repo)".
+>
+> **Format:** acceptance criteria memakai EARS. Kata kunci `WHEN`, `IF`, `THEN`, `WHILE`, `WHERE`, dan `SHALL` tetap berbahasa Inggris.
+>
+> **Penanda:**
+>
+> - **[turunan]**: rincian teknis `PP1`–`PP8` yang diterima pemilik repo pada 2 Desember 2026 lewat persetujuan rencana kerja.
+
+## Cakupan
+
+Termasuk:
+
+- Tata kelola dan penjaga repositori agar berkas CSV data Mamikos tidak pernah masuk atau ter-track git (`.gitignore` + test penjaga git di `ml/tests/test_boundaries.py`).
+- Pipeline luring deterministik `python -m pipelines.price_prediction --data <path>` (atau env `PRICE_DATA_PATH`, tanpa nilai bawaan ke dalam repo) yang menjalankan validasi masukan, penyaringan baris bertahap, pengelompokan anti-bocor `group_id`, pembagian latih/uji 80/20 (`seed = 42`), `GroupKFold` 5 lipatan di data latih saja, perbandingan 4 keluarga model (`baseline_subdistrict_median`, `Ridge`, `RandomForestRegressor`, `HistGradientBoostingRegressor` — hanya `scikit-learn`) pada target asli dan `log(harga)`, pemilihan model murni dari CV, evaluasi satu kali pada data uji, analisis galat per rentang harga dan per `subdistrict`, serta *permutation importance*.
+- Artefak keluaran yang boleh di-commit di `ml/artifacts/`: `price-model.joblib`, `price-model-meta.json`, dan `price-eval.json` (bebas data mentah, sampel baris, URL, maupun judul iklan).
+- Suite uji `pytest` di `ml/tests/test_price_prediction.py` memakai data sintetis kecil buatan test (bukan potongan data Mamikos).
+- Dokumentasi kamus data di `data/data-dictionary.md`, catatan uji di `docs/testing/price-prediction.md`, bagian `"Prediksi harga"` di `README.md` (seluruh angka dari `price-eval.json`), dan pembaruan `docs/STATUS.md`.
+- Penambahan `pandas` terpin hanya di `ml/requirements-dev.txt` agar `ml/requirements.txt` dan image `kost-ml` tetap tidak berubah.
+
+Tidak termasuk:
+
+- Endpoint HTTP baru di `kost-ml` maupun perubahan `docs/openapi.json` (`test_no_price_prediction_endpoint_is_registered` tetap berlaku).
+- Tampilan web atau integrasi dengan `kost-web` (`web/` tidak diubah).
+- Deploy ke Google Cloud Run atau perintah apa pun ke proyek Google Cloud.
+- Publikasi ulang atau penyimpanan salinan dataset mentah Mamikos di dalam repo.
+
+## Istilah
+
+| Istilah | Arti |
+| --- | --- |
+| Dataset eksternal | Berkas CSV `kos_surabaya_clean.csv` di luar repo yang path-nya hanya diberikan lewat `--data` atau env `PRICE_DATA_PATH`. |
+| `group_id` | Pengenal properti kost berbasis pembulatan koordinat 4 desimal digabung nama `subdistrict` ternormalisasi (`"<subdistrict_norm>\|<lat:.4f>\|<lon:.4f>"`) agar beberapa tipe kamar pada kost yang sama tidak terpecah antara data latih dan data uji. |
+| Kolom terlarang | Kolom yang membocorkan target harga (harga periode lain, `price_per_m2`, `price_tag`, `title_price*`, `offers_*`, `flag_*`) atau tidak tersedia untuk kamar Kost Umik Susi (rating, ulasan, klik/view/love, status promo platform, URL, ID iklan, judul iklan, waktu scrape). |
+| Skala target `raw` vs `log` | Pelatihan langsung pada `price_monthly` rupiah (`raw`) dibandingkan pelatihan pada `ln(price_monthly)` melalui `TransformedTargetRegressor(func=np.log, inverse_func=np.exp)` (`log`), dengan seluruh metrik evaluasi tetap dihitung pada skala rupiah asli. |
+| Nilai perkiraan internal | Keluaran model sebagai pembanding harga pasar untuk membantu pertimbangan pemilik Kost Umik Susi; **bukan** harga resmi dan tidak menggantikan harga yang ditetapkan pengelola (`CLAUDE.md` bagian 9). |
+
+## Requirement 1 — Sumber data eksternal, validasi path, dan tata kelola git
+
+**User story:** Sebagai pemilik repo, saya ingin pipeline hanya membaca dataset harga dari path eksternal yang diberikan eksplisit dan repositori memiliki penjaga otomatis terhadap berkas data Mamikos, supaya data mentah tidak pernah bocor ke git.
+
+Acceptance criteria:
+
+- **1.1** WHEN `python -m pipelines.price_prediction` dijalankan, THE pipeline SHALL membaca path berkas CSV dari argumen `--data` (prioritas utama) atau variabel lingkungan `PRICE_DATA_PATH` bila `--data` tidak diberikan, dan SHALL tidak memiliki nilai bawaan yang menunjuk ke dalam repositori.
+- **1.2** IF `--data` dan `PRICE_DATA_PATH` keduanya kosong, atau path yang diberikan tidak ada, berupa direktori, tidak terbaca, atau bukan berkas CSV valid, THEN THE pipeline SHALL berhenti dengan kode keluar bukan nol, mencetak pesan error berbahasa Indonesia yang jelas, dan SHALL tidak menulis atau menimpa artefak apa pun.
+- **1.3** THE `.gitignore` repositori SHALL memblokir pola `data/external/*.csv`, `data/external/**/*.csv`, `kos_surabaya*.csv`, dan `surabaya_kos*.csv`.
+- **1.4** THE suite `pytest` (`ml/tests/test_boundaries.py`) SHALL menyertakan test penjaga yang memeriksa daftar berkas ter-track git (`git ls-files`) dan pola `.gitignore`, dan SHALL gagal apabila ada berkas CSV data Mamikos yang ter-track git atau tidak terblokir `.gitignore`.
+- **1.5** THE artefak yang ditulis pipeline (`price-model.joblib`, `price-model-meta.json`, `price-eval.json`) dan seluruh dokumentasi repo SHALL tidak pernah memuat data mentah, sampel baris iklan, daftar iklan, URL iklan, `listing_id`, `room_title`, maupun path absolut lokal mesin pengembang (`PP7`).
+
+## Requirement 2 — Target `price_monthly` dan penyaringan baris bertahap
+
+**User story:** Sebagai peninjau model, saya ingin baris yang tidak valid atau bertanda cacat dibuang secara transparan dengan jumlah baris tercatat di setiap tahap, supaya kualitas data latih dan uji dapat diaudit.
+
+Acceptance criteria:
+
+- **2.1** THE pipeline SHALL memakai `price_monthly` (rupiah per bulan) sebagai satu-satunya variabel target.
+- **2.2** WHEN dataset dibaca, THE pipeline SHALL membuang baris apabila `price_monthly` kosong, non-numerik, non-finite, atau `<= 0`.
+- **2.3** WHEN dataset disaring, THE pipeline SHALL membuang baris apabila salah satu dari `flag_price_any`, `flag_size_invalid`, atau `flag_coord_invalid` bernilai benar (`True`/`1`), atau apabila koordinat pembentuk `group_id` (`latitude`/`longitude`) kosong atau non-finite.
+- **2.4** IF ambang outlier tambahan diterapkan di luar penyaringan R2.2–R2.3, THEN ambang tersebut SHALL dihitung hanya dari data latih (tidak pernah dari gabungan atau data uji). Pada rancangan ini (`PP2`), tidak ada pembuangan baris tambahan di luar R2.2–R2.3, data uji tidak pernah disaring ulang demi mengejar skor (`CLAUDE.md` bagian 9), dan statistik kuantil `price_monthly` pada data latih saja dicatat di `price-eval.json`.
+- **2.5** THE pipeline SHALL mencatat jumlah baris di setiap tahap (total baris mentah, dibuang karena harga tidak valid, dibuang per masing-masing flag `flag_price_any`/`flag_size_invalid`/`flag_coord_invalid`, total baris valid tersisa, jumlah baris latih, jumlah baris uji, serta jumlah `group_id` unik di masing-masing bagian) di `price-model-meta.json` dan `price-eval.json`.
+- **2.6** IF berkas CSV kehilangan salah satu kolom wajib (target, flag penyaringan, kolom `group_id`, atau fitur inti) atau seluruh baris gugur penyaringan sehingga tidak cukup untuk split/CV, THEN THE pipeline SHALL berhenti dengan kode keluar bukan nol dan pesan jelas tanpa menulis artefak.
+
+## Requirement 3 — Pengelompokan anti-bocor dan pembagian latih/uji
+
+**User story:** Sebagai pengembang ML, saya ingin kamar-kamar dari kost yang sama selalu berada di sisi pembagian yang sama dan data uji hanya dibuka sekali sesudah model dikunci, supaya skor evaluasi tidak menggelembung akibat kebocoran data.
+
+Acceptance criteria:
+
+- **3.1** THE pipeline SHALL membentuk `group_id` per properti kost dari kombinasi nama `subdistrict` ternormalisasi (huruf kecil, spasi tepi dibuang) dan koordinat `(latitude, longitude)` dibulatkan 4 desimal (`"<subdistrict_norm>|<lat:.4f>|<lon:.4f>"`, `PP1`).
+- **3.2** WHEN membagi data valid menjadi latih dan uji, THE pipeline SHALL membagi 80% latih / 20% uji berdasarkan `group_id` dengan `seed = 42` (`GroupShuffleSplit`), lalu memverifikasi secara independen bahwa irisan `group_id` antara data latih dan data uji adalah `0`.
+- **3.3** WHEN menyetel hyperparameter dan memilih konfigurasi pemenang, THE pipeline SHALL memakai `GroupKFold` 5 lipatan berdasarkan `group_id` di dalam data latih saja, tanpa pernah membaca target maupun fitur data uji.
+- **3.4** THE data uji SHALL dibuka tepat satu kali setelah seluruh pilihan hyperparameter dan model pemenang terkunci dari hasil CV data latih; mengubah nilai target di data uji SHALL tidak mengubah model terpilih, hyperparameter terpilih, maupun satu pun angka skor CV.
+
+## Requirement 4 — Fitur terbatas yang tersedia untuk Kost Umik Susi dan penjaga kolom terlarang
+
+**User story:** Sebagai pemilik kost dan pengembang ML, saya ingin model hanya memakai fitur yang benar-benar bisa diisi untuk kamar Kost Umik Susi dan menolak keras seluruh kolom bocor atau khusus platform, supaya model valid dipakai sebagai pembanding internal.
+
+Acceptance criteria:
+
+- **4.1** THE pipeline SHALL hanya mengizinkan kolom fitur dari daftar izin (*allowlist*): `subdistrict`, `gender` (sebagai kategori string, bukan angka berurutan), `size_m2`, `electricity_included`, `facility_total`, dan kolom biner berawalan `fac_*` (kamar, kamar mandi, bersama, parkir, dan sekitar `fac_near_*`).
+- **4.2** THE pipeline SHALL melarang keras seluruh kolom bocor atau tidak tersedia untuk Kost Umik Susi masuk sebagai fitur: semua kolom harga lain dan turunannya (`price_monthly`, `price_yearly`, `price_quarterly`, `price_weekly`, `price_daily`, `price_semiannual`, `title_price`, `title_price_unit`, `price_per_m2`, `price_title_time`, `price_remark`, `price_monthly_source`, `price_tag`), seluruh `offers_*`, seluruh `flag_*`, `rating`, `review_count`, `view_count`, `love_count`, `is_booking`, `is_mamirooms`, `goldplus_status`, `level_name`, `available_room`, `booking_type`, `room_tier`, `url`, `listing_id`, `room_title`, `scraped_at`, `property_group`, `kost_type`, dan `room_type_clean`.
+- **4.3** IF suatu daftar fitur memuat satu saja kolom terlarang, kolom berawalan `offers_`/`price_`/`flag_`, atau kolom di luar daftar izin R4.1, THEN fungsi validasi fitur SHALL melempar error (`PricePipelineError`) dan menolak pelatihan; perilaku ini SHALL dibuktikan oleh test unit di `ml/tests/test_price_prediction.py`.
+
+## Requirement 5 — Perbandingan model pada preprocessing identik dan skala target asli vs `log`
+
+**User story:** Sebagai peninjau model, saya ingin beberapa keluarga model `scikit-learn` dibandingkan secara adil pada preprocessing dan pembagian yang sama, baik pada skala rupiah langsung maupun transformasi logaritma, supaya pemilihan model berbasis bukti CV.
+
+Acceptance criteria:
+
+- **5.1** THE pipeline SHALL membandingkan empat keluarga model berbasis `scikit-learn` saja (tanpa menambah paket model baru seperti XGBoost/LightGBM/CatBoost) pada pembagian dan preprocessing yang sama (`PP4`, `PP5`):
+  - baseline median harga per `subdistrict` (cadangan median global data latih untuk kecamatan tak dikenal);
+  - `Ridge`;
+  - `RandomForestRegressor`;
+  - `HistGradientBoostingRegressor`.
+- **5.2** WHEN mengevaluasi keempat keluarga model pada R5.1, THE pipeline SHALL menguji baik target asli (`price_monthly`) maupun target logaritma (`log(price_monthly)` melalui `TransformedTargetRegressor`) untuk setiap keluarga model (total 8 konfigurasi), dan SHALL selalu menghitung seluruh metrik (`R²`, `MAE`, `MAPE`, `RMSE`) pada **skala rupiah asli**.
+- **5.3** THE seluruh parameter preprocessing (median/modus imputasi, skala numerik, kategori `OneHotEncoder`, median per `subdistrict` baseline) SHALL di-fit hanya di dalam fold latih saat CV dan di data latih saat pelatihan akhir, tidak pernah menyentuh data uji.
+- **5.4** THE pemilihan hyperparameter per konfigurasi dan pemilihan model pemenang akhir SHALL ditentukan murni dari rata-rata CV `R²` skala rupiah di data latih (tie-breaker: rata-rata CV `MAE` terendah), bukan dari skor data uji.
+
+## Requirement 6 — Pelaporan metrik lengkap, analisis galat, *permutation importance*, dan keterbatasan
+
+**User story:** Sebagai pemilik repo dan penilai, saya ingin laporan evaluasi menyajikan angka nyata secara lengkap dan jujur — termasuk bila target `R² > 0,80` tidak tercapai — beserta sebaran galat dan fitur paling berpengaruh.
+
+Acceptance criteria:
+
+- **6.1** WHEN evaluasi pada data uji selesai, THE `ml/artifacts/price-eval.json` SHALL mencatat untuk seluruh 8 konfigurasi:
+  - skor CV rata-rata ± simpangan baku (`mean`, `std`, dan daftar skor per fold) untuk `R²`, `MAE`, `MAPE`, dan `RMSE`;
+  - skor data uji untuk `R²`, `MAE`, `MAPE`, dan `RMSE` secara berdampingan dengan skor CV;
+  - status ketercapaian target `R² > 0,80` pada data uji (`target_r2_threshold = 0.80`, `target_r2_met = true|false`).
+- **6.2** IF `R²` model terpilih pada data uji tidak mencapai `0,80`, THEN laporan evaluasi, `docs/testing/price-prediction.md`, dan `README.md` SHALL melaporkannya apa adanya secara jujur tanpa mengubah data uji atau menyembunyikan hasil (`CLAUDE.md` bagian 9 dan 12).
+- **6.3** THE laporan evaluasi SHALL menyajikan analisis galat model terpilih pada data uji menurut:
+  - rentang harga bulanan (`< Rp750.000`, `Rp750.000–< Rp1.250.000`, `Rp1.250.000–< Rp2.000.000`, `>= Rp2.000.000`) berisi jumlah data, `MAE`, `MAPE`, `RMSE`, median galat absolut, dan bias;
+  - `subdistrict` untuk kecamatan dengan jumlah data uji memadai (`n >= 20`, `PP6`), serta ringkasan jumlah kecamatan di bawah ambang dukungan.
+- **6.4** THE laporan evaluasi SHALL menghitung *permutation importance* (`scoring="r2"`, `n_repeats=10`, seed tetap) pada pipeline model terpilih di data uji setelah model dikunci, melaporkan top 15 fitur paling berpengaruh (`importance_mean`, `importance_std`), dan menjelaskan secara eksplisit bahwa perhitungan dilakukan pasca-kunci (bukan untuk seleksi fitur).
+- **6.5** THE laporan evaluasi dan `README.md` SHALL mencantumkan daftar keterbatasan (harga iklan bukan transaksi, potret satu waktu 12 November 2026, bias platform Mamikos, `electricity_included` mayoritas `tidak_diketahui`, 88 baris `kontrakan`, syarat penggunaan Mamikos belum diperiksa, dan hasil prediksi bukan harga resmi Kost Umik Susi).
+
+## Requirement 7 — Artefak deterministik, `pytest` sintetis, dan dokumentasi `README.md`
+
+**User story:** Sebagai pengembang dan peninjau, saya ingin pipeline dapat dijalankan ulang secara deterministik, teruji otomatis tanpa bergantung pada data eksternal, dan terdokumentasi jelas di `README.md`.
+
+Acceptance criteria:
+
+- **7.1** WHEN `python -m pipelines.price_prediction --data <path>` dijalankan dua kali berturut-turut dengan `seed = 42` pada berkas masukan yang sama, THE isi `price-model-meta.json`, `price-eval.json`, dan prediksi pada data uji SHALL identik (deterministik).
+- **7.2** THE `ml/artifacts/price-model-meta.json` SHALL mencatat versi Python, versi paket terpin (`scikit-learn`, `numpy`, `scipy`, `joblib`, `pandas`, dsb.), daftar fitur lengkap, SHA-256 dataset, basename berkas (tanpa path absolut lokal), rentang `scraped_at`, jumlah baris/grup per tahap, dan parameter model terpilih; `ml/artifacts/price-model.joblib` SHALL dapat dimuat kembali dengan `joblib.load` dan menghasilkan prediksi numerik pada masukan fitur kamar baru.
+- **7.3** THE `ml/requirements.txt` dan image `kost-ml` SHALL tidak berubah; paket `pandas` terpin hanya boleh berada di `ml/requirements-dev.txt` dan lingkungan `ml/.venv` SHALL lulus `pip check`.
+- **7.4** THE suite `pytest` (`ml/tests/test_price_prediction.py`) SHALL berjalan luring hanya menggunakan data sintetis kecil buatan test di direktori sementara (`tmp_path`, bukan potongan data Mamikos) dan SHALL menguji: gerbang kolom terlarang, determinisme dua kali run, 0 kebocoran `group_id`, data uji tidak dipakai memilih model, pesan jelas bila `--data` / `PRICE_DATA_PATH` tidak ada, serta penyaringan baris.
+- **7.5** THE `README.md` SHALL memiliki bagian `"Prediksi harga"` yang menjelaskan masalah bisnis (perkiraan harga pasar untuk bahan pertimbangan pemilik, bukan harga resmi), sumber data secara jujur, preprocessing, tabel perbandingan seluruh konfigurasi (CV vs uji), alasan pemilihan model, keterbatasan, serta perintah menjalankan ulang pipeline, dengan seluruh angka diambil langsung dari `ml/artifacts/price-eval.json`.

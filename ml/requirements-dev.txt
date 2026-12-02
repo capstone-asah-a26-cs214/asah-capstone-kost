@@ -1,11 +1,12 @@
-# Local development and tests: the runtime packages plus the test tools.
-# Pinned the same way as requirements.txt. The container installs only
-# requirements.txt.
+# Local development, tests, and offline pipelines: the runtime packages plus
+# test and offline pipeline tools. Pinned the same way as requirements.txt.
+# The container installs only requirements.txt.
 
 -r requirements.txt
 
 pytest==9.2.0
 httpx==0.28.1  # used by the FastAPI TestClient
+pandas==3.1.2  # price-prediction offline pipeline (owner approval 2 December 2026)
 
 colorama==0.4.6 ; sys_platform == "win32"  # pytest
 httpcore==1.0.9  # httpx
@@ -13,3 +14,5 @@ iniconfig==2.3.1  # pytest
 packaging==26.3  # pytest
 pluggy==1.7.0  # pytest
 Pygments==2.21.0  # pytest
+python-dateutil==4.0.0  # pandas
+tzdata==2026.6  # pandas, python-dateutil

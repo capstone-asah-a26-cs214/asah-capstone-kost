@@ -180,3 +180,44 @@ Dua format CSV UTF-8 (tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`, pelolo
 - **Kunjungan & klik pengelola dikecualikan:** permintaan dengan cookie sesi pengelola sah (atau saat sesi tidak bisa diperiksa) tidak dihitung.
 - **Tanpa identitas pengunjung:** tidak menyimpan IP, user agent, referrer, atau ID pengunjung; kunjungan/klik berulang dari pengunjung yang membuka tab baru tetap terhitung.
 - **Tanpa backfill klik lama:** klik WhatsApp dari hari sebelum `business-indicators` aktif hanya memiliki `counts` per kamar dan tidak memiliki `bySource`, sehingga tidak muncul pada kolom `klik` per sumber.
+
+## Dataset harga kost Surabaya (eksternal — di luar repo)
+
+> **Peringatan tata kelola (keputusan pemilik repo, 2 Desember 2026):** berkas ini **sengaja disimpan di luar repo** dan **tidak boleh disalin atau di-commit ke repo** (dilindungi `.gitignore` serta penjaga `ml/tests/test_boundaries.py`). Hanya dipakai untuk analisis dan perkiraan harga pasar internal sebagai bahan pertimbangan pemilik Kost Umik Susi — bukan harga resmi dan tidak dipublikasikan ulang.
+
+| Hal | Isi |
+| --- | --- |
+| Nama berkas rujukan | `kos_surabaya_clean.csv` (disimpan di luar repo; dibaca pipeline `pipelines.price_prediction` lewat `--data <path>` atau env `PRICE_DATA_PATH`, tanpa nilai bawaan yang menunjuk ke dalam repo). |
+| Sumber | Hasil *scraping* iklan kamar kost di Kota Surabaya dari platform **Mamikos** oleh anggota tim (**Andi**), sekitar 12 November 2026. |
+| Status lisensi & kepatuhan | **Syarat penggunaan (*Terms of Service*) Mamikos belum diperiksa**; risiko hukum dan operasional diterima pemilik repo (`docs/keputusan.md`, 2 Desember 2026). Data tidak dipublikasikan ulang dan tidak disimpan di repo. |
+| Rentang `scraped_at` | `2026-11-12T07:25:38+00:00` s.d. `2026-11-12T11:48:30+00:00` (satu kali pengambilan pada 12 November 2026, ~4 jam 23 menit). |
+| Ukuran | **9.500 baris** × **158 kolom** (`12.553.240` byte, UTF-8). |
+| SHA-256 berkas | `97a622dec9acf69f4a79f473af756ae0b7cd99579f32e64bbbb4512b24f714ff` |
+| Cara mendapatkan berkas | Diminta langsung ke pemilik repo secara luring; tidak tersedia untuk diunduh dari repo. |
+| Dipakai oleh | Pipeline luring `python -m pipelines.price_prediction --data <path>` (spec `price-prediction`). Suite `pytest` memakai data sintetis kecil buatan test, bukan potongan data ini. |
+
+### Kolom yang dipakai oleh `pipelines.price_prediction`
+
+Pipeline hanya memakai kolom target, tiga flag penyaringan kualitas, kolom pembentuk `group_id`, dan **82 kolom fitur** yang juga dapat diisi untuk kamar Kost Umik Susi:
+
+| Peran | Kolom | Tipe / nilai | Arti & aturan pakai |
+| --- | --- | --- | --- |
+| Target | `price_monthly` | bilangan bulat rupiah (`> 0`) | Harga sewa bulanan yang tercantum di iklan (rupiah per bulan). Baris dengan nilai kosong, non-numerik, atau `<= 0` dibuang. |
+| Penyaringan | `flag_price_any`, `flag_size_invalid`, `flag_coord_invalid` | boolean (`True` / `False`) | Flag kualitas dari tahap pembersihan awal. Baris dibuang bila salah satu bernilai `True` (tidak dipakai sebagai fitur). |
+| Pengelompokan anti-bocor | `latitude`, `longitude`, `subdistrict` | float koordinat + teks kecamatan | Dipakai membentuk `group_id = "<subdistrict_norm>\|<lat:.4f>\|<lon:.4f>"` agar kamar dari properti yang sama tidak terpecah antara data latih dan uji. `latitude` dan `longitude` tidak masuk sebagai fitur model. |
+| Fitur kategorikal (3) | `subdistrict` | teks (31 kecamatan di Kota Surabaya) | Kecamatan lokasi kost. |
+| Fitur kategorikal (3) | `gender` | kategori string (`"0"` campur, `"1"` putra, `"2"` putri) | Jenis penghuni kost; diperlakukan sebagai kategori (bukan angka berurutan). |
+| Fitur kategorikal (3) | `electricity_included` | `termasuk` \| `tidak` \| `tidak_diketahui` | Keterangan apakah tarif iklan sudah termasuk listrik. |
+| Fitur numerik (2) | `size_m2` | float (m²) | Luas kamar dalam meter persegi. |
+| Fitur numerik (2) | `facility_total` | bilangan bulat (`>= 0`) | Jumlah total fasilitas yang tercatat pada iklan. |
+| Fitur biner fasilitas (77) | `fac_room_*` (23), `fac_bath_*` (10), `fac_share_*` (33), `fac_park_*` (3), `fac_near_*` (8) | biner `0` / `1` | Indikator ketersediaan tiap fasilitas kamar (mis. `fac_room_ac`, `fac_room_kasur`, `fac_room_lemari_storage`, `fac_room_meja`), kamar mandi (mis. `fac_bath_k_mandi_dalam`, `fac_bath_kloset_duduk`, `fac_bath_shower`), bersama (mis. `fac_share_wifi`, `fac_share_dapur`, `fac_share_cctv`), parkir (`fac_park_parkir_motor`, `fac_park_parkir_mobil`, `fac_park_parkir_sepeda`), dan lingkungan sekitar (`fac_near_*`). |
+
+**Kolom yang dilarang masuk fitur** (bocor target atau tidak tersedia untuk Kost Umik Susi, diperiksa oleh penjaga otomatis di pipeline dan `pytest`): semua kolom harga lain dan turunannya (`price_yearly`, `price_quarterly`, `price_weekly`, `price_daily`, `price_semiannual`, `title_price`, `title_price_unit`, `price_per_m2`, `price_title_time`, `price_remark`, `price_monthly_source`, `price_tag`), seluruh `offers_*`, seluruh `flag_*`, metrik popularitas/platform (`rating`, `review_count`, `view_count`, `love_count`, `is_booking`, `is_mamirooms`, `goldplus_status`, `level_name`, `available_room`, `booking_type`, `room_tier`), serta pengenal/teks mentah (`url`, `listing_id`, `room_title`, `scraped_at`, `property_group`, `kost_type`, `room_type_clean`).
+
+### Keterbatasan dataset harga
+
+- **Harga iklan bukan harga transaksi:** `price_monthly` adalah harga penawaran di iklan, bukan harga sewa akhir setelah tawar-menawar atau diskon jangka panjang.
+- **Potret satu waktu (*single-snapshot*):** seluruh 9.500 baris diambil dalam rentang ~4,5 jam pada 12 November 2026 sehingga tidak menangkap perubahan harga musiman (mis. tahun ajaran baru) maupun inflasi.
+- **Bias platform:** hanya mencakup kost Surabaya yang beriklan di Mamikos; kost tradisional sekitar kampus yang hanya mengandalkan spanduk atau rekomendasi mulut ke mulut tidak terwakili.
+- **Ketidaklengkapan keterangan listrik & kategori campur:** pada subset bersih (`9.397` baris), `electricity_included` didominasi `tidak_diketahui` (`5.681` baris / `60,5%`), dan terdapat `88` baris berlabel `property_category = kontrakan` yang tetap dipertahankan sesuai aturan penyaringan eksplisit.
+- **Syarat penggunaan belum diperiksa:** kepatuhan terhadap *Terms of Service* Mamikos belum diaudit; dataset tidak boleh dipublikasikan ulang atau disalin ke repo.
