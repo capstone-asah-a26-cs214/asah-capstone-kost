@@ -369,6 +369,21 @@ Deploy ulang `kost-web` memakai prosedur Task B7 setelah berkas `F:\kost-scratch
 | 5 | Tepat 1 `POST /api/chat` live & verifikasi log `kost-ml` (`log-704`) | `kost-web` mengembalikan HTTP **`200`** dalam `20,18 dtk` dengan fallback aman `ml_unavailable` (`103` karakter). Pemeriksaan log baca-saja `kost-ml` & `kost-web` membuktikan autentikasi ID token `kost-web` → `kost-ml` berhasil (`kost-ml` menerima `POST /chat` dan menjawab `200`), tetapi karena `POST /api/chat` dikirim langsung tanpa `POST /api/chat/warmup`, `kost-ml` mengalami *cold start* `6,17 dtk` lalu Gemini `MEDIUM` mencapai batas `15 dtk` (`21,23 dtk` total di `kost-ml` > `ML_TIMEOUT_SECONDS=20` di `kost-web`). Tidak ada `POST` tambahan dikirim sesuai batas 1 `POST`. | **Lulus (dengan catatan *cold start* tanpa warmup)** |
 | 6 | Log Cloud Run `kost-web-00014-b7f` (`log-704`) | `0` error aplikasi (`ERROR`/`CRITICAL`) dan `0` kebocoran isi pesan/alamat/rahasia/PII. Rollback ke `kost-web-00013-gl5` tidak diperlukan. | **Lulus** |
 
+### Deploy ulang perbaikan scrollbar textarea `kost-web` (B7) & penurunan `GEMINI_THINKING_LEVEL=low` pada `kost-ml` (B4 + ukur ulang B8 — 2 Desember 2026)
+
+1. **`kost-web` (prosedur B7, commit `e0965c5`):** setelah perbaikan auto-grow `<textarea>` tanpa scrollbar satu baris + uji E2E kosong/1-baris/6-baris lulus gerbang lokal penuh (`tsc` 0 `log-706`, `lint` 0 `log-707`, `test:all` 73/1234 unit + 42/711 emulator & `0` crash `0xC0000409` `log-708`, `test:e2e` **250/250** `log-710` sesudah 2 kegagalan soket transien `photo-upload-body.spec.ts` pada `log-709`), `kost-web` di-deploy ulang dengan `F:\kost-scratch\gcp-deploy\web-env-stage-b.yaml` yang sama (UTF-8 tanpa BOM, 13 variabel, `0` emulator) ke revisi **`kost-web-00015-xx5`** (`100%` trafik; rollback `kost-web-00014-b7f` di `0%`, `log-711`). Pemeriksaan GET-only (`log-712`): `KOST_ADDRESS` bebas mojibake (`ya`), `/health` `200`, `/` `200` (`NO_MOJIBAKE=True`), `/kamar/CONTOH-01` `200`, `/pengelola` `307` ke `/pengelola/masuk`, `0` error log.
+2. **`kost-ml` (prosedur B4, `ml-env-stage-b.yaml` `GEMINI_THINKING_LEVEL=low` UTF-8 tanpa BOM):** daftar unggah `ml/` tetap `49` berkas (`0` berkas terlarang, hanya `.env.example` template); `gcloud run deploy kost-ml` (`--no-allow-unauthenticated`, `--max-instances 2`, SA `kost-ml`) menghasilkan revisi **`kost-ml-00002-2bw`** (`100%` trafik; rollback `kost-ml-00001-gjn` di `0%`, `log-713`). Pemeriksaan B4 (`log-714`): `SA=kost-ml@kost-umik-susi.iam.gserviceaccount.com`, `maxScale=2`, tepat 5 env dengan `GEMINI_THINKING_LEVEL=low`, `HAS_ALL_USERS=False`, `roles/run.invoker` khusus SA `kost-web`, dan `GET /health` tanpa token ditolak **`403`**.
+3. **Ukur ulang live ala B8 (`log-715`, tepat `1` warmup + `3` `POST /api/chat`, tanpa `POST` lain):**
+
+| Permintaan (`LOW`, `kost-web-00015-xx5` → `kost-ml-00002-2bw`) | Status | Waktu klien | Waktu `kost-ml` | `reply_type` / `intent` | Token (`in` / `out` / `think`) | Pembanding `MEDIUM` (B8/B9, `kost-ml-00001-gjn`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `POST /api/chat/warmup` | `204` (`no-store`) | `0,386 dtk` | `0,048 dtk` | — | — | `0,165 dtk` klien / `0,064 dtk` `kost-ml` |
+| Q1 (alamat) | `200` (`227` kar., `mojibake=False`) | `7,496 dtk` | `7,176 dtk` | `answer` / `location_and_contact` | `in=1032, out=63, think=441` | `7,54–8,40 dtk` klien / `5,57–8,12 dtk` `kost-ml`, `think=561–660` |
+| Q2 (ambigu) | `200` (`180` kar., `mojibake=False`) | `0,268 dtk` | `0,007 dtk` | `clarification` / `ambiguous_or_general` | `0` (`static_faq`) | jalur FAQ/fallback `0,19–0,23 dtk` klien |
+| Q3 (lokasi/kontak) | `200` (`204` kar., `mojibake=False`) | `10,425 dtk` | `10,273 dtk` | `answer` / `location_and_contact` | `in=1037, out=56, think=432` | `7,54–8,40 dtk` klien / `5,57–8,12 dtk` `kost-ml`, `think=561–660` |
+
+- **Log kedua layanan (`log-715`):** `kost-ml-00002-2bw` (`13` entri, `0` error, `0` kebocoran) dan `kost-web-00015-xx5` (`19` entri, `0` error, `0` kebocoran). Rollback `kost-web-00014-b7f` maupun `kost-ml-00001-gjn` tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
