@@ -296,6 +296,12 @@ export function buildPricePredictionInput(
   };
 }
 
+export const PRICE_DISPLAY_ROUND_STEP_RP = 5_000;
+
+export function roundPriceToNearest5000(rupiah: number): number {
+  return Math.round(rupiah / PRICE_DISPLAY_ROUND_STEP_RP) * PRICE_DISPLAY_ROUND_STEP_RP;
+}
+
 export function classifyPricePosition(
   officialPrice: number | null,
   lowerBound: number,
@@ -308,7 +314,11 @@ export function classifyPricePosition(
 }
 
 export function formatPriceRange(lowerBound: number, upperBound: number): string {
-  return `${formatRupiah(lowerBound)} – ${formatRupiah(upperBound)} per bulan`;
+  return `${formatRupiah(roundPriceToNearest5000(lowerBound))} – ${formatRupiah(roundPriceToNearest5000(upperBound))} per bulan`;
+}
+
+export function formatSubdistrictComparison(subdistrict: string): string {
+  return `Dibandingkan dengan iklan kost di sekitar ${subdistrict}`;
 }
 
 export function formatPriceDelta(basePrice: number, simulatedPrice: number): string {

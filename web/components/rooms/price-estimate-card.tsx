@@ -7,6 +7,7 @@ import { callAction } from "@/lib/action-client";
 import {
   formatPriceDelta,
   formatPriceRange,
+  formatSubdistrictComparison,
   PRICE_ESTIMATE_DISCLAIMER,
   PRICE_ESTIMATE_INCOMPLETE_TITLE,
   PRICE_ESTIMATE_TITLE,
@@ -16,6 +17,7 @@ import {
   PRICE_SIMULATION_RESET_LABEL,
   PRICE_SIMULATION_SUBTITLE,
   PRICE_SIMULATION_TITLE,
+  roundPriceToNearest5000,
   SIMULATION_TOGGLE_OPTIONS,
   type MlPricePrediction,
   type PricePosition,
@@ -205,6 +207,7 @@ function ReadyPriceEstimate({
   return (
     <div
       data-testid="price-estimate-ready"
+      data-model-version={activePrediction.modelVersion}
       className="space-y-4 rounded-2xl border border-card-line bg-surface p-4"
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -215,9 +218,9 @@ function ReadyPriceEstimate({
           <p data-testid="price-estimate-range" className="text-lg font-extrabold text-ink">
             {formatPriceRange(activePrediction.lowerBound, activePrediction.upperBound)}
           </p>
-          <p className="text-xs text-ink-2">
-            Perkiraan tengah: {formatRupiah(activePrediction.predictedPrice)} per bulan · Model v
-            {activePrediction.modelVersion} ({activePrediction.resolvedSubdistrict})
+          <p data-testid="price-estimate-midpoint" className="text-xs text-ink-2">
+            Perkiraan tengah: {formatRupiah(roundPriceToNearest5000(activePrediction.predictedPrice))} per bulan ·{" "}
+            {formatSubdistrictComparison(activePrediction.resolvedSubdistrict)}
           </p>
         </div>
 
@@ -251,9 +254,14 @@ function ReadyPriceEstimate({
         </div>
       )}
 
-      <p data-testid="price-estimate-disclaimer" className="text-xs text-ink-2">
-        {PRICE_ESTIMATE_DISCLAIMER}
-      </p>
+      <div className="space-y-1">
+        <p data-testid="price-estimate-disclaimer" className="text-xs text-ink-2">
+          {PRICE_ESTIMATE_DISCLAIMER}
+        </p>
+        <p data-testid="price-estimate-model-version" className="text-xs text-ink-3">
+          versi model {activePrediction.modelVersion}
+        </p>
+      </div>
 
       <div className="space-y-3 border-t border-card-line pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

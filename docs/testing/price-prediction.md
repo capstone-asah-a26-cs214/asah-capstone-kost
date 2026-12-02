@@ -490,3 +490,13 @@ Integrasi Tahap 2 menghubungkan model aktif **v4 (`4.0.0`, `hist_gradient_boosti
 - `log-765-web-tsc.txt`, `log-766-web-lint.txt`, `log-767-web-unit.txt`: `tsc --noEmit` (`0` error), `eslint .` (`0` error), unit **74/74 berkas, 1.259/1.259 tes lulus** (`0` crash `0xC0000409`).
 - `log-762-web-test-all.txt`: emulator **43/43 berkas, 734/734 tes lulus** (`0` crash `0xC0000409`), termasuk `price-estimate.test.ts`, `emulator/kost-profile.test.ts`, `emulator/security-rules.test.ts`, `ml-boundary.test.ts`, `cross-service.test.ts`, `manager-guide.test.ts`, dan `evidence-map.test.ts`.
 - `log-768-web-e2e.txt`: Playwright E2E penuh **251/251 tes lulus** (`6,9 m`, `EXIT=0`, `360×800` & `1280×800`, termasuk `e2e/price-prediction.spec.ts` yang memverifikasi redirect `307`, data tidak lengkap dengan 0 panggilan `kost-ml`, `siteSettings/kostProfile`, 4 fasilitas baru, simulasi 0 tulis Firestore, degradasi aman saat `kost-ml` mati, label `Simulasi`, dan ketiadaan elemen prediksi harga di halaman publik `/` maupun `/kamar/[code]`).
+
+### 7.3 Uji HP Prediksi Harga (Dilakukan Pemilik Repo, 2 Desember 2026)
+- **Lingkungan live:** `kost-ml-00004-czd` + `kost-web-00016-tkg` (sebelum pembulatan tampilan Rp5.000).
+- **Perangkat:** HP Android.
+- **Hasil apa adanya:**
+  - Kartu `"Perkiraan harga pasar"` muncul di panel kamar.
+  - Kisaran `Rp525.453 – Rp742.189` per bulan, titik tengah `Rp633.821`, harga resmi kamar `Rp600.000` dengan lencana `"Dalam kisaran"`.
+  - Keterangan sumber Mamikos (Nov 2026) dan `"Bukan harga resmi"` tampil.
+  - Simulasi fasilitas (AC, kamar mandi dalam, air panas, TV, parkir mobil) tampil.
+  - Tidak ada galat.

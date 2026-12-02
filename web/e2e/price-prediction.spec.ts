@@ -37,7 +37,7 @@ async function startPredictStandIn(): Promise<void> {
         const facilities = (parsed?.facilities ?? {}) as Record<string, number>;
         const hasAc = facilities.fac_room_ac === 1;
         const hasHotWater = facilities.fac_bath_air_panas === 1;
-        const base = 900_000 + (hasAc ? 350_000 : 0) + (hasHotWater ? 150_000 : 0);
+        const base = 902_345 + (hasAc ? 350_000 : 0) + (hasHotWater ? 150_000 : 0);
         const lower = Math.round(base * (1 - 0.171));
         const upper = Math.round(base * (1 + 0.171));
         response.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -139,9 +139,15 @@ test("profil-kost redirects without session and full estimate + simulation flow 
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
   await expect(page.getByText("Perubahan tersimpan.")).toBeVisible();
 
-  // Now estimate card is ready!
+  // Now estimate card is ready (display rounded to nearest Rp5.000, natural subdistrict wording).
   await expect(page.getByTestId("price-estimate-ready")).toBeVisible();
-  await expect(page.getByTestId("price-estimate-range")).toContainText("per bulan");
+  await expect(page.getByTestId("price-estimate-ready")).toHaveAttribute("data-model-version", "4.0.0");
+  await expect(page.getByTestId("price-estimate-range")).toHaveText("Rp870.000 – Rp1.230.000 per bulan");
+  await expect(page.getByTestId("price-estimate-midpoint")).toHaveText(
+    "Perkiraan tengah: Rp1.050.000 per bulan · Dibandingkan dengan iklan kost di sekitar Rungkut",
+  );
+  await expect(page.getByTestId("price-estimate-model-version")).toHaveText("versi model 4.0.0");
+  await expect(page.getByTestId("price-estimate-ready")).not.toContainText("Model v4.0.0");
   await expect(page.getByTestId("price-estimate-disclaimer")).toContainText(
     "Perkiraan dari iklan Mamikos Surabaya (Nov 2026). Bukan harga resmi. Fasilitas lain dianggap tidak ada.",
   );

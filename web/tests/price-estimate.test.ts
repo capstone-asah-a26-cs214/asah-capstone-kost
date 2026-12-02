@@ -4,10 +4,12 @@ import {
   classifyPricePosition,
   formatPriceDelta,
   formatPriceRange,
+  formatSubdistrictComparison,
   KOST_PROFILE_FACILITY_TO_MODEL_COL,
   PRICE_ESTIMATE_DISCLAIMER,
   PRICE_SIMULATION_NOTE,
   ROOM_FACILITY_TO_MODEL_COL,
+  roundPriceToNearest5000,
   SIMULATION_TOGGLE_OPTIONS,
 } from "@/lib/price-estimate";
 import {
@@ -192,12 +194,26 @@ describe("buildPricePredictionInput (PP17-PP20)", () => {
     expect(SIMULATION_TOGGLE_OPTIONS).toHaveLength(5);
   });
 
-  it("classifies price positions and formats ranges, deltas, and fixed notices", () => {
+  it("classifies price positions from raw bounds and rounds displayed range/midpoint to nearest Rp5.000", () => {
     expect(classifyPricePosition(null, 1_000_000, 1_400_000)).toBe("no_official_price");
     expect(classifyPricePosition(900_000, 1_000_000, 1_400_000)).toBe("below");
     expect(classifyPricePosition(1_200_000, 1_000_000, 1_400_000)).toBe("within");
     expect(classifyPricePosition(1_500_000, 1_000_000, 1_400_000)).toBe("above");
+    // Boundary check: position badge uses raw bounds, NOT display-rounded Rp5.000 bounds.
+    expect(roundPriceToNearest5000(524_000)).toBe(525_000);
+    expect(classifyPricePosition(524_500, 524_000, 742_189)).toBe("within");
+    expect(roundPriceToNearest5000(742_600)).toBe(745_000);
+    expect(classifyPricePosition(743_000, 524_000, 742_600)).toBe("above");
+
+    // Display rounding to nearest Rp5.000.
+    expect(roundPriceToNearest5000(525_453)).toBe(525_000);
+    expect(roundPriceToNearest5000(633_821)).toBe(635_000);
+    expect(roundPriceToNearest5000(742_189)).toBe(740_000);
+    expect(formatPriceRange(525_453, 742_189)).toBe("Rp525.000 – Rp740.000 per bulan");
     expect(formatPriceRange(1_000_000, 1_400_000)).toBe("Rp1.000.000 – Rp1.400.000 per bulan");
+    expect(formatSubdistrictComparison("Rungkut")).toBe(
+      "Dibandingkan dengan iklan kost di sekitar Rungkut",
+    );
     expect(formatPriceDelta(1_000_000, 1_250_000)).toBe("+Rp250.000 (+25,0%)");
     expect(formatPriceDelta(1_000_000, 850_000)).toBe("-Rp150.000 (-15,0%)");
     expect(PRICE_ESTIMATE_DISCLAIMER).toContain("Bukan harga resmi.");

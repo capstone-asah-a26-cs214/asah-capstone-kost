@@ -401,6 +401,14 @@ Deploy ulang `kost-web` memakai prosedur Task B7 setelah berkas `F:\kost-scratch
 
 - **Log kedua layanan (`log-721`–`log-723`):** `0` error aplikasi dan `0` kebocoran pesan/alamat/rahasia pada `kost-ml-00003-crn` maupun `kost-web-00015-xx5` (1 `WARNING` di `kost-ml-00003-crn` hanyalah uji IAM `403` B4). Kedua jawaban disamarkan terverifikasi sopan, hanya dari fakta terverifikasi, tanpa mengarang. Rollback ke `kost-ml-00002-2bw` tidak diperlukan.
 
+### Deploy bertahap `price-prediction` Tahap 2 (`kost-ml` B4 + `kost-web` B7 + uji HP pemilik — 2 Desember 2026)
+
+1. **`kost-ml` (prosedur B4, commit `a0d0a11`, `log-769`–`log-771`):** daftar unggah `ml/` `76` berkas (termasuk `price-model.joblib` & meta v4, `0` rahasia), `ml-env-stage-b.yaml` tetap 5 variabel UTF-8 tanpa BOM; Cloud Build `3c273701-7643-4311-82a8-4451ad9642fd` `SUCCESS` (`pip check` bersih dengan `pandas==3.1.2`); revisi **`kost-ml-00004-czd`** aktif `100%` trafik (rollback `kost-ml-00003-crn` di `0%`). `describe`: SA `kost-ml@kost-umik-susi.iam.gserviceaccount.com`, `512Mi`, `maxScale: 2`, `roles/run.invoker` khusus SA `kost-web`, `HAS_ALL_USERS=False`; tanpa token `GET /health` `403` & `POST /predict-price` `403`; log startup bersih (`0` error).
+2. **`kost-web` (prosedur B7, commit `a0d0a11`, `log-772`–`log-773`):** `web-env-stage-b.yaml` tetap 13 variabel UTF-8 tanpa BOM (`0` emulator); Cloud Build `7758c477-26ad-4628-996a-d43c26f3c1f7` `SUCCESS`; revisi **`kost-web-00016-tkg`** aktif `100%` trafik (rollback `kost-web-00015-xx5` di `0%`). Pemeriksaan GET-only: `/health` `200`, `/` & `/kamar/B-31` `200` (`0` teks prediksi harga), `/pengelola` & `/pengelola/profil-kost` tanpa sesi `307` ke `/pengelola/masuk`; log startup bersih (`0` `ConfigError`/error).
+3. **Uji HP prediksi harga (dilakukan pemilik repo, 2 Desember 2026):**
+   - Perangkat: HP Android.
+   - Kartu `"Perkiraan harga pasar"` muncul di panel kamar. Kisaran `Rp525.453 – Rp742.189` per bulan, titik tengah `Rp633.821`, harga resmi kamar `Rp600.000` dengan lencana `"Dalam kisaran"`. Keterangan sumber Mamikos (Nov 2026) dan `"Bukan harga resmi"` tampil. Simulasi fasilitas (AC, kamar mandi dalam, air panas, TV, parkir mobil) tampil. Tidak ada galat.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
