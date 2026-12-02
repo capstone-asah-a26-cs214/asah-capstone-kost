@@ -409,6 +409,12 @@ Deploy ulang `kost-web` memakai prosedur Task B7 setelah berkas `F:\kost-scratch
    - Perangkat: HP Android.
    - Kartu `"Perkiraan harga pasar"` muncul di panel kamar. Kisaran `Rp525.453 – Rp742.189` per bulan, titik tengah `Rp633.821`, harga resmi kamar `Rp600.000` dengan lencana `"Dalam kisaran"`. Keterangan sumber Mamikos (Nov 2026) dan `"Bukan harga resmi"` tampil. Simulasi fasilitas (AC, kamar mandi dalam, air panas, TV, parkir mobil) tampil. Tidak ada galat.
 
+### Deploy `kost-faq` & seed wawancara Desember 2026 (`kost-ml` B4 + `kost-web` B7 — 2 Desember 2026)
+
+1. **`kost-ml` (prosedur B4, commit `a1781f6`, `log-797`–`log-799`):** `ml-env-stage-b.yaml` tetap 5 variabel UTF-8 tanpa BOM; revisi **`kost-ml-00005-jvh`** aktif `100%` trafik (rollback `kost-ml-00004-czd`); SA `kost-ml`, `maxScale: 2`, `roles/run.invoker` khusus SA `kost-web`, `HAS_ALL_USERS=False`, `GET /health` tanpa token `403`.
+2. **`kost-web` (prosedur B7, commit `a1781f6`, `log-800`–`log-801`):** `web-env-stage-b.yaml` tetap 13 variabel UTF-8 tanpa BOM; revisi **`kost-web-00018-l4f`** aktif `100%` trafik (rollback `kost-web-00017-cv5`); SA `kost-web`, `1Gi`, `maxScale: 2`, `KOST_ADDRESS` bersih, `/health` `200`, `/` `200`, `/biaya-dan-aturan` `200`, `/pengelola/faq` tanpa sesi `307 → /pengelola/masuk`, `0` error log.
+3. **Seed produksi (`log-802`–`log-803`) & verifikasi live (`log-804`):** `seed-interview` sungguhan satu kali membuat `19` FAQ (`17` *verified*, `2` *draft*), menambah `shared_wifi`/`cctv`/`gate_key` ke `siteSettings/kostProfile`, dan `0` kamar diubah (`6` dilewati). Uji live: `GET /biaya-dan-aturan` `200` memuat `17` entri (`0` draf); 3 `POST /api/chat` (`"boleh bawa kucing?"` & `"ada jam malam?"` dijawab dari FAQ; `"ada DP?"` `unknown`/`low_confidence`). Rincian di `docs/testing/kost-faq.md`.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

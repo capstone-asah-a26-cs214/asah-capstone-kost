@@ -3,7 +3,7 @@
 - **Tanggal sumber:** wawancara tim dengan pengelola (rekaman), Desember 2026.
 - **Narasumber:** pengelola Kost Umik Susi *(tanpa mencantumkan nama orang)*.
 - **Penyimpanan rekaman:** rekaman dan transkrip **tidak disimpan di repo**.
-- **Batas privasi:** dokumen ini sengaja **tidak memuat** nama orang, cerita tentang penghuni, kejadian kehilangan, rencana meminta KTP/nomor orang tua, nomor rekening, foto bukti bayar, nomor WhatsApp, alamat resmi, koordinat, maupun tautan peta.
+- **Batas privasi:** Dokumen ini tidak memuat nama orang, data atau cerita tentang penghuni, nomor rekening, nomor WhatsApp, alamat, koordinat, maupun tautan peta.
 
 **Arti penanda status pada tiap fakta:**
 

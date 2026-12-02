@@ -2,7 +2,7 @@
 
 > **Status:** disetujui pemilik repo sekaligus (`requirements.md`, `design.md`, `tasks.md`) pada 2 Desember 2026.
 > **Sumber keputusan:** hasil wawancara tim dengan pengelola Kost Umik Susi (rekaman, Desember 2026; transkrip tidak disimpan di repo).
-> **Batas privasi:** tidak memuat nama orang, cerita tentang penghuni, kejadian kehilangan, rencana meminta KTP/nomor orang tua, nomor rekening, foto bukti bayar, nomor WhatsApp nyata, alamat resmi, koordinat, atau tautan Maps di repo, dataset, FAQ, maupun chatbot.
+> **Batas privasi:** tidak memuat nama orang, data atau cerita tentang penghuni, nomor rekening, foto bukti bayar, nomor WhatsApp nyata, alamat resmi, koordinat, atau tautan Maps di repo, dataset, FAQ, maupun chatbot.
 
 ## Ringkasan User Story
 
