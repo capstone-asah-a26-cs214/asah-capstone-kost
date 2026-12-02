@@ -35,6 +35,21 @@ def test_reads_all_variables() -> None:
     assert settings.gemini_thinking_level == "LOW"
 
 
+def test_accepts_gemini_35_flash_lite_with_low_thinking_on_global() -> None:
+    settings = load_settings(
+        {
+            "GEMINI_MODEL": "gemini-3.5-flash-lite",
+            "GEMINI_THINKING_LEVEL": "low",
+            "GOOGLE_CLOUD_LOCATION": "global",
+            "GEMINI_TIMEOUT_SECONDS": "15",
+        }
+    )
+    assert settings.gemini_model == "gemini-3.5-flash-lite"
+    assert settings.gemini_thinking_level == "LOW"
+    assert settings.google_cloud_location == "global"
+    assert settings.gemini_timeout_seconds == 15.0
+
+
 def test_optional_variables_may_be_empty() -> None:
     settings = load_settings(
         {

@@ -384,6 +384,23 @@ Deploy ulang `kost-web` memakai prosedur Task B7 setelah berkas `F:\kost-scratch
 
 - **Log kedua layanan (`log-715`):** `kost-ml-00002-2bw` (`13` entri, `0` error, `0` kebocoran) dan `kost-web-00015-xx5` (`19` entri, `0` error, `0` kebocoran). Rollback `kost-web-00014-b7f` maupun `kost-ml-00001-gjn` tidak diperlukan.
 
+### Penggantian model `kost-ml` ke `gemini-3.5-flash-lite` `LOW` (B4 + ukur ulang B8 — 2 Desember 2026)
+
+1. **Verifikasi dokumentasi resmi Google Cloud & `pytest` (`log-717`):** `gemini-3.5-flash-lite` terverifikasi berstatus **GA** (rilis 21 Juli 2026, pensiun 21 Juli 2027 atau lebih lambat), tersedia di location `global`, mendukung `thinking_level=LOW`, dan berharga Standard PayGo Global **$0,30** input / **$2,50** output per 1 juta token (`docs/testing/model-service-chatbot.md`). Uji `ml` `pytest -v` lulus **220 passed** (`log-717`, termasuk uji konfigurasi `gemini-3.5-flash-lite` + `low` dan tanpa `frequency_penalty`/`presence_penalty`).
+2. **Deploy `kost-ml` (prosedur B4; `kost-web-00015-xx5` tidak di-deploy ulang):** `F:\kost-scratch\gcp-deploy\ml-env-stage-b.yaml` diperbarui dalam **UTF-8 tanpa BOM** (`HasBom=False`, 5 variabel; hanya `GEMINI_MODEL` berubah menjadi `gemini-3.5-flash-lite`, sedangkan `GEMINI_THINKING_LEVEL=low`, `GOOGLE_CLOUD_LOCATION=global`, dan `GEMINI_TIMEOUT_SECONDS=15` tetap). Pradeploy lulus (`49` berkas unggah, `0` berkas terlarang); `gcloud run deploy kost-ml` (`--no-allow-unauthenticated`, `--max-instances 2`, SA `kost-ml`, `log-718`) menghasilkan revisi **`kost-ml-00003-crn`** (`100%` trafik; rollback `kost-ml-00002-2bw` tersimpan di `0%`). Pemeriksaan B4 (`log-719`): `SA=kost-ml@kost-umik-susi.iam.gserviceaccount.com`, `maxScale=2`, tepat 5 env (`GEMINI_MODEL=gemini-3.5-flash-lite`, `GEMINI_THINKING_LEVEL=low`), `HAS_ALL_USERS=False`, `roles/run.invoker` khusus SA `kost-web`, dan `GET /health` tanpa token ditolak **`403`**.
+3. **Ukur ulang live ala B8 (`kost-web-00015-xx5` → `kost-ml-00003-crn`, `log-720`–`log-723`):**
+
+| Permintaan (`3.5 Flash-Lite LOW`) | Status | Waktu klien | Waktu `kost-ml` | `reply_type` / `intent` | Token (`in` / `out` / `think`) | Pembanding `Hydrogen LOW` (`kost-ml-00002-2bw`) |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| Run 1 — `POST /api/chat/warmup` | `204` (`no-store`) | `1,340 dtk` *(TLS awal; `kost-web` `0,157 dtk`)* | `0,051 dtk` | — | — | `0,386 dtk` klien / `0,048 dtk` `kost-ml` |
+| Run 1 — Q1 (alamat) | `200` | `2,569 dtk` | `2,287 dtk` | *(teks tidak terekam: bug skrip `$parsed.reply`)* | `in=1027, out=49, think=None` | `7,496 dtk` klien / `7,176 dtk` `kost-ml` (`think=441`) |
+| Run 1 — Q2 (ambigu) | `200` | `0,234 dtk` | `0,004 dtk` | `static_faq` | `0` (`static_faq`) | `0,268 dtk` klien / `0,007 dtk` `kost-ml` |
+| Run 1 — Q3 (lokasi/kontak) | `200` | `1,173 dtk` | `1,046 dtk` | *(teks tidak terekam: bug skrip `$parsed.reply`)* | `in=1032, out=52, think=None` | `10,425 dtk` klien / `10,273 dtk` `kost-ml` (`think=432`) |
+| Run 2 (izin 2 `POST` cek teks) — Q1 (alamat) | `200` (`186` kar., `mojibake=False`, `matches_config_addr=True`) | **`1,477 dtk`** | **`0,965 dtk`** | `answer` / `location_and_contact` | `in=1027, out=49, think=None` | `7,496 dtk` klien / `7,176 dtk` `kost-ml` (`think=441`) |
+| Run 2 (izin 2 `POST` cek teks) — Q3 (lokasi/kontak) | `200` (`214` kar., `mojibake=False`, `matches_config_addr=True`) | **`1,228 dtk`** | **`1,103 dtk`** | `answer` / `location_and_contact` | `in=1032, out=56, think=None` | `10,425 dtk` klien / `10,273 dtk` `kost-ml` (`think=432`) |
+
+- **Log kedua layanan (`log-721`–`log-723`):** `0` error aplikasi dan `0` kebocoran pesan/alamat/rahasia pada `kost-ml-00003-crn` maupun `kost-web-00015-xx5` (1 `WARNING` di `kost-ml-00003-crn` hanyalah uji IAM `403` B4). Kedua jawaban disamarkan terverifikasi sopan, hanya dari fakta terverifikasi, tanpa mengarang. Rollback ke `kost-ml-00002-2bw` tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

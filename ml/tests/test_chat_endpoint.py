@@ -443,6 +443,17 @@ def test_build_generate_content_config_passes_thinking_level_and_falls_back_if_s
     assert cfg.thinking_config is not None
     assert cfg.thinking_config.thinking_level == real_types.ThinkingLevel.MEDIUM
 
+    low_cfg = build_generate_content_config(
+        real_types,
+        system_instruction="Instruksi uji",
+        thinking_level="LOW",
+    )
+    assert low_cfg.max_output_tokens == 2048
+    assert low_cfg.thinking_config is not None
+    assert low_cfg.thinking_config.thinking_level == real_types.ThinkingLevel.LOW
+    assert low_cfg.frequency_penalty is None
+    assert low_cfg.presence_penalty is None
+
     class OldTypesStub:
         class GenerateContentConfig:
             model_fields = {"system_instruction": None, "temperature": None, "max_output_tokens": None}
