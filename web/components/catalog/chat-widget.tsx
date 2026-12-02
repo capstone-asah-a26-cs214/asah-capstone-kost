@@ -50,8 +50,31 @@ import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
 const LAUNCHER_SIZE_PX = 56;
 const LAUNCHER_GAP_PX = 12;
 const DEFAULT_BAR_OFFSET_PX = 116;
-// 1 line = 44 px (leading-6 24 px + py-2.5 20 px); 4 lines = 4 * 24 + 20 = 116 px.
-const MAX_TEXTAREA_HEIGHT_PX = 116;
+// 1 line = 44 px (leading-6 24 px + py-[9px] 18 px + border 2 px);
+// 4 lines = 4 * 24 + 18 + 2 = 116 px.
+const MIN_TEXTAREA_HEIGHT_PX = 44;
+const MAX_TEXTAREA_LINES = 4;
+
+// Computes exact border-box height from scrollHeight + vertical borders so
+// empty and 1-4 line inputs never overflow by 2 px and show a scrollbar on
+// Windows Chrome/Edge, switching to overflow-y: auto strictly past 4 lines.
+function syncTextareaHeight(el: HTMLTextAreaElement): void {
+  const cs = window.getComputedStyle(el);
+  const lineHeight = Number.parseFloat(cs.lineHeight) || 24;
+  const padY =
+    (Number.parseFloat(cs.paddingTop) || 0) + (Number.parseFloat(cs.paddingBottom) || 0);
+  const borderY =
+    (Number.parseFloat(cs.borderTopWidth) || 0) + (Number.parseFloat(cs.borderBottomWidth) || 0);
+  const minHeight = Math.max(MIN_TEXTAREA_HEIGHT_PX, Math.ceil(lineHeight + padY + borderY));
+  const maxHeight = Math.ceil(lineHeight * MAX_TEXTAREA_LINES + padY + borderY);
+
+  el.style.overflowY = "hidden";
+  el.style.height = "0px";
+  const neededHeight = Math.ceil(el.scrollHeight + borderY);
+  const clampedHeight = Math.max(minHeight, Math.min(neededHeight, maxHeight));
+  el.style.height = `${clampedHeight}px`;
+  el.style.overflowY = neededHeight > maxHeight ? "auto" : "hidden";
+}
 
 const subscribeNoop = () => () => {};
 const useIsClient = () => useSyncExternalStore(subscribeNoop, () => true, () => false);
@@ -203,14 +226,23 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
     };
   }, [isOpen, isMobile]);
 
-  // Auto-grow composer textarea smoothly from 1 line up to 4 lines.
+  // Auto-grow composer textarea smoothly from 1 line up to 4 lines without
+  // showing a scrollbar while <= 4 lines (overflow-y: auto only past 4 lines).
   useEffect(() => {
     if (!isOpen) return;
     const el = inputRef.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, MAX_TEXTAREA_HEIGHT_PX)}px`;
+    syncTextareaHeight(el);
   }, [draft, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const el = inputRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => syncTextareaHeight(el));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isOpen]);
 
   // Focus input when opened, trap Tab/Shift+Tab inside panel, and close on Escape.
   useEffect(() => {
@@ -563,7 +595,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                   placeholder={CHAT_INPUT_PLACEHOLDER}
                   disabled={isSending}
                   data-testid="chat-input"
-                  className="min-h-11 flex-1 resize-none overflow-y-auto rounded-xl border border-control-line bg-surface px-3 py-2.5 text-sm leading-6 text-ink placeholder:text-ink-3"
+                  className="box-border min-h-11 flex-1 resize-none overflow-y-hidden rounded-xl border border-control-line bg-surface px-3 py-[9px] text-sm leading-6 text-ink placeholder:text-ink-3"
                 />
                 <button
                   type="submit"

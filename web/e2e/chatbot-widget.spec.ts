@@ -210,6 +210,52 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   expect(Math.round(submitBox?.width ?? 0)).toBeGreaterThanOrEqual(44);
   await expect(page.getByTestId("chat-char-counter")).toHaveCount(0);
 
+  // Textarea auto-grow: no scrollbar when empty or 1 line; caps at 4 lines and scrolls at 6 lines.
+  const emptyMetrics = await input.evaluate((el: HTMLTextAreaElement) => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+    overflowY: getComputedStyle(el).overflowY,
+    resize: getComputedStyle(el).resize,
+  }));
+  expect(emptyMetrics.scrollHeight).toBeLessThanOrEqual(emptyMetrics.clientHeight);
+  expect(emptyMetrics.overflowY).toBe("hidden");
+  expect(emptyMetrics.resize).toBe("none");
+
+  await input.fill("Berapa harga kamar?");
+  const oneLineMetrics = await input.evaluate((el: HTMLTextAreaElement) => ({
+    scrollHeight: el.scrollHeight,
+    clientHeight: el.clientHeight,
+    overflowY: getComputedStyle(el).overflowY,
+    height: el.getBoundingClientRect().height,
+  }));
+  expect(oneLineMetrics.scrollHeight).toBeLessThanOrEqual(oneLineMetrics.clientHeight);
+  expect(oneLineMetrics.overflowY).toBe("hidden");
+
+  await input.fill("Baris 1\nBaris 2\nBaris 3\nBaris 4");
+  const fourLineHeight = await input.evaluate((el: HTMLTextAreaElement) => ({
+    height: el.getBoundingClientRect().height,
+    overflowY: getComputedStyle(el).overflowY,
+  }));
+  expect(fourLineHeight.overflowY).toBe("hidden");
+  expect(fourLineHeight.height).toBeGreaterThan(oneLineMetrics.height);
+
+  await input.fill("Baris 1\nBaris 2\nBaris 3\nBaris 4\nBaris 5\nBaris 6");
+  const sixLineMetrics = await input.evaluate((el: HTMLTextAreaElement) => {
+    el.scrollTop = 40;
+    return {
+      height: el.getBoundingClientRect().height,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      overflowY: getComputedStyle(el).overflowY,
+      scrollTop: el.scrollTop,
+    };
+  });
+  expect(Math.abs(sixLineMetrics.height - fourLineHeight.height)).toBeLessThanOrEqual(2);
+  expect(sixLineMetrics.overflowY).toBe("auto");
+  expect(sixLineMetrics.scrollHeight).toBeGreaterThan(sixLineMetrics.clientHeight);
+  expect(sixLineMetrics.scrollTop).toBeGreaterThan(0);
+  await input.fill("");
+
   // Empty submit rejected client-side without calling /api/chat; quick pills remain.
   await submit.click();
   await expect(page.getByTestId("chat-validation-error")).toContainText("Tulis pertanyaan lebih dulu.");
