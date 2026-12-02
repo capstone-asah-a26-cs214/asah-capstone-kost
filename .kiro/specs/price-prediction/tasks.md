@@ -120,7 +120,14 @@
   - Perbarui `docs/panduan-pengelola.md` (sinkron dengan `manager-guide.test.ts`), `docs/testing/price-prediction.md`, `README.md`, `docs/STATUS.md`, dan `docs/keputusan.md`.
   - Jalankan seluruh gerbang dengan log (`ml`: `pip check` `log-760` + `pytest -v` 266/266 `log-761`; `web`: `tsc` `log-765`, `lint` `log-766`, unit 74/1259 `log-767`, emulator 43/734 `log-762`, `test:e2e` 251/251 `log-768`), commit, dan push.
 
-- [ ] **Task 24 — Deploy berurutan `kost-ml` (B4) → `kost-web` (B7) & verifikasi live** (R13.6)
+- [x] **Task 24 — Deploy berurutan `kost-ml` (B4) → `kost-web` (B7) & verifikasi live** (R13.6)
   - Deploy `kost-ml` lebih dulu (prosedur B4, `ml-env-stage-b.yaml`, rollback `kost-ml-00003-crn`), verifikasi IAM/403/log.
   - Deploy `kost-web` (prosedur B7, `web-env-stage-b.yaml`, rollback `kost-web-00015-xx5`), verifikasi `GET`/publik bersih/`307`/log + 1 panggilan perkiraan kamar simulasi tanpa asisten menyentuh kata sandi.
   - Catat hasil deploy di `docs/testing/gcp-deployment.md`, `docs/testing/price-prediction.md`, dan `docs/STATUS.md`, commit, push, dan serahkan langkah uji di HP.
+  - *Dicentang 3 Desember 2026 dari bukti yang sudah ada:*
+    - `docs/testing/gcp-deployment.md`, bagian "Deploy bertahap `price-prediction` Tahap 2": commit `a0d0a11` dideploy.
+    - `kost-ml-00004-czd` (B4): `log-770` revisi melayani `100%`; `log-771` `BUILD_STATUS=SUCCESS`, tanpa token `GET /health` dan `POST /predict-price` `403`.
+    - `kost-web-00016-tkg` (B7): `log-772`–`log-773` `/health` `200`; `/` dan `/kamar/...` `200` tanpa teks prediksi; panel `307` ke `/pengelola/masuk`.
+    - Uji HP Android oleh pemilik repo (`docs/testing/price-prediction.md` 7.3): kartu "Perkiraan harga pasar" muncul tanpa galat, dan asisten tidak menyentuh kata sandi.
+    - **Catatan:** panggilan perkiraan itu dilakukan pemilik repo pada kamar berharga resmi Rp600.000. Catatan uji tidak menyebut kamar itu berlabel simulasi.
+    - Pembulatan Rp5.000 dideploy belakangan di `kost-web-00017-cv5` (commit `58965f0`).
