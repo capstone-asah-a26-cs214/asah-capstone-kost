@@ -22,6 +22,7 @@ from pipelines.market_analysis.schema import (
     AC_STATUS_ORDER,
     BATH_STATUS_ORDER,
     CURATED_FACILITIES,
+    ELECTRICITY_STATUS_ORDER,
     INSUFFICIENT_DATA_LABEL,
     INTENT_LABELS_ID,
     KOST_PLACEHOLDER_VALUE,
@@ -35,9 +36,10 @@ from pipelines.price_prediction.schema import TARGET_COLUMN
 
 
 @dataclass(frozen=True)
-class ModelV2Reference:
+class PriceModelReference:
     """Read-only summary extracted from ml/artifacts/price-eval.json (never retrained)."""
 
+    iteration: int
     selected_config: str
     cv_r2_mean: float
     test_r2: float
@@ -50,17 +52,17 @@ class ModelV2Reference:
     second_importance_mean: float
 
 
-def load_model_v2_reference(price_eval_path: Path) -> ModelV2Reference:
+def load_price_model_reference(price_eval_path: Path) -> PriceModelReference:
     """Read permutation importance and test metrics from ml/artifacts/price-eval.json."""
     if not price_eval_path.exists() or not price_eval_path.is_file():
         raise MarketAnalysisError(
-            f"Berkas rujukan evaluasi model v2 tidak ditemukan: {price_eval_path.name}."
+            f"Berkas rujukan evaluasi model harga tidak ditemukan: {price_eval_path.name}."
         )
     try:
         payload = json.loads(price_eval_path.read_text(encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001
         raise MarketAnalysisError(
-            f"Gagal membaca JSON rujukan model v2 ({price_eval_path.name}): {exc.__class__.__name__}."
+            f"Gagal membaca JSON rujukan model harga ({price_eval_path.name}): {exc.__class__.__name__}."
         ) from exc
 
     selection = payload.get("selection")
@@ -97,7 +99,8 @@ def load_model_v2_reference(price_eval_path: Path) -> ModelV2Reference:
             second_mean = float(entry["importance_mean"])
             break
 
-    return ModelV2Reference(
+    return PriceModelReference(
+        iteration=int(payload.get("iteration", 3)),
         selected_config=str(selection.get("selected_config", "")),
         cv_r2_mean=float(selection["selected_cv_r2_mean"]),
         test_r2=float(selection["selected_test_r2"]),
@@ -242,12 +245,20 @@ def _compute_weighted_strata_gap(
     *,
     min_group_n: int = MIN_GROUP_N,
 ) -> tuple[int, int, int, str, str, str, str, str]:
-    """Compare AC vs Non-AC strictly inside matched (subdistrict, KMD, Wi-Fi, size_band) strata."""
+    """Compare AC vs Non-AC strictly inside matched (subdistrict, KMD, Wi-Fi, size_band) strata (RA10).
+
+    Weight per valid stratum s (n_ac_s >= min_group_n and n_non_ac_s >= min_group_n):
+        w_s = n_ac_s + n_non_ac_s
+    Weighted medians & gap:
+        w_ac = sum(w_s * median_ac_s) / sum(w_s)
+        w_non = sum(w_s * median_non_ac_s) / sum(w_s)
+        w_diff_rp = sum(w_s * (median_ac_s - median_non_ac_s)) / sum(w_s) == w_ac - w_non
+        w_diff_pct = (w_diff_rp / w_non) * 100
+    """
     strata_weights: list[float] = []
     ac_meds: list[float] = []
     non_meds: list[float] = []
     diffs_rp: list[float] = []
-    diffs_pct: list[float] = []
     total_ac = 0
     total_non = 0
     valid_strata = 0
@@ -273,13 +284,11 @@ def _compute_weighted_strata_gap(
                     med_ac = float(np.median(ac_vals))
                     med_non = float(np.median(non_vals))
                     diff_rp = med_ac - med_non
-                    diff_pct = (diff_rp / med_non) * 100.0 if med_non > 0 else 0.0
                     weight = float(n_ac + n_non)
                     strata_weights.append(weight)
                     ac_meds.append(med_ac)
                     non_meds.append(med_non)
                     diffs_rp.append(diff_rp)
-                    diffs_pct.append(diff_pct)
                     total_ac += n_ac
                     total_non += n_non
                     valid_strata += 1
@@ -292,7 +301,7 @@ def _compute_weighted_strata_gap(
     w_ac = float(np.sum(w * np.asarray(ac_meds)) / w_sum)
     w_non = float(np.sum(w * np.asarray(non_meds)) / w_sum)
     w_diff_rp = float(np.sum(w * np.asarray(diffs_rp)) / w_sum)
-    w_diff_pct = float(np.sum(w * np.asarray(diffs_pct)) / w_sum)
+    w_diff_pct = (w_diff_rp / w_non) * 100.0 if w_non > 0 else 0.0
     return (
         total_ac,
         total_non,
@@ -308,73 +317,118 @@ def _compute_weighted_strata_gap(
 def compute_bq2_ac_gap(
     clean_df: pd.DataFrame,
     focus_area: FocusArea,
-    model_ref: ModelV2Reference,
+    model_ref: PriceModelReference,
     *,
     min_group_n: int = MIN_GROUP_N,
 ) -> list[dict[str, Any]]:
-    """Compute BQ2 AC vs Non-AC price gap within same subdistrict & similar facility groups."""
+    """Compute BQ2 AC vs Non-AC price gap within same subdistrict, electricity status, and matched strata."""
     rows: list[dict[str, Any]] = []
+
+    def append_single_cell_gap(
+        cell_df: pd.DataFrame,
+        *,
+        tingkat: str,
+        wilayah: str,
+        kelompok: str,
+        note: str,
+    ) -> None:
+        ac_vals = cell_df.loc[cell_df["is_ac"], TARGET_COLUMN].to_numpy(dtype=np.float64)
+        non_vals = cell_df.loc[~cell_df["is_ac"], TARGET_COLUMN].to_numpy(dtype=np.float64)
+        n_ac = int(len(ac_vals))
+        n_non = int(len(non_vals))
+        if n_ac < min_group_n or n_non < min_group_n:
+            rows.append(
+                {
+                    "tingkat_perbandingan": tingkat,
+                    "wilayah": wilayah,
+                    "kelompok_fasilitas": kelompok,
+                    "n_ac": n_ac,
+                    "n_non_ac": n_non,
+                    "jumlah_strata_valid": 0,
+                    "median_ac_rp": "",
+                    "median_non_ac_rp": "",
+                    "selisih_rp": "",
+                    "selisih_persen": "",
+                    "status_sampel": INSUFFICIENT_DATA_LABEL,
+                    "catatan": note,
+                }
+            )
+        else:
+            med_ac = float(np.median(ac_vals))
+            med_non = float(np.median(non_vals))
+            diff_rp = med_ac - med_non
+            diff_pct = (diff_rp / med_non) * 100.0 if med_non > 0 else 0.0
+            rows.append(
+                {
+                    "tingkat_perbandingan": tingkat,
+                    "wilayah": wilayah,
+                    "kelompok_fasilitas": kelompok,
+                    "n_ac": n_ac,
+                    "n_non_ac": n_non,
+                    "jumlah_strata_valid": 1,
+                    "median_ac_rp": _format_int_rp(med_ac),
+                    "median_non_ac_rp": _format_int_rp(med_non),
+                    "selisih_rp": _format_int_rp(diff_rp),
+                    "selisih_persen": f"{diff_pct:.1f}",
+                    "status_sampel": SUFFICIENT_DATA_LABEL,
+                    "catatan": note,
+                }
+            )
 
     def append_kmd_pair(scope_df: pd.DataFrame, wilayah: str, note: str) -> None:
         for bath_label in BATH_STATUS_ORDER:
             bath_flag = bath_label == "KM Dalam"
             sub_bath = scope_df.loc[scope_df["is_kmd"] == bath_flag]
-            ac_vals = sub_bath.loc[sub_bath["is_ac"], TARGET_COLUMN].to_numpy(dtype=np.float64)
-            non_vals = sub_bath.loc[~sub_bath["is_ac"], TARGET_COLUMN].to_numpy(dtype=np.float64)
-            n_ac = int(len(ac_vals))
-            n_non = int(len(non_vals))
-            if n_ac < min_group_n or n_non < min_group_n:
-                rows.append(
-                    {
-                        "tingkat_perbandingan": "kecamatan_kmd",
-                        "wilayah": wilayah,
-                        "kelompok_fasilitas": bath_label,
-                        "n_ac": n_ac,
-                        "n_non_ac": n_non,
-                        "jumlah_strata_valid": 0,
-                        "median_ac_rp": "",
-                        "median_non_ac_rp": "",
-                        "selisih_rp": "",
-                        "selisih_persen": "",
-                        "status_sampel": INSUFFICIENT_DATA_LABEL,
-                        "catatan": note,
-                    }
-                )
-            else:
-                med_ac = float(np.median(ac_vals))
-                med_non = float(np.median(non_vals))
-                diff_rp = med_ac - med_non
-                diff_pct = (diff_rp / med_non) * 100.0 if med_non > 0 else 0.0
-                rows.append(
-                    {
-                        "tingkat_perbandingan": "kecamatan_kmd",
-                        "wilayah": wilayah,
-                        "kelompok_fasilitas": bath_label,
-                        "n_ac": n_ac,
-                        "n_non_ac": n_non,
-                        "jumlah_strata_valid": 1,
-                        "median_ac_rp": _format_int_rp(med_ac),
-                        "median_non_ac_rp": _format_int_rp(med_non),
-                        "selisih_rp": _format_int_rp(diff_rp),
-                        "selisih_persen": f"{diff_pct:.1f}",
-                        "status_sampel": SUFFICIENT_DATA_LABEL,
-                        "catatan": note,
-                    }
-                )
+            append_single_cell_gap(
+                sub_bath,
+                tingkat="kecamatan_kmd",
+                wilayah=wilayah,
+                kelompok=bath_label,
+                note=note,
+            )
 
-    caution_note = "Hubungan asosiatif pada harga iklan (bukan sebab-akibat dan bukan harga transaksi)."
+    caution_note = "Hubungan asosiatif pada harga iklan kamar kost (bukan sebab-akibat dan bukan harga transaksi)."
     for sub in focus_area.all_subdistricts:
         append_kmd_pair(clean_df.loc[clean_df["subdistrict"] == sub], sub, caution_note)
 
     home = focus_area.home_subdistrict
+    home_df = clean_df.loc[clean_df["subdistrict"] == home]
     focus_df = clean_df.loc[clean_df["subdistrict"].isin(set(focus_area.all_subdistricts))]
     area_label = f"Area sekitar ({home} + {len(focus_area.neighbor_subdistricts)} tetangga)"
     append_kmd_pair(focus_df, area_label, caution_note)
     append_kmd_pair(clean_df, "Surabaya keseluruhan", caution_note)
 
-    # Tighter matched strata: (subdistrict, KMD, Wi-Fi, size_band) weighted by stratum sample size
+    # BQ2 additional breakdown by electricity_included for home & focus area (RA11)
+    elec_note = (
+        "Pemecahan menurut electricity_included (syarat kedua sisi n_ac>=10 dan n_non_ac>=10). "
+        + caution_note
+    )
+    for scope_df, wilayah in ((home_df, home), (focus_df, area_label)):
+        for elec_code, elec_label in ELECTRICITY_STATUS_ORDER:
+            elec_df = scope_df.loc[scope_df["electricity_norm"] == elec_code]
+            append_single_cell_gap(
+                elec_df,
+                tingkat="wilayah_listrik",
+                wilayah=wilayah,
+                kelompok=elec_label,
+                note=elec_note,
+            )
+    for scope_df, wilayah in ((home_df, home), (focus_df, area_label)):
+        for elec_code, elec_label in ELECTRICITY_STATUS_ORDER:
+            elec_df = scope_df.loc[scope_df["electricity_norm"] == elec_code]
+            for bath_label in BATH_STATUS_ORDER:
+                bath_flag = bath_label == "KM Dalam"
+                append_single_cell_gap(
+                    elec_df.loc[elec_df["is_kmd"] == bath_flag],
+                    tingkat="wilayah_listrik_kmd",
+                    wilayah=wilayah,
+                    kelompok=f"{elec_label} | {bath_label}",
+                    note=elec_note,
+                )
+
+    # Tighter matched strata: (subdistrict, KMD, Wi-Fi, size_band) weighted by stratum sample size (RA10)
     strata_scopes = (
-        (clean_df.loc[clean_df["subdistrict"] == home], home),
+        (home_df, home),
         (focus_df, area_label),
         (clean_df, "Surabaya keseluruhan"),
     )
@@ -396,17 +450,20 @@ def compute_bq2_ac_gap(
                 "selisih_persen": w_diff_pct,
                 "status_sampel": status,
                 "catatan": (
-                    "Rata-rata tertimbang jumlah iklan hanya pada strata dengan n_ac>=10 dan n_non_ac>=10. "
+                    "Bobot w_s=n_ac+n_non_ac hanya pada strata n_ac>=10 & n_non_ac>=10; "
+                    "selisih_rp=median_ac_tertimbang-median_non_ac_tertimbang; "
+                    "selisih_persen=(selisih_rp/median_non_ac_tertimbang)x100% (RA10). "
                     + caution_note
                 ),
             }
         )
 
     # Read-only reference row from ml/artifacts/price-eval.json (no retraining)
+    iter_tag = f"v{model_ref.iteration}"
     rows.append(
         {
-            "tingkat_perbandingan": "rujukan_model_v2",
-            "wilayah": "Surabaya (data uji model v2)",
+            "tingkat_perbandingan": f"rujukan_model_{iter_tag}",
+            "wilayah": f"Surabaya (data uji model {iter_tag})",
             "kelompok_fasilitas": f"permutation_importance fac_room_ac (peringkat #{model_ref.ac_rank_input} dari {model_ref.total_input_features} fitur)",
             "n_ac": "",
             "n_non_ac": "",
@@ -415,12 +472,13 @@ def compute_bq2_ac_gap(
             "median_non_ac_rp": "",
             "selisih_rp": "",
             "selisih_persen": "",
-            "status_sampel": "rujukan_eval_v2",
+            "status_sampel": f"rujukan_eval_{iter_tag}",
             "catatan": (
-                f"Model {model_ref.selected_config} (CV R2={model_ref.cv_r2_mean:.4f}, Test R2={model_ref.test_r2:.4f}, "
-                f"Test MAE=Rp{int(round(model_ref.test_mae)):,}): fac_room_ac delta_R2={model_ref.ac_importance_mean:.4f} "
-                f"(+/-{model_ref.ac_importance_std:.4f}), jauh di atas peringkat #2 ({model_ref.second_feature_name} "
-                f"delta_R2={model_ref.second_importance_mean:.4f}). Dirujuk tanpa melatih ulang."
+                f"Model {model_ref.selected_config} {iter_tag} kos-saja (CV R2={model_ref.cv_r2_mean:.4f}, "
+                f"Test R2={model_ref.test_r2:.4f}, Test MAE=Rp{int(round(model_ref.test_mae)):,}): "
+                f"fac_room_ac delta_R2={model_ref.ac_importance_mean:.4f} (+/-{model_ref.ac_importance_std:.4f}), "
+                f"jauh di atas peringkat #2 ({model_ref.second_feature_name} delta_R2={model_ref.second_importance_mean:.4f}). "
+                "Dirujuk tanpa melatih ulang."
             ).replace(",", "."),
         }
     )

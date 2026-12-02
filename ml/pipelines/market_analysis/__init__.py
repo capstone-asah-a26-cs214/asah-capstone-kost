@@ -9,12 +9,12 @@ from typing import Any
 
 from pipelines.chatbot_dataset.validate import DEFAULT_CLEAN_PATH, DEFAULT_SIMULATED_PATH
 from pipelines.market_analysis.analysis import (
-    ModelV2Reference,
+    PriceModelReference,
     compute_bq1_price_segments,
     compute_bq2_ac_gap,
     compute_bq3_facilities,
     compute_bq4_chatbot_intents,
-    load_model_v2_reference,
+    load_price_model_reference,
     write_deterministic_csv,
 )
 from pipelines.market_analysis.charts import generate_all_charts
@@ -51,7 +51,7 @@ class MarketAnalysisResult:
     clean_rows: int
     unique_groups: int
     focus_area: FocusArea
-    model_v2_ref: ModelV2Reference
+    model_ref: PriceModelReference
     csv_paths: dict[str, Path]
     figure_paths: dict[str, Path]
     row_counts: dict[str, int]
@@ -82,7 +82,7 @@ def run_market_analysis(
         raise MarketAnalysisError(str(exc)) from exc
 
     # Load read-only references and validate inputs BEFORE writing any output files.
-    model_ref = load_model_v2_reference(price_eval_path)
+    model_ref = load_price_model_reference(price_eval_path)
     wrangled = wrangle_market_dataset(resolved_csv, price_eval_path=price_eval_path)
     focus_area = resolve_focus_subdistricts(
         wrangled.clean_df,
@@ -206,6 +206,7 @@ def run_market_analysis(
         bq4_rows=bq4_rows,
         focus_area=focus_area,
         figures_dir=figures_dir,
+        model_iteration=model_ref.iteration,
     )
 
     return MarketAnalysisResult(
@@ -214,7 +215,7 @@ def run_market_analysis(
         clean_rows=wrangled.clean_rows,
         unique_groups=wrangled.unique_groups,
         focus_area=focus_area,
-        model_v2_ref=model_ref,
+        model_ref=model_ref,
         csv_paths=csv_paths,
         figure_paths=figure_paths,
         row_counts=row_counts,

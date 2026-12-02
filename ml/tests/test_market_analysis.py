@@ -24,22 +24,23 @@ REPO_ROOT = ML_ROOT.parent
 
 def _write_synthetic_price_eval(path: Path) -> Path:
     payload = {
+        "iteration": 3,
         "dataset": {
             "sha256": "synthetic-sha-different",
             "row_counts": {"valid_rows": 100},
             "group_counts": {"total_groups": 90},
         },
         "selection": {
-            "selected_config": "hist_gradient_boosting_raw",
-            "selected_cv_r2_mean": 0.72814,
-            "selected_test_r2": 0.697502,
-            "selected_test_mae": 189921.94,
+            "selected_config": "hist_gradient_boosting_log",
+            "selected_cv_r2_mean": 0.732132,
+            "selected_test_r2": 0.767004,
+            "selected_test_mae": 167886.61,
         },
         "permutation_importance": {
             "total_features_evaluated": 84,
             "top_features": [
-                {"feature": "fac_room_ac", "importance_mean": 0.451719, "importance_std": 0.019757},
-                {"feature": "latitude", "importance_mean": 0.035243, "importance_std": 0.004628},
+                {"feature": "fac_room_ac", "importance_mean": 0.496912, "importance_std": 0.016894},
+                {"feature": "size_m2", "importance_mean": 0.045396, "importance_std": 0.005119},
             ],
         },
     }
@@ -78,6 +79,11 @@ def _build_synthetic_market_csv(path: Path, *, include_small_cell: bool = True) 
                     lon = round(base_lon + float(rng.uniform(-0.004, 0.004)), 6)
                     has_wifi = 1 if (k % 5 != 0) else 0
                     size_m2 = float([9.0, 12.0, 16.0][k % 3])
+                    # Give KecAlpha KM Luar few 'tidak' rows (n=4 < 10) to test electricity n>=10 suppression
+                    if sub == "KecAlpha" and is_kmd == 0:
+                        elec_status = "tidak" if k < 4 else ("termasuk" if k < 12 else "tidak_diketahui")
+                    else:
+                        elec_status = ["termasuk", "tidak", "tidak_diketahui"][k % 3]
                     base_price = 650_000 + (550_000 * is_ac) + (200_000 * is_kmd) + (80_000 * has_wifi)
                     price = int(round((base_price + float(rng.normal(0, 40_000))) / 10_000) * 10_000)
                     price = max(350_000, price)
@@ -95,7 +101,7 @@ def _build_synthetic_market_csv(path: Path, *, include_small_cell: bool = True) 
                             "title_price": price,
                             "title_price_unit": "bulan",
                             "property_category": "kos",
-                            "electricity_included": "termasuk" if k % 3 == 0 else "tidak_diketahui",
+                            "electricity_included": elec_status,
                             "scraped_at": "2026-11-12T08:00:00+00:00",
                             "flag_price_any": False,
                             "flag_price_out_of_range": False,
@@ -130,7 +136,7 @@ def _build_synthetic_market_csv(path: Path, *, include_small_cell: bool = True) 
                         }
                     )
 
-    # Add 2 invalid rows to exercise cleaning funnel
+    # Add 2 invalid kos rows + 3 kontrakan rows (1 with flag) to exercise 3-stage cleaning funnel
     bad_price = dict(records[0])
     bad_price["listing_id"] = "SYNTH_BAD_PRICE"
     bad_price["price_monthly"] = 0
@@ -140,6 +146,14 @@ def _build_synthetic_market_csv(path: Path, *, include_small_cell: bool = True) 
     bad_flag["listing_id"] = "SYNTH_BAD_FLAG"
     bad_flag["flag_coord_invalid"] = True
     records.append(bad_flag)
+
+    for k_i, k_cat in enumerate(("kontrakan", " Kontrakan ", "KONTRAKAN"), start=1):
+        k_rec = dict(records[k_i])
+        k_rec["listing_id"] = f"SYNTH_KONTRAKAN_{k_i}"
+        k_rec["property_category"] = k_cat
+        k_rec["price_monthly"] = 8_500_000
+        k_rec["flag_size_invalid"] = k_i == 3
+        records.append(k_rec)
 
     pd.DataFrame(records).to_csv(path, index=False, encoding="utf-8")
     return path
@@ -242,6 +256,52 @@ def test_outputs_have_no_per_listing_rows_and_enforce_min_n_10(tmp_path: Path) -
     assert bq2_small[0]["status_sampel"] == INSUFFICIENT_DATA_LABEL
     assert bq2_small[0]["selisih_rp"] == ""
     assert bq2_small[0]["selisih_persen"] == ""
+
+    # 3b. Verify kontrakan exclusion in wrangling-summary.csv & sanity-checks.csv (RA9)
+    with result.csv_paths["wrangling"].open("r", encoding="utf-8", newline="") as handle:
+        wrang_by_metric = {r["metrik"]: r for r in csv.DictReader(handle)}
+    assert wrang_by_metric["tahap_1_dibuang_kontrakan"]["nilai"] == "3"
+    assert int(wrang_by_metric["jumlah_baris_bersih_akhir"]["nilai"]) == result.clean_rows
+    # 6 subdistricts x 4 cells x 20 rows minus 15 rows in small cell KecBeta = 465 clean kos rows
+    assert result.clean_rows == 465
+
+    with result.csv_paths["sanity"].open("r", encoding="utf-8", newline="") as handle:
+        sanity_by_code = {r["kode_cek"]: r for r in csv.DictReader(handle)}
+    assert sanity_by_code["SC11"]["status"] == "LULUS"
+    assert "0 baris kontrakan" in sanity_by_code["SC11"]["nilai_terukur"]
+
+    # 3c. Verify RA10 weighted strata arithmetic consistency & RA11 electricity breakdown + v3 ref
+    strata_rows = [r for r in bq2_rows if r["tingkat_perbandingan"] == "strata_fasilitas_serupa"]
+    assert len(strata_rows) == 3
+    for row in strata_rows:
+        if row["status_sampel"] == SUFFICIENT_DATA_LABEL:
+            med_ac = int(row["median_ac_rp"])
+            med_non = int(row["median_non_ac_rp"])
+            diff_rp = int(row["selisih_rp"])
+            diff_pct = float(row["selisih_persen"])
+            assert abs((med_ac - med_non) - diff_rp) <= 1
+            expected_pct = round((diff_rp / med_non) * 100.0, 1)
+            assert abs(diff_pct - expected_pct) <= 0.1
+
+    elec_rows = [r for r in bq2_rows if r["tingkat_perbandingan"] == "wilayah_listrik"]
+    elec_kmd_rows = [r for r in bq2_rows if r["tingkat_perbandingan"] == "wilayah_listrik_kmd"]
+    assert len(elec_rows) == 6
+    assert len(elec_kmd_rows) == 12
+    small_elec = [
+        r
+        for r in elec_kmd_rows
+        if r["wilayah"] == "KecAlpha"
+        and r["kelompok_fasilitas"] == "Listrik: tidak termasuk tarif | KM Luar / lainnya"
+    ]
+    assert len(small_elec) == 1
+    assert small_elec[0]["status_sampel"] == INSUFFICIENT_DATA_LABEL
+    assert small_elec[0]["selisih_rp"] == ""
+    assert small_elec[0]["selisih_persen"] == ""
+
+    v3_ref_rows = [r for r in bq2_rows if r["tingkat_perbandingan"] == "rujukan_model_v3"]
+    assert len(v3_ref_rows) == 1
+    assert v3_ref_rows[0]["status_sampel"] == "rujukan_eval_v3"
+    assert "hist_gradient_boosting_log" in v3_ref_rows[0]["catatan"]
 
     # 4. BQ3 placeholder column & BQ4 all 7 intents
     with result.csv_paths["bq3"].open("r", encoding="utf-8", newline="") as handle:

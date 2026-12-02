@@ -21,6 +21,7 @@ REQUIRED_MARKET_COLUMNS: tuple[str, ...] = (
     "latitude",
     "longitude",
     "price_monthly",
+    "property_category",
     "flag_price_any",
     "flag_size_invalid",
     "flag_coord_invalid",
@@ -62,6 +63,13 @@ SIZE_BAND_ORDER: tuple[str, ...] = (
 # Exact 4 segments for BQ1 (AC vs Non-AC x KM Dalam vs KM Luar/lainnya).
 AC_STATUS_ORDER: tuple[str, ...] = ("AC", "Non-AC")
 BATH_STATUS_ORDER: tuple[str, ...] = ("KM Dalam", "KM Luar / lainnya")
+
+# Normalized electricity_included categories for BQ2 breakdown (RA11).
+ELECTRICITY_STATUS_ORDER: tuple[tuple[str, str], ...] = (
+    ("termasuk", "Listrik: termasuk tarif"),
+    ("tidak", "Listrik: tidak termasuk tarif"),
+    ("tidak_diketahui", "Listrik: tidak diketahui"),
+)
 
 # Output filenames (safe against Mamikos CSV git-tracking guard patterns).
 CSV_WRANGLING_SUMMARY = "wrangling-summary.csv"

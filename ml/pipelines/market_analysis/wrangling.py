@@ -22,8 +22,13 @@ from pipelines.price_prediction.data import (
     _parse_flag_series,
     build_group_ids,
     compute_sha256,
+    is_excluded_property_category,
 )
-from pipelines.price_prediction.schema import FILTER_FLAG_COLUMNS, TARGET_COLUMN
+from pipelines.price_prediction.schema import (
+    FILTER_FLAG_COLUMNS,
+    PROPERTY_CATEGORY_COLUMN,
+    TARGET_COLUMN,
+)
 
 
 @dataclass(frozen=True)
@@ -60,19 +65,28 @@ def _binary_series(df: pd.DataFrame, col: str) -> np.ndarray:
     return vals >= 1.0
 
 
+def _normalize_electricity_status(value: Any) -> str:
+    text = _normalize_text(value).casefold()
+    if text == "termasuk":
+        return "termasuk"
+    if text in {"tidak", "tidak_termasuk", "tidak termasuk"}:
+        return "tidak"
+    return "tidak_diketahui"
+
+
 def _read_price_eval_reference(price_eval_path: Path | None) -> dict[str, Any] | None:
     if price_eval_path is None:
         return None
     if not price_eval_path.exists() or not price_eval_path.is_file():
         raise MarketAnalysisError(
-            f"Berkas evaluasi model v2 tidak ditemukan: {price_eval_path.name}. "
+            f"Berkas evaluasi model harga tidak ditemukan: {price_eval_path.name}. "
             "Jalankan atau periksa path --price-eval."
         )
     try:
         return json.loads(price_eval_path.read_text(encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001
         raise MarketAnalysisError(
-            f"Gagal membaca JSON evaluasi model v2 ({price_eval_path.name}): {exc.__class__.__name__}."
+            f"Gagal membaca JSON evaluasi model harga ({price_eval_path.name}): {exc.__class__.__name__}."
         ) from exc
 
 
@@ -211,22 +225,44 @@ def wrangle_market_dataset(
                 f"Dari {bulan_n} iklan bersatuan judul 'bulan'; perbedaan >10% dicatat sebagai flag_price_title_mismatch atau variasi promo/diskon.",
             )
 
-    if "property_category" in raw_df.columns:
-        cat_counts = raw_df["property_category"].fillna("kosong").astype(str).str.strip().value_counts()
+    if PROPERTY_CATEGORY_COLUMN in raw_df.columns:
+        cat_counts = raw_df[PROPERTY_CATEGORY_COLUMN].fillna("kosong").astype(str).str.strip().value_counts()
         cat_summary = "; ".join(f"{k}={int(v)}" for k, v in sorted(cat_counts.items()))
         add_row(
             "assessing",
             "sebaran_property_category",
             cat_summary,
             "baris",
-            "Dipertahankan apa adanya pada penyaringan standar agar konsisten dengan spec price-prediction.",
+            "Baris property_category=kontrakan (rumah sewa utuh) dikeluarkan pada Tahap 1 cleaning agar BQ1-BQ3 khusus pasar kamar kost dan konsisten dengan price-prediction v3.",
         )
 
-    # --- 3. CLEANING (exact same staged filtering as price-prediction) ---
-    prices_raw = pd.to_numeric(raw_df[TARGET_COLUMN], errors="coerce").to_numpy(dtype=np.float64)
+    # --- 3. CLEANING (exact same 3-stage kos-only filtering as price-prediction v3, RA9) ---
+    kontrakan_mask_raw = is_excluded_property_category(raw_df[PROPERTY_CATEGORY_COLUMN])
+    dropped_kontrakan = int(np.sum(kontrakan_mask_raw))
+    # Count overlap between kontrakan and quality flags for transparent comparison against v1/v2
+    raw_flag_any = (
+        _parse_flag_series(raw_df["flag_price_any"])
+        | _parse_flag_series(raw_df["flag_size_invalid"])
+        | _parse_flag_series(raw_df["flag_coord_invalid"])
+        | ~(
+            np.isfinite(pd.to_numeric(raw_df["latitude"], errors="coerce").to_numpy(dtype=np.float64))
+            & np.isfinite(pd.to_numeric(raw_df["longitude"], errors="coerce").to_numpy(dtype=np.float64))
+        )
+    )
+    kontrakan_with_quality_flag = int(np.sum(kontrakan_mask_raw & raw_flag_any))
+    kontrakan_clean_impact = dropped_kontrakan - kontrakan_with_quality_flag
+
+    df_in_scope = raw_df.loc[~kontrakan_mask_raw].reset_index(drop=True)
+    after_scope_rows = int(len(df_in_scope))
+    if after_scope_rows == 0:
+        raise MarketAnalysisError(
+            "Seluruh baris pada berkas CSV termasuk kategori terlarang (kontrakan); tidak ada iklan kamar kost tersisa."
+        )
+
+    prices_raw = pd.to_numeric(df_in_scope[TARGET_COLUMN], errors="coerce").to_numpy(dtype=np.float64)
     valid_price_mask = np.isfinite(prices_raw) & (prices_raw > 0.0)
     dropped_invalid_price = int(np.sum(~valid_price_mask))
-    df_price_valid = raw_df.loc[valid_price_mask].reset_index(drop=True)
+    df_price_valid = df_in_scope.loc[valid_price_mask].reset_index(drop=True)
     after_valid_price_rows = int(len(df_price_valid))
 
     flag_masks = {flag: _parse_flag_series(df_price_valid[flag]) for flag in FILTER_FLAG_COLUMNS}
@@ -246,7 +282,7 @@ def wrangle_market_dataset(
 
     if clean_rows == 0:
         raise MarketAnalysisError(
-            "Seluruh baris gugur pada tahap cleaning harga/flag; tidak ada data tersisa untuk analisis."
+            "Seluruh baris gugur pada tahap cleaning cakupan/harga/flag; tidak ada data tersisa untuk analisis."
         )
 
     # Normalize key columns and attach group_id + derived flags for analysis
@@ -261,6 +297,7 @@ def wrangle_market_dataset(
     clean_df["is_kmd"] = _binary_series(clean_df, "fac_bath_k_mandi_dalam")
     clean_df["is_wifi"] = _binary_series(clean_df, "fac_share_wifi") | _binary_series(clean_df, "fac_room_wifi")
     clean_df["size_band"] = [_classify_size_band(v) for v in clean_df["size_m2"].tolist()]
+    clean_df["electricity_norm"] = [_normalize_electricity_status(v) for v in clean_df["electricity_included"].tolist()]
 
     group_vc = pd.Series(clean_df["group_id"]).value_counts()
     unique_groups = int(len(group_vc))
@@ -291,24 +328,35 @@ def wrangle_market_dataset(
         "Dilaporkan secara deskriptif tanpa pembuangan tambahan (kost eksklusif Surabaya sah berada di atas batas IQR); statistik utama memakai median dan P25-P75 agar tahan outlier.",
     )
 
-    # Cleaning funnel rows
+    # Cleaning funnel rows (3 stages matching price-prediction v3, RA9)
     add_row(
         "cleaning",
-        "tahap_1_dibuang_harga_tidak_valid",
-        dropped_invalid_price,
+        "tahap_1_dibuang_kontrakan",
+        dropped_kontrakan,
         "baris",
-        f"Membuang price_monthly kosong/non-numerik/<=0; tersisa {after_valid_price_rows} baris.",
+        (
+            f"Membuang property_category=kontrakan (rumah sewa utuh); tersisa {after_scope_rows} baris kos. "
+            f"Sebanyak {kontrakan_with_quality_flag} baris kontrakan juga bertanda flag kualitas sehingga "
+            f"dampak bersih terhadap penyaringan sebelumnya adalah -{kontrakan_clean_impact} baris."
+        ),
     )
     add_row(
         "cleaning",
-        "tahap_2_dibuang_flag_kualitas_dan_koordinat",
+        "tahap_2_dibuang_harga_tidak_valid",
+        dropped_invalid_price,
+        "baris",
+        f"Membuang price_monthly kosong/non-numerik/<=0 pada data kos; tersisa {after_valid_price_rows} baris.",
+    )
+    add_row(
+        "cleaning",
+        "tahap_3_dibuang_flag_kualitas_dan_koordinat",
         dropped_quality_union,
         "baris",
         (
             f"Gabungan flag_price_any ({int(np.sum(flag_masks['flag_price_any']))}), "
             f"flag_size_invalid ({int(np.sum(flag_masks['flag_size_invalid']))}), "
             f"flag_coord_invalid ({int(np.sum(flag_masks['flag_coord_invalid']))}), "
-            f"dan koordinat kosong ({int(np.sum(missing_coord_mask))})."
+            f"dan koordinat kosong ({int(np.sum(missing_coord_mask))}) pada data kos."
         ),
     )
     add_row(
@@ -316,7 +364,11 @@ def wrangle_market_dataset(
         "jumlah_baris_bersih_akhir",
         clean_rows,
         "baris",
-        f"Retensi {clean_rows / raw_rows * 100:.2f}% dari {raw_rows} baris mentah ({unique_groups} grup properti unik; {int(clean_df['subdistrict'].nunique())} kecamatan).",
+        (
+            f"Retensi {clean_rows / raw_rows * 100:.2f}% dari {raw_rows} baris mentah "
+            f"({clean_rows / after_scope_rows * 100:.2f}% dari {after_scope_rows} baris kos; "
+            f"{unique_groups} grup properti unik; {int(clean_df['subdistrict'].nunique())} kecamatan)."
+        ),
     )
 
     # --- 4. SANITY CHECKS (Memeriksa ketepatan) ---
@@ -440,25 +492,37 @@ def wrangle_market_dataset(
         eval_rows = eval_ds.get("row_counts", {}).get("valid_rows")
         eval_groups = eval_ds.get("group_counts", {}).get("total_groups")
         eval_sha = eval_ds.get("sha256")
+        eval_iter = eval_data.get("iteration", 3)
         if eval_sha == sha256:
             matched = (eval_rows == clean_rows) and (eval_groups == unique_groups)
             add_check(
                 "SC10",
-                "Kecocokan baris bersih & group_id dengan ml/artifacts/price-eval.json",
+                f"Kecocokan baris bersih & group_id dengan ml/artifacts/price-eval.json (v{eval_iter})",
                 "LULUS" if matched else "CATATAN",
                 f"baris={clean_rows} (eval={eval_rows}); grup={unique_groups} (eval={eval_groups})",
                 "Identik dengan spec price-prediction",
-                "Memastikan aturan penyaringan dan pengelompokan properti sama persis dengan model prediksi harga v2.",
+                f"Memastikan aturan penyaringan kos-saja dan pengelompokan properti sama persis dengan model prediksi harga v{eval_iter}.",
             )
         else:
             add_check(
                 "SC10",
-                "Kecocokan berkas masukan terhadap ml/artifacts/price-eval.json",
+                f"Kecocokan berkas masukan terhadap ml/artifacts/price-eval.json (v{eval_iter})",
                 "CATATAN",
                 f"baris={clean_rows}; grup={unique_groups} (SHA-256 berbeda dari eval resmi)",
                 "Cocok saat memakai berkas resmi yang sama",
                 "Normal pada pengujian dengan data sintetis.",
             )
+
+    # SC11: Verify zero kontrakan rows remain in clean_df
+    remaining_kontrakan = int(np.sum(is_excluded_property_category(clean_df[PROPERTY_CATEGORY_COLUMN])))
+    add_check(
+        "SC11",
+        "Nol baris property_category=kontrakan pada data bersih BQ1-BQ3",
+        "LULUS" if remaining_kontrakan == 0 else "CATATAN",
+        f"{remaining_kontrakan} baris kontrakan dari {clean_rows} baris",
+        "0 baris kontrakan",
+        "Memastikan seluruh angka BQ1-BQ3 hanya mencakup iklan kamar kost (RA9).",
+    )
 
     return WrangledMarketData(
         source_filename=data_path.name,

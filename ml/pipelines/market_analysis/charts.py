@@ -152,7 +152,7 @@ def _plot_bq1_prices(
     fig.text(
         0.01,
         -0.06,
-        "Sumber: Olahan agregat iklan kost Surabaya Mamikos (potret 12 Nov 2026; harga iklan, bukan harga transaksi; semua kelompok n >= 10).",
+        "Sumber: Olahan agregat iklan kamar kost Surabaya Mamikos tanpa kontrakan (potret 12 Nov 2026; harga iklan, bukan harga transaksi; semua kelompok n >= 10).",
         fontsize=8,
         color="#4B5563",
     )
@@ -164,6 +164,8 @@ def _plot_bq2_ac_gap(
     bq2_rows: list[dict[str, Any]],
     focus_area: FocusArea,
     out_path: Path,
+    *,
+    model_iteration: int = 3,
 ) -> None:
     """Plot BQ2: Median AC vs Non-AC monthly price inside same subdistrict & bathroom group."""
     _configure_style()
@@ -249,8 +251,8 @@ def _plot_bq2_ac_gap(
     fig.text(
         0.01,
         -0.05,
-        f"*Kecamatan Kost Umik Susi ({focus_area.home_subdistrict}). Persentase menunjukkan selisih median AC terhadap Non-AC.\n"
-        "Sumber: Olahan agregat iklan Mamikos (12 Nov 2026) & rujukan model v2 (fac_room_ac #1). Hubungan asosiatif pada harga iklan, bukan sebab-akibat.",
+        f"*Kecamatan Kost Umik Susi ({focus_area.home_subdistrict}). Persentase = (median AC - median Non-AC) / median Non-AC.\n"
+        f"Sumber: Olahan agregat iklan kamar kost Mamikos tanpa kontrakan (12 Nov 2026) & rujukan model v{model_iteration} (fac_room_ac #1). Hubungan asosiatif pada harga iklan, bukan sebab-akibat.",
         fontsize=8,
         color="#4B5563",
     )
@@ -317,7 +319,7 @@ def _plot_bq3_facilities(
         0.01,
         -0.04,
         f"Label angka kanan: {home} / Area sekitar. Kolom pembanding Kost Umik Susi belum ditampilkan karena menunggu konfirmasi pengelola.\n"
-        "Sumber: Olahan agregat iklan kost Surabaya Mamikos (potret 12 Nov 2026; seluruh cakupan n >= 10).",
+        "Sumber: Olahan agregat iklan kamar kost Surabaya Mamikos tanpa kontrakan (potret 12 Nov 2026; seluruh cakupan n >= 10).",
         fontsize=8,
         color="#4B5563",
     )
@@ -408,6 +410,7 @@ def generate_all_charts(
     bq4_rows: list[dict[str, Any]],
     focus_area: FocusArea,
     figures_dir: Path,
+    model_iteration: int = 3,
 ) -> dict[str, Path]:
     """Generate all 4 deterministic Indonesian PNG charts in figures_dir."""
     figures_dir.mkdir(parents=True, exist_ok=True)
@@ -418,7 +421,7 @@ def generate_all_charts(
         "bq4": figures_dir / FIG_BQ4,
     }
     _plot_bq1_prices(bq1_rows, focus_area, paths["bq1"])
-    _plot_bq2_ac_gap(bq2_rows, focus_area, paths["bq2"])
+    _plot_bq2_ac_gap(bq2_rows, focus_area, paths["bq2"], model_iteration=model_iteration)
     _plot_bq3_facilities(bq3_rows, focus_area, paths["bq3"])
     _plot_bq4_intents(bq4_rows, paths["bq4"])
     return paths

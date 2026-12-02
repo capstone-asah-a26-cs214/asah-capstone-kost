@@ -229,36 +229,36 @@ Enam berkas CSV **agregat murni** (UTF-8 tanpa BOM, pemisah koma `,`, akhiran ba
 
 | Hal | Isi |
 | --- | --- |
-| Sumber masukan | 1. Dataset eksternal `kos_surabaya_clean.csv` di luar repo (Mamikos, 12 November 2026, SHA-256 `97a622dec9acf69f4a79f473af756ae0b7cd99579f32e64bbbb4512b24f714ff`).<br>2. Dataset pertanyaan chatbot Spec 8 (`data/simulated/chatbot-questions/questions.csv` + opsional `data/clean/chatbot-questions/questions.csv`; saat ini `222 team_authored` + `26 interview_informed` + `0 real_anonymized`).<br>3. Rujukan baca-saja `ml/artifacts/price-eval.json` (model `price-prediction` v2, tanpa pelatihan ulang).<br>4. Nama kecamatan fokus (`Rungkut`) ditentukan di memori dari `KOST_MAP_LAT`/`KOST_MAP_LNG` env lokal scratchpad + 5 tetangga terdekat (`Gunung Anyar`, `Sukolilo`, `Tenggilis Mejoyo`, `Wonocolo`, `Wonokromo`). Data aplikasi Firestore tidak diambil. |
-| Aturan privasi & agregasi | **Tidak ada baris per iklan**, tidak ada `listing_id`, `url`, `room_title`, `group_id`, koordinat iklan, alamat resmi, nomor WhatsApp, maupun koordinat Kost Umik Susi. Setiap baris ringkasan wajib memenuhi `n >= 10`; kelompok dengan `n < 10` diberi `status_sampel = "data terlalu sedikit"` dengan angka statistik dikosongkan (`""`). |
-| Tanggal dibangkitkan | 2 Desember 2026 (`seed = 42`, deterministik). |
+| Sumber masukan | 1. Dataset eksternal `kos_surabaya_clean.csv` di luar repo (Mamikos, 12 November 2026, SHA-256 `97a622dec9acf69f4a79f473af756ae0b7cd99579f32e64bbbb4512b24f714ff`); baris `property_category = kontrakan` (`102` mentah; dampak bersih `-88`) dikeluarkan di Tahap 1 sehingga BQ1–BQ3 memakai **`9.309` baris bersih kos-saja** (`8.429` grup properti unik).<br>2. Dataset pertanyaan chatbot Spec 8 (`data/simulated/chatbot-questions/questions.csv` + opsional `data/clean/chatbot-questions/questions.csv`; saat ini `222 team_authored` + `26 interview_informed` + `0 real_anonymized`).<br>3. Rujukan baca-saja `ml/artifacts/price-eval.json` (model `price-prediction` **v3** kos-saja, tanpa pelatihan ulang).<br>4. Nama kecamatan fokus (`Rungkut`) ditentukan di memori dari `KOST_MAP_LAT`/`KOST_MAP_LNG` env lokal scratchpad + 5 tetangga terdekat (`Gunung Anyar`, `Sukolilo`, `Tenggilis Mejoyo`, `Wonocolo`, `Wonokromo`). Data aplikasi Firestore tidak diambil. |
+| Aturan privasi & agregasi | **Tidak ada baris per iklan**, tidak ada `listing_id`, `url`, `room_title`, `group_id`, koordinat iklan, alamat resmi, nomor WhatsApp, maupun koordinat Kost Umik Susi. Setiap baris ringkasan wajib memenuhi `n >= 10` (untuk BQ2, kedua sisi `n_ac >= 10` **dan** `n_non_ac >= 10`); kelompok di bawah ambang diberi `status_sampel = "data terlalu sedikit"` dengan angka statistik dikosongkan (`""`). |
+| Tanggal dibangkitkan | 2 Desember 2026 (Revisi 1 kos-saja, `seed = 42`, deterministik). |
 | Pemanggil notebook | `ml/notebooks/analisis-pasar.ipynb` (notebook tipis pemanggil pipeline). |
 
 ### 1. `data/clean/market-analysis/wrangling-summary.csv`
-Ringkasan terstruktur tahap `gathering`, `assessing`, dan `cleaning` (`28` baris).
+Ringkasan terstruktur tahap `gathering`, `assessing`, dan `cleaning` (`29` baris, termasuk `tahap_1_dibuang_kontrakan = 102` dan `jumlah_baris_bersih_akhir = 9309`).
 
 | Kolom | Tipe | Arti |
 | --- | --- | --- |
 | `tahap` | `gathering` \| `assessing` \| `cleaning` | Tahap penyiapan data. |
-| `metrik` | teks | Nama indikator yang diukur (jumlah baris, SHA-256, nilai kosong, duplikasi `group_id`, flag kualitas, outlier, konsistensi harga judul, tahapan penyaringan). |
+| `metrik` | teks | Nama indikator yang diukur (jumlah baris, SHA-256, nilai kosong, duplikasi `group_id`, flag kualitas, outlier, konsistensi harga judul, pembuangan `kontrakan`, dan tahapan penyaringan). |
 | `nilai` | teks | Nilai agregat terukur. |
 | `satuan` | teks | Satuan pengukuran (`baris`, `kolom`, `iklan`, `grup_dan_baris`, `teks`, `hex`, `waktu_utc`). |
 | `catatan` | teks | Penjelasan singkat metode atau konteks batas data. |
 
 ### 2. `data/clean/market-analysis/sanity-checks.csv`
-Hasil uji kewajaran dan konsistensi kolom (`10` pemeriksaan, `SC01`–`SC10`).
+Hasil uji kewajaran dan konsistensi kolom (`11` pemeriksaan, `SC01`–`SC11`, termasuk `SC10` kecocokan terhadap `price-eval.json` v3 dan `SC11` verifikasi `0` baris `kontrakan`).
 
 | Kolom | Tipe | Arti |
 | --- | --- | --- |
-| `kode_cek` | teks (`SC01`–`SC10`) | Pengenal pemeriksaan. |
+| `kode_cek` | teks (`SC01`–`SC11`) | Pengenal pemeriksaan. |
 | `pemeriksaan` | teks | Uraian konsistensi/kewajaran yang diuji. |
 | `status` | `LULUS` \| `CATATAN` | Status hasil pemeriksaan (`CATATAN` menandai temuan kualitas jujur yang ditangani eksplisit, misalnya tumpang-tindih `k_mandi_dalam` vs `k_mandi_luar`). |
-| `nilai_terukur` | teks | Angka hasil pemeriksaan pada data bersih. |
+| `nilai_terukur` | teks | Angka hasil pemeriksaan pada data bersih kos-saja. |
 | `batas_atau_acuan` | teks | Kriteria kewajaran atau berkas pembanding. |
 | `catatan` | teks | Penjelasan dampak atau aturan penanganan. |
 
 ### 3. `data/clean/market-analysis/bq1-price-by-area-segment.csv`
-Kisaran harga sewa iklan bulanan per wilayah dan segmen AC × kamar mandi (`40` baris).
+Kisaran harga sewa iklan kamar kost bulanan per wilayah dan segmen AC × kamar mandi (`40` baris, kos-saja tanpa `kontrakan`).
 
 | Kolom | Tipe | Arti |
 | --- | --- | --- |
@@ -267,25 +267,26 @@ Kisaran harga sewa iklan bulanan per wilayah dan segmen AC × kamar mandi (`40` 
 | `peran_wilayah` | teks | `kecamatan_kost`, `tetangga_1`..`tetangga_5`, `gabungan_sekitar`, atau `seluruh_surabaya`. |
 | `status_ac` | `AC` \| `Non-AC` \| `Semua` | Pemisahan fasilitas pendingin udara (`fac_room_ac == 1` vs `0`). |
 | `status_kamar_mandi` | `KM Dalam` \| `KM Luar / lainnya` \| `Semua` | Pemisahan kamar mandi dalam (`fac_bath_k_mandi_dalam == 1` vs `0`, selaras `has_private_bathroom`). |
-| `n_iklan` | bilangan bulat | Jumlah iklan bersih di kelompok tersebut. |
+| `n_iklan` | bilangan bulat | Jumlah iklan kamar kost bersih di kelompok tersebut. |
 | `n_grup_properti` | bilangan bulat | Jumlah grup properti unik (`group_id`) di kelompok tersebut. |
 | `median_rp`, `p25_rp`, `p75_rp` | bilangan bulat rupiah atau kosong | Median, kuartil bawah (P25), dan kuartil atas (P75) harga iklan per bulan; kosong bila `n_iklan < 10`. |
 | `status_sampel` | `cukup` \| `data terlalu sedikit` | Penanda ketercukupan sampel terhadap batas `n >= 10`. |
 
 ### 4. `data/clean/market-analysis/bq2-ac-price-gap.csv`
-Selisih harga iklan kamar AC dibanding Non-AC pada kecamatan dan kelompok fasilitas serupa, ditambah 1 baris rujukan baca-saja `price-eval.json` (`20` baris).
+Selisih harga iklan kamar kost AC dibanding Non-AC menurut kecamatan × kamar mandi (`16` baris), status listrik `electricity_included` (`6` baris `wilayah_listrik` + `12` baris `wilayah_listrik_kmd`), strata fasilitas serupa tertimbang (`3` baris), dan `1` baris rujukan baca-saja `price-eval.json` model **v3** (total `38` baris).
 
-| Kolom | Tipe | Arti |
+| Kolom | Tipe | Arti & definisi persis (`RA10`, `RA11`) |
 | --- | --- | --- |
-| `tingkat_perbandingan` | `kecamatan_kmd` \| `strata_fasilitas_serupa` \| `rujukan_model_v2` | Lapisan pembandingan atau baris rujukan model v2. |
-| `wilayah` | teks | Nama kecamatan atau cakupan wilayah. |
-| `kelompok_fasilitas` | teks | Definisi kelompok fasilitas yang disamakan (mis. `KM Dalam`, `Strata (kecamatan x KMD x Wi-Fi x kelompok luas)`). |
-| `n_ac`, `n_non_ac` | bilangan bulat atau kosong | Jumlah iklan AC dan Non-AC yang dibandingkan. |
-| `jumlah_strata_valid` | bilangan bulat atau kosong | Jumlah strata yang memenuhi `n_ac >= 10` dan `n_non_ac >= 10`. |
-| `median_ac_rp`, `median_non_ac_rp` | bilangan bulat rupiah atau kosong | Median (atau rata-rata tertimbang median strata) harga iklan AC dan Non-AC; kosong bila `n < 10`. |
-| `selisih_rp`, `selisih_persen` | bilangan bulat / desimal 1 digit atau kosong | Selisih rupiah (`AC - Non-AC`) dan persentase terhadap Non-AC; kosong bila `n < 10`. |
-| `status_sampel` | `cukup` \| `data terlalu sedikit` \| `rujukan_eval_v2` | Status kecukupan sampel atau penanda baris rujukan model v2. |
-| `catatan` | teks | Pengungkapan hubungan asosiatif (bukan sebab-akibat) dan harga iklan (bukan transaksi), atau rincian *permutation importance* `fac_room_ac`. |
+| `tingkat_perbandingan` | `kecamatan_kmd` \| `wilayah_listrik` \| `wilayah_listrik_kmd` \| `strata_fasilitas_serupa` \| `rujukan_model_v3` | Lapisan pembandingan atau baris rujukan model v3. |
+| `wilayah` | teks | Nama kecamatan atau cakupan wilayah (`Rungkut`, 5 tetangga, `Area sekitar`, `Surabaya keseluruhan`). |
+| `kelompok_fasilitas` | teks | Definisi kelompok yang disamakan (mis. `KM Dalam`, `Listrik: termasuk tarif`, `Listrik: tidak termasuk tarif \| KM Luar / lainnya`, atau `Strata (kecamatan x KMD x Wi-Fi x kelompok luas)`). |
+| `n_ac`, `n_non_ac` | bilangan bulat atau kosong | Jumlah iklan AC dan Non-AC pada sel tunggal (atau jumlah total iklan AC dan Non-AC pada seluruh strata valid yang ikut ditimbang). |
+| `jumlah_strata_valid` | bilangan bulat atau kosong | `1` untuk sel tunggal yang lolos syarat `n_ac >= 10` & `n_non_ac >= 10`, `0` bila gagal, atau jumlah strata `s` yang memenuhi `n_ac_s >= 10` & `n_non_ac_s >= 10` pada `strata_fasilitas_serupa`. |
+| `median_ac_rp`, `median_non_ac_rp` | bilangan bulat rupiah atau kosong | **Sel tunggal:** median `price_monthly` iklan AC dan Non-AC pada sel tersebut. **Strata tertimbang (`RA10`):** rata-rata tertimbang median antarstrata valid dengan bobot `w_s = n_ac_s + n_non_ac_s`, yaitu `Σ(w_s × median_ac_s) / Σ w_s` dan `Σ(w_s × median_non_ac_s) / Σ w_s`. Kosong bila di bawah ambang `n >= 10`. |
+| `selisih_rp` | bilangan bulat rupiah atau kosong | **Sel tunggal:** `median_ac_rp - median_non_ac_rp`. **Strata tertimbang (`RA10`):** `Σ(w_s × (median_ac_s - median_non_ac_s)) / Σ w_s` (identik secara aljabar dengan `median_ac_rp` tertimbang − `median_non_ac_rp` tertimbang). Kosong bila `n < 10`. |
+| `selisih_persen` | desimal 1 digit atau kosong | **Sel tunggal maupun strata tertimbang (`RA10`):** `(selisih_rp / median_non_ac_rp) × 100%` dibulatkan 1 desimal (untuk strata tertimbang: **selisih rupiah tertimbang dibagi median Non-AC tertimbang**, bukan rata-rata persen per strata, sehingga 100% konsisten secara aritmetika dengan kolom rupiah pada tabel). Kosong bila `n < 10`. |
+| `status_sampel` | `cukup` \| `data terlalu sedikit` \| `rujukan_eval_v3` | Status kecukupan sampel (`cukup` hanya bila kedua sisi `n_ac >= 10` dan `n_non_ac >= 10`) atau penanda baris rujukan model v3. |
+| `catatan` | teks | Rumus, pengungkapan hubungan asosiatif (bukan sebab-akibat) dan harga iklan (bukan transaksi), atau rincian *permutation importance* `fac_room_ac` model v3. |
 
 ### 5. `data/clean/market-analysis/bq3-facility-prevalence.csv`
 Persentase keberadaan 16 fasilitas utama pada 3 cakupan wilayah (`48` baris).

@@ -30,3 +30,18 @@ Persetujuan sekaligus untuk `requirements.md`, `design.md`, `tasks.md`, dan rinc
   - Tulis draf `docs/analysis/laporan-analisis-data.md` bertanda **"Draf — menunggu tinjauan pemilik repo"** dengan 5 temuan utama, wrangling, BQ1–BQ5 (BQ5 `BELUM DAPAT DIJAWAB` tanpa angka), dan rekomendasi sebagai bahan pertimbangan (seluruh angka dari keluaran pipeline & `price-eval.json`).
   - Perbarui `data/data-dictionary.md` (sumber data & kamus 6 CSV agregat) dan `docs/STATUS.md` (`<= 80` baris).
   - Audit privasi & `git status` (0 CSV Mamikos, 0 alamat/koordinat/WA/Maps/nomor proyek, 0 perubahan `web/` dan `ml/requirements.txt`), jalankan `pytest -v` akhir (log di scratchpad), centang semua task, commit, dan push.
+
+### Revisi 1 — Keluarkan `kontrakan`, Rujukan Model v3, Definisi BQ2 & Pemecahan Listrik (`RA9`–`RA11`, 2 Desember 2026)
+
+- [x] **Task 7 — Perbarui spec & pipeline Spec 7 (`wrangling`, `analysis`, `charts`)** *(Req 2.3–2.4, Req 3.2; `RA9`–`RA11`)*
+  - Perbarui `.kiro/specs/room-data-analysis/{requirements.md, design.md, tasks.md}` (`RA9`–`RA11`).
+  - Perbarui `schema.py`, `wrangling.py` (Tahap 1 buang `kontrakan`, `SC10` v3, `SC11` 0 kontrakan), `analysis.py` (rumus `RA10` pada `strata_fasilitas_serupa`, dua lapis `wilayah_listrik` & `wilayah_listrik_kmd` dengan gerbang kedua sisi `n >= 10`, rujukan `PriceModelReference` ke model v3), `__init__.py`, dan `charts.py` (keterangan kos-saja & rujukan model v3).
+
+- [x] **Task 8 — Perluas uji sintetis & jalankan pipeline resmi Spec 7 sekali** *(Req 2–4)*
+  - Perluas `ml/tests/test_market_analysis.py` (gerbang 0 `kontrakan`, verifikasi rumus `RA10`, uji `wilayah_listrik` & `wilayah_listrik_kmd` termasuk sel `data terlalu sedikit`, rujukan `rujukan_model_v3`).
+  - Jalankan `pytest -v` penuh pra-run resmi di `ml/` (`log-744`: `241 passed`), lalu jalankan pipeline resmi `python -m pipelines.market_analysis --data F:\kost-scratch\data\mamikos\kos_surabaya_clean.csv --kost-env F:\kost-scratch\gcp-deploy\web-env-stage-b.yaml --seed 42` sekali (`log-745`: `EXIT=0`, `9.500 → 9.309` baris / `8.429` grup) dan tinjau visual keempat PNG.
+
+- [x] **Task 9 — Pembaruan draf laporan, kamus data, `STATUS.md`, audit, commit Bagian B, & push** *(Req 5)*
+  - Perbarui `docs/analysis/laporan-analisis-data.md` (tetap bertanda `"Draf — menunggu tinjauan pemilik repo"`): angka kos-saja & rujukan v3, definisi persis metrik BQ2, tabel pemecahan `electricity_included` (termasuk sel tidak cukup data apa adanya), pengamatan hati-hati selisih AC di Rungkut vs kecamatan tetangga, dan rekomendasi AC dibandingkan biaya pemasangan, tagihan listrik, serta kebijakan listrik kost tanpa angka biaya karangan.
+  - Perbarui `data/data-dictionary.md` (definisi persis rumus & kolom BQ2 serta jumlah baris baru) dan `docs/STATUS.md` (`73` baris, `<= 80`).
+  - Audit privasi & `git status` (`PRIVACY_HITS=0`, `UNTOUCHED_VIOLATIONS=0`), jalankan `pytest -v` akhir di `ml/` (`log-746`: `241 passed`), centang Task 7–9, commit Bagian B, push ke `origin/main`, dan laporkan tabel v1/v2/v3 serta perbandingan Spec 7 sebelum vs sesudah revisi.

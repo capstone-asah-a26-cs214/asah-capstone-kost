@@ -1,7 +1,7 @@
 # Requirements — Spec 7 `room-data-analysis`
 
 - **Pemilik spec:** Abhista (pemilik repo).
-- **Status persetujuan:** disetujui sekaligus bersama `design.md`, `tasks.md`, dan rincian turunan `RA1`–`RA8` (keputusan pemilik repo, 2 Desember 2026; `docs/keputusan.md`).
+- **Status persetujuan:** disetujui sekaligus bersama `design.md`, `tasks.md`, dan rincian turunan `RA1`–`RA8` (2 Desember 2026); **Revisi 1 (`RA9`–`RA11`: keluarkan `kontrakan`, rujukan model v3, definisi persis BQ2, pemecahan `electricity_included`, pengamatan Rungkut & rekomendasi AC)** disetujui pemilik repo pada 2 Desember 2026 (`docs/keputusan.md`).
 - **Tujuan bisnis:** menyusun analisis data terstruktur, dapat diulang, dan mudah dibaca pemilik untuk menjawab masalah bisnis Kost Umik Susi dari wawancara 21 Oktober 2026 (`docs/use-case.md`: kost jarang penuh — baru sekali penuh dalam ~4 tahun, promosi bergantung pada mulut ke mulut dan grup kampus, kamar AC paling dicari padahal hanya 4 dari ~20 kamar, pesaing berada tepat di seberang, dan pemilik kesulitan membaca Excel), menggunakan sumber data yang benar-benar tersedia secara jujur.
 - **Cakupan:** analisis luring (*offline*) di `ml/pipelines/market_analysis/`, `data/clean/market-analysis/`, `docs/analysis/`, `ml/notebooks/`, dan `data/data-dictionary.md`. Tidak menambah endpoint baru, tidak mengubah `web/`, tidak mengubah `ml/requirements.txt` / image `kost-ml`, dan tidak menjalankan deploy Google Cloud.
 
@@ -11,7 +11,7 @@
 
 1. **Iklan kost Surabaya (Mamikos, eksternal di luar repo):** `kos_surabaya_clean.csv` hasil *scraping* anggota tim (Andi) sekitar 12 November 2026 (`9.500` baris × `158` kolom). Aturan tata kelola sama dengan spec `price-prediction`: disimpan sengaja di luar repo, tidak disalin/di-commit ke repo, syarat penggunaan Mamikos belum diperiksa (risiko diterima pemilik repo), hanya untuk analisis internal dan tidak dipublikasikan ulang; dibaca lewat `--data` atau env `PRICE_DATA_PATH`.
 2. **Dataset pertanyaan chatbot (Spec 8):** gabungan `data/simulated/chatbot-questions/questions.csv` (`222 team_authored` + `26 interview_informed`) dan `data/clean/chatbot-questions/questions.csv` (bila tersedia; saat ini kosong / `0 real_anonymized`).
-3. **Hasil evaluasi model `price-prediction` v2:** `ml/artifacts/price-eval.json` — hanya dirujuk baca-saja untuk *permutation importance* dan kecocokan jumlah baris bersih, **tidak dilatih ulang**.
+3. **Hasil evaluasi model `price-prediction` v3:** `ml/artifacts/price-eval.json` (kos-saja tanpa `kontrakan`, `hist_gradient_boosting_log`) — hanya dirujuk baca-saja untuk *permutation importance* dan kecocokan jumlah baris bersih, **tidak dilatih ulang**.
 4. **Data aplikasi Firestore (`roomStatusEvents`, `visitDays`, `whatsappClickDays`, `chatEvents`):** belum mencukupi; **tidak diambil dari Firestore sungguhan** pada spec ini.
 
 ---
@@ -42,9 +42,9 @@
 
 2.2. WHEN tahap **Assessing** dijalankan, THE SYSTEM SHALL mengukur dan mencatat secara agregat: jumlah nilai kosong pada kolom kunci (`subdistrict`, `size_m2`, `gender`, `electricity_included`, `latitude`, `longitude`, `price_monthly`), keunikan `listing_id` serta duplikasi per `group_id` (memakai aturan identik `price-prediction`: `subdistrict_norm|round(latitude,4)|round(longitude,4)`), jumlah outlier harga (IQR dan P99, dilaporkan tanpa pembuangan diam-diam), cacah seluruh kolom `flag_*`, sebaran `title_price_unit`, konsistensi `price_monthly` vs `title_price` pada iklan bersatuan `bulan`, serta proporsi `property_category` (`kos` vs `kontrakan`).
 
-2.3. WHEN tahap **Cleaning** dijalankan, THE SYSTEM SHALL menerapkan aturan penyaringan yang konsisten dengan `price-prediction` (membuang baris dengan `price_monthly` tidak valid/`<= 0`, `flag_price_any = True`, `flag_size_invalid = True`, `flag_coord_invalid = True`, atau koordinat tidak finite) dan mencatat jumlah baris sebelum, dibuang, serta tersisa di setiap tahap.
+2.3. WHEN tahap **Cleaning** dijalankan, THE SYSTEM SHALL menerapkan aturan penyaringan kos-saja yang konsisten dengan `price-prediction` v3 (`RA9`): (1) membuang seluruh baris `property_category = kontrakan` sebelum BQ1–BQ3, (2) membuang baris dengan `price_monthly` tidak valid/`<= 0`, dan (3) membuang baris dengan `flag_price_any = True`, `flag_size_invalid = True`, `flag_coord_invalid = True`, atau koordinat tidak finite, serta mencatat jumlah baris sebelum, dibuang (termasuk `tahap_1_dibuang_kontrakan`), dan tersisa di setiap tahap di `wrangling-summary.csv` dan laporan.
 
-2.4. WHEN tahap **Memeriksa ketepatan (*sanity checks*)** dijalankan, THE SYSTEM SHALL menulis hasil pemeriksaan kewajaran ke `sanity-checks.csv`, sekurang-kurangnya mencakup konsistensi `has_ac` vs `fac_room_ac`, `has_private_bathroom` vs `fac_bath_k_mandi_dalam`, `has_wifi`, `has_car_parking`, `has_hot_water`, rentang kewajaran median harga per kecamatan, perbandingan median AC > Non-AC dan KM Dalam > KM Luar, catatan tumpang-tindih `fac_bath_k_mandi_dalam` vs `fac_bath_k_mandi_luar`, serta kecocokan jumlah baris bersih dan grup unik dengan `ml/artifacts/price-eval.json`.
+2.4. WHEN tahap **Memeriksa ketepatan (*sanity checks*)** dijalankan, THE SYSTEM SHALL menulis hasil pemeriksaan kewajaran ke `sanity-checks.csv`, sekurang-kurangnya mencakup konsistensi `has_ac` vs `fac_room_ac`, `has_private_bathroom` vs `fac_bath_k_mandi_dalam`, `has_wifi`, `has_car_parking`, `has_hot_water`, rentang kewajaran median harga per kecamatan, perbandingan median AC > Non-AC dan KM Dalam > KM Luar, catatan tumpang-tindih `fac_bath_k_mandi_dalam` vs `fac_bath_k_mandi_luar`, kecocokan jumlah baris bersih dan grup unik dengan `ml/artifacts/price-eval.json` (model v3), serta pemeriksaan `SC11` bahwa `0` baris `kontrakan` tersisa pada data bersih.
 
 ---
 
@@ -57,8 +57,13 @@
 3.1. **BQ1 — Kisaran harga pasar per bulan di wilayah sekitar** *(Data: Mamikos bersih + env lokal untuk nama kecamatan; Metode: median, P25–P75, dan `n` per kecamatan fokus × segmen AC/Non-AC × KM Dalam/KM Luar; Status: Terjawab — harga iklan)*:
 WHEN BQ1 dihitung, THE SYSTEM SHALL menghasilkan `bq1-price-by-area-segment.csv` yang menyajikan `n_iklan`, `n_grup_properti`, median, P25, dan P75 per bulan di kecamatan Kost Umik Susi dan 5 kecamatan tetangganya, dipisah AC vs Non-AC dan KM Dalam vs KM Luar/lainnya (`RA4`), beserta pembanding ringkas Surabaya keseluruhan.
 
-3.2. **BQ2 — Selisih harga kamar AC dibanding non-AC pada fasilitas serupa** *(Data: Mamikos bersih + rujukan `ml/artifacts/price-eval.json`; Metode: pembandingan selisih median di dalam kecamatan yang sama dan kelompok fasilitas serupa, dirujuk ke *permutation importance* model v2 tanpa melatih ulang; Status: Terjawab — hubungan asosiatif pada harga iklan)*:
-WHEN BQ2 dihitung, THE SYSTEM SHALL menghasilkan `bq2-ac-price-gap.csv` yang menyajikan selisih median (Rp dan %) AC vs Non-AC pada (a) tiap kecamatan fokus × status kamar mandi, dan (b) strata fasilitas serupa `(kecamatan, KMD, Wi-Fi, kelompok luas)` tertimbang untuk wilayah sekitar dan Surabaya keseluruhan, serta merujuk skor *permutation importance* `fac_room_ac` dari `price-eval.json`. Bahasa laporan wajib menyatakan hubungan asosiatif (bukan sebab-akibat) dan harga iklan (bukan harga transaksi).
+3.2. **BQ2 — Selisih harga kamar AC dibanding non-AC pada fasilitas serupa & menurut status listrik** *(Data: Mamikos bersih kos-saja + rujukan `ml/artifacts/price-eval.json` v3; Metode: pembandingan selisih median di dalam kecamatan yang sama, kelompok fasilitas serupa, dan pemecahan `electricity_included`, dirujuk ke *permutation importance* model v3 tanpa melatih ulang; Status: Terjawab — hubungan asosiatif pada harga iklan)*:
+WHEN BQ2 dihitung, THE SYSTEM SHALL menghasilkan `bq2-ac-price-gap.csv` yang menyajikan selisih median (Rp dan %) AC vs Non-AC pada:
+- (a) tiap kecamatan fokus × status kamar mandi (`kecamatan_kmd`);
+- (b) pemecahan menurut `electricity_included` (`termasuk`, `tidak`, `tidak_diketahui`) untuk kecamatan Kost Umik Susi (`Rungkut`) dan `Area sekitar`, baik keseluruhan (`wilayah_listrik`) maupun dipisah kamar mandi (`wilayah_listrik_kmd`), hanya untuk sel dengan kedua sisi `n_ac >= 10` dan `n_non_ac >= 10`, serta melaporkan sel yang tidak cukup data sebagai `"data terlalu sedikit"` apa adanya (`RA11`);
+- (c) strata fasilitas serupa `(kecamatan, KMD, Wi-Fi, kelompok luas)` tertimbang untuk wilayah sekitar dan Surabaya keseluruhan dengan definisi matematis persis dan konsisten di tabel, grafik, teks laporan, dan kamus data (`RA10`: `selisih_persen = (selisih_rp tertimbang / median_non_ac_rp tertimbang) × 100%`);
+- (d) rujukan baca-saja skor *permutation importance* `fac_room_ac` dari `price-eval.json` model **v3** (`rujukan_model_v3`).
+Bahasa laporan wajib menyatakan hubungan asosiatif (bukan sebab-akibat) dan harga iklan (bukan harga transaksi), serta mencatat pengamatan hati-hati apabila selisih AC di kecamatan kost lebih kecil daripada sebagian besar kecamatan tetangganya (berbasis angka CSV).
 
 3.3. **BQ3 — Fasilitas paling umum di kost sekitar** *(Data: Mamikos bersih; Metode: persentase iklan dan persentase properti unik per `group_id` yang memiliki tiap fasilitas; Status: Terjawab — pembanding Kost Umik Susi menunggu konfirmasi pengelola)*:
 WHEN BQ3 dihitung, THE SYSTEM SHALL menghasilkan `bq3-facility-prevalence.csv` berisi persentase kost sekitar (kecamatan Kost Umik Susi, area sekitar + 5 tetangga, dan Surabaya keseluruhan) untuk fasilitas utama (Wi-Fi, kasur, lemari, parkir motor, AC, kamar mandi dalam, kloset duduk, meja, dapur bersama, CCTV, kulkas bersama, parkir mobil, air panas, shower, mesin cuci, listrik termasuk), dengan kolom `kost_umik_susi` bernilai `"[perlu data pengelola]"` di seluruh baris sampai fasilitas resmi dikonfirmasi.
@@ -98,8 +103,8 @@ WHILE data rekap hunian bulanan teranonimisasi dari pengelola dan data indikator
 - diawali bagian **Ringkasan 5 Temuan Utama**;
 - memuat ringkasan Data Wrangling 4 tahap;
 - menyajikan setiap BQ1–BQ5 dengan struktur konsisten (*Pertanyaan*, *Data*, *Metode singkat*, *Hasil berupa tabel/grafik*, *Arti untuk Kost Umik Susi*, *Keterbatasan*);
-- menyajikan bagian **Rekomendasi** secara tegas sebagai *bahan pertimbangan pemilik*, tanpa janji kenaikan hunian atau omzet;
-- seluruh angkanya bersumber langsung dari berkas CSV keluaran pipeline dan `ml/artifacts/price-eval.json`.
+- menyajikan bagian **Rekomendasi** secara tegas sebagai *bahan pertimbangan pemilik*, tanpa janji kenaikan hunian atau omzet, dan khusus saran tentang AC membingkainya sebagai bahan pertimbangan yang harus dibandingkan dengan biaya pemasangan, tagihan listrik, dan kebijakan listrik kost (data dari pengelola) tanpa angka biaya karangan;
+- seluruh angkanya bersumber langsung dari berkas CSV keluaran pipeline dan `ml/artifacts/price-eval.json` (model v3), serta definisi persis metrik BQ2 tertulis di laporan dan kamus data.
 
 5.2. THE SYSTEM SHALL mendokumentasikan seluruh sumber data spec ini dan arti setiap kolom pada keenam berkas CSV agregat `data/clean/market-analysis/*.csv` di `data/data-dictionary.md`.
 
