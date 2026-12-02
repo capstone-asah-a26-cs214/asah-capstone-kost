@@ -6,6 +6,8 @@ from collections.abc import Iterable, Sequence
 
 TARGET_COLUMN = "price_monthly"
 ENV_DATA_PATH = "PRICE_DATA_PATH"
+PROPERTY_CATEGORY_COLUMN = "property_category"
+EXCLUDED_PROPERTY_CATEGORIES: frozenset[str] = frozenset({"kontrakan"})
 
 FILTER_FLAG_COLUMNS: tuple[str, ...] = (
     "flag_price_any",
@@ -43,6 +45,7 @@ FAC_FEATURE_PREFIX = "fac_"
 
 REQUIRED_INPUT_COLUMNS: tuple[str, ...] = (
     TARGET_COLUMN,
+    PROPERTY_CATEGORY_COLUMN,
     *FILTER_FLAG_COLUMNS,
     "latitude",
     "longitude",

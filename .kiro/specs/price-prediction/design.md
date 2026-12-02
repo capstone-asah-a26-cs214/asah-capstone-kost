@@ -1,6 +1,6 @@
 # Design — price-prediction
 
-> **Status:** Iterasi 1 disetujui sekaligus bersama `requirements.md` dan `tasks.md` pada 2 Desember 2026 (`PP1`–`PP8`); **Iterasi 2 (fitur lokasi, `PP9`–`PP12`)** disetujui pemilik repo sekaligus pada 2 Desember 2026 (`docs/keputusan.md`). Aturan pemilihan v2 vs v1 pada dokumen ini ditulis **sebelum** menjalankan Iterasi 2.
+> **Status:** Iterasi 1 disetujui sekaligus bersama `requirements.md` dan `tasks.md` pada 2 Desember 2026 (`PP1`–`PP8`); Iterasi 2 (fitur lokasi, `PP9`–`PP12`) disetujui sekaligus 2 Desember 2026; **Iterasi 3 (keluarkan `property_category = kontrakan`, `PP13`–`PP14`)** disetujui pemilik repo sekaligus pada 2 Desember 2026 (`docs/keputusan.md`). Aturan penggantian Iterasi 3 pada dokumen ini ditulis **sebelum** menjalankan Iterasi 3.
 
 ## Overview
 
@@ -18,19 +18,19 @@ Pipeline ini **tidak menambahkan endpoint HTTP**, **tidak mengubah `ml/app/` ata
 ```mermaid
 flowchart TD
     A["CLI --data / env PRICE_DATA_PATH\n(CSV eksternal di luar repo)"] --> B["Validasi path + SHA-256\n(tanpa default ke repo)"]
-    B --> C["Penyaringan baris bertahap\n(price_monthly > 0 & 3 flag False)"]
+    B --> C["Penyaringan baris bertahap (PP13)\n1) property_category != kontrakan\n2) price_monthly > 0 & 3) 3 flag False"]
     C --> D["Allowlist 84 fitur (+lat, lon)\n+ Denylist keras tetap sama"]
     C --> E["Bangun group_id\nsubdistrict_norm|lat_4dp|lon_4dp"]
     D --> F["GroupShuffleSplit 80/20\n(seed = 42, 0 group overlap)"]
     E --> F
-    F --> G["Data Latih (80% grup)\nGroupKFold 5 lipatan"]
-    F --> H["Data Uji (20% grup)\nTERKUNCI sampai pilihan dikunci"]
+    F --> G["Data Latih (80% grup kos)\nGroupKFold 5 lipatan"]
+    F --> H["Data Uji (20% grup kos)\nTERKUNCI sampai pilihan dikunci"]
     G --> I["LocationFeatureTransformer (fit per fold:\nmedian centroid + grid agregat 1 km)\n+ ColumnTransformer + 4 model x (raw, log)"]
-    I --> J["Pilih kandidat v2 dari CV R2 latih\n& kunci gerbang: CV R2 v2 > 0.715203 (v1)?"]
-    J --> K["Refit 8 konfigurasi terbaik\npada 100% data latih"]
+    I --> J["Pilih kandidat v3 murni dari CV R2 latih\n(tanpa gerbang CV vs v2 karena cakupan data berubah, PP14)"]
+    J --> K["Refit 8 konfigurasi terbaik\npada 100% data latih kos-saja"]
     K --> L["Buka Data Uji SEKALI:\nR2, MAE, MAPE, RMSE, Galat,\nPermutation Importance (84 & 86 fitur)"]
     H --> L
-    L --> M["ml/artifacts/\nArsip: price-eval-v1.json, price-model-meta-v1.json\nAktif v2 (jika menang) atau v1 tetap + price-eval-v2.json"]
+    L --> M["ml/artifacts/\nArsip: price-eval-v1/v2.json, price-model-meta-v1/v2.json\nAktif v3: price-model.joblib, price-model-meta.json, price-eval.json"]
 ```
 
 ## Components and Modules
@@ -90,11 +90,12 @@ group_id = f"{subdistrict_norm}|{latitude:.4f}|{longitude:.4f}"
 
 Pembulatan 4 desimal koordinat (~11 meter di Surabaya) digabung nama kecamatan menyatukan beberapa iklan kamar dari rumah kost yang sama ke satu `group_id`. Sebelum `GroupShuffleSplit` (`test_size=0.2`, `random_state=seed`) dan `GroupKFold(n_splits=5)`, urutan baris dinormalisasi secara deterministik (berdasarkan urutan baca asli) dan irisan `set(train_groups) & set(test_groups)` diverifikasi tepat kosong (`0`).
 
-### Penyaringan Baris (`PP2`)
+### Penyaringan Baris (`PP2`, `PP13`)
 
-1. Buang baris dengan `price_monthly` kosong, non-numerik, non-finite, atau `<= 0`.
-2. Buang baris dengan salah satu flag `flag_price_any`, `flag_size_invalid`, atau `flag_coord_invalid` bernilai benar (`True`/`1`), atau dengan `latitude`/`longitude` kosong/non-finite.
-3. Tidak ada pembuangan baris outlier tambahan di luar langkah 1–2; data uji tidak pernah disaring ulang demi mengejar skor. Ekor kanan distribusi harga ditangani secara matematis melalui variasi target `log(price_monthly)`.
+1. **Tahap 1 — Cakupan pasar kamar kost (`PP13`, mulai Iterasi 3):** wajibkan kolom `property_category` tersedia di CSV masukan (tetap di luar allowlist fitur model) dan buang seluruh baris dengan `property_category` bernilai `kontrakan` (normalisasi `strip().casefold() == "kontrakan"`). Pada berkas resmi Surabaya (`9.500` baris mentah), tahap ini membuang `102` baris `kontrakan` (`9.398` baris `kos` tersisa; `14` dari `102` baris tersebut juga bertanda flag kualitas sehingga selisih bersih terhadap `9.397` di v1/v2 adalah `-88` baris).
+2. **Tahap 2 — Validitas target:** buang baris dengan `price_monthly` kosong, non-numerik, non-finite, atau `<= 0`.
+3. **Tahap 3 — Flag kualitas & koordinat:** buang baris dengan salah satu flag `flag_price_any`, `flag_size_invalid`, atau `flag_coord_invalid` bernilai benar (`True`/`1`), atau dengan `latitude`/`longitude` kosong/non-finite.
+4. Verifikasi akhir: pastikan `0` baris `kontrakan` tersisa sebelum maupun sesudah `GroupShuffleSplit` (`kontrakan_in_train = 0`, `kontrakan_in_test = 0`). Tidak ada pembuangan baris outlier tambahan di luar langkah 1–3; data uji tidak pernah disaring ulang demi mengejar skor. Ekor kanan distribusi harga ditangani secara matematis melalui variasi target `log(price_monthly)`.
 
 ### Preprocessing Bersama & Fitur Lokasi (`PP4`, `PP9`)
 
@@ -129,31 +130,33 @@ Seluruh keluarga model diuji dengan `raw` (langsung pada `price_monthly`) dan `l
 | `random_forest_raw` / `random_forest_log` | `RandomForestRegressor` | `raw`, `log` | `n_estimators=150`, `random_state=seed`, `n_jobs=1`; 6 kombinasi `(max_depth, min_samples_leaf, max_features)`: `(16,2,"sqrt")`, `(16,5,"sqrt")`, `(None,1,"sqrt")`, `(None,3,"sqrt")`, `(20,2,0.5)`, `(None,5,0.5)` |
 | `hist_gradient_boosting_raw` / `hist_gradient_boosting_log` | `HistGradientBoostingRegressor` | `raw`, `log` | `early_stopping=False`, `random_state=seed`; **24 kombinasi (`PP10`, superset ketat 8 kombinasi v1)**: `learning_rate ∈ [0.05, 0.1]` × `max_leaf_nodes ∈ [31, 63]` × `min_samples_leaf ∈ [10, 20]` × `(max_iter, l2_regularization) ∈ [(300, 1.0), (500, 1.0), (500, 5.0)]` |
 
-### Aturan Pemilihan Iterasi 2 vs Iterasi 1 (`PP11`, ditetapkan SEBELUM menjalankan Iterasi 2)
+### Aturan Pemilihan Iterasi 3 vs Iterasi 2 (`PP14`, ditetapkan SEBELUM menjalankan Iterasi 3)
 
-1. Kandidat terbaik Iterasi 2 dipilih murni dari rata-rata CV `R²` skala rupiah di data latih (`GroupKFold` 5 lipatan, tie-breaker CV `MAE` terendah) **tanpa menyentuh data uji**.
-2. Rata-rata CV `R²` kandidat terbaik Iterasi 2 dibandingkan secara ketat (`>`) dengan CV `R²` pemenang Iterasi 1 yang tersimpan di `ml/artifacts/price-eval-v1.json` (**`0.715203`**, dibulatkan `0,7152`):
-   - **Bila `CV R² v2 > 0.715203`:** model v2 menggantikan artefak aktif (`ml/artifacts/price-model.joblib`, `price-model-meta.json`, `price-eval.json`), sementara `price-eval-v1.json` dan `price-model-meta-v1.json` tetap disimpan sebagai pembanding.
-   - **Bila `CV R² v2 <= 0.715203`:** artefak aktif v1 (`price-model.joblib`, `price-model-meta.json`, `price-eval.json`) **tidak ditimpa** (v1 tetap dipakai), dan hasil evaluasi lengkap Iterasi 2 ditulis ke `ml/artifacts/price-eval-v2.json`.
-3. Data uji dibuka tepat **satu kali** setelah kandidat terbaik Iterasi 2 dan keputusan gerbang `v2_replaces_v1` terkunci.
+1. Kandidat terbaik Iterasi 3 dipilih murni dari rata-rata CV `R²` skala rupiah di data latih **kos-saja** (`GroupKFold` 5 lipatan, tie-breaker CV `MAE` terendah) **tanpa menyentuh data uji**.
+2. **Gerbang `CV R² v3 > CV R² v2` TIDAK dipakai pada Iterasi 3:** skor CV v2 (`9.397` baris termasuk `88` kontrakan) dan v3 (`9.309` baris khusus kamar kost) dihitung pada dataset yang berbeda sehingga tidak sebanding langsung. Model v3 dijalankan **tanpa** `--baseline-eval` dan **langsung menggantikan v2 sebagai model aktif apa pun skornya** atas dasar **perbaikan cakupan data** (mengeluarkan rumah kontrakan).
+3. Arsip Iterasi 1 (`price-eval-v1.json`, `price-model-meta-v1.json`) dan arsip Iterasi 2 (`price-eval-v2.json`, `price-model-meta-v2.json`) tetap disimpan utuh dan **tidak boleh tertimpa**.
+4. Opsi `--baseline-eval` tetap dipertahankan di pipeline untuk **iterasi berikutnya yang memakai dataset yang sama** (dengan berkas cadangan saat kandidat ditolak bernama `price-eval-candidate.json`, bukan `price-eval-v2.json`, agar arsip v2 aman).
+5. Data uji dibuka tepat **satu kali** setelah kandidat terbaik Iterasi 3 terkunci dari CV data latih kos-saja.
 
-## Output Artifacts Schema (`PP6`, `PP7`, `PP11`, `PP12`)
+*(Catatan historis Iterasi 2 vs Iterasi 1 — `PP11`: pada pembagian data identik `9.397` baris, gerbang ketat `CV R² v2 > 0.715203` diterapkan dan dimenangkan v2 dengan `0.728140`.)*
 
-1. **`ml/artifacts/price-eval-v1.json` & `ml/artifacts/price-model-meta-v1.json`**: arsip byte-per-byte apa adanya dari Iterasi 1 sebagai pembanding historis.
-2. **`ml/artifacts/price-model.joblib`**: hanya pipeline model pemenang aktif (`joblib.dump(..., compress=3)`). Bebas koordinat iklan individual dan bebas `group_id` (hanya statistik agregat: median per kecamatan + matriks grid integer 2D).
+## Output Artifacts Schema (`PP6`, `PP7`, `PP11`, `PP12`, `PP13`, `PP14`)
+
+1. **`ml/artifacts/price-eval-v1.json`, `price-model-meta-v1.json`, `price-eval-v2.json`, & `price-model-meta-v2.json`**: arsip byte-per-byte apa adanya dari Iterasi 1 dan Iterasi 2 sebagai pembanding historis (tidak pernah ditimpa).
+2. **`ml/artifacts/price-model.joblib`**: hanya pipeline model pemenang aktif v3 (`joblib.dump(..., compress=3)`). Bebas koordinat iklan individual dan bebas `group_id` (hanya statistik agregat: median per kecamatan + matriks grid integer 2D).
 3. **`ml/artifacts/price-model-meta.json`**:
-   - `artifact_version` (`"2.0.0"` jika v2 aktif), `iteration`, `seed`, `python_version`, `package_versions`
-   - `dataset`: `source_filename` (basename saja, tanpa path lokal), `sha256`, `scraped_at_min`, `scraped_at_max`, `row_counts`, `group_counts`
+   - `artifact_version` (`"3.0.0"`), `iteration` (`3`), `seed`, `python_version`, `package_versions`
+   - `dataset`: `source_filename` (basename saja, tanpa path lokal), `sha256`, `scraped_at_min`, `scraped_at_max`, `row_counts` (termasuk `dropped_kontrakan`, `after_scope_filter_rows`, `kontrakan_in_train`, `kontrakan_in_test`), `group_counts`
    - `selected_model`: `config_name`, `model_family`, `target_transform`, `best_params`, `selection_basis`, `cv_r2_mean`, `cv_r2_std`, `test_r2`
    - `target_column`, `grouping_rule`, `feature_columns` (daftar eksplisit masukan 84 kolom + `derived_location` 2 kolom), `location_transformer` (ringkasan parameter agregat saja: `cell_size_deg`, `radius_km`, `subdistrict_centroids_count`, `grid_shape`), `forbidden_columns_verified`
-4. **`ml/artifacts/price-eval.json`** (atau `price-eval-v2.json` bila v1 dipertahankan):
-   - `artifact_version`, `iteration`, `iteration_disclosure`, `seed`, `target_r2_threshold` (`0.80`)
-   - `baseline_comparison` (perbandingan langsung v1 vs v2: CV `R²`, delta CV, `v2_replaces_v1`, `active_model_iteration`, dan metrik uji berdampingan)
-   - `dataset` (metadata tanpa baris mentah + `row_counts` + `group_counts` + `train_price_quantiles` + `leakage_check`)
+4. **`ml/artifacts/price-eval.json`** (atau `price-eval-candidate.json` bila kelak `--baseline-eval` menolak kandidat pada dataset yang sama):
+   - `artifact_version` (`"3.0.0"`), `iteration` (`3`), `iteration_disclosure`, `seed`, `target_r2_threshold` (`0.80`)
+   - `baseline_comparison` (`null` pada Iterasi 3 karena perubahan cakupan data tidak memakai gerbang CV lintas dataset; terisi bila `--baseline-eval` dipakai pada iterasi dataset sama)
+   - `dataset` (metadata tanpa baris mentah + `row_counts` + `group_counts` + `train_price_quantiles` + `leakage_check` dengan `kontrakan_excluded: true`, `kontrakan_in_train: 0`, `kontrakan_in_test: 0`)
    - `selection`, `models` (8 konfigurasi CV + uji), `error_by_price_band`, `error_by_subdistrict` (`min_support = 20`)
    - `permutation_importance`: pada **84 kolom input** (`scoring="r2"`, `n_repeats=10`, `computed_on="locked_test_set_post_selection"`, top 15)
    - `permutation_importance_post_location` (`PP12`): pada **86 fitur pasca-`LocationFeatureTransformer`** pada data uji pasca-kunci agar kontribusi `dist_to_subdistrict_center_km` dan `listing_density_1km` terlihat terpisah dari `latitude`/`longitude`
-   - `limitations`: daftar keterbatasan data, model, serta catatan aproksimasi grid agregat `~278 m` dan keterbukaan iterasi kedua pada pembagian data yang sama.
+   - `limitations`: daftar keterbatasan data, model, aproksimasi grid agregat `~278 m`, keterangan bahwa `property_category = kontrakan` sudah dikeluarkan, dan keterbukaan bahwa data uji ikut berubah serta sudah pernah dibuka di iterasi 1 dan 2.
 
 ## Error Handling
 

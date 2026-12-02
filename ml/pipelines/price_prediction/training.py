@@ -44,13 +44,14 @@ DEFAULT_ARTIFACTS_DIR = ML_ROOT / "artifacts"
 MODEL_FILENAME = "price-model.joblib"
 META_FILENAME = "price-model-meta.json"
 EVAL_FILENAME = "price-eval.json"
-EVAL_V2_FILENAME = "price-eval-v2.json"
+EVAL_CANDIDATE_FILENAME = "price-eval-candidate.json"
 
-ARTIFACT_VERSION = "2.0.0"
-ITERATION_NUMBER = 2
+ARTIFACT_VERSION = "3.0.0"
+ITERATION_NUMBER = 3
 ITERATION_DISCLOSURE = (
-    "Iterasi kedua pada pembagian data yang sama; data uji sudah pernah dibuka di iterasi 1; "
-    "perubahan fitur ditetapkan dari alasan domain, bukan dari skor uji."
+    "Iterasi 3 memperbaiki cakupan data (mengeluarkan rumah kontrakan); "
+    "data uji ikut berubah karena baris kontrakan dikeluarkan; "
+    "data uji sudah pernah dibuka pada iterasi 1 dan 2."
 )
 DEFAULT_SEED = 42
 DEFAULT_CV_SPLITS = 5
@@ -86,9 +87,9 @@ STANDARD_LIMITATIONS: tuple[str, ...] = (
     "Dataset hanya merekam satu waktu pengambilan (potret 12 November 2026) sehingga tidak menangkap perubahan musiman maupun inflasi.",
     "Bias platform: hanya mencakup iklan kost Surabaya di Mamikos; kost tradisional sekitar kampus yang tidak beriklan di platform tidak terwakili.",
     "Faktor kualitas non-terstruktur (kondisi fisik/foto kamar, kebersihan, lebar gang, reputasi pengelola) tidak tersedia sebagai fitur yang setara.",
-    "Keterangan electricity_included didominasi nilai tidak_diketahui (~60,5% pada data bersih), dan sebagian kecil baris (~88 baris) berlabel kontrakan.",
+    "Keterangan electricity_included didominasi nilai tidak_diketahui (~60,1% pada data bersih kos-saja); baris property_category=kontrakan telah dikeluarkan sejak tahap cakupan agar model khusus pasar kamar kost.",
     "Fitur kepadatan iklan 1 km memakai agregasi matriks grid spasial 0,0025 derajat (~278 m) agar artefak model bebas koordinat iklan individual, sehingga jarak tepi 1 km merupakan aproksimasi blok wilayah.",
-    "Iterasi kedua dijalankan pada pembagian data yang sama dengan iterasi 1 (data uji sudah pernah dibuka di iterasi 1); perubahan fitur ditetapkan dari alasan domain sebelum melihat hasil iterasi 2.",
+    "Iterasi 3 memperbaiki cakupan data (mengeluarkan rumah kontrakan); data uji ikut berubah karena baris kontrakan dikeluarkan; data uji sudah pernah dibuka pada iterasi 1 dan 2.",
     "Syarat penggunaan (Terms of Service) Mamikos belum diperiksa (risiko diterima pemilik repo); dataset hanya untuk analisis internal dan tidak dipublikasikan ulang.",
 )
 
@@ -541,11 +542,17 @@ def run_pipeline(
         hgb_max_iter_cap=hgb_max_iter_cap,
     )
 
-    # Lock replacement decision strictly from train CV R2 BEFORE opening test set (PP11)
-    v2_replaces_v1 = (
+    # Lock replacement decision BEFORE opening test set (PP14: when baseline_eval_path is omitted,
+    # e.g. scope change in Iteration 3, candidate replaces active model unconditionally without CV gate)
+    replaces_active = (
         True
         if baseline_cv_r2_mean is None
         else bool(selection.selected_cv_r2_mean > baseline_cv_r2_mean)
+    )
+    replacement_basis = (
+        "scope_change_no_cv_gate"
+        if baseline_cv_r2_mean is None
+        else "train_cv_r2_strictly_greater"
     )
 
     # Phase 2: Refit each locked configuration on 100% train and open test set ONCE
@@ -616,46 +623,48 @@ def run_pipeline(
 
     baseline_comparison: dict[str, Any] | None = None
     if baseline_eval is not None and baseline_eval_path is not None and baseline_cv_r2_mean is not None:
-        v1_sel = baseline_eval["selection"]
-        v1_cfg = str(v1_sel["selected_config"])
-        v1_cv = baseline_eval["models"][v1_cfg]["cv"]
-        v1_test = baseline_eval["models"][v1_cfg]["test"]
-        v2_cv = winner_outcome.cv_metrics
+        base_sel = baseline_eval["selection"]
+        base_cfg = str(base_sel["selected_config"])
+        base_cv = baseline_eval["models"][base_cfg]["cv"]
+        base_test = baseline_eval["models"][base_cfg]["test"]
+        base_iter = int(baseline_eval.get("iteration", 1))
+        cand_cv = winner_outcome.cv_metrics
         baseline_comparison = {
             "baseline_filename": baseline_eval_path.name,
-            "rule": "v2 menggantikan v1 hanya bila CV R2 rata-rata v2 > CV R2 rata-rata v1 (dikunci sebelum data uji dibuka).",
-            "v1_selected_config": v1_cfg,
-            "v1_cv": {
-                "r2_mean": float(v1_cv["r2"]["mean"]),
-                "r2_std": float(v1_cv["r2"]["std"]),
-                "mae_mean": float(v1_cv["mae"]["mean"]),
-                "mape_pct_mean": float(v1_cv["mape_pct"]["mean"]),
-                "rmse_mean": float(v1_cv["rmse"]["mean"]),
+            "baseline_iteration": base_iter,
+            "rule": "Kandidat menggantikan model aktif hanya bila CV R2 rata-rata kandidat > CV R2 rata-rata pembanding pada dataset yang sama (dikunci sebelum data uji dibuka).",
+            "baseline_selected_config": base_cfg,
+            "baseline_cv": {
+                "r2_mean": float(base_cv["r2"]["mean"]),
+                "r2_std": float(base_cv["r2"]["std"]),
+                "mae_mean": float(base_cv["mae"]["mean"]),
+                "mape_pct_mean": float(base_cv["mape_pct"]["mean"]),
+                "rmse_mean": float(base_cv["rmse"]["mean"]),
             },
-            "v1_test": {
-                "r2": float(v1_test["r2"]),
-                "mae": float(v1_test["mae"]),
-                "mape_pct": float(v1_test["mape_pct"]),
-                "rmse": float(v1_test["rmse"]),
+            "baseline_test": {
+                "r2": float(base_test["r2"]),
+                "mae": float(base_test["mae"]),
+                "mape_pct": float(base_test["mape_pct"]),
+                "rmse": float(base_test["rmse"]),
             },
-            "v2_selected_config": selection.selected_config,
-            "v2_cv": {
-                "r2_mean": float(v2_cv["r2"]["mean"]),
-                "r2_std": float(v2_cv["r2"]["std"]),
-                "mae_mean": float(v2_cv["mae"]["mean"]),
-                "mape_pct_mean": float(v2_cv["mape_pct"]["mean"]),
-                "rmse_mean": float(v2_cv["rmse"]["mean"]),
+            "candidate_selected_config": selection.selected_config,
+            "candidate_cv": {
+                "r2_mean": float(cand_cv["r2"]["mean"]),
+                "r2_std": float(cand_cv["r2"]["std"]),
+                "mae_mean": float(cand_cv["mae"]["mean"]),
+                "mape_pct_mean": float(cand_cv["mape_pct"]["mean"]),
+                "rmse_mean": float(cand_cv["rmse"]["mean"]),
             },
-            "v2_test": {
+            "candidate_test": {
                 "r2": float(winner_test_metrics["r2"]),
                 "mae": float(winner_test_metrics["mae"]),
                 "mape_pct": float(winner_test_metrics["mape_pct"]),
                 "rmse": float(winner_test_metrics["rmse"]),
             },
             "cv_r2_delta": round(float(selection.selected_cv_r2_mean - baseline_cv_r2_mean), 6),
-            "test_r2_delta": round(float(winner_test_metrics["r2"] - float(v1_test["r2"])), 6),
-            "v2_replaces_v1": v2_replaces_v1,
-            "active_model_iteration": ITERATION_NUMBER if v2_replaces_v1 else 1,
+            "test_r2_delta": round(float(winner_test_metrics["r2"] - float(base_test["r2"])), 6),
+            "replaces_active": replaces_active,
+            "active_model_iteration": ITERATION_NUMBER if replaces_active else base_iter,
         }
 
     dataset_summary = {
@@ -684,6 +693,9 @@ def run_pipeline(
             "test_used_for_selection": False,
             "location_features_fit_inside_folds": True,
             "individual_coordinates_stored_in_artifact": False,
+            "kontrakan_excluded": True,
+            "kontrakan_in_train": dataset.row_counts["kontrakan_in_train"],
+            "kontrakan_in_test": dataset.row_counts["kontrakan_in_test"],
         },
     }
 
@@ -745,7 +757,8 @@ def run_pipeline(
             "selected_test_mape_pct": winner_test_metrics["mape_pct"],
             "selected_test_rmse": winner_test_metrics["rmse"],
             "target_r2_met": bool(winner_test_metrics["r2"] > TARGET_R2_THRESHOLD),
-            "v2_replaces_v1": v2_replaces_v1,
+            "replaces_active": replaces_active,
+            "replacement_basis": replacement_basis,
         },
         "location_transformer": location_metadata,
         "models": models_report,
@@ -758,11 +771,11 @@ def run_pipeline(
     }
 
     artifacts_dir.mkdir(parents=True, exist_ok=True)
-    if v2_replaces_v1:
+    if replaces_active:
         joblib.dump(winner_estimator, artifacts_dir / MODEL_FILENAME, compress=3)
         _write_json_deterministic(artifacts_dir / META_FILENAME, meta_payload)
         _write_json_deterministic(artifacts_dir / EVAL_FILENAME, eval_payload)
     else:
-        # Preserve active v1 model/meta/eval artifacts untouched; record v2 eval separately.
-        _write_json_deterministic(artifacts_dir / EVAL_V2_FILENAME, eval_payload)
+        # Preserve active artifacts untouched (and never overwrite archived v1/v2 evals).
+        _write_json_deterministic(artifacts_dir / EVAL_CANDIDATE_FILENAME, eval_payload)
     return eval_payload

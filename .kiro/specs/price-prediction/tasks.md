@@ -1,6 +1,6 @@
 # Tasks — price-prediction
 
-> **Status:** Iterasi 1 (Task 0–6) dan **Iterasi 2 (Task 7–11, fitur lokasi, `PP9`–`PP12`)** disetujui pemilik repo sekaligus bersama `requirements.md` dan `design.md` pada 2 Desember 2026 (`docs/keputusan.md`).
+> **Status:** Iterasi 1 (Task 0–6), Iterasi 2 (Task 7–11, fitur lokasi, `PP9`–`PP12`), dan **Iterasi 3 (Task 12–15, keluarkan `kontrakan`, `PP13`–`PP14`)** disetujui pemilik repo sekaligus bersama `requirements.md` dan `design.md` pada 2 Desember 2026 (`docs/keputusan.md`).
 >
 > **Aturan centang:** tidak ada task yang dicentang sebelum implementasi dan test terkait lulus dengan log tersimpan di scratchpad (`F:\kost-scratch\`). Tidak ada endpoint baru, tidak ada perubahan `web/`, dan tidak ada deploy.
 
@@ -59,3 +59,22 @@
 - [x] **Task 11 — Laporan perbandingan v1 vs v2, verifikasi akhir, commit, dan push** (R8.8)
   - Perbarui `docs/testing/price-prediction.md`, `README.md` (bagian `"Prediksi harga"`), dan `docs/STATUS.md` (`<= 80` baris) dengan tabel v1 vs v2 berdampingan, status `R² > 0,80`, galat per rentang harga, *permutation importance* v2, serta catatan jujur iterasi kedua pada split yang sama.
   - Jalankan `pytest -v` penuh di `ml/` (`log-734`: `234 passed`) dan `npm test` di `web/` (`log-735`: `73/73` berkas, `1.234/1.234` test lulus), pastikan tidak ada kebocoran data sensitif, commit, push, dan laporkan tabel v1 vs v2.
+
+### Iterasi 3 — Cakupan Pasar Kamar Kost Tanpa `kontrakan` (Keputusan 2 Desember 2026, `PP13`–`PP14`)
+
+- [x] **Task 12 — Arsipkan pembanding v2 dan perbarui spec serta keputusan** (R9.1–R9.4)
+  - Salin `ml/artifacts/price-eval.json` → `price-eval-v2.json` dan `ml/artifacts/price-model-meta.json` → `price-model-meta-v2.json` apa adanya (verifikasi SHA-256 identik).
+  - Perbarui `.kiro/specs/price-prediction/{requirements.md, design.md, tasks.md}` (`PP13`–`PP14`, termasuk alasan gerbang CV v3 vs v2 tidak dipakai karena cakupan data berubah) dan `docs/keputusan.md`.
+
+- [x] **Task 13 — Implementasi filter `kontrakan` sebelum split dan uji gerbang `pytest`** (R9.2–R9.5)
+  - Perbarui `schema.py` (wajibkan `property_category` di masukan, tetap di luar allowlist fitur), `data.py` (Tahap 1 buang `property_category = kontrakan` sebelum split + catat `dropped_kontrakan`, `after_scope_filter_rows`, `kontrakan_in_train = 0`, `kontrakan_in_test = 0`), `training.py` (`ARTIFACT_VERSION = "3.0.0"`, `ITERATION_NUMBER = 3`, `ITERATION_DISCLOSURE` Iterasi 3, `EVAL_CANDIDATE_FILENAME = "price-eval-candidate.json"` agar arsip v2 tidak pernah tertimpa, `leakage_check`), dan `__main__.py`.
+  - Perluas `ml/tests/test_price_prediction.py` dengan test gerbang 0 baris kontrakan di latih & uji, kasus gagal seluruh kontrakan / kolom hilang, dan audit `.joblib` tetap bebas koordinat iklan individual.
+  - Jalankan `pytest -v` penuh pra-run resmi di `ml/` (`log-741`: `241 passed`).
+
+- [x] **Task 14 — Eksekusi pipeline resmi Iterasi 3 sekali dan audit artefak** (R9.1, R9.3–R9.5)
+  - Jalankan `python -m pipelines.price_prediction --data F:\kost-scratch\data\mamikos\kos_surabaya_clean.csv` (tanpa `--baseline-eval`) sekali dengan log di scratchpad (`log-742`: `EXIT=0`, `896,42 dtk`; `hist_gradient_boosting_log` terpilih dari CV, `CV R² 0,7321 ± 0,0248`, `Test R² 0,7670`, `Test MAE Rp167.887`, `Test MAPE 16,29%`, `Test RMSE Rp253.957`; aktif atas perbaikan cakupan data).
+  - Verifikasi `0` baris kontrakan, arsip v1 & v2 utuh, dan `price-model.joblib` bebas koordinat iklan individual maupun `group_id` (`LOC_FITTED_ATTRS` 5 atribut agregat saja, `ARTIFACT_LEAK_HITS=0`).
+
+- [x] **Task 15 — Laporan perbandingan v1/v2/v3, verifikasi akhir, dan commit Bagian A** (R9.6)
+  - Perbarui `docs/testing/price-prediction.md`, `README.md` (`## 10. Prediksi harga`), dan `data/data-dictionary.md` (bagian dataset harga) dengan tabel v1, v2, v3 berdampingan, status `R² > 0,80`, alasan penggantian aktif tanpa gerbang skor CV, galat & *permutation importance* v3, serta catatan jujur Iterasi 3.
+  - Jalankan `pytest -v` penuh pasca-run di `ml/` (`log-743`: `241 passed`), pastikan `git status` bersih dari CSV Mamikos dan nilai sensitif, lalu commit Bagian A.

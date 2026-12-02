@@ -1,24 +1,28 @@
 {
-  "artifact_version": "2.0.0",
+  "artifact_version": "3.0.0",
   "dataset": {
     "group_counts": {
       "overlapping_groups": 0,
-      "test_groups": 1703,
-      "total_groups": 8514,
-      "train_groups": 6811
+      "test_groups": 1686,
+      "total_groups": 8429,
+      "train_groups": 6743
     },
     "row_counts": {
-      "after_valid_price_rows": 9500,
+      "after_scope_filter_rows": 9398,
+      "after_valid_price_rows": 9398,
       "dropped_invalid_price": 0,
-      "dropped_quality_flags_union": 103,
-      "flagged_flag_coord_invalid": 23,
-      "flagged_flag_price_any": 34,
-      "flagged_flag_size_invalid": 47,
-      "flagged_missing_coord": 23,
+      "dropped_kontrakan": 102,
+      "dropped_quality_flags_union": 89,
+      "flagged_flag_coord_invalid": 22,
+      "flagged_flag_price_any": 32,
+      "flagged_flag_size_invalid": 35,
+      "flagged_missing_coord": 22,
+      "kontrakan_in_test": 0,
+      "kontrakan_in_train": 0,
       "raw_rows": 9500,
-      "test_rows": 1869,
-      "train_rows": 7528,
-      "valid_rows": 9397
+      "test_rows": 1839,
+      "train_rows": 7470,
+      "valid_rows": 9309
     },
     "scraped_at_max": "2026-11-12T11:48:30+00:00",
     "scraped_at_min": "2026-11-12T07:25:38+00:00",
@@ -209,19 +213,19 @@
   },
   "forbidden_columns_verified": true,
   "grouping_rule": "subdistrict_norm|round(latitude,4)|round(longitude,4)",
-  "iteration": 2,
+  "iteration": 3,
   "location_transformer": {
     "cell_size_deg": 0.0025,
     "grid_shape": [
-      77,
-      91
+      76,
+      86
     ],
-    "nonzero_grid_cells": 1733,
+    "nonzero_grid_cells": 1727,
     "radius_km": 1.0,
     "stores_group_ids": false,
     "stores_individual_coordinates": false,
     "subdistrict_centroids_count": 31,
-    "total_fit_rows_counted": 7528
+    "total_fit_rows_counted": 7470
   },
   "package_versions": {
     "cloudpickle": "3.1.3",
@@ -239,19 +243,19 @@
   "seed": 42,
   "selected_model": {
     "best_params": {
-      "l2_regularization": 1.0,
+      "l2_regularization": 5.0,
       "learning_rate": 0.05,
-      "max_iter": 300,
+      "max_iter": 500,
       "max_leaf_nodes": 31,
-      "min_samples_leaf": 10
+      "min_samples_leaf": 20
     },
-    "config_name": "hist_gradient_boosting_raw",
-    "cv_r2_mean": 0.72814,
-    "cv_r2_std": 0.004131,
+    "config_name": "hist_gradient_boosting_log",
+    "cv_r2_mean": 0.732132,
+    "cv_r2_std": 0.02479,
     "model_family": "hist_gradient_boosting",
     "selection_basis": "train_group_kfold_cv_r2_rupiah",
-    "target_transform": "raw",
-    "test_r2": 0.697502
+    "target_transform": "log",
+    "test_r2": 0.767004
   },
   "target_column": "price_monthly"
 }

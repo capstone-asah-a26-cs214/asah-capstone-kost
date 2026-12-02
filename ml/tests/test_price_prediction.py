@@ -30,8 +30,8 @@ from pipelines.price_prediction.schema import (
     resolve_feature_columns,
 )
 from pipelines.price_prediction.training import (
+    EVAL_CANDIDATE_FILENAME,
     EVAL_FILENAME,
-    EVAL_V2_FILENAME,
     META_FILENAME,
     MODEL_FILENAME,
     run_pipeline,
@@ -55,6 +55,7 @@ def _generate_synthetic_csv(
     n_groups: int = 40,
     rows_per_group: int = 3,
     include_invalid_rows: bool = False,
+    include_kontrakan_rows: bool = False,
     seed: int = 123,
 ) -> Path:
     """Create a small deterministic synthetic CSV including all forbidden columns and flags."""
@@ -138,6 +139,7 @@ def _generate_synthetic_csv(
                     "booking_type": "bulanan",
                     "room_tier": "tidak_disebut",
                     "property_group": f"PG-{g:03d}",
+                    "property_category": "kos",
                     "kost_type": "Standar",
                     "room_type_clean": "standar",
                     # Grouping & flags
@@ -177,6 +179,49 @@ def _generate_synthetic_csv(
         # 6. Overlapping flags (flag_price_any + flag_size_invalid)
         r_both = dict(base, listing_id="BAD-6", flag_price_any=True, flag_size_invalid=True)
         records.extend([r_zero, r_nan, r_fprice, r_fsize, r_fcoord, r_both])
+
+    if include_kontrakan_rows:
+        base = dict(records[0])
+        # Distinct coords and sentinel prices that must NEVER appear in train or test
+        k_rows = [
+            dict(
+                base,
+                listing_id="KONTRAKAN-1",
+                property_category="kontrakan",
+                subdistrict="Rungkut",
+                latitude=-7.3901,
+                longitude=112.8901,
+                price_monthly=4_777_777,
+                flag_price_any=False,
+                flag_size_invalid=False,
+                flag_coord_invalid=False,
+            ),
+            dict(
+                base,
+                listing_id="KONTRAKAN-2",
+                property_category=" Kontrakan ",
+                subdistrict="Sukolilo",
+                latitude=-7.3902,
+                longitude=112.8902,
+                price_monthly=4_888_888,
+                flag_price_any=False,
+                flag_size_invalid=False,
+                flag_coord_invalid=False,
+            ),
+            dict(
+                base,
+                listing_id="KONTRAKAN-3",
+                property_category="KONTRAKAN",
+                subdistrict="Gubeng",
+                latitude=-7.3903,
+                longitude=112.8903,
+                price_monthly=4_999_999,
+                flag_price_any=True,
+                flag_size_invalid=False,
+                flag_coord_invalid=False,
+            ),
+        ]
+        records.extend(k_rows)
 
     df = pd.DataFrame(records)
     df.to_csv(path, index=False, encoding="utf-8", lineterminator="\n")
@@ -267,6 +312,8 @@ def test_staged_filtering_drops_invalid_price_and_quality_flags_accurately(tmp_p
     counts = prepared.row_counts
 
     assert counts["raw_rows"] == 66
+    assert counts["dropped_kontrakan"] == 0
+    assert counts["after_scope_filter_rows"] == 66
     assert counts["dropped_invalid_price"] == 2
     assert counts["after_valid_price_rows"] == 64
     assert counts["flagged_flag_price_any"] == 2
@@ -275,6 +322,78 @@ def test_staged_filtering_drops_invalid_price_and_quality_flags_accurately(tmp_p
     assert counts["dropped_quality_flags_union"] == 4
     assert counts["valid_rows"] == 60
     assert counts["train_rows"] + counts["test_rows"] == 60
+    assert counts["kontrakan_in_train"] == 0
+    assert counts["kontrakan_in_test"] == 0
+
+
+def test_kontrakan_rows_are_excluded_from_train_and_test(tmp_path: Path) -> None:
+    """Gate: zero property_category=kontrakan rows may enter train or test, and missing/all-kontrakan CSVs fail cleanly (R9.2, R9.5)."""
+    csv_path = _generate_synthetic_csv(
+        tmp_path / "with_kontrakan.csv",
+        n_groups=30,
+        rows_per_group=2,
+        include_invalid_rows=True,
+        include_kontrakan_rows=True,
+    )
+    prepared = load_and_split_dataset(csv_path, seed=42)
+    counts = prepared.row_counts
+
+    assert counts["raw_rows"] == 69
+    assert counts["dropped_kontrakan"] == 3
+    assert counts["after_scope_filter_rows"] == 66
+    assert counts["dropped_invalid_price"] == 2
+    assert counts["dropped_quality_flags_union"] == 4
+    assert counts["valid_rows"] == 60
+    assert counts["train_rows"] + counts["test_rows"] == 60
+    assert counts["kontrakan_in_train"] == 0
+    assert counts["kontrakan_in_test"] == 0
+    assert "property_category" not in prepared.feature_cols
+
+    kontrakan_groups = {
+        "rungkut|-7.3901|112.8901",
+        "sukolilo|-7.3902|112.8902",
+        "gubeng|-7.3903|112.8903",
+    }
+    assert set(prepared.groups_train.tolist()).isdisjoint(kontrakan_groups)
+    assert set(prepared.groups_test.tolist()).isdisjoint(kontrakan_groups)
+
+    kontrakan_prices = {4_777_777.0, 4_888_888.0, 4_999_999.0}
+    assert set(prepared.y_train.tolist()).isdisjoint(kontrakan_prices)
+    assert set(prepared.y_test.tolist()).isdisjoint(kontrakan_prices)
+
+    # Full pipeline run records zero kontrakan in train/test and replaces active model without baseline gate
+    art_dir = tmp_path / "art_k"
+    report = run_pipeline(
+        data_path=csv_path,
+        artifacts_dir=art_dir,
+        seed=42,
+        subdistrict_min_support=3,
+        permutation_repeats=2,
+        rf_estimators=15,
+        hgb_max_iter_cap=20,
+    )
+    assert report["iteration"] == 3
+    assert report["selection"]["replaces_active"] is True
+    assert report["selection"]["replacement_basis"] == "scope_change_no_cv_gate"
+    assert report["dataset"]["row_counts"]["dropped_kontrakan"] == 3
+    assert report["dataset"]["leakage_check"]["kontrakan_excluded"] is True
+    assert report["dataset"]["leakage_check"]["kontrakan_in_train"] == 0
+    assert report["dataset"]["leakage_check"]["kontrakan_in_test"] == 0
+
+    # Failure case 1: CSV missing property_category column must fail clearly
+    df_no_cat = pd.read_csv(csv_path).drop(columns=["property_category"])
+    no_cat_csv = tmp_path / "no_cat.csv"
+    df_no_cat.to_csv(no_cat_csv, index=False, encoding="utf-8")
+    with pytest.raises(PricePipelineError, match="property_category"):
+        load_and_split_dataset(no_cat_csv, seed=42)
+
+    # Failure case 2: CSV with ONLY kontrakan rows must fail clearly
+    df_only_k = pd.read_csv(csv_path)
+    df_only_k["property_category"] = "kontrakan"
+    only_k_csv = tmp_path / "only_k.csv"
+    df_only_k.to_csv(only_k_csv, index=False, encoding="utf-8")
+    with pytest.raises(PricePipelineError, match="kontrakan"):
+        load_and_split_dataset(only_k_csv, seed=42)
 
 
 def test_group_id_prevents_same_property_from_splitting_across_train_and_test(tmp_path: Path) -> None:
@@ -431,6 +550,9 @@ def test_cli_with_env_var_and_artifact_cleanliness_and_inference(tmp_path: Path)
     assert report["dataset"]["leakage_check"]["test_used_for_selection"] is False
     assert report["dataset"]["leakage_check"]["location_features_fit_inside_folds"] is True
     assert report["dataset"]["leakage_check"]["individual_coordinates_stored_in_artifact"] is False
+    assert report["dataset"]["leakage_check"]["kontrakan_excluded"] is True
+    assert report["dataset"]["leakage_check"]["kontrakan_in_train"] == 0
+    assert report["dataset"]["leakage_check"]["kontrakan_in_test"] == 0
     assert len(report["error_by_price_band"]) == 4
     assert report["permutation_importance"]["computed_on"] == "locked_test_set_post_selection"
     assert len(report["permutation_importance"]["top_features"]) > 0
@@ -626,11 +748,12 @@ def test_saved_model_artifact_contains_no_individual_listing_coordinates_or_grou
 
 
 def test_baseline_comparison_gate_replaces_only_when_cv_r2_strictly_improves(tmp_path: Path) -> None:
-    """Model v2 must replace v1 active artifacts ONLY when CV R2 > v1 CV R2; otherwise keep v1 intact (R8.6, R8.7)."""
+    """When --baseline-eval is passed on the same dataset, candidate replaces active ONLY when CV R2 > baseline and never overwrites archived v2 (R8.6, R9.4)."""
     csv_path = _generate_synthetic_csv(tmp_path / "gate.csv", n_groups=35, rows_per_group=3, seed=66)
 
     def _make_baseline(path: Path, cv_r2_mean: float) -> Path:
         payload = {
+            "iteration": 2,
             "selection": {
                 "selected_config": "hist_gradient_boosting_raw",
                 "selected_cv_r2_mean": cv_r2_mean,
@@ -660,13 +783,14 @@ def test_baseline_comparison_gate_replaces_only_when_cv_r2_strictly_improves(tmp
         path.write_text(json.dumps(payload), encoding="utf-8")
         return path
 
-    # Branch 1: v2 CV R2 <= v1 CV R2 (0.9999) -> v1 active artifacts MUST remain untouched; write price-eval-v2.json
+    # Branch 1: candidate CV R2 <= baseline (0.9999) -> active artifacts & archived v2 MUST remain untouched; write price-eval-candidate.json
     art_keep = tmp_path / "art_keep"
     art_keep.mkdir()
-    (art_keep / MODEL_FILENAME).write_bytes(b"SENTINEL_V1_MODEL")
-    (art_keep / META_FILENAME).write_text("SENTINEL_V1_META", encoding="utf-8")
-    (art_keep / EVAL_FILENAME).write_text("SENTINEL_V1_EVAL", encoding="utf-8")
-    baseline_high = _make_baseline(tmp_path / "v1_high.json", cv_r2_mean=0.9999)
+    (art_keep / MODEL_FILENAME).write_bytes(b"SENTINEL_ACTIVE_MODEL")
+    (art_keep / META_FILENAME).write_text("SENTINEL_ACTIVE_META", encoding="utf-8")
+    (art_keep / EVAL_FILENAME).write_text("SENTINEL_ACTIVE_EVAL", encoding="utf-8")
+    (art_keep / "price-eval-v2.json").write_text("SENTINEL_ARCHIVE_V2", encoding="utf-8")
+    baseline_high = _make_baseline(tmp_path / "base_high.json", cv_r2_mean=0.9999)
 
     rep_keep = run_pipeline(
         data_path=csv_path,
@@ -678,21 +802,22 @@ def test_baseline_comparison_gate_replaces_only_when_cv_r2_strictly_improves(tmp
         rf_estimators=15,
         hgb_max_iter_cap=20,
     )
-    assert rep_keep["selection"]["v2_replaces_v1"] is False
-    assert rep_keep["baseline_comparison"]["v2_replaces_v1"] is False
-    assert rep_keep["baseline_comparison"]["active_model_iteration"] == 1
-    assert (art_keep / MODEL_FILENAME).read_bytes() == b"SENTINEL_V1_MODEL"
-    assert (art_keep / META_FILENAME).read_text(encoding="utf-8") == "SENTINEL_V1_META"
-    assert (art_keep / EVAL_FILENAME).read_text(encoding="utf-8") == "SENTINEL_V1_EVAL"
-    assert (art_keep / EVAL_V2_FILENAME).is_file()
+    assert rep_keep["selection"]["replaces_active"] is False
+    assert rep_keep["baseline_comparison"]["replaces_active"] is False
+    assert rep_keep["baseline_comparison"]["active_model_iteration"] == 2
+    assert (art_keep / MODEL_FILENAME).read_bytes() == b"SENTINEL_ACTIVE_MODEL"
+    assert (art_keep / META_FILENAME).read_text(encoding="utf-8") == "SENTINEL_ACTIVE_META"
+    assert (art_keep / EVAL_FILENAME).read_text(encoding="utf-8") == "SENTINEL_ACTIVE_EVAL"
+    assert (art_keep / "price-eval-v2.json").read_text(encoding="utf-8") == "SENTINEL_ARCHIVE_V2"
+    assert (art_keep / EVAL_CANDIDATE_FILENAME).is_file()
 
-    # Branch 2: v2 CV R2 > v1 CV R2 (-1.0) -> v2 replaces active model, meta, and eval
+    # Branch 2: candidate CV R2 > baseline (-1.0) -> candidate replaces active model, meta, and eval
     art_replace = tmp_path / "art_replace"
     art_replace.mkdir()
-    (art_replace / MODEL_FILENAME).write_bytes(b"SENTINEL_V1_MODEL")
-    (art_replace / META_FILENAME).write_text("SENTINEL_V1_META", encoding="utf-8")
-    (art_replace / EVAL_FILENAME).write_text("SENTINEL_V1_EVAL", encoding="utf-8")
-    baseline_low = _make_baseline(tmp_path / "v1_low.json", cv_r2_mean=-1.0)
+    (art_replace / MODEL_FILENAME).write_bytes(b"SENTINEL_ACTIVE_MODEL")
+    (art_replace / META_FILENAME).write_text("SENTINEL_ACTIVE_META", encoding="utf-8")
+    (art_replace / EVAL_FILENAME).write_text("SENTINEL_ACTIVE_EVAL", encoding="utf-8")
+    baseline_low = _make_baseline(tmp_path / "base_low.json", cv_r2_mean=-1.0)
 
     rep_replace = run_pipeline(
         data_path=csv_path,
@@ -704,10 +829,10 @@ def test_baseline_comparison_gate_replaces_only_when_cv_r2_strictly_improves(tmp
         rf_estimators=15,
         hgb_max_iter_cap=20,
     )
-    assert rep_replace["selection"]["v2_replaces_v1"] is True
-    assert rep_replace["baseline_comparison"]["v2_replaces_v1"] is True
-    assert rep_replace["baseline_comparison"]["active_model_iteration"] == 2
-    assert (art_replace / MODEL_FILENAME).read_bytes() != b"SENTINEL_V1_MODEL"
-    assert (art_replace / META_FILENAME).read_text(encoding="utf-8") != "SENTINEL_V1_META"
-    assert (art_replace / EVAL_FILENAME).read_text(encoding="utf-8") != "SENTINEL_V1_EVAL"
-    assert not (art_replace / EVAL_V2_FILENAME).exists()
+    assert rep_replace["selection"]["replaces_active"] is True
+    assert rep_replace["baseline_comparison"]["replaces_active"] is True
+    assert rep_replace["baseline_comparison"]["active_model_iteration"] == 3
+    assert (art_replace / MODEL_FILENAME).read_bytes() != b"SENTINEL_ACTIVE_MODEL"
+    assert (art_replace / META_FILENAME).read_text(encoding="utf-8") != "SENTINEL_ACTIVE_META"
+    assert (art_replace / EVAL_FILENAME).read_text(encoding="utf-8") != "SENTINEL_ACTIVE_EVAL"
+    assert not (art_replace / EVAL_CANDIDATE_FILENAME).exists()

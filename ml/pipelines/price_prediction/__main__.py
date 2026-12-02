@@ -12,8 +12,8 @@ from pipelines.price_prediction.schema import ENV_DATA_PATH, PricePipelineError
 from pipelines.price_prediction.training import (
     DEFAULT_ARTIFACTS_DIR,
     DEFAULT_SEED,
+    EVAL_CANDIDATE_FILENAME,
     EVAL_FILENAME,
-    EVAL_V2_FILENAME,
     META_FILENAME,
     MODEL_FILENAME,
     run_pipeline,
@@ -90,26 +90,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"Test RMSE=Rp{sel['selected_test_rmse']:,.0f})."
     )
     print(
-        f"Baris: mentah={rows['raw_rows']}, valid={rows['valid_rows']}, "
-        f"latih={rows['train_rows']}, uji={rows['test_rows']}."
+        f"Baris: mentah={rows['raw_rows']}, dibuang_kontrakan={rows['dropped_kontrakan']}, "
+        f"valid={rows['valid_rows']}, latih={rows['train_rows']}, uji={rows['test_rows']}."
     )
     cmp_info = report.get("baseline_comparison")
     if cmp_info is not None:
-        decision_label = "v2 MENGGANTIKAN v1" if cmp_info["v2_replaces_v1"] else "v1 DIPERTAHANKAN"
+        decision_label = "KANDIDAT MENGGANTIKAN AKTIF" if cmp_info["replaces_active"] else "MODEL AKTIF DIPERTAHANKAN"
         print(
-            f"Perbandingan CV R2 vs v1 ({cmp_info['baseline_filename']}): "
-            f"v1={cmp_info['v1_cv']['r2_mean']:.4f} -> v2={cmp_info['v2_cv']['r2_mean']:.4f} "
+            f"Perbandingan CV R2 vs pembanding ({cmp_info['baseline_filename']}): "
+            f"pembanding={cmp_info['baseline_cv']['r2_mean']:.4f} -> kandidat={cmp_info['candidate_cv']['r2_mean']:.4f} "
             f"(delta={cmp_info['cv_r2_delta']:+.4f}) => {decision_label}."
         )
-    if sel["v2_replaces_v1"]:
+    if sel["replaces_active"]:
         print(
-            f"Artefak tersimpan: {MODEL_FILENAME}, {META_FILENAME}, dan {EVAL_FILENAME} "
-            f"di {args.artifacts_dir}."
+            f"Artefak aktif v{report['iteration']} tersimpan ({sel['replacement_basis']}): "
+            f"{MODEL_FILENAME}, {META_FILENAME}, dan {EVAL_FILENAME} di {args.artifacts_dir}."
         )
     else:
         print(
-            f"Artefak aktif v1 dipertahankan; hasil evaluasi v2 tersimpan di {EVAL_V2_FILENAME} "
-            f"dalam {args.artifacts_dir}."
+            f"Artefak aktif sebelumnya dipertahankan; hasil evaluasi kandidat tersimpan di "
+            f"{EVAL_CANDIDATE_FILENAME} dalam {args.artifacts_dir}."
         )
     return 0
 

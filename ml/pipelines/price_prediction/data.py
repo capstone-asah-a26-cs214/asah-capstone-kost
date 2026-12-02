@@ -18,7 +18,9 @@ from pipelines.price_prediction.schema import (
     CORE_CATEGORICAL_FEATURES,
     CORE_NUMERIC_FEATURES,
     ENV_DATA_PATH,
+    EXCLUDED_PROPERTY_CATEGORIES,
     FILTER_FLAG_COLUMNS,
+    PROPERTY_CATEGORY_COLUMN,
     REQUIRED_INPUT_COLUMNS,
     TARGET_COLUMN,
     PricePipelineError,
@@ -148,6 +150,14 @@ def _normalize_categorical_column(series: pd.Series, *, is_gender: bool = False)
     return pd.Series(out, dtype=object)
 
 
+def is_excluded_property_category(series: pd.Series) -> np.ndarray:
+    """Return boolean mask for rows outside boarding-house scope (e.g. property_category == kontrakan)."""
+    return np.asarray(
+        [_normalize_text(v).casefold() in EXCLUDED_PROPERTY_CATEGORIES for v in series.tolist()],
+        dtype=bool,
+    )
+
+
 def build_group_ids(df: pd.DataFrame) -> np.ndarray:
     """Build deterministic anti-leakage group_id per kost property (PP1).
 
@@ -206,14 +216,25 @@ def load_and_split_dataset(
 
     raw_rows = int(len(raw_df))
 
-    # Stage 1: valid positive finite monthly price
-    prices = pd.to_numeric(raw_df[TARGET_COLUMN], errors="coerce").to_numpy(dtype=np.float64)
+    # Stage 1 (PP13): scope filter — exclude whole-house rentals (property_category = kontrakan) before splitting
+    kontrakan_mask = is_excluded_property_category(raw_df[PROPERTY_CATEGORY_COLUMN])
+    dropped_kontrakan = int(np.sum(kontrakan_mask))
+    df_in_scope = raw_df.loc[~kontrakan_mask].reset_index(drop=True)
+    after_scope_filter_rows = int(len(df_in_scope))
+
+    if after_scope_filter_rows == 0:
+        raise PricePipelineError(
+            "Seluruh baris pada berkas CSV termasuk kategori terlarang (kontrakan); tidak ada iklan kamar kost tersisa."
+        )
+
+    # Stage 2: valid positive finite monthly price
+    prices = pd.to_numeric(df_in_scope[TARGET_COLUMN], errors="coerce").to_numpy(dtype=np.float64)
     valid_price_mask = np.isfinite(prices) & (prices > 0.0)
     dropped_invalid_price = int(np.sum(~valid_price_mask))
-    df_price_valid = raw_df.loc[valid_price_mask].reset_index(drop=True)
+    df_price_valid = df_in_scope.loc[valid_price_mask].reset_index(drop=True)
     after_valid_price_rows = int(len(df_price_valid))
 
-    # Stage 2: quality flags + finite coordinates for group_id
+    # Stage 3: quality flags + finite coordinates for group_id
     flag_masks = {flag: _parse_flag_series(df_price_valid[flag]) for flag in FILTER_FLAG_COLUMNS}
     lats = pd.to_numeric(df_price_valid["latitude"], errors="coerce").to_numpy(dtype=np.float64)
     lons = pd.to_numeric(df_price_valid["longitude"], errors="coerce").to_numpy(dtype=np.float64)
@@ -231,7 +252,14 @@ def load_and_split_dataset(
 
     if valid_rows == 0:
         raise PricePipelineError(
-            "Seluruh baris gugur pada tahap penyaringan harga/flag; tidak ada data tersisa untuk pelatihan."
+            "Seluruh baris gugur pada tahap penyaringan cakupan/harga/flag; tidak ada data tersisa untuk pelatihan."
+        )
+
+    # Defensive verification: zero excluded property_category rows survive into train or test
+    clean_kontrakan_mask = is_excluded_property_category(clean_df[PROPERTY_CATEGORY_COLUMN])
+    if bool(np.any(clean_kontrakan_mask)):
+        raise PricePipelineError(
+            "Verifikasi gagal: masih terdapat baris property_category=kontrakan sesudah penyaringan."
         )
 
     # Extract normalized feature frame (ONLY allowlisted features) and target
@@ -292,8 +320,17 @@ def load_and_split_dataset(
         "max": round(float(quantiles[7]), 2),
     }
 
+    kontrakan_in_train = int(np.sum(clean_kontrakan_mask[train_idx]))
+    kontrakan_in_test = int(np.sum(clean_kontrakan_mask[test_idx]))
+    if kontrakan_in_train != 0 or kontrakan_in_test != 0:
+        raise PricePipelineError(
+            f"Terdeteksi baris kontrakan pada pembagian data (latih={kontrakan_in_train}, uji={kontrakan_in_test})."
+        )
+
     row_counts = {
         "raw_rows": raw_rows,
+        "dropped_kontrakan": dropped_kontrakan,
+        "after_scope_filter_rows": after_scope_filter_rows,
         "dropped_invalid_price": dropped_invalid_price,
         "after_valid_price_rows": after_valid_price_rows,
         "flagged_flag_price_any": int(np.sum(flag_masks["flag_price_any"])),
@@ -304,6 +341,8 @@ def load_and_split_dataset(
         "valid_rows": valid_rows,
         "train_rows": int(len(X_train)),
         "test_rows": int(len(X_test)),
+        "kontrakan_in_train": kontrakan_in_train,
+        "kontrakan_in_test": kontrakan_in_test,
     }
     group_counts = {
         "total_groups": total_groups,

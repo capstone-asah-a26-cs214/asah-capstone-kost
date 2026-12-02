@@ -1,6 +1,6 @@
 # Requirements — price-prediction
 
-> **Status:** Iterasi 1 disetujui sekaligus (`requirements.md`, `design.md`, `tasks.md`, 2 Desember 2026); **Iterasi 2 (fitur lokasi, `PP9`–`PP12`)** disetujui pemilik repo sekaligus pada 2 Desember 2026 (`docs/keputusan.md`).
+> **Status:** Iterasi 1 disetujui sekaligus (`requirements.md`, `design.md`, `tasks.md`, 2 Desember 2026); Iterasi 2 (fitur lokasi, `PP9`–`PP12`) disetujui sekaligus 2 Desember 2026; **Iterasi 3 (keluarkan `property_category = kontrakan`, `PP13`–`PP14`)** disetujui pemilik repo sekaligus pada 2 Desember 2026 (`docs/keputusan.md`).
 >
 > **Pemilik spec:** proyek pribadi pemilik repo (rujukan peran tim awal: tim data / Andi, `CLAUDE.md` bagian 3 dan 10).
 >
@@ -8,6 +8,7 @@
 >
 > - Keputusan pemilik repo (2 Desember 2026, `docs/keputusan.md`): membuka spec `price-prediction` dengan dataset eksternal iklan kost Surabaya hasil *scraping* Mamikos oleh anggota tim (Andi) sekitar 12 November 2026 (`kos_surabaya_clean.csv`, disimpan sengaja di luar repo dan tidak boleh disalin atau di-commit ke repo); pengecualian tunggal terhadap batas "tanpa scraping" di `CLAUDE.md` bagian 6 khusus untuk dataset ini; syarat penggunaan Mamikos belum diperiksa (risiko diterima pemilik repo); data hanya dipakai untuk analisis dan perkiraan harga pasar internal (bahan pertimbangan pemilik, bukan harga resmi Kost Umik Susi) dan tidak dipublikasikan ulang; rincian turunan `PP1`–`PP8`;
 > - Keputusan pemilik repo — Iterasi 2 fitur lokasi (2 Desember 2026, `docs/keputusan.md`): menambah fitur lokasi (`latitude`, `longitude`, jarak haversine ke titik tengah kecamatan, dan kepadatan iklan radius 1 km) atas **alasan domain yang ditetapkan sebelum melihat hasil iterasi 2** (harga kost sangat bergantung pada lokasi tepat dekat kampus/jalan besar/pusat kegiatan, dan koordinat juga tersedia untuk Kost Umik Susi dari konfigurasi); arsip pembanding v1; gerbang penggantian `CV R² > 0,7152`; larangan koordinat iklan individual di artefak commit; rincian turunan `PP9`–`PP12`;
+> - Keputusan pemilik repo — Iterasi 3 cakupan kamar kost tanpa `kontrakan` (2 Desember 2026, `docs/keputusan.md`): mengeluarkan baris `property_category = kontrakan` (rumah sewa utuh) **sebelum** pembagian data karena model ini ditujukan khusus bagi pasar **kamar kost**; mengarsipkan hasil v2 (`price-eval-v2.json` & `price-model-meta-v2.json`); mempertahankan aturan pembagian, daftar fitur v2, dan grid model tanpa perubahan; menjadikan v3 model aktif atas dasar **perbaikan cakupan data** (bukan gerbang skor CV, karena data latih/uji v2 dan v3 berbeda dan skor CV-nya tidak sebanding langsung); rincian turunan `PP13`–`PP14`;
 > - `CLAUDE.md` bagian 2, 3, 5, 6, 8, 9, 10, dan 12;
 > - `data/data-dictionary.md` bagian "Dataset harga kost Surabaya (eksternal — di luar repo)".
 >
@@ -15,7 +16,7 @@
 >
 > **Penanda:**
 >
-> - **[turunan]**: rincian teknis `PP1`–`PP8` (Iterasi 1) dan `PP9`–`PP12` (Iterasi 2) yang diterima pemilik repo pada 2 Desember 2026 lewat persetujuan rencana kerja.
+> - **[turunan]**: rincian teknis `PP1`–`PP8` (Iterasi 1), `PP9`–`PP12` (Iterasi 2), dan `PP13`–`PP14` (Iterasi 3) yang diterima pemilik repo pada 2 Desember 2026 lewat persetujuan rencana kerja.
 
 ## Cakupan
 
@@ -154,3 +155,16 @@ Acceptance criteria:
   - IF `CV R² v2 <= CV R² v1`, THEN `price-model.joblib`, `price-model-meta.json`, dan `price-eval.json` milik v1 SHALL tidak ditimpa (v1 tetap dipakai), sementara hasil evaluasi v2 ditulis ke `ml/artifacts/price-eval-v2.json`.
 - **8.7** THE suite `pytest` sintetis (`ml/tests/test_price_prediction.py`) SHALL membuktikan bahwa titik tengah kecamatan dan kepadatan 1 km hanya dihitung dari data fit, iklan dengan `group_id` sama tidak ikut terhitung saat `fit_transform`, artefak `price-model.joblib` tidak menyimpan koordinat iklan individual maupun `group_id`, dan kedua cabang gerbang penggantian v2 vs v1 bekerja benar.
 - **8.8** THE `docs/testing/price-prediction.md` dan `README.md` SHALL memuat tabel perbandingan v1 vs v2 berdampingan (CV dan uji; `R²`, `MAE`, `MAPE`, `RMSE`), status target `R² > 0,80` apa adanya, galat per rentang harga, *permutation importance* v2 (`PP12`), serta catatan jujur: *"iterasi kedua pada pembagian data yang sama; data uji sudah pernah dibuka di iterasi 1; perubahan fitur ditetapkan dari alasan domain, bukan dari skor uji"*, dengan seluruh angka hanya berasal dari berkas eval.
+
+## Requirement 9 — Iterasi 3: Cakupan khusus kamar kost (keluarkan `kontrakan`), arsip v2, dan pelaporan jujur v1/v2/v3
+
+**User story:** Sebagai pemilik repo, saya ingin model prediksi harga hanya dilatih dan dievaluasi pada iklan **kamar kost** (tanpa baris rumah sewa utuh `property_category = kontrakan`), menyimpan arsip v2 utuh, menjadikan v3 model aktif atas dasar perbaikan cakupan data, dan melaporkan perbandingan v1/v2/v3 secara jujur termasuk fakta bahwa data uji berubah dan sudah pernah dibuka pada iterasi sebelumnya.
+
+Acceptance criteria:
+
+- **9.1** BEFORE menjalankan Iterasi 3, THE repositori SHALL menyimpan salinan byte-per-byte dari `ml/artifacts/price-eval.json` dan `ml/artifacts/price-model-meta.json` Iterasi 2 sebagai `ml/artifacts/price-eval-v2.json` dan `ml/artifacts/price-model-meta-v2.json`, dan kedua berkas arsip tersebut SHALL tidak pernah tertimpa oleh eksekusi pipeline mana pun (`PP14`).
+- **9.2** WHEN dataset dibaca pada Iterasi 3, THE pipeline SHALL mewajibkan kolom `property_category` tersedia di CSV masukan (namun tetap menolaknya sebagai fitur model) dan SHALL mengeluarkan seluruh baris dengan `property_category` bernilai `kontrakan` (tidak peka huruf besar/kecil dan spasi tepi) pada **Tahap 1 penyaringan sebelum pembagian data** (`PP13`), lalu mencatat `dropped_kontrakan` dan `after_scope_filter_rows` di `price-model-meta.json` dan `price-eval.json`.
+- **9.3** WHILE menjalankan Iterasi 3, THE aturan pembagian (`group_id` 4 desimal + `subdistrict`, `GroupShuffleSplit` 80/20, `seed = 42`, `GroupKFold` 5 lipatan di data latih saja), daftar fitur v2 (`84` masukan + `2` lokasi turunan = `86`), daftar kolom terlarang (`FORBIDDEN_COLUMNS` & `FORBIDDEN_PREFIXES`), dan grid hyperparameter 4 keluarga model × (`raw`, `log`) SHALL tidak berubah.
+- **9.4** WHEN model terbaik Iterasi 3 dipilih murni dari rata-rata CV `R²` skala rupiah di data latih kos-saja, THE model v3 SHALL langsung menggantikan v2 sebagai model aktif (`ml/artifacts/price-model.joblib`, `price-model-meta.json`, `price-eval.json`) **tanpa** gerbang perbandingan `CV R² v3 > CV R² v2`, karena skor CV v2 dan v3 dihitung pada dataset berbeda dan tidak sebanding langsung (`PP14`). Gerbang `--baseline-eval` tetap dipertahankan untuk iterasi mendatang pada dataset yang sama (dengan berkas cadangan saat ditolak `price-eval-candidate.json`).
+- **9.5** THE suite `pytest` sintetis (`ml/tests/test_price_prediction.py`) SHALL menyediakan test gerbang yang membuktikan tidak ada satu pun baris `kontrakan` di data latih maupun data uji (`kontrakan_in_train == 0`, `kontrakan_in_test == 0`), kegagalan bersih bila seluruh baris adalah `kontrakan` atau kolom `property_category` hilang, serta audit bahwa artefak `price-model.joblib` tetap tidak menyimpan koordinat iklan individual maupun `group_id`.
+- **9.6** THE `docs/testing/price-prediction.md` dan `README.md` SHALL memuat tabel perbandingan berdampingan **v1, v2, dan v3** (CV dan uji; `R²`, `MAE`, `MAPE`, `RMSE`; jumlah baris valid/latih/uji; status target `R² > 0,80`), galat per rentang harga dan `subdistrict` v3, *permutation importance* v3 (84 & 86 fitur), alasan penggantian aktif atas dasar perbaikan cakupan data (bukan gerbang skor), serta catatan jujur: *"iterasi 3 memperbaiki cakupan data (mengeluarkan rumah kontrakan); data uji ikut berubah karena baris kontrakan dikeluarkan; data uji sudah pernah dibuka pada iterasi 1 dan 2"*.
