@@ -5617,3 +5617,19 @@ Menurut pemilik repo (17 November 2026): folder ini disalin dari PC pada
 16 November 2026; salinan di PC dibekukan dan akan diganti dengan clone dari
 GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 16 November 2026 pukul 19.02.
+
+### Sesi 3 Desember 2026 (serah terima dari agen Gemini/Antigravity ke Claude)
+
+- **Analisis baca-saja:**
+  - Working tree bersih di `53525f2`. Tidak ada perubahan "ada DP?" yang tertinggal dari agen sebelumnya.
+  - Penjaga `repo-secrets.test.ts` 9/9 (`log-807`) dan `test_boundaries.py` 18/18 (`log-808`).
+- **Bagian 1 (`f6781a2`):**
+  - Tiga baris lama di `docs/keputusan.md` (dataset Mamikost, kedudukan prediksi harga, sumber dataset harga) ditandai digantikan keputusan 2 Desember 2026.
+  - `STATUS.md` mencatat `CONTOH-01` `isActive: false`.
+- **Bagian 2 (`e3897d5`):**
+  - Penjaga baru di `ml/tests/test_boundaries.py` untuk nomor WhatsApp, nama jalan + nomor dari alamat, `KOST_MAPS_URL`, dan `KOST_MAPS_EMBED_URL` di berkas git.
+  - Penjaga berjalan, bukan *skip* (`log-809`, 20 passed); repo lulus tanpa temuan.
+  - Pemeriksaan di memori dengan nilai env asli (`log-810`): semua bentuk nilai terdeteksi dan dua kasus negatif tidak terdeteksi. Hanya boolean yang dicetak, dan tidak ada nilai yang ditulis ke berkas repo.
+- **Bagian 3 (`9be4000`):** revisi `kost-faq` Requirement 6. Rinciannya di `docs/testing/kost-faq.md` bagian 5.
+- **Bagian 4 (`d3b4337`):** Task 24 `price-prediction` dicentang dari bukti deploy 2 Desember 2026 (`log-769`–`log-773`).
+- **Deploy `kost-ml-00006-d45` dan uji live:** `log-817`–`log-820`.

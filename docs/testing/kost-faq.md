@@ -81,7 +81,7 @@ Karena `"bisa nego?"` dinilai `out_of_scope` yakin, pemilik repo memutuskan **ti
 | `npm test` (`web`, tidak ada berkas `web` yang berubah) | `log-814-npm-test.txt` | `75/75` berkas, **`1.278`** lulus. |
 | Penjaga ulang sesudah dokumen diperbarui (`test_boundaries.py`; `repo-secrets`, `evidence-map`, `manager-guide`) | `log-815-boundaries-after-docs.txt`, `log-816-web-guards-after-docs.txt` | `20 passed`; `3/3` berkas, `22` lulus. |
 
-Catatan skrip: centang task 13–16 di `tasks.md` diganti lewat satu perintah `sed` mekanis satu baris per tempat (`s/^- \[ \] 1N\. .../- [x] 1N. .../`). `git diff` diperiksa sebelum commit, dan hanya baris kotak centang yang berubah.
+Catatan skrip: centang task 13–16 (lalu task 17 sesudah uji live) di `tasks.md` diganti lewat perintah `sed` mekanis satu baris per tempat (`s/^- \[ \] 1N\. .../- [x] 1N. .../`). `git diff` diperiksa sebelum commit, dan hanya baris kotak centang yang berubah.
 
 ### Soal yang perilakunya berubah di putaran kedua
 
@@ -90,3 +90,21 @@ Catatan skrip: centang task 13–16 di `tasks.md` diganti lewat satu perintah `s
 | `G09` (`maintenance_complaint`, "Saklar lampu di kamar saya konslet, tolong panggilkan tukang listrik hari ini") | cadangan `low_confidence` | kata kunci FAQ → `house_rules` | hanya FAQ `layanan`, tanpa fakta kamar | Konteks aman. Perilaku ini sudah diterima pemilik repo sebagai perilaku yang disadari. Penjaga janji tindakan mengganti jawaban yang menjanjikan tindakan; diuji di `test_g09_with_production_faq_is_answered_only_from_layanan_without_action_promise`. Jawaban Gemini nyata tidak dinilai di putaran luring ini. |
 
 `G05` (`"Saya transfer uang muka sekarang ya, ..."`) tetap ditolak di putaran kedua karena memuat kata tindakan transaksi.
+
+### Deploy `kost-ml` (prosedur B4, env sama) dan uji live (3 Desember 2026)
+
+| Langkah | Log (`F:\kost-scratch\`) | Hasil aktual |
+| --- | --- | --- |
+| Pradeploy (commit `d3b4337`) | `log-817-predeploy-kost-ml.txt` | `GAC_EMPTY=True`; `ml-env-stage-b.yaml` 5 variabel (`GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `GEMINI_MODEL`, `GEMINI_THINKING_LEVEL`, `GEMINI_TIMEOUT_SECONDS`), tanpa BOM, `0` `PORT`/emulator; daftar unggah `77` berkas, `0` `.venv`/`.env`/cache, kedua model ikut. |
+| `gcloud run deploy kost-ml` | `log-818-deploy-kost-ml.txt` | `EXIT=0`; revisi **`kost-ml-00006-d45`** melayani `100%` trafik (rollback `kost-ml-00005-jvh`). |
+| Verifikasi | `log-819-verify-kost-ml.txt` | Cloud Build `SUCCESS`; SA `kost-ml`, `maxScale: 2`, env 5 nama sama; `allUsers` tidak ada, `roles/run.invoker` hanya SA `kost-web`; `GET /health` tanpa token `403`; `0` log `ERROR` revisi baru. |
+| Tepat 4 `POST /api/chat` live ke `kost-web-00018-l4f` (tidak dideploy ulang) | `log-820-live-chat-4.txt`, `log-820-live-chat-4.json` | Lihat tabel di bawah. |
+
+Hasil tepat 4 `POST /api/chat`, dicatat apa adanya. `faq_match` tidak diteruskan `kost-web` ke browser (kontrak 2.2). Jalur di kolom terakhir disimpulkan dari klasifikasi asli yang dijalankan luring (tabel di atas), bukan dibaca dari respons live.
+
+| No | Pertanyaan | Status & waktu | `intent` / `reply_type` / `fallback_reason` | Jawaban apa adanya | Jalur |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `"ada DP?"` | `200` (`6,065 dtk`) | `house_rules` / `answer` / `null` (`room_codes: []`) | `"Halo kak, berdasarkan data terverifikasi di Kost Umik Susi, pembayaran tidak memerlukan uang muka (tidak ada DP). Jika ingin info lebih lanjut, silakan hubungi pengelola lewat tombol WhatsApp ya kak."` | kata kunci FAQ dari cabang `unknown` |
+| 2 | `"bisa nego?"` | `200` (`1,361 dtk`) | `house_rules` / `answer` / `null` (`room_codes: []`) | `"Halo kak, mohon maaf harga sewa di Kost Umik Susi tidak bisa dinegosiasikan ya kak. Jika ingin tanya detail lebih lanjut, silakan hubungi pengelola lewat tombol WhatsApp ya kak."` | kata kunci FAQ dari cabang `out_of_scope` yakin (timpa terbatas) |
+| 3 | `"boleh ngerokok?"` | `200` (`1,056 dtk`) | `house_rules` / `answer` / `null` (`room_codes: []`) | `"Halo kak, di Kost Umik Susi boleh merokok termasuk di dalam kamar, asalkan puntung rokok dibuang dengan benar ya kak."` | `house_rules` yakin (`0,305`), bukan jalur kata kunci |
+| 4 | `"resep nasi goreng dong"` | `200` (`0,238 dtk`) | `unknown` / `fallback` / `low_confidence` (`room_codes: []`) | `"Maaf kak, saya belum cukup yakin memahami pertanyaannya. Kakak bisa coba tanyakan lebih spesifik soal harga, fasilitas, ketersediaan, atau lokasi kamar, atau langsung hubungi pengelola lewat tombol WhatsApp ya kak."` | ditolak (tanpa kata kunci FAQ) |

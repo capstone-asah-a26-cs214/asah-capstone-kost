@@ -413,7 +413,21 @@ Deploy ulang `kost-web` memakai prosedur Task B7 setelah berkas `F:\kost-scratch
 
 1. **`kost-ml` (prosedur B4, commit `a1781f6`, `log-797`–`log-799`):** `ml-env-stage-b.yaml` tetap 5 variabel UTF-8 tanpa BOM; revisi **`kost-ml-00005-jvh`** aktif `100%` trafik (rollback `kost-ml-00004-czd`); SA `kost-ml`, `maxScale: 2`, `roles/run.invoker` khusus SA `kost-web`, `HAS_ALL_USERS=False`, `GET /health` tanpa token `403`.
 2. **`kost-web` (prosedur B7, commit `a1781f6`, `log-800`–`log-801`):** `web-env-stage-b.yaml` tetap 13 variabel UTF-8 tanpa BOM; revisi **`kost-web-00018-l4f`** aktif `100%` trafik (rollback `kost-web-00017-cv5`); SA `kost-web`, `1Gi`, `maxScale: 2`, `KOST_ADDRESS` bersih, `/health` `200`, `/` `200`, `/biaya-dan-aturan` `200`, `/pengelola/faq` tanpa sesi `307 → /pengelola/masuk`, `0` error log.
-3. **Seed produksi (`log-802`–`log-803`) & verifikasi live (`log-804`):** `seed-interview` sungguhan satu kali membuat `19` FAQ (`17` *verified*, `2` *draft*), menambah `shared_wifi`/`cctv`/`gate_key` ke `siteSettings/kostProfile`, dan `0` kamar diubah (`6` dilewati). Uji live: `GET /biaya-dan-aturan` `200` memuat `17` entri (`0` draf); 3 `POST /api/chat` (`"boleh bawa kucing?"` & `"ada jam malam?"` dijawab dari FAQ; `"ada DP?"` `unknown`/`low_confidence`). Rincian di `docs/testing/kost-faq.md`.
+3. **Seed produksi (`log-802`–`log-803`) & verifikasi live (`log-804`) (2 Desember 2026):** `seed-interview` sungguhan satu kali membuat `19` FAQ (`17` *verified*, `2` *draft*), menambah `shared_wifi`/`cctv`/`gate_key` ke `siteSettings/kostProfile`, dan `0` kamar diubah (`6` dilewati). Uji live: `GET /biaya-dan-aturan` `200` memuat `17` entri (`0` draf); 3 `POST /api/chat` (`"boleh bawa kucing?"` & `"ada jam malam?"` dijawab dari FAQ; `"ada DP?"` `unknown`/`low_confidence`). Rincian di `docs/testing/kost-faq.md`.
+
+### Deploy `kost-ml` revisi `kost-faq` Requirement 6 (B4 — 3 Desember 2026)
+
+1. **`kost-ml` (prosedur B4, commit `d3b4337`, `log-817`–`log-819`):**
+   - `ml-env-stage-b.yaml` tetap 5 variabel tanpa BOM; daftar unggah `77` berkas.
+   - Cloud Build `SUCCESS`.
+   - Revisi **`kost-ml-00006-d45`** aktif `100%` trafik (rollback `kost-ml-00005-jvh`).
+   - SA `kost-ml`, `maxScale: 2`, `roles/run.invoker` khusus SA `kost-web`, `HAS_ALL_USERS=False`.
+   - `GET /health` tanpa token `403`; `0` log `ERROR`.
+2. **`kost-web`:** tidak dideploy ulang, karena tidak ada berkas `web` yang berubah. Revisi tetap `kost-web-00018-l4f`.
+3. **Uji live (`log-820`):** tepat 4 `POST /api/chat`.
+   - `"ada DP?"`, `"bisa nego?"`, dan `"boleh ngerokok?"` dijawab dari FAQ (`house_rules`/`answer`).
+   - `"resep nasi goreng dong"` tetap ditolak (`unknown`/`low_confidence`).
+   - Rincian di `docs/testing/kost-faq.md` bagian 5.
 
 ---
 
