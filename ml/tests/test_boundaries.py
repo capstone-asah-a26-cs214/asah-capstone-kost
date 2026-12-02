@@ -13,6 +13,7 @@ planted in a copy of a real source file makes it fail.
 from __future__ import annotations
 
 import ast
+from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_HALF_UP
 import os
 import re
@@ -494,3 +495,197 @@ def test_no_tracked_file_contains_kost_coordinates_to_three_decimals() -> None:
             offending.append(finding)
 
     assert offending == [], f"Pasangan koordinat kost (3 desimal) terdeteksi pada berkas git: {offending}"
+
+
+# Kost contact and place privacy guard (3 December 2026), same pattern as the
+# coordinate guard above: when the local scratchpad deploy env exists, no
+# git-tracked file may contain
+# - WHATSAPP_NUMBER, also without the country code and without spaces,
+#   hyphens, dots, or brackets between the digits;
+# - the street name with its number from KOST_ADDRESS (the part before the
+#   first comma), compared after lower-casing and collapsing whitespace and
+#   punctuation;
+# - KOST_MAPS_URL or KOST_MAPS_EMBED_URL (with or without the scheme).
+# A finding names the file and the line numbers only, never a value. The
+# values live in an object whose repr hides them, and the real-value test
+# turns any unexpected error into a message without a traceback, so no value
+# reaches the test output.
+
+PRIVATE_ENV_KEYS = ("WHATSAPP_NUMBER", "KOST_ADDRESS", "KOST_MAPS_URL", "KOST_MAPS_EMBED_URL")
+DIGIT_RUN = re.compile(r"\d(?:[\s\-.()]*\d)+")
+URL_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*://", re.I)
+MIN_PHONE_DIGITS = 8
+
+
+@dataclass(frozen=True)
+class KostPrivateValues:
+    phone_national: str | None = field(default=None, repr=False)
+    street: str | None = field(default=None, repr=False)
+    url_patterns: tuple[re.Pattern[str], ...] = field(default=(), repr=False)
+
+    def checks_something(self) -> bool:
+        return bool(self.phone_national or self.street or self.url_patterns)
+
+
+def _normalize_words(text: str) -> str:
+    """Lower case, every run of spaces or punctuation becomes one space."""
+    return " ".join(re.sub(r"[\W_]+", " ", text.lower()).split())
+
+
+def _phone_national_digits(value: str) -> str | None:
+    digits = re.sub(r"\D", "", value)
+    if digits.startswith("62"):
+        digits = digits[2:]
+    elif digits.startswith("0"):
+        digits = digits[1:]
+    return digits if len(digits) >= MIN_PHONE_DIGITS else None
+
+
+def _street_with_number(address: str) -> str | None:
+    first_part = _normalize_words(address.split(",", 1)[0])
+    if first_part and any(char.isdigit() for char in first_part):
+        return first_part
+    whole = _normalize_words(address)
+    return whole or None
+
+
+def _url_pattern(url: str) -> re.Pattern[str] | None:
+    without_scheme = URL_SCHEME.sub("", url.strip())
+    if not without_scheme:
+        return None
+    return re.compile(re.escape(without_scheme) + r"(?![A-Za-z0-9_\-])")
+
+
+def build_kost_private_values(values: dict[str, str]) -> KostPrivateValues:
+    phone = values.get("WHATSAPP_NUMBER")
+    address = values.get("KOST_ADDRESS")
+    patterns = [
+        pattern
+        for key in ("KOST_MAPS_URL", "KOST_MAPS_EMBED_URL")
+        if values.get(key) and (pattern := _url_pattern(values[key])) is not None
+    ]
+    return KostPrivateValues(
+        phone_national=_phone_national_digits(phone) if phone else None,
+        street=_street_with_number(address) if address else None,
+        url_patterns=tuple(patterns),
+    )
+
+
+def _read_kost_private_values_from_env(env_path: Path) -> tuple[KostPrivateValues, list[str]]:
+    """The values found, and the names of the keys that were missing."""
+    raw = env_path.read_text(encoding="utf-8")
+    found: dict[str, str] = {}
+    for key in PRIVATE_ENV_KEYS:
+        match = re.search(rf"^{key}\s*:\s*(.*?)\s*$", raw, re.M)
+        if not match:
+            continue
+        value = match.group(1)
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if value:
+            found[key] = value
+    missing = [key for key in PRIVATE_ENV_KEYS if key not in found]
+    return build_kost_private_values(found), missing
+
+
+def _line_holds_private_value(line: str, values: KostPrivateValues) -> bool:
+    if values.phone_national:
+        for run in DIGIT_RUN.finditer(line):
+            if values.phone_national in re.sub(r"\D", "", run.group(0)):
+                return True
+    if values.street and f" {values.street} " in f" {_normalize_words(line)} ":
+        return True
+    return any(pattern.search(line) for pattern in values.url_patterns)
+
+
+def find_kost_private_values_in_text(rel_path: str, text: str, values: KostPrivateValues) -> str | None:
+    lines = [
+        lineno
+        for lineno, line in enumerate(text.splitlines(), start=1)
+        if _line_holds_private_value(line, values)
+    ]
+    return f"{rel_path}: baris {lines}" if lines else None
+
+
+def test_recognises_kost_contact_and_place_values() -> None:
+    made_up = build_kost_private_values(
+        {
+            "WHATSAPP_NUMBER": "6281234567890",
+            "KOST_ADDRESS": "Jalan Contoh Fiksi Raya Blok Z No. 10–12, Kotafiksi",
+            "KOST_MAPS_URL": "https://peta.contoh.test/AbC123xYz",
+            "KOST_MAPS_EMBED_URL": "https://peta.contoh.test/embed?pb=!1m18!1d123.45",
+        }
+    )
+    assert repr(made_up) == "KostPrivateValues()"
+    assert made_up.checks_something()
+
+    text = "\n".join(
+        [
+            "Hubungi wa.me/6281234567890",  # 1: full number
+            "+62 812-3456-7890",  # 2: spaced and hyphenated
+            "telepon 0812 3456 7890",  # 3: leading zero
+            "nomor 812.3456.7890",  # 4: no country code
+            "nomor lain 6281234567891",  # 5: different number
+            "alamat: jalan   contoh fiksi raya blok z no 10-12",  # 6: street with number
+            "Jalan Contoh Fiksi Raya saja",  # 7: street without number
+            "JALAN CONTOH FIKSI RAYA BLOK Z NO. 10–120",  # 8: other number
+            '<a href="http://peta.contoh.test/AbC123xYz">peta</a>',  # 9: maps URL
+            "peta.contoh.test/AbC123xYz9",  # 10: longer id
+            "src=https://peta.contoh.test/embed?pb=!1m18!1d123.45",  # 11: embed URL
+            "biasa saja",  # 12
+        ]
+    )
+    hit = find_kost_private_values_in_text("contoh.md", text, made_up)
+    assert hit == "contoh.md: baris [1, 2, 3, 4, 6, 9, 11]"
+    for value in ["6281234567890", "81234567890", "contoh fiksi", "AbC123xYz", "pb="]:
+        assert value not in hit
+
+    assert find_kost_private_values_in_text("kosong.md", "", made_up) is None
+    assert not KostPrivateValues().checks_something()
+    assert find_kost_private_values_in_text("tanpa-nilai.md", text, KostPrivateValues()) is None
+
+
+def test_no_tracked_file_contains_kost_contact_or_place_values() -> None:
+    if not LOCAL_KOST_ENV_PATH.is_file():
+        pytest.skip("Berkas env lokal scratchpad tidak ada; penjaga nomor WhatsApp, alamat, dan tautan Maps dilewati.")
+
+    try:
+        values, missing = _read_kost_private_values_from_env(LOCAL_KOST_ENV_PATH)
+    except Exception as exc:  # noqa: BLE001 - never let a traceback show the env
+        pytest.fail(f"Berkas env lokal tidak terbaca ({type(exc).__name__}).", pytrace=False)
+    if not values.checks_something():
+        pytest.skip(f"Berkas env lokal scratchpad tidak memuat {', '.join(PRIVATE_ENV_KEYS)}.")
+
+    result = subprocess.run(
+        ["git", "ls-files"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    tracked = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    assert "CLAUDE.md" in tracked
+    assert "docs/STATUS.md" in tracked
+
+    offending: list[str] = []
+    try:
+        for rel in tracked:
+            file_path = REPO_ROOT / rel
+            if not file_path.is_file():
+                continue
+            try:
+                text = file_path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
+            finding = find_kost_private_values_in_text(rel, text, values)
+            if finding is not None:
+                offending.append(finding)
+    except Exception as exc:  # noqa: BLE001 - never let a traceback show the env
+        pytest.fail(f"Pemindaian berkas git gagal ({type(exc).__name__}).", pytrace=False)
+
+    assert offending == [], (
+        "Nomor WhatsApp, alamat (nama jalan dan nomor), atau tautan Maps kost "
+        f"terdeteksi pada berkas git: {offending}"
+        + (f" (kunci env tidak ada: {missing})" if missing else "")
+    )
