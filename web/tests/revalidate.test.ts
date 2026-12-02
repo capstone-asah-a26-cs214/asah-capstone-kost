@@ -8,6 +8,7 @@ const revalidatePath = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ revalidatePath }));
 
 const {
+  revalidateAfterFaqChange,
   revalidateAfterKostProfileChange,
   revalidateAfterRoomChange,
   revalidateNothing,
@@ -65,5 +66,10 @@ describe("revalidateAfterKostProfileChange and revalidateNothing (price-predicti
   it("refreshes nothing for read-only simulation actions", () => {
     revalidateNothing();
     expect(calls()).toEqual([]);
+  });
+
+  it("refreshes catalogue, /biaya-dan-aturan, and panel layout after FAQ changes (kost-faq R2)", () => {
+    revalidateAfterFaqChange();
+    expect(calls()).toEqual([["/"], ["/biaya-dan-aturan"], ["/pengelola", "layout"]]);
   });
 });

@@ -7,7 +7,7 @@ import { roomCodeSchema } from "./room";
 // (such as IP, user agent, or visitor ID).
 
 export const trafficSourceSchema = z.enum(TRAFFIC_SOURCES);
-export const visitPageSchema = z.enum(["katalog", "kamar"]);
+export const visitPageSchema = z.enum(["katalog", "kamar", "biaya_dan_aturan"]);
 
 export const visitFiltersSchema = z.strictObject({
   ac: z.boolean(),
@@ -31,18 +31,18 @@ export const visitInputSchema = z
         message: "Kode kamar wajib diisi untuk halaman kamar.",
       });
     }
-    if (data.page === "katalog" && data.room_code !== undefined) {
+    if (data.page !== "kamar" && data.room_code !== undefined) {
       ctx.addIssue({
         code: "custom",
         path: ["room_code"],
-        message: "Halaman katalog tidak memakai kode kamar.",
+        message: "Halaman ini tidak memakai kode kamar.",
       });
     }
-    if (data.page === "kamar" && data.filters !== undefined) {
+    if (data.page !== "katalog" && data.filters !== undefined) {
       ctx.addIssue({
         code: "custom",
         path: ["filters"],
-        message: "Halaman kamar tidak memakai saringan katalog.",
+        message: "Halaman ini tidak memakai saringan katalog.",
       });
     }
   });

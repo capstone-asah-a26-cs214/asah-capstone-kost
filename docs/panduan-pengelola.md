@@ -324,7 +324,29 @@ Halaman ini membantu Anda dan pemilik kost melihat tingkat keterisian kamar asli
 
 ---
 
-## 14. Bila muncul pesan gagal atau "belum bisa dipastikan tersimpan"
+## 14. Mengelola FAQ & aturan kost
+
+Halaman ini digunakan untuk menulis, mengubah, memverifikasi, dan menonaktifkan daftar pertanyaan umum (FAQ) serta aturan kost. Hanya entri berstatus **Terverifikasi** dan aktif yang tampil di halaman publik **Biaya & aturan kost** (`[alamat situs]/biaya-dan-aturan`) dan dipakai oleh chatbot katalog.
+
+1. Dari halaman **Ringkasan kamar**, ketuk **FAQ & aturan** (atau ketuk **FAQ** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/faq`).
+2. Di halaman **FAQ & aturan kost**, Anda akan melihat ringkasan jumlah entri **Terverifikasi**, **Draf**, dan **Tidak aktif**.
+3. **Menambah entri baru:**
+   - Pilih **Topik** dari daftar yang tersedia, isi **Pertanyaan**, **Jawaban**, serta **Catatan sumber (opsional)**.
+   - Jangan menuliskan nomor rekening, foto bukti bayar, atau data pribadi penghuni pada jawaban FAQ.
+   - Ketuk **Tambah FAQ**. Muncul pesan `"FAQ tersimpan sebagai draf."`. Entri baru sengaja disimpan sebagai **Draf** dulu agar Anda bisa memeriksa ulang sebelum tampil ke calon penghuni.
+4. **Mengubah entri yang sudah ada:**
+   - Pada kartu entri yang ingin diubah, ketuk **Ubah**, perbarui kolom yang diperlukan, lalu ketuk **Simpan perubahan FAQ**. Muncul pesan `"Perubahan FAQ tersimpan."`.
+5. **Menandai terverifikasi atau mengembalikan ke draf:**
+   - Ketuk **Tandai terverifikasi** agar entri langsung tampil di halaman **Biaya & aturan kost** dan dipakai chatbot. Muncul pesan `"FAQ ditandai terverifikasi dan tampil di halaman publik."`.
+   - Ketuk **Kembalikan ke draf** bila ingin menyembunyikan sementara untuk dicek ulang. Muncul pesan `"FAQ dikembalikan ke draf dan tidak tampil di halaman publik."`.
+6. **Menonaktifkan dan mengaktifkan kembali:**
+   - Ketuk **Nonaktifkan** bila suatu aturan sudah tidak berlaku (dokumen tidak dihapus permanen). Muncul pesan `"FAQ dinonaktifkan dan tidak tampil di halaman publik."`.
+   - Entri yang dinonaktifkan pindah ke kotak **FAQ tidak aktif** di bagian bawah. Ketuk **Aktifkan kembali** kapan saja jika dibutuhkan lagi (muncul pesan `"FAQ diaktifkan kembali."`).
+7. Selama ada minimal satu entri **Terverifikasi** dan aktif, tautan **Lihat biaya & aturan kost** otomatis muncul di katalog dan halaman detail kamar publik. Jika belum ada entri yang terverifikasi dan aktif, tautan tersebut tidak tampil dan halaman publik menampilkan pesan `"Informasi biaya dan aturan kost belum tersedia saat ini. Silakan tanyakan langsung ke pengelola lewat WhatsApp."`.
+
+---
+
+## 15. Bila muncul pesan gagal atau "belum bisa dipastikan tersimpan"
 
 Jangan panik jika muncul kotak pesan merah. Data yang sudah tersimpan sebelumnya tidak akan rusak. Ikuti langkah sesuai pesan yang muncul:
 

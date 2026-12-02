@@ -266,16 +266,16 @@ Catatan: salinan foto yang sudah tersimpan di browser tetap bisa tampil setelah 
 
 ### 2.6 `POST /api/visits`
 
-Mencatat satu kunjungan halaman publik (`/` atau `/kamar/{code}`) beserta sumber promosi dan saringan aktif di katalog. Pemilik: `business-indicators` (disetujui pemilik repo, 1 Desember 2026).
+Mencatat satu kunjungan halaman publik (`/`, `/kamar/{code}`, atau `/biaya-dan-aturan`) beserta sumber promosi dan saringan aktif di katalog. Pemilik: `business-indicators` (disetujui pemilik repo, 1 Desember 2026; diperluas oleh `kost-faq`, 2 Desember 2026).
 
 Request:
 
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
-| `page` | string | ya | `katalog` atau `kamar`. |
-| `room_code` | string | wajib jika `page = kamar`; dilarang jika `page = katalog` | Kode kamar publik. |
+| `page` | string | ya | `katalog`, `kamar`, atau `biaya_dan_aturan`. |
+| `room_code` | string | wajib jika `page = kamar`; dilarang jika `page = katalog` atau `biaya_dan_aturan` | Kode kamar publik. |
 | `source` | string | ya | Daftar tertutup: `poster`, `bagikan`, `tautan`, atau `langsung` (`?dari=label` diperlakukan sebagai `langsung`). |
-| `filters` | objek | opsional jika `page = katalog`; dilarang jika `page = kamar` | Flag boolean ketat: `ac`, `kmd`, `rumah`, `tersedia`. |
+| `filters` | objek | opsional jika `page = katalog`; dilarang jika `page = kamar` atau `biaya_dan_aturan` | Flag boolean ketat: `ac`, `kmd`, `rumah`, `tersedia`. |
 
 Body dan perlindungan (mengikuti bagian 2.4 / T46):
 
@@ -437,7 +437,7 @@ Kontrak ini berlaku untuk model yang dilatih sendiri maupun Gemini:
 
 ### 4.4 `POST /chat`
 
-Menyusun jawaban chatbot dari fakta kamar. Pemilik: `model-service-chatbot`.
+Menyusun jawaban chatbot dari fakta kamar dan FAQ terverifikasi. Pemilik: `model-service-chatbot` (diperluas oleh `kost-faq`, 2 Desember 2026).
 
 Request:
 
@@ -447,8 +447,9 @@ Request:
 | `history` | array | tidak | Sama dengan 2.2. |
 | `rooms` | array | ya | Fakta kamar publik. Boleh kosong. Tiap entri: `code`, `name`, `room_type`, `monthly_price`, `facilities`, `house_location`, `has_ac`, `status`, `status_updated_at`, `is_status_simulated`. |
 | `site` | objek | ya | `name` dan `address`. |
+| `faq` | array | tidak | Opsional (bawaan `[]`), paling banyak `30` entri. Tiap entri objek ketat: `topic` (daftar tertutup 15 nilai: `jenis_kost`, `sekamar_berdua`, `jam_malam`, `tamu`, `merokok`, `hewan`, `survei`, `akses`, `pembayaran`, `jaminan`, `fasilitas`, `keamanan`, `layanan`, `listrik`, `lainnya`), `question` (1 sampai 200 karakter), dan `answer` (1 sampai 600 karakter). |
 
-`kost-web` yang mengisi `rooms` dan `site`, karena `kost-ml` tidak menyentuh database. Request tidak boleh memuat data pengelola, kamar draf, kamar dengan sumber data simulasi, pengenal pengunjung, atau data pribadi siapa pun.
+`kost-web` yang mengisi `rooms`, `site`, dan `faq`, karena `kost-ml` tidak menyentuh database. `kost-web` hanya mengirim entri `faq` yang berstatus `verified` dan `active: true`. Request tidak boleh memuat data pengelola, kamar draf, kamar dengan sumber data simulasi, entri FAQ draf atau tidak aktif, pengenal pengunjung, nomor rekening, foto bukti bayar, atau data pribadi siapa pun.
 
 Kamar dengan `is_status_simulated` bernilai `true` tetap dikirim, tetapi statusnya bukan fakta terverifikasi: `price`, `facilities`, dan `location_and_contact` boleh dijawab dari fakta terverifikasi kamar tersebut, sedangkan `availability` selalu diperlakukan belum terkonfirmasi dan diarahkan ke pengelola lewat WhatsApp (spec `model-service-chatbot`, 1 Desember 2026).
 
@@ -477,7 +478,9 @@ Catatan:
 
 - Timeout, kuota habis, dan error Gemini dijawab 200 dengan `reply_type` bernilai `fallback`, bukan error HTTP.
 - `ambiguous_or_general` (`reply_type: "clarification"`) dan `out_of_scope` (`reply_type: "fallback"`) dijawab teks tetap dari `kost-ml` (`generated_by: "static_faq"`, `model: null`) tanpa memanggil Gemini.
-- `kost-ml` hanya mengirim ke Gemini fakta kamar yang diperlukan untuk pertanyaan itu.
+- Untuk intent yakin (`is_confident: true`) pada `house_rules`, `price`, `facilities`, `availability`, dan `location_and_contact`, `kost-ml` memilih entri `faq` yang relevan dengan pertanyaan dan menyertakannya ke Gemini dengan instruksi menjawab HANYA dari fakta kamar dan FAQ yang dikirim. Khusus `house_rules` tanpa entri `faq` yang relevan (termasuk saat `faq` kosong atau aturan yang ditanyakan tidak ada di `faq`), `kost-ml` tetap mengembalikan jawaban cadangan `fallback` (`no_data`) tanpa memanggil Gemini.
+- Aturan tetap: chatbot tidak pernah memberi nomor rekening, foto bukti bayar, atau data pribadi penghuni maupun pengelola; permintaan seperti itu ditolak deterministik (`fallback`, `out_of_scope`) tanpa memanggil Gemini.
+- `kost-ml` hanya mengirim ke Gemini fakta kamar dan FAQ yang diperlukan untuk pertanyaan itu.
 - `kost-web` meneruskan `reply`, `reply_type`, `fallback_reason`, `intent`, dan `room_codes` ke browser. Field lain hanya untuk pencatatan di sisi server (termasuk metadata `chatEvents`).
 
 ### 4.5 `POST /predict-price`
@@ -566,3 +569,4 @@ Tetap tidak ada:
 | 0.6, catatan | 1 Desember 2026 | Spec `question-classification` (keputusan pemilik repo, 1 Desember 2026): melengkapi baris `400 BAD_REQUEST` pada tabel error `POST /classify` (4.3, konsisten dengan 1.3). Tidak ada endpoint, field, atau kode error baru. |
 | 0.6, catatan | 1 Desember 2026 | Spec `model-service-chatbot` (keputusan pemilik repo, 1 Desember 2026): mencatat pencatatan metadata-only `chatEvents` pada `POST /api/chat` (2.2), melengkapi baris `400 BAD_REQUEST` pada `POST /chat` (4.4), serta menuliskan aturan `is_status_simulated: true` dan `ambiguous_or_general`/`out_of_scope` memakai `static_faq`. Tidak ada endpoint, field, atau kode error baru. |
 | 0.7 | 2 Desember 2026 | Spec `price-prediction` Tahap 2 (keputusan pemilik repo, 2 Desember 2026): menambah endpoint internal `kost-web` → `kost-ml` `POST /predict-price` (bagian 1.1, 4.5, dan 5) khusus untuk panel pengelola memakai model aktif v4 (`price-model.joblib`), tanpa endpoint publik di `kost-web`. |
+| 0.8 | 2 Desember 2026 | Spec `kost-faq` (keputusan pemilik repo, 2 Desember 2026): menambah nilai `biaya_dan_aturan` pada `page` di `POST /api/visits` (bagian 2.6) dan menambah field opsional `faq` (maks 30 entri `topic`, `question`, `answer`) serta aturan penyertaan FAQ dan larangan nomor rekening / foto bukti bayar / data penghuni pada `POST /chat` (bagian 4.4). |

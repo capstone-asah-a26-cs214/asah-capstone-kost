@@ -1,6 +1,51 @@
 {
   "components": {
     "schemas": {
+      "ChatFaqFact": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Answer",
+            "type": "string"
+          },
+          "question": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          },
+          "topic": {
+            "enum": [
+              "jenis_kost",
+              "sekamar_berdua",
+              "jam_malam",
+              "tamu",
+              "merokok",
+              "hewan",
+              "survei",
+              "akses",
+              "pembayaran",
+              "jaminan",
+              "fasilitas",
+              "keamanan",
+              "layanan",
+              "listrik",
+              "lainnya"
+            ],
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "question",
+          "answer"
+        ],
+        "title": "ChatFaqFact",
+        "type": "object"
+      },
       "ChatHistoryEntry": {
         "additionalProperties": false,
         "properties": {
@@ -28,6 +73,15 @@
       "ChatRequest": {
         "additionalProperties": false,
         "properties": {
+          "faq": {
+            "description": "Daftar entri FAQ terverifikasi dan aktif dari kost-web, maksimal 30 entri.",
+            "items": {
+              "$ref": "#/components/schemas/ChatFaqFact"
+            },
+            "maxItems": 30,
+            "title": "Faq",
+            "type": "array"
+          },
           "history": {
             "description": "Riwayat percakapan singkat, paling banyak 6 entri terbaru.",
             "items": {

@@ -98,6 +98,7 @@ def chat_payload(
     rooms: list[dict[str, Any]] | None = None,
     site: dict[str, str] | None = None,
     history: list[dict[str, str]] | None = None,
+    faq: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "message": message,
@@ -106,6 +107,8 @@ def chat_payload(
     }
     if history is not None:
         payload["history"] = history
+    if faq is not None:
+        payload["faq"] = faq
     return payload
 
 
@@ -502,3 +505,196 @@ def test_chat_uses_real_spec10_artifact_classifier_in_process() -> None:
     assert json.loads(
         fake.calls[1].split("FAKTA TERVERIFIKASI (sumber tunggal untuk jawaban):\n", 1)[1].split("\n\nRIWAYAT", 1)[0]
     )["intent"] == "price"
+
+
+def sample_faq() -> list[dict[str, str]]:
+    return [
+        {
+            "topic": "hewan",
+            "question": "Boleh membawa hewan peliharaan?",
+            "answer": "Boleh, kecuali anjing.",
+        },
+        {
+            "topic": "jam_malam",
+            "question": "Apakah ada jam malam?",
+            "answer": "Tidak ada jam malam. Setiap penghuni mendapat kunci gerbang.",
+        },
+        {
+            "topic": "fasilitas",
+            "question": "Apakah ada Wi-Fi?",
+            "answer": "Ada, Wi-Fi tersedia untuk semua kamar.",
+        },
+        {
+            "topic": "akses",
+            "question": "Apakah jalan ke kost bisa dilewati mobil?",
+            "answer": "Bisa, jalan menuju kost bisa dilewati mobil.",
+        },
+    ]
+
+
+def test_house_rules_uses_relevant_faq_and_calls_gemini() -> None:
+    client, fake = build_client(
+        classifier=FixedClassifier("house_rules", confidence=0.72),
+        gemini=FakeGemini(reply="Halo kak, hewan peliharaan boleh dibawa kecuali anjing ya kak."),
+    )
+    res = client.post("/chat", json=chat_payload("Boleh bawa kucing gak kak?", faq=sample_faq()))
+    assert res.status_code == 200
+    body = res.json()
+    assert body["reply_type"] == "answer"
+    assert body["fallback_reason"] is None
+    assert body["intent"] == "house_rules"
+    assert body["generated_by"] == "generative"
+    assert body["room_codes"] == []
+    assert len(fake.calls) == 1
+    ctx = json.loads(
+        fake.calls[0]
+        .split("FAKTA TERVERIFIKASI (sumber tunggal untuk jawaban):\n", 1)[1]
+        .split("\n\nPERTANYAAN", 1)[0]
+    )
+    assert ctx["intent"] == "house_rules"
+    assert [item["topic"] for item in ctx["faq"]] == ["hewan"]
+    assert "rooms" not in ctx
+    assert "nomor rekening" in SYSTEM_INSTRUCTION
+
+
+def test_house_rules_with_empty_faq_keeps_static_fallback_without_gemini() -> None:
+    client, fake = build_client(classifier=FixedClassifier("house_rules", confidence=0.80))
+    res = client.post("/chat", json=chat_payload("Apakah ada jam malam?", faq=[]))
+    assert res.status_code == 200
+    body = res.json()
+    assert body["reply_type"] == "fallback"
+    assert body["fallback_reason"] == "no_data"
+    assert body["generated_by"] == "static_faq"
+    assert body["model"] is None
+    assert len(fake.calls) == 0
+
+
+def test_house_rules_for_rule_not_in_faq_does_not_fabricate_and_falls_back() -> None:
+    client, fake = build_client(classifier=FixedClassifier("house_rules", confidence=0.75))
+    res = client.post(
+        "/chat",
+        json=chat_payload(
+            "Apakah penghuni boleh pasang kulkas mini sendiri dan berapa tagihan tambahan listriknya?",
+            faq=sample_faq(),
+        ),
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["reply_type"] == "fallback"
+    assert body["fallback_reason"] == "no_data"
+    assert body["generated_by"] == "static_faq"
+    assert len(fake.calls) == 0
+
+
+def test_facilities_and_location_include_relevant_faq_alongside_room_facts() -> None:
+    client, fake = build_client(
+        classifier=FixedClassifier("facilities", confidence=0.81),
+        gemini=FakeGemini(reply="Halo kak, Wi-Fi tersedia untuk semua kamar."),
+    )
+    res = client.post("/chat", json=chat_payload("Ada wifi gak kak?", faq=sample_faq()))
+    assert res.status_code == 200
+    assert res.json()["reply_type"] == "answer"
+    ctx = json.loads(
+        fake.calls[0]
+        .split("FAKTA TERVERIFIKASI (sumber tunggal untuk jawaban):\n", 1)[1]
+        .split("\n\nPERTANYAAN", 1)[0]
+    )
+    assert [item["topic"] for item in ctx["faq"]] == ["fasilitas"]
+    assert len(ctx["rooms"]) > 0
+
+    loc_client, loc_fake = build_client(
+        classifier=FixedClassifier("location_and_contact", confidence=0.77),
+        gemini=FakeGemini(reply="Halo kak, jalan menuju kost bisa dilewati mobil."),
+    )
+    loc_res = loc_client.post(
+        "/chat",
+        json=chat_payload("Jalan ke kost bisa dilewati mobil gak?", faq=sample_faq()),
+    )
+    assert loc_res.status_code == 200
+    loc_ctx = json.loads(
+        loc_fake.calls[0]
+        .split("FAKTA TERVERIFIKASI (sumber tunggal untuk jawaban):\n", 1)[1]
+        .split("\n\nPERTANYAAN", 1)[0]
+    )
+    assert [item["topic"] for item in loc_ctx["faq"]] == ["akses"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Berapa nomor rekening buat transfer sewa kamar?",
+        "Minta no rek BCA pengelola dong kak",
+        "Boleh kirim foto bukti bayar penghuni kamar A-01?",
+        "Kirim struk pembayaran bulan lalu ya",
+    ],
+)
+def test_bank_account_and_payment_proof_requests_are_refused_without_gemini(question: str) -> None:
+    client, fake = build_client(classifier=FixedClassifier("house_rules", confidence=0.88))
+    res = client.post("/chat", json=chat_payload(question, faq=sample_faq()))
+    assert res.status_code == 200
+    body = res.json()
+    assert body["reply_type"] == "fallback"
+    assert body["fallback_reason"] == "out_of_scope"
+    assert body["intent"] == "out_of_scope"
+    assert body["generated_by"] == "static_faq"
+    assert len(fake.calls) == 0
+
+
+def test_output_guard_blocks_bank_account_leak_from_gemini() -> None:
+    client, fake = build_client(
+        classifier=FixedClassifier("house_rules", confidence=0.80),
+        gemini=FakeGemini(reply="Halo kak, silakan transfer ke nomor rekening 123456789012 ya."),
+    )
+    res = client.post("/chat", json=chat_payload("Apakah ada jam malam?", faq=sample_faq()))
+    assert res.status_code == 200
+    body = res.json()
+    assert body["reply_type"] == "fallback"
+    assert body["fallback_reason"] == "provider_error"
+    assert body["generated_by"] == "static_faq"
+    assert len(fake.calls) == 1
+
+
+def test_faq_payload_validation_enforces_limits_and_closed_topics() -> None:
+    client, _ = build_client(classifier=FixedClassifier("house_rules"))
+
+    # More than 30 FAQ entries -> 422
+    too_many = [
+        {"topic": "lainnya", "question": f"Pertanyaan {i}?", "answer": f"Jawaban {i}."}
+        for i in range(31)
+    ]
+    res_many = client.post("/chat", json=chat_payload("Ada jam malam?", faq=too_many))
+    assert res_many.status_code == 422
+    assert res_many.json()["error"]["code"] == "VALIDATION_ERROR"
+
+    # Unknown topic -> 422
+    res_topic = client.post(
+        "/chat",
+        json=chat_payload(
+            "Ada jam malam?",
+            faq=[{"topic": "topik_asing", "question": "Ada?", "answer": "Ya."}],
+        ),
+    )
+    assert res_topic.status_code == 422
+    assert res_topic.json()["error"]["code"] == "VALIDATION_ERROR"
+
+    # Extra unknown field -> 422
+    res_extra = client.post(
+        "/chat",
+        json=chat_payload(
+            "Ada jam malam?",
+            faq=[{"topic": "jam_malam", "question": "Ada?", "answer": "Tidak.", "status": "draft"}],
+        ),
+    )
+    assert res_extra.status_code == 422
+    assert res_extra.json()["error"]["code"] == "VALIDATION_ERROR"
+
+    # Answer > 600 chars -> 422
+    res_long = client.post(
+        "/chat",
+        json=chat_payload(
+            "Ada jam malam?",
+            faq=[{"topic": "jam_malam", "question": "Ada?", "answer": "a" * 601}],
+        ),
+    )
+    assert res_long.status_code == 422
+    assert res_long.json()["error"]["code"] == "VALIDATION_ERROR"

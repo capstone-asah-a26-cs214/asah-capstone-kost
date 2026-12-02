@@ -2,6 +2,7 @@ import { recordChatEventSafe } from "@/lib/server/chat-events";
 import { consumeChatQuota, visitorCookieHeader, visitorOf } from "@/lib/server/chat-quota";
 import { readChatRequest } from "@/lib/server/chat-request";
 import { AppError } from "@/lib/server/errors";
+import { listPublicFaqEntries } from "@/lib/server/faq";
 import { appErrorResponse, JSON_CONTENT_TYPE } from "@/lib/server/http";
 import {
   askKostMlWithMeta,
@@ -11,6 +12,7 @@ import {
 } from "@/lib/server/ml-client";
 import { listPublicRooms } from "@/lib/server/rooms";
 import { getSiteInfo } from "@/lib/server/site";
+import type { PublicFaqEntry } from "@/lib/schemas/faq";
 
 // POST /api/chat (requirement 13 and 14, docs/api-contract.md section 2.2).
 //
@@ -94,6 +96,14 @@ export async function POST(request: Request): Promise<Response> {
     return replyResponse(fallbackReply("no_data"), cookie);
   }
 
+  let faq: PublicFaqEntry[] = [];
+  try {
+    faq = await listPublicFaqEntries();
+  } catch (error) {
+    // Degrade safely: room-fact answers continue even if faqEntries cannot be read.
+    console.error(`Chat faq not read (${failureKind(error)}).`);
+  }
+
   let reply: ChatReply;
   let meta: MlChatMeta;
   try {
@@ -103,6 +113,7 @@ export async function POST(request: Request): Promise<Response> {
       history: chat.history ?? [],
       rooms,
       site: { name: site.name, address: site.address },
+      faq,
     });
     reply = result.reply;
     meta = result.meta;

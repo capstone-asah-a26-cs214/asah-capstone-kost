@@ -3,6 +3,7 @@ import { NEW_ROOM_PATH, RoomCounts, ROOMS_PAGE_PATH } from "@/components/rooms/r
 import { INDICATOR_ROUTES } from "@/lib/business-indicators";
 import { formatWibDateTime } from "@/lib/room-format";
 import { PROMOTION_ROUTES } from "@/lib/room-promotion";
+import { FAQ_PANEL_LINK_TEXT, FAQ_PANEL_ROUTE } from "@/lib/schemas/faq";
 import { KOST_PROFILE_ROUTE } from "@/lib/schemas/kost-profile";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
 
@@ -107,6 +108,9 @@ export function DashboardView({ summary }: { summary: DashboardSummary }) {
         </Link>
         <Link href={KOST_PROFILE_ROUTE} className={OUTLINE_LINK_CLASS}>
           {KOST_PROFILE_LINK_TEXT}
+        </Link>
+        <Link href={FAQ_PANEL_ROUTE} className={OUTLINE_LINK_CLASS}>
+          {FAQ_PANEL_LINK_TEXT}
         </Link>
         <Link href={INDICATOR_ROUTES.page} className={OUTLINE_LINK_CLASS}>
           {INDICATORS_LINK_TEXT}

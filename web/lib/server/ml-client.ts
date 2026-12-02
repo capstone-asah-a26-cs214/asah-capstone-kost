@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import type { MlPricePrediction, MlPricePredictionPayload } from "@/lib/price-estimate";
 import type { ChatHistoryEntry } from "@/lib/schemas/chat";
+import { type FaqTopic, MAX_CHAT_FAQ_ENTRIES, type PublicFaqEntry } from "@/lib/schemas/faq";
 import { getConfig } from "./config";
 import { effectiveTimeoutMs, testOverridesAllowed } from "./deadline";
 import type { PublicRoom } from "./rooms";
@@ -221,11 +222,26 @@ export function toMlRoom(room: PublicRoom): MlRoom {
 
 export type MlSite = { name: string; address: string };
 
+export type MlFaqFact = {
+  topic: FaqTopic;
+  question: string;
+  answer: string;
+};
+
+export function toMlFaq(entry: PublicFaqEntry): MlFaqFact {
+  return {
+    topic: entry.topic,
+    question: entry.question,
+    answer: entry.answer,
+  };
+}
+
 export type MlChatInput = {
   message: string;
   history: readonly ChatHistoryEntry[];
   rooms: readonly PublicRoom[];
   site: MlSite;
+  faq?: readonly PublicFaqEntry[];
 };
 
 // The answer of kost-ml POST /chat (contract 4.4). Fields beyond these are
@@ -276,12 +292,17 @@ export async function askKostMlWithMeta(
   const signal = AbortSignal.timeout(effectiveTimeoutMs(settings.timeoutMs));
   const rooms = input.rooms.map(toMlRoom);
   const sentCodes = new Set(rooms.map((room) => room.code));
-  const body = JSON.stringify({
+  const faq = (input.faq ?? []).slice(0, MAX_CHAT_FAQ_ENTRIES).map(toMlFaq);
+  const payload: Record<string, unknown> = {
     message: input.message,
     history: input.history.map(({ role, content }) => ({ role, content })),
     rooms,
     site: { name: input.site.name, address: input.site.address },
-  });
+  };
+  if (faq.length > 0) {
+    payload.faq = faq;
+  }
+  const body = JSON.stringify(payload);
   try {
     const headers = await authHeaders(settings.baseUrl, signal);
     let response: Response;

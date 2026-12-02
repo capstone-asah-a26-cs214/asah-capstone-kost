@@ -7,6 +7,7 @@ import { AppError } from "@/lib/server/errors";
 import { getSiteInfo } from "@/lib/server/site";
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { ASK_MANAGER_ANCHOR, ROOMS_ANCHOR } from "./catalog-header";
+import { PublicFaqLink } from "./public-faq-link";
 
 // Opening section of the public catalogue / (spec responsive-public R1.2,
 // RP10): eyebrow, H1, concise intro paragraph, chips derived strictly from real
@@ -41,6 +42,10 @@ export function CatalogHero({ className }: { className?: string }) {
 
       <Suspense fallback={null}>
         <CatalogHeroCtas />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <PublicFaqLink variant="catalog" />
       </Suspense>
     </section>
   );

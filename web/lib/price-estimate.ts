@@ -62,6 +62,9 @@ export const KOST_PROFILE_FACILITY_TO_MODEL_COL: Readonly<Record<KostProfileFaci
   shared_tv: "fac_share_tv",
   laundry_area: "fac_share_r_cuci",
   motorcycle_parking: "fac_park_parkir_motor",
+  shared_wifi: "fac_share_wifi",
+  cctv: "fac_share_cctv",
+  gate_key: "fac_share_kunci_gerbang",
 };
 
 // 5 what-if simulation checkboxes (never persisted to Firestore).
@@ -273,7 +276,10 @@ export function buildPricePredictionInput(
   for (const [key, modelCol] of Object.entries(KOST_PROFILE_FACILITY_TO_MODEL_COL) as Array<
     [KostProfileFacilityKey, string]
   >) {
-    facilities[modelCol] = sharedFacSet.has(key) ? 1 : 0;
+    // Preserve 1 when the same model column (e.g. fac_share_wifi) is already
+    // enabled by room facilities (`wifi`) or kost profile (`shared_wifi`).
+    const present = sharedFacSet.has(key) ? 1 : 0;
+    facilities[modelCol] = facilities[modelCol] === 1 || present === 1 ? 1 : 0;
   }
 
   const facilityTotal = Object.values(facilities).reduce<number>((sum, value) => sum + value, 0);

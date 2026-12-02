@@ -20,7 +20,7 @@ OUT_OF_SCOPE_REPLY = (
 
 PRIVACY_REFUSAL_REPLY = (
     "Maaf kak, chatbot katalog ini tidak bisa memberikan email, akun, kata sandi, akses login panel, "
-    "maupun data pribadi pengelola atau penghuni. "
+    "nomor rekening, foto bukti bayar, maupun data pribadi pengelola atau penghuni. "
     "Untuk pertanyaan resmi seputar kamar kost, silakan hubungi pengelola lewat tombol WhatsApp di halaman ini ya kak."
 )
 

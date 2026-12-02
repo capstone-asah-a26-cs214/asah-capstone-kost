@@ -229,7 +229,8 @@ export function RoomDetailPage({
   shareUrl,
   publicBaseUrl,
   chatbotEnabled = false,
-}: Omit<Props, "actionSlot"> & { publicBaseUrl: string }) {
+  faqLinkSlot,
+}: Omit<Props, "actionSlot"> & { publicBaseUrl: string; faqLinkSlot?: ReactNode }) {
   const desktopChatbotButton = chatbotEnabled ? (
     <OpenChatButton
       label={CHAT_ROOM_TRIGGER_LABEL}
@@ -259,6 +260,7 @@ export function RoomDetailPage({
             />
           }
         />
+        {faqLinkSlot}
       </div>
       {chatbotEnabled && (
         <ChatWidget

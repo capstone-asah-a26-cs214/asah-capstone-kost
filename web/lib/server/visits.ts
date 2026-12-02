@@ -80,7 +80,11 @@ function toVisitDayRecord(day: string, data: Record<string, unknown> | undefined
   return {
     day,
     sources: readCountMap<TrafficSource>(data.sources, TRAFFIC_SOURCES),
-    pages: readCountMap<"katalog" | "kamar">(data.pages, ["katalog", "kamar"]),
+    pages: readCountMap<"katalog" | "kamar" | "biaya_dan_aturan">(data.pages, [
+      "katalog",
+      "kamar",
+      "biaya_dan_aturan",
+    ]),
     rooms: readRoomCounts(data.rooms),
     filters: readCountMap<FilterUsageKey>(data.filters, FILTER_USAGE_KEYS),
   };

@@ -84,7 +84,7 @@ describe("kostProfileSchema (price-prediction Tahap 2)", () => {
     expect(distanceInput("0")).toBe(0);
     expect(distanceInput("jauh")).toBe("jauh");
     expect(KOST_CAMPUS_KEYS).toHaveLength(8);
-    expect(KOST_PROFILE_FACILITY_KEYS).toHaveLength(8);
+    expect(KOST_PROFILE_FACILITY_KEYS).toHaveLength(11);
     expect(
       kostProfileSchema.safeParse({
         gender: "putri",
@@ -110,6 +110,23 @@ describe("buildPricePredictionInput (PP17-PP20)", () => {
     expect(ROOM_FACILITY_TO_MODEL_COL.tv).toBe("fac_room_tv");
     expect(ROOM_FACILITY_TO_MODEL_COL.shower).toBe("fac_bath_shower");
     expect(ROOM_FACILITY_TO_MODEL_COL.sitting_toilet).toBe("fac_bath_kloset_duduk");
+    expect(KOST_PROFILE_FACILITY_TO_MODEL_COL.shared_wifi).toBe("fac_share_wifi");
+    expect(KOST_PROFILE_FACILITY_TO_MODEL_COL.cctv).toBe("fac_share_cctv");
+    expect(KOST_PROFILE_FACILITY_TO_MODEL_COL.gate_key).toBe("fac_share_kunci_gerbang");
+  });
+
+  it("maps shared_wifi, cctv, and gate_key from kostProfile and ORs fac_share_wifi with room wifi", () => {
+    const res = buildPricePredictionInput(
+      { roomLengthM: 3, roomWidthM: 4, hasAc: false, facilities: ["bed"] },
+      { ...SAMPLE_PROFILE, sharedFacilities: ["shared_wifi", "cctv", "gate_key", "near_minimarket"] },
+      SAMPLE_COORDS,
+    );
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.payload.facilities.fac_share_wifi).toBe(1);
+    expect(res.payload.facilities.fac_share_cctv).toBe(1);
+    expect(res.payload.facilities.fac_share_kunci_gerbang).toBe(1);
+    expect(res.payload.facilities.fac_near_mini_market_warung_kelontong).toBe(1);
   });
 
   it("builds a complete payload for private_bathroom checked vs unchecked and counts facility_total accurately", () => {

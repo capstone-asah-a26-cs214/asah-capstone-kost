@@ -3,6 +3,12 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { simulateRoomPriceActionSchema } from "@/lib/price-estimate";
+import {
+  faqActiveActionSchema,
+  faqCreateSchema,
+  faqUpdateActionSchema,
+  faqVerificationActionSchema,
+} from "@/lib/schemas/faq";
 import { kostProfileSchema } from "@/lib/schemas/kost-profile";
 import {
   deletePhotoActionSchema,
@@ -18,10 +24,17 @@ import {
 } from "@/lib/schemas/room";
 import { adminAction } from "@/lib/server/admin-action";
 import { destroySession, SIGN_IN_PATH, SIGNED_OUT_THIS_DEVICE_PATH } from "@/lib/server/auth";
+import {
+  createFaqEntry,
+  setFaqActive,
+  setFaqVerification,
+  updateFaqEntry,
+} from "@/lib/server/faq";
 import { saveKostProfile } from "@/lib/server/kost-profile";
 import { deleteRoomPhotoFiles } from "@/lib/server/photo-store";
 import { simulateRoomMarketPrice } from "@/lib/server/price-prediction";
 import {
+  revalidateAfterFaqChange,
   revalidateAfterKostProfileChange,
   revalidateAfterRoomChange,
   revalidateNothing,
@@ -175,4 +188,29 @@ export const simulateRoomPriceAction = adminAction(
   simulateRoomPriceActionSchema,
   async ({ code, overrides }) => simulateRoomMarketPrice(code, overrides),
   revalidateNothing,
+);
+
+// FAQ management actions (spec kost-faq R2.3, R2.4).
+export const createFaqEntryAction = adminAction(
+  faqCreateSchema,
+  async (input) => createFaqEntry(input),
+  revalidateAfterFaqChange,
+);
+
+export const updateFaqEntryAction = adminAction(
+  faqUpdateActionSchema,
+  async (input) => updateFaqEntry(input),
+  revalidateAfterFaqChange,
+);
+
+export const setFaqVerificationAction = adminAction(
+  faqVerificationActionSchema,
+  async (input) => setFaqVerification(input),
+  revalidateAfterFaqChange,
+);
+
+export const setFaqActiveAction = adminAction(
+  faqActiveActionSchema,
+  async (input) => setFaqActive(input),
+  revalidateAfterFaqChange,
 );

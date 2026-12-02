@@ -710,3 +710,25 @@ describe("predictKostMlPrice (contract 4.5, price-prediction Tahap 2)", () => {
     expect(seen[0].headers.authorization).toMatch(/^Bearer /);
   });
 });
+
+describe("askKostMl FAQ allowlist forwarding (kost-faq R4.1)", () => {
+  it("forwards only allowlisted {topic, question, answer} capped at 30 entries and omits faq when empty", async () => {
+    const tooMany = Array.from({ length: 35 }, (_, i) => ({
+      id: `id-${i}`,
+      topic: "lainnya" as const,
+      question: `Pertanyaan ${i}?`,
+      answer: `Jawaban ${i}.`,
+    }));
+
+    await askKostMl({ ...INPUT, faq: tooMany }, local());
+    const sent = JSON.parse(kostMl.seen[0].body);
+    expect(sent.faq).toHaveLength(30);
+    expect(Object.keys(sent.faq[0]).sort()).toEqual(["answer", "question", "topic"]);
+    expect("id" in sent.faq[0]).toBe(false);
+
+    kostMl.seen.length = 0;
+    await askKostMl({ ...INPUT, faq: [] }, local());
+    const sentEmpty = JSON.parse(kostMl.seen[0].body);
+    expect("faq" in sentEmpty).toBe(false);
+  });
+});

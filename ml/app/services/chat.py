@@ -11,6 +11,7 @@ from app.schemas.chat import (
     FallbackReason,
 )
 from app.services import chat_faq
+from app.services.chat_faq_match import select_relevant_faq
 from app.services.chat_prompts import SYSTEM_INSTRUCTION, build_limited_context, build_user_prompt
 from app.services.classifier import ClassificationResult
 from app.services.gemini import (
@@ -59,6 +60,25 @@ _SENSITIVE_DATA_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
         r"\b(?:data\s+pribadi|ktp|nik|biodata|rekening\s+pribadi|alamat\s+rumah\s+pribadi|privasi)\b"
         r".{0,30}\b(?:pengelola|pemilik|owner|ibu\s+kost|umik)\b",
+        re.I,
+    ),
+    # kost-faq R4.6 (permintaan pengelola sendiri): never disclose bank account numbers
+    # or payment receipt/transfer proof photos. Does not match general DP/price questions.
+    re.compile(
+        r"\b(?:rekening|no\.?\s*rek|nom[eo]r\s+rek|norek)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:bca|bri|bni|mandiri|bsi|qris|e[\s-]?wallet|gopay|ovo|dana|shopeepay)\b"
+        r".{0,35}\b(?:transfer|bayar|kirim|minta|berapa|nomor|nomer|no\.?|mana|nya)\b|"
+        r"\b(?:transfer|bayar|kirim|minta|berapa|nomor|nomer|no\.?)\b"
+        r".{0,35}\b(?:bca|bri|bni|mandiri|bsi|qris|e[\s-]?wallet|gopay|ovo|dana|shopeepay)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:bukti\s+(?:bayar|pembayaran|transfer)|"
+        r"foto\s+(?:bukti|transfer|struk|kwitansi|kuitansi)|"
+        r"struk\s+(?:bayar|pembayaran|transfer)|kwitansi|kuitansi)\b",
         re.I,
     ),
 )
@@ -113,6 +133,10 @@ _BOOKING_CONFIRMED_PATTERN = re.compile(
     r"\b(?:booking\s+(?:(?:anda|kakak|kamu)\s+)?(?:sudah\s+)?(?:dikonfirmasi|tercatat|berhasil|resmi)|"
     r"kamar\s+sudah\s+(?:saya|kami)\s+(?:pesan|booking|kunci|tahan)|"
     r"transfer\s+ke\s+rekening)\b",
+    re.I,
+)
+_OUTPUT_SENSITIVE_PATTERN = re.compile(
+    r"\b(?:rekening|no\.?\s*rek|norek|bukti\s+(?:bayar|pembayaran|transfer))\b|(?<!\d)\d{10,}(?!\d)",
     re.I,
 )
 _PROMPT_LEAK_MARKERS = ("FAKTA TERVERIFIKASI", "CONTOH RESPONS BUATAN TIM", "RIWAYAT PERCAKAPAN SEBELUMNYA")
@@ -207,7 +231,7 @@ def _extract_reply_room_codes(
             mentioned.append(room.code)
     if mentioned:
         return mentioned
-    if intent == "location_and_contact":
+    if intent in {"location_and_contact", "house_rules"}:
         return []
     return [room.code for room in relevant_rooms[:5]]
 
@@ -219,13 +243,15 @@ def _is_safe_generated_reply(
     relevant_rooms: list[ChatRoomFact],
     all_rooms: list[ChatRoomFact],
 ) -> bool:
-    """Validate basic output safety & grounding before returning a Gemini reply (R2.7, CB4)."""
+    """Validate basic output safety & grounding before returning a Gemini reply (R2.7, CB4, kost-faq R4.6)."""
     cleaned = reply.strip()
     if not cleaned or len(cleaned) > MAX_GENERATED_REPLY_LENGTH:
         return False
     if any(marker in cleaned for marker in _PROMPT_LEAK_MARKERS):
         return False
     if _BOOKING_CONFIRMED_PATTERN.search(cleaned):
+        return False
+    if _OUTPUT_SENSITIVE_PATTERN.search(cleaned):
         return False
 
     has_verified_600k = any(room.monthly_price == 600_000 for room in all_rooms)
@@ -343,17 +369,31 @@ def prepare_chat_plan(
         )
 
     if intent == "house_rules":
-        return (
-            _fallback(
-                reply=chat_faq.HOUSE_RULES_REPLY,
-                reason="no_data",
-                intent=intent,
-                confidence=confidence,
-                is_confident=True,
-            ),
-            None,
-            [],
+        relevant_faq = select_relevant_faq(request.message, intent=intent, faq=request.faq)
+        if not relevant_faq:
+            return (
+                _fallback(
+                    reply=chat_faq.HOUSE_RULES_REPLY,
+                    reason="no_data",
+                    intent=intent,
+                    confidence=confidence,
+                    is_confident=True,
+                ),
+                None,
+                [],
+            )
+        context = build_limited_context(
+            intent=intent,
+            rooms=[],
+            site=request.site,
+            faq=relevant_faq,
         )
+        prompt = build_user_prompt(
+            message=request.message,
+            history=request.history,
+            context=context,
+        )
+        return None, prompt, []
 
     if intent == "ambiguous_or_general":
         return (
@@ -400,8 +440,9 @@ def prepare_chat_plan(
         )
 
     relevant_rooms = _filter_rooms_by_attributes(request.message, matched_rooms)
+    relevant_faq = select_relevant_faq(request.message, intent=intent, faq=request.faq)
 
-    if intent in {"price", "facilities", "availability"} and not relevant_rooms:
+    if intent in {"price", "facilities", "availability"} and not relevant_rooms and not relevant_faq:
         return (
             _fallback(
                 reply=chat_faq.NO_DATA_REPLY,
@@ -416,7 +457,7 @@ def prepare_chat_plan(
 
     if intent == "price":
         priced_rooms = [room for room in relevant_rooms if room.monthly_price is not None]
-        if not priced_rooms:
+        if not priced_rooms and not relevant_faq:
             return (
                 _fallback(
                     reply=chat_faq.NO_PRICE_DATA_REPLY,
@@ -430,7 +471,7 @@ def prepare_chat_plan(
             )
         relevant_rooms = priced_rooms
 
-    if intent == "location_and_contact" and not request.site.address.strip() and not relevant_rooms:
+    if intent == "location_and_contact" and not request.site.address.strip() and not relevant_rooms and not relevant_faq:
         return (
             _fallback(
                 reply=chat_faq.NO_DATA_REPLY,
@@ -443,7 +484,12 @@ def prepare_chat_plan(
             [],
         )
 
-    context = build_limited_context(intent=intent, rooms=relevant_rooms, site=request.site)
+    context = build_limited_context(
+        intent=intent,
+        rooms=relevant_rooms,
+        site=request.site,
+        faq=relevant_faq,
+    )
     prompt = build_user_prompt(
         message=request.message,
         history=request.history,

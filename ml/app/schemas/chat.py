@@ -23,8 +23,36 @@ FallbackReason = Literal[
 ]
 GeneratedBy = Literal["generative", "static_faq"]
 
+FaqTopic = Literal[
+    "jenis_kost",
+    "sekamar_berdua",
+    "jam_malam",
+    "tamu",
+    "merokok",
+    "hewan",
+    "survei",
+    "akses",
+    "pembayaran",
+    "jaminan",
+    "fasilitas",
+    "keamanan",
+    "layanan",
+    "listrik",
+    "lainnya",
+]
+
+MAX_FAQ_ENTRIES = 30
+MAX_FAQ_QUESTION_LENGTH = 200
+MAX_FAQ_ANSWER_LENGTH = 600
+
 HistoryContent = Annotated[str, StringConstraints(max_length=500)]
 RoomCodeText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+FaqQuestionText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_FAQ_QUESTION_LENGTH)
+]
+FaqAnswerText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_FAQ_ANSWER_LENGTH)
+]
 
 
 class ChatHistoryEntry(ContractModel):
@@ -50,6 +78,12 @@ class ChatSiteFact(ContractModel):
     address: str = Field(max_length=500)
 
 
+class ChatFaqFact(ContractModel):
+    topic: FaqTopic
+    question: FaqQuestionText
+    answer: FaqAnswerText
+
+
 class ChatRequest(ContractModel):
     message: QuestionText = Field(
         description="Pertanyaan calon penghuni, 1 sampai 500 karakter Unicode setelah spasi tepi dibuang."
@@ -63,6 +97,11 @@ class ChatRequest(ContractModel):
         description="Daftar fakta kamar publik yang sudah terverifikasi dari kost-web."
     )
     site: ChatSiteFact = Field(description="Nama dan alamat kost dari konfigurasi kost-web.")
+    faq: list[ChatFaqFact] = Field(
+        default_factory=list,
+        max_length=MAX_FAQ_ENTRIES,
+        description="Daftar entri FAQ terverifikasi dan aktif dari kost-web, maksimal 30 entri.",
+    )
 
 
 class ChatResponse(ContractModel):

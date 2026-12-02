@@ -522,7 +522,7 @@ export function computeOccupancyIndicators(
 export type VisitDayRecord = {
   day: string;
   sources: Partial<Record<TrafficSource, number>>;
-  pages: Partial<Record<"katalog" | "kamar", number>>;
+  pages: Partial<Record<"katalog" | "kamar" | "biaya_dan_aturan", number>>;
   rooms: Record<string, number>;
   filters: Partial<Record<FilterUsageKey, number>>;
 };

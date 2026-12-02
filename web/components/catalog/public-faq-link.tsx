@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { ArrowRightIcon } from "@/components/ui/icons";
+import { FAQ_PUBLIC_LINK_LABEL, FAQ_PUBLIC_ROUTE } from "@/lib/schemas/faq";
+import { AppError } from "@/lib/server/errors";
+import { loadPublicFaqEntries } from "@/lib/server/faq-page";
+
+// Conditional public link to /biaya-dan-aturan (spec kost-faq R3.4).
+// Renders NOTHING when there are 0 verified active FAQ entries or when
+// Firestore is unavailable, so / and /kamar/[code] stay unaffected.
+
+type Props = {
+  variant: "catalog" | "room";
+};
+
+export async function PublicFaqLink({ variant }: Props) {
+  let count = 0;
+  try {
+    const entries = await loadPublicFaqEntries();
+    count = entries.length;
+  } catch (error) {
+    if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") return null;
+    return null;
+  }
+
+  if (count === 0) return null;
+
+  if (variant === "catalog") {
+    return (
+      <div className="pt-1">
+        <Link
+          href={FAQ_PUBLIC_ROUTE}
+          data-testid="catalog-faq-link"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent underline underline-offset-4 transition-colors hover:text-accent-hover"
+        >
+          <span>{FAQ_PUBLIC_LINK_LABEL}</span>
+          <ArrowRightIcon className="h-4 w-4 shrink-0" />
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="order-7 md:col-span-2 lg:order-none lg:col-span-7 lg:col-start-1">
+      <Link
+        href={FAQ_PUBLIC_ROUTE}
+        data-testid="room-faq-link"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink"
+      >
+        <span>{FAQ_PUBLIC_LINK_LABEL}</span>
+        <ArrowRightIcon className="h-4 w-4 shrink-0 text-accent" />
+      </Link>
+    </div>
+  );
+}

@@ -17,7 +17,8 @@ export const VISITS_API_PATH = "/api/visits";
 
 type Props =
   | { page: "katalog"; filters: VisitFilterFlags }
-  | { page: "kamar"; roomCode: string };
+  | { page: "kamar"; roomCode: string }
+  | { page: "biaya_dan_aturan" };
 
 function sendVisitBeacon(payload: string): void {
   try {
@@ -54,7 +55,9 @@ export function VisitTracker(props: Props) {
     const body =
       page === "kamar"
         ? { page: "kamar", room_code: roomCode, source }
-        : { page: "katalog", source, filters };
+        : page === "biaya_dan_aturan"
+          ? { page: "biaya_dan_aturan", source }
+          : { page: "katalog", source, filters };
     sendVisitBeacon(JSON.stringify(body));
   }, [page, roomCode, ac, kmd, rumah, tersedia]);
 

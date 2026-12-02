@@ -19,6 +19,7 @@ import { roomCodeSchema } from "@/lib/schemas/room";
 // and the panel are refreshed.
 
 export const CATALOGUE_PATH = "/";
+export const FAQ_PUBLIC_PATH = "/biaya-dan-aturan";
 export const PANEL_LAYOUT_PATH = "/pengelola";
 
 export function roomPagePath(code: string): string {
@@ -41,6 +42,14 @@ export function revalidateAfterRoomChange(_input: unknown, data: { code: string 
 // Saving siteSettings/kostProfile affects manager panel pages only (never the
 // public catalogue).
 export function revalidateAfterKostProfileChange(): void {
+  revalidatePath(PANEL_LAYOUT_PATH, "layout");
+}
+
+// Saving or toggling an FAQ entry refreshes the catalogue (conditional FAQ link),
+// /biaya-dan-aturan, and the manager panel layout (spec kost-faq R2.3, R2.4).
+export function revalidateAfterFaqChange(): void {
+  revalidatePath(CATALOGUE_PATH);
+  revalidatePath(FAQ_PUBLIC_PATH);
   revalidatePath(PANEL_LAYOUT_PATH, "layout");
 }
 

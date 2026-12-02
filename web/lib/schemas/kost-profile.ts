@@ -52,8 +52,9 @@ export const KOST_CAMPUS_KEYS = KOST_CAMPUS_OPTIONS.map((option) => option.key) 
   ...KostCampus[],
 ];
 
-// Exact top 8 share/park/near facilities from v4 price-eval.json
-// (excluding fac_share_k_mandi_luar and fac_share_wifi which come from room facilities).
+// Top share/park/near facilities from v4 price-eval.json + interview-confirmed
+// kost-wide facilities present in active model v4 (fac_share_wifi, fac_share_cctv,
+// fac_share_kunci_gerbang; spec kost-faq, 2 Desember 2026).
 export const KOST_PROFILE_FACILITY_OPTIONS = [
   { key: "car_parking", label: "Parkir mobil" },
   { key: "drying_area", label: "Ruang jemur" },
@@ -63,6 +64,9 @@ export const KOST_PROFILE_FACILITY_OPTIONS = [
   { key: "shared_tv", label: "TV bersama" },
   { key: "laundry_area", label: "Ruang cuci" },
   { key: "motorcycle_parking", label: "Parkir motor" },
+  { key: "shared_wifi", label: "Wi-Fi bersama" },
+  { key: "cctv", label: "CCTV" },
+  { key: "gate_key", label: "Kunci gerbang untuk penghuni" },
 ] as const;
 
 export type KostProfileFacilityKey = (typeof KOST_PROFILE_FACILITY_OPTIONS)[number]["key"];

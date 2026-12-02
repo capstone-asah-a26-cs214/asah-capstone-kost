@@ -21,11 +21,12 @@ export type VisitFilterFlags = Record<FilterUsageKey, boolean>;
 // with or without `?dari=` never double-count, while distinct active filter
 // states on `/` are each recorded once per tab session; BI4).
 export function buildVisitPageKey(
-  page: "katalog" | "kamar",
+  page: "katalog" | "kamar" | "biaya_dan_aturan",
   roomCode?: string,
   filters?: VisitFilterFlags,
 ): string {
   if (page === "kamar") return `kamar:${roomCode ?? ""}`;
+  if (page === "biaya_dan_aturan") return "biaya_dan_aturan";
   if (!filters) return "katalog";
   const active = FILTER_USAGE_KEYS.filter((key) => filters[key] === true);
   return active.length > 0 ? `katalog:${active.join(",")}` : "katalog";

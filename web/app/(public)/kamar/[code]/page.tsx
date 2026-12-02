@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
+import { PublicFaqLink } from "@/components/catalog/public-faq-link";
 import { RoomDetailPage } from "@/components/catalog/room-detail-view";
 import { getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
@@ -75,6 +76,11 @@ async function RoomDetail({ params }: Props) {
       shareUrl={appendTrafficSource(roomPageUrl(publicBaseUrl, room.code), "tautan")}
       publicBaseUrl={publicBaseUrl}
       chatbotEnabled={mlBaseUrl !== null}
+      faqLinkSlot={
+        <Suspense fallback={null}>
+          <PublicFaqLink variant="room" />
+        </Suspense>
+      }
     />
   );
 }
