@@ -126,6 +126,7 @@ def test_price_intent_calls_gemini_with_limited_context_and_returns_verified_roo
     assert sorted(body.keys()) == [
         "confidence",
         "fallback_reason",
+        "faq_match",
         "generated_by",
         "intent",
         "is_confident",
@@ -134,6 +135,7 @@ def test_price_intent_calls_gemini_with_limited_context_and_returns_verified_roo
         "reply_type",
         "room_codes",
     ]
+    assert body["faq_match"] is None
     assert body["reply_type"] == "answer"
     assert body["fallback_reason"] is None
     assert body["intent"] == "price"

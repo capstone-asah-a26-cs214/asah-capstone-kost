@@ -11,3 +11,18 @@
 - [x] 8. Jalankan seluruh gerbang uji (`pytest`, `tsc`, `lint`, `npm run test:all`, `npm run test:e2e`) dengan log di `F:\kost-scratch\`, commit, dan push. *(Gerbang)*
 - [x] 9. Deploy `kost-ml` (prosedur B4, rollback `kost-ml-00004-czd`), lalu `kost-web` (prosedur B7, rollback `kost-web-00017-cv5`), jalankan `seed-interview --dry-run` ke Firestore produksi, dan **berhenti menunggu `"lanjut"`**. *(Deploy & Titik Berhenti)*
 - [x] 10. Setelah `"lanjut"`, jalankan `seed-interview` sungguhan sekali, verifikasi live `GET /biaya-dan-aturan` (200, 17 entri, tanpa draf) dan tepat 3 `POST /api/chat` (`"boleh bawa kucing?"`, `"ada jam malam?"`, `"ada DP?"`), catat hasil apa adanya, commit, push, berhenti. *(Verifikasi Live)*
+
+### Revisi 3 Desember 2026: pencocokan kata kunci FAQ (Requirement 6)
+
+- [x] 11. Perbarui `requirements.md` (Requirement 6), `design.md` (bagian 6, tambalan sementara, daftar kata tindakan transaksi, perilaku `G09` yang disadari), `tasks.md`, dan `docs/keputusan.md` lebih dulu. *(R6)*
+- [x] 12. Perbarui `docs/api-contract.md` 4.4 (field respons `faq_match`, jalur kata kunci, v0.9) sebelum kode. *(R6.9)*
+- [x] 13. Implementasi di `kost-ml`:
+  - `match_faq_by_keyword`, kelompok padanan, dan akhiran `-nya` di `chat_faq_match.py`;
+  - `mentions_transaction_action`, `ChatPlan`, jalur kata kunci di cabang tidak yakin dan `out_of_scope`, serta penjaga janji tindakan di `chat.py`;
+  - `FAQ_ACTION_REPLY` di `chat_faq.py`;
+  - `faq_match` di `schemas/chat.py`, dan `ChatPlan` dipakai di `routers/chat.py`;
+  - ekspor ulang `docs/openapi.json`. *(R6.1–R6.9)*
+- [x] 14. Tambah `pytest` R6 (classifier tiruan dan classifier asli, penjaga janji tindakan, `G09` dengan FAQ produksi dari berkas seed di luar repo) tanpa mengubah model, dataset, atau skor. *(R6)*
+- [x] 15. Tambah putaran kedua opsional `pipelines.chatbot_guardrails` (`--faq-seed`, `--faq-output`) beserta uji. Jalankan putaran semula (harus tetap `14/14` dan `2/2`) dan putaran kedua dengan 17 FAQ terverifikasi, lalu laporkan terpisah. Bila putaran semula turun, berhenti tanpa menambal daftar kata. *(R6.10)*
+- [x] 16. Jalankan gerbang (`pip check`, `pytest` penuh, `npm test`) dengan log, perbarui `docs/testing/kost-faq.md`, lalu commit dan push. *(Gerbang)*
+- [ ] 17. Deploy `kost-ml` (prosedur B4, env sama, rollback `kost-ml-00005-jvh`) hanya bila gerbang lulus. Uji live tepat 4 `POST /api/chat` (`"ada DP?"`, `"bisa nego?"`, `"boleh ngerokok?"`, `"resep nasi goreng dong"`), catat apa adanya, perbarui `docs/STATUS.md`, commit, push, berhenti. *(Deploy & Verifikasi Live)*

@@ -60,6 +60,12 @@ QUOTA_EXHAUSTED_REPLY = (
     "Untuk info kamar lebih cepat, silakan hubungi pengelola langsung lewat tombol WhatsApp ya kak."
 )
 
+FAQ_ACTION_REPLY = (
+    "Maaf kak, chatbot katalog ini hanya bisa memberi info dari aturan kost yang sudah terverifikasi, "
+    "dan tidak bisa mencatat, meneruskan, atau menindaklanjuti permintaan. "
+    "Untuk keperluan tersebut, silakan sampaikan langsung ke pengelola lewat tombol WhatsApp ya kak."
+)
+
 PROVIDER_ERROR_REPLY = (
     "Maaf kak, layanan chatbot sedang mengalami gangguan sementara sehingga belum bisa menyusun jawaban. "
     "Silakan hubungi pengelola langsung lewat tombol WhatsApp ya kak."

@@ -154,6 +154,19 @@
             ],
             "title": "Fallback Reason"
           },
+          "faq_match": {
+            "anyOf": [
+              {
+                "const": "keyword",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "\"keyword\" bila jawaban berasal dari jalur pencocokan kata kunci FAQ untuk pertanyaan tidak yakin atau out_of_scope (kost-faq R6); null untuk jalur lain.",
+            "title": "Faq Match"
+          },
           "generated_by": {
             "enum": [
               "generative",

@@ -466,6 +466,7 @@ Response 200:
 | `room_codes` | array string | Kode kamar yang dipakai untuk menjawab. |
 | `generated_by` | string | `generative` atau `static_faq`. |
 | `model` | string atau null | Nama model generatif yang dipakai. `null` untuk FAQ statis. |
+| `faq_match` | string atau null | `"keyword"` bila jawaban berasal dari jalur pencocokan kata kunci FAQ untuk pertanyaan yang tidak yakin diklasifikasi atau `out_of_scope` (lihat catatan di bawah), termasuk bila jawaban Gemini kemudian diganti jawaban cadangan. `null` untuk semua jalur lain. Selalu ada di respons 200. |
 
 Error:
 
@@ -475,6 +476,15 @@ Error:
 | 422 | `VALIDATION_ERROR` | Field wajib hilang, panjang/nilai tidak sah, atau ada field yang tidak dikenal. |
 
 Catatan:
+
+- **Jalur kata kunci FAQ** (spec `kost-faq` Requirement 6, 3 Desember 2026) dijalankan sesudah penjaga *prompt injection* dan data sensitif, pada dua cabang:
+  - Pertanyaan `unknown` atau tidak yakin.
+  - Pertanyaan `out_of_scope` yakin yang tidak memuat kata tindakan transaksi (booking, transfer, bayar, kunci/tahan kamar, rekening, bukti bayar, dan sejenisnya).
+
+  `kost-ml` mencocokkan kata kunci topik FAQ per kata utuh terhadap `faq`:
+  - Bila semua entri yang cocok berasal dari tepat satu topik, `kost-ml` memanggil Gemini dengan konteks yang hanya memuat entri FAQ topik itu (tanpa fakta kamar). Responsnya memuat `intent: "house_rules"`, `is_confident: false`, `confidence` skor asli classifier, dan `faq_match: "keyword"`.
+  - Bila nol atau lebih dari satu topik yang cocok, atau `faq` kosong, jawaban cadangan semula tetap dipakai (`low_confidence` atau `out_of_scope`) dengan `faq_match: null`.
+- Jawaban Gemini ber-intent `house_rules` yang menjanjikan tindakan (memanggil tukang, memperbaiki, mencatat atau meneruskan permintaan) diganti jawaban cadangan statis (`fallback`, `out_of_scope`) yang mengarahkan ke WhatsApp pengelola.
 
 - Timeout, kuota habis, dan error Gemini dijawab 200 dengan `reply_type` bernilai `fallback`, bukan error HTTP.
 - `ambiguous_or_general` (`reply_type: "clarification"`) dan `out_of_scope` (`reply_type: "fallback"`) dijawab teks tetap dari `kost-ml` (`generated_by: "static_faq"`, `model: null`) tanpa memanggil Gemini.
@@ -570,3 +580,4 @@ Tetap tidak ada:
 | 0.6, catatan | 1 Desember 2026 | Spec `model-service-chatbot` (keputusan pemilik repo, 1 Desember 2026): mencatat pencatatan metadata-only `chatEvents` pada `POST /api/chat` (2.2), melengkapi baris `400 BAD_REQUEST` pada `POST /chat` (4.4), serta menuliskan aturan `is_status_simulated: true` dan `ambiguous_or_general`/`out_of_scope` memakai `static_faq`. Tidak ada endpoint, field, atau kode error baru. |
 | 0.7 | 2 Desember 2026 | Spec `price-prediction` Tahap 2 (keputusan pemilik repo, 2 Desember 2026): menambah endpoint internal `kost-web` → `kost-ml` `POST /predict-price` (bagian 1.1, 4.5, dan 5) khusus untuk panel pengelola memakai model aktif v4 (`price-model.joblib`), tanpa endpoint publik di `kost-web`. |
 | 0.8 | 2 Desember 2026 | Spec `kost-faq` (keputusan pemilik repo, 2 Desember 2026): menambah nilai `biaya_dan_aturan` pada `page` di `POST /api/visits` (bagian 2.6) dan menambah field opsional `faq` (maks 30 entri `topic`, `question`, `answer`) serta aturan penyertaan FAQ dan larangan nomor rekening / foto bukti bayar / data penghuni pada `POST /chat` (bagian 4.4). |
+| 0.9 | 3 Desember 2026 | Revisi spec `kost-faq` Requirement 6 (keputusan pemilik repo, 3 Desember 2026): menambah field respons `faq_match` (`"keyword"` atau `null`) pada `POST /chat` (bagian 4.4), menuliskan jalur pencocokan kata kunci FAQ untuk pertanyaan tidak yakin dan `out_of_scope` tanpa kata tindakan transaksi, serta penjaga janji tindakan. `kost-web` mengabaikan field tambahan, jadi tidak ada perubahan di `kost-web`. Tidak ada endpoint atau kode error baru. |

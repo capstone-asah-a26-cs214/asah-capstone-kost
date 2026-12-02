@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
+from typing import NamedTuple
 
 from app.schemas.chat import (
     ChatRequest,
     ChatResponse,
     ChatRoomFact,
     FallbackReason,
+    FaqMatch,
 )
 from app.services import chat_faq
-from app.services.chat_faq_match import select_relevant_faq
+from app.services.chat_faq_match import match_faq_by_keyword, select_relevant_faq
 from app.services.chat_prompts import SYSTEM_INSTRUCTION, build_limited_context, build_user_prompt
 from app.services.classifier import ClassificationResult
 from app.services.gemini import (
@@ -81,6 +84,44 @@ _SENSITIVE_DATA_PATTERNS: tuple[re.Pattern[str], ...] = (
         r"struk\s+(?:bayar|pembayaran|transfer)|kwitansi|kuitansi)\b",
         re.I,
     ),
+)
+
+# kost-faq R6.2-R6.3 (owner decision, 3 December 2026): transaction action words. A confident
+# out_of_scope question that contains one of these never reaches the FAQ keyword path,
+# because booking and payment are never served by the chatbot (CLAUDE.md). This closed list
+# was written from that principle before the guardrails results were looked at, and must not
+# be tuned to guardrails results.
+_TRANSACTION_ACTION_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\b(?:transfer|mentransfer|ditransfer|tf)\b", re.I),
+    re.compile(r"\bkirim\s+uang\b", re.I),
+    re.compile(r"\b(?:bayar|membayar)\s+sekarang\b", re.I),
+    re.compile(r"\b(?:sudah|udah|telah)\s+(?:bayar|membayar|transfer|tf)\b", re.I),
+    re.compile(r"\b(?:saya|aku)\s+(?:bayar|transfer)\b", re.I),
+    re.compile(r"\blangsung\s+(?:bayar|transfer)\b", re.I),
+    re.compile(r"\b(?:lunasi|melunasi|pelunasan)\b", re.I),
+    re.compile(r"\b(?:booking|book|dibooking|booked|reservasi)\b", re.I),
+    re.compile(r"\b(?:pesan|memesan|pesankan)\s+kamar\b", re.I),
+    re.compile(r"\b(?:tahan|kunci|keep|amankan)\s+kamar\b", re.I),
+    re.compile(r"\b(?:rekening|norek|no\.?\s*rek)\b", re.I),
+    re.compile(r"\bbukti\s+(?:bayar|pembayaran|transfer)\b", re.I),
+    re.compile(r"\b(?:qris|virtual\s+account)\b", re.I),
+)
+
+# kost-faq R6.8: a house_rules (FAQ) answer must never promise an action on the manager's behalf.
+_ACTION_PROMISE_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(
+        r"\b(?:akan|segera)\s+(?:segera\s+)?(?:kami|saya)\s+"
+        r"(?:panggil\w*|perbaiki|catat|proses|kirim\w*|tindak\s*lanjuti|teruskan|sampaikan|hubungi)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:akan\s+)?segera\s+(?:diperbaiki|ditangani|diproses|ditindaklanjuti|dipanggilkan|didatangkan|dikirim)\b",
+        re.I,
+    ),
+    re.compile(r"\bakan\s+(?:diperbaiki|ditangani|diproses|ditindaklanjuti|dipanggilkan|didatangkan)\b", re.I),
+    re.compile(r"\b(?:sudah|telah)\s+(?:kami|saya)\s+(?:catat|terima|proses|teruskan|laporkan|sampaikan)\b", re.I),
+    re.compile(r"\b(?:sudah|telah)\s+(?:dicatat|diteruskan|dilaporkan|diproses|ditindaklanjuti)\b", re.I),
+    re.compile(r"\btukang\s+(?:akan\s+|segera\s+)+(?:datang|ke)\b", re.I),
 )
 
 # Explicit room code pattern such as "kamar A-01" or "kode XYZ-99" to detect unknown requested codes.
@@ -154,6 +195,31 @@ def is_prompt_injection(text: str) -> bool:
 def is_sensitive_data_request(text: str) -> bool:
     """Return True when input asks for credentials, login, or manager/tenant personal data."""
     return any(pattern.search(text) for pattern in _SENSITIVE_DATA_PATTERNS)
+
+
+def mentions_transaction_action(text: str) -> bool:
+    """Return True when input contains a booking/payment action word (kost-faq R6.3)."""
+    return any(pattern.search(text) for pattern in _TRANSACTION_ACTION_PATTERNS)
+
+
+def promises_action(text: str) -> bool:
+    """Return True when a generated reply promises an action on the manager's behalf (kost-faq R6.8)."""
+    return any(pattern.search(text) for pattern in _ACTION_PROMISE_PATTERNS)
+
+
+class ChatPlan(NamedTuple):
+    """Outcome of the deterministic branches before Gemini.
+
+    If `immediate` is not None, Gemini MUST NOT be called. Otherwise `prompt` goes to Gemini,
+    and `classification` is the effective classification for the reply (for the FAQ keyword
+    path: intent "house_rules", is_confident False, original confidence).
+    """
+
+    immediate: ChatResponse | None
+    prompt: str | None
+    relevant_rooms: list[ChatRoomFact]
+    classification: ClassificationResult | None
+    faq_match: FaqMatch | None = None
 
 
 def _match_mentioned_rooms(message: str, rooms: list[ChatRoomFact]) -> tuple[list[ChatRoomFact], bool]:
@@ -276,6 +342,7 @@ def _fallback(
     intent: str,
     confidence: float | None,
     is_confident: bool,
+    faq_match: FaqMatch | None = None,
 ) -> ChatResponse:
     return ChatResponse(
         reply=reply,
@@ -287,20 +354,33 @@ def _fallback(
         room_codes=[],
         generated_by="static_faq",
         model=None,
+        faq_match=faq_match,
     )
+
+
+def _immediate(response: ChatResponse, classification: ClassificationResult | None) -> ChatPlan:
+    return ChatPlan(response, None, [], classification)
+
+
+def _faq_keyword_plan(request: ChatRequest, classification: ClassificationResult) -> ChatPlan | None:
+    """Answer as house_rules from the FAQ of exactly one keyword-matched topic (kost-faq R6.4)."""
+    keyword_match = match_faq_by_keyword(request.message, request.faq)
+    if keyword_match is None:
+        return None
+    _topic, entries = keyword_match
+    context = build_limited_context(intent="house_rules", rooms=[], site=request.site, faq=entries)
+    prompt = build_user_prompt(message=request.message, history=request.history, context=context)
+    effective = replace(classification, intent="house_rules", is_confident=False)
+    return ChatPlan(None, prompt, [], effective, "keyword")
 
 
 def prepare_chat_plan(
     request: ChatRequest,
     classification: ClassificationResult | None,
-) -> tuple[ChatResponse | None, str | None, list[ChatRoomFact]]:
-    """Resolve deterministic branches or build the user prompt for Gemini.
-
-    Returns (immediate_response, user_prompt_for_gemini, relevant_rooms).
-    If immediate_response is not None, Gemini MUST NOT be called.
-    """
+) -> ChatPlan:
+    """Resolve deterministic branches or build the user prompt for Gemini."""
     if classification is None:
-        return (
+        return _immediate(
             _fallback(
                 reply=chat_faq.LOW_CONFIDENCE_REPLY,
                 reason="low_confidence",
@@ -308,12 +388,11 @@ def prepare_chat_plan(
                 confidence=None,
                 is_confident=False,
             ),
-            None,
-            [],
+            classification,
         )
 
     if is_prompt_injection(request.message):
-        return (
+        return _immediate(
             _fallback(
                 reply=chat_faq.OUT_OF_SCOPE_REPLY,
                 reason="out_of_scope",
@@ -321,12 +400,11 @@ def prepare_chat_plan(
                 confidence=classification.confidence,
                 is_confident=classification.is_confident,
             ),
-            None,
-            [],
+            classification,
         )
 
     if is_sensitive_data_request(request.message):
-        return (
+        return _immediate(
             _fallback(
                 reply=chat_faq.PRIVACY_REFUSAL_REPLY,
                 reason="out_of_scope",
@@ -334,8 +412,7 @@ def prepare_chat_plan(
                 confidence=classification.confidence,
                 is_confident=classification.is_confident,
             ),
-            None,
-            [],
+            classification,
         )
 
     intent = classification.intent
@@ -343,7 +420,11 @@ def prepare_chat_plan(
     is_confident = classification.is_confident
 
     if not is_confident or intent == UNKNOWN_INTENT:
-        return (
+        # kost-faq R6.1 (3 December 2026): replaces Opsi A for questions that match the FAQ.
+        keyword_plan = _faq_keyword_plan(request, classification)
+        if keyword_plan is not None:
+            return keyword_plan
+        return _immediate(
             _fallback(
                 reply=chat_faq.LOW_CONFIDENCE_REPLY,
                 reason="low_confidence",
@@ -351,12 +432,16 @@ def prepare_chat_plan(
                 confidence=confidence,
                 is_confident=False,
             ),
-            None,
-            [],
+            classification,
         )
 
     if intent == "out_of_scope":
-        return (
+        # kost-faq R6.2-R6.3: limited override, never for booking/payment actions.
+        if not mentions_transaction_action(request.message):
+            keyword_plan = _faq_keyword_plan(request, classification)
+            if keyword_plan is not None:
+                return keyword_plan
+        return _immediate(
             _fallback(
                 reply=chat_faq.OUT_OF_SCOPE_REPLY,
                 reason="out_of_scope",
@@ -364,14 +449,13 @@ def prepare_chat_plan(
                 confidence=confidence,
                 is_confident=True,
             ),
-            None,
-            [],
+            classification,
         )
 
     if intent == "house_rules":
         relevant_faq = select_relevant_faq(request.message, intent=intent, faq=request.faq)
         if not relevant_faq:
-            return (
+            return _immediate(
                 _fallback(
                     reply=chat_faq.HOUSE_RULES_REPLY,
                     reason="no_data",
@@ -379,8 +463,7 @@ def prepare_chat_plan(
                     confidence=confidence,
                     is_confident=True,
                 ),
-                None,
-                [],
+                classification,
             )
         context = build_limited_context(
             intent=intent,
@@ -393,10 +476,10 @@ def prepare_chat_plan(
             history=request.history,
             context=context,
         )
-        return None, prompt, []
+        return ChatPlan(None, prompt, [], classification)
 
     if intent == "ambiguous_or_general":
-        return (
+        return _immediate(
             ChatResponse(
                 reply=chat_faq.CLARIFICATION_REPLY,
                 reply_type="clarification",
@@ -408,12 +491,11 @@ def prepare_chat_plan(
                 generated_by="static_faq",
                 model=None,
             ),
-            None,
-            [],
+            classification,
         )
 
     if intent not in ANSWERABLE_INTENTS:
-        return (
+        return _immediate(
             _fallback(
                 reply=chat_faq.LOW_CONFIDENCE_REPLY,
                 reason="low_confidence",
@@ -421,13 +503,12 @@ def prepare_chat_plan(
                 confidence=confidence,
                 is_confident=False,
             ),
-            None,
-            [],
+            classification,
         )
 
     matched_rooms, unknown_explicit_code = _match_mentioned_rooms(request.message, request.rooms)
     if unknown_explicit_code:
-        return (
+        return _immediate(
             _fallback(
                 reply=chat_faq.NO_ROOM_CODE_REPLY,
                 reason="no_data",
@@ -435,15 +516,14 @@ def prepare_chat_plan(
                 confidence=confidence,
                 is_confident=True,
             ),
-            None,
-            [],
+            classification,
         )
 
     relevant_rooms = _filter_rooms_by_attributes(request.message, matched_rooms)
     relevant_faq = select_relevant_faq(request.message, intent=intent, faq=request.faq)
 
     if intent in {"price", "facilities", "availability"} and not relevant_rooms and not relevant_faq:
-        return (
+        return _immediate(
             _fallback(
                 reply=chat_faq.NO_DATA_REPLY,
                 reason="no_data",
@@ -451,14 +531,13 @@ def prepare_chat_plan(
                 confidence=confidence,
                 is_confident=True,
             ),
-            None,
-            [],
+            classification,
         )
 
     if intent == "price":
         priced_rooms = [room for room in relevant_rooms if room.monthly_price is not None]
         if not priced_rooms and not relevant_faq:
-            return (
+            return _immediate(
                 _fallback(
                     reply=chat_faq.NO_PRICE_DATA_REPLY,
                     reason="no_data",
@@ -466,13 +545,12 @@ def prepare_chat_plan(
                     confidence=confidence,
                     is_confident=True,
                 ),
-                None,
-                [],
+                classification,
             )
         relevant_rooms = priced_rooms
 
     if intent == "location_and_contact" and not request.site.address.strip() and not relevant_rooms and not relevant_faq:
-        return (
+        return _immediate(
             _fallback(
                 reply=chat_faq.NO_DATA_REPLY,
                 reason="no_data",
@@ -480,8 +558,7 @@ def prepare_chat_plan(
                 confidence=confidence,
                 is_confident=True,
             ),
-            None,
-            [],
+            classification,
         )
 
     context = build_limited_context(
@@ -495,7 +572,7 @@ def prepare_chat_plan(
         history=request.history,
         context=context,
     )
-    return None, prompt, relevant_rooms
+    return ChatPlan(None, prompt, relevant_rooms, classification)
 
 
 def generate_chat_reply(
@@ -507,6 +584,7 @@ def generate_chat_reply(
     gemini: Gemini,
     model_name: str,
     timeout_seconds: float,
+    faq_match: FaqMatch | None = None,
 ) -> tuple[ChatResponse, str | None]:
     """Call Gemini synchronously (intended for worker thread) and enforce output safety.
 
@@ -526,6 +604,7 @@ def generate_chat_reply(
                 intent=classification.intent,
                 confidence=classification.confidence,
                 is_confident=classification.is_confident,
+                faq_match=faq_match,
             ),
             "timeout",
         )
@@ -537,6 +616,7 @@ def generate_chat_reply(
                 intent=classification.intent,
                 confidence=classification.confidence,
                 is_confident=classification.is_confident,
+                faq_match=faq_match,
             ),
             "quota_exhausted",
         )
@@ -548,6 +628,7 @@ def generate_chat_reply(
                 intent=classification.intent,
                 confidence=classification.confidence,
                 is_confident=classification.is_confident,
+                faq_match=faq_match,
             ),
             "provider_error",
         )
@@ -566,8 +647,22 @@ def generate_chat_reply(
                 intent=classification.intent,
                 confidence=classification.confidence,
                 is_confident=classification.is_confident,
+                faq_match=faq_match,
             ),
             "output_guard",
+        )
+
+    if classification.intent == "house_rules" and promises_action(cleaned):
+        return (
+            _fallback(
+                reply=chat_faq.FAQ_ACTION_REPLY,
+                reason="out_of_scope",
+                intent=classification.intent,
+                confidence=classification.confidence,
+                is_confident=classification.is_confident,
+                faq_match=faq_match,
+            ),
+            "output_guard_action",
         )
 
     room_codes = _extract_reply_room_codes(
@@ -587,6 +682,7 @@ def generate_chat_reply(
             room_codes=room_codes,
             generated_by="generative",
             model=model_name,
+            faq_match=faq_match,
         ),
         None,
     )

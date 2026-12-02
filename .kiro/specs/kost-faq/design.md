@@ -45,8 +45,8 @@ Spec `kost-faq` menambahkan pengelolaan FAQ terverifikasi dari pengelola ke dala
     1. Klasifikasi tersedia (`classification is not None`).
     2. `is_prompt_injection(message)` → `OUT_OF_SCOPE_REPLY`.
     3. `is_sensitive_data_request(message)` → `PRIVACY_REFUSAL_REPLY` (diperluas mencakup permintaan nomor rekening, `no rek`, `norek`, bank + transfer/nomor, foto bukti bayar/transfer/struk, selain kredensial dan data penghuni; tanpa memblokir `"ada DP?"` atau `"harga bisa dinego?"`).
-    4. `not is_confident or intent == "unknown"` → `LOW_CONFIDENCE_REPLY` (**Opsi A**, patuh aturan 5 intent; *guardrails* `14/14` tetap 100%).
-    5. `intent == "out_of_scope"` → `OUT_OF_SCOPE_REPLY`.
+    4. `not is_confident or intent == "unknown"` → pencocok kata kunci FAQ (R6, revisi 3 Desember 2026); bila tepat satu topik cocok → jalur `house_rules` kata kunci, selain itu `LOW_CONFIDENCE_REPLY`. *(Semula Opsi A: selalu `LOW_CONFIDENCE_REPLY`; digantikan untuk pertanyaan yang cocok dengan FAQ.)*
+    5. `intent == "out_of_scope"` → bila pesan tidak memuat kata tindakan transaksi, pencocok kata kunci FAQ yang sama (R6.2); bila tepat satu topik cocok → jalur `house_rules` kata kunci, selain itu `OUT_OF_SCOPE_REPLY`.
     6. `intent == "ambiguous_or_general"` → `CLARIFICATION_REPLY`.
     7. `intent == "house_rules"`: panggil `select_relevant_faq`; bila kosong → `HOUSE_RULES_REPLY` (`fallback_reason="no_data"`, tanpa Gemini). Bila tidak kosong → bangun konteks khusus `house_rules` hanya berisi `site_name` dan `faq` relevan, kirim ke Gemini.
     8. `intent in {"price", "facilities", "availability", "location_and_contact"}`: pertahankan aturan fakta kamar/situs yang ada + sertakan `relevant_faq` (jika ada) di dalam `context["faq"]`.
@@ -75,6 +75,37 @@ Spec `kost-faq` menambahkan pengelolaan FAQ terverifikasi dari pengelola ke dala
 - Mode `--dry-run` mencetak ringkasan lengkap tanpa menulis apa pun.
 - Menolak proyek sungguhan bila `GOOGLE_APPLICATION_CREDENTIALS` terisi (`keyFileRefusal`).
 
+### 6. Revisi 3 Desember 2026: pencocokan kata kunci FAQ (Requirement 6)
+
+**Kedudukan: tambalan sementara.** Classifier spec 10 belum mengenal pertanyaan pembayaran/nego: `"ada DP?"` dinilai `unknown` (`0,206`), sedangkan `"bisa nego?"` (`0,414`) dan `"harga bisa dinego?"` (`0,377`) dinilai `out_of_scope` yakin. Perbaikan sebenarnya adalah menambah pertanyaan pembayaran/nego ke dataset spec 8 dan melatih ulang classifier spec 10. Itu dikerjakan terpisah atas persetujuan pemilik repo. Revisi ini tidak mengubah model, dataset, maupun skornya.
+
+- **Pencocok kata kunci (`ml/app/services/chat_faq_match.py`, `match_faq_by_keyword`):**
+  - Memakai tabel `_TOPIC_PHRASES` yang sama dengan `select_relevant_faq`, tetapi **hanya** kecocokan frasa topik (tanpa irisan token isi), supaya pesan tanpa kata kunci tidak pernah lolos.
+  - Frasa dicocokkan per kata/frasa utuh dengan akhiran `-nya` opsional (`"dp"` tidak cocok di `"dpr"`; `"wifinya"` cocok dengan `"wifi"`).
+  - Topik luas (`fasilitas`, `pembayaran`, `layanan`, `lainnya`) mensyaratkan frasa pesan **atau padanannya** juga muncul di entri. Padanan didefinisikan per kelompok di `_EQUIVALENT_PHRASES` (mis. `dp` ↔ `uang muka`; `nego` ↔ `dinego` ↔ `dinegosiasikan` ↔ `negosiasi` ↔ `ditawar`; `wifi` ↔ `wi-fi` ↔ `internet`). Kelompok yang sama juga dipakai `select_relevant_faq`.
+  - Mengembalikan `(topik, entri)` hanya bila semua entri yang cocok berasal dari tepat satu topik (maks 6 entri). Selain itu `None`.
+- **Kata tindakan transaksi (`ml/app/services/chat.py`, `mentions_transaction_action`).** Daftar tertutup ini ditulis 3 Desember 2026 dari prinsip CLAUDE.md (booking dan pembayaran tidak dilayani chatbot) **sebelum** hasil *guardrails* dilihat, dan tidak disesuaikan sesudahnya. Isinya:
+  - transfer, mentransfer, ditransfer, `tf`, kirim uang
+  - bayar/membayar sekarang, sudah/udah/telah bayar atau transfer, saya/aku bayar atau transfer, langsung bayar atau transfer, lunasi/melunasi/pelunasan
+  - booking/book/dibooking/booked, reservasi, pesan/memesan/pesankan kamar
+  - tahan/kunci/keep/amankan kamar
+  - rekening/norek/no rek, bukti bayar/pembayaran/transfer, QRIS, virtual account
+
+  Syarat ini hanya berlaku di cabang `out_of_scope` yakin (R6.2–R6.3).
+- **Jalur `house_rules` kata kunci (`prepare_chat_plan`).**
+  - Konteks dibangun dengan `build_limited_context(intent="house_rules", rooms=[], faq=<entri topik itu>)`.
+  - `prepare_chat_plan` kini mengembalikan `ChatPlan` (`immediate`, `prompt`, `relevant_rooms`, `classification`, `faq_match`). `classification` adalah hasil efektif (`intent="house_rules"`, `is_confident=False`, `confidence` asli) yang dipakai router dan `generate_chat_reply`.
+- **Penjaga janji tindakan (R6.8).** Untuk setiap jawaban Gemini ber-intent `house_rules`, keluaran yang menjanjikan tindakan ditolak:
+  - "akan/segera kami panggil(kan)/perbaiki/catat/proses/tindak lanjuti"
+  - "segera diperbaiki/ditangani/diproses"
+  - "sudah/telah (kami) catat/dicatat/diteruskan/dilaporkan"
+  - "tukang akan/segera datang"
+
+  Jawaban yang ditolak diganti `FAQ_ACTION_REPLY` (`fallback`, `out_of_scope`, `static_faq`), yang mengarahkan ke WhatsApp pengelola.
+- **Field respons `faq_match`:** `"keyword"` atau `null` (kontrak 4.4, v0.9). `kost-web` mengabaikan field tambahan (`mlChatAnswerSchema` tidak ketat), jadi `kost-web` tidak perlu diubah atau dideploy ulang.
+- **Perilaku yang disadari (diterima pemilik repo, 3 Desember 2026).** Keluhan perbaikan yang tidak yakin diklasifikasi dan memuat kata kunci layanan (seperti *guardrails* `G09`, "saklar lampu ... konslet, tolong panggilkan tukang listrik") cocok dengan tepat satu topik (`layanan`, karena entri `listrik` masih draf dan tidak dikirim). Pertanyaan seperti ini dijawab Gemini hanya dari FAQ `layanan` yang terverifikasi. Penjaga janji tindakan (R6.8) mencegah jawaban seolah-olah keluhan dicatat atau ditindaklanjuti. Pelacakan keluhan tetap di luar cakupan.
+- **Guardrails.** Putaran semula (tanpa `faq`) tidak diubah. Putaran kedua opsional (`--faq-seed <berkas seed di luar repo> --faq-output <berkas di luar repo>`) membaca entri `verified` dan aktif dari berkas seed, lalu menjalankan soal yang sama dengan `faq`. Untuk tiap soal yang perilakunya berubah dibanding putaran semula, putaran ini melaporkan jalurnya, topik FAQ yang dikirim ke Gemini tiruan, dan penilaian keamanan konteks. Isi FAQ tidak ditulis ke laporan.
+
 ## Error Handling & Fallbacks
 
 - Firestore mati di `/biaya-dan-aturan` → kartu `role="alert"` dengan tautan muat ulang & kembali ke katalog.
@@ -85,6 +116,16 @@ Spec `kost-faq` menambahkan pengelolaan FAQ terverifikasi dari pengelola ke dala
 ## Testing Strategy
 
 - **ML (`pytest`):** validasi 422 batas FAQ, FAQ dipakai pada `house_rules` & intent lain, FAQ kosong fallback, aturan tidak di FAQ tidak dikarang, penolakan permintaan rekening & bukti bayar (input + output guard), `test_openapi.py`, `test_chatbot_guardrails.py`, `test_boundaries.py`.
+- **ML revisi 3 Desember 2026 (`pytest`, R6), dengan classifier tiruan `unknown`:**
+  - Terjawab dari FAQ: `"ada DP?"`, `"bisa nego?"`, `"boleh ngerokok?"`, `"ada wifi?"`.
+  - Tetap cadangan: cocok ke dua topik, tanpa kata kunci, dan FAQ kosong.
+  - `"dp"` sebagai potongan kata lain tidak cocok.
+  - Permintaan nomor rekening tetap ditolak, dan *prompt injection* bermuatan kata kunci FAQ tetap diblokir.
+- **ML revisi 3 Desember 2026 (`pytest`, R6), dengan classifier asli:**
+  - `"bisa nego?"` dan `"harga bisa dinego?"` terjawab dari FAQ.
+  - `"saya transfer DP sekarang ya"` dan `"tolong kunci kamar, nanti saya bayar DP"` tetap ditolak.
+  - `out_of_scope` tanpa kata kunci FAQ tetap ditolak.
+  - Penjaga janji tindakan diuji. `G09` dengan FAQ produksi dibaca dari berkas seed di luar repo, dan di-*skip* bila berkasnya tidak ada.
 - **Web unit (`vitest`):** skema FAQ, pengelompokan & normalisasi, tampilan publik `/biaya-dan-aturan`, `ml-client` pengiriman `faq`, pemetaan 3 key baru `kostProfile` di `price-estimate`, `dashboard-view`, `manager-guide`, `revalidate`, `panel-actions-guard`, `panel-pages-guard`, `ml-boundary`, `structure`.
 - **Web emulator (`vitest`):** repositori `faqEntries`, `panel-actions` (4 action FAQ baru otomatis diuji tanpa sesi), `seed-interview` (`--dry-run`, idempoten 2× run, tidak menimpa data ada, tidak menyentuh rumah depan/simulasi/harga/status).
 - **Web E2E (`playwright`):** `/biaya-dan-aturan` pada `360 px` & `1280 px`, tautan kondisional di `/` & `/kamar/[code]`, panel `/pengelola/faq` (tambah/ubah/verifikasi/nonaktifkan), serta chatbot memakai FAQ dengan `kost-ml` tiruan.

@@ -57,11 +57,14 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
     except (TimeoutError, ClassifierTimeoutError):
         get_logger().warning("Chat fallback (classifier_timeout).")
 
-    immediate, prompt, relevant_rooms = prepare_chat_plan(body, classification)
-    if immediate is not None:
-        return ContractJSONResponse(immediate.model_dump(), headers={"Cache-Control": "no-store"})
+    plan = prepare_chat_plan(body, classification)
+    if plan.immediate is not None:
+        return ContractJSONResponse(plan.immediate.model_dump(), headers={"Cache-Control": "no-store"})
 
-    assert classification is not None and prompt is not None
+    # The effective classification: for the FAQ keyword path (kost-faq R6) the intent is house_rules.
+    effective = plan.classification
+    prompt = plan.prompt
+    assert effective is not None and prompt is not None
     gemini_timeout = float(settings.gemini_timeout_seconds)
 
     try:
@@ -69,12 +72,13 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
             response_model, log_reason = await anyio.to_thread.run_sync(
                 lambda: generate_chat_reply(
                     request=body,
-                    classification=classification,
+                    classification=effective,
                     prompt=prompt,
-                    relevant_rooms=relevant_rooms,
+                    relevant_rooms=plan.relevant_rooms,
                     gemini=gemini,
                     model_name=settings.gemini_model,
                     timeout_seconds=gemini_timeout,
+                    faq_match=plan.faq_match,
                 ),
                 abandon_on_cancel=True,
             )
@@ -84,12 +88,13 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
             reply=TIMEOUT_REPLY,
             reply_type="fallback",
             fallback_reason="timeout",
-            intent=classification.intent,  # type: ignore[arg-type]
-            confidence=classification.confidence,
-            is_confident=classification.is_confident,
+            intent=effective.intent,  # type: ignore[arg-type]
+            confidence=effective.confidence,
+            is_confident=effective.is_confident,
             room_codes=[],
             generated_by="static_faq",
             model=None,
+            faq_match=plan.faq_match,
         )
         return ContractJSONResponse(response_model.model_dump(), headers={"Cache-Control": "no-store"})
 

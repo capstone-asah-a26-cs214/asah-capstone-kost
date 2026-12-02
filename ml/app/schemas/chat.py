@@ -22,6 +22,7 @@ FallbackReason = Literal[
     "provider_error",
 ]
 GeneratedBy = Literal["generative", "static_faq"]
+FaqMatch = Literal["keyword"]
 
 FaqTopic = Literal[
     "jenis_kost",
@@ -114,3 +115,10 @@ class ChatResponse(ContractModel):
     room_codes: list[str]
     generated_by: GeneratedBy
     model: str | None
+    faq_match: FaqMatch | None = Field(
+        default=None,
+        description=(
+            '"keyword" bila jawaban berasal dari jalur pencocokan kata kunci FAQ untuk pertanyaan '
+            "tidak yakin atau out_of_scope (kost-faq R6); null untuk jalur lain."
+        ),
+    )
