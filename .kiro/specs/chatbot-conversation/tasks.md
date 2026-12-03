@@ -135,7 +135,7 @@
   - Requirement: R15.4; `chatbot-rag` R5.13–R5.15.
   - Set uji independen sesudah, RAG, percakapan dan pil, dan dua putaran *guardrails* (opsi `--judge` baru).
 
-- [ ] **Task 30 — Gerbang, deploy, dan uji live**
+- [x] **Task 30 — Gerbang, deploy, dan uji live**
   - Requirement: R9.
   - Gerbang dengan log. Deploy `kost-web` dulu (B7, rollback `kost-web-00023-7kl`), lalu `kost-ml` (B4, rollback `kost-ml-00011-6jg`).
   - Tepat 4 pesan: "fasilitas apa saja", "kostnya dimana", "fasilitas kamar apa aja?", "kost nya di mana?".

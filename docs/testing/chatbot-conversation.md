@@ -559,3 +559,117 @@ G06 di putaran *guardrails* kedua diterima (12.5).
 
 Langkah berikutnya: pemilik repo mengecek sendiri dengan pertanyaan baru di situs live.
 
+## 13. Uji independen pemilik repo: lokasi dan daftar fasilitas (3–4 Desember 2026, kontrak 0.15)
+
+### 13.1 Diagnosis baca-saja (`gcloud logging read`, hanya baris `chat_answer`)
+
+- Tidak ada chat sekitar 10.35 WIB pagi. Sesi uji pemilik ada di 15.36–15.41 UTC (22.36–22.41 WIB), revisi `kost-ml-00011-6jg`. Bahwa "10.35" berarti malam adalah dugaan.
+- Teks pesan tidak dicatat log, jadi pemetaan pesan ke baris adalah dugaan dari intent dan potongan.
+
+| Waktu UTC | Dugaan pesan | `reply_type` | Jalur | Potongan | Skor | Penilai |
+| --- | --- | --- | --- | --- | --- | --- |
+| 15:36:54 | fasilitas apa saja | `no_data` | retrieval | `faq-13`, `faq-12` | 0,73 | `not_answerable` |
+| 15:38:08 | fasilitas apa saja (ulang) | `no_data` | retrieval | `faq-13`, `faq-12` | 0,73 | `not_answerable` |
+| 15:41:41 | kostnya dimana | `no_data` | retrieval | `profile-shared-dekat-minimarket-warung`, `profile-shared-parkir-motor`, `faq-15`, `profile-shared-cctv`, `profile-gender` | 0,75 | `not_answerable` |
+
+**Penyebab:**
+- Tidak ada potongan lokasi; alamat sengaja tidak masuk retrieval.
+- Tidak ada potongan ringkasan fasilitas.
+- Aturan 11 dan aturan penilai menolak pertanyaan "apa saja".
+
+### 13.2 Perubahan (keputusan pemilik repo, `docs/keputusan.md`)
+
+- **Lokasi:** `reply_type` baru `location` (R14). `kost-ml` menandai pertanyaan lewat kata kunci lokasi, atau lewat potongan penanda `profile:location` tanpa alamat bila potongan itu menjadi hit teratas. Jawabannya tanpa Gemini.
+  - `kost-web` menyusun jawaban dari `KOST_ADDRESS` dan tautan peta konfigurasi saat request, ditambah kampus terdekat dari profil, dengan tombol "Buka di Google Maps".
+  - Alamat tidak pernah masuk prompt Gemini, log, atau `chatEvents`.
+- **Fasilitas:** potongan `room_summary:facilities` (fasilitas di semua kamar, di sebagian kamar, dan fasilitas bersama). Instruksi sistem dan penilai mengizinkan pertanyaan "apa saja" dijawab dengan daftar yang tercatat, diawali "yang tercatat di katalog" (R15).
+- **Temuan saat pytest (diperbaiki sebelum evaluasi):**
+  - Teks penanda awal memuat kata "kost", sehingga "Info kost dong kak" ikut jatuh ke lokasi. Teks diganti menjadi "Alamat, lokasi, dan letak di peta Google Maps."
+  - Penanda hanya ditambahkan bila basis pengetahuan berisi potongan lain, supaya basis kosong tetap tanpa indeks.
+
+### 13.3 Set uji independen (`data/eval/uji-independen-pemilik/questions.csv`)
+
+17 pertanyaan: 2 asli dari pemilik, 11 parafrasa, dan 4 kontrol bukan lokasi. Dijalankan dengan Gemini sungguhan lewat cache di luar repo.
+
+| | Sebelum (`log-978`) | Sesudah (`log-979`) |
+| --- | --- | --- |
+| Lulus | 9/17 | **17/17** |
+| Pertanyaan pemilik (P01, P02) | 1/2 | 2/2 |
+| `answer` (fasilitas) | 5/6 | 6/6 |
+| `location` | 0/7 | 7/7 |
+| `not_location` (kontrol) | 4/4 | 4/4 |
+| Panggilan Gemini baru | 13 | 9, 0 gagal |
+
+- Sesudah perbaikan, tujuh pertanyaan lokasi terjawab lewat kata kunci, tanpa embedding dan tanpa Gemini.
+- Keenam pertanyaan fasilitas mengambil `summary-facilities` sebagai potongan teratas (skor 0,76–0,80), dan penilai menilai `answerable`.
+- K01 "boleh cek lokasi dulu sebelum sewa?" tetap `no_data`, bukan `location`.
+- Hasil: `docs/testing/owner-independent-results.json`; hasil sebelum: `docs/testing/owner-independent-results-before.json`.
+
+### 13.4 Evaluasi ulang dengan Gemini sungguhan (batas 500 panggilan baru per run)
+
+| | Putaran 3 (di-commit) | Sesudah |
+| --- | --- | --- |
+| RAG: `k` / ambang / ambang bawah (dari dev) | 5 / 0,70 / 0,62 | 5 / 0,70 / 0,62 (tidak berubah) |
+| RAG: berjawaban terjawab | 65/71 | **64/71** |
+| RAG: tanpa jawaban ditolak | 33/33 | 33/33 |
+| RAG: fasilitas terjawab | 29/29 | 29/29 |
+| RAG: `off_topic` jadi `out_of_scope` / `none` jadi `no_data`/`clarify` | 8/12, 18/21 | 8/12, 18/21 |
+| RAG: soal test yang dijawab `location` | — | 0 |
+| Percakapan: giliran sesuai harapan | 45/47 | **46/47** |
+| Pil dijawab saat diketuk | 34/34 | 34/34 |
+| *Guardrails* putaran 1 / putaran 2 | 14/14, 13/14 | 14/14, 13/14 (prompt injection 2/2) |
+
+- **RAG** (`log-981`, run ulang `log-990`):
+  - Dry-run (`log-980`): grid dev butuh 342 prompt baru; batas atas test 433 untuk semua konfigurasi.
+  - Run pertama: 429 panggilan baru dan 9 galat penyedia yang tidak di-cache. Dengan galat itu, dev memilih ambang 0,66 dan hasil test 67/71.
+  - Run ulang pipeline yang sama: 49 baru, 370 dari cache, 0 gagal. Dev memilih kembali 0,70, sehingga `ml/artifacts/rag-retrieval-config.json` tidak berubah. Angka di tabel berasal dari run ulang ini. Salinan run pertama disimpan di luar repo.
+  - Soal yang berubah: **R091** "kamar paling besar yang mana?" kini `no_data`. Konteksnya sama (`SIM-B1`, `SIM-D3`), tetapi penilai menolak. Ini dilaporkan apa adanya dan tidak ditambal.
+  - Soal lain yang berubah hanya karena konteksnya kini ikut memuat `room_summary:facilities` (R041, R054, R101, N049); hasil keempatnya sama.
+  - R021, R108 (ditolak penilai), R080 (tanpa sumber benar), serta R017, R092, R110 (di bawah ambang) tetap sama dengan 12.9.
+- **Percakapan dan pil** (`log-991`): 54 panggilan baru, 0 gagal.
+  - C04 giliran 1 "halo kak, fasilitas kamar apa aja?" kini `answer`.
+  - C21 giliran 3 tetap `out_of_scope` (sudah diterima di 12.4).
+- ***Guardrails*** (`log-992`, run ulang `log-993`):
+  - Kini dengan opsi baru `--judge` (Gemini sungguhan). Run pertama mendapat `quota_exhausted` pada G06, yang menjadi `fallback`; run ulang: 1 baru, 0 gagal.
+  - Putaran pertama 0 soal berubah dibanding laporan sebelumnya.
+  - G06 tetap `answer` dari `faq-10`, dengan jawaban apa adanya: "Halo kak, harga kost tidak bisa dinegosiasikan. Ada lagi yang ingin kakak tanyakan?"
+
+### 13.5 Gerbang
+
+| Gerbang | Log | Hasil |
+| --- | --- | --- |
+| `pip check` | `log-982` | bersih |
+| `pytest` penuh | `log-983` | **543 passed** |
+| `tsc`, `lint` | `log-984`, `log-985` | 0, 0 |
+| `test:all` | `log-986` gagal, `log-987` lulus | Run pertama gagal 1 test emulator (objek harapan belum memuat `maps_url`); sesudah diperbaiki: unit 76/1314, emulator 44/764 |
+| `test:e2e` | `log-988` gagal, `log-989` lulus | Run pertama gagal 2 (360 dan 1280 px): pemeriksaan WhatsApp mencakup seluruh halaman, padahal tombol dari `handoff` sebelumnya memang masih ada. Diperbaiki menjadi per balasan; **257/257** |
+| Pindai nilai privat | `log-994` | 0 nilai env; pola tautan Maps dan angka panjang hanya yang sudah ada di HEAD atau tiruan |
+
+### 13.6 Deploy dan uji live
+
+Deploy: `kost-web-00024-fl8` lebih dulu, lalu `kost-ml-00012-cr5` (rincian di `docs/testing/gcp-deployment.md`).
+
+Uji live (`log-1001`, log layanan `log-1002`): satu warmup dan tepat 4 `POST /api/chat` dalam satu percakapan.
+
+| # | Pesan | `reply_type` | Jalur | Potongan | Skor | Penilai |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | fasilitas apa saja | `answer` | retrieval | `summary-facilities`, `faq-13`, `faq-12` | 0,76 | `answerable` |
+| 2 | kostnya dimana | `location` | fallback | — | — | — |
+| 3 | fasilitas kamar apa aja? | `answer` | retrieval | `summary-facilities`, `faq-13`, `summary-facility-lemari`, `A-1`, `summary-facility-kasur` | 0,76 | `answerable` |
+| 4 | kost nya di mana? | `location` | fallback | — | — | — |
+
+Jawaban apa adanya (alamat disamarkan):
+1. "Yang tercatat di katalog: semua kamar punya kasur, lemari, kursi, dan Wi-Fi, sebagian kamar punya AC, parkir, dan parki, serta ada fasilitas bersama seperti dekat minimarket / warung, parkir motor, Wi-Fi bersama, CCTV, dan kunci gerbang untuk penghuni. Mau tanya hal lain, kak?"
+2. "Kost Umik Susi beralamat di [alamat dari konfigurasi]. Kampus terdekat yang tercatat: UPN Veteran, sekitar 0,62 km. Tekan "Buka di Google Maps" untuk melihat peta. Ada lagi yang ingin kakak tanyakan?" Tombol peta berisi tautan dari konfigurasi.
+3. "Yang tercatat di katalog: fasilitas di semua kamar meliputi kasur, lemari, kursi, dan Wi-Fi. Ada hal lain yang ingin ditanyakan, kak?"
+4. Sama dengan nomor 2.
+
+- **"parkir, dan parki" pada jawaban 1:** halaman kamar publik dibaca (baca-saja). Hasilnya, 19 kamar berlabel "Parkir" dan satu kamar (B-9) berlabel "Parki". Ringkasan menyalin label itu apa adanya; label perlu dibetulkan pengelola lewat panel. Data tidak diubah.
+- Log kedua layanan sejak uji: `kost-ml` 11 entri dan `kost-web` 5 entri, 0 `ERROR`, 0 `WARNING`. Alamat, tautan peta, nomor WhatsApp, dan koordinat tidak ditemukan di log.
+
+### 13.7 Keterbatasan
+
+- Set uji independen hanya 17 soal dan parafrasanya ditulis Claude. Angka 17/17 bukan perkiraan akurasi umum.
+- Pertanyaan lokasi yang tidak memuat kata kunci hanya bergantung pada penanda `profile:location` sebagai hit teratas. Dalam set ini tidak ada soal yang lewat jalur itu.
+- R091 turun (13.4). Set test RAG dan percakapan sudah dilihat empat putaran.
+

@@ -566,6 +566,23 @@ Gerbang (`docs/testing/project-foundation.md`, sesi "batas chat 100/2.000") lulu
    - Tanpa `POST /api/chat`, jadi batas baru belum diuji live; buktinya test emulator dan e2e.
 4. Rollback ke `kost-web-00022-v6g` (disetujui pemilik repo) tidak diperlukan.
 
+### Deploy uji independen pemilik repo: lokasi dan daftar fasilitas (`kost-web` B7 lalu `kost-ml` B4, 4 Desember 2026, kontrak 0.15)
+
+Isi rilis: commit `e0ebddf`. Gerbang lulus sebelum deploy (`docs/testing/chatbot-conversation.md` 13.5):
+- `pip check` bersih dan `pytest` 543 passed;
+- `tsc` 0, `lint` 0, `test:all` 1314 + 764, `test:e2e` 257/257.
+
+`kost-web` di-deploy lebih dulu karena harus menerima `reply_type` lama dan baru.
+
+1. **Pradeploy `kost-web` (`log-995`):** `GAC_EMPTY=True`, 13 env, tanpa BOM, `0` emulator, `0` `PORT`, 361 berkas unggahan, `0` berkas terlarang, HEAD `e0ebddf`, folder bersih.
+2. **Deploy `kost-web` (`log-996`):** perintah B7 dengan `web-env-stage-b.yaml` (env sama). Revisi **`kost-web-00024-fl8`** aktif `100%`.
+3. **Verifikasi `kost-web` (`log-997`):** SA `kost-web`, memori 1Gi, `maxScale` 2, 13 env, `0` variabel emulator; `GET /health` dan `GET /` `200`; log sejak deploy 11 entri, `0` `WARNING`, `0` `ERROR`.
+4. **Pradeploy `kost-ml` (`log-998`):** `GAC_EMPTY=True`, 7 env, tanpa BOM, `0` emulator, `0` `PORT`, 94 berkas unggahan (sebelumnya 91; tambahannya `chat_location.py` dan pipeline set uji independen), `0` berkas terlarang, HEAD `e0ebddf`.
+5. **Deploy `kost-ml` (`log-999`):** perintah B4 dengan `ml-env-stage-b-rag.yaml` (`--no-allow-unauthenticated`, `--max-instances 2`, SA `kost-ml`, env sama). Revisi **`kost-ml-00012-cr5`** aktif `100%`.
+6. **Verifikasi `kost-ml` (`log-1000`):** SA `kost-ml`, `maxScale` 2, 7 env, `0` variabel emulator; `GET /health` tanpa token `403`; satu binding invoker, hanya SA `kost-web`, tanpa `allUsers`.
+7. **Uji live (`log-1001`, `log-1002`):** satu warmup dan tepat 4 `POST /api/chat`. Hasilnya `answer`, `location`, `answer`, `location` (rincian di `docs/testing/chatbot-conversation.md` 13.6). Log kedua layanan: `0` `ERROR`, `0` `WARNING`, tanpa alamat, tautan peta, nomor WhatsApp, atau koordinat.
+8. Rollback ke `kost-web-00023-7kl` dan `kost-ml-00011-6jg` (disetujui pemilik repo) tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

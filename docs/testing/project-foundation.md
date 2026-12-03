@@ -5813,3 +5813,29 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
   - tanpa `POST /api/chat`.
   - Rollback ke `kost-web-00022-v6g` tidak diperlukan. `kost-ml` tidak berubah (`kost-ml-00011-6jg`).
   - Rincian di `docs/testing/gcp-deployment.md`.
+
+### Sesi 3–4 Desember 2026 (uji independen pemilik repo: lokasi dan daftar fasilitas, kontrak 0.15)
+
+- **Permintaan:** dua pertanyaan pemilik di live tidak terjawab: "fasilitas apa saja" dan "kostnya dimana".
+  - Diagnosis baca-saja: tidak ada potongan lokasi dan ringkasan fasilitas, lalu penilai menolak.
+  - Keputusan pemilik repo: `reply_type` `location`, dengan alamat disusun `kost-web` dari konfigurasi, dan daftar fasilitas yang tercatat.
+- **Urutan perubahan:**
+  1. spec `chatbot-conversation` R14–R15, `chatbot-rag` R1.11–R1.12;
+  2. `docs/keputusan.md`;
+  3. kontrak 0.15;
+  4. kode `kost-ml` dan `kost-web`;
+  5. set uji `data/eval/uji-independen-pemilik`.
+- **Evaluasi (Gemini sungguhan):**
+  - set pemilik 9/17 menjadi 17/17;
+  - RAG 64/71 (sebelumnya 65/71; R091 ditolak penilai), konfigurasi tetap;
+  - percakapan 46/47, pil 34/34;
+  - *guardrails* 14/14 dan 13/14.
+  - Run RAG dan *guardrails* masing-masing diulang sekali karena galat penyedia Gemini.
+- **Gerbang:**
+  - `pip check` bersih dan `pytest` 543 passed;
+  - `tsc`, `lint`, `test:all` 1314 + 764, `test:e2e` 257/257;
+  - run pertama `test:all` dan `test:e2e` gagal karena test yang belum disesuaikan.
+- **Commit `e0ebddf`**, di-push.
+- **Deploy:** `kost-web-00024-fl8` lalu `kost-ml-00012-cr5`. Uji live 4 pesan: `answer`, `location`, `answer`, `location`.
+- **Temuan data:** satu kamar berlabel "Parki". Data tidak diubah.
+- Rincian di `docs/testing/chatbot-conversation.md` bagian 13 dan `docs/testing/gcp-deployment.md`.
