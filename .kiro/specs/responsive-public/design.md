@@ -1,6 +1,6 @@
 # Design — responsive-public
 
-> **Status:** direvisi 1 Desember 2026 dan dirapikan 2 Desember 2026 (disetujui pemilik repo sekaligus, `docs/keputusan.md`).
+> **Status:** direvisi 1 Desember 2026 dan dirapikan 2 Desember 2026 (disetujui pemilik repo sekaligus, `docs/keputusan.md`). Diperbarui 3 Desember 2026 atas keputusan pemilik repo: catatan pesan di bilah WhatsApp dihapus dan titik galeri HP dipindah ke atas foto (lihat wireframe halaman kamar).
 >
 > **Penanda:** rincian turunan ditandai **[turunan RPn]** (`RP1`–`RP17`), diterima bersama rencana implementasi 1–2 Desember 2026.
 
@@ -151,7 +151,7 @@ DESKTOP (>= 1024 px, maks 1200 px, TANPA bilah WA bawah)
 | | +------------------------------------------+ |  | | [Letak] [AC] [KM] (3 petak)| | |
 | | | Fasilitas kamar (3 kolom ikon centang)   | |  | | [Tanya kamar lewat WA 52px]| | |
 | | +------------------------------------------+ |  | | [Tanya chatbot soal kamar*]| | |
-| |                                              |  | | Pesan bisa diubah...       | | |
+| |                                              |  | |                            | | |
 | | +------------------------------------------+ |  | +----------------------------+ | |
 | | | Lokasi (2 kol: teks+Maps rapat atas kiri | |  | +----------------------------+ | |
 | | |         | peta 16:10 kanan)              | |  | | Bagikan kamar ini          | | |
@@ -167,8 +167,8 @@ TABLET (768–1023 px, maks 768 px)                   HP (< 768 px, maks 480 px)
 +----------------------------------------------+    +----------------------------------+
 | <- Semua kamar               Kost Umik Susi  |    | <- Semua kamar                   |
 +----------------------------------------------+    +----------------------------------+
-| [ Galeri 16:10 + tombol prev/next     1 / N ]|    |[    Galeri full-bleed 270px     ]|
-| [t1] [t2] [t3] [t4]                          |    |           o  •  o  (titik)       |
+| [ Galeri 16:10 + tombol prev/next     1 / N ]|    |[  Galeri full-bleed 270px       ]|
+| [t1] [t2] [t3] [t4]                          |    |[       (o • o)            1 / N ]|
 | +------------------------------------------+ |    | Simulasi / Kamar KODE · tipe     |
 | | Judul & kode              Rp750.000 /bln | |    | H1 Nama / Harga / Status         |
 | | [Status] Diperbarui ...                  | |    | [Letak]  [Pendingin]  [KM]       |
@@ -183,11 +183,17 @@ TABLET (768–1023 px, maks 768 px)                   HP (< 768 px, maks 480 px)
 | | Alamat + Peta 16:10     | | QR 88px+Link | |    |                           [(o)]  | <- bottom = barH + 12px
 | +-------------------------+ +--------------+ |    +==================================+
 |                                       [(o)]  |    | Rp750.000 [Tanya lewat WhatsApp] |
-+==============================================+    | Pesan bisa diubah sebelum dikirim|
-| Rp750.000 per bulan · Status [Tanya kamar WA]|    +==================================+
-| Pesan bisa diubah sebelum dikirim.           |
++==============================================+    +==================================+
+| Rp750.000 per bulan · Status [Tanya kamar WA]|
 +==============================================+
 ```
+
+Pembaruan 3 Desember 2026 (keputusan pemilik repo):
+
+- Catatan "Pesan bisa diubah sebelum dikirim." dihapus dari bilah bawah dan panel kanan (`public-catalog` R3.10 dicabut).
+- Di HP, titik indikator `(o • o)` berada di atas foto, di tengah bawah, di dalam pil gelap semi-transparan (`bg-black/45`). Tiap titik punya area ketuk `24 × 44 px` tanpa jarak antartitik, sehingga 8 foto muat di `360 px` di samping penghitung `k / N` di kanan bawah.
+- Titik dan penghitung hanya tampil bila foto lebih dari satu.
+- Tablet dan Desktop tidak berubah: tanpa titik, dengan thumbnail dan tombol sebelumnya/berikutnya.
 
 ### 5. Panel Chatbot Mengambang Ringkas (`>= 768 px` vs `< 768 px`)
 

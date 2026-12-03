@@ -21,7 +21,7 @@ import { WhatsappBar } from "./whatsapp-bar";
 // - Desktop (>= 1024 px): breadcrumb "Semua kamar / KODE", grid 7:5 — left has
 //   4:3 gallery + prev/next + 4-col thumbnails, 3-col "Fasilitas kamar", and
 //   2-col Lokasi; right sticky rail has room summary card (3 tiles, 52 px WA
-//   button, optional chatbot button, editable note) + compact ShareRoom below.
+//   button, optional chatbot button) + compact ShareRoom below.
 // - Tablet (768-1023 px): compact header ("Semua kamar" + kost name), 16:10
 //   gallery + thumbnails, info card (1-row title & price, status, 3 tiles),
 //   3-col "Fasilitas kamar", 3fr|2fr Lokasi|Bagikan, sticky bottom WA bar.

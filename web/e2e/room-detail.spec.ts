@@ -130,10 +130,34 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
       "#foto-2",
       "#foto-3",
     ]);
-    expect((await dots.first().boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    // Each dot has a 24 x 44 px tap area (repo owner, 3 December 2026).
+    for (const box of await dots.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().toJSON()))) {
+      expect(box.height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+      expect(box.width).toBeGreaterThanOrEqual(24);
+    }
     const first = photos.first().locator("img");
     await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
-    expect(Math.round((await first.boundingBox())?.height ?? 0)).toBe(270);
+    const photoBox = await first.boundingBox();
+    expect(Math.round(photoBox?.height ?? 0)).toBe(270);
+
+    // The dots sit ON the photo, bottom centre, in a dark translucent pill,
+    // and leave no empty row under the photo (C11, responsive-public R3.3).
+    const pill = page.getByTestId("gallery-dots");
+    const pillBox = await pill.boundingBox();
+    expect(pillBox).not.toBeNull();
+    expect(pillBox!.y).toBeGreaterThan(photoBox!.y);
+    expect(pillBox!.y + pillBox!.height).toBeLessThanOrEqual(photoBox!.y + photoBox!.height);
+    expect(Math.abs(pillBox!.x + pillBox!.width / 2 - (photoBox!.x + photoBox!.width / 2))).toBeLessThanOrEqual(2);
+    for (const box of await dots.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().toJSON()))) {
+      expect(box.top).toBeGreaterThanOrEqual(photoBox!.y);
+      expect(box.bottom).toBeLessThanOrEqual(photoBox!.y + photoBox!.height);
+    }
+    const pillColor = await pill.evaluate((list) => getComputedStyle(list).backgroundColor);
+    expect(pillColor).not.toBe("rgba(0, 0, 0, 0)");
+    // Black at 45 % opacity, however the browser spells the computed colour.
+    expect(pillColor).toMatch(/^\w+\(0[ ,]+0[ ,]+0[ ,/]+0\.45\)$/);
+    const galleryWrap = page.getByTestId("gallery").locator("xpath=..");
+    expect(Math.round((await galleryWrap.boundingBox())?.height ?? 0)).toBe(270);
 
     // The row scrolls inside itself; the page does not (R7.1).
     await dots.nth(2).click();
@@ -152,9 +176,11 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     ).toEqual([...PHOTO_IDS].reverse());
   });
 
-  test("gives one photo 1 / 1 without thumbnails", async ({ page }) => {
+  test("gives one photo no counter, dots, or thumbnails (C11, 3 December 2026)", async ({ page }) => {
     await openRoom(page, "E2E-D-C1");
-    await expect(page.getByTestId("photo-counter")).toHaveText("1 / 1");
+    await expect(page.getByTestId("gallery-photo")).toHaveCount(1);
+    await expect(page.getByTestId("photo-counter")).toHaveCount(0);
+    await expect(page.getByTestId("gallery-dot")).toHaveCount(0);
     await expect(page.getByTestId("gallery-thumb")).toHaveCount(0);
   });
 
@@ -275,8 +301,9 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
 });
 
 // public-catalog task 10: the WhatsApp button in its sticky bar (R3.1 to
-// R3.7, R3.10; C12; CP4, CP5; project-foundation 15.12 to 15.14). wa.me is
-// never reached: every request to it gets an empty page from the test.
+// R3.7; C12; CP4, CP5; project-foundation 15.12 to 15.14). wa.me is never
+// reached: every request to it gets an empty page from the test. R3.10 was
+// revoked on 3 December 2026 (task 16): the editable note must not show.
 const KOST_NAME = "Kost Umik Susi";
 const BUTTON_NAME = "Tanya lewat WhatsApp";
 const EDITABLE_NOTE = "Pesan bisa diubah sebelum dikirim.";
@@ -316,7 +343,7 @@ async function openChat(page: Page, context: BrowserContext): Promise<string> {
 }
 
 test.describe("the WhatsApp bar of the room page (public-catalog task 10)", () => {
-  test("opens a chat with the room message and records one click (R3.1 to R3.4, R3.10, CP5)", async ({
+  test("opens a chat with the room message, shows no editable note, and records one click (R3.1 to R3.4, CP5)", async ({
     page,
     context,
   }) => {
@@ -345,12 +372,12 @@ test.describe("the WhatsApp bar of the room page (public-catalog task 10)", () =
     const height = (await button.boundingBox())?.height ?? 0;
     expect(height).toBeGreaterThanOrEqual(48);
     expect(height).toBeLessThanOrEqual(52);
-    // The note sits right under the button, in the same bar (R3.10).
-    const bar = page.getByTestId("whatsapp-bar");
-    await expect(bar.getByText(EDITABLE_NOTE)).toBeVisible();
-    const gap = ((await bar.getByText(EDITABLE_NOTE).boundingBox())?.y ?? 0) - ((await button.boundingBox())?.y ?? 0) - height;
-    expect(gap).toBeGreaterThanOrEqual(0);
-    expect(gap).toBeLessThan(16);
+    // R3.10 revoked (3 December 2026): the note is nowhere on the page, the
+    // bar still holds the button.
+    await expect(page.getByTestId("whatsapp-bar").getByRole("link", { name: BUTTON_NAME })).toHaveCount(1);
+    await expect(page.getByText(EDITABLE_NOTE)).toHaveCount(0);
+    expect(await page.content()).not.toContain(EDITABLE_NOTE);
+    await expect(page.getByTestId("message-editable")).toHaveCount(0);
     // Exactly one room WhatsApp link in <main>.
     await expect(page.locator('main a[href*="wa.me"]')).toHaveCount(1);
 

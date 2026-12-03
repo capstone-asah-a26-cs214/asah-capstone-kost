@@ -69,3 +69,18 @@
   - Perbarui `chat-widget.test.ts`, `room-card.test.ts`, `chatbot-widget.spec.ts`, dan `responsive-public.spec.ts`; jalankan `tsc`, `lint`, `test:all`, `test:e2e` dengan log di `F:\kost-scratch\`; tinjau tangkapan layar terbaru di `docs/testing/responsive-public/`; commit & push.
   - Deploy ulang `kost-web` prosedur B7 dengan berkas env yang sudah diperbaiki encodingnya (13 env, rollback `kost-web-00013-gl5` bila gagal), cek `KOST_ADDRESS` bebas mojibake & UTF-8 valid (ya/tidak saja), cek GET + tepat 1 `POST /api/chat` + log Cloud Run.
   - Perbarui `docs/testing/{responsive-public,model-service-chatbot,gcp-deployment}.md` dan `docs/STATUS.md` (`<= 80` baris), jalankan `npm test` penutup + pindai kebocoran, commit & push.
+
+- [ ] **Task 15 — Titik galeri HP di atas foto dan bilah WhatsApp tanpa catatan pesan (3 Desember 2026)**
+  - Requirement: `responsive-public` R3.1–R3.3; `public-catalog` R3.10 (dicabut), C11, task 16.
+  - Ditambahkan atas keputusan pemilik repo, 3 Desember 2026. `requirements.md`, `design.md`, dan `docs/tampilan.md` diperbarui sebelum kode.
+  - `room-gallery.tsx`:
+    - titik HP berada di atas foto, di tengah bawah, dalam pil gelap semi-transparan;
+    - area ketuk tiap titik `24 × 44 px` dengan `aria-label`;
+    - titik dan penghitung hanya tampil bila foto lebih dari satu;
+    - tanpa ruang kosong di bawah foto.
+  - `whatsapp-bar.tsx`: catatan pesan dihapus.
+  - Bukti:
+    - `responsive-public.spec.ts`: di 360 px titik berada di dalam kotak foto; di 1280 px titik tidak tampil, penghitung dan tombol sebelumnya/berikutnya tampil;
+    - tangkapan layar `docs/testing/responsive-public/` ditinjau;
+    - `tsc`, `lint`, `test:all`, dan `test:e2e` lulus dengan log di `F:\kost-scratch\`;
+    - deploy `kost-web` B7 dengan rollback `kost-web-00018-l4f`.

@@ -4,7 +4,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AskManagerLink } from "@/components/catalog/ask-manager-link";
-import { MESSAGE_EDITABLE_NOTE, WhatsappBar } from "@/components/catalog/whatsapp-bar";
+import { RoomGallery } from "@/components/catalog/room-gallery";
+import { WhatsappBar } from "@/components/catalog/whatsapp-bar";
 import {
   WHATSAPP_BUTTON_LABEL,
   WHATSAPP_BUTTON_MOBILE_LABEL,
@@ -45,15 +46,18 @@ describe("AskManagerLink (R3.9)", () => {
   });
 });
 
-// public-catalog task 10 & task 15: the WhatsApp button and bar of a room page
-// (R3.1 to R3.6, R3.10; C12, C24; project-foundation 15.12 to 15.14).
+// public-catalog task 10, 15 & 16: the WhatsApp button and bar of a room page
+// (R3.1 to R3.6; C12, C24; project-foundation 15.12 to 15.14). R3.10 was
+// revoked on 3 December 2026: the editable-message note is never rendered.
+const REVOKED_EDITABLE_NOTE = "Pesan bisa diubah sebelum dikirim.";
+
 describe("WhatsappBar and WhatsappButton (R3)", () => {
   const TEST_BASE_URL = "https://kost.example.test";
   const room = { code: "UJI-W1", roomType: "Standar" };
   const renderBar = (whatsappNumber: string | null) =>
     renderToStaticMarkup(createElement(WhatsappBar, { whatsappNumber, kostName: KOST, room, publicBaseUrl: TEST_BASE_URL }));
 
-  it("is a plain link to wa.me with the room message, opened in a new tab, and the editable note", () => {
+  it("is a plain link to wa.me with the room message, opened in a new tab, without the revoked editable note", () => {
     const html = renderBar(TEST_NUMBER);
     const expectedUrl = whatsappRoomUrl(TEST_NUMBER, KOST, room, TEST_BASE_URL)!;
     expect(expectedUrl).toContain(`%0A${encodeURIComponent(`${TEST_BASE_URL}/kamar/${room.code}`)}`);
@@ -62,7 +66,8 @@ describe("WhatsappBar and WhatsappButton (R3)", () => {
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain(WHATSAPP_BUTTON_LABEL);
     expect(html).toContain(WHATSAPP_BUTTON_MOBILE_LABEL);
-    expect(html).toContain(MESSAGE_EDITABLE_NOTE);
+    expect(html).not.toContain(REVOKED_EDITABLE_NOTE);
+    expect(html).not.toContain('data-testid="message-editable"');
     expect(html).not.toContain(WHATSAPP_MISSING_NOTE);
   });
 
@@ -71,7 +76,7 @@ describe("WhatsappBar and WhatsappButton (R3)", () => {
       const html = renderBar(number);
       expect(html).not.toContain("<a ");
       expect(html).toContain(WHATSAPP_MISSING_NOTE);
-      expect(html).not.toContain(MESSAGE_EDITABLE_NOTE);
+      expect(html).not.toContain(REVOKED_EDITABLE_NOTE);
     }
   });
 
@@ -89,5 +94,52 @@ describe("WhatsappBar and WhatsappButton (R3)", () => {
       /try\s*\{[\s\S]*navigator\.sendBeacon\?\.\(\s*WHATSAPP_CLICKS_PATH,\s*JSON\.stringify\(\{\s*room_code:\s*roomCode,\s*source\s*\}\),\s*\)/,
     );
     expect(WHATSAPP_CLICKS_PATH).toBe("/api/whatsapp-clicks");
+  });
+});
+
+// public-catalog task 16 & responsive-public task 15 (C11, R3.3; repo owner,
+// 3 December 2026): the phone dots sit on the photo inside a dark pill, each
+// with a 24 x 44 px tap area, and neither dots nor counter show for one photo.
+describe("RoomGallery dots on the photo (C11, responsive-public R3.3)", () => {
+  const photosOf = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ id: `foto${index + 1}`, altText: null, width: 1280, height: 960 }));
+  const renderGallery = (count: number) =>
+    renderToStaticMarkup(createElement(RoomGallery, { code: "UJI-G1", photos: photosOf(count) }));
+  const dotTags = (html: string) => html.match(/<a [^>]*data-testid="gallery-dot"[^>]*>/g) ?? [];
+
+  it("gives 8 photos (MAX_PHOTOS_PER_ROOM) 8 dots of 24 x 44 px with a label, inside the photo box", () => {
+    const html = renderGallery(8);
+    const dots = dotTags(html);
+    expect(dots).toHaveLength(8);
+    dots.forEach((tag, index) => {
+      expect(tag).toMatch(/\bh-11\b/);
+      expect(tag).toMatch(/\bw-6\b/);
+      expect(tag).toContain(`aria-label="Foto ${index + 1} dari 8"`);
+      expect(tag).toContain(`href="#foto-${index + 1}"`);
+    });
+    // The dot list is absolutely placed in the same relative box as the photo
+    // row, bottom centre, on a dark translucent pill, with no gap between dots.
+    const list = html.match(/<ul [^>]*data-testid="gallery-dots"[^>]*>/)?.[0] ?? "";
+    expect(list).toMatch(/\babsolute\b/);
+    expect(list).toMatch(/\bbottom-3\b/);
+    expect(list).toMatch(/\bleft-1\/2\b/);
+    expect(list).toMatch(/\bbg-black\/45\b/);
+    expect(list).toMatch(/\bmd:hidden\b/);
+    expect(list).not.toMatch(/\bgap-/);
+    const relativeBox = html.indexOf('class="relative -mx-5 md:mx-0"');
+    expect(relativeBox).toBeGreaterThanOrEqual(0);
+    expect(html.indexOf('data-testid="gallery"')).toBeGreaterThan(relativeBox);
+    expect(html.indexOf('data-testid="gallery-dots"')).toBeGreaterThan(html.indexOf('data-testid="gallery"'));
+    expect(html.indexOf('data-testid="gallery-dots"')).toBeLessThan(html.indexOf('data-testid="gallery-thumbs"'));
+    expect(html.match(/data-testid="photo-counter"/g) ?? []).toHaveLength(8);
+  });
+
+  it("shows no counter, dots, or thumbnails for one photo", () => {
+    const html = renderGallery(1);
+    expect(html).toContain('data-testid="gallery-photo"');
+    expect(html).not.toContain('data-testid="photo-counter"');
+    expect(html).not.toContain('data-testid="gallery-dots"');
+    expect(html).not.toContain('data-testid="gallery-dot"');
+    expect(html).not.toContain('data-testid="gallery-thumbs"');
   });
 });

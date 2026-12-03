@@ -10,6 +10,12 @@
 >
 > **Perubahan 30 November 2026 (pesan tombol WhatsApp halaman kamar), disetujui pemilik repo pada tanggal yang sama:** menggantikan sebagian Jawaban 1. `web/lib/whatsapp.ts` menerima `publicBaseUrl` dari server (`getConfig().publicBaseUrl` saat request, bukan dari header `Host` atau URL permintaan) dan menyusun tautan publik `<PUBLIC_BASE_URL>/kamar/<encodeURIComponent(kode)>` di baris terakhir pesan kamar (baris baru menjadi `%0A` di parameter `text` `wa.me`), selalu ke jalur publik `/kamar/...` dan tidak pernah ke `/pengelola`. "Tanya pengelola" di katalog (`generalMessage`/`whatsappGeneralUrl`) tidak berubah. Rincian `C24` ditambahkan.
 >
+> **Perubahan 3 Desember 2026 (keputusan pemilik repo):** R3.10 dicabut. Bilah WhatsApp halaman kamar tidak lagi menampilkan "Pesan bisa diubah sebelum dikirim." (teksnya **[turunan]**), dan konstanta `MESSAGE_EDITABLE_NOTE` dihapus. Perilaku tombol tidak berubah (R3.3). Teks serupa di `/pengelola/bagikan` tidak diubah. C11 juga diperbarui:
+> - titik penanda foto di HP berada di atas foto, di tengah bawah, di dalam pil gelap semi-transparan;
+> - setiap titik punya area ketuk 24×44 px, `aria-label`, dan tidak ada jarak antartitik, supaya 8 foto (`MAX_PHOTOS_PER_ROOM`) muat di 360 px;
+> - penanda "{k} / {n}" dan titik hanya tampil bila foto lebih dari satu;
+> - tidak ada lagi baris kosong di bawah foto.
+>
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
@@ -158,7 +164,7 @@ Label status tetap "Belum terkonfirmasi"; mockup menulis "Belum dikonfirmasi", d
     - kartu fasilitas dua kolom dengan ikon centang per fasilitas, berisi semua fasilitas (R2.1). Centang di sini menandai fasilitas yang ada, bukan status;
     - kartu bagikan `share-room.tsx`: `QrCode` dan `ShareLink` untuk URL kamar dari `roomPageUrl`, yang dihitung `page.tsx` saat request (R4.1 sampai R4.3, R4.6), dengan tata letak kartu "Bagikan katalog" **[turunan C22]**;
     - kartu lokasi: `SiteLocation` (R5);
-    - bilah WhatsApp yang menempel (C12): `WhatsappButton` dengan keterangan "Pesan bisa diubah sebelum dikirim." (R3.10), atau keterangan nomor kosong (R3.6).
+    - bilah WhatsApp yang menempel (C12): `WhatsappButton` tanpa keterangan tambahan (R3.10 dicabut 3 Desember 2026), atau keterangan nomor kosong (R3.6).
 - Teks alternatif setiap foto dari `photoAltText(code, altText)` (design `room-management`, "Teks alternatif bawaan").
 - `generateMetadata` tetap memakai `buildRoomMetadata` (R2.11). Bila `loadPublicRoom` gagal dengan `SERVICE_UNAVAILABLE`, metadata menjadi judul situs dengan `robots: { index: false }`, supaya halaman tidak jatuh ke `error.tsx` dan pratinjau tidak menyimpan halaman gagal **[turunan C5]**. Status HTTP tetap 200 karena Cache Components, seperti halaman panel (`project-foundation` design, "Status halaman gagal: 200, bukan 503").
 
@@ -173,7 +179,8 @@ Label status tetap "Belum terkonfirmasi"; mockup menulis "Belum dikonfirmasi", d
 - Foto utama setinggi 290 px dalam satu baris geser mendatar dengan `scroll-snap-type: x mandatory`. Setiap foto mengisi lebar kolom dengan `object-cover`, dan punya `id="foto-{k}"` serta penanda "{k} / {n}" di pojoknya. Baris ini menggulir di dalam dirinya sendiri, jadi halaman tidak bergulir mendatar (R7.1).
 - Di bawahnya, baris gambar kecil (`thumb.webp`) berupa tautan `#foto-{k}`, setinggi minimal 44 px, dengan alt yang sama dari `photoAltText`. Tautan menggeser baris foto tanpa JavaScript.
 - Semua foto ada di HTML awal dalam urutan tersimpan, sehingga test "semua foto dalam urutan" tetap berlaku.
-- Satu foto: penanda "1 / 1" tanpa baris gambar kecil. Tanpa foto: satu kotak pengganti setinggi 290 px (R2.7).
+- Satu foto: tanpa penanda "k / n", tanpa titik, dan tanpa baris gambar kecil (diubah 3 Desember 2026; sebelumnya "1 / 1"). Tanpa foto: satu kotak pengganti setinggi 290 px (R2.7).
+- Di HP (pembaruan 3 Desember 2026), titik penanda `#foto-{k}` berada di atas foto, di tengah bawah, di dalam pil gelap semi-transparan. Area ketuk tiap titik 24×44 px tanpa jarak antartitik, dengan `aria-label` "Foto {k} dari {n}". Tidak ada baris kosong di bawah foto.
 
 ### Tombol WhatsApp dan "Tanya pengelola"
 
@@ -206,7 +213,7 @@ export const WHATSAPP_MISSING_NOTE: string; // C7
 - Tidak ada pengiriman pesan dari `kost-web` (R3.3).
 - Tampil di bilah yang menempel di bawah layar **[turunan C12]**:
   - `position: sticky; bottom: 0` di dalam kolom halaman detail, latar `surface`, garis atas `card-line`, dan bayangan tipis, satu-satunya bayangan di aplikasi;
-  - isinya tombol utama 48 sampai 52 px berlatar `accent` dengan ikon gelembung pesan (bukan logo WhatsApp resmi) dan keterangan "Pesan bisa diubah sebelum dikirim." (R3.10);
+  - isinya tombol utama 48 sampai 52 px berlatar `accent` dengan ikon gelembung pesan (bukan logo WhatsApp resmi), tanpa keterangan "Pesan bisa diubah sebelum dikirim." (R3.10 dicabut 3 Desember 2026);
   - karena bilah itu sticky, bukan fixed, isi terakhir halaman tidak tertutup bilah;
   - bila URL `null`, bilah berisi keterangan C7.
 
@@ -373,11 +380,11 @@ Berkas `web/e2e/catalog.spec.ts`, `web/e2e/room-detail.spec.ts`, dan `web/e2e/ma
 - Tanpa gulir mendatar di 360 px dan 1280 px untuk katalog, detail, dan halaman tidak ditemukan (R7.1, R7.2).
 - Arahan tampilan:
   - kotak simulasi tampil bila ada kamar simulasi dan tidak tampil bila tidak ada (R1.12);
-  - keterangan "Pesan bisa diubah sebelum dikirim." di dekat tombol WhatsApp (R3.10);
+  - keterangan "Pesan bisa diubah sebelum dikirim." **tidak** tampil di halaman kamar (R3.10 dicabut 3 Desember 2026);
   - "Salin tautan" di katalog untuk `PUBLIC_BASE_URL/`, berhasil dan gagal (R4.9);
   - setiap tautan dan tombol mandiri setinggi minimal 44 px, dan tombol utama 48 sampai 52 px (R7.9), dengan pola `MIN_TOUCH_TARGET_PX` di `web/e2e/panel-helpers.ts`;
   - bilah WhatsApp tidak menutup elemen terakhir halaman detail di 360 px setelah digulir ke bawah (C12);
-  - galeri: penanda "k / n" di setiap foto, dan tautan gambar kecil menunjuk `#foto-k` (C11).
+  - galeri: penanda "k / n" di setiap foto bila foto lebih dari satu, titik `#foto-k` di atas foto di HP, dan tautan gambar kecil menunjuk `#foto-k` (C11).
 - `web/e2e/fonts.spec.ts` (R7.10), di `/`, `/kamar/{code}`, `/pengelola/masuk`, dan `/pengelola/kamar`:
   - tidak ada request ke `fonts.googleapis.com` atau `fonts.gstatic.com`;
   - minimal satu berkas huruf dimuat dari `/_next/static/media/`;
@@ -419,8 +426,8 @@ C1 sampai C10 diterima pemilik repo, 22 November 2026, dengan tambahan pada C4.
 | C8 | Bentuk QR Code | SVG, koreksi kesalahan M, zona tepi 4 modul, tampil 192 × 192 px sebagai data URI. |
 | C9 | QR Code per request | Dibuat setiap request, tanpa cache. |
 | C10 | Embed peta | URL `export/embed.html` dengan `bbox` ±0,005 derajat dan penanda, tinggi 240 px, atribusi ODbL, keterangan sumber peta. Diubah pemilik repo, 24 November 2026 (task 7): `referrerPolicy="strict-origin-when-cross-origin"` menggantikan `no-referrer`, karena Tile Usage Policy OSMF (dibaca 24 November 2026) melarang Referrer-Policy yang membuang Referer; atribusi selalu tampil di dekat peta, sebelum dan sesudah dimuat. Pembulatan bbox enam desimal, diterima pemilik repo, 24 November 2026. |
-| C11 | Galeri detail tanpa JavaScript | Baris geser `scroll-snap` dengan foto utama 290 px, penanda "{k} / {n}" di setiap foto, dan gambar kecil berupa tautan `#foto-{k}`. Semua foto ada di HTML awal. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
-| C12 | Bilah WhatsApp yang menempel | `position: sticky; bottom: 0`, latar putih, garis atas, bayangan tipis; tombol utama 48 sampai 52 px dengan ikon gelembung pesan; keterangan R3.10; keterangan C7 bila nomor kosong. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
+| C11 | Galeri detail tanpa JavaScript | Baris geser `scroll-snap` dengan foto utama 290 px, penanda "{k} / {n}" di setiap foto, dan gambar kecil berupa tautan `#foto-{k}`. Semua foto ada di HTML awal. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. Diperbarui 3 Desember 2026 (keputusan pemilik repo): penanda dan titik hanya tampil bila foto lebih dari satu; titik di HP berada di atas foto di tengah bawah, di dalam pil gelap semi-transparan, dengan area ketuk 24×44 px. |
+| C12 | Bilah WhatsApp yang menempel | `position: sticky; bottom: 0`, latar putih, garis atas, bayangan tipis; tombol utama 48 sampai 52 px dengan ikon gelembung pesan; keterangan C7 bila nomor kosong. Keterangan R3.10 dihapus 3 Desember 2026 (R3.10 dicabut). Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
 | C13 | Teks katalog | Pengantar: "Lihat foto, harga, fasilitas, dan status setiap kamar, lalu tanyakan langsung ke pengelola." Kotak simulasi: "Sebagian kamar di halaman ini memakai data simulasi untuk uji coba, bukan data usaha. Kamar itu diberi label Simulasi." Keterangan urutan: "Kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi." Catatan kaki: "Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang." Kartu "Bagikan katalog" menumpuk bila tidak muat dalam 360 px. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
 | C14 | Kepala katalog | Ikon rumah di kotak `accent`, `KOST_NAME`, `KOST_CITY` = "Surabaya" (konstanta baru di `lib/server/site.ts`, bukan konfigurasi, karena kota bukan alamat), dan tautan "Tanya" bergaris ke `#tanya-pengelola`. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |
 | C15 | Kolom dan tema | Kolom isi paling lebar 480 px di tengah layar, margin samping 20 px; satu tema terang tanpa mode gelap. Ditambahkan 23 November 2026 dari arahan tampilan; disetujui pemilik repo pada tanggal yang sama. |

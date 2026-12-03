@@ -3,16 +3,15 @@ import { formatMonthlyPrice, formatRupiah, ROOM_STATUS_LABELS, shownStatus } fro
 import { WHATSAPP_MISSING_NOTE, whatsappRoomUrl } from "@/lib/whatsapp";
 import { WhatsappButton } from "./whatsapp-button";
 
-// The bar at the bottom of a room page (public-catalog R3.6, R3.10; C12;
+// The bar at the bottom of a room page (public-catalog R3.6; C12;
 // responsive-public R3.2–R3.4, RP4, RP12):
-// - Mobile (< 768 px): sticky bottom bar with price + "Tanya lewat WhatsApp" +
-//   editable message note.
+// - Mobile (< 768 px): sticky bottom bar with price + "Tanya lewat WhatsApp".
 // - Tablet (768-1023 px): sticky bottom bar with price + "per bulan · status" +
-//   "Tanya kamar ini lewat WhatsApp" + editable message note.
+//   "Tanya kamar ini lewat WhatsApp".
 // - Desktop (>= 1024 px): static inside the right sticky summary panel with the
-//   52 px WhatsApp button, optional chatbot trigger, and editable message note.
-
-export const MESSAGE_EDITABLE_NOTE = "Pesan bisa diubah sebelum dikirim.";
+//   52 px WhatsApp button and optional chatbot trigger.
+// The editable-message note (R3.10) was revoked by the repo owner on
+// 3 December 2026; the message itself stays editable and is never sent (R3.3).
 
 type Props = {
   whatsappNumber: string | null;
@@ -58,29 +57,24 @@ export function WhatsappBar({
           {desktopSecondarySlot && <div className="hidden lg:block">{desktopSecondarySlot}</div>}
         </div>
       ) : (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-2.5">
-            {priceText !== null && (
-              <div className="min-w-0 shrink-0 lg:hidden">
-                <p className="text-base leading-tight font-extrabold text-accent md:text-lg">
-                  {priceText}
+        <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-2.5">
+          {priceText !== null && (
+            <div className="min-w-0 shrink-0 lg:hidden">
+              <p className="text-base leading-tight font-extrabold text-accent md:text-lg">
+                {priceText}
+              </p>
+              {room.monthlyPrice !== null && (
+                <p className="text-[12px] text-ink-3">
+                  <span className="md:hidden">per bulan</span>
+                  <span className="hidden md:inline">
+                    per bulan{statusLabel ? ` · ${statusLabel}` : ""}
+                  </span>
                 </p>
-                {room.monthlyPrice !== null && (
-                  <p className="text-[12px] text-ink-3">
-                    <span className="md:hidden">per bulan</span>
-                    <span className="hidden md:inline">
-                      per bulan{statusLabel ? ` · ${statusLabel}` : ""}
-                    </span>
-                  </p>
-                )}
-              </div>
-            )}
-            <WhatsappButton url={url} roomCode={room.code} />
-            {desktopSecondarySlot && <div className="hidden lg:block">{desktopSecondarySlot}</div>}
-          </div>
-          <p data-testid="message-editable" className="text-center text-[13px] text-ink-2">
-            {MESSAGE_EDITABLE_NOTE}
-          </p>
+              )}
+            </div>
+          )}
+          <WhatsappButton url={url} roomCode={room.code} />
+          {desktopSecondarySlot && <div className="hidden lg:block">{desktopSecondarySlot}</div>}
         </div>
       )}
     </div>

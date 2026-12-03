@@ -167,7 +167,8 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Tampilan sesuai `docs/tampilan.md`: bilah yang menempel di bawah layar (C12) dengan tombol utama 48 sampai 52 px, ikon gelembung pesan (bukan logo WhatsApp resmi), dan keterangan "Pesan bisa diubah sebelum dikirim." (R3.10).
   - Bukti tambahan: keterangan R3.10 tampil di dekat tombol, dan tidak tampil di server bernomor kosong; bilah tidak menutup elemen terakhir halaman di 360 px setelah digulir ke bawah.
   - Menunggu: task 2, 4a, dan 9.
-  - _Requirements: R3.1 sampai R3.7, R3.10_
+  - Catatan 3 Desember 2026: R3.10 dicabut (keputusan pemilik repo); keterangan dihapus di task 16.
+  - _Requirements: R3.1 sampai R3.7, R3.10 (dicabut 3 Desember 2026)_
 
 - [x] **11. Tautan berbagi dan QR Code di halaman detail**
   - Selesai 24 November 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 11". Kartu ada di `web/components/catalog/share-room.tsx`; rincian baru C22 (judul, label, dan letak kartu).
@@ -214,3 +215,20 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
   - Dokumen aturan & keputusan: perbarui `CLAUDE.md` bagian 7 (atas izin pemilik repo) dan `docs/keputusan.md`.
   - Bukti: unit test di `web/tests/whatsapp.test.ts` dan `web/tests/catalog-static.test.ts` (tautan di baris terakhir dengan `%0A`, berasal dari `PUBLIC_BASE_URL`, kode kamar ter-encode, tidak pernah `/pengelola`, "Tanya pengelola" tetap tanpa tautan); e2e 360 px di `web/e2e/room-detail.spec.ts` (termasuk lintas dua server satu build dengan `PUBLIC_BASE_URL` berbeda), `web/e2e/main-flow.spec.ts`, dan `web/e2e/catalog.spec.ts`; `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` lulus dengan log di `F:\kost-scratch\`; dicatat di `docs/testing/public-catalog.md`.
   - _Requirements: R3.1, R3.2, R3.3, R3.4, R3.5, R3.9_
+
+- [x] **16. Pencabutan keterangan R3.10 dan titik galeri di atas foto**
+  - Selesai 3 Desember 2026. Bukti di `docs/testing/public-catalog.md`, bagian "Task 16".
+  - Ditambahkan 3 Desember 2026 atas keputusan pemilik repo. Perubahan kecil, tetapi menyentuh requirement.
+  - `web/components/catalog/whatsapp-bar.tsx`: hapus `MESSAGE_EDITABLE_NOTE` dan paragraf keterangannya. Tombol, `href`, dan beacon tidak berubah (R3.3). `/pengelola/bagikan` tidak diubah.
+  - `web/components/catalog/room-gallery.tsx` (C11, `responsive-public` R3.3):
+    - titik penanda di HP pindah ke atas foto, di tengah bawah, dalam pil gelap semi-transparan;
+    - area ketuk tiap titik 24×44 px dengan `aria-label`;
+    - penanda "k / n" dan titik hanya tampil bila foto lebih dari satu;
+    - tanpa baris kosong di bawah foto.
+  - Bukti:
+    - `web/tests/catalog-static.test.ts`: keterangan tidak ada; render galeri 8 foto dan 1 foto;
+    - `web/e2e/room-detail.spec.ts`: keterangan tidak tampil; titik di dalam kotak foto; satu foto tanpa penanda dan titik;
+    - `web/e2e/responsive-public.spec.ts`: 360 px dan 1280 px;
+    - `docs/testing/project-foundation-bukti.md` diperbarui untuk nama test yang berubah;
+    - `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` lulus dengan log di `F:\kost-scratch\`.
+  - _Requirements: R2.1, R3.3, R3.10 (dicabut), R7.1, R7.9; C11, C12_

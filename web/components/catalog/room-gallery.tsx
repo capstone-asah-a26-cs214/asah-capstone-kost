@@ -9,8 +9,12 @@ import { PhotoWithFallback } from "./photo-with-fallback";
 
 // Room gallery (public-catalog R2.1, R2.6, R2.7, R7.1, R7.4; responsive-public
 // R3, RP5):
-// - Mobile (< 768 px): edge-to-edge full-bleed 270 px gallery with #foto-k dot
-//   indicators (>= 44 px tap target) and snap scrolling.
+// - Mobile (< 768 px): edge-to-edge full-bleed 270 px gallery with snap
+//   scrolling. The #foto-k dots sit ON the photo, bottom centre, in a dark
+//   translucent pill (repo owner, 3 December 2026), so no empty row is left
+//   under the photo. Each dot has a 24 x 44 px tap area with no gap, so 8
+//   photos (MAX_PHOTOS_PER_ROOM) fit at 360 px beside the counter.
+// - The "k / N" counter and the dots show only with more than one photo.
 // - Tablet (768-1023 px): rounded 16:10 gallery with prev/next buttons and
 //   thumbnail row.
 // - Desktop (>= 1024 px): rounded 4:3 gallery with 44 px prev/next buttons,
@@ -90,18 +94,53 @@ export function RoomGallery({ code, photos }: Props) {
                 lazy={index > 0}
                 className={PHOTO_BOX_CLASS}
               />
-              <span
-                data-testid="photo-counter"
-                className="absolute right-3 bottom-3 rounded-full bg-panel-bg px-2.5 py-1 text-[12px] font-semibold text-panel-ink"
-              >
-                {index + 1} / {total}
-              </span>
+              {total > 1 && (
+                <span
+                  data-testid="photo-counter"
+                  className="absolute right-3 bottom-3 rounded-full bg-panel-bg px-2.5 py-1 text-[12px] font-semibold text-panel-ink"
+                >
+                  {index + 1} / {total}
+                </span>
+              )}
             </li>
           ))}
         </ul>
 
         {total > 1 && (
           <>
+            {/* Mobile (< 768 px): dots on the photo, 24 x 44 px tap areas */}
+            <ul
+              aria-label="Indikator foto"
+              data-testid="gallery-dots"
+              className="absolute bottom-3 left-1/2 flex h-6 -translate-x-1/2 items-center rounded-full bg-black/45 px-1.5 md:hidden"
+            >
+              {photos.map((photo, index) => {
+                const isCurrent = index === activeIndex;
+                return (
+                  <li key={photo.id} className="flex">
+                    <a
+                      href={`#${photoAnchor(index)}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        scrollToIndex(index);
+                        window.history.replaceState(null, "", `#${photoAnchor(index)}`);
+                      }}
+                      aria-label={`Foto ${index + 1} dari ${total}`}
+                      aria-current={isCurrent ? "true" : undefined}
+                      data-testid="gallery-dot"
+                      className="-my-2.5 inline-flex h-11 w-6 items-center justify-center rounded-full"
+                    >
+                      <span
+                        className={`h-2 w-2 rounded-full transition-colors ${
+                          isCurrent ? "bg-white" : "bg-white/50"
+                        }`}
+                      />
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+
             <button
               type="button"
               onClick={() => scrollToIndex(activeIndex - 1)}
@@ -124,76 +163,41 @@ export function RoomGallery({ code, photos }: Props) {
         )}
       </div>
 
+      {/* Tablet & Desktop (>= 768 px): thumbnail row (4-col grid on Desktop) */}
       {total > 1 && (
-        <>
-          {/* Mobile (< 768 px): dot indicators with >= 44 px touch targets */}
-          <ul
-            aria-label="Indikator foto"
-            data-testid="gallery-dots"
-            className="flex items-center justify-center gap-1 md:hidden"
-          >
-            {photos.map((photo, index) => {
-              const isCurrent = index === activeIndex;
-              return (
-                <li key={photo.id}>
-                  <a
-                    href={`#${photoAnchor(index)}`}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      scrollToIndex(index);
-                      window.history.replaceState(null, "", `#${photoAnchor(index)}`);
-                    }}
-                    aria-label={`Foto ${index + 1} dari ${total}`}
-                    aria-current={isCurrent ? "true" : undefined}
-                    data-testid="gallery-dot"
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full"
-                  >
-                    <span
-                      className={`h-2.5 w-2.5 rounded-full transition-colors ${
-                        isCurrent ? "bg-accent" : "bg-control-line"
-                      }`}
-                    />
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-
-          {/* Tablet & Desktop (>= 768 px): thumbnail row (4-col grid on Desktop) */}
-          <ul
-            aria-label="Pilih foto"
-            data-testid="gallery-thumbs"
-            className="hidden gap-2 md:flex md:overflow-x-auto lg:grid lg:grid-cols-4 lg:gap-2.5 [scrollbar-width:none]"
-          >
-            {photos.map((photo, index) => {
-              const isCurrent = index === activeIndex;
-              return (
-                <li key={photo.id} className="shrink-0 lg:shrink">
-                  <a
-                    href={`#${photoAnchor(index)}`}
-                    onClick={() => setActiveIndex(index)}
-                    data-testid="gallery-thumb"
-                    className={`block h-16 w-20 overflow-hidden rounded-xl border transition-colors lg:h-auto lg:w-full lg:aspect-[4/3] ${
-                      isCurrent
-                        ? "border-2 border-accent"
-                        : "border-card-line hover:border-ink"
-                    }`}
-                  >
-                    <PhotoWithFallback
-                      src={`/foto/${code}/${photo.id}/thumb.webp`}
-                      alt={photoAltText(code, photo.altText)}
-                      width={photo.width}
-                      height={photo.height}
-                      sizes={THUMB_PHOTO_SIZES}
-                      lazy
-                      className="h-full w-full"
-                    />
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </>
+        <ul
+          aria-label="Pilih foto"
+          data-testid="gallery-thumbs"
+          className="hidden gap-2 md:flex md:overflow-x-auto lg:grid lg:grid-cols-4 lg:gap-2.5 [scrollbar-width:none]"
+        >
+          {photos.map((photo, index) => {
+            const isCurrent = index === activeIndex;
+            return (
+              <li key={photo.id} className="shrink-0 lg:shrink">
+                <a
+                  href={`#${photoAnchor(index)}`}
+                  onClick={() => setActiveIndex(index)}
+                  data-testid="gallery-thumb"
+                  className={`block h-16 w-20 overflow-hidden rounded-xl border transition-colors lg:h-auto lg:w-full lg:aspect-[4/3] ${
+                    isCurrent
+                      ? "border-2 border-accent"
+                      : "border-card-line hover:border-ink"
+                  }`}
+                >
+                  <PhotoWithFallback
+                    src={`/foto/${code}/${photo.id}/thumb.webp`}
+                    alt={photoAltText(code, photo.altText)}
+                    width={photo.width}
+                    height={photo.height}
+                    sizes={THUMB_PHOTO_SIZES}
+                    lazy
+                    className="h-full w-full"
+                  />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

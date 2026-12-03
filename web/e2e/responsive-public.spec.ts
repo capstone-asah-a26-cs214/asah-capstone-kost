@@ -309,7 +309,13 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       expect(galleryMetrics.renderedWidth).toBeLessThanOrEqual(galleryMetrics.naturalWidth + 1);
       if (vp.width < 768) {
         expect(Math.round(galleryMetrics.renderedHeight)).toBe(270);
+        // Dots sit on the photo, bottom centre (3 December 2026).
         await expect(page.getByTestId("gallery-dots")).toBeVisible();
+        const dotsBox = await page.getByTestId("gallery-dots").boundingBox();
+        const photoBox = await galleryImg.boundingBox();
+        expect(dotsBox!.y).toBeGreaterThan(photoBox!.y);
+        expect(dotsBox!.y + dotsBox!.height).toBeLessThanOrEqual(photoBox!.y + photoBox!.height);
+        await expect(page.getByTestId("photo-counter").first()).toBeVisible();
       } else if (vp.width < 1024) {
         expect(galleryMetrics.renderedWidth / galleryMetrics.renderedHeight).toBeCloseTo(16 / 10, 1);
         await expect(page.getByTestId("gallery-thumbs")).toBeVisible();
@@ -319,6 +325,9 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         await expect(page.getByTestId("room-breadcrumb")).toContainText("CONTOH-01");
         await expect(page.getByTestId("gallery-prev")).toBeVisible();
         await expect(page.getByTestId("gallery-next")).toBeVisible();
+        // Dots are phone-only; the counter stays on Desktop (3 December 2026).
+        await expect(page.getByTestId("gallery-dots")).toBeHidden();
+        await expect(page.getByTestId("photo-counter").first()).toBeVisible();
       }
 
       // Sticky bottom WhatsApp bar ONLY < 1024 px; sticky right panel ONLY >= 1024 px.

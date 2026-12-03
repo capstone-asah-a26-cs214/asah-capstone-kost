@@ -771,14 +771,14 @@ bagian catatan uji di berkas ini.
 | 2.9 | lulus | `room-detail.spec.ts` › "shows a failure, not the not-found page, with noindex when Firestore is out of reach (R2.9, C5)" |
 | 2.10 | lulus | `room-detail.spec.ts` › "has the loading view and the room in the first HTML (R2.10, R7.6)" |
 | 2.11 | lulus | `web/tests/room-metadata.test.ts`; `room-detail.spec.ts` › "keeps the link and the preview metadata in the first HTML without JavaScript (R3.5, R2.11)" |
-| 3.1, 3.2, 3.3 | lulus | `room-detail.spec.ts` › "opens a chat with the room message and records one click (R3.1 to R3.4, R3.10, CP5)" dan "builds the WhatsApp room link from PUBLIC_BASE_URL, not Host, on both servers of one build (R3.2, C24)" (task 15); `web/tests/whatsapp.test.ts`; `web/tests/catalog-static.test.ts` |
+| 3.1, 3.2, 3.3 | lulus | `room-detail.spec.ts` › "opens a chat with the room message, shows no editable note, and records one click (R3.1 to R3.4, CP5)" (nama diperbarui 3 Desember 2026, task 16) dan "builds the WhatsApp room link from PUBLIC_BASE_URL, not Host, on both servers of one build (R3.2, C24)" (task 15); `web/tests/whatsapp.test.ts`; `web/tests/catalog-static.test.ts` |
 | 3.4 | lulus | `room-detail.spec.ts`, test yang sama (satu beacon, hitungan 1) |
 | 3.5 | lulus sebagian (JavaScript mati: tautan ada di HTML awal tetapi isi yang di-stream tidak tampil di browser biasa; batas yang diterima pemilik repo, design "Risks") | `room-detail.spec.ts` › "still opens the chat when the click cannot be recorded (R3.5, CP4)" dan "keeps the link and the preview metadata in the first HTML without JavaScript (R3.5, R2.11)" |
 | 3.6 | lulus | `room-detail.spec.ts` › "shows the note instead of the button on a server without a number (R3.6)"; `catalog.spec.ts` › "shows the note instead of the link on a server without a number (R3.6, R3.9)" |
 | 3.7 | lulus | `catalog.spec.ts`, test task 6 pertama (tanpa `wa.me` di kartu); `room-card.test.ts` |
 | 3.8 | belum diuji | **[nyata]**: HP dengan WhatsApp, spec `gcp-deployment` atau demo |
 | 3.9 | lulus | `catalog.spec.ts` › "links to WhatsApp with the general message and records no click (R3.9)" |
-| 3.10 | lulus | `room-detail.spec.ts`, test task 10 pertama (keterangan di bawah tombol) |
+| 3.10 | dicabut 3 Desember 2026 (keputusan pemilik repo; sebelumnya lulus di task 10) | Sejak task 16, `room-detail.spec.ts` (test task 10 pertama) dan `catalog-static.test.ts` memastikan keterangan **tidak** tampil |
 | 4.1, 4.3, 4.6 | lulus | `room-detail.spec.ts` › "shares PUBLIC_BASE_URL/kamar/{code} as a link and a QR Code on both servers of one build (R4.1, R4.3, R4.6, CP3)" |
 | 4.2 | lulus | `room-detail.spec.ts` › "copies the room link, and selects it with a message when copying fails (R4.2)" |
 | 4.4 | lulus | `room-detail.spec.ts`, test task 11 pertama (tanpa cookie sesi) |
@@ -938,3 +938,60 @@ Berkas: `web/lib/whatsapp.ts` (`publicRoomUrl`, `roomMessage`, `whatsappRoomUrl`
 `web/tests/catalog-static.test.ts`, `web/e2e/room-detail.spec.ts`,
 `web/e2e/main-flow.spec.ts`, `web/e2e/catalog.spec.ts`; aturan dan spec
 `CLAUDE.md` bagian 7, `docs/keputusan.md`, `.kiro/specs/public-catalog/{requirements,design,tasks}.md`.
+
+## Task 16 — Pencabutan keterangan R3.10 dan titik galeri di atas foto (3 Desember 2026)
+
+Ini keputusan pemilik repo, 3 Desember 2026, dengan dua perubahan.
+
+1. Keterangan "Pesan bisa diubah sebelum dikirim." dihapus dari bilah WhatsApp halaman kamar. R3.10 dicabut karena teksnya **[turunan]**.
+   - `MESSAGE_EDITABLE_NOTE` dihapus.
+   - Tombol, `href`, dan beacon tidak berubah (R3.3).
+   - `/pengelola/bagikan` tidak diubah.
+2. Titik penanda galeri di HP pindah ke atas foto.
+   - Letaknya di tengah bawah, di dalam pil `bg-black/45`.
+   - Area ketuk tiap titik 24×44 px, tanpa jarak antartitik. Ukuran ini pilihan pemilik repo, supaya 8 foto (`MAX_PHOTOS_PER_ROOM`) muat di 360 px di samping penghitung.
+   - Penghitung "k / n" dan titik hanya tampil bila foto lebih dari satu. Sebelumnya, satu foto tetap menampilkan "1 / 1".
+
+Spec dan dokumen diperbarui sebelum kode:
+- `public-catalog` `requirements.md`, `design.md` (C11, C12), dan `tasks.md`;
+- `responsive-public` `requirements.md` (R3.1–R3.3), `design.md`, dan `tasks.md` (Task 15);
+- `docs/tampilan.md` dan `docs/keputusan.md`.
+
+Lingkungan: Windows 11, Node.js `v24.16.0`. Log nomor 836 sampai 841 ada di `F:\kost-scratch\`.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 16-1 | `npx tsc --noEmit` | 0 error | `TSC_EXIT=0` (`log-836-tsc.txt`) | Lulus |
+| 16-2 | `npm run lint` | 0 error | `LINT_EXIT=0` (`log-837-lint.txt`) | Lulus |
+| 16-3 | `npm run test:all` | Lulus | Unit **75 berkas / 1280 lulus**, emulator **44 berkas / 752 lulus**, `TEST_ALL_EXIT=0` (`log-838-test-all.txt`) | Lulus |
+| 16-4 | `npm run test:e2e` (run pertama) | Lulus | **253 lulus, 2 gagal**, `E2E_EXIT=1` (`log-839-e2e.txt`). Kedua test yang gagal tidak menyentuh berkas yang diubah: `photo-upload-body.spec.ts:156` › "answers 413 to an honest Content-Length of 6 MB" (`status` `null`, bukan 413) dan `rooms-panel.spec.ts:569` › "shows the stored room with the code and sources as text, and sends only the changed field" (judul "Perkiraan harga pasar" belum ada saat `allInnerTexts` dibaca) | Gagal |
+| 16-5 | Kedua test itu saja, `--repeat-each=3`, di bawah `firebase emulators:exec` | Lulus | **6/6 lulus**, `RERUN_EXIT=0` (`log-840-e2e-rerun-two.txt`) | Lulus |
+| 16-6 | `npm run test:e2e` (run kedua, tanpa perubahan kode) | Lulus | **255 lulus**, `E2E_EXIT=0` (`log-841-e2e-rerun.txt`) | Lulus |
+
+Kegagalan di 16-4 dicatat sebagai test yang tidak stabil saat suite berjalan penuh. Penyebabnya belum diselidiki, dan tidak ada kode yang diubah untuk menutupinya.
+
+Bukti test:
+- `web/tests/catalog-static.test.ts`:
+  - "…without the revoked editable note": bilah dengan nomor tidak memuat teks maupun `data-testid="message-editable"`; R3.6 juga tetap tanpa teks itu;
+  - "gives 8 photos (MAX_PHOTOS_PER_ROOM) 8 dots of 24 x 44 px…": 8 titik `h-11 w-6`, masing-masing dengan `aria-label` dan `href`; daftar titik `absolute bottom-3 left-1/2 bg-black/45 md:hidden` tanpa `gap`, di dalam kotak `relative` yang sama dengan baris foto;
+  - "shows no counter, dots, or thumbnails for one photo".
+- `web/e2e/room-detail.spec.ts` (360 px):
+  - teks keterangan tidak ada di halaman;
+  - tiap titik minimal 24×44 px;
+  - pil dan semua titik berada di dalam kotak foto, di tengah (selisih ≤ 2 px);
+  - warna pil hitam dengan alfa 0,45;
+  - pembungkus galeri tetap 270 px, jadi tidak ada ruang di bawah foto;
+  - satu foto tanpa penghitung, titik, dan thumbnail.
+- `web/e2e/responsive-public.spec.ts`:
+  - di 360 px titik berada di dalam kotak foto dan penghitung tampil;
+  - di 1024/1280/1920 px titik tersembunyi, sedangkan penghitung serta tombol sebelumnya/berikutnya tampil.
+- Tangkapan layar `docs/testing/responsive-public/contoh-01-360x800.png` dan `contoh-01-1280x800.png` dari run 16-6 diperiksa visual:
+  - di 360 px pil dua titik ada di atas foto, tengah bawah, sejajar penghitung "1 / 2", tanpa baris kosong di bawah foto;
+  - di kedua ukuran keterangan tidak tampil.
+  Run itu menulis ulang 10 tangkapan layar `contoh-01-*` dan `katalog-*`, dan semuanya ikut di-commit.
+- `docs/testing/project-foundation-bukti.md` baris 15.12 dan 15.13 memakai nama test yang baru, dan `evidence-map.test.ts` lulus di 16-3.
+
+Berkas yang diubah:
+- `web/components/catalog/whatsapp-bar.tsx`;
+- `web/components/catalog/room-gallery.tsx`;
+- `web/components/catalog/room-detail-view.tsx` (komentar).
