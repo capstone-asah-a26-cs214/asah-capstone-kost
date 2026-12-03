@@ -5701,3 +5701,31 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
   - "makasih": `thanks`.
 
   Rincian di `docs/testing/chatbot-conversation.md` bagian 8.
+
+### Sesi 3 Desember 2026 (putaran 2 `chatbot-conversation`, kontrak 0.12)
+
+- **Permintaan:** keputusan pemilik repo atas temuan putaran 1:
+  1. prompt tanpa WhatsApp dan tautan "Chat pengelola";
+  2. dua ambang kemiripan;
+  3. pil dari FAQ atau data;
+  4. aturan proses Edit/Write;
+  5. potongan per fasilitas.
+
+  Ditambah dua jawaban klarifikasi: hitung mundur handoff, dan pil membawa sumbernya.
+- **Diagnosis** 5 giliran gagal putaran 1 (`log-900-diagnose`, hanya cache): tiga di luar topik tidak dikenali classifier yakin, dan dua mengenai potongan FAQ "Apakah ada …". Dugaan potongan gabungan fasilitas salah.
+- **Commit:**
+  - `68164ea`: spec, kontrak 0.12, dan keputusan;
+  - `687cbb2`: kode, data, dan hasil evaluasi.
+- **Evaluasi:**
+  - RAG sebelum dan sesudah pemotongan (`log-910`, `log-914`);
+  - percakapan 43/47 (`log-915`);
+  - *guardrails* 14/14 dan 2/2 (`log-916`);
+  - baca-saja produksi `motorcycle_parking_present=True` (`log-911`).
+- **Gerbang:**
+  - `pytest` 465 (`log-917`), `pip check` (`log-912`);
+  - `tsc` dan `lint` 0 (`log-919`);
+  - `test:all` 75/1305 dan 44/760 (`log-913`);
+  - `test:e2e` 257/257 (`log-918`);
+  - pindai privat (`log-920`).
+- **Deploy (`log-921`–`log-926`):** `kost-web-00022-v6g`, lalu `kost-ml-00010-bcq`, keduanya `100%`. Rollback tidak diperlukan.
+- **Uji live (`log-927`, `log-928`):** greeting, answer lewat pil, answer parkir motor (`profile-shared-parkir-motor`, 0,79), no_data, out_of_scope, lalu handoff. Rincian di `docs/testing/chatbot-conversation.md` bagian 11.

@@ -328,7 +328,50 @@ Kedua run memakai set pertanyaan dan pembagian yang sama, dengan `k` dan ambang 
   - `web/tests/chat-widget.test.ts`: tiga kali nomor dummy e2e `620000000000`.
 - Tangkapan layar `docs/testing/responsive-public/chat-open-*.png` berubah karena kepala widget sekarang memuat "Chat pengelola", jadi ikut di-commit. `katalog-*.png` tidak di-commit.
 
-### 11.7 Catatan proses putaran 2
+### 11.7 Uji live putaran 2 (`log-927-live-chat-round2.txt`, `log-928-ml-chat-answer-logs.txt`)
+
+- Revisi: `kost-web-00022-v6g` dan `kost-ml-00010-bcq`.
+- Warmup (`200`, 12:17:33 UTC): 4 pil, "Kamar mana yang tersedia?", "Berapa harga kamar AC?", "Boleh membawa hewan peliharaan?", dan "Berapa harga kamar non-AC?".
+- Satu percakapan dengan tepat 6 pesan. Semuanya `200`, dan riwayat dibangun seperti widget.
+
+| # | Pesan | `reply_type` | Jalur | Potongan | `top_score` | Pil |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | halo | `greeting` | `fallback` | - | - | tidak |
+| 2 | Kamar mana yang tersedia? (pil pertama) | `answer` | `retrieval` | `summary-availability` | - | ya |
+| 3 | parkir motor ada? | `answer` | `retrieval` | `profile-shared-parkir-motor` | 0,79 | tidak |
+| 4 | dapur ada? | `no_data` | `fallback` | - | 0,67 | tidak |
+| 5 | resep nasi goreng dong | `out_of_scope` | `fallback` | - | 0,55 | tidak |
+| 6 | ada kulkas bersama? | `handoff` (`fallback_reason=no_data`) | `fallback` | - | 0,71 | tidak |
+
+- Jawaban apa adanya:
+  - #1: "Halo kak! Aku asisten info kamar di katalog Kost Umik Susi. Mau tanya soal apa? Kakak bisa pilih pertanyaan di bawah atau tulis pertanyaannya langsung."
+  - #2: "Halo kak, berdasarkan data katalog saat ini seluruh kamar yang tercatat sedang berstatus terisi (occupied). Ada lagi yang ingin kakak tanyakan?"
+  - #3: "Halo kak, berdasarkan data terverifikasi di katalog kami, fasilitas bersama yang tercatat saat ini adalah parkir motor. Ada lagi yang ingin kakak tanyakan?"
+  - #4: "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya …. Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+  - #5: "Maaf kak, aku cuma bisa bantu soal Kost Umik Susi, misalnya …."
+  - #6: "Sepertinya pertanyaan kakak belum bisa aku jawab dari data yang ada. Biar lebih cepat, langsung tanya pengelola lewat tombol WhatsApp di bawah ya, kak."
+- Saran:
+  - #2: "Berapa harga kamar AC?", "Boleh membawa hewan peliharaan?", "Berapa harga kamar non-AC?", dan "Apakah ada jam malam?".
+  - #3 sampai #6: sama dengan pil warmup.
+- Sesuai keputusan pemilik:
+  - jawaban `answer` (#2 dan #3) tidak menyebut WhatsApp dan ditutup tawaran bantuan;
+  - "parkir motor ada?" kini terjawab dari potongannya sendiri;
+  - resep menjadi `out_of_scope` dan tidak dihitung;
+  - pesan ke-6 menjadi `handoff` karena `no_data` #4 ditemukan saat menghitung mundur melewati `out_of_scope` #5.
+- Catatan, apa adanya:
+  - Jawaban #3 berbunyi "fasilitas bersama yang tercatat saat ini adalah parkir motor". Gemini hanya menerima fasilitas yang terambil, jadi kalimat itu bisa terbaca seolah hanya parkir motor yang ada. Belum ditangani.
+  - Saran #3 kembali menawarkan "Kamar mana yang tersedia?" padahal pil itu sudah diketuk di #2. Penyaringan saran tidak mengingatnya dua giliran ke belakang. Belum ditangani.
+  - Data produksi: semua kamar terisi (#2).
+- Log `kost-ml` dan `kost-web`: `0` entri `ERROR` dalam 30 menit sesudah deploy.
+
+### 11.8 Keterbatasan putaran 2
+
+- Ambang jawab naik dari 0,71 ke 0,74. Karena itu 11 soal berjawaban di luar fasilitas lepas pada test, dan C04#1 serta C10#1 menjadi `no_data` (bagian 11.2 dan 11.3).
+- Ambang bawah 0,62 menjadikan C21#3 "ada sauna?" (`top_score` 0,61) `out_of_scope`, padahal harapannya `no_data`.
+- Fasilitas yang tidak dicentang tetapi mirip fasilitas lain (TV bersama mirip ruang tamu; mesin cuci mirip ruang cuci) masih sampai ke Gemini. Aturan 8 instruksi sistem melarang Gemini menyebutnya "tidak ada", tetapi isi jawaban Gemini belum dievaluasi.
+- Kuota embedding per menit belum diukur.
+
+### 11.9 Catatan proses putaran 2
 
 - Penggantian mekanis satu baris lewat `sed`, semuanya diperiksa lewat `git diff`:
   - tiga `status_note` di `ml/app/services/chat_prompts.py` menjadi "…belum terkonfirmasi; JANGAN sebut tersedia atau terisi.";
@@ -343,7 +386,11 @@ Kedua run memakai set pertanyaan dan pembagian yang sama, dengan `k` dan ambang 
     - "Harga kamar non-AC" menjadi "Berapa harga kamar non-AC?";
     - "Fasilitas kamar" menjadi "Kamar mana yang ada lemari?";
     - "Boleh bawa hewan?" menjadi "Boleh membawa hewan peliharaan?";
-  - impor `whatsappGeneralUrl` dan `E2E_SITE` di `web/e2e/chatbot-widget.spec.ts`.
+  - impor `whatsappGeneralUrl` dan `E2E_SITE` di `web/e2e/chatbot-widget.spec.ts`;
+  - setelah deploy:
+    - centang Task 11–18 di `.kiro/specs/chatbot-conversation/tasks.md` dan Task 11 di `.kiro/specs/chatbot-rag/tasks.md`;
+    - nomor subbagian 11.7–11.9 di berkas ini dan rujukannya di `docs/testing/gcp-deployment.md`;
+    - baris revisi `gcp-deployment` di `docs/STATUS.md`.
 - Semua isi berkas lebih dari satu baris ditulis lewat Edit/Write, tanpa *heredoc*. Satu penyimpangan: pesan commit `68164ea` (docs) ditulis lewat *heredoc* di shell. Ini bukan isi berkas repo, tetapi tidak sesuai permintaan pemilik "tanpa heredoc lagi". Commit sesudahnya memakai berkas pesan yang ditulis lewat Write (`git commit -F`).
 - Rencana menambah "Air panas" dan "Wi-Fi" ke kamar sintetis tidak dijalankan: grup `N05` (air panas) berlabel `none`, dan Wi-Fi dipetakan ke fasilitas bersama.
 - Perilaku tanpa nomor WhatsApp (tautan "Chat pengelola" tidak dirender) diuji di Vitest (`whatsappGeneralUrl(null)` dan syarat `whatsappUrl !== null` di sumber), tidak di e2e. Belum ada server e2e dengan chatbot aktif tanpa nomor.

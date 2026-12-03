@@ -512,6 +512,26 @@ Urutannya `kost-web` dulu, karena `kost-web` baru memetakan nilai `reply_type` l
    - `kost-web`: `0` `WARNING`/`ERROR` sejak deploy (`log-900`).
 8. Rollback `kost-ml-00008-p96` lalu `kost-web-00020-z7q` tidak diperlukan.
 
+### Deploy putaran 2 `chatbot-conversation` (3 Desember 2026, kontrak 0.12)
+
+Isi rilis:
+- commit `687cbb2`: potongan per fasilitas, dua ambang, pil bersumber, prompt tanpa WhatsApp, dan tautan "Chat pengelola";
+- `ml/artifacts/rag-retrieval-config.json`: `k=5`, ambang `0,74`, `out_of_scope_below=0,62`.
+
+Gerbang (`docs/testing/chatbot-conversation.md` bagian 11.6) lulus sebelum deploy. Urutan `kost-web` dulu, lalu `kost-ml`. Berkas env sama dengan deploy sebelumnya.
+
+1. **Pradeploy:**
+   - `kost-web` (`log-921`): `GAC_EMPTY=True`, 13 env, tanpa BOM, `0` emulator, `0` `PORT`, 359 berkas unggahan, `0` berkas terlarang, HEAD `687cbb2`, folder bersih.
+   - `kost-ml` (`log-922`): 7 env, tanpa BOM, `0` emulator, 90 berkas unggahan, `0` berkas terlarang, HEAD `687cbb2`.
+2. **Deploy `kost-web` (`log-923`):** perintah B7. Revisi **`kost-web-00022-v6g`** aktif `100%`.
+3. **Verifikasi `kost-web` (`log-924`):** SA `kost-web`; `GET /health`, `/`, dan `/biaya-dan-aturan` semuanya `200`.
+4. **Deploy `kost-ml` (`log-925`):** perintah B4 dengan `ml-env-stage-b-rag.yaml`. Revisi **`kost-ml-00010-bcq`** aktif `100%`.
+5. **Verifikasi `kost-ml` (`log-926`, `log-928`):**
+   - SA `kost-ml`; `GET /health` tanpa token `403`;
+   - retrieval aktif: log `chat_answer` mencatat `top_score`.
+6. **Uji live (`log-927`, `log-928`):** satu warmup dan tepat 6 `POST /api/chat`. Hasilnya di `docs/testing/chatbot-conversation.md` bagian 11.7. `0` entri log `ERROR` di kedua layanan dalam 30 menit sesudah deploy.
+7. Rollback `kost-ml-00009-zpt` lalu `kost-web-00021-dbr` tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

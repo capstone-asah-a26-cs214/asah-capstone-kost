@@ -51,6 +51,6 @@
   - Tepat 6 `POST /api/chat`.
   - `STATUS.md`, commit, push.
 
-- [ ] **Task 11 — Putaran 2: potongan per fasilitas dan evaluasi ulang**
+- [x] **Task 11 — Putaran 2: potongan per fasilitas dan evaluasi ulang**
   - Requirement: R1.5, R1.8–R1.10, R5.10–R5.12.
   - Pekerjaannya dilacak di `chatbot-conversation` Task 12 dan Task 16.

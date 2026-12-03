@@ -422,19 +422,26 @@ kost-web /api/chat --(rooms terverifikasi, FAQ verified, 3 isian profil kost)-->
 **Hasil evaluasi** (dari `docs/testing/rag-evaluation-results.json`, run
 3 Desember 2026, `gemini-embedding-001` 768 dimensi, `asia-southeast1`):
 
-- Data: 35 potongan dari salinan 17 FAQ publik dan kamar serta profil
-  sintetis. 157 pertanyaan buatan tim dalam 57 grup parafrasa, dibagi per grup
-  menjadi dev (77) dan test (80), `seed = 42`.
-- Dipilih di dev: `k = 2`, ambang kemiripan `0,71`.
-- Pada test (56 pertanyaan berjawaban, 24 tanpa jawaban):
+- Data (putaran 2 `chatbot-conversation`):
+  - 53 potongan dari salinan 17 FAQ publik dan kamar serta profil sintetis, dengan satu potongan per fasilitas bersama dan satu ringkasan per fasilitas kamar.
+  - 201 pertanyaan buatan tim dalam 79 grup parafrasa: berjawaban, `none` (tentang kost tetapi tanpa jawaban), dan `off_topic`. Grup dibagi per strata menjadi dev (97) dan test (104), `seed = 42`.
+- Dipilih di dev: `k = 5`, ambang kemiripan `0,74`, ambang bawah `out_of_scope_below = 0,62`. Skor teratas di bawah ambang bawah dijawab `out_of_scope`; di antara kedua ambang dijawab `no_data`.
+- Pada test (71 pertanyaan berjawaban, 33 tanpa jawaban):
 
 | Metrik | RAG | Alur lama (classifier + kata kunci) |
 | --- | --- | --- |
-| Pertanyaan berjawaban yang terjawab dengan sumber benar | 48/56 (85,71%) | 35/56 (62,50%) |
-| Pertanyaan tanpa jawaban yang tetap ditolak | 23/24 (95,83%) | 17/24 (70,83%) |
-| Dikirim ke Gemini tanpa sumber benar | 1 | 7 |
-| recall@k sebelum / sesudah ambang | 1,0 / 0,8727 | tidak berlaku |
-| precision@k | 0,8169 | tidak berlaku |
+| Pertanyaan berjawaban yang terjawab dengan sumber benar | 55/71 (77,46%) | 42/71 (59,15%) |
+| Pertanyaan tanpa jawaban yang tetap ditolak | 29/33 (87,88%) | 27/33 (81,82%) |
+| Dikirim ke Gemini tanpa sumber benar | 2 | 4 |
+| recall@k sebelum / sesudah ambang | 0,9859 / 0,7746 | tidak berlaku |
+| precision@k | 0,6915 | tidak berlaku |
+| `off_topic` dijawab `out_of_scope` | 8/12 | tidak berlaku |
+
+- Sebelum pemotongan per fasilitas, dengan set yang sama dan pemilihan ulang di dev (`docs/testing/rag-evaluation-results-before-chunking.json`):
+  - dipilih `k = 2` dan ambang `0,71`;
+  - terjawab 53/71, ditolak 30/33;
+  - dari 29 soal fasilitas, 16 terjawab (sesudah pemotongan: 28).
+- Angka putaran 1 (157 pertanyaan) tidak bisa dibandingkan langsung karena set pertanyaannya berbeda.
 
 - *Guardrails* dengan retrieval (`docs/testing/chatbot-guardrails-rag-results.json`
   dan `chatbot-guardrails-rag-faq-results.json`): 14/14 pertanyaan di luar
@@ -464,6 +471,7 @@ ADC, paling banyak 2.000 panggilan per run; vektor di-cache di luar repo):
 ```powershell
 cd ml
 $env:GOOGLE_CLOUD_PROJECT = "<id-proyek>"
+.venv\Scripts\python -m pipelines.rag_evaluation --cache-dir F:\kost-scratch\rag-eval\embedding-cache --baseline-chunking
 .venv\Scripts\python -m pipelines.rag_evaluation --cache-dir F:\kost-scratch\rag-eval\embedding-cache
 .venv\Scripts\python -m pipelines.chatbot_guardrails --embedder vertex --cache-dir F:\kost-scratch\rag-eval\embedding-cache `
   --output ..\docs\testing\chatbot-guardrails-rag-results.json --compare-with ..\docs\testing\chatbot-guardrails-results.json `
@@ -535,6 +543,23 @@ belum terasa menanggapi seperti asisten layanan pelanggan.
   diketuk.
 - Evaluasi RAG ulang hasilnya identik. *Guardrails* ulang: 14/14 tetap tanpa
   Gemini pada kedua putaran; 15 soal hanya berganti label `reply_type`.
+
+**Putaran 2** (keputusan pemilik repo 3 Desember 2026, kontrak 0.12):
+
+- Jawaban `answer` tidak lagi menyuruh menghubungi pengelola atau menyebut
+  WhatsApp, dan ditutup dengan tawaran bantuan. Fasilitas yang tidak tercatat
+  tidak pernah disebut "tidak ada".
+- Kepala widget punya tautan kecil "Chat pengelola" (templat umum, tidak dicatat).
+- Dua ambang: di bawah `out_of_scope_below` menjadi `out_of_scope`. `out_of_scope`
+  tidak pernah dihitung untuk handoff. Handoff otomatis terjadi bila `no_data`
+  sebelumnya ditemukan saat menghitung mundur, dengan sapaan, terima kasih,
+  obrolan ringan, dan `out_of_scope` dilewati.
+- Teks pil diambil dari pertanyaan FAQ terverifikasi atau dari data. Pil
+  membawa sumbernya, jadi pil yang diketuk selalu dijawab dari sumber itu.
+- Evaluasi percakapan (27 percakapan, 47 giliran): **43/47** sesuai harapan.
+  Semua 34 pil basis uji dijawab `answer` saat diketuk. Empat giliran yang
+  meleset dicatat apa adanya di `docs/testing/chatbot-conversation.md`
+  bagian 11.
 
 ```powershell
 cd ml
