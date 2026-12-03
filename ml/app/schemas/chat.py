@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from app.schemas import ContractModel
 from app.schemas.classify import QuestionText, RuntimeIntentLabel
@@ -12,7 +12,20 @@ from app.schemas.classify import QuestionText, RuntimeIntentLabel
 ChatRole = Literal["user", "assistant"]
 HouseLocation = Literal["front", "back"]
 RoomStatus = Literal["available", "occupied", "unconfirmed"]
-ReplyType = Literal["answer", "clarification", "fallback"]
+# chatbot-conversation (contract 0.11): conversational reply types; "fallback" only for technical failures.
+ReplyType = Literal[
+    "greeting",
+    "thanks",
+    "smalltalk",
+    "answer",
+    "clarify",
+    "no_data",
+    "out_of_scope",
+    "handoff",
+    "fallback",
+]
+REPLY_TYPES_WITH_REASON = frozenset({"no_data", "out_of_scope", "fallback"})
+REPLY_TYPES_WITHOUT_REASON = frozenset({"greeting", "thanks", "smalltalk", "answer", "clarify"})
 FallbackReason = Literal[
     "no_data",
     "low_confidence",
@@ -43,10 +56,15 @@ FaqTopic = Literal[
 ]
 
 MAX_FAQ_ENTRIES = 30
+MAX_SUGGESTIONS = 4
+MAX_SUGGESTION_LENGTH = 40
+SuggestionText = Annotated[str, StringConstraints(min_length=1, max_length=MAX_SUGGESTION_LENGTH)]
 MAX_FAQ_QUESTION_LENGTH = 200
 MAX_FAQ_ANSWER_LENGTH = 600
 
-HistoryContent = Annotated[str, StringConstraints(max_length=500)]
+MAX_HISTORY_ENTRIES = 6
+MAX_HISTORY_CONTENT_LENGTH = 500
+HistoryContent = Annotated[str, StringConstraints(max_length=MAX_HISTORY_CONTENT_LENGTH)]
 RoomCodeText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 FaqQuestionText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_FAQ_QUESTION_LENGTH)
@@ -114,7 +132,7 @@ class ChatRequest(ContractModel):
     )
     history: list[ChatHistoryEntry] = Field(
         default_factory=list,
-        max_length=6,
+        max_length=MAX_HISTORY_ENTRIES,
         description="Riwayat percakapan singkat, paling banyak 6 entri terbaru.",
     )
     rooms: list[ChatRoomFact] = Field(
@@ -158,4 +176,43 @@ class ChatResponse(ContractModel):
             '"retrieval" bila Gemini dipanggil dengan potongan hasil retrieval, "keyword" bila lewat jalur '
             'kata kunci FAQ, dan "fallback" bila Gemini tidak dipanggil (chatbot-rag R4.1).'
         ),
+    )
+    suggestions: list[SuggestionText] = Field(
+        default_factory=list,
+        max_length=MAX_SUGGESTIONS,
+        description=(
+            "0 sampai 4 pertanyaan pendek dari topik yang ada datanya di permintaan ini "
+            "(chatbot-conversation R4)."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _reason_matches_reply_type(self) -> ChatResponse:
+        """fallback_reason is set for no_data, out_of_scope, fallback; null for conversational replies."""
+        if self.reply_type in REPLY_TYPES_WITH_REASON and self.fallback_reason is None:
+            raise ValueError(f"fallback_reason is required for reply_type {self.reply_type}.")
+        if self.reply_type in REPLY_TYPES_WITHOUT_REASON and self.fallback_reason is not None:
+            raise ValueError(f"fallback_reason must be null for reply_type {self.reply_type}.")
+        return self
+
+
+class ChatSuggestionsRequest(ContractModel):
+    """POST /chat/suggestions (contract 4.4a): the knowledge base only, same rules as ChatRequest."""
+
+    rooms: list[ChatRoomFact] = Field(description="Daftar fakta kamar publik yang sudah terverifikasi dari kost-web.")
+    faq: list[ChatFaqFact] = Field(
+        default_factory=list,
+        max_length=MAX_FAQ_ENTRIES,
+        description="Daftar entri FAQ terverifikasi dan aktif dari kost-web, maksimal 30 entri.",
+    )
+    profile: ChatKostProfile | None = Field(
+        default=None,
+        description="Profil kost dari kost-web, sama dengan POST /chat. Tidak dikirim bila belum diisi.",
+    )
+
+
+class ChatSuggestionsResponse(ContractModel):
+    suggestions: list[SuggestionText] = Field(
+        max_length=MAX_SUGGESTIONS,
+        description="0 sampai 4 pertanyaan pendek dari topik yang ada datanya (chatbot-conversation R6.6).",
     )

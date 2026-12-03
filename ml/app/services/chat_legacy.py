@@ -136,7 +136,7 @@ def prepare_legacy_chat_plan(
         return _immediate(
             ChatResponse(
                 reply=chat_faq.CLARIFICATION_REPLY,
-                reply_type="clarification",
+                reply_type="clarify",
                 fallback_reason=None,
                 intent=intent,
                 confidence=confidence,

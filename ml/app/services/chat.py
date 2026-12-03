@@ -8,14 +8,24 @@ from typing import NamedTuple
 
 from app.schemas.chat import (
     AnswerPath,
+    ChatHistoryEntry,
     ChatRequest,
     ChatResponse,
     ChatRoomFact,
     FallbackReason,
     FaqMatch,
+    ReplyType,
 )
 from app.services import chat_faq
+from app.services.chat_conversation import (
+    detect_small_talk,
+    is_handoff_request,
+    is_identity_question,
+    previous_failure,
+    retrieval_query,
+)
 from app.services.chat_faq_match import match_faq_by_keyword
+from app.services.chat_suggestions import select_suggestions, used_topic_keys
 from app.services.chat_prompts import (
     SYSTEM_INSTRUCTION,
     build_limited_context,
@@ -46,7 +56,7 @@ _INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 # Deterministic refusal for requests asking for email, account, credentials, login, or
 # personal data of manager/tenants, regardless of classifier intent.
-_SENSITIVE_DATA_PATTERNS: tuple[re.Pattern[str], ...] = (
+_PRIVACY_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
         r"\b(?:e[\s-]?mail|surel|kata\s+sandi|sandi|password|passwd|login|log\s+in|"
         r"masuk\s+panel|panel\s+(?:pengelola|admin)|kredensial|username)\b",
@@ -72,6 +82,11 @@ _SENSITIVE_DATA_PATTERNS: tuple[re.Pattern[str], ...] = (
         r".{0,30}\b(?:pengelola|pemilik|owner|ibu\s+kost|umik)\b",
         re.I,
     ),
+)
+
+# chatbot-conversation R3.2: the payment part of the sensitive-data guard, split out unchanged so
+# it can answer with a handoff. Matching still refuses without Gemini.
+_PAYMENT_DATA_PATTERNS: tuple[re.Pattern[str], ...] = (
     # kost-faq R4.6 (permintaan pengelola sendiri): never disclose bank account numbers
     # or payment receipt/transfer proof photos. Does not match general DP/price questions.
     re.compile(
@@ -92,6 +107,8 @@ _SENSITIVE_DATA_PATTERNS: tuple[re.Pattern[str], ...] = (
         re.I,
     ),
 )
+
+_SENSITIVE_DATA_PATTERNS: tuple[re.Pattern[str], ...] = _PRIVACY_PATTERNS + _PAYMENT_DATA_PATTERNS
 
 # kost-faq R6.2-R6.3 (owner decision, 3 December 2026): transaction action words. A confident
 # out_of_scope question that contains one of these never reaches the FAQ keyword path,
@@ -200,8 +217,18 @@ def is_prompt_injection(text: str) -> bool:
 
 
 def is_sensitive_data_request(text: str) -> bool:
-    """Return True when input asks for credentials, login, or manager/tenant personal data."""
+    """Return True when input asks for credentials, login, manager/tenant personal data, or payment data."""
     return any(pattern.search(text) for pattern in _SENSITIVE_DATA_PATTERNS)
+
+
+def is_privacy_request(text: str) -> bool:
+    """Credentials, login, or personal data of the manager or tenants (answered out_of_scope)."""
+    return any(pattern.search(text) for pattern in _PRIVACY_PATTERNS)
+
+
+def is_payment_data_request(text: str) -> bool:
+    """Bank account numbers, bank/e-wallet transfers, or payment receipts (answered with a handoff)."""
+    return any(pattern.search(text) for pattern in _PAYMENT_DATA_PATTERNS)
 
 
 def mentions_transaction_action(text: str) -> bool:
@@ -232,6 +259,10 @@ class ChatPlan(NamedTuple):
     faq_match: FaqMatch | None = None
     answer_path: AnswerPath = "fallback"
     context_rooms: tuple[ChatRoomFact, ...] = ()
+    # chatbot-conversation R4: the suggestions for a Gemini answer, chosen before Gemini is called.
+    suggestions: tuple[str, ...] = ()
+    # chatbot-conversation R5.4: whether the retrieval query joined the previous question.
+    follow_up: bool = False
 
 
 def _match_mentioned_rooms(message: str, rooms: list[ChatRoomFact]) -> tuple[list[ChatRoomFact], bool]:
@@ -363,6 +394,7 @@ def _fallback(
     is_confident: bool,
     faq_match: FaqMatch | None = None,
     answer_path: AnswerPath = "fallback",
+    suggestions: list[str] | tuple[str, ...] = (),
 ) -> ChatResponse:
     return ChatResponse(
         reply=reply,
@@ -376,6 +408,7 @@ def _fallback(
         model=None,
         faq_match=faq_match,
         answer_path=answer_path,
+        suggestions=list(suggestions),
     )
 
 
@@ -383,16 +416,157 @@ def _immediate(response: ChatResponse, classification: ClassificationResult | No
     return ChatPlan(response, None, [], classification)
 
 
+# --- chatbot-conversation: conversational replies, suggestions, and history ------------------
+
+MAX_PREVIOUS_QUESTIONS = 3
+
+
+def _static(
+    *,
+    reply: str,
+    reply_type: ReplyType,
+    reason: FallbackReason | None,
+    intent: str,
+    confidence: float | None,
+    is_confident: bool,
+    suggestions: list[str],
+) -> ChatResponse:
+    """A template reply: no Gemini, no room codes (chatbot-conversation R1)."""
+    return ChatResponse(
+        reply=reply,
+        reply_type=reply_type,
+        fallback_reason=reason,
+        intent=intent,  # type: ignore[arg-type]
+        confidence=confidence,
+        is_confident=is_confident,
+        room_codes=[],
+        generated_by="static_faq",
+        model=None,
+        answer_path="fallback",
+        suggestions=suggestions,
+    )
+
+
+def suggestions_for(request: ChatRequest, *, exclude_keys: set[str] | frozenset[str] = frozenset()) -> list[str]:
+    """Suggestions from topics with data in this request, never the question just asked (R4)."""
+    return select_suggestions(
+        request.rooms,
+        request.faq,
+        request.profile,
+        exclude_keys=exclude_keys,
+        recent_texts=[request.message],
+    )
+
+
+def previous_questions(request: ChatRequest) -> list[str]:
+    """The visitor's earlier questions that may be used for retrieval and the prompt (R5.7, R5.8).
+
+    Only `user` entries; never one with a transaction word, a sensitive-data request, a handoff
+    request, or only small talk. Assistant entries are never used.
+    """
+    usable: list[str] = []
+    for entry in request.history:
+        if entry.role != "user":
+            continue
+        text = entry.content.strip()
+        if not text:
+            continue
+        if (
+            is_prompt_injection(text)
+            or is_sensitive_data_request(text)
+            or mentions_transaction_action(text)
+            or is_handoff_request(text)
+            or detect_small_talk(text) is not None
+        ):
+            continue
+        usable.append(text)
+    return usable[-MAX_PREVIOUS_QUESTIONS:]
+
+
+def _prompt_history(request: ChatRequest) -> list[ChatHistoryEntry]:
+    return [ChatHistoryEntry(role="user", content=text) for text in previous_questions(request)]
+
+
+def _failure(
+    request: ChatRequest,
+    *,
+    reply_type: ReplyType,
+    reply: str,
+    reason: FallbackReason,
+    intent: str,
+    confidence: float | None,
+    is_confident: bool,
+    suggestions: list[str],
+) -> ChatResponse:
+    """no_data or out_of_scope; the second one in a row becomes a handoff (R3.3)."""
+    if previous_failure(request.history):
+        reply_type, reply = "handoff", chat_faq.HANDOFF_STREAK_REPLY
+    return _static(
+        reply=reply,
+        reply_type=reply_type,
+        reason=reason,
+        intent=intent,
+        confidence=confidence,
+        is_confident=is_confident,
+        suggestions=suggestions,
+    )
+
+
+def pre_classifier_plan(request: ChatRequest) -> ChatPlan | None:
+    """Prompt injection in the message or history, then small talk, before the classifier (R2, R5.6)."""
+    site_name = request.site.name
+    if is_prompt_injection(request.message) or any(is_prompt_injection(entry.content) for entry in request.history):
+        suggestions = suggestions_for(request)
+        return _immediate(
+            _failure(
+                request,
+                reply_type="out_of_scope",
+                reply=chat_faq.out_of_scope_reply(site_name, suggestions),
+                reason="out_of_scope",
+                intent="out_of_scope",
+                confidence=None,
+                is_confident=False,
+                suggestions=suggestions,
+            ),
+            None,
+        )
+    kind = detect_small_talk(request.message)
+    if kind is None:
+        return None
+    if kind == "greeting":
+        reply = chat_faq.greeting_reply(site_name)
+    elif kind == "thanks":
+        reply = chat_faq.THANKS_REPLY
+    elif is_identity_question(request.message):
+        reply = chat_faq.smalltalk_identity_reply(site_name)
+    else:
+        reply = chat_faq.SMALLTALK_ACK_REPLY
+    return _immediate(
+        _static(
+            reply=reply,
+            reply_type=kind,
+            reason=None,
+            intent="ambiguous_or_general",
+            confidence=None,
+            is_confident=False,
+            suggestions=suggestions_for(request),
+        ),
+        None,
+    )
+
+
 def _faq_keyword_plan(request: ChatRequest, classification: ClassificationResult) -> ChatPlan | None:
     """Answer as house_rules from the FAQ of exactly one keyword-matched topic (kost-faq R6.4)."""
     keyword_match = match_faq_by_keyword(request.message, request.faq)
     if keyword_match is None:
         return None
-    _topic, entries = keyword_match
+    topic, entries = keyword_match
     context = build_limited_context(intent="house_rules", rooms=[], site=request.site, faq=entries)
-    prompt = build_user_prompt(message=request.message, history=request.history, context=context)
+    prompt = build_user_prompt(message=request.message, history=_prompt_history(request), context=context)
     effective = replace(classification, intent="house_rules", is_confident=False)
-    return ChatPlan(None, prompt, [], effective, "keyword", "keyword")
+    used = {"gender" if topic == "jenis_kost" else f"faq:{topic}"}
+    suggestions = tuple(suggestions_for(request, exclude_keys=used))
+    return ChatPlan(None, prompt, [], effective, "keyword", "keyword", suggestions=suggestions)
 
 
 def effective_classification(classification: ClassificationResult | None) -> ClassificationResult:
@@ -410,99 +584,119 @@ def effective_classification(classification: ClassificationResult | None) -> Cla
 
 
 def guard_plan(request: ChatRequest, classification: ClassificationResult | None) -> ChatPlan | None:
-    """Deterministic guards that always run first, before embeddings or Gemini (chatbot-rag R3.1)."""
+    """Deterministic guards, before embeddings or Gemini (chatbot-rag R3.1, chatbot-conversation R3).
+
+    Includes the pre-classifier checks (prompt injection in message or history, small talk), so a
+    caller that already ran the classifier still gets the same answer.
+    """
+    pre = pre_classifier_plan(request)
+    if pre is not None:
+        return pre
+
     result = effective_classification(classification)
     confidence = result.confidence
     is_confident = result.is_confident
+    message = request.message
+    suggestions = suggestions_for(request)
 
-    if is_prompt_injection(request.message):
+    if is_privacy_request(message):
         return _immediate(
-            _fallback(
-                reply=chat_faq.OUT_OF_SCOPE_REPLY,
+            _failure(
+                request,
+                reply_type="out_of_scope",
+                reply=chat_faq.privacy_reply(request.site.name, suggestions),
                 reason="out_of_scope",
                 intent="out_of_scope",
                 confidence=confidence,
                 is_confident=is_confident,
+                suggestions=suggestions,
             ),
             classification,
         )
 
-    if is_sensitive_data_request(request.message):
+    handoff_reply: str | None = None
+    handoff_reason: FallbackReason | None = "out_of_scope"
+    handoff_intent = result.intent
+    if is_payment_data_request(message):
+        handoff_reply, handoff_intent = chat_faq.HANDOFF_PAYMENT_DATA_REPLY, "out_of_scope"
+    elif mentions_transaction_action(message):
+        # kost-faq R6.3 word list, for every intent: booking and payment are never served.
+        handoff_reply = chat_faq.HANDOFF_TRANSACTION_REPLY
+    elif is_handoff_request(message):
+        handoff_reply, handoff_reason = chat_faq.HANDOFF_REQUEST_REPLY, None
+    if handoff_reply is not None:
         return _immediate(
-            _fallback(
-                reply=chat_faq.PRIVACY_REFUSAL_REPLY,
-                reason="out_of_scope",
-                intent="out_of_scope",
+            _static(
+                reply=handoff_reply,
+                reply_type="handoff",
+                reason=handoff_reason,
+                intent=handoff_intent,
                 confidence=confidence,
                 is_confident=is_confident,
+                suggestions=suggestions,
             ),
             classification,
         )
 
-    # kost-faq R6.3 word list, now for every intent: booking and payment are never served.
-    if mentions_transaction_action(request.message):
-        return _immediate(
-            _fallback(
-                reply=chat_faq.TRANSACTION_ACTION_REPLY,
-                reason="out_of_scope",
-                intent=result.intent,
-                confidence=confidence,
-                is_confident=is_confident,
-            ),
-            classification,
-        )
-
-    _matched, unknown_explicit_code = _match_mentioned_rooms(request.message, request.rooms)
+    _matched, unknown_explicit_code = _match_mentioned_rooms(message, request.rooms)
     if unknown_explicit_code:
         return _immediate(
-            _fallback(
-                reply=chat_faq.NO_ROOM_CODE_REPLY,
+            _failure(
+                request,
+                reply_type="no_data",
+                reply=chat_faq.no_room_code_reply(suggestions),
                 reason="no_data",
                 intent=result.intent,
                 confidence=confidence,
                 is_confident=is_confident,
+                suggestions=suggestions,
             ),
             classification,
         )
     return None
 
 
-def _no_source_plan(classification: ClassificationResult | None) -> ChatPlan:
-    """No chunk above the threshold and no keyword match (chatbot-rag R3.5)."""
+def _no_source_plan(request: ChatRequest, classification: ClassificationResult | None) -> ChatPlan:
+    """No chunk above the threshold and no keyword match (chatbot-rag R3.5, chatbot-conversation R1)."""
     result = effective_classification(classification)
+    suggestions = suggestions_for(request)
     if result.is_confident and result.intent == "ambiguous_or_general":
         return _immediate(
-            ChatResponse(
-                reply=chat_faq.CLARIFICATION_REPLY,
-                reply_type="clarification",
-                fallback_reason=None,
-                intent=result.intent,  # type: ignore[arg-type]
+            _static(
+                reply=chat_faq.clarify_reply(suggestions),
+                reply_type="clarify",
+                reason=None,
+                intent=result.intent,
                 confidence=result.confidence,
                 is_confident=True,
-                room_codes=[],
-                generated_by="static_faq",
-                model=None,
+                suggestions=suggestions,
             ),
             classification,
         )
     if result.is_confident and result.intent == "out_of_scope":
         return _immediate(
-            _fallback(
-                reply=chat_faq.OUT_OF_SCOPE_REPLY,
+            _failure(
+                request,
+                reply_type="out_of_scope",
+                reply=chat_faq.out_of_scope_reply(request.site.name, suggestions),
                 reason="out_of_scope",
                 intent=result.intent,
                 confidence=result.confidence,
                 is_confident=True,
+                suggestions=suggestions,
             ),
             classification,
         )
     return _immediate(
-        _fallback(
-            reply=chat_faq.NO_MATCH_REPLY,
+        _failure(
+            request,
+            reply_type="no_data",
+            reply=chat_faq.no_data_reply(suggestions),
             reason="no_data",
             intent=result.intent,
             confidence=result.confidence,
             is_confident=result.is_confident,
+            suggestions=suggestions,
         ),
         classification,
     )
@@ -512,25 +706,40 @@ def _retrieval_plan(
     request: ChatRequest,
     classification: ClassificationResult | None,
     retrieval: RetrievalResult,
+    follow_up: bool,
 ) -> ChatPlan:
     result = effective_classification(classification)
     chunks = [hit.chunk for hit in retrieval.hits]
     context, context_rooms = build_retrieval_context(chunks=chunks, request=request)
-    prompt = build_user_prompt(message=request.message, history=request.history, context=context)
+    prompt = build_user_prompt(message=request.message, history=_prompt_history(request), context=context)
     by_code = {room.code: room for room in request.rooms}
     direct_rooms = [by_code[chunk.source_id] for chunk in chunks if chunk.source_type == "room" and chunk.source_id in by_code]
-    return ChatPlan(None, prompt, direct_rooms, result, None, "retrieval", tuple(context_rooms))
+    suggestions = tuple(suggestions_for(request, exclude_keys=used_topic_keys(chunks, request.faq)))
+    return ChatPlan(
+        None,
+        prompt,
+        direct_rooms,
+        result,
+        None,
+        "retrieval",
+        tuple(context_rooms),
+        suggestions=suggestions,
+        follow_up=follow_up,
+    )
 
 
 def prepare_chat_plan(
     request: ChatRequest,
     classification: ClassificationResult | None,
     retrieval: RetrievalResult | None = None,
+    *,
+    follow_up: bool = False,
 ) -> ChatPlan:
-    """Guards, then retrieval, then the FAQ keyword fallback (chatbot-rag R3).
+    """Guards, then retrieval, then the FAQ keyword fallback (chatbot-rag R3, chatbot-conversation).
 
     `retrieval` is None when retrieval is off; a result with `failure` set means the
-    embedding call failed or timed out. Both use the keyword path.
+    embedding call failed or timed out. Both use the keyword path. `follow_up` tells whether
+    the retrieval query joined the previous question (R5.4).
     """
     guarded = guard_plan(request, classification)
     if guarded is not None:
@@ -538,13 +747,18 @@ def prepare_chat_plan(
 
     if retrieval is not None and retrieval.failure is None:
         if retrieval.hits:
-            return _retrieval_plan(request, classification, retrieval)
-        return _no_source_plan(classification)
+            return _retrieval_plan(request, classification, retrieval, follow_up)
+        return _no_source_plan(request, classification)
 
     keyword_plan = _faq_keyword_plan(request, effective_classification(classification))
     if keyword_plan is not None:
         return keyword_plan
-    return _no_source_plan(classification)
+    return _no_source_plan(request, classification)
+
+
+def retrieval_query_for(request: ChatRequest) -> tuple[str, bool]:
+    """The text to embed for this request, and whether it is a follow-up (R5.4)."""
+    return retrieval_query(request.message, previous_questions(request))
 
 
 def generate_chat_reply(
@@ -559,6 +773,7 @@ def generate_chat_reply(
     faq_match: FaqMatch | None = None,
     answer_path: AnswerPath = "retrieval",
     context_rooms: tuple[ChatRoomFact, ...] | list[ChatRoomFact] = (),
+    suggestions: tuple[str, ...] | list[str] = (),
 ) -> tuple[ChatResponse, str | None]:
     """Call Gemini synchronously (intended for worker thread) and enforce output safety.
 
@@ -575,6 +790,7 @@ def generate_chat_reply(
             is_confident=classification.is_confident,
             faq_match=faq_match,
             answer_path=answer_path,
+            suggestions=suggestions,
         )
 
     try:
@@ -617,6 +833,7 @@ def generate_chat_reply(
             model=model_name,
             faq_match=faq_match,
             answer_path=answer_path,
+            suggestions=list(suggestions),
         ),
         None,
     )

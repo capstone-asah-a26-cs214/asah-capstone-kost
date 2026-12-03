@@ -3,19 +3,81 @@
 
 import { MAX_CHAT_HISTORY, MAX_CHAT_MESSAGE_LENGTH } from "@/lib/schemas/chat";
 
-export type ChatQuickPrompt = {
-  readonly label: string;
-  readonly question: string;
-};
-
 export const CHAT_WIDGET_TITLE = "Tanya chatbot";
 export const CHAT_GREETING_MESSAGE = "Halo kak, mau tanya apa soal kamar?";
-export const CHAT_QUICK_PROMPTS: readonly ChatQuickPrompt[] = [
-  { label: "Harga kamar", question: "Berapa harga kamar per bulan?" },
-  { label: "Kamar tersedia", question: "Kamar mana saja yang masih tersedia?" },
-  { label: "Fasilitas", question: "Apa saja fasilitas kamarnya?" },
-  { label: "Lokasi", question: "Di mana lokasi kostnya?" },
-];
+
+// Spec chatbot-conversation (contract 0.11). The static quick prompts are
+// gone: the pills come from kost-ml, first through POST /api/chat/warmup,
+// then with every answer, and only name topics that have data (R4, R6).
+export const CHAT_SUGGESTIONS_LABEL = "Pertanyaan yang bisa dipilih";
+export const CHAT_SUGGESTIONS_LOADING_LABEL = "Memuat pertanyaan yang bisa dipilih";
+// R6.4: one warm-up per 30 seconds per tab; the last pills are reused meanwhile.
+export const CHAT_WARMUP_INTERVAL_MS = 30_000;
+export const CHAT_MAX_SUGGESTIONS = 4;
+export const CHAT_MAX_SUGGESTION_LENGTH = 40;
+
+export const CHAT_REPLY_TYPES = [
+  "greeting",
+  "thanks",
+  "smalltalk",
+  "answer",
+  "clarify",
+  "no_data",
+  "out_of_scope",
+  "handoff",
+  "fallback",
+] as const;
+export type ChatReplyType = (typeof CHAT_REPLY_TYPES)[number];
+
+// A reply type the widget does not know is shown as a fallback.
+export function normalizeChatReplyType(value: unknown): ChatReplyType {
+  return typeof value === "string" && (CHAT_REPLY_TYPES as readonly string[]).includes(value)
+    ? (value as ChatReplyType)
+    : "fallback";
+}
+
+// Suggestions from the API, kept only when they are short non-empty strings.
+export function cleanChatSuggestions(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const kept: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const text = item.trim();
+    if (!text || Array.from(text).length > CHAT_MAX_SUGGESTION_LENGTH || kept.includes(text)) continue;
+    kept.push(text);
+    if (kept.length === CHAT_MAX_SUGGESTIONS) break;
+  }
+  return kept;
+}
+
+// How the WhatsApp button shows under a reply (R1.2, R1.5, R1.6, R3.4):
+// none for small talk, answers, clarifications, and refusals; one option
+// among the pills for no_data; prominent for handoff and fallback.
+export type ChatWhatsappStyle = "none" | "option" | "prominent";
+
+export function chatWhatsappStyle(replyType: ChatReplyType): ChatWhatsappStyle {
+  if (replyType === "no_data") return "option";
+  if (replyType === "handoff" || replyType === "fallback") return "prominent";
+  return "none";
+}
+
+// The small label above a reply; none for small talk and answers.
+export function chatReplyBadge(replyType: ChatReplyType): string | null {
+  switch (replyType) {
+    case "clarify":
+      return CHAT_CLARIFICATION_BADGE;
+    case "no_data":
+      return CHAT_NO_DATA_BADGE;
+    case "out_of_scope":
+      return CHAT_OUT_OF_SCOPE_BADGE;
+    case "handoff":
+      return CHAT_HANDOFF_BADGE;
+    case "fallback":
+      return CHAT_FALLBACK_BADGE;
+    default:
+      return null;
+  }
+}
 export const CHAT_PRIVACY_SHORT_NOTICE =
   "Jangan tulis data pribadi. Diproses AI Google di luar Indonesia.";
 export const CHAT_PRIVACY_INFO_LABEL = "Info";
@@ -37,7 +99,11 @@ export const CHAT_NETWORK_ERROR =
   "Sambungan terganggu. Periksa koneksi lalu coba kirim lagi, atau hubungi pengelola lewat WhatsApp.";
 export const CHAT_FALLBACK_BADGE = "Jawaban cadangan";
 export const CHAT_CLARIFICATION_BADGE = "Klarifikasi";
+export const CHAT_NO_DATA_BADGE = "Info belum tersedia";
+export const CHAT_OUT_OF_SCOPE_BADGE = "Di luar topik";
+export const CHAT_HANDOFF_BADGE = "Perlu pengelola";
 export const CHAT_WHATSAPP_LABEL = "Hubungi pengelola lewat WhatsApp";
+export const CHAT_WHATSAPP_OPTION_LABEL = "Tanya pengelola via WhatsApp";
 export const CHAT_RELATED_ROOMS_LABEL = "Kamar terkait:";
 
 export const CHAT_HISTORY_LIMIT = MAX_CHAT_HISTORY;

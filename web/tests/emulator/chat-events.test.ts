@@ -64,6 +64,7 @@ describe("chatEvents collection (spec 11 R7)", () => {
         "generatedBy",
         "intent",
         "isConfident",
+        "replyType",
         "roomCodesCount",
       ]);
     }

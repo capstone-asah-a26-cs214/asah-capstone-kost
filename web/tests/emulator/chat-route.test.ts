@@ -296,6 +296,8 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
       intent: "availability",
       room_codes: ["C-01"],
       suggest_contact: false,
+      // The stand-in answers as a kost-ml before contract 0.11: no suggestions.
+      suggestions: [],
     });
 
     expect(kostMl.received).toHaveLength(1);
@@ -342,6 +344,7 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
       "generatedBy",
       "intent",
       "isConfident",
+      "replyType",
       "roomCodesCount",
     ]);
     expect(eventDoc).toMatchObject({
@@ -352,6 +355,7 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
       fallbackReason: null,
       roomCodesCount: 1,
       answerPath: "retrieval",
+      replyType: "answer",
     });
     const serializedEvent = JSON.stringify(eventDoc);
     expect(serializedEvent).not.toContain(MARK_MESSAGE);
@@ -422,6 +426,70 @@ describe("kost profile and answer path (chatbot-rag)", () => {
       ["generative", null],
       ["web_fallback", "fallback"],
     ]);
+  });
+});
+
+// Spec chatbot-conversation (contract 0.11): suggestions go to the widget,
+// only the reply type goes into chatEvents, and the history is never stored.
+describe("contract 0.11 reply types and suggestions (chatbot-conversation R4, R5.2, R7.2)", () => {
+  it("passes on the reply type and suggestions, and stores only replyType, never the history", async () => {
+    const historyMark = "Penanda-riwayat-5c2e harga kamar berapa?";
+    kostMl.answer = {
+      status: 200,
+      body: JSON.stringify({
+        ...ANSWER,
+        reply: "Halo kak! Aku asisten Kost Umik Susi.",
+        reply_type: "greeting",
+        intent: "ambiguous_or_general",
+        confidence: null,
+        is_confident: false,
+        room_codes: [],
+        generated_by: "static_faq",
+        model: null,
+        answer_path: "fallback",
+        suggestions: ["Kamar yang tersedia", "Boleh bawa hewan?"],
+      }),
+    };
+    const response = await chat({
+      message: "halo",
+      history: [
+        { role: "user", content: historyMark },
+        { role: "assistant", content: "Jawaban sebelumnya." },
+      ],
+    });
+    expect(response.status).toBe(200);
+    expect(await dataOf(response)).toMatchObject({
+      reply_type: "greeting",
+      fallback_reason: null,
+      suggest_contact: false,
+      suggestions: ["Kamar yang tersedia", "Boleh bawa hewan?"],
+    });
+    expect(JSON.parse(kostMl.received[0].body).history).toHaveLength(2);
+    const events = (await getDb().collection(CHAT_EVENTS_COLLECTION).get()).docs.map((doc) => doc.data());
+    expect(events).toHaveLength(1);
+    expect(events[0].replyType).toBe("greeting");
+    const serialized = JSON.stringify(events);
+    expect(serialized).not.toContain(historyMark);
+    expect(serialized).not.toContain("Jawaban sebelumnya.");
+    expect(serialized).not.toContain("Kamar yang tersedia");
+  });
+
+  it("maps a kost-ml before 0.11 (rollback) and stores the mapped reply type", async () => {
+    kostMl.answer = {
+      status: 200,
+      body: JSON.stringify({ ...ANSWER, reply_type: "fallback", fallback_reason: "out_of_scope", room_codes: [], generated_by: "static_faq", model: null }),
+    };
+    const response = await chat({ message: "resep nasi goreng dong" });
+    expect(await dataOf(response)).toMatchObject({ reply_type: "out_of_scope", suggest_contact: false, suggestions: [] });
+    const events = (await getDb().collection(CHAT_EVENTS_COLLECTION).get()).docs.map((doc) => doc.data());
+    expect(events[0].replyType).toBe("out_of_scope");
+  });
+
+  it("refuses more than 6 history entries with 422, not counted and without kost-ml (R5.1)", async () => {
+    const history = Array.from({ length: 7 }, (_, index) => ({ role: "user", content: `pertanyaan ${index}` }));
+    const response = await chat({ message: "halo", history });
+    expect(response.status).toBe(422);
+    expect(kostMl.received).toHaveLength(0);
   });
 });
 

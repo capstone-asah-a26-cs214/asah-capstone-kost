@@ -5,8 +5,11 @@ import { DEFAULT_ML_TIMEOUT_SECONDS } from "@/lib/server/config";
 import {
   askKostMl,
   askKostMlWithMeta,
+  cleanSuggestions,
   FALLBACK_REPLY_TEXT,
   fallbackReply,
+  fetchKostMlSuggestions,
+  mapLegacyReplyType,
   METADATA_IDENTITY_URL,
   METADATA_TIMEOUT_MS,
   metadataIdentityUrl,
@@ -16,8 +19,6 @@ import {
   TOKEN_REFRESH_MARGIN_MS,
   toMlProfile,
   toMlRoom,
-  WARMUP_TIMEOUT_MS,
-  warmKostMl,
   type MlChatInput,
   type MlSettings,
 } from "@/lib/server/ml-client";
@@ -215,6 +216,7 @@ describe("a working kost-ml (14.7)", () => {
       intent: "facility",
       room_codes: ["B-02"],
       suggest_contact: false,
+      suggestions: [],
     });
     expect(kostMl.seen).toHaveLength(1);
     const [request] = kostMl.seen;
@@ -377,6 +379,7 @@ describe("kost-ml with trouble gives the fallback (14.4)", () => {
       intent: null,
       room_codes: [],
       suggest_contact: true,
+      suggestions: [],
     });
     expect(FALLBACK_REPLY_TEXT).toMatch(/pengelola/);
     expect(FALLBACK_REPLY_TEXT).toMatch(/tombol WhatsApp/);
@@ -405,6 +408,12 @@ describe("kost-ml with trouble gives the fallback (14.4)", () => {
     ["a foreign fallback_reason", JSON.stringify(goodAnswer({ reply_type: "fallback", fallback_reason: "tired" }))],
     ["fallback without a reason", JSON.stringify(goodAnswer({ reply_type: "fallback", fallback_reason: null }))],
     ["an answer with a reason", JSON.stringify(goodAnswer({ fallback_reason: "timeout" }))],
+    // Contract 0.11 shapes (a suggestions field means a kost-ml of 0.11).
+    ["0.11: no_data without a reason", JSON.stringify(goodAnswer({ reply_type: "no_data", suggestions: [] }))],
+    ["0.11: greeting with a reason", JSON.stringify(goodAnswer({ reply_type: "greeting", fallback_reason: "no_data", suggestions: [] }))],
+    ["0.11: the old clarification", JSON.stringify(goodAnswer({ reply_type: "clarification", suggestions: [] }))],
+    ["0.11: suggestions not a list", JSON.stringify(goodAnswer({ suggestions: "Harga kamar AC" }))],
+    ["before 0.11: a new reply_type", JSON.stringify(goodAnswer({ reply_type: "greeting" }))],
     ["room_codes not a list", JSON.stringify(goodAnswer({ room_codes: "B-02" }))],
     ["no is_confident", JSON.stringify(goodAnswer({ is_confident: undefined }))],
   ])("a 2xx answer of a foreign shape: %s", async (_name, text) => {
@@ -477,7 +486,7 @@ describe("the ID token (14.6, T50)", () => {
     const settings = { baseUrl: HTTPS_BASE, timeoutMs: 2_000 };
     await askKostMl(INPUT, settings);
     await askKostMl(INPUT, settings);
-    await warmKostMl(settings);
+    await fetchKostMlSuggestions(INPUT, settings);
     expect(metadata.seen).toHaveLength(1);
     expect(seen).toHaveLength(3);
     expect(TOKEN_REFRESH_MARGIN_MS).toBe(5 * 60 * 1000);
@@ -614,7 +623,7 @@ describe("tokens, messages, and answers never reach a log or the result", () => 
     results.push(await askKostMl(INPUT, settings));
     mode = "throw";
     results.push(await askKostMl(INPUT, settings));
-    await warmKostMl(settings);
+    results.push(await fetchKostMlSuggestions(INPUT, settings));
     results.push(await askKostMl(INPUT, local({ baseUrl: await closedPortUrl() })));
     const text = logLines.join("\n") + JSON.stringify(results);
     expect(logLines.length).toBeGreaterThan(0);
@@ -640,39 +649,101 @@ describe("deadlines (14.8, 14.16)", () => {
   });
 });
 
-describe("warmKostMl (14.1, 14.2)", () => {
-  it("calls GET /health and ignores the answer", async () => {
-    kostMl.handle((_request, response) => json(response, 503, { status: "starting" }));
-    await expect(warmKostMl(local())).resolves.toBeUndefined();
-    expect(kostMl.seen.map((entry) => `${entry.method} ${entry.url}`)).toEqual(["GET /health"]);
+// Spec chatbot-conversation (contract 0.11): reply types, suggestions, and a
+// kost-ml from before 0.11 (rollback) mapped to the new values.
+describe("contract 0.11 reply types and suggestions (chatbot-conversation)", () => {
+  it.each([
+    ["greeting", null, false],
+    ["thanks", null, false],
+    ["smalltalk", null, false],
+    ["answer", null, false],
+    ["clarify", null, false],
+    ["no_data", "no_data", true],
+    ["out_of_scope", "out_of_scope", false],
+    ["handoff", null, true],
+    ["handoff", "out_of_scope", true],
+    ["fallback", "timeout", true],
+  ])("passes on %s (reason %s) with suggest_contact %s", async (replyType, reason, contact) => {
+    kostMl.handle((_request, response) =>
+      json(
+        response,
+        200,
+        goodAnswer({ reply_type: replyType, fallback_reason: reason, suggestions: ["Harga kamar AC", "Boleh bawa hewan?"] }),
+      ),
+    );
+    expect(await askKostMl(INPUT, local())).toMatchObject({
+      reply_type: replyType,
+      fallback_reason: reason,
+      suggest_contact: contact,
+      suggestions: ["Harga kamar AC", "Boleh bawa hewan?"],
+    });
+  });
+
+  it("maps the reply types of a kost-ml before 0.11", () => {
+    expect(mapLegacyReplyType("answer", null)).toBe("answer");
+    expect(mapLegacyReplyType("clarification", null)).toBe("clarify");
+    expect(mapLegacyReplyType("fallback", "no_data")).toBe("no_data");
+    expect(mapLegacyReplyType("fallback", "low_confidence")).toBe("no_data");
+    expect(mapLegacyReplyType("fallback", "out_of_scope")).toBe("out_of_scope");
+    expect(mapLegacyReplyType("fallback", "timeout")).toBe("fallback");
+    expect(mapLegacyReplyType("fallback", "quota_exhausted")).toBe("fallback");
+    expect(mapLegacyReplyType("fallback", "provider_error")).toBe("fallback");
+  });
+
+  it("an answer of a kost-ml before 0.11 goes through the mapping, without suggestions", async () => {
+    kostMl.handle((_request, response) =>
+      json(response, 200, goodAnswer({ reply_type: "clarification", room_codes: [] })),
+    );
+    expect(await askKostMl(INPUT, local())).toMatchObject({ reply_type: "clarify", suggest_contact: false, suggestions: [] });
+    kostMl.handle((_request, response) =>
+      json(response, 200, goodAnswer({ reply_type: "fallback", fallback_reason: "no_data", room_codes: [] })),
+    );
+    expect(await askKostMl(INPUT, local())).toMatchObject({ reply_type: "no_data", suggest_contact: true });
+    kostMl.handle((_request, response) =>
+      json(response, 200, goodAnswer({ reply_type: "fallback", fallback_reason: "out_of_scope", room_codes: [] })),
+    );
+    expect(await askKostMl(INPUT, local())).toMatchObject({ reply_type: "out_of_scope", suggest_contact: false });
+  });
+
+  it("keeps at most 4 short distinct suggestions and drops the rest", () => {
+    expect(cleanSuggestions(undefined)).toEqual([]);
+    expect(cleanSuggestions("Harga")).toEqual([]);
+    expect(
+      cleanSuggestions([" Harga kamar AC ", "", 7, "x".repeat(41), "Harga kamar AC", "a", "b", "c", "d"]),
+    ).toEqual(["Harga kamar AC", "a", "b", "c"]);
+  });
+});
+
+describe("fetchKostMlSuggestions (contract 4.4a, chatbot-conversation R6)", () => {
+  it("posts the same knowledge base as /chat and passes on the suggestions", async () => {
+    kostMl.handle((_request, response) => json(response, 200, { suggestions: ["Kamar yang tersedia", "Harga kamar AC"] }));
+    await expect(fetchKostMlSuggestions(INPUT, local())).resolves.toEqual(["Kamar yang tersedia", "Harga kamar AC"]);
+    expect(kostMl.seen.map((entry) => `${entry.method} ${entry.url}`)).toEqual(["POST /chat/suggestions"]);
+    const body = JSON.parse(kostMl.seen[0].body);
+    expect(Object.keys(body)).toEqual(["rooms"]);
+    expect(body.rooms).toEqual(INPUT.rooms.map(toMlRoom));
     expect(kostMl.seen[0].headers.authorization).toBeUndefined();
   });
 
-  it("never throws: out of reach, slow, or no base URL", async () => {
-    await expect(warmKostMl(local({ baseUrl: await closedPortUrl() }))).resolves.toBeUndefined();
+  it("gives [] and never throws: 404 of a kost-ml before 0.11, a foreign shape, out of reach, slow, or no base URL", async () => {
+    kostMl.handle((_request, response) => json(response, 404, { detail: "Not Found" }));
+    await expect(fetchKostMlSuggestions(INPUT, local())).resolves.toEqual([]);
+    kostMl.handle((_request, response) => json(response, 200, { suggestions: "Harga" }));
+    await expect(fetchKostMlSuggestions(INPUT, local())).resolves.toEqual([]);
+    await expect(fetchKostMlSuggestions(INPUT, local({ baseUrl: await closedPortUrl() }))).resolves.toEqual([]);
     kostMl.handle(() => undefined);
     const started = Date.now();
-    await expect(warmKostMl(local({ timeoutMs: 300 }))).resolves.toBeUndefined();
+    await expect(fetchKostMlSuggestions(INPUT, local({ timeoutMs: 300 }))).resolves.toEqual([]);
     expect(Date.now() - started).toBeLessThan(2_000);
     const fetchSpy = vi.spyOn(globalThis, "fetch");
-    await expect(warmKostMl(local({ baseUrl: null }))).resolves.toBeUndefined();
+    await expect(fetchKostMlSuggestions(INPUT, local({ baseUrl: null }))).resolves.toEqual([]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("stops at WARMUP_TIMEOUT_MS", async () => {
-    kostMl.handle(() => undefined);
-    const started = Date.now();
-    await warmKostMl(local({ timeoutMs: 15_000 }));
-    const ms = Date.now() - started;
-    expect(WARMUP_TIMEOUT_MS).toBe(3_000);
-    expect(ms).toBeGreaterThanOrEqual(WARMUP_TIMEOUT_MS - 10);
-    expect(ms).toBeLessThan(WARMUP_TIMEOUT_MS + 2_000);
-  });
-
   it("https: sends the token", async () => {
-    const seen = interceptHttps(() => new Response(null, { status: 200 }));
-    await warmKostMl({ baseUrl: HTTPS_BASE, timeoutMs: 2_000 });
-    expect(seen[0].url).toBe(`${HTTPS_BASE}/health`);
+    const seen = interceptHttps(() => Response.json({ suggestions: [] }));
+    await fetchKostMlSuggestions(INPUT, { baseUrl: HTTPS_BASE, timeoutMs: 2_000 });
+    expect(seen[0].url).toBe(`${HTTPS_BASE}/chat/suggestions`);
     expect(seen[0].headers.authorization).toMatch(/^Bearer /);
   });
 });

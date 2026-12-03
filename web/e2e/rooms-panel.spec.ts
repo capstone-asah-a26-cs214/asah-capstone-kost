@@ -1033,8 +1033,8 @@ test.describe("the room screens with kost-ml down (room-management task 15)", ()
   }) => {
     // The stand-in answers, and the build reaches it through the warm-up.
     await startMlStandIn();
-    expect((await request.post("/api/chat/warmup")).status()).toBe(204);
-    expect(mlSeen).toEqual(["GET /health"]);
+    expect((await request.post("/api/chat/warmup")).status()).toBe(200);
+    expect(mlSeen).toEqual(["POST /chat/suggestions"]);
     mlSeen.length = 0;
 
     await signInAsManager(context);

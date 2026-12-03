@@ -106,8 +106,8 @@ test("pages and routes keep working with kost-ml down, and never call it", async
   // The stand-in answers, and the build reaches it through the warm-up.
   await startStandIn();
   const warm = await request.post("/api/chat/warmup");
-  expect(warm.status()).toBe(204);
-  expect(seen).toEqual(["GET /health"]);
+  expect(warm.status()).toBe(200);
+  expect(seen).toEqual(["POST /chat/suggestions"]);
   seen.length = 0;
 
   // While it answers, none of the pages and routes calls it (14.9).
@@ -125,9 +125,10 @@ test("pages and routes keep working with kost-ml down, and never call it", async
   expect(chat.status()).toBe(200);
   const body = (await chat.json()) as { data: { reply_type: string; fallback_reason: string; suggest_contact: boolean } };
   expect(body.data).toMatchObject({ reply_type: "fallback", fallback_reason: "ml_unavailable", suggest_contact: true });
+  // Contract 0.11 (chatbot-conversation R6.5): 200 without pills.
   const warmDown = await request.post("/api/chat/warmup");
-  expect(warmDown.status()).toBe(204);
-  expect(await warmDown.text()).toBe("");
+  expect(warmDown.status()).toBe(200);
+  expect(await warmDown.json()).toEqual({ data: { suggestions: [] } });
   expect(seen).toEqual([]);
 });
 
@@ -169,8 +170,8 @@ test("the catalogue and the room page with its WhatsApp button keep working with
   await context.route(/^https:\/\/wa\.me\//, (route) => route.fulfill({ status: 200, contentType: "text/plain", body: "" }));
   // The stand-in answers, and the build reaches it through the warm-up.
   await startStandIn();
-  expect((await request.post("/api/chat/warmup")).status()).toBe(204);
-  expect(seen).toEqual(["GET /health"]);
+  expect((await request.post("/api/chat/warmup")).status()).toBe(200);
+  expect(seen).toEqual(["POST /chat/suggestions"]);
   seen.length = 0;
 
   // While it answers, neither screen calls it.

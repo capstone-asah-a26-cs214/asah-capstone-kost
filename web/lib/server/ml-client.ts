@@ -169,17 +169,51 @@ export const FALLBACK_REASONS = [
   "ml_unavailable",
 ] as const;
 export type FallbackReason = (typeof FALLBACK_REASONS)[number];
-export const REPLY_TYPES = ["answer", "clarification", "fallback"] as const;
+// Contract 0.11 (spec chatbot-conversation): conversational reply types;
+// "fallback" is only for technical failures.
+export const REPLY_TYPES = [
+  "greeting",
+  "thanks",
+  "smalltalk",
+  "answer",
+  "clarify",
+  "no_data",
+  "out_of_scope",
+  "handoff",
+  "fallback",
+] as const;
+export type ReplyType = (typeof REPLY_TYPES)[number];
+// Reply types that must carry a fallback_reason, and those that must not;
+// "handoff" may carry the reason behind it.
+const REPLY_TYPES_WITH_REASON: ReadonlySet<ReplyType> = new Set(["no_data", "out_of_scope", "fallback"]);
+const REPLY_TYPES_WITHOUT_REASON: ReadonlySet<ReplyType> = new Set([
+  "greeting",
+  "thanks",
+  "smalltalk",
+  "answer",
+  "clarify",
+]);
+// The WhatsApp button shows for these: as one option for no_data, prominent
+// for handoff and fallback.
+const CONTACT_REPLY_TYPES: ReadonlySet<ReplyType> = new Set(["no_data", "handoff", "fallback"]);
+
+export const MAX_SUGGESTIONS = 4;
+export const MAX_SUGGESTION_LENGTH = 40;
 
 // The data of a 200 from POST /api/chat (contract 2.2).
 export type ChatReply = {
   reply: string;
-  reply_type: (typeof REPLY_TYPES)[number];
+  reply_type: ReplyType;
   fallback_reason: FallbackReason | null;
   intent: string | null;
   room_codes: string[];
   suggest_contact: boolean;
+  suggestions: string[];
 };
+
+export function suggestsContact(replyType: ReplyType): boolean {
+  return CONTACT_REPLY_TYPES.has(replyType);
+}
 
 export const FALLBACK_REPLY_TEXT =
   "Maaf, chatbot sedang tidak bisa menjawab. Silakan tanyakan langsung ke pengelola lewat tombol WhatsApp.";
@@ -193,7 +227,36 @@ export function fallbackReply(reason: "ml_unavailable" | "no_data"): ChatReply {
     intent: null,
     room_codes: [],
     suggest_contact: true,
+    suggestions: [],
   };
+}
+
+// Suggestions as kost-ml sent them, kept only when they are short non-empty
+// strings; anything else is dropped, never repaired. At most 4.
+export function cleanSuggestions(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const kept: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const text = item.trim();
+    if (text.length === 0 || Array.from(text).length > MAX_SUGGESTION_LENGTH || kept.includes(text)) continue;
+    kept.push(text);
+    if (kept.length === MAX_SUGGESTIONS) break;
+  }
+  return kept;
+}
+
+// A kost-ml from before contract 0.11 (for example after a rollback) sends
+// answer, clarification, or fallback and no suggestions field (decision
+// "Urutan deploy kontrak 0.11", docs/keputusan.md).
+export function mapLegacyReplyType(replyType: string, reason: FallbackReason | null): ReplyType {
+  if (replyType === "clarification") return "clarify";
+  if (replyType === "fallback") {
+    if (reason === "no_data" || reason === "low_confidence") return "no_data";
+    if (reason === "out_of_scope") return "out_of_scope";
+    return "fallback";
+  }
+  return "answer";
 }
 
 // Room facts as kost-ml receives them (contract 4.4, 14.7), built from an
@@ -280,6 +343,27 @@ export type MlChatInput = {
   profile?: StoredKostProfile | null;
 };
 
+// The knowledge base kost-ml receives with POST /chat and POST
+// /chat/suggestions (contract 4.4 and 4.4a): the same allow lists for both.
+export type MlKnowledgeInput = {
+  rooms: readonly PublicRoom[];
+  faq?: readonly PublicFaqEntry[];
+  profile?: StoredKostProfile | null;
+};
+
+function knowledgePayload(input: MlKnowledgeInput): {
+  rooms: MlRoom[];
+  faq: MlFaqFact[] | null;
+  profile: MlKostProfile | null;
+} {
+  const faq = (input.faq ?? []).slice(0, MAX_CHAT_FAQ_ENTRIES).map(toMlFaq);
+  return {
+    rooms: input.rooms.map(toMlRoom),
+    faq: faq.length > 0 ? faq : null,
+    profile: input.profile ? toMlProfile(input.profile) : null,
+  };
+}
+
 export const ANSWER_PATHS = ["retrieval", "keyword", "fallback"] as const;
 export type AnswerPath = (typeof ANSWER_PATHS)[number];
 
@@ -288,8 +372,11 @@ export type AnswerPath = (typeof ANSWER_PATHS)[number];
 // ([turunan] T50).
 const mlChatAnswerSchema = z.object({
   reply: z.string().min(1),
-  reply_type: z.enum(REPLY_TYPES),
+  // Contract 0.11 values, plus "clarification" from a kost-ml before 0.11.
+  reply_type: z.enum([...REPLY_TYPES, "clarification"]),
   fallback_reason: z.enum(FALLBACK_REASONS).exclude(["ml_unavailable"]).nullable(),
+  // Contract 0.11. Missing means a kost-ml from before 0.11.
+  suggestions: z.array(z.unknown()).optional(),
   intent: z.string(),
   confidence: z.number().min(0).max(1).nullable(),
   is_confident: z.boolean(),
@@ -334,22 +421,16 @@ export async function askKostMlWithMeta(
     };
   }
   const signal = AbortSignal.timeout(effectiveTimeoutMs(settings.timeoutMs));
-  const rooms = input.rooms.map(toMlRoom);
-  const sentCodes = new Set(rooms.map((room) => room.code));
-  const faq = (input.faq ?? []).slice(0, MAX_CHAT_FAQ_ENTRIES).map(toMlFaq);
-  const payload: Record<string, unknown> = {
+  const knowledge = knowledgePayload(input);
+  const sentCodes = new Set(knowledge.rooms.map((room) => room.code));
+  const body = JSON.stringify({
     message: input.message,
     history: input.history.map(({ role, content }) => ({ role, content })),
-    rooms,
+    rooms: knowledge.rooms,
     site: { name: input.site.name, address: input.site.address },
-  };
-  if (faq.length > 0) {
-    payload.faq = faq;
-  }
-  if (input.profile) {
-    payload.profile = toMlProfile(input.profile);
-  }
-  const body = JSON.stringify(payload);
+    ...(knowledge.faq ? { faq: knowledge.faq } : {}),
+    ...(knowledge.profile ? { profile: knowledge.profile } : {}),
+  });
   try {
     const headers = await authHeaders(settings.baseUrl, signal);
     let response: Response;
@@ -377,17 +458,35 @@ export async function askKostMlWithMeta(
     const parsed = mlChatAnswerSchema.safeParse(value);
     if (!parsed.success) throw new MlCallError("shape");
     const answer = parsed.data;
-    if ((answer.reply_type === "fallback") !== (answer.fallback_reason !== null)) {
-      throw new MlCallError("shape");
+    let replyType: ReplyType;
+    if (answer.suggestions === undefined) {
+      // Before contract 0.11: fallback_reason is set exactly for fallback.
+      if (answer.reply_type !== "answer" && answer.reply_type !== "clarification" && answer.reply_type !== "fallback") {
+        throw new MlCallError("shape");
+      }
+      if ((answer.reply_type === "fallback") !== (answer.fallback_reason !== null)) {
+        throw new MlCallError("shape");
+      }
+      replyType = mapLegacyReplyType(answer.reply_type, answer.fallback_reason);
+    } else {
+      if (answer.reply_type === "clarification") throw new MlCallError("shape");
+      replyType = answer.reply_type;
+      if (REPLY_TYPES_WITH_REASON.has(replyType) && answer.fallback_reason === null) {
+        throw new MlCallError("shape");
+      }
+      if (REPLY_TYPES_WITHOUT_REASON.has(replyType) && answer.fallback_reason !== null) {
+        throw new MlCallError("shape");
+      }
     }
     return {
       reply: {
         reply: answer.reply,
-        reply_type: answer.reply_type,
+        reply_type: replyType,
         fallback_reason: answer.fallback_reason,
         intent: answer.intent,
         room_codes: answer.room_codes.filter((code) => sentCodes.has(code)),
-        suggest_contact: answer.reply_type === "fallback",
+        suggest_contact: suggestsContact(replyType),
+        suggestions: cleanSuggestions(answer.suggestions),
       },
       meta: {
         isConfident: answer.is_confident,
@@ -409,22 +508,57 @@ export async function askKostMl(input: MlChatInput, settings: MlSettings = mlSet
 }
 
 // ---------------------------------------------------------------------------
-// Warm-up (14.1 to 14.3)
+// Warm-up with suggestions (14.1 to 14.3, updated by spec chatbot-conversation
+// R6 and contract 0.11 sections 2.3 and 4.4a)
 
-// [turunan] T52: short, since the answer is ignored.
-export const WARMUP_TIMEOUT_MS = 3_000;
+const mlSuggestionsAnswerSchema = z.object({ suggestions: z.array(z.unknown()) });
 
-// GET /health of kost-ml, so an instance starts before the first message.
-// The result is ignored, and it never throws.
-export async function warmKostMl(settings: MlSettings = mlSettings()): Promise<void> {
-  if (!settings.baseUrl) return;
-  const signal = AbortSignal.timeout(effectiveTimeoutMs(Math.min(WARMUP_TIMEOUT_MS, settings.timeoutMs)));
+// POST /chat/suggestions of kost-ml: the first pills of the chat widget, and
+// the call that starts an instance before the first message. One deadline of
+// ML_TIMEOUT_SECONDS. Any trouble, a 404 from a kost-ml before contract 0.11
+// included, gives no suggestions; it never throws.
+export async function fetchKostMlSuggestions(
+  input: MlKnowledgeInput,
+  settings: MlSettings = mlSettings(),
+): Promise<string[]> {
+  if (!settings.baseUrl) return [];
+  const signal = AbortSignal.timeout(effectiveTimeoutMs(settings.timeoutMs));
+  const knowledge = knowledgePayload(input);
+  const body = JSON.stringify({
+    rooms: knowledge.rooms,
+    ...(knowledge.faq ? { faq: knowledge.faq } : {}),
+    ...(knowledge.profile ? { profile: knowledge.profile } : {}),
+  });
   try {
     const headers = await authHeaders(settings.baseUrl, signal);
-    const response = await fetch(`${settings.baseUrl}/health`, { headers, signal, redirect: "error" });
-    await response.body?.cancel().catch(() => undefined);
+    let response: Response;
+    try {
+      response = await fetch(`${settings.baseUrl}/chat/suggestions`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json; charset=utf-8" },
+        body,
+        signal,
+        redirect: "error",
+      });
+    } catch {
+      throw new MlCallError(signal.aborted ? "timeout" : "unreachable");
+    }
+    if (response.status < 200 || response.status > 299) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new MlCallError("status");
+    }
+    let value: unknown;
+    try {
+      value = JSON.parse(await response.text());
+    } catch {
+      throw new MlCallError(signal.aborted ? "timeout" : "shape");
+    }
+    const parsed = mlSuggestionsAnswerSchema.safeParse(value);
+    if (!parsed.success) throw new MlCallError("shape");
+    return cleanSuggestions(parsed.data.suggestions);
   } catch (error) {
-    logFailure(`warmup ${kindOf(error, signal)}`);
+    logFailure(`suggestions ${kindOf(error, signal)}`);
+    return [];
   }
 }
 

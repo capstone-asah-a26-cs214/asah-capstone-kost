@@ -82,3 +82,98 @@ PROVIDER_ERROR_REPLY = (
     "Maaf kak, layanan chatbot sedang mengalami gangguan sementara sehingga belum bisa menyusun jawaban. "
     "Silakan hubungi pengelola langsung lewat tombol WhatsApp ya kak."
 )
+
+
+# --- chatbot-conversation (3 December 2026): conversational reply templates -------------------
+# Casual-polite Indonesian ("kak", "aku"). None of them states a price, a status, or a house
+# rule; topics come only from suggestions, which only name topics that have data (R4.2).
+# The lead sentences of no_data and out_of_scope are fixed: kost-ml reads them back from the
+# assistant entries of the history to count consecutive failures (R3.3).
+
+NO_DATA_LEAD = "Info soal itu belum ada di sini, kak."
+OUT_OF_SCOPE_LEAD = "Maaf kak, aku cuma bisa bantu soal"
+
+
+def topics_phrase(suggestions: list[str]) -> str:
+    """'"A"', '"A" atau "B"', or '"A", "B", atau "C"'."""
+    quoted = [f'"{text}"' for text in suggestions]
+    if len(quoted) <= 1:
+        return "".join(quoted)
+    return ", ".join(quoted[:-1]) + f", atau {quoted[-1]}"
+
+
+def _offer(suggestions: list[str]) -> str:
+    return f" Yang bisa aku bantu sekarang misalnya {topics_phrase(suggestions)}." if suggestions else ""
+
+
+def greeting_reply(site_name: str) -> str:
+    return (
+        f"Halo kak! Aku asisten info kamar di katalog {site_name}. Mau tanya soal apa? "
+        "Kakak bisa pilih pertanyaan di bawah atau tulis pertanyaannya langsung."
+    )
+
+
+THANKS_REPLY = (
+    "Sama-sama, kak! Kalau masih ada yang mau ditanyakan soal kamar atau kost, "
+    "tinggal tulis atau pilih pertanyaan di bawah ya."
+)
+
+SMALLTALK_ACK_REPLY = "Siap, kak! Ada lagi yang mau ditanyakan? Tinggal tulis atau pilih pertanyaan di bawah ya."
+
+
+def smalltalk_identity_reply(site_name: str) -> str:
+    return (
+        f"Aku asisten chatbot katalog {site_name}, kak. Aku menjawab dari data kamar dan info kost "
+        "yang sudah diverifikasi pengelola. Mau tanya apa?"
+    )
+
+
+def clarify_reply(suggestions: list[str]) -> str:
+    if suggestions:
+        return f"Boleh diperjelas, kak, maksudnya soal apa? Misalnya {topics_phrase(suggestions)}."
+    return "Boleh diperjelas, kak, maksudnya soal apa? Coba tulis pertanyaannya lebih spesifik ya."
+
+
+def no_data_reply(suggestions: list[str]) -> str:
+    return (
+        f"{NO_DATA_LEAD}{_offer(suggestions)} "
+        "Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    )
+
+
+def no_room_code_reply(suggestions: list[str]) -> str:
+    return (
+        f"{NO_DATA_LEAD} Kode kamar itu tidak ada di daftar kamar katalog saat ini.{_offer(suggestions)} "
+        "Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    )
+
+
+def out_of_scope_reply(site_name: str, suggestions: list[str]) -> str:
+    if suggestions:
+        return f"{OUT_OF_SCOPE_LEAD} {site_name}, misalnya {topics_phrase(suggestions)}."
+    return f"{OUT_OF_SCOPE_LEAD} {site_name}, seperti info kamar dan aturan kost."
+
+
+def privacy_reply(site_name: str, suggestions: list[str]) -> str:
+    return (
+        f"{OUT_OF_SCOPE_LEAD} {site_name}, dan aku tidak bisa memberikan email, akun, kata sandi, akses login panel, "
+        f"maupun data pribadi pengelola atau penghuni.{_offer(suggestions)}"
+    )
+
+
+HANDOFF_REQUEST_REPLY = "Boleh, kak. Silakan hubungi pengelola langsung lewat tombol WhatsApp di bawah ya."
+
+HANDOFF_TRANSACTION_REPLY = (
+    "Untuk booking, pembayaran, transfer, atau DP, langsung ke pengelola ya, kak, karena chatbot ini "
+    "tidak bisa menerimanya. Tekan tombol WhatsApp di bawah untuk menghubungi pengelola."
+)
+
+HANDOFF_PAYMENT_DATA_REPLY = (
+    "Nomor rekening dan bukti pembayaran hanya diurus langsung oleh pengelola, kak, jadi tidak bisa aku berikan. "
+    "Silakan hubungi pengelola lewat tombol WhatsApp di bawah ya."
+)
+
+HANDOFF_STREAK_REPLY = (
+    "Sepertinya pertanyaan kakak belum bisa aku jawab dari data yang ada. Biar lebih cepat, "
+    "langsung tanya pengelola lewat tombol WhatsApp di bawah ya, kak."
+)

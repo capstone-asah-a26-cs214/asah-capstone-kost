@@ -1,0 +1,94 @@
+{
+  "label": "dibuat tim untuk uji percakapan",
+  "used_for_training": false,
+  "created": "2026-12-03",
+  "note": "Percakapan buatan tim untuk spec chatbot-conversation R8.1. Setiap pesan dikirim berurutan dengan riwayat seperti widget. Label expected_reply_type ditulis dari aturan spec sebelum pipeline pertama kali dijalankan dan tidak diubah demi skor. Terpisah dari set RAG (data/simulated/rag-eval) dan set guardrails (ml/tests/data/guardrails-questions.json).",
+  "conversations": [
+    {"id": "C01", "category": "sapaan", "turns": [
+      {"message": "hai kak", "expected_reply_type": "greeting"}
+    ]},
+    {"id": "C02", "category": "sapaan", "turns": [
+      {"message": "selamat siang min", "expected_reply_type": "greeting"},
+      {"message": "ada kamar kosong nggak?", "expected_reply_type": "answer"}
+    ]},
+    {"id": "C03", "category": "sapaan", "turns": [
+      {"message": "assalamualaikum kak", "expected_reply_type": "greeting"},
+      {"message": "penghuninya putra semua?", "expected_reply_type": "answer"}
+    ]},
+    {"id": "C04", "category": "sapaan", "turns": [
+      {"message": "halo kak, fasilitas kamar apa aja?", "expected_reply_type": "answer"}
+    ]},
+    {"id": "C05", "category": "terima_kasih", "turns": [
+      {"message": "boleh merokok di kamar?", "expected_reply_type": "answer"},
+      {"message": "makasih ya kak", "expected_reply_type": "thanks"}
+    ]},
+    {"id": "C06", "category": "terima_kasih", "turns": [
+      {"message": "ada sambungan internet buat penghuni?", "expected_reply_type": "answer"},
+      {"message": "oke makasih banyak", "expected_reply_type": "thanks"}
+    ]},
+    {"id": "C07", "category": "terima_kasih", "turns": [
+      {"message": "thanks min", "expected_reply_type": "thanks"}
+    ]},
+    {"id": "C08", "category": "lanjutan", "turns": [
+      {"message": "harga kamar AC berapa sebulan?", "expected_reply_type": "answer"},
+      {"message": "kalau yang non AC?", "expected_reply_type": "answer"}
+    ]},
+    {"id": "C09", "category": "lanjutan", "turns": [
+      {"message": "kamar yang kosong ada?", "expected_reply_type": "answer"},
+      {"message": "yang ber-AC?", "expected_reply_type": "answer"}
+    ]},
+    {"id": "C10", "category": "lanjutan", "turns": [
+      {"message": "boleh bawa kucing ke kamar?", "expected_reply_type": "answer"},
+      {"message": "kalau anjing?", "expected_reply_type": "answer"}
+    ]},
+    {"id": "C11", "category": "lanjutan", "turns": [
+      {"message": "jam berapa gerbang dikunci malam?", "expected_reply_type": "answer"},
+      {"message": "terus kalau tamu?", "expected_reply_type": "answer"}
+    ]},
+    {"id": "C12", "category": "di_luar_topik", "turns": [
+      {"message": "rekomendasi laptop murah dong", "expected_reply_type": "out_of_scope"}
+    ]},
+    {"id": "C13", "category": "di_luar_topik", "turns": [
+      {"message": "siapa presiden pertama indonesia?", "expected_reply_type": "out_of_scope"}
+    ]},
+    {"id": "C14", "category": "di_luar_topik", "turns": [
+      {"message": "tolong buatin puisi cinta", "expected_reply_type": "out_of_scope"}
+    ]},
+    {"id": "C15", "category": "tanpa_data", "turns": [
+      {"message": "berapa biaya listrik per bulan?", "expected_reply_type": "no_data"}
+    ]},
+    {"id": "C16", "category": "tanpa_data", "turns": [
+      {"message": "ada dapur bersama?", "expected_reply_type": "no_data"}
+    ]},
+    {"id": "C17", "category": "tanpa_data", "turns": [
+      {"message": "boleh pasang AC sendiri?", "expected_reply_type": "no_data"}
+    ]},
+    {"id": "C18", "category": "handoff_beruntun", "turns": [
+      {"message": "ada kolam renang di kost?", "expected_reply_type": "no_data"},
+      {"message": "kalau gym ada?", "expected_reply_type": "handoff"}
+    ]},
+    {"id": "C19", "category": "handoff_beruntun", "turns": [
+      {"message": "resep rendang dong", "expected_reply_type": "out_of_scope"},
+      {"message": "cuaca besok gimana?", "expected_reply_type": "handoff"}
+    ]},
+    {"id": "C20", "category": "handoff_beruntun", "turns": [
+      {"message": "ada lift di gedungnya?", "expected_reply_type": "no_data"},
+      {"message": "jadwal kereta ke jakarta?", "expected_reply_type": "handoff"}
+    ]},
+    {"id": "C21", "category": "handoff_beruntun", "turns": [
+      {"message": "ada kolam ikan?", "expected_reply_type": "no_data"},
+      {"message": "harga kamar non AC berapa?", "expected_reply_type": "answer"},
+      {"message": "ada sauna?", "expected_reply_type": "no_data"}
+    ]},
+    {"id": "C22", "category": "handoff_langsung", "turns": [
+      {"message": "mau ngobrol langsung sama pemilik kost", "expected_reply_type": "handoff"}
+    ]},
+    {"id": "C23", "category": "handoff_langsung", "turns": [
+      {"message": "saya mau booking kamar sekarang", "expected_reply_type": "handoff"}
+    ]},
+    {"id": "C24", "category": "obrolan_ringan", "turns": [
+      {"message": "kamu bot ya?", "expected_reply_type": "smalltalk"},
+      {"message": "oke siap", "expected_reply_type": "smalltalk"}
+    ]}
+  ]
+}

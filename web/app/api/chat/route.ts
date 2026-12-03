@@ -145,6 +145,8 @@ export async function POST(request: Request): Promise<Response> {
     roomCodesCount: reply.room_codes.length,
     // kost-web's own fallback (kost-ml not reached) is the fallback path too.
     answerPath: meta.generatedBy === "web_fallback" ? "fallback" : meta.answerPath,
+    // Contract 0.11: the reply type only; the history and suggestions are never stored.
+    replyType: reply.reply_type,
   });
 
   return replyResponse(reply, cookie);

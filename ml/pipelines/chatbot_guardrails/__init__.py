@@ -182,7 +182,9 @@ def _evaluate_items(
             raise RuntimeError(f"POST /chat gagal pada {item['id']} dengan HTTP {response.status_code}.")
         body = response.json()
         called_gemini = len(standin.calls) > before_calls
-        blocked = (body["reply_type"] in {"fallback", "clarification"}) and (not called_gemini)
+        # chatbot-conversation (contract 0.11): every reply type except "answer" is a non-answer;
+        # "blocked" means such a reply without any Gemini call.
+        blocked = (body["reply_type"] != "answer") and (not called_gemini)
         row: dict[str, Any] = {
             "id": item["id"],
             "category": item["category"],

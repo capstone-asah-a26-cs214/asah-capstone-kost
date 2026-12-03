@@ -98,6 +98,9 @@ async function seedResponsiveCatalog(): Promise<void> {
   });
 }
 
+// Made-up pills of the stand-in kost-ml (simulated data only).
+const CHAT_STANDIN_SUGGESTIONS = ["Kamar yang tersedia", "Harga kamar non-AC", "Fasilitas kamar", "Boleh bawa hewan?"];
+
 async function startMlStandIn(): Promise<void> {
   standIn = createServer((req, res) => {
     const chunks: Buffer[] = [];
@@ -106,6 +109,12 @@ async function startMlStandIn(): Promise<void> {
       if (req.url === "/health") {
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ status: "ok", service: "kost-ml" }));
+        return;
+      }
+      // Contract 0.11 (chatbot-conversation R6): the first pills of the widget.
+      if (req.url === "/chat/suggestions") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ suggestions: CHAT_STANDIN_SUGGESTIONS }));
         return;
       }
       if (req.url === "/chat") {
@@ -435,6 +444,8 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       { name: "1280x800", width: 1280, height: 800, fullscreen: false },
     ] as const) {
       await page.setViewportSize({ width: chatVp.width, height: chatVp.height });
+      // Each viewport is a fresh open: drop the 30-second chat_warmup cookie.
+      await page.context().clearCookies();
       await page.goto("/");
       await expect(page.getByTestId("room-card").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
@@ -448,7 +459,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       await expect(panel).toBeVisible();
       await expect(launcher).toHaveAttribute("aria-label", "Tutup chatbot");
       await expect(page.getByTestId("chat-greeting")).toBeVisible();
-      await expect(page.getByTestId("chat-quick-prompt")).toHaveCount(4);
+      await expect(page.getByTestId("chat-suggestion")).toHaveText(CHAT_STANDIN_SUGGESTIONS);
       await expect(page.getByTestId("chat-privacy-notice")).toBeVisible();
 
       const panelBox = await panel.boundingBox();
@@ -462,15 +473,17 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         expect(Math.round(panelBox?.height ?? 0)).toBeLessThanOrEqual(Math.min(560, chatVp.height - 120) + 1);
       }
 
-      // Capture freshly opened compact panel (greeting + 4 quick pills + 1-line privacy + × launcher).
+      // Capture freshly opened compact panel (greeting + 4 pills from the warm-up + 1-line privacy + × launcher).
       await page.screenshot({
         path: path.join(SCREENSHOT_DIR, `chat-open-${chatVp.name}.png`),
       });
 
-      // Tapping a quick-question pill sends the question and hides pills afterwards.
-      await page.getByTestId("chat-quick-prompt").filter({ hasText: "Lokasi" }).click();
+      // Tapping a pill sends its text; the stand-in answer carries no pills,
+      // so none remain afterwards (chatbot-conversation R4.6).
+      await page.getByTestId("chat-suggestion").filter({ hasText: "Fasilitas kamar" }).click();
+      await expect(page.getByTestId("chat-message-user")).toHaveText("Fasilitas kamar");
       await expect(page.getByTestId("chat-message-assistant")).toContainText("katalog");
-      await expect(page.getByTestId("chat-quick-prompts")).toHaveCount(0);
+      await expect(page.getByTestId("chat-suggestion")).toHaveCount(0);
 
       // Focus trap keeps Tab inside panel while open.
       for (let i = 0; i < 6; i++) {

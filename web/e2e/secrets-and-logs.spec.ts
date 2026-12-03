@@ -240,7 +240,7 @@ test("error paths write no cookie, token, email, or message to the log (2.11)", 
   // The error paths really ran.
   expect(statuses.chat).toBe(200);
   expect(statuses["chat too long"]).toBe(422);
-  expect(statuses["warm-up"]).toBe(204);
+  expect(statuses["warm-up"]).toBe(200);
   expect(statuses["upload, bad session"]).toBe(401);
   expect(statuses["upload, disabled account"]).toBe(401);
   expect(statuses["auth down: upload"]).toBe(503);

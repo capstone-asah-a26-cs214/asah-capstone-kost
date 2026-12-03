@@ -289,8 +289,14 @@
           },
           "reply_type": {
             "enum": [
+              "greeting",
+              "thanks",
+              "smalltalk",
               "answer",
-              "clarification",
+              "clarify",
+              "no_data",
+              "out_of_scope",
+              "handoff",
               "fallback"
             ],
             "title": "Reply Type",
@@ -301,6 +307,17 @@
               "type": "string"
             },
             "title": "Room Codes",
+            "type": "array"
+          },
+          "suggestions": {
+            "description": "0 sampai 4 pertanyaan pendek dari topik yang ada datanya di permintaan ini (chatbot-conversation R4).",
+            "items": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Suggestions",
             "type": "array"
           }
         },
@@ -433,6 +450,66 @@
           "address"
         ],
         "title": "ChatSiteFact",
+        "type": "object"
+      },
+      "ChatSuggestionsRequest": {
+        "additionalProperties": false,
+        "description": "POST /chat/suggestions (contract 4.4a): the knowledge base only, same rules as ChatRequest.",
+        "properties": {
+          "faq": {
+            "description": "Daftar entri FAQ terverifikasi dan aktif dari kost-web, maksimal 30 entri.",
+            "items": {
+              "$ref": "#/components/schemas/ChatFaqFact"
+            },
+            "maxItems": 30,
+            "title": "Faq",
+            "type": "array"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatKostProfile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Profil kost dari kost-web, sama dengan POST /chat. Tidak dikirim bila belum diisi."
+          },
+          "rooms": {
+            "description": "Daftar fakta kamar publik yang sudah terverifikasi dari kost-web.",
+            "items": {
+              "$ref": "#/components/schemas/ChatRoomFact"
+            },
+            "title": "Rooms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rooms"
+        ],
+        "title": "ChatSuggestionsRequest",
+        "type": "object"
+      },
+      "ChatSuggestionsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "suggestions": {
+            "description": "0 sampai 4 pertanyaan pendek dari topik yang ada datanya (chatbot-conversation R6.6).",
+            "items": {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "suggestions"
+        ],
+        "title": "ChatSuggestionsResponse",
         "type": "object"
       },
       "ClassifierInfo": {
@@ -897,6 +974,55 @@
           }
         },
         "summary": "Answer room question"
+      }
+    },
+    "/chat/suggestions": {
+      "post": {
+        "description": "chatbot-conversation R6.6: the same selection as POST /chat, without Gemini or embeddings.",
+        "operationId": "chat_suggestions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatSuggestionsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSuggestionsResponse"
+                }
+              }
+            },
+            "description": "Pil saran dari topik yang ada datanya."
+          },
+          "400": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Body bukan JSON yang sah atau kosong (BAD_REQUEST)."
+          },
+          "422": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Isi permintaan tidak memenuhi aturan validasi (VALIDATION_ERROR)."
+          }
+        },
+        "summary": "Suggest questions"
       }
     },
     "/classify": {

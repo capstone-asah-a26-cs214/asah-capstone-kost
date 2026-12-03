@@ -1,25 +1,79 @@
-import { warmKostMl } from "@/lib/server/ml-client";
+import { listPublicFaqEntries } from "@/lib/server/faq";
+import { requestCookie } from "@/lib/server/http";
+import { getKostProfile } from "@/lib/server/kost-profile";
+import { fetchKostMlSuggestions, mlSettings, type MlSettings } from "@/lib/server/ml-client";
+import { listPublicRooms } from "@/lib/server/rooms";
+import type { PublicFaqEntry } from "@/lib/schemas/faq";
+import type { StoredKostProfile } from "@/lib/schemas/kost-profile";
+import type { PublicRoom } from "@/lib/server/rooms";
 
-// POST /api/chat/warmup (requirement 14.1 to 14.3, docs/api-contract.md
-// section 2.3). The chat widget sends it when it opens, so an instance of
-// kost-ml is running when the first message comes.
+// POST /api/chat/warmup (requirement 14.1 to 14.3 of project-foundation,
+// updated by spec chatbot-conversation R6; docs/api-contract.md section 2.3,
+// contract 0.11). The chat widget sends it when it opens: it starts an
+// instance of kost-ml before the first message and gives the first pills.
 //
-// [turunan] T52:
-// - GET /health of kost-ml through ml-client, within WARMUP_TIMEOUT_MS; the
-//   answer is ignored. With http in ML_BASE_URL no ID token is asked for or
-//   sent (14.6); with ML_BASE_URL empty nothing is called (14.2).
-// - The call is awaited before the answer goes out, so the instance of
-//   kost-web still has the request while it waits.
-// - Always 204 without a body, never cached, whatever happened (14.2),
-//   including a configuration that cannot be read.
-// - No Firestore, no Gemini, no chat quota (14.3): only ml-client is used.
-// - The body of the request is not read.
+// - With the chat_warmup cookie (set by this route, 30 seconds): suggestions
+//   [] without reading Firestore and without calling kost-ml. The limit can be
+//   passed by dropping the cookie; the owner accepted that risk
+//   (docs/keputusan.md, 3 December 2026).
+// - Without ML_BASE_URL: suggestions [] without reading Firestore.
+// - Otherwise public rooms (without simulated data), verified FAQ, and the
+//   kost profile are read without a cache; a failed read is not fatal. Then
+//   POST /chat/suggestions of kost-ml through ml-client, within
+//   ML_TIMEOUT_SECONDS. Any trouble gives suggestions [].
+// - Always 200 with { data: { suggestions } }, never cached, never thrown.
+// - No Gemini, no embedding, no chat quota. The body is not read.
 
-export async function POST(): Promise<Response> {
+const WARMUP_COOKIE_NAME = "chat_warmup";
+const WARMUP_COOKIE_PATH = "/api/chat/warmup";
+const WARMUP_COOKIE_MAX_AGE_SECONDS = 30;
+
+function warmupCookieHeader(): string {
+  return `${WARMUP_COOKIE_NAME}=1; Max-Age=${WARMUP_COOKIE_MAX_AGE_SECONDS}; Path=${WARMUP_COOKIE_PATH}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+function suggestionsResponse(suggestions: string[], setCookie: boolean): Response {
+  const response = Response.json(
+    { data: { suggestions } },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
+  );
+  if (setCookie) response.headers.append("Set-Cookie", warmupCookieHeader());
+  return response;
+}
+
+async function readOrNull<T>(label: string, read: () => Promise<T>): Promise<T | null> {
   try {
-    await warmKostMl();
+    return await read();
+  } catch {
+    // Only the kind of read goes into a log.
+    console.error(`Chat warm-up ${label} not read.`);
+    return null;
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  if (requestCookie(request, WARMUP_COOKIE_NAME) !== undefined) {
+    return suggestionsResponse([], false);
+  }
+  let settings: MlSettings;
+  try {
+    settings = mlSettings();
+  } catch {
+    console.error("Chat warm-up failed (unexpected).");
+    return suggestionsResponse([], true);
+  }
+  if (!settings.baseUrl) return suggestionsResponse([], true);
+
+  const rooms: PublicRoom[] =
+    (await readOrNull("rooms", async () => (await listPublicRooms()).filter((room) => !room.isDataSimulated))) ?? [];
+  const faq: PublicFaqEntry[] = (await readOrNull("faq", listPublicFaqEntries)) ?? [];
+  const profile: StoredKostProfile | null = await readOrNull("kost profile", getKostProfile);
+
+  let suggestions: string[] = [];
+  try {
+    suggestions = await fetchKostMlSuggestions({ rooms, faq, profile }, settings);
   } catch {
     console.error("Chat warm-up failed (unexpected).");
   }
-  return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+  return suggestionsResponse(suggestions, true);
 }

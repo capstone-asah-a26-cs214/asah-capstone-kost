@@ -79,6 +79,8 @@ Katalog berurutan (teks ≤ 40 karakter, kunci topik, predikat data):
 - `ML_BASE_URL` kosong: 200 `[]` tanpa membaca apa pun.
 - Widget menyimpan waktu warmup terakhir dan saran terakhir di `useRef` (memori tab). Dalam 30 detik, warmup tidak dipanggil lagi.
 - Sapaan langsung tampil. Area pil di bawahnya menampilkan *skeleton* (`aria-busy="true"`) sampai warmup selesai. Di bawah area itu tidak ada isi, jadi tidak ada yang bergeser.
+  - Area pil awal selalu setinggi satu baris (`h-11`). Pil yang tidak muat digeser ke samping, tidak terbungkus.
+  - Alasannya: di desktop panel menempel ke bawah layar dan tingginya mengikuti isi. Baris kedua akan membuat panel tumbuh ke atas dan menggeser sapaan. Hal ini ditemukan e2e 1280 px, 3 Desember 2026.
 
 ## 6. Penanganan error dan jalur cadangan
 

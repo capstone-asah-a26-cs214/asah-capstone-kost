@@ -17,12 +17,17 @@ import {
   CHAT_PRIVACY_INFO_LABEL,
   CHAT_PRIVACY_NOTICE,
   CHAT_PRIVACY_SHORT_NOTICE,
-  CHAT_QUICK_PROMPTS,
+  CHAT_REPLY_TYPES,
   CHAT_ROOM_TRIGGER_LABEL,
   CHAT_SEND_ARIA_LABEL,
   CHAT_TOO_LONG_ERROR,
+  CHAT_WARMUP_INTERVAL_MS,
   CHAT_WIDGET_TITLE,
+  chatReplyBadge,
+  chatWhatsappStyle,
+  cleanChatSuggestions,
   countUnicodeCodePoints,
+  normalizeChatReplyType,
   validateChatDraft,
 } from "@/lib/chat-text";
 import { webRoot } from "./helpers/repo-files";
@@ -74,13 +79,6 @@ describe("Floating ChatWidget SSR guard and source invariants (R4, R5, RP8)", ()
     expect(triggerHtml).toBe("");
     expect(CHAT_WIDGET_TITLE).toBe("Tanya chatbot");
     expect(CHAT_GREETING_MESSAGE).toBe("Halo kak, mau tanya apa soal kamar?");
-    expect(CHAT_QUICK_PROMPTS.map((p) => p.label)).toEqual([
-      "Harga kamar",
-      "Kamar tersedia",
-      "Fasilitas",
-      "Lokasi",
-    ]);
-    expect(CHAT_QUICK_PROMPTS.every((p) => p.question.length >= 10)).toBe(true);
     expect(CHAT_INPUT_PLACEHOLDER).toBe("Tulis pertanyaan…");
     expect(CHAT_SEND_ARIA_LABEL).toBe("Kirim");
     expect(CHAT_COUNTER_VISIBLE_AT).toBe(400);
@@ -108,6 +106,53 @@ describe("Floating ChatWidget SSR guard and source invariants (R4, R5, RP8)", ()
     expect(widgetSource).toContain("OPEN_CHATBOT_EVENT");
     expect(wrapperSource).not.toMatch(/ml-client/);
     expect(wrapperSource).toContain("getConfig().mlBaseUrl === null");
+  });
+});
+
+// Spec chatbot-conversation (contract 0.11): WhatsApp, badges, and pills per reply type.
+describe("reply types and pills of the widget (chatbot-conversation R1, R3.4, R4.6, R6.4)", () => {
+  it("shows WhatsApp only for no_data (as an option), handoff, and fallback (prominent)", () => {
+    const styles = Object.fromEntries(CHAT_REPLY_TYPES.map((type) => [type, chatWhatsappStyle(type)]));
+    expect(styles).toEqual({
+      greeting: "none",
+      thanks: "none",
+      smalltalk: "none",
+      answer: "none",
+      clarify: "none",
+      no_data: "option",
+      out_of_scope: "none",
+      handoff: "prominent",
+      fallback: "prominent",
+    });
+  });
+
+  it("puts no badge on small talk and answers, and a distinct badge on the rest", () => {
+    for (const type of ["greeting", "thanks", "smalltalk", "answer"] as const) {
+      expect(chatReplyBadge(type)).toBeNull();
+    }
+    const badges = (["clarify", "no_data", "out_of_scope", "handoff", "fallback"] as const).map(chatReplyBadge);
+    expect(badges).toEqual(["Klarifikasi", "Info belum tersedia", "Di luar topik", "Perlu pengelola", "Jawaban cadangan"]);
+  });
+
+  it("shows an unknown reply type as a fallback", () => {
+    expect(normalizeChatReplyType("greeting")).toBe("greeting");
+    expect(normalizeChatReplyType("clarification")).toBe("fallback");
+    expect(normalizeChatReplyType(undefined)).toBe("fallback");
+  });
+
+  it("keeps at most 4 short distinct pills and never the old static ones", () => {
+    expect(cleanChatSuggestions(null)).toEqual([]);
+    expect(cleanChatSuggestions(["Harga kamar AC", " Harga kamar AC ", "", 3, "y".repeat(41), "a", "b", "c"])).toEqual([
+      "Harga kamar AC",
+      "a",
+      "b",
+      "c",
+    ]);
+    const widgetSource = stripComments(
+      readFileSync(path.join(webRoot, "components", "catalog", "chat-widget.tsx"), "utf8"),
+    );
+    expect(widgetSource).not.toMatch(/CHAT_QUICK_PROMPTS|Di mana lokasi kostnya/);
+    expect(CHAT_WARMUP_INTERVAL_MS).toBe(30_000);
   });
 });
 

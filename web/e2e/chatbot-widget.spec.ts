@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
-import { ML_STANDIN_PORT, SERVER_ENV, serverUrl } from "./env";
+import { ML_STANDIN_PORT, SERVER_ENV, SERVERS, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
@@ -25,7 +25,76 @@ const SECRET_MARKER = "PENANDA-PESAN-E2E-491b";
 let noMlServer: StandaloneProcess | undefined;
 let standIn: Server | null = null;
 const standInRequests: Array<{ method: string; url: string; body: string }> = [];
-let standInMode: "answer" | "clarification" = "answer";
+type StandInMode = "answer" | "clarify" | "greeting" | "no_data" | "handoff";
+let standInMode: StandInMode = "answer";
+// The stand-in answers POST /chat/suggestions after this delay, so the
+// placeholder pills can be seen (chatbot-conversation R6.1).
+let warmupDelayMs = 0;
+
+// Contract 0.11 answers of the stand-in kost-ml; every text is made up.
+const WARMUP_SUGGESTIONS = ["Kamar yang tersedia", "Harga kamar non-AC", "Boleh bawa hewan?"];
+const ANSWER_SUGGESTIONS = ["Fasilitas kamar", "Ada jam malam?"];
+
+function standInAnswer(mode: StandInMode): Record<string, unknown> {
+  const base = {
+    fallback_reason: null,
+    confidence: null,
+    is_confident: false,
+    room_codes: [],
+    generated_by: "static_faq",
+    model: null,
+    answer_path: "fallback",
+    suggestions: ANSWER_SUGGESTIONS,
+  };
+  switch (mode) {
+    case "clarify":
+      return {
+        ...base,
+        reply: 'Kakak mau tanya yang mana dulu? Misalnya "Fasilitas kamar" atau "Ada jam malam?".',
+        reply_type: "clarify",
+        intent: "ambiguous_or_general",
+        confidence: 0.78,
+        is_confident: true,
+      };
+    case "greeting":
+      return {
+        ...base,
+        reply: "Halo kak! Aku asisten chatbot Kost Umik Susi. Ada yang bisa aku bantu?",
+        reply_type: "greeting",
+        intent: "ambiguous_or_general",
+      };
+    case "no_data":
+      return {
+        ...base,
+        reply: "Info soal itu belum ada di sini, kak. Aku bisa bantu soal fasilitas kamar.",
+        reply_type: "no_data",
+        fallback_reason: "no_data",
+        intent: "unknown",
+      };
+    case "handoff":
+      return {
+        ...base,
+        reply: "Untuk itu langsung ke pengelola ya, kak.",
+        reply_type: "handoff",
+        fallback_reason: "out_of_scope",
+        intent: "out_of_scope",
+        suggestions: [],
+      };
+    default:
+      return {
+        ...base,
+        reply: `Halo kak, kamar ${ROOM_CODE} tarifnya Rp850.000 per bulan.`,
+        reply_type: "answer",
+        intent: "price",
+        confidence: 0.91,
+        is_confident: true,
+        room_codes: [ROOM_CODE],
+        generated_by: "generative",
+        model: "gemini-e2e-standin",
+        answer_path: "retrieval",
+      };
+  }
+}
 
 async function startMlStandIn(): Promise<void> {
   standIn = createServer((req, res) => {
@@ -39,39 +108,16 @@ async function startMlStandIn(): Promise<void> {
         res.end(JSON.stringify({ status: "ok", service: "kost-ml" }));
         return;
       }
+      if (req.url === "/chat/suggestions") {
+        setTimeout(() => {
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ suggestions: WARMUP_SUGGESTIONS }));
+        }, warmupDelayMs);
+        return;
+      }
       if (req.url === "/chat") {
         res.writeHead(200, { "Content-Type": "application/json" });
-        if (standInMode === "clarification") {
-          res.end(
-            JSON.stringify({
-              reply: "Halo kak, boleh diperjelas mau tanya harga, fasilitas, atau lokasi?",
-              reply_type: "clarification",
-              fallback_reason: null,
-              intent: "ambiguous_or_general",
-              confidence: 0.78,
-              is_confident: true,
-              room_codes: [],
-              generated_by: "static_faq",
-              model: null,
-              answer_path: "fallback",
-            }),
-          );
-          return;
-        }
-        res.end(
-          JSON.stringify({
-            reply: `Halo kak, kamar ${ROOM_CODE} tarifnya Rp850.000 per bulan.`,
-            reply_type: "answer",
-            fallback_reason: null,
-            intent: "price",
-            confidence: 0.91,
-            is_confident: true,
-            room_codes: [ROOM_CODE],
-            generated_by: "generative",
-            model: "gemini-e2e-standin",
-            answer_path: "retrieval",
-          }),
-        );
+        res.end(JSON.stringify(standInAnswer(standInMode)));
         return;
       }
       res.writeHead(404);
@@ -105,6 +151,7 @@ test.beforeEach(async () => {
   });
   standInRequests.length = 0;
   standInMode = "answer";
+  warmupDelayMs = 0;
 });
 
 test.afterEach(async () => {
@@ -159,17 +206,19 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
 
   const warmupPromise = page.waitForResponse("**/api/chat/warmup");
   await launcher.click();
-  expect((await warmupPromise).status()).toBe(204);
+  // Contract 0.11: 200 with the first pills (chatbot-conversation R6.2).
+  expect((await warmupPromise).status()).toBe(200);
   await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
   // Launcher transforms into close button while panel is open (R4.1).
   await expect(launcher).toHaveAttribute("aria-label", "Tutup chatbot");
   await expect(launcher).toHaveAttribute("aria-expanded", "true");
 
-  // Header has no subtitle; greeting bubble and 4 quick-question pills (>= 44 px) appear (R4.5).
+  // Header has no subtitle; greeting bubble and the pills of the warm-up
+  // (>= 44 px) appear (R4.5; chatbot-conversation R6.1 replaces the static pills).
   await expect(page.getByTestId("chat-greeting")).toHaveText("Halo kak, mau tanya apa soal kamar?");
-  const quickPills = page.getByTestId("chat-quick-prompt");
-  await expect(quickPills).toHaveText(["Harga kamar", "Kamar tersedia", "Fasilitas", "Lokasi"]);
-  for (let i = 0; i < 4; i++) {
+  const quickPills = page.getByTestId("chat-suggestion");
+  await expect(quickPills).toHaveText(WARMUP_SUGGESTIONS);
+  for (let i = 0; i < WARMUP_SUGGESTIONS.length; i++) {
     const pillBox = await quickPills.nth(i).boundingBox();
     expect(pillBox?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
@@ -190,10 +239,10 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   await notice.locator("summary").click();
   await expect(page.getByTestId("chat-privacy-detail")).not.toBeVisible();
 
-  await expect.poll(() => standInRequests.filter((r) => r.url === "/health").length).toBe(1);
+  await expect.poll(() => standInRequests.filter((r) => r.url === "/chat/suggestions").length).toBe(1);
 
   // Closing via close button returns focus to launcher (which reverts to "Buka chatbot"),
-  // and reopening must NOT send a second warmup.
+  // and reopening within 30 seconds must NOT send a second warmup (R6.4).
   await page.getByTestId("chat-widget-close").click();
   await expect(page.getByTestId("chat-widget-panel")).toHaveCount(0);
   await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
@@ -201,7 +250,8 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   await launcher.click();
   await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
   await page.waitForTimeout(300);
-  expect(standInRequests.filter((r) => r.url === "/health")).toHaveLength(1);
+  expect(standInRequests.filter((r) => r.url === "/chat/suggestions")).toHaveLength(1);
+  await expect(page.getByTestId("chat-suggestion")).toHaveText(WARMUP_SUGGESTIONS);
 
   // Arrow send button is 44 px with aria-label="Kirim"; counter hidden below 400 chars (R4.3, R4.5).
   const input = page.getByTestId("chat-input");
@@ -262,7 +312,7 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   await submit.click();
   await expect(page.getByTestId("chat-validation-error")).toContainText("Tulis pertanyaan lebih dulu.");
   expect(standInRequests.filter((r) => r.url === "/chat")).toHaveLength(0);
-  await expect(page.getByTestId("chat-quick-prompts")).toBeVisible();
+  await expect(page.getByTestId("chat-suggestions")).toBeVisible();
 
   // Unicode code point counter (T48): appears at >= 400 chars and rejects 501 emoji locally.
   const smile = String.fromCodePoint(0x1f642);
@@ -276,16 +326,21 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   await input.fill("");
   await expect(page.getByTestId("chat-char-counter")).toHaveCount(0);
 
-  // Tapping quick-question pill sends the full question via /api/chat and hides pills afterwards (R4.5).
-  await page.getByTestId("chat-quick-prompt").filter({ hasText: "Harga kamar" }).click();
-  await expect(page.getByTestId("chat-message-user").first()).toHaveText("Berapa harga kamar per bulan?");
+  // Tapping a pill sends its text via /api/chat; the first pills give way to
+  // the pills of the answer, under that answer only (chatbot-conversation R4.6).
+  await page.getByTestId("chat-suggestion").filter({ hasText: "Harga kamar non-AC" }).click();
+  await expect(page.getByTestId("chat-message-user").first()).toHaveText("Harga kamar non-AC");
   await expect(page.getByTestId("chat-message-assistant").first()).toContainText(`kamar ${ROOM_CODE}`);
-  await expect(page.getByTestId("chat-quick-prompts")).toHaveCount(0);
+  await expect(page.getByTestId("chat-suggestion")).toHaveText(ANSWER_SUGGESTIONS);
+  await expect(
+    page.getByTestId("chat-message-assistant").first().getByTestId("chat-suggestion"),
+  ).toHaveCount(ANSWER_SUGGESTIONS.length);
+  await expect(page.getByTestId("chat-whatsapp-link")).toHaveCount(0);
   const roomLink = page.getByTestId("chat-room-links").getByRole("link", { name: `Kamar ${ROOM_CODE}` });
   await expect(roomLink).toHaveAttribute("href", `/kamar/${ROOM_CODE}`);
 
   // Shift+Enter adds a newline without sending; Enter submits the message (R4.5).
-  standInMode = "clarification";
+  standInMode = "clarify";
   await input.click();
   await page.keyboard.type("Info kost dong");
   await page.keyboard.press("Shift+Enter");
@@ -326,10 +381,13 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
       "generatedBy",
       "intent",
       "isConfident",
+      "replyType",
       "roomCodesCount",
     ]);
     // chatbot-rag R4.2: the answer path from kost-ml, never question text.
     expect(["retrieval", "fallback"]).toContain(data.answerPath);
+    // chatbot-conversation R7.2: the reply type only.
+    expect(["answer", "clarify"]).toContain(data.replyType);
     const text = JSON.stringify(data);
     expect(text).not.toContain(SECRET_MARKER);
     expect(text).not.toContain("tarifnya Rp850.000");
@@ -380,3 +438,118 @@ test("room detail widget handles kost-ml down fallback and 429 quota limit witho
 
   await expectFitsPhoneWidth(page);
 });
+
+// Spec chatbot-conversation (contract 0.11) at 360 px and 1280 px: the
+// greeting shows at once and does not move when the pills arrive, pills are
+// tappable, WhatsApp shows per reply type, at most 6 history entries go out,
+// and the conversation is gone when the tab closes (R1, R3.4, R4.6, R5, R6.1).
+for (const viewport of [
+  { name: "360x780", width: 360, height: 780, isMobile: true },
+  { name: "1280x800", width: 1280, height: 800, isMobile: false },
+]) {
+  test(`conversation reply types, pills, and tab memory at ${viewport.name} (chatbot-conversation)`, async ({
+    browser,
+  }) => {
+    await startMlStandIn();
+    warmupDelayMs = 1_200;
+    const context = await browser.newContext({
+      baseURL: serverUrl(SERVERS[0].port),
+      viewport: { width: viewport.width, height: viewport.height },
+      isMobile: viewport.isMobile,
+      hasTouch: viewport.isMobile,
+      deviceScaleFactor: 2,
+      locale: "id-ID",
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto("/");
+      await page.getByTestId("chat-widget-toggle").click();
+
+      // R6.1: the greeting at once, placeholder pills while the warm-up runs.
+      const greeting = page.getByTestId("chat-greeting");
+      await expect(greeting).toBeVisible();
+      await expect(page.getByTestId("chat-suggestions-loading")).toBeVisible();
+      await expect(page.getByTestId("chat-suggestions-loading")).toHaveAttribute("aria-busy", "true");
+      const greetingBefore = await greeting.boundingBox();
+      await expect(page.getByTestId("chat-suggestion")).toHaveText(WARMUP_SUGGESTIONS);
+      await expect(page.getByTestId("chat-suggestions-loading")).toHaveCount(0);
+      const greetingAfter = await greeting.boundingBox();
+      expect(greetingAfter?.x).toBe(greetingBefore?.x);
+      expect(greetingAfter?.y).toBe(greetingBefore?.y);
+      expect(greetingAfter?.height).toBe(greetingBefore?.height);
+      for (const pill of await page.getByTestId("chat-suggestion").all()) {
+        expect((await pill.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+      }
+      await expect(page.getByTestId("chat-whatsapp-link")).toHaveCount(0);
+
+      const latest = () => page.getByTestId("chat-message-assistant").last();
+      const send = async (text: string, mode: StandInMode, expectedCount: number) => {
+        standInMode = mode;
+        await page.getByTestId("chat-input").fill(text);
+        await page.getByTestId("chat-submit").click();
+        await expect(page.getByTestId("chat-message-assistant")).toHaveCount(expectedCount);
+      };
+
+      // A pill is tappable and sends its own text.
+      standInMode = "answer";
+      await page.getByTestId("chat-suggestion").filter({ hasText: "Kamar yang tersedia" }).click();
+      await expect(page.getByTestId("chat-message-user").first()).toHaveText("Kamar yang tersedia");
+      await expect(latest()).toHaveAttribute("data-reply-type", "answer");
+      await expect(latest().getByTestId("chat-suggestion")).toHaveText(ANSWER_SUGGESTIONS);
+
+      // R1.2: a greeting has no WhatsApp at all.
+      await send("halo", "greeting", 2);
+      await expect(latest()).toHaveAttribute("data-reply-type", "greeting");
+      await expect(latest().getByTestId("chat-reply-badge")).toHaveCount(0);
+      await expect(page.getByTestId("chat-whatsapp-link")).toHaveCount(0);
+
+      // R1.5: no_data offers WhatsApp as one option among the pills.
+      await send("zxcvbnm", "no_data", 3);
+      await expect(latest().getByTestId("chat-reply-badge")).toHaveText("Info belum tersedia");
+      const option = latest().getByTestId("chat-suggestions").getByTestId("chat-whatsapp-link");
+      await expect(option).toHaveAttribute("data-variant", "option");
+      await expect(latest().getByTestId("chat-suggestion")).toHaveText(ANSWER_SUGGESTIONS);
+
+      // R3.4: handoff shows the prominent WhatsApp button; earlier pills are gone.
+      await send("mau ngobrol sama pengelola", "handoff", 4);
+      await expect(latest().getByTestId("chat-reply-badge")).toHaveText("Perlu pengelola");
+      await expect(page.getByTestId("chat-whatsapp-link")).toHaveCount(1);
+      await expect(latest().getByTestId("chat-whatsapp-link")).toHaveAttribute("data-variant", "prominent");
+      await expect(page.getByTestId("chat-suggestion")).toHaveCount(0);
+
+      // R5.1: the fourth message went out with exactly the last 6 entries.
+      const chats = standInRequests.filter((request) => request.url === "/chat");
+      expect(chats).toHaveLength(4);
+      const lastBody = JSON.parse(chats[3].body) as { history: Array<{ role: string; content: string }> };
+      expect(lastBody.history).toHaveLength(6);
+      expect(lastBody.history[0]).toEqual({ role: "user", content: "Kamar yang tersedia" });
+      expect(lastBody.history.at(-1)?.role).toBe("assistant");
+
+      if (viewport.isMobile) {
+        await expectFitsPhoneWidth(page);
+        await expectTouchTargets(page);
+      }
+
+      // R5.2: no conversation text in browser storage (the visit tracker's own
+      // sessionStorage keys hold page paths only); a new tab starts empty.
+      const stored = await page.evaluate(() =>
+        [window.localStorage, window.sessionStorage]
+          .flatMap((storage) => Object.keys(storage).map((key) => `${key}=${storage.getItem(key) ?? ""}`))
+          .join("\n"),
+      );
+      for (const text of ["Kamar yang tersedia", "halo", "zxcvbnm", "mau ngobrol sama pengelola"]) {
+        expect(stored).not.toContain(text);
+      }
+      expect(stored.toLowerCase()).not.toContain("chat");
+      await page.close();
+      const reopened = await context.newPage();
+      await reopened.goto("/");
+      await reopened.getByTestId("chat-widget-toggle").click();
+      await expect(reopened.getByTestId("chat-greeting")).toBeVisible();
+      await expect(reopened.getByTestId("chat-message-user")).toHaveCount(0);
+      await expect(reopened.getByTestId("chat-message-assistant")).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+}

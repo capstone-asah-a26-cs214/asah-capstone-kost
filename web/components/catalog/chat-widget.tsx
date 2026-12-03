@@ -10,13 +10,12 @@ import {
   useSyncExternalStore,
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from "react";
 import { ArrowRightIcon, CloseIcon, MessageIcon } from "@/components/ui/icons";
 import {
-  CHAT_CLARIFICATION_BADGE,
   CHAT_CLOSE_ARIA_LABEL,
   CHAT_COUNTER_VISIBLE_AT,
-  CHAT_FALLBACK_BADGE,
   CHAT_GREETING_MESSAGE,
   CHAT_HISTORY_LIMIT,
   CHAT_INPUT_LABEL,
@@ -28,14 +27,22 @@ import {
   CHAT_PRIVACY_INFO_LABEL,
   CHAT_PRIVACY_NOTICE,
   CHAT_PRIVACY_SHORT_NOTICE,
-  CHAT_QUICK_PROMPTS,
   CHAT_RELATED_ROOMS_LABEL,
   CHAT_SEND_ARIA_LABEL,
+  CHAT_SUGGESTIONS_LABEL,
+  CHAT_SUGGESTIONS_LOADING_LABEL,
+  CHAT_WARMUP_INTERVAL_MS,
   CHAT_WHATSAPP_LABEL,
+  CHAT_WHATSAPP_OPTION_LABEL,
   CHAT_WIDGET_TITLE,
   OPEN_CHATBOT_EVENT,
+  chatReplyBadge,
+  chatWhatsappStyle,
+  cleanChatSuggestions,
   countUnicodeCodePoints,
+  normalizeChatReplyType,
   validateChatDraft,
+  type ChatReplyType,
 } from "@/lib/chat-text";
 import type { ChatHistoryEntry } from "@/lib/schemas/chat";
 import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
@@ -44,8 +51,10 @@ import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
 // /kamar/{code} (spec model-service-chatbot R4 & R5; responsive-public R4,
 // RP8, RP15). Rendered ONLY when ML_BASE_URL is configured on the server AND
 // after JavaScript mounts (zero dead buttons without JS), hidden when printed.
-// Sends POST /api/chat/warmup at most once on first open (14.12) and stores
-// conversation strictly in React state memory.
+// Sends POST /api/chat/warmup when opened, at most once per 30 seconds per tab
+// (chatbot-conversation R6.4), and shows its suggestions as the first pills.
+// The conversation lives strictly in React state memory: nothing goes to
+// localStorage, sessionStorage, or a cookie, so it is gone when the tab closes.
 
 const LAUNCHER_SIZE_PX = 56;
 const LAUNCHER_GAP_PX = 12;
@@ -108,21 +117,26 @@ type ChatTurn =
       id: string;
       role: "assistant";
       content: string;
-      replyType: "answer" | "clarification" | "fallback";
+      replyType: ChatReplyType;
       roomCodes: string[];
       suggestContact: boolean;
+      suggestions: string[];
     };
 
 type ApiChatSuccess = {
   data: {
     reply: string;
-    reply_type: "answer" | "clarification" | "fallback";
+    reply_type: string;
     fallback_reason: string | null;
     intent: string | null;
     room_codes: string[];
     suggest_contact: boolean;
+    suggestions?: unknown;
   };
 };
+
+// null while the warm-up is running; [] after a failure or without pills.
+type InitialSuggestions = string[] | null;
 
 type ApiChatError = {
   error?: {
@@ -130,6 +144,53 @@ type ApiChatError = {
     message?: string;
   };
 };
+
+// Pills that send their own text (chatbot-conversation R4.6), with an extra
+// item such as the WhatsApp option of a no_data reply (R1.5).
+function SuggestionPills({
+  suggestions,
+  disabled,
+  onPick,
+  extra = null,
+  singleRow = false,
+}: {
+  suggestions: string[];
+  disabled: boolean;
+  onPick: (text: string) => void;
+  extra?: ReactNode;
+  // R6.1: the first pills keep the one-row height of the placeholder (they
+  // scroll sideways instead of wrapping), so the bottom-anchored desktop panel
+  // does not grow and the greeting never moves.
+  singleRow?: boolean;
+}) {
+  if (suggestions.length === 0 && extra === null) return null;
+  return (
+    <div
+      data-testid="chat-suggestions"
+      className={
+        singleRow
+          ? "flex h-11 flex-nowrap gap-2 overflow-x-auto overflow-y-hidden [scrollbar-width:none] *:shrink-0 *:whitespace-nowrap"
+          : "flex flex-wrap gap-2"
+      }
+      role="group"
+      aria-label={CHAT_SUGGESTIONS_LABEL}
+    >
+      {suggestions.map((text) => (
+        <button
+          key={text}
+          type="button"
+          data-testid="chat-suggestion"
+          disabled={disabled}
+          onClick={() => onPick(text)}
+          className="inline-flex min-h-11 items-center rounded-full border border-control-line bg-surface px-3.5 text-left text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
+        >
+          {text}
+        </button>
+      ))}
+      {extra}
+    </div>
+  );
+}
 
 type Props = {
   whatsappNumber: string | null;
@@ -154,7 +215,11 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
   const [validationError, setValidationError] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
 
-  const warmedUpRef = useRef(false);
+  const [initialSuggestions, setInitialSuggestions] = useState<InitialSuggestions>(null);
+
+  // Time and pills of the last warm-up of this tab, in memory only.
+  const lastWarmupAtRef = useRef<number | null>(null);
+  const lastWarmupSuggestionsRef = useRef<string[]>([]);
   const turnSeqRef = useRef(0);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -165,12 +230,35 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
   const charCount = countUnicodeCodePoints(draft);
   const showCharCounter = charCount >= CHAT_COUNTER_VISIBLE_AT;
   const isOverLimit = charCount > CHAT_MESSAGE_LIMIT;
-  const showQuickPrompts = turns.length === 0 && !isSending;
+  const showInitialSuggestions = turns.length === 0 && !isSending;
 
   const triggerWarmup = useCallback(() => {
-    if (warmedUpRef.current) return;
-    warmedUpRef.current = true;
-    void fetch("/api/chat/warmup", { method: "POST" }).catch(() => undefined);
+    const now = Date.now();
+    const lastAt = lastWarmupAtRef.current;
+    if (lastAt !== null && now - lastAt < CHAT_WARMUP_INTERVAL_MS) {
+      setInitialSuggestions(lastWarmupSuggestionsRef.current);
+      return;
+    }
+    lastWarmupAtRef.current = now;
+    setInitialSuggestions(null);
+    void (async () => {
+      let suggestions: string[] = [];
+      try {
+        const response = await fetch("/api/chat/warmup", { method: "POST" });
+        if (response.ok) {
+          const payload = (await response.json().catch(() => null)) as { data?: { suggestions?: unknown } } | null;
+          suggestions = cleanChatSuggestions(payload?.data?.suggestions);
+        }
+      } catch {
+        suggestions = [];
+      }
+      // A warm-up answered from the cookie limit has no pills; keep the last ones then.
+      if (suggestions.length === 0 && lastWarmupSuggestionsRef.current.length > 0) {
+        suggestions = lastWarmupSuggestionsRef.current;
+      }
+      lastWarmupSuggestionsRef.current = suggestions;
+      setInitialSuggestions(suggestions);
+    })();
   }, []);
 
   const openPanel = useCallback(() => {
@@ -345,9 +433,10 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
             id: botTurnId,
             role: "assistant",
             content: data.reply,
-            replyType: data.reply_type,
+            replyType: normalizeChatReplyType(data.reply_type),
             roomCodes: Array.isArray(data.room_codes) ? data.room_codes : [],
             suggestContact: Boolean(data.suggest_contact),
+            suggestions: cleanChatSuggestions(data.suggestions),
           },
         ]);
         if (clearDraft) setDraft("");
@@ -377,12 +466,27 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
     }
   }
 
-  function renderWhatsappAction() {
+  function renderWhatsappAction(variant: "option" | "prominent" = "prominent") {
     if (whatsappUrl === null) {
       return (
         <p data-testid="chat-whatsapp-missing" className="text-xs font-semibold text-ink-2">
           {WHATSAPP_MISSING_NOTE}
         </p>
+      );
+    }
+    if (variant === "option") {
+      return (
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="chat-whatsapp-link"
+          data-variant="option"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control-line bg-surface px-3.5 text-sm font-semibold text-accent transition-colors hover:border-accent hover:text-accent-hover"
+        >
+          <MessageIcon className="h-4 w-4 shrink-0" />
+          {CHAT_WHATSAPP_OPTION_LABEL}
+        </a>
       );
     }
     return (
@@ -391,6 +495,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
         target="_blank"
         rel="noopener noreferrer"
         data-testid="chat-whatsapp-link"
+        data-variant="prominent"
         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-surface transition-colors hover:bg-accent-hover"
       >
         <MessageIcon className="h-4 w-4 shrink-0" />
@@ -398,6 +503,12 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
       </a>
     );
   }
+
+  function handleSuggestionPick(text: string) {
+    void sendMessage(text, false);
+  }
+
+  const lastTurn = turns.length > 0 ? turns[turns.length - 1] : null;
 
   const launcherBottomPx = isCompact ? (hasStickyWhatsappBar ? barOffsetPx : 16) : 24;
   const panelBottomPx = launcherBottomPx + LAUNCHER_SIZE_PX + LAUNCHER_GAP_PX;
@@ -476,26 +587,29 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
               <p className="max-w-[70ch]">{CHAT_GREETING_MESSAGE}</p>
             </div>
 
-            {showQuickPrompts && (
-              <div
-                data-testid="chat-quick-prompts"
-                className="flex flex-wrap gap-2"
-                role="group"
-                aria-label="Pertanyaan cepat"
-              >
-                {CHAT_QUICK_PROMPTS.map((prompt) => (
-                  <button
-                    key={prompt.label}
-                    type="button"
-                    data-testid="chat-quick-prompt"
-                    onClick={() => void sendMessage(prompt.question, false)}
-                    className="inline-flex min-h-11 items-center rounded-full border border-control-line bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent"
-                  >
-                    {prompt.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            {showInitialSuggestions &&
+              (initialSuggestions === null ? (
+                // R6.1: one row of placeholder pills while the warm-up runs;
+                // nothing sits below it, so the greeting never moves.
+                <div
+                  data-testid="chat-suggestions-loading"
+                  aria-busy="true"
+                  aria-label={CHAT_SUGGESTIONS_LOADING_LABEL}
+                  role="status"
+                  className="flex h-11 gap-2 overflow-hidden"
+                >
+                  <span className="h-11 w-28 animate-pulse rounded-full bg-card-line motion-reduce:animate-none" />
+                  <span className="h-11 w-36 animate-pulse rounded-full bg-card-line motion-reduce:animate-none" />
+                  <span className="h-11 w-24 animate-pulse rounded-full bg-card-line motion-reduce:animate-none" />
+                </div>
+              ) : (
+                <SuggestionPills
+                  suggestions={initialSuggestions}
+                  disabled={isSending}
+                  onPick={handleSuggestionPick}
+                  singleRow
+                />
+              ))}
 
             {turns.length > 0 && (
               <ol
@@ -503,24 +617,33 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                 data-testid="chat-messages"
                 className="space-y-3"
               >
-                {turns.map((turn) =>
-                  turn.role === "user" ? (
-                    <li key={turn.id} data-testid="chat-message-user" className="flex justify-end">
-                      <div className="max-w-[85%] rounded-2xl bg-accent px-3.5 py-2.5 text-sm break-words text-surface">
-                        <p className="max-w-[70ch] whitespace-pre-wrap">{turn.content}</p>
-                      </div>
-                    </li>
-                  ) : (
-                    <li key={turn.id} data-testid="chat-message-assistant" className="space-y-2">
+                {turns.map((turn) => {
+                  if (turn.role === "user") {
+                    return (
+                      <li key={turn.id} data-testid="chat-message-user" className="flex justify-end">
+                        <div className="max-w-[85%] rounded-2xl bg-accent px-3.5 py-2.5 text-sm break-words text-surface">
+                          <p className="max-w-[70ch] whitespace-pre-wrap">{turn.content}</p>
+                        </div>
+                      </li>
+                    );
+                  }
+                  const badge = chatReplyBadge(turn.replyType);
+                  const whatsappStyle = turn.suggestContact ? chatWhatsappStyle(turn.replyType) : "none";
+                  const isLatest = lastTurn?.id === turn.id;
+                  return (
+                    <li
+                      key={turn.id}
+                      data-testid="chat-message-assistant"
+                      data-reply-type={turn.replyType}
+                      className="space-y-2"
+                    >
                       <div className="space-y-2 rounded-2xl border border-card-line bg-surface p-3.5 text-sm break-words text-ink">
-                        {turn.replyType !== "answer" && (
+                        {badge && (
                           <p
                             data-testid="chat-reply-badge"
                             className="text-xs font-bold text-ink-2"
                           >
-                            {turn.replyType === "clarification"
-                              ? CHAT_CLARIFICATION_BADGE
-                              : CHAT_FALLBACK_BADGE}
+                            {badge}
                           </p>
                         )}
                         <p className="max-w-[70ch] whitespace-pre-wrap">{turn.content}</p>
@@ -542,13 +665,23 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                             </div>
                           </div>
                         )}
-                        {turn.suggestContact && (
-                          <div className="pt-1">{renderWhatsappAction()}</div>
+                        {whatsappStyle === "prominent" && (
+                          <div className="pt-1">{renderWhatsappAction("prominent")}</div>
                         )}
                       </div>
+                      {/* R4.6: pills only under the latest reply; for no_data the
+                          WhatsApp option sits among them (R1.5). */}
+                      {isLatest && !isSending && (
+                        <SuggestionPills
+                          suggestions={turn.suggestions}
+                          disabled={isSending}
+                          onPick={handleSuggestionPick}
+                          extra={whatsappStyle === "option" ? renderWhatsappAction("option") : null}
+                        />
+                      )}
                     </li>
-                  ),
-                )}
+                  );
+                })}
               </ol>
             )}
 

@@ -5670,3 +5670,24 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Uji live tepat 6 `POST /api/chat` (`log-870`, `log-871`):** 4 lewat `retrieval` (uang muka, tamu menginap, kamar AC, kucing), 2 `fallback` (parkir motor, resep nasi goreng). Rincian di `docs/testing/chatbot-rag.md`.
 - **Penjaga akhir:** `web` `repo-secrets`, `evidence-map`, dan `catalog-static` 27 lulus (`log-873`); `ml` `test_boundaries.py` 20 lulus (`log-874`).
 - Dua tangkapan layar `docs/testing/responsive-public/katalog-*.png` dibuat ulang oleh e2e tanpa perubahan UI; tidak di-commit.
+
+### Sesi 3 Desember 2026 (spec `chatbot-conversation`)
+
+- **Keputusan dan spec (`57ebcc3`):**
+  - gaya percakapan: 9 nilai `reply_type`, saran 0–4, riwayat 6 entri di memori tab;
+  - warmup membaca Firestore tanpa cache, dibatasi cookie 30 detik (risiko bisa dilewati diterima);
+  - urutan deploy `kost-web` lalu `kost-ml`;
+  - kontrak v0.11; spec disetujui sekaligus.
+- **Evaluasi:**
+  - set percakapan baru: 33/38 giliran sesuai harapan (`log-878`);
+  - evaluasi RAG ulang identik (`log-877`);
+  - *guardrails* ulang 14/14 dan 2/2, 15 soal hanya berganti label `reply_type` (`log-879`).
+
+  Rincian di `docs/testing/chatbot-conversation.md`.
+- **Gerbang:**
+  - `pip check` bersih (`log-880`), `pytest` 436 lulus (`log-881`);
+  - `tsc` 0 dan `lint` 0 (`log-882`);
+  - unit 75/1304, emulator 44/760 (`log-883`, ulang `log-889`);
+  - `test:e2e` run pertama 254/257 (`log-885`). Dua kegagalan dari test baru: pil awal menggeser sapaan di 1280 px (diperbaiki: satu baris geser), dan assertion `sessionStorage` terlalu ketat. Satu kegagalan `rooms-panel` di luar perubahan. Ulang: terarah 64/64 (`log-888`), penuh **257/257** (`log-890`);
+  - pindai nilai privat 0 temuan baru (`log-884`);
+  - penjaga akhir `web` 27 lulus (`log-886`), `ml` `test_boundaries.py` 20 lulus (`log-887`).

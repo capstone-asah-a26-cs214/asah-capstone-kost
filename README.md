@@ -488,6 +488,60 @@ Lokasi embedding bawaan pipeline `asia-southeast1` (atau `EMBEDDING_LOCATION`).
 - Lokasi Vertex AI:
   https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/locations
 
+### Gaya percakapan chatbot (spec `chatbot-conversation`, kontrak 0.11)
+
+**Masalah.** Sapaan seperti "halo" dijawab "hubungi pengelola". Chatbot
+belum terasa menanggapi seperti asisten layanan pelanggan.
+
+**Jenis tanggapan** (`reply_type`):
+
+| Jenis | Kapan | Tombol WhatsApp di widget |
+| --- | --- | --- |
+| `greeting`, `thanks`, `smalltalk` | Seluruh pesan hanya sapaan, terima kasih, atau basa-basi. Dideteksi deterministik sebelum classifier, tanpa Gemini. | Tidak ada |
+| `answer` | Gemini menjawab dari potongan retrieval atau kata kunci FAQ. | Tidak ada |
+| `clarify` | Pertanyaan umum yang yakin tanpa potongan di atas ambang: ditanya balik dengan pilihan. | Tidak ada |
+| `no_data` | Datanya tidak ada: "Info soal itu belum ada di sini, kak.", lalu tawaran topik yang ada datanya. | Satu pilihan di antara pil |
+| `out_of_scope` | Di luar cakupan, *prompt injection*, atau meminta data pribadi: penolakan sopan, lalu tawaran topik. | Tidak ada |
+| `handoff` | Minta bicara dengan pengelola, transaksi atau data pembayaran, atau kegagalan kedua berturut-turut. | Ditonjolkan |
+| `fallback` | Gangguan teknis (timeout, kuota, error) atau jawaban diganti penjaga keluaran. | Ditonjolkan |
+
+- **Pil saran:** 0–4 pertanyaan pendek di setiap jawaban, hanya dari topik
+  yang ada datanya. Satu fungsi pemilihan dipakai `POST /chat` dan
+  `POST /chat/suggestions`. Pil pertama datang lewat warmup saat widget
+  dibuka. Warmup membaca kamar, FAQ, dan profil tanpa cache, dibatasi cookie
+  `chat_warmup` 30 detik dan sekali per 30 detik per tab. "Lokasi" tidak
+  ditawarkan karena alamat tidak masuk basis pengetahuan.
+- **Ingatan percakapan:** widget mengirim paling banyak 6 entri terakhir,
+  hanya dari memori tab. Riwayat tidak disimpan di server, log, atau
+  `chatEvents`. Pertanyaan lanjutan pendek ("yang AC?") dicari bersama
+  pertanyaan sebelumnya. Entri asisten tidak pernah dikirim ke Gemini
+  maupun embedding. Penjaga berlaku pada pesan baru dan pada riwayat.
+- `chatEvents` kini juga mencatat `replyType` (metadata saja). Log
+  `chat_answer` di `kost-ml` mencatat id potongan yang dipakai (id FAQ, kode
+  kamar, `profile`), tanpa teks.
+
+**Hasil evaluasi** (dari `docs/testing/chat-conversation-results.json`, run
+3 Desember 2026; 24 percakapan, 38 giliran buatan tim; Gemini tiruan):
+
+- Sesuai harapan **33/38 giliran**:
+  - sapaan 6/6, terima kasih 5/5, lanjutan 8/8;
+  - obrolan ringan 2/2, handoff langsung 2/2, tanpa data 3/3;
+  - handoff beruntun 6/9, di luar topik 1/3.
+- Yang meleset dicatat apa adanya di `docs/testing/chatbot-conversation.md`:
+  - tiga pertanyaan di luar topik mendapat `no_data`, bukan `out_of_scope`;
+  - satu pertanyaan tanpa data sampai ke Gemini lewat retrieval.
+- Pil saran: sumber topiknya sendiri terambil untuk 18 dari 19 topik
+  berdata. Satu topik ("Cara pembayaran sewa") dijawab `out_of_scope` saat
+  diketuk.
+- Evaluasi RAG ulang hasilnya identik. *Guardrails* ulang: 14/14 tetap tanpa
+  Gemini pada kedua putaran; 15 soal hanya berganti label `reply_type`.
+
+```powershell
+cd ml
+$env:GOOGLE_CLOUD_PROJECT = "<id-proyek>"
+.venv\Scripts\python -m pipelines.chat_conversation_evaluation --cache-dir F:\kost-scratch\rag-eval\embedding-cache
+```
+
 ## 10. Prediksi harga
 
 - **Masalah bisnis:** menyediakan perkiraan harga pasar kamar kost per bulan (`price_monthly`, rupiah/bulan) di Kota Surabaya sebagai **bahan pertimbangan internal pemilik Kost Umik Susi** — **bukan** harga resmi dan tidak menggantikan tarif yang ditetapkan pengelola (`CLAUDE.md` bagian 9). Pada Tahap 2 (2 Desember 2026), model aktif v4 terintegrasi melalui `POST /predict-price` di `kost-ml` ke **panel pengelola saja** (`/pengelola/profil-kost` dan kartu **Perkiraan harga pasar** + **Simulasi ubah fasilitas** di `/pengelola/kamar/[code]`; tidak ada tampilan prediksi harga di halaman publik `/` maupun `/kamar/[code]`).

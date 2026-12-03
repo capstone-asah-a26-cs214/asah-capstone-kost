@@ -353,3 +353,23 @@ Tiga berkas dipakai `python -m pipelines.rag_evaluation` dan `pipelines.chatbot_
 | `used_for_training` | `false` | Tidak dipakai melatih model apa pun. |
 
 **Keterbatasan:** pertanyaan buatan tim, bukan pertanyaan pengunjung nyata. Label sumber ditentukan tim. Untuk beberapa pertanyaan tanpa jawaban (misalnya mesin cuci atau dapur), batasnya dengan fasilitas yang ada (ruang cuci) memang tipis.
+
+## Data uji percakapan chatbot (spec `chatbot-conversation`, 3 Desember 2026)
+
+### `data/simulated/chat-conversation/conversations.json` — set percakapan uji
+
+- **Label:** `"dibuat tim untuk uji percakapan"`, `used_for_training = false`. Bukan data latih model dan tidak tampil di katalog.
+- **Sumber:** dibuat tim pada 3 Desember 2026 untuk `python -m pipelines.chat_conversation_evaluation`. Label harapan per giliran ditulis dari aturan spec sebelum pipeline pertama kali dijalankan. Satu pesan (C06 giliran 1) diganti sebelum run pertama karena pemeriksaan tumpang tindih pipeline menolaknya.
+- **Isi:** 24 percakapan, 38 giliran, dalam kategori `sapaan`, `terima_kasih`, `lanjutan`, `di_luar_topik`, `tanpa_data`, `handoff_beruntun`, `handoff_langsung`, dan `obrolan_ringan`.
+- **Tumpang tindih:** pipeline menolak pesan yang sama (setelah normalisasi) dengan dataset spec 8, set RAG (`data/simulated/rag-eval/questions.csv`), atau set *guardrails*.
+- **Basis pengetahuan:** salinan FAQ publik dan kamar serta profil sintetis yang sama dengan data uji RAG di atas.
+- **Data pribadi:** tidak ada. Tidak memuat nomor WhatsApp, alamat, koordinat, atau tautan Maps.
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `conversations[].id` | `C01`… | Id percakapan. |
+| `conversations[].category` | teks tetap | Kategori percakapan (daftar di atas). |
+| `conversations[].turns[].message` | teks | Pesan pengunjung, dikirim berurutan dengan riwayat seperti widget (6 entri terakhir, masing-masing paling panjang 500 karakter). |
+| `conversations[].turns[].expected_reply_type` | `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, `fallback` | Jenis tanggapan yang diharapkan menurut spec `chatbot-conversation`. |
+
+**Keterbatasan:** percakapan buatan tim, bukan percakapan pengunjung nyata. Gemini diganti tiruan dalam evaluasi, jadi isi jawaban tidak dinilai; yang dinilai hanya jenis tanggapan dan sumber yang terambil.

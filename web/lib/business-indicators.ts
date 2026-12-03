@@ -651,6 +651,9 @@ export type ChatEventRecord = {
   roomCodesCount: number;
   // null for events written before contract 0.10.
   answerPath?: ChatEventAnswerPath | null;
+  // Contract 0.11 reply type (spec chatbot-conversation R7.2); null for
+  // events written before it. Metadata only, never the conversation.
+  replyType?: string | null;
 };
 
 export const CHAT_INTENT_KEYS = [
