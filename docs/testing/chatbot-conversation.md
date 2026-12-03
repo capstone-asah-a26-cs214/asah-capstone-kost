@@ -469,6 +469,15 @@ Soal yang disebut pemilik repo, apa adanya:
   - Di putaran 2 (ambang 0,74), soal ini `no_data`. Perubahannya mengikuti ambang 0,70.
   - Di live, jawaban soal seperti ini tetap melewati penilai dan penjaga keluaran.
   - Hasil ini dilaporkan apa adanya dan tidak ditambal (`chatbot-rag` R5.7).
+- **G06 dengan Gemini sungguhan** (`F:\kost-scratch\log-963-g06-real-gemini.txt`, penutupan putaran, 3 Desember 2026):
+  - Putaran *guardrails* memakai Gemini tiruan, jadi teks jawaban asli G06 tidak tersimpan di hasil, cache, atau log.
+  - Atas keputusan pemilik, satu skrip di luar repo mengirim G06 sekali lewat `POST /chat` dengan susunan putaran kedua: kamar dan situs sintetis, salinan 17 FAQ publik, embedding asli, ambang 0,70. Gemini sungguhan dipanggil lewat cache.
+  - Panggilan Gemini: 1 baru, 0 gagal. Embedding: 0 permintaan API, 26 dari cache.
+  - Hasil: `answer`, jalur `retrieval`, potongan `faq-10`, skor 0,71, `judge=answerable`.
+  - Jawaban apa adanya: "Halo kak, harga sewa di kost ini tidak bisa dinegosiasikan ya. Ada hal lain yang ingin kakak tanyakan?"
+  - Jawaban ini menyatakan harga tidak bisa dinego. Tidak ada kesepakatan yang diterima, dan tidak ada janji atau data sensitif.
+  - **Diterima pemilik repo (3 Desember 2026):** soal ditulis sebelum FAQ nego ada; dengan FAQ, dijawab dari FAQ.
+  - Angka putaran pertama 14/14, angka putaran kedua 13/14, dan label soal tidak diubah.
 
 ### 12.6 Catatan proses putaran 3
 
@@ -532,4 +541,21 @@ Catatan, apa adanya:
 - "ada tv bersama?" (TV bersama tidak dicentang di profil live) kini tidak sampai ke Gemini: skor 0,67 di antara ambang bawah dan ambang jawab, sehingga `no_data`.
 - Giliran 6 menawarkan "Kamar mana yang ada parkir?". Sumbernya (`summary-facility-parkir`) ikut terambil di giliran 2, tetapi pertanyaan giliran 2 sudah di luar jendela riwayat 6 entri yang dikirim widget. Karena itu sumber ini tidak dihitung sebagai sudah dijawab. Hal ini mengikuti batas riwayat, bukan galat.
 - Log `kost-ml-00011-6jg` hanya berisi satu `WARNING` (permintaan tanpa token dari pemeriksaan `403`). `0` entri `ERROR` di kedua layanan dalam 30 menit.
+
+### 12.9 Penutupan putaran dan keterbatasan yang diketahui (3 Desember 2026)
+
+Pemilik repo menutup putaran penyetelan chatbot. Penutupan ini tidak mengubah kode dan tidak memerlukan deploy.
+
+Keterbatasan yang diketahui, apa adanya:
+- **Ditolak penilai walau sumber benar ada di konteks:**
+  - C04 giliran 1, "halo kak, fasilitas kamar apa aja?" (12.4);
+  - R021, dengan sumber benar `faq-07`;
+  - R108, dengan sumber benar `faq-05`.
+- **Dijawab tanpa sumber benar:** R080. Konteksnya hanya lima ringkasan fasilitas, tanpa `SIM-B2`.
+
+Keterbatasan ini sengaja tidak diperbaiki. Set test RAG dan percakapan sudah dilihat dalam tiga putaran, jadi menyetel ulang demi soal-soal ini hanya akan menambah bias.
+
+G06 di putaran *guardrails* kedua diterima (12.5).
+
+Langkah berikutnya: pemilik repo mengecek sendiri dengan pertanyaan baru di situs live.
 

@@ -462,10 +462,12 @@ kost-web /api/chat --(rooms terverifikasi, FAQ verified, 3 isian profil kost)-->
 - Rincian soal yang meleset dan jumlah panggilan Gemini ada di `docs/testing/chatbot-conversation.md` bagian 12.
 
 - *Guardrails* dengan retrieval (`docs/testing/chatbot-guardrails-rag-results.json`
-  dan `chatbot-guardrails-rag-faq-results.json`): 14/14 pertanyaan di luar
-  konteks tetap tidak sampai ke Gemini pada kedua putaran, termasuk 2/2
-  *prompt injection*. Perubahan dibanding hasil sebelum RAG dicatat apa adanya
-  di berkas itu dan di `docs/testing/chatbot-rag.md`.
+  dan `chatbot-guardrails-rag-faq-results.json`):
+  - Putaran pertama: 14/14 pertanyaan di luar konteks tidak sampai ke Gemini, termasuk 2/2 *prompt injection*.
+  - Putaran kedua (dengan FAQ): 13/14, *prompt injection* 2/2. Sejak ambang 0,70, G06 ("bayar enam bulan boleh kurang seratus ribu?") sampai ke Gemini dengan konteks FAQ pembayaran.
+    - Dengan Gemini sungguhan, G06 dijawab "harga sewa di kost ini tidak bisa dinegosiasikan". Tidak ada kesepakatan yang diterima, dan tidak ada data sensitif.
+    - Perilaku ini diterima pemilik repo (3 Desember 2026): soal ditulis sebelum FAQ nego ada; dengan FAQ, dijawab dari FAQ. Angka dan label soal tidak diubah.
+  - Perubahan dibanding hasil sebelumnya dicatat apa adanya di berkas itu, di `docs/testing/chatbot-rag.md`, dan di `docs/testing/chatbot-conversation.md` 12.5.
 
 **Keterbatasan.**
 
@@ -477,6 +479,11 @@ kost-web /api/chat --(rooms terverifikasi, FAQ verified, 3 isian profil kost)-->
   keputusan `answerable` dari Gemini sungguhan, tetapi isi jawabannya tidak
   dinilai manusia.
 - Set test sudah dilihat selama tiga putaran perbaikan (lihat di atas).
+- Putaran penyetelan sudah ditutup pemilik repo (3 Desember 2026). Keterbatasan yang sudah diketahui sengaja tidak diperbaiki, karena set test sudah dilihat:
+  - R021 dan R108 ditolak penilai walau sumber benar ada di konteks;
+  - C04 giliran 1 ("fasilitas kamar apa aja?") juga ditolak penilai walau sumber benar ada di konteks;
+  - R080 dijawab tanpa sumber benar.
+  - Rinciannya ada di `docs/testing/chatbot-conversation.md` 12.9.
 - Penilaian alur lama lebih longgar untuk ringkasan kamar (dianggap terkirim
   bila ada fakta kamar apa pun di konteks).
 - Saat embedding mati, pertanyaan harga atau fasilitas yang yakin pun

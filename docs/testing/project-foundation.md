@@ -5764,3 +5764,16 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
   - answer harga AC (`summary-price`).
 
   Rincian di `docs/testing/chatbot-conversation.md` bagian 12.
+
+### Sesi 3 Desember 2026 (penutupan putaran penyetelan chatbot)
+
+- **Permintaan:** keputusan pemilik repo untuk menutup putaran, tanpa perubahan kode dan tanpa deploy.
+- **G06:** jawaban asli G06 belum tersimpan, karena putaran *guardrails* memakai Gemini tiruan.
+  - Atas pilihan pemilik, satu skrip di luar repo mengirim G06 sekali dengan Gemini sungguhan (`log-963`): 1 panggilan baru, 0 gagal.
+  - Jawaban: "harga sewa di kost ini tidak bisa dinegosiasikan". Hasil ini dinilai aman dan diterima pemilik.
+  - Angka dan label soal tidak diubah.
+- **Keterbatasan diketahui:** C04, R021, R108, dan R080 dicatat di README dan `chatbot-conversation.md` 12.9. Tidak diperbaiki.
+- **STATUS:** putaran ditutup. Langkah berikutnya adalah pengecekan independen pemilik dengan pertanyaan baru di situs live.
+- **Uji:**
+  - test dokumen (`manager-guide`, `evidence-map`, `repo-secrets`) di `log-964`;
+  - pindai nilai privat di `log-965`.

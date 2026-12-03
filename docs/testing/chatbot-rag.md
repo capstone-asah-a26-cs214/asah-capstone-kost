@@ -160,3 +160,9 @@ Set test RAG dan percakapan sudah dilihat selama tiga putaran perbaikan. Karena 
 
 - Putaran 1 memakai set lama (157 soal), jadi angkanya tidak sebanding langsung dengan putaran 2 dan 3.
 - Rincian putaran 2 dan 3 ada di `docs/testing/chatbot-conversation.md` bagian 11 dan 12.
+- **Penutupan putaran (keputusan pemilik repo, 3 Desember 2026).** Beberapa keterbatasan sudah diketahui dan tidak diperbaiki, karena set test sudah dilihat dalam tiga putaran:
+  - R021 dan R108 ditolak penilai walau sumber benar ada di konteks;
+  - R080 dijawab tanpa sumber benar;
+  - C04 giliran 1 pada evaluasi percakapan juga ditolak penilai.
+  - Rinciannya ada di `docs/testing/chatbot-conversation.md` 12.9.
+- G06 di putaran *guardrails* kedua (13/14) sudah diperiksa dengan Gemini sungguhan dan dijawab "harga sewa di kost ini tidak bisa dinegosiasikan". Perilaku ini diterima pemilik repo (`chatbot-conversation.md` 12.5).
