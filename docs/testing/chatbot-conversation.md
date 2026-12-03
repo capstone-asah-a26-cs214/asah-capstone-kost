@@ -142,7 +142,66 @@ Label harapan ditulis sebelum run. Satu pesan (C06 giliran 1, "wifinya ada?") di
   - `web` `repo-secrets`, `evidence-map`, dan `catalog-static`: 27 lulus (`log-886`);
   - `ml` `test_boundaries.py`: 20 lulus (`log-887`).
 
-## 7. Catatan proses
+## 7. Deploy (3 Desember 2026)
+
+Commit `c999f3a`. Urutan `kost-web` dulu, lalu `kost-ml` (`docs/keputusan.md`). Rincian di `docs/testing/gcp-deployment.md`.
+
+1. **`kost-web`:**
+   - pradeploy (`log-891`): 13 env, tanpa BOM, 0 emulator, 359 berkas unggahan, 0 terlarang;
+   - deploy B7 (`log-892`): **`kost-web-00021-dbr`** 100% trafik;
+   - verifikasi (`log-893`): SA `kost-web`, `1Gi`, `maxScale` 2, 13 env; `GET /health`, `/`, `/biaya-dan-aturan` semuanya `200`.
+2. **`kost-ml`:**
+   - pradeploy (`log-894`): 7 env, tanpa BOM, 89 berkas unggahan (image hanya menyalin `app` dan `artifacts`), 0 terlarang, `rag-retrieval-config.json` dan dua modul baru ikut;
+   - deploy B4 (`log-895`): **`kost-ml-00009-zpt`** 100% trafik;
+   - verifikasi (`log-896`, `log-897`): SA `kost-ml`, `maxScale` 2, 7 env, tanpa `allUsers`, `roles/run.invoker` hanya SA `kost-web`, `GET /health` tanpa token `403`, log mulai tanpa peringatan "retrieval is off".
+3. Rollback (`kost-ml-00008-p96`, lalu `kost-web-00020-z7q`) tidak diperlukan.
+
+## 8. Uji live: satu warmup dan tepat 6 `POST /api/chat`
+
+- Skrip di scratchpad mengirim satu percakapan berurutan dengan cookie pengunjung dan riwayat seperti widget. Nilai privat disamarkan sebelum ditulis.
+- Hasil: `log-898-live-chat-conversation.txt`; jalur dan potongan dari log `chat_answer` `kost-ml`: `log-899-ml-chat-answer-logs.txt`.
+- Log: `kost-ml` 0 `ERROR`, satu `WARNING` dari cek `/health` tanpa token di bagian 7; `kost-web` 0 `WARNING`/`ERROR` sejak deploy (`log-900`).
+
+**Warmup:** `200`, 517 ms, cookie `chat_warmup` terpasang. Pil: "Kamar yang tersedia", "Harga kamar AC", "Boleh bawa hewan?", "Harga kamar non-AC".
+
+**Tabel dari `log-898` dan `log-899`:**
+
+| # | Pesan | Riwayat dikirim | `reply_type` | `fallback_reason` | `intent` | `answer_path` | `chunk_ids` | `follow_up` | WhatsApp (`suggest_contact`) | ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | halo | 0 | `greeting` | – | `ambiguous_or_general` | `fallback` (tanpa Gemini) | – | no | tidak | 310 |
+| 2 | harga kamar berapa? | 2 | `answer` | – | `price` | `retrieval` | `summary-price`, `A-D` | no | tidak | 4.203 |
+| 3 | yang AC? | 4 | `answer` | – | `ambiguous_or_general` | `retrieval` | `summary-price`, `A-D` | **yes** | tidak | 1.298 |
+| 4 | parkir motor ada? | 6 | `no_data` | `no_data` | `house_rules` | `fallback` | – | no | ya (pilihan) | 359 |
+| 5 | resep nasi goreng dong | 6 | `handoff` | `no_data` | `unknown` | `fallback` | – | no | ya (menonjol) | 399 |
+| 6 | makasih | 6 | `thanks` | – | `ambiguous_or_general` | `fallback` (tanpa Gemini) | – | no | tidak | 152 |
+
+**Saran per jawaban:**
+
+- #1, #4, #5, #6: sama dengan pil warmup.
+- #2 dan #3: "Kamar yang tersedia", "Boleh bawa hewan?", "Ada jam malam?", "Fasilitas kamar". Topik harga yang baru dipakai tidak ditawarkan lagi.
+
+**Jawaban apa adanya:**
+
+1. "Halo kak! Aku asisten info kamar di katalog Kost Umik Susi. Mau tanya soal apa? Kakak bisa pilih pertanyaan di bawah atau tulis pertanyaannya langsung."
+2. "Halo kak, untuk harga kamar di Kost Umik Susi bervariasi mulai dari Rp600.000 hingga Rp1.000.000 per bulan tergantung tipe kamarnya. Jika ingin menanyakan ketersediaan dan detail lebih lanjut, silakan hubungi pengelola lewat tombol WhatsApp ya kak."
+3. "Halo kak, untuk kamar ber-AC di Kost Umik Susi tercatat pada tipe kamar A-D (rumah depan) dengan tarif Rp1.000.000 per bulan. Jika ingin tanya detail lebih lanjut atau memastikan ketersediaannya, silakan hubungi pengelola lewat tombol WhatsApp ya kak."
+4. "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya "Kamar yang tersedia", "Harga kamar AC", "Boleh bawa hewan?", atau "Harga kamar non-AC". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+5. "Sepertinya pertanyaan kakak belum bisa aku jawab dari data yang ada. Biar lebih cepat, langsung tanya pengelola lewat tombol WhatsApp di bawah ya, kak."
+6. "Sama-sama, kak! Kalau masih ada yang mau ditanyakan soal kamar atau kost, tinggal tulis atau pilih pertanyaan di bawah ya."
+
+**Catatan pengamatan (tidak ditambal):**
+
+- "halo" mendapat `greeting` tanpa WhatsApp dan tanpa Gemini, sesuai R1.2.
+- "yang AC?" dicari bersama "harga kamar berapa?" (`follow_up=yes`) dan dijawab soal kamar AC.
+- Angka harga pada #2 dan #3 berasal dari data kamar live di panel, lewat potongan `summary-price` dan `A-D`.
+- "resep nasi goreng dong" mendapat `handoff`, bukan `out_of_scope`:
+  - classifier memberi `unknown`, jadi jawabannya `no_data`;
+  - karena #4 juga `no_data`, ini kegagalan kedua berturut-turut dan berubah menjadi `handoff` (R3).
+  - Pola ini sama dengan temuan evaluasi di bagian 3.
+- Jawaban Gemini #2 dan #3 masih menyuruh "hubungi pengelola lewat tombol WhatsApp", padahal widget tidak menampilkan tombol WhatsApp untuk `answer`. Kalimat ini berasal dari instruksi sistem Gemini yang lama dan belum diubah. Perbaikannya menunggu keputusan pemilik repo.
+- "parkir motor ada?" tetap tanpa potongan di live, seperti pada `chatbot-rag`. Sekarang jawabannya `no_data` dengan tawaran topik, bukan cadangan.
+
+## 9. Catatan proses
 
 - Penyimpangan aturan (`CLAUDE.md` bagian 2), saat menyiapkan kontrak dan skema di awal sesi: dua perubahan ditulis lewat skrip Python *heredoc*, bukan alat Edit.
   - Satu baris riwayat ditambahkan di `docs/api-contract.md` (satu penggantian satu baris, termasuk yang diizinkan).
@@ -157,13 +216,13 @@ Label harapan ditulis sebelum run. Satu pesan (C06 giliran 1, "wifinya ada?") di
   - `sed` mengganti `"isConfident",` menjadi `"isConfident", "replyType",` di `web/tests/emulator/chat-events.test.ts`;
   - `sed` mengganti `204` menjadi `200` dan `["GET /health"]` menjadi `["POST /chat/suggestions"]` di `web/e2e/ml-down.spec.ts`, `web/e2e/rooms-panel.spec.ts`, dan `web/e2e/secrets-and-logs.spec.ts`;
   - `sed` menambahkan impor `type ReactNode` dan mengganti `export const WARMUP_COOKIE_` menjadi `const` serta jalur impor `PublicRoom` di berkas route warmup;
-  - `sed` mengganti `- [ ] **Task N — ` menjadi `- [x] **Task N — ` untuk Task 2–9 di `.kiro/specs/chatbot-conversation/tasks.md`;
+  - `sed` mengganti `- [ ] **Task N — ` menjadi `- [x] **Task N — ` untuk Task 2–10 di `.kiro/specs/chatbot-conversation/tasks.md`;
   - `sed` mengganti satu pesan C06 giliran 1 di `data/simulated/chat-conversation/conversations.json` (lihat bagian 3).
 
   Semua diperiksa lewat `git diff`.
 - Dua tangkapan layar `docs/testing/responsive-public/katalog-*.png` yang berubah karena run e2e tidak di-commit.
 
-## 8. Keterbatasan yang diketahui
+## 10. Keterbatasan yang diketahui
 
 - **Tab kedua tanpa pil.** Tab kedua yang dibuka kurang dari 30 detik setelah warmup tab pertama mendapat `suggestions: []` karena cookie `chat_warmup`, jadi tidak menampilkan pil awal. Sapaan dan chat tetap berjalan.
 - **Pembatas bisa dilewati.** Pembatas warmup bisa dilewati dengan membuang cookie. Risiko ini diterima pemilik repo (`docs/keputusan.md`).

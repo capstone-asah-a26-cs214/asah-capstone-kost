@@ -483,6 +483,35 @@ dulu, karena `kost-ml` baru tetap menerima request tanpa `profile`, sedangkan
 6. **Verifikasi `kost-web` (`log-869`):** SA `kost-web`, `1Gi`, 13 env; `GET /health`, `GET /`, `GET /biaya-dan-aturan` semuanya `200`.
 7. **Uji live tepat 6 `POST /api/chat` (`log-870`, jalur dari log `chat_answer` `kost-ml` di `log-871`):** hasil apa adanya di `docs/testing/chatbot-rag.md` bagian 7. `0` log `ERROR`; satu `WARNING` berasal dari cek `GET /health` tanpa token di langkah 3 (`log-872`).
 
+### Deploy `chatbot-conversation` (`kost-web` B7 lalu `kost-ml` B4 — 3 Desember 2026)
+
+Isi deploy: commit `c999f3a`, kontrak 0.11. Isinya jenis tanggapan baru, saran, `POST /chat/suggestions`, warmup dengan pil awal, dan riwayat untuk pertanyaan lanjutan.
+
+Urutannya `kost-web` dulu, karena `kost-web` baru memetakan nilai `reply_type` lama. Selama `kost-ml` lama masih aktif, warmup menerima `404` dari `/chat/suggestions` dan tampil tanpa pil (`docs/keputusan.md`).
+
+1. **Pradeploy `kost-web` (`log-891`):**
+   - `GAC_EMPTY=True`, 13 env, tanpa BOM, `0` emulator, `0` `PORT`;
+   - 359 berkas unggahan, `0` berkas terlarang;
+   - HEAD `c999f3a`, folder `web` bersih.
+2. **Deploy `kost-web` (`log-892`):** perintah B7 dengan env yang sama. Revisi **`kost-web-00021-dbr`** aktif `100%` trafik.
+3. **Verifikasi `kost-web` (`log-893`):**
+   - SA `kost-web`, `1Gi`, `maxScale` 2, 13 env, `0` emulator;
+   - `GET /health`, `GET /`, `GET /biaya-dan-aturan` semuanya `200`.
+4. **Pradeploy `kost-ml` (`log-894`):**
+   - 7 env, tanpa BOM, `0` emulator;
+   - 89 berkas unggahan; Dockerfile hanya menyalin `app` dan `artifacts`;
+   - `0` berkas terlarang, `rag-retrieval-config.json` dan dua modul baru ikut.
+5. **Deploy `kost-ml` (`log-895`):** perintah B4 dengan `ml-env-stage-b-rag.yaml` yang sama. Revisi **`kost-ml-00009-zpt`** aktif `100%` trafik.
+6. **Verifikasi `kost-ml` (`log-896`, `log-897`):**
+   - SA `kost-ml`, `maxScale` 2;
+   - 7 env: `GOOGLE_CLOUD_LOCATION=global`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `EMBEDDING_MODEL=gemini-embedding-001`, `EMBEDDING_LOCATION=asia-southeast1`;
+   - tanpa `allUsers`; `roles/run.invoker` hanya SA `kost-web`; `GET /health` tanpa token `403`;
+   - log mulai tanpa peringatan "retrieval is off".
+7. **Uji live:** satu warmup dan tepat 6 `POST /api/chat` dalam satu percakapan (`log-898`, log `chat_answer` di `log-899`). Hasil apa adanya di `docs/testing/chatbot-conversation.md` bagian 8.
+   - `kost-ml`: `0` log `ERROR`; satu `WARNING` dari cek `/health` tanpa token.
+   - `kost-web`: `0` `WARNING`/`ERROR` sejak deploy (`log-900`).
+8. Rollback `kost-ml-00008-p96` lalu `kost-web-00020-z7q` tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

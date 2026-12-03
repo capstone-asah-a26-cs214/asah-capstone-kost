@@ -5691,3 +5691,13 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
   - `test:e2e` run pertama 254/257 (`log-885`). Dua kegagalan dari test baru: pil awal menggeser sapaan di 1280 px (diperbaiki: satu baris geser), dan assertion `sessionStorage` terlalu ketat. Satu kegagalan `rooms-panel` di luar perubahan. Ulang: terarah 64/64 (`log-888`), penuh **257/257** (`log-890`);
   - pindai nilai privat 0 temuan baru (`log-884`);
   - penjaga akhir `web` 27 lulus (`log-886`), `ml` `test_boundaries.py` 20 lulus (`log-887`).
+- **Commit `c999f3a`, deploy (`log-891`–`log-897`):** `kost-web-00021-dbr` lalu `kost-ml-00009-zpt`, keduanya `100%`; rollback tidak diperlukan.
+- **Uji live (`log-898`–`log-900`):** satu warmup (`200`, 4 pil) dan tepat 6 `POST /api/chat`:
+  - "halo": `greeting`, tanpa WhatsApp;
+  - harga: `answer`, lewat retrieval;
+  - "yang AC?": `answer`, `follow_up=yes`;
+  - parkir: `no_data`;
+  - resep: `handoff` (kegagalan kedua);
+  - "makasih": `thanks`.
+
+  Rincian di `docs/testing/chatbot-conversation.md` bagian 8.

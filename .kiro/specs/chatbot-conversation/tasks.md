@@ -41,7 +41,7 @@
   - README, catatan uji `docs/testing/chatbot-conversation.md`.
   - `pip check`, `pytest`, `tsc`, `lint`, `test:all`, `test:e2e` dengan log. Commit dan push.
 
-- [ ] **Task 10 — Deploy dan uji live**
+- [x] **Task 10 — Deploy dan uji live**
   - Requirement: R9.2.
   - Deploy `kost-web` (B7, env sama, rollback `kost-web-00020-z7q`), lalu `kost-ml` (B4, env sama, rollback `kost-ml-00008-p96`).
   - Satu warmup dan tepat 6 `POST /api/chat` dalam satu percakapan.
