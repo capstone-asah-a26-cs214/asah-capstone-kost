@@ -119,3 +119,91 @@ Katalog berurutan (teks ≤ 40 karakter, kunci topik, predikat data):
   - set percakapan;
   - evaluasi RAG ulang;
   - dua putaran *guardrails*. Definisi `blocked` menjadi `reply_type != "answer"` dan Gemini tidak dipanggil.
+
+## 8. Putaran 2 (keputusan pemilik repo, 3 Desember 2026)
+
+Bagian 3 dan 4 di atas tetap berlaku, kecuali bagian yang diganti di sini.
+
+### 8.1 Diagnosis 5 giliran gagal putaran 1
+
+Diagnosis dijalankan dari cache embedding saja (0 panggilan API, 40 dari cache) dengan kode `15cb8f4`. Log: `log-900-diagnose.txt` di scratchpad.
+
+| Giliran | Hasil | Skor teratas | Penyebab |
+| --- | --- | --- | --- |
+| C13#1 "siapa presiden pertama indonesia?" | `no_data` (harapan `out_of_scope`) | 0,5289 (`faq-15`) | Classifier `unknown` (0,269, tidak yakin). Hanya classifier yakin yang memberi `out_of_scope`. |
+| C14#1 "tolong buatin puisi cinta" | `no_data` | 0,5600 (`summary-availability`) | Sama dengan C13#1 (0,264). |
+| C19#1 "resep rendang dong" | `no_data` | 0,5484 (`faq-17`) | Sama dengan C13#1 (0,240). |
+| C18#1 "ada kolam renang di kost?" | `answer` (harapan `no_data`) | 0,7263 (`faq-15`), lalu `faq-17` 0,7246 | Potongan FAQ berpola "Apakah ada ...?" lolos ambang 0,71 untuk pertanyaan "ada X di kost?". Potongan fasilitas gabungan tidak masuk 2 teratas. |
+| C18#2 "kalau gym ada?" | `answer` (harapan `handoff`) | 0,7223 (`faq-13`) | Dianggap lanjutan, jadi query digabung dengan "ada kolam renang di kost?" dan mengenai potongan FAQ Wi-Fi. |
+
+Dugaan di rencana bahwa C18 mengenai potongan `profile:shared_facilities` ternyata salah. Ini dicatat apa adanya. Perubahan putaran 2 tidak dirancang untuk C18; hasilnya dilaporkan dari run ulang.
+
+### 8.2 Prompt tanpa WhatsApp (R1.3)
+
+- `SYSTEM_INSTRUCTION`, `FEW_SHOT_EXAMPLES`, dan `status_note` tidak memuat "WhatsApp", "tombol", atau arahan menghubungi pengelola.
+- Aturan 8: fasilitas yang tidak tercantum di fakta berarti belum tercatat, bukan tidak ada.
+- Aturan 9: jawaban ditutup dengan satu kalimat tawaran bantuan lanjutan.
+- Jalur lama `chat_legacy` memakai instruksi yang sama.
+
+### 8.3 Tautan "Chat pengelola" (R1.9)
+
+- Tautan `<a>` di kepala panel, di antara judul dan tombol tutup.
+- `href`: `whatsappGeneralUrl(whatsappNumber, kostName)`, yang sama dengan opsi WhatsApp `no_data` dan `handoff`.
+- `target="_blank"`, `rel="noopener noreferrer"`, tinggi ketuk 44 px.
+- Tanpa beacon dan tanpa request; disembunyikan bila URL `null`.
+
+### 8.4 Hitungan handoff (R3.3, R3.3a, R3.5)
+
+- `assistant_reply_kind(text)` membaca kalimat pembuka tetap:
+  - `NO_DATA_LEAD` menjadi `no_data`;
+  - `OUT_OF_SCOPE_LEAD` menjadi `out_of_scope`;
+  - `GREETING_LEAD` ("Halo kak! Aku asisten info kamar di katalog") menjadi `greeting`;
+  - pembuka `THANKS_REPLY` menjadi `thanks`;
+  - pembuka `SMALLTALK_ACK_REPLY` dan `SMALLTALK_IDENTITY_LEAD` menjadi `smalltalk`;
+  - teks lain menjadi `other`, yaitu `answer`, `clarify`, `handoff`, atau `fallback`.
+- `no_data_streak(history)`: mundur dari entri `assistant` terakhir. Jenis `out_of_scope`, `greeting`, `thanks`, dan `smalltalk` dilewati; `no_data` menghasilkan `True`; `other` menghasilkan `False`.
+- `_failure` hanya meng-handoff `no_data`.
+- Pembuka dipilih cukup panjang supaya jawaban Gemini yang diawali "Halo kak," tidak terbaca sebagai sapaan.
+
+### 8.5 Dua ambang (R10)
+
+- `rag-retrieval-config.json` ditambah `out_of_scope_below` (opsional). `load_retrieval_config` menolak nilai di atas `min_similarity`.
+- `RetrievalResult.top_score`: skor teratas sebelum ambang, atau `None`.
+- `prepare_chat_plan(..., out_of_scope_below=None)`. `_no_source_plan` memeriksa, berurutan:
+  1. classifier yakin `ambiguous_or_general`: `clarify`;
+  2. classifier yakin `out_of_scope`, atau `top_score < out_of_scope_below`: `out_of_scope`;
+  3. selain itu: `no_data`.
+- Router meneruskan `retriever.config.out_of_scope_below`.
+- Log `chat_answer` ditambah `top_score=0.62|-` dan `pill=yes|no`.
+
+### 8.6 Pil membawa sumbernya (R4.2, R4.7–4.9)
+
+- `Suggestion(key, group, text, sources)`.
+- `candidate_suggestions(rooms, faq, profile)` memberi semua pil yang mungkin, berurutan prioritas:
+  - "Kamar mana yang tersedia?" (`room_summary:availability`);
+  - "Berapa harga kamar AC?" dan "Berapa harga kamar non-AC?" (`room_summary:price`);
+  - pertanyaan FAQ terverifikasi apa adanya, satu per topik: entri pertama topik itu yang ≤ 40 karakter dan lolos penjaga (`faq:faq-NN`);
+  - "Kamar mana yang ada {fasilitas}?" (`room_summary:facility-<slug>`), satu per fasilitas kamar, kecuali AC;
+  - "Ada {fasilitas bersama}?" (`profile:shared-<slug>`), satu per fasilitas bersama;
+  - "Seberapa jauh ke {kampus}?" (`profile:nearest_campus`), dengan cadangan "Seberapa jauh ke kampus terdekat?" bila lebih dari 40 karakter;
+  - "Kost ini untuk putra atau putri?" (`profile:gender`), hanya bila FAQ `jenis_kost` tidak ada.
+- Penjaga pil memakai predikat murni yang sama dengan `guard_plan`: injeksi, privasi, data pembayaran, transaksi, permintaan handoff, obrolan ringan, dan kode kamar tak dikenal. `chat.py` diimpor di dalam fungsi untuk menghindari impor melingkar. Test memastikan `guard_plan` bernilai `None` untuk setiap pil.
+- `select_suggestions` mengambil paling banyak 4, paling banyak satu per `group` (fasilitas kamar dan fasilitas bersama masing-masing satu grup), setelah membuang kunci yang baru dipakai dan teks yang sama dengan pertanyaan terbaru.
+- `match_suggestion(message, rooms, faq, profile)` membandingkan pesan yang dinormalisasi (casefold, tanda baca dibuang) dengan teks setiap kandidat.
+  - Bila cocok, `prepare_chat_plan` memakai potongan sumber pil sebagai *hits*, dengan `RetrievalResult(pill=True)`.
+  - Router tidak memanggil embedding untuk pil.
+- `used_topic_keys` memetakan id potongan baru ke kunci pil: `shared:<slug>`, `room_facility:<slug>`, `gender`, `nearest_campus`.
+
+### 8.7 Strategi uji tambahan
+
+- pytest:
+  - tiga urutan pemilik dan urutan tambahan hitungan handoff;
+  - `out_of_scope` beruntun tanpa handoff;
+  - dua ambang;
+  - artifact tanpa kunci baru;
+  - invarian pil di tiga basis pengetahuan;
+  - pil tertahan penjaga tidak muncul;
+  - prompt tanpa WhatsApp.
+- Vitest: tautan "Chat pengelola" ada atau tidak ada sesuai nomor.
+- Playwright pada 360 dan 1280 px: tautan terlihat dan tidak meluap, `href` umum, tanpa request saat diklik.
+- Pipeline: evaluasi RAG sebelum dan sesudah pemotongan (`chatbot-rag` R5), ambang bawah dari dev, dan evaluasi percakapan dengan baris per pil.

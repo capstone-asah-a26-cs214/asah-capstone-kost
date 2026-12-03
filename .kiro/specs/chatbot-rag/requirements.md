@@ -34,14 +34,20 @@
 1.5. WHEN `kost-ml` memecah basis pengetahuan menjadi potongan THE SYSTEM SHALL membuat:
 - satu potongan per kamar;
 - satu potongan per entri FAQ;
-- satu potongan per isian profil yang terisi (jenis kost, fasilitas bersama, kampus terdekat);
-- tiga potongan ringkasan kamar (kamar ber-AC dan tanpa AC, ketersediaan, rentang harga) bila ada kamar.
+- satu potongan per isian profil yang terisi (jenis kost, kampus terdekat), dan satu potongan per fasilitas bersama (R1.8);
+- tiga potongan ringkasan kamar (kamar ber-AC dan tanpa AC, ketersediaan, rentang harga) bila ada kamar, ditambah satu ringkasan per fasilitas kamar (R1.9).
 
 `site.address` tidak pernah dimasukkan ke potongan.
 
 1.6. IF `rooms`, `faq`, dan `profile` semuanya kosong THEN THE SYSTEM SHALL tidak membangun indeks dan memperlakukan pertanyaan sebagai tanpa potongan di atas ambang (Requirement 3.5).
 
 1.7. WHILE potongan kamar dibuat THE SYSTEM SHALL menulis status kamar berstatus simulasi atau `unconfirmed` sebagai "belum terkonfirmasi", bukan tersedia atau terisi.
+
+1.8. WHEN profil memuat fasilitas bersama THE SYSTEM SHALL membuat satu potongan per fasilitas berupa kalimat alami, misalnya "Kost ini punya parkir motor untuk penghuni.", dengan id `profile:shared-<slug label>`. Semua fasilitas tidak lagi digabung dalam satu potongan, karena kemiripan pertanyaan pendek ("parkir motor ada?") tenggelam di potongan gabungan. (Keputusan pemilik repo, 3 Desember 2026, putaran 2 `chatbot-conversation`.)
+
+1.9. WHEN minimal satu kamar memiliki sebuah fasilitas kamar THE SYSTEM SHALL membuat potongan ringkasan "Kamar dengan {fasilitas}: {kode, ...}." dengan id `room_summary:facility-<slug label>`. AC tidak dibuatkan ringkasan ini karena sudah ada ringkasan AC. Potongan per kamar tetap ada.
+
+1.10. THE SYSTEM SHALL tidak pernah membuat potongan yang menyatakan sebuah fasilitas tidak ada. IF sebuah fasilitas tidak dicentang atau tidak tercatat THEN THE SYSTEM SHALL tidak menjawabnya "tidak ada", karena fasilitas itu bisa saja belum diisi. Pertanyaan itu dijawab `no_data` (atau `out_of_scope` bila skornya di bawah ambang bawah), dan instruksi Gemini menyebut bahwa fasilitas yang tidak tercantum berarti belum tercatat.
 
 ---
 
@@ -146,6 +152,18 @@ Hasilnya dibandingkan dengan alur lama (classifier + kata kunci) pada `test` yan
 5.8. WHILE `pytest` dijalankan THE SYSTEM SHALL memakai embedder tiruan deterministik tanpa jaringan.
 
 5.9. IF sebuah metrik tidak bisa dihitung THEN THE SYSTEM SHALL menulis alasannya, bukan angka.
+
+5.10. (Putaran 2, 3 Desember 2026.) THE SYSTEM SHALL menambah set pertanyaan dengan grup parafrasa berlabel, ditulis sebelum dijalankan:
+- per fasilitas bersama yang dicentang;
+- per fasilitas kamar;
+- fasilitas yang tidak dicentang atau tidak ada (sumber `none`);
+- pertanyaan di luar topik dengan sumber `off_topic`.
+
+Profil sintetis memuat banyak fasilitas bersama seperti kondisi live; dua di antaranya sengaja tidak dicentang. Grup dibagi berstrata (berjawaban, `none`, `off_topic`).
+
+5.11. WHEN ambang bawah `out_of_scope_below` dipilih THE SYSTEM SHALL hanya memakai `dev`, setelah `k` dan ambang jawab dipilih. Grid: `0,30` sampai ambang jawab, langkah `0,01`. Tujuannya rata-rata persentase pertanyaan `off_topic` yang dijawab `out_of_scope` dan persentase pertanyaan `none` yang tidak dijawab `out_of_scope`. Bila seri, dipilih ambang lebih rendah.
+
+5.12. WHEN pemotongan basis pengetahuan berubah THE SYSTEM SHALL melaporkan hasil `test` sebelum dan sesudah perubahan pada set pertanyaan yang sama. Hasil "sebelum" memakai salinan beku pemotongan lama khusus evaluasi, dengan sumber per fasilitas dipetakan ke potongan gabungan lama.
 
 ---
 

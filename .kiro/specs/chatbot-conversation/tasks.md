@@ -46,3 +46,40 @@
   - Deploy `kost-web` (B7, env sama, rollback `kost-web-00020-z7q`), lalu `kost-ml` (B4, env sama, rollback `kost-ml-00008-p96`).
   - Satu warmup dan tepat 6 `POST /api/chat` dalam satu percakapan.
   - `STATUS.md`, commit, push.
+
+## Putaran 2 (keputusan pemilik repo, 3 Desember 2026)
+
+- [ ] **Task 11 — Keputusan, kontrak 0.12, dan spec**
+  - Requirement: R1.3, R1.9, R3.3, R4.2, R4.7–4.9, R10; `chatbot-rag` R1.8–R1.10 dan R5.
+  - `docs/keputusan.md`, `docs/api-contract.md` 4.4 dan 4.4a, spec ini, dan spec `chatbot-rag`.
+
+- [ ] **Task 12 — Pemotongan per fasilitas dan prompt tanpa WhatsApp**
+  - Requirement: R1.3; `chatbot-rag` R1.8–R1.10.
+  - `knowledge_base.py`, `chat_prompts.py`, dan test-nya.
+
+- [ ] **Task 13 — Dua ambang dan hitungan handoff**
+  - Requirement: R3.3, R3.3a, R3.5, R7.1, R10.
+  - `retrieval.py`, `chat_conversation.py`, `chat_faq.py`, `chat.py`, router, dan test.
+
+- [ ] **Task 14 — Pil membawa sumbernya**
+  - Requirement: R4.2, R4.7–4.9.
+  - `chat_suggestions.py`, `chat.py`, router, dan test invarian.
+
+- [ ] **Task 15 — `kost-web`: tautan "Chat pengelola"**
+  - Requirement: R1.9.
+  - `chat-widget.tsx`, `chat-text.ts`, Vitest, dan e2e 360 px dan 1280 px.
+
+- [ ] **Task 16 — Data dan evaluasi**
+  - Requirement: R8, R10.3; `chatbot-rag` R5.
+  - Basis sintetis, set RAG, dan set percakapan.
+  - RAG sebelum dan sesudah pemotongan, evaluasi percakapan, dua putaran *guardrails*, kamus data.
+
+- [ ] **Task 17 — Gerbang, commit, dan push**
+  - Requirement: R9.1.
+  - `pip check`, `pytest`, `tsc`, `lint`, `test:all`, `test:e2e`, dan pemindaian nilai privat, semuanya dengan log.
+
+- [ ] **Task 18 — Deploy dan uji live**
+  - Requirement: R9.2.
+  - Deploy `kost-web` (B7, rollback `kost-web-00021-dbr`), lalu `kost-ml` (B4, rollback `kost-ml-00009-zpt`).
+  - Satu warmup dan tepat 6 pesan: "halo", pil pertama, "parkir motor ada?", "dapur ada?", "resep nasi goreng dong", "ada kulkas bersama?".
+  - `STATUS.md`, commit, push.

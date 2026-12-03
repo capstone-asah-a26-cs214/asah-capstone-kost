@@ -51,13 +51,16 @@ Kenapa FAISS di dalam proses:
 | `room` | kode kamar | "Kamar {kode}{ (nama)}: tipe {tipe}, {ber-AC / tanpa AC}, {rumah depan / belakang}. Harga sewa Rp{harga} per bulan / belum tercatat. Fasilitas kamar: {daftar}. Status: tersedia / terisi / belum terkonfirmasi." |
 | `faq` | `faq-{nomor urut}` sesuai urutan request | "Aturan dan info kost, topik {label topik}. Pertanyaan: {question} Jawaban: {answer}" |
 | `profile` | `gender` | "Jenis kost: kost putra, khusus penghuni laki-laki." (atau putri / campur) |
-| `profile` | `shared_facilities` | "Fasilitas bersama di kost: {label}, {label}." |
+| `profile` | `shared-<slug label>` (putaran 2; menggantikan `shared_facilities` gabungan) | Satu per fasilitas, kalimat alami. Contoh: "Kost ini punya parkir motor untuk penghuni.", "Kost ini dipasang CCTV.", "Kost ini dekat minimarket atau warung." Label yang tidak dikenal: "Kost ini punya {label} untuk penghuni." |
 | `profile` | `nearest_campus` | "Kampus terdekat dari kost: {kampus}, jarak sekitar {x} km." |
 | `room_summary` | `ac` | "Ringkasan kamar ber-AC dan tanpa AC. Kamar ber-AC: {kode (status)}. Kamar tanpa AC: {kode (status)}." |
 | `room_summary` | `availability` | "Ringkasan ketersediaan kamar. Tersedia: {kode}. Terisi: {kode}. Belum terkonfirmasi: {kode}." |
 | `room_summary` | `price` | "Ringkasan harga sewa kamar per bulan. Termurah Rp..; termahal Rp..; kamar ber-AC Rp..–Rp..; kamar tanpa AC Rp..–Rp.." |
+| `room_summary` | `facility-<slug label>` (putaran 2) | "Kamar dengan {label}: {kode}, {kode}." Satu per label fasilitas kamar yang dimiliki minimal satu kamar, kecuali AC. `room_codes` berisi kamar itu. |
 
 - Status simulasi atau `unconfirmed` selalu ditulis "belum terkonfirmasi".
+- Slug: label di-casefold, huruf non-ASCII diturunkan ke ASCII, lalu setiap deret karakter selain huruf dan angka diganti satu tanda hubung. Contoh: "Wi-Fi bersama" menjadi `wi-fi-bersama`.
+- Tidak ada potongan yang menyatakan fasilitas tidak ada. Konteks Gemini dari `profile:shared-*` hanya memuat fasilitas yang terambil, di `fasilitas_bersama`.
 - Saat konteks dikirim ke Gemini, kamar dari potongan `room` dan `room_summary` diserialisasi dengan aturan ketersediaan yang sama dengan `build_limited_context` "availability", termasuk `status_note`.
 
 ## 4. Alur `prepare_chat_plan` (Requirement 3)
@@ -105,6 +108,7 @@ Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
 
 - Retrieval nonaktif bila berkas ini tidak ada, tidak sah, modelnya berbeda dari `EMBEDDING_MODEL`, atau `EMBEDDING_LOCATION` kosong. Log peringatan hanya menyebut alasan (`embedding_model_mismatch` dan seterusnya), tanpa nilai.
 - Berkas ditulis oleh `pipelines.rag_evaluation`, bukan diisi tangan.
+- Putaran 2 menambah `"out_of_scope_below": <dari dev>` (`chatbot-conversation` R10). Kunci ini opsional: tanpa kunci, perilaku lama. Nilai di atas `min_similarity` membuat berkas tidak sah.
 
 ## 7. Evaluasi
 
@@ -120,6 +124,16 @@ Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
   - Gemini tidak dinilai, karena keduanya memakai Gemini tiruan. Ini keterbatasan yang ditulis.
 - **Pembanding lama:** `prepare_legacy_chat_plan` dengan classifier artefak sungguhan dan basis uji yang sama, tanpa `profile` karena alur lama tidak mengenalnya.
 - **Keluaran:** `docs/testing/rag-evaluation-results.json` dan `ml/artifacts/rag-retrieval-config.json`.
+- **Putaran 2 (R5.10–R5.12):**
+  - Nilai sumber `off_topic` menandai pertanyaan di luar topik. Grup dibagi berstrata (berjawaban, `none`, `off_topic`).
+  - *Ditolak* tetap berarti Gemini tidak dipanggil, baik untuk `none` maupun `off_topic`.
+  - Ambang bawah dipilih di dev setelah `k` dan ambang jawab. Di test dilaporkan:
+    - persentase `off_topic` yang dijawab `out_of_scope`;
+    - persentase `none` yang dijawab `no_data` atau `clarify`;
+    - jumlah pertanyaan berjawaban dengan skor teratas di bawah ambang bawah.
+  - `--baseline-chunking` memakai `pipelines/rag_evaluation/baseline_chunks.py`, salinan beku pemotongan sebelum putaran 2, khusus evaluasi.
+    - Pemetaan harapan: `profile:shared-*` menjadi `profile:shared_facilities`; `room_summary:facility-*` dibuang. Pertanyaan yang harapannya kosong setelah dibuang ditandai dan dilaporkan.
+    - Keluaran: `docs/testing/rag-evaluation-results-before-chunking.json`. Config tidak ditulis.
 
 ## 8. Strategi uji
 

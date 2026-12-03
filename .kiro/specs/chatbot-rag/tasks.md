@@ -50,3 +50,7 @@
   - Deploy `kost-ml` (B4, env sama + `EMBEDDING_MODEL` + `EMBEDDING_LOCATION=asia-southeast1`, rollback `kost-ml-00007-ggr`), lalu `kost-web` (B7, rollback `kost-web-00019-7jp`).
   - Tepat 6 `POST /api/chat`.
   - `STATUS.md`, commit, push.
+
+- [ ] **Task 11 — Putaran 2: potongan per fasilitas dan evaluasi ulang**
+  - Requirement: R1.5, R1.8–R1.10, R5.10–R5.12.
+  - Pekerjaannya dilacak di `chatbot-conversation` Task 12 dan Task 16.

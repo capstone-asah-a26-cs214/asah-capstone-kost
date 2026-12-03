@@ -7,6 +7,7 @@
 > - Menggantikan 4 pil cepat statis widget (`model-service-chatbot`) dan perilaku warmup 204 tanpa Firestore (`project-foundation` R14.2–14.3).
 > - Kontrak `docs/api-contract.md` 0.11: bagian 2.2, 2.3, 4.4, dan 4.4a.
 > **Batas privasi:** riwayat percakapan hanya hidup di memori tab browser. Riwayat tidak disimpan di server, tidak ditulis ke log, dan tidak masuk `chatEvents`.
+> **Putaran 2 (keputusan pemilik repo, 3 Desember 2026, `docs/keputusan.md` baris "Putaran 2 chatbot-conversation"):** R1.3, R1.6, R3.3, R3.5, R4.2, R4.6, dan R5.8 diubah; R1.9, R4.7–4.9, dan Requirement 10 ditambahkan. Kontrak naik ke 0.12. Pemotongan basis pengetahuan diubah di `chatbot-rag` R1.8–R1.10.
 
 ## Ringkasan user story
 
@@ -22,17 +23,19 @@
 
 1.2. WHEN jawaban bertipe `greeting`, `thanks`, atau `smalltalk` THE SYSTEM SHALL memakai template ramah berbahasa Indonesia santai-sopan yang menawarkan bantuan, tanpa memanggil Gemini, tanpa menyebut WhatsApp, dan tanpa tombol WhatsApp di widget.
 
-1.3. WHEN Gemini menjawab dari potongan retrieval atau jalur kata kunci FAQ THE SYSTEM SHALL mengisi `reply_type: "answer"` dan menyertakan saran pertanyaan lanjutan.
+1.3. WHEN Gemini menjawab dari potongan retrieval atau jalur kata kunci FAQ THE SYSTEM SHALL mengisi `reply_type: "answer"` dan menyertakan saran pertanyaan lanjutan. Instruksi sistem dan contoh *few-shot* tidak menyuruh Gemini menyebut WhatsApp, tombol WhatsApp, atau arahan menghubungi pengelola; jawaban ditutup dengan tawaran bantuan lanjutan. Arahan ke pengelola hanya lewat `no_data`, `handoff`, dan `fallback`. (Putaran 2.)
 
 1.4. WHEN pertanyaan yakin `ambiguous_or_general` tidak punya potongan di atas ambang THE SYSTEM SHALL menjawab `clarify`: pertanyaan balik yang menyebut pilihan dari saran.
 
 1.5. WHEN data untuk menjawab tidak ada THE SYSTEM SHALL menjawab `no_data` dengan teks yang diawali "Info soal itu belum ada di sini, kak.", menawarkan topik yang memang ada datanya, dan menampilkan WhatsApp sebagai salah satu pilihan, bukan satu-satunya.
 
-1.6. WHEN pertanyaan di luar cakupan, berisi *prompt injection*, atau meminta kredensial atau data pribadi THE SYSTEM SHALL menjawab `out_of_scope`: penolakan sopan ("aku cuma bisa bantu soal ..."), lalu tawaran topik. Teksnya berbeda dari teks `no_data`, dan widget tidak menampilkan tombol WhatsApp.
+1.6. WHEN pertanyaan di luar cakupan (classifier yakin `out_of_scope`, atau skor kemiripan teratas di bawah ambang bawah; Requirement 10), berisi *prompt injection*, atau meminta kredensial atau data pribadi THE SYSTEM SHALL menjawab `out_of_scope`: penolakan sopan ("aku cuma bisa bantu soal ..."), lalu tawaran topik. Teksnya berbeda dari teks `no_data`, dan widget tidak menampilkan tombol WhatsApp.
 
 1.7. WHEN Gemini timeout, kuota habis, error, atau jawabannya diganti penjaga keluaran THE SYSTEM SHALL menjawab `fallback` dengan arahan WhatsApp seperti sebelumnya.
 
 1.8. THE SYSTEM SHALL mengisi `fallback_reason` untuk `no_data`, `out_of_scope`, dan `fallback`; boleh mengisinya untuk `handoff` dengan alasan dasarnya; dan mengosongkannya (`null`) untuk jenis lain.
+
+1.9. THE SYSTEM SHALL menampilkan tautan kecil "Chat pengelola" di kepala panel chat setiap saat, berupa tautan WhatsApp dengan pesan template umum tanpa tautan kamar yang masih bisa diedit dan tidak terkirim otomatis. Klik tautan ini tidak dicatat, sama dengan tautan "Tanya pengelola" di katalog. IF nomor WhatsApp tidak dikonfigurasi THEN THE SYSTEM SHALL tidak menampilkan tautan itu. (Putaran 2.)
 
 ## Requirement 2 — Obrolan ringan
 
@@ -50,17 +53,19 @@
 
 3.2. WHEN pesan memuat kata tindakan transaksi, booking, pembayaran, nomor rekening, bank, atau bukti bayar THE SYSTEM SHALL menjawab `handoff` tanpa Gemini. Pola penjaga yang ada tidak diubah.
 
-3.3. WHEN tanggapan akan menjadi `no_data` atau `out_of_scope`, AND jawaban asisten terakhir di riwayat juga `no_data` atau `out_of_scope` THE SYSTEM SHALL menjawab `handoff` (kegagalan kedua berturut-turut) dengan `fallback_reason` alasan semula.
+3.3. WHEN tanggapan akan menjadi `no_data` THE SYSTEM SHALL membaca jawaban asisten di riwayat mundur dari yang terakhir: melewati `out_of_scope`, `greeting`, `thanks`, dan `smalltalk`; berhenti pada `answer`, `clarify`, `handoff`, atau `fallback`. IF `no_data` ditemukan sebelum berhenti THEN THE SYSTEM SHALL menjawab `handoff` (dua kali `no_data` berturut-turut) dengan `fallback_reason: "no_data"`. Jenis jawaban asisten dibaca dari kalimat pembuka tetap; teks lain dianggap `answer`. Berhenti pada `fallback` adalah [turunan]: jawaban `fallback` sudah menampilkan WhatsApp menonjol. (Putaran 2, menggantikan aturan "kegagalan kedua `no_data` atau `out_of_scope`".)
+
+3.3a. THE SYSTEM SHALL tidak pernah mengubah `out_of_scope` menjadi `handoff`, dan tidak menghitung `out_of_scope` sebagai kegagalan. (Putaran 2.)
 
 3.4. WHEN jawaban bertipe `handoff` THE SYSTEM SHALL menonjolkan tombol WhatsApp di widget.
 
-3.5. IF jawaban asisten sebelumnya `no_data`, AND pesan baru dijawab `answer` atau `greeting` THEN THE SYSTEM SHALL tidak menjawab `handoff`; hitungan berturut-turut terputus.
+3.5. IF di antara dua `no_data` ada jawaban `answer`, `clarify`, `handoff`, atau `fallback` THEN THE SYSTEM SHALL tidak menjawab `handoff`; hitungan mulai lagi. Contoh: no_data → out_of_scope → no_data menjadi `handoff`; no_data → thanks → no_data menjadi `handoff`; no_data → answer → no_data tetap `no_data`. (Putaran 2.)
 
 ## Requirement 4 — Saran pertanyaan
 
 4.1. THE SYSTEM SHALL menyertakan `suggestions` (0 sampai 4 teks, masing-masing 1 sampai 40 karakter) di setiap jawaban `POST /chat`.
 
-4.2. THE SYSTEM SHALL memilih saran hanya dari topik yang ada datanya di `rooms`, `faq`, dan `profile` permintaan itu.
+4.2. THE SYSTEM SHALL memilih saran hanya dari topik yang ada datanya di `rooms`, `faq`, dan `profile` permintaan itu. Teks pil adalah pertanyaan FAQ terverifikasi apa adanya (paling banyak 40 karakter) atau pertanyaan yang dibentuk dari data yang ada (misalnya "Ada parkir motor?"), bukan label generik seperti "Cara pembayaran sewa". (Putaran 2.)
 
 4.3. IF kurang dari 2 topik punya data THEN THE SYSTEM SHALL mengirim 0 atau 1 saran saja, tanpa mengarang topik.
 
@@ -69,6 +74,12 @@
 4.5. WHEN jawaban baru memakai potongan dari sebuah topik THE SYSTEM SHALL tidak menawarkan topik itu lagi di saran jawaban yang sama, dan tidak menawarkan teks yang sama dengan pertanyaan terbaru pengunjung.
 
 4.6. WHEN widget menampilkan jawaban asisten terakhir THE SYSTEM SHALL menampilkan sarannya sebagai pil yang bisa diketuk. Mengetuk pil mengirim teks pil sebagai pesan. Pil statis lama tidak dipakai lagi.
+
+4.7. THE SYSTEM SHALL mengikat setiap pil ke potongan sumbernya (FAQ `faq-NN`, ringkasan kamar, fasilitas, atau profil). WHEN pesan, setelah normalisasi, sama persis dengan pil yang dihasilkan dari data permintaan yang sama THE SYSTEM SHALL menjawab dari potongan sumber pil itu tanpa ambang kemiripan dan tanpa embedding, setelah penjaga deterministik berjalan. (Putaran 2.)
+
+4.8. IF teks pil, bila dikirim sebagai pesan tanpa riwayat, akan ditahan penjaga deterministik (misalnya pertanyaan FAQ yang memuat kata booking atau DP) THEN THE SYSTEM SHALL tidak menawarkan pil itu. (Putaran 2.)
+
+4.9. THE SYSTEM SHALL memenuhi invarian yang diuji: setiap pil yang bisa dihasilkan, bila dikirim sebagai pesan dengan basis pengetahuan yang sama, menghasilkan `reply_type: "answer"` (dengan Gemini yang berhasil). (Putaran 2.)
 
 ## Requirement 5 — Ingatan percakapan
 
@@ -86,7 +97,7 @@
 
 5.7. THE SYSTEM SHALL tidak memakai entri `user` riwayat yang memuat kata transaksi, permintaan data sensitif, atau hanya obrolan ringan.
 
-5.8. THE SYSTEM SHALL tidak mengirim entri `assistant` riwayat ke Gemini atau ke embedding. Entri itu hanya dibaca kalimat pembukanya untuk Requirement 3.3.
+5.8. THE SYSTEM SHALL tidak mengirim entri `assistant` riwayat ke Gemini atau ke embedding. Entri itu hanya dibaca kalimat pembukanya untuk Requirement 3.3 (jenis jawaban asisten).
 
 ## Requirement 6 — Warmup dan pil awal
 
@@ -106,7 +117,7 @@
 
 ## Requirement 7 — Log dan metadata
 
-7.1. WHEN `kost-ml` menjawab `POST /chat` THE SYSTEM SHALL menulis satu baris log `chat_answer` yang memuat id potongan yang terambil (id FAQ `faq-NN`, kode kamar, `profile`, `summary-...`), jumlah saran, jumlah entri riwayat, dan apakah pesan dianggap lanjutan, tanpa teks pesan, riwayat, potongan, atau jawaban.
+7.1. WHEN `kost-ml` menjawab `POST /chat` THE SYSTEM SHALL menulis satu baris log `chat_answer` yang memuat id potongan yang terambil (id FAQ `faq-NN`, kode kamar, `profile`, `summary-...`), jumlah saran, jumlah entri riwayat, apakah pesan dianggap lanjutan, skor kemiripan teratas (2 desimal), dan apakah pesan dijawab sebagai pil (Putaran 2), tanpa teks pesan, riwayat, potongan, atau jawaban.
 
 7.2. WHEN `kost-web` mencatat `chatEvents` THE SYSTEM SHALL menambah `replyType` sebagai metadata, tanpa riwayat.
 
@@ -114,7 +125,7 @@
 
 8.1. THE SYSTEM SHALL menyediakan set percakapan uji berlabel "dibuat tim untuk uji percakapan" (sapaan, terima kasih, lanjutan, di luar topik, tanpa data, handoff beruntun), terpisah dari set RAG dan *guardrails*. Label harapan ditulis sebelum dijalankan.
 
-8.2. WHEN `python -m pipelines.chat_conversation_evaluation` dijalankan THE SYSTEM SHALL menjalankan percakapan berurutan dengan riwayat seperti widget dan menulis, per kategori dan per `reply_type`, berapa jawaban yang sesuai harapan. Pipeline juga memeriksa apakah tiap teks saran mengambil sumbernya lewat retrieval.
+8.2. WHEN `python -m pipelines.chat_conversation_evaluation` dijalankan THE SYSTEM SHALL menjalankan percakapan berurutan dengan riwayat seperti widget dan menulis, per kategori dan per `reply_type`, berapa jawaban yang sesuai harapan. Pipeline juga memeriksa, untuk setiap pil yang bisa dihasilkan, `reply_type` saat pil diketuk dan apakah retrieval biasa (tanpa pengikatan pil) juga mengambil sumbernya.
 
 8.3. THE SYSTEM SHALL menjalankan ulang evaluasi RAG dan kedua putaran *guardrails*, lalu melaporkan perubahannya apa adanya, tanpa mengubah set atau teks saran demi skor.
 
@@ -127,3 +138,15 @@
 9.2. WHEN gerbang uji lulus THE SYSTEM SHALL men-deploy `kost-web` lebih dulu, lalu `kost-ml`, dengan env yang sama. Rollback dilakukan dalam urutan terbalik.
 
 9.3. IF `kost-ml` yang menjawab memakai kontrak sebelum 0.11 THEN `kost-web` SHALL memetakan nilai lama dan tetap menjawab.
+
+## Requirement 10 — Dua ambang kemiripan (Putaran 2)
+
+10.1. WHEN retrieval berjalan tanpa potongan di atas ambang jawab (`min_similarity`) AND skor kemiripan teratas di bawah ambang bawah (`out_of_scope_below`) THE SYSTEM SHALL menjawab `out_of_scope` (tolak sopan, tawarkan topik).
+
+10.2. WHEN retrieval berjalan tanpa potongan di atas ambang jawab AND skor teratas sama dengan atau di atas ambang bawah THE SYSTEM SHALL menjawab `no_data`, kecuali classifier yakin `ambiguous_or_general` (`clarify`) atau yakin `out_of_scope` (`out_of_scope`).
+
+10.3. THE SYSTEM SHALL memilih ambang bawah HANYA dari set dev evaluasi RAG, dengan contoh di luar topik berlabel `off_topic`, dan melaporkan hasilnya pada set test.
+
+10.4. IF retrieval mati, gagal, atau artifact konfigurasi tidak memuat `out_of_scope_below` THEN THE SYSTEM SHALL memakai aturan lama: `out_of_scope` hanya dari classifier yang yakin.
+
+10.5. IF ambang bawah di konfigurasi lebih besar dari ambang jawab THEN THE SYSTEM SHALL menganggap konfigurasi tidak valid dan retrieval mati, seperti konfigurasi rusak lainnya.
