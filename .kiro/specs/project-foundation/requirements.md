@@ -349,6 +349,8 @@ Acceptance criteria:
 - **14.1** WHEN `POST /api/chat/warmup` diterima, THE `kost-web` SHALL memanggil `GET /health` milik `kost-ml` dengan batas waktu pendek dan menjawab 204 tanpa body.
 - **14.2** IF `kost-ml` tidak terjangkau, menolak, atau lambat, atau `ML_BASE_URL` kosong, THEN THE `POST /api/chat/warmup` SHALL tetap menjawab 204.
 - **14.3** THE `POST /api/chat/warmup` SHALL tidak membaca Firestore, tidak memanggil Gemini, dan tidak mengubah penghitung batas chat.
+
+> **Catatan 3 Desember 2026 (spec `chatbot-conversation`, kontrak 0.11):** 14.1–14.3 diperbarui. Warmup kini menjawab 200 berisi `suggestions`, membaca kamar, FAQ, dan profil tanpa cache, lalu memanggil `POST /chat/suggestions` milik `kost-ml`, bukan `GET /health`. Warmup dibatasi cookie `chat_warmup` 30 detik. Warmup tetap tidak memanggil Gemini dan tidak mengubah penghitung batas chat (`.kiro/specs/chatbot-conversation/requirements.md` R6).
 - **14.4** IF `kost-ml` tidak terjangkau, menolak panggilan, melewati `ML_TIMEOUT_SECONDS`, atau memberi jawaban apa pun selain 2xx yang bentuknya dikenal, THEN THE `POST /api/chat` SHALL menjawab 200 dengan `reply_type` bernilai `fallback`, `fallback_reason` bernilai `ml_unavailable`, `intent` bernilai `null`, dan `suggest_contact` bernilai `true`.
 - **14.5** WHILE `ML_BASE_URL` kosong, THE `POST /api/chat` SHALL menjawab seperti 14.4 tanpa mencoba sambungan jaringan. (Keputusan 11)
 - **14.6** WHEN `ML_BASE_URL` memakai HTTPS, THE `ml-client` SHALL menyertakan header `Authorization: Bearer <ID token>` dengan audience URL `kost-ml`; WHEN `ML_BASE_URL` tidak memakai HTTPS, THE `ml-client` SHALL tidak menyertakan token.

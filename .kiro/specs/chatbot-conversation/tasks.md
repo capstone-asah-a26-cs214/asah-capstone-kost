@@ -1,0 +1,48 @@
+# Tasks — chatbot-conversation
+
+> **Status:** disetujui pemilik repo sekaligus bersama `requirements.md` dan `design.md`, 3 Desember 2026.
+>
+> **Aturan centang:** task `ml` dicentang setelah `pip check` dan `pytest` lulus. Task `web` dicentang setelah `tsc`, `lint`, `npm run test:all`, dan `npm run test:e2e` lulus. Semua log disimpan di `F:\kost-scratch\`.
+
+- [x] **Task 1 — Keputusan, kontrak 0.11, dan spec**
+  - Requirement: semua.
+  - `docs/keputusan.md`, `docs/api-contract.md` 2.2, 2.3, 4.2, 4.4, 4.4a, catatan silang spec lama, dan tiga berkas spec ini.
+
+- [ ] **Task 2 — Template, obrolan ringan, dan saran di `kost-ml`**
+  - Requirement: R1.2, R1.5, R1.6, R2, R4.
+  - `chat_faq.py`, `chat_conversation.py`, `chat_suggestions.py`, beserta test-nya.
+
+- [ ] **Task 3 — Alur `POST /chat`, riwayat, dan handoff**
+  - Requirement: R1, R3, R5.4–R5.8.
+  - `schemas/chat.py`, `chat.py`, `chat_prompts.py`, router, dan test alur.
+
+- [ ] **Task 4 — `POST /chat/suggestions`, log, dan OpenAPI**
+  - Requirement: R6.6, R7.1.
+  - Ekspor ulang `docs/openapi.json`.
+
+- [ ] **Task 5 — `kost-web`: klien, route chat, dan `chatEvents`**
+  - Requirement: R1.8, R5.1–R5.3, R7.2, R9.3.
+  - `ml-client.ts`, `route.ts`, `chat-events.ts`, dan test.
+
+- [ ] **Task 6 — `kost-web`: warmup dan widget**
+  - Requirement: R4.6, R6.
+  - Warmup route, widget, `chat-text.ts`, test emulator, dan e2e 360 px dan 1280 px.
+
+- [ ] **Task 7 — Set percakapan dan pipeline evaluasi**
+  - Requirement: R8.1, R8.2, R8.4.
+  - `data/simulated/chat-conversation/`, `pipelines.chat_conversation_evaluation`, entri kamus data.
+
+- [ ] **Task 8 — Jalankan ulang evaluasi RAG dan *guardrails***
+  - Requirement: R8.3.
+  - Laporkan perubahan apa adanya.
+
+- [ ] **Task 9 — Dokumentasi dan gerbang**
+  - Requirement: R9.1.
+  - README, catatan uji `docs/testing/chatbot-conversation.md`.
+  - `pip check`, `pytest`, `tsc`, `lint`, `test:all`, `test:e2e` dengan log. Commit dan push.
+
+- [ ] **Task 10 — Deploy dan uji live**
+  - Requirement: R9.2.
+  - Deploy `kost-web` (B7, env sama, rollback `kost-web-00020-z7q`), lalu `kost-ml` (B4, env sama, rollback `kost-ml-00008-p96`).
+  - Satu warmup dan tepat 6 `POST /api/chat` dalam satu percakapan.
+  - `STATUS.md`, commit, push.

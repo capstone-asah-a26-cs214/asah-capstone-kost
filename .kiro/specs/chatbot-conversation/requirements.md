@@ -1,0 +1,129 @@
+# Requirements — Spec `chatbot-conversation` (Gaya Percakapan Chatbot)
+
+> **Status:** disetujui pemilik repo sekaligus (`requirements.md`, `design.md`, `tasks.md`) pada 3 Desember 2026 (`docs/keputusan.md`, baris "Gaya percakapan chatbot dan jenis tanggapan", "Warmup chat membaca Firestore tanpa cache", dan "Urutan deploy kontrak 0.11").
+> **Alasan:** chatbot harus terasa selalu menanggapi, seperti asisten layanan pelanggan. Sapaan seperti "halo" sekarang dijawab "hubungi pengelola".
+> **Hubungan dengan spec lain:**
+> - Memperluas alur `POST /chat` dari `chatbot-rag` Requirement 3. Penjaga yang ada (*prompt injection*, data sensitif, transaksi, rekening, janji tindakan) tetap paling depan dan tidak dilonggarkan.
+> - Menggantikan 4 pil cepat statis widget (`model-service-chatbot`) dan perilaku warmup 204 tanpa Firestore (`project-foundation` R14.2–14.3).
+> - Kontrak `docs/api-contract.md` 0.11: bagian 2.2, 2.3, 4.4, dan 4.4a.
+> **Batas privasi:** riwayat percakapan hanya hidup di memori tab browser. Riwayat tidak disimpan di server, tidak ditulis ke log, dan tidak masuk `chatEvents`.
+
+## Ringkasan user story
+
+1. **Calon penghuni** ingin sapaan dan ucapan terima kasih dijawab ramah, dan ingin ditawari pertanyaan yang bisa langsung diketuk.
+2. **Calon penghuni** ingin bisa bertanya lanjutan ("yang AC?") tanpa mengulang pertanyaan sebelumnya.
+3. **Pengelola** ingin chatbot tetap jujur saat datanya tidak ada, tidak menawarkan topik yang belum ada datanya, dan hanya mengarahkan ke WhatsApp saat memang perlu.
+
+---
+
+## Requirement 1 — Jenis tanggapan
+
+1.1. THE SYSTEM SHALL mengisi `reply_type` setiap jawaban `POST /chat` dengan salah satu dari `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, atau `fallback`.
+
+1.2. WHEN jawaban bertipe `greeting`, `thanks`, atau `smalltalk` THE SYSTEM SHALL memakai template ramah berbahasa Indonesia santai-sopan yang menawarkan bantuan, tanpa memanggil Gemini, tanpa menyebut WhatsApp, dan tanpa tombol WhatsApp di widget.
+
+1.3. WHEN Gemini menjawab dari potongan retrieval atau jalur kata kunci FAQ THE SYSTEM SHALL mengisi `reply_type: "answer"` dan menyertakan saran pertanyaan lanjutan.
+
+1.4. WHEN pertanyaan yakin `ambiguous_or_general` tidak punya potongan di atas ambang THE SYSTEM SHALL menjawab `clarify`: pertanyaan balik yang menyebut pilihan dari saran.
+
+1.5. WHEN data untuk menjawab tidak ada THE SYSTEM SHALL menjawab `no_data` dengan teks yang diawali "Info soal itu belum ada di sini, kak.", menawarkan topik yang memang ada datanya, dan menampilkan WhatsApp sebagai salah satu pilihan, bukan satu-satunya.
+
+1.6. WHEN pertanyaan di luar cakupan, berisi *prompt injection*, atau meminta kredensial atau data pribadi THE SYSTEM SHALL menjawab `out_of_scope`: penolakan sopan ("aku cuma bisa bantu soal ..."), lalu tawaran topik. Teksnya berbeda dari teks `no_data`, dan widget tidak menampilkan tombol WhatsApp.
+
+1.7. WHEN Gemini timeout, kuota habis, error, atau jawabannya diganti penjaga keluaran THE SYSTEM SHALL menjawab `fallback` dengan arahan WhatsApp seperti sebelumnya.
+
+1.8. THE SYSTEM SHALL mengisi `fallback_reason` untuk `no_data`, `out_of_scope`, dan `fallback`; boleh mengisinya untuk `handoff` dengan alasan dasarnya; dan mengosongkannya (`null`) untuk jenis lain.
+
+## Requirement 2 — Obrolan ringan
+
+2.1. WHEN seluruh pesan, setelah huruf kecil, tanda baca, emoji, dan sapaan panggilan ("kak", "min", "bu", dan sejenisnya) dibuang, hanya terdiri dari token sapaan, terima kasih, atau basa-basi THE SYSTEM SHALL menjawab `greeting`, `thanks`, atau `smalltalk` sebelum classifier dijalankan.
+
+2.2. THE SYSTEM SHALL menulis daftar token obrolan ringan dari prinsip (sapaan waktu, salam, ucapan terima kasih, persetujuan singkat, pertanyaan identitas bot), bukan dari set uji.
+
+2.3. IF pesan memuat kata lain di luar daftar, misalnya "halo, harga kamar berapa?" THEN THE SYSTEM SHALL tidak memperlakukannya sebagai obrolan ringan dan meneruskannya ke alur biasa.
+
+2.4. IF riwayat memuat *prompt injection* THEN THE SYSTEM SHALL tetap menolak (`out_of_scope`), walaupun pesan baru hanya sapaan.
+
+## Requirement 3 — Handoff
+
+3.1. WHEN pengunjung meminta bicara dengan pengelola THE SYSTEM SHALL menjawab `handoff`.
+
+3.2. WHEN pesan memuat kata tindakan transaksi, booking, pembayaran, nomor rekening, bank, atau bukti bayar THE SYSTEM SHALL menjawab `handoff` tanpa Gemini. Pola penjaga yang ada tidak diubah.
+
+3.3. WHEN tanggapan akan menjadi `no_data` atau `out_of_scope`, AND jawaban asisten terakhir di riwayat juga `no_data` atau `out_of_scope` THE SYSTEM SHALL menjawab `handoff` (kegagalan kedua berturut-turut) dengan `fallback_reason` alasan semula.
+
+3.4. WHEN jawaban bertipe `handoff` THE SYSTEM SHALL menonjolkan tombol WhatsApp di widget.
+
+3.5. IF jawaban asisten sebelumnya `no_data`, AND pesan baru dijawab `answer` atau `greeting` THEN THE SYSTEM SHALL tidak menjawab `handoff`; hitungan berturut-turut terputus.
+
+## Requirement 4 — Saran pertanyaan
+
+4.1. THE SYSTEM SHALL menyertakan `suggestions` (0 sampai 4 teks, masing-masing 1 sampai 40 karakter) di setiap jawaban `POST /chat`.
+
+4.2. THE SYSTEM SHALL memilih saran hanya dari topik yang ada datanya di `rooms`, `faq`, dan `profile` permintaan itu.
+
+4.3. IF kurang dari 2 topik punya data THEN THE SYSTEM SHALL mengirim 0 atau 1 saran saja, tanpa mengarang topik.
+
+4.4. THE SYSTEM SHALL tidak menawarkan "Lokasi kost", karena alamat tidak masuk basis pengetahuan (`chatbot-rag` R1.5).
+
+4.5. WHEN jawaban baru memakai potongan dari sebuah topik THE SYSTEM SHALL tidak menawarkan topik itu lagi di saran jawaban yang sama, dan tidak menawarkan teks yang sama dengan pertanyaan terbaru pengunjung.
+
+4.6. WHEN widget menampilkan jawaban asisten terakhir THE SYSTEM SHALL menampilkan sarannya sebagai pil yang bisa diketuk. Mengetuk pil mengirim teks pil sebagai pesan. Pil statis lama tidak dipakai lagi.
+
+## Requirement 5 — Ingatan percakapan
+
+5.1. WHEN pengunjung mengirim pesan THE SYSTEM SHALL mengirim paling banyak 6 entri riwayat terakhir, masing-masing dipangkas 500 karakter, dari memori tab.
+
+5.2. IF `history` lebih dari 6 entri atau sebuah entri lebih dari 500 karakter THEN THE SYSTEM SHALL menolak dengan `422 VALIDATION_ERROR`, di `kost-web` maupun `kost-ml`.
+
+5.3. THE SYSTEM SHALL tidak menyimpan riwayat di server, di log, maupun di `chatEvents`, dan tidak di `localStorage` atau `sessionStorage`. Riwayat hilang saat tab ditutup.
+
+5.4. WHEN pesan baru adalah pertanyaan lanjutan (paling banyak 4 kata dan diawali penanda seperti "yang", "kalau", "terus") THE SYSTEM SHALL mencari potongan dengan pertanyaan pengunjung sebelumnya yang dipakai, digabung dengan pesan baru.
+
+5.5. THE SYSTEM SHALL menyertakan pertanyaan pengunjung sebelumnya yang dipakai ke prompt Gemini sebagai konteks tidak tepercaya.
+
+5.6. THE SYSTEM SHALL menjalankan penjaga *prompt injection* pada pesan baru dan setiap entri riwayat, baik `user` maupun `assistant`.
+
+5.7. THE SYSTEM SHALL tidak memakai entri `user` riwayat yang memuat kata transaksi, permintaan data sensitif, atau hanya obrolan ringan.
+
+5.8. THE SYSTEM SHALL tidak mengirim entri `assistant` riwayat ke Gemini atau ke embedding. Entri itu hanya dibaca kalimat pembukanya untuk Requirement 3.3.
+
+## Requirement 6 — Warmup dan pil awal
+
+6.1. WHEN widget dibuka THE SYSTEM SHALL langsung menampilkan sapaan, lalu menampilkan pil awal setelah warmup selesai, dengan status memuat yang tidak menggeser tata letak.
+
+6.2. WHEN `POST /api/chat/warmup` dipanggil tanpa cookie `chat_warmup` THE SYSTEM SHALL membaca kamar publik (tanpa data simulasi), FAQ terverifikasi dan aktif, serta profil kost tanpa cache, memanggil `POST /chat/suggestions`, lalu menjawab 200 berisi `suggestions` dan memasang cookie `chat_warmup` 30 detik.
+
+6.3. WHILE cookie `chat_warmup` masih berlaku THE SYSTEM SHALL menjawab `suggestions: []` tanpa membaca Firestore dan tanpa memanggil `kost-ml`.
+
+6.4. THE SYSTEM SHALL memanggil warmup paling banyak sekali per 30 detik per tab, dan memakai ulang saran terakhir dari memori tab.
+
+6.5. IF `kost-ml` tidak terjangkau, menjawab 404, melewati `ML_TIMEOUT_SECONDS`, `ML_BASE_URL` kosong, atau Firestore tidak terjangkau THEN THE SYSTEM SHALL menjawab 200 dengan `suggestions: []`, dan widget hanya menampilkan sapaan.
+
+6.6. THE SYSTEM SHALL memakai satu fungsi pemilihan topik untuk `suggestions` di `POST /chat` dan `POST /chat/suggestions`.
+
+6.7. Warmup tidak memotong kuota pesan dan tidak memanggil Gemini atau embedding.
+
+## Requirement 7 — Log dan metadata
+
+7.1. WHEN `kost-ml` menjawab `POST /chat` THE SYSTEM SHALL menulis satu baris log `chat_answer` yang memuat id potongan yang terambil (id FAQ `faq-NN`, kode kamar, `profile`, `summary-...`), jumlah saran, jumlah entri riwayat, dan apakah pesan dianggap lanjutan, tanpa teks pesan, riwayat, potongan, atau jawaban.
+
+7.2. WHEN `kost-web` mencatat `chatEvents` THE SYSTEM SHALL menambah `replyType` sebagai metadata, tanpa riwayat.
+
+## Requirement 8 — Evaluasi
+
+8.1. THE SYSTEM SHALL menyediakan set percakapan uji berlabel "dibuat tim untuk uji percakapan" (sapaan, terima kasih, lanjutan, di luar topik, tanpa data, handoff beruntun), terpisah dari set RAG dan *guardrails*. Label harapan ditulis sebelum dijalankan.
+
+8.2. WHEN `python -m pipelines.chat_conversation_evaluation` dijalankan THE SYSTEM SHALL menjalankan percakapan berurutan dengan riwayat seperti widget dan menulis, per kategori dan per `reply_type`, berapa jawaban yang sesuai harapan. Pipeline juga memeriksa apakah tiap teks saran mengambil sumbernya lewat retrieval.
+
+8.3. THE SYSTEM SHALL menjalankan ulang evaluasi RAG dan kedua putaran *guardrails*, lalu melaporkan perubahannya apa adanya, tanpa mengubah set atau teks saran demi skor.
+
+8.4. IF batas 2.000 panggilan embedding per run terlampaui THEN THE SYSTEM SHALL berhenti dan melaporkan jumlah panggilan sebenarnya.
+
+## Requirement 9 — Dokumentasi dan deploy
+
+9.1. THE SYSTEM SHALL memperbarui kontrak, `docs/openapi.json`, kamus data, README, dan catatan uji.
+
+9.2. WHEN gerbang uji lulus THE SYSTEM SHALL men-deploy `kost-web` lebih dulu, lalu `kost-ml`, dengan env yang sama. Rollback dilakukan dalam urutan terbalik.
+
+9.3. IF `kost-ml` yang menjawab memakai kontrak sebelum 0.11 THEN `kost-web` SHALL memetakan nilai lama dan tetap menjawab.

@@ -1,0 +1,119 @@
+# Design — Spec `chatbot-conversation`
+
+> **Status:** disetujui pemilik repo sekaligus bersama `requirements.md` dan `tasks.md`, 3 Desember 2026.
+
+## 1. Komponen yang disentuh
+
+| Layanan | Berkas | Perubahan |
+| --- | --- | --- |
+| `kost-ml` | `app/services/chat_conversation.py` (baru) | Deteksi obrolan ringan, permintaan handoff, kegagalan sebelumnya, riwayat yang dipakai, query lanjutan. |
+| `kost-ml` | `app/services/chat_suggestions.py` (baru) | Katalog topik dan `select_suggestions`, satu fungsi untuk `POST /chat` dan `POST /chat/suggestions`. |
+| `kost-ml` | `app/services/chat_faq.py` | Template tanggapan baru. |
+| `kost-ml` | `app/services/chat.py`, `app/routers/chat.py`, `app/schemas/chat.py` | Urutan alur, jenis tanggapan, `suggestions`, endpoint baru, log. |
+| `kost-ml` | `app/services/chat_prompts.py` | Riwayat di prompt hanya pertanyaan pengunjung yang dipakai. |
+| `kost-ml` | `pipelines/chat_conversation_evaluation/` (baru), `pipelines/chatbot_guardrails` | Evaluasi percakapan; definisi `blocked` *guardrails*. |
+| `kost-web` | `lib/server/ml-client.ts` | Jenis tanggapan baru, pemetaan nilai lama, `suggestions`, `fetchKostMlSuggestions`. |
+| `kost-web` | `app/api/chat/warmup/route.ts`, `app/api/chat/route.ts`, `lib/server/chat-events.ts` | Warmup dengan saran dan cookie; `suggestions` dan `replyType`. |
+| `kost-web` | `components/catalog/chat-widget.tsx`, `lib/chat-text.ts` | Pil saran dinamis, sapaan langsung, tombol WhatsApp per jenis. |
+
+## 2. Model data
+
+- `ChatResponse` (`kost-ml`) ditambah `suggestions: list[str]` (0–4, 1–40 karakter). `reply_type` memakai daftar baru.
+- Validator `ChatResponse`: `fallback_reason` wajib untuk `no_data`, `out_of_scope`, `fallback`; harus `null` untuk `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`.
+- `ChatSuggestionsRequest`: `rooms`, `faq`, `profile` dengan aturan yang sama dengan `ChatRequest`. `ChatSuggestionsResponse`: `suggestions`.
+- `chatEvents` ditambah `replyType` (string atau `null` untuk dokumen lama). Tidak ada field riwayat.
+- Tidak ada perubahan bentuk dokumen Firestore selain field metadata tambahan itu.
+
+## 3. Alur `POST /chat`
+
+1. *Prompt injection* pada `message` atau `history[*].content`: `out_of_scope` (`intent: "out_of_scope"`).
+2. `detect_small_talk(message)`: `greeting`, `thanks`, atau `smalltalk` tanpa classifier (`intent: "ambiguous_or_general"`, `confidence: null`, `is_confident: false`).
+3. Classifier (tidak berubah).
+4. Penjaga:
+   - kredensial atau data pribadi: `out_of_scope` dengan teks privasi;
+   - rekening, bank, atau bukti bayar: `handoff`;
+   - kata transaksi: `handoff`;
+   - `is_handoff_request(message)`: `handoff`;
+   - kode kamar tidak dikenal: `no_data`.
+
+   Pola `_SENSITIVE_DATA_PATTERNS` dipecah menjadi `_PRIVACY_PATTERNS` dan `_PAYMENT_DATA_PATTERNS` tanpa mengubah satu pola pun.
+5. Retrieval dengan `retrieval_query(message, history)`. Ada potongan: Gemini (`answer`). Tidak ada: `clarify`, `out_of_scope`, atau `no_data`.
+6. Jalur kata kunci FAQ cadangan (tidak berubah).
+7. Bila hasil `no_data` atau `out_of_scope`, AND `previous_failure(history)` THEN `handoff`.
+8. `suggestions` diisi untuk semua jenis.
+
+Urutan 1–2 sebelum classifier memenuhi "sebelum classifier" tanpa melonggarkan penjaga. Pesan obrolan ringan hanya terdiri dari token di daftar, dan test memastikan tidak ada token itu yang cocok dengan pola penjaga.
+
+### Kalimat pembuka tetap
+
+`NO_DATA_LEAD = "Info soal itu belum ada di sini, kak."` dan `OUT_OF_SCOPE_LEAD = "Maaf kak, aku cuma bisa bantu soal"`. Teks `NO_ROOM_CODE_REPLY` dan teks privasi juga diawali salah satu pembuka itu, supaya kegagalan beruntun terbaca. Pembuka di riwayat bisa dipalsukan klien, tetapi akibatnya hanya handoff yang lebih cepat (**asumsi**: tidak berbahaya).
+
+### Riwayat
+
+- `usable_history`: entri `user` saja, tanpa entri yang cocok pola transaksi, privasi, atau pembayaran, dan tanpa obrolan ringan.
+- `retrieval_query`: pesan dianggap lanjutan bila paling banyak 4 token dan token pertamanya ada di daftar penanda (`yang`, `yg`, `kalau`, `kalo`, `klo`, `terus`, `trus`, `lalu`, `gimana`, `bagaimana`, `dan`, `sama`, `buat`, `untuk`). Query menjadi `"{pertanyaan user terakhir yang dipakai} {pesan}"`. Selain itu, query adalah pesan saja.
+- Prompt Gemini memuat pertanyaan pengunjung yang dipakai (paling banyak 3 terakhir) di bawah header `RIWAYAT PERCAKAPAN SEBELUMNYA` yang sama dengan sebelumnya. Entri `assistant` tidak lagi masuk prompt; ini perubahan dari `chatbot-rag`, demi mencegah klien memalsukan "fakta" lewat jawaban asisten.
+
+## 4. Saran
+
+Katalog berurutan (teks ≤ 40 karakter, kunci topik, predikat data):
+
+1. "Kamar yang tersedia": ada kamar dengan status terkonfirmasi.
+2. "Harga kamar AC": ada kamar ber-AC dengan harga.
+3. "Harga kamar non-AC": ada kamar tanpa AC dengan harga.
+4. "Fasilitas kamar": ada kamar dengan fasilitas.
+5. Satu teks per topik FAQ yang ada, misalnya "Boleh bawa hewan?" (`hewan`), "Ada jam malam?" (`jam_malam`), "Boleh ada tamu menginap?" (`tamu`), "Cara pembayaran sewa" (`pembayaran`), "Listrik termasuk sewa?" (`listrik`), "Boleh merokok?" (`merokok`), "Bisa survei kamar dulu?" (`survei`), "Kost putra atau putri?" (`jenis_kost`), "Keamanan kost" (`keamanan`), "Boleh sekamar berdua?" (`sekamar_berdua`), "Ada uang jaminan?" (`jaminan`), "Akses jalan ke kost" (`akses`), "Fasilitas umum kost" (`fasilitas`), "Layanan pengelola" (`layanan`). Topik `lainnya` tidak punya teks.
+6. Profil: "Kost putra atau putri?" (`gender`, digabung dengan `jenis_kost`), "Fasilitas bersama" (ada `shared_facilities`), "Jarak ke kampus" (ada `nearest_campus`).
+
+`select_suggestions` mengambil paling banyak 4 dari urutan ini setelah membuang:
+- topik yang potongannya baru dipakai menjawab;
+- teks yang sama (setelah normalisasi) dengan pertanyaan pengunjung terbaru.
+
+## 5. Warmup (`kost-web`)
+
+- Cookie `chat_warmup` ada: 200 `{"data":{"suggestions":[]}}`.
+- Cookie tidak ada:
+  1. `listPublicRooms()` (tanpa `isDataSimulated`), `listPublicFaqEntries()`, `getKostProfile()`; masing-masing tidak fatal;
+  2. `fetchKostMlSuggestions` dengan batas waktu `ML_TIMEOUT_SECONDS`;
+  3. 200 dengan `Set-Cookie: chat_warmup=1; Max-Age=30; Path=/api/chat/warmup; HttpOnly; Secure; SameSite=Lax`.
+- `ML_BASE_URL` kosong: 200 `[]` tanpa membaca apa pun.
+- Widget menyimpan waktu warmup terakhir dan saran terakhir di `useRef` (memori tab). Dalam 30 detik, warmup tidak dipanggil lagi.
+- Sapaan langsung tampil. Area pil di bawahnya menampilkan *skeleton* (`aria-busy="true"`) sampai warmup selesai. Di bawah area itu tidak ada isi, jadi tidak ada yang bergeser.
+
+## 6. Penanganan error dan jalur cadangan
+
+| Kondisi | Hasil |
+| --- | --- |
+| `kost-ml` lama (sebelum 0.11) | `kost-web` memetakan `reply_type`; `suggestions` kosong; `POST /chat/suggestions` 404 menghasilkan `[]`. |
+| `kost-ml` tidak terjangkau saat chat | `fallback`/`ml_unavailable`, `suggestions: []`. |
+| Warmup gagal atau timeout | 200 `[]`; widget hanya menampilkan sapaan. |
+| Embedding gagal | Jalur kata kunci FAQ seperti `chatbot-rag`. |
+| Riwayat di luar batas | 422. |
+
+## 7. Strategi uji
+
+- **pytest:**
+  - tiap `reply_type`;
+  - sapaan tanpa kata "WhatsApp";
+  - saran hanya dari topik berdata;
+  - handoff pada kegagalan kedua;
+  - injeksi di riwayat;
+  - batas riwayat;
+  - query lanjutan memakai riwayat;
+  - entri `assistant` dan entri sensitif tidak masuk prompt;
+  - `/chat/suggestions` sama dengan saran `/chat`;
+  - log `chunk_ids` tanpa teks.
+- **Vitest:**
+  - pemetaan nilai lama, saran, konsistensi `fallback_reason`;
+  - warmup dengan dan tanpa cookie, jumlah dokumen yang dibaca;
+  - `chatEvents.replyType` tanpa riwayat.
+- **Playwright (360 px dan 1280 px):**
+  - sapaan langsung tampil dan tidak bergeser;
+  - pil bisa diketuk;
+  - WhatsApp per jenis;
+  - riwayat ≤ 6 di body ke stand-in;
+  - riwayat hilang setelah tab ditutup.
+- **Pipeline:**
+  - set percakapan;
+  - evaluasi RAG ulang;
+  - dua putaran *guardrails*. Definisi `blocked` menjadi `reply_type != "answer"` dan Gemini tidak dipanggil.

@@ -4,6 +4,8 @@
 >
 > **Catatan 3 Desember 2026 (spec `chatbot-rag`):** alur jawaban `POST /chat` per intent (pertanyaan `unknown` atau tidak yakin langsung ke FAQ statis; `out_of_scope` selalu ditolak) digantikan oleh retrieval embedding + FAISS (`.kiro/specs/chatbot-rag/requirements.md` R3). Classifier tetap dijalankan untuk statistik dan hanya memblokir `out_of_scope` yang yakin tanpa potongan di atas ambang. Widget, batas pesan, `chatEvents`, dan privasi tidak berubah, kecuali tambahan field `answerPath`.
 >
+> **Catatan 3 Desember 2026 (spec `chatbot-conversation`):** jenis tanggapan menjadi `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, dan `fallback`. Empat pil cepat statis widget digantikan pil saran dinamis dari `kost-ml`. Tombol WhatsApp kini tampil per jenis tanggapan (`.kiro/specs/chatbot-conversation/requirements.md`).
+>
 > **Pemilik spec:** Andi, Azim; Fawwaz, Darren (`CLAUDE.md` bagian 3).
 >
 > **Sumber:**
