@@ -83,3 +83,32 @@
   - Deploy `kost-web` (B7, rollback `kost-web-00021-dbr`), lalu `kost-ml` (B4, rollback `kost-ml-00009-zpt`).
   - Satu warmup dan tepat 6 pesan: "halo", pil pertama, "parkir motor ada?", "dapur ada?", "resep nasi goreng dong", "ada kulkas bersama?".
   - `STATUS.md`, commit, push.
+
+## Putaran 3 (keputusan pemilik repo, 3 Desember 2026)
+
+- [ ] **Task 19 — Dokumen putaran 3**
+  - Requirement: R11–R13; `chatbot-rag` R5.13–R5.15.
+  - Spec kedua fitur, kontrak 0.13, dan `docs/keputusan.md`.
+
+- [ ] **Task 20 — Penilai dan instruksi**
+  - Requirement: R11.
+  - `gemini.py`, `chat_prompts.py`, `chat.py`, `chat_faq.py`, `chat_conversation.py`, router, dan test.
+
+- [ ] **Task 21 — Saran tidak mengulang**
+  - Requirement: R12.
+  - `retrieval.py`, `chat_suggestions.py`, `chat.py`, router, dan test.
+
+- [ ] **Task 22 — Galat embedding dan kuota**
+  - Requirement: R13.
+  - pytest dengan `VertexAIEmbedder` asli, dan pembacaan kuota baca-saja.
+
+- [ ] **Task 23 — Evaluasi dengan Gemini sungguhan**
+  - Requirement: `chatbot-rag` R5.13–R5.15; R8.
+  - `pipelines/gemini_cache.py`, RAG dan percakapan dengan `--judge`, sebelum dan sesudah, dua putaran *guardrails*.
+  - Bila ada pil yang ditolak penilai: lapor dan berhenti.
+
+- [ ] **Task 24 — Gerbang, commit, deploy, dan uji live**
+  - Requirement: R9.
+  - Gerbang dengan log. Deploy `kost-ml` (B4, rollback `kost-ml-00010-bcq`); `kost-web` hanya bila web berubah.
+  - Tepat 6 pesan: "halo", "parkir motor ada?", "ada kolam renang?", "boleh bawa kucing?", "ada tv bersama?", "kamar AC harganya berapa?".
+  - `STATUS.md`, commit, push.

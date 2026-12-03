@@ -207,3 +207,86 @@ Dugaan di rencana bahwa C18 mengenai potongan `profile:shared_facilities` ternya
 - Vitest: tautan "Chat pengelola" ada atau tidak ada sesuai nomor.
 - Playwright pada 360 dan 1280 px: tautan terlihat dan tidak meluap, `href` umum, tanpa request saat diklik.
 - Pipeline: evaluasi RAG sebelum dan sesudah pemotongan (`chatbot-rag` R5), ambang bawah dari dev, dan evaluasi percakapan dengan baris per pil.
+
+## 9. Putaran 3 (keputusan pemilik repo, 3 Desember 2026)
+
+Temuan putaran 2:
+- ambang 0,74 melepas 11 soal berjawaban;
+- fasilitas tak dicentang yang mirip fasilitas lain tetap sampai ke Gemini;
+- jawaban live parkir motor terbaca "hanya itu";
+- saran mengulang pil yang sudah diketuk.
+
+### 9.1 Penilai (R11)
+
+- `Gemini.generate(prompt, *, timeout_seconds, system_instruction=None, response_schema=None)`. Bila `response_schema` diberikan, `build_generate_content_config` memasang `response_mime_type="application/json"` dan `response_schema`.
+- `chat_prompts.REPLY_SCHEMA`: objek dengan `answerable` (boolean) dan `reply` (string), keduanya wajib.
+- `chat_prompts.RETRIEVAL_SYSTEM_INSTRUCTION = SYSTEM_INSTRUCTION + aturan JSON`. Jalur kata kunci tetap memakai `SYSTEM_INSTRUCTION` dan teks biasa (R11.6).
+- `chat.parse_judged_reply(raw) -> tuple[bool | None, str]`:
+  - JSON objek dengan `answerable` boolean dan `reply` string memberi `(answerable, reply.strip())`;
+  - selain itu memberi `(None, "")`.
+- `generate_chat_reply(..., judged=True, pill_key=None)`:
+
+| Keluaran Gemini | Bukan pil | Pil |
+| --- | --- | --- |
+| `answerable=true`, `reply` tidak kosong | penjaga keluaran, lalu `answer` | sama |
+| `answerable=false` | `_failure(no_data)`, yang bisa menjadi handoff | `no_data` dengan `PILL_NO_DATA_REPLY`, tanpa handoff |
+| tidak valid, atau `reply` kosong | sama dengan `false` | sama dengan `false` |
+| timeout, kuota, galat | `fallback` (tidak berubah) | `fallback` |
+
+- `answer_path` tetap `retrieval` dan `generated_by` menjadi `static_faq` saat penilai menolak.
+- Router menulis `judge=answerable|not_answerable|invalid|-` di `chat_answer`, dan `chat_pill_anomaly pill=<key> chunk_ids=<ids>` (tingkat `WARNING`) saat pil ditolak.
+- `PILL_NO_DATA_LEAD` memberi jenis `pill_no_data` di `assistant_reply_kind`, yang masuk `_SKIPPED_KINDS`.
+
+### 9.2 Instruksi sistem (R11.7)
+
+Aturan baru di `SYSTEM_INSTRUCTION`:
+- jawab hanya hal yang ditanya;
+- potongan bukan daftar lengkap, jadi tidak boleh ada "yang tercatat hanya", "hanya ... yang ada", atau "satu-satunya";
+- jangan pernah menyatakan fasilitas tidak ada.
+
+Aturan JSON jalur retrieval: `answerable: false` bila potongan tidak menyebut hal yang ditanya, dan `reply` diisi hanya bila `answerable: true`. Contoh *few-shot* jalur retrieval memakai bentuk JSON, termasuk satu contoh `answerable: false`.
+
+### 9.3 Saran tidak mengulang (R12)
+
+- `Retriever.search(query, chunks, history_queries=())`:
+  - query dan pertanyaan sebelumnya di-embed dalam satu `embed` (satu request batch);
+  - `RetrievalResult.history_keys` berisi kunci potongan di atas `min_similarity` (top-k) untuk pertanyaan sebelumnya.
+- `chat.answered_history_questions(request)`: pertanyaan dari `previous_questions` yang jawaban asisten sesudahnya bukan `no_data`, `pill_no_data`, atau `out_of_scope`, paling banyak 3.
+- `chat_suggestions.history_pill_keys(history, rooms, faq, profile)`: kunci topik sumber pil yang teksnya sama dengan pesan pengunjung di riwayat.
+- `select_suggestions(..., history_texts, answered_keys)`:
+  - `answered_keys` gabungan dari `used_topic_keys(history_keys)` dan `history_pill_keys`;
+  - teks yang sama dengan pesan pengunjung di riwayat dibuang.
+- `RetrievalResult.history_keys` ikut ke `prepare_chat_plan`. Pada pil, `RetrievalResult(pill=True)` tidak punya `history_keys`.
+
+### 9.4 Galat embedding (R13)
+
+`VertexAIEmbedder` sudah memetakan 429 ke `EmbeddingQuotaError` dan timeout ke `EmbeddingTimeoutError`. `Retriever.search` mengembalikan `failure`, lalu router memakai jalur kata kunci. Test baru menjalankan `POST /chat` dengan `VertexAIEmbedder` asli dan klien `google-genai` tiruan.
+
+Kuota dibaca dengan skrip scratch baca-saja lewat Service Usage API `consumerQuotaMetrics`. Yang dicetak hanya nama tampilan, metrik, unit, dimensi, dan batas.
+
+### 9.5 Evaluasi dengan Gemini sungguhan (`chatbot-rag` R5.13–R5.15)
+
+- `pipelines/gemini_cache.py`: `CachedGemini` membungkus `VertexAIGemini`.
+  - Kunci: sha256(model | lokasi | thinking | instruksi sistem | skema | prompt).
+  - Berkas JSON di direktori cache di luar repo.
+  - `budget` panggilan baru per run; `pending()` menghitung prompt yang belum ter-cache.
+- Evaluasi RAG dan percakapan dengan `--judge`:
+  - semua prompt yang dibutuhkan dikumpulkan lebih dulu;
+  - bila jumlah yang belum ter-cache melebihi anggaran, pipeline berhenti sebelum panggilan pertama.
+- Hasil per soal diambil dari `generate_chat_reply` asli.
+
+### 9.6 Strategi uji putaran 3
+
+- pytest penilai:
+  - `true` menjadi `answer`; `false` menjadi `no_data`, lalu handoff pada `no_data` kedua;
+  - JSON rusak, field hilang, atau `reply` kosong menjadi `no_data`;
+  - pil ditolak menjadi `no_data` tanpa handoff, dilewati hitungan, dan menulis log anomali tanpa teks;
+  - jalur kata kunci tanpa skema;
+  - satu panggilan Gemini per pesan.
+- pytest instruksi: aturan R11.7 ada, dan contoh JSON valid.
+- pytest saran:
+  - teks riwayat tidak diulang;
+  - sumber yang sudah dijawab tidak diulang;
+  - satu request embedding per pesan;
+  - pil tanpa embedding.
+- pytest R13: 429 dan timeout dari `VertexAIEmbedder` asli.

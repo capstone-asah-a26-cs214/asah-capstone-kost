@@ -134,6 +134,13 @@ Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
   - `--baseline-chunking` memakai `pipelines/rag_evaluation/baseline_chunks.py`, salinan beku pemotongan sebelum putaran 2, khusus evaluasi.
     - Pemetaan harapan: `profile:shared-*` menjadi `profile:shared_facilities`; `room_summary:facility-*` dibuang. Pertanyaan yang harapannya kosong setelah dibuang ditandai dan dilaporkan.
     - Keluaran: `docs/testing/rag-evaluation-results-before-chunking.json`. Config tidak ditulis.
+- **Putaran 3 (R5.13–R5.15):**
+  - `--judge` mengganti definisi:
+    - *terjawab* berarti `reply_type=answer` dari `generate_chat_reply` dengan Gemini sungguhan (lewat `pipelines/gemini_cache.CachedGemini`), dan konteks memuat sumber benar;
+    - *ditolak* berarti `reply_type` bukan `answer`.
+  - Potongan yang terkirim selalu awalan dari top-5 yang terurut. Karena itu setiap soal paling banyak punya 5 prompt berbeda di seluruh grid, dan semuanya dihitung lebih dulu terhadap anggaran 500.
+  - Hasil "sebelum" adalah salinan `rag-evaluation-results.json` putaran 2, disimpan sebagai `rag-evaluation-results-before-judge.json` sebelum run.
+  - Rincian ada di `chatbot-conversation` design 9.5.
 
 ## 8. Strategi uji
 

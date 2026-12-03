@@ -8,6 +8,7 @@
 > - Kontrak `docs/api-contract.md` 0.11: bagian 2.2, 2.3, 4.4, dan 4.4a.
 > **Batas privasi:** riwayat percakapan hanya hidup di memori tab browser. Riwayat tidak disimpan di server, tidak ditulis ke log, dan tidak masuk `chatEvents`.
 > **Putaran 2 (keputusan pemilik repo, 3 Desember 2026, `docs/keputusan.md` baris "Putaran 2 chatbot-conversation"):** R1.3, R1.6, R3.3, R3.5, R4.2, R4.6, dan R5.8 diubah; R1.9, R4.7–4.9, dan Requirement 10 ditambahkan. Kontrak naik ke 0.12. Pemotongan basis pengetahuan diubah di `chatbot-rag` R1.8–R1.10.
+> **Putaran 3 (keputusan pemilik repo, 3 Desember 2026, `docs/keputusan.md` baris "Putaran 3 chatbot"):** R4.9 dilonggarkan (lihat R11.4); Requirement 11 (penilai relevansi Gemini), 12 (saran tidak mengulang), dan 13 (galat embedding) ditambahkan. Kontrak naik ke 0.13 tanpa perubahan bentuk. Kalibrasi ulang ambang ada di `chatbot-rag` R5.13–R5.15.
 
 ## Ringkasan user story
 
@@ -79,7 +80,7 @@
 
 4.8. IF teks pil, bila dikirim sebagai pesan tanpa riwayat, akan ditahan penjaga deterministik (misalnya pertanyaan FAQ yang memuat kata booking atau DP) THEN THE SYSTEM SHALL tidak menawarkan pil itu. (Putaran 2.)
 
-4.9. THE SYSTEM SHALL memenuhi invarian yang diuji: setiap pil yang bisa dihasilkan, bila dikirim sebagai pesan dengan basis pengetahuan yang sama, menghasilkan `reply_type: "answer"` (dengan Gemini yang berhasil). (Putaran 2.)
+4.9. THE SYSTEM SHALL memenuhi invarian yang diuji: setiap pil yang bisa dihasilkan, bila dikirim sebagai pesan dengan basis pengetahuan yang sama, menghasilkan `reply_type: "answer"` (dengan Gemini yang berhasil). (Putaran 2.) Putaran 3: invarian ini diuji dengan Gemini tiruan yang menilai `answerable: true`. Dengan Gemini sungguhan, pil yang ditolak penilai dilaporkan di evaluasi beserta sumbernya, dan aturan pembuatan pil tidak ditambal berdasarkan set test (R11.4).
 
 ## Requirement 5 — Ingatan percakapan
 
@@ -150,3 +151,43 @@
 10.4. IF retrieval mati, gagal, atau artifact konfigurasi tidak memuat `out_of_scope_below` THEN THE SYSTEM SHALL memakai aturan lama: `out_of_scope` hanya dari classifier yang yakin.
 
 10.5. IF ambang bawah di konfigurasi lebih besar dari ambang jawab THEN THE SYSTEM SHALL menganggap konfigurasi tidak valid dan retrieval mati, seperti konfigurasi rusak lainnya.
+
+## Requirement 11 — Penilai relevansi oleh Gemini (Putaran 3)
+
+11.1. WHEN `POST /chat` memanggil Gemini lewat jalur retrieval (termasuk pil) THE SYSTEM SHALL meminta keluaran terstruktur dengan skema JSON `{answerable: boolean, reply: string}` lewat `google-genai`, dalam satu panggilan yang sama dengan panggilan jawaban. Jumlah panggilan Gemini per pesan tidak bertambah.
+
+11.2. WHEN `answerable` bernilai `true` dan `reply` tidak kosong THE SYSTEM SHALL menjawab `answer` dengan `reply`, setelah penjaga keluaran yang ada (`chatbot-rag` R3.7) berjalan.
+
+11.3. IF `answerable` bernilai `false`, keluaran bukan JSON yang sah, ada field yang hilang atau bertipe salah, atau `reply` kosong padahal `answerable` bernilai `true` THEN THE SYSTEM SHALL menjawab `no_data` dengan template `no_data` (Requirement 1.5), dan jawaban itu ikut hitungan handoff (Requirement 3.3).
+
+11.4. IF pesan dijawab sebagai pil (R4.7) AND penilai menolak (11.3) THEN THE SYSTEM SHALL menjawab `no_data` dengan template pil tersendiri yang diawali kalimat pembuka tetap; jawaban itu tidak pernah menjadi `handoff` dan dilewati saat menghitung mundur (R3.3), karena kesalahannya ada di pil, bukan di pengunjung. THE SYSTEM SHALL menulis baris log `chat_pill_anomaly` berisi kunci pil dan id potongan, tanpa teks.
+
+11.5. WHEN Gemini timeout, kuota habis, atau galat penyedia THE SYSTEM SHALL tetap menjawab `fallback` (Requirement 1.7), bukan `no_data`.
+
+11.6. WHILE jawaban dibuat lewat jalur kata kunci FAQ (embedding mati atau gagal) THE SYSTEM SHALL tetap meminta keluaran teks biasa tanpa penilai.
+
+11.7. THE SYSTEM SHALL menyusun instruksi sistem dengan aturan: jawab hanya hal yang ditanya; jangan menyiratkan bahwa potongan adalah daftar lengkap (misalnya "yang tercatat hanya", "satu-satunya"); jangan pernah menyatakan sebuah fasilitas tidak ada, karena bisa saja belum diisi; dan pada jalur retrieval, isi `answerable: false` bila potongan tidak menyebut hal yang ditanya.
+
+11.8. THE SYSTEM SHALL mencatat hasil penilai di log `chat_answer` sebagai `judge=answerable|not_answerable|invalid|-`, tanpa teks.
+
+## Requirement 12 — Saran tidak mengulang (Putaran 3)
+
+12.1. THE SYSTEM SHALL tidak menawarkan pil yang teksnya, setelah normalisasi, sama dengan pesan pengunjung mana pun di riwayat atau pesan terbaru.
+
+12.2. THE SYSTEM SHALL tidak menawarkan pil yang sumbernya sudah dijawab di percakapan ini. Sumber yang sudah dijawab adalah:
+- potongan sumber pil yang teksnya sama dengan pesan pengunjung di riwayat;
+- potongan di atas ambang jawab untuk paling banyak 3 pertanyaan pengunjung sebelumnya (pertanyaan yang sama dengan R5.7), yang di-embed dalam request embedding yang sama dengan query pesan ini, sehingga jumlah request embedding per pesan tidak bertambah.
+
+12.3. WHEN jawaban asisten sesudah sebuah pertanyaan sebelumnya berjenis `no_data`, `no_data` pil, atau `out_of_scope` THE SYSTEM SHALL tidak menghitung sumber pertanyaan itu sebagai sudah dijawab. [turunan]
+
+12.4. WHEN pesan dijawab sebagai pil (tanpa embedding) THE SYSTEM SHALL hanya memakai 12.1 dan butir pertama 12.2; tidak ada request embedding tambahan.
+
+12.5. WHEN penilai menolak (11.3, 11.4) THE SYSTEM SHALL tidak membuang topik potongan giliran ini dari saran, karena potongan itu tidak menjawab.
+
+12.6. IF embedding gagal THEN THE SYSTEM SHALL tetap memilih saran dengan 12.1 dan butir pertama 12.2.
+
+## Requirement 13 — Galat embedding (Putaran 3)
+
+13.1. IF panggilan embedding gagal karena 429 (`RESOURCE_EXHAUSTED`) atau timeout THEN THE SYSTEM SHALL memakai jalur kata kunci FAQ dan tidak pernah membalas `500`. Perilaku ini diuji dengan `VertexAIEmbedder` asli yang klien `google-genai`-nya diganti tiruan.
+
+13.2. THE SYSTEM SHALL melaporkan batas kuota per menit `gemini-embedding-001` di `asia-southeast1` untuk proyek ini dari pembacaan baca-saja, tanpa mencetak nomor proyek.

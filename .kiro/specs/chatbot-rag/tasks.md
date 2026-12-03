@@ -54,3 +54,7 @@
 - [x] **Task 11 — Putaran 2: potongan per fasilitas dan evaluasi ulang**
   - Requirement: R1.5, R1.8–R1.10, R5.10–R5.12.
   - Pekerjaannya dilacak di `chatbot-conversation` Task 12 dan Task 16.
+
+- [ ] **Task 12 — Putaran 3: kalibrasi ulang dengan penilai Gemini**
+  - Requirement: R5.13–R5.15.
+  - Pekerjaannya dilacak di `chatbot-conversation` Task 23.

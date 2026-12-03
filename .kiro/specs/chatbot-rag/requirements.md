@@ -165,6 +165,12 @@ Profil sintetis memuat banyak fasilitas bersama seperti kondisi live; dua di ant
 
 5.12. WHEN pemotongan basis pengetahuan berubah THE SYSTEM SHALL melaporkan hasil `test` sebelum dan sesudah perubahan pada set pertanyaan yang sama. Hasil "sebelum" memakai salinan beku pemotongan lama khusus evaluasi, dengan sumber per fasilitas dipetakan ke potongan gabungan lama.
 
+5.13. (Putaran 3, 3 Desember 2026.) WHEN `python -m pipelines.rag_evaluation --judge` dijalankan THE SYSTEM SHALL memanggil Gemini sungguhan dari PC lewat ADC, dengan model, lokasi, dan tingkat *thinking* yang sama dengan live. Yang dikirim hanya teks uji. Respons di-cache di luar repo dengan kunci model dan hash prompt. Hasil tiap soal diambil dari fungsi jawaban yang sama dengan live (penilai, penjaga keluaran). Pertanyaan berjawaban dihitung terjawab bila `reply_type` bernilai `answer` dan konteks memuat sumber benar. Pertanyaan tanpa jawaban dihitung ditolak bila `reply_type` bukan `answer`.
+
+5.14. WHEN ambang jawab dikalibrasi ulang dengan penilai aktif THE SYSTEM SHALL hanya memakai `dev`, dengan `k` tetap 5 (pilihan dev putaran 2), grid ambang `0,60` sampai `0,80` langkah `0,01`, dan tujuan yang sama dengan R5.4. `out_of_scope_below` dipilih ulang dari `dev` dengan aturan R5.11. Pytest biasa tetap memakai Gemini tiruan.
+
+5.15. IF jumlah prompt yang belum ter-cache dalam satu run melebihi 500 THEN THE SYSTEM SHALL berhenti sebelum panggilan Gemini pertama dan melaporkan jumlahnya. Laporan memuat hasil `test` sebelum (putaran 2, tanpa penilai) dan sesudah, serta jumlah panggilan Gemini (soal `test` yang sampai ke Gemini, panggilan baru, dan cache).
+
 ---
 
 ## Requirement 6 — Dokumentasi
