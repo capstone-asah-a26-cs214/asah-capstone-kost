@@ -1,0 +1,164 @@
+{
+  "label": "DATA SIMULASI — kamar dan profil kost sintetis untuk uji RAG, bukan data usaha Kost Umik Susi",
+  "source": "Dibuat tim untuk uji RAG (spec chatbot-rag), 3 Desember 2026. Kode, harga, fasilitas, status, dan profil adalah buatan; harga sengaja dibuat janggal supaya tidak terbaca sebagai tarif sungguhan.",
+  "used_for": "Basis pengetahuan uji pipelines.rag_evaluation dan pipelines.chatbot_guardrails, bersama data/rag-eval/faq-public-2026-12-03.json. Bukan data latih model dan tidak tampil di katalog.",
+  "rooms": [
+    {
+      "code": "SIM-D1",
+      "name": "Kamar Depan Simulasi 1",
+      "room_type": "Standar AC",
+      "monthly_price": 1234000,
+      "facilities": ["Kasur", "Lemari", "Meja belajar", "AC", "Kamar mandi dalam"],
+      "house_location": "front",
+      "has_ac": true,
+      "status": "available",
+      "status_updated_at": "2026-12-01T03:00:00Z",
+      "is_status_simulated": false
+    },
+    {
+      "code": "SIM-D2",
+      "name": null,
+      "room_type": "Standar AC",
+      "monthly_price": 1187000,
+      "facilities": ["Kasur", "Lemari", "AC", "Kamar mandi dalam"],
+      "house_location": "front",
+      "has_ac": true,
+      "status": "occupied",
+      "status_updated_at": "2026-12-01T03:00:00Z",
+      "is_status_simulated": false
+    },
+    {
+      "code": "SIM-D3",
+      "name": null,
+      "room_type": "Besar AC",
+      "monthly_price": 1256000,
+      "facilities": ["Kasur", "Lemari", "Meja belajar", "Kursi", "AC", "Kamar mandi dalam"],
+      "house_location": "front",
+      "has_ac": true,
+      "status": "unconfirmed",
+      "status_updated_at": null,
+      "is_status_simulated": false
+    },
+    {
+      "code": "SIM-D4",
+      "name": null,
+      "room_type": "Standar",
+      "monthly_price": 878000,
+      "facilities": ["Kasur", "Lemari", "Kipas angin", "Kamar mandi luar"],
+      "house_location": "front",
+      "has_ac": false,
+      "status": "available",
+      "status_updated_at": "2026-12-01T03:00:00Z",
+      "is_status_simulated": true
+    },
+    {
+      "code": "SIM-B1",
+      "name": null,
+      "room_type": "Besar AC",
+      "monthly_price": 1199000,
+      "facilities": ["Kasur", "Lemari", "Meja belajar", "AC", "Kamar mandi dalam"],
+      "house_location": "back",
+      "has_ac": true,
+      "status": "occupied",
+      "status_updated_at": "2026-12-01T03:00:00Z",
+      "is_status_simulated": false
+    },
+    {
+      "code": "SIM-B2",
+      "name": null,
+      "room_type": "Standar",
+      "monthly_price": 812000,
+      "facilities": ["Kasur", "Lemari", "Kamar mandi luar"],
+      "house_location": "back",
+      "has_ac": false,
+      "status": "available",
+      "status_updated_at": "2026-12-01T03:00:00Z",
+      "is_status_simulated": false
+    },
+    {
+      "code": "SIM-B3",
+      "name": null,
+      "room_type": "Standar",
+      "monthly_price": 834000,
+      "facilities": ["Kasur", "Lemari", "Meja belajar", "Kamar mandi luar"],
+      "house_location": "back",
+      "has_ac": false,
+      "status": "occupied",
+      "status_updated_at": "2026-12-01T03:00:00Z",
+      "is_status_simulated": false
+    },
+    {
+      "code": "SIM-B4",
+      "name": null,
+      "room_type": "Standar",
+      "monthly_price": 856000,
+      "facilities": ["Kasur", "Lemari", "Kipas angin", "Kamar mandi luar"],
+      "house_location": "back",
+      "has_ac": false,
+      "status": "occupied",
+      "status_updated_at": "2026-12-01T03:00:00Z",
+      "is_status_simulated": false
+    },
+    {
+      "code": "SIM-B5",
+      "name": null,
+      "room_type": "Kecil",
+      "monthly_price": 763000,
+      "facilities": ["Kasur", "Lemari kecil", "Kamar mandi luar"],
+      "house_location": "back",
+      "has_ac": false,
+      "status": "available",
+      "status_updated_at": "2026-12-01T03:00:00Z",
+      "is_status_simulated": false
+    },
+    {
+      "code": "SIM-B6",
+      "name": null,
+      "room_type": "Kecil",
+      "monthly_price": 781000,
+      "facilities": ["Kasur", "Lemari kecil", "Kamar mandi luar"],
+      "house_location": "back",
+      "has_ac": false,
+      "status": "unconfirmed",
+      "status_updated_at": null,
+      "is_status_simulated": false
+    },
+    {
+      "code": "SIM-B7",
+      "name": null,
+      "room_type": "Standar",
+      "monthly_price": null,
+      "facilities": ["Kasur", "Lemari", "Meja belajar", "Kamar mandi luar"],
+      "house_location": "back",
+      "has_ac": false,
+      "status": "occupied",
+      "status_updated_at": "2026-12-01T03:00:00Z",
+      "is_status_simulated": false
+    },
+    {
+      "code": "SIM-B8",
+      "name": null,
+      "room_type": "Standar",
+      "monthly_price": 891000,
+      "facilities": ["Kasur", "Lemari", "Meja belajar", "Kipas angin", "Kamar mandi luar"],
+      "house_location": "back",
+      "has_ac": false,
+      "status": "available",
+      "status_updated_at": "2026-12-01T03:00:00Z",
+      "is_status_simulated": false
+    }
+  ],
+  "profile": {
+    "gender": "putra",
+    "shared_facilities": [
+      "Ruang jemur",
+      "Ruang cuci",
+      "Parkir motor",
+      "Wi-Fi bersama",
+      "CCTV",
+      "Kunci gerbang untuk penghuni"
+    ],
+    "nearest_campus": "UPN Veteran",
+    "distance_km": 1.3
+  }
+}

@@ -17,6 +17,11 @@ OPTIONAL_VARIABLES = (
     "GOOGLE_CLOUD_LOCATION",
     "GEMINI_TIMEOUT_SECONDS",
     "GEMINI_THINKING_LEVEL",
+    # chatbot-rag R2.1: Vertex AI embedding model. Empty turns retrieval off.
+    "EMBEDDING_MODEL",
+    # chatbot-rag R2.1 (owner decision, 3 December 2026): Vertex AI location for embeddings,
+    # separate from GOOGLE_CLOUD_LOCATION because the global endpoint refused the model (404).
+    "EMBEDDING_LOCATION",
 )
 
 # design.md "Dasar deploy" (T14): 10 seconds, not yet measured.
@@ -45,6 +50,8 @@ class Settings:
     google_cloud_project: str | None
     google_cloud_location: str | None
     gemini_thinking_level: str | None = DEFAULT_GEMINI_THINKING_LEVEL
+    embedding_model: str | None = None
+    embedding_location: str | None = None
 
 
 def _read(env: Mapping[str, str], name: str) -> str | None:
@@ -94,4 +101,6 @@ def load_settings(env: Mapping[str, str]) -> Settings:
         google_cloud_project=_read(env, "GOOGLE_CLOUD_PROJECT"),
         google_cloud_location=_read(env, "GOOGLE_CLOUD_LOCATION"),
         gemini_thinking_level=thinking_level if thinking_level is not None else DEFAULT_GEMINI_THINKING_LEVEL,
+        embedding_model=_read(env, "EMBEDDING_MODEL"),
+        embedding_location=_read(env, "EMBEDDING_LOCATION"),
     )

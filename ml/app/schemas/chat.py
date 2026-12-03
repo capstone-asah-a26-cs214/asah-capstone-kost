@@ -85,6 +85,29 @@ class ChatFaqFact(ContractModel):
     answer: FaqAnswerText
 
 
+MAX_PROFILE_FACILITIES = 11
+MAX_PROFILE_FACILITY_LENGTH = 60
+MAX_PROFILE_CAMPUS_LENGTH = 80
+
+KostGender = Literal["putra", "putri", "campur"]
+AnswerPath = Literal["retrieval", "keyword", "fallback"]
+ProfileFacilityText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_PROFILE_FACILITY_LENGTH)
+]
+ProfileCampusText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_PROFILE_CAMPUS_LENGTH)
+]
+
+
+class ChatKostProfile(ContractModel):
+    """Kost profile facts for retrieval (chatbot-rag R1.2): no address, coordinates, or contact."""
+
+    gender: KostGender
+    shared_facilities: list[ProfileFacilityText] = Field(default_factory=list, max_length=MAX_PROFILE_FACILITIES)
+    nearest_campus: ProfileCampusText | None = None
+    distance_km: float | None = Field(default=None, ge=0, le=20)
+
+
 class ChatRequest(ContractModel):
     message: QuestionText = Field(
         description="Pertanyaan calon penghuni, 1 sampai 500 karakter Unicode setelah spasi tepi dibuang."
@@ -103,6 +126,13 @@ class ChatRequest(ContractModel):
         max_length=MAX_FAQ_ENTRIES,
         description="Daftar entri FAQ terverifikasi dan aktif dari kost-web, maksimal 30 entri.",
     )
+    profile: ChatKostProfile | None = Field(
+        default=None,
+        description=(
+            "Profil kost dari kost-web: jenis kost, label fasilitas bersama, kampus terdekat, dan jaraknya "
+            "(chatbot-rag). Tidak dikirim bila pengelola belum mengisi profil."
+        ),
+    )
 
 
 class ChatResponse(ContractModel):
@@ -120,5 +150,12 @@ class ChatResponse(ContractModel):
         description=(
             '"keyword" bila jawaban berasal dari jalur pencocokan kata kunci FAQ untuk pertanyaan '
             "tidak yakin atau out_of_scope (kost-faq R6); null untuk jalur lain."
+        ),
+    )
+    answer_path: AnswerPath = Field(
+        default="fallback",
+        description=(
+            '"retrieval" bila Gemini dipanggil dengan potongan hasil retrieval, "keyword" bila lewat jalur '
+            'kata kunci FAQ, dan "fallback" bila Gemini tidak dipanggil (chatbot-rag R4.1).'
         ),
     )

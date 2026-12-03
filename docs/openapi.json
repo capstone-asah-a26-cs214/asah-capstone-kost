@@ -70,6 +70,62 @@
         "title": "ChatHistoryEntry",
         "type": "object"
       },
+      "ChatKostProfile": {
+        "additionalProperties": false,
+        "description": "Kost profile facts for retrieval (chatbot-rag R1.2): no address, coordinates, or contact.",
+        "properties": {
+          "distance_km": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance Km"
+          },
+          "gender": {
+            "enum": [
+              "putra",
+              "putri",
+              "campur"
+            ],
+            "title": "Gender",
+            "type": "string"
+          },
+          "nearest_campus": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nearest Campus"
+          },
+          "shared_facilities": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 11,
+            "title": "Shared Facilities",
+            "type": "array"
+          }
+        },
+        "required": [
+          "gender"
+        ],
+        "title": "ChatKostProfile",
+        "type": "object"
+      },
       "ChatRequest": {
         "additionalProperties": false,
         "properties": {
@@ -98,6 +154,17 @@
             "title": "Message",
             "type": "string"
           },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatKostProfile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Profil kost dari kost-web: jenis kost, label fasilitas bersama, kampus terdekat, dan jaraknya (chatbot-rag). Tidak dikirim bila pengelola belum mengisi profil."
+          },
           "rooms": {
             "description": "Daftar fakta kamar publik yang sudah terverifikasi dari kost-web.",
             "items": {
@@ -122,6 +189,17 @@
       "ChatResponse": {
         "additionalProperties": false,
         "properties": {
+          "answer_path": {
+            "default": "fallback",
+            "description": "\"retrieval\" bila Gemini dipanggil dengan potongan hasil retrieval, \"keyword\" bila lewat jalur kata kunci FAQ, dan \"fallback\" bila Gemini tidak dipanggil (chatbot-rag R4.1).",
+            "enum": [
+              "retrieval",
+              "keyword",
+              "fallback"
+            ],
+            "title": "Answer Path",
+            "type": "string"
+          },
           "confidence": {
             "anyOf": [
               {

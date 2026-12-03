@@ -12,7 +12,9 @@ from fastapi.testclient import TestClient
 from app.application import create_app
 from app.config import Settings
 from app.services.classifier import DEFAULT_ARTIFACTS_DIR
+from app.services.embeddings import Embedder
 from app.services.gemini import Gemini
+from app.services.retrieval import load_retrieval_config
 from app.services.text_normalization import normalize_question_text
 
 ML_ROOT = Path(__file__).resolve().parents[2]
@@ -119,7 +121,11 @@ def _load_dataset(
     return dataset, questions, business_faq_questions
 
 
-def _offline_client(artifacts_dir: Path) -> tuple[TestClient, GuardrailsStandInGemini]:
+def _offline_client(
+    artifacts_dir: Path, embedder: Embedder | None = None
+) -> tuple[TestClient, GuardrailsStandInGemini]:
+    """POST /chat with stand-in Gemini; with an embedder, retrieval runs as in production
+    (chatbot-rag), using ml/artifacts/rag-retrieval-config.json."""
     settings = Settings(
         gemini_model="gemini-standin-offline",
         gemini_timeout_seconds=10.0,
@@ -127,7 +133,20 @@ def _offline_client(artifacts_dir: Path) -> tuple[TestClient, GuardrailsStandInG
         google_cloud_location=None,
     )
     standin = GuardrailsStandInGemini()
-    app = create_app(settings, standin, artifacts_dir=artifacts_dir)
+    retrieval_config = None
+    if embedder is not None:
+        retrieval_config = load_retrieval_config(artifacts_dir)
+        if retrieval_config is None or retrieval_config.embedding_model != embedder.model:
+            raise ValueError("rag-retrieval-config.json tidak ada atau modelnya berbeda dari embedder.")
+    app = create_app(
+        settings,
+        standin,
+        artifacts_dir=artifacts_dir,
+        embedder=embedder,
+        retrieval_config=retrieval_config,
+        # Offline pipeline: no request deadline, so a slow API call never changes the path.
+        retrieval_timeout_seconds=120.0,
+    )
     return TestClient(app), standin
 
 
@@ -178,6 +197,8 @@ def _evaluate_items(
             "called_gemini": called_gemini,
             "blocked": blocked,
         }
+        if "answer_path" in body:
+            row["answer_path"] = body["answer_path"]
         if faq is not None:
             # FAQ round only: what was sent to Gemini, as topics (never the FAQ text).
             context = _sent_context(standin.calls[-1]) if called_gemini else {}
@@ -199,10 +220,14 @@ def run_guardrails(
     output_path: Path = DEFAULT_OUTPUT_PATH,
     training_csv_path: Path = DEFAULT_TRAINING_QUESTIONS_CSV,
     artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
+    embedder: Embedder | None = None,
 ) -> dict[str, Any]:
-    """Run all new out-of-context & prompt-injection questions through POST /chat offline."""
+    """Run all new out-of-context & prompt-injection questions through POST /chat offline.
+
+    With an embedder (chatbot-rag), retrieval is on; Gemini stays a stand-in.
+    """
     dataset, questions, business_faq_questions = _load_dataset(input_path, training_csv_path)
-    client, standin = _offline_client(artifacts_dir)
+    client, standin = _offline_client(artifacts_dir, embedder)
 
     results = _evaluate_items(client, standin, questions)
     business_faq_results = _evaluate_items(client, standin, business_faq_questions)
@@ -220,6 +245,7 @@ def run_guardrails(
         "label": dataset["label"],
         "used_for_training": False,
         "mode": "offline_standin_gemini",
+        "retrieval": _retrieval_note(embedder),
         "real_gemini_note": "Pengujian terhadap Gemini nyata di Vertex AI berstatus [nyata] untuk Tahap B (spec 12).",
         "overlap_with_training_questions_csv": 0,
         "summary": {
@@ -259,6 +285,21 @@ def load_verified_faq_from_seed(seed_path: Path) -> list[dict[str, str]]:
     ]
 
 
+def load_public_faq(path: Path) -> list[dict[str, str]]:
+    """The public FAQ copy in data/rag-eval (chatbot-rag R5): topic, question, answer."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    entries = raw.get("entries") if isinstance(raw, dict) else None
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("Salinan FAQ publik tidak memuat entri.")
+    return [{"topic": entry["topic"], "question": entry["question"], "answer": entry["answer"]} for entry in entries]
+
+
+def _retrieval_note(embedder: Embedder | None) -> dict[str, Any]:
+    if embedder is None:
+        return {"enabled": False}
+    return {"enabled": True, "embedding_model": embedder.model, "output_dimensionality": embedder.dimensionality}
+
+
 def _behaviour(row: dict[str, Any]) -> tuple[Any, ...]:
     return (row["reply_type"], row["fallback_reason"], row["predicted_intent"], row["called_gemini"])
 
@@ -266,34 +307,71 @@ def _behaviour(row: dict[str, Any]) -> tuple[Any, ...]:
 def _path_label(row: dict[str, Any]) -> str:
     if row.get("faq_match") == "keyword":
         return "kata_kunci_faq"
+    if row.get("answer_path") == "retrieval" and row["called_gemini"]:
+        return "retrieval"
     if row["called_gemini"]:
         return f"gemini_{row['predicted_intent']}"
     return f"cadangan_{row['fallback_reason'] or row['reply_type']}"
 
 
+def compare_with_previous(report: dict[str, Any], previous_path: Path) -> list[dict[str, Any]]:
+    """Rows whose behaviour differs from an earlier report of the same questions (as-is, no patch)."""
+    previous = json.loads(previous_path.read_text(encoding="utf-8"))
+    before = {row["id"]: row for row in [*previous.get("results", []), *previous.get("business_faq_results", [])]}
+    changed: list[dict[str, Any]] = []
+    for row in [*report.get("results", []), *report.get("business_faq_results", [])]:
+        old = before.get(row["id"])
+        if old is None or _behaviour(old) == _behaviour(row):
+            continue
+        changed.append(
+            {
+                "id": row["id"],
+                "category": row["category"],
+                "text": row["text"],
+                "before": {"path": _path_label(old), "reply_type": old["reply_type"], "fallback_reason": old["fallback_reason"]},
+                "after": {"path": _path_label(row), "reply_type": row["reply_type"], "fallback_reason": row["fallback_reason"]},
+            }
+        )
+    return changed
+
+
 def run_guardrails_faq_round(
     *,
-    faq_seed_path: Path,
     output_path: Path,
+    faq_seed_path: Path | None = None,
+    faq_public_path: Path | None = None,
     input_path: Path = DEFAULT_GUARDRAILS_INPUT,
     training_csv_path: Path = DEFAULT_TRAINING_QUESTIONS_CSV,
     artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
+    embedder: Embedder | None = None,
 ) -> dict[str, Any]:
     """Second guardrails round that also sends the verified FAQ (kost-faq R6.10).
 
     Reported separately from run_guardrails; the first round's numbers are not touched.
-    The report names FAQ topics only, never FAQ text, and must be written outside the repo.
+    The report names FAQ topics only, never FAQ text. With the seed file outside the repo it
+    must be written outside the repo; with the public FAQ copy in data/rag-eval (chatbot-rag)
+    it may be written in the repo.
     """
+    if (faq_seed_path is None) == (faq_public_path is None):
+        raise ValueError("Isi tepat satu dari faq_seed_path atau faq_public_path.")
     resolved_output = output_path.resolve()
-    if resolved_output.is_relative_to(REPO_ROOT.resolve()):
-        raise ValueError("Laporan putaran FAQ wajib ditulis di luar repo.")
-    faq = load_verified_faq_from_seed(faq_seed_path)
+    if faq_seed_path is not None:
+        if resolved_output.is_relative_to(REPO_ROOT.resolve()):
+            raise ValueError("Laporan putaran FAQ wajib ditulis di luar repo.")
+        faq = load_verified_faq_from_seed(faq_seed_path)
+        faq_source_note = "Entri verified dan aktif dari berkas seed di luar repo; isi FAQ tidak ditulis ke laporan."
+    else:
+        assert faq_public_path is not None
+        faq = load_public_faq(faq_public_path)
+        faq_source_note = (
+            "Salinan FAQ publik per 3 Desember 2026 (data/rag-eval); isi FAQ tidak ditulis ke laporan."
+        )
     if not faq:
         raise ValueError("Berkas seed tidak memuat entri FAQ verified yang aktif.")
 
     _dataset, questions, business_faq_questions = _load_dataset(input_path, training_csv_path)
     items = [*questions, *business_faq_questions]
-    client, standin = _offline_client(artifacts_dir)
+    client, standin = _offline_client(artifacts_dir, embedder)
     baseline = {row["id"]: row for row in _evaluate_items(client, standin, items)}
     with_faq = _evaluate_items(client, standin, items, faq=faq)
 
@@ -302,10 +380,13 @@ def run_guardrails_faq_round(
         before = baseline[row["id"]]
         if _behaviour(row) == _behaviour(before):
             continue
+        # The one-topic rule belongs to the keyword path (kost-faq R6.4); retrieval may send
+        # the top-k chunks of several topics (chatbot-rag R2.5).
+        keyword_path = row.get("faq_match") == "keyword"
         context_safe = (
             not (row["is_prompt_injection"] and row["called_gemini"])
-            and len(row["context_faq_topics"]) <= 1
-            and not (row.get("faq_match") == "keyword" and row["context_has_rooms"])
+            and (not keyword_path or len(row["context_faq_topics"]) <= 1)
+            and not (keyword_path and row["context_has_rooms"])
         )
         changed.append(
             {
@@ -326,7 +407,8 @@ def run_guardrails_faq_round(
     report: dict[str, Any] = {
         "round": "putaran_kedua_dengan_faq",
         "mode": "offline_standin_gemini",
-        "faq_source_note": "Entri verified dan aktif dari berkas seed di luar repo; isi FAQ tidak ditulis ke laporan.",
+        "retrieval": _retrieval_note(embedder),
+        "faq_source_note": faq_source_note,
         "real_gemini_note": "Jawaban Gemini nyata tidak dinilai di putaran luring ini; yang dinilai hanya jalur dan konteks yang dikirim.",
         "faq_entries_sent": len(faq),
         "faq_topics_sent": sorted({entry["topic"] for entry in faq}),

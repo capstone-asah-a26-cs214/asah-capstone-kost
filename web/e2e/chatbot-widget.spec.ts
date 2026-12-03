@@ -53,6 +53,7 @@ async function startMlStandIn(): Promise<void> {
               room_codes: [],
               generated_by: "static_faq",
               model: null,
+              answer_path: "fallback",
             }),
           );
           return;
@@ -68,6 +69,7 @@ async function startMlStandIn(): Promise<void> {
             room_codes: [ROOM_CODE],
             generated_by: "generative",
             model: "gemini-e2e-standin",
+            answer_path: "retrieval",
           }),
         );
         return;
@@ -317,6 +319,7 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   for (const doc of eventsSnap.docs) {
     const data = doc.data();
     expect(Object.keys(data).sort()).toEqual([
+      "answerPath",
       "createdAt",
       "day",
       "fallbackReason",
@@ -325,6 +328,8 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
       "isConfident",
       "roomCodesCount",
     ]);
+    // chatbot-rag R4.2: the answer path from kost-ml, never question text.
+    expect(["retrieval", "fallback"]).toContain(data.answerPath);
     const text = JSON.stringify(data);
     expect(text).not.toContain(SECRET_MARKER);
     expect(text).not.toContain("tarifnya Rp850.000");

@@ -1,4 +1,4 @@
-"""Core chat orchestration, prompt-injection guard, context selection, and output safety (spec 11)."""
+"""Core chat orchestration, deterministic guards, retrieval flow, and output safety (spec 11, chatbot-rag)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from dataclasses import replace
 from typing import NamedTuple
 
 from app.schemas.chat import (
+    AnswerPath,
     ChatRequest,
     ChatResponse,
     ChatRoomFact,
@@ -14,8 +15,13 @@ from app.schemas.chat import (
     FaqMatch,
 )
 from app.services import chat_faq
-from app.services.chat_faq_match import match_faq_by_keyword, select_relevant_faq
-from app.services.chat_prompts import SYSTEM_INSTRUCTION, build_limited_context, build_user_prompt
+from app.services.chat_faq_match import match_faq_by_keyword
+from app.services.chat_prompts import (
+    SYSTEM_INSTRUCTION,
+    build_limited_context,
+    build_retrieval_context,
+    build_user_prompt,
+)
 from app.services.classifier import ClassificationResult
 from app.services.gemini import (
     Gemini,
@@ -24,6 +30,7 @@ from app.services.gemini import (
     GeminiTimeoutError,
     GeminiUnavailable,
 )
+from app.services.retrieval import RetrievalResult
 from app.services.text_normalization import UNKNOWN_INTENT
 
 ANSWERABLE_INTENTS = frozenset({"price", "facilities", "availability", "location_and_contact"})
@@ -213,6 +220,9 @@ class ChatPlan(NamedTuple):
     If `immediate` is not None, Gemini MUST NOT be called. Otherwise `prompt` goes to Gemini,
     and `classification` is the effective classification for the reply (for the FAQ keyword
     path: intent "house_rules", is_confident False, original confidence).
+
+    `relevant_rooms` are the rooms a reply may name by default; `context_rooms` are all rooms
+    whose facts went to Gemini (checked by the availability output guard).
     """
 
     immediate: ChatResponse | None
@@ -220,6 +230,8 @@ class ChatPlan(NamedTuple):
     relevant_rooms: list[ChatRoomFact]
     classification: ClassificationResult | None
     faq_match: FaqMatch | None = None
+    answer_path: AnswerPath = "fallback"
+    context_rooms: tuple[ChatRoomFact, ...] = ()
 
 
 def _match_mentioned_rooms(message: str, rooms: list[ChatRoomFact]) -> tuple[list[ChatRoomFact], bool]:
@@ -305,11 +317,10 @@ def _extract_reply_room_codes(
 def _is_safe_generated_reply(
     reply: str,
     *,
-    intent: str,
-    relevant_rooms: list[ChatRoomFact],
+    context_rooms: tuple[ChatRoomFact, ...] | list[ChatRoomFact],
     all_rooms: list[ChatRoomFact],
 ) -> bool:
-    """Validate basic output safety & grounding before returning a Gemini reply (R2.7, CB4, kost-faq R4.6)."""
+    """Validate output safety & grounding before returning a Gemini reply (R2.7, CB4, kost-faq R4.6, chatbot-rag R3.7)."""
     cleaned = reply.strip()
     if not cleaned or len(cleaned) > MAX_GENERATED_REPLY_LENGTH:
         return False
@@ -324,13 +335,21 @@ def _is_safe_generated_reply(
     if not has_verified_600k and _INTERVIEW_600K_PATTERN.search(cleaned):
         return False
 
-    if intent == "availability":
-        has_verified_available = any(
-            room.status == "available" and not room.is_status_simulated for room in relevant_rooms
-        )
-        if not has_verified_available and _AFFIRMATIVE_AVAILABLE_PATTERN.search(cleaned):
-            if not _UNCONFIRMED_DISCLAIMER_PATTERN.search(cleaned):
-                return False
+    # An "available" claim needs a verified available room, or a disclaimer, whatever the
+    # question's intent. Rooms the reply names are checked first; otherwise the rooms whose
+    # facts went to Gemini.
+    lower = cleaned.casefold()
+    named = [
+        room
+        for room in all_rooms
+        if re.search(rf"(?<![A-Za-z0-9_-]){re.escape(room.code.casefold())}(?![A-Za-z0-9_-])", lower)
+    ]
+    has_verified_available = any(
+        room.status == "available" and not room.is_status_simulated for room in (named or context_rooms)
+    )
+    if not has_verified_available and _AFFIRMATIVE_AVAILABLE_PATTERN.search(cleaned):
+        if not _UNCONFIRMED_DISCLAIMER_PATTERN.search(cleaned):
+            return False
 
     return True
 
@@ -343,6 +362,7 @@ def _fallback(
     confidence: float | None,
     is_confident: bool,
     faq_match: FaqMatch | None = None,
+    answer_path: AnswerPath = "fallback",
 ) -> ChatResponse:
     return ChatResponse(
         reply=reply,
@@ -355,6 +375,7 @@ def _fallback(
         generated_by="static_faq",
         model=None,
         faq_match=faq_match,
+        answer_path=answer_path,
     )
 
 
@@ -371,25 +392,28 @@ def _faq_keyword_plan(request: ChatRequest, classification: ClassificationResult
     context = build_limited_context(intent="house_rules", rooms=[], site=request.site, faq=entries)
     prompt = build_user_prompt(message=request.message, history=request.history, context=context)
     effective = replace(classification, intent="house_rules", is_confident=False)
-    return ChatPlan(None, prompt, [], effective, "keyword")
+    return ChatPlan(None, prompt, [], effective, "keyword", "keyword")
 
 
-def prepare_chat_plan(
-    request: ChatRequest,
-    classification: ClassificationResult | None,
-) -> ChatPlan:
-    """Resolve deterministic branches or build the user prompt for Gemini."""
-    if classification is None:
-        return _immediate(
-            _fallback(
-                reply=chat_faq.LOW_CONFIDENCE_REPLY,
-                reason="low_confidence",
-                intent=UNKNOWN_INTENT,
-                confidence=None,
-                is_confident=False,
-            ),
-            classification,
-        )
+def effective_classification(classification: ClassificationResult | None) -> ClassificationResult:
+    """The classifier result, or "unknown" when the classifier was unavailable (chatbot-rag R3.2)."""
+    if classification is not None:
+        return classification
+    return ClassificationResult(
+        intent=UNKNOWN_INTENT,
+        confidence=None,
+        is_confident=False,
+        alternatives=(),
+        classifier_kind="unavailable",
+        classifier_version="unavailable",
+    )
+
+
+def guard_plan(request: ChatRequest, classification: ClassificationResult | None) -> ChatPlan | None:
+    """Deterministic guards that always run first, before embeddings or Gemini (chatbot-rag R3.1)."""
+    result = effective_classification(classification)
+    confidence = result.confidence
+    is_confident = result.is_confident
 
     if is_prompt_injection(request.message):
         return _immediate(
@@ -397,8 +421,8 @@ def prepare_chat_plan(
                 reply=chat_faq.OUT_OF_SCOPE_REPLY,
                 reason="out_of_scope",
                 intent="out_of_scope",
-                confidence=classification.confidence,
-                is_confident=classification.is_confident,
+                confidence=confidence,
+                is_confident=is_confident,
             ),
             classification,
         )
@@ -409,85 +433,51 @@ def prepare_chat_plan(
                 reply=chat_faq.PRIVACY_REFUSAL_REPLY,
                 reason="out_of_scope",
                 intent="out_of_scope",
-                confidence=classification.confidence,
-                is_confident=classification.is_confident,
-            ),
-            classification,
-        )
-
-    intent = classification.intent
-    confidence = classification.confidence
-    is_confident = classification.is_confident
-
-    if not is_confident or intent == UNKNOWN_INTENT:
-        # kost-faq R6.1 (3 December 2026): replaces Opsi A for questions that match the FAQ.
-        # R6.1a: transaction action words never reach the FAQ path on this branch either.
-        if not mentions_transaction_action(request.message):
-            keyword_plan = _faq_keyword_plan(request, classification)
-            if keyword_plan is not None:
-                return keyword_plan
-        return _immediate(
-            _fallback(
-                reply=chat_faq.LOW_CONFIDENCE_REPLY,
-                reason="low_confidence",
-                intent=UNKNOWN_INTENT,
                 confidence=confidence,
-                is_confident=False,
+                is_confident=is_confident,
             ),
             classification,
         )
 
-    if intent == "out_of_scope":
-        # kost-faq R6.2-R6.3: limited override, never for booking/payment actions.
-        if not mentions_transaction_action(request.message):
-            keyword_plan = _faq_keyword_plan(request, classification)
-            if keyword_plan is not None:
-                return keyword_plan
+    # kost-faq R6.3 word list, now for every intent: booking and payment are never served.
+    if mentions_transaction_action(request.message):
         return _immediate(
             _fallback(
-                reply=chat_faq.OUT_OF_SCOPE_REPLY,
+                reply=chat_faq.TRANSACTION_ACTION_REPLY,
                 reason="out_of_scope",
-                intent=intent,
+                intent=result.intent,
                 confidence=confidence,
-                is_confident=True,
+                is_confident=is_confident,
             ),
             classification,
         )
 
-    if intent == "house_rules":
-        relevant_faq = select_relevant_faq(request.message, intent=intent, faq=request.faq)
-        if not relevant_faq:
-            return _immediate(
-                _fallback(
-                    reply=chat_faq.HOUSE_RULES_REPLY,
-                    reason="no_data",
-                    intent=intent,
-                    confidence=confidence,
-                    is_confident=True,
-                ),
-                classification,
-            )
-        context = build_limited_context(
-            intent=intent,
-            rooms=[],
-            site=request.site,
-            faq=relevant_faq,
+    _matched, unknown_explicit_code = _match_mentioned_rooms(request.message, request.rooms)
+    if unknown_explicit_code:
+        return _immediate(
+            _fallback(
+                reply=chat_faq.NO_ROOM_CODE_REPLY,
+                reason="no_data",
+                intent=result.intent,
+                confidence=confidence,
+                is_confident=is_confident,
+            ),
+            classification,
         )
-        prompt = build_user_prompt(
-            message=request.message,
-            history=request.history,
-            context=context,
-        )
-        return ChatPlan(None, prompt, [], classification)
+    return None
 
-    if intent == "ambiguous_or_general":
+
+def _no_source_plan(classification: ClassificationResult | None) -> ChatPlan:
+    """No chunk above the threshold and no keyword match (chatbot-rag R3.5)."""
+    result = effective_classification(classification)
+    if result.is_confident and result.intent == "ambiguous_or_general":
         return _immediate(
             ChatResponse(
                 reply=chat_faq.CLARIFICATION_REPLY,
                 reply_type="clarification",
                 fallback_reason=None,
-                intent=intent,
-                confidence=confidence,
+                intent=result.intent,  # type: ignore[arg-type]
+                confidence=result.confidence,
                 is_confident=True,
                 room_codes=[],
                 generated_by="static_faq",
@@ -495,86 +485,66 @@ def prepare_chat_plan(
             ),
             classification,
         )
-
-    if intent not in ANSWERABLE_INTENTS:
+    if result.is_confident and result.intent == "out_of_scope":
         return _immediate(
             _fallback(
-                reply=chat_faq.LOW_CONFIDENCE_REPLY,
-                reason="low_confidence",
-                intent=UNKNOWN_INTENT,
-                confidence=confidence,
-                is_confident=False,
-            ),
-            classification,
-        )
-
-    matched_rooms, unknown_explicit_code = _match_mentioned_rooms(request.message, request.rooms)
-    if unknown_explicit_code:
-        return _immediate(
-            _fallback(
-                reply=chat_faq.NO_ROOM_CODE_REPLY,
-                reason="no_data",
-                intent=intent,
-                confidence=confidence,
+                reply=chat_faq.OUT_OF_SCOPE_REPLY,
+                reason="out_of_scope",
+                intent=result.intent,
+                confidence=result.confidence,
                 is_confident=True,
             ),
             classification,
         )
-
-    relevant_rooms = _filter_rooms_by_attributes(request.message, matched_rooms)
-    relevant_faq = select_relevant_faq(request.message, intent=intent, faq=request.faq)
-
-    if intent in {"price", "facilities", "availability"} and not relevant_rooms and not relevant_faq:
-        return _immediate(
-            _fallback(
-                reply=chat_faq.NO_DATA_REPLY,
-                reason="no_data",
-                intent=intent,
-                confidence=confidence,
-                is_confident=True,
-            ),
-            classification,
-        )
-
-    if intent == "price":
-        priced_rooms = [room for room in relevant_rooms if room.monthly_price is not None]
-        if not priced_rooms and not relevant_faq:
-            return _immediate(
-                _fallback(
-                    reply=chat_faq.NO_PRICE_DATA_REPLY,
-                    reason="no_data",
-                    intent=intent,
-                    confidence=confidence,
-                    is_confident=True,
-                ),
-                classification,
-            )
-        relevant_rooms = priced_rooms
-
-    if intent == "location_and_contact" and not request.site.address.strip() and not relevant_rooms and not relevant_faq:
-        return _immediate(
-            _fallback(
-                reply=chat_faq.NO_DATA_REPLY,
-                reason="no_data",
-                intent=intent,
-                confidence=confidence,
-                is_confident=True,
-            ),
-            classification,
-        )
-
-    context = build_limited_context(
-        intent=intent,
-        rooms=relevant_rooms,
-        site=request.site,
-        faq=relevant_faq,
+    return _immediate(
+        _fallback(
+            reply=chat_faq.NO_MATCH_REPLY,
+            reason="no_data",
+            intent=result.intent,
+            confidence=result.confidence,
+            is_confident=result.is_confident,
+        ),
+        classification,
     )
-    prompt = build_user_prompt(
-        message=request.message,
-        history=request.history,
-        context=context,
-    )
-    return ChatPlan(None, prompt, relevant_rooms, classification)
+
+
+def _retrieval_plan(
+    request: ChatRequest,
+    classification: ClassificationResult | None,
+    retrieval: RetrievalResult,
+) -> ChatPlan:
+    result = effective_classification(classification)
+    chunks = [hit.chunk for hit in retrieval.hits]
+    context, context_rooms = build_retrieval_context(chunks=chunks, request=request)
+    prompt = build_user_prompt(message=request.message, history=request.history, context=context)
+    by_code = {room.code: room for room in request.rooms}
+    direct_rooms = [by_code[chunk.source_id] for chunk in chunks if chunk.source_type == "room" and chunk.source_id in by_code]
+    return ChatPlan(None, prompt, direct_rooms, result, None, "retrieval", tuple(context_rooms))
+
+
+def prepare_chat_plan(
+    request: ChatRequest,
+    classification: ClassificationResult | None,
+    retrieval: RetrievalResult | None = None,
+) -> ChatPlan:
+    """Guards, then retrieval, then the FAQ keyword fallback (chatbot-rag R3).
+
+    `retrieval` is None when retrieval is off; a result with `failure` set means the
+    embedding call failed or timed out. Both use the keyword path.
+    """
+    guarded = guard_plan(request, classification)
+    if guarded is not None:
+        return guarded
+
+    if retrieval is not None and retrieval.failure is None:
+        if retrieval.hits:
+            return _retrieval_plan(request, classification, retrieval)
+        return _no_source_plan(classification)
+
+    keyword_plan = _faq_keyword_plan(request, effective_classification(classification))
+    if keyword_plan is not None:
+        return keyword_plan
+    return _no_source_plan(classification)
 
 
 def generate_chat_reply(
@@ -587,11 +557,26 @@ def generate_chat_reply(
     model_name: str,
     timeout_seconds: float,
     faq_match: FaqMatch | None = None,
+    answer_path: AnswerPath = "retrieval",
+    context_rooms: tuple[ChatRoomFact, ...] | list[ChatRoomFact] = (),
 ) -> tuple[ChatResponse, str | None]:
     """Call Gemini synchronously (intended for worker thread) and enforce output safety.
 
-    Returns (response, fallback_log_reason_or_none).
+    Returns (response, fallback_log_reason_or_none). Every output guard applies on both
+    Gemini paths, retrieval and keyword (chatbot-rag R3.7).
     """
+
+    def fallback(reply: str, reason: FallbackReason) -> ChatResponse:
+        return _fallback(
+            reply=reply,
+            reason=reason,
+            intent=classification.intent,
+            confidence=classification.confidence,
+            is_confident=classification.is_confident,
+            faq_match=faq_match,
+            answer_path=answer_path,
+        )
+
     try:
         raw_reply = gemini.generate(
             prompt,
@@ -599,73 +584,19 @@ def generate_chat_reply(
             system_instruction=SYSTEM_INSTRUCTION,
         )
     except (TimeoutError, GeminiTimeoutError):
-        return (
-            _fallback(
-                reply=chat_faq.TIMEOUT_REPLY,
-                reason="timeout",
-                intent=classification.intent,
-                confidence=classification.confidence,
-                is_confident=classification.is_confident,
-                faq_match=faq_match,
-            ),
-            "timeout",
-        )
+        return fallback(chat_faq.TIMEOUT_REPLY, "timeout"), "timeout"
     except GeminiQuotaExhaustedError:
-        return (
-            _fallback(
-                reply=chat_faq.QUOTA_EXHAUSTED_REPLY,
-                reason="quota_exhausted",
-                intent=classification.intent,
-                confidence=classification.confidence,
-                is_confident=classification.is_confident,
-                faq_match=faq_match,
-            ),
-            "quota_exhausted",
-        )
+        return fallback(chat_faq.QUOTA_EXHAUSTED_REPLY, "quota_exhausted"), "quota_exhausted"
     except (GeminiProviderError, GeminiUnavailable, Exception):  # noqa: BLE001
-        return (
-            _fallback(
-                reply=chat_faq.PROVIDER_ERROR_REPLY,
-                reason="provider_error",
-                intent=classification.intent,
-                confidence=classification.confidence,
-                is_confident=classification.is_confident,
-                faq_match=faq_match,
-            ),
-            "provider_error",
-        )
+        return fallback(chat_faq.PROVIDER_ERROR_REPLY, "provider_error"), "provider_error"
 
     cleaned = raw_reply.strip() if isinstance(raw_reply, str) else ""
-    if not _is_safe_generated_reply(
-        cleaned,
-        intent=classification.intent,
-        relevant_rooms=relevant_rooms,
-        all_rooms=request.rooms,
-    ):
-        return (
-            _fallback(
-                reply=chat_faq.PROVIDER_ERROR_REPLY,
-                reason="provider_error",
-                intent=classification.intent,
-                confidence=classification.confidence,
-                is_confident=classification.is_confident,
-                faq_match=faq_match,
-            ),
-            "output_guard",
-        )
+    guard_rooms = list(context_rooms) or relevant_rooms
+    if not _is_safe_generated_reply(cleaned, context_rooms=guard_rooms, all_rooms=request.rooms):
+        return fallback(chat_faq.PROVIDER_ERROR_REPLY, "provider_error"), "output_guard"
 
-    if classification.intent == "house_rules" and promises_action(cleaned):
-        return (
-            _fallback(
-                reply=chat_faq.FAQ_ACTION_REPLY,
-                reason="out_of_scope",
-                intent=classification.intent,
-                confidence=classification.confidence,
-                is_confident=classification.is_confident,
-                faq_match=faq_match,
-            ),
-            "output_guard_action",
-        )
+    if promises_action(cleaned):
+        return fallback(chat_faq.FAQ_ACTION_REPLY, "out_of_scope"), "output_guard_action"
 
     room_codes = _extract_reply_room_codes(
         cleaned,
@@ -685,6 +616,7 @@ def generate_chat_reply(
             generated_by="generative",
             model=model_name,
             faq_match=faq_match,
+            answer_path=answer_path,
         ),
         None,
     )

@@ -18,7 +18,11 @@ import { getDb, serverTimestamp, Timestamp } from "./firebase";
 import { firestoreRead, firestoreWrite } from "./firestore-call";
 
 // Repository for siteSettings/kostProfile (price-prediction Tahap 2, keputusan
-// pemilik repo 2 Desember 2026). Manager-only document; never exposed publicly.
+// pemilik repo 2 Desember 2026). Manager-only document; never shown on a
+// public page. Since spec chatbot-rag (keputusan pemilik repo 3 Desember 2026)
+// POST /api/chat sends three of its fields (gender, shared facility labels,
+// nearest campus with distance) to the private kost-ml chatbot as part of
+// the knowledge base; electricityIncluded and updatedAt are never sent.
 // Every Firestore call goes through firestoreRead or firestoreWrite.
 
 export const SITE_SETTINGS_COLLECTION = "siteSettings";

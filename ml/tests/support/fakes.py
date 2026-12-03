@@ -2,15 +2,86 @@
 
 from __future__ import annotations
 
+import hashlib
+import re
 import time
 from typing import Literal
 
 from app.config import Settings
+from app.services.embeddings import (
+    EmbeddingPermissionError,
+    EmbeddingProviderError,
+    EmbeddingQuotaError,
+    EmbeddingTimeoutError,
+)
+from app.services.retrieval import RetrievalConfig
 from app.services.gemini import (
     GeminiProviderError,
     GeminiQuotaExhaustedError,
     GeminiTimeoutError,
     GeminiUnavailable,
+)
+
+_WORD = re.compile(r"[0-9a-z]+(?:-[0-9a-z]+)*")
+# Short or very common words carry no meaning for the stand-in's similarity.
+_STOPWORDS = frozenset(
+    {"ada", "apa", "atau", "dan", "dari", "di", "ini", "itu", "ke", "ya", "yang", "kak", "gak", "ga", "dong", "nya"}
+)
+
+
+class FakeEmbedder:
+    """Deterministic, offline stand-in: a bag of hashed words, so shared words mean similarity.
+
+    `fail_mode` makes every call fail like the matching Vertex AI error (chatbot-rag R2.6).
+    """
+
+    def __init__(
+        self,
+        *,
+        model: str = "embedding-test",
+        dimensionality: int = 256,
+        fail_mode: Literal["none", "timeout", "quota_exhausted", "permission_denied", "provider_error"] = "none",
+        delay_seconds: float = 0.0,
+    ) -> None:
+        self.model = model
+        self.dimensionality = dimensionality
+        self.fail_mode = fail_mode
+        self.delay_seconds = delay_seconds
+        self.calls: list[tuple[str, int]] = []
+
+    def vector(self, text: str) -> list[float]:
+        values = [0.0] * self.dimensionality
+        for word in _WORD.findall(text.casefold()):
+            if len(word) <= 1 or word in _STOPWORDS:
+                continue
+            digest = hashlib.sha256(word.encode("utf-8")).digest()
+            values[int.from_bytes(digest[:4], "big") % self.dimensionality] += 1.0
+        if not any(values):
+            values[0] = 1e-6
+        return values
+
+    def embed(self, texts: list[str], *, task: str) -> list[list[float]]:
+        self.calls.append((task, len(texts)))
+        if self.delay_seconds > 0:
+            time.sleep(self.delay_seconds)
+        if self.fail_mode == "timeout":
+            raise EmbeddingTimeoutError("stand-in timeout")
+        if self.fail_mode == "quota_exhausted":
+            raise EmbeddingQuotaError("stand-in quota exhausted")
+        if self.fail_mode == "permission_denied":
+            raise EmbeddingPermissionError("stand-in permission denied")
+        if self.fail_mode == "provider_error":
+            raise EmbeddingProviderError("stand-in provider error")
+        return [self.vector(text) for text in texts]
+
+
+# k and threshold for the stand-in embedder only; production values come from
+# ml/artifacts/rag-retrieval-config.json (pipelines.rag_evaluation).
+TEST_RETRIEVAL_CONFIG = RetrievalConfig(
+    embedding_model="embedding-test",
+    output_dimensionality=256,
+    top_k=4,
+    min_similarity=0.25,
 )
 
 TEST_SETTINGS = Settings(

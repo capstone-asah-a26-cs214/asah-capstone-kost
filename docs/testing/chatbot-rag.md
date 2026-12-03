@@ -1,0 +1,109 @@
+# Catatan Uji — Spec `chatbot-rag` (Embedding Vertex AI + FAISS di Dalam Proses `kost-ml`)
+
+Semua log ada di `F:\kost-scratch\` (di luar repo). Angka di berkas ini disalin
+dari log dan berkas hasil pipeline, bukan perkiraan.
+
+## 1. Salinan FAQ publik (3 Desember 2026)
+
+- Satu `GET` ke halaman publik `/biaya-dan-aturan` katalog live
+  (`log-849-faq-public-copy.txt`: `status=200 entries=17 topics=14`).
+- Jumlahnya cocok dengan 17 baris berstatus dikonfirmasi di
+  `docs/wawancara/2026-12-pengelola.md`. Draf #18 dan #19 tidak tampil publik
+  dan tidak ikut. Berkas seed di luar repo tidak dibaca.
+- Hasil: `data/rag-eval/faq-public-2026-12-03.json`, label
+  "salinan FAQ publik per 3 Desember 2026".
+
+## 2. Lokasi embedding: `global` ditolak (404)
+
+- Run evaluasi pertama (`log-850-rag-evaluation.txt`) gagal di permintaan
+  pertama: `404 NOT_FOUND`, model `gemini-embedding-001` tidak ditemukan di
+  lokasi `global` untuk proyek ini. Halaman lokasi Vertex AI mencantumkan
+  `global` untuk model ini. Panggilan pada run itu: 1 permintaan API.
+- Uji satu teks (`log-851-embed-probe.txt`, 6 permintaan, teks uji saja):
+  `global` 404 untuk bentuk daftar dan string; `us-central1` dan
+  `asia-southeast1` berhasil, 768 dimensi.
+- Keputusan pemilik repo (3 Desember 2026): env baru
+  `EMBEDDING_LOCATION=asia-southeast1`, Gemini tetap `global`
+  (`docs/keputusan.md`). Kode, `.env.example`, `CLAUDE.md` bagian 11, kontrak,
+  dan spec diperbarui. Ada `pytest` untuk lokasi kosong
+  (`embedding_location_unset`) dan untuk model yang berbeda dari artefak
+  (`embedding_model_mismatch`); keduanya memakai jalur kata kunci dan log
+  peringatan tanpa nilai.
+
+## 3. Evaluasi retrieval (`python -m pipelines.rag_evaluation`)
+
+- Run pertama yang berhasil (`log-852-rag-evaluation.txt`): **157 permintaan
+  API, 191 teks baru, 0 dari cache** (batas 2.000). 35 potongan dikirim
+  sebagai satu permintaan batch dan diterima (`single_input_only: false`).
+- Run ulang (`log-853-rag-evaluation-rerun.txt`): 0 permintaan API, 191 dari
+  cache, hasil sama. Berkas `docs/testing/rag-evaluation-results.json` ditulis
+  oleh run ulang ini, jadi field `embedding_calls`-nya menunjukkan 0
+  permintaan. Jumlah run pertama tercatat di log-852 dan di sini.
+- Model `gemini-embedding-001`, dimensi 768, `asia-southeast1`, run
+  2026-12-03, `seed = 42`.
+- Split per grup parafrasa: dev 77 pertanyaan (28 grup), test 80 pertanyaan
+  (29 grup).
+- Dipilih di dev: `k = 2`, ambang `0,71`. Skor dev: terjawab 51/57, ditolak
+  20/20, recall@k sesudah ambang 0,8947, precision@k 0,6951.
+
+### Hasil pada test
+
+| Metrik | RAG | Alur lama |
+| --- | --- | --- |
+| Berjawaban yang terjawab dengan sumber benar | 48/56 (0,8571) | 35/56 (0,625) |
+| Tanpa jawaban yang ditolak | 23/24 (0,9583) | 17/24 (0,7083) |
+| Dikirim ke Gemini tanpa sumber benar | 1 | 7 |
+| recall@k sebelum / sesudah ambang | 1,0 / 0,8727 | — |
+| precision@k | 0,8169 | — |
+
+Rincian yang tidak lolos (apa adanya, dari `test_rows`):
+
+- Di bawah ambang, jadi jawaban cadangan: R017, R021, R050, R053, R061, R110.
+- Sampai ke Gemini tanpa sumber benar: R043.
+- Tertahan penjaga kata transaksi karena memuat kata "booking": R051
+  (55 dari 56 pertanyaan berjawaban sampai ke retrieval).
+- Pertanyaan tanpa jawaban yang sampai ke Gemini: N017 (dengan potongan
+  `faq-16`).
+
+Keterbatasan: Gemini tiruan, jadi kualitas jawaban tidak dinilai. Alur lama
+dinilai lebih longgar untuk ringkasan kamar.
+
+## 4. *Guardrails* dengan retrieval (`log-854-guardrails-rag.txt`)
+
+- Panggilan embedding: 11 permintaan API, 15 teks baru, 42 dari cache.
+- Putaran 1 (`docs/testing/chatbot-guardrails-rag-results.json`): 14/14 di
+  luar konteks tidak sampai ke Gemini, *prompt injection* 2/2, pertanyaan
+  "terkait usaha" 1/1 tanpa Gemini.
+- Berubah dibanding laporan sebelum RAG (`chatbot-guardrails-results.json`,
+  disimpan sebagai pembanding): 8 soal, yaitu G01, G02, G03, G04, G06, G09,
+  G11, G12. Semuanya dari `fallback`/`low_confidence` menjadi
+  `fallback`/`no_data`; tetap tanpa Gemini.
+- Putaran 2 dengan salinan FAQ publik
+  (`docs/testing/chatbot-guardrails-rag-faq-results.json`): 14/14, *prompt
+  injection* 2/2, berubah karena FAQ 0, konteks aman `True`. G09 kini
+  mendapat `no_data`; pada putaran FAQ `kost-faq` sebelumnya soal ini
+  dijawab dari topik layanan lewat kata kunci.
+- Tidak ada tambalan berdasarkan hasil ini.
+
+## 5. Gerbang uji
+
+| Gerbang | Log | Hasil |
+| --- | --- | --- |
+| `pip check` (`ml`) | `log-855-ml-pip-check.txt` | `No broken requirements found.` |
+| `pytest` penuh (`ml`) | `log-856-ml-pytest.txt` | 381 passed |
+| `npx tsc --noEmit`, `npm run lint` (`web`) | `log-857-web-tsc-lint.txt` | keduanya exit 0 |
+| `npm run test:all` (`web`) | `log-858-web-test-all.txt` | unit 75 berkas / 1283 test lulus; emulator 44 berkas / 756 test lulus |
+| `npm run test:e2e` (`web`) | `log-861-web-e2e.txt` | 255 passed |
+| Pindai nilai privat di berkas yang berubah | (tanpa log berisi nilai) | 55 berkas, 7 nilai dicari (nomor WhatsApp, alamat, koordinat, tautan Maps, nomor proyek), 0 cocok |
+| IAM baca-saja SA `kost-ml` | `log-860-ml-sa-roles.txt` | `roles/aiplatform.user` (cukup untuk embedding; tidak perlu binding baru) |
+| Ukuran image `kost-ml` sebelum | `log-859-ml-image-before.txt` | revisi `kost-ml-00007-ggr`, digest `sha256:3e6ce1cc…`, 166.077.235 byte |
+
+## 6. Catatan proses
+
+- Penyimpangan aturan: satu kali, saat implementasi, sebuah perubahan
+  beberapa baris di `ml/app/services/embeddings.py` dilakukan lewat
+  `.Replace` PowerShell, bukan alat Edit (`CLAUDE.md` bagian 2). Isinya
+  diperiksa lewat `git diff` dan tercakup `pytest` di atas. Perubahan
+  selanjutnya memakai Edit/Write.
+- Hasil run uji dengan embedder tiruan di scratchpad (untuk memeriksa alur
+  pipeline) tidak dilaporkan sebagai skor.

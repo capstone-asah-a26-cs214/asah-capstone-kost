@@ -1,14 +1,15 @@
 import "server-only";
 
-import type { ChatEventRecord, ChatEventGeneratedBy } from "@/lib/business-indicators";
+import type { ChatEventAnswerPath, ChatEventRecord, ChatEventGeneratedBy } from "@/lib/business-indicators";
 import { dayWindow, type DayWindow, wibDate } from "./day";
 import { getDb, serverTimestamp } from "./firebase";
 import { firestoreRead, firestoreWrite } from "./firestore-call";
 
 // Metadata-only chatbot outcome log (spec 11 R7, owner decision 1 Dec 2026).
 // Each document stores ONLY WIB day, intent, isConfident, generatedBy,
-// fallbackReason, roomCodesCount, and createdAt — NEVER message text, reply
-// text, visitor ID, cookie, IP address, or user agent.
+// fallbackReason, roomCodesCount, answerPath (chatbot-rag R4.2, contract 0.10),
+// and createdAt — NEVER message text, reply text, visitor ID, cookie, IP
+// address, or user agent.
 //
 // Security rules deny all client access. The 30-day read uses a single-field
 // range query on `day` so no Firestore composite index is required.
@@ -21,7 +22,15 @@ export type ChatEventInput = {
   generatedBy: ChatEventGeneratedBy;
   fallbackReason: string | null;
   roomCodesCount: number;
+  // retrieval | keyword | fallback; null when kost-ml did not send it.
+  answerPath: ChatEventAnswerPath | null;
 };
+
+const VALID_ANSWER_PATHS: ReadonlySet<string> = new Set(["retrieval", "keyword", "fallback"]);
+
+function normalizeAnswerPath(value: unknown): ChatEventAnswerPath | null {
+  return typeof value === "string" && VALID_ANSWER_PATHS.has(value) ? (value as ChatEventAnswerPath) : null;
+}
 
 const VALID_GENERATED_BY: ReadonlySet<string> = new Set([
   "generative",
@@ -44,6 +53,7 @@ export async function recordChatEvent(
     generatedBy: input.generatedBy,
     fallbackReason: input.fallbackReason ?? null,
     roomCodesCount: normalizeCount(input.roomCodesCount),
+    answerPath: normalizeAnswerPath(input.answerPath),
     createdAt: serverTimestamp(),
   };
   await firestoreWrite(() => getDb().collection(CHAT_EVENTS_COLLECTION).add(doc));
@@ -75,6 +85,8 @@ function toChatEventRecord(data: Record<string, unknown> | undefined): ChatEvent
     generatedBy,
     fallbackReason: typeof data.fallbackReason === "string" ? data.fallbackReason : null,
     roomCodesCount: normalizeCount(data.roomCodesCount),
+    // Events written before contract 0.10 have no answerPath.
+    answerPath: normalizeAnswerPath(data.answerPath),
   };
 }
 

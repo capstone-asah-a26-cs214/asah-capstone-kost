@@ -151,6 +151,8 @@ Arti variabel `ml` (`ml\.env`):
 | `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` | Proyek dan region Vertex AI. Kosong di lokal. |
 | `GEMINI_TIMEOUT_SECONDS` | Batas waktu panggilan ke Gemini. Kosong: 10 detik. |
 | `GEMINI_THINKING_LEVEL` | Tingkat *thinking* Gemini (`minimal`, `low`, `medium`, `high`, `xhigh`). Kosong: bawaan `low` (produksi memakai `gemini-3.5-flash-lite` dengan `low`). |
+| `EMBEDDING_MODEL` | Model embedding Vertex AI untuk retrieval chatbot (produksi `gemini-embedding-001`). Harus sama dengan `ml/artifacts/rag-retrieval-config.json`. Kosong atau berbeda: retrieval nonaktif, chatbot memakai pencocok kata kunci FAQ. |
+| `EMBEDDING_LOCATION` | Lokasi Vertex AI untuk embedding (produksi `asia-southeast1`), terpisah dari `GOOGLE_CLOUD_LOCATION` Gemini. Kosong: retrieval nonaktif. |
 
 Next.js membaca `web\.env.local` sendiri, begitu pula skrip `npm run
 create-admin`, `npm run seed-sample-room`, dan `npm run migrate-facilities`.
@@ -374,6 +376,117 @@ cd ml
 cd ml
 .venv\Scripts\python -m pipelines.chatbot_guardrails
 ```
+
+Sejak spec `chatbot-rag` (3 Desember 2026), alur jawaban di atas digantikan
+alur retrieval di bawah. Hasil *guardrails* di atas adalah pembanding sebelum
+RAG. `chatEvents` kini juga mencatat `answerPath`.
+
+### RAG chatbot (spec `chatbot-rag`)
+
+**Masalah.** Chatbot sering menjawab "kurang yakin" untuk pertanyaan yang
+hanya sedikit berbeda kata ("uang muka berapa?", "temen boleh nginep?").
+Pengklasifikasi intent dan pencocok kata kunci FAQ tidak cukup menangkap
+variasi kata sehari-hari.
+
+**Arsitektur.**
+
+```
+kost-web /api/chat --(rooms terverifikasi, FAQ verified, 3 isian profil kost)--> kost-ml POST /chat
+  1. penjaga deterministik: injeksi, data sensitif, kata transaksi, kode kamar tak dikenal
+  2. classifier spec 10: statistik, dan blok out_of_scope yang yakin bila tak ada potongan
+  3. potongan teks -> embedding Vertex AI -> FAISS IndexFlatIP di memori -> top-k >= ambang
+       ada potongan   -> Gemini hanya dari potongan                    (answer_path=retrieval)
+       tak ada        -> klarifikasi / tolak / cadangan + arahan WA    (answer_path=fallback)
+  4. embedding mati/gagal/lewat 4 dtk -> kata kunci FAQ                (answer_path=keyword)
+  5. penjaga keluaran untuk semua jawaban Gemini
+```
+
+- `kost-ml` tetap tidak menyentuh database. Basis pengetahuan dikirim
+  `kost-web` per permintaan. Alamat, nomor WhatsApp, koordinat, dan data
+  penghuni tidak masuk potongan.
+- **Model embedding:** `gemini-embedding-001` (GA, bahasa Indonesia
+  tercantum), 768 dimensi, task `RETRIEVAL_DOCUMENT` untuk potongan dan
+  `RETRIEVAL_QUERY` untuk pertanyaan, dipanggil lewat `google-genai` mode
+  Vertex AI dengan ADC (tanpa API key). Lokasinya `asia-southeast1`
+  (`EMBEDDING_LOCATION`), karena `global` menjawab `404` untuk model ini di
+  proyek ini meski tercantum di dokumentasi (`docs/keputusan.md`).
+- **Kenapa FAISS di dalam proses:** basis pengetahuan kurang dari 60 potongan
+  (sekitar 20 kamar, paling banyak 30 FAQ, 3 isian profil, 3 ringkasan).
+  Layanan vector database terpisah menambah biaya, kredensial, dan titik
+  gagal tanpa manfaat pada ukuran ini. Indeks dan vektor hanya di-cache di
+  memori (kunci model, dimensi, dan hash isi), jadi `kost-ml` tetap stateless.
+- **Ambang dan k** dibaca dari `ml/artifacts/rag-retrieval-config.json`, yang
+  ditulis pipeline evaluasi dari set dev saja. Bila `EMBEDDING_MODEL` berbeda
+  dari model di artefak itu, retrieval nonaktif.
+
+**Hasil evaluasi** (dari `docs/testing/rag-evaluation-results.json`, run
+3 Desember 2026, `gemini-embedding-001` 768 dimensi, `asia-southeast1`):
+
+- Data: 35 potongan dari salinan 17 FAQ publik dan kamar serta profil
+  sintetis. 157 pertanyaan buatan tim dalam 57 grup parafrasa, dibagi per grup
+  menjadi dev (77) dan test (80), `seed = 42`.
+- Dipilih di dev: `k = 2`, ambang kemiripan `0,71`.
+- Pada test (56 pertanyaan berjawaban, 24 tanpa jawaban):
+
+| Metrik | RAG | Alur lama (classifier + kata kunci) |
+| --- | --- | --- |
+| Pertanyaan berjawaban yang terjawab dengan sumber benar | 48/56 (85,71%) | 35/56 (62,50%) |
+| Pertanyaan tanpa jawaban yang tetap ditolak | 23/24 (95,83%) | 17/24 (70,83%) |
+| Dikirim ke Gemini tanpa sumber benar | 1 | 7 |
+| recall@k sebelum / sesudah ambang | 1,0 / 0,8727 | tidak berlaku |
+| precision@k | 0,8169 | tidak berlaku |
+
+- *Guardrails* dengan retrieval (`docs/testing/chatbot-guardrails-rag-results.json`
+  dan `chatbot-guardrails-rag-faq-results.json`): 14/14 pertanyaan di luar
+  konteks tetap tidak sampai ke Gemini pada kedua putaran, termasuk 2/2
+  *prompt injection*. Perubahan dibanding hasil sebelum RAG dicatat apa adanya
+  di berkas itu dan di `docs/testing/chatbot-rag.md`.
+
+**Keterbatasan.**
+
+- Pertanyaan uji buatan tim, bukan pertanyaan pengunjung nyata. Kamar dan
+  profil uji sintetis; FAQ uji adalah salinan per 3 Desember 2026 dan bisa
+  berbeda dari isi live.
+- Jawaban Gemini tidak dinilai di evaluasi ini (Gemini tiruan). Yang diukur
+  adalah apakah konteks yang benar sampai ke Gemini.
+- Penilaian alur lama lebih longgar untuk ringkasan kamar (dianggap terkirim
+  bila ada fakta kamar apa pun di konteks).
+- Saat embedding mati, pertanyaan harga atau fasilitas yang yakin pun
+  mendapat jawaban cadangan, karena jalur cadangan hanya kata kunci FAQ.
+- Pertanyaan alamat tidak dijawab chatbot. Pengunjung diarahkan ke WhatsApp
+  dan tetap melihat alamat di bagian Lokasi katalog.
+- Kuota embedding per menit belum diukur. Angka bisa berubah bila Google
+  memperbarui model.
+
+**Menjalankan ulang evaluasi** (memanggil embedding Vertex AI dari PC lewat
+ADC, paling banyak 2.000 panggilan per run; vektor di-cache di luar repo):
+
+```powershell
+cd ml
+$env:GOOGLE_CLOUD_PROJECT = "<id-proyek>"
+.venv\Scripts\python -m pipelines.rag_evaluation --cache-dir F:\kost-scratch\rag-eval\embedding-cache
+.venv\Scripts\python -m pipelines.chatbot_guardrails --embedder vertex --cache-dir F:\kost-scratch\rag-eval\embedding-cache `
+  --output ..\docs\testing\chatbot-guardrails-rag-results.json --compare-with ..\docs\testing\chatbot-guardrails-results.json `
+  --faq-public ..\data\rag-eval\faq-public-2026-12-03.json --faq-output ..\docs\testing\chatbot-guardrails-rag-faq-results.json
+```
+
+Lokasi embedding bawaan pipeline `asia-southeast1` (atau `EMBEDDING_LOCATION`).
+
+`pytest` memakai embedder tiruan tanpa jaringan.
+
+**Sumber library dan API.**
+
+- FAISS: https://github.com/facebookresearch/faiss dan paket `faiss-cpu`
+  https://pypi.org/project/faiss-cpu/ (dipin `1.16.0`).
+- `google-genai` (Python SDK): https://googleapis.github.io/python-genai/
+- Vertex AI Text embeddings API:
+  https://docs.cloud.google.com/vertex-ai/generative-ai/docs/model-reference/text-embeddings-api
+- Mendapatkan text embedding:
+  https://docs.cloud.google.com/vertex-ai/generative-ai/docs/embeddings/get-text-embeddings
+- Versi dan siklus hidup model:
+  https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions
+- Lokasi Vertex AI:
+  https://docs.cloud.google.com/vertex-ai/generative-ai/docs/learn/locations
 
 ## 10. Prediksi harga
 

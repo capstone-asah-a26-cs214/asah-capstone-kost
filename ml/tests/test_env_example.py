@@ -12,6 +12,10 @@ EXPECTED = [
     "GOOGLE_CLOUD_LOCATION",
     "GEMINI_TIMEOUT_SECONDS",
     "GEMINI_THINKING_LEVEL",
+    # chatbot-rag (3 December 2026): optional; empty turns retrieval off.
+    "EMBEDDING_MODEL",
+    # chatbot-rag (owner decision, 3 December 2026): embedding location, separate from Gemini's.
+    "EMBEDDING_LOCATION",
 ]
 
 
@@ -42,4 +46,6 @@ def test_holds_only_example_values() -> None:
         "GOOGLE_CLOUD_LOCATION": "",
         "GEMINI_TIMEOUT_SECONDS": "",
         "GEMINI_THINKING_LEVEL": "",
+        "EMBEDDING_MODEL": "",
+        "EMBEDDING_LOCATION": "",
     }

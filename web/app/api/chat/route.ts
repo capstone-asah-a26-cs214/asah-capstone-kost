@@ -4,6 +4,7 @@ import { readChatRequest } from "@/lib/server/chat-request";
 import { AppError } from "@/lib/server/errors";
 import { listPublicFaqEntries } from "@/lib/server/faq";
 import { appErrorResponse, JSON_CONTENT_TYPE } from "@/lib/server/http";
+import { getKostProfile } from "@/lib/server/kost-profile";
 import {
   askKostMlWithMeta,
   fallbackReply,
@@ -13,6 +14,7 @@ import {
 import { listPublicRooms } from "@/lib/server/rooms";
 import { getSiteInfo } from "@/lib/server/site";
 import type { PublicFaqEntry } from "@/lib/schemas/faq";
+import type { StoredKostProfile } from "@/lib/schemas/kost-profile";
 
 // POST /api/chat (requirement 13 and 14, docs/api-contract.md section 2.2).
 //
@@ -31,7 +33,8 @@ import type { PublicFaqEntry } from "@/lib/schemas/faq";
 // 5. kost-ml through ml-client, which sends only role and content of each
 //    history entry and room facts of the public shape. Any trouble is the
 //    fallback with ml_unavailable (14.4, 14.5), and so is a failure of this
-//    step itself, such as a configuration that cannot be read.
+//    step itself, such as a configuration that cannot be read. Verified FAQ
+//    and the kost profile (chatbot-rag R1) go along when they can be read.
 // The route never throws, so Next never answers 500. A log names only the
 // kind of failure: SERVICE_UNAVAILABLE, or "unexpected" for anything else
 // (an error that is not an AppError, or an AppError of another code), kept
@@ -104,6 +107,15 @@ export async function POST(request: Request): Promise<Response> {
     console.error(`Chat faq not read (${failureKind(error)}).`);
   }
 
+  // chatbot-rag R1.3: the kost profile is part of the chatbot knowledge base.
+  // Not saved yet or not readable: the chat goes on without it.
+  let profile: StoredKostProfile | null = null;
+  try {
+    profile = await getKostProfile();
+  } catch (error) {
+    console.error(`Chat kost profile not read (${failureKind(error)}).`);
+  }
+
   let reply: ChatReply;
   let meta: MlChatMeta;
   try {
@@ -114,13 +126,14 @@ export async function POST(request: Request): Promise<Response> {
       rooms,
       site: { name: site.name, address: site.address },
       faq,
+      profile,
     });
     reply = result.reply;
     meta = result.meta;
   } catch {
     console.error("Chat reply not asked (unexpected).");
     reply = fallbackReply("ml_unavailable");
-    meta = { isConfident: null, generatedBy: "web_fallback" };
+    meta = { isConfident: null, generatedBy: "web_fallback", answerPath: null };
   }
 
   // Metadata-only chatbot outcome log (spec 11 R7, CB5); never disrupts the 200 answer.
@@ -130,6 +143,8 @@ export async function POST(request: Request): Promise<Response> {
     generatedBy: meta.generatedBy,
     fallbackReason: reply.fallback_reason,
     roomCodesCount: reply.room_codes.length,
+    // kost-web's own fallback (kost-ml not reached) is the fallback path too.
+    answerPath: meta.generatedBy === "web_fallback" ? "fallback" : meta.answerPath,
   });
 
   return replyResponse(reply, cookie);

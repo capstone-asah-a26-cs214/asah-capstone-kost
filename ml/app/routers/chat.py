@@ -1,4 +1,4 @@
-"""POST /chat endpoint for kost-ml (docs/api-contract.md 4.4, spec 11)."""
+"""POST /chat endpoint for kost-ml (docs/api-contract.md 4.4, spec 11, spec chatbot-rag)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from app.log import get_logger
 from app.responses import ContractJSONResponse
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.schemas.error import ErrorBody
-from app.services.chat import generate_chat_reply, prepare_chat_plan
+from app.services.chat import generate_chat_reply, guard_plan, prepare_chat_plan
 from app.services.chat_faq import TIMEOUT_REPLY
 from app.services.classifier import (
     ClassificationResult,
@@ -19,8 +19,35 @@ from app.services.classifier import (
     QuestionClassifier,
 )
 from app.services.gemini import Gemini
+from app.services.knowledge_base import build_chunks
+from app.services.retrieval import RETRIEVAL_TIMEOUT_SECONDS, RetrievalResult, Retriever
 
 router = APIRouter()
+
+
+def _log_answer(response: ChatResponse, retrieval: RetrievalResult | None, retrieval_off: str | None) -> None:
+    """chatbot-rag R4.3: one metadata line per answer, never the question, reply, or chunk text."""
+    if retrieval is None:
+        hits, sources, failure = 0, "-", retrieval_off or "-"
+    else:
+        hits = len(retrieval.hits)
+        sources = ",".join(sorted({hit.chunk.source_type for hit in retrieval.hits})) or "-"
+        failure = retrieval.failure or "-"
+    get_logger().info(
+        "chat_answer answer_path=%s intent=%s reply_type=%s fallback_reason=%s hits=%d sources=%s embedding_failure=%s",
+        response.answer_path,
+        response.intent,
+        response.reply_type,
+        response.fallback_reason or "-",
+        hits,
+        sources,
+        failure,
+    )
+
+
+def _reply(response: ChatResponse, retrieval: RetrievalResult | None, retrieval_off: str | None) -> ContractJSONResponse:
+    _log_answer(response, retrieval, retrieval_off)
+    return ContractJSONResponse(response.model_dump(), headers={"Cache-Control": "no-store"})
 
 
 @router.post(
@@ -38,6 +65,9 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
     classifier: QuestionClassifier = request.app.state.classifier
     gemini: Gemini = request.app.state.gemini
     settings = request.app.state.settings
+    retriever: Retriever | None = getattr(request.app.state, "retriever", None)
+    retrieval_off: str | None = getattr(request.app.state, "retrieval_disabled_reason", None)
+    retrieval_timeout: float = getattr(request.app.state, "retrieval_timeout_seconds", RETRIEVAL_TIMEOUT_SECONDS)
     classify_timeout: float = getattr(
         request.app.state,
         "classify_timeout_seconds",
@@ -53,13 +83,34 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
                 abandon_on_cancel=True,
             )
     except ClassifierUnavailableError:
-        get_logger().warning("Chat fallback (classifier_unavailable).")
+        get_logger().warning("Chat classifier unavailable (classifier_unavailable).")
     except (TimeoutError, ClassifierTimeoutError):
-        get_logger().warning("Chat fallback (classifier_timeout).")
+        get_logger().warning("Chat classifier unavailable (classifier_timeout).")
 
-    plan = prepare_chat_plan(body, classification)
+    # chatbot-rag R3.1: guards run before any embedding call, so a refused message never
+    # leaves kost-ml.
+    guarded = guard_plan(body, classification)
+    if guarded is not None and guarded.immediate is not None:
+        return _reply(guarded.immediate, None, None)
+
+    retrieval: RetrievalResult | None = None
+    if retriever is not None:
+        chunks = build_chunks(body.rooms, body.faq, body.profile)
+        try:
+            with anyio.fail_after(retrieval_timeout):
+                # An abandoned thread keeps filling the chunk vector cache for the next request.
+                retrieval = await anyio.to_thread.run_sync(
+                    lambda: retriever.search(body.message, chunks),
+                    abandon_on_cancel=True,
+                )
+        except TimeoutError:
+            retrieval = RetrievalResult([], "timeout")
+        if retrieval.failure is not None:
+            get_logger().warning("Chat retrieval unavailable (%s); using the FAQ keyword path.", retrieval.failure)
+
+    plan = prepare_chat_plan(body, classification, retrieval)
     if plan.immediate is not None:
-        return ContractJSONResponse(plan.immediate.model_dump(), headers={"Cache-Control": "no-store"})
+        return _reply(plan.immediate, retrieval, retrieval_off)
 
     # The effective classification: for the FAQ keyword path (kost-faq R6) the intent is house_rules.
     effective = plan.classification
@@ -79,6 +130,8 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
                     model_name=settings.gemini_model,
                     timeout_seconds=gemini_timeout,
                     faq_match=plan.faq_match,
+                    answer_path=plan.answer_path,
+                    context_rooms=plan.context_rooms,
                 ),
                 abandon_on_cancel=True,
             )
@@ -95,10 +148,11 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
             generated_by="static_faq",
             model=None,
             faq_match=plan.faq_match,
+            answer_path=plan.answer_path,
         )
-        return ContractJSONResponse(response_model.model_dump(), headers={"Cache-Control": "no-store"})
+        return _reply(response_model, retrieval, retrieval_off)
 
     if log_reason is not None:
         get_logger().warning("Chat fallback (%s).", log_reason)
 
-    return ContractJSONResponse(response_model.model_dump(), headers={"Cache-Control": "no-store"})
+    return _reply(response_model, retrieval, retrieval_off)

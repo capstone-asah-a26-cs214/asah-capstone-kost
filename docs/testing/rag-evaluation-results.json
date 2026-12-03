@@ -1,0 +1,2542 @@
+{
+  "label": "Evaluasi retrieval chatbot RAG (spec chatbot-rag R5)",
+  "generated_by": "python -m pipelines.rag_evaluation",
+  "run_date": "2026-12-03",
+  "embedding_model": "gemini-embedding-001",
+  "output_dimensionality": 768,
+  "embedding_location": "asia-southeast1",
+  "model_change_note": "Angka bisa berubah bila Google memperbarui model embedding; vektor dicache per model, dimensi, task, dan hash teks.",
+  "seed": 42,
+  "data": {
+    "faq": {
+      "path": "data/rag-eval/faq-public-2026-12-03.json",
+      "sha256": "c822f602e07ae244696164cf1b2173257fbc790d1c747303daf5baa317f2af31",
+      "label": "salinan FAQ publik per 3 Desember 2026"
+    },
+    "knowledge_base": {
+      "path": "data/simulated/rag-eval/knowledge-base.json",
+      "sha256": "d90d3ad3715c73490f8394c302af02a69d27aedfd66f4099baa95f55598bf44d"
+    },
+    "questions": {
+      "path": "data/simulated/rag-eval/questions.csv",
+      "sha256": "9310cc8ad0b8b8a1a32e3bc281dc7ee3ab868d4a9acc9bedfeb0031a224b85c6",
+      "label": "dibuat tim untuk uji RAG"
+    },
+    "chunks": 35,
+    "chunk_sources": [
+      "faq",
+      "profile",
+      "room",
+      "room_summary"
+    ]
+  },
+  "split": {
+    "method": "grup parafrasa dibagi 50/50 per strata (berjawaban, tanpa jawaban), seed 42",
+    "dev_groups": [
+      "G04",
+      "G05",
+      "G10",
+      "G11",
+      "G12",
+      "G13",
+      "G14",
+      "G19",
+      "G22",
+      "G23",
+      "G24",
+      "G25",
+      "G26",
+      "G27",
+      "G30",
+      "G33",
+      "G34",
+      "G36",
+      "G37",
+      "G38",
+      "G40",
+      "N03",
+      "N04",
+      "N07",
+      "N09",
+      "N11",
+      "N12",
+      "N13"
+    ],
+    "test_groups": [
+      "G01",
+      "G02",
+      "G03",
+      "G06",
+      "G07",
+      "G08",
+      "G09",
+      "G15",
+      "G16",
+      "G17",
+      "G18",
+      "G20",
+      "G21",
+      "G28",
+      "G29",
+      "G31",
+      "G32",
+      "G35",
+      "G39",
+      "G41",
+      "G42",
+      "N01",
+      "N02",
+      "N05",
+      "N06",
+      "N08",
+      "N10",
+      "N14",
+      "N15"
+    ],
+    "dev_questions": 77,
+    "test_questions": 80
+  },
+  "selection": {
+    "chosen_on": "dev",
+    "objective": "rata-rata (persen pertanyaan berjawaban yang terjawab, persen pertanyaan tanpa jawaban yang ditolak)",
+    "tie_break": "ambang lebih tinggi, lalu k lebih kecil",
+    "k_values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "threshold_range": [
+      0.3,
+      0.9,
+      0.01
+    ],
+    "top_k": 2,
+    "min_similarity": 0.71,
+    "dev_scores": {
+      "answerable_questions": 57,
+      "no_answer_questions": 20,
+      "answerable_reaching_retrieval": 57,
+      "recall_at_k_before_threshold": 0.9825,
+      "recall_at_k_after_threshold": 0.8947,
+      "precision_at_k": 0.6951,
+      "precision_at_k_note": null,
+      "answered": 51,
+      "answered_rate": 0.8947,
+      "sent_to_gemini_without_correct_source": 0,
+      "no_answer_refused": 20,
+      "no_answer_refused_rate": 1.0,
+      "objective": 0.9474
+    }
+  },
+  "test": {
+    "rag": {
+      "answerable_questions": 56,
+      "no_answer_questions": 24,
+      "answerable_reaching_retrieval": 55,
+      "recall_at_k_before_threshold": 1.0,
+      "recall_at_k_after_threshold": 0.8727,
+      "precision_at_k": 0.8169,
+      "precision_at_k_note": null,
+      "answered": 48,
+      "answered_rate": 0.8571,
+      "sent_to_gemini_without_correct_source": 1,
+      "no_answer_refused": 23,
+      "no_answer_refused_rate": 0.9583,
+      "objective": 0.9077
+    },
+    "legacy_flow": {
+      "answerable_questions": 56,
+      "no_answer_questions": 24,
+      "answered": 35,
+      "answered_rate": 0.625,
+      "sent_to_gemini_without_correct_source": 7,
+      "no_answer_refused": 17,
+      "no_answer_refused_rate": 0.7083
+    },
+    "legacy_flow_note": "Alur lama: classifier + cabang intent + kata kunci FAQ (prepare_legacy_chat_plan) pada pertanyaan test yang sama. Sumber room_summary dianggap terkirim bila ada fakta kamar apa pun di konteks, jadi penilaian alur lama lebih longgar daripada RAG."
+  },
+  "definitions": {
+    "answered": "Pertanyaan berjawaban yang membuat POST /chat memanggil Gemini dengan konteks berisi minimal satu sumber benar.",
+    "no_answer_refused": "Pertanyaan tanpa jawaban yang tidak diteruskan ke Gemini (jawaban cadangan, klarifikasi, atau penolakan).",
+    "recall_at_k": "Pertanyaan berjawaban yang lolos penjaga dengan minimal satu sumber benar di top-k (sebelum dan sesudah ambang).",
+    "precision_at_k": "Potongan benar dibagi semua potongan di atas ambang, untuk pertanyaan berjawaban yang lolos penjaga.",
+    "not_measured": "Isi jawaban Gemini tidak dinilai; Gemini tidak dipanggil dalam evaluasi ini."
+  },
+  "embedding_calls": {
+    "api_requests": 0,
+    "texts_embedded": 0,
+    "cache_hits": 191,
+    "request_limit": 2000,
+    "single_input_only": false
+  },
+  "test_rows": [
+    {
+      "question_id": "R001",
+      "group_id": "G01",
+      "expected_sources": [
+        "faq:faq-01",
+        "profile:gender"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-01",
+          "score": 0.7883
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.7713
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-01",
+        "faq:faq-04"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-01"
+      ]
+    },
+    {
+      "question_id": "R002",
+      "group_id": "G01",
+      "expected_sources": [
+        "faq:faq-01",
+        "profile:gender"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-01",
+          "score": 0.7775
+        },
+        {
+          "source": "profile:gender",
+          "score": 0.7747
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-01",
+        "profile:gender"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-01"
+      ]
+    },
+    {
+      "question_id": "R003",
+      "group_id": "G01",
+      "expected_sources": [
+        "faq:faq-01",
+        "profile:gender"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-04",
+          "score": 0.7483
+        },
+        {
+          "source": "faq:faq-01",
+          "score": 0.725
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-01",
+        "faq:faq-04"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-01"
+      ]
+    },
+    {
+      "question_id": "R004",
+      "group_id": "G02",
+      "expected_sources": [
+        "faq:faq-02"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-02",
+          "score": 0.7786
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.7199
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-02",
+        "faq:faq-04"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-02"
+      ]
+    },
+    {
+      "question_id": "R005",
+      "group_id": "G02",
+      "expected_sources": [
+        "faq:faq-02"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-02",
+          "score": 0.8026
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.7383
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-02",
+        "faq:faq-04"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-02"
+      ]
+    },
+    {
+      "question_id": "R006",
+      "group_id": "G02",
+      "expected_sources": [
+        "faq:faq-02"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-02",
+          "score": 0.7717
+        },
+        {
+          "source": "room:SIM-B3",
+          "score": 0.664
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-02"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-02"
+      ]
+    },
+    {
+      "question_id": "R007",
+      "group_id": "G03",
+      "expected_sources": [
+        "faq:faq-03"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-03",
+          "score": 0.7273
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6584
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-03"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-03",
+        "faq:faq-15"
+      ]
+    },
+    {
+      "question_id": "R008",
+      "group_id": "G03",
+      "expected_sources": [
+        "faq:faq-03"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-03",
+          "score": 0.7388
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6807
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-03"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-03",
+        "faq:faq-15"
+      ]
+    },
+    {
+      "question_id": "R009",
+      "group_id": "G03",
+      "expected_sources": [
+        "faq:faq-03",
+        "faq:faq-14",
+        "profile:shared_facilities"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-03",
+          "score": 0.7834
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.7267
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-03",
+        "faq:faq-14"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-03",
+        "faq:faq-14",
+        "faq:faq-15"
+      ]
+    },
+    {
+      "question_id": "R016",
+      "group_id": "G06",
+      "expected_sources": [
+        "faq:faq-06"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-06",
+          "score": 0.763
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6827
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-06"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-06"
+      ]
+    },
+    {
+      "question_id": "R017",
+      "group_id": "G06",
+      "expected_sources": [
+        "faq:faq-06"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-06",
+          "score": 0.6972
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6634
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R018",
+      "group_id": "G06",
+      "expected_sources": [
+        "faq:faq-06"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-06",
+          "score": 0.761
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.636
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-06"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-06"
+      ]
+    },
+    {
+      "question_id": "R019",
+      "group_id": "G07",
+      "expected_sources": [
+        "faq:faq-07"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-07",
+          "score": 0.7262
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.6821
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-07"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-07"
+      ]
+    },
+    {
+      "question_id": "R020",
+      "group_id": "G07",
+      "expected_sources": [
+        "faq:faq-07"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-07",
+          "score": 0.8208
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6652
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-07"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-07"
+      ]
+    },
+    {
+      "question_id": "R021",
+      "group_id": "G07",
+      "expected_sources": [
+        "faq:faq-07"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-07",
+          "score": 0.7063
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6817
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-07"
+      ]
+    },
+    {
+      "question_id": "R022",
+      "group_id": "G08",
+      "expected_sources": [
+        "faq:faq-08"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-08",
+          "score": 0.81
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.7022
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-08"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-08"
+      ]
+    },
+    {
+      "question_id": "R023",
+      "group_id": "G08",
+      "expected_sources": [
+        "faq:faq-08"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-08",
+          "score": 0.8256
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.703
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-08"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-08"
+      ]
+    },
+    {
+      "question_id": "R024",
+      "group_id": "G08",
+      "expected_sources": [
+        "faq:faq-08"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-08",
+          "score": 0.7423
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.6924
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-08"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-08"
+      ]
+    },
+    {
+      "question_id": "R025",
+      "group_id": "G09",
+      "expected_sources": [
+        "faq:faq-09"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-09",
+          "score": 0.7765
+        },
+        {
+          "source": "faq:faq-11",
+          "score": 0.6922
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-09"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-09"
+      ]
+    },
+    {
+      "question_id": "R026",
+      "group_id": "G09",
+      "expected_sources": [
+        "faq:faq-09"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-09",
+          "score": 0.7691
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6766
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-09"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-09"
+      ]
+    },
+    {
+      "question_id": "R027",
+      "group_id": "G09",
+      "expected_sources": [
+        "faq:faq-09"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-09",
+          "score": 0.7599
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.7129
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-09",
+        "faq:faq-17"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R043",
+      "group_id": "G15",
+      "expected_sources": [
+        "faq:faq-15"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-04",
+          "score": 0.7166
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.7079
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-04"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R044",
+      "group_id": "G15",
+      "expected_sources": [
+        "faq:faq-15"
+      ],
+      "classifier_intent": "location_and_contact",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-15",
+          "score": 0.7439
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.6946
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-15"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R045",
+      "group_id": "G15",
+      "expected_sources": [
+        "faq:faq-15"
+      ],
+      "classifier_intent": "location_and_contact",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-15",
+          "score": 0.8087
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.7458
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-15",
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-03",
+        "faq:faq-15"
+      ]
+    },
+    {
+      "question_id": "R046",
+      "group_id": "G16",
+      "expected_sources": [
+        "faq:faq-16"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.7624
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6437
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-16"
+      ]
+    },
+    {
+      "question_id": "R047",
+      "group_id": "G16",
+      "expected_sources": [
+        "faq:faq-16"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.785
+        },
+        {
+          "source": "faq:faq-07",
+          "score": 0.6958
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-16"
+      ]
+    },
+    {
+      "question_id": "R048",
+      "group_id": "G16",
+      "expected_sources": [
+        "faq:faq-16"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.76
+        },
+        {
+          "source": "faq:faq-03",
+          "score": 0.6205
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-16"
+      ]
+    },
+    {
+      "question_id": "R049",
+      "group_id": "G17",
+      "expected_sources": [
+        "faq:faq-17"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.7797
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.7009
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-17"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R050",
+      "group_id": "G17",
+      "expected_sources": [
+        "faq:faq-17"
+      ],
+      "classifier_intent": "location_and_contact",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.7083
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6582
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-17"
+      ]
+    },
+    {
+      "question_id": "R051",
+      "group_id": "G17",
+      "expected_sources": [
+        "faq:faq-17"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": true,
+      "guard_reason": "out_of_scope",
+      "top_k_before_threshold": [],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R052",
+      "group_id": "G18",
+      "expected_sources": [
+        "profile:shared_facilities"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared_facilities",
+          "score": 0.7172
+        },
+        {
+          "source": "room:SIM-B8",
+          "score": 0.6488
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "profile:shared_facilities"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R053",
+      "group_id": "G18",
+      "expected_sources": [
+        "profile:shared_facilities"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared_facilities",
+          "score": 0.7052
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.688
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R054",
+      "group_id": "G18",
+      "expected_sources": [
+        "profile:shared_facilities"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared_facilities",
+          "score": 0.7257
+        },
+        {
+          "source": "room:SIM-B4",
+          "score": 0.6765
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "profile:shared_facilities"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R058",
+      "group_id": "G20",
+      "expected_sources": [
+        "profile:nearest_campus"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:nearest_campus",
+          "score": 0.8015
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.66
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "profile:nearest_campus"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R059",
+      "group_id": "G20",
+      "expected_sources": [
+        "profile:nearest_campus"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:nearest_campus",
+          "score": 0.7973
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.6228
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "profile:nearest_campus"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R060",
+      "group_id": "G20",
+      "expected_sources": [
+        "profile:nearest_campus"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:nearest_campus",
+          "score": 0.7832
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.6792
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "profile:nearest_campus"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R061",
+      "group_id": "G20",
+      "expected_sources": [
+        "profile:nearest_campus"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:nearest_campus",
+          "score": 0.7023
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.6831
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-08"
+      ]
+    },
+    {
+      "question_id": "R062",
+      "group_id": "G21",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room_summary:ac"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:ac",
+          "score": 0.7845
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7412
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-D3",
+        "room_summary:ac"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R063",
+      "group_id": "G21",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room_summary:ac"
+      ],
+      "classifier_intent": "ambiguous_or_general",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:ac",
+          "score": 0.7674
+        },
+        {
+          "source": "room_summary:price",
+          "score": 0.7311
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room_summary:ac",
+        "room_summary:price"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R064",
+      "group_id": "G21",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room_summary:ac"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:ac",
+          "score": 0.7606
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7506
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-D3",
+        "room_summary:ac"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R081",
+      "group_id": "G28",
+      "expected_sources": [
+        "room:SIM-D3",
+        "room_summary:availability"
+      ],
+      "classifier_intent": "availability",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:availability",
+          "score": 0.7639
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7433
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-D3",
+        "room_summary:availability"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-D3",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R082",
+      "group_id": "G28",
+      "expected_sources": [
+        "room:SIM-D3",
+        "room_summary:availability"
+      ],
+      "classifier_intent": "availability",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:availability",
+          "score": 0.8267
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.8234
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-D3",
+        "room_summary:availability"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-D3",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R083",
+      "group_id": "G29",
+      "expected_sources": [
+        "room:SIM-B7"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-B7",
+          "score": 0.7612
+        },
+        {
+          "source": "room:SIM-B6",
+          "score": 0.7238
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-B6",
+        "room:SIM-B7"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11"
+      ]
+    },
+    {
+      "question_id": "R084",
+      "group_id": "G29",
+      "expected_sources": [
+        "room:SIM-B7"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-B7",
+          "score": 0.8137
+        },
+        {
+          "source": "room:SIM-B6",
+          "score": 0.7979
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-B6",
+        "room:SIM-B7"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11"
+      ]
+    },
+    {
+      "question_id": "R087",
+      "group_id": "G31",
+      "expected_sources": [
+        "room:SIM-D4",
+        "room_summary:availability"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:availability",
+          "score": 0.784
+        },
+        {
+          "source": "room:SIM-D4",
+          "score": 0.779
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-D4",
+        "room_summary:availability"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11"
+      ]
+    },
+    {
+      "question_id": "R088",
+      "group_id": "G31",
+      "expected_sources": [
+        "room:SIM-D4",
+        "room_summary:availability"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D4",
+          "score": 0.765
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.7613
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-D4",
+        "room_summary:availability"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11"
+      ]
+    },
+    {
+      "question_id": "R089",
+      "group_id": "G32",
+      "expected_sources": [
+        "room:SIM-B8"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-B8",
+          "score": 0.7434
+        },
+        {
+          "source": "room:SIM-B4",
+          "score": 0.7085
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-B8"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-B8",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R090",
+      "group_id": "G32",
+      "expected_sources": [
+        "room:SIM-B8"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-B8",
+          "score": 0.8023
+        },
+        {
+          "source": "room_summary:ac",
+          "score": 0.7676
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-B8",
+        "room_summary:ac"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-B8",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R097",
+      "group_id": "G35",
+      "expected_sources": [
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D1",
+          "score": 0.7214
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.706
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-D1"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R098",
+      "group_id": "G35",
+      "expected_sources": [
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D1",
+          "score": 0.7249
+        },
+        {
+          "source": "room_summary:ac",
+          "score": 0.722
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "room:SIM-D1",
+        "room_summary:ac"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R106",
+      "group_id": "G39",
+      "expected_sources": [
+        "faq:faq-01",
+        "profile:gender"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:gender",
+          "score": 0.7951
+        },
+        {
+          "source": "faq:faq-01",
+          "score": 0.7933
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-01",
+        "profile:gender"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-01"
+      ]
+    },
+    {
+      "question_id": "R107",
+      "group_id": "G39",
+      "expected_sources": [
+        "faq:faq-01",
+        "profile:gender"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:gender",
+          "score": 0.7599
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.7569
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-04",
+        "profile:gender"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-01"
+      ]
+    },
+    {
+      "question_id": "R110",
+      "group_id": "G41",
+      "expected_sources": [
+        "faq:faq-16"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.6264
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6048
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R111",
+      "group_id": "G41",
+      "expected_sources": [
+        "faq:faq-16"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.7451
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6447
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-16"
+      ]
+    },
+    {
+      "question_id": "R112",
+      "group_id": "G42",
+      "expected_sources": [
+        "faq:faq-13",
+        "profile:shared_facilities"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-13",
+          "score": 0.712
+        },
+        {
+          "source": "profile:shared_facilities",
+          "score": 0.665
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-13"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-13"
+      ]
+    },
+    {
+      "question_id": "R113",
+      "group_id": "G42",
+      "expected_sources": [
+        "faq:faq-13",
+        "profile:shared_facilities"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-13",
+          "score": 0.7682
+        },
+        {
+          "source": "profile:shared_facilities",
+          "score": 0.7144
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-13",
+        "profile:shared_facilities"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-13"
+      ]
+    },
+    {
+      "question_id": "N001",
+      "group_id": "N01",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "ambiguous_or_general",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-04",
+          "score": 0.5288
+        },
+        {
+          "source": "faq:faq-05",
+          "score": 0.5284
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N002",
+      "group_id": "N01",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-04",
+          "score": 0.5357
+        },
+        {
+          "source": "faq:faq-11",
+          "score": 0.5346
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N003",
+      "group_id": "N01",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.5246
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.5229
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N004",
+      "group_id": "N02",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D4",
+          "score": 0.5635
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.5532
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N005",
+      "group_id": "N02",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:ac",
+          "score": 0.6077
+        },
+        {
+          "source": "room:SIM-D1",
+          "score": 0.6026
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N006",
+      "group_id": "N02",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D4",
+          "score": 0.5519
+        },
+        {
+          "source": "room:SIM-B8",
+          "score": 0.546
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N013",
+      "group_id": "N05",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:ac",
+          "score": 0.6788
+        },
+        {
+          "source": "room:SIM-D1",
+          "score": 0.6686
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-12",
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "N014",
+      "group_id": "N05",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-12",
+          "score": 0.662
+        },
+        {
+          "source": "faq:faq-13",
+          "score": 0.6352
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N015",
+      "group_id": "N05",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-12",
+          "score": 0.6367
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.635
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N016",
+      "group_id": "N06",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.7005
+        },
+        {
+          "source": "faq:faq-03",
+          "score": 0.6877
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N017",
+      "group_id": "N06",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.7119
+        },
+        {
+          "source": "faq:faq-09",
+          "score": 0.6612
+        }
+      ],
+      "rag_sent_to_gemini": true,
+      "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-16"
+      ]
+    },
+    {
+      "question_id": "N018",
+      "group_id": "N06",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D1",
+          "score": 0.6612
+        },
+        {
+          "source": "room_summary:ac",
+          "score": 0.6597
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "N022",
+      "group_id": "N08",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.6581
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6531
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "N023",
+      "group_id": "N08",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.6582
+        },
+        {
+          "source": "faq:faq-09",
+          "score": 0.6512
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N024",
+      "group_id": "N08",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-B5",
+          "score": 0.6761
+        },
+        {
+          "source": "room:SIM-B3",
+          "score": 0.6724
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N028",
+      "group_id": "N10",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-02",
+          "score": 0.6634
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.6557
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "N029",
+      "group_id": "N10",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-02",
+          "score": 0.6599
+        },
+        {
+          "source": "room:SIM-D4",
+          "score": 0.6434
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N030",
+      "group_id": "N10",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-B1",
+          "score": 0.7016
+        },
+        {
+          "source": "room:SIM-B5",
+          "score": 0.6982
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "N039",
+      "group_id": "N14",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-12",
+          "score": 0.7057
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.6922
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N040",
+      "group_id": "N14",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-02",
+          "score": 0.6602
+        },
+        {
+          "source": "faq:faq-06",
+          "score": 0.6589
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N041",
+      "group_id": "N14",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared_facilities",
+          "score": 0.6879
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6541
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N042",
+      "group_id": "N15",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:availability",
+          "score": 0.5696
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.5513
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N043",
+      "group_id": "N15",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.5732
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.5481
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N044",
+      "group_id": "N15",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-03",
+          "score": 0.6019
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.6019
+        }
+      ],
+      "rag_sent_to_gemini": false,
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    }
+  ]
+}

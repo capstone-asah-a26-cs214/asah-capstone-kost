@@ -425,7 +425,11 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 - Konfigurasi `kost-ml`: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`,
   `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`, `GEMINI_THINKING_LEVEL`,
   `EMBEDDING_MODEL` (model embedding Vertex AI untuk retrieval chatbot; bila
-  kosong, retrieval nonaktif dan chatbot memakai pencocok kata kunci FAQ).
+  kosong, retrieval nonaktif dan chatbot memakai pencocok kata kunci FAQ),
+  `EMBEDDING_LOCATION` (lokasi Vertex AI untuk embedding, `asia-southeast1`,
+  terpisah dari `GOOGLE_CLOUD_LOCATION` Gemini karena `global` menolak model
+  embedding di proyek ini; bila kosong, retrieval nonaktif). (Keputusan pemilik
+  repo, 3 Desember 2026.)
 - `FIREBASE_WEB_API_KEY` adalah pengenal publik proyek yang memang terlihat
   di browser, bukan kunci rahasia. Kunci rahasia tidak boleh ada.
 - Konfigurasi dibaca di server saat request, supaya satu image bisa dipakai

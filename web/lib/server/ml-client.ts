@@ -4,6 +4,12 @@ import { z } from "zod";
 import type { MlPricePrediction, MlPricePredictionPayload } from "@/lib/price-estimate";
 import type { ChatHistoryEntry } from "@/lib/schemas/chat";
 import { type FaqTopic, MAX_CHAT_FAQ_ENTRIES, type PublicFaqEntry } from "@/lib/schemas/faq";
+import {
+  KOST_CAMPUS_OPTIONS,
+  KOST_PROFILE_FACILITY_OPTIONS,
+  type KostGender,
+  type StoredKostProfile,
+} from "@/lib/schemas/kost-profile";
 import { getConfig } from "./config";
 import { effectiveTimeoutMs, testOverridesAllowed } from "./deadline";
 import type { PublicRoom } from "./rooms";
@@ -236,13 +242,46 @@ export function toMlFaq(entry: PublicFaqEntry): MlFaqFact {
   };
 }
 
+// The kost profile part of the chatbot knowledge base (spec chatbot-rag R1.3,
+// contract 4.4 `profile`). An allow-list: gender, shared facility labels, and
+// the nearest campus with its distance. electricityIncluded and updatedAt are
+// never sent.
+export type MlKostProfile = {
+  gender: KostGender;
+  shared_facilities: string[];
+  nearest_campus: string | null;
+  distance_km: number | null;
+};
+
+const FACILITY_LABELS = new Map<string, string>(
+  KOST_PROFILE_FACILITY_OPTIONS.map((option) => [option.key, option.label]),
+);
+const CAMPUS_LABELS = new Map<string, string>(KOST_CAMPUS_OPTIONS.map((option) => [option.key, option.label]));
+
+export function toMlProfile(profile: StoredKostProfile): MlKostProfile {
+  const campus = profile.nearestCampus === null ? null : (CAMPUS_LABELS.get(profile.nearestCampus) ?? null);
+  return {
+    gender: profile.gender,
+    shared_facilities: profile.sharedFacilities.flatMap((key) => {
+      const label = FACILITY_LABELS.get(key);
+      return label ? [label] : [];
+    }),
+    nearest_campus: campus,
+    distance_km: campus === null ? null : profile.distNearestCampusKm,
+  };
+}
+
 export type MlChatInput = {
   message: string;
   history: readonly ChatHistoryEntry[];
   rooms: readonly PublicRoom[];
   site: MlSite;
   faq?: readonly PublicFaqEntry[];
+  profile?: StoredKostProfile | null;
 };
+
+export const ANSWER_PATHS = ["retrieval", "keyword", "fallback"] as const;
+export type AnswerPath = (typeof ANSWER_PATHS)[number];
 
 // The answer of kost-ml POST /chat (contract 4.4). Fields beyond these are
 // allowed and dropped; the ones listed must have the right type
@@ -257,6 +296,9 @@ const mlChatAnswerSchema = z.object({
   room_codes: z.array(z.string()),
   generated_by: z.enum(["generative", "static_faq"]),
   model: z.string().nullable(),
+  // Contract 0.10 (chatbot-rag). Optional, so a rolled-back kost-ml that does
+  // not send it still answers.
+  answer_path: z.enum(ANSWER_PATHS).optional(),
 });
 
 function logFailure(kind: string): void {
@@ -272,6 +314,8 @@ function kindOf(error: unknown, signal: AbortSignal): string {
 export type MlChatMeta = {
   isConfident: boolean | null;
   generatedBy: "generative" | "static_faq" | "web_fallback";
+  // null when kost-ml was not reached or did not send answer_path.
+  answerPath: AnswerPath | null;
 };
 
 export type MlChatResult = {
@@ -286,7 +330,7 @@ export async function askKostMlWithMeta(
   if (!settings.baseUrl) {
     return {
       reply: fallbackReply("ml_unavailable"),
-      meta: { isConfident: null, generatedBy: "web_fallback" },
+      meta: { isConfident: null, generatedBy: "web_fallback", answerPath: null },
     };
   }
   const signal = AbortSignal.timeout(effectiveTimeoutMs(settings.timeoutMs));
@@ -301,6 +345,9 @@ export async function askKostMlWithMeta(
   };
   if (faq.length > 0) {
     payload.faq = faq;
+  }
+  if (input.profile) {
+    payload.profile = toMlProfile(input.profile);
   }
   const body = JSON.stringify(payload);
   try {
@@ -345,13 +392,14 @@ export async function askKostMlWithMeta(
       meta: {
         isConfident: answer.is_confident,
         generatedBy: answer.generated_by,
+        answerPath: answer.answer_path ?? null,
       },
     };
   } catch (error) {
     logFailure(kindOf(error, signal));
     return {
       reply: fallbackReply("ml_unavailable"),
-      meta: { isConfident: null, generatedBy: "web_fallback" },
+      meta: { isConfident: null, generatedBy: "web_fallback", answerPath: null },
     };
   }
 }

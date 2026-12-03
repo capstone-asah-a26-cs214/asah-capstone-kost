@@ -47,11 +47,13 @@
 
 ## Requirement 2 — Retrieval embedding + FAISS di `kost-ml`
 
-2.1. WHEN `kost-ml` mulai THE SYSTEM SHALL membaca env opsional `EMBEDDING_MODEL` dan konfigurasi retrieval `ml/artifacts/rag-retrieval-config.json`, berisi model, dimensi, `k`, dan ambang kemiripan.
+2.1. WHEN `kost-ml` mulai THE SYSTEM SHALL membaca env opsional `EMBEDDING_MODEL` dan `EMBEDDING_LOCATION`, serta konfigurasi retrieval `ml/artifacts/rag-retrieval-config.json` berisi model dan dimensi yang dipakai saat kalibrasi, `k`, dan ambang kemiripan.
 
-2.2. IF `EMBEDDING_MODEL` kosong, OR berbeda dari model di konfigurasi retrieval, OR konfigurasi retrieval tidak ada atau tidak sah, OR `GOOGLE_CLOUD_PROJECT`/`GOOGLE_CLOUD_LOCATION` kosong THEN THE SYSTEM SHALL menonaktifkan retrieval, mencatat satu peringatan saat mulai tanpa nilai variabel, dan memakai jalur cadangan (Requirement 3.6).
+> Perubahan 3 Desember 2026 (keputusan pemilik repo, `docs/keputusan.md`): lokasi `global` menolak `gemini-embedding-001` untuk proyek ini (`404 NOT_FOUND`) meski tercantum di dokumentasi. Embedding memakai lokasi sendiri lewat `EMBEDDING_LOCATION=asia-southeast1`. Gemini tetap memakai `GOOGLE_CLOUD_LOCATION=global`.
 
-2.3. WHEN retrieval aktif THE SYSTEM SHALL membuat embedding lewat Vertex AI (`google-genai` mode Vertex, ADC, tanpa API key) memakai `RETRIEVAL_DOCUMENT` untuk potongan dan `RETRIEVAL_QUERY` untuk pertanyaan, dengan dimensi dari konfigurasi retrieval. Vektor dinormalisasi L2.
+2.2. IF `EMBEDDING_MODEL` kosong, OR berbeda dari model di konfigurasi retrieval, OR konfigurasi retrieval tidak ada atau tidak sah, OR `EMBEDDING_LOCATION` kosong, OR `GOOGLE_CLOUD_PROJECT` kosong THEN THE SYSTEM SHALL menonaktifkan retrieval, mencatat satu peringatan saat mulai tanpa nilai variabel, dan memakai jalur cadangan (Requirement 3.6).
+
+2.3. WHEN retrieval aktif THE SYSTEM SHALL membuat embedding lewat Vertex AI (`google-genai` mode Vertex, ADC, tanpa API key) di lokasi `EMBEDDING_LOCATION`, memakai `RETRIEVAL_DOCUMENT` untuk potongan dan `RETRIEVAL_QUERY` untuk pertanyaan, dengan dimensi dari konfigurasi retrieval. Vektor dinormalisasi L2.
 
 2.4. WHEN indeks dibutuhkan THE SYSTEM SHALL memakai indeks FAISS `IndexFlatIP` di memori proses. Indeks di-cache dengan kunci model, dimensi, dan hash isi basis pengetahuan. Vektor per potongan di-cache dengan kunci model, dimensi, task, dan hash teks potongan. Kedua cache berbatas jumlah entri dan tidak memuat data sesi, pengenal pengunjung, atau teks pertanyaan.
 

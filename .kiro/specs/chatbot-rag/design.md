@@ -31,13 +31,13 @@ Kenapa FAISS di dalam proses:
 | --- | --- |
 | `ml/app/services/embeddings.py` | Protocol `Embedder.embed(texts, task) -> list[list[float]]`. `VertexAIEmbedder` (`google-genai` mode Vertex, impor lambat, `EmbedContentConfig(task_type, output_dimensionality)`). Batch dicoba lebih dulu; bila ditolak karena jumlah input, turun ke satu teks per panggilan secara paralel (8 thread). Error dipetakan ke `EmbeddingTimeoutError`, `EmbeddingQuotaError`, `EmbeddingPermissionError`, dan `EmbeddingProviderError`. `EmbedderNotConnected` selalu gagal. |
 | `ml/app/services/knowledge_base.py` | `Chunk(source_type, source_id, text, room_codes)`, `build_chunks(rooms, faq, profile)`, dan `knowledge_base_hash(chunks)` (sha256 dari JSON terurut). |
-| `ml/app/services/retrieval.py` | `RetrievalConfig` dibaca dari `rag-retrieval-config.json`. `Retriever` dengan `search(message, chunks) -> RetrievalResult(hits, failure)`, cache vektor LRU 512 entri, cache indeks LRU 8 entri, dan `threading.Lock`. `retrieval_status(settings, config)` memutuskan aktif/nonaktif. |
+| `ml/app/services/retrieval.py` | `RetrievalConfig` dibaca dari `rag-retrieval-config.json`. `Retriever` dengan `search(message, chunks) -> RetrievalResult(hits, failure)` untuk route dan `rank(message, chunks)` (error tidak ditangkap) untuk pipeline, cache vektor LRU 512 entri, cache indeks LRU 8 entri, dan `threading.Lock`. `disabled_reason(...)` memutuskan aktif/nonaktif. |
 | `ml/app/services/chat.py` | Penjaga deterministik (tetap), `prepare_chat_plan` baru, `build_retrieval_context`, dan `generate_chat_reply` dengan penjaga keluaran untuk semua jalur Gemini. |
 | `ml/app/services/chat_legacy.py` | Alur lama `prepare_legacy_chat_plan`, salinan perilaku sebelum spec ini. Dipakai pembanding `pipelines.rag_evaluation` dan test, tidak dipakai route. |
 | `ml/app/services/chat_prompts.py` | Aturan sistem tambahan: jawab hanya dari potongan; bila potongan tidak menjawab, katakan belum ada informasinya. Konteks retrieval tetap di bawah header `FAKTA TERVERIFIKASI` sebagai JSON `{intent: "retrieval", site_name, rooms, faq, profile}`, supaya `_sent_context` *guardrails* tetap terbaca. |
 | `ml/app/schemas/chat.py` | `ChatKostProfile` (ketat), `ChatRequest.profile`, `ChatResponse.answer_path`. |
 | `ml/app/routers/chat.py` | Classifier, lalu penjaga, lalu retrieval di worker thread (`anyio.fail_after(4)`), lalu Gemini, lalu log `chat_answer`. |
-| `ml/app/config.py` | `EMBEDDING_MODEL` opsional (`Settings.embedding_model`). |
+| `ml/app/config.py` | `EMBEDDING_MODEL` dan `EMBEDDING_LOCATION` opsional (`Settings.embedding_model`, `Settings.embedding_location`). Embedding memakai `EMBEDDING_LOCATION`; Gemini tetap `GOOGLE_CLOUD_LOCATION`. |
 | `ml/pipelines/rag_evaluation/` | Validasi data, split, `CachingCountingEmbedder`, grid dev, metrik test, pembanding lama, penulisan hasil dan konfigurasi. |
 | `ml/pipelines/chatbot_guardrails/` | Opsi `--embedder vertex` dan `--faq-public`. |
 | `web/lib/server/ml-client.ts` | `toMlProfile` (allow-list), `answer_path` opsional di skema respons, dan `answerPath` di meta. |
@@ -90,7 +90,8 @@ Classifier dijalankan sebelum penjaga, seperti sekarang. Hasilnya hanya dipakai 
 Risiko:
 - Kuota embedding Vertex AI per menit belum diukur.
 - Build pertama tiap instance membuat sekitar 60 embedding.
-- Dokumentasi `gemini-embedding-001` menyebut satu teks per request REST, sedangkan contoh Python mengirim daftar. Perilaku nyata dicatat dari run evaluasi pertama.
+- Dokumentasi `gemini-embedding-001` menyebut satu teks per request REST, sedangkan contoh Python mengirim daftar. Hasil run evaluasi pertama (3 Desember 2026, `asia-southeast1`): satu request batch berisi 35 potongan diterima, jadi pemecahan ke satu teks per request tidak terpakai (`single_input_only: false`).
+- Lokasi: `global` menjawab `404 NOT_FOUND` untuk model ini di proyek ini (3 Desember 2026), meski tercantum di halaman lokasi Vertex AI. `asia-southeast1` dan `us-central1` berhasil. Pemilik repo memilih `EMBEDDING_LOCATION=asia-southeast1`. Teks pertanyaan pengunjung dan basis pengetahuan diproses di region itu untuk embedding.
 
 Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
 
@@ -99,17 +100,17 @@ Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
 ```json
 {"embedding_model": "gemini-embedding-001", "output_dimensionality": 768,
  "top_k": <dari dev>, "min_similarity": <dari dev>, "selected_on": "dev",
- "evaluation": "docs/testing/rag-evaluation-results.json", "run_date": "<tanggal>"}
+ "generated_by": "python -m pipelines.rag_evaluation", "run_date": "<tanggal>"}
 ```
 
-- Retrieval nonaktif bila berkas ini tidak ada, tidak sah, atau modelnya berbeda dari `EMBEDDING_MODEL`.
+- Retrieval nonaktif bila berkas ini tidak ada, tidak sah, modelnya berbeda dari `EMBEDDING_MODEL`, atau `EMBEDDING_LOCATION` kosong. Log peringatan hanya menyebut alasan (`embedding_model_mismatch` dan seterusnya), tanpa nilai.
 - Berkas ditulis oleh `pipelines.rag_evaluation`, bukan diisi tangan.
 
 ## 7. Evaluasi
 
 - **Data:**
   - `data/rag-eval/faq-public-2026-12-03.json`: 17 entri dengan id `faq-01` sampai `faq-17` dan label "salinan FAQ publik per 3 Desember 2026". Teksnya dari halaman publik `/biaya-dan-aturan`.
-  - `data/simulated/rag-eval/knowledge-base.json`: kamar `SIM-*` dan profil sintetis, dengan `data_label: "simulasi"`.
+  - `data/simulated/rag-eval/knowledge-base.json`: kamar `SIM-*` dan profil sintetis, dengan `label` berawalan "DATA SIMULASI".
   - `data/simulated/rag-eval/questions.csv`.
 - **Definisi:**
   - *Sumber benar*: salah satu dari `expected_sources`.

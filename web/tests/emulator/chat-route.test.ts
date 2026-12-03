@@ -19,6 +19,7 @@ import { wibDate } from "@/lib/server/day";
 import { AppError, FIRESTORE_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
 import { getDb } from "@/lib/server/firebase";
 import { FIRESTORE_WRITE_TIMEOUT_MS } from "@/lib/server/firestore-call";
+import { saveKostProfile } from "@/lib/server/kost-profile";
 import { fallbackReply } from "@/lib/server/ml-client";
 import { createRoom, updateRoom } from "@/lib/server/rooms";
 import { KOST_NAME } from "@/lib/server/site";
@@ -45,7 +46,18 @@ const fakes = vi.hoisted(() => ({
   roomsError: null as unknown,
   siteError: null as unknown,
   requestError: null as unknown,
+  profileError: null as unknown,
 }));
+vi.mock("@/lib/server/kost-profile", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/server/kost-profile")>();
+  return {
+    ...actual,
+    getKostProfile: async () => {
+      if (fakes.profileError) throw fakes.profileError;
+      return actual.getKostProfile();
+    },
+  };
+});
 vi.mock("@/lib/server/firebase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/server/firebase")>();
   return { ...actual, getDb: () => fakes.db ?? actual.getDb() };
@@ -112,6 +124,7 @@ const ANSWER = {
   room_codes: ["C-01", "C-03"],
   generated_by: "generative",
   model: "model-uji",
+  answer_path: "retrieval",
 };
 
 const kostMl = {
@@ -175,6 +188,7 @@ beforeEach(() => {
   fakes.roomsError = null;
   fakes.siteError = null;
   fakes.requestError = null;
+  fakes.profileError = null;
   kostMl.received = [];
   kostMl.answer = { status: 200, body: JSON.stringify(ANSWER) };
 });
@@ -321,6 +335,7 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
     expect(eventsSnap.size).toBe(1);
     const eventDoc = eventsSnap.docs[0].data();
     expect(Object.keys(eventDoc).sort()).toEqual([
+      "answerPath",
       "createdAt",
       "day",
       "fallbackReason",
@@ -336,6 +351,7 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
       generatedBy: "generative",
       fallbackReason: null,
       roomCodesCount: 1,
+      answerPath: "retrieval",
     });
     const serializedEvent = JSON.stringify(eventDoc);
     expect(serializedEvent).not.toContain(MARK_MESSAGE);
@@ -355,6 +371,57 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
     const response = await chat({ message: "Ada kamar kosong?" });
     expect(response.status).toBe(200);
     expect(JSON.parse(kostMl.received[0].body).rooms).toEqual([]);
+  });
+});
+
+// chatbot-rag R1.3 and R4.2: the kost profile joins the knowledge base, and
+// the answer path goes into chatEvents.
+describe("kost profile and answer path (chatbot-rag)", () => {
+  it("sends three profile fields as labels, never electricity or updatedAt", async () => {
+    await saveKostProfile({
+      gender: "putra",
+      electricityIncluded: "termasuk",
+      sharedFacilities: ["motorcycle_parking", "cctv"],
+      nearestCampus: "UPN_Veteran",
+      distNearestCampusKm: 1.5,
+    });
+    const response = await chat({ message: "Parkir motor ada?" });
+    expect(response.status).toBe(200);
+    const sent = JSON.parse(kostMl.received[0].body) as Record<string, unknown>;
+    expect(Object.keys(sent).sort()).toEqual(["history", "message", "profile", "rooms", "site"]);
+    expect(sent.profile).toEqual({
+      gender: "putra",
+      shared_facilities: ["Parkir motor", "CCTV"],
+      nearest_campus: "UPN Veteran",
+      distance_km: 1.5,
+    });
+    expect(kostMl.received[0].body).not.toMatch(/electricity|termasuk|updatedAt/);
+  });
+
+  it("goes on without the profile when it cannot be read, and logs only the kind", async () => {
+    const spies = spyLogs();
+    fakes.profileError = new Error(`rahasia ${MARK_MESSAGE}`);
+    const response = await chat({ message: "Parkir motor ada?" });
+    expect(response.status).toBe(200);
+    expect(JSON.parse(kostMl.received[0].body)).not.toHaveProperty("profile");
+    const logged = logLines(spies);
+    expect(logged).toContain("Chat kost profile not read (unexpected).");
+    expect(logged).not.toContain(MARK_MESSAGE);
+  });
+
+  it("records answerPath fallback when kost-ml cannot be reached, and null when kost-ml sends none", async () => {
+    spyLogs();
+    kostMl.answer = { status: 500, body: "{}" };
+    await chat({ message: "Ada kamar kosong?" });
+    const withoutPath: Record<string, unknown> = { ...ANSWER };
+    delete withoutPath.answer_path;
+    kostMl.answer = { status: 200, body: JSON.stringify(withoutPath) };
+    await chat({ message: "Ada kamar kosong?" });
+    const events = (await getDb().collection(CHAT_EVENTS_COLLECTION).get()).docs.map((doc) => doc.data());
+    expect(events.map((event) => [event.generatedBy, event.answerPath]).sort()).toEqual([
+      ["generative", null],
+      ["web_fallback", "fallback"],
+    ]);
   });
 });
 

@@ -69,6 +69,9 @@ def test_runtime_file_pins_every_package() -> None:
         "distro",
         "sniffio",
         "certifi",
+        # chatbot-rag (owner approval 3 December 2026): in-process FAISS index.
+        "faiss-cpu",
+        "packaging",
     } <= runtime.keys()
     assert not [line for line in lines("requirements.txt") if line.startswith("-")]
 

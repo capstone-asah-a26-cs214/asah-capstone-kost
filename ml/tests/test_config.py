@@ -63,6 +63,23 @@ def test_optional_variables_may_be_empty() -> None:
     assert settings.google_cloud_location is None
     assert settings.gemini_timeout_seconds == DEFAULT_GEMINI_TIMEOUT_SECONDS
     assert settings.gemini_thinking_level == DEFAULT_GEMINI_THINKING_LEVEL
+    assert settings.embedding_model is None
+    assert settings.embedding_location is None
+
+
+def test_reads_embedding_model_and_its_own_location() -> None:
+    """chatbot-rag R2.1: embeddings keep their own location; Gemini keeps GOOGLE_CLOUD_LOCATION."""
+    settings = load_settings(
+        {
+            "GEMINI_MODEL": "gemini-test",
+            "GOOGLE_CLOUD_LOCATION": "global",
+            "EMBEDDING_MODEL": " gemini-embedding-001 ",
+            "EMBEDDING_LOCATION": " asia-southeast1 ",
+        }
+    )
+    assert settings.google_cloud_location == "global"
+    assert settings.embedding_model == "gemini-embedding-001"
+    assert settings.embedding_location == "asia-southeast1"
 
 
 def test_invalid_thinking_level_is_rejected_without_echoing_value() -> None:

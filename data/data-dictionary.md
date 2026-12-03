@@ -312,3 +312,44 @@ Sebaran 7 kategori intent dataset pertanyaan chatbot Spec 8 (`7` baris).
 | `n_team_authored`, `n_interview_informed`, `n_real_anonymized` | bilangan bulat | Rincian asal baris pertanyaan. |
 | `status_sampel` | `cukup` \| `data terlalu sedikit` | Status ketercukupan sampel (`n_baris >= 10`). |
 | `catatan_sumber` | teks | Pengungkapan eksplisit bahwa mayoritas dataset adalah buatan tim sehingga merupakan perkiraan, bukan perilaku pengunjung nyata. |
+
+## Data uji RAG chatbot (spec `chatbot-rag`, 3 Desember 2026)
+
+Tiga berkas dipakai `python -m pipelines.rag_evaluation` dan `pipelines.chatbot_guardrails --faq-public`. Ketiganya bukan data latih model (`used_for_training = false`) dan tidak tampil di katalog.
+
+### 1. `data/rag-eval/faq-public-2026-12-03.json` — salinan FAQ publik
+
+- **Label:** `"salinan FAQ publik per 3 Desember 2026"`.
+- **Sumber:** halaman publik `/biaya-dan-aturan` katalog `kost-web` live, diambil dengan satu GET pada 3 Desember 2026. Isinya 17 entri berstatus `verified` dan aktif. Jumlah dan topiknya dicocokkan dengan 17 baris berstatus dikonfirmasi di `docs/wawancara/2026-12-pengelola.md`. Draf #18 dan #19 tidak tampil publik dan tidak ikut. Berkas seed di luar repo tidak dibaca.
+- **Lisensi dan sifat:** teks publik milik pengelola yang sudah tampil di katalog, **bukan data pribadi**. Tidak memuat nomor WhatsApp, alamat, koordinat, atau tautan Maps.
+- **Keterbatasan:** isi live bisa berbeda bila pengelola mengubah FAQ setelah tanggal salinan. Hasil evaluasi berlaku untuk salinan ini.
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `entries[].id` | `faq-01` … `faq-17` | Id urut sesuai urutan tampil di halaman. Dirujuk oleh `expected_sources` di set pertanyaan. |
+| `entries[].topic` | teks (topik FAQ tertutup) | Topik FAQ, sama dengan `faqEntries.topic`. |
+| `entries[].question`, `entries[].answer` | teks | Pertanyaan dan jawaban seperti tampil di halaman publik. |
+
+### 2. `data/simulated/rag-eval/knowledge-base.json` — kamar dan profil sintetis
+
+- **Label:** `"DATA SIMULASI — kamar dan profil kost sintetis untuk uji RAG, bukan data usaha Kost Umik Susi"`.
+- **Sumber:** dibuat tim untuk uji RAG, 3 Desember 2026. Ada 12 kamar `SIM-D1`–`SIM-D4` dan `SIM-B1`–`SIM-B8`. Harga sengaja janggal (misalnya Rp1.234.000) dan tidak memakai Rp600.000 atau Rp700.000 (`CLAUDE.md` bagian 8). Satu kamar tanpa harga, dua berstatus `unconfirmed`, dan satu berstatus simulasi, untuk menguji status "belum terkonfirmasi".
+- **Bentuk:** `rooms[]` mengikuti fakta kamar kontrak 4.4 (`code`, `name`, `room_type`, `monthly_price`, `facilities`, `house_location`, `has_ac`, `status`, `status_updated_at`, `is_status_simulated`). `profile` mengikuti field `profile` kontrak 4.4 (`gender`, `shared_facilities` berupa label dari daftar profil kost, `nearest_campus`, `distance_km`). Semua nilainya sintetis.
+
+### 3. `data/simulated/rag-eval/questions.csv` — set pertanyaan uji RAG
+
+- **Label:** setiap baris `source_label = "dibuat tim untuk uji RAG"` dan `used_for_training = false`.
+- **Isi:** 157 pertanyaan dalam 57 grup parafrasa. 113 pertanyaan berjawaban (42 grup) dan 44 pertanyaan tanpa jawaban (15 grup, sekitar 28%).
+- **Tumpang tindih:** pipeline menolak pertanyaan yang sama (setelah normalisasi) dengan dataset spec 8 (`data/simulated/chatbot-questions/questions.csv`) atau set *guardrails* (`ml/tests/data/guardrails-questions.json`).
+- **Pembagian:** per grup parafrasa, 50/50 dev/test berstrata berjawaban/tanpa jawaban, `seed = 42`. Ambang dan `k` hanya dipilih dari dev.
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `question_id` | `R001`… (berjawaban), `N001`… (tanpa jawaban) | Id unik. |
+| `group_id` | `G01`…, `N01`… | Grup parafrasa. Satu grup selalu berada di satu bagian split. |
+| `question` | teks | Pertanyaan dengan gaya bahasa sehari-hari calon penghuni. |
+| `expected_sources` | daftar dipisah `\|`, atau `none` | Sumber yang benar, dalam bentuk kunci potongan: `faq:faq-NN`, `room:SIM-..`, `profile:gender`, `profile:shared_facilities`, `profile:nearest_campus`, `room_summary:ac`, `room_summary:availability`, `room_summary:price`. Cukup satu yang terambil. `none` berarti jawabannya tidak ada di basis pengetahuan. |
+| `source_label` | teks tetap | `dibuat tim untuk uji RAG`. |
+| `used_for_training` | `false` | Tidak dipakai melatih model apa pun. |
+
+**Keterbatasan:** pertanyaan buatan tim, bukan pertanyaan pengunjung nyata. Label sumber ditentukan tim. Untuk beberapa pertanyaan tanpa jawaban (misalnya mesin cuci atau dapur), batasnya dengan fasilitas yang ada (ruang cuci) memang tipis.

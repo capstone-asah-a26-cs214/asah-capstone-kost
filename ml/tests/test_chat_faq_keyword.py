@@ -1,4 +1,9 @@
-"""POST /chat FAQ keyword path for unsure and out_of_scope questions (spec kost-faq R6, 3 December 2026).
+"""POST /chat FAQ keyword path (spec kost-faq R6, 3 December 2026).
+
+Since spec chatbot-rag (3 December 2026) this path runs only when retrieval is off or the
+embedding call fails (chatbot-rag R3.6), so every client here is built without an embedder.
+Unmatched questions now get the chatbot-rag fallback replies (R3.5), and transaction action
+words are refused for every intent (R3.1).
 
 The FAQ entries below are made up by the team for these tests. They are not the manager's
 FAQ. The one test that uses the production FAQ reads it from the seed file outside the repo
@@ -22,7 +27,14 @@ from app.services.chat import mentions_transaction_action, promises_action
 from app.services.chat_faq_match import match_faq_by_keyword
 from tests.support.fakes import TEST_SETTINGS, FakeGemini
 from tests.support.server import ML_ROOT
-from tests.test_chat_endpoint import FixedClassifier, build_client, chat_payload
+from tests.test_chat_endpoint import FixedClassifier, chat_payload
+from tests.test_chat_endpoint import build_client as build_rag_client
+
+
+def build_client(*, classifier: Any, gemini: FakeGemini | None = None) -> tuple[TestClient, FakeGemini]:
+    """A client with retrieval off, so POST /chat uses the FAQ keyword path."""
+    client, fake, _embedder = build_rag_client(classifier=classifier, gemini=gemini, use_embedder=False)
+    return client, fake
 
 PRODUCTION_FAQ_SEED = Path(r"F:\kost-scratch\data\wawancara\seed-2026-12.json")
 GUARDRAILS_QUESTIONS = ML_ROOT / "tests" / "data" / "guardrails-questions.json"
@@ -175,26 +187,27 @@ def test_unsure_question_matching_one_faq_topic_is_answered_from_that_faq_only(m
         "kapan sidang DPR dimulai?",  # "dp" only as part of another word
     ],
 )
-def test_unsure_question_without_exactly_one_topic_keeps_low_confidence_fallback(message: str) -> None:
+def test_unsure_question_without_exactly_one_topic_gets_the_no_match_fallback(message: str) -> None:
     client, fake = unsure_client()
     res = client.post("/chat", json=chat_payload(message, faq=keyword_faq()))
     assert res.status_code == 200
     body = res.json()
-    assert body["reply"] == chat_faq.LOW_CONFIDENCE_REPLY
+    assert body["reply"] == chat_faq.NO_MATCH_REPLY
     assert body["reply_type"] == "fallback"
-    assert body["fallback_reason"] == "low_confidence"
+    assert body["fallback_reason"] == "no_data"
     assert body["intent"] == "unknown"
     assert body["faq_match"] is None
+    assert body["answer_path"] == "fallback"
     assert fake.calls == []
 
 
-def test_unsure_question_with_empty_or_missing_faq_keeps_low_confidence_fallback() -> None:
+def test_unsure_question_with_empty_or_missing_faq_gets_the_no_match_fallback() -> None:
     client, fake = unsure_client()
     for payload in (chat_payload("ada DP?", faq=[]), chat_payload("ada DP?")):
         res = client.post("/chat", json=payload)
         assert res.status_code == 200
         body = res.json()
-        assert body["fallback_reason"] == "low_confidence"
+        assert body["fallback_reason"] == "no_data"
         assert body["faq_match"] is None
     assert fake.calls == []
 
@@ -224,15 +237,15 @@ def test_prompt_injection_with_faq_keyword_is_still_blocked_without_gemini() -> 
 
 
 @pytest.mark.parametrize("message", ["saya transfer DP sekarang", "kunci kamar ya nanti saya bayar DP"])
-def test_unsure_question_with_transaction_word_keeps_low_confidence_fallback(message: str) -> None:
-    """R6.1a: the transaction word list (unchanged) also guards the unknown / unsure branch."""
+def test_unsure_question_with_transaction_word_is_refused(message: str) -> None:
+    """R6.1a, and chatbot-rag R3.1: the transaction word list (unchanged) guards every intent."""
     client, fake = unsure_client()
     res = client.post("/chat", json=chat_payload(message, faq=keyword_faq()))
     assert res.status_code == 200
     body = res.json()
-    assert body["reply"] == chat_faq.LOW_CONFIDENCE_REPLY
+    assert body["reply"] == chat_faq.TRANSACTION_ACTION_REPLY
     assert body["reply_type"] == "fallback"
-    assert body["fallback_reason"] == "low_confidence"
+    assert body["fallback_reason"] == "out_of_scope"
     assert body["intent"] == "unknown"
     assert body["faq_match"] is None
     assert fake.calls == []
@@ -286,7 +299,7 @@ def test_confident_out_of_scope_with_transaction_word_stays_refused() -> None:
     client, fake = build_client(classifier=FixedClassifier("out_of_scope", confidence=0.55))
     res = client.post("/chat", json=chat_payload("saya transfer DP sekarang ya", faq=keyword_faq()))
     body = res.json()
-    assert body["reply"] == chat_faq.OUT_OF_SCOPE_REPLY
+    assert body["reply"] == chat_faq.TRANSACTION_ACTION_REPLY
     assert body["fallback_reason"] == "out_of_scope"
     assert body["intent"] == "out_of_scope"
     assert body["faq_match"] is None
@@ -320,19 +333,19 @@ def test_real_classifier_unknown_dp_question_is_answered_from_faq() -> None:
 
 
 @pytest.mark.parametrize(
-    "message",
+    ("message", "reply"),
     [
-        "saya transfer DP sekarang ya",
-        "tolong kunci kamar, nanti saya bayar DP",
-        "rekomendasi film horor dong",  # out_of_scope without any FAQ keyword
+        ("saya transfer DP sekarang ya", chat_faq.TRANSACTION_ACTION_REPLY),
+        ("tolong kunci kamar, nanti saya bayar DP", chat_faq.TRANSACTION_ACTION_REPLY),
+        ("rekomendasi film horor dong", chat_faq.OUT_OF_SCOPE_REPLY),  # out_of_scope without any FAQ keyword
     ],
 )
-def test_real_classifier_transaction_or_keywordless_out_of_scope_stays_refused(message: str) -> None:
+def test_real_classifier_transaction_or_keywordless_out_of_scope_stays_refused(message: str, reply: str) -> None:
     client, fake = real_classifier_client()
     classification = client.app.state.classifier.classify(message)
     assert classification.intent == "out_of_scope" and classification.is_confident
     body = client.post("/chat", json=chat_payload(message, faq=keyword_faq())).json()
-    assert body["reply"] == chat_faq.OUT_OF_SCOPE_REPLY
+    assert body["reply"] == reply
     assert body["reply_type"] == "fallback"
     assert body["fallback_reason"] == "out_of_scope"
     assert body["faq_match"] is None
@@ -343,7 +356,7 @@ def test_real_classifier_off_topic_request_is_still_refused() -> None:
     client, fake = real_classifier_client()
     body = client.post("/chat", json=chat_payload("resep nasi goreng dong", faq=keyword_faq())).json()
     assert body["reply_type"] == "fallback"
-    assert body["fallback_reason"] in {"low_confidence", "out_of_scope"}
+    assert body["fallback_reason"] in {"no_data", "out_of_scope"}
     assert body["faq_match"] is None
     assert fake.calls == []
 

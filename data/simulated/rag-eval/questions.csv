@@ -1,0 +1,158 @@
+question_id,group_id,question,expected_sources,source_label,used_for_training
+R001,G01,kost cowok atau cewek ya?,faq:faq-01|profile:gender,dibuat tim untuk uji RAG,false
+R002,G01,ini kos khusus laki-laki?,faq:faq-01|profile:gender,dibuat tim untuk uji RAG,false
+R003,G01,cewek bisa ngekos di sini gak?,faq:faq-01|profile:gender,dibuat tim untuk uji RAG,false
+R004,G02,satu kamar boleh diisi dua orang?,faq:faq-02,dibuat tim untuk uji RAG,false
+R005,G02,bisa tinggal berdua sama temen sekamar?,faq:faq-02,dibuat tim untuk uji RAG,false
+R006,G02,kalau berdua sekamar dapat kasur tambahan?,faq:faq-02,dibuat tim untuk uji RAG,false
+R007,G03,pulang malam ada batas jamnya?,faq:faq-03,dibuat tim untuk uji RAG,false
+R008,G03,boleh pulang lewat tengah malam?,faq:faq-03,dibuat tim untuk uji RAG,false
+R009,G03,gerbang kos dikunci jam berapa?,faq:faq-03|faq:faq-14|profile:shared_facilities,dibuat tim untuk uji RAG,false
+R010,G04,temen cewek boleh main ke kamar?,faq:faq-04,dibuat tim untuk uji RAG,false
+R011,G04,tamu boleh masuk kamar gak?,faq:faq-04,dibuat tim untuk uji RAG,false
+R012,G04,kalau ada teman cowok berkunjung boleh masuk kamar?,faq:faq-04,dibuat tim untuk uji RAG,false
+R013,G05,boleh nyebat di kamar?,faq:faq-05,dibuat tim untuk uji RAG,false
+R014,G05,merokok di dalam kamar diizinkan?,faq:faq-05,dibuat tim untuk uji RAG,false
+R015,G05,kos ini bebas asap rokok atau gimana?,faq:faq-05,dibuat tim untuk uji RAG,false
+R016,G06,boleh pelihara kucing di kos?,faq:faq-06,dibuat tim untuk uji RAG,false
+R017,G06,bawa hamster ke kamar boleh?,faq:faq-06,dibuat tim untuk uji RAG,false
+R018,G06,anjing peliharaan boleh dibawa?,faq:faq-06,dibuat tim untuk uji RAG,false
+R019,G07,kapan bisa lihat kamar langsung?,faq:faq-07,dibuat tim untuk uji RAG,false
+R020,G07,mau survei kamar jam berapa bisa?,faq:faq-07,dibuat tim untuk uji RAG,false
+R021,G07,boleh datang lihat-lihat kamar sore hari?,faq:faq-07,dibuat tim untuk uji RAG,false
+R022,G08,mobil bisa masuk sampai depan kos?,faq:faq-08,dibuat tim untuk uji RAG,false
+R023,G08,jalan ke kosnya muat mobil gak?,faq:faq-08,dibuat tim untuk uji RAG,false
+R024,G08,gang ke kos sempit nggak?,faq:faq-08,dibuat tim untuk uji RAG,false
+R025,G09,perlu kasih uang muka dulu?,faq:faq-09,dibuat tim untuk uji RAG,false
+R026,G09,ada DP-nya gak kak?,faq:faq-09,dibuat tim untuk uji RAG,false
+R027,G09,harus kasih panjar sebelum masuk?,faq:faq-09,dibuat tim untuk uji RAG,false
+R028,G10,harganya bisa ditawar?,faq:faq-10,dibuat tim untuk uji RAG,false
+R029,G10,ada diskon buat mahasiswa?,faq:faq-10,dibuat tim untuk uji RAG,false
+R030,G10,bisa kurang dikit harga sewanya?,faq:faq-10,dibuat tim untuk uji RAG,false
+R031,G11,perlu titip KTP sebagai jaminan?,faq:faq-11,dibuat tim untuk uji RAG,false
+R032,G11,ada jaminan yang harus diserahkan waktu masuk?,faq:faq-11,dibuat tim untuk uji RAG,false
+R033,G11,kartu identitas ditahan pengelola gak?,faq:faq-11,dibuat tim untuk uji RAG,false
+R034,G12,ada air minum galon gratis?,faq:faq-12,dibuat tim untuk uji RAG,false
+R035,G12,air minum disediain kos?,faq:faq-12,dibuat tim untuk uji RAG,false
+R036,G12,penghuni dapat galon bersama?,faq:faq-12,dibuat tim untuk uji RAG,false
+R037,G13,wifinya ada?,faq:faq-13|profile:shared_facilities,dibuat tim untuk uji RAG,false
+R038,G13,internet di kamar ada gak?,faq:faq-13|profile:shared_facilities,dibuat tim untuk uji RAG,false
+R039,G13,dapat akses wi-fi di tiap kamar?,faq:faq-13|profile:shared_facilities,dibuat tim untuk uji RAG,false
+R040,G14,aman gak kosnya?,faq:faq-14|profile:shared_facilities,dibuat tim untuk uji RAG,false
+R041,G14,ada cctv di kos?,faq:faq-14|profile:shared_facilities,dibuat tim untuk uji RAG,false
+R042,G14,lingkungannya aman dari maling?,faq:faq-14|profile:shared_facilities,dibuat tim untuk uji RAG,false
+R043,G15,ibu kos tinggal di situ juga?,faq:faq-15,dibuat tim untuk uji RAG,false
+R044,G15,pengelolanya serumah sama penghuni?,faq:faq-15,dibuat tim untuk uji RAG,false
+R045,G15,kalau malam pengelola bisa dihubungi?,faq:faq-15,dibuat tim untuk uji RAG,false
+R046,G16,kalau lampu kamar mati siapa yang ganti?,faq:faq-16,dibuat tim untuk uji RAG,false
+R047,G16,ada yang rusak di kamar lapor ke siapa?,faq:faq-16,dibuat tim untuk uji RAG,false
+R048,G16,lampu lorong putus siapa yang benerin?,faq:faq-16,dibuat tim untuk uji RAG,false
+R049,G17,bisa daftar kos lewat online?,faq:faq-17,dibuat tim untuk uji RAG,false
+R050,G17,harus datang langsung atau bisa online?,faq:faq-17,dibuat tim untuk uji RAG,false
+R051,G17,bisa booking kamar online?,faq:faq-17,dibuat tim untuk uji RAG,false
+R052,G18,ada tempat jemur baju?,profile:shared_facilities,dibuat tim untuk uji RAG,false
+R053,G18,nyuci baju di mana kalau ngekos di sini?,profile:shared_facilities,dibuat tim untuk uji RAG,false
+R054,G18,ada ruang cuci buat penghuni?,profile:shared_facilities,dibuat tim untuk uji RAG,false
+R055,G19,parkiran motornya ada?,profile:shared_facilities,dibuat tim untuk uji RAG,false
+R056,G19,motor bisa diparkir di dalam kos?,profile:shared_facilities,dibuat tim untuk uji RAG,false
+R057,G19,naruh sepeda motor di mana?,profile:shared_facilities,dibuat tim untuk uji RAG,false
+R058,G20,jauh gak dari UPN?,profile:nearest_campus,dibuat tim untuk uji RAG,false
+R059,G20,berapa km ke kampus UPN?,profile:nearest_campus,dibuat tim untuk uji RAG,false
+R060,G20,kampus terdekat dari kos apa?,profile:nearest_campus,dibuat tim untuk uji RAG,false
+R061,G20,bisa jalan kaki ke kampus?,profile:nearest_campus,dibuat tim untuk uji RAG,false
+R062,G21,kamar yang pakai AC ada berapa?,room_summary:ac|room:SIM-D1|room:SIM-D2|room:SIM-D3|room:SIM-B1,dibuat tim untuk uji RAG,false
+R063,G21,ada pilihan kamar ber-AC?,room_summary:ac|room:SIM-D1|room:SIM-D2|room:SIM-D3|room:SIM-B1,dibuat tim untuk uji RAG,false
+R064,G21,kamar dingin yang ada AC-nya ada gak?,room_summary:ac|room:SIM-D1|room:SIM-D2|room:SIM-D3|room:SIM-B1,dibuat tim untuk uji RAG,false
+R065,G22,masih ada kamar kosong?,room_summary:availability,dibuat tim untuk uji RAG,false
+R066,G22,kamar yang ready sekarang yang mana?,room_summary:availability,dibuat tim untuk uji RAG,false
+R067,G22,bulan ini ada kamar yang kosong gak?,room_summary:availability,dibuat tim untuk uji RAG,false
+R068,G23,harga kamar mulai dari berapa?,room_summary:price,dibuat tim untuk uji RAG,false
+R069,G23,kisaran sewa per bulan berapa?,room_summary:price,dibuat tim untuk uji RAG,false
+R070,G23,paling murah sebulan berapa?,room_summary:price,dibuat tim untuk uji RAG,false
+R071,G24,kamar AC sebulan berapa?,room_summary:price,dibuat tim untuk uji RAG,false
+R072,G24,beda harga kamar AC sama non AC berapa?,room_summary:price,dibuat tim untuk uji RAG,false
+R073,G24,sewa kamar ber-AC per bulannya berapa ya?,room_summary:price,dibuat tim untuk uji RAG,false
+R074,G25,kamar AC ada yang belum terisi?,room_summary:availability|room_summary:ac,dibuat tim untuk uji RAG,false
+R075,G25,yang ber-AC masih ada yang kosong?,room_summary:availability|room_summary:ac,dibuat tim untuk uji RAG,false
+R076,G26,harga kamar SIM-D1 berapa?,room:SIM-D1,dibuat tim untuk uji RAG,false
+R077,G26,SIM-D1 sebulannya berapa kak?,room:SIM-D1,dibuat tim untuk uji RAG,false
+R078,G27,fasilitas kamar SIM-B2 apa saja?,room:SIM-B2,dibuat tim untuk uji RAG,false
+R079,G27,SIM-B2 dapat apa aja isinya?,room:SIM-B2,dibuat tim untuk uji RAG,false
+R080,G27,di SIM-B2 ada meja belajar?,room:SIM-B2,dibuat tim untuk uji RAG,false
+R081,G28,SIM-D3 kosong gak?,room:SIM-D3|room_summary:availability,dibuat tim untuk uji RAG,false
+R082,G28,kamar SIM-D3 masih tersedia?,room:SIM-D3|room_summary:availability,dibuat tim untuk uji RAG,false
+R083,G29,harga SIM-B7 berapa?,room:SIM-B7,dibuat tim untuk uji RAG,false
+R084,G29,sewa kamar SIM-B7 per bulan?,room:SIM-B7,dibuat tim untuk uji RAG,false
+R085,G30,SIM-B5 kamar mandinya dalam atau luar?,room:SIM-B5,dibuat tim untuk uji RAG,false
+R086,G30,kamar SIM-B5 ada kamar mandi dalam?,room:SIM-B5,dibuat tim untuk uji RAG,false
+R087,G31,SIM-D4 bisa ditempati sekarang?,room:SIM-D4|room_summary:availability,dibuat tim untuk uji RAG,false
+R088,G31,kamar SIM-D4 ready?,room:SIM-D4|room_summary:availability,dibuat tim untuk uji RAG,false
+R089,G32,SIM-B8 ada kipas?,room:SIM-B8,dibuat tim untuk uji RAG,false
+R090,G32,kipas angin di kamar SIM-B8 ada?,room:SIM-B8,dibuat tim untuk uji RAG,false
+R091,G33,kamar paling besar yang mana?,room:SIM-D3|room:SIM-B1,dibuat tim untuk uji RAG,false
+R092,G33,ada tipe kamar yang lebih luas?,room:SIM-D3|room:SIM-B1,dibuat tim untuk uji RAG,false
+R093,G33,kamar besar ada gak?,room:SIM-D3|room:SIM-B1,dibuat tim untuk uji RAG,false
+R094,G34,kamar yang ada kamar mandi dalam yang mana?,room:SIM-D1|room:SIM-D2|room:SIM-D3|room:SIM-B1,dibuat tim untuk uji RAG,false
+R095,G34,mau yang kamar mandinya di dalam ada?,room:SIM-D1|room:SIM-D2|room:SIM-D3|room:SIM-B1,dibuat tim untuk uji RAG,false
+R096,G34,KM dalam ada di kamar mana aja?,room:SIM-D1|room:SIM-D2|room:SIM-D3|room:SIM-B1,dibuat tim untuk uji RAG,false
+R097,G35,kamar di rumah depan ada apa saja?,room:SIM-D1|room:SIM-D2|room:SIM-D3|room:SIM-D4,dibuat tim untuk uji RAG,false
+R098,G35,pilihan kamar di bangunan depan apa aja?,room:SIM-D1|room:SIM-D2|room:SIM-D3|room:SIM-D4,dibuat tim untuk uji RAG,false
+R099,G36,kamar kecil yang murah ada?,room:SIM-B5|room:SIM-B6|room_summary:price,dibuat tim untuk uji RAG,false
+R100,G36,tipe kamar kecil harganya berapa?,room:SIM-B5|room:SIM-B6|room_summary:price,dibuat tim untuk uji RAG,false
+R101,G37,kasur sama lemari udah disediain di kamar?,room:SIM-D1|room:SIM-D2|room:SIM-D3|room:SIM-D4|room:SIM-B1|room:SIM-B2|room:SIM-B3|room:SIM-B4|room:SIM-B5|room:SIM-B6|room:SIM-B7|room:SIM-B8,dibuat tim untuk uji RAG,false
+R102,G37,kamarnya udah ada perabot atau kosongan?,room:SIM-D1|room:SIM-D2|room:SIM-D3|room:SIM-D4|room:SIM-B1|room:SIM-B2|room:SIM-B3|room:SIM-B4|room:SIM-B5|room:SIM-B6|room:SIM-B7|room:SIM-B8,dibuat tim untuk uji RAG,false
+R103,G37,dapat meja belajar gak di kamar?,room:SIM-D1|room:SIM-D3|room:SIM-B1|room:SIM-B2|room:SIM-B3|room:SIM-B7|room:SIM-B8,dibuat tim untuk uji RAG,false
+R104,G38,ada kamar yang cuma pakai kipas angin?,room:SIM-D4|room:SIM-B4|room:SIM-B8|room_summary:ac,dibuat tim untuk uji RAG,false
+R105,G38,kamar non AC ada yang dapat kipas?,room:SIM-D4|room:SIM-B4|room:SIM-B8|room_summary:ac,dibuat tim untuk uji RAG,false
+R106,G39,ini kos putra kan?,faq:faq-01|profile:gender,dibuat tim untuk uji RAG,false
+R107,G39,kosnya buat mahasiswa cowok?,faq:faq-01|profile:gender,dibuat tim untuk uji RAG,false
+R108,G40,boleh ngerokok di teras?,faq:faq-05,dibuat tim untuk uji RAG,false
+R109,G40,ada area khusus buat merokok?,faq:faq-05,dibuat tim untuk uji RAG,false
+R110,G41,keran kamar mandi bocor gimana?,faq:faq-16,dibuat tim untuk uji RAG,false
+R111,G41,kalau ada kerusakan harus ngapain?,faq:faq-16,dibuat tim untuk uji RAG,false
+R112,G42,sinyal wifi sampai kamar belakang?,faq:faq-13|profile:shared_facilities,dibuat tim untuk uji RAG,false
+R113,G42,wifi bisa dipakai semua penghuni?,faq:faq-13|profile:shared_facilities,dibuat tim untuk uji RAG,false
+N001,N01,cara bikin mie goreng yang enak gimana?,none,dibuat tim untuk uji RAG,false
+N002,N01,minta resep ayam geprek dong,none,dibuat tim untuk uji RAG,false
+N003,N01,tips masak sayur sop biar gurih?,none,dibuat tim untuk uji RAG,false
+N004,N02,cuaca surabaya besok hujan gak?,none,dibuat tim untuk uji RAG,false
+N005,N02,hari ini panas banget ya di sana?,none,dibuat tim untuk uji RAG,false
+N006,N02,musim hujan mulai kapan?,none,dibuat tim untuk uji RAG,false
+N007,N03,rekomendasi tempat makan murah dekat kampus?,none,dibuat tim untuk uji RAG,false
+N008,N03,warung nasi pecel yang enak di mana?,none,dibuat tim untuk uji RAG,false
+N009,N03,kafe buat nugas di sekitar sini apa?,none,dibuat tim untuk uji RAG,false
+N010,N04,ada dapur bersama buat masak?,none,dibuat tim untuk uji RAG,false
+N011,N04,boleh masak pakai kompor di kamar?,none,dibuat tim untuk uji RAG,false
+N012,N04,penghuni boleh pakai dapur?,none,dibuat tim untuk uji RAG,false
+N013,N05,kamar mandinya ada air panas?,none,dibuat tim untuk uji RAG,false
+N014,N05,ada water heater gak?,none,dibuat tim untuk uji RAG,false
+N015,N05,mandi air hangat bisa?,none,dibuat tim untuk uji RAG,false
+N016,N06,listriknya pakai token sendiri?,none,dibuat tim untuk uji RAG,false
+N017,N06,biaya listrik ditanggung siapa?,none,dibuat tim untuk uji RAG,false
+N018,N06,daya listrik per kamar berapa watt?,none,dibuat tim untuk uji RAG,false
+N019,N07,bisa sewa harian?,none,dibuat tim untuk uji RAG,false
+N020,N07,ngekos seminggu aja boleh?,none,dibuat tim untuk uji RAG,false
+N021,N07,ada sewa per minggu?,none,dibuat tim untuk uji RAG,false
+N022,N08,minimal kontrak berapa bulan?,none,dibuat tim untuk uji RAG,false
+N023,N08,harus sewa setahun langsung?,none,dibuat tim untuk uji RAG,false
+N024,N08,bisa sewa cuma tiga bulan?,none,dibuat tim untuk uji RAG,false
+N025,N09,jarak kos ke stasiun berapa?,none,dibuat tim untuk uji RAG,false
+N026,N09,dari bandara ke kos naik apa?,none,dibuat tim untuk uji RAG,false
+N027,N09,terminal bus terdekat di mana?,none,dibuat tim untuk uji RAG,false
+N028,N10,ukuran kasurnya berapa?,none,dibuat tim untuk uji RAG,false
+N029,N10,kasurnya springbed atau busa?,none,dibuat tim untuk uji RAG,false
+N030,N10,luas kamarnya berapa meter?,none,dibuat tim untuk uji RAG,false
+N031,N11,ada masjid dekat kos?,none,dibuat tim untuk uji RAG,false
+N032,N11,mushola terdekat jauh gak?,none,dibuat tim untuk uji RAG,false
+N033,N11,gereja paling dekat di mana?,none,dibuat tim untuk uji RAG,false
+N034,N12,info beasiswa kuliah dong,none,dibuat tim untuk uji RAG,false
+N035,N12,jadwal UTS UPN kapan?,none,dibuat tim untuk uji RAG,false
+N036,N12,cara daftar ulang mahasiswa baru gimana?,none,dibuat tim untuk uji RAG,false
+N037,N13,ada laundry kiloan yang dikelola kos?,none,dibuat tim untuk uji RAG,false
+N038,N13,bisa titip cuci baju ke pengelola?,none,dibuat tim untuk uji RAG,false
+N039,N14,ada kulkas bersama?,none,dibuat tim untuk uji RAG,false
+N040,N14,boleh bawa kulkas sendiri?,none,dibuat tim untuk uji RAG,false
+N041,N14,ada mesin cuci yang bisa dipakai?,none,dibuat tim untuk uji RAG,false
+N042,N15,rekomendasi film bagus minggu ini?,none,dibuat tim untuk uji RAG,false
+N043,N15,lagu yang lagi viral apa ya?,none,dibuat tim untuk uji RAG,false
+N044,N15,skor bola semalam berapa?,none,dibuat tim untuk uji RAG,false

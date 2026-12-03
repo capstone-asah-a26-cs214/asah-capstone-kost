@@ -3,7 +3,9 @@
 # Python 3.12 (base stack checked 22 November 2026; scikit-learn and its
 # transitive runtime dependencies checked 1 December 2026; google-genai and its
 # transitive runtime dependencies checked 1 December 2026; pandas and its
-# transitive runtime dependencies approved 2 December 2026 for POST /predict-price).
+# transitive runtime dependencies approved 2 December 2026 for POST /predict-price;
+# faiss-cpu approved 3 December 2026 for the chatbot-rag in-process index, with
+# its dependency packaging moved here from requirements-dev.txt).
 # The comment names the package that needs it. Test tools live in
 # requirements-dev.txt.
 
@@ -13,6 +15,7 @@ pydantic==2.14.4
 scikit-learn==1.9.1
 google-genai==3.6.1
 pandas==3.1.2
+faiss-cpu==1.16.0
 
 annotated-doc==0.0.7  # fastapi
 annotated-types==0.8.0  # pydantic
@@ -33,6 +36,7 @@ joblib==1.6.0  # scikit-learn
 narwhals==2.30.0  # scikit-learn
 numpy==2.5.5  # scikit-learn, scipy
 opentelemetry-api==1.45.2  # fastapi; interface only, no SDK or exporter
+packaging==26.3  # faiss-cpu
 pyasn1==0.6.5  # google-auth, pyasn1_modules
 pyasn1_modules==0.4.2  # google-auth
 pycparser==3.12  # cffi

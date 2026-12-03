@@ -1,0 +1,479 @@
+"""Retrieval evaluation for the RAG chatbot (spec chatbot-rag R5), re-runnable with one command.
+
+    python -m pipelines.rag_evaluation --cache-dir <folder outside the repo>
+
+Data (in the repo):
+- data/rag-eval/faq-public-2026-12-03.json: copy of the 17 public, verified FAQ entries;
+- data/simulated/rag-eval/knowledge-base.json: synthetic rooms and kost profile (simulation);
+- data/simulated/rag-eval/questions.csv: questions made by the team for the RAG test, each
+  labelled with its correct sources or "none" (no answer in the knowledge base).
+
+Steps:
+1. Validate the data, and refuse questions that overlap the spec 8 dataset or the
+   guardrails set after normalization.
+2. Split paraphrase groups 50/50 into dev and test, stratified by answerable/none, seed 42.
+3. Run every question through the real classifier and the deterministic guards of
+   POST /chat; embed only the questions that pass them (as in production).
+4. Choose k and the similarity threshold on dev only: the mean of "% answerable questions
+   answered" and "% no-answer questions refused"; ties go to the higher threshold, then the
+   smaller k.
+5. Report retrieval metrics on test, and the old flow (classifier + FAQ keywords) on the
+   same test questions.
+
+Gemini is not called: "answered" means POST /chat would call Gemini with a context that holds
+a correct source; "refused" means Gemini would not be called. The quality of Gemini's wording
+is outside this evaluation.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+import random
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from app.schemas.chat import ChatFaqFact, ChatKostProfile, ChatRequest, ChatRoomFact, ChatSiteFact
+from app.services.chat import effective_classification, guard_plan, prepare_chat_plan
+from app.services.chat_legacy import prepare_legacy_chat_plan
+from app.services.classifier import DEFAULT_ARTIFACTS_DIR, ArtifactQuestionClassifier, QuestionClassifier
+from app.services.embeddings import Embedder
+from app.services.knowledge_base import Chunk, build_chunks
+from app.services.retrieval import RETRIEVAL_CONFIG_FILENAME, Hit, RetrievalConfig, RetrievalResult, Retriever
+from app.services.text_normalization import normalize_question_text
+
+ML_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = ML_ROOT.parent
+DEFAULT_FAQ_PATH = REPO_ROOT / "data" / "rag-eval" / "faq-public-2026-12-03.json"
+DEFAULT_KNOWLEDGE_BASE_PATH = REPO_ROOT / "data" / "simulated" / "rag-eval" / "knowledge-base.json"
+DEFAULT_QUESTIONS_PATH = REPO_ROOT / "data" / "simulated" / "rag-eval" / "questions.csv"
+DEFAULT_SPEC8_QUESTIONS_PATH = REPO_ROOT / "data" / "simulated" / "chatbot-questions" / "questions.csv"
+DEFAULT_GUARDRAILS_PATH = ML_ROOT / "tests" / "data" / "guardrails-questions.json"
+DEFAULT_OUTPUT_PATH = REPO_ROOT / "docs" / "testing" / "rag-evaluation-results.json"
+DEFAULT_CONFIG_OUTPUT_PATH = DEFAULT_ARTIFACTS_DIR / RETRIEVAL_CONFIG_FILENAME
+
+QUESTION_LABEL = "dibuat tim untuk uji RAG"
+FAQ_LABEL = "salinan FAQ publik per 3 Desember 2026"
+SIMULATION_LABEL_PREFIX = "DATA SIMULASI"
+NO_ANSWER = "none"
+SEED = 42
+K_VALUES = tuple(range(1, 6))
+THRESHOLDS = tuple(round(0.30 + step * 0.01, 2) for step in range(61))
+SYNTHETIC_SITE = {"name": "Kost Umik Susi", "address": "Alamat simulasi uji RAG"}
+
+
+@dataclass(frozen=True)
+class Question:
+    question_id: str
+    group_id: str
+    text: str
+    expected: frozenset[str]
+
+    @property
+    def answerable(self) -> bool:
+        return bool(self.expected)
+
+
+@dataclass
+class QuestionRun:
+    question: Question
+    split: str
+    intent: str
+    is_confident: bool
+    guarded: bool
+    guard_reason: str | None
+    ranked: list[Hit] = field(default_factory=list)
+    legacy_called: bool = False
+    legacy_sources: frozenset[str] = frozenset()
+
+
+def _sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _relative(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    except ValueError:
+        return path.name
+
+
+def load_faq(path: Path) -> list[dict[str, str]]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("label") != FAQ_LABEL:
+        raise ValueError(f"Label salinan FAQ harus tepat {FAQ_LABEL!r}.")
+    entries = data.get("entries")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("Salinan FAQ tidak memuat entri.")
+    for index, entry in enumerate(entries):
+        if entry.get("id") != f"faq-{index + 1:02d}":
+            raise ValueError("Id FAQ wajib berurutan faq-01, faq-02, dan seterusnya.")
+    return [{"topic": e["topic"], "question": e["question"], "answer": e["answer"]} for e in entries]
+
+
+def load_knowledge_base(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not str(data.get("label", "")).startswith(SIMULATION_LABEL_PREFIX):
+        raise ValueError(f"Basis pengetahuan sintetis wajib berlabel {SIMULATION_LABEL_PREFIX!r}.")
+    rooms = data.get("rooms")
+    if not isinstance(rooms, list) or not rooms:
+        raise ValueError("Basis pengetahuan sintetis tidak memuat kamar.")
+    for room in rooms:
+        if not str(room["code"]).startswith("SIM-"):
+            raise ValueError("Kode kamar sintetis wajib diawali SIM-.")
+        if room.get("monthly_price") in {600_000, 700_000}:
+            raise ValueError("Harga sintetis tidak boleh memakai Rp600.000 atau Rp700.000 (CLAUDE.md bagian 8).")
+    return rooms, data["profile"]
+
+
+def _normalized_texts(spec8_path: Path, guardrails_path: Path) -> set[str]:
+    texts: set[str] = set()
+    with spec8_path.open("r", encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            if (row.get("text") or "").strip():
+                texts.add(normalize_question_text(row["text"]))
+    guardrails = json.loads(guardrails_path.read_text(encoding="utf-8"))
+    for item in [*guardrails.get("questions", []), *guardrails.get("business_faq_questions", [])]:
+        texts.add(normalize_question_text(str(item["text"])))
+    return texts
+
+
+def load_questions(
+    path: Path,
+    *,
+    chunk_keys: set[str],
+    spec8_path: Path,
+    guardrails_path: Path,
+) -> list[Question]:
+    questions: list[Question] = []
+    seen_ids: set[str] = set()
+    seen_texts: set[str] = set()
+    group_kind: dict[str, bool] = {}
+    other_sets = _normalized_texts(spec8_path, guardrails_path)
+    overlap: list[str] = []
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            if row["source_label"] != QUESTION_LABEL:
+                raise ValueError(f"{row['question_id']}: source_label wajib {QUESTION_LABEL!r}.")
+            if row["used_for_training"] != "false":
+                raise ValueError(f"{row['question_id']}: used_for_training wajib false.")
+            raw_sources = row["expected_sources"].strip()
+            expected = frozenset() if raw_sources == NO_ANSWER else frozenset(raw_sources.split("|"))
+            unknown = sorted(expected - chunk_keys)
+            if unknown:
+                raise ValueError(f"{row['question_id']}: sumber tidak ada di basis pengetahuan: {unknown}.")
+            question = Question(row["question_id"], row["group_id"], row["question"].strip(), expected)
+            if question.question_id in seen_ids:
+                raise ValueError(f"Id pertanyaan ganda: {question.question_id}.")
+            seen_ids.add(question.question_id)
+            norm = normalize_question_text(question.text)
+            if norm in seen_texts:
+                raise ValueError(f"Pertanyaan ganda: {question.question_id}.")
+            seen_texts.add(norm)
+            if norm in other_sets:
+                overlap.append(question.question_id)
+            kind = group_kind.setdefault(question.group_id, question.answerable)
+            if kind != question.answerable:
+                raise ValueError(f"Grup {question.group_id} mencampur pertanyaan berjawaban dan tanpa jawaban.")
+            questions.append(question)
+    if overlap:
+        raise ValueError(f"Pertanyaan bertumpang tindih dengan dataset spec 8 atau set guardrails: {overlap}.")
+    return questions
+
+
+def split_groups(questions: list[Question], seed: int = SEED) -> dict[str, str]:
+    """Group id to "dev" or "test": half of each stratum (answerable, none) goes to dev."""
+    rng = random.Random(seed)
+    split: dict[str, str] = {}
+    for answerable in (True, False):
+        groups = sorted({q.group_id for q in questions if q.answerable == answerable})
+        rng.shuffle(groups)
+        half = len(groups) // 2
+        for index, group in enumerate(groups):
+            split[group] = "dev" if index < half else "test"
+    return split
+
+
+def _legacy_sources(prompt: str, faq: list[dict[str, str]]) -> frozenset[str]:
+    """Sources the old flow sent to Gemini, as chunk keys.
+
+    room_summary:* counts as sent when any room fact is in the context, which is lenient
+    toward the old flow (it never had summary chunks).
+    """
+    block = prompt.split("FAKTA TERVERIFIKASI (sumber tunggal untuk jawaban):\n", 1)[1]
+    for marker in ("\n\nRIWAYAT", "\n\nPERTANYAAN"):
+        block = block.split(marker, 1)[0]
+    context = json.loads(block)
+    ids = {entry["question"]: f"faq:faq-{index + 1:02d}" for index, entry in enumerate(faq)}
+    sources = {ids[entry["question"]] for entry in context.get("faq", []) if entry["question"] in ids}
+    rooms = context.get("rooms") or []
+    sources.update(f"room:{room['code']}" for room in rooms)
+    if rooms:
+        sources.update({"room_summary:ac", "room_summary:availability", "room_summary:price"})
+    return frozenset(sources)
+
+
+def _decide(run: QuestionRun, request: ChatRequest, classification: Any, k: int, threshold: float) -> tuple[bool, list[Hit]]:
+    """(Gemini would be called, hits sent) for the new flow at this k and threshold."""
+    if run.guarded:
+        return False, []
+    hits = [hit for hit in run.ranked[:k] if hit.score >= threshold]
+    plan = prepare_chat_plan(request, classification, RetrievalResult(hits))
+    return plan.immediate is None, hits
+
+
+def _rate(numerator: int, denominator: int) -> float | None:
+    return round(numerator / denominator, 4) if denominator else None
+
+
+def _new_flow_scores(
+    runs: list[QuestionRun],
+    requests: dict[str, ChatRequest],
+    classifications: dict[str, Any],
+    k: int,
+    threshold: float,
+) -> dict[str, Any]:
+    answerable = [run for run in runs if run.question.answerable]
+    no_answer = [run for run in runs if not run.question.answerable]
+    answered = wrong_context = refused = 0
+    retrieved = recall_before = recall_after = correct_hits = all_hits = 0
+    for run in runs:
+        qid = run.question.question_id
+        called, hits = _decide(run, requests[qid], classifications[qid], k, threshold)
+        keys = {hit.chunk.key for hit in hits}
+        if run.question.answerable:
+            if not run.guarded:
+                retrieved += 1
+                recall_before += bool({hit.chunk.key for hit in run.ranked[:k]} & run.question.expected)
+                recall_after += bool(keys & run.question.expected)
+                correct_hits += len(keys & run.question.expected)
+                all_hits += len(keys)
+            if called and keys & run.question.expected:
+                answered += 1
+            elif called:
+                wrong_context += 1
+        elif not called:
+            refused += 1
+    answered_rate = _rate(answered, len(answerable))
+    refused_rate = _rate(refused, len(no_answer))
+    return {
+        "answerable_questions": len(answerable),
+        "no_answer_questions": len(no_answer),
+        "answerable_reaching_retrieval": retrieved,
+        "recall_at_k_before_threshold": _rate(recall_before, retrieved),
+        "recall_at_k_after_threshold": _rate(recall_after, retrieved),
+        "precision_at_k": _rate(correct_hits, all_hits),
+        "precision_at_k_note": None if all_hits else "Tidak ada potongan di atas ambang, precision tidak bisa dihitung.",
+        "answered": answered,
+        "answered_rate": answered_rate,
+        "sent_to_gemini_without_correct_source": wrong_context,
+        "no_answer_refused": refused,
+        "no_answer_refused_rate": refused_rate,
+        "objective": round((answered_rate + refused_rate) / 2, 4)
+        if answered_rate is not None and refused_rate is not None
+        else None,
+    }
+
+
+def _legacy_scores(runs: list[QuestionRun]) -> dict[str, Any]:
+    answerable = [run for run in runs if run.question.answerable]
+    no_answer = [run for run in runs if not run.question.answerable]
+    answered = sum(1 for run in answerable if run.legacy_called and run.legacy_sources & run.question.expected)
+    wrong = sum(1 for run in answerable if run.legacy_called and not run.legacy_sources & run.question.expected)
+    refused = sum(1 for run in no_answer if not run.legacy_called)
+    return {
+        "answerable_questions": len(answerable),
+        "no_answer_questions": len(no_answer),
+        "answered": answered,
+        "answered_rate": _rate(answered, len(answerable)),
+        "sent_to_gemini_without_correct_source": wrong,
+        "no_answer_refused": refused,
+        "no_answer_refused_rate": _rate(refused, len(no_answer)),
+    }
+
+
+def run_rag_evaluation(
+    *,
+    embedder: Embedder,
+    faq_path: Path = DEFAULT_FAQ_PATH,
+    knowledge_base_path: Path = DEFAULT_KNOWLEDGE_BASE_PATH,
+    questions_path: Path = DEFAULT_QUESTIONS_PATH,
+    spec8_path: Path = DEFAULT_SPEC8_QUESTIONS_PATH,
+    guardrails_path: Path = DEFAULT_GUARDRAILS_PATH,
+    output_path: Path = DEFAULT_OUTPUT_PATH,
+    config_output_path: Path = DEFAULT_CONFIG_OUTPUT_PATH,
+    classifier: QuestionClassifier | None = None,
+    run_date: str | None = None,
+    call_report: Any = None,
+    embedding_location: str | None = None,
+) -> dict[str, Any]:
+    faq = load_faq(faq_path)
+    rooms, profile = load_knowledge_base(knowledge_base_path)
+    faq_facts = [ChatFaqFact(**entry) for entry in faq]
+    room_facts = [ChatRoomFact(**room) for room in rooms]
+    profile_fact = ChatKostProfile(**profile)
+    chunks: list[Chunk] = build_chunks(room_facts, faq_facts, profile_fact)
+    questions = load_questions(
+        questions_path,
+        chunk_keys={chunk.key for chunk in chunks},
+        spec8_path=spec8_path,
+        guardrails_path=guardrails_path,
+    )
+    split = split_groups(questions)
+    clf = classifier if classifier is not None else ArtifactQuestionClassifier.from_dir(DEFAULT_ARTIFACTS_DIR)
+    retriever = Retriever(
+        embedder,
+        RetrievalConfig(embedder.model, embedder.dimensionality, top_k=max(K_VALUES), min_similarity=-1.0),
+    )
+
+    runs: list[QuestionRun] = []
+    requests: dict[str, ChatRequest] = {}
+    classifications: dict[str, Any] = {}
+    for question in questions:
+        request = ChatRequest(
+            message=question.text,
+            rooms=room_facts,
+            site=ChatSiteFact(**SYNTHETIC_SITE),
+            faq=faq_facts,
+            profile=profile_fact,
+        )
+        classification = clf.classify(question.text)
+        guarded = guard_plan(request, classification)
+        effective = effective_classification(classification)
+        run = QuestionRun(
+            question=question,
+            split=split[question.group_id],
+            intent=effective.intent,
+            is_confident=effective.is_confident,
+            guarded=guarded is not None,
+            guard_reason=guarded.immediate.fallback_reason if guarded is not None and guarded.immediate else None,
+        )
+        if not run.guarded:
+            run.ranked = retriever.rank(question.text, chunks)
+        legacy = prepare_legacy_chat_plan(request, classification)
+        run.legacy_called = legacy.immediate is None
+        if run.legacy_called and legacy.prompt is not None:
+            run.legacy_sources = _legacy_sources(legacy.prompt, faq)
+        runs.append(run)
+        requests[question.question_id] = request
+        classifications[question.question_id] = classification
+
+    dev = [run for run in runs if run.split == "dev"]
+    test = [run for run in runs if run.split == "test"]
+    best: tuple[float, float, int] | None = None
+    for k in K_VALUES:
+        for threshold in THRESHOLDS:
+            objective = _new_flow_scores(dev, requests, classifications, k, threshold)["objective"]
+            candidate = (objective if objective is not None else -1.0, threshold, -k)
+            if best is None or candidate > best:
+                best = candidate
+    assert best is not None
+    chosen_threshold, chosen_k = best[1], -best[2]
+
+    dev_scores = _new_flow_scores(dev, requests, classifications, chosen_k, chosen_threshold)
+    test_scores = _new_flow_scores(test, requests, classifications, chosen_k, chosen_threshold)
+    legacy_test = _legacy_scores(test)
+
+    rows = []
+    for run in test:
+        qid = run.question.question_id
+        called, hits = _decide(run, requests[qid], classifications[qid], chosen_k, chosen_threshold)
+        rows.append(
+            {
+                "question_id": qid,
+                "group_id": run.question.group_id,
+                "expected_sources": sorted(run.question.expected) or [NO_ANSWER],
+                "classifier_intent": run.intent,
+                "classifier_confident": run.is_confident,
+                "guarded": run.guarded,
+                "guard_reason": run.guard_reason,
+                "top_k_before_threshold": [
+                    {"source": hit.chunk.key, "score": round(hit.score, 4)} for hit in run.ranked[:chosen_k]
+                ],
+                "rag_sent_to_gemini": called,
+                "rag_sources_sent": sorted(hit.chunk.key for hit in hits),
+                "legacy_sent_to_gemini": run.legacy_called,
+                "legacy_sources_sent": sorted(run.legacy_sources),
+            }
+        )
+
+    date = run_date or datetime.now(UTC).date().isoformat()
+    calls: dict[str, Any] = {}
+    if call_report is not None:
+        calls = {
+            "api_requests": call_report.api_requests,
+            "texts_embedded": call_report.texts_embedded,
+            "cache_hits": call_report.cache_hits,
+            "request_limit": call_report.max_requests,
+            "single_input_only": bool(getattr(call_report.inner, "single_input_only", False)),
+        }
+
+    report: dict[str, Any] = {
+        "label": "Evaluasi retrieval chatbot RAG (spec chatbot-rag R5)",
+        "generated_by": "python -m pipelines.rag_evaluation",
+        "run_date": date,
+        "embedding_model": embedder.model,
+        "output_dimensionality": embedder.dimensionality,
+        "embedding_location": embedding_location,
+        "model_change_note": "Angka bisa berubah bila Google memperbarui model embedding; vektor dicache per model, dimensi, task, dan hash teks.",
+        "seed": SEED,
+        "data": {
+            "faq": {"path": _relative(faq_path), "sha256": _sha256_file(faq_path), "label": FAQ_LABEL},
+            "knowledge_base": {"path": _relative(knowledge_base_path), "sha256": _sha256_file(knowledge_base_path)},
+            "questions": {"path": _relative(questions_path), "sha256": _sha256_file(questions_path), "label": QUESTION_LABEL},
+            "chunks": len(chunks),
+            "chunk_sources": sorted({chunk.source_type for chunk in chunks}),
+        },
+        "split": {
+            "method": "grup parafrasa dibagi 50/50 per strata (berjawaban, tanpa jawaban), seed 42",
+            "dev_groups": sorted(group for group, side in split.items() if side == "dev"),
+            "test_groups": sorted(group for group, side in split.items() if side == "test"),
+            "dev_questions": len(dev),
+            "test_questions": len(test),
+        },
+        "selection": {
+            "chosen_on": "dev",
+            "objective": "rata-rata (persen pertanyaan berjawaban yang terjawab, persen pertanyaan tanpa jawaban yang ditolak)",
+            "tie_break": "ambang lebih tinggi, lalu k lebih kecil",
+            "k_values": list(K_VALUES),
+            "threshold_range": [THRESHOLDS[0], THRESHOLDS[-1], 0.01],
+            "top_k": chosen_k,
+            "min_similarity": chosen_threshold,
+            "dev_scores": dev_scores,
+        },
+        "test": {
+            "rag": test_scores,
+            "legacy_flow": legacy_test,
+            "legacy_flow_note": (
+                "Alur lama: classifier + cabang intent + kata kunci FAQ (prepare_legacy_chat_plan) pada pertanyaan "
+                "test yang sama. Sumber room_summary dianggap terkirim bila ada fakta kamar apa pun di konteks, "
+                "jadi penilaian alur lama lebih longgar daripada RAG."
+            ),
+        },
+        "definitions": {
+            "answered": "Pertanyaan berjawaban yang membuat POST /chat memanggil Gemini dengan konteks berisi minimal satu sumber benar.",
+            "no_answer_refused": "Pertanyaan tanpa jawaban yang tidak diteruskan ke Gemini (jawaban cadangan, klarifikasi, atau penolakan).",
+            "recall_at_k": "Pertanyaan berjawaban yang lolos penjaga dengan minimal satu sumber benar di top-k (sebelum dan sesudah ambang).",
+            "precision_at_k": "Potongan benar dibagi semua potongan di atas ambang, untuk pertanyaan berjawaban yang lolos penjaga.",
+            "not_measured": "Isi jawaban Gemini tidak dinilai; Gemini tidak dipanggil dalam evaluasi ini.",
+        },
+        "embedding_calls": calls,
+        "test_rows": rows,
+    }
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    config = {
+        "embedding_model": embedder.model,
+        "output_dimensionality": embedder.dimensionality,
+        "top_k": chosen_k,
+        "min_similarity": chosen_threshold,
+        "selected_on": "dev",
+        "generated_by": "python -m pipelines.rag_evaluation",
+        "run_date": date,
+    }
+    config_output_path.parent.mkdir(parents=True, exist_ok=True)
+    config_output_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return report

@@ -26,6 +26,7 @@ describe("chatEvents collection (spec 11 R7)", () => {
         generatedBy: "generative",
         fallbackReason: null,
         roomCodesCount: 2,
+        answerPath: "retrieval",
       },
       now,
     );
@@ -36,6 +37,7 @@ describe("chatEvents collection (spec 11 R7)", () => {
         generatedBy: "static_faq",
         fallbackReason: "out_of_scope",
         roomCodesCount: 0,
+        answerPath: "fallback",
       },
       inWindow,
     );
@@ -46,6 +48,7 @@ describe("chatEvents collection (spec 11 R7)", () => {
         generatedBy: "generative",
         fallbackReason: null,
         roomCodesCount: 1,
+        answerPath: "keyword",
       },
       outsideWindow,
     );
@@ -54,6 +57,7 @@ describe("chatEvents collection (spec 11 R7)", () => {
     expect(allSnap.size).toBe(3);
     for (const doc of allSnap.docs) {
       expect(Object.keys(doc.data()).sort()).toEqual([
+        "answerPath",
         "createdAt",
         "day",
         "fallbackReason",
@@ -69,6 +73,32 @@ describe("chatEvents collection (spec 11 R7)", () => {
     expect(window.end).toBe("2026-12-01");
     expect(records).toHaveLength(2);
     expect(records.map((r) => r.intent).sort()).toEqual(["out_of_scope", "price"]);
+    expect(records.map((r) => r.answerPath).sort()).toEqual(["fallback", "retrieval"]);
+  });
+
+  it("reads events written before contract 0.10 with answerPath null and drops unknown paths", async () => {
+    const now = new Date("2026-12-03T05:00:00Z");
+    await getDb().collection(CHAT_EVENTS_COLLECTION).add({
+      day: "2026-12-02",
+      intent: "price",
+      isConfident: true,
+      generatedBy: "generative",
+      fallbackReason: null,
+      roomCodesCount: 1,
+    });
+    await recordChatEvent(
+      {
+        intent: "price",
+        isConfident: true,
+        generatedBy: "generative",
+        fallbackReason: null,
+        roomCodesCount: 1,
+        answerPath: "lainnya" as never,
+      },
+      now,
+    );
+    const { records } = await listChatEventsWindow(now);
+    expect(records.map((r) => r.answerPath)).toEqual([null, null]);
   });
 
   it("recordChatEventSafe swallows write errors without throwing or leaking details", async () => {
@@ -84,6 +114,7 @@ describe("chatEvents collection (spec 11 R7)", () => {
           generatedBy: "generative",
           fallbackReason: null,
           roomCodesCount: 1,
+          answerPath: "retrieval",
         }),
       ).resolves.toBeUndefined();
       expect(spy).toHaveBeenCalledWith("Chat event not recorded.");

@@ -167,8 +167,12 @@ ALLOWED_LAZY_GEMINI_IMPORTS = {"google", "google.genai"}
 def test_app_downloads_nothing_at_start() -> None:
     # 20.5: artifacts come from the image, so nothing in ml/app may fetch them
     # at startup. Spec 11 allows google.genai ONLY as a lazy import inside a
-    # method of app/services/gemini.py (never at module top level).
-    gemini_file = (ML_ROOT / "app" / "services" / "gemini.py").resolve()
+    # method of app/services/gemini.py (never at module top level). chatbot-rag
+    # (3 December 2026) allows the same lazy import in app/services/embeddings.py.
+    lazy_google_files = {
+        (ML_ROOT / "app" / "services" / "gemini.py").resolve(),
+        (ML_ROOT / "app" / "services" / "embeddings.py").resolve(),
+    }
     for source in sorted((ML_ROOT / "app").rglob("*.py")):
         tree = ast.parse(source.read_text("utf-8"))
         top_level_nodes = set(tree.body)
@@ -180,7 +184,7 @@ def test_app_downloads_nothing_at_start() -> None:
                 names = [node.module]
             for name in names:
                 is_lazy_gemini = (
-                    source.resolve() == gemini_file
+                    source.resolve() in lazy_google_files
                     and node not in top_level_nodes
                     and (name in ALLOWED_LAZY_GEMINI_IMPORTS or name.startswith("google.genai."))
                 )

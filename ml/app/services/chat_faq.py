@@ -66,6 +66,18 @@ FAQ_ACTION_REPLY = (
     "Untuk keperluan tersebut, silakan sampaikan langsung ke pengelola lewat tombol WhatsApp ya kak."
 )
 
+# chatbot-rag R3.1: booking or payment action words, for every intent.
+TRANSACTION_ACTION_REPLY = (
+    "Maaf kak, chatbot katalog ini tidak bisa menerima booking, pembayaran, transfer, atau DP. "
+    "Untuk urusan tersebut, silakan hubungi pengelola langsung lewat tombol WhatsApp ya kak."
+)
+
+# chatbot-rag R3.5: no knowledge-base chunk is similar enough to the question.
+NO_MATCH_REPLY = (
+    "Maaf kak, informasi tersebut belum ada di data terverifikasi katalog. "
+    "Silakan tanyakan langsung ke pengelola lewat tombol WhatsApp ya kak."
+)
+
 PROVIDER_ERROR_REPLY = (
     "Maaf kak, layanan chatbot sedang mengalami gangguan sementara sehingga belum bisa menyusun jawaban. "
     "Silakan hubungi pengelola langsung lewat tombol WhatsApp ya kak."

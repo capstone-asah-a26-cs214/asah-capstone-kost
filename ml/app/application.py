@@ -24,11 +24,19 @@ from app.services.classifier import (
     ArtifactQuestionClassifier,
     QuestionClassifier,
 )
+from app.services.embeddings import Embedder, VertexAIEmbedder
 from app.services.gemini import Gemini, GeminiNotConnected, VertexAIGemini
 from app.services.price_predictor import (
     DEFAULT_PREDICT_PRICE_TIMEOUT_SECONDS,
     ArtifactPricePredictor,
     PricePredictor,
+)
+from app.services.retrieval import (
+    RETRIEVAL_TIMEOUT_SECONDS,
+    RetrievalConfig,
+    Retriever,
+    disabled_reason,
+    load_retrieval_config,
 )
 from app.version import VERSION
 
@@ -53,6 +61,51 @@ def _install_contract_openapi(app: FastAPI) -> None:
     app.openapi = custom_openapi  # type: ignore[method-assign]
 
 
+def _install_retrieval(
+    app: FastAPI,
+    settings: Settings,
+    *,
+    embedder: Embedder | None,
+    config: RetrievalConfig | None,
+    timeout_seconds: float,
+) -> None:
+    """Turn chatbot retrieval on or off (chatbot-rag R2.1, R2.2).
+
+    A given embedder (tests, offline pipelines) only needs a retrieval config. Otherwise
+    retrieval needs EMBEDDING_MODEL equal to the config's model, a Vertex AI project, and
+    EMBEDDING_LOCATION (Gemini keeps GOOGLE_CLOUD_LOCATION). When off, POST /chat uses the
+    FAQ keyword path.
+    """
+    app.state.retrieval_timeout_seconds = timeout_seconds
+    app.state.retriever = None
+    app.state.retrieval_disabled_reason = None
+    if embedder is not None:
+        if config is None:
+            app.state.retrieval_disabled_reason = "retrieval_config_missing"
+        else:
+            app.state.retriever = Retriever(embedder, config)
+        return
+    reason = disabled_reason(
+        embedding_model=settings.embedding_model,
+        config=config,
+        project=settings.google_cloud_project,
+        location=settings.embedding_location,
+    )
+    if reason is not None or config is None:
+        app.state.retrieval_disabled_reason = reason or "retrieval_config_missing"
+        get_logger().warning("Chat retrieval is off (%s).", app.state.retrieval_disabled_reason)
+        return
+    app.state.retriever = Retriever(
+        VertexAIEmbedder(
+            model=config.embedding_model,
+            dimensionality=config.output_dimensionality,
+            project=settings.google_cloud_project,
+            location=settings.embedding_location,
+        ),
+        config,
+    )
+
+
 def create_app(
     settings: Settings,
     gemini: Gemini | None = None,
@@ -62,6 +115,9 @@ def create_app(
     artifacts_dir: Path | None = None,
     classify_timeout_seconds: float = DEFAULT_CLASSIFY_TIMEOUT_SECONDS,
     predict_price_timeout_seconds: float = DEFAULT_PREDICT_PRICE_TIMEOUT_SECONDS,
+    embedder: Embedder | None = None,
+    retrieval_config: RetrievalConfig | None = None,
+    retrieval_timeout_seconds: float = RETRIEVAL_TIMEOUT_SECONDS,
 ) -> FastAPI:
     app = FastAPI(title="kost-ml", version=VERSION)
     app.state.settings = settings
@@ -89,6 +145,13 @@ def create_app(
     )
     app.state.classify_timeout_seconds = classify_timeout_seconds
     app.state.predict_price_timeout_seconds = predict_price_timeout_seconds
+    _install_retrieval(
+        app,
+        settings,
+        embedder=embedder,
+        config=retrieval_config if retrieval_config is not None else load_retrieval_config(resolved_artifacts),
+        timeout_seconds=retrieval_timeout_seconds,
+    )
     get_logger()
     install_error_handlers(app)
     # The model only documents the body in the OpenAPI schema; the route still

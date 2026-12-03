@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { DEFAULT_ML_TIMEOUT_SECONDS } from "@/lib/server/config";
 import {
   askKostMl,
+  askKostMlWithMeta,
   FALLBACK_REPLY_TEXT,
   fallbackReply,
   METADATA_IDENTITY_URL,
@@ -13,6 +14,7 @@ import {
   resetTokenCache,
   TEST_METADATA_URL_ENV,
   TOKEN_REFRESH_MARGIN_MS,
+  toMlProfile,
   toMlRoom,
   WARMUP_TIMEOUT_MS,
   warmKostMl,
@@ -21,6 +23,7 @@ import {
 } from "@/lib/server/ml-client";
 import type { PublicRoom } from "@/lib/server/rooms";
 import { isAirConditioningText, toPublicFacilities } from "@/lib/schemas/facilities";
+import type { StoredKostProfile } from "@/lib/schemas/kost-profile";
 
 // Task 46: the ml-client module (requirement 14.4 to 14.8, 14.16) against a
 // stand-in kost-ml and a stand-in metadata server, both plain node:http
@@ -309,6 +312,59 @@ describe("a working kost-ml (14.7)", () => {
     expect(reply).not.toHaveProperty("debug");
     expect(reply).not.toHaveProperty("confidence");
     expect(reply.reply_type).toBe("answer");
+  });
+});
+
+// chatbot-rag R1.3 and R4.2 (contract 0.10): the kost profile from an allow
+// list, and answer_path passed on as meta only.
+describe("kost profile and answer path (chatbot-rag)", () => {
+  const PROFILE: StoredKostProfile = {
+    gender: "putra",
+    electricityIncluded: "termasuk",
+    sharedFacilities: ["motorcycle_parking", "shared_wifi", "cctv"],
+    nearestCampus: "UPN_Veteran",
+    distNearestCampusKm: 1.25,
+    updatedAt: "2026-12-02T03:00:00.000Z",
+  };
+
+  it("sends the profile as labels from an allow list, without electricity or updatedAt", async () => {
+    await askKostMl({ ...INPUT, profile: PROFILE }, local());
+    const body = JSON.parse(kostMl.seen[0].body);
+    expect(Object.keys(body).sort()).toEqual(["history", "message", "profile", "rooms", "site"]);
+    expect(body.profile).toEqual({
+      gender: "putra",
+      shared_facilities: ["Parkir motor", "Wi-Fi bersama", "CCTV"],
+      nearest_campus: "UPN Veteran",
+      distance_km: 1.25,
+    });
+    expect(kostMl.seen[0].body).not.toMatch(/electricity|termasuk|updatedAt|motorcycle_parking/);
+  });
+
+  it("leaves the profile out when there is none, and drops an unknown facility key", async () => {
+    await askKostMl({ ...INPUT, profile: null }, local());
+    expect(JSON.parse(kostMl.seen[0].body)).not.toHaveProperty("profile");
+    const odd = { ...PROFILE, sharedFacilities: ["cctv", "kolam_renang"], nearestCampus: null, distNearestCampusKm: null };
+    expect(toMlProfile(odd as StoredKostProfile)).toEqual({
+      gender: "putra",
+      shared_facilities: ["CCTV"],
+      nearest_campus: null,
+      distance_km: null,
+    });
+  });
+
+  it("passes answer_path on as meta, and tolerates a kost-ml that does not send it", async () => {
+    kostMl.handle((_request, response) => json(response, 200, goodAnswer({ answer_path: "retrieval" })));
+    const withPath = await askKostMlWithMeta(INPUT, local());
+    expect(withPath.meta.answerPath).toBe("retrieval");
+    expect(withPath.reply).not.toHaveProperty("answer_path");
+
+    kostMl.handle((_request, response) => json(response, 200, goodAnswer()));
+    expect((await askKostMlWithMeta(INPUT, local())).meta.answerPath).toBeNull();
+
+    kostMl.handle((_request, response) => json(response, 200, goodAnswer({ answer_path: "lain" })));
+    const odd = await askKostMlWithMeta(INPUT, local());
+    expect(odd.reply).toEqual(ML_UNAVAILABLE);
+    expect(odd.meta).toEqual({ isConfident: null, generatedBy: "web_fallback", answerPath: null });
   });
 });
 
