@@ -22,6 +22,7 @@ import {
   CHAT_INPUT_PLACEHOLDER,
   CHAT_LAUNCHER_ARIA_LABEL,
   CHAT_LOADING_MESSAGE,
+  CHAT_MANAGER_LINK_LABEL,
   CHAT_MESSAGE_LIMIT,
   CHAT_NETWORK_ERROR,
   CHAT_PRIVACY_INFO_LABEL,
@@ -568,15 +569,29 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                 {CHAT_WIDGET_TITLE}
               </h2>
             </div>
-            <button
-              type="button"
-              onClick={closePanel}
-              aria-label={CHAT_CLOSE_ARIA_LABEL}
-              data-testid="chat-widget-close"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-control-line bg-surface text-ink transition-colors hover:border-ink"
-            >
-              <CloseIcon className="h-5 w-5 shrink-0" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              {/* chatbot-conversation R1.9: always-present general link, not recorded (as "Tanya pengelola"). */}
+              {whatsappUrl !== null && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="chat-manager-link"
+                  className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-semibold whitespace-nowrap text-accent underline-offset-2 transition-colors hover:text-accent-hover hover:underline"
+                >
+                  {CHAT_MANAGER_LINK_LABEL}
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={closePanel}
+                aria-label={CHAT_CLOSE_ARIA_LABEL}
+                data-testid="chat-widget-close"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-control-line bg-surface text-ink transition-colors hover:border-ink"
+              >
+                <CloseIcon className="h-5 w-5 shrink-0" />
+              </button>
+            </div>
           </div>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-page px-4 py-3">

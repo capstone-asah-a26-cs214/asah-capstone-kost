@@ -11,7 +11,13 @@ import os
 from pathlib import Path
 
 from app.services.embeddings import VertexAIEmbedder
-from pipelines.rag_evaluation import DEFAULT_CONFIG_OUTPUT_PATH, DEFAULT_OUTPUT_PATH, REPO_ROOT, run_rag_evaluation
+from pipelines.rag_evaluation import (
+    DEFAULT_BASELINE_OUTPUT_PATH,
+    DEFAULT_CONFIG_OUTPUT_PATH,
+    DEFAULT_OUTPUT_PATH,
+    REPO_ROOT,
+    run_rag_evaluation,
+)
 from pipelines.rag_evaluation.embedding_cache import DEFAULT_MAX_REQUESTS, CachingCountingEmbedder
 
 DEFAULT_MODEL = "gemini-embedding-001"
@@ -34,8 +40,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Lokasi Vertex AI untuk embedding; bawaan EMBEDDING_LOCATION atau asia-southeast1.",
     )
     parser.add_argument("--max-requests", type=int, default=DEFAULT_MAX_REQUESTS)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
+    parser.add_argument("--output", type=Path, default=None, help="Bawaan hasil sesudah atau sebelum pemotongan baru.")
     parser.add_argument("--config-output", type=Path, default=DEFAULT_CONFIG_OUTPUT_PATH)
+    parser.add_argument(
+        "--baseline-chunking",
+        action="store_true",
+        help="Pakai pemotongan sebelum putaran 2; hanya menulis laporan, config tidak ditulis.",
+    )
     return parser
 
 
@@ -48,13 +59,15 @@ def main() -> int:
         raise SystemExit("Isi --project atau GOOGLE_CLOUD_PROJECT.")
     inner = VertexAIEmbedder(model=args.model, dimensionality=args.dimensionality, project=project, location=location)
     embedder = CachingCountingEmbedder(inner, args.cache_dir, repo_root=REPO_ROOT, max_requests=args.max_requests)
+    output = args.output or (DEFAULT_BASELINE_OUTPUT_PATH if args.baseline_chunking else DEFAULT_OUTPUT_PATH)
     try:
         report = run_rag_evaluation(
             embedder=embedder,
-            output_path=args.output,
+            output_path=output,
             config_output_path=args.config_output,
             call_report=embedder,
             embedding_location=location,
+            baseline_chunking=args.baseline_chunking,
         )
     finally:
         print(
@@ -64,15 +77,21 @@ def main() -> int:
     selection = report["selection"]
     rag = report["test"]["rag"]
     legacy = report["test"]["legacy_flow"]
+    floor = report["test"]["floor"]
     print(
         f"Model {report['embedding_model']} dimensi {report['output_dimensionality']}, run {report['run_date']}. "
-        f"Dipilih di dev: k={selection['top_k']}, ambang={selection['min_similarity']}. "
+        f"Pemotongan: {'sebelum putaran 2' if args.baseline_chunking else 'putaran 2'}. "
+        f"Dipilih di dev: k={selection['top_k']}, ambang={selection['min_similarity']}, "
+        f"ambang bawah={selection['out_of_scope_below']}. "
         f"Test RAG: terjawab {rag['answered']}/{rag['answerable_questions']}, "
         f"tanpa jawaban ditolak {rag['no_answer_refused']}/{rag['no_answer_questions']}, "
         f"recall@k {rag['recall_at_k_after_threshold']}, precision@k {rag['precision_at_k']}. "
+        f"Off_topic jadi out_of_scope {floor['off_topic_out_of_scope']}/{floor['off_topic_questions']}, "
+        f"none jadi no_data/clarify {floor['none_no_data_or_clarify']}/{floor['none_questions']}, "
+        f"berjawaban di bawah ambang bawah {floor['answerable_reaching_retrieval_with_top_score_below_floor']}. "
         f"Alur lama: terjawab {legacy['answered']}/{legacy['answerable_questions']}, "
         f"ditolak {legacy['no_answer_refused']}/{legacy['no_answer_questions']}. "
-        f"Hasil: {args.output}"
+        f"Hasil: {output}"
     )
     return 0
 

@@ -11,7 +11,14 @@ import re
 from typing import Literal
 
 from app.schemas.chat import ChatHistoryEntry
-from app.services.chat_faq import NO_DATA_LEAD, OUT_OF_SCOPE_LEAD
+from app.services.chat_faq import (
+    GREETING_LEAD,
+    NO_DATA_LEAD,
+    OUT_OF_SCOPE_LEAD,
+    SMALLTALK_ACK_LEAD,
+    SMALLTALK_IDENTITY_LEAD,
+    THANKS_LEAD,
+)
 
 SmallTalkKind = Literal["greeting", "thanks", "smalltalk"]
 
@@ -99,12 +106,40 @@ def is_handoff_request(message: str) -> bool:
     return bool(_HANDOFF_REQUEST_PATTERN.search(message))
 
 
-def previous_failure(history: list[ChatHistoryEntry]) -> bool:
-    """True when the last assistant reply in the history was no_data or out_of_scope (R3.3)."""
+AssistantReplyKind = Literal["no_data", "out_of_scope", "greeting", "thanks", "smalltalk", "other"]
+
+_LEADS: tuple[tuple[str, AssistantReplyKind], ...] = (
+    (NO_DATA_LEAD, "no_data"),
+    (OUT_OF_SCOPE_LEAD, "out_of_scope"),
+    (GREETING_LEAD, "greeting"),
+    (THANKS_LEAD, "thanks"),
+    (SMALLTALK_ACK_LEAD, "smalltalk"),
+    (SMALLTALK_IDENTITY_LEAD, "smalltalk"),
+)
+# R3.3 (round 2): kinds the count walks past. "other" is answer, clarify, handoff, or fallback,
+# which stop the count.
+_SKIPPED_KINDS = frozenset({"out_of_scope", "greeting", "thanks", "smalltalk"})
+
+
+def assistant_reply_kind(text: str) -> AssistantReplyKind:
+    """The kind of an assistant reply in the history, read from its fixed lead sentence."""
+    stripped = text.lstrip()
+    for lead, kind in _LEADS:
+        if stripped.startswith(lead):
+            return kind
+    return "other"
+
+
+def no_data_streak(history: list[ChatHistoryEntry]) -> bool:
+    """True when an earlier no_data is found walking back past out_of_scope and small talk (R3.3)."""
     for entry in reversed(history):
-        if entry.role == "assistant":
-            text = entry.content.lstrip()
-            return text.startswith(NO_DATA_LEAD) or text.startswith(OUT_OF_SCOPE_LEAD)
+        if entry.role != "assistant":
+            continue
+        kind = assistant_reply_kind(entry.content)
+        if kind == "no_data":
+            return True
+        if kind not in _SKIPPED_KINDS:
+            return False
     return False
 
 

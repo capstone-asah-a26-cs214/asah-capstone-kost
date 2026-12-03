@@ -21,11 +21,11 @@ from app.services.chat_conversation import (
     detect_small_talk,
     is_handoff_request,
     is_identity_question,
-    previous_failure,
+    no_data_streak,
     retrieval_query,
 )
 from app.services.chat_faq_match import match_faq_by_keyword
-from app.services.chat_suggestions import select_suggestions, used_topic_keys
+from app.services.chat_suggestions import match_suggestion, select_suggestions, used_topic_keys
 from app.services.chat_prompts import (
     SYSTEM_INSTRUCTION,
     build_limited_context,
@@ -40,7 +40,8 @@ from app.services.gemini import (
     GeminiTimeoutError,
     GeminiUnavailable,
 )
-from app.services.retrieval import RetrievalResult
+from app.services.knowledge_base import build_chunks
+from app.services.retrieval import Hit, RetrievalResult
 from app.services.text_normalization import UNKNOWN_INTENT
 
 ANSWERABLE_INTENTS = frozenset({"price", "facilities", "availability", "location_and_contact"})
@@ -498,8 +499,10 @@ def _failure(
     is_confident: bool,
     suggestions: list[str],
 ) -> ChatResponse:
-    """no_data or out_of_scope; the second one in a row becomes a handoff (R3.3)."""
-    if previous_failure(request.history):
+    """no_data or out_of_scope. A no_data after an earlier no_data becomes a handoff; out_of_scope
+    and small talk in between are skipped, other replies stop the count (R3.3, round 2).
+    out_of_scope never becomes a handoff (R3.3a)."""
+    if reply_type == "no_data" and no_data_streak(request.history):
         reply_type, reply = "handoff", chat_faq.HANDOFF_STREAK_REPLY
     return _static(
         reply=reply,
@@ -656,10 +659,20 @@ def guard_plan(request: ChatRequest, classification: ClassificationResult | None
     return None
 
 
-def _no_source_plan(request: ChatRequest, classification: ClassificationResult | None) -> ChatPlan:
-    """No chunk above the threshold and no keyword match (chatbot-rag R3.5, chatbot-conversation R1)."""
+def _no_source_plan(
+    request: ChatRequest,
+    classification: ClassificationResult | None,
+    top_score: float | None = None,
+    out_of_scope_below: float | None = None,
+) -> ChatPlan:
+    """No chunk above the threshold and no keyword match (chatbot-rag R3.5, chatbot-conversation R1, R10).
+
+    `top_score` is the best similarity of a search that ran; below `out_of_scope_below` the
+    question is read as out of scope (R10.1). Either one None keeps the earlier rule (R10.4).
+    """
     result = effective_classification(classification)
     suggestions = suggestions_for(request)
+    below_floor = top_score is not None and out_of_scope_below is not None and top_score < out_of_scope_below
     if result.is_confident and result.intent == "ambiguous_or_general":
         return _immediate(
             _static(
@@ -673,7 +686,7 @@ def _no_source_plan(request: ChatRequest, classification: ClassificationResult |
             ),
             classification,
         )
-    if result.is_confident and result.intent == "out_of_scope":
+    if (result.is_confident and result.intent == "out_of_scope") or below_floor:
         return _immediate(
             _failure(
                 request,
@@ -682,7 +695,7 @@ def _no_source_plan(request: ChatRequest, classification: ClassificationResult |
                 reason="out_of_scope",
                 intent=result.intent,
                 confidence=result.confidence,
-                is_confident=True,
+                is_confident=result.is_confident,
                 suggestions=suggestions,
             ),
             classification,
@@ -728,27 +741,49 @@ def _retrieval_plan(
     )
 
 
+def pill_retrieval(request: ChatRequest) -> RetrievalResult | None:
+    """R4.7: the source chunks of the pill this message equals, or None. No embedding is used."""
+    pill = match_suggestion(request.message, request.rooms, request.faq, request.profile)
+    if pill is None:
+        return None
+    by_key = {chunk.key: chunk for chunk in build_chunks(request.rooms, request.faq, request.profile)}
+    hits = [Hit(by_key[key], 1.0) for key in pill.sources if key in by_key]
+    if not hits:
+        return None
+    return RetrievalResult(hits, pill=True)
+
+
 def prepare_chat_plan(
     request: ChatRequest,
     classification: ClassificationResult | None,
     retrieval: RetrievalResult | None = None,
     *,
     follow_up: bool = False,
+    out_of_scope_below: float | None = None,
 ) -> ChatPlan:
-    """Guards, then retrieval, then the FAQ keyword fallback (chatbot-rag R3, chatbot-conversation).
+    """Guards, then a pill's own sources, then retrieval, then the FAQ keyword fallback
+    (chatbot-rag R3, chatbot-conversation R4.7 and R10).
 
     `retrieval` is None when retrieval is off; a result with `failure` set means the
     embedding call failed or timed out. Both use the keyword path. `follow_up` tells whether
-    the retrieval query joined the previous question (R5.4).
+    the retrieval query joined the previous question (R5.4). `out_of_scope_below` is the
+    lower threshold of the retrieval config (R10), or None.
     """
     guarded = guard_plan(request, classification)
     if guarded is not None:
         return guarded
 
+    if retrieval is None or not retrieval.pill:
+        pill = pill_retrieval(request)
+        if pill is not None:
+            retrieval, follow_up = pill, False
+    if retrieval is not None and retrieval.pill:
+        return _retrieval_plan(request, classification, retrieval, follow_up)
+
     if retrieval is not None and retrieval.failure is None:
         if retrieval.hits:
             return _retrieval_plan(request, classification, retrieval, follow_up)
-        return _no_source_plan(request, classification)
+        return _no_source_plan(request, classification, retrieval.top_score, out_of_scope_below)
 
     keyword_plan = _faq_keyword_plan(request, effective_classification(classification))
     if keyword_plan is not None:

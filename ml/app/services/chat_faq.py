@@ -92,6 +92,12 @@ PROVIDER_ERROR_REPLY = (
 
 NO_DATA_LEAD = "Info soal itu belum ada di sini, kak."
 OUT_OF_SCOPE_LEAD = "Maaf kak, aku cuma bisa bantu soal"
+# Round 2 (R3.3): the leads of the replies that the handoff count skips. Long enough that a Gemini
+# answer starting "Halo kak, ..." is never read as one of them.
+GREETING_LEAD = "Halo kak! Aku asisten info kamar di katalog"
+THANKS_LEAD = "Sama-sama, kak! Kalau masih ada yang mau ditanyakan"
+SMALLTALK_ACK_LEAD = "Siap, kak! Ada lagi yang mau ditanyakan?"
+SMALLTALK_IDENTITY_LEAD = "Aku asisten chatbot katalog"
 
 
 def topics_phrase(suggestions: list[str]) -> str:
@@ -108,22 +114,19 @@ def _offer(suggestions: list[str]) -> str:
 
 def greeting_reply(site_name: str) -> str:
     return (
-        f"Halo kak! Aku asisten info kamar di katalog {site_name}. Mau tanya soal apa? "
+        f"{GREETING_LEAD} {site_name}. Mau tanya soal apa? "
         "Kakak bisa pilih pertanyaan di bawah atau tulis pertanyaannya langsung."
     )
 
 
-THANKS_REPLY = (
-    "Sama-sama, kak! Kalau masih ada yang mau ditanyakan soal kamar atau kost, "
-    "tinggal tulis atau pilih pertanyaan di bawah ya."
-)
+THANKS_REPLY = f"{THANKS_LEAD} soal kamar atau kost, tinggal tulis atau pilih pertanyaan di bawah ya."
 
-SMALLTALK_ACK_REPLY = "Siap, kak! Ada lagi yang mau ditanyakan? Tinggal tulis atau pilih pertanyaan di bawah ya."
+SMALLTALK_ACK_REPLY = f"{SMALLTALK_ACK_LEAD} Tinggal tulis atau pilih pertanyaan di bawah ya."
 
 
 def smalltalk_identity_reply(site_name: str) -> str:
     return (
-        f"Aku asisten chatbot katalog {site_name}, kak. Aku menjawab dari data kamar dan info kost "
+        f"{SMALLTALK_IDENTITY_LEAD} {site_name}, kak. Aku menjawab dari data kamar dan info kost "
         "yang sudah diverifikasi pengelola. Mau tanya apa?"
     )
 

@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
-import { ML_STANDIN_PORT, SERVER_ENV, SERVERS, serverUrl } from "./env";
+import { whatsappGeneralUrl } from "@/lib/whatsapp";
+import { E2E_SITE, ML_STANDIN_PORT, SERVER_ENV, SERVERS, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
@@ -32,8 +33,8 @@ let standInMode: StandInMode = "answer";
 let warmupDelayMs = 0;
 
 // Contract 0.11 answers of the stand-in kost-ml; every text is made up.
-const WARMUP_SUGGESTIONS = ["Kamar yang tersedia", "Harga kamar non-AC", "Boleh bawa hewan?"];
-const ANSWER_SUGGESTIONS = ["Fasilitas kamar", "Ada jam malam?"];
+const WARMUP_SUGGESTIONS = ["Kamar mana yang tersedia?", "Berapa harga kamar non-AC?", "Boleh membawa hewan peliharaan?"];
+const ANSWER_SUGGESTIONS = ["Kamar mana yang ada lemari?", "Ada jam malam?"];
 
 function standInAnswer(mode: StandInMode): Record<string, unknown> {
   const base = {
@@ -50,7 +51,7 @@ function standInAnswer(mode: StandInMode): Record<string, unknown> {
     case "clarify":
       return {
         ...base,
-        reply: 'Kakak mau tanya yang mana dulu? Misalnya "Fasilitas kamar" atau "Ada jam malam?".',
+        reply: 'Kakak mau tanya yang mana dulu? Misalnya "Kamar mana yang ada lemari?" atau "Ada jam malam?".',
         reply_type: "clarify",
         intent: "ambiguous_or_general",
         confidence: 0.78,
@@ -328,8 +329,8 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
 
   // Tapping a pill sends its text via /api/chat; the first pills give way to
   // the pills of the answer, under that answer only (chatbot-conversation R4.6).
-  await page.getByTestId("chat-suggestion").filter({ hasText: "Harga kamar non-AC" }).click();
-  await expect(page.getByTestId("chat-message-user").first()).toHaveText("Harga kamar non-AC");
+  await page.getByTestId("chat-suggestion").filter({ hasText: "Berapa harga kamar non-AC?" }).click();
+  await expect(page.getByTestId("chat-message-user").first()).toHaveText("Berapa harga kamar non-AC?");
   await expect(page.getByTestId("chat-message-assistant").first()).toContainText(`kamar ${ROOM_CODE}`);
   await expect(page.getByTestId("chat-suggestion")).toHaveText(ANSWER_SUGGESTIONS);
   await expect(
@@ -482,6 +483,35 @@ for (const viewport of [
       }
       await expect(page.getByTestId("chat-whatsapp-link")).toHaveCount(0);
 
+      // R1.9 (round 2): "Chat pengelola" sits in the header, with the general
+      // template (no room link), fits the width, and is never recorded.
+      const managerLink = page.getByTestId("chat-manager-link");
+      await expect(managerLink).toBeVisible();
+      await expect(managerLink).toHaveText("Chat pengelola");
+      await expect(managerLink).toHaveAttribute("target", "_blank");
+      await expect(managerLink).toHaveAttribute("rel", "noopener noreferrer");
+      const managerHref = (await managerLink.getAttribute("href")) ?? "";
+      expect(managerHref).toBe(whatsappGeneralUrl(E2E_SITE.whatsappNumber, "Kost Umik Susi"));
+      expect(decodeURIComponent(managerHref)).not.toContain("/kamar/");
+      const managerBox = await managerLink.boundingBox();
+      const closeBox = await page.getByTestId("chat-widget-close").boundingBox();
+      const panelBox = await page.getByTestId("chat-widget-panel").boundingBox();
+      expect(managerBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect((managerBox?.x ?? 0) + (managerBox?.width ?? 0)).toBeLessThanOrEqual(closeBox?.x ?? 0);
+      expect(managerBox?.x ?? -1).toBeGreaterThanOrEqual(panelBox?.x ?? 0);
+      expect((closeBox?.x ?? 0) + (closeBox?.width ?? 0)).toBeLessThanOrEqual(viewport.width);
+      await context.route("https://wa.me/**", (route) => route.abort());
+      const apiRequests: string[] = [];
+      const onRequest = (request: { url: () => string }) => {
+        if (new URL(request.url()).pathname.startsWith("/api/")) apiRequests.push(request.url());
+      };
+      page.on("request", onRequest);
+      const [popup] = await Promise.all([context.waitForEvent("page"), managerLink.click()]);
+      await popup.close();
+      await page.waitForTimeout(300);
+      page.off("request", onRequest);
+      expect(apiRequests).toEqual([]);
+
       const latest = () => page.getByTestId("chat-message-assistant").last();
       const send = async (text: string, mode: StandInMode, expectedCount: number) => {
         standInMode = mode;
@@ -492,8 +522,8 @@ for (const viewport of [
 
       // A pill is tappable and sends its own text.
       standInMode = "answer";
-      await page.getByTestId("chat-suggestion").filter({ hasText: "Kamar yang tersedia" }).click();
-      await expect(page.getByTestId("chat-message-user").first()).toHaveText("Kamar yang tersedia");
+      await page.getByTestId("chat-suggestion").filter({ hasText: "Kamar mana yang tersedia?" }).click();
+      await expect(page.getByTestId("chat-message-user").first()).toHaveText("Kamar mana yang tersedia?");
       await expect(latest()).toHaveAttribute("data-reply-type", "answer");
       await expect(latest().getByTestId("chat-suggestion")).toHaveText(ANSWER_SUGGESTIONS);
 
@@ -522,7 +552,7 @@ for (const viewport of [
       expect(chats).toHaveLength(4);
       const lastBody = JSON.parse(chats[3].body) as { history: Array<{ role: string; content: string }> };
       expect(lastBody.history).toHaveLength(6);
-      expect(lastBody.history[0]).toEqual({ role: "user", content: "Kamar yang tersedia" });
+      expect(lastBody.history[0]).toEqual({ role: "user", content: "Kamar mana yang tersedia?" });
       expect(lastBody.history.at(-1)?.role).toBe("assistant");
 
       if (viewport.isMobile) {
@@ -537,7 +567,7 @@ for (const viewport of [
           .flatMap((storage) => Object.keys(storage).map((key) => `${key}=${storage.getItem(key) ?? ""}`))
           .join("\n"),
       );
-      for (const text of ["Kamar yang tersedia", "halo", "zxcvbnm", "mau ngobrol sama pengelola"]) {
+      for (const text of ["Kamar mana yang tersedia?", "halo", "zxcvbnm", "mau ngobrol sama pengelola"]) {
         expect(stored).not.toContain(text);
       }
       expect(stored.toLowerCase()).not.toContain("chat");

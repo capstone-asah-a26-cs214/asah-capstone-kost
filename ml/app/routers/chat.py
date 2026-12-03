@@ -13,6 +13,7 @@ from app.schemas.error import ErrorBody
 from app.services.chat import (
     generate_chat_reply,
     guard_plan,
+    pill_retrieval,
     pre_classifier_plan,
     prepare_chat_plan,
     retrieval_query_for,
@@ -38,7 +39,8 @@ def chunk_log_id(chunk: Chunk) -> str:
     if chunk.source_type in {"faq", "room"}:
         return chunk.source_id
     if chunk.source_type == "profile":
-        return "profile"
+        # Round 2: profile-gender, profile-nearest_campus, profile-shared-<slug> (no free text).
+        return f"profile-{chunk.source_id}"
     return f"summary-{chunk.source_id}"
 
 
@@ -52,9 +54,13 @@ def _log_answer(
 ) -> None:
     """chatbot-rag R4.3 and chatbot-conversation R7.1: one metadata line per answer, never the
     question, history, reply, or chunk text."""
+    top_score, pill = "-", "no"
     if retrieval is None:
         hits, sources, failure, chunk_ids = 0, "-", retrieval_off or "-", "-"
     else:
+        if retrieval.top_score is not None:
+            top_score = f"{retrieval.top_score:.2f}"
+        pill = "yes" if retrieval.pill else "no"
         hits = len(retrieval.hits)
         sources = ",".join(sorted({hit.chunk.source_type for hit in retrieval.hits})) or "-"
         failure = retrieval.failure or "-"
@@ -66,7 +72,7 @@ def _log_answer(
         chunk_ids = ",".join(ids) or "-"
     get_logger().info(
         "chat_answer answer_path=%s intent=%s reply_type=%s fallback_reason=%s hits=%d sources=%s "
-        "chunk_ids=%s suggestions=%d history=%d follow_up=%s embedding_failure=%s",
+        "chunk_ids=%s top_score=%s pill=%s suggestions=%d history=%d follow_up=%s embedding_failure=%s",
         response.answer_path,
         response.intent,
         response.reply_type,
@@ -74,6 +80,8 @@ def _log_answer(
         hits,
         sources,
         chunk_ids,
+        top_score,
+        pill,
         len(response.suggestions),
         history_count,
         "yes" if follow_up else "no",
@@ -148,9 +156,12 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
     if guarded is not None and guarded.immediate is not None:
         return reply(guarded.immediate, None, guarded=True)
 
-    retrieval: RetrievalResult | None = None
+    # chatbot-conversation R4.7: a pill is answered from its own sources, without an embedding call.
+    retrieval: RetrievalResult | None = pill_retrieval(body)
     query, follow_up = retrieval_query_for(body)
-    if retriever is not None:
+    if retrieval is not None:
+        follow_up = False
+    elif retriever is not None:
         chunks = build_chunks(body.rooms, body.faq, body.profile)
         try:
             with anyio.fail_after(retrieval_timeout):
@@ -164,7 +175,13 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
         if retrieval.failure is not None:
             get_logger().warning("Chat retrieval unavailable (%s); using the FAQ keyword path.", retrieval.failure)
 
-    plan = prepare_chat_plan(body, classification, retrieval, follow_up=follow_up)
+    plan = prepare_chat_plan(
+        body,
+        classification,
+        retrieval,
+        follow_up=follow_up,
+        out_of_scope_below=retriever.config.out_of_scope_below if retriever is not None else None,
+    )
     if plan.immediate is not None:
         return reply(plan.immediate, retrieval, follow_up)
 

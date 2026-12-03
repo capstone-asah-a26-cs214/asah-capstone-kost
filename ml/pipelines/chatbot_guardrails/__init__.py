@@ -73,8 +73,9 @@ class GuardrailsStandInGemini(Gemini):
     ) -> str:
         self.calls.append(prompt)
         return (
-            "Halo kak, berdasarkan data katalog saat ini, silakan cek detail kamar UJI-G1 atau "
-            "hubungi pengelola lewat tombol WhatsApp ya kak."
+            # Round 2 of chatbot-conversation: answers no longer send the visitor to WhatsApp.
+            "Halo kak, berdasarkan data katalog saat ini, silakan cek detail kamar UJI-G1. "
+            "Ada lagi yang ingin kakak tanyakan?"
         )
 
 

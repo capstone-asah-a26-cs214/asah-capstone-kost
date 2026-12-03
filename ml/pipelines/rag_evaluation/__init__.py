@@ -6,19 +6,27 @@ Data (in the repo):
 - data/rag-eval/faq-public-2026-12-03.json: copy of the 17 public, verified FAQ entries;
 - data/simulated/rag-eval/knowledge-base.json: synthetic rooms and kost profile (simulation);
 - data/simulated/rag-eval/questions.csv: questions made by the team for the RAG test, each
-  labelled with its correct sources or "none" (no answer in the knowledge base).
+  labelled with its correct sources, "none" (about the kost, but no answer in the knowledge
+  base), or "off_topic" (not about the kost at all; round 2 of chatbot-conversation).
 
 Steps:
 1. Validate the data, and refuse questions that overlap the spec 8 dataset or the
    guardrails set after normalization.
-2. Split paraphrase groups 50/50 into dev and test, stratified by answerable/none, seed 42.
+2. Split paraphrase groups 50/50 into dev and test, stratified by answerable/none/off_topic,
+   seed 42.
 3. Run every question through the real classifier and the deterministic guards of
    POST /chat; embed only the questions that pass them (as in production).
 4. Choose k and the similarity threshold on dev only: the mean of "% answerable questions
-   answered" and "% no-answer questions refused"; ties go to the higher threshold, then the
-   smaller k.
-5. Report retrieval metrics on test, and the old flow (classifier + FAQ keywords) on the
+   answered" and "% no-answer questions (none and off_topic) refused"; ties go to the higher
+   threshold, then the smaller k.
+5. Then choose the lower threshold out_of_scope_below on dev only (chatbot-conversation R10):
+   the mean of "% off_topic answered out_of_scope" and "% none not answered out_of_scope";
+   ties go to the lower value.
+6. Report retrieval metrics on test, and the old flow (classifier + FAQ keywords) on the
    same test questions.
+
+With --baseline-chunking the same steps run on the chunking before round 2
+(pipelines/rag_evaluation/baseline_chunks.py) and only the report is written, never the config.
 
 Gemini is not called: "answered" means POST /chat would call Gemini with a context that holds
 a correct source; "refused" means Gemini would not be called. The quality of Gemini's wording
@@ -31,6 +39,7 @@ import csv
 import hashlib
 import json
 import random
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -44,6 +53,7 @@ from app.services.embeddings import Embedder
 from app.services.knowledge_base import Chunk, build_chunks
 from app.services.retrieval import RETRIEVAL_CONFIG_FILENAME, Hit, RetrievalConfig, RetrievalResult, Retriever
 from app.services.text_normalization import normalize_question_text
+from pipelines.rag_evaluation.baseline_chunks import baseline_expected, build_baseline_chunks
 
 ML_ROOT = Path(__file__).resolve().parents[2]
 REPO_ROOT = ML_ROOT.parent
@@ -53,12 +63,15 @@ DEFAULT_QUESTIONS_PATH = REPO_ROOT / "data" / "simulated" / "rag-eval" / "questi
 DEFAULT_SPEC8_QUESTIONS_PATH = REPO_ROOT / "data" / "simulated" / "chatbot-questions" / "questions.csv"
 DEFAULT_GUARDRAILS_PATH = ML_ROOT / "tests" / "data" / "guardrails-questions.json"
 DEFAULT_OUTPUT_PATH = REPO_ROOT / "docs" / "testing" / "rag-evaluation-results.json"
+DEFAULT_BASELINE_OUTPUT_PATH = REPO_ROOT / "docs" / "testing" / "rag-evaluation-results-before-chunking.json"
 DEFAULT_CONFIG_OUTPUT_PATH = DEFAULT_ARTIFACTS_DIR / RETRIEVAL_CONFIG_FILENAME
 
 QUESTION_LABEL = "dibuat tim untuk uji RAG"
 FAQ_LABEL = "salinan FAQ publik per 3 Desember 2026"
 SIMULATION_LABEL_PREFIX = "DATA SIMULASI"
 NO_ANSWER = "none"
+OFF_TOPIC = "off_topic"
+KINDS = ("answerable", NO_ANSWER, OFF_TOPIC)
 SEED = 42
 K_VALUES = tuple(range(1, 6))
 THRESHOLDS = tuple(round(0.30 + step * 0.01, 2) for step in range(61))
@@ -71,10 +84,11 @@ class Question:
     group_id: str
     text: str
     expected: frozenset[str]
+    kind: str = "answerable"  # "answerable", "none", or "off_topic"
 
     @property
     def answerable(self) -> bool:
-        return bool(self.expected)
+        return self.kind == "answerable"
 
 
 @dataclass
@@ -85,6 +99,7 @@ class QuestionRun:
     is_confident: bool
     guarded: bool
     guard_reason: str | None
+    guard_reply_type: str | None = None
     ranked: list[Hit] = field(default_factory=list)
     legacy_called: bool = False
     legacy_sources: frozenset[str] = frozenset()
@@ -147,11 +162,15 @@ def load_questions(
     chunk_keys: set[str],
     spec8_path: Path,
     guardrails_path: Path,
+    map_expected: Callable[[frozenset[str]], frozenset[str]] | None = None,
+    dropped: list[str] | None = None,
 ) -> list[Question]:
+    """Questions from the CSV. map_expected rewrites the sources (for --baseline-chunking); an
+    answerable question whose sources become empty is left out and its id added to dropped."""
     questions: list[Question] = []
     seen_ids: set[str] = set()
     seen_texts: set[str] = set()
-    group_kind: dict[str, bool] = {}
+    group_kind: dict[str, str] = {}
     other_sets = _normalized_texts(spec8_path, guardrails_path)
     overlap: list[str] = []
     with path.open("r", encoding="utf-8", newline="") as handle:
@@ -161,11 +180,20 @@ def load_questions(
             if row["used_for_training"] != "false":
                 raise ValueError(f"{row['question_id']}: used_for_training wajib false.")
             raw_sources = row["expected_sources"].strip()
-            expected = frozenset() if raw_sources == NO_ANSWER else frozenset(raw_sources.split("|"))
+            if raw_sources in (NO_ANSWER, OFF_TOPIC):
+                kind, expected = raw_sources, frozenset()
+            else:
+                kind, expected = "answerable", frozenset(raw_sources.split("|"))
+                if map_expected is not None:
+                    expected = map_expected(expected)
+                    if not expected:
+                        if dropped is not None:
+                            dropped.append(row["question_id"])
+                        continue
             unknown = sorted(expected - chunk_keys)
             if unknown:
                 raise ValueError(f"{row['question_id']}: sumber tidak ada di basis pengetahuan: {unknown}.")
-            question = Question(row["question_id"], row["group_id"], row["question"].strip(), expected)
+            question = Question(row["question_id"], row["group_id"], row["question"].strip(), expected, kind)
             if question.question_id in seen_ids:
                 raise ValueError(f"Id pertanyaan ganda: {question.question_id}.")
             seen_ids.add(question.question_id)
@@ -175,9 +203,10 @@ def load_questions(
             seen_texts.add(norm)
             if norm in other_sets:
                 overlap.append(question.question_id)
-            kind = group_kind.setdefault(question.group_id, question.answerable)
-            if kind != question.answerable:
-                raise ValueError(f"Grup {question.group_id} mencampur pertanyaan berjawaban dan tanpa jawaban.")
+            if group_kind.setdefault(question.group_id, kind) != kind:
+                raise ValueError(
+                    f"Grup {question.group_id} mencampur pertanyaan berjawaban, tanpa jawaban, dan di luar topik."
+                )
             questions.append(question)
     if overlap:
         raise ValueError(f"Pertanyaan bertumpang tindih dengan dataset spec 8 atau set guardrails: {overlap}.")
@@ -185,11 +214,11 @@ def load_questions(
 
 
 def split_groups(questions: list[Question], seed: int = SEED) -> dict[str, str]:
-    """Group id to "dev" or "test": half of each stratum (answerable, none) goes to dev."""
+    """Group id to "dev" or "test": half of each stratum (answerable, none, off_topic) goes to dev."""
     rng = random.Random(seed)
     split: dict[str, str] = {}
-    for answerable in (True, False):
-        groups = sorted({q.group_id for q in questions if q.answerable == answerable})
+    for kind in KINDS:
+        groups = sorted({q.group_id for q in questions if q.kind == kind})
         rng.shuffle(groups)
         half = len(groups) // 2
         for index, group in enumerate(groups):
@@ -216,17 +245,80 @@ def _legacy_sources(prompt: str, faq: list[dict[str, str]]) -> frozenset[str]:
     return frozenset(sources)
 
 
-def _decide(run: QuestionRun, request: ChatRequest, classification: Any, k: int, threshold: float) -> tuple[bool, list[Hit]]:
-    """(Gemini would be called, hits sent) for the new flow at this k and threshold."""
+def _top_score(run: QuestionRun) -> float | None:
+    return run.ranked[0].score if run.ranked else None
+
+
+def _decide(
+    run: QuestionRun,
+    request: ChatRequest,
+    classification: Any,
+    k: int,
+    threshold: float,
+    out_of_scope_below: float | None = None,
+) -> tuple[bool, list[Hit], str]:
+    """(Gemini would be called, hits sent, reply_type) for the new flow at this k and thresholds."""
     if run.guarded:
-        return False, []
+        return False, [], run.guard_reply_type or "fallback"
     hits = [hit for hit in run.ranked[:k] if hit.score >= threshold]
-    plan = prepare_chat_plan(request, classification, RetrievalResult(hits))
-    return plan.immediate is None, hits
+    plan = prepare_chat_plan(
+        request,
+        classification,
+        RetrievalResult(hits, top_score=_top_score(run)),
+        out_of_scope_below=out_of_scope_below,
+    )
+    if plan.immediate is None:
+        return True, hits, "answer"
+    return False, hits, plan.immediate.reply_type
 
 
 def _rate(numerator: int, denominator: int) -> float | None:
     return round(numerator / denominator, 4) if denominator else None
+
+
+def _mean(first: float | None, second: float | None) -> float | None:
+    return round((first + second) / 2, 4) if first is not None and second is not None else None
+
+
+def _floor_scores(
+    runs: list[QuestionRun],
+    requests: dict[str, ChatRequest],
+    classifications: dict[str, Any],
+    k: int,
+    threshold: float,
+    out_of_scope_below: float | None,
+) -> dict[str, Any]:
+    """chatbot-conversation R10: how the lower threshold splits out_of_scope from no_data."""
+    off_topic = [run for run in runs if run.question.kind == OFF_TOPIC]
+    none = [run for run in runs if run.question.kind == NO_ANSWER]
+    answerable = [run for run in runs if run.question.answerable and not run.guarded]
+    off_topic_oos = none_oos = none_no_data_or_clarify = 0
+    for run in [*off_topic, *none]:
+        qid = run.question.question_id
+        _, _, reply_type = _decide(run, requests[qid], classifications[qid], k, threshold, out_of_scope_below)
+        if run.question.kind == OFF_TOPIC:
+            off_topic_oos += reply_type == "out_of_scope"
+        else:
+            none_oos += reply_type == "out_of_scope"
+            none_no_data_or_clarify += reply_type in ("no_data", "clarify")
+    below = 0
+    if out_of_scope_below is not None:
+        below = sum(1 for run in answerable if (_top_score(run) or 0.0) < out_of_scope_below)
+    off_topic_rate = _rate(off_topic_oos, len(off_topic))
+    none_kept_rate = _rate(len(none) - none_oos, len(none))
+    return {
+        "out_of_scope_below": out_of_scope_below,
+        "off_topic_questions": len(off_topic),
+        "off_topic_out_of_scope": off_topic_oos,
+        "off_topic_out_of_scope_rate": off_topic_rate,
+        "none_questions": len(none),
+        "none_out_of_scope": none_oos,
+        "none_not_out_of_scope_rate": none_kept_rate,
+        "none_no_data_or_clarify": none_no_data_or_clarify,
+        "none_no_data_or_clarify_rate": _rate(none_no_data_or_clarify, len(none)),
+        "answerable_reaching_retrieval_with_top_score_below_floor": below,
+        "objective": _mean(off_topic_rate, none_kept_rate),
+    }
 
 
 def _new_flow_scores(
@@ -242,7 +334,7 @@ def _new_flow_scores(
     retrieved = recall_before = recall_after = correct_hits = all_hits = 0
     for run in runs:
         qid = run.question.question_id
-        called, hits = _decide(run, requests[qid], classifications[qid], k, threshold)
+        called, hits, _ = _decide(run, requests[qid], classifications[qid], k, threshold)
         keys = {hit.chunk.key for hit in hits}
         if run.question.answerable:
             if not run.guarded:
@@ -272,9 +364,7 @@ def _new_flow_scores(
         "sent_to_gemini_without_correct_source": wrong_context,
         "no_answer_refused": refused,
         "no_answer_refused_rate": refused_rate,
-        "objective": round((answered_rate + refused_rate) / 2, 4)
-        if answered_rate is not None and refused_rate is not None
-        else None,
+        "objective": _mean(answered_rate, refused_rate),
     }
 
 
@@ -309,18 +399,29 @@ def run_rag_evaluation(
     run_date: str | None = None,
     call_report: Any = None,
     embedding_location: str | None = None,
+    baseline_chunking: bool = False,
 ) -> dict[str, Any]:
+    """Run the evaluation. With baseline_chunking the chunking before round 2 is used, and the
+    retrieval config is never written (R5.12)."""
     faq = load_faq(faq_path)
     rooms, profile = load_knowledge_base(knowledge_base_path)
     faq_facts = [ChatFaqFact(**entry) for entry in faq]
     room_facts = [ChatRoomFact(**room) for room in rooms]
     profile_fact = ChatKostProfile(**profile)
-    chunks: list[Chunk] = build_chunks(room_facts, faq_facts, profile_fact)
+    dropped: list[str] = []
+    if baseline_chunking:
+        chunks: list[Chunk] = build_baseline_chunks(room_facts, faq_facts, profile_fact)
+        map_expected: Callable[[frozenset[str]], frozenset[str]] | None = baseline_expected
+    else:
+        chunks = build_chunks(room_facts, faq_facts, profile_fact)
+        map_expected = None
     questions = load_questions(
         questions_path,
         chunk_keys={chunk.key for chunk in chunks},
         spec8_path=spec8_path,
         guardrails_path=guardrails_path,
+        map_expected=map_expected,
+        dropped=dropped,
     )
     split = split_groups(questions)
     clf = classifier if classifier is not None else ArtifactQuestionClassifier.from_dir(DEFAULT_ARTIFACTS_DIR)
@@ -350,6 +451,7 @@ def run_rag_evaluation(
             is_confident=effective.is_confident,
             guarded=guarded is not None,
             guard_reason=guarded.immediate.fallback_reason if guarded is not None and guarded.immediate else None,
+            guard_reply_type=guarded.immediate.reply_type if guarded is not None and guarded.immediate else None,
         )
         if not run.guarded:
             run.ranked = retriever.rank(question.text, chunks)
@@ -373,19 +475,38 @@ def run_rag_evaluation(
     assert best is not None
     chosen_threshold, chosen_k = best[1], -best[2]
 
+    # The lower threshold, on dev only, after k and the answer threshold (R5.11).
+    floor_grid = [value for value in THRESHOLDS if value <= chosen_threshold]
+    best_floor: tuple[float, float] | None = None
+    for value in floor_grid:
+        objective = _floor_scores(dev, requests, classifications, chosen_k, chosen_threshold, value)["objective"]
+        if objective is None:
+            continue
+        candidate = (objective, -value)
+        if best_floor is None or candidate > best_floor:
+            best_floor = candidate
+    chosen_floor = -best_floor[1] if best_floor is not None else None
+
     dev_scores = _new_flow_scores(dev, requests, classifications, chosen_k, chosen_threshold)
     test_scores = _new_flow_scores(test, requests, classifications, chosen_k, chosen_threshold)
+    dev_floor = _floor_scores(dev, requests, classifications, chosen_k, chosen_threshold, chosen_floor)
+    test_floor = _floor_scores(test, requests, classifications, chosen_k, chosen_threshold, chosen_floor)
+    test_without_floor = _floor_scores(test, requests, classifications, chosen_k, chosen_threshold, None)
     legacy_test = _legacy_scores(test)
 
     rows = []
     for run in test:
         qid = run.question.question_id
-        called, hits = _decide(run, requests[qid], classifications[qid], chosen_k, chosen_threshold)
+        called, hits, reply_type = _decide(
+            run, requests[qid], classifications[qid], chosen_k, chosen_threshold, chosen_floor
+        )
+        top = _top_score(run)
         rows.append(
             {
                 "question_id": qid,
                 "group_id": run.question.group_id,
-                "expected_sources": sorted(run.question.expected) or [NO_ANSWER],
+                "kind": run.question.kind,
+                "expected_sources": sorted(run.question.expected) or [run.question.kind],
                 "classifier_intent": run.intent,
                 "classifier_confident": run.is_confident,
                 "guarded": run.guarded,
@@ -393,7 +514,9 @@ def run_rag_evaluation(
                 "top_k_before_threshold": [
                     {"source": hit.chunk.key, "score": round(hit.score, 4)} for hit in run.ranked[:chosen_k]
                 ],
+                "top_score": round(top, 4) if top is not None else None,
                 "rag_sent_to_gemini": called,
+                "rag_reply_type": reply_type,
                 "rag_sources_sent": sorted(hit.chunk.key for hit in hits),
                 "legacy_sent_to_gemini": run.legacy_called,
                 "legacy_sources_sent": sorted(run.legacy_sources),
@@ -413,7 +536,15 @@ def run_rag_evaluation(
 
     report: dict[str, Any] = {
         "label": "Evaluasi retrieval chatbot RAG (spec chatbot-rag R5)",
-        "generated_by": "python -m pipelines.rag_evaluation",
+        "generated_by": "python -m pipelines.rag_evaluation" + (" --baseline-chunking" if baseline_chunking else ""),
+        "chunking": (
+            "sebelum putaran 2: satu potongan profile:shared_facilities, tanpa room_summary:facility-* "
+            "(pipelines/rag_evaluation/baseline_chunks.py); harapan profile:shared-* dipetakan ke "
+            "profile:shared_facilities dan room_summary:facility-* dibuang"
+            if baseline_chunking
+            else "putaran 2: satu potongan per fasilitas bersama dan ringkasan per fasilitas kamar"
+        ),
+        "questions_left_out_after_mapping": dropped,
         "run_date": date,
         "embedding_model": embedder.model,
         "output_dimensionality": embedder.dimensionality,
@@ -428,7 +559,7 @@ def run_rag_evaluation(
             "chunk_sources": sorted({chunk.source_type for chunk in chunks}),
         },
         "split": {
-            "method": "grup parafrasa dibagi 50/50 per strata (berjawaban, tanpa jawaban), seed 42",
+            "method": "grup parafrasa dibagi 50/50 per strata (berjawaban, none, off_topic), seed 42",
             "dev_groups": sorted(group for group, side in split.items() if side == "dev"),
             "test_groups": sorted(group for group, side in split.items() if side == "test"),
             "dev_questions": len(dev),
@@ -443,9 +574,17 @@ def run_rag_evaluation(
             "top_k": chosen_k,
             "min_similarity": chosen_threshold,
             "dev_scores": dev_scores,
+            "out_of_scope_below": chosen_floor,
+            "out_of_scope_below_objective": (
+                "rata-rata (persen off_topic yang dijawab out_of_scope, persen none yang tidak dijawab out_of_scope); "
+                "grid 0,30 sampai ambang jawab, langkah 0,01; seri ke ambang lebih rendah"
+            ),
+            "dev_floor_scores": dev_floor,
         },
         "test": {
             "rag": test_scores,
+            "floor": test_floor,
+            "floor_disabled_for_comparison": test_without_floor,
             "legacy_flow": legacy_test,
             "legacy_flow_note": (
                 "Alur lama: classifier + cabang intent + kata kunci FAQ (prepare_legacy_chat_plan) pada pertanyaan "
@@ -455,7 +594,9 @@ def run_rag_evaluation(
         },
         "definitions": {
             "answered": "Pertanyaan berjawaban yang membuat POST /chat memanggil Gemini dengan konteks berisi minimal satu sumber benar.",
-            "no_answer_refused": "Pertanyaan tanpa jawaban yang tidak diteruskan ke Gemini (jawaban cadangan, klarifikasi, atau penolakan).",
+            "no_answer_refused": "Pertanyaan none dan off_topic yang tidak diteruskan ke Gemini (jawaban cadangan, klarifikasi, atau penolakan).",
+            "off_topic": "Pertanyaan yang sama sekali bukan tentang kost; harapannya out_of_scope.",
+            "none": "Pertanyaan tentang kost yang jawabannya tidak ada di basis pengetahuan; harapannya no_data atau clarify.",
             "recall_at_k": "Pertanyaan berjawaban yang lolos penjaga dengan minimal satu sumber benar di top-k (sebelum dan sesudah ambang).",
             "precision_at_k": "Potongan benar dibagi semua potongan di atas ambang, untuk pertanyaan berjawaban yang lolos penjaga.",
             "not_measured": "Isi jawaban Gemini tidak dinilai; Gemini tidak dipanggil dalam evaluasi ini.",
@@ -465,11 +606,17 @@ def run_rag_evaluation(
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    config = {
+    if baseline_chunking:
+        return report
+    config: dict[str, Any] = {
         "embedding_model": embedder.model,
         "output_dimensionality": embedder.dimensionality,
         "top_k": chosen_k,
         "min_similarity": chosen_threshold,
+    }
+    if chosen_floor is not None:
+        config["out_of_scope_below"] = chosen_floor
+    config |= {
         "selected_on": "dev",
         "generated_by": "python -m pipelines.rag_evaluation",
         "run_date": date,

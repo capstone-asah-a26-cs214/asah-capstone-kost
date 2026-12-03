@@ -59,8 +59,8 @@ def main() -> int:
         + ", ".join(f"{key} {value['match']}/{value['total']}" for key, value in summary["by_category"].items())
         + ". Per reply_type harapan: "
         + ", ".join(f"{key} {value['match']}/{value['total']}" for key, value in summary["by_expected_reply_type"].items())
-        + f". Saran: sumber sendiri terambil {suggestions['own_source_retrieved']}/{suggestions['topics_with_data']}, "
-        f"dijawab saat diketuk {suggestions['answered_when_tapped']}/{suggestions['topics_with_data']}. "
+        + f". Pil: dijawab saat diketuk {suggestions['answered_when_tapped']}/{suggestions['pills']}, "
+        f"retrieval biasa menemukan sumbernya {suggestions['plain_retrieval_finds_own_source']}/{suggestions['pills']}. "
         f"Hasil: {args.output}"
     )
     return 0

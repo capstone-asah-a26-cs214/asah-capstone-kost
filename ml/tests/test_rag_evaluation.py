@@ -16,7 +16,9 @@ from pipelines.rag_evaluation import (
     DEFAULT_FAQ_PATH,
     DEFAULT_KNOWLEDGE_BASE_PATH,
     DEFAULT_QUESTIONS_PATH,
+    KINDS,
     NO_ANSWER,
+    OFF_TOPIC,
     QUESTION_LABEL,
     REPO_ROOT,
     load_knowledge_base,
@@ -26,9 +28,10 @@ from pipelines.rag_evaluation import (
     DEFAULT_SPEC8_QUESTIONS_PATH,
     DEFAULT_GUARDRAILS_PATH,
 )
+from pipelines.rag_evaluation.baseline_chunks import baseline_expected
 from pipelines.rag_evaluation.embedding_cache import CachingCountingEmbedder, EmbeddingCallLimitExceeded
 from app.schemas.chat import ChatFaqFact, ChatKostProfile, ChatRoomFact
-from app.services.knowledge_base import build_chunks
+from app.services.knowledge_base import build_chunks, slug
 from tests.support.fakes import FakeEmbedder
 
 
@@ -76,10 +79,39 @@ def test_split_keeps_groups_whole_and_is_stratified_and_seeded() -> None:
     )
     split = split_groups(questions)
     assert split == split_groups(questions)
-    for answerable in (True, False):
-        groups = {q.group_id for q in questions if q.answerable == answerable}
+    for kind in KINDS:
+        groups = {q.group_id for q in questions if q.kind == kind}
+        assert groups, kind
         dev = [g for g in groups if split[g] == "dev"]
         assert len(dev) == len(groups) // 2
+
+
+def test_round_two_groups_cover_each_facility_unticked_ones_and_off_topic() -> None:
+    """chatbot-rag R5.10: per-facility questions, unticked facilities stay none, off_topic exists."""
+    questions = load_questions(
+        DEFAULT_QUESTIONS_PATH,
+        chunk_keys=chunk_keys(),
+        spec8_path=DEFAULT_SPEC8_QUESTIONS_PATH,
+        guardrails_path=DEFAULT_GUARDRAILS_PATH,
+    )
+    _rooms, profile = load_knowledge_base(DEFAULT_KNOWLEDGE_BASE_PATH)
+    expected = set().union(*(q.expected for q in questions))
+    for label in profile["shared_facilities"]:
+        assert f"profile:shared-{slug(label)}" in expected, label
+    assert "profile:shared_facilities" not in expected
+    assert not {"Parkir mobil", "TV bersama"} & set(profile["shared_facilities"])
+    assert len({q.group_id for q in questions if q.kind == OFF_TOPIC}) >= 6
+    texts = {q.text: q.kind for q in questions}
+    assert texts["bisa parkir mobil di kos?"] == NO_ANSWER
+    assert texts["ada kulkas bersama?"] == NO_ANSWER
+
+
+def test_baseline_mapping_joins_shared_facilities_and_drops_facility_summaries() -> None:
+    assert baseline_expected(frozenset({"profile:shared-cctv", "faq:faq-14"})) == frozenset(
+        {"profile:shared_facilities", "faq:faq-14"}
+    )
+    assert baseline_expected(frozenset({"room_summary:facility-shower", "room:SIM-D1"})) == frozenset({"room:SIM-D1"})
+    assert baseline_expected(frozenset({"room_summary:facility-shower"})) == frozenset()
 
 
 def test_overlap_with_the_spec8_dataset_is_refused(tmp_path: Path) -> None:
@@ -109,7 +141,15 @@ def test_pipeline_runs_offline_and_writes_report_and_config(tmp_path: Path) -> N
     assert report["run_date"] == "2026-12-03"
     assert {"rag", "legacy_flow"} <= set(report["test"])
     assert report["embedding_calls"]["api_requests"] > 0
-    assert json.loads(config.read_text(encoding="utf-8"))["selected_on"] == "dev"
+    written = json.loads(config.read_text(encoding="utf-8"))
+    assert written["selected_on"] == "dev"
+    # chatbot-conversation R10: the lower threshold comes from dev and never passes the answer threshold.
+    floor = report["selection"]["out_of_scope_below"]
+    assert floor is not None and 0.30 <= floor <= report["selection"]["min_similarity"]
+    assert written["out_of_scope_below"] == floor
+    assert {"floor", "floor_disabled_for_comparison"} <= set(report["test"])
+    assert report["test"]["floor"]["off_topic_questions"] > 0
+    assert {row["kind"] for row in report["test_rows"]} == {"answerable", NO_ANSWER, OFF_TOPIC}
 
     # A rerun hits the cache only and gives the same report.
     again = CachingCountingEmbedder(FakeEmbedder(), tmp_path / "cache", repo_root=REPO_ROOT)
@@ -119,6 +159,23 @@ def test_pipeline_runs_offline_and_writes_report_and_config(tmp_path: Path) -> N
     assert again.api_requests == 0
     assert second["selection"] == report["selection"]
     assert second["test"] == report["test"]
+
+    # Baseline chunking: same questions, old chunks, report only (R5.12).
+    baseline_config = tmp_path / "baseline-config.json"
+    baseline = run_rag_evaluation(
+        embedder=FakeEmbedder(),
+        output_path=tmp_path / "baseline.json",
+        config_output_path=baseline_config,
+        run_date="2026-12-03",
+        baseline_chunking=True,
+    )
+    assert not baseline_config.exists()
+    assert baseline["generated_by"].endswith("--baseline-chunking")
+    assert "profile" in baseline["data"]["chunk_sources"]
+    assert baseline["data"]["chunks"] < report["data"]["chunks"]
+    assert baseline["questions_left_out_after_mapping"] == []
+    sent = {source for row in baseline["test_rows"] for source in row["rag_sources_sent"]}
+    assert not any(source.startswith(("profile:shared-", "room_summary:facility-")) for source in sent)
 
 
 def test_cache_refuses_a_folder_inside_the_repo() -> None:

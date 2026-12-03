@@ -99,7 +99,7 @@ async function seedResponsiveCatalog(): Promise<void> {
 }
 
 // Made-up pills of the stand-in kost-ml (simulated data only).
-const CHAT_STANDIN_SUGGESTIONS = ["Kamar yang tersedia", "Harga kamar non-AC", "Fasilitas kamar", "Boleh bawa hewan?"];
+const CHAT_STANDIN_SUGGESTIONS = ["Kamar mana yang tersedia?", "Berapa harga kamar non-AC?", "Kamar mana yang ada lemari?", "Boleh membawa hewan peliharaan?"];
 
 async function startMlStandIn(): Promise<void> {
   standIn = createServer((req, res) => {
@@ -480,8 +480,8 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
 
       // Tapping a pill sends its text; the stand-in answer carries no pills,
       // so none remain afterwards (chatbot-conversation R4.6).
-      await page.getByTestId("chat-suggestion").filter({ hasText: "Fasilitas kamar" }).click();
-      await expect(page.getByTestId("chat-message-user")).toHaveText("Fasilitas kamar");
+      await page.getByTestId("chat-suggestion").filter({ hasText: "Kamar mana yang ada lemari?" }).click();
+      await expect(page.getByTestId("chat-message-user")).toHaveText("Kamar mana yang ada lemari?");
       await expect(page.getByTestId("chat-message-assistant")).toContainText("katalog");
       await expect(page.getByTestId("chat-suggestion")).toHaveCount(0);
 

@@ -13,6 +13,7 @@ import {
   CHAT_GREETING_MESSAGE,
   CHAT_INPUT_PLACEHOLDER,
   CHAT_LAUNCHER_ARIA_LABEL,
+  CHAT_MANAGER_LINK_LABEL,
   CHAT_MESSAGE_LIMIT,
   CHAT_PRIVACY_INFO_LABEL,
   CHAT_PRIVACY_NOTICE,
@@ -30,6 +31,7 @@ import {
   normalizeChatReplyType,
   validateChatDraft,
 } from "@/lib/chat-text";
+import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { webRoot } from "./helpers/repo-files";
 import { stripComments } from "./helpers/source-text";
 
@@ -153,6 +155,33 @@ describe("reply types and pills of the widget (chatbot-conversation R1, R3.4, R4
     );
     expect(widgetSource).not.toMatch(/CHAT_QUICK_PROMPTS|Di mana lokasi kostnya/);
     expect(CHAT_WARMUP_INTERVAL_MS).toBe(30_000);
+  });
+});
+
+// Round 2 of chatbot-conversation (3 December 2026): "Chat pengelola" in the widget header.
+describe("Chat pengelola link in the widget header (chatbot-conversation R1.9)", () => {
+  it("uses the general template without a room link and is never recorded", () => {
+    expect(CHAT_MANAGER_LINK_LABEL).toBe("Chat pengelola");
+    const url = whatsappGeneralUrl("620000000000", "Kost Umik Susi");
+    expect(url).not.toBeNull();
+    expect(url).toMatch(/^https:\/\/wa\.me\/620000000000\?text=/);
+    expect(decodeURIComponent(url ?? "")).not.toContain("/kamar/");
+    expect(whatsappGeneralUrl(null, "Kost Umik Susi")).toBeNull();
+
+    const widgetSource = stripComments(
+      readFileSync(path.join(webRoot, "components", "catalog", "chat-widget.tsx"), "utf8"),
+    );
+    const header = widgetSource.slice(
+      widgetSource.indexOf('data-testid="chat-manager-link"') - 400,
+      widgetSource.indexOf("{CHAT_MANAGER_LINK_LABEL}"),
+    );
+    expect(header).toContain("whatsappUrl !== null &&");
+    expect(header).toContain("href={whatsappUrl}");
+    expect(header).toContain('target="_blank"');
+    expect(header).toContain('rel="noopener noreferrer"');
+    expect(header).toContain("min-h-11");
+    expect(header).not.toMatch(/onClick|sendBeacon|fetch\(/);
+    expect(widgetSource).not.toMatch(/sendBeacon|whatsapp-click/);
   });
 });
 

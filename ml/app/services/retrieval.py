@@ -32,6 +32,9 @@ class RetrievalConfig:
     output_dimensionality: int
     top_k: int
     min_similarity: float
+    # chatbot-conversation R10 (round 2): a best score below this means out_of_scope.
+    # None (an artifact without the key) keeps the earlier rule.
+    out_of_scope_below: float | None = None
 
 
 @dataclass(frozen=True)
@@ -45,6 +48,10 @@ class RetrievalResult:
     hits: list[Hit]
     # None when the search ran; otherwise the reason it could not run.
     failure: str | None = None
+    # The best similarity before the threshold, or None when the search did not run.
+    top_score: float | None = None
+    # True when the hits are the sources of a suggestion pill (R4.7), not a similarity search.
+    pill: bool = False
 
 
 def load_retrieval_config(artifacts_dir: Path) -> RetrievalConfig | None:
@@ -52,13 +59,15 @@ def load_retrieval_config(artifacts_dir: Path) -> RetrievalConfig | None:
     path = artifacts_dir / RETRIEVAL_CONFIG_FILENAME
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
+        floor = raw.get("out_of_scope_below")
         config = RetrievalConfig(
             embedding_model=str(raw["embedding_model"]).strip(),
             output_dimensionality=int(raw["output_dimensionality"]),
             top_k=int(raw["top_k"]),
             min_similarity=float(raw["min_similarity"]),
+            out_of_scope_below=None if floor is None else float(floor),
         )
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
     if (
         not config.embedding_model
@@ -66,6 +75,9 @@ def load_retrieval_config(artifacts_dir: Path) -> RetrievalConfig | None:
         or not 1 <= config.top_k <= 20
         or not -1.0 <= config.min_similarity <= 1.0
     ):
+        return None
+    if config.out_of_scope_below is not None and not -1.0 <= config.out_of_scope_below <= config.min_similarity:
+        # chatbot-conversation R10.5: a floor above the answer threshold is not a valid file.
         return None
     return config
 
@@ -137,8 +149,12 @@ class Retriever:
 
     def rank(self, message: str, chunks: list[Chunk]) -> list[Hit]:
         """Top-k chunks at or above the threshold. Errors are raised (pipelines.rag_evaluation)."""
+        return self.scored(message, chunks)[0]
+
+    def scored(self, message: str, chunks: list[Chunk]) -> tuple[list[Hit], float | None]:
+        """(top-k chunks at or above the threshold, best score before the threshold). Errors are raised."""
         if not chunks:
-            return []
+            return [], None
         index, indexed_chunks = self._index_for(chunks)
         query = _normalized_matrix(self.embedder.embed([message], task="RETRIEVAL_QUERY"))
         return self.hits_from_index(index, indexed_chunks, query)
@@ -148,21 +164,27 @@ class Retriever:
         if not chunks:
             return RetrievalResult([])
         try:
-            return RetrievalResult(self.rank(message, chunks))
+            hits, top_score = self.scored(message, chunks)
+            return RetrievalResult(hits, top_score=top_score)
         except EmbeddingUnavailable as exc:
             return RetrievalResult([], getattr(exc, "reason", "provider_error"))
         except Exception:  # noqa: BLE001 - FAISS or numpy failure; never fail the request
             return RetrievalResult([], "index_error")
 
-    def hits_from_index(self, index: Any, chunks: list[Chunk], query: Any) -> list[Hit]:
+    def hits_from_index(self, index: Any, chunks: list[Chunk], query: Any) -> tuple[list[Hit], float | None]:
         limit = min(self.config.top_k, len(chunks))
         scores, positions = index.search(query, limit)
         hits = []
+        top_score: float | None = None
         for score, position in zip(scores[0].tolist(), positions[0].tolist()):
-            if position < 0 or score < self.config.min_similarity:
+            if position < 0:
+                continue
+            if top_score is None or score > top_score:
+                top_score = float(score)
+            if score < self.config.min_similarity:
                 continue
             hits.append(Hit(chunks[position], float(score)))
-        return hits
+        return hits, top_score
 
 
 def disabled_reason(

@@ -104,6 +104,8 @@ export const CHAT_OUT_OF_SCOPE_BADGE = "Di luar topik";
 export const CHAT_HANDOFF_BADGE = "Perlu pengelola";
 export const CHAT_WHATSAPP_LABEL = "Hubungi pengelola lewat WhatsApp";
 export const CHAT_WHATSAPP_OPTION_LABEL = "Tanya pengelola via WhatsApp";
+// chatbot-conversation R1.9 (round 2): small link in the widget header, general template, not recorded.
+export const CHAT_MANAGER_LINK_LABEL = "Chat pengelola";
 export const CHAT_RELATED_ROOMS_LABEL = "Kamar terkait:";
 
 export const CHAT_HISTORY_LIMIT = MAX_CHAT_HISTORY;

@@ -335,20 +335,40 @@ Tiga berkas dipakai `python -m pipelines.rag_evaluation` dan `pipelines.chatbot_
 - **Label:** `"DATA SIMULASI — kamar dan profil kost sintetis untuk uji RAG, bukan data usaha Kost Umik Susi"`.
 - **Sumber:** dibuat tim untuk uji RAG, 3 Desember 2026. Ada 12 kamar `SIM-D1`–`SIM-D4` dan `SIM-B1`–`SIM-B8`. Harga sengaja janggal (misalnya Rp1.234.000) dan tidak memakai Rp600.000 atau Rp700.000 (`CLAUDE.md` bagian 8). Satu kamar tanpa harga, dua berstatus `unconfirmed`, dan satu berstatus simulasi, untuk menguji status "belum terkonfirmasi".
 - **Bentuk:** `rooms[]` mengikuti fakta kamar kontrak 4.4 (`code`, `name`, `room_type`, `monthly_price`, `facilities`, `house_location`, `has_ac`, `status`, `status_updated_at`, `is_status_simulated`). `profile` mengikuti field `profile` kontrak 4.4 (`gender`, `shared_facilities` berupa label dari daftar profil kost, `nearest_campus`, `distance_km`). Semua nilainya sintetis.
+- **Putaran 2 `chatbot-conversation` (3 Desember 2026):** profil memuat 9 dari 11 pilihan fasilitas bersama panel. "Parkir mobil" dan "TV bersama" sengaja tidak dicentang, untuk menguji bahwa fasilitas yang tidak dicentang tetap dijawab `no_data`. `SIM-D1` dan `SIM-B1` ditambah "Shower", dan `SIM-D1`–`SIM-D3` ditambah "Kloset duduk". "Air panas" dan "Wi-Fi" kamar yang ada di rencana tidak ditambahkan: grup `N05` (air panas) berlabel `none`, dan pertanyaan Wi-Fi dipetakan ke fasilitas bersama.
 
 ### 3. `data/simulated/rag-eval/questions.csv` — set pertanyaan uji RAG
 
 - **Label:** setiap baris `source_label = "dibuat tim untuk uji RAG"` dan `used_for_training = false`.
-- **Isi:** 157 pertanyaan dalam 57 grup parafrasa. 113 pertanyaan berjawaban (42 grup) dan 44 pertanyaan tanpa jawaban (15 grup, sekitar 28%).
+- **Isi:** 201 pertanyaan dalam 79 grup parafrasa: 139 berjawaban (55 grup), 40 tanpa jawaban `none` (15 grup), dan 22 di luar topik `off_topic` (9 grup).
+- **Putaran 2 `chatbot-conversation` (3 Desember 2026), ditulis sebelum run:**
+  - `profile:shared_facilities` dipetakan secara mekanis ke potongan fasilitas yang ditanyakan:
+    - R009 ke kunci gerbang;
+    - R034–R036 ke dispenser;
+    - R037–R039, R112, dan R113 ke Wi-Fi;
+    - R040 dan R042 ke CCTV dan kunci gerbang;
+    - R041 ke CCTV;
+    - R052 ke ruang jemur;
+    - R053 ke ruang cuci dan ruang jemur;
+    - R054 ke ruang cuci;
+    - R055–R057 ke parkir motor.
+  - Grup G34, G37 (R101 dan R103), dan G38 ditambah sumber ringkasan fasilitas kamar.
+  - Grup baru:
+    - G43–G51: per fasilitas bersama;
+    - G52–G55: per fasilitas kamar;
+    - N16–N19 (`none`): parkir mobil, TV bersama, fasilitas olahraga, dan TV kamar;
+    - N20–N24 (`off_topic`).
+  - N01, N02, N12, dan N15 (resep, cuaca, info kampus, hiburan) dilabel ulang dari `none` ke `off_topic`, karena kategori ini baru ada.
+  - R133 diganti kalimatnya sebelum run karena sama persis dengan teks pil "Kamar mana yang ada shower?". Pil dijawab lewat sumbernya sendiri, jadi soal itu tidak lagi menguji retrieval.
 - **Tumpang tindih:** pipeline menolak pertanyaan yang sama (setelah normalisasi) dengan dataset spec 8 (`data/simulated/chatbot-questions/questions.csv`) atau set *guardrails* (`ml/tests/data/guardrails-questions.json`).
-- **Pembagian:** per grup parafrasa, 50/50 dev/test berstrata berjawaban/tanpa jawaban, `seed = 42`. Ambang dan `k` hanya dipilih dari dev.
+- **Pembagian:** per grup parafrasa, 50/50 dev/test berstrata berjawaban/`none`/`off_topic`, `seed = 42`. Ambang, `k`, dan ambang bawah `out_of_scope_below` hanya dipilih dari dev.
 
 | Kolom | Tipe | Arti |
 | --- | --- | --- |
 | `question_id` | `R001`… (berjawaban), `N001`… (tanpa jawaban) | Id unik. |
 | `group_id` | `G01`…, `N01`… | Grup parafrasa. Satu grup selalu berada di satu bagian split. |
 | `question` | teks | Pertanyaan dengan gaya bahasa sehari-hari calon penghuni. |
-| `expected_sources` | daftar dipisah `\|`, atau `none` | Sumber yang benar, dalam bentuk kunci potongan: `faq:faq-NN`, `room:SIM-..`, `profile:gender`, `profile:shared_facilities`, `profile:nearest_campus`, `room_summary:ac`, `room_summary:availability`, `room_summary:price`. Cukup satu yang terambil. `none` berarti jawabannya tidak ada di basis pengetahuan. |
+| `expected_sources` | daftar dipisah `\|`, `none`, atau `off_topic` | Sumber yang benar, dalam bentuk kunci potongan: `faq:faq-NN`, `room:SIM-..`, `profile:gender`, `profile:shared-<slug>` (satu per fasilitas bersama), `profile:nearest_campus`, `room_summary:ac`, `room_summary:availability`, `room_summary:price`, `room_summary:facility-<slug>`. Cukup satu yang terambil. `none` berarti pertanyaannya tentang kost, tetapi jawabannya tidak ada di basis pengetahuan. `off_topic` berarti pertanyaannya sama sekali bukan tentang kost. |
 | `source_label` | teks tetap | `dibuat tim untuk uji RAG`. |
 | `used_for_training` | `false` | Tidak dipakai melatih model apa pun. |
 
@@ -360,7 +380,11 @@ Tiga berkas dipakai `python -m pipelines.rag_evaluation` dan `pipelines.chatbot_
 
 - **Label:** `"dibuat tim untuk uji percakapan"`, `used_for_training = false`. Bukan data latih model dan tidak tampil di katalog.
 - **Sumber:** dibuat tim pada 3 Desember 2026 untuk `python -m pipelines.chat_conversation_evaluation`. Label harapan per giliran ditulis dari aturan spec sebelum pipeline pertama kali dijalankan. Satu pesan (C06 giliran 1) diganti sebelum run pertama karena pemeriksaan tumpang tindih pipeline menolaknya.
-- **Isi:** 24 percakapan, 38 giliran, dalam kategori `sapaan`, `terima_kasih`, `lanjutan`, `di_luar_topik`, `tanpa_data`, `handoff_beruntun`, `handoff_langsung`, dan `obrolan_ringan`.
+- **Putaran 2 (3 Desember 2026, keputusan pemilik repo):** `out_of_scope` tidak lagi dihitung untuk handoff. Karena aturan ini, harapan C19#2 dan C20#2 berubah dari `handoff` ke `out_of_scope`. C25–C27 ditambahkan sebelum run untuk tiga urutan hitung handoff yang diminta pemilik:
+  - no_data, out_of_scope, lalu no_data menjadi handoff;
+  - no_data, answer, lalu no_data tetap no_data;
+  - no_data, thanks, lalu no_data menjadi handoff.
+- **Isi:** 27 percakapan, 47 giliran, dalam kategori `sapaan`, `terima_kasih`, `lanjutan`, `di_luar_topik`, `tanpa_data`, `handoff_beruntun`, `handoff_langsung`, dan `obrolan_ringan`.
 - **Tumpang tindih:** pipeline menolak pesan yang sama (setelah normalisasi) dengan dataset spec 8, set RAG (`data/simulated/rag-eval/questions.csv`), atau set *guardrails*.
 - **Basis pengetahuan:** salinan FAQ publik dan kamar serta profil sintetis yang sama dengan data uji RAG di atas.
 - **Data pribadi:** tidak ada. Tidak memuat nomor WhatsApp, alamat, koordinat, atau tautan Maps.

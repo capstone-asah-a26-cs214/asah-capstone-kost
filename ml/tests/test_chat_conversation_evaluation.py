@@ -71,8 +71,11 @@ def test_pipeline_runs_offline_sends_widget_history_and_writes_the_report(tmp_pa
     assert by_id[("C23", 1)]["reply_type"] == "handoff"
     assert set(report["summary"]["by_category"]) >= REQUIRED_CATEGORIES
     suggestions = report["suggestions"]["rows"]
-    assert suggestions and all(row["expected_sources"] for row in suggestions)
+    assert suggestions and all(row["sources"] for row in suggestions)
     assert all(row["topic"] != "location" for row in suggestions)
+    # R4.9: every pill the knowledge base can produce is answered when tapped.
+    assert all(row["reply_type_when_tapped"] == "answer" for row in suggestions)
+    assert report["suggestions"]["answered_when_tapped"] == report["suggestions"]["pills"]
     assert "Lokasi" not in json.dumps(suggestions)
 
 

@@ -1,8 +1,9 @@
 {
   "embedding_model": "gemini-embedding-001",
   "output_dimensionality": 768,
-  "top_k": 2,
-  "min_similarity": 0.71,
+  "top_k": 5,
+  "min_similarity": 0.74,
+  "out_of_scope_below": 0.62,
   "selected_on": "dev",
   "generated_by": "python -m pipelines.rag_evaluation",
   "run_date": "2026-12-03"

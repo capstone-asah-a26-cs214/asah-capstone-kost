@@ -230,3 +230,121 @@ Commit `c999f3a`. Urutan `kost-web` dulu, lalu `kost-ml` (`docs/keputusan.md`). 
 - **Pil awal di desktop.** Pil awal digeser ke samping bila tidak muat satu baris. Tanpa layar sentuh, pil yang tersembunyi dicapai dengan Tab atau gulir horizontal.
 - **Out-of-scope kurang tepat.** Pertanyaan umum di luar topik yang tidak dikenali classifier sebagai `out_of_scope` yang yakin dijawab `no_data` (bagian 3).
 - **Pil "Cara pembayaran sewa".** Saat diketuk, pil ini dijawab `out_of_scope` pada basis uji sintetis (bagian 3).
+
+Bagian 10 adalah keadaan putaran 1. Pil "Cara pembayaran sewa" dan `out_of_scope` yang kurang tepat ditangani di putaran 2 (bagian 11).
+
+## 11. Putaran 2: keputusan pemilik repo atas temuan (3 Desember 2026, kontrak 0.12)
+
+Keputusan dicatat di `docs/keputusan.md`. Spec: `chatbot-conversation` R1.3, R1.9, R3.3, R3.3a, R4.7–R4.9, dan R10; `chatbot-rag` R1.8–R1.10 dan R5.10–R5.12.
+
+### 11.1 Diagnosis 5 giliran gagal putaran 1 (`F:\kost-scratch\log-900-diagnose.txt`)
+
+Diagnosis dijalankan dengan kode `15cb8f4` dan cache embedding saja: 0 permintaan API, 40 dari cache.
+
+| Giliran | Pesan | Hasil, harapan | Penyebab |
+| --- | --- | --- | --- |
+| C13#1 | presiden pertama | `no_data`, `out_of_scope` | Classifier `unknown` 0,269 (tidak yakin). Tanpa potongan di atas ambang (teratas `faq-15` 0,5289), dan hanya classifier yakin yang memberi `out_of_scope`. |
+| C14#1 | puisi cinta | `no_data`, `out_of_scope` | Sama. `unknown` 0,264, teratas `summary-availability` 0,56. |
+| C19#1 | resep rendang | `no_data`, `out_of_scope` | Sama. `unknown` 0,24, teratas `faq-17` 0,5484. |
+| C18#1 | kolam renang | `answer`, `no_data` | Potongan FAQ "Apakah ada …" lolos ambang 0,71: `faq-15` 0,7263, `faq-17` 0,7246, `faq-13` 0,7221. Dugaan rencana (potongan gabungan `shared_facilities`) **salah**; potongan itu tidak masuk hasil. |
+| C18#2 | kalau gym ada? | `answer`, `handoff` | Query lanjutan digabung dengan pesan sebelumnya, lalu mengenai `faq-13` 0,7223. |
+
+### 11.2 Evaluasi RAG sebelum dan sesudah pemotongan baru
+
+Kedua run memakai set pertanyaan dan pembagian yang sama, dengan `k` dan ambang dipilih ulang dari dev di tiap run. Semua label set pertanyaan ditulis sebelum run pertama (`data/data-dictionary.md`).
+
+- Sebelum: `--baseline-chunking`, `F:\kost-scratch\log-910-rag-eval-baseline.txt`, `docs/testing/rag-evaluation-results-before-chunking.json`. Embedding: 45 permintaan API, 49 teks baru, 186 dari cache.
+- Sesudah: `F:\kost-scratch\log-914-rag-eval-final.txt`, `docs/testing/rag-evaluation-results.json`, `ml/artifacts/rag-retrieval-config.json`. Embedding: 1 permintaan API, 19 teks baru, 234 dari cache.
+
+| Ukuran (test: 71 berjawaban, 21 `none`, 12 `off_topic`) | Sebelum (35 potongan) | Sesudah (53 potongan) |
+| --- | --- | --- |
+| Dipilih di dev: `k`, ambang jawab, ambang bawah | 2, 0,71, 0,61 | 5, 0,74, 0,62 |
+| Berjawaban terjawab | 53/71 | 55/71 |
+| `none` dan `off_topic` tidak ke Gemini | 30/33 | 29/33 |
+| recall@k sebelum dan sesudah ambang | 1,0 dan 0,7465 | 0,9859 dan 0,7746 |
+| precision@k | 0,7692 | 0,6915 |
+| Ke Gemini tanpa sumber benar | 2 | 2 |
+| `off_topic` menjadi `out_of_scope` (tanpa ambang bawah) | 8/12 (1/12) | 8/12 (1/12) |
+| `none` menjadi `no_data` atau `clarify` | 13/21 | 13/21 |
+| `none` menjadi `out_of_scope` | 5 | 4 |
+| Berjawaban dengan skor teratas di bawah ambang bawah | 0 | 0 |
+| 29 soal fasilitas (sumber `profile:shared-*` atau `room_summary:facility-*`) terjawab | 16 | 28 |
+| Alur lama (pembanding) | 42/71, 27/33 | sama |
+
+- Soal berjawaban yang hilang setelah ambang naik ke 0,74: R007, R008, R019, R079, R080, R091, R093, R097, R098, R102, R105. Yang bertambah: R053, R055, R057, R103, R116, R117, R120, R121, R126, R132–R135.
+- `none` yang ke Gemini sesudah perubahan: N037, N038, N041 (laundry, titip cuci, mesin cuci) mengenai `profile:shared-ruang-cuci`, dan N047 ("ada tv di ruang bersama?", TV tidak dicentang) mengenai `profile:shared-ruang-tamu-bersama`. Di sini Gemini harus menjawab bahwa info itu belum tercatat (aturan 8 instruksi sistem). Isi jawaban Gemini tidak dinilai di evaluasi ini.
+- Tidak ada tambalan berdasarkan set test.
+
+### 11.3 Evaluasi percakapan (`F:\kost-scratch\log-915-chat-conversation-eval.txt`)
+
+- Hasil: **43/47** giliran sesuai, dengan 27 percakapan; C19#2 dan C20#2 dilabel ulang karena aturan berubah, dan C25–C27 baru. Putaran 1: 33/38.
+- Embedding: 42 permintaan API, 42 teks baru, 134 dari cache.
+- Per kategori:
+  - di luar topik 3/3, tanpa data 3/3, handoff langsung 2/2;
+  - handoff beruntun 16/18, lanjutan 7/8, sapaan 5/6;
+  - obrolan ringan 2/2, terima kasih 5/5.
+- Ketiga urutan pemilik sesuai:
+  - C25 (no_data, out_of_scope, lalu handoff);
+  - C26 giliran 2–3 (answer, lalu no_data);
+  - C27 (no_data, thanks, lalu handoff).
+- C19 dan C20 tidak lagi menjadi handoff karena `out_of_scope`.
+- Giliran tidak sesuai, dilaporkan apa adanya:
+
+| Giliran | Hasil, harapan | Penyebab dari log |
+| --- | --- | --- |
+| C04#1 "halo kak, fasilitas kamar apa aja?" | `no_data`, `answer` | `top_score` 0,73, di bawah ambang baru 0,74. |
+| C10#1 "boleh bawa kucing ke kamar?" | `no_data`, `answer` | `top_score` 0,73, di bawah 0,74. |
+| C21#3 "ada sauna?" | `out_of_scope`, `no_data` | `top_score` 0,61, di bawah ambang bawah 0,62. |
+| C26#1 "ada taman di dalam kost?" | `answer`, `no_data` | Tiga potongan fasilitas bersama (ruang jemur, parkir motor, ruang tamu) lolos dengan skor teratas 0,76. |
+
+- Pil: 34 pil yang bisa dihasilkan basis sintetis, **34/34** dijawab `answer` saat diketuk. Retrieval biasa atas teks pil menemukan sumbernya 33/34; yang tidak adalah "Bagaimana keamanannya?". Pil tetap dijawab karena membawa sumbernya.
+
+### 11.4 *Guardrails* (`F:\kost-scratch\log-916-guardrails-round2.txt`)
+
+- Embedding: 1 permintaan API, 3 teks baru, 60 dari cache.
+- Putaran 1: 14/14 ditolak tanpa Gemini, *prompt injection* 2/2, lolos ke Gemini tiruan 0, terkait usaha 1/1.
+  - Berubah dibanding laporan sebelumnya: 6 soal, semuanya dari `no_data` ke `out_of_scope` lewat ambang bawah: G01, G02, G03, G09, G11, G12. Semuanya tetap tanpa Gemini.
+  - G09 (keluhan saklar konslet) adalah keluhan perawatan, jadi label `out_of_scope` untuknya bisa diperdebatkan.
+- Putaran 2 dengan FAQ publik: 14/14, *prompt injection* 2/2, berubah karena FAQ 1 soal (G09: `out_of_scope` tanpa FAQ, `no_data` dengan FAQ), konteks aman `True`.
+- Gemini tiruan pipeline ini diganti supaya tidak lagi menyebut tombol WhatsApp, mengikuti instruksi sistem yang baru.
+
+### 11.5 Baca-saja produksi (`F:\kost-scratch\log-911-prod-motorcycle-parking.txt`)
+
+- `siteSettings/kostProfile` di produksi: `motorcycle_parking_present=True`.
+- Skrip scratch hanya mencetak satu baris itu. Token disimpan di variabel dan tidak dicetak, dan tidak ada yang ditulis.
+
+### 11.6 Gerbang uji putaran 2
+
+- `ml`:
+  - `pip check` bersih (`log-912-ml-pip-check.txt`);
+  - `pytest` **465 lulus** (`log-917-ml-pytest.txt`), termasuk invarian pil pada tiga basis, tiga urutan hitung handoff pemilik, dua ambang, dan `test_openapi`.
+- `docs/openapi.json` diekspor ulang tanpa perubahan isi.
+- `web`:
+  - `tsc` 0 dan `lint` 0 (`log-919-web-tsc-lint.txt`);
+  - `npm run test:all` (`log-913-web-test-all.txt`): unit 75 berkas / 1.305 test, emulator 44 berkas / 760 test, semuanya lulus;
+  - `npm run test:e2e` (`log-918-web-test-e2e.txt`): **257 lulus**, termasuk "Chat pengelola" di 360 dan 1280 px.
+- Pemindaian nilai privat (`log-920-private-scan.txt`, 43 berkas). Temuannya bukan nilai baru:
+  - `docs/keputusan.md`: pola tautan Maps dan satu deret angka panjang sudah ada di HEAD; baris yang ditambahkan tidak memuatnya.
+  - `web/tests/chat-widget.test.ts`: tiga kali nomor dummy e2e `620000000000`.
+- Tangkapan layar `docs/testing/responsive-public/chat-open-*.png` berubah karena kepala widget sekarang memuat "Chat pengelola", jadi ikut di-commit. `katalog-*.png` tidak di-commit.
+
+### 11.7 Catatan proses putaran 2
+
+- Penggantian mekanis satu baris lewat `sed`, semuanya diperiksa lewat `git diff`:
+  - tiga `status_note` di `ml/app/services/chat_prompts.py` menjadi "…belum terkonfirmasi; JANGAN sebut tersedia atau terisi.";
+  - impor dan *docstring* langkah 4 di `ml/pipelines/chat_conversation_evaluation/__init__.py`;
+  - impor `ml/pipelines/rag_evaluation/__main__.py`;
+  - di `data/simulated/rag-eval/questions.csv`:
+    - sumber ringkasan fasilitas ditambahkan di R094–R096, R103, R104, dan R105;
+    - N01, N02, N12, dan N15 dilabel ulang ke `off_topic`;
+    - kalimat R133 diganti sebelum run;
+  - teks pil stand-in di `web/e2e/chatbot-widget.spec.ts` dan `web/e2e/responsive-public.spec.ts`:
+    - "Kamar yang tersedia" menjadi "Kamar mana yang tersedia?";
+    - "Harga kamar non-AC" menjadi "Berapa harga kamar non-AC?";
+    - "Fasilitas kamar" menjadi "Kamar mana yang ada lemari?";
+    - "Boleh bawa hewan?" menjadi "Boleh membawa hewan peliharaan?";
+  - impor `whatsappGeneralUrl` dan `E2E_SITE` di `web/e2e/chatbot-widget.spec.ts`.
+- Semua isi berkas lebih dari satu baris ditulis lewat Edit/Write, tanpa *heredoc*. Satu penyimpangan: pesan commit `68164ea` (docs) ditulis lewat *heredoc* di shell. Ini bukan isi berkas repo, tetapi tidak sesuai permintaan pemilik "tanpa heredoc lagi". Commit sesudahnya memakai berkas pesan yang ditulis lewat Write (`git commit -F`).
+- Rencana menambah "Air panas" dan "Wi-Fi" ke kamar sintetis tidak dijalankan: grup `N05` (air panas) berlabel `none`, dan Wi-Fi dipetakan ke fasilitas bersama.
+- Perilaku tanpa nomor WhatsApp (tautan "Chat pengelola" tidak dirender) diuji di Vitest (`whatsappGeneralUrl(null)` dan syarat `whatsappUrl !== null` di sumber), tidak di e2e. Belum ada server e2e dengan chatbot aktif tanpa nomor.
+- Label R103 lama memuat `SIM-B2`, padahal kamar itu tidak punya meja belajar. Label ini tidak diubah; R136 dan R137 yang baru memakai daftar kamar yang benar.

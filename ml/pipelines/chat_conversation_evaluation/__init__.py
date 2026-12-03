@@ -15,9 +15,9 @@ Steps:
    real retrieval with ml/artifacts/rag-retrieval-config.json, a Gemini stand-in). The history
    is built as the widget builds it: the last 6 entries, each at most 500 characters.
 3. Count, per category and per expected reply_type, the turns whose reply_type matches.
-4. For every suggestion text the knowledge base has data for: does retrieval of that text
-   alone return one of the topic's own sources above the threshold, and what reply_type does
-   POST /chat give when the pill is tapped as a first message?
+4. For every pill the knowledge base can produce: the reply_type when it is tapped (answered
+   from its own sources), and whether a plain similarity search of the pill text would also
+   return one of those sources above the threshold.
 
 Gemini is a stand-in, so the wording of answers is not judged here.
 """
@@ -43,11 +43,11 @@ from app.schemas.chat import (
     ChatKostProfile,
     ChatRoomFact,
 )
-from app.services.chat_suggestions import TOPICS, select_suggestions
+from app.services.chat_suggestions import candidate_suggestions, select_suggestions
 from app.services.classifier import DEFAULT_ARTIFACTS_DIR
 from app.services.embeddings import Embedder
 from app.services.gemini import Gemini
-from app.services.knowledge_base import Chunk, build_chunks
+from app.services.knowledge_base import build_chunks
 from app.services.retrieval import RetrievalConfig, Retriever, load_retrieval_config
 from app.services.text_normalization import normalize_question_text
 from pipelines.rag_evaluation import (
@@ -150,28 +150,6 @@ def _widget_history(entries: list[dict[str, str]]) -> list[dict[str, str]]:
     ]
 
 
-def topic_sources(
-    rooms: list[ChatRoomFact], faq: list[dict[str, str]], chunks: list[Chunk]
-) -> dict[str, frozenset[str]]:
-    """The chunk keys that count as the source of each suggestion topic."""
-    faq_ids = {f"faq:faq-{index + 1:02d}": entry["topic"] for index, entry in enumerate(faq)}
-    keys = {chunk.key for chunk in chunks}
-    ac_rooms = {f"room:{r.code}" for r in rooms if r.has_ac and r.monthly_price is not None}
-    non_ac_rooms = {f"room:{r.code}" for r in rooms if not r.has_ac and r.monthly_price is not None}
-    sources: dict[str, set[str]] = {
-        "available": {"room_summary:availability"},
-        "price_ac": {"room_summary:price", *ac_rooms},
-        "price_non_ac": {"room_summary:price", *non_ac_rooms},
-        "facilities": {key for key in keys if key.startswith("room:")},
-        "gender": {"profile:gender", *(key for key, topic in faq_ids.items() if topic == "jenis_kost")},
-        "shared_facilities": {"profile:shared_facilities"},
-        "nearest_campus": {"profile:nearest_campus"},
-    }
-    for key, topic in faq_ids.items():
-        sources.setdefault(f"faq:{topic}", set()).add(key)
-    return {topic: frozenset(found & keys) for topic, found in sources.items()}
-
-
 def _rate(numerator: int, denominator: int) -> float | None:
     return round(numerator / denominator, 4) if denominator else None
 
@@ -268,33 +246,34 @@ def run_conversation_evaluation(
             for key, value in sorted(counter.items())
         }
 
-    # Suggestion texts: does retrieval of the pill text alone return one of its own sources?
+    # Every pill this knowledge base can produce (R4.9): the reply_type when it is tapped (through
+    # its own sources, R4.7), and, for information only, whether a plain similarity search of the
+    # pill text would also have returned one of its sources above the threshold.
     room_facts = [ChatRoomFact(**room) for room in rooms]
     faq_facts = [ChatFaqFact(**entry) for entry in faq]
     profile_fact = ChatKostProfile(**profile)
     chunks = build_chunks(room_facts, faq_facts, profile_fact)
-    sources = topic_sources(room_facts, faq, chunks)
     retriever = Retriever(embedder, config)
     offered = set(select_suggestions(room_facts, faq_facts, profile_fact, exclude_keys=(), recent_texts=()))
     suggestion_rows: list[dict[str, Any]] = []
-    for topic in TOPICS:
-        expected = sources.get(topic.key, frozenset())
-        if not expected:
-            continue  # No data for this topic in the knowledge base: never offered (R4.2).
-        hits = retriever.rank(topic.text, chunks)
+    for pill in candidate_suggestions(room_facts, faq_facts, profile_fact):
+        expected = frozenset(pill.sources)
+        hits = retriever.rank(pill.text, chunks)
         hit_keys = [hit.chunk.key for hit in hits]
-        body = chat(topic.text, [])
+        before = len(standin.calls)
+        body = chat(pill.text, [])
         suggestion_rows.append(
             {
-                "topic": topic.key,
-                "text": topic.text,
-                "offered_on_greeting": topic.text in offered,
-                "expected_sources": sorted(expected),
-                "retrieved_above_threshold": [
+                "topic": pill.key,
+                "text": pill.text,
+                "offered_on_greeting": pill.text in offered,
+                "sources": sorted(expected),
+                "reply_type_when_tapped": body["reply_type"],
+                "called_gemini_when_tapped": len(standin.calls) > before,
+                "plain_retrieval_above_threshold": [
                     {"source": hit.chunk.key, "score": round(hit.score, 4)} for hit in hits
                 ],
-                "own_source_retrieved": bool(set(hit_keys) & expected),
-                "reply_type_when_tapped": body["reply_type"],
+                "plain_retrieval_finds_own_source": bool(set(hit_keys) & expected),
             }
         )
 
@@ -317,7 +296,11 @@ def run_conversation_evaluation(
         "embedding_model": embedder.model,
         "output_dimensionality": embedder.dimensionality,
         "embedding_location": embedding_location,
-        "retrieval": {"top_k": config.top_k, "min_similarity": config.min_similarity},
+        "retrieval": {
+            "top_k": config.top_k,
+            "min_similarity": config.min_similarity,
+            "out_of_scope_below": config.out_of_scope_below,
+        },
         "gemini": "tiruan luring; isi jawaban tidak dinilai",
         "data": {
             "conversations": {
@@ -340,13 +323,15 @@ def run_conversation_evaluation(
         },
         "suggestions": {
             "definition": (
-                "Untuk tiap teks saran yang topiknya ada datanya di basis sintetis: apakah retrieval teks itu saja "
-                "mengembalikan minimal satu sumber topiknya di atas ambang, dan reply_type POST /chat bila pil diketuk "
-                "sebagai pesan pertama."
+                "Untuk tiap pil yang bisa dihasilkan basis sintetis (candidate_suggestions): reply_type POST /chat bila "
+                "pil diketuk sebagai pesan pertama (dijawab dari potongan sumber pil, R4.7), dan, sebagai informasi, "
+                "apakah retrieval biasa atas teks pil itu juga mengembalikan minimal satu sumbernya di atas ambang."
             ),
-            "topics_with_data": len(suggestion_rows),
-            "own_source_retrieved": sum(1 for row in suggestion_rows if row["own_source_retrieved"]),
+            "pills": len(suggestion_rows),
             "answered_when_tapped": sum(1 for row in suggestion_rows if row["reply_type_when_tapped"] == "answer"),
+            "plain_retrieval_finds_own_source": sum(
+                1 for row in suggestion_rows if row["plain_retrieval_finds_own_source"]
+            ),
             "rows": suggestion_rows,
         },
         "embedding_calls": calls,

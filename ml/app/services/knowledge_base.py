@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -40,6 +42,55 @@ GENDER_TEXT: dict[str, str] = {
 }
 
 HOUSE_TEXT = {"front": "rumah depan", "back": "rumah belakang"}
+
+# chatbot-rag R1.8 (round 2, 3 December 2026): one natural sentence per shared facility, keyed by
+# the labels kost-web sends (web/lib/schemas/kost-profile.ts). A label not listed here gets the
+# generic sentence. No sentence ever says a facility is missing (R1.10).
+SHARED_FACILITY_SENTENCES: dict[str, str] = {
+    "parkir mobil": "Kost ini punya parkir mobil untuk penghuni.",
+    "ruang jemur": "Kost ini punya ruang jemur pakaian untuk penghuni.",
+    "dispenser bersama": "Kost ini punya dispenser air minum bersama untuk penghuni.",
+    "dekat minimarket / warung": "Kost ini dekat minimarket atau warung.",
+    "ruang tamu bersama": "Kost ini punya ruang tamu bersama untuk penghuni.",
+    "tv bersama": "Kost ini punya TV bersama untuk penghuni.",
+    "ruang cuci": "Kost ini punya ruang cuci untuk penghuni.",
+    "parkir motor": "Kost ini punya parkir motor untuk penghuni.",
+    "wi-fi bersama": "Kost ini punya Wi-Fi bersama untuk penghuni.",
+    "cctv": "Kost ini dipasang CCTV.",
+    "kunci gerbang untuk penghuni": "Penghuni kost ini mendapat kunci gerbang.",
+}
+
+# A room summary per facility skips air conditioning: room_summary:ac already covers it.
+_SKIPPED_ROOM_FACILITIES = frozenset({"ac"})
+
+_SLUG_SEPARATOR = re.compile(r"[^a-z0-9]+")
+
+
+def slug(label: str) -> str:
+    """"Wi-Fi bersama" -> "wi-fi-bersama"; used in chunk ids, never shown to visitors."""
+    ascii_text = unicodedata.normalize("NFKD", label.casefold()).encode("ascii", "ignore").decode("ascii")
+    return _SLUG_SEPARATOR.sub("-", ascii_text).strip("-") or "fasilitas"
+
+
+def in_sentence(label: str) -> str:
+    """A label inside a sentence: "Kamar mandi dalam" -> "kamar mandi dalam"; "Wi-Fi", "TV", "CCTV" stay."""
+    text = label.strip()
+    first_word = text.split(" ", 1)[0]
+    if first_word[:1].isupper() and first_word[1:] == first_word[1:].lower() and "-" not in first_word:
+        return text[:1].lower() + text[1:]
+    return text
+
+
+def shared_facility_sentence(label: str) -> str:
+    return SHARED_FACILITY_SENTENCES.get(label.strip().casefold(), f"Kost ini punya {in_sentence(label)} untuk penghuni.")
+
+
+def shared_facility_source_id(label: str) -> str:
+    return f"shared-{slug(label)}"
+
+
+def room_facility_source_id(label: str) -> str:
+    return f"facility-{slug(label)}"
 
 
 @dataclass(frozen=True)
@@ -98,14 +149,13 @@ def _faq_chunk(index: int, entry: ChatFaqFact) -> Chunk:
 
 def _profile_chunks(profile: ChatKostProfile) -> list[Chunk]:
     chunks = [Chunk("profile", "gender", f"Jenis kost: {GENDER_TEXT[profile.gender]}.")]
-    if profile.shared_facilities:
-        chunks.append(
-            Chunk(
-                "profile",
-                "shared_facilities",
-                "Fasilitas bersama di kost: " + ", ".join(profile.shared_facilities) + ".",
-            )
-        )
+    seen: set[str] = set()
+    for label in profile.shared_facilities:
+        source_id = shared_facility_source_id(label)
+        if source_id in seen:
+            continue
+        seen.add(source_id)
+        chunks.append(Chunk("profile", source_id, shared_facility_sentence(label)))
     if profile.nearest_campus:
         distance = (
             f", jarak sekitar {str(profile.distance_km).replace('.', ',')} km"
@@ -168,6 +218,43 @@ def _summary_chunks(rooms: list[ChatRoomFact]) -> list[Chunk]:
         if non_ac_range is not None:
             parts.append(f"Kamar tanpa AC {non_ac_range}.")
         chunks.append(Chunk("room_summary", "price", " ".join(parts), codes))
+    chunks.extend(room_facility_chunks(rooms))
+    return chunks
+
+
+def room_facility_labels(rooms: list[ChatRoomFact]) -> list[str]:
+    """Room facility labels in order of first appearance, one per slug, air conditioning skipped."""
+    labels: list[str] = []
+    seen: set[str] = set()
+    for room in rooms:
+        for label in room.facilities:
+            key = slug(label)
+            if label.strip().casefold() in _SKIPPED_ROOM_FACILITIES or key in seen:
+                continue
+            seen.add(key)
+            labels.append(label.strip())
+    return labels
+
+
+def rooms_with_facility(rooms: list[ChatRoomFact], label: str) -> list[ChatRoomFact]:
+    key = slug(label)
+    return [room for room in rooms if any(slug(item) == key for item in room.facilities)]
+
+
+def room_facility_chunks(rooms: list[ChatRoomFact]) -> list[Chunk]:
+    """chatbot-rag R1.9: "Kamar dengan {fasilitas}: ...", never a list of rooms without it."""
+    chunks: list[Chunk] = []
+    for label in room_facility_labels(rooms):
+        holders = rooms_with_facility(rooms, label)
+        codes = tuple(room.code for room in holders)
+        chunks.append(
+            Chunk(
+                "room_summary",
+                room_facility_source_id(label),
+                f"Kamar dengan {in_sentence(label)}: {', '.join(codes)}.",
+                codes,
+            )
+        )
     return chunks
 
 

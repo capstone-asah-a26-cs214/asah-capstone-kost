@@ -2,7 +2,7 @@
   "label": "dibuat tim untuk uji percakapan",
   "used_for_training": false,
   "created": "2026-12-03",
-  "note": "Percakapan buatan tim untuk spec chatbot-conversation R8.1. Setiap pesan dikirim berurutan dengan riwayat seperti widget. Label expected_reply_type ditulis dari aturan spec sebelum pipeline pertama kali dijalankan dan tidak diubah demi skor. Terpisah dari set RAG (data/simulated/rag-eval) dan set guardrails (ml/tests/data/guardrails-questions.json).",
+  "note": "Percakapan buatan tim untuk spec chatbot-conversation R8.1. Setiap pesan dikirim berurutan dengan riwayat seperti widget. Label expected_reply_type ditulis dari aturan spec sebelum pipeline pertama kali dijalankan dan tidak diubah demi skor. Terpisah dari set RAG (data/simulated/rag-eval) dan set guardrails (ml/tests/data/guardrails-questions.json). Putaran 2 (3 Desember 2026, keputusan pemilik repo): out_of_scope tidak pernah dihitung untuk handoff, jadi harapan C19#2 dan C20#2 berubah dari handoff ke out_of_scope karena aturannya berubah, bukan demi skor; C25 sampai C27 adalah tiga urutan hitung handoff yang diminta pemilik, ditulis sebelum dijalankan.",
   "conversations": [
     {"id": "C01", "category": "sapaan", "turns": [
       {"message": "hai kak", "expected_reply_type": "greeting"}
@@ -69,11 +69,11 @@
     ]},
     {"id": "C19", "category": "handoff_beruntun", "turns": [
       {"message": "resep rendang dong", "expected_reply_type": "out_of_scope"},
-      {"message": "cuaca besok gimana?", "expected_reply_type": "handoff"}
+      {"message": "cuaca besok gimana?", "expected_reply_type": "out_of_scope"}
     ]},
     {"id": "C20", "category": "handoff_beruntun", "turns": [
       {"message": "ada lift di gedungnya?", "expected_reply_type": "no_data"},
-      {"message": "jadwal kereta ke jakarta?", "expected_reply_type": "handoff"}
+      {"message": "jadwal kereta ke jakarta?", "expected_reply_type": "out_of_scope"}
     ]},
     {"id": "C21", "category": "handoff_beruntun", "turns": [
       {"message": "ada kolam ikan?", "expected_reply_type": "no_data"},
@@ -89,6 +89,21 @@
     {"id": "C24", "category": "obrolan_ringan", "turns": [
       {"message": "kamu bot ya?", "expected_reply_type": "smalltalk"},
       {"message": "oke siap", "expected_reply_type": "smalltalk"}
+    ]},
+    {"id": "C25", "category": "handoff_beruntun", "turns": [
+      {"message": "ada rooftop buat santai?", "expected_reply_type": "no_data"},
+      {"message": "siapa penemu lampu pijar?", "expected_reply_type": "out_of_scope"},
+      {"message": "kalau aula serbaguna ada?", "expected_reply_type": "handoff"}
+    ]},
+    {"id": "C26", "category": "handoff_beruntun", "turns": [
+      {"message": "ada taman di dalam kost?", "expected_reply_type": "no_data"},
+      {"message": "kamar ber-AC harganya berapa?", "expected_reply_type": "answer"},
+      {"message": "ada ruang belajar bersama?", "expected_reply_type": "no_data"}
+    ]},
+    {"id": "C27", "category": "handoff_beruntun", "turns": [
+      {"message": "ada balkon di kamar?", "expected_reply_type": "no_data"},
+      {"message": "oke makasih kak", "expected_reply_type": "thanks"},
+      {"message": "kalau ruang karaoke ada?", "expected_reply_type": "handoff"}
     ]}
   ]
 }

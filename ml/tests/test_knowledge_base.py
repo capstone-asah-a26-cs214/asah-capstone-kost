@@ -47,11 +47,14 @@ def test_one_chunk_per_room_faq_and_profile_field_plus_room_summaries() -> None:
         "faq:faq-01",
         "faq:faq-02",
         "profile:gender",
-        "profile:shared_facilities",
+        "profile:shared-parkir-motor",
+        "profile:shared-dapur",
         "profile:nearest_campus",
         "room_summary:ac",
         "room_summary:availability",
         "room_summary:price",
+        "room_summary:facility-kasur",
+        "room_summary:facility-lemari",
     ]
     by_key = {chunk.key: chunk for chunk in chunks}
     assert "Rp1.234.000" in by_key["room:SIM-A1"].text
@@ -63,6 +66,59 @@ def test_one_chunk_per_room_faq_and_profile_field_plus_room_summaries() -> None:
     assert "1,5 km" in by_key["profile:nearest_campus"].text
     assert by_key["room_summary:ac"].room_codes == ("SIM-A1", "SIM-B2")
     assert faq_source_id(0) == "faq-01"
+    # chatbot-rag R1.8: one natural sentence per shared facility; an unknown label gets the generic one.
+    assert by_key["profile:shared-parkir-motor"].text == "Kost ini punya parkir motor untuk penghuni."
+    assert by_key["profile:shared-dapur"].text == "Kost ini punya dapur untuk penghuni."
+
+
+def test_room_facility_summaries_list_only_rooms_that_have_it() -> None:
+    """chatbot-rag R1.9 and R1.10: "Kamar dengan ...", air conditioning skipped, never an absence."""
+    chunks = build_chunks(
+        [
+            room("SIM-A1", has_ac=True, facilities=["Kasur", "AC", "Kamar mandi dalam", "Wi-Fi"]),
+            room("SIM-B2", facilities=["Kasur", "Kipas angin"]),
+            room("SIM-C3", facilities=[]),
+        ],
+        [],
+        None,
+    )
+    by_key = {chunk.key: chunk for chunk in chunks}
+    assert by_key["room_summary:facility-kamar-mandi-dalam"].text == "Kamar dengan kamar mandi dalam: SIM-A1."
+    assert by_key["room_summary:facility-kamar-mandi-dalam"].room_codes == ("SIM-A1",)
+    assert by_key["room_summary:facility-kasur"].text == "Kamar dengan kasur: SIM-A1, SIM-B2."
+    assert by_key["room_summary:facility-wi-fi"].text == "Kamar dengan Wi-Fi: SIM-A1."
+    assert "room_summary:facility-ac" not in by_key
+    for chunk in chunks:
+        if chunk.source_id.startswith("facility-") or chunk.source_id.startswith("shared-"):
+            assert "tidak ada" not in chunk.text.casefold()
+            assert "tanpa" not in chunk.text.casefold()
+
+
+def test_every_known_shared_facility_has_a_natural_sentence_and_its_own_chunk() -> None:
+    from app.services.knowledge_base import SHARED_FACILITY_SENTENCES, slug
+
+    labels = [
+        "Parkir mobil",
+        "Ruang jemur",
+        "Dispenser bersama",
+        "Dekat minimarket / warung",
+        "Ruang tamu bersama",
+        "TV bersama",
+        "Ruang cuci",
+        "Parkir motor",
+        "Wi-Fi bersama",
+        "CCTV",
+        "Kunci gerbang untuk penghuni",
+    ]  # web/lib/schemas/kost-profile.ts KOST_PROFILE_FACILITY_OPTIONS
+    assert set(SHARED_FACILITY_SENTENCES) == {label.casefold() for label in labels}
+    chunks = build_chunks([], [], ChatKostProfile(gender="putra", shared_facilities=labels))
+    shared = [chunk for chunk in chunks if chunk.source_id.startswith("shared-")]
+    assert len(shared) == len(labels)
+    assert [chunk.source_id for chunk in shared] == [f"shared-{slug(label)}" for label in labels]
+    assert slug("Dekat minimarket / warung") == "dekat-minimarket-warung"
+    assert slug("Wi-Fi bersama") == "wi-fi-bersama"
+    for chunk in shared:
+        assert chunk.text.endswith(".") and "tidak" not in chunk.text
 
 
 def test_simulated_or_unconfirmed_status_is_never_called_available() -> None:
