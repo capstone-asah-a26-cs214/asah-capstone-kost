@@ -478,4 +478,58 @@ Soal yang disebut pemilik repo, apa adanya:
   - Salinan hasil run pertama disimpan di luar repo.
 - Run *guardrails* pertama (`log-948`) memakai pembanding hasil sebelum RAG. Run ulang `log-949` memakai pembanding hasil putaran 2 yang sudah di-commit, seperti putaran 2. Angka 14/14 dan 13/14 sama pada kedua run.
 - **Set test sudah dilihat.** Set test RAG dan percakapan sudah dilihat selama tiga putaran perbaikan. Angkanya bukan perkiraan tanpa bias untuk pertanyaan baru.
+- Centang Task 19–24 di `.kiro/specs/chatbot-conversation/tasks.md` dan Task 12–13 di `.kiro/specs/chatbot-rag/tasks.md` dilakukan lewat penggantian mekanis satu baris (`sed`), lalu diperiksa lewat `git diff`.
+
+### 12.7 Gerbang, commit, dan deploy
+
+- **Gerbang:**
+  - `pytest` **500 passed** (`log-950`); `pip check` bersih (`log-951`);
+  - `export_openapi`: `docs/openapi.json` tidak berubah (`log-952`);
+  - `tsc` 0 (`log-953`), `lint` 0 (`log-954`);
+  - `test:all` 75/1305 dan 44/760 (`log-955`).
+- `test:e2e` dan deploy `kost-web` (B7) dilewati, karena `git diff 2f1c053 -- web/` kosong.
+- Pindai nilai privat (`log-956`): 32 berkas, 0 nilai env. Dua deret angka 12 digit sudah ada sebelum putaran ini: nomor dummy e2e dan nomor rekening uji.
+- Commit `1b9f8b5`, push.
+- **Deploy `kost-ml`:**
+  - pradeploy (`log-958`): 7 env, tanpa BOM, 0 emulator, 91 berkas unggahan, 0 berkas terlarang, HEAD `1b9f8b5`;
+  - B4 dengan `ml-env-stage-b-rag.yaml` (`log-957`): revisi **`kost-ml-00011-6jg`** aktif 100%;
+  - verifikasi (`log-959`): SA `kost-ml`, 7 env, `/health` tanpa token `403`.
+- Rollback ke `kost-ml-00010-bcq` tidak diperlukan.
+
+### 12.8 Uji live: satu warmup dan tepat 6 `POST /api/chat` (`log-960`, `log-961`)
+
+Satu percakapan, 14:34–14:35 UTC. Riwayat dibangun seperti widget. Jawaban ditulis apa adanya.
+
+- Warmup `200`. Pil: "Kamar mana yang tersedia?", "Berapa harga kamar AC?", "Boleh membawa hewan peliharaan?", "Berapa harga kamar non-AC?".
+
+| # | Pesan | `reply_type` | Jalur | Potongan | Skor | `judge` |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | "halo" | `greeting` | fallback | - | - | - |
+| 2 | "parkir motor ada?" | `answer` | retrieval | `profile-shared-parkir-motor`, `summary-facility-parkir`, `summary-facility-parki…` (terpotong di log) | 0,79 | `answerable` |
+| 3 | "ada kolam renang?" | `no_data` | fallback | - | 0,65 | - |
+| 4 | "boleh bawa kucing?" | `answer` | retrieval | `faq-06` | 0,73 | `answerable` |
+| 5 | "ada tv bersama?" | `no_data` | fallback | - | 0,67 | - |
+| 6 | "kamar AC harganya berapa?" | `answer` | retrieval | `summary-price`, `A-3`, `A-2`, `A-1`, `A-4` | 0,78 | `answerable` |
+
+Jawaban dan saran:
+
+1. "Halo kak! Aku asisten info kamar di katalog Kost Umik Susi. Mau tanya soal apa? Kakak bisa pilih pertanyaan di bawah atau tulis pertanyaannya langsung."
+   - Saran: empat pil warmup.
+2. "Ada kak, kost ini punya fasilitas bersama parkir motor untuk penghuni. Ada lagi yang ingin kakak tanyakan?"
+   - Saran: empat pil warmup.
+3. "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya "Kamar mana yang tersedia?", "Berapa harga kamar AC?", "Boleh membawa hewan peliharaan?", atau "Berapa harga kamar non-AC?". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+   - Saran: empat pil warmup.
+4. "Halo kak, di kost ini boleh membawa hewan peliharaan kecuali anjing. Ada hal lain yang ingin kakak tanyakan?"
+   - Saran: "Kamar mana yang tersedia?", "Berapa harga kamar AC?", "Berapa harga kamar non-AC?", "Apakah ada jam malam?". Pil hewan tidak ditawarkan lagi.
+5. "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya "Kamar mana yang tersedia?", "Berapa harga kamar AC?", "Berapa harga kamar non-AC?", atau "Apakah ada jam malam?". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+   - Ini `no_data` kedua, tetapi bukan handoff. Saat menghitung mundur, `no_data` sebelumnya tidak ditemukan karena terhalang `answer` giliran 4.
+6. "Halo kak, berdasarkan data katalog saat ini kamar ber-AC tarifnya Rp1.000.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+   - Saran: "Kamar mana yang tersedia?", "Apakah ada jam malam?", "Kamar mana yang ada parkir?", "Apakah tamu boleh masuk kamar?". Pil harga AC dan non-AC tidak ditawarkan lagi.
+
+Catatan, apa adanya:
+
+- Jawaban parkir motor tidak lagi berbunyi "yang tercatat … adalah parkir motor".
+- "ada tv bersama?" (TV bersama tidak dicentang di profil live) kini tidak sampai ke Gemini: skor 0,67 di antara ambang bawah dan ambang jawab, sehingga `no_data`.
+- Giliran 6 menawarkan "Kamar mana yang ada parkir?". Sumbernya (`summary-facility-parkir`) ikut terambil di giliran 2, tetapi pertanyaan giliran 2 sudah di luar jendela riwayat 6 entri yang dikirim widget. Karena itu sumber ini tidak dihitung sebagai sudah dijawab. Hal ini mengikuti batas riwayat, bukan galat.
+- Log `kost-ml-00011-6jg` hanya berisi satu `WARNING` (permintaan tanpa token dari pemeriksaan `403`). `0` entri `ERROR` di kedua layanan dalam 30 menit.
 

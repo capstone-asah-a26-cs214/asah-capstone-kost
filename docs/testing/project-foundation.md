@@ -5729,3 +5729,38 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
   - pindai privat (`log-920`).
 - **Deploy (`log-921`–`log-926`):** `kost-web-00022-v6g`, lalu `kost-ml-00010-bcq`, keduanya `100%`. Rollback tidak diperlukan.
 - **Uji live (`log-927`, `log-928`):** greeting, answer lewat pil, answer parkir motor (`profile-shared-parkir-motor`, 0,79), no_data, out_of_scope, lalu handoff. Rincian di `docs/testing/chatbot-conversation.md` bagian 11.
+
+### Sesi 3 Desember 2026 (putaran 3 chatbot, kontrak 0.13)
+
+- **Permintaan:** keputusan pemilik repo:
+  1. penilai relevansi oleh Gemini (`answerable`);
+  2. aturan instruksi baru;
+  3. saran tidak mengulang;
+  4. laporan kuota embedding dan pytest galat 429/timeout.
+
+  Evaluasi boleh memanggil Gemini sungguhan, paling banyak 500 panggilan per run.
+- **Berhenti di tengah:** evaluasi percakapan pertama (`log-942`) menolak pil `price_ac` dan `price_non_ac`. Penyebabnya, kalimat ringkasan `room_summary` tidak dikirim ke Gemini. Pemilik memilih memperbaiki penyusunan konteks (opsi 1); teks dan aturan pil tidak diubah.
+- **Commit:**
+  - `6593305`: spec, kontrak 0.13, dan keputusan;
+  - `1b9f8b5`: kode, test, pipeline, hasil evaluasi, README, dan catatan uji.
+- **Evaluasi:**
+  - RAG test 65/71 terjawab, 33/33 ditolak, fasilitas 29/29 (`log-946`);
+  - percakapan 45/47, pil 34/34 (`log-947`);
+  - *guardrails* 14/14 dan 13/14, dengan G06 dilaporkan apa adanya (`log-949`);
+  - kuota embedding 100.000 permintaan/menit dan 1.000.000 token/menit (`log-939`–`log-941`).
+- **Gerbang:**
+  - `pytest` 500 (`log-950`), `pip check` (`log-951`);
+  - `tsc` dan `lint` 0 (`log-953`, `log-954`);
+  - `test:all` 75/1305 dan 44/760 (`log-955`);
+  - pindai privat (`log-956`).
+  - `test:e2e` dilewati karena web tidak berubah.
+- **Deploy (`log-957`–`log-959`):** `kost-ml-00011-6jg` `100%`. `kost-web` tetap di `kost-web-00022-v6g`.
+- **Uji live (`log-960`, `log-961`):**
+  - greeting;
+  - answer parkir motor;
+  - no_data kolam renang;
+  - answer kucing (`faq-06`);
+  - no_data TV bersama (0,67);
+  - answer harga AC (`summary-price`).
+
+  Rincian di `docs/testing/chatbot-conversation.md` bagian 12.

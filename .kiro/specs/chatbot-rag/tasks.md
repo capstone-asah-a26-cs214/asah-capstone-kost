@@ -55,11 +55,11 @@
   - Requirement: R1.5, R1.8–R1.10, R5.10–R5.12.
   - Pekerjaannya dilacak di `chatbot-conversation` Task 12 dan Task 16.
 
-- [ ] **Task 12 — Putaran 3: kalibrasi ulang dengan penilai Gemini**
+- [x] **Task 12 — Putaran 3: kalibrasi ulang dengan penilai Gemini**
   - Requirement: R5.13–R5.15.
   - Pekerjaannya dilacak di `chatbot-conversation` Task 23.
 
-- [ ] **Task 13 — Putaran 3: kalimat ringkasan di konteks Gemini dan evaluasi ulang**
+- [x] **Task 13 — Putaran 3: kalimat ringkasan di konteks Gemini dan evaluasi ulang**
   - Requirement: R1.8–R1.10, R3.3, R5.13–R5.15. Rancangan: design §3 dan §7.
   - `build_retrieval_context` mengirim kalimat potongan `room_summary` di `ringkasan`, sebelum `rooms`.
   - pytest:

@@ -532,6 +532,22 @@ Gerbang (`docs/testing/chatbot-conversation.md` bagian 11.6) lulus sebelum deplo
 6. **Uji live (`log-927`, `log-928`):** satu warmup dan tepat 6 `POST /api/chat`. Hasilnya di `docs/testing/chatbot-conversation.md` bagian 11.7. `0` entri log `ERROR` di kedua layanan dalam 30 menit sesudah deploy.
 7. Rollback `kost-ml-00009-zpt` lalu `kost-web-00021-dbr` tidak diperlukan.
 
+### Deploy putaran 3 chatbot (3 Desember 2026, kontrak 0.13)
+
+Isi rilis:
+- commit `1b9f8b5`: penilai Gemini (`answerable`), aturan instruksi baru, saran tidak mengulang, dan kalimat ringkasan di konteks Gemini;
+- `ml/artifacts/rag-retrieval-config.json`: `k=5`, ambang `0,70`, `out_of_scope_below=0,62` (dipilih dari dev dengan penilai aktif).
+
+Gerbang (`docs/testing/chatbot-conversation.md` bagian 12.7) lulus sebelum deploy. `web/` tidak berubah sejak `2f1c053`, jadi `kost-web` (B7) tidak dideploy dan tetap di `kost-web-00022-v6g`.
+
+1. **Pradeploy `kost-ml` (`log-958`):** `GAC_EMPTY=True`, 7 env, tanpa BOM, `0` emulator, `0` `PORT`, 91 berkas unggahan, `0` berkas terlarang, HEAD `1b9f8b5`, folder bersih.
+2. **Deploy `kost-ml` (`log-957`):** perintah B4 dengan `ml-env-stage-b-rag.yaml` (env sama). Revisi **`kost-ml-00011-6jg`** aktif `100%`.
+3. **Verifikasi (`log-959`, `log-961`):**
+   - SA `kost-ml`, 7 env; `GET /health` tanpa token `403`;
+   - retrieval aktif: log `chat_answer` mencatat `top_score` dan `judge=answerable`.
+4. **Uji live (`log-960`):** satu warmup dan tepat 6 `POST /api/chat`. Hasilnya di `docs/testing/chatbot-conversation.md` bagian 12.8. `0` entri log `ERROR` di kedua layanan dalam 30 menit.
+5. Rollback ke `kost-ml-00010-bcq` tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
