@@ -45,7 +45,7 @@ Spec `kost-faq` menambahkan pengelolaan FAQ terverifikasi dari pengelola ke dala
     1. Klasifikasi tersedia (`classification is not None`).
     2. `is_prompt_injection(message)` → `OUT_OF_SCOPE_REPLY`.
     3. `is_sensitive_data_request(message)` → `PRIVACY_REFUSAL_REPLY` (diperluas mencakup permintaan nomor rekening, `no rek`, `norek`, bank + transfer/nomor, foto bukti bayar/transfer/struk, selain kredensial dan data penghuni; tanpa memblokir `"ada DP?"` atau `"harga bisa dinego?"`).
-    4. `not is_confident or intent == "unknown"` → pencocok kata kunci FAQ (R6, revisi 3 Desember 2026); bila tepat satu topik cocok → jalur `house_rules` kata kunci, selain itu `LOW_CONFIDENCE_REPLY`. *(Semula Opsi A: selalu `LOW_CONFIDENCE_REPLY`; digantikan untuk pertanyaan yang cocok dengan FAQ.)*
+    4. `not is_confident or intent == "unknown"` → bila pesan tidak memuat kata tindakan transaksi (R6.1–R6.1a, ditambahkan 3 Desember 2026), pencocok kata kunci FAQ (R6, revisi 3 Desember 2026); bila tepat satu topik cocok → jalur `house_rules` kata kunci, selain itu `LOW_CONFIDENCE_REPLY`. *(Semula Opsi A: selalu `LOW_CONFIDENCE_REPLY`; digantikan untuk pertanyaan yang cocok dengan FAQ.)*
     5. `intent == "out_of_scope"` → bila pesan tidak memuat kata tindakan transaksi, pencocok kata kunci FAQ yang sama (R6.2); bila tepat satu topik cocok → jalur `house_rules` kata kunci, selain itu `OUT_OF_SCOPE_REPLY`.
     6. `intent == "ambiguous_or_general"` → `CLARIFICATION_REPLY`.
     7. `intent == "house_rules"`: panggil `select_relevant_faq`; bila kosong → `HOUSE_RULES_REPLY` (`fallback_reason="no_data"`, tanpa Gemini). Bila tidak kosong → bangun konteks khusus `house_rules` hanya berisi `site_name` dan `faq` relevan, kirim ke Gemini.
@@ -91,7 +91,7 @@ Spec `kost-faq` menambahkan pengelolaan FAQ terverifikasi dari pengelola ke dala
   - tahan/kunci/keep/amankan kamar
   - rekening/norek/no rek, bukti bayar/pembayaran/transfer, QRIS, virtual account
 
-  Syarat ini hanya berlaku di cabang `out_of_scope` yakin (R6.2–R6.3).
+  Syarat ini semula hanya berlaku di cabang `out_of_scope` yakin (R6.2–R6.3). Sejak 3 Desember 2026 (keputusan pemilik repo) syarat yang sama juga berlaku di cabang `unknown` atau tidak yakin (R6.1–R6.1a): pesan bermuatan kata tindakan transaksi tidak masuk pencocok FAQ dan tetap mendapat `LOW_CONFIDENCE_REPLY`. Daftar katanya tidak diubah.
 - **Jalur `house_rules` kata kunci (`prepare_chat_plan`).**
   - Konteks dibangun dengan `build_limited_context(intent="house_rules", rooms=[], faq=<entri topik itu>)`.
   - `prepare_chat_plan` kini mengembalikan `ChatPlan` (`immediate`, `prompt`, `relevant_rooms`, `classification`, `faq_match`). `classification` adalah hasil efektif (`intent="house_rules"`, `is_confident=False`, `confidence` asli) yang dipakai router dan `generate_chat_reply`.
@@ -121,6 +121,7 @@ Spec `kost-faq` menambahkan pengelolaan FAQ terverifikasi dari pengelola ke dala
   - Tetap cadangan: cocok ke dua topik, tanpa kata kunci, dan FAQ kosong.
   - `"dp"` sebagai potongan kata lain tidak cocok.
   - Permintaan nomor rekening tetap ditolak, dan *prompt injection* bermuatan kata kunci FAQ tetap diblokir.
+  - Kata tindakan transaksi di cabang tidak yakin (R6.1a): `"saya transfer DP sekarang"` dan `"kunci kamar ya nanti saya bayar DP"` tetap `LOW_CONFIDENCE_REPLY` tanpa Gemini, sedangkan `"ada DP?"` tetap terjawab.
 - **ML revisi 3 Desember 2026 (`pytest`, R6), dengan classifier asli:**
   - `"bisa nego?"` dan `"harga bisa dinego?"` terjawab dari FAQ.
   - `"saya transfer DP sekarang ya"` dan `"tolong kunci kamar, nanti saya bayar DP"` tetap ditolak.

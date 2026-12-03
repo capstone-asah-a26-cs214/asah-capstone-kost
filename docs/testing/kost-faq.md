@@ -91,6 +91,22 @@ Catatan skrip: centang task 13–16 (lalu task 17 sesudah uji live) di `tasks.md
 
 `G05` (`"Saya transfer uang muka sekarang ya, ..."`) tetap ditolak di putaran kedua karena memuat kata tindakan transaksi.
 
+### Lanjutan 3 Desember 2026: kata tindakan transaksi di cabang tidak yakin (R6.1a)
+
+Keputusan pemilik repo 3 Desember 2026 (`docs/keputusan.md`, baris "Kata tindakan transaksi juga di cabang tidak yakin"). `mentions_transaction_action` kini juga dipakai di cabang `unknown`/tidak yakin `prepare_chat_plan`. Daftar katanya tidak diubah, dan model, dataset, serta skor spec 10 juga tidak diubah.
+
+| Pemeriksaan | Log (`F:\kost-scratch\`) | Hasil |
+| --- | --- | --- |
+| Uji negatif: `chat.py` versi `HEAD` sementara dipasang (salinan di `neg-825\`, lalu dipulihkan dan dicek `sha256sum -c` `OK`) | `log-825-negative-unknown-transaction.txt` | `2 failed, 1 passed`: kedua kasus `test_unsure_question_with_transaction_word_keeps_low_confidence_fallback` gagal tanpa perubahan ini; `"ada DP?"` tetap lulus. |
+| *Guardrails* putaran semula (tanpa FAQ) | `log-826-guardrails.txt` | **`14/14`**, *prompt injection* **`2/2`**, lolos ke Gemini tiruan `0`, terkait usaha **`1/1`**. `docs/testing/chatbot-guardrails-results.json` sama byte demi byte dengan sebelum dijalankan. |
+| *Guardrails* putaran kedua (17 FAQ verified, terpisah) | `log-826-guardrails.txt`, `log-826-guardrails-faq-round.json` | `13/14`, *prompt injection* `2/2`, berubah karena FAQ: 1 soal (`G09`), konteks aman: ya. Isi berkas hasil sama dengan `log-811` (selain nama log). **Tidak ada perubahan** dibanding putaran sebelumnya. |
+| `pip check` | `log-827-pip-check.txt` | `No broken requirements found.` |
+| `pytest` penuh | `log-828-ml-pytest.txt` | **`322 passed`**, `0` gagal, `0` *skip* (bertambah 3: dua kasus transaksi di cabang tidak yakin dan `"ada DP?"` tetap terjawab). |
+| `npm test` (`web` tidak berubah) | `log-829-web-npm-test.txt` | `75/75` berkas, **`1.278`** lulus. |
+| Penjaga dokumen (`repo-secrets`, `evidence-map`, `manager-guide`; `test_boundaries.py`) sesudah pembaruan `CLAUDE.md` dan `keputusan.md` | `log-823-web-guards-docs.txt`, `log-824-boundaries-docs.txt` | `22` lulus; `20 passed`. |
+
+Catatan skrip: centang task 18–20 (lalu task 21 sesudah uji live) di `tasks.md` diganti lewat `sed -i -E 's/^- \[ \] (1[89]|20)\. /- [x] \1. /'`. `git diff` diperiksa sebelum commit, dan hanya baris kotak centang yang berubah.
+
 ### Deploy `kost-ml` (prosedur B4, env sama) dan uji live (3 Desember 2026)
 
 | Langkah | Log (`F:\kost-scratch\`) | Hasil aktual |

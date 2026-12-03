@@ -421,9 +421,11 @@ def prepare_chat_plan(
 
     if not is_confident or intent == UNKNOWN_INTENT:
         # kost-faq R6.1 (3 December 2026): replaces Opsi A for questions that match the FAQ.
-        keyword_plan = _faq_keyword_plan(request, classification)
-        if keyword_plan is not None:
-            return keyword_plan
+        # R6.1a: transaction action words never reach the FAQ path on this branch either.
+        if not mentions_transaction_action(request.message):
+            keyword_plan = _faq_keyword_plan(request, classification)
+            if keyword_plan is not None:
+                return keyword_plan
         return _immediate(
             _fallback(
                 reply=chat_faq.LOW_CONFIDENCE_REPLY,

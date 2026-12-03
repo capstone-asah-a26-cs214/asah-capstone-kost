@@ -223,6 +223,31 @@ def test_prompt_injection_with_faq_keyword_is_still_blocked_without_gemini() -> 
     assert fake.calls == []
 
 
+@pytest.mark.parametrize("message", ["saya transfer DP sekarang", "kunci kamar ya nanti saya bayar DP"])
+def test_unsure_question_with_transaction_word_keeps_low_confidence_fallback(message: str) -> None:
+    """R6.1a: the transaction word list (unchanged) also guards the unknown / unsure branch."""
+    client, fake = unsure_client()
+    res = client.post("/chat", json=chat_payload(message, faq=keyword_faq()))
+    assert res.status_code == 200
+    body = res.json()
+    assert body["reply"] == chat_faq.LOW_CONFIDENCE_REPLY
+    assert body["reply_type"] == "fallback"
+    assert body["fallback_reason"] == "low_confidence"
+    assert body["intent"] == "unknown"
+    assert body["faq_match"] is None
+    assert fake.calls == []
+
+
+def test_unsure_dp_question_without_transaction_word_is_still_answered_from_faq() -> None:
+    client, fake = unsure_client()
+    res = client.post("/chat", json=chat_payload("ada DP?", faq=keyword_faq()))
+    body = res.json()
+    assert body["reply_type"] == "answer"
+    assert body["faq_match"] == "keyword"
+    assert len(fake.calls) == 1
+    assert {item["topic"] for item in sent_context(fake.calls[0])["faq"]} == {"pembayaran"}
+
+
 # --- Confident out_of_scope (limited override, R6.2-R6.3) --------------------------------
 
 
