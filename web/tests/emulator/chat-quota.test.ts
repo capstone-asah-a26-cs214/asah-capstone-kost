@@ -194,9 +194,9 @@ describe("the visitor cookie (13.4)", () => {
 });
 
 describe("the limits (13.5 to 13.9, 13.17)", () => {
-  it("keeps 20 per visitor and 500 for everyone", () => {
-    expect(CHAT_VISITOR_DAILY_LIMIT).toBe(20);
-    expect(CHAT_DAILY_LIMIT).toBe(500);
+  it("keeps 100 per visitor and 2,000 for everyone", () => {
+    expect(CHAT_VISITOR_DAILY_LIMIT).toBe(100);
+    expect(CHAT_DAILY_LIMIT).toBe(2000);
   });
 
   it("adds one to both counts", async () => {
@@ -208,38 +208,44 @@ describe("the limits (13.5 to 13.9, 13.17)", () => {
     expect((await counts(OTHER_VISITOR)).visitor).toBe(1);
   });
 
-  it("allows 20 messages of one visitor and refuses the 21st with RATE_LIMITED", async () => {
-    for (let i = 0; i < 20; i += 1) await consumeChatQuota(MARK_VISITOR, NOW);
+  it("allows the 100th message of one visitor and refuses the 101st with RATE_LIMITED", async () => {
+    const last = CHAT_VISITOR_DAILY_LIMIT;
+    await setCounts(MARK_VISITOR, last - 1, last - 1);
+    await consumeChatQuota(MARK_VISITOR, NOW);
+    expect(await counts(MARK_VISITOR)).toEqual({ day: 100, visitor: 100 });
     const error = await refusal(consumeChatQuota(MARK_VISITOR, NOW));
     expect(error.code).toBe("RATE_LIMITED");
     expect(error.message).toBe(RATE_LIMITED_MESSAGE);
-    expect(await counts(MARK_VISITOR)).toEqual({ day: 20, visitor: 20 });
+    expect(await counts(MARK_VISITOR)).toEqual({ day: 100, visitor: 100 });
     // Another visitor still gets through.
     await consumeChatQuota(OTHER_VISITOR, NOW);
+    expect(await counts(OTHER_VISITOR)).toEqual({ day: 101, visitor: 1 });
   });
 
-  it("refuses with CHAT_DAILY_LIMIT_REACHED once all visitors sent 500", async () => {
-    await setCounts(MARK_VISITOR, 500, 0);
+  it("refuses with CHAT_DAILY_LIMIT_REACHED once all visitors sent 2,000", async () => {
+    await setCounts(MARK_VISITOR, CHAT_DAILY_LIMIT, 0);
     const error = await refusal(consumeChatQuota(MARK_VISITOR, NOW));
     expect(error.code).toBe("CHAT_DAILY_LIMIT_REACHED");
     expect(error.message).toBe(CHAT_DAILY_LIMIT_MESSAGE);
-    expect(await counts(MARK_VISITOR)).toEqual({ day: 500, visitor: 0 });
+    expect(await counts(MARK_VISITOR)).toEqual({ day: 2000, visitor: 0 });
   });
 
-  it("allows the 500th message of the day", async () => {
-    await setCounts(MARK_VISITOR, 499, 0);
+  it("allows the 2,000th message of the day and refuses the 2,001st", async () => {
+    await setCounts(MARK_VISITOR, CHAT_DAILY_LIMIT - 1, 0);
     await consumeChatQuota(MARK_VISITOR, NOW);
-    expect(await counts(MARK_VISITOR)).toEqual({ day: 500, visitor: 1 });
+    expect(await counts(MARK_VISITOR)).toEqual({ day: 2000, visitor: 1 });
+    expect((await refusal(consumeChatQuota(OTHER_VISITOR, NOW))).code).toBe("CHAT_DAILY_LIMIT_REACHED");
+    expect(await counts(OTHER_VISITOR)).toEqual({ day: 2000, visitor: 0 });
   });
 
   it("reports the daily limit when both are reached (13.17)", async () => {
-    await setCounts(MARK_VISITOR, 500, 20);
+    await setCounts(MARK_VISITOR, CHAT_DAILY_LIMIT, CHAT_VISITOR_DAILY_LIMIT);
     expect((await refusal(consumeChatQuota(MARK_VISITOR, NOW))).code).toBe("CHAT_DAILY_LIMIT_REACHED");
-    expect(await counts(MARK_VISITOR)).toEqual({ day: 500, visitor: 20 });
+    expect(await counts(MARK_VISITOR)).toEqual({ day: CHAT_DAILY_LIMIT, visitor: CHAT_VISITOR_DAILY_LIMIT });
   });
 
   it("changes nothing when it refuses (13.9)", async () => {
-    await setCounts(MARK_VISITOR, 30, 20);
+    await setCounts(MARK_VISITOR, 30, CHAT_VISITOR_DAILY_LIMIT);
     const before = await emulatorContents();
     await refusal(consumeChatQuota(MARK_VISITOR, NOW));
     expect(await emulatorContents()).toEqual(before);
@@ -251,7 +257,9 @@ describe("the limits (13.5 to 13.9, 13.17)", () => {
   });
 
   it("says which limit, when to try again, and the WhatsApp button (13.8)", () => {
-    expect(RATE_LIMITED_MESSAGE).toMatch(/20 pesan/);
+    // The number comes from the constant, not from the text.
+    expect(RATE_LIMITED_MESSAGE).toContain(`${CHAT_VISITOR_DAILY_LIMIT} pesan`);
+    expect(RATE_LIMITED_MESSAGE).toMatch(/\b100 pesan/);
     expect(RATE_LIMITED_MESSAGE).toMatch(/setiap pengunjung/);
     expect(CHAT_DAILY_LIMIT_MESSAGE).toMatch(/semua pengunjung/);
     for (const message of [RATE_LIMITED_MESSAGE, CHAT_DAILY_LIMIT_MESSAGE]) {
@@ -287,7 +295,11 @@ describe("requests at the same time (13.11)", () => {
 
   // A call past the 15-second write deadline is SERVICE_UNAVAILABLE, and its
   // transaction may still have counted the message; the limit holds anyway.
-  it("lets at most 20 of 25 messages of one visitor through, and never counts more than 20", { timeout: 90_000 }, async () => {
+  // The visitor starts 20 messages below the limit, so 25 calls at the same
+  // time meet the limit with as much contention as before the limits rose.
+  it("lets at most the last 20 of 25 messages of one visitor through, and never counts past the limit", { timeout: 90_000 }, async () => {
+    const start = CHAT_VISITOR_DAILY_LIMIT - 20;
+    await setCounts(MARK_VISITOR, start, start);
     const results = await Promise.allSettled(
       Array.from({ length: 25 }, () => consumeChatQuota(MARK_VISITOR, NOW)),
     );
@@ -298,14 +310,15 @@ describe("requests at the same time (13.11)", () => {
     for (const code of codes) expect(["RATE_LIMITED", "SERVICE_UNAVAILABLE"]).toContain(code);
     const { day, visitor } = await counts(MARK_VISITOR);
     expect(day).toBe(visitor);
-    expect(visitor).toBeLessThanOrEqual(20);
-    expect(visitor).toBeGreaterThanOrEqual(allowed);
+    expect(visitor).toBeLessThanOrEqual(CHAT_VISITOR_DAILY_LIMIT);
+    expect(visitor - start).toBeGreaterThanOrEqual(allowed);
     // Only a call without a sure answer may have counted without being allowed.
-    expect(visitor - allowed).toBeLessThanOrEqual(codes.filter((code) => code === "SERVICE_UNAVAILABLE").length);
+    expect(visitor - start - allowed).toBeLessThanOrEqual(codes.filter((code) => code === "SERVICE_UNAVAILABLE").length);
   });
 
   it("lets at most one of 10 visitors through when one message of the day is left", { timeout: 90_000 }, async () => {
-    await getDb().collection(CHAT_QUOTA_DAYS_COLLECTION).doc(DAY).set({ count: 499 });
+    const start = CHAT_DAILY_LIMIT - 1;
+    await getDb().collection(CHAT_QUOTA_DAYS_COLLECTION).doc(DAY).set({ count: start });
     const visitors = Array.from({ length: 10 }, (_, i) => `0b1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c${String(i).padStart(2, "0")}`);
     const results = await Promise.allSettled(visitors.map((id) => consumeChatQuota(id, NOW)));
     const { allowed, codes } = outcomes(results);
@@ -314,11 +327,11 @@ describe("requests at the same time (13.11)", () => {
     for (const code of codes) expect(["CHAT_DAILY_LIMIT_REACHED", "SERVICE_UNAVAILABLE"]).toContain(code);
     const day = (await getDb().collection(CHAT_QUOTA_DAYS_COLLECTION).doc(DAY).get()).data()?.count as number;
     expect(day).toBeLessThanOrEqual(CHAT_DAILY_LIMIT);
-    expect(day).toBeGreaterThanOrEqual(499 + allowed);
-    expect(day - 499 - allowed).toBeLessThanOrEqual(codes.filter((code) => code === "SERVICE_UNAVAILABLE").length);
+    expect(day).toBeGreaterThanOrEqual(start + allowed);
+    expect(day - start - allowed).toBeLessThanOrEqual(codes.filter((code) => code === "SERVICE_UNAVAILABLE").length);
     // Every message counted for the day is also counted for its visitor.
     const visitorCounts = await Promise.all(visitors.map((id) => counts(id).then((count) => count.visitor)));
-    expect(visitorCounts.reduce((sum, count) => sum + count, 0)).toBe(day - 499);
+    expect(visitorCounts.reduce((sum, count) => sum + count, 0)).toBe(day - start);
   });
 });
 
@@ -326,10 +339,15 @@ describe("the WIB day (13.12)", () => {
   it("starts again from zero at 17.00 UTC", async () => {
     const before = new Date("2026-11-21T16:59:59.999Z");
     const after = new Date("2026-11-21T17:00:00.000Z");
-    for (let i = 0; i < 20; i += 1) await consumeChatQuota(MARK_VISITOR, before);
+    // setCounts writes DAY, which is also the WIB day of `before`.
+    await setCounts(MARK_VISITOR, CHAT_VISITOR_DAILY_LIMIT - 1, CHAT_VISITOR_DAILY_LIMIT - 1);
+    await consumeChatQuota(MARK_VISITOR, before);
     expect((await refusal(consumeChatQuota(MARK_VISITOR, before))).code).toBe("RATE_LIMITED");
     await consumeChatQuota(MARK_VISITOR, after);
-    expect(await counts(MARK_VISITOR, "2026-11-21")).toEqual({ day: 20, visitor: 20 });
+    expect(await counts(MARK_VISITOR, "2026-11-21")).toEqual({
+      day: CHAT_VISITOR_DAILY_LIMIT,
+      visitor: CHAT_VISITOR_DAILY_LIMIT,
+    });
     expect(await counts(MARK_VISITOR, "2026-11-22")).toEqual({ day: 1, visitor: 1 });
   });
 
@@ -404,9 +422,9 @@ describe("the visitor ID never reaches a log or an error", () => {
     }
     const errors: unknown[] = [];
     await consumeChatQuota(MARK_VISITOR, NOW);
-    await setCounts(MARK_VISITOR, 10, 20);
+    await setCounts(MARK_VISITOR, 10, CHAT_VISITOR_DAILY_LIMIT);
     errors.push(await refusal(consumeChatQuota(MARK_VISITOR, NOW)));
-    await setCounts(MARK_VISITOR, 500, 0);
+    await setCounts(MARK_VISITOR, CHAT_DAILY_LIMIT, 0);
     errors.push(await refusal(consumeChatQuota(MARK_VISITOR, NOW)));
     fakes.db = unreachableDb;
     errors.push(await refusal(withShortDeadlines(() => consumeChatQuota(MARK_VISITOR, NOW))));

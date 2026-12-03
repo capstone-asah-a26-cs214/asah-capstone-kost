@@ -485,7 +485,7 @@ Batas body di Next.js 16.4.6 (task 38): route handler tidak punya batas bawaan d
 4. Membaca fakta kamar publik, membuang kamar dengan `dataSource` bernilai `simulated`, lalu memanggil `kost-ml`.
 5. Menjawab 200, termasuk saat memakai jawaban cadangan.
 
-Batas **[turunan]**: 20 pesan per pengunjung per hari dan 500 pesan per hari untuk semua pengunjung. Hari dihitung dalam WIB.
+Batas (keputusan pemilik repo, 3 Desember 2026, menggantikan 20 dan 500 **[turunan]** dari T5): 100 pesan per pengunjung per hari dan 2.000 pesan per hari untuk semua pengunjung. Hari dihitung dalam WIB.
 
 - Pelaksanaan validasi (task 44, T48, diterima): `readChatRequest` di `lib/server/chat-request.ts` membaca body paling besar 64 KiB lewat `readLimitedBody`, lalu JSON UTF-8, lalu `chatRequestSchema`; panjang dihitung dalam code point Unicode.
 - Pelaksanaan batas (task 45, T49, diterima): `lib/server/chat-quota.ts`. `visitorOf(request)` memakai cookie `visitor` pertama bila polanya UUID versi 4 berhuruf kecil, dan membuat `randomUUID()` bila tidak. `visitorCookieHeader(id)` hanya dipasang untuk ID baru. `consumeChatQuota(visitorId, now)` menjalankan satu `runTransaction` di dalam `firestoreWrite`: dokumen hari dibaca lebih dulu, lalu dokumen pengunjung, lalu keduanya ditulis dengan `count` + 1. Penolakan adalah `AppError` `CHAT_DAILY_LIMIT_REACHED` atau `RATE_LIMITED` dan tidak menulis apa pun. ID pengunjung tidak pernah masuk log atau pesan error.
@@ -728,7 +728,7 @@ Sifat berikut harus benar untuk semua masukan dan keadaan data, bukan hanya untu
 | P6 | **Status dan waktu.** Setiap perubahan `status` mengisi `statusUpdatedAt` dalam penulisan yang sama. |
 | P7 | **Foto.** Route `/foto/...` tidak pernah mengirim isi berkas untuk kamar yang bukan kamar publik kepada request tanpa sesi pengelola. Jawaban untuk "tidak ada" dan "tidak boleh" tidak bisa dibedakan. |
 | P8 | **Unggahan.** Berkas yang gagal validasi tidak meninggalkan objek di Storage. Berkas asli tidak pernah disimpan, dan turunan tidak memuat metadata EXIF, termasuk lokasi GPS. |
-| P9 | **Batas chat.** Dalam satu hari WIB, jumlah panggilan ke `kost-ml` untuk satu ID pengunjung tidak lebih dari 20 dan untuk semua pengunjung tidak lebih dari 500. Request yang ditolak tidak memanggil `kost-ml`. |
+| P9 | **Batas chat.** Dalam satu hari WIB, jumlah panggilan ke `kost-ml` untuk satu ID pengunjung tidak lebih dari 100 dan untuk semua pengunjung tidak lebih dari 2.000 (sebelum 3 Desember 2026: 20 dan 500). Request yang ditolak tidak memanggil `kost-ml`. |
 | P10 | **Hitungan klik.** Hitungan satu kamar pada satu hari sama dengan jumlah request klik yang sah untuk kamar itu pada hari itu. Request dengan sesi pengelola tidak mengubah hitungan. Dokumen klik hanya memuat kode kamar dan angka. |
 | P11 | **"Paling banyak ditanyakan".** Daftar memuat paling banyak tiga kamar, semuanya kamar publik dengan minimal satu klik dalam jendela 30 hari, terurut dari jumlah terbesar lalu kode kamar, dan setiap angka bisa dihitung ulang dari dokumen harian. |
 | P12 | **Ketahanan.** Katalog, halaman pengelola, dan dashboard tidak memanggil `kost-ml`. Untuk setiap jenis gangguan `kost-ml`, `POST /api/chat` menjawab 200 dengan jawaban cadangan. |
@@ -998,7 +998,7 @@ Rincian berikut saya pilih supaya aturan 16 dan 17 November bisa diuji. Angka da
 | T2 | `adminAction()` | Letak `'use server'` dibatasi dua tempat; aksi keluar ikut dibungkus; test membaca berkas `actions.ts` sendiri. Diterima pemilik repo, 20 November 2026 |
 | T3 | Unggah foto | Path `POST /api/admin/rooms/{code}/photos`; satu berkas per request; browser memperkecil ke 1600 px dan JPEG; hapus dan urut foto tetap Server Action. Diterima pemilik repo, 20 November 2026 |
 | T4 | Route `/foto/...` | "Terverifikasi" berarti kamar publik (aktif dan `verified`); jawaban untuk sesi pengelola tidak disimpan cache. Diterima pemilik repo, 20 November 2026 |
-| T5 | Batas chat | 20 pesan per pengunjung per hari; 500 pesan per hari untuk semua; cookie `visitor` berumur 24 jam; kode `CHAT_DAILY_LIMIT_REACHED`. Diterima pemilik repo, 20 November 2026 |
+| T5 | Batas chat | 20 pesan per pengunjung per hari; 500 pesan per hari untuk semua; cookie `visitor` berumur 24 jam; kode `CHAT_DAILY_LIMIT_REACHED`. Diterima pemilik repo, 20 November 2026. Angka batas diganti 100 pesan per pengunjung dan 2.000 pesan per hari (keputusan pemilik repo, 3 Desember 2026, `docs/keputusan.md`) |
 | T6 | Hari | Tanggal kalender WIB untuk batas chat dan klik; 30 hari berarti hari ini dan 29 hari sebelumnya. Diterima pemilik repo, 20 November 2026 |
 | T7 | Pemanasan | `POST /api/chat/warmup` memanggil `GET /health` milik `kost-ml`; selalu 204. Diterima pemilik repo, 20 November 2026, dengan catatan: route pemanasan bisa dipanggil siapa saja, jadi jumlah instans maksimum `kost-ml` dibatasi di tasks spec `gcp-deployment` |
 | T8 | Klik WhatsApp | `POST /api/whatsapp-clicks` lewat `navigator.sendBeacon`; selalu 204; klik berulang dihitung semua; satu dokumen per hari. Diterima pemilik repo, 20 November 2026 |
@@ -1136,7 +1136,7 @@ Keamanan:
 
 Chat dan klik:
 
-- **Cookie pengunjung bisa dibuang.** Batas 20 pesan hanya menahan pengunjung biasa. Skrip yang tidak mengirim cookie selalu dianggap pengunjung baru.
+- **Cookie pengunjung bisa dibuang.** Batas 100 pesan per pengunjung (sebelum 3 Desember 2026: 20) hanya menahan pengunjung biasa. Skrip yang tidak mengirim cookie selalu dianggap pengunjung baru, jadi pengaman biaya utamanya batas total 2.000 pesan per hari.
 - **Batas harian bisa dihabiskan satu pihak.** Akibatnya chatbot berhenti untuk semua pengunjung sampai hari berganti. Katalog dan tombol WhatsApp tidak terdampak.
 - **Hitungan klik bisa digelembungkan.** Route klik publik dan tidak mengenali pengunjung, jadi urutan "Paling banyak ditanyakan" bisa dimanipulasi. Keterangan di layar hanya menyebutnya jumlah klik.
 - **Hitungan klik bisa kurang.** Pemblokir konten bisa menahan `sendBeacon`, dan klik saat Firestore terganggu tidak tercatat.
@@ -1148,8 +1148,8 @@ Chat dan klik:
 
 Biaya dan kuota:
 
-- **Kuota baca Firestore** 50.000 per hari pada paket gratis. Satu tampilan katalog membaca sekitar 20 dokumen kamar dan 30 dokumen klik. Setiap foto yang belum tersimpan di browser menambah satu pembacaan. Satu pesan chat menambah sekitar 22 pembacaan dan 2 penulisan. Perayap bisa menghabiskan kuota.
-- **Vertex AI berbayar.** Batas harian 500 pesan membatasi pemakaian, tetapi harga persisnya **[belum terverifikasi]**. Perlu batas instans dan peringatan anggaran.
+- **Kuota baca Firestore** 50.000 per hari pada paket gratis. Satu tampilan katalog membaca sekitar 20 dokumen kamar dan 30 dokumen klik. Setiap foto yang belum tersimpan di browser menambah satu pembacaan. Satu pesan chat menambah sekitar 22 pembacaan dan 2 penulisan. Perayap bisa menghabiskan kuota. Dengan batas 2.000 pesan per hari (3 Desember 2026), batas yang habis berarti sekitar 44.000 pembacaan dari chat saja, mendekati kuota gratis; kelebihannya ditagih.
+- **Vertex AI berbayar.** Batas harian 2.000 pesan (sebelum 3 Desember 2026: 500) membatasi pemakaian, tetapi harga persisnya **[belum terverifikasi]**. Perlu batas instans dan peringatan anggaran.
 - **Pemanasan menghidupkan `kost-ml`** setiap kali widget dibuka, sehingga waktu hidup instansnya bertambah.
   - **Dibawa ke tasks spec `gcp-deployment` saat dibuat:** batasi jumlah instans maksimum `kost-ml`, karena route pemanasan bisa dipanggil siapa saja (T7; pemilik repo, 20 November 2026).
 

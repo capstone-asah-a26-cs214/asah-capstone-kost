@@ -536,6 +536,34 @@ describe("a limit that is reached never reaches kost-ml (13.6 to 13.9)", () => {
     expect(kostMl.received).toHaveLength(0);
     expect((await counts(MARK_VISITOR)).day).toBe(CHAT_DAILY_LIMIT);
   });
+
+  it("answers the 100th message of a visitor and refuses the 101st", async () => {
+    await setCounts(MARK_VISITOR, 5, CHAT_VISITOR_DAILY_LIMIT - 1);
+    const last = await chat({ message: "Ada kamar kosong?" }, `visitor=${MARK_VISITOR}`);
+    expect(last.status).toBe(200);
+    expect(kostMl.received).toHaveLength(1);
+    expect(await counts(MARK_VISITOR)).toEqual({ day: 6, visitor: 100 });
+
+    const next = await chat({ message: "Ada kamar kosong?" }, `visitor=${MARK_VISITOR}`);
+    expect(next.status).toBe(429);
+    expect(await dataOf(next)).toEqual({ code: "RATE_LIMITED", message: RATE_LIMITED_MESSAGE });
+    expect(kostMl.received).toHaveLength(1);
+    expect(await counts(MARK_VISITOR)).toEqual({ day: 6, visitor: 100 });
+  });
+
+  it("answers the 2,000th message of the day and refuses the next", async () => {
+    await setCounts(MARK_VISITOR, CHAT_DAILY_LIMIT - 1, 0);
+    const last = await chat({ message: "Ada kamar kosong?" }, `visitor=${MARK_VISITOR}`);
+    expect(last.status).toBe(200);
+    expect(kostMl.received).toHaveLength(1);
+    expect(await counts(MARK_VISITOR)).toEqual({ day: 2000, visitor: 1 });
+
+    const next = await chat({ message: "Ada kamar kosong?" });
+    expect(next.status).toBe(429);
+    expect(await dataOf(next)).toEqual({ code: "CHAT_DAILY_LIMIT_REACHED", message: CHAT_DAILY_LIMIT_MESSAGE });
+    expect(kostMl.received).toHaveLength(1);
+    expect((await counts(MARK_VISITOR)).day).toBe(2000);
+  });
 });
 
 describe("a quota that cannot be checked gives the fallback without kost-ml (13.13)", () => {
@@ -804,6 +832,9 @@ describe("requests at the same time (13.11)", () => {
     "calls kost-ml at most 20 times for 25 messages of one visitor",
     async () => {
       vi.spyOn(console, "error").mockImplementation(() => undefined);
+      // 20 messages left for the visitor, as many as before the limits rose.
+      const start = CHAT_VISITOR_DAILY_LIMIT - 20;
+      await setCounts(MARK_VISITOR, start, start);
       const responses = await Promise.all(
         Array.from({ length: 25 }, () => chat({ message: "Ada kamar kosong?" }, `visitor=${MARK_VISITOR}`)),
       );
@@ -818,15 +849,15 @@ describe("requests at the same time (13.11)", () => {
       expect(answered.length + noData.length + limited.length).toBe(25);
       expect(answered.length).toBeGreaterThan(0);
       expect(kostMl.received).toHaveLength(answered.length);
-      expect(kostMl.received.length).toBeLessThanOrEqual(CHAT_VISITOR_DAILY_LIMIT);
+      expect(kostMl.received.length).toBeLessThanOrEqual(20);
       for (const answer of limited) expect((answer.data as { code: string }).code).toBe("RATE_LIMITED");
 
       const count = await counts(MARK_VISITOR);
       expect(count.day).toBe(count.visitor);
       expect(count.visitor).toBeLessThanOrEqual(CHAT_VISITOR_DAILY_LIMIT);
-      expect(count.visitor).toBeGreaterThanOrEqual(answered.length);
+      expect(count.visitor - start).toBeGreaterThanOrEqual(answered.length);
       // A no_data answer after a deadline may still have been counted.
-      expect(count.visitor - answered.length).toBeLessThanOrEqual(noData.length);
+      expect(count.visitor - start - answered.length).toBeLessThanOrEqual(noData.length);
     },
     90_000,
   );

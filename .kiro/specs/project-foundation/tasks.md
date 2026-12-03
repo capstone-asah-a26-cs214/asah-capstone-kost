@@ -654,7 +654,7 @@ Ditambahkan atas keputusan pemilik repo, 19 November 2026. Dikerjakan setelah ta
   - _Requirements: 13.1, 13.2, 13.3_
 
 - [x] **45. Modul `chat-quota`**
-  - Cookie `visitor` berisi UUID versi 4 (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api/chat`, 24 jam). Satu transaksi yang membaca batas harian lebih dulu, lalu batas pengunjung, lalu menambah keduanya. Angka batas 20 dan 500 **[turunan]** berupa konstanta di kode.
+  - Cookie `visitor` berisi UUID versi 4 (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api/chat`, 24 jam). Satu transaksi yang membaca batas harian lebih dulu, lalu batas pengunjung, lalu menambah keduanya. Angka batas 20 dan 500 **[turunan]** berupa konstanta di kode (diganti 100 dan 2.000, keputusan pemilik repo 3 Desember 2026).
   - Pesan 429 menyebut batas mana yang tercapai, kapan bisa mencoba lagi, dan arahan ke tombol WhatsApp.
   - Test: cookie baru bila tidak ada atau polanya salah; pesan ke-21; pesan setelah batas harian; kedua batas tercapai menjawab `CHAT_DAILY_LIMIT_REACHED`; request yang ditolak tidak menambah penghitung; request bersamaan tidak melewati batas; pergantian hari WIB mulai dari nol; dokumen hanya memuat ID acak, tanggal, jumlah, dan waktu.
   - Hasil 21 November 2026 (PC, Node.js 24.11.1):

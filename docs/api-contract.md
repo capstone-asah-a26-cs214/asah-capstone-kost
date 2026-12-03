@@ -145,13 +145,13 @@ Pengenal pengunjung **[turunan]**:
 - Bila request tidak membawa cookie itu, atau isinya bukan UUID versi 4 berhuruf kecil, server membuat UUID versi 4 baru dan memasangnya di response.
 - ID ini tidak dikaitkan dengan data lain. Yang disimpan hanya ID, tanggal, dan jumlah pesan.
 
-Batas **[turunan]**:
+Batas (panjang pesan **[turunan]**; jumlah pesan keputusan pemilik repo, 3 Desember 2026, kontrak 0.14):
 
 | Batas | Nilai | Jawaban saat tercapai |
 | --- | --- | --- |
 | Panjang pesan | 500 karakter | 422 `VALIDATION_ERROR` |
-| Pesan per pengunjung per hari | 20 | 429 `RATE_LIMITED` |
-| Pesan per hari untuk semua pengunjung | 500 | 429 `CHAT_DAILY_LIMIT_REACHED` |
+| Pesan per pengunjung per hari | 100 (sebelum 0.14: 20) | 429 `RATE_LIMITED` |
+| Pesan per hari untuk semua pengunjung | 2.000 (sebelum 0.14: 500) | 429 `CHAT_DAILY_LIMIT_REACHED` |
 
 - Yang dihitung adalah request yang lolos validasi, termasuk yang akhirnya dijawab dengan jawaban cadangan.
 - Request yang ditolak karena batas tidak memanggil `kost-ml`.
@@ -656,3 +656,4 @@ Tetap tidak ada:
 | 0.11 | 3 Desember 2026 | Spec `chatbot-conversation` (keputusan pemilik repo, 3 Desember 2026): `reply_type` pada `POST /chat` (4.4) dan `POST /api/chat` (2.2) menjadi `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, atau `fallback`; field baru `suggestions`; penjaga dan pemakaian riwayat untuk pertanyaan lanjutan; endpoint baru `POST /chat/suggestions` (4.4a); `POST /api/chat/warmup` (2.3) kini 200 dengan `suggestions`, membaca Firestore, dan dibatasi cookie `chat_warmup`; `chatEvents` mencatat `replyType`. `kost-web` baru memetakan nilai lama, jadi `kost-web` di-deploy lebih dulu, lalu `kost-ml`; rollback dalam urutan terbalik. |
 | 0.12 | 3 Desember 2026 | Putaran 2 `chatbot-conversation` dan `chatbot-rag` (keputusan pemilik repo, 3 Desember 2026). Bentuk request dan response tidak berubah. Perilaku `POST /chat` (4.4):<br>• dua ambang kemiripan: di bawah ambang bawah menjadi `out_of_scope`, di antara kedua ambang menjadi `no_data`;<br>• handoff hanya setelah dua `no_data` berturut-turut, dengan `out_of_scope` dan obrolan ringan dilewati;<br>• pil diambil dari pertanyaan FAQ atau data dan terikat ke potongan sumbernya;<br>• satu potongan per fasilitas bersama dan satu ringkasan per fasilitas kamar;<br>• instruksi Gemini tanpa arahan WhatsApp.<br>4.4a: teks saran. Log `chat_answer` ditambah `top_score` dan `pill`. Widget `kost-web` mendapat tautan "Chat pengelola" yang tidak dicatat. Urutan deploy tetap `kost-web`, lalu `kost-ml`. |
 | 0.13 | 3 Desember 2026 | Putaran 3 chatbot (keputusan pemilik repo, 3 Desember 2026). Bentuk request dan response tidak berubah. Perilaku `POST /chat` (4.4):<br>• langkah 8, penilai relevansi: Gemini di jalur `retrieval` mengembalikan JSON `answerable`/`reply`; `answerable: false` atau keluaran tidak sah menjadi `no_data`; `no_data` dari pil tidak dihitung untuk handoff;<br>• instruksi Gemini: jawab hanya hal yang ditanya, potongan bukan daftar lengkap, fasilitas tidak pernah dinyatakan tidak ada;<br>• saran tidak mengulang teks riwayat atau sumber yang sudah dijawab; paling banyak 3 pertanyaan sebelumnya ikut di-embed dalam request yang sama.<br>Log `chat_answer` ditambah `judge`, ditambah baris `chat_pill_anomaly`. Hanya `kost-ml` yang berubah. |
+| 0.14 | 3 Desember 2026 | Batas pesan `POST /api/chat` (2.2), keputusan pemilik repo, 3 Desember 2026: per pengunjung per hari 20 menjadi 100, untuk semua pengunjung per hari 500 menjadi 2.000 (hari WIB). Bentuk request, response, kode error, dan urutan pemeriksaan tidak berubah. Hanya `kost-web` yang berubah. |

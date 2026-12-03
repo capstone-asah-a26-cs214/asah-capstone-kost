@@ -24,8 +24,11 @@ export const VISITOR_COOKIE_PATH = "/api/chat";
 export const VISITOR_COOKIE_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 // [turunan] T5: limits as constants in the code, not environment variables.
-export const CHAT_VISITOR_DAILY_LIMIT = 20;
-export const CHAT_DAILY_LIMIT = 500;
+// Values set by the repo owner on 3 December 2026 (were 20 and 500). The
+// visitor limit can be dodged by dropping the cookie, so the daily limit of
+// all visitors is the real cost guard.
+export const CHAT_VISITOR_DAILY_LIMIT = 100;
+export const CHAT_DAILY_LIMIT = 2_000;
 
 export const CHAT_QUOTA_DAYS_COLLECTION = "chatQuotaDays";
 export const CHAT_VISITOR_QUOTAS_COLLECTION = "chatVisitorQuotas";

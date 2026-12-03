@@ -41,8 +41,8 @@ const MODULES: Record<string, () => Promise<Record<string, unknown>>> = {
 };
 
 const LIMITS = [
-  { file: "lib/server/chat-quota.ts", name: "CHAT_VISITOR_DAILY_LIMIT", value: 20 },
-  { file: "lib/server/chat-quota.ts", name: "CHAT_DAILY_LIMIT", value: 500 },
+  { file: "lib/server/chat-quota.ts", name: "CHAT_VISITOR_DAILY_LIMIT", value: 100 },
+  { file: "lib/server/chat-quota.ts", name: "CHAT_DAILY_LIMIT", value: 2000 },
   { file: "lib/schemas/chat.ts", name: "MAX_CHAT_MESSAGE_LENGTH", value: 500 },
   { file: "lib/schemas/chat.ts", name: "MAX_CHAT_HISTORY", value: 6 },
   { file: "lib/schemas/chat.ts", name: "MAX_CHAT_CONTENT_LENGTH", value: 500 },

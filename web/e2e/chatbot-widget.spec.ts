@@ -428,8 +428,10 @@ test("room detail widget handles kost-ml down fallback and 429 quota limit witho
   await expect(page.getByTestId("chat-reply-badge")).toHaveText("Jawaban cadangan");
   await expect(page.getByTestId("chat-whatsapp-link")).toBeVisible();
 
-  // Trigger daily limit 429 (project-foundation 13.16).
-  await db().doc(`chatQuotaDays/${wibToday()}`).set({ count: 500 });
+  // Trigger daily limit 429 (project-foundation 13.16). 2,000 is
+  // CHAT_DAILY_LIMIT of lib/server/chat-quota.ts (server-only, so not
+  // imported here; decision of 3 December 2026, was 500).
+  await db().doc(`chatQuotaDays/${wibToday()}`).set({ count: 2_000 });
   await page.getByTestId("chat-input").fill("Berapa harganya?");
   await page.getByTestId("chat-submit").click();
   const errorBox = page.getByTestId("chat-error");

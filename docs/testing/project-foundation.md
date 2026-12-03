@@ -5777,3 +5777,32 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Uji:**
   - test dokumen (`manager-guide`, `evidence-map`, `repo-secrets`) di `log-964`;
   - pindai nilai privat di `log-965`.
+
+### Sesi 3 Desember 2026 (batas chat 100/2.000, kontrak 0.14)
+
+- **Permintaan:** keputusan pemilik repo. Batas per pengunjung naik dari 20 menjadi 100 pesan per hari, dan batas semua pengunjung naik dari 500 menjadi 2.000 pesan per hari (WIB). Alasannya, Flash-Lite murah dan 20 pesan terlalu sempit untuk percakapan bergaya asisten.
+- **Urutan perubahan:**
+  1. requirement `project-foundation` 13.6, 13.7, 13.11, dan `model-service-chatbot` (tabel cakupan);
+  2. design dan tasks `project-foundation`;
+  3. kontrak 0.14 (§2.2);
+  4. `docs/keputusan.md`;
+  5. `web/lib/server/chat-quota.ts`: `CHAT_VISITOR_DAILY_LIMIT = 100`, `CHAT_DAILY_LIMIT = 2_000`.
+- `chatbot-conversation/requirements.md` tidak memuat angka batas, jadi tidak diubah.
+- Pesan 429 per pengunjung tetap dibentuk dari konstanta; pesan harian tidak memuat angka.
+- **Catatan biaya (keputusan):** batas per pengunjung bisa dilewati dengan membuang cookie, jadi pengaman biaya utamanya batas total. Perkiraan dari design: sekitar 22 pembacaan Firestore per pesan, jadi sekitar 44.000 per hari bila batas total habis.
+- **Test:**
+  - Angka keras di `chat-quota.test.ts` dan `chat-route.test.ts` diganti konstanta. Dengan angka lama, test 13.9, 13.17, dan test log tidak lagi menolak.
+  - Test batas tepat:
+    - modul: pesan ke-100 lolos dan ke-101 `RATE_LIMITED`; pesan ke-2.000 lolos dan ke-2.001 `CHAT_DAILY_LIMIT_REACHED`;
+    - route: dua test yang sama lewat `POST /api/chat`, dengan `kost-ml` dipanggil tepat sekali.
+  - Test serentak 13.11 dimulai 20 pesan di bawah batas, supaya 25 panggilan serentak tetap menabrak batas dengan rebutan yang sama seperti sebelumnya.
+  - `limits-constants.test.ts` membaca 100 dan 2000.
+  - Bukti 13.6, 13.7, dan 13.11 di `project-foundation-bukti.md` memakai nama test baru.
+- **Gerbang:**
+  - `tsc` 0 (`log-966`) dan `lint` 0 (`log-967`);
+  - `test:all`: unit 75 berkas / 1305 test, emulator 44 berkas / 762 test (sebelumnya 760; tambah dua test route), semua lulus (`log-968`);
+  - `test:e2e` pertama (`log-969`): 255 lulus, 2 gagal.
+    - `chatbot-widget.spec.ts` › "room detail widget handles kost-ml down fallback and 429 quota limit …": e2e masih menulis `chatQuotaDays` `count: 500`, jadi 429 tidak muncul. Disebabkan perubahan ini. Diperbaiki menjadi `2_000`; `chat-quota.ts` bersifat `server-only`, jadi konstantanya tidak bisa diimpor di Playwright.
+    - `photo-upload-body.spec.ts` › "never treats the bytes after a lying Content-Length as part of the upload": status `null`, tidak ada jawaban terbaca dari soket mentah. Route foto tidak disentuh perubahan ini; test itu sendiri mencatat urutan jawabannya sebagai balapan (task 38).
+  - `test:e2e` ulang (`log-971`): **257/257 lulus**, termasuk kedua test di atas. `tsc` 0 dan `lint` 0 diulang sesudah perbaikan e2e (`log-972`).
+  - pindai nilai privat (`log-970`): temuan sama dengan HEAD; baris tambahan tanpa deret 10+ angka, tautan peta, atau id proyek.
