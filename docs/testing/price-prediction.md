@@ -497,6 +497,7 @@ Integrasi Tahap 2 menghubungkan model aktif **v4 (`4.0.0`, `hist_gradient_boosti
 - **Hasil apa adanya:**
   - Kartu `"Perkiraan harga pasar"` muncul di panel kamar.
   - Kisaran `Rp525.453 – Rp742.189` per bulan, titik tengah `Rp633.821`, harga resmi kamar `Rp600.000` dengan lencana `"Dalam kisaran"`.
+  - *Keterangan pemilik repo (3 Desember 2026):* kamar ini kamar sungguhan, bukan kamar simulasi. Harga `Rp600.000` adalah harga isian panel kamar itu, bukan nilai bawaan dari wawancara (`CLAUDE.md` bagian 8; `docs/keputusan.md`, "Kedudukan angka Rp600 ribu").
   - Keterangan sumber Mamikos (Nov 2026) dan `"Bukan harga resmi"` tampil.
   - Simulasi fasilitas (AC, kamar mandi dalam, air panas, TV, parkir mobil) tampil.
   - Tidak ada galat.

@@ -312,8 +312,11 @@ Batas tetap yang tetap berlaku:
   tidak tampil di katalog.
 - Data simulasi disimpan terpisah di `data/simulated`, diberi label jelas di
   data dan di tampilan, dan tidak dilaporkan sebagai data usaha.
-- Rp600 ribu adalah contoh dari wawancara, bukan tarif resmi. Jangan dipakai
-  sebagai nilai bawaan atau data contoh di katalog.
+- Rp600 ribu disebut di wawancara Desember 2026 sebagai tarif penghuni lama
+  kamar non-AC (`docs/wawancara/2026-12-pengelola.md`). Harga katalog tetap
+  mengikuti isian panel per kamar. Angka ini tetap tidak boleh dipakai
+  sebagai nilai bawaan atau data contoh. (Persetujuan pemilik repo,
+  3 Desember 2026.)
 - Foto hanya yang diizinkan pengelola.
 - Nomor WhatsApp, alamat, dan titik peta dibaca dari konfigurasi.
 - Data yang dikirim ke Gemini hanya data kamar yang diperlukan untuk menjawab.

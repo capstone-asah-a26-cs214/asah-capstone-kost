@@ -129,5 +129,5 @@
     - `kost-ml-00004-czd` (B4): `log-770` revisi melayani `100%`; `log-771` `BUILD_STATUS=SUCCESS`, tanpa token `GET /health` dan `POST /predict-price` `403`.
     - `kost-web-00016-tkg` (B7): `log-772`–`log-773` `/health` `200`; `/` dan `/kamar/...` `200` tanpa teks prediksi; panel `307` ke `/pengelola/masuk`.
     - Uji HP Android oleh pemilik repo (`docs/testing/price-prediction.md` 7.3): kartu "Perkiraan harga pasar" muncul tanpa galat, dan asisten tidak menyentuh kata sandi.
-    - **Catatan:** panggilan perkiraan itu dilakukan pemilik repo pada kamar berharga resmi Rp600.000. Catatan uji tidak menyebut kamar itu berlabel simulasi.
+    - **Catatan:** panggilan perkiraan itu dilakukan pemilik repo pada kamar sungguhan (bukan kamar simulasi), dengan harga isian panel Rp600.000 (keterangan pemilik repo, 3 Desember 2026; `docs/testing/price-prediction.md` 7.3).
     - Pembulatan Rp5.000 dideploy belakangan di `kost-web-00017-cv5` (commit `58965f0`).
