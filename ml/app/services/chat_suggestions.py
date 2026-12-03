@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from app.schemas.chat import MAX_SUGGESTIONS, ChatFaqFact, ChatKostProfile, ChatRoomFact
 from app.services.knowledge_base import (
     Chunk,
+    build_chunks,
     faq_source_id,
     in_sentence,
     is_status_confirmed,
@@ -230,6 +231,38 @@ def used_topic_keys(chunks: Iterable[Chunk], faq: list[ChatFaqFact]) -> set[str]
             elif chunk.source_id.startswith("shared-"):
                 keys.add(f"shared:{chunk.source_id.removeprefix('shared-')}")
     return keys
+
+
+def topic_keys_for_chunk_keys(
+    chunk_keys: Iterable[str],
+    rooms: list[ChatRoomFact],
+    faq: list[ChatFaqFact],
+    profile: ChatKostProfile | None,
+) -> set[str]:
+    """Pill keys of the chunks with these keys (R12.2)."""
+    wanted = set(chunk_keys)
+    if not wanted:
+        return set()
+    chunks = [chunk for chunk in build_chunks(rooms, faq, profile) if chunk.key in wanted]
+    return used_topic_keys(chunks, list(faq))
+
+
+def pill_topic_keys(
+    texts: Iterable[str],
+    rooms: list[ChatRoomFact],
+    faq: list[ChatFaqFact],
+    profile: ChatKostProfile | None,
+) -> set[str]:
+    """R12.2: the pill keys answered by these earlier messages that equal a pill, with every pill
+    that shares their sources."""
+    keys: set[str] = set()
+    sources: set[str] = set()
+    for text in texts:
+        pill = match_suggestion(text, rooms, faq, profile)
+        if pill is not None:
+            keys.add(pill.key)
+            sources.update(pill.sources)
+    return keys | topic_keys_for_chunk_keys(sources, rooms, faq, profile)
 
 
 def select_suggestions(

@@ -146,3 +146,17 @@ Catatan, tanpa tambalan:
   selanjutnya memakai Edit/Write.
 - Hasil run uji dengan embedder tiruan di scratchpad (untuk memeriksa alur
   pipeline) tidak dilaporkan sebagai skor.
+
+## 9. Riwayat angka per putaran dan bias set test (3 Desember 2026)
+
+Set test RAG dan percakapan sudah dilihat selama tiga putaran perbaikan. Karena itu angkanya bukan perkiraan tanpa bias untuk pertanyaan baru.
+
+| Putaran | Set test | `k` / ambang | Terjawab | Ditolak | precision@k | Jawaban dinilai |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 (bagian 3 berkas ini) | 80 soal | 2 / 0,71 | 48/56 | 23/24 | 0,8169 | tidak (Gemini tiruan) |
+| 2 | 104 soal | 5 / 0,74 | 55/71 | 29/33 | 0,6915 | tidak (Gemini tiruan) |
+| 3, sebelum perbaikan konteks | 104 soal | 5 / 0,70 | 64/71 | 33/33 | 0,4750 | ya (Gemini sungguhan) |
+| 3, sesudah perbaikan konteks | 104 soal | 5 / 0,70 | 65/71 | 33/33 | 0,4750 | ya (Gemini sungguhan) |
+
+- Putaran 1 memakai set lama (157 soal), jadi angkanya tidak sebanding langsung dengan putaran 2 dan 3.
+- Rincian putaran 2 dan 3 ada di `docs/testing/chatbot-conversation.md` bagian 11 dan 12.

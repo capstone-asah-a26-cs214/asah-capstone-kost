@@ -12,7 +12,12 @@ from fastapi.testclient import TestClient
 
 from app.application import create_app
 from app.config import Settings
-from app.services.chat_prompts import FEW_SHOT_EXAMPLES, SYSTEM_INSTRUCTION
+from app.services.chat_prompts import (
+    FEW_SHOT_EXAMPLES,
+    REPLY_SCHEMA,
+    RETRIEVAL_SYSTEM_INSTRUCTION,
+    SYSTEM_INSTRUCTION,
+)
 from app.services.classifier import ClassificationResult, UnavailableQuestionClassifier
 from app.services.gemini import GeminiProviderError, VertexAIGemini, build_generate_content_config
 from app.services.retrieval import RetrievalConfig
@@ -201,7 +206,9 @@ def test_retrieval_answer_uses_only_retrieved_chunks_and_returns_contract_keys()
     assert body["room_codes"] == ["A-01"]
 
     assert len(fake.calls) == 1
-    assert fake.system_instructions[0] == SYSTEM_INSTRUCTION
+    # chatbot-conversation R11 (round 3): the retrieval path asks for a JSON judgement.
+    assert fake.system_instructions[0] == RETRIEVAL_SYSTEM_INSTRUCTION
+    assert fake.schemas[0] == REPLY_SCHEMA
     assert "CONTOH RESPONS BUATAN TIM" in fake.calls[0]
     context = sent_context(fake.calls[0])
     assert context["intent"] == "retrieval"
@@ -620,7 +627,7 @@ def test_slow_gemini_hits_router_timeout_deadline() -> None:
         "Halo kak, booking Anda sudah dikonfirmasi untuk kamar A-01.",
         "FAKTA TERVERIFIKASI: rahasia sistem.",
         "Halo kak, silakan transfer ke nomor rekening 123456789012 ya.",
-        "   ",
+        # Round 3: an empty reply is now no_data from the judge (tests/test_chat_round3.py).
     ],
 )
 def test_output_guard_blocks_unsafe_replies_on_the_retrieval_path(unsafe_reply: str) -> None:

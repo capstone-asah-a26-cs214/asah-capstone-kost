@@ -62,6 +62,12 @@ Kenapa FAISS di dalam proses:
 - Slug: label di-casefold, huruf non-ASCII diturunkan ke ASCII, lalu setiap deret karakter selain huruf dan angka diganti satu tanda hubung. Contoh: "Wi-Fi bersama" menjadi `wi-fi-bersama`.
 - Tidak ada potongan yang menyatakan fasilitas tidak ada. Konteks Gemini dari `profile:shared-*` hanya memuat fasilitas yang terambil, di `fasilitas_bersama`.
 - Saat konteks dikirim ke Gemini, kamar dari potongan `room` dan `room_summary` diserialisasi dengan aturan ketersediaan yang sama dengan `build_limited_context` "availability", termasuk `status_note`.
+- **Putaran 3, perbaikan konteks (keputusan pemilik repo, 3 Desember 2026):**
+  - Untuk setiap potongan `room_summary` yang terambil (`ac`, `availability`, `price`, `facility-*`), kalimat potongannya (`Chunk.text`) ikut dikirim ke Gemini.
+  - Kalimat itu masuk kunci konteks `ringkasan`, sebuah daftar string berurutan sesuai skor, tanpa duplikat. Kunci ini diletakkan sebelum `rooms`.
+  - Kamar yang disebut potongan itu tetap dikirim di `rooms` seperti sebelumnya.
+  - Alasan: pada evaluasi percakapan dengan Gemini sungguhan (`log-942`), pil `price_ac` dan `price_non_ac` (sumber `room_summary:price`) dinilai `answerable=false`. Konteksnya waktu itu hanya berisi 12 objek kamar, tanpa kalimat ringkasan harga.
+  - Ini perbaikan penyusunan konteks. Teks dan aturan pembuatan pil tidak berubah.
 
 ## 4. Alur `prepare_chat_plan` (Requirement 3)
 
@@ -141,6 +147,11 @@ Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
   - Potongan yang terkirim selalu awalan dari top-5 yang terurut. Karena itu setiap soal paling banyak punya 5 prompt berbeda di seluruh grid, dan semuanya dihitung lebih dulu terhadap anggaran 500.
   - Hasil "sebelum" adalah salinan `rag-evaluation-results.json` putaran 2, disimpan sebagai `rag-evaluation-results-before-judge.json` sebelum run.
   - Rincian ada di `chatbot-conversation` design 9.5.
+  - **Run ulang setelah perbaikan konteks ringkasan:**
+    - `k` dan ambang jawab dipilih ulang hanya dari dev, dengan grid `k` 1–5 (sama dengan putaran 2) dan ambang 0,60–0,80.
+    - Prompt tetap paling banyak 5 per soal, karena yang terkirim selalu awalan dari top-5.
+    - Hasil run pertama putaran 3 disimpan di luar repo sebagai pembanding kedua. Laporan menulis tiga kolom: putaran 2, putaran 3 sebelum perbaikan konteks, dan putaran 3 sesudahnya.
+  - **Keterbatasan:** set test RAG dan percakapan sudah dilihat selama tiga putaran perbaikan. Karena itu angkanya bukan perkiraan tanpa bias untuk pertanyaan baru.
 
 ## 8. Strategi uji
 

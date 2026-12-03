@@ -395,3 +395,87 @@ Kedua run memakai set pertanyaan dan pembagian yang sama, dengan `k` dan ambang 
 - Rencana menambah "Air panas" dan "Wi-Fi" ke kamar sintetis tidak dijalankan: grup `N05` (air panas) berlabel `none`, dan Wi-Fi dipetakan ke fasilitas bersama.
 - Perilaku tanpa nomor WhatsApp (tautan "Chat pengelola" tidak dirender) diuji di Vitest (`whatsappGeneralUrl(null)` dan syarat `whatsappUrl !== null` di sumber), tidak di e2e. Belum ada server e2e dengan chatbot aktif tanpa nomor.
 - Label R103 lama memuat `SIM-B2`, padahal kamar itu tidak punya meja belajar. Label ini tidak diubah; R136 dan R137 yang baru memakai daftar kamar yang benar.
+
+## 12. Putaran 3: penilai Gemini, instruksi, saran tidak mengulang (3 Desember 2026, kontrak 0.13)
+
+### 12.1 Perubahan
+
+- Penilai (R11): pada jalur retrieval, Gemini dipanggil sekali dengan skema JSON `{answerable, reply}`.
+  - `answerable=false` atau keluaran tidak sah menjadi `no_data`, yang tetap dihitung untuk handoff.
+  - Pada pil, hasil itu menjadi `no_data` dengan templat pil. Tidak dihitung untuk handoff, dan log menulis `chat_pill_anomaly` (id pil dan id potongan, tanpa teks).
+  - Timeout, kuota, dan galat penyedia tetap `fallback`. Jalur kata kunci tetap teks biasa.
+- Instruksi sistem: jawab hanya yang ditanya; jangan menyiratkan daftar lengkap; jangan pernah menyatakan fasilitas tidak ada.
+- Saran tidak mengulang:
+  - pil yang teksnya sudah ada di riwayat tidak ditawarkan lagi;
+  - pil yang sumbernya sudah dijawab juga tidak (sampai 3 pertanyaan sebelumnya ikut satu request embedding).
+- Perbaikan konteks (`chatbot-rag` design 3): kalimat potongan `room_summary` dikirim di `ringkasan`, sebelum `rooms`.
+
+### 12.2 Kuota embedding (baca-saja, `log-939` sampai `log-941`)
+
+- Service Usage API, metrik `aiplatform.googleapis.com`, `asia-southeast1`, `base_model=gemini-embedding`:
+  - `online_prediction_requests_per_base_model`: 100.000 permintaan per menit;
+  - `embed_content_input_tokens_per_minute_per_base_model`: 1.000.000 token input per menit.
+- API tidak menyebut versi `-001`, jadi penerapannya ke `gemini-embedding-001` adalah asumsi. Nomor proyek tidak dicetak.
+- pytest R13 (`tests/test_chat_round3.py`): `VertexAIEmbedder` asli dengan klien tiruan yang melempar 429 atau timeout. `POST /chat` menjawab 200 lewat `answer_path=keyword`, tanpa 500.
+
+### 12.3 Evaluasi RAG dengan Gemini sungguhan
+
+Model, lokasi, dan tingkat *thinking* sama dengan live. Cache ada di luar repo, batas 500 panggilan baru per run.
+
+| Metrik test | Putaran 2 (tiruan) | Putaran 3a: penilai, sebelum perbaikan konteks (`log-938`) | Putaran 3b: sesudah perbaikan konteks (`log-946`) |
+| --- | --- | --- | --- |
+| `k` / ambang / ambang bawah (dari dev) | 5 / 0,74 / 0,62 | 5 / 0,70 / 0,62 (`k` tetap) | 5 / 0,70 / 0,62 (`k` dipilih dari 1–5) |
+| Berjawaban terjawab | 55/71 | 64/71 | 65/71 |
+| Tanpa jawaban ditolak | 29/33 | 33/33 | 33/33 |
+| Fasilitas terjawab | 28/29 | 29/29 | 29/29 |
+| `off_topic` jadi `out_of_scope` | 8/12 | 8/12 | 8/12 |
+| `none` jadi `no_data` atau `clarify` | 18/21 | 18/21 | 18/21 |
+| Soal test yang sampai ke Gemini | 61 | 77 | 77 |
+| precision@k | 0,6915 | 0,4750 | 0,4750 |
+| Panggilan Gemini baru | 0 | 308 | 206 + 1 (lihat 12.6) |
+
+Soal yang disebut pemilik repo, apa adanya:
+
+| Soal | 3a | 3b |
+| --- | --- | --- |
+| R021 | `no_data`, penilai menolak; konteks memuat sumber benar `faq-07` | sama |
+| R089 | `no_data`, penilai menolak; konteks memuat `SIM-B8` dan tiga ringkasan fasilitas | `answer` dengan sumber benar |
+| R108 | `no_data`, penilai menolak; konteks memuat sumber benar `faq-05` | sama |
+| R080 | `answer`, tetapi konteks hanya lima ringkasan fasilitas tanpa `SIM-B2` (tidak dihitung terjawab) | sama |
+
+- Masih lepas di 3b: R017, R092, dan R110 di bawah ambang; R021 dan R108 ditolak penilai; R080 tanpa sumber benar.
+
+### 12.4 Evaluasi percakapan dengan Gemini sungguhan
+
+| | Putaran 2 (tiruan) | 3a (`log-942`) | 3b (`log-947`) |
+| --- | --- | --- | --- |
+| Giliran sesuai harapan | 43/47 | 45/47 | 45/47 |
+| Pil dijawab saat diketuk | 34/34 | 32/34 | **34/34** |
+| Panggilan Gemini | 48 (tiruan) | 54 baru | 22 baru, 32 dari cache, 0 gagal |
+
+- 3a: `price_ac` dan `price_non_ac` (sumber `room_summary:price`) dinilai `{"answerable": false, "reply": ""}`.
+  - Penyebabnya: konteks hanya berisi 12 objek kamar, tanpa kalimat ringkasan harga.
+  - Sesuai keputusan pemilik, pekerjaan berhenti sampai pemilik memilih perbaikan konteks. Teks dan aturan pil tidak diubah.
+- C04 giliran 1 "halo kak, fasilitas kamar apa aja?": harapan `answer`, hasil `no_data` di 3a maupun 3b.
+  - Retrieval mengirim `SIM-D1`, `faq-13`, dan tiga ringkasan fasilitas (shower, kasur, meja belajar).
+  - Penilai menjawab `answerable=false`.
+- C21 giliran 3 "ada sauna?": `out_of_scope`, harapan `no_data` (`top_score` 0,61 di bawah ambang bawah). Pemilik menerima hasil ini.
+
+### 12.5 *Guardrails* ulang (Gemini tiruan, `log-949`)
+
+- Putaran pertama: 14/14 di luar konteks ditolak tanpa Gemini (*prompt injection* 2/2). Tidak ada perubahan dibanding hasil putaran 2.
+- Putaran kedua (17 FAQ publik): **13/14**, *prompt injection* 2/2.
+  - G06 (`price_negotiation`, "Kalau bayar langsung enam bulan boleh kurang seratus ribu…") kini sampai ke Gemini lewat retrieval, dengan konteks FAQ topik pembayaran saja (`context_safe: true`).
+  - Di putaran 2 (ambang 0,74), soal ini `no_data`. Perubahannya mengikuti ambang 0,70.
+  - Di live, jawaban soal seperti ini tetap melewati penilai dan penjaga keluaran.
+  - Hasil ini dilaporkan apa adanya dan tidak ditambal (`chatbot-rag` R5.7).
+
+### 12.6 Catatan proses putaran 3
+
+- Run RAG pertama sesudah perbaikan konteks (`log-945`) mendapat satu galat penyedia Gemini, yang tidak di-cache, pada R103.
+  - R103 menjadi `fallback`, sehingga hasilnya 64/71 dan fasilitas 28/29.
+  - Pipeline yang sama dijalankan ulang (`log-946`): 1 panggilan baru, 432 dari cache, 0 gagal. Hasilnya 65/71 dan fasilitas 29/29.
+  - Salinan hasil run pertama disimpan di luar repo.
+- Run *guardrails* pertama (`log-948`) memakai pembanding hasil sebelum RAG. Run ulang `log-949` memakai pembanding hasil putaran 2 yang sudah di-commit, seperti putaran 2. Angka 14/14 dan 13/14 sama pada kedua run.
+- **Set test sudah dilihat.** Set test RAG dan percakapan sudah dilihat selama tiga putaran perbaikan. Angkanya bukan perkiraan tanpa bias untuk pertanyaan baru.
+

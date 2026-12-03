@@ -38,6 +38,7 @@ class Gemini(Protocol):
         *,
         timeout_seconds: float,
         system_instruction: str | None = None,
+        response_schema: dict[str, Any] | None = None,
     ) -> str: ...
 
 
@@ -50,6 +51,7 @@ class GeminiNotConnected:
         *,
         timeout_seconds: float,
         system_instruction: str | None = None,
+        response_schema: dict[str, Any] | None = None,
     ) -> str:
         raise GeminiProviderError("Gemini is not connected.")
 
@@ -59,8 +61,15 @@ def build_generate_content_config(
     *,
     system_instruction: str | None,
     thinking_level: str | None,
+    response_schema: dict[str, Any] | None = None,
 ) -> Any:
-    """Build GenerateContentConfig, attaching thinking_config only if supported by the installed SDK."""
+    """Build GenerateContentConfig, attaching thinking_config only if supported by the installed SDK.
+
+    With `response_schema` the reply is JSON that follows the schema (chatbot-conversation R11.1).
+    """
+    structured: dict[str, Any] = {}
+    if response_schema is not None:
+        structured = {"response_mime_type": "application/json", "response_schema": response_schema}
     thinking_config: Any = None
     if thinking_level:
         thinking_config_cls = getattr(types_module, "ThinkingConfig", None)
@@ -84,11 +93,13 @@ def build_generate_content_config(
             temperature=0.2,
             max_output_tokens=2048,
             thinking_config=thinking_config,
+            **structured,
         )
     return types_module.GenerateContentConfig(
         system_instruction=system_instruction,
         temperature=0.2,
         max_output_tokens=2048,
+        **structured,
     )
 
 
@@ -134,6 +145,7 @@ class VertexAIGemini:
         *,
         timeout_seconds: float,
         system_instruction: str | None = None,
+        response_schema: dict[str, Any] | None = None,
     ) -> str:
         if not self.project or not self.location:
             raise GeminiProviderError("Vertex AI project or location is not configured.")
@@ -154,6 +166,7 @@ class VertexAIGemini:
                 types,
                 system_instruction=system_instruction,
                 thinking_level=self.thinking_level,
+                response_schema=response_schema,
             )
             response = client.models.generate_content(
                 model=self.model,

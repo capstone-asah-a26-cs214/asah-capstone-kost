@@ -46,13 +46,21 @@ from pathlib import Path
 from typing import Any
 
 from app.schemas.chat import ChatFaqFact, ChatKostProfile, ChatRequest, ChatRoomFact, ChatSiteFact
-from app.services.chat import effective_classification, guard_plan, prepare_chat_plan
+from app.services.chat import (
+    ChatPlan,
+    effective_classification,
+    generate_chat_reply,
+    guard_plan,
+    prepare_chat_plan,
+)
 from app.services.chat_legacy import prepare_legacy_chat_plan
+from app.services.chat_prompts import REPLY_SCHEMA, RETRIEVAL_SYSTEM_INSTRUCTION, SYSTEM_INSTRUCTION
 from app.services.classifier import DEFAULT_ARTIFACTS_DIR, ArtifactQuestionClassifier, QuestionClassifier
 from app.services.embeddings import Embedder
 from app.services.knowledge_base import Chunk, build_chunks
 from app.services.retrieval import RETRIEVAL_CONFIG_FILENAME, Hit, RetrievalConfig, RetrievalResult, Retriever
 from app.services.text_normalization import normalize_question_text
+from pipelines.gemini_cache import EVAL_GEMINI_TIMEOUT_SECONDS, CachedGemini, GeminiBudgetExceeded
 from pipelines.rag_evaluation.baseline_chunks import baseline_expected, build_baseline_chunks
 
 ML_ROOT = Path(__file__).resolve().parents[2]
@@ -75,6 +83,10 @@ KINDS = ("answerable", NO_ANSWER, OFF_TOPIC)
 SEED = 42
 K_VALUES = tuple(range(1, 6))
 THRESHOLDS = tuple(round(0.30 + step * 0.01, 2) for step in range(61))
+# Round 3 (R5.14): k and the answer threshold are both chosen again on dev. Every k still sends a
+# prefix of the top 5, so a question has at most 5 distinct prompts across the grid.
+JUDGE_K_VALUES = K_VALUES
+JUDGE_THRESHOLDS = tuple(round(0.60 + step * 0.01, 2) for step in range(21))
 SYNTHETIC_SITE = {"name": "Kost Umik Susi", "address": "Alamat simulasi uji RAG"}
 
 
@@ -256,11 +268,16 @@ def _decide(
     k: int,
     threshold: float,
     out_of_scope_below: float | None = None,
+    judge: Judge | None = None,
 ) -> tuple[bool, list[Hit], str]:
-    """(Gemini would be called, hits sent, reply_type) for the new flow at this k and thresholds."""
+    """(Gemini would be called, hits sent, reply_type) for the new flow at this k and thresholds.
+
+    Without `judge` a Gemini call counts as an answer (Gemini stand-in). With `judge`
+    (round 3, R5.13) the reply type comes from the real answer function with real Gemini.
+    """
     if run.guarded:
         return False, [], run.guard_reply_type or "fallback"
-    hits = [hit for hit in run.ranked[:k] if hit.score >= threshold]
+    hits = _hits_at(run, k, threshold)
     plan = prepare_chat_plan(
         request,
         classification,
@@ -268,8 +285,83 @@ def _decide(
         out_of_scope_below=out_of_scope_below,
     )
     if plan.immediate is None:
-        return True, hits, "answer"
+        return True, hits, judge.reply_type(request, plan) if judge is not None else "answer"
     return False, hits, plan.immediate.reply_type
+
+
+def _hits_at(run: QuestionRun, k: int, threshold: float) -> list[Hit]:
+    return [hit for hit in run.ranked[:k] if hit.score >= threshold]
+
+
+JUDGE_SCHEMA_JSON = json.dumps(REPLY_SCHEMA, sort_keys=True)
+
+
+class Judge:
+    """Round 3 (chatbot-rag R5.13): reply types from generate_chat_reply with real Gemini.
+
+    Results are kept per prompt, so every distinct prompt reaches CachedGemini once per run.
+    """
+
+    def __init__(self, gemini: CachedGemini) -> None:
+        self.gemini = gemini
+        self._results: dict[str, tuple[str, str]] = {}
+
+    def outcome(self, request: ChatRequest, plan: ChatPlan) -> tuple[str, str]:
+        """(reply_type, judge) for a plan that calls Gemini."""
+        assert plan.prompt is not None and plan.classification is not None
+        if plan.prompt in self._results:
+            return self._results[plan.prompt]
+        response, _, judge = generate_chat_reply(
+            request=request,
+            classification=plan.classification,
+            prompt=plan.prompt,
+            relevant_rooms=plan.relevant_rooms,
+            gemini=self.gemini,
+            model_name=self.gemini.model,
+            timeout_seconds=EVAL_GEMINI_TIMEOUT_SECONDS,
+            faq_match=plan.faq_match,
+            answer_path=plan.answer_path,
+            context_rooms=plan.context_rooms,
+            suggestions=plan.suggestions,
+            judged=plan.judged,
+            pill_key=plan.pill_key,
+            refused_suggestions=plan.refused_suggestions,
+        )
+        self._results[plan.prompt] = (response.reply_type, judge)
+        return self._results[plan.prompt]
+
+    def reply_type(self, request: ChatRequest, plan: ChatPlan) -> str:
+        return self.outcome(request, plan)[0]
+
+
+def _judge_items(
+    runs: list[QuestionRun],
+    requests: dict[str, ChatRequest],
+    classifications: dict[str, Any],
+    k_values: tuple[int, ...],
+    thresholds: tuple[float, ...],
+) -> set[tuple[str, str | None, str | None]]:
+    """Every distinct prompt these runs would send to Gemini over the grid (R5.15 precount)."""
+    items: set[tuple[str, str | None, str | None]] = set()
+    for run in runs:
+        if run.guarded:
+            continue
+        qid = run.question.question_id
+        seen: set[tuple[str, ...]] = set()
+        for k in k_values:
+            for threshold in thresholds:
+                hits = _hits_at(run, k, threshold)
+                signature = tuple(hit.chunk.key for hit in hits)
+                if not hits or signature in seen:
+                    continue
+                seen.add(signature)
+                plan = prepare_chat_plan(
+                    requests[qid], classifications[qid], RetrievalResult(hits, top_score=_top_score(run))
+                )
+                if plan.immediate is None and plan.prompt is not None:
+                    system = RETRIEVAL_SYSTEM_INSTRUCTION if plan.judged else SYSTEM_INSTRUCTION
+                    items.add((plan.prompt, system, JUDGE_SCHEMA_JSON if plan.judged else None))
+    return items
 
 
 def _rate(numerator: int, denominator: int) -> float | None:
@@ -287,6 +379,7 @@ def _floor_scores(
     k: int,
     threshold: float,
     out_of_scope_below: float | None,
+    judge: Judge | None = None,
 ) -> dict[str, Any]:
     """chatbot-conversation R10: how the lower threshold splits out_of_scope from no_data."""
     off_topic = [run for run in runs if run.question.kind == OFF_TOPIC]
@@ -295,7 +388,9 @@ def _floor_scores(
     off_topic_oos = none_oos = none_no_data_or_clarify = 0
     for run in [*off_topic, *none]:
         qid = run.question.question_id
-        _, _, reply_type = _decide(run, requests[qid], classifications[qid], k, threshold, out_of_scope_below)
+        _, _, reply_type = _decide(
+            run, requests[qid], classifications[qid], k, threshold, out_of_scope_below, judge
+        )
         if run.question.kind == OFF_TOPIC:
             off_topic_oos += reply_type == "out_of_scope"
         else:
@@ -327,31 +422,49 @@ def _new_flow_scores(
     classifications: dict[str, Any],
     k: int,
     threshold: float,
+    judge: Judge | None = None,
 ) -> dict[str, Any]:
+    """Scores at this k and threshold. A question counts as answered when the reply is an
+    answer built from a context with a correct source; a question without an answer counts as
+    refused when the reply is anything but an answer (without `judge`, when Gemini is not called)."""
     answerable = [run for run in runs if run.question.answerable]
     no_answer = [run for run in runs if not run.question.answerable]
-    answered = wrong_context = refused = 0
+    facility = [run for run in answerable if is_facility_question(run.question)]
+    answered = wrong_context = refused = facility_answered = 0
+    judge_refused_correct = answer_without_correct = called_count = 0
     retrieved = recall_before = recall_after = correct_hits = all_hits = 0
     for run in runs:
         qid = run.question.question_id
-        called, hits, _ = _decide(run, requests[qid], classifications[qid], k, threshold)
+        called, hits, reply_type = _decide(run, requests[qid], classifications[qid], k, threshold, judge=judge)
+        called_count += called
         keys = {hit.chunk.key for hit in hits}
+        correct = bool(keys & run.question.expected)
         if run.question.answerable:
             if not run.guarded:
                 retrieved += 1
                 recall_before += bool({hit.chunk.key for hit in run.ranked[:k]} & run.question.expected)
-                recall_after += bool(keys & run.question.expected)
+                recall_after += correct
                 correct_hits += len(keys & run.question.expected)
                 all_hits += len(keys)
-            if called and keys & run.question.expected:
+            if reply_type == "answer" and correct:
                 answered += 1
-            elif called:
+                facility_answered += is_facility_question(run.question)
+            elif called and not correct:
                 wrong_context += 1
-        elif not called:
+            if called and correct and reply_type != "answer":
+                judge_refused_correct += 1
+            if reply_type == "answer" and not correct:
+                answer_without_correct += 1
+        elif reply_type != "answer":
             refused += 1
     answered_rate = _rate(answered, len(answerable))
     refused_rate = _rate(refused, len(no_answer))
     return {
+        "questions_sent_to_gemini": called_count,
+        "facility_questions": len(facility),
+        "facility_answered": facility_answered,
+        "answerable_with_correct_source_not_answered": judge_refused_correct,
+        "answer_without_correct_source": answer_without_correct,
         "answerable_questions": len(answerable),
         "no_answer_questions": len(no_answer),
         "answerable_reaching_retrieval": retrieved,
@@ -366,6 +479,53 @@ def _new_flow_scores(
         "no_answer_refused_rate": refused_rate,
         "objective": _mean(answered_rate, refused_rate),
     }
+
+
+def _before_summary(path: Path | None) -> dict[str, Any] | None:
+    """Round 3: the test numbers of an earlier report on the same set, for a side-by-side view."""
+    if path is None or not path.exists():
+        return None
+    earlier = json.loads(path.read_text(encoding="utf-8"))
+    rows = earlier.get("test_rows", [])
+    selection = earlier.get("selection", {})
+    rag = earlier.get("test", {}).get("rag", {})
+    floor = earlier.get("test", {}).get("floor", {})
+    facility_rows = [
+        row
+        for row in rows
+        if row.get("kind") == "answerable"
+        and any(str(key).startswith(("profile:shared-", "room_summary:facility-")) for key in row["expected_sources"])
+    ]
+    facility_answered = sum(
+        1
+        for row in facility_rows
+        if row["rag_sent_to_gemini"] and set(row["rag_sources_sent"]) & set(row["expected_sources"])
+    )
+    return {
+        "path": _relative(path),
+        "generated_by": earlier.get("generated_by"),
+        "run_date": earlier.get("run_date"),
+        "top_k": selection.get("top_k"),
+        "min_similarity": selection.get("min_similarity"),
+        "out_of_scope_below": selection.get("out_of_scope_below"),
+        "answered": rag.get("answered"),
+        "answerable_questions": rag.get("answerable_questions"),
+        "no_answer_refused": rag.get("no_answer_refused"),
+        "no_answer_questions": rag.get("no_answer_questions"),
+        "facility_answered": facility_answered,
+        "facility_questions": len(facility_rows),
+        "off_topic_out_of_scope": floor.get("off_topic_out_of_scope"),
+        "off_topic_questions": floor.get("off_topic_questions"),
+        "test_questions_sent_to_gemini": sum(1 for row in rows if row.get("rag_sent_to_gemini")),
+        "gemini_note": "Sebelum penilai, Gemini tiruan dipakai; angka ini jumlah soal test yang akan memanggil Gemini.",
+    }
+
+
+def is_facility_question(question: Question) -> bool:
+    """An answerable question whose expected sources include a per-facility chunk (round 2)."""
+    return question.answerable and any(
+        key.startswith(("profile:shared-", "room_summary:facility-")) for key in question.expected
+    )
 
 
 def _legacy_scores(runs: list[QuestionRun]) -> dict[str, Any]:
@@ -400,9 +560,13 @@ def run_rag_evaluation(
     call_report: Any = None,
     embedding_location: str | None = None,
     baseline_chunking: bool = False,
+    judge_gemini: CachedGemini | None = None,
+    dry_run: bool = False,
+    before_path: Path | None = None,
 ) -> dict[str, Any]:
     """Run the evaluation. With baseline_chunking the chunking before round 2 is used, and the
-    retrieval config is never written (R5.12)."""
+    retrieval config is never written (R5.12). With judge_gemini the reply types come from real
+    Gemini through the round-3 judge (R5.13-R5.15); dry_run only counts the prompts."""
     faq = load_faq(faq_path)
     rooms, profile = load_knowledge_base(knowledge_base_path)
     faq_facts = [ChatFaqFact(**entry) for entry in faq]
@@ -465,10 +629,32 @@ def run_rag_evaluation(
 
     dev = [run for run in runs if run.split == "dev"]
     test = [run for run in runs if run.split == "test"]
+    k_values, thresholds = (JUDGE_K_VALUES, JUDGE_THRESHOLDS) if judge_gemini is not None else (K_VALUES, THRESHOLDS)
+    judge: Judge | None = None
+    precount: dict[str, Any] = {}
+    if judge_gemini is not None:
+        # R5.15: count every prompt the dev grid needs before the first Gemini call.
+        dev_items = _judge_items(dev, requests, classifications, k_values, thresholds)
+        test_items = _judge_items(test, requests, classifications, k_values, thresholds)
+        precount = {
+            "dev_grid_prompts": len(dev_items),
+            "dev_grid_not_cached": judge_gemini.pending(dev_items),
+            "test_grid_prompts_upper_bound": len(test_items),
+            "test_grid_not_cached_upper_bound": judge_gemini.pending(test_items),
+            "budget": judge_gemini.budget,
+        }
+        if dry_run:
+            return {"precount": precount}
+        if precount["dev_grid_not_cached"] > judge_gemini.remaining:
+            raise GeminiBudgetExceeded(
+                f"Grid dev butuh {precount['dev_grid_not_cached']} panggilan Gemini baru, "
+                f"melebihi sisa batas {judge_gemini.remaining}. Tidak ada panggilan yang dikirim."
+            )
+        judge = Judge(judge_gemini)
     best: tuple[float, float, int] | None = None
-    for k in K_VALUES:
-        for threshold in THRESHOLDS:
-            objective = _new_flow_scores(dev, requests, classifications, k, threshold)["objective"]
+    for k in k_values:
+        for threshold in thresholds:
+            objective = _new_flow_scores(dev, requests, classifications, k, threshold, judge)["objective"]
             candidate = (objective if objective is not None else -1.0, threshold, -k)
             if best is None or candidate > best:
                 best = candidate
@@ -479,7 +665,9 @@ def run_rag_evaluation(
     floor_grid = [value for value in THRESHOLDS if value <= chosen_threshold]
     best_floor: tuple[float, float] | None = None
     for value in floor_grid:
-        objective = _floor_scores(dev, requests, classifications, chosen_k, chosen_threshold, value)["objective"]
+        objective = _floor_scores(
+            dev, requests, classifications, chosen_k, chosen_threshold, value, judge
+        )["objective"]
         if objective is None:
             continue
         candidate = (objective, -value)
@@ -487,19 +675,36 @@ def run_rag_evaluation(
             best_floor = candidate
     chosen_floor = -best_floor[1] if best_floor is not None else None
 
-    dev_scores = _new_flow_scores(dev, requests, classifications, chosen_k, chosen_threshold)
-    test_scores = _new_flow_scores(test, requests, classifications, chosen_k, chosen_threshold)
-    dev_floor = _floor_scores(dev, requests, classifications, chosen_k, chosen_threshold, chosen_floor)
-    test_floor = _floor_scores(test, requests, classifications, chosen_k, chosen_threshold, chosen_floor)
-    test_without_floor = _floor_scores(test, requests, classifications, chosen_k, chosen_threshold, None)
+    if judge_gemini is not None:
+        test_needed = _judge_items(test, requests, classifications, (chosen_k,), (chosen_threshold,))
+        precount["test_chosen_not_cached"] = judge_gemini.pending(test_needed)
+        if precount["test_chosen_not_cached"] > judge_gemini.remaining:
+            raise GeminiBudgetExceeded(
+                f"Test butuh {precount['test_chosen_not_cached']} panggilan Gemini baru, melebihi sisa batas "
+                f"{judge_gemini.remaining}. Hasil tidak ditulis."
+            )
+
+    dev_scores = _new_flow_scores(dev, requests, classifications, chosen_k, chosen_threshold, judge)
+    test_scores = _new_flow_scores(test, requests, classifications, chosen_k, chosen_threshold, judge)
+    dev_floor = _floor_scores(dev, requests, classifications, chosen_k, chosen_threshold, chosen_floor, judge)
+    test_floor = _floor_scores(test, requests, classifications, chosen_k, chosen_threshold, chosen_floor, judge)
+    test_without_floor = _floor_scores(test, requests, classifications, chosen_k, chosen_threshold, None, judge)
     legacy_test = _legacy_scores(test)
+    if judge_gemini is not None and judge_gemini.budget_hit:
+        raise GeminiBudgetExceeded("Batas panggilan Gemini tercapai di tengah run; hasil tidak ditulis.")
 
     rows = []
     for run in test:
         qid = run.question.question_id
         called, hits, reply_type = _decide(
-            run, requests[qid], classifications[qid], chosen_k, chosen_threshold, chosen_floor
+            run, requests[qid], classifications[qid], chosen_k, chosen_threshold, chosen_floor, judge
         )
+        judge_value = "-"
+        if judge is not None and called:
+            plan = prepare_chat_plan(
+                requests[qid], classifications[qid], RetrievalResult(hits, top_score=_top_score(run))
+            )
+            judge_value = judge.outcome(requests[qid], plan)[1]
         top = _top_score(run)
         rows.append(
             {
@@ -517,6 +722,7 @@ def run_rag_evaluation(
                 "top_score": round(top, 4) if top is not None else None,
                 "rag_sent_to_gemini": called,
                 "rag_reply_type": reply_type,
+                "rag_judge": judge_value,
                 "rag_sources_sent": sorted(hit.chunk.key for hit in hits),
                 "legacy_sent_to_gemini": run.legacy_called,
                 "legacy_sources_sent": sorted(run.legacy_sources),
@@ -536,7 +742,19 @@ def run_rag_evaluation(
 
     report: dict[str, Any] = {
         "label": "Evaluasi retrieval chatbot RAG (spec chatbot-rag R5)",
-        "generated_by": "python -m pipelines.rag_evaluation" + (" --baseline-chunking" if baseline_chunking else ""),
+        "generated_by": "python -m pipelines.rag_evaluation"
+        + (" --baseline-chunking" if baseline_chunking else "")
+        + (" --judge" if judge_gemini is not None else ""),
+        "judge": (
+            {
+                "mode": "Gemini sungguhan lewat generate_chat_reply (penilai putaran 3), respons di-cache di luar repo",
+                "gemini": judge_gemini.report(),
+                "precount": precount,
+            }
+            if judge_gemini is not None
+            else None
+        ),
+        "before_judge": _before_summary(before_path),
         "chunking": (
             "sebelum putaran 2: satu potongan profile:shared_facilities, tanpa room_summary:facility-* "
             "(pipelines/rag_evaluation/baseline_chunks.py); harapan profile:shared-* dipetakan ke "
@@ -569,8 +787,8 @@ def run_rag_evaluation(
             "chosen_on": "dev",
             "objective": "rata-rata (persen pertanyaan berjawaban yang terjawab, persen pertanyaan tanpa jawaban yang ditolak)",
             "tie_break": "ambang lebih tinggi, lalu k lebih kecil",
-            "k_values": list(K_VALUES),
-            "threshold_range": [THRESHOLDS[0], THRESHOLDS[-1], 0.01],
+            "k_values": list(k_values),
+            "threshold_range": [thresholds[0], thresholds[-1], 0.01],
             "top_k": chosen_k,
             "min_similarity": chosen_threshold,
             "dev_scores": dev_scores,
@@ -599,7 +817,14 @@ def run_rag_evaluation(
             "none": "Pertanyaan tentang kost yang jawabannya tidak ada di basis pengetahuan; harapannya no_data atau clarify.",
             "recall_at_k": "Pertanyaan berjawaban yang lolos penjaga dengan minimal satu sumber benar di top-k (sebelum dan sesudah ambang).",
             "precision_at_k": "Potongan benar dibagi semua potongan di atas ambang, untuk pertanyaan berjawaban yang lolos penjaga.",
-            "not_measured": "Isi jawaban Gemini tidak dinilai; Gemini tidak dipanggil dalam evaluasi ini.",
+            "not_measured": (
+                "Isi jawaban Gemini tidak dinilai manusia. Dengan --judge, reply_type berasal dari penilai Gemini "
+                "sungguhan (answerable), jadi pertanyaan berjawaban baru terhitung terjawab bila penilai menerima "
+                "dan pertanyaan tanpa jawaban terhitung ditolak bila balasannya bukan answer."
+                if judge_gemini is not None
+                else "Isi jawaban Gemini tidak dinilai; Gemini tidak dipanggil dalam evaluasi ini."
+            ),
+            "facility_questions": "Pertanyaan berjawaban yang sumber harapannya memuat potongan per fasilitas (profile:shared-* atau room_summary:facility-*).",
         },
         "embedding_calls": calls,
         "test_rows": rows,
@@ -618,7 +843,7 @@ def run_rag_evaluation(
         config["out_of_scope_below"] = chosen_floor
     config |= {
         "selected_on": "dev",
-        "generated_by": "python -m pipelines.rag_evaluation",
+        "generated_by": "python -m pipelines.rag_evaluation" + (" --judge" if judge_gemini is not None else ""),
         "run_date": date,
     }
     config_output_path.parent.mkdir(parents=True, exist_ok=True)

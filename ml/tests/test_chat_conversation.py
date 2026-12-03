@@ -474,7 +474,9 @@ def test_follow_up_question_is_searched_with_the_previous_question() -> None:
         {"role": "assistant", "content": "Jawaban harga sebelumnya."},
     ]
     body = client.post("/chat", json=full_payload("yang AC?", history=history)).json()
-    assert embedder.queries == ["harga kamar berapa? yang AC?"]
+    # Round 3 (R12.2): the earlier question rides in the same embedding request, for suggestions only.
+    assert embedder.queries == ["harga kamar berapa? yang AC?", "harga kamar berapa?"]
+    assert [call for call in embedder.calls if call[0] == "RETRIEVAL_QUERY"] == [("RETRIEVAL_QUERY", 2)]
     assert body["reply_type"] == "answer"
     assert "- user: harga kamar berapa?" in fake.calls[0]
     assert "Jawaban harga sebelumnya." not in fake.calls[0]
@@ -485,7 +487,7 @@ def test_a_new_topic_is_searched_alone() -> None:
     client, _, _ = build_client(classifier=FixedClassifier("facilities"), embedder=embedder)
     history = [{"role": "user", "content": "harga kamar berapa?"}, {"role": "assistant", "content": "x"}]
     client.post("/chat", json=full_payload("parkir motor ada?", history=history))
-    assert embedder.queries == ["parkir motor ada?"]
+    assert embedder.queries == ["parkir motor ada?", "harga kamar berapa?"]
     assert is_follow_up("yang AC?") and is_follow_up("kalau non AC gimana")
     assert not is_follow_up("parkir motor ada?") and not is_follow_up("yang kamar depan harganya berapa kak?")
 

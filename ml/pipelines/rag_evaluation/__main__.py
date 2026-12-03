@@ -18,6 +18,7 @@ from pipelines.rag_evaluation import (
     REPO_ROOT,
     run_rag_evaluation,
 )
+from pipelines.gemini_cache import DEFAULT_GEMINI_BUDGET, gemini_from_environment
 from pipelines.rag_evaluation.embedding_cache import DEFAULT_MAX_REQUESTS, CachingCountingEmbedder
 
 DEFAULT_MODEL = "gemini-embedding-001"
@@ -47,6 +48,15 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Pakai pemotongan sebelum putaran 2; hanya menulis laporan, config tidak ditulis.",
     )
+    parser.add_argument(
+        "--judge",
+        action="store_true",
+        help="Putaran 3: reply_type dari penilai Gemini sungguhan (model, lokasi, thinking dari env seperti live).",
+    )
+    parser.add_argument("--gemini-cache-dir", type=Path, default=None, help="Folder cache respons Gemini, di luar repo.")
+    parser.add_argument("--gemini-budget", type=int, default=DEFAULT_GEMINI_BUDGET)
+    parser.add_argument("--dry-run", action="store_true", help="Dengan --judge: hanya hitung prompt, tanpa panggilan Gemini.")
+    parser.add_argument("--before", type=Path, default=None, help="Laporan sebelumnya untuk perbandingan sebelum/sesudah.")
     return parser
 
 
@@ -60,6 +70,11 @@ def main() -> int:
     inner = VertexAIEmbedder(model=args.model, dimensionality=args.dimensionality, project=project, location=location)
     embedder = CachingCountingEmbedder(inner, args.cache_dir, repo_root=REPO_ROOT, max_requests=args.max_requests)
     output = args.output or (DEFAULT_BASELINE_OUTPUT_PATH if args.baseline_chunking else DEFAULT_OUTPUT_PATH)
+    judge = None
+    if args.judge:
+        if args.gemini_cache_dir is None:
+            raise SystemExit("Isi --gemini-cache-dir untuk --judge.")
+        judge = gemini_from_environment(args.gemini_cache_dir, REPO_ROOT, budget=args.gemini_budget)
     try:
         report = run_rag_evaluation(
             embedder=embedder,
@@ -68,12 +83,23 @@ def main() -> int:
             call_report=embedder,
             embedding_location=location,
             baseline_chunking=args.baseline_chunking,
+            judge_gemini=judge,
+            dry_run=args.dry_run,
+            before_path=args.before,
         )
     finally:
         print(
             f"Panggilan embedding: {embedder.api_requests} permintaan API, {embedder.texts_embedded} teks baru, "
             f"{embedder.cache_hits} dari cache (batas {embedder.max_requests})."
         )
+        if judge is not None:
+            print(
+                f"Panggilan Gemini: {judge.new_calls} baru, {judge.cache_hits} dari cache, "
+                f"{judge.failures} gagal (batas {judge.budget})."
+            )
+    if "precount" in report and "selection" not in report:
+        print(f"Hitung prompt (tanpa panggilan Gemini): {report['precount']}")
+        return 0
     selection = report["selection"]
     rag = report["test"]["rag"]
     legacy = report["test"]["legacy_flow"]
@@ -91,6 +117,8 @@ def main() -> int:
         f"berjawaban di bawah ambang bawah {floor['answerable_reaching_retrieval_with_top_score_below_floor']}. "
         f"Alur lama: terjawab {legacy['answered']}/{legacy['answerable_questions']}, "
         f"ditolak {legacy['no_answer_refused']}/{legacy['no_answer_questions']}. "
+        f"Fasilitas terjawab {rag['facility_answered']}/{rag['facility_questions']}, "
+        f"soal test ke Gemini {rag['questions_sent_to_gemini']}. "
         f"Hasil: {output}"
     )
     return 0

@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import time
-from typing import Literal
+from typing import Any, Literal
 
 from app.config import Settings
 from app.services.embeddings import (
@@ -102,13 +103,20 @@ class FakeGemini:
         *,
         fail_mode: Literal["none", "timeout", "quota_exhausted", "provider_error"] = "none",
         delay_seconds: float = 0.0,
+        answerable: bool = True,
+        raw_json: str | None = None,
     ) -> None:
         self.reply = reply
         self.fail = fail
         self.fail_mode = fail_mode
         self.delay_seconds = delay_seconds
+        # chatbot-conversation R11: with a response schema the stand-in answers JSON. `raw_json`
+        # replaces that JSON verbatim (to test invalid output).
+        self.answerable = answerable
+        self.raw_json = raw_json
         self.calls: list[str] = []
         self.system_instructions: list[str | None] = []
+        self.schemas: list[dict[str, Any] | None] = []
 
     def generate(
         self,
@@ -116,9 +124,11 @@ class FakeGemini:
         *,
         timeout_seconds: float,
         system_instruction: str | None = None,
+        response_schema: dict[str, Any] | None = None,
     ) -> str:
         self.calls.append(prompt)
         self.system_instructions.append(system_instruction)
+        self.schemas.append(response_schema)
         if self.delay_seconds > 0:
             time.sleep(self.delay_seconds)
         if self.fail_mode == "timeout":
@@ -129,4 +139,8 @@ class FakeGemini:
             raise GeminiProviderError("stand-in provider error")
         if self.fail:
             raise GeminiUnavailable("stand-in failure")
+        if response_schema is not None:
+            if self.raw_json is not None:
+                return self.raw_json
+            return json.dumps({"answerable": self.answerable, "reply": self.reply if self.answerable else ""})
         return self.reply

@@ -43,6 +43,7 @@ from app.schemas.chat import (
     ChatKostProfile,
     ChatRoomFact,
 )
+from app.services import chat_faq
 from app.services.chat_suggestions import candidate_suggestions, select_suggestions
 from app.services.classifier import DEFAULT_ARTIFACTS_DIR
 from app.services.embeddings import Embedder
@@ -50,6 +51,7 @@ from app.services.gemini import Gemini
 from app.services.knowledge_base import build_chunks
 from app.services.retrieval import RetrievalConfig, Retriever, load_retrieval_config
 from app.services.text_normalization import normalize_question_text
+from pipelines.gemini_cache import CachedGemini, GeminiBudgetExceeded
 from pipelines.rag_evaluation import (
     DEFAULT_FAQ_PATH,
     DEFAULT_GUARDRAILS_PATH,
@@ -78,9 +80,43 @@ class ConversationStandInGemini(Gemini):
     def __init__(self) -> None:
         self.calls: list[str] = []
 
-    def generate(self, prompt: str, *, timeout_seconds: float, system_instruction: str | None = None) -> str:
+    def generate(
+        self,
+        prompt: str,
+        *,
+        timeout_seconds: float,
+        system_instruction: str | None = None,
+        response_schema: dict[str, Any] | None = None,
+    ) -> str:
         self.calls.append(prompt)
+        if response_schema is not None:
+            # Round 3 (R11): the retrieval path asks for a JSON judgement.
+            return json.dumps({"answerable": True, "reply": STANDIN_REPLY}, ensure_ascii=False)
         return STANDIN_REPLY
+
+
+class RecordingGemini:
+    """Keeps the prompts sent to a real Gemini, like the stand-in does (round 3)."""
+
+    def __init__(self, inner: CachedGemini) -> None:
+        self.inner = inner
+        self.calls: list[str] = []
+
+    def generate(
+        self,
+        prompt: str,
+        *,
+        timeout_seconds: float,
+        system_instruction: str | None = None,
+        response_schema: dict[str, Any] | None = None,
+    ) -> str:
+        self.calls.append(prompt)
+        return self.inner.generate(
+            prompt,
+            timeout_seconds=timeout_seconds,
+            system_instruction=system_instruction,
+            response_schema=response_schema,
+        )
 
 
 def _sha256_file(path: Path) -> str:
@@ -169,6 +205,8 @@ def run_conversation_evaluation(
     run_date: str | None = None,
     call_report: Any = None,
     embedding_location: str | None = None,
+    judge_gemini: CachedGemini | None = None,
+    before_path: Path | None = None,
 ) -> dict[str, Any]:
     conversations = load_conversations(
         conversations_path,
@@ -182,10 +220,12 @@ def run_conversation_evaluation(
     if config is None or config.embedding_model != embedder.model:
         raise ValueError("rag-retrieval-config.json tidak ada atau modelnya berbeda dari embedder.")
 
-    standin = ConversationStandInGemini()
+    # Round 3 (R11, chatbot-rag R5.13): with `judge_gemini` the replies come from real Gemini
+    # through the cache; at most 47 turns and one call per pill, far below the 500-call budget.
+    standin = RecordingGemini(judge_gemini) if judge_gemini is not None else ConversationStandInGemini()
     app = create_app(
         Settings(
-            gemini_model="gemini-standin-offline",
+            gemini_model=judge_gemini.model if judge_gemini is not None else "gemini-standin-offline",
             gemini_timeout_seconds=10.0,
             google_cloud_project=None,
             google_cloud_location=None,
@@ -227,6 +267,7 @@ def run_conversation_evaluation(
                     "called_gemini": len(standin.calls) > before,
                     "history_entries_sent": len(_widget_history(entries)),
                     "suggestions": body["suggestions"],
+                    **({"reply": body["reply"]} if judge_gemini is not None else {}),
                 }
             )
             entries.extend([{"role": "user", "content": message}, {"role": "assistant", "content": body["reply"]}])
@@ -269,6 +310,8 @@ def run_conversation_evaluation(
                 "offered_on_greeting": pill.text in offered,
                 "sources": sorted(expected),
                 "reply_type_when_tapped": body["reply_type"],
+                "refused_by_judge": body["reply"].startswith(chat_faq.PILL_NO_DATA_LEAD),
+                **({"reply_when_tapped": body["reply"]} if judge_gemini is not None else {}),
                 "called_gemini_when_tapped": len(standin.calls) > before,
                 "plain_retrieval_above_threshold": [
                     {"source": hit.chunk.key, "score": round(hit.score, 4)} for hit in hits
@@ -277,8 +320,23 @@ def run_conversation_evaluation(
             }
         )
 
+    if judge_gemini is not None and judge_gemini.budget_hit:
+        raise GeminiBudgetExceeded("Batas panggilan Gemini tercapai di tengah run; hasil tidak ditulis.")
     matched = sum(1 for row in rows if row["match"])
     date = run_date or datetime.now(UTC).date().isoformat()
+    before_summary: dict[str, Any] | None = None
+    if before_path is not None and before_path.exists():
+        earlier = json.loads(before_path.read_text(encoding="utf-8"))
+        before_summary = {
+            "path": _relative(before_path),
+            "gemini": earlier.get("gemini"),
+            "match": earlier.get("summary", {}).get("match"),
+            "total": earlier.get("summary", {}).get("total"),
+            "pills_answered_when_tapped": earlier.get("suggestions", {}).get("answered_when_tapped"),
+            "pills": earlier.get("suggestions", {}).get("pills"),
+            "gemini_calls": sum(1 for row in earlier.get("turn_rows", []) if row.get("called_gemini"))
+            + sum(1 for row in earlier.get("suggestions", {}).get("rows", []) if row.get("called_gemini_when_tapped")),
+        }
     calls: dict[str, Any] = {}
     if call_report is not None:
         calls = {
@@ -301,7 +359,18 @@ def run_conversation_evaluation(
             "min_similarity": config.min_similarity,
             "out_of_scope_below": config.out_of_scope_below,
         },
-        "gemini": "tiruan luring; isi jawaban tidak dinilai",
+        "generated_by_flags": "--judge" if judge_gemini is not None else "",
+        "gemini": (
+            "Gemini sungguhan lewat penilai putaran 3, respons di-cache di luar repo; isi jawaban tidak dinilai manusia"
+            if judge_gemini is not None
+            else "tiruan luring; isi jawaban tidak dinilai"
+        ),
+        "gemini_calls": {
+            "turns_calling_gemini": sum(1 for row in rows if row["called_gemini"]),
+            "pills_calling_gemini": sum(1 for row in suggestion_rows if row["called_gemini_when_tapped"]),
+            **(judge_gemini.report() if judge_gemini is not None else {}),
+        },
+        "before_judge": before_summary,
         "data": {
             "conversations": {
                 "path": _relative(conversations_path),
@@ -332,6 +401,12 @@ def run_conversation_evaluation(
             "plain_retrieval_finds_own_source": sum(
                 1 for row in suggestion_rows if row["plain_retrieval_finds_own_source"]
             ),
+            # R11.4: pills the judge refused, with their sources. They are reported, never patched.
+            "refused_by_judge": [
+                {"topic": row["topic"], "text": row["text"], "sources": row["sources"]}
+                for row in suggestion_rows
+                if row["refused_by_judge"] or row["reply_type_when_tapped"] != "answer"
+            ],
             "rows": suggestion_rows,
         },
         "embedding_calls": calls,

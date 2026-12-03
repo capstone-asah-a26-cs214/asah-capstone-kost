@@ -91,6 +91,7 @@ PROVIDER_ERROR_REPLY = (
 # assistant entries of the history to count consecutive failures (R3.3).
 
 NO_DATA_LEAD = "Info soal itu belum ada di sini, kak."
+PILL_NO_DATA_LEAD = "Maaf kak, untuk pertanyaan itu aku belum menemukan jawabannya di data katalog."
 OUT_OF_SCOPE_LEAD = "Maaf kak, aku cuma bisa bantu soal"
 # Round 2 (R3.3): the leads of the replies that the handoff count skips. Long enough that a Gemini
 # answer starting "Halo kak, ..." is never read as one of them.
@@ -140,6 +141,14 @@ def clarify_reply(suggestions: list[str]) -> str:
 def no_data_reply(suggestions: list[str]) -> str:
     return (
         f"{NO_DATA_LEAD}{_offer(suggestions)} "
+        "Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    )
+
+
+def pill_no_data_reply(suggestions: list[str]) -> str:
+    """chatbot-conversation R11.4: a pill the judge refused. Never a handoff, skipped by the count."""
+    return (
+        f"{PILL_NO_DATA_LEAD}{_offer(suggestions)} "
         "Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
     )
 

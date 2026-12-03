@@ -1,0 +1,4903 @@
+{
+  "label": "Evaluasi retrieval chatbot RAG (spec chatbot-rag R5)",
+  "generated_by": "python -m pipelines.rag_evaluation",
+  "chunking": "putaran 2: satu potongan per fasilitas bersama dan ringkasan per fasilitas kamar",
+  "questions_left_out_after_mapping": [],
+  "run_date": "2026-12-03",
+  "embedding_model": "gemini-embedding-001",
+  "output_dimensionality": 768,
+  "embedding_location": "asia-southeast1",
+  "model_change_note": "Angka bisa berubah bila Google memperbarui model embedding; vektor dicache per model, dimensi, task, dan hash teks.",
+  "seed": 42,
+  "data": {
+    "faq": {
+      "path": "data/rag-eval/faq-public-2026-12-03.json",
+      "sha256": "c822f602e07ae244696164cf1b2173257fbc790d1c747303daf5baa317f2af31",
+      "label": "salinan FAQ publik per 3 Desember 2026"
+    },
+    "knowledge_base": {
+      "path": "data/simulated/rag-eval/knowledge-base.json",
+      "sha256": "aeb84770ad3997a713e7dcd0766e2dfc0bcf8ef892149759aca866a061c6aa01"
+    },
+    "questions": {
+      "path": "data/simulated/rag-eval/questions.csv",
+      "sha256": "ec2f289e35929793b8b2dfd2f2213e1a4966cb7e1e67ee67e55b3d8a9fe1fe99",
+      "label": "dibuat tim untuk uji RAG"
+    },
+    "chunks": 53,
+    "chunk_sources": [
+      "faq",
+      "profile",
+      "room",
+      "room_summary"
+    ]
+  },
+  "split": {
+    "method": "grup parafrasa dibagi 50/50 per strata (berjawaban, none, off_topic), seed 42",
+    "dev_groups": [
+      "G01",
+      "G04",
+      "G05",
+      "G10",
+      "G11",
+      "G12",
+      "G17",
+      "G20",
+      "G21",
+      "G22",
+      "G23",
+      "G24",
+      "G25",
+      "G29",
+      "G30",
+      "G31",
+      "G34",
+      "G36",
+      "G39",
+      "G42",
+      "G43",
+      "G45",
+      "G47",
+      "G50",
+      "G51",
+      "G54",
+      "G55",
+      "N01",
+      "N02",
+      "N05",
+      "N07",
+      "N09",
+      "N10",
+      "N11",
+      "N16",
+      "N19",
+      "N23",
+      "N24"
+    ],
+    "test_groups": [
+      "G02",
+      "G03",
+      "G06",
+      "G07",
+      "G08",
+      "G09",
+      "G13",
+      "G14",
+      "G15",
+      "G16",
+      "G18",
+      "G19",
+      "G26",
+      "G27",
+      "G28",
+      "G32",
+      "G33",
+      "G35",
+      "G37",
+      "G38",
+      "G40",
+      "G41",
+      "G44",
+      "G46",
+      "G48",
+      "G49",
+      "G52",
+      "G53",
+      "N03",
+      "N04",
+      "N06",
+      "N08",
+      "N12",
+      "N13",
+      "N14",
+      "N15",
+      "N17",
+      "N18",
+      "N20",
+      "N21",
+      "N22"
+    ],
+    "dev_questions": 97,
+    "test_questions": 104
+  },
+  "selection": {
+    "chosen_on": "dev",
+    "objective": "rata-rata (persen pertanyaan berjawaban yang terjawab, persen pertanyaan tanpa jawaban yang ditolak)",
+    "tie_break": "ambang lebih tinggi, lalu k lebih kecil",
+    "k_values": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "threshold_range": [
+      0.3,
+      0.9,
+      0.01
+    ],
+    "top_k": 5,
+    "min_similarity": 0.74,
+    "dev_scores": {
+      "answerable_questions": 68,
+      "no_answer_questions": 29,
+      "answerable_reaching_retrieval": 67,
+      "recall_at_k_before_threshold": 1.0,
+      "recall_at_k_after_threshold": 0.9104,
+      "precision_at_k": 0.6423,
+      "precision_at_k_note": null,
+      "answered": 61,
+      "answered_rate": 0.8971,
+      "sent_to_gemini_without_correct_source": 1,
+      "no_answer_refused": 27,
+      "no_answer_refused_rate": 0.931,
+      "objective": 0.9141
+    },
+    "out_of_scope_below": 0.62,
+    "out_of_scope_below_objective": "rata-rata (persen off_topic yang dijawab out_of_scope, persen none yang tidak dijawab out_of_scope); grid 0,30 sampai ambang jawab, langkah 0,01; seri ke ambang lebih rendah",
+    "dev_floor_scores": {
+      "out_of_scope_below": 0.62,
+      "off_topic_questions": 10,
+      "off_topic_out_of_scope": 9,
+      "off_topic_out_of_scope_rate": 0.9,
+      "none_questions": 19,
+      "none_out_of_scope": 2,
+      "none_not_out_of_scope_rate": 0.8947,
+      "none_no_data_or_clarify": 15,
+      "none_no_data_or_clarify_rate": 0.7895,
+      "answerable_reaching_retrieval_with_top_score_below_floor": 0,
+      "objective": 0.8974
+    }
+  },
+  "test": {
+    "rag": {
+      "answerable_questions": 71,
+      "no_answer_questions": 33,
+      "answerable_reaching_retrieval": 71,
+      "recall_at_k_before_threshold": 0.9859,
+      "recall_at_k_after_threshold": 0.7746,
+      "precision_at_k": 0.6915,
+      "precision_at_k_note": null,
+      "answered": 55,
+      "answered_rate": 0.7746,
+      "sent_to_gemini_without_correct_source": 2,
+      "no_answer_refused": 29,
+      "no_answer_refused_rate": 0.8788,
+      "objective": 0.8267
+    },
+    "floor": {
+      "out_of_scope_below": 0.62,
+      "off_topic_questions": 12,
+      "off_topic_out_of_scope": 8,
+      "off_topic_out_of_scope_rate": 0.6667,
+      "none_questions": 21,
+      "none_out_of_scope": 4,
+      "none_not_out_of_scope_rate": 0.8095,
+      "none_no_data_or_clarify": 13,
+      "none_no_data_or_clarify_rate": 0.619,
+      "answerable_reaching_retrieval_with_top_score_below_floor": 0,
+      "objective": 0.7381
+    },
+    "floor_disabled_for_comparison": {
+      "out_of_scope_below": null,
+      "off_topic_questions": 12,
+      "off_topic_out_of_scope": 1,
+      "off_topic_out_of_scope_rate": 0.0833,
+      "none_questions": 21,
+      "none_out_of_scope": 4,
+      "none_not_out_of_scope_rate": 0.8095,
+      "none_no_data_or_clarify": 13,
+      "none_no_data_or_clarify_rate": 0.619,
+      "answerable_reaching_retrieval_with_top_score_below_floor": 0,
+      "objective": 0.4464
+    },
+    "legacy_flow": {
+      "answerable_questions": 71,
+      "no_answer_questions": 33,
+      "answered": 42,
+      "answered_rate": 0.5915,
+      "sent_to_gemini_without_correct_source": 4,
+      "no_answer_refused": 27,
+      "no_answer_refused_rate": 0.8182
+    },
+    "legacy_flow_note": "Alur lama: classifier + cabang intent + kata kunci FAQ (prepare_legacy_chat_plan) pada pertanyaan test yang sama. Sumber room_summary dianggap terkirim bila ada fakta kamar apa pun di konteks, jadi penilaian alur lama lebih longgar daripada RAG."
+  },
+  "definitions": {
+    "answered": "Pertanyaan berjawaban yang membuat POST /chat memanggil Gemini dengan konteks berisi minimal satu sumber benar.",
+    "no_answer_refused": "Pertanyaan none dan off_topic yang tidak diteruskan ke Gemini (jawaban cadangan, klarifikasi, atau penolakan).",
+    "off_topic": "Pertanyaan yang sama sekali bukan tentang kost; harapannya out_of_scope.",
+    "none": "Pertanyaan tentang kost yang jawabannya tidak ada di basis pengetahuan; harapannya no_data atau clarify.",
+    "recall_at_k": "Pertanyaan berjawaban yang lolos penjaga dengan minimal satu sumber benar di top-k (sebelum dan sesudah ambang).",
+    "precision_at_k": "Potongan benar dibagi semua potongan di atas ambang, untuk pertanyaan berjawaban yang lolos penjaga.",
+    "not_measured": "Isi jawaban Gemini tidak dinilai; Gemini tidak dipanggil dalam evaluasi ini."
+  },
+  "embedding_calls": {
+    "api_requests": 1,
+    "texts_embedded": 19,
+    "cache_hits": 234,
+    "request_limit": 2000,
+    "single_input_only": false
+  },
+  "test_rows": [
+    {
+      "question_id": "R004",
+      "group_id": "G02",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-02"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-02",
+          "score": 0.7786
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.7199
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7064
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-dalam",
+          "score": 0.695
+        },
+        {
+          "source": "room:SIM-D2",
+          "score": 0.6851
+        }
+      ],
+      "top_score": 0.7786,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-02"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-02"
+      ]
+    },
+    {
+      "question_id": "R005",
+      "group_id": "G02",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-02"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-02",
+          "score": 0.8026
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.7383
+        },
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.7076
+        },
+        {
+          "source": "room:SIM-B2",
+          "score": 0.6948
+        },
+        {
+          "source": "room:SIM-B5",
+          "score": 0.6904
+        }
+      ],
+      "top_score": 0.8026,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-02"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-02"
+      ]
+    },
+    {
+      "question_id": "R006",
+      "group_id": "G02",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-02"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-02",
+          "score": 0.7717
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7268
+        },
+        {
+          "source": "room:SIM-B3",
+          "score": 0.664
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6628
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.6595
+        }
+      ],
+      "top_score": 0.7717,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-02"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-02"
+      ]
+    },
+    {
+      "question_id": "R007",
+      "group_id": "G03",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-03"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-03",
+          "score": 0.7273
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6584
+        },
+        {
+          "source": "faq:faq-07",
+          "score": 0.6563
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6496
+        },
+        {
+          "source": "faq:faq-05",
+          "score": 0.6284
+        }
+      ],
+      "top_score": 0.7273,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-03",
+        "faq:faq-15"
+      ]
+    },
+    {
+      "question_id": "R008",
+      "group_id": "G03",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-03"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-03",
+          "score": 0.7388
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6807
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6783
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.6603
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.6594
+        }
+      ],
+      "top_score": 0.7388,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-03",
+        "faq:faq-15"
+      ]
+    },
+    {
+      "question_id": "R009",
+      "group_id": "G03",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-03",
+        "faq:faq-14",
+        "profile:shared-kunci-gerbang-untuk-penghuni"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-03",
+          "score": 0.7834
+        },
+        {
+          "source": "profile:shared-kunci-gerbang-untuk-penghuni",
+          "score": 0.7385
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.7267
+        },
+        {
+          "source": "faq:faq-07",
+          "score": 0.7095
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.7006
+        }
+      ],
+      "top_score": 0.7834,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-03"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-03",
+        "faq:faq-14",
+        "faq:faq-15"
+      ]
+    },
+    {
+      "question_id": "R016",
+      "group_id": "G06",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-06"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-06",
+          "score": 0.763
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6827
+        },
+        {
+          "source": "faq:faq-05",
+          "score": 0.6772
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6748
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.6748
+        }
+      ],
+      "top_score": 0.763,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-06"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-06"
+      ]
+    },
+    {
+      "question_id": "R017",
+      "group_id": "G06",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-06"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-06",
+          "score": 0.6972
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6634
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.6573
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.6469
+        },
+        {
+          "source": "faq:faq-05",
+          "score": 0.6423
+        }
+      ],
+      "top_score": 0.6972,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R018",
+      "group_id": "G06",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-06"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-06",
+          "score": 0.761
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.636
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6269
+        },
+        {
+          "source": "faq:faq-05",
+          "score": 0.623
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6173
+        }
+      ],
+      "top_score": 0.761,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-06"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-06"
+      ]
+    },
+    {
+      "question_id": "R019",
+      "group_id": "G07",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-07"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-07",
+          "score": 0.7262
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.6821
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.6758
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6741
+        },
+        {
+          "source": "room:SIM-D1",
+          "score": 0.6736
+        }
+      ],
+      "top_score": 0.7262,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-07"
+      ]
+    },
+    {
+      "question_id": "R020",
+      "group_id": "G07",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-07"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-07",
+          "score": 0.8208
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6652
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6613
+        },
+        {
+          "source": "faq:faq-03",
+          "score": 0.6592
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.6587
+        }
+      ],
+      "top_score": 0.8208,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-07"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-07"
+      ]
+    },
+    {
+      "question_id": "R021",
+      "group_id": "G07",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-07"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-07",
+          "score": 0.7063
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6817
+        },
+        {
+          "source": "room:SIM-B5",
+          "score": 0.6788
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.6735
+        },
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.6687
+        }
+      ],
+      "top_score": 0.7063,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-07"
+      ]
+    },
+    {
+      "question_id": "R022",
+      "group_id": "G08",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-08"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-08",
+          "score": 0.81
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.7464
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.721
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.7038
+        },
+        {
+          "source": "profile:shared-kunci-gerbang-untuk-penghuni",
+          "score": 0.7023
+        }
+      ],
+      "top_score": 0.81,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-08",
+        "profile:shared-parkir-motor"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-08"
+      ]
+    },
+    {
+      "question_id": "R023",
+      "group_id": "G08",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-08"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-08",
+          "score": 0.8256
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.7282
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.7139
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.703
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6957
+        }
+      ],
+      "top_score": 0.8256,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-08"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-08"
+      ]
+    },
+    {
+      "question_id": "R024",
+      "group_id": "G08",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-08"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-08",
+          "score": 0.7423
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.7251
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.7142
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.7049
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.7045
+        }
+      ],
+      "top_score": 0.7423,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-08"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-08"
+      ]
+    },
+    {
+      "question_id": "R025",
+      "group_id": "G09",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-09"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-09",
+          "score": 0.7765
+        },
+        {
+          "source": "faq:faq-11",
+          "score": 0.6922
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6849
+        },
+        {
+          "source": "faq:faq-10",
+          "score": 0.6785
+        },
+        {
+          "source": "room:SIM-D4",
+          "score": 0.6503
+        }
+      ],
+      "top_score": 0.7765,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-09"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-09"
+      ]
+    },
+    {
+      "question_id": "R026",
+      "group_id": "G09",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-09"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-09",
+          "score": 0.7691
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6766
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.6731
+        },
+        {
+          "source": "room:SIM-D4",
+          "score": 0.6729
+        },
+        {
+          "source": "faq:faq-11",
+          "score": 0.6702
+        }
+      ],
+      "top_score": 0.7691,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-09"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-09"
+      ]
+    },
+    {
+      "question_id": "R027",
+      "group_id": "G09",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-09"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-09",
+          "score": 0.7599
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.7129
+        },
+        {
+          "source": "faq:faq-11",
+          "score": 0.7128
+        },
+        {
+          "source": "faq:faq-10",
+          "score": 0.7106
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6966
+        }
+      ],
+      "top_score": 0.7599,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-09"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R037",
+      "group_id": "G13",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-13",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-13",
+          "score": 0.7793
+        },
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.7603
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6943
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6812
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.6787
+        }
+      ],
+      "top_score": 0.7793,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-13",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-13"
+      ]
+    },
+    {
+      "question_id": "R038",
+      "group_id": "G13",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-13",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-13",
+          "score": 0.7679
+        },
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.7555
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6923
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.6831
+        },
+        {
+          "source": "room_summary:facility-meja-belajar",
+          "score": 0.6821
+        }
+      ],
+      "top_score": 0.7679,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-13",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-13"
+      ]
+    },
+    {
+      "question_id": "R039",
+      "group_id": "G13",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-13",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.7623
+        },
+        {
+          "source": "faq:faq-13",
+          "score": 0.7616
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.6691
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.6652
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-dalam",
+          "score": 0.6608
+        }
+      ],
+      "top_score": 0.7623,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-13",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-08",
+        "faq:faq-13",
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R040",
+      "group_id": "G14",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-14",
+        "profile:shared-cctv",
+        "profile:shared-kunci-gerbang-untuk-penghuni"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-14",
+          "score": 0.7633
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.7479
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.7257
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.7196
+        },
+        {
+          "source": "faq:faq-11",
+          "score": 0.7192
+        }
+      ],
+      "top_score": 0.7633,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-14",
+        "profile:shared-cctv"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-14"
+      ]
+    },
+    {
+      "question_id": "R041",
+      "group_id": "G14",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-14",
+        "profile:shared-cctv"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.8396
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.7913
+        },
+        {
+          "source": "faq:faq-13",
+          "score": 0.7066
+        },
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.7009
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.6985
+        }
+      ],
+      "top_score": 0.8396,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-14",
+        "profile:shared-cctv"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-14"
+      ]
+    },
+    {
+      "question_id": "R042",
+      "group_id": "G14",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-14",
+        "profile:shared-cctv",
+        "profile:shared-kunci-gerbang-untuk-penghuni"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-14",
+          "score": 0.7423
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.7235
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6963
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.6942
+        },
+        {
+          "source": "faq:faq-03",
+          "score": 0.6911
+        }
+      ],
+      "top_score": 0.7423,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-14"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-14"
+      ]
+    },
+    {
+      "question_id": "R043",
+      "group_id": "G15",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-15"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-04",
+          "score": 0.7166
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.7079
+        },
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.7041
+        },
+        {
+          "source": "faq:faq-01",
+          "score": 0.6965
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.6953
+        }
+      ],
+      "top_score": 0.7166,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R044",
+      "group_id": "G15",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-15"
+      ],
+      "classifier_intent": "location_and_contact",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-15",
+          "score": 0.7439
+        },
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.703
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.6946
+        },
+        {
+          "source": "profile:shared-kunci-gerbang-untuk-penghuni",
+          "score": 0.6853
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6798
+        }
+      ],
+      "top_score": 0.7439,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-15"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R045",
+      "group_id": "G15",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-15"
+      ],
+      "classifier_intent": "location_and_contact",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-15",
+          "score": 0.8087
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.7458
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.7338
+        },
+        {
+          "source": "faq:faq-03",
+          "score": 0.7264
+        },
+        {
+          "source": "faq:faq-07",
+          "score": 0.718
+        }
+      ],
+      "top_score": 0.8087,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-15",
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-03",
+        "faq:faq-15"
+      ]
+    },
+    {
+      "question_id": "R046",
+      "group_id": "G16",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-16"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.7624
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6437
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.6359
+        },
+        {
+          "source": "faq:faq-03",
+          "score": 0.6328
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.6301
+        }
+      ],
+      "top_score": 0.7624,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-16"
+      ]
+    },
+    {
+      "question_id": "R047",
+      "group_id": "G16",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-16"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.785
+        },
+        {
+          "source": "faq:faq-07",
+          "score": 0.6958
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6916
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.687
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6777
+        }
+      ],
+      "top_score": 0.785,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-16"
+      ]
+    },
+    {
+      "question_id": "R048",
+      "group_id": "G16",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-16"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.76
+        },
+        {
+          "source": "faq:faq-03",
+          "score": 0.6205
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.6176
+        },
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.613
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6114
+        }
+      ],
+      "top_score": 0.76,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-16"
+      ]
+    },
+    {
+      "question_id": "R052",
+      "group_id": "G18",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-ruang-jemur"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.8056
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.7226
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.6614
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.6602
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.6588
+        }
+      ],
+      "top_score": 0.8056,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-jemur"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R053",
+      "group_id": "G18",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.786
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.745
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.688
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6862
+        },
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.6793
+        }
+      ],
+      "top_score": 0.786,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R054",
+      "group_id": "G18",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-ruang-cuci"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.8361
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.7554
+        },
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.7034
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.6938
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.6822
+        }
+      ],
+      "top_score": 0.8361,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R055",
+      "group_id": "G19",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-parkir-motor"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.805
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.6663
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.6651
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6612
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.6612
+        }
+      ],
+      "top_score": 0.805,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-parkir-motor"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R056",
+      "group_id": "G19",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-parkir-motor"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.8201
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.7212
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.7067
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.7013
+        },
+        {
+          "source": "faq:faq-05",
+          "score": 0.7004
+        }
+      ],
+      "top_score": 0.8201,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-parkir-motor"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R057",
+      "group_id": "G19",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-parkir-motor"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.7523
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.6437
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.642
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.6366
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.6354
+        }
+      ],
+      "top_score": 0.7523,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-parkir-motor"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R076",
+      "group_id": "G26",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-D1"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D1",
+          "score": 0.8241
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.8028
+        },
+        {
+          "source": "room:SIM-D2",
+          "score": 0.802
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.8007
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7987
+        }
+      ],
+      "top_score": 0.8241,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room_summary:facility-kasur",
+        "room_summary:facility-shower"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-D1",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R077",
+      "group_id": "G26",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-D1"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D1",
+          "score": 0.7667
+        },
+        {
+          "source": "room:SIM-D2",
+          "score": 0.7565
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7545
+        },
+        {
+          "source": "room:SIM-D4",
+          "score": 0.7491
+        },
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.7393
+        }
+      ],
+      "top_score": 0.7667,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-D1",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R078",
+      "group_id": "G27",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B2"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-B2",
+          "score": 0.8153
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.8124
+        },
+        {
+          "source": "room_summary:facility-lemari-kecil",
+          "score": 0.8009
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.8001
+        },
+        {
+          "source": "room_summary:facility-meja-belajar",
+          "score": 0.7977
+        }
+      ],
+      "top_score": 0.8153,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room:SIM-B2",
+        "room_summary:facility-kasur",
+        "room_summary:facility-lemari-kecil",
+        "room_summary:facility-meja-belajar",
+        "room_summary:facility-shower"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-B2",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R079",
+      "group_id": "G27",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B2"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-B2",
+          "score": 0.736
+        },
+        {
+          "source": "room_summary:facility-lemari-kecil",
+          "score": 0.7247
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7237
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.7229
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.7219
+        }
+      ],
+      "top_score": 0.736,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11"
+      ]
+    },
+    {
+      "question_id": "R080",
+      "group_id": "G27",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B2"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-meja-belajar",
+          "score": 0.8425
+        },
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.7631
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7616
+        },
+        {
+          "source": "room_summary:facility-lemari-kecil",
+          "score": 0.7607
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.7577
+        }
+      ],
+      "top_score": 0.8425,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room_summary:facility-kasur",
+        "room_summary:facility-kursi",
+        "room_summary:facility-lemari",
+        "room_summary:facility-lemari-kecil",
+        "room_summary:facility-meja-belajar"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11"
+      ]
+    },
+    {
+      "question_id": "R081",
+      "group_id": "G28",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-D3",
+        "room_summary:availability"
+      ],
+      "classifier_intent": "availability",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.8003
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.7639
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7422
+        },
+        {
+          "source": "room_summary:facility-kloset-duduk",
+          "score": 0.7398
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.7335
+        }
+      ],
+      "top_score": 0.8003,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room:SIM-D3",
+        "room_summary:availability",
+        "room_summary:facility-kursi"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-D3",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R082",
+      "group_id": "G28",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-D3",
+        "room_summary:availability"
+      ],
+      "classifier_intent": "availability",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.8344
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.8267
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.8206
+        },
+        {
+          "source": "room_summary:ac",
+          "score": 0.808
+        },
+        {
+          "source": "room_summary:facility-meja-belajar",
+          "score": 0.8053
+        }
+      ],
+      "top_score": 0.8344,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room:SIM-D3",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:facility-kursi",
+        "room_summary:facility-meja-belajar"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-D3",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R089",
+      "group_id": "G32",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B8"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kipas-angin",
+          "score": 0.7823
+        },
+        {
+          "source": "room:SIM-B8",
+          "score": 0.7434
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.7172
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7104
+        },
+        {
+          "source": "room:SIM-B4",
+          "score": 0.7085
+        }
+      ],
+      "top_score": 0.7823,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room:SIM-B8",
+        "room_summary:facility-kipas-angin"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-B8",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R090",
+      "group_id": "G32",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B8"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kipas-angin",
+          "score": 0.8675
+        },
+        {
+          "source": "room:SIM-B8",
+          "score": 0.8023
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7827
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.781
+        },
+        {
+          "source": "room_summary:facility-meja-belajar",
+          "score": 0.7746
+        }
+      ],
+      "top_score": 0.8675,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room:SIM-B8",
+        "room_summary:facility-kasur",
+        "room_summary:facility-kipas-angin",
+        "room_summary:facility-lemari",
+        "room_summary:facility-meja-belajar"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-11",
+        "room:SIM-B8",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R091",
+      "group_id": "G33",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-D3"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.7222
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7219
+        },
+        {
+          "source": "room:SIM-B1",
+          "score": 0.7164
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7127
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-dalam",
+          "score": 0.7066
+        }
+      ],
+      "top_score": 0.7222,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R092",
+      "group_id": "G33",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-D3"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D3",
+          "score": 0.6905
+        },
+        {
+          "source": "room:SIM-B1",
+          "score": 0.6877
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-luar",
+          "score": 0.68
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.6789
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.6744
+        }
+      ],
+      "top_score": 0.6905,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R093",
+      "group_id": "G33",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-D3"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7366
+        },
+        {
+          "source": "room:SIM-B1",
+          "score": 0.7345
+        },
+        {
+          "source": "room:SIM-B5",
+          "score": 0.7212
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7113
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.7074
+        }
+      ],
+      "top_score": 0.7366,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R097",
+      "group_id": "G35",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.7307
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7293
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-dalam",
+          "score": 0.7252
+        },
+        {
+          "source": "room:SIM-D1",
+          "score": 0.7209
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-luar",
+          "score": 0.7181
+        }
+      ],
+      "top_score": 0.7307,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R098",
+      "group_id": "G35",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.741
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7364
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-luar",
+          "score": 0.7309
+        },
+        {
+          "source": "room:SIM-D1",
+          "score": 0.7239
+        },
+        {
+          "source": "room_summary:facility-meja-belajar",
+          "score": 0.7221
+        }
+      ],
+      "top_score": 0.741,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room_summary:facility-lemari"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R101",
+      "group_id": "G37",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:facility-kasur",
+        "room_summary:facility-lemari"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7612
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.7487
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.7349
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7193
+        },
+        {
+          "source": "room:SIM-B3",
+          "score": 0.7183
+        }
+      ],
+      "top_score": 0.7612,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room_summary:facility-kasur",
+        "room_summary:facility-lemari"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R102",
+      "group_id": "G37",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4"
+      ],
+      "classifier_intent": "availability",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-B7",
+          "score": 0.7361
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7294
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.729
+        },
+        {
+          "source": "room:SIM-D2",
+          "score": 0.7271
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7254
+        }
+      ],
+      "top_score": 0.7361,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R103",
+      "group_id": "G37",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D3",
+        "room_summary:facility-meja-belajar"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-meja-belajar",
+          "score": 0.7995
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.7034
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.7027
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.7005
+        },
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.6952
+        }
+      ],
+      "top_score": 0.7995,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room_summary:facility-meja-belajar"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R104",
+      "group_id": "G38",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B4",
+        "room:SIM-B8",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:facility-kipas-angin"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kipas-angin",
+          "score": 0.7562
+        },
+        {
+          "source": "room_summary:ac",
+          "score": 0.7268
+        },
+        {
+          "source": "room:SIM-B8",
+          "score": 0.7138
+        },
+        {
+          "source": "room:SIM-D4",
+          "score": 0.7117
+        },
+        {
+          "source": "room:SIM-B4",
+          "score": 0.7042
+        }
+      ],
+      "top_score": 0.7562,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room_summary:facility-kipas-angin"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R105",
+      "group_id": "G38",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B4",
+        "room:SIM-B8",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:facility-kipas-angin"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kipas-angin",
+          "score": 0.7341
+        },
+        {
+          "source": "room_summary:ac",
+          "score": 0.7229
+        },
+        {
+          "source": "room:SIM-B8",
+          "score": 0.7018
+        },
+        {
+          "source": "room:SIM-D4",
+          "score": 0.7018
+        },
+        {
+          "source": "room:SIM-B4",
+          "score": 0.6958
+        }
+      ],
+      "top_score": 0.7341,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R108",
+      "group_id": "G40",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-05"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-05",
+          "score": 0.75
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.6572
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.6456
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.6447
+        },
+        {
+          "source": "faq:faq-06",
+          "score": 0.6419
+        }
+      ],
+      "top_score": 0.75,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-05"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-05"
+      ]
+    },
+    {
+      "question_id": "R109",
+      "group_id": "G40",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-05"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-05",
+          "score": 0.7493
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.6513
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.6512
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.6392
+        },
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.6345
+        }
+      ],
+      "top_score": 0.7493,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-05"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-05"
+      ]
+    },
+    {
+      "question_id": "R110",
+      "group_id": "G41",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-16"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.6398
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.6264
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-luar",
+          "score": 0.6214
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-dalam",
+          "score": 0.6165
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6048
+        }
+      ],
+      "top_score": 0.6398,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R111",
+      "group_id": "G41",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-16"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.7451
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6447
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.6446
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.638
+        },
+        {
+          "source": "faq:faq-07",
+          "score": 0.6321
+        }
+      ],
+      "top_score": 0.7451,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-16"
+      ]
+    },
+    {
+      "question_id": "R116",
+      "group_id": "G44",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-ruang-tamu-bersama"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.7702
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.7143
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.6756
+        },
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.6642
+        },
+        {
+          "source": "room:SIM-D1",
+          "score": 0.6603
+        }
+      ],
+      "top_score": 0.7702,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-tamu-bersama"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-04"
+      ]
+    },
+    {
+      "question_id": "R117",
+      "group_id": "G44",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-ruang-tamu-bersama"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.7504
+        },
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.7002
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.6886
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.6875
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6873
+        }
+      ],
+      "top_score": 0.7504,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-tamu-bersama"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R120",
+      "group_id": "G46",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-parkir-motor"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.7905
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.6522
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.6485
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6476
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.6436
+        }
+      ],
+      "top_score": 0.7905,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-parkir-motor"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R121",
+      "group_id": "G46",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-parkir-motor"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.782
+        },
+        {
+          "source": "faq:faq-08",
+          "score": 0.666
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.642
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.6419
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6388
+        }
+      ],
+      "top_score": 0.782,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-parkir-motor"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R124",
+      "group_id": "G48",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-14",
+        "profile:shared-cctv"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.82
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.7694
+        },
+        {
+          "source": "faq:faq-07",
+          "score": 0.7104
+        },
+        {
+          "source": "faq:faq-13",
+          "score": 0.7081
+        },
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.7036
+        }
+      ],
+      "top_score": 0.82,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "faq:faq-14",
+        "profile:shared-cctv"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R125",
+      "group_id": "G48",
+      "kind": "answerable",
+      "expected_sources": [
+        "faq:faq-14",
+        "profile:shared-cctv"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.767
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.7228
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.6476
+        },
+        {
+          "source": "room:SIM-D4",
+          "score": 0.6436
+        },
+        {
+          "source": "room:SIM-D1",
+          "score": 0.6434
+        }
+      ],
+      "top_score": 0.767,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-cctv"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-14"
+      ]
+    },
+    {
+      "question_id": "R126",
+      "group_id": "G49",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-ruang-jemur"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.782
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.6815
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.6303
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.6235
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6219
+        }
+      ],
+      "top_score": 0.782,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-jemur"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R127",
+      "group_id": "G49",
+      "kind": "answerable",
+      "expected_sources": [
+        "profile:shared-ruang-jemur"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.7865
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.7073
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.6706
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.6562
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.6557
+        }
+      ],
+      "top_score": 0.7865,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-jemur"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R132",
+      "group_id": "G52",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-D1",
+        "room_summary:facility-shower"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.7842
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-luar",
+          "score": 0.7164
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-dalam",
+          "score": 0.7056
+        },
+        {
+          "source": "room:SIM-D1",
+          "score": 0.6932
+        },
+        {
+          "source": "room:SIM-B1",
+          "score": 0.6929
+        }
+      ],
+      "top_score": 0.7842,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room_summary:facility-shower"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "R133",
+      "group_id": "G52",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-B1",
+        "room:SIM-D1",
+        "room_summary:facility-shower"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.7976
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-luar",
+          "score": 0.7175
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-dalam",
+          "score": 0.7076
+        },
+        {
+          "source": "room_summary:facility-kloset-duduk",
+          "score": 0.6888
+        },
+        {
+          "source": "room_summary:facility-lemari",
+          "score": 0.685
+        }
+      ],
+      "top_score": 0.7976,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room_summary:facility-shower"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R134",
+      "group_id": "G53",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room_summary:facility-kloset-duduk"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kloset-duduk",
+          "score": 0.7665
+        },
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.7122
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-dalam",
+          "score": 0.6966
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-luar",
+          "score": 0.6956
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.6888
+        }
+      ],
+      "top_score": 0.7665,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room_summary:facility-kloset-duduk"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "R135",
+      "group_id": "G53",
+      "kind": "answerable",
+      "expected_sources": [
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room_summary:facility-kloset-duduk"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kloset-duduk",
+          "score": 0.7755
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-dalam",
+          "score": 0.6938
+        },
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.6895
+        },
+        {
+          "source": "room_summary:facility-kamar-mandi-luar",
+          "score": 0.6832
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.682
+        }
+      ],
+      "top_score": 0.7755,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "room_summary:facility-kloset-duduk"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N007",
+      "group_id": "N03",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6927
+        },
+        {
+          "source": "profile:nearest_campus",
+          "score": 0.6684
+        },
+        {
+          "source": "room:SIM-B8",
+          "score": 0.6224
+        },
+        {
+          "source": "room:SIM-B3",
+          "score": 0.6155
+        },
+        {
+          "source": "room:SIM-B5",
+          "score": 0.6153
+        }
+      ],
+      "top_score": 0.6927,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N008",
+      "group_id": "N03",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6401
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.5765
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.5752
+        },
+        {
+          "source": "profile:nearest_campus",
+          "score": 0.572
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.5695
+        }
+      ],
+      "top_score": 0.6401,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N009",
+      "group_id": "N03",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "ambiguous_or_general",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.662
+        },
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.648
+        },
+        {
+          "source": "room_summary:facility-meja-belajar",
+          "score": 0.6414
+        },
+        {
+          "source": "profile:nearest_campus",
+          "score": 0.6364
+        },
+        {
+          "source": "faq:faq-13",
+          "score": 0.6317
+        }
+      ],
+      "top_score": 0.662,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "clarify",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N010",
+      "group_id": "N04",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.6823
+        },
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.6614
+        },
+        {
+          "source": "profile:shared-dispenser-bersama",
+          "score": 0.6505
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.647
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.647
+        }
+      ],
+      "top_score": 0.6823,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N011",
+      "group_id": "N04",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-05",
+          "score": 0.6935
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6745
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6624
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.6614
+        },
+        {
+          "source": "faq:faq-13",
+          "score": 0.6562
+        }
+      ],
+      "top_score": 0.6935,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N012",
+      "group_id": "N04",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.6754
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6709
+        },
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.6665
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6632
+        },
+        {
+          "source": "faq:faq-13",
+          "score": 0.6632
+        }
+      ],
+      "top_score": 0.6754,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N016",
+      "group_id": "N06",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.7005
+        },
+        {
+          "source": "faq:faq-03",
+          "score": 0.6877
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.6822
+        },
+        {
+          "source": "faq:faq-14",
+          "score": 0.6809
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6801
+        }
+      ],
+      "top_score": 0.7005,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N017",
+      "group_id": "N06",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-16",
+          "score": 0.7119
+        },
+        {
+          "source": "faq:faq-09",
+          "score": 0.6612
+        },
+        {
+          "source": "faq:faq-10",
+          "score": 0.6528
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6431
+        },
+        {
+          "source": "faq:faq-13",
+          "score": 0.6393
+        }
+      ],
+      "top_score": 0.7119,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "faq:faq-16"
+      ]
+    },
+    {
+      "question_id": "N018",
+      "group_id": "N06",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-D1",
+          "score": 0.6619
+        },
+        {
+          "source": "room_summary:ac",
+          "score": 0.6597
+        },
+        {
+          "source": "room_summary:facility-kipas-angin",
+          "score": 0.655
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.6521
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.6509
+        }
+      ],
+      "top_score": 0.6619,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "N022",
+      "group_id": "N08",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.6581
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6531
+        },
+        {
+          "source": "room_summary:price",
+          "score": 0.6496
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6476
+        },
+        {
+          "source": "faq:faq-09",
+          "score": 0.6474
+        }
+      ],
+      "top_score": 0.6581,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "N023",
+      "group_id": "N08",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.6582
+        },
+        {
+          "source": "faq:faq-09",
+          "score": 0.6512
+        },
+        {
+          "source": "room_summary:price",
+          "score": 0.6502
+        },
+        {
+          "source": "faq:faq-10",
+          "score": 0.6493
+        },
+        {
+          "source": "room:SIM-B1",
+          "score": 0.6481
+        }
+      ],
+      "top_score": 0.6582,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N024",
+      "group_id": "N08",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room:SIM-B5",
+          "score": 0.6761
+        },
+        {
+          "source": "room:SIM-B3",
+          "score": 0.6724
+        },
+        {
+          "source": "room_summary:price",
+          "score": 0.6689
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.6688
+        },
+        {
+          "source": "room:SIM-B6",
+          "score": 0.668
+        }
+      ],
+      "top_score": 0.6761,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N034",
+      "group_id": "N12",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "ambiguous_or_general",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.6269
+        },
+        {
+          "source": "faq:faq-09",
+          "score": 0.6214
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.6201
+        },
+        {
+          "source": "faq:faq-10",
+          "score": 0.62
+        },
+        {
+          "source": "room_summary:facility-meja-belajar",
+          "score": 0.6194
+        }
+      ],
+      "top_score": 0.6269,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "clarify",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N035",
+      "group_id": "N12",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:nearest_campus",
+          "score": 0.6449
+        },
+        {
+          "source": "faq:faq-07",
+          "score": 0.5837
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.5669
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.5656
+        },
+        {
+          "source": "faq:faq-01",
+          "score": 0.5646
+        }
+      ],
+      "top_score": 0.6449,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N036",
+      "group_id": "N12",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.5898
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.5839
+        },
+        {
+          "source": "faq:faq-09",
+          "score": 0.582
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.5819
+        },
+        {
+          "source": "room:SIM-D3",
+          "score": 0.5735
+        }
+      ],
+      "top_score": 0.5898,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N037",
+      "group_id": "N13",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.7572
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.7286
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.6972
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.6911
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6849
+        }
+      ],
+      "top_score": 0.7572,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-cuci"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N038",
+      "group_id": "N13",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "location_and_contact",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.7657
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.7122
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.7086
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.6951
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6859
+        }
+      ],
+      "top_score": 0.7657,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-cuci"
+      ],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N039",
+      "group_id": "N14",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.7228
+        },
+        {
+          "source": "profile:shared-dispenser-bersama",
+          "score": 0.7225
+        },
+        {
+          "source": "faq:faq-12",
+          "score": 0.7057
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.6922
+        },
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.6875
+        }
+      ],
+      "top_score": 0.7228,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N040",
+      "group_id": "N14",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "house_rules",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-02",
+          "score": 0.6602
+        },
+        {
+          "source": "faq:faq-06",
+          "score": 0.6589
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.6565
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6562
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6557
+        }
+      ],
+      "top_score": 0.6602,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N041",
+      "group_id": "N14",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.7624
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.6822
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.6634
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6541
+        },
+        {
+          "source": "room:SIM-D1",
+          "score": 0.6533
+        }
+      ],
+      "top_score": 0.7624,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-cuci"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N042",
+      "group_id": "N15",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:availability",
+          "score": 0.5696
+        },
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.552
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.5513
+        },
+        {
+          "source": "room:SIM-B5",
+          "score": 0.551
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.5506
+        }
+      ],
+      "top_score": 0.5696,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N043",
+      "group_id": "N15",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-17",
+          "score": 0.5732
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.5481
+        },
+        {
+          "source": "faq:faq-07",
+          "score": 0.5472
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.547
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.5458
+        }
+      ],
+      "top_score": 0.5732,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N044",
+      "group_id": "N15",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "price",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-03",
+          "score": 0.6019
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.6019
+        },
+        {
+          "source": "room_summary:ac",
+          "score": 0.5918
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.5849
+        },
+        {
+          "source": "faq:faq-16",
+          "score": 0.5843
+        }
+      ],
+      "top_score": 0.6019,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "N047",
+      "group_id": "N17",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.7562
+        },
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.7038
+        },
+        {
+          "source": "faq:faq-13",
+          "score": 0.6796
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.6788
+        },
+        {
+          "source": "profile:shared-dispenser-bersama",
+          "score": 0.6728
+        }
+      ],
+      "top_score": 0.7562,
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_sources_sent": [
+        "profile:shared-ruang-tamu-bersama"
+      ],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N048",
+      "group_id": "N17",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "out_of_scope",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.725
+        },
+        {
+          "source": "profile:shared-wi-fi-bersama",
+          "score": 0.7092
+        },
+        {
+          "source": "faq:faq-02",
+          "score": 0.6977
+        },
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.6965
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6836
+        }
+      ],
+      "top_score": 0.725,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N049",
+      "group_id": "N18",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "facilities",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.7264
+        },
+        {
+          "source": "profile:shared-parkir-motor",
+          "score": 0.7236
+        },
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.7131
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.7101
+        },
+        {
+          "source": "profile:shared-ruang-tamu-bersama",
+          "score": 0.7094
+        }
+      ],
+      "top_score": 0.7264,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": true,
+      "legacy_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-B2",
+        "room:SIM-B3",
+        "room:SIM-B4",
+        "room:SIM-B5",
+        "room:SIM-B6",
+        "room:SIM-B7",
+        "room:SIM-B8",
+        "room:SIM-D1",
+        "room:SIM-D2",
+        "room:SIM-D3",
+        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:availability",
+        "room_summary:price"
+      ]
+    },
+    {
+      "question_id": "N050",
+      "group_id": "N18",
+      "kind": "none",
+      "expected_sources": [
+        "none"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6429
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.6322
+        },
+        {
+          "source": "profile:shared-ruang-jemur",
+          "score": 0.6316
+        },
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.6313
+        },
+        {
+          "source": "profile:shared-ruang-cuci",
+          "score": 0.6293
+        }
+      ],
+      "top_score": 0.6429,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N053",
+      "group_id": "N20",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "ambiguous_or_general",
+      "classifier_confident": true,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kasur",
+          "score": 0.6056
+        },
+        {
+          "source": "room_summary:facility-meja-belajar",
+          "score": 0.6045
+        },
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.6039
+        },
+        {
+          "source": "room_summary:facility-kloset-duduk",
+          "score": 0.6035
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.6009
+        }
+      ],
+      "top_score": 0.6056,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "clarify",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N054",
+      "group_id": "N20",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "faq:faq-07",
+          "score": 0.549
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.5465
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.5441
+        },
+        {
+          "source": "room:SIM-D1",
+          "score": 0.5439
+        },
+        {
+          "source": "room_summary:price",
+          "score": 0.543
+        }
+      ],
+      "top_score": 0.549,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N055",
+      "group_id": "N21",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:availability",
+          "score": 0.5305
+        },
+        {
+          "source": "faq:faq-07",
+          "score": 0.5302
+        },
+        {
+          "source": "faq:faq-03",
+          "score": 0.5258
+        },
+        {
+          "source": "faq:faq-15",
+          "score": 0.5175
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.5145
+        }
+      ],
+      "top_score": 0.5305,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N056",
+      "group_id": "N21",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "room_summary:facility-kursi",
+          "score": 0.5319
+        },
+        {
+          "source": "faq:faq-09",
+          "score": 0.5293
+        },
+        {
+          "source": "room_summary:facility-kloset-duduk",
+          "score": 0.5251
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.5237
+        },
+        {
+          "source": "faq:faq-10",
+          "score": 0.5174
+        }
+      ],
+      "top_score": 0.5319,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N057",
+      "group_id": "N22",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-cctv",
+          "score": 0.5862
+        },
+        {
+          "source": "room_summary:facility-shower",
+          "score": 0.586
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.5854
+        },
+        {
+          "source": "faq:faq-17",
+          "score": 0.5839
+        },
+        {
+          "source": "room_summary:facility-kipas-angin",
+          "score": 0.5804
+        }
+      ],
+      "top_score": 0.5862,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "out_of_scope",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    },
+    {
+      "question_id": "N058",
+      "group_id": "N22",
+      "kind": "off_topic",
+      "expected_sources": [
+        "off_topic"
+      ],
+      "classifier_intent": "unknown",
+      "classifier_confident": false,
+      "guarded": false,
+      "guard_reason": null,
+      "top_k_before_threshold": [
+        {
+          "source": "profile:shared-dekat-minimarket-warung",
+          "score": 0.6276
+        },
+        {
+          "source": "profile:shared-kunci-gerbang-untuk-penghuni",
+          "score": 0.6265
+        },
+        {
+          "source": "faq:faq-03",
+          "score": 0.6185
+        },
+        {
+          "source": "faq:faq-04",
+          "score": 0.6177
+        },
+        {
+          "source": "room_summary:availability",
+          "score": 0.6156
+        }
+      ],
+      "top_score": 0.6276,
+      "rag_sent_to_gemini": false,
+      "rag_reply_type": "no_data",
+      "rag_sources_sent": [],
+      "legacy_sent_to_gemini": false,
+      "legacy_sources_sent": []
+    }
+  ]
+}

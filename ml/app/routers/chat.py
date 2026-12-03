@@ -13,6 +13,7 @@ from app.schemas.error import ErrorBody
 from app.services.chat import (
     generate_chat_reply,
     guard_plan,
+    history_queries,
     pill_retrieval,
     pre_classifier_plan,
     prepare_chat_plan,
@@ -51,6 +52,7 @@ def _log_answer(
     *,
     history_count: int,
     follow_up: bool,
+    judge: str = "-",
 ) -> None:
     """chatbot-rag R4.3 and chatbot-conversation R7.1: one metadata line per answer, never the
     question, history, reply, or chunk text."""
@@ -72,7 +74,7 @@ def _log_answer(
         chunk_ids = ",".join(ids) or "-"
     get_logger().info(
         "chat_answer answer_path=%s intent=%s reply_type=%s fallback_reason=%s hits=%d sources=%s "
-        "chunk_ids=%s top_score=%s pill=%s suggestions=%d history=%d follow_up=%s embedding_failure=%s",
+        "chunk_ids=%s top_score=%s pill=%s judge=%s suggestions=%d history=%d follow_up=%s embedding_failure=%s",
         response.answer_path,
         response.intent,
         response.reply_type,
@@ -82,6 +84,7 @@ def _log_answer(
         chunk_ids,
         top_score,
         pill,
+        judge,
         len(response.suggestions),
         history_count,
         "yes" if follow_up else "no",
@@ -120,6 +123,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
         follow_up: bool = False,
         *,
         guarded: bool = False,
+        judge: str = "-",
     ) -> ContractJSONResponse:
         # A guarded answer never reached retrieval, so no "retrieval off" reason is logged for it.
         _log_answer(
@@ -128,6 +132,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
             None if guarded else retrieval_off,
             history_count=history_count,
             follow_up=follow_up,
+            judge=judge,
         )
         return ContractJSONResponse(response.model_dump(), headers={"Cache-Control": "no-store"})
 
@@ -163,11 +168,13 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
         follow_up = False
     elif retriever is not None:
         chunks = build_chunks(body.rooms, body.faq, body.profile)
+        # chatbot-conversation R12.2: earlier questions ride in the same embedding request.
+        earlier = history_queries(body)
         try:
             with anyio.fail_after(retrieval_timeout):
                 # An abandoned thread keeps filling the chunk vector cache for the next request.
                 retrieval = await anyio.to_thread.run_sync(
-                    lambda: retriever.search(query, chunks),
+                    lambda: retriever.search(query, chunks, earlier),
                     abandon_on_cancel=True,
                 )
         except TimeoutError:
@@ -193,7 +200,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
 
     try:
         with anyio.fail_after(gemini_timeout):
-            response_model, log_reason = await anyio.to_thread.run_sync(
+            response_model, log_reason, judge = await anyio.to_thread.run_sync(
                 lambda: generate_chat_reply(
                     request=body,
                     classification=effective,
@@ -206,6 +213,9 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
                     answer_path=plan.answer_path,
                     context_rooms=plan.context_rooms,
                     suggestions=plan.suggestions,
+                    judged=plan.judged,
+                    pill_key=plan.pill_key,
+                    refused_suggestions=plan.refused_suggestions,
                 ),
                 abandon_on_cancel=True,
             )
@@ -229,8 +239,12 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
 
     if log_reason is not None:
         get_logger().warning("Chat fallback (%s).", log_reason)
+    if plan.pill_key is not None and judge in ("not_answerable", "invalid") and retrieval is not None:
+        # chatbot-conversation R11.4: a pill the judge refused is a defect of the pill; ids only.
+        ids = ",".join(dict.fromkeys(chunk_log_id(hit.chunk) for hit in retrieval.hits)) or "-"
+        get_logger().warning("chat_pill_anomaly pill=%s judge=%s chunk_ids=%s", plan.pill_key, judge, ids)
 
-    return reply(response_model, retrieval, follow_up)
+    return reply(response_model, retrieval, follow_up, judge=judge)
 
 
 @router.post(

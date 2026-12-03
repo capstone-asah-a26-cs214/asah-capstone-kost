@@ -52,6 +52,10 @@ class RetrievalResult:
     top_score: float | None = None
     # True when the hits are the sources of a suggestion pill (R4.7), not a similarity search.
     pill: bool = False
+    # Round 3 (R11.4): the key of that pill, for the anomaly log.
+    pill_key: str | None = None
+    # Round 3 (R12.2): chunk keys at or above the threshold for the visitor's earlier questions.
+    history_keys: frozenset[str] = frozenset()
 
 
 def load_retrieval_config(artifacts_dir: Path) -> RetrievalConfig | None:
@@ -159,13 +163,32 @@ class Retriever:
         query = _normalized_matrix(self.embedder.embed([message], task="RETRIEVAL_QUERY"))
         return self.hits_from_index(index, indexed_chunks, query)
 
-    def search(self, message: str, chunks: list[Chunk]) -> RetrievalResult:
-        """Top-k chunks at or above the similarity threshold, or the failure reason."""
+    def search(
+        self,
+        message: str,
+        chunks: list[Chunk],
+        history_queries: list[str] | tuple[str, ...] = (),
+    ) -> RetrievalResult:
+        """Top-k chunks at or above the similarity threshold, or the failure reason.
+
+        `history_queries` (chatbot-conversation R12.2) are embedded in the same request as the
+        message; their chunks above the threshold are returned as `history_keys`.
+        """
         if not chunks:
             return RetrievalResult([])
         try:
-            hits, top_score = self.scored(message, chunks)
-            return RetrievalResult(hits, top_score=top_score)
+            if not history_queries:
+                hits, top_score = self.scored(message, chunks)
+                return RetrievalResult(hits, top_score=top_score)
+            index, indexed_chunks = self._index_for(chunks)
+            texts = [message, *history_queries]
+            queries = _normalized_matrix(self.embedder.embed(texts, task="RETRIEVAL_QUERY"))
+            hits, top_score = self.hits_from_index(index, indexed_chunks, queries[0:1])
+            history_keys: set[str] = set()
+            for row in range(1, len(texts)):
+                earlier, _ = self.hits_from_index(index, indexed_chunks, queries[row : row + 1])
+                history_keys.update(hit.chunk.key for hit in earlier)
+            return RetrievalResult(hits, top_score=top_score, history_keys=frozenset(history_keys))
         except EmbeddingUnavailable as exc:
             return RetrievalResult([], getattr(exc, "reason", "provider_error"))
         except Exception:  # noqa: BLE001 - FAISS or numpy failure; never fail the request

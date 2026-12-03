@@ -443,6 +443,24 @@ kost-web /api/chat --(rooms terverifikasi, FAQ verified, 3 isian profil kost)-->
   - dari 29 soal fasilitas, 16 terjawab (sesudah pemotongan: 28).
 - Angka putaran 1 (157 pertanyaan) tidak bisa dibandingkan langsung karena set pertanyaannya berbeda.
 
+**Putaran 3: penilai Gemini** (`chatbot-conversation` R11, keputusan pemilik repo 3 Desember 2026).
+
+- Gemini sungguhan (model, lokasi, dan tingkat *thinking* sama dengan live) mengembalikan `{answerable, reply}`. Respons di-cache di luar repo. Batasnya 500 panggilan baru per run.
+- *Terjawab* berarti `reply_type=answer` dengan sumber benar di konteks.
+- Kalimat potongan `room_summary` kini ikut dikirim ke Gemini di `ringkasan`. Sebelumnya hanya kamar yang disebutnya yang dikirim, sehingga pil harga ditolak penilai.
+- `k` dan ambang dipilih ulang dari dev: `k = 5`, ambang `0,70`, ambang bawah `0,62`.
+- Riwayat angka test per putaran:
+
+| Putaran | Set test | `k` / ambang | Terjawab | Ditolak | Fasilitas terjawab | `off_topic` jadi `out_of_scope` | precision@k | Jawaban dinilai |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 80 soal (set lama) | 2 / 0,71 | 48/56 | 23/24 | tidak diukur | tidak ada di set | 0,8169 | tidak (Gemini tiruan) |
+| 2 | 104 soal | 5 / 0,74 | 55/71 | 29/33 | 28/29 | 8/12 | 0,6915 | tidak (Gemini tiruan) |
+| 3, sebelum perbaikan konteks | 104 soal | 5 / 0,70 | 64/71 | 33/33 | 29/29 | 8/12 | 0,4750 | ya (Gemini sungguhan) |
+| 3, sesudah perbaikan konteks | 104 soal | 5 / 0,70 | 65/71 | 33/33 | 29/29 | 8/12 | 0,4750 | ya (Gemini sungguhan) |
+
+- **Set test sudah dilihat.** Set test RAG dan percakapan sudah dilihat selama tiga putaran perbaikan. Karena itu angka di atas bukan perkiraan tanpa bias untuk pertanyaan baru.
+- Rincian soal yang meleset dan jumlah panggilan Gemini ada di `docs/testing/chatbot-conversation.md` bagian 12.
+
 - *Guardrails* dengan retrieval (`docs/testing/chatbot-guardrails-rag-results.json`
   dan `chatbot-guardrails-rag-faq-results.json`): 14/14 pertanyaan di luar
   konteks tetap tidak sampai ke Gemini pada kedua putaran, termasuk 2/2
@@ -454,15 +472,21 @@ kost-web /api/chat --(rooms terverifikasi, FAQ verified, 3 isian profil kost)-->
 - Pertanyaan uji buatan tim, bukan pertanyaan pengunjung nyata. Kamar dan
   profil uji sintetis; FAQ uji adalah salinan per 3 Desember 2026 dan bisa
   berbeda dari isi live.
-- Jawaban Gemini tidak dinilai di evaluasi ini (Gemini tiruan). Yang diukur
-  adalah apakah konteks yang benar sampai ke Gemini.
+- Putaran 1 dan 2 tidak menilai jawaban Gemini (Gemini tiruan); yang diukur
+  hanya apakah konteks yang benar sampai ke Gemini. Putaran 3 menilai
+  keputusan `answerable` dari Gemini sungguhan, tetapi isi jawabannya tidak
+  dinilai manusia.
+- Set test sudah dilihat selama tiga putaran perbaikan (lihat di atas).
 - Penilaian alur lama lebih longgar untuk ringkasan kamar (dianggap terkirim
   bila ada fakta kamar apa pun di konteks).
 - Saat embedding mati, pertanyaan harga atau fasilitas yang yakin pun
   mendapat jawaban cadangan, karena jalur cadangan hanya kata kunci FAQ.
 - Pertanyaan alamat tidak dijawab chatbot. Pengunjung diarahkan ke WhatsApp
   dan tetap melihat alamat di bagian Lokasi katalog.
-- Kuota embedding per menit belum diukur. Angka bisa berubah bila Google
+- Kuota embedding per menit (baca-saja, 3 Desember 2026, `asia-southeast1`,
+  `base_model=gemini-embedding`): 100.000 permintaan dan 1.000.000 token
+  input. API tidak menyebut versi `-001`, jadi penerapannya ke
+  `gemini-embedding-001` adalah asumsi. Angka bisa berubah bila Google
   memperbarui model.
 
 **Menjalankan ulang evaluasi** (memanggil embedding Vertex AI dari PC lewat
@@ -560,6 +584,23 @@ belum terasa menanggapi seperti asisten layanan pelanggan.
   Semua 34 pil basis uji dijawab `answer` saat diketuk. Empat giliran yang
   meleset dicatat apa adanya di `docs/testing/chatbot-conversation.md`
   bagian 11.
+
+**Putaran 3** (keputusan pemilik repo 3 Desember 2026, kontrak 0.13):
+
+- Pada jalur retrieval, Gemini sekaligus menjadi penilai. Ia mengembalikan JSON `{answerable, reply}`. `answerable=false` atau keluaran tidak sah menjadi `no_data`.
+- Pil yang ditolak penilai menjadi `no_data` tanpa handoff dan dicatat di log sebagai anomali.
+- Instruksi baru: jawab hanya yang ditanya, jangan menyiratkan daftar lengkap, dan jangan pernah menyatakan fasilitas tidak ada.
+- Pil tidak mengulang teks yang sudah ada di riwayat atau sumber yang sudah dijawab.
+- Riwayat angka evaluasi percakapan (set test sama sejak putaran 2, sudah dilihat selama tiga putaran perbaikan):
+
+| Putaran | Giliran sesuai harapan | Pil dijawab saat diketuk | Gemini |
+| --- | --- | --- | --- |
+| 1 | 33/38 (set 38 giliran) | sumber terambil 18/19 topik | tiruan |
+| 2 | 43/47 | 34/34 | tiruan |
+| 3, sebelum perbaikan konteks | 45/47 | 32/34 | sungguhan, 54 panggilan baru |
+| 3, sesudah perbaikan konteks | 45/47 | 34/34 | sungguhan, 22 panggilan baru, 32 dari cache |
+
+- Dua giliran yang meleset (C04 giliran 1 dan C21 giliran 3) dicatat di `docs/testing/chatbot-conversation.md` bagian 12.
 
 ```powershell
 cd ml

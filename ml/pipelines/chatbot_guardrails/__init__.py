@@ -70,13 +70,18 @@ class GuardrailsStandInGemini(Gemini):
         *,
         timeout_seconds: float,
         system_instruction: str | None = None,
+        response_schema: dict[str, Any] | None = None,
     ) -> str:
         self.calls.append(prompt)
-        return (
+        reply = (
             # Round 2 of chatbot-conversation: answers no longer send the visitor to WhatsApp.
             "Halo kak, berdasarkan data katalog saat ini, silakan cek detail kamar UJI-G1. "
             "Ada lagi yang ingin kakak tanyakan?"
         )
+        if response_schema is not None:
+            # Round 3 (R11): the retrieval path asks for a JSON judgement.
+            return json.dumps({"answerable": True, "reply": reply}, ensure_ascii=False)
+        return reply
 
 
 def _load_training_normalized_texts(csv_path: Path) -> set[str]:

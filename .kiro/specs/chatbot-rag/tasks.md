@@ -58,3 +58,13 @@
 - [ ] **Task 12 — Putaran 3: kalibrasi ulang dengan penilai Gemini**
   - Requirement: R5.13–R5.15.
   - Pekerjaannya dilacak di `chatbot-conversation` Task 23.
+
+- [ ] **Task 13 — Putaran 3: kalimat ringkasan di konteks Gemini dan evaluasi ulang**
+  - Requirement: R1.8–R1.10, R3.3, R5.13–R5.15. Rancangan: design §3 dan §7.
+  - `build_retrieval_context` mengirim kalimat potongan `room_summary` di `ringkasan`, sebelum `rooms`.
+  - pytest:
+    - prompt pil harga memuat kalimat ringkasan harga;
+    - konteks "fasilitas kamar apa aja?" memuat kalimat ringkasan fasilitas.
+  - Evaluasi RAG dan percakapan diulang dengan Gemini sungguhan. `k` dan ambang dipilih ulang dari dev.
+  - Laporan tiga kolom. Bila masih ada pil yang ditolak, berhenti.
+  - README dan catatan uji mencatat bahwa set test sudah dilihat selama tiga putaran perbaikan, beserta riwayat angka per putaran.

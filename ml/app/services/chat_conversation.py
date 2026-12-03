@@ -15,6 +15,7 @@ from app.services.chat_faq import (
     GREETING_LEAD,
     NO_DATA_LEAD,
     OUT_OF_SCOPE_LEAD,
+    PILL_NO_DATA_LEAD,
     SMALLTALK_ACK_LEAD,
     SMALLTALK_IDENTITY_LEAD,
     THANKS_LEAD,
@@ -106,10 +107,11 @@ def is_handoff_request(message: str) -> bool:
     return bool(_HANDOFF_REQUEST_PATTERN.search(message))
 
 
-AssistantReplyKind = Literal["no_data", "out_of_scope", "greeting", "thanks", "smalltalk", "other"]
+AssistantReplyKind = Literal["no_data", "pill_no_data", "out_of_scope", "greeting", "thanks", "smalltalk", "other"]
 
 _LEADS: tuple[tuple[str, AssistantReplyKind], ...] = (
     (NO_DATA_LEAD, "no_data"),
+    (PILL_NO_DATA_LEAD, "pill_no_data"),
     (OUT_OF_SCOPE_LEAD, "out_of_scope"),
     (GREETING_LEAD, "greeting"),
     (THANKS_LEAD, "thanks"),
@@ -118,7 +120,7 @@ _LEADS: tuple[tuple[str, AssistantReplyKind], ...] = (
 )
 # R3.3 (round 2): kinds the count walks past. "other" is answer, clarify, handoff, or fallback,
 # which stop the count.
-_SKIPPED_KINDS = frozenset({"out_of_scope", "greeting", "thanks", "smalltalk"})
+_SKIPPED_KINDS = frozenset({"pill_no_data", "out_of_scope", "greeting", "thanks", "smalltalk"})
 
 
 def assistant_reply_kind(text: str) -> AssistantReplyKind:

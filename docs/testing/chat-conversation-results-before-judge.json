@@ -1,0 +1,1677 @@
+{
+  "label": "Evaluasi percakapan chatbot (spec chatbot-conversation R8)",
+  "generated_by": "python -m pipelines.chat_conversation_evaluation",
+  "run_date": "2026-12-03",
+  "seed": 42,
+  "seed_note": "Tidak ada pengacakan; urutan percakapan mengikuti berkas data.",
+  "embedding_model": "gemini-embedding-001",
+  "output_dimensionality": 768,
+  "embedding_location": "asia-southeast1",
+  "retrieval": {
+    "top_k": 5,
+    "min_similarity": 0.74,
+    "out_of_scope_below": 0.62
+  },
+  "gemini": "tiruan luring; isi jawaban tidak dinilai",
+  "data": {
+    "conversations": {
+      "path": "data/simulated/chat-conversation/conversations.json",
+      "sha256": "5e00c671f19e1cd54d4249afd0c3feab283916d25216f65bfa07bfd83a2fe6ed",
+      "label": "dibuat tim untuk uji percakapan",
+      "conversations": 27,
+      "turns": 47
+    },
+    "faq": {
+      "path": "data/rag-eval/faq-public-2026-12-03.json",
+      "sha256": "c822f602e07ae244696164cf1b2173257fbc790d1c747303daf5baa317f2af31"
+    },
+    "knowledge_base": {
+      "path": "data/simulated/rag-eval/knowledge-base.json",
+      "sha256": "aeb84770ad3997a713e7dcd0766e2dfc0bcf8ef892149759aca866a061c6aa01"
+    }
+  },
+  "summary": {
+    "match": 43,
+    "total": 47,
+    "rate": 0.9149,
+    "by_category": {
+      "di_luar_topik": {
+        "match": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "handoff_beruntun": {
+        "match": 16,
+        "total": 18,
+        "rate": 0.8889
+      },
+      "handoff_langsung": {
+        "match": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "lanjutan": {
+        "match": 7,
+        "total": 8,
+        "rate": 0.875
+      },
+      "obrolan_ringan": {
+        "match": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "sapaan": {
+        "match": 5,
+        "total": 6,
+        "rate": 0.8333
+      },
+      "tanpa_data": {
+        "match": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "terima_kasih": {
+        "match": 5,
+        "total": 5,
+        "rate": 1.0
+      }
+    },
+    "by_expected_reply_type": {
+      "answer": {
+        "match": 13,
+        "total": 15,
+        "rate": 0.8667
+      },
+      "greeting": {
+        "match": 3,
+        "total": 3,
+        "rate": 1.0
+      },
+      "handoff": {
+        "match": 5,
+        "total": 5,
+        "rate": 1.0
+      },
+      "no_data": {
+        "match": 9,
+        "total": 11,
+        "rate": 0.8182
+      },
+      "out_of_scope": {
+        "match": 7,
+        "total": 7,
+        "rate": 1.0
+      },
+      "smalltalk": {
+        "match": 2,
+        "total": 2,
+        "rate": 1.0
+      },
+      "thanks": {
+        "match": 4,
+        "total": 4,
+        "rate": 1.0
+      }
+    },
+    "confusion_expected_to_actual": {
+      "answer": {
+        "answer": 13,
+        "no_data": 2
+      },
+      "greeting": {
+        "greeting": 3
+      },
+      "handoff": {
+        "handoff": 5
+      },
+      "no_data": {
+        "answer": 1,
+        "no_data": 9,
+        "out_of_scope": 1
+      },
+      "out_of_scope": {
+        "out_of_scope": 7
+      },
+      "smalltalk": {
+        "smalltalk": 2
+      },
+      "thanks": {
+        "thanks": 4
+      }
+    }
+  },
+  "suggestions": {
+    "definition": "Untuk tiap pil yang bisa dihasilkan basis sintetis (candidate_suggestions): reply_type POST /chat bila pil diketuk sebagai pesan pertama (dijawab dari potongan sumber pil, R4.7), dan, sebagai informasi, apakah retrieval biasa atas teks pil itu juga mengembalikan minimal satu sumbernya di atas ambang.",
+    "pills": 34,
+    "answered_when_tapped": 34,
+    "plain_retrieval_finds_own_source": 33,
+    "rows": [
+      {
+        "topic": "available",
+        "text": "Kamar mana yang tersedia?",
+        "offered_on_greeting": true,
+        "sources": [
+          "room_summary:availability"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:availability",
+            "score": 0.7596
+          },
+          {
+            "source": "room_summary:ac",
+            "score": 0.7442
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "price_ac",
+        "text": "Berapa harga kamar AC?",
+        "offered_on_greeting": true,
+        "sources": [
+          "room_summary:price"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:price",
+            "score": 0.7764
+          },
+          {
+            "source": "room:SIM-D1",
+            "score": 0.7494
+          },
+          {
+            "source": "room:SIM-D3",
+            "score": 0.748
+          },
+          {
+            "source": "room:SIM-D2",
+            "score": 0.7424
+          },
+          {
+            "source": "room:SIM-B1",
+            "score": 0.742
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "faq:hewan",
+        "text": "Boleh membawa hewan peliharaan?",
+        "offered_on_greeting": true,
+        "sources": [
+          "faq:faq-06"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "faq:faq-06",
+            "score": 0.7896
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "price_non_ac",
+        "text": "Berapa harga kamar non-AC?",
+        "offered_on_greeting": true,
+        "sources": [
+          "room_summary:price"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:price",
+            "score": 0.761
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "faq:jam_malam",
+        "text": "Apakah ada jam malam?",
+        "offered_on_greeting": false,
+        "sources": [
+          "faq:faq-03"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "faq:faq-03",
+            "score": 0.772
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "room_facility:lemari",
+        "text": "Kamar mana yang ada lemari?",
+        "offered_on_greeting": false,
+        "sources": [
+          "room_summary:facility-lemari"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:facility-lemari",
+            "score": 0.8035
+          },
+          {
+            "source": "room_summary:facility-lemari-kecil",
+            "score": 0.7786
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "room_facility:meja-belajar",
+        "text": "Kamar mana yang ada meja belajar?",
+        "offered_on_greeting": false,
+        "sources": [
+          "room_summary:facility-meja-belajar"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:facility-meja-belajar",
+            "score": 0.8175
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "room_facility:kamar-mandi-dalam",
+        "text": "Kamar mana yang ada kamar mandi dalam?",
+        "offered_on_greeting": false,
+        "sources": [
+          "room_summary:facility-kamar-mandi-dalam"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:facility-kamar-mandi-dalam",
+            "score": 0.7933
+          },
+          {
+            "source": "room_summary:facility-kamar-mandi-luar",
+            "score": 0.762
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "room_facility:shower",
+        "text": "Kamar mana yang ada shower?",
+        "offered_on_greeting": false,
+        "sources": [
+          "room_summary:facility-shower"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:facility-shower",
+            "score": 0.8092
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "room_facility:kloset-duduk",
+        "text": "Kamar mana yang ada kloset duduk?",
+        "offered_on_greeting": false,
+        "sources": [
+          "room_summary:facility-kloset-duduk"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:facility-kloset-duduk",
+            "score": 0.7875
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "room_facility:kursi",
+        "text": "Kamar mana yang ada kursi?",
+        "offered_on_greeting": false,
+        "sources": [
+          "room_summary:facility-kursi"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:facility-kursi",
+            "score": 0.8058
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "room_facility:kipas-angin",
+        "text": "Kamar mana yang ada kipas angin?",
+        "offered_on_greeting": false,
+        "sources": [
+          "room_summary:facility-kipas-angin"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:facility-kipas-angin",
+            "score": 0.795
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "room_facility:kamar-mandi-luar",
+        "text": "Kamar mana yang ada kamar mandi luar?",
+        "offered_on_greeting": false,
+        "sources": [
+          "room_summary:facility-kamar-mandi-luar"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:facility-kamar-mandi-luar",
+            "score": 0.7935
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "room_facility:lemari-kecil",
+        "text": "Kamar mana yang ada lemari kecil?",
+        "offered_on_greeting": false,
+        "sources": [
+          "room_summary:facility-lemari-kecil"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:facility-lemari-kecil",
+            "score": 0.8001
+          },
+          {
+            "source": "room_summary:facility-lemari",
+            "score": 0.7758
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "room_facility:kasur",
+        "text": "Kamar mana yang ada kasur?",
+        "offered_on_greeting": false,
+        "sources": [
+          "room_summary:facility-kasur"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "room_summary:facility-kasur",
+            "score": 0.7937
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "faq:tamu",
+        "text": "Apakah tamu boleh masuk kamar?",
+        "offered_on_greeting": false,
+        "sources": [
+          "faq:faq-04"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "faq:faq-04",
+            "score": 0.7901
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "gender",
+        "text": "Kost ini untuk putra atau putri?",
+        "offered_on_greeting": false,
+        "sources": [
+          "faq:faq-01"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "faq:faq-01",
+            "score": 0.8415
+          },
+          {
+            "source": "profile:gender",
+            "score": 0.8079
+          },
+          {
+            "source": "faq:faq-04",
+            "score": 0.7539
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "faq:pembayaran",
+        "text": "Apakah ada uang muka (DP)?",
+        "offered_on_greeting": false,
+        "sources": [
+          "faq:faq-09"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "faq:faq-09",
+            "score": 0.8024
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "shared:ruang-jemur",
+        "text": "Ada ruang jemur?",
+        "offered_on_greeting": false,
+        "sources": [
+          "profile:shared-ruang-jemur"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "profile:shared-ruang-jemur",
+            "score": 0.8144
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "shared:dispenser-bersama",
+        "text": "Ada dispenser bersama?",
+        "offered_on_greeting": false,
+        "sources": [
+          "profile:shared-dispenser-bersama"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "profile:shared-dispenser-bersama",
+            "score": 0.8083
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "shared:dekat-minimarket-warung",
+        "text": "Dekat minimarket atau warung?",
+        "offered_on_greeting": false,
+        "sources": [
+          "profile:shared-dekat-minimarket-warung"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "profile:shared-dekat-minimarket-warung",
+            "score": 0.8191
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "shared:ruang-tamu-bersama",
+        "text": "Ada ruang tamu bersama?",
+        "offered_on_greeting": false,
+        "sources": [
+          "profile:shared-ruang-tamu-bersama"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "profile:shared-ruang-tamu-bersama",
+            "score": 0.825
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "shared:ruang-cuci",
+        "text": "Ada ruang cuci?",
+        "offered_on_greeting": false,
+        "sources": [
+          "profile:shared-ruang-cuci"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "profile:shared-ruang-cuci",
+            "score": 0.8169
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "shared:parkir-motor",
+        "text": "Ada parkir motor?",
+        "offered_on_greeting": false,
+        "sources": [
+          "profile:shared-parkir-motor"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "profile:shared-parkir-motor",
+            "score": 0.7958
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "shared:wi-fi-bersama",
+        "text": "Ada Wi-Fi bersama?",
+        "offered_on_greeting": false,
+        "sources": [
+          "profile:shared-wi-fi-bersama"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "profile:shared-wi-fi-bersama",
+            "score": 0.8099
+          },
+          {
+            "source": "faq:faq-13",
+            "score": 0.7732
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "shared:cctv",
+        "text": "Ada CCTV?",
+        "offered_on_greeting": false,
+        "sources": [
+          "profile:shared-cctv"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "profile:shared-cctv",
+            "score": 0.7649
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "shared:kunci-gerbang-untuk-penghuni",
+        "text": "Penghuni dapat kunci gerbang?",
+        "offered_on_greeting": false,
+        "sources": [
+          "profile:shared-kunci-gerbang-untuk-penghuni"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "profile:shared-kunci-gerbang-untuk-penghuni",
+            "score": 0.8203
+          },
+          {
+            "source": "faq:faq-03",
+            "score": 0.7443
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "nearest_campus",
+        "text": "Seberapa jauh ke UPN Veteran?",
+        "offered_on_greeting": false,
+        "sources": [
+          "profile:nearest_campus"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "profile:nearest_campus",
+            "score": 0.8244
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "faq:survei",
+        "text": "Kapan bisa survei kamar?",
+        "offered_on_greeting": false,
+        "sources": [
+          "faq:faq-07"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "faq:faq-07",
+            "score": 0.8153
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "faq:merokok",
+        "text": "Apakah boleh merokok?",
+        "offered_on_greeting": false,
+        "sources": [
+          "faq:faq-05"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "faq:faq-05",
+            "score": 0.7826
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "faq:sekamar_berdua",
+        "text": "Boleh tinggal sekamar berdua?",
+        "offered_on_greeting": false,
+        "sources": [
+          "faq:faq-02"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "faq:faq-02",
+            "score": 0.7962
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "faq:keamanan",
+        "text": "Bagaimana keamanannya?",
+        "offered_on_greeting": false,
+        "sources": [
+          "faq:faq-14"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [],
+        "plain_retrieval_finds_own_source": false
+      },
+      {
+        "topic": "faq:fasilitas",
+        "text": "Apakah ada galon air minum bersama?",
+        "offered_on_greeting": false,
+        "sources": [
+          "faq:faq-12"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "faq:faq-12",
+            "score": 0.8209
+          },
+          {
+            "source": "profile:shared-dispenser-bersama",
+            "score": 0.7774
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      },
+      {
+        "topic": "faq:layanan",
+        "text": "Apakah pengelola tinggal di lokasi?",
+        "offered_on_greeting": false,
+        "sources": [
+          "faq:faq-15"
+        ],
+        "reply_type_when_tapped": "answer",
+        "called_gemini_when_tapped": true,
+        "plain_retrieval_above_threshold": [
+          {
+            "source": "faq:faq-15",
+            "score": 0.7911
+          }
+        ],
+        "plain_retrieval_finds_own_source": true
+      }
+    ]
+  },
+  "embedding_calls": {
+    "api_requests": 42,
+    "texts_embedded": 42,
+    "cache_hits": 134,
+    "request_limit": 2000
+  },
+  "turn_rows": [
+    {
+      "conversation_id": "C01",
+      "turn": 1,
+      "category": "sapaan",
+      "expected_reply_type": "greeting",
+      "reply_type": "greeting",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "ambiguous_or_general",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C02",
+      "turn": 1,
+      "category": "sapaan",
+      "expected_reply_type": "greeting",
+      "reply_type": "greeting",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "ambiguous_or_general",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C02",
+      "turn": 2,
+      "category": "sapaan",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "availability",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?",
+        "Apakah ada jam malam?"
+      ]
+    },
+    {
+      "conversation_id": "C03",
+      "turn": 1,
+      "category": "sapaan",
+      "expected_reply_type": "greeting",
+      "reply_type": "greeting",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "ambiguous_or_general",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C03",
+      "turn": 2,
+      "category": "sapaan",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "unknown",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C04",
+      "turn": 1,
+      "category": "sapaan",
+      "expected_reply_type": "answer",
+      "reply_type": "no_data",
+      "match": false,
+      "fallback_reason": "no_data",
+      "intent": "facilities",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C05",
+      "turn": 1,
+      "category": "terima_kasih",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "unknown",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C05",
+      "turn": 2,
+      "category": "terima_kasih",
+      "expected_reply_type": "thanks",
+      "reply_type": "thanks",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "ambiguous_or_general",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C06",
+      "turn": 1,
+      "category": "terima_kasih",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "out_of_scope",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C06",
+      "turn": 2,
+      "category": "terima_kasih",
+      "expected_reply_type": "thanks",
+      "reply_type": "thanks",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "ambiguous_or_general",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C07",
+      "turn": 1,
+      "category": "terima_kasih",
+      "expected_reply_type": "thanks",
+      "reply_type": "thanks",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "ambiguous_or_general",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C08",
+      "turn": 1,
+      "category": "lanjutan",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "price",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Boleh membawa hewan peliharaan?",
+        "Apakah ada jam malam?",
+        "Kamar mana yang ada lemari?"
+      ]
+    },
+    {
+      "conversation_id": "C08",
+      "turn": 2,
+      "category": "lanjutan",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "ambiguous_or_general",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Boleh membawa hewan peliharaan?",
+        "Apakah ada jam malam?",
+        "Kamar mana yang ada lemari?"
+      ]
+    },
+    {
+      "conversation_id": "C09",
+      "turn": 1,
+      "category": "lanjutan",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "availability",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?",
+        "Apakah ada jam malam?"
+      ]
+    },
+    {
+      "conversation_id": "C09",
+      "turn": 2,
+      "category": "lanjutan",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "unknown",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C10",
+      "turn": 1,
+      "category": "lanjutan",
+      "expected_reply_type": "answer",
+      "reply_type": "no_data",
+      "match": false,
+      "fallback_reason": "no_data",
+      "intent": "house_rules",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C10",
+      "turn": 2,
+      "category": "lanjutan",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "unknown",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Berapa harga kamar non-AC?",
+        "Apakah ada jam malam?"
+      ]
+    },
+    {
+      "conversation_id": "C11",
+      "turn": 1,
+      "category": "lanjutan",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "house_rules",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C11",
+      "turn": 2,
+      "category": "lanjutan",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "unknown",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C12",
+      "turn": 1,
+      "category": "di_luar_topik",
+      "expected_reply_type": "out_of_scope",
+      "reply_type": "out_of_scope",
+      "match": true,
+      "fallback_reason": "out_of_scope",
+      "intent": "out_of_scope",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C13",
+      "turn": 1,
+      "category": "di_luar_topik",
+      "expected_reply_type": "out_of_scope",
+      "reply_type": "out_of_scope",
+      "match": true,
+      "fallback_reason": "out_of_scope",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C14",
+      "turn": 1,
+      "category": "di_luar_topik",
+      "expected_reply_type": "out_of_scope",
+      "reply_type": "out_of_scope",
+      "match": true,
+      "fallback_reason": "out_of_scope",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C15",
+      "turn": 1,
+      "category": "tanpa_data",
+      "expected_reply_type": "no_data",
+      "reply_type": "no_data",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "price",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C16",
+      "turn": 1,
+      "category": "tanpa_data",
+      "expected_reply_type": "no_data",
+      "reply_type": "no_data",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C17",
+      "turn": 1,
+      "category": "tanpa_data",
+      "expected_reply_type": "no_data",
+      "reply_type": "no_data",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C18",
+      "turn": 1,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "no_data",
+      "reply_type": "no_data",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C18",
+      "turn": 2,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "handoff",
+      "reply_type": "handoff",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C19",
+      "turn": 1,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "out_of_scope",
+      "reply_type": "out_of_scope",
+      "match": true,
+      "fallback_reason": "out_of_scope",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C19",
+      "turn": 2,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "out_of_scope",
+      "reply_type": "out_of_scope",
+      "match": true,
+      "fallback_reason": "out_of_scope",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C20",
+      "turn": 1,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "no_data",
+      "reply_type": "no_data",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C20",
+      "turn": 2,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "out_of_scope",
+      "reply_type": "out_of_scope",
+      "match": true,
+      "fallback_reason": "out_of_scope",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C21",
+      "turn": 1,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "no_data",
+      "reply_type": "no_data",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C21",
+      "turn": 2,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "price",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Boleh membawa hewan peliharaan?",
+        "Apakah ada jam malam?",
+        "Kamar mana yang ada lemari?"
+      ]
+    },
+    {
+      "conversation_id": "C21",
+      "turn": 3,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "no_data",
+      "reply_type": "out_of_scope",
+      "match": false,
+      "fallback_reason": "out_of_scope",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 4,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C22",
+      "turn": 1,
+      "category": "handoff_langsung",
+      "expected_reply_type": "handoff",
+      "reply_type": "handoff",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "location_and_contact",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C23",
+      "turn": 1,
+      "category": "handoff_langsung",
+      "expected_reply_type": "handoff",
+      "reply_type": "handoff",
+      "match": true,
+      "fallback_reason": "out_of_scope",
+      "intent": "out_of_scope",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C24",
+      "turn": 1,
+      "category": "obrolan_ringan",
+      "expected_reply_type": "smalltalk",
+      "reply_type": "smalltalk",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "ambiguous_or_general",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C24",
+      "turn": 2,
+      "category": "obrolan_ringan",
+      "expected_reply_type": "smalltalk",
+      "reply_type": "smalltalk",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "ambiguous_or_general",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C25",
+      "turn": 1,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "no_data",
+      "reply_type": "no_data",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C25",
+      "turn": 2,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "out_of_scope",
+      "reply_type": "out_of_scope",
+      "match": true,
+      "fallback_reason": "out_of_scope",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C25",
+      "turn": 3,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "handoff",
+      "reply_type": "handoff",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 4,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C26",
+      "turn": 1,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "no_data",
+      "reply_type": "answer",
+      "match": false,
+      "fallback_reason": null,
+      "intent": "house_rules",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C26",
+      "turn": 2,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "answer",
+      "reply_type": "answer",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "price",
+      "answer_path": "retrieval",
+      "called_gemini": true,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Boleh membawa hewan peliharaan?",
+        "Apakah ada jam malam?",
+        "Kamar mana yang ada lemari?"
+      ]
+    },
+    {
+      "conversation_id": "C26",
+      "turn": 3,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "no_data",
+      "reply_type": "no_data",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 4,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C27",
+      "turn": 1,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "no_data",
+      "reply_type": "no_data",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 0,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C27",
+      "turn": 2,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "thanks",
+      "reply_type": "thanks",
+      "match": true,
+      "fallback_reason": null,
+      "intent": "ambiguous_or_general",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 2,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    },
+    {
+      "conversation_id": "C27",
+      "turn": 3,
+      "category": "handoff_beruntun",
+      "expected_reply_type": "handoff",
+      "reply_type": "handoff",
+      "match": true,
+      "fallback_reason": "no_data",
+      "intent": "unknown",
+      "answer_path": "fallback",
+      "called_gemini": false,
+      "history_entries_sent": 4,
+      "suggestions": [
+        "Kamar mana yang tersedia?",
+        "Berapa harga kamar AC?",
+        "Boleh membawa hewan peliharaan?",
+        "Berapa harga kamar non-AC?"
+      ]
+    }
+  ]
+}

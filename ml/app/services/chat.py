@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import replace
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 from app.schemas.chat import (
     AnswerPath,
@@ -18,6 +19,7 @@ from app.schemas.chat import (
 )
 from app.services import chat_faq
 from app.services.chat_conversation import (
+    assistant_reply_kind,
     detect_small_talk,
     is_handoff_request,
     is_identity_question,
@@ -25,8 +27,16 @@ from app.services.chat_conversation import (
     retrieval_query,
 )
 from app.services.chat_faq_match import match_faq_by_keyword
-from app.services.chat_suggestions import match_suggestion, select_suggestions, used_topic_keys
+from app.services.chat_suggestions import (
+    match_suggestion,
+    pill_topic_keys,
+    select_suggestions,
+    topic_keys_for_chunk_keys,
+    used_topic_keys,
+)
 from app.services.chat_prompts import (
+    REPLY_SCHEMA,
+    RETRIEVAL_SYSTEM_INSTRUCTION,
     SYSTEM_INSTRUCTION,
     build_limited_context,
     build_retrieval_context,
@@ -264,6 +274,11 @@ class ChatPlan(NamedTuple):
     suggestions: tuple[str, ...] = ()
     # chatbot-conversation R5.4: whether the retrieval query joined the previous question.
     follow_up: bool = False
+    # Round 3 (R11): the retrieval path asks Gemini for a JSON judgement; the pill key, if any;
+    # and the suggestions to use when the judge refuses (R12.5).
+    judged: bool = False
+    pill_key: str | None = None
+    refused_suggestions: tuple[str, ...] = ()
 
 
 def _match_mentioned_rooms(message: str, rooms: list[ChatRoomFact]) -> tuple[list[ChatRoomFact], bool]:
@@ -448,18 +463,52 @@ def _static(
     )
 
 
-def suggestions_for(request: ChatRequest, *, exclude_keys: set[str] | frozenset[str] = frozenset()) -> list[str]:
-    """Suggestions from topics with data in this request, never the question just asked (R4)."""
+_NOT_ANSWERED_KINDS = frozenset({"no_data", "pill_no_data", "out_of_scope"})
+MAX_HISTORY_QUERIES = 3
+
+
+def _answered_user_texts(request: ChatRequest) -> list[str]:
+    """Visitor messages in the history whose next assistant reply was not a refusal (R12.3)."""
+    texts: list[str] = []
+    entries = list(request.history)
+    for index, entry in enumerate(entries):
+        if entry.role != "user" or not entry.content.strip():
+            continue
+        reply = next((later for later in entries[index + 1 :] if later.role == "assistant"), None)
+        if reply is not None and assistant_reply_kind(reply.content) in _NOT_ANSWERED_KINDS:
+            continue
+        texts.append(entry.content.strip())
+    return texts
+
+
+def suggestions_for(
+    request: ChatRequest,
+    *,
+    exclude_keys: set[str] | frozenset[str] = frozenset(),
+    history_chunk_keys: frozenset[str] = frozenset(),
+) -> list[str]:
+    """Suggestions from topics with data in this request (R4), never a text the visitor already
+    sent, and never a topic already answered in this conversation (R12)."""
+    answered = pill_topic_keys(_answered_user_texts(request), request.rooms, request.faq, request.profile)
+    answered |= topic_keys_for_chunk_keys(history_chunk_keys, request.rooms, request.faq, request.profile)
+    sent = [entry.content for entry in request.history if entry.role == "user"]
     return select_suggestions(
         request.rooms,
         request.faq,
         request.profile,
-        exclude_keys=exclude_keys,
-        recent_texts=[request.message],
+        exclude_keys=set(exclude_keys) | answered,
+        recent_texts=[request.message, *sent],
     )
 
 
-def previous_questions(request: ChatRequest) -> list[str]:
+def history_queries(request: ChatRequest) -> list[str]:
+    """R12.2: at most 3 earlier visitor questions to embed with this message, chosen like
+    `previous_questions` and only when the next assistant reply was not a refusal (R12.3)."""
+    usable = set(previous_questions(request, all_questions=True))
+    return [text for text in _answered_user_texts(request) if text in usable][-MAX_HISTORY_QUERIES:]
+
+
+def previous_questions(request: ChatRequest, *, all_questions: bool = False) -> list[str]:
     """The visitor's earlier questions that may be used for retrieval and the prompt (R5.7, R5.8).
 
     Only `user` entries; never one with a transaction word, a sensitive-data request, a handoff
@@ -481,7 +530,7 @@ def previous_questions(request: ChatRequest) -> list[str]:
         ):
             continue
         usable.append(text)
-    return usable[-MAX_PREVIOUS_QUESTIONS:]
+    return usable if all_questions else usable[-MAX_PREVIOUS_QUESTIONS:]
 
 
 def _prompt_history(request: ChatRequest) -> list[ChatHistoryEntry]:
@@ -664,6 +713,7 @@ def _no_source_plan(
     classification: ClassificationResult | None,
     top_score: float | None = None,
     out_of_scope_below: float | None = None,
+    history_keys: frozenset[str] = frozenset(),
 ) -> ChatPlan:
     """No chunk above the threshold and no keyword match (chatbot-rag R3.5, chatbot-conversation R1, R10).
 
@@ -671,7 +721,7 @@ def _no_source_plan(
     question is read as out of scope (R10.1). Either one None keeps the earlier rule (R10.4).
     """
     result = effective_classification(classification)
-    suggestions = suggestions_for(request)
+    suggestions = suggestions_for(request, history_chunk_keys=history_keys)
     below_floor = top_score is not None and out_of_scope_below is not None and top_score < out_of_scope_below
     if result.is_confident and result.intent == "ambiguous_or_general":
         return _immediate(
@@ -724,10 +774,23 @@ def _retrieval_plan(
     result = effective_classification(classification)
     chunks = [hit.chunk for hit in retrieval.hits]
     context, context_rooms = build_retrieval_context(chunks=chunks, request=request)
-    prompt = build_user_prompt(message=request.message, history=_prompt_history(request), context=context)
+    prompt = build_user_prompt(
+        message=request.message,
+        history=_prompt_history(request),
+        context=context,
+        judged=True,
+    )
     by_code = {room.code: room for room in request.rooms}
     direct_rooms = [by_code[chunk.source_id] for chunk in chunks if chunk.source_type == "room" and chunk.source_id in by_code]
-    suggestions = tuple(suggestions_for(request, exclude_keys=used_topic_keys(chunks, request.faq)))
+    history_keys = retrieval.history_keys
+    suggestions = tuple(
+        suggestions_for(
+            request,
+            exclude_keys=used_topic_keys(chunks, request.faq),
+            history_chunk_keys=history_keys,
+        )
+    )
+    refused = tuple(suggestions_for(request, history_chunk_keys=history_keys))
     return ChatPlan(
         None,
         prompt,
@@ -738,6 +801,9 @@ def _retrieval_plan(
         tuple(context_rooms),
         suggestions=suggestions,
         follow_up=follow_up,
+        judged=True,
+        pill_key=retrieval.pill_key if retrieval.pill else None,
+        refused_suggestions=refused,
     )
 
 
@@ -750,7 +816,7 @@ def pill_retrieval(request: ChatRequest) -> RetrievalResult | None:
     hits = [Hit(by_key[key], 1.0) for key in pill.sources if key in by_key]
     if not hits:
         return None
-    return RetrievalResult(hits, pill=True)
+    return RetrievalResult(hits, pill=True, pill_key=pill.key)
 
 
 def prepare_chat_plan(
@@ -783,7 +849,13 @@ def prepare_chat_plan(
     if retrieval is not None and retrieval.failure is None:
         if retrieval.hits:
             return _retrieval_plan(request, classification, retrieval, follow_up)
-        return _no_source_plan(request, classification, retrieval.top_score, out_of_scope_below)
+        return _no_source_plan(
+            request,
+            classification,
+            retrieval.top_score,
+            out_of_scope_below,
+            retrieval.history_keys,
+        )
 
     keyword_plan = _faq_keyword_plan(request, effective_classification(classification))
     if keyword_plan is not None:
@@ -794,6 +866,60 @@ def prepare_chat_plan(
 def retrieval_query_for(request: ChatRequest) -> tuple[str, bool]:
     """The text to embed for this request, and whether it is a follow-up (R5.4)."""
     return retrieval_query(request.message, previous_questions(request))
+
+
+Judge = Literal["answerable", "not_answerable", "invalid", "-"]
+
+
+def parse_judged_reply(raw: object) -> tuple[bool | None, str]:
+    """chatbot-conversation R11: (answerable, reply) from Gemini's JSON, or (None, "") when the
+    output is not a JSON object with a boolean `answerable` and a string `reply`."""
+    if not isinstance(raw, str):
+        return None, ""
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return None, ""
+    if not isinstance(data, dict):
+        return None, ""
+    answerable = data.get("answerable")
+    reply = data.get("reply")
+    if not isinstance(answerable, bool) or not isinstance(reply, str):
+        return None, ""
+    return answerable, reply.strip()
+
+
+def _judge_refusal(
+    request: ChatRequest,
+    *,
+    classification: ClassificationResult,
+    pill_key: str | None,
+    suggestions: list[str],
+    answer_path: AnswerPath,
+) -> ChatResponse:
+    """R11.3 and R11.4: no_data after the judge refused. A pill's no_data is never a handoff."""
+    if pill_key is not None:
+        response = _static(
+            reply=chat_faq.pill_no_data_reply(suggestions),
+            reply_type="no_data",
+            reason="no_data",
+            intent=classification.intent,
+            confidence=classification.confidence,
+            is_confident=classification.is_confident,
+            suggestions=suggestions,
+        )
+    else:
+        response = _failure(
+            request,
+            reply_type="no_data",
+            reply=chat_faq.no_data_reply(suggestions),
+            reason="no_data",
+            intent=classification.intent,
+            confidence=classification.confidence,
+            is_confident=classification.is_confident,
+            suggestions=suggestions,
+        )
+    return response.model_copy(update={"answer_path": answer_path})
 
 
 def generate_chat_reply(
@@ -809,11 +935,15 @@ def generate_chat_reply(
     answer_path: AnswerPath = "retrieval",
     context_rooms: tuple[ChatRoomFact, ...] | list[ChatRoomFact] = (),
     suggestions: tuple[str, ...] | list[str] = (),
-) -> tuple[ChatResponse, str | None]:
+    judged: bool = False,
+    pill_key: str | None = None,
+    refused_suggestions: tuple[str, ...] | list[str] = (),
+) -> tuple[ChatResponse, str | None, Judge]:
     """Call Gemini synchronously (intended for worker thread) and enforce output safety.
 
-    Returns (response, fallback_log_reason_or_none). Every output guard applies on both
-    Gemini paths, retrieval and keyword (chatbot-rag R3.7).
+    Returns (response, fallback_log_reason_or_none, judge). Every output guard applies on both
+    Gemini paths, retrieval and keyword (chatbot-rag R3.7). With `judged` (the retrieval path,
+    chatbot-conversation R11) Gemini returns JSON; a refusal or an invalid reply is no_data.
     """
 
     def fallback(reply: str, reason: FallbackReason) -> ChatResponse:
@@ -828,26 +958,53 @@ def generate_chat_reply(
             suggestions=suggestions,
         )
 
+    judge: Judge = "-"
     try:
-        raw_reply = gemini.generate(
-            prompt,
-            timeout_seconds=timeout_seconds,
-            system_instruction=SYSTEM_INSTRUCTION,
-        )
+        if judged:
+            raw_reply = gemini.generate(
+                prompt,
+                timeout_seconds=timeout_seconds,
+                system_instruction=RETRIEVAL_SYSTEM_INSTRUCTION,
+                response_schema=REPLY_SCHEMA,
+            )
+        else:
+            raw_reply = gemini.generate(
+                prompt,
+                timeout_seconds=timeout_seconds,
+                system_instruction=SYSTEM_INSTRUCTION,
+            )
     except (TimeoutError, GeminiTimeoutError):
-        return fallback(chat_faq.TIMEOUT_REPLY, "timeout"), "timeout"
+        return fallback(chat_faq.TIMEOUT_REPLY, "timeout"), "timeout", judge
     except GeminiQuotaExhaustedError:
-        return fallback(chat_faq.QUOTA_EXHAUSTED_REPLY, "quota_exhausted"), "quota_exhausted"
+        return fallback(chat_faq.QUOTA_EXHAUSTED_REPLY, "quota_exhausted"), "quota_exhausted", judge
     except (GeminiProviderError, GeminiUnavailable, Exception):  # noqa: BLE001
-        return fallback(chat_faq.PROVIDER_ERROR_REPLY, "provider_error"), "provider_error"
+        return fallback(chat_faq.PROVIDER_ERROR_REPLY, "provider_error"), "provider_error", judge
 
-    cleaned = raw_reply.strip() if isinstance(raw_reply, str) else ""
+    if judged:
+        answerable, cleaned = parse_judged_reply(raw_reply)
+        if answerable is None:
+            judge = "invalid"
+        elif not answerable or not cleaned:
+            judge = "not_answerable" if not answerable else "invalid"
+        else:
+            judge = "answerable"
+        if judge != "answerable":
+            refused = _judge_refusal(
+                request,
+                classification=classification,
+                pill_key=pill_key,
+                suggestions=list(refused_suggestions),
+                answer_path=answer_path,
+            )
+            return refused, None, judge
+    else:
+        cleaned = raw_reply.strip() if isinstance(raw_reply, str) else ""
     guard_rooms = list(context_rooms) or relevant_rooms
     if not _is_safe_generated_reply(cleaned, context_rooms=guard_rooms, all_rooms=request.rooms):
-        return fallback(chat_faq.PROVIDER_ERROR_REPLY, "provider_error"), "output_guard"
+        return fallback(chat_faq.PROVIDER_ERROR_REPLY, "provider_error"), "output_guard", judge
 
     if promises_action(cleaned):
-        return fallback(chat_faq.FAQ_ACTION_REPLY, "out_of_scope"), "output_guard_action"
+        return fallback(chat_faq.FAQ_ACTION_REPLY, "out_of_scope"), "output_guard_action", judge
 
     room_codes = _extract_reply_room_codes(
         cleaned,
@@ -871,4 +1028,5 @@ def generate_chat_reply(
             suggestions=list(suggestions),
         ),
         None,
+        judge,
     )
