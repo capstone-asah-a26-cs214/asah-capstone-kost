@@ -5643,3 +5643,19 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
   - Penjaga: `log-823` dan `log-824`.
 - **`kost-faq` R6.1a (`76b8fed`):** kata tindakan transaksi juga menahan cabang `unknown`/tidak yakin, dengan daftar kata yang tidak diubah. Bukti di `log-825`–`log-829`; rinciannya di `docs/testing/kost-faq.md` bagian 5.
 - **Deploy `kost-ml-00007-ggr` dan uji live:** `log-830`–`log-833`.
+
+### Sesi 3 Desember 2026 (perbaikan tampilan halaman kamar)
+
+- **Spec dulu, lalu kode (`c689b13`):**
+  - `public-catalog` R3.10 dicabut: keterangan "Pesan bisa diubah sebelum dikirim." dihapus dari bilah WhatsApp halaman kamar;
+  - titik galeri HP dipindah ke atas foto (pil gelap, area ketuk 24×44 px pilihan pemilik repo);
+  - `public-catalog` task 16 dan `responsive-public` Task 15.
+- **Gerbang `web` (`log-836`–`log-841`):**
+  - `tsc` 0, `lint` 0;
+  - unit 75/1280, emulator 44/752;
+  - `test:e2e` 255/255 pada run kedua. Run pertama 253/255: dua test di luar perubahan, lulus 6/6 saat diulang sendiri.
+- **Deploy `kost-web-00019-7jp` (B7, `log-842`–`log-844`):** `GET /kamar/B-31` `200` tanpa teks keterangan, `0` log `ERROR`, rollback `kost-web-00018-l4f` tidak diperlukan.
+- Rincian di `docs/testing/public-catalog.md` "Task 16" dan `docs/testing/gcp-deployment.md`.
+- **Penjaga akhir:**
+  - `web` `repo-secrets`, `evidence-map`, dan `catalog-static`: 27 lulus (`log-845`);
+  - `ml` `test_boundaries.py`: 20 lulus (`log-846`).

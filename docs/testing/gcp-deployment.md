@@ -443,6 +443,24 @@ Deploy ulang `kost-web` memakai prosedur Task B7 setelah berkas `F:\kost-scratch
    - `"saya transfer DP sekarang ya"` ditolak (`out_of_scope`/`fallback`).
    - Rincian di `docs/testing/kost-faq.md` bagian 5.
 
+### Deploy `kost-web` perbaikan tampilan halaman kamar (B7 — 3 Desember 2026)
+
+Isi deploy: `public-catalog` task 16 dan `responsive-public` Task 15, yaitu pencabutan keterangan R3.10 dan titik galeri di atas foto.
+
+1. **Prapemeriksaan (`log-842`):**
+   - revisi yang melayani `100%` trafik adalah `kost-web-00018-l4f`, dicatat sebagai target rollback;
+   - `web-env-stage-b.yaml` tetap 13 nama variabel, tanpa BOM; nilainya tidak dicetak;
+   - HEAD `c689b13`.
+2. **Deploy (`log-843`):** perintah B7 dengan env yang sama, `WEB_DEPLOY_EXIT=0`. Revisi **`kost-web-00019-7jp`** aktif `100%` trafik. Rollback tidak diperlukan.
+3. **Verifikasi (`log-844`, hanya GET, tanpa `POST`):**
+   - SA `kost-web`, `1Gi`, `maxScale: 2`, 13 env, `0` variabel emulator;
+   - `GET /health` `200`, `GET /` `200`;
+   - **`GET /kamar/B-31` `200`**: HTML (112.639 karakter) **tidak** memuat "Pesan bisa diubah sebelum dikirim."; `gallery-dots` dan `whatsapp-button` ada;
+   - `GET /pengelola` tanpa sesi `307 → /pengelola/masuk`;
+   - `12` entri log sejak deploy, `0` `ERROR`.
+   - Skrip memakai `-MaximumRedirection 0`, sehingga PowerShell 7 menulis pesan error saat menerima `307`. Status `307` dan tujuan pengalihannya tetap tercatat dengan benar.
+4. **`kost-ml`:** tidak dideploy ulang dan tetap `kost-ml-00007-ggr`.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

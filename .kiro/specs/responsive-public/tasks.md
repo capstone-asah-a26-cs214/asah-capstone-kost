@@ -70,7 +70,8 @@
   - Deploy ulang `kost-web` prosedur B7 dengan berkas env yang sudah diperbaiki encodingnya (13 env, rollback `kost-web-00013-gl5` bila gagal), cek `KOST_ADDRESS` bebas mojibake & UTF-8 valid (ya/tidak saja), cek GET + tepat 1 `POST /api/chat` + log Cloud Run.
   - Perbarui `docs/testing/{responsive-public,model-service-chatbot,gcp-deployment}.md` dan `docs/STATUS.md` (`<= 80` baris), jalankan `npm test` penutup + pindai kebocoran, commit & push.
 
-- [ ] **Task 15 — Titik galeri HP di atas foto dan bilah WhatsApp tanpa catatan pesan (3 Desember 2026)**
+- [x] **Task 15 — Titik galeri HP di atas foto dan bilah WhatsApp tanpa catatan pesan (3 Desember 2026)**
+  - Selesai 3 Desember 2026: commit `c689b13`, gerbang `log-836`–`log-841`, deploy `kost-web-00019-7jp` (`log-842`–`log-844`). Bukti di `docs/testing/public-catalog.md` "Task 16" dan `docs/testing/gcp-deployment.md`.
   - Requirement: `responsive-public` R3.1–R3.3; `public-catalog` R3.10 (dicabut), C11, task 16.
   - Ditambahkan atas keputusan pemilik repo, 3 Desember 2026. `requirements.md`, `design.md`, dan `docs/tampilan.md` diperbarui sebelum kode.
   - `room-gallery.tsx`:
