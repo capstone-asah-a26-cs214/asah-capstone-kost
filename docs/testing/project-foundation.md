@@ -5633,3 +5633,13 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Bagian 3 (`9be4000`):** revisi `kost-faq` Requirement 6. Rinciannya di `docs/testing/kost-faq.md` bagian 5.
 - **Bagian 4 (`d3b4337`):** Task 24 `price-prediction` dicentang dari bukti deploy 2 Desember 2026 (`log-769`–`log-773`).
 - **Deploy `kost-ml-00006-d45` dan uji live:** `log-817`–`log-820`.
+
+### Sesi 3 Desember 2026 (lanjutan: jawaban pemilik repo)
+
+- **Dokumen (`e914cb7`):**
+  - Baris "Penundaan A9/A10" di `docs/keputusan.md` diperbarui: `CONTOH-01` dinonaktifkan karena sudah digantikan kamar sungguhan yang diisi lewat panel.
+  - Kalimat Rp600 ribu di `CLAUDE.md` bagian 8 diperbarui, dan baris baru "Kedudukan angka Rp600 ribu" ditambahkan di `docs/keputusan.md`.
+  - Kamar Rp600.000 pada uji HP prediksi harga dicatat sebagai kamar sungguhan dengan harga isian panel (`docs/testing/price-prediction.md`, `price-prediction/tasks.md` Task 24).
+  - Penjaga: `log-823` dan `log-824`.
+- **`kost-faq` R6.1a (`76b8fed`):** kata tindakan transaksi juga menahan cabang `unknown`/tidak yakin, dengan daftar kata yang tidak diubah. Bukti di `log-825`–`log-829`; rinciannya di `docs/testing/kost-faq.md` bagian 5.
+- **Deploy `kost-ml-00007-ggr` dan uji live:** `log-830`–`log-833`.

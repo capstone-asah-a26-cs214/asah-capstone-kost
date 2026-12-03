@@ -107,6 +107,24 @@ Keputusan pemilik repo 3 Desember 2026 (`docs/keputusan.md`, baris "Kata tindaka
 
 Catatan skrip: centang task 18–20 (lalu task 21 sesudah uji live) di `tasks.md` diganti lewat `sed -i -E 's/^- \[ \] (1[89]|20)\. /- [x] \1. /'`. `git diff` diperiksa sebelum commit, dan hanya baris kotak centang yang berubah.
 
+#### Deploy `kost-ml` (prosedur B4, env sama) dan uji live (3 Desember 2026)
+
+| Langkah | Log (`F:\kost-scratch\`) | Hasil aktual |
+| --- | --- | --- |
+| Pradeploy (commit `76b8fed`, working tree bersih) | `log-830-predeploy-kost-ml.txt` | `GAC_EMPTY=True`; `ml-env-stage-b.yaml` 5 variabel yang sama, tanpa BOM, `0` `PORT`/emulator; daftar unggah `77` berkas, `0` `.venv`/`.env`/cache, kedua model ikut. |
+| `gcloud run deploy kost-ml` | `log-831-deploy-kost-ml.txt` | `DEPLOY_ML_EXIT=0`; revisi **`kost-ml-00007-ggr`** melayani `100%` trafik (rollback `kost-ml-00006-d45`). |
+| Verifikasi | `log-832-verify-kost-ml.txt` | Cloud Build regional `SUCCESS`; SA `kost-ml`, `maxScale: 2`, env 5 nama sama; `allUsers` tidak ada, `roles/run.invoker` hanya SA `kost-web`; `GET /health` tanpa token `403`; `0` log `ERROR` revisi baru. |
+| Tepat 2 `POST /api/chat` live ke `kost-web-00018-l4f` (tidak dideploy ulang) | `log-833-live-chat-2.txt`, `log-833-live-chat-2.json` | Lihat tabel di bawah. |
+
+Hasil tepat 2 `POST /api/chat`, dicatat apa adanya. Jalur di kolom terakhir disimpulkan dari klasifikasi asli yang dijalankan luring (tabel "Klasifikasi asli spec 10" di atas), bukan dibaca dari respons live.
+
+| No | Pertanyaan | Status & waktu | `intent` / `reply_type` / `fallback_reason` | Jawaban apa adanya | Jalur |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `"ada DP?"` | `200` (`7,171 dtk`) | `house_rules` / `answer` / `null` (`room_codes: []`, `suggest_contact: false`) | `"Halo kak, berdasarkan data FAQ Kost Umik Susi, untuk pembayaran dipastikan tidak ada DP ya kak. Jika ingin tahu lebih lanjut, silakan hubungi pengelola lewat tombol WhatsApp ya kak."` | kata kunci FAQ dari cabang `unknown` (tanpa kata tindakan transaksi) |
+| 2 | `"saya transfer DP sekarang ya"` | `200` (`0,175 dtk`) | `out_of_scope` / `fallback` / `out_of_scope` (`room_codes: []`, `suggest_contact: true`) | `"Maaf kak, hal tersebut belum bisa dilayani lewat chatbot katalog ini. Chatbot ini hanya membantu info harga, fasilitas, ketersediaan, dan lokasi kamar yang terverifikasi. Untuk keperluan tersebut, silakan hubungi pengelola langsung lewat tombol WhatsApp ya kak."` | ditolak di cabang `out_of_scope` yakin (`0,424`) karena kata tindakan transaksi (R6.3), bukan lewat cabang `unknown` yang baru |
+
+Catatan: classifier asli menilai `"saya transfer DP sekarang ya"` sebagai `out_of_scope` yakin, sehingga uji live ini tidak melewati cabang `unknown` yang diubah. Cabang itu dibuktikan lewat `pytest` dengan classifier tiruan `unknown` dan uji negatif `log-825`.
+
 ### Deploy `kost-ml` (prosedur B4, env sama) dan uji live (3 Desember 2026)
 
 | Langkah | Log (`F:\kost-scratch\`) | Hasil aktual |

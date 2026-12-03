@@ -429,6 +429,20 @@ Deploy ulang `kost-web` memakai prosedur Task B7 setelah berkas `F:\kost-scratch
    - `"resep nasi goreng dong"` tetap ditolak (`unknown`/`low_confidence`).
    - Rincian di `docs/testing/kost-faq.md` bagian 5.
 
+### Deploy `kost-ml` revisi `kost-faq` R6.1a (B4 — 3 Desember 2026)
+
+1. **`kost-ml` (prosedur B4, commit `76b8fed`, `log-830`–`log-832`):**
+   - `ml-env-stage-b.yaml` tetap 5 variabel tanpa BOM; daftar unggah `77` berkas.
+   - Cloud Build `SUCCESS`.
+   - Revisi **`kost-ml-00007-ggr`** aktif `100%` trafik (rollback `kost-ml-00006-d45`).
+   - SA `kost-ml`, `maxScale: 2`, `roles/run.invoker` khusus SA `kost-web`, `HAS_ALL_USERS=False`.
+   - `GET /health` tanpa token `403`; `0` log `ERROR`.
+2. **`kost-web`:** tidak dideploy ulang, karena tidak ada berkas `web` yang berubah. Revisi tetap `kost-web-00018-l4f`.
+3. **Uji live (`log-833`):** tepat 2 `POST /api/chat`.
+   - `"ada DP?"` dijawab dari FAQ (`house_rules`/`answer`).
+   - `"saya transfer DP sekarang ya"` ditolak (`out_of_scope`/`fallback`).
+   - Rincian di `docs/testing/kost-faq.md` bagian 5.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
