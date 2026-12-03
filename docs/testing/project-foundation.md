@@ -5659,3 +5659,14 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Penjaga akhir:**
   - `web` `repo-secrets`, `evidence-map`, dan `catalog-static`: 27 lulus (`log-845`);
   - `ml` `test_boundaries.py`: 20 lulus (`log-846`).
+
+### Sesi 3 Desember 2026 (spec `chatbot-rag`)
+
+- **Keputusan dan spec (`1a995d5`):** RAG dengan embedding Vertex AI + FAISS di dalam proses `kost-ml`, kontrak v0.10, spec `chatbot-rag` disetujui sekaligus.
+- **Lokasi embedding:** `global` menjawab `404` untuk `gemini-embedding-001` di proyek ini (`log-850`, `log-851`). Pemilik repo memilih `EMBEDDING_LOCATION=asia-southeast1`; Gemini tetap `global` (`docs/keputusan.md`).
+- **Evaluasi (`log-852`, `log-853`):** dipilih di dev `k=2`, ambang `0,71`. Test: terjawab 48/56 (alur lama 35/56), tanpa jawaban ditolak 23/24 (alur lama 17/24). Run pertama 157 permintaan embedding. *Guardrails* dengan retrieval tetap 14/14 dan 2/2 (`log-854`).
+- **Gerbang (`log-855`–`log-861`):** `pip check` bersih, `pytest` 381 lulus, `tsc` 0, `lint` 0, unit 75/1283, emulator 44/756, `test:e2e` 255/255.
+- **Commit `f061f88`, deploy:** `kost-ml-00008-p96` (7 env, image 166.077.235 menjadi 186.932.835 byte) lalu `kost-web-00020-z7q` (`log-859`–`log-869`). SA `kost-ml` sudah punya `roles/aiplatform.user`.
+- **Uji live tepat 6 `POST /api/chat` (`log-870`, `log-871`):** 4 lewat `retrieval` (uang muka, tamu menginap, kamar AC, kucing), 2 `fallback` (parkir motor, resep nasi goreng). Rincian di `docs/testing/chatbot-rag.md`.
+- **Penjaga akhir:** `web` `repo-secrets`, `evidence-map`, dan `catalog-static` 27 lulus (`log-873`); `ml` `test_boundaries.py` 20 lulus (`log-874`).
+- Dua tangkapan layar `docs/testing/responsive-public/katalog-*.png` dibuat ulang oleh e2e tanpa perubahan UI; tidak di-commit.

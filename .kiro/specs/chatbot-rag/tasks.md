@@ -43,7 +43,7 @@
   - `README.md` bagian RAG dan sumber, catatan uji `docs/testing/chatbot-rag.md`.
   - `pip check`, `pytest`, `tsc`, `lint`, `test:all`, `test:e2e` dengan log. Commit dan push.
 
-- [ ] **Task 10 — Deploy dan uji live**
+- [x] **Task 10 — Deploy dan uji live**
   - Requirement: R2, R3, R4 di live.
   - Ukuran image `kost-ml` sebelum dan sesudah.
   - Cek IAM baca-saja.

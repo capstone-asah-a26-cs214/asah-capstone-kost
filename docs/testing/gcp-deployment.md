@@ -461,6 +461,28 @@ Isi deploy: `public-catalog` task 16 dan `responsive-public` Task 15, yaitu penc
    - Skrip memakai `-MaximumRedirection 0`, sehingga PowerShell 7 menulis pesan error saat menerima `307`. Status `307` dan tujuan pengalihannya tetap tercatat dengan benar.
 4. **`kost-ml`:** tidak dideploy ulang dan tetap `kost-ml-00007-ggr`.
 
+### Deploy `chatbot-rag` (`kost-ml` B4 lalu `kost-web` B7 — 3 Desember 2026)
+
+Isi deploy: commit `f061f88`, retrieval embedding Vertex AI + FAISS di dalam
+proses `kost-ml`, profil kost dan `answerPath` di `kost-web`. Urutan `kost-ml`
+dulu, karena `kost-ml` baru tetap menerima request tanpa `profile`, sedangkan
+`kost-ml` lama menolak `profile` dengan `422`.
+
+1. **Sebelum deploy:**
+   - ukuran image `kost-ml` yang melayani `kost-ml-00007-ggr`: 166.077.235 byte (`log-859`);
+   - IAM baca-saja SA `kost-ml`: `roles/aiplatform.user` (`log-860`), jadi embedding tidak butuh binding baru;
+   - berkas env baru `F:\kost-scratch\gcp-deploy\ml-env-stage-b-rag.yaml`: salinan `ml-env-stage-b.yaml` ditambah `EMBEDDING_MODEL` dan `EMBEDDING_LOCATION`; nilainya tidak dicetak;
+   - pradeploy `kost-ml` (`log-862`): `GAC_EMPTY=True`, 7 variabel, tanpa BOM, `0` `PORT`/emulator, daftar unggah 85 berkas, `0` berkas terlarang, `rag-retrieval-config.json` ikut, HEAD `f061f88`.
+2. **Deploy `kost-ml` (`log-863`):** perintah B4 dengan `--env-vars-file` berkas baru. Revisi **`kost-ml-00008-p96`** aktif `100%` trafik. Rollback `kost-ml-00007-ggr` tidak diperlukan.
+3. **Verifikasi `kost-ml` (`log-864`, `log-865`):**
+   - SA `kost-ml`, `maxScale: 2`, 7 env (`GOOGLE_CLOUD_LOCATION=global`, `EMBEDDING_MODEL=gemini-embedding-001`, `EMBEDDING_LOCATION=asia-southeast1`);
+   - tanpa `allUsers`; `roles/run.invoker` hanya SA `kost-web`; `GET /health` tanpa ID token `403`;
+   - log mulai tanpa peringatan "Chat retrieval is off", jadi retrieval aktif.
+4. **Ukuran image sesudah (`log-866`):** 186.932.835 byte, naik 20.855.600 byte (sekitar 12,6%), terutama dari `faiss-cpu`.
+5. **Pradeploy dan deploy `kost-web` (`log-867`, `log-868`):** 13 env, tanpa BOM, `0` emulator, daftar unggah 359 berkas, `0` berkas terlarang. Perintah B7 dengan env yang sama. Revisi **`kost-web-00020-z7q`** aktif `100%` trafik. Rollback `kost-web-00019-7jp` tidak diperlukan.
+6. **Verifikasi `kost-web` (`log-869`):** SA `kost-web`, `1Gi`, 13 env; `GET /health`, `GET /`, `GET /biaya-dan-aturan` semuanya `200`.
+7. **Uji live tepat 6 `POST /api/chat` (`log-870`, jalur dari log `chat_answer` `kost-ml` di `log-871`):** hasil apa adanya di `docs/testing/chatbot-rag.md` bagian 7. `0` log `ERROR`; satu `WARNING` berasal dari cek `GET /health` tanpa token di langkah 3 (`log-872`).
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

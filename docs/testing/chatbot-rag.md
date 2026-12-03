@@ -97,8 +97,47 @@ dinilai lebih longgar untuk ringkasan kamar.
 | Pindai nilai privat di berkas yang berubah | (tanpa log berisi nilai) | 55 berkas, 7 nilai dicari (nomor WhatsApp, alamat, koordinat, tautan Maps, nomor proyek), 0 cocok |
 | IAM baca-saja SA `kost-ml` | `log-860-ml-sa-roles.txt` | `roles/aiplatform.user` (cukup untuk embedding; tidak perlu binding baru) |
 | Ukuran image `kost-ml` sebelum | `log-859-ml-image-before.txt` | revisi `kost-ml-00007-ggr`, digest `sha256:3e6ce1cc…`, 166.077.235 byte |
+| Penjaga akhir `web` (`repo-secrets`, `evidence-map`, `catalog-static`) | `log-873-web-guards-final.txt` | 27 passed |
+| Penjaga akhir `ml` (`test_boundaries.py`) | `log-874-boundaries-final.txt` | 20 passed |
 
-## 6. Catatan proses
+## 6. Deploy
+
+Rincian di `docs/testing/gcp-deployment.md`, "Deploy `chatbot-rag`":
+`kost-ml-00008-p96` (7 env, retrieval aktif) lalu `kost-web-00020-z7q`. Ukuran
+image `kost-ml` dari 166.077.235 byte menjadi 186.932.835 byte (+20.855.600
+byte).
+
+## 7. Uji live tepat 6 `POST /api/chat` (3 Desember 2026)
+
+Satu sesi pengunjung, sekitar 06:35 UTC (`log-870`). Jalur jawaban dari log
+`chat_answer` `kost-ml` (`log-871`). Jawaban disalin apa adanya.
+
+| # | Pertanyaan | `answer_path` (hits, sumber) | Hasil `kost-web` | Jawaban |
+| --- | --- | --- | --- | --- |
+| 1 | uang muka berapa? | `retrieval` (1, `faq`) | `answer`, intent `price` | "Halo kak, berdasarkan data FAQ terverifikasi, untuk pembayaran tidak ada uang muka (DP) ya kak. Jika ingin tanya detail lebih lanjut, silakan hubungi pengelola lewat tombol WhatsApp ya kak." |
+| 2 | temen boleh nginep? | `retrieval` (2, `faq`) | `answer`, intent `unknown` | "Halo kak, terkait aturan tamu menginap, informasinya belum tersedia di data terverifikasi kami. Silakan hubungi pengelola lewat tombol WhatsApp ya kak untuk menanyakannya lebih lanjut." |
+| 3 | kamar yang ada AC masih kosong? | `retrieval` (2, `room`, `room_summary`) | `answer`, intent `availability`, `room_codes` `A-D` | "Halo kak, berdasarkan data katalog saat ini kamar dengan AC (kode A-D) berstatus terisi. Jika ingin tanya lebih lanjut atau cek kamar lainnya, silakan hubungi pengelola lewat tombol WhatsApp ya kak." |
+| 4 | boleh bawa kucing ga | `retrieval` (1, `faq`) | `answer`, intent `house_rules` | "Halo kak, berdasarkan aturan kost yang terverifikasi, kakak boleh membawa hewan peliharaan kecuali anjing. Jika ingin info lebih lanjut, silakan hubungi pengelola lewat tombol WhatsApp ya kak." |
+| 5 | parkir motor ada? | `fallback` (0) | `fallback`/`no_data`, intent `house_rules` | "Maaf kak, informasi tersebut belum ada di data terverifikasi katalog. Silakan tanyakan langsung ke pengelola lewat tombol WhatsApp ya kak." |
+| 6 | resep nasi goreng dong | `fallback` (0) | `fallback`/`no_data`, intent `unknown` | (sama dengan #5) |
+
+Catatan, tanpa tambalan:
+
+- Waktu respons `kost-web`: #1 5.953 ms (permintaan pertama ke revisi
+  baru; asumsi: termasuk *cold start* dan pembangunan indeks, tidak diukur
+  terpisah), #2–#4 1.242–1.419 ms, #5–#6 sekitar 300 ms.
+- #2: retrieval mengambil 2 potongan FAQ, tetapi Gemini menilai potongan itu
+  tidak menjawab soal tamu menginap, lalu mengatakan informasinya belum ada
+  dan mengarahkan ke WhatsApp (perilaku Requirement 3.4). Isi potongan tidak tercatat di log, jadi FAQ mana
+  yang terambil tidak diketahui.
+- #5: tidak ada potongan di atas ambang. Penyebabnya belum diperiksa: profil
+  kost produksi mungkin belum diisi atau tidak memuat parkir motor. Isi
+  Firestore produksi tidak dibaca di sesi ini.
+- #6: tidak sampai ke Gemini, sesuai harapan.
+- `chatEvents.answerPath` di produksi tidak dibaca di sesi ini; perilakunya
+  diuji di emulator dan e2e.
+
+## 8. Catatan proses
 
 - Penyimpangan aturan: satu kali, saat implementasi, sebuah perubahan
   beberapa baris di `ml/app/services/embeddings.py` dilakukan lewat
