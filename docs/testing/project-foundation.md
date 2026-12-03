@@ -5806,3 +5806,10 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
     - `photo-upload-body.spec.ts` › "never treats the bytes after a lying Content-Length as part of the upload": status `null`, tidak ada jawaban terbaca dari soket mentah. Route foto tidak disentuh perubahan ini; test itu sendiri mencatat urutan jawabannya sebagai balapan (task 38).
   - `test:e2e` ulang (`log-971`): **257/257 lulus**, termasuk kedua test di atas. `tsc` 0 dan `lint` 0 diulang sesudah perbaikan e2e (`log-972`).
   - pindai nilai privat (`log-970`): temuan sama dengan HEAD; baris tambahan tanpa deret 10+ angka, tautan peta, atau id proyek.
+- **Commit:** `3981ce8`, di-push.
+- **Deploy (`log-973`–`log-975`):**
+  - `kost-web-00023-7kl` 100% (B7, env sama);
+  - `/health` dan `/` 200; 0 `WARNING`/`ERROR` sejak deploy;
+  - tanpa `POST /api/chat`.
+  - Rollback ke `kost-web-00022-v6g` tidak diperlukan. `kost-ml` tidak berubah (`kost-ml-00011-6jg`).
+  - Rincian di `docs/testing/gcp-deployment.md`.

@@ -548,6 +548,24 @@ Gerbang (`docs/testing/chatbot-conversation.md` bagian 12.7) lulus sebelum deplo
 4. **Uji live (`log-960`):** satu warmup dan tepat 6 `POST /api/chat`. Hasilnya di `docs/testing/chatbot-conversation.md` bagian 12.8. `0` entri log `ERROR` di kedua layanan dalam 30 menit.
 5. Rollback ke `kost-ml-00010-bcq` tidak diperlukan.
 
+### Deploy batas chat 100/2.000 (3 Desember 2026, kontrak 0.14)
+
+Isi rilis: commit `3981ce8`. `CHAT_VISITOR_DAILY_LIMIT` naik dari 20 menjadi 100, dan `CHAT_DAILY_LIMIT` naik dari 500 menjadi 2.000 (keputusan pemilik repo, `docs/keputusan.md`). Hanya `kost-web` yang berubah; `kost-ml` tetap di `kost-ml-00011-6jg`.
+
+Gerbang (`docs/testing/project-foundation.md`, sesi "batas chat 100/2.000") lulus sebelum deploy:
+- `tsc` 0 dan `lint` 0;
+- `test:all` 1305 + 762;
+- `test:e2e` 257/257 pada run ulang.
+
+1. **Pradeploy (`log-973`):** `GAC_EMPTY=True`, 13 env, tanpa BOM, `0` emulator, `0` `PORT`, 359 berkas unggahan, `0` berkas terlarang, HEAD `3981ce8`, folder bersih. Revisi yang melayani sebelumnya: `kost-web-00022-v6g` 100%.
+2. **Deploy (`log-974`):** perintah B7 dengan `web-env-stage-b.yaml` (env sama). Revisi **`kost-web-00023-7kl`** aktif `100%`.
+3. **Verifikasi baca-saja (`log-975`):**
+   - SA `kost-web`, memori 1Gi, `maxScale` 2, 13 env, `0` variabel emulator;
+   - `GET /health` dan `GET /` keduanya `200`;
+   - log `kost-web` sejak deploy: 11 entri, `0` `WARNING`, `0` `ERROR`.
+   - Tanpa `POST /api/chat`, jadi batas baru belum diuji live; buktinya test emulator dan e2e.
+4. Rollback ke `kost-web-00022-v6g` (disetujui pemilik repo) tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
