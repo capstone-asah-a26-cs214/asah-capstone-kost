@@ -217,6 +217,7 @@ describe("a working kost-ml (14.7)", () => {
       room_codes: ["B-02"],
       suggest_contact: false,
       suggestions: [],
+      maps_url: null,
     });
     expect(kostMl.seen).toHaveLength(1);
     const [request] = kostMl.seen;
@@ -380,6 +381,7 @@ describe("kost-ml with trouble gives the fallback (14.4)", () => {
       room_codes: [],
       suggest_contact: true,
       suggestions: [],
+      maps_url: null,
     });
     expect(FALLBACK_REPLY_TEXT).toMatch(/pengelola/);
     expect(FALLBACK_REPLY_TEXT).toMatch(/tombol WhatsApp/);
@@ -663,6 +665,8 @@ describe("contract 0.11 reply types and suggestions (chatbot-conversation)", () 
     ["handoff", null, true],
     ["handoff", "out_of_scope", true],
     ["fallback", "timeout", true],
+    // Contract 0.15 (chatbot-conversation R14): no WhatsApp, no reason.
+    ["location", null, false],
   ])("passes on %s (reason %s) with suggest_contact %s", async (replyType, reason, contact) => {
     kostMl.handle((_request, response) =>
       json(
@@ -676,7 +680,16 @@ describe("contract 0.11 reply types and suggestions (chatbot-conversation)", () 
       fallback_reason: reason,
       suggest_contact: contact,
       suggestions: ["Harga kamar AC", "Boleh bawa hewan?"],
+      // The route fills the map link of a location reply; ml-client never does.
+      maps_url: null,
     });
+  });
+
+  it("rejects a location reply that carries a reason (contract 0.15)", async () => {
+    kostMl.handle((_request, response) =>
+      json(response, 200, goodAnswer({ reply_type: "location", fallback_reason: "no_data", suggestions: [] })),
+    );
+    expect(await askKostMl(INPUT, local())).toMatchObject({ reply_type: "fallback", fallback_reason: "ml_unavailable" });
   });
 
   it("maps the reply types of a kost-ml before 0.11", () => {

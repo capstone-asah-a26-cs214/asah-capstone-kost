@@ -14,6 +14,7 @@ import {
   CHAT_INPUT_PLACEHOLDER,
   CHAT_LAUNCHER_ARIA_LABEL,
   CHAT_MANAGER_LINK_LABEL,
+  CHAT_MAPS_LINK_LABEL,
   CHAT_MESSAGE_LIMIT,
   CHAT_PRIVACY_INFO_LABEL,
   CHAT_PRIVACY_NOTICE,
@@ -24,6 +25,7 @@ import {
   CHAT_TOO_LONG_ERROR,
   CHAT_WARMUP_INTERVAL_MS,
   CHAT_WIDGET_TITLE,
+  chatMapsUrl,
   chatReplyBadge,
   chatWhatsappStyle,
   cleanChatSuggestions,
@@ -125,11 +127,12 @@ describe("reply types and pills of the widget (chatbot-conversation R1, R3.4, R4
       out_of_scope: "none",
       handoff: "prominent",
       fallback: "prominent",
+      location: "none",
     });
   });
 
   it("puts no badge on small talk and answers, and a distinct badge on the rest", () => {
-    for (const type of ["greeting", "thanks", "smalltalk", "answer"] as const) {
+    for (const type of ["greeting", "thanks", "smalltalk", "answer", "location"] as const) {
       expect(chatReplyBadge(type)).toBeNull();
     }
     const badges = (["clarify", "no_data", "out_of_scope", "handoff", "fallback"] as const).map(chatReplyBadge);
@@ -140,6 +143,23 @@ describe("reply types and pills of the widget (chatbot-conversation R1, R3.4, R4
     expect(normalizeChatReplyType("greeting")).toBe("greeting");
     expect(normalizeChatReplyType("clarification")).toBe("fallback");
     expect(normalizeChatReplyType(undefined)).toBe("fallback");
+    expect(normalizeChatReplyType("location")).toBe("location");
+  });
+
+  it("keeps a map link only on a location reply and only over https (contract 0.15, R14.4)", () => {
+    const link = "https://maps.example.test/kost-e2e";
+    expect(chatMapsUrl("location", link)).toBe(link);
+    expect(chatMapsUrl("answer", link)).toBeNull();
+    expect(chatMapsUrl("location", null)).toBeNull();
+    expect(chatMapsUrl("location", 7)).toBeNull();
+    expect(chatMapsUrl("location", "javascript:alert(1)")).toBeNull();
+    expect(chatMapsUrl("location", "http://maps.example.test/x")).toBeNull();
+    expect(CHAT_MAPS_LINK_LABEL).toBe("Buka di Google Maps");
+    const widgetSource = stripComments(
+      readFileSync(path.join(webRoot, "components", "catalog", "chat-widget.tsx"), "utf8"),
+    );
+    expect(widgetSource).toContain('data-testid="chat-maps-link"');
+    expect(widgetSource).toContain('rel="noopener noreferrer"');
   });
 
   it("keeps at most 4 short distinct pills and never the old static ones", () => {

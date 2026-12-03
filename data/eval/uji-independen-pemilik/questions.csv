@@ -1,0 +1,18 @@
+question_id,question,asal,expected,expected_sources,source_label,used_for_training
+P01,fasilitas apa saja,pemilik repo,answer,room_summary:facilities,uji independen pemilik repo,false
+P02,kostnya dimana,pemilik repo,location,profile:location,uji independen pemilik repo,false
+P03,fasilitas kamar apa aja?,parafrasa ditulis Claude,answer,room_summary:facilities,uji independen pemilik repo,false
+P04,fasilitasnya apa aja kak,parafrasa ditulis Claude,answer,room_summary:facilities,uji independen pemilik repo,false
+P05,ada fasilitas apa aja di kost ini?,parafrasa ditulis Claude,answer,room_summary:facilities,uji independen pemilik repo,false
+P06,dapat fasilitas apa saja kalau ngekos di sini?,parafrasa ditulis Claude,answer,room_summary:facilities,uji independen pemilik repo,false
+P07,fasilitas kost apa aja,parafrasa ditulis Claude,answer,room_summary:facilities,uji independen pemilik repo,false
+P08,kost nya di mana?,parafrasa ditulis Claude,location,profile:location,uji independen pemilik repo,false
+P09,alamatnya di mana kak?,parafrasa ditulis Claude,location,profile:location,uji independen pemilik repo,false
+P10,lokasinya dimana ya,parafrasa ditulis Claude,location,profile:location,uji independen pemilik repo,false
+P11,minta share loc dong,parafrasa ditulis Claude,location,profile:location,uji independen pemilik repo,false
+P12,letak kostnya di daerah mana?,parafrasa ditulis Claude,location,profile:location,uji independen pemilik repo,false
+P13,alamat kost apa,parafrasa ditulis Claude,location,profile:location,uji independen pemilik repo,false
+K01,boleh cek lokasi dulu sebelum sewa?,kontrol ditulis Claude,not_location,,uji independen pemilik repo,false
+K02,kamar mandinya di mana?,kontrol ditulis Claude,not_location,,uji independen pemilik repo,false
+K03,dekat kampus apa?,kontrol ditulis Claude,not_location,,uji independen pemilik repo,false
+K04,naruh motor di mana?,kontrol ditulis Claude,not_location,,uji independen pemilik repo,false

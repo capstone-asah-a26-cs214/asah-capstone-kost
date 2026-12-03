@@ -397,3 +397,26 @@ Tiga berkas dipakai `python -m pipelines.rag_evaluation` dan `pipelines.chatbot_
 | `conversations[].turns[].expected_reply_type` | `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, `fallback` | Jenis tanggapan yang diharapkan menurut spec `chatbot-conversation`. |
 
 **Keterbatasan:** percakapan buatan tim, bukan percakapan pengunjung nyata. Gemini diganti tiruan dalam evaluasi, jadi isi jawaban tidak dinilai; yang dinilai hanya jenis tanggapan dan sumber yang terambil.
+
+## Data uji independen pemilik repo (spec `chatbot-conversation` R15.4, 3 Desember 2026)
+
+### `data/eval/uji-independen-pemilik/questions.csv` — pertanyaan uji independen
+
+- **Label:** `"uji independen pemilik repo"`, `used_for_training = false`. Bukan data latih model dan tidak tampil di katalog. Terpisah dari set RAG dan set percakapan.
+- **Sumber:**
+  - Dua pertanyaan asli diketik pemilik repo di situs live pada 3 Desember 2026 (P01, P02; `asal = pemilik repo`).
+  - Sebelas parafrasa (P03–P13) dan empat kontrol bukan pertanyaan lokasi (K01–K04) ditulis Claude sebelum run pertama (`asal = parafrasa ditulis Claude` atau `kontrol ditulis Claude`).
+- **Dipakai oleh:** `python -m pipelines.owner_independent_evaluation`. Pipeline ini memakai basis pengetahuan sintetis dan salinan FAQ publik yang sama dengan data uji RAG di atas, embedding Vertex AI dengan cache, dan Gemini sungguhan dengan cache di luar repo.
+- **Data pribadi:** tidak ada. Tidak memuat nomor WhatsApp, alamat, koordinat, atau tautan Maps. Alamat dalam evaluasi adalah teks sintetis "Alamat simulasi uji independen".
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `question_id` | `P01`…, `K01`… | Id pertanyaan. `P` pertanyaan uji, `K` kontrol. |
+| `question` | teks | Pertanyaan, dikirim satu giliran tanpa riwayat. |
+| `asal` | `pemilik repo`, `parafrasa ditulis Claude`, `kontrol ditulis Claude` | Siapa yang menulis pertanyaan. |
+| `expected` | `answer`, `location`, `not_location` | Jenis tanggapan yang diharapkan. `not_location` lulus untuk jenis apa pun selain `location`. |
+| `expected_sources` | kunci potongan atau kosong | Potongan yang diharapkan terambil. Hanya informasi; tidak menentukan lulus. |
+| `source_label` | teks tetap | `uji independen pemilik repo`. |
+| `used_for_training` | `false` | Tidak pernah dipakai melatih model. |
+
+**Keterbatasan:** 17 pertanyaan, terlalu sedikit untuk angka akurasi umum. Set ini hanya menunjukkan apakah pertanyaan pemilik dan parafrasanya kini terjawab, tanpa menggantikan set RAG maupun set percakapan.

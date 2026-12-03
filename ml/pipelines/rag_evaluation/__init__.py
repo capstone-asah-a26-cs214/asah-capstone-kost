@@ -433,10 +433,15 @@ def _new_flow_scores(
     answered = wrong_context = refused = facility_answered = 0
     judge_refused_correct = answer_without_correct = called_count = 0
     retrieved = recall_before = recall_after = correct_hits = all_hits = 0
+    # Uji independen (chatbot-conversation R14): replies typed `location`, per question kind. For a
+    # question without an answer, `location` is counted as refused (not an answer), and listed here.
+    location_ids: dict[str, list[str]] = {"answerable": [], NO_ANSWER: [], OFF_TOPIC: []}
     for run in runs:
         qid = run.question.question_id
         called, hits, reply_type = _decide(run, requests[qid], classifications[qid], k, threshold, judge=judge)
         called_count += called
+        if reply_type == "location":
+            location_ids["answerable" if run.question.answerable else run.question.kind].append(qid)
         keys = {hit.chunk.key for hit in hits}
         correct = bool(keys & run.question.expected)
         if run.question.answerable:
@@ -477,6 +482,7 @@ def _new_flow_scores(
         "sent_to_gemini_without_correct_source": wrong_context,
         "no_answer_refused": refused,
         "no_answer_refused_rate": refused_rate,
+        "location_replies": {kind: sorted(ids) for kind, ids in location_ids.items()},
         "objective": _mean(answered_rate, refused_rate),
     }
 
@@ -577,7 +583,9 @@ def run_rag_evaluation(
         chunks: list[Chunk] = build_baseline_chunks(room_facts, faq_facts, profile_fact)
         map_expected: Callable[[frozenset[str]], frozenset[str]] | None = baseline_expected
     else:
-        chunks = build_chunks(room_facts, faq_facts, profile_fact)
+        # Uji independen (chatbot-rag R1.11-R1.12): the location marker and the facility summary
+        # are part of the live chunking, so they are part of the evaluation too.
+        chunks = build_chunks(room_facts, faq_facts, profile_fact, ChatSiteFact(**SYNTHETIC_SITE))
         map_expected = None
     questions = load_questions(
         questions_path,

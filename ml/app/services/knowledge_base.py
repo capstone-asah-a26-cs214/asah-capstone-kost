@@ -1,7 +1,8 @@
 """Knowledge-base chunks for chatbot retrieval (spec chatbot-rag, R1.5 to R1.7).
 
 kost-web sends rooms, FAQ, and the kost profile with every POST /chat; kost-ml
-turns them into short Indonesian text chunks here. site.address is never a chunk.
+turns them into short Indonesian text chunks here. site.address is never a chunk: the
+location chunk (R1.11) is a fixed sentence without the address, and it never reaches Gemini.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Literal
 
-from app.schemas.chat import ChatFaqFact, ChatKostProfile, ChatRoomFact
+from app.schemas.chat import ChatFaqFact, ChatKostProfile, ChatRoomFact, ChatSiteFact
 
 ChunkSource = Literal["room", "faq", "profile", "room_summary"]
 
@@ -258,10 +259,70 @@ def room_facility_chunks(rooms: list[ChatRoomFact]) -> list[Chunk]:
     return chunks
 
 
+def _all_and_some(labels_per_room: list[list[str]]) -> tuple[list[str], list[str]]:
+    """Facility labels held by every room, and by only some rooms, in order of first appearance."""
+    order: list[str] = []
+    label_of: dict[str, str] = {}
+    count: dict[str, int] = {}
+    for labels in labels_per_room:
+        seen: set[str] = set()
+        for label in labels:
+            key = slug(label)
+            if key in seen:
+                continue
+            seen.add(key)
+            if key not in label_of:
+                label_of[key] = label.strip()
+                order.append(key)
+            count[key] = count.get(key, 0) + 1
+    every = [label_of[key] for key in order if count[key] == len(labels_per_room)]
+    some = [label_of[key] for key in order if count[key] < len(labels_per_room)]
+    return every, some
+
+
+def facility_overview_chunk(rooms: list[ChatRoomFact], profile: ChatKostProfile | None) -> Chunk | None:
+    """chatbot-rag R1.12: one summary of the recorded facilities, never a statement that one is missing.
+
+    Air conditioning is counted from `has_ac`, so a room's "AC" label is not counted twice.
+    """
+    labels_per_room = []
+    for room in rooms:
+        labels = [label for label in room.facilities if label.strip().casefold() not in _SKIPPED_ROOM_FACILITIES]
+        if room.has_ac:
+            labels.insert(0, "AC")
+        labels_per_room.append(labels)
+    every, some = _all_and_some(labels_per_room) if rooms else ([], [])
+    shared: list[str] = []
+    if profile is not None:
+        seen: set[str] = set()
+        for label in profile.shared_facilities:
+            if slug(label) not in seen:
+                seen.add(slug(label))
+                shared.append(in_sentence(label))
+    if not (every or some or shared):
+        return None
+    parts = ["Ringkasan fasilitas yang tercatat di katalog."]
+    if every:
+        parts.append(f"Fasilitas di semua kamar: {', '.join(every)}.")
+    if some:
+        parts.append(f"Fasilitas di sebagian kamar: {', '.join(some)}.")
+    if shared:
+        parts.append(f"Fasilitas bersama kost: {', '.join(shared)}.")
+    return Chunk("room_summary", "facilities", " ".join(parts))
+
+
+# chatbot-rag R1.11: the retrieval marker of a location question. It holds no address, and
+# chat.prepare_chat_plan never sends it to Gemini. It avoids the word "kost", which nearly every
+# question holds, so a general question ("info kost dong") does not land on it.
+LOCATION_CHUNK_TEXT = "Alamat, lokasi, dan letak di peta Google Maps."
+LOCATION_CHUNK_KEY = "profile:location"
+
+
 def build_chunks(
     rooms: list[ChatRoomFact],
     faq: list[ChatFaqFact],
     profile: ChatKostProfile | None,
+    site: ChatSiteFact | None = None,
 ) -> list[Chunk]:
     chunks = [_room_chunk(room) for room in rooms]
     chunks.extend(_faq_chunk(index, entry) for index, entry in enumerate(faq))
@@ -269,6 +330,13 @@ def build_chunks(
         chunks.extend(_profile_chunks(profile))
     if rooms:
         chunks.extend(_summary_chunks(rooms))
+    overview = facility_overview_chunk(rooms, profile)
+    if overview is not None:
+        chunks.append(overview)
+    # The marker only joins a knowledge base that holds something else: an empty knowledge base
+    # still builds no index, and the location keywords (chat_location) still answer there.
+    if chunks and site is not None and site.address.strip():
+        chunks.append(Chunk("profile", "location", LOCATION_CHUNK_TEXT))
     return chunks
 
 

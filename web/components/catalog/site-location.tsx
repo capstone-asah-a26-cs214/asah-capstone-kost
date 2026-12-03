@@ -1,5 +1,5 @@
 import { MapPinIcon } from "@/components/ui/icons";
-import { googleMapsUrl } from "@/lib/map-links";
+import { siteMapsHref } from "@/lib/map-links";
 import type { SiteInfo } from "@/lib/server/site";
 import { LOCATION_ANCHOR } from "./catalog-header";
 import { MapPreview, type MapPreviewSource } from "./map-preview";
@@ -24,7 +24,7 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
     : point
       ? { provider: "osm", lat: point.lat, lng: point.lng }
       : null;
-  const mapsHref = site.mapsUrl ?? (point ? googleMapsUrl(point.lat, point.lng) : null);
+  const mapsHref = siteMapsHref(site);
   const twoCol = desktopTwoColumn && mapSource !== null;
   const mapsLink = mapsHref ? (
     <a

@@ -57,6 +57,8 @@ Kenapa FAISS di dalam proses:
 | `room_summary` | `availability` | "Ringkasan ketersediaan kamar. Tersedia: {kode}. Terisi: {kode}. Belum terkonfirmasi: {kode}." |
 | `room_summary` | `price` | "Ringkasan harga sewa kamar per bulan. Termurah Rp..; termahal Rp..; kamar ber-AC Rp..–Rp..; kamar tanpa AC Rp..–Rp.." |
 | `room_summary` | `facility-<slug label>` (putaran 2) | "Kamar dengan {label}: {kode}, {kode}." Satu per label fasilitas kamar yang dimiliki minimal satu kamar, kecuali AC. `room_codes` berisi kamar itu. |
+| `room_summary` | `facilities` (uji independen, R1.12) | "Ringkasan fasilitas yang tercatat di katalog. Fasilitas di semua kamar: {label}. Fasilitas di sebagian kamar: {label}. Fasilitas bersama kost: {label}." Bagian yang kosong tidak ditulis. AC dihitung dari `has_ac`. `room_codes` kosong. |
+| `profile` | `location` (uji independen, R1.11) | "Alamat, lokasi, dan letak di peta Google Maps." Tanpa kata "kost", yang ada di hampir semua pertanyaan, supaya pertanyaan umum ("info kost dong") tidak jatuh ke potongan ini. Hanya bila `site.address` tidak kosong dan ada potongan lain, sehingga basis pengetahuan kosong tetap tanpa indeks (kata kunci lokasi tetap menjawab). Tanpa isi alamat; tidak pernah dikirim ke Gemini (`chatbot-conversation` R14.2). |
 
 - Status simulasi atau `unconfirmed` selalu ditulis "belum terkonfirmasi".
 - Slug: label di-casefold, huruf non-ASCII diturunkan ke ASCII, lalu setiap deret karakter selain huruf dan angka diganti satu tanda hubung. Contoh: "Wi-Fi bersama" menjadi `wi-fi-bersama`.
@@ -75,8 +77,9 @@ Kenapa FAISS di dalam proses:
    1. injeksi;
    2. data sensitif;
    3. kata tindakan transaksi (balasan baru `TRANSACTION_ACTION_REPLY`);
-   4. kode kamar eksplisit yang tidak dikenal.
-2. `retrieval.hits` tidak kosong: konteks dari potongan, lalu `ChatPlan(prompt, answer_path="retrieval")`.
+   4. kode kamar eksplisit yang tidak dikenal;
+   5. kata kunci lokasi (`chatbot-conversation` R14.1), dijawab `location` tanpa embedding.
+2. `retrieval.hits` tidak kosong: bila hit teratas `profile:location`, jawab `location` tanpa Gemini; bila tidak, `profile:location` dibuang, lalu konteks dari potongan, lalu `ChatPlan(prompt, answer_path="retrieval")`.
 3. `retrieval.failure` atau retrieval nonaktif: `match_faq_by_keyword`. Bila cocok, `answer_path="keyword"`; bila tidak, cadangan.
 4. Tanpa potongan, dengan urutan:
    1. `ambiguous_or_general` yang yakin: `CLARIFICATION_REPLY`;

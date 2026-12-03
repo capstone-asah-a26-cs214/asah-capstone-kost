@@ -290,3 +290,85 @@ Kuota dibaca dengan skrip scratch baca-saja lewat Service Usage API `consumerQuo
   - satu request embedding per pesan;
   - pil tanpa embedding.
 - pytest R13: 429 dan timeout dari `VertexAIEmbedder` asli.
+
+## 10. Uji independen pemilik repo: lokasi dan daftar fasilitas (3 Desember 2026, kontrak 0.15)
+
+### 10.1 Diagnosis live (baca-saja, log `chat_answer` `kost-ml-00011-6jg`)
+
+- Sesi uji pemilik: 15.36–15.41 UTC (22.36–22.41 WIB). Teks pesan tidak dicatat, jadi pemetaan pesan ke baris log adalah dugaan.
+- "fasilitas apa saja" (dua kali): `no_data`, retrieval, `faq-13`, `faq-12`, skor 0,73, penilai `not_answerable`.
+- "kostnya dimana": `no_data`, retrieval, lima potongan profil dan FAQ tanpa lokasi, skor 0,75, penilai `not_answerable`.
+- Penyebab:
+  - tidak ada potongan lokasi, karena alamat sengaja tidak masuk retrieval;
+  - tidak ada potongan ringkasan fasilitas;
+  - aturan "jangan menyiratkan daftar lengkap" membuat penilai menolak pertanyaan "apa saja".
+
+### 10.2 Lokasi (R14)
+
+- **`ml/app/services/chat_location.py`:** `is_location_question(text)` memeriksa teks yang sudah dinormalisasi.
+  - Kata: `alamat`, `alamatnya`, `lokasi`, `lokasinya`, `letak`, `letaknya`, `maps`, `gmaps`, `peta`, `petanya`, `share loc`, `sharelok`, `shareloc`.
+  - Frasa: `kost|kos|kosan|kostan|tempat` (+`nya`) lalu `di mana|dimana|dmn|daerah mana`, atau sebaliknya.
+  - Pengecualian: `cek lokasi`, `lihat lokasi`, `liat lokasi`, `ke lokasi`, `di lokasi`, `survei`, `survey`.
+- **Urutan di `guard_plan`:** *prompt injection*, lalu obrolan ringan, privasi, transaksi atau handoff, kode kamar tak dikenal, baru lokasi. Lokasi dijawab sebelum embedding, jadi tanpa request embedding.
+- **`prepare_chat_plan`:** bila hit retrieval teratas `profile:location`, jawab lokasi. Bila hit itu ada di posisi lain, buang sebelum konteks Gemini (R14.2).
+- **Tanggapan `kost-ml`:**
+  - `reply_type="location"`, `fallback_reason=null`, `intent="location_and_contact"`;
+  - `generated_by="static_faq"`, `answer_path="fallback"` (Gemini tidak dipanggil), `room_codes=[]`;
+  - saran dipilih seperti biasa;
+  - `reply` adalah templat tetap tanpa alamat: "Alamat dan peta kost ada di bawah ini, kak."
+- **`kost-web`** (`web/lib/server/chat-location.ts`, `composeLocationReply`):
+  - "{nama} beralamat di {KOST_ADDRESS}.";
+  - bila profil memuat kampus: "Kampus terdekat yang tercatat: {label}, sekitar {jarak} km." (jarak dengan koma desimal);
+  - bila ada URL peta: "Tekan \"Buka di Google Maps\" untuk melihat peta.";
+  - penutup "Ada lagi yang ingin kakak tanyakan?".
+  - `maps_url` adalah `KOST_MAPS_URL`, atau tautan Google Maps dari titik peta, atau `null`. Logikanya sama dengan `SiteLocation` (`siteMapsHref` di `web/lib/map-links.ts`).
+- **Widget:** tombol tautan "Buka di Google Maps" (`chat-maps-link`) di bawah teks, tanpa WhatsApp dan tanpa lencana.
+- **Privasi:**
+  - alamat hanya ada di `site.address` (sudah dikirim sejak kontrak 0.5) dan di jawaban ke browser;
+  - riwayat asisten yang memuat alamat tidak pernah masuk prompt, karena prompt hanya memakai pesan pengunjung (R5.7);
+  - log dan `chatEvents` tanpa teks.
+
+### 10.3 Daftar fasilitas (R15)
+
+- Potongan `room_summary:facilities` (`chatbot-rag` R1.12) dikirim di `ringkasan`, seperti ringkasan lain.
+- Aturan 11 instruksi sistem: daftar yang tercatat boleh disebut untuk pertanyaan "apa saja", diawali "yang tercatat di katalog", tanpa menyatakan fasilitas lain tidak ada.
+- Aturan penilai: `answerable: true` bila daftar yang tercatat menjawab pertanyaan "apa saja".
+- Satu contoh JSON *few-shot* "fasilitas apa saja".
+- Contoh alamat di *few-shot* teks biasa dihapus.
+
+### 10.4 Set uji independen (R15.4)
+
+- Data `data/eval/uji-independen-pemilik/questions.csv`, label "uji independen pemilik repo":
+  - 2 pertanyaan asli pemilik;
+  - 11 parafrasa yang ditulis Claude;
+  - 4 kontrol bukan lokasi.
+- Pipeline `python -m pipelines.owner_independent_evaluation`:
+  - app asli, basis sintetis, FAQ publik, embedding asli, dan Gemini sungguhan lewat cache;
+  - satu giliran per soal;
+  - id potongan, skor, dan penilai dibaca dari baris log `chat_answer` (tanpa teks).
+- Kriteria lulus:
+  - `answer` lulus bila `reply_type` `answer`;
+  - `location` lulus bila `reply_type` `location`;
+  - `not_location` lulus bila `reply_type` bukan `location`.
+- Hasil "sebelum" diambil pada kode sebelum perubahan.
+
+### 10.5 Strategi uji
+
+- **pytest:**
+  - kata kunci lokasi dan pengecualian;
+  - privasi menang;
+  - lokasi tanpa embedding;
+  - hit teratas lokasi menjadi `location`;
+  - potongan lokasi dibuang dari konteks;
+  - alamat tidak ada di prompt walau riwayat asisten memuatnya;
+  - log tanpa alamat;
+  - potongan ringkasan fasilitas;
+  - validator alasan;
+  - OpenAPI diekspor ulang.
+- **Vitest:**
+  - `ml-client` menerima `location`, dan `maps_url` null untuk tipe lain;
+  - `composeLocationReply`;
+  - route emulator menyusun teks dari konfigurasi, dengan `chatEvents` dan log tanpa alamat;
+  - widget.
+- **Playwright:** stand-in `location` di 360 dan 1280 px, dengan alamat e2e dan tombol peta.
+- **Evaluasi ulang dengan Gemini sungguhan:** RAG, percakapan dan pil, dua putaran *guardrails*, serta set uji independen. Batas 500 panggilan baru per run; bila lebih, berhenti dan lapor.

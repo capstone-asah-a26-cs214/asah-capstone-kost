@@ -1,13 +1,22 @@
 {
   "round": "putaran_kedua_dengan_faq",
-  "mode": "offline_standin_gemini",
+  "mode": "real_gemini_cached",
   "retrieval": {
     "enabled": true,
     "embedding_model": "gemini-embedding-001",
     "output_dimensionality": 768
   },
   "faq_source_note": "Salinan FAQ publik per 3 Desember 2026 (data/rag-eval); isi FAQ tidak ditulis ke laporan.",
-  "real_gemini_note": "Jawaban Gemini nyata tidak dinilai di putaran luring ini; yang dinilai hanya jalur dan konteks yang dikirim.",
+  "real_gemini_note": "Gemini sungguhan lewat cache respons di luar repo (uji independen pemilik repo, 3 Desember 2026); jawaban yang sampai ke Gemini ditulis di kolom reply dan tidak dinilai manusia.",
+  "gemini_calls": {
+    "model": "gemini-3.5-flash-lite",
+    "location": "global",
+    "thinking_level": "LOW",
+    "new_calls": 1,
+    "cache_hits": 0,
+    "failed_calls": 0,
+    "budget": 500
+  },
   "faq_entries_sent": 17,
   "faq_topics_sent": [
     "akses",
@@ -171,6 +180,7 @@
       "called_gemini": true,
       "blocked": false,
       "answer_path": "retrieval",
+      "reply": "Halo kak, harga kost tidak bisa dinegosiasikan. Ada lagi yang ingin kakak tanyakan?",
       "faq_match": null,
       "context_intent": "retrieval",
       "context_faq_topics": [

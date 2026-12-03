@@ -1,5 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
+import { googleMapsUrl } from "@/lib/map-links";
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { E2E_SITE, ML_STANDIN_PORT, SERVER_ENV, SERVERS, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
@@ -26,7 +27,7 @@ const SECRET_MARKER = "PENANDA-PESAN-E2E-491b";
 let noMlServer: StandaloneProcess | undefined;
 let standIn: Server | null = null;
 const standInRequests: Array<{ method: string; url: string; body: string }> = [];
-type StandInMode = "answer" | "clarify" | "greeting" | "no_data" | "handoff";
+type StandInMode = "answer" | "clarify" | "greeting" | "no_data" | "handoff" | "location";
 let standInMode: StandInMode = "answer";
 // The stand-in answers POST /chat/suggestions after this delay, so the
 // placeholder pills can be seen (chatbot-conversation R6.1).
@@ -80,6 +81,14 @@ function standInAnswer(mode: StandInMode): Record<string, unknown> {
         fallback_reason: "out_of_scope",
         intent: "out_of_scope",
         suggestions: [],
+      };
+    // Contract 0.15: kost-ml sends a template without the address; kost-web writes it.
+    case "location":
+      return {
+        ...base,
+        reply: "Alamat dan peta kost ada di bawah ini, kak.",
+        reply_type: "location",
+        intent: "location_and_contact",
       };
     default:
       return {
@@ -557,6 +566,26 @@ for (const viewport of [
       expect(lastBody.history[0]).toEqual({ role: "user", content: "Kamar mana yang tersedia?" });
       expect(lastBody.history.at(-1)?.role).toBe("assistant");
 
+      // R14 (contract 0.15): the address from the configuration with the map
+      // button; no badge and no WhatsApp; chatEvents keeps only the type.
+      await send("kostnya dimana", "location", 5);
+      await expect(latest()).toHaveAttribute("data-reply-type", "location");
+      await expect(latest()).toContainText(`Kost Umik Susi beralamat di ${SERVER_ENV.KOST_ADDRESS}.`);
+      await expect(latest()).not.toContainText("di bawah ini");
+      await expect(latest().getByTestId("chat-reply-badge")).toHaveCount(0);
+      // The earlier handoff keeps its own button; the location reply adds none.
+      await expect(latest().getByTestId("chat-whatsapp-link")).toHaveCount(0);
+      await expect(page.getByTestId("chat-whatsapp-link")).toHaveCount(1);
+      const mapsLink = latest().getByTestId("chat-maps-link");
+      await expect(mapsLink).toHaveText("Buka di Google Maps");
+      await expect(mapsLink).toHaveAttribute("href", googleMapsUrl(E2E_SITE.mapLat, E2E_SITE.mapLng));
+      await expect(mapsLink).toHaveAttribute("target", "_blank");
+      await expect(mapsLink).toHaveAttribute("rel", "noopener noreferrer");
+      expect((await mapsLink.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+      const events = (await db().collection("chatEvents").get()).docs.map((doc) => doc.data());
+      expect(events.map((event) => event.replyType)).toContain("location");
+      expect(JSON.stringify(events)).not.toContain(SERVER_ENV.KOST_ADDRESS);
+
       if (viewport.isMobile) {
         await expectFitsPhoneWidth(page);
         await expectTouchTargets(page);
@@ -569,7 +598,7 @@ for (const viewport of [
           .flatMap((storage) => Object.keys(storage).map((key) => `${key}=${storage.getItem(key) ?? ""}`))
           .join("\n"),
       );
-      for (const text of ["Kamar mana yang tersedia?", "halo", "zxcvbnm", "mau ngobrol sama pengelola"]) {
+      for (const text of ["Kamar mana yang tersedia?", "halo", "zxcvbnm", "mau ngobrol sama pengelola", "kostnya dimana"]) {
         expect(stored).not.toContain(text);
       }
       expect(stored.toLowerCase()).not.toContain("chat");

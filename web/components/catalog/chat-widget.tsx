@@ -23,6 +23,7 @@ import {
   CHAT_LAUNCHER_ARIA_LABEL,
   CHAT_LOADING_MESSAGE,
   CHAT_MANAGER_LINK_LABEL,
+  CHAT_MAPS_LINK_LABEL,
   CHAT_MESSAGE_LIMIT,
   CHAT_NETWORK_ERROR,
   CHAT_PRIVACY_INFO_LABEL,
@@ -37,6 +38,7 @@ import {
   CHAT_WHATSAPP_OPTION_LABEL,
   CHAT_WIDGET_TITLE,
   OPEN_CHATBOT_EVENT,
+  chatMapsUrl,
   chatReplyBadge,
   chatWhatsappStyle,
   cleanChatSuggestions,
@@ -122,6 +124,8 @@ type ChatTurn =
       roomCodes: string[];
       suggestContact: boolean;
       suggestions: string[];
+      // Contract 0.15: the map link of a location reply, null otherwise.
+      mapsUrl: string | null;
     };
 
 type ApiChatSuccess = {
@@ -133,6 +137,7 @@ type ApiChatSuccess = {
     room_codes: string[];
     suggest_contact: boolean;
     suggestions?: unknown;
+    maps_url?: unknown;
   };
 };
 
@@ -427,6 +432,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
         const data = payload.data;
         const userTurnId = `u-${++turnSeqRef.current}`;
         const botTurnId = `a-${++turnSeqRef.current}`;
+        const replyType = normalizeChatReplyType(data.reply_type);
         setTurns((prev) => [
           ...prev,
           { id: userTurnId, role: "user", content: checked.trimmed },
@@ -434,10 +440,11 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
             id: botTurnId,
             role: "assistant",
             content: data.reply,
-            replyType: normalizeChatReplyType(data.reply_type),
+            replyType,
             roomCodes: Array.isArray(data.room_codes) ? data.room_codes : [],
             suggestContact: Boolean(data.suggest_contact),
             suggestions: cleanChatSuggestions(data.suggestions),
+            mapsUrl: chatMapsUrl(replyType, data.maps_url),
           },
         ]);
         if (clearDraft) setDraft("");
@@ -678,6 +685,19 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                                 </Link>
                               ))}
                             </div>
+                          </div>
+                        )}
+                        {turn.mapsUrl && (
+                          <div className="pt-1">
+                            <a
+                              href={turn.mapsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid="chat-maps-link"
+                              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-3 text-sm font-bold text-accent hover:text-accent-hover"
+                            >
+                              {CHAT_MAPS_LINK_LABEL}
+                            </a>
                           </div>
                         )}
                         {whatsappStyle === "prominent" && (

@@ -45,6 +45,8 @@ const VALID_REPLY_TYPES: ReadonlySet<string> = new Set([
   "out_of_scope",
   "handoff",
   "fallback",
+  // Contract 0.15 (chatbot-conversation R14.6): the type only, never the address.
+  "location",
 ]);
 
 function normalizeReplyType(value: unknown): string | null {

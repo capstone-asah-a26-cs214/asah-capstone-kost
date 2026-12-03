@@ -26,8 +26,19 @@ export const CHAT_REPLY_TYPES = [
   "out_of_scope",
   "handoff",
   "fallback",
+  // Contract 0.15 (chatbot-conversation R14): the address, with a map button.
+  "location",
 ] as const;
 export type ChatReplyType = (typeof CHAT_REPLY_TYPES)[number];
+
+// R14.4: the map button under a location reply. Same label as the location card.
+export const CHAT_MAPS_LINK_LABEL = "Buka di Google Maps";
+
+// The map link of a location reply: only an https URL, only for "location".
+export function chatMapsUrl(replyType: ChatReplyType, value: unknown): string | null {
+  if (replyType !== "location" || typeof value !== "string") return null;
+  return value.startsWith("https://") ? value : null;
+}
 
 // A reply type the widget does not know is shown as a fallback.
 export function normalizeChatReplyType(value: unknown): ChatReplyType {

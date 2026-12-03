@@ -162,13 +162,22 @@ Response 200, `data`:
 
 | Field | Tipe | Keterangan |
 | --- | --- | --- |
-| `reply` | string | Teks jawaban. |
-| `reply_type` | string | Jenis tanggapan (kontrak 0.11): `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, atau `fallback` (gangguan teknis). Artinya sama dengan 4.4. |
+| `reply` | string | Teks jawaban. Untuk `location`, teks disusun `kost-web` saat request (lihat di bawah tabel). |
+| `reply_type` | string | Jenis tanggapan (kontrak 0.11): `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, `fallback` (gangguan teknis), atau `location` (kontrak 0.15). Artinya sama dengan 4.4. |
 | `fallback_reason` | string atau null | Wajib terisi bila `reply_type` bernilai `no_data`, `out_of_scope`, atau `fallback`; boleh terisi bila `handoff`; `null` untuk jenis lain. Nilai: `no_data`, `low_confidence`, `out_of_scope`, `timeout`, `quota_exhausted`, `provider_error`, atau `ml_unavailable`. |
 | `intent` | string atau null | Kategori pertanyaan. `null` bila layanan model tidak terjangkau. |
 | `room_codes` | array string | Kode kamar yang menjadi dasar jawaban. Boleh kosong. |
 | `suggest_contact` | boolean | `true` bila `reply_type` bernilai `no_data`, `handoff`, atau `fallback`. Widget menampilkan tombol WhatsApp sebagai salah satu pilihan untuk `no_data`, dan menonjolkannya untuk `handoff` dan `fallback`. |
 | `suggestions` | array string | 0 sampai 4 pertanyaan pendek (masing-masing 1 sampai 40 karakter) dari `kost-ml`, dipilih hanya dari topik yang ada datanya. Widget menampilkannya sebagai pil yang bisa diketuk. Kosong bila `kost-ml` tidak terjangkau. |
+| `maps_url` | string atau null | Kontrak 0.15. Hanya untuk `location`: `KOST_MAPS_URL`, atau tautan Google Maps dari `KOST_MAP_LAT`/`KOST_MAP_LNG` bila URL tidak ada; `null` bila keduanya tidak ada. `null` untuk semua jenis lain. Widget menampilkannya sebagai tombol "Buka di Google Maps" yang membuka tab baru. |
+
+Jawaban `location` (kontrak 0.15, spec `chatbot-conversation` R14): teks `reply` dari `kost-ml` (templat tanpa alamat) diganti `kost-web` dengan teks yang disusun saat request:
+- "{nama kost} beralamat di {KOST_ADDRESS}.";
+- bila profil kost memuat kampus terdekat: "Kampus terdekat yang tercatat: {kampus}, sekitar {jarak} km.";
+- bila `maps_url` terisi: "Tekan \"Buka di Google Maps\" untuk melihat peta.";
+- penutup "Ada lagi yang ingin kakak tanyakan?".
+
+`suggest_contact` bernilai `false`. Alamat tidak ditulis ke log maupun `chatEvents`.
 
 Bila `kost-ml` yang menjawab masih memakai kontrak sebelum 0.11 (misalnya setelah rollback), `kost-web` memetakan nilainya: `clarification` menjadi `clarify`; `fallback` dengan `no_data` atau `low_confidence` menjadi `no_data`; `fallback` dengan `out_of_scope` menjadi `out_of_scope`; `fallback` lain tetap `fallback`; `suggestions` kosong.
 
@@ -473,7 +482,7 @@ Response 200:
 | Field | Tipe | Keterangan |
 | --- | --- | --- |
 | `reply` | string | Teks jawaban. |
-| `reply_type` | string | Jenis tanggapan (kontrak 0.11): `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, atau `fallback`. Lihat tabel jenis tanggapan di bawah. |
+| `reply_type` | string | Jenis tanggapan (kontrak 0.11): `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, `fallback`, atau `location` (kontrak 0.15). Lihat tabel jenis tanggapan di bawah. |
 | `fallback_reason` | string atau null | `no_data`, `low_confidence`, `out_of_scope`, `timeout`, `quota_exhausted`, atau `provider_error`. Wajib terisi untuk `no_data`, `out_of_scope`, dan `fallback`; boleh terisi untuk `handoff` (alasan dasarnya); `null` untuk jenis lain. |
 | `suggestions` | array string | 0 sampai 4 pertanyaan pendek, masing-masing 1 sampai 40 karakter, dipilih dari topik yang ada datanya di `rooms`, `faq`, dan `profile` request ini (fungsi yang sama dengan 4.4a). Tidak pernah menawarkan topik tanpa data; bila kurang dari 2 topik berdata, isinya 0 atau 1. Sejak kontrak 0.12, teksnya adalah pertanyaan FAQ terverifikasi apa adanya atau pertanyaan yang dibentuk dari data yang ada, dan setiap pil terikat ke potongan sumbernya (lihat "Pil" di bawah). Selalu ada. |
 | `intent` | string | Sama dengan 4.3. |
@@ -505,6 +514,7 @@ Catatan:
   | `out_of_scope` | Di luar cakupan (classifier yakin `out_of_scope`, atau sejak 0.12 skor kemiripan teratas di bawah ambang bawah), *prompt injection*, atau permintaan kredensial/data pribadi: penolakan sopan lalu tawaran topik. Teksnya berbeda dari `no_data`. Tidak pernah menjadi `handoff`. | tidak | tidak |
   | `handoff` | Pengunjung meminta bicara dengan pengelola; pesan menyangkut transaksi, booking, pembayaran, rekening, atau bukti bayar; atau, sejak 0.12, `no_data` kedua berturut-turut menurut aturan hitung di "Urutan alur" langkah 7. | tidak | ditonjolkan |
   | `fallback` | Gangguan teknis: timeout, kuota habis, error Gemini, atau jawaban Gemini yang diganti penjaga keluaran. | sudah dipanggil | ditonjolkan |
+  | `location` | Kontrak 0.15. Pertanyaan lokasi atau alamat kost: kata kunci lokasi (langkah 4b), atau potongan `profile:location` menjadi hit teratas (langkah 5). `reply` berisi templat tetap tanpa alamat; `kost-web` menggantinya dengan alamat dari konfigurasi (2.2). `fallback_reason: null`, `intent: "location_and_contact"`, `room_codes: []`, `answer_path: "fallback"`. | tidak | tidak |
 
 - **Riwayat** (kontrak 0.11):
   - Penjaga *prompt injection* dijalankan pada pesan baru dan pada setiap entri `history`, baik `user` maupun `assistant`. Bila cocok: `out_of_scope`.
@@ -520,15 +530,17 @@ Catatan:
      - kata tindakan transaksi (booking, transfer, bayar sekarang, kunci/tahan kamar, dan sejenisnya), untuk semua intent: `handoff` (`fallback_reason: "out_of_scope"`);
      - permintaan bicara dengan pengelola: `handoff` (`fallback_reason: null`);
      - kode kamar eksplisit yang tidak ada di `rooms`: `no_data`.
+  4b. Lokasi (kontrak 0.15): pesan yang cocok kata kunci lokasi ("alamat", "lokasi", "letak", "maps", "peta", "share loc", atau "kost/kos/tempat ... di mana"), kecuali frasa survei atau layanan ("cek lokasi", "ke lokasi", "di lokasi", "survei"), dijawab `location` tanpa embedding dan tanpa Gemini.
   4a. Pil (kontrak 0.12): bila pesan, setelah normalisasi, sama persis dengan teks pil yang bisa dihasilkan dari `rooms`, `faq`, dan `profile` request ini, Gemini dipanggil dengan konteks potongan sumber pil itu (`answer_path: "retrieval"`), tanpa embedding dan tanpa ambang. Pil yang akan tertahan penjaga langkah 1–4 tidak pernah ditawarkan.
   5. Retrieval: `kost-ml` memecah `rooms`, `faq`, dan `profile` menjadi potongan teks. Potongan itu, dan pertanyaan, diubah menjadi embedding lewat Vertex AI (model dari env `EMBEDDING_MODEL`, lokasi dari env `EMBEDDING_LOCATION`, terpisah dari lokasi Gemini). Lalu `kost-ml` mengambil paling banyak `k` potongan dengan kemiripan di atas ambang. Nilai `k` dan ambang berasal dari `ml/artifacts/rag-retrieval-config.json`, yang ditentukan dari set dev `pipelines.rag_evaluation`. `site.address` tidak masuk potongan.
      - Bila ada potongan di atas ambang, Gemini dipanggil dengan konteks yang hanya memuat potongan itu (`answer_path: "retrieval"`). Gemini wajib mengatakan informasinya belum ada bila potongan tidak menjawab pertanyaan. Ini berlaku juga untuk pertanyaan `unknown`, tidak yakin, atau `out_of_scope`.
      - Bila tidak ada potongan di atas ambang: `ambiguous_or_general` yang yakin mendapat `clarify`; `out_of_scope` yang yakin, atau (sejak 0.12) skor kemiripan teratas di bawah ambang bawah `out_of_scope_below` dari konfigurasi retrieval yang dipilih di set dev, mendapat `out_of_scope`; sisanya mendapat `no_data`. Semua dengan `answer_path: "fallback"`. Konfigurasi tanpa `out_of_scope_below` berarti aturan sebelum 0.12.
      - Potongan fasilitas (sejak 0.12): satu potongan per fasilitas bersama dan satu ringkasan per fasilitas kamar. Tidak ada potongan yang menyatakan sebuah fasilitas tidak ada.
+     - Sejak 0.15: satu ringkasan fasilitas (`room_summary:facilities`: fasilitas di semua kamar, di sebagian kamar, dan fasilitas bersama) dan, bila `site.address` tidak kosong, satu potongan `profile:location` berisi kalimat tetap **tanpa** alamat. Bila `profile:location` menjadi hit teratas, tanggapannya `location` tanpa Gemini; bila terambil di posisi lain, potongan itu dibuang dari konteks Gemini. Pertanyaan "apa saja" boleh dijawab Gemini dengan daftar yang tercatat, diawali "yang tercatat di katalog".
   6. Jalur cadangan: bila retrieval nonaktif (`EMBEDDING_MODEL` kosong atau berbeda dari model di konfigurasi retrieval, atau `EMBEDDING_LOCATION` kosong) atau embedding gagal atau melewati batas waktu, `kost-ml` memakai pencocok kata kunci FAQ (`kost-faq` Requirement 6). Bila semua entri yang cocok berasal dari tepat satu topik, Gemini dipanggil dengan konteks FAQ topik itu saja (`intent: "house_rules"`, `is_confident: false`, `faq_match: "keyword"`, `answer_path: "keyword"`). Bila tidak, tanggapan seperti langkah 5 tanpa potongan.
   7. Hitungan handoff (kontrak 0.12, menggantikan aturan 0.11). Bila hasil langkah 4 sampai 6 adalah `no_data`, jawaban `assistant` di `history` dibaca mundur dari yang terakhir, dikenali dari kalimat pembuka tetapnya:
      - `out_of_scope`, `greeting`, `thanks`, dan `smalltalk` dilewati;
-     - `answer`, `clarify`, `handoff`, dan `fallback` menghentikan hitungan;
+     - `answer`, `clarify`, `handoff`, `fallback`, dan (sejak 0.15) `location` menghentikan hitungan;
      - bila `no_data` ditemukan sebelum berhenti, tanggapan menjadi `handoff` dengan `fallback_reason: "no_data"`.
 
      `out_of_scope` tidak pernah menjadi `handoff`.
@@ -546,7 +558,8 @@ Catatan:
 - Aturan tetap: chatbot tidak pernah memberi nomor rekening, foto bukti bayar, atau data pribadi penghuni maupun pengelola; permintaan seperti itu ditolak deterministik (`out_of_scope` atau `handoff`) tanpa memanggil Gemini.
 - `kost-ml` hanya mengirim ke Gemini potongan yang terambil untuk pertanyaan itu. Teks potongan, pertanyaan, dan pertanyaan lanjutan yang digabung dengan riwayat dikirim ke layanan embedding Vertex AI; `kost-ml` tidak menyimpan semuanya di disk dan tidak menulisnya ke log. Log `chat_answer` hanya memuat id potongan (id FAQ `faq-NN`, kode kamar, `profile`, `summary-...`), dan sejak 0.12 juga skor kemiripan teratas (`top_score`) dan penanda pil (`pill=yes|no`), tanpa teks. Sejak 0.13 log itu juga memuat hasil penilai (`judge=answerable|not_answerable|invalid|-`).
 - Sejak 0.13, bila `history` memuat pertanyaan pengunjung sebelumnya, paling banyak 3 di antaranya ikut di-embed dalam request embedding yang sama dengan pertanyaan baru, hanya untuk memilih saran (4.4a).
-- `kost-web` meneruskan `reply`, `reply_type`, `fallback_reason`, `intent`, `room_codes`, dan `suggestions` ke browser. Field lain hanya untuk pencatatan di sisi server (termasuk metadata `chatEvents`).
+- `kost-web` meneruskan `reply`, `reply_type`, `fallback_reason`, `intent`, `room_codes`, dan `suggestions` ke browser. Field lain hanya untuk pencatatan di sisi server (termasuk metadata `chatEvents`). Untuk `location`, `reply` diganti teks yang disusun `kost-web` dan `maps_url` ditambahkan (2.2).
+- `site.address` tidak pernah masuk potongan, prompt Gemini, atau log `kost-ml`. Entri `assistant` di `history` bisa memuat alamat dari jawaban `location` sebelumnya; entri itu tetap tidak dikirim ke Gemini atau ke embedding.
 
 ### 4.4a `POST /chat/suggestions`
 
@@ -657,3 +670,4 @@ Tetap tidak ada:
 | 0.12 | 3 Desember 2026 | Putaran 2 `chatbot-conversation` dan `chatbot-rag` (keputusan pemilik repo, 3 Desember 2026). Bentuk request dan response tidak berubah. Perilaku `POST /chat` (4.4):<br>• dua ambang kemiripan: di bawah ambang bawah menjadi `out_of_scope`, di antara kedua ambang menjadi `no_data`;<br>• handoff hanya setelah dua `no_data` berturut-turut, dengan `out_of_scope` dan obrolan ringan dilewati;<br>• pil diambil dari pertanyaan FAQ atau data dan terikat ke potongan sumbernya;<br>• satu potongan per fasilitas bersama dan satu ringkasan per fasilitas kamar;<br>• instruksi Gemini tanpa arahan WhatsApp.<br>4.4a: teks saran. Log `chat_answer` ditambah `top_score` dan `pill`. Widget `kost-web` mendapat tautan "Chat pengelola" yang tidak dicatat. Urutan deploy tetap `kost-web`, lalu `kost-ml`. |
 | 0.13 | 3 Desember 2026 | Putaran 3 chatbot (keputusan pemilik repo, 3 Desember 2026). Bentuk request dan response tidak berubah. Perilaku `POST /chat` (4.4):<br>• langkah 8, penilai relevansi: Gemini di jalur `retrieval` mengembalikan JSON `answerable`/`reply`; `answerable: false` atau keluaran tidak sah menjadi `no_data`; `no_data` dari pil tidak dihitung untuk handoff;<br>• instruksi Gemini: jawab hanya hal yang ditanya, potongan bukan daftar lengkap, fasilitas tidak pernah dinyatakan tidak ada;<br>• saran tidak mengulang teks riwayat atau sumber yang sudah dijawab; paling banyak 3 pertanyaan sebelumnya ikut di-embed dalam request yang sama.<br>Log `chat_answer` ditambah `judge`, ditambah baris `chat_pill_anomaly`. Hanya `kost-ml` yang berubah. |
 | 0.14 | 3 Desember 2026 | Batas pesan `POST /api/chat` (2.2), keputusan pemilik repo, 3 Desember 2026: per pengunjung per hari 20 menjadi 100, untuk semua pengunjung per hari 500 menjadi 2.000 (hari WIB). Bentuk request, response, kode error, dan urutan pemeriksaan tidak berubah. Hanya `kost-web` yang berubah. |
+| 0.15 | 3 Desember 2026 | Uji independen pemilik repo (keputusan pemilik repo, 3 Desember 2026; spec `chatbot-conversation` R14–R15, `chatbot-rag` R1.11–R1.12):<br>• `reply_type` baru `location` di 2.2 dan 4.4: pertanyaan lokasi dijawab tanpa Gemini; `kost-ml` mengirim templat tanpa alamat, `kost-web` menyusun teks dari `KOST_ADDRESS` dan kampus terdekat saat request;<br>• field baru `maps_url` di 2.2 (string atau null);<br>• potongan `room_summary:facilities` dan `profile:location` (tanpa alamat) di langkah 5; langkah 4b kata kunci lokasi; `location` menghentikan hitungan handoff;<br>• pertanyaan "apa saja" boleh dijawab dengan daftar yang tercatat.<br>Request tidak berubah. Urutan deploy: `kost-web` dulu (menerima `reply_type` lama dan baru), lalu `kost-ml`. |

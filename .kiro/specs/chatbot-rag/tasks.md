@@ -68,3 +68,7 @@
   - Evaluasi RAG dan percakapan diulang dengan Gemini sungguhan. `k` dan ambang dipilih ulang dari dev.
   - Laporan tiga kolom. Bila masih ada pil yang ditolak, berhenti.
   - README dan catatan uji mencatat bahwa set test sudah dilihat selama tiga putaran perbaikan, beserta riwayat angka per putaran.
+
+- [x] **Task 14 — Uji independen: potongan lokasi dan ringkasan fasilitas**
+  - Requirement: R1.5, R1.11, R1.12. Rancangan: design §3 dan §4.
+  - Pekerjaannya dilacak di `chatbot-conversation` Task 25–30.

@@ -23,9 +23,11 @@ ReplyType = Literal[
     "out_of_scope",
     "handoff",
     "fallback",
+    # Contract 0.15 (chatbot-conversation R14): kost-web writes the address into the reply.
+    "location",
 ]
 REPLY_TYPES_WITH_REASON = frozenset({"no_data", "out_of_scope", "fallback"})
-REPLY_TYPES_WITHOUT_REASON = frozenset({"greeting", "thanks", "smalltalk", "answer", "clarify"})
+REPLY_TYPES_WITHOUT_REASON = frozenset({"greeting", "thanks", "smalltalk", "answer", "clarify", "location"})
 FallbackReason = Literal[
     "no_data",
     "low_confidence",

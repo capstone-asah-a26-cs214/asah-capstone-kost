@@ -35,7 +35,8 @@
 - satu potongan per kamar;
 - satu potongan per entri FAQ;
 - satu potongan per isian profil yang terisi (jenis kost, kampus terdekat), dan satu potongan per fasilitas bersama (R1.8);
-- tiga potongan ringkasan kamar (kamar ber-AC dan tanpa AC, ketersediaan, rentang harga) bila ada kamar, ditambah satu ringkasan per fasilitas kamar (R1.9).
+- tiga potongan ringkasan kamar (kamar ber-AC dan tanpa AC, ketersediaan, rentang harga) bila ada kamar, ditambah satu ringkasan per fasilitas kamar (R1.9);
+- satu potongan lokasi tanpa alamat (R1.11) dan satu ringkasan fasilitas (R1.12).
 
 `site.address` tidak pernah dimasukkan ke potongan.
 
@@ -48,6 +49,10 @@
 1.9. WHEN minimal satu kamar memiliki sebuah fasilitas kamar THE SYSTEM SHALL membuat potongan ringkasan "Kamar dengan {fasilitas}: {kode, ...}." dengan id `room_summary:facility-<slug label>`. AC tidak dibuatkan ringkasan ini karena sudah ada ringkasan AC. Potongan per kamar tetap ada.
 
 1.10. THE SYSTEM SHALL tidak pernah membuat potongan yang menyatakan sebuah fasilitas tidak ada. IF sebuah fasilitas tidak dicentang atau tidak tercatat THEN THE SYSTEM SHALL tidak menjawabnya "tidak ada", karena fasilitas itu bisa saja belum diisi. Pertanyaan itu dijawab `no_data` (atau `out_of_scope` bila skornya di bawah ambang bawah), dan instruksi Gemini menyebut bahwa fasilitas yang tidak tercantum berarti belum tercatat.
+
+1.11. WHEN `site.address` tidak kosong THE SYSTEM SHALL membuat satu potongan `profile:location` berisi kalimat tetap tentang lokasi dan alamat kost **tanpa** isi alamat. Potongan ini hanya penanda retrieval untuk `reply_type` `location` (`chatbot-conversation` R14.2) dan tidak pernah dikirim ke Gemini. (Keputusan pemilik repo, 3 Desember 2026, uji independen.)
+
+1.12. WHEN ada kamar bertanda fasilitas atau profil memuat fasilitas bersama THE SYSTEM SHALL membuat satu potongan `room_summary:facilities`: "Ringkasan fasilitas yang tercatat di katalog." diikuti fasilitas yang ada di semua kamar, fasilitas yang ada di sebagian kamar (AC dihitung dari `has_ac`), dan fasilitas bersama kost. Potongan ini tanpa kode kamar dan tidak membawa kamar ke konteks. (Keputusan pemilik repo, 3 Desember 2026, uji independen.)
 
 ---
 

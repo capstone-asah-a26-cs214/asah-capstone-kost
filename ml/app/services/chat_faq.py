@@ -189,3 +189,7 @@ HANDOFF_STREAK_REPLY = (
     "Sepertinya pertanyaan kakak belum bisa aku jawab dari data yang ada. Biar lebih cepat, "
     "langsung tanya pengelola lewat tombol WhatsApp di bawah ya, kak."
 )
+
+# chatbot-conversation R14.6: the location template holds no address. kost-web replaces it with
+# the address from its own configuration (contract 0.15, 2.2).
+LOCATION_REPLY = "Alamat dan peta kost ada di bawah ini, kak."

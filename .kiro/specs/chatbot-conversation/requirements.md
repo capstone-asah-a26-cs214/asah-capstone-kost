@@ -9,6 +9,7 @@
 > **Batas privasi:** riwayat percakapan hanya hidup di memori tab browser. Riwayat tidak disimpan di server, tidak ditulis ke log, dan tidak masuk `chatEvents`.
 > **Putaran 2 (keputusan pemilik repo, 3 Desember 2026, `docs/keputusan.md` baris "Putaran 2 chatbot-conversation"):** R1.3, R1.6, R3.3, R3.5, R4.2, R4.6, dan R5.8 diubah; R1.9, R4.7–4.9, dan Requirement 10 ditambahkan. Kontrak naik ke 0.12. Pemotongan basis pengetahuan diubah di `chatbot-rag` R1.8–R1.10.
 > **Putaran 3 (keputusan pemilik repo, 3 Desember 2026, `docs/keputusan.md` baris "Putaran 3 chatbot"):** R4.9 dilonggarkan (lihat R11.4); Requirement 11 (penilai relevansi Gemini), 12 (saran tidak mengulang), dan 13 (galat embedding) ditambahkan. Kontrak naik ke 0.13 tanpa perubahan bentuk. Kalibrasi ulang ambang ada di `chatbot-rag` R5.13–R5.15.
+> **Uji independen pemilik repo (keputusan pemilik repo, 3 Desember 2026, `docs/keputusan.md` baris "Lokasi dan daftar fasilitas di chatbot"):** "fasilitas apa saja" dan "kostnya dimana" tidak terjawab di live. R1.1, R1.8, dan R11.7 diubah; Requirement 14 (lokasi) dan 15 (daftar fasilitas yang tercatat) ditambahkan. Kontrak naik ke 0.15. Potongan baru ada di `chatbot-rag` R1.11–R1.12.
 
 ## Ringkasan user story
 
@@ -20,7 +21,7 @@
 
 ## Requirement 1 — Jenis tanggapan
 
-1.1. THE SYSTEM SHALL mengisi `reply_type` setiap jawaban `POST /chat` dengan salah satu dari `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, atau `fallback`.
+1.1. THE SYSTEM SHALL mengisi `reply_type` setiap jawaban `POST /chat` dengan salah satu dari `greeting`, `thanks`, `smalltalk`, `answer`, `clarify`, `no_data`, `out_of_scope`, `handoff`, `fallback`, atau `location` (Requirement 14).
 
 1.2. WHEN jawaban bertipe `greeting`, `thanks`, atau `smalltalk` THE SYSTEM SHALL memakai template ramah berbahasa Indonesia santai-sopan yang menawarkan bantuan, tanpa memanggil Gemini, tanpa menyebut WhatsApp, dan tanpa tombol WhatsApp di widget.
 
@@ -34,7 +35,7 @@
 
 1.7. WHEN Gemini timeout, kuota habis, error, atau jawabannya diganti penjaga keluaran THE SYSTEM SHALL menjawab `fallback` dengan arahan WhatsApp seperti sebelumnya.
 
-1.8. THE SYSTEM SHALL mengisi `fallback_reason` untuk `no_data`, `out_of_scope`, dan `fallback`; boleh mengisinya untuk `handoff` dengan alasan dasarnya; dan mengosongkannya (`null`) untuk jenis lain.
+1.8. THE SYSTEM SHALL mengisi `fallback_reason` untuk `no_data`, `out_of_scope`, dan `fallback`; boleh mengisinya untuk `handoff` dengan alasan dasarnya; dan mengosongkannya (`null`) untuk jenis lain, termasuk `location`.
 
 1.9. THE SYSTEM SHALL menampilkan tautan kecil "Chat pengelola" di kepala panel chat setiap saat, berupa tautan WhatsApp dengan pesan template umum tanpa tautan kamar yang masih bisa diedit dan tidak terkirim otomatis. Klik tautan ini tidak dicatat, sama dengan tautan "Tanya pengelola" di katalog. IF nomor WhatsApp tidak dikonfigurasi THEN THE SYSTEM SHALL tidak menampilkan tautan itu. (Putaran 2.)
 
@@ -60,7 +61,7 @@
 
 3.4. WHEN jawaban bertipe `handoff` THE SYSTEM SHALL menonjolkan tombol WhatsApp di widget.
 
-3.5. IF di antara dua `no_data` ada jawaban `answer`, `clarify`, `handoff`, atau `fallback` THEN THE SYSTEM SHALL tidak menjawab `handoff`; hitungan mulai lagi. Contoh: no_data → out_of_scope → no_data menjadi `handoff`; no_data → thanks → no_data menjadi `handoff`; no_data → answer → no_data tetap `no_data`. (Putaran 2.)
+3.5. IF di antara dua `no_data` ada jawaban `answer`, `clarify`, `handoff`, `fallback`, atau `location` THEN THE SYSTEM SHALL tidak menjawab `handoff`; hitungan mulai lagi. Contoh: no_data → out_of_scope → no_data menjadi `handoff`; no_data → thanks → no_data menjadi `handoff`; no_data → answer → no_data tetap `no_data`. (Putaran 2.)
 
 ## Requirement 4 — Saran pertanyaan
 
@@ -166,7 +167,7 @@
 
 11.6. WHILE jawaban dibuat lewat jalur kata kunci FAQ (embedding mati atau gagal) THE SYSTEM SHALL tetap meminta keluaran teks biasa tanpa penilai.
 
-11.7. THE SYSTEM SHALL menyusun instruksi sistem dengan aturan: jawab hanya hal yang ditanya; jangan menyiratkan bahwa potongan adalah daftar lengkap (misalnya "yang tercatat hanya", "satu-satunya"); jangan pernah menyatakan sebuah fasilitas tidak ada, karena bisa saja belum diisi; dan pada jalur retrieval, isi `answerable: false` bila potongan tidak menyebut hal yang ditanya.
+11.7. THE SYSTEM SHALL menyusun instruksi sistem dengan aturan: jawab hanya hal yang ditanya; jangan menyiratkan bahwa potongan adalah daftar lengkap (misalnya "yang tercatat hanya", "satu-satunya"), kecuali dengan pembuka "yang tercatat di katalog" untuk pertanyaan "apa saja" (Requirement 15); jangan pernah menyatakan sebuah fasilitas tidak ada, karena bisa saja belum diisi; dan pada jalur retrieval, isi `answerable: false` bila potongan tidak menyebut hal yang ditanya. (Diubah 3 Desember 2026, uji independen pemilik repo.)
 
 11.8. THE SYSTEM SHALL mencatat hasil penilai di log `chat_answer` sebagai `judge=answerable|not_answerable|invalid|-`, tanpa teks.
 
@@ -191,3 +192,31 @@
 13.1. IF panggilan embedding gagal karena 429 (`RESOURCE_EXHAUSTED`) atau timeout THEN THE SYSTEM SHALL memakai jalur kata kunci FAQ dan tidak pernah membalas `500`. Perilaku ini diuji dengan `VertexAIEmbedder` asli yang klien `google-genai`-nya diganti tiruan.
 
 13.2. THE SYSTEM SHALL melaporkan batas kuota per menit `gemini-embedding-001` di `asia-southeast1` untuk proyek ini dari pembacaan baca-saja, tanpa mencetak nomor proyek.
+
+## Requirement 14 — Lokasi kost (uji independen pemilik repo)
+
+Keputusan pemilik repo (3 Desember 2026): alamat kost adalah informasi publik yang sudah tampil di katalog dan halaman kamar, jadi pertanyaan lokasi dijawab dengan alamat itu, tanpa mengirim alamat ke Gemini.
+
+14.1. WHEN pesan cocok dengan kata kunci lokasi (misalnya "alamat", "lokasi", "letak", "maps", "peta", "share loc", atau "kost/kos/tempat ... di mana") THE SYSTEM SHALL menjawab `reply_type: "location"` setelah penjaga *prompt injection*, privasi, transaksi, handoff, dan kode kamar tak dikenal, tanpa panggilan embedding dan tanpa Gemini.
+
+14.2. WHEN hasil retrieval teratas adalah potongan `profile:location` (`chatbot-rag` R1.11) THE SYSTEM SHALL menjawab `location` tanpa Gemini. WHEN potongan itu terambil tetapi bukan yang teratas THE SYSTEM SHALL membuangnya dari konteks Gemini.
+
+14.3. THE SYSTEM SHALL tidak menganggap frasa survei atau layanan ("cek lokasi", "lihat lokasi", "ke lokasi", "di lokasi", "survei") sebagai pertanyaan lokasi. Permintaan "alamat rumah pribadi" tetap dijawab penjaga privasi (`out_of_scope`), karena penjaga itu berjalan lebih dulu.
+
+14.4. WHEN `kost-web` menerima `location` dari `kost-ml` THE SYSTEM SHALL menyusun teks jawaban saat request dari `KOST_ADDRESS`, kampus terdekat dan jaraknya dari profil kost bila ada, dan mengisi `maps_url` dari `KOST_MAPS_URL` (atau dari titik peta bila URL tidak ada), lalu widget menampilkan tombol "Buka di Google Maps" yang membuka tab baru.
+
+14.5. IF URL peta maupun titik peta tidak dikonfigurasi THEN THE SYSTEM SHALL tetap menjawab dengan alamat, tanpa tombol peta.
+
+14.6. THE SYSTEM SHALL tidak pernah mengirim alamat ke Gemini, menuliskannya ke log `kost-ml` atau `kost-web`, ke `chatEvents`, atau ke repo. `chatEvents` hanya mencatat `replyType: "location"`. `kost-ml` hanya mengirim teks templat tanpa alamat.
+
+14.7. THE SYSTEM SHALL tidak menampilkan tombol WhatsApp di widget untuk `location`, dan `location` menghentikan hitungan `no_data` beruntun seperti `answer` (Requirement 3.3).
+
+## Requirement 15 — Daftar fasilitas yang tercatat (uji independen pemilik repo)
+
+15.1. THE SYSTEM SHALL membuat satu potongan ringkasan fasilitas (`chatbot-rag` R1.12) berisi fasilitas yang ada di semua kamar publik, fasilitas yang ada di sebagian kamar, dan fasilitas bersama dari profil kost.
+
+15.2. WHEN pertanyaan berbentuk "apa saja" (misalnya "fasilitas apa saja") THE SYSTEM SHALL mengizinkan Gemini menjawab dengan daftar yang tercatat, diawali "yang tercatat di katalog", tanpa menyatakan fasilitas lain tidak ada.
+
+15.3. WHEN daftar yang tercatat di potongan menjawab pertanyaan "apa saja" THE SYSTEM SHALL meminta penilai mengisi `answerable: true`.
+
+15.4. THE SYSTEM SHALL mengukur perubahan ini dengan set uji terpisah berlabel "uji independen pemilik repo" (`data/eval/uji-independen-pemilik/questions.csv`) yang memuat pertanyaan asli pemilik, parafrasa, dan kontrol bukan lokasi, dijalankan sebelum dan sesudah perubahan dengan Gemini sungguhan. Set ini terpisah dari set RAG dan set percakapan.

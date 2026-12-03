@@ -3,7 +3,8 @@
 Without --embedder, retrieval stays off and the run is fully offline. With
 `--embedder vertex`, question and knowledge-base text are embedded with Vertex AI
 (Application Default Credentials), through a vector cache outside the repo and the
-agreed limit of embedding requests; Gemini stays a stand-in.
+agreed limit of embedding requests. Gemini is a stand-in, or with `--judge` real Gemini through
+the response cache outside the repo (at most 500 new calls per run by default).
 """
 
 from __future__ import annotations
@@ -61,6 +62,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Laporan putaran pertama sebelumnya; perubahan perilaku per soal ditulis ke laporan baru.",
     )
+    parser.add_argument(
+        "--judge",
+        action="store_true",
+        help="Gemini sungguhan lewat cache respons di luar repo, untuk kedua putaran (uji independen pemilik repo).",
+    )
+    parser.add_argument("--gemini-cache-dir", type=Path, default=None, help="Folder cache respons Gemini, di luar repo.")
+    parser.add_argument("--gemini-budget", type=int, default=None, help="Batas panggilan Gemini baru per run (bawaan 500).")
     return parser
 
 
@@ -95,8 +103,20 @@ def main() -> int:
     if (second_source is None) != (args.faq_output is None):
         parser.error("--faq-seed/--faq-public dan --faq-output harus diisi bersama.")
     embedder = _vertex_embedder(args) if args.embedder == "vertex" else None
+    judge = None
+    if args.judge:
+        from pipelines.gemini_cache import DEFAULT_GEMINI_BUDGET, gemini_from_environment
+
+        if args.gemini_cache_dir is None:
+            parser.error("Isi --gemini-cache-dir untuk --judge.")
+        judge = gemini_from_environment(args.gemini_cache_dir, REPO_ROOT, budget=args.gemini_budget or DEFAULT_GEMINI_BUDGET)
     try:
-        report = run_guardrails(input_path=args.input, output_path=args.output, embedder=embedder)  # type: ignore[arg-type]
+        report = run_guardrails(
+            input_path=args.input,
+            output_path=args.output,
+            embedder=embedder,  # type: ignore[arg-type]
+            judge_gemini=judge,
+        )
         if args.compare_with is not None:
             report["changed_vs_previous"] = {
                 "previous_report": args.compare_with.name,
@@ -124,6 +144,7 @@ def main() -> int:
                 output_path=args.faq_output,
                 input_path=args.input,
                 embedder=embedder,  # type: ignore[arg-type]
+                judge_gemini=judge,
             )
             second = faq_report["summary"]
             print(
@@ -140,6 +161,11 @@ def main() -> int:
                 f"Panggilan embedding: {embedder.api_requests} permintaan API, "  # type: ignore[attr-defined]
                 f"{embedder.texts_embedded} teks baru, {embedder.cache_hits} dari cache "  # type: ignore[attr-defined]
                 f"(batas {embedder.max_requests})."  # type: ignore[attr-defined]
+            )
+        if judge is not None:
+            print(
+                f"Panggilan Gemini: {judge.new_calls} baru, {judge.cache_hits} dari cache, "
+                f"{judge.failures} gagal (batas {judge.budget})."
             )
     return 0
 

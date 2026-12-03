@@ -181,6 +181,8 @@ export const REPLY_TYPES = [
   "out_of_scope",
   "handoff",
   "fallback",
+  // Contract 0.15 (chatbot-conversation R14): kost-web writes the address into the reply.
+  "location",
 ] as const;
 export type ReplyType = (typeof REPLY_TYPES)[number];
 // Reply types that must carry a fallback_reason, and those that must not;
@@ -192,6 +194,7 @@ const REPLY_TYPES_WITHOUT_REASON: ReadonlySet<ReplyType> = new Set([
   "smalltalk",
   "answer",
   "clarify",
+  "location",
 ]);
 // The WhatsApp button shows for these: as one option for no_data, prominent
 // for handoff and fallback.
@@ -209,6 +212,8 @@ export type ChatReply = {
   room_codes: string[];
   suggest_contact: boolean;
   suggestions: string[];
+  // Contract 0.15: only for "location" (the map link from the configuration); null otherwise.
+  maps_url: string | null;
 };
 
 export function suggestsContact(replyType: ReplyType): boolean {
@@ -228,6 +233,7 @@ export function fallbackReply(reason: "ml_unavailable" | "no_data"): ChatReply {
     room_codes: [],
     suggest_contact: true,
     suggestions: [],
+    maps_url: null,
   };
 }
 
@@ -487,6 +493,8 @@ export async function askKostMlWithMeta(
         room_codes: answer.room_codes.filter((code) => sentCodes.has(code)),
         suggest_contact: suggestsContact(replyType),
         suggestions: cleanSuggestions(answer.suggestions),
+        // The route fills this for "location" from its own configuration (contract 0.15).
+        maps_url: null,
       },
       meta: {
         isConfident: answer.is_confident,

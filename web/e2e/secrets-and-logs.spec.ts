@@ -166,6 +166,9 @@ test("error paths write no cookie, token, email, or message to the log (2.11)", 
   const valid = await accountWithSession({ admin: true });
   markers.validEmail = valid.email;
   markers.validCookie = valid.sessionCookie;
+  // chatbot-conversation R14.6: the address is shown on public pages and in a
+  // location reply, but never written to the log.
+  markers.address = SERVER_ENV.KOST_ADDRESS;
 
   const json = { "Content-Type": "application/json" };
   const statuses: Record<string, number> = {};

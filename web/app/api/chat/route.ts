@@ -1,4 +1,5 @@
 import { recordChatEventSafe } from "@/lib/server/chat-events";
+import { withLocation } from "@/lib/server/chat-location";
 import { consumeChatQuota, visitorCookieHeader, visitorOf } from "@/lib/server/chat-quota";
 import { readChatRequest } from "@/lib/server/chat-request";
 import { AppError } from "@/lib/server/errors";
@@ -128,7 +129,9 @@ export async function POST(request: Request): Promise<Response> {
       faq,
       profile,
     });
-    reply = result.reply;
+    // Contract 0.15 (chatbot-conversation R14): a location reply gets the
+    // address and map link from this service's configuration.
+    reply = withLocation(result.reply, site, profile);
     meta = result.meta;
   } catch {
     console.error("Chat reply not asked (unexpected).");

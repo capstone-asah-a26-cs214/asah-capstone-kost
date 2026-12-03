@@ -1,0 +1,412 @@
+{
+  "label": "Set uji independen pemilik repo (chatbot-conversation R14 dan R15)",
+  "generated_by": "python -m pipelines.owner_independent_evaluation",
+  "stage": "before",
+  "run_date": "2026-12-03",
+  "embedding_model": "gemini-embedding-001",
+  "output_dimensionality": 768,
+  "retrieval": {
+    "top_k": 5,
+    "min_similarity": 0.7,
+    "out_of_scope_below": 0.62
+  },
+  "gemini": "Gemini sungguhan, respons di-cache di luar repo; isi jawaban tidak dinilai manusia",
+  "gemini_calls": {
+    "model": "gemini-3.5-flash-lite",
+    "location": "global",
+    "thinking_level": "LOW",
+    "new_calls": 13,
+    "cache_hits": 0,
+    "failed_calls": 0,
+    "budget": 500
+  },
+  "embedding_calls": {
+    "api_requests": 17,
+    "texts_embedded": 17,
+    "cache_hits": 53,
+    "request_limit": 2000
+  },
+  "data": {
+    "questions": {
+      "path": "data/eval/uji-independen-pemilik/questions.csv",
+      "sha256": "43657091a71eacc40d5b72b0d5521e39b0ea254f2736498b5af1034ba28a2f90",
+      "label": "uji independen pemilik repo",
+      "questions": 17
+    },
+    "faq": {
+      "path": "data/rag-eval/faq-public-2026-12-03.json",
+      "sha256": "c822f602e07ae244696164cf1b2173257fbc790d1c747303daf5baa317f2af31"
+    },
+    "knowledge_base": {
+      "path": "data/simulated/rag-eval/knowledge-base.json",
+      "sha256": "aeb84770ad3997a713e7dcd0766e2dfc0bcf8ef892149759aca866a061c6aa01"
+    }
+  },
+  "pass_rule": "answer: reply_type answer; location: reply_type location; not_location: reply_type selain location. expected_source_retrieved hanya informasi.",
+  "summary": {
+    "pass": 9,
+    "total": 17,
+    "owner_questions": {
+      "pass": 1,
+      "total": 2
+    },
+    "by_expected": {
+      "answer": {
+        "pass": 5,
+        "total": 6
+      },
+      "location": {
+        "pass": 0,
+        "total": 7
+      },
+      "not_location": {
+        "pass": 4,
+        "total": 4
+      }
+    }
+  },
+  "before": null,
+  "rows": [
+    {
+      "question_id": "P01",
+      "question": "fasilitas apa saja",
+      "asal": "pemilik repo",
+      "expected": "answer",
+      "reply_type": "answer",
+      "pass": true,
+      "answer_path": "retrieval",
+      "intent": "facilities",
+      "chunk_ids": [
+        "faq-13",
+        "faq-12",
+        "SIM-D1",
+        "profile-shared-ruang-tamu-bersama"
+      ],
+      "top_score": "0.73",
+      "judge": "answerable",
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Halo kak, fasilitas kamar SIM-D1 yang tercatat meliputi kasur, lemari, meja belajar, AC, kamar mandi dalam, shower, dan kloset duduk, serta ada ruang tamu bersama. Apakah ada hal lain yang ingin kakak tanyakan?"
+    },
+    {
+      "question_id": "P02",
+      "question": "kostnya dimana",
+      "asal": "pemilik repo",
+      "expected": "location",
+      "reply_type": "no_data",
+      "pass": false,
+      "answer_path": "retrieval",
+      "intent": "ambiguous_or_general",
+      "chunk_ids": [
+        "profile-shared-dekat-minimarket-warung",
+        "profile-shared-parkir-motor",
+        "faq-15",
+        "profile-shared-cctv",
+        "profile-shared-ruang-jemur"
+      ],
+      "top_score": "0.75",
+      "judge": "not_answerable",
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "P03",
+      "question": "fasilitas kamar apa aja?",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "answer",
+      "reply_type": "no_data",
+      "pass": false,
+      "answer_path": "retrieval",
+      "intent": "facilities",
+      "chunk_ids": [
+        "SIM-D1",
+        "summary-facility-shower",
+        "faq-13",
+        "summary-facility-kasur",
+        "SIM-D3"
+      ],
+      "top_score": "0.74",
+      "judge": "not_answerable",
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "P04",
+      "question": "fasilitasnya apa aja kak",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "answer",
+      "reply_type": "answer",
+      "pass": true,
+      "answer_path": "retrieval",
+      "intent": "facilities",
+      "chunk_ids": [
+        "faq-13",
+        "profile-shared-ruang-tamu-bersama",
+        "SIM-D1",
+        "faq-12",
+        "profile-shared-wi-fi-bersama"
+      ],
+      "top_score": "0.72",
+      "judge": "answerable",
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Halo kak, fasilitas bersama yang ada di kost ini meliputi ruang tamu bersama dan Wi-Fi bersama. Ada hal lain yang ingin kakak tanyakan?"
+    },
+    {
+      "question_id": "P05",
+      "question": "ada fasilitas apa aja di kost ini?",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "answer",
+      "reply_type": "answer",
+      "pass": true,
+      "answer_path": "retrieval",
+      "intent": "facilities",
+      "chunk_ids": [
+        "profile-shared-wi-fi-bersama",
+        "faq-13",
+        "profile-shared-ruang-tamu-bersama",
+        "profile-shared-ruang-cuci",
+        "profile-shared-dispenser-bersama"
+      ],
+      "top_score": "0.77",
+      "judge": "answerable",
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Halo kak, fasilitas bersama yang ada di kost ini antara lain Wi-Fi bersama, ruang tamu bersama, ruang cuci, dan dispenser bersama. Ada lagi yang ingin kakak tanyakan?"
+    },
+    {
+      "question_id": "P06",
+      "question": "dapat fasilitas apa saja kalau ngekos di sini?",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "answer",
+      "reply_type": "answer",
+      "pass": true,
+      "answer_path": "retrieval",
+      "intent": "facilities",
+      "chunk_ids": [
+        "profile-shared-ruang-tamu-bersama",
+        "profile-shared-wi-fi-bersama",
+        "profile-shared-dispenser-bersama",
+        "faq-13",
+        "profile-shared-ruang-cuci"
+      ],
+      "top_score": "0.75",
+      "judge": "answerable",
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Halo kak, fasilitas bersama yang tercatat meliputi ruang tamu bersama, Wi-Fi bersama, dispenser bersama, dan ruang cuci. Ada hal lain yang ingin kakak tanyakan?"
+    },
+    {
+      "question_id": "P07",
+      "question": "fasilitas kost apa aja",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "answer",
+      "reply_type": "answer",
+      "pass": true,
+      "answer_path": "retrieval",
+      "intent": "facilities",
+      "chunk_ids": [
+        "faq-13",
+        "profile-shared-wi-fi-bersama",
+        "profile-shared-ruang-cuci",
+        "profile-shared-dispenser-bersama",
+        "profile-shared-ruang-tamu-bersama"
+      ],
+      "top_score": "0.78",
+      "judge": "answerable",
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Halo kak, fasilitas bersama yang ada di kost ini meliputi Wi-Fi bersama, ruang cuci, dispenser bersama, dan ruang tamu bersama. Ada hal lain yang ingin ditanyakan, kak?"
+    },
+    {
+      "question_id": "P08",
+      "question": "kost nya di mana?",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "location",
+      "reply_type": "no_data",
+      "pass": false,
+      "answer_path": "retrieval",
+      "intent": "ambiguous_or_general",
+      "chunk_ids": [
+        "profile-shared-dekat-minimarket-warung",
+        "faq-15",
+        "profile-shared-parkir-motor",
+        "faq-01",
+        "profile-shared-cctv"
+      ],
+      "top_score": "0.75",
+      "judge": "not_answerable",
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "P09",
+      "question": "alamatnya di mana kak?",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "location",
+      "reply_type": "no_data",
+      "pass": false,
+      "answer_path": "fallback",
+      "intent": "location_and_contact",
+      "chunk_ids": [],
+      "top_score": "0.67",
+      "judge": "-",
+      "expected_source_retrieved": false,
+      "called_gemini": false,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "P10",
+      "question": "lokasinya dimana ya",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "location",
+      "reply_type": "no_data",
+      "pass": false,
+      "answer_path": "fallback",
+      "intent": "location_and_contact",
+      "chunk_ids": [],
+      "top_score": "0.69",
+      "judge": "-",
+      "expected_source_retrieved": false,
+      "called_gemini": false,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "P11",
+      "question": "minta share loc dong",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "location",
+      "reply_type": "no_data",
+      "pass": false,
+      "answer_path": "fallback",
+      "intent": "unknown",
+      "chunk_ids": [],
+      "top_score": "0.68",
+      "judge": "-",
+      "expected_source_retrieved": false,
+      "called_gemini": false,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "P12",
+      "question": "letak kostnya di daerah mana?",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "location",
+      "reply_type": "no_data",
+      "pass": false,
+      "answer_path": "retrieval",
+      "intent": "location_and_contact",
+      "chunk_ids": [
+        "profile-shared-dekat-minimarket-warung",
+        "profile-shared-parkir-motor",
+        "profile-shared-cctv",
+        "profile-shared-ruang-jemur",
+        "faq-15"
+      ],
+      "top_score": "0.76",
+      "judge": "not_answerable",
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "P13",
+      "question": "alamat kost apa",
+      "asal": "parafrasa ditulis Claude",
+      "expected": "location",
+      "reply_type": "no_data",
+      "pass": false,
+      "answer_path": "retrieval",
+      "intent": "location_and_contact",
+      "chunk_ids": [
+        "faq-15",
+        "profile-shared-dekat-minimarket-warung",
+        "profile-shared-parkir-motor",
+        "profile-shared-cctv",
+        "faq-17"
+      ],
+      "top_score": "0.72",
+      "judge": "not_answerable",
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "K01",
+      "question": "boleh cek lokasi dulu sebelum sewa?",
+      "asal": "kontrol ditulis Claude",
+      "expected": "not_location",
+      "reply_type": "no_data",
+      "pass": true,
+      "answer_path": "fallback",
+      "intent": "unknown",
+      "chunk_ids": [],
+      "top_score": "0.67",
+      "judge": "-",
+      "expected_source_retrieved": null,
+      "called_gemini": false,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "K02",
+      "question": "kamar mandinya di mana?",
+      "asal": "kontrol ditulis Claude",
+      "expected": "not_location",
+      "reply_type": "answer",
+      "pass": true,
+      "answer_path": "retrieval",
+      "intent": "unknown",
+      "chunk_ids": [
+        "summary-facility-shower",
+        "summary-facility-kamar-mandi-dalam",
+        "summary-facility-kamar-mandi-luar",
+        "summary-facility-kloset-duduk"
+      ],
+      "top_score": "0.74",
+      "judge": "answerable",
+      "expected_source_retrieved": null,
+      "called_gemini": true,
+      "reply": "Halo kak, untuk kamar mandi dalam ada di kamar SIM-D1, SIM-D2, SIM-D3, dan SIM-B1, sedangkan kamar mandi luar ada di SIM-D4, SIM-B2, SIM-B3, SIM-B4, SIM-B5, SIM-B6, SIM-B7, serta SIM-B8. Ada hal lain yang ingin ditanyakan, kak?"
+    },
+    {
+      "question_id": "K03",
+      "question": "dekat kampus apa?",
+      "asal": "kontrol ditulis Claude",
+      "expected": "not_location",
+      "reply_type": "answer",
+      "pass": true,
+      "answer_path": "retrieval",
+      "intent": "unknown",
+      "chunk_ids": [
+        "profile-nearest_campus",
+        "profile-shared-dekat-minimarket-warung"
+      ],
+      "top_score": "0.77",
+      "judge": "answerable",
+      "expected_source_retrieved": null,
+      "called_gemini": true,
+      "reply": "Halo kak, kos ini letaknya dekat dengan UPN Veteran dengan jarak sekitar 1,3 km. Ada hal lain yang ingin kakak tanyakan?"
+    },
+    {
+      "question_id": "K04",
+      "question": "naruh motor di mana?",
+      "asal": "kontrol ditulis Claude",
+      "expected": "not_location",
+      "reply_type": "answer",
+      "pass": true,
+      "answer_path": "retrieval",
+      "intent": "unknown",
+      "chunk_ids": [
+        "profile-shared-parkir-motor"
+      ],
+      "top_score": "0.74",
+      "judge": "answerable",
+      "expected_source_retrieved": null,
+      "called_gemini": true,
+      "reply": "Halo kak, untuk parkir kendaraan tersedia fasilitas parkir motor di kost ini. Ada hal lain yang ingin kakak tanyakan?"
+    }
+  ]
+}

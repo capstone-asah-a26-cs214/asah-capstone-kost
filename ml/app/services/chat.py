@@ -27,6 +27,7 @@ from app.services.chat_conversation import (
     retrieval_query,
 )
 from app.services.chat_faq_match import match_faq_by_keyword
+from app.services.chat_location import is_location_question
 from app.services.chat_suggestions import (
     match_suggestion,
     pill_topic_keys,
@@ -50,7 +51,7 @@ from app.services.gemini import (
     GeminiTimeoutError,
     GeminiUnavailable,
 )
-from app.services.knowledge_base import build_chunks
+from app.services.knowledge_base import LOCATION_CHUNK_KEY, build_chunks
 from app.services.retrieval import Hit, RetrievalResult
 from app.services.text_normalization import UNKNOWN_INTENT
 
@@ -705,7 +706,25 @@ def guard_plan(request: ChatRequest, classification: ClassificationResult | None
             ),
             classification,
         )
+
+    # chatbot-conversation R14.1: a location question, before any embedding call.
+    if is_location_question(message):
+        return _immediate(location_response(request, result), classification)
     return None
+
+
+def location_response(request: ChatRequest, classification: ClassificationResult) -> ChatResponse:
+    """R14: the location reply type. The reply is a template without the address; kost-web
+    writes the address from its own configuration. Gemini is never called."""
+    return _static(
+        reply=chat_faq.LOCATION_REPLY,
+        reply_type="location",
+        reason=None,
+        intent="location_and_contact",
+        confidence=classification.confidence,
+        is_confident=classification.is_confident,
+        suggestions=suggestions_for(request),
+    )
 
 
 def _no_source_plan(
@@ -847,6 +866,12 @@ def prepare_chat_plan(
         return _retrieval_plan(request, classification, retrieval, follow_up)
 
     if retrieval is not None and retrieval.failure is None:
+        if retrieval.hits and retrieval.hits[0].chunk.key == LOCATION_CHUNK_KEY:
+            # chatbot-conversation R14.2: the location marker is the best match.
+            return _immediate(location_response(request, effective_classification(classification)), classification)
+        if any(hit.chunk.key == LOCATION_CHUNK_KEY for hit in retrieval.hits):
+            # R14.2: elsewhere in the list, the marker is dropped before the Gemini context.
+            retrieval = replace(retrieval, hits=[hit for hit in retrieval.hits if hit.chunk.key != LOCATION_CHUNK_KEY])
         if retrieval.hits:
             return _retrieval_plan(request, classification, retrieval, follow_up)
         return _no_source_plan(

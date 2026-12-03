@@ -349,10 +349,12 @@ def test_no_chunk_otherwise_gives_no_data_with_whatsapp_and_no_numbers() -> None
 
 
 def test_address_question_is_not_answered_from_the_address() -> None:
+    # Contract 0.15 (chatbot-conversation R14): the location type; kost-web writes the address.
     client, fake, _ = build_client(classifier=FixedClassifier("location_and_contact", confidence=0.91))
     body = client.post("/chat", json=chat_payload("Alamat kostnya di mana kak?")).json()
     assert body["answer_path"] == "fallback"
-    assert body["fallback_reason"] == "no_data"
+    assert body["reply_type"] == "location"
+    assert body["fallback_reason"] is None
     assert fake.calls == []
     assert SAMPLE_SITE["address"] not in body["reply"]
 

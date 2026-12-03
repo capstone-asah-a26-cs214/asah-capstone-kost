@@ -298,6 +298,8 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
       suggest_contact: false,
       // The stand-in answers as a kost-ml before contract 0.11: no suggestions.
       suggestions: [],
+      // Contract 0.15: a map link only for a location reply.
+      maps_url: null,
     });
 
     expect(kostMl.received).toHaveLength(1);
@@ -483,6 +485,59 @@ describe("contract 0.11 reply types and suggestions (chatbot-conversation R4, R5
     expect(await dataOf(response)).toMatchObject({ reply_type: "out_of_scope", suggest_contact: false, suggestions: [] });
     const events = (await getDb().collection(CHAT_EVENTS_COLLECTION).get()).docs.map((doc) => doc.data());
     expect(events[0].replyType).toBe("out_of_scope");
+  });
+
+  // Contract 0.15 (chatbot-conversation R14): kost-web writes the address from
+  // its configuration; chatEvents and the log keep only the type.
+  it("writes the location reply from the configuration and never stores or logs the address", async () => {
+    const spies = spyLogs();
+    await saveKostProfile({
+      gender: "putra",
+      electricityIncluded: "termasuk",
+      sharedFacilities: [],
+      nearestCampus: "UPN_Veteran",
+      distNearestCampusKm: 1.5,
+    });
+    kostMl.answer = {
+      status: 200,
+      body: JSON.stringify({
+        ...ANSWER,
+        reply: "Alamat dan peta kost ada di bawah ini, kak.",
+        reply_type: "location",
+        fallback_reason: null,
+        intent: "location_and_contact",
+        confidence: null,
+        is_confident: false,
+        room_codes: [],
+        generated_by: "static_faq",
+        model: null,
+        answer_path: "fallback",
+        suggestions: ["Harga kamar AC"],
+      }),
+    };
+    const response = await chat({ message: "kostnya dimana" });
+    expect(response.status).toBe(200);
+    // TEST_ENV sets no map link and no map point: the address without a map button (R14.5).
+    expect(await dataOf(response)).toEqual({
+      reply: `${KOST_NAME} beralamat di ${TEST_ENV.KOST_ADDRESS}. Kampus terdekat yang tercatat: UPN Veteran, sekitar 1,5 km. Ada lagi yang ingin kakak tanyakan?`,
+      reply_type: "location",
+      fallback_reason: null,
+      intent: "location_and_contact",
+      room_codes: [],
+      suggest_contact: false,
+      suggestions: ["Harga kamar AC"],
+      maps_url: null,
+    });
+    const events = (await getDb().collection(CHAT_EVENTS_COLLECTION).get()).docs.map((doc) => doc.data());
+    expect(events).toHaveLength(1);
+    expect(events[0].replyType).toBe("location");
+    expect(JSON.stringify(events)).not.toContain(TEST_ENV.KOST_ADDRESS);
+    expect(logLines(spies)).not.toContain(TEST_ENV.KOST_ADDRESS);
+  });
+
+  it("leaves every other reply without a map link", async () => {
+    const response = await chat({ message: "Ada kamar kosong?" });
+    expect(await dataOf(response)).toMatchObject({ reply_type: ANSWER.reply_type, maps_url: null });
   });
 
   it("refuses more than 6 history entries with 422, not counted and without kost-ml (R5.1)", async () => {

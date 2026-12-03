@@ -297,7 +297,8 @@
               "no_data",
               "out_of_scope",
               "handoff",
-              "fallback"
+              "fallback",
+              "location"
             ],
             "title": "Reply Type",
             "type": "string"

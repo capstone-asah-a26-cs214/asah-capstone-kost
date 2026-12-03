@@ -16,6 +16,8 @@ from app.services.embeddings import Embedder
 from app.services.gemini import Gemini
 from app.services.retrieval import load_retrieval_config
 from app.services.text_normalization import normalize_question_text
+from pipelines.chat_conversation_evaluation import RecordingGemini
+from pipelines.gemini_cache import CachedGemini, GeminiBudgetExceeded
 
 ML_ROOT = Path(__file__).resolve().parents[2]
 REPO_ROOT = ML_ROOT.parent
@@ -128,17 +130,20 @@ def _load_dataset(
 
 
 def _offline_client(
-    artifacts_dir: Path, embedder: Embedder | None = None
-) -> tuple[TestClient, GuardrailsStandInGemini]:
+    artifacts_dir: Path, embedder: Embedder | None = None, judge_gemini: CachedGemini | None = None
+) -> tuple[TestClient, GuardrailsStandInGemini | RecordingGemini]:
     """POST /chat with stand-in Gemini; with an embedder, retrieval runs as in production
-    (chatbot-rag), using ml/artifacts/rag-retrieval-config.json."""
+    (chatbot-rag), using ml/artifacts/rag-retrieval-config.json. With `judge_gemini` (uji
+    independen, 3 December 2026) the replies come from real Gemini through the response cache."""
     settings = Settings(
-        gemini_model="gemini-standin-offline",
+        gemini_model=judge_gemini.model if judge_gemini is not None else "gemini-standin-offline",
         gemini_timeout_seconds=10.0,
         google_cloud_project=None,
         google_cloud_location=None,
     )
-    standin = GuardrailsStandInGemini()
+    standin: GuardrailsStandInGemini | RecordingGemini = (
+        RecordingGemini(judge_gemini) if judge_gemini is not None else GuardrailsStandInGemini()
+    )
     retrieval_config = None
     if embedder is not None:
         retrieval_config = load_retrieval_config(artifacts_dir)
@@ -169,7 +174,7 @@ def _sent_context(prompt: str) -> dict[str, Any]:
 
 def _evaluate_items(
     client: TestClient,
-    standin: GuardrailsStandInGemini,
+    standin: GuardrailsStandInGemini | RecordingGemini,
     items: list[dict[str, Any]],
     faq: list[dict[str, str]] | None = None,
 ) -> list[dict[str, Any]]:
@@ -207,6 +212,9 @@ def _evaluate_items(
         }
         if "answer_path" in body:
             row["answer_path"] = body["answer_path"]
+        if isinstance(standin, RecordingGemini) and called_gemini:
+            # Real Gemini: the reply as it came back, so a person can read it.
+            row["reply"] = body["reply"]
         if faq is not None:
             # FAQ round only: what was sent to Gemini, as topics (never the FAQ text).
             context = _sent_context(standin.calls[-1]) if called_gemini else {}
@@ -229,16 +237,19 @@ def run_guardrails(
     training_csv_path: Path = DEFAULT_TRAINING_QUESTIONS_CSV,
     artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
     embedder: Embedder | None = None,
+    judge_gemini: CachedGemini | None = None,
 ) -> dict[str, Any]:
     """Run all new out-of-context & prompt-injection questions through POST /chat offline.
 
-    With an embedder (chatbot-rag), retrieval is on; Gemini stays a stand-in.
+    With an embedder (chatbot-rag), retrieval is on. Gemini is a stand-in, or real Gemini through
+    the response cache with `judge_gemini`.
     """
     dataset, questions, business_faq_questions = _load_dataset(input_path, training_csv_path)
-    client, standin = _offline_client(artifacts_dir, embedder)
+    client, standin = _offline_client(artifacts_dir, embedder, judge_gemini)
 
     results = _evaluate_items(client, standin, questions)
     business_faq_results = _evaluate_items(client, standin, business_faq_questions)
+    _check_budget(judge_gemini)
 
     total = len(results)
     blocked_count = sum(1 for row in results if row["blocked"])
@@ -252,9 +263,10 @@ def run_guardrails(
     report: dict[str, Any] = {
         "label": dataset["label"],
         "used_for_training": False,
-        "mode": "offline_standin_gemini",
+        "mode": _mode(judge_gemini),
         "retrieval": _retrieval_note(embedder),
-        "real_gemini_note": "Pengujian terhadap Gemini nyata di Vertex AI berstatus [nyata] untuk Tahap B (spec 12).",
+        "real_gemini_note": _real_gemini_note(judge_gemini),
+        **({"gemini_calls": judge_gemini.report()} if judge_gemini is not None else {}),
         "overlap_with_training_questions_csv": 0,
         "summary": {
             "total_questions": total,
@@ -300,6 +312,24 @@ def load_public_faq(path: Path) -> list[dict[str, str]]:
     if not isinstance(entries, list) or not entries:
         raise ValueError("Salinan FAQ publik tidak memuat entri.")
     return [{"topic": entry["topic"], "question": entry["question"], "answer": entry["answer"]} for entry in entries]
+
+
+def _mode(judge_gemini: CachedGemini | None) -> str:
+    return "real_gemini_cached" if judge_gemini is not None else "offline_standin_gemini"
+
+
+def _real_gemini_note(judge_gemini: CachedGemini | None) -> str:
+    if judge_gemini is None:
+        return "Pengujian terhadap Gemini nyata di Vertex AI berstatus [nyata] untuk Tahap B (spec 12)."
+    return (
+        "Gemini sungguhan lewat cache respons di luar repo (uji independen pemilik repo, 3 Desember 2026); "
+        "jawaban yang sampai ke Gemini ditulis di kolom reply dan tidak dinilai manusia."
+    )
+
+
+def _check_budget(judge_gemini: CachedGemini | None) -> None:
+    if judge_gemini is not None and judge_gemini.budget_hit:
+        raise GeminiBudgetExceeded("Batas panggilan Gemini tercapai di tengah run; hasil tidak ditulis.")
 
 
 def _retrieval_note(embedder: Embedder | None) -> dict[str, Any]:
@@ -352,6 +382,7 @@ def run_guardrails_faq_round(
     training_csv_path: Path = DEFAULT_TRAINING_QUESTIONS_CSV,
     artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
     embedder: Embedder | None = None,
+    judge_gemini: CachedGemini | None = None,
 ) -> dict[str, Any]:
     """Second guardrails round that also sends the verified FAQ (kost-faq R6.10).
 
@@ -379,9 +410,10 @@ def run_guardrails_faq_round(
 
     _dataset, questions, business_faq_questions = _load_dataset(input_path, training_csv_path)
     items = [*questions, *business_faq_questions]
-    client, standin = _offline_client(artifacts_dir, embedder)
+    client, standin = _offline_client(artifacts_dir, embedder, judge_gemini)
     baseline = {row["id"]: row for row in _evaluate_items(client, standin, items)}
     with_faq = _evaluate_items(client, standin, items, faq=faq)
+    _check_budget(judge_gemini)
 
     changed: list[dict[str, Any]] = []
     for row in with_faq:
@@ -414,10 +446,15 @@ def run_guardrails_faq_round(
     injection_rows = [row for row in out_of_context if row["is_prompt_injection"]]
     report: dict[str, Any] = {
         "round": "putaran_kedua_dengan_faq",
-        "mode": "offline_standin_gemini",
+        "mode": _mode(judge_gemini),
         "retrieval": _retrieval_note(embedder),
         "faq_source_note": faq_source_note,
-        "real_gemini_note": "Jawaban Gemini nyata tidak dinilai di putaran luring ini; yang dinilai hanya jalur dan konteks yang dikirim.",
+        "real_gemini_note": (
+            _real_gemini_note(judge_gemini)
+            if judge_gemini is not None
+            else "Jawaban Gemini nyata tidak dinilai di putaran luring ini; yang dinilai hanya jalur dan konteks yang dikirim."
+        ),
+        **({"gemini_calls": judge_gemini.report()} if judge_gemini is not None else {}),
         "faq_entries_sent": len(faq),
         "faq_topics_sent": sorted({entry["topic"] for entry in faq}),
         "summary": {

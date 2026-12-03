@@ -112,3 +112,31 @@
   - Gerbang dengan log. Deploy `kost-ml` (B4, rollback `kost-ml-00010-bcq`); `kost-web` hanya bila web berubah.
   - Tepat 6 pesan: "halo", "parkir motor ada?", "ada kolam renang?", "boleh bawa kucing?", "ada tv bersama?", "kamar AC harganya berapa?".
   - `STATUS.md`, commit, push.
+
+### Uji independen pemilik repo (3 Desember 2026, kontrak 0.15)
+
+- [x] **Task 25 — Diagnosis, spec, kontrak, dan keputusan**
+  - Requirement: R14, R15; `chatbot-rag` R1.11–R1.12.
+  - Log `chat_answer` baca-saja; spec kedua fitur; kontrak 0.15; `docs/keputusan.md`.
+
+- [x] **Task 26 — Set uji independen dan hasil "sebelum"**
+  - Requirement: R15.4.
+  - `data/eval/uji-independen-pemilik/questions.csv`, `pipelines/owner_independent_evaluation`, dan run pada kode sebelum perubahan.
+
+- [x] **Task 27 — `kost-ml`: lokasi dan ringkasan fasilitas**
+  - Requirement: R14.1–R14.3, R14.6–R14.7, R15.1–R15.3.
+  - `chat_location.py`, `knowledge_base.py`, `chat.py`, `chat_prompts.py`, skema, OpenAPI, dan pytest.
+
+- [x] **Task 28 — `kost-web`: jawaban lokasi dan tombol peta**
+  - Requirement: R14.4–R14.7.
+  - `ml-client.ts`, `chat-location.ts`, route, widget, unit, emulator, dan e2e.
+
+- [x] **Task 29 — Evaluasi ulang dengan Gemini sungguhan**
+  - Requirement: R15.4; `chatbot-rag` R5.13–R5.15.
+  - Set uji independen sesudah, RAG, percakapan dan pil, dan dua putaran *guardrails* (opsi `--judge` baru).
+
+- [ ] **Task 30 — Gerbang, deploy, dan uji live**
+  - Requirement: R9.
+  - Gerbang dengan log. Deploy `kost-web` dulu (B7, rollback `kost-web-00023-7kl`), lalu `kost-ml` (B4, rollback `kost-ml-00011-6jg`).
+  - Tepat 4 pesan: "fasilitas apa saja", "kostnya dimana", "fasilitas kamar apa aja?", "kost nya di mana?".
+  - `STATUS.md`, commit, push.

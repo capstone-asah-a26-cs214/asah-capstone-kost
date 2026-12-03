@@ -70,7 +70,18 @@ DEFAULT_OUTPUT_PATH = REPO_ROOT / "docs" / "testing" / "chat-conversation-result
 CONVERSATION_LABEL = "dibuat tim untuk uji percakapan"
 SEED = 42
 SYNTHETIC_SITE = {"name": "Kost Umik Susi", "address": "Alamat simulasi uji percakapan"}
-REPLY_TYPES = ("greeting", "thanks", "smalltalk", "answer", "clarify", "no_data", "out_of_scope", "handoff", "fallback")
+REPLY_TYPES = (
+    "greeting",
+    "thanks",
+    "smalltalk",
+    "answer",
+    "clarify",
+    "no_data",
+    "out_of_scope",
+    "handoff",
+    "fallback",
+    "location",
+)
 STANDIN_REPLY = "Halo kak, ini jawaban uji dari fakta yang dikirim."
 
 

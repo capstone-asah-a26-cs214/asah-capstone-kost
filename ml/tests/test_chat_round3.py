@@ -181,7 +181,8 @@ def test_json_examples_are_valid_and_include_a_refusal() -> None:
         for line in FEW_SHOT_JSON_EXAMPLES.splitlines()
         if "Keluaran ideal: " in line
     ]
-    assert len(outputs) == 4
+    # Four from round 3, plus the recorded list of the owner's independent test (R15.2).
+    assert len(outputs) == 5
     assert "CONTOH RESPONS BUATAN TIM" in FEW_SHOT_JSON_EXAMPLES
     assert "600.000" not in FEW_SHOT_JSON_EXAMPLES and "600 ribu" not in FEW_SHOT_JSON_EXAMPLES
     assert all(set(item) == {"answerable", "reply"} for item in outputs)

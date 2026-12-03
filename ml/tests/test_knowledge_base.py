@@ -55,8 +55,11 @@ def test_one_chunk_per_room_faq_and_profile_field_plus_room_summaries() -> None:
         "room_summary:price",
         "room_summary:facility-kasur",
         "room_summary:facility-lemari",
+        # chatbot-rag R1.12 (owner's independent test): the recorded facility list.
+        "room_summary:facilities",
     ]
     by_key = {chunk.key: chunk for chunk in chunks}
+    assert by_key["room_summary:facilities"].room_codes == ()
     assert "Rp1.234.000" in by_key["room:SIM-A1"].text
     assert "ber-AC" in by_key["room:SIM-A1"].text
     assert by_key["room:SIM-A1"].room_codes == ("SIM-A1",)

@@ -14,6 +14,17 @@ export function googleMapsUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 }
 
+// The "Buka di Google Maps" target of the location card and of the chat
+// location reply (chatbot-conversation R14.4): KOST_MAPS_URL, else a link from
+// the map point, else none.
+export function siteMapsHref(site: {
+  mapsUrl: string | null;
+  mapLocation: { lat: number; lng: number } | null;
+}): string | null {
+  if (site.mapsUrl) return site.mapsUrl;
+  return site.mapLocation ? googleMapsUrl(site.mapLocation.lat, site.mapLocation.lng) : null;
+}
+
 // The OpenStreetMap embed with a marker on the point (R5.3, C10). It is only
 // loaded after the visitor taps "Tampilkan peta" (R5.8).
 export function osmEmbedUrl(lat: number, lng: number): string {

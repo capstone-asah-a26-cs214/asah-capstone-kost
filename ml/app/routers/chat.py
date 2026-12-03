@@ -167,7 +167,8 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
     if retrieval is not None:
         follow_up = False
     elif retriever is not None:
-        chunks = build_chunks(body.rooms, body.faq, body.profile)
+        # chatbot-rag R1.11: site only adds the location marker; its address is never a chunk.
+        chunks = build_chunks(body.rooms, body.faq, body.profile, body.site)
         # chatbot-conversation R12.2: earlier questions ride in the same embedding request.
         earlier = history_queries(body)
         try:
