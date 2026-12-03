@@ -141,7 +141,8 @@ referensi dan tidak terikat Project Plan tim; catatan perbedaannya ada di
   dan backend satu basis kode. Tidak ada folder `api/` dan tidak ada Express.
 - Tampilan: Tailwind CSS, mobile-first.
 - Validasi: Zod, satu skema untuk form dan server.
-- `ml`: Python 3.12, FastAPI, scikit-learn, pandas. Berjalan di Cloud Run sebagai
+- `ml`: Python 3.12, FastAPI, scikit-learn, pandas, `faiss-cpu` (indeks
+  retrieval chatbot di memori proses). Berjalan di Cloud Run sebagai
   layanan privat. Hanya service account `kost-web` yang boleh memanggilnya,
   dengan ID token. Tidak ada token bersama.
 - Database: Firestore (database default). Kode kamar menjadi ID dokumen.
@@ -227,7 +228,11 @@ eksplisit pemilik repo):
 - data penghuni, kontak keluarga, pelacakan keluhan
 - notifikasi otomatis, pesan WhatsApp otomatis, WhatsApp Cloud API
 - rekomendasi personal
-- RAG dengan vector database, model sentimen, hosting LLM lokal
+- model sentimen, hosting LLM lokal
+- RAG dengan vector database: **diputuskan** pemilik repo pada 3 Desember 2026
+  (spec `chatbot-rag`). Cakupannya terbatas pada FAISS (`faiss-cpu`) di dalam
+  proses `kost-ml`, dengan embedding Vertex AI. Tanpa layanan vector database
+  terpisah. Perluasan di luar itu tetap butuh keputusan baru.
 - pengelolaan akun media sosial atau Google Maps milik UMKM
 - akun untuk calon penghuni
 
@@ -418,7 +423,9 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
   `ML_BASE_URL`, `ML_TIMEOUT_SECONDS`, `WHATSAPP_NUMBER`, `KOST_ADDRESS`,
   `KOST_MAP_LAT`, `KOST_MAP_LNG`, `KOST_MAPS_URL`, `KOST_MAPS_EMBED_URL`.
 - Konfigurasi `kost-ml`: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`,
-  `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`, `GEMINI_THINKING_LEVEL`.
+  `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`, `GEMINI_THINKING_LEVEL`,
+  `EMBEDDING_MODEL` (model embedding Vertex AI untuk retrieval chatbot; bila
+  kosong, retrieval nonaktif dan chatbot memakai pencocok kata kunci FAQ).
 - `FIREBASE_WEB_API_KEY` adalah pengenal publik proyek yang memang terlihat
   di browser, bukan kunci rahasia. Kunci rahasia tidak boleh ada.
 - Konfigurasi dibaca di server saat request, supaya satu image bisa dipakai

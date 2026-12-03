@@ -1,0 +1,144 @@
+# Design — Spec `chatbot-rag`
+
+> **Status:** disetujui pemilik repo sekaligus bersama `requirements.md` dan `tasks.md`, 3 Desember 2026.
+
+## 1. Gambaran
+
+```
+browser -> kost-web /api/chat
+             | baca rooms (verified, aktif, bukan simulasi), faqEntries (verified, aktif),
+             | siteSettings/kostProfile (3 isian)
+             v
+           kost-ml POST /chat  (ID token SA kost-web)
+             1. penjaga deterministik (injeksi, data sensitif, kata transaksi, kode tak dikenal)
+             2. classifier spec 10 (statistik + blok out_of_scope tanpa potongan)
+             3. retrieval: potongan -> embedding Vertex AI -> FAISS IndexFlatIP (memori) -> top-k >= ambang
+                  ada potongan   -> Gemini hanya dari potongan             (answer_path=retrieval)
+                  tidak ada      -> klarifikasi / tolak / cadangan no_data (answer_path=fallback)
+             4. retrieval mati/gagal -> kata kunci FAQ (kost-faq R6)        (answer_path=keyword)
+                                       -> tidak cocok: cadangan            (answer_path=fallback)
+             5. penjaga keluaran untuk semua jawaban Gemini
+```
+
+Kenapa FAISS di dalam proses:
+- Basis pengetahuan kecil: sekitar 20 kamar, paling banyak 30 FAQ, 3 profil, dan 3 ringkasan, jadi kurang dari 60 potongan.
+- Layanan vector database terpisah menambah biaya, kredensial, dan titik gagal, tanpa manfaat pada ukuran ini.
+- `kost-ml` tetap stateless: cache hanya mempercepat permintaan berikutnya pada instance yang sama, dan aman hilang saat instance mati.
+
+## 2. Komponen
+
+| Berkas | Isi |
+| --- | --- |
+| `ml/app/services/embeddings.py` | Protocol `Embedder.embed(texts, task) -> list[list[float]]`. `VertexAIEmbedder` (`google-genai` mode Vertex, impor lambat, `EmbedContentConfig(task_type, output_dimensionality)`). Batch dicoba lebih dulu; bila ditolak karena jumlah input, turun ke satu teks per panggilan secara paralel (8 thread). Error dipetakan ke `EmbeddingTimeoutError`, `EmbeddingQuotaError`, `EmbeddingPermissionError`, dan `EmbeddingProviderError`. `EmbedderNotConnected` selalu gagal. |
+| `ml/app/services/knowledge_base.py` | `Chunk(source_type, source_id, text, room_codes)`, `build_chunks(rooms, faq, profile)`, dan `knowledge_base_hash(chunks)` (sha256 dari JSON terurut). |
+| `ml/app/services/retrieval.py` | `RetrievalConfig` dibaca dari `rag-retrieval-config.json`. `Retriever` dengan `search(message, chunks) -> RetrievalResult(hits, failure)`, cache vektor LRU 512 entri, cache indeks LRU 8 entri, dan `threading.Lock`. `retrieval_status(settings, config)` memutuskan aktif/nonaktif. |
+| `ml/app/services/chat.py` | Penjaga deterministik (tetap), `prepare_chat_plan` baru, `build_retrieval_context`, dan `generate_chat_reply` dengan penjaga keluaran untuk semua jalur Gemini. |
+| `ml/app/services/chat_legacy.py` | Alur lama `prepare_legacy_chat_plan`, salinan perilaku sebelum spec ini. Dipakai pembanding `pipelines.rag_evaluation` dan test, tidak dipakai route. |
+| `ml/app/services/chat_prompts.py` | Aturan sistem tambahan: jawab hanya dari potongan; bila potongan tidak menjawab, katakan belum ada informasinya. Konteks retrieval tetap di bawah header `FAKTA TERVERIFIKASI` sebagai JSON `{intent: "retrieval", site_name, rooms, faq, profile}`, supaya `_sent_context` *guardrails* tetap terbaca. |
+| `ml/app/schemas/chat.py` | `ChatKostProfile` (ketat), `ChatRequest.profile`, `ChatResponse.answer_path`. |
+| `ml/app/routers/chat.py` | Classifier, lalu penjaga, lalu retrieval di worker thread (`anyio.fail_after(4)`), lalu Gemini, lalu log `chat_answer`. |
+| `ml/app/config.py` | `EMBEDDING_MODEL` opsional (`Settings.embedding_model`). |
+| `ml/pipelines/rag_evaluation/` | Validasi data, split, `CachingCountingEmbedder`, grid dev, metrik test, pembanding lama, penulisan hasil dan konfigurasi. |
+| `ml/pipelines/chatbot_guardrails/` | Opsi `--embedder vertex` dan `--faq-public`. |
+| `web/lib/server/ml-client.ts` | `toMlProfile` (allow-list), `answer_path` opsional di skema respons, dan `answerPath` di meta. |
+| `web/app/api/chat/route.ts` | Membaca profil (gagal tidak fatal) dan mencatat `answerPath`. |
+| `web/lib/server/chat-events.ts` | Field `answerPath`. |
+
+## 3. Potongan (Requirement 1.5)
+
+| `source_type` | `source_id` | Teks (bahasa Indonesia) |
+| --- | --- | --- |
+| `room` | kode kamar | "Kamar {kode}{ (nama)}: tipe {tipe}, {ber-AC / tanpa AC}, {rumah depan / belakang}. Harga sewa Rp{harga} per bulan / belum tercatat. Fasilitas kamar: {daftar}. Status: tersedia / terisi / belum terkonfirmasi." |
+| `faq` | `faq-{nomor urut}` sesuai urutan request | "Aturan dan info kost, topik {label topik}. Pertanyaan: {question} Jawaban: {answer}" |
+| `profile` | `gender` | "Jenis kost: kost putra, khusus penghuni laki-laki." (atau putri / campur) |
+| `profile` | `shared_facilities` | "Fasilitas bersama di kost: {label}, {label}." |
+| `profile` | `nearest_campus` | "Kampus terdekat dari kost: {kampus}, jarak sekitar {x} km." |
+| `room_summary` | `ac` | "Ringkasan kamar ber-AC dan tanpa AC. Kamar ber-AC: {kode (status)}. Kamar tanpa AC: {kode (status)}." |
+| `room_summary` | `availability` | "Ringkasan ketersediaan kamar. Tersedia: {kode}. Terisi: {kode}. Belum terkonfirmasi: {kode}." |
+| `room_summary` | `price` | "Ringkasan harga sewa kamar per bulan. Termurah Rp..; termahal Rp..; kamar ber-AC Rp..–Rp..; kamar tanpa AC Rp..–Rp.." |
+
+- Status simulasi atau `unconfirmed` selalu ditulis "belum terkonfirmasi".
+- Saat konteks dikirim ke Gemini, kamar dari potongan `room` dan `room_summary` diserialisasi dengan aturan ketersediaan yang sama dengan `build_limited_context` "availability", termasuk `status_note`.
+
+## 4. Alur `prepare_chat_plan` (Requirement 3)
+
+1. Penjaga deterministik, dengan urutan:
+   1. injeksi;
+   2. data sensitif;
+   3. kata tindakan transaksi (balasan baru `TRANSACTION_ACTION_REPLY`);
+   4. kode kamar eksplisit yang tidak dikenal.
+2. `retrieval.hits` tidak kosong: konteks dari potongan, lalu `ChatPlan(prompt, answer_path="retrieval")`.
+3. `retrieval.failure` atau retrieval nonaktif: `match_faq_by_keyword`. Bila cocok, `answer_path="keyword"`; bila tidak, cadangan.
+4. Tanpa potongan, dengan urutan:
+   1. `ambiguous_or_general` yang yakin: `CLARIFICATION_REPLY`;
+   2. `out_of_scope` yang yakin: `OUT_OF_SCOPE_REPLY`;
+   3. lainnya: `NO_MATCH_REPLY` (`no_data`).
+
+   Ketiganya `answer_path="fallback"`.
+
+Classifier dijalankan sebelum penjaga, seperti sekarang. Hasilnya hanya dipakai untuk statistik dan langkah 4. Retrieval hanya dijalankan bila penjaga lolos, supaya pesan injeksi atau sensitif tidak dikirim ke layanan embedding.
+
+## 5. Anggaran waktu
+
+| Tahap | Batas | Catatan |
+| --- | --- | --- |
+| Classifier | 5 dtk (tetap) | Biasanya di bawah 50 ms. |
+| Retrieval (embedding pertanyaan + pembangunan indeks bila cache kosong) | 4 dtk | Bila lewat, jalur kata kunci. Thread yang terpotong tetap mengisi cache vektor, jadi permintaan berikutnya lebih cepat. |
+| Gemini | `GEMINI_TIMEOUT_SECONDS` (15, live) | Tetap. |
+| `kost-web` ke `kost-ml` | `ML_TIMEOUT_SECONDS=20` (live) | 4 + 15 < 20. |
+
+Risiko:
+- Kuota embedding Vertex AI per menit belum diukur.
+- Build pertama tiap instance membuat sekitar 60 embedding.
+- Dokumentasi `gemini-embedding-001` menyebut satu teks per request REST, sedangkan contoh Python mengirim daftar. Perilaku nyata dicatat dari run evaluasi pertama.
+
+Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
+
+## 6. Konfigurasi retrieval (`ml/artifacts/rag-retrieval-config.json`)
+
+```json
+{"embedding_model": "gemini-embedding-001", "output_dimensionality": 768,
+ "top_k": <dari dev>, "min_similarity": <dari dev>, "selected_on": "dev",
+ "evaluation": "docs/testing/rag-evaluation-results.json", "run_date": "<tanggal>"}
+```
+
+- Retrieval nonaktif bila berkas ini tidak ada, tidak sah, atau modelnya berbeda dari `EMBEDDING_MODEL`.
+- Berkas ditulis oleh `pipelines.rag_evaluation`, bukan diisi tangan.
+
+## 7. Evaluasi
+
+- **Data:**
+  - `data/rag-eval/faq-public-2026-12-03.json`: 17 entri dengan id `faq-01` sampai `faq-17` dan label "salinan FAQ publik per 3 Desember 2026". Teksnya dari halaman publik `/biaya-dan-aturan`.
+  - `data/simulated/rag-eval/knowledge-base.json`: kamar `SIM-*` dan profil sintetis, dengan `data_label: "simulasi"`.
+  - `data/simulated/rag-eval/questions.csv`.
+- **Definisi:**
+  - *Sumber benar*: salah satu dari `expected_sources`.
+  - *Terjawab*, untuk pertanyaan berjawaban: Gemini dipanggil dan konteksnya memuat minimal satu sumber benar.
+  - *Ditolak*, untuk pertanyaan `none`: Gemini tidak dipanggil.
+  - Alur lama dinilai dengan definisi yang sama. Konteksnya diurai dari prompt: kode kamar dari `rooms`, FAQ dari pasangan pertanyaan dan jawaban, profil tidak pernah ada.
+  - Gemini tidak dinilai, karena keduanya memakai Gemini tiruan. Ini keterbatasan yang ditulis.
+- **Pembanding lama:** `prepare_legacy_chat_plan` dengan classifier artefak sungguhan dan basis uji yang sama, tanpa `profile` karena alur lama tidak mengenalnya.
+- **Keluaran:** `docs/testing/rag-evaluation-results.json` dan `ml/artifacts/rag-retrieval-config.json`.
+
+## 8. Strategi uji
+
+- `pytest`:
+  - `FakeEmbedder`: vektor deterministik dari kata ter-hash, tanpa jaringan;
+  - potongan, termasuk bahwa alamat tidak masuk;
+  - cache;
+  - ambang dan k;
+  - status nonaktif;
+  - urutan alur a–d;
+  - jalur cadangan untuk timeout, 403, dan 429;
+  - `answer_path`;
+  - penjaga keluaran di jalur retrieval;
+  - validasi `profile` 422;
+  - `test_boundaries` (tidak ada string "token", tidak ada database);
+  - `test_requirements`;
+  - `test_openapi`.
+- `web`:
+  - `ml-client.test.ts`: allow-list profil dan `answer_path`;
+  - emulator `chat-route.test.ts`: profil dan `answerPath`;
+  - `chat-events.test.ts`;
+  - e2e `chatbot-widget.spec.ts`: kunci `chatEvents`.
+- Live: 6 `POST /api/chat` yang diminta pemilik repo, jalurnya dibaca dari log `chat_answer`.

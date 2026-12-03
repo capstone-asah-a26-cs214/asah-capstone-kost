@@ -184,7 +184,7 @@ Catatan:
 - Gangguan `kost-ml` atau Gemini bukan error HTTP. `kost-web` tetap menjawab 200 dengan `reply_type` bernilai `fallback`. Ini termasuk saat `kost-ml` tidak terjangkau, menolak panggilan, atau melewati batas waktu (`ml_unavailable`).
 - Bila Firestore tidak terjangkau, penghitung dan fakta kamar tidak bisa dibaca. `kost-web` tidak memanggil `kost-ml` dan menjawab 200 dengan `fallback_reason` bernilai `no_data`.
 - `kost-web` yang membaca fakta kamar dari Firestore dan mengirimnya ke `kost-ml` (bagian 4.4).
-- Setelah menghasilkan jawaban 200 (ketika Firestore terjangkau), `kost-web` mencatat metadata jawaban saja ke koleksi `chatEvents` (tanggal WIB, `intent`, `is_confident`, `generated_by`, `fallback_reason`, jumlah `room_codes`, dan waktu server), tanpa teks pesan, isi jawaban, ID pengunjung, atau IP; kegagalan pencatatan tidak mengganggu respons 200 (spec `model-service-chatbot`, 1 Desember 2026).
+- Setelah menghasilkan jawaban 200 (ketika Firestore terjangkau), `kost-web` mencatat metadata jawaban saja ke koleksi `chatEvents` (tanggal WIB, `intent`, `is_confident`, `generated_by`, `fallback_reason`, jumlah `room_codes`, jalur jawaban `answerPath` sejak kontrak 0.10, dan waktu server), tanpa teks pesan, isi jawaban, ID pengunjung, atau IP; kegagalan pencatatan tidak mengganggu respons 200 (spec `model-service-chatbot`, 1 Desember 2026).
 
 ### 2.3 `POST /api/chat/warmup`
 
@@ -437,7 +437,7 @@ Kontrak ini berlaku untuk model yang dilatih sendiri maupun Gemini:
 
 ### 4.4 `POST /chat`
 
-Menyusun jawaban chatbot dari fakta kamar dan FAQ terverifikasi. Pemilik: `model-service-chatbot` (diperluas oleh `kost-faq`, 2 Desember 2026).
+Menyusun jawaban chatbot dari fakta kamar, FAQ terverifikasi, dan profil kost. Pemilik: `model-service-chatbot` (diperluas oleh `kost-faq`, 2 Desember 2026, dan `chatbot-rag`, 3 Desember 2026).
 
 Request:
 
@@ -448,8 +448,9 @@ Request:
 | `rooms` | array | ya | Fakta kamar publik. Boleh kosong. Tiap entri: `code`, `name`, `room_type`, `monthly_price`, `facilities`, `house_location`, `has_ac`, `status`, `status_updated_at`, `is_status_simulated`. |
 | `site` | objek | ya | `name` dan `address`. |
 | `faq` | array | tidak | Opsional (bawaan `[]`), paling banyak `30` entri. Tiap entri objek ketat: `topic` (daftar tertutup 15 nilai: `jenis_kost`, `sekamar_berdua`, `jam_malam`, `tamu`, `merokok`, `hewan`, `survei`, `akses`, `pembayaran`, `jaminan`, `fasilitas`, `keamanan`, `layanan`, `listrik`, `lainnya`), `question` (1 sampai 200 karakter), dan `answer` (1 sampai 600 karakter). |
+| `profile` | objek atau tidak ada | tidak | Profil kost (spec `chatbot-rag`, kontrak 0.10). Objek ketat: `gender` (`putra`, `putri`, atau `campur`; wajib), `shared_facilities` (array label fasilitas bersama, paling banyak `11`, tiap label 1 sampai 60 karakter; bawaan `[]`), `nearest_campus` (nama kampus terdekat 1 sampai 80 karakter, atau `null`), `distance_km` (angka `0` sampai `20`, atau `null`). Tidak dikirim bila pengelola belum mengisi profil. |
 
-`kost-web` yang mengisi `rooms`, `site`, dan `faq`, karena `kost-ml` tidak menyentuh database. `kost-web` hanya mengirim entri `faq` yang berstatus `verified` dan `active: true`. Request tidak boleh memuat data pengelola, kamar draf, kamar dengan sumber data simulasi, entri FAQ draf atau tidak aktif, pengenal pengunjung, nomor rekening, foto bukti bayar, atau data pribadi siapa pun.
+`kost-web` yang mengisi `rooms`, `site`, `faq`, dan `profile`, karena `kost-ml` tidak menyentuh database. `kost-web` hanya mengirim entri `faq` yang berstatus `verified` dan `active: true`. Dari profil kost, `kost-web` hanya mengirim jenis kost, label fasilitas bersama, nama kampus terdekat, dan jaraknya. Request tidak boleh memuat data pengelola, kamar draf, kamar dengan sumber data simulasi, entri FAQ draf atau tidak aktif, pengenal pengunjung, nomor rekening, foto bukti bayar, nomor WhatsApp, koordinat, atau data pribadi siapa pun.
 
 Kamar dengan `is_status_simulated` bernilai `true` tetap dikirim, tetapi statusnya bukan fakta terverifikasi: `price`, `facilities`, dan `location_and_contact` boleh dijawab dari fakta terverifikasi kamar tersebut, sedangkan `availability` selalu diperlakukan belum terkonfirmasi dan diarahkan ke pengelola lewat WhatsApp (spec `model-service-chatbot`, 1 Desember 2026).
 
@@ -467,6 +468,7 @@ Response 200:
 | `generated_by` | string | `generative` atau `static_faq`. |
 | `model` | string atau null | Nama model generatif yang dipakai. `null` untuk FAQ statis. |
 | `faq_match` | string atau null | `"keyword"` bila jawaban berasal dari jalur pencocokan kata kunci FAQ untuk pertanyaan yang tidak yakin diklasifikasi atau `out_of_scope` (lihat catatan di bawah), termasuk bila jawaban Gemini kemudian diganti jawaban cadangan. `null` untuk semua jalur lain. Selalu ada di respons 200. |
+| `answer_path` | string | Jalur jawaban (spec `chatbot-rag`, kontrak 0.10): `retrieval` bila Gemini dipanggil dengan potongan hasil retrieval, `keyword` bila Gemini dipanggil lewat jalur kata kunci FAQ, dan `fallback` bila Gemini tidak dipanggil (penjaga deterministik, klarifikasi, penolakan `out_of_scope`, atau tidak ada potongan di atas ambang). Untuk `retrieval` dan `keyword`, nilainya tetap sama walaupun jawaban Gemini kemudian diganti jawaban cadangan karena timeout, kuota, error, atau penjaga keluaran. Selalu ada di respons 200. |
 
 Error:
 
@@ -477,20 +479,25 @@ Error:
 
 Catatan:
 
-- **Jalur kata kunci FAQ** (spec `kost-faq` Requirement 6, 3 Desember 2026) dijalankan sesudah penjaga *prompt injection* dan data sensitif, pada dua cabang:
-  - Pertanyaan `unknown` atau tidak yakin.
-  - Pertanyaan `out_of_scope` yakin yang tidak memuat kata tindakan transaksi (booking, transfer, bayar, kunci/tahan kamar, rekening, bukti bayar, dan sejenisnya).
-
-  `kost-ml` mencocokkan kata kunci topik FAQ per kata utuh terhadap `faq`:
-  - Bila semua entri yang cocok berasal dari tepat satu topik, `kost-ml` memanggil Gemini dengan konteks yang hanya memuat entri FAQ topik itu (tanpa fakta kamar). Responsnya memuat `intent: "house_rules"`, `is_confident: false`, `confidence` skor asli classifier, dan `faq_match: "keyword"`.
-  - Bila nol atau lebih dari satu topik yang cocok, atau `faq` kosong, jawaban cadangan semula tetap dipakai (`low_confidence` atau `out_of_scope`) dengan `faq_match: null`.
-- Jawaban Gemini ber-intent `house_rules` yang menjanjikan tindakan (memanggil tukang, memperbaiki, mencatat atau meneruskan permintaan) diganti jawaban cadangan statis (`fallback`, `out_of_scope`) yang mengarahkan ke WhatsApp pengelola.
+- **Urutan alur** (spec `chatbot-rag`, 3 Desember 2026; menggantikan alur per intent dari `model-service-chatbot` dan `kost-faq`):
+  1. Penjaga deterministik selalu paling depan dan tidak memanggil Gemini:
+     - *prompt injection*: `fallback`, `out_of_scope`;
+     - permintaan data sensitif, termasuk nomor rekening dan bukti bayar: `fallback`, `out_of_scope`;
+     - kata tindakan transaksi (booking, transfer, bayar sekarang, kunci/tahan kamar, rekening, bukti bayar, dan sejenisnya), untuk semua intent: `fallback`, `out_of_scope`;
+     - kode kamar eksplisit yang tidak ada di `rooms`: `fallback`, `no_data`.
+  2. Classifier tetap dijalankan. Hasilnya dicatat di `intent`, `confidence`, dan `is_confident`.
+  3. Retrieval: `kost-ml` memecah `rooms`, `faq`, dan `profile` menjadi potongan teks. Potongan itu, dan pertanyaan, diubah menjadi embedding lewat Vertex AI (model dari env `EMBEDDING_MODEL`). Lalu `kost-ml` mengambil paling banyak `k` potongan dengan kemiripan di atas ambang. Nilai `k` dan ambang berasal dari `ml/artifacts/rag-retrieval-config.json`, yang ditentukan dari set dev `pipelines.rag_evaluation`. `site.address` tidak masuk potongan.
+     - Bila ada potongan di atas ambang, Gemini dipanggil dengan konteks yang hanya memuat potongan itu (`answer_path: "retrieval"`). Gemini wajib mengatakan informasinya belum ada bila potongan tidak menjawab pertanyaan. Ini berlaku juga untuk pertanyaan `unknown`, tidak yakin, atau `out_of_scope`.
+     - Bila tidak ada potongan di atas ambang: `ambiguous_or_general` yang yakin mendapat klarifikasi (`clarification`), `out_of_scope` yang yakin mendapat penolakan (`fallback`, `out_of_scope`), dan sisanya mendapat jawaban cadangan (`fallback`, `no_data`) dengan arahan WhatsApp. Semua dengan `answer_path: "fallback"`.
+  4. Jalur cadangan: bila retrieval nonaktif (`EMBEDDING_MODEL` kosong atau berbeda dari model di konfigurasi retrieval) atau embedding gagal atau melewati batas waktu, `kost-ml` memakai pencocok kata kunci FAQ (`kost-faq` Requirement 6). Bila semua entri yang cocok berasal dari tepat satu topik, Gemini dipanggil dengan konteks FAQ topik itu saja (`intent: "house_rules"`, `is_confident: false`, `faq_match: "keyword"`, `answer_path: "keyword"`). Bila tidak, jawaban cadangan seperti langkah 3.
+- Penjaga keluaran berlaku untuk semua jawaban Gemini, baik `retrieval` maupun `keyword`:
+  - jawaban yang menjanjikan tindakan (memanggil tukang, memperbaiki, mencatat atau meneruskan permintaan) diganti jawaban cadangan statis (`fallback`, `out_of_scope`);
+  - jawaban yang memuat nomor rekening, bukti bayar, konfirmasi booking, deretan angka panjang, atau klaim kamar tersedia tanpa dasar diganti jawaban cadangan (`fallback`, `provider_error`).
 
 - Timeout, kuota habis, dan error Gemini dijawab 200 dengan `reply_type` bernilai `fallback`, bukan error HTTP.
-- `ambiguous_or_general` (`reply_type: "clarification"`) dan `out_of_scope` (`reply_type: "fallback"`) dijawab teks tetap dari `kost-ml` (`generated_by: "static_faq"`, `model: null`) tanpa memanggil Gemini.
-- Untuk intent yakin (`is_confident: true`) pada `house_rules`, `price`, `facilities`, `availability`, dan `location_and_contact`, `kost-ml` memilih entri `faq` yang relevan dengan pertanyaan dan menyertakannya ke Gemini dengan instruksi menjawab HANYA dari fakta kamar dan FAQ yang dikirim. Khusus `house_rules` tanpa entri `faq` yang relevan (termasuk saat `faq` kosong atau aturan yang ditanyakan tidak ada di `faq`), `kost-ml` tetap mengembalikan jawaban cadangan `fallback` (`no_data`) tanpa memanggil Gemini.
+- Klarifikasi dan penolakan dijawab teks tetap dari `kost-ml` (`generated_by: "static_faq"`, `model: null`) tanpa memanggil Gemini.
 - Aturan tetap: chatbot tidak pernah memberi nomor rekening, foto bukti bayar, atau data pribadi penghuni maupun pengelola; permintaan seperti itu ditolak deterministik (`fallback`, `out_of_scope`) tanpa memanggil Gemini.
-- `kost-ml` hanya mengirim ke Gemini fakta kamar dan FAQ yang diperlukan untuk pertanyaan itu.
+- `kost-ml` hanya mengirim ke Gemini potongan yang terambil untuk pertanyaan itu. Teks potongan dan pertanyaan dikirim ke layanan embedding Vertex AI; `kost-ml` tidak menyimpan keduanya di disk dan tidak menulisnya ke log.
 - `kost-web` meneruskan `reply`, `reply_type`, `fallback_reason`, `intent`, dan `room_codes` ke browser. Field lain hanya untuk pencatatan di sisi server (termasuk metadata `chatEvents`).
 
 ### 4.5 `POST /predict-price`
@@ -581,3 +588,4 @@ Tetap tidak ada:
 | 0.7 | 2 Desember 2026 | Spec `price-prediction` Tahap 2 (keputusan pemilik repo, 2 Desember 2026): menambah endpoint internal `kost-web` → `kost-ml` `POST /predict-price` (bagian 1.1, 4.5, dan 5) khusus untuk panel pengelola memakai model aktif v4 (`price-model.joblib`), tanpa endpoint publik di `kost-web`. |
 | 0.8 | 2 Desember 2026 | Spec `kost-faq` (keputusan pemilik repo, 2 Desember 2026): menambah nilai `biaya_dan_aturan` pada `page` di `POST /api/visits` (bagian 2.6) dan menambah field opsional `faq` (maks 30 entri `topic`, `question`, `answer`) serta aturan penyertaan FAQ dan larangan nomor rekening / foto bukti bayar / data penghuni pada `POST /chat` (bagian 4.4). |
 | 0.9 | 3 Desember 2026 | Revisi spec `kost-faq` Requirement 6 (keputusan pemilik repo, 3 Desember 2026): menambah field respons `faq_match` (`"keyword"` atau `null`) pada `POST /chat` (bagian 4.4), menuliskan jalur pencocokan kata kunci FAQ untuk pertanyaan tidak yakin dan `out_of_scope` tanpa kata tindakan transaksi, serta penjaga janji tindakan. `kost-web` mengabaikan field tambahan, jadi tidak ada perubahan di `kost-web`. Tidak ada endpoint atau kode error baru. |
+| 0.10 | 3 Desember 2026 | Spec `chatbot-rag` (keputusan pemilik repo, 3 Desember 2026): `POST /chat` (bagian 4.4) menerima field opsional `profile` (jenis kost, fasilitas bersama, kampus terdekat, jarak) dan mengembalikan `answer_path` (`retrieval`, `keyword`, atau `fallback`). Urutan alur diganti menjadi penjaga deterministik, retrieval embedding + FAISS, lalu jalur cadangan kata kunci FAQ. `chatEvents` mencatat `answerPath` (bagian 2.2). Tidak ada endpoint atau kode error baru. `kost-ml` baru tetap menerima request tanpa `profile`, jadi `kost-ml` di-deploy lebih dulu. |

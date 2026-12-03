@@ -2,6 +2,8 @@
 
 > **Status:** disetujui pemilik repo pada **1 Desember 2026** (persetujuan sekaligus untuk `requirements.md`, `design.md`, dan `tasks.md`; penahanan "menunggu Andi" dicabut karena repo ini proyek pribadi referensi, `docs/keputusan.md`). Seluruh Jawaban 1–12 serta Requirement 7 (`chatEvents` + tabel 30 hari di `/pengelola/indikator`) dan Requirement 8 (uji *guardrails* baru di `ml/tests/data/` + `pipelines.chatbot_guardrails`) telah diterapkan.
 >
+> **Catatan 3 Desember 2026 (spec `chatbot-rag`):** alur jawaban `POST /chat` per intent (pertanyaan `unknown` atau tidak yakin langsung ke FAQ statis; `out_of_scope` selalu ditolak) digantikan oleh retrieval embedding + FAISS (`.kiro/specs/chatbot-rag/requirements.md` R3). Classifier tetap dijalankan untuk statistik dan hanya memblokir `out_of_scope` yang yakin tanpa potongan di atas ambang. Widget, batas pesan, `chatEvents`, dan privasi tidak berubah, kecuali tambahan field `answerPath`.
+>
 > **Pemilik spec:** Andi, Azim; Fawwaz, Darren (`CLAUDE.md` bagian 3).
 >
 > **Sumber:**

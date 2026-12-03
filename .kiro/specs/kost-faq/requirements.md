@@ -1,6 +1,7 @@
 # Requirements — Spec `kost-faq` (FAQ Aturan Kost, Panel Pengelola, Halaman Publik, & Integrasi Chatbot)
 
 > **Status:** disetujui pemilik repo sekaligus (`requirements.md`, `design.md`, `tasks.md`) pada 2 Desember 2026.
+> **Catatan 3 Desember 2026 (spec `chatbot-rag`):** alur jawaban chatbot di Requirement 4 dan 6 digantikan oleh retrieval embedding + FAISS (`.kiro/specs/chatbot-rag/requirements.md` R3). Pencocok kata kunci FAQ R6 tetap ada, tetapi hanya sebagai jalur cadangan saat embedding tidak tersedia. Kata tindakan transaksi kini ditolak untuk semua intent. Requirement 1–3 dan 5 tidak berubah.
 > **Sumber keputusan:** hasil wawancara tim dengan pengelola Kost Umik Susi (rekaman, Desember 2026; transkrip tidak disimpan di repo).
 > **Batas privasi:** tidak memuat nama orang, data atau cerita tentang penghuni, nomor rekening, foto bukti bayar, nomor WhatsApp nyata, alamat resmi, koordinat, atau tautan Maps di repo, dataset, FAQ, maupun chatbot.
 

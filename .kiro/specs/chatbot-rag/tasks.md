@@ -1,0 +1,52 @@
+# Tasks — chatbot-rag
+
+> **Status:** disetujui pemilik repo sekaligus bersama `requirements.md` dan `design.md`, 3 Desember 2026.
+>
+> **Aturan centang:** task `ml` dicentang setelah `pip check` dan `pytest` lulus. Task `web` dicentang setelah `tsc`, `lint`, `npm run test:all`, dan `npm run test:e2e` lulus. Semua log disimpan di `F:\kost-scratch\`.
+
+- [ ] **Task 1 — Keputusan, `CLAUDE.md`, kontrak v0.10, dan spec**
+  - Requirement: semua.
+  - `docs/keputusan.md`, `CLAUDE.md` bagian 4, 6, 11, `docs/api-contract.md` 2.2 dan 4.4, serta tiga berkas spec ini.
+
+- [ ] **Task 2 — Paket dan konfigurasi `kost-ml`**
+  - Requirement: R2.1, R2.2.
+  - `faiss-cpu==1.16.0` dan `packaging==26.3` (pindah dari dev) di `ml/requirements.txt`; `numpy` tetap `2.5.5`.
+  - `EMBEDDING_MODEL` di `config.py` dan `.env.example`.
+
+- [ ] **Task 3 — Embedding, potongan, dan retrieval**
+  - Requirement: R1.5–R1.7, R2.3–R2.7.
+  - `embeddings.py`, `knowledge_base.py`, `retrieval.py`, beserta test-nya.
+
+- [ ] **Task 4 — Alur `POST /chat` baru dan profil**
+  - Requirement: R1.4, R3, R4.1, R4.3.
+  - Skema, `chat.py`, `chat_legacy.py`, `chat_prompts.py`, `chat_faq.py`, router, dan `application.py`.
+  - Test alur, ekspor ulang `docs/openapi.json`.
+
+- [ ] **Task 5 — Data uji RAG**
+  - Requirement: R5.1, R5.2.
+  - Salinan FAQ publik, kamar dan profil sintetis, set pertanyaan, dan entri kamus data.
+
+- [ ] **Task 6 — Pipeline `rag_evaluation` dan konfigurasi retrieval**
+  - Requirement: R5.3–R5.6, R5.9.
+  - Jalankan dengan embedding sungguhan. Tulis `docs/testing/rag-evaluation-results.json` dan `ml/artifacts/rag-retrieval-config.json`.
+
+- [ ] **Task 7 — *Guardrails* dua putaran dengan retrieval**
+  - Requirement: R5.7.
+  - Laporkan perubahan apa adanya.
+
+- [ ] **Task 8 — `kost-web`: profil dan `answerPath`**
+  - Requirement: R1.1–R1.3, R4.2.
+  - `ml-client.ts`, `route.ts`, `chat-events.ts`, dan test unit, emulator, e2e.
+
+- [ ] **Task 9 — Dokumentasi dan gerbang**
+  - Requirement: R6.
+  - `README.md` bagian RAG dan sumber, catatan uji `docs/testing/chatbot-rag.md`.
+  - `pip check`, `pytest`, `tsc`, `lint`, `test:all`, `test:e2e` dengan log. Commit dan push.
+
+- [ ] **Task 10 — Deploy dan uji live**
+  - Requirement: R2, R3, R4 di live.
+  - Ukuran image `kost-ml` sebelum dan sesudah.
+  - Cek IAM baca-saja.
+  - Deploy `kost-ml` (B4, env sama + `EMBEDDING_MODEL`, rollback `kost-ml-00007-ggr`), lalu `kost-web` (B7, rollback `kost-web-00019-7jp`).
+  - Tepat 6 `POST /api/chat`.
+  - `STATUS.md`, commit, push.
