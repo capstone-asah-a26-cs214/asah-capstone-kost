@@ -71,6 +71,13 @@ Kenapa FAISS di dalam proses:
   - Alasan: pada evaluasi percakapan dengan Gemini sungguhan (`log-942`), pil `price_ac` dan `price_non_ac` (sumber `room_summary:price`) dinilai `answerable=false`. Konteksnya waktu itu hanya berisi 12 objek kamar, tanpa kalimat ringkasan harga.
   - Ini perbaikan penyusunan konteks. Teks dan aturan pembuatan pil tidak berubah.
 
+- **4 Desember 2026, keputusan pemilik repo (R1.13–R1.14, `chatbot-conversation` design §12):**
+  - `ac`: "Ringkasan kamar ber-AC dan tanpa AC. Kamar ber-AC tersedia: {kode}. {n} kamar ber-AC lain terisi. ..." dan sama untuk tanpa AC.
+  - `availability`: "Ringkasan ketersediaan kamar kosong. Tersedia: {kode}. Terisi: {n} kamar. Belum terkonfirmasi: {m} kamar."
+  - `facility-<slug>`: "Kamar tersedia dengan {label}: {kode}. {n} kamar lain dengan {label} sedang terisi." atau "Belum ada kamar tersedia dengan {label}. ...".
+  - `room_codes` semua ringkasan hanya kamar tersedia. Ringkasan harga tetap rentang semua kamar.
+  - Fasilitas kamar yang termasuk fasilitas bersama profil tidak masuk potongan `room`, `facility-*`, `facilities`, maupun konteks.
+
 ## 4. Alur `prepare_chat_plan` (Requirement 3)
 
 1. Penjaga deterministik, dengan urutan:
@@ -79,8 +86,8 @@ Kenapa FAISS di dalam proses:
    3. kata tindakan transaksi (balasan baru `TRANSACTION_ACTION_REPLY`);
    4. kode kamar eksplisit yang tidak dikenal;
    5. kata kunci lokasi (`chatbot-conversation` R14.1), dijawab `location` tanpa embedding.
-1a. Pil (`chatbot-conversation` R4.7), lalu hitung kamar (`chatbot-conversation` R17, design §11.3): bila `parse_room_query` menemukan syarat, `ChatPlan(prompt, answer_path="computed")` dari hasil hitungan, tanpa embedding (R3.9).
-2. `retrieval.hits` tidak kosong: bila hit teratas `profile:location`, jawab `location` tanpa Gemini; bila tidak, `profile:location` dibuang, lalu konteks dari potongan, lalu `ChatPlan(prompt, answer_path="retrieval")`.
+1a. Pil (`chatbot-conversation` R4.7), lalu ringkasan aturan (`chatbot-conversation` R20, tanpa embedding), lalu hitung kamar (`chatbot-conversation` R17, design §11.3): bila `parse_room_query` menemukan syarat, `ChatPlan(prompt, answer_path="computed")` dari hasil hitungan, tanpa embedding (R3.9).
+2. `retrieval.hits` tidak kosong: bila hit teratas `profile:location`, jawab `location` tanpa Gemini; bila tidak, `profile:location` dibuang, lalu konteks dari potongan, lalu `ChatPlan(prompt, answer_path="retrieval")`. Potongan FAQ topik menginap (`chatbot-conversation` R21) digabung di depan; bila hasil kosong atau retrieval gagal, potongan topik itu sendiri menjadi konteks. Potongan kamar tidak tersedia dibuang kecuali kodenya ditanya langsung (`chatbot-conversation` R16.7).
 3. `retrieval.failure` atau retrieval nonaktif: `match_faq_by_keyword`. Bila cocok, `answer_path="keyword"`; bila tidak, cadangan.
 4. Tanpa potongan, dengan urutan:
    1. `ambiguous_or_general` yang yakin: `CLARIFICATION_REPLY`;

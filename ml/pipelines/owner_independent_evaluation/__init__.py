@@ -13,7 +13,11 @@ labelled "uji independen pemilik repo #2". The ten questions the owner asked on 
 4 December 2026, without paraphrases. Set 2 was used to fix the system, so it is no longer
 independent (see its README).
 
-Both sets are kept apart from the RAG set and the conversation set.
+Set 3 (chatbot-conversation R16.5 to R22): data/eval/uji-independen-pemilik-3/questions.csv,
+labelled "uji independen pemilik repo #3". Three questions the owner named on 4 December 2026 with
+the decisions that followed test 2. Used to fix the system, so not independent (see its README).
+
+All sets are kept apart from the RAG set and the conversation set.
 
 Each question is sent once, without history, through POST /chat of the real app: the real
 classifier, real retrieval with ml/artifacts/rag-retrieval-config.json, the synthetic rooms and
@@ -92,15 +96,26 @@ OWNER_SETS: dict[str, OwnerSet] = {
         output_path=REPO_ROOT / "docs" / "testing" / "owner-independent-2-results.json",
         expected_values=("answer", "partial", "location"),
     ),
+    "3": OwnerSet(
+        key="3",
+        label="uji independen pemilik repo #3",
+        report_label=(
+            "Set uji independen pemilik repo #3 (chatbot-conversation R16.5 sampai R22); "
+            "dipakai untuk memperbaiki sistem, jadi tidak independen"
+        ),
+        questions_path=REPO_ROOT / "data" / "eval" / "uji-independen-pemilik-3" / "questions.csv",
+        output_path=REPO_ROOT / "docs" / "testing" / "owner-independent-3-results.json",
+        expected_values=("answer", "partial", "no_data"),
+    ),
 }
 
 # Kept for callers of the first version.
 DEFAULT_QUESTIONS_PATH = OWNER_SETS["1"].questions_path
 DEFAULT_OUTPUT_PATH = OWNER_SETS["1"].output_path
 SET_LABEL = OWNER_SETS["1"].label
-EXPECTED_VALUES = ("answer", "partial", "location", "not_location")
+EXPECTED_VALUES = ("answer", "partial", "location", "not_location", "no_data")
 SYNTHETIC_SITE = {"name": "Kost Umik Susi", "address": "Alamat simulasi uji independen"}
-ROOM_CHECK_RULES = frozenset({"ac=false", "ac=true", "cheapest"})
+ROOM_CHECK_RULES = frozenset({"ac=false", "ac=true", "cheapest", "no_codes"})
 
 _LOG_FIELD = re.compile(r"(\w+)=(\S+)")
 
@@ -194,7 +209,10 @@ def check_rooms(
     checked = list(dict.fromkeys([*named, *(room_codes if rules else [])]))
     problems = [f"{code} tidak tersedia" for code in checked if code in by_code and not is_available(by_code[code])]
     for rule in rules:
-        if rule in {"ac=false", "ac=true"}:
+        if rule == "no_codes":
+            # Set 3 (R19.3): a shared facility or a rules question is answered without room codes.
+            problems += [f"{code} disebut" for code in checked]
+        elif rule in {"ac=false", "ac=true"}:
             wanted = rule == "ac=true"
             problems += [f"{code} AC tidak sesuai" for code in checked if code in by_code and by_code[code]["has_ac"] != wanted]
         elif rule == "cheapest":
@@ -304,6 +322,8 @@ def run_owner_independent_evaluation(
                     "top_score": fields.get("top_score"),
                     "judge": fields.get("judge"),
                     "room_query": fields.get("room_query"),
+                    # Contract 0.17 (R20.6, R21.4); absent in older logs.
+                    "topic_set": fields.get("topic_set"),
                     "room_codes": list(body.get("room_codes") or []),
                     "named_rooms": named_codes(body["reply"], rooms),
                     "expected_source_retrieved": (
@@ -377,10 +397,11 @@ def run_owner_independent_evaluation(
         },
         "pass_rule": (
             "answer: reply_type answer dan bukan partial; partial: reply_type answer dan partial; "
-            "location: reply_type location; not_location: reply_type selain location. "
+            "location: reply_type location; not_location: reply_type selain location; no_data: reply_type no_data. "
             "Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa "
             "room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia "
-            "termurah yang cocok disebut). expected_source_retrieved hanya informasi."
+            "termurah yang cocok disebut, no_codes: tidak ada kode kamar di jawaban maupun room_codes). "
+            "expected_source_retrieved hanya informasi."
         ),
         "summary": {
             **tally(),

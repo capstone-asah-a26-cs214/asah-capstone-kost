@@ -338,7 +338,8 @@ def test_instruction_allows_the_recorded_list_for_what_all_questions() -> None:
 def test_json_example_for_the_recorded_list_is_valid() -> None:
     outputs = re.findall(r"Keluaran ideal: (\{.*\})", FEW_SHOT_JSON_EXAMPLES)
     parsed = [json.loads(item) for item in outputs]
-    assert len(parsed) == 7
+    # 8 since 4 December 2026: the room facility example with a count of occupied rooms (R16.5).
+    assert len(parsed) == 8
     last = parsed[4]
     assert last["answerable"] == "full"
     assert last["reply"].startswith("Yang tercatat di katalog")

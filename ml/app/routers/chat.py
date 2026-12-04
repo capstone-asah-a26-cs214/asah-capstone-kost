@@ -19,6 +19,7 @@ from app.services.chat import (
     prepare_chat_plan,
     retrieval_query_for,
     room_query_plan,
+    rules_summary_retrieval,
 )
 from app.services.chat_faq import TIMEOUT_REPLY
 from app.services.chat_suggestions import select_suggestions
@@ -58,8 +59,10 @@ def _log_answer(
 ) -> None:
     """chatbot-rag R4.3 and chatbot-conversation R7.1: one metadata line per answer, never the
     question, history, reply, or chunk text. Since contract 0.16 also `partial` and the fixed
-    tokens of the room computation conditions (R17.8), never the budget amount."""
+    tokens of the room computation conditions (R17.8), never the budget amount; since 0.17 the
+    FAQ topic set (`topic_set=rules|stay_over|-`, R20.6, R21.4)."""
     top_score, pill = "-", "no"
+    topic_set = (retrieval.topic_set if retrieval is not None else None) or "-"
     if retrieval is None:
         hits, sources, failure, chunk_ids = 0, "-", retrieval_off or "-", "-"
     else:
@@ -77,8 +80,8 @@ def _log_answer(
         chunk_ids = ",".join(ids) or "-"
     get_logger().info(
         "chat_answer answer_path=%s intent=%s reply_type=%s fallback_reason=%s hits=%d sources=%s "
-        "chunk_ids=%s top_score=%s pill=%s judge=%s partial=%s room_query=%s suggestions=%d history=%d "
-        "follow_up=%s embedding_failure=%s",
+        "chunk_ids=%s top_score=%s pill=%s judge=%s partial=%s room_query=%s topic_set=%s suggestions=%d "
+        "history=%d follow_up=%s embedding_failure=%s",
         response.answer_path,
         response.intent,
         response.reply_type,
@@ -91,6 +94,7 @@ def _log_answer(
         judge,
         "yes" if response.partial else "no",
         room_query or "-",
+        topic_set,
         len(response.suggestions),
         history_count,
         "yes" if follow_up else "no",
@@ -132,11 +136,13 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
         judge: str = "-",
         room_query: str | None = None,
     ) -> ContractJSONResponse:
-        # A guarded or computed answer never reached retrieval, so no "retrieval off" reason is logged.
+        # A guarded, computed, or rules summary answer never reached retrieval, so no "retrieval off"
+        # reason is logged.
+        no_search = guarded or room_query is not None or (retrieval is not None and retrieval.topic_set == "rules")
         _log_answer(
             response,
             retrieval,
-            None if guarded or room_query is not None else retrieval_off,
+            None if no_search else retrieval_off,
             history_count=history_count,
             follow_up=follow_up,
             judge=judge,
@@ -172,6 +178,9 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
     # chatbot-conversation R4.7: a pill is answered from its own sources, without an embedding call.
     retrieval: RetrievalResult | None = pill_retrieval(body)
     query, follow_up = retrieval_query_for(body)
+    # chatbot-conversation R20 (contract 0.17, step 4d): a general rules question needs no embedding.
+    if retrieval is None:
+        retrieval = rules_summary_retrieval(body)
     # chatbot-conversation R17 (contract 0.16, step 4c): a computed room question needs no embedding.
     computed = room_query_plan(body, classification) if retrieval is None else None
     if retrieval is not None or computed is not None:
@@ -202,6 +211,9 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
     )
     if plan.immediate is not None:
         return reply(plan.immediate, retrieval, follow_up)
+    # Contract 0.17: the chunks the plan was built from (forced chunks in front, rooms that are not
+    # available and were not asked about left out), for the log.
+    retrieval = plan.retrieval_used or retrieval
 
     # The effective classification: for the FAQ keyword path (kost-faq R6) the intent is house_rules.
     effective = plan.classification
@@ -228,6 +240,8 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
                     pill_key=plan.pill_key,
                     refused_suggestions=plan.refused_suggestions,
                     recommendation=plan.recommendation,
+                    allowed_codes=plan.allowed_codes,
+                    topic_set=plan.topic_set,
                 ),
                 abandon_on_cancel=True,
             )

@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from app.schemas.chat import ChatRoomFact
-from app.services.knowledge_base import slug
+from app.services.knowledge_base import is_available, slug
 from app.services.text_normalization import normalize_question_text
 
 Sort = Literal["cheapest", "most_expensive", "largest"]
@@ -139,11 +139,6 @@ class RoomQueryResult:
     relaxed: Literal["budget", "all"] | None = None
     size_note: bool = False
     notes: tuple[str, ...] = field(default_factory=tuple)
-
-
-def is_available(room: ChatRoomFact) -> bool:
-    """Available and confirmed: never simulated, never unconfirmed (R16.1)."""
-    return room.status == "available" and not room.is_status_simulated
 
 
 def room_bathroom(room: ChatRoomFact) -> Bathroom | None:

@@ -237,6 +237,60 @@ Keputusan pemilik repo (4 Desember 2026), aturan keras `CLAUDE.md` bagian 7. Pad
 
 16.4. THE SYSTEM SHALL mengisi `room_codes` jawaban jalur hitung hanya dengan kode yang disebut di jawaban, atau bila tidak ada, dengan kamar hasil hitungan (semuanya tersedia).
 
+16.5. (Keputusan pemilik repo, 4 Desember 2026, setelah uji live #2: "kamar mana yang ada parkir" dan set #1 K02 menyebut kamar terisi tanpa status.) THE SYSTEM SHALL menerapkan R16.1 di semua jalur yang menyebut kamar: hitung, pil, retrieval, dan kata kunci. Kamar terisi atau belum terkonfirmasi tidak disebut kodenya; yang disebut cukup jumlahnya, misalnya "18 kamar lain dengan fasilitas yang sama sedang terisi".
+
+16.6. THE SYSTEM SHALL menulis potongan ringkasan kamar (ketersediaan, AC, harga, dan fasilitas per kamar) dengan kode kamar tersedia saja, ditambah jumlah kamar terisi dan belum terkonfirmasi, dan hanya mengirim fakta kamar tersedia ke Gemini, kecuali kamar yang ditanya langsung (R16.7).
+
+16.7. WHEN pesan pengunjung menyebut kode kamar yang dikenal, atau pesan pengguna sebelumnya menyebutnya dan pertanyaan ini lanjutannya (R5.4), THE SYSTEM SHALL mengirim fakta kamar itu ke Gemini beserta statusnya, walaupun potongannya tidak terambil retrieval, dan jawaban yang menyebut kamar itu wajib menyebut statusnya.
+
+16.8. WHEN tidak ada kamar tersedia yang cocok dengan yang ditanyakan THE SYSTEM SHALL menyatakan bahwa belum ada kamar tersedia yang cocok, tanpa menyebut kode kamar yang tidak tersedia.
+
+16.9. IF jawaban Gemini di jalur mana pun menyebut kode kamar yang tidak tersedia terkonfirmasi dan tidak ditanya langsung (R16.7), atau menyebut kamar yang ditanya langsung dan tidak tersedia tanpa kata status ("terisi", "belum terkonfirmasi", "tidak tersedia") THEN THE SYSTEM SHALL mengganti jawaban itu dengan jawaban cadangan (`fallback`, `provider_error`) dan menulis log `output_guard_status` tanpa teks.
+
+16.10. THE SYSTEM SHALL mengisi `room_codes` di semua jalur hanya dengan kamar tersedia terkonfirmasi atau kamar yang ditanya langsung.
+
+## Requirement 19 — Fasilitas bersama bukan fasilitas kamar (keputusan pemilik repo, 4 Desember 2026)
+
+Pengelola mencatat "Parkir" dan "Parki" sebagai fasilitas per kamar, padahal parkir motor sudah tercatat di profil kost sebagai fasilitas bersama. Akibatnya "kamar mana yang ada parkir" dijawab dengan daftar kode kamar.
+
+19.1. THE SYSTEM SHALL menganggap sebuah fasilitas kamar sebagai fasilitas bersama bila, setelah normalisasi (huruf kecil, tanpa aksen, tanda baca menjadi spasi, spasi dirapatkan, lalu dibandingkan tanpa spasi), namanya sama dengan nama fasilitas bersama di profil kost, atau nama fasilitas bersama itu diawali namanya diikuti batas kata. Contoh: "Parkir" dan "Parkir motor"; "wifi" dan "Wi-Fi bersama". Pemetaan ini ditulis dari prinsip, tidak dari set test, dan tidak memakai pencocokan kabur lain ("Parki" tidak cocok).
+
+19.2. THE SYSTEM SHALL tidak menjadikan fasilitas seperti itu potongan ringkasan per kamar, tidak menawarkannya sebagai pil, tidak memasukkannya ke daftar "fasilitas kamar" di potongan kamar, ringkasan fasilitas, maupun konteks Gemini.
+
+19.3. WHEN pengunjung menanyakan fasilitas itu THE SYSTEM SHALL menjawab dari profil kost sebagai fasilitas bersama untuk semua penghuni, tanpa daftar kode kamar.
+
+19.4. IF profil kost tidak dikirim THEN THE SYSTEM SHALL memperlakukan fasilitas kamar seperti sebelumnya.
+
+## Requirement 20 — Ringkasan aturan kost (keputusan pemilik repo, 4 Desember 2026)
+
+20.1. THE SYSTEM SHALL mengenali pertanyaan umum tentang aturan kost ("kost bebas ga?", "aturannya apa aja?", "ketat ga?", "ada larangan apa?") lewat daftar ungkapan yang ditulis dari prinsip: aturan, peraturan, tata tertib, larangan, dilarang, ketat, bebas (hanya di akhir kalimat atau diikuti partikel tanya), "boleh apa saja", dan "apa saja yang tidak boleh".
+
+20.2. WHEN pertanyaan itu juga menyebut topik aturan tertentu (tamu, jam malam, rokok, hewan, sekamar berdua, menginap, dan sejenisnya) THE SYSTEM SHALL memperlakukannya sebagai pertanyaan topik itu, lewat retrieval. "Bebas asap rokok" bukan pertanyaan aturan umum.
+
+20.3. WHEN pertanyaan aturan umum dikenali THE SYSTEM SHALL mengirim ke Gemini SEMUA FAQ terverifikasi bertopik `jam_malam`, `tamu`, `merokok`, `hewan`, `sekamar_berdua`, dan `jenis_kost` (ditambah jenis kost dari profil bila FAQ `jenis_kost` tidak ada), tanpa embedding, setelah penjaga dan pil dan sebelum jalur hitung.
+
+20.4. THE SYSTEM SHALL meminta Gemini merangkum aturan itu apa adanya, termasuk batasannya (misalnya tamu perempuan tidak boleh masuk kamar), tanpa menyimpulkan sendiri "bebas", "tidak bebas", "ketat", atau "longgar", dan tanpa menambah aturan.
+
+20.5. IF tidak ada satu pun FAQ aturan terverifikasi THEN THE SYSTEM SHALL melanjutkan ke retrieval seperti biasa.
+
+20.6. THE SYSTEM SHALL mencatat `topic_set=rules` di log `chat_answer`, tanpa teks.
+
+## Requirement 21 — Tamu menginap (keputusan pemilik repo, 4 Desember 2026)
+
+21.1. WHEN pesan memuat ungkapan menginap ("menginap", "nginep", "nginap", "inap", "bermalam") THE SYSTEM SHALL menambahkan potongan FAQ terverifikasi bertopik `tamu` dan `sekamar_berdua` ke konteks retrieval, di depan hasil pencarian dan tanpa duplikat. Ambang kemiripan tidak diturunkan.
+
+21.2. WHEN retrieval tidak menemukan potongan, gagal, atau nonaktif, dan potongan topik R21.1 ada THE SYSTEM SHALL tetap menjawab dari potongan topik itu.
+
+21.3. THE SYSTEM SHALL menjawab "teman bisa menginap?" lewat penilai tiga nilai (R18): bila FAQ tidak menyebut aturan menginap, jawabannya `partial`, menyebut bahwa aturan menginap belum ada infonya, dan menawarkan bertanya ke pengelola.
+
+21.4. THE SYSTEM SHALL mencatat `topic_set=stay_over` di log `chat_answer`.
+
+## Requirement 22 — Ukuran kamar (keputusan pemilik repo, 4 Desember 2026): berhenti
+
+22.1. Pemilik repo meminta ukuran kamar (panjang dan lebar) dikirim ke `kost-ml`, dengan syarat: bila ukuran tidak tampil di halaman publik kamar, laporkan dan berhenti. Ukuran kamar (`roomLengthM`, `roomWidthM`) hanya ada di bentuk pengelola (`AdminRoom`), tidak di `PublicRoom`, dan tidak tampil di halaman publik (keputusan `price-prediction` Tahap 2). Requirement ini tidak diimplementasikan. Chatbot tetap tidak mengetahui ukuran kamar, dan pertanyaan "ukuran kamar" dijawab jujur bahwa infonya belum ada.
+
+22.2. THE SYSTEM SHALL mengukur R16.5–R21 dengan set "uji independen pemilik repo #3" (`data/eval/uji-independen-pemilik-3/`): "kost bebas ga?", "teman bisa menginap?", dan "ukuran kamar". Set ini dipakai untuk memperbaiki sistem, jadi tidak independen.
+
 ## Requirement 17 — Pertanyaan kamar dengan syarat dihitung (uji independen pemilik repo #2)
 
 Pertanyaan seperti "paling murah apa", "kost tidak ada AC berapa", "kost yang masih ada apa", dan "budget 700k non-AC" adalah hitungan atas fakta kamar, bukan pencarian kemiripan. Parser ditulis dari prinsip, sebelum set uji #2 dijalankan, dan tidak dituning ke set itu.

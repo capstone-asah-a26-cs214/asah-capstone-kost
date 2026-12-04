@@ -52,10 +52,11 @@ from app.services.chat import (
     effective_classification,
     generate_chat_reply,
     guard_plan,
+    judged_system_instruction,
     prepare_chat_plan,
 )
 from app.services.chat_legacy import prepare_legacy_chat_plan
-from app.services.chat_prompts import REPLY_SCHEMA, RETRIEVAL_SYSTEM_INSTRUCTION, SYSTEM_INSTRUCTION
+from app.services.chat_prompts import REPLY_SCHEMA, SYSTEM_INSTRUCTION
 from app.services.classifier import DEFAULT_ARTIFACTS_DIR, ArtifactQuestionClassifier, QuestionClassifier
 from app.services.embeddings import Embedder
 from app.services.knowledge_base import Chunk, build_chunks
@@ -331,6 +332,9 @@ class Judge:
             refused_suggestions=plan.refused_suggestions,
             # Contract 0.16 (R16.3): the status guard of a computed recommendation, as in the router.
             recommendation=plan.recommendation,
+            # Contract 0.17 (R16.7, R20): rooms asked about directly and the rules summary instruction.
+            allowed_codes=plan.allowed_codes,
+            topic_set=plan.topic_set,
         )
         self._results[plan.prompt] = (response.reply_type, judge)
         return self._results[plan.prompt]
@@ -364,7 +368,9 @@ def _judge_items(
                     requests[qid], classifications[qid], RetrievalResult(hits, top_score=_top_score(run))
                 )
                 if plan.immediate is None and plan.prompt is not None:
-                    system = RETRIEVAL_SYSTEM_INSTRUCTION if plan.judged else SYSTEM_INSTRUCTION
+                    system = (
+                        judged_system_instruction(plan.answer_path, plan.topic_set) if plan.judged else SYSTEM_INSTRUCTION
+                    )
                     items.add((plan.prompt, system, JUDGE_SCHEMA_JSON if plan.judged else None))
     return items
 

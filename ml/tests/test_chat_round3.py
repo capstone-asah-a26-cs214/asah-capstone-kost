@@ -189,8 +189,9 @@ def test_json_examples_are_valid_and_include_a_refusal() -> None:
         if "Keluaran ideal: " in line
     ]
     # Four from round 3, the recorded list of the owner's independent test (R15.2), and the
-    # partial and room computation examples (R17, R18).
-    assert len(outputs) == 7
+    # partial and room computation examples (R17, R18), and the available-only facility list
+    # (R16.5, 4 December 2026).
+    assert len(outputs) == 8
     assert "CONTOH RESPONS BUATAN TIM" in FEW_SHOT_JSON_EXAMPLES
     assert "600.000" not in FEW_SHOT_JSON_EXAMPLES and "600 ribu" not in FEW_SHOT_JSON_EXAMPLES
     assert all(set(item) == {"answerable", "reply"} for item in outputs)
@@ -320,7 +321,8 @@ def test_room_facility_question_context_carries_every_facility_summary() -> None
     assert any(chunk.source_id.startswith("facility-") for chunk in chunks)
     context, rooms = build_retrieval_context(chunks=chunks, request=request)
     assert context["ringkasan"] == [chunk.text for chunk in chunks]
-    assert any(text.startswith("Kamar dengan ") for text in context["ringkasan"])
+    # chatbot-rag R1.13 (4 December 2026): available rooms by code, the others counted.
+    assert any(text.startswith(("Kamar tersedia dengan ", "Belum ada kamar tersedia dengan ")) for text in context["ringkasan"])
     assert any(text.startswith("Ringkasan kamar ber-AC dan tanpa AC") for text in context["ringkasan"])
     keys = list(context)
     assert keys.index("ringkasan") < keys.index("rooms")

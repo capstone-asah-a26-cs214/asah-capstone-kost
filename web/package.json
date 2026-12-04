@@ -17,7 +17,8 @@
     "seed-sample-room": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed-sample-room.ts",
     "create-admin": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/create-admin.ts",
     "migrate-facilities": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/migrate-facilities.ts",
-    "seed-interview": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed-from-interview.ts"
+    "seed-interview": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed-from-interview.ts",
+    "remove-shared-room-facilities": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/remove-shared-room-facilities.ts"
   },
   "dependencies": {
     "firebase": "^13.4.0",

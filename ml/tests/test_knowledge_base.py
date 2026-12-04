@@ -70,12 +70,13 @@ def test_one_chunk_per_room_faq_and_profile_field_plus_room_summaries() -> None:
     assert by_key["room_summary:ac"].room_codes == ("SIM-A1", "SIM-B2")
     assert faq_source_id(0) == "faq-01"
     # chatbot-rag R1.8: one natural sentence per shared facility; an unknown label gets the generic one.
-    assert by_key["profile:shared-parkir-motor"].text == "Kost ini punya parkir motor untuk penghuni."
-    assert by_key["profile:shared-dapur"].text == "Kost ini punya dapur untuk penghuni."
+    # chatbot-conversation R19.3 (4 December 2026): "untuk semua penghuni".
+    assert by_key["profile:shared-parkir-motor"].text == "Kost ini punya parkir motor untuk semua penghuni."
+    assert by_key["profile:shared-dapur"].text == "Kost ini punya dapur untuk semua penghuni."
 
 
 def test_room_facility_summaries_list_only_rooms_that_have_it() -> None:
-    """chatbot-rag R1.9 and R1.10: "Kamar dengan ...", air conditioning skipped, never an absence."""
+    """chatbot-rag R1.9, R1.10, R1.13: "Kamar tersedia dengan ...", air conditioning skipped, never an absence."""
     chunks = build_chunks(
         [
             room("SIM-A1", has_ac=True, facilities=["Kasur", "AC", "Kamar mandi dalam", "Wi-Fi"]),
@@ -86,10 +87,10 @@ def test_room_facility_summaries_list_only_rooms_that_have_it() -> None:
         None,
     )
     by_key = {chunk.key: chunk for chunk in chunks}
-    assert by_key["room_summary:facility-kamar-mandi-dalam"].text == "Kamar dengan kamar mandi dalam: SIM-A1."
+    assert by_key["room_summary:facility-kamar-mandi-dalam"].text == "Kamar tersedia dengan kamar mandi dalam: SIM-A1."
     assert by_key["room_summary:facility-kamar-mandi-dalam"].room_codes == ("SIM-A1",)
-    assert by_key["room_summary:facility-kasur"].text == "Kamar dengan kasur: SIM-A1, SIM-B2."
-    assert by_key["room_summary:facility-wi-fi"].text == "Kamar dengan Wi-Fi: SIM-A1."
+    assert by_key["room_summary:facility-kasur"].text == "Kamar tersedia dengan kasur: SIM-A1, SIM-B2."
+    assert by_key["room_summary:facility-wi-fi"].text == "Kamar tersedia dengan Wi-Fi: SIM-A1."
     assert "room_summary:facility-ac" not in by_key
     for chunk in chunks:
         if chunk.source_id.startswith("facility-") or chunk.source_id.startswith("shared-"):
@@ -135,7 +136,9 @@ def test_simulated_or_unconfirmed_status_is_never_called_available() -> None:
     assert "Status: belum terkonfirmasi." in by_key["room:SIM-B2"].text
     availability = by_key["room_summary:availability"].text
     assert "Tersedia: SIM-C3." in availability
-    assert "Belum terkonfirmasi: SIM-A1, SIM-B2." in availability
+    # chatbot-rag R1.13 (4 December 2026): rooms that are not available are counted, never named.
+    assert "Belum terkonfirmasi: 2 kamar." in availability
+    assert "SIM-A1" not in availability and "SIM-B2" not in availability
 
 
 def test_missing_price_and_empty_inputs() -> None:

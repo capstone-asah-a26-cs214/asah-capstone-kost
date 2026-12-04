@@ -629,6 +629,31 @@ export async function listRoomFacilityRecords(): Promise<RoomFacilityRecord[]> {
   }));
 }
 
+// Rewrites only the stored otherFacilities of one room, for the one-off
+// script remove-shared-room-facilities (owner decision, 4 December 2026;
+// chatbot-conversation design 12.7). The transaction reads the stored value
+// again and hands it to `next`, so a room the manager changed in between is
+// planned from its current state. By the owner's decision nothing else is
+// written: not updatedAt, the status, or the price. Returns false when the
+// room is gone or `next` returns null (nothing to change). Never called by
+// the app itself.
+export async function rewriteRoomOtherFacilities(
+  code: string,
+  next: (stored: unknown) => string[] | null,
+): Promise<boolean> {
+  const ref = roomRef(code);
+  return firestoreWrite(() =>
+    getDb().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) return false;
+      const value = next(snapshot.data()?.otherFacilities);
+      if (value === null) return false;
+      transaction.update(ref, { otherFacilities: value });
+      return true;
+    }),
+  );
+}
+
 // One room in the manager's shape, whatever its state, or null. A code that
 // does not fit the pattern cannot exist and is not looked up. Used by the
 // photo upload route, which accepts photos for drafts and inactive rooms too

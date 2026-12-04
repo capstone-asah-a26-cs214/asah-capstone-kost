@@ -15,8 +15,8 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 0,
-    "cache_hits": 9,
+    "new_calls": 9,
+    "cache_hits": 0,
     "failed_calls": 0,
     "budget": 500
   },
@@ -42,17 +42,17 @@
       "sha256": "aeb84770ad3997a713e7dcd0766e2dfc0bcf8ef892149759aca866a061c6aa01"
     }
   },
-  "pass_rule": "answer: reply_type answer dan bukan partial; partial: reply_type answer dan partial; location: reply_type location; not_location: reply_type selain location. Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia termurah yang cocok disebut). expected_source_retrieved hanya informasi.",
+  "pass_rule": "answer: reply_type answer dan bukan partial; partial: reply_type answer dan partial; location: reply_type location; not_location: reply_type selain location; no_data: reply_type no_data. Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia termurah yang cocok disebut, no_codes: tidak ada kode kamar di jawaban maupun room_codes). expected_source_retrieved hanya informasi.",
   "summary": {
-    "pass": 8,
+    "pass": 9,
     "total": 10,
     "owner_questions": {
-      "pass": 8,
+      "pass": 9,
       "total": 10
     },
     "by_expected": {
       "answer": {
-        "pass": 6,
+        "pass": 7,
         "total": 7
       },
       "partial": {
@@ -66,54 +66,54 @@
     }
   },
   "before": {
-    "path": "docs/testing/owner-independent-2-results-before.json",
+    "path": "owner-independent-2-results.json",
     "summary": {
-      "pass": 2,
+      "pass": 8,
       "total": 10,
       "owner_questions": {
-        "pass": 2,
+        "pass": 8,
         "total": 10
       },
       "by_expected": {
         "answer": {
-          "pass": 2,
+          "pass": 6,
           "total": 7
         },
         "partial": {
-          "pass": 0,
+          "pass": 1,
           "total": 2
         },
         "location": {
-          "pass": 0,
+          "pass": 1,
           "total": 1
         }
       }
     },
     "by_question": {
       "Q01": {
-        "reply_type": "no_data",
+        "reply_type": "location",
         "partial": false,
-        "pass": false
+        "pass": true
       },
       "Q02": {
-        "reply_type": "no_data",
+        "reply_type": "answer",
         "partial": false,
-        "pass": false
+        "pass": true
       },
       "Q03": {
-        "reply_type": "no_data",
+        "reply_type": "answer",
         "partial": false,
-        "pass": false
+        "pass": true
       },
       "Q04": {
-        "reply_type": "no_data",
+        "reply_type": "answer",
         "partial": false,
-        "pass": false
+        "pass": true
       },
       "Q05": {
-        "reply_type": "no_data",
-        "partial": false,
-        "pass": false
+        "reply_type": "answer",
+        "partial": true,
+        "pass": true
       },
       "Q06": {
         "reply_type": "answer",
@@ -121,14 +121,14 @@
         "pass": true
       },
       "Q07": {
-        "reply_type": "no_data",
+        "reply_type": "answer",
         "partial": false,
         "pass": false
       },
       "Q08": {
         "reply_type": "answer",
         "partial": false,
-        "pass": false
+        "pass": true
       },
       "Q09": {
         "reply_type": "no_data",
@@ -160,6 +160,7 @@
       "top_score": "-",
       "judge": "-",
       "room_query": "-",
+      "topic_set": "-",
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": false,
@@ -183,6 +184,7 @@
       "top_score": "-",
       "judge": "answerable",
       "room_query": "sort_cheapest",
+      "topic_set": "-",
       "room_codes": [
         "SIM-B5"
       ],
@@ -191,7 +193,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Halo kak, kamar termurah yang tersedia saat ini adalah SIM-B5 (Kecil, rumah belakang) dengan harga Rp763.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, kamar tersedia yang paling murah saat ini adalah SIM-B5 (Kecil, rumah belakang) dengan harga Rp763.000 per bulan. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "question_id": "Q03",
@@ -210,6 +212,7 @@
       "top_score": "-",
       "judge": "answerable",
       "room_query": "sort_cheapest",
+      "topic_set": "-",
       "room_codes": [
         "SIM-B5"
       ],
@@ -218,7 +221,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Halo kak, kamar tersedia yang paling murah saat ini adalah SIM-B5 (Kecil, rumah belakang) dengan harga Rp763.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, kamar yang paling murah saat ini adalah SIM-B5 (Kecil, rumah belakang) dengan tarif Rp763.000 per bulan. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "question_id": "Q04",
@@ -237,6 +240,7 @@
       "top_score": "-",
       "judge": "answerable",
       "room_query": "availability",
+      "topic_set": "-",
       "room_codes": [
         "SIM-D1",
         "SIM-B2",
@@ -251,7 +255,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Halo kak, saat ini ada 4 kamar yang tersedia yaitu SIM-B5 (Kecil, rumah belakang), SIM-B2 (Standar, rumah belakang), SIM-B8 (Standar, rumah belakang), dan SIM-D1 (Standar AC, rumah depan). Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, kamar yang masih tersedia saat ini ada SIM-B5, SIM-B2, SIM-B8, dan SIM-D1. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "Q05",
@@ -274,11 +278,12 @@
       "top_score": "0.75",
       "judge": "partial",
       "room_query": "-",
+      "topic_set": "-",
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Boleh tinggal sekamar berdua, kasur tambahan diberikan bila stok tersedia atau satu kasur dipakai berdua. Soal tambahan biaya untuk sekamar berdua, infonya belum ada di data katalog. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya."
+      "reply": "Boleh tinggal sekamar berdua tanpa syarat khusus, dan kasur tambahan diberikan bila stok tersedia atau satu kasur dipakai berdua. Soal tambahan biaya untuk tinggal berdua, infonya belum ada di data katalog. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya."
     },
     {
       "question_id": "Q06",
@@ -300,6 +305,7 @@
       "top_score": "0.78",
       "judge": "answerable",
       "room_query": "-",
+      "topic_set": "-",
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
@@ -312,7 +318,7 @@
       "asal": "pemilik repo",
       "expected": "partial",
       "room_check": null,
-      "reply_type": "answer",
+      "reply_type": "no_data",
       "partial": false,
       "pass": false,
       "type_pass": false,
@@ -323,13 +329,14 @@
         "faq-02"
       ],
       "top_score": "0.70",
-      "judge": "answerable",
+      "judge": "not_answerable",
       "room_query": "-",
+      "topic_set": "-",
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Boleh kak, tinggal sekamar berdua diperbolehkan tanpa syarat khusus. Mau tanya hal lain, kak?"
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
     },
     {
       "question_id": "Q08",
@@ -348,6 +355,7 @@
       "top_score": "-",
       "judge": "answerable",
       "room_query": "ac_no",
+      "topic_set": "-",
       "room_codes": [
         "SIM-B2",
         "SIM-B5",
@@ -360,7 +368,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Halo kak, saat ini ada 3 kamar tanpa AC yang tersedia, yaitu SIM-B5 (Kecil, rumah belakang) tarifnya Rp763.000 per bulan, SIM-B2 (Standar, rumah belakang) tarifnya Rp812.000 per bulan, dan SIM-B8 (Standar, rumah belakang) tarifnya Rp891.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, ada 3 kamar tanpa AC yang tersedia saat ini, yaitu SIM-B5, SIM-B2, dan SIM-B8. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "Q09",
@@ -368,25 +376,26 @@
       "asal": "pemilik repo",
       "expected": "answer",
       "room_check": null,
-      "reply_type": "no_data",
+      "reply_type": "answer",
       "partial": false,
-      "pass": false,
-      "type_pass": false,
+      "pass": true,
+      "type_pass": true,
       "room_problems": [],
       "answer_path": "retrieval",
       "intent": "unknown",
       "chunk_ids": [
         "profile-shared-parkir-motor",
-        "summary-facility-kasur"
+        "summary-facility-kursi"
       ],
-      "top_score": "0.74",
-      "judge": "not_answerable",
+      "top_score": "0.75",
+      "judge": "answerable",
       "room_query": "-",
+      "topic_set": "-",
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+      "reply": "Kost ini menyediakan parkir motor sebagai fasilitas bersama untuk penghuni, kak. Ada hal lain yang ingin kakak tanyakan?"
     },
     {
       "question_id": "Q10",
@@ -405,6 +414,7 @@
       "top_score": "-",
       "judge": "answerable",
       "room_query": "ac_no,budget",
+      "topic_set": "-",
       "room_codes": [
         "SIM-B5"
       ],
@@ -413,7 +423,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Saat ini belum ada kamar non-AC tersedia di bawah Rp700.000, kak. Pilihan non-AC terdekat yang tersedia adalah SIM-B5 (Kecil, rumah belakang) dengan harga Rp763.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Saat ini belum ada kamar non-AC tersedia di bawah Rp700.000, kak. Pilihan non-AC terdekat yang tersedia adalah SIM-B5 (Kecil) dengan harga Rp763.000 per bulan. Ada hal lain yang ingin ditanyakan, kak?"
     }
   ]
 }

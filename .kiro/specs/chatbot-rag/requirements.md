@@ -54,6 +54,10 @@
 
 1.12. WHEN ada kamar bertanda fasilitas atau profil memuat fasilitas bersama THE SYSTEM SHALL membuat satu potongan `room_summary:facilities`: "Ringkasan fasilitas yang tercatat di katalog." diikuti fasilitas yang ada di semua kamar, fasilitas yang ada di sebagian kamar (AC dihitung dari `has_ac`), dan fasilitas bersama kost. Potongan ini tanpa kode kamar dan tidak membawa kamar ke konteks. (Keputusan pemilik repo, 3 Desember 2026, uji independen.)
 
+1.13. (Keputusan pemilik repo, 4 Desember 2026; menggantikan teks R1.9 dan ringkasan ketersediaan dan AC di R1.5.) THE SYSTEM SHALL menulis potongan ringkasan kamar hanya dengan kode kamar tersedia terkonfirmasi, ditambah jumlah kamar terisi dan belum terkonfirmasi: "Kamar tersedia dengan {fasilitas}: {kode}. {n} kamar lain dengan {fasilitas} sedang terisi." atau "Belum ada kamar tersedia dengan {fasilitas}. ..." `room_codes` potongan ringkasan hanya kamar tersedia (`chatbot-conversation` R16.5–R16.6).
+
+1.14. (Keputusan pemilik repo, 4 Desember 2026.) WHEN profil memuat fasilitas bersama THE SYSTEM SHALL tidak membuat potongan ringkasan per kamar untuk fasilitas kamar yang namanya sama dengan, atau menjadi awalan berbatas kata dari, nama fasilitas bersama, dan tidak menuliskannya di daftar fasilitas kamar (`chatbot-conversation` R19).
+
 ---
 
 ## Requirement 2 — Retrieval embedding + FAISS di `kost-ml`
@@ -113,6 +117,8 @@ Jawaban yang melanggar diganti jawaban cadangan.
 3.8. IF Gemini timeout, kena kuota, atau error THEN THE SYSTEM SHALL menjawab 200 dengan jawaban cadangan, dan `answer_path` tetap mencatat jalur yang dipilih.
 
 3.9. (Uji independen #2, 4 Desember 2026, `chatbot-conversation` R17) WHEN penjaga dan pil lolos dan pesan memuat syarat kamar yang dihitung THE SYSTEM SHALL menjawab lewat jalur hitung kamar (`answer_path: "computed"`) sebelum retrieval, tanpa panggilan embedding. Urutan alurnya: penjaga, pil, hitung kamar, retrieval, kata kunci FAQ.
+
+3.10. (Keputusan pemilik repo, 4 Desember 2026, `chatbot-conversation` R20–R21.) THE SYSTEM SHALL memakai urutan: penjaga, pil, ringkasan aturan (tanpa embedding), hitung kamar, retrieval (dengan potongan FAQ topik `tamu` dan `sekamar_berdua` di depan bila pesan memuat ungkapan menginap), kata kunci FAQ. Penjaga keluaran kamar tidak tersedia (`chatbot-conversation` R16.9) berlaku di semua jalur Gemini.
 
 ---
 

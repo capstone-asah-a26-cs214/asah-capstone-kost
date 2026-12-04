@@ -47,18 +47,20 @@ HOUSE_TEXT = {"front": "rumah depan", "back": "rumah belakang"}
 # chatbot-rag R1.8 (round 2, 3 December 2026): one natural sentence per shared facility, keyed by
 # the labels kost-web sends (web/lib/schemas/kost-profile.ts). A label not listed here gets the
 # generic sentence. No sentence ever says a facility is missing (R1.10).
+# chatbot-conversation R19.3 (4 December 2026): a shared facility serves every tenant, so the
+# sentence says so ("untuk semua penghuni"), which keeps Gemini from answering it per room.
 SHARED_FACILITY_SENTENCES: dict[str, str] = {
-    "parkir mobil": "Kost ini punya parkir mobil untuk penghuni.",
-    "ruang jemur": "Kost ini punya ruang jemur pakaian untuk penghuni.",
-    "dispenser bersama": "Kost ini punya dispenser air minum bersama untuk penghuni.",
+    "parkir mobil": "Kost ini punya parkir mobil untuk semua penghuni.",
+    "ruang jemur": "Kost ini punya ruang jemur pakaian untuk semua penghuni.",
+    "dispenser bersama": "Kost ini punya dispenser air minum bersama untuk semua penghuni.",
     "dekat minimarket / warung": "Kost ini dekat minimarket atau warung.",
-    "ruang tamu bersama": "Kost ini punya ruang tamu bersama untuk penghuni.",
-    "tv bersama": "Kost ini punya TV bersama untuk penghuni.",
-    "ruang cuci": "Kost ini punya ruang cuci untuk penghuni.",
-    "parkir motor": "Kost ini punya parkir motor untuk penghuni.",
-    "wi-fi bersama": "Kost ini punya Wi-Fi bersama untuk penghuni.",
+    "ruang tamu bersama": "Kost ini punya ruang tamu bersama untuk semua penghuni.",
+    "tv bersama": "Kost ini punya TV bersama untuk semua penghuni.",
+    "ruang cuci": "Kost ini punya ruang cuci untuk semua penghuni.",
+    "parkir motor": "Kost ini punya parkir motor untuk semua penghuni.",
+    "wi-fi bersama": "Kost ini punya Wi-Fi bersama untuk semua penghuni.",
     "cctv": "Kost ini dipasang CCTV.",
-    "kunci gerbang untuk penghuni": "Penghuni kost ini mendapat kunci gerbang.",
+    "kunci gerbang untuk penghuni": "Semua penghuni kost ini mendapat kunci gerbang.",
 }
 
 # A room summary per facility skips air conditioning: room_summary:ac already covers it.
@@ -83,7 +85,46 @@ def in_sentence(label: str) -> str:
 
 
 def shared_facility_sentence(label: str) -> str:
-    return SHARED_FACILITY_SENTENCES.get(label.strip().casefold(), f"Kost ini punya {in_sentence(label)} untuk penghuni.")
+    return SHARED_FACILITY_SENTENCES.get(
+        label.strip().casefold(), f"Kost ini punya {in_sentence(label)} untuk semua penghuni."
+    )
+
+
+_KEY_SEPARATOR = re.compile(r"[^a-z0-9]+")
+
+
+def facility_key(label: str) -> list[str]:
+    """The words of a facility name: casefolded, accents dropped, punctuation read as a space.
+
+    "Wi-Fi bersama" -> ["wi", "fi", "bersama"]; "  Parkir  " -> ["parkir"].
+    """
+    ascii_text = unicodedata.normalize("NFKD", label.casefold()).encode("ascii", "ignore").decode("ascii")
+    return _KEY_SEPARATOR.sub(" ", ascii_text).split()
+
+
+def is_shared_facility(label: str, shared_labels: list[str] | tuple[str, ...]) -> bool:
+    """chatbot-conversation R19.1: a room facility that is really one of the kost's shared facilities.
+
+    True when the room facility's name, written without spaces, equals the shared facility's name
+    without spaces, or equals the first whole words of it: "Parkir" and "Parkir motor", "wifi" and
+    "Wi-Fi bersama", "TV" and "TV bersama". Written from that principle, not from a test set. There
+    is no other loose matching, so "Parki" (a typo) or "Parkiran" are not shared facilities.
+    """
+    compact = "".join(facility_key(label))
+    if not compact:
+        return False
+    for shared in shared_labels:
+        words = facility_key(shared)
+        if any("".join(words[:end]) == compact for end in range(1, len(words) + 1)):
+            return True
+    return False
+
+
+def room_facilities(room: ChatRoomFact, profile: ChatKostProfile | None) -> list[str]:
+    """The room's own facilities: the ones that are shared facilities of the kost left out (R19.2)."""
+    if profile is None or not profile.shared_facilities:
+        return list(room.facilities)
+    return [label for label in room.facilities if not is_shared_facility(label, profile.shared_facilities)]
 
 
 def shared_facility_source_id(label: str) -> str:
@@ -111,6 +152,18 @@ def is_status_confirmed(room: ChatRoomFact) -> bool:
     return not room.is_status_simulated and room.status != "unconfirmed"
 
 
+def is_available(room: ChatRoomFact) -> bool:
+    """Available and confirmed: never simulated, never unconfirmed (chatbot-conversation R16.1)."""
+    return room.status == "available" and not room.is_status_simulated
+
+
+def _not_available_counts(rooms: list[ChatRoomFact]) -> tuple[int, int]:
+    """(occupied, unconfirmed) among these rooms; their codes are never written (R16.5)."""
+    occupied = sum(1 for room in rooms if is_status_confirmed(room) and room.status == "occupied")
+    unconfirmed = sum(1 for room in rooms if not is_status_confirmed(room))
+    return occupied, unconfirmed
+
+
 def status_text(room: ChatRoomFact) -> str:
     if not is_status_confirmed(room):
         return "belum terkonfirmasi"
@@ -126,7 +179,7 @@ def faq_source_id(index: int) -> str:
     return f"faq-{index + 1:02d}"
 
 
-def _room_chunk(room: ChatRoomFact) -> Chunk:
+def _room_chunk(room: ChatRoomFact, profile: ChatKostProfile | None = None) -> Chunk:
     name = f" ({room.name})" if room.name else ""
     ac = "ber-AC" if room.has_ac else "tanpa AC"
     price = (
@@ -134,7 +187,8 @@ def _room_chunk(room: ChatRoomFact) -> Chunk:
         if room.monthly_price is not None
         else "Harga sewa belum tercatat."
     )
-    facilities = ", ".join(room.facilities) if room.facilities else "belum tercatat"
+    own = room_facilities(room, profile)
+    facilities = ", ".join(own) if own else "belum tercatat"
     text = (
         f"Kamar {room.code}{name}: tipe {room.room_type}, {ac}, {HOUSE_TEXT[room.house_location]}. "
         f"{price} Fasilitas kamar: {facilities}. Status: {status_text(room)}."
@@ -148,8 +202,17 @@ def _faq_chunk(index: int, entry: ChatFaqFact) -> Chunk:
     return Chunk("faq", faq_source_id(index), text)
 
 
+def faq_chunk(index: int, entry: ChatFaqFact) -> Chunk:
+    """The chunk of the FAQ entry at this position of request.faq (same key as in build_chunks)."""
+    return _faq_chunk(index, entry)
+
+
+def gender_chunk(profile: ChatKostProfile) -> Chunk:
+    return Chunk("profile", "gender", f"Jenis kost: {GENDER_TEXT[profile.gender]}.")
+
+
 def _profile_chunks(profile: ChatKostProfile) -> list[Chunk]:
-    chunks = [Chunk("profile", "gender", f"Jenis kost: {GENDER_TEXT[profile.gender]}.")]
+    chunks = [gender_chunk(profile)]
     seen: set[str] = set()
     for label in profile.shared_facilities:
         source_id = shared_facility_source_id(label)
@@ -169,8 +232,21 @@ def _profile_chunks(profile: ChatKostProfile) -> list[Chunk]:
     return chunks
 
 
-def _codes_with_status(rooms: list[ChatRoomFact]) -> str:
-    return ", ".join(f"{room.code} ({status_text(room)})" for room in rooms) or "tidak ada"
+def _available_codes(rooms: list[ChatRoomFact]) -> tuple[str, ...]:
+    return tuple(room.code for room in rooms if is_available(room))
+
+
+def _ac_group(label: str, rooms: list[ChatRoomFact]) -> str:
+    """R16.6: "Kamar ber-AC tersedia: A-1. 3 kamar ber-AC lain sedang terisi." Never an occupied code."""
+    available = _available_codes(rooms)
+    occupied, unconfirmed = _not_available_counts(rooms)
+    other = " lain" if available else ""
+    parts = [f"Kamar {label} tersedia: {', '.join(available) or 'tidak ada'}."]
+    if occupied:
+        parts.append(f"{occupied} kamar {label}{other} sedang terisi.")
+    if unconfirmed:
+        parts.append(f"{unconfirmed} kamar {label}{other} belum terkonfirmasi statusnya.")
+    return " ".join(parts)
 
 
 def _price_range(rooms: list[ChatRoomFact]) -> str | None:
@@ -182,30 +258,28 @@ def _price_range(rooms: list[ChatRoomFact]) -> str | None:
     return f"{format_rupiah(prices[0])} sampai {format_rupiah(prices[-1])}"
 
 
-def _summary_chunks(rooms: list[ChatRoomFact]) -> list[Chunk]:
-    codes = tuple(room.code for room in rooms)
+def _summary_chunks(rooms: list[ChatRoomFact], profile: ChatKostProfile | None = None) -> list[Chunk]:
+    """chatbot-rag R1.13: room summaries name available rooms only; the others are counted."""
+    codes = _available_codes(rooms)
     with_ac = [room for room in rooms if room.has_ac]
     without_ac = [room for room in rooms if not room.has_ac]
     chunks = [
         Chunk(
             "room_summary",
             "ac",
-            "Ringkasan kamar ber-AC dan tanpa AC. "
-            f"Kamar ber-AC: {_codes_with_status(with_ac)}. Kamar tanpa AC: {_codes_with_status(without_ac)}.",
+            f"Ringkasan kamar ber-AC dan tanpa AC. {_ac_group('ber-AC', with_ac)} {_ac_group('tanpa AC', without_ac)}",
             codes,
         )
     ]
-    available = [room.code for room in rooms if is_status_confirmed(room) and room.status == "available"]
-    occupied = [room.code for room in rooms if is_status_confirmed(room) and room.status == "occupied"]
-    unconfirmed = [room.code for room in rooms if not is_status_confirmed(room)]
+    occupied, unconfirmed = _not_available_counts(rooms)
     chunks.append(
         Chunk(
             "room_summary",
             "availability",
             "Ringkasan ketersediaan kamar kosong. "
-            f"Tersedia: {', '.join(available) or 'tidak ada'}. "
-            f"Terisi: {', '.join(occupied) or 'tidak ada'}. "
-            f"Belum terkonfirmasi: {', '.join(unconfirmed) or 'tidak ada'}.",
+            f"Tersedia: {', '.join(codes) or 'tidak ada'}. "
+            f"Terisi: {occupied} kamar. "
+            f"Belum terkonfirmasi: {unconfirmed} kamar.",
             codes,
         )
     )
@@ -219,16 +293,17 @@ def _summary_chunks(rooms: list[ChatRoomFact]) -> list[Chunk]:
         if non_ac_range is not None:
             parts.append(f"Kamar tanpa AC {non_ac_range}.")
         chunks.append(Chunk("room_summary", "price", " ".join(parts), codes))
-    chunks.extend(room_facility_chunks(rooms))
+    chunks.extend(room_facility_chunks(rooms, profile))
     return chunks
 
 
-def room_facility_labels(rooms: list[ChatRoomFact]) -> list[str]:
-    """Room facility labels in order of first appearance, one per slug, air conditioning skipped."""
+def room_facility_labels(rooms: list[ChatRoomFact], profile: ChatKostProfile | None = None) -> list[str]:
+    """Room facility labels in order of first appearance, one per slug, air conditioning and the
+    kost's shared facilities skipped (R19.2)."""
     labels: list[str] = []
     seen: set[str] = set()
     for room in rooms:
-        for label in room.facilities:
+        for label in room_facilities(room, profile):
             key = slug(label)
             if label.strip().casefold() in _SKIPPED_ROOM_FACILITIES or key in seen:
                 continue
@@ -242,20 +317,27 @@ def rooms_with_facility(rooms: list[ChatRoomFact], label: str) -> list[ChatRoomF
     return [room for room in rooms if any(slug(item) == key for item in room.facilities)]
 
 
-def room_facility_chunks(rooms: list[ChatRoomFact]) -> list[Chunk]:
-    """chatbot-rag R1.9: "Kamar dengan {fasilitas}: ...", never a list of rooms without it."""
+def room_facility_chunks(rooms: list[ChatRoomFact], profile: ChatKostProfile | None = None) -> list[Chunk]:
+    """chatbot-rag R1.9 and R1.13: the available rooms with a facility, and a count of the others.
+
+    Never a list of rooms without it, and never the code of an occupied or unconfirmed room.
+    """
     chunks: list[Chunk] = []
-    for label in room_facility_labels(rooms):
+    for label in room_facility_labels(rooms, profile):
         holders = rooms_with_facility(rooms, label)
-        codes = tuple(room.code for room in holders)
-        chunks.append(
-            Chunk(
-                "room_summary",
-                room_facility_source_id(label),
-                f"Kamar dengan {in_sentence(label)}: {', '.join(codes)}.",
-                codes,
-            )
-        )
+        codes = _available_codes(holders)
+        occupied, unconfirmed = _not_available_counts(holders)
+        name = in_sentence(label)
+        other = " lain" if codes else ""
+        if codes:
+            parts = [f"Kamar tersedia dengan {name}: {', '.join(codes)}."]
+        else:
+            parts = [f"Belum ada kamar tersedia dengan {name}."]
+        if occupied:
+            parts.append(f"{occupied} kamar{other} dengan {name} sedang terisi.")
+        if unconfirmed:
+            parts.append(f"{unconfirmed} kamar{other} dengan {name} belum terkonfirmasi statusnya.")
+        chunks.append(Chunk("room_summary", room_facility_source_id(label), " ".join(parts), codes))
     return chunks
 
 
@@ -287,7 +369,11 @@ def facility_overview_chunk(rooms: list[ChatRoomFact], profile: ChatKostProfile 
     """
     labels_per_room = []
     for room in rooms:
-        labels = [label for label in room.facilities if label.strip().casefold() not in _SKIPPED_ROOM_FACILITIES]
+        labels = [
+            label
+            for label in room_facilities(room, profile)
+            if label.strip().casefold() not in _SKIPPED_ROOM_FACILITIES
+        ]
         if room.has_ac:
             labels.insert(0, "AC")
         labels_per_room.append(labels)
@@ -324,12 +410,12 @@ def build_chunks(
     profile: ChatKostProfile | None,
     site: ChatSiteFact | None = None,
 ) -> list[Chunk]:
-    chunks = [_room_chunk(room) for room in rooms]
+    chunks = [_room_chunk(room, profile) for room in rooms]
     chunks.extend(_faq_chunk(index, entry) for index, entry in enumerate(faq))
     if profile is not None:
         chunks.extend(_profile_chunks(profile))
     if rooms:
-        chunks.extend(_summary_chunks(rooms))
+        chunks.extend(_summary_chunks(rooms, profile))
     overview = facility_overview_chunk(rooms, profile)
     if overview is not None:
         chunks.append(overview)

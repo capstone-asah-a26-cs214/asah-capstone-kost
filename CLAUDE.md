@@ -79,7 +79,10 @@ Aturan tambahan:
   sama diganti di semua komponen) boleh lewat skrip, dengan syarat `git diff`
   diperiksa sebelum commit dan skripnya dicatat di catatan uji. Mengubah isi
   komponen lewat skrip Python atau heredoc tetap dilarang. (Atas izin pemilik
-  repo, 23 November 2026.)
+  repo, 23 November 2026.) Aturan deny di `.claude/settings.json` memblokir
+  pola heredoc penulis berkas yang umum (`python - <<`, `cat >`, `cat <<`,
+  `tee`); daftarnya di `docs/keputusan.md`. (Keputusan pemilik repo,
+  4 Desember 2026.)
 - Percobaan negatif: sebelum mengubah berkas, salin ke scratchpad; setelah
   test, kembalikan dari salinan itu, lalu pastikan isinya sama persis dengan
   sebelum diubah. Jangan memakai `git checkout --` atau `git stash` untuk ini,
@@ -309,7 +312,13 @@ Batas tetap yang tetap berlaku:
   data pengelola.
 - Chatbot tidak pernah menawarkan atau merekomendasikan kamar terisi atau
   belum terkonfirmasi sebagai pilihan. Kamar seperti itu hanya disebut bila
-  ditanya langsung, dengan statusnya. (Keputusan pemilik repo, 4 Desember
+  ditanya langsung, dengan statusnya. Aturan ini berlaku di semua jalur
+  chatbot (hitung, daftar fasilitas, retrieval, pil): kode kamar terisi atau
+  belum terkonfirmasi tidak disebut, cukup jumlahnya. (Keputusan pemilik
+  repo, 4 Desember 2026.)
+- Fasilitas bersama di profil kost (misalnya parkir motor, Wi-Fi bersama)
+  bukan fasilitas kamar. Chatbot menjawabnya sebagai fasilitas untuk semua
+  penghuni, tanpa daftar kode kamar. (Keputusan pemilik repo, 4 Desember
   2026.)
 
 ## 8. Aturan data

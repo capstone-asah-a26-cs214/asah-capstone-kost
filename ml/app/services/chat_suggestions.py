@@ -109,8 +109,9 @@ def _faq_suggestions(faq: list[ChatFaqFact], rooms: list[ChatRoomFact]) -> dict[
     return chosen
 
 
-def _room_facility_suggestions(rooms: list[ChatRoomFact]) -> list[Suggestion]:
-    labels = room_facility_labels(rooms)
+def _room_facility_suggestions(rooms: list[ChatRoomFact], profile: ChatKostProfile | None) -> list[Suggestion]:
+    # chatbot-conversation R19.2: a shared facility of the kost is never a per-room pill.
+    labels = room_facility_labels(rooms, profile)
     # A facility only some rooms have tells more than one every room has.
     partial = [label for label in labels if len(rooms_with_facility(rooms, label)) < len(rooms)]
     ordered = partial + [label for label in labels if label not in partial]
@@ -165,7 +166,7 @@ def candidate_suggestions(
             Suggestion("price_non_ac", "price_non_ac", "Berapa harga kamar non-AC?", ("room_summary:price",))
         )
     data_pills += faq_pill("jam_malam")
-    data_pills += _room_facility_suggestions(rooms)
+    data_pills += _room_facility_suggestions(rooms, profile)
     data_pills += faq_pill("tamu")
     gender = faq_pill("jenis_kost")
     if not gender and profile is not None:

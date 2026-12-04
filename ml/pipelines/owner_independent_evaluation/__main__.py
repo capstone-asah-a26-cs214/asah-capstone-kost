@@ -29,7 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--gemini-cache-dir", type=Path, required=True, help="Folder cache respons Gemini, di luar repo.")
     parser.add_argument("--max-requests", type=int, default=DEFAULT_MAX_REQUESTS)
     parser.add_argument("--gemini-budget", type=int, default=DEFAULT_GEMINI_BUDGET)
-    parser.add_argument("--set", dest="owner_set", choices=sorted(OWNER_SETS), default="1", help="Set uji: 1 atau 2.")
+    parser.add_argument("--set", dest="owner_set", choices=sorted(OWNER_SETS), default="1", help="Set uji: 1, 2, atau 3.")
     parser.add_argument("--output", type=Path, default=None, help="Bawaan: berkas hasil set yang dipilih.")
     parser.add_argument("--before", type=Path, default=None, help="Hasil sebelum perbaikan untuk perbandingan.")
     parser.add_argument("--stage", choices=["before", "after"], default="after")

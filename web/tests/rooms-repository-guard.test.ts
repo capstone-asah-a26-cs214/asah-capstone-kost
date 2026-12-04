@@ -37,6 +37,9 @@ const KNOWN_EXPORTS = [
   "listPublicRooms",
   // room-management task 3 (K12): read only, for the migration script.
   "listRoomFacilityRecords",
+  // Owner decision, 4 December 2026 (chatbot-conversation design 12.7):
+  // otherFacilities only, for the remove-shared-room-facilities script.
+  "rewriteRoomOtherFacilities",
   // room-management task 5 (R6.4).
   "reactivateRoom",
   // room-management task 6 (R8, K3).

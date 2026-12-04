@@ -32,7 +32,20 @@
       "PowerShell(gcloud *billing *move*)",
       "PowerShell(gcloud *projects add-iam-policy-binding*)",
       "PowerShell(gcloud *projects set-iam-policy*)",
-      "PowerShell(gcloud *service-accounts keys create*)"
+      "PowerShell(gcloud *service-accounts keys create*)",
+      "Bash(python - <<*)",
+      "Bash(python3 - <<*)",
+      "Bash(py - <<*)",
+      "Bash(*&& python - <<*)",
+      "Bash(*&& python3 - <<*)",
+      "Bash(*&& py - <<*)",
+      "Bash(cat >*)",
+      "Bash(cat <<*)",
+      "Bash(*&& cat >*)",
+      "Bash(*&& cat <<*)",
+      "Bash(tee *)",
+      "Bash(*| tee *)",
+      "Bash(*|tee *)"
     ]
   }
 }

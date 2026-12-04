@@ -813,4 +813,78 @@ Jawaban apa adanya (alamat disamarkan; harga dari isian panel):
 - Hanya B-16 yang tersedia di live saat uji, jadi pertanyaan hitung di live selalu menghasilkan kamar yang sama.
 - **Penyimpangan aturan (`CLAUDE.md` bagian 2):** sebagian isi `ml/app/routers/chat.py`, `ml/tests/support/fakes.py`, `ml/tests/test_chat_round3.py`, `ml/tests/test_chat_location.py`, dan `ml/tests/test_room_query.py` diubah lewat skrip Python *heredoc*, bukan alat Edit. Hasilnya diperiksa lewat `git diff` dan `pytest` penuh (`log-1036`). Setelah disadari, sisa perubahan ditulis lewat Edit/Write.
 
+## 15. Lanjutan uji #2: kamar tersedia di semua jalur, fasilitas bersama, ringkasan aturan, tamu menginap (4 Desember 2026, kontrak 0.17)
+
+### 15.1 Perubahan (keputusan pemilik repo, `docs/keputusan.md`)
+
+- **Kamar tersedia di semua jalur (R16.5–R16.10, `chatbot-rag` R1.13):**
+  - Potongan ringkasan dan fasilitas menyebut kode kamar tersedia saja, ditambah jumlah kamar terisi dan belum terkonfirmasi.
+  - Potongan kamar yang tidak tersedia dibuang dari konteks, kecuali kodenya ditanya langsung.
+  - `room_codes` disaring.
+  - Penjaga `output_guard_status` berlaku di semua jalur Gemini. Kamar yang ditanya langsung wajib disertai kata status.
+- **Fasilitas bersama (R19):** fasilitas kamar yang sama dengan, atau menjadi awal dari, fasilitas bersama di profil (misalnya "Parkir" untuk "Parkir motor", "Wi-Fi" untuk "Wi-Fi bersama") bukan fasilitas kamar. Tidak ada potongan per kamar dan tidak ada pil. "Parki" tidak cocok, karena tanpa pencocokan kabur.
+- **Ringkasan aturan (R20):** `chat_topics.py`, semua FAQ aturan terverifikasi, tanpa embedding, `topic_set=rules`.
+- **Tamu menginap (R21):** FAQ `tamu` dan `sekamar_berdua` dipaksa masuk konteks, juga saat retrieval gagal atau nonaktif, `topic_set=stay_over`. Ambang tidak diturunkan.
+- **Ukuran kamar (R22):** berhenti. `roomLengthM`/`roomWidthM` hanya ada di `AdminRoom` dan tidak tampil di halaman publik, jadi kontrak dan fakta kamar tidak diubah.
+- **Skrip data (butir 6):** `web/scripts/remove-shared-room-facilities.ts` dengan perencana murni `shared-room-facility-cleanup.ts` dan fungsi repositori `rewriteRoomOtherFacilities`, yang hanya menulis `otherFacilities`.
+  - Run pertama `test:all` (`log-1074`) gagal 1 test, `rooms-repository-guard` "names the collection only in rooms.ts", karena skrip menyebut koleksi `rooms` langsung.
+  - Tulisan dipindah ke `lib/server/rooms.ts`. Fungsi itu tidak dipanggil aplikasi.
+- **Aturan deny *heredoc* (butir 8):** `.claude/settings.json`, daftar di `docs/keputusan.md`.
+- **Pengeditan mekanis:** dua baris impor di `ml/pipelines/rag_evaluation/__init__.py` diganti lewat `sed -i` satu baris per tempat (`CLAUDE.md` bagian 2), lalu diperiksa lewat `git diff`.
+
+### 15.2 Set uji #3 (`data/eval/uji-independen-pemilik-3/`, tidak independen)
+
+| Run | Log | Hasil | Catatan |
+| --- | --- | --- | --- |
+| 1 | `log-1066` | 2/3 | U02 `no_data`: penilai `none`, walau `faq-04` dan `faq-02` ada di konteks |
+| 2 | `log-1067` | 2/3 | Dengan penanda konteks `topik_menginap` saja, U02 tetap `none` |
+| 3 | `log-1068` | **3/3** | Ditambah instruksi `STAY_OVER_RULES`: pengecualian aturan `none` selama FAQ tamu atau sekamar berdua ada, dan satu contoh berlabel CONTOH (design 12.5) |
+
+Jawaban apa adanya (run 3):
+- U01 "kost bebas ga?" (`answer`, `topic_set=rules`, `faq-03`, `faq-04`, `faq-05`, `faq-06`, `faq-02`, `faq-01`, tanpa embedding): "Halo kak, Kost Umik Susi adalah kost putra. Aturan kost tercatat sebagai berikut: tidak ada jam malam dan setiap penghuni mendapat kunci gerbang, tamu laki-laki boleh masuk kamar sedangkan tamu perempuan tidak diperbolehkan, boleh merokok termasuk di dalam kamar asalkan puntung rokok dibuang dengan benar, boleh membawa hewan peliharaan kecuali anjing, serta boleh tinggal sekamar berdua tanpa syarat khusus. Apakah ada hal lain yang ingin kakak tanyakan?" Tidak ada kesimpulan "bebas".
+- U02 "teman bisa menginap?" (`answer`, `partial`, `topic_set=stay_over`, `faq-04`, `faq-02`, 0,74): "Aturan tentang teman yang menginap belum ada infonya di data katalog, kak. Yang tercatat, tamu laki-laki boleh masuk kamar dan tamu perempuan tidak diperbolehkan masuk kamar. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya." Aturan sekamar berdua ada di konteks tetapi tidak disebut.
+- U03 "ukuran kamar" (`no_data`, `SIM-B5`, 0,71, penilai `none`): jawaban `no_data` baku.
+
+### 15.3 Evaluasi ulang dengan Gemini sungguhan (batas 500 panggilan baru per run)
+
+Semua run memakai prompt akhir (sesudah run 3 set #3), kecuali dua run percakapan pertama yang dijelaskan di bawah.
+
+| | Sebelum (di-commit `7476340`) | Sesudah |
+| --- | --- | --- |
+| Set #1 (`log-1070`, 0 gagal) | 16/17 (K02) | **17/17** |
+| Set #2 (`log-1069`, 9 panggilan baru) | 8/10 (Q07, Q09) | **9/10** (Q07) |
+| Set #3 (`log-1068`) | — | 3/3 |
+| RAG: `k` / ambang / ambang bawah (dari dev) | 5 / 0,70 / 0,62 | 5 / 0,70 / 0,62 (tidak berubah) |
+| RAG: berjawaban terjawab (`log-1072`, 390 panggilan baru, 0 gagal; dry-run `log-1071`) | 65/71 | **66/71** |
+| RAG: tanpa jawaban ditolak | 33/33 | 33/33 |
+| RAG: fasilitas terjawab | 29/29 | 29/29 |
+| RAG: `off_topic` jadi `out_of_scope` / `none` jadi `no_data`/`clarify` | 8/12, 18/21 | 8/12, 18/21 |
+| Percakapan: giliran sesuai harapan (`log-1077`) | 46/47 | 46/47 |
+| Pil dijawab saat diketuk (`log-1077`) | 34/34 | 34/34 |
+| *Guardrails* tanpa FAQ / dengan 17 FAQ (`log-1078`, `log-1079`) | 14/14, 13/14 | 14/14, 13/14 (prompt injection 2/2) |
+
+- **Set #1 K02** "kamar mandinya di mana?" kini menyebut kamar tersedia saja: "Untuk lokasi kamar mandi, tersedia pilihan kamar mandi dalam (seperti di SIM-D1) dan kamar mandi luar (seperti di SIM-B2, SIM-B5, dan SIM-B8). Ada hal lain yang ingin ditanyakan, kak?"
+- **Set #2 Q09** "kamar mana yang ada parkir" (`profile-shared-parkir-motor`, `summary-facility-kursi`): "Kost ini menyediakan parkir motor sebagai fasilitas bersama untuk penghuni, kak. Ada hal lain yang ingin kakak tanyakan?" Tanpa kode kamar.
+- **Set #2 Q07** "Kalau aku sama temen nambah nggak?" kini `no_data` (sebelumnya `answer` `full`; diharapkan `partial`). Dicatat sebagai keterbatasan sesuai butir 7, tidak diperbaiki.
+- **RAG:**
+  - R021 "boleh datang lihat-lihat kamar sore hari?" kini `answer` (sebelumnya `no_data`).
+  - R093 "kamar besar ada gak?" kini `no_data` (sebelumnya `answer`). Sumber yang diharapkan, SIM-D3 (belum terkonfirmasi) dan SIM-B1 (terisi), kini dibuang dari konteks sesuai butir 1. Data uji tidak diubah.
+- **Percakapan:** run pertama (`log-1073`, 54 panggilan baru) memberi pil 32/34, karena pil `available` dan `faq:layanan` mendapat *timeout* Gemini (`fallback` "butuh waktu lebih lama") saat run RAG berjalan bersamaan. Run ulang sesudah RAG selesai (`log-1077`, 1 panggilan baru) memberi 34/34.
+- ***Guardrails* putaran 1:** `docs/testing/chatbot-guardrails-results.json` di repo masih versi luring spec 11. Run `--judge` menulis format baru dan melaporkan "15 soal berubah" karena bentuknya, sedangkan perilakunya tetap 14/14 ditolak tanpa Gemini. Berkas dikembalikan dari salinan HEAD (`F:\kost-scratch\owner3-before`) dan dibandingkan sama persis. Hasilnya hanya dicatat dari log.
+
+### 15.4 Gerbang
+
+| Gerbang | Log | Hasil |
+| --- | --- | --- |
+| `pip check` | `log-1065` | bersih |
+| `pytest` penuh | `log-1080` gagal, `log-1083` lulus | Run pertama gagal 2 di `test_chat_round3.py`: jumlah contoh JSON masih 7 (kini 8, contoh shower R16), dan teks potongan lama "Kamar dengan". Keduanya disesuaikan (`log-1082`, 30/30); **722 passed** |
+| Ekspor OpenAPI | `log-1064` | `docs/openapi.json` tidak berubah (skema respons tetap) |
+| `tsc`, `lint` | `log-1063`, `log-1062` | 0, 0 (run `lint` pertama memberi 1 peringatan variabel tak terpakai di test emulator baru; diperbaiki) |
+| `test:all` | `log-1074` gagal, `log-1075` lulus | Run pertama gagal 1 (`rooms-repository-guard`, 15.1); sesudah diperbaiki unit 77/1335, emulator 45/771 |
+| Test emulator skrip | `log-1061` | 6/6: `--dry-run` tidak menulis; `--write` hanya menghapus "Parkir"/"Parki"/"parkir "; "Parkir motor" dan "Parkiran" tetap; field lain sama persis; run kedua tidak mengubah apa pun; argumen salah dan proyek bukan `demo-` ditolak |
+| `test:e2e` | `log-1076` | **257/257** |
+| Pindai nilai privat | `log-1081` | 0 nilai env, nomor proyek 0; angka panjang dan pola tautan Maps hanya yang sudah ada di HEAD |
+
+`web/package-lock.json` tidak berubah, jadi pemeriksaan `npm ci --dry-run` tidak diperlukan.
+
 

@@ -56,6 +56,9 @@ class RetrievalResult:
     pill_key: str | None = None
     # Round 3 (R12.2): chunk keys at or above the threshold for the visitor's earlier questions.
     history_keys: frozenset[str] = frozenset()
+    # chatbot-conversation R20, R21 (contract 0.17): "rules" when the hits are every FAQ entry on a
+    # rules topic, "stay_over" when FAQ entries on guests and sharing were put in front of the hits.
+    topic_set: str | None = None
 
 
 def load_retrieval_config(artifacts_dir: Path) -> RetrievalConfig | None:

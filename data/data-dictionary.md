@@ -452,3 +452,24 @@ Berkas di bagian ini dipakai `python -m pipelines.rag_evaluation` dan `pipelines
 | `used_for_training` | `false` | Tidak pernah dipakai melatih model. |
 
 **Keterbatasan:** 10 pertanyaan dan sudah dipakai untuk perbaikan, jadi tidak boleh dibaca sebagai akurasi umum.
+
+### `data/eval/uji-independen-pemilik-3/questions.csv` — uji independen pemilik repo #3 (4 Desember 2026)
+
+- **Label:** `"uji independen pemilik repo #3"`, `used_for_training = false`. Bukan data latih model dan tidak tampil di katalog. Terpisah dari set #1, #2, set RAG, dan set percakapan.
+- **Sumber:** tiga pertanyaan yang disebut pemilik repo pada 4 Desember 2026 bersama keputusan lanjutan uji #2 (U01–U03, `asal = pemilik repo`), disalin apa adanya. Kolom `expected` dan `room_check` ditulis Claude dari spec `chatbot-conversation` R19–R22 sebelum run pertama.
+- **Tidak independen:** set ini dipakai untuk memperbaiki sistem (rincian di `README.md` set ini).
+- **Dipakai oleh:** `python -m pipelines.owner_independent_evaluation --set 3`, dengan basis pengetahuan sintetis dan salinan FAQ publik 4 Desember 2026.
+- **Data pribadi:** tidak ada.
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `question_id` | `U01`–`U03` | Id pertanyaan. |
+| `question` | teks | Pertanyaan pemilik repo, dikirim satu giliran tanpa riwayat. |
+| `asal` | `pemilik repo` | Penulis pertanyaan. |
+| `expected` | `answer`, `partial`, `no_data` | U03 `no_data`: ukuran kamar tidak publik, jadi tidak dikirim ke chatbot. |
+| `expected_sources` | kunci potongan dipisah `\|`, atau kosong | Hanya informasi. |
+| `room_check` | `no_codes` atau kosong | `no_codes`: tidak ada kode kamar di jawaban maupun `room_codes`. |
+| `source_label` | teks tetap | `uji independen pemilik repo #3`. |
+| `used_for_training` | `false` | Tidak pernah dipakai melatih model. |
+
+**Keterbatasan:** 3 pertanyaan dan sudah dipakai untuk perbaikan, jadi tidak boleh dibaca sebagai akurasi umum.

@@ -435,3 +435,60 @@ Kuota dibaca dengan skrip scratch baca-saja lewat Service Usage API `consumerQuo
 - **pytest:** tiap jenis syarat termasuk negasi, bukan-syarat, kasus `None`, hitungan dan alternatif, budget dengan kamar termurah terisi, jalur hitung tanpa embedding, penjaga dan pil lebih dulu, penilai tiga nilai, `partial` di riwayat, lokasi dengan kata isian.
 - **Vitest dan Playwright:** `partial` lama dan baru, `computed`, `chatEvents.partial`, tombol WhatsApp untuk jawaban `partial`.
 - **Evaluasi ulang dengan Gemini sungguhan:** kedua set uji independen, RAG, percakapan, pil, dua putaran *guardrails*. Batas 500 panggilan baru per run.
+
+## 12. Kamar tersedia di semua jalur, fasilitas bersama, ringkasan aturan, tamu menginap (4 Desember 2026, kontrak 0.17)
+
+### 12.1 Penyebab (uji live #2)
+
+- "Kamar mana yang ada parkir" (pil) dan set #1 K02 "kamar mandi dalam" memakai potongan `room_summary:facility-*`. Potongan itu menyebut semua kode kamar, dan `chunk.room_codes` membawa semua kamar ke konteks Gemini. Penjaga R16.3 hanya aktif di jalur hitung.
+- Fasilitas bersama "Parkir" tercatat per kamar, sehingga ada potongan dan pil per kamar untuknya.
+
+### 12.2 Ringkasan kamar dengan jumlah (R16.5–R16.8)
+
+- `knowledge_base.py` memakai `room_query.is_available` (tersedia dan terkonfirmasi).
+- Potongan fasilitas: `"Kamar tersedia dengan {f}: B-16. 18 kamar lain dengan {f} sedang terisi."`, ditambah `"{m} belum terkonfirmasi."` bila ada. Bila tidak ada yang tersedia: `"Belum ada kamar tersedia dengan {f}. ..."`.
+- Ringkasan ketersediaan: kode kamar tersedia, lalu jumlah terisi dan belum terkonfirmasi. Ringkasan AC: kode kamar tersedia per kelompok, lalu jumlahnya. Ringkasan harga: rentang dari semua kamar, karena tidak menyebut kode.
+- `chunk.room_codes` setiap ringkasan hanya kamar tersedia.
+
+### 12.3 Kamar yang ditanya langsung dan penjaga di semua jalur (R16.7, R16.9, R16.10)
+
+- `chat.directly_asked_codes(request, follow_up)`: kode kamar yang dikenal di pesan; bila lanjutan, juga di pesan pengguna sebelumnya.
+- `_retrieval_plan`: potongan `room` milik kamar tidak tersedia dibuang kecuali kodenya ditanya langsung; potongan kamar yang ditanya langsung ditambahkan di depan bila belum terambil. Bila hasil retrieval kosong tetapi ada kamar yang ditanya langsung, rencana dibuat dari potongan kamar itu.
+- `ChatPlan.allowed_codes` membawa kode yang ditanya langsung. `generate_chat_reply` memeriksa semua jalur: kode kamar tidak tersedia di luar `allowed_codes`, atau kamar `allowed_codes` tidak tersedia yang disebut tanpa kata status, menghasilkan `fallback` dengan log `output_guard_status`.
+- `_extract_reply_room_codes` hanya mengembalikan kamar tersedia atau `allowed_codes`, juga untuk cadangan `relevant_rooms[:5]`.
+- Instruksi sistem mendapat aturan 12: kamar terisi atau belum terkonfirmasi tidak disebut kodenya, cukup jumlahnya, kecuali ditanya langsung, dan statusnya wajib disebut.
+
+### 12.4 Fasilitas bersama (R19)
+
+- `knowledge_base.facility_key(label)`: casefold, NFKD tanpa aksen, karakter non-alfanumerik menjadi spasi, spasi dirapatkan. Perbandingan memakai kunci tanpa spasi untuk kesamaan ("wi fi" = "wifi"), dan kunci berspasi untuk awalan dengan batas kata ("parkir" di depan "parkir motor").
+- `is_shared_facility(label, profile)` dan `room_facilities(room, profile)` dipakai di potongan kamar, `room_facility_labels` (potongan fasilitas dan pil), `facility_overview_chunk`, dan `chat_prompts._room_fact`.
+- Kalimat fasilitas bersama menjadi "… untuk semua penghuni". Instruksi sistem aturan 13: fasilitas bersama berlaku untuk semua penghuni; jangan menjawabnya dengan daftar kamar.
+
+### 12.5 Ringkasan aturan dan tamu menginap (R20, R21)
+
+- Modul baru `ml/app/services/chat_topics.py`:
+  - `is_general_rules_question(text)` (R20.1–R20.2);
+  - `rules_summary_chunks(request)`: potongan FAQ semua topik aturan, ditambah potongan profil `gender` bila FAQ `jenis_kost` tidak ada;
+  - `stay_over_chunks(request)`: potongan FAQ `tamu` dan `sekamar_berdua` bila pesan memuat ungkapan menginap.
+- `prepare_chat_plan`: penjaga → pil → ringkasan aturan (`topic_set="rules"`, tanpa embedding) → hitung → retrieval dengan potongan topik menginap di depan (`topic_set="stay_over"`) → kata kunci.
+- Konteks ringkasan aturan memakai `build_retrieval_context` dengan penanda `"ringkasan_aturan": true`; instruksi `RULES_SUMMARY_RULES` meminta rangkuman apa adanya tanpa kesimpulan sendiri.
+- Konteks jalur menginap memakai penanda `"topik_menginap": true`; instruksi `STAY_OVER_RULES` (R21.3) meminta aturan tamu dan sekamar berdua yang tercatat disampaikan, aturan menginap sendiri dinyatakan belum tercatat, tanpa kesimpulan boleh atau tidak menginap, dan `answerable: "partial"`. Ditambahkan setelah run pertama set #3 (`log-1066`): tanpa penanda itu penilai menilai `none` walau kedua FAQ ada di konteks.
+- Router memanggil jalur ringkasan aturan sebelum embedding. Jalur menginap tetap memanggil embedding dan menggabungkan hasilnya.
+- Log `chat_answer` mendapat `topic_set=rules|stay_over|-`.
+
+### 12.6 Ukuran kamar (R22)
+
+Berhenti. `roomLengthM` dan `roomWidthM` hanya ada di `AdminRoom` dan tidak tampil di halaman publik, jadi tidak dikirim ke `kost-ml`. Kontrak fakta kamar tidak berubah.
+
+### 12.7 Skrip data sekali jalan
+
+- `web/scripts/shared-room-facility-cleanup.ts` (murni) dan `web/scripts/remove-shared-room-facilities.ts` (`npm run remove-shared-room-facilities -- --dry-run|--write`).
+- Hanya menghapus entri `otherFacilities` yang setelah normalisasi (huruf kecil, spasi dirapatkan) persis "parkir" atau "parki". Tidak menyentuh field lain, termasuk `updatedAt`, status, dan harga. Penulisan per kamar dalam transaksi yang membaca ulang dokumen.
+- Pengaman sama dengan `migrate-facilities`: tolak berkas kunci, emulator wajib proyek `demo-`. Baris target tidak mencetak ID proyek.
+- Diuji di emulator: `--dry-run` tidak menulis, `--write` dua kali hanya mengubah sekali.
+
+### 12.8 Strategi uji
+
+- **pytest:** ringkasan dengan jumlah, pil dan retrieval tanpa kode kamar terisi, penjaga di jalur retrieval dan pil, pertanyaan kode kamar terisi secara langsung, tidak ada kamar tersedia yang cocok, fasilitas bersama (parkir, Wi-Fi, kontrol "Parki" dan fasilitas kamar biasa), ringkasan aturan (positif dan kontrol), menginap (dengan dan tanpa hasil retrieval).
+- **Vitest dan emulator:** perencana dan skrip butir 6.
+- **Evaluasi ulang dengan Gemini sungguhan:** set #1, #2, #3, RAG, percakapan, pil, dua putaran *guardrails*. Ambang dan `k` tidak diubah.

@@ -39,13 +39,15 @@ from app.services.chat_prompts import (
     COMPUTED_SYSTEM_INSTRUCTION,
     REPLY_SCHEMA,
     RETRIEVAL_SYSTEM_INSTRUCTION,
+    RULES_SYSTEM_INSTRUCTION,
+    STAY_OVER_SYSTEM_INSTRUCTION,
     SYSTEM_INSTRUCTION,
     build_computed_context,
     build_limited_context,
     build_retrieval_context,
     build_user_prompt,
 )
-from app.services.room_query import compute_rooms, is_available, parse_room_query
+from app.services.room_query import compute_rooms, parse_room_query
 from app.services.classifier import ClassificationResult
 from app.services.gemini import (
     Gemini,
@@ -54,7 +56,8 @@ from app.services.gemini import (
     GeminiTimeoutError,
     GeminiUnavailable,
 )
-from app.services.knowledge_base import LOCATION_CHUNK_KEY, build_chunks
+from app.services.chat_topics import rules_summary_chunks, stay_over_chunks
+from app.services.knowledge_base import LOCATION_CHUNK_KEY, Chunk, build_chunks, is_available
 from app.services.retrieval import Hit, RetrievalResult
 from app.services.text_normalization import UNKNOWN_INTENT
 
@@ -287,6 +290,13 @@ class ChatPlan(NamedTuple):
     # so it may name available rooms only; `room_query` holds the log tokens of its conditions.
     recommendation: bool = False
     room_query: str | None = None
+    # chatbot-conversation R16.7 (contract 0.17): codes the visitor asked about directly; only these
+    # rooms may be named when they are not available, always with their status.
+    allowed_codes: tuple[str, ...] = ()
+    # R20, R21: "rules" or "stay_over", for the system instruction and the chat_answer log.
+    topic_set: str | None = None
+    # The chunks the plan was built from, when they differ from the search result (log only).
+    retrieval_used: RetrievalResult | None = None
 
 
 def _match_mentioned_rooms(message: str, rooms: list[ChatRoomFact]) -> tuple[list[ChatRoomFact], bool]:
@@ -354,19 +364,28 @@ def _extract_reply_room_codes(
     intent: str,
     relevant_rooms: list[ChatRoomFact],
     all_rooms: list[ChatRoomFact],
+    allowed_codes: tuple[str, ...] | list[str] = (),
 ) -> list[str]:
-    """Return only verified room codes present in request.rooms (R2.2)."""
+    """Return only verified room codes present in request.rooms (R2.2).
+
+    chatbot-conversation R16.10 (contract 0.17): only available, confirmed rooms, or rooms the
+    visitor asked about directly (`allowed_codes`).
+    """
+
+    def may_name(room: ChatRoomFact) -> bool:
+        return is_available(room) or room.code in allowed_codes
+
     lower_reply = reply.casefold()
     mentioned: list[str] = []
     for room in all_rooms:
         pattern = re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(room.code.casefold())}(?![A-Za-z0-9_-])")
-        if pattern.search(lower_reply) and room.code not in mentioned:
+        if pattern.search(lower_reply) and room.code not in mentioned and may_name(room):
             mentioned.append(room.code)
     if mentioned:
         return mentioned
     if intent in {"location_and_contact", "house_rules"}:
         return []
-    return [room.code for room in relevant_rooms[:5]]
+    return [room.code for room in relevant_rooms if may_name(room)][:5]
 
 
 def _is_safe_generated_reply(
@@ -791,22 +810,71 @@ def _no_source_plan(
     )
 
 
+def _code_pattern(code: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(code.casefold())}(?![A-Za-z0-9_-])")
+
+
+def directly_asked_codes(request: ChatRequest, follow_up: bool = False) -> tuple[str, ...]:
+    """chatbot-conversation R16.7: known room codes named in the message, and for a follow-up
+    question (R5.4) also in the visitor's previous message."""
+    texts = [request.message.casefold()]
+    if follow_up:
+        earlier = [entry.content for entry in request.history if entry.role == "user"]
+        if earlier:
+            texts.append(earlier[-1].casefold())
+    return tuple(room.code for room in request.rooms if any(_code_pattern(room.code).search(text) for text in texts))
+
+
+def _room_chunks_by_code(request: ChatRequest, codes: tuple[str, ...]) -> list[Chunk]:
+    if not codes:
+        return []
+    chunks = {chunk.source_id: chunk for chunk in build_chunks(request.rooms, [], request.profile) if chunk.source_type == "room"}
+    return [chunks[code] for code in codes if code in chunks]
+
+
+def _with_forced_chunks(retrieval: RetrievalResult, forced: list[Chunk], topic_set: str | None) -> RetrievalResult:
+    """Forced chunks in front of the search hits, without duplicates (R16.7, R21.1)."""
+    if not forced:
+        return retrieval
+    keys = {chunk.key for chunk in forced}
+    hits = [Hit(chunk, 1.0) for chunk in forced] + [hit for hit in retrieval.hits if hit.chunk.key not in keys]
+    return replace(retrieval, hits=hits, topic_set=topic_set or retrieval.topic_set)
+
+
 def _retrieval_plan(
     request: ChatRequest,
     classification: ClassificationResult | None,
     retrieval: RetrievalResult,
     follow_up: bool,
+    allowed_codes: tuple[str, ...] = (),
 ) -> ChatPlan:
     result = effective_classification(classification)
-    chunks = [hit.chunk for hit in retrieval.hits]
-    context, context_rooms = build_retrieval_context(chunks=chunks, request=request)
+    by_code = {room.code: room for room in request.rooms}
+    # chatbot-conversation R16.6: a room that is not available reaches Gemini only when asked about.
+    chunks = [
+        hit.chunk
+        for hit in retrieval.hits
+        if not (
+            hit.chunk.source_type == "room"
+            and hit.chunk.source_id in by_code
+            and not is_available(by_code[hit.chunk.source_id])
+            and hit.chunk.source_id not in allowed_codes
+        )
+    ]
+    if not chunks:
+        return _no_source_plan(request, classification, retrieval.top_score, None, retrieval.history_keys)
+    context, context_rooms = build_retrieval_context(
+        chunks=chunks,
+        request=request,
+        rules_summary=retrieval.topic_set == "rules",
+        stay_over=retrieval.topic_set == "stay_over",
+    )
     prompt = build_user_prompt(
         message=request.message,
         history=_prompt_history(request),
         context=context,
         judged=True,
     )
-    by_code = {room.code: room for room in request.rooms}
     direct_rooms = [by_code[chunk.source_id] for chunk in chunks if chunk.source_type == "room" and chunk.source_id in by_code]
     history_keys = retrieval.history_keys
     suggestions = tuple(
@@ -830,6 +898,9 @@ def _retrieval_plan(
         judged=True,
         pill_key=retrieval.pill_key if retrieval.pill else None,
         refused_suggestions=refused,
+        allowed_codes=allowed_codes,
+        topic_set=retrieval.topic_set,
+        retrieval_used=replace(retrieval, hits=[hit for hit in retrieval.hits if hit.chunk in chunks]),
     )
 
 
@@ -871,6 +942,15 @@ def room_query_plan(request: ChatRequest, classification: ClassificationResult |
     )
 
 
+def rules_summary_retrieval(request: ChatRequest) -> RetrievalResult | None:
+    """chatbot-conversation R20: every FAQ entry on a rules topic for a general rules question, or
+    None. No embedding is used."""
+    chunks = rules_summary_chunks(request)
+    if not chunks:
+        return None
+    return RetrievalResult([Hit(chunk, 1.0) for chunk in chunks], topic_set="rules")
+
+
 def pill_retrieval(request: ChatRequest) -> RetrievalResult | None:
     """R4.7: the source chunks of the pill this message equals, or None. No embedding is used."""
     pill = match_suggestion(request.message, request.rooms, request.faq, request.profile)
@@ -891,11 +971,13 @@ def prepare_chat_plan(
     follow_up: bool = False,
     out_of_scope_below: float | None = None,
 ) -> ChatPlan:
-    """Guards, then a pill's own sources, then the room computation, then retrieval, then the FAQ
-    keyword fallback (chatbot-rag R3, chatbot-conversation R4.7, R10, and R17).
+    """Guards, then a pill's own sources, then the rules summary, then the room computation, then
+    retrieval, then the FAQ keyword fallback (chatbot-rag R3, chatbot-conversation R4.7, R10, R17,
+    R20, and R21).
 
     `retrieval` is None when retrieval is off; a result with `failure` set means the
-    embedding call failed or timed out. Both use the keyword path. `follow_up` tells whether
+    embedding call failed or timed out. Both use the keyword path, except that the FAQ entries for
+    a question about staying the night are still used (R21.2). `follow_up` tells whether
     the retrieval query joined the previous question (R5.4). `out_of_scope_below` is the
     lower threshold of the retrieval config (R10), or None.
     """
@@ -910,10 +992,22 @@ def prepare_chat_plan(
     if retrieval is not None and retrieval.pill:
         return _retrieval_plan(request, classification, retrieval, follow_up)
 
+    # chatbot-conversation R20 (contract 0.17, step 4d): after the pills, before the computation.
+    rules = retrieval if retrieval is not None and retrieval.topic_set == "rules" else rules_summary_retrieval(request)
+    if rules is not None:
+        return _retrieval_plan(request, classification, rules, False)
+
     # chatbot-conversation R17 (contract 0.16, step 4c): after the pills, before retrieval.
     computed = room_query_plan(request, classification)
     if computed is not None:
         return computed
+
+    allowed = directly_asked_codes(request, follow_up)
+    stay_over = stay_over_chunks(request)
+    if stay_over and (retrieval is None or retrieval.failure is not None):
+        # R21.2: retrieval is off or failed; the FAQ entries on guests and sharing still answer.
+        forced = RetrievalResult([], failure=retrieval.failure if retrieval is not None else None)
+        return _retrieval_plan(request, classification, _with_forced_chunks(forced, stay_over, "stay_over"), follow_up, allowed)
 
     if retrieval is not None and retrieval.failure is None:
         if retrieval.hits and retrieval.hits[0].chunk.key == LOCATION_CHUNK_KEY:
@@ -922,8 +1016,12 @@ def prepare_chat_plan(
         if any(hit.chunk.key == LOCATION_CHUNK_KEY for hit in retrieval.hits):
             # R14.2: elsewhere in the list, the marker is dropped before the Gemini context.
             retrieval = replace(retrieval, hits=[hit for hit in retrieval.hits if hit.chunk.key != LOCATION_CHUNK_KEY])
+        # R16.7: a room asked about directly is in the context even when the search missed it;
+        # R21.1: so are the FAQ entries on guests and sharing for a question about staying the night.
+        retrieval = _with_forced_chunks(retrieval, stay_over, "stay_over")
+        retrieval = _with_forced_chunks(retrieval, _room_chunks_by_code(request, allowed), None)
         if retrieval.hits:
-            return _retrieval_plan(request, classification, retrieval, follow_up)
+            return _retrieval_plan(request, classification, retrieval, follow_up, allowed)
         return _no_source_plan(
             request,
             classification,
@@ -969,14 +1067,36 @@ def parse_judged_reply(raw: object) -> tuple[Verdict | None, str]:
     return answerable, reply.strip()  # type: ignore[return-value]
 
 
-def names_unavailable_room(reply: str, rooms: list[ChatRoomFact]) -> bool:
-    """chatbot-conversation R16.3: the reply names a room that is not available and confirmed."""
+def names_unavailable_room(
+    reply: str,
+    rooms: list[ChatRoomFact],
+    allowed_codes: tuple[str, ...] | list[str] = (),
+) -> bool:
+    """chatbot-conversation R16.3 and R16.9: the reply names a room that is not available and
+    confirmed, other than one the visitor asked about directly."""
     lower = reply.casefold()
     return any(
-        not is_available(room)
-        and re.search(rf"(?<![A-Za-z0-9_-]){re.escape(room.code.casefold())}(?![A-Za-z0-9_-])", lower)
+        not is_available(room) and room.code not in allowed_codes and _code_pattern(room.code).search(lower)
         for room in rooms
     )
+
+
+# R16.9: a status word for a room asked about directly that is not available.
+_STATUS_WORDS = re.compile(r"\b(?:terisi|belum\s+terkonfirmasi|tidak\s+tersedia)\b", re.I)
+
+
+def names_asked_room_without_status(
+    reply: str,
+    rooms: list[ChatRoomFact],
+    allowed_codes: tuple[str, ...] | list[str],
+) -> bool:
+    """R16.7 and R16.9: the reply names an unavailable room the visitor asked about, with no status word."""
+    lower = reply.casefold()
+    names_one = any(
+        not is_available(room) and room.code in allowed_codes and _code_pattern(room.code).search(lower)
+        for room in rooms
+    )
+    return names_one and not _STATUS_WORDS.search(reply)
 
 
 def _judge_refusal(
@@ -1012,6 +1132,18 @@ def _judge_refusal(
     return response.model_copy(update={"answer_path": answer_path})
 
 
+def judged_system_instruction(answer_path: AnswerPath, topic_set: str | None = None) -> str:
+    """The system instruction of a judged Gemini call: computed (R17), rules summary (R20), a guest
+    staying the night (R21.3), or retrieval."""
+    if answer_path == "computed":
+        return COMPUTED_SYSTEM_INSTRUCTION
+    if topic_set == "rules":
+        return RULES_SYSTEM_INSTRUCTION
+    if topic_set == "stay_over":
+        return STAY_OVER_SYSTEM_INSTRUCTION
+    return RETRIEVAL_SYSTEM_INSTRUCTION
+
+
 def generate_chat_reply(
     *,
     request: ChatRequest,
@@ -1029,13 +1161,20 @@ def generate_chat_reply(
     pill_key: str | None = None,
     refused_suggestions: tuple[str, ...] | list[str] = (),
     recommendation: bool = False,
+    allowed_codes: tuple[str, ...] | list[str] = (),
+    topic_set: str | None = None,
 ) -> tuple[ChatResponse, str | None, Judge]:
     """Call Gemini synchronously (intended for worker thread) and enforce output safety.
 
     Returns (response, fallback_log_reason_or_none, judge). Every output guard applies on both
     Gemini paths, retrieval and keyword (chatbot-rag R3.7). With `judged` (the retrieval path,
     chatbot-conversation R11) Gemini returns JSON; a refusal or an invalid reply is no_data.
+
+    Since contract 0.17 the room status guard (R16.9) runs on every path; `recommendation` (the
+    computed path) no longer changes it. `allowed_codes` are the rooms asked about directly, and
+    `topic_set` "rules" selects the rules summary instruction (R20.4).
     """
+    judged_instruction = judged_system_instruction(answer_path, topic_set)
 
     def fallback(reply: str, reason: FallbackReason) -> ChatResponse:
         return _fallback(
@@ -1055,7 +1194,7 @@ def generate_chat_reply(
             raw_reply = gemini.generate(
                 prompt,
                 timeout_seconds=timeout_seconds,
-                system_instruction=COMPUTED_SYSTEM_INSTRUCTION if answer_path == "computed" else RETRIEVAL_SYSTEM_INSTRUCTION,
+                system_instruction=judged_instruction,
                 response_schema=REPLY_SCHEMA,
             )
         else:
@@ -1101,8 +1240,11 @@ def generate_chat_reply(
     if promises_action(cleaned):
         return fallback(chat_faq.FAQ_ACTION_REPLY, "out_of_scope"), "output_guard_action", judge
 
-    if recommendation and names_unavailable_room(cleaned, request.rooms):
-        # chatbot-conversation R16.3: an occupied or unconfirmed room is never offered as a choice.
+    if names_unavailable_room(cleaned, request.rooms, allowed_codes) or names_asked_room_without_status(
+        cleaned, request.rooms, allowed_codes
+    ):
+        # chatbot-conversation R16.9: an occupied or unconfirmed room is never named as a choice,
+        # on any path; a room asked about directly is named with its status.
         return fallback(chat_faq.PROVIDER_ERROR_REPLY, "provider_error"), "output_guard_status", judge
 
     room_codes = _extract_reply_room_codes(
@@ -1110,6 +1252,7 @@ def generate_chat_reply(
         intent=classification.intent,
         relevant_rooms=relevant_rooms,
         all_rooms=request.rooms,
+        allowed_codes=allowed_codes,
     )
     if partial:
         # R18.2: Gemini answered the part it has and named the missing part; the offer is fixed text.

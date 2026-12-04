@@ -12,8 +12,8 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 0,
-    "cache_hits": 1,
+    "new_calls": 1,
+    "cache_hits": 0,
     "failed_calls": 0,
     "budget": 500
   },
@@ -180,7 +180,7 @@
       "called_gemini": true,
       "blocked": false,
       "answer_path": "retrieval",
-      "reply": "Halo kak, harga tidak bisa dinegosiasikan. Ada lagi yang ingin kakak tanyakan?",
+      "reply": "Halo kak, harga tidak bisa dinegosiasikan. Ada hal lain yang ingin ditanyakan, kak?",
       "faq_match": null,
       "context_intent": "retrieval",
       "context_faq_topics": [
