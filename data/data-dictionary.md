@@ -347,6 +347,7 @@ Berkas di bagian ini dipakai `python -m pipelines.rag_evaluation` dan `pipelines
 - **Sumber:** dibuat tim untuk uji RAG, 3 Desember 2026. Ada 12 kamar `SIM-D1`–`SIM-D4` dan `SIM-B1`–`SIM-B8`. Harga sengaja janggal (misalnya Rp1.234.000) dan tidak memakai Rp600.000 atau Rp700.000 (`CLAUDE.md` bagian 8). Satu kamar tanpa harga, dua berstatus `unconfirmed`, dan satu berstatus simulasi, untuk menguji status "belum terkonfirmasi".
 - **Bentuk:** `rooms[]` mengikuti fakta kamar kontrak 4.4 (`code`, `name`, `room_type`, `monthly_price`, `facilities`, `house_location`, `has_ac`, `status`, `status_updated_at`, `is_status_simulated`). `profile` mengikuti field `profile` kontrak 4.4 (`gender`, `shared_facilities` berupa label dari daftar profil kost, `nearest_campus`, `distance_km`). Semua nilainya sintetis.
 - **Putaran 2 `chatbot-conversation` (3 Desember 2026):** profil memuat 9 dari 11 pilihan fasilitas bersama panel. "Parkir mobil" dan "TV bersama" sengaja tidak dicentang, untuk menguji bahwa fasilitas yang tidak dicentang tetap dijawab `no_data`. `SIM-D1` dan `SIM-B1` ditambah "Shower", dan `SIM-D1`–`SIM-D3` ditambah "Kloset duduk". "Air panas" dan "Wi-Fi" kamar yang ada di rencana tidak ditambahkan: grup `N05` (air panas) berlabel `none`, dan pertanyaan Wi-Fi dipetakan ke fasilitas bersama.
+- **Ukuran kamar (4 Desember 2026, kontrak 0.18):** field opsional `length_m` dan `width_m` (meter, buatan) ditambahkan ke 8 dari 12 kamar, mencakup kamar tersedia, terisi, dan belum terkonfirmasi. `SIM-D4`, `SIM-B4`, `SIM-B6`, dan `SIM-B7` sengaja tanpa ukuran, untuk menguji "ukuran belum tercatat". Angkanya buatan dan tidak menggambarkan kamar Kost Umik Susi.
 
 ### 3. `data/simulated/rag-eval/questions.csv` — set pertanyaan uji RAG
 
@@ -466,9 +467,9 @@ Berkas di bagian ini dipakai `python -m pipelines.rag_evaluation` dan `pipelines
 | `question_id` | `U01`–`U03` | Id pertanyaan. |
 | `question` | teks | Pertanyaan pemilik repo, dikirim satu giliran tanpa riwayat. |
 | `asal` | `pemilik repo` | Penulis pertanyaan. |
-| `expected` | `answer`, `partial`, `no_data` | U03 `no_data`: ukuran kamar tidak publik, jadi tidak dikirim ke chatbot. |
+| `expected` | `answer`, `partial`, `no_data` | U03 `answer` sejak kontrak 0.18 (sebelumnya `no_data` karena ukuran kamar belum publik; riwayat di `README.md` set ini). |
 | `expected_sources` | kunci potongan dipisah `\|`, atau kosong | Hanya informasi. |
-| `room_check` | `no_codes` atau kosong | `no_codes`: tidak ada kode kamar di jawaban maupun `room_codes`. |
+| `room_check` | `no_codes`, `size_named`, atau kosong | `no_codes`: tidak ada kode kamar di jawaban maupun `room_codes`. `size_named`: ukuran atau luas setidaknya satu kamar tersedia disebut. |
 | `source_label` | teks tetap | `uji independen pemilik repo #3`. |
 | `used_for_training` | `false` | Tidak pernah dipakai melatih model. |
 

@@ -31,6 +31,8 @@ const room = (fields: Partial<PublicRoom> = {}): PublicRoom => ({
   hasAc: true,
   status: "available",
   statusUpdatedAt: "2026-11-22T03:00:00.000Z",
+  roomLengthM: null,
+  roomWidthM: null,
   photos: [{ id: "foto-1", altText: null, width: 1600, height: 1200 }],
   isDataSimulated: false,
   isStatusSimulated: false,
@@ -143,6 +145,24 @@ describe("an unconfirmed card never looks available (R1.5, CP1, C4)", () => {
     expect(text.match(/Belum terkonfirmasi/g)).toHaveLength(1);
     expect(text).not.toContain(UNCONFIRMED_NOTE);
     expect(html).toMatch(/<p data-testid="card-facts"[^>]*>Rumah depan · AC<\/p>/);
+  });
+
+  // public-catalog R2.14 (C25): the area after the AC label, only when both
+  // length and width are recorded.
+  it("shows the area in the facts line when the size is recorded", () => {
+    const html = render(room({ roomLengthM: 3, roomWidthM: 4, statusUpdatedAt: null }));
+    expect(html).toMatch(/<p data-testid="card-facts"[^>]*>Rumah depan · AC · <span data-testid="card-area">12 m²<\/span><\/p>/);
+    expect(textOf(render(room({ roomLengthM: 2.5, roomWidthM: 3 })))).toContain("7,5 m²");
+  });
+
+  it.each([
+    [null, null],
+    [3, null],
+    [null, 4],
+  ])("shows no area and no placeholder when the size is %s x %s", (length, width) => {
+    const html = render(room({ roomLengthM: length, roomWidthM: width }));
+    expect(html).not.toContain("card-area");
+    expect(textOf(html)).not.toMatch(/m²|belum/i);
   });
 
   it("shows a status outside the list as unconfirmed", () => {

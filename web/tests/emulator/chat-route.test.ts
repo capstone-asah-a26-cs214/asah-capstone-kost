@@ -326,11 +326,14 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
       "has_ac",
       "house_location",
       "is_status_simulated",
+      // Contract 0.18: the room size, null when not recorded.
+      "length_m",
       "monthly_price",
       "name",
       "room_type",
       "status",
       "status_updated_at",
+      "width_m",
     ]);
     expect(received.body).not.toContain(MARK_VISITOR);
     expect(received.body).not.toContain("C-02");

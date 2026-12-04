@@ -107,7 +107,7 @@
 
 - [x] **Task 21 — Skema fasilitas baru, ukuran kamar opsional, profil kost Firestore, & klien `kost-ml` di `kost-web`** (R11.1–R11.6, R13.5)
   - Tambahkan 4 key fasilitas baru (`hot_water`, `tv`, `shower`, `sitting_toilet`) ke `web/lib/schemas/facilities.ts`.
-  - Tambahkan `roomLengthM` & `roomWidthM` opsional ke `room.ts`, `rooms.ts` (`AdminRoom` saja), `room-form.ts`, dan `room-form.tsx`.
+  - Tambahkan `roomLengthM` & `roomWidthM` opsional ke `room.ts`, `rooms.ts` (`AdminRoom` saja; `PublicRoom` menyusul 4 Desember 2026 lewat `public-catalog` Task 17), `room-form.ts`, dan `room-form.tsx`.
   - Buat `web/lib/schemas/kost-profile.ts`, `web/lib/server/kost-profile.ts` (`siteSettings/kostProfile`), `web/lib/price-estimate.ts`, `web/lib/server/price-prediction.ts`, serta perluas `web/lib/server/ml-client.ts`, `revalidate.ts`, dan `(panel)/actions.ts`.
   - Perbarui penjaga `cross-service.test.ts`, `ml-boundary.test.ts`, `security-rules.test.ts`, dan baris `14.9` `docs/testing/project-foundation-bukti.md`.
 

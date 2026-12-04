@@ -374,6 +374,19 @@
             "title": "Is Status Simulated",
             "type": "boolean"
           },
+          "length_m": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 20.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length M"
+          },
           "monthly_price": {
             "anyOf": [
               {
@@ -422,6 +435,19 @@
               }
             ],
             "title": "Status Updated At"
+          },
+          "width_m": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 20.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width M"
           }
         },
         "required": [

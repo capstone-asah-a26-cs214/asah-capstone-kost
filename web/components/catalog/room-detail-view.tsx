@@ -4,6 +4,7 @@ import { ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
 import { CHAT_ROOM_TRIGGER_LABEL } from "@/lib/chat-text";
 import { acLabel, formatMonthlyPrice, formatRupiah, HOUSE_LABELS, shownStatus } from "@/lib/room-format";
 import { PRIVATE_BATHROOM_LABEL } from "@/lib/room-filter";
+import { formatRoomArea, formatRoomSize, roomSize } from "@/lib/room-size";
 import type { PublicRoom } from "@/lib/server/rooms";
 import type { SiteInfo } from "@/lib/server/site";
 import { ChatWidget } from "./chat-widget";
@@ -34,6 +35,8 @@ export const FACILITIES_TITLE = "Fasilitas kamar";
 // [turunan C21]
 export const UNCONFIRMED_ASK_TEXT = "Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang.";
 export const NO_FACILITIES_TEXT = "Fasilitas belum dicatat.";
+// public-catalog R2.12 (C25) [turunan]
+export const SIZE_TILE_LABEL = "Ukuran";
 
 // [turunan RP11] Factual bathroom tile derived strictly from room.facilities.
 export function bathroomTileLabel(facilities: readonly string[]): string {
@@ -53,6 +56,7 @@ type Props = {
 export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnabled = false }: Props) {
   const unconfirmed = shownStatus(room.status) === "unconfirmed";
   const bathroomLabel = bathroomTileLabel(room.facilities);
+  const size = roomSize(room.roomLengthM, room.roomWidthM);
 
   const mobileChatbotButton = chatbotEnabled ? (
     <OpenChatButton
@@ -158,7 +162,11 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
               )}
             </div>
 
-            <dl className="grid grid-cols-3 gap-2.5">
+            {/* public-catalog R2.12-R2.13 (C25): the size tile comes last, so
+                the order of the other tiles stays, and only when both length
+                and width are recorded. Four tiles: two columns on a phone and
+                in the narrow desktop rail, four on a tablet. */}
+            <dl className={size ? "grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-2" : "grid grid-cols-3 gap-2.5"}>
               <div className="rounded-xl border border-card-line bg-surface p-3 md:bg-page">
                 <dt className="text-[12px] text-ink-3">Letak</dt>
                 <dd className="text-sm font-bold text-ink">{HOUSE_LABELS[room.houseLocation]}</dd>
@@ -171,6 +179,17 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
                 <dt className="text-[12px] text-ink-3">Kamar mandi</dt>
                 <dd className="text-sm font-bold text-ink">{bathroomLabel}</dd>
               </div>
+              {size && (
+                <div data-testid="room-size" className="rounded-xl border border-card-line bg-surface p-3 md:bg-page">
+                  <dt className="text-[12px] text-ink-3">{SIZE_TILE_LABEL}</dt>
+                  <dd className="text-sm font-bold text-ink">
+                    <span data-testid="room-size-dimensions">{formatRoomSize(size)}</span>{" "}
+                    <span data-testid="room-size-area" className="block text-[12px] font-semibold text-ink-2">
+                      {formatRoomArea(size)}
+                    </span>
+                  </dd>
+                </div>
+              )}
             </dl>
 
             {mobileChatbotButton}

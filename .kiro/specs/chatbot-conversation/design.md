@@ -478,7 +478,7 @@ Kuota dibaca dengan skrip scratch baca-saja lewat Service Usage API `consumerQuo
 
 ### 12.6 Ukuran kamar (R22)
 
-Berhenti. `roomLengthM` dan `roomWidthM` hanya ada di `AdminRoom` dan tidak tampil di halaman publik, jadi tidak dikirim ke `kost-ml`. Kontrak fakta kamar tidak berubah.
+Berhenti pada kontrak 0.17: `roomLengthM` dan `roomWidthM` saat itu hanya ada di `AdminRoom`. Diganti §13 (kontrak 0.18).
 
 ### 12.7 Skrip data sekali jalan
 
@@ -492,3 +492,41 @@ Berhenti. `roomLengthM` dan `roomWidthM` hanya ada di `AdminRoom` dan tidak tamp
 - **pytest:** ringkasan dengan jumlah, pil dan retrieval tanpa kode kamar terisi, penjaga di jalur retrieval dan pil, pertanyaan kode kamar terisi secara langsung, tidak ada kamar tersedia yang cocok, fasilitas bersama (parkir, Wi-Fi, kontrol "Parki" dan fasilitas kamar biasa), ringkasan aturan (positif dan kontrol), menginap (dengan dan tanpa hasil retrieval).
 - **Vitest dan emulator:** perencana dan skrip butir 6.
 - **Evaluasi ulang dengan Gemini sungguhan:** set #1, #2, #3, RAG, percakapan, pil, dua putaran *guardrails*. Ambang dan `k` tidak diubah.
+
+## 13. Ukuran kamar publik dan susunan jawaban sebagian (4 Desember 2026, kontrak 0.18)
+
+### 13.1 Fakta kamar (R22.1, R22.2)
+
+- `kost-web`: `PublicRoom` mendapat `roomLengthM` dan `roomWidthM` (`public-catalog` R2.12). `toMlRoom` mengirim `length_m` dan `width_m` (angka atau `null`).
+- `kost-ml`: `ChatRoomFact.length_m` dan `width_m` bertipe `float | None = None`, `gt=0`, `le=20`. Field opsional, jadi `kost-web` lama yang tidak mengirimnya tetap diterima.
+- `knowledge_base.room_area(room)`: `round(l * w, 2)` bila keduanya ada, selain itu `None`. `size_text(room)`: "ukuran 3 x 4 m (12 m²)" atau "ukuran belum tercatat"; angka memakai koma desimal dan tanpa nol di belakang.
+
+### 13.2 Potongan dan konteks (R22.3, R22.4)
+
+- `_room_chunk`: kalimat "Ukuran 3 x 4 m (12 m²)." atau "Ukuran belum tercatat." sesudah harga.
+- Potongan baru `room_summary:size`: "Ringkasan ukuran kamar tersedia: dari … sampai …." atau "Ukuran kamar tersedia belum tercatat.", ditambah jumlah kamar tersedia yang belum tercatat ukurannya dan jumlah kamar terisi atau belum terkonfirmasi, tanpa kode. `room_codes` hanya kamar tersedia yang berukuran.
+- `chat_prompts._room_fact` dan `_computed_room` mendapat `ukuran` dan `luas_m2`, atau `ukuran: "belum tercatat"`.
+
+### 13.3 Jalur hitung ukuran (R22.5, R22.6, R17.6)
+
+- `room_query`: `size_rank` berbasis kata di `room_type` dihapus. Urutan `largest` dan `smallest` memakai `room_area`; kamar tanpa ukuran tidak ikut hasil urutan ukuran.
+- Pola `_SMALLEST` ("paling kecil", "terkecil", "paling sempit") dan `_SIZE_ASK` ("ukuran", "luas", "berapa meter", "meter persegi", "m2"). Pertanyaan ukuran tanpa urutan dibaca sebagai `largest` (daftar kamar tersedia dari yang terluas).
+- Catatan `notes`: "{n} kamar tersedia belum tercatat ukurannya." atau, bila tidak ada satu pun yang tercatat, "Ukuran kamar tersedia belum tercatat di katalog." Tanpa alternatif kamar lain untuk pertanyaan ukuran.
+- `_COMPUTED_CHUNK_KEYS` ditambah `room_summary:size`.
+- Kode kamar yang disebut langsung tetap membuat parser mengembalikan `None` (R17.4); pertanyaan "kamar B-16 ukurannya berapa?" lewat retrieval dengan potongan kamar yang dipaksa masuk (R16.7).
+
+### 13.4 Susunan jawaban sebagian (R23)
+
+- `RETRIEVAL_JSON_RULES` dan `STAY_OVER_RULES`: untuk `partial`, Gemini WAJIB menyebut lebih dulu fakta terkait di konteks, baru bagian yang belum ada infonya, tanpa pertanyaan penutup dan tanpa arahan ke pengelola. Contoh few-shot `partial` dan contoh menginap diperbarui.
+- `chat_faq.PARTIAL_CLOSING = "Ada hal lain yang ingin ditanyakan, kak?"`.
+- `chat_faq.compose_partial_reply(text)`: buang kalimat tanya di ujung (berulang) dan kalimat `PARTIAL_OFFER` yang sudah ada, lalu `f"{isi} {PARTIAL_OFFER} {PARTIAL_CLOSING}"`. Dipakai `generate_chat_reply` menggantikan penempelan langsung.
+
+### 13.5 Urutan deploy
+
+`kost-ml` lebih dulu (B4), baru `kost-web` (B7). `ContractModel` menolak field tak dikenal (kontrak §1.2), jadi `kost-web` baru tidak boleh berbicara dengan `kost-ml` lama. `kost-ml` baru tetap menerima `kost-web` lama. Rollback dalam urutan terbalik: `kost-web` dulu, baru `kost-ml`.
+
+### 13.6 Strategi uji
+
+- **pytest:** potongan dan ringkasan ukuran, payload tanpa field dan di luar batas, parser terbesar, terkecil, dan ukuran, kode kamar yang ditanya langsung (tersedia dan terisi), tanpa ukuran sama sekali, susunan jawaban sebagian, kasus menginap dengan konteks tamu dan sekamar berdua.
+- **Vitest, emulator, Playwright:** lihat `public-catalog` Task 17.
+- **Evaluasi ulang dengan Gemini sungguhan:** set #1, #2, #3 (U03 `answer`), RAG, percakapan, pil, dua putaran *guardrails*. Data sintetis `data/simulated/rag-eval/knowledge-base.json` mendapat ukuran untuk sebagian kamar.

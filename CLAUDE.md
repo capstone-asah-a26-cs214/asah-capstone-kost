@@ -320,6 +320,9 @@ Batas tetap yang tetap berlaku:
   bukan fasilitas kamar. Chatbot menjawabnya sebagai fasilitas untuk semua
   penghuni, tanpa daftar kode kamar. (Keputusan pemilik repo, 4 Desember
   2026.)
+- Ukuran kamar (panjang dan lebar) adalah informasi publik: tampil di halaman
+  detail kamar bila terisi, tidak tampil sama sekali bila kosong, dan dikirim
+  ke `kost-ml` sebagai fakta kamar. (Keputusan pemilik repo, 4 Desember 2026.)
 
 ## 8. Aturan data
 

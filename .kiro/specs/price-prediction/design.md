@@ -197,7 +197,7 @@ Model aktif hasil Bagian A adalah **v4 (`4.0.0`, `hist_gradient_boosting_log`, `
 
 | Sumber di `kost-web` | Status | Kolom model v4 | Aturan pemetaan & dasar *permutation importance* (`price-eval.json` v4) |
 | --- | --- | --- | --- |
-| `room.roomLengthM × room.roomWidthM` | Field opsional baru (`AdminRoom` saja) | `size_m2` | Luas kamar m² (`ΔR² = 0,0463`, #2 keseluruhan). Keduanya wajib terisi untuk perkiraan. |
+| `room.roomLengthM × room.roomWidthM` | Field opsional baru (`AdminRoom`; sejak 4 Desember 2026 juga `PublicRoom`, `public-catalog` R2.12) | `size_m2` | Luas kamar m² (`ΔR² = 0,0463`, #2 keseluruhan). Keduanya wajib terisi untuk perkiraan. |
 | `room.hasAc` | Sudah ada | `fac_room_ac` | `true → 1`, `false → 0` (`ΔR² = 0,5070`, #1 keseluruhan). |
 | `facilities`: `bed` (`"Kasur"`) | Sudah ada | `fac_room_kasur` | Dicentang `→ 1`, tidak `→ 0`. |
 | `facilities`: `wardrobe` (`"Lemari"`) | Sudah ada | `fac_room_lemari_storage` | Dicentang `→ 1`, tidak `→ 0`. |
@@ -233,7 +233,7 @@ Model aktif hasil Bagian A adalah **v4 (`4.0.0`, `hist_gradient_boosting_log`, `
 
 ### 2. Bentuk Data Firestore & Penjaga
 
-- **`rooms/{code}`:** hanya menambah field opsional `roomLengthM: number | null` dan `roomWidthM: number | null` (diisi atau `null` pada `AdminRoom`; tidak ada di `PublicRoom`; dokumen lama tanpa keduanya terbaca sebagai `null` tanpa migrasi).
+- **`rooms/{code}`:** hanya menambah field opsional `roomLengthM: number | null` dan `roomWidthM: number | null` (diisi atau `null` pada `AdminRoom`; sejak 4 Desember 2026 juga di `PublicRoom` atas keputusan pemilik repo, `public-catalog` R2.12; dokumen lama tanpa keduanya terbaca sebagai `null` tanpa migrasi).
 - **`siteSettings/kostProfile`:** dokumen tunggal di koleksi `siteSettings` (`SITE_SETTINGS_COLLECTION` di `web/lib/server/kost-profile.ts`, terdaftar di `web/tests/cross-service.test.ts` dan `web/tests/emulator/security-rules.test.ts`). Field: `gender`, `electricityIncluded`, `sharedFacilities`, `nearestCampus`, `distNearestCampusKm`, `updatedAt`. `firestore.rules` tetap tolak-semua untuk klien.
 
 ### 3. Layanan `kost-ml` (`POST /predict-price`) & Kompatibilitas Image Docker (`PP21`)

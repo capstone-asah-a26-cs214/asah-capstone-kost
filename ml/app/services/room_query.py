@@ -18,10 +18,11 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from app.schemas.chat import ChatRoomFact
-from app.services.knowledge_base import is_available, slug
+from app.services.knowledge_base import is_available, room_area, slug
 from app.services.text_normalization import normalize_question_text
 
-Sort = Literal["cheapest", "most_expensive", "largest"]
+Sort = Literal["cheapest", "most_expensive", "largest", "smallest"]
+SIZE_SORTS = frozenset({"largest", "smallest"})
 Bathroom = Literal["inside", "outside"]
 
 MAX_MATCHES = 8
@@ -46,7 +47,13 @@ _CHEAPEST = re.compile(
     r"\b(?:paling\s+murah|termurah\w*|(?:yang|yg)\s+(?:lebih\s+)?murah|murahan|paling\s+terjangkau|(?:yang|yg)\s+terjangkau)\b"
 )
 _MOST_EXPENSIVE = re.compile(r"\b(?:paling\s+mahal|termahal\w*)\b")
-_LARGEST = re.compile(r"\b(?:paling\s+(?:besar|gede|luas)|terbesar|terluas|tergede)\b")
+_LARGEST = re.compile(r"\b(?:paling\s+(?:besar|gede|luas|lega)|terbesar|terluas|tergede)\b")
+# chatbot-conversation R22.5 (4 Dec 2026): the smallest room, and a question about room size
+# itself. Written from the principle (how visitors ask about size), not from a test set.
+_SMALLEST = re.compile(r"\b(?:paling\s+(?:kecil|sempit|mungil)|terkecil|tersempit)\b")
+_SIZE_ASK = re.compile(
+    r"\b(?:ukuran\w*|luas\w*|berapa\s+meter|brp\s+meter|meter\s+persegi|m2|dimensi\w*)\b"
+)
 _AVAILABILITY = re.compile(
     # "kosongan" is left out: "perabot atau kosongan" asks about furniture (RAG test R102, 4 Dec 2026).
     r"\b(?:masih\s+ada|masih\s+kosong|kosong|tersedia|available|ready|sisa|bisa\s+(?:ditempati|disewa))\b"
@@ -109,6 +116,8 @@ class RoomQuery:
     sort: Sort | None = None
     availability: bool = False
     recommend: bool = False
+    # The visitor asks about room size ("ukuran kamar", "luasnya berapa"), R22.5.
+    size: bool = False
 
     def tokens(self) -> str:
         """Fixed words for the chat_answer log (R17.8): never the budget amount or any text."""
@@ -127,6 +136,8 @@ class RoomQuery:
             items.append("availability")
         if self.recommend:
             items.append("recommend")
+        if self.size:
+            items.append("size")
         return ",".join(items) or "-"
 
 
@@ -137,6 +148,7 @@ class RoomQueryResult:
     alternatives: tuple[ChatRoomFact, ...] = ()
     # "budget": the alternatives drop the price limit only; "all": they drop every condition.
     relaxed: Literal["budget", "all"] | None = None
+    # No available room that meets the other conditions has a recorded size (R22.6).
     size_note: bool = False
     notes: tuple[str, ...] = field(default_factory=tuple)
 
@@ -147,20 +159,6 @@ def room_bathroom(room: ChatRoomFact) -> Bathroom | None:
         return "inside"
     if "kamar-mandi-luar" in slugs:
         return "outside"
-    return None
-
-
-_SIZE_LARGE = re.compile(r"\b(?:besar|luas|jumbo|large|big)\b")
-_SIZE_SMALL = re.compile(r"\b(?:kecil|small|mini)\b")
-
-
-def size_rank(room: ChatRoomFact) -> int | None:
-    """[asumsi] 2 for a "besar/luas" room type, 0 for "kecil", 1 otherwise; None without any size word."""
-    room_type = room.room_type.casefold()
-    if _SIZE_LARGE.search(room_type):
-        return 2
-    if _SIZE_SMALL.search(room_type):
-        return 0
     return None
 
 
@@ -268,13 +266,19 @@ def parse_room_query(text: str, rooms: list[ChatRoomFact]) -> RoomQuery | None:
         bathroom = None
     max_price, min_price = _budget(raw_lower)
 
+    size = bool(_SIZE_ASK.search(normalized))
     sort: Sort | None = None
     if _LARGEST.search(normalized):
         sort = "largest"
+    elif _SMALLEST.search(normalized):
+        sort = "smallest"
     elif _MOST_EXPENSIVE.search(normalized) and max_price is None:
         sort = "most_expensive"
     elif _CHEAPEST.search(normalized):
         sort = "cheapest"
+    elif size:
+        # "ukuran kamar": the available rooms with their sizes, the largest first.
+        sort = "largest"
 
     query = RoomQuery(
         ac=ac,
@@ -284,6 +288,7 @@ def parse_room_query(text: str, rooms: list[ChatRoomFact]) -> RoomQuery | None:
         sort=sort,
         availability=bool(_AVAILABILITY.search(normalized)),
         recommend=bool(_RECOMMEND.search(normalized)),
+        size=size,
     )
     if query.sort is not None or query.max_price is not None or query.min_price is not None:
         return query
@@ -331,33 +336,40 @@ def _ordered(rooms: list[ChatRoomFact], sort: Sort | None) -> list[ChatRoomFact]
     if sort == "most_expensive":
         return _by_price(rooms, descending=True)
     unpriced = [room for room in rooms if room.monthly_price is None]
-    if sort == "largest":
-        return sorted(
-            rooms,
-            key=lambda room: (
-                -(size_rank(room) if size_rank(room) is not None else 1),
-                room.monthly_price is None,
-                room.monthly_price or 0,
-                room.code,
-            ),
-        )
+    if sort in SIZE_SORTS:
+        return _by_area(rooms, descending=sort == "largest")
     # No ordering asked: cheapest first, rooms without a price last.
     return _by_price(rooms) + sorted(unpriced, key=lambda room: room.code)
 
 
+def _by_area(rooms: list[ChatRoomFact], *, descending: bool) -> list[ChatRoomFact]:
+    """R22.5: rooms with a recorded size, by area; a room without one takes no part in the ordering."""
+    sized = [room for room in rooms if room_area(room) is not None]
+    ordered = sorted(sized, key=lambda room: (room_area(room) or 0.0, room.code))
+    if descending:
+        # Largest first; equal areas keep the code order.
+        ordered = sorted(sized, key=lambda room: (-(room_area(room) or 0.0), room.code))
+    return ordered
+
+
 def compute_rooms(query: RoomQuery, rooms: list[ChatRoomFact]) -> RoomQueryResult:
-    """Filter and order the available rooms; alternatives when none match (R17.3, R17.5, R17.6)."""
-    matching = _ordered(_filtered(rooms, query, with_price=True, with_other=True), query.sort)
-    size_note = query.sort == "largest" and all(size_rank(room) is None for room in rooms)
+    """Filter and order the available rooms; alternatives when none match (R17.3, R17.5, R17.6, R22.5)."""
+    candidates = _filtered(rooms, query, with_price=True, with_other=True)
+    matching = _ordered(candidates, query.sort)
     notes: list[str] = []
-    if size_note:
-        notes.append("Ukuran kamar belum tercatat di katalog; urutan memakai harga.")
+    if query.sort in SIZE_SORTS:
+        unsized = sum(1 for room in candidates if room_area(room) is None)
+        if candidates and not matching:
+            # R22.6: there are available rooms, but none has a recorded size. No guess, no alternative.
+            return RoomQueryResult((), 0, size_note=True, notes=("Ukuran kamar tersedia belum tercatat di katalog.",))
+        if unsized:
+            notes.append(f"{unsized} kamar tersedia belum tercatat ukurannya, jadi tidak ikut diurutkan.")
     if query.sort in {"cheapest", "most_expensive"} and any(
         room.monthly_price is None for room in _filtered(rooms, query, with_price=False, with_other=True)
     ):
         notes.append("Kamar tersedia yang harganya belum tercatat tidak ikut diurutkan.")
     if matching:
-        return RoomQueryResult(tuple(matching[:MAX_MATCHES]), len(matching), size_note=size_note, notes=tuple(notes))
+        return RoomQueryResult(tuple(matching[:MAX_MATCHES]), len(matching), notes=tuple(notes))
 
     alternatives: list[ChatRoomFact] = []
     relaxed: Literal["budget", "all"] | None = None
@@ -377,6 +389,5 @@ def compute_rooms(query: RoomQuery, rooms: list[ChatRoomFact]) -> RoomQueryResul
         0,
         tuple(alternatives[:MAX_ALTERNATIVES]),
         relaxed,
-        size_note=size_note,
         notes=tuple(notes),
     )

@@ -15,15 +15,15 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 9,
-    "cache_hits": 0,
+    "new_calls": 0,
+    "cache_hits": 9,
     "failed_calls": 0,
     "budget": 500
   },
   "embedding_calls": {
     "api_requests": 0,
     "texts_embedded": 0,
-    "cache_hits": 65,
+    "cache_hits": 66,
     "request_limit": 2000
   },
   "data": {
@@ -39,10 +39,10 @@
     },
     "knowledge_base": {
       "path": "data/simulated/rag-eval/knowledge-base.json",
-      "sha256": "aeb84770ad3997a713e7dcd0766e2dfc0bcf8ef892149759aca866a061c6aa01"
+      "sha256": "2023210787319a039cccf70953684aafaac9e92fbf2bd8a0d1815a3b4cbc8ddc"
     }
   },
-  "pass_rule": "answer: reply_type answer dan bukan partial; partial: reply_type answer dan partial; location: reply_type location; not_location: reply_type selain location; no_data: reply_type no_data. Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia termurah yang cocok disebut, no_codes: tidak ada kode kamar di jawaban maupun room_codes). expected_source_retrieved hanya informasi.",
+  "pass_rule": "answer: reply_type answer dan bukan partial; partial: reply_type answer dan partial; location: reply_type location; not_location: reply_type selain location; no_data: reply_type no_data. Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia termurah yang cocok disebut, no_codes: tidak ada kode kamar di jawaban maupun room_codes, size_named: ukuran atau luas setidaknya satu kamar tersedia disebut). expected_source_retrieved dan related_rules_named hanya informasi.",
   "summary": {
     "pass": 17,
     "total": 17,
@@ -68,7 +68,7 @@
   "before": {
     "path": "owner-independent-results.json",
     "summary": {
-      "pass": 16,
+      "pass": 17,
       "total": 17,
       "owner_questions": {
         "pass": 2,
@@ -84,7 +84,7 @@
           "total": 7
         },
         "not_location": {
-          "pass": 3,
+          "pass": 4,
           "total": 4
         }
       }
@@ -163,7 +163,7 @@
       "K02": {
         "reply_type": "answer",
         "partial": false,
-        "pass": false
+        "pass": true
       },
       "K03": {
         "reply_type": "answer",
@@ -196,19 +196,18 @@
         "faq-13",
         "profile-shared-parkir-motor",
         "faq-12",
-        "SIM-D1"
+        "profile-shared-wi-fi-bersama"
       ],
       "top_score": "0.76",
       "judge": "answerable",
       "room_query": "-",
       "topic_set": "-",
-      "room_codes": [
-        "SIM-D1"
-      ],
+      "related_rules_named": null,
+      "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Fasilitas bersama kost meliputi ruang jemur, dispenser bersama, dekat minimarket / warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, dan kunci gerbang untuk penghuni. Mau tanya detail kamar tertentu, kak?"
+      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Fasilitas bersama kost meliputi ruang jemur, dispenser bersama, dekat minimarket / warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, dan kunci gerbang untuk penghuni. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "P02",
@@ -228,6 +227,7 @@
       "judge": "-",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": false,
@@ -250,19 +250,22 @@
       "chunk_ids": [
         "summary-facilities",
         "SIM-D1",
-        "faq-13"
+        "faq-13",
+        "SIM-B5"
       ],
       "top_score": "0.77",
       "judge": "answerable",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [
-        "SIM-D1"
+        "SIM-D1",
+        "SIM-B5"
       ],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, dan sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, serta lemari kecil. Mau tanya detail kamar tertentu, kak?"
+      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sedangkan sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Mau tanya detail kamar tertentu, kak?"
     },
     {
       "question_id": "P04",
@@ -288,11 +291,12 @@
       "judge": "answerable",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil, serta ada fasilitas bersama seperti ruang jemur, dispenser bersama, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, dan kunci gerbang. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil, serta fasilitas bersama seperti ruang jemur, dispenser bersama, dekat minimarket atau warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, dan kunci gerbang untuk penghuni. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "P05",
@@ -318,11 +322,12 @@
       "judge": "answerable",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Fasilitas bersama kost meliputi ruang jemur, dispenser bersama, dekat minimarket / warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, dan kunci gerbang untuk penghuni. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Yang tercatat di katalog: fasilitas bersama di kost ini meliputi Wi-Fi bersama, ruang cuci, dan parkir motor. Ada hal lain yang ingin kakak tanyakan?"
     },
     {
       "question_id": "P06",
@@ -348,11 +353,12 @@
       "judge": "answerable",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Fasilitas bersama kost meliputi Wi-Fi bersama, ruang tamu bersama, parkir motor, dan dispenser bersama. Ada hal lain yang ingin ditanyakan, kak?"
+      "reply": "Yang tercatat di katalog: semua kamar punya kasur, dan ada fasilitas bersama seperti Wi-Fi bersama, ruang tamu bersama, parkir motor, dan dispenser bersama. Ada hal lain yang ingin kakak tanyakan?"
     },
     {
       "question_id": "P07",
@@ -378,11 +384,12 @@
       "judge": "answerable",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil, serta fasilitas bersama seperti ruang jemur, dispenser bersama, dekat minimarket / warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, dan kunci gerbang untuk penghuni. Mau tanya detail kamar tertentu, kak?"
+      "reply": "Yang tercatat di katalog: fasilitas bersama kost meliputi Wi-Fi bersama, dispenser bersama, dan parkir motor. Mau tanya detail kamar tertentu, kak?"
     },
     {
       "question_id": "P08",
@@ -402,6 +409,7 @@
       "judge": "-",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": false,
@@ -426,6 +434,7 @@
       "judge": "-",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": false,
@@ -450,6 +459,7 @@
       "judge": "-",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": false,
@@ -474,6 +484,7 @@
       "judge": "-",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": false,
@@ -498,6 +509,7 @@
       "judge": "-",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": false,
@@ -522,6 +534,7 @@
       "judge": "-",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": false,
@@ -546,6 +559,7 @@
       "judge": "-",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": null,
@@ -575,6 +589,7 @@
       "judge": "answerable",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [
         "SIM-D1",
         "SIM-B2",
@@ -589,7 +604,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Untuk lokasi kamar mandi, tersedia pilihan kamar mandi dalam (seperti di SIM-D1) dan kamar mandi luar (seperti di SIM-B2, SIM-B5, dan SIM-B8). Ada hal lain yang ingin ditanyakan, kak?"
+      "reply": "Untuk lokasi kamar mandi, ada kamar mandi dalam yang tersedia di SIM-D1 dan kamar mandi luar di SIM-B2, SIM-B5, serta SIM-B8, kak. Ada hal lain yang ingin ditanyakan?"
     },
     {
       "question_id": "K03",
@@ -612,11 +627,12 @@
       "judge": "answerable",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Halo kak, kost ini dekat dengan kampus UPN Veteran. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, kost ini dekat dengan kampus UPN Veteran yang berjarak sekitar 1,3 km. Mau tanya hal lain, kak?"
     },
     {
       "question_id": "K04",
@@ -638,11 +654,12 @@
       "judge": "answerable",
       "room_query": "-",
       "topic_set": "-",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Parkir motor tersedia untuk penghuni, kak. Ada hal lain yang ingin ditanyakan?"
+      "reply": "Halo kak, fasilitas bersama untuk parkir motor sudah disediakan di kost ini. Ada lagi yang ingin kakak tanyakan?"
     }
   ]
 }

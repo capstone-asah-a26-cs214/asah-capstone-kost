@@ -22,7 +22,9 @@ from app.services.knowledge_base import (
     GENDER_TEXT,
     Chunk,
     faq_source_id,
+    format_number,
     format_rupiah,
+    room_area,
     room_facilities,
     shared_facility_source_id,
 )
@@ -74,9 +76,10 @@ RETRIEVAL_JSON_RULES = (
     "- Isi \"answerable\": \"full\" bila FAKTA TERVERIFIKASI menjawab seluruh pertanyaan, "
     "lalu tulis jawabannya di \"reply\" dengan semua aturan di atas.\n"
     "- Isi \"answerable\": \"partial\" bila pertanyaan memuat beberapa hal dan FAKTA TERVERIFIKASI hanya menjawab sebagian. "
-    "Di \"reply\", jawab bagian yang ada di FAKTA TERVERIFIKASI, lalu sebutkan dengan jelas bagian mana yang belum ada infonya "
-    "di data katalog. Jangan menebak bagian yang belum ada, dan jangan menutup dengan pertanyaan, karena sistem akan "
-    "menambahkan kalimat penutup sendiri.\n"
+    "Susunan \"reply\" untuk \"partial\" WAJIB: (1) lebih dulu sebutkan fakta di FAKTA TERVERIFIKASI yang berkaitan dengan "
+    "pertanyaan, (2) baru sebutkan dengan jelas bagian mana yang belum ada infonya di data katalog. Jangan menebak bagian "
+    "yang belum ada. Jangan menutup dengan pertanyaan dan jangan menambahkan arahan untuk bertanya ke pihak lain, "
+    "karena sistem akan menambahkan arahan dan kalimat penutup sendiri.\n"
     "- Bila satu bagian pertanyaan gugur karena jawaban bagian lain (misalnya menanyakan kapan sesuatu dikembalikan, "
     "padahal FAKTA TERVERIFIKASI menyatakan hal itu tidak ada), jawaban itu tetap \"full\"; jelaskan saja bahwa hal itu tidak ada.\n"
     "- Untuk pertanyaan 'apa saja', isi \"answerable\": \"full\" bila daftar yang tercatat di FAKTA TERVERIFIKASI "
@@ -97,7 +100,9 @@ COMPUTED_RULES = (
     "- Bila \"jumlah_cocok\" lebih besar dari jumlah kamar yang tercantum, sebutkan jumlahnya dan tawarkan melihat daftar "
     "kamar di katalog.\n"
     "- Sampaikan \"catatan\" bila relevan dengan pertanyaan. Isi \"answerable\": \"full\" bila hasil hitungan menjawab "
-    "pertanyaan, termasuk saat kamar yang cocok tidak ada."
+    "pertanyaan, termasuk saat kamar yang cocok tidak ada.\n"
+    "- Untuk pertanyaan ukuran, sebut ukuran dan luas kamar persis seperti di \"ukuran\" dan \"luas_m2\". Jangan pernah "
+    "menebak ukuran kamar yang belum tercatat; bila catatan menyebut ukuran belum tercatat, katakan begitu."
 )
 COMPUTED_SYSTEM_INSTRUCTION = f"{RETRIEVAL_SYSTEM_INSTRUCTION}\n{COMPUTED_RULES}"
 
@@ -117,7 +122,8 @@ RULES_SYSTEM_INSTRUCTION = f"{RETRIEVAL_SYSTEM_INSTRUCTION}\n{RULES_SUMMARY_RULE
 STAY_OVER_RULES = (
     "TAMU MENGINAP (khusus bila FAKTA TERVERIFIKASI berisi \"topik_menginap\": true):\n"
     "- Pengunjung menanyakan tamu atau teman yang menginap. Aturan tamu dan aturan tinggal sekamar berdua di \"faq\" "
-    "berkaitan dengan pertanyaan ini: sampaikan apa adanya yang tercatat.\n"
+    "berkaitan dengan pertanyaan ini. WAJIB sebutkan lebih dulu semua aturan itu apa adanya (misalnya siapa yang boleh "
+    "masuk kamar dan apakah boleh tinggal sekamar berdua), baru setelah itu sebutkan bagian yang belum ada infonya.\n"
     "- Bila tidak ada aturan yang menyebut menginap secara langsung, katakan bahwa aturan menginap sendiri belum ada "
     "infonya, dan jangan menyimpulkan sendiri bahwa tamu boleh atau tidak boleh menginap.\n"
     "- Isi \"answerable\": \"partial\" bila hanya aturan terkait yang tercatat, \"full\" bila aturan menginap tercatat "
@@ -217,6 +223,17 @@ HOUSE_LABELS_ID = {
 }
 
 
+def _size_fields(room: ChatRoomFact) -> dict[str, Any]:
+    """chatbot-conversation R22.3: the room size as written for visitors, or "belum tercatat"."""
+    area = room_area(room)
+    if area is None or room.length_m is None or room.width_m is None:
+        return {"ukuran": "belum tercatat"}
+    return {
+        "ukuran": f"{format_number(room.length_m)} x {format_number(room.width_m)} m",
+        "luas_m2": format_number(area),
+    }
+
+
 def _serialize_faq(faq: list[ChatFaqFact]) -> list[dict[str, str]]:
     return [
         {
@@ -254,6 +271,7 @@ def build_limited_context(
                 "monthly_price": room.monthly_price,
                 "has_ac": room.has_ac,
                 "house_location": HOUSE_LABELS_ID[room.house_location],
+                **_size_fields(room),
             }
             for room in rooms
             if room.monthly_price is not None
@@ -272,6 +290,7 @@ def build_limited_context(
                 "has_ac": room.has_ac,
                 "facilities": list(room.facilities),
                 "house_location": HOUSE_LABELS_ID[room.house_location],
+                **_size_fields(room),
             }
             for room in rooms
         ]
@@ -342,6 +361,7 @@ def _room_fact(room: ChatRoomFact, profile: ChatKostProfile | None = None) -> di
         # chatbot-conversation R19.2: the kost's shared facilities are not listed per room.
         "facilities": room_facilities(room, profile),
         "house_location": HOUSE_LABELS_ID[room.house_location],
+        **_size_fields(room),
     }
     # R2.3 & CB2: simulated or unconfirmed status is never exposed as available/occupied.
     if room.is_status_simulated or room.status == "unconfirmed":
@@ -416,7 +436,7 @@ def build_retrieval_context(
     return context, rooms
 
 
-_SORT_TEXT = {"cheapest": "termurah", "most_expensive": "termahal", "largest": "terbesar"}
+_SORT_TEXT = {"cheapest": "termurah", "most_expensive": "termahal", "largest": "terbesar", "smallest": "terkecil"}
 _BATHROOM_TEXT = {"inside": "dalam", "outside": "luar"}
 
 
@@ -429,6 +449,7 @@ def _computed_room(room: ChatRoomFact) -> dict[str, Any]:
         "has_ac": room.has_ac,
         "house_location": HOUSE_LABELS_ID[room.house_location],
         "status": "tersedia",
+        **_size_fields(room),
     }
     if bathroom is not None:
         entry["kamar_mandi"] = _BATHROOM_TEXT[bathroom]

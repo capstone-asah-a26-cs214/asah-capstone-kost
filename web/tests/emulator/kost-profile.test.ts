@@ -82,7 +82,9 @@ describe("siteSettings/kostProfile & optional room dimensions (emulator)", () =>
     ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
-  it("reads legacy rooms without dimensions as null, stores dimensions on AdminRoom only, and never exposes them on PublicRoom", async () => {
+  // The public part changed on 4 December 2026 (public-catalog R2.12): the
+  // size is public, so PublicRoom now carries the same values.
+  it("reads legacy rooms without dimensions as null and gives the stored dimensions on AdminRoom and PublicRoom", async () => {
     await createRoom({
       code: "DIM-01",
       requestId: REQUEST_ID,
@@ -100,6 +102,10 @@ describe("siteSettings/kostProfile & optional room dimensions (emulator)", () =>
     const initialAdmin = await getAdminRoom("DIM-01");
     expect(initialAdmin?.roomLengthM).toBeNull();
     expect(initialAdmin?.roomWidthM).toBeNull();
+    await updateRoom("DIM-01", { verificationStatus: "verified" });
+    const initialPublic = await getPublicRoom("DIM-01");
+    expect(initialPublic?.roomLengthM).toBeNull();
+    expect(initialPublic?.roomWidthM).toBeNull();
 
     await updateRoom("DIM-01", {
       roomLengthM: 3.5,
@@ -115,8 +121,8 @@ describe("siteSettings/kostProfile & optional room dimensions (emulator)", () =>
     const publicRoom = await getPublicRoom("DIM-01");
     expect(publicRoom).not.toBeNull();
     expect(publicRoom?.facilities).toEqual(["Kasur", "Air panas"]);
-    expect("roomLengthM" in (publicRoom as Record<string, unknown>)).toBe(false);
-    expect("roomWidthM" in (publicRoom as Record<string, unknown>)).toBe(false);
+    expect(publicRoom?.roomLengthM).toBe(3.5);
+    expect(publicRoom?.roomWidthM).toBe(4);
   });
 
   it("runs simulateRoomMarketPrice without writing anything to Firestore", async () => {

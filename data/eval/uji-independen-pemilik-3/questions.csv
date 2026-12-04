@@ -1,4 +1,4 @@
 question_id,question,asal,expected,expected_sources,room_check,source_label,used_for_training
 U01,kost bebas ga?,pemilik repo,answer,faq:faq-03|faq:faq-04|faq:faq-05|faq:faq-06|faq:faq-02|faq:faq-01,no_codes,uji independen pemilik repo #3,false
 U02,teman bisa menginap?,pemilik repo,partial,faq:faq-04|faq:faq-02,no_codes,uji independen pemilik repo #3,false
-U03,ukuran kamar,pemilik repo,no_data,,,uji independen pemilik repo #3,false
+U03,ukuran kamar,pemilik repo,answer,room_summary:size,size_named,uji independen pemilik repo #3,false

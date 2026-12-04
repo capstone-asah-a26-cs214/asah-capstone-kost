@@ -42,7 +42,7 @@ def test_partial_is_an_answer_with_the_offer(capsys: pytest.CaptureFixture[str])
     assert body["reply_type"] == "answer"
     assert body["partial"] is True
     assert body["fallback_reason"] is None
-    assert body["reply"] == f"{PARTIAL_REPLY} {chat_faq.PARTIAL_OFFER}"
+    assert body["reply"] == f"{PARTIAL_REPLY} {chat_faq.PARTIAL_OFFER} {chat_faq.PARTIAL_CLOSING}"
     assert len(fake.calls) == 1
     out = capsys.readouterr().out
     assert "judge=partial" in out and "partial=yes" in out
@@ -81,17 +81,64 @@ def test_partial_reply_still_passes_the_output_guards() -> None:
 
 def test_partial_reply_in_the_history_is_an_answer_not_no_data() -> None:
     """R18.3: a partial answer never counts toward the handoff after repeated no_data replies."""
+    composed = chat_faq.compose_partial_reply(PARTIAL_REPLY)
+    assert assistant_reply_kind(composed) != "no_data"
     assert assistant_reply_kind(f"{PARTIAL_REPLY} {chat_faq.PARTIAL_OFFER}") != "no_data"
     client, fake = judged("partial")
     history = [
         {"role": "user", "content": "boleh bawa kucing?"},
-        {"role": "assistant", "content": f"{PARTIAL_REPLY} {chat_faq.PARTIAL_OFFER}"},
+        {"role": "assistant", "content": composed},
         {"role": "user", "content": "kalau anjing?"},
         {"role": "assistant", "content": f"{PARTIAL_REPLY} {chat_faq.PARTIAL_OFFER}"},
     ]
     body = client.post("/chat", json=full_payload(QUESTION, history=history)).json()
     assert body["reply_type"] == "answer"
     assert len(fake.calls) == 1
+
+
+def _question_marks(text: str) -> int:
+    return text.count("?")
+
+
+@pytest.mark.parametrize(
+    "gemini_reply",
+    [
+        PARTIAL_REPLY,
+        f"{PARTIAL_REPLY} Ada lagi yang ingin ditanyakan, kak?",
+        f"{PARTIAL_REPLY} Mau tanya hal lain? Ada yang bisa aku bantu lagi, kak?",
+        f"{PARTIAL_REPLY} {chat_faq.PARTIAL_OFFER}",
+        f"{PARTIAL_REPLY} {chat_faq.PARTIAL_OFFER} Ada lagi yang ingin ditanyakan?",
+        f"{PARTIAL_REPLY}\n\nMau tanya yang lain, kak?\"",
+    ],
+)
+def test_compose_partial_reply_order_and_one_closing_question(gemini_reply: str) -> None:
+    """R23.2-R23.3: Gemini's part, then the offer, then exactly one closing question at the end."""
+    reply = chat_faq.compose_partial_reply(gemini_reply)
+    assert reply == f"{PARTIAL_REPLY} {chat_faq.PARTIAL_OFFER} {chat_faq.PARTIAL_CLOSING}"
+    assert reply.count(chat_faq.PARTIAL_OFFER) == 1
+    assert _question_marks(reply) == 1 and reply.endswith("?")
+    assert reply.index(chat_faq.PARTIAL_OFFER) < reply.index(chat_faq.PARTIAL_CLOSING)
+
+
+def test_compose_partial_reply_keeps_amounts_and_a_question_inside_the_body() -> None:
+    body = "Harga kamar B-9 Rp600.000 per bulan. Soal deposit, infonya belum ada di data katalog."
+    assert chat_faq.compose_partial_reply(f"{body} Mau tanya lagi?") == (
+        f"{body} {chat_faq.PARTIAL_OFFER} {chat_faq.PARTIAL_CLOSING}"
+    )
+
+
+def test_partial_endpoint_drops_gemini_closing_question() -> None:
+    client, _ = judged("partial", reply=f"{PARTIAL_REPLY} Ada hal lain yang mau ditanyakan, kak?")
+    body = client.post("/chat", json=full_payload(QUESTION)).json()
+    assert body["reply"] == f"{PARTIAL_REPLY} {chat_faq.PARTIAL_OFFER} {chat_faq.PARTIAL_CLOSING}"
+    assert _question_marks(body["reply"]) == 1
+
+
+def test_partial_rules_ask_for_related_facts_first() -> None:
+    """R23.1: the related facts first, then the missing part, no closing question, no WhatsApp."""
+    assert "WAJIB" in RETRIEVAL_JSON_RULES
+    assert "lebih dulu sebutkan fakta" in RETRIEVAL_JSON_RULES
+    assert "Jangan menutup dengan pertanyaan" in RETRIEVAL_JSON_RULES
 
 
 def test_partial_is_only_valid_on_an_answer() -> None:

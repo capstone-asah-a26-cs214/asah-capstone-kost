@@ -285,11 +285,35 @@ Pengelola mencatat "Parkir" dan "Parki" sebagai fasilitas per kamar, padahal par
 
 21.4. THE SYSTEM SHALL mencatat `topic_set=stay_over` di log `chat_answer`.
 
-## Requirement 22 — Ukuran kamar (keputusan pemilik repo, 4 Desember 2026): berhenti
+## Requirement 22 — Ukuran kamar (keputusan pemilik repo, 4 Desember 2026)
 
-22.1. Pemilik repo meminta ukuran kamar (panjang dan lebar) dikirim ke `kost-ml`, dengan syarat: bila ukuran tidak tampil di halaman publik kamar, laporkan dan berhenti. Ukuran kamar (`roomLengthM`, `roomWidthM`) hanya ada di bentuk pengelola (`AdminRoom`), tidak di `PublicRoom`, dan tidak tampil di halaman publik (keputusan `price-prediction` Tahap 2). Requirement ini tidak diimplementasikan. Chatbot tetap tidak mengetahui ukuran kamar, dan pertanyaan "ukuran kamar" dijawab jujur bahwa infonya belum ada.
+Riwayat: versi pertama R22 (kontrak 0.17) berhenti karena ukuran kamar tidak publik. Pada hari yang sama pemilik repo memutuskan ukuran kamar menjadi informasi publik (`public-catalog` R2.12–R2.14, kontrak 0.18), jadi R22 ditulis ulang di bawah ini.
 
-22.2. THE SYSTEM SHALL mengukur R16.5–R21 dengan set "uji independen pemilik repo #3" (`data/eval/uji-independen-pemilik-3/`): "kost bebas ga?", "teman bisa menginap?", dan "ukuran kamar". Set ini dipakai untuk memperbaiki sistem, jadi tidak independen.
+22.1. THE SYSTEM SHALL menerima `length_m` dan `width_m` (meter, opsional, lebih dari 0 dan paling besar 20, atau `null`) di setiap fakta kamar dari `kost-web`, dan menganggap ukuran kamar tercatat hanya bila keduanya ada. Luas adalah panjang kali lebar, dibulatkan dua desimal.
+
+22.2. IF `kost-web` lama tidak mengirim kedua field THEN THE SYSTEM SHALL tetap menerima permintaan dan memperlakukan ukuran kamar sebagai belum tercatat. IF salah satu nilainya di luar batas THEN THE SYSTEM SHALL menolak permintaan dengan 422.
+
+22.3. THE SYSTEM SHALL menulis ukuran di potongan setiap kamar ("ukuran 3 x 4 m (12 m²)", koma sebagai pemisah desimal) atau "ukuran belum tercatat", dan di fakta kamar yang dikirim ke Gemini.
+
+22.4. THE SYSTEM SHALL membuat satu potongan ringkasan ukuran: rentang ukuran kamar tersedia (dari luas terkecil sampai terbesar), jumlah kamar tersedia yang ukurannya belum tercatat, dan kamar terisi atau belum terkonfirmasi hanya sebagai jumlah, tanpa kode (R16.6).
+
+22.5. WHEN pesan tanpa kode kamar menanyakan kamar terbesar, terkecil, atau ukuran kamar ("paling besar", "terluas", "paling kecil", "terkecil", "ukuran", "luas", "berapa meter") THE SYSTEM SHALL memakai jalur hitung (R17): hanya kamar tersedia, diurutkan menurut luas, kamar tanpa ukuran tidak ikut peringkat, dan jumlah kamar tersedia yang ukurannya belum tercatat disertakan sebagai catatan.
+
+22.6. IF tidak ada kamar tersedia yang ukurannya tercatat THEN THE SYSTEM SHALL meminta Gemini menyatakan bahwa ukuran kamar tersedia belum tercatat, tanpa menebak ukuran dan tanpa menyebut kode kamar yang tidak tersedia.
+
+22.7. WHEN pesan menyebut kode kamar yang dikenal dan menanyakan ukurannya THE SYSTEM SHALL menjawab lewat retrieval dengan fakta kamar itu (R16.7): ukurannya atau "belum tercatat", selalu bersama statusnya.
+
+22.8. THE SYSTEM SHALL mengukur R16.5–R23 dengan set "uji independen pemilik repo #3" (`data/eval/uji-independen-pemilik-3/`): "kost bebas ga?", "teman bisa menginap?", dan "ukuran kamar". Set ini dipakai untuk memperbaiki sistem, jadi tidak independen. Label U03 diubah dari `no_data` menjadi `answer` karena requirement ini berubah; riwayatnya di README set itu.
+
+## Requirement 23 — Susunan jawaban sebagian (keputusan pemilik repo, 4 Desember 2026)
+
+Pada uji live kontrak 0.17, "teman bisa menginap?" dijawab `partial` tanpa menyebut aturan tamu dan sekamar berdua yang ada di konteks.
+
+23.1. WHEN penilai mengembalikan `"partial"` THE SYSTEM SHALL meminta Gemini menyebut lebih dulu fakta di konteks yang berkaitan dengan pertanyaan (untuk menginap: aturan tamu dan sekamar berdua), baru menyebut bagian yang belum ada infonya, tanpa pertanyaan penutup dan tanpa arahan ke pengelola.
+
+23.2. THE SYSTEM SHALL menyusun balasan akhir jawaban sebagian sebagai: isi dari Gemini, lalu satu kalimat arahan ke pengelola (`PARTIAL_OFFER`), lalu tepat satu pertanyaan penutup tetap di akhir.
+
+23.3. IF balasan Gemini tetap diakhiri satu atau lebih kalimat tanya, atau sudah memuat kalimat arahan yang sama THEN THE SYSTEM SHALL membuang kalimat tanya di ujung itu dan kalimat arahan duplikat sebelum menyusun balasan akhir.
 
 ## Requirement 17 — Pertanyaan kamar dengan syarat dihitung (uji independen pemilik repo #2)
 
@@ -299,7 +323,7 @@ Pertanyaan seperti "paling murah apa", "kost tidak ada AC berapa", "kost yang ma
 - AC atau tanpa AC, termasuk negasi ("tanpa AC", "tidak ada AC", "gak pake AC", "non AC", "non-AC", "bukan AC"); bila keduanya muncul, syarat AC diabaikan;
 - kamar mandi dalam atau luar;
 - batas budget ("700k", "700rb", "700 ribu", "Rp700.000", "0,7 jt", "di bawah ...", "maks ...", "budget ...");
-- urutan: termurah, termahal, terbesar;
+- urutan: termurah, termahal, terbesar, terkecil (terkecil ditambahkan 4 Desember 2026, R22.5);
 - ketersediaan ("masih ada", "kosong", "tersedia");
 - kata rekomendasi ("rekomendasi", "saran", "cocok", "mending", "pilihan", "terbaik").
 
@@ -319,7 +343,7 @@ Selain itu, "murah" tanpa "paling", "yang", atau awalan "ter-" tidak dibaca seba
 
 17.5. WHEN tidak ada kamar tersedia yang cocok dengan semua syarat THE SYSTEM SHALL meminta Gemini menyatakan hal itu dan menawarkan alternatif terdekat yang tersedia: lebih dulu tanpa batas budget dengan syarat lain tetap, lalu tanpa syarat lain, selalu yang termurah. Kamar terisi atau belum terkonfirmasi tidak pernah menjadi alternatif.
 
-17.6. [asumsi] Urutan "terbesar" memakai kata ukuran pada tipe kamar (besar/luas, lalu lainnya, lalu kecil), karena luas kamar tidak tercatat. WHEN tidak ada tipe kamar yang memuat kata ukuran THE SYSTEM SHALL menyertakan catatan bahwa ukuran kamar belum tercatat.
+17.6. (Diubah 4 Desember 2026, R22.5.) Urutan "terbesar" dan "terkecil" memakai luas kamar dari panjang dan lebar. Tebakan dari kata ukuran di tipe kamar dihapus. WHEN tidak ada kamar tersedia yang ukurannya tercatat THE SYSTEM SHALL menyertakan catatan bahwa ukuran kamar belum tercatat (R22.6).
 
 17.7. THE SYSTEM SHALL tetap menjalankan penjaga *prompt injection*, privasi, transaksi, handoff, kode tak dikenal, dan lokasi lebih dulu, lalu pil (R4.7), baru jalur hitung.
 

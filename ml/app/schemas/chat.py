@@ -64,6 +64,7 @@ SuggestionText = Annotated[str, StringConstraints(min_length=1, max_length=MAX_S
 MAX_FAQ_QUESTION_LENGTH = 200
 MAX_FAQ_ANSWER_LENGTH = 600
 
+MAX_ROOM_DIMENSION_M = 20
 MAX_HISTORY_ENTRIES = 6
 MAX_HISTORY_CONTENT_LENGTH = 500
 HistoryContent = Annotated[str, StringConstraints(max_length=MAX_HISTORY_CONTENT_LENGTH)]
@@ -92,6 +93,11 @@ class ChatRoomFact(ContractModel):
     status: RoomStatus
     status_updated_at: str | None
     is_status_simulated: bool
+    # Contract 0.18 (chatbot-conversation R22.1-R22.2): room length and width in meters. Optional,
+    # so an older kost-web that does not send them is still accepted; a size counts as recorded
+    # only when both are present.
+    length_m: float | None = Field(default=None, gt=0, le=MAX_ROOM_DIMENSION_M)
+    width_m: float | None = Field(default=None, gt=0, le=MAX_ROOM_DIMENSION_M)
 
 
 class ChatSiteFact(ContractModel):

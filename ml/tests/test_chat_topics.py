@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from app.services import chat_faq
 from app.services.chat_prompts import (
     RETRIEVAL_SYSTEM_INSTRUCTION,
     RULES_SYSTEM_INSTRUCTION,
@@ -131,6 +132,34 @@ def test_stay_over_entries_answer_when_the_embedding_fails() -> None:
     body = test_client.post("/chat", json=chat_payload("teman bisa menginap?", faq=RULES_FAQ)).json()
     assert body["reply_type"] == "answer"
     assert stay_over_context(fake) == {"Apakah tamu boleh masuk kamar?", "Boleh tinggal berdua sekamar?"}
+
+
+def test_stay_over_partial_reply_layout_with_guests_and_sharing_context() -> None:
+    """R23 with the stay-over case: the related rules first, then the missing part, then the offer,
+    then one closing question; Gemini's own closing question is dropped."""
+    gemini_reply = (
+        "Tamu laki-laki boleh masuk kamar, tamu perempuan tidak. Tinggal sekamar berdua boleh, tanpa syarat khusus. "
+        "Aturan tentang teman yang menginap belum ada infonya di data katalog. Ada lagi yang ingin ditanyakan, kak?"
+    )
+    test_client, fake, _ = client(FakeGemini(reply=gemini_reply, answerable="partial"))
+    body = test_client.post("/chat", json=chat_payload("teman bisa menginap?", faq=RULES_FAQ)).json()
+    assert body["reply_type"] == "answer" and body["partial"] is True
+    assert {"Apakah tamu boleh masuk kamar?", "Boleh tinggal berdua sekamar?"} <= stay_over_context(fake)
+    reply = body["reply"]
+    assert reply == (
+        "Tamu laki-laki boleh masuk kamar, tamu perempuan tidak. Tinggal sekamar berdua boleh, tanpa syarat khusus. "
+        f"Aturan tentang teman yang menginap belum ada infonya di data katalog. {chat_faq.PARTIAL_OFFER} "
+        f"{chat_faq.PARTIAL_CLOSING}"
+    )
+    assert reply.index("Tamu") < reply.index("sekamar berdua") < reply.index("belum ada infonya")
+    assert reply.index("belum ada infonya") < reply.index(chat_faq.PARTIAL_OFFER) < reply.index(chat_faq.PARTIAL_CLOSING)
+    assert reply.count("?") == 1 and reply.endswith("?")
+
+
+def test_stay_over_rules_require_the_related_rules_first() -> None:
+    """R23.1: the instruction asks for the guest and sharing rules before the missing part."""
+    assert "WAJIB sebutkan lebih dulu semua aturan itu" in STAY_OVER_SYSTEM_INSTRUCTION
+    assert "baru setelah itu sebutkan bagian yang belum ada infonya" in STAY_OVER_SYSTEM_INSTRUCTION
 
 
 def test_stay_over_entries_answer_when_retrieval_is_off() -> None:

@@ -282,7 +282,19 @@ export type MlRoom = {
   status: PublicRoom["status"];
   status_updated_at: string | null;
   is_status_simulated: boolean;
+  // Contract 0.18: meters, or null when not recorded.
+  length_m: number | null;
+  width_m: number | null;
 };
+
+// kost-ml refuses a dimension outside 0 < x <= 20 with 422 (contract 4.4).
+// The form already keeps values in 0.5-20 m; anything else from an old
+// document is sent as not recorded, so one odd room never breaks the chat.
+const ML_MAX_DIMENSION_M = 20;
+
+function mlDimension(value: number | null): number | null {
+  return value !== null && Number.isFinite(value) && value > 0 && value <= ML_MAX_DIMENSION_M ? value : null;
+}
 
 export function toMlRoom(room: PublicRoom): MlRoom {
   return {
@@ -296,6 +308,8 @@ export function toMlRoom(room: PublicRoom): MlRoom {
     status: room.status,
     status_updated_at: room.statusUpdatedAt,
     is_status_simulated: room.isStatusSimulated,
+    length_m: mlDimension(room.roomLengthM),
+    width_m: mlDimension(room.roomWidthM),
   };
 }
 

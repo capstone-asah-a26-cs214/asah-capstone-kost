@@ -27,7 +27,10 @@ const PUBLIC_FIELDS = [
   "monthlyPrice",
   "name",
   "photos",
+  // public-catalog R2.12 (owner's decision, 4 December 2026).
+  "roomLengthM",
   "roomType",
+  "roomWidthM",
   "status",
   "statusUpdatedAt",
 ].sort();
@@ -152,6 +155,9 @@ describe("public shape from the allow-list (7.2, 7.12)", () => {
       hasAc: true,
       status: "unconfirmed",
       statusUpdatedAt: (stored.statusUpdatedAt as Timestamp).toDate().toISOString(),
+      // A document without the size fields reads them as null (R2.13).
+      roomLengthM: null,
+      roomWidthM: null,
       photos: [],
       isDataSimulated: false,
       isStatusSimulated: false,

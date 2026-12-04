@@ -99,6 +99,8 @@ function room(code: string, overrides: Partial<PublicRoom> = {}): PublicRoom {
     hasAc: false,
     status: "available",
     statusUpdatedAt: "2026-11-20T03:00:00.000Z",
+    roomLengthM: null,
+    roomWidthM: null,
     photos: [{ id: "p1", altText: null, width: 1280, height: 960 }],
     isDataSimulated: false,
     isStatusSimulated: false,
@@ -247,6 +249,8 @@ describe("a working kost-ml (14.7)", () => {
         status: "available",
         status_updated_at: "2026-11-20T03:00:00.000Z",
         is_status_simulated: false,
+        length_m: null,
+        width_m: null,
       },
       expect.objectContaining({ code: "B-02", has_ac: true, is_status_simulated: true }),
     ]);
@@ -257,14 +261,31 @@ describe("a working kost-ml (14.7)", () => {
         "has_ac",
         "house_location",
         "is_status_simulated",
+        "length_m",
         "monthly_price",
         "name",
         "room_type",
         "status",
         "status_updated_at",
+        "width_m",
       ]);
     }
     expect(kostMl.seen[0].body).not.toMatch(/photos|isDataSimulated|roomType|is_data_simulated/);
+  });
+
+  // Contract 0.18 (public-catalog R2.12, chatbot-conversation R22.1): length and
+  // width in meters, or null; a value kost-ml would refuse is sent as null.
+  it.each([
+    [3, 4, 3, 4],
+    [2.5, 3.25, 2.5, 3.25],
+    [null, 4, null, 4],
+    [0, 4, null, 4],
+    [25, 4, null, 4],
+    [-1, Number.NaN, null, null],
+  ])("sends the size %s x %s as %s x %s", (length, width, sentLength, sentWidth) => {
+    const sent = toMlRoom(room("S-01", { roomLengthM: length, roomWidthM: width }));
+    expect(sent.length_m).toBe(sentLength);
+    expect(sent.width_m).toBe(sentWidth);
   });
 
   it("does not let a field added to a room object through", () => {

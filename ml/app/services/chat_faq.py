@@ -7,6 +7,8 @@ interview example, and every fallback directs the visitor to the manager's Whats
 
 from __future__ import annotations
 
+import re
+
 CLARIFICATION_REPLY = (
     "Halo kak! Pertanyaannya masih cukup umum nih. Boleh diperjelas kak, mau tahu info tentang "
     "harga sewa bulanan, fasilitas kamar, ketersediaan kamar, atau alamat dan kontak pengelola?"
@@ -193,6 +195,30 @@ HANDOFF_STREAK_REPLY = (
 # chatbot-conversation R18.2 (contract 0.16): appended to a partial answer, after the part Gemini
 # could answer and the part it named as missing.
 PARTIAL_OFFER = "Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya."
+# chatbot-conversation R23.2 (4 December 2026): the single closing question of a partial answer,
+# placed after the offer.
+PARTIAL_CLOSING = "Ada hal lain yang ingin ditanyakan, kak?"
+
+# A sentence ends at ".", "!" or "?" (or one of them and a closing quote or bracket) followed by
+# whitespace, so "Rp600.000" stays whole.
+_SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+|(?<=[.!?][\"')\]])\s+")
+
+
+def _sentences(text: str) -> list[str]:
+    return [part.strip() for part in _SENTENCE_BREAK.split(text.strip()) if part.strip()]
+
+
+def compose_partial_reply(text: str) -> str:
+    """R23.2-R23.3: Gemini's part, then the offer, then exactly one closing question at the end.
+
+    Closing questions Gemini wrote at the end anyway are dropped, one after another, and so is a
+    copy of the offer, so neither appears twice.
+    """
+    sentences = [sentence for sentence in _sentences(text) if sentence != PARTIAL_OFFER]
+    while sentences and sentences[-1].rstrip("\"')]").endswith("?"):
+        sentences.pop()
+    body = " ".join(sentences)
+    return " ".join(part for part in (body, PARTIAL_OFFER, PARTIAL_CLOSING) if part)
 
 # chatbot-conversation R14.6: the location template holds no address. kost-web replaces it with
 # the address from its own configuration (contract 0.15, 2.2).

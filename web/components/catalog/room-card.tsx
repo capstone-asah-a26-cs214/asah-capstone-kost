@@ -12,6 +12,7 @@ import {
   shownStatus,
   SIMULATED_SHORT_LABEL,
 } from "@/lib/room-format";
+import { formatRoomArea, roomSize } from "@/lib/room-size";
 import type { PublicRoom } from "@/lib/server/rooms";
 import { NO_PHOTO_TEXT, PhotoPlaceholder } from "./photo-placeholder";
 import { PhotoWithFallback } from "./photo-with-fallback";
@@ -43,6 +44,7 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
   const status = shownStatus(room.status);
   const statusDate = cardStatusDate(room.status, room.statusUpdatedAt);
   const simulated = room.isDataSimulated || room.isStatusSimulated;
+  const size = roomSize(room.roomLengthM, room.roomWidthM);
   return (
     <Link
       href={roomPagePath(room.code)}
@@ -101,6 +103,13 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
         </p>
         <p data-testid="card-facts" className="text-[13px] text-ink-2">
           {HOUSE_LABELS[room.houseLocation]} · {acLabel(room.hasAc)}
+          {/* public-catalog R2.14 (C25): the area, only when the size is recorded. */}
+          {size && (
+            <>
+              {" · "}
+              <span data-testid="card-area">{formatRoomArea(size)}</span>
+            </>
+          )}
           {/* No date, and no separator, for an unconfirmed room and for a
               room without a stored time (R1.11, R2.3). */}
           {statusDate !== null && room.statusUpdatedAt && (

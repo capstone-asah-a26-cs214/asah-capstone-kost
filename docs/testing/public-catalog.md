@@ -995,3 +995,49 @@ Berkas yang diubah:
 - `web/components/catalog/whatsapp-bar.tsx`;
 - `web/components/catalog/room-gallery.tsx`;
 - `web/components/catalog/room-detail-view.tsx` (komentar).
+
+## Task 17 — Ukuran kamar di halaman detail, kartu katalog, dan fakta kamar `kost-ml` (4 Desember 2026)
+
+Keputusan pemilik repo, 4 Desember 2026: ukuran kamar adalah informasi publik (R2.12–R2.14, C25; `chatbot-conversation` R22, kontrak 0.18).
+
+- `PublicRoom` mendapat `roomLengthM` dan `roomWidthM` (`number | null`). Dokumen lama tanpa field ini dibaca sebagai `null`.
+- `web/lib/room-size.ts` (baru, murni): ukuran dianggap tercatat hanya bila panjang dan lebar sama-sama positif dan terhingga. Luas dibulatkan 2 desimal, dengan koma desimal ("2,5 x 3 m", "7,5 m²").
+- Halaman detail: tile keempat "Ukuran" di **akhir** daftar fakta, berisi "3 x 4 m" dan "12 m²". Tile hanya dirender bila ukuran tercatat. Grid 2 kolom di HP, 4 kolom di `sm`, 2 kolom di `lg`. Tanpa ukuran, grid tetap 3 kolom dan tidak ada teks "belum diisi".
+- Kartu katalog: " · 12 m²" sesudah label AC, hanya bila ukuran tercatat. Kartu tanpa ukuran menghasilkan teks `card-facts` yang sama dengan sebelumnya.
+- `ml-client.ts`: `length_m` dan `width_m` dikirim ke `kost-ml`. Nilai di luar (0, 20] atau tidak terhingga dikirim sebagai `null`, supaya dokumen yang aneh tidak memicu 422.
+- JSON-LD tidak ada di `web` dan tidak ditambah.
+
+Lingkungan: Windows 11. Log ada di `F:\kost-scratch\`.
+
+| No | Perintah (di `web`) | Diharapkan | Hasil aktual | Status |
+| --- | --- | --- | --- | --- |
+| 17-1 | `npx tsc --noEmit` (run pertama) | 0 error | Gagal di 3 fixture `PublicRoom` tanpa `roomLengthM` (`log-1105-tsc.txt`); fixture diberi `null` | Gagal |
+| 17-2 | `npx tsc --noEmit` | 0 error | exit 0 (`log-1106-tsc.txt`) | Lulus |
+| 17-3 | `npm run lint` | 0 error | exit 0 (`log-1107-lint.txt`) | Lulus |
+| 17-4 | `npm run test:all` | Lulus | Unit **78 berkas / 1350 lulus**, emulator **45 berkas / 771 lulus**, exit 0 (`log-1109-test-all.txt`) | Lulus |
+| 17-5 | `npm run test:e2e` | Lulus | **265 lulus**, exit 0 (`log-1110-test-e2e.txt`), termasuk 8 test `room-size.spec.ts` | Lulus |
+
+Bukti test:
+- `web/tests/room-size.test.ts`: luas, koma desimal, pembulatan, satu field kosong, nol, negatif, dan nilai tak terhingga.
+- `web/tests/room-card.test.ts`: luas tampil sesudah label AC bila tercatat; tanpa luas dan tanpa teks pengganti bila kosong.
+- `web/tests/ml-client.test.ts`: `length_m`/`width_m` dikirim; `null` bila kosong atau di luar (0, 20].
+- `web/tests/emulator/rooms-public.test.ts`: daftar field publik memuat `roomLengthM` dan `roomWidthM`; dokumen tanpa field memberi `null`.
+- `web/tests/emulator/kost-profile.test.ts`: dokumen lama dibaca `null`; sesudah diisi 3,5 dan 4, nilai yang sama ada di `AdminRoom` dan `PublicRoom`.
+- `web/tests/emulator/chat-route.test.ts`: kunci fakta kamar ke `kost-ml` memuat `length_m` dan `width_m`.
+- `web/e2e/room-size.spec.ts`, di 360 px dan 1280 px:
+  - tile "Ukuran" berisi "3 x 4 m" dan "12 m²", di urutan keempat sesudah "Letak", "Pendingin", "Kamar mandi";
+  - "2,5 x 3 m" dan "7,5 m²";
+  - kamar tanpa ukuran tidak punya tile, dan isi `main` tidak memuat "Ukuran", "m²", atau "belum diisi";
+  - kartu katalog berukuran menampilkan "12 m²", dan kartu tanpa ukuran tidak;
+  - baris fakta kartu tidak melewati tepi kartu, dan halaman tidak bergulir ke samping.
+  Di 360 px luas muat di kartu, jadi luas di kartu tidak dibatalkan.
+
+`web/package-lock.json` tidak berubah. Tangkapan layar `katalog-*.png` yang ditulis ulang run e2e tidak di-commit.
+
+Berkas yang diubah:
+- `web/lib/room-size.ts` (baru);
+- `web/lib/server/rooms.ts`;
+- `web/lib/server/ml-client.ts`;
+- `web/components/catalog/room-detail-view.tsx`;
+- `web/components/catalog/room-card.tsx`;
+- test di atas dan `web/tests/room-metadata.test.ts` (fixture).

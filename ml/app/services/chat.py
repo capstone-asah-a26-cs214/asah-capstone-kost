@@ -904,7 +904,9 @@ def _retrieval_plan(
     )
 
 
-_COMPUTED_CHUNK_KEYS = frozenset({"room_summary:price", "room_summary:availability", "room_summary:ac"})
+_COMPUTED_CHUNK_KEYS = frozenset(
+    {"room_summary:price", "room_summary:availability", "room_summary:ac", "room_summary:size"}
+)
 
 
 def room_query_plan(request: ChatRequest, classification: ClassificationResult | None) -> ChatPlan | None:
@@ -1255,8 +1257,9 @@ def generate_chat_reply(
         allowed_codes=allowed_codes,
     )
     if partial:
-        # R18.2: Gemini answered the part it has and named the missing part; the offer is fixed text.
-        cleaned = f"{cleaned} {chat_faq.PARTIAL_OFFER}"
+        # R18.2, R23: Gemini answered the part it has and named the missing part; the offer and the
+        # one closing question are fixed text, in that order.
+        cleaned = chat_faq.compose_partial_reply(cleaned)
     return (
         ChatResponse(
             reply=cleaned,

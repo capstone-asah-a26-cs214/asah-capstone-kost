@@ -111,6 +111,9 @@ Acceptance criteria:
 - **2.9** IF Firestore tidak terjangkau saat halaman detail diminta, THEN THE halaman SHALL menampilkan pesan gagal dengan tautan untuk memuat ulang, dan SHALL tidak menampilkan halaman tidak ditemukan (`project-foundation` 7.8, 7.9).
 - **2.10** WHILE data kamar dibaca, THE halaman detail SHALL menampilkan status memuat (`project-foundation` 17.5).
 - **2.11** THE halaman detail SHALL tetap memakai metadata `project-foundation` 18.1 sampai 18.7 tanpa perubahan, dan THE test metadata yang ada SHALL tetap lulus.
+- **2.12** (Keputusan pemilik repo, 4 Desember 2026; mencabut `price-prediction` R11.2 bagian "`PublicRoom` tidak mengekspor ukuran".) WHILE panjang dan lebar kamar (`roomLengthM`, `roomWidthM`) keduanya terisi, THE halaman detail SHALL menampilkan ukuran kamar "P x L m" dan luasnya "N m²" (panjang kali lebar, paling banyak dua desimal, koma sebagai pemisah desimal), sebagai bagian `PublicRoom`.
+- **2.13** IF panjang atau lebar kosong, atau dokumen lama tidak punya field itu, THEN THE halaman detail SHALL tidak menampilkan ukuran sama sekali, tanpa teks "belum diisi" atau sejenisnya.
+- **2.14** WHILE ukuran kamar terisi, THE kartu kamar di katalog SHALL menampilkan luasnya ("N m²") di baris keterangan, selama kartu tetap muat di lebar 360 px tanpa gulir ke samping. Metadata halaman (`project-foundation` 18) tidak berubah; tidak ada JSON-LD di katalog dan tidak ditambahkan.
 
 ## Requirement 3 — Tombol WhatsApp
 

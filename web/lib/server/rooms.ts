@@ -460,6 +460,11 @@ export type PublicRoom = {
   status: RoomStatus;
   // ISO 8601 in UTC, as in docs/api-contract.md section 1 [turunan].
   statusUpdatedAt: string | null;
+  // Room length and width in meters, or null. Public since the owner's
+  // decision of 4 December 2026 (public-catalog R2.12-R2.14); the page and
+  // kost-ml treat a size as recorded only when both are present.
+  roomLengthM: number | null;
+  roomWidthM: number | null;
   photos: PublicRoomPhoto[];
   isDataSimulated: boolean;
   isStatusSimulated: boolean;
@@ -503,6 +508,9 @@ function toPublicRoom(code: string, data: RoomData): PublicRoom {
     // (7.4).
     status: data.status as RoomStatus,
     statusUpdatedAt: toIsoString(data.statusUpdatedAt),
+    // Documents from before the fields existed read as null (R2.13).
+    roomLengthM: toOptionalNumber(data.roomLengthM),
+    roomWidthM: toOptionalNumber(data.roomWidthM),
     photos: Array.isArray(data.photos) ? data.photos.map(toPublicPhoto) : [],
     // Simulated data and simulated status are marked separately (7.5).
     isDataSimulated: data.dataSource === "simulated",
@@ -551,8 +559,9 @@ export type AdminRoom = {
   name: string | null;
   roomType: string;
   monthlyPrice: number | null;
-  // Optional room dimensions (meters) for manager-only market price estimate
-  // (price-prediction Tahap 2). Never part of PublicRoom.
+  // Optional room dimensions (meters), first added for the market price
+  // estimate (price-prediction Tahap 2); also on PublicRoom since 4 December
+  // 2026 (public-catalog R2.12).
   roomLengthM: number | null;
   roomWidthM: number | null;
   // Standard keys and other facilities, for the boxes and rows of the form

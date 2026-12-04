@@ -925,4 +925,85 @@ Jawaban apa adanya:
 - Hanya B-16 yang tersedia di live saat uji.
 - Set #2 dan #3 sudah dipakai untuk memperbaiki sistem. Prompt menginap dua kali diubah sampai U02 lulus (15.2). Angka-angka ini bukan ukuran independen.
 
+## 16. Lanjutan uji #3: ukuran kamar publik, ukuran di fakta kamar, susunan jawaban sebagian (4 Desember 2026, kontrak 0.18)
+
+### 16.1 Perubahan (keputusan pemilik repo, `docs/keputusan.md`)
+
+- **Ukuran kamar publik (`public-catalog` R2.12–R2.14, Task 17):** halaman detail dan kartu katalog. Catatannya ada di `docs/testing/public-catalog.md`, Task 17.
+- **Ukuran di fakta kamar (R22, kontrak 0.18):**
+  - `ChatRoomFact` mendapat `length_m` dan `width_m` (opsional, 0 < x ≤ 20). `kost-web` lama yang tidak mengirimnya tetap diterima.
+  - Potongan kamar menyebut "Ukuran 3 x 4 m (12 m²)" atau "Ukuran belum tercatat".
+  - Potongan baru `room_summary:size`: rentang ukuran kamar tersedia, jumlah kamar tersedia yang belum tercatat ukurannya, dan jumlah kamar tidak tersedia yang tercatat ukurannya (tanpa kode).
+  - Jalur hitung: "paling besar/lega", "paling kecil/sempit/mungil", dan "ukuran/luas/berapa meter" diurutkan menurut luas, hanya kamar tersedia. Tebakan ukuran dari kata di `room_type` (`size_rank`) dihapus. Kamar tanpa ukuran tidak ikut diurutkan dan disebut jumlahnya. Bila tidak satu pun berukuran: "Ukuran kamar tersedia belum tercatat di katalog."
+  - Kode yang ditanya langsung tetap lewat retrieval, dengan ukuran dan status di fakta kamarnya.
+- **Susunan jawaban sebagian (R23):** `compose_partial_reply` membuang pertanyaan di ujung jawaban Gemini dan `PARTIAL_OFFER` bila sudah ditulis Gemini, lalu menyusun: isi, `PARTIAL_OFFER`, satu pertanyaan penutup `PARTIAL_CLOSING`. Instruksi partial dan `STAY_OVER_RULES` mewajibkan fakta terkait disebut lebih dulu.
+- **Data evaluasi:** 8 dari 12 kamar SIM- di `data/simulated/rag-eval/knowledge-base.json` diberi ukuran buatan; D4, B4, B6, B7 dibiarkan kosong. Set #3 U03 diubah dari `no_data` menjadi `answer` dengan cek `size_named`, dan riwayat labelnya dicatat di README set itu. Kolom baru `related_rules_named` hanya untuk pertanyaan menginap dan tidak memengaruhi lulus/gagal.
+- **Penyesuaian test lama:** pytest penuh pertama (`log-1101`) gagal 8, semuanya test yang mengikat perilaku lama:
+  - `test_chat_partial.py::test_partial_is_an_answer_with_the_offer`;
+  - `test_knowledge_base.py::test_one_chunk_per_room_faq_and_profile_field_plus_room_summaries`;
+  - tiga test `test_openapi.py` (sebelum ekspor ulang);
+  - `test_room_query.py::test_largest_uses_the_size_word_of_the_room_type` dan `::test_largest_without_size_words_says_so`;
+  - `test_chat_round3.py::test_instruction_rules_of_round_three`, karena aturan partial baru menyebut "pengelola atau WhatsApp". Kalimatnya diubah menjadi "arahan untuk bertanya ke pihak lain".
+  Run tertarget sesudahnya: `log-1108`, 180 lulus.
+
+### 16.2 Set uji pemilik (Gemini sungguhan)
+
+| Set | Log | Sebelum | Sesudah | Catatan |
+| --- | --- | --- | --- | --- |
+| #1 | `log-1113` | 17/17 | 16/17 | P06 "dapat fasilitas apa saja kalau ngekos di sini?" `fallback`, karena *timeout* Gemini (`fallback_reason=timeout`) |
+| #1 (ulang) | `log-1114` | 17/17 | **17/17** | 0 panggilan baru, 9 dari cache; P06 kini dari panggilan yang berhasil |
+| #2 | `log-1112` | 9/10 | **9/10** | Q07 tetap gagal (lihat bawah); 9 panggilan baru |
+| #3 | `log-1111` | 3/3 (U03 `no_data`) | **3/3** (U03 `answer`) | 3 panggilan baru |
+
+Jawaban apa adanya:
+- Set #3 U02 "teman bisa menginap?" (`answer`, `partial`, `topic_set=stay_over`, `faq-04`, `faq-02`, 0,74; `related_rules_named=True`): "Yang tercatat, tamu laki-laki boleh masuk kamar dan tamu perempuan tidak diperbolehkan masuk kamar. Selain itu, tinggal sekamar berdua diperbolehkan tanpa syarat khusus dengan kasur tambahan jika stok ada atau satu kasur dipakai berdua. Aturan khusus tentang teman yang menginap belum ada infonya di data katalog. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya. Ada hal lain yang ingin ditanyakan, kak?"
+- Set #3 U03 "ukuran kamar" (`answer`, jalur hitung `sort_largest,size`, kamar SIM-D1, SIM-B2, SIM-B5, SIM-B8, semuanya tersedia): "Halo kak, berikut ukuran kamar yang tersedia di katalog: SIM-D1 (3,2 x 4,1 m), SIM-B8 (3,1 x 3,7 m), SIM-B2 (2,8 x 3,3 m), dan SIM-B5 (2,4 x 2,9 m). Ada lagi yang ingin kakak tanyakan?" Kamar terisi yang berukuran (SIM-D2, SIM-B1, SIM-B3) dan SIM-D3 (belum terkonfirmasi) tidak disebut.
+- Set #2 Q05 (`partial`): "Boleh tinggal sekamar berdua kak, tanpa syarat khusus. Soal penambahan biaya atau harga per orang bila tinggal berdua, infonya belum ada di data katalog. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya. Ada hal lain yang ingin ditanyakan, kak?"
+- Set #2 Q07 "Kalau aku sama temen nambah nggak?" kini `answer` `full` (di 15.3 `no_data`; diharapkan `partial`): "Boleh kak, tinggal sekamar berdua diperbolehkan tanpa syarat khusus. Kasur tambahan diberikan bila stok tersedia; bila tidak, satu kasur dipakai berdua. Mau tanya hal lain, kak?" Pertanyaan biaya tidak dijawab dan tidak disebut belum ada infonya. Tetap keterbatasan (butir 7 keputusan sebelumnya), tidak diperbaiki.
+
+### 16.3 RAG, percakapan, pil, *guardrails* (Gemini sungguhan, batas 500 per run)
+
+Teks potongan kamar berubah (ukuran) dan ada potongan baru `room_summary:size`, jadi sebagian embedding dan respons penilai ditulis ulang.
+
+| Run | Log | Panggilan Gemini | Dipilih di dev (k / ambang / ambang bawah) | Test: berjawaban terjawab, tanpa jawaban ditolak |
+| --- | --- | --- | --- | --- |
+| Dry-run | `log-1115` | 0 | — | Batas atas 416 prompt test, 324 prompt dev |
+| 1 | `log-1116` | 413 baru, **3 gagal** | 4 / 0,66 / 0,62 | 66/71, 32/33 |
+| 2 (ulang, 3 yang gagal dipanggil lagi) | `log-1118` | 40 baru, 364 cache, 0 gagal | 4 / 0,70 / 0,62 | 64/71, 33/33 |
+| 3 (grid dikunci ke artefak k=5 / 0,70) | `log-1119` | 20 baru, 135 cache, 0 gagal | 5 / 0,70 / 0,62 (dikunci) | **64/71, 33/33** |
+| Sebelum (di-commit `d9dbe9b`) | `log-1072` | — | 5 / 0,70 / 0,62 | 66/71, 33/33 |
+
+- **Artefak `ml/artifacts/rag-retrieval-config.json` tidak diubah (k=5, ambang 0,70).**
+  - Run 1 menimpanya dengan k=4/0,66, lalu dipulihkan dari HEAD (`git show`) dan dibandingkan sama persis. Run 2 dan 3 menulis konfigurasinya ke `F:\kost-scratch\size-run`.
+  - Alasan: pilihan dev berubah antarrun (0,66 saat ada 3 panggilan gagal, 0,70 sesudahnya). Hasil test k=4 dan k=5 sama (64/71, 33/33). Ambang tidak diturunkan sesuai keputusan sebelumnya (15.1). Penyetelan ulang retrieval bukan bagian keputusan ini.
+  - Run 3 memakai skrip scratch `rag_fixed_config.py`, yang mengunci `JUDGE_K_VALUES` dan `JUDGE_THRESHOLDS` ke nilai artefak lalu memanggil `main` pipeline yang sama. Hasilnya di `F:\kost-scratch\size-run\rag-deployed-config-results.json`. `docs/testing/rag-evaluation-results.json` di repo adalah keluaran run 2 (pipeline biasa).
+- **Rincian run 3 dibanding sebelum** (k=5/0,70 di keduanya): recall@k 0,9437 (0,9577), precision@k 0,4335 (0,4581), fasilitas 29/29 (29/29), `off_topic` jadi `out_of_scope` 7/12 (8/12), `none` jadi `no_data`/`clarify` 18/21 (18/21). Soal yang berubah:
+  - R081 "SIM-D3 kosong gak?" dan R082 "kamar SIM-D3 masih tersedia?": potongan `room:SIM-D3` tidak lagi masuk 5 teratas (lima potongan fasilitas di atasnya). Di aplikasi, potongan kamar yang ditanya langsung dipaksa masuk konteks (R16.7), tetapi metrik "terjawab" menghitung sumber dari hasil pencarian sebelum pemaksaan itu, jadi keduanya dihitung tidak terjawab. Metrik tidak diubah.
+  - R021 "boleh datang lihat-lihat kamar sore hari?": `answer` jadi `no_data` (penilai `none`, `faq-07` ada di konteks). Soal ini juga berganti hasil di 15.3.
+  - R092 "ada tipe kamar yang lebih luas?": `no_data` jadi `answer`.
+  - N054 (`off_topic`): `out_of_scope` jadi `no_data`, skor teratas 0,5754.
+- **Percakapan dan pil (`log-1120`, 54 panggilan baru, 0 gagal):** giliran 46/47 (sama), pil dijawab saat diketuk 34/34 (sama), retrieval biasa menemukan sumber pil 33/34 (sama).
+- ***Guardrails* putaran 1 (`log-1121`):** 14/14 di luar konteks ditolak tanpa Gemini, prompt injection 2/2, 0 panggilan Gemini. Berkas `chatbot-guardrails-results.json` dipulihkan dari salinan HEAD dan dibandingkan sama persis (alasan sama dengan 15.3).
+- ***Guardrails* putaran 2 (`log-1122`, 1 panggilan baru):** 13/14 ditolak tanpa Gemini (sama), prompt injection 2/2. G09 "Saklar lampu di kamar saya konslet…" tanpa FAQ kini `no_data` (sebelumnya `out_of_scope`); Gemini tetap tidak dipanggil. Karena itu "perilaku berubah karena FAQ" kini 1 soal (sebelumnya 2), konteks aman semua.
+
+### 16.4 Gerbang
+
+| Gerbang | Log | Hasil |
+| --- | --- | --- |
+| `pip check` | `log-1117` | bersih |
+| `pytest` tertarget | `log-1102`, `log-1103`, `log-1108` | 200, 47, 180 lulus |
+| `pytest` penuh | `log-1101` gagal 8 (16.1), `log-1124` lulus | **768 passed**, termasuk `test_openapi.py` |
+| Ekspor OpenAPI | `log-1104` | Diff `docs/openapi.json` hanya `length_m` dan `width_m` di `ChatRoomFact` |
+| `tsc`, `lint`, `test:all`, `test:e2e` | `log-1106`, `log-1107`, `log-1109`, `log-1110` | Lihat `public-catalog.md` Task 17: 0, 0, unit 78/1350 dan emulator 45/771, e2e **265/265** |
+| Pindai nilai privat | `log-1123` | 0 nilai env; nomor proyek tidak ada di berkas; baris baru tanpa pola tautan Maps; 5 deret angka panjang di baris baru semuanya awalan hash sha256 `knowledge-base.json` sintetis di berkas hasil evaluasi |
+
+`web/package-lock.json` tidak berubah.
+
+### 16.6 Keterbatasan
+
+- Ukuran kamar di data SIM- adalah buatan tim untuk uji, bukan ukuran kamar Kost Umik Susi.
+- Set #2 dan #3 sudah dipakai untuk memperbaiki sistem, jadi angkanya bukan ukuran independen. U03 diubah labelnya karena requirement berubah (R22), bukan untuk mengejar skor.
+- RAG turun dari 66/71 ke 64/71 pada konfigurasi yang sama. Dua di antaranya (R081, R082) akibat cara ukur sumber sebelum pemaksaan potongan kamar (16.3). Satu (R021) berganti hasil antarrun Gemini.
+- Q07 set #2 (16.2) dan satu *timeout* Gemini di set #1 run pertama dicatat apa adanya.
+
 

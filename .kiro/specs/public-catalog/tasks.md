@@ -232,3 +232,15 @@ Di dalam satu spec, task dikerjakan menurut nomornya; 4a sesudah 4 dan sebelum 5
     - `docs/testing/project-foundation-bukti.md` diperbarui untuk nama test yang berubah;
     - `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` lulus dengan log di `F:\kost-scratch\`.
   - _Requirements: R2.1, R3.3, R3.10 (dicabut), R7.1, R7.9; C11, C12_
+
+- [x] **17. Ukuran kamar di halaman detail, kartu katalog, dan fakta kamar `kost-ml`**
+  - Ditambahkan 4 Desember 2026 atas keputusan pemilik repo (C25).
+  - `web/lib/room-size.ts` (baru), `web/lib/server/rooms.ts` (`PublicRoom`, `toPublicRoom`), `web/components/catalog/room-detail-view.tsx`, `web/components/catalog/room-card.tsx`, `web/lib/server/ml-client.ts` (`MlRoom`, `toMlRoom`).
+  - Bukti:
+    - `web/tests/room-size.test.ts`: koma desimal, satu field kosong, pembulatan;
+    - `web/tests/room-card.test.ts`: luas tampil bila terisi, tidak tampil bila kosong;
+    - emulator `rooms-public.test.ts` dan `kost-profile.test.ts`: field ada di `PublicRoom`, dokumen lama dibaca `null`;
+    - `ml-client.test.ts` dan emulator `chat-route.test.ts`: `length_m` dan `width_m` dikirim;
+    - `web/e2e/room-size.spec.ts`: 360 px dan 1280 px, tile ukuran, kamar tanpa ukuran tanpa teks "belum", luas di kartu, tanpa gulir ke samping;
+    - `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` lulus dengan log di `F:\kost-scratch\`.
+  - _Requirements: R2.12, R2.13, R2.14; C25_

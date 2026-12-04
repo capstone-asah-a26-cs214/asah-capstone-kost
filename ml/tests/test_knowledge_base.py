@@ -53,6 +53,8 @@ def test_one_chunk_per_room_faq_and_profile_field_plus_room_summaries() -> None:
         "room_summary:ac",
         "room_summary:availability",
         "room_summary:price",
+        # chatbot-conversation R22.4 (contract 0.18): the size summary.
+        "room_summary:size",
         "room_summary:facility-kasur",
         "room_summary:facility-lemari",
         # chatbot-rag R1.12 (owner's independent test): the recorded facility list.

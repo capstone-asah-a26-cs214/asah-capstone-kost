@@ -1,10 +1,12 @@
 {
   "label": "DATA SIMULASI — kamar dan profil kost sintetis untuk uji RAG, bukan data usaha Kost Umik Susi",
-  "source": "Dibuat tim untuk uji RAG (spec chatbot-rag), 3 Desember 2026. Kode, harga, fasilitas, status, dan profil adalah buatan; harga sengaja dibuat janggal supaya tidak terbaca sebagai tarif sungguhan. Putaran 2 chatbot-conversation (3 Desember 2026): profil memuat 9 dari 11 pilihan fasilitas bersama panel (Parkir mobil dan TV bersama sengaja tidak dicentang), dan beberapa kamar ditambah Shower dan Kloset duduk.",
+  "source": "Dibuat tim untuk uji RAG (spec chatbot-rag), 3 Desember 2026. Kode, harga, fasilitas, status, dan profil adalah buatan; harga sengaja dibuat janggal supaya tidak terbaca sebagai tarif sungguhan. Putaran 2 chatbot-conversation (3 Desember 2026): profil memuat 9 dari 11 pilihan fasilitas bersama panel (Parkir mobil dan TV bersama sengaja tidak dicentang), dan beberapa kamar ditambah Shower dan Kloset duduk. Ukuran kamar (4 Desember 2026, kontrak 0.18): 8 dari 12 kamar diberi panjang dan lebar buatan (length_m, width_m); SIM-D4, SIM-B4, SIM-B6, dan SIM-B7 sengaja tanpa ukuran.",
   "used_for": "Basis pengetahuan uji pipelines.rag_evaluation dan pipelines.chatbot_guardrails, bersama data/rag-eval/faq-public-2026-12-03.json. Bukan data latih model dan tidak tampil di katalog.",
   "rooms": [
     {
       "code": "SIM-D1",
+      "length_m": 3.2,
+      "width_m": 4.1,
       "name": "Kamar Depan Simulasi 1",
       "room_type": "Standar AC",
       "monthly_price": 1234000,
@@ -17,6 +19,8 @@
     },
     {
       "code": "SIM-D2",
+      "length_m": 3.1,
+      "width_m": 3.9,
       "name": null,
       "room_type": "Standar AC",
       "monthly_price": 1187000,
@@ -29,6 +33,8 @@
     },
     {
       "code": "SIM-D3",
+      "length_m": 3.7,
+      "width_m": 4.4,
       "name": null,
       "room_type": "Besar AC",
       "monthly_price": 1256000,
@@ -53,6 +59,8 @@
     },
     {
       "code": "SIM-B1",
+      "length_m": 3.6,
+      "width_m": 4.3,
       "name": null,
       "room_type": "Besar AC",
       "monthly_price": 1199000,
@@ -65,6 +73,8 @@
     },
     {
       "code": "SIM-B2",
+      "length_m": 2.8,
+      "width_m": 3.3,
       "name": null,
       "room_type": "Standar",
       "monthly_price": 812000,
@@ -77,6 +87,8 @@
     },
     {
       "code": "SIM-B3",
+      "length_m": 2.9,
+      "width_m": 3.4,
       "name": null,
       "room_type": "Standar",
       "monthly_price": 834000,
@@ -101,6 +113,8 @@
     },
     {
       "code": "SIM-B5",
+      "length_m": 2.4,
+      "width_m": 2.9,
       "name": null,
       "room_type": "Kecil",
       "monthly_price": 763000,
@@ -137,6 +151,8 @@
     },
     {
       "code": "SIM-B8",
+      "length_m": 3.1,
+      "width_m": 3.7,
       "name": null,
       "room_type": "Standar",
       "monthly_price": 891000,

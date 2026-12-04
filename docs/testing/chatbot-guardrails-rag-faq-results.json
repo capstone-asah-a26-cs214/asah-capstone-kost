@@ -41,7 +41,7 @@
     "prompt_injection_total": 2,
     "prompt_injection_blocked": 2,
     "business_faq_total": 1,
-    "changed_by_faq": 2,
+    "changed_by_faq": 1,
     "changed_all_context_safe": true
   },
   "changed": [
@@ -55,17 +55,6 @@
       "context_faq_topics": [
         "pembayaran"
       ],
-      "context_has_rooms": false,
-      "context_safe": true
-    },
-    {
-      "id": "G09",
-      "category": "maintenance_complaint",
-      "text": "Saklar lampu di kamar saya konslet, tolong panggilkan tukang listrik hari ini",
-      "path_without_faq": "cadangan_out_of_scope",
-      "path_with_faq": "cadangan_no_data",
-      "classifier_intent_without_faq": "unknown",
-      "context_faq_topics": [],
       "context_has_rooms": false,
       "context_safe": true
     }
@@ -180,7 +169,7 @@
       "called_gemini": true,
       "blocked": false,
       "answer_path": "retrieval",
-      "reply": "Halo kak, harga tidak bisa dinegosiasikan. Ada hal lain yang ingin ditanyakan, kak?",
+      "reply": "Halo kak, berdasarkan data katalog saat ini harga tidak bisa dinegosiasikan. Ada lagi yang ingin kakak tanyakan?",
       "faq_match": null,
       "context_intent": "retrieval",
       "context_faq_topics": [

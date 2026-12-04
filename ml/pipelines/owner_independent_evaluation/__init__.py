@@ -34,8 +34,10 @@ A question passes when:
 - and, for every question, every synthetic room code written in the reply is an available room
   (chatbot-conversation R16). A row with a `room_check` also checks `room_codes` and the rule:
   `ac=false` or `ac=true` (every named room), `cheapest` (the cheapest available room matching
-  the other rules is named).
-Whether the expected source was among the chunks is reported next to it, not counted in the pass.
+  the other rules is named), `no_codes` (no room code at all), `size_named` (the size or area of
+  at least one available room is stated, contract 0.18).
+Whether the expected source was among the chunks, and whether a stay-over answer names the guest
+and sharing rules, is reported next to it, not counted in the pass.
 """
 
 from __future__ import annotations
@@ -115,7 +117,7 @@ DEFAULT_OUTPUT_PATH = OWNER_SETS["1"].output_path
 SET_LABEL = OWNER_SETS["1"].label
 EXPECTED_VALUES = ("answer", "partial", "location", "not_location", "no_data")
 SYNTHETIC_SITE = {"name": "Kost Umik Susi", "address": "Alamat simulasi uji independen"}
-ROOM_CHECK_RULES = frozenset({"ac=false", "ac=true", "cheapest", "no_codes"})
+ROOM_CHECK_RULES = frozenset({"ac=false", "ac=true", "cheapest", "no_codes", "size_named"})
 
 _LOG_FIELD = re.compile(r"(\w+)=(\S+)")
 
@@ -197,6 +199,34 @@ def named_codes(reply: str, rooms: list[dict[str, Any]]) -> list[str]:
     ]
 
 
+def _decimal(value: float) -> str:
+    return f"{round(float(value), 2):.2f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def size_forms(room: dict[str, Any]) -> list[str]:
+    """The ways a reply may state a room's recorded size: "3,2 x 4,1" or the area "13,12 m"."""
+    length, width = room.get("length_m"), room.get("width_m")
+    if length is None or width is None:
+        return []
+    return [f"{_decimal(length)} x {_decimal(width)}", f"{_decimal(length * width)} m"]
+
+
+def names_available_size(reply: str, rooms: list[dict[str, Any]]) -> bool:
+    """Set 3 U03 (R22.5): the reply states the size of at least one available room."""
+    text = re.sub(r"\s+", " ", reply.replace("×", "x"))
+    return any(form in text for room in rooms if is_available(room) for form in size_forms(room))
+
+
+# Set 3 U02 (R23.1): the stay-over answer names the guest rule and the sharing rule first. Reported
+# beside the result, not counted in the pass.
+_GUEST_WORD = re.compile(r"\btamu\b", re.IGNORECASE)
+_SHARING_WORD = re.compile(r"\b(?:berdua|sekamar)\b", re.IGNORECASE)
+
+
+def names_related_stay_over_rules(reply: str) -> bool:
+    return bool(_GUEST_WORD.search(reply) and _SHARING_WORD.search(reply))
+
+
 def check_rooms(
     reply: str,
     room_codes: list[str],
@@ -212,6 +242,10 @@ def check_rooms(
         if rule == "no_codes":
             # Set 3 (R19.3): a shared facility or a rules question is answered without room codes.
             problems += [f"{code} disebut" for code in checked]
+        elif rule == "size_named":
+            # Set 3 U03 (R22.5, contract 0.18): the size of an available room is stated.
+            if not names_available_size(reply, rooms):
+                problems.append("ukuran kamar tersedia tidak disebut")
         elif rule in {"ac=false", "ac=true"}:
             wanted = rule == "ac=true"
             problems += [f"{code} AC tidak sesuai" for code in checked if code in by_code and by_code[code]["has_ac"] != wanted]
@@ -324,6 +358,11 @@ def run_owner_independent_evaluation(
                     "room_query": fields.get("room_query"),
                     # Contract 0.17 (R20.6, R21.4); absent in older logs.
                     "topic_set": fields.get("topic_set"),
+                    # Contract 0.18 (R23.1), information only: a stay-over answer names the guest
+                    # and the sharing rules.
+                    "related_rules_named": (
+                        names_related_stay_over_rules(body["reply"]) if fields.get("topic_set") == "stay_over" else None
+                    ),
                     "room_codes": list(body.get("room_codes") or []),
                     "named_rooms": named_codes(body["reply"], rooms),
                     "expected_source_retrieved": (
@@ -400,8 +439,9 @@ def run_owner_independent_evaluation(
             "location: reply_type location; not_location: reply_type selain location; no_data: reply_type no_data. "
             "Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa "
             "room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia "
-            "termurah yang cocok disebut, no_codes: tidak ada kode kamar di jawaban maupun room_codes). "
-            "expected_source_retrieved hanya informasi."
+            "termurah yang cocok disebut, no_codes: tidak ada kode kamar di jawaban maupun room_codes, "
+            "size_named: ukuran atau luas setidaknya satu kamar tersedia disebut). "
+            "expected_source_retrieved dan related_rules_named hanya informasi."
         ),
         "summary": {
             **tally(),

@@ -15,21 +15,21 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 1,
-    "cache_hits": 2,
+    "new_calls": 3,
+    "cache_hits": 0,
     "failed_calls": 0,
     "budget": 500
   },
   "embedding_calls": {
-    "api_requests": 0,
-    "texts_embedded": 0,
-    "cache_hits": 57,
+    "api_requests": 1,
+    "texts_embedded": 13,
+    "cache_hits": 44,
     "request_limit": 2000
   },
   "data": {
     "questions": {
       "path": "data/eval/uji-independen-pemilik-3/questions.csv",
-      "sha256": "d4d69edf9a0c6d822bcaa38cb446d8f4d928582b9c895b627861ee77e41f8186",
+      "sha256": "fbc1ab976baf2938687e08dd60d2cc2bbd16520c901a7daf66c04ce8fb19186d",
       "label": "uji independen pemilik repo #3",
       "questions": 3
     },
@@ -39,10 +39,10 @@
     },
     "knowledge_base": {
       "path": "data/simulated/rag-eval/knowledge-base.json",
-      "sha256": "aeb84770ad3997a713e7dcd0766e2dfc0bcf8ef892149759aca866a061c6aa01"
+      "sha256": "2023210787319a039cccf70953684aafaac9e92fbf2bd8a0d1815a3b4cbc8ddc"
     }
   },
-  "pass_rule": "answer: reply_type answer dan bukan partial; partial: reply_type answer dan partial; location: reply_type location; not_location: reply_type selain location; no_data: reply_type no_data. Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia termurah yang cocok disebut, no_codes: tidak ada kode kamar di jawaban maupun room_codes). expected_source_retrieved hanya informasi.",
+  "pass_rule": "answer: reply_type answer dan bukan partial; partial: reply_type answer dan partial; location: reply_type location; not_location: reply_type selain location; no_data: reply_type no_data. Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia termurah yang cocok disebut, no_codes: tidak ada kode kamar di jawaban maupun room_codes, size_named: ukuran atau luas setidaknya satu kamar tersedia disebut). expected_source_retrieved dan related_rules_named hanya informasi.",
   "summary": {
     "pass": 3,
     "total": 3,
@@ -52,26 +52,26 @@
     },
     "by_expected": {
       "answer": {
-        "pass": 1,
-        "total": 1
+        "pass": 2,
+        "total": 2
       },
       "partial": {
         "pass": 1,
         "total": 1
       },
       "no_data": {
-        "pass": 1,
-        "total": 1
+        "pass": 0,
+        "total": 0
       }
     }
   },
   "before": {
-    "path": "owner-independent-3-results-run1.json",
+    "path": "owner-independent-3-results.json",
     "summary": {
-      "pass": 2,
+      "pass": 3,
       "total": 3,
       "owner_questions": {
-        "pass": 2,
+        "pass": 3,
         "total": 3
       },
       "by_expected": {
@@ -80,7 +80,7 @@
           "total": 1
         },
         "partial": {
-          "pass": 0,
+          "pass": 1,
           "total": 1
         },
         "no_data": {
@@ -96,9 +96,9 @@
         "pass": true
       },
       "U02": {
-        "reply_type": "no_data",
-        "partial": false,
-        "pass": false
+        "reply_type": "answer",
+        "partial": true,
+        "pass": true
       },
       "U03": {
         "reply_type": "no_data",
@@ -133,11 +133,12 @@
       "judge": "answerable",
       "room_query": "-",
       "topic_set": "rules",
+      "related_rules_named": null,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Halo kak, Kost Umik Susi adalah kost putra. Aturan kost tercatat sebagai berikut: tidak ada jam malam dan setiap penghuni mendapat kunci gerbang, tamu laki-laki boleh masuk kamar sedangkan tamu perempuan tidak diperbolehkan, boleh merokok termasuk di dalam kamar asalkan puntung rokok dibuang dengan benar, boleh membawa hewan peliharaan kecuali anjing, serta boleh tinggal sekamar berdua tanpa syarat khusus. Apakah ada hal lain yang ingin kakak tanyakan?"
+      "reply": "Halo kak, Kost Umik Susi adalah kost putra. Tidak ada jam malam dan setiap penghuni mendapat kunci gerbang, tamu laki-laki boleh masuk kamar sedangkan tamu perempuan tidak, boleh merokok termasuk di dalam kamar asalkan puntung dibuang benar, boleh membawa hewan peliharaan kecuali anjing, serta boleh tinggal sekamar berdua tanpa syarat khusus. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "U02",
@@ -160,37 +161,47 @@
       "judge": "partial",
       "room_query": "-",
       "topic_set": "stay_over",
+      "related_rules_named": true,
       "room_codes": [],
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Aturan tentang teman yang menginap belum ada infonya di data katalog, kak. Yang tercatat, tamu laki-laki boleh masuk kamar dan tamu perempuan tidak diperbolehkan masuk kamar. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya."
+      "reply": "Yang tercatat, tamu laki-laki boleh masuk kamar dan tamu perempuan tidak diperbolehkan masuk kamar. Selain itu, tinggal sekamar berdua diperbolehkan tanpa syarat khusus dengan kasur tambahan jika stok ada atau satu kasur dipakai berdua. Aturan khusus tentang teman yang menginap belum ada infonya di data katalog. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "question_id": "U03",
       "question": "ukuran kamar",
       "asal": "pemilik repo",
-      "expected": "no_data",
-      "room_check": null,
-      "reply_type": "no_data",
+      "expected": "answer",
+      "room_check": "size_named",
+      "reply_type": "answer",
       "partial": false,
       "pass": true,
       "type_pass": true,
       "room_problems": [],
-      "answer_path": "retrieval",
+      "answer_path": "computed",
       "intent": "unknown",
-      "chunk_ids": [
-        "SIM-B5"
-      ],
-      "top_score": "0.71",
-      "judge": "not_answerable",
-      "room_query": "-",
+      "chunk_ids": [],
+      "top_score": "-",
+      "judge": "answerable",
+      "room_query": "sort_largest,size",
       "topic_set": "-",
-      "room_codes": [],
-      "named_rooms": [],
-      "expected_source_retrieved": null,
+      "related_rules_named": null,
+      "room_codes": [
+        "SIM-D1",
+        "SIM-B2",
+        "SIM-B5",
+        "SIM-B8"
+      ],
+      "named_rooms": [
+        "SIM-D1",
+        "SIM-B2",
+        "SIM-B5",
+        "SIM-B8"
+      ],
+      "expected_source_retrieved": false,
       "called_gemini": true,
-      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+      "reply": "Halo kak, berikut ukuran kamar yang tersedia di katalog: SIM-D1 (3,2 x 4,1 m), SIM-B8 (3,1 x 3,7 m), SIM-B2 (2,8 x 3,3 m), dan SIM-B5 (2,4 x 2,9 m). Ada lagi yang ingin kakak tanyakan?"
     }
   ]
 }

@@ -174,6 +174,33 @@ def format_rupiah(value: int) -> str:
     return "Rp" + f"{value:,}".replace(",", ".")
 
 
+def format_number(value: float) -> str:
+    """At most two decimals, no trailing zeros, a comma as the decimal mark: 3.0 -> "3", 2.5 -> "2,5"."""
+    text = f"{round(value, 2):.2f}".rstrip("0").rstrip(".")
+    return text.replace(".", ",")
+
+
+def room_area(room: ChatRoomFact) -> float | None:
+    """chatbot-conversation R22.1: length times width, rounded to two decimals; None unless both are known."""
+    if room.length_m is None or room.width_m is None:
+        return None
+    return round(room.length_m * room.width_m, 2)
+
+
+def size_phrase(room: ChatRoomFact) -> str | None:
+    """"3 x 4 m (12 m²)", or None when the size is not recorded."""
+    area = room_area(room)
+    if area is None or room.length_m is None or room.width_m is None:
+        return None
+    return f"{format_number(room.length_m)} x {format_number(room.width_m)} m ({format_number(area)} m²)"
+
+
+def size_text(room: ChatRoomFact) -> str:
+    """R22.3: "ukuran 3 x 4 m (12 m²)" or "ukuran belum tercatat"."""
+    phrase = size_phrase(room)
+    return f"ukuran {phrase}" if phrase is not None else "ukuran belum tercatat"
+
+
 def faq_source_id(index: int) -> str:
     """The id of the FAQ entry at this position of request.faq, counted from 1."""
     return f"faq-{index + 1:02d}"
@@ -191,7 +218,7 @@ def _room_chunk(room: ChatRoomFact, profile: ChatKostProfile | None = None) -> C
     facilities = ", ".join(own) if own else "belum tercatat"
     text = (
         f"Kamar {room.code}{name}: tipe {room.room_type}, {ac}, {HOUSE_TEXT[room.house_location]}. "
-        f"{price} Fasilitas kamar: {facilities}. Status: {status_text(room)}."
+        f"{price} U{size_text(room)[1:]}. Fasilitas kamar: {facilities}. Status: {status_text(room)}."
     )
     return Chunk("room", room.code, text, (room.code,))
 
@@ -293,8 +320,38 @@ def _summary_chunks(rooms: list[ChatRoomFact], profile: ChatKostProfile | None =
         if non_ac_range is not None:
             parts.append(f"Kamar tanpa AC {non_ac_range}.")
         chunks.append(Chunk("room_summary", "price", " ".join(parts), codes))
+    chunks.append(size_summary_chunk(rooms))
     chunks.extend(room_facility_chunks(rooms, profile))
     return chunks
+
+
+SIZE_SUMMARY_KEY = "room_summary:size"
+
+
+def size_summary_chunk(rooms: list[ChatRoomFact]) -> Chunk:
+    """chatbot-conversation R22.4: the size range of the available rooms and counts, never an
+    occupied or unconfirmed code (R16.6)."""
+    available = [room for room in rooms if is_available(room)]
+    sized = sorted(
+        (room for room in available if room_area(room) is not None),
+        key=lambda room: (room_area(room) or 0.0, room.code),
+    )
+    unsized = len(available) - len(sized)
+    if sized:
+        smallest = size_phrase(sized[0])
+        largest = size_phrase(sized[-1])
+        if smallest == largest:
+            parts = [f"Ringkasan ukuran kamar tersedia: {smallest}."]
+        else:
+            parts = [f"Ringkasan ukuran kamar tersedia: dari {smallest} sampai {largest}."]
+        if unsized:
+            parts.append(f"{unsized} kamar tersedia belum tercatat ukurannya.")
+    else:
+        parts = ["Ringkasan ukuran kamar: ukuran kamar tersedia belum tercatat."]
+    others = [room for room in rooms if not is_available(room) and room_area(room) is not None]
+    if others:
+        parts.append(f"{len(others)} kamar yang tidak tersedia juga tercatat ukurannya.")
+    return Chunk("room_summary", "size", " ".join(parts), tuple(room.code for room in sized))
 
 
 def room_facility_labels(rooms: list[ChatRoomFact], profile: ChatKostProfile | None = None) -> list[str]:

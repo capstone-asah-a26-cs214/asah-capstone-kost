@@ -256,16 +256,19 @@ def test_bathroom_filter() -> None:
     assert codes(compute_rooms(RoomQuery(bathroom="outside"), facts(ROOMS)).matches) == ["X-04", "X-08"]
 
 
-def test_largest_uses_the_size_word_of_the_room_type() -> None:
-    result = compute_rooms(RoomQuery(sort="largest"), facts(ROOMS))
-    assert codes(result.matches)[0] == "X-05"
-    assert not result.size_note
+def test_largest_ignores_the_size_word_of_the_room_type() -> None:
+    """R17.6 (changed 4 Dec 2026, R22.5): the guess from the room type is gone; size means the area."""
+    rows = [room("X-04", 720_000), room("X-05", 900_000, room_type="Besar")]
+    result = compute_rooms(RoomQuery(sort="largest"), facts(rows))
+    assert result.matches == ()
+    assert result.size_note
 
 
-def test_largest_without_size_words_says_so() -> None:
+def test_largest_without_a_recorded_size_says_so() -> None:
     rows = [room("X-04", 720_000), room("X-06", 1_100_000, ac=True)]
     result = compute_rooms(RoomQuery(sort="largest"), facts(rows))
-    assert result.size_note and any("Ukuran kamar belum tercatat" in note for note in result.notes)
+    assert result.size_note and result.notes == ("Ukuran kamar tersedia belum tercatat di katalog.",)
+    assert result.alternatives == ()
 
 
 def test_budget_where_the_cheapest_room_is_occupied() -> None:

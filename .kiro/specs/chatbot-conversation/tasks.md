@@ -200,4 +200,32 @@
   - Skrip `--dry-run` ke produksi, berhenti menunggu "lanjut".
   - Tepat 6 pesan, masing-masing di percakapan baru. `STATUS.md`, commit, push.
 
-Butir ukuran kamar (R22) berhenti karena ukuran tidak publik. Q07 set #2 dicatat sebagai keterbatasan: penilai memberi `full` di uji #2 padahal biaya tambahan tidak disebut, dan `none` (`no_data`) di evaluasi ulang 4 Desember 2026 (`docs/testing/chatbot-conversation.md` 15.3); yang diharapkan `partial`.
+Butir ukuran kamar (R22) berhenti karena ukuran tidak publik (dikerjakan ulang di Task 44–49). Q07 set #2 dicatat sebagai keterbatasan: penilai memberi `full` di uji #2 padahal biaya tambahan tidak disebut, dan `none` (`no_data`) di evaluasi ulang 4 Desember 2026 (`docs/testing/chatbot-conversation.md` 15.3); yang diharapkan `partial`.
+
+### Keputusan pemilik repo: ukuran kamar publik dan susunan jawaban sebagian (4 Desember 2026, kontrak 0.18)
+
+- [x] **Task 44 — Spec, kontrak 0.18, keputusan, `CLAUDE.md`**
+  - Requirement: R17.6, R22, R23; `public-catalog` R2.12–R2.14; `price-prediction` R11.2.
+  - Spec ketiga fitur, `docs/api-contract.md`, `docs/keputusan.md`, `CLAUDE.md` bagian 7.
+
+- [x] **Task 45 — `kost-ml`: ukuran di fakta kamar, potongan, dan jalur hitung**
+  - Requirement: R22.1–R22.7, R17.6.
+  - `schemas/chat.py`, `knowledge_base.py`, `room_query.py`, `chat.py`, `chat_prompts.py`, `docs/openapi.json`, dan pytest.
+
+- [x] **Task 46 — `kost-ml`: susunan jawaban sebagian**
+  - Requirement: R23.
+  - `chat_faq.py`, `chat.py`, `chat_prompts.py`, dan pytest (susunan dan kasus menginap dengan konteks tamu dan sekamar berdua).
+
+- [x] **Task 47 — `kost-web`: ukuran di halaman publik dan di fakta kamar**
+  - Requirement: `public-catalog` R2.12–R2.14; R22.1.
+  - Lihat `public-catalog` Task 17.
+
+- [x] **Task 48 — Data sintetis, set #3, dan evaluasi ulang dengan Gemini sungguhan**
+  - Requirement: R22.8.
+  - Ukuran untuk sebagian kamar SIM-, U03 `answer`, set #1, #2, #3, RAG, percakapan, pil, dua putaran *guardrails*.
+  - Hasil di `docs/testing/chatbot-conversation.md` §16. Artefak konfigurasi retrieval tidak diubah (16.3).
+
+- [ ] **Task 49 — Gerbang, deploy, dan uji live**
+  - Requirement: R9.
+  - Deploy `kost-ml` (B4, rollback `kost-ml-00014-nfb`), lalu `kost-web` (B7, rollback `kost-web-00025-v6l`).
+  - Tepat 4 pesan, masing-masing di percakapan baru. `STATUS.md`, commit, push.

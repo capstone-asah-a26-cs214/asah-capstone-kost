@@ -28,6 +28,8 @@ function room(overrides: Partial<PublicRoom> = {}): PublicRoom {
     hasAc: true,
     status: "available",
     statusUpdatedAt: "2026-11-18T03:00:00.000Z",
+    roomLengthM: null,
+    roomWidthM: null,
     photos: [],
     isDataSimulated: false,
     isStatusSimulated: false,
