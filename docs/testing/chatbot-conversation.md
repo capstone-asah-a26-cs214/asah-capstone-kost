@@ -999,7 +999,32 @@ Teks potongan kamar berubah (ukuran) dan ada potongan baru `room_summary:size`, 
 
 `web/package-lock.json` tidak berubah.
 
+### 16.5 Deploy dan uji live
+
+- Deploy `kost-ml-00015-s78` lalu `kost-web-00026-pth` (commit `e809f47`). Rinciannya ada di `docs/testing/gcp-deployment.md`.
+- Cek baca-saja halaman publik (`log-1129`): 20 kamar di katalog, 1 tersedia (B-16) dan 19 terisi. Semua 20 kartu menampilkan luas. Halaman `/kamar/B-16`: tile ukuran "3 x 2 m" dan "6 m²", tanpa "belum diisi".
+
+Uji live (`log-1130`; log layanan `log-1131`): tepat empat pesan, masing-masing di percakapan baru (sesi pengunjung baru, satu warmup, satu `POST /api/chat` dengan riwayat kosong). Status dari halaman publik: B-16 tersedia.
+
+| # | Pesan | `reply_type`, `partial` | Jalur, potongan, penilai (log `kost-ml`) | Kamar disebut (status) |
+| --- | --- | --- | --- | --- |
+| 1 | ukuran kamar | `answer`, tidak | computed `sort_largest,size`, `full` | B-16 (tersedia) |
+| 2 | kamar paling besar yang masih ada? | `answer`, tidak | computed `sort_largest,availability`, `full` | B-16 (tersedia) |
+| 3 | kamar B-16 ukurannya berapa? | `answer`, tidak | retrieval, `B-16`, `summary-facility-kasur`, `summary-facility-lemari`, `summary-facility-kursi`, `summary-availability`, 0,80, `full` | B-16 (tersedia), **tanpa status** |
+| 4 | teman bisa menginap? | `answer`, **ya** | retrieval `topic_set=stay_over`, `faq-04`, `faq-02`, 0,74, `partial` | — |
+
+Jawaban apa adanya:
+1. "Halo kak, ukuran kamar B-16 yang tersedia adalah 3 x 2 m dengan luas 6 meter persegi. Ada hal lain yang ingin kakak tanyakan?" `room_codes` = `B-16`.
+2. "Halo kak, kamar tersedia yang paling besar saat ini adalah B-16 (Non AC, rumah depan) dengan ukuran 3 x 2 m dan luas 6 meter persegi. Ada hal lain yang ingin ditanyakan, kak?" `room_codes` = `B-16`.
+3. "Halo kak, kamar B-16 memiliki ukuran 3 x 2 m. Ada lagi yang ingin kakak tanyakan?" `room_codes` = `B-16`. Ukuran benar, tetapi status "tersedia" tidak disebut. R22.7 ("selalu bersama statusnya") **tidak terpenuhi**. Penjaga `names_asked_room_without_status` hanya memeriksa kamar yang tidak tersedia (R16.7, R16.9), jadi jawaban ini lolos.
+4. "Yang tercatat, tamu laki-laki boleh masuk kamar dan tamu perempuan tidak diperbolehkan masuk kamar. Untuk tinggal sekamar berdua diperbolehkan tanpa syarat khusus. Aturan tentang teman yang menginap belum ada infonya di data katalog. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya. Ada hal lain yang ingin ditanyakan, kak?" (`suggest_contact: true`). Susunannya sesuai R23: aturan tamu dan sekamar berdua lebih dulu, lalu bagian yang belum ada, lalu arahan ke pengelola, lalu satu pertanyaan penutup di akhir.
+
+- Tidak ada kamar terisi yang disebut. Pesan 1 dan 2 hanya menyebut B-16, satu-satunya kamar tersedia; 19 kamar terisi yang tercatat ukurannya tidak disebut.
+- Log sejak uji: `kost-ml` 16 entri, `kost-web` 8 entri, `0` `WARNING`, `0` `ERROR`, tanpa alamat, tautan peta, nomor WhatsApp, atau koordinat.
+
 ### 16.6 Keterbatasan
+
+- **R22.7 di live (pesan 3):** kamar tersedia yang ditanya kodenya dijawab tanpa status. Fakta kamar yang dikirim ke Gemini memuat status, tetapi tidak ada penjaga yang mewajibkan status untuk kamar tersedia. pytest R22.7 hanya memeriksa konteks dan balasan palsu yang sudah menyebut status. Task 45 dibuka kembali; perbaikannya menunggu keputusan pemilik repo.
 
 - Ukuran kamar di data SIM- adalah buatan tim untuk uji, bukan ukuran kamar Kost Umik Susi.
 - Set #2 dan #3 sudah dipakai untuk memperbaiki sistem, jadi angkanya bukan ukuran independen. U03 diubah labelnya karena requirement berubah (R22), bukan untuk mengejar skor.

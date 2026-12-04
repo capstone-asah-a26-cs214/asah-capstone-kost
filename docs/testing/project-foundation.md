@@ -5876,3 +5876,24 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Skrip produksi:** dry-run, berhenti, lalu "lanjut". "Parkir" dihapus dari 3 kamar; dry-run ulang 0.
 - **Uji live 6 percakapan:** tanpa kamar terisi yang tidak ditanya; A-2 disebut terisi; "ukuran kamar" `no_data`.
 - Rincian di `docs/testing/chatbot-conversation.md` bagian 15 dan `docs/testing/gcp-deployment.md`.
+
+### Sesi 4 Desember 2026 (lanjutan uji #3: ukuran kamar publik, ukuran di fakta kamar, susunan jawaban sebagian, kontrak 0.18)
+
+- **Permintaan:** keputusan pemilik repo: ukuran kamar publik, panjang dan lebar ke `kost-ml`, dan susunan jawaban sebagian. Urutan deploy `kost-ml` lalu `kost-web`. Set #3 U03 diubah menjadi `answer`, dan sebagian kamar SIM- diberi ukuran buatan.
+- **Urutan perubahan:**
+  1. spec `chatbot-conversation` R22 (ditulis ulang), R23 (baru), R17.6; `public-catalog` R2.12–R2.14 dan Task 17; `price-prediction` R11.2 dicabut sebagian;
+  2. kontrak 0.18, `docs/keputusan.md`, `CLAUDE.md` bagian 7;
+  3. kode `kost-ml`, `docs/openapi.json`, kode `web`;
+  4. data evaluasi dan set #3.
+- **Evaluasi (Gemini sungguhan):**
+  - set #1 17/17 (run pertama 16/17 karena *timeout* Gemini), set #2 9/10 (Q07), set #3 3/3;
+  - RAG 64/71 dan 33/33 pada konfigurasi k=5/0,70 (sebelumnya 66/71). Artefak konfigurasi retrieval tidak diubah walau dev memilih k=4;
+  - percakapan 46/47, pil 34/34, *guardrails* 14/14 dan 13/14.
+- **Gerbang:** `pytest` 768 passed, `tsc` dan `lint` 0, `test:all` 1350 + 771, `test:e2e` 265/265. Run pertama `pytest` penuh gagal 8 test lama, lalu disesuaikan; run pertama `tsc` gagal di 3 fixture.
+- **Commit `e809f47`**, di-push.
+- **Deploy:** `kost-ml-00015-s78` lalu `kost-web-00026-pth`.
+- **Uji live 4 percakapan:**
+  - "ukuran kamar" dan "kamar paling besar yang masih ada?" hanya menyebut B-16 (satu-satunya kamar tersedia), 3 x 2 m;
+  - "kamar B-16 ukurannya berapa?" menyebut ukuran tanpa status (R22.7 belum terpenuhi, Task 45 dibuka kembali);
+  - "teman bisa menginap?" `partial` dengan susunan R23.
+- Rincian di `docs/testing/chatbot-conversation.md` bagian 16, `docs/testing/public-catalog.md` Task 17, dan `docs/testing/gcp-deployment.md`.

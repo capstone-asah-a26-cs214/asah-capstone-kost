@@ -208,9 +208,10 @@ Butir ukuran kamar (R22) berhenti karena ukuran tidak publik (dikerjakan ulang d
   - Requirement: R17.6, R22, R23; `public-catalog` R2.12–R2.14; `price-prediction` R11.2.
   - Spec ketiga fitur, `docs/api-contract.md`, `docs/keputusan.md`, `CLAUDE.md` bagian 7.
 
-- [x] **Task 45 — `kost-ml`: ukuran di fakta kamar, potongan, dan jalur hitung**
+- [ ] **Task 45 — `kost-ml`: ukuran di fakta kamar, potongan, dan jalur hitung**
   - Requirement: R22.1–R22.7, R17.6.
   - `schemas/chat.py`, `knowledge_base.py`, `room_query.py`, `chat.py`, `chat_prompts.py`, `docs/openapi.json`, dan pytest.
+  - Dibuka kembali 4 Desember 2026: R22.1–R22.6 dan R17.6 lulus pytest dan uji live. R22.7 belum terpenuhi. Di uji live pesan 3, kamar tersedia B-16 yang ditanya kodenya dijawab dengan ukuran tetapi tanpa status (`docs/testing/chatbot-conversation.md` 16.5). Penjaga status hanya berlaku untuk kamar tidak tersedia. Perbaikan menunggu keputusan pemilik repo.
 
 - [x] **Task 46 — `kost-ml`: susunan jawaban sebagian**
   - Requirement: R23.
@@ -225,7 +226,8 @@ Butir ukuran kamar (R22) berhenti karena ukuran tidak publik (dikerjakan ulang d
   - Ukuran untuk sebagian kamar SIM-, U03 `answer`, set #1, #2, #3, RAG, percakapan, pil, dua putaran *guardrails*.
   - Hasil di `docs/testing/chatbot-conversation.md` §16. Artefak konfigurasi retrieval tidak diubah (16.3).
 
-- [ ] **Task 49 — Gerbang, deploy, dan uji live**
+- [x] **Task 49 — Gerbang, deploy, dan uji live**
   - Requirement: R9.
   - Deploy `kost-ml` (B4, rollback `kost-ml-00014-nfb`), lalu `kost-web` (B7, rollback `kost-web-00025-v6l`).
   - Tepat 4 pesan, masing-masing di percakapan baru. `STATUS.md`, commit, push.
+  - Selesai: `kost-ml-00015-s78` dan `kost-web-00026-pth`; empat pesan dilaporkan apa adanya (16.5), termasuk R22.7 yang belum terpenuhi (Task 45).

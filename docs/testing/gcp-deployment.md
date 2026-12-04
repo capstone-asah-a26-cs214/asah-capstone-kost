@@ -620,6 +620,23 @@ Isi rilis: commit `f6c743a`. Gerbang lulus sebelum deploy (`docs/testing/chatbot
 6. **Uji live (`log-1093`–`log-1096`):** enam percakapan baru, masing-masing satu warmup dan satu `POST /api/chat` tanpa riwayat (rincian di `docs/testing/chatbot-conversation.md` 15.5). Log sejak uji: `kost-ml` 23 entri, `kost-web` 14 entri, `0` `WARNING`, `0` `ERROR`, tanpa alamat, tautan peta, nomor WhatsApp, atau koordinat.
 7. Rollback ke `kost-ml-00013-4km` (disetujui pemilik repo) tidak diperlukan.
 
+### Deploy lanjutan uji #3: ukuran kamar publik dan susunan jawaban sebagian (`kost-ml` B4 lalu `kost-web` B7, 4 Desember 2026, kontrak 0.18)
+
+Isi rilis: commit `e809f47`. Gerbang lulus sebelum deploy (`docs/testing/chatbot-conversation.md` 16.4):
+- `pip check` bersih, `pytest` 768 passed;
+- `tsc` 0, `lint` 0, `test:all` 1350 + 771, `test:e2e` 265/265.
+
+**Urutan `kost-ml` lebih dulu** (keputusan pemilik repo): `kost-ml` baru menerima `length_m` dan `width_m` sebagai field opsional, sedangkan `kost-ml` lama menolak field tak dikenal dengan 422 (kontrak §1.2). Dengan urutan ini, `kost-web-00025-v6l` tetap berjalan selama jeda. Rollback disetujui dalam urutan terbalik: `kost-web-00025-v6l` dulu, lalu `kost-ml-00014-nfb`.
+
+1. **Pradeploy `kost-ml` (`log-1125`):** `GAC_EMPTY=True`, 7 env, tanpa BOM, `0` emulator, `0` `PORT`, 96 berkas unggahan, `0` berkas terlarang, HEAD `e809f47`, folder bersih.
+2. **Deploy `kost-ml` (`log-1126`):** perintah B4 dengan `ml-env-stage-b-rag.yaml` (`--no-allow-unauthenticated`, `--max-instances 2`, SA `kost-ml`, env sama). Revisi **`kost-ml-00015-s78`** aktif `100%`.
+3. **Verifikasi `kost-ml`:** SA `kost-ml`, 7 env (nama sama), `maxScale=2`; satu binding `roles/run.invoker`, hanya SA `kost-web`, tanpa `allUsers`; `GET /health` tanpa token `403`.
+4. **Pradeploy `kost-web` (`log-1127`):** `GAC_EMPTY=True`, 13 env, tanpa BOM, `0` emulator, `0` `PORT`, 368 berkas unggahan, `0` berkas terlarang, HEAD `e809f47`, folder bersih.
+5. **Deploy `kost-web` (`log-1128`):** perintah B7 dengan `web-env-stage-b.yaml` (`--memory 1Gi`, `--max-instances 2`, SA `kost-web`, env sama). Revisi **`kost-web-00026-pth`** aktif `100%`.
+6. **Verifikasi `kost-web` (`log-1129`, GET saja):** SA `kost-web`, `1Gi`, `maxScale=2`, 13 env, `0` variabel emulator; `GET /health` `200`, `GET /` `200`. Katalog berisi 20 kartu: 1 tersedia (B-16) dan 19 terisi. Semua 20 kartu menampilkan luas. `/kamar/B-16` menampilkan tile ukuran "3 x 2 m" dan "6 m²".
+7. **Uji live (`log-1130`, `log-1131`):** tepat empat percakapan baru, masing-masing satu warmup dan satu `POST /api/chat` tanpa riwayat (rincian di `docs/testing/chatbot-conversation.md` 16.5). Log sejak uji: `kost-ml` 16 entri, `kost-web` 8 entri, `0` `WARNING`, `0` `ERROR`, tanpa alamat, tautan peta, nomor WhatsApp, atau koordinat.
+8. Rollback tidak diperlukan. Satu temuan perilaku (R22.7, status kamar tersedia yang ditanya kodenya tidak disebut) dicatat di `chatbot-conversation` Task 45; bukan kegagalan deploy.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
