@@ -5839,3 +5839,21 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Deploy:** `kost-web-00024-fl8` lalu `kost-ml-00012-cr5`. Uji live 4 pesan: `answer`, `location`, `answer`, `location`.
 - **Temuan data:** satu kamar berlabel "Parki". Data tidak diubah.
 - Rincian di `docs/testing/chatbot-conversation.md` bagian 13 dan `docs/testing/gcp-deployment.md`.
+
+### Sesi 4 Desember 2026 (uji independen pemilik repo #2: hitung kamar dan jawaban sebagian, kontrak 0.16)
+
+- **Permintaan:** sepuluh pertanyaan pemilik di live tidak terjawab atau terjawab salah, termasuk rekomendasi kamar terisi untuk "budget 700k non-AC".
+- **Urutan perubahan:**
+  1. spec `chatbot-conversation` R14.8–R18 dan `chatbot-rag` R3.9;
+  2. aturan baru `CLAUDE.md` bagian 7 dan `docs/keputusan.md`;
+  3. kontrak 0.16;
+  4. salinan FAQ 4 Desember (faq-09 diubah pemilik lewat panel);
+  5. set uji #2 dan hasil "sebelum" (2/10);
+  6. kode `kost-ml` (parser dan hitung kamar, penjaga rekomendasi, penilai tiga nilai, lokasi dengan kata isian) dan `kost-web` (`partial`, `computed`).
+- **Evaluasi (Gemini sungguhan):** set #2 8/10, set #1 16/17, RAG 65/71, percakapan 46/47, pil 34/34, *guardrails* 14/14 dan 13/14.
+- **Gerbang:** `pytest` 667 passed, `tsc` dan `lint` 0, `test:all` 1319 + 765, `test:e2e` 257/257. Run pertama `pytest` penuh dan `test:e2e` masing-masing gagal 1 test yang belum disesuaikan.
+- **Commit `d1643cc`**, di-push.
+- **Deploy:** `kost-web-00025-v6l` lalu `kost-ml-00013-4km`. Uji live 10 percakapan baru: semua `answer` atau `location`; satu `partial`.
+- **Pelanggaran aturan repo:** sebagian isi `ml/app/routers/chat.py` dan beberapa berkas test `ml` diubah lewat skrip Python heredoc, padahal `CLAUDE.md` bagian 2 melarangnya. Hasilnya diperiksa lewat `git diff` dan test; sisa perubahan memakai Edit.
+- **Terbuka:** daftar fasilitas per kamar (pil parkir, K02) menyebut kamar terisi tanpa status; perlu keputusan pemilik repo.
+- Rincian di `docs/testing/chatbot-conversation.md` bagian 14 dan `docs/testing/gcp-deployment.md`.

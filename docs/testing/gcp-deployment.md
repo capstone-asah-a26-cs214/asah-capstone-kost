@@ -583,6 +583,23 @@ Isi rilis: commit `e0ebddf`. Gerbang lulus sebelum deploy (`docs/testing/chatbot
 7. **Uji live (`log-1001`, `log-1002`):** satu warmup dan tepat 4 `POST /api/chat`. Hasilnya `answer`, `location`, `answer`, `location` (rincian di `docs/testing/chatbot-conversation.md` 13.6). Log kedua layanan: `0` `ERROR`, `0` `WARNING`, tanpa alamat, tautan peta, nomor WhatsApp, atau koordinat.
 8. Rollback ke `kost-web-00023-7kl` dan `kost-ml-00011-6jg` (disetujui pemilik repo) tidak diperlukan.
 
+### Deploy uji independen pemilik repo #2: hitung kamar dan jawaban sebagian (`kost-web` B7 lalu `kost-ml` B4, 4 Desember 2026, kontrak 0.16)
+
+Isi rilis: commit `d1643cc`. Gerbang lulus sebelum deploy (`docs/testing/chatbot-conversation.md` 14.5):
+- `pip check` bersih dan `pytest` 667 passed;
+- `tsc` 0, `lint` 0, `test:all` 1319 + 765, `test:e2e` 257/257.
+
+`kost-web` di-deploy lebih dulu karena harus menerima `kost-ml` lama (tanpa `partial`, tanpa `computed`) maupun baru.
+
+1. **Pradeploy `kost-web` (`log-1041`):** `GAC_EMPTY=True`, 13 env, tanpa BOM, `0` emulator, `0` `PORT`, 361 berkas unggahan, `0` berkas terlarang, HEAD `d1643cc`, folder bersih.
+2. **Deploy `kost-web` (`log-1042`):** perintah B7 dengan `web-env-stage-b.yaml` (env sama). Revisi **`kost-web-00025-v6l`** aktif `100%`.
+3. **Verifikasi `kost-web` (`log-1044`):** SA `kost-web`, memori 1Gi, `maxScale` 2, 13 env, `0` variabel emulator; `GET /health` dan `GET /` `200`; log sejak deploy 12 entri, `0` `WARNING`, `0` `ERROR`. Percobaan pertama skrip verifikasi (`log-1043`) dijalankan dengan Windows PowerShell 5 dan gagal pada opsi `-SkipHttpErrorCheck`; diulang dengan PowerShell 7.
+4. **Pradeploy `kost-ml` (`log-1045`):** `GAC_EMPTY=True`, 7 env, tanpa BOM, `0` emulator, `0` `PORT`, 95 berkas unggahan (sebelumnya 94; tambahannya `room_query.py`), `0` berkas terlarang, HEAD `d1643cc`.
+5. **Deploy `kost-ml` (`log-1046`):** perintah B4 dengan `ml-env-stage-b-rag.yaml` (`--no-allow-unauthenticated`, `--max-instances 2`, SA `kost-ml`, env sama). Revisi **`kost-ml-00013-4km`** aktif `100%`.
+6. **Verifikasi `kost-ml` (`log-1047`):** SA `kost-ml`, `maxScale` 2, 7 env, `0` variabel emulator; `GET /health` tanpa token `403`; satu binding invoker, hanya SA `kost-web`, tanpa `allUsers`.
+7. **Uji live (`log-1048`, `log-1049`, `log-1050`):** sepuluh percakapan baru, masing-masing satu warmup dan satu `POST /api/chat` tanpa riwayat (rincian di `docs/testing/chatbot-conversation.md` 14.6). Log kedua layanan: `0` `ERROR`, `0` `WARNING`, tanpa alamat, tautan peta, nomor WhatsApp, atau koordinat.
+8. Rollback ke `kost-web-00024-fl8` dan `kost-ml-00012-cr5` (disetujui pemilik repo) tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

@@ -73,6 +73,6 @@
   - Requirement: R1.5, R1.11, R1.12. Rancangan: design §3 dan §4.
   - Pekerjaannya dilacak di `chatbot-conversation` Task 25–30.
 
-- [ ] **Task 15 — Uji independen #2: jalur hitung kamar dan salinan FAQ 4 Desember**
+- [x] **Task 15 — Uji independen #2: jalur hitung kamar dan salinan FAQ 4 Desember**
   - Requirement: R3.9, R4.1, R5. Rancangan: design §4 dan §7.
   - Pekerjaannya dilacak di `chatbot-conversation` Task 31–36.
