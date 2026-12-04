@@ -5857,3 +5857,22 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Pelanggaran aturan repo:** sebagian isi `ml/app/routers/chat.py` dan beberapa berkas test `ml` diubah lewat skrip Python heredoc, padahal `CLAUDE.md` bagian 2 melarangnya. Hasilnya diperiksa lewat `git diff` dan test; sisa perubahan memakai Edit.
 - **Terbuka:** daftar fasilitas per kamar (pil parkir, K02) menyebut kamar terisi tanpa status; perlu keputusan pemilik repo.
 - Rincian di `docs/testing/chatbot-conversation.md` bagian 14 dan `docs/testing/gcp-deployment.md`.
+
+### Sesi 4 Desember 2026 (lanjutan uji #2: kamar tersedia di semua jalur, fasilitas bersama, ringkasan aturan, kontrak 0.17)
+
+- **Permintaan:** delapan butir keputusan pemilik repo sesudah uji live #2.
+- **Urutan perubahan:**
+  1. spec `chatbot-conversation` R16.5–R22 dan `chatbot-rag` R1.13, R1.14, R3.10;
+  2. `CLAUDE.md` bagian 2 dan 7, `docs/keputusan.md`, kontrak 0.17;
+  3. aturan deny *heredoc* di `.claude/settings.json`;
+  4. kode `kost-ml`: ringkasan dengan jumlah, penjaga di semua jalur, fasilitas bersama, `chat_topics.py`;
+  5. set #3;
+  6. skrip data `web`.
+- **Ukuran kamar:** berhenti, karena ukuran tidak tampil di halaman publik.
+- **Evaluasi (Gemini sungguhan):** set #1 17/17, set #2 9/10 (Q07), set #3 3/3 (dua run pertama 2/3), RAG 66/71 dan 33/33, percakapan 46/47, pil 34/34, *guardrails* 14/14 dan 13/14.
+- **Gerbang:** `pytest` 722 passed, `tsc` dan `lint` 0, `test:all` 1335 + 771, `test:e2e` 257/257. Run pertama `test:all` (penjaga repositori `rooms`) dan `pytest` penuh (2 test lama) gagal, lalu disesuaikan.
+- **Commit `f6c743a`**, di-push.
+- **Deploy:** hanya `kost-ml-00014-nfb`; `kost-web` tidak berubah di runtime.
+- **Skrip produksi:** dry-run, berhenti, lalu "lanjut". "Parkir" dihapus dari 3 kamar; dry-run ulang 0.
+- **Uji live 6 percakapan:** tanpa kamar terisi yang tidak ditanya; A-2 disebut terisi; "ukuran kamar" `no_data`.
+- Rincian di `docs/testing/chatbot-conversation.md` bagian 15 dan `docs/testing/gcp-deployment.md`.

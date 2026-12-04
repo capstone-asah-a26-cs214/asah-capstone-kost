@@ -600,6 +600,26 @@ Isi rilis: commit `d1643cc`. Gerbang lulus sebelum deploy (`docs/testing/chatbot
 7. **Uji live (`log-1048`, `log-1049`, `log-1050`):** sepuluh percakapan baru, masing-masing satu warmup dan satu `POST /api/chat` tanpa riwayat (rincian di `docs/testing/chatbot-conversation.md` 14.6). Log kedua layanan: `0` `ERROR`, `0` `WARNING`, tanpa alamat, tautan peta, nomor WhatsApp, atau koordinat.
 8. Rollback ke `kost-web-00024-fl8` dan `kost-ml-00012-cr5` (disetujui pemilik repo) tidak diperlukan.
 
+### Deploy lanjutan uji #2: kamar tersedia di semua jalur dan ringkasan aturan (`kost-ml` B4 saja, 4 Desember 2026, kontrak 0.17)
+
+Isi rilis: commit `f6c743a`. Gerbang lulus sebelum deploy (`docs/testing/chatbot-conversation.md` 15.4):
+- `pip check` bersih dan `pytest` 722 passed;
+- `tsc` 0, `lint` 0, `test:all` 1335 + 771, `test:e2e` 257/257.
+
+**`kost-web` tidak di-deploy.** Skema respons `kost-ml` tidak berubah. Perubahan `web` hanya skrip sekali jalan, test, entri `package.json`, dan fungsi repositori `rewriteRoomOtherFacilities` yang tidak dipanggil aplikasi, jadi perilaku runtime `kost-web-00025-v6l` sama.
+
+1. **Pradeploy `kost-ml` (`log-1084`):** `GAC_EMPTY=True`, 7 env, tanpa BOM, `0` emulator, `0` `PORT`, 96 berkas unggahan (tambahannya `chat_topics.py`), `0` berkas terlarang, HEAD `f6c743a`, folder bersih.
+2. **Deploy `kost-ml` (`log-1085`):** perintah B4 dengan `ml-env-stage-b-rag.yaml` (`--no-allow-unauthenticated`, `--max-instances 2`, SA `kost-ml`, env sama). Revisi **`kost-ml-00014-nfb`** aktif `100%`.
+3. **Verifikasi `kost-ml` (`deploy-ml-describe-1086.json`, `deploy-ml-iam-1086.json` di scratch):** SA `kost-ml`, 7 env; `GET /health` tanpa token `403`; satu binding invoker, hanya SA `kost-web`, tanpa `allUsers`.
+4. **Ukuran kamar (`log-1087`):** satu `GET /kamar/B-16` baca-saja tidak memuat teks ukuran, sehingga butir ukuran tetap berhenti.
+5. **Skrip `remove-shared-room-facilities` ke Firestore produksi:**
+   - 13 env dimuat ke proses saja, tanpa variabel emulator, `GOOGLE_APPLICATION_CREDENTIALS` kosong. ID proyek tidak dicetak.
+   - Dry-run pertama (`log-1088`): 8 kamar (`1-10`, `A-A1`, `A-D`, `B-4`, `B-5`, `B-6`, `B-7`, `B-8`), masing-masing "Parkir".
+   - Dry-run kedua beberapa menit kemudian (`log-1090`): tinggal `1-10`, `A-A1`, dan `A-D`. "Parkir" di B-4–B-8 hilang di antara dua run. Halaman publik B-7 sempat memuatnya lalu tidak (`log-1089`). Dugaan: data sedang dirapikan lewat panel; panelnya tidak dilihat. Ketiga kamar sisa tidak ada di katalog publik (20 dari 26 kamar).
+   - Setelah "lanjut" dari pemilik repo: `--write` (`log-1091`) "Diubah: 3. Tanpa entri itu: 23. Konflik: 0. Gagal: 0."; dry-run ulang (`log-1092`) "Tidak ada kamar yang perlu diubah. Kamar dibaca: 26."
+6. **Uji live (`log-1093`–`log-1096`):** enam percakapan baru, masing-masing satu warmup dan satu `POST /api/chat` tanpa riwayat (rincian di `docs/testing/chatbot-conversation.md` 15.5). Log sejak uji: `kost-ml` 23 entri, `kost-web` 14 entri, `0` `WARNING`, `0` `ERROR`, tanpa alamat, tautan peta, nomor WhatsApp, atau koordinat.
+7. Rollback ke `kost-ml-00013-4km` (disetujui pemilik repo) tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

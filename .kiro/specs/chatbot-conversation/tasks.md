@@ -171,30 +171,30 @@
 
 ### Keputusan pemilik repo lanjutan uji #2 (4 Desember 2026, kontrak 0.17)
 
-- [ ] **Task 37 — Spec, kontrak 0.17, keputusan, `CLAUDE.md`, aturan deny heredoc**
+- [x] **Task 37 — Spec, kontrak 0.17, keputusan, `CLAUDE.md`, aturan deny heredoc**
   - Requirement: R16.5–R22; `chatbot-rag` R1, R3.
   - Spec kedua fitur, `docs/api-contract.md`, `docs/keputusan.md`, `CLAUDE.md` bagian 2 dan 7, `.claude/settings.json`.
 
-- [ ] **Task 38 — `kost-ml`: kamar tersedia di semua jalur**
+- [x] **Task 38 — `kost-ml`: kamar tersedia di semua jalur**
   - Requirement: R16.5–R16.10.
   - `knowledge_base.py`, `chat.py`, `chat_prompts.py`, router, dan pytest (#9, K02, kode kamar terisi ditanya langsung).
 
-- [ ] **Task 39 — `kost-ml`: fasilitas bersama**
+- [x] **Task 39 — `kost-ml`: fasilitas bersama**
   - Requirement: R19.
   - `knowledge_base.py`, `chat_suggestions.py`, `chat_prompts.py`, dan pytest.
 
-- [ ] **Task 40 — `kost-ml`: ringkasan aturan dan tamu menginap**
+- [x] **Task 40 — `kost-ml`: ringkasan aturan dan tamu menginap**
   - Requirement: R20, R21.
   - `chat_topics.py`, `chat.py`, `chat_prompts.py`, router, dan pytest.
 
-- [ ] **Task 41 — Skrip data sekali jalan**
+- [x] **Task 41 — Skrip data sekali jalan**
   - `web/scripts/remove-shared-room-facilities.ts`, perencana murni, Vitest, emulator.
 
-- [ ] **Task 42 — Set #3 dan evaluasi ulang dengan Gemini sungguhan**
+- [x] **Task 42 — Set #3 dan evaluasi ulang dengan Gemini sungguhan**
   - Requirement: R22.2; `chatbot-rag` R5.13–R5.15.
   - Set #1, #2, #3, RAG, percakapan, pil, dua putaran *guardrails*.
 
-- [ ] **Task 43 — Gerbang, deploy, skrip produksi, dan uji live**
+- [x] **Task 43 — Gerbang, deploy, skrip produksi, dan uji live**
   - Requirement: R9.
   - Deploy `kost-ml` (B4, rollback `kost-ml-00013-4km`); `kost-web` hanya bila runtime web berubah (rollback `kost-web-00025-v6l`).
   - Skrip `--dry-run` ke produksi, berhenti menunggu "lanjut".

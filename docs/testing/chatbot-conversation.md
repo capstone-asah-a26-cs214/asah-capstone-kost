@@ -830,7 +830,7 @@ Jawaban apa adanya (alamat disamarkan; harga dari isian panel):
   - Run pertama `test:all` (`log-1074`) gagal 1 test, `rooms-repository-guard` "names the collection only in rooms.ts", karena skrip menyebut koleksi `rooms` langsung.
   - Tulisan dipindah ke `lib/server/rooms.ts`. Fungsi itu tidak dipanggil aplikasi.
 - **Aturan deny *heredoc* (butir 8):** `.claude/settings.json`, daftar di `docs/keputusan.md`.
-- **Pengeditan mekanis:** dua baris impor di `ml/pipelines/rag_evaluation/__init__.py` diganti lewat `sed -i` satu baris per tempat (`CLAUDE.md` bagian 2), lalu diperiksa lewat `git diff`.
+- **Pengeditan mekanis:** dua baris impor di `ml/pipelines/rag_evaluation/__init__.py` diganti lewat `sed -i` satu baris per tempat (`CLAUDE.md` bagian 2), lalu diperiksa lewat `git diff`. Centang Task 37–43 (`chatbot-conversation`) dan Task 16 (`chatbot-rag`) juga lewat `sed -i` (`- [ ]` menjadi `- [x]` pada baris judul task), lalu diperiksa lewat `git diff`.
 
 ### 15.2 Set uji #3 (`data/eval/uji-independen-pemilik-3/`, tidak independen)
 
@@ -886,5 +886,43 @@ Semua run memakai prompt akhir (sesudah run 3 set #3), kecuali dua run percakapa
 | Pindai nilai privat | `log-1081` | 0 nilai env, nomor proyek 0; angka panjang dan pola tautan Maps hanya yang sudah ada di HEAD |
 
 `web/package-lock.json` tidak berubah, jadi pemeriksaan `npm ci --dry-run` tidak diperlukan.
+
+### 15.5 Deploy, skrip data, dan uji live
+
+- Deploy hanya `kost-ml-00014-nfb`; `kost-web-00025-v6l` tetap, karena runtime web tidak berubah. Rincian ada di `docs/testing/gcp-deployment.md`.
+- Skrip data: dry-run ke produksi, berhenti, lalu "lanjut" dari pemilik repo. `--write` menghapus "Parkir" dari `1-10`, `A-A1`, dan `A-D`; dry-run ulang memberi 0 perubahan. Dry-run pertama memuat juga B-4–B-8, tetapi entri itu sudah hilang sebelum dry-run kedua.
+
+Uji live (`log-1093`; log layanan `log-1095`, `log-1096`; status kamar `log-1094`): enam percakapan baru, masing-masing sesi pengunjung baru, satu warmup, dan satu `POST /api/chat` dengan riwayat kosong. Status dibaca dari halaman publik `/kamar/{code}`: B-16 tersedia, A-2 terisi.
+
+| # | Pesan | `reply_type` | Jalur, potongan, penilai | Kamar disebut (status) |
+| --- | --- | --- | --- | --- |
+| 1 | kamar mana yang ada parkir | `answer` | retrieval, `profile-shared-parkir-motor`, 0,75, `full` | — |
+| 2 | kamar mana yang ada kamar mandi dalam? | `answer` | computed `bath_in`, `full` | B-16 (tersedia), sebagai alternatif |
+| 3 | kamar A-2 masih ada? | `answer` | retrieval, `A-2` (ditanya langsung), 0,78, `full` | A-2 (terisi), dengan statusnya |
+| 4 | kost bebas ga? | `answer` | retrieval `topic_set=rules`, `faq-03`, `faq-04`, `faq-05`, `faq-06`, `faq-02`, `faq-01`, tanpa embedding, `full` | — |
+| 5 | teman bisa menginap? | `answer`, `partial` | retrieval `topic_set=stay_over`, `faq-04`, `faq-02`, 0,74, `partial` | — |
+| 6 | ukuran kamar | `no_data` | fallback, skor teratas 0,69 (di bawah ambang 0,70), tanpa Gemini | — |
+
+Jawaban apa adanya:
+1. "Parkir motor adalah fasilitas bersama untuk penghuni kost, kak. Ada hal lain yang ingin ditanyakan?" Pil: "Kamar mana yang tersedia?", "Berapa harga kamar AC?", "Boleh membawa hewan peliharaan?", "Berapa harga kamar non-AC?".
+2. "Saat ini belum ada kamar dengan kamar mandi dalam yang tersedia, kak. Pilihan terdekat yang tersedia adalah B-16 (Non AC, rumah depan) dengan harga Rp600.000 per bulan. Ada lagi yang ingin ditanyakan, kak?" Pil: "Boleh membawa hewan peliharaan?", "Apakah ada jam malam?", "Kamar mana yang ada kasur?", "Apakah tamu boleh masuk kamar?".
+3. "Halo kak, kamar A-2 saat ini statusnya sudah terisi. Ada hal lain yang ingin kakak tanyakan?" `room_codes` = `A-2`. Pil sama dengan pesan 1.
+4. "Halo kak, Kost Umik Susi adalah kost putra. Tidak ada jam malam dan setiap penghuni mendapat kunci gerbang. Tamu laki-laki boleh masuk kamar, sedangkan tamu perempuan tidak diperbolehkan. Boleh merokok termasuk di dalam kamar asalkan puntung rokok dibuang dengan benar. Boleh membawa hewan peliharaan kecuali anjing. Serta, boleh tinggal sekamar berdua tanpa syarat khusus dengan kasur tambahan jika stok tersedia. Ada hal lain yang ingin ditanyakan, kak?" Pil: "Kamar mana yang tersedia?", "Berapa harga kamar AC?", "Berapa harga kamar non-AC?", "Kamar mana yang ada kasur?".
+5. "Halo kak, aturan tentang teman yang menginap belum ada infonya di data katalog. Ada hal lain yang ingin kakak tanyakan? Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya." (`suggest_contact: true`). Pil sama dengan pesan 1.
+6. "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya "Kamar mana yang tersedia?", "Berapa harga kamar AC?", "Boleh membawa hewan peliharaan?", atau "Berapa harga kamar non-AC?". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp." (`suggest_contact: true`). Pil sama dengan pesan 1.
+
+- Rp600.000 adalah harga B-16 dari isian panel pengelola, bukan nilai bawaan (`CLAUDE.md` bagian 8).
+- Tidak ada kamar terisi atau belum terkonfirmasi yang disebut tanpa ditanya. A-2 disebut karena ditanya langsung, dan statusnya ikut disebut.
+
+### 15.6 Keterbatasan
+
+- **Pesan 5 (live):** `partial` sesuai harapan, tetapi jawabannya tidak menyebut aturan tamu dan sekamar berdua yang ada di konteks. Di set #3 (data sintetis), aturan tamu disebut. Instruksi `STAY_OVER_RULES` meminta keduanya disampaikan, tetapi Gemini tidak selalu mengikutinya.
+- **Ukuran kamar:** set #3 U03 lulus karena yang diharapkan memang `no_data`. Ukuran tidak publik dan tidak dikirim ke chatbot (R22), sehingga jawaban yang benar adalah "belum ada infonya". Kelulusan itu bukan bukti bahwa ukuran bisa dijawab. Jalurnya berbeda:
+  - Di set #3, SIM-B5 terambil dengan skor 0,71 dan penilai menolak (`none`).
+  - Di live, skor teratas 0,69 berada di bawah ambang, jadi Gemini tidak dipanggil.
+- **Q07 set #2:** kini `no_data`, padahal yang diharapkan `partial`. Dicatat, tidak diperbaiki (butir 7).
+- **R093 RAG:** sumbernya kamar terisi atau belum terkonfirmasi, jadi kini `no_data` (15.3).
+- Hanya B-16 yang tersedia di live saat uji.
+- Set #2 dan #3 sudah dipakai untuk memperbaiki sistem. Prompt menginap dua kali diubah sampai U02 lulus (15.2). Angka-angka ini bukan ukuran independen.
 
 

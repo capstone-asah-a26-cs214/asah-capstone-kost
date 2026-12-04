@@ -77,6 +77,6 @@
   - Requirement: R3.9, R4.1, R5. Rancangan: design §4 dan §7.
   - Pekerjaannya dilacak di `chatbot-conversation` Task 31–36.
 
-- [ ] **Task 16 — Ringkasan kamar dengan jumlah, fasilitas bersama, ringkasan aturan, topik menginap**
+- [x] **Task 16 — Ringkasan kamar dengan jumlah, fasilitas bersama, ringkasan aturan, topik menginap**
   - Requirement: R1.13, R1.14, R3.10. Rancangan: design §3 dan §4.
   - Pekerjaannya dilacak di `chatbot-conversation` Task 37–43.
