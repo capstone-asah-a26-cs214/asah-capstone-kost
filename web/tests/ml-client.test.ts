@@ -218,6 +218,7 @@ describe("a working kost-ml (14.7)", () => {
       suggest_contact: false,
       suggestions: [],
       maps_url: null,
+      partial: false,
     });
     expect(kostMl.seen).toHaveLength(1);
     const [request] = kostMl.seen;
@@ -382,6 +383,7 @@ describe("kost-ml with trouble gives the fallback (14.4)", () => {
       suggest_contact: true,
       suggestions: [],
       maps_url: null,
+      partial: false,
     });
     expect(FALLBACK_REPLY_TEXT).toMatch(/pengelola/);
     expect(FALLBACK_REPLY_TEXT).toMatch(/tombol WhatsApp/);
@@ -682,7 +684,37 @@ describe("contract 0.11 reply types and suggestions (chatbot-conversation)", () 
       suggestions: ["Harga kamar AC", "Boleh bawa hewan?"],
       // The route fills the map link of a location reply; ml-client never does.
       maps_url: null,
+      partial: false,
     });
+  });
+
+  // Contract 0.16 (chatbot-conversation R18): a partial answer offers WhatsApp.
+  it("passes a partial answer on with suggest_contact true (contract 0.16)", async () => {
+    kostMl.handle((_request, response) =>
+      json(response, 200, goodAnswer({ reply_type: "answer", fallback_reason: null, suggestions: [], partial: true })),
+    );
+    expect(await askKostMl(INPUT, local())).toMatchObject({ reply_type: "answer", partial: true, suggest_contact: true });
+  });
+
+  it("drops partial on any reply type other than answer (contract 0.16)", async () => {
+    kostMl.handle((_request, response) =>
+      json(response, 200, goodAnswer({ reply_type: "greeting", fallback_reason: null, suggestions: [], partial: true })),
+    );
+    expect(await askKostMl(INPUT, local())).toMatchObject({ reply_type: "greeting", partial: false, suggest_contact: false });
+  });
+
+  it("rejects a partial flag that is not a boolean (contract 0.16)", async () => {
+    kostMl.handle((_request, response) =>
+      json(response, 200, goodAnswer({ reply_type: "answer", fallback_reason: null, suggestions: [], partial: "yes" })),
+    );
+    expect(await askKostMl(INPUT, local())).toMatchObject({ reply_type: "fallback", fallback_reason: "ml_unavailable" });
+  });
+
+  it("passes the computed answer path on as meta (contract 0.16)", async () => {
+    kostMl.handle((_request, response) =>
+      json(response, 200, goodAnswer({ suggestions: [], answer_path: "computed" })),
+    );
+    expect((await askKostMlWithMeta(INPUT, local())).meta.answerPath).toBe("computed");
   });
 
   it("rejects a location reply that carries a reason (contract 0.15)", async () => {

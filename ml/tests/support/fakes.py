@@ -103,7 +103,7 @@ class FakeGemini:
         *,
         fail_mode: Literal["none", "timeout", "quota_exhausted", "provider_error"] = "none",
         delay_seconds: float = 0.0,
-        answerable: bool = True,
+        answerable: bool | Literal["full", "partial", "none"] = True,
         raw_json: str | None = None,
     ) -> None:
         self.reply = reply
@@ -142,5 +142,7 @@ class FakeGemini:
         if response_schema is not None:
             if self.raw_json is not None:
                 return self.raw_json
-            return json.dumps({"answerable": self.answerable, "reply": self.reply if self.answerable else ""})
+            # Contract 0.16 (R18): True and False stand for "full" and "none".
+            verdict = {True: "full", False: "none"}.get(self.answerable, self.answerable)  # type: ignore[call-overload]
+            return json.dumps({"answerable": verdict, "reply": "" if verdict == "none" else self.reply})
         return self.reply

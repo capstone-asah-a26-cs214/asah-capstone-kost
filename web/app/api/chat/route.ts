@@ -150,6 +150,8 @@ export async function POST(request: Request): Promise<Response> {
     answerPath: meta.generatedBy === "web_fallback" ? "fallback" : meta.answerPath,
     // Contract 0.11: the reply type only; the history and suggestions are never stored.
     replyType: reply.reply_type,
+    // Contract 0.16 (chatbot-conversation R18.4): whether the answer was partial; no text.
+    partial: reply.partial,
   });
 
   return replyResponse(reply, cookie);

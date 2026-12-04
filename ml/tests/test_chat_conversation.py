@@ -473,9 +473,10 @@ def test_follow_up_question_is_searched_with_the_previous_question() -> None:
         {"role": "user", "content": "harga kamar berapa?"},
         {"role": "assistant", "content": "Jawaban harga sebelumnya."},
     ]
-    body = client.post("/chat", json=full_payload("yang AC?", history=history)).json()
+    # "yang AC?" is computed since contract 0.16 (R17), so the follow-up here names no condition.
+    body = client.post("/chat", json=full_payload("yang di rumah depan?", history=history)).json()
     # Round 3 (R12.2): the earlier question rides in the same embedding request, for suggestions only.
-    assert embedder.queries == ["harga kamar berapa? yang AC?", "harga kamar berapa?"]
+    assert embedder.queries == ["harga kamar berapa? yang di rumah depan?", "harga kamar berapa?"]
     assert [call for call in embedder.calls if call[0] == "RETRIEVAL_QUERY"] == [("RETRIEVAL_QUERY", 2)]
     assert body["reply_type"] == "answer"
     assert "- user: harga kamar berapa?" in fake.calls[0]

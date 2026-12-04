@@ -60,6 +60,10 @@ _IDENTITY_TOKENS = frozenset(
 
 _MAX_SMALL_TALK_TOKENS = 8
 
+# Shared with chat_location (R14.8), which drops these filler tokens before its patterns.
+ADDRESS_TOKENS = _ADDRESS_TOKENS
+PARTICLE_TOKENS = _PARTICLE_TOKENS
+
 
 def _tokens(text: str) -> list[str]:
     cleaned = _NON_WORD.sub(" ", text.casefold().replace("'", "").replace("’", ""))

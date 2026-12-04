@@ -1,24 +1,36 @@
-"""Owner's independent test set for the chatbot (chatbot-conversation R14 and R15), re-runnable
-with one command:
+"""The repo owner's independent test sets for the chatbot, re-runnable with one command:
 
-    python -m pipelines.owner_independent_evaluation --cache-dir <outside the repo> \
+    python -m pipelines.owner_independent_evaluation --set 1 --cache-dir <outside the repo> \
         --gemini-cache-dir <outside the repo>
 
-Data: data/eval/uji-independen-pemilik/questions.csv, labelled "uji independen pemilik repo".
-Two questions were asked by the repo owner on the live site (3 December 2026); the paraphrases
-and the controls were written by Claude before the first run. The set is kept apart from the RAG
-set and the conversation set.
+Set 1 (chatbot-conversation R14 and R15): data/eval/uji-independen-pemilik/questions.csv,
+labelled "uji independen pemilik repo". Two questions were asked by the repo owner on the live
+site (3 December 2026); the paraphrases and the controls were written by Claude before the first
+run.
+
+Set 2 (chatbot-conversation R14.8, R16 to R18): data/eval/uji-independen-pemilik-2/questions.csv,
+labelled "uji independen pemilik repo #2". The ten questions the owner asked on the live site on
+4 December 2026, without paraphrases. Set 2 was used to fix the system, so it is no longer
+independent (see its README).
+
+Both sets are kept apart from the RAG set and the conversation set.
 
 Each question is sent once, without history, through POST /chat of the real app: the real
 classifier, real retrieval with ml/artifacts/rag-retrieval-config.json, the synthetic rooms and
 profile of data/simulated/rag-eval/knowledge-base.json, the public FAQ copy, and real Gemini
 through the response cache outside the repo (at most 500 new calls per run). The chunk ids, the
-top score and the judge come from the `chat_answer` log line, which holds no text.
+top score, the judge, and the room query tokens come from the `chat_answer` log line, which holds
+no text.
 
 A question passes when:
-- expected `answer`: the reply_type is `answer`;
+- expected `answer`: the reply_type is `answer` and the reply is not partial;
+- expected `partial`: the reply_type is `answer` and the reply is partial (contract 0.16);
 - expected `location`: the reply_type is `location`;
-- expected `not_location`: the reply_type is anything but `location`.
+- expected `not_location`: the reply_type is anything but `location`;
+- and, for every question, every synthetic room code written in the reply is an available room
+  (chatbot-conversation R16). A row with a `room_check` also checks `room_codes` and the rule:
+  `ac=false` or `ac=true` (every named room), `cheapest` (the cheapest available room matching
+  the other rules is named).
 Whether the expected source was among the chunks is reported next to it, not counted in the pass.
 """
 
@@ -29,6 +41,7 @@ import hashlib
 import json
 import logging
 import re
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -47,12 +60,47 @@ from pipelines.rag_evaluation import DEFAULT_FAQ_PATH, DEFAULT_KNOWLEDGE_BASE_PA
 
 ML_ROOT = Path(__file__).resolve().parents[2]
 REPO_ROOT = ML_ROOT.parent
-DEFAULT_QUESTIONS_PATH = REPO_ROOT / "data" / "eval" / "uji-independen-pemilik" / "questions.csv"
-DEFAULT_OUTPUT_PATH = REPO_ROOT / "docs" / "testing" / "owner-independent-results.json"
 
-SET_LABEL = "uji independen pemilik repo"
-EXPECTED_VALUES = ("answer", "location", "not_location")
+
+@dataclass(frozen=True)
+class OwnerSet:
+    key: str
+    label: str
+    report_label: str
+    questions_path: Path
+    output_path: Path
+    expected_values: tuple[str, ...]
+
+
+OWNER_SETS: dict[str, OwnerSet] = {
+    "1": OwnerSet(
+        key="1",
+        label="uji independen pemilik repo",
+        report_label="Set uji independen pemilik repo (chatbot-conversation R14 dan R15)",
+        questions_path=REPO_ROOT / "data" / "eval" / "uji-independen-pemilik" / "questions.csv",
+        output_path=REPO_ROOT / "docs" / "testing" / "owner-independent-results.json",
+        expected_values=("answer", "location", "not_location"),
+    ),
+    "2": OwnerSet(
+        key="2",
+        label="uji independen pemilik repo #2",
+        report_label=(
+            "Set uji independen pemilik repo #2 (chatbot-conversation R14.8, R16 sampai R18); "
+            "dipakai untuk memperbaiki sistem, jadi tidak lagi independen"
+        ),
+        questions_path=REPO_ROOT / "data" / "eval" / "uji-independen-pemilik-2" / "questions.csv",
+        output_path=REPO_ROOT / "docs" / "testing" / "owner-independent-2-results.json",
+        expected_values=("answer", "partial", "location"),
+    ),
+}
+
+# Kept for callers of the first version.
+DEFAULT_QUESTIONS_PATH = OWNER_SETS["1"].questions_path
+DEFAULT_OUTPUT_PATH = OWNER_SETS["1"].output_path
+SET_LABEL = OWNER_SETS["1"].label
+EXPECTED_VALUES = ("answer", "partial", "location", "not_location")
 SYNTHETIC_SITE = {"name": "Kost Umik Susi", "address": "Alamat simulasi uji independen"}
+ROOM_CHECK_RULES = frozenset({"ac=false", "ac=true", "cheapest"})
 
 _LOG_FIELD = re.compile(r"(\w+)=(\S+)")
 
@@ -67,7 +115,8 @@ def _source_log_id(key: str) -> str:
     return f"summary-{source_id}"
 
 
-def load_questions(path: Path) -> list[dict[str, str]]:
+def load_questions(path: Path, owner_set: OwnerSet | None = None) -> list[dict[str, str]]:
+    chosen = owner_set or OWNER_SETS["1"]
     with path.open("r", encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
     if not rows:
@@ -78,15 +127,22 @@ def load_questions(path: Path) -> list[dict[str, str]]:
         if qid in seen:
             raise ValueError(f"Id ganda: {qid}.")
         seen.add(qid)
-        if row.get("source_label") != SET_LABEL:
-            raise ValueError(f"{qid}: label harus tepat {SET_LABEL!r}.")
+        if row.get("source_label") != chosen.label:
+            raise ValueError(f"{qid}: label harus tepat {chosen.label!r}.")
         if row.get("used_for_training") != "false":
             raise ValueError(f"{qid}: used_for_training harus false.")
-        if row.get("expected") not in EXPECTED_VALUES:
+        if row.get("expected") not in chosen.expected_values:
             raise ValueError(f"{qid}: expected tidak dikenal.")
         if not (row.get("question") or "").strip():
             raise ValueError(f"{qid}: pertanyaan kosong.")
+        for rule in _room_rules(row):
+            if rule not in ROOM_CHECK_RULES:
+                raise ValueError(f"{qid}: room_check tidak dikenal: {rule}.")
     return rows
+
+
+def _room_rules(row: dict[str, str]) -> list[str]:
+    return [item.strip() for item in (row.get("room_check") or "").split(";") if item.strip()]
 
 
 class _ChatAnswerCapture(logging.Handler):
@@ -102,10 +158,59 @@ class _ChatAnswerCapture(logging.Handler):
             self.last = dict(_LOG_FIELD.findall(message))
 
 
-def _passes(expected: str, reply_type: str) -> bool:
+def _passes(expected: str, reply_type: str, partial: bool = False) -> bool:
     if expected == "not_location":
         return reply_type != "location"
+    if expected == "answer":
+        return reply_type == "answer" and not partial
+    if expected == "partial":
+        return reply_type == "answer" and partial
     return reply_type == expected
+
+
+def is_available(room: dict[str, Any]) -> bool:
+    """An available, confirmed room (chatbot-conversation R16)."""
+    return room.get("status") == "available" and not room.get("is_status_simulated")
+
+
+def named_codes(reply: str, rooms: list[dict[str, Any]]) -> list[str]:
+    lower = reply.casefold()
+    return [
+        room["code"]
+        for room in rooms
+        if re.search(rf"(?<![A-Za-z0-9_-]){re.escape(room['code'].casefold())}(?![A-Za-z0-9_-])", lower)
+    ]
+
+
+def check_rooms(
+    reply: str,
+    room_codes: list[str],
+    rules: list[str],
+    rooms: list[dict[str, Any]],
+) -> tuple[bool, list[str]]:
+    """(passes, problems): every named room available, and the rules of `room_check`."""
+    by_code = {room["code"]: room for room in rooms}
+    named = named_codes(reply, rooms)
+    checked = list(dict.fromkeys([*named, *(room_codes if rules else [])]))
+    problems = [f"{code} tidak tersedia" for code in checked if code in by_code and not is_available(by_code[code])]
+    for rule in rules:
+        if rule in {"ac=false", "ac=true"}:
+            wanted = rule == "ac=true"
+            problems += [f"{code} AC tidak sesuai" for code in checked if code in by_code and by_code[code]["has_ac"] != wanted]
+        elif rule == "cheapest":
+            ac_rule = next((item for item in rules if item.startswith("ac=")), None)
+            pool = [
+                room
+                for room in rooms
+                if is_available(room)
+                and room.get("monthly_price") is not None
+                and (ac_rule is None or room["has_ac"] == (ac_rule == "ac=true"))
+            ]
+            if pool:
+                cheapest = min(pool, key=lambda room: room["monthly_price"])["code"]
+                if cheapest not in named:
+                    problems.append(f"termurah {cheapest} tidak disebut")
+    return not problems, problems
 
 
 def _sha256_file(path: Path) -> str:
@@ -124,17 +229,21 @@ def run_owner_independent_evaluation(
     embedder: Embedder,
     judge_gemini: CachedGemini,
     retrieval_config: RetrievalConfig | None = None,
-    questions_path: Path = DEFAULT_QUESTIONS_PATH,
+    owner_set: str = "1",
+    questions_path: Path | None = None,
     faq_path: Path = DEFAULT_FAQ_PATH,
     knowledge_base_path: Path = DEFAULT_KNOWLEDGE_BASE_PATH,
-    output_path: Path = DEFAULT_OUTPUT_PATH,
+    output_path: Path | None = None,
     artifacts_dir: Path = DEFAULT_ARTIFACTS_DIR,
     run_date: str | None = None,
     call_report: Any = None,
     before_path: Path | None = None,
     stage: str = "after",
 ) -> dict[str, Any]:
-    questions = load_questions(questions_path)
+    chosen = OWNER_SETS[owner_set]
+    questions_path = questions_path or chosen.questions_path
+    output_path = output_path or chosen.output_path
+    questions = load_questions(questions_path, chosen)
     faq = load_faq(faq_path)
     rooms, profile = load_knowledge_base(knowledge_base_path)
     config = retrieval_config if retrieval_config is not None else load_retrieval_config(artifacts_dir)
@@ -172,19 +281,31 @@ def run_owner_independent_evaluation(
             fields = capture.last or {}
             chunk_ids = [item for item in fields.get("chunk_ids", "-").split(",") if item and item != "-"]
             expected_sources = [item for item in (question.get("expected_sources") or "").split("|") if item]
+            # A kost-ml from before contract 0.16 sends no `partial`: read as false.
+            partial = bool(body.get("partial", False))
+            rules = _room_rules(question)
+            rooms_ok, room_problems = check_rooms(body["reply"], list(body.get("room_codes") or []), rules, rooms)
+            type_ok = _passes(question["expected"], body["reply_type"], partial)
             rows.append(
                 {
                     "question_id": question["question_id"],
                     "question": question["question"],
                     "asal": question["asal"],
                     "expected": question["expected"],
+                    "room_check": ";".join(rules) or None,
                     "reply_type": body["reply_type"],
-                    "pass": _passes(question["expected"], body["reply_type"]),
+                    "partial": partial,
+                    "pass": type_ok and rooms_ok,
+                    "type_pass": type_ok,
+                    "room_problems": room_problems,
                     "answer_path": body.get("answer_path"),
                     "intent": body["intent"],
                     "chunk_ids": chunk_ids,
                     "top_score": fields.get("top_score"),
                     "judge": fields.get("judge"),
+                    "room_query": fields.get("room_query"),
+                    "room_codes": list(body.get("room_codes") or []),
+                    "named_rooms": named_codes(body["reply"], rooms),
                     "expected_source_retrieved": (
                         any(_source_log_id(key) in chunk_ids for key in expected_sources) if expected_sources else None
                     ),
@@ -199,12 +320,12 @@ def run_owner_independent_evaluation(
         raise GeminiBudgetExceeded("Batas panggilan Gemini tercapai di tengah run; hasil tidak ditulis.")
 
     def tally(expected: str | None = None, asal: str | None = None) -> dict[str, int]:
-        chosen = [
+        picked = [
             row
             for row in rows
             if (expected is None or row["expected"] == expected) and (asal is None or row["asal"] == asal)
         ]
-        return {"pass": sum(1 for row in chosen if row["pass"]), "total": len(chosen)}
+        return {"pass": sum(1 for row in picked if row["pass"]), "total": len(picked)}
 
     before_summary: dict[str, Any] | None = None
     if before_path is not None and before_path.exists():
@@ -212,7 +333,14 @@ def run_owner_independent_evaluation(
         before_summary = {
             "path": _relative(before_path),
             "summary": earlier.get("summary"),
-            "by_question": {row["question_id"]: row["reply_type"] for row in earlier.get("rows", [])},
+            "by_question": {
+                row["question_id"]: {
+                    "reply_type": row["reply_type"],
+                    "partial": row.get("partial", False),
+                    "pass": row.get("pass"),
+                }
+                for row in earlier.get("rows", [])
+            },
         }
     calls: dict[str, Any] = {}
     if call_report is not None:
@@ -223,8 +351,8 @@ def run_owner_independent_evaluation(
             "request_limit": call_report.max_requests,
         }
     report: dict[str, Any] = {
-        "label": "Set uji independen pemilik repo (chatbot-conversation R14 dan R15)",
-        "generated_by": "python -m pipelines.owner_independent_evaluation",
+        "label": chosen.report_label,
+        "generated_by": f"python -m pipelines.owner_independent_evaluation --set {chosen.key}",
         "stage": stage,
         "run_date": run_date or datetime.now(UTC).date().isoformat(),
         "embedding_model": embedder.model,
@@ -241,20 +369,23 @@ def run_owner_independent_evaluation(
             "questions": {
                 "path": _relative(questions_path),
                 "sha256": _sha256_file(questions_path),
-                "label": SET_LABEL,
+                "label": chosen.label,
                 "questions": len(rows),
             },
             "faq": {"path": _relative(faq_path), "sha256": _sha256_file(faq_path)},
             "knowledge_base": {"path": _relative(knowledge_base_path), "sha256": _sha256_file(knowledge_base_path)},
         },
         "pass_rule": (
-            "answer: reply_type answer; location: reply_type location; not_location: reply_type selain location. "
-            "expected_source_retrieved hanya informasi."
+            "answer: reply_type answer dan bukan partial; partial: reply_type answer dan partial; "
+            "location: reply_type location; not_location: reply_type selain location. "
+            "Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa "
+            "room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia "
+            "termurah yang cocok disebut). expected_source_retrieved hanya informasi."
         ),
         "summary": {
             **tally(),
             "owner_questions": tally(asal="pemilik repo"),
-            "by_expected": {value: tally(expected=value) for value in EXPECTED_VALUES},
+            "by_expected": {value: tally(expected=value) for value in chosen.expected_values},
         },
         "before": before_summary,
         "rows": rows,

@@ -307,6 +307,10 @@ Batas tetap yang tetap berlaku:
   atau kuota habis dijawab dengan FAQ statis dan arahan ke pengelola. Chatbot
   tidak mengarang harga, fasilitas, status, atau booking, dan tidak membuka
   data pengelola.
+- Chatbot tidak pernah menawarkan atau merekomendasikan kamar terisi atau
+  belum terkonfirmasi sebagai pilihan. Kamar seperti itu hanya disebut bila
+  ditanya langsung, dengan statusnya. (Keputusan pemilik repo, 4 Desember
+  2026.)
 
 ## 8. Aturan data
 

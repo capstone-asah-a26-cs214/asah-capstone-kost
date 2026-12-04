@@ -63,11 +63,13 @@ export function cleanChatSuggestions(value: unknown): string[] {
 
 // How the WhatsApp button shows under a reply (R1.2, R1.5, R1.6, R3.4):
 // none for small talk, answers, clarifications, and refusals; one option
-// among the pills for no_data; prominent for handoff and fallback.
+// among the pills for no_data and (contract 0.16) a partial answer;
+// prominent for handoff and fallback.
 export type ChatWhatsappStyle = "none" | "option" | "prominent";
 
-export function chatWhatsappStyle(replyType: ChatReplyType): ChatWhatsappStyle {
+export function chatWhatsappStyle(replyType: ChatReplyType, partial = false): ChatWhatsappStyle {
   if (replyType === "no_data") return "option";
+  if (replyType === "answer" && partial) return "option";
   if (replyType === "handoff" || replyType === "fallback") return "prominent";
   return "none";
 }

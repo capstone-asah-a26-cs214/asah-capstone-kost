@@ -6,5 +6,5 @@
   "out_of_scope_below": 0.62,
   "selected_on": "dev",
   "generated_by": "python -m pipelines.rag_evaluation --judge",
-  "run_date": "2026-12-03"
+  "run_date": "2026-12-04"
 }

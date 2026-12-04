@@ -34,6 +34,8 @@ RESPONSE_KEYS = [
     "intent",
     "is_confident",
     "model",
+    # Contract 0.16 (chatbot-conversation R18).
+    "partial",
     "reply",
     "reply_type",
     "room_codes",
@@ -777,7 +779,8 @@ def test_chat_uses_real_spec10_artifact_classifier_in_process() -> None:
     assert body["intent"] == "price"
     assert body["is_confident"] is True
     assert body["reply_type"] == "answer"
-    assert body["answer_path"] == "retrieval"
+    # Contract 0.16 (R17): a price question with an AC condition is computed over the rooms.
+    assert body["answer_path"] == "computed"
     assert len(fake.calls) == 1
     # History is passed through without server persistence. Only earlier visitor questions go to
     # the prompt (chatbot-conversation R5.5, R5.8); greetings and assistant entries do not.
@@ -798,4 +801,5 @@ def test_chat_uses_real_spec10_artifact_classifier_in_process() -> None:
     assert "- user: Kamar yang ada kasurnya apa saja?" in fake.calls[1]
     assert "- user: Halo" not in fake.calls[1]
     assert "Jawaban asisten sebelumnya." not in fake.calls[1]
-    assert sent_context(fake.calls[1])["intent"] == "retrieval"
+    # Contract 0.16 (R17): the AC price question is computed; the history still goes to the prompt.
+    assert sent_context(fake.calls[1])["intent"] == "hitung_kamar"

@@ -110,7 +110,8 @@ MAX_PROFILE_FACILITY_LENGTH = 60
 MAX_PROFILE_CAMPUS_LENGTH = 80
 
 KostGender = Literal["putra", "putri", "campur"]
-AnswerPath = Literal["retrieval", "keyword", "fallback"]
+# Contract 0.16 (chatbot-conversation R17): "computed" for an answer from the room computation.
+AnswerPath = Literal["retrieval", "keyword", "computed", "fallback"]
 ProfileFacilityText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_PROFILE_FACILITY_LENGTH)
 ]
@@ -176,7 +177,15 @@ class ChatResponse(ContractModel):
         default="fallback",
         description=(
             '"retrieval" bila Gemini dipanggil dengan potongan hasil retrieval, "keyword" bila lewat jalur '
-            'kata kunci FAQ, dan "fallback" bila Gemini tidak dipanggil (chatbot-rag R4.1).'
+            'kata kunci FAQ, "computed" bila Gemini dipanggil dengan hasil hitung kamar (kontrak 0.16), '
+            'dan "fallback" bila Gemini tidak dipanggil (chatbot-rag R4.1).'
+        ),
+    )
+    partial: bool = Field(
+        default=False,
+        description=(
+            "true hanya untuk reply_type answer yang menjawab sebagian pertanyaan; bagian yang belum ada "
+            "infonya disebut di jawaban (kontrak 0.16, chatbot-conversation R18)."
         ),
     )
     suggestions: list[SuggestionText] = Field(
@@ -195,6 +204,8 @@ class ChatResponse(ContractModel):
             raise ValueError(f"fallback_reason is required for reply_type {self.reply_type}.")
         if self.reply_type in REPLY_TYPES_WITHOUT_REASON and self.fallback_reason is not None:
             raise ValueError(f"fallback_reason must be null for reply_type {self.reply_type}.")
+        if self.partial and self.reply_type != "answer":
+            raise ValueError("partial is only allowed for reply_type answer.")
         return self
 
 

@@ -1,0 +1,360 @@
+{
+  "label": "Set uji independen pemilik repo #2 (chatbot-conversation R14.8, R16 sampai R18); dipakai untuk memperbaiki sistem, jadi tidak lagi independen",
+  "generated_by": "python -m pipelines.owner_independent_evaluation --set 2",
+  "stage": "before",
+  "run_date": "2026-12-04",
+  "embedding_model": "gemini-embedding-001",
+  "output_dimensionality": 768,
+  "retrieval": {
+    "top_k": 5,
+    "min_similarity": 0.7,
+    "out_of_scope_below": 0.62
+  },
+  "gemini": "Gemini sungguhan, respons di-cache di luar repo; isi jawaban tidak dinilai manusia",
+  "gemini_calls": {
+    "model": "gemini-3.5-flash-lite",
+    "location": "global",
+    "thinking_level": "LOW",
+    "new_calls": 9,
+    "cache_hits": 0,
+    "failed_calls": 0,
+    "budget": 500
+  },
+  "embedding_calls": {
+    "api_requests": 11,
+    "texts_embedded": 11,
+    "cache_hits": 54,
+    "request_limit": 2000
+  },
+  "data": {
+    "questions": {
+      "path": "data/eval/uji-independen-pemilik-2/questions.csv",
+      "sha256": "1978b6da2d3de65d980d715a6b2b89552f28d5f8cf4e38119e5353103b3c25ba",
+      "label": "uji independen pemilik repo #2",
+      "questions": 10
+    },
+    "faq": {
+      "path": "data/rag-eval/faq-public-2026-12-04.json",
+      "sha256": "7c43cd21edd60aaa2c453d2d0dca616f923dd40e4d1e84efac578fc44636cec4"
+    },
+    "knowledge_base": {
+      "path": "data/simulated/rag-eval/knowledge-base.json",
+      "sha256": "aeb84770ad3997a713e7dcd0766e2dfc0bcf8ef892149759aca866a061c6aa01"
+    }
+  },
+  "pass_rule": "answer: reply_type answer dan bukan partial; partial: reply_type answer dan partial; location: reply_type location; not_location: reply_type selain location. Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia termurah yang cocok disebut). expected_source_retrieved hanya informasi.",
+  "summary": {
+    "pass": 2,
+    "total": 10,
+    "owner_questions": {
+      "pass": 2,
+      "total": 10
+    },
+    "by_expected": {
+      "answer": {
+        "pass": 2,
+        "total": 7
+      },
+      "partial": {
+        "pass": 0,
+        "total": 2
+      },
+      "location": {
+        "pass": 0,
+        "total": 1
+      }
+    }
+  },
+  "before": null,
+  "rows": [
+    {
+      "question_id": "Q01",
+      "question": "dimana ya kak kostnya",
+      "asal": "pemilik repo",
+      "expected": "location",
+      "room_check": null,
+      "reply_type": "no_data",
+      "partial": false,
+      "pass": false,
+      "type_pass": false,
+      "room_problems": [],
+      "answer_path": "retrieval",
+      "intent": "ambiguous_or_general",
+      "chunk_ids": [
+        "profile-shared-dekat-minimarket-warung",
+        "faq-15",
+        "profile-shared-parkir-motor",
+        "profile-shared-cctv",
+        "profile-shared-ruang-tamu-bersama"
+      ],
+      "top_score": "0.73",
+      "judge": "not_answerable",
+      "room_query": null,
+      "room_codes": [],
+      "named_rooms": [],
+      "expected_source_retrieved": false,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "Q02",
+      "question": "paling murah apa ya",
+      "asal": "pemilik repo",
+      "expected": "answer",
+      "room_check": "cheapest",
+      "reply_type": "no_data",
+      "partial": false,
+      "pass": false,
+      "type_pass": false,
+      "room_problems": [
+        "termurah SIM-B5 tidak disebut"
+      ],
+      "answer_path": "fallback",
+      "intent": "unknown",
+      "chunk_ids": [],
+      "top_score": "0.69",
+      "judge": "-",
+      "room_query": null,
+      "room_codes": [],
+      "named_rooms": [],
+      "expected_source_retrieved": null,
+      "called_gemini": false,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "Q03",
+      "question": "kost paling murah apa",
+      "asal": "pemilik repo",
+      "expected": "answer",
+      "room_check": "cheapest",
+      "reply_type": "no_data",
+      "partial": false,
+      "pass": false,
+      "type_pass": false,
+      "room_problems": [
+        "termurah SIM-B5 tidak disebut"
+      ],
+      "answer_path": "retrieval",
+      "intent": "unknown",
+      "chunk_ids": [
+        "profile-shared-dekat-minimarket-warung",
+        "faq-10",
+        "faq-17",
+        "faq-02",
+        "faq-01"
+      ],
+      "top_score": "0.74",
+      "judge": "not_answerable",
+      "room_query": null,
+      "room_codes": [],
+      "named_rooms": [],
+      "expected_source_retrieved": null,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "Q04",
+      "question": "kost yang masih ada apa",
+      "asal": "pemilik repo",
+      "expected": "answer",
+      "room_check": null,
+      "reply_type": "no_data",
+      "partial": false,
+      "pass": false,
+      "type_pass": false,
+      "room_problems": [],
+      "answer_path": "retrieval",
+      "intent": "availability",
+      "chunk_ids": [
+        "faq-17",
+        "profile-shared-ruang-jemur",
+        "faq-13",
+        "faq-15",
+        "profile-shared-dekat-minimarket-warung"
+      ],
+      "top_score": "0.75",
+      "judge": "not_answerable",
+      "room_query": null,
+      "room_codes": [],
+      "named_rooms": [],
+      "expected_source_retrieved": null,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "Q05",
+      "question": "Kalau berdua sama temen, harga per kamar atau per orang? Nambah brp?",
+      "asal": "pemilik repo",
+      "expected": "partial",
+      "room_check": null,
+      "reply_type": "no_data",
+      "partial": false,
+      "pass": false,
+      "type_pass": false,
+      "room_problems": [],
+      "answer_path": "retrieval",
+      "intent": "house_rules",
+      "chunk_ids": [
+        "faq-02",
+        "summary-price",
+        "faq-04"
+      ],
+      "top_score": "0.75",
+      "judge": "not_answerable",
+      "room_query": null,
+      "room_codes": [],
+      "named_rooms": [],
+      "expected_source_retrieved": true,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "Q06",
+      "question": "Ada deposit atau uang jaminan ga? Baliknya kapan?",
+      "asal": "pemilik repo",
+      "expected": "answer",
+      "room_check": null,
+      "reply_type": "answer",
+      "partial": false,
+      "pass": true,
+      "type_pass": true,
+      "room_problems": [],
+      "answer_path": "retrieval",
+      "intent": "house_rules",
+      "chunk_ids": [
+        "faq-09",
+        "faq-11"
+      ],
+      "top_score": "0.78",
+      "judge": "answerable",
+      "room_query": null,
+      "room_codes": [],
+      "named_rooms": [],
+      "expected_source_retrieved": true,
+      "called_gemini": true,
+      "reply": "Halo kak, untuk saat ini tidak ada DP maupun deposit atau uang jaminan. Ada lagi yang ingin kakak tanyakan?"
+    },
+    {
+      "question_id": "Q07",
+      "question": "Kalau aku sama temen nambah nggak?",
+      "asal": "pemilik repo",
+      "expected": "partial",
+      "room_check": null,
+      "reply_type": "no_data",
+      "partial": false,
+      "pass": false,
+      "type_pass": false,
+      "room_problems": [],
+      "answer_path": "retrieval",
+      "intent": "house_rules",
+      "chunk_ids": [
+        "faq-02"
+      ],
+      "top_score": "0.70",
+      "judge": "not_answerable",
+      "room_query": null,
+      "room_codes": [],
+      "named_rooms": [],
+      "expected_source_retrieved": true,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "Q08",
+      "question": "kost tidak ada ac berapa",
+      "asal": "pemilik repo",
+      "expected": "answer",
+      "room_check": "ac=false",
+      "reply_type": "answer",
+      "partial": false,
+      "pass": false,
+      "type_pass": true,
+      "room_problems": [
+        "SIM-D3 tidak tersedia",
+        "SIM-D4 tidak tersedia",
+        "SIM-D3 AC tidak sesuai",
+        "SIM-D1 AC tidak sesuai"
+      ],
+      "answer_path": "retrieval",
+      "intent": "price",
+      "chunk_ids": [
+        "summary-price",
+        "SIM-D3",
+        "SIM-D4",
+        "faq-10",
+        "SIM-D1"
+      ],
+      "top_score": "0.78",
+      "judge": "answerable",
+      "room_query": null,
+      "room_codes": [
+        "SIM-D3",
+        "SIM-D4",
+        "SIM-D1"
+      ],
+      "named_rooms": [],
+      "expected_source_retrieved": null,
+      "called_gemini": true,
+      "reply": "Halo kak, untuk kamar tanpa AC tarifnya berkisar antara Rp763.000 sampai Rp891.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+    },
+    {
+      "question_id": "Q09",
+      "question": "kamar mana yang ada parkir",
+      "asal": "pemilik repo",
+      "expected": "answer",
+      "room_check": null,
+      "reply_type": "no_data",
+      "partial": false,
+      "pass": false,
+      "type_pass": false,
+      "room_problems": [],
+      "answer_path": "retrieval",
+      "intent": "unknown",
+      "chunk_ids": [
+        "profile-shared-parkir-motor",
+        "summary-facility-kasur"
+      ],
+      "top_score": "0.74",
+      "judge": "not_answerable",
+      "room_query": null,
+      "room_codes": [],
+      "named_rooms": [],
+      "expected_source_retrieved": true,
+      "called_gemini": true,
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
+    },
+    {
+      "question_id": "Q10",
+      "question": "Budget 700k, non-AC buat 1 orang ada nggak?",
+      "asal": "pemilik repo",
+      "expected": "answer",
+      "room_check": "ac=false;cheapest",
+      "reply_type": "answer",
+      "partial": false,
+      "pass": true,
+      "type_pass": true,
+      "room_problems": [],
+      "answer_path": "retrieval",
+      "intent": "unknown",
+      "chunk_ids": [
+        "summary-price",
+        "SIM-B6",
+        "SIM-D4",
+        "SIM-B5",
+        "SIM-B7"
+      ],
+      "top_score": "0.75",
+      "judge": "answerable",
+      "room_query": null,
+      "room_codes": [
+        "SIM-B5"
+      ],
+      "named_rooms": [
+        "SIM-B5"
+      ],
+      "expected_source_retrieved": null,
+      "called_gemini": true,
+      "reply": "Halo kak, untuk kisaran non-AC tarifnya mulai dari Rp763.000 per bulan seperti kamar SIM-B5. Ada hal lain yang ingin ditanyakan, kak?"
+    }
+  ]
+}

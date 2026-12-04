@@ -33,7 +33,8 @@ from tests.test_retrieval import FakeApiError, FakeModels
 
 PILL_PARKING = "Ada parkir motor?"
 PILL_PRICE_AC = "Berapa harga kamar AC?"
-TYPED_PRICE = "harga kamar AC berapa kak?"
+# Without an AC or other condition, so it goes to retrieval, not to the room computation (R17).
+TYPED_PRICE = "harga sewa kamar per bulan berapa kak?"
 
 
 def no_data_turn(question: str = "ada kolam renang?") -> list[dict[str, str]]:
@@ -90,11 +91,14 @@ def test_not_answerable_is_no_data_and_counts_for_handoff(capsys: pytest.Capture
     [
         "Halo kak, ini bukan JSON.",
         "[]",
-        '{"answerable": true}',
+        '{"answerable": "full"}',
         '{"reply": "Halo kak."}',
         '{"answerable": "yes", "reply": "Halo kak."}',
-        '{"answerable": true, "reply": "   "}',
-        '{"answerable": true, "reply": 5}',
+        '{"answerable": "full", "reply": "   "}',
+        '{"answerable": "partial", "reply": "  "}',
+        '{"answerable": "full", "reply": 5}',
+        # The boolean schema before contract 0.16 is not valid any more (R18.1).
+        '{"answerable": true, "reply": "Halo kak."}',
     ],
 )
 def test_invalid_judge_output_is_no_data(raw: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -109,8 +113,10 @@ def test_invalid_judge_output_is_no_data(raw: str, capsys: pytest.CaptureFixture
 
 
 def test_parse_judged_reply() -> None:
-    assert parse_judged_reply('{"answerable": true, "reply": " Halo kak. "}') == (True, "Halo kak.")
-    assert parse_judged_reply('{"answerable": false, "reply": ""}') == (False, "")
+    assert parse_judged_reply('{"answerable": "full", "reply": " Halo kak. "}') == ("full", "Halo kak.")
+    assert parse_judged_reply('{"answerable": "partial", "reply": "Boleh kak."}') == ("partial", "Boleh kak.")
+    assert parse_judged_reply('{"answerable": "none", "reply": ""}') == ("none", "")
+    assert parse_judged_reply('{"answerable": false, "reply": ""}') == (None, "")
     assert parse_judged_reply("tidak sah") == (None, "")
     assert parse_judged_reply(None) == (None, "")
 
@@ -170,7 +176,8 @@ def test_instruction_rules_of_round_three() -> None:
     assert "yang tercatat hanya" in SYSTEM_INSTRUCTION and "satu-satunya" in SYSTEM_INSTRUCTION
     assert "Jangan pernah menyatakan sebuah fasilitas tidak ada" in SYSTEM_INSTRUCTION
     assert RETRIEVAL_SYSTEM_INSTRUCTION.startswith(SYSTEM_INSTRUCTION)
-    assert '"answerable": false' in RETRIEVAL_SYSTEM_INSTRUCTION
+    assert '"answerable": "none"' in RETRIEVAL_SYSTEM_INSTRUCTION
+    assert '"answerable": "partial"' in RETRIEVAL_SYSTEM_INSTRUCTION
     for text in (RETRIEVAL_SYSTEM_INSTRUCTION.removeprefix(SYSTEM_INSTRUCTION), FEW_SHOT_JSON_EXAMPLES):
         assert "WhatsApp" not in text and "pengelola" not in text
 
@@ -181,12 +188,14 @@ def test_json_examples_are_valid_and_include_a_refusal() -> None:
         for line in FEW_SHOT_JSON_EXAMPLES.splitlines()
         if "Keluaran ideal: " in line
     ]
-    # Four from round 3, plus the recorded list of the owner's independent test (R15.2).
-    assert len(outputs) == 5
+    # Four from round 3, the recorded list of the owner's independent test (R15.2), and the
+    # partial and room computation examples (R17, R18).
+    assert len(outputs) == 7
     assert "CONTOH RESPONS BUATAN TIM" in FEW_SHOT_JSON_EXAMPLES
     assert "600.000" not in FEW_SHOT_JSON_EXAMPLES and "600 ribu" not in FEW_SHOT_JSON_EXAMPLES
     assert all(set(item) == {"answerable", "reply"} for item in outputs)
-    assert {"answerable": False, "reply": ""} in outputs
+    assert {"answerable": "none", "reply": ""} in outputs
+    assert {item["answerable"] for item in outputs} == {"full", "partial", "none"}
 
 
 # --- R12: suggestions do not repeat ------------------------------------------------------------

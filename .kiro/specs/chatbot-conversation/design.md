@@ -372,3 +372,66 @@ Kuota dibaca dengan skrip scratch baca-saja lewat Service Usage API `consumerQuo
   - widget.
 - **Playwright:** stand-in `location` di 360 dan 1280 px, dengan alamat e2e dan tombol peta.
 - **Evaluasi ulang dengan Gemini sungguhan:** RAG, percakapan dan pil, dua putaran *guardrails*, serta set uji independen. Batas 500 panggilan baru per run; bila lebih, berhenti dan lapor.
+
+## 11. Uji independen pemilik repo #2: hitung kamar, jawaban sebagian, rekomendasi (4 Desember 2026, kontrak 0.16)
+
+### 11.1 Diagnosis live (baca-saja, log `chat_answer` `kost-ml-00012-cr5`)
+
+- Sesi uji pemilik: sekitar 01.56–02.50 UTC (08.56–09.50 WIB). Teks pesan tidak dicatat, jadi pemetaan pesan ke baris log adalah dugaan. Rinciannya ada di `docs/testing/chatbot-conversation.md` §14.
+- Penyebab:
+  - **lokasi:** pola "dimana ... kost" mensyaratkan kedua kata bersebelahan, jadi kata isian "ya kak" memutusnya;
+  - **syarat dan urutan kamar:** dicari lewat kemiripan embedding, padahal itu hitungan. "Paling murah" jatuh di bawah ambang, "tidak ada AC" mendapat potongan AC, dan "budget 700k" mendapat kamar terisi;
+  - **pertanyaan dua bagian:** penilai hanya punya benar/salah, sehingga sebagian yang terjawab ikut ditolak;
+  - **deposit:** FAQ saat itu belum menyebut deposit. Pemilik sudah mengubahnya lewat panel; halaman live dibaca ulang pada 4 Desember 2026 pukul 03.04 UTC.
+- "Kamar mana yang ada parkir" tidak diubah di kode: parkir dicatat pengelola sebagai fasilitas per kamar ("Parkir" dan "Parki"), padahal sudah tercatat di profil kost. Itu data yang perlu dirapikan pengelola.
+
+### 11.2 Lokasi dengan kata isian (R14.8–R14.9)
+
+- `chat_location.is_location_question` menormalkan teks, lalu membuang token isian (gabungan `_ADDRESS_TOKENS` dan partikel di `chat_conversation`, tanpa token yang bermakna untuk pertanyaan seperti "yang", "semua", "sudah").
+- Variasi ditambah dari prinsip: `posisi`/`posisinya`, `arah ke`, `rute ke` (diikuti kost/kos/tempat).
+- Pengecualian akses: `jalan ke kost/kos` dan `dilewati` bukan lokasi.
+
+### 11.3 Hitung kamar (R17)
+
+- **Modul baru `ml/app/services/room_query.py`.**
+  - `parse_room_query(text, rooms) -> RoomQuery | None`. `RoomQuery` memuat `ac` (True, False, None), `bathroom` (`inside`, `outside`, None), `max_price`, `sort` (`cheapest`, `most_expensive`, `largest`, None), `availability`, `recommend`, dan `tokens()` untuk log.
+  - `compute_rooms(query, rooms) -> RoomQueryResult` memuat `matches` (paling banyak 8), `total`, `alternatives`, `relaxed` (`budget`, `all`, None), dan `size_note`.
+  - Kamar tersedia = `status == "available"` dan tidak bersimulasi. Kamar mandi dicocokkan lewat slug fasilitas `kamar-mandi-dalam` atau `kamar-mandi-luar`. Urutan harga mengeluarkan kamar tanpa harga. Tanpa urutan, kamar diurutkan dari harga termurah.
+  - R17.4a: pola `_UNSUPPORTED` (rumah, lantai, perabot), `_OTHER_LODGING` (tempat menginap lain), penghuni di `_ASKS_OCCUPIED`, dan `_names_other_facility` (kata pertama label fasilitas kamar di `request.rooms`, selain AC dan kamar mandi) membuat `parse_room_query` mengembalikan `None`. Ketersediaan dan rekomendasi butuh kata kamar (`_ROOM_NOUN`) atau syarat AC atau kamar mandi.
+- **Urutan alur `prepare_chat_plan`:** penjaga, lalu pil, lalu `room_query_plan`, lalu retrieval, lalu kata kunci. Router memanggil `room_query_plan` setelah pil dan sebelum embedding.
+- **Konteks Gemini:**
+  ```json
+  {"intent": "hitung_kamar", "site_name": "...",
+   "syarat": {"ac": "tanpa AC", "budget_maks": "Rp700.000", "urutan": "termurah", "status": "hanya kamar tersedia"},
+   "hasil_hitung": {"kamar_cocok": [{"code": "...", "room_type": "...", "monthly_price": 0, "has_ac": false,
+     "kamar_mandi": "luar", "house_location": "rumah belakang", "status": "tersedia"}],
+     "jumlah_cocok": 1, "alternatif": [], "catatan": "..."}}
+  ```
+- **Instruksi:** jalur ini memakai instruksi JSON penilai (R11, R18) ditambah `COMPUTED_RULES`: jawab hanya dari `hasil_hitung`; semua kamar di sana tersedia; jangan menyebut kamar lain; bila `kamar_cocok` kosong, katakan belum ada kamar tersedia yang cocok lalu tawarkan `alternatif`.
+- `ChatPlan` mendapat `answer_path="computed"`, `recommendation=True`, `room_query` (token), dan `relevant_rooms` = kamar hasil hitung dan alternatif.
+
+### 11.4 Penjaga rekomendasi (R16)
+
+- Di `generate_chat_reply`, setelah penjaga keluaran yang sudah ada: bila `recommendation` aktif dan balasan menyebut kode kamar yang tidak tersedia terkonfirmasi, kembalikan `fallback` (`provider_error`, teks `PROVIDER_ERROR_REPLY`) dengan alasan log `output_guard_status`.
+- `room_codes` jalur hitung: kode yang disebut, atau kamar hasil hitung.
+
+### 11.5 Jawaban sebagian (R18)
+
+- `REPLY_SCHEMA.answerable` menjadi STRING dengan enum `full`, `partial`, `none`. `parse_judged_reply` hanya menerima ketiga nilai itu; nilai boolean lama menjadi `invalid`.
+- Nilai `judge` di log: `answerable` (full), `partial`, `not_answerable` (none), `invalid`. Nama lama dipertahankan supaya pipeline evaluasi tetap terbaca.
+- `partial` dengan balasan tidak kosong menjadi `answer` dengan `partial=True`, dan `chat_faq.PARTIAL_OFFER` ditambahkan di akhir balasan. Instruksi meminta Gemini tidak menutup dengan pertanyaan pada jawaban `partial`, karena kalimat tetap itu menjadi penutupnya.
+- Contoh *few-shot* JSON: nilai lama diganti `full`/`none`, ditambah satu contoh `partial` (hewan boleh, biaya tambahan tidak disebut) dan satu contoh hitung kamar dengan kode CONTOH-*.
+- Hitungan handoff tidak berubah: balasan `partial` diawali teks Gemini, jadi terbaca sebagai `other` dan menghentikan hitungan.
+- `kost-web`: `partial` diteruskan ke browser dan `chatEvents`; `suggest_contact` true untuk `answer` yang `partial`.
+
+### 11.6 Set uji #2 (R18.7)
+
+- `data/eval/uji-independen-pemilik-2/questions.csv`, label "uji independen pemilik repo #2", 10 pertanyaan asli pemilik, ditambah `README.md`.
+- Kolom `expected` (`answer`, `partial`, `location`) dan `room_check` (aturan kamar terhadap data sintetis).
+- `python -m pipelines.owner_independent_evaluation --set 2`. Lulus bila `reply_type` (dan `partial`) sesuai, semua kode kamar yang disebut atau dikirim tersedia, dan `room_check` terpenuhi.
+
+### 11.7 Strategi uji
+
+- **pytest:** tiap jenis syarat termasuk negasi, bukan-syarat, kasus `None`, hitungan dan alternatif, budget dengan kamar termurah terisi, jalur hitung tanpa embedding, penjaga dan pil lebih dulu, penilai tiga nilai, `partial` di riwayat, lokasi dengan kata isian.
+- **Vitest dan Playwright:** `partial` lama dan baru, `computed`, `chatEvents.partial`, tombol WhatsApp untuk jawaban `partial`.
+- **Evaluasi ulang dengan Gemini sungguhan:** kedua set uji independen, RAG, percakapan, pil, dua putaran *guardrails*. Batas 500 panggilan baru per run.

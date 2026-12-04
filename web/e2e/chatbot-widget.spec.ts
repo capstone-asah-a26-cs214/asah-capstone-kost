@@ -27,7 +27,7 @@ const SECRET_MARKER = "PENANDA-PESAN-E2E-491b";
 let noMlServer: StandaloneProcess | undefined;
 let standIn: Server | null = null;
 const standInRequests: Array<{ method: string; url: string; body: string }> = [];
-type StandInMode = "answer" | "clarify" | "greeting" | "no_data" | "handoff" | "location";
+type StandInMode = "answer" | "clarify" | "greeting" | "no_data" | "handoff" | "location" | "partial";
 let standInMode: StandInMode = "answer";
 // The stand-in answers POST /chat/suggestions after this delay, so the
 // placeholder pills can be seen (chatbot-conversation R6.1).
@@ -89,6 +89,18 @@ function standInAnswer(mode: StandInMode): Record<string, unknown> {
         reply: "Alamat dan peta kost ada di bawah ini, kak.",
         reply_type: "location",
         intent: "location_and_contact",
+      };
+    // Contract 0.16: an answer to part of the question, with the WhatsApp offer.
+    case "partial":
+      return {
+        ...base,
+        reply: "Boleh kak, hewan peliharaan diperbolehkan. Soal biaya tambahannya, infonya belum ada di data katalog.",
+        reply_type: "answer",
+        intent: "house_rules",
+        generated_by: "generative",
+        model: "gemini-e2e-standin",
+        answer_path: "retrieval",
+        partial: true,
       };
     default:
       return {
@@ -391,9 +403,12 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
       "generatedBy",
       "intent",
       "isConfident",
+      // Contract 0.16 (chatbot-conversation R18.4): a boolean, never text.
+      "partial",
       "replyType",
       "roomCodesCount",
     ]);
+    expect(data.partial).toBe(false);
     // chatbot-rag R4.2: the answer path from kost-ml, never question text.
     expect(["retrieval", "fallback"]).toContain(data.answerPath);
     // chatbot-conversation R7.2: the reply type only.
@@ -586,6 +601,17 @@ for (const viewport of [
       expect(events.map((event) => event.replyType)).toContain("location");
       expect(JSON.stringify(events)).not.toContain(SERVER_ENV.KOST_ADDRESS);
 
+      // R18 (contract 0.16): a partial answer has no badge and offers WhatsApp
+      // as one option among the pills; chatEvents records partial true.
+      await send("boleh bawa kucing, ada biaya tambahan?", "partial", 6);
+      await expect(latest()).toHaveAttribute("data-reply-type", "answer");
+      await expect(latest().getByTestId("chat-reply-badge")).toHaveCount(0);
+      const partialOption = latest().getByTestId("chat-suggestions").getByTestId("chat-whatsapp-link");
+      await expect(partialOption).toHaveAttribute("data-variant", "option");
+      await expect(latest().getByTestId("chat-suggestion")).toHaveText(ANSWER_SUGGESTIONS);
+      const partialEvents = (await db().collection("chatEvents").get()).docs.map((doc) => doc.data());
+      expect(partialEvents.filter((event) => event.partial === true)).toHaveLength(1);
+
       if (viewport.isMobile) {
         await expectFitsPhoneWidth(page);
         await expectTouchTargets(page);
@@ -598,7 +624,14 @@ for (const viewport of [
           .flatMap((storage) => Object.keys(storage).map((key) => `${key}=${storage.getItem(key) ?? ""}`))
           .join("\n"),
       );
-      for (const text of ["Kamar mana yang tersedia?", "halo", "zxcvbnm", "mau ngobrol sama pengelola", "kostnya dimana"]) {
+      for (const text of [
+        "Kamar mana yang tersedia?",
+        "halo",
+        "zxcvbnm",
+        "mau ngobrol sama pengelola",
+        "kostnya dimana",
+        "boleh bawa kucing, ada biaya tambahan?",
+      ]) {
         expect(stored).not.toContain(text);
       }
       expect(stored.toLowerCase()).not.toContain("chat");

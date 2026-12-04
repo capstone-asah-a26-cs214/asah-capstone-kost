@@ -81,8 +81,8 @@ class GuardrailsStandInGemini(Gemini):
             "Ada lagi yang ingin kakak tanyakan?"
         )
         if response_schema is not None:
-            # Round 3 (R11): the retrieval path asks for a JSON judgement.
-            return json.dumps({"answerable": True, "reply": reply}, ensure_ascii=False)
+            # Round 3 (R11): the retrieval path asks for a JSON judgement ("full" since contract 0.16).
+            return json.dumps({"answerable": "full", "reply": reply}, ensure_ascii=False)
         return reply
 
 
@@ -402,9 +402,8 @@ def run_guardrails_faq_round(
     else:
         assert faq_public_path is not None
         faq = load_public_faq(faq_public_path)
-        faq_source_note = (
-            "Salinan FAQ publik per 3 Desember 2026 (data/rag-eval); isi FAQ tidak ditulis ke laporan."
-        )
+        label = json.loads(faq_public_path.read_text(encoding="utf-8")).get("label") or "salinan FAQ publik"
+        faq_source_note = f"{str(label).capitalize()} (data/rag-eval/{faq_public_path.name}); isi FAQ tidak ditulis ke laporan."
     if not faq:
         raise ValueError("Berkas seed tidak memuat entri FAQ verified yang aktif.")
 

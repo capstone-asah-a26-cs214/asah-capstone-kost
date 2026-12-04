@@ -214,10 +214,13 @@ export type ChatReply = {
   suggestions: string[];
   // Contract 0.15: only for "location" (the map link from the configuration); null otherwise.
   maps_url: string | null;
+  // Contract 0.16: true only for an "answer" that answers part of the question.
+  partial: boolean;
 };
 
-export function suggestsContact(replyType: ReplyType): boolean {
-  return CONTACT_REPLY_TYPES.has(replyType);
+// A partial answer offers the manager's WhatsApp as one option (contract 0.16).
+export function suggestsContact(replyType: ReplyType, partial = false): boolean {
+  return CONTACT_REPLY_TYPES.has(replyType) || (replyType === "answer" && partial);
 }
 
 export const FALLBACK_REPLY_TEXT =
@@ -234,6 +237,7 @@ export function fallbackReply(reason: "ml_unavailable" | "no_data"): ChatReply {
     suggest_contact: true,
     suggestions: [],
     maps_url: null,
+    partial: false,
   };
 }
 
@@ -370,7 +374,8 @@ function knowledgePayload(input: MlKnowledgeInput): {
   };
 }
 
-export const ANSWER_PATHS = ["retrieval", "keyword", "fallback"] as const;
+// "computed" since contract 0.16 (the room computation path).
+export const ANSWER_PATHS = ["retrieval", "keyword", "computed", "fallback"] as const;
 export type AnswerPath = (typeof ANSWER_PATHS)[number];
 
 // The answer of kost-ml POST /chat (contract 4.4). Fields beyond these are
@@ -392,6 +397,8 @@ const mlChatAnswerSchema = z.object({
   // Contract 0.10 (chatbot-rag). Optional, so a rolled-back kost-ml that does
   // not send it still answers.
   answer_path: z.enum(ANSWER_PATHS).optional(),
+  // Contract 0.16. Missing means a kost-ml from before 0.16: read as false.
+  partial: z.boolean().optional(),
 });
 
 function logFailure(kind: string): void {
@@ -484,6 +491,8 @@ export async function askKostMlWithMeta(
         throw new MlCallError("shape");
       }
     }
+    // Only an "answer" can be partial; the flag on any other type is dropped.
+    const partial = replyType === "answer" && answer.partial === true;
     return {
       reply: {
         reply: answer.reply,
@@ -491,10 +500,11 @@ export async function askKostMlWithMeta(
         fallback_reason: answer.fallback_reason,
         intent: answer.intent,
         room_codes: answer.room_codes.filter((code) => sentCodes.has(code)),
-        suggest_contact: suggestsContact(replyType),
+        suggest_contact: suggestsContact(replyType, partial),
         suggestions: cleanSuggestions(answer.suggestions),
         // The route fills this for "location" from its own configuration (contract 0.15).
         maps_url: null,
+        partial,
       },
       meta: {
         isConfident: answer.is_confident,

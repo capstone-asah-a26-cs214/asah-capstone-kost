@@ -64,6 +64,7 @@ describe("chatEvents collection (spec 11 R7)", () => {
         "generatedBy",
         "intent",
         "isConfident",
+        "partial",
         "replyType",
         "roomCodesCount",
       ]);
@@ -100,6 +101,37 @@ describe("chatEvents collection (spec 11 R7)", () => {
     );
     const { records } = await listChatEventsWindow(now);
     expect(records.map((r) => r.answerPath)).toEqual([null, null]);
+  });
+
+  // Contract 0.16 (chatbot-conversation R18.4): the partial flag and the computed path.
+  it("stores partial and the computed path, and reads older events with partial null", async () => {
+    const now = new Date("2026-12-04T05:00:00Z");
+    await getDb().collection(CHAT_EVENTS_COLLECTION).add({
+      day: "2026-12-03",
+      intent: "price",
+      isConfident: true,
+      generatedBy: "generative",
+      fallbackReason: null,
+      roomCodesCount: 1,
+      answerPath: "retrieval",
+      replyType: "answer",
+    });
+    await recordChatEvent(
+      {
+        intent: "price",
+        isConfident: true,
+        generatedBy: "generative",
+        fallbackReason: null,
+        roomCodesCount: 2,
+        answerPath: "computed",
+        replyType: "answer",
+        partial: true,
+      },
+      now,
+    );
+    const { records } = await listChatEventsWindow(now);
+    const byPath = Object.fromEntries(records.map((r) => [r.answerPath, r.partial]));
+    expect(byPath).toEqual({ retrieval: null, computed: true });
   });
 
   it("recordChatEventSafe swallows write errors without throwing or leaking details", async () => {

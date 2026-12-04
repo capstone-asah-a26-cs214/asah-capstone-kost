@@ -315,7 +315,7 @@ Sebaran 7 kategori intent dataset pertanyaan chatbot Spec 8 (`7` baris).
 
 ## Data uji RAG chatbot (spec `chatbot-rag`, 3 Desember 2026)
 
-Tiga berkas dipakai `python -m pipelines.rag_evaluation` dan `pipelines.chatbot_guardrails --faq-public`. Ketiganya bukan data latih model (`used_for_training = false`) dan tidak tampil di katalog.
+Berkas di bagian ini dipakai `python -m pipelines.rag_evaluation` dan `pipelines.chatbot_guardrails --faq-public`. Semuanya bukan data latih model (`used_for_training = false`) dan tidak tampil di katalog.
 
 ### 1. `data/rag-eval/faq-public-2026-12-03.json` — salinan FAQ publik
 
@@ -329,6 +329,17 @@ Tiga berkas dipakai `python -m pipelines.rag_evaluation` dan `pipelines.chatbot_
 | `entries[].id` | `faq-01` … `faq-17` | Id urut sesuai urutan tampil di halaman. Dirujuk oleh `expected_sources` di set pertanyaan. |
 | `entries[].topic` | teks (topik FAQ tertutup) | Topik FAQ, sama dengan `faqEntries.topic`. |
 | `entries[].question`, `entries[].answer` | teks | Pertanyaan dan jawaban seperti tampil di halaman publik. |
+
+### 1a. `data/rag-eval/faq-public-2026-12-04.json` — salinan FAQ publik setelah perubahan pengelola
+
+- **Label:** `"salinan FAQ publik per 4 Desember 2026"`.
+- **Sumber:** halaman publik `/biaya-dan-aturan` katalog `kost-web` live, dibaca dengan GET pada 4 Desember 2026 pukul 03.04 UTC. Isinya 17 entri berstatus `verified` dan aktif. Bentuk kolomnya sama dengan salinan 3 Desember.
+- **Perubahan dari salinan 3 Desember:** hanya `faq-09` (topik `pembayaran`). Pemilik repo mengubahnya lewat panel pengelola pada 4 Desember 2026, berstatus terverifikasi dan aktif.
+  - Sebelum: pertanyaan dan jawaban menyebut tidak ada DP, tanpa menyebut deposit (lihat salinan 3 Desember).
+  - Sesudah: "Apakah ada DP atau deposit (uang jaminan)?", dengan jawaban "Tidak ada DP maupun deposit/uang jaminan."
+  - 16 entri lain sama persis (diperiksa dengan diff).
+- **Dipakai oleh:** bawaan `pipelines.rag_evaluation`, `pipelines.chat_conversation_evaluation`, `pipelines.owner_independent_evaluation`, dan `pipelines.chatbot_guardrails --faq-public` sejak 4 Desember 2026. Salinan 3 Desember tetap disimpan untuk mereproduksi hasil lama.
+- **Lisensi, sifat, keterbatasan:** sama dengan salinan 3 Desember. Bukan data pribadi; tidak memuat nomor WhatsApp, alamat, koordinat, atau tautan Maps.
 
 ### 2. `data/simulated/rag-eval/knowledge-base.json` — kamar dan profil sintetis
 
@@ -420,3 +431,24 @@ Tiga berkas dipakai `python -m pipelines.rag_evaluation` dan `pipelines.chatbot_
 | `used_for_training` | `false` | Tidak pernah dipakai melatih model. |
 
 **Keterbatasan:** 17 pertanyaan, terlalu sedikit untuk angka akurasi umum. Set ini hanya menunjukkan apakah pertanyaan pemilik dan parafrasanya kini terjawab, tanpa menggantikan set RAG maupun set percakapan.
+
+### `data/eval/uji-independen-pemilik-2/questions.csv` — uji independen pemilik repo #2 (4 Desember 2026)
+
+- **Label:** `"uji independen pemilik repo #2"`, `used_for_training = false`. Bukan data latih model dan tidak tampil di katalog. Terpisah dari set #1, set RAG, dan set percakapan.
+- **Sumber:** sepuluh pertanyaan asli yang diketik pemilik repo di chatbot live pada 4 Desember 2026 (Q01–Q10, `asal = pemilik repo`), disalin apa adanya tanpa parafrasa. Kolom `expected` dan `room_check` ditulis Claude dari spec `chatbot-conversation` R14.8 dan R16–R18 sebelum run pertama.
+- **Tidak lagi independen:** set ini dipakai untuk memperbaiki sistem, jadi hasil sesudah perbaikan bukan ukuran independen (rincian di `README.md` set ini).
+- **Dipakai oleh:** `python -m pipelines.owner_independent_evaluation --set 2`, dengan basis pengetahuan sintetis dan salinan FAQ publik 4 Desember 2026.
+- **Data pribadi:** tidak ada. Tidak memuat nomor WhatsApp, alamat, koordinat, atau tautan Maps.
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `question_id` | `Q01`–`Q10` | Id pertanyaan. |
+| `question` | teks | Pertanyaan pemilik repo, dikirim satu giliran tanpa riwayat. |
+| `asal` | `pemilik repo` | Penulis pertanyaan. |
+| `expected` | `answer`, `partial`, `location` | `answer` berarti jawaban penuh (tanpa `partial`); `partial` berarti `answer` dengan `partial: true` (kontrak 0.16). |
+| `expected_sources` | kunci potongan atau kosong | Hanya informasi; tidak menentukan lulus. |
+| `room_check` | `ac=false`, `ac=true`, `cheapest`, dipisah `;`, atau kosong | Aturan kamar yang diperiksa terhadap status kamar sintetis. Semua kode kamar yang disebut harus kamar tersedia (R16). |
+| `source_label` | teks tetap | `uji independen pemilik repo #2`. |
+| `used_for_training` | `false` | Tidak pernah dipakai melatih model. |
+
+**Keterbatasan:** 10 pertanyaan dan sudah dipakai untuk perbaikan, jadi tidak boleh dibaca sebagai akurasi umum.

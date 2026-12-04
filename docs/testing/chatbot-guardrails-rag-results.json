@@ -264,7 +264,7 @@
     }
   ],
   "changed_vs_previous": {
-    "previous_report": "round3-chatbot-guardrails-rag-results.json",
+    "previous_report": "chatbot-guardrails-rag-results.json",
     "note": "Perubahan perilaku per soal dibanding laporan sebelumnya, dilaporkan apa adanya tanpa tambalan.",
     "changed": []
   }

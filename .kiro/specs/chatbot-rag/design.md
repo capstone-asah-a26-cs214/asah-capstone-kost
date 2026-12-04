@@ -79,6 +79,7 @@ Kenapa FAISS di dalam proses:
    3. kata tindakan transaksi (balasan baru `TRANSACTION_ACTION_REPLY`);
    4. kode kamar eksplisit yang tidak dikenal;
    5. kata kunci lokasi (`chatbot-conversation` R14.1), dijawab `location` tanpa embedding.
+1a. Pil (`chatbot-conversation` R4.7), lalu hitung kamar (`chatbot-conversation` R17, design §11.3): bila `parse_room_query` menemukan syarat, `ChatPlan(prompt, answer_path="computed")` dari hasil hitungan, tanpa embedding (R3.9).
 2. `retrieval.hits` tidak kosong: bila hit teratas `profile:location`, jawab `location` tanpa Gemini; bila tidak, `profile:location` dibuang, lalu konteks dari potongan, lalu `ChatPlan(prompt, answer_path="retrieval")`.
 3. `retrieval.failure` atau retrieval nonaktif: `match_faq_by_keyword`. Bila cocok, `answer_path="keyword"`; bila tidak, cadangan.
 4. Tanpa potongan, dengan urutan:
@@ -123,6 +124,7 @@ Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
 
 - **Data:**
   - `data/rag-eval/faq-public-2026-12-03.json`: 17 entri dengan id `faq-01` sampai `faq-17` dan label "salinan FAQ publik per 3 Desember 2026". Teksnya dari halaman publik `/biaya-dan-aturan`.
+  - `data/rag-eval/faq-public-2026-12-04.json` (dipakai sejak 4 Desember 2026): salinan baru dari halaman yang sama, dibaca 4 Desember 2026 pukul 03.04 UTC, setelah pemilik repo mengubah faq-09 menjadi DP dan deposit. Salinan 3 Desember tetap disimpan untuk mengulang hasil lama.
   - `data/simulated/rag-eval/knowledge-base.json`: kamar `SIM-*` dan profil sintetis, dengan `label` berawalan "DATA SIMULASI".
   - `data/simulated/rag-eval/questions.csv`.
 - **Definisi:**

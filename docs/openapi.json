@@ -191,10 +191,11 @@
         "properties": {
           "answer_path": {
             "default": "fallback",
-            "description": "\"retrieval\" bila Gemini dipanggil dengan potongan hasil retrieval, \"keyword\" bila lewat jalur kata kunci FAQ, dan \"fallback\" bila Gemini tidak dipanggil (chatbot-rag R4.1).",
+            "description": "\"retrieval\" bila Gemini dipanggil dengan potongan hasil retrieval, \"keyword\" bila lewat jalur kata kunci FAQ, \"computed\" bila Gemini dipanggil dengan hasil hitung kamar (kontrak 0.16), dan \"fallback\" bila Gemini tidak dipanggil (chatbot-rag R4.1).",
             "enum": [
               "retrieval",
               "keyword",
+              "computed",
               "fallback"
             ],
             "title": "Answer Path",
@@ -281,6 +282,12 @@
               }
             ],
             "title": "Model"
+          },
+          "partial": {
+            "default": false,
+            "description": "true hanya untuk reply_type answer yang menjawab sebagian pertanyaan; bagian yang belum ada infonya disebut di jawaban (kontrak 0.16, chatbot-conversation R18).",
+            "title": "Partial",
+            "type": "boolean"
           },
           "reply": {
             "minLength": 1,

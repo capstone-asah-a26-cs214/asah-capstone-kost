@@ -140,3 +140,31 @@
   - Gerbang dengan log. Deploy `kost-web` dulu (B7, rollback `kost-web-00023-7kl`), lalu `kost-ml` (B4, rollback `kost-ml-00011-6jg`).
   - Tepat 4 pesan: "fasilitas apa saja", "kostnya dimana", "fasilitas kamar apa aja?", "kost nya di mana?".
   - `STATUS.md`, commit, push.
+
+### Uji independen pemilik repo #2 (4 Desember 2026, kontrak 0.16)
+
+- [ ] **Task 31 — Diagnosis, spec, kontrak, keputusan, dan salinan FAQ**
+  - Requirement: R14.8–R14.9, R16–R18; `chatbot-rag` R3.
+  - Log `chat_answer` baca-saja; spec; kontrak 0.16; `docs/keputusan.md`; `CLAUDE.md` bagian 7; `data/rag-eval/faq-public-2026-12-04.json`.
+
+- [ ] **Task 32 — Set uji #2 dan hasil "sebelum"**
+  - Requirement: R18.7.
+  - `data/eval/uji-independen-pemilik-2/`, opsi `--set 2`, dan run pada kode sebelum perubahan.
+
+- [ ] **Task 33 — `kost-ml`: hitung kamar, penjaga rekomendasi, jawaban sebagian, lokasi**
+  - Requirement: R14.8–R14.9, R16, R17, R18.1–R18.5.
+  - `room_query.py`, `chat.py`, `chat_prompts.py`, `chat_location.py`, skema, router, OpenAPI, dan pytest.
+
+- [ ] **Task 34 — `kost-web`: `partial` dan `computed`**
+  - Requirement: R18.2, R18.4, R18.6.
+  - `ml-client.ts`, route, `chat-events.ts`, widget, unit, emulator, dan e2e.
+
+- [ ] **Task 35 — Evaluasi ulang dengan Gemini sungguhan**
+  - Requirement: R18.7; `chatbot-rag` R5.13–R5.15.
+  - Set #1 dan #2, RAG, percakapan, pil, dua putaran *guardrails*.
+
+- [ ] **Task 36 — Gerbang, deploy, dan uji live**
+  - Requirement: R9.
+  - Deploy `kost-web` dulu (B7, rollback `kost-web-00024-fl8`), lalu `kost-ml` (B4, rollback `kost-ml-00012-cr5`).
+  - 10 pertanyaan set #2, masing-masing di percakapan baru.
+  - `STATUS.md`, commit, push.

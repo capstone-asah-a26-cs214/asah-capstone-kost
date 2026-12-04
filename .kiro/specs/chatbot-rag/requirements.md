@@ -112,11 +112,13 @@ Jawaban yang melanggar diganti jawaban cadangan.
 
 3.8. IF Gemini timeout, kena kuota, atau error THEN THE SYSTEM SHALL menjawab 200 dengan jawaban cadangan, dan `answer_path` tetap mencatat jalur yang dipilih.
 
+3.9. (Uji independen #2, 4 Desember 2026, `chatbot-conversation` R17) WHEN penjaga dan pil lolos dan pesan memuat syarat kamar yang dihitung THE SYSTEM SHALL menjawab lewat jalur hitung kamar (`answer_path: "computed"`) sebelum retrieval, tanpa panggilan embedding. Urutan alurnya: penjaga, pil, hitung kamar, retrieval, kata kunci FAQ.
+
 ---
 
 ## Requirement 4 — Metadata jalur jawaban
 
-4.1. WHEN `POST /chat` menjawab 200 THE SYSTEM SHALL menyertakan `answer_path` (`retrieval`, `keyword`, atau `fallback`).
+4.1. WHEN `POST /chat` menjawab 200 THE SYSTEM SHALL menyertakan `answer_path` (`retrieval`, `keyword`, `computed` sejak kontrak 0.16, atau `fallback`).
 
 4.2. WHEN `kost-web` mencatat `chatEvents` THE SYSTEM SHALL menambah field `answerPath`. Nilainya dari `answer_path` `kost-ml`. Bila `kost-ml` tidak terjangkau, nilainya `fallback`. Bila revisi `kost-ml` lama tidak mengirim field ini, nilainya `null`. Tidak ada teks pertanyaan, jawaban, atau pengenal pengunjung.
 
@@ -130,7 +132,7 @@ Jawaban yang melanggar diganti jawaban cadangan.
 
 5.1. WHEN pipeline dijalankan THE SYSTEM SHALL membaca:
 - set pertanyaan baru `data/simulated/rag-eval/questions.csv`, berlabel `"dibuat tim untuk uji RAG"` dan `used_for_training = false`;
-- basis uji: salinan 17 FAQ publik verified per 3 Desember 2026 (`data/rag-eval/faq-public-2026-12-03.json`) dan kamar serta profil sintetis berlabel simulasi (`data/simulated/rag-eval/knowledge-base.json`).
+- basis uji: salinan 17 FAQ publik verified per 3 Desember 2026 (`data/rag-eval/faq-public-2026-12-03.json`; sejak 4 Desember 2026 salinan `faq-public-2026-12-04.json`, dengan faq-09 DP dan deposit) dan kamar serta profil sintetis berlabel simulasi (`data/simulated/rag-eval/knowledge-base.json`).
 
 5.2. IF sebuah pertanyaan sama (setelah normalisasi) dengan pertanyaan dataset spec 8 atau set *guardrails*, OR sumber jawabannya merujuk id FAQ, kode kamar, atau sumber profil yang tidak ada, OR kamar sintetis berharga `600000` atau `700000` THEN THE SYSTEM SHALL berhenti dengan pesan yang menyebut baris bermasalah.
 

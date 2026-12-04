@@ -639,8 +639,8 @@ export function summarizeTrafficWindow(
 // 30-day chatbot metadata summary (spec 11 R7.5)
 
 export type ChatEventGeneratedBy = "generative" | "static_faq" | "web_fallback";
-// chatbot-rag R4.2 (contract 0.10). Not shown on the dashboard yet.
-export type ChatEventAnswerPath = "retrieval" | "keyword" | "fallback";
+// chatbot-rag R4.2 (contract 0.10; "computed" since 0.16). Not shown on the dashboard yet.
+export type ChatEventAnswerPath = "retrieval" | "keyword" | "computed" | "fallback";
 
 export type ChatEventRecord = {
   day: string;
@@ -654,6 +654,8 @@ export type ChatEventRecord = {
   // Contract 0.11 reply type (spec chatbot-conversation R7.2); null for
   // events written before it. Metadata only, never the conversation.
   replyType?: string | null;
+  // Contract 0.16 partial-answer flag; null for events written before it.
+  partial?: boolean | null;
 };
 
 export const CHAT_INTENT_KEYS = [

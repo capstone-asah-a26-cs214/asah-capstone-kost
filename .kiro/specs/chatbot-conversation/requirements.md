@@ -211,12 +211,78 @@ Keputusan pemilik repo (3 Desember 2026): alamat kost adalah informasi publik ya
 
 14.7. THE SYSTEM SHALL tidak menampilkan tombol WhatsApp di widget untuk `location`, dan `location` menghentikan hitungan `no_data` beruntun seperti `answer` (Requirement 3.3).
 
+14.8. (Uji independen #2, 4 Desember 2026) THE SYSTEM SHALL mencocokkan kata kunci lokasi pada teks yang sudah dinormalisasi (`normalize_question_text`) dan sudah dibuang token isiannya (sapaan dan partikel seperti "ya", "kak", "sih", "dong", "deh", "nih", "min", "gan", "kah"), sehingga "dimana ya kak kostnya" sama dengan "dimana kostnya". Variasi ditulis dari prinsip: "di mana", "dimana", "dmn", "lokasi", "alamat", "letak"/"letaknya", "posisi", "arah ke", "rute ke".
+
+14.9. THE SYSTEM SHALL tidak menganggap pertanyaan akses jalan ("jalan ke kost bisa dilewati mobil?") sebagai pertanyaan lokasi; pertanyaan itu tetap dijawab dari FAQ akses.
+
 ## Requirement 15 — Daftar fasilitas yang tercatat (uji independen pemilik repo)
 
 15.1. THE SYSTEM SHALL membuat satu potongan ringkasan fasilitas (`chatbot-rag` R1.12) berisi fasilitas yang ada di semua kamar publik, fasilitas yang ada di sebagian kamar, dan fasilitas bersama dari profil kost.
 
 15.2. WHEN pertanyaan berbentuk "apa saja" (misalnya "fasilitas apa saja") THE SYSTEM SHALL mengizinkan Gemini menjawab dengan daftar yang tercatat, diawali "yang tercatat di katalog", tanpa menyatakan fasilitas lain tidak ada.
 
-15.3. WHEN daftar yang tercatat di potongan menjawab pertanyaan "apa saja" THE SYSTEM SHALL meminta penilai mengisi `answerable: true`.
+15.3. WHEN daftar yang tercatat di potongan menjawab pertanyaan "apa saja" THE SYSTEM SHALL meminta penilai mengisi `answerable: true` (sejak R18: `"full"`).
 
 15.4. THE SYSTEM SHALL mengukur perubahan ini dengan set uji terpisah berlabel "uji independen pemilik repo" (`data/eval/uji-independen-pemilik/questions.csv`) yang memuat pertanyaan asli pemilik, parafrasa, dan kontrol bukan lokasi, dijalankan sebelum dan sesudah perubahan dengan Gemini sungguhan. Set ini terpisah dari set RAG dan set percakapan.
+
+## Requirement 16 — Rekomendasi hanya kamar tersedia (uji independen pemilik repo #2)
+
+Keputusan pemilik repo (4 Desember 2026), aturan keras `CLAUDE.md` bagian 7. Pada uji live, pertanyaan "Budget 700k, non-AC buat 1 orang ada nggak?" dijawab dengan kamar yang sudah terisi.
+
+16.1. THE SYSTEM SHALL tidak pernah menawarkan atau merekomendasikan kamar berstatus terisi atau belum terkonfirmasi (termasuk status simulasi) sebagai pilihan.
+
+16.2. WHEN pengunjung bertanya langsung tentang kamar tertentu (kode kamarnya disebut) atau justru menanyakan kamar yang terisi THE SYSTEM SHALL boleh menyebut kamar itu, selalu bersama statusnya.
+
+16.3. WHEN jawaban berasal dari jalur hitung kamar (Requirement 17) THE SYSTEM SHALL memeriksa setiap kode kamar yang disebut di jawaban Gemini. IF ada kode kamar yang tidak berstatus tersedia terkonfirmasi THEN THE SYSTEM SHALL mengganti jawaban itu dengan jawaban cadangan (`reply_type: "fallback"`, `fallback_reason: "provider_error"`) dan menulis log `output_guard_status` tanpa teks.
+
+16.4. THE SYSTEM SHALL mengisi `room_codes` jawaban jalur hitung hanya dengan kode yang disebut di jawaban, atau bila tidak ada, dengan kamar hasil hitungan (semuanya tersedia).
+
+## Requirement 17 — Pertanyaan kamar dengan syarat dihitung (uji independen pemilik repo #2)
+
+Pertanyaan seperti "paling murah apa", "kost tidak ada AC berapa", "kost yang masih ada apa", dan "budget 700k non-AC" adalah hitungan atas fakta kamar, bukan pencarian kemiripan. Parser ditulis dari prinsip, sebelum set uji #2 dijalankan, dan tidak dituning ke set itu.
+
+17.1. THE SYSTEM SHALL mengenali syarat berikut secara deterministik di `kost-ml`, pada teks yang sudah dinormalisasi:
+- AC atau tanpa AC, termasuk negasi ("tanpa AC", "tidak ada AC", "gak pake AC", "non AC", "non-AC", "bukan AC"); bila keduanya muncul, syarat AC diabaikan;
+- kamar mandi dalam atau luar;
+- batas budget ("700k", "700rb", "700 ribu", "Rp700.000", "0,7 jt", "di bawah ...", "maks ...", "budget ...");
+- urutan: termurah, termahal, terbesar;
+- ketersediaan ("masih ada", "kosong", "tersedia");
+- kata rekomendasi ("rekomendasi", "saran", "cocok", "mending", "pilihan", "terbaik").
+
+17.2. THE SYSTEM SHALL tidak membaca angka tanpa satuan uang dan tanpa kata pembatas (misalnya "1 orang", "2 kamar") sebagai harga. [asumsi] Angka 100 sampai 9.999 tepat setelah "budget", "maks", atau "di bawah" dibaca dalam ribuan rupiah, karena harga yang dibicarakan adalah sewa bulanan.
+
+17.3. WHEN pesan memuat setidaknya satu syarat urutan atau budget, memuat ketersediaan atau rekomendasi bersama kata kamar ("kamar", "kost", "kos", "kosan", "unit") atau syarat AC atau kamar mandi, atau memuat syarat AC atau kamar mandi bersama isyarat memilih kamar ("kamar", "kost", "kos", "apa", "mana", "yang", "ada", "berapa", "harga") THE SYSTEM SHALL menyaring fakta kamar yang dikirim `kost-web`, hanya kamar tersedia secara bawaan, mengurutkannya, lalu mengirim hasil hitungan ke Gemini dengan instruksi menjawab hanya dari hasil itu. Jalur ini tidak memanggil embedding dan dicatat dengan `answer_path: "computed"`.
+
+17.4. THE SYSTEM SHALL tidak memakai jalur hitung bila pesan menyebut kode kamar yang dikenal, menanyakan kamar terisi atau penuh, atau memuat topik aturan atau biaya di luar sewa (misalnya listrik, tamu, jam malam, rokok, hewan, survei, sekamar berdua, teman, deposit, DP, jaminan). Pertanyaan itu tetap lewat retrieval.
+
+17.4a. (Ditambahkan 4 Desember 2026 setelah evaluasi ulang; temuan dari test RAG R098, R102, R105 dan *guardrails* G04, dicatat sebagai temuan, bukan penyesuaian data uji.) THE SYSTEM SHALL juga tidak memakai jalur hitung bila pesan:
+- memuat syarat yang tidak bisa disaring hitungan: rumah atau bangunan (depan, belakang), lantai, atau perabot ("perabot", "kosongan");
+- menyebut fasilitas kamar tercatat selain AC dan kamar mandi (kata pertama label fasilitas, misalnya "kipas", "lemari", "kasur");
+- menanyakan tempat menginap lain ("penginapan", "hotel", "kost lain", "selain tempat ini");
+- menanyakan penghuni atau penyewa.
+
+Selain itu, "murah" tanpa "paling", "yang", atau awalan "ter-" tidak dibaca sebagai urutan.
+
+17.5. WHEN tidak ada kamar tersedia yang cocok dengan semua syarat THE SYSTEM SHALL meminta Gemini menyatakan hal itu dan menawarkan alternatif terdekat yang tersedia: lebih dulu tanpa batas budget dengan syarat lain tetap, lalu tanpa syarat lain, selalu yang termurah. Kamar terisi atau belum terkonfirmasi tidak pernah menjadi alternatif.
+
+17.6. [asumsi] Urutan "terbesar" memakai kata ukuran pada tipe kamar (besar/luas, lalu lainnya, lalu kecil), karena luas kamar tidak tercatat. WHEN tidak ada tipe kamar yang memuat kata ukuran THE SYSTEM SHALL menyertakan catatan bahwa ukuran kamar belum tercatat.
+
+17.7. THE SYSTEM SHALL tetap menjalankan penjaga *prompt injection*, privasi, transaksi, handoff, kode tak dikenal, dan lokasi lebih dulu, lalu pil (R4.7), baru jalur hitung.
+
+17.8. THE SYSTEM SHALL mencatat jenis syarat di log `chat_answer` (`room_query=`) hanya sebagai token tetap, misalnya `ac_no,budget,sort_cheapest`, tanpa angka budget dan tanpa teks pertanyaan.
+
+## Requirement 18 — Jawaban sebagian (uji independen pemilik repo #2)
+
+18.1. THE SYSTEM SHALL meminta penilai (R11) mengisi `answerable` dengan `"full"` bila FAKTA TERVERIFIKASI menjawab seluruh pertanyaan, `"partial"` bila hanya menjawab sebagian, dan `"none"` bila tidak menjawab sama sekali.
+
+18.2. WHEN penilai mengembalikan `"partial"` dengan balasan tidak kosong THE SYSTEM SHALL menjawab `reply_type: "answer"` dengan `partial: true`. Balasan Gemini menjawab bagian yang ada infonya dan menyebut dengan jelas bagian yang belum ada infonya; `kost-ml` lalu menambah satu kalimat tetap yang menawarkan bertanya ke pengelola, dan widget menampilkan tombol WhatsApp sebagai pilihan.
+
+18.3. WHEN penilai mengembalikan `"none"` atau keluaran tidak sah THE SYSTEM SHALL tetap menjawab `no_data` (R11.3).
+
+18.4. THE SYSTEM SHALL mencatat `partial` di `chatEvents` (boolean, tanpa teks) dan tidak menghitung jawaban `partial` sebagai `no_data` untuk handoff (R3.3).
+
+18.5. WHEN bagian pertanyaan gugur karena jawaban bagian lain (misalnya "kapan deposit dikembalikan" padahal tidak ada deposit) THE SYSTEM SHALL meminta penilai menilai jawaban itu `"full"`, bukan `"partial"`.
+
+18.6. IF `kost-ml` lama tidak mengirim `partial` THEN `kost-web` SHALL membacanya sebagai `false`.
+
+18.7. THE SYSTEM SHALL mengukur R14.8, R16–R18 dengan set uji terpisah berlabel "uji independen pemilik repo #2" (`data/eval/uji-independen-pemilik-2/`) berisi 10 pertanyaan asli pemilik dari uji live 4 Desember 2026, dijalankan sebelum dan sesudah perubahan dengan Gemini sungguhan. Set #2 dipakai untuk memperbaiki sistem, jadi tidak lagi independen; hal ini dicatat di README set itu.

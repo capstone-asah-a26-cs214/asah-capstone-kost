@@ -36,13 +36,16 @@ from app.services.chat_suggestions import (
     used_topic_keys,
 )
 from app.services.chat_prompts import (
+    COMPUTED_SYSTEM_INSTRUCTION,
     REPLY_SCHEMA,
     RETRIEVAL_SYSTEM_INSTRUCTION,
     SYSTEM_INSTRUCTION,
+    build_computed_context,
     build_limited_context,
     build_retrieval_context,
     build_user_prompt,
 )
+from app.services.room_query import compute_rooms, is_available, parse_room_query
 from app.services.classifier import ClassificationResult
 from app.services.gemini import (
     Gemini,
@@ -280,6 +283,10 @@ class ChatPlan(NamedTuple):
     judged: bool = False
     pill_key: str | None = None
     refused_suggestions: tuple[str, ...] = ()
+    # chatbot-conversation R16, R17 (contract 0.16): a computed room answer is a recommendation,
+    # so it may name available rooms only; `room_query` holds the log tokens of its conditions.
+    recommendation: bool = False
+    room_query: str | None = None
 
 
 def _match_mentioned_rooms(message: str, rooms: list[ChatRoomFact]) -> tuple[list[ChatRoomFact], bool]:
@@ -826,6 +833,44 @@ def _retrieval_plan(
     )
 
 
+_COMPUTED_CHUNK_KEYS = frozenset({"room_summary:price", "room_summary:availability", "room_summary:ac"})
+
+
+def room_query_plan(request: ChatRequest, classification: ClassificationResult | None) -> ChatPlan | None:
+    """chatbot-conversation R17: a room question with conditions, computed over request.rooms.
+
+    Runs after the guards and the pills, before retrieval, and never calls the embedding model.
+    Only available, confirmed rooms (and available alternatives) reach Gemini (R16).
+    """
+    query = parse_room_query(request.message, request.rooms)
+    if query is None:
+        return None
+    result = compute_rooms(query, request.rooms)
+    context = build_computed_context(query=query, result=result, request=request)
+    prompt = build_user_prompt(
+        message=request.message,
+        history=_prompt_history(request),
+        context=context,
+        judged=True,
+    )
+    rooms = [*result.matches, *result.alternatives]
+    used = topic_keys_for_chunk_keys(_COMPUTED_CHUNK_KEYS, request.rooms, request.faq, request.profile)
+    return ChatPlan(
+        None,
+        prompt,
+        rooms,
+        effective_classification(classification),
+        None,
+        "computed",
+        tuple(rooms),
+        suggestions=tuple(suggestions_for(request, exclude_keys=used)),
+        judged=True,
+        refused_suggestions=tuple(suggestions_for(request)),
+        recommendation=True,
+        room_query=query.tokens(),
+    )
+
+
 def pill_retrieval(request: ChatRequest) -> RetrievalResult | None:
     """R4.7: the source chunks of the pill this message equals, or None. No embedding is used."""
     pill = match_suggestion(request.message, request.rooms, request.faq, request.profile)
@@ -846,8 +891,8 @@ def prepare_chat_plan(
     follow_up: bool = False,
     out_of_scope_below: float | None = None,
 ) -> ChatPlan:
-    """Guards, then a pill's own sources, then retrieval, then the FAQ keyword fallback
-    (chatbot-rag R3, chatbot-conversation R4.7 and R10).
+    """Guards, then a pill's own sources, then the room computation, then retrieval, then the FAQ
+    keyword fallback (chatbot-rag R3, chatbot-conversation R4.7, R10, and R17).
 
     `retrieval` is None when retrieval is off; a result with `failure` set means the
     embedding call failed or timed out. Both use the keyword path. `follow_up` tells whether
@@ -864,6 +909,11 @@ def prepare_chat_plan(
             retrieval, follow_up = pill, False
     if retrieval is not None and retrieval.pill:
         return _retrieval_plan(request, classification, retrieval, follow_up)
+
+    # chatbot-conversation R17 (contract 0.16, step 4c): after the pills, before retrieval.
+    computed = room_query_plan(request, classification)
+    if computed is not None:
+        return computed
 
     if retrieval is not None and retrieval.failure is None:
         if retrieval.hits and retrieval.hits[0].chunk.key == LOCATION_CHUNK_KEY:
@@ -893,12 +943,17 @@ def retrieval_query_for(request: ChatRequest) -> tuple[str, bool]:
     return retrieval_query(request.message, previous_questions(request))
 
 
-Judge = Literal["answerable", "not_answerable", "invalid", "-"]
+# Log names: "answerable" is a "full" verdict and "not_answerable" a "none" verdict, kept from
+# contract 0.13 so the evaluation pipelines still read older logs (contract 0.16).
+Judge = Literal["answerable", "partial", "not_answerable", "invalid", "-"]
+Verdict = Literal["full", "partial", "none"]
+_VERDICTS: frozenset[str] = frozenset({"full", "partial", "none"})
 
 
-def parse_judged_reply(raw: object) -> tuple[bool | None, str]:
-    """chatbot-conversation R11: (answerable, reply) from Gemini's JSON, or (None, "") when the
-    output is not a JSON object with a boolean `answerable` and a string `reply`."""
+def parse_judged_reply(raw: object) -> tuple[Verdict | None, str]:
+    """chatbot-conversation R11 and R18: (verdict, reply) from Gemini's JSON, or (None, "") when the
+    output is not a JSON object with `answerable` "full", "partial", or "none" and a string `reply`.
+    A boolean `answerable` (the schema before contract 0.16) is not valid."""
     if not isinstance(raw, str):
         return None, ""
     try:
@@ -909,9 +964,19 @@ def parse_judged_reply(raw: object) -> tuple[bool | None, str]:
         return None, ""
     answerable = data.get("answerable")
     reply = data.get("reply")
-    if not isinstance(answerable, bool) or not isinstance(reply, str):
+    if not isinstance(answerable, str) or answerable not in _VERDICTS or not isinstance(reply, str):
         return None, ""
-    return answerable, reply.strip()
+    return answerable, reply.strip()  # type: ignore[return-value]
+
+
+def names_unavailable_room(reply: str, rooms: list[ChatRoomFact]) -> bool:
+    """chatbot-conversation R16.3: the reply names a room that is not available and confirmed."""
+    lower = reply.casefold()
+    return any(
+        not is_available(room)
+        and re.search(rf"(?<![A-Za-z0-9_-]){re.escape(room.code.casefold())}(?![A-Za-z0-9_-])", lower)
+        for room in rooms
+    )
 
 
 def _judge_refusal(
@@ -963,6 +1028,7 @@ def generate_chat_reply(
     judged: bool = False,
     pill_key: str | None = None,
     refused_suggestions: tuple[str, ...] | list[str] = (),
+    recommendation: bool = False,
 ) -> tuple[ChatResponse, str | None, Judge]:
     """Call Gemini synchronously (intended for worker thread) and enforce output safety.
 
@@ -989,7 +1055,7 @@ def generate_chat_reply(
             raw_reply = gemini.generate(
                 prompt,
                 timeout_seconds=timeout_seconds,
-                system_instruction=RETRIEVAL_SYSTEM_INSTRUCTION,
+                system_instruction=COMPUTED_SYSTEM_INSTRUCTION if answer_path == "computed" else RETRIEVAL_SYSTEM_INSTRUCTION,
                 response_schema=REPLY_SCHEMA,
             )
         else:
@@ -1005,15 +1071,19 @@ def generate_chat_reply(
     except (GeminiProviderError, GeminiUnavailable, Exception):  # noqa: BLE001
         return fallback(chat_faq.PROVIDER_ERROR_REPLY, "provider_error"), "provider_error", judge
 
+    partial = False
     if judged:
-        answerable, cleaned = parse_judged_reply(raw_reply)
-        if answerable is None:
+        verdict, cleaned = parse_judged_reply(raw_reply)
+        if verdict is None:
             judge = "invalid"
-        elif not answerable or not cleaned:
-            judge = "not_answerable" if not answerable else "invalid"
+        elif verdict == "none":
+            judge = "not_answerable"
+        elif not cleaned:
+            judge = "invalid"
         else:
-            judge = "answerable"
-        if judge != "answerable":
+            judge = "answerable" if verdict == "full" else "partial"
+            partial = verdict == "partial"
+        if judge not in ("answerable", "partial"):
             refused = _judge_refusal(
                 request,
                 classification=classification,
@@ -1031,12 +1101,19 @@ def generate_chat_reply(
     if promises_action(cleaned):
         return fallback(chat_faq.FAQ_ACTION_REPLY, "out_of_scope"), "output_guard_action", judge
 
+    if recommendation and names_unavailable_room(cleaned, request.rooms):
+        # chatbot-conversation R16.3: an occupied or unconfirmed room is never offered as a choice.
+        return fallback(chat_faq.PROVIDER_ERROR_REPLY, "provider_error"), "output_guard_status", judge
+
     room_codes = _extract_reply_room_codes(
         cleaned,
         intent=classification.intent,
         relevant_rooms=relevant_rooms,
         all_rooms=request.rooms,
     )
+    if partial:
+        # R18.2: Gemini answered the part it has and named the missing part; the offer is fixed text.
+        cleaned = f"{cleaned} {chat_faq.PARTIAL_OFFER}"
     return (
         ChatResponse(
             reply=cleaned,
@@ -1051,6 +1128,7 @@ def generate_chat_reply(
             faq_match=faq_match,
             answer_path=answer_path,
             suggestions=list(suggestions),
+            partial=partial,
         ),
         None,
         judge,

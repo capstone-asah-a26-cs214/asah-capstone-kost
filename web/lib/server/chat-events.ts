@@ -8,7 +8,8 @@ import { firestoreRead, firestoreWrite } from "./firestore-call";
 // Metadata-only chatbot outcome log (spec 11 R7, owner decision 1 Dec 2026).
 // Each document stores ONLY WIB day, intent, isConfident, generatedBy,
 // fallbackReason, roomCodesCount, answerPath (chatbot-rag R4.2, contract 0.10),
-// replyType (chatbot-conversation R7.2, contract 0.11), and createdAt — NEVER
+// replyType (chatbot-conversation R7.2, contract 0.11), partial (R18.4,
+// contract 0.16), and createdAt — NEVER
 // message text, reply text, history, suggestions, visitor ID, cookie, IP
 // address, or user agent.
 //
@@ -27,9 +28,11 @@ export type ChatEventInput = {
   answerPath: ChatEventAnswerPath | null;
   // Contract 0.11 reply type; anything outside the list is stored as null.
   replyType?: string | null;
+  // Contract 0.16 partial-answer flag (chatbot-conversation R18.4); null when not given.
+  partial?: boolean | null;
 };
 
-const VALID_ANSWER_PATHS: ReadonlySet<string> = new Set(["retrieval", "keyword", "fallback"]);
+const VALID_ANSWER_PATHS: ReadonlySet<string> = new Set(["retrieval", "keyword", "computed", "fallback"]);
 
 function normalizeAnswerPath(value: unknown): ChatEventAnswerPath | null {
   return typeof value === "string" && VALID_ANSWER_PATHS.has(value) ? (value as ChatEventAnswerPath) : null;
@@ -76,6 +79,7 @@ export async function recordChatEvent(
     roomCodesCount: normalizeCount(input.roomCodesCount),
     answerPath: normalizeAnswerPath(input.answerPath),
     replyType: normalizeReplyType(input.replyType),
+    partial: typeof input.partial === "boolean" ? input.partial : null,
     createdAt: serverTimestamp(),
   };
   await firestoreWrite(() => getDb().collection(CHAT_EVENTS_COLLECTION).add(doc));
@@ -111,6 +115,8 @@ function toChatEventRecord(data: Record<string, unknown> | undefined): ChatEvent
     answerPath: normalizeAnswerPath(data.answerPath),
     // Events written before contract 0.11 have no replyType.
     replyType: normalizeReplyType(data.replyType),
+    // Events written before contract 0.16 have no partial.
+    partial: typeof data.partial === "boolean" ? data.partial : null,
   };
 }
 

@@ -126,6 +126,8 @@ type ChatTurn =
       suggestions: string[];
       // Contract 0.15: the map link of a location reply, null otherwise.
       mapsUrl: string | null;
+      // Contract 0.16: an answer that answers part of the question.
+      partial: boolean;
     };
 
 type ApiChatSuccess = {
@@ -138,6 +140,7 @@ type ApiChatSuccess = {
     suggest_contact: boolean;
     suggestions?: unknown;
     maps_url?: unknown;
+    partial?: unknown;
   };
 };
 
@@ -445,6 +448,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
             suggestContact: Boolean(data.suggest_contact),
             suggestions: cleanChatSuggestions(data.suggestions),
             mapsUrl: chatMapsUrl(replyType, data.maps_url),
+            partial: replyType === "answer" && data.partial === true,
           },
         ]);
         if (clearDraft) setDraft("");
@@ -650,7 +654,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                     );
                   }
                   const badge = chatReplyBadge(turn.replyType);
-                  const whatsappStyle = turn.suggestContact ? chatWhatsappStyle(turn.replyType) : "none";
+                  const whatsappStyle = turn.suggestContact ? chatWhatsappStyle(turn.replyType, turn.partial) : "none";
                   const isLatest = lastTurn?.id === turn.id;
                   return (
                     <li
@@ -704,8 +708,8 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                           <div className="pt-1">{renderWhatsappAction("prominent")}</div>
                         )}
                       </div>
-                      {/* R4.6: pills only under the latest reply; for no_data the
-                          WhatsApp option sits among them (R1.5). */}
+                      {/* R4.6: pills only under the latest reply; for no_data and a
+                          partial answer the WhatsApp option sits among them (R1.5, R18.2). */}
                       {isLatest && !isSending && (
                         <SuggestionPills
                           suggestions={turn.suggestions}

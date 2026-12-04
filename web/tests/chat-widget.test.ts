@@ -131,6 +131,14 @@ describe("reply types and pills of the widget (chatbot-conversation R1, R3.4, R4
     });
   });
 
+  // Contract 0.16 (chatbot-conversation R18.2): a partial answer offers WhatsApp among the pills.
+  it("shows WhatsApp as an option for a partial answer only", () => {
+    expect(chatWhatsappStyle("answer", true)).toBe("option");
+    expect(chatWhatsappStyle("answer", false)).toBe("none");
+    expect(chatWhatsappStyle("greeting", true)).toBe("none");
+    expect(chatWhatsappStyle("handoff", true)).toBe("prominent");
+  });
+
   it("puts no badge on small talk and answers, and a distinct badge on the rest", () => {
     for (const type of ["greeting", "thanks", "smalltalk", "answer", "location"] as const) {
       expect(chatReplyBadge(type)).toBeNull();

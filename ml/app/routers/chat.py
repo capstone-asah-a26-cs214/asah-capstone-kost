@@ -18,6 +18,7 @@ from app.services.chat import (
     pre_classifier_plan,
     prepare_chat_plan,
     retrieval_query_for,
+    room_query_plan,
 )
 from app.services.chat_faq import TIMEOUT_REPLY
 from app.services.chat_suggestions import select_suggestions
@@ -53,9 +54,11 @@ def _log_answer(
     history_count: int,
     follow_up: bool,
     judge: str = "-",
+    room_query: str | None = None,
 ) -> None:
     """chatbot-rag R4.3 and chatbot-conversation R7.1: one metadata line per answer, never the
-    question, history, reply, or chunk text."""
+    question, history, reply, or chunk text. Since contract 0.16 also `partial` and the fixed
+    tokens of the room computation conditions (R17.8), never the budget amount."""
     top_score, pill = "-", "no"
     if retrieval is None:
         hits, sources, failure, chunk_ids = 0, "-", retrieval_off or "-", "-"
@@ -74,7 +77,8 @@ def _log_answer(
         chunk_ids = ",".join(ids) or "-"
     get_logger().info(
         "chat_answer answer_path=%s intent=%s reply_type=%s fallback_reason=%s hits=%d sources=%s "
-        "chunk_ids=%s top_score=%s pill=%s judge=%s suggestions=%d history=%d follow_up=%s embedding_failure=%s",
+        "chunk_ids=%s top_score=%s pill=%s judge=%s partial=%s room_query=%s suggestions=%d history=%d "
+        "follow_up=%s embedding_failure=%s",
         response.answer_path,
         response.intent,
         response.reply_type,
@@ -85,6 +89,8 @@ def _log_answer(
         top_score,
         pill,
         judge,
+        "yes" if response.partial else "no",
+        room_query or "-",
         len(response.suggestions),
         history_count,
         "yes" if follow_up else "no",
@@ -124,15 +130,17 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
         *,
         guarded: bool = False,
         judge: str = "-",
+        room_query: str | None = None,
     ) -> ContractJSONResponse:
-        # A guarded answer never reached retrieval, so no "retrieval off" reason is logged for it.
+        # A guarded or computed answer never reached retrieval, so no "retrieval off" reason is logged.
         _log_answer(
             response,
             retrieval,
-            None if guarded else retrieval_off,
+            None if guarded or room_query is not None else retrieval_off,
             history_count=history_count,
             follow_up=follow_up,
             judge=judge,
+            room_query=room_query,
         )
         return ContractJSONResponse(response.model_dump(), headers={"Cache-Control": "no-store"})
 
@@ -164,7 +172,9 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
     # chatbot-conversation R4.7: a pill is answered from its own sources, without an embedding call.
     retrieval: RetrievalResult | None = pill_retrieval(body)
     query, follow_up = retrieval_query_for(body)
-    if retrieval is not None:
+    # chatbot-conversation R17 (contract 0.16, step 4c): a computed room question needs no embedding.
+    computed = room_query_plan(body, classification) if retrieval is None else None
+    if retrieval is not None or computed is not None:
         follow_up = False
     elif retriever is not None:
         # chatbot-rag R1.11: site only adds the location marker; its address is never a chunk.
@@ -183,7 +193,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
         if retrieval.failure is not None:
             get_logger().warning("Chat retrieval unavailable (%s); using the FAQ keyword path.", retrieval.failure)
 
-    plan = prepare_chat_plan(
+    plan = computed or prepare_chat_plan(
         body,
         classification,
         retrieval,
@@ -217,6 +227,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
                     judged=plan.judged,
                     pill_key=plan.pill_key,
                     refused_suggestions=plan.refused_suggestions,
+                    recommendation=plan.recommendation,
                 ),
                 abandon_on_cancel=True,
             )
@@ -236,7 +247,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
             answer_path=plan.answer_path,
             suggestions=list(plan.suggestions),
         )
-        return reply(response_model, retrieval, follow_up)
+        return reply(response_model, retrieval, follow_up, room_query=plan.room_query)
 
     if log_reason is not None:
         get_logger().warning("Chat fallback (%s).", log_reason)
@@ -245,7 +256,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
         ids = ",".join(dict.fromkeys(chunk_log_id(hit.chunk) for hit in retrieval.hits)) or "-"
         get_logger().warning("chat_pill_anomaly pill=%s judge=%s chunk_ids=%s", plan.pill_key, judge, ids)
 
-    return reply(response_model, retrieval, follow_up, judge=judge)
+    return reply(response_model, retrieval, follow_up, judge=judge, room_query=plan.room_query)
 
 
 @router.post(

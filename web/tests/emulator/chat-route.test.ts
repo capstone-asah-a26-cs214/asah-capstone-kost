@@ -300,6 +300,8 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
       suggestions: [],
       // Contract 0.15: a map link only for a location reply.
       maps_url: null,
+      // Contract 0.16: a kost-ml that does not send partial is read as false.
+      partial: false,
     });
 
     expect(kostMl.received).toHaveLength(1);
@@ -346,6 +348,7 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
       "generatedBy",
       "intent",
       "isConfident",
+      "partial",
       "replyType",
       "roomCodesCount",
     ]);
@@ -358,6 +361,8 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
       roomCodesCount: 1,
       answerPath: "retrieval",
       replyType: "answer",
+      // Contract 0.16: a kost-ml that sends no partial is recorded as a full answer.
+      partial: false,
     });
     const serializedEvent = JSON.stringify(eventDoc);
     expect(serializedEvent).not.toContain(MARK_MESSAGE);
@@ -527,6 +532,7 @@ describe("contract 0.11 reply types and suggestions (chatbot-conversation R4, R5
       suggest_contact: false,
       suggestions: ["Harga kamar AC"],
       maps_url: null,
+      partial: false,
     });
     const events = (await getDb().collection(CHAT_EVENTS_COLLECTION).get()).docs.map((doc) => doc.data());
     expect(events).toHaveLength(1);

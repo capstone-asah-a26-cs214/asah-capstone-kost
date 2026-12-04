@@ -35,7 +35,7 @@ def test_cache_answers_repeated_prompts_and_keys_on_every_setting(tmp_path: Path
     gemini = cached(tmp_path, inner)
     first = gemini.generate("p", timeout_seconds=1, system_instruction="s", response_schema=REPLY_SCHEMA)
     again = gemini.generate("p", timeout_seconds=1, system_instruction="s", response_schema=REPLY_SCHEMA)
-    assert first == again and json.loads(first)["answerable"] is True
+    assert first == again and json.loads(first)["answerable"] == "full"
     assert (gemini.new_calls, gemini.cache_hits, len(inner.calls)) == (1, 1, 1)
     assert gemini.key("p", "s", None) != gemini.key("p", "s", REPLY_SCHEMA) != gemini.key("p", "t", REPLY_SCHEMA)
     other_model = CachedGemini(inner, tmp_path / "gemini-cache", "gemini-other", "global", "LOW")

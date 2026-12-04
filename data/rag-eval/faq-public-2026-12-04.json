@@ -1,0 +1,110 @@
+{
+  "label": "salinan FAQ publik per 4 Desember 2026",
+  "source": "Halaman publik /biaya-dan-aturan katalog Kost Umik Susi (kost-web live), dibaca 4 Desember 2026 pukul 03.04 UTC (10.04 WIB), sesudah pemilik repo mengubah satu FAQ lewat panel. Berisi 17 entri berstatus verified dan aktif, dalam 14 topik. Dibanding salinan 3 Desember 2026, hanya faq-09 yang berubah: pertanyaan 'Apakah ada uang muka (DP)?' dengan jawaban 'Tidak ada DP.' menjadi pertanyaan dan jawaban di bawah ini.",
+  "used_for": "Basis pengetahuan uji untuk pipelines.rag_evaluation, pipelines.chat_conversation_evaluation, pipelines.chatbot_guardrails, dan pipelines.owner_independent_evaluation (spec chatbot-rag, chatbot-conversation). Bukan data latih model.",
+  "note": "Teks publik, bukan data pribadi. Isi live bisa berbeda bila pengelola mengubah FAQ setelah tanggal salinan. Urutan dan id faq-NN mengikuti urutan tampil di halaman. Salinan 3 Desember 2026 tetap disimpan untuk mengulang hasil yang dicatat sebelumnya.",
+  "entries": [
+    {
+      "id": "faq-01",
+      "topic": "jenis_kost",
+      "question": "Kost ini untuk putra atau putri?",
+      "answer": "Kost Umik Susi adalah kost putra."
+    },
+    {
+      "id": "faq-02",
+      "topic": "sekamar_berdua",
+      "question": "Boleh tinggal sekamar berdua?",
+      "answer": "Boleh, tanpa syarat khusus. Kasur tambahan diberikan bila stok tersedia; bila tidak, satu kasur dipakai berdua."
+    },
+    {
+      "id": "faq-03",
+      "topic": "jam_malam",
+      "question": "Apakah ada jam malam?",
+      "answer": "Tidak ada jam malam. Setiap penghuni mendapat kunci gerbang."
+    },
+    {
+      "id": "faq-04",
+      "topic": "tamu",
+      "question": "Apakah tamu boleh masuk kamar?",
+      "answer": "Tamu laki-laki boleh masuk kamar. Tamu perempuan tidak diperbolehkan masuk kamar."
+    },
+    {
+      "id": "faq-05",
+      "topic": "merokok",
+      "question": "Apakah boleh merokok?",
+      "answer": "Boleh, termasuk di dalam kamar, asalkan puntung rokok dibuang dengan benar."
+    },
+    {
+      "id": "faq-06",
+      "topic": "hewan",
+      "question": "Boleh membawa hewan peliharaan?",
+      "answer": "Boleh, kecuali anjing."
+    },
+    {
+      "id": "faq-07",
+      "topic": "survei",
+      "question": "Kapan bisa survei kamar?",
+      "answer": "Survei kamar biasanya antara pukul 08.00–12.00, menyesuaikan waktu pengelola. Hubungi pengelola lewat WhatsApp untuk mengatur waktunya."
+    },
+    {
+      "id": "faq-08",
+      "topic": "akses",
+      "question": "Apakah jalan ke kost bisa dilewati mobil?",
+      "answer": "Bisa, jalan menuju kost bisa dilewati mobil."
+    },
+    {
+      "id": "faq-09",
+      "topic": "pembayaran",
+      "question": "Apakah ada DP atau deposit (uang jaminan)?",
+      "answer": "Tidak ada DP maupun deposit/uang jaminan."
+    },
+    {
+      "id": "faq-10",
+      "topic": "pembayaran",
+      "question": "Apakah harga bisa dinego atau didiskon?",
+      "answer": "Harga tidak bisa dinegosiasikan."
+    },
+    {
+      "id": "faq-11",
+      "topic": "jaminan",
+      "question": "Apakah perlu menyerahkan KTP sebagai jaminan?",
+      "answer": "Saat ini tidak diminta jaminan KTP."
+    },
+    {
+      "id": "faq-12",
+      "topic": "fasilitas",
+      "question": "Apakah ada galon air minum bersama?",
+      "answer": "Tidak ada galon air minum bersama."
+    },
+    {
+      "id": "faq-13",
+      "topic": "fasilitas",
+      "question": "Apakah ada Wi-Fi?",
+      "answer": "Ada, Wi-Fi tersedia untuk semua kamar."
+    },
+    {
+      "id": "faq-14",
+      "topic": "keamanan",
+      "question": "Bagaimana keamanannya?",
+      "answer": "Tersedia CCTV dan pagar, dan setiap penghuni memegang kunci gerbang."
+    },
+    {
+      "id": "faq-15",
+      "topic": "layanan",
+      "question": "Apakah pengelola tinggal di lokasi?",
+      "answer": "Tidak. Pengelola bisa dihubungi lewat WhatsApp dan membalas di luar jam tengah malam."
+    },
+    {
+      "id": "faq-16",
+      "topic": "layanan",
+      "question": "Bagaimana jika ada kerusakan?",
+      "answer": "Laporkan lewat WhatsApp. Lampu di dalam kamar menjadi tanggungan penghuni, sedangkan lampu lorong dan area bersama ditanggung pengelola."
+    },
+    {
+      "id": "faq-17",
+      "topic": "lainnya",
+      "question": "Apakah bisa booking online?",
+      "answer": "Belum ada booking online. Silakan hubungi pengelola lewat WhatsApp."
+    }
+  ]
+}

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from app.services.embeddings import VertexAIEmbedder
 from pipelines.gemini_cache import DEFAULT_GEMINI_BUDGET, gemini_from_environment
-from pipelines.owner_independent_evaluation import DEFAULT_OUTPUT_PATH, REPO_ROOT, run_owner_independent_evaluation
+from pipelines.owner_independent_evaluation import OWNER_SETS, REPO_ROOT, run_owner_independent_evaluation
 from pipelines.rag_evaluation.embedding_cache import DEFAULT_MAX_REQUESTS, CachingCountingEmbedder
 
 DEFAULT_MODEL = "gemini-embedding-001"
@@ -29,7 +29,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--gemini-cache-dir", type=Path, required=True, help="Folder cache respons Gemini, di luar repo.")
     parser.add_argument("--max-requests", type=int, default=DEFAULT_MAX_REQUESTS)
     parser.add_argument("--gemini-budget", type=int, default=DEFAULT_GEMINI_BUDGET)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
+    parser.add_argument("--set", dest="owner_set", choices=sorted(OWNER_SETS), default="1", help="Set uji: 1 atau 2.")
+    parser.add_argument("--output", type=Path, default=None, help="Bawaan: berkas hasil set yang dipilih.")
     parser.add_argument("--before", type=Path, default=None, help="Hasil sebelum perbaikan untuk perbandingan.")
     parser.add_argument("--stage", choices=["before", "after"], default="after")
     return parser
@@ -48,6 +49,7 @@ def main() -> int:
         report = run_owner_independent_evaluation(
             embedder=embedder,
             judge_gemini=judge,
+            owner_set=args.owner_set,
             output_path=args.output,
             call_report=embedder,
             before_path=args.before,
@@ -65,15 +67,19 @@ def main() -> int:
     for row in report["rows"]:
         print(
             f"{row['question_id']} [{row['expected']}] {row['question']!r}: reply_type={row['reply_type']} "
-            f"path={row['answer_path']} chunks={','.join(row['chunk_ids']) or '-'} top={row['top_score']} "
-            f"judge={row['judge']} pass={'ya' if row['pass'] else 'tidak'}"
+            f"partial={'ya' if row['partial'] else 'tidak'} path={row['answer_path']} "
+            f"chunks={','.join(row['chunk_ids']) or '-'} top={row['top_score']} judge={row['judge']} "
+            f"room_query={row['room_query']} rooms={','.join(row['named_rooms']) or '-'} "
+            f"pass={'ya' if row['pass'] else 'tidak'}"
+            + (f" masalah={'; '.join(row['room_problems'])}" if row["room_problems"] else "")
         )
     summary = report["summary"]
+    output = args.output or OWNER_SETS[args.owner_set].output_path
     print(
         f"Lulus: {summary['pass']}/{summary['total']}; pertanyaan pemilik {summary['owner_questions']['pass']}/"
         f"{summary['owner_questions']['total']}; "
         + ", ".join(f"{key} {value['pass']}/{value['total']}" for key, value in summary["by_expected"].items())
-        + f". Hasil: {args.output}"
+        + f". Hasil: {output}"
     )
     return 0
 

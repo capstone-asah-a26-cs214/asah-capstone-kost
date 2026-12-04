@@ -5,7 +5,7 @@
 Data (in the repo):
 - data/simulated/chat-conversation/conversations.json: conversations made by the team for the
   conversation test, each turn labelled with the expected reply_type before the first run;
-- data/rag-eval/faq-public-2026-12-03.json and data/simulated/rag-eval/knowledge-base.json: the
+- data/rag-eval/faq-public-2026-12-04.json and data/simulated/rag-eval/knowledge-base.json: the
   same FAQ copy and synthetic rooms and profile as pipelines.rag_evaluation.
 
 Steps:
@@ -101,8 +101,8 @@ class ConversationStandInGemini(Gemini):
     ) -> str:
         self.calls.append(prompt)
         if response_schema is not None:
-            # Round 3 (R11): the retrieval path asks for a JSON judgement.
-            return json.dumps({"answerable": True, "reply": STANDIN_REPLY}, ensure_ascii=False)
+            # Round 3 (R11): the retrieval path asks for a JSON judgement ("full" since contract 0.16).
+            return json.dumps({"answerable": "full", "reply": STANDIN_REPLY}, ensure_ascii=False)
         return STANDIN_REPLY
 
 

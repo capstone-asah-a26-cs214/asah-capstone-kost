@@ -3,7 +3,8 @@
     python -m pipelines.rag_evaluation --cache-dir <folder outside the repo>
 
 Data (in the repo):
-- data/rag-eval/faq-public-2026-12-03.json: copy of the 17 public, verified FAQ entries;
+- data/rag-eval/faq-public-2026-12-04.json: copy of the 17 public, verified FAQ entries (since
+  4 December 2026; the 3 December copy differs only in faq-09 and is kept for older results);
 - data/simulated/rag-eval/knowledge-base.json: synthetic rooms and kost profile (simulation);
 - data/simulated/rag-eval/questions.csv: questions made by the team for the RAG test, each
   labelled with its correct sources, "none" (about the kost, but no answer in the knowledge
@@ -65,7 +66,7 @@ from pipelines.rag_evaluation.baseline_chunks import baseline_expected, build_ba
 
 ML_ROOT = Path(__file__).resolve().parents[2]
 REPO_ROOT = ML_ROOT.parent
-DEFAULT_FAQ_PATH = REPO_ROOT / "data" / "rag-eval" / "faq-public-2026-12-03.json"
+DEFAULT_FAQ_PATH = REPO_ROOT / "data" / "rag-eval" / "faq-public-2026-12-04.json"
 DEFAULT_KNOWLEDGE_BASE_PATH = REPO_ROOT / "data" / "simulated" / "rag-eval" / "knowledge-base.json"
 DEFAULT_QUESTIONS_PATH = REPO_ROOT / "data" / "simulated" / "rag-eval" / "questions.csv"
 DEFAULT_SPEC8_QUESTIONS_PATH = REPO_ROOT / "data" / "simulated" / "chatbot-questions" / "questions.csv"
@@ -75,7 +76,9 @@ DEFAULT_BASELINE_OUTPUT_PATH = REPO_ROOT / "docs" / "testing" / "rag-evaluation-
 DEFAULT_CONFIG_OUTPUT_PATH = DEFAULT_ARTIFACTS_DIR / RETRIEVAL_CONFIG_FILENAME
 
 QUESTION_LABEL = "dibuat tim untuk uji RAG"
-FAQ_LABEL = "salinan FAQ publik per 3 Desember 2026"
+FAQ_LABEL = "salinan FAQ publik per 4 Desember 2026"
+# Older copies stay loadable, so earlier results can be re-run from their own copy.
+FAQ_LABELS = frozenset({FAQ_LABEL, "salinan FAQ publik per 3 Desember 2026"})
 SIMULATION_LABEL_PREFIX = "DATA SIMULASI"
 NO_ANSWER = "none"
 OFF_TOPIC = "off_topic"
@@ -130,8 +133,8 @@ def _relative(path: Path) -> str:
 
 def load_faq(path: Path) -> list[dict[str, str]]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("label") != FAQ_LABEL:
-        raise ValueError(f"Label salinan FAQ harus tepat {FAQ_LABEL!r}.")
+    if data.get("label") not in FAQ_LABELS:
+        raise ValueError(f"Label salinan FAQ harus salah satu dari {sorted(FAQ_LABELS)!r}.")
     entries = data.get("entries")
     if not isinstance(entries, list) or not entries:
         raise ValueError("Salinan FAQ tidak memuat entri.")
@@ -326,6 +329,8 @@ class Judge:
             judged=plan.judged,
             pill_key=plan.pill_key,
             refused_suggestions=plan.refused_suggestions,
+            # Contract 0.16 (R16.3): the status guard of a computed recommendation, as in the router.
+            recommendation=plan.recommendation,
         )
         self._results[plan.prompt] = (response.reply_type, judge)
         return self._results[plan.prompt]
@@ -708,11 +713,15 @@ def run_rag_evaluation(
             run, requests[qid], classifications[qid], chosen_k, chosen_threshold, chosen_floor, judge
         )
         judge_value = "-"
-        if judge is not None and called:
+        answer_path: str | None = None
+        if called:
             plan = prepare_chat_plan(
                 requests[qid], classifications[qid], RetrievalResult(hits, top_score=_top_score(run))
             )
-            judge_value = judge.outcome(requests[qid], plan)[1]
+            # Contract 0.16 (R17): "computed" questions never use the retrieved chunks.
+            answer_path = plan.answer_path
+            if judge is not None:
+                judge_value = judge.outcome(requests[qid], plan)[1]
         top = _top_score(run)
         rows.append(
             {
@@ -731,6 +740,7 @@ def run_rag_evaluation(
                 "rag_sent_to_gemini": called,
                 "rag_reply_type": reply_type,
                 "rag_judge": judge_value,
+                "rag_answer_path": answer_path,
                 "rag_sources_sent": sorted(hit.chunk.key for hit in hits),
                 "legacy_sent_to_gemini": run.legacy_called,
                 "legacy_sources_sent": sorted(run.legacy_sources),
@@ -778,7 +788,11 @@ def run_rag_evaluation(
         "model_change_note": "Angka bisa berubah bila Google memperbarui model embedding; vektor dicache per model, dimensi, task, dan hash teks.",
         "seed": SEED,
         "data": {
-            "faq": {"path": _relative(faq_path), "sha256": _sha256_file(faq_path), "label": FAQ_LABEL},
+            "faq": {
+                "path": _relative(faq_path),
+                "sha256": _sha256_file(faq_path),
+                "label": json.loads(faq_path.read_text(encoding="utf-8")).get("label"),
+            },
             "knowledge_base": {"path": _relative(knowledge_base_path), "sha256": _sha256_file(knowledge_base_path)},
             "questions": {"path": _relative(questions_path), "sha256": _sha256_file(questions_path), "label": QUESTION_LABEL},
             "chunks": len(chunks),

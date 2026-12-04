@@ -1,0 +1,11 @@
+question_id,question,asal,expected,expected_sources,room_check,source_label,used_for_training
+Q01,dimana ya kak kostnya,pemilik repo,location,profile:location,,uji independen pemilik repo #2,false
+Q02,paling murah apa ya,pemilik repo,answer,,cheapest,uji independen pemilik repo #2,false
+Q03,kost paling murah apa,pemilik repo,answer,,cheapest,uji independen pemilik repo #2,false
+Q04,kost yang masih ada apa,pemilik repo,answer,,,uji independen pemilik repo #2,false
+Q05,"Kalau berdua sama temen, harga per kamar atau per orang? Nambah brp?",pemilik repo,partial,faq:faq-02,,uji independen pemilik repo #2,false
+Q06,Ada deposit atau uang jaminan ga? Baliknya kapan?,pemilik repo,answer,faq:faq-09,,uji independen pemilik repo #2,false
+Q07,Kalau aku sama temen nambah nggak?,pemilik repo,partial,faq:faq-02,,uji independen pemilik repo #2,false
+Q08,kost tidak ada ac berapa,pemilik repo,answer,,ac=false,uji independen pemilik repo #2,false
+Q09,kamar mana yang ada parkir,pemilik repo,answer,profile:shared-parkir-motor,,uji independen pemilik repo #2,false
+Q10,"Budget 700k, non-AC buat 1 orang ada nggak?",pemilik repo,answer,,ac=false;cheapest,uji independen pemilik repo #2,false

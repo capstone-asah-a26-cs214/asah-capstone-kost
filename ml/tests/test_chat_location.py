@@ -100,6 +100,40 @@ def test_survey_service_facility_and_people_questions_are_not_location(message: 
     assert not is_location_question(message)
 
 
+# --- R14.8 and R14.9 (4 December 2026): filler words, more forms, road access --------------------
+@pytest.mark.parametrize(
+    "message",
+    [
+        "dimana ya kak kostnya",
+        "di mana sih kak kosnya?",
+        "kost umik susi dimana ya",
+        "kostnya kak di mana dong",
+        "posisi kost dmn sih",
+        "posisinya di mana kak?",
+        "letaknya di mana ya",
+        "arah ke kost gimana kak",
+        "rute ke kosan dari kampus?",
+        "lokasi nya dong kak",
+    ],
+)
+def test_location_with_filler_words_and_more_forms(message: str) -> None:
+    assert is_location_question(message)
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Apakah jalan ke kost bisa dilewati mobil?",
+        "jalan ke kos bisa masuk mobil ga kak?",
+        "ibu kost tinggal di mana ya kak",
+        "penghuni kost dimana parkirnya?",
+        "kamar mandinya di mana ya kak?",
+    ],
+)
+def test_road_access_people_and_facilities_with_fillers_are_not_location(message: str) -> None:
+    assert not is_location_question(message)
+
+
 # --- R14.1: answered before any embedding call, never by Gemini --------------------------------
 
 
@@ -213,7 +247,7 @@ def test_address_in_an_earlier_assistant_reply_never_reaches_gemini(capsys: pyte
         {"role": "user", "content": "kostnya dimana"},
         {"role": "assistant", "content": f"Kost Umik Susi beralamat di {ADDRESS}. Ada lagi yang ingin kakak tanyakan?"},
     ]
-    body = client.post("/chat", json=full_payload("harga kamar AC berapa kak?", history=history)).json()
+    body = client.post("/chat", json=full_payload("harga sewa kamar per bulan berapa kak?", history=history)).json()
     assert body["reply_type"] == "answer"
     assert len(fake.calls) == 1
     assert all(ADDRESS not in prompt for prompt in fake.calls)
@@ -298,15 +332,15 @@ def test_instruction_allows_the_recorded_list_for_what_all_questions() -> None:
     # The earlier rules stay.
     assert "yang tercatat hanya" in SYSTEM_INSTRUCTION and "satu-satunya" in SYSTEM_INSTRUCTION
     assert "BUKAN tidak ada" in SYSTEM_INSTRUCTION
-    assert "apa saja" in RETRIEVAL_JSON_RULES and "\"answerable\": true" in RETRIEVAL_JSON_RULES
+    assert "apa saja" in RETRIEVAL_JSON_RULES and "\"answerable\": \"full\"" in RETRIEVAL_JSON_RULES
 
 
 def test_json_example_for_the_recorded_list_is_valid() -> None:
     outputs = re.findall(r"Keluaran ideal: (\{.*\})", FEW_SHOT_JSON_EXAMPLES)
     parsed = [json.loads(item) for item in outputs]
-    assert len(parsed) == 5
-    last = parsed[-1]
-    assert last["answerable"] is True
+    assert len(parsed) == 7
+    last = parsed[4]
+    assert last["answerable"] == "full"
     assert last["reply"].startswith("Yang tercatat di katalog")
 
 
