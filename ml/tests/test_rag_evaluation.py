@@ -132,7 +132,7 @@ def test_pipeline_runs_offline_and_writes_report_and_config(tmp_path: Path) -> N
     output = tmp_path / "report.json"
     config = tmp_path / "config.json"
     report = run_rag_evaluation(
-        embedder=cached, output_path=output, config_output_path=config, run_date="2026-12-03", call_report=cached
+        embedder=cached, output_path=output, candidate_output_path=config, run_date="2026-12-03", call_report=cached
     )
     assert report["selection"]["chosen_on"] == "dev"
     assert 1 <= report["selection"]["top_k"] <= 5
@@ -154,7 +154,7 @@ def test_pipeline_runs_offline_and_writes_report_and_config(tmp_path: Path) -> N
     # A rerun hits the cache only and gives the same report.
     again = CachingCountingEmbedder(FakeEmbedder(), tmp_path / "cache", repo_root=REPO_ROOT)
     second = run_rag_evaluation(
-        embedder=again, output_path=tmp_path / "again.json", config_output_path=tmp_path / "c2.json", run_date="2026-12-03", call_report=again
+        embedder=again, output_path=tmp_path / "again.json", candidate_output_path=tmp_path / "c2.json", run_date="2026-12-03", call_report=again
     )
     assert again.api_requests == 0
     assert second["selection"] == report["selection"]
@@ -165,7 +165,7 @@ def test_pipeline_runs_offline_and_writes_report_and_config(tmp_path: Path) -> N
     baseline = run_rag_evaluation(
         embedder=FakeEmbedder(),
         output_path=tmp_path / "baseline.json",
-        config_output_path=baseline_config,
+        candidate_output_path=baseline_config,
         run_date="2026-12-03",
         baseline_chunking=True,
     )

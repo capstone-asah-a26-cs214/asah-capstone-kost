@@ -25,6 +25,10 @@ class GeminiBudgetExceeded(RuntimeError):
     """A run needed more new Gemini calls than its budget allows."""
 
 
+class GeminiCallFailed(RuntimeError):
+    """A Gemini call still failed after its retries (chatbot-rag R5.18); the run writes nothing."""
+
+
 class _Generator(Protocol):
     def generate(
         self,
@@ -57,6 +61,8 @@ class CachedGemini:
     new_calls: int = 0
     cache_hits: int = 0
     failures: int = 0
+    # chatbot-rag R5.18: calls repeated after a failure (pipelines that retry count them here).
+    retried_calls: int = 0
     budget_hit: bool = False
     _memory: dict[str, str] = field(default_factory=dict)
 
@@ -148,6 +154,7 @@ class CachedGemini:
             "new_calls": self.new_calls,
             "cache_hits": self.cache_hits,
             "failed_calls": self.failures,
+            "retried_calls": self.retried_calls,
             "budget": self.budget,
         }
 

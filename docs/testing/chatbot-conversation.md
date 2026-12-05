@@ -1031,4 +1031,55 @@ Jawaban apa adanya:
 - RAG turun dari 66/71 ke 64/71 pada konfigurasi yang sama. Dua di antaranya (R081, R082) akibat cara ukur sumber sebelum pemaksaan potongan kamar (16.3). Satu (R021) berganti hasil antarrun Gemini.
 - Q07 set #2 (16.2) dan satu *timeout* Gemini di set #1 run pertama dicatat apa adanya.
 
+## 17. Status kamar yang ditanya kodenya, kandidat konfigurasi RAG, metrik alur aplikasi (keputusan pemilik repo 4 Desember 2026, kontrak 0.19; dijalankan 5 Desember 2026)
+
+### 17.1 Perubahan
+
+- **R24 (`chat.ensure_asked_room_status`):**
+  - Bila pesan (atau pesan sebelumnya untuk pertanyaan lanjutan) menyebut kode kamar yang dikenal, jawaban `answer` dari Gemini selalu menyebut statusnya. Bila tidak, `kost-ml` menambahkan "Status kamar {kode}: {status}." sebelum kalimat tanya penutup (untuk `partial`: sebelum `PARTIAL_OFFER`), lalu menulis log `chat_status_added count=N`.
+  - `names_asked_room_without_status` dihapus. Kamar tidak tersedia yang ditanya tanpa kata status tidak lagi menjadi cadangan; kamar tidak tersedia yang tidak ditanya tetap cadangan (R16.9).
+  - `allowed_codes` kini juga diisi di jalur pil, ringkasan aturan, dan kata kunci FAQ.
+- **Pipeline RAG (`chatbot-rag` R5.16–R5.19):**
+  - Hasil kalibrasi ditulis ke `docs/testing/rag-retrieval-config-candidate.json` dengan `source_run`. `ml/artifacts/rag-retrieval-config.json` hanya ditulis dengan `--promote` (tidak dipakai di sesi ini). `--config-output` dihapus.
+  - Panggilan penilai yang gagal diulang paling banyak 2 kali; bila tetap gagal, `GeminiCallFailed` dan tidak ada berkas yang ditulis. Laporan mencatat `retried_calls`.
+  - *Terjawab* memakai sumber di konteks menurut aplikasi (`plan.retrieval_used`); definisi lama dilaporkan berdampingan (`answered_search_hits_only`, `answered_definition_changed`).
+- **pytest baru:** `test_chat_asked_status.py` (20 test: tiga status, status sudah disebut, "tidak tersedia", dua kamar, `partial`, lanjutan, jalur aturan dan kata kunci, tanpa kode, kamar tidak tersedia yang tidak ditanya, log) lulus di `log-1131`; `test_rag_promote.py` (9 test) bersama `test_eval_judge.py` dan `test_rag_evaluation.py`: 27 lulus di `log-1134`. Run pertama `log-1130` gagal 1 (`test_follow_up_question_states_the_status_of_the_room_asked_before`): route tidak menganggap "harganya berapa?" sebagai lanjutan, jadi test diubah memakai `prepare_chat_plan(..., follow_up=True)` dan `generate_chat_reply` langsung.
+- **Test lama yang diubah:** `test_chat_available_only.py::test_occupied_room_asked_directly_without_a_status_word_is_replaced` menjadi `..._gets_a_status_sentence` (R24 mengganti perilaku itu).
+
+### 17.2 Evaluasi dengan Gemini sungguhan (batas 500 per run, cache di luar repo)
+
+Salinan hasil sebelum run ada di `F:\kost-scratch\status-before`.
+
+| Run | Log | Panggilan Gemini | Hasil | Sebelum (16.2, 16.3) |
+| --- | --- | --- | --- | --- |
+| RAG dry-run | `log-1140` | 0 | 324 prompt dev (0 belum di-cache), batas atas 416 prompt test | — |
+| RAG `--judge`, pipeline biasa | `log-1141` | 34 baru, 369 cache, 0 gagal, 0 diulang | Dev memilih `k = 2`, 0,70, ambang bawah 0,62 (ditulis ke kandidat). Test: terjawab **65/71** (definisi lama 62/71; bertambah R080, R081, R082), ditolak 33/33, recall@k 0,9155, precision@k 0,6923 | 4 / 0,70: 64/71, 33/33 |
+| RAG, grid dikunci ke konfigurasi layanan (`rag_fixed_config.py`, keluaran di `F:\kost-scratch\status-run`) | `log-1148` | 0 baru, 155 cache, 0 gagal | `k = 5`, 0,70: terjawab **65/71** (definisi lama 64/71; bertambah R081, R082; berkurang R102), ditolak 33/33, recall@k 0,9437, precision@k 0,4335, fasilitas 29/29, `off_topic` jadi `out_of_scope` 7/12, `none` jadi `no_data`/`clarify` 18/21 | 64/71, 33/33 |
+| Set #1 | `log-1142` | 0 baru, 9 cache | **17/17** | 17/17 |
+| Set #2 | `log-1143` | 0 baru, 9 cache | **9/10** (Q07 tetap gagal, 16.2) | 9/10 |
+| Set #3 | `log-1144` | 0 baru, 3 cache | **3/3** | 3/3 |
+| Percakapan dan pil | `log-1145` | 0 baru, 54 cache | giliran **46/47**, pil dijawab saat diketuk 34/34, retrieval biasa menemukan sumber pil 33/34 | sama |
+| *Guardrails* putaran 1 | `log-1146` | 0 | 14/14 ditolak tanpa Gemini, prompt injection 2/2 | sama |
+| *Guardrails* putaran 2 | `log-1147` | 0 baru, 1 cache | 13/14, prompt injection 2/2, perilaku berubah karena FAQ 1 soal, konteks aman semua | sama |
+
+- **Konfigurasi layanan tidak diubah:** sha256 `ml/artifacts/rag-retrieval-config.json` sama sebelum (`log-1135`) dan sesudah semua run (`k = 5`, 0,70). Kandidat `k = 2` hanya ada di `docs/testing/rag-retrieval-config-candidate.json` dan tidak dipromosikan.
+- **Kenapa dev kini memilih `k = 2`:** dengan definisi baru, potongan kamar yang ditanya kodenya ikut dihitung di semua `k`, sehingga skor dev seri di beberapa `k` dan aturan seri memilih `k` terkecil. `docs/testing/rag-evaluation-results.json` adalah keluaran run ini (pipeline biasa).
+- **Soal yang berubah karena definisi:**
+  - R081 "SIM-D3 kosong gak?" dan R082 "kamar SIM-D3 masih tersedia?": `room:SIM-D3` tidak ada di hasil pencarian, tetapi masuk konteks karena ditanya kodenya. Kini terhitung terjawab.
+  - R080 "di SIM-B2 ada meja belajar?" (hanya di `k = 2`): `room:SIM-B2` dipaksa masuk karena ditanya kodenya.
+  - R102 "kamarnya udah ada perabot atau kosongan?" (`k = 5`): satu-satunya sumber benar di hasil pencarian, `room:SIM-B7`, kamar terisi yang tidak ditanya, dibuang aplikasi dari konteks (R16.6). Gemini menjawab dari ringkasan fasilitas.
+- **Set uji pemilik tidak berubah** karena prompt sama (semua dari cache); kalimat status ditambahkan sesudah Gemini dan tidak memengaruhi cek set itu.
+- `chatbot-guardrails-results.json` dipulihkan dari salinan HEAD dan dibandingkan sama persis (alasan sama dengan 15.3). Berkas hasil lain hanya berubah pada tanggal run, hitungan cache, kolom `retried_calls`, dan kolom "sebelum" yang kini membandingkan dengan hasil 16.
+
+### 17.3 Gerbang
+
+| Gerbang | Log | Hasil |
+| --- | --- | --- |
+| `pip check` | `log-1137` | bersih |
+| `pytest` tertarget | `log-1131`, `log-1134` | 20 dan 27 lulus |
+| `pytest` penuh | `log-1136` | **797 passed** (run `log-1133` dihentikan di tengah karena kode pipeline masih diubah; tidak dipakai) |
+| Ekspor OpenAPI | `log-1138` | `docs/openapi.json` tanpa diff (skema tidak berubah) |
+| Pindai nilai privat | `log-1149` | 0 nilai env; pada baris yang ditambahkan: 0 deret angka 10 digit atau lebih, 0 pola tautan Maps. Temuan skrip di `docs/keputusan.md` dan berkas hasil berasal dari isi lama berkas itu |
+| `web` | — | Tidak berubah (`git diff -- web` kosong), jadi `tsc`, `lint`, `test:all`, dan `test:e2e` tidak dijalankan dan `kost-web` tidak di-deploy |
+
 

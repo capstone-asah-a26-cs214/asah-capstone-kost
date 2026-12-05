@@ -62,7 +62,7 @@ from app.services.embeddings import Embedder
 from app.services.knowledge_base import Chunk, build_chunks
 from app.services.retrieval import RETRIEVAL_CONFIG_FILENAME, Hit, RetrievalConfig, RetrievalResult, Retriever
 from app.services.text_normalization import normalize_question_text
-from pipelines.gemini_cache import EVAL_GEMINI_TIMEOUT_SECONDS, CachedGemini, GeminiBudgetExceeded
+from pipelines.gemini_cache import EVAL_GEMINI_TIMEOUT_SECONDS, CachedGemini, GeminiBudgetExceeded, GeminiCallFailed
 from pipelines.rag_evaluation.baseline_chunks import baseline_expected, build_baseline_chunks
 
 ML_ROOT = Path(__file__).resolve().parents[2]
@@ -74,7 +74,12 @@ DEFAULT_SPEC8_QUESTIONS_PATH = REPO_ROOT / "data" / "simulated" / "chatbot-quest
 DEFAULT_GUARDRAILS_PATH = ML_ROOT / "tests" / "data" / "guardrails-questions.json"
 DEFAULT_OUTPUT_PATH = REPO_ROOT / "docs" / "testing" / "rag-evaluation-results.json"
 DEFAULT_BASELINE_OUTPUT_PATH = REPO_ROOT / "docs" / "testing" / "rag-evaluation-results-before-chunking.json"
-DEFAULT_CONFIG_OUTPUT_PATH = DEFAULT_ARTIFACTS_DIR / RETRIEVAL_CONFIG_FILENAME
+# chatbot-rag R5.16-R5.17 (owner decision, 4 December 2026): a run writes the calibration to the
+# candidate file only; the service config is written only with promote=True (--promote).
+SERVICE_CONFIG_PATH = DEFAULT_ARTIFACTS_DIR / RETRIEVAL_CONFIG_FILENAME
+DEFAULT_CANDIDATE_OUTPUT_PATH = REPO_ROOT / "docs" / "testing" / "rag-retrieval-config-candidate.json"
+# R5.18: a failed judge call is repeated at most this many times before the run stops.
+JUDGE_RETRIES = 2
 
 QUESTION_LABEL = "dibuat tim untuk uji RAG"
 FAQ_LABEL = "salinan FAQ publik per 4 Desember 2026"
@@ -273,15 +278,22 @@ def _decide(
     threshold: float,
     out_of_scope_below: float | None = None,
     judge: Judge | None = None,
-) -> tuple[bool, list[Hit], str]:
-    """(Gemini would be called, hits sent, reply_type) for the new flow at this k and thresholds.
+) -> tuple[bool, list[Hit], str, frozenset[str]]:
+    """(Gemini would be called, search hits above the threshold, reply_type, context sources) for
+    the new flow at this k and thresholds.
 
     Without `judge` a Gemini call counts as an answer (Gemini stand-in). With `judge`
     (round 3, R5.13) the reply type comes from the real answer function with real Gemini.
+
+    R5.19: the context sources are the chunks the plan actually sends to Gemini
+    (`plan.retrieval_used`): a room asked about by code and other forced chunks are in, rooms that
+    are not available and were not asked about are out. Without `retrieval_used` (the computed
+    path) they are the search hits, as before.
     """
     if run.guarded:
-        return False, [], run.guard_reply_type or "fallback"
+        return False, [], run.guard_reply_type or "fallback", frozenset()
     hits = _hits_at(run, k, threshold)
+    hit_keys = frozenset(hit.chunk.key for hit in hits)
     plan = prepare_chat_plan(
         request,
         classification,
@@ -289,8 +301,13 @@ def _decide(
         out_of_scope_below=out_of_scope_below,
     )
     if plan.immediate is None:
-        return True, hits, judge.reply_type(request, plan) if judge is not None else "answer"
-    return False, hits, plan.immediate.reply_type
+        context = (
+            frozenset(hit.chunk.key for hit in plan.retrieval_used.hits)
+            if plan.retrieval_used is not None
+            else hit_keys
+        )
+        return True, hits, judge.reply_type(request, plan) if judge is not None else "answer", context
+    return False, hits, plan.immediate.reply_type, frozenset()
 
 
 def _hits_at(run: QuestionRun, k: int, threshold: float) -> list[Hit]:
@@ -315,27 +332,42 @@ class Judge:
         assert plan.prompt is not None and plan.classification is not None
         if plan.prompt in self._results:
             return self._results[plan.prompt]
-        response, _, judge = generate_chat_reply(
-            request=request,
-            classification=plan.classification,
-            prompt=plan.prompt,
-            relevant_rooms=plan.relevant_rooms,
-            gemini=self.gemini,
-            model_name=self.gemini.model,
-            timeout_seconds=EVAL_GEMINI_TIMEOUT_SECONDS,
-            faq_match=plan.faq_match,
-            answer_path=plan.answer_path,
-            context_rooms=plan.context_rooms,
-            suggestions=plan.suggestions,
-            judged=plan.judged,
-            pill_key=plan.pill_key,
-            refused_suggestions=plan.refused_suggestions,
-            # Contract 0.16 (R16.3): the status guard of a computed recommendation, as in the router.
-            recommendation=plan.recommendation,
-            # Contract 0.17 (R16.7, R20): rooms asked about directly and the rules summary instruction.
-            allowed_codes=plan.allowed_codes,
-            topic_set=plan.topic_set,
-        )
+        # R5.18: generate_chat_reply turns a failed call into a fallback reply, which would count as
+        # "refused" and bias the threshold. A failed call is repeated; if it keeps failing, the run
+        # stops before any result is written.
+        for attempt in range(JUDGE_RETRIES + 1):
+            failures_before = self.gemini.failures
+            response, _, judge = generate_chat_reply(
+                request=request,
+                classification=plan.classification,
+                prompt=plan.prompt,
+                relevant_rooms=plan.relevant_rooms,
+                gemini=self.gemini,
+                model_name=self.gemini.model,
+                timeout_seconds=EVAL_GEMINI_TIMEOUT_SECONDS,
+                faq_match=plan.faq_match,
+                answer_path=plan.answer_path,
+                context_rooms=plan.context_rooms,
+                suggestions=plan.suggestions,
+                judged=plan.judged,
+                pill_key=plan.pill_key,
+                refused_suggestions=plan.refused_suggestions,
+                # Contract 0.16 (R16.3): the status guard of a computed recommendation, as in the router.
+                recommendation=plan.recommendation,
+                # Contract 0.17 (R16.7, R20): rooms asked about directly and the rules summary instruction.
+                allowed_codes=plan.allowed_codes,
+                topic_set=plan.topic_set,
+            )
+            if self.gemini.budget_hit:
+                raise GeminiBudgetExceeded("Batas panggilan Gemini tercapai di tengah run; hasil tidak ditulis.")
+            if self.gemini.failures == failures_before:
+                break
+            if attempt == JUDGE_RETRIES:
+                raise GeminiCallFailed(
+                    f"Satu panggilan Gemini tetap gagal setelah {JUDGE_RETRIES} kali diulang; "
+                    "ambang tidak dipilih dan hasil tidak ditulis."
+                )
+            self.gemini.retried_calls += 1
         self._results[plan.prompt] = (response.reply_type, judge)
         return self._results[plan.prompt]
 
@@ -399,7 +431,7 @@ def _floor_scores(
     off_topic_oos = none_oos = none_no_data_or_clarify = 0
     for run in [*off_topic, *none]:
         qid = run.question.question_id
-        _, _, reply_type = _decide(
+        _, _, reply_type, _ = _decide(
             run, requests[qid], classifications[qid], k, threshold, out_of_scope_below, judge
         )
         if run.question.kind == OFF_TOPIC:
@@ -437,11 +469,18 @@ def _new_flow_scores(
 ) -> dict[str, Any]:
     """Scores at this k and threshold. A question counts as answered when the reply is an
     answer built from a context with a correct source; a question without an answer counts as
-    refused when the reply is anything but an answer (without `judge`, when Gemini is not called)."""
+    refused when the reply is anything but an answer (without `judge`, when Gemini is not called).
+
+    R5.19: "answered" uses the sources the app actually sends (context sources of `_decide`);
+    `answered_search_hits_only` keeps the definition before 4 December 2026 (search hits above the
+    threshold only), side by side, with the question ids that differ."""
     answerable = [run for run in runs if run.question.answerable]
     no_answer = [run for run in runs if not run.question.answerable]
     facility = [run for run in answerable if is_facility_question(run.question)]
     answered = wrong_context = refused = facility_answered = 0
+    answered_hits_only = 0
+    gained: list[str] = []
+    lost: list[str] = []
     judge_refused_correct = answer_without_correct = called_count = 0
     retrieved = recall_before = recall_after = correct_hits = all_hits = 0
     # Uji independen (chatbot-conversation R14): replies typed `location`, per question kind. For a
@@ -449,20 +488,28 @@ def _new_flow_scores(
     location_ids: dict[str, list[str]] = {"answerable": [], NO_ANSWER: [], OFF_TOPIC: []}
     for run in runs:
         qid = run.question.question_id
-        called, hits, reply_type = _decide(run, requests[qid], classifications[qid], k, threshold, judge=judge)
+        called, hits, reply_type, context_keys = _decide(run, requests[qid], classifications[qid], k, threshold, judge=judge)
         called_count += called
         if reply_type == "location":
             location_ids["answerable" if run.question.answerable else run.question.kind].append(qid)
         keys = {hit.chunk.key for hit in hits}
-        correct = bool(keys & run.question.expected)
+        correct_in_hits = bool(keys & run.question.expected)
+        correct = bool(context_keys & run.question.expected)
         if run.question.answerable:
             if not run.guarded:
                 retrieved += 1
                 recall_before += bool({hit.chunk.key for hit in run.ranked[:k]} & run.question.expected)
-                recall_after += correct
+                recall_after += correct_in_hits
                 correct_hits += len(keys & run.question.expected)
                 all_hits += len(keys)
-            if reply_type == "answer" and correct:
+            new_answered = reply_type == "answer" and correct
+            old_answered = reply_type == "answer" and correct_in_hits
+            answered_hits_only += old_answered
+            if new_answered and not old_answered:
+                gained.append(qid)
+            elif old_answered and not new_answered:
+                lost.append(qid)
+            if new_answered:
                 answered += 1
                 facility_answered += is_facility_question(run.question)
             elif called and not correct:
@@ -490,6 +537,9 @@ def _new_flow_scores(
         "precision_at_k_note": None if all_hits else "Tidak ada potongan di atas ambang, precision tidak bisa dihitung.",
         "answered": answered,
         "answered_rate": answered_rate,
+        "answered_search_hits_only": answered_hits_only,
+        "answered_search_hits_only_rate": _rate(answered_hits_only, len(answerable)),
+        "answered_definition_changed": {"gained": sorted(gained), "lost": sorted(lost)},
         "sent_to_gemini_without_correct_source": wrong_context,
         "no_answer_refused": refused,
         "no_answer_refused_rate": refused_rate,
@@ -571,7 +621,9 @@ def run_rag_evaluation(
     spec8_path: Path = DEFAULT_SPEC8_QUESTIONS_PATH,
     guardrails_path: Path = DEFAULT_GUARDRAILS_PATH,
     output_path: Path = DEFAULT_OUTPUT_PATH,
-    config_output_path: Path = DEFAULT_CONFIG_OUTPUT_PATH,
+    candidate_output_path: Path = DEFAULT_CANDIDATE_OUTPUT_PATH,
+    service_config_path: Path = SERVICE_CONFIG_PATH,
+    promote: bool = False,
     classifier: QuestionClassifier | None = None,
     run_date: str | None = None,
     call_report: Any = None,
@@ -581,9 +633,16 @@ def run_rag_evaluation(
     dry_run: bool = False,
     before_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Run the evaluation. With baseline_chunking the chunking before round 2 is used, and the
-    retrieval config is never written (R5.12). With judge_gemini the reply types come from real
-    Gemini through the round-3 judge (R5.13-R5.15); dry_run only counts the prompts."""
+    """Run the evaluation. With baseline_chunking the chunking before round 2 is used, and no
+    config is written (R5.12). With judge_gemini the reply types come from real Gemini through the
+    round-3 judge (R5.13-R5.15); dry_run only counts the prompts.
+
+    R5.16-R5.17: the chosen k and thresholds go to `candidate_output_path` with the source of the
+    run. `service_config_path` (the file kost-ml reads) is written only with `promote`."""
+    if promote and (baseline_chunking or dry_run):
+        raise ValueError("--promote tidak boleh digabung dengan --baseline-chunking atau --dry-run.")
+    if candidate_output_path.resolve() == service_config_path.resolve():
+        raise ValueError("Berkas kandidat tidak boleh sama dengan konfigurasi retrieval layanan.")
     faq = load_faq(faq_path)
     rooms, profile = load_knowledge_base(knowledge_base_path)
     faq_facts = [ChatFaqFact(**entry) for entry in faq]
@@ -715,7 +774,7 @@ def run_rag_evaluation(
     rows = []
     for run in test:
         qid = run.question.question_id
-        called, hits, reply_type = _decide(
+        called, hits, reply_type, context_keys = _decide(
             run, requests[qid], classifications[qid], chosen_k, chosen_threshold, chosen_floor, judge
         )
         judge_value = "-"
@@ -748,6 +807,8 @@ def run_rag_evaluation(
                 "rag_judge": judge_value,
                 "rag_answer_path": answer_path,
                 "rag_sources_sent": sorted(hit.chunk.key for hit in hits),
+                # R5.19: the sources in the Gemini context as the app builds it.
+                "rag_context_sources": sorted(context_keys),
                 "legacy_sent_to_gemini": run.legacy_called,
                 "legacy_sources_sent": sorted(run.legacy_sources),
             }
@@ -768,7 +829,8 @@ def run_rag_evaluation(
         "label": "Evaluasi retrieval chatbot RAG (spec chatbot-rag R5)",
         "generated_by": "python -m pipelines.rag_evaluation"
         + (" --baseline-chunking" if baseline_chunking else "")
-        + (" --judge" if judge_gemini is not None else ""),
+        + (" --judge" if judge_gemini is not None else "")
+        + (" --promote" if promote else ""),
         "judge": (
             {
                 "mode": "Gemini sungguhan lewat generate_chat_reply (penilai putaran 3), respons di-cache di luar repo",
@@ -839,7 +901,15 @@ def run_rag_evaluation(
             ),
         },
         "definitions": {
-            "answered": "Pertanyaan berjawaban yang membuat POST /chat memanggil Gemini dengan konteks berisi minimal satu sumber benar.",
+            "answered": (
+                "Pertanyaan berjawaban yang membuat POST /chat memanggil Gemini dengan konteks berisi minimal satu "
+                "sumber benar. Sejak 4 Desember 2026 (chatbot-rag R5.19) konteks dihitung seperti di aplikasi: "
+                "potongan yang benar-benar dikirim rencana jawaban, termasuk kamar yang ditanya kodenya."
+            ),
+            "answered_search_hits_only": (
+                "Definisi sebelum 4 Desember 2026: sama, tetapi konteks hanya hasil pencarian di atas ambang, "
+                "tanpa potongan yang dipaksa masuk. Dilaporkan berdampingan untuk perbandingan."
+            ),
             "no_answer_refused": "Pertanyaan none dan off_topic yang tidak diteruskan ke Gemini (jawaban cadangan, klarifikasi, atau penolakan).",
             "off_topic": "Pertanyaan yang sama sekali bukan tentang kost; harapannya out_of_scope.",
             "none": "Pertanyaan tentang kost yang jawabannya tidak ada di basis pengetahuan; harapannya no_data atau clarify.",
@@ -874,6 +944,26 @@ def run_rag_evaluation(
         "generated_by": "python -m pipelines.rag_evaluation" + (" --judge" if judge_gemini is not None else ""),
         "run_date": date,
     }
-    config_output_path.parent.mkdir(parents=True, exist_ok=True)
-    config_output_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8", newline="\n")
+    # R5.16: the candidate records the run it came from; it is never read by kost-ml.
+    source_run: dict[str, Any] = {
+        "command": report["generated_by"],
+        "run_date": date,
+        "results": _relative(output_path),
+        "results_sha256": _sha256_file(output_path),
+        "gemini": judge_gemini.report() if judge_gemini is not None else None,
+    }
+    candidate = config | {"source_run": source_run}
+    candidate_output_path.parent.mkdir(parents=True, exist_ok=True)
+    candidate_output_path.write_text(json.dumps(candidate, indent=2) + "\n", encoding="utf-8", newline="\n")
+    if promote:
+        # R5.17: the service config, only on explicit request, with the run it was promoted from.
+        promoted = config | {
+            "promoted_from": source_run
+            | {
+                "candidate": _relative(candidate_output_path),
+                "candidate_sha256": _sha256_file(candidate_output_path),
+            }
+        }
+        service_config_path.parent.mkdir(parents=True, exist_ok=True)
+        service_config_path.write_text(json.dumps(promoted, indent=2) + "\n", encoding="utf-8", newline="\n")
     return report

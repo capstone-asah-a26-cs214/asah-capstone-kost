@@ -184,6 +184,14 @@ Profil sintetis memuat banyak fasilitas bersama seperti kondisi live; dua di ant
 
 5.15. IF jumlah prompt yang belum ter-cache dalam satu run melebihi 500 THEN THE SYSTEM SHALL berhenti sebelum panggilan Gemini pertama dan melaporkan jumlahnya. Laporan memuat hasil `test` sebelum (putaran 2, tanpa penilai) dan sesudah, serta jumlah panggilan Gemini (soal `test` yang sampai ke Gemini, panggilan baru, dan cache).
 
+5.16. (Keputusan pemilik repo, 4 Desember 2026.) WHEN pipeline selesai THE SYSTEM SHALL menulis hasil kalibrasi (`k`, ambang, ambang bawah) hanya ke berkas kandidat `docs/testing/rag-retrieval-config-candidate.json` beserta sumber run-nya, dan tidak menulis `ml/artifacts/rag-retrieval-config.json` kecuali dengan `--promote`.
+
+5.17. WHEN `--promote` diberikan THE SYSTEM SHALL menulis konfigurasi layanan dari run yang sama dengan catatan `promoted_from`: perintah, tanggal run, path dan sha256 laporan dan berkas kandidat, serta jumlah panggilan Gemini (baru, cache, gagal, diulang). IF `--promote` digabung dengan `--baseline-chunking` atau `--dry-run`, OR path kandidat sama dengan path konfigurasi layanan THEN THE SYSTEM SHALL berhenti dengan galat sebelum menjalankan apa pun.
+
+5.18. IF satu panggilan Gemini penilai gagal (timeout atau galat penyedia) THEN THE SYSTEM SHALL mengulang panggilan itu paling banyak 2 kali dalam batas anggaran. IF panggilan itu tetap gagal THEN THE SYSTEM SHALL berhenti dengan galat sebelum ambang dipilih, tanpa menulis laporan, kandidat, atau konfigurasi. Jumlah panggilan yang diulang dicatat di laporan.
+
+5.19. THE SYSTEM SHALL menghitung pertanyaan berjawaban sebagai terjawab dengan sumber yang benar-benar masuk konteks Gemini menurut alur aplikasi (`plan.retrieval_used`): potongan kamar yang ditanya kodenya dan potongan lain yang dipaksa masuk ikut dihitung, potongan kamar tidak tersedia yang tidak ditanya tidak dihitung. Definisi lama (hanya hasil pencarian di atas ambang) dilaporkan berdampingan, bersama id soal yang bertambah atau berkurang. Pemilihan `k` dan ambang memakai definisi baru. Perubahan definisi dan alasannya dicatat di `README.md`.
+
 ---
 
 ## Requirement 6 — Dokumentasi

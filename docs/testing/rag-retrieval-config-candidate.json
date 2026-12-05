@@ -1,0 +1,26 @@
+{
+  "embedding_model": "gemini-embedding-001",
+  "output_dimensionality": 768,
+  "top_k": 2,
+  "min_similarity": 0.7,
+  "out_of_scope_below": 0.62,
+  "selected_on": "dev",
+  "generated_by": "python -m pipelines.rag_evaluation --judge",
+  "run_date": "2026-12-05",
+  "source_run": {
+    "command": "python -m pipelines.rag_evaluation --judge",
+    "run_date": "2026-12-05",
+    "results": "docs/testing/rag-evaluation-results.json",
+    "results_sha256": "acd6f5f8584a661f1270b3ffc79a3ba7356ccfb89310f2ed05470ad522aa5589",
+    "gemini": {
+      "model": "gemini-3.5-flash-lite",
+      "location": "global",
+      "thinking_level": "LOW",
+      "new_calls": 34,
+      "cache_hits": 369,
+      "failed_calls": 0,
+      "retried_calls": 0,
+      "budget": 500
+    }
+  }
+}

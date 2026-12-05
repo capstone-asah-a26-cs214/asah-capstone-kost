@@ -323,6 +323,10 @@ Batas tetap yang tetap berlaku:
 - Ukuran kamar (panjang dan lebar) adalah informasi publik: tampil di halaman
   detail kamar bila terisi, tidak tampil sama sekali bila kosong, dan dikirim
   ke `kost-ml` sebagai fakta kamar. (Keputusan pemilik repo, 4 Desember 2026.)
+- Kamar yang ditanya kodenya selalu dijawab dengan statusnya. Bila jawaban
+  Gemini tidak menyebutnya, `kost-ml` menambahkan satu kalimat status
+  sebelum pertanyaan penutup, bukan mengganti jawaban dengan cadangan.
+  (Keputusan pemilik repo, 4 Desember 2026.)
 
 ## 8. Aturan data
 

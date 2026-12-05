@@ -190,11 +190,17 @@ def test_occupied_room_asked_directly_is_answered_with_its_status(capsys: pytest
     assert "output_guard_status" not in capsys.readouterr().out
 
 
-def test_occupied_room_asked_directly_without_a_status_word_is_replaced(capsys: pytest.CaptureFixture[str]) -> None:
+def test_occupied_room_asked_directly_without_a_status_word_gets_a_status_sentence(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Contract 0.19 (R24): the reply is kept and a status sentence is added, not a fallback.
     client, _ = client_with("Kamar SIM-A2 ada kamar mandi dalam, kak.")
     body = client.post("/chat", json=chat_payload("kamar SIM-A2 masih ada?", rooms=rooms(), profile=PROFILE)).json()
-    assert body["reply_type"] == "fallback"
-    assert "Chat fallback (output_guard_status)" in capsys.readouterr().out
+    assert body["reply_type"] == "answer"
+    assert body["reply"] == "Kamar SIM-A2 ada kamar mandi dalam, kak. Status kamar SIM-A2: terisi."
+    out = capsys.readouterr().out
+    assert "output_guard_status" not in out
+    assert "chat_status_added count=1" in out
 
 
 def test_another_occupied_room_beside_the_one_asked_is_replaced() -> None:

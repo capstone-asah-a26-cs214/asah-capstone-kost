@@ -2,7 +2,7 @@
   "label": "Set uji independen pemilik repo #2 (chatbot-conversation R14.8, R16 sampai R18); dipakai untuk memperbaiki sistem, jadi tidak lagi independen",
   "generated_by": "python -m pipelines.owner_independent_evaluation --set 2",
   "stage": "after",
-  "run_date": "2026-12-04",
+  "run_date": "2026-12-05",
   "embedding_model": "gemini-embedding-001",
   "output_dimensionality": 768,
   "retrieval": {
@@ -15,9 +15,10 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 9,
-    "cache_hits": 0,
+    "new_calls": 0,
+    "cache_hits": 9,
     "failed_calls": 0,
+    "retried_calls": 0,
     "budget": 500
   },
   "embedding_calls": {
@@ -121,7 +122,7 @@
         "pass": true
       },
       "Q07": {
-        "reply_type": "no_data",
+        "reply_type": "answer",
         "partial": false,
         "pass": false
       },

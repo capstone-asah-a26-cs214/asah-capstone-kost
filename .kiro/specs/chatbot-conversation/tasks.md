@@ -211,7 +211,8 @@ Butir ukuran kamar (R22) berhenti karena ukuran tidak publik (dikerjakan ulang d
 - [ ] **Task 45 — `kost-ml`: ukuran di fakta kamar, potongan, dan jalur hitung**
   - Requirement: R22.1–R22.7, R17.6.
   - `schemas/chat.py`, `knowledge_base.py`, `room_query.py`, `chat.py`, `chat_prompts.py`, `docs/openapi.json`, dan pytest.
-  - Dibuka kembali 4 Desember 2026: R22.1–R22.6 dan R17.6 lulus pytest dan uji live. R22.7 belum terpenuhi. Di uji live pesan 3, kamar tersedia B-16 yang ditanya kodenya dijawab dengan ukuran tetapi tanpa status (`docs/testing/chatbot-conversation.md` 16.5). Penjaga status hanya berlaku untuk kamar tidak tersedia. Perbaikan menunggu keputusan pemilik repo.
+  - Dibuka kembali 4 Desember 2026: R22.1–R22.6 dan R17.6 lulus pytest dan uji live. R22.7 belum terpenuhi. Di uji live pesan 3, kamar tersedia B-16 yang ditanya kodenya dijawab dengan ukuran tetapi tanpa status (`docs/testing/chatbot-conversation.md` 16.5). Penjaga status hanya berlaku untuk kamar tidak tersedia.
+  - Pemilik repo memutuskan perbaikannya (R24); task ini ditutup bersama Task 52 bila uji live R22.7 lulus.
 
 - [x] **Task 46 — `kost-ml`: susunan jawaban sebagian**
   - Requirement: R23.
@@ -231,3 +232,19 @@ Butir ukuran kamar (R22) berhenti karena ukuran tidak publik (dikerjakan ulang d
   - Deploy `kost-ml` (B4, rollback `kost-ml-00014-nfb`), lalu `kost-web` (B7, rollback `kost-web-00025-v6l`).
   - Tepat 4 pesan, masing-masing di percakapan baru. `STATUS.md`, commit, push.
   - Selesai: `kost-ml-00015-s78` dan `kost-web-00026-pth`; empat pesan dilaporkan apa adanya (16.5), termasuk R22.7 yang belum terpenuhi (Task 45).
+
+### Keputusan pemilik repo: status kamar yang ditanya kodenya, kandidat konfigurasi RAG, metrik RAG (4 Desember 2026, kontrak 0.19)
+
+- [x] **Task 50 — `kost-ml`: kalimat status kamar yang ditanya kodenya**
+  - Requirement: R24, R16.7, R16.9, R22.7.
+  - `chat_faq.py`, `chat.py`, pytest `test_chat_asked_status.py` (tersedia, terisi, belum terkonfirmasi, semua jalur).
+  - Spec, `docs/api-contract.md` 0.19, `docs/keputusan.md`, `CLAUDE.md` bagian 7.
+
+- [x] **Task 51 — Evaluasi ulang dengan Gemini sungguhan**
+  - Requirement: R24; `chatbot-rag` R5.16–R5.19 (Task 17 di spec itu).
+  - RAG tanpa `--promote` (konfigurasi layanan tetap k=5/0,70), set #1–#3, percakapan, pil, dua putaran *guardrails*. Hasil di `docs/testing/chatbot-conversation.md` §17.
+
+- [ ] **Task 52 — Gerbang, deploy, dan uji live**
+  - Requirement: R9, R24.
+  - Deploy `kost-ml` (B4, rollback `kost-ml-00015-s78`). `kost-web` tidak berubah, jadi tidak di-deploy.
+  - Tepat 2 pesan, masing-masing di percakapan baru: "kamar B-16 ukurannya berapa?" dan "kamar A-2 ukurannya berapa?". `STATUS.md`, commit, push.

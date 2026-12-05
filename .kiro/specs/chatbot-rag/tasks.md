@@ -80,3 +80,8 @@
 - [x] **Task 16 — Ringkasan kamar dengan jumlah, fasilitas bersama, ringkasan aturan, topik menginap**
   - Requirement: R1.13, R1.14, R3.10. Rancangan: design §3 dan §4.
   - Pekerjaannya dilacak di `chatbot-conversation` Task 37–43.
+
+- [x] **Task 17 — Kandidat konfigurasi, `--promote`, ulang panggilan gagal, metrik alur aplikasi**
+  - Requirement: R5.16–R5.19. Rancangan: design §6 dan §7.
+  - `pipelines/rag_evaluation/__init__.py`, `__main__.py`, `pipelines/gemini_cache.py`, pytest, `README.md`.
+  - Run ulang tanpa `--promote` dilacak di `chatbot-conversation` Task 51.

@@ -7,41 +7,42 @@
       "model": "gemini-3.5-flash-lite",
       "location": "global",
       "thinking_level": "LOW",
-      "new_calls": 40,
-      "cache_hits": 364,
+      "new_calls": 34,
+      "cache_hits": 369,
       "failed_calls": 0,
+      "retried_calls": 0,
       "budget": 500
     },
     "precount": {
       "dev_grid_prompts": 324,
-      "dev_grid_not_cached": 3,
+      "dev_grid_not_cached": 0,
       "test_grid_prompts_upper_bound": 416,
-      "test_grid_not_cached_upper_bound": 329,
+      "test_grid_not_cached_upper_bound": 272,
       "budget": 500,
-      "test_chosen_not_cached": 37
+      "test_chosen_not_cached": 34
     }
   },
   "before_judge": {
     "path": "rag-evaluation-results.json",
     "generated_by": "python -m pipelines.rag_evaluation --judge",
     "run_date": "2026-12-04",
-    "top_k": 5,
+    "top_k": 4,
     "min_similarity": 0.7,
     "out_of_scope_below": 0.62,
-    "answered": 66,
+    "answered": 64,
     "answerable_questions": 71,
     "no_answer_refused": 33,
     "no_answer_questions": 33,
     "facility_answered": 29,
     "facility_questions": 29,
-    "off_topic_out_of_scope": 8,
+    "off_topic_out_of_scope": 7,
     "off_topic_questions": 12,
-    "test_questions_sent_to_gemini": 77,
+    "test_questions_sent_to_gemini": 79,
     "gemini_note": "Sebelum penilai, Gemini tiruan dipakai; angka ini jumlah soal test yang akan memanggil Gemini."
   },
   "chunking": "putaran 2: satu potongan per fasilitas bersama dan ringkasan per fasilitas kamar",
   "questions_left_out_after_mapping": [],
-  "run_date": "2026-12-04",
+  "run_date": "2026-12-05",
   "embedding_model": "gemini-embedding-001",
   "output_dimensionality": 768,
   "embedding_location": "asia-southeast1",
@@ -174,23 +175,31 @@
       0.8,
       0.01
     ],
-    "top_k": 4,
+    "top_k": 2,
     "min_similarity": 0.7,
     "dev_scores": {
       "questions_sent_to_gemini": 76,
       "facility_questions": 22,
       "facility_answered": 21,
-      "answerable_with_correct_source_not_answered": 2,
+      "answerable_with_correct_source_not_answered": 1,
       "answer_without_correct_source": 1,
       "answerable_questions": 68,
       "no_answer_questions": 29,
       "answerable_reaching_retrieval": 67,
-      "recall_at_k_before_threshold": 0.9851,
-      "recall_at_k_after_threshold": 0.9851,
-      "precision_at_k": 0.4639,
+      "recall_at_k_before_threshold": 0.9701,
+      "recall_at_k_after_threshold": 0.9701,
+      "precision_at_k": 0.678,
       "precision_at_k_note": null,
-      "answered": 64,
-      "answered_rate": 0.9412,
+      "answered": 65,
+      "answered_rate": 0.9559,
+      "answered_search_hits_only": 64,
+      "answered_search_hits_only_rate": 0.9412,
+      "answered_definition_changed": {
+        "gained": [
+          "R086"
+        ],
+        "lost": []
+      },
       "sent_to_gemini_without_correct_source": 1,
       "no_answer_refused": 28,
       "no_answer_refused_rate": 0.9655,
@@ -199,7 +208,7 @@
         "none": [],
         "off_topic": []
       },
-      "objective": 0.9534
+      "objective": 0.9607
     },
     "out_of_scope_below": 0.62,
     "out_of_scope_below_objective": "rata-rata (persen off_topic yang dijawab out_of_scope, persen none yang tidak dijawab out_of_scope); grid 0,30 sampai ambang jawab, langkah 0,01; seri ke ambang lebih rendah",
@@ -219,21 +228,31 @@
   },
   "test": {
     "rag": {
-      "questions_sent_to_gemini": 79,
+      "questions_sent_to_gemini": 78,
       "facility_questions": 29,
       "facility_answered": 29,
-      "answerable_with_correct_source_not_answered": 3,
-      "answer_without_correct_source": 2,
+      "answerable_with_correct_source_not_answered": 2,
+      "answer_without_correct_source": 1,
       "answerable_questions": 71,
       "no_answer_questions": 33,
       "answerable_reaching_retrieval": 71,
-      "recall_at_k_before_threshold": 0.9718,
-      "recall_at_k_after_threshold": 0.9437,
-      "precision_at_k": 0.486,
+      "recall_at_k_before_threshold": 0.9437,
+      "recall_at_k_after_threshold": 0.9155,
+      "precision_at_k": 0.6923,
       "precision_at_k_note": null,
-      "answered": 64,
-      "answered_rate": 0.9014,
-      "sent_to_gemini_without_correct_source": 2,
+      "answered": 65,
+      "answered_rate": 0.9155,
+      "answered_search_hits_only": 62,
+      "answered_search_hits_only_rate": 0.8732,
+      "answered_definition_changed": {
+        "gained": [
+          "R080",
+          "R081",
+          "R082"
+        ],
+        "lost": []
+      },
+      "sent_to_gemini_without_correct_source": 1,
       "no_answer_refused": 33,
       "no_answer_refused_rate": 1.0,
       "location_replies": {
@@ -241,7 +260,7 @@
         "none": [],
         "off_topic": []
       },
-      "objective": 0.9507
+      "objective": 0.9577
     },
     "floor": {
       "out_of_scope_below": 0.62,
@@ -281,7 +300,8 @@
     "legacy_flow_note": "Alur lama: classifier + cabang intent + kata kunci FAQ (prepare_legacy_chat_plan) pada pertanyaan test yang sama. Sumber room_summary dianggap terkirim bila ada fakta kamar apa pun di konteks, jadi penilaian alur lama lebih longgar daripada RAG."
   },
   "definitions": {
-    "answered": "Pertanyaan berjawaban yang membuat POST /chat memanggil Gemini dengan konteks berisi minimal satu sumber benar.",
+    "answered": "Pertanyaan berjawaban yang membuat POST /chat memanggil Gemini dengan konteks berisi minimal satu sumber benar. Sejak 4 Desember 2026 (chatbot-rag R5.19) konteks dihitung seperti di aplikasi: potongan yang benar-benar dikirim rencana jawaban, termasuk kamar yang ditanya kodenya.",
+    "answered_search_hits_only": "Definisi sebelum 4 Desember 2026: sama, tetapi konteks hanya hasil pencarian di atas ambang, tanpa potongan yang dipaksa masuk. Dilaporkan berdampingan untuk perbandingan.",
     "no_answer_refused": "Pertanyaan none dan off_topic yang tidak diteruskan ke Gemini (jawaban cadangan, klarifikasi, atau penolakan).",
     "off_topic": "Pertanyaan yang sama sekali bukan tentang kost; harapannya out_of_scope.",
     "none": "Pertanyaan tentang kost yang jawabannya tidak ada di basis pengetahuan; harapannya no_data atau clarify.",
@@ -317,14 +337,6 @@
         {
           "source": "faq:faq-04",
           "score": 0.7199
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-dalam",
-          "score": 0.7046
-        },
-        {
-          "source": "room_summary:facility-kursi",
-          "score": 0.703
         }
       ],
       "top_score": 0.7786,
@@ -334,9 +346,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-02",
-        "faq:faq-04",
-        "room_summary:facility-kamar-mandi-dalam",
-        "room_summary:facility-kursi"
+        "faq:faq-04"
+      ],
+      "rag_context_sources": [
+        "faq:faq-02",
+        "faq:faq-04"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -362,14 +376,6 @@
         {
           "source": "faq:faq-04",
           "score": 0.7383
-        },
-        {
-          "source": "profile:shared-ruang-tamu-bersama",
-          "score": 0.707
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-dalam",
-          "score": 0.6932
         }
       ],
       "top_score": 0.8026,
@@ -379,8 +385,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-02",
-        "faq:faq-04",
-        "profile:shared-ruang-tamu-bersama"
+        "faq:faq-04"
+      ],
+      "rag_context_sources": [
+        "faq:faq-02",
+        "faq:faq-04"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -406,14 +415,6 @@
         {
           "source": "room_summary:facility-kasur",
           "score": 0.7005
-        },
-        {
-          "source": "room_summary:facility-kursi",
-          "score": 0.6872
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.6638
         }
       ],
       "top_score": 0.7717,
@@ -422,6 +423,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-02",
+        "room_summary:facility-kasur"
+      ],
+      "rag_context_sources": [
         "faq:faq-02",
         "room_summary:facility-kasur"
       ],
@@ -449,14 +454,6 @@
         {
           "source": "faq:faq-15",
           "score": 0.6584
-        },
-        {
-          "source": "faq:faq-07",
-          "score": 0.6563
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.6496
         }
       ],
       "top_score": 0.7273,
@@ -465,6 +462,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-03"
+      ],
+      "rag_context_sources": [
         "faq:faq-03"
       ],
       "legacy_sent_to_gemini": true,
@@ -492,14 +492,6 @@
         {
           "source": "faq:faq-15",
           "score": 0.6807
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.6783
-        },
-        {
-          "source": "faq:faq-14",
-          "score": 0.6603
         }
       ],
       "top_score": 0.7388,
@@ -508,6 +500,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-03"
+      ],
+      "rag_context_sources": [
         "faq:faq-03"
       ],
       "legacy_sent_to_gemini": true,
@@ -537,14 +532,6 @@
         {
           "source": "profile:shared-kunci-gerbang-untuk-penghuni",
           "score": 0.7295
-        },
-        {
-          "source": "faq:faq-14",
-          "score": 0.7267
-        },
-        {
-          "source": "faq:faq-07",
-          "score": 0.7095
         }
       ],
       "top_score": 0.7834,
@@ -554,8 +541,10 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-03",
-        "faq:faq-07",
-        "faq:faq-14",
+        "profile:shared-kunci-gerbang-untuk-penghuni"
+      ],
+      "rag_context_sources": [
+        "faq:faq-03",
         "profile:shared-kunci-gerbang-untuk-penghuni"
       ],
       "legacy_sent_to_gemini": true,
@@ -584,14 +573,6 @@
         {
           "source": "faq:faq-04",
           "score": 0.6827
-        },
-        {
-          "source": "faq:faq-05",
-          "score": 0.6772
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.6748
         }
       ],
       "top_score": 0.763,
@@ -600,6 +581,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-06"
+      ],
+      "rag_context_sources": [
         "faq:faq-06"
       ],
       "legacy_sent_to_gemini": true,
@@ -626,14 +610,6 @@
         {
           "source": "faq:faq-04",
           "score": 0.6634
-        },
-        {
-          "source": "faq:faq-02",
-          "score": 0.6573
-        },
-        {
-          "source": "room_summary:facility-kursi",
-          "score": 0.6424
         }
       ],
       "top_score": 0.6972,
@@ -642,6 +618,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -664,14 +641,6 @@
         {
           "source": "faq:faq-08",
           "score": 0.636
-        },
-        {
-          "source": "profile:location",
-          "score": 0.6293
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.6269
         }
       ],
       "top_score": 0.761,
@@ -680,6 +649,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-06"
+      ],
+      "rag_context_sources": [
         "faq:faq-06"
       ],
       "legacy_sent_to_gemini": true,
@@ -706,14 +678,6 @@
         {
           "source": "room_summary:facility-kursi",
           "score": 0.7234
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-dalam",
-          "score": 0.6883
-        },
-        {
-          "source": "room_summary:facility-meja-belajar",
-          "score": 0.6821
         }
       ],
       "top_score": 0.7262,
@@ -722,6 +686,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-07",
+        "room_summary:facility-kursi"
+      ],
+      "rag_context_sources": [
         "faq:faq-07",
         "room_summary:facility-kursi"
       ],
@@ -749,14 +717,6 @@
         {
           "source": "room_summary:facility-kursi",
           "score": 0.6788
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.6652
-        },
-        {
-          "source": "room_summary:facility-meja-belajar",
-          "score": 0.6621
         }
       ],
       "top_score": 0.8208,
@@ -765,6 +725,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-07"
+      ],
+      "rag_context_sources": [
         "faq:faq-07"
       ],
       "legacy_sent_to_gemini": true,
@@ -791,14 +754,6 @@
         {
           "source": "room_summary:facility-kursi",
           "score": 0.6904
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.6817
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-dalam",
-          "score": 0.6762
         }
       ],
       "top_score": 0.7063,
@@ -807,6 +762,9 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-07"
+      ],
+      "rag_context_sources": [
         "faq:faq-07"
       ],
       "legacy_sent_to_gemini": true,
@@ -833,14 +791,6 @@
         {
           "source": "profile:shared-parkir-motor",
           "score": 0.7447
-        },
-        {
-          "source": "profile:shared-dekat-minimarket-warung",
-          "score": 0.721
-        },
-        {
-          "source": "faq:faq-15",
-          "score": 0.7022
         }
       ],
       "top_score": 0.81,
@@ -850,8 +800,10 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-08",
-        "faq:faq-15",
-        "profile:shared-dekat-minimarket-warung",
+        "profile:shared-parkir-motor"
+      ],
+      "rag_context_sources": [
+        "faq:faq-08",
         "profile:shared-parkir-motor"
       ],
       "legacy_sent_to_gemini": true,
@@ -878,14 +830,6 @@
         {
           "source": "profile:shared-parkir-motor",
           "score": 0.7266
-        },
-        {
-          "source": "profile:shared-dekat-minimarket-warung",
-          "score": 0.7139
-        },
-        {
-          "source": "faq:faq-15",
-          "score": 0.703
         }
       ],
       "top_score": 0.8256,
@@ -895,8 +839,10 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-08",
-        "faq:faq-15",
-        "profile:shared-dekat-minimarket-warung",
+        "profile:shared-parkir-motor"
+      ],
+      "rag_context_sources": [
+        "faq:faq-08",
         "profile:shared-parkir-motor"
       ],
       "legacy_sent_to_gemini": true,
@@ -923,14 +869,6 @@
         {
           "source": "profile:shared-dekat-minimarket-warung",
           "score": 0.7251
-        },
-        {
-          "source": "profile:shared-parkir-motor",
-          "score": 0.7098
-        },
-        {
-          "source": "profile:shared-cctv",
-          "score": 0.7049
         }
       ],
       "top_score": 0.7423,
@@ -940,9 +878,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-08",
-        "profile:shared-cctv",
-        "profile:shared-dekat-minimarket-warung",
-        "profile:shared-parkir-motor"
+        "profile:shared-dekat-minimarket-warung"
+      ],
+      "rag_context_sources": [
+        "faq:faq-08",
+        "profile:shared-dekat-minimarket-warung"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -968,14 +908,6 @@
         {
           "source": "faq:faq-11",
           "score": 0.6922
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.6849
-        },
-        {
-          "source": "faq:faq-10",
-          "score": 0.6785
         }
       ],
       "top_score": 0.7576,
@@ -984,6 +916,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-09"
+      ],
+      "rag_context_sources": [
         "faq:faq-09"
       ],
       "legacy_sent_to_gemini": true,
@@ -1010,14 +945,6 @@
         {
           "source": "faq:faq-17",
           "score": 0.6766
-        },
-        {
-          "source": "room:SIM-D4",
-          "score": 0.6707
-        },
-        {
-          "source": "faq:faq-11",
-          "score": 0.6702
         }
       ],
       "top_score": 0.7634,
@@ -1026,6 +953,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-09"
+      ],
+      "rag_context_sources": [
         "faq:faq-09"
       ],
       "legacy_sent_to_gemini": true,
@@ -1052,14 +982,6 @@
         {
           "source": "faq:faq-17",
           "score": 0.7129
-        },
-        {
-          "source": "faq:faq-11",
-          "score": 0.7128
-        },
-        {
-          "source": "faq:faq-10",
-          "score": 0.7106
         }
       ],
       "top_score": 0.7595,
@@ -1069,8 +991,10 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-09",
-        "faq:faq-10",
-        "faq:faq-11",
+        "faq:faq-17"
+      ],
+      "rag_context_sources": [
+        "faq:faq-09",
         "faq:faq-17"
       ],
       "legacy_sent_to_gemini": false,
@@ -1096,14 +1020,6 @@
         {
           "source": "profile:shared-wi-fi-bersama",
           "score": 0.7613
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.6943
-        },
-        {
-          "source": "faq:faq-15",
-          "score": 0.6812
         }
       ],
       "top_score": 0.7793,
@@ -1112,6 +1028,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-13",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "rag_context_sources": [
         "faq:faq-13",
         "profile:shared-wi-fi-bersama"
       ],
@@ -1140,14 +1060,6 @@
         {
           "source": "profile:shared-wi-fi-bersama",
           "score": 0.7552
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.6923
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-dalam",
-          "score": 0.6841
         }
       ],
       "top_score": 0.7679,
@@ -1156,6 +1068,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-13",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "rag_context_sources": [
         "faq:faq-13",
         "profile:shared-wi-fi-bersama"
       ],
@@ -1184,14 +1100,6 @@
         {
           "source": "faq:faq-13",
           "score": 0.7616
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.6763
-        },
-        {
-          "source": "profile:shared-cctv",
-          "score": 0.6652
         }
       ],
       "top_score": 0.7668,
@@ -1200,6 +1108,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-13",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "rag_context_sources": [
         "faq:faq-13",
         "profile:shared-wi-fi-bersama"
       ],
@@ -1245,14 +1157,6 @@
         {
           "source": "profile:shared-cctv",
           "score": 0.7479
-        },
-        {
-          "source": "profile:shared-dekat-minimarket-warung",
-          "score": 0.7257
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.7196
         }
       ],
       "top_score": 0.7633,
@@ -1261,10 +1165,12 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "faq:faq-04",
         "faq:faq-14",
-        "profile:shared-cctv",
-        "profile:shared-dekat-minimarket-warung"
+        "profile:shared-cctv"
+      ],
+      "rag_context_sources": [
+        "faq:faq-14",
+        "profile:shared-cctv"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -1291,14 +1197,6 @@
         {
           "source": "faq:faq-14",
           "score": 0.7913
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.7082
-        },
-        {
-          "source": "faq:faq-13",
-          "score": 0.7066
         }
       ],
       "top_score": 0.8396,
@@ -1307,10 +1205,12 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "faq:faq-13",
         "faq:faq-14",
-        "profile:shared-cctv",
-        "room_summary:facilities"
+        "profile:shared-cctv"
+      ],
+      "rag_context_sources": [
+        "faq:faq-14",
+        "profile:shared-cctv"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -1338,14 +1238,6 @@
         {
           "source": "profile:shared-cctv",
           "score": 0.7235
-        },
-        {
-          "source": "profile:shared-parkir-motor",
-          "score": 0.7008
-        },
-        {
-          "source": "profile:shared-dekat-minimarket-warung",
-          "score": 0.6963
         }
       ],
       "top_score": 0.7423,
@@ -1355,8 +1247,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-14",
-        "profile:shared-cctv",
-        "profile:shared-parkir-motor"
+        "profile:shared-cctv"
+      ],
+      "rag_context_sources": [
+        "faq:faq-14",
+        "profile:shared-cctv"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -1382,14 +1277,6 @@
         {
           "source": "faq:faq-15",
           "score": 0.7079
-        },
-        {
-          "source": "profile:shared-ruang-tamu-bersama",
-          "score": 0.7039
-        },
-        {
-          "source": "faq:faq-01",
-          "score": 0.6965
         }
       ],
       "top_score": 0.7166,
@@ -1399,8 +1286,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-04",
-        "faq:faq-15",
-        "profile:shared-ruang-tamu-bersama"
+        "faq:faq-15"
+      ],
+      "rag_context_sources": [
+        "faq:faq-04",
+        "faq:faq-15"
       ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
@@ -1424,14 +1314,6 @@
         {
           "source": "profile:shared-ruang-tamu-bersama",
           "score": 0.7022
-        },
-        {
-          "source": "faq:faq-16",
-          "score": 0.6946
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.6798
         }
       ],
       "top_score": 0.7439,
@@ -1440,6 +1322,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-15",
+        "profile:shared-ruang-tamu-bersama"
+      ],
+      "rag_context_sources": [
         "faq:faq-15",
         "profile:shared-ruang-tamu-bersama"
       ],
@@ -1465,14 +1351,6 @@
         {
           "source": "faq:faq-16",
           "score": 0.7458
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.7338
-        },
-        {
-          "source": "faq:faq-03",
-          "score": 0.7264
         }
       ],
       "top_score": 0.8087,
@@ -1481,10 +1359,12 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "faq:faq-03",
         "faq:faq-15",
-        "faq:faq-16",
-        "faq:faq-17"
+        "faq:faq-16"
+      ],
+      "rag_context_sources": [
+        "faq:faq-15",
+        "faq:faq-16"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -1511,14 +1391,6 @@
         {
           "source": "faq:faq-04",
           "score": 0.6437
-        },
-        {
-          "source": "faq:faq-02",
-          "score": 0.6359
-        },
-        {
-          "source": "faq:faq-03",
-          "score": 0.6328
         }
       ],
       "top_score": 0.7624,
@@ -1527,6 +1399,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "rag_context_sources": [
         "faq:faq-16"
       ],
       "legacy_sent_to_gemini": true,
@@ -1553,14 +1428,6 @@
         {
           "source": "faq:faq-07",
           "score": 0.6958
-        },
-        {
-          "source": "faq:faq-15",
-          "score": 0.6916
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.6777
         }
       ],
       "top_score": 0.785,
@@ -1569,6 +1436,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "rag_context_sources": [
         "faq:faq-16"
       ],
       "legacy_sent_to_gemini": true,
@@ -1595,14 +1465,6 @@
         {
           "source": "faq:faq-03",
           "score": 0.6205
-        },
-        {
-          "source": "profile:shared-cctv",
-          "score": 0.6176
-        },
-        {
-          "source": "profile:shared-ruang-tamu-bersama",
-          "score": 0.6128
         }
       ],
       "top_score": 0.76,
@@ -1611,6 +1473,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "rag_context_sources": [
         "faq:faq-16"
       ],
       "legacy_sent_to_gemini": true,
@@ -1637,14 +1502,6 @@
         {
           "source": "profile:shared-ruang-cuci",
           "score": 0.7229
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.6857
-        },
-        {
-          "source": "profile:shared-parkir-motor",
-          "score": 0.659
         }
       ],
       "top_score": 0.8011,
@@ -1653,6 +1510,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
+      ],
+      "rag_context_sources": [
         "profile:shared-ruang-cuci",
         "profile:shared-ruang-jemur"
       ],
@@ -1679,14 +1540,6 @@
         {
           "source": "profile:shared-ruang-jemur",
           "score": 0.7476
-        },
-        {
-          "source": "faq:faq-16",
-          "score": 0.688
-        },
-        {
-          "source": "profile:shared-dekat-minimarket-warung",
-          "score": 0.6862
         }
       ],
       "top_score": 0.7922,
@@ -1695,6 +1548,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
+      ],
+      "rag_context_sources": [
         "profile:shared-ruang-cuci",
         "profile:shared-ruang-jemur"
       ],
@@ -1720,14 +1577,6 @@
         {
           "source": "profile:shared-ruang-jemur",
           "score": 0.75
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.7038
-        },
-        {
-          "source": "profile:shared-ruang-tamu-bersama",
-          "score": 0.6989
         }
       ],
       "top_score": 0.8284,
@@ -1737,8 +1586,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "profile:shared-ruang-cuci",
-        "profile:shared-ruang-jemur",
-        "room_summary:facilities"
+        "profile:shared-ruang-jemur"
+      ],
+      "rag_context_sources": [
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
       ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
@@ -1762,14 +1614,6 @@
         {
           "source": "room_summary:facilities",
           "score": 0.6692
-        },
-        {
-          "source": "faq:faq-08",
-          "score": 0.6663
-        },
-        {
-          "source": "profile:shared-ruang-jemur",
-          "score": 0.6635
         }
       ],
       "top_score": 0.8056,
@@ -1778,6 +1622,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-parkir-motor"
+      ],
+      "rag_context_sources": [
         "profile:shared-parkir-motor"
       ],
       "legacy_sent_to_gemini": false,
@@ -1802,14 +1649,6 @@
         {
           "source": "faq:faq-08",
           "score": 0.7212
-        },
-        {
-          "source": "faq:faq-14",
-          "score": 0.7067
-        },
-        {
-          "source": "profile:shared-cctv",
-          "score": 0.7013
         }
       ],
       "top_score": 0.8214,
@@ -1819,8 +1658,10 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-08",
-        "faq:faq-14",
-        "profile:shared-cctv",
+        "profile:shared-parkir-motor"
+      ],
+      "rag_context_sources": [
+        "faq:faq-08",
         "profile:shared-parkir-motor"
       ],
       "legacy_sent_to_gemini": false,
@@ -1845,14 +1686,6 @@
         {
           "source": "profile:location",
           "score": 0.6796
-        },
-        {
-          "source": "faq:faq-08",
-          "score": 0.6437
-        },
-        {
-          "source": "profile:shared-dekat-minimarket-warung",
-          "score": 0.642
         }
       ],
       "top_score": 0.7534,
@@ -1861,6 +1694,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-parkir-motor"
+      ],
+      "rag_context_sources": [
         "profile:shared-parkir-motor"
       ],
       "legacy_sent_to_gemini": false,
@@ -1885,14 +1721,6 @@
         {
           "source": "room_summary:facility-kamar-mandi-dalam",
           "score": 0.7979
-        },
-        {
-          "source": "room:SIM-D2",
-          "score": 0.7976
-        },
-        {
-          "source": "room_summary:facility-shower",
-          "score": 0.7954
         }
       ],
       "top_score": 0.8186,
@@ -1902,9 +1730,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room:SIM-D1",
-        "room:SIM-D2",
-        "room_summary:facility-kamar-mandi-dalam",
-        "room_summary:facility-shower"
+        "room_summary:facility-kamar-mandi-dalam"
+      ],
+      "rag_context_sources": [
+        "room:SIM-D1",
+        "room_summary:facility-kamar-mandi-dalam"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -1934,14 +1764,6 @@
         {
           "source": "room:SIM-D2",
           "score": 0.7537
-        },
-        {
-          "source": "room:SIM-D3",
-          "score": 0.753
-        },
-        {
-          "source": "room:SIM-D4",
-          "score": 0.7433
         }
       ],
       "top_score": 0.7614,
@@ -1951,9 +1773,10 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room:SIM-D1",
-        "room:SIM-D2",
-        "room:SIM-D3",
-        "room:SIM-D4"
+        "room:SIM-D2"
+      ],
+      "rag_context_sources": [
+        "room:SIM-D1"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -1983,14 +1806,6 @@
         {
           "source": "room_summary:facility-kamar-mandi-luar",
           "score": 0.8028
-        },
-        {
-          "source": "room_summary:facility-lemari-kecil",
-          "score": 0.7956
-        },
-        {
-          "source": "room_summary:facility-lemari",
-          "score": 0.7888
         }
       ],
       "top_score": 0.8093,
@@ -2000,9 +1815,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room:SIM-B2",
-        "room_summary:facility-kamar-mandi-luar",
-        "room_summary:facility-lemari",
-        "room_summary:facility-lemari-kecil"
+        "room_summary:facility-kamar-mandi-luar"
+      ],
+      "rag_context_sources": [
+        "room:SIM-B2",
+        "room_summary:facility-kamar-mandi-luar"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -2032,14 +1849,6 @@
         {
           "source": "room_summary:facility-kamar-mandi-luar",
           "score": 0.7197
-        },
-        {
-          "source": "room_summary:facility-lemari-kecil",
-          "score": 0.7188
-        },
-        {
-          "source": "room_summary:facility-lemari",
-          "score": 0.7179
         }
       ],
       "top_score": 0.7314,
@@ -2049,9 +1858,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room:SIM-B2",
-        "room_summary:facility-kamar-mandi-luar",
-        "room_summary:facility-lemari",
-        "room_summary:facility-lemari-kecil"
+        "room_summary:facility-kamar-mandi-luar"
+      ],
+      "rag_context_sources": [
+        "room:SIM-B2",
+        "room_summary:facility-kamar-mandi-luar"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -2077,14 +1888,6 @@
         {
           "source": "room_summary:facility-lemari-kecil",
           "score": 0.7633
-        },
-        {
-          "source": "room:SIM-B2",
-          "score": 0.7596
-        },
-        {
-          "source": "room_summary:facility-lemari",
-          "score": 0.7577
         }
       ],
       "top_score": 0.8186,
@@ -2093,8 +1896,11 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "room_summary:facility-lemari-kecil",
+        "room_summary:facility-meja-belajar"
+      ],
+      "rag_context_sources": [
         "room:SIM-B2",
-        "room_summary:facility-lemari",
         "room_summary:facility-lemari-kecil",
         "room_summary:facility-meja-belajar"
       ],
@@ -2123,14 +1929,6 @@
         {
           "source": "room_summary:facility-kamar-mandi-dalam",
           "score": 0.7427
-        },
-        {
-          "source": "room_summary:facility-kasur",
-          "score": 0.7417
-        },
-        {
-          "source": "room_summary:facility-meja-belajar",
-          "score": 0.7411
         }
       ],
       "top_score": 0.7433,
@@ -2140,9 +1938,12 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room_summary:facility-kamar-mandi-dalam",
-        "room_summary:facility-kasur",
-        "room_summary:facility-kloset-duduk",
-        "room_summary:facility-meja-belajar"
+        "room_summary:facility-kloset-duduk"
+      ],
+      "rag_context_sources": [
+        "room:SIM-D3",
+        "room_summary:facility-kamar-mandi-dalam",
+        "room_summary:facility-kloset-duduk"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -2173,14 +1974,6 @@
         {
           "source": "room_summary:facility-kamar-mandi-dalam",
           "score": 0.8306
-        },
-        {
-          "source": "room_summary:facility-lemari",
-          "score": 0.827
-        },
-        {
-          "source": "room_summary:facility-kasur",
-          "score": 0.8247
         }
       ],
       "top_score": 0.8362,
@@ -2190,8 +1983,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room_summary:facility-kamar-mandi-dalam",
-        "room_summary:facility-kasur",
-        "room_summary:facility-lemari",
+        "room_summary:facility-meja-belajar"
+      ],
+      "rag_context_sources": [
+        "room:SIM-D3",
+        "room_summary:facility-kamar-mandi-dalam",
         "room_summary:facility-meja-belajar"
       ],
       "legacy_sent_to_gemini": true,
@@ -2222,14 +2018,6 @@
         {
           "source": "room:SIM-B8",
           "score": 0.738
-        },
-        {
-          "source": "room_summary:facility-lemari",
-          "score": 0.7048
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-luar",
-          "score": 0.7038
         }
       ],
       "top_score": 0.7626,
@@ -2239,9 +2027,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room:SIM-B8",
-        "room_summary:facility-kamar-mandi-luar",
-        "room_summary:facility-kipas-angin",
-        "room_summary:facility-lemari"
+        "room_summary:facility-kipas-angin"
+      ],
+      "rag_context_sources": [
+        "room:SIM-B8",
+        "room_summary:facility-kipas-angin"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -2271,14 +2061,6 @@
         {
           "source": "room:SIM-B8",
           "score": 0.7932
-        },
-        {
-          "source": "room_summary:facility-lemari",
-          "score": 0.7667
-        },
-        {
-          "source": "room_summary:facility-lemari-kecil",
-          "score": 0.7609
         }
       ],
       "top_score": 0.8526,
@@ -2288,9 +2070,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room:SIM-B8",
-        "room_summary:facility-kipas-angin",
-        "room_summary:facility-lemari",
-        "room_summary:facility-lemari-kecil"
+        "room_summary:facility-kipas-angin"
+      ],
+      "rag_context_sources": [
+        "room:SIM-B8",
+        "room_summary:facility-kipas-angin"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -2321,14 +2105,6 @@
         {
           "source": "room:SIM-D3",
           "score": 0.727
-        },
-        {
-          "source": "room:SIM-B5",
-          "score": 0.7095
-        },
-        {
-          "source": "room_summary:size",
-          "score": 0.7093
         }
       ],
       "top_score": 0.73,
@@ -2338,9 +2114,11 @@
       "rag_answer_path": "computed",
       "rag_sources_sent": [
         "room:SIM-B1",
-        "room:SIM-B5",
-        "room:SIM-D3",
-        "room_summary:size"
+        "room:SIM-D3"
+      ],
+      "rag_context_sources": [
+        "room:SIM-B1",
+        "room:SIM-D3"
       ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
@@ -2365,14 +2143,6 @@
         {
           "source": "room:SIM-B1",
           "score": 0.7037
-        },
-        {
-          "source": "room:SIM-D1",
-          "score": 0.6898
-        },
-        {
-          "source": "room:SIM-B2",
-          "score": 0.6874
         }
       ],
       "top_score": 0.7056,
@@ -2381,6 +2151,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "computed",
       "rag_sources_sent": [
+        "room:SIM-B1",
+        "room:SIM-D3"
+      ],
+      "rag_context_sources": [
         "room:SIM-B1",
         "room:SIM-D3"
       ],
@@ -2407,27 +2181,18 @@
         {
           "source": "room:SIM-B1",
           "score": 0.7432
-        },
-        {
-          "source": "room:SIM-B5",
-          "score": 0.7227
-        },
-        {
-          "source": "room:SIM-D1",
-          "score": 0.7123
         }
       ],
       "top_score": 0.7465,
-      "rag_sent_to_gemini": true,
+      "rag_sent_to_gemini": false,
       "rag_reply_type": "no_data",
-      "rag_judge": "not_answerable",
-      "rag_answer_path": "retrieval",
+      "rag_judge": "-",
+      "rag_answer_path": null,
       "rag_sources_sent": [
         "room:SIM-B1",
-        "room:SIM-B5",
-        "room:SIM-D1",
         "room:SIM-D3"
       ],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -2453,14 +2218,6 @@
         {
           "source": "room_summary:facility-kamar-mandi-dalam",
           "score": 0.708
-        },
-        {
-          "source": "room:SIM-D2",
-          "score": 0.7045
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-luar",
-          "score": 0.7041
         }
       ],
       "top_score": 0.7205,
@@ -2470,9 +2227,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room:SIM-D1",
-        "room:SIM-D2",
-        "room_summary:facility-kamar-mandi-dalam",
-        "room_summary:facility-kamar-mandi-luar"
+        "room_summary:facility-kamar-mandi-dalam"
+      ],
+      "rag_context_sources": [
+        "room:SIM-D1",
+        "room_summary:facility-kamar-mandi-dalam"
       ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
@@ -2499,14 +2258,6 @@
         {
           "source": "room:SIM-D1",
           "score": 0.7221
-        },
-        {
-          "source": "room_summary:ac",
-          "score": 0.7173
-        },
-        {
-          "source": "room_summary:facility-lemari-kecil",
-          "score": 0.7166
         }
       ],
       "top_score": 0.7281,
@@ -2516,9 +2267,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room:SIM-D1",
-        "room_summary:ac",
-        "room_summary:facility-kamar-mandi-luar",
-        "room_summary:facility-lemari-kecil"
+        "room_summary:facility-kamar-mandi-luar"
+      ],
+      "rag_context_sources": [
+        "room:SIM-D1",
+        "room_summary:facility-kamar-mandi-luar"
       ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
@@ -2555,14 +2308,6 @@
         {
           "source": "room_summary:facility-kasur",
           "score": 0.7356
-        },
-        {
-          "source": "faq:faq-02",
-          "score": 0.7349
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.7258
         }
       ],
       "top_score": 0.7481,
@@ -2571,8 +2316,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "faq:faq-02",
-        "room_summary:facilities",
+        "room_summary:facility-kasur",
+        "room_summary:facility-lemari"
+      ],
+      "rag_context_sources": [
         "room_summary:facility-kasur",
         "room_summary:facility-lemari"
       ],
@@ -2609,14 +2356,6 @@
         {
           "source": "room_summary:facility-lemari",
           "score": 0.7433
-        },
-        {
-          "source": "room:SIM-B7",
-          "score": 0.7334
-        },
-        {
-          "source": "room_summary:facility-kasur",
-          "score": 0.7328
         }
       ],
       "top_score": 0.7463,
@@ -2625,8 +2364,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "room:SIM-B7",
-        "room_summary:facility-kasur",
+        "room_summary:facility-kursi",
+        "room_summary:facility-lemari"
+      ],
+      "rag_context_sources": [
         "room_summary:facility-kursi",
         "room_summary:facility-lemari"
       ],
@@ -2675,14 +2416,6 @@
         {
           "source": "room_summary:facility-kursi",
           "score": 0.7065
-        },
-        {
-          "source": "room_summary:facility-lemari",
-          "score": 0.7008
-        },
-        {
-          "source": "room_summary:facility-lemari-kecil",
-          "score": 0.6933
         }
       ],
       "top_score": 0.7837,
@@ -2692,7 +2425,10 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room_summary:facility-kursi",
-        "room_summary:facility-lemari",
+        "room_summary:facility-meja-belajar"
+      ],
+      "rag_context_sources": [
+        "room_summary:facility-kursi",
         "room_summary:facility-meja-belajar"
       ],
       "legacy_sent_to_gemini": true,
@@ -2737,14 +2473,6 @@
         {
           "source": "room_summary:ac",
           "score": 0.7239
-        },
-        {
-          "source": "room:SIM-D4",
-          "score": 0.705
-        },
-        {
-          "source": "room:SIM-B8",
-          "score": 0.7007
         }
       ],
       "top_score": 0.7478,
@@ -2753,8 +2481,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "room:SIM-B8",
-        "room:SIM-D4",
+        "room_summary:ac",
+        "room_summary:facility-kipas-angin"
+      ],
+      "rag_context_sources": [
         "room_summary:ac",
         "room_summary:facility-kipas-angin"
       ],
@@ -2800,14 +2530,6 @@
         {
           "source": "room_summary:ac",
           "score": 0.7149
-        },
-        {
-          "source": "room_summary:facility-kursi",
-          "score": 0.6978
-        },
-        {
-          "source": "room:SIM-D4",
-          "score": 0.6949
         }
       ],
       "top_score": 0.7304,
@@ -2816,6 +2538,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "room_summary:ac",
+        "room_summary:facility-kipas-angin"
+      ],
+      "rag_context_sources": [
         "room_summary:ac",
         "room_summary:facility-kipas-angin"
       ],
@@ -2853,14 +2579,6 @@
         {
           "source": "profile:shared-ruang-jemur",
           "score": 0.6532
-        },
-        {
-          "source": "profile:shared-cctv",
-          "score": 0.6456
-        },
-        {
-          "source": "profile:shared-parkir-motor",
-          "score": 0.6435
         }
       ],
       "top_score": 0.75,
@@ -2869,6 +2587,9 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-05"
+      ],
+      "rag_context_sources": [
         "faq:faq-05"
       ],
       "legacy_sent_to_gemini": true,
@@ -2895,14 +2616,6 @@
         {
           "source": "profile:shared-parkir-motor",
           "score": 0.6528
-        },
-        {
-          "source": "profile:shared-ruang-jemur",
-          "score": 0.6493
-        },
-        {
-          "source": "profile:shared-cctv",
-          "score": 0.6392
         }
       ],
       "top_score": 0.7493,
@@ -2911,6 +2624,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-05"
+      ],
+      "rag_context_sources": [
         "faq:faq-05"
       ],
       "legacy_sent_to_gemini": true,
@@ -2937,14 +2653,6 @@
         {
           "source": "faq:faq-16",
           "score": 0.6264
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-dalam",
-          "score": 0.6172
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-luar",
-          "score": 0.6159
         }
       ],
       "top_score": 0.6296,
@@ -2953,6 +2661,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -2975,14 +2684,6 @@
         {
           "source": "faq:faq-17",
           "score": 0.6447
-        },
-        {
-          "source": "profile:shared-cctv",
-          "score": 0.6446
-        },
-        {
-          "source": "faq:faq-15",
-          "score": 0.638
         }
       ],
       "top_score": 0.7451,
@@ -2991,6 +2692,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "rag_context_sources": [
         "faq:faq-16"
       ],
       "legacy_sent_to_gemini": true,
@@ -3017,14 +2721,6 @@
         {
           "source": "faq:faq-04",
           "score": 0.7143
-        },
-        {
-          "source": "profile:shared-ruang-cuci",
-          "score": 0.6767
-        },
-        {
-          "source": "room_summary:facility-kursi",
-          "score": 0.6721
         }
       ],
       "top_score": 0.7692,
@@ -3033,6 +2729,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-04",
+        "profile:shared-ruang-tamu-bersama"
+      ],
+      "rag_context_sources": [
         "faq:faq-04",
         "profile:shared-ruang-tamu-bersama"
       ],
@@ -3060,14 +2760,6 @@
         {
           "source": "profile:shared-wi-fi-bersama",
           "score": 0.7024
-        },
-        {
-          "source": "profile:shared-ruang-cuci",
-          "score": 0.7005
-        },
-        {
-          "source": "profile:shared-ruang-jemur",
-          "score": 0.7
         }
       ],
       "top_score": 0.7469,
@@ -3076,7 +2768,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-tamu-bersama",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "rag_context_sources": [
         "profile:shared-ruang-tamu-bersama",
         "profile:shared-wi-fi-bersama"
       ],
@@ -3102,14 +2797,6 @@
         {
           "source": "profile:location",
           "score": 0.6584
-        },
-        {
-          "source": "room_summary:facility-kursi",
-          "score": 0.6559
-        },
-        {
-          "source": "faq:faq-08",
-          "score": 0.6522
         }
       ],
       "top_score": 0.7907,
@@ -3118,6 +2805,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-parkir-motor"
+      ],
+      "rag_context_sources": [
         "profile:shared-parkir-motor"
       ],
       "legacy_sent_to_gemini": false,
@@ -3142,14 +2832,6 @@
         {
           "source": "faq:faq-08",
           "score": 0.666
-        },
-        {
-          "source": "profile:location",
-          "score": 0.6442
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.6442
         }
       ],
       "top_score": 0.7809,
@@ -3158,6 +2840,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-parkir-motor"
+      ],
+      "rag_context_sources": [
         "profile:shared-parkir-motor"
       ],
       "legacy_sent_to_gemini": false,
@@ -3183,14 +2868,6 @@
         {
           "source": "faq:faq-14",
           "score": 0.7694
-        },
-        {
-          "source": "faq:faq-07",
-          "score": 0.7104
-        },
-        {
-          "source": "faq:faq-13",
-          "score": 0.7081
         }
       ],
       "top_score": 0.82,
@@ -3199,8 +2876,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "faq:faq-07",
-        "faq:faq-13",
+        "faq:faq-14",
+        "profile:shared-cctv"
+      ],
+      "rag_context_sources": [
         "faq:faq-14",
         "profile:shared-cctv"
       ],
@@ -3227,14 +2906,6 @@
         {
           "source": "faq:faq-14",
           "score": 0.7228
-        },
-        {
-          "source": "profile:location",
-          "score": 0.646
-        },
-        {
-          "source": "room:SIM-D4",
-          "score": 0.6439
         }
       ],
       "top_score": 0.767,
@@ -3243,6 +2914,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-14",
+        "profile:shared-cctv"
+      ],
+      "rag_context_sources": [
         "faq:faq-14",
         "profile:shared-cctv"
       ],
@@ -3270,14 +2945,6 @@
         {
           "source": "profile:shared-ruang-cuci",
           "score": 0.6855
-        },
-        {
-          "source": "profile:location",
-          "score": 0.6407
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.6338
         }
       ],
       "top_score": 0.7828,
@@ -3286,6 +2953,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-ruang-jemur"
+      ],
+      "rag_context_sources": [
         "profile:shared-ruang-jemur"
       ],
       "legacy_sent_to_gemini": false,
@@ -3310,14 +2980,6 @@
         {
           "source": "profile:shared-ruang-cuci",
           "score": 0.7065
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.6803
-        },
-        {
-          "source": "profile:shared-parkir-motor",
-          "score": 0.6681
         }
       ],
       "top_score": 0.7832,
@@ -3326,6 +2988,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
+      ],
+      "rag_context_sources": [
         "profile:shared-ruang-cuci",
         "profile:shared-ruang-jemur"
       ],
@@ -3353,14 +3019,6 @@
         {
           "source": "room_summary:facility-kamar-mandi-dalam",
           "score": 0.7026
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-luar",
-          "score": 0.7009
-        },
-        {
-          "source": "room:SIM-D1",
-          "score": 0.6925
         }
       ],
       "top_score": 0.7536,
@@ -3370,7 +3028,10 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "room_summary:facility-kamar-mandi-dalam",
-        "room_summary:facility-kamar-mandi-luar",
+        "room_summary:facility-shower"
+      ],
+      "rag_context_sources": [
+        "room_summary:facility-kamar-mandi-dalam",
         "room_summary:facility-shower"
       ],
       "legacy_sent_to_gemini": true,
@@ -3413,14 +3074,6 @@
         {
           "source": "room_summary:facility-kamar-mandi-dalam",
           "score": 0.699
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-luar",
-          "score": 0.6955
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.6839
         }
       ],
       "top_score": 0.758,
@@ -3429,6 +3082,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "room_summary:facility-shower"
+      ],
+      "rag_context_sources": [
         "room_summary:facility-shower"
       ],
       "legacy_sent_to_gemini": false,
@@ -3456,14 +3112,6 @@
         {
           "source": "room_summary:facility-kursi",
           "score": 0.7463
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-dalam",
-          "score": 0.7083
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-luar",
-          "score": 0.6967
         }
       ],
       "top_score": 0.7718,
@@ -3472,7 +3120,10 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "room_summary:facility-kamar-mandi-dalam",
+        "room_summary:facility-kloset-duduk",
+        "room_summary:facility-kursi"
+      ],
+      "rag_context_sources": [
         "room_summary:facility-kloset-duduk",
         "room_summary:facility-kursi"
       ],
@@ -3501,14 +3152,6 @@
         {
           "source": "room_summary:facility-kursi",
           "score": 0.6834
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-dalam",
-          "score": 0.6796
-        },
-        {
-          "source": "room_summary:facility-kamar-mandi-luar",
-          "score": 0.6659
         }
       ],
       "top_score": 0.7414,
@@ -3517,6 +3160,9 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "room_summary:facility-kloset-duduk"
+      ],
+      "rag_context_sources": [
         "room_summary:facility-kloset-duduk"
       ],
       "legacy_sent_to_gemini": false,
@@ -3541,14 +3187,6 @@
         {
           "source": "profile:nearest_campus",
           "score": 0.6684
-        },
-        {
-          "source": "profile:location",
-          "score": 0.6138
-        },
-        {
-          "source": "room:SIM-B8",
-          "score": 0.6111
         }
       ],
       "top_score": 0.6927,
@@ -3557,6 +3195,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -3579,14 +3218,6 @@
         {
           "source": "profile:location",
           "score": 0.6254
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.5765
-        },
-        {
-          "source": "profile:shared-ruang-cuci",
-          "score": 0.5752
         }
       ],
       "top_score": 0.6401,
@@ -3595,6 +3226,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -3617,14 +3249,6 @@
         {
           "source": "profile:shared-wi-fi-bersama",
           "score": 0.6493
-        },
-        {
-          "source": "profile:nearest_campus",
-          "score": 0.6364
-        },
-        {
-          "source": "profile:location",
-          "score": 0.6358
         }
       ],
       "top_score": 0.662,
@@ -3633,6 +3257,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -3655,14 +3280,6 @@
         {
           "source": "profile:shared-ruang-cuci",
           "score": 0.6667
-        },
-        {
-          "source": "profile:shared-wi-fi-bersama",
-          "score": 0.6639
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.6595
         }
       ],
       "top_score": 0.6824,
@@ -3671,6 +3288,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -3693,14 +3311,6 @@
         {
           "source": "faq:faq-04",
           "score": 0.6745
-        },
-        {
-          "source": "profile:shared-dekat-minimarket-warung",
-          "score": 0.6624
-        },
-        {
-          "source": "faq:faq-02",
-          "score": 0.6614
         }
       ],
       "top_score": 0.6935,
@@ -3709,6 +3319,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -3731,14 +3342,6 @@
         {
           "source": "profile:shared-ruang-cuci",
           "score": 0.6703
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.6632
-        },
-        {
-          "source": "faq:faq-13",
-          "score": 0.6632
         }
       ],
       "top_score": 0.6709,
@@ -3747,6 +3350,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -3769,14 +3373,6 @@
         {
           "source": "faq:faq-03",
           "score": 0.6877
-        },
-        {
-          "source": "profile:shared-parkir-motor",
-          "score": 0.6854
-        },
-        {
-          "source": "faq:faq-14",
-          "score": 0.6809
         }
       ],
       "top_score": 0.7005,
@@ -3785,6 +3381,9 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "rag_context_sources": [
         "faq:faq-16"
       ],
       "legacy_sent_to_gemini": false,
@@ -3809,14 +3408,6 @@
         {
           "source": "faq:faq-10",
           "score": 0.6528
-        },
-        {
-          "source": "faq:faq-09",
-          "score": 0.6494
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.6431
         }
       ],
       "top_score": 0.7119,
@@ -3825,6 +3416,9 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-16"
+      ],
+      "rag_context_sources": [
         "faq:faq-16"
       ],
       "legacy_sent_to_gemini": true,
@@ -3851,14 +3445,6 @@
         {
           "source": "room_summary:ac",
           "score": 0.6626
-        },
-        {
-          "source": "room:SIM-D3",
-          "score": 0.6571
-        },
-        {
-          "source": "room:SIM-B1",
-          "score": 0.6546
         }
       ],
       "top_score": 0.6746,
@@ -3867,6 +3453,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
         "room:SIM-B1",
@@ -3904,14 +3491,6 @@
         {
           "source": "faq:faq-15",
           "score": 0.6531
-        },
-        {
-          "source": "room_summary:price",
-          "score": 0.6496
-        },
-        {
-          "source": "room:SIM-B2",
-          "score": 0.6488
         }
       ],
       "top_score": 0.6581,
@@ -3920,6 +3499,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
         "room:SIM-B1",
@@ -3957,14 +3537,6 @@
         {
           "source": "room_summary:price",
           "score": 0.6502
-        },
-        {
-          "source": "faq:faq-10",
-          "score": 0.6493
-        },
-        {
-          "source": "faq:faq-15",
-          "score": 0.6457
         }
       ],
       "top_score": 0.6582,
@@ -3973,6 +3545,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -3995,14 +3568,6 @@
         {
           "source": "room_summary:price",
           "score": 0.6689
-        },
-        {
-          "source": "room:SIM-B3",
-          "score": 0.6686
-        },
-        {
-          "source": "room:SIM-B8",
-          "score": 0.6643
         }
       ],
       "top_score": 0.672,
@@ -4011,6 +3576,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4033,14 +3599,6 @@
         {
           "source": "faq:faq-10",
           "score": 0.62
-        },
-        {
-          "source": "room_summary:facility-meja-belajar",
-          "score": 0.6194
-        },
-        {
-          "source": "faq:faq-02",
-          "score": 0.6171
         }
       ],
       "top_score": 0.6269,
@@ -4049,6 +3607,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4071,14 +3630,6 @@
         {
           "source": "room_summary:facility-kursi",
           "score": 0.5883
-        },
-        {
-          "source": "faq:faq-07",
-          "score": 0.5837
-        },
-        {
-          "source": "profile:location",
-          "score": 0.5712
         }
       ],
       "top_score": 0.6449,
@@ -4087,6 +3638,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4109,14 +3661,6 @@
         {
           "source": "room_summary:facility-kursi",
           "score": 0.5836
-        },
-        {
-          "source": "faq:faq-02",
-          "score": 0.5819
-        },
-        {
-          "source": "profile:location",
-          "score": 0.5806
         }
       ],
       "top_score": 0.5898,
@@ -4125,6 +3669,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4147,14 +3692,6 @@
         {
           "source": "profile:shared-ruang-jemur",
           "score": 0.7283
-        },
-        {
-          "source": "faq:faq-16",
-          "score": 0.6972
-        },
-        {
-          "source": "faq:faq-15",
-          "score": 0.6911
         }
       ],
       "top_score": 0.7599,
@@ -4163,6 +3700,10 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
+      ],
+      "rag_context_sources": [
         "profile:shared-ruang-cuci",
         "profile:shared-ruang-jemur"
       ],
@@ -4188,14 +3729,6 @@
         {
           "source": "profile:shared-ruang-jemur",
           "score": 0.7106
-        },
-        {
-          "source": "faq:faq-15",
-          "score": 0.7086
-        },
-        {
-          "source": "faq:faq-16",
-          "score": 0.6951
         }
       ],
       "top_score": 0.7652,
@@ -4204,7 +3737,10 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "faq:faq-15",
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
+      ],
+      "rag_context_sources": [
         "profile:shared-ruang-cuci",
         "profile:shared-ruang-jemur"
       ],
@@ -4230,14 +3766,6 @@
         {
           "source": "profile:shared-ruang-tamu-bersama",
           "score": 0.7267
-        },
-        {
-          "source": "faq:faq-12",
-          "score": 0.7057
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.6987
         }
       ],
       "top_score": 0.7286,
@@ -4246,7 +3774,10 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "faq:faq-12",
+        "profile:shared-dispenser-bersama",
+        "profile:shared-ruang-tamu-bersama"
+      ],
+      "rag_context_sources": [
         "profile:shared-dispenser-bersama",
         "profile:shared-ruang-tamu-bersama"
       ],
@@ -4272,14 +3803,6 @@
         {
           "source": "faq:faq-06",
           "score": 0.6589
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.6562
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.6557
         }
       ],
       "top_score": 0.6602,
@@ -4288,6 +3811,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4310,14 +3834,6 @@
         {
           "source": "profile:shared-ruang-jemur",
           "score": 0.6848
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.6721
-        },
-        {
-          "source": "room_summary:facility-shower",
-          "score": 0.6657
         }
       ],
       "top_score": 0.7643,
@@ -4326,6 +3842,9 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-ruang-cuci"
+      ],
+      "rag_context_sources": [
         "profile:shared-ruang-cuci"
       ],
       "legacy_sent_to_gemini": false,
@@ -4350,14 +3869,6 @@
         {
           "source": "room_summary:availability",
           "score": 0.5652
-        },
-        {
-          "source": "profile:location",
-          "score": 0.5647
-        },
-        {
-          "source": "room_summary:facility-kasur",
-          "score": 0.5626
         }
       ],
       "top_score": 0.5946,
@@ -4366,6 +3877,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4388,14 +3900,6 @@
         {
           "source": "profile:location",
           "score": 0.5702
-        },
-        {
-          "source": "room_summary:facility-kursi",
-          "score": 0.5532
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.5481
         }
       ],
       "top_score": 0.5732,
@@ -4404,6 +3908,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4426,14 +3931,6 @@
         {
           "source": "room_summary:ac",
           "score": 0.6061
-        },
-        {
-          "source": "faq:faq-03",
-          "score": 0.6019
-        },
-        {
-          "source": "room_summary:facility-kursi",
-          "score": 0.6012
         }
       ],
       "top_score": 0.6113,
@@ -4442,6 +3939,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
         "room:SIM-B1",
@@ -4479,14 +3977,6 @@
         {
           "source": "profile:shared-wi-fi-bersama",
           "score": 0.7078
-        },
-        {
-          "source": "profile:shared-ruang-cuci",
-          "score": 0.6843
-        },
-        {
-          "source": "faq:faq-13",
-          "score": 0.6796
         }
       ],
       "top_score": 0.757,
@@ -4495,6 +3985,10 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-ruang-tamu-bersama",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "rag_context_sources": [
         "profile:shared-ruang-tamu-bersama",
         "profile:shared-wi-fi-bersama"
       ],
@@ -4520,14 +4014,6 @@
         {
           "source": "profile:shared-wi-fi-bersama",
           "score": 0.71
-        },
-        {
-          "source": "faq:faq-02",
-          "score": 0.6977
-        },
-        {
-          "source": "profile:shared-cctv",
-          "score": 0.6965
         }
       ],
       "top_score": 0.7244,
@@ -4536,6 +4022,10 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-ruang-tamu-bersama",
+        "profile:shared-wi-fi-bersama"
+      ],
+      "rag_context_sources": [
         "profile:shared-ruang-tamu-bersama",
         "profile:shared-wi-fi-bersama"
       ],
@@ -4561,14 +4051,6 @@
         {
           "source": "profile:shared-ruang-jemur",
           "score": 0.7285
-        },
-        {
-          "source": "room_summary:facilities",
-          "score": 0.7155
-        },
-        {
-          "source": "profile:shared-ruang-cuci",
-          "score": 0.7132
         }
       ],
       "top_score": 0.7301,
@@ -4578,9 +4060,11 @@
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "profile:shared-parkir-motor",
-        "profile:shared-ruang-cuci",
-        "profile:shared-ruang-jemur",
-        "room_summary:facilities"
+        "profile:shared-ruang-jemur"
+      ],
+      "rag_context_sources": [
+        "profile:shared-parkir-motor",
+        "profile:shared-ruang-jemur"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -4620,14 +4104,6 @@
         {
           "source": "profile:shared-dekat-minimarket-warung",
           "score": 0.6429
-        },
-        {
-          "source": "profile:shared-ruang-jemur",
-          "score": 0.6333
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.6322
         }
       ],
       "top_score": 0.6527,
@@ -4636,6 +4112,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4658,14 +4135,6 @@
         {
           "source": "room:SIM-D3",
           "score": 0.6029
-        },
-        {
-          "source": "room_summary:facility-kasur",
-          "score": 0.5977
-        },
-        {
-          "source": "faq:faq-04",
-          "score": 0.5968
         }
       ],
       "top_score": 0.603,
@@ -4674,6 +4143,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4696,14 +4166,6 @@
         {
           "source": "room_summary:size",
           "score": 0.5729
-        },
-        {
-          "source": "room:SIM-D1",
-          "score": 0.5693
-        },
-        {
-          "source": "room:SIM-D3",
-          "score": 0.5642
         }
       ],
       "top_score": 0.5754,
@@ -4712,6 +4174,7 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "computed",
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4734,14 +4197,6 @@
         {
           "source": "profile:location",
           "score": 0.5499
-        },
-        {
-          "source": "faq:faq-07",
-          "score": 0.5302
-        },
-        {
-          "source": "faq:faq-03",
-          "score": 0.5258
         }
       ],
       "top_score": 0.5525,
@@ -4750,6 +4205,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4772,14 +4228,6 @@
         {
           "source": "room_summary:facility-kursi",
           "score": 0.5401
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.5237
-        },
-        {
-          "source": "faq:faq-10",
-          "score": 0.5174
         }
       ],
       "top_score": 0.5728,
@@ -4788,6 +4236,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4810,14 +4259,6 @@
         {
           "source": "room_summary:facility-shower",
           "score": 0.584
-        },
-        {
-          "source": "faq:faq-17",
-          "score": 0.5839
-        },
-        {
-          "source": "profile:shared-dekat-minimarket-warung",
-          "score": 0.5793
         }
       ],
       "top_score": 0.5862,
@@ -4826,6 +4267,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -4848,14 +4290,6 @@
         {
           "source": "profile:shared-kunci-gerbang-untuk-penghuni",
           "score": 0.6285
-        },
-        {
-          "source": "profile:shared-dekat-minimarket-warung",
-          "score": 0.6276
-        },
-        {
-          "source": "room_summary:availability",
-          "score": 0.6202
         }
       ],
       "top_score": 0.6307,
@@ -4864,6 +4298,7 @@
       "rag_judge": "-",
       "rag_answer_path": null,
       "rag_sources_sent": [],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     }

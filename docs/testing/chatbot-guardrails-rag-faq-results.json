@@ -12,9 +12,10 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 1,
-    "cache_hits": 0,
+    "new_calls": 0,
+    "cache_hits": 1,
     "failed_calls": 0,
+    "retried_calls": 0,
     "budget": 500
   },
   "faq_entries_sent": 17,

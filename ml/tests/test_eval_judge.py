@@ -72,7 +72,7 @@ def test_rag_dry_run_counts_prompts_without_calling_gemini(tmp_path: Path) -> No
     report = run_rag_evaluation(
         embedder=FakeEmbedder(),
         output_path=tmp_path / "r.json",
-        config_output_path=tmp_path / "c.json",
+        candidate_output_path=tmp_path / "c.json",
         judge_gemini=cached(tmp_path, inner),
         dry_run=True,
     )
@@ -87,7 +87,7 @@ def test_rag_refuses_to_start_when_the_dev_grid_passes_the_budget(tmp_path: Path
         run_rag_evaluation(
             embedder=FakeEmbedder(),
             output_path=tmp_path / "r.json",
-            config_output_path=tmp_path / "c.json",
+            candidate_output_path=tmp_path / "c.json",
             judge_gemini=cached(tmp_path, inner, budget=1),
         )
     assert inner.calls == []
@@ -96,12 +96,12 @@ def test_rag_refuses_to_start_when_the_dev_grid_passes_the_budget(tmp_path: Path
 def test_rag_with_the_judge_counts_refusals_as_not_answered(tmp_path: Path) -> None:
     before = tmp_path / "before.json"
     run_rag_evaluation(
-        embedder=FakeEmbedder(), output_path=before, config_output_path=tmp_path / "c0.json", run_date="2026-12-03"
+        embedder=FakeEmbedder(), output_path=before, candidate_output_path=tmp_path / "c0.json", run_date="2026-12-03"
     )
     accepting = run_rag_evaluation(
         embedder=FakeEmbedder(),
         output_path=tmp_path / "accept.json",
-        config_output_path=tmp_path / "c1.json",
+        candidate_output_path=tmp_path / "c1.json",
         judge_gemini=cached(tmp_path / "a", FakeGemini(reply="Halo kak.")),
         before_path=before,
         run_date="2026-12-03",
@@ -118,7 +118,7 @@ def test_rag_with_the_judge_counts_refusals_as_not_answered(tmp_path: Path) -> N
     refusing = run_rag_evaluation(
         embedder=FakeEmbedder(),
         output_path=tmp_path / "refuse.json",
-        config_output_path=tmp_path / "c2.json",
+        candidate_output_path=tmp_path / "c2.json",
         judge_gemini=cached(tmp_path / "b", FakeGemini(answerable=False)),
         run_date="2026-12-03",
     )

@@ -454,7 +454,7 @@ Kuota dibaca dengan skrip scratch baca-saja lewat Service Usage API `consumerQuo
 
 - `chat.directly_asked_codes(request, follow_up)`: kode kamar yang dikenal di pesan; bila lanjutan, juga di pesan pengguna sebelumnya.
 - `_retrieval_plan`: potongan `room` milik kamar tidak tersedia dibuang kecuali kodenya ditanya langsung; potongan kamar yang ditanya langsung ditambahkan di depan bila belum terambil. Bila hasil retrieval kosong tetapi ada kamar yang ditanya langsung, rencana dibuat dari potongan kamar itu.
-- `ChatPlan.allowed_codes` membawa kode yang ditanya langsung. `generate_chat_reply` memeriksa semua jalur: kode kamar tidak tersedia di luar `allowed_codes`, atau kamar `allowed_codes` tidak tersedia yang disebut tanpa kata status, menghasilkan `fallback` dengan log `output_guard_status`.
+- `ChatPlan.allowed_codes` membawa kode yang ditanya langsung. `generate_chat_reply` memeriksa semua jalur: kode kamar tidak tersedia di luar `allowed_codes` menghasilkan `fallback` dengan log `output_guard_status`. (Sejak 4 Desember 2026, kamar `allowed_codes` yang disebut tanpa status tidak lagi diganti cadangan; lihat 14.)
 - `_extract_reply_room_codes` hanya mengembalikan kamar tersedia atau `allowed_codes`, juga untuk cadangan `relevant_rooms[:5]`.
 - Instruksi sistem mendapat aturan 12: kamar terisi atau belum terkonfirmasi tidak disebut kodenya, cukup jumlahnya, kecuali ditanya langsung, dan statusnya wajib disebut.
 
@@ -530,3 +530,38 @@ Berhenti pada kontrak 0.17: `roomLengthM` dan `roomWidthM` saat itu hanya ada di
 - **pytest:** potongan dan ringkasan ukuran, payload tanpa field dan di luar batas, parser terbesar, terkecil, dan ukuran, kode kamar yang ditanya langsung (tersedia dan terisi), tanpa ukuran sama sekali, susunan jawaban sebagian, kasus menginap dengan konteks tamu dan sekamar berdua.
 - **Vitest, emulator, Playwright:** lihat `public-catalog` Task 17.
 - **Evaluasi ulang dengan Gemini sungguhan:** set #1, #2, #3 (U03 `answer`), RAG, percakapan, pil, dua putaran *guardrails*. Data sintetis `data/simulated/rag-eval/knowledge-base.json` mendapat ukuran untuk sebagian kamar.
+
+## 14. Status kamar yang ditanya kodenya (R24, 4 Desember 2026, kontrak 0.19)
+
+### 14.1 Fungsi
+
+- `chat_faq.split_sentences(text)` (sebelumnya `_sentences`) dipakai bersama oleh `compose_partial_reply` dan fungsi baru.
+- `chat_faq.insert_before_closing(text, extra)`: memisahkan kalimat tanya di ujung (aturan yang sama dengan `compose_partial_reply`), lalu mengembalikan `isi + extra + kalimat tanya`.
+- `chat.ensure_asked_room_status(reply, rooms, asked) -> (reply, added_codes)`:
+  - pola kata status per status: tersedia (tanpa "tidak"/"belum" di depannya), terisi, belum terkonfirmasi; teksnya dari `knowledge_base.status_text`;
+  - per kalimat: kode kamar yang disebut di kalimat itu menjadi "kamar aktif"; kalimat tanpa kode tetap memakai kamar aktif sebelumnya; bila hanya satu kamar ditanya, kamar itu aktif sejak awal;
+  - status dianggap disebut bila kata status yang tepat muncul di kalimat dengan kamar aktif itu;
+  - kamar yang belum disebut statusnya mendapat "Status kamar {kode}: {status}." lewat `insert_before_closing`, berurutan seperti `asked`.
+
+### 14.2 Tempat dipanggil
+
+- `generate_chat_reply`, sesudah semua penjaga keluaran (termasuk `names_unavailable_room`) dan sebelum `_extract_reply_room_codes`.
+- Balasan biasa: `ensure_asked_room_status(cleaned, ...)`. Jawaban sebagian: dipanggil pada isi Gemini lebih dulu, lalu `compose_partial_reply`, sehingga urutannya isi, status, `PARTIAL_OFFER`, pertanyaan penutup. (`compose_partial_reply` membuang kalimat tanya di ujung, jadi kalimat status ada di ujung isi.)
+- `names_asked_room_without_status` dihapus dari syarat cadangan.
+- Log `chat_status_added count=N` (info) bila ada kalimat yang ditambahkan; tanpa teks dan kode.
+
+### 14.3 `allowed_codes` di semua jalur
+
+- Retrieval dan menginap sudah membawa `directly_asked_codes(request, follow_up)`.
+- Pil, ringkasan aturan, dan kata kunci FAQ kini membawa `directly_asked_codes(request, False)` (pil dan aturan tidak memakai lanjutan; kata kunci memakai `follow_up` dari route).
+- Jalur hitung tidak berubah: kode kamar di pesan membuat parser mengembalikan `None` (R17.4).
+
+### 14.4 Batas yang diketahui
+
+- Bila Gemini menyebut status yang salah (misalnya kamar tersedia disebut "tidak tersedia"), kalimat status yang benar tetap ditambahkan sehingga balasan memuat dua pernyataan yang bertentangan. Kasus ini tidak ditangani dan dicatat apa adanya.
+- Kalimat status bisa terasa berulang bila Gemini menyebut status dengan kata lain ("masih kosong", "sudah ada penghuni").
+
+### 14.5 Strategi uji
+
+- pytest `ml/tests/test_chat_asked_status.py`: tiga status, status sudah disebut, "tidak tersedia", dua kamar, jawaban sebagian, lanjutan, jalur aturan dan kata kunci, tanpa kode, kamar tidak tersedia yang tidak ditanya, log.
+- Evaluasi ulang dengan Gemini sungguhan dan uji live dua pesan ("kamar B-16 ukurannya berapa?", "kamar A-2 ukurannya berapa?").

@@ -204,8 +204,29 @@ PARTIAL_CLOSING = "Ada hal lain yang ingin ditanyakan, kak?"
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+|(?<=[.!?][\"')\]])\s+")
 
 
-def _sentences(text: str) -> list[str]:
+def split_sentences(text: str) -> list[str]:
     return [part.strip() for part in _SENTENCE_BREAK.split(text.strip()) if part.strip()]
+
+
+def _is_question(sentence: str) -> bool:
+    return sentence.rstrip("\"')]").endswith("?")
+
+
+def _split_closing(sentences: list[str]) -> tuple[list[str], list[str]]:
+    """(body, closing questions): the questions at the end of the reply, one after another."""
+    cut = len(sentences)
+    while cut > 0 and _is_question(sentences[cut - 1]):
+        cut -= 1
+    return sentences[:cut], sentences[cut:]
+
+
+def insert_before_closing(text: str, extra: list[str]) -> str:
+    """chatbot-conversation R24.2: these sentences go after the body of the reply and before the
+    closing question(s) at its end, or at the end when there is none."""
+    if not extra:
+        return text
+    body, closing = _split_closing(split_sentences(text))
+    return " ".join([*body, *extra, *closing])
 
 
 def compose_partial_reply(text: str) -> str:
@@ -214,10 +235,8 @@ def compose_partial_reply(text: str) -> str:
     Closing questions Gemini wrote at the end anyway are dropped, one after another, and so is a
     copy of the offer, so neither appears twice.
     """
-    sentences = [sentence for sentence in _sentences(text) if sentence != PARTIAL_OFFER]
-    while sentences and sentences[-1].rstrip("\"')]").endswith("?"):
-        sentences.pop()
-    body = " ".join(sentences)
+    body_sentences, _ = _split_closing([sentence for sentence in split_sentences(text) if sentence != PARTIAL_OFFER])
+    body = " ".join(body_sentences)
     return " ".join(part for part in (body, PARTIAL_OFFER, PARTIAL_CLOSING) if part)
 
 # chatbot-conversation R14.6: the location template holds no address. kost-web replaces it with

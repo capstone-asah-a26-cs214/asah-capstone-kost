@@ -57,7 +57,8 @@ from app.services.gemini import (
     GeminiUnavailable,
 )
 from app.services.chat_topics import rules_summary_chunks, stay_over_chunks
-from app.services.knowledge_base import LOCATION_CHUNK_KEY, Chunk, build_chunks, is_available
+from app.log import get_logger
+from app.services.knowledge_base import LOCATION_CHUNK_KEY, Chunk, build_chunks, is_available, status_text
 from app.services.retrieval import Hit, RetrievalResult
 from app.services.text_normalization import UNKNOWN_INTENT
 
@@ -991,13 +992,16 @@ def prepare_chat_plan(
         pill = pill_retrieval(request)
         if pill is not None:
             retrieval, follow_up = pill, False
+    # chatbot-conversation R24 (contract 0.19): rooms asked about by code, on every Gemini path, so
+    # the reply states their status. Pills and the rules summary are never follow-ups.
+    asked_now = directly_asked_codes(request, False)
     if retrieval is not None and retrieval.pill:
-        return _retrieval_plan(request, classification, retrieval, follow_up)
+        return _retrieval_plan(request, classification, retrieval, follow_up, asked_now)
 
     # chatbot-conversation R20 (contract 0.17, step 4d): after the pills, before the computation.
     rules = retrieval if retrieval is not None and retrieval.topic_set == "rules" else rules_summary_retrieval(request)
     if rules is not None:
-        return _retrieval_plan(request, classification, rules, False)
+        return _retrieval_plan(request, classification, rules, False, asked_now)
 
     # chatbot-conversation R17 (contract 0.16, step 4c): after the pills, before retrieval.
     computed = room_query_plan(request, classification)
@@ -1034,7 +1038,8 @@ def prepare_chat_plan(
 
     keyword_plan = _faq_keyword_plan(request, effective_classification(classification))
     if keyword_plan is not None:
-        return keyword_plan
+        # R24: the keyword path states the status of a room asked about by code too.
+        return keyword_plan._replace(allowed_codes=allowed)
     return _no_source_plan(request, classification)
 
 
@@ -1083,22 +1088,48 @@ def names_unavailable_room(
     )
 
 
-# R16.9: a status word for a room asked about directly that is not available.
-_STATUS_WORDS = re.compile(r"\b(?:terisi|belum\s+terkonfirmasi|tidak\s+tersedia)\b", re.I)
+# chatbot-conversation R24.4: the exact word of each status (knowledge_base.status_text). "tersedia"
+# after "tidak", "tak", or "belum" is not the available status.
+_STATUS_PATTERNS: dict[str, re.Pattern[str]] = {
+    "tersedia": re.compile(r"(?<!tidak\s)(?<!belum\s)(?<!tak\s)\btersedia\b", re.I),
+    "terisi": re.compile(r"\bterisi\b", re.I),
+    "belum terkonfirmasi": re.compile(r"\bbelum\s+terkonfirmasi\b", re.I),
+}
 
 
-def names_asked_room_without_status(
+def ensure_asked_room_status(
     reply: str,
     rooms: list[ChatRoomFact],
-    allowed_codes: tuple[str, ...] | list[str],
-) -> bool:
-    """R16.7 and R16.9: the reply names an unavailable room the visitor asked about, with no status word."""
-    lower = reply.casefold()
-    names_one = any(
-        not is_available(room) and room.code in allowed_codes and _code_pattern(room.code).search(lower)
-        for room in rooms
-    )
-    return names_one and not _STATUS_WORDS.search(reply)
+    asked: tuple[str, ...] | list[str],
+) -> tuple[str, list[str]]:
+    """chatbot-conversation R24: (reply, codes whose status sentence was added).
+
+    A status counts as stated when its exact word is in the sentence that names the room, or in a
+    following sentence until another room code is named; with exactly one room asked about, also
+    before any code is named. Each room without a stated status gets "Status kamar {kode}: {status}."
+    before the closing question(s) of the reply. The reply is never replaced.
+    """
+    by_code = {room.code: room for room in rooms}
+    asked_rooms = [by_code[code] for code in dict.fromkeys(asked) if code in by_code]
+    if not asked_rooms or not reply.strip():
+        return reply, []
+    asked_codes = {room.code for room in asked_rooms}
+    patterns = {room.code: _code_pattern(room.code) for room in rooms}
+    active: set[str] = {asked_rooms[0].code} if len(asked_rooms) == 1 else set()
+    stated: set[str] = set()
+    for sentence in chat_faq.split_sentences(reply):
+        lower = sentence.casefold()
+        named = {code for code, pattern in patterns.items() if pattern.search(lower)}
+        if named:
+            active = named
+        for code in active & asked_codes:
+            if _STATUS_PATTERNS[status_text(by_code[code])].search(sentence):
+                stated.add(code)
+    missing = [room for room in asked_rooms if room.code not in stated]
+    if not missing:
+        return reply, []
+    sentences = [f"Status kamar {room.code}: {status_text(room)}." for room in missing]
+    return chat_faq.insert_before_closing(reply, sentences), [room.code for room in missing]
 
 
 def _judge_refusal(
@@ -1242,12 +1273,16 @@ def generate_chat_reply(
     if promises_action(cleaned):
         return fallback(chat_faq.FAQ_ACTION_REPLY, "out_of_scope"), "output_guard_action", judge
 
-    if names_unavailable_room(cleaned, request.rooms, allowed_codes) or names_asked_room_without_status(
-        cleaned, request.rooms, allowed_codes
-    ):
+    if names_unavailable_room(cleaned, request.rooms, allowed_codes):
         # chatbot-conversation R16.9: an occupied or unconfirmed room is never named as a choice,
-        # on any path; a room asked about directly is named with its status.
+        # on any path, unless the visitor asked about it directly.
         return fallback(chat_faq.PROVIDER_ERROR_REPLY, "provider_error"), "output_guard_status", judge
+
+    # R24 (contract 0.19): a room asked about by code is always answered with its status. For a
+    # partial answer the sentence ends Gemini's part, before the offer and the closing question.
+    cleaned, added = ensure_asked_room_status(cleaned, request.rooms, allowed_codes)
+    if added:
+        get_logger().info("chat_status_added count=%d", len(added))
 
     room_codes = _extract_reply_room_codes(
         cleaned,

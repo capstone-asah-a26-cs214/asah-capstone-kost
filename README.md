@@ -416,8 +416,16 @@ kost-web /api/chat --(rooms terverifikasi, FAQ verified, 3 isian profil kost)-->
   gagal tanpa manfaat pada ukuran ini. Indeks dan vektor hanya di-cache di
   memori (kunci model, dimensi, dan hash isi), jadi `kost-ml` tetap stateless.
 - **Ambang dan k** dibaca dari `ml/artifacts/rag-retrieval-config.json`, yang
-  ditulis pipeline evaluasi dari set dev saja. Bila `EMBEDDING_MODEL` berbeda
+  dipilih pipeline evaluasi dari set dev saja. Bila `EMBEDDING_MODEL` berbeda
   dari model di artefak itu, retrieval nonaktif.
+- **Kandidat dan `--promote`** (keputusan pemilik repo, 4 Desember 2026,
+  `chatbot-rag` R5.16–R5.18): pipeline menulis hasil kalibrasi ke
+  `docs/testing/rag-retrieval-config-candidate.json` beserta sumber run-nya.
+  Konfigurasi layanan hanya diganti dengan `--promote`, yang mencatat
+  `promoted_from` (perintah, tanggal, sha256 laporan dan kandidat, jumlah
+  panggilan Gemini). Panggilan penilai yang gagal diulang paling banyak dua
+  kali; bila tetap gagal, run berhenti tanpa menulis apa pun. Alasannya, run
+  4 Desember 2026 dengan 3 panggilan gagal sempat menimpa konfigurasi layanan.
 
 **Hasil evaluasi** (dari `docs/testing/rag-evaluation-results.json`, run
 3 Desember 2026, `gemini-embedding-001` 768 dimensi, `asia-southeast1`):
@@ -459,6 +467,19 @@ kost-web /api/chat --(rooms terverifikasi, FAQ verified, 3 isian profil kost)-->
 | 3, sesudah perbaikan konteks | 104 soal | 5 / 0,70 | 65/71 | 33/33 | 29/29 | 8/12 | 0,4750 | ya (Gemini sungguhan) |
 
 - **Set test sudah dilihat.** Set test RAG dan percakapan sudah dilihat selama tiga putaran perbaikan. Karena itu angka di atas bukan perkiraan tanpa bias untuk pertanyaan baru.
+- **Perubahan definisi *terjawab* (4 Desember 2026, `chatbot-rag` R5.19).**
+  - Sebelumnya, sumber di konteks dihitung dari hasil pencarian di atas ambang saja. Aplikasi sendiri juga memasukkan potongan kamar yang ditanya kodenya (R16.7) dan potongan topik menginap (R21), serta membuang kamar tidak tersedia yang tidak ditanya. Akibatnya metrik tidak mengikuti aplikasi: pada run 4 Desember 2026, R081 dan R082 ("SIM-D3 kosong gak?") dijawab dari potongan kamar yang dipaksa masuk, tetapi terhitung tidak terjawab.
+  - Kini *terjawab* memakai sumber yang benar-benar dikirim ke Gemini (`plan.retrieval_used`). Jalur hitung tetap memakai hasil pencarian. recall@k dan precision@k tetap mengukur pencarian.
+  - Laporan menulis keduanya berdampingan (`answered` dan `answered_search_hits_only`), beserta id soal yang bertambah atau berkurang (`answered_definition_changed`). Angka di tabel di atas memakai definisi lama.
+  - Run 5 Desember 2026 (Gemini sungguhan, 0 panggilan gagal; `docs/testing/chatbot-conversation.md` 17.2):
+
+| Konfigurasi | Definisi baru | Definisi lama | Bertambah / berkurang | Ditolak |
+| --- | --- | --- | --- | --- |
+| Konfigurasi layanan, `k = 5`, ambang 0,70 (grid dikunci, di luar repo) | 65/71 | 64/71 | R081, R082 / R102 | 33/33 |
+| Pilihan dev dengan definisi baru, `k = 2`, ambang 0,70 (`rag-evaluation-results.json`, kandidat) | 65/71 | 62/71 | R080, R081, R082 / — | 33/33 |
+
+  - R102 ("kamarnya udah ada perabot atau kosongan?") berkurang karena satu-satunya sumber benar di hasil pencarian, `room:SIM-B7`, adalah kamar terisi yang tidak ditanya, dan aplikasi membuangnya dari konteks (R16.6).
+  - Kandidat `k = 2` tidak dipromosikan. Konfigurasi layanan tetap `k = 5`, ambang 0,70 (sha256 berkas sama sebelum dan sesudah run).
 - Rincian soal yang meleset dan jumlah panggilan Gemini ada di `docs/testing/chatbot-conversation.md` bagian 12.
 
 - *Guardrails* dengan retrieval (`docs/testing/chatbot-guardrails-rag-results.json`
@@ -504,6 +525,10 @@ cd ml
 $env:GOOGLE_CLOUD_PROJECT = "<id-proyek>"
 .venv\Scripts\python -m pipelines.rag_evaluation --cache-dir F:\kost-scratch\rag-eval\embedding-cache --baseline-chunking
 .venv\Scripts\python -m pipelines.rag_evaluation --cache-dir F:\kost-scratch\rag-eval\embedding-cache
+# dengan penilai Gemini; hasil kalibrasi hanya ke berkas kandidat
+.venv\Scripts\python -m pipelines.rag_evaluation --cache-dir F:\kost-scratch\rag-eval\embedding-cache --judge --gemini-cache-dir F:\kost-scratch\gemini-cache
+# hanya bila pemilik repo memutuskan mengganti konfigurasi layanan:
+# .venv\Scripts\python -m pipelines.rag_evaluation ... --judge --gemini-cache-dir ... --promote
 .venv\Scripts\python -m pipelines.chatbot_guardrails --embedder vertex --cache-dir F:\kost-scratch\rag-eval\embedding-cache `
   --output ..\docs\testing\chatbot-guardrails-rag-results.json --compare-with ..\docs\testing\chatbot-guardrails-results.json `
   --faq-public ..\data\rag-eval\faq-public-2026-12-03.json --faq-output ..\docs\testing\chatbot-guardrails-rag-faq-results.json

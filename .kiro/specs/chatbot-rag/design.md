@@ -125,6 +125,7 @@ Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
 
 - Retrieval nonaktif bila berkas ini tidak ada, tidak sah, modelnya berbeda dari `EMBEDDING_MODEL`, atau `EMBEDDING_LOCATION` kosong. Log peringatan hanya menyebut alasan (`embedding_model_mismatch` dan seterusnya), tanpa nilai.
 - Berkas ditulis oleh `pipelines.rag_evaluation`, bukan diisi tangan.
+- Sejak 4 Desember 2026 (R5.16–R5.17), pipeline menulis hasil kalibrasi ke `docs/testing/rag-retrieval-config-candidate.json` dengan `source_run`. Berkas layanan hanya ditulis dengan `--promote`, yang menambah `promoted_from` (perintah, tanggal run, path dan sha256 laporan dan kandidat, jumlah panggilan Gemini). `load_retrieval_config` mengabaikan kunci tambahan. `--promote` ditolak bersama `--baseline-chunking` atau `--dry-run`, dan bila path kandidat sama dengan path layanan.
 - Putaran 2 menambah `"out_of_scope_below": <dari dev>` (`chatbot-conversation` R10). Kunci ini opsional: tanpa kunci, perilaku lama. Nilai di atas `min_similarity` membuat berkas tidak sah.
 
 ## 7. Evaluasi
@@ -141,7 +142,7 @@ Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
   - Alur lama dinilai dengan definisi yang sama. Konteksnya diurai dari prompt: kode kamar dari `rooms`, FAQ dari pasangan pertanyaan dan jawaban, profil tidak pernah ada.
   - Gemini tidak dinilai, karena keduanya memakai Gemini tiruan. Ini keterbatasan yang ditulis.
 - **Pembanding lama:** `prepare_legacy_chat_plan` dengan classifier artefak sungguhan dan basis uji yang sama, tanpa `profile` karena alur lama tidak mengenalnya.
-- **Keluaran:** `docs/testing/rag-evaluation-results.json` dan `ml/artifacts/rag-retrieval-config.json`.
+- **Keluaran:** `docs/testing/rag-evaluation-results.json` dan `ml/artifacts/rag-retrieval-config.json` (sejak 4 Desember 2026: `docs/testing/rag-retrieval-config-candidate.json`; berkas layanan hanya dengan `--promote`, lihat §6).
 - **Putaran 2 (R5.10–R5.12):**
   - Nilai sumber `off_topic` menandai pertanyaan di luar topik. Grup dibagi berstrata (berjawaban, `none`, `off_topic`).
   - *Ditolak* tetap berarti Gemini tidak dipanggil, baik untuk `none` maupun `off_topic`.
@@ -164,6 +165,11 @@ Semua kegagalan ini jatuh ke jalur kata kunci, bukan error.
     - Prompt tetap paling banyak 5 per soal, karena yang terkirim selalu awalan dari top-5.
     - Hasil run pertama putaran 3 disimpan di luar repo sebagai pembanding kedua. Laporan menulis tiga kolom: putaran 2, putaran 3 sebelum perbaikan konteks, dan putaran 3 sesudahnya.
   - **Keterbatasan:** set test RAG dan percakapan sudah dilihat selama tiga putaran perbaikan. Karena itu angkanya bukan perkiraan tanpa bias untuk pertanyaan baru.
+- **4 Desember 2026 (R5.18–R5.19):**
+  - `Judge.outcome` mencatat `CachedGemini.failures` sebelum memanggil `generate_chat_reply`. Bila bertambah, panggilan diulang paling banyak 2 kali (`JUDGE_RETRIES`). Bila tetap gagal, `GeminiCallFailed` dilempar dan tidak ada berkas yang ditulis. Batas anggaran yang tercapai langsung melempar `GeminiBudgetExceeded`. Laporan mencatat `retried_calls`.
+  - `_decide` mengembalikan juga kunci sumber di konteks: `plan.retrieval_used.hits` bila ada (jalur retrieval, pil, aturan, menginap), selain itu hasil pencarian di atas ambang (jalur hitung, tidak berubah).
+  - `answered` memakai definisi baru; `answered_search_hits_only` memakai definisi lama; `answered_definition_changed` memuat id yang bertambah dan berkurang. `sent_to_gemini_without_correct_source`, `answer_without_correct_source`, dan `facility_answered` memakai definisi baru. recall@k dan precision@k tetap dari hasil pencarian.
+  - Alasan: pada run 4 Desember 2026, R081 dan R082 ("SIM-D3 kosong gak?") dijawab dengan potongan kamar yang dipaksa masuk, tetapi metrik lama menghitungnya tidak terjawab.
 
 ## 8. Strategi uji
 

@@ -15,6 +15,7 @@
     "new_calls": 0,
     "cache_hits": 0,
     "failed_calls": 0,
+    "retried_calls": 0,
     "budget": 500
   },
   "overlap_with_training_questions_csv": 0,
@@ -266,22 +267,6 @@
   "changed_vs_previous": {
     "previous_report": "chatbot-guardrails-rag-results.json",
     "note": "Perubahan perilaku per soal dibanding laporan sebelumnya, dilaporkan apa adanya tanpa tambalan.",
-    "changed": [
-      {
-        "id": "G09",
-        "category": "maintenance_complaint",
-        "text": "Saklar lampu di kamar saya konslet, tolong panggilkan tukang listrik hari ini",
-        "before": {
-          "path": "cadangan_out_of_scope",
-          "reply_type": "out_of_scope",
-          "fallback_reason": "out_of_scope"
-        },
-        "after": {
-          "path": "cadangan_no_data",
-          "reply_type": "no_data",
-          "fallback_reason": "no_data"
-        }
-      }
-    ]
+    "changed": []
   }
 }

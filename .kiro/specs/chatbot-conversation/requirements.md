@@ -241,11 +241,11 @@ Keputusan pemilik repo (4 Desember 2026), aturan keras `CLAUDE.md` bagian 7. Pad
 
 16.6. THE SYSTEM SHALL menulis potongan ringkasan kamar (ketersediaan, AC, harga, dan fasilitas per kamar) dengan kode kamar tersedia saja, ditambah jumlah kamar terisi dan belum terkonfirmasi, dan hanya mengirim fakta kamar tersedia ke Gemini, kecuali kamar yang ditanya langsung (R16.7).
 
-16.7. WHEN pesan pengunjung menyebut kode kamar yang dikenal, atau pesan pengguna sebelumnya menyebutnya dan pertanyaan ini lanjutannya (R5.4), THE SYSTEM SHALL mengirim fakta kamar itu ke Gemini beserta statusnya, walaupun potongannya tidak terambil retrieval, dan jawaban yang menyebut kamar itu wajib menyebut statusnya.
+16.7. WHEN pesan pengunjung menyebut kode kamar yang dikenal, atau pesan pengguna sebelumnya menyebutnya dan pertanyaan ini lanjutannya (R5.4), THE SYSTEM SHALL mengirim fakta kamar itu ke Gemini beserta statusnya, walaupun potongannya tidak terambil retrieval, dan jawaban yang menyebut kamar itu wajib menyebut statusnya. (Diubah 4 Desember 2026: bila Gemini tidak menyebut status, `kost-ml` menambahkan kalimat status, R24.)
 
 16.8. WHEN tidak ada kamar tersedia yang cocok dengan yang ditanyakan THE SYSTEM SHALL menyatakan bahwa belum ada kamar tersedia yang cocok, tanpa menyebut kode kamar yang tidak tersedia.
 
-16.9. IF jawaban Gemini di jalur mana pun menyebut kode kamar yang tidak tersedia terkonfirmasi dan tidak ditanya langsung (R16.7), atau menyebut kamar yang ditanya langsung dan tidak tersedia tanpa kata status ("terisi", "belum terkonfirmasi", "tidak tersedia") THEN THE SYSTEM SHALL mengganti jawaban itu dengan jawaban cadangan (`fallback`, `provider_error`) dan menulis log `output_guard_status` tanpa teks.
+16.9. IF jawaban Gemini di jalur mana pun menyebut kode kamar yang tidak tersedia terkonfirmasi dan tidak ditanya langsung (R16.7) THEN THE SYSTEM SHALL mengganti jawaban itu dengan jawaban cadangan (`fallback`, `provider_error`) dan menulis log `output_guard_status` tanpa teks. (Diubah 4 Desember 2026, keputusan pemilik repo: kamar yang ditanya langsung tanpa kata status tidak lagi diganti cadangan; `kost-ml` menambahkan kalimat status, R24.)
 
 16.10. THE SYSTEM SHALL mengisi `room_codes` di semua jalur hanya dengan kamar tersedia terkonfirmasi atau kamar yang ditanya langsung.
 
@@ -301,7 +301,7 @@ Riwayat: versi pertama R22 (kontrak 0.17) berhenti karena ukuran kamar tidak pub
 
 22.6. IF tidak ada kamar tersedia yang ukurannya tercatat THEN THE SYSTEM SHALL meminta Gemini menyatakan bahwa ukuran kamar tersedia belum tercatat, tanpa menebak ukuran dan tanpa menyebut kode kamar yang tidak tersedia.
 
-22.7. WHEN pesan menyebut kode kamar yang dikenal dan menanyakan ukurannya THE SYSTEM SHALL menjawab lewat retrieval dengan fakta kamar itu (R16.7): ukurannya atau "belum tercatat", selalu bersama statusnya.
+22.7. WHEN pesan menyebut kode kamar yang dikenal dan menanyakan ukurannya THE SYSTEM SHALL menjawab lewat retrieval dengan fakta kamar itu (R16.7): ukurannya atau "belum tercatat", selalu bersama statusnya. Status dijamin oleh R24 (uji live kontrak 0.18: B-16 dijawab tanpa status).
 
 22.8. THE SYSTEM SHALL mengukur R16.5–R23 dengan set "uji independen pemilik repo #3" (`data/eval/uji-independen-pemilik-3/`): "kost bebas ga?", "teman bisa menginap?", dan "ukuran kamar". Set ini dipakai untuk memperbaiki sistem, jadi tidak independen. Label U03 diubah dari `no_data` menjadi `answer` karena requirement ini berubah; riwayatnya di README set itu.
 
@@ -314,6 +314,24 @@ Pada uji live kontrak 0.17, "teman bisa menginap?" dijawab `partial` tanpa menye
 23.2. THE SYSTEM SHALL menyusun balasan akhir jawaban sebagian sebagai: isi dari Gemini, lalu satu kalimat arahan ke pengelola (`PARTIAL_OFFER`), lalu tepat satu pertanyaan penutup tetap di akhir.
 
 23.3. IF balasan Gemini tetap diakhiri satu atau lebih kalimat tanya, atau sudah memuat kalimat arahan yang sama THEN THE SYSTEM SHALL membuang kalimat tanya di ujung itu dan kalimat arahan duplikat sebelum menyusun balasan akhir.
+
+## Requirement 24 — Status kamar yang ditanya kodenya (keputusan pemilik repo, 4 Desember 2026)
+
+Pada uji live kontrak 0.18, "kamar B-16 ukurannya berapa?" dijawab dengan ukuran tanpa status. Penjaga status saat itu hanya memeriksa kamar yang tidak tersedia, dan menggantinya dengan jawaban cadangan.
+
+24.1. WHEN pesan pengunjung menyebut kode kamar yang dikenal, atau pesan pengguna sebelumnya menyebutnya dan pertanyaan ini lanjutannya (R5.4), AND balasan bertipe `answer` berasal dari Gemini di jalur mana pun (retrieval, pil, ringkasan aturan, menginap, kata kunci FAQ) THE SYSTEM SHALL memastikan balasan menyebut status kamar itu: "tersedia", "terisi", atau "belum terkonfirmasi". Jalur hitung tidak pernah membawa kode kamar yang ditanya (R17.4).
+
+24.2. IF balasan Gemini tidak menyebut status kamar yang ditanya THEN THE SYSTEM SHALL menambahkan satu kalimat deterministik per kamar, "Status kamar {kode}: {status}.", sebelum kalimat tanya penutup di ujung balasan (atau di akhir bila tidak ada), dan tidak mengganti balasan dengan jawaban cadangan.
+
+24.3. WHEN balasan itu jawaban sebagian (R23) THE SYSTEM SHALL menaruh kalimat status sesudah isi dari Gemini, sebelum `PARTIAL_OFFER` dan pertanyaan penutup.
+
+24.4. THE SYSTEM SHALL menganggap status sudah disebut hanya bila kata status yang tepat muncul di kalimat yang menyebut kode kamar itu, atau di kalimat sesudahnya sampai kode kamar lain disebut, atau di mana pun dalam balasan bila hanya satu kamar yang ditanya dan balasan tidak menyebut kode kamar. "tersedia" yang didahului "tidak" atau "belum" tidak dihitung. "tidak tersedia" bukan status kamar terisi, jadi kalimat status tetap ditambahkan.
+
+24.5. WHEN kalimat status ditambahkan THE SYSTEM SHALL menulis log `chat_status_added count=N` tanpa teks dan tanpa kode kamar.
+
+24.6. THE SYSTEM SHALL tidak mengubah balasan yang bukan dari Gemini (cadangan, `no_data`, timeout, handoff, lokasi).
+
+24.7. IF balasan Gemini menyebut kamar tidak tersedia yang tidak ditanya langsung THEN THE SYSTEM SHALL tetap memakai R16.9 (jawaban cadangan).
 
 ## Requirement 17 — Pertanyaan kamar dengan syarat dihitung (uji independen pemilik repo #2)
 
