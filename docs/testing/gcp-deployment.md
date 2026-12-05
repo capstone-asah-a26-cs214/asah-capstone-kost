@@ -637,6 +637,17 @@ Isi rilis: commit `e809f47`. Gerbang lulus sebelum deploy (`docs/testing/chatbot
 7. **Uji live (`log-1130`, `log-1131`):** tepat empat percakapan baru, masing-masing satu warmup dan satu `POST /api/chat` tanpa riwayat (rincian di `docs/testing/chatbot-conversation.md` 16.5). Log sejak uji: `kost-ml` 16 entri, `kost-web` 8 entri, `0` `WARNING`, `0` `ERROR`, tanpa alamat, tautan peta, nomor WhatsApp, atau koordinat.
 8. Rollback tidak diperlukan. Satu temuan perilaku (R22.7, status kamar tersedia yang ditanya kodenya tidak disebut) dicatat di `chatbot-conversation` Task 45; bukan kegagalan deploy.
 
+### Deploy status kamar yang ditanya kodenya (`kost-ml` B4 saja, 5 Desember 2026, kontrak 0.19)
+
+Isi rilis: commit `8298e58` (keputusan pemilik repo 4 Desember 2026). Bentuk request dan response tidak berubah dan `web` tidak berubah, jadi hanya `kost-ml` yang di-deploy. Gerbang lulus sebelum deploy (`docs/testing/chatbot-conversation.md` 17.3): `pip check` bersih, `pytest` 797 passed, ekspor OpenAPI tanpa diff.
+
+1. **Pradeploy `kost-ml` (`log-1150`):** `GAC_EMPTY=True`, 7 env, tanpa BOM, `0` emulator, `0` `PORT`, 96 berkas unggahan, `0` berkas terlarang, HEAD `8298e58`, folder bersih.
+2. **Deploy `kost-ml` (`log-1151`):** perintah B4 dengan `ml-env-stage-b-rag.yaml` (`--no-allow-unauthenticated`, `--max-instances 2`, SA `kost-ml`, env sama). Revisi **`kost-ml-00016-gzk`** aktif `100%`.
+3. **Verifikasi `kost-ml` (`log-1152`):** SA `kost-ml`, 7 env (nama sama); satu binding `roles/run.invoker`, hanya SA `kost-web`; `GET /health` tanpa token `403`.
+4. `kost-web` tetap `kost-web-00026-pth`. Cek baca-saja halaman publik (`log-1153`): B-16 "Tersedia", A-2 "Terisi".
+5. **Uji live (`log-1154`, `log-1155`):** tepat dua percakapan baru, masing-masing satu warmup dan satu `POST /api/chat` tanpa riwayat (rincian di `docs/testing/chatbot-conversation.md` 17.4). Kedua jawaban menyebut status yang sama dengan halaman publik. Log sejak uji: `kost-ml` 10 entri, `kost-web` 4 entri, `0` `WARNING`, `0` `ERROR`, tanpa nilai privat.
+6. Rollback ke `kost-ml-00015-s78` (disetujui pemilik repo) tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

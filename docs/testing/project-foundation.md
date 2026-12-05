@@ -5897,3 +5897,16 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
   - "kamar B-16 ukurannya berapa?" menyebut ukuran tanpa status (R22.7 belum terpenuhi, Task 45 dibuka kembali);
   - "teman bisa menginap?" `partial` dengan susunan R23.
 - Rincian di `docs/testing/chatbot-conversation.md` bagian 16, `docs/testing/public-catalog.md` Task 17, dan `docs/testing/gcp-deployment.md`.
+
+### Sesi 5 Desember 2026 (status kamar yang ditanya kodenya, kandidat konfigurasi RAG, metrik alur aplikasi, kontrak 0.19)
+
+- **Permintaan:** keputusan pemilik repo 4 Desember 2026: (1) kamar yang ditanya kodenya selalu dijawab dengan statusnya, dengan kalimat status tambahan bila Gemini tidak menyebutnya; (2) pipeline RAG tidak menimpa konfigurasi layanan, hanya lewat `--promote`, dan tidak memakai run dengan panggilan gagal; (3) metrik RAG mengikuti alur aplikasi, dengan definisi lama berdampingan.
+- **Urutan perubahan:** spec `chatbot-conversation` R24 (baru), R16.7, R16.9, R22.7; `chatbot-rag` R5.16–R5.19; kontrak 0.19, `docs/keputusan.md`, `CLAUDE.md` bagian 7, `README.md`; lalu kode `kost-ml` dan pipeline.
+- **Evaluasi (Gemini sungguhan, 0 panggilan gagal):**
+  - RAG pada konfigurasi layanan k=5/0,70: definisi baru 65/71, definisi lama 64/71, ditolak 33/33; pipeline biasa memilih k=2 untuk kandidat (65/71, lama 62/71), tidak dipromosikan; sha256 konfigurasi layanan sama sebelum dan sesudah;
+  - set #1 17/17, set #2 9/10 (Q07), set #3 3/3, percakapan 46/47, pil 34/34, *guardrails* 14/14 dan 13/14.
+- **Gerbang:** `pip check` bersih, `pytest` 797 passed, ekspor OpenAPI tanpa diff, pindai nilai privat bersih. `web` tidak berubah.
+- **Commit `8298e58`**, di-push.
+- **Deploy:** `kost-ml-00016-gzk` saja.
+- **Uji live 2 percakapan:** "kamar B-16 ukurannya berapa?" menyebut "Status kamar B-16: tersedia."; "kamar A-2 ukurannya berapa?" menyebut "Status kamar A-2: terisi."; keduanya sama dengan halaman publik. R22.7 terpenuhi; Task 45 ditutup.
+- Rincian di `docs/testing/chatbot-conversation.md` bagian 17 dan `docs/testing/gcp-deployment.md`.

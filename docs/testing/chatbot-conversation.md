@@ -1082,4 +1082,30 @@ Salinan hasil sebelum run ada di `F:\kost-scratch\status-before`.
 | Pindai nilai privat | `log-1149` | 0 nilai env; pada baris yang ditambahkan: 0 deret angka 10 digit atau lebih, 0 pola tautan Maps. Temuan skrip di `docs/keputusan.md` dan berkas hasil berasal dari isi lama berkas itu |
 | `web` | — | Tidak berubah (`git diff -- web` kosong), jadi `tsc`, `lint`, `test:all`, dan `test:e2e` tidak dijalankan dan `kost-web` tidak di-deploy |
 
+### 17.4 Deploy dan uji live
+
+- Deploy `kost-ml-00016-gzk` (commit `8298e58`), env sama. Rinciannya di `docs/testing/gcp-deployment.md`. `kost-web` tetap `kost-web-00026-pth`.
+- Cek baca-saja halaman publik (`log-1153`): `/kamar/B-16` berlabel "Tersedia", `/kamar/A-2` berlabel "Terisi".
+
+Uji live (`log-1154`; log layanan `log-1155`): tepat dua pesan, masing-masing di percakapan baru (sesi pengunjung baru, satu warmup, satu `POST /api/chat` dengan riwayat kosong).
+
+| # | Pesan | `reply_type`, `partial` | Jalur, potongan, penilai (log `kost-ml`) | Status disebut | Status di halaman publik |
+| --- | --- | --- | --- | --- | --- |
+| 1 | kamar B-16 ukurannya berapa? | `answer`, tidak | retrieval, `B-16`, `summary-facility-kasur`, `summary-facility-lemari`, `summary-facility-kursi`, `summary-availability`, 0,80, `full`; `chat_status_added count=1` | tersedia | Tersedia |
+| 2 | kamar A-2 ukurannya berapa? | `answer`, tidak | retrieval, `A-2`, `summary-size`, 0,79, `full`; `chat_status_added count=1` | terisi | Terisi |
+
+Jawaban apa adanya:
+1. "Halo kak, kamar B-16 ukurannya 3 x 2 m. Status kamar B-16: tersedia. Ada lagi yang ingin kakak tanyakan?" `room_codes` = `B-16`.
+2. "Halo kak, kamar A-2 ukurannya 3 x 3 m. Status kamar A-2: terisi. Ada hal lain yang ingin ditanyakan, kak?" `room_codes` = `A-2`.
+
+- Di kedua jawaban Gemini tidak menyebut status sendiri; kalimat status berasal dari `kost-ml` (R24.2) dan ditempatkan sebelum pertanyaan penutup. R22.7 terpenuhi di live. Kamar terisi A-2 yang ditanya langsung dijawab, bukan diganti cadangan.
+- Log sejak uji: `kost-ml` 10 entri, `kost-web` 4 entri, `0` `WARNING`, `0` `ERROR`, tanpa alamat, tautan peta, nomor WhatsApp, atau koordinat.
+
+### 17.5 Keterbatasan
+
+- Bila Gemini menyebut status yang salah, kalimat status yang benar tetap ditambahkan sehingga jawaban bisa bertentangan (design 14.4). Tidak terjadi di uji ini.
+- Status yang disebut dengan kata lain ("masih kosong", "sudah ada penghuni") tidak dikenali, jadi kalimat status bisa terasa berulang.
+- Kandidat `k = 2` dari run ini tidak dipromosikan; pilihan dev berubah karena definisi *terjawab* berubah, bukan karena data baru.
+- Set test RAG sudah dilihat selama beberapa putaran, jadi angkanya bukan ukuran independen.
+
 

@@ -208,11 +208,12 @@ Butir ukuran kamar (R22) berhenti karena ukuran tidak publik (dikerjakan ulang d
   - Requirement: R17.6, R22, R23; `public-catalog` R2.12–R2.14; `price-prediction` R11.2.
   - Spec ketiga fitur, `docs/api-contract.md`, `docs/keputusan.md`, `CLAUDE.md` bagian 7.
 
-- [ ] **Task 45 — `kost-ml`: ukuran di fakta kamar, potongan, dan jalur hitung**
+- [x] **Task 45 — `kost-ml`: ukuran di fakta kamar, potongan, dan jalur hitung**
   - Requirement: R22.1–R22.7, R17.6.
   - `schemas/chat.py`, `knowledge_base.py`, `room_query.py`, `chat.py`, `chat_prompts.py`, `docs/openapi.json`, dan pytest.
   - Dibuka kembali 4 Desember 2026: R22.1–R22.6 dan R17.6 lulus pytest dan uji live. R22.7 belum terpenuhi. Di uji live pesan 3, kamar tersedia B-16 yang ditanya kodenya dijawab dengan ukuran tetapi tanpa status (`docs/testing/chatbot-conversation.md` 16.5). Penjaga status hanya berlaku untuk kamar tidak tersedia.
   - Pemilik repo memutuskan perbaikannya (R24); task ini ditutup bersama Task 52 bila uji live R22.7 lulus.
+  - Ditutup 5 Desember 2026: di live `kost-ml-00016-gzk`, "kamar B-16 ukurannya berapa?" dan "kamar A-2 ukurannya berapa?" dijawab dengan ukuran dan status (`docs/testing/chatbot-conversation.md` 17.4).
 
 - [x] **Task 46 — `kost-ml`: susunan jawaban sebagian**
   - Requirement: R23.
@@ -244,7 +245,8 @@ Butir ukuran kamar (R22) berhenti karena ukuran tidak publik (dikerjakan ulang d
   - Requirement: R24; `chatbot-rag` R5.16–R5.19 (Task 17 di spec itu).
   - RAG tanpa `--promote` (konfigurasi layanan tetap k=5/0,70), set #1–#3, percakapan, pil, dua putaran *guardrails*. Hasil di `docs/testing/chatbot-conversation.md` §17.
 
-- [ ] **Task 52 — Gerbang, deploy, dan uji live**
+- [x] **Task 52 — Gerbang, deploy, dan uji live**
   - Requirement: R9, R24.
   - Deploy `kost-ml` (B4, rollback `kost-ml-00015-s78`). `kost-web` tidak berubah, jadi tidak di-deploy.
   - Tepat 2 pesan, masing-masing di percakapan baru: "kamar B-16 ukurannya berapa?" dan "kamar A-2 ukurannya berapa?". `STATUS.md`, commit, push.
+  - Selesai: `kost-ml-00016-gzk`; B-16 "tersedia" dan A-2 "terisi", sama dengan halaman publik (17.4).
