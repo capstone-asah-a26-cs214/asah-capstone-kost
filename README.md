@@ -479,7 +479,7 @@ kost-web /api/chat --(rooms terverifikasi, FAQ verified, 3 isian profil kost)-->
 | Pilihan dev dengan definisi baru, `k = 2`, ambang 0,70 (`rag-evaluation-results.json`, kandidat) | 65/71 | 62/71 | R080, R081, R082 / — | 33/33 |
 
   - R102 ("kamarnya udah ada perabot atau kosongan?") berkurang karena satu-satunya sumber benar di hasil pencarian, `room:SIM-B7`, adalah kamar terisi yang tidak ditanya, dan aplikasi membuangnya dari konteks (R16.6).
-  - Kandidat `k = 2` tidak dipromosikan. Konfigurasi layanan tetap `k = 5`, ambang 0,70 (sha256 berkas sama sebelum dan sesudah run).
+  - Kandidat `k = 2` tidak dipromosikan (keputusan pemilik repo, 5 Desember 2026): hasil test seri, sedangkan set uji pemilik, percakapan, pil, *guardrails*, dan uji live hanya teruji pada `k = 5`. Konfigurasi layanan tetap `k = 5`, ambang 0,70 (sha256 berkas sama sebelum dan sesudah run).
 - Rincian soal yang meleset dan jumlah panggilan Gemini ada di `docs/testing/chatbot-conversation.md` bagian 12.
 
 - *Guardrails* dengan retrieval (`docs/testing/chatbot-guardrails-rag-results.json`

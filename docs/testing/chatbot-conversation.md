@@ -1108,4 +1108,10 @@ Jawaban apa adanya:
 - Kandidat `k = 2` dari run ini tidak dipromosikan; pilihan dev berubah karena definisi *terjawab* berubah, bukan karena data baru.
 - Set test RAG sudah dilihat selama beberapa putaran, jadi angkanya bukan ukuran independen.
 
+### 17.6 Keputusan pemilik repo atas hasil ini (5 Desember 2026)
+
+- Kandidat `k = 2` **tidak dipromosikan**. Konfigurasi layanan tetap `k = 5`, ambang 0,70, ambang bawah 0,62. Alasan: hasil test seri (65/71 terjawab dan 33/33 ditolak di kedua konfigurasi), sedangkan set #1–#3, percakapan, pil, *guardrails*, dan uji live hanya teruji pada `k = 5`. Dicatat di `docs/keputusan.md`.
+- Dua keterbatasan kalimat status (17.5, butir 1 dan 2) dibiarkan tercatat, tidak diperbaiki.
+- Putaran chatbot ditutup (`docs/STATUS.md`).
+
 
