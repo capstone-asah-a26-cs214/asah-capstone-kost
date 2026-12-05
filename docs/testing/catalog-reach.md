@@ -1,6 +1,6 @@
 # Catatan Uji — Spec `catalog-reach`
 
-> **Status:** implementasi task 1–16 selesai dan gerbang lokal lulus pada **5 Desember 2026** (keputusan pemilik repo tanggal yang sama; requirements, design, dan tasks disetujui sekaligus). Task 17 (commit, deploy, verifikasi live, `STATUS.md`) dicatat di bagian 6.
+> **Status:** seluruh 17 task selesai pada **5 Desember 2026** (keputusan pemilik repo tanggal yang sama; requirements, design, dan tasks disetujui sekaligus). Live di `kost-ml-00017-gd8` dan `kost-web-00027-nhg` (bagian 6).
 >
 > **Lingkungan uji:** Node.js (Windows), Vitest (`npm run test:all`: unit + Firebase Emulator Suite), Playwright Chromium 360 px dan 1280 px (`npm run test:e2e`, build standalone), pytest di venv `ml`, serta Gemini sungguhan di Vertex AI untuk evaluasi chatbot (cache respons dan cache vektor di luar repo, `F:\kost-scratch`). Tidak ada paket, framework, atau layanan baru. `web/package-lock.json` tidak berubah.
 >
@@ -112,4 +112,13 @@ Belum terbukti. Test kini mencatat kode error soket dan jumlah byte jawaban yang
 
 ## 6. Commit, deploy, dan verifikasi live
 
-Diisi pada task 17.
+- **Commit `c046d2b`** (76 berkas, tanpa `katalog-*.png`), di-push ke `main`.
+- **Deploy:** `kost-ml-00017-gd8` lebih dulu, lalu `kost-web-00027-nhg` (R5.10). Env sama dengan deploy sebelumnya; kedua berkas env tidak diubah. Rincian di `docs/testing/gcp-deployment.md`, "Deploy `catalog-reach`".
+- **Cek live baca-saja:**
+  - `/sitemap.xml` 200 dengan 22 URL (`/`, `/biaya-dan-aturan`, 20 kamar), tanpa `/pengelola`;
+  - `robots.txt` menyebut sitemap dan tetap melarang `/pengelola`;
+  - JSON-LD `LodgingBusiness` di `/` dan `["Product","Room"]` di `/kamar/A-1`;
+  - 0 entri `ERROR` di log kedua revisi baru.
+- **Kartu kelengkapan di produksi (`log-1242`):** 26 kamar terbaca, 0 kamar perlu dilengkapi, 0 tanggal tersedia lewat.
+- Rollback ke `kost-ml-00016-gzk` dan `kost-web-00026-pth` tidak diperlukan.
+- Centang task 1–17 di `tasks.md` lewat satu perintah `sed` satu baris per tempat (dicatat di `log-1243`); diff diperiksa: 17 baris, hanya `[ ]` menjadi `[x]`.

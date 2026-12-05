@@ -648,6 +648,25 @@ Isi rilis: commit `8298e58` (keputusan pemilik repo 4 Desember 2026). Bentuk req
 5. **Uji live (`log-1154`, `log-1155`):** tepat dua percakapan baru, masing-masing satu warmup dan satu `POST /api/chat` tanpa riwayat (rincian di `docs/testing/chatbot-conversation.md` 17.4). Kedua jawaban menyebut status yang sama dengan halaman publik. Log sejak uji: `kost-ml` 10 entri, `kost-web` 4 entri, `0` `WARNING`, `0` `ERROR`, tanpa nilai privat.
 6. Rollback ke `kost-ml-00015-s78` (disetujui pemilik repo) tidak diperlukan.
 
+### Deploy `catalog-reach` (`kost-ml` B4 lalu `kost-web` B7, 5 Desember 2026, kontrak 0.20)
+
+Isi rilis: commit `c046d2b` (keputusan pemilik repo 5 Desember 2026). `kost-ml` di-deploy lebih dulu karena `kost-web` baru mengirim `available_from`, sedangkan `kost-ml` lama menolak field tak dikenal dengan 422. Gerbang lulus sebelum deploy (rincian di `docs/testing/catalog-reach.md` bagian 1). Berkas keluaran ada di `F:\kost-scratch\gcp-deploy\catalog-reach-*`.
+
+1. **Sebelum deploy:** `kost-ml-00016-gzk` dan `kost-web-00026-pth` melayani 100% trafik (target rollback yang disetujui). `ml-env-stage-b-rag.yaml` berisi 7 nama env; `web-env-stage-b.yaml` berisi 13 nama env, tanpa `PORT`, variabel emulator, `GOOGLE_APPLICATION_CREDENTIALS`, atau `NEXT_PUBLIC_*`. `GOOGLE_SITE_VERIFICATION` tidak dipasang (opsional). Kedua berkas env tidak diubah. Daftar berkas unggahan tidak diperiksa terpisah seperti pada deploy sebelumnya; log build `kost-ml` tidak menunjukkan `.env` atau `.venv`.
+2. **Deploy `kost-ml`:** perintah B4 (`--no-allow-unauthenticated`, `--max-instances 2`, SA `kost-ml`). Build `SUCCESS` dari `python:3.12.16-slim-trixie`. Revisi **`kost-ml-00017-gd8`** aktif 100%.
+3. **Verifikasi `kost-ml`:** SA `kost-ml`, `maxScale=2`, 7 env (nama sama); `get-iam-policy` tanpa `allUsers`; `GET /health` tanpa token `403`; 0 entri `ERROR` di log revisi baru.
+4. **Deploy `kost-web`:** perintah B7 (`--memory 1Gi`, `--max-instances 2`, SA `kost-web`). Build `SUCCESS`. Revisi **`kost-web-00027-nhg`** aktif 100%.
+5. **Verifikasi `kost-web` (GET saja):** SA `kost-web`, `1Gi`, `maxScale=2`, 13 env, 0 variabel emulator. `GET /health` 200, `GET /` 200, `GET /pengelola` 307, 0 entri `ERROR` dan 0 `ConfigError` di log revisi baru.
+6. **Cek live `catalog-reach` (baca-saja):**
+   - `GET /sitemap.xml` 200: 22 URL, semuanya berawalan `PUBLIC_BASE_URL`: `/`, `/biaya-dan-aturan`, dan 20 halaman kamar (A-1 sampai A-4, B-1 sampai B-16), masing-masing dengan `lastmod`; 0 URL `/pengelola`.
+   - `GET /robots.txt` 200: `Disallow: /pengelola` dan baris `Sitemap:` ke `/sitemap.xml`.
+   - `/`: satu JSON-LD `LodgingBusiness` dengan kunci `name`, `url`, dan `address` (`streetAddress`, `addressLocality`, `addressCountry`); tanpa telepon, koordinat, atau tautan peta. Tag `google-site-verification` tidak ada (env tidak dipasang).
+   - `/kamar/A-1`: satu JSON-LD `["Product","Room"]` dengan `image`, `floorSize`, dan `offers` (IDR, `UnitPriceSpecification` `MON`, `OutOfStock`, tanpa `availabilityStarts`). Hanya tipe dan nama kunci yang dicetak, bukan nilainya.
+   - Bagian "Kamar lain yang mirip" tidak tampil di `/kamar/A-1`. Tidak diperiksa lebih jauh apakah ada kamar tersedia dengan AC dan kamar mandi dalam yang sama; R4.5 meminta bagian ini tidak tampil bila tidak ada yang cocok.
+7. **Laporan kartu kelengkapan (`npm run report-room-completeness` lewat `node` langsung tanpa `.env.local`, ADC pemilik repo, baca-saja, `log-1242`):** `rooms_read=26`, `incomplete_count=0`, `expired_available_from_count=0`. Kartu "Data kamar yang perlu dilengkapi" di produksi menampilkan "Semua data kamar aktif sudah lengkap." Tidak ada penulisan ke Firestore.
+8. Rollback tidak diperlukan.
+9. **Insiden kecil:** satu perintah cek live mencetak URL `kost-web` (memuat nomor proyek) ke keluaran alat di sesi, karena penyamaran gagal oleh karakter `\r` di akhir variabel. Nilai itu tidak ditulis ke repo. Perintah berikutnya membuang `\r` lebih dulu.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

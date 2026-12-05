@@ -5910,3 +5910,21 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Deploy:** `kost-ml-00016-gzk` saja.
 - **Uji live 2 percakapan:** "kamar B-16 ukurannya berapa?" menyebut "Status kamar B-16: tersedia."; "kamar A-2 ukurannya berapa?" menyebut "Status kamar A-2: terisi."; keduanya sama dengan halaman publik. R22.7 terpenuhi; Task 45 ditutup.
 - Rincian di `docs/testing/chatbot-conversation.md` bagian 17 dan `docs/testing/gcp-deployment.md`.
+
+### Sesi 5 Desember 2026 (spec `catalog-reach`: kelengkapan data, tanggal tersedia, kamar mirip, sitemap dan JSON-LD, kontrak 0.20)
+
+- **Permintaan:** keputusan pemilik repo 5 Desember 2026; requirements, design, dan tasks disetujui sekaligus. Tetap di `run.app`, tanpa domain sendiri.
+- **Isi:**
+  - kartu dashboard "Data kamar yang perlu dilengkapi" dan pengingat tanggal lewat;
+  - `availableFrom` opsional untuk kamar terisi (hari ini sampai 6 bulan), label "Tersedia mulai";
+  - "Kamar lain yang mirip";
+  - `available_from` di fakta kamar chatbot, dengan kode kamar hanya boleh disebut bersama tanggalnya;
+  - `sitemap.xml`, baris sitemap di `robots.txt`, JSON-LD, env opsional `GOOGLE_SITE_VERIFICATION`;
+  - panduan pengelola (Search Console, Google Business Profile);
+  - gerbang `UPDATE_SCREENSHOTS`, perbaikan `rooms-panel`, catatan `photo-upload-body`.
+- **Temuan e2e:** prefetch tautan dashboard menulis kerangka berisi kode kamar ke route-cache standalone; diperbaiki dengan `prefetch={false}`. Daftar kamar `/pengelola/kamar` belum diperiksa untuk hal yang sama.
+- **Gerbang:** `tsc` 0, `lint` 0, unit 85/1427, emulator 45/782, e2e 276/276, `pytest` 834, `pip check` bersih, pindai nilai privat bersih.
+- **Evaluasi (Gemini sungguhan):** RAG 67/71 dan 33/33 tanpa `--promote` (konfigurasi layanan tidak berubah); set #1 17/17, set #2 **8/10** (Q07 dan Q09 baru), set #3 3/3, percakapan 46/47, pil 34/34, *guardrails* 14/14 dan 13/14.
+- **Commit `c046d2b`**, di-push. **Deploy:** `kost-ml-00017-gd8`, lalu `kost-web-00027-nhg`.
+- **Live:** sitemap 22 URL tanpa `/pengelola`, robots menyebut sitemap, JSON-LD di `/` dan `/kamar/A-1`; kartu kelengkapan produksi 0 kamar.
+- Rincian di `docs/testing/catalog-reach.md` dan `docs/testing/gcp-deployment.md`.
