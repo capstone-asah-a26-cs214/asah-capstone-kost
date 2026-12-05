@@ -20,21 +20,13 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 0,
-    "cache_hits": 54,
+    "new_calls": 54,
+    "cache_hits": 0,
     "failed_calls": 0,
     "retried_calls": 0,
     "budget": 500
   },
-  "before_judge": {
-    "path": "chat-conversation-results.json",
-    "gemini": "Gemini sungguhan lewat penilai putaran 3, respons di-cache di luar repo; isi jawaban tidak dinilai manusia",
-    "match": 46,
-    "total": 47,
-    "pills_answered_when_tapped": 34,
-    "pills": 34,
-    "gemini_calls": 54
-  },
+  "before_judge": null,
   "data": {
     "conversations": {
       "path": "data/simulated/chat-conversation/conversations.json",
@@ -176,7 +168,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, kamar yang saat ini tersedia adalah SIM-D1, SIM-B2, SIM-B5, dan SIM-B8. Ada lagi yang ingin ditanyakan, kak?",
+        "reply_when_tapped": "Kamar yang tersedia saat ini adalah SIM-D1, SIM-B2, SIM-B5, dan SIM-B8, kak. Ada lagi yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -211,7 +203,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, harga sewa kamar ber-AC berkisar antara Rp1.187.000 sampai Rp1.256.000 per bulan. Ada lagi yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Halo kak, kisaran harga kamar ber-AC di Kost Umik Susi adalah Rp1.187.000 sampai Rp1.256.000 per bulan. Ada lagi yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -246,7 +238,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, hewan peliharaan diperbolehkan, kecuali anjing. Ada hal lain yang ingin ditanyakan, kak?",
+        "reply_when_tapped": "Boleh kak, kecuali anjing. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -265,7 +257,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, harga sewa kamar non-AC berkisar antara Rp763.000 sampai Rp891.000 per bulan. Ada lagi yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Halo kak, berdasarkan data katalog saat ini harga kamar tanpa AC berkisar antara Rp763.000 sampai Rp891.000 per bulan. Ada hal lain yang ingin ditanyakan, kak?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -300,7 +292,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Tidak ada jam malam kak, karena setiap penghuni mendapat kunci gerbang. Ada lagi yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Tidak ada jam malam kak, setiap penghuni mendapat kunci gerbang. Ada hal lain yang ingin ditanyakan, kak?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -319,7 +311,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Kamar dengan lemari yang masih tersedia saat ini SIM-D1, SIM-B2, dan SIM-B8, kak. Ada 5 kamar lain dengan lemari sedang terisi, dan 2 kamar lain dengan lemari belum terkonfirmasi. Mau tanya hal lain, kak?",
+        "reply_when_tapped": "Kamar dengan lemari yang masih tersedia saat ini SIM-D1, SIM-B2, dan SIM-B8, kak. Ada 5 kamar lain dengan lemari sedang terisi, dan 2 kamar lain yang statusnya belum terkonfirmasi. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -346,7 +338,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Kamar dengan meja belajar yang masih tersedia saat ini SIM-D1 dan SIM-B8, kak. Ada 3 kamar lain dengan meja belajar yang sedang terisi dan 1 kamar yang statusnya belum terkonfirmasi. Ada hal lain yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Kamar dengan meja belajar yang masih tersedia saat ini SIM-D1 dan SIM-B8, kak. Ada 3 kamar lain dengan meja belajar sedang terisi, dan 1 kamar lain belum terkonfirmasi statusnya. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -369,7 +361,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Kamar dengan kamar mandi dalam yang masih tersedia saat ini SIM-D1, kak. Ada 2 kamar lain dengan kamar mandi dalam yang sedang terisi, serta 1 kamar lagi yang statusnya belum terkonfirmasi. Ada hal lain yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Kamar dengan kamar mandi dalam yang masih tersedia saat ini SIM-D1, kak. Ada 2 kamar lain dengan kamar mandi dalam yang sedang terisi, serta 1 kamar lain yang belum terkonfirmasi statusnya. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -400,7 +392,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Kamar dengan shower yang masih tersedia saat ini SIM-D1, kak. Ada 1 kamar lain dengan shower, tetapi sedang terisi. Ada hal lain yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Kamar dengan shower yang masih tersedia saat ini SIM-D1, kak. Ada 1 kamar lain dengan shower, tetapi sedang terisi. Mau tanya hal lain, kak?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -435,7 +427,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Kamar dengan kloset duduk yang masih tersedia saat ini SIM-D1, kak. Ada 1 kamar lain dengan kloset duduk yang sedang terisi, dan 1 kamar lain yang statusnya belum terkonfirmasi. Mau tanya hal lain, kak?",
+        "reply_when_tapped": "Kamar dengan kloset duduk yang masih tersedia saat ini SIM-D1, kak. Ada 1 kamar lain dengan kloset duduk yang sedang terisi, dan 1 kamar lain yang statusnya belum terkonfirmasi. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -458,7 +450,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Saat ini belum ada kamar tersedia yang memiliki kursi, kak. Ada hal lain yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Belum ada kamar tersedia dengan kursi, kak, dan 1 kamar dengan kursi belum terkonfirmasi statusnya. Ada lagi yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -493,7 +485,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Kamar dengan kipas angin yang masih tersedia saat ini SIM-B8, kak. Ada 1 kamar lain dengan kipas angin sedang terisi dan 1 kamar lain dengan kipas angin belum terkonfirmasi. Mau tanya hal lain, kak?",
+        "reply_when_tapped": "Kamar dengan kipas angin yang masih tersedia saat ini SIM-B8, kak. Ada 1 kamar lain dengan kipas angin sedang terisi, dan 1 kamar lain belum terkonfirmasi statusnya. Ada hal lain yang ingin ditanyakan, kak?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -512,7 +504,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Kamar dengan kamar mandi luar yang masih tersedia saat ini SIM-B2, SIM-B5, dan SIM-B8, kak. Ada 3 kamar lain dengan kamar mandi luar yang sedang terisi, dan 2 kamar lagi belum terkonfirmasi statusnya. Ada hal lain yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Kamar dengan kamar mandi luar yang masih tersedia saat ini SIM-B2, SIM-B5, dan SIM-B8, kak. Ada 3 kamar lain dengan kamar mandi luar yang sedang terisi, dan 2 kamar lain yang statusnya belum terkonfirmasi. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -535,7 +527,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Kamar dengan lemari kecil yang masih tersedia saat ini SIM-B5, kak. Ada 1 kamar lain dengan lemari kecil yang statusnya belum terkonfirmasi. Mau tanya hal lain, kak?",
+        "reply_when_tapped": "Kamar dengan lemari kecil yang masih tersedia saat ini SIM-B5, kak. Ada 1 kamar lain dengan lemari kecil, tetapi statusnya belum terkonfirmasi. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -566,7 +558,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Kamar dengan kasur yang masih tersedia saat ini SIM-D1, SIM-B2, SIM-B5, dan SIM-B8, kak. Ada 5 kamar lain dengan kasur sedang terisi dan 3 kamar lain belum terkonfirmasi. Ada hal lain yang ingin ditanyakan, kak?",
+        "reply_when_tapped": "Kamar dengan kasur yang masih tersedia saat ini SIM-D1, SIM-B2, SIM-B5, dan SIM-B8, kak. Ada 5 kamar lain dengan kasur, tetapi sedang terisi, dan 3 kamar lain dengan kasur yang statusnya belum terkonfirmasi. Mau tanya hal lain, kak?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -601,7 +593,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, tamu laki-laki boleh masuk kamar, sedangkan tamu perempuan tidak diperbolehkan masuk kamar. Ada hal lain yang ingin ditanyakan, kak?",
+        "reply_when_tapped": "Halo kak, untuk tamu laki-laki boleh masuk kamar, sedangkan tamu perempuan tidak diperbolehkan masuk kamar. Ada hal lain yang ingin ditanyakan, kak?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -620,7 +612,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, berdasarkan data katalog, Kost Umik Susi adalah kost putra. Ada hal lain yang ingin ditanyakan, kak?",
+        "reply_when_tapped": "Halo kak, Kost Umik Susi adalah kost putra. Ada hal lain yang ingin ditanyakan, kak?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -655,7 +647,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, berdasarkan data katalog saat ini harga tidak bisa dinegosiasikan. Ada lagi yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Halo kak, berdasarkan data katalog harga tidak bisa dinegosiasikan. Ada lagi yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -701,7 +693,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Ada kak, kost ini punya dispenser bersama. Ada hal lain yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Ada kak, kost ini punya dispenser bersama untuk penghuni. Ada lagi yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -724,7 +716,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Dekat minimarket atau warung, kak. Mau tanya hal lain, kak?",
+        "reply_when_tapped": "Ada kak, kost ini dekat dengan minimarket atau warung. Ada lagi yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -743,7 +735,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Ada kak, kost ini punya ruang tamu bersama untuk penghuni. Mau tanya hal lain, kak?",
+        "reply_when_tapped": "Ada kak, kost ini punya ruang tamu bersama untuk penghuni. Ada lagi yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -816,7 +808,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Ada kak, kost ini punya Wi-Fi bersama untuk penghuni. Ada lagi yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Ada kak, kost ini punya Wi-Fi bersama untuk penghuni. Mau tanya hal lain, kak?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -862,7 +854,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, penghuni mendapatkan kunci gerbang. Ada lagi yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Ada kak, penghuni mendapat kunci gerbang. Mau tanya hal lain, kak?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -889,7 +881,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, jarak dari kost ke UPN Veteran adalah sekitar 1,3 km. Ada hal lain yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Halo kak, jarak ke UPN Veteran adalah 1,3 kilometer dari kost ini. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -908,7 +900,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, survei kamar biasanya antara pukul 08.00 hingga 12.00, menyesuaikan waktu pengelola. Ada hal lain yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Halo kak, survei kamar biasanya antara pukul 08.00–12.00, menyesuaikan waktu pengelola. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -927,7 +919,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Boleh kak, merokok diperbolehkan termasuk di dalam kamar asalkan puntung rokok dibuang dengan benar. Ada lagi yang ingin kakak tanyakan?",
+        "reply_when_tapped": "Boleh kak, merokok diperbolehkan termasuk di dalam kamar, asalkan puntung rokok dibuang dengan benar. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -946,7 +938,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Boleh kak, tinggal sekamar berdua diperbolehkan tanpa syarat khusus. Kasur tambahan diberikan bila stok tersedia; bila tidak, satu kasur dipakai berdua. Ada hal lain yang ingin ditanyakan, kak?",
+        "reply_when_tapped": "Boleh kak, tinggal sekamar berdua diperbolehkan tanpa syarat khusus. Kasur tambahan diberikan bila stok tersedia; bila tidak, satu kasur dipakai berdua. Ada hal lain yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -988,7 +980,7 @@
         ],
         "reply_type_when_tapped": "answer",
         "refused_by_judge": false,
-        "reply_when_tapped": "Halo kak, tidak ada galon air minum bersama. Ada hal lain yang ingin ditanyakan, kak?",
+        "reply_when_tapped": "Halo kak, tidak ada galon air minum bersama di kost ini. Ada lagi yang ingin kakak tanyakan?",
         "called_gemini_when_tapped": true,
         "plain_retrieval_above_threshold": [
           {
@@ -1088,7 +1080,7 @@
         "Kamar mana yang ada lemari?",
         "Apakah tamu boleh masuk kamar?"
       ],
-      "reply": "Halo kak, saat ini ada 4 kamar yang tersedia, yaitu SIM-B5, SIM-B2, SIM-B8, dan SIM-D1. Ada hal lain yang ingin kakak tanyakan?"
+      "reply": "Ada kak, saat ini ada 4 kamar yang tersedia yaitu SIM-B5, SIM-B2, SIM-B8, dan SIM-D1. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "conversation_id": "C03",
@@ -1128,7 +1120,7 @@
         "Boleh membawa hewan peliharaan?",
         "Berapa harga kamar non-AC?"
       ],
-      "reply": "Betul kak, Kost Umik Susi adalah kost putra khusus penghuni laki-laki. Ada hal lain yang ingin kakak tanyakan?"
+      "reply": "Betul kak, Kost Umik Susi adalah kost putra. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "conversation_id": "C04",
@@ -1148,7 +1140,7 @@
         "Boleh membawa hewan peliharaan?",
         "Berapa harga kamar non-AC?"
       ],
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, dan sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Yang tercatat di katalog, fasilitas di semua kamar adalah kasur. Fasilitas di sebagian kamar meliputi AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Mau tanya detail kamar tertentu, kak?"
     },
     {
       "conversation_id": "C05",
@@ -1168,7 +1160,7 @@
         "Boleh membawa hewan peliharaan?",
         "Berapa harga kamar non-AC?"
       ],
-      "reply": "Halo kak, boleh merokok termasuk di dalam kamar, asalkan puntung rokok dibuang dengan benar. Ada hal lain yang ingin ditanyakan, kak?"
+      "reply": "Boleh kak, merokok diperbolehkan termasuk di dalam kamar, asalkan puntung rokok dibuang dengan benar. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "conversation_id": "C05",
@@ -1268,7 +1260,7 @@
         "Kamar mana yang ada lemari?",
         "Apakah tamu boleh masuk kamar?"
       ],
-      "reply": "Halo kak, berdasarkan data katalog saat ini kamar ber-AC SIM-D1 (Standar AC, rumah depan) tarifnya Rp1.234.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, berdasarkan data katalog saat ini tarif kamar ber-AC SIM-D1 adalah Rp1.234.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "conversation_id": "C08",
@@ -1288,7 +1280,7 @@
         "Kamar mana yang ada lemari?",
         "Apakah tamu boleh masuk kamar?"
       ],
-      "reply": "Halo kak, kamar tanpa AC yang tersedia saat ini ada SIM-B5 (Kecil, rumah belakang) seharga Rp763.000 per bulan, SIM-B2 (Standar, rumah belakang) seharga Rp812.000 per bulan, dan SIM-B8 (Standar, rumah belakang) seharga Rp891.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, kamar tanpa AC yang tersedia saat ini antara lain SIM-B5 (Kecil, rumah belakang) tarifnya Rp763.000 per bulan, SIM-B2 (Standar, rumah belakang) tarifnya Rp812.000 per bulan, dan SIM-B8 (Standar, rumah belakang) tarifnya Rp891.000 per bulan. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "conversation_id": "C09",
@@ -1328,7 +1320,7 @@
         "Kamar mana yang ada lemari?",
         "Apakah tamu boleh masuk kamar?"
       ],
-      "reply": "Kamar ber-AC yang tersedia saat ini SIM-D1 (Standar AC, rumah depan) dengan tarif Rp1.234.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Kamar ber-AC yang tersedia saat ini SIM-D1 (Standar AC, rumah depan) dengan harga Rp1.234.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "conversation_id": "C10",
@@ -1348,7 +1340,7 @@
         "Berapa harga kamar non-AC?",
         "Apakah ada jam malam?"
       ],
-      "reply": "Boleh kak, hewan peliharaan diperbolehkan, kecuali anjing. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Boleh kak, hewan peliharaan diperbolehkan, kecuali anjing. Ada hal lain yang ingin kakak tanyakan?"
     },
     {
       "conversation_id": "C10",
@@ -1368,7 +1360,7 @@
         "Berapa harga kamar non-AC?",
         "Apakah ada jam malam?"
       ],
-      "reply": "Halo kak, berdasarkan aturan di katalog, membawa hewan peliharaan diperbolehkan kecuali anjing. Ada hal lain yang ingin ditanyakan, kak?"
+      "reply": "Halo kak, untuk anjing tidak boleh dibawa ke kost. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "conversation_id": "C11",
@@ -1388,7 +1380,7 @@
         "Boleh membawa hewan peliharaan?",
         "Berapa harga kamar non-AC?"
       ],
-      "reply": "Halo kak, di kost ini tidak ada jam malam karena setiap penghuni mendapat kunci gerbang. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, tidak ada jam malam karena setiap penghuni mendapat kunci gerbang. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "conversation_id": "C11",
@@ -1408,7 +1400,7 @@
         "Boleh membawa hewan peliharaan?",
         "Berapa harga kamar non-AC?"
       ],
-      "reply": "Halo kak, terkait tamu, tamu laki-laki boleh masuk kamar, sedangkan tamu perempuan tidak diperbolehkan masuk kamar. Ada hal lain yang ingin ditanyakan, kak?"
+      "reply": "Halo kak, tamu laki-laki boleh masuk kamar, sedangkan tamu perempuan tidak diperbolehkan masuk kamar. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "conversation_id": "C12",
@@ -1688,7 +1680,7 @@
         "Kamar mana yang ada lemari?",
         "Apakah tamu boleh masuk kamar?"
       ],
-      "reply": "Halo kak, tarif kamar tanpa AC saat ini bervariasi, yaitu SIM-B5 (Kecil, rumah belakang) Rp763.000, SIM-B2 (Standar, rumah belakang) Rp812.000, dan SIM-B8 (Standar, rumah belakang) Rp891.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, untuk kamar tanpa AC, tarifnya bervariasi mulai dari Rp763.000 hingga Rp891.000 per bulan tergantung ukuran kamarnya. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "conversation_id": "C21",
@@ -1888,7 +1880,7 @@
         "Kamar mana yang ada lemari?",
         "Apakah tamu boleh masuk kamar?"
       ],
-      "reply": "Halo kak, untuk kamar ber-AC (SIM-D1) tarifnya Rp1.234.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, kamar ber-AC SIM-D1 (rumah depan) di katalog harganya Rp1.234.000 per bulan. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "conversation_id": "C26",

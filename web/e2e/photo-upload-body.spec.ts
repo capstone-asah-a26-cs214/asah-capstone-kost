@@ -35,7 +35,16 @@ type RawAnswer = {
   writeError: string | null;
   // With keepSending: body bytes the server still took in after its answer.
   bytesAfterAnswer: number;
+  // catalog-reach R10.3: how the socket ended, so a run without an answer
+  // shows why: the error code (such as ECONNRESET) and whether any byte of the
+  // answer was read before it.
+  socketError: string | null;
+  bytesRead: number;
 };
+
+function describeAnswer(answer: RawAnswer): string {
+  return `status ${answer.status}, ${answer.bytesRead} answer bytes read, socket error ${answer.socketError ?? "none"}`;
+}
 
 // How long a write may wait for the server to read before the server counts
 // as no longer reading.
@@ -87,7 +96,15 @@ async function send(
     socket.once("connect", resolve);
     socket.once("error", reject);
   });
-  const answer: RawAnswer = { status: null, text: "", bodyBytesWritten: 0, writeError: null, bytesAfterAnswer: 0 };
+  const answer: RawAnswer = {
+    status: null,
+    text: "",
+    bodyBytesWritten: 0,
+    writeError: null,
+    bytesAfterAnswer: 0,
+    socketError: null,
+    bytesRead: 0,
+  };
   let answered = false;
   let markAnswered: () => void = () => undefined;
   // Resolves at the first byte of the answer, so a write waiting for a server
@@ -97,6 +114,7 @@ async function send(
     let timer: NodeJS.Timeout | null = null;
     socket.on("data", (chunk: Buffer) => {
       answer.text += chunk.toString("latin1");
+      answer.bytesRead += chunk.length;
       answered = true;
       markAnswered();
       timer ??= setTimeout(resolve, 1_000);
@@ -105,7 +123,8 @@ async function send(
       markAnswered();
       resolve();
     });
-    socket.on("error", () => {
+    socket.on("error", (error: NodeJS.ErrnoException) => {
+      answer.socketError ??= error.code ?? String(error);
       markAnswered();
       resolve();
     });
@@ -163,7 +182,7 @@ test.describe("upload route body limit in the built server (11.3, T40)", () => {
       { keepSending: true },
     );
     console.info(
-      `honest Content-Length: status ${answer.status}, ${answer.bodyBytesWritten} body bytes written, ` +
+      `honest Content-Length: ${describeAnswer(answer)}, ${answer.bodyBytesWritten} body bytes written, ` +
         `${answer.bytesAfterAnswer} more taken in after the answer`,
     );
     expect(answer.status).toBe(413);
@@ -185,7 +204,7 @@ test.describe("upload route body limit in the built server (11.3, T40)", () => {
       { keepSending: true },
     );
     console.info(
-      `chunked: status ${answer.status}, ${answer.bodyBytesWritten} of ${total} body bytes written, ` +
+      `chunked: ${describeAnswer(answer)}, ${answer.bodyBytesWritten} of ${total} body bytes written, ` +
         `${answer.bytesAfterAnswer} more taken in after the answer, write error ${answer.writeError ?? "none"}`,
     );
     expect(answer.status).toBe(413);
@@ -200,7 +219,7 @@ test.describe("upload route body limit in the built server (11.3, T40)", () => {
     const answer = await send(requestHead(cookie, ["Content-Length: 1000"]), function* () {
       yield first;
     });
-    console.info(`lying Content-Length, nothing after it: status ${answer.status}`);
+    console.info(`lying Content-Length, nothing after it: ${describeAnswer(answer)}`);
     // The route sees a multipart body cut off after 1000 bytes and refuses it
     // as broken, after reading all of it.
     expect(answer.status).toBe(400);
@@ -213,7 +232,9 @@ test.describe("upload route body limit in the built server (11.3, T40)", () => {
       yield multipartStart();
       yield* zeros(6 * MB);
     });
-    console.info(`lying Content-Length, then 6 MB: status ${answer.status}, ${answer.bodyBytesWritten} body bytes written`);
+    console.info(
+      `lying Content-Length, then 6 MB: ${describeAnswer(answer)}, ${answer.bodyBytesWritten} body bytes written`,
+    );
     // Node.js reads the bytes after the 1000 as a next request, which is not
     // HTTP, and answers it with its own bare 400 and Connection: close. Which
     // of the two 400s comes first is a race (task 38). Neither is a success

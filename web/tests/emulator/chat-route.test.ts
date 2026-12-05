@@ -321,6 +321,8 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
     const rooms = sent.rooms as Record<string, unknown>[];
     expect(rooms.map((room) => room.code)).toEqual(["C-01"]);
     expect(Object.keys(rooms[0]).sort()).toEqual([
+      // Contract 0.20 (catalog-reach R5.2): the date in effect, null otherwise.
+      "available_from",
       "code",
       "facilities",
       "has_ac",

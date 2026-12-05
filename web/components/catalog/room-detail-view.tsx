@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
+import { availableFromText } from "@/lib/available-from";
 import { CHAT_ROOM_TRIGGER_LABEL } from "@/lib/chat-text";
 import { acLabel, formatMonthlyPrice, formatRupiah, HOUSE_LABELS, shownStatus } from "@/lib/room-format";
 import { PRIVATE_BATHROOM_LABEL } from "@/lib/room-filter";
@@ -155,6 +156,12 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
 
             <div className="space-y-2">
               <RoomStatus status={room.status} statusUpdatedAt={room.statusUpdatedAt} />
+              {/* catalog-reach R3.1: only a date in effect reaches the page. */}
+              {room.availableFrom !== null && (
+                <p data-testid="available-from" className="text-sm font-semibold text-ink">
+                  {availableFromText(room.availableFrom)}
+                </p>
+              )}
               {unconfirmed && (
                 <p data-testid="unconfirmed-ask" className="max-w-[70ch] text-sm text-ink-2">
                   {UNCONFIRMED_ASK_TEXT}
@@ -249,7 +256,8 @@ export function RoomDetailPage({
   publicBaseUrl,
   chatbotEnabled = false,
   faqLinkSlot,
-}: Omit<Props, "actionSlot"> & { publicBaseUrl: string; faqLinkSlot?: ReactNode }) {
+  similarRoomsSlot,
+}: Omit<Props, "actionSlot"> & { publicBaseUrl: string; faqLinkSlot?: ReactNode; similarRoomsSlot?: ReactNode }) {
   const desktopChatbotButton = chatbotEnabled ? (
     <OpenChatButton
       label={CHAT_ROOM_TRIGGER_LABEL}
@@ -280,6 +288,7 @@ export function RoomDetailPage({
           }
         />
         {faqLinkSlot}
+        {similarRoomsSlot}
       </div>
       {chatbotEnabled && (
         <ChatWidget

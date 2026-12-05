@@ -200,8 +200,12 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await openRoom(page, "E2E-D-B1");
     await expect(page.getByTestId("photo-placeholder")).toHaveText("Foto belum tersedia");
     await expect(page.getByTestId("gallery-photo")).toHaveCount(0);
-    // The only image is the QR Code of the share card (task 11).
-    await expect(page.locator('main img:not([alt^="QR Code untuk "])')).toHaveCount(0);
+    // The only image of the room's own page is the QR Code of the share card
+    // (task 11); the cards of "Kamar lain yang mirip" (catalog-reach R4) show
+    // other rooms' photos.
+    await expect(
+      page.locator('main img:not([alt^="QR Code untuk "]):not([data-testid="similar-rooms"] img)'),
+    ).toHaveCount(0);
     await expect(page.getByText("Fasilitas belum dicatat.")).toBeVisible();
   });
 
@@ -230,8 +234,15 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await expect(status).toHaveText("Belum terkonfirmasi");
     await expect(page.getByTestId("status-note")).toHaveText(UNCONFIRMED_NOTE);
     await expect(page.getByTestId("unconfirmed-ask")).toContainText("pengelola");
-    await expect(page.locator("main")).not.toContainText("Tersedia");
-    await expect(page.locator("main")).not.toContainText("Diperbarui");
+    // The room's own text, without "Kamar lain yang mirip" (catalog-reach R4),
+    // whose cards are other, available rooms.
+    const ownText = await page.locator("main").evaluate((main) => {
+      const copy = main.cloneNode(true) as HTMLElement;
+      copy.querySelector('[data-testid="similar-rooms"]')?.replaceChildren();
+      return copy.textContent ?? "";
+    });
+    expect(ownText).not.toContain("Tersedia");
+    expect(ownText).not.toContain("Diperbarui");
     await expect(status.locator('[data-icon="check"]')).toHaveCount(0);
     expect(await status.getAttribute("class")).not.toMatch(/available/);
   });

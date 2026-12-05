@@ -1,6 +1,13 @@
 import "server-only";
 
+import {
+  expiredAvailableFromRooms,
+  roomCompletenessIssues,
+  type CompletenessIssue,
+  type ExpiredAvailability,
+} from "@/lib/room-completeness";
 import { isSimulatedRoom } from "@/lib/room-format";
+import { wibDate } from "./day";
 import { summarizeCatalogRooms, summarizeRooms, type AdminRoom, type CatalogRoomCounts } from "./rooms";
 
 // The numbers of the dashboard /pengelola (spec room-dashboard, design
@@ -25,6 +32,11 @@ export type DashboardSummary = {
   lastStatusUpdatedAt: string | null;
   // When the numbers were computed, ISO (R2.2).
   computedAt: string;
+  // catalog-reach R1: active, non-simulated rooms missing a photo, a size,
+  // facilities, or an update in the last 30 days, ordered by code.
+  incompleteRooms: CompletenessIssue[];
+  // catalog-reach R3.4: occupied rooms whose availableFrom has passed.
+  expiredAvailability: ExpiredAvailability[];
 };
 
 export function summarizeDashboard(rooms: readonly AdminRoom[], computedAt: Date): DashboardSummary {
@@ -49,5 +61,7 @@ export function summarizeDashboard(rooms: readonly AdminRoom[], computedAt: Date
     simulated,
     lastStatusUpdatedAt,
     computedAt: computedAt.toISOString(),
+    incompleteRooms: roomCompletenessIssues(rooms, computedAt),
+    expiredAvailability: expiredAvailableFromRooms(rooms, wibDate(computedAt)),
   };
 }

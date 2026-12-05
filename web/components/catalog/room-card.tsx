@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StatusPill } from "@/components/ui/status-pill";
+import { availableFromShortText } from "@/lib/available-from";
 import { cardFacilityText } from "@/lib/catalog";
 import {
   acLabel,
@@ -125,6 +126,12 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
             </>
           )}
         </p>
+        {/* catalog-reach R3.1: an occupied room with a date in effect. */}
+        {room.availableFrom !== null && (
+          <p data-testid="card-available-from" className="text-[13px] font-semibold text-ink">
+            {availableFromShortText(room.availableFrom)}
+          </p>
+        )}
         {facilities !== null && (
           <p data-testid="card-facilities" className="text-[13px] text-ink-3">
             {facilities}

@@ -1,11 +1,24 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { CatalogChat } from "@/components/catalog/catalog-chat";
 import { CatalogContact } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
 import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms";
+import { HomeJsonLd } from "@/components/catalog/home-json-ld";
 import { MostAskedLoading, MostAskedRooms } from "@/components/catalog/most-asked-rooms";
 import type { RawSearchParams } from "@/lib/room-filter";
+import { getConfig } from "@/lib/server/config";
+
+// catalog-reach R8.2, R8.3 (CR11): the Search Console tag only on /, and
+// only when GOOGLE_SITE_VERIFICATION is set. The rest of the metadata comes
+// from the root layout.
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const token = getConfig().googleSiteVerification;
+  return token === null ? {} : { verification: { google: token } };
+}
 
 // The public catalogue / (public-catalog R1; room-filter R1–R4;
 // responsive-public R1–R5). Only CatalogRooms receives searchParams, so
@@ -26,6 +39,9 @@ export default function CatalogPage({
   return (
     <>
       <CatalogHeader />
+      <Suspense fallback={null}>
+        <HomeJsonLd />
+      </Suspense>
       <main className="mx-auto flex max-w-[480px] flex-col gap-5 px-5 pt-5 pb-24 md:grid md:max-w-[960px] md:grid-cols-2 md:gap-x-6 md:gap-y-6 md:px-6 md:pt-6 lg:max-w-[1200px] lg:grid-cols-[272px_calc(50%-308px)_calc(8.3333%-24px)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr_auto_auto] lg:items-start lg:gap-x-6 lg:gap-y-0 lg:px-8 lg:pt-8">
         <CatalogHero className="md:col-span-2 lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:self-center" />
         <Suspense fallback={<CatalogLoading />}>

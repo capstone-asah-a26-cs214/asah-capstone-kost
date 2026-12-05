@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { addCalendarMonths, availableFromRangeMessage } from "@/lib/available-from";
+import { wibDate } from "@/lib/server/day";
 import { AppError } from "@/lib/server/errors";
 import { getDb, Timestamp } from "@/lib/server/firebase";
+import { FieldValue } from "firebase-admin/firestore";
 import {
   createRoom,
   deactivateRoom,
@@ -62,7 +65,8 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 // The only fields setRoomStatus and deactivateRoom may change; every other
 // field must stay as it was.
-const CHANGED_FIELDS = new Set(["status", "statusUpdatedAt", "updatedAt", "isActive"]);
+// catalog-reach R2: setRoomStatus also writes availableFrom.
+const CHANGED_FIELDS = new Set(["status", "statusUpdatedAt", "updatedAt", "isActive", "availableFrom"]);
 
 function withoutTimes(data: Record<string, unknown>) {
   return Object.fromEntries(Object.entries(data).filter(([field]) => !CHANGED_FIELDS.has(field)));
@@ -83,6 +87,8 @@ describe("setRoomStatus (6.13, T33)", () => {
     expect(after.updatedAt.isEqual(after.statusUpdatedAt)).toBe(true);
     expect(withoutTimes(after)).toEqual(withoutTimes(before));
     expect(after.isActive).toBe(true);
+    // catalog-reach R2.9: a status other than occupied always clears the date.
+    expect(after.availableFrom).toBeNull();
   });
 
   it("tidies the code as everywhere else", async () => {
@@ -143,6 +149,88 @@ describe("setRoomStatus (6.13, T33)", () => {
       expect(await roomIds()).toEqual([]);
     },
   );
+});
+
+// catalog-reach R2.1-R2.10, R3.2-R3.3, R3.5 (task 3): the optional date of an
+// occupied room. Dates are relative to today's WIB date, so the test holds on
+// any day.
+function addDays(date: string, days: number): string {
+  const time = new Date(`${date}T00:00:00.000Z`);
+  time.setUTCDate(time.getUTCDate() + days);
+  return time.toISOString().slice(0, 10);
+}
+
+describe("setRoomStatus with availableFrom (catalog-reach R2)", () => {
+  const today = wibDate(new Date());
+  const inRange = addCalendarMonths(today, 1);
+
+  it("writes the date with occupied and shows it in the public read", async () => {
+    const code = await addPublicRoom();
+    await setRoomStatus(code, "occupied", inRange);
+    expect((await stored(code)).availableFrom).toBe(inRange);
+    expect(await getPublicRoom(code)).toMatchObject({ status: "occupied", availableFrom: inRange });
+  });
+
+  it("accepts both ends of the range", async () => {
+    const code = await addPublicRoom();
+    await setRoomStatus(code, "occupied", today);
+    expect((await stored(code)).availableFrom).toBe(today);
+    await setRoomStatus(code, "occupied", addCalendarMonths(today, 6));
+    expect((await stored(code)).availableFrom).toBe(addCalendarMonths(today, 6));
+  });
+
+  it("clears the date when occupied is saved without one, and when the status changes", async () => {
+    const code = await addPublicRoom();
+    await setRoomStatus(code, "occupied", inRange);
+    await setRoomStatus(code, "occupied");
+    expect((await stored(code)).availableFrom).toBeNull();
+
+    await setRoomStatus(code, "occupied", inRange);
+    await setRoomStatus(code, "available");
+    expect((await stored(code)).availableFrom).toBeNull();
+    expect((await getPublicRoom(code))!.availableFrom).toBeNull();
+  });
+
+  it.each([
+    ["yesterday", () => addDays(today, -1)],
+    ["past six months", () => addDays(addCalendarMonths(today, 6), 1)],
+  ])("refuses a date %s with the range message and changes nothing", async (_, date) => {
+    const code = await addPublicRoom();
+    await setRoomStatus(code, "occupied", inRange);
+    const before = await stored(code);
+    const error = await rejection(setRoomStatus(code, "occupied", date()));
+    expect(error.code).toBe("VALIDATION_ERROR");
+    expect(error.details).toEqual([{ field: "availableFrom", message: availableFromRangeMessage(today) }]);
+    expect(await stored(code)).toEqual(before);
+  });
+
+  it.each([
+    ["with another status", "available", inRange, "Tanggal tersedia hanya boleh diisi untuk kamar berstatus terisi."],
+    ["that is not a date", "occupied", "2027-02-30", "Tanggal tersedia harus berupa tanggal yang sah (tahun-bulan-tanggal)."],
+    ["as a number", "occupied", 20270112, "Tanggal tersedia harus berupa tanggal yang sah (tahun-bulan-tanggal)."],
+  ])("refuses a date %s and changes nothing", async (_, status, date, message) => {
+    const code = await addPublicRoom();
+    const before = await stored(code);
+    const error = await rejection(setRoomStatus(code, status, date));
+    expect(error.code).toBe("VALIDATION_ERROR");
+    expect(error.details).toEqual([{ field: "availableFrom", message }]);
+    expect(await stored(code)).toEqual(before);
+  });
+
+  it("hides a passed date in the public read and keeps the status (R3.3, R3.5)", async () => {
+    const code = await addPublicRoom();
+    await setRoomStatus(code, "occupied", inRange);
+    await roomDoc(code).update({ availableFrom: addDays(today, -1) });
+    expect(await getPublicRoom(code)).toMatchObject({ status: "occupied", availableFrom: null });
+    expect((await stored(code)).status).toBe("occupied");
+  });
+
+  it("reads an old document without the field as no date (R2.10)", async () => {
+    const code = await addPublicRoom();
+    await roomDoc(code).update({ status: "occupied", availableFrom: FieldValue.delete() });
+    expect((await stored(code)).availableFrom).toBeUndefined();
+    expect((await getPublicRoom(code))!.availableFrom).toBeNull();
+  });
 });
 
 describe("deactivateRoom (6.16, 17.3, T35)", () => {

@@ -1,9 +1,12 @@
 import "server-only";
 
+import { availableFromRangeMessage, effectiveAvailableFrom, isCalendarDate, isInAvailableFromRange } from "@/lib/available-from";
 import { toFieldErrors } from "@/lib/schemas/errors";
 import { type FacilityKey, toAdminFacilities, toPublicFacilities } from "@/lib/schemas/facilities";
 import { MAX_PHOTOS_PER_ROOM, photoAltTextSchema, photoEntrySchema } from "@/lib/schemas/photo";
 import {
+  availableFromSchema,
+  checkAvailableFromStatus,
   type HouseLocation,
   ROOM_CONTENT_FIELDS,
   ROOM_STATUSES,
@@ -18,6 +21,7 @@ import {
 } from "@/lib/schemas/room";
 import { z } from "zod";
 import { AppError, isFirestoreAlreadyExists } from "./errors";
+import { wibDate } from "./day";
 import { getDb, serverTimestamp, Timestamp } from "./firebase";
 import { firestoreRead, firestoreWrite } from "./firestore-call";
 import { writeRoomStatusEvent } from "./room-status-events";
@@ -188,11 +192,31 @@ function statusSourceChange(stored: RoomData): { statusSource?: "manager" } {
 // accepted and renews `statusUpdatedAt`: the manager has confirmed it is
 // still right (T34). Writing the same status again leaves the room in the
 // same state, so a change cut off by the deadline is safe to repeat.
-export async function setRoomStatus(code: unknown, status: unknown): Promise<void> {
+//
+// catalog-reach R2: `availableFrom` is written in the same transaction: the
+// date for an occupied room, within today (WIB) and six calendar months
+// (R2.7), or null for every other status and for no date (R2.4). A date
+// with another status, a wrong date, or one out of range writes nothing
+// (R2.6 to R2.8).
+export async function setRoomStatus(code: unknown, status: unknown, availableFrom: unknown = null): Promise<void> {
   const roomCode = parseExistingCode(code);
-  const parsedStatus = z.object({ status: roomStatusSchema }).safeParse({ status });
+  const parsedStatus = z
+    .object({ status: roomStatusSchema, availableFrom: availableFromSchema })
+    .superRefine((input, context) => {
+      for (const { field, message } of checkAvailableFromStatus(input)) {
+        context.addIssue({ code: "custom", path: [field], message });
+      }
+    })
+    .safeParse({ status, availableFrom });
   if (!parsedStatus.success) {
     throw new AppError("VALIDATION_ERROR", INVALID_ROOM_MESSAGE, toFieldErrors(parsedStatus.error));
+  }
+  const date = parsedStatus.data.status === "occupied" ? parsedStatus.data.availableFrom : null;
+  const today = wibDate(new Date());
+  if (date !== null && !isInAvailableFromRange(date, today)) {
+    throw new AppError("VALIDATION_ERROR", INVALID_ROOM_MESSAGE, [
+      { field: "availableFrom", message: availableFromRangeMessage(today) },
+    ]);
   }
   const ref = roomRef(roomCode);
   await firestoreWrite(() =>
@@ -203,6 +227,7 @@ export async function setRoomStatus(code: unknown, status: unknown): Promise<voi
       const now = serverTimestamp();
       transaction.update(ref, {
         status: parsedStatus.data.status,
+        availableFrom: date,
         statusUpdatedAt: now,
         updatedAt: now,
         ...statusSourceChange(stored),
@@ -241,6 +266,8 @@ export async function reactivateRoom(code: unknown): Promise<void> {
       transaction.update(ref, {
         isActive: true,
         status: "unconfirmed",
+        // catalog-reach R2.5: the date of an occupied room does not survive.
+        availableFrom: null,
         statusUpdatedAt: now,
         updatedAt: now,
         ...statusSourceChange(stored),
@@ -465,6 +492,11 @@ export type PublicRoom = {
   // kost-ml treat a size as recorded only when both are present.
   roomLengthM: number | null;
   roomWidthM: number | null;
+  // catalog-reach R3.3: the date an occupied room with a real status is
+  // free again, YYYY-MM-DD, only while it is today (WIB) or later; null
+  // otherwise. Computed at read time, so a past date never leaves the
+  // repository and the public pages, kost-ml, and JSON-LD share one rule.
+  availableFrom: string | null;
   photos: PublicRoomPhoto[];
   isDataSimulated: boolean;
   isStatusSimulated: boolean;
@@ -480,6 +512,12 @@ function isPublicRoom(data: RoomData): boolean {
 
 function toIsoString(value: unknown): string | null {
   return value instanceof Timestamp ? value.toDate().toISOString() : null;
+}
+
+// A stored availableFrom: a real calendar date, or null for a missing field
+// (documents from before catalog-reach) or anything else.
+function toStoredDate(value: unknown): string | null {
+  return isCalendarDate(value) ? value : null;
 }
 
 function toPublicPhoto(value: unknown): PublicRoomPhoto {
@@ -511,6 +549,14 @@ function toPublicRoom(code: string, data: RoomData): PublicRoom {
     // Documents from before the fields existed read as null (R2.13).
     roomLengthM: toOptionalNumber(data.roomLengthM),
     roomWidthM: toOptionalNumber(data.roomWidthM),
+    availableFrom: effectiveAvailableFrom(
+      {
+        status: String(data.status),
+        statusSource: String(data.statusSource),
+        availableFrom: toStoredDate(data.availableFrom),
+      },
+      wibDate(new Date()),
+    ),
     photos: Array.isArray(data.photos) ? data.photos.map(toPublicPhoto) : [],
     // Simulated data and simulated status are marked separately (7.5).
     isDataSimulated: data.dataSource === "simulated",
@@ -538,6 +584,18 @@ export async function getPublicRoom(code: unknown): Promise<PublicRoom | null> {
 export async function listPublicRooms(): Promise<PublicRoom[]> {
   const docs = await readRoomDocs();
   return docs.filter((doc) => isPublicRoom(doc.data)).map((doc) => toPublicRoom(doc.id, doc.data));
+}
+
+// The room pages of the sitemap (catalog-reach R6.1, R6.3): public rooms
+// whose data is not simulated, with the code and the last update, nothing
+// else. Firestore out of reach fails with SERVICE_UNAVAILABLE.
+export type SitemapRoom = { code: string; updatedAt: string | null };
+
+export async function listSitemapRooms(): Promise<SitemapRoom[]> {
+  const docs = await readRoomDocs();
+  return docs
+    .filter((doc) => isPublicRoom(doc.data) && doc.data.dataSource !== "simulated")
+    .map((doc) => ({ code: doc.id, updatedAt: toIsoString(doc.data.updatedAt) }));
 }
 
 // The one read of the whole collection, ordered by code [turunan]. The
@@ -572,6 +630,9 @@ export type AdminRoom = {
   hasAc: boolean;
   status: RoomStatus;
   statusUpdatedAt: string | null;
+  // catalog-reach R2: the stored date as it is, past dates included, so the
+  // dashboard can remind the manager (R3.4). Null when there is none.
+  availableFrom: string | null;
   verificationStatus: VerificationStatus;
   isActive: boolean;
   dataSource: RoomSource;
@@ -599,6 +660,7 @@ function toAdminRoom(code: string, data: RoomData): AdminRoom {
     hasAc: data.hasAc === true,
     status: data.status as RoomStatus,
     statusUpdatedAt: toIsoString(data.statusUpdatedAt),
+    availableFrom: toStoredDate(data.availableFrom),
     verificationStatus: data.verificationStatus as VerificationStatus,
     isActive: data.isActive === true,
     dataSource: data.dataSource as RoomSource,

@@ -95,11 +95,12 @@ export const updateRoomAction = adminAction(
   revalidateAfterRoomChange,
 );
 
-// Changes the status, with the status source rule of the repository (R4).
+// Changes the status, with the status source rule of the repository (R4),
+// and the date an occupied room is free again (catalog-reach R2).
 export const setRoomStatusAction = adminAction(
   setRoomStatusActionSchema,
-  async ({ code, status }) => {
-    await setRoomStatus(code, status);
+  async ({ code, status, availableFrom }) => {
+    await setRoomStatus(code, status, availableFrom ?? null);
     return { code };
   },
   revalidateAfterRoomChange,

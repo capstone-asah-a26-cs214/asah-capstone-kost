@@ -101,6 +101,7 @@ function room(code: string, overrides: Partial<PublicRoom> = {}): PublicRoom {
     statusUpdatedAt: "2026-11-20T03:00:00.000Z",
     roomLengthM: null,
     roomWidthM: null,
+    availableFrom: null,
     photos: [{ id: "p1", altText: null, width: 1280, height: 960 }],
     isDataSimulated: false,
     isStatusSimulated: false,
@@ -251,11 +252,13 @@ describe("a working kost-ml (14.7)", () => {
         is_status_simulated: false,
         length_m: null,
         width_m: null,
+        available_from: null,
       },
       expect.objectContaining({ code: "B-02", has_ac: true, is_status_simulated: true }),
     ]);
     for (const entry of rooms) {
       expect(Object.keys(entry).sort()).toEqual([
+        "available_from",
         "code",
         "facilities",
         "has_ac",
@@ -286,6 +289,15 @@ describe("a working kost-ml (14.7)", () => {
     const sent = toMlRoom(room("S-01", { roomLengthM: length, roomWidthM: width }));
     expect(sent.length_m).toBe(sentLength);
     expect(sent.width_m).toBe(sentWidth);
+  });
+
+  // Contract 0.20 (catalog-reach R5.2): the date PublicRoom holds, which is
+  // only ever a date in effect, or null.
+  it("sends available_from as the public room holds it", () => {
+    expect(toMlRoom(room("T-01", { status: "occupied", availableFrom: "2027-01-12" })).available_from).toBe(
+      "2027-01-12",
+    );
+    expect(toMlRoom(room("T-02")).available_from).toBeNull();
   });
 
   it("does not let a field added to a room object through", () => {

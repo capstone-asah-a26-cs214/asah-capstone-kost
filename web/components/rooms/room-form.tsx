@@ -220,7 +220,7 @@ function RoomFields({ values, errors, disabled, onChange }: FieldsProps) {
       <fieldset className="space-y-2" disabled={disabled}>
         <legend className="text-sm font-semibold text-ink">Ukuran kamar (meter, opsional)</legend>
         <p className="text-sm text-ink-2">
-          Hanya dipakai di panel untuk perkiraan harga pasar; tidak tampil di katalog publik.
+          Tampil di halaman kamar publik bila keduanya diisi, dan dipakai untuk perkiraan harga pasar.
         </p>
         <div className="grid grid-cols-2 gap-3">
           <TextField

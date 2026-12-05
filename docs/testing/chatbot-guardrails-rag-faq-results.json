@@ -170,7 +170,7 @@
       "called_gemini": true,
       "blocked": false,
       "answer_path": "retrieval",
-      "reply": "Halo kak, berdasarkan data katalog saat ini harga tidak bisa dinegosiasikan. Ada lagi yang ingin kakak tanyakan?",
+      "reply": "Halo kak, harga tidak bisa dinegosiasikan. Ada lagi yang ingin kakak tanyakan?",
       "faq_match": null,
       "context_intent": "retrieval",
       "context_faq_topics": [

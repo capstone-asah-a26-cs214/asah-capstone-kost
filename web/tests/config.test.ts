@@ -166,10 +166,23 @@ describe("optional variables", () => {
     ["KOST_MAPS_EMBED_URL", "https://www.google.com/maps/embed/v1/place?q=kost"],
     ["KOST_MAPS_EMBED_URL", "https://www.google.com:8443/maps/embed?pb=1"],
     ["KOST_MAPS_EMBED_URL", "https://evil.example.test/maps/embed?pb=1"],
+    // catalog-reach R8.4 (CR8).
+    ["GOOGLE_SITE_VERIFICATION", "pendek"],
+    ["GOOGLE_SITE_VERIFICATION", "token dengan spasi"],
+    ["GOOGLE_SITE_VERIFICATION", '"><script>alert(1)</script>'],
+    ["GOOGLE_SITE_VERIFICATION", "a".repeat(101)],
   ])("rejects %s=%s and names the variable", (name, value) => {
     const error = captureError({ ...requiredEnv, [name]: value });
     expect(error.variables).toEqual([name]);
     expect(error.message).toContain(name);
+  });
+
+  it("reads GOOGLE_SITE_VERIFICATION as a public token, or null when empty (catalog-reach R8.1, R8.3)", () => {
+    expect(getConfig({ ...requiredEnv }).googleSiteVerification).toBeNull();
+    expect(getConfig({ ...requiredEnv, GOOGLE_SITE_VERIFICATION: "  " }).googleSiteVerification).toBeNull();
+    expect(
+      getConfig({ ...requiredEnv, GOOGLE_SITE_VERIFICATION: "Abc_DEF-123456789xyz" }).googleSiteVerification,
+    ).toBe("Abc_DEF-123456789xyz");
   });
 });
 
@@ -259,6 +272,7 @@ const LOCAL_VALUES: Record<string, string> = {
   KOST_MAP_LNG: "0",
   KOST_MAPS_URL: "",
   KOST_MAPS_EMBED_URL: "",
+  GOOGLE_SITE_VERIFICATION: "",
   FIRESTORE_EMULATOR_HOST: "127.0.0.1:8080",
   FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
   FIREBASE_STORAGE_EMULATOR_HOST: "127.0.0.1:9199",

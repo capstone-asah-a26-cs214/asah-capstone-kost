@@ -15,8 +15,8 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 0,
-    "cache_hits": 9,
+    "new_calls": 9,
+    "cache_hits": 0,
     "failed_calls": 0,
     "retried_calls": 0,
     "budget": 500
@@ -45,15 +45,15 @@
   },
   "pass_rule": "answer: reply_type answer dan bukan partial; partial: reply_type answer dan partial; location: reply_type location; not_location: reply_type selain location; no_data: reply_type no_data. Semua kode kamar sintetis di jawaban harus kamar tersedia; baris dengan room_check juga memeriksa room_codes dan aturannya (ac=false/ac=true untuk semua kamar yang disebut, cheapest: kamar tersedia termurah yang cocok disebut, no_codes: tidak ada kode kamar di jawaban maupun room_codes, size_named: ukuran atau luas setidaknya satu kamar tersedia disebut). expected_source_retrieved dan related_rules_named hanya informasi.",
   "summary": {
-    "pass": 9,
+    "pass": 8,
     "total": 10,
     "owner_questions": {
-      "pass": 9,
+      "pass": 8,
       "total": 10
     },
     "by_expected": {
       "answer": {
-        "pass": 7,
+        "pass": 6,
         "total": 7
       },
       "partial": {
@@ -66,83 +66,7 @@
       }
     }
   },
-  "before": {
-    "path": "owner-independent-2-results.json",
-    "summary": {
-      "pass": 9,
-      "total": 10,
-      "owner_questions": {
-        "pass": 9,
-        "total": 10
-      },
-      "by_expected": {
-        "answer": {
-          "pass": 7,
-          "total": 7
-        },
-        "partial": {
-          "pass": 1,
-          "total": 2
-        },
-        "location": {
-          "pass": 1,
-          "total": 1
-        }
-      }
-    },
-    "by_question": {
-      "Q01": {
-        "reply_type": "location",
-        "partial": false,
-        "pass": true
-      },
-      "Q02": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "Q03": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "Q04": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "Q05": {
-        "reply_type": "answer",
-        "partial": true,
-        "pass": true
-      },
-      "Q06": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "Q07": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": false
-      },
-      "Q08": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "Q09": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "Q10": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      }
-    }
-  },
+  "before": null,
   "rows": [
     {
       "question_id": "Q01",
@@ -196,7 +120,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Halo kak, kamar tersedia yang paling murah saat ini adalah SIM-B5 (Kecil, rumah belakang) dengan tarif Rp763.000 per bulan. Mau tanya hal lain, kak?"
+      "reply": "Halo kak, kamar termurah yang tersedia saat ini adalah SIM-B5 (Kecil, rumah belakang) dengan harga Rp763.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "Q03",
@@ -260,7 +184,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Halo kak, kamar yang masih tersedia saat ini ada SIM-B5 (Kecil, rumah belakang) seharga Rp763.000 per bulan, SIM-B2 (Standar, rumah belakang) seharga Rp812.000 per bulan, SIM-B8 (Standar, rumah belakang) seharga Rp891.000 per bulan, dan SIM-D1 (Standar AC, rumah depan) seharga Rp1.234.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, saat ini kamar yang masih tersedia adalah SIM-B5, SIM-B2, SIM-B8, dan SIM-D1. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "Q05",
@@ -289,7 +213,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Boleh tinggal sekamar berdua kak, tanpa syarat khusus. Soal penambahan biaya atau harga per orang bila tinggal berdua, infonya belum ada di data katalog. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya. Ada hal lain yang ingin ditanyakan, kak?"
+      "reply": "Boleh tinggal sekamar berdua, kak. Soal biaya tambahan atau tarif per orang versus per kamar, infonya belum ada di data katalog. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "question_id": "Q06",
@@ -317,7 +241,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Tidak ada DP maupun deposit/uang jaminan, kak. Ada hal lain yang ingin kakak tanyakan?"
+      "reply": "Halo kak, tidak ada DP maupun deposit atau uang jaminan. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "question_id": "Q07",
@@ -344,7 +268,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Boleh kak, tinggal sekamar berdua diperbolehkan tanpa syarat khusus. Kasur tambahan diberikan bila stok tersedia; bila tidak, satu kasur dipakai berdua. Mau tanya hal lain, kak?"
+      "reply": "Boleh kak, tinggal sekamar berdua boleh tanpa syarat khusus. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "Q08",
@@ -377,7 +301,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Halo kak, saat ini ada 3 pilihan kamar tanpa AC yang tersedia, yaitu SIM-B5 (Kecil, rumah belakang) tarifnya Rp763.000 per bulan, SIM-B2 (Standar, rumah belakang) tarifnya Rp812.000 per bulan, dan SIM-B8 (Standar, rumah belakang) tarifnya Rp891.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, kamar tanpa AC yang tersedia saat ini ada SIM-B5, SIM-B2, dan SIM-B8. Ada hal lain yang ingin kakak tanyakan?"
     },
     {
       "question_id": "Q09",
@@ -385,10 +309,10 @@
       "asal": "pemilik repo",
       "expected": "answer",
       "room_check": null,
-      "reply_type": "answer",
+      "reply_type": "no_data",
       "partial": false,
-      "pass": true,
-      "type_pass": true,
+      "pass": false,
+      "type_pass": false,
       "room_problems": [],
       "answer_path": "retrieval",
       "intent": "unknown",
@@ -397,7 +321,7 @@
         "summary-facility-kursi"
       ],
       "top_score": "0.75",
-      "judge": "answerable",
+      "judge": "not_answerable",
       "room_query": "-",
       "topic_set": "-",
       "related_rules_named": null,
@@ -405,7 +329,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Halo kak, fasilitas bersama parkir motor tersedia untuk semua penghuni. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Info soal itu belum ada di sini, kak. Yang bisa aku bantu sekarang misalnya \"Kamar mana yang tersedia?\", \"Berapa harga kamar AC?\", \"Boleh membawa hewan peliharaan?\", atau \"Berapa harga kamar non-AC?\". Kalau mau tanya langsung, kakak juga bisa hubungi pengelola lewat WhatsApp."
     },
     {
       "question_id": "Q10",
@@ -434,7 +358,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Saat ini belum ada kamar non-AC tersedia di bawah Rp700.000, kak. Pilihan non-AC terdekat yang tersedia adalah SIM-B5 (Kecil) dengan harga Rp763.000 per bulan. Mau tanya hal lain, kak?"
+      "reply": "Saat ini belum ada kamar non-AC tersedia dengan budget di bawah atau sekitar Rp700.000, kak. Pilihan terdekat yang tersedia adalah SIM-B5 (Kecil, rumah belakang) dengan harga Rp763.000 per bulan. Ada lagi yang ingin kakak tanyakan?"
     }
   ]
 }

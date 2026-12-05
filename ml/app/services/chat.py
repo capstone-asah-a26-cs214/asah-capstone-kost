@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import replace
+from datetime import date
 from typing import Literal, NamedTuple
 
 from app.schemas.chat import (
@@ -58,7 +59,16 @@ from app.services.gemini import (
 )
 from app.services.chat_topics import rules_summary_chunks, stay_over_chunks
 from app.log import get_logger
-from app.services.knowledge_base import LOCATION_CHUNK_KEY, Chunk, build_chunks, is_available, status_text
+from app.services.knowledge_base import (
+    LOCATION_CHUNK_KEY,
+    MONTHS_ID,
+    Chunk,
+    build_chunks,
+    is_available,
+    soon_available_date,
+    status_sentence_text,
+    status_text,
+)
 from app.services.retrieval import Hit, RetrievalResult
 from app.services.text_normalization import UNKNOWN_INTENT
 
@@ -376,11 +386,16 @@ def _extract_reply_room_codes(
     def may_name(room: ChatRoomFact) -> bool:
         return is_available(room) or room.code in allowed_codes
 
+    def may_name_in_reply(room: ChatRoomFact) -> bool:
+        # catalog-reach R5.6 (contract 0.20): a soon-available room only when the reply names it with
+        # its date; never in the fallback list below.
+        return may_name(room) or _named_as_soon_available(reply, room)
+
     lower_reply = reply.casefold()
     mentioned: list[str] = []
     for room in all_rooms:
         pattern = re.compile(rf"(?<![A-Za-z0-9_-]){re.escape(room.code.casefold())}(?![A-Za-z0-9_-])")
-        if pattern.search(lower_reply) and room.code not in mentioned and may_name(room):
+        if pattern.search(lower_reply) and room.code not in mentioned and may_name_in_reply(room):
             mentioned.append(room.code)
     if mentioned:
         return mentioned
@@ -851,7 +866,8 @@ def _retrieval_plan(
 ) -> ChatPlan:
     result = effective_classification(classification)
     by_code = {room.code: room for room in request.rooms}
-    # chatbot-conversation R16.6: a room that is not available reaches Gemini only when asked about.
+    # chatbot-conversation R16.6: a room that is not available reaches Gemini only when asked about,
+    # or (catalog-reach R5.6) when it is soon available, with its date in the chunk.
     chunks = [
         hit.chunk
         for hit in retrieval.hits
@@ -859,6 +875,7 @@ def _retrieval_plan(
             hit.chunk.source_type == "room"
             and hit.chunk.source_id in by_code
             and not is_available(by_code[hit.chunk.source_id])
+            and soon_available_date(by_code[hit.chunk.source_id]) is None
             and hit.chunk.source_id not in allowed_codes
         )
     ]
@@ -1083,15 +1100,41 @@ def names_unavailable_room(
     confirmed, other than one the visitor asked about directly."""
     lower = reply.casefold()
     return any(
-        not is_available(room) and room.code not in allowed_codes and _code_pattern(room.code).search(lower)
+        not is_available(room)
+        and room.code not in allowed_codes
+        and _code_pattern(room.code).search(lower)
+        and not _named_as_soon_available(reply, room)
         for room in rooms
+    )
+
+
+def _date_mention_pattern(when: date) -> re.Pattern[str]:
+    """The day and the month name of a date, full or with its first three letters: "12 Januari",
+    "12 Jan", optionally with the year."""
+    month = MONTHS_ID[when.month - 1]
+    return re.compile(rf"(?<!\d){when.day}\s+(?:{month}|{month[:3]})\b", re.I)
+
+
+def _named_as_soon_available(reply: str, room: ChatRoomFact) -> bool:
+    """catalog-reach R5.6-R5.7: a soon-available room may be named only with its date, never as
+    available now. True when every sentence that names the room holds its date and no affirmative
+    "available now" phrase."""
+    when = soon_available_date(room)
+    if when is None:
+        return False
+    code = _code_pattern(room.code)
+    mention = _date_mention_pattern(when)
+    naming = [sentence for sentence in chat_faq.split_sentences(reply) if code.search(sentence.casefold())]
+    return bool(naming) and all(
+        mention.search(sentence) and not _AFFIRMATIVE_AVAILABLE_PATTERN.search(sentence) for sentence in naming
     )
 
 
 # chatbot-conversation R24.4: the exact word of each status (knowledge_base.status_text). "tersedia"
 # after "tidak", "tak", or "belum" is not the available status.
 _STATUS_PATTERNS: dict[str, re.Pattern[str]] = {
-    "tersedia": re.compile(r"(?<!tidak\s)(?<!belum\s)(?<!tak\s)\btersedia\b", re.I),
+    # catalog-reach R5.8: "segera tersedia" and "tersedia mulai" are not the available status either.
+    "tersedia": re.compile(r"(?<!tidak\s)(?<!belum\s)(?<!tak\s)(?<!segera\s)\btersedia\b(?!\s+mulai\b)", re.I),
     "terisi": re.compile(r"\bterisi\b", re.I),
     "belum terkonfirmasi": re.compile(r"\bbelum\s+terkonfirmasi\b", re.I),
 }
@@ -1128,7 +1171,8 @@ def ensure_asked_room_status(
     missing = [room for room in asked_rooms if room.code not in stated]
     if not missing:
         return reply, []
-    sentences = [f"Status kamar {room.code}: {status_text(room)}." for room in missing]
+    # catalog-reach R5.8: a soon-available room's sentence carries its date.
+    sentences = [f"Status kamar {room.code}: {status_sentence_text(room)}." for room in missing]
     return chat_faq.insert_before_closing(reply, sentences), [room.code for room in missing]
 
 

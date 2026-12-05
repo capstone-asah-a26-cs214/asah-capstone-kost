@@ -22,11 +22,13 @@ from app.services.knowledge_base import (
     GENDER_TEXT,
     Chunk,
     faq_source_id,
+    format_date_id,
     format_number,
     format_rupiah,
     room_area,
     room_facilities,
     shared_facility_source_id,
+    soon_available_date,
 )
 from app.services.room_query import RoomQuery, RoomQueryResult, room_bathroom
 
@@ -60,6 +62,9 @@ SYSTEM_INSTRUCTION = (
     "12. Kamar berstatus terisi ('occupied') atau belum terkonfirmasi JANGAN pernah disebut kodenya dan jangan ditawarkan "
     "sebagai pilihan; bila perlu, sebut jumlahnya saja (misalnya '3 kamar lain sedang terisi'). Pengecualian: kamar yang "
     "kodenya ditanya langsung oleh pengunjung boleh disebut, selalu bersama statusnya (terisi atau belum terkonfirmasi). "
+    "Pengecualian kedua: kamar terisi yang punya \"tersedia_mulai\" boleh disebut kodenya hanya sebagai kamar yang "
+    "segera tersedia, di kalimat yang sama dengan tanggalnya (misalnya 'Kamar A-2 segera tersedia mulai 12 Januari 2027'); "
+    "jangan pernah menyebutnya tersedia sekarang, masih tersedia, atau masih kosong. "
     "Bila tidak ada kamar tersedia yang cocok dengan yang ditanyakan, katakan begitu.\n"
     "13. Fasilitas bersama kost (di 'profile' atau kalimat yang menyebut 'untuk semua penghuni') berlaku untuk semua "
     "penghuni. Jawab sebagai fasilitas bersama, jangan dengan daftar kode kamar."
@@ -373,6 +378,10 @@ def _room_fact(room: ChatRoomFact, profile: ChatKostProfile | None = None) -> di
     else:
         entry["status"] = room.status
         entry["status_updated_at"] = room.status_updated_at
+        # catalog-reach R5.6: only an occupied room with a real status and a date from today on.
+        soon = soon_available_date(room)
+        if soon is not None:
+            entry["tersedia_mulai"] = format_date_id(soon)
     return entry
 
 

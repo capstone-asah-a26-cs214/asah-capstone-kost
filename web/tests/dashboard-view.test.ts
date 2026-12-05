@@ -43,6 +43,8 @@ function summary(overrides: Partial<DashboardSummary> = {}): DashboardSummary {
     simulated: 2,
     lastStatusUpdatedAt: STATUS_TIME,
     computedAt: COMPUTED_TIME,
+    incompleteRooms: [],
+    expiredAvailability: [],
     ...overrides,
   };
 }
@@ -55,6 +57,8 @@ const EMPTY: DashboardSummary = {
   simulated: 0,
   lastStatusUpdatedAt: null,
   computedAt: COMPUTED_TIME,
+  incompleteRooms: [],
+  expiredAvailability: [],
 };
 
 // The text of the elements with a data-testid, in order.

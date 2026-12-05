@@ -12,7 +12,9 @@ import { SimulatedBadge } from "@/components/rooms/simulated-badge";
 import { SourceNote } from "@/components/rooms/source-note";
 import { StatusControl } from "@/components/rooms/status-control";
 import { VerificationControl } from "@/components/rooms/verification-control";
+import { availableFromRange } from "@/lib/available-from";
 import { formatWibDateTime } from "@/lib/room-format";
+import { wibDate } from "@/lib/server/day";
 import { valuesFromRoom } from "@/lib/room-form";
 import { AppError } from "@/lib/server/errors";
 import { getAdminRoom, type AdminRoom } from "@/lib/server/rooms";
@@ -60,6 +62,9 @@ async function RoomEditSection({ params }: Props) {
     throw error;
   }
   if (!room) notFound();
+  // catalog-reach R2.2: the date range from today's WIB date, computed here
+  // on the server (AdminGate has already waited for the request).
+  const dateRange = availableFromRange(wibDate(new Date()));
 
   return (
     <div className="space-y-6">
@@ -89,7 +94,14 @@ async function RoomEditSection({ params }: Props) {
         <h2 id="room-status-heading" className="text-lg font-bold">
           Status
         </h2>
-        <StatusControl code={room.code} status={room.status} statusTime={formatWibDateTime(room.statusUpdatedAt)} />
+        <StatusControl
+          code={room.code}
+          status={room.status}
+          statusTime={formatWibDateTime(room.statusUpdatedAt)}
+          availableFrom={room.availableFrom}
+          minDate={dateRange.min}
+          maxDate={dateRange.max}
+        />
       </section>
 
       <section aria-labelledby="room-data-heading" className="space-y-3">

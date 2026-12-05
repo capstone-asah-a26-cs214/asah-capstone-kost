@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AVAILABLE_FROM_FORMAT_MESSAGE, AVAILABLE_FROM_STATUS_MESSAGE, isCalendarDate } from "@/lib/available-from";
 import type { FieldError } from "./errors";
 import {
   AC_IN_OTHER_FACILITIES_MESSAGE,
@@ -297,10 +298,35 @@ export const updateRoomActionSchema = z.strictObject(
   { error: OBJECT_ERROR },
 );
 
-export const setRoomStatusActionSchema = z.strictObject(
-  { code: actionCodeSchema, status: roomStatusSchema },
-  { error: OBJECT_ERROR },
-);
+// The date an occupied room is free again (catalog-reach R2.1, R2.6): a
+// real calendar date YYYY-MM-DD, or null for "no date". The range against
+// today (R2.7) is checked by the repository, which knows today's WIB date.
+export const availableFromSchema = z
+  .string({ error: AVAILABLE_FROM_FORMAT_MESSAGE })
+  .refine(isCalendarDate, AVAILABLE_FROM_FORMAT_MESSAGE)
+  .nullable();
+
+// A date may only go with the status "occupied" (R2.8).
+export function checkAvailableFromStatus(input: {
+  status: RoomStatus;
+  availableFrom?: string | null;
+}): FieldError[] {
+  if (input.availableFrom != null && input.status !== "occupied") {
+    return [{ field: "availableFrom", message: AVAILABLE_FROM_STATUS_MESSAGE }];
+  }
+  return [];
+}
+
+export const setRoomStatusActionSchema = z
+  .strictObject(
+    { code: actionCodeSchema, status: roomStatusSchema, availableFrom: availableFromSchema.optional() },
+    { error: OBJECT_ERROR },
+  )
+  .superRefine((input, context) => {
+    for (const { field, message } of checkAvailableFromStatus(input)) {
+      context.addIssue({ code: "custom", path: [field], message });
+    }
+  });
 
 export const roomCodeActionSchema = z.strictObject({ code: actionCodeSchema }, { error: OBJECT_ERROR });
 

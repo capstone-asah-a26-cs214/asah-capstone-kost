@@ -170,11 +170,12 @@ Claude menulis `<scratchpad>\deploy-env.yaml` dengan alat Write. Nilainya berasa
 | `WHATSAPP_NUMBER` | Tidak dipasang (kosong). Nomor asli belum ada. `read()` di `web/lib/server/config.ts` memperlakukan nilai kosong sama dengan tidak ada. | Keputusan pemilik repo, 23 November 2026 |
 | `ML_BASE_URL`, `ML_TIMEOUT_SECONDS` | Tidak dipasang. `kost-ml` belum di-deploy, jadi chatbot memakai jawaban cadangan tanpa mencoba sambungan. | `kost-ml` belum ada |
 | `PORT` | Tidak ditulis; diisi Cloud Run | Cloud Run |
+| `GOOGLE_SITE_VERIFICATION` | Opsional. Token verifikasi tag HTML Google Search Console (pengenal publik, pola `^[A-Za-z0-9_-]{10,100}$`). Tidak dipasang sampai pemilik repo mendaftarkan situs di Search Console; bila diisi, halaman `/` memuat tag meta verifikasi. | Keputusan pemilik repo, 5 Desember 2026 (spec `catalog-reach` R8) |
 | `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST`, `FIREBASE_STORAGE_EMULATOR_HOST` | Tidak pernah dipasang | `CLAUDE.md` bagian 11 |
 
 Sebelum 5c, berkas itu diperiksa:
 
-- nama variabelnya sama dengan tabel;
+- nama variabelnya sama dengan tabel (variabel opsional seperti `GOOGLE_SITE_VERIFICATION` boleh tidak ada);
 - tidak ada variabel emulator;
 - tidak ada nilai dari `web/.env.example`.
 

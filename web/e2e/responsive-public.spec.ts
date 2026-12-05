@@ -20,8 +20,11 @@ import { startStandalone, type StandaloneProcess } from "./standalone-process";
 //   present with stand-in kost-ml; fullscreen at 360 and floating 380x<=560 at
 //   >= 768; Escape closes & returns focus to launcher; focus trapped inside;
 //   privacy notice visible; all secondary triggers open the same panel.
-// - Saves 13 screenshots to docs/testing/responsive-public/ (10 pages + 3 open
-//   chat panels at 360, 768, 1280) using strictly simulated data.
+// - Takes 13 screenshots (10 pages + 3 open chat panels at 360, 768, 1280)
+//   using strictly simulated data. They are written to
+//   docs/testing/responsive-public/ only when UPDATE_SCREENSHOTS=1, otherwise
+//   to the test's own output folder, so a normal run leaves the repo
+//   unchanged (catalog-reach R10.1).
 
 const VIEWPORTS = [
   { name: "360x800", width: 360, height: 800, expectedCols: 1, maxMainCatalog: 480, maxMainDetail: 480, stickyBottomBar: true },
@@ -32,6 +35,15 @@ const VIEWPORTS = [
 ] as const;
 
 const SCREENSHOT_DIR = path.resolve(process.cwd(), "..", "docs", "testing", "responsive-public");
+const UPDATE_SCREENSHOTS = process.env.UPDATE_SCREENSHOTS === "1";
+
+// catalog-reach R10.1: the evidence folder in docs/testing is rewritten only on
+// request; any other run keeps its screenshots in the test output folder.
+function screenshotPath(name: string): string {
+  if (!UPDATE_SCREENSHOTS) return test.info().outputPath(name);
+  mkdirSync(SCREENSHOT_DIR, { recursive: true });
+  return path.join(SCREENSHOT_DIR, name);
+}
 const SAMPLE_PHOTO_PATH = path.resolve(process.cwd(), "..", "data", "simulated", "foto-contoh.jpg");
 const NO_ML_PORT = 3111;
 const STATUS_TIME = Timestamp.fromDate(new Date("2026-12-01T03:00:00.000Z"));
@@ -190,7 +202,6 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     test(`catalogue / and /kamar/CONTOH-01 match layout rules and capture screenshots at ${vp.name}`, async ({
       page,
     }) => {
-      mkdirSync(SCREENSHOT_DIR, { recursive: true });
       await page.setViewportSize({ width: vp.width, height: vp.height });
 
       // 1. Catalogue /
@@ -285,7 +296,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       await expectTouchTargets(page);
 
       await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `katalog-${vp.name}.png`),
+        path: screenshotPath(`katalog-${vp.name}.png`),
         fullPage: true,
       });
 
@@ -393,7 +404,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       await expectTouchTargets(page);
 
       await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `contoh-01-${vp.name}.png`),
+        path: screenshotPath(`contoh-01-${vp.name}.png`),
         fullPage: true,
       });
     });
@@ -433,7 +444,6 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
   test("floating chatbot works across 360/768/1280 (fullscreen vs floating, Escape, focus trap, triggers, no-ML hidden) and saves 3 open-panel screenshots (R4)", async ({
     page,
   }) => {
-    mkdirSync(SCREENSHOT_DIR, { recursive: true });
     await startMlStandIn();
     await page.route(/^https?:\/\/([a-z0-9-]+\.)*openstreetmap\.org\//, (route) => route.abort());
 
@@ -475,7 +485,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
 
       // Capture freshly opened compact panel (greeting + 4 pills from the warm-up + 1-line privacy + × launcher).
       await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, `chat-open-${chatVp.name}.png`),
+        path: screenshotPath(`chat-open-${chatVp.name}.png`),
       });
 
       // Tapping a pill sends its text; the stand-in answer carries no pills,

@@ -25,6 +25,7 @@ function room(code: string, overrides: Partial<AdminRoom> = {}): AdminRoom {
     hasAc: false,
     status: "unconfirmed",
     statusUpdatedAt: null,
+    availableFrom: null,
     verificationStatus: "verified",
     isActive: true,
     dataSource: "manager",
@@ -87,8 +88,18 @@ describe("summarizeDashboard over every combination (CP1, CP3, CP4, CP6)", () =>
     expect(boxes(summary)).toBe(shown.length);
     expect(summary.catalog.drafts).toBe(active.length - shown.length);
     // The shape holds no count per status that includes drafts.
+    // catalog-reach R1, R3.4 add two lists of codes, never a count per status.
     expect(Object.keys(summary).sort()).toEqual(
-      ["catalog", "computedAt", "inactive", "lastStatusUpdatedAt", "simulated", "total"].sort(),
+      [
+        "catalog",
+        "computedAt",
+        "expiredAvailability",
+        "inactive",
+        "incompleteRooms",
+        "lastStatusUpdatedAt",
+        "simulated",
+        "total",
+      ].sort(),
     );
     expect(Object.keys(summary.catalog).sort()).toEqual(["byStatus", "drafts"]);
   });
@@ -112,6 +123,8 @@ describe("summarizeDashboard, written cases", () => {
       simulated: 0,
       lastStatusUpdatedAt: null,
       computedAt: NOW.toISOString(),
+      incompleteRooms: [],
+      expiredAvailability: [],
     });
   });
 

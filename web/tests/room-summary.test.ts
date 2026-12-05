@@ -20,6 +20,7 @@ function room(code: string, overrides: Partial<AdminRoom> = {}): AdminRoom {
     hasAc: false,
     status: "unconfirmed",
     statusUpdatedAt: null,
+    availableFrom: null,
     verificationStatus: "verified",
     isActive: true,
     dataSource: "manager",

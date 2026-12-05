@@ -345,6 +345,18 @@
       "ChatRoomFact": {
         "additionalProperties": false,
         "properties": {
+          "available_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available From"
+          },
           "code": {
             "maxLength": 64,
             "minLength": 1,

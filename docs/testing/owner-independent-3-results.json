@@ -15,8 +15,8 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 0,
-    "cache_hits": 3,
+    "new_calls": 3,
+    "cache_hits": 0,
     "failed_calls": 0,
     "retried_calls": 0,
     "budget": 500
@@ -66,48 +66,7 @@
       }
     }
   },
-  "before": {
-    "path": "owner-independent-3-results.json",
-    "summary": {
-      "pass": 3,
-      "total": 3,
-      "owner_questions": {
-        "pass": 3,
-        "total": 3
-      },
-      "by_expected": {
-        "answer": {
-          "pass": 2,
-          "total": 2
-        },
-        "partial": {
-          "pass": 1,
-          "total": 1
-        },
-        "no_data": {
-          "pass": 0,
-          "total": 0
-        }
-      }
-    },
-    "by_question": {
-      "U01": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "U02": {
-        "reply_type": "answer",
-        "partial": true,
-        "pass": true
-      },
-      "U03": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      }
-    }
-  },
+  "before": null,
   "rows": [
     {
       "question_id": "U01",
@@ -139,7 +98,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Halo kak, Kost Umik Susi adalah kost putra. Tidak ada jam malam dan setiap penghuni mendapat kunci gerbang, tamu laki-laki boleh masuk kamar sedangkan tamu perempuan tidak, boleh merokok termasuk di dalam kamar asalkan puntung dibuang benar, boleh membawa hewan peliharaan kecuali anjing, serta boleh tinggal sekamar berdua tanpa syarat khusus. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, Kost Umik Susi adalah kost putra. Aturan yang berlaku di sini: tidak ada jam malam dan setiap penghuni mendapat kunci gerbang, tamu laki-laki boleh masuk kamar sedangkan tamu perempuan tidak, boleh merokok termasuk di dalam kamar asalkan puntung rokok dibuang dengan benar, boleh membawa hewan peliharaan kecuali anjing, serta boleh tinggal sekamar berdua tanpa syarat khusus. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "U02",
@@ -167,7 +126,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat, tamu laki-laki boleh masuk kamar dan tamu perempuan tidak diperbolehkan masuk kamar. Selain itu, tinggal sekamar berdua diperbolehkan tanpa syarat khusus dengan kasur tambahan jika stok ada atau satu kasur dipakai berdua. Aturan khusus tentang teman yang menginap belum ada infonya di data katalog. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya. Ada hal lain yang ingin ditanyakan, kak?"
+      "reply": "Tamu laki-laki boleh masuk kamar, dan tamu perempuan tidak diperbolehkan masuk kamar. Tinggal sekamar berdua boleh tanpa syarat khusus. Aturan tentang teman yang menginap belum ada infonya di data katalog. Untuk bagian yang belum ada infonya, kakak bisa tanya pengelola lewat tombol WhatsApp di bawah ya. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "question_id": "U03",
@@ -202,7 +161,7 @@
       ],
       "expected_source_retrieved": false,
       "called_gemini": true,
-      "reply": "Halo kak, berikut ukuran kamar yang tersedia di katalog: SIM-D1 (3,2 x 4,1 m), SIM-B8 (3,1 x 3,7 m), SIM-B2 (2,8 x 3,3 m), dan SIM-B5 (2,4 x 2,9 m). Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, untuk ukuran kamar yang tersedia saat ini bervariasi, mulai dari kamar SIM-D1 (3,2 x 4,1 m), SIM-B8 (3,1 x 3,7 m), SIM-B2 (2,8 x 3,3 m), hingga SIM-B5 (2,4 x 2,9 m). Ada lagi yang ingin kakak tanyakan?"
     }
   ]
 }

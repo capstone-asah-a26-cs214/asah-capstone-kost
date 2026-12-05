@@ -62,6 +62,8 @@ async function fillCollection(): Promise<void> {
 }
 
 const ADMIN_FIELDS = [
+  // catalog-reach R2: the stored date, null when absent.
+  "availableFrom",
   "code",
   "createdAt",
   "dataSource",

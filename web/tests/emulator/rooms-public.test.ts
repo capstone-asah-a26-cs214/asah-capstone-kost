@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { getDb, Timestamp } from "@/lib/server/firebase";
-import { createRoom, getPublicRoom, listPublicRooms, updateRoom } from "@/lib/server/rooms";
+import { createRoom, getPublicRoom, listPublicRooms, listSitemapRooms, updateRoom } from "@/lib/server/rooms";
 import { clearEmulatorBeforeEach } from "./helpers";
 
 // Task 13: requirements 7.1 to 7.6 and 7.12 against the Firestore emulator.
@@ -18,6 +18,8 @@ const roomDoc = (code: string) => getDb().collection("rooms").doc(code);
 
 // The allow-list of design.md, "Bentuk publik kamar".
 const PUBLIC_FIELDS = [
+  // catalog-reach R3.3: the date in effect only, null otherwise.
+  "availableFrom",
   "code",
   "facilities",
   "hasAc",
@@ -158,6 +160,8 @@ describe("public shape from the allow-list (7.2, 7.12)", () => {
       // A document without the size fields reads them as null (R2.13).
       roomLengthM: null,
       roomWidthM: null,
+      // catalog-reach R2.10: a document without the field reads it as null.
+      availableFrom: null,
       photos: [],
       isDataSimulated: false,
       isStatusSimulated: false,
@@ -191,6 +195,25 @@ describe("status and simulation markers (7.4, 7.5)", () => {
       { code: "S-03", isDataSimulated: true, isStatusSimulated: true },
       { code: "S-04", isDataSimulated: false, isStatusSimulated: false },
     ]);
+  });
+});
+
+// catalog-reach R6.2 (task 10): the sitemap lists public, verified, active
+// rooms whose data is not simulated, with their update time and nothing else.
+describe("listSitemapRooms (catalog-reach R6.2)", () => {
+  it("lists public rooms without simulated data, by code, with updatedAt only", async () => {
+    await addRoom("A-02");
+    await addRoom("A-01");
+    await addRoom("D-01", { verified: false });
+    await addRoom("I-01");
+    await roomDoc("I-01").update({ isActive: false });
+    await addRoom("S-01", { dataSource: "simulated" });
+    await addRoom("S-02", { statusSource: "simulated" });
+
+    const rooms = await listSitemapRooms();
+    expect(rooms.map((room) => room.code)).toEqual(["A-01", "A-02", "S-02"]);
+    const updatedAt = (await roomDoc("A-01").get()).data()!.updatedAt.toDate().toISOString();
+    expect(rooms[0]).toEqual({ code: "A-01", updatedAt });
   });
 });
 

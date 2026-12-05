@@ -66,6 +66,23 @@ Cara membaca angka di halaman ini:
 
 Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Profil kost** untuk mengatur profil kost, ketuk **Indikator** untuk melihat indikator usaha, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster A4.
 
+### Kartu "Data kamar yang perlu dilengkapi"
+
+Di halaman ringkasan ada kartu **Data kamar yang perlu dilengkapi**. Kartu ini membantu menjaga data kamar tetap lengkap, karena calon penghuni lebih yakin bila foto, ukuran, dan fasilitas kamar terisi.
+
+- Keterangan di kartu: `"Kamar aktif saja, draf termasuk. Kamar simulasi tidak dihitung."`
+- Setiap baris menyebut kodenya (misalnya **Kamar A-1**) dan alasannya, satu atau lebih dari:
+  - **Belum ada foto**
+  - **Ukuran belum diisi** (panjang atau lebar kamar kosong)
+  - **Fasilitas belum diisi**
+  - **Belum diperbarui lebih dari 30 hari**
+- Ketuk barisnya untuk langsung membuka halaman ubah kamar itu, lalu lengkapi datanya atau simpan ulang statusnya.
+- Bila semua kamar aktif sudah lengkap, kartu hanya menulis `"Semua data kamar aktif sudah lengkap."`
+
+### Pengingat "Tanggal tersedia sudah lewat, perbarui status"
+
+Bila ada kamar **Terisi** yang tanggal tersedianya (lihat bagian 6) sudah lewat, ringkasan menampilkan kotak kuning **Tanggal tersedia sudah lewat, perbarui status**, berisi baris seperti "Kamar A-2: tanggal 12 Januari 2027 sudah lewat". Ketuk barisnya, lalu simpan status yang sebenarnya: **Tersedia** bila kamar sudah kosong, atau **Terisi** dengan tanggal baru bila penghuni masih tinggal. Aplikasi tidak pernah mengubah status kamar sendiri; tanggal yang sudah lewat hanya tidak tampil lagi di katalog.
+
 ---
 
 ## 3. Menambah kamar baru
@@ -80,7 +97,7 @@ Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Peng
    - **Nama kamar (opsional)**: boleh dikosongkan.
    - **Tipe kamar**: wajib diisi. Beberapa kamar boleh punya tipe yang sama.
    - **Harga per bulan (rupiah)**: isi angka saja (boleh pakai titik ribuan). Boleh dikosongkan dulu selama kamar masih draf.
-   - **Ukuran kamar (meter, opsional)**: isi **Panjang (m)** dan **Lebar (m)** bila ingin melihat perkiraan harga pasar di halaman edit kamar (keduanya diisi atau keduanya dikosongkan; hanya tampil di panel pengelola, tidak tampil di katalog publik).
+   - **Ukuran kamar (meter, opsional)**: isi **Panjang (m)** dan **Lebar (m)** bila ingin melihat perkiraan harga pasar di halaman edit kamar (keduanya diisi atau keduanya dikosongkan). Sejak 4 Desember 2026 ukuran yang terisi juga tampil di halaman kamar publik dan dipakai chatbot.
    - **Letak kamar**: pilih **Rumah depan** atau **Rumah belakang**.
    - **Fasilitas**:
      - Pada bagian **AC**, pilih **Ada AC** atau **Tanpa AC**.
@@ -183,6 +200,23 @@ Bagian **Status** diletakkan paling atas di halaman kamar agar cepat diubah dari
 4. Ketuk tombol **Simpan status**.
 5. Jika berhasil, muncul pesan `"Status tersimpan: ..."` bersama status barunya, dan tanggal pembaruan langsung berubah ke waktu sekarang (WIB).
 
+### Tanggal tersedia untuk kamar terisi
+
+Kamar yang sedang terisi tetap bisa dipasarkan bila Anda sudah tahu kapan kamar itu kosong lagi (misalnya penghuni sudah pamit akan pindah akhir bulan).
+
+1. Di bawah **Ubah status**, pilih **Terisi**. Muncul kolom **Tersedia mulai (opsional)** dengan keterangan `"Isi bila kamar terisi ini sudah pasti kosong lagi pada tanggal itu. Tanggal tampil di katalog sampai lewat."`
+2. Pilih tanggalnya, paling cepat hari ini dan paling lambat 6 bulan ke depan, lalu ketuk **Simpan status**.
+3. Pesan berhasil menyebut tanggalnya, misalnya "Status tersimpan: Terisi, tersedia mulai 12 Januari 2027.", dan di bawah status sekarang tertulis **Tersedia mulai** beserta tanggalnya.
+4. Biarkan kolom kosong bila tanggalnya belum pasti. Memilih **Tersedia** atau **Belum terkonfirmasi** selalu menghapus tanggal ini.
+
+Pesan yang mungkin muncul:
+
+- `"Tanggal tersedia hanya boleh diisi untuk kamar berstatus terisi."`
+- `"Tanggal tersedia harus berupa tanggal yang sah (tahun-bulan-tanggal)."`
+- "Tanggal tersedia harus antara ... dan ...", bila tanggal di luar rentang hari ini sampai 6 bulan ke depan.
+
+Selama tanggal itu belum lewat, katalog dan halaman kamar menampilkan **Tersedia mulai** beserta tanggalnya, dan chatbot boleh menyebut kamar itu sebagai kamar yang segera tersedia mulai tanggal tersebut (tidak pernah sebagai kamar yang kosong sekarang). Setelah tanggalnya lewat, tulisan itu hilang dari katalog dan ringkasan menampilkan pengingat untuk memperbarui status.
+
 ### Kenapa status perlu diperbarui rutin?
 
 - Calon penghuni melihat tanggal terakhir status diperbarui di katalog. Jika tanggalnya masih baru, calon penghuni lebih percaya bahwa kamar memang benar masih kosong dan tidak ragu menghubungi Anda.
@@ -247,7 +281,17 @@ Di halaman katalog umum (`[alamat situs]`), kamar diurutkan seperti keterangan d
 | --- | --- | --- |
 | **Tersedia** | Tanda hijau **Tersedia** dan tanggal terakhir diperbarui (`Diperbarui ...`). Tampil di urutan paling atas. | Kamar siap ditanyakan dan masih kosong saat terakhir Anda periksa. |
 | **Belum terkonfirmasi** | Tanda kuning bergaris putus-putus **Belum terkonfirmasi** (tanpa tanggal). Di halaman detail ada tulisan `"Ketersediaan belum dikonfirmasi"` dan `"Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang."` | Pengelola belum memastikan ulang apakah kamar sedang kosong atau terisi. Kamar ini tidak pernah disebut tersedia. |
-| **Terisi** | Tanda gelap **Terisi** dan tanggal terakhir diperbarui (`Diperbarui ...`). Tampil di urutan paling bawah. | Kamar sedang ada penghuninya, tetapi tetap tampil agar calon penghuni tahu pilihan tipe dan harga kamar di kost ini. |
+| **Terisi** | Tanda gelap **Terisi** dan tanggal terakhir diperbarui (`Diperbarui ...`). Bila Anda mengisi tanggal tersedia yang belum lewat, ada juga tulisan **Tersedia mulai** beserta tanggalnya. Tampil di urutan paling bawah. | Kamar sedang ada penghuninya, tetapi tetap tampil agar calon penghuni tahu pilihan tipe dan harga kamar di kost ini. |
+
+### Bagian "Kamar lain yang mirip"
+
+Di halaman kamar yang **Terisi** atau **Belum terkonfirmasi**, calon penghuni melihat bagian **Kamar lain yang mirip** dengan keterangan `"Kamar tersedia dengan AC dan kamar mandi yang sama."` Isinya paling banyak 3 kamar lain yang:
+
+- berstatus **Tersedia**, terverifikasi, aktif, dan bukan data simulasi;
+- sama-sama ber-AC atau sama-sama tanpa AC;
+- sama-sama punya **Kamar mandi dalam** atau sama-sama tidak.
+
+Urutannya tetap: kamar di rumah yang sama lebih dulu, lalu yang harganya paling dekat. Ini aturan tetap yang sama untuk semua pengunjung, bukan rekomendasi pribadi. Bila tidak ada kamar yang cocok, bagian ini tidak tampil. Jadi, makin lengkap fasilitas dan harga kamar yang Anda isi, makin tepat kamar yang disarankan.
 
 ---
 
@@ -394,3 +438,35 @@ Jika muncul salah satu pesan ini:
 - Jika muncul `"Ada isian yang perlu diperbaiki. Lihat pesan di setiap kolom."` → Gulir ke kolom yang ada tulisan merahnya, perbaiki isiannya, lalu simpan lagi.
 - Jika muncul `"Permintaan tidak sampai ke server atau jawabannya terputus. Periksa sambungan, lalu coba lagi."` → Periksa sambungan internet HP, muat ulang halaman untuk memastikan data terakhir, lalu coba simpan lagi.
 - Jika setelah beberapa kali dicoba masalah tetap muncul, catat pesan yang tampil di layar (atau ambil tangkapan layar) dan hubungi pemilik proyek atau tim pembuat aplikasi.
+
+---
+
+## 16. Agar katalog mudah ditemukan di Google
+
+Katalog tetap memakai alamat situs yang sekarang (`[alamat situs]`), tanpa domain sendiri. Aplikasi sudah menyiapkan tiga hal untuk mesin pencari, tanpa perlu diatur dari panel:
+
+- **Peta situs** di `[alamat situs]/sitemap.xml`: berisi halaman katalog, halaman **Biaya & aturan kost** (bila sudah ada entri FAQ terverifikasi), dan halaman setiap kamar yang tampil di katalog. Halaman pengelola tidak pernah dimasukkan.
+- **`[alamat situs]/robots.txt`**: menyebut peta situs itu dan meminta mesin pencari tidak membuka halaman pengelola.
+- **Data terstruktur**: halaman katalog memberi tahu Google nama dan alamat kost; halaman kamar memberi tahu harga per bulan, ketersediaan, dan ukuran kamar bila terisi. Tidak ada data penghuni di dalamnya.
+
+### Google Search Console (dikerjakan pemilik proyek)
+
+Pendaftaran situs ke Google Search Console dikerjakan pemilik proyek, bukan dari panel pengelola:
+
+1. Pemilik proyek menambahkan properti untuk `[alamat situs]` di Search Console dengan cara verifikasi **tag HTML**.
+2. Kode verifikasi dari Google dipasang sebagai pengaturan `GOOGLE_SITE_VERIFICATION` pada layanan web saat deploy. Halaman katalog lalu memuat tag verifikasinya.
+3. Setelah terverifikasi, pemilik proyek mengirim peta situs `[alamat situs]/sitemap.xml` di menu **Sitemaps**.
+
+Google butuh beberapa hari sampai beberapa minggu untuk menampilkan halaman di hasil pencarian. Tidak ada jaminan urutan tertentu.
+
+### Profil Bisnis Google "Kos Umi" (dikerjakan pengelola)
+
+Di Google Maps sudah ada tempat bernama "Kos Umi". Profil Bisnis Google itu milik usaha, jadi diklaim dan dikelola langsung oleh pengelola dengan akun Google milik pengelola sendiri. Aplikasi katalog tidak masuk ke akun Google usaha dan tidak mengubah apa pun di Google Maps.
+
+1. Buka Google Maps di HP, cari "Kos Umi", lalu buka tempatnya.
+2. Ketuk **Klaim bisnis ini** (atau **Anda pemilik bisnis ini?**) dan ikuti langkah verifikasi dari Google, misalnya lewat panggilan telepon, SMS, atau video. Pilihan yang muncul ditentukan Google.
+3. Setelah terverifikasi, buka profil bisnis itu dan pilih **Edit profil**.
+4. Di bagian **Kontak**, isi **Situs web** dengan `[alamat situs]`, lalu simpan.
+5. Bila perlu, perbarui juga jam buka, foto depan kost (hanya foto yang Anda izinkan), dan nama yang tertulis.
+
+Jangan bagikan kata sandi akun Google usaha ke siapa pun, termasuk tim pembuat aplikasi.

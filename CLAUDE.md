@@ -315,7 +315,15 @@ Batas tetap yang tetap berlaku:
   ditanya langsung, dengan statusnya. Aturan ini berlaku di semua jalur
   chatbot (hitung, daftar fasilitas, retrieval, pil): kode kamar terisi atau
   belum terkonfirmasi tidak disebut, cukup jumlahnya. (Keputusan pemilik
-  repo, 4 Desember 2026.)
+  repo, 4 Desember 2026.) Pengecualian: kamar terisi dengan tanggal tersedia
+  (`availableFrom`) yang belum lewat boleh disebut kodenya hanya bersama
+  tanggal itu, sebagai "segera tersedia", tidak pernah sebagai kamar
+  tersedia sekarang. (Keputusan pemilik repo, 5 Desember 2026; spec
+  `catalog-reach`.)
+- Tanggal tersedia (`availableFrom`) hanya boleh diisi untuk kamar terisi,
+  hari ini sampai 6 bulan ke depan. Tanggal yang sudah lewat tidak tampil di
+  publik dan menjadi pengingat di dashboard; status tidak pernah diubah
+  otomatis. (Keputusan pemilik repo, 5 Desember 2026.)
 - Fasilitas bersama di profil kost (misalnya parkir motor, Wi-Fi bersama)
   bukan fasilitas kamar. Chatbot menjawabnya sebagai fasilitas untuk semua
   penghuni, tanpa daftar kode kamar. (Keputusan pemilik repo, 4 Desember
@@ -441,7 +449,10 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
 - Konfigurasi `kost-web`: `PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`,
   `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`,
   `ML_BASE_URL`, `ML_TIMEOUT_SECONDS`, `WHATSAPP_NUMBER`, `KOST_ADDRESS`,
-  `KOST_MAP_LAT`, `KOST_MAP_LNG`, `KOST_MAPS_URL`, `KOST_MAPS_EMBED_URL`.
+  `KOST_MAP_LAT`, `KOST_MAP_LNG`, `KOST_MAPS_URL`, `KOST_MAPS_EMBED_URL`,
+  dan opsional `GOOGLE_SITE_VERIFICATION` (token verifikasi Google Search
+  Console, pengenal publik, bukan kunci rahasia; bila diisi, halaman utama
+  memuat tag meta verifikasi). (Keputusan pemilik repo, 5 Desember 2026.)
 - Konfigurasi `kost-ml`: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`,
   `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`, `GEMINI_THINKING_LEVEL`,
   `EMBEDDING_MODEL` (model embedding Vertex AI untuk retrieval chatbot; bila

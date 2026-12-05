@@ -7,39 +7,22 @@
       "model": "gemini-3.5-flash-lite",
       "location": "global",
       "thinking_level": "LOW",
-      "new_calls": 34,
-      "cache_hits": 369,
-      "failed_calls": 0,
-      "retried_calls": 0,
+      "new_calls": 417,
+      "cache_hits": 0,
+      "failed_calls": 10,
+      "retried_calls": 10,
       "budget": 500
     },
     "precount": {
       "dev_grid_prompts": 324,
-      "dev_grid_not_cached": 0,
+      "dev_grid_not_cached": 324,
       "test_grid_prompts_upper_bound": 416,
-      "test_grid_not_cached_upper_bound": 272,
+      "test_grid_not_cached_upper_bound": 416,
       "budget": 500,
-      "test_chosen_not_cached": 34
+      "test_chosen_not_cached": 81
     }
   },
-  "before_judge": {
-    "path": "rag-evaluation-results.json",
-    "generated_by": "python -m pipelines.rag_evaluation --judge",
-    "run_date": "2026-12-04",
-    "top_k": 4,
-    "min_similarity": 0.7,
-    "out_of_scope_below": 0.62,
-    "answered": 64,
-    "answerable_questions": 71,
-    "no_answer_refused": 33,
-    "no_answer_questions": 33,
-    "facility_answered": 29,
-    "facility_questions": 29,
-    "off_topic_out_of_scope": 7,
-    "off_topic_questions": 12,
-    "test_questions_sent_to_gemini": 79,
-    "gemini_note": "Sebelum penilai, Gemini tiruan dipakai; angka ini jumlah soal test yang akan memanggil Gemini."
-  },
+  "before_judge": null,
   "chunking": "putaran 2: satu potongan per fasilitas bersama dan ringkasan per fasilitas kamar",
   "questions_left_out_after_mapping": [],
   "run_date": "2026-12-05",
@@ -176,24 +159,24 @@
       0.01
     ],
     "top_k": 2,
-    "min_similarity": 0.7,
+    "min_similarity": 0.68,
     "dev_scores": {
-      "questions_sent_to_gemini": 76,
+      "questions_sent_to_gemini": 82,
       "facility_questions": 22,
       "facility_answered": 21,
-      "answerable_with_correct_source_not_answered": 1,
+      "answerable_with_correct_source_not_answered": 2,
       "answer_without_correct_source": 1,
       "answerable_questions": 68,
       "no_answer_questions": 29,
       "answerable_reaching_retrieval": 67,
       "recall_at_k_before_threshold": 0.9701,
       "recall_at_k_after_threshold": 0.9701,
-      "precision_at_k": 0.678,
+      "precision_at_k": 0.6406,
       "precision_at_k_note": null,
-      "answered": 65,
-      "answered_rate": 0.9559,
-      "answered_search_hits_only": 64,
-      "answered_search_hits_only_rate": 0.9412,
+      "answered": 64,
+      "answered_rate": 0.9412,
+      "answered_search_hits_only": 63,
+      "answered_search_hits_only_rate": 0.9265,
       "answered_definition_changed": {
         "gained": [
           "R086"
@@ -208,7 +191,7 @@
         "none": [],
         "off_topic": []
       },
-      "objective": 0.9607
+      "objective": 0.9534
     },
     "out_of_scope_below": 0.62,
     "out_of_scope_below_objective": "rata-rata (persen off_topic yang dijawab out_of_scope, persen none yang tidak dijawab out_of_scope); grid 0,30 sampai ambang jawab, langkah 0,01; seri ke ambang lebih rendah",
@@ -218,32 +201,32 @@
       "off_topic_out_of_scope": 9,
       "off_topic_out_of_scope_rate": 0.9,
       "none_questions": 19,
-      "none_out_of_scope": 2,
-      "none_not_out_of_scope_rate": 0.8947,
-      "none_no_data_or_clarify": 16,
-      "none_no_data_or_clarify_rate": 0.8421,
+      "none_out_of_scope": 0,
+      "none_not_out_of_scope_rate": 1.0,
+      "none_no_data_or_clarify": 18,
+      "none_no_data_or_clarify_rate": 0.9474,
       "answerable_reaching_retrieval_with_top_score_below_floor": 0,
-      "objective": 0.8974
+      "objective": 0.95
     }
   },
   "test": {
     "rag": {
-      "questions_sent_to_gemini": 78,
+      "questions_sent_to_gemini": 82,
       "facility_questions": 29,
       "facility_answered": 29,
-      "answerable_with_correct_source_not_answered": 2,
+      "answerable_with_correct_source_not_answered": 1,
       "answer_without_correct_source": 1,
       "answerable_questions": 71,
       "no_answer_questions": 33,
       "answerable_reaching_retrieval": 71,
       "recall_at_k_before_threshold": 0.9437,
-      "recall_at_k_after_threshold": 0.9155,
-      "precision_at_k": 0.6923,
+      "recall_at_k_after_threshold": 0.9296,
+      "precision_at_k": 0.6508,
       "precision_at_k_note": null,
-      "answered": 65,
-      "answered_rate": 0.9155,
-      "answered_search_hits_only": 62,
-      "answered_search_hits_only_rate": 0.8732,
+      "answered": 67,
+      "answered_rate": 0.9437,
+      "answered_search_hits_only": 64,
+      "answered_search_hits_only_rate": 0.9014,
       "answered_definition_changed": {
         "gained": [
           "R080",
@@ -260,7 +243,7 @@
         "none": [],
         "off_topic": []
       },
-      "objective": 0.9577
+      "objective": 0.9718
     },
     "floor": {
       "out_of_scope_below": 0.62,
@@ -268,12 +251,12 @@
       "off_topic_out_of_scope": 7,
       "off_topic_out_of_scope_rate": 0.5833,
       "none_questions": 21,
-      "none_out_of_scope": 3,
-      "none_not_out_of_scope_rate": 0.8571,
-      "none_no_data_or_clarify": 18,
-      "none_no_data_or_clarify_rate": 0.8571,
+      "none_out_of_scope": 2,
+      "none_not_out_of_scope_rate": 0.9048,
+      "none_no_data_or_clarify": 19,
+      "none_no_data_or_clarify_rate": 0.9048,
       "answerable_reaching_retrieval_with_top_score_below_floor": 0,
-      "objective": 0.7202
+      "objective": 0.7441
     },
     "floor_disabled_for_comparison": {
       "out_of_scope_below": null,
@@ -281,12 +264,12 @@
       "off_topic_out_of_scope": 1,
       "off_topic_out_of_scope_rate": 0.0833,
       "none_questions": 21,
-      "none_out_of_scope": 3,
-      "none_not_out_of_scope_rate": 0.8571,
-      "none_no_data_or_clarify": 18,
-      "none_no_data_or_clarify_rate": 0.8571,
+      "none_out_of_scope": 2,
+      "none_not_out_of_scope_rate": 0.9048,
+      "none_no_data_or_clarify": 19,
+      "none_no_data_or_clarify_rate": 0.9048,
       "answerable_reaching_retrieval_with_top_score_below_floor": 0,
-      "objective": 0.4702
+      "objective": 0.4941
     },
     "legacy_flow": {
       "answerable_questions": 71,
@@ -500,10 +483,12 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "faq:faq-03"
+        "faq:faq-03",
+        "faq:faq-15"
       ],
       "rag_context_sources": [
-        "faq:faq-03"
+        "faq:faq-03",
+        "faq:faq-15"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -581,9 +566,11 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-04",
         "faq:faq-06"
       ],
       "rag_context_sources": [
+        "faq:faq-04",
         "faq:faq-06"
       ],
       "legacy_sent_to_gemini": true,
@@ -613,12 +600,16 @@
         }
       ],
       "top_score": 0.6972,
-      "rag_sent_to_gemini": false,
-      "rag_reply_type": "no_data",
-      "rag_judge": "-",
-      "rag_answer_path": null,
-      "rag_sources_sent": [],
-      "rag_context_sources": [],
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "answer",
+      "rag_judge": "answerable",
+      "rag_answer_path": "retrieval",
+      "rag_sources_sent": [
+        "faq:faq-06"
+      ],
+      "rag_context_sources": [
+        "faq:faq-06"
+      ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -762,10 +753,12 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "faq:faq-07"
+        "faq:faq-07",
+        "room_summary:facility-kursi"
       ],
       "rag_context_sources": [
-        "faq:faq-07"
+        "faq:faq-07",
+        "room_summary:facility-kursi"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -916,10 +909,12 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "faq:faq-09"
+        "faq:faq-09",
+        "faq:faq-11"
       ],
       "rag_context_sources": [
-        "faq:faq-09"
+        "faq:faq-09",
+        "faq:faq-11"
       ],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
@@ -1436,9 +1431,11 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-07",
         "faq:faq-16"
       ],
       "rag_context_sources": [
+        "faq:faq-07",
         "faq:faq-16"
       ],
       "legacy_sent_to_gemini": true,
@@ -2583,8 +2580,8 @@
       ],
       "top_score": 0.75,
       "rag_sent_to_gemini": true,
-      "rag_reply_type": "no_data",
-      "rag_judge": "not_answerable",
+      "rag_reply_type": "answer",
+      "rag_judge": "partial",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
         "faq:faq-05"
@@ -2953,9 +2950,11 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "profile:shared-ruang-cuci",
         "profile:shared-ruang-jemur"
       ],
       "rag_context_sources": [
+        "profile:shared-ruang-cuci",
         "profile:shared-ruang-jemur"
       ],
       "legacy_sent_to_gemini": false,
@@ -3082,9 +3081,11 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "room_summary:facility-kamar-mandi-dalam",
         "room_summary:facility-shower"
       ],
       "rag_context_sources": [
+        "room_summary:facility-kamar-mandi-dalam",
         "room_summary:facility-shower"
       ],
       "legacy_sent_to_gemini": false,
@@ -3160,10 +3161,12 @@
       "rag_judge": "answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "room_summary:facility-kloset-duduk"
+        "room_summary:facility-kloset-duduk",
+        "room_summary:facility-kursi"
       ],
       "rag_context_sources": [
-        "room_summary:facility-kloset-duduk"
+        "room_summary:facility-kloset-duduk",
+        "room_summary:facility-kursi"
       ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
@@ -3190,12 +3193,16 @@
         }
       ],
       "top_score": 0.6927,
-      "rag_sent_to_gemini": false,
-      "rag_reply_type": "out_of_scope",
-      "rag_judge": "-",
-      "rag_answer_path": null,
-      "rag_sources_sent": [],
-      "rag_context_sources": [],
+      "rag_sent_to_gemini": true,
+      "rag_reply_type": "no_data",
+      "rag_judge": "not_answerable",
+      "rag_answer_path": "retrieval",
+      "rag_sources_sent": [
+        "profile:shared-dekat-minimarket-warung"
+      ],
+      "rag_context_sources": [
+        "profile:shared-dekat-minimarket-warung"
+      ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -3283,12 +3290,16 @@
         }
       ],
       "top_score": 0.6824,
-      "rag_sent_to_gemini": false,
+      "rag_sent_to_gemini": true,
       "rag_reply_type": "no_data",
-      "rag_judge": "-",
-      "rag_answer_path": null,
-      "rag_sources_sent": [],
-      "rag_context_sources": [],
+      "rag_judge": "not_answerable",
+      "rag_answer_path": "retrieval",
+      "rag_sources_sent": [
+        "profile:shared-ruang-tamu-bersama"
+      ],
+      "rag_context_sources": [
+        "profile:shared-ruang-tamu-bersama"
+      ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -3314,12 +3325,16 @@
         }
       ],
       "top_score": 0.6935,
-      "rag_sent_to_gemini": false,
+      "rag_sent_to_gemini": true,
       "rag_reply_type": "no_data",
-      "rag_judge": "-",
-      "rag_answer_path": null,
-      "rag_sources_sent": [],
-      "rag_context_sources": [],
+      "rag_judge": "not_answerable",
+      "rag_answer_path": "retrieval",
+      "rag_sources_sent": [
+        "faq:faq-05"
+      ],
+      "rag_context_sources": [
+        "faq:faq-05"
+      ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -3381,9 +3396,11 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
+        "faq:faq-03",
         "faq:faq-16"
       ],
       "rag_context_sources": [
+        "faq:faq-03",
         "faq:faq-16"
       ],
       "legacy_sent_to_gemini": false,
@@ -3842,10 +3859,12 @@
       "rag_judge": "not_answerable",
       "rag_answer_path": "retrieval",
       "rag_sources_sent": [
-        "profile:shared-ruang-cuci"
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
       ],
       "rag_context_sources": [
-        "profile:shared-ruang-cuci"
+        "profile:shared-ruang-cuci",
+        "profile:shared-ruang-jemur"
       ],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []

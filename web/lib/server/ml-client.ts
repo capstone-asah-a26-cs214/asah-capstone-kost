@@ -285,6 +285,9 @@ export type MlRoom = {
   // Contract 0.18: meters, or null when not recorded.
   length_m: number | null;
   width_m: number | null;
+  // Contract 0.20 (catalog-reach R5.2): the date in effect of an occupied
+  // room with a real status, YYYY-MM-DD, or null.
+  available_from: string | null;
 };
 
 // kost-ml refuses a dimension outside 0 < x <= 20 with 422 (contract 4.4).
@@ -310,6 +313,8 @@ export function toMlRoom(room: PublicRoom): MlRoom {
     is_status_simulated: room.isStatusSimulated,
     length_m: mlDimension(room.roomLengthM),
     width_m: mlDimension(room.roomWidthM),
+    // PublicRoom already holds only a date in effect (R3.3).
+    available_from: room.availableFrom,
   };
 }
 

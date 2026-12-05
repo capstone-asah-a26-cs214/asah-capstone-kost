@@ -582,6 +582,7 @@ ID dokumen adalah kode kamar setelah dirapikan: spasi tepi dibuang dan huruf dij
 | `status` | string | ya | `available`, `occupied`, atau `unconfirmed`. Saat dibuat: `unconfirmed`. |
 | `statusSource` | string | ya | Sumber status hunian: `manager`, `interview`, atau `simulated`. Tanpa nilai bawaan. |
 | `statusUpdatedAt` | timestamp | ya | Waktu perubahan status terakhir. |
+| `availableFrom` | string atau null | tidak | **PERUBAHAN BENTUK DOKUMEN** (spec `catalog-reach` R2, persetujuan pemilik repo 5 Desember 2026: hanya menambah field opsional, tanpa migrasi). Tanggal `YYYY-MM-DD` saat kamar terisi diperkirakan tersedia lagi, hanya untuk status `occupied`, hari ini (WIB) sampai 6 bulan ke depan. Ditulis `null` oleh perubahan ke status lain dan oleh pengaktifan kembali. Tidak ada di dokumen lama, dibaca sebagai `null`. Bentuk publik hanya memuat tanggal yang belum lewat. |
 | `dataSource` | string | ya | Sumber data kamar: `manager`, `interview`, atau `simulated`. Tanpa nilai bawaan. |
 | `verificationStatus` | string | ya | `draft` atau `verified`. Saat dibuat: `draft`. |
 | `isActive` | boolean | ya | Kamar tidak dihapus, hanya dinonaktifkan. Saat dibuat: `true`. |

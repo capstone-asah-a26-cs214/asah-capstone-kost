@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import robots from "@/app/robots";
 import { SIMULATED_DATA_LABEL } from "@/lib/room-format";
 import {
   buildRoomMetadata,
@@ -10,7 +11,9 @@ import {
   roomTitle,
 } from "@/lib/server/room-metadata";
 import type { PublicRoom } from "@/lib/server/rooms";
+import { robotsRules } from "@/lib/server/seo";
 import { KOST_NAME } from "@/lib/server/site";
+import { webRoot } from "./helpers/repo-files";
 
 // Task 19: requirements 18.1 to 18.4, 18.8, and 18.9. Prices are made up for
 // the tests and are not Kost Umik Susi rates.
@@ -30,6 +33,7 @@ function room(overrides: Partial<PublicRoom> = {}): PublicRoom {
     statusUpdatedAt: "2026-11-18T03:00:00.000Z",
     roomLengthM: null,
     roomWidthM: null,
+    availableFrom: null,
     photos: [],
     isDataSimulated: false,
     isStatusSimulated: false,
@@ -131,6 +135,18 @@ describe("public links only (18.8)", () => {
 
 describe("robots.txt (18.9)", () => {
   it("keeps crawlers out of /pengelola", () => {
-    expect(robots()).toEqual({ rules: { userAgent: "*", allow: "/", disallow: "/pengelola" } });
+    expect(robotsRules(BASE).rules).toEqual({ userAgent: "*", allow: "/", disallow: "/pengelola" });
+  });
+
+  it("names the sitemap under the base URL (catalog-reach R6.5)", () => {
+    expect(robotsRules(BASE)).toEqual({
+      rules: { userAgent: "*", allow: "/", disallow: "/pengelola" },
+      sitemap: `${BASE}/sitemap.xml`,
+    });
+  });
+
+  it("reads the base URL at request time in app/robots.ts", () => {
+    const source = readFileSync(path.join(webRoot, "app/robots.ts"), "utf8");
+    expect(source).toMatch(/await connection\(\);\s*return robotsRules\(getConfig\(\)\.publicBaseUrl\);/);
   });
 });

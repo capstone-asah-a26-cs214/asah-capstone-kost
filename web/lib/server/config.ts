@@ -25,6 +25,8 @@ export const OPTIONAL_VARIABLES = [
   "KOST_MAP_LNG",
   "KOST_MAPS_URL",
   "KOST_MAPS_EMBED_URL",
+  // catalog-reach R8: the public Search Console token, not a secret.
+  "GOOGLE_SITE_VERIFICATION",
 ] as const;
 
 // Local and test only. With the Auth emulator variable set, the Admin SDK
@@ -52,6 +54,7 @@ export type Config = {
   kostMapLng: number | null;
   kostMapsUrl: string | null;
   kostMapsEmbedUrl: string | null;
+  googleSiteVerification: string | null;
   isCloudRun: boolean;
   usesEmulator: boolean;
 };
@@ -100,6 +103,10 @@ const KOST_MAPS_EMBED_URL_RULE =
 const KOST_ADDRESS_MOJIBAKE_PATTERN = /â€|Ã|Â/;
 const KOST_ADDRESS_MOJIBAKE_RULE =
   "mengandung urutan karakter rusak (mojibake); simpan berkas konfigurasi sebagai UTF-8 tanpa BOM";
+
+export const GOOGLE_SITE_VERIFICATION_PATTERN = /^[A-Za-z0-9_-]{10,100}$/;
+const GOOGLE_SITE_VERIFICATION_RULE =
+  "harus token verifikasi Search Console: 10 sampai 100 huruf, angka, garis bawah, atau tanda hubung";
 
 function parseHttpsNoKeyUrl(value: string): URL | null {
   let url: URL;
@@ -205,6 +212,12 @@ export function getConfig(env: Env = process.env): Config {
     invalid.push({ name: "KOST_MAPS_EMBED_URL", rule: KOST_MAPS_EMBED_URL_RULE });
   }
 
+  // [turunan CR8] The token Search Console gives for the meta tag method.
+  const siteVerificationRaw = read(env, "GOOGLE_SITE_VERIFICATION");
+  if (siteVerificationRaw !== null && !GOOGLE_SITE_VERIFICATION_PATTERN.test(siteVerificationRaw)) {
+    invalid.push({ name: "GOOGLE_SITE_VERIFICATION", rule: GOOGLE_SITE_VERIFICATION_RULE });
+  }
+
   if (missing.length > 0 || invalid.length > 0) {
     const parts: string[] = [];
     if (missing.length > 0) {
@@ -235,6 +248,7 @@ export function getConfig(env: Env = process.env): Config {
     kostMapLng,
     kostMapsUrl,
     kostMapsEmbedUrl,
+    googleSiteVerification: siteVerificationRaw,
     isCloudRun,
     usesEmulator: emulatorsSet.length > 0,
   };

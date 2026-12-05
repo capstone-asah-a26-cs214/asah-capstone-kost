@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
+from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from app.schemas import ContractModel
 from app.schemas.classify import QuestionText, RuntimeIntentLabel
@@ -65,6 +67,7 @@ MAX_FAQ_QUESTION_LENGTH = 200
 MAX_FAQ_ANSWER_LENGTH = 600
 
 MAX_ROOM_DIMENSION_M = 20
+_DATE_TEXT = re.compile(r"\d{4}-\d{2}-\d{2}")
 MAX_HISTORY_ENTRIES = 6
 MAX_HISTORY_CONTENT_LENGTH = 500
 HistoryContent = Annotated[str, StringConstraints(max_length=MAX_HISTORY_CONTENT_LENGTH)]
@@ -98,6 +101,20 @@ class ChatRoomFact(ContractModel):
     # only when both are present.
     length_m: float | None = Field(default=None, gt=0, le=MAX_ROOM_DIMENSION_M)
     width_m: float | None = Field(default=None, gt=0, le=MAX_ROOM_DIMENSION_M)
+    # Contract 0.20 (catalog-reach R5.1-R5.4): the date an occupied room is free again, YYYY-MM-DD.
+    # Optional, so an older kost-web is still accepted. Used only for an occupied room with a real
+    # status and a date from today (WIB) on (knowledge_base.soon_available_date); ignored otherwise.
+    available_from: date | None = None
+
+    @field_validator("available_from", mode="before")
+    @classmethod
+    def _date_text_only(cls, value: object) -> object:
+        """Contract 0.20: only the text YYYY-MM-DD (or null); a number or a date-time is refused (422)."""
+        if value is None or isinstance(value, date):
+            return value
+        if not isinstance(value, str) or not _DATE_TEXT.fullmatch(value):
+            raise ValueError("available_from must be a date written YYYY-MM-DD")
+        return value
 
 
 class ChatSiteFact(ContractModel):

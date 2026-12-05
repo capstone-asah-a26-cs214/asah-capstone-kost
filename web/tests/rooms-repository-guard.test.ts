@@ -55,6 +55,9 @@ const KNOWN_EXPORTS = [
   // room-management task 16 (R1.11, K16): a pure count, no write.
   "CatalogRoomCounts",
   "summarizeCatalogRooms",
+  // catalog-reach task 3 (R6.1): read only, code and updatedAt for the sitemap.
+  "SitemapRoom",
+  "listSitemapRooms",
 ];
 
 // Calls that delete, replace, or write outside the repository's own checks.

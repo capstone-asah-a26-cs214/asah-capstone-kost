@@ -590,7 +590,10 @@ test.describe("the edit page /pengelola/kamar/{code} (room-management task 11)",
     await expect(page.getByTestId("status-source")).toHaveText("Wawancara tim");
     await expect(page.getByTestId("simulated-badge")).toHaveCount(0);
     // Status comes first, the part the manager changes most (R3.8, task 17).
-    expect(await page.getByRole("heading", { level: 2 }).allInnerTexts()).toEqual([
+    // A web-first assertion that retries: "Perkiraan harga pasar" streams in
+    // through Suspense, so a one-time allInnerTexts() read could miss it
+    // (catalog-reach R10.2, the intermittent failure).
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([
       "Status",
       "Data kamar",
       "Perkiraan harga pasar",
@@ -837,7 +840,7 @@ test.describe("status, verification, and activity on the edit page (room-managem
     await form.getByRole("button", { name: "Simpan status" }).click();
     await expect(form.getByRole("alert")).toContainText("Permintaan tidak sampai ke server");
     await expect(form.getByTestId("current-status")).toHaveText("Tersedia");
-    await expect(form.getByLabel("Tersedia")).toBeChecked();
+    await expect(form.getByLabel("Tersedia", { exact: true })).toBeChecked();
     await expect(form.getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_TEXT}`);
     await page.unroute("**/pengelola/kamar/E2E-RM-STGAGAL");
 
@@ -847,7 +850,7 @@ test.describe("status, verification, and activity on the edit page (room-managem
     await form.getByRole("button", { name: "Simpan status" }).click();
     await expect(form.getByRole("alert")).toHaveText("Kamar dengan kode E2E-RM-STGAGAL tidak ditemukan.");
     await expect(form.getByTestId("current-status")).toHaveText("Tersedia");
-    await expect(form.getByLabel("Tersedia")).toBeChecked();
+    await expect(form.getByLabel("Tersedia", { exact: true })).toBeChecked();
     expect((await db().doc("rooms/E2E-RM-STGAGAL").get()).exists).toBe(false);
     await expectPhoneReady(page);
   });
@@ -1011,7 +1014,7 @@ async function addAndChangeRoom(page: Page, code: string): Promise<void> {
   await expect(form.getByRole("status")).toHaveText("Perubahan tersimpan.");
 
   const status = statusForm(page);
-  await status.getByLabel("Tersedia").check();
+  await status.getByLabel("Tersedia", { exact: true }).check();
   await status.getByRole("button", { name: "Simpan status" }).click();
   await expect(status.getByRole("status")).toHaveText("Status tersimpan: Tersedia.");
 

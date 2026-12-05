@@ -3,10 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
+import { JsonLd } from "@/components/catalog/json-ld";
 import { PublicFaqLink } from "@/components/catalog/public-faq-link";
 import { RoomDetailPage } from "@/components/catalog/room-detail-view";
+import { SimilarRoomsSection } from "@/components/catalog/similar-rooms";
 import { getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
+import { roomJsonLd } from "@/lib/server/json-ld";
 import { buildRoomMetadata, roomPageUrl } from "@/lib/server/room-metadata";
 import { loadPublicRoom } from "@/lib/server/room-page";
 import type { PublicRoom } from "@/lib/server/rooms";
@@ -70,18 +73,29 @@ async function RoomDetail({ params }: Props) {
   if (!room) notFound();
   const { publicBaseUrl, mlBaseUrl } = getConfig();
   return (
-    <RoomDetailPage
-      room={room}
-      site={getSiteInfo()}
-      shareUrl={appendTrafficSource(roomPageUrl(publicBaseUrl, room.code), "tautan")}
-      publicBaseUrl={publicBaseUrl}
-      chatbotEnabled={mlBaseUrl !== null}
-      faqLinkSlot={
-        <Suspense fallback={null}>
-          <PublicFaqLink variant="room" />
-        </Suspense>
-      }
-    />
+    <>
+      {/* catalog-reach R7.2: structured data of this room. */}
+      <JsonLd data={roomJsonLd(room, publicBaseUrl)} testId="room-json-ld" />
+      <RoomDetailPage
+        room={room}
+        site={getSiteInfo()}
+        shareUrl={appendTrafficSource(roomPageUrl(publicBaseUrl, room.code), "tautan")}
+        publicBaseUrl={publicBaseUrl}
+        chatbotEnabled={mlBaseUrl !== null}
+        faqLinkSlot={
+          <Suspense fallback={null}>
+            <PublicFaqLink variant="room" />
+          </Suspense>
+        }
+        similarRoomsSlot={
+          // catalog-reach R4: only for an occupied or unconfirmed room; the
+          // list read happens inside, so an available room reads once.
+          <Suspense fallback={null}>
+            <SimilarRoomsSection room={room} />
+          </Suspense>
+        }
+      />
+    </>
   );
 }
 

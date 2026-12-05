@@ -1,0 +1,273 @@
+import { expect, test, type Page } from "@playwright/test";
+import { Timestamp } from "firebase-admin/firestore";
+import {
+  AVAILABLE_FROM_FIELD_LABEL,
+  addCalendarMonths,
+  availableFromShortText,
+  availableFromText,
+  savedAvailableFromText,
+} from "@/lib/available-from";
+import {
+  COMPLETENESS_ALL_DONE_TEXT,
+  COMPLETENESS_TITLE,
+  EXPIRED_AVAILABLE_FROM_TITLE,
+  completenessReasonText,
+} from "@/lib/room-completeness";
+import { SIMILAR_ROOMS_TITLE } from "@/lib/similar-rooms";
+import { SERVERS } from "./env";
+import { clearFirestore, seedPhoto, seedRoom } from "./helpers";
+import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
+
+// catalog-reach task 15 (R1-R4, R6, R7): the completeness card, the date
+// form, the "Tersedia mulai" label, "Kamar lain yang mirip", and what a
+// crawler reads, on a 360 px phone and a 1280 px screen, with the standalone
+// build. Every room is made up (codes E2E-CR-...); no price is Rp600 ribu.
+// Dates are relative to today's WIB date, so the test holds on any day.
+//
+//   E2E-CR-A1  available, front, AC, ensuite, Rp750.000, complete
+//   E2E-CR-A2  available, back, AC, ensuite, Rp800.000, complete
+//   E2E-CR-A3  available, front, AC, ensuite, Rp900.000, complete
+//   E2E-CR-A4  available, front, no AC: never similar to E2E-CR-O1
+//   E2E-CR-O1  occupied, front, AC, ensuite, Rp800.000, free again SOON
+//   E2E-CR-O2  occupied with a date that has passed
+//   E2E-CR-K1  available, no photo, no size: incomplete
+//   E2E-CR-K2  available, not updated for 40 days: incomplete
+//   E2E-CR-S1  simulated data, nothing filled in: never counted
+
+const VIEWPORTS = [
+  { name: "360", width: 360, height: 800 },
+  { name: "1280", width: 1280, height: 800 },
+] as const;
+
+// The WIB date of today, as lib/server/day.ts gives it (fixed +07:00).
+function wibToday(): string {
+  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function addDays(date: string, days: number): string {
+  const time = new Date(`${date}T00:00:00.000Z`);
+  time.setUTCDate(time.getUTCDate() + days);
+  return time.toISOString().slice(0, 10);
+}
+
+const TODAY = wibToday();
+const SOON = addDays(TODAY, 20);
+const PAST = addDays(TODAY, -1);
+const ENSUITE = ["bed", "wardrobe", "private_bathroom"];
+const COMPLETE = { roomLengthM: 3, roomWidthM: 4 };
+
+async function seedReachRooms(): Promise<void> {
+  const photo = async (code: string) => ({ photos: [await seedPhoto(code, `${code.toLowerCase()}-1`)] });
+  await seedRoom("E2E-CR-A1", { ...COMPLETE, ...(await photo("E2E-CR-A1")), status: "available", facilities: ENSUITE, monthlyPrice: 750000 });
+  await seedRoom("E2E-CR-A2", {
+    ...COMPLETE,
+    ...(await photo("E2E-CR-A2")),
+    status: "available",
+    facilities: ENSUITE,
+    houseLocation: "back",
+    monthlyPrice: 800000,
+  });
+  await seedRoom("E2E-CR-A3", { ...COMPLETE, ...(await photo("E2E-CR-A3")), status: "available", facilities: ENSUITE, monthlyPrice: 900000 });
+  await seedRoom("E2E-CR-A4", { ...COMPLETE, ...(await photo("E2E-CR-A4")), status: "available", facilities: ENSUITE, hasAc: false });
+  await seedRoom("E2E-CR-O1", {
+    ...COMPLETE,
+    ...(await photo("E2E-CR-O1")),
+    status: "occupied",
+    facilities: ENSUITE,
+    monthlyPrice: 800000,
+    availableFrom: SOON,
+  });
+  await seedRoom("E2E-CR-O2", { ...COMPLETE, ...(await photo("E2E-CR-O2")), status: "occupied", availableFrom: PAST });
+  await seedRoom("E2E-CR-K1", { status: "available" });
+  const old = Timestamp.fromMillis(Date.now() - 40 * 24 * 60 * 60 * 1000);
+  await seedRoom("E2E-CR-K2", { ...COMPLETE, ...(await photo("E2E-CR-K2")), status: "available", updatedAt: old });
+  await seedRoom("E2E-CR-S1", { status: "available", facilities: [], dataSource: "simulated", statusSource: "simulated" });
+}
+
+async function atSize(page: Page, viewport: (typeof VIEWPORTS)[number]): Promise<void> {
+  await page.setViewportSize({ width: viewport.width, height: viewport.height });
+}
+
+async function checkPhone(page: Page, viewport: (typeof VIEWPORTS)[number]): Promise<void> {
+  if (viewport.width === 360) await expectFitsPhoneWidth(page);
+  await expectTouchTargets(page);
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async () => {
+  await clearFirestore();
+  await seedReachRooms();
+});
+
+test.describe("the completeness card and the passed-date reminder (R1, R3.4)", () => {
+  for (const viewport of VIEWPORTS) {
+    test(`lists incomplete active rooms with reasons and links at ${viewport.name} px`, async ({ page, context }) => {
+      await atSize(page, viewport);
+      await signInAsManager(context);
+      await page.goto("/pengelola");
+
+      const card = page.getByTestId("completeness-card");
+      await expect(card.getByRole("heading", { level: 2 })).toHaveText(COMPLETENESS_TITLE);
+      const rows = card.getByTestId("completeness-row");
+      await expect(rows).toHaveCount(2);
+      await expect(rows.nth(0)).toHaveAttribute("data-code", "E2E-CR-K1");
+      await expect(rows.nth(0)).toContainText(completenessReasonText(["no_photo", "no_size"]));
+      await expect(rows.nth(1)).toHaveAttribute("data-code", "E2E-CR-K2");
+      await expect(rows.nth(1)).toContainText(completenessReasonText(["stale"]));
+      await expect(card).not.toContainText("E2E-CR-S1");
+      await expect(card.getByTestId("completeness-all-done")).toHaveCount(0);
+
+      const reminder = page.getByTestId("expired-available-from");
+      await expect(reminder.getByRole("heading", { level: 2 })).toHaveText(EXPIRED_AVAILABLE_FROM_TITLE);
+      await expect(reminder.getByTestId("expired-available-from-row")).toHaveCount(1);
+      await expect(reminder.getByTestId("expired-available-from-row")).toContainText("E2E-CR-O2");
+      await checkPhone(page, viewport);
+
+      await rows.nth(0).click();
+      await expect(page).toHaveURL(/\/pengelola\/kamar\/E2E-CR-K1$/);
+      await expect(page.getByRole("heading", { name: "Kamar E2E-CR-K1" })).toBeVisible();
+    });
+  }
+
+  test("never changes the status of a room whose date passed (R3.5)", async ({ page }) => {
+    await page.goto("/kamar/E2E-CR-O2");
+    await expect(page.locator('main [data-status="occupied"]').first()).toHaveText("Terisi");
+    await expect(page.getByTestId("available-from")).toHaveCount(0);
+  });
+});
+
+test.describe("the date form on the edit page (R2)", () => {
+  for (const viewport of VIEWPORTS) {
+    test(`shows the date only with Terisi and saves it with the status at ${viewport.name} px`, async ({
+      page,
+      context,
+    }) => {
+      await seedRoom("E2E-CR-F1", { ...COMPLETE, status: "available" });
+      await atSize(page, viewport);
+      await signInAsManager(context);
+      await page.goto("/pengelola/kamar/E2E-CR-F1");
+      const status = page.getByRole("form", { name: "Status kamar" });
+      const field = status.getByLabel(AVAILABLE_FROM_FIELD_LABEL);
+      await expect(field).toHaveCount(0);
+
+      await status.getByLabel("Terisi", { exact: true }).check();
+      await expect(field).toBeVisible();
+      await expect(field).toHaveAttribute("min", TODAY);
+      await expect(field).toHaveAttribute("max", addCalendarMonths(TODAY, 6));
+      await checkPhone(page, viewport);
+
+      await field.fill(SOON);
+      await status.getByRole("button", { name: "Simpan status" }).click();
+      await expect(status.getByRole("status")).toHaveText(`Status tersimpan: Terisi, ${savedAvailableFromText(SOON)}.`);
+      await expect(status.getByTestId("stored-available-from")).toHaveText(availableFromText(SOON));
+
+      // Another status saves no date (R2.4).
+      await status.getByLabel("Tersedia", { exact: true }).check();
+      await expect(field).toHaveCount(0);
+      await status.getByRole("button", { name: "Simpan status" }).click();
+      await expect(status.getByTestId("stored-available-from")).toHaveCount(0);
+      await page.goto("/kamar/E2E-CR-F1");
+      await expect(page.getByTestId("available-from")).toHaveCount(0);
+    });
+  }
+});
+
+test.describe('the "Tersedia mulai" label and similar rooms (R3, R4)', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`shows the date on the card and the room page, and up to 3 similar rooms, at ${viewport.name} px`, async ({
+      page,
+    }) => {
+      await atSize(page, viewport);
+      await page.goto("/");
+      const card = page.locator('[data-testid="room-card"][data-code="E2E-CR-O1"]');
+      await expect(card.getByTestId("card-available-from")).toHaveText(availableFromShortText(SOON));
+      // A passed date is not shown (R3.3).
+      await expect(page.locator('[data-testid="room-card"][data-code="E2E-CR-O2"]').getByTestId("card-available-from")).toHaveCount(0);
+      if (viewport.width === 360) await expectFitsPhoneWidth(page);
+
+      await page.goto("/kamar/E2E-CR-O1");
+      await expect(page.getByTestId("available-from")).toHaveText(availableFromText(SOON));
+      const similar = page.getByTestId("similar-rooms");
+      await expect(similar.getByRole("heading", { level: 2 })).toHaveText(SIMILAR_ROOMS_TITLE);
+      // Same house first, then the smallest price gap; no room without AC.
+      await expect(similar.getByTestId("similar-room")).toHaveCount(3);
+      expect(await similar.getByTestId("similar-room").evaluateAll((items) => items.map((item) => item.getAttribute("data-code")))).toEqual([
+        "E2E-CR-A1",
+        "E2E-CR-A3",
+        "E2E-CR-A2",
+      ]);
+      if (viewport.width === 360) await expectFitsPhoneWidth(page);
+
+      await similar.getByTestId("room-card").first().click();
+      await expect(page).toHaveURL(/\/kamar\/E2E-CR-A1$/);
+      // An available room shows no similar rooms (R4.1). Only what is visible
+      // counts: after a client navigation the router keeps the page before
+      // in the document, hidden.
+      await expect(page.getByTestId("similar-rooms").filter({ visible: true })).toHaveCount(0);
+      await page.goto("/kamar/E2E-CR-A1");
+      await expect(page.getByTestId("similar-rooms")).toHaveCount(0);
+    });
+  }
+});
+
+test.describe("what a crawler reads (R6, R7)", () => {
+  const base = SERVERS[0].publicBaseUrl;
+
+  test("the sitemap lists public, real rooms under the public base URL and never /pengelola", async ({ request }) => {
+    const response = await request.get("/sitemap.xml");
+    expect(response.status()).toBe(200);
+    const xml = await response.text();
+    const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+    expect(urls).toContain(`${base}/`);
+    expect(urls).toContain(`${base}/kamar/E2E-CR-O1`);
+    expect(urls).not.toContain(`${base}/kamar/E2E-CR-S1`);
+    expect(urls.every((url) => url.startsWith(`${base}/`))).toBe(true);
+    expect(xml).not.toContain("/pengelola");
+    expect(xml).toContain("<lastmod>");
+  });
+
+  test("robots.txt names the sitemap and keeps crawlers out of /pengelola", async ({ request }) => {
+    const text = await (await request.get("/robots.txt")).text();
+    expect(text).toContain(`Sitemap: ${base}/sitemap.xml`);
+    expect(text).toContain("Disallow: /pengelola");
+  });
+
+  test("the home page and a room page carry JSON-LD that parses, without a verification tag", async ({ page }) => {
+    await page.goto("/");
+    const home = JSON.parse((await page.getByTestId("home-json-ld").textContent()) ?? "");
+    expect(home["@type"]).toBe("LodgingBusiness");
+    expect(home.url).toBe(`${base}/`);
+    expect(Object.keys(home.address).sort()).toEqual(["@type", "addressCountry", "addressLocality", "streetAddress"]);
+    await expect(page.locator('meta[name="google-site-verification"]')).toHaveCount(0);
+
+    await page.goto("/kamar/E2E-CR-O1");
+    const room = JSON.parse((await page.getByTestId("room-json-ld").textContent()) ?? "");
+    expect(room["@type"]).toEqual(["Product", "Room"]);
+    expect(room.url).toBe(`${base}/kamar/E2E-CR-O1`);
+    expect(room.floorSize).toEqual({ "@type": "QuantitativeValue", value: 12, unitCode: "MTK" });
+    expect(room.offers).toMatchObject({
+      priceCurrency: "IDR",
+      price: 800000,
+      availability: "https://schema.org/OutOfStock",
+      availabilityStarts: SOON,
+    });
+  });
+});
+
+// The last test of the file, since it replaces the rooms the others read.
+test.describe("the completeness card with every room complete (R1.4)", () => {
+  test("shows the short line instead of rows, at 360 px", async ({ page, context }) => {
+    await clearFirestore();
+    await seedRoom("E2E-CR-A1", { ...COMPLETE, photos: [await seedPhoto("E2E-CR-A1", "e2e-cr-a1-1")], status: "available" });
+    await seedRoom("E2E-CR-S1", { status: "available", facilities: [], dataSource: "simulated", statusSource: "simulated" });
+    await atSize(page, VIEWPORTS[0]);
+    await signInAsManager(context);
+    await page.goto("/pengelola");
+    const card = page.getByTestId("completeness-card");
+    await expect(card.getByTestId("completeness-all-done")).toHaveText(COMPLETENESS_ALL_DONE_TEXT);
+    await expect(card.getByTestId("completeness-row")).toHaveCount(0);
+    await expect(page.getByTestId("expired-available-from")).toHaveCount(0);
+    await expectFitsPhoneWidth(page);
+  });
+});

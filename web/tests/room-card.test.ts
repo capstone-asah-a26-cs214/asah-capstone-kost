@@ -33,6 +33,7 @@ const room = (fields: Partial<PublicRoom> = {}): PublicRoom => ({
   statusUpdatedAt: "2026-11-22T03:00:00.000Z",
   roomLengthM: null,
   roomWidthM: null,
+  availableFrom: null,
   photos: [{ id: "foto-1", altText: null, width: 1600, height: 1200 }],
   isDataSimulated: false,
   isStatusSimulated: false,

@@ -12,6 +12,7 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from app.schemas.chat import ChatFaqFact, ChatKostProfile, ChatRoomFact, ChatSiteFact
@@ -170,6 +171,60 @@ def status_text(room: ChatRoomFact) -> str:
     return "tersedia" if room.status == "available" else "terisi"
 
 
+# catalog-reach R5.3: Waktu Indonesia Barat is a fixed UTC+7 (no daylight saving), as in kost-web
+# (lib/server/day.ts), so no time zone database is needed in the image.
+WIB = timezone(timedelta(hours=7))
+
+MONTHS_ID = (
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
+)
+
+
+def wib_today() -> date:
+    return datetime.now(WIB).date()
+
+
+def format_date_id(value: date) -> str:
+    """"12 Januari 2027"."""
+    return f"{value.day} {MONTHS_ID[value.month - 1]} {value.year}"
+
+
+def soon_available_date(room: ChatRoomFact, today: date | None = None) -> date | None:
+    """catalog-reach R5.3: the date of an occupied room with a real status, from today (WIB) on.
+
+    Any other room, a past date, or no date gives None, and the field is ignored.
+    """
+    if room.available_from is None or room.status != "occupied" or room.is_status_simulated:
+        return None
+    return room.available_from if room.available_from >= (today or wib_today()) else None
+
+
+def soon_available_sentence(room: ChatRoomFact, today: date | None = None) -> str | None:
+    """R5.5: "Kamar A-2 tersedia mulai 12 Januari 2027.", or None."""
+    when = soon_available_date(room, today)
+    return None if when is None else f"Kamar {room.code} tersedia mulai {format_date_id(when)}."
+
+
+def status_sentence_text(room: ChatRoomFact, today: date | None = None) -> str:
+    """R5.8: the status as the R24 sentence writes it: "terisi, tersedia mulai 12 Januari 2027" for a
+    room that is soon available, otherwise status_text."""
+    when = soon_available_date(room, today)
+    if when is None:
+        return status_text(room)
+    return f"{status_text(room)}, tersedia mulai {format_date_id(when)}"
+
+
 def format_rupiah(value: int) -> str:
     return "Rp" + f"{value:,}".replace(",", ".")
 
@@ -220,6 +275,10 @@ def _room_chunk(room: ChatRoomFact, profile: ChatKostProfile | None = None) -> C
         f"Kamar {room.code}{name}: tipe {room.room_type}, {ac}, {HOUSE_TEXT[room.house_location]}. "
         f"{price} U{size_text(room)[1:]}. Fasilitas kamar: {facilities}. Status: {status_text(room)}."
     )
+    soon = soon_available_sentence(room)
+    if soon is not None:
+        # catalog-reach R5.5: an occupied room that is soon available says when.
+        text = f"{text} {soon}"
     return Chunk("room", room.code, text, (room.code,))
 
 
@@ -299,6 +358,14 @@ def _summary_chunks(rooms: list[ChatRoomFact], profile: ChatKostProfile | None =
         )
     ]
     occupied, unconfirmed = _not_available_counts(rooms)
+    # catalog-reach R5.5-R5.6: occupied rooms that are soon available are named only with their date,
+    # apart from the available ones; the count of occupied rooms does not change.
+    soon_rooms = [room for room in rooms if soon_available_date(room) is not None]
+    soon_text = (
+        " Segera tersedia: " + " ".join(soon_available_sentence(room) or "" for room in soon_rooms)
+        if soon_rooms
+        else ""
+    )
     chunks.append(
         Chunk(
             "room_summary",
@@ -306,8 +373,8 @@ def _summary_chunks(rooms: list[ChatRoomFact], profile: ChatKostProfile | None =
             "Ringkasan ketersediaan kamar kosong. "
             f"Tersedia: {', '.join(codes) or 'tidak ada'}. "
             f"Terisi: {occupied} kamar. "
-            f"Belum terkonfirmasi: {unconfirmed} kamar.",
-            codes,
+            f"Belum terkonfirmasi: {unconfirmed} kamar.{soon_text}",
+            codes + tuple(room.code for room in soon_rooms),
         )
     )
     overall = _price_range(rooms)

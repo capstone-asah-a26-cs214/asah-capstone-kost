@@ -1,6 +1,14 @@
 import Link from "next/link";
-import { NEW_ROOM_PATH, RoomCounts, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
+import { NEW_ROOM_PATH, RoomCounts, roomEditPath, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
+import { formatAvailableFrom } from "@/lib/available-from";
 import { INDICATOR_ROUTES } from "@/lib/business-indicators";
+import {
+  COMPLETENESS_ALL_DONE_TEXT,
+  COMPLETENESS_NOTE,
+  COMPLETENESS_TITLE,
+  completenessReasonText,
+  EXPIRED_AVAILABLE_FROM_TITLE,
+} from "@/lib/room-completeness";
 import { formatWibDateTime } from "@/lib/room-format";
 import { PROMOTION_ROUTES } from "@/lib/room-promotion";
 import { FAQ_PANEL_LINK_TEXT, FAQ_PANEL_ROUTE } from "@/lib/schemas/faq";
@@ -39,6 +47,11 @@ export function inactiveCountText(inactive: number): string {
 // The owner's wording (room-dashboard Jawaban 3).
 export function simulatedCountText(simulated: number): string {
   return `Termasuk ${simulated} kamar simulasi.`;
+}
+
+// [turunan CR13] One row of the reminder: the code and the passed date.
+export function expiredAvailableFromRowText(code: string, availableFrom: string): string {
+  return `Kamar ${code}: tanggal ${formatAvailableFrom(availableFrom)} sudah lewat`;
 }
 
 const OUTLINE_LINK_CLASS =
@@ -82,6 +95,70 @@ export function DashboardView({ summary }: { summary: DashboardSummary }) {
           {summary.simulated > 0 && <p data-testid="simulated-count">{simulatedCountText(summary.simulated)}</p>}
         </div>
       )}
+
+      {/* The links to a room's edit page are not prefetched: a prefetch made
+          the standalone server write that page's shell, with the room code,
+          to .next/server/route-cache on disk (catalog-reach R10, found by
+          e2e/standalone-restart.spec.ts; CLAUDE.md section 11 allows only
+          shells without room data there). */}
+      {summary.expiredAvailability.length > 0 && (
+        <section
+          aria-labelledby="expired-available-from-title"
+          data-testid="expired-available-from"
+          className="space-y-2 rounded-2xl border border-unconfirmed-line bg-unconfirmed-bg p-4"
+        >
+          <h2 id="expired-available-from-title" className="text-base font-bold text-ink">
+            {EXPIRED_AVAILABLE_FROM_TITLE}
+          </h2>
+          <ul className="space-y-1">
+            {summary.expiredAvailability.map((item) => (
+              <li key={item.code}>
+                <Link
+                  href={roomEditPath(encodeURIComponent(item.code))}
+                  prefetch={false}
+                  data-testid="expired-available-from-row"
+                  className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-unconfirmed-ink underline underline-offset-4"
+                >
+                  {expiredAvailableFromRowText(item.code, item.availableFrom)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section
+        aria-labelledby="completeness-title"
+        data-testid="completeness-card"
+        className="space-y-2 rounded-2xl border border-card-line bg-surface p-4"
+      >
+        <h2 id="completeness-title" className="text-base font-bold text-ink">
+          {COMPLETENESS_TITLE}
+        </h2>
+        <p className="text-[13px] text-ink-2">{COMPLETENESS_NOTE}</p>
+        {summary.incompleteRooms.length === 0 ? (
+          <p data-testid="completeness-all-done" className="text-sm text-ink">
+            {COMPLETENESS_ALL_DONE_TEXT}
+          </p>
+        ) : (
+          <ul className="divide-y divide-card-line">
+            {summary.incompleteRooms.map((issue) => (
+              <li key={issue.code}>
+                <Link
+                  href={roomEditPath(encodeURIComponent(issue.code))}
+                  prefetch={false}
+                  data-testid="completeness-row"
+                  data-code={issue.code}
+                  className="flex min-h-11 flex-col justify-center py-2 hover:text-accent"
+                >
+                  <span className="text-base font-bold text-accent underline underline-offset-4">Kamar {issue.code}</span>
+                  <span className="text-[13px] text-ink-2">{completenessReasonText(issue.reasons)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <dl className="space-y-2 rounded-2xl border border-card-line bg-surface p-4 text-sm">
         <div>

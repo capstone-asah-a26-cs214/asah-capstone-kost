@@ -115,6 +115,22 @@ import {
   MOST_ASKED_SOURCE_LABEL,
 } from "@/lib/server/whatsapp-clicks";
 
+import {
+  AVAILABLE_FROM_FIELD_HINT,
+  AVAILABLE_FROM_FIELD_LABEL,
+  AVAILABLE_FROM_FORMAT_MESSAGE,
+  AVAILABLE_FROM_PREFIX,
+  AVAILABLE_FROM_STATUS_MESSAGE,
+} from "@/lib/available-from";
+import {
+  COMPLETENESS_ALL_DONE_TEXT,
+  COMPLETENESS_NOTE,
+  COMPLETENESS_REASON_LABELS,
+  COMPLETENESS_TITLE,
+  EXPIRED_AVAILABLE_FROM_TITLE,
+} from "@/lib/room-completeness";
+import { SIMILAR_ROOMS_NOTE, SIMILAR_ROOMS_TITLE } from "@/lib/similar-rooms";
+
 const REPO_ROOT = path.resolve(process.cwd(), "..");
 const GUIDE_PATH = path.join(REPO_ROOT, "docs", "panduan-pengelola.md");
 
@@ -297,6 +313,19 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   ...Object.values(VERIFICATION_LABELS),
   ...Object.values(TRAFFIC_SOURCE_LABELS),
   ...FACILITY_OPTIONS.map((option) => option.label),
+  // catalog-reach R1, R2, R3.4, R4, R9.
+  COMPLETENESS_TITLE,
+  COMPLETENESS_NOTE,
+  COMPLETENESS_ALL_DONE_TEXT,
+  ...Object.values(COMPLETENESS_REASON_LABELS),
+  EXPIRED_AVAILABLE_FROM_TITLE,
+  AVAILABLE_FROM_PREFIX,
+  AVAILABLE_FROM_FIELD_LABEL,
+  AVAILABLE_FROM_FIELD_HINT,
+  AVAILABLE_FROM_STATUS_MESSAGE,
+  AVAILABLE_FROM_FORMAT_MESSAGE,
+  SIMILAR_ROOMS_TITLE,
+  SIMILAR_ROOMS_NOTE,
 ];
 
 describe("docs/panduan-pengelola.md", () => {

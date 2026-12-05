@@ -15,8 +15,8 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 0,
-    "cache_hits": 9,
+    "new_calls": 9,
+    "cache_hits": 0,
     "failed_calls": 0,
     "retried_calls": 0,
     "budget": 500
@@ -66,118 +66,7 @@
       }
     }
   },
-  "before": {
-    "path": "owner-independent-results.json",
-    "summary": {
-      "pass": 17,
-      "total": 17,
-      "owner_questions": {
-        "pass": 2,
-        "total": 2
-      },
-      "by_expected": {
-        "answer": {
-          "pass": 6,
-          "total": 6
-        },
-        "location": {
-          "pass": 7,
-          "total": 7
-        },
-        "not_location": {
-          "pass": 4,
-          "total": 4
-        }
-      }
-    },
-    "by_question": {
-      "P01": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "P02": {
-        "reply_type": "location",
-        "partial": false,
-        "pass": true
-      },
-      "P03": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "P04": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "P05": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "P06": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "P07": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "P08": {
-        "reply_type": "location",
-        "partial": false,
-        "pass": true
-      },
-      "P09": {
-        "reply_type": "location",
-        "partial": false,
-        "pass": true
-      },
-      "P10": {
-        "reply_type": "location",
-        "partial": false,
-        "pass": true
-      },
-      "P11": {
-        "reply_type": "location",
-        "partial": false,
-        "pass": true
-      },
-      "P12": {
-        "reply_type": "location",
-        "partial": false,
-        "pass": true
-      },
-      "P13": {
-        "reply_type": "location",
-        "partial": false,
-        "pass": true
-      },
-      "K01": {
-        "reply_type": "no_data",
-        "partial": false,
-        "pass": true
-      },
-      "K02": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "K03": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      },
-      "K04": {
-        "reply_type": "answer",
-        "partial": false,
-        "pass": true
-      }
-    }
-  },
+  "before": null,
   "rows": [
     {
       "question_id": "P01",
@@ -208,7 +97,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Fasilitas bersama kost meliputi ruang jemur, dispenser bersama, dekat minimarket / warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, dan kunci gerbang untuk penghuni. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Fasilitas bersama kost: ruang jemur, dispenser bersama, dekat minimarket / warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, kunci gerbang untuk penghuni. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "P02",
@@ -266,7 +155,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sedangkan sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Mau tanya detail kamar tertentu, kak?"
+      "reply": "Yang tercatat di katalog: semua kamar punya kasur, dan sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil. Ada hal lain yang ingin ditanyakan, kak?"
     },
     {
       "question_id": "P04",
@@ -297,7 +186,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil, serta fasilitas bersama seperti ruang jemur, dispenser bersama, dekat minimarket atau warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, dan kunci gerbang untuk penghuni. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil, serta ada ruang jemur, dispenser bersama, dekat minimarket / warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, kunci gerbang untuk penghuni. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "P05",
@@ -328,7 +217,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: fasilitas bersama di kost ini meliputi Wi-Fi bersama, ruang cuci, dan parkir motor. Ada hal lain yang ingin kakak tanyakan?"
+      "reply": "Yang tercatat di katalog, fasilitas bersama kost meliputi ruang jemur, dispenser bersama, dekat minimarket / warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, dan kunci gerbang untuk penghuni. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "P06",
@@ -359,7 +248,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: semua kamar punya kasur, dan ada fasilitas bersama seperti Wi-Fi bersama, ruang tamu bersama, parkir motor, dan dispenser bersama. Ada hal lain yang ingin kakak tanyakan?"
+      "reply": "Yang tercatat di katalog: semua kamar punya kasur, sebagian kamar punya AC, lemari, meja belajar, kamar mandi dalam, shower, kloset duduk, kursi, kipas angin, kamar mandi luar, dan lemari kecil, serta ada fasilitas bersama seperti ruang jemur, dispenser bersama, dekat minimarket / warung, ruang tamu bersama, ruang cuci, parkir motor, Wi-Fi bersama, CCTV, kunci gerbang untuk penghuni. Ada hal lain yang ingin kakak tanyakan?"
     },
     {
       "question_id": "P07",
@@ -390,7 +279,7 @@
       "named_rooms": [],
       "expected_source_retrieved": true,
       "called_gemini": true,
-      "reply": "Yang tercatat di katalog: fasilitas bersama kost meliputi Wi-Fi bersama, dispenser bersama, dan parkir motor. Mau tanya detail kamar tertentu, kak?"
+      "reply": "Yang tercatat di katalog: fasilitas bersama kost meliputi Wi-Fi bersama, dispenser bersama, dan parkir motor. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "P08",
@@ -605,7 +494,7 @@
       ],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Untuk lokasi kamar mandi, ada kamar mandi dalam yang tersedia di SIM-D1 dan kamar mandi luar di SIM-B2, SIM-B5, serta SIM-B8, kak. Ada hal lain yang ingin ditanyakan?"
+      "reply": "Untuk lokasi kamar mandi, ada kamar dengan kamar mandi dalam seperti SIM-D1 dan ada juga kamar dengan kamar mandi luar seperti SIM-B2, SIM-B5, serta SIM-B8, kak. Ada hal lain yang ingin ditanyakan?"
     },
     {
       "question_id": "K03",
@@ -633,7 +522,7 @@
       "named_rooms": [],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Halo kak, kost ini dekat dengan kampus UPN Veteran yang berjarak sekitar 1,3 km. Mau tanya hal lain, kak?"
+      "reply": "Halo kak, kost ini dekat dengan kampus UPN Veteran yang berjarak sekitar 1,3 km. Ada lagi yang ingin kakak tanyakan?"
     },
     {
       "question_id": "K04",
@@ -660,7 +549,7 @@
       "named_rooms": [],
       "expected_source_retrieved": null,
       "called_gemini": true,
-      "reply": "Halo kak, fasilitas bersama untuk parkir motor sudah disediakan di kost ini. Ada lagi yang ingin kakak tanyakan?"
+      "reply": "Halo kak, kost ini punya fasilitas bersama berupa parkir motor untuk penghuni. Ada hal lain yang ingin kakak tanyakan?"
     }
   ]
 }
