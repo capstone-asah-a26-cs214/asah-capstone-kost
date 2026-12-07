@@ -238,7 +238,7 @@ pengelola UMKM (Task A9–A10 spec `gcp-deployment`) **belum** dilakukan.
 | Mockup dibuat sebelum pengembangan. | Sebagian: mockup disetujui pemilik repo 23 Nov 2026, dibuat di luar repo, sebelum layar katalog dibangun | `docs/tampilan.md` |
 | Antarmuka responsif dengan keputusan desain yang jelas, bukan sekadar mengikuti template umum. | Terpenuhi | `docs/tampilan.md`; spec `responsive-public` (5 ukuran layar) |
 | Riwayat kode dikelola dengan Git dan GitHub (atau layanan sejenis). | Terpenuhi | Riwayat commit repo ini |
-| Kontrak API atau format data disepakati dengan tim Gen AI dan Data Science sebelum pengembangan. | Sebagian: kontrak ditulis sebelum kode dan disetujui pemilik repo; repo pribadi, jadi bukan kesepakatan tim | `docs/api-contract.md` |
+| Kontrak API atau format data disepakati dengan tim Gen AI dan Data Science sebelum pengembangan. | Sebagian: hasil teknis ada; dikerjakan di repo pribadi, bukan bersama tim | `docs/api-contract.md` (ditulis sebelum kode, disetujui pemilik repo) |
 | Aplikasi di-deploy ke layanan gratis atau free tier (seperti Netlify, Render, Neon, atau Cloudflare Pages). | Sebagian: di-deploy ke Google Cloud Run; pemakaian free tier tidak tercatat di repo | `docs/testing/gcp-deployment.md` |
 
 **Gen AI, Main Quest**
@@ -251,7 +251,7 @@ pengelola UMKM (Task A9–A10 spec `gcp-deployment`) **belum** dilakukan.
 | 4. Diperbolehkan menggunakan API data publik, sumber data, dataset, library, maupun data pribadi apa pun, dengan mencantumkan sumber setiap item yang digunakan di README. | Terpenuhi | Bagian 4 dan 9 |
 | 5. Membangun fitur tambahan generatif AI yang memanfaatkan API model proprietary seperti ChatGPT, Gemini, dll. | Terpenuhi | Chatbot Gemini di Vertex AI (bagian 6b) |
 | 6. Membandingkan minimal 2 model atau konfigurasi dengan metrik yang sama, lalu menuliskan tabel perbandingan dan alasan pemilihan model terbaik di README. | Terpenuhi | Tabel bagian 6a, 6b, 6c |
-| 7. Bekerja sama dengan anggota tim dari Full-stack dalam mengembangkan REST API menggunakan FastAPI atau Flask untuk melakukan serving model AI yang dapat diakses secara online oleh back-end aplikasi. | Terpenuhi: `kost-ml` FastAPI di Cloud Run, dipanggil `kost-web` dengan ID token | `docs/api-contract.md`, `docs/testing/gcp-deployment.md` |
+| 7. Bekerja sama dengan anggota tim dari Full-stack dalam mengembangkan REST API menggunakan FastAPI atau Flask untuk melakukan serving model AI yang dapat diakses secara online oleh back-end aplikasi. | Sebagian: hasil teknis ada; dikerjakan di repo pribadi, bukan bersama tim | `kost-ml` FastAPI di Cloud Run, dipanggil `kost-web` dengan ID token: `docs/api-contract.md`, `docs/testing/gcp-deployment.md` |
 
 **Gen AI, Side Quest**
 
@@ -266,7 +266,7 @@ pengelola UMKM (Task A9–A10 spec `gcp-deployment`) **belum** dilakukan.
 | Menyusun prompt terstruktur (template, few-shot) agar hasil konsisten dengan gaya bahasa usaha. | Terpenuhi | `ml/app/services/chat_prompts.py` |
 | Membatasi chatbot agar menolak pertanyaan di luar konteks usaha dengan sopan, lalu mengujinya menggunakan minimal 10 pertanyaan di luar konteks dan menuliskan hasilnya di README. | Terpenuhi: 14 pertanyaan | Bagian 6b |
 | Note: Menggunakan SLM/LLM open-source yang di-host secara lokal sebagai komponen generation mendapat nilai tambah, selama model dapat diakses oleh tim Web (Fullstack). | Tidak dikerjakan | Bagian 7 |
-| Menyepakati kontrak API bersama tim Full-stack, meliputi endpoint, format request/response, dan kode error, sebelum pengembangan dimulai. | Sebagian: kontrak lengkap ditulis sebelum kode; repo pribadi, jadi bukan kesepakatan tim | `docs/api-contract.md` |
+| Menyepakati kontrak API bersama tim Full-stack, meliputi endpoint, format request/response, dan kode error, sebelum pengembangan dimulai. | Sebagian: hasil teknis ada; dikerjakan di repo pribadi, bukan bersama tim | `docs/api-contract.md` (endpoint, format, dan kode error ditulis sebelum kode) |
 | Menangani input yang tidak valid dan kegagalan layanan AI, termasuk saat API model generatif lambat atau mencapai batas kuota gratis, dengan pesan yang jelas bagi pengguna. | Terpenuhi | Batas waktu, kuota, dan jawaban cadangan (`docs/api-contract.md`, `docs/model/chatbot.md`) |
 | Mengintegrasikan solusi ke kanal yang dipakai UMKM, seperti Telegram atau WhatsApp. Untuk WhatsApp, tim dapat menggunakan nomor uji gratis dari WhatsApp Cloud API. | Tidak dikerjakan: hanya tombol WhatsApp dengan pesan templat, tanpa bot di WhatsApp | Bagian 7 |
 | Menyediakan dokumentasi API yang dapat dicoba langsung, seperti Swagger atau OpenAPI. | Sebagian: skema OpenAPI diekspor; `/docs` tertutup karena `kost-ml` privat | `docs/openapi.json` |
@@ -275,7 +275,7 @@ pengelola UMKM (Task A9–A10 spec `gcp-deployment`) **belum** dilakukan.
 
 | Butir | Status | Bukti |
 | --- | --- | --- |
-| 1. Mengidentifikasi dan menganalisis bersama tim masalah UMKM yang akan diselesaikan dan menjelaskan peran data dalam solusi tersebut. | Terpenuhi | `docs/use-case.md`, laporan analisis |
+| 1. Mengidentifikasi dan menganalisis bersama tim masalah UMKM yang akan diselesaikan dan menjelaskan peran data dalam solusi tersebut. | Terpenuhi: wawancara pengelola dilakukan tim | [`docs/wawancara/`](docs/wawancara/2026-11-24-pengelola.md), `docs/use-case.md`, laporan analisis |
 | 2. Merumuskan pertanyaan bisnis yang dapat dijawab melalui analisis data. | Terpenuhi | BQ1–BQ5 (bagian 5) |
 | 3. Melakukan seluruh tahapan pengolahan data (data wrangling). | Terpenuhi | `ml/pipelines/market_analysis`; laporan, "Data Wrangling" |
 | 4. Mengolah dan menganalisis data untuk menjawab pertanyaan bisnis, disertai penjelasan proses dan hasilnya. | Sebagian: BQ1–BQ4 terjawab, BQ5 belum ada datanya | Bagian 5 |
@@ -291,8 +291,8 @@ pengelola UMKM (Task A9–A10 spec `gcp-deployment`) **belum** dilakukan.
 | Menampilkan indikator bisnis dan menyediakan filter yang relevan untuk membantu pengguna memahami kondisi bisnis. | Terpenuhi | `/pengelola/indikator` (bagian 5) |
 | Menyediakan pembaruan data melalui unggahan file atau koneksi ke sumber data. | Terpenuhi: dibaca langsung dari Firestore | `docs/testing/business-indicators.md` |
 | Memprioritaskan penggunaan data primer yang diperoleh langsung dari UMKM. Jika data primer tidak tersedia atau belum mencukupi, boleh menggunakan data dummy atau data publik yang sesuai dengan karakteristik data asli. | Terpenuhi: dashboard memakai data kamar dari panel; data simulasi diberi label | Bagian 4 |
-| Mengintegrasikan dasbor ke aplikasi web bersama tim Full-stack. | Terpenuhi | Panel pengelola |
-| Menyepakati kebutuhan dan format data bersama tim Gen AI. Jika data primer tidak mencukupi, boleh menggunakan data dummy atau data publik. Penggunaan data dummy atau data publik harus diberi label yang jelas, disertai penjelasan sumber atau cara pembuatannya serta keterbatasan penggunaannya. | Terpenuhi | Dataset spec 8 berlabel `simulated_only`; `data/data-dictionary.md` |
+| Mengintegrasikan dasbor ke aplikasi web bersama tim Full-stack. | Sebagian: hasil teknis ada; dikerjakan di repo pribadi, bukan bersama tim | Dashboard dan indikator di panel pengelola |
+| Menyepakati kebutuhan dan format data bersama tim Gen AI. Jika data primer tidak mencukupi, boleh menggunakan data dummy atau data publik. Penggunaan data dummy atau data publik harus diberi label yang jelas, disertai penjelasan sumber atau cara pembuatannya serta keterbatasan penggunaannya. | Sebagian: hasil teknis ada; dikerjakan di repo pribadi, bukan bersama tim | Dataset spec 8 berlabel `simulated_only`; `data/data-dictionary.md` |
 | Melakukan pelabelan, transformasi, atau feature engineering sesuai kebutuhan model. | Terpenuhi | Label intent; fitur lokasi dan kampus (bagian 6c) |
 | Menyusun kamus data (data dictionary) atau penjelasan isi dataset agar mudah digunakan. | Terpenuhi | `data/data-dictionary.md` |
 | Menyiapkan pembagian data yang sesuai untuk training dan testing model serta mencegah kebocoran data. | Terpenuhi | Pembagian per grup (bagian 6a, 6c) |
@@ -300,7 +300,7 @@ pengelola UMKM (Task A9–A10 spec `gcp-deployment`) **belum** dilakukan.
 | Melakukan feature engineering dan mengevaluasi pengaruhnya terhadap kinerja model. | Terpenuhi | v1–v4 (bagian 6c) |
 | Menguji model pada data yang tidak digunakan untuk training dengan pembagian data dan metrik evaluasi yang sesuai. | Terpenuhi, dengan catatan data uji harga sudah dibuka pada iterasi 1–3 | Bagian 6c |
 | Membandingkan hasil model dan menjelaskan keterbatasannya jika menguji lebih dari satu model. | Terpenuhi | Bagian 6c, `docs/model/prediksi-harga.md` |
-| Mengintegrasikan hasil prediksi ke aplikasi web bersama tim Full-stack. | Terpenuhi | Kartu perkiraan harga di panel pengelola |
+| Mengintegrasikan hasil prediksi ke aplikasi web bersama tim Full-stack. | Sebagian: hasil teknis ada; dikerjakan di repo pribadi, bukan bersama tim | Kartu perkiraan harga di panel pengelola |
 
 ## 9. Sumber dan lisensi
 
