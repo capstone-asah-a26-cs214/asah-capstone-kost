@@ -226,13 +226,13 @@ Pipeline hanya memakai kolom target, tiga flag penyaringan kualitas, kolom pembe
 
 ## Agregat Analisis Pasar (`data/clean/market-analysis/*.csv`) — Spec 7 `room-data-analysis`
 
-Enam berkas CSV **agregat murni** (UTF-8 tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`) yang dibangkitkan secara deterministik oleh `python -m pipelines.market_analysis --data <path-csv-eksternal> --kost-env <path-env-lokal> --seed 42` untuk draf laporan `docs/analysis/laporan-analisis-data.md` dan 4 grafik di `docs/analysis/figures/`.
+Enam berkas CSV **agregat murni** (UTF-8 tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`) yang dibangkitkan secara deterministik oleh `python -m pipelines.market_analysis --data <path-csv-eksternal> --kost-env <path-env-lokal> --seed 42` untuk draf laporan `docs/analysis/laporan-analisis-data.md` dan 4 grafik di `docs/analysis/figures/`. Sejak Revisi 2 (7 Desember 2026), dengan `--rooms-snapshot` dan `--kost-profile-snapshot` (potret di bagian "Potret Kost Umik Susi" di bawah), pipeline menulis berkas ke-7 `posisi-harga-kost.csv`, grafik ke-5 `posisi-harga-kamar-kost.png`, dan mengisi kolom `kost_umik_susi` di BQ3.
 
 | Hal | Isi |
 | --- | --- |
-| Sumber masukan | 1. Dataset eksternal `kos_surabaya_clean.csv` di luar repo (Mamikos, 12 November 2026, SHA-256 `97a622dec9acf69f4a79f473af756ae0b7cd99579f32e64bbbb4512b24f714ff`); baris `property_category = kontrakan` (`102` mentah; dampak bersih `-88`) dikeluarkan di Tahap 1 sehingga BQ1–BQ3 memakai **`9.309` baris bersih kos-saja** (`8.429` grup properti unik).<br>2. Dataset pertanyaan chatbot Spec 8 (`data/simulated/chatbot-questions/questions.csv` + opsional `data/clean/chatbot-questions/questions.csv`; saat ini `222 team_authored` + `26 interview_informed` + `0 real_anonymized`).<br>3. Rujukan baca-saja `ml/artifacts/price-eval.json` (model `price-prediction` **v3** kos-saja, tanpa pelatihan ulang).<br>4. Nama kecamatan fokus (`Rungkut`) ditentukan di memori dari `KOST_MAP_LAT`/`KOST_MAP_LNG` env lokal scratchpad + 5 tetangga terdekat (`Gunung Anyar`, `Sukolilo`, `Tenggilis Mejoyo`, `Wonocolo`, `Wonokromo`). Data aplikasi Firestore tidak diambil. |
+| Sumber masukan | 1. Dataset eksternal `kos_surabaya_clean.csv` di luar repo (Mamikos, 12 November 2026, SHA-256 `97a622dec9acf69f4a79f473af756ae0b7cd99579f32e64bbbb4512b24f714ff`); baris `property_category = kontrakan` (`102` mentah; dampak bersih `-88`) dikeluarkan di Tahap 1 sehingga BQ1–BQ3 memakai **`9.309` baris bersih kos-saja** (`8.429` grup properti unik).<br>2. Dataset pertanyaan chatbot Spec 8 (`data/simulated/chatbot-questions/questions.csv` + opsional `data/clean/chatbot-questions/questions.csv`; saat ini `222 team_authored` + `26 interview_informed` + `0 real_anonymized`).<br>3. Rujukan baca-saja `ml/artifacts/price-eval.json` (model `price-prediction` aktif kos-saja, **v4** sejak Revisi 2; sebelumnya v3; tanpa pelatihan ulang).<br>4. Nama kecamatan fokus (`Rungkut`) ditentukan di memori dari `KOST_MAP_LAT`/`KOST_MAP_LNG` env lokal scratchpad + 5 tetangga terdekat (`Gunung Anyar`, `Sukolilo`, `Tenggilis Mejoyo`, `Wonocolo`, `Wonokromo`).<br>5. (Revisi 2) Potret Kost Umik Susi `data/clean/rooms-snapshot-2026-12-07.csv` dan `data/clean/kost-profile-snapshot-2026-12-07.csv`, dibaca lewat argumen path. Pipeline tidak menyentuh Firestore. |
 | Aturan privasi & agregasi | **Tidak ada baris per iklan**, tidak ada `listing_id`, `url`, `room_title`, `group_id`, koordinat iklan, alamat resmi, nomor WhatsApp, maupun koordinat Kost Umik Susi. Setiap baris ringkasan wajib memenuhi `n >= 10` (untuk BQ2, kedua sisi `n_ac >= 10` **dan** `n_non_ac >= 10`); kelompok di bawah ambang diberi `status_sampel = "data terlalu sedikit"` dengan angka statistik dikosongkan (`""`). |
-| Tanggal dibangkitkan | 2 Desember 2026 (Revisi 1 kos-saja, `seed = 42`, deterministik). |
+| Tanggal dibangkitkan | 7 Desember 2026 (Revisi 2, `seed = 42`, deterministik; `log-1422`). Angka BQ1, BQ2 (selain baris rujukan model), BQ4, dan `wrangling-summary.csv` sama dengan Revisi 1 (2 Desember 2026). |
 | Pemanggil notebook | `ml/notebooks/analisis-pasar.ipynb` (notebook tipis pemanggil pipeline). |
 
 ### 1. `data/clean/market-analysis/wrangling-summary.csv`
@@ -247,7 +247,7 @@ Ringkasan terstruktur tahap `gathering`, `assessing`, dan `cleaning` (`29` baris
 | `catatan` | teks | Penjelasan singkat metode atau konteks batas data. |
 
 ### 2. `data/clean/market-analysis/sanity-checks.csv`
-Hasil uji kewajaran dan konsistensi kolom (`11` pemeriksaan, `SC01`–`SC11`, termasuk `SC10` kecocokan terhadap `price-eval.json` v3 dan `SC11` verifikasi `0` baris `kontrakan`).
+Hasil uji kewajaran dan konsistensi kolom (`11` pemeriksaan, `SC01`–`SC11`, termasuk `SC10` kecocokan terhadap `price-eval.json` (v4 sejak Revisi 2) dan `SC11` verifikasi `0` baris `kontrakan`).
 
 | Kolom | Tipe | Arti |
 | --- | --- | --- |
@@ -274,11 +274,11 @@ Kisaran harga sewa iklan kamar kost bulanan per wilayah dan segmen AC × kamar m
 | `status_sampel` | `cukup` \| `data terlalu sedikit` | Penanda ketercukupan sampel terhadap batas `n >= 10`. |
 
 ### 4. `data/clean/market-analysis/bq2-ac-price-gap.csv`
-Selisih harga iklan kamar kost AC dibanding Non-AC menurut kecamatan × kamar mandi (`16` baris), status listrik `electricity_included` (`6` baris `wilayah_listrik` + `12` baris `wilayah_listrik_kmd`), strata fasilitas serupa tertimbang (`3` baris), dan `1` baris rujukan baca-saja `price-eval.json` model **v3** (total `38` baris).
+Selisih harga iklan kamar kost AC dibanding Non-AC menurut kecamatan × kamar mandi (`16` baris), status listrik `electricity_included` (`6` baris `wilayah_listrik` + `12` baris `wilayah_listrik_kmd`), strata fasilitas serupa tertimbang (`3` baris), dan `1` baris rujukan baca-saja `price-eval.json` model aktif (**v4** sejak Revisi 2; total `38` baris).
 
 | Kolom | Tipe | Arti & definisi persis (`RA10`, `RA11`) |
 | --- | --- | --- |
-| `tingkat_perbandingan` | `kecamatan_kmd` \| `wilayah_listrik` \| `wilayah_listrik_kmd` \| `strata_fasilitas_serupa` \| `rujukan_model_v3` | Lapisan pembandingan atau baris rujukan model v3. |
+| `tingkat_perbandingan` | `kecamatan_kmd` \| `wilayah_listrik` \| `wilayah_listrik_kmd` \| `strata_fasilitas_serupa` \| `rujukan_model_v<iterasi>` (kini `rujukan_model_v4`) | Lapisan pembandingan atau baris rujukan model aktif. |
 | `wilayah` | teks | Nama kecamatan atau cakupan wilayah (`Rungkut`, 5 tetangga, `Area sekitar`, `Surabaya keseluruhan`). |
 | `kelompok_fasilitas` | teks | Definisi kelompok yang disamakan (mis. `KM Dalam`, `Listrik: termasuk tarif`, `Listrik: tidak termasuk tarif \| KM Luar / lainnya`, atau `Strata (kecamatan x KMD x Wi-Fi x kelompok luas)`). |
 | `n_ac`, `n_non_ac` | bilangan bulat atau kosong | Jumlah iklan AC dan Non-AC pada sel tunggal (atau jumlah total iklan AC dan Non-AC pada seluruh strata valid yang ikut ditimbang). |
@@ -286,8 +286,8 @@ Selisih harga iklan kamar kost AC dibanding Non-AC menurut kecamatan × kamar ma
 | `median_ac_rp`, `median_non_ac_rp` | bilangan bulat rupiah atau kosong | **Sel tunggal:** median `price_monthly` iklan AC dan Non-AC pada sel tersebut. **Strata tertimbang (`RA10`):** rata-rata tertimbang median antarstrata valid dengan bobot `w_s = n_ac_s + n_non_ac_s`, yaitu `Σ(w_s × median_ac_s) / Σ w_s` dan `Σ(w_s × median_non_ac_s) / Σ w_s`. Kosong bila di bawah ambang `n >= 10`. |
 | `selisih_rp` | bilangan bulat rupiah atau kosong | **Sel tunggal:** `median_ac_rp - median_non_ac_rp`. **Strata tertimbang (`RA10`):** `Σ(w_s × (median_ac_s - median_non_ac_s)) / Σ w_s` (identik secara aljabar dengan `median_ac_rp` tertimbang − `median_non_ac_rp` tertimbang). Kosong bila `n < 10`. |
 | `selisih_persen` | desimal 1 digit atau kosong | **Sel tunggal maupun strata tertimbang (`RA10`):** `(selisih_rp / median_non_ac_rp) × 100%` dibulatkan 1 desimal (untuk strata tertimbang: **selisih rupiah tertimbang dibagi median Non-AC tertimbang**, bukan rata-rata persen per strata, sehingga 100% konsisten secara aritmetika dengan kolom rupiah pada tabel). Kosong bila `n < 10`. |
-| `status_sampel` | `cukup` \| `data terlalu sedikit` \| `rujukan_eval_v3` | Status kecukupan sampel (`cukup` hanya bila kedua sisi `n_ac >= 10` dan `n_non_ac >= 10`) atau penanda baris rujukan model v3. |
-| `catatan` | teks | Rumus, pengungkapan hubungan asosiatif (bukan sebab-akibat) dan harga iklan (bukan transaksi), atau rincian *permutation importance* `fac_room_ac` model v3. |
+| `status_sampel` | `cukup` \| `data terlalu sedikit` \| `rujukan_eval_v<iterasi>` | Status kecukupan sampel (`cukup` hanya bila kedua sisi `n_ac >= 10` dan `n_non_ac >= 10`) atau penanda baris rujukan model aktif (kini `rujukan_eval_v4`). |
+| `catatan` | teks | Rumus, pengungkapan hubungan asosiatif (bukan sebab-akibat) dan harga iklan (bukan transaksi), atau rincian *permutation importance* `fac_room_ac` model aktif (v4: peringkat #1 dari 86 fitur). |
 
 ### 5. `data/clean/market-analysis/bq3-facility-prevalence.csv`
 Persentase keberadaan 16 fasilitas utama pada 3 cakupan wilayah (`48` baris).
@@ -299,7 +299,7 @@ Persentase keberadaan 16 fasilitas utama pada 3 cakupan wilayah (`48` baris).
 | `n_iklan_ada`, `n_iklan_total`, `persen_iklan` | bilangan bulat / desimal 1 digit | Cacah dan persentase iklan yang mencantumkan fasilitas tersebut (`persen_iklan` kosong bila `n_iklan_total < 10`). |
 | `n_properti_ada`, `n_properti_total`, `persen_properti` | bilangan bulat / desimal 1 digit | Cacah dan persentase properti unik (`group_id`) yang memiliki fasilitas tersebut. |
 | `status_sampel` | `cukup` \| `data terlalu sedikit` | Status ketercukupan sampel terhadap batas `n >= 10`. |
-| `kost_umik_susi` | teks tetap | Selalu bernilai `"[perlu data pengelola]"` sampai fasilitas resmi Kost Umik Susi dikonfirmasi pengelola. |
+| `kost_umik_susi` | teks | Tanpa potret: `"[perlu data pengelola]"`. Dengan potret (Revisi 2, `RA14`): fasilitas kamar sebagai `"<x> dari <n> kamar (<p>%)"` dari `fasilitas_kamar` atau kolom `ac`; fasilitas profil sebagai `"fasilitas bersama (profil kost)"` atau `"tidak dicentang di profil kost"`; listrik sebagai `"termasuk harga kamar (profil kost)"`, `"tidak termasuk harga kamar (profil kost)"`, atau `"belum diisi di profil kost"`; dapur, kulkas, dan mesin cuci bersama sebagai `"tidak ada pilihan di panel"`. Wi-Fi menggabungkan kunci kamar dan profil, dipisah `;`. Tidak dicentang belum tentu berarti tidak ada. |
 
 ### 6. `data/clean/market-analysis/bq4-chatbot-intent-distribution.csv`
 Sebaran 7 kategori intent dataset pertanyaan chatbot Spec 8 (`7` baris).
@@ -312,6 +312,72 @@ Sebaran 7 kategori intent dataset pertanyaan chatbot Spec 8 (`7` baris).
 | `n_team_authored`, `n_interview_informed`, `n_real_anonymized` | bilangan bulat | Rincian asal baris pertanyaan. |
 | `status_sampel` | `cukup` \| `data terlalu sedikit` | Status ketercukupan sampel (`n_baris >= 10`). |
 | `catatan_sumber` | teks | Pengungkapan eksplisit bahwa mayoritas dataset adalah buatan tim sehingga merupakan perkiraan, bukan perilaku pengunjung nyata. |
+
+### 7. `data/clean/market-analysis/posisi-harga-kost.csv` (Revisi 2, 7 Desember 2026)
+Posisi harga kamar Kost Umik Susi terhadap iklan kamar kost di kecamatan Kost Umik Susi (`Rungkut`), per segmen AC × kamar mandi ditambah `Semua` (`5` baris). Hanya ditulis bila `--rooms-snapshot` diberikan. Potret per tanggal, bukan penilaian harga.
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `segmen`, `status_ac`, `status_kamar_mandi` | teks | Segmen seperti BQ1 (`AC`/`Non-AC` × `KM Dalam`/`KM Luar / lainnya`) atau `Semua`. |
+| `tanggal_snapshot` | `YYYY-MM-DD` | Tanggal potret, dari nama berkas `rooms-snapshot-<tanggal>.csv`. |
+| `n_kamar_kost` | bilangan bulat | Jumlah kamar Kost Umik Susi di segmen (dari potret). |
+| `n_tersedia`, `n_terisi`, `n_belum_terkonfirmasi` | bilangan bulat | Jumlah kamar per status; kamar berstatus simulasi tidak dihitung di sini. |
+| `n_status_simulasi` | bilangan bulat | Jumlah kamar yang statusnya simulasi. |
+| `n_kamar_berharga` | bilangan bulat | Jumlah kamar yang harganya terisi. |
+| `harga_kost_min_rp`, `harga_kost_median_rp`, `harga_kost_maks_rp` | rupiah atau kosong | Harga bulanan minimum, median, dan maksimum dari isian panel. |
+| `n_di_bawah_p25`, `n_di_p25_p75`, `n_di_atas_p75` | bilangan bulat atau kosong | Jumlah kamar dengan harga `< P25`, `P25 <= harga <= P75`, dan `> P75` pasar segmennya (pakai P25/P75 yang sudah dibulatkan); kosong bila statistik pasar kosong. |
+| `n_kamar_berukuran`, `luas_kost_min_m2`, `luas_kost_maks_m2` | bilangan / desimal atau kosong | Jumlah kamar yang luasnya tercatat dan rentang luasnya. |
+| `harga_per_m2_kost_min_rp`, `harga_per_m2_kost_maks_rp` | rupiah atau kosong | Rentang `harga_bulanan / luas_m2` kamar yang harga dan luasnya tercatat. |
+| `wilayah_pasar` | teks | Nama kecamatan pembanding (`Rungkut`). |
+| `n_iklan_pasar`, `median_pasar_rp`, `p25_pasar_rp`, `p75_pasar_rp` | bilangan / rupiah atau kosong | Jumlah iklan dan statistik harga iklan segmen; statistik kosong bila `n_iklan_pasar < 10`. |
+| `n_iklan_pasar_berukuran`, `median_luas_pasar_m2`, `p25_luas_pasar_m2`, `p75_luas_pasar_m2` | bilangan / desimal 1 digit atau kosong | Iklan dengan `size_m2 > 0` dan statistik luasnya; kosong bila kurang dari 10. |
+| `median_harga_per_m2_pasar_rp`, `p25_harga_per_m2_pasar_rp`, `p75_harga_per_m2_pasar_rp` | rupiah atau kosong | Statistik `price_monthly / size_m2` per iklan; kosong bila kurang dari 10. |
+| `status_sampel` | `cukup` \| `data terlalu sedikit` \| `harga cukup; luas data terlalu sedikit` | Ketercukupan sampel sisi pasar. Sisi Kost Umik Susi adalah data katalog sendiri dan ditulis apa adanya. |
+
+## Potret Kost Umik Susi (`data/clean/*-2026-12-07.csv`) — Spec 7 Revisi 2
+
+Tiga berkas ditulis sekali oleh skrip baca-saja `web/scripts/export-rooms-snapshot.ts` (`npm run export-rooms-snapshot`) ke Firestore produksi pada 7 Desember 2026 (`log-1418`, disetujui pemilik repo). Skrip menolak berkas kunci dan memakai kredensial pemilik repo. Tidak ada penulisan ke Firestore. Tidak ada nama kamar, foto, data penghuni, alamat, koordinat, nomor WhatsApp, atau tautan peta. UTF-8 tanpa BOM, akhiran baris LF.
+
+| Hal | Isi |
+| --- | --- |
+| Sumber | Firestore produksi, koleksi kamar, profil kost (`siteSettings/kostProfile`), `visitDays`, `whatsappClickDays`, `chatEvents` (jendela 30 hari), dan `roomStatusEvents`, lewat fungsi repositori di `web/lib/server`. |
+| Lisensi | Data primer milik usaha Kost Umik Susi yang diisi pengelola di panel; dipakai untuk analisis proyek ini. |
+| Tanggal | 7 Desember 2026 (tanggal WIB, juga di nama berkas). |
+
+### `data/clean/rooms-snapshot-2026-12-07.csv` (20 baris)
+Kamar aktif, terverifikasi, dan `dataSource` bukan `simulated`, urut kode.
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `kode` | teks | Kode kamar (ID dokumen, tampil publik). |
+| `rumah` | `depan` \| `belakang` | Lokasi rumah. |
+| `ac` | `ya` \| `tidak` | Nilai `hasAc`. |
+| `kamar_mandi` | `dalam` \| `luar` | `dalam` bila kunci fasilitas `private_bathroom` dicentang. |
+| `panjang_m`, `lebar_m`, `luas_m2` | desimal atau kosong | Ukuran kamar; `luas_m2 = panjang × lebar` (2 desimal), kosong bila salah satu kosong. |
+| `harga_bulanan` | rupiah atau kosong | Harga per bulan dari panel. |
+| `status` | `tersedia` \| `terisi` \| `belum_terkonfirmasi` | Status kamar. |
+| `status_simulasi` | `ya` \| `tidak` | `ya` bila `statusSource = simulated`. |
+| `fasilitas_kamar` | teks dipisah `;` | Label fasilitas baku yang dicentang, lalu fasilitas lain. AC tidak termasuk (lihat `ac`). |
+| `diperbarui` | ISO 8601 UTC | `updatedAt` dokumen kamar. |
+
+### `data/clean/kost-profile-snapshot-2026-12-07.csv` (12 baris)
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `butir` | teks | 11 kunci fasilitas bersama profil kost, lalu `listrik_termasuk_harga`. |
+| `label` | teks | Label di panel. |
+| `nilai` | `ya` \| `tidak`, atau `termasuk` \| `tidak` \| `tidak_diketahui` | Dicentang atau tidak; untuk listrik, nilai profil. Profil yang belum pernah disimpan ditulis `tidak` dan `tidak_diketahui`. |
+
+### `data/clean/indicator-coverage-2026-12-07.csv` (12 baris)
+Seberapa banyak data indikator yang sudah terkumpul. Hanya jumlah, tanpa rasio atau peringkat saluran. Data pada minggu pemasangan masih bercampur dengan uji coba.
+
+| Kolom | Tipe | Arti |
+| --- | --- | --- |
+| `jenis` | `kunjungan` \| `klik_whatsapp` \| `chat_30_hari` \| `riwayat_status` | Jenis data. `chat_30_hari` hanya jendela 30 hari WIB terakhir; `riwayat_status` hanya peristiwa `status` non-simulasi. |
+| `sumber` | `poster` \| `bagikan` \| `tautan` \| `langsung` \| `semua` | Sumber kunjungan atau klik; `semua` untuk total. |
+| `hari_terkumpul` | bilangan bulat | Jumlah hari WIB yang punya data lebih dari 0. |
+| `hari_pertama`, `hari_terakhir` | `YYYY-MM-DD` atau kosong | Hari pertama dan terakhir yang punya data. |
+| `total` | bilangan bulat | Jumlah seluruhnya. |
 
 ## Data uji RAG chatbot (spec `chatbot-rag`, 3 Desember 2026)
 

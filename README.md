@@ -85,18 +85,21 @@ ada data pribadi penghuni di repo. Sumber, lisensi, dan tanggal setiap dataset:
 ## 5. Data Science
 
 [Laporan analisis](docs/analysis/laporan-analisis-data.md) (**draf, menunggu
-tinjauan pemilik repo**) dari `python -m pipelines.market_analysis`
-(`seed = 42`): 9.500 iklan Mamikos dibersihkan menjadi 9.309 baris kamar kost
-(102 kontrakan dan 89 baris bertanda kualitas dibuang, 8.429 grup properti);
-10 dari 11 uji kewajaran `LULUS`, 1 `CATATAN`.
+tinjauan pemilik repo**; dua lapis: ringkasan awam dan lampiran teknis) dari
+`python -m pipelines.market_analysis` (`seed = 42`): 9.500 iklan Mamikos
+dibersihkan menjadi 9.309 baris kamar kost (102 kontrakan dan 89 baris
+bertanda kualitas dibuang, 8.429 grup properti); 10 dari 11 uji kewajaran
+`LULUS`, 1 `CATATAN`. Data kamar Kost Umik Susi berasal dari potret katalog
+baca-saja 7 Desember 2026 (20 kamar).
 
 | Pertanyaan bisnis | Temuan (draf) |
 | --- | --- |
 | BQ1. Kisaran harga pasar bulanan | Rungkut (887 iklan): median Rp750.000 (Non-AC, KM luar) sampai Rp1.450.000 (AC, KM dalam) |
-| BQ2. Selisih harga AC dibanding Non-AC | Rungkut: +Rp650.000 (+81,2%) pada KM dalam, +Rp450.000 (+60,0%) pada KM luar/lainnya |
-| BQ3. Fasilitas paling umum | Parkir motor 95,6%, kasur 90,9%, lemari 85,6%, Wi-Fi 77,8%; iklan ber-AC 55,5% |
+| BQ2. Selisih harga AC dibanding Non-AC | Rungkut: +Rp650.000 (+81,2%) pada KM dalam, +Rp450.000 (+60,0%) pada KM luar/lainnya; model v4 menempatkan AC di peringkat #1 dari 86 fitur |
+| BQ3. Fasilitas paling umum | Parkir motor 95,6%, kasur 90,9%, lemari 85,6%, Wi-Fi 77,8%; Kost Umik Susi: kasur, lemari, Wi-Fi di 20 dari 20 kamar, AC 4 dari 20 |
+| Posisi harga | 4 kamar AC Rp1.000.000 dan 16 kamar non-AC Rp600.000, semuanya tepat di P25 segmennya di Rungkut; 15 kamar non-AC berukuran 6 m² (pasar: median 9 m²) |
 | BQ4. Jenis pertanyaan chatbot | `house_rules` 44 baris (17,7%), `facilities` 37, `availability` 36; 89,5% buatan tim |
-| BQ5. Keterisian bulanan dan saluran promosi | Belum dapat dijawab: rekap hunian dan indikator beberapa minggu belum ada |
+| BQ5. Keterisian bulanan dan saluran promosi | Belum dapat dijawab sebagai tren. Potret 7 Desember: 19 terisi, 1 tersedia; data indikator baru 4–7 hari dan masih bercampur uji coba |
 
 **Dashboard indikator** di `/pengelola/indikator` (spec `business-indicators`):
 keterisian bulanan dari riwayat status, kunjungan dan klik WhatsApp per sumber,

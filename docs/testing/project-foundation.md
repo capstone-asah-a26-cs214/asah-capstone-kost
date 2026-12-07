@@ -5972,3 +5972,16 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
   - `tsc` 0 (`log-1403`), `eslint` 0 pada test yang berubah (`log-1404`).
   - `pytest tests/test_boundaries.py tests/test_env_example.py` 22 lulus (`log-1405`), dijalankan sesudah berkas baru di-stage.
   - Pindai nilai privat: temuan pola hanya pada baris lama, 0 pada baris tambahan (`log-1406`). Nomor proyek ada di 0 berkas berubah dan 0 berkas terlacak (`log-1407`).
+
+### Sesi 7 Desember 2026 (spec 7 `room-data-analysis` Revisi 2: potret kamar, posisi harga, laporan dua lapis)
+
+- **Permintaan:** keputusan pemilik repo 7 Desember 2026. Urutan: spec (`RA12`–`RA17`), lalu skrip potret dan pipeline, lalu laporan. Tanpa deploy dan tanpa menulis ke Firestore.
+- **Skrip potret:** `npm run export-rooms-snapshot` (baca-saja, ADC pemilik repo) dijalankan sekali ke produksi (`log-1418`): 26 kamar dibaca, 20 kamar publik, 12 butir profil, 12 baris cakupan indikator. Uji skrip: `log-1415`–`log-1417`.
+- **Pipeline:** jalan resmi dengan potret (`log-1421`, `log-1422`): 7 CSV, 5 PNG. BQ1, BQ4, dan `wrangling-summary.csv` tidak berubah; baris rujukan dan `SC10` kini v4; kolom Kost Umik Susi di BQ3 terisi; berkas baru `posisi-harga-kost.csv` dan grafik posisi harga. PNG ditinjau secara visual.
+- **Laporan:** `docs/analysis/laporan-analisis-data.md` ditulis ulang dua lapis (ringkasan awam orang pertama dan lampiran teknis A–J), tanda draf tetap. Skill humanizer tidak tersedia di sesi ini; gaya ditulis manual. Tarif wawancara Desember (Rp600 ribu, Rp700 ribu) ditandai "perlu konfirmasi rekaman" atas permintaan pemilik repo, walau catatan wawancara menandai Rp600 ribu `dikonfirmasi`.
+- **Dokumen:** kamus data, README bagian 5, `STATUS.md`, `docs/keputusan.md`.
+- **Uji:**
+  - `npm run test:all` 87 berkas / 1452 test + emulator 45 / 782 lulus (`log-1423`); `npm run test:e2e` 281/281 (`log-1426`).
+  - `pytest` penuh 871 lulus, 1 peringatan legenda kosong pada grafik BQ1 di test sintetis (`log-1424`); `pip check` bersih (`log-1425`). Sesudah penjaga legenda ditambah, jalan ulang pipeline ke scratchpad menghasilkan 7 CSV dan 5 PNG identik byte (`log-1430`), dan `test_market_analysis` + `test_boundaries` 31 lulus dengan `-W error::UserWarning` (`log-1431`).
+  - Percobaan negatif `doc-links` pada laporan gagal seperti diharapkan; laporan dikembalikan dari salinan, hash sama (`log-1427`).
+  - Pindai nilai privat: temuan pola hanya pada baris lama di `docs/keputusan.md` dan `ml/tests/test_market_analysis.py`, 0 pada baris tambahan; nomor proyek 0 di baris tambahan dan berkas terlacak (`log-1428`, `log-1429`).

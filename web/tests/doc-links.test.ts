@@ -35,6 +35,7 @@ function checkedFiles(): string[] {
     path.join(repoRoot, "README.md"),
     path.join(repoRoot, "docs", "menjalankan-lokal.md"),
     path.join(repoRoot, "docs", "checklist-asah.md"),
+    path.join(repoRoot, "docs", "analysis", "laporan-analisis-data.md"),
     ...readdirSync(modelDir)
       .filter((name) => name.endsWith(".md"))
       .map((name) => path.join(modelDir, name)),
@@ -42,13 +43,14 @@ function checkedFiles(): string[] {
 }
 
 describe("relative links in README.md and the moved docs", () => {
-  it("checks README.md, the local guide, the checklist, and every docs/model file", () => {
+  it("checks README.md, the local guide, the checklist, the spec 7 report, and every docs/model file", () => {
     const names = checkedFiles().map((file) => path.relative(repoRoot, file).replaceAll("\\", "/"));
     expect(names).toEqual(
       expect.arrayContaining([
         "README.md",
         "docs/menjalankan-lokal.md",
         "docs/checklist-asah.md",
+        "docs/analysis/laporan-analisis-data.md",
         "docs/model/klasifikasi-pertanyaan.md",
         "docs/model/chatbot.md",
         "docs/model/prediksi-harga.md",
