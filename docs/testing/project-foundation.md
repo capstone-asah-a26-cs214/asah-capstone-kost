@@ -5945,3 +5945,30 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
   - "kamar mana yang ada parkir" dijawab templat;
   - "ada parkir mobil?" dijawab `no_data`, tetapi POST kedua terkirim tanpa riwayat karena salah pemakaian skrip (dicatat apa adanya).
 - Rincian di `docs/testing/catalog-reach.md` bagian 7 dan `docs/testing/gcp-deployment.md`.
+
+### Sesi 7 Desember 2026 (README untuk penilai capstone)
+
+- **Permintaan:** keputusan pemilik repo 7 Desember 2026. Dokumentasi saja: tanpa spec, deploy, atau kode aplikasi.
+- **`README.md`:** 685 baris menjadi 363 baris. Isinya ringkasan, fitur dengan 3 tangkapan layar uji e2e, arsitektur (Mermaid), data, Data Science, model AI, keputusan desain, pemetaan checklist Asah, sumber dan lisensi, serta cara menjalankan singkat.
+  - Tangkapan layar diperiksa lebih dulu: hanya "Alamat uji e2e", peta belum dimuat, tautan `example.test`, dan data berlabel simulasi.
+  - `katalog-1280x800.png` diperiksa pada versi HEAD, karena salinan kerjanya berubah dan tidak di-stage.
+- **Berkas baru:**
+  - `docs/menjalankan-lokal.md`, pindahan bagian 1–7 lama;
+  - `docs/model/klasifikasi-pertanyaan.md`, `docs/model/chatbot.md`, dan `docs/model/prediksi-harga.md`, pindahan bagian 8–10 lama;
+  - `docs/checklist-asah.md`, teks checklist resmi dari pemilik repo;
+  - `web/tests/doc-links.test.ts`.
+- **Isi pindahan:** baris pindahan dicocokkan dengan README lama di HEAD lewat skrip baca-saja di scratchpad.
+  - Selisihnya hanya judul, kalimat rujukan, dan subbagian baru "Tindak lanjut 7 Desember 2026" di `chatbot.md`, yang angkanya dari `catalog-reach.md` 7.4.
+  - Tidak ada baris README lama yang hilang, kecuali judul dan kalimat yang memang diganti.
+- **Rujukan diperbarui:**
+  - komentar `web/.env.example`, `ml/.env.example`, `web/tests/config.test.ts`, `web/tests/helpers/env-example.ts`;
+  - `docs/STATUS.md`;
+  - satu baris keputusan di `docs/keputusan.md`.
+
+  Catatan uji lama yang menyebut "README bagian N" tidak diubah, karena merupakan riwayat.
+- **Uji:**
+  - `doc-links` lulus 8/8 (`log-1400`). Percobaan negatif dengan satu tautan README yang sengaja dirusak gagal seperti diharapkan (`log-1401`); README dikembalikan dari salinan dan identik.
+  - `npm test` 86 berkas, 1438 test lulus (`log-1402`).
+  - `tsc` 0 (`log-1403`), `eslint` 0 pada test yang berubah (`log-1404`).
+  - `pytest tests/test_boundaries.py tests/test_env_example.py` 22 lulus (`log-1405`), dijalankan sesudah berkas baru di-stage.
+  - Pindai nilai privat: temuan pola hanya pada baris lama, 0 pada baris tambahan (`log-1406`). Nomor proyek ada di 0 berkas berubah dan 0 berkas terlacak (`log-1407`).

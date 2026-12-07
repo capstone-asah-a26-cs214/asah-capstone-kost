@@ -334,7 +334,7 @@ describe(".env.example (2.1)", () => {
   });
 
   // [turunan] T67: the admin scripts load a copy of this file with Node's
-  // --env-file-if-exists, whose parser must read it as README.md and
+  // --env-file-if-exists, whose parser must read it as docs/menjalankan-lokal.md and
   // Next.js do.
   it("reads the same through Node's env file parser", () => {
     expect(parseEnv(readFileSync(file, "utf8"))).toEqual(envExampleValues(file));

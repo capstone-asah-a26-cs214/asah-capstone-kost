@@ -7,7 +7,7 @@ export type EnvExampleEntry = {
   comments: string[];
 };
 
-// Reads a .env.example the way README.md tells people to use it: one
+// Reads a .env.example the way docs/menjalankan-lokal.md tells people to use it: one
 // NAME=value per line, comments on their own lines, no quotes.
 export function readEnvExample(file: string): EnvExampleEntry[] {
   const entries: EnvExampleEntry[] = [];
