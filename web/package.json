@@ -19,7 +19,8 @@
     "migrate-facilities": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/migrate-facilities.ts",
     "seed-interview": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/seed-from-interview.ts",
     "remove-shared-room-facilities": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/remove-shared-room-facilities.ts",
-    "report-room-completeness": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/report-room-completeness.ts"
+    "report-room-completeness": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/report-room-completeness.ts",
+    "export-rooms-snapshot": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/export-rooms-snapshot.ts"
   },
   "dependencies": {
     "firebase": "^13.4.0",

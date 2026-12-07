@@ -45,3 +45,22 @@ Persetujuan sekaligus untuk `requirements.md`, `design.md`, `tasks.md`, dan rinc
   - Perbarui `docs/analysis/laporan-analisis-data.md` (tetap bertanda `"Draf — menunggu tinjauan pemilik repo"`): angka kos-saja & rujukan v3, definisi persis metrik BQ2, tabel pemecahan `electricity_included` (termasuk sel tidak cukup data apa adanya), pengamatan hati-hati selisih AC di Rungkut vs kecamatan tetangga, dan rekomendasi AC dibandingkan biaya pemasangan, tagihan listrik, serta kebijakan listrik kost tanpa angka biaya karangan.
   - Perbarui `data/data-dictionary.md` (definisi persis rumus & kolom BQ2 serta jumlah baris baru) dan `docs/STATUS.md` (`73` baris, `<= 80`).
   - Audit privasi & `git status` (`PRIVACY_HITS=0`, `UNTOUCHED_VIOLATIONS=0`), jalankan `pytest -v` akhir di `ml/` (`log-746`: `241 passed`), centang Task 7–9, commit Bagian B, push ke `origin/main`, dan laporkan tabel v1/v2/v3 serta perbandingan Spec 7 sebelum vs sesudah revisi.
+
+### Revisi 2 — Potret Kost Umik Susi, Posisi Harga, Model v4, Laporan Dua Lapis (`RA12`–`RA17`, 7 Desember 2026)
+
+Disetujui pemilik repo sekaligus (requirements, design, tasks) pada 7 Desember 2026. Tanpa deploy, tanpa menulis ke Firestore.
+
+- [x] **Task 10 — Perbarui spec 7 dan `docs/keputusan.md`** *(Req 3.2–3.6, 4.1, 5.3, 6.5, 7; `RA12`–`RA17`)*
+- [x] **Task 11 — Skrip potret baca-saja dan test-nya** *(Req 7.1–7.6; `RA13`)*
+  - `web/scripts/rooms-snapshot.ts` (fungsi murni), `web/scripts/export-rooms-snapshot.ts` (I/O), entri `export-rooms-snapshot` di `web/package.json`, `web/tests/export-rooms-snapshot.test.ts`.
+  - `npx tsc --noEmit`, `eslint`, `npm run test:all`, `npm run test:e2e` lulus dengan log.
+- [x] **Task 12 — Jalankan skrip potret ke produksi sekali** *(Req 7; `RA13`)*
+  - Baca-saja, ADC pemilik repo, tanpa `.env.local`; log di scratchpad; laporkan jumlah baris; pemindaian privasi pada 3 CSV.
+- [x] **Task 13 — Pipeline: potret, BQ3 Kost Umik Susi, posisi harga, grafik ke-5** *(Req 3.3, 3.6, 4.1, 6.5; `RA14`, `RA15`, `RA17`)*
+  - `snapshot.py`, perluasan `schema.py`, `analysis.py`, `charts.py`, `__init__.py`, `__main__.py`; perluas `ml/tests/test_market_analysis.py`.
+- [x] **Task 14 — Jalankan pipeline resmi sekali dengan potret** *(Req 2–4)*
+  - Tinjau 5 PNG; `git diff` CSV lama hanya berubah pada rujukan model, `SC10`, dan kolom `kost_umik_susi`.
+- [x] **Task 15 — Tulis ulang laporan dua lapis, kamus data, README bagian 5, `STATUS.md`** *(Req 3.4, 3.5, 5.1–5.3; `RA16`, `RA17`)*
+- [x] **Task 16 — Uji akhir, audit privasi, commit, push** *(Req 1.3, 7.4)*
+  - `pytest` (`test_market_analysis`, `test_boundaries`, penuh), `pip check`, test dokumen (`doc-links`, `evidence-map`, `repo-secrets`), pemindaian privasi; log di scratchpad.
+  - Hasil (7 Desember 2026): `npm run test:all` 87 berkas / 1452 test + emulator 45 / 782 lulus (`log-1423`); `npm run test:e2e` 281/281 (`log-1426`); `pytest` penuh 871 lulus (`log-1424`); `pip check` bersih (`log-1425`); `doc-links` negatif pada laporan gagal seperti diharapkan, laporan dikembalikan identik (`log-1427`); pemindaian privasi 0 temuan pada baris tambahan, nomor proyek 0 (`log-1428`, `log-1429`); jalan ulang pipeline sesudah penjaga legenda kosong di grafik BQ1 menghasilkan 7 CSV dan 5 PNG identik byte (`log-1430`); `test_market_analysis` + `test_boundaries` 31 lulus dengan `-W error::UserWarning` (`log-1431`).
