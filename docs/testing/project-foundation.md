@@ -5928,3 +5928,20 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Commit `c046d2b`**, di-push. **Deploy:** `kost-ml-00017-gd8`, lalu `kost-web-00027-nhg`.
 - **Live:** sitemap 22 URL tanpa `/pengelola`, robots menyebut sitemap, JSON-LD di `/` dan `/kamar/A-1`; kartu kelengkapan produksi 0 kamar.
 - Rincian di `docs/testing/catalog-reach.md` dan `docs/testing/gcp-deployment.md`.
+
+### Sesi 7 Desember 2026 (tindak lanjut `catalog-reach`: kamar yang masih tersedia, fasilitas bersama tanpa Gemini, prefetch panel, pemeriksaan pradeploy, kontrak 0.21)
+
+- **Permintaan:** keputusan pemilik repo 7 Desember 2026 (task 18–24).
+- **Isi:**
+  - "Kamar yang masih tersedia" di halaman kamar terisi atau belum terkonfirmasi tanpa kamar mirip;
+  - jawaban templat untuk fasilitas bersama yang tercatat di profil (tanpa Gemini), dan `no_data` bila fasilitas bersama baku tidak tercatat;
+  - `prefetch={false}` di tautan daftar kamar `/pengelola/kamar`, dibuktikan oleh test baru `standalone-prefetch.spec.ts` (gagal sebelum perbaikan, lulus sesudahnya);
+  - skrip pemeriksaan pradeploy dan cek live di scratch.
+- **Gerbang:** `tsc` 0, `lint` 0, unit 85/1430, emulator 45/782, e2e 281/281 (run pertama 280/281), `pytest` 866 (run pertama 865/866), `pip check` bersih, pindai nilai privat bersih.
+- **Evaluasi (Gemini sungguhan):** RAG 63/71 dan 33/33 tanpa `--promote`. Turun dari 67, karena 4 soal fasilitas bersama kini dijawab templat tanpa Gemini, sedangkan definisi metrik hanya menghitung jawaban Gemini. Set #1 17/17, set #2 **9/10** (Q09 lulus, Q07 tetap gagal), set #3 3/3, percakapan 46/47, pil 34/34, *guardrails* 14/14 dan 13/14.
+- **Commit `5240605`**, di-push. **Deploy:** `kost-ml-00018-hvg`, lalu `kost-web-00028-ktd`, keduanya sesudah pemeriksaan pradeploy `ALL_PASS`.
+- **Live:**
+  - `/kamar/A-1` menampilkan "Kamar yang masih tersedia" (1 kartu);
+  - "kamar mana yang ada parkir" dijawab templat;
+  - "ada parkir mobil?" dijawab `no_data`, tetapi POST kedua terkirim tanpa riwayat karena salah pemakaian skrip (dicatat apa adanya).
+- Rincian di `docs/testing/catalog-reach.md` bagian 7 dan `docs/testing/gcp-deployment.md`.

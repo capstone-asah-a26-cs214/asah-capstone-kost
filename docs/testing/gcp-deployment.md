@@ -667,6 +667,52 @@ Isi rilis: commit `c046d2b` (keputusan pemilik repo 5 Desember 2026). `kost-ml` 
 8. Rollback tidak diperlukan.
 9. **Insiden kecil:** satu perintah cek live mencetak URL `kost-web` (memuat nomor proyek) ke keluaran alat di sesi, karena penyamaran gagal oleh karakter `\r` di akhir variabel. Nilai itu tidak ditulis ke repo. Perintah berikutnya membuang `\r` lebih dulu.
 
+### Deploy tindak lanjut `catalog-reach` (`kost-ml` B4 lalu `kost-web` B7, 7 Desember 2026, kontrak 0.21)
+
+Isi rilis: commit `5240605` (keputusan pemilik repo 7 Desember 2026). Gerbang lulus sebelum deploy; rinciannya di `docs/testing/catalog-reach.md` bagian 7.1. Log ada di `F:\kost-scratch\log-1339` sampai `log-1353`, dan keluaran deploy di `F:\kost-scratch\gcp-deploy\cr2-*`.
+
+**Alat baru (R12), di `F:\kost-scratch\deploy-tools\`, di luar repo karena membaca berkas env deploy.** Keduanya hanya mencetak nama dan hitungan, tidak pernah nilai.
+
+- **`predeploy-check.ps1 -Service web|ml`** wajib dijalankan sebelum setiap deploy; keluar dengan kode 1 bila ada yang gagal. Isinya:
+  - `GOOGLE_APPLICATION_CREDENTIALS` kosong;
+  - berkas env tanpa BOM, dengan jumlah dan nama env yang benar (13 untuk web, 7 untuk ml), tanpa variabel emulator, `PORT`, `GOOGLE_APPLICATION_CREDENTIALS`, atau `NEXT_PUBLIC_*`;
+  - `web/.env.local` tidak ada;
+  - daftar unggahan `gcloud meta list-files-for-upload` tanpa:
+    - `.env*` selain `.env.example`;
+    - `.venv`, `node_modules`, `.next`;
+    - kunci atau kredensial;
+    - nama `mamikos` atau `kos_surabaya`;
+  - setiap `.csv` yang diunggah dicocokkan dengan hash dataset Mamikos;
+  - HEAD tercatat, dan folder layanan bersih.
+- **`live-check.ps1`:**
+  - semua nilai dari gcloud dan berkas env di-`Trim()`;
+  - nomor proyek, nomor WhatsApp, alamat, koordinat, dan dua tautan Maps dibaca ke variabel;
+  - setiap baris keluaran disamarkan, lalu diperiksa; bila masih memuat salah satu nilai itu, baris diganti `OUTPUT_BLOCKED (<jenis>)`;
+  - uji diri lulus (`log-1311`, `log-1351`).
+
+**Langkah:**
+
+1. **Sebelum deploy:** `kost-ml-00017-gd8` dan `kost-web-00027-nhg` melayani 100% trafik (`log-1341`, `log-1346`). Keduanya target rollback yang disetujui.
+2. **Pemeriksaan pradeploy `kost-ml` (`log-1339`):** `ALL_PASS=True`.
+   - 7 env, `FORBIDDEN=0`, `CSV_COUNT=0`, `DIRTY_SERVICE=0`.
+   - Daftar unggahan 97 berkas, hanya `app` (41), `artifacts` (14), `pipelines` (38), dan 4 berkas root (`log-1340`).
+3. **Deploy `kost-ml`:** perintah B4 dengan `ml-env-stage-b-rag.yaml` (tidak diubah). Revisi **`kost-ml-00018-hvg`** aktif 100%.
+4. **Verifikasi `kost-ml` (`log-1342`, `log-1343`):**
+   - SA `kost-ml`, `maxScale=2`, 7 env dengan nama sama;
+   - IAM tanpa `allUsers`;
+   - `GET /health` tanpa token: `403`;
+   - 0 entri `ERROR`.
+5. **Pemeriksaan pradeploy `kost-web` (`log-1344`):** `ALL_PASS=True`.
+   - 13 env, `WEB_ENV_LOCAL_ABSENT=True`, `FORBIDDEN=0`, `CSV_COUNT=0`.
+   - Daftar unggahan 388 berkas (`log-1345`).
+6. **Deploy `kost-web`:** perintah B7 dengan `web-env-stage-b.yaml` (tidak diubah). Revisi **`kost-web-00028-ktd`** aktif 100%.
+7. **Verifikasi `kost-web` (`log-1347`, `log-1348`):**
+   - SA `kost-web`, `1Gi`, `maxScale=2`, 13 env, 0 variabel emulator;
+   - `GET /health` 200, `GET /` 200, `GET /pengelola` 307;
+   - 0 entri `ERROR` dan 0 `ConfigError`.
+8. **Cek live:** `/kamar/A-1` menampilkan "Kamar yang masih tersedia" (`data-kind="available"`, 1 kartu). Tepat 2 `POST /api/chat`. Hasil dan dua kesalahan pemakaian skrip dicatat di `docs/testing/catalog-reach.md` bagian 7.6.
+9. Rollback tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

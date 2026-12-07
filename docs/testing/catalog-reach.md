@@ -206,3 +206,23 @@ Test baru: `web/e2e/standalone-prefetch.spec.ts`.
   - teks berisi nomor proyek ditahan;
   - setiap nilai privat ditahan sendiri-sendiri;
   - tidak ada nilai yang tercetak.
+
+### 7.6 Commit, deploy, dan verifikasi live
+
+- **Commit `5240605`** (28 berkas, tanpa `katalog-*.png`), di-push ke `main`.
+- **Deploy:** `kost-ml-00018-hvg` lebih dulu, lalu `kost-web-00028-ktd`. Kedua pemeriksaan pradeploy `ALL_PASS=True` (`log-1339`, `log-1344`). Env sama, berkas env tidak diubah. Rincian di `docs/testing/gcp-deployment.md`, "Deploy tindak lanjut `catalog-reach`".
+- **`/kamar/A-1` (`log-1349`):** status 200; bagian `similar-rooms` tampil dengan `data-kind="available"` dan judul "Kamar yang masih tersedia", 1 kartu (B-16). Hanya satu kamar lain yang tersedia saat dicek.
+- **Chatbot, tepat 2 `POST /api/chat`** (`log-1350`, `log-1352`; `answer_path` dari log `chat_answer` revisi `kost-ml-00018-hvg`, `log-1353`):
+
+  | No | Pertanyaan | `reply_type` | `answer_path` | Jawaban |
+  | --- | --- | --- | --- | --- |
+  | 1 | "kamar mana yang ada parkir" | `answer` (`intent` `facilities`, tanpa kode kamar) | `fallback` | "Parkir motor tersedia sebagai fasilitas bersama untuk semua penghuni." |
+  | 2 | "ada parkir mobil?" | `no_data` (`suggest_contact` true) | `fallback` | Jawaban cadangan `no_data` baku: info belum ada, contoh pertanyaan, dan arahan ke pengelola lewat WhatsApp. |
+
+- **Dua kesalahan pemakaian skrip cek live (apa adanya):**
+  1. Pada `-Chat "q1" "q2"`, argumen kedua terikat ke `-RoomPage` lewat posisi. Akibatnya run pertama hanya mengirim POST pertama, ditambah satu `GET /kamar/ada parkir mobil?` (baca-saja, status 200, tanpa bagian kamar).
+  2. Untuk mengirim POST kedua saja, skrip diberi parameter `-PriorTurns` dan `PositionalBinding = $false`, lalu uji dirinya lulus lagi (`log-1351`). Namun lewat `pwsh -File`, nilai `"a","b"` diterima sebagai satu string, sehingga **POST kedua terkirim tanpa riwayat** (`history=0` di log `kost-ml`), bukan sebagai lanjutan percakapan.
+  - Total POST tetap 2, sesuai izin. Tidak ada POST tambahan untuk mengulang.
+  - **[asumsi]** Untuk pertanyaan ini riwayat tidak mengubah hasil, karena jalur fasilitas bersama tidak membaca riwayat, dan giliran sebelumnya `answer` sehingga belum ada `no_data` beruntun. Hal ini tidak diverifikasi di live.
+- **Log:** 0 entri `ERROR` di log kedua revisi baru (`log-1343`, `log-1348`). Rollback tidak diperlukan.
+- Tidak ada nilai privat yang tercetak. Setiap baris keluaran skrip lewat penahan.

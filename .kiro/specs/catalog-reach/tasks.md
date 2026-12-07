@@ -30,4 +30,4 @@ Tindak lanjut (keputusan pemilik repo, 7 Desember 2026):
 - [x] 21. Prefetch: test e2e build standalone untuk halaman pengelola, dengan bukti sebelum dan sesudah, lalu perbaikan tautan yang terbukti bocor. (R10.5, R10.6)
 - [x] 22. Gerbang penuh `web` dan `ml`, lalu evaluasi chatbot dengan Gemini sungguhan, dilaporkan apa adanya. (R11.7)
 - [x] 23. Skrip pemeriksaan pradeploy dan cek live, dengan uji diri penahan keluaran. (R12)
-- [ ] 24. Commit, push, deploy `kost-ml` lalu `kost-web` setelah pemeriksaan pradeploy lulus, uji live baca-saja, `docs/STATUS.md`. (R12.1, R12.4)
+- [x] 24. Commit, push, deploy `kost-ml` lalu `kost-web` setelah pemeriksaan pradeploy lulus, uji live baca-saja, `docs/STATUS.md`. (R12.1, R12.4)
