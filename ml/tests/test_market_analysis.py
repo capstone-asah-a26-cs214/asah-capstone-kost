@@ -454,3 +454,183 @@ def test_notebook_is_valid_thin_caller_without_coords_or_csv() -> None:
     assert "pipelines.market_analysis" in joined_code
     assert "kos_surabaya" not in raw.lower()
     assert "F:\\kost-scratch" not in raw
+
+
+# --- Revisi 2 (RA13-RA17): Kost Umik Susi snapshot, BQ3 column, price position ---
+
+ROOM_SNAPSHOT_HEADER = (
+    "kode,rumah,ac,kamar_mandi,panjang_m,lebar_m,luas_m2,harga_bulanan,status,status_simulasi,fasilitas_kamar,diperbarui"
+)
+
+
+def _write_synthetic_snapshot(directory: Path, *, day: str = "2026-12-07") -> tuple[Path, Path]:
+    """Five made-up rooms: 2 AC + KM Luar, 2 Non-AC + KM Luar, 1 Non-AC + KM Dalam."""
+    directory.mkdir(parents=True, exist_ok=True)
+    rooms = directory / f"rooms-snapshot-{day}.csv"
+    rooms.write_text(
+        "\n".join(
+            [
+                ROOM_SNAPSHOT_HEADER,
+                "S-1,depan,ya,luar,3,3,9,2000000,terisi,tidak,Kasur;Lemari;Wi-Fi,2026-12-04T00:00:00.000Z",
+                "S-2,depan,ya,luar,3,3,9,1200000,tersedia,tidak,Kasur;Wi-Fi,2026-12-04T00:00:00.000Z",
+                "S-3,belakang,tidak,luar,3,2,6,500000,terisi,tidak,Kasur;Lemari,2026-12-04T00:00:00.000Z",
+                "S-4,belakang,tidak,luar,,,,500000,belum_terkonfirmasi,ya,Kasur,2026-12-04T00:00:00.000Z",
+                "S-5,belakang,tidak,dalam,3,4,12,,tersedia,tidak,Kasur;Kamar mandi dalam,2026-12-04T00:00:00.000Z",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    profile = directory / f"kost-profile-snapshot-{day}.csv"
+    profile.write_text(
+        "butir,label,nilai\n"
+        "car_parking,Parkir mobil,tidak\n"
+        "motorcycle_parking,Parkir motor,ya\n"
+        "shared_wifi,Wi-Fi bersama,ya\n"
+        "cctv,CCTV,ya\n"
+        "listrik_termasuk_harga,Listrik termasuk harga kamar,termasuk\n",
+        encoding="utf-8",
+    )
+    return rooms, profile
+
+
+def _run_with_snapshot(tmp_path: Path, name: str, **kwargs: object):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    csv_in = _build_synthetic_market_csv(tmp_path / "synth_market.csv", include_small_cell=True)
+    eval_in = _write_synthetic_price_eval(tmp_path / "price-eval.json")
+    env_in = tmp_path / "kost-env.yaml"
+    _write_synthetic_kost_env(env_in)
+    rooms, profile = _write_synthetic_snapshot(tmp_path / "snapshot")
+    return run_market_analysis(
+        data_path=csv_in,
+        kost_env_path=env_in,
+        seed=42,
+        out_dir=tmp_path / f"{name}_csv",
+        figures_dir=tmp_path / f"{name}_fig",
+        price_eval_path=eval_in,
+        rooms_snapshot_path=rooms,
+        kost_profile_snapshot_path=profile,
+        **kwargs,
+    )
+
+
+def _read_csv(path: Path) -> list[dict[str, str]]:
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def test_snapshot_adds_position_csv_and_chart_and_fills_bq3(tmp_path: Path) -> None:
+    result = _run_with_snapshot(tmp_path, "snap")
+    assert len(result.csv_paths) == 7
+    assert len(result.figure_paths) == 5
+    assert result.csv_paths["posisi"].name == "posisi-harga-kost.csv"
+    assert result.figure_paths["posisi"].name == "posisi-harga-kamar-kost.png"
+
+    bq3 = {row["kode_fasilitas"]: row["kost_umik_susi"] for row in _read_csv(result.csv_paths["bq3"]) if row["cakupan"] == "KecAlpha"}
+    assert bq3["ac"] == "2 dari 5 kamar (40,0%)"
+    assert bq3["kasur"] == "5 dari 5 kamar (100,0%)"
+    assert bq3["k_mandi_dalam"] == "1 dari 5 kamar (20,0%)"
+    assert bq3["wifi"] == "2 dari 5 kamar (40,0%); fasilitas bersama (profil kost)"
+    assert bq3["parkir_motor"] == "fasilitas bersama (profil kost)"
+    assert bq3["parkir_mobil"] == "tidak dicentang di profil kost"
+    assert bq3["listrik_termasuk"] == "termasuk harga kamar (profil kost)"
+    assert bq3["dapur"] == "tidak ada pilihan di panel"
+    assert bq3["mesin_cuci"] == "tidak ada pilihan di panel"
+
+
+def test_price_position_counts_statuses_positions_and_price_per_m2(tmp_path: Path) -> None:
+    result = _run_with_snapshot(tmp_path, "pos")
+    rows = {row["segmen"]: row for row in _read_csv(result.csv_paths["posisi"])}
+    assert list(rows) == [
+        "AC + KM Dalam",
+        "AC + KM Luar / lainnya",
+        "Non-AC + KM Dalam",
+        "Non-AC + KM Luar / lainnya",
+        "Semua",
+    ]
+
+    ac_out = rows["AC + KM Luar / lainnya"]
+    assert ac_out["tanggal_snapshot"] == "2026-12-07"
+    assert ac_out["wilayah_pasar"] == "KecAlpha"
+    assert (ac_out["n_kamar_kost"], ac_out["n_tersedia"], ac_out["n_terisi"]) == ("2", "1", "1")
+    assert (ac_out["harga_kost_min_rp"], ac_out["harga_kost_maks_rp"]) == ("1200000", "2000000")
+    assert ac_out["n_iklan_pasar"] == "20"
+    assert ac_out["status_sampel"] == SUFFICIENT_DATA_LABEL
+    low, high = int(ac_out["p25_pasar_rp"]), int(ac_out["p75_pasar_rp"])
+    expected_above = sum(1 for price in (1_200_000, 2_000_000) if price > high)
+    expected_below = sum(1 for price in (1_200_000, 2_000_000) if price < low)
+    assert int(ac_out["n_di_atas_p75"]) == expected_above
+    assert int(ac_out["n_di_bawah_p25"]) == expected_below
+    assert int(ac_out["n_di_p25_p75"]) == 2 - expected_above - expected_below
+    assert ac_out["harga_per_m2_kost_min_rp"] == "133333"
+    assert ac_out["harga_per_m2_kost_maks_rp"] == "222222"
+
+    non_ac_out = rows["Non-AC + KM Luar / lainnya"]
+    # S-4 has a simulated status: counted as a room, not in the status counts.
+    assert (non_ac_out["n_kamar_kost"], non_ac_out["n_terisi"], non_ac_out["n_belum_terkonfirmasi"]) == ("2", "1", "0")
+    assert non_ac_out["n_status_simulasi"] == "1"
+    assert non_ac_out["n_di_bawah_p25"] == "2"  # 500.000 is below every synthetic non-AC price
+    assert (non_ac_out["n_kamar_berukuran"], non_ac_out["luas_kost_min_m2"]) == ("1", "6")
+    assert non_ac_out["median_luas_pasar_m2"] == "12"
+
+    kmd = rows["Non-AC + KM Dalam"]
+    assert (kmd["n_kamar_kost"], kmd["n_kamar_berharga"], kmd["harga_kost_min_rp"]) == ("1", "0", "")
+    assert kmd["harga_per_m2_kost_min_rp"] == ""
+
+    assert rows["Semua"]["n_kamar_kost"] == "5"
+    assert rows["AC + KM Dalam"]["n_kamar_kost"] == "0"
+
+
+def test_price_position_blanks_market_side_below_min_n(tmp_path: Path) -> None:
+    result = _run_with_snapshot(tmp_path, "small", min_group_n=25)
+    rows = {row["segmen"]: row for row in _read_csv(result.csv_paths["posisi"])}
+    seg = rows["AC + KM Luar / lainnya"]
+    assert seg["status_sampel"] == INSUFFICIENT_DATA_LABEL
+    assert seg["median_pasar_rp"] == seg["p25_pasar_rp"] == seg["median_luas_pasar_m2"] == ""
+    assert seg["n_di_bawah_p25"] == ""
+    # The Kost Umik Susi side is the manager's own data and stays.
+    assert seg["harga_kost_min_rp"] == "1200000"
+    assert rows["Semua"]["status_sampel"] == SUFFICIENT_DATA_LABEL
+
+
+def test_snapshot_run_is_deterministic(tmp_path: Path) -> None:
+    first = _run_with_snapshot(tmp_path / "a", "run")
+    second = _run_with_snapshot(tmp_path / "b", "run")
+    for key in first.csv_paths:
+        assert first.csv_paths[key].read_bytes() == second.csv_paths[key].read_bytes(), key
+    for key in first.figure_paths:
+        assert first.figure_paths[key].read_bytes() == second.figure_paths[key].read_bytes(), key
+
+
+def test_snapshot_errors_exit_one_with_clear_message(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    csv_in = _build_synthetic_market_csv(tmp_path / "synth_market.csv", include_small_cell=True)
+    eval_in = _write_synthetic_price_eval(tmp_path / "price-eval.json")
+    rooms, profile = _write_synthetic_snapshot(tmp_path / "snapshot")
+    base = [
+        "--data", str(csv_in),
+        "--home-subdistrict", "KecAlpha",
+        "--price-eval", str(eval_in),
+        "--out-dir", str(tmp_path / "out"),
+        "--figures-dir", str(tmp_path / "fig"),
+    ]
+
+    undated = tmp_path / "snapshot" / "rooms-snapshot.csv"
+    undated.write_bytes(rooms.read_bytes())
+    assert cli_main([*base, "--rooms-snapshot", str(undated)]) == 1
+    assert "YYYY-MM-DD" in capsys.readouterr().err
+
+    broken = tmp_path / "broken" / "rooms-snapshot-2026-12-07.csv"
+    broken.parent.mkdir()
+    broken.write_text("kode,ac\nS-1,ya\n", encoding="utf-8")
+    assert cli_main([*base, "--rooms-snapshot", str(broken)]) == 1
+    assert "kolom wajib" in capsys.readouterr().err
+
+    empty = tmp_path / "empty" / "rooms-snapshot-2026-12-07.csv"
+    empty.parent.mkdir()
+    empty.write_text(ROOM_SNAPSHOT_HEADER + "\n", encoding="utf-8")
+    assert cli_main([*base, "--rooms-snapshot", str(empty)]) == 1
+    assert "tidak memuat satu kamar pun" in capsys.readouterr().err
+
+    assert cli_main([*base, "--kost-profile-snapshot", str(profile)]) == 1
+    assert "hanya dipakai bersama --rooms-snapshot" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()

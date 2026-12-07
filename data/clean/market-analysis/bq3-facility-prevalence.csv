@@ -1,49 +1,49 @@
 cakupan,kode_fasilitas,nama_fasilitas,kategori,n_iklan_ada,n_iklan_total,persen_iklan,n_properti_ada,n_properti_total,persen_properti,status_sampel,kost_umik_susi
-Rungkut,parkir_motor,Parkir motor,Parkir,848,887,95.6,784,817,96.0,cukup,[perlu data pengelola]
-Rungkut,kasur,Kasur,Kamar,806,887,90.9,743,817,90.9,cukup,[perlu data pengelola]
-Rungkut,lemari,Lemari / penyimpanan,Kamar,759,887,85.6,699,817,85.6,cukup,[perlu data pengelola]
-Rungkut,wifi,Wi-Fi,Bersama / kamar,690,887,77.8,640,817,78.3,cukup,[perlu data pengelola]
-Rungkut,dapur,Dapur bersama,Bersama,685,887,77.2,634,817,77.6,cukup,[perlu data pengelola]
-Rungkut,meja,Meja,Kamar,630,887,71.0,575,817,70.4,cukup,[perlu data pengelola]
-Rungkut,kloset_duduk,Kloset duduk,Kamar mandi,610,887,68.8,562,817,68.8,cukup,[perlu data pengelola]
-Rungkut,shower,Shower,Kamar mandi,527,887,59.4,486,817,59.5,cukup,[perlu data pengelola]
-Rungkut,ac,AC,Kamar,492,887,55.5,454,817,55.6,cukup,[perlu data pengelola]
-Rungkut,kulkas_bersama,Kulkas bersama,Bersama,523,887,59.0,482,817,59.0,cukup,[perlu data pengelola]
-Rungkut,k_mandi_dalam,Kamar mandi dalam,Kamar mandi,458,887,51.6,433,817,53.0,cukup,[perlu data pengelola]
-Rungkut,cctv,CCTV,Bersama / keamanan,427,887,48.1,396,817,48.5,cukup,[perlu data pengelola]
-Rungkut,listrik_termasuk,Listrik termasuk tarif,Biaya sewa,243,887,27.4,224,817,27.4,cukup,[perlu data pengelola]
-Rungkut,parkir_mobil,Parkir mobil,Parkir,312,887,35.2,292,817,35.7,cukup,[perlu data pengelola]
-Rungkut,mesin_cuci,Mesin cuci bersama,Bersama,100,887,11.3,94,817,11.5,cukup,[perlu data pengelola]
-Rungkut,air_panas,Air panas / water heater,Kamar mandi,87,887,9.8,86,817,10.5,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),parkir_motor,Parkir motor,Parkir,3531,3742,94.4,3209,3382,94.9,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),kasur,Kasur,Kamar,3434,3742,91.8,3118,3382,92.2,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),lemari,Lemari / penyimpanan,Kamar,3208,3742,85.7,2906,3382,85.9,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),wifi,Wi-Fi,Bersama / kamar,2815,3742,75.2,2580,3382,76.3,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),dapur,Dapur bersama,Bersama,2688,3742,71.8,2459,3382,72.7,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),meja,Meja,Kamar,2583,3742,69.0,2345,3382,69.3,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),kloset_duduk,Kloset duduk,Kamar mandi,2262,3742,60.4,2090,3382,61.8,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),shower,Shower,Kamar mandi,1912,3742,51.1,1771,3382,52.4,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),ac,AC,Kamar,1848,3742,49.4,1707,3382,50.5,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),kulkas_bersama,Kulkas bersama,Bersama,1844,3742,49.3,1691,3382,50.0,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),k_mandi_dalam,Kamar mandi dalam,Kamar mandi,1802,3742,48.2,1692,3382,50.0,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),cctv,CCTV,Bersama / keamanan,1540,3742,41.2,1448,3382,42.8,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),listrik_termasuk,Listrik termasuk tarif,Biaya sewa,1210,3742,32.3,1110,3382,32.8,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),parkir_mobil,Parkir mobil,Parkir,1158,3742,30.9,1076,3382,31.8,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),mesin_cuci,Mesin cuci bersama,Bersama,393,3742,10.5,366,3382,10.8,cukup,[perlu data pengelola]
-Area sekitar (Rungkut + 5 tetangga),air_panas,Air panas / water heater,Kamar mandi,369,3742,9.9,353,3382,10.4,cukup,[perlu data pengelola]
-Surabaya keseluruhan,parkir_motor,Parkir motor,Parkir,8752,9309,94.0,7964,8429,94.5,cukup,[perlu data pengelola]
-Surabaya keseluruhan,kasur,Kasur,Kamar,8236,9309,88.5,7473,8429,88.7,cukup,[perlu data pengelola]
-Surabaya keseluruhan,lemari,Lemari / penyimpanan,Kamar,7678,9309,82.5,6948,8429,82.4,cukup,[perlu data pengelola]
-Surabaya keseluruhan,wifi,Wi-Fi,Bersama / kamar,6416,9309,68.9,5871,8429,69.7,cukup,[perlu data pengelola]
-Surabaya keseluruhan,dapur,Dapur bersama,Bersama,6453,9309,69.3,5921,8429,70.2,cukup,[perlu data pengelola]
-Surabaya keseluruhan,meja,Meja,Kamar,5628,9309,60.5,5105,8429,60.6,cukup,[perlu data pengelola]
-Surabaya keseluruhan,kloset_duduk,Kloset duduk,Kamar mandi,5305,9309,57.0,4872,8429,57.8,cukup,[perlu data pengelola]
-Surabaya keseluruhan,shower,Shower,Kamar mandi,4319,9309,46.4,3971,8429,47.1,cukup,[perlu data pengelola]
-Surabaya keseluruhan,ac,AC,Kamar,4240,9309,45.5,3901,8429,46.3,cukup,[perlu data pengelola]
-Surabaya keseluruhan,kulkas_bersama,Kulkas bersama,Bersama,4034,9309,43.3,3702,8429,43.9,cukup,[perlu data pengelola]
-Surabaya keseluruhan,k_mandi_dalam,Kamar mandi dalam,Kamar mandi,4715,9309,50.6,4405,8429,52.3,cukup,[perlu data pengelola]
-Surabaya keseluruhan,cctv,CCTV,Bersama / keamanan,3498,9309,37.6,3270,8429,38.8,cukup,[perlu data pengelola]
-Surabaya keseluruhan,listrik_termasuk,Listrik termasuk tarif,Biaya sewa,3141,9309,33.7,2880,8429,34.2,cukup,[perlu data pengelola]
-Surabaya keseluruhan,parkir_mobil,Parkir mobil,Parkir,2676,9309,28.7,2472,8429,29.3,cukup,[perlu data pengelola]
-Surabaya keseluruhan,mesin_cuci,Mesin cuci bersama,Bersama,850,9309,9.1,788,8429,9.3,cukup,[perlu data pengelola]
-Surabaya keseluruhan,air_panas,Air panas / water heater,Kamar mandi,969,9309,10.4,899,8429,10.7,cukup,[perlu data pengelola]
+Rungkut,parkir_motor,Parkir motor,Parkir,848,887,95.6,784,817,96.0,cukup,fasilitas bersama (profil kost)
+Rungkut,kasur,Kasur,Kamar,806,887,90.9,743,817,90.9,cukup,"20 dari 20 kamar (100,0%)"
+Rungkut,lemari,Lemari / penyimpanan,Kamar,759,887,85.6,699,817,85.6,cukup,"20 dari 20 kamar (100,0%)"
+Rungkut,wifi,Wi-Fi,Bersama / kamar,690,887,77.8,640,817,78.3,cukup,"20 dari 20 kamar (100,0%); fasilitas bersama (profil kost)"
+Rungkut,dapur,Dapur bersama,Bersama,685,887,77.2,634,817,77.6,cukup,tidak ada pilihan di panel
+Rungkut,meja,Meja,Kamar,630,887,71.0,575,817,70.4,cukup,"0 dari 20 kamar (0,0%)"
+Rungkut,kloset_duduk,Kloset duduk,Kamar mandi,610,887,68.8,562,817,68.8,cukup,"0 dari 20 kamar (0,0%)"
+Rungkut,shower,Shower,Kamar mandi,527,887,59.4,486,817,59.5,cukup,"0 dari 20 kamar (0,0%)"
+Rungkut,ac,AC,Kamar,492,887,55.5,454,817,55.6,cukup,"4 dari 20 kamar (20,0%)"
+Rungkut,kulkas_bersama,Kulkas bersama,Bersama,523,887,59.0,482,817,59.0,cukup,tidak ada pilihan di panel
+Rungkut,k_mandi_dalam,Kamar mandi dalam,Kamar mandi,458,887,51.6,433,817,53.0,cukup,"0 dari 20 kamar (0,0%)"
+Rungkut,cctv,CCTV,Bersama / keamanan,427,887,48.1,396,817,48.5,cukup,fasilitas bersama (profil kost)
+Rungkut,listrik_termasuk,Listrik termasuk tarif,Biaya sewa,243,887,27.4,224,817,27.4,cukup,termasuk harga kamar (profil kost)
+Rungkut,parkir_mobil,Parkir mobil,Parkir,312,887,35.2,292,817,35.7,cukup,tidak dicentang di profil kost
+Rungkut,mesin_cuci,Mesin cuci bersama,Bersama,100,887,11.3,94,817,11.5,cukup,tidak ada pilihan di panel
+Rungkut,air_panas,Air panas / water heater,Kamar mandi,87,887,9.8,86,817,10.5,cukup,"0 dari 20 kamar (0,0%)"
+Area sekitar (Rungkut + 5 tetangga),parkir_motor,Parkir motor,Parkir,3531,3742,94.4,3209,3382,94.9,cukup,fasilitas bersama (profil kost)
+Area sekitar (Rungkut + 5 tetangga),kasur,Kasur,Kamar,3434,3742,91.8,3118,3382,92.2,cukup,"20 dari 20 kamar (100,0%)"
+Area sekitar (Rungkut + 5 tetangga),lemari,Lemari / penyimpanan,Kamar,3208,3742,85.7,2906,3382,85.9,cukup,"20 dari 20 kamar (100,0%)"
+Area sekitar (Rungkut + 5 tetangga),wifi,Wi-Fi,Bersama / kamar,2815,3742,75.2,2580,3382,76.3,cukup,"20 dari 20 kamar (100,0%); fasilitas bersama (profil kost)"
+Area sekitar (Rungkut + 5 tetangga),dapur,Dapur bersama,Bersama,2688,3742,71.8,2459,3382,72.7,cukup,tidak ada pilihan di panel
+Area sekitar (Rungkut + 5 tetangga),meja,Meja,Kamar,2583,3742,69.0,2345,3382,69.3,cukup,"0 dari 20 kamar (0,0%)"
+Area sekitar (Rungkut + 5 tetangga),kloset_duduk,Kloset duduk,Kamar mandi,2262,3742,60.4,2090,3382,61.8,cukup,"0 dari 20 kamar (0,0%)"
+Area sekitar (Rungkut + 5 tetangga),shower,Shower,Kamar mandi,1912,3742,51.1,1771,3382,52.4,cukup,"0 dari 20 kamar (0,0%)"
+Area sekitar (Rungkut + 5 tetangga),ac,AC,Kamar,1848,3742,49.4,1707,3382,50.5,cukup,"4 dari 20 kamar (20,0%)"
+Area sekitar (Rungkut + 5 tetangga),kulkas_bersama,Kulkas bersama,Bersama,1844,3742,49.3,1691,3382,50.0,cukup,tidak ada pilihan di panel
+Area sekitar (Rungkut + 5 tetangga),k_mandi_dalam,Kamar mandi dalam,Kamar mandi,1802,3742,48.2,1692,3382,50.0,cukup,"0 dari 20 kamar (0,0%)"
+Area sekitar (Rungkut + 5 tetangga),cctv,CCTV,Bersama / keamanan,1540,3742,41.2,1448,3382,42.8,cukup,fasilitas bersama (profil kost)
+Area sekitar (Rungkut + 5 tetangga),listrik_termasuk,Listrik termasuk tarif,Biaya sewa,1210,3742,32.3,1110,3382,32.8,cukup,termasuk harga kamar (profil kost)
+Area sekitar (Rungkut + 5 tetangga),parkir_mobil,Parkir mobil,Parkir,1158,3742,30.9,1076,3382,31.8,cukup,tidak dicentang di profil kost
+Area sekitar (Rungkut + 5 tetangga),mesin_cuci,Mesin cuci bersama,Bersama,393,3742,10.5,366,3382,10.8,cukup,tidak ada pilihan di panel
+Area sekitar (Rungkut + 5 tetangga),air_panas,Air panas / water heater,Kamar mandi,369,3742,9.9,353,3382,10.4,cukup,"0 dari 20 kamar (0,0%)"
+Surabaya keseluruhan,parkir_motor,Parkir motor,Parkir,8752,9309,94.0,7964,8429,94.5,cukup,fasilitas bersama (profil kost)
+Surabaya keseluruhan,kasur,Kasur,Kamar,8236,9309,88.5,7473,8429,88.7,cukup,"20 dari 20 kamar (100,0%)"
+Surabaya keseluruhan,lemari,Lemari / penyimpanan,Kamar,7678,9309,82.5,6948,8429,82.4,cukup,"20 dari 20 kamar (100,0%)"
+Surabaya keseluruhan,wifi,Wi-Fi,Bersama / kamar,6416,9309,68.9,5871,8429,69.7,cukup,"20 dari 20 kamar (100,0%); fasilitas bersama (profil kost)"
+Surabaya keseluruhan,dapur,Dapur bersama,Bersama,6453,9309,69.3,5921,8429,70.2,cukup,tidak ada pilihan di panel
+Surabaya keseluruhan,meja,Meja,Kamar,5628,9309,60.5,5105,8429,60.6,cukup,"0 dari 20 kamar (0,0%)"
+Surabaya keseluruhan,kloset_duduk,Kloset duduk,Kamar mandi,5305,9309,57.0,4872,8429,57.8,cukup,"0 dari 20 kamar (0,0%)"
+Surabaya keseluruhan,shower,Shower,Kamar mandi,4319,9309,46.4,3971,8429,47.1,cukup,"0 dari 20 kamar (0,0%)"
+Surabaya keseluruhan,ac,AC,Kamar,4240,9309,45.5,3901,8429,46.3,cukup,"4 dari 20 kamar (20,0%)"
+Surabaya keseluruhan,kulkas_bersama,Kulkas bersama,Bersama,4034,9309,43.3,3702,8429,43.9,cukup,tidak ada pilihan di panel
+Surabaya keseluruhan,k_mandi_dalam,Kamar mandi dalam,Kamar mandi,4715,9309,50.6,4405,8429,52.3,cukup,"0 dari 20 kamar (0,0%)"
+Surabaya keseluruhan,cctv,CCTV,Bersama / keamanan,3498,9309,37.6,3270,8429,38.8,cukup,fasilitas bersama (profil kost)
+Surabaya keseluruhan,listrik_termasuk,Listrik termasuk tarif,Biaya sewa,3141,9309,33.7,2880,8429,34.2,cukup,termasuk harga kamar (profil kost)
+Surabaya keseluruhan,parkir_mobil,Parkir mobil,Parkir,2676,9309,28.7,2472,8429,29.3,cukup,tidak dicentang di profil kost
+Surabaya keseluruhan,mesin_cuci,Mesin cuci bersama,Bersama,850,9309,9.1,788,8429,9.3,cukup,tidak ada pilihan di panel
+Surabaya keseluruhan,air_panas,Air panas / water heater,Kamar mandi,969,9309,10.4,899,8429,10.7,cukup,"0 dari 20 kamar (0,0%)"

@@ -29,7 +29,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="python -m pipelines.market_analysis",
         description=(
             "Pipeline luring Spec 7 room-data-analysis: wrangling 4 tahap, "
-            "agregat BQ1-BQ4 (aturan n>=10, tanpa baris iklan/koordinat), dan 4 grafik PNG."
+            "agregat BQ1-BQ4 (aturan n>=10, tanpa baris iklan/koordinat), dan 4 grafik PNG; "
+            "dengan potret Kost Umik Susi ditambah posisi harga (CSV ke-7, grafik ke-5)."
         ),
     )
     parser.add_argument(
@@ -104,6 +105,21 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_CLEAN_PATH,
         help="Path CSV pertanyaan chatbot nyata teranonimisasi (opsional).",
     )
+    parser.add_argument(
+        "--rooms-snapshot",
+        type=Path,
+        default=None,
+        help=(
+            "Path potret kamar Kost Umik Susi rooms-snapshot-YYYY-MM-DD.csv (Revisi 2, opsional). "
+            "Bila diisi, kolom Kost Umik Susi di BQ3, posisi-harga-kost.csv, dan grafik posisi harga ditulis."
+        ),
+    )
+    parser.add_argument(
+        "--kost-profile-snapshot",
+        type=Path,
+        default=None,
+        help="Path potret profil kost kost-profile-snapshot-YYYY-MM-DD.csv (opsional, bersama --rooms-snapshot).",
+    )
     return parser
 
 
@@ -123,6 +139,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             price_eval_path=args.price_eval,
             chatbot_simulated_path=args.chatbot_simulated,
             chatbot_clean_path=args.chatbot_clean,
+            rooms_snapshot_path=args.rooms_snapshot,
+            kost_profile_snapshot_path=args.kost_profile_snapshot,
         )
     except MarketAnalysisError as exc:
         print(f"Gagal menjalankan pipelines.market_analysis: {exc}", file=sys.stderr)

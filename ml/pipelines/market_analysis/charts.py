@@ -18,8 +18,10 @@ from pipelines.market_analysis.schema import (
     FIG_BQ2,
     FIG_BQ3,
     FIG_BQ4,
+    FIG_PRICE_POSITION,
     SUFFICIENT_DATA_LABEL,
 )
+from pipelines.market_analysis.snapshot import KostSnapshot
 
 _PNG_METADATA: dict[str, str | None] = {
     "Title": None,
@@ -148,7 +150,8 @@ def _plot_bq1_prices(
     ax.spines["right"].set_visible(False)
     ax.xaxis.grid(True)
     ax.yaxis.grid(False)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, frameon=False)
+    if ax.get_legend_handles_labels()[0]:
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, frameon=False)
     fig.text(
         0.01,
         -0.06,
@@ -402,6 +405,115 @@ def _plot_bq4_intents(
     _save_deterministic_png(fig, out_path)
 
 
+def _plot_price_position(
+    position_rows: list[dict[str, Any]],
+    snapshot: KostSnapshot,
+    focus_area: FocusArea,
+    out_path: Path,
+) -> None:
+    """Plot Revisi 2 (RA17): Kost Umik Susi room prices against the home subdistrict P25-P75."""
+    _configure_style()
+    segment_rows = [row for row in position_rows if row["segmen"] != "Semua"]
+    fig, ax = plt.subplots(figsize=(10.2, 4.9))
+    y_base = np.arange(len(segment_rows), dtype=np.float64)
+
+    market_label_done = False
+    kost_label_done = False
+    for idx, row in enumerate(segment_rows):
+        y = y_base[idx]
+        if row["median_pasar_rp"]:
+            p25 = float(row["p25_pasar_rp"]) / 1_000_000.0
+            p75 = float(row["p75_pasar_rp"]) / 1_000_000.0
+            med = float(row["median_pasar_rp"]) / 1_000_000.0
+            ax.barh(
+                y,
+                p75 - p25,
+                left=p25,
+                height=0.42,
+                color="#D1D5DB",
+                edgecolor="#9CA3AF",
+                label=None if market_label_done else f"Pasar {focus_area.home_subdistrict}: P25-P75",
+                zorder=2,
+            )
+            ax.plot(
+                [med, med],
+                [y - 0.24, y + 0.24],
+                color="#111827",
+                linewidth=2.2,
+                label=None if market_label_done else f"Pasar {focus_area.home_subdistrict}: median",
+                zorder=3,
+            )
+            market_label_done = True
+
+        is_ac = row["status_ac"] == "AC"
+        is_kmd = row["status_kamar_mandi"] == "KM Dalam"
+        counts: dict[int, int] = {}
+        for room in snapshot.rooms:
+            if room.is_ac == is_ac and room.is_kmd == is_kmd and room.monthly_price is not None:
+                counts[room.monthly_price] = counts.get(room.monthly_price, 0) + 1
+        for price in sorted(counts):
+            x = price / 1_000_000.0
+            ax.scatter(
+                [x],
+                [y],
+                s=70,
+                marker="D",
+                color="#B45309",
+                edgecolors="white",
+                linewidths=0.8,
+                label=None if kost_label_done else "Kamar Kost Umik Susi (harga panel)",
+                zorder=4,
+            )
+            kost_label_done = True
+            ax.annotate(
+                f"{counts[price]} kamar",
+                (x, y),
+                xytext=(0, 11),
+                textcoords="offset points",
+                ha="center",
+                fontsize=8,
+                color="#92400E",
+            )
+
+    # Room the ends so a room price on the edge of the range stays visible.
+    xs = [
+        float(value) / 1_000_000.0
+        for row in segment_rows
+        for value in (row["p25_pasar_rp"], row["p75_pasar_rp"])
+        if value
+    ] + [room.monthly_price / 1_000_000.0 for room in snapshot.rooms if room.monthly_price is not None]
+    if xs:
+        ax.set_xlim(min(xs) - 0.08, max(xs) + 0.08)
+
+    y_labels = []
+    for row in segment_rows:
+        n_market = row["n_iklan_pasar"]
+        y_labels.append(f"{row['status_ac']} + {row['status_kamar_mandi']}\n(iklan pasar n={n_market}; kamar kost {row['n_kamar_kost']})")
+    ax.set_yticks(y_base)
+    ax.set_yticklabels(y_labels)
+    ax.invert_yaxis()
+    ax.set_xlabel("Harga sewa per bulan (juta rupiah)")
+    ax.set_title(
+        f"Posisi Harga Kamar Kost Umik Susi terhadap Pasar {focus_area.home_subdistrict} (potret {snapshot.snapshot_date})",
+        pad=12,
+        fontweight="bold",
+    )
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.xaxis.grid(True)
+    ax.yaxis.grid(False)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, frameon=False)
+    fig.text(
+        0.01,
+        -0.08,
+        "Sumber: harga kamar dari panel pengelola (potret katalog) dan agregat iklan kamar kost Mamikos tanpa kontrakan (12 Nov 2026; harga iklan; n >= 10). Potret, bukan penilaian harga.",
+        fontsize=8,
+        color="#4B5563",
+    )
+    fig.tight_layout()
+    _save_deterministic_png(fig, out_path)
+
+
 def generate_all_charts(
     *,
     bq1_rows: list[dict[str, Any]],
@@ -411,8 +523,10 @@ def generate_all_charts(
     focus_area: FocusArea,
     figures_dir: Path,
     model_iteration: int = 3,
+    position_rows: list[dict[str, Any]] | None = None,
+    snapshot: KostSnapshot | None = None,
 ) -> dict[str, Path]:
-    """Generate all 4 deterministic Indonesian PNG charts in figures_dir."""
+    """Generate the 4 deterministic Indonesian PNG charts, plus the price position chart with a snapshot."""
     figures_dir.mkdir(parents=True, exist_ok=True)
     paths = {
         "bq1": figures_dir / FIG_BQ1,
@@ -424,4 +538,7 @@ def generate_all_charts(
     _plot_bq2_ac_gap(bq2_rows, focus_area, paths["bq2"], model_iteration=model_iteration)
     _plot_bq3_facilities(bq3_rows, focus_area, paths["bq3"])
     _plot_bq4_intents(bq4_rows, paths["bq4"])
+    if position_rows is not None and snapshot is not None:
+        paths["posisi"] = figures_dir / FIG_PRICE_POSITION
+        _plot_price_position(position_rows, snapshot, focus_area, paths["posisi"])
     return paths

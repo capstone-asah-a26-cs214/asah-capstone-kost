@@ -84,6 +84,63 @@ FIG_BQ2 = "bq2-selisih-harga-ac-non-ac.png"
 FIG_BQ3 = "bq3-fasilitas-umum-sekitar.png"
 FIG_BQ4 = "bq4-sebaran-intent-chatbot.png"
 
+# Revisi 2 (RA13-RA17): Kost Umik Susi snapshot inputs and outputs.
+CSV_PRICE_POSITION = "posisi-harga-kost.csv"
+FIG_PRICE_POSITION = "posisi-harga-kamar-kost.png"
+
+ROOM_SNAPSHOT_COLUMNS: tuple[str, ...] = (
+    "kode",
+    "ac",
+    "kamar_mandi",
+    "luas_m2",
+    "harga_bulanan",
+    "status",
+    "status_simulasi",
+    "fasilitas_kamar",
+)
+PROFILE_SNAPSHOT_COLUMNS: tuple[str, ...] = ("butir", "nilai")
+
+SNAPSHOT_STATUS_ORDER: tuple[str, ...] = ("tersedia", "terisi", "belum_terkonfirmasi")
+
+NO_PANEL_OPTION_VALUE = "tidak ada pilihan di panel"
+
+
+@dataclass(frozen=True)
+class KostFacilitySource:
+    """Where the Kost Umik Susi value of one BQ3 facility comes from (RA14).
+
+    kind: "room_label" (labels in fasilitas_kamar), "room_ac" (the ac column),
+    "profile" (a shared-facility key of the kost profile), "electricity"
+    (the electricity row of the profile), or "none" (no option in the panel).
+    A facility may have a room source and a profile source (Wi-Fi).
+    """
+
+    room_label: str | None = None
+    room_ac: bool = False
+    profile_key: str | None = None
+    electricity: bool = False
+
+
+KOST_FACILITY_SOURCES: dict[str, KostFacilitySource] = {
+    "wifi": KostFacilitySource(room_label="Wi-Fi", profile_key="shared_wifi"),
+    "kasur": KostFacilitySource(room_label="Kasur"),
+    "lemari": KostFacilitySource(room_label="Lemari"),
+    "parkir_motor": KostFacilitySource(profile_key="motorcycle_parking"),
+    "ac": KostFacilitySource(room_ac=True),
+    "k_mandi_dalam": KostFacilitySource(room_label="Kamar mandi dalam"),
+    "kloset_duduk": KostFacilitySource(room_label="Kloset duduk"),
+    "meja": KostFacilitySource(room_label="Meja belajar"),
+    "dapur": KostFacilitySource(),
+    "cctv": KostFacilitySource(profile_key="cctv"),
+    "kulkas_bersama": KostFacilitySource(),
+    "parkir_mobil": KostFacilitySource(profile_key="car_parking"),
+    "air_panas": KostFacilitySource(room_label="Air panas"),
+    "shower": KostFacilitySource(room_label="Shower"),
+    "mesin_cuci": KostFacilitySource(),
+    "listrik_termasuk": KostFacilitySource(electricity=True),
+}
+ELECTRICITY_PROFILE_KEY = "listrik_termasuk_harga"
+
 
 @dataclass(frozen=True)
 class FacilitySpec:

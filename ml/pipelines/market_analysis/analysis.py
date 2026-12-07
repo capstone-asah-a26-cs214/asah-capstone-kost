@@ -24,14 +24,19 @@ from pipelines.market_analysis.schema import (
     CURATED_FACILITIES,
     ELECTRICITY_STATUS_ORDER,
     INSUFFICIENT_DATA_LABEL,
+    ELECTRICITY_PROFILE_KEY,
     INTENT_LABELS_ID,
+    KOST_FACILITY_SOURCES,
     KOST_PLACEHOLDER_VALUE,
     MIN_GROUP_N,
+    NO_PANEL_OPTION_VALUE,
     SIZE_BAND_ORDER,
+    SNAPSHOT_STATUS_ORDER,
     SUFFICIENT_DATA_LABEL,
     FacilitySpec,
     MarketAnalysisError,
 )
+from pipelines.market_analysis.snapshot import KostSnapshot, SnapshotRoom
 from pipelines.price_prediction.schema import TARGET_COLUMN
 
 
@@ -499,11 +504,59 @@ def _facility_mask(df: pd.DataFrame, spec: FacilitySpec) -> np.ndarray:
     return mask
 
 
+def _percent_id(numerator: int, denominator: int) -> str:
+    return f"{(numerator / denominator) * 100.0:.1f}".replace(".", ",")
+
+
+def kost_facility_value(facility_code: str, snapshot: KostSnapshot | None) -> str:
+    """Kost Umik Susi value of one BQ3 facility from the snapshot (RA14).
+
+    Without a snapshot the old placeholder stays. A facility that is not ticked
+    is written as "not ticked", never as "absent".
+    """
+    if snapshot is None:
+        return KOST_PLACEHOLDER_VALUE
+    source = KOST_FACILITY_SOURCES[facility_code]
+    rooms = snapshot.rooms
+    n_rooms = len(rooms)
+    parts: list[str] = []
+
+    if source.room_ac or source.room_label is not None:
+        if source.room_ac:
+            n_has = sum(1 for room in rooms if room.is_ac)
+        else:
+            n_has = sum(1 for room in rooms if source.room_label in room.facilities)
+        parts.append(f"{n_has} dari {n_rooms} kamar ({_percent_id(n_has, n_rooms)}%)")
+
+    if source.profile_key is not None:
+        value = snapshot.profile.get(source.profile_key)
+        if value is None:
+            parts.append(KOST_PLACEHOLDER_VALUE)
+        elif value == "ya":
+            parts.append("fasilitas bersama (profil kost)")
+        else:
+            parts.append("tidak dicentang di profil kost")
+
+    if source.electricity:
+        value = snapshot.profile.get(ELECTRICITY_PROFILE_KEY)
+        if value == "termasuk":
+            parts.append("termasuk harga kamar (profil kost)")
+        elif value == "tidak":
+            parts.append("tidak termasuk harga kamar (profil kost)")
+        elif value == "tidak_diketahui":
+            parts.append("belum diisi di profil kost")
+        else:
+            parts.append(KOST_PLACEHOLDER_VALUE)
+
+    return "; ".join(parts) if parts else NO_PANEL_OPTION_VALUE
+
+
 def compute_bq3_facilities(
     clean_df: pd.DataFrame,
     focus_area: FocusArea,
     *,
     min_group_n: int = MIN_GROUP_N,
+    snapshot: KostSnapshot | None = None,
 ) -> list[dict[str, Any]]:
     """Compute BQ3 facility prevalence (listing-level and unique property group_id level)."""
     home = focus_area.home_subdistrict
@@ -562,9 +615,164 @@ def compute_bq3_facilities(
                     "n_properti_total": n_prop_total,
                     "persen_properti": pct_prop,
                     "status_sampel": status,
-                    "kost_umik_susi": KOST_PLACEHOLDER_VALUE,
+                    "kost_umik_susi": kost_facility_value(spec.code, snapshot),
                 }
             )
+    return rows
+
+
+PRICE_POSITION_FIELDS: list[str] = [
+    "segmen",
+    "status_ac",
+    "status_kamar_mandi",
+    "tanggal_snapshot",
+    "n_kamar_kost",
+    "n_tersedia",
+    "n_terisi",
+    "n_belum_terkonfirmasi",
+    "n_status_simulasi",
+    "n_kamar_berharga",
+    "harga_kost_min_rp",
+    "harga_kost_median_rp",
+    "harga_kost_maks_rp",
+    "n_di_bawah_p25",
+    "n_di_p25_p75",
+    "n_di_atas_p75",
+    "n_kamar_berukuran",
+    "luas_kost_min_m2",
+    "luas_kost_maks_m2",
+    "harga_per_m2_kost_min_rp",
+    "harga_per_m2_kost_maks_rp",
+    "wilayah_pasar",
+    "n_iklan_pasar",
+    "median_pasar_rp",
+    "p25_pasar_rp",
+    "p75_pasar_rp",
+    "n_iklan_pasar_berukuran",
+    "median_luas_pasar_m2",
+    "p25_luas_pasar_m2",
+    "p75_luas_pasar_m2",
+    "median_harga_per_m2_pasar_rp",
+    "p25_harga_per_m2_pasar_rp",
+    "p75_harga_per_m2_pasar_rp",
+    "status_sampel",
+]
+
+
+def _number_text(value: float, digits: int) -> str:
+    text = f"{value:.{digits}f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def _percentiles(values: np.ndarray) -> tuple[float, float, float]:
+    p25, median, p75 = np.percentile(values, [25, 50, 75])
+    return float(p25), float(median), float(p75)
+
+
+def compute_price_position(
+    clean_df: pd.DataFrame,
+    focus_area: FocusArea,
+    snapshot: KostSnapshot,
+    *,
+    min_group_n: int = MIN_GROUP_N,
+) -> list[dict[str, Any]]:
+    """Position of Kost Umik Susi room prices against the home subdistrict market (RA15).
+
+    A snapshot on one date, not a judgement of the prices. The market side
+    follows the n >= min_group_n rule; the Kost Umik Susi side is the
+    manager's own public catalogue data and is shown as it is.
+    """
+    home = focus_area.home_subdistrict
+    market = clean_df.loc[clean_df["subdistrict"] == home]
+
+    segments: list[tuple[str, str, str, Any, Any]] = []
+    for ac_label in AC_STATUS_ORDER:
+        for bath_label in BATH_STATUS_ORDER:
+            segments.append(
+                (f"{ac_label} + {bath_label}", ac_label, bath_label, ac_label == "AC", bath_label == "KM Dalam")
+            )
+    segments.append(("Semua", "Semua", "Semua", None, None))
+
+    rows: list[dict[str, Any]] = []
+    for name, ac_label, bath_label, ac_flag, kmd_flag in segments:
+        if ac_flag is None:
+            seg_market = market
+            seg_rooms: list[SnapshotRoom] = list(snapshot.rooms)
+        else:
+            seg_market = market.loc[(market["is_ac"] == ac_flag) & (market["is_kmd"] == kmd_flag)]
+            seg_rooms = [room for room in snapshot.rooms if room.is_ac == ac_flag and room.is_kmd == kmd_flag]
+
+        row: dict[str, Any] = {field: "" for field in PRICE_POSITION_FIELDS}
+        row.update(
+            {
+                "segmen": name,
+                "status_ac": ac_label,
+                "status_kamar_mandi": bath_label,
+                "tanggal_snapshot": snapshot.snapshot_date,
+                "wilayah_pasar": home,
+            }
+        )
+
+        # Kost Umik Susi side.
+        real_status = [room for room in seg_rooms if not room.status_simulated]
+        row["n_kamar_kost"] = len(seg_rooms)
+        row["n_tersedia"] = sum(1 for room in real_status if room.status == SNAPSHOT_STATUS_ORDER[0])
+        row["n_terisi"] = sum(1 for room in real_status if room.status == SNAPSHOT_STATUS_ORDER[1])
+        row["n_belum_terkonfirmasi"] = sum(1 for room in real_status if room.status == SNAPSHOT_STATUS_ORDER[2])
+        row["n_status_simulasi"] = len(seg_rooms) - len(real_status)
+        prices = [room.monthly_price for room in seg_rooms if room.monthly_price is not None]
+        row["n_kamar_berharga"] = len(prices)
+        if prices:
+            row["harga_kost_min_rp"] = str(min(prices))
+            row["harga_kost_median_rp"] = _format_int_rp(float(np.median(np.asarray(prices, dtype=np.float64))))
+            row["harga_kost_maks_rp"] = str(max(prices))
+        sized = [room for room in seg_rooms if room.area_m2 is not None]
+        row["n_kamar_berukuran"] = len(sized)
+        if sized:
+            areas = [float(room.area_m2) for room in sized]  # type: ignore[arg-type]
+            row["luas_kost_min_m2"] = _number_text(min(areas), 2)
+            row["luas_kost_maks_m2"] = _number_text(max(areas), 2)
+            per_m2 = [room.monthly_price / room.area_m2 for room in sized if room.monthly_price is not None]  # type: ignore[operator]
+            if per_m2:
+                row["harga_per_m2_kost_min_rp"] = _format_int_rp(min(per_m2))
+                row["harga_per_m2_kost_maks_rp"] = _format_int_rp(max(per_m2))
+
+        # Market side (home subdistrict), n >= min_group_n.
+        n_market = int(len(seg_market))
+        row["n_iklan_pasar"] = n_market
+        status = SUFFICIENT_DATA_LABEL
+        if n_market >= min_group_n:
+            p25, median, p75 = _percentiles(seg_market[TARGET_COLUMN].to_numpy(dtype=np.float64))
+            row["median_pasar_rp"] = _format_int_rp(median)
+            row["p25_pasar_rp"] = _format_int_rp(p25)
+            row["p75_pasar_rp"] = _format_int_rp(p75)
+            low = int(row["p25_pasar_rp"])
+            high = int(row["p75_pasar_rp"])
+            row["n_di_bawah_p25"] = sum(1 for price in prices if price < low)
+            row["n_di_p25_p75"] = sum(1 for price in prices if low <= price <= high)
+            row["n_di_atas_p75"] = sum(1 for price in prices if price > high)
+        else:
+            status = INSUFFICIENT_DATA_LABEL
+
+        sizes = pd.to_numeric(seg_market["size_m2"], errors="coerce").to_numpy(dtype=np.float64)
+        valid = np.isfinite(sizes) & (sizes > 0)
+        n_sized = int(np.sum(valid))
+        row["n_iklan_pasar_berukuran"] = n_sized
+        if n_sized >= min_group_n:
+            sized_prices = seg_market[TARGET_COLUMN].to_numpy(dtype=np.float64)[valid]
+            a25, amed, a75 = _percentiles(sizes[valid])
+            row["median_luas_pasar_m2"] = _number_text(amed, 1)
+            row["p25_luas_pasar_m2"] = _number_text(a25, 1)
+            row["p75_luas_pasar_m2"] = _number_text(a75, 1)
+            m25, mmed, m75 = _percentiles(sized_prices / sizes[valid])
+            row["median_harga_per_m2_pasar_rp"] = _format_int_rp(mmed)
+            row["p25_harga_per_m2_pasar_rp"] = _format_int_rp(m25)
+            row["p75_harga_per_m2_pasar_rp"] = _format_int_rp(m75)
+        elif status == SUFFICIENT_DATA_LABEL:
+            status = f"harga {SUFFICIENT_DATA_LABEL}; luas {INSUFFICIENT_DATA_LABEL}"
+
+        row["status_sampel"] = status
+        rows.append(row)
     return rows
 
 

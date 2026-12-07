@@ -9,11 +9,13 @@ from typing import Any
 
 from pipelines.chatbot_dataset.validate import DEFAULT_CLEAN_PATH, DEFAULT_SIMULATED_PATH
 from pipelines.market_analysis.analysis import (
+    PRICE_POSITION_FIELDS,
     PriceModelReference,
     compute_bq1_price_segments,
     compute_bq2_ac_gap,
     compute_bq3_facilities,
     compute_bq4_chatbot_intents,
+    compute_price_position,
     load_price_model_reference,
     write_deterministic_csv,
 )
@@ -24,6 +26,7 @@ from pipelines.market_analysis.schema import (
     CSV_BQ2_AC_GAP,
     CSV_BQ3_FACILITIES,
     CSV_BQ4_INTENTS,
+    CSV_PRICE_POSITION,
     CSV_SANITY_CHECKS,
     CSV_WRANGLING_SUMMARY,
     DEFAULT_NEIGHBOR_COUNT,
@@ -31,6 +34,7 @@ from pipelines.market_analysis.schema import (
     MIN_GROUP_N,
     MarketAnalysisError,
 )
+from pipelines.market_analysis.snapshot import KostSnapshot, load_kost_snapshot
 from pipelines.market_analysis.wrangling import wrangle_market_dataset
 from pipelines.price_prediction.data import resolve_data_path
 from pipelines.price_prediction.schema import PricePipelineError
@@ -71,10 +75,21 @@ def run_market_analysis(
     chatbot_simulated_path: Path = DEFAULT_SIMULATED_PATH,
     chatbot_clean_path: Path | None = DEFAULT_CLEAN_PATH,
     environ: Mapping[str, str] | None = None,
+    rooms_snapshot_path: Path | str | None = None,
+    kost_profile_snapshot_path: Path | str | None = None,
 ) -> MarketAnalysisResult:
-    """Run full 4-stage wrangling, BQ1-BQ4 aggregate calculations, and 4 Indonesian PNG charts."""
+    """Run full 4-stage wrangling, BQ1-BQ4 aggregate calculations, and 4 Indonesian PNG charts.
+
+    With ``rooms_snapshot_path`` (Revisi 2) the Kost Umik Susi column of BQ3 is
+    filled from the snapshot, and the price position CSV and chart are added.
+    """
     if min_group_n < 1:
         raise MarketAnalysisError("min_group_n harus >= 1.")
+    if rooms_snapshot_path is None and kost_profile_snapshot_path is not None:
+        raise MarketAnalysisError("--kost-profile-snapshot hanya dipakai bersama --rooms-snapshot.")
+    snapshot: KostSnapshot | None = None
+    if rooms_snapshot_path is not None:
+        snapshot = load_kost_snapshot(rooms_snapshot_path, kost_profile_snapshot_path)
 
     try:
         resolved_csv = resolve_data_path(data_path, environ=environ)
@@ -94,7 +109,12 @@ def run_market_analysis(
 
     bq1_rows = compute_bq1_price_segments(wrangled.clean_df, focus_area, min_group_n=min_group_n)
     bq2_rows = compute_bq2_ac_gap(wrangled.clean_df, focus_area, model_ref, min_group_n=min_group_n)
-    bq3_rows = compute_bq3_facilities(wrangled.clean_df, focus_area, min_group_n=min_group_n)
+    bq3_rows = compute_bq3_facilities(wrangled.clean_df, focus_area, min_group_n=min_group_n, snapshot=snapshot)
+    position_rows = (
+        compute_price_position(wrangled.clean_df, focus_area, snapshot, min_group_n=min_group_n)
+        if snapshot is not None
+        else None
+    )
     bq4_rows = compute_bq4_chatbot_intents(
         chatbot_simulated_path=chatbot_simulated_path,
         chatbot_clean_path=chatbot_clean_path,
@@ -190,6 +210,8 @@ def run_market_analysis(
             bq4_rows,
         ),
     ]
+    if position_rows is not None:
+        csv_specs.append(("posisi", CSV_PRICE_POSITION, PRICE_POSITION_FIELDS, position_rows))
 
     csv_paths: dict[str, Path] = {}
     row_counts: dict[str, int] = {}
@@ -207,6 +229,8 @@ def run_market_analysis(
         focus_area=focus_area,
         figures_dir=figures_dir,
         model_iteration=model_ref.iteration,
+        position_rows=position_rows,
+        snapshot=snapshot,
     )
 
     return MarketAnalysisResult(
