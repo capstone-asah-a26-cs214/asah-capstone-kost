@@ -1,7 +1,7 @@
 {
   "label": "Evaluasi percakapan chatbot (spec chatbot-conversation R8)",
   "generated_by": "python -m pipelines.chat_conversation_evaluation",
-  "run_date": "2026-12-05",
+  "run_date": "2026-12-07",
   "seed": 42,
   "seed_note": "Tidak ada pengacakan; urutan percakapan mengikuti berkas data.",
   "embedding_model": "gemini-embedding-001",
@@ -20,13 +20,21 @@
     "model": "gemini-3.5-flash-lite",
     "location": "global",
     "thinking_level": "LOW",
-    "new_calls": 54,
-    "cache_hits": 0,
+    "new_calls": 0,
+    "cache_hits": 54,
     "failed_calls": 0,
     "retried_calls": 0,
     "budget": 500
   },
-  "before_judge": null,
+  "before_judge": {
+    "path": "chat-conversation-results.json",
+    "gemini": "Gemini sungguhan lewat penilai putaran 3, respons di-cache di luar repo; isi jawaban tidak dinilai manusia",
+    "match": 46,
+    "total": 47,
+    "pills_answered_when_tapped": 34,
+    "pills": 34,
+    "gemini_calls": 54
+  },
   "data": {
     "conversations": {
       "path": "data/simulated/chat-conversation/conversations.json",

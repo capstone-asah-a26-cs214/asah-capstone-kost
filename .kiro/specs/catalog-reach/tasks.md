@@ -21,3 +21,13 @@
 - [x] 15. e2e `catalog-reach.spec.ts` (360 px dan 1280 px), lalu gerbang penuh `web` dan `ml`. (R1–R4)
 - [x] 16. Evaluasi chatbot dengan Gemini sungguhan, dilaporkan apa adanya. (R5.11)
 - [x] 17. Commit, push, deploy `kost-ml` lalu `kost-web`, verifikasi live baca-saja, `docs/STATUS.md`. (R5.10, R6, R7)
+
+Tindak lanjut (keputusan pemilik repo, 7 Desember 2026):
+
+- [x] 18. Dokumen lebih dulu: berkas spec, `docs/api-contract.md` 0.21, `docs/keputusan.md`, `docs/panduan-pengelola.md`. (R4.8–R4.12, R11.6)
+- [x] 19. Publik: "Kamar yang masih tersedia", dengan test unit dan e2e pada 360 px dan 1280 px. (R4.8–R4.12, CR15)
+- [x] 20. `kost-ml`: fasilitas bersama tanpa Gemini, pytest, dan ekspor `docs/openapi.json`. (R11.1–R11.5, CR16, CR17)
+- [x] 21. Prefetch: test e2e build standalone untuk halaman pengelola, dengan bukti sebelum dan sesudah, lalu perbaikan tautan yang terbukti bocor. (R10.5, R10.6)
+- [x] 22. Gerbang penuh `web` dan `ml`, lalu evaluasi chatbot dengan Gemini sungguhan, dilaporkan apa adanya. (R11.7)
+- [x] 23. Skrip pemeriksaan pradeploy dan cek live, dengan uji diri penahan keluaran. (R12)
+- [ ] 24. Commit, push, deploy `kost-ml` lalu `kost-web` setelah pemeriksaan pradeploy lulus, uji live baca-saja, `docs/STATUS.md`. (R12.1, R12.4)

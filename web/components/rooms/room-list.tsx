@@ -133,9 +133,16 @@ function RoomRow({ room }: { room: AdminRoom }) {
   const fullTime = formatWibDateTime(room.statusUpdatedAt);
   const isDraft = room.verificationStatus !== "verified";
   const notInCatalog = room.isActive && isDraft;
+  // Not prefetched: after a room save had revalidated the panel layout, a
+  // prefetch of one room's edit page made the standalone server write the
+  // shell of /pengelola/kamar/[code] again with that room's code in it, under
+  // .next/server/route-cache on disk (catalog-reach R10.5, R10.6, found by
+  // e2e/standalone-prefetch.spec.ts; CLAUDE.md section 11 allows only shells
+  // without room data there). Same fix as the dashboard links.
   return (
     <Link
       href={roomEditPath(room.code)}
+      prefetch={false}
       data-testid="room-row"
       data-code={room.code}
       className={`flex min-h-11 items-start gap-3 rounded-2xl bg-surface p-3 hover:border-ink ${

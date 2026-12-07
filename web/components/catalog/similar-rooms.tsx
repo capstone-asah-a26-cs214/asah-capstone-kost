@@ -1,13 +1,23 @@
 import { loadPublicRooms } from "@/lib/server/catalog-page";
 import type { PublicRoom } from "@/lib/server/rooms";
-import { SIMILAR_ROOMS_NOTE, SIMILAR_ROOMS_TITLE, similarRooms, wantsSimilarRooms } from "@/lib/similar-rooms";
+import {
+  AVAILABLE_ROOMS_NOTE,
+  AVAILABLE_ROOMS_TITLE,
+  availableRoomsFallback,
+  SIMILAR_ROOMS_NOTE,
+  SIMILAR_ROOMS_TITLE,
+  similarRooms,
+  wantsSimilarRooms,
+} from "@/lib/similar-rooms";
 import { RoomCard } from "./room-card";
 
 // "Kamar lain yang mirip" under the page of an occupied or unconfirmed room
 // (spec catalog-reach R4; design 6). A server component inside its own
 // Suspense: the list of public rooms is read only for those two statuses
-// (R4.7), through the request-scoped loader. No matching room, or a failed
-// read, renders nothing, and the rest of the page stays (R4.5, R4.6).
+// (R4.7), through the request-scoped loader, once. When no room is similar,
+// "Kamar yang masih tersedia" is shown instead (R4.8–R4.12, design 12.1).
+// No room at all, or a failed read, renders nothing, and the rest of the
+// page stays (R4.5, R4.6, R4.11).
 
 export async function SimilarRoomsSection({ room }: { room: PublicRoom }) {
   if (!wantsSimilarRooms(room.status)) return null;
@@ -18,19 +28,24 @@ export async function SimilarRoomsSection({ room }: { room: PublicRoom }) {
     return null;
   }
   const similar = similarRooms(room, rooms);
-  if (similar.length === 0) return null;
+  const kind = similar.length > 0 ? "similar" : "available";
+  const shown = kind === "similar" ? similar : availableRoomsFallback(room, rooms);
+  if (shown.length === 0) return null;
+  const title = kind === "similar" ? SIMILAR_ROOMS_TITLE : AVAILABLE_ROOMS_TITLE;
+  const note = kind === "similar" ? SIMILAR_ROOMS_NOTE : AVAILABLE_ROOMS_NOTE;
   return (
     <section
       aria-labelledby="similar-rooms-title"
       data-testid="similar-rooms"
+      data-kind={kind}
       className="order-8 space-y-3 md:col-span-2 lg:order-none lg:col-span-12 lg:col-start-1"
     >
       <h2 id="similar-rooms-title" className="text-lg font-extrabold text-ink">
-        {SIMILAR_ROOMS_TITLE}
+        {title}
       </h2>
-      <p className="text-sm text-ink-2">{SIMILAR_ROOMS_NOTE}</p>
+      <p className="text-sm text-ink-2">{note}</p>
       <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {similar.map((item) => (
+        {shown.map((item) => (
           <li key={item.code} data-testid="similar-room" data-code={item.code}>
             <RoomCard room={item} eager={false} />
           </li>

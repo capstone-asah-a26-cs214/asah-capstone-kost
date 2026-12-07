@@ -31,6 +31,13 @@ export const RESTART_SERVER = {
   publicBaseUrl: "https://kost-empat.example.test",
 } as const;
 
+// The same build once more, started and stopped by
+// e2e/standalone-prefetch.spec.ts itself (catalog-reach R10.5, R10.6).
+export const PREFETCH_SERVER = {
+  port: 3112,
+  publicBaseUrl: "https://kost-duabelas.example.test",
+} as const;
+
 // Two more runs of the same build for e2e/secrets-and-logs.spec.ts (task
 // 57), started by the test so it can read their output: one with the
 // emulators, one with Firebase Authentication unreachable.

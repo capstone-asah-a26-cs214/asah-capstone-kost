@@ -487,8 +487,10 @@ def test_a_new_topic_is_searched_alone() -> None:
     embedder = RecordingEmbedder()
     client, _, _ = build_client(classifier=FixedClassifier("facilities"), embedder=embedder)
     history = [{"role": "user", "content": "harga kamar berapa?"}, {"role": "assistant", "content": "x"}]
-    client.post("/chat", json=full_payload("parkir motor ada?", history=history))
-    assert embedder.queries == ["parkir motor ada?", "harga kamar berapa?"]
+    # Since catalog-reach R11 "parkir motor ada?" gets the fixed sentence without any embedding;
+    # "bayar" keeps this question on the retrieval path.
+    client.post("/chat", json=full_payload("parkir motor bayar ga?", history=history))
+    assert embedder.queries == ["parkir motor bayar ga?", "harga kamar berapa?"]
     assert is_follow_up("yang AC?") and is_follow_up("kalau non AC gimana")
     assert not is_follow_up("parkir motor ada?") and not is_follow_up("yang kamar depan harganya berapa kak?")
 

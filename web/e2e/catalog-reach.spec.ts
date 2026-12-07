@@ -13,7 +13,7 @@ import {
   EXPIRED_AVAILABLE_FROM_TITLE,
   completenessReasonText,
 } from "@/lib/room-completeness";
-import { SIMILAR_ROOMS_TITLE } from "@/lib/similar-rooms";
+import { AVAILABLE_ROOMS_TITLE, SIMILAR_ROOMS_TITLE } from "@/lib/similar-rooms";
 import { SERVERS } from "./env";
 import { clearFirestore, seedPhoto, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
@@ -211,6 +211,42 @@ test.describe('the "Tersedia mulai" label and similar rooms (R3, R4)', () => {
   }
 });
 
+// Follow-up of 7 December 2026 (R4.8-R4.12). E2E-CR-O3 is occupied, without
+// AC and without an ensuite bathroom, so no available room is similar to it
+// (E2E-CR-A4 has no AC but has an ensuite bathroom). Two extra available rooms
+// without an ensuite bathroom, cheaper than every other room, set the order.
+test.describe('"Kamar yang masih tersedia" when no room is similar (R4.8-R4.12)', () => {
+  for (const viewport of VIEWPORTS) {
+    test(`shows up to 3 available rooms, cheapest first, at ${viewport.name} px`, async ({ page }) => {
+      await seedRoom("E2E-CR-C1", { ...COMPLETE, status: "available", monthlyPrice: 690000 });
+      await seedRoom("E2E-CR-C2", { ...COMPLETE, status: "available", monthlyPrice: 700000 });
+      await seedRoom("E2E-CR-O3", { ...COMPLETE, status: "occupied", hasAc: false, facilities: ["bed"], monthlyPrice: 950000 });
+      await atSize(page, viewport);
+      await page.goto("/kamar/E2E-CR-O3");
+      const section = page.getByTestId("similar-rooms");
+      await expect(section).toHaveAttribute("data-kind", "available");
+      await expect(section.getByRole("heading", { level: 2 })).toHaveText(AVAILABLE_ROOMS_TITLE);
+      await expect(section).not.toContainText(SIMILAR_ROOMS_TITLE);
+      await expect(section.getByTestId("similar-room")).toHaveCount(3);
+      // Rp690.000, Rp700.000, then the cheapest Rp750.000 room by code.
+      expect(await section.getByTestId("similar-room").evaluateAll((items) => items.map((item) => item.getAttribute("data-code")))).toEqual([
+        "E2E-CR-C1",
+        "E2E-CR-C2",
+        "E2E-CR-A1",
+      ]);
+      // No simulated room, no room that is not available.
+      await expect(section).not.toContainText("E2E-CR-S1");
+      await expect(section).not.toContainText("E2E-CR-O1");
+      await checkPhone(page, viewport);
+
+      // A room with similar rooms still shows only those (R4.12).
+      await page.goto("/kamar/E2E-CR-O1");
+      await expect(page.getByTestId("similar-rooms")).toHaveAttribute("data-kind", "similar");
+      await expect(page.getByRole("heading", { name: AVAILABLE_ROOMS_TITLE })).toHaveCount(0);
+    });
+  }
+});
+
 test.describe("what a crawler reads (R6, R7)", () => {
   const base = SERVERS[0].publicBaseUrl;
 
@@ -270,4 +306,22 @@ test.describe("the completeness card with every room complete (R1.4)", () => {
     await expect(page.getByTestId("expired-available-from")).toHaveCount(0);
     await expectFitsPhoneWidth(page);
   });
+});
+
+// After the test above: no room is available at all, only a simulated one.
+test.describe("no section when no room is available (R4.11)", () => {
+  for (const viewport of VIEWPORTS) {
+    test(`shows neither similar nor available rooms at ${viewport.name} px`, async ({ page }) => {
+      await clearFirestore();
+      await seedRoom("E2E-CR-O4", { ...COMPLETE, status: "occupied", monthlyPrice: 800000 });
+      await seedRoom("E2E-CR-U1", { ...COMPLETE, status: "unconfirmed" });
+      await seedRoom("E2E-CR-S1", { status: "available", facilities: [], dataSource: "simulated", statusSource: "simulated" });
+      await atSize(page, viewport);
+      await page.goto("/kamar/E2E-CR-O4");
+      await expect(page.locator('main [data-status="occupied"]').first()).toHaveText("Terisi");
+      await expect(page.getByTestId("similar-rooms")).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: AVAILABLE_ROOMS_TITLE })).toHaveCount(0);
+      if (viewport.width === 360) await expectFitsPhoneWidth(page);
+    });
+  }
 });

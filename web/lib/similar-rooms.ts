@@ -71,3 +71,32 @@ export function similarRooms<Room extends SimilarRoomFacts>(
     })
     .slice(0, limit);
 }
+
+// "Kamar yang masih tersedia" (catalog-reach R4.8–R4.12, owner's decision of
+// 7 December 2026): shown instead when the room has no similar room. The same
+// fixed rule for every visitor.
+export const AVAILABLE_ROOMS_TITLE = "Kamar yang masih tersedia";
+export const AVAILABLE_ROOMS_NOTE = "Kamar tersedia lainnya, termurah lebih dulu.";
+
+// Up to `limit` public rooms that are available, not simulated, and not the
+// room itself, with no AC or bathroom condition (R4.9), cheapest first, then
+// code; [turunan CR15] a room without a price comes after the rooms with one.
+export function availableRoomsFallback<Room extends SimilarRoomFacts>(
+  base: Pick<SimilarRoomFacts, "code">,
+  rooms: readonly Room[],
+  limit: number = SIMILAR_ROOMS_LIMIT,
+): Room[] {
+  const price = (room: Room): number => room.monthlyPrice ?? Number.POSITIVE_INFINITY;
+  return rooms
+    .filter(
+      (room) =>
+        room.code !== base.code && room.status === "available" && !room.isDataSimulated && !room.isStatusSimulated,
+    )
+    .sort((a, b) => {
+      const priceA = price(a);
+      const priceB = price(b);
+      if (priceA !== priceB) return priceA < priceB ? -1 : 1;
+      return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
+    })
+    .slice(0, limit);
+}

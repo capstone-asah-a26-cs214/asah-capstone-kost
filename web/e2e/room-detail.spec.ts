@@ -215,7 +215,15 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await updateRoomDocument("E2E-D-C1", { monthlyPrice: null });
     await openRoom(page, "E2E-D-C1");
     await expect(page.getByTestId("room-price")).toHaveText("Harga belum tersedia");
-    await expect(page.locator("main")).not.toContainText(/Rp\d/);
+    // The room's own text, without "Kamar yang masih tersedia" (catalog-reach
+    // R4.8), whose cards show the prices of other, available rooms.
+    const ownText = await page.locator("main").evaluate((main) => {
+      const copy = main.cloneNode(true) as HTMLElement;
+      copy.querySelector('[data-testid="similar-rooms"]')?.replaceChildren();
+      return copy.textContent ?? "";
+    });
+    expect(ownText).toContain("Harga belum tersedia");
+    expect(ownText).not.toMatch(/Rp\d/);
   });
 
   test("shows each status with its date or note, and unconfirmed never as available (R2.3, R2.4, CP1)", async ({

@@ -188,3 +188,97 @@
 | CR12 | Tanggal pendek di kartu memakai tahun, misalnya "12 Jan 2027", karena tanggal tersedia bisa melewati pergantian tahun. |
 | CR13 | Pengingat tanggal lewat memakai teks "Tanggal tersedia sudah lewat, perbarui status" dengan kode kamar dan tanggalnya. |
 | CR14 | Skrip `report-room-completeness` hanya membaca koleksi `rooms` lewat `listAdminRooms()` dan mencetak jumlah, kode, dan kunci alasan, tanpa nama, harga, atau nilai lain. |
+| CR15 | "Kamar yang masih tersedia": kamar tanpa harga diurutkan sesudah kamar berharga, lalu kode. |
+| CR16 | Fasilitas bersama tanpa Gemini: langkah 4a′ berjalan sesudah pil, sehingga jalur dan metrik pil tetap sama. Pesan hanya boleh berisi nama fasilitas dan kata pengisi tetap (bagian 12). Kata lain apa pun mengembalikan pesan ke alur lama. |
+| CR17 | Templat fasilitas bersama memakai `reply_type: "answer"`, `generated_by: "static_faq"`, dan `answer_path: "fallback"`, karena Gemini tidak dipanggil. "Dekat minimarket / warung", "CCTV", dan "Kunci gerbang untuk penghuni" memakai kalimat basis pengetahuan masing-masing, karena ketiganya bukan fasilitas yang "tersedia untuk semua penghuni". |
+
+## 12. Tindak lanjut 7 Desember 2026
+
+### 12.1 "Kamar yang masih tersedia" (R4.8–R4.12)
+
+- **`web/lib/similar-rooms.ts`:** `availableRoomsFallback(base, rooms, limit = 3)` adalah fungsi murni.
+  - Syaratnya sama dengan `similarRooms` tanpa AC dan kamar mandi: `available`, bukan simulasi, dan bukan kamar itu sendiri. Daftar yang diterima sudah hanya kamar publik.
+  - Urutan termurah dulu, kamar tanpa harga terakhir, lalu kode **[turunan CR15]**.
+  - Konstanta: `AVAILABLE_ROOMS_TITLE = "Kamar yang masih tersedia"` dan `AVAILABLE_ROOMS_NOTE`.
+- **`SimilarRoomsSection`:**
+  - membaca daftar sekali;
+  - memakai kamar mirip bila ada, bila tidak memakai cadangan, dan bila keduanya kosong `null`.
+  - Pembungkusnya tetap `data-testid="similar-rooms"` dengan `data-kind="similar"` atau `"available"`, supaya pemilih e2e yang mengecualikan bagian ini tetap berlaku.
+
+### 12.2 Fasilitas bersama tanpa Gemini (R11, kontrak 0.21)
+
+Modul baru `ml/app/services/chat_shared_facility.py` dengan fungsi `match_shared_facility(message, profile)`. Hasilnya salah satu dari tiga:
+
+- `SharedMatch(labels)`: fasilitas bersama tercatat yang ditanya;
+- `SharedUnrecorded()`: fasilitas bersama baku yang tidak tercatat;
+- `None`: alur lama.
+
+**Langkah pencocokan:**
+
+1. Token: `facility_key(message)`, yaitu huruf kecil, aksen dibuang, dan tanda baca menjadi spasi.
+2. Calon label:
+   - label `profile.shared_facilities` (tercatat);
+   - label baku `SHARED_FACILITY_SENTENCES` (daftar yang sama dengan opsi `web/lib/schemas/kost-profile.ts`) yang tidak tercatat.
+3. Di setiap posisi token, dicari awalan label terpanjang (≥1 kata) yang sama dengan gabungan satu sampai beberapa token berurutan, dibandingkan tanpa spasi, seperti R19.1. Contoh: "wifi" atau "wi fi" untuk "Wi-Fi bersama". Akhiran "nya" pada token terakhir diabaikan ("parkirnya").
+4. Calon dengan kata cocok terbanyak menang.
+   - Pada jumlah sama, label tercatat menang, dan semua label tercatat yang seri ikut dijawab. Contoh: "parkir" dengan "Parkir motor" dan "Parkir mobil" menjawab keduanya.
+   - Label baku tidak tercatat hanya dihitung bila seluruh katanya cocok. Jadi "parkir mobil" tidak pernah jatuh ke "Parkir motor" (aturan label saudara).
+5. Token sisa harus semuanya kata pengisi tetap **[turunan CR16]**:
+   - kata tanya dan keberadaan: `ada`, `apa`, `apakah`, `mana`, `gimana`;
+   - negasi untuk tanya: `ga`, `gak`, `nggak`, `tidak`;
+   - kata ruang: `kamar`, `kost`, `kos`, `sini`, `di`, `yang`;
+   - kata fasilitas: `tersedia`, `punya`, `dapat`, `fasilitas`, `bersama`, `untuk`, `buat`, `penghuni`, `juga`;
+   - penghubung `dan` dan `atau`;
+   - partikel dan sapaan pendek: `dong`, `ya`, `sih`, `kak`, `min`.
+6. Hasil:
+   - bila ada label tercatat dan tidak ada label baku tidak tercatat, `SharedMatch`;
+   - bila hanya label baku tidak tercatat, `SharedUnrecorded`;
+   - bila campuran, tanpa label, atau ada token sisa, `None`.
+
+Kode kamar, angka harga, "AC", "kamar mandi" (`mandi`, `dalam`), atau topik lain menjadi token sisa, sehingga otomatis memakai alur lama (R11.4).
+
+**`prepare_chat_plan`:**
+
+- sesudah blok pil, sebelum ringkasan aturan;
+- `SharedMatch` memakai `_immediate(_static(..., reply_type="answer", reason=None))`, dengan saran yang mengecualikan topik `shared:<slug>` yang sudah dijawab;
+- `SharedUnrecorded` memakai `_failure(..., reply_type="no_data")`, termasuk `handoff` beruntun.
+
+**Templat:**
+
+- "{Label-label digabung "dan"} tersedia sebagai fasilitas bersama untuk semua penghuni."
+- Huruf awal kapital, dan label ditulis seperti di profil.
+- Tiga label khusus memakai kalimatnya sendiri **[turunan CR17]**.
+
+### 12.3 Prefetch (R10.5–R10.6)
+
+`web/e2e/standalone-prefetch.spec.ts` memakai ulang `startStandalone`, `fileSnapshot`, dan `snapshotChanges`:
+
+1. Membuka halaman pengelola di R10.5 dengan sesi.
+2. Menggulir setiap halaman sampai bawah.
+3. Menunggu `networkidle`, karena prefetch di build produksi terjadi saat tautan masuk viewport.
+4. Menghentikan server.
+5. Memeriksa bahwa perubahan berkas hanya di `route-cache` dan bebas kode kamar, penanda, email, uid, dan cookie.
+
+Tautan yang terbukti menulis kode kamar diberi `prefetch={false}`.
+
+### 12.4 Pemeriksaan deploy (R12)
+
+Kedua skrip ada di `F:\kost-scratch\deploy-tools\`, di luar repo karena membaca berkas env deploy. Isinya dicatat di `docs/testing/gcp-deployment.md`.
+
+- **`predeploy-check.ps1`:**
+  - mencetak nama pemeriksaan, hitungan, dan `true`/`false`, tanpa nilai env;
+  - keluar dengan kode 1 bila ada yang gagal.
+- **`live-check.ps1`:**
+  - semua nilai yang dibaca di-`Trim()`;
+  - nilai privat, yaitu nomor proyek (`gcloud projects describe`), `WHATSAPP_NUMBER`, `KOST_ADDRESS`, `KOST_MAP_LAT`, `KOST_MAP_LNG`, `KOST_MAPS_URL`, dan `KOST_MAPS_EMBED_URL`, dibaca ke variabel dan tidak pernah dicetak;
+  - setiap keluaran disamarkan, lalu diperiksa `Assert-Clean`. Bila ada yang cocok, yang dicetak hanya `OUTPUT_BLOCKED <jenis>`.
+
+### 12.5 Strategi uji tambahan
+
+- **Vitest:** `similar-rooms.test.ts` untuk cadangan (syarat, urutan, batas, tanpa harga, kosong).
+- **Playwright `catalog-reach.spec.ts`**, pada 360 px dan 1280 px:
+  - cadangan tampil dengan urutan termurah;
+  - tidak tampil bila tidak ada kamar tersedia.
+- **Playwright `standalone-prefetch.spec.ts`.**
+- **pytest:** `test_chat_shared_facility.py`.
+- **Evaluasi:** dengan Gemini sungguhan (R11.7).

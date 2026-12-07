@@ -20,6 +20,7 @@ from app.services.chat import (
     retrieval_query_for,
     room_query_plan,
     rules_summary_retrieval,
+    shared_facility_plan,
 )
 from app.services.chat_faq import TIMEOUT_REPLY
 from app.services.chat_suggestions import select_suggestions
@@ -177,6 +178,11 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
 
     # chatbot-conversation R4.7: a pill is answered from its own sources, without an embedding call.
     retrieval: RetrievalResult | None = pill_retrieval(body)
+    # catalog-reach R11 (contract 0.21, step 4e): a shared facility needs no embedding and no Gemini.
+    if retrieval is None:
+        shared = shared_facility_plan(body, classification)
+        if shared is not None and shared.immediate is not None:
+            return reply(shared.immediate, None, guarded=True)
     query, follow_up = retrieval_query_for(body)
     # chatbot-conversation R20 (contract 0.17, step 4d): a general rules question needs no embedding.
     if retrieval is None:

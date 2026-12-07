@@ -129,7 +129,7 @@ import {
   COMPLETENESS_TITLE,
   EXPIRED_AVAILABLE_FROM_TITLE,
 } from "@/lib/room-completeness";
-import { SIMILAR_ROOMS_NOTE, SIMILAR_ROOMS_TITLE } from "@/lib/similar-rooms";
+import { AVAILABLE_ROOMS_NOTE, AVAILABLE_ROOMS_TITLE, SIMILAR_ROOMS_NOTE, SIMILAR_ROOMS_TITLE } from "@/lib/similar-rooms";
 
 const REPO_ROOT = path.resolve(process.cwd(), "..");
 const GUIDE_PATH = path.join(REPO_ROOT, "docs", "panduan-pengelola.md");
@@ -326,6 +326,8 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   AVAILABLE_FROM_FORMAT_MESSAGE,
   SIMILAR_ROOMS_TITLE,
   SIMILAR_ROOMS_NOTE,
+  AVAILABLE_ROOMS_TITLE,
+  AVAILABLE_ROOMS_NOTE,
 ];
 
 describe("docs/panduan-pengelola.md", () => {

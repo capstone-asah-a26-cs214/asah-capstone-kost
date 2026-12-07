@@ -14,7 +14,9 @@
 >
 > **Penanda:**
 >
-> - **[turunan]**: rincian yang ditetapkan supaya kriteria bisa diuji. Tercatat sebagai `CR1`–`CR14` di `design.md` dan diterima pemilik repo bersama rencana implementasi, 5 Desember 2026.
+> - **[turunan]**: rincian yang ditetapkan supaya kriteria bisa diuji. Tercatat sebagai `CR1`–`CR14` di `design.md` dan diterima pemilik repo bersama rencana implementasi, 5 Desember 2026. `CR15`–`CR17` ditambahkan untuk tindak lanjut 7 Desember 2026 dan diterima bersama rencananya.
+>
+> **Tindak lanjut 7 Desember 2026:** R4.8–R4.12 (kamar yang masih tersedia), R10.5–R10.6 (prefetch), R11 (fasilitas bersama tanpa Gemini, kontrak 0.21), dan R12 (pemeriksaan deploy).
 > - **[asumsi]**: dugaan tentang pemakaian atau konteks UMKM, bukan fakta usaha.
 
 ## Cakupan
@@ -154,6 +156,20 @@ Acceptance criteria:
 - **4.6** IF daftar kamar gagal dibaca, THEN THE bagian ini SHALL NOT tampil, dan bagian lain halaman tetap tampil.
 - **4.7** WHEN kamar yang dibuka berstatus `available`, THE halaman SHALL NOT membaca daftar kamar untuk bagian ini.
 
+Tindak lanjut (keputusan pemilik repo, 7 Desember 2026):
+
+- **4.8** WHEN halaman detail kamar berstatus `occupied` atau `unconfirmed` tidak punya kamar yang memenuhi 4.2, THE halaman SHALL menampilkan bagian "Kamar yang masih tersedia" sebagai gantinya, berisi paling banyak 3 kamar.
+- **4.9** THE kamar di bagian "Kamar yang masih tersedia" SHALL memenuhi semua syarat berikut:
+  - berstatus `available`;
+  - kamar publik (aktif dan terverifikasi);
+  - bukan kamar simulasi (data dan status);
+  - bukan kamar itu sendiri.
+
+  Tidak ada syarat AC atau kamar mandi.
+- **4.10** THE urutan bagian "Kamar yang masih tersedia" SHALL termurah lebih dulu, lalu kode kamar. Kamar tanpa harga diletakkan sesudah kamar berharga **[turunan CR15]**.
+- **4.11** IF tidak ada kamar tersedia sama sekali, atau daftar kamar gagal dibaca, THEN THE bagian "Kamar yang masih tersedia" SHALL NOT tampil, dan bagian lain halaman tetap tampil.
+- **4.12** THE bagian "Kamar lain yang mirip" dan "Kamar yang masih tersedia" SHALL NOT tampil bersamaan, dan keduanya diuji e2e pada lebar 360 px dan 1280 px.
+
 ## Requirement 5 — Chatbot: fakta "tersedia mulai" (kontrak 0.20)
 
 **User story:** Sebagai calon penghuni, saya ingin chatbot bisa menyebut kamar yang segera tersedia, tanpa menyebutnya tersedia sekarang.
@@ -255,3 +271,48 @@ Acceptance criteria:
   - `photo-upload-body.spec.ts` (status `null`, `Content-Length` palsu);
   - `rooms-panel.spec.ts` (judul bagian halaman edit kamar).
 - **10.4** IF penyebabnya jelas, THEN THE test SHALL diperbaiki pada penyebab itu, bukan dengan sekadar menambah waktu tunggu. Bila belum jelas, penyebab yang diketahui dicatat di catatan uji.
+- **10.5** (Tindak lanjut, 7 Desember 2026.) WHEN halaman pengelola dibuka di build standalone dengan sesi pengelola dan tautannya masuk viewport, THE `kost-web` SHALL NOT menulis kode kamar, data kamar, atau data sesi ke `.next/server/route-cache` (`CLAUDE.md` bagian 11). Halaman yang diperiksa: dashboard, daftar kamar, halaman edit kamar, profil kost, FAQ, indikator, dan dua halaman promosi.
+- **10.6** IF pemeriksaan 10.5 menemukan tautan yang menyebabkan penulisan seperti itu, THEN THE tautan itu SHALL memakai `prefetch={false}`, seperti tautan kartu dashboard. Buktinya berupa test e2e build standalone yang gagal sebelum perbaikan dan lulus sesudahnya.
+
+## Requirement 11 — Chatbot: fasilitas bersama dijawab tanpa Gemini
+
+Keputusan pemilik repo, 7 Desember 2026.
+
+**User story:** Sebagai calon penghuni yang bertanya "kamar mana yang ada parkir", saya ingin jawaban pasti bahwa parkir adalah fasilitas bersama, bukan jawaban "belum ada info".
+
+Acceptance criteria:
+
+- **11.1** WHEN pesan dipetakan ke satu atau lebih fasilitas bersama yang tercatat di profil kost, THE `kost-ml` SHALL menjawab dengan templat tanpa memanggil Gemini, misalnya "Parkir motor tersedia sebagai fasilitas bersama untuk semua penghuni." Tanggapannya `reply_type: "answer"`, `generated_by: "static_faq"`, `answer_path: "fallback"`, dan `room_codes: []` **[turunan CR17]**.
+- **11.2** THE pemetaan SHALL memakai aturan yang sudah ada di `chatbot-conversation` R19.1: nama fasilitas di pesan, ditulis tanpa spasi dan tanda baca, sama dengan kata-kata awal label fasilitas bersama. Contoh: "parkir" untuk "Parkir motor", "wifi" untuk "Wi-Fi bersama".
+- **11.3** IF pesan menyebut seluruh kata sebuah fasilitas bersama baku yang tidak tercatat di profil, misalnya "parkir mobil" padahal yang tercatat hanya "Parkir motor", THEN THE `kost-ml` SHALL menjawab `no_data` seperti sebelumnya, termasuk aturan `no_data` beruntun yang menjadi `handoff`. Fasilitas itu SHALL NOT dicocokkan ke fasilitas bersama lain yang kata awalnya sama.
+- **11.4** THE jalur ini SHALL NOT dipakai, dan alur yang sudah ada tetap berlaku, bila:
+  - pesan menyebut kode kamar yang dikenal;
+  - pesan memuat syarat AC, kamar mandi, harga, atau budget;
+  - pesan menyebut fasilitas kamar lain atau topik lain, misalnya aturan atau biaya;
+  - pesan memuat kata selain nama fasilitas dan kata pengisi tetap **[turunan CR16]**;
+  - profil kost tidak ada atau tidak punya fasilitas bersama.
+- **11.5** THE pil SHALL tetap memakai jalurnya sendiri. Langkah ini berjalan sesudah pil dan sebelum ringkasan aturan **[turunan CR16]**.
+- **11.6** THE `docs/api-contract.md` SHALL diperbarui lebih dulu ke versi 0.21. Ini perubahan dokumen saja, skema tidak berubah.
+- **11.7** THE evaluasi SHALL dijalankan ulang dengan Gemini sungguhan dan dilaporkan apa adanya:
+  - set #1–#3;
+  - RAG tanpa `--promote`;
+  - percakapan dan pil;
+  - kedua putaran *guardrails*.
+
+## Requirement 12 — Pemeriksaan deploy
+
+Keputusan pemilik repo, 7 Desember 2026.
+
+Acceptance criteria:
+
+- **12.1** WHEN `kost-web` atau `kost-ml` akan di-deploy, THE pemeriksaan pradeploy SHALL dijalankan, dan deploy hanya berjalan bila pemeriksaan itu lulus.
+  - Nama dan jumlah env sesuai.
+  - Tanpa BOM, variabel emulator, `PORT`, atau `GOOGLE_APPLICATION_CREDENTIALS`.
+  - Daftar berkas unggahan (`gcloud meta list-files-for-upload`) tanpa:
+    - `.env*` selain `.env.example`;
+    - `.venv`, `node_modules`, atau `.next`;
+    - berkas kunci atau kredensial;
+    - data Mamikos, yaitu nama berisi `mamikos` atau `kos_surabaya`, atau berkas `.csv` yang SHA-256-nya sama dengan dataset yang tercatat di `data/data-dictionary.md`.
+- **12.2** THE skrip cek live SHALL membuang `\r` dan spasi di akhir setiap nilai yang dibaca sebelum menyamarkannya.
+- **12.3** THE skrip cek live SHALL memeriksa setiap keluaran sebelum dicetak. IF keluaran memuat nomor proyek, nomor WhatsApp, alamat, koordinat, atau tautan Maps, THEN THE skrip SHALL hanya mencetak penanda bahwa keluaran ditahan, dengan nama jenis nilainya, tanpa nilainya.
+- **12.4** THE hasil pemeriksaan pradeploy dan cek live SHALL dilaporkan di `docs/testing/gcp-deployment.md`, tanpa nilai env.

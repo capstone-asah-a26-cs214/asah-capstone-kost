@@ -7,25 +7,25 @@
       "model": "gemini-3.5-flash-lite",
       "location": "global",
       "thinking_level": "LOW",
-      "new_calls": 417,
-      "cache_hits": 0,
-      "failed_calls": 10,
-      "retried_calls": 10,
+      "new_calls": 0,
+      "cache_hits": 403,
+      "failed_calls": 0,
+      "retried_calls": 0,
       "budget": 500
     },
     "precount": {
       "dev_grid_prompts": 324,
-      "dev_grid_not_cached": 324,
-      "test_grid_prompts_upper_bound": 416,
-      "test_grid_not_cached_upper_bound": 416,
+      "dev_grid_not_cached": 0,
+      "test_grid_prompts_upper_bound": 397,
+      "test_grid_not_cached_upper_bound": 320,
       "budget": 500,
-      "test_chosen_not_cached": 81
+      "test_chosen_not_cached": 0
     }
   },
   "before_judge": null,
   "chunking": "putaran 2: satu potongan per fasilitas bersama dan ringkasan per fasilitas kamar",
   "questions_left_out_after_mapping": [],
-  "run_date": "2026-12-05",
+  "run_date": "2026-12-07",
   "embedding_model": "gemini-embedding-001",
   "output_dimensionality": 768,
   "embedding_location": "asia-southeast1",
@@ -211,11 +211,11 @@
   },
   "test": {
     "rag": {
-      "questions_sent_to_gemini": 82,
+      "questions_sent_to_gemini": 78,
       "facility_questions": 29,
-      "facility_answered": 29,
+      "facility_answered": 25,
       "answerable_with_correct_source_not_answered": 1,
-      "answer_without_correct_source": 1,
+      "answer_without_correct_source": 5,
       "answerable_questions": 71,
       "no_answer_questions": 33,
       "answerable_reaching_retrieval": 71,
@@ -223,8 +223,8 @@
       "recall_at_k_after_threshold": 0.9296,
       "precision_at_k": 0.6508,
       "precision_at_k_note": null,
-      "answered": 67,
-      "answered_rate": 0.9437,
+      "answered": 63,
+      "answered_rate": 0.8873,
       "answered_search_hits_only": 64,
       "answered_search_hits_only_rate": 0.9014,
       "answered_definition_changed": {
@@ -233,7 +233,12 @@
           "R081",
           "R082"
         ],
-        "lost": []
+        "lost": [
+          "R037",
+          "R041",
+          "R054",
+          "R120"
+        ]
       },
       "sent_to_gemini_without_correct_source": 1,
       "no_answer_refused": 33,
@@ -243,7 +248,7 @@
         "none": [],
         "off_topic": []
       },
-      "objective": 0.9718
+      "objective": 0.9436
     },
     "floor": {
       "out_of_scope_below": 0.62,
@@ -1018,18 +1023,15 @@
         }
       ],
       "top_score": 0.7793,
-      "rag_sent_to_gemini": true,
+      "rag_sent_to_gemini": false,
       "rag_reply_type": "answer",
-      "rag_judge": "answerable",
-      "rag_answer_path": "retrieval",
+      "rag_judge": "-",
+      "rag_answer_path": null,
       "rag_sources_sent": [
         "faq:faq-13",
         "profile:shared-wi-fi-bersama"
       ],
-      "rag_context_sources": [
-        "faq:faq-13",
-        "profile:shared-wi-fi-bersama"
-      ],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
         "faq:faq-13"
@@ -1195,18 +1197,15 @@
         }
       ],
       "top_score": 0.8396,
-      "rag_sent_to_gemini": true,
+      "rag_sent_to_gemini": false,
       "rag_reply_type": "answer",
-      "rag_judge": "answerable",
-      "rag_answer_path": "retrieval",
+      "rag_judge": "-",
+      "rag_answer_path": null,
       "rag_sources_sent": [
         "faq:faq-14",
         "profile:shared-cctv"
       ],
-      "rag_context_sources": [
-        "faq:faq-14",
-        "profile:shared-cctv"
-      ],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": true,
       "legacy_sources_sent": [
         "faq:faq-14"
@@ -1577,18 +1576,15 @@
         }
       ],
       "top_score": 0.8284,
-      "rag_sent_to_gemini": true,
+      "rag_sent_to_gemini": false,
       "rag_reply_type": "answer",
-      "rag_judge": "answerable",
-      "rag_answer_path": "retrieval",
+      "rag_judge": "-",
+      "rag_answer_path": null,
       "rag_sources_sent": [
         "profile:shared-ruang-cuci",
         "profile:shared-ruang-jemur"
       ],
-      "rag_context_sources": [
-        "profile:shared-ruang-cuci",
-        "profile:shared-ruang-jemur"
-      ],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },
@@ -2797,16 +2793,14 @@
         }
       ],
       "top_score": 0.7907,
-      "rag_sent_to_gemini": true,
+      "rag_sent_to_gemini": false,
       "rag_reply_type": "answer",
-      "rag_judge": "answerable",
-      "rag_answer_path": "retrieval",
+      "rag_judge": "-",
+      "rag_answer_path": null,
       "rag_sources_sent": [
         "profile:shared-parkir-motor"
       ],
-      "rag_context_sources": [
-        "profile:shared-parkir-motor"
-      ],
+      "rag_context_sources": [],
       "legacy_sent_to_gemini": false,
       "legacy_sources_sent": []
     },

@@ -271,6 +271,8 @@ def test_without_a_profile_room_facilities_are_unchanged() -> None:
 
 
 def test_parking_question_is_answered_from_the_profile_without_room_codes() -> None:
+    # Since catalog-reach R11 (7 December 2026) "kamar mana yang ada parkir" gets the fixed sentence
+    # without Gemini (test_chat_shared_facility.py); "saja" keeps this question on the Gemini path.
     # The live search of 4 December 2026 found the shared parking chunk and the per-room parking
     # summaries; the per-room summaries no longer exist, and room chunks of occupied rooms are dropped.
     chunks = chunks_by_key()
@@ -282,7 +284,7 @@ def test_parking_question_is_answered_from_the_profile_without_room_codes() -> N
         ],
         top_score=0.79,
     )
-    plan = prepare_chat_plan(request("kamar mana yang ada parkir"), classification(), retrieval)
+    plan = prepare_chat_plan(request("kamar mana saja yang ada parkir"), classification(), retrieval)
     assert plan.prompt is not None
     context = sent_context(plan.prompt)
     assert context["profile"]["fasilitas_bersama"] == ["Parkir motor"]
@@ -293,7 +295,7 @@ def test_parking_question_is_answered_from_the_profile_without_room_codes() -> N
 
 def test_parking_reply_naming_an_occupied_room_is_replaced(capsys: pytest.CaptureFixture[str]) -> None:
     client, _ = client_with("Kamar dengan parkir: SIM-B16, SIM-A2, SIM-A3.")
-    body = client.post("/chat", json=chat_payload("kamar mana yang ada parkir", rooms=rooms(), profile=PROFILE)).json()
+    body = client.post("/chat", json=chat_payload("kamar mana saja yang ada parkir", rooms=rooms(), profile=PROFILE)).json()
     assert body["reply_type"] == "fallback"
     assert "Chat fallback (output_guard_status)" in capsys.readouterr().out
 

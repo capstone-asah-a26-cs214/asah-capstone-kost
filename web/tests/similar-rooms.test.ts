@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRIVATE_BATHROOM_LABEL } from "@/lib/room-filter";
-import { type SimilarRoomFacts, similarRooms, wantsSimilarRooms } from "@/lib/similar-rooms";
+import { availableRoomsFallback, type SimilarRoomFacts, similarRooms, wantsSimilarRooms } from "@/lib/similar-rooms";
 
 // catalog-reach task 7 (R4; CR3, CR4): "Kamar lain yang mirip" as a fixed
 // rule. Made-up rooms and prices.
@@ -71,5 +71,36 @@ describe("similarRooms (R4.2, R4.3)", () => {
 
   it("gives an empty list when nothing matches (R4.5)", () => {
     expect(similarRooms(BASE, [BASE, room("B-1", { status: "occupied" })])).toEqual([]);
+  });
+});
+
+describe("availableRoomsFallback (R4.8–R4.11; CR15)", () => {
+  it("keeps available, real rooms of any AC or bathroom, never the room itself", () => {
+    const rooms = [
+      BASE,
+      room("A-1", { hasAc: false, facilities: [] }),
+      room("A-2", { houseLocation: "back" }),
+      room("B-1", { status: "occupied" }),
+      room("B-2", { status: "unconfirmed" }),
+      room("D-1", { isDataSimulated: true }),
+      room("D-2", { isStatusSimulated: true }),
+    ];
+    expect(availableRoomsFallback(BASE, rooms).map((item) => item.code)).toEqual(["A-1", "A-2"]);
+  });
+
+  it("orders the cheapest first, then code, rooms without a price last, at most 3", () => {
+    const rooms = [
+      room("C-1", { monthlyPrice: null }),
+      room("B-2", { monthlyPrice: 900_000 }),
+      room("B-1", { monthlyPrice: 900_000 }),
+      room("A-9", { monthlyPrice: 1_500_000 }),
+      room("A-1", { monthlyPrice: 700_000, hasAc: false }),
+    ];
+    expect(availableRoomsFallback(BASE, rooms).map((item) => item.code)).toEqual(["A-1", "B-1", "B-2"]);
+    expect(availableRoomsFallback(BASE, rooms, 10).map((item) => item.code)).toEqual(["A-1", "B-1", "B-2", "A-9", "C-1"]);
+  });
+
+  it("gives an empty list when no room is available at all (R4.11)", () => {
+    expect(availableRoomsFallback(BASE, [BASE, room("B-1", { status: "occupied" }), room("B-2", { status: "unconfirmed" })])).toEqual([]);
   });
 });

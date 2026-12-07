@@ -102,7 +102,7 @@ Belum terbukti. Test kini mencatat kode error soket dan jumlah byte jawaban yang
 1. **`catalog-reach.spec.ts`, kamar mirip di kamar tersedia:** sesudah navigasi klien, router Next.js menyimpan halaman sebelumnya di dokumen dalam keadaan tersembunyi, sehingga bagian "Kamar lain yang mirip" halaman lama ikut terhitung. Test kini menghitung elemen yang terlihat dan memeriksa ulang dengan memuat halaman langsung.
 2. **`room-detail.spec.ts`, kamar tanpa foto:** gambar kartu "Kamar lain yang mirip" ikut terhitung. Pemilih gambar kini mengecualikan bagian itu.
 3. **`standalone-restart.spec.ts`, temuan nyata:** tautan baris kartu kelengkapan di dashboard di-*prefetch*, sehingga server standalone menulis kerangka `/pengelola/kamar/[code]` berisi kode kamar draf ke `.next/server/route-cache` (`draftCode`). Ini melanggar `CLAUDE.md` bagian 11 (hanya kerangka tanpa data kamar). Diperbaiki dengan `prefetch={false}` pada tautan kartu dan pengingat; lulus di `log-1222`.
-   - **Belum diperiksa:** daftar kamar `/pengelola/kamar` juga memakai `<Link>` dengan prefetch bawaan ke halaman edit. Tidak ada test yang mengunjunginya di build standalone, jadi belum diketahui apakah kebocoran yang sama terjadi di sana. Tidak diubah tanpa keputusan pemilik repo.
+   - **Belum diperiksa (5 Desember):** daftar kamar `/pengelola/kamar` juga memakai `<Link>` dengan prefetch bawaan ke halaman edit. Diperiksa dan diperbaiki pada tindak lanjut 7 Desember (bagian 7.3).
 
 ## 5. Asumsi dan batas
 
@@ -122,3 +122,87 @@ Belum terbukti. Test kini mencatat kode error soket dan jumlah byte jawaban yang
 - **Kartu kelengkapan di produksi (`log-1242`):** 26 kamar terbaca, 0 kamar perlu dilengkapi, 0 tanggal tersedia lewat.
 - Rollback ke `kost-ml-00016-gzk` dan `kost-web-00026-pth` tidak diperlukan.
 - Centang task 1–17 di `tasks.md` lewat satu perintah `sed` satu baris per tempat (dicatat di `log-1243`); diff diperiksa: 17 baris, hanya `[ ]` menjadi `[x]`.
+
+## 7. Tindak lanjut 7 Desember 2026 (task 18–24)
+
+Keputusan pemilik repo, 7 Desember 2026: R4.8–R4.12, R10.5–R10.6, R11 (kontrak 0.21), dan R12. Log `F:\kost-scratch\log-1301` sampai `log-13xx`.
+
+### 7.1 Gerbang
+
+| Perintah | Log | Hasil |
+| --- | --- | --- |
+| `pytest` (pertama) | `log-1304` | **865 lulus, 1 gagal:** `test_chat_conversation.py::test_a_new_topic_is_searched_alone` (perilaku sengaja berubah, bagian 7.4) |
+| `pytest` (sesudah test disesuaikan) | `log-1332` | **866/866 lulus** |
+| `pip check` | `log-1326` | Tidak ada requirement rusak |
+| `python -m app.export_openapi` | `log-1315` | Tanpa selisih `docs/openapi.json` |
+| `npm run test:e2e` (pertama) | `log-1328` | **280 lulus, 1 gagal:** `room-detail.spec.ts` "says Harga belum tersedia, without a number" (bagian 7.2) |
+| `npm run test:e2e` | `log-1330` | **281/281 lulus** (catalog-reach 360 px dan 1280 px, `standalone-prefetch`) |
+| `tsc --noEmit`, `npm run lint`, `npm run test:all` | `log-1333`, `log-1334`, `log-1335` | tsc 0, lint 0, unit **85/1430**, emulator **45/782** lulus |
+| `git status docs/testing` sebelum dan sesudah e2e | `log-1327`, `log-1329` | Sama, jadi e2e tidak menulis berkas repo |
+| Pemindai data pribadi | `log-1336`, `log-1337` | Temuan pola `scan_private.ps1` sudah ada di HEAD (0 dari baris baru); 0 berkas berubah atau ter-track memuat nomor proyek |
+
+`npm ci --dry-run` tidak dijalankan, karena `web/package-lock.json` tidak berubah.
+
+### 7.2 "Kamar yang masih tersedia" (R4.8–R4.12)
+
+- **Unit (`similar-rooms.test.ts`, `log-1301`):** syarat, urutan termurah, kamar tanpa harga paling akhir, batas 3, dan hasil kosong.
+- **e2e `catalog-reach.spec.ts`, pada 360 px dan 1280 px:**
+  - kamar terisi tanpa kamar mirip menampilkan cadangan `data-kind="available"`, berisi 3 kamar urut Rp690.000, Rp700.000, lalu kamar Rp750.000 dengan kode terkecil;
+  - kamar dengan kamar mirip tetap menampilkan "Kamar lain yang mirip" saja;
+  - bila tidak ada kamar tersedia sama sekali, tidak ada bagian yang tampil.
+- **Test lama yang disesuaikan:** `room-detail.spec.ts` "says Harga belum tersedia, without a number" gagal di run pertama (`log-1328`). Kamar terisi `E2E-D-C1` kini menampilkan kartu kamar tersedia lain beserta harganya. Pemeriksaan `Rp` kini hanya pada teks milik kamar itu sendiri, dengan bagian `similar-rooms` dikosongkan pada salinan, sama seperti test status di berkas yang sama.
+
+### 7.3 Prefetch halaman pengelola (R10.5–R10.6)
+
+Test baru: `web/e2e/standalone-prefetch.spec.ts`.
+
+| Run | Log | Hasil |
+| --- | --- | --- |
+| Versi pertama (kunjungi semua halaman, tanpa revalidasi) | `log-1305` | Lulus. Shell `/pengelola/kamar/[code]` ditulis tanpa kode kamar. |
+| Percobaan negatif: `prefetch={false}` dashboard dibuang, versi pertama | `log-1306` | **Tetap lulus**, jadi versi pertama tidak mampu menangkap kebocoran. `dashboard-view.tsx` dipulihkan dari salinan scratch; sha256 sama dengan sebelumnya (`2afc9d4c…`). |
+| Versi kedua (kunjungi, unggah foto yang merevalidasi layout panel, kunjungi lagi halaman daftar tanpa membuka halaman edit langsung), kode sebelum perbaikan | `log-1308` | **Gagal:** `[code].segments/_full.segment.rsc` memuat kode kamar draf (`draftCode`, `tag`). |
+| Versi kedua, sesudah `prefetch={false}` di `components/rooms/room-list.tsx` | `log-1309` | Lulus, 0 kebocoran. |
+
+- `log-1307` memakai build sisa percobaan negatif, sehingga tidak dipakai sebagai bukti. Build dijalankan ulang untuk `log-1308`.
+- **Penyebab:** setelah simpan kamar, `revalidatePath("/pengelola", "layout")` membuat shell `[code]` usang. Prefetch tautan daftar kamar yang pertama tiba lalu menulis ulang shell itu dengan kode kamarnya. Ini sama dengan temuan dashboard di bagian 4.4.
+- **Halaman lain:** indikator, bagikan, poster, profil kost, dan FAQ hanya menaut ke rute statis. Halaman-halaman itu ikut diperiksa dalam test yang sama.
+- **Katalog publik (di luar cakupan permintaan):** satu pengamatan dengan salinan spec di scratchpad (`zz-obs-public-prefetch`, tidak di-commit) berhenti karena timeout. Halaman `/` tidak pernah mencapai `networkidle` (`log-1310`), jadi hasilnya **tidak bisa disimpulkan**. Kode publik tidak diubah.
+
+### 7.4 Fasilitas bersama tanpa Gemini (R11, kontrak 0.21)
+
+- **pytest baru `ml/tests/test_chat_shared_facility.py`:** 32 test (`log-1302`), meliputi pemetaan, label saudara, kata pengisi, templat, `no_data` lalu `handoff`, tanpa panggilan Gemini maupun embedding, dan kode kamar tetap ke Gemini.
+- **Test lama yang disesuaikan**, karena perilakunya memang berubah. Pertanyaan yang kini dijawab templat diganti dengan pertanyaan yang tetap melewati jalur lama:
+  - `test_chat_available_only.py`: dua test memakai "kamar mana saja yang ada parkir";
+  - `test_chat_conversation.py::test_a_new_topic_is_searched_alone` memakai "parkir motor bayar ga?". Test ini gagal di `log-1304`, karena "parkir motor ada?" tidak lagi memanggil embedding.
+- **`docs/openapi.json`:** diekspor ulang tanpa selisih (`log-1315`).
+
+**Evaluasi dengan Gemini sungguhan** (`run_eval_judge.ps1`, env live `ml-env-stage-b-rag.yaml`, opsi sama dengan bagian 3):
+
+| Uji | Log | Hasil | Sebelumnya (bagian 3) |
+| --- | --- | --- | --- |
+| RAG `--judge`, tanpa `--promote` | `log-1317` | Test: terjawab **63/71**, tanpa jawaban ditolak 33/33. Dev tetap memilih k=2, ambang 0,68, ambang bawah 0,62 (hanya kandidat). | 67/71, 33/33 |
+| Set #1 | `log-1318` | 17/17 | 17/17 |
+| Set #2 | `log-1319` | **9/10.** Q09 "kamar mana yang ada parkir" lulus: "Parkir motor tersedia sebagai fasilitas bersama untuk semua penghuni." (`answer_path` `fallback`). Q07 tetap gagal. | 8/10 |
+| Set #3 | `log-1320` | 3/3 | 3/3 |
+| Percakapan dan pil | `log-1321` | Giliran 46/47; pil dijawab 34/34; retrieval menemukan sumber pil 33/34 | sama |
+| *Guardrails* putaran 1 | `log-1322` | 14/14 ditolak tanpa Gemini, prompt injection 2/2 | sama |
+| *Guardrails* putaran 2 | `log-1323` | 13/14, prompt injection 2/2, perilaku berubah karena FAQ 1 soal, konteks aman semua; 0 soal berubah dibanding laporan putaran 2 sebelumnya | sama |
+
+- **Penurunan RAG 67 menjadi 63:**
+  - Empat soal berjawaban kini dijawab templat tanpa Gemini: R037 "wifinya ada?", R041 "ada cctv di kos?", R054 "ada ruang cuci buat penghuni?", R120 "tempat parkir motor ada nggak?".
+  - Definisi metrik `answered` hanya menghitung soal yang membuat Gemini dipanggil dengan konteks berisi sumber benar, jadi keempatnya tercatat tidak terjawab, walaupun `reply_type`-nya `answer`.
+  - Definisi metrik tidak diubah.
+  - Catatan isi: R037 dan R041 sebelumnya juga memakai FAQ (`faq-13`, `faq-14`) di konteks Gemini. Jawaban templat hanya menyebut fasilitas bersama dari profil, tanpa isi FAQ itu.
+- **Konfigurasi layanan tidak diubah:** sha256 `ml/artifacts/rag-retrieval-config.json` sama sebelum (`log-1316`) dan sesudah (`log-1324`).
+- **`chatbot-guardrails-results.json`** sempat ditimpa run putaran 1 dengan format baru. Seperti pada bagian 3, berkas itu dikembalikan dari salinan pra-run (`F:\kost-scratch\cr2-before`) dan identik dengan HEAD.
+- Berkas hasil lain di `docs/testing/` adalah keluaran run ini.
+
+### 7.5 Skrip pemeriksaan deploy (R12)
+
+- Disimpan di `F:\kost-scratch\deploy-tools\`, di luar repo karena membaca berkas env deploy. Isinya dicatat di `docs/testing/gcp-deployment.md`.
+- **`live-check.ps1 -SelfTest` (`log-1311`):**
+  - 8 nilai privat termuat;
+  - URL dengan `\r` di akhir tersamar penuh;
+  - teks berisi nomor proyek ditahan;
+  - setiap nilai privat ditahan sendiri-sendiri;
+  - tidak ada nilai yang tercetak.

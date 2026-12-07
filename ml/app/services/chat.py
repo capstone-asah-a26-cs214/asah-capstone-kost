@@ -29,6 +29,7 @@ from app.services.chat_conversation import (
 )
 from app.services.chat_faq_match import match_faq_by_keyword
 from app.services.chat_location import is_location_question
+from app.services.chat_shared_facility import SharedMatch, match_shared_facility, shared_facility_reply
 from app.services.chat_suggestions import (
     match_suggestion,
     pill_topic_keys,
@@ -971,6 +972,44 @@ def rules_summary_retrieval(request: ChatRequest) -> RetrievalResult | None:
     return RetrievalResult([Hit(chunk, 1.0) for chunk in chunks], topic_set="rules")
 
 
+def shared_facility_plan(request: ChatRequest, classification: ClassificationResult | None) -> ChatPlan | None:
+    """catalog-reach R11 (contract 0.21, step 4e): a message that only names shared facilities.
+
+    A recorded one gets a fixed sentence without Gemini (R11.1); a standard one that is not
+    recorded gets no_data, with the no_data streak rule (R11.3). Anything else returns None.
+    """
+    match = match_shared_facility(request.message, request.profile)
+    if match is None:
+        return None
+    result = effective_classification(classification)
+    if isinstance(match, SharedMatch):
+        used = topic_keys_for_chunk_keys(match.chunk_keys, request.rooms, request.faq, request.profile)
+        response = _static(
+            reply=shared_facility_reply(match),
+            reply_type="answer",
+            reason=None,
+            intent="facilities",
+            confidence=result.confidence,
+            is_confident=result.is_confident,
+            suggestions=suggestions_for(request, exclude_keys=used),
+        )
+        return _immediate(response, classification)
+    suggestions = suggestions_for(request)
+    return _immediate(
+        _failure(
+            request,
+            reply_type="no_data",
+            reply=chat_faq.no_data_reply(suggestions),
+            reason="no_data",
+            intent="facilities",
+            confidence=result.confidence,
+            is_confident=result.is_confident,
+            suggestions=suggestions,
+        ),
+        classification,
+    )
+
+
 def pill_retrieval(request: ChatRequest) -> RetrievalResult | None:
     """R4.7: the source chunks of the pill this message equals, or None. No embedding is used."""
     pill = match_suggestion(request.message, request.rooms, request.faq, request.profile)
@@ -1014,6 +1053,11 @@ def prepare_chat_plan(
     asked_now = directly_asked_codes(request, False)
     if retrieval is not None and retrieval.pill:
         return _retrieval_plan(request, classification, retrieval, follow_up, asked_now)
+
+    # catalog-reach R11 (contract 0.21, step 4e): after the pills, before the rules summary.
+    shared = shared_facility_plan(request, classification)
+    if shared is not None:
+        return shared
 
     # chatbot-conversation R20 (contract 0.17, step 4d): after the pills, before the computation.
     rules = retrieval if retrieval is not None and retrieval.topic_set == "rules" else rules_summary_retrieval(request)

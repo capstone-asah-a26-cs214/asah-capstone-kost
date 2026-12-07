@@ -291,7 +291,9 @@ Di halaman kamar yang **Terisi** atau **Belum terkonfirmasi**, calon penghuni me
 - sama-sama ber-AC atau sama-sama tanpa AC;
 - sama-sama punya **Kamar mandi dalam** atau sama-sama tidak.
 
-Urutannya tetap: kamar di rumah yang sama lebih dulu, lalu yang harganya paling dekat. Ini aturan tetap yang sama untuk semua pengunjung, bukan rekomendasi pribadi. Bila tidak ada kamar yang cocok, bagian ini tidak tampil. Jadi, makin lengkap fasilitas dan harga kamar yang Anda isi, makin tepat kamar yang disarankan.
+Urutannya tetap: kamar di rumah yang sama lebih dulu, lalu yang harganya paling dekat. Ini aturan tetap yang sama untuk semua pengunjung, bukan rekomendasi pribadi. Jadi, makin lengkap fasilitas dan harga kamar yang Anda isi, makin tepat kamar yang disarankan.
+
+Bila tidak ada kamar yang cocok, halaman itu menampilkan bagian **Kamar yang masih tersedia** dengan keterangan `"Kamar tersedia lainnya, termurah lebih dulu."` Isinya paling banyak 3 kamar **Tersedia** lain (terverifikasi, aktif, bukan data simulasi), tanpa melihat AC atau kamar mandi, mulai dari yang termurah. Bila tidak ada kamar tersedia sama sekali, tidak ada bagian yang tampil.
 
 ---
 
