@@ -119,6 +119,9 @@ describe("DashboardView with rooms (R1, R2, R3.5)", () => {
       "/pengelola/profil-kost",
       "/pengelola/faq",
       "/pengelola/indikator",
+      // owner-insights R1.12, R4.7.
+      "/pengelola/ringkasan",
+      "/pengelola/chatbot",
       "/pengelola/bagikan",
       "/pengelola/poster",
       "/",

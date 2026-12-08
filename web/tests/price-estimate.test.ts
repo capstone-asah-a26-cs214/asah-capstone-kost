@@ -27,6 +27,7 @@ const SAMPLE_PROFILE: StoredKostProfile = {
   sharedFacilities: ["car_parking", "drying_area", "near_minimarket"],
   nearestCampus: "UPN_Veteran",
   distNearestCampusKm: 1.5,
+  officialDataFrom: null,
   updatedAt: "2026-12-02T05:00:00.000Z",
 };
 

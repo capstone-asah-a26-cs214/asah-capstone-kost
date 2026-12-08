@@ -21,6 +21,8 @@ const COLLECTIONS = [
   "chatVisitorQuotas",
   "chatEvents",
   "siteSettings",
+  // owner-insights R4.10: masked chatbot answers, deny-all like the rest.
+  "chatAnswers",
   "someOtherCollection",
 ];
 const SUBCOLLECTION_DOC = "rooms/SEED-01/notes/seed";

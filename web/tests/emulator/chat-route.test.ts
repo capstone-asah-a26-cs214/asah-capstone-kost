@@ -4,6 +4,7 @@ import { deleteApp, initializeApp, type App } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/chat/route";
+import { CHAT_ANSWERS_COLLECTION } from "@/lib/server/chat-answers";
 import {
   CHAT_EVENTS_COLLECTION,
 } from "@/lib/server/chat-events";
@@ -353,6 +354,7 @@ describe("a counted message goes to kost-ml (13.5, 13.14)", () => {
       "generatedBy",
       "intent",
       "isConfident",
+      "nearestTopic",
       "partial",
       "replyType",
       "roomCodesCount",
@@ -544,6 +546,73 @@ describe("contract 0.11 reply types and suggestions (chatbot-conversation R4, R5
     expect(events[0].replyType).toBe("location");
     expect(JSON.stringify(events)).not.toContain(TEST_ENV.KOST_ADDRESS);
     expect(logLines(spies)).not.toContain(TEST_ENV.KOST_ADDRESS);
+    // owner-insights R4.3: the stored answer has the address masked.
+    const answers = (await getDb().collection(CHAT_ANSWERS_COLLECTION).get()).docs.map((doc) => doc.data());
+    expect(answers).toHaveLength(1);
+    expect(answers[0].text).toBe(
+      `${KOST_NAME} beralamat di [alamat]. Kampus terdekat yang tercatat: UPN Veteran, sekitar 1,5 km. Ada lagi yang ingin kakak tanyakan?`,
+    );
+    expect(answers[0].replyType).toBe("location");
+  });
+
+  // owner-insights R3.3, R4.1 to R4.6 (contract 0.22).
+  it("stores the masked answer, never the question, and the nearest topic in chatEvents", async () => {
+    kostMl.answer = {
+      status: 200,
+      body: JSON.stringify({
+        ...ANSWER,
+        reply: "Boleh, hubungi 0812-0000-1111 atau pengelola@contoh.test. Kamar C-01 Rp750.000.",
+        nearest_topic: "faq:hewan",
+        source_ids: ["C-01", "faq-01", "bad id"],
+      }),
+    };
+    const response = await chat({ message: MARK_MESSAGE }, `visitor=${MARK_VISITOR}`);
+    expect(response.status).toBe(200);
+    const body = await dataOf(response);
+    expect(body).not.toHaveProperty("nearest_topic");
+    expect(body).not.toHaveProperty("source_ids");
+
+    const events = (await getDb().collection(CHAT_EVENTS_COLLECTION).get()).docs.map((doc) => doc.data());
+    expect(events).toHaveLength(1);
+    expect(events[0].nearestTopic).toBe("faq:hewan");
+
+    const snap = await getDb().collection(CHAT_ANSWERS_COLLECTION).get();
+    expect(snap.size).toBe(1);
+    const doc = snap.docs[0].data();
+    expect(Object.keys(doc).sort()).toEqual([
+      "answerPath",
+      "createdAt",
+      "day",
+      "expiresAt",
+      "replyType",
+      "sourceIds",
+      "text",
+    ]);
+    expect(doc).toMatchObject({
+      text: "Boleh, hubungi [disamarkan] atau [disamarkan]. Kamar C-01 Rp750.000.",
+      replyType: "answer",
+      answerPath: "retrieval",
+      // No FAQ was sent in this test, so faq-01 has no document to point at.
+      sourceIds: ["C-01"],
+      day: wibDate(),
+    });
+    const created = doc.createdAt.toDate().getTime();
+    const expires = doc.expiresAt.toDate().getTime();
+    expect(Math.round((expires - created) / 86_400_000)).toBe(90);
+    const serialized = JSON.stringify(doc);
+    expect(serialized).not.toContain(MARK_MESSAGE);
+    expect(serialized).not.toContain(MARK_VISITOR);
+  });
+
+  it("stores the fallback answer when kost-ml is down, without a nearest topic", async () => {
+    kostMl.answer = { status: 500, body: "{}" };
+    const response = await chat({ message: "Ada kamar kosong?" });
+    expect(response.status).toBe(200);
+    const answers = (await getDb().collection(CHAT_ANSWERS_COLLECTION).get()).docs.map((doc) => doc.data());
+    expect(answers).toHaveLength(1);
+    expect(answers[0]).toMatchObject({ answerPath: "fallback", sourceIds: [] });
+    const events = (await getDb().collection(CHAT_EVENTS_COLLECTION).get()).docs.map((doc) => doc.data());
+    expect(events[0].nearestTopic).toBeNull();
   });
 
   it("leaves every other reply without a map link", async () => {

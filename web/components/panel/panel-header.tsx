@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { INDICATOR_ROUTES } from "@/lib/business-indicators";
+import { CHAT_ANSWERS_ROUTE } from "@/lib/chat-topics";
+import { OWNER_SUMMARY_ROUTE } from "@/lib/owner-summary";
 import { PROMOTION_ROUTES } from "@/lib/room-promotion";
 import { FAQ_PANEL_ROUTE } from "@/lib/schemas/faq";
 import { KOST_PROFILE_ROUTE } from "@/lib/schemas/kost-profile";
@@ -58,6 +60,22 @@ export function PanelHeader() {
               className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
             >
               Indikator
+            </Link>
+            {/* owner-insights R1.12, R4.7: no prefetch, so no business data
+                is fetched ahead into the route cache (catalog-reach R10.5). */}
+            <Link
+              href={OWNER_SUMMARY_ROUTE}
+              prefetch={false}
+              className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
+            >
+              Ringkasan
+            </Link>
+            <Link
+              href={CHAT_ANSWERS_ROUTE}
+              prefetch={false}
+              className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
+            >
+              Chatbot
             </Link>
             <Link
               href={PROMOTION_ROUTES.share}

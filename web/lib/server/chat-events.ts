@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { ChatEventAnswerPath, ChatEventRecord, ChatEventGeneratedBy } from "@/lib/business-indicators";
+import { normalizeNearestTopic } from "@/lib/chat-topics";
 import { dayWindow, type DayWindow, wibDate } from "./day";
 import { getDb, serverTimestamp } from "./firebase";
 import { firestoreRead, firestoreWrite } from "./firestore-call";
@@ -9,7 +10,8 @@ import { firestoreRead, firestoreWrite } from "./firestore-call";
 // Each document stores ONLY WIB day, intent, isConfident, generatedBy,
 // fallbackReason, roomCodesCount, answerPath (chatbot-rag R4.2, contract 0.10),
 // replyType (chatbot-conversation R7.2, contract 0.11), partial (R18.4,
-// contract 0.16), and createdAt — NEVER
+// contract 0.16), nearestTopic (owner-insights R3.3, contract 0.22: a closed
+// category, never text), and createdAt — NEVER
 // message text, reply text, history, suggestions, visitor ID, cookie, IP
 // address, or user agent.
 //
@@ -30,6 +32,8 @@ export type ChatEventInput = {
   replyType?: string | null;
   // Contract 0.16 partial-answer flag (chatbot-conversation R18.4); null when not given.
   partial?: boolean | null;
+  // Contract 0.22 nearest topic; anything outside the closed list is stored as null.
+  nearestTopic?: string | null;
 };
 
 const VALID_ANSWER_PATHS: ReadonlySet<string> = new Set(["retrieval", "keyword", "computed", "fallback"]);
@@ -80,6 +84,7 @@ export async function recordChatEvent(
     answerPath: normalizeAnswerPath(input.answerPath),
     replyType: normalizeReplyType(input.replyType),
     partial: typeof input.partial === "boolean" ? input.partial : null,
+    nearestTopic: normalizeNearestTopic(input.nearestTopic),
     createdAt: serverTimestamp(),
   };
   await firestoreWrite(() => getDb().collection(CHAT_EVENTS_COLLECTION).add(doc));
@@ -117,6 +122,8 @@ function toChatEventRecord(data: Record<string, unknown> | undefined): ChatEvent
     replyType: normalizeReplyType(data.replyType),
     // Events written before contract 0.16 have no partial.
     partial: typeof data.partial === "boolean" ? data.partial : null,
+    // Events written before contract 0.22 have no nearestTopic.
+    nearestTopic: normalizeNearestTopic(data.nearestTopic),
   };
 }
 
@@ -126,17 +133,19 @@ export async function listChatEventsWindow(
   now: Date = new Date(),
 ): Promise<{ window: DayWindow; records: ChatEventRecord[] }> {
   const window = dayWindow(now);
+  return { window, records: await listChatEventsForDays(window.start, window.end) };
+}
+
+// owner-insights R1.7: the events of WIB days start..end (YYYY-MM-DD, both
+// included), with the same single-field range query on `day`.
+export async function listChatEventsForDays(start: string, end: string): Promise<ChatEventRecord[]> {
   const snapshot = await firestoreRead(() =>
-    getDb()
-      .collection(CHAT_EVENTS_COLLECTION)
-      .where("day", ">=", window.start)
-      .where("day", "<=", window.end)
-      .get(),
+    getDb().collection(CHAT_EVENTS_COLLECTION).where("day", ">=", start).where("day", "<=", end).get(),
   );
   const records: ChatEventRecord[] = [];
   for (const doc of snapshot.docs) {
     const parsed = toChatEventRecord(doc.data());
     if (parsed) records.push(parsed);
   }
-  return { window, records };
+  return records;
 }

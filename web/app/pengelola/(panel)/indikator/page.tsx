@@ -9,6 +9,7 @@ import {
   parseIndicatorFilter,
   summarizeChatEventsWindow,
   summarizeTrafficWindow,
+  summarizeUnansweredTopics,
 } from "@/lib/business-indicators";
 import type { RawSearchParams } from "@/lib/room-filter";
 import { listChatEventsWindow } from "@/lib/server/chat-events";
@@ -94,5 +95,13 @@ async function IndicatorsSection({
     days: chatWindow.window.days.length,
   });
 
-  return <IndicatorsView filter={filter} occupancy={occupancy} traffic={traffic} chat={chat} />;
+  return (
+    <IndicatorsView
+      filter={filter}
+      occupancy={occupancy}
+      traffic={traffic}
+      chat={chat}
+      unanswered={summarizeUnansweredTopics(chatWindow.records)}
+    />
+  );
 }

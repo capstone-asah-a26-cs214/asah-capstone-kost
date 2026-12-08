@@ -3,6 +3,7 @@ import "server-only";
 import { toFieldErrors } from "@/lib/schemas/errors";
 import {
   inKostProfileFacilityOrder,
+  isCalendarDate,
   isKostProfileFacilityKey,
   KOST_CAMPUS_KEYS,
   KOST_ELECTRICITY_KEYS,
@@ -67,6 +68,9 @@ function toStoredKostProfile(data: Record<string, unknown>): StoredKostProfile |
     sharedFacilities,
     nearestCampus: nearestCampus !== null && distNearestCampusKm !== null ? nearestCampus : null,
     distNearestCampusKm: nearestCampus !== null && distNearestCampusKm !== null ? distNearestCampusKm : null,
+    // owner-insights R2.3: a profile saved before this field reads as empty.
+    officialDataFrom:
+      typeof data.officialDataFrom === "string" && isCalendarDate(data.officialDataFrom) ? data.officialDataFrom : null,
     updatedAt: toIsoString(data.updatedAt),
   };
 }

@@ -122,6 +122,7 @@ export function planInterviewSeed(
       sharedFacilities: validSeedFacilities,
       nearestCampus: null,
       distNearestCampusKm: null,
+      officialDataFrom: null,
     };
   } else {
     if (seed.kostProfile.gender !== undefined) {
@@ -155,6 +156,7 @@ export function planInterviewSeed(
         ]),
         nearestCampus: existing.kostProfile.nearestCampus,
         distNearestCampusKm: existing.kostProfile.distNearestCampusKm,
+        officialDataFrom: existing.kostProfile.officialDataFrom,
       };
     }
   }

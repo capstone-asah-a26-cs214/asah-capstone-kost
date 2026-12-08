@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { normalizeNearestTopic, type NearestTopic } from "@/lib/chat-topics";
 import type { MlPricePrediction, MlPricePredictionPayload } from "@/lib/price-estimate";
 import type { ChatHistoryEntry } from "@/lib/schemas/chat";
 import { type FaqTopic, MAX_CHAT_FAQ_ENTRIES, type PublicFaqEntry } from "@/lib/schemas/faq";
@@ -418,7 +419,27 @@ const mlChatAnswerSchema = z.object({
   answer_path: z.enum(ANSWER_PATHS).optional(),
   // Contract 0.16. Missing means a kost-ml from before 0.16: read as false.
   partial: z.boolean().optional(),
+  // Contract 0.22 (owner-insights). Read loosely: a value outside the closed
+  // list, or a kost-ml from before 0.22, is null or [] and never fails the chat.
+  nearest_topic: z.unknown().optional(),
+  source_ids: z.unknown().optional(),
 });
+
+export const MAX_SOURCE_IDS = 10;
+const SOURCE_ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
+
+// Contract 0.22: chunk ids only (faq-NN, room code, profile-<id>,
+// summary-<id>), never text; anything else is dropped. At most 10.
+export function cleanSourceIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const kept: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string" || !SOURCE_ID_PATTERN.test(item) || kept.includes(item)) continue;
+    kept.push(item);
+    if (kept.length === MAX_SOURCE_IDS) break;
+  }
+  return kept;
+}
 
 function logFailure(kind: string): void {
   console.error(`kost-ml call failed (${kind}).`);
@@ -435,6 +456,17 @@ export type MlChatMeta = {
   generatedBy: "generative" | "static_faq" | "web_fallback";
   // null when kost-ml was not reached or did not send answer_path.
   answerPath: AnswerPath | null;
+  // Contract 0.22 (owner-insights): server side only, never sent to the browser.
+  nearestTopic: NearestTopic | null;
+  sourceIds: string[];
+};
+
+export const WEB_FALLBACK_META: MlChatMeta = {
+  isConfident: null,
+  generatedBy: "web_fallback",
+  answerPath: null,
+  nearestTopic: null,
+  sourceIds: [],
 };
 
 export type MlChatResult = {
@@ -447,10 +479,7 @@ export async function askKostMlWithMeta(
   settings: MlSettings = mlSettings(),
 ): Promise<MlChatResult> {
   if (!settings.baseUrl) {
-    return {
-      reply: fallbackReply("ml_unavailable"),
-      meta: { isConfident: null, generatedBy: "web_fallback", answerPath: null },
-    };
+    return { reply: fallbackReply("ml_unavailable"), meta: { ...WEB_FALLBACK_META, sourceIds: [] } };
   }
   const signal = AbortSignal.timeout(effectiveTimeoutMs(settings.timeoutMs));
   const knowledge = knowledgePayload(input);
@@ -529,14 +558,13 @@ export async function askKostMlWithMeta(
         isConfident: answer.is_confident,
         generatedBy: answer.generated_by,
         answerPath: answer.answer_path ?? null,
+        nearestTopic: normalizeNearestTopic(answer.nearest_topic),
+        sourceIds: cleanSourceIds(answer.source_ids),
       },
     };
   } catch (error) {
     logFailure(kindOf(error, signal));
-    return {
-      reply: fallbackReply("ml_unavailable"),
-      meta: { isConfident: null, generatedBy: "web_fallback", answerPath: null },
-    };
+    return { reply: fallbackReply("ml_unavailable"), meta: { ...WEB_FALLBACK_META, sourceIds: [] } };
   }
 }
 

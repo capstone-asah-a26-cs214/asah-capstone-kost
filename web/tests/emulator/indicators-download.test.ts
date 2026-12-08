@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { GET } from "@/app/pengelola/(panel)/indikator/unduh/route";
 import { CSV_DAILY_FILTER_ROW_SOURCE, CSV_DAILY_HEADER, CSV_STATUS_HEADER } from "@/lib/indicators-csv";
 import { wibDate } from "@/lib/server/day";
+import { saveKostProfile } from "@/lib/server/kost-profile";
 import { createRoom, setRoomStatus, updateRoom } from "@/lib/server/rooms";
 import { recordVisit } from "@/lib/server/visits";
 import { recordWhatsappClick } from "@/lib/server/whatsapp-clicks";
@@ -171,7 +172,7 @@ describe("GET /pengelola/indikator/unduh CSV exports (R3.1, R3.2; BI7)", () => {
     expect(text).toContain("DL-01,depan,ya,created,,unconfirmed,");
     expect(text).toContain("DL-01,depan,ya,verified,draft,verified,");
     expect(text).toContain("DL-01,depan,ya,status,unconfirmed,available,");
-    expect(text).toContain("+07:00,tidak");
+    expect(text).toContain("+07:00,tidak,");
     expect(text).not.toContain(adminEmail);
     expect(text).not.toContain(adminUid);
   });
@@ -199,13 +200,48 @@ describe("GET /pengelola/indikator/unduh CSV exports (R3.1, R3.2; BI7)", () => {
     const text = await res.text();
     const lines = text.trim().split("\n");
     expect(lines[0]).toBe(CSV_DAILY_HEADER);
-    expect(lines).toContain("2026-12-01,poster,1,1,");
-    expect(lines).not.toContain("2026-12-01,label,0,0,");
-    expect(lines).toContain("2026-12-01,bagikan,0,0,");
-    expect(lines).toContain("2026-12-01,tautan,1,1,");
-    expect(lines).toContain("2026-12-01,langsung,0,0,");
-    expect(lines).toContain(`2026-12-01,${CSV_DAILY_FILTER_ROW_SOURCE},,,ac=1;kmd=0;rumah=1;tersedia=1`);
+    expect(lines).toContain("2026-12-01,poster,1,1,,");
+    expect(lines).not.toContain("2026-12-01,label,0,0,,");
+    expect(lines).toContain("2026-12-01,bagikan,0,0,,");
+    expect(lines).toContain("2026-12-01,tautan,1,1,,");
+    expect(lines).toContain("2026-12-01,langsung,0,0,,");
+    expect(lines).toContain(`2026-12-01,${CSV_DAILY_FILTER_ROW_SOURCE},,,ac=1;kmd=0;rumah=1;tersedia=1,`);
     expect(text).not.toContain(adminEmail);
     expect(text).not.toContain(adminUid);
+  });
+
+  // owner-insights R2.6 (contract 0.22): masa_uji_coba from the kost profile.
+  it("marks rows before the official data start date with masa_uji_coba=ya in both files", async () => {
+    await recordVisit({ page: "katalog", source: "poster" }, new Date("2026-12-01T05:00:00.000Z"));
+    await recordVisit({ page: "katalog", source: "poster" }, new Date("2026-12-02T05:00:00.000Z"));
+    await saveKostProfile({
+      gender: "putra",
+      electricityIncluded: "tidak_diketahui",
+      sharedFacilities: [],
+      nearestCampus: null,
+      distNearestCampusKm: null,
+      officialDataFrom: "2026-12-02",
+    });
+
+    const daily = await (await GET(makeGet("?jenis=harian", { cookie: `__session=${adminCookie}` }))).text();
+    const lines = daily.trim().split("\n");
+    expect(lines).toContain("2026-12-01,poster,1,0,,ya");
+    expect(lines).toContain("2026-12-02,poster,1,0,,tidak");
+
+    await createRoom({
+      code: "DL-03",
+      requestId: randomUUID(),
+      roomType: "Standar",
+      monthlyPrice: 900_000,
+      facilities: ["bed"],
+      otherFacilities: [],
+      houseLocation: "back",
+      hasAc: false,
+      statusSource: "manager",
+      dataSource: "manager",
+    });
+    const status = await (await GET(makeGet("?jenis=status", { cookie: `__session=${adminCookie}` }))).text();
+    // Created today (WIB), on or after 2 Dec 2026, so outside the trial period.
+    expect(status.trim().split("\n")[1]).toMatch(/^DL-03,belakang,tidak,created,,unconfirmed,.*\+07:00,tidak,tidak$/);
   });
 });

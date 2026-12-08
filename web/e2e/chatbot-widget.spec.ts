@@ -403,6 +403,7 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
       "generatedBy",
       "intent",
       "isConfident",
+      "nearestTopic",
       // Contract 0.16 (chatbot-conversation R18.4): a boolean, never text.
       "partial",
       "replyType",
@@ -416,6 +417,25 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
     const text = JSON.stringify(data);
     expect(text).not.toContain(SECRET_MARKER);
     expect(text).not.toContain("tarifnya Rp850.000");
+  }
+
+  // owner-insights R4 (contract 0.22): the ANSWER text goes to chatAnswers,
+  // the visitor's question never does.
+  const answersSnap = await db().collection("chatAnswers").get();
+  expect(answersSnap.size).toBe(2);
+  for (const doc of answersSnap.docs) {
+    const data = doc.data();
+    expect(Object.keys(data).sort()).toEqual([
+      "answerPath",
+      "createdAt",
+      "day",
+      "expiresAt",
+      "replyType",
+      "sourceIds",
+      "text",
+    ]);
+    expect(typeof data.text).toBe("string");
+    expect(JSON.stringify(data)).not.toContain(SECRET_MARKER);
   }
 
   // Manager /pengelola/indikator shows the 30-day chatbot activity table (R7.5).

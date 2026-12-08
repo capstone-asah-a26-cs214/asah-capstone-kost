@@ -8,9 +8,11 @@ import { PRINT_BUTTON_LABEL } from "@/lib/room-promotion";
 
 type Props = {
   disabled?: boolean;
+  // owner-insights R1.11: the monthly summary uses its own label.
+  label?: string;
 };
 
-export function PrintButton({ disabled = false }: Props) {
+export function PrintButton({ disabled = false, label = PRINT_BUTTON_LABEL }: Props) {
   return (
     <button
       type="button"
@@ -19,7 +21,7 @@ export function PrintButton({ disabled = false }: Props) {
       className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 print:hidden"
     >
       <PrinterIcon className="h-4 w-4 shrink-0" />
-      {PRINT_BUTTON_LABEL}
+      {label}
     </button>
   );
 }

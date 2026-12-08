@@ -8,6 +8,7 @@ import {
   HOUSE_FILTER_VALUES,
   type RawSearchParams,
 } from "@/lib/room-filter";
+import { nearestTopicLabel, type NearestTopic } from "@/lib/chat-topics";
 import { shownStatus } from "@/lib/room-format";
 import type { HouseLocation, RoomSource, RoomStatus, VerificationStatus } from "@/lib/schemas/room";
 import {
@@ -44,7 +45,12 @@ export const INDICATOR_TRAFFIC_DISCLAIMER =
 export const INDICATOR_CHATBOT_EMPTY_MESSAGE =
   "Belum ada pertanyaan chatbot pada periode ini.";
 export const INDICATOR_CHATBOT_PRIVACY_NOTE =
-  "Hanya mencatat metadata jawaban chatbot tanpa teks pertanyaan, isi jawaban, atau identitas pengunjung.";
+  "Tabel ini hanya memakai metadata jawaban chatbot, tanpa teks pertanyaan atau identitas pengunjung. Teks jawaban (bukan pertanyaan) yang sudah disamarkan bisa diperiksa di halaman Riwayat jawaban chatbot.";
+export const INDICATOR_UNANSWERED_TITLE = "Topik chatbot yang belum terjawab (30 hari terakhir)";
+export const INDICATOR_UNANSWERED_EMPTY_MESSAGE =
+  "Belum ada pertanyaan yang tidak terjawab, terjawab sebagian, atau dialihkan ke pengelola pada periode ini.";
+export const INDICATOR_UNANSWERED_NOTE =
+  "Topik adalah perkiraan terdekat dari chatbot, bukan isi pertanyaan. Teks pertanyaan pengunjung tidak disimpan. Topik yang sering muncul di sini bisa ditambahkan sebagai FAQ.";
 export const INDICATOR_CSV_PRIVACY_NOTE =
   "Berkas CSV berformat UTF-8 dan tidak memuat data pribadi penghuni maupun pengelola.";
 export const INDICATOR_DOWNLOAD_STATUS_LABEL = "Unduh riwayat status (CSV)";
@@ -656,6 +662,8 @@ export type ChatEventRecord = {
   replyType?: string | null;
   // Contract 0.16 partial-answer flag; null for events written before it.
   partial?: boolean | null;
+  // Contract 0.22 nearest topic (owner-insights R3.3); null before it.
+  nearestTopic?: NearestTopic | null;
 };
 
 export const CHAT_INTENT_KEYS = [
@@ -753,4 +761,113 @@ export function summarizeChatEventsWindow(
     fallbackOrFaqRate: totalQuestions > 0 ? fallbackOrFaqCount / totalQuestions : null,
     byIntent,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Unanswered chatbot topics (spec owner-insights R3.5)
+
+export type UnansweredTopicRow = {
+  topic: NearestTopic | null;
+  label: string;
+  noData: number;
+  partial: number;
+  handoff: number;
+  total: number;
+};
+
+// Only no_data, a partial answer, and handoff count; one row per nearest
+// topic, events without one under "Tidak tercatat". Most first, then label.
+export function summarizeUnansweredTopics(events: readonly ChatEventRecord[]): UnansweredTopicRow[] {
+  const rows = new Map<string, UnansweredTopicRow>();
+  for (const event of events) {
+    const kind =
+      event.replyType === "no_data"
+        ? "noData"
+        : event.replyType === "handoff"
+          ? "handoff"
+          : event.replyType === "answer" && event.partial === true
+            ? "partial"
+            : null;
+    if (kind === null) continue;
+    const topic = event.nearestTopic ?? null;
+    const key = topic ?? "";
+    let row = rows.get(key);
+    if (!row) {
+      row = { topic, label: nearestTopicLabel(topic), noData: 0, partial: 0, handoff: 0, total: 0 };
+      rows.set(key, row);
+    }
+    row[kind] += 1;
+    row.total += 1;
+  }
+  return [...rows.values()].sort((a, b) =>
+    b.total !== a.total ? b.total - a.total : a.label.localeCompare(b.label, "id"),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Room state on a given WIB day (spec owner-insights R1.3 to R1.5), replaying
+// the same events and the same rules as computeOccupancyIndicators.
+
+export function isRealIndicatorRoom(room: Pick<IndicatorRoom, "dataSource" | "statusSource">): boolean {
+  return isRealRoom(room);
+}
+
+// The non-simulated events of each room, oldest first.
+export function eventsByRoomSorted(events: readonly IndicatorStatusEvent[]): Map<string, IndicatorStatusEvent[]> {
+  const byRoom = new Map<string, IndicatorStatusEvent[]>();
+  for (const event of events) {
+    if (!event.at || event.isSimulated) continue;
+    const list = byRoom.get(event.roomCode);
+    if (list) list.push(event);
+    else byRoom.set(event.roomCode, [event]);
+  }
+  for (const list of byRoom.values()) list.sort(compareEventsAsc);
+  return byRoom;
+}
+
+function firstRecordedDateOf(room: IndicatorRoom, sortedEvents: readonly IndicatorStatusEvent[]): string | null {
+  if (sortedEvents.length === 0) return toWibDateString(room.statusUpdatedAt);
+  const earliestEventDate = toWibDateString(sortedEvents[0].at);
+  if (sortedEvents[0].kind === "created") return earliestEventDate;
+  const statusDate = toWibDateString(room.statusUpdatedAt);
+  if (statusDate && earliestEventDate) return statusDate < earliestEventDate ? statusDate : earliestEventDate;
+  return earliestEventDate ?? statusDate;
+}
+
+export type RoomDayState = {
+  // Recorded by then, active, and verified: counted in the summary.
+  counted: boolean;
+  status: RoomStatus;
+  // Start of the current run of "available" days, or null when not available.
+  vacantSince: string | null;
+};
+
+export function roomStateOn(
+  room: IndicatorRoom,
+  sortedEvents: readonly IndicatorStatusEvent[],
+  dayWib: string,
+): RoomDayState {
+  const firstRecorded = firstRecordedDateOf(room, sortedEvents);
+  if (firstRecorded === null || firstRecorded > dayWib) {
+    return { counted: false, status: "unconfirmed", vacantSince: null };
+  }
+  const state = inferInitialStateBeforeEvents(room, sortedEvents);
+  let vacantSince: string | null = state.status === "available" ? firstRecorded : null;
+  for (const event of sortedEvents) {
+    const eventDay = toWibDateString(event.at);
+    if (!eventDay || eventDay > dayWib) break;
+    const before = state.status;
+    applyEvent(state, event);
+    if (state.status !== "available") vacantSince = null;
+    else if (before !== "available" || vacantSince === null) vacantSince = eventDay;
+  }
+  return {
+    counted: state.active && state.verified,
+    status: state.status,
+    vacantSince: state.status === "available" ? vacantSince : null,
+  };
+}
+
+export function addWibDaysTo(ymd: string, days: number): string {
+  return addWibDays(ymd, days);
 }

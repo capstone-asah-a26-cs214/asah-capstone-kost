@@ -1,17 +1,22 @@
 // Pure UTF-8 RFC 4180 CSV builders for GET /pengelola/indikator/unduh
 // (spec business-indicators R3.1, R3.2; BI7). Zero personal data, LF endings.
+// Since contract 0.22 (owner-insights R2.6) both files end with the column
+// masa_uji_coba: "ya" before the official data start date, "tidak" from it,
+// empty when no date is set.
 
 import {
+  toWibDateString,
   toWibIsoTimestamp,
   type ClickDaySourceRecord,
   type IndicatorRoom,
   type IndicatorStatusEvent,
   type VisitDayRecord,
 } from "@/lib/business-indicators";
+import { trialFlagForDay } from "@/lib/owner-summary";
 import { FILTER_USAGE_KEYS, TRAFFIC_SOURCES } from "@/lib/traffic-source";
 
-export const CSV_STATUS_HEADER = "kode,rumah,ac,jenis,dari,ke,tanggal_wib,simulasi";
-export const CSV_DAILY_HEADER = "tanggal,sumber,kunjungan,klik,saringan";
+export const CSV_STATUS_HEADER = "kode,rumah,ac,jenis,dari,ke,tanggal_wib,simulasi,masa_uji_coba";
+export const CSV_DAILY_HEADER = "tanggal,sumber,kunjungan,klik,saringan,masa_uji_coba";
 export const CSV_DAILY_FILTER_ROW_SOURCE = "saringan_harian";
 
 export function csvEscape(value: string | number | null | undefined): string {
@@ -39,10 +44,11 @@ function acCsvValue(hasAc: boolean | undefined): string {
   return "";
 }
 
-// 8-column status history CSV: kode,rumah,ac,jenis,dari,ke,tanggal_wib,simulasi
+// 9-column status history CSV: kode,rumah,ac,jenis,dari,ke,tanggal_wib,simulasi,masa_uji_coba
 export function buildStatusHistoryCsv(
   events: readonly IndicatorStatusEvent[],
   rooms: readonly Pick<IndicatorRoom, "code" | "houseLocation" | "hasAc">[],
+  officialDataFrom: string | null = null,
 ): string {
   const roomByCode = new Map(rooms.map((room) => [room.code, room]));
   const sorted = [...events].sort((a, b) => {
@@ -66,6 +72,7 @@ export function buildStatusHistoryCsv(
         event.to,
         toWibIsoTimestamp(event.at),
         event.isSimulated ? "ya" : "tidak",
+        trialFlagForDay(toWibDateString(event.at), officialDataFrom),
       ]),
     );
   }
@@ -76,7 +83,7 @@ function safeNonNegativeInt(value: unknown): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : 0;
 }
 
-// [turunan BI7] 5-column daily recap CSV: tanggal,sumber,kunjungan,klik,saringan.
+// [turunan BI7] 6-column daily recap CSV: tanggal,sumber,kunjungan,klik,saringan,masa_uji_coba.
 // For each recorded WIB date (ascending), emits 4 source rows (poster,
 // bagikan, tautan, langsung) with empty `saringan` plus 1 `saringan_harian` row
 // carrying `ac=<n>;kmd=<n>;rumah=<n>;tersedia=<n>` and empty `kunjungan`/`klik`
@@ -84,6 +91,7 @@ function safeNonNegativeInt(value: unknown): number {
 export function buildDailyRecapCsv(
   visitDays: readonly VisitDayRecord[],
   clickDays: readonly ClickDaySourceRecord[],
+  officialDataFrom: string | null = null,
 ): string {
   const visitMap = new Map(visitDays.map((item) => [item.day, item]));
   const clickMap = new Map(clickDays.map((item) => [item.day, item]));
@@ -93,15 +101,16 @@ export function buildDailyRecapCsv(
   for (const day of allDays) {
     const visit = visitMap.get(day);
     const click = clickMap.get(day);
+    const trial = trialFlagForDay(day, officialDataFrom);
     for (const source of TRAFFIC_SOURCES) {
       const visits = safeNonNegativeInt(visit?.sources[source]);
       const clicks = safeNonNegativeInt(click?.bySource[source]);
-      lines.push(csvRow([day, source, visits, clicks, ""]));
+      lines.push(csvRow([day, source, visits, clicks, "", trial]));
     }
     const filterParts = FILTER_USAGE_KEYS.map(
       (key) => `${key}=${safeNonNegativeInt(visit?.filters[key])}`,
     ).join(";");
-    lines.push(csvRow([day, CSV_DAILY_FILTER_ROW_SOURCE, "", "", filterParts]));
+    lines.push(csvRow([day, CSV_DAILY_FILTER_ROW_SOURCE, "", "", filterParts, trial]));
   }
   return `${lines.join("\n")}\n`;
 }

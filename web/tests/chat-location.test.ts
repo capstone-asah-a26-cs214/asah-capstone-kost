@@ -19,6 +19,7 @@ const PROFILE: StoredKostProfile = {
   sharedFacilities: [],
   nearestCampus: "UPN_Veteran",
   distNearestCampusKm: 1.3,
+  officialDataFrom: null,
   updatedAt: null,
 };
 

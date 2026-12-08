@@ -3,6 +3,7 @@ import { requireAdminRequest } from "@/lib/server/admin-action";
 import { wibDate } from "@/lib/server/day";
 import { AppError } from "@/lib/server/errors";
 import { errorResponse } from "@/lib/server/http";
+import { getKostProfile } from "@/lib/server/kost-profile";
 import { listRoomStatusEvents } from "@/lib/server/room-status-events";
 import { listAdminRooms } from "@/lib/server/rooms";
 import { listAllVisitDays } from "@/lib/server/visits";
@@ -41,17 +42,23 @@ export async function GET(request: Request): Promise<Response> {
 
   const today = wibDate();
   try {
+    // owner-insights R2.6: the official data start date marks earlier rows as the trial period.
     if (jenis === "status") {
-      const [events, rooms] = await Promise.all([listRoomStatusEvents(), listAdminRooms()]);
-      const csv = buildStatusHistoryCsv(events, rooms);
+      const [events, rooms, profile] = await Promise.all([
+        listRoomStatusEvents(),
+        listAdminRooms(),
+        getKostProfile(),
+      ]);
+      const csv = buildStatusHistoryCsv(events, rooms, profile?.officialDataFrom ?? null);
       return csvResponse(csv, `kost-umik-susi-riwayat-status-${today}.csv`);
     }
 
-    const [visitDays, clickDays] = await Promise.all([
+    const [visitDays, clickDays, profile] = await Promise.all([
       listAllVisitDays(),
       listAllWhatsappClickDays(),
+      getKostProfile(),
     ]);
-    const csv = buildDailyRecapCsv(visitDays, clickDays);
+    const csv = buildDailyRecapCsv(visitDays, clickDays, profile?.officialDataFrom ?? null);
     return csvResponse(csv, `kost-umik-susi-rekap-harian-${today}.csv`);
   } catch (error) {
     if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") {

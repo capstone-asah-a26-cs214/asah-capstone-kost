@@ -48,8 +48,8 @@ test.describe("the panel header (R4.1, A3)", () => {
     await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
     const header = page.locator("header");
     const controls = header.locator("a, button");
-    // Brand link, Kamar, Profil kost (price-prediction), FAQ (kost-faq), Indikator (BI8), Bagikan, Poster (PR1), and Keluar.
-    expect(await controls.count()).toBe(8);
+    // Brand link, Kamar, Profil kost (price-prediction), FAQ (kost-faq), Indikator (BI8), Ringkasan and Chatbot (owner-insights), Bagikan, Poster (PR1), and Keluar.
+    expect(await controls.count()).toBe(10);
     for (const box of await controls.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height))) {
       expect(box).toBeGreaterThanOrEqual(44);
     }

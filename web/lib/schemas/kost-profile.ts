@@ -111,6 +111,33 @@ export function checkCampusPair(profile: {
 
 const OBJECT_ERROR = "Data profil kost harus dikirim sebagai objek.";
 
+// owner-insights R2.1-R2.2: the WIB date from which the app's data is the
+// real business (earlier data is the trial period). Optional.
+export const OFFICIAL_DATA_FROM_LABEL = "Tanggal mulai data resmi";
+export const OFFICIAL_DATA_FROM_INVALID_MESSAGE =
+  "Isi tanggal mulai data resmi dengan tanggal yang sah (hari, bulan, tahun), atau kosongkan.";
+export const OFFICIAL_DATA_FROM_FUTURE_MESSAGE =
+  "Tanggal mulai data resmi tidak boleh lebih lambat dari hari ini.";
+
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function todayWib(): string {
+  return new Date(Date.now() + WIB_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+export function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const ms = Date.parse(`${value}T00:00:00.000Z`);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value;
+}
+
+const officialDataFromSchema = z
+  .string({ error: OFFICIAL_DATA_FROM_INVALID_MESSAGE })
+  .refine(isCalendarDate, OFFICIAL_DATA_FROM_INVALID_MESSAGE)
+  .refine((value) => value <= todayWib(), OFFICIAL_DATA_FROM_FUTURE_MESSAGE)
+  .nullable()
+  .default(null);
+
 export const kostProfileSchema = z
   .strictObject(
     {
@@ -148,6 +175,7 @@ export const kostProfileSchema = z
         )
         .refine(hasAtMostTwoDecimals, "Jarak ke kampus terdekat paling banyak 2 angka di belakang koma.")
         .nullable(),
+      officialDataFrom: officialDataFromSchema,
     },
     { error: OBJECT_ERROR },
   )
@@ -170,6 +198,7 @@ export type KostProfileFormValues = {
   sharedFacilities: KostProfileFacilityKey[];
   nearestCampus: KostCampus | "";
   distNearestCampusKm: string;
+  officialDataFrom: string;
 };
 
 export const EMPTY_KOST_PROFILE_FORM: KostProfileFormValues = {
@@ -178,6 +207,7 @@ export const EMPTY_KOST_PROFILE_FORM: KostProfileFormValues = {
   sharedFacilities: [],
   nearestCampus: "",
   distNearestCampusKm: "",
+  officialDataFrom: "",
 };
 
 export function distanceInput(typed: string): number | string | null {
@@ -194,6 +224,7 @@ export function kostProfileInputFromForm(values: KostProfileFormValues): Record<
     sharedFacilities: values.sharedFacilities,
     nearestCampus: values.nearestCampus === "" ? null : values.nearestCampus,
     distNearestCampusKm: distanceInput(values.distNearestCampusKm),
+    officialDataFrom: values.officialDataFrom.trim() === "" ? null : values.officialDataFrom.trim(),
   };
 }
 
@@ -205,5 +236,6 @@ export function formValuesFromKostProfile(profile: StoredKostProfile | null): Ko
     sharedFacilities: [...profile.sharedFacilities],
     nearestCampus: profile.nearestCampus ?? "",
     distNearestCampusKm: profile.distNearestCampusKm == null ? "" : String(profile.distNearestCampusKm),
+    officialDataFrom: profile.officialDataFrom ?? "",
   };
 }

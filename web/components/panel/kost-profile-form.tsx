@@ -18,6 +18,7 @@ import {
   KOST_PROFILE_SAVED_MESSAGE,
   kostProfileInputFromForm,
   kostProfileSchema,
+  OFFICIAL_DATA_FROM_LABEL,
   type KostCampus,
   type KostProfileFacilityKey,
   type KostProfileFormValues,
@@ -34,6 +35,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
   const router = useRouter();
   const campusId = useId();
   const distId = useId();
+  const officialId = useId();
   const [values, setValues] = useState<KostProfileFormValues>(() => formValuesFromKostProfile(initial));
   const [updatedAt, setUpdatedAt] = useState<string | null>(initial?.updatedAt ?? null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -243,6 +245,32 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
         {errors.sharedFacilities && (
           <p data-field-error="sharedFacilities" className="text-sm text-error-ink">
             {errors.sharedFacilities}
+          </p>
+        )}
+      </fieldset>
+
+      <fieldset className="space-y-2 rounded-2xl border border-card-line bg-surface p-4" disabled={busy}>
+        <legend className="px-1 text-base font-semibold text-ink">Data resmi</legend>
+        <label htmlFor={officialId} className="block text-sm font-semibold text-ink">
+          {OFFICIAL_DATA_FROM_LABEL} (boleh dikosongkan)
+        </label>
+        <p id={`${officialId}-hint`} className="text-sm text-ink-2">
+          Data sebelum tanggal ini ditandai &quot;masa uji coba&quot; di ringkasan bulanan dan berkas CSV indikator.
+        </p>
+        <input
+          id={officialId}
+          name="officialDataFrom"
+          type="date"
+          value={values.officialDataFrom}
+          disabled={busy}
+          aria-invalid={errors.officialDataFrom ? true : undefined}
+          aria-describedby={`${officialId}-hint`}
+          onChange={(event) => change({ officialDataFrom: event.target.value })}
+          className={inputClass}
+        />
+        {errors.officialDataFrom && (
+          <p data-field-error="officialDataFrom" className="mt-1 text-sm text-error-ink">
+            {errors.officialDataFrom}
           </p>
         )}
       </fieldset>

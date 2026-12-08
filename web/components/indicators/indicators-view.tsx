@@ -24,6 +24,9 @@ import {
   INDICATOR_ROUTES,
   INDICATOR_TRAFFIC_DISCLAIMER,
   INDICATOR_TRAFFIC_TITLE,
+  INDICATOR_UNANSWERED_EMPTY_MESSAGE,
+  INDICATOR_UNANSWERED_NOTE,
+  INDICATOR_UNANSWERED_TITLE,
   indicatorFilterQuery,
   periodParamValue,
   summarizeChatEventsWindow,
@@ -32,6 +35,7 @@ import {
   type IndicatorFilter,
   type OccupancyIndicators,
   type TrafficSummary,
+  type UnansweredTopicRow,
 } from "@/lib/business-indicators";
 import { AC_FILTER_VALUES, HOUSE_FILTER_VALUES } from "@/lib/room-filter";
 import { acLabel, formatClickPeriod, HOUSE_LABELS } from "@/lib/room-format";
@@ -50,9 +54,11 @@ type Props = {
   occupancy: OccupancyIndicators;
   traffic: TrafficSummary;
   chat?: ChatActivitySummary;
+  unanswered?: UnansweredTopicRow[];
 };
 
-export function IndicatorsView({ filter, occupancy, traffic, chat }: Props) {
+export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }: Props) {
+  const unansweredRows = unanswered ?? [];
   const filterKey = indicatorFilterQuery(filter);
   const nonDefault = hasNonDefaultIndicatorFilter(filter);
   const periodLabel = formatClickPeriod(traffic.period);
@@ -447,6 +453,54 @@ export function IndicatorsView({ filter, occupancy, traffic, chat }: Props) {
             </div>
           </div>
         )}
+      </section>
+
+      {/* Topik chatbot yang belum terjawab (30 hari terakhir, spec owner-insights R3.5 to R3.7) */}
+      <section aria-labelledby="unanswered-topics-title" className="space-y-4">
+        <div>
+          <h2 id="unanswered-topics-title" className="text-lg font-extrabold text-ink">
+            {INDICATOR_UNANSWERED_TITLE}
+          </h2>
+          <p className="text-[13px] text-ink-3">{chatPeriodLabel}</p>
+        </div>
+        <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
+          {unansweredRows.length === 0 ? (
+            <p data-testid="unanswered-topics-empty" className="text-sm font-semibold text-ink">
+              {INDICATOR_UNANSWERED_EMPTY_MESSAGE}
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table data-testid="unanswered-topics-table" className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-card-line text-xs text-ink-3">
+                    <th className="py-2 pr-3 font-semibold">Topik terdekat</th>
+                    <th className="py-2 pr-2 text-right font-semibold">Belum ada info</th>
+                    <th className="py-2 pr-2 text-right font-semibold">Terjawab sebagian</th>
+                    <th className="py-2 text-right font-semibold">Dialihkan ke pengelola</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {unansweredRows.map((row) => (
+                    <tr
+                      key={row.topic ?? "none"}
+                      data-testid="unanswered-topic-row"
+                      data-topic={row.topic ?? ""}
+                      className="border-b border-card-line last:border-b-0"
+                    >
+                      <td className="py-2 pr-3 font-medium text-ink">{row.label}</td>
+                      <td className="py-2 pr-2 text-right font-bold text-ink">{row.noData}</td>
+                      <td className="py-2 pr-2 text-right font-bold text-ink">{row.partial}</td>
+                      <td className="py-2 text-right font-bold text-ink">{row.handoff}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p data-testid="unanswered-topics-note" className="text-xs text-ink-3">
+            {INDICATOR_UNANSWERED_NOTE}
+          </p>
+        </div>
       </section>
 
       {/* Fitur 3 — Unduh data CSV */}

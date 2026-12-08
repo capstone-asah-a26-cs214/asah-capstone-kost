@@ -432,7 +432,7 @@ describe("CSV builders (R3.1, R3.2; BI7)", () => {
     expect(csvEscape("baris1\nbaris2")).toBe('"baris1\nbaris2"');
   });
 
-  it("builds 8-column status history CSV in WIB without personal data", () => {
+  it("builds 9-column status history CSV in WIB without personal data (masa_uji_coba empty without a date)", () => {
     expect(toWibDateString("2026-12-01T17:05:00.000Z")).toBe("2026-12-02");
     expect(toWibIsoTimestamp("2026-12-01T17:05:00.000Z")).toBe("2026-12-02T00:05:00+07:00");
 
@@ -450,14 +450,50 @@ describe("CSV builders (R3.1, R3.2; BI7)", () => {
     expect(csv).toBe(
       [
         CSV_STATUS_HEADER,
-        "CONTOH-01,depan,ya,created,,unconfirmed,2026-12-01T10:00:00+07:00,ya",
-        "B-01,belakang,tidak,status,unconfirmed,available,2026-12-02T00:05:00+07:00,tidak",
+        "CONTOH-01,depan,ya,created,,unconfirmed,2026-12-01T10:00:00+07:00,ya,",
+        "B-01,belakang,tidak,status,unconfirmed,available,2026-12-02T00:05:00+07:00,tidak,",
         "",
       ].join("\n"),
     );
   });
 
-  it("builds 5-column daily recap CSV with 4 source rows plus 1 saringan_harian row per day", () => {
+  // owner-insights R2.6: the WIB day of each event decides masa_uji_coba.
+  it("marks status rows before the official data start date as masa_uji_coba=ya", () => {
+    const csv = buildStatusHistoryCsv(
+      [
+        event("B-01", "status", "unconfirmed", "available", "2026-12-01T17:05:00.000Z", "e2", false),
+        event("B-01", "created", null, "unconfirmed", "2026-12-01T03:00:00.000Z", "e1", false),
+      ],
+      [room({ code: "B-01", houseLocation: "back", hasAc: false })],
+      "2026-12-02",
+    );
+    expect(csv.split("\n")).toEqual([
+      CSV_STATUS_HEADER,
+      "B-01,belakang,tidak,created,,unconfirmed,2026-12-01T10:00:00+07:00,tidak,ya",
+      "B-01,belakang,tidak,status,unconfirmed,available,2026-12-02T00:05:00+07:00,tidak,tidak",
+      "",
+    ]);
+    expect(CSV_STATUS_HEADER.endsWith(",masa_uji_coba")).toBe(true);
+  });
+
+  it("marks daily rows before the official data start date as masa_uji_coba=ya", () => {
+    const csv = buildDailyRecapCsv(
+      [
+        { day: "2026-12-01", sources: { poster: 1 }, pages: {}, rooms: {}, filters: {} },
+        { day: "2026-12-02", sources: { poster: 2 }, pages: {}, rooms: {}, filters: {} },
+      ],
+      [],
+      "2026-12-02",
+    );
+    const rows = csv.trimEnd().split("\n");
+    expect(rows[0]).toBe(CSV_DAILY_HEADER);
+    expect(CSV_DAILY_HEADER.endsWith(",masa_uji_coba")).toBe(true);
+    expect(rows.slice(1, 6).every((row) => row.startsWith("2026-12-01,") && row.endsWith(",ya"))).toBe(true);
+    expect(rows.slice(6).every((row) => row.startsWith("2026-12-02,") && row.endsWith(",tidak"))).toBe(true);
+    expect(rows).toHaveLength(11);
+  });
+
+  it("builds 6-column daily recap CSV with 4 source rows plus 1 saringan_harian row per day", () => {
     const csv = buildDailyRecapCsv(
       [
         {
@@ -474,11 +510,11 @@ describe("CSV builders (R3.1, R3.2; BI7)", () => {
     expect(csv).toBe(
       [
         CSV_DAILY_HEADER,
-        "2026-12-01,poster,5,2,",
-        "2026-12-01,bagikan,0,1,",
-        "2026-12-01,tautan,2,1,",
-        "2026-12-01,langsung,3,0,",
-        `2026-12-01,${CSV_DAILY_FILTER_ROW_SOURCE},,,ac=2;kmd=1;rumah=0;tersedia=4`,
+        "2026-12-01,poster,5,2,,",
+        "2026-12-01,bagikan,0,1,,",
+        "2026-12-01,tautan,2,1,,",
+        "2026-12-01,langsung,3,0,,",
+        `2026-12-01,${CSV_DAILY_FILTER_ROW_SOURCE},,,ac=2;kmd=1;rumah=0;tersedia=4,`,
         "",
       ].join("\n"),
     );

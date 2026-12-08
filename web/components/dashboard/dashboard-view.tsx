@@ -2,6 +2,8 @@ import Link from "next/link";
 import { NEW_ROOM_PATH, RoomCounts, roomEditPath, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
 import { formatAvailableFrom } from "@/lib/available-from";
 import { INDICATOR_ROUTES } from "@/lib/business-indicators";
+import { CHAT_ANSWERS_LINK_TEXT, CHAT_ANSWERS_ROUTE } from "@/lib/chat-topics";
+import { OWNER_SUMMARY_LINK_TEXT, OWNER_SUMMARY_ROUTE } from "@/lib/owner-summary";
 import {
   COMPLETENESS_ALL_DONE_TEXT,
   COMPLETENESS_NOTE,
@@ -191,6 +193,13 @@ export function DashboardView({ summary }: { summary: DashboardSummary }) {
         </Link>
         <Link href={INDICATOR_ROUTES.page} className={OUTLINE_LINK_CLASS}>
           {INDICATORS_LINK_TEXT}
+        </Link>
+        {/* owner-insights R1.12, R4.7; no prefetch of business data (catalog-reach R10.5). */}
+        <Link href={OWNER_SUMMARY_ROUTE} prefetch={false} className={OUTLINE_LINK_CLASS}>
+          {OWNER_SUMMARY_LINK_TEXT}
+        </Link>
+        <Link href={CHAT_ANSWERS_ROUTE} prefetch={false} className={OUTLINE_LINK_CLASS}>
+          {CHAT_ANSWERS_LINK_TEXT}
         </Link>
         <Link href={PROMOTION_ROUTES.share} className={OUTLINE_LINK_CLASS}>
           {SHARE_AVAILABLE_TEXT}

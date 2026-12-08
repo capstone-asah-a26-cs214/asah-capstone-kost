@@ -361,6 +361,7 @@ describe("kost profile and answer path (chatbot-rag)", () => {
     sharedFacilities: ["motorcycle_parking", "shared_wifi", "cctv"],
     nearestCampus: "UPN_Veteran",
     distNearestCampusKm: 1.25,
+    officialDataFrom: null,
     updatedAt: "2026-12-02T03:00:00.000Z",
   };
 
@@ -401,7 +402,40 @@ describe("kost profile and answer path (chatbot-rag)", () => {
     kostMl.handle((_request, response) => json(response, 200, goodAnswer({ answer_path: "lain" })));
     const odd = await askKostMlWithMeta(INPUT, local());
     expect(odd.reply).toEqual(ML_UNAVAILABLE);
-    expect(odd.meta).toEqual({ isConfident: null, generatedBy: "web_fallback", answerPath: null });
+    expect(odd.meta).toEqual({
+      isConfident: null,
+      generatedBy: "web_fallback",
+      answerPath: null,
+      nearestTopic: null,
+      sourceIds: [],
+    });
+  });
+
+  // owner-insights R3.2, R4.4 (contract 0.22): nearest_topic and source_ids are
+  // read loosely; an older kost-ml without them, or odd values, still answer.
+  it("passes nearest_topic and source_ids on as meta, and tolerates old or odd values", async () => {
+    kostMl.handle((_request, response) =>
+      json(response, 200, goodAnswer({ nearest_topic: "faq:hewan", source_ids: ["faq-01", "A1", "faq-01", "bad id!"] })),
+    );
+    const withTopic = await askKostMlWithMeta(INPUT, local());
+    expect(withTopic.meta.nearestTopic).toBe("faq:hewan");
+    expect(withTopic.meta.sourceIds).toEqual(["faq-01", "A1"]);
+    expect(withTopic.reply).not.toHaveProperty("nearest_topic");
+    expect(withTopic.reply).not.toHaveProperty("source_ids");
+
+    kostMl.handle((_request, response) => json(response, 200, goodAnswer()));
+    const old = await askKostMlWithMeta(INPUT, local());
+    expect(old.reply).not.toEqual(ML_UNAVAILABLE);
+    expect(old.meta.nearestTopic).toBeNull();
+    expect(old.meta.sourceIds).toEqual([]);
+
+    kostMl.handle((_request, response) =>
+      json(response, 200, goodAnswer({ nearest_topic: "harga_rahasia", source_ids: "faq-01" })),
+    );
+    const odd = await askKostMlWithMeta(INPUT, local());
+    expect(odd.reply).not.toEqual(ML_UNAVAILABLE);
+    expect(odd.meta.nearestTopic).toBeNull();
+    expect(odd.meta.sourceIds).toEqual([]);
   });
 });
 

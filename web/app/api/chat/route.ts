@@ -1,3 +1,5 @@
+import { MAX_CHAT_FAQ_ENTRIES, type PublicFaqEntry } from "@/lib/schemas/faq";
+import { chatAnswerSourceIds, recordChatAnswerSafe } from "@/lib/server/chat-answers";
 import { recordChatEventSafe } from "@/lib/server/chat-events";
 import { withLocation } from "@/lib/server/chat-location";
 import { consumeChatQuota, visitorCookieHeader, visitorOf } from "@/lib/server/chat-quota";
@@ -11,10 +13,10 @@ import {
   fallbackReply,
   type ChatReply,
   type MlChatMeta,
+  WEB_FALLBACK_META,
 } from "@/lib/server/ml-client";
 import { listPublicRooms } from "@/lib/server/rooms";
 import { getSiteInfo } from "@/lib/server/site";
-import type { PublicFaqEntry } from "@/lib/schemas/faq";
 import type { StoredKostProfile } from "@/lib/schemas/kost-profile";
 
 // POST /api/chat (requirement 13 and 14, docs/api-contract.md section 2.2).
@@ -119,8 +121,10 @@ export async function POST(request: Request): Promise<Response> {
 
   let reply: ChatReply;
   let meta: MlChatMeta;
+  let address: string | null = null;
   try {
     const site = getSiteInfo();
+    address = site.address;
     const result = await askKostMlWithMeta({
       message: chat.message,
       history: chat.history ?? [],
@@ -136,7 +140,7 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     console.error("Chat reply not asked (unexpected).");
     reply = fallbackReply("ml_unavailable");
-    meta = { isConfident: null, generatedBy: "web_fallback", answerPath: null };
+    meta = { ...WEB_FALLBACK_META, sourceIds: [] };
   }
 
   // Metadata-only chatbot outcome log (spec 11 R7, CB5); never disrupts the 200 answer.
@@ -152,7 +156,21 @@ export async function POST(request: Request): Promise<Response> {
     replyType: reply.reply_type,
     // Contract 0.16 (chatbot-conversation R18.4): whether the answer was partial; no text.
     partial: reply.partial,
+    // Contract 0.22 (owner-insights R3.3): the nearest topic, a closed category; no text.
+    nearestTopic: meta.nearestTopic,
   });
+
+  // Contract 0.22 (owner-insights R4): the masked ANSWER text, never the
+  // question; never disrupts the 200 answer.
+  await recordChatAnswerSafe(
+    {
+      text: reply.reply,
+      replyType: reply.reply_type,
+      answerPath: meta.generatedBy === "web_fallback" ? "fallback" : meta.answerPath,
+      sourceIds: chatAnswerSourceIds(meta.sourceIds, faq.slice(0, MAX_CHAT_FAQ_ENTRIES)),
+    },
+    address,
+  );
 
   return replyResponse(reply, cookie);
 }

@@ -1,0 +1,369 @@
+import { expect, test, type Page } from "@playwright/test";
+import { Timestamp } from "firebase-admin/firestore";
+import { accountWithSession, setSessionCookie } from "./auth-helpers";
+import { AUTH_DOWN_SERVER, FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
+import { clearFirestore, db, seedRoom } from "./helpers";
+import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
+import { startStandalone, type StandaloneProcess } from "./standalone-process";
+
+// Spec owner-insights (keputusan pemilik repo 8 Desember 2026): the monthly
+// summary /pengelola/ringkasan and the answer history /pengelola/chatbot at
+// 360 px and 1280 px, print preview on one A4 page, access control, Firestore
+// down, and the unanswered topics table on /pengelola/indikator. Every room,
+// answer, and number here is made up (codes E2E-OI-...).
+
+const SIGN_IN_URL = /\/pengelola\/masuk$/;
+const ROUTES = ["/pengelola/ringkasan", "/pengelola/chatbot"] as const;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function wibDay(offsetDays = 0): string {
+  return new Date(Date.now() + 7 * 60 * 60 * 1000 + offsetDays * DAY_MS).toISOString().slice(0, 10);
+}
+
+function shiftMonth(month: string, delta: number): string {
+  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + delta, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+const REPLY_TYPES = [
+  "greeting",
+  "thanks",
+  "smalltalk",
+  "answer",
+  "clarify",
+  "no_data",
+  "out_of_scope",
+  "handoff",
+  "fallback",
+  "location",
+] as const;
+
+async function seedSummaryData(): Promise<void> {
+  const now = Timestamp.now();
+  const twentyDaysAgo = Timestamp.fromMillis(Date.now() - 20 * DAY_MS);
+  const nineDaysAgo = Timestamp.fromMillis(Date.now() - 9 * DAY_MS);
+  await seedRoom("E2E-OI-01", { status: "available", statusUpdatedAt: twentyDaysAgo });
+  await seedRoom("E2E-OI-02", { status: "occupied", statusUpdatedAt: now });
+  await seedRoom("E2E-OI-03", { status: "available", statusUpdatedAt: nineDaysAgo });
+  await seedRoom("E2E-OI-04", { status: "available", statusUpdatedAt: now });
+  await seedRoom("E2E-OI-05", { status: "available", statusUpdatedAt: now });
+  await seedRoom("E2E-OI-06", { status: "unconfirmed", statusUpdatedAt: now });
+  await seedRoom("E2E-OI-07", { status: "occupied", statusUpdatedAt: now });
+  // Simulated and draft rooms are never counted (R1.8).
+  await seedRoom("E2E-OI-SIM", { status: "occupied", dataSource: "simulated", statusSource: "simulated" });
+  await seedRoom("E2E-OI-DRAF", { status: "available", verificationStatus: "draft" });
+  await db().collection("roomStatusEvents").add({
+    roomCode: "E2E-OI-02",
+    kind: "status",
+    from: "available",
+    to: "occupied",
+    at: now,
+    isSimulated: false,
+  });
+
+  const today = wibDay();
+  await db().doc(`visitDays/${today}`).set({
+    sources: { poster: 7, bagikan: 2, tautan: 1, langsung: 4 },
+    pages: { katalog: 14 },
+    updatedAt: now,
+  });
+  await db().doc(`whatsappClickDays/${today}`).set({
+    counts: { "E2E-OI-01": 3 },
+    bySource: { poster: 2, langsung: 1 },
+    updatedAt: now,
+  });
+  for (const [index, replyType] of REPLY_TYPES.entries()) {
+    await db().collection("chatEvents").add({
+      day: today,
+      intent: null,
+      isConfident: null,
+      generatedBy: "generative",
+      fallbackReason: null,
+      roomCodesCount: 0,
+      answerPath: "retrieval",
+      replyType,
+      partial: false,
+      nearestTopic: replyType === "no_data" ? "faq:hewan" : replyType === "handoff" ? "room" : null,
+      createdAt: Timestamp.fromMillis(Date.now() - index * 1000),
+    });
+  }
+}
+
+async function seedAnswers(): Promise<void> {
+  const base = Date.now();
+  const answers = [
+    { text: "Jawaban lama E2E-OI.", replyType: "no_data", answerPath: "fallback", sourceIds: [] },
+    {
+      text: "Boleh <b>tebal</b>, alamatnya [alamat] dan nomor [disamarkan].",
+      replyType: "answer",
+      answerPath: "retrieval",
+      sourceIds: ["faq:E2E-OI-FAQ", "E2E-OI-01"],
+    },
+  ];
+  for (const [index, answer] of answers.entries()) {
+    const createdAt = Timestamp.fromMillis(base - (answers.length - index) * 60_000);
+    await db().collection("chatAnswers").add({
+      ...answer,
+      day: wibDay(),
+      createdAt,
+      expiresAt: Timestamp.fromMillis(createdAt.toMillis() + 90 * DAY_MS),
+    });
+  }
+}
+
+async function expectNoHorizontalOverflow(page: Page, width: number): Promise<void> {
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(width);
+}
+
+function pdfPageCount(pdf: Buffer): number {
+  return (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
+}
+
+let firestoreDown: StandaloneProcess | undefined;
+
+test.afterAll(async () => {
+  await firestoreDown?.stop();
+  firestoreDown = undefined;
+});
+
+test.beforeEach(async () => {
+  await clearFirestore();
+});
+
+test.describe("access control and resilience (R1.12, R4.9, R5.1)", () => {
+  test("redirects without a session (307), forged cookie, and non-admin, without leaking data", async ({
+    page,
+    context,
+    request,
+  }) => {
+    await seedSummaryData();
+    await seedAnswers();
+    for (const route of [...ROUTES, "/pengelola/ringkasan?bulan=2026-11"]) {
+      await context.clearCookies();
+      const raw = await request.get(route, { maxRedirects: 0 });
+      expect(raw.status(), route).toBe(307);
+      expect(raw.headers().location ?? "", route).toContain("/pengelola/masuk");
+      const body = await raw.text();
+      expect(body, route).not.toContain("E2E-OI");
+    }
+
+    await setSessionCookie(context, "cookie-palsu");
+    for (const route of ROUTES) {
+      const response = await page.goto(route);
+      await expect(page).toHaveURL(SIGN_IN_URL);
+      expect(response?.headers()["cache-control"] ?? "").toContain("no-store");
+      await expect(page.getByText("E2E-OI")).toHaveCount(0);
+    }
+
+    const nonAdmin = await accountWithSession({ admin: false });
+    await setSessionCookie(context, nonAdmin.sessionCookie);
+    for (const route of ROUTES) {
+      await page.goto(route);
+      await expect(page).toHaveURL(SIGN_IN_URL);
+      await expect(page.getByText("E2E-OI")).toHaveCount(0);
+    }
+  });
+
+  test("shows SessionUnavailable when Authentication is down and LoadFailed when Firestore is down", async ({
+    page,
+    context,
+  }) => {
+    const account = await signInAsManager(context);
+    const authDownBase = serverUrl(AUTH_DOWN_SERVER.port);
+    for (const route of ROUTES) {
+      const response = await page.goto(`${authDownBase}${route}`);
+      expect(response?.status()).toBe(200);
+      expect(response?.headers()["cache-control"] ?? "").toContain("no-store");
+      await expect(page.getByRole("heading", { name: "Sesi belum bisa diperiksa" })).toBeVisible();
+      const html = await page.content();
+      expect(html).not.toContain(account.email);
+      expect(html).not.toContain(account.uid);
+    }
+
+    firestoreDown ??= await startStandalone({
+      port: FIRESTORE_DOWN_SERVER.port,
+      publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
+      env: { FIRESTORE_EMULATOR_HOST: FIRESTORE_DOWN_SERVER.firestoreEmulatorHost },
+    });
+    const firestoreDownBase = serverUrl(FIRESTORE_DOWN_SERVER.port);
+    const month = wibDay().slice(0, 7);
+    for (const [route, retry] of [
+      [`/pengelola/ringkasan?bulan=${month}`, `/pengelola/ringkasan?bulan=${month}`],
+      ["/pengelola/chatbot", "/pengelola/chatbot"],
+    ] as const) {
+      const response = await page.goto(`${firestoreDownBase}${route}`);
+      expect(response?.status()).toBe(200);
+      expect(response?.headers()["cache-control"] ?? "").toContain("no-store");
+      const alert = page.locator("main").getByRole("alert");
+      await expect(alert).toBeVisible();
+      await expect(alert.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", retry);
+      await expect(page.getByTestId("owner-summary-rooms-empty")).toHaveCount(0);
+      await expect(page.getByTestId("chat-answers-empty")).toHaveCount(0);
+    }
+  });
+});
+
+test.describe("/pengelola/ringkasan (R1, R2.4, R2.5)", () => {
+  test("opens from the dashboard, shows the month in big numbers, fits 360 px and 1280 px, and prints on one A4 page", async ({
+    page,
+    context,
+  }) => {
+    await seedSummaryData();
+    await signInAsManager(context);
+    await page.addInitScript(() => {
+      (window as unknown as { __printCalls: number }).__printCalls = 0;
+      window.print = () => {
+        (window as unknown as { __printCalls: number }).__printCalls += 1;
+      };
+    });
+
+    await page.goto("/pengelola");
+    await page.getByRole("link", { name: "Ringkasan bulanan" }).click();
+    await expect(page).toHaveURL(/\/pengelola\/ringkasan$/);
+    const summary = page.getByTestId("owner-summary");
+    await expect(summary).toBeVisible();
+
+    await expect(page.getByTestId("owner-summary-occupied").locator("p").first()).toHaveText("2");
+    await expect(page.getByTestId("owner-summary-available").locator("p").first()).toHaveText("4");
+    await expect(page.getByTestId("owner-summary-unconfirmed").locator("p").first()).toHaveText("1");
+    await expect(page.getByTestId("owner-summary-move-ins").locator("p").first()).toHaveText("1");
+    await expect(page.getByTestId("owner-summary-vacant").locator("li")).toHaveCount(3);
+    await expect(page.getByTestId("owner-summary-vacant").locator("li").first()).toContainText("E2E-OI-01");
+    await expect(page.getByTestId("owner-summary-vacant").locator("li").first()).toContainText("20 hari");
+    await expect(page.getByTestId("owner-summary-visits").locator("p").first()).toHaveText("14");
+    await expect(page.getByTestId("owner-summary-clicks").locator("p").first()).toHaveText("3");
+    await expect(page.getByTestId("owner-summary-chat-total").locator("p").first()).toHaveText("10");
+    await expect(page.getByTestId("owner-summary-chat").locator("li")).toHaveCount(10);
+    await expect(summary).not.toContainText("E2E-OI-SIM");
+    await expect(summary).not.toContainText("E2E-OI-DRAF");
+    // R1.9: no money in the summary.
+    await expect(summary).not.toContainText(/Rp|rupiah|harga|bayar/i);
+    // R2.4: no official start date yet, with a link to the profile.
+    await expect(page.getByTestId("owner-summary-trial")).toHaveAttribute("data-trial", "unset");
+    await expect(page.getByRole("link", { name: "Buka profil kost" })).toHaveAttribute("href", "/pengelola/profil-kost");
+    await expect(page.getByRole("link", { name: "Bulan berikutnya →" })).toHaveCount(0);
+
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+    await page.getByRole("button", { name: "Cetak / simpan PDF" }).click();
+    expect(await page.evaluate(() => (window as unknown as { __printCalls: number }).__printCalls)).toBe(1);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(summary).toBeVisible();
+    await expectNoHorizontalOverflow(page, 1280);
+
+    // Print preview: the panel header, month navigation, and button are hidden,
+    // and the whole summary fits one A4 page.
+    await page.setViewportSize({ width: 794, height: 1123 });
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("header").first()).toBeHidden();
+    await expect(page.getByTestId("owner-summary-nav")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Cetak / simpan PDF" })).toBeHidden();
+    await expect(page.getByTestId("owner-summary-month")).toBeVisible();
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true, printBackground: true });
+    expect(pdfPageCount(pdf)).toBe(1);
+    await page.emulateMedia({ media: "screen" });
+    await page.setViewportSize({ width: 360, height: 780 });
+  });
+
+  test("handles an invalid month, the previous months, and the trial period", async ({ page, context }) => {
+    await signInAsManager(context);
+    const month = wibDay().slice(0, 7);
+    const previous = shiftMonth(month, -1);
+    const twoBack = shiftMonth(month, -2);
+    await db().doc("siteSettings/kostProfile").set({
+      gender: "putra",
+      electricityIncluded: "tidak_diketahui",
+      sharedFacilities: [],
+      nearestCampus: null,
+      distNearestCampusKm: null,
+      officialDataFrom: `${previous}-01`,
+      updatedAt: Timestamp.now(),
+    });
+
+    const response = await page.goto("/pengelola/ringkasan?bulan=2999-01");
+    expect(response?.status()).toBe(200);
+    expect(response?.headers()["cache-control"] ?? "").toContain("no-store");
+    await expect(page.getByTestId("owner-summary-invalid-month")).toBeVisible();
+    await expect(page.getByTestId("owner-summary-rooms-empty")).toBeVisible();
+    await expect(page.getByTestId("owner-summary-traffic-empty")).toBeVisible();
+    await expect(page.getByTestId("owner-summary-chat-empty")).toBeVisible();
+
+    await page.getByRole("link", { name: "← Bulan sebelumnya" }).click();
+    await expect(page).toHaveURL(new RegExp(`bulan=${previous}$`));
+    await expect(page.getByTestId("owner-summary-invalid-month")).toHaveCount(0);
+    await expect(page.getByTestId("owner-summary-trial")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Bulan berikutnya →" })).toHaveAttribute(
+      "href",
+      `/pengelola/ringkasan?bulan=${month}`,
+    );
+
+    await page.goto(`/pengelola/ringkasan?bulan=${twoBack}`);
+    await expect(page.getByTestId("owner-summary-trial")).toHaveAttribute("data-trial", "trial");
+    await expect(page.getByTestId("owner-summary-trial")).toContainText("Masa uji coba");
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+  });
+});
+
+test.describe("/pengelola/chatbot (R4.7, R4.8, R4.12)", () => {
+  test("opens from the dashboard, lists answers newest first as plain text, fits 360 px and 1280 px", async ({
+    page,
+    context,
+  }) => {
+    await signInAsManager(context);
+    await page.goto("/pengelola/chatbot");
+    await expect(page.getByTestId("chat-answers-empty")).toBeVisible();
+
+    await seedAnswers();
+    await page.goto("/pengelola");
+    await page.getByRole("link", { name: "Riwayat chatbot" }).click();
+    await expect(page).toHaveURL(/\/pengelola\/chatbot$/);
+    const items = page.getByTestId("chat-answer");
+    await expect(items).toHaveCount(2);
+    await expect(items.first().getByTestId("chat-answer-text")).toHaveText(
+      "Boleh <b>tebal</b>, alamatnya [alamat] dan nomor [disamarkan].",
+    );
+    await expect(items.first().locator("b")).toHaveCount(0);
+    await expect(items.first()).toContainText("Dijawab");
+    await expect(items.first()).toContainText("Dari data dan FAQ (Gemini)");
+    await expect(items.first().getByTestId("chat-answer-sources")).toHaveText("faq:E2E-OI-FAQ, E2E-OI-01");
+    await expect(items.nth(1)).toContainText("Belum ada info");
+    await expect(items.nth(1)).toContainText("Jawaban tetap (tanpa Gemini)");
+    await expect(page.getByTestId("chat-answers-note")).toContainText("Pertanyaan pengunjung tidak disimpan");
+
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(items.first()).toBeVisible();
+    await expectNoHorizontalOverflow(page, 1280);
+
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("header").first()).toBeHidden();
+    await expect(items.first()).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
+    await page.setViewportSize({ width: 360, height: 780 });
+  });
+});
+
+test.describe("/pengelola/indikator unanswered topics (R3.5 to R3.7)", () => {
+  test("shows the nearest topics of no_data and handoff answers without question text", async ({ page, context }) => {
+    await seedSummaryData();
+    await signInAsManager(context);
+    await page.goto("/pengelola/indikator");
+    const table = page.getByTestId("unanswered-topics-table");
+    await expect(table).toBeVisible();
+    const hewan = table.locator('[data-topic="faq:hewan"]');
+    await expect(hewan).toContainText("FAQ: Hewan peliharaan");
+    await expect(hewan.locator("td").nth(1)).toHaveText("1");
+    const room = table.locator('[data-topic="room"]');
+    await expect(room.locator("td").nth(3)).toHaveText("1");
+    await expect(page.getByTestId("unanswered-topics-note")).toContainText("bukan isi pertanyaan");
+    await expectFitsPhoneWidth(page);
+
+    await clearFirestore();
+    await page.goto("/pengelola/indikator");
+    await expect(page.getByTestId("unanswered-topics-empty")).toBeVisible();
+  });
+});
