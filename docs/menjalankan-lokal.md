@@ -211,6 +211,60 @@ Skema OpenAPI `kost-ml` disimpan di [`docs/openapi.json`](openapi.json). Setelah
 berubah, ekspor ulang dari folder `ml` dengan
 `.venv\Scripts\python -m app.export_openapi`.
 
+### Mencoba endpoint `kost-ml` lewat Swagger (`/docs`)
+
+Di Cloud Run, `kost-ml` privat: `/docs` dan `/health` hanya bisa dipanggil
+service account `kost-web` dengan ID token, jadi Swagger tidak bisa dibuka
+dari browser. Di lokal, Swagger bisa dibuka langsung. Dari langkah 5 di
+atas (terminal 3, `kost-ml` berjalan), buka:
+
+- `http://127.0.0.1:8000/docs`: Swagger UI. Pilih endpoint, ketuk
+  **Try it out**, isi body, lalu **Execute**.
+- `http://127.0.0.1:8000/openapi.json`: skema yang sama dengan
+  `docs/openapi.json`.
+
+Yang berjalan tanpa Vertex AI dan tanpa kredensial Google (memakai artefak
+model di `ml/artifacts`):
+
+- `POST /classify`, contoh body `{"text": "berapa harga kamar AC per bulan?"}`.
+  Jawabannya `intent`, `confidence`, `is_confident`, dan `alternatives`.
+- `POST /predict-price`, contoh body (nilai buatan, bukan data kost):
+
+  ```json
+  {
+    "size_m2": 12,
+    "gender": "putra",
+    "electricity_included": "tidak",
+    "latitude": -7.25,
+    "longitude": 112.75,
+    "nearest_campus": "UPN_Veteran",
+    "dist_nearest_campus_km": 1.5,
+    "facilities": {}
+  }
+  ```
+
+  Jawabannya `predicted_price`, `lower_bound`, `upper_bound`, dan
+  `model_version`. Angka ini perkiraan internal, bukan harga resmi.
+- `POST /chat/suggestions` (pil saran dari data yang dikirim, tanpa Gemini
+  dan tanpa embedding; tidak dicoba pada pemeriksaan di bawah).
+- `GET /health`.
+
+`POST /chat` butuh Gemini di Vertex AI, jadi
+butuh Application Default Credentials (`gcloud auth application-default
+login`) serta `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, dan
+`GEMINI_MODEL` yang sungguhan. Retrieval juga butuh `EMBEDDING_MODEL` dan
+`EMBEDDING_LOCATION`. Tanpa itu, `/chat` tetap menjawab HTTP 200, tetapi
+dengan jawaban cadangan (`reply_type: "fallback"`,
+`fallback_reason: "provider_error"`). Jangan memanggil `/chat` ke proyek
+sungguhan tanpa persetujuan pemilik repo, karena Gemini berbayar
+(`docs/biaya-dan-kuota.md`).
+
+Diperiksa 8 Desember 2026 dengan `uvicorn` di `127.0.0.1` tanpa kredensial
+Google: `GET /health`, `GET /docs`, `GET /openapi.json`, `POST /classify`,
+dan `POST /predict-price` menjawab 200; `POST /chat` menjawab 200 dengan
+jawaban cadangan `provider_error` (log `F:\kost-scratch\log-1452-ml-local.txt`,
+di luar repo).
+
 ## 6. Membuat akun pengelola di emulator
 
 Akun pengelola dibuat dan diberi claim `admin` lewat skrip, bukan lewat

@@ -152,6 +152,7 @@ Dua format CSV UTF-8 (tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`, pelolo
 | 6 | `ke` | teks | Nilai sesudah perubahan (`unconfirmed`, `available`, `occupied`, `draft`, `verified`, `active`, `inactive`). Pada `jenis = active` dengan `ke = active` (aktifkan kembali), status kamar di `rooms.ts` ikut kembali menjadi `unconfirmed`. |
 | 7 | `tanggal_wib` | `YYYY-MM-DDTHH:mm:ss+07:00` | Waktu server peristiwa dalam zona Waktu Indonesia Barat (offset tetap `+07:00`). |
 | 8 | `simulasi` | `ya` \| `tidak` | Salinan penanda simulasi kamar (`dataSource === "simulated" \|\| statusSource === "simulated"`) saat transaksi terjadi. Baris `simulasi = ya` **wajib dikeluarkan** dari laporan kinerja usaha nyata. |
+| 9 | `masa_uji_coba` | `ya` \| `tidak` \| kosong | Sejak kontrak 0.22 (spec `owner-insights`, 8 Desember 2026). `ya` bila tanggal WIB peristiwa sebelum **Tanggal mulai data resmi** (`siteSettings/kostProfile.officialDataFrom`), `tidak` mulai tanggal itu, kosong bila tanggal belum diisi. Baris `ya` adalah masa uji coba aplikasi, bukan data usaha resmi. |
 
 **Batas data riwayat status:**
 - Pencatatan dimulai sejak fitur `business-indicators` diaktifkan; **tidak ada backfill** untuk riwayat sebelum tanggal tersebut.
@@ -173,6 +174,7 @@ Dua format CSV UTF-8 (tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`, pelolo
 | 3 | `kunjungan` | bilangan bulat >= 0, atau kosong pada `saringan_harian` | Jumlah kunjungan halaman publik (`/` dan `/kamar/<kode>`) dari sumber tersebut pada tanggal WIB itu (dideduplikasi per kunci halaman/saringan dalam satu sesi tab). |
 | 4 | `klik` | bilangan bulat >= 0, atau kosong pada `saringan_harian` | Jumlah ketukan tombol WhatsApp di halaman kamar dari sumber tersebut pada tanggal WIB itu (`whatsappClickDays.bySource`). |
 | 5 | `saringan` | kosong pada baris sumber; `ac=<n>;kmd=<n>;rumah=<n>;tersedia=<n>` pada `saringan_harian` | Jumlah pemakaian tiap saringan katalog `/` pada tanggal WIB itu. Ditempatkan pada baris `saringan_harian` terpisah agar penjumlahan `kunjungan`, `klik`, maupun counter saringan di pandas tidak pernah terhitung ganda. |
+| 6 | `masa_uji_coba` | `ya` \| `tidak` \| kosong | Sejak kontrak 0.22 (spec `owner-insights`). Sama untuk kelima baris satu tanggal: `ya` bila `tanggal` sebelum `officialDataFrom` profil kost, `tidak` mulai tanggal itu, kosong bila belum diisi. |
 
 **Batas data rekap harian:**
 - **Bukan jumlah penyewa atau pemesanan:** `kunjungan` dan `klik` hanya mencatat interaksi browser di katalog dan ketukan tombol WhatsApp.
@@ -180,6 +182,39 @@ Dua format CSV UTF-8 (tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`, pelolo
 - **Kunjungan & klik pengelola dikecualikan:** permintaan dengan cookie sesi pengelola sah (atau saat sesi tidak bisa diperiksa) tidak dihitung.
 - **Tanpa identitas pengunjung:** tidak menyimpan IP, user agent, referrer, atau ID pengunjung; kunjungan/klik berulang dari pengunjung yang membuka tab baru tetap terhitung.
 - **Tanpa backfill klik lama:** klik WhatsApp dari hari sebelum `business-indicators` aktif hanya memiliki `counts` per kamar dan tidak memiliki `bySource`, sehingga tidak muncul pada kolom `klik` per sumber.
+
+Berkas yang diunduh sebelum kontrak 0.22 tidak punya kolom `masa_uji_coba`
+(8 kolom untuk `status`, 5 kolom untuk `harian`). Kolom baru selalu di akhir,
+jadi pembacaan per nama kolom tetap berlaku.
+
+## Riwayat chatbot di Firestore (spec `owner-insights`, 8 Desember 2026)
+
+Data operasional, bukan dataset latih. Tidak diekspor ke CSV dan tidak ada di
+repo.
+
+### Field `chatEvents.nearestTopic`
+
+Topik terdekat pertanyaan menurut `kost-ml` (`nearest_topic`, kontrak 0.22),
+dari daftar tertutup 19 nilai: `faq:<topik FAQ>` (15 topik `kost-faq`),
+`shared_facility`, `room`, `location`, `other`. `null` untuk peristiwa
+sebelum 0.22, untuk sapaan dan penjaga privasi, dan bila `kost-ml` tidak bisa
+dihubungi. Dipakai tabel "Topik chatbot yang belum terjawab" di
+`/pengelola/indikator`. Bukan teks pertanyaan.
+
+### Koleksi `chatAnswers`
+
+| Field | Tipe | Arti |
+| --- | --- | --- |
+| `text` | teks, maks. 2.000 karakter | Teks **jawaban** chatbot setelah disamarkan: alamat kost dari konfigurasi menjadi `[alamat]`; nomor telepon atau rekening (9 digit atau lebih), email, dan tautan peta atau `wa.me` menjadi `[disamarkan]`. |
+| `replyType` | teks | Jenis jawaban kontrak 0.11 (`answer`, `no_data`, `handoff`, `fallback`, dan lainnya). |
+| `answerPath` | `retrieval` \| `keyword` \| `computed` \| `fallback` \| `null` | Jalur jawaban. `fallback` juga dipakai bila `kost-ml` tidak bisa dihubungi. |
+| `sourceIds` | daftar teks, maks. 10 | Id potongan yang dipakai: kode kamar, `profile-<id>`, `summary-<id>`, atau `faq:<id dokumen faqEntries>`. |
+| `day` | `YYYY-MM-DD` | Tanggal WIB. |
+| `createdAt` | timestamp server | Waktu simpan. |
+| `expiresAt` | timestamp | `createdAt` + 90 hari, untuk kebijakan TTL Firestore (penghapusan otomatis, biasanya dalam 24 jam setelah lewat). |
+
+Tidak disimpan: pertanyaan pengunjung, riwayat percakapan, ID pengunjung,
+cookie, IP, user agent. Security rules menolak semua akses klien.
 
 ## Dataset harga kost Surabaya (eksternal — di luar repo)
 

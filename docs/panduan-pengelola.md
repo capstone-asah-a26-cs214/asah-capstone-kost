@@ -59,12 +59,14 @@ Cara membaca angka di halaman ini:
 - **Tombol pintasan di bawah**:
   - **Kelola kamar**: membuka daftar semua kamar untuk ditambah atau diubah.
   - **Profil kost**: mengisi profil umum kost (jenis kost, listrik, kampus terdekat, dan fasilitas bersama/parkir) untuk perkiraan harga pasar di panel pengelola.
+  - **Ringkasan bulanan**: ringkasan satu bulan untuk pemilik kost, siap dicetak atau disimpan sebagai PDF (bagian 17).
+  - **Riwayat chatbot**: 50 jawaban chatbot terakhir yang sudah disamarkan (bagian 18).
   - **Bagikan kamar kosong**: menyusun teks daftar kamar tersedia untuk ditempel ke grup atau WhatsApp.
   - **Poster cetak**: membuka poster A4 yang siap dicetak.
   - **Lihat katalog**: membuka halaman katalog yang dilihat calon penghuni.
   - Jika belum ada kamar sama sekali, ada tombol **Tambah kamar**.
 
-Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Profil kost** untuk mengatur profil kost, ketuk **Indikator** untuk melihat indikator usaha, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster A4.
+Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Profil kost** untuk mengatur profil kost, ketuk **Indikator** untuk melihat indikator usaha, ketuk **Ringkasan** untuk ringkasan bulanan, ketuk **Chatbot** untuk riwayat jawaban chatbot, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster A4.
 
 ### Kartu "Data kamar yang perlu dilengkapi"
 
@@ -131,6 +133,7 @@ Bagian ini hanya tampil di panel pengelola dan tidak pernah ditampilkan di katal
    - **Listrik termasuk harga kamar** (`Ya, termasuk harga kamar`, `Tidak termasuk`, atau `Belum diisi`);
    - **Kampus terdekat** dan **Jarak garis lurus (km)** (ukur dari lokasi kost ke kampus memakai fitur **Ukur jarak** di Google Maps);
    - **Fasilitas bersama, parkir, dan sekitar** yang tersedia di kost.
+   - **Tanggal mulai data resmi** (boleh dikosongkan): tanggal sejak data di aplikasi dianggap data usaha sungguhan. Data sebelum tanggal ini ditandai "masa uji coba" di **Ringkasan bulanan** (bagian 17) dan di berkas CSV indikator (kolom `masa_uji_coba`). Tanggal tidak boleh lebih lambat dari hari ini; bila salah, muncul pesan `"Tanggal mulai data resmi tidak boleh lebih lambat dari hari ini."`
    - Ketuk **Simpan profil kost** hingga muncul pesan `"Profil kost tersimpan."`.
 2. Buka halaman edit kamar (`[alamat situs]/pengelola/kamar/[kode]`) dan gulir ke bagian **Perkiraan harga pasar**:
    - Jika ukuran kamar, pilihan AC, jenis kost, atau kampus terdekat belum diisi, muncul pesan `"Data kamar belum cukup untuk perkiraan"` beserta daftar kolom yang perlu dilengkapi.
@@ -362,11 +365,16 @@ Halaman ini membantu Anda dan pemilik kost melihat tingkat keterisian kamar asli
 5. Bagian **Aktivitas chatbot (30 hari terakhir)**:
    - Menampilkan ringkasan 30 hari terakhir (WIB) untuk pertanyaan yang masuk ke chatbot katalog: persentase dan jumlah pertanyaan yang **Dijawab Gemini** dibanding **FAQ / fallback**, serta tabel jumlah pertanyaan per kategori intent (harga, fasilitas, ketersediaan, lokasi & kontak, perlu klarifikasi, aturan kost, di luar cakupan, keyakinan rendah, dan layanan tidak tersedia).
    - Jika belum ada pertanyaan chatbot dalam 30 hari terakhir, layar menampilkan pesan `"Belum ada pertanyaan chatbot pada periode ini."` tanpa angka `0%`.
-   - Keterangan privasi di layar: `"Hanya mencatat metadata jawaban chatbot tanpa teks pertanyaan, isi jawaban, atau identitas pengunjung."`
-6. Bagian **Unduh data untuk analisis (CSV)**:
+   - Keterangan privasi di layar: `"Tabel ini hanya memakai metadata jawaban chatbot, tanpa teks pertanyaan atau identitas pengunjung. Teks jawaban (bukan pertanyaan) yang sudah disamarkan bisa diperiksa di halaman Riwayat jawaban chatbot."`
+6. Bagian **Topik chatbot yang belum terjawab (30 hari terakhir)** (sejak 8 Desember 2026):
+   - Tabel per topik terdekat (misalnya **FAQ: Hewan peliharaan**, **Fasilitas bersama**, **Kamar (harga, fasilitas, ketersediaan)**, **Lokasi & kampus terdekat**, **Lainnya**) dengan tiga kolom: **Belum ada info**, **Terjawab sebagian**, dan **Dialihkan ke pengelola**. Pertanyaan yang tercatat sebelum fitur ini aktif muncul sebagai **Tidak tercatat**.
+   - Bila belum ada, muncul pesan `"Belum ada pertanyaan yang tidak terjawab, terjawab sebagian, atau dialihkan ke pengelola pada periode ini."`
+   - Keterangan di layar: `"Topik adalah perkiraan terdekat dari chatbot, bukan isi pertanyaan. Teks pertanyaan pengunjung tidak disimpan. Topik yang sering muncul di sini bisa ditambahkan sebagai FAQ."` Topik yang sering muncul adalah calon FAQ baru di **FAQ & aturan** (bagian 14).
+7. Bagian **Unduh data untuk analisis (CSV)**:
    - Ketuk **Unduh riwayat status (CSV)** untuk mengunduh riwayat perubahan status, verifikasi, dan keaktifan kamar (`[alamat situs]/pengelola/indikator/unduh?jenis=status`).
    - Ketuk **Unduh rekap harian (CSV)** untuk mengunduh rekap kunjungan, klik WhatsApp per sumber, dan pemakaian saringan harian (`[alamat situs]/pengelola/indikator/unduh?jenis=harian`).
    - Keterangan privasi di layar: `"Berkas CSV berformat UTF-8 dan tidak memuat data pribadi penghuni maupun pengelola."`
+   - Kolom terakhir kedua berkas, `masa_uji_coba`, berisi `ya` untuk baris sebelum **Tanggal mulai data resmi** di Profil kost, `tidak` mulai tanggal itu, dan kosong bila tanggal belum diisi.
 
 ---
 
@@ -472,3 +480,32 @@ Di Google Maps sudah ada tempat bernama "Kos Umi". Profil Bisnis Google itu mili
 5. Bila perlu, perbarui juga jam buka, foto depan kost (hanya foto yang Anda izinkan), dan nama yang tertulis.
 
 Jangan bagikan kata sandi akun Google usaha ke siapa pun, termasuk tim pembuat aplikasi.
+
+---
+
+## 17. Ringkasan bulanan untuk pemilik kost
+
+Halaman ini merangkum satu bulan dalam angka besar dan kalimat pendek, supaya mudah dibacakan atau dikirim ke pemilik kost. Tidak ada angka uang atau pembayaran di halaman ini, dan kamar berlabel **Simulasi** tidak dihitung.
+
+1. Dari **Ringkasan kamar**, ketuk **Ringkasan bulanan** (atau ketuk **Ringkasan** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/ringkasan`). Yang tampil pertama adalah bulan berjalan.
+2. Ketuk **← Bulan sebelumnya** atau **Bulan berikutnya →** untuk berpindah bulan. Bulan juga bisa dipilih lewat alamat, misalnya `[alamat situs]/pengelola/ringkasan?bulan=2026-12`. Bila bulan yang diminta salah tulis atau belum terjadi, muncul pesan `"Bulan yang diminta tidak bisa dipakai, jadi yang ditampilkan bulan ini."`
+3. Isi halaman:
+   - **Keadaan kamar** di akhir bulan (untuk bulan berjalan: hari ini): jumlah kamar terisi, kamar kosong (tersedia), dan kamar belum dipastikan. Hanya kamar asli yang aktif dan terverifikasi. Bila belum ada, muncul `"Belum ada kamar asli terverifikasi yang tercatat pada bulan ini."`
+   - **Kamar masuk dan keluar bulan ini**: berapa kali kamar berubah dari tersedia menjadi terisi, dan sebaliknya. Keterangan di layar: `"Dihitung dari perubahan status kamar di panel pengelola, bukan dari data penghuni atau jumlah penyewa."`
+   - **Kamar paling lama kosong**: paling banyak tiga kamar, dengan lama kosongnya. Bila tidak ada kamar kosong, muncul `"Tidak ada kamar kosong."`
+   - **Pengunjung katalog dan klik WhatsApp** per sumber (Poster QR, Teks bagikan, Tautan dibagikan pengunjung, Langsung). Keterangan di layar: `"Kunjungan dan klik bukan jumlah penyewa. Hanya tercatat saat JavaScript aktif di HP atau komputer pengunjung."` Bila kosong, muncul `"Belum ada kunjungan atau klik WhatsApp yang tercatat pada bulan ini."`
+   - **Pertanyaan ke chatbot** per jenis jawaban (misalnya Dijawab, Belum ada info, Dialihkan ke pengelola). Bila kosong, muncul `"Belum ada pertanyaan chatbot pada bulan ini."`
+4. **Masa uji coba:** bila **Tanggal mulai data resmi** di Profil kost belum diisi, muncul catatan `"Tanggal mulai data resmi belum diisi. Isi di Profil kost supaya data masa uji coba bisa dibedakan."` Bila sudah diisi, bulan sebelum tanggal itu diberi catatan masa uji coba, dan bulan yang terpotong menyebut tanggalnya.
+5. Ketuk **Cetak / simpan PDF**, lalu pilih kertas **A4** tegak. Bilah atas, tombol bulan, dan tombol cetak otomatis disembunyikan, sehingga ringkasan muat di satu halaman.
+
+---
+
+## 18. Riwayat jawaban chatbot
+
+Halaman ini menampilkan **50 jawaban chatbot terakhir**, supaya Anda bisa memeriksa apakah chatbot menjawab dengan benar dan sopan.
+
+1. Dari **Ringkasan kamar**, ketuk **Riwayat chatbot** (atau ketuk **Chatbot** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/chatbot`).
+2. Setiap kartu berisi waktu (WIB), jenis jawaban (misalnya **Dijawab**, **Belum ada info**, **Dialihkan ke pengelola**), asal jawaban (misalnya **Dari data dan FAQ (Gemini)** atau **Jawaban tetap (tanpa Gemini)**), teks jawaban, dan sumber yang dipakai (kode kamar atau `faq:` diikuti nomor dokumen FAQ).
+3. Keterangan di layar: `"Menampilkan 50 jawaban terakhir. Pertanyaan pengunjung tidak disimpan. Alamat, nomor telepon, email, nomor rekening, dan tautan peta di jawaban sudah disamarkan. Jawaban dihapus otomatis setelah sekitar 90 hari."` Di teks jawaban, alamat kost tertulis `[alamat]` dan nomor atau tautan peta tertulis `[disamarkan]`.
+4. Bila belum ada jawaban, muncul `"Belum ada jawaban chatbot yang tersimpan."`
+5. Bila sebuah jawaban keliru, perbaiki sumbernya: data kamar (bagian 4), profil kost, atau FAQ (bagian 14). Chatbot memakai data terbaru pada pertanyaan berikutnya.

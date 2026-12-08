@@ -235,14 +235,14 @@ pengelola UMKM (Task A9–A10 spec `gcp-deployment`) **belum** dilakukan.
 | Data tersimpan secara persisten. | Terpenuhi | Firestore dan Cloud Storage (bagian 3) |
 | Layanan Gen AI diakses melalui Backend, bukan langsung dari Frontend. | Terpenuhi | Browser ke `kost-web` ke `kost-ml` ke Gemini (bagian 3) |
 | Hasil tim Data Science (dasbor, prediksi, atau rekomendasi) tampil pada fitur yang relevan. | Terpenuhi | Perkiraan harga dan indikator di panel pengelola (bagian 5, 6c) |
-| Riwayat hasil layanan Gen AI tersimpan di database. | Sebagian: `chatEvents` menyimpan metadata jawaban saja; teks pesan dan jawaban sengaja tidak disimpan | `docs/model/chatbot.md` |
+| Riwayat hasil layanan Gen AI tersimpan di database. | Terpenuhi sejak 8 Des 2026: teks jawaban chatbot (bukan pertanyaan pengunjung) tersimpan tersamar di koleksi `chatAnswers` dengan retensi 90 hari dan tampil di `/pengelola/chatbot`; `chatEvents` tetap menyimpan metadata | `docs/testing/owner-insights.md`, `docs/api-contract.md` |
 | Backend memvalidasi data menggunakan schema validation (seperti Joi). | Terpenuhi: Zod di `kost-web`, Pydantic di `kost-ml` | `web/lib/schemas/`, `docs/openapi.json` |
 | Menangani kegagalan aplikasi maupun layanan Gen AI dan Data Science dengan pesan yang jelas. | Terpenuhi | Jawaban cadangan chatbot; katalog dan panel tetap jalan saat `kost-ml` mati (`docs/testing/model-service-chatbot.md`) |
 | Mockup dibuat sebelum pengembangan. | Sebagian: mockup disetujui pemilik repo 23 Nov 2026, dibuat di luar repo, sebelum layar katalog dibangun | `docs/tampilan.md` |
 | Antarmuka responsif dengan keputusan desain yang jelas, bukan sekadar mengikuti template umum. | Terpenuhi | `docs/tampilan.md`; spec `responsive-public` (5 ukuran layar) |
 | Riwayat kode dikelola dengan Git dan GitHub (atau layanan sejenis). | Terpenuhi | Riwayat commit repo ini |
 | Kontrak API atau format data disepakati dengan tim Gen AI dan Data Science sebelum pengembangan. | Sebagian: hasil teknis ada; dikerjakan di repo pribadi, bukan bersama tim | `docs/api-contract.md` (ditulis sebelum kode, disetujui pemilik repo) |
-| Aplikasi di-deploy ke layanan gratis atau free tier (seperti Netlify, Render, Neon, atau Cloudflare Pages). | Sebagian: di-deploy ke Google Cloud Run; pemakaian free tier tidak tercatat di repo | `docs/testing/gcp-deployment.md` |
+| Aplikasi di-deploy ke layanan gratis atau free tier (seperti Netlify, Render, Neon, atau Cloudflare Pages). | Sebagian: Cloud Run, Firestore, Cloud Build, dan Artifact Registry punya kuota gratis; Vertex AI (Gemini, embedding) dan bucket foto di `asia-southeast2` di luar free tier; pemakaian sebenarnya tidak tercatat di repo | [`docs/biaya-dan-kuota.md`](docs/biaya-dan-kuota.md), `docs/testing/gcp-deployment.md` |
 
 **Gen AI, Main Quest**
 
@@ -272,7 +272,7 @@ pengelola UMKM (Task A9–A10 spec `gcp-deployment`) **belum** dilakukan.
 | Menyepakati kontrak API bersama tim Full-stack, meliputi endpoint, format request/response, dan kode error, sebelum pengembangan dimulai. | Sebagian: hasil teknis ada; dikerjakan di repo pribadi, bukan bersama tim | `docs/api-contract.md` (endpoint, format, dan kode error ditulis sebelum kode) |
 | Menangani input yang tidak valid dan kegagalan layanan AI, termasuk saat API model generatif lambat atau mencapai batas kuota gratis, dengan pesan yang jelas bagi pengguna. | Terpenuhi | Batas waktu, kuota, dan jawaban cadangan (`docs/api-contract.md`, `docs/model/chatbot.md`) |
 | Mengintegrasikan solusi ke kanal yang dipakai UMKM, seperti Telegram atau WhatsApp. Untuk WhatsApp, tim dapat menggunakan nomor uji gratis dari WhatsApp Cloud API. | Tidak dikerjakan: hanya tombol WhatsApp dengan pesan templat, tanpa bot di WhatsApp | Bagian 7 |
-| Menyediakan dokumentasi API yang dapat dicoba langsung, seperti Swagger atau OpenAPI. | Sebagian: skema OpenAPI diekspor; `/docs` tertutup karena `kost-ml` privat | `docs/openapi.json` |
+| Menyediakan dokumentasi API yang dapat dicoba langsung, seperti Swagger atau OpenAPI. | Sebagian: Swagger `/docs` bisa dicoba saat `kost-ml` dijalankan lokal (`/classify` dan `/predict-price` tanpa Vertex AI); di produksi `/docs` tertutup karena `kost-ml` privat | [`docs/menjalankan-lokal.md`](docs/menjalankan-lokal.md) bagian 5, `docs/openapi.json` |
 
 **Data Science, Main Quest**
 

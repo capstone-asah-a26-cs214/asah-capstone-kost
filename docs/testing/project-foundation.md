@@ -5994,3 +5994,10 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Laporan lain:** kalimat penutup temuan 3 diperbaiki (khusus kamar tanpa AC, karena kamar AC per m² berada di antara P25 dan median pasar); temuan 2 tanpa perbandingan angka importance; lampiran G menjelaskan *permutation importance*.
 - **Kamus data:** salinan FAQ publik `data/rag-eval/faq-public-2026-12-04.json` dicatat berbeda dari live sejak 8 Desember 2026, tidak diperbarui sekarang.
 - **Uji:** `doc-links`, `evidence-map`, `repo-secrets` 3 berkas / 27 test lulus (`log-1432`); `pytest tests/test_market_analysis.py` 11 lulus (`log-1433`); pindai nilai privat: temuan pola hanya pada baris lama `docs/keputusan.md`, 0 pada baris tambahan, nomor proyek 0 (`log-1434`, `log-1435`).
+
+### Sesi 8 Desember 2026 (spec `owner-insights`)
+
+- **Permintaan:** keputusan pemilik repo 8 Desember 2026; requirements, design, dan tasks disetujui sekaligus. Kontrak API 0.22.
+- **Isi:** ringkasan bulanan `/pengelola/ringkasan` (satu halaman A4, tanpa angka uang, masa uji coba dari field profil opsional `officialDataFrom`); tabel topik chatbot yang belum terjawab di `/pengelola/indikator` dari `nearest_topic` `kost-ml`; koleksi `chatAnswers` (teks jawaban tersamar, tanpa pertanyaan, `expiresAt` 90 hari) dan halaman `/pengelola/chatbot`; kolom CSV `masa_uji_coba`; skrip baca-saja `npm run inspect-chat-log`; `docs/biaya-dan-kuota.md`, Swagger lokal di `docs/menjalankan-lokal.md`, README bagian 8.
+- **Mockup:** tidak dikerjakan karena folder sumber tidak ada; baris README tidak diubah.
+- **Uji:** rincian di `docs/testing/owner-insights.md` (`log-1436` sampai `log-1470`): `tsc` 0, `lint` 0, unit 89/1494, emulator 46/804, e2e 287/287, pytest 885, `pip check` bersih, dua putaran *guardrails* tanpa perubahan perilaku, dua percobaan negatif.
