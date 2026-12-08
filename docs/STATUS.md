@@ -1,6 +1,6 @@
 # Status proyek
 
-Diperbarui 8 Desember 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
+Diperbarui 9 Desember 2026. Dibaca di awal sesi; tiap sesi hanya memperbarui
 bagian yang berubah (`CLAUDE.md` bagian 2). Riwayat per sesi dan lingkungan
 kerja ada di `docs/testing/project-foundation.md`.
 
@@ -53,14 +53,13 @@ Selesai: semua spec di tabel bawah kecuali `clustering-comparison` (spec 9) dan 
 
 1. `owner-insights` selesai; isi tanggal mulai data resmi (`officialDataFrom`) di profil kost bila masa uji coba sudah ditentukan. `room-data-analysis` (spec 7): laporan disetujui 8 Des 2026; lampiran I masih terbuka: fasilitas belum dicentang, akhir masa uji coba untuk data indikator (field `officialDataFrom` sudah ada, belum diisi), spec 9; `gcp-deployment` A9–A10 ditunda sampai presentasi/serah terima; spec 9 (`clustering-comparison`) menunggu keputusan objek clustering & sumber dataset; 1 entri FAQ draf (`#18`) menunggu pengecekan audio (`#19` listrik dikonfirmasi pengelola dan FAQ live diperbarui pemilik repo, 8 Des 2026; salinan `data/rag-eval/` belum diperbarui); perbaikan sebenarnya untuk pertanyaan pembayaran/nego (tambah ke dataset spec 8 dan latih ulang classifier spec 10) menunggu persetujuan pemilik repo.
 2. Deploy pratinjau berhenti sesudah langkah 6 dan 8a.1 (`docs/testing/deploy-pratinjau.md`). Tanpa perintah ke proyek sungguhan tanpa izin spesifik (`GEMINI.md`, `CLAUDE.md` bagian 12).
-3. Uji terakhir `web` (8 Des 2026, `room-management` task 18–19): `tsc` 0, `lint` 0, unit 94/1567 + emulator 48/843 (`log-1577`), `test:e2e` **305 lulus** (`log-1578`); `ml` terakhir diuji 7 Des 2026 (`pytest` **871 passed** `log-1424`, `pip check` bersih `log-1425`). Uji lama `catalog-reach` dan yang belum diperiksa (prefetch katalog publik): arsip STATUS.
+3. Uji terakhir `web` (8 Des 2026, `room-management` task 18–19): `tsc` 0, `lint` 0, unit 94/1567 + emulator 48/843 (`log-1577`), `test:e2e` **305 lulus** (`log-1578`); `ml` terakhir diuji 8 Des 2026 (`owner-insights`: `pytest` **885 lulus** `log-1465`, `pip check` bersih `log-1448`). Uji lama `catalog-reach` dan yang belum diperiksa (prefetch katalog publik): arsip STATUS.
 4. Chatbot: **putaran chatbot ditutup 5 Des 2026** (keputusan pemilik repo); kontrak 0.21 aktif di live. Kandidat RAG `k=2` tidak dipromosikan; konfigurasi layanan tetap `k=5`, ambang 0,70 (hasil test seri, uji lain hanya pada `k=5`; `docs/keputusan.md`). Keterbatasan tercatat, tidak diperbaiki: status salah dari Gemini tetap ditambah kalimat status benar; status dengan kata lain tidak dikenali; Q07 `answer` tanpa menyebut biaya; R102 tidak terjawab dengan definisi baru; C21#3, R108, R080, R091 (`docs/testing/chatbot-conversation.md` 12.9, 13.7, 14.7, 15.6, 16.6, 17.5, 17.6).
 
 ## Keputusan terbuka
 
 Rincian di `docs/keputusan.md` dan `docs/wawancara/2026-11-24-pengelola.md`.
 
-- **Penyetelan lanjutan chatbot:** model sudah diganti ke `gemini-3.5-flash-lite` `LOW` (`kost-ml-00003-crn`: `kost-ml` `0,96–2,29 dtk`, `think=None`); jawaban fakta kamar asli menunggu Task A9.
 - **Spec 9 (`clustering-comparison`):** boleh memakai dataset publik berlisensi jelas atau data dummy berlabel jelas (29 Nov 2026), tetapi objek clustering dan sumber datasetnya menunggu keputusan pemilik repo (spec 7 `room-data-analysis` sudah dibuka 2 Des 2026; laporannya disetujui 8 Des 2026).
 - **Menunggu UMKM:** daftar fasilitas baku (Bondan), teks WhatsApp, kamar terisi tetap tampil, rincian dashboard, aturan kost untuk FAQ statis, serta konfirmasi lanjutan wawancara 24 Nov 2026 (air; besaran biaya alat listrik, karena listrik termasuk dan adanya biaya alat watt tinggi sudah dikonfirmasi 8 Des 2026; sekamar berdua, daftar kamar KMD & AC). Nomor WA, email pengelola, alamat resmi, dan titik peta sudah diterima 30 Nov 2026.
 - Batas diterima: tanpa JavaScript halaman publik hanya menampilkan status memuat; metadata pratinjau tetap di HTML awal.

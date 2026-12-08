@@ -402,13 +402,14 @@ Ditetapkan pemilik repo:
 Sudah dikonfirmasi:
 
 - Status kamar: tiga nilai (tersedia, terisi, belum terkonfirmasi).
+- Klasifikasi pertanyaan: model ringan yang dilatih untuk intent dengan data
+  latih dan uji terpisah. Gemini hanya menyusun jawaban (`docs/keputusan.md`,
+  1 Desember 2026).
+- Endpoint klasifikasi (`POST /classify`) dan chatbot (`POST /chat`) terpisah
+  (`docs/keputusan.md`, 1 Desember 2026).
 
 Sudah dipakai sebagai bawaan (tandai asumsi sampai dikonfirmasi):
 
-- Klasifikasi pertanyaan: model ringan yang dilatih untuk intent dengan data
-  latih dan uji terpisah. Gemini hanya menyusun jawaban. Perlu konfirmasi Andi.
-- Endpoint klasifikasi dan chatbot terpisah. Perlu konfirmasi Andi dan
-  checklist Asah.
 - Rincian bertanda [turunan] di `design.md` spec `project-foundation` perlu
   konfirmasi pemilik repo, kecuali yang sudah tercatat sebagai diterima di
   `docs/keputusan.md`.
@@ -483,6 +484,9 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
   browser. Pengecualian hanya `FIREBASE_WEB_API_KEY` dan
   `FIREBASE_AUTH_DOMAIN`, yang memang pengenal publik.
 - Jangan membuat atau menyimpan berkas kunci service account.
+- Jangan pernah meminta, menerima, atau mengetikkan kata sandi. Bila login
+  dibutuhkan, buka jendela browser dan tunggu pemilik repo login sendiri.
+  (Ditetapkan pemilik repo, 30 November 2026; diselaraskan 9 Desember 2026.)
 - Jangan memasang variabel emulator di Cloud Run.
 - Jangan menjalankan perintah deploy, menghapus data, atau mengubah bentuk
   dokumen Firestore atau security rules pada proyek yang sudah berisi data
@@ -507,8 +511,10 @@ Masih terbuka (tanyakan sebelum mengerjakan spec terkait):
   memberi izin IAM di luar service account `kost-web` dan `kost-ml`. Binding
   IAM tingkat proyek untuk `kost-web` dijalankan pemilik repo sendiri, karena
   aturan deny tidak punya pengecualian. Rinciannya ada di `docs/keputusan.md`.
-- Sampai semua alur wajib selesai dan spec `gcp-deployment` dimulai, tidak
-  ada perintah ke proyek Google Cloud sungguhan, kecuali pemilik repo
-  memintanya secara khusus. (Atas izin pemilik repo, 23 November 2026.)
+- *(Sudah tidak berlaku sejak spec `gcp-deployment` berjalan; seluruh aturan
+  perintah `gcloud`/`firebase` di atas tetap berlaku penuh — ditandai
+  9 Desember 2026.)* Sampai semua alur wajib selesai dan spec `gcp-deployment`
+  dimulai, tidak ada perintah ke proyek Google Cloud sungguhan, kecuali pemilik
+  repo memintanya secara khusus. (Atas izin pemilik repo, 23 November 2026.)
 - Jangan mengklaim sebuah fitur selesai jika kriteria penerimaan atau
   pengujiannya belum terpenuhi. Laporkan status sebenarnya.

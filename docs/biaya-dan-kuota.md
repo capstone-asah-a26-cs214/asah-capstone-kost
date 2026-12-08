@@ -45,7 +45,7 @@ tidak terbaca saat diakses (lihat bagian 4).
 | Cloud Storage | Bucket foto kamar privat | `asia-southeast2` |
 | Firebase Authentication | Login email dan kata sandi pengelola (satu akun) | global |
 | Vertex AI: Gemini | Menyusun jawaban chatbot (`GEMINI_MODEL`, lokasi `global`) | di luar Indonesia (`docs/keputusan.md`, Tahap B) |
-| Vertex AI: embedding teks | Retrieval chatbot (`EMBEDDING_MODEL`, lokasi `EMBEDDING_LOCATION`) | `asia-southeast2` |
+| Vertex AI: embedding teks | Retrieval chatbot (`EMBEDDING_MODEL`, lokasi `EMBEDDING_LOCATION`) | `asia-southeast1` |
 
 ## 3. Kuota gratis menurut halaman resmi Google
 
@@ -60,7 +60,7 @@ Sumber A: Google Cloud, "Free Tier usage limits",
 | --- | --- | --- |
 | Cloud Run (penagihan berbasis permintaan) | "2 million requests per month", "360,000 GB-seconds of memory, 180,000 vCPU-seconds of compute time", "1 GB of outbound data transfer from North America per month" | Baris Cloud Run tidak menyebut batas region. |
 | Cloud Build | "2,500 build-minutes per month for machine type e2-standard-2" | Hanya terpakai saat deploy. |
-| Artifact Registry | "0.5 GB of storage per month" | Image lama dari setiap deploy ikut menumpuk; ukuran sebenarnya belum diperiksa. |
+| Artifact Registry | "0.5 GB of storage per month" | Image lama dari setiap deploy ikut menumpuk dan berpotensi melewati kuota gratis 0,5 GB (ukuran sebenarnya belum diperiksa). Pembersihan lewat *cleanup policy* dilakukan pemilik repo sendiri di Google Cloud Console, bukan oleh agen. |
 | Firestore | "1 GiB of storage per project", "50,000 reads, 20,000 writes, and 20,000 deletes per day per project", "10 GiB per month of outbound data transfer" | Kuota per proyek. |
 | Cloud Storage | "5 GB-months of regional storage (US regions only)", "5,000 Class A Operations per month", "50,000 Class B Operations per month" | Halaman yang sama: "The Free Tier benefits for Cloud Storage apply only to usage in the us-east1, us-west1, and us-central1 regions." Bucket foto ada di `asia-southeast2`, jadi **tidak** masuk kuota gratis Cloud Storage. |
 | Vertex AI (Gemini dan embedding) | Tidak ada di tabel Free Tier. Halaman menulis: "If a product isn't listed, then check the product's pricing page". | Dianggap **berbayar per pemakaian**. Halaman harga Vertex AI tidak terbaca saat diakses (bagian 4), jadi tidak ada angka harga di sini. |

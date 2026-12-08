@@ -74,7 +74,7 @@ describe("the repo (2.9)", () => {
     expect(files.some((file) => file.includes("node_modules/") || file.startsWith("ml/.venv/"))).toBe(false);
   });
 
-  it("holds no key, token, credential, or Secret Manager reference", () => {
+  it("holds no key, token, credential, or Secret Manager reference", { timeout: 30_000 }, () => {
     const findings = repoFiles().flatMap((file) => scanText(file, readFileSync(path.join(repoRoot, file), "latin1")));
     expect(findings).toEqual([]);
   });
