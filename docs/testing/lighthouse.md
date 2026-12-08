@@ -96,3 +96,13 @@ Desktop `/`, 3 putaran sesudah perbaikan (cek regresi): CLS 0,001 di setiap puta
 | `npm run test:all` | `log-1549` | Unit 92 berkas / 1.537 test, emulator 47 berkas / 830 test, semua lulus |
 | `npm run test:e2e` | `log-1550` | 295/295 lulus, termasuk 3 test "the loading views keep room" |
 | `doc-links`, `evidence-map`, `repo-secrets`, `catalog-loading` setelah dokumen diperbarui | `log-1551` | lulus |
+
+**Deploy dan uji live.**
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Pindai nilai privat | `log-1554` | Baris tambahan bersih (0 deret 10 digit, 0 tautan Maps, 0 URL); temuan hanya pada baris lama `docs/keputusan.md` dan `project-foundation.md` |
+| Commit dan push | — | `2921730` |
+| Pemeriksaan pradeploy `kost-web` | `log-1555` | `ALL_PASS=True` (13 env, 0 variabel emulator, 417 berkas unggahan, 0 terlarang) |
+| Deploy B7 `kost-web` (env yang sama, `--service-account` `kost-web`) | `log-1556` | Revisi **`kost-web-00031-754`**, 100% trafik; rollback `kost-web-00030-x5v` tidak dipakai. `kost-ml` tidak berubah. |
+| Uji live baca-saja (tanpa POST) | `log-1558` | `/health` 200; `/` 200, dengan kelas tampilan memuat baru di HTML pertama dan daftar kamar ada (percobaan pertama `log-1557` gagal karena nama variabel `$home` di skrip pemeriksa bentrok dengan variabel bawaan PowerShell; `/health` sudah 200) |

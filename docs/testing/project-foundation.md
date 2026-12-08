@@ -6016,6 +6016,13 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Uji:** rincian di `docs/testing/maintenance-log.md` dan `docs/testing/lighthouse.md` (`log-1492` sampai `log-1533`): akhir `tsc` 0, `lint` 0, unit 91/1532, emulator 47/830, e2e 292/292; satu percobaan negatif; `pytest` tidak dijalankan karena `ml` tidak berubah.
 - **Deploy:** pradeploy `ALL_PASS`, lalu `kost-web-00030-x5v` (rollback `kost-web-00029-sdb` tidak dipakai). Uji live baca-saja: `/health` 200, `/pengelola/perawatan` tanpa sesi 307. Task 10 dicentang.
 
+### Sesi 8 Desember 2026 (keputusan atas temuan Lighthouse)
+
+- **Permintaan:** keputusan pemilik repo 8 Desember 2026. (1) Meta description yang dialirkan dibiarkan dan alasannya dicatat. (2) CLS di `/` diperbaiki tanpa mengubah tampilan akhir; perubahan status memuat di `docs/tampilan.md` disetujui. (3) `docs/STATUS.md` diringkas ke sekitar 80 baris tanpa menghapus fakta.
+- **Isi:** tampilan memuat daftar kamar memesan tinggi minimal satu layar; tampilan memuat "Paling banyak ditanyakan" memesan tinggi sedikit di bawah kartu tanpa klik, di tempat kartu itu. Batas Suspense tetap (`popular-rooms` R4.1). Baris baru di `docs/keputusan.md`. STATUS 86 baris menjadi sekitar 70; baris panjang dipindah utuh ke arsip di bawah. Satu baris penanda sementara di STATUS dihapus lewat penyaringan baris PowerShell (satu baris, mekanis); `git diff` diperiksa sebelum commit.
+- **Uji:** Lighthouse HP 10 putaran per halaman: CLS terburuk `/` 0,352→0,000, halaman kamar 0,005→0,007; e2e baru "the loading views keep room" (360, 768, 1280 px); satu percobaan negatif; `tsc` 0, `lint` 0, unit 92/1537, emulator 47/830, e2e 295/295 (`log-1536` sampai `log-1553`). Rincian: `docs/testing/lighthouse.md` bagian 6.
+- **Deploy:** pradeploy `ALL_PASS`, lalu `kost-web-00031-754` (rollback `kost-web-00030-x5v` tidak dipakai). Uji live baca-saja: `/health` 200, `/` 200 (`log-1558`).
+
 ### Arsip rincian `docs/STATUS.md` (8 Desember 2026)
 
 Pemilik repo meminta `docs/STATUS.md` diringkas kembali ke sekitar 80 baris tanpa menghapus fakta (8 Desember 2026). Rincian berikut dipindah utuh dari STATUS; di STATUS kini tinggal ringkasan satu kalimat dengan rujukan bukti.
