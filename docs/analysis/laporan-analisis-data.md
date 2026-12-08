@@ -1,6 +1,6 @@
 # Laporan Analisis Data Pasar Kost — Kost Umik Susi
 
-> **Draf — menunggu tinjauan pemilik repo**
+> **Disetujui pemilik repo, 8 Desember 2026.** Butir yang masih terbuka tercatat di lampiran I.
 
 Disusun 7 Desember 2026 dan direvisi 8 Desember 2026 oleh saya, Abhista, pemilik spec 7 `room-data-analysis` (Revisi 2). Data kamar Kost Umik Susi adalah potret katalog pada 7 Desember 2026. Laporan ini punya dua bagian. Bagian depan ditulis untuk pemilik dan pengelola. Lampiran teknis di bawahnya ditulis untuk penilai dan memuat semua tabel, definisi, dan cara mengulang hitungannya.
 
@@ -323,7 +323,7 @@ Wawancara Desember 2026 (`docs/wawancara/2026-12-pengelola.md`) menyebut dua tar
 
 ### I. Bagian yang perlu ditinjau pemilik repo
 
-1. Bahasa dan susunan bagian depan, sebelum tanda draf dicabut.
+1. Bahasa dan susunan bagian depan, sebelum tanda draf dicabut. **Ditutup 8 Desember 2026:** laporan dibaca dan disetujui pemilik repo; tanda draf dicabut.
 2. Fasilitas kamar yang belum dicentang (meja belajar, kloset duduk, shower, air panas): perlu dipastikan ke pengelola apakah memang tidak ada.
 3. Status listrik termasuk harga kamar. **Ditutup 8 Desember 2026:** dikonfirmasi pengelola, dengan biaya tambahan untuk setrika atau alat listrik watt tinggi (besarnya belum tercatat); lihat BQ3 dan `docs/keputusan.md`.
 4. Kapan masa uji coba aplikasi dianggap selesai, supaya data indikator sesudahnya bisa dibaca terpisah.

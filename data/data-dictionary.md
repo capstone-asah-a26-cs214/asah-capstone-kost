@@ -261,7 +261,7 @@ Pipeline hanya memakai kolom target, tiga flag penyaringan kualitas, kolom pembe
 
 ## Agregat Analisis Pasar (`data/clean/market-analysis/*.csv`) — Spec 7 `room-data-analysis`
 
-Enam berkas CSV **agregat murni** (UTF-8 tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`) yang dibangkitkan secara deterministik oleh `python -m pipelines.market_analysis --data <path-csv-eksternal> --kost-env <path-env-lokal> --seed 42` untuk draf laporan `docs/analysis/laporan-analisis-data.md` dan 4 grafik di `docs/analysis/figures/`. Sejak Revisi 2 (7 Desember 2026), dengan `--rooms-snapshot` dan `--kost-profile-snapshot` (potret di bagian "Potret Kost Umik Susi" di bawah), pipeline menulis berkas ke-7 `posisi-harga-kost.csv`, grafik ke-5 `posisi-harga-kamar-kost.png`, dan mengisi kolom `kost_umik_susi` di BQ3.
+Enam berkas CSV **agregat murni** (UTF-8 tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`) yang dibangkitkan secara deterministik oleh `python -m pipelines.market_analysis --data <path-csv-eksternal> --kost-env <path-env-lokal> --seed 42` untuk laporan `docs/analysis/laporan-analisis-data.md` (disetujui pemilik repo 8 Desember 2026) dan 4 grafik di `docs/analysis/figures/`. Sejak Revisi 2 (7 Desember 2026), dengan `--rooms-snapshot` dan `--kost-profile-snapshot` (potret di bagian "Potret Kost Umik Susi" di bawah), pipeline menulis berkas ke-7 `posisi-harga-kost.csv`, grafik ke-5 `posisi-harga-kamar-kost.png`, dan mengisi kolom `kost_umik_susi` di BQ3.
 
 | Hal | Isi |
 | --- | --- |

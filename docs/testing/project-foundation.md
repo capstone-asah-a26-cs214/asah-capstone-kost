@@ -6001,3 +6001,10 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Isi:** ringkasan bulanan `/pengelola/ringkasan` (satu halaman A4, tanpa angka uang, masa uji coba dari field profil opsional `officialDataFrom`); tabel topik chatbot yang belum terjawab di `/pengelola/indikator` dari `nearest_topic` `kost-ml`; koleksi `chatAnswers` (teks jawaban tersamar, tanpa pertanyaan, `expiresAt` 90 hari) dan halaman `/pengelola/chatbot`; kolom CSV `masa_uji_coba`; skrip baca-saja `npm run inspect-chat-log`; `docs/biaya-dan-kuota.md`, Swagger lokal di `docs/menjalankan-lokal.md`, README bagian 8.
 - **Mockup:** pada putaran pertama tidak dikerjakan karena folder sumber tidak ada. Susulan di hari yang sama: enam gambar mockup responsif (terakhir diubah 1 Desember 2026) disalin ke `docs/mockup/` setelah diperiksa; baris README tetap "Sebagian" karena mockup awal 23 November 2026 tidak tersimpan (`log-1482` sampai `log-1484`).
 - **Uji:** rincian di `docs/testing/owner-insights.md` (`log-1436` sampai `log-1470`): `tsc` 0, `lint` 0, unit 89/1494, emulator 46/804, e2e 287/287, pytest 885, `pip check` bersih, dua putaran *guardrails* tanpa perubahan perilaku, dua percobaan negatif.
+- **Deploy:** `kost-web-00029-sdb` lalu `kost-ml-00019-xzt` (`log-1472` sampai `log-1478`); TTL `chatAnswers` menunggu "lanjut" pemilik repo.
+
+### Sesi 8 Desember 2026 (laporan spec 7 disetujui)
+
+- **Permintaan:** pemilik repo membaca dan menyetujui laporan spec 7. Dokumen saja.
+- **Isi:** tanda draf `docs/analysis/laporan-analisis-data.md` diganti keterangan persetujuan (lampiran I butir 1 ditutup); README bagian 5 dan baris Data Science main 5 menjadi "Terpenuhi"; butir 4 tetap "Sebagian" karena BQ5 belum terjawab; `requirements.md` R5.1, kamus data, `docs/keputusan.md`, dan `STATUS.md` diperbarui.
+- **Uji:** `doc-links`, `evidence-map`, `repo-secrets` (`log-1486`).

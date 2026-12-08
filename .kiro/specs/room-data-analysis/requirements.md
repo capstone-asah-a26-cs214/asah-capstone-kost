@@ -104,7 +104,7 @@ WHEN pipeline dijalankan dengan `--rooms-snapshot`, THE SYSTEM SHALL menghasilka
 ### Acceptance Criteria (EARS)
 
 5.1. WHEN pipeline resmi selesai dijalankan, THE SYSTEM SHALL menyediakan draf laporan `docs/analysis/laporan-analisis-data.md` yang:
-- ditandai jelas di bagian atas: **"Draf — menunggu tinjauan pemilik repo"**;
+- ditandai jelas di bagian atas: **"Draf — menunggu tinjauan pemilik repo"**, sampai pemilik repo menyetujuinya; sesudah itu tanda draf diganti keterangan persetujuan beserta tanggalnya (disetujui 8 Desember 2026);
 - diawali bagian **Ringkasan 5 Temuan Utama**;
 - memuat ringkasan Data Wrangling 4 tahap;
 - menyajikan setiap BQ1–BQ5 dengan struktur konsisten (*Pertanyaan*, *Data*, *Metode singkat*, *Hasil berupa tabel/grafik*, *Arti untuk Kost Umik Susi*, *Keterbatasan*);

@@ -84,15 +84,15 @@ ada data pribadi penghuni di repo. Sumber, lisensi, dan tanggal setiap dataset:
 
 ## 5. Data Science
 
-[Laporan analisis](docs/analysis/laporan-analisis-data.md) (**draf, menunggu
-tinjauan pemilik repo**; dua lapis: ringkasan awam dan lampiran teknis) dari
+[Laporan analisis](docs/analysis/laporan-analisis-data.md) (**disetujui pemilik
+repo 8 Des 2026**; dua lapis: ringkasan awam dan lampiran teknis) dari
 `python -m pipelines.market_analysis` (`seed = 42`): 9.500 iklan Mamikos
 dibersihkan menjadi 9.309 baris kamar kost (102 kontrakan dan 89 baris
 bertanda kualitas dibuang, 8.429 grup properti); 10 dari 11 uji kewajaran
 `LULUS`, 1 `CATATAN`. Data kamar Kost Umik Susi berasal dari potret katalog
 baca-saja 7 Desember 2026 (20 kamar).
 
-| Pertanyaan bisnis | Temuan (draf) |
+| Pertanyaan bisnis | Temuan |
 | --- | --- |
 | BQ1. Kisaran harga pasar bulanan | Rungkut (887 iklan): median Rp750.000 (Non-AC, KM luar) sampai Rp1.450.000 (AC, KM dalam) |
 | BQ2. Selisih harga AC dibanding Non-AC | Rungkut: +Rp650.000 (+81,2%) pada KM dalam, +Rp450.000 (+60,0%) pada KM luar/lainnya; model v4 menempatkan AC di peringkat #1 dari 86 fitur |
@@ -282,7 +282,7 @@ pengelola UMKM (Task A9–A10 spec `gcp-deployment`) **belum** dilakukan.
 | 2. Merumuskan pertanyaan bisnis yang dapat dijawab melalui analisis data. | Terpenuhi | BQ1–BQ5 (bagian 5) |
 | 3. Melakukan seluruh tahapan pengolahan data (data wrangling). | Terpenuhi | `ml/pipelines/market_analysis`; laporan, "Data Wrangling" |
 | 4. Mengolah dan menganalisis data untuk menjawab pertanyaan bisnis, disertai penjelasan proses dan hasilnya. | Sebagian: BQ1–BQ4 terjawab, BQ5 belum ada datanya | Bagian 5 |
-| 5. Menyajikan temuan dan rekomendasi yang mudah dipahami serta relevan dengan solusi tim. | Sebagian: laporan masih draf menunggu tinjauan pemilik repo | `docs/analysis/laporan-analisis-data.md` |
+| 5. Menyajikan temuan dan rekomendasi yang mudah dipahami serta relevan dengan solusi tim. | Terpenuhi: laporan dua lapis (ringkasan awam untuk pemilik dan pengelola, lampiran teknis untuk penilai) disetujui pemilik repo 8 Des 2026; rekomendasinya terkait katalog, harga, dan promosi; BQ5 tetap belum terjawab (butir 4) | [`docs/analysis/laporan-analisis-data.md`](docs/analysis/laporan-analisis-data.md) |
 | 6. Menyediakan data atau hasil analisis dalam bentuk yang dapat digunakan oleh anggota tim lain, disertai penjelasan cara penggunaannya. | Terpenuhi | `data/clean/market-analysis/`, `data/data-dictionary.md` |
 | 7. Memeriksa ketepatan data dan hasil analisis sebelum digunakan dalam solusi akhir. | Terpenuhi | 11 uji kewajaran (bagian 5) |
 
