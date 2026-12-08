@@ -15,5 +15,5 @@
 - [x] 9. Skrip baca-saja `npm run inspect-chat-log`. (R4.1, R3.3)
 - [x] 10. e2e `owner-insights.spec.ts` (360 px dan 1280 px, cetak), lalu gerbang penuh `web` dan `ml`, dua putaran guardrails, percobaan negatif. (R6.1)
 - [x] 11. Dokumen pendukung: mockup (bila berkas ada), `docs/biaya-dan-kuota.md`, `docs/menjalankan-lokal.md`, README bagian 8, `data/data-dictionary.md`, `docs/panduan-pengelola.md`. (R5)
-- [ ] 12. Commit, push, deploy `kost-web` lalu `kost-ml` setelah pemeriksaan pradeploy, uji live baca-saja. (R6.2)
-- [ ] 13. TTL `chatAnswers.expiresAt`: tampilkan perintah, tunggu "lanjut", jalankan, verifikasi; `docs/STATUS.md`, commit, push. (R4.11)
+- [x] 12. Commit, push, deploy `kost-web` lalu `kost-ml` setelah pemeriksaan pradeploy, uji live baca-saja. (R6.2)
+- [x] 13. TTL `chatAnswers.expiresAt`: tampilkan perintah, tunggu "lanjut", jalankan, verifikasi; `docs/STATUS.md`, commit, push. (R4.11)

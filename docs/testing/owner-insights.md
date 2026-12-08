@@ -92,3 +92,12 @@ Commit `eeeb854` (spec dan kontrak), `72cdf39` (`kost-ml`), `44ca37f` (`kost-web
 | `inspect-chat-log` (baca-saja, ADC pemilik repo, env `kost-web` dimuat di proses tanpa dicetak) | `log-1478` | `chatAnswers` 2 dokumen baru. Jawaban pertama tersimpan: `answer`, `retrieval`, satu sumber `faq:<id dokumen>`, `expiresAt` tepat 90 hari sesudah `createdAt`, teks tidak memuat nilai yang perlu disamarkan sehingga tersimpan utuh. Jawaban kedua: `no_data`, `fallback`, tanpa sumber. `chatEvents` 2 dokumen baru dengan `nearestTopic` **`faq:hewan`** (pertanyaan pertama) dan **`faq:fasilitas`** (pertanyaan kedua); kunci dokumen tanpa teks. Keluaran diperiksa: 0 nilai pribadi dari berkas env. |
 
 Kebijakan TTL `chatAnswers.expiresAt`: sebelum dijalankan, `gcloud firestore fields ttls list` hanya menampilkan satu kebijakan `expiresAt` `ACTIVE` (`chatVisitorQuotas`, `log-1480`, `log-1481`). Perintah menunggu "lanjut" pemilik repo.
+
+Sesudah "lanjut" pemilik repo (8 Desember 2026):
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `gcloud firestore fields ttls update expiresAt --collection-group=chatAnswers --database="(default)" --enable-ttl` | `log-1489` | Exit 0, `Updated field [expiresAt]`, `ttlConfig.state: ACTIVE` |
+| `gcloud firestore fields ttls list --database="(default)"` | `log-1490` | Dua kebijakan `ACTIVE`: `chatAnswers/fields/expiresAt` dan `chatVisitorQuotas/fields/expiresAt` |
+
+Dokumen `chatAnswers` kini dihapus Firestore setelah `expiresAt` lewat (90 hari). Penghapusan TTL tidak seketika: dokumen yang sudah lewat `expiresAt` bisa masih terlihat sampai sekitar 24 jam (`docs/biaya-dan-kuota.md`), jadi `/pengelola/chatbot` bisa sebentar masih menampilkannya. Penghapusan nyata belum teramati, karena dokumen tertua baru kedaluwarsa 90 hari lagi.
