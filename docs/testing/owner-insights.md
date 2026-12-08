@@ -68,10 +68,27 @@ Setiap berkas disalin ke `F:\kost-scratch\neg-<nomor>` sebelum diubah, lalu dike
 
 ## 4. Dokumen pendukung
 
-- **Mockup (butir 4): tidak dikerjakan.** Folder sumber `F:\kost-scratch\mockup\` tidak ada (diperiksa saat rencana dan lagi saat eksekusi, 8 Desember 2026). Tidak ada berkas yang disalin ke `docs/mockup/`, dan baris mockup README tidak diubah. Catatan: baris README itu kini menulis "disetujui 23 Nov 2026 ... sebelum layar katalog dibangun", berbeda dengan keterangan pemilik repo bahwa mockup dibuat sebelum fase tampilan responsif dan widget chat (2 Desember 2026). Perbedaan ini dilaporkan, tidak diubah.
+- **Mockup (butir 4), putaran pertama: tidak dikerjakan.** Folder sumber `F:\kost-scratch\mockup\` belum ada saat rencana dan saat eksekusi (8 Desember 2026), jadi baris mockup README tidak diubah dan perbedaannya dilaporkan.
+- **Mockup, susulan 8 Desember 2026.** Pemilik repo menyediakan folder itu: enam gambar ekspor dari artifact Design "Mockup responsif Kost Umik Susi", terakhir diubah 1 Desember 2026 menurut pemilik repo. Mockup awal 23 November 2026 tidak tersimpan.
+  - Disalin dengan `Copy-Item` ke `docs/mockup/` dengan nama ASCII (`katalog-` dan `halaman-kamar-` × `hp-360`, `tablet-768`, `desktop-1280`). SHA-256 keenam salinan sama dengan sumbernya.
+  - Setiap gambar dibuka dan diperiksa: alamat hanya `[ALAMAT KOST]` atau `[ALAMAT KOST dari KOST_ADDRESS]`, harga `Rp[HARGA]`, kode `CONTOH-01` sampai `CONTOH-04` berlabel Simulasi, peta dan foto kotak bergaris, QR kotak kosong, tanpa nomor WhatsApp. Chunk PNG hanya `IHDR`, `IDAT`, `IEND`, tanpa metadata teks. Tidak ada yang meragukan, jadi keenamnya di-commit.
+  - `docs/mockup/README.md` mencatat tanggal, fase yang didahului, dan bahwa mockup awal tidak tersimpan. Baris README "Mockup dibuat sebelum pengembangan" tetap **Sebagian**, dengan alasan itu.
+  - `doc-links` lulus (`log-1482`); `repo-secrets` dan `evidence-map` lulus (`log-1483`); keenam tautan gambar di `docs/mockup/README.md` ada (`log-1484`); pindai nilai pribadi (`log-1485`): 0 nilai dari berkas env, deret panjang hanya di baris lama `project-foundation.md`, 0 di baris tambahan.
 - **`docs/biaya-dan-kuota.md`:** konfigurasi Cloud Run dibaca dengan `gcloud run services describe` baca-saja (`log-1450`, hanya skala, memori, CPU, revisi). Kuota dari halaman resmi Google diakses 8 Desember 2026; lima halaman harga yang isinya tidak terbaca ditulis sebagai belum terverifikasi.
 - **`docs/menjalankan-lokal.md`:** `kost-ml` dijalankan lokal dengan `uvicorn` tanpa kredensial Google (`log-1451`, `log-1452`): `/health`, `/docs`, `/openapi.json`, `POST /classify`, `POST /predict-price` 200; `POST /chat` 200 dengan jawaban cadangan `provider_error`.
 
 ## 5. Hasil akhir dan deploy
 
-Diisi setelah run akhir dan deploy.
+Commit `eeeb854` (spec dan kontrak), `72cdf39` (`kost-ml`), `44ca37f` (`kost-web`), `9205983` (dokumen), push ke `main`. Sebelum push: nomor proyek 0 di diff dan di berkas terlacak (dibandingkan tanpa dicetak); satu-satunya deret 11+ digit di baris tambahan adalah nomor palsu di `web/tests/owner-insights.test.ts`.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Pemeriksaan pradeploy `web` | `log-1472` | `ALL_PASS=True` (405 berkas diunggah, 0 terlarang, tanpa CSV, tanpa variabel emulator atau `NEXT_PUBLIC_*`) |
+| Deploy B7 `kost-web` (env yang sama) | `log-1473` | Revisi **`kost-web-00029-sdb`**, 100% trafik |
+| Pemeriksaan pradeploy `ml` | `log-1474` | `ALL_PASS=True` (99 berkas) |
+| Deploy B4 `kost-ml` (privat, env yang sama) | `log-1475` | Revisi **`kost-ml-00019-xzt`**, 100% trafik. Rollback tidak diperlukan. |
+| Tanpa sesi | `log-1476` | `/health` 200; `/pengelola/ringkasan`, `/pengelola/ringkasan?bulan=2026-12`, dan `/pengelola/chatbot` 307 ke `/pengelola/masuk` |
+| Tepat 2 `POST /api/chat`, percakapan baru (`live-check.ps1 -Chat`) | `log-1477` | "boleh bawa kucing?": 200, `answer`, intent `house_rules`. "ada dapur?": 200, `no_data`, saran hubungi pengelola. Percobaan pertama perintah ini berhenti di pengikatan parameter PowerShell sebelum skrip berjalan, jadi tidak ada POST tambahan. |
+| `inspect-chat-log` (baca-saja, ADC pemilik repo, env `kost-web` dimuat di proses tanpa dicetak) | `log-1478` | `chatAnswers` 2 dokumen baru. Jawaban pertama tersimpan: `answer`, `retrieval`, satu sumber `faq:<id dokumen>`, `expiresAt` tepat 90 hari sesudah `createdAt`, teks tidak memuat nilai yang perlu disamarkan sehingga tersimpan utuh. Jawaban kedua: `no_data`, `fallback`, tanpa sumber. `chatEvents` 2 dokumen baru dengan `nearestTopic` **`faq:hewan`** (pertanyaan pertama) dan **`faq:fasilitas`** (pertanyaan kedua); kunci dokumen tanpa teks. Keluaran diperiksa: 0 nilai pribadi dari berkas env. |
+
+Kebijakan TTL `chatAnswers.expiresAt`: sebelum dijalankan, `gcloud firestore fields ttls list` hanya menampilkan satu kebijakan `expiresAt` `ACTIVE` (`chatVisitorQuotas`, `log-1480`, `log-1481`). Perintah menunggu "lanjut" pemilik repo.
