@@ -940,3 +940,29 @@ Percobaan negatif (salin ke scratchpad, ubah, test, pulihkan, hash sama):
   (R13.5)" gagal (log 1569).
 
 Gerbang sama dengan task 18 (log 1574, 1576, 1577, 1578).
+
+## Task 20 — Jalankan ke produksi dan catat (8 Desember 2026)
+
+Task 18 dan 19 di-deploy di `kost-web-00032-xn2` (commit `ef95943`). Rincian
+lingkungan, perintah, dan log ada di `docs/testing/gcp-deployment.md`, bagian
+"Deploy panel kamar katalog dan penghapusan kamar non-katalog".
+
+- `--dry-run` produksi (log 1586): 26 kamar, 20 publik, 6 sasaran.
+
+| Kode | Aktif | Verifikasi | Sumber data | Status | Foto (objek) | updatedAt | Riwayat status | Klik WA | Kunjungan | Perawatan |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1-10 | tidak | verified | manager | occupied | 1 (3) | 2026-12-03T09:59:24.518Z | 5 | 0 | 1 | 0 |
+| A-A1 | tidak | verified | manager | occupied | 1 (3) | 2026-12-03T09:58:06.156Z | 4 | 0 | 0 | 0 |
+| A-D | tidak | verified | manager | occupied | 1 (3) | 2026-12-03T09:58:53.667Z | 7 | 0 | 0 | 0 |
+| B-31 | tidak | verified | manager | available | 2 (6) | 2026-12-03T09:57:53.446Z | 4 | 0 | 0 | 0 |
+| CONTOH-01 | tidak | verified | simulated | unconfirmed | 1 (3) | 2026-12-02T03:18:51.753Z | 1 | 2 | 8 | 0 |
+| UJI-01 | tidak | draft | manager | unconfirmed | 3 (9) | 2026-11-30T09:41:57.484Z | 0 | 0 | 0 | 0 |
+
+  `chatEvents` tidak menyimpan kode kamar, jadi tidak dihitung.
+- Cadangan `F:\kost-scratch\backup-rooms-2026-12-08\` (di luar repo):
+  `BACKUP_OK sasaran=6 objek=27`; pemeriksaan terpisah (log 1587)
+  `PROBLEMS=0`.
+- Sesudah "lanjut" pemilik repo: `--write` (log 1588) menghapus 6 dokumen
+  dan 27 objek, menyisakan 20 kamar; `--dry-run` ulang (log 1589) 0 sasaran,
+  20 publik; objek tersisa per kode yang dihapus 0 (log 1591); katalog live
+  20 kartu (log 1590).

@@ -6023,6 +6023,13 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Uji:** Lighthouse HP 10 putaran per halaman: CLS terburuk `/` 0,352→0,000, halaman kamar 0,005→0,007; e2e baru "the loading views keep room" (360, 768, 1280 px); satu percobaan negatif; `tsc` 0, `lint` 0, unit 92/1537, emulator 47/830, e2e 295/295 (`log-1536` sampai `log-1553`). Rincian: `docs/testing/lighthouse.md` bagian 6.
 - **Deploy:** pradeploy `ALL_PASS`, lalu `kost-web-00031-754` (rollback `kost-web-00030-x5v` tidak dipakai). Uji live baca-saja: `/health` 200, `/` 200 (`log-1558`).
 
+### Sesi 8 Desember 2026 (hanya 20 kamar katalog: panel dan penghapusan kamar non-katalog)
+
+- **Permintaan:** keputusan pemilik repo 8 Desember 2026: Kost Umik Susi hanya punya 20 kamar katalog. (A) Panel dan dashboard bawaan hanya kamar katalog, draf dan nonaktif di balik "Tampilkan kamar nonaktif (N)"; jawaban pemilik: kartu kelengkapan tetap memuat draf berlabel "draf", CSV riwayat status melewati kamar yang dihapus dengan satu baris keterangan. (B) Persetujuan eksplisit penghapusan data produksi, hanya lewat skrip `delete-non-catalog-rooms`, satu kali, dengan cadangan dan titik berhenti "lanjut".
+- **Isi:** `room-management` R12, R13, K21–K28, task 18–20; kontrak 0.23; `rooms.ts` mendapat pengecualian sempit `deleteNonCatalogRoom` (menolak kamar publik, dijaga test). Penggantian mekanis satu baris lewat `sed` (`git diff` diperiksa): `ml-down.spec.ts` "1kamar aktif" → "1kamar di katalog"; `isDraft: false` di objek harapan `room-completeness.test.ts`; centang task 18, 19, 20 di `tasks.md`; dua baris skrip cek live di luar repo.
+- **Uji:** `tsc` 0, `lint` 0, unit 94/1567, emulator 48/843, e2e 305 (`log-1574` sampai `log-1578`); dua percobaan negatif (`log-1568`, `log-1569`). Rincian: `docs/testing/room-management.md` task 18–20.
+- **Deploy dan produksi:** pradeploy `ALL_PASS`, lalu `kost-web-00032-xn2` (rollback `kost-web-00031-754` tidak dipakai). Dry-run produksi: 6 sasaran (`1-10`, `A-A1`, `A-D`, `B-31`, `CONTOH-01`, `UJI-01`), cadangan di `F:\kost-scratch\backup-rooms-2026-12-08\` diperiksa terpisah. Sesudah "lanjut": 6 dokumen dan 27 objek foto dihapus, 20 kamar tersisa, katalog live 20 kartu (`log-1586` sampai `log-1591`; `docs/testing/gcp-deployment.md`).
+
 ### Arsip rincian `docs/STATUS.md` (8 Desember 2026)
 
 Pemilik repo meminta `docs/STATUS.md` diringkas kembali ke sekitar 80 baris tanpa menghapus fakta (8 Desember 2026). Rincian berikut dipindah utuh dari STATUS; di STATUS kini tinggal ringkasan satu kalimat dengan rujukan bukti.

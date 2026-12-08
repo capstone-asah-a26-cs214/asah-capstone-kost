@@ -224,7 +224,7 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
   - Bukti: unit modul murni dan pindai sumber; emulator `delete-non-catalog-rooms.test.ts` (R13.12); percobaan negatif cek sasaran publik; `npm run test:all` dan `npm run test:e2e` lulus dengan log.
   - _Requirements: R13.1 sampai R13.13_
 
-- [ ] **20. Jalankan ke produksi dan catat**
+- [x] **20. Jalankan ke produksi dan catat**
   - Sesudah task 18 dan 19 di-deploy (`kost-web`), `--dry-run` ke produksi dengan cadangan ke `F:\kost-scratch\backup-rooms-2026-12-08\`; cadangan diperiksa terpisah; berhenti menunggu "lanjut".
   - Setelah "lanjut": `--write`, `--dry-run` ulang (0 sasaran), katalog publik tetap 20 kamar.
   - Catat di `docs/keputusan.md` (kode, tanggal, lokasi cadangan), `docs/testing/room-management.md`, `docs/testing/gcp-deployment.md`.

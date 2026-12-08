@@ -713,6 +713,23 @@ Isi rilis: commit `5240605` (keputusan pemilik repo 7 Desember 2026). Gerbang lu
 8. **Cek live:** `/kamar/A-1` menampilkan "Kamar yang masih tersedia" (`data-kind="available"`, 1 kartu). Tepat 2 `POST /api/chat`. Hasil dan dua kesalahan pemakaian skrip dicatat di `docs/testing/catalog-reach.md` bagian 7.6.
 9. Rollback tidak diperlukan.
 
+### Deploy panel kamar katalog dan penghapusan kamar non-katalog (`kost-web` B7 lalu skrip produksi, 8 Desember 2026, kontrak 0.23)
+
+Keputusan pemilik repo, 8 Desember 2026 (`room-management` R12, R13; `docs/keputusan.md`). Isi rilis: commit `ef95943`. Gerbang lulus sebelum deploy (`docs/testing/room-management.md`, task 18 dan 19): `tsc` 0 (`log-1576`), `lint` 0 (`log-1574`), unit 94/1567 dan emulator 48/843 (`log-1577`), e2e 305 lulus (`log-1578`). Pindai nilai pribadi (`log-1580`): 0 nilai env di baris baru; temuan pola tautan peta dan angka panjang hanya di baris lama yang tidak berubah.
+
+1. **Pemeriksaan pradeploy `kost-web` (`log-1581`):** `ALL_PASS=True`; 13 env, `WEB_ENV_LOCAL_ABSENT=True`, `FORBIDDEN=0`, unggahan 423 berkas, `HEAD=ef95943`.
+2. **Deploy `kost-web` (`log-1582`):** perintah B7 dengan `web-env-stage-b.yaml` (tidak diubah). Revisi **`kost-web-00032-xn2`** aktif 100%. Rollback yang disetujui: `kost-web-00031-754`.
+3. **Cek live sesudah deploy (`log-1585`):** `GET /health` 200, `GET /` 200 dengan 20 kartu kamar, `GET /pengelola` tanpa sesi 307. (Dua run pertama skrip cek, `log-1583` dan `log-1584`, gagal karena kesalahan skrip cek sendiri: nama variabel `$home` yang dilindungi PowerShell dan redirect yang dilempar sebagai error; keduanya diperbaiki di skrip.)
+4. **Skrip `delete-non-catalog-rooms` ke produksi.** Dijalankan lewat `F:\kost-scratch\deploy-tools\run-cleanup-prod.ps1` (di luar repo): 13 env dari `web-env-stage-b.yaml` dimuat ke proses saja, 0 variabel emulator, `GOOGLE_APPLICATION_CREDENTIALS` kosong, `web\.env.local` tidak ada, ADC pemilik repo. ID proyek dan nama bucket tidak dicetak.
+   - `--dry-run` (`log-1586`): 26 kamar dibaca, 20 publik, 6 sasaran (`1-10`, `A-A1`, `A-D`, `B-31`, `CONTOH-01`, `UJI-01`; semuanya nonaktif), 27 objek foto. `BACKUP_OK sasaran=6 objek=27` ke `F:\kost-scratch\backup-rooms-2026-12-08\`. Node mencetak peringatan `MaxListenersExceededWarning` berulang dari pustaka Storage saat mengunduh; tidak memengaruhi hasil.
+   - Pemeriksaan cadangan terpisah (`log-1587`, skrip `verify-backup.mjs` di scratchpad sesi): 6 JSON dengan kode cocok, 27 salinan, ukuran dan md5 cocok dengan manifest, jumlah salinan = entri foto × 3, `PROBLEMS=0`.
+   - Berhenti dan menunggu; pemilik repo menjawab "lanjut".
+   - `--write` (`log-1588`): "Selesai. Dihapus: 6. Sudah tidak ada: 0. Ditolak (publik): 0. Objek foto dihapus: 27. Kamar tersisa: 20."
+   - `--dry-run` ulang ke folder baru `F:\kost-scratch\backup-rooms-2026-12-08-after\` (`log-1589`): "Kamar dibaca: 20. Kamar publik: 20. Sasaran: 0."
+   - Objek tersisa per kode yang dihapus, baca-saja (`log-1591`): 0 untuk keenamnya; kontrol `B-7` (kamar publik) 3 objek.
+5. **Cek live sesudah penghapusan (`log-1590`):** `GET /health` 200, `GET /` 200 dengan **20** kartu kamar, `GET /pengelola` tanpa sesi 307, revisi `kost-web-00032-xn2`.
+6. Rollback tidak diperlukan. Riwayat (`roomStatusEvents`, `whatsappClickDays`, `visitDays`, `maintenanceLogs`, `chatEvents`) tidak disentuh.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
