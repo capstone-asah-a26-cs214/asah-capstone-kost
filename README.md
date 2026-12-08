@@ -31,7 +31,8 @@ penggunaan aplikasi dan hasil uji, bukan dari janji kenaikan hunian.
   "Paling banyak ditanyakan" (klik WhatsApp 30 hari terakhir).
 - **Panel pengelola** (cookie sesi dan claim admin diperiksa di server): kelola
   kamar, foto, status, FAQ, dan profil kost; dashboard ringkasan; indikator
-  usaha dengan unduhan CSV; perkiraan harga pasar untuk pertimbangan internal.
+  usaha dengan unduhan CSV; perkiraan harga pasar untuk pertimbangan internal;
+  catatan perawatan kamar (hanya pengelola, tanpa data penghuni).
   Panduan: [`docs/panduan-pengelola.md`](docs/panduan-pengelola.md).
 - **Chatbot:** menjawab dari fakta kamar terverifikasi, FAQ, dan profil kost;
   pertanyaan ambigu diklarifikasi; data kosong, pertanyaan di luar konteks, atau

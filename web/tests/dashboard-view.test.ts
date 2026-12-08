@@ -122,6 +122,8 @@ describe("DashboardView with rooms (R1, R2, R3.5)", () => {
       // owner-insights R1.12, R4.7.
       "/pengelola/ringkasan",
       "/pengelola/chatbot",
+      // maintenance-log R4.7.
+      "/pengelola/perawatan",
       "/pengelola/bagikan",
       "/pengelola/poster",
       "/",

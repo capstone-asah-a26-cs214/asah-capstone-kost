@@ -6,6 +6,8 @@
 // addresses, then long digit runs (phone or account numbers), then the length
 // cap. Prices such as "Rp700.000" have fewer than 9 digits and stay.
 
+import { EMAIL_PATTERN, LONG_DIGITS_PATTERN } from "@/lib/private-contact";
+
 export const MAX_CHAT_ANSWER_LENGTH = 2000;
 export const ADDRESS_MASK = "[alamat]";
 export const PRIVATE_MASK = "[disamarkan]";
@@ -13,10 +15,6 @@ export const PRIVATE_MASK = "[disamarkan]";
 const LINK_PATTERN = /\bhttps?:\/\/[^\s)]+|\b(?:wa\.me|(?:maps\.app\.)?goo\.gl|g\.page|maps\.google\.[a-z.]+)\/[^\s)]*/gi;
 const MASKED_LINK = /maps|goo\.gl|g\.page|wa\.me/i;
 const TRAILING_PUNCTUATION = /[.,;:!?]+$/;
-const EMAIL_PATTERN = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-// Nine or more digits, each pair separated by at most one space, dot, or dash,
-// with an optional leading "+": 0812-3456-7890, +62 812 3456 7890, 1234567890.
-const LONG_DIGITS_PATTERN = /\+?\d(?:[\s.-]?\d){8,}/g;
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -1,8 +1,11 @@
 import { Suspense } from "react";
-import { DashboardView } from "@/components/dashboard/dashboard-view";
+import { DashboardView, type DashboardMaintenance } from "@/components/dashboard/dashboard-view";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { LoadFailed } from "@/components/rooms/load-failed";
+import { summarizeOpenMaintenance } from "@/lib/maintenance-summary";
+import { todayWibDay } from "@/lib/schemas/maintenance-log";
 import { AppError } from "@/lib/server/errors";
+import { listOpenMaintenanceLogs } from "@/lib/server/maintenance-logs";
 import { summarizeDashboard } from "@/lib/server/room-dashboard";
 import { listAdminRooms, type AdminRoom } from "@/lib/server/rooms";
 
@@ -11,7 +14,8 @@ import { listAdminRooms, type AdminRoom } from "@/lib/server/rooms";
 // number comes from one read of listAdminRooms per request, through the
 // functions of /pengelola/kamar, with no cache (R3.1 to R3.3). Firestore out
 // of reach gives a failure message with a retry link, never a 0 or the "no
-// active rooms" text (R5.3). Nothing here calls kost-ml (R6.5).
+// active rooms" text (R5.3). Nothing here calls kost-ml (R6.5). The card of
+// open maintenance notes (spec maintenance-log R6) is a second, separate read.
 
 const DASHBOARD_PATH = "/pengelola";
 // [turunan D1]
@@ -34,17 +38,32 @@ function DashboardLoading() {
   );
 }
 
+// maintenance-log R6.3: the maintenance card reads on its own; when only that
+// read fails, the card says so and the rest of the dashboard stays.
+async function readOpenMaintenance(now: Date): Promise<DashboardMaintenance> {
+  try {
+    return summarizeOpenMaintenance(await listOpenMaintenanceLogs(), todayWibDay(now));
+  } catch (error) {
+    if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") return "failed";
+    throw error;
+  }
+}
+
 async function DashboardSection() {
+  // AdminGate has already waited for the request (connection()), so the
+  // current time may be read here (design "Risks").
+  const now = new Date();
+  const maintenancePromise = readOpenMaintenance(now);
   let rooms: AdminRoom[];
   try {
     rooms = await listAdminRooms();
   } catch (error) {
+    // The maintenance read is not needed any more; its outcome is ignored.
+    void maintenancePromise.catch(() => undefined);
     if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") {
       return <LoadFailed title={DASHBOARD_FAILED_TITLE} message={error.message} retryHref={DASHBOARD_PATH} />;
     }
     throw error;
   }
-  // AdminGate has already waited for the request (connection()), so the
-  // current time may be read here (design "Risks").
-  return <DashboardView summary={summarizeDashboard(rooms, new Date())} />;
+  return <DashboardView summary={summarizeDashboard(rooms, now)} maintenance={await maintenancePromise} />;
 }

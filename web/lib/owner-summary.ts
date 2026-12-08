@@ -20,6 +20,8 @@ import {
   type VisitDayRecord,
 } from "@/lib/business-indicators";
 import { NEAREST_TOPIC_UNKNOWN_LABEL, REPLY_TYPE_LABELS } from "@/lib/chat-topics";
+import { summarizeMaintenanceMonth, type MaintenanceMonthSummary } from "@/lib/maintenance-summary";
+import type { MaintenanceLog } from "@/lib/schemas/maintenance-log";
 import { shownStatus } from "@/lib/room-format";
 import type { RawSearchParams } from "@/lib/room-filter";
 import type { TrafficSource } from "@/lib/traffic-source";
@@ -133,6 +135,8 @@ export type OwnerSummary = {
   longestVacant: LongestVacantRow[];
   traffic: { rows: SummarySourceRow[]; totalVisits: number; totalClicks: number };
   chat: { total: number; rows: SummaryReplyRow[] };
+  // spec maintenance-log R7.
+  maintenance: MaintenanceMonthSummary;
 };
 
 export type OwnerSummaryInput = {
@@ -142,6 +146,8 @@ export type OwnerSummaryInput = {
   clickDays: readonly ClickDaySourceRecord[];
   chatEvents: readonly ChatEventRecord[];
   officialDataFrom: string | null;
+  // Records reported or done in the month (maintenance-log R7.1).
+  maintenanceLogs?: readonly MaintenanceLog[];
 };
 
 const MAX_LONGEST_VACANT = 3;
@@ -239,6 +245,7 @@ export function computeOwnerSummary(input: OwnerSummaryInput, month: SummaryMont
       totalClicks: traffic.totalWhatsappClicks,
     },
     chat: { total: chatTotal, rows: chatRows },
+    maintenance: summarizeMaintenanceMonth(input.maintenanceLogs ?? [], month),
   };
 }
 

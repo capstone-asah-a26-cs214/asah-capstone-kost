@@ -41,7 +41,7 @@ tidak terbaca saat diakses (lihat bagian 4).
 | Cloud Run | Dua layanan `kost-web` dan `kost-ml` | `asia-southeast2` |
 | Cloud Build | Build image saat `gcloud run deploy --source` | dijalankan Google saat deploy |
 | Artifact Registry | Menyimpan image hasil build deploy dari sumber | dibuat otomatis oleh deploy dari sumber |
-| Firestore (database `(default)`, Native) | Data kamar, profil kost, FAQ, kunjungan, klik WhatsApp, kuota chat, `chatEvents`, `chatAnswers` | `asia-southeast2` |
+| Firestore (database `(default)`, Native) | Data kamar, profil kost, FAQ, kunjungan, klik WhatsApp, kuota chat, `chatEvents`, `chatAnswers`, catatan perawatan `maintenanceLogs` | `asia-southeast2` |
 | Cloud Storage | Bucket foto kamar privat | `asia-southeast2` |
 | Firebase Authentication | Login email dan kata sandi pengelola (satu akun) | global |
 | Vertex AI: Gemini | Menyusun jawaban chatbot (`GEMINI_MODEL`, lokasi `global`) | di luar Indonesia (`docs/keputusan.md`, Tahap B) |

@@ -45,7 +45,7 @@ Label kategori: Listrik, Air, Kamar mandi, Perabot, Pintu/kunci, Internet, Lainn
 
 ## 4. Penulisan
 
-- `createMaintenanceLog(input)`: skema Zod; untuk lokasi kode kamar, transaksi membaca `rooms/{kode}` dan menolak `VALIDATION_ERROR` (field `location`) bila tidak ada; lalu `create()` dokumen baru dengan `status: "reported"`, `doneDay: null`.
+- `createMaintenanceLog(input)`: skema Zod; untuk lokasi kode kamar, kamar dibaca lewat repositori kamar (`getAdminRoom`) dan ditolak `VALIDATION_ERROR` (field `location`) bila tidak ada; lalu `create()` dokumen baru dengan `status: "reported"`, `doneDay: null`. Pembacaan ini tidak perlu satu transaksi dengan penulisan karena repositori kamar tidak bisa menghapus kamar (`project-foundation` 6.15), dan hanya `rooms.ts` yang boleh menyentuh koleksi `rooms`.
 - `updateMaintenanceStatus(input)`: skema Zod; transaksi membaca dokumen (`NOT_FOUND` bila tidak ada), memeriksa `doneDay >= reportedDay` untuk `done` (`VALIDATION_ERROR` field `doneDay`), lalu `update` `status`, `doneDay` (`null` untuk status selain `done`), `updatedAt`.
 - Tanggal "hari ini" untuk validasi di skema dihitung dari jam proses dalam WIB (+07:00), sama dengan `officialDataFrom`.
 - Revalidasi: layout `/pengelola` (dashboard, ringkasan, halaman ini). Katalog publik tidak disentuh.

@@ -10,6 +10,7 @@ import {
   faqVerificationActionSchema,
 } from "@/lib/schemas/faq";
 import { kostProfileSchema } from "@/lib/schemas/kost-profile";
+import { createMaintenanceLogSchema, updateMaintenanceStatusSchema } from "@/lib/schemas/maintenance-log";
 import {
   deletePhotoActionSchema,
   reorderPhotosActionSchema,
@@ -31,11 +32,13 @@ import {
   updateFaqEntry,
 } from "@/lib/server/faq";
 import { saveKostProfile } from "@/lib/server/kost-profile";
+import { createMaintenanceLog, updateMaintenanceStatus } from "@/lib/server/maintenance-logs";
 import { deleteRoomPhotoFiles } from "@/lib/server/photo-store";
 import { simulateRoomMarketPrice } from "@/lib/server/price-prediction";
 import {
   revalidateAfterFaqChange,
   revalidateAfterKostProfileChange,
+  revalidateAfterMaintenanceChange,
   revalidateAfterRoomChange,
   revalidateNothing,
 } from "@/lib/server/revalidate";
@@ -214,4 +217,18 @@ export const setFaqActiveAction = adminAction(
   faqActiveActionSchema,
   async (input) => setFaqActive(input),
   revalidateAfterFaqChange,
+);
+
+// Room maintenance notes (spec maintenance-log R1 to R3). Manager-only; never
+// shown publicly or sent to kost-ml.
+export const createMaintenanceLogAction = adminAction(
+  createMaintenanceLogSchema,
+  async (input) => createMaintenanceLog(input),
+  revalidateAfterMaintenanceChange,
+);
+
+export const updateMaintenanceStatusAction = adminAction(
+  updateMaintenanceStatusSchema,
+  async (input) => updateMaintenanceStatus(input),
+  revalidateAfterMaintenanceChange,
 );

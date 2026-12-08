@@ -216,6 +216,26 @@ dihubungi. Dipakai tabel "Topik chatbot yang belum terjawab" di
 Tidak disimpan: pertanyaan pengunjung, riwayat percakapan, ID pengunjung,
 cookie, IP, user agent. Security rules menolak semua akses klien.
 
+### Koleksi `maintenanceLogs`
+
+Catatan perawatan kamar yang hanya diisi pengelola di `/pengelola/perawatan`
+(spec `maintenance-log`, keputusan pemilik repo 8 Desember 2026). Sumber data:
+isian pengelola. Tidak tampil di halaman publik dan tidak dikirim ke `kost-ml`.
+
+| Field | Tipe | Arti |
+| --- | --- | --- |
+| `location` | teks | Kode kamar yang tercatat di `rooms`, atau `shared` untuk area bersama. |
+| `category` | `electricity` \| `water` \| `bathroom` \| `furniture` \| `door_lock` \| `internet` \| `other` | Kategori (label: Listrik, Air, Kamar mandi, Perabot, Pintu/kunci, Internet, Lainnya). |
+| `note` | teks, 1–200 karakter | Keterangan singkat. Ditolak bila memuat pola nomor telepon (9 digit atau lebih) atau email. |
+| `status` | `reported` \| `in_progress` \| `done` | Dilaporkan, Dikerjakan, Selesai. |
+| `reportedDay` | `YYYY-MM-DD` | Tanggal lapor (WIB), tidak lebih lambat dari hari ini. |
+| `doneDay` | `YYYY-MM-DD` \| `null` | Tanggal selesai (WIB); hanya terisi bila `status` `done`, tidak lebih awal dari `reportedDay`. |
+| `createdAt`, `updatedAt` | timestamp server | Waktu dibuat dan diperbarui. |
+
+Tidak ada field nama atau kontak penghuni dan tidak ada biaya. Dokumen tidak
+dihapus oleh aplikasi dan tidak punya TTL. Security rules menolak semua akses
+klien.
+
 ## Dataset harga kost Surabaya (eksternal — di luar repo)
 
 > **Peringatan tata kelola (keputusan pemilik repo, 2 Desember 2026):** berkas ini **sengaja disimpan di luar repo** dan **tidak boleh disalin atau di-commit ke repo** (dilindungi `.gitignore` serta penjaga `ml/tests/test_boundaries.py`). Hanya dipakai untuk analisis dan perkiraan harga pasar internal sebagai bahan pertimbangan pemilik Kost Umik Susi — bukan harga resmi dan tidak dipublikasikan ulang.

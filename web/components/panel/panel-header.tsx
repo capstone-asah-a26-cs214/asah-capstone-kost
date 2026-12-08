@@ -5,6 +5,7 @@ import { OWNER_SUMMARY_ROUTE } from "@/lib/owner-summary";
 import { PROMOTION_ROUTES } from "@/lib/room-promotion";
 import { FAQ_PANEL_ROUTE } from "@/lib/schemas/faq";
 import { KOST_PROFILE_ROUTE } from "@/lib/schemas/kost-profile";
+import { MAINTENANCE_LINK_TEXT, MAINTENANCE_ROUTE } from "@/lib/schemas/maintenance-log";
 import { KOST_NAME } from "@/lib/server/site";
 import { SignOutButton } from "./sign-out-button";
 
@@ -76,6 +77,14 @@ export function PanelHeader() {
               className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
             >
               Chatbot
+            </Link>
+            {/* maintenance-log R4.7: manager-only notes, no prefetch. */}
+            <Link
+              href={MAINTENANCE_ROUTE}
+              prefetch={false}
+              className="inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4"
+            >
+              {MAINTENANCE_LINK_TEXT}
             </Link>
             <Link
               href={PROMOTION_ROUTES.share}

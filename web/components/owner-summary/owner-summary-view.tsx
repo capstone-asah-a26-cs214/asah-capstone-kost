@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PrintButton } from "@/components/promotion/print-button";
 import { formatWibCalendarDate } from "@/lib/business-indicators";
+import { maintenanceCategoryRowText } from "@/lib/maintenance-summary";
 import {
   OWNER_SUMMARY_INVALID_MONTH_MESSAGE,
   OWNER_SUMMARY_TITLE,
@@ -22,6 +23,9 @@ export const OWNER_SUMMARY_NO_TRAFFIC_TEXT = "Belum ada kunjungan atau klik What
 export const OWNER_SUMMARY_NO_CHAT_TEXT = "Belum ada pertanyaan chatbot pada bulan ini.";
 export const OWNER_SUMMARY_MOVES_NOTE =
   "Dihitung dari perubahan status kamar di panel pengelola, bukan dari data penghuni atau jumlah penyewa.";
+// maintenance-log R7.
+export const OWNER_SUMMARY_MAINTENANCE_TITLE = "Perawatan kamar";
+export const OWNER_SUMMARY_NO_MAINTENANCE_TEXT = "Belum ada laporan kerusakan atau perbaikan selesai pada bulan ini.";
 export const OWNER_SUMMARY_TRAFFIC_NOTE =
   "Kunjungan dan klik bukan jumlah penyewa. Hanya tercatat saat JavaScript aktif di HP atau komputer pengunjung.";
 
@@ -42,7 +46,7 @@ function BigNumber({ value, label, testId }: { value: number; label: string; tes
 }
 
 export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
-  const { month, rooms, movements, longestVacant, traffic, chat } = summary;
+  const { month, rooms, movements, longestVacant, traffic, chat, maintenance } = summary;
   const referenceText = month.isCurrent
     ? `saat ini (${formatWibCalendarDate(month.referenceDay)})`
     : `akhir bulan (${formatWibCalendarDate(month.referenceDay)})`;
@@ -190,6 +194,46 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
                 {chat.rows.map((row) => (
                   <li key={row.replyType ?? "none"} className="text-sm text-ink print:text-xs">
                     <span className="font-semibold">{row.label}</span>: {row.count}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="summary-maintenance-title"
+          data-testid="owner-summary-maintenance"
+          className={`${SECTION_CLASS} print:col-span-2`}
+        >
+          <h2 id="summary-maintenance-title" className={HEADING_CLASS}>
+            {OWNER_SUMMARY_MAINTENANCE_TITLE}
+          </h2>
+          {maintenance.received === 0 && maintenance.done === 0 ? (
+            <p data-testid="owner-summary-maintenance-empty" className="text-sm text-ink-2">
+              {OWNER_SUMMARY_NO_MAINTENANCE_TEXT}
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <BigNumber
+                  value={maintenance.received}
+                  label="laporan kerusakan masuk"
+                  testId="owner-summary-maintenance-received"
+                />
+                <BigNumber
+                  value={maintenance.done}
+                  label="perbaikan selesai"
+                  testId="owner-summary-maintenance-done"
+                />
+              </div>
+              <ul
+                className="grid grid-cols-1 gap-1 sm:grid-cols-2 print:grid-cols-2"
+                data-testid="owner-summary-maintenance-rows"
+              >
+                {maintenance.rows.map((row) => (
+                  <li key={row.category} className="text-sm text-ink print:text-xs">
+                    <span className="font-semibold">{row.label}</span>: {maintenanceCategoryRowText(row)}
                   </li>
                 ))}
               </ul>

@@ -61,12 +61,13 @@ Cara membaca angka di halaman ini:
   - **Profil kost**: mengisi profil umum kost (jenis kost, listrik, kampus terdekat, dan fasilitas bersama/parkir) untuk perkiraan harga pasar di panel pengelola.
   - **Ringkasan bulanan**: ringkasan satu bulan untuk pemilik kost, siap dicetak atau disimpan sebagai PDF (bagian 17).
   - **Riwayat chatbot**: 50 jawaban chatbot terakhir yang sudah disamarkan (bagian 18).
+  - **Perawatan**: catatan kerusakan dan perawatan kamar (bagian 19).
   - **Bagikan kamar kosong**: menyusun teks daftar kamar tersedia untuk ditempel ke grup atau WhatsApp.
   - **Poster cetak**: membuka poster A4 yang siap dicetak.
   - **Lihat katalog**: membuka halaman katalog yang dilihat calon penghuni.
   - Jika belum ada kamar sama sekali, ada tombol **Tambah kamar**.
 
-Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Profil kost** untuk mengatur profil kost, ketuk **Indikator** untuk melihat indikator usaha, ketuk **Ringkasan** untuk ringkasan bulanan, ketuk **Chatbot** untuk riwayat jawaban chatbot, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster A4.
+Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Profil kost** untuk mengatur profil kost, ketuk **Indikator** untuk melihat indikator usaha, ketuk **Ringkasan** untuk ringkasan bulanan, ketuk **Chatbot** untuk riwayat jawaban chatbot, ketuk **Perawatan** untuk catatan perawatan kamar, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster A4.
 
 ### Kartu "Data kamar yang perlu dilengkapi"
 
@@ -84,6 +85,10 @@ Di halaman ringkasan ada kartu **Data kamar yang perlu dilengkapi**. Kartu ini m
 ### Pengingat "Tanggal tersedia sudah lewat, perbarui status"
 
 Bila ada kamar **Terisi** yang tanggal tersedianya (lihat bagian 6) sudah lewat, ringkasan menampilkan kotak kuning **Tanggal tersedia sudah lewat, perbarui status**, berisi baris seperti "Kamar A-2: tanggal 12 Januari 2027 sudah lewat". Ketuk barisnya, lalu simpan status yang sebenarnya: **Tersedia** bila kamar sudah kosong, atau **Terisi** dengan tanggal baru bila penghuni masih tinggal. Aplikasi tidak pernah mengubah status kamar sendiri; tanggal yang sudah lewat hanya tidak tampil lagi di katalog.
+
+### Kartu "Perawatan belum selesai"
+
+Kartu **Perawatan belum selesai** menghitung catatan perawatan yang masih berstatus **Dilaporkan** atau **Dikerjakan** (bagian 19), misalnya `"2 catatan perawatan belum selesai."`, lalu menampilkan paling banyak tiga catatan terlama dengan lokasi, kategori, dan sudah berapa hari sejak dilaporkan. Ketuk **Lihat catatan perawatan** untuk membuka daftar yang belum selesai. Bila tidak ada, kartu menulis `"Tidak ada perawatan yang belum selesai."` Bila catatan perawatan sedang tidak bisa dibaca, kartu menulis `"Catatan perawatan belum bisa dimuat. Muat ulang halaman ini sebentar lagi."` dan bagian ringkasan lain tetap tampil.
 
 ---
 
@@ -495,6 +500,7 @@ Halaman ini merangkum satu bulan dalam angka besar dan kalimat pendek, supaya mu
    - **Kamar paling lama kosong**: paling banyak tiga kamar, dengan lama kosongnya. Bila tidak ada kamar kosong, muncul `"Tidak ada kamar kosong."`
    - **Pengunjung katalog dan klik WhatsApp** per sumber (Poster QR, Teks bagikan, Tautan dibagikan pengunjung, Langsung). Keterangan di layar: `"Kunjungan dan klik bukan jumlah penyewa. Hanya tercatat saat JavaScript aktif di HP atau komputer pengunjung."` Bila kosong, muncul `"Belum ada kunjungan atau klik WhatsApp yang tercatat pada bulan ini."`
    - **Pertanyaan ke chatbot** per jenis jawaban (misalnya Dijawab, Belum ada info, Dialihkan ke pengelola). Bila kosong, muncul `"Belum ada pertanyaan chatbot pada bulan ini."`
+   - **Perawatan kamar** (bagian 19): jumlah laporan kerusakan masuk dan perbaikan selesai di bulan itu, lalu per kategori, misalnya "Listrik: 2 masuk, 1 selesai, rata-rata 1,5 hari sampai selesai". Bila kosong, muncul `"Belum ada laporan kerusakan atau perbaikan selesai pada bulan ini."`
 4. **Masa uji coba:** bila **Tanggal mulai data resmi** di Profil kost belum diisi, muncul catatan `"Tanggal mulai data resmi belum diisi. Isi di Profil kost supaya data masa uji coba bisa dibedakan."` Bila sudah diisi, bulan sebelum tanggal itu diberi catatan masa uji coba, dan bulan yang terpotong menyebut tanggalnya.
 5. Ketuk **Cetak / simpan PDF**, lalu pilih kertas **A4** tegak. Bilah atas, tombol bulan, dan tombol cetak otomatis disembunyikan, sehingga ringkasan muat di satu halaman.
 
@@ -509,3 +515,20 @@ Halaman ini menampilkan **50 jawaban chatbot terakhir**, supaya Anda bisa memeri
 3. Keterangan di layar: `"Menampilkan 50 jawaban terakhir. Pertanyaan pengunjung tidak disimpan. Alamat, nomor telepon, email, nomor rekening, dan tautan peta di jawaban sudah disamarkan. Jawaban dihapus otomatis setelah sekitar 90 hari."` Di teks jawaban, alamat kost tertulis `[alamat]` dan nomor atau tautan peta tertulis `[disamarkan]`.
 4. Bila belum ada jawaban, muncul `"Belum ada jawaban chatbot yang tersimpan."`
 5. Bila sebuah jawaban keliru, perbaiki sumbernya: data kamar (bagian 4), profil kost, atau FAQ (bagian 14). Chatbot memakai data terbaru pada pertanyaan berikutnya.
+
+---
+
+## 19. Catatan perawatan kamar
+
+Halaman **Catatan perawatan kamar** membantu mencatat kerusakan kamar atau area bersama sampai selesai diperbaiki. Catatan ini hanya terlihat di panel pengelola: tidak tampil di katalog dan tidak dipakai chatbot.
+
+1. Ketuk **Perawatan** di bilah gelap paling atas atau di **Ringkasan kamar** (alamat `[alamat situs]/pengelola/perawatan`).
+2. Di kotak **Tambah catatan perawatan**, isi:
+   - **Lokasi**: kode kamar, atau **Area bersama** untuk dapur, lorong, parkir, dan sejenisnya.
+   - **Kategori**: Listrik, Air, Kamar mandi, Perabot, Pintu/kunci, Internet, atau Lainnya.
+   - **Keterangan**: singkat saja, misalnya "Kran kamar mandi bocor". Teks bantuan di bawahnya: `"Tulis singkat apa yang rusak, paling banyak 200 karakter. Jangan tulis nama, nomor telepon, atau data pribadi penghuni."`
+   - **Tanggal lapor**: terisi hari ini; ubah bila kerusakan dilaporkan pada hari sebelumnya.
+3. Ketuk **Simpan catatan**. Bila berhasil, muncul `"Catatan perawatan tersimpan dengan status Dilaporkan."` Bila keterangan memuat nomor telepon atau email, catatan ditolak dengan pesan `"Keterangan tidak boleh memuat nomor telepon atau alamat email. Hapus nomor atau email itu, dan jangan tulis data pribadi penghuni."` Biaya perbaikan tidak dicatat di sini.
+4. Untuk memperbarui status, pilih **Ubah status** di kartu catatan (**Dilaporkan**, **Dikerjakan**, atau **Selesai**), lalu ketuk **Simpan status**. Untuk **Selesai**, isi **Tanggal selesai** (terisi hari ini), yang tidak boleh lebih awal dari tanggal lapor. Bila status dikembalikan dari Selesai, tanggal selesainya dikosongkan.
+5. Untuk menyaring daftar, pilih **Status** (misalnya **Belum selesai**) dan **Lokasi**, lalu ketuk **Terapkan saringan**. Bila belum ada catatan, muncul `"Belum ada catatan perawatan. Tambahkan catatan lewat formulir di atas."`; bila saringan tidak menemukan apa pun, muncul `"Tidak ada catatan perawatan yang cocok dengan saringan ini."`
+6. Catatan tidak bisa dihapus. Bila salah tulis, tandai **Selesai** lalu buat catatan baru yang benar.

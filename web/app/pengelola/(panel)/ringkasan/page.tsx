@@ -7,6 +7,7 @@ import type { RawSearchParams } from "@/lib/room-filter";
 import { listChatEventsForDays } from "@/lib/server/chat-events";
 import { AppError } from "@/lib/server/errors";
 import { getKostProfile } from "@/lib/server/kost-profile";
+import { listMaintenanceLogsForMonth } from "@/lib/server/maintenance-logs";
 import { listRoomStatusEvents } from "@/lib/server/room-status-events";
 import { listAdminRooms } from "@/lib/server/rooms";
 import { listAllVisitDays } from "@/lib/server/visits";
@@ -42,15 +43,24 @@ async function OwnerSummarySection({ searchParams }: { searchParams?: Promise<Ra
 
   let data;
   try {
-    const [rooms, events, visitDays, clickDays, chatEvents, profile] = await Promise.all([
+    const [rooms, events, visitDays, clickDays, chatEvents, profile, maintenanceLogs] = await Promise.all([
       listAdminRooms(),
       listRoomStatusEvents(),
       listAllVisitDays(),
       listAllWhatsappClickDays(),
       listChatEventsForDays(month.start, month.end),
       getKostProfile(),
+      listMaintenanceLogsForMonth(month.start, month.end),
     ]);
-    data = { rooms, events, visitDays, clickDays, chatEvents, officialDataFrom: profile?.officialDataFrom ?? null };
+    data = {
+      rooms,
+      events,
+      visitDays,
+      clickDays,
+      chatEvents,
+      officialDataFrom: profile?.officialDataFrom ?? null,
+      maintenanceLogs,
+    };
   } catch (error) {
     if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") {
       return <LoadFailed title={FAILED_TITLE} message={error.message} retryHref={summaryMonthHref(month.month)} />;

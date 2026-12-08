@@ -11,10 +11,19 @@ import {
   completenessReasonText,
   EXPIRED_AVAILABLE_FROM_TITLE,
 } from "@/lib/room-completeness";
+import type { OpenMaintenanceSummary } from "@/lib/maintenance-summary";
 import { formatWibDateTime } from "@/lib/room-format";
 import { PROMOTION_ROUTES } from "@/lib/room-promotion";
 import { FAQ_PANEL_LINK_TEXT, FAQ_PANEL_ROUTE } from "@/lib/schemas/faq";
 import { KOST_PROFILE_ROUTE } from "@/lib/schemas/kost-profile";
+import {
+  MAINTENANCE_LINK_TEXT,
+  MAINTENANCE_ROUTE,
+  maintenanceCategoryLabel,
+  maintenanceFilterHref,
+  maintenanceLocationLabel,
+  OPEN_STATUS_FILTER,
+} from "@/lib/schemas/maintenance-log";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
 
 // The dashboard /pengelola (spec room-dashboard, design "DashboardView", D3
@@ -56,10 +65,73 @@ export function expiredAvailableFromRowText(code: string, availableFrom: string)
   return `Kamar ${code}: tanggal ${formatAvailableFrom(availableFrom)} sudah lewat`;
 }
 
+// maintenance-log R6: the card of open maintenance notes.
+export const OPEN_MAINTENANCE_TITLE = "Perawatan belum selesai";
+export const OPEN_MAINTENANCE_NONE_TEXT = "Tidak ada perawatan yang belum selesai.";
+export const OPEN_MAINTENANCE_FAILED_TEXT =
+  "Catatan perawatan belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
+export const OPEN_MAINTENANCE_LINK_TEXT = "Lihat catatan perawatan";
+
+export function openMaintenanceCountText(count: number): string {
+  return `${count} catatan perawatan belum selesai.`;
+}
+
+export function openMaintenanceRowText(location: string, categoryLabel: string, days: number): string {
+  return `${maintenanceLocationLabel(location)} · ${categoryLabel} · dilaporkan ${days} hari lalu`;
+}
+
+// "failed" when the maintenance read failed (R6.3); undefined hides the card.
+export type DashboardMaintenance = OpenMaintenanceSummary | "failed";
+
 const OUTLINE_LINK_CLASS =
   "inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink";
 
-export function DashboardView({ summary }: { summary: DashboardSummary }) {
+function OpenMaintenanceCard({ maintenance }: { maintenance: DashboardMaintenance }) {
+  return (
+    <section
+      aria-labelledby="open-maintenance-title"
+      data-testid="open-maintenance-card"
+      className="space-y-2 rounded-2xl border border-card-line bg-surface p-4"
+    >
+      <h2 id="open-maintenance-title" className="text-base font-bold text-ink">
+        {OPEN_MAINTENANCE_TITLE}
+      </h2>
+      {maintenance === "failed" ? (
+        <p role="alert" data-testid="open-maintenance-failed" className="text-sm text-error-ink">
+          {OPEN_MAINTENANCE_FAILED_TEXT}
+        </p>
+      ) : maintenance.count === 0 ? (
+        <p data-testid="open-maintenance-none" className="text-sm text-ink">
+          {OPEN_MAINTENANCE_NONE_TEXT}
+        </p>
+      ) : (
+        <>
+          <p data-testid="open-maintenance-count" className="text-base font-semibold text-ink">
+            {openMaintenanceCountText(maintenance.count)}
+          </p>
+          <ul className="space-y-1">
+            {maintenance.oldest.map((row) => (
+              <li key={row.id} data-testid="open-maintenance-row" className="text-sm text-ink-2">
+                {openMaintenanceRowText(row.location, maintenanceCategoryLabel(row.category), row.days)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {maintenance !== "failed" && (
+        <Link
+          href={maintenance.count > 0 ? maintenanceFilterHref({ status: OPEN_STATUS_FILTER }) : MAINTENANCE_ROUTE}
+          prefetch={false}
+          className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
+        >
+          {OPEN_MAINTENANCE_LINK_TEXT}
+        </Link>
+      )}
+    </section>
+  );
+}
+
+export function DashboardView({ summary, maintenance }: { summary: DashboardSummary; maintenance?: DashboardMaintenance }) {
   const statusTime = formatWibDateTime(summary.lastStatusUpdatedAt);
   const computedTime = formatWibDateTime(summary.computedAt);
   return (
@@ -162,6 +234,8 @@ export function DashboardView({ summary }: { summary: DashboardSummary }) {
         )}
       </section>
 
+      {maintenance !== undefined && <OpenMaintenanceCard maintenance={maintenance} />}
+
       <dl className="space-y-2 rounded-2xl border border-card-line bg-surface p-4 text-sm">
         <div>
           <dt className="text-[13px] text-ink-3">{STATUS_TIME_LABEL}</dt>
@@ -200,6 +274,9 @@ export function DashboardView({ summary }: { summary: DashboardSummary }) {
         </Link>
         <Link href={CHAT_ANSWERS_ROUTE} prefetch={false} className={OUTLINE_LINK_CLASS}>
           {CHAT_ANSWERS_LINK_TEXT}
+        </Link>
+        <Link href={MAINTENANCE_ROUTE} prefetch={false} className={OUTLINE_LINK_CLASS}>
+          {MAINTENANCE_LINK_TEXT}
         </Link>
         <Link href={PROMOTION_ROUTES.share} className={OUTLINE_LINK_CLASS}>
           {SHARE_AVAILABLE_TEXT}

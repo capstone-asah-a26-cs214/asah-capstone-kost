@@ -172,6 +172,8 @@ describe("the code writes only the four collections of the design (5.5, 5.6)", (
     FAQ_ENTRIES_COLLECTION: "faqEntries",
     // owner-insights (owner decision 8 Dec 2026): masked chatbot answers, 90-day TTL.
     CHAT_ANSWERS_COLLECTION: "chatAnswers",
+    // maintenance-log (owner decision 8 Dec 2026): manager-only room maintenance notes.
+    MAINTENANCE_LOGS_COLLECTION: "maintenanceLogs",
   };
   const COLLECTION_CALL = /\.(?:collection|collectionGroup)\s*\(\s*([^)]*?)\s*\)/g;
   // A document path written as a string, such as db.doc("rooms/A").

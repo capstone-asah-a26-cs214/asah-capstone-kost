@@ -53,6 +53,13 @@ export function revalidateAfterFaqChange(): void {
   revalidatePath(PANEL_LAYOUT_PATH, "layout");
 }
 
+// Adding a maintenance note or changing its status affects manager panel
+// pages only: /pengelola/perawatan, the dashboard card, and the monthly
+// summary (spec maintenance-log R4, R6, R7). Never the public catalogue.
+export function revalidateAfterMaintenanceChange(): void {
+  revalidatePath(PANEL_LAYOUT_PATH, "layout");
+}
+
 // For read-only panel actions (such as what-if market price simulation) that
 // write nothing to Firestore and need no path revalidation.
 export function revalidateNothing(): void {}

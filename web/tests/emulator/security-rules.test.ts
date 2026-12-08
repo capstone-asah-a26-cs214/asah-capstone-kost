@@ -23,6 +23,8 @@ const COLLECTIONS = [
   "siteSettings",
   // owner-insights R4.10: masked chatbot answers, deny-all like the rest.
   "chatAnswers",
+  // maintenance-log R5.3: manager-only maintenance notes, deny-all too.
+  "maintenanceLogs",
   "someOtherCollection",
 ];
 const SUBCOLLECTION_DOC = "rooms/SEED-01/notes/seed";
