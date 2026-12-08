@@ -35,10 +35,10 @@ LCP mode HP untuk `/` dan halaman kamar terbelah dua kelompok di setiap rangkaia
 
 Accessibility sudah 100 di semua halaman sebelum perbaikan. Tidak ada temuan label, kontras, atau `alt`.
 
-## 4. Dilaporkan, tidak diperbaiki
+## 4. Temuan lain
 
-- **Meta description tidak terbaca Lighthouse (SEO 91–92).** Deskripsi ada di setiap halaman, tetapi Next.js 16 mengalirkan metadata ke `<body>` untuk agen pengguna yang bukan bot terbatas. Untuk WhatsApp dan Bingbot, deskripsi ada di `<head>` (diperiksa dengan `curl`; e2e pratinjau tautan juga memeriksa WhatsApp). Googlebot juga menerima versi yang dialirkan, karena Next.js menganggapnya menjalankan JavaScript. Memaksa metadata selalu di `<head>` (`htmlLimitedBots`) mengubah cara render untuk semua pengunjung, jadi tidak termasuk perbaikan kecil. Keputusan diserahkan ke pemilik repo.
-- **Pergeseran tata letak di `/` (CLS 0,352) pada 2 dari 5 putaran HP tambahan.** Putaran lain CLS 0. Kartu "Paling banyak ditanyakan" sudah tampil di bawah teks memuat katalog yang hanya satu baris, lalu terdorong ke bawah saat daftar kamar selesai dialirkan setelahnya. Urutan selesainya kedua bagian tidak tetap. Perbaikannya butuh status memuat katalog yang menyediakan tinggi kira-kira daftar kamar, atau urutan pengaliran lain. Itu mengubah tampilan status memuat di `docs/tampilan.md`, jadi hanya dilaporkan. Asumsi, belum dibuktikan: pergeseran ini sudah ada sebelum audit, karena perbaikan di bagian 3 tidak mengubah urutan pengaliran. Tiga putaran HP sebelum perbaikan tidak menunjukkannya.
+- **Meta description tidak terbaca Lighthouse (SEO 91–92). Diputuskan pemilik repo 8 Desember 2026: dibiarkan** (`docs/keputusan.md`, baris "Meta description dialirkan"). Deskripsi ada di setiap halaman, tetapi Next.js 16 mengalirkan metadata ke `<body>` untuk agen pengguna yang bukan bot terbatas. Untuk WhatsApp dan Bingbot, deskripsi ada di `<head>` (diperiksa dengan `curl`; e2e pratinjau tautan juga memeriksa WhatsApp). Googlebot juga menerima versi yang dialirkan, karena Next.js menganggapnya menjalankan JavaScript. Memaksa metadata selalu di `<head>` (`htmlLimitedBots`) mengubah cara render untuk semua pengunjung. Skor SEO Lighthouse 91–92 adalah akibat keputusan ini: Lighthouse hanya membaca `<head>`.
+- **Pergeseran tata letak di `/` (CLS 0,352) pada 2 dari 5 putaran HP tambahan. Diperbaiki atas keputusan pemilik repo 8 Desember 2026**, lihat bagian 6. Penyebabnya: kartu "Paling banyak ditanyakan" (dan bagian kontak) sudah tampil di bawah teks memuat katalog yang hanya satu baris, lalu terdorong ke bawah saat daftar kamar selesai dialirkan setelahnya. Urutan selesainya bagian-bagian itu tidak tetap.
 - **JavaScript tidak terpakai (sekitar 50 KiB), JavaScript lama (14 KiB), CSS yang menahan render (9 KiB).** Berasal dari bundel framework dan build Tailwind. Mengubahnya berarti mengubah konfigurasi build, bukan perbaikan kecil.
 - **`bf-cache`.** Halaman publik dikirim `Cache-Control: no-store` sesuai rancangan (data kamar selalu terbaru). Lighthouse menandainya "Not actionable".
 - **`image-delivery-insight` 9 KiB, halaman kamar desktop.** Thumbnail galeri memakai `thumb.webp` 480 px untuk kotak kecil. Penghematannya kecil dan perlu turunan foto ukuran baru.
@@ -54,3 +54,45 @@ Accessibility sudah 100 di semua halaman sebelum perbaikan. Tidak ada temuan lab
 | `npm run test:all` | `log-1527` | Unit 91 berkas / 1.532 test, emulator 47 berkas / 830 test, semua lulus |
 | `npm run test:e2e` | `log-1528` | 292/292 lulus |
 | `npm test` setelah laporan ini ditulis | `log-1529` | 91 berkas / 1.532 test lulus |
+
+Revisi ini dideploy sebagai `kost-web-00030-x5v` (`docs/testing/maintenance-log.md` bagian 6).
+
+## 6. Perbaikan CLS di `/` (8 Desember 2026)
+
+Keputusan pemilik repo 8 Desember 2026: bagian yang dimuat belakangan diberi ruang atau urutan yang tidak menggeser isi di atasnya, tanpa mengubah tampilan akhir; perubahan status memuat di `docs/tampilan.md` disetujui. Target: CLS terburuk di bawah 0,1.
+
+**Perbaikan.** Batas Suspense tidak diubah: "Paling banyak ditanyakan" tetap punya batas sendiri (`popular-rooms` R4.1), dan kedua kueri tetap berjalan bersamaan. Yang diubah hanya tampilan memuat:
+
+- `"Memuat daftar kamar…"` memesan tinggi minimal satu layar (`min-h-[100svh]`) di tempat daftar (Desktop: baris grid 3, selebar 4 kolom). Bagian di bawahnya tetap di luar layar selama daftar dimuat; saat daftar tiba, geserannya terjadi di luar layar dan tidak dihitung CLS.
+- `"Memuat daftar paling banyak ditanyakan…"` diletakkan di tempat kartu akhir dan memesan tinggi sedikit di bawah kartu tanpa klik. Tinggi kartu tanpa klik diukur di build lokal (`log-1541`): 173 px di HP (360 dan 412 px), 130 px di tablet (768 px), 193 px di panel samping desktop (1280 px). Tinggi yang dipesan: 160, 128, dan 176 px.
+- Uji: `web/tests/catalog-loading.test.ts`, `web/tests/most-asked-view.test.ts`, dan e2e `web/e2e/most-asked.spec.ts` "the loading views keep room". E2e membaca kelas tampilan memuat dari HTML pertama, lalu di 360, 768, dan 1280 px memeriksa: tinggi tampilan memuat daftar ≥ tinggi layar, dan tinggi tampilan memuat bagian ini ≤ kartu tanpa klik.
+
+**Pengukuran.** Build produksi lokal, emulator, dan 6 kamar simulasi yang sama dengan bagian 1. Lighthouse 13.7.0 mode HP, 10 putaran per halaman. "Sebelum" memakai kode `7675f17`. Ringkasan: `log-1540` (sebelum), `log-1546` (sesudah); laporan di `F:\kost-scratch\lighthouse\cls-before\` dan `cls-after\`.
+
+| Halaman (HP, 10 putaran) | CLS median sebelum | CLS terburuk sebelum | CLS median sesudah | CLS terburuk sesudah | LCP median sebelum | LCP terburuk sebelum | LCP median sesudah | LCP terburuk sesudah |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` | 0,000 | **0,352** (1 dari 10 putaran) | 0,000 | **0,000** | 2.210 ms | 2.390 ms | 1.298 ms | 2.244 ms |
+| `/kamar/CONTOH-01` | 0,005 | 0,005 | 0,003 | 0,007 | 1.287 ms | 2.144 ms | 2.021 ms | 2.164 ms |
+
+Desktop `/`, 3 putaran sesudah perbaikan (cek regresi): CLS 0,001 di setiap putaran, LCP 248–268 ms, Performance 100.
+
+**Catatan.**
+
+- Target CLS terburuk di bawah 0,1 tercapai pada 10 putaran ini untuk kedua halaman.
+- Sebelum perbaikan, pergeseran hanya muncul di 1 dari 10 putaran, jadi 10 putaran tanpa pergeseran saja belum membuktikannya. Bukti yang tidak bergantung pada kebetulan adalah uji e2e di atas: bagian di bawah daftar tidak mungkin terlihat selama daftar dimuat.
+- LCP HP tetap terbelah dua kelompok (sekitar 1,29 detik atau sekitar 2,0–2,4 detik), seperti di bagian 2. Median halaman kamar sesudah perbaikan jatuh di kelompok atas, padahal halaman itu tidak diubah. Ini dianggap variasi antarputaran (asumsi, sama dengan bagian 2).
+- Batas yang diketahui: bila hasil akhir lebih pendek dari satu layar (katalog kosong, gagal, atau saringan dengan sedikit kamar), bagian di bawahnya naik ke layar setelah daftar tiba. Katalog bawaan yang diukur tidak termasuk keadaan ini.
+
+**Percobaan negatif.** `web/components/catalog/catalog-rooms.tsx` disalin ke `F:\kost-scratch\neg-catalog-rooms.tsx.bak`, lalu `min-h-[100svh]` dihapus dari `CATALOG_LOADING_CLASS`. `tests/catalog-loading.test.ts` gagal 1 test: "is the same status message, keeping at least one screen for the list" (`log-1552`). Berkas dikembalikan dari salinan, hash SHA-256 sama, dan test lulus lagi (`log-1553`).
+
+**Gerbang `web`.**
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Unit terfokus | `log-1542` | 50/50 lulus |
+| `npm run build`, `prepare-standalone` (sesudah perbaikan) | `log-1543`, `log-1544` | berhasil |
+| `tsc --noEmit` | `log-1547` | 0 error |
+| `npm run lint` | `log-1548` | 0 masalah |
+| `npm run test:all` | `log-1549` | Unit 92 berkas / 1.537 test, emulator 47 berkas / 830 test, semua lulus |
+| `npm run test:e2e` | `log-1550` | 295/295 lulus, termasuk 3 test "the loading views keep room" |
+| `doc-links`, `evidence-map`, `repo-secrets`, `catalog-loading` setelah dokumen diperbarui | `log-1551` | lulus |

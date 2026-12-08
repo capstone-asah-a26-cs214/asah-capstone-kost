@@ -30,9 +30,16 @@ export const SIMULATED_NOTICE_TEXT =
   "Sebagian kamar di halaman ini memakai data simulasi untuk uji coba, bukan data usaha. Kamar itu diberi label Simulasi.";
 export const ROOM_ORDER_TEXT = "Kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi.";
 
+// The loading view keeps at least one screen of room for the list (owner's
+// decision of 8 December 2026, docs/tampilan.md "Status memuat"), so the
+// sections below it stay off screen until the list arrives and nothing
+// visible shifts when it does (Lighthouse CLS). The final list is unchanged.
+export const CATALOG_LOADING_CLASS =
+  "min-h-[100svh] text-sm text-ink-2 md:col-span-2 lg:col-span-4 lg:col-start-1 lg:row-start-3 lg:mt-6";
+
 export function CatalogLoading() {
   return (
-    <p role="status" className="text-sm text-ink-2 md:col-span-2 lg:col-span-4 lg:mt-6">
+    <p role="status" className={CATALOG_LOADING_CLASS}>
       {CATALOG_LOADING_TEXT}
     </p>
   );

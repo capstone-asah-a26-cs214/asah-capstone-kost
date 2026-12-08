@@ -42,9 +42,17 @@ export async function MostAskedRooms() {
   return <MostAskedView result={result} />;
 }
 
+// The loading view sits where the final card goes and keeps a little less
+// room than the card in its smallest (no clicks) state: 173 px on a phone,
+// 130 px on a tablet, and 193 px in the desktop side panel, measured on
+// 8 December 2026. Sections below it never move up when the card arrives
+// (owner's decision of 8 December 2026, docs/tampilan.md "Status memuat").
+export const MOST_ASKED_LOADING_CLASS =
+  "min-h-40 text-sm text-ink-2 md:col-span-2 md:min-h-32 lg:col-span-1 lg:col-start-1 lg:row-start-4 lg:mt-5 lg:min-h-44";
+
 export function MostAskedLoading() {
   return (
-    <p role="status" className="text-sm text-ink-2">
+    <p role="status" className={MOST_ASKED_LOADING_CLASS}>
       {MOST_ASKED_LOADING_TEXT}
     </p>
   );

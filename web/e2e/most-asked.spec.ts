@@ -237,6 +237,63 @@ test.describe("fresh numbers, no clicks, and failure (popular-rooms task 5)", ()
 // The words the section must never use, compared without case (R2.2).
 const BANNED = ["sewa", "penyewa", "peminat", "diminati", "terlaris", "best seller", "favorit", "populer"];
 
+// Owner's decision of 8 December 2026 on the Lighthouse audit (CLS of /): the
+// loading view of the room list keeps at least one screen, and the loading
+// view of this section keeps a little less room than the card without clicks,
+// so nothing visible shifts when either arrives. The classes are read from
+// the first HTML, so the check uses the real build and its CSS.
+test.describe("the loading views keep room (Lighthouse CLS, 8 December 2026)", () => {
+  for (const [width, height] of [
+    [360, 800],
+    [768, 1024],
+    [1280, 900],
+  ] as const) {
+    test(`at ${width} px the list keeps a screen and this section less than its card without clicks`, async ({
+      page,
+      request,
+    }) => {
+      await seedRoom("E2E-P-A1", { status: "available" });
+      const html = await (await request.get("/")).text();
+      const classOf = (text: string) => html.match(new RegExp(`<p role="status" class="([^"]+)">${text}</p>`))?.[1];
+      const listLoading = classOf("Memuat daftar kamar…");
+      const sectionLoading = classOf("Memuat daftar paling banyak ditanyakan…");
+      expect(listLoading).toBeDefined();
+      expect(sectionLoading).toBeDefined();
+
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await expect(section(page).getByTestId("most-asked-empty")).toBeVisible();
+      const sizes = await page.evaluate(
+        ([listClass, sectionClass]) => {
+          const main = document.querySelector("main");
+          if (!main) throw new Error("no main");
+          const probe = (className: string) => {
+            const element = document.createElement("p");
+            element.className = className;
+            element.textContent = "probe";
+            main.appendChild(element);
+            const probeHeight = element.getBoundingClientRect().height;
+            element.remove();
+            return probeHeight;
+          };
+          const card = document.querySelector('[data-testid="most-asked"]');
+          if (!card) throw new Error("no card");
+          return {
+            list: probe(listClass),
+            section: probe(sectionClass),
+            card: card.getBoundingClientRect().height,
+            viewport: window.innerHeight,
+          };
+        },
+        [listLoading as string, sectionLoading as string] as const,
+      );
+      expect(sizes.list).toBeGreaterThanOrEqual(sizes.viewport);
+      expect(sizes.section).toBeLessThanOrEqual(sizes.card);
+      expect(sizes.section).toBeGreaterThanOrEqual(120);
+    });
+  }
+});
+
 test.describe("the section's screen, words, and outside content (popular-rooms task 6)", () => {
   for (const width of [360, 1280]) {
     test(`fits ${width} px without sideways scrolling, with every row at least 44 px high (R7.1, R7.2)`, async ({
