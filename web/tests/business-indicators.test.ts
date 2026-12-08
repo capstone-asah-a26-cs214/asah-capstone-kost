@@ -20,8 +20,10 @@ import {
   buildStatusHistoryCsv,
   CSV_DAILY_FILTER_ROW_SOURCE,
   CSV_DAILY_HEADER,
+  CSV_NOTE_KIND,
   CSV_STATUS_HEADER,
   csvEscape,
+  skippedHistoryNoteText,
 } from "@/lib/indicators-csv";
 import { appendTrafficSource, parsePromotionSource } from "@/lib/traffic-source";
 import { captureAndResolveTrafficSource } from "@/lib/visit-attribution";
@@ -310,6 +312,25 @@ describe("computeOccupancyIndicators (R1.3 to R1.8; BI2)", () => {
     expect(vacantDaysText(0)).toBe("Kosong sejak hari ini (0 hari)");
   });
 
+  // room-management R12.9 (owner, 8 December 2026): events of a room whose
+  // document was deleted add no vacant room and no day, and break nothing.
+  it("ignores the events of a room that no longer has a document", () => {
+    const now = new Date("2026-12-01T05:00:00.000Z");
+    const r1 = room({ code: "A-01", status: "available", statusUpdatedAt: "2026-11-25T03:00:00.000Z" });
+    const ownEvents: IndicatorStatusEvent[] = [
+      event("A-01", "status", "occupied", "available", "2026-11-25T03:00:00.000Z", "e1"),
+    ];
+    const deletedRoomEvents: IndicatorStatusEvent[] = [
+      event("UJI-01", "created", null, "unconfirmed", "2026-11-02T03:00:00.000Z", "d1"),
+      event("UJI-01", "verified", "draft", "verified", "2026-11-02T03:01:00.000Z", "d2"),
+      event("UJI-01", "status", "unconfirmed", "available", "2026-11-02T03:02:00.000Z", "d3"),
+    ];
+    const without = computeOccupancyIndicators([r1], ownEvents, DEFAULT_INDICATOR_FILTER, now);
+    const withDeleted = computeOccupancyIndicators([r1], [...ownEvents, ...deletedRoomEvents], DEFAULT_INDICATOR_FILTER, now);
+    expect(withDeleted).toEqual(without);
+    expect(withDeleted.vacantRooms.map((item) => item.code)).toEqual(["A-01"]);
+  });
+
   it("excludes simulated and draft rooms and reports hasRealVerifiedRooms=false when none exist (R1.3, R1.8)", () => {
     const now = new Date("2026-12-01T05:00:00.000Z");
     const simulated = room({ code: "CONTOH-01", dataSource: "simulated", statusSource: "simulated" });
@@ -474,6 +495,36 @@ describe("CSV builders (R3.1, R3.2; BI7)", () => {
       "",
     ]);
     expect(CSV_STATUS_HEADER.endsWith(",masa_uji_coba")).toBe(true);
+  });
+
+  // room-management R12.10 (owner, 8 December 2026; contract 0.23).
+  it("leaves out events of a room with no document and closes with one 9-column note row giving how many", () => {
+    const csv = buildStatusHistoryCsv(
+      [
+        event("B-01", "created", null, "unconfirmed", "2026-12-01T03:00:00.000Z", "e1", false),
+        event("UJI-01", "created", null, "unconfirmed", "2026-12-01T04:00:00.000Z", "e2", false),
+        event("UJI-01", "status", "unconfirmed", "available", "2026-12-01T05:00:00.000Z", "e3", false),
+      ],
+      [room({ code: "B-01", houseLocation: "back", hasAc: false })],
+    );
+    const lines = csv.split("\n");
+    expect(lines).toEqual([
+      CSV_STATUS_HEADER,
+      "B-01,belakang,tidak,created,,unconfirmed,2026-12-01T10:00:00+07:00,tidak,",
+      `,,,${CSV_NOTE_KIND},,${skippedHistoryNoteText(2)},,,`,
+      "",
+    ]);
+    expect(lines[2].split(",")).toHaveLength(9);
+    expect(skippedHistoryNoteText(2)).toBe("2 baris riwayat dilewati karena kamarnya sudah dihapus");
+    expect(csv).not.toContain("UJI-01");
+  });
+
+  it("writes no note row when every event's room still exists", () => {
+    const csv = buildStatusHistoryCsv(
+      [event("B-01", "created", null, "unconfirmed", "2026-12-01T03:00:00.000Z", "e1", false)],
+      [room({ code: "B-01", houseLocation: "back", hasAc: false })],
+    );
+    expect(csv).not.toContain(CSV_NOTE_KIND);
   });
 
   it("marks daily rows before the official data start date as masa_uji_coba=ya", () => {

@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { NEW_ROOM_PATH, RoomCounts, roomEditPath, ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
+import {
+  HiddenRoomsDetails,
+  NEW_ROOM_PATH,
+  NO_CATALOG_ROOMS_TEXT,
+  RoomCounts,
+  roomEditPath,
+  ROOMS_PAGE_PATH,
+} from "@/components/rooms/room-list";
 import { formatAvailableFrom } from "@/lib/available-from";
 import { INDICATOR_ROUTES } from "@/lib/business-indicators";
 import { CHAT_ANSWERS_LINK_TEXT, CHAT_ANSWERS_ROUTE } from "@/lib/chat-topics";
@@ -35,8 +42,9 @@ import type { DashboardSummary } from "@/lib/server/room-dashboard";
 
 // [turunan D3] Text of the dashboard.
 export const DASHBOARD_TITLE = "Ringkasan kamar";
-export const TOTAL_LABEL = "kamar aktif";
-export const TOTAL_NOTE = "Termasuk draf. Kamar tidak aktif tidak dihitung.";
+// room-management R12.5 (owner, 8 December 2026): the total is the catalogue.
+export const TOTAL_LABEL = "kamar di katalog";
+export const TOTAL_NOTE = "Kamar aktif yang sudah terverifikasi. Draf dan kamar tidak aktif tidak dihitung.";
 export const STATUS_TIME_LABEL = "Status terakhir diperbarui";
 export const NO_STATUS_TIME_TEXT = "Belum ada pembaruan status.";
 export const COMPUTED_TIME_LABEL = "Angka dihitung";
@@ -48,11 +56,16 @@ export const INDICATORS_LINK_TEXT = "Indikator usaha";
 export const SHARE_AVAILABLE_TEXT = "Bagikan kamar kosong";
 export const POSTER_PRINT_TEXT = "Poster cetak";
 // [turunan D4] Text of the empty state.
-export const NO_ACTIVE_ROOMS_TEXT = "Belum ada kamar aktif.";
+export const NO_ACTIVE_ROOMS_TEXT = NO_CATALOG_ROOMS_TEXT;
 export const ADD_ROOM_TEXT = "Tambah kamar";
 
-export function inactiveCountText(inactive: number): string {
-  return `${inactive} kamar tidak aktif, tidak dihitung.`;
+// room-management R12.6 and R12.7: the small label of a hidden room or of a
+// draft row in the completeness card.
+export const DRAFT_ROW_LABEL = "draf";
+export const INACTIVE_ROW_LABEL = "tidak aktif";
+
+export function hiddenRoomRowText(code: string, kind: "draft" | "inactive"): string {
+  return `Kamar ${code} · ${kind === "draft" ? DRAFT_ROW_LABEL : INACTIVE_ROW_LABEL}`;
 }
 
 // The owner's wording (room-dashboard Jawaban 3).
@@ -163,11 +176,33 @@ export function DashboardView({ summary, maintenance }: { summary: DashboardSumm
 
       <RoomCounts counts={summary.catalog} />
 
-      {(summary.inactive > 0 || summary.simulated > 0) && (
+      {summary.simulated > 0 && (
         <div className="space-y-1 text-[13px] text-ink-2">
-          {summary.inactive > 0 && <p data-testid="inactive-count">{inactiveCountText(summary.inactive)}</p>}
-          {summary.simulated > 0 && <p data-testid="simulated-count">{simulatedCountText(summary.simulated)}</p>}
+          <p data-testid="simulated-count">{simulatedCountText(summary.simulated)}</p>
         </div>
+      )}
+
+      {/* room-management R12.6: drafts and inactive rooms behind one button,
+          none when there are none. Links not prefetched, as below. */}
+      {summary.hiddenRooms.length > 0 && (
+        <HiddenRoomsDetails hidden={summary.hiddenRooms.length} testId="dashboard-hidden-rooms">
+          <ul className="space-y-1 rounded-2xl border border-card-line bg-surface p-4">
+            {summary.hiddenRooms.map((room) => (
+              <li key={room.code}>
+                <Link
+                  href={roomEditPath(encodeURIComponent(room.code))}
+                  prefetch={false}
+                  data-testid="dashboard-hidden-room"
+                  data-code={room.code}
+                  data-kind={room.kind}
+                  className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
+                >
+                  {hiddenRoomRowText(room.code, room.kind)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </HiddenRoomsDetails>
       )}
 
       {/* The links to a room's edit page are not prefetched: a prefetch made
@@ -225,7 +260,17 @@ export function DashboardView({ summary, maintenance }: { summary: DashboardSumm
                   data-code={issue.code}
                   className="flex min-h-11 flex-col justify-center py-2 hover:text-accent"
                 >
-                  <span className="text-base font-bold text-accent underline underline-offset-4">Kamar {issue.code}</span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-base font-bold text-accent underline underline-offset-4">Kamar {issue.code}</span>
+                    {issue.isDraft && (
+                      <span
+                        data-testid="completeness-draft"
+                        className="inline-flex items-center rounded-full border border-dashed border-control-line px-2 py-0.5 text-[12px] leading-none font-semibold text-ink-2"
+                      >
+                        {DRAFT_ROW_LABEL}
+                      </span>
+                    )}
+                  </span>
                   <span className="text-[13px] text-ink-2">{completenessReasonText(issue.reasons)}</span>
                 </Link>
               </li>

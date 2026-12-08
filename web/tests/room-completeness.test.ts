@@ -23,6 +23,7 @@ function room(code: string, fields: Partial<CompletenessRoom> = {}): Completenes
   return {
     code,
     isActive: true,
+    verificationStatus: "verified",
     dataSource: "manager",
     statusSource: "manager",
     status: "available",
@@ -48,8 +49,8 @@ describe("roomCompletenessIssues (R1.2-R1.5, CR1)", () => {
       NOW,
     );
     expect(issues).toEqual([
-      { code: "A-1", reasons: ["no_size", "no_facilities", "stale"] },
-      { code: "B-2", reasons: ["no_photo"] },
+      { code: "A-1", reasons: ["no_size", "no_facilities", "stale"], isDraft: false },
+      { code: "B-2", reasons: ["no_photo"], isDraft: false },
     ]);
     expect(completenessReasonText(issues[0].reasons)).toBe(
       "Ukuran belum diisi, Fasilitas belum diisi, Belum diperbarui lebih dari 30 hari",
@@ -59,7 +60,7 @@ describe("roomCompletenessIssues (R1.2-R1.5, CR1)", () => {
   it("counts other facilities as facilities, and blank ones as none", () => {
     expect(roomCompletenessIssues([room("A-1", { facilities: [], otherFacilities: ["Rak"] })], NOW)).toEqual([]);
     expect(roomCompletenessIssues([room("A-1", { facilities: [], otherFacilities: [" "] })], NOW)).toEqual([
-      { code: "A-1", reasons: ["no_facilities"] },
+      { code: "A-1", reasons: ["no_facilities"], isDraft: false },
     ]);
   });
 
@@ -68,10 +69,10 @@ describe("roomCompletenessIssues (R1.2-R1.5, CR1)", () => {
     const moreThan = new Date(NOW.getTime() - 30 * 24 * 60 * 60 * 1000 - 1).toISOString();
     expect(roomCompletenessIssues([room("A-1", { updatedAt: thirtyDays })], NOW)).toEqual([]);
     expect(roomCompletenessIssues([room("A-1", { updatedAt: moreThan })], NOW)).toEqual([
-      { code: "A-1", reasons: ["stale"] },
+      { code: "A-1", reasons: ["stale"], isDraft: false },
     ]);
     expect(roomCompletenessIssues([room("A-1", { updatedAt: null })], NOW)).toEqual([
-      { code: "A-1", reasons: ["stale"] },
+      { code: "A-1", reasons: ["stale"], isDraft: false },
     ]);
   });
 
@@ -83,11 +84,11 @@ describe("roomCompletenessIssues (R1.2-R1.5, CR1)", () => {
           room("I-1", { ...empty, isActive: false }),
           room("S-1", { ...empty, dataSource: "simulated" }),
           room("S-2", { ...empty, statusSource: "simulated" }),
-          room("D-1", { photos: [] }),
+          room("D-1", { photos: [], verificationStatus: "draft" }),
         ],
         NOW,
-      ).map((issue) => issue.code),
-    ).toEqual(["D-1"]);
+      ).map((issue) => [issue.code, issue.isDraft]),
+    ).toEqual([["D-1", true]]);
   });
 });
 
@@ -99,6 +100,8 @@ describe("expiredAvailableFromRooms (R3.4, R3.5)", () => {
       room("A-3", { status: "available", availableFrom: "2026-11-01" }),
       room("A-4", { status: "occupied", availableFrom: "2026-11-01", isActive: false }),
       room("A-5", { status: "occupied", availableFrom: "2026-11-01", statusSource: "simulated" }),
+      // room-management R12.8: a draft is not in the catalogue, so no reminder.
+      room("A-6", { status: "occupied", availableFrom: "2026-11-01", verificationStatus: "draft" }),
     ];
     const copy = structuredClone(rooms);
     expect(expiredAvailableFromRooms(rooms, "2026-12-05")).toEqual([{ code: "A-1", availableFrom: "2026-12-04" }]);
@@ -110,7 +113,7 @@ function summary(fields: Partial<DashboardSummary>): DashboardSummary {
   return {
     total: 2,
     catalog: { byStatus: { available: 1, occupied: 1, unconfirmed: 0 }, drafts: 0 },
-    inactive: 0,
+    hiddenRooms: [],
     simulated: 0,
     lastStatusUpdatedAt: null,
     computedAt: NOW.toISOString(),
@@ -132,7 +135,7 @@ describe("the dashboard card (R1.1, R1.3, R1.4, R3.4)", () => {
   });
 
   it("links every row to the room's edit page with its reasons as text", () => {
-    const html = render(summary({ incompleteRooms: [{ code: "A-1", reasons: ["no_photo", "stale"] }] }));
+    const html = render(summary({ incompleteRooms: [{ code: "A-1", reasons: ["no_photo", "stale"], isDraft: false }] }));
     expect(html).toContain('href="/pengelola/kamar/A-1"');
     expect(html).toContain("Kamar A-1");
     expect(html).toContain("Belum ada foto, Belum diperbarui lebih dari 30 hari");

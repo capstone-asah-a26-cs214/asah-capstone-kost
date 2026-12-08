@@ -6,6 +6,8 @@
 >
 > **Perubahan 24 November 2026, ditetapkan pemilik repo setelah meninjau tangkapan layar:** kriteria 1.2, 1.3, dan 1.11 diubah, dan 3.8 serta 7.11 ditambahkan (task 17). Pada hari yang sama, sebagai lanjutan task 17, kriteria 1.2 diubah lagi: baris tanpa label "Terverifikasi", hanya draf yang diberi label "Draf". Lalu, bersama `public-catalog` task 9a, label simulasi di baris menjadi "Simulasi" (1.3, 1.10).
 >
+> **Perubahan 8 Desember 2026, keputusan pemilik repo:** Kost Umik Susi hanya punya 20 kamar, yaitu yang tampil di katalog publik. Kriteria 1.1 diubah, dan Requirement 12 (panel bawaan hanya kamar katalog) serta Requirement 13 (skrip sekali jalan yang menghapus kamar non-katalog di produksi, dengan cadangan) ditambahkan. Requirement 12 juga mengubah kriteria 1.2, 1.4, 1.5, dan 1.7 spec `room-dashboard`. Jawaban pemilik repo atas pertanyaan perencanaan pada hari yang sama: total dashboard menjadi jumlah kamar katalog; kartu "Data kamar yang perlu dilengkapi" tetap memuat kamar draf dengan label "draf"; pengingat tanggal tersedia hanya kamar katalog; CSV riwayat status melewati baris kamar yang sudah dihapus dan menyebut jumlahnya.
+>
 > **Pemilik spec:** Fawwaz; data kamar Bondan (`CLAUDE.md` bagian 3).
 >
 > **Sumber:** tabel indikator (bagian B), risiko (bagian E), dan rencana pengujian (bagian F) di `docs/project-plan.md`; `docs/use-case.md`; `CLAUDE.md` bagian 6, 7, 8, dan 11; `docs/keputusan.md`; `docs/api-contract.md` bagian 1.3 dan 3.1; requirements, design, dan berkas bukti spec `project-foundation`.
@@ -35,7 +37,7 @@ Termasuk:
 
 Tidak termasuk:
 
-- Menghapus kamar dan mengubah kode kamar (`project-foundation` 6.15).
+- Menghapus kamar dan mengubah kode kamar (`project-foundation` 6.15). Pengecualian satu-satunya: skrip sekali jalan Requirement 13, atas persetujuan eksplisit pemilik repo (8 Desember 2026). Panel tetap tidak punya aksi hapus kamar (6.8).
 - Dashboard ringkasan (spec `room-dashboard`) dan katalog publik (spec `public-catalog`).
 - Data penghuni, kontak keluarga, keluhan, booking, pembayaran, dan pembukuan (`CLAUDE.md` bagian 6 dan 8).
 - Impor massal, pengambilan data dari platform properti, dan pengelolaan Google Maps milik UMKM (`CLAUDE.md` bagian 6).
@@ -72,7 +74,7 @@ Kondisi lulus dari Project Plan: baris "Pengelolaan data dan foto kamar" (bagian
 
 Acceptance criteria:
 
-- **1.1** WHEN `/pengelola/kamar` diminta dengan sesi pengelola yang sah, THE halaman SHALL menampilkan semua kamar dari `listAdminRooms`, termasuk draf dan tidak aktif: kamar aktif terurut menurut kode, lalu kamar tidak aktif di bagian terpisah "Tidak aktif", juga terurut menurut kode. Bagian terpisah itu dari arahan tampilan, 23 November 2026 (`docs/tampilan.md`).
+- **1.1** WHEN `/pengelola/kamar` diminta dengan sesi pengelola yang sah, THE halaman SHALL menampilkan semua kamar dari `listAdminRooms`, termasuk draf dan tidak aktif: kamar aktif terurut menurut kode, lalu kamar tidak aktif di bagian terpisah "Tidak aktif", juga terurut menurut kode. Bagian terpisah itu dari arahan tampilan, 23 November 2026 (`docs/tampilan.md`). Diubah pemilik repo, 8 Desember 2026: secara bawaan hanya kamar katalog yang terlihat; draf aktif dan bagian "Tidak aktif" berada di balik tombol "Tampilkan kamar nonaktif (N)" (12.1 sampai 12.3).
 - **1.2** THE setiap baris daftar SHALL menampilkan kode, tipe, nama bila ada, harga per bulan atau keterangan "Harga belum diisi", status beserta waktu pembaruan status, label "Draf" bila kamar itu draf, dan foto sampul bila ada. Kamar terverifikasi tidak diberi label verifikasi di baris, karena itu keadaan biasa; status verifikasi lengkap tetap di halaman ubah (5.1). Label "Terverifikasi" dibuang pemilik repo, 24 November 2026 (lanjutan task 17). Keaktifan ditunjukkan oleh bagian tempat baris itu berada, daftar aktif atau bagian "Tidak aktif" (1.1), tanpa label keaktifan di baris. Waktu pembaruan status di baris ditulis pendek dalam WIB, misalnya "Diperbarui 23 Nov, 21.30"; waktu lengkap tetap di halaman ubah (4.2). Diubah pemilik repo, 24 November 2026.
 - **1.3** WHILE `dataSource` atau `statusSource` sebuah kamar bernilai `simulated`, THE baris kamar itu di daftar SHALL menampilkan label kecil "Simulasi", dan THE halaman ubah kamar itu SHALL menampilkan label simulasi yang sama dengan halaman publik. Diubah pemilik repo, 24 November 2026: kotak penjelasan hanya di halaman ubah. Pada hari yang sama label baris dipendekkan dari "Data simulasi" menjadi "Simulasi", sama dengan kartu katalog, supaya tidak turun ke baris kedua di 360 px (`public-catalog` task 9a).
 - **1.4** THE baris kamar berstatus belum terkonfirmasi SHALL tidak berlabel atau berwarna seperti kamar tersedia.
@@ -259,6 +261,50 @@ Acceptance criteria:
 - **11.8** WHILE sebuah dokumen kamar belum dimigrasi, THE halaman publik SHALL tetap menampilkan fasilitasnya sebagai teks, tanpa error. **[turunan]**
 - **11.9** THE kotak "AC" di daftar fasilitas baku SHALL menyimpan nilainya di field `hasAc` yang sudah ada, dan SHALL tidak menambah kunci AC ke `facilities`. THE halaman publik dan data yang dikirim ke `kost-ml` SHALL tidak pernah memuat AC dua kali (sekali dari `hasAc` dan sekali dari daftar fasilitas), termasuk untuk dokumen lama yang menulis "AC" di fasilitas, dan THE test SHALL membuktikannya. Ditetapkan pemilik repo, 22 November 2026, dalam jawaban atas design; cara menangani teks "AC" di data lama **[turunan]** (design K11).
 
+## Requirement 12 — Panel bawaan hanya kamar katalog
+
+**User story:** Sebagai pemilik kost yang membaca panel lewat pengelola, saya ingin panel hanya menampilkan 20 kamar yang benar-benar disewakan, supaya kamar draf, uji, atau nonaktif tidak membingungkan saya.
+
+Keputusan pemilik repo, 8 Desember 2026. Kamar katalog adalah kamar aktif dan terverifikasi, sama dengan kamar publik di `project-foundation`. Kriteria ini mengubah 1.1 di spec ini dan 1.2, 1.4, 1.5, serta 1.7 di spec `room-dashboard`.
+
+Acceptance criteria:
+
+- **12.1** WHEN `/pengelola/kamar` diminta dengan sesi pengelola yang sah, THE daftar "Daftar kamar" SHALL secara bawaan hanya menampilkan kamar aktif dan terverifikasi, terurut menurut kode.
+- **12.2** WHILE ada kamar draf yang aktif atau kamar tidak aktif, THE halaman SHALL menampilkan tombol "Tampilkan kamar nonaktif (N)", dengan N = jumlah draf aktif ditambah jumlah kamar tidak aktif. WHEN tombol itu dibuka, THE halaman SHALL menampilkan draf aktif (dengan tanda 1.12), lalu bagian "Tidak aktif" (1.1), masing-masing terurut menurut kode. Tombol itu SHALL berfungsi tanpa JavaScript dan setinggi minimal 44 px (10.7). **[turunan]**: memakai elemen `<details>`.
+- **12.3** IF N = 0, THEN THE halaman SHALL tidak menampilkan tombol itu.
+- **12.4** IF tidak ada kamar katalog tetapi N > 0, THEN THE halaman SHALL menampilkan keterangan "Belum ada kamar di katalog." beserta tombol 12.2. Bila tidak ada kamar sama sekali, 1.5 tetap berlaku.
+- **12.5** THE dashboard `/pengelola` SHALL menampilkan jumlah total sebagai jumlah kamar katalog, dengan label "kamar di katalog", sehingga jumlah total sama dengan jumlah ketiga kotak jumlah (K16). Mengubah `room-dashboard` 1.2 dan 1.5.
+- **12.6** WHILE ada kamar draf yang aktif atau kamar tidak aktif, THE dashboard SHALL menampilkan tombol yang sama, "Tampilkan kamar nonaktif (N)", berisi daftar kode kamar itu dengan keterangan "draf" atau "tidak aktif", masing-masing menaut ke halaman ubah kamarnya. IF N = 0, THEN tombol itu SHALL tidak tampil. Menggantikan baris jumlah tidak aktif `room-dashboard` 1.7.
+- **12.7** THE kartu "Data kamar yang perlu dilengkapi" di dashboard SHALL memuat kamar katalog dan kamar draf yang aktif, bukan simulasi, dan SHALL memberi label "draf" pada baris kamar draf, karena kamar baru perlu dilengkapi sebelum diverifikasi. Kamar tidak aktif SHALL tidak ikut. (Jawaban pemilik repo, 8 Desember 2026.)
+- **12.8** THE pengingat tanggal tersedia yang sudah lewat di dashboard SHALL hanya memuat kamar katalog. (Jawaban pemilik repo, 8 Desember 2026.)
+- **12.9** THE dashboard, ringkasan bulanan `/pengelola/ringkasan`, indikator `/pengelola/indikator`, dan kartu kelengkapan SHALL hanya menghitung kamar yang dokumennya ada. WHILE `roomStatusEvents`, `whatsappClickDays`, `visitDays`, atau `maintenanceLogs` merujuk kode kamar yang dokumennya tidak ada, THE halaman itu dan halaman `/pengelola/perawatan` SHALL tetap tampil tanpa error, dan SHALL tidak menyebut kode itu sebagai kamar kosong atau menambah hari terisi dan hari tersedia darinya.
+- **12.10** WHEN CSV riwayat status (`GET /pengelola/indikator/unduh?jenis=status`) dibuat, THE route SHALL melewati baris event yang kode kamarnya tidak punya dokumen kamar. IF ada baris yang dilewati, THEN THE CSV SHALL diakhiri satu baris keterangan dengan 9 kolom yang sama: `jenis` berisi `keterangan`, `ke` berisi "{n} baris riwayat dilewati karena kamarnya sudah dihapus", dan kolom lain kosong. Data `roomStatusEvents` di Firestore tidak diubah. (Jawaban pemilik repo, 8 Desember 2026; kontrak 0.23.) **[turunan]**: bentuk baris keterangan.
+- **12.11** IF Firestore tidak terjangkau, THEN 1.6 dan kriteria gagal dashboard `room-dashboard` tetap berlaku; tombol 12.2 dan 12.6 SHALL tidak tampil.
+- **12.12** THE kriteria 12.1 sampai 12.9 SHALL diuji dengan Playwright pada lebar 360 px dan 1280 px, tanpa gulir mendatar.
+
+## Requirement 13 — Skrip sekali jalan `delete-non-catalog-rooms`
+
+**User story:** Sebagai pemilik repo, saya ingin kamar yang tidak tampil di katalog publik dihapus dari Firestore produksi beserta fotonya, sekali saja, dengan cadangan lengkap, supaya data yang tersisa hanya 20 kamar Kost Umik Susi.
+
+Persetujuan eksplisit pemilik repo atas penghapusan data produksi, 8 Desember 2026 (`CLAUDE.md` bagian 12), hanya lewat skrip ini dan satu kali. Riwayat tidak dihapus.
+
+Acceptance criteria:
+
+- **13.1** THE skrip `web/scripts/delete-non-catalog-rooms.ts` (`npm run delete-non-catalog-rooms`) SHALL menyasar setiap dokumen kamar yang bukan kamar publik (tidak aktif, atau belum terverifikasi). Kamar publik tidak pernah menjadi sasaran.
+- **13.2** THE skrip SHALL hanya menerima tepat `--dry-run --backup-dir <folder>` atau `--write --backup-dir <folder>`. IF argumen lain, THEN THE skrip SHALL mencetak cara pakai, keluar dengan kode 1, dan tidak membaca apa pun.
+- **13.3** THE skrip SHALL mencetak tujuannya tanpa ID proyek dan tanpa nama bucket. WHILE variabel emulator terpasang, THE skrip SHALL menolak bila ID proyek tidak diawali `demo-` atau bila emulator Firestore dan Storage tidak terpasang bersama. WHILE tujuannya proyek sungguhan, THE skrip SHALL menolak sebelum membaca bila `GOOGLE_APPLICATION_CREDENTIALS` terisi (`project-foundation` 10.12).
+- **13.4** IF jumlah kamar publik bukan tepat 20, THEN THE skrip SHALL menolak sebelum menulis cadangan maupun menghapus.
+- **13.5** IF ada sasaran yang aktif dan terverifikasi, THEN THE skrip SHALL menolak dan tidak menghapus apa pun. Penghapusan setiap dokumen juga dilakukan di transaksi yang menolak kamar publik, sehingga kamar yang diverifikasi di antara pembacaan dan penghapusan tetap aman.
+- **13.6** WHEN `--dry-run` dijalankan, THE skrip SHALL mencetak per sasaran: kode, aktif atau tidak, status verifikasi, sumber data, status kamar, jumlah foto (entri di dokumen dan objek di Storage), `updatedAt`, serta jumlah data terkait (event `roomStatusEvents`, klik WhatsApp, kunjungan halaman kamar, dan catatan perawatan; `chatEvents` tidak menyimpan kode kamar). THE skrip SHALL tidak menulis apa pun ke Firestore atau Storage.
+- **13.7** WHEN `--dry-run` dijalankan, THE skrip SHALL menulis cadangan ke folder yang diberikan: satu berkas JSON per dokumen kamar sasaran (semua field, waktu sebagai teks ISO), salinan setiap objek Storage di bawah `rooms/{code}/`, dan `manifest.json` berisi kode, path, ukuran, dan md5. THE skrip SHALL membaca ulang cadangan itu, mencocokkannya dengan Storage, dan mencetak hasilnya; IF tidak cocok, THEN THE skrip SHALL keluar dengan kode 1.
+- **13.8** WHEN `--write` dijalankan, THE skrip SHALL menghitung ulang sasaran, dan IF cadangan di folder itu tidak ada atau tidak cocok dengan sasaran saat ini (kode, objek, ukuran, md5), THEN THE skrip SHALL menolak tanpa menghapus.
+- **13.9** WHEN `--write` dijalankan dengan cadangan yang cocok, THE skrip SHALL menghapus dokumen setiap sasaran lewat transaksi 13.5, lalu semua objek Storage di bawah `rooms/{code}/`. THE skrip SHALL tidak menghapus atau mengubah `roomStatusEvents`, `whatsappClickDays`, `visitDays`, `maintenanceLogs`, `chatEvents`, atau koleksi lain.
+- **13.10** WHEN `--write` selesai, THE skrip SHALL membaca ulang kamar dan SHALL keluar dengan kode 1 bila yang tersisa bukan tepat 20 kamar yang semuanya publik.
+- **13.11** WHEN skrip dijalankan lagi setelah penghapusan, THE skrip SHALL tidak error: sasaran 0, objek sisa milik kode yang sudah tidak punya dokumen ikut dihapus pada `--write`, dan kode keluar 0.
+- **13.12** THE skrip SHALL diuji lebih dulu di Firebase Emulator Suite: kamar publik dan fotonya tidak tersentuh, dua kali jalan tidak error, cadangan lengkap, dan aplikasi tetap berjalan walau riwayat merujuk kamar yang sudah dihapus (12.9).
+- **13.13** THE fungsi repository yang menghapus dokumen kamar SHALL hanya satu, hanya menghapus kamar yang bukan publik, dan hanya diimpor oleh skrip ini; test penjaga repository SHALL membuktikannya. Panel tetap tanpa aksi hapus (6.8).
+- **13.14** **[nyata]** THE skrip SHALL dijalankan ke produksi dengan `--dry-run` lebih dulu; Claude berhenti dan menunggu "lanjut" dari pemilik repo sebelum `--write`. Kode yang dihapus, tanggal, dan lokasi cadangan (di luar repo) dicatat di `docs/keputusan.md`.
+
 ## Kriteria [layar] `project-foundation` yang dipenuhi spec ini
 
 | Kriteria `project-foundation` | Kriteria di sini |
@@ -278,7 +324,8 @@ Acceptance criteria:
 | Data kosong | 1.5 (belum ada kamar), 2.3 dan 11.2 (tanpa nilai bawaan), 5.2 (harga kosong), 3.2 dan 6.7 (kode tidak ada), 7.10 (tanpa teks alternatif) |
 | Layanan luar mati | 1.6, 2.9, 3.4, 4.6, 7.5, 8.2, 8.9, 10.3 |
 | Batas | 7.7 (8 foto), 7.4 (ukuran dan format) |
-| Data lama | 11.6, 11.8 (dokumen kamar sebelum migrasi fasilitas) |
+| Data lama | 11.6, 11.8 (dokumen kamar sebelum migrasi fasilitas); 12.9, 12.10 (riwayat yang merujuk kamar terhapus) |
+| Penghapusan | 13.2 sampai 13.5, 13.8, 13.10 (argumen salah, tujuan salah, jumlah publik bukan 20, sasaran publik, cadangan tidak cocok) |
 
 ## Keterlacakan
 
@@ -295,6 +342,8 @@ Acceptance criteria:
 | 9 | B "Login dan logout pengelola"; E risiko hosting | 8.5, 8.9, 8.19, 9.10 sampai 9.12 |
 | 10 | B "Aplikasi web online"; F "Serving model dan aplikasi online" | 14.9, 14.10, 21.8 |
 | 11 | B "Katalog dan detail kamar"; F "Pengelolaan data dan foto" | 6.12, 6.19, 7.2, 10.12; kontrak 4.4 (`has_ac`, 11.9) |
+| 12 | B "Dashboard ringkasan kamar"; F "Ketersediaan dan dashboard" | 7.7, 7.10; `room-dashboard` 1.2, 1.4, 1.5, 1.7; kontrak 3.2 (0.23) |
+| 13 | E risiko data belum lengkap | 6.15 (pengecualian sempit), 10.12 |
 
 ## Asumsi
 

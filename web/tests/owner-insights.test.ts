@@ -369,6 +369,23 @@ describe("computeOwnerSummary (R1.3 to R1.9)", () => {
     ]);
   });
 
+  // room-management R12.9 (owner, 8 December 2026): the history of a deleted
+  // room stays in Firestore, but the summary never names it as an empty room
+  // or counts its moves.
+  it("ignores the events of a room whose document was deleted", () => {
+    const deleted = [
+      statusEvent("UJI-01", "unconfirmed", "available", "2026-10-02T03:00:00.000Z", "d1"),
+      statusEvent("UJI-01", "available", "occupied", "2026-11-05T03:00:00.000Z", "d2"),
+      statusEvent("UJI-01", "occupied", "available", "2026-11-25T03:00:00.000Z", "d3"),
+    ];
+    for (const month of [NOVEMBER, parseSummaryMonth(undefined, NOW)]) {
+      const before = computeOwnerSummary(input(), month);
+      const after = computeOwnerSummary(input({ events: [...input().events, ...deleted] }), month);
+      expect(after).toEqual(before);
+      expect(after.longestVacant.map((row) => row.code)).not.toContain("UJI-01");
+    }
+  });
+
   it("agrees with the indicator page on the rooms it counts", () => {
     const occupancy = computeOccupancyIndicators(input().rooms, input().events, DEFAULT_INDICATOR_FILTER, NOW);
     const summary = computeOwnerSummary(input(), parseSummaryMonth(undefined, NOW));

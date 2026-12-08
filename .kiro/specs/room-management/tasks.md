@@ -6,6 +6,8 @@
 >
 > **Perubahan 24 November 2026, ditetapkan pemilik repo:** task 17 ditambahkan dari tinjauan tangkapan layar, sebelum `public-catalog` task 5.
 >
+> **Perubahan 8 Desember 2026, keputusan pemilik repo:** task 18 sampai 20 ditambahkan (R12, R13; bagian E).
+>
 > **Penanda:** sama dengan `requirements.md` dan `design.md`. "Rn.m" menunjuk kriteria `requirements.md` spec ini; "`project-foundation` n.m" menunjuk kriteria spec 1. **[mandiri]**: task yang tidak bergantung pada task spec lain (bagian "Urutan lintas spec"). **PERUBAHAN BENTUK DOKUMEN**: task yang mengubah bentuk dokumen `rooms/{code}`, hanya di emulator dan test.
 
 ## Urutan lintas spec
@@ -203,3 +205,27 @@ Di dalam satu spec, task dikerjakan menurut nomornya. Task bertanda **[mandiri]*
     - `npm run test:all` dan `npm run test:e2e` lulus, dengan log.
   - Menunggu: task 16.
   - _Requirements: R1.2, R1.3, R1.4, R1.11, R3.8, R7.11, R10.1, R10.6, R10.7_
+
+## E. Hanya 20 kamar katalog (8 Desember 2026)
+
+- [x] **18. Panel dan dashboard bawaan hanya kamar katalog**
+  - `room-list.tsx`: kamar katalog di daftar; draf aktif dan "Tidak aktif" di balik `<details>` "Tampilkan kamar nonaktif (N)" (K21); "Belum ada kamar di katalog." bila katalog kosong tetapi N > 0.
+  - `room-dashboard.ts` dan `dashboard-view.tsx`: total = kamar katalog, `hiddenRooms` di balik tombol yang sama, pengingat tanggal hanya kamar katalog.
+  - `room-completeness.ts`: `isDraft` dan label "draf" di kartu.
+  - `indicators-csv.ts`: lewati event kamar tanpa dokumen dan tambah baris keterangan (K22); `docs/api-contract.md` 0.23 dan `data/data-dictionary.md` lebih dulu.
+  - Dokumen: `docs/tampilan.md`, `docs/panduan-pengelola.md`, `docs/keputusan.md` (keputusan 6).
+  - Bukti: unit (dashboard, view, kelengkapan, CSV, indikator dan ringkasan dengan kode tanpa dokumen, markup daftar), e2e `hidden-rooms.spec.ts` di 360 px dan 1280 px, `rooms-panel.spec.ts` dan `dashboard.spec.ts` diperbarui; `npm run test:all` dan `npm run test:e2e` lulus dengan log.
+  - _Requirements: R1.1, R12.1 sampai R12.12_
+
+- [x] **19. Skrip `delete-non-catalog-rooms` dan uji emulator**
+  - `rooms.ts`: `listRoomDocumentsForBackup` dan `deleteNonCatalogRoom` (K23); penjaga repository diperbarui.
+  - `storage.ts`: `listObjects` dan `downloadObject` (K24).
+  - `scripts/non-catalog-room-cleanup.ts` (murni) dan `scripts/delete-non-catalog-rooms.ts` (CLI), cadangan K25, urutan K26, data terkait K27; skrip npm baru.
+  - Bukti: unit modul murni dan pindai sumber; emulator `delete-non-catalog-rooms.test.ts` (R13.12); percobaan negatif cek sasaran publik; `npm run test:all` dan `npm run test:e2e` lulus dengan log.
+  - _Requirements: R13.1 sampai R13.13_
+
+- [ ] **20. Jalankan ke produksi dan catat**
+  - Sesudah task 18 dan 19 di-deploy (`kost-web`), `--dry-run` ke produksi dengan cadangan ke `F:\kost-scratch\backup-rooms-2026-12-08\`; cadangan diperiksa terpisah; berhenti menunggu "lanjut".
+  - Setelah "lanjut": `--write`, `--dry-run` ulang (0 sasaran), katalog publik tetap 20 kamar.
+  - Catat di `docs/keputusan.md` (kode, tanggal, lokasi cadangan), `docs/testing/room-management.md`, `docs/testing/gcp-deployment.md`.
+  - _Requirements: R13.14_

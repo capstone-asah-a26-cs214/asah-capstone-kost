@@ -44,6 +44,15 @@ function acCsvValue(hasAc: boolean | undefined): string {
   return "";
 }
 
+// room-management R12.10 (owner, 8 December 2026; contract 0.23): events of a
+// room whose document no longer exists are left out, and one closing note row
+// of the same 9 columns tells how many.
+export const CSV_NOTE_KIND = "keterangan";
+
+export function skippedHistoryNoteText(skipped: number): string {
+  return `${skipped} baris riwayat dilewati karena kamarnya sudah dihapus`;
+}
+
 // 9-column status history CSV: kode,rumah,ac,jenis,dari,ke,tanggal_wib,simulasi,masa_uji_coba
 export function buildStatusHistoryCsv(
   events: readonly IndicatorStatusEvent[],
@@ -51,7 +60,9 @@ export function buildStatusHistoryCsv(
   officialDataFrom: string | null = null,
 ): string {
   const roomByCode = new Map(rooms.map((room) => [room.code, room]));
-  const sorted = [...events].sort((a, b) => {
+  const kept = events.filter((event) => roomByCode.has(event.roomCode));
+  const skipped = events.length - kept.length;
+  const sorted = [...kept].sort((a, b) => {
     const timeA = a.at ?? "";
     const timeB = b.at ?? "";
     if (timeA !== timeB) return timeA < timeB ? -1 : 1;
@@ -75,6 +86,9 @@ export function buildStatusHistoryCsv(
         trialFlagForDay(toWibDateString(event.at), officialDataFrom),
       ]),
     );
+  }
+  if (skipped > 0) {
+    lines.push(csvRow(["", "", "", CSV_NOTE_KIND, "", skippedHistoryNoteText(skipped), "", "", ""]));
   }
   return `${lines.join("\n")}\n`;
 }

@@ -91,8 +91,13 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
 
     await signInAsManager(context);
     await page.goto("/pengelola/kamar");
-    // Active rooms by code, then the inactive one in its own section (R1.1,
-    // changed in task 16).
+    // Catalogue rooms by code, then the inactive one in its own section
+    // (R1.1, changed in task 16), behind the closed button of R12.2 (8
+    // December 2026), opened here.
+    await expect(page.getByTestId("hidden-rooms-toggle")).toHaveText("Tampilkan kamar nonaktif (1)");
+    await expect(page.locator('[data-code="E2E-RM-A"]')).toBeHidden();
+    await page.getByTestId("hidden-rooms-toggle").click();
+    await expect(page.locator('[data-code="E2E-RM-A"]')).toBeVisible();
     expect(await rowCodes(page)).toEqual(["E2E-RM-B", "E2E-RM-C", "E2E-RM-A"]);
 
     const a = page.locator('[data-code="E2E-RM-A"]');
@@ -212,14 +217,19 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
       await expect(row).not.toContainText("Tidak aktif");
     }
 
-    // Active rooms by code, then "Tidak aktif" by code (R1.1, K18).
+    // Catalogue rooms by code are the only visible rows; the active drafts by
+    // code, then "Tidak aktif" by code, sit behind the button (R1.1, K18;
+    // R12.1, R12.2, 8 December 2026).
+    await expect(page.locator('[data-testid="room-row"]:visible')).toHaveCount(4);
+    await expect(page.getByTestId("hidden-rooms-toggle")).toHaveText("Tampilkan kamar nonaktif (4)");
+    await page.getByTestId("hidden-rooms-toggle").click();
     expect(await rowCodes(page)).toEqual([
-      "E2E-RM-D1",
-      "E2E-RM-D2",
       "E2E-RM-O1",
       "E2E-RM-T1",
       "E2E-RM-T2",
       "E2E-RM-U1",
+      "E2E-RM-D1",
+      "E2E-RM-D2",
       "E2E-RM-X1",
       "E2E-RM-X2",
     ]);
@@ -273,6 +283,8 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await page.goto("/pengelola/kamar");
     await expect(page.getByTestId("draft-count")).toHaveText("Tidak ada draf.");
     await expect(page.getByTestId("inactive-rooms")).toHaveCount(0);
+    // R12.3: no hidden room, no button.
+    await expect(page.getByTestId("hidden-rooms")).toHaveCount(0);
     await expect(page.getByTestId("room-count").locator("dd")).toHaveText(["1", "0", "1"]);
     await expectPhoneReady(page);
   });

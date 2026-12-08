@@ -80,7 +80,7 @@ async function checkPagesAndRoutes(page: Page, context: BrowserContext, request:
   expect(panel?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
   // The dashboard's numbers, not only its heading (room-dashboard R6.5).
-  await expect(page.getByTestId("room-total")).toHaveText("1kamar aktif");
+  await expect(page.getByTestId("room-total")).toHaveText("1kamar di katalog");
   await expect(page.locator('[data-testid="room-count"][data-status="unconfirmed"] dd')).toHaveText("1");
   // Business indicators page also keeps working without kost-ml (business-indicators R4.5).
   const indicators = await page.goto("/pengelola/indikator");

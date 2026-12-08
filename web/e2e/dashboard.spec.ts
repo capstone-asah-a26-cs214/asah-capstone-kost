@@ -89,10 +89,22 @@ test.describe("the dashboard agrees with the room list and the catalogue (room-d
     await seedDashboardRooms();
     await signInAsManager(context);
 
+    // Since 8 December 2026 the total is the catalogue rooms, the sum of the
+    // boxes; the 2 drafts and 1 inactive room are behind one button
+    // (room-management R12.5, R12.6).
     const dashboard = await dashboardNumbers(page);
-    expect(dashboard).toEqual({ total: 7, drafts: 2, boxes: { available: 2, unconfirmed: 2, occupied: 1 } });
+    expect(dashboard).toEqual({ total: 5, drafts: 2, boxes: { available: 2, unconfirmed: 2, occupied: 1 } });
     await expect(page.getByTestId("draft-count")).toHaveText("2 draf belum tampil di katalog.");
-    await expect(page.getByTestId("inactive-count")).toHaveText("1 kamar tidak aktif, tidak dihitung.");
+    await expect(page.getByTestId("inactive-count")).toHaveCount(0);
+    const hiddenToggle = page.getByTestId("dashboard-hidden-rooms-toggle");
+    await expect(hiddenToggle).toHaveText("Tampilkan kamar nonaktif (3)");
+    await expect(page.getByTestId("dashboard-hidden-room").first()).toBeHidden();
+    await hiddenToggle.click();
+    await expect(page.getByTestId("dashboard-hidden-room")).toHaveText([
+      "Kamar E2E-R-D1 · draf",
+      "Kamar E2E-R-D2 · draf",
+      "Kamar E2E-R-X1 · tidak aktif",
+    ]);
     await expect(page.getByTestId("simulated-count")).toHaveText("Termasuk 1 kamar simulasi.");
     // Only the three boxes carry a status label with a number: no second
     // "Tersedia" that counts drafts (R1.6).
@@ -104,11 +116,11 @@ test.describe("the dashboard agrees with the room list and the catalogue (room-d
     await expect(page.getByTestId("not-in-catalog")).toHaveCount(dashboard.drafts);
     await expect(page.getByTestId("inactive-rooms").getByTestId("room-row")).toHaveCount(1);
 
-    // The catalogue: the cards per status, and total minus drafts.
+    // The catalogue: the cards per status, and the total (R12.5).
     await page.goto("/");
     const cards = page.getByTestId("room-card");
     await expect(cards.first()).toBeVisible();
-    await expect(cards).toHaveCount(dashboard.total - dashboard.drafts);
+    await expect(cards).toHaveCount(dashboard.total);
     for (const status of STATUSES) {
       await expect(page.locator(`[data-testid="room-card"][data-status="${status}"]`), status).toHaveCount(
         dashboard.boxes[status],
@@ -151,7 +163,7 @@ test.describe("the dashboard agrees with the room list and the catalogue (room-d
     await expect(form.getByRole("status")).toHaveText("Status tersimpan: Terisi.");
 
     const after = await dashboardNumbers(page);
-    expect(after).toEqual({ total: 7, drafts: 2, boxes: { available: 1, unconfirmed: 2, occupied: 2 } });
+    expect(after).toEqual({ total: 5, drafts: 2, boxes: { available: 1, unconfirmed: 2, occupied: 2 } });
     // The status time is now the save, later than every seeded time.
     const saved = await page.getByTestId("status-updated-at").locator("time").getAttribute("datetime");
     expect(Date.parse(saved as string)).toBeGreaterThan(Date.parse(LATEST_ACTIVE));
@@ -160,7 +172,7 @@ test.describe("the dashboard agrees with the room list and the catalogue (room-d
 
 const SIGN_IN_URL = /\/pengelola\/masuk$/;
 const FAILED_TITLE = "Ringkasan kamar belum bisa dimuat";
-const NO_ACTIVE_ROOMS = "Belum ada kamar aktif.";
+const NO_ACTIVE_ROOMS = "Belum ada kamar di katalog.";
 
 test.describe("the dashboard's states, access, and screen (room-dashboard task 6)", () => {
   test("sends the loading view first and the numbers in the same HTML, not stored (R4.3, R5.1)", async ({ request }) => {
@@ -173,13 +185,13 @@ test.describe("the dashboard's states, access, and screen (room-dashboard task 6
     const loading = html.indexOf("Memuat ringkasan kamar…");
     expect(loading).toBeGreaterThan(-1);
     expect(html.slice(Math.max(0, loading - 200), loading)).toContain('role="status"');
-    const total = html.search(/data-testid="room-total"[^>]*><span[^>]*>7<\/span>/);
+    const total = html.search(/data-testid="room-total"[^>]*><span[^>]*>5<\/span>/);
     expect(total).toBeGreaterThan(loading);
     expect(html).not.toContain(account.email);
     expect(html).not.toContain(account.uid);
   });
 
-  test("without active rooms shows 0, says so, keeps the inactive line, and links to adding a room (R5.2)", async ({
+  test("without catalogue rooms shows 0, says so, keeps the hidden-rooms button, and links to adding a room (R5.2; room-management R12.6)", async ({
     page,
     context,
   }) => {
@@ -187,12 +199,12 @@ test.describe("the dashboard's states, access, and screen (room-dashboard task 6
     await signInAsManager(context);
     await page.goto("/pengelola");
     await expect(page.getByRole("heading", { name: TITLE, exact: true })).toBeVisible();
-    await expect(page.getByTestId("room-total")).toHaveText("0kamar aktif");
+    await expect(page.getByTestId("room-total")).toHaveText("0kamar di katalog");
     for (const status of STATUSES) {
       await expect(page.locator(`[data-testid="room-count"][data-status="${status}"] dd`)).toHaveText("0");
     }
     await expect(page.getByTestId("no-active-rooms")).toHaveText(NO_ACTIVE_ROOMS);
-    await expect(page.getByTestId("inactive-count")).toHaveText("1 kamar tidak aktif, tidak dihitung.");
+    await expect(page.getByTestId("dashboard-hidden-rooms-toggle")).toHaveText("Tampilkan kamar nonaktif (1)");
     await expect(page.getByTestId("status-updated-at")).toHaveText("Belum ada pembaruan status.");
     await expectFitsPhoneWidth(page);
     await expectTouchTargets(page);

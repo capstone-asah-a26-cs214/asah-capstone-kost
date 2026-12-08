@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import {
   ADD_ROOM_TEXT,
   DASHBOARD_TITLE,
+  hiddenRoomRowText,
   INDICATORS_LINK_TEXT,
+  TOTAL_LABEL,
+  TOTAL_NOTE,
   KOST_PROFILE_LINK_TEXT,
   MANAGE_ROOMS_TEXT,
   POSTER_PRINT_TEXT,
@@ -22,7 +25,13 @@ import {
   UPLOAD_LOST_MESSAGE,
 } from "@/components/rooms/photo-manager";
 import { CREATE_CONNECTION_LOST_MESSAGE } from "@/components/rooms/room-form";
-import { COUNTS_CAPTION, INACTIVE_TITLE, NOT_IN_CATALOG_TEXT } from "@/components/rooms/room-list";
+import {
+  COUNTS_CAPTION,
+  INACTIVE_TITLE,
+  NO_CATALOG_ROOMS_TEXT,
+  NOT_IN_CATALOG_TEXT,
+  showHiddenRoomsText,
+} from "@/components/rooms/room-list";
 import { FORGOT_PASSWORD_LABEL } from "@/components/sign-in/login-form";
 import { HIDE_PASSWORD_LABEL, SHOW_PASSWORD_LABEL } from "@/components/sign-in/password-field";
 import { RESET_BUSY_LABEL, RESET_BUTTON_LABEL } from "@/components/sign-in/password-reset-fields";
@@ -425,6 +434,13 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   OPEN_MAINTENANCE_LINK_TEXT,
   OWNER_SUMMARY_MAINTENANCE_TITLE,
   OWNER_SUMMARY_NO_MAINTENANCE_TEXT,
+  // room-management R12 (8 Dec 2026): catalogue rooms by default.
+  TOTAL_LABEL,
+  TOTAL_NOTE,
+  NO_CATALOG_ROOMS_TEXT,
+  hiddenRoomRowText("D-1", "draft"),
+  hiddenRoomRowText("X-1", "inactive"),
+  showHiddenRoomsText(0).replace("(0)", "(N)"),
 ];
 
 describe("docs/panduan-pengelola.md", () => {

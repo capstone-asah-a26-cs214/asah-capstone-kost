@@ -29,7 +29,10 @@ import { writeRoomStatusEvent } from "./room-status-events";
 // The room repository. It is the only code that writes `rooms/{code}`, and it
 // validates every write with the schema the admin form uses (6.19). Every
 // Firestore call goes through firestoreRead or firestoreWrite (6.21).
-// It offers no way to change a room's code or to delete a room (6.15).
+// It offers no way to change a room's code or to delete a room (6.15), with
+// one narrow exception: deleteNonCatalogRoom, for the owner's one-off cleanup
+// of rooms that are not in the catalogue (room-management R13, 8 December
+// 2026). It refuses a public room and is only called by that script.
 
 export const ROOMS_COLLECTION = "rooms";
 
@@ -721,6 +724,71 @@ export async function rewriteRoomOtherFacilities(
       if (value === null) return false;
       transaction.update(ref, { otherFacilities: value });
       return true;
+    }),
+  );
+}
+
+// --- The one-off cleanup of non-catalogue rooms (room-management R13, K23;
+// owner's explicit approval of deleting production data, 8 December 2026).
+// Only scripts/delete-non-catalog-rooms.ts calls these two; the repository
+// guard test checks that no other file names them. Never called by the app.
+
+export type RoomBackupValue =
+  | null
+  | boolean
+  | number
+  | string
+  | { __timestamp: string }
+  | RoomBackupValue[]
+  | { [key: string]: RoomBackupValue };
+
+export type RoomDocumentBackup = { code: string; data: { [key: string]: RoomBackupValue } };
+
+// Every stored field as JSON that can be read back: a Timestamp becomes
+// { "__timestamp": "<ISO>" }, so its type is not lost.
+function toBackupValue(value: unknown): RoomBackupValue {
+  if (value instanceof Timestamp) return { __timestamp: value.toDate().toISOString() };
+  if (Array.isArray(value)) return value.map(toBackupValue);
+  if (value !== null && typeof value === "object") {
+    const out: { [key: string]: RoomBackupValue } = {};
+    for (const [key, item] of Object.entries(value)) out[key] = toBackupValue(item);
+    return out;
+  }
+  if (typeof value === "boolean" || typeof value === "number" || typeof value === "string") return value;
+  return null;
+}
+
+// The raw documents of every room, by code, for the backup of R13.7.
+export async function listRoomDocumentsForBackup(): Promise<RoomDocumentBackup[]> {
+  const docs = await readRoomDocs();
+  return docs.map((doc) => {
+    const data: { [key: string]: RoomBackupValue } = {};
+    for (const [key, value] of Object.entries(doc.data)) data[key] = toBackupValue(value);
+    return { code: doc.id, data };
+  });
+}
+
+export type NonCatalogDeleteResult = "deleted" | "missing" | "refused-public";
+
+// Deletes one room document that is not public, in a transaction that reads
+// it first (R13.5, R13.9): a public room (active and verified) is refused and
+// left as it is, so a room verified between the plan and the delete is safe;
+// a room already gone answers "missing", so a repeat is safe (R13.11). It
+// writes no status event: the history stays as it was. Photos in Storage are
+// the script's job, after this.
+export async function deleteNonCatalogRoom(code: string): Promise<NonCatalogDeleteResult> {
+  if (typeof code !== "string" || code === "" || code.includes("/")) {
+    throw new AppError("VALIDATION_ERROR", INVALID_ROOM_MESSAGE);
+  }
+  const ref = roomRef(code);
+  return firestoreWrite(() =>
+    getDb().runTransaction(async (transaction): Promise<NonCatalogDeleteResult> => {
+      const snapshot = await transaction.get(ref);
+      const data = snapshot.data();
+      if (!snapshot.exists || !data) return "missing";
+      if (isPublicRoom(data)) return "refused-public";
+      transaction.delete(ref);
+      return "deleted";
     }),
   );
 }

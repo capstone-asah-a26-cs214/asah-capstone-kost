@@ -6,7 +6,7 @@
 
 import { isExpiredAvailableFrom } from "@/lib/available-from";
 import { isSimulatedRoom } from "@/lib/room-format";
-import type { RoomSource, RoomStatus } from "@/lib/schemas/room";
+import type { RoomSource, RoomStatus, VerificationStatus } from "@/lib/schemas/room";
 
 export const COMPLETENESS_TITLE = "Data kamar yang perlu dilengkapi";
 export const COMPLETENESS_ALL_DONE_TEXT = "Semua data kamar aktif sudah lengkap.";
@@ -30,6 +30,7 @@ export const COMPLETENESS_REASON_LABELS: Record<CompletenessReason, string> = {
 export type CompletenessRoom = {
   code: string;
   isActive: boolean;
+  verificationStatus: VerificationStatus;
   dataSource: RoomSource;
   statusSource: RoomSource;
   status: RoomStatus;
@@ -42,10 +43,18 @@ export type CompletenessRoom = {
   updatedAt: string | null;
 };
 
-export type CompletenessIssue = { code: string; reasons: CompletenessReason[] };
+// isDraft: the room is active but not verified yet; the card labels it "draf"
+// (room-management R12.7, owner 8 December 2026).
+export type CompletenessIssue = { code: string; reasons: CompletenessReason[]; isDraft: boolean };
 
 function counted(room: CompletenessRoom): boolean {
   return room.isActive === true && !isSimulatedRoom(room);
+}
+
+// The reminder of passed dates names catalogue rooms only, active and verified
+// (room-management R12.8, owner 8 December 2026).
+function inCatalog(room: CompletenessRoom): boolean {
+  return counted(room) && room.verificationStatus === "verified";
 }
 
 // The reasons of one room, in the fixed order of COMPLETENESS_REASONS (R1.2).
@@ -60,26 +69,31 @@ export function completenessReasons(room: CompletenessRoom, now: Date): Complete
   return reasons;
 }
 
-// Active rooms that are not simulated, with at least one reason, ordered by
-// code (R1.2, R1.3, R1.5).
+// Active rooms that are not simulated, drafts included, with at least one
+// reason, ordered by code (R1.2, R1.3, R1.5; room-management R12.7).
 export function roomCompletenessIssues(rooms: readonly CompletenessRoom[], now: Date): CompletenessIssue[] {
   return rooms
     .filter(counted)
-    .map((room) => ({ code: room.code, reasons: completenessReasons(room, now) }))
+    .map((room) => ({
+      code: room.code,
+      reasons: completenessReasons(room, now),
+      isDraft: room.verificationStatus !== "verified",
+    }))
     .filter((issue) => issue.reasons.length > 0)
     .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
 }
 
 export type ExpiredAvailability = { code: string; availableFrom: string };
 
-// Active, non-simulated occupied rooms whose date has passed, ordered by code
-// (R3.4). Nothing here changes a status (R3.5).
+// Catalogue rooms (active, verified, non-simulated) that are occupied and
+// whose date has passed, ordered by code (R3.4; room-management R12.8).
+// Nothing here changes a status (R3.5).
 export function expiredAvailableFromRooms(
   rooms: readonly CompletenessRoom[],
   today: string,
 ): ExpiredAvailability[] {
   return rooms
-    .filter((room) => counted(room) && isExpiredAvailableFrom(room, today))
+    .filter((room) => inCatalog(room) && isExpiredAvailableFrom(room, today))
     .map((room) => ({ code: room.code, availableFrom: room.availableFrom as string }))
     .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
 }

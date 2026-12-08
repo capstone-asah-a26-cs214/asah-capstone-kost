@@ -2,6 +2,8 @@
 
 > **Status:** disetujui pemilik repo, 24 November 2026, dengan jawaban di bagian "Jawaban pemilik repo". Jawaban itu mengubah contoh teks 1.9 dan menambah satu asumsi. Design dan tasks disetujui pada 24 November 2026, dan semua 7 task selesai pada tanggal yang sama.
 >
+> **Perubahan 8 Desember 2026, keputusan pemilik repo:** kriteria 1.2, 1.4, 1.5, dan 1.7 diubah oleh `room-management` Requirement 12 dan tidak ditulis ulang di sini. Jumlah total dashboard kini jumlah kamar katalog (aktif dan terverifikasi, sama dengan ketiga kotak; 12.5); draf dan kamar tidak aktif tampil sebagai daftar kode di balik tombol "Tampilkan kamar nonaktif (N)", yang tidak tampil bila N = 0 (12.6); kartu kelengkapan tetap memuat draf dengan label "draf" (12.7); pengingat tanggal tersedia hanya kamar katalog (12.8). Jumlah draf tetap tertulis di bawah kotak jumlah (K16).
+>
 > **Pemilik spec:** Bondan; tampilan Azim; modul server Fawwaz (`CLAUDE.md` bagian 3).
 >
 > **Sumber:**

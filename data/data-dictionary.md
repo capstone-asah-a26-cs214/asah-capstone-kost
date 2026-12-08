@@ -156,6 +156,7 @@ Dua format CSV UTF-8 (tanpa BOM, pemisah koma `,`, akhiran baris LF `\n`, pelolo
 
 **Batas data riwayat status:**
 - Pencatatan dimulai sejak fitur `business-indicators` diaktifkan; **tidak ada backfill** untuk riwayat sebelum tanggal tersebut.
+- Sejak kontrak 0.23 (`room-management` R12.10, 8 Desember 2026): event kamar yang dokumennya sudah dihapus tidak ikut di berkas. Bila ada yang dilewati, baris terakhir adalah baris keterangan: `jenis = keterangan`, `ke` = "{n} baris riwayat dilewati karena kamarnya sudah dihapus", kolom lain kosong. Saring baris ini (`jenis != "keterangan"`) sebelum analisis. Event aslinya tetap di `roomStatusEvents`.
 - Konfirmasi ulang status yang sama (`dari = available`, `ke = available`) dicatat sebagai baris peristiwa `status` terpisah sebagai tanda pengelola memastikan ulang ketersediaan.
 - Tidak memuat identitas pengelola (UID/email) maupun data penghuni.
 

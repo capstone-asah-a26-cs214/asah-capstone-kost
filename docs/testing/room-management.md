@@ -856,3 +856,87 @@ berada di baris pil status untuk kamar tersedia (`E2E-RM-T2`). Kamar simulasi
 yang belum terkonfirmasi tidak diukur. Pil "Belum terkonfirmasi" sendiri
 165,1 px, jadi label "Simulasi" di sampingnya kemungkinan tetap turun ke baris
 kedua.
+
+## Task 18 — Panel dan dashboard bawaan hanya kamar katalog (8 Desember 2026)
+
+Keputusan pemilik repo, 8 Desember 2026: Kost Umik Susi hanya punya 20 kamar,
+yaitu yang tampil di katalog publik. Requirement 12, K21 dan K22.
+
+Berkas: `web/components/rooms/room-list.tsx`,
+`web/components/dashboard/dashboard-view.tsx`,
+`web/lib/server/room-dashboard.ts`, `web/lib/room-completeness.ts`,
+`web/lib/indicators-csv.ts`; dokumen `docs/api-contract.md` (0.23),
+`data/data-dictionary.md`, `docs/tampilan.md`, `docs/panduan-pengelola.md`,
+`docs/keputusan.md` (keputusan 6), dan catatan perubahan di
+`.kiro/specs/room-dashboard/requirements.md`.
+
+Test baru atau diubah: `web/tests/room-list-hidden.test.ts` (baru),
+`dashboard-view.test.ts`, `room-dashboard.test.ts`,
+`room-completeness.test.ts`, `report-room-completeness.test.ts`,
+`business-indicators.test.ts` (baris keterangan CSV, event kamar yang sudah
+dihapus), `owner-insights.test.ts` (ringkasan tidak menyebut kamar yang sudah
+dihapus sebagai kosong), `manager-guide.test.ts`,
+`tests/emulator/room-dashboard.test.ts` (total = kartu katalog,
+`hiddenRooms`), e2e `web/e2e/hidden-rooms.spec.ts` (baru, 5 test di 360 px
+dan 1280 px), `rooms-panel.spec.ts`, `dashboard.spec.ts`, `ml-down.spec.ts`.
+
+Penggantian mekanis satu baris lewat `sed` (diperiksa dengan `git diff`):
+
+- `web/e2e/ml-down.spec.ts`: `"1kamar aktif"` menjadi `"1kamar di katalog"`.
+- `web/tests/room-completeness.test.ts`: `isDraft: false` ditambahkan di
+  akhir objek harapan `{ code, reasons }` yang sudah ada.
+- `.kiro/specs/room-management/tasks.md`: centang task 18 dan 19.
+
+Hasil (log di `F:\kost-scratch\`, di luar repo):
+
+- `dashboard-view.test.ts` sempat gagal 2 test (log 1560): regex tautan kamar
+  tersembunyi mengandaikan urutan atribut, dan pemeriksaan "tanpa `<svg>`"
+  terkena ikon panah tombol. Keduanya diperbaiki di test; rerun lulus
+  (log 1561, 8 berkas, 105 test; log 1562, 22 test).
+- `npm run test:all` pertama sesudah bagian B (log 1572, 1575) gagal di
+  `cross-service.test.ts`, `evidence-map.test.ts`, lalu dua test
+  `tests/emulator/room-dashboard.test.ts` (masih memakai total lama dan field
+  `inactive`). Semua diperbaiki.
+- `npx tsc --noEmit` lulus (log 1576), `npm run lint` lulus (log 1574).
+- `npm run test:all` lulus (log 1577): unit 94 berkas, 1567 test; emulator
+  48 berkas, 843 test.
+- `npm run test:e2e` lulus (log 1578): 305 passed, termasuk 10 test
+  `hidden-rooms.spec.ts`.
+
+## Task 19 — Skrip `delete-non-catalog-rooms` dan uji emulator (8 Desember 2026)
+
+Requirement 13, K23 sampai K27. Persetujuan eksplisit pemilik repo atas
+penghapusan data produksi lewat skrip ini, satu kali (CLAUDE.md bagian 12).
+
+Berkas: `web/lib/server/rooms.ts` (`listRoomDocumentsForBackup`,
+`deleteNonCatalogRoom`), `web/lib/server/storage.ts` (`listObjects`,
+`downloadObject`), `web/scripts/non-catalog-room-cleanup.ts` (murni),
+`web/scripts/delete-non-catalog-rooms.ts` (CLI), `web/package.json` (skrip
+`delete-non-catalog-rooms`).
+
+Test: `web/tests/non-catalog-room-cleanup.test.ts` (baru, 16 test: rencana,
+penolakan 19/21 kamar publik dan sasaran publik, baris laporan tanpa nama atau
+harga, pemeriksaan cadangan, pindai sumber dry-run tanpa hapus atau tulis),
+`web/tests/rooms-repository-guard.test.ts` (satu-satunya `delete` di
+`deleteNonCatalogRoom`, sesudah transaksi membaca dan memeriksa
+`isPublicRoom`; fungsi itu hanya disebut di skrip), dan
+`web/tests/emulator/delete-non-catalog-rooms.test.ts` (baru, 13 test, log
+1567): dry-run tidak mengubah emulator dan cadangannya lengkap (4 JSON, 18
+salinan objek, isi sama dengan bucket); dry-run kedua ke folder yang sama
+ditolak; write menghapus 4 sasaran dan 18 objek, 20 kamar publik dan fotonya
+tidak berubah, riwayat utuh, dan katalog, "Paling banyak ditanyakan",
+riwayat status, perawatan, serta dashboard tetap terbaca; write kedua dan
+dry-run baru menemukan 0 sasaran; sisa objek dari jalan yang terhenti
+dihapus; menolak 19 dan 21 kamar publik, write tanpa cadangan atau dengan
+cadangan yang tidak cocok, argumen salah, proyek tanpa `demo-`, satu emulator
+saja, dan berkas kunci.
+
+Percobaan negatif (salin ke scratchpad, ubah, test, pulihkan, hash sama):
+
+- Cek "sasaran publik" di `planCleanup` dibuang: test "refuses a target that
+  is active and verified, even if the target rule is wrong" gagal (log 1568).
+- Cek `isPublicRoom` di `deleteNonCatalogRoom` dibuang: test "deletes only
+  after the transaction has read the room and found it is not public
+  (R13.5)" gagal (log 1569).
+
+Gerbang sama dengan task 18 (log 1574, 1576, 1577, 1578).

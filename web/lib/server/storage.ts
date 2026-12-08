@@ -86,3 +86,30 @@ export async function openObjectStream(path: string): Promise<StoredObject | nul
     size: Number.isFinite(size) ? size : null,
   };
 }
+
+// room-management R13 (K24; owner 8 December 2026), for the one-off script
+// delete-non-catalog-rooms: every object under a prefix with its size and
+// md5 (base64, as Cloud Storage gives it), ordered by path, and one object's
+// whole content. Both read only.
+export type ListedObject = { path: string; size: number; md5: string | null; contentType: string | null };
+
+export async function listObjects(prefix: string): Promise<ListedObject[]> {
+  const [files] = await storageRead(() => bucket().getFiles({ prefix }));
+  return files
+    .map((file) => {
+      const size = Number(file.metadata.size);
+      return {
+        path: file.name,
+        size: Number.isFinite(size) ? size : 0,
+        md5: typeof file.metadata.md5Hash === "string" ? file.metadata.md5Hash : null,
+        contentType: typeof file.metadata.contentType === "string" ? file.metadata.contentType : null,
+      };
+    })
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+export async function downloadObject(path: string): Promise<Buffer> {
+  const file = bucket().file(path);
+  const [content] = await storageRead(() => file.download());
+  return content;
+}

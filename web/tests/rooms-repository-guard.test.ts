@@ -58,7 +58,20 @@ const KNOWN_EXPORTS = [
   // catalog-reach task 3 (R6.1): read only, code and updatedAt for the sitemap.
   "SitemapRoom",
   "listSitemapRooms",
+  // room-management task 19 (R13, K23; owner 8 December 2026): the raw read
+  // for the backup and the one narrow delete of a non-public room, both for
+  // the one-off script delete-non-catalog-rooms only.
+  "RoomBackupValue",
+  "RoomDocumentBackup",
+  "listRoomDocumentsForBackup",
+  "NonCatalogDeleteResult",
+  "deleteNonCatalogRoom",
 ];
+
+// The one function allowed to call delete(), and the only file allowed to
+// name it or the backup read besides rooms.ts (room-management R13.13).
+const DELETE_FUNCTION = "deleteNonCatalogRoom";
+const CLEANUP_SCRIPT = "scripts/delete-non-catalog-rooms.ts";
 
 // Calls that delete, replace, or write outside the repository's own checks.
 // set() could replace a document or create one under any ID; batch() and
@@ -136,8 +149,23 @@ describe("the room repository cannot delete a room or change its code (6.15)", (
     expect(exportedNames(file)).toEqual([...KNOWN_EXPORTS].sort());
   });
 
-  it("has no call that deletes, replaces, or writes in bulk", () => {
-    expect(calls.filter((call) => FORBIDDEN_METHODS.has(call.method))).toEqual([]);
+  it("has no call that deletes, replaces, or writes in bulk, except the one delete of a non-public room (R13.13)", () => {
+    const forbidden = calls.filter((call) => FORBIDDEN_METHODS.has(call.method));
+    expect(forbidden.filter((call) => !(call.method === "delete" && call.inside === DELETE_FUNCTION))).toEqual([]);
+    // Exactly one delete, a transaction's, inside deleteNonCatalogRoom.
+    expect(forbidden.map((call) => [call.method, call.inside, call.text])).toEqual([
+      ["delete", DELETE_FUNCTION, "transaction.delete(ref)"],
+    ]);
+  });
+
+  it("deletes only after the transaction has read the room and found it is not public (R13.5)", () => {
+    const text = file.getFullText();
+    const body = text.slice(text.indexOf(`export async function ${DELETE_FUNCTION}`));
+    const end = body.indexOf("\n}\n");
+    const fn = body.slice(0, end);
+    expect(fn.indexOf("transaction.get(ref)")).toBeGreaterThan(-1);
+    expect(fn.indexOf("isPublicRoom(data)")).toBeGreaterThan(fn.indexOf("transaction.get(ref)"));
+    expect(fn.indexOf("transaction.delete(ref)")).toBeGreaterThan(fn.indexOf("isPublicRoom(data)"));
   });
 
   it("does not use FieldValue.delete or import FieldValue", () => {
@@ -164,5 +192,12 @@ describe("no other application code touches the rooms collection (design, Penjag
         return /ROOMS_COLLECTION|collection\(\s*["'`]rooms["'`]/.test(text);
       });
     expect(offenders).toEqual([]);
+  });
+
+  it("names the cleanup functions only in rooms.ts and the one-off script (R13.13)", () => {
+    const users = webCodeFiles()
+      .filter((name) => name !== ROOMS_FILE)
+      .filter((name) => /deleteNonCatalogRoom|listRoomDocumentsForBackup/.test(readFileSync(path.join(webRoot, name), "utf8")));
+    expect(users).toEqual([CLEANUP_SCRIPT]);
   });
 });

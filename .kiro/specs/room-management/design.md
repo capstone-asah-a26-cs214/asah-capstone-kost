@@ -6,6 +6,8 @@
 >
 > **Perubahan 24 November 2026, dari tinjauan tangkapan layar pemilik repo (task 17):** K16 dan K17 diubah, K20 ditambahkan, dan urutan bagian halaman ubah diubah (R3.8). Lanjutan pada hari yang sama: label verifikasi di baris hanya "Draf" (K17, R1.2). Kelima rincian [turunan] task 17 diterima pemilik repo, 24 November 2026. Lalu label simulasi di baris menjadi "Simulasi" (K17, R1.3, R1.10; `public-catalog` task 9a).
 >
+> **Perubahan 8 Desember 2026, keputusan pemilik repo:** bagian "Addendum 8 December 2026" di akhir berkas (R12, R13; K21 sampai K28), termasuk pengecualian sempit pada penjaga repository untuk satu fungsi hapus kamar.
+>
 > **Judul bagian:** judul tingkat dua memakai nama baku Kiro dalam bahasa Inggris, seperti `project-foundation/design.md`. Isinya berbahasa Indonesia.
 >
 > **Penanda:**
@@ -406,3 +408,111 @@ Nomor mengikuti pertanyaan yang diajukan bersama draf design ini. Design disetuj
 5. Urutan migrasi disetujui: image baru di-deploy dulu, lalu skrip dijalankan di `gcp-deployment` dengan persetujuan pemilik repo. CONTOH-01 tidak bisa diubah lewat form di antaranya.
 
 Rincian turunan K1 sampai K10 diterima.
+
+## Addendum 8 December 2026 — catalog-only panel and non-catalog room cleanup
+
+Keputusan pemilik repo, 8 Desember 2026: Kost Umik Susi hanya punya 20 kamar, yaitu yang tampil di katalog publik. Kode yang diperiksa: `web` pada commit `b3d4f07`.
+
+### Panel `/pengelola/kamar` (R12.1 sampai R12.4)
+
+- `RoomList` (`web/components/rooms/room-list.tsx`) membagi kamar menjadi tiga: kamar katalog (aktif dan terverifikasi), draf aktif, dan tidak aktif. Kamar katalog tetap di `<ul aria-label="Daftar kamar">`.
+- **K21 [turunan]:** draf aktif dan bagian "Tidak aktif" dibungkus `<details data-testid="hidden-rooms">` dengan `<summary>` "Tampilkan kamar nonaktif (N)". Alasannya: berfungsi tanpa JavaScript, komponen tetap komponen server, dan polanya sudah dipakai `room-filter-form.tsx`. Summary setinggi minimal 44 px. Teksnya dari satu fungsi `showHiddenRoomsText(n)` yang dipakai panel dan dashboard.
+- Keadaan kosong: `rooms.length === 0` tetap memakai 1.5. Bila kamar katalog 0 tetapi N > 0, tampil "Belum ada kamar di katalog." di atas tombol.
+- Kotak jumlah K16 dan baris jumlah draf tidak berubah.
+
+### Dashboard (R12.5 sampai R12.8)
+
+- `summarizeDashboard` (`web/lib/server/room-dashboard.ts`):
+  - `total` = jumlah kamar katalog (= jumlah ketiga kotak);
+  - field baru `hiddenRooms: { code, kind: "draft" | "inactive" }[]`, urut kode (draf dulu, lalu tidak aktif);
+  - `expiredAvailability` hanya kamar katalog;
+  - `inactive` dihapus karena digantikan `hiddenRooms`.
+- `DashboardView`:
+  - label total "kamar di katalog", dengan keterangan "Kamar aktif yang sudah terverifikasi. Draf dan kamar tidak aktif tidak dihitung.";
+  - baris "n kamar tidak aktif" diganti `<details data-testid="dashboard-hidden-rooms">` dengan summary yang sama (K21), berisi tautan "Kamar {kode} · draf" atau "Kamar {kode} · tidak aktif" ke halaman ubah (`prefetch={false}`, seperti tautan lain di dashboard).
+- `room-completeness.ts`: aturan tetap aktif dan bukan simulasi (draf ikut, tidak aktif tidak). `RoomCompletenessIssue` mendapat `isDraft`; baris kartu menampilkan label "draf" (R12.7). `expiredAvailableFromRooms` mendapat syarat terverifikasi (R12.8).
+
+### Riwayat yang merujuk kamar terhapus (R12.9, R12.10)
+
+- Indikator (`computeOccupancyIndicators`), ringkasan bulanan (`computeOwnerSummary`), dan kartu kelengkapan sudah mengulang dokumen kamar yang ada, bukan kode di event. Tidak ada perubahan perilaku; test baru membuktikan event, klik, kunjungan, dan perawatan dengan kode tanpa dokumen tidak menambah kamar kosong, hari terisi, atau error.
+- `/pengelola/perawatan` sudah menampilkan lokasi sebagai "Kamar {kode}" tanpa membaca kamar; catatan lama tetap tampil sebagai riwayat.
+- **K22 [turunan]:** `buildStatusHistoryCsv` melewati event yang `roomCode`-nya tidak ada di daftar kamar. Bila ada yang dilewati, baris terakhir CSV adalah baris keterangan 9 kolom: `jenis` = `keterangan`, `ke` = "{n} baris riwayat dilewati karena kamarnya sudah dihapus", kolom lain kosong. Alasannya: baris komentar `#` membuat jumlah kolom tidak seragam, sedangkan baris 9 kolom tetap terbaca pandas dan mudah disaring lewat `jenis`. Kontrak naik ke 0.23 (`docs/api-contract.md` 3.2), dan `data/data-dictionary.md` mencatat nilai `keterangan`.
+
+### Penghapusan: pengecualian penjaga repository (R13.5, R13.13)
+
+- **K23 [turunan]:** dua fungsi baru di `web/lib/server/rooms.ts`, satu-satunya modul yang menyentuh koleksi `rooms`:
+  - `listRoomDocumentsForBackup()`: data mentah setiap dokumen kamar. `Timestamp` diubah menjadi `{ "__timestamp": "<ISO>" }` supaya JSON bisa dibaca ulang tanpa kehilangan jenis.
+  - `deleteNonCatalogRoom(code)`: transaksi yang membaca dokumen. Tanpa dokumen hasilnya `"missing"`; dokumen publik (`isPublicRoom`) hasilnya `"refused-public"` tanpa menulis; selain itu `tx.delete(ref)` dan hasilnya `"deleted"`. Tidak menulis `roomStatusEvents`, karena riwayat tidak diubah.
+- `tests/rooms-repository-guard.test.ts`:
+  - `KNOWN_EXPORTS` ditambah kedua nama itu;
+  - panggilan `delete` hanya boleh di dalam `deleteNonCatalogRoom`;
+  - `recursiveDelete`, `set`, `batch`, dan `bulkWriter` tetap dilarang di mana pun;
+  - test baru: `deleteNonCatalogRoom` dan `listRoomDocumentsForBackup` hanya disebut oleh `scripts/delete-non-catalog-rooms.ts` dan `lib/server/rooms.ts`, tidak oleh `app/`, `components/`, `lib/`, atau skrip lain.
+- Komentar kepala `rooms.ts` ("no way to delete a room") diperbarui dengan pengecualian ini.
+
+### Storage (R13.6, R13.7, R13.9)
+
+- **K24 [turunan]:** `web/lib/server/storage.ts` mendapat `listObjects(prefix)` (path, ukuran, md5 dari metadata) dan `downloadObject(path)` (isi sebagai `Buffer`), keduanya dengan batas waktu yang sama dengan fungsi lain. Penghapusan memakai `deleteObject` yang sudah ada. Modul adaptor tetap satu-satunya yang menyentuh bucket.
+
+### Skrip (R13.1 sampai R13.11)
+
+- Modul murni `web/scripts/non-catalog-room-cleanup.ts`:
+  - `EXPECTED_PUBLIC_ROOMS = 20`;
+  - `isCatalogRoomData(data)`: aturan yang sama dengan `isPublicRoom` (aktif dan terverifikasi);
+  - `planCleanup(rooms)`: sasaran, kamar publik, dan alasan penolakan (`public-count`, `public-target`);
+  - `relatedCounts(...)`: jumlah event, klik, kunjungan, dan catatan perawatan per kode;
+  - `buildManifest(...)` dan `checkBackup(manifest, targets, objects, files)`: setiap sasaran punya JSON, setiap objek punya salinan dengan ukuran dan md5 sama, dan tidak ada sasaran atau objek yang tidak tercatat;
+  - teks baris laporan.
+- CLI `web/scripts/delete-non-catalog-rooms.ts`, dengan pola `remove-shared-room-facilities.ts`:
+  - `describeTarget`;
+  - `keyFileRefusal`;
+  - argumen tepat (R13.2);
+  - kesalahan dicetak tanpa isi field atau nama bucket.
+- **K25 [turunan], format cadangan** di folder `--backup-dir`:
+  - `rooms/<code>.json`: `{ code, data }` mentah;
+  - `photos/<code>/<photoId>/<file>`: salinan byte per byte;
+  - `manifest.json`: `{ createdAt, targets: [{ code, objects: [{ path, size, md5 }] }] }`.
+  - Manifest yang sudah ada tidak pernah ditimpa: `--dry-run` menolak folder yang sudah berisi `manifest.json` (dry-run kedua memakai folder baru), dan `--write` hanya membaca.
+  - `--write` memeriksa bahwa setiap sasaran saat ini ada di manifest dengan objek yang sama. Kode di manifest yang dokumennya sudah tidak ada tidak diperiksa lagi; objek sisanya dihapus (R13.11).
+- **K26 [turunan], urutan `--write`:**
+  1. baca ulang kamar;
+  2. penolakan R13.4 dan R13.5;
+  3. periksa cadangan (R13.8);
+  4. per sasaran: `deleteNonCatalogRoom`, lalu hapus objek di bawah `rooms/<code>/`;
+  5. objek sisa milik kode di manifest yang dokumennya sudah tidak ada ikut dihapus (R13.11);
+  6. baca ulang dan periksa sisa tepat 20 kamar publik (R13.10).
+  - Dokumen dihapus lebih dulu daripada fotonya: bila kamar menjadi publik di antara pembacaan dan penghapusan, transaksi menolaknya dan fotonya tetap utuh.
+- **K27 [turunan], data terkait:**
+  - `roomStatusEvents`: hitung dokumen per `roomCode`;
+  - `whatsappClickDays`: jumlah `counts[code]`;
+  - `visitDays`: jumlah `rooms[code]`;
+  - `maintenanceLogs`: hitung `location == code`;
+  - `chatEvents` hanya menyimpan `roomCodesCount`, sehingga dicetak "tidak menyimpan kode kamar".
+  - Pembacaan ini memakai konstanta koleksi yang sudah diekspor modul masing-masing, tidak menulis.
+- `web/package.json`: `"delete-non-catalog-rooms"` dengan pola perintah skrip lain.
+
+### Strategi uji (R12.12, R13.12)
+
+- **Unit:**
+  - `room-dashboard.test.ts`, `dashboard-view.test.ts`, `room-completeness.test.ts`;
+  - `business-indicators.test.ts` (CSV dan kode tanpa dokumen), `owner-insights.test.ts` (kode tanpa dokumen);
+  - `room-list-hidden.test.ts` (markup tombol, N, tanpa tombol bila N = 0);
+  - `non-catalog-room-cleanup.test.ts` (rencana, penolakan, cadangan, dan pindai sumber: jalur `--dry-run` tanpa panggilan hapus).
+- **Emulator** (`tests/emulator/delete-non-catalog-rooms.test.ts`): 20 kamar publik dan beberapa sasaran dengan foto, ditambah riwayat yang merujuk sasaran. Diperiksa:
+  - dry-run tidak mengubah emulator;
+  - cadangan lengkap;
+  - write menghapus sasaran dan fotonya saja;
+  - riwayat utuh;
+  - dua kali jalan tanpa error;
+  - menolak bila publik 19 atau 21, tanpa cadangan, dengan cadangan yang tidak cocok, dan dengan `GOOGLE_APPLICATION_CREDENTIALS`;
+  - `deleteNonCatalogRoom` menolak kamar publik;
+  - fungsi indikator, ringkasan, dashboard, most-asked, dan perawatan berjalan sesudahnya.
+- **e2e:**
+  - `rooms-panel.spec.ts` dan `dashboard.spec.ts` membuka tombol sebelum memeriksa draf dan tidak aktif;
+  - `hidden-rooms.spec.ts` baru di 360 px dan 1280 px untuk R12.1 sampai R12.9.
+- **Percobaan negatif:** cek sasaran publik di `planCleanup` dibuang; test penolakan harus gagal.
+
+### Risiko
+
+- **K28:** cadangan berada di folder lokal pemilik repo di luar repo (`F:\kost-scratch\backup-rooms-2026-12-08\`), tidak di-commit, dan bukan cadangan Firestore terkelola. Bila PC itu hilang, cadangan ikut hilang. Diterima: data yang dihapus adalah kamar uji, draf, dan simulasi.
+- Halaman publik tidak berubah, karena sasaran tidak pernah tampil di katalog. `/foto/...` untuk kode yang dihapus menjawab tidak ditemukan.

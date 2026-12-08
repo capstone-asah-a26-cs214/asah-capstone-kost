@@ -15,6 +15,7 @@ function room(code: string, fields: Partial<CompletenessRoom> = {}): Completenes
   return {
     code,
     isActive: true,
+    verificationStatus: "verified",
     dataSource: "manager",
     statusSource: "manager",
     status: "available",

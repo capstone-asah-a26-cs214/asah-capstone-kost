@@ -73,12 +73,17 @@ describe("summarizeDashboard against the catalogue (CP1, CP2)", () => {
     const cards = await listPublicRooms();
 
     expect(summary.catalog.byStatus).toEqual(cardsPerStatus(cards));
-    // Active: 6 of the 12, and both simulated rooms. Drafts: 3, and S-02.
-    expect(summary).toMatchObject({ total: 8, inactive: 6, simulated: 2 });
+    // room-management R12.5, R12.6 (8 December 2026): the total is the
+    // catalogue cards (3 of the 12, and S-01); the 4 active drafts (3, and
+    // S-02) and the 6 inactive rooms are behind the hidden-rooms button.
+    expect(summary).toMatchObject({ total: 4, simulated: 2 });
+    expect(summary.total).toBe(cards.length);
     expect(summary.catalog.drafts).toBe(4);
-    expect(summary.total - summary.catalog.drafts).toBe(cards.length);
     const { available, unconfirmed, occupied } = summary.catalog.byStatus;
-    expect(summary.total).toBe(available + unconfirmed + occupied + summary.catalog.drafts);
+    expect(summary.total).toBe(available + unconfirmed + occupied);
+    expect(summary.hiddenRooms.filter((room) => room.kind === "draft")).toHaveLength(4);
+    expect(summary.hiddenRooms.filter((room) => room.kind === "inactive")).toHaveLength(6);
+    expect(summary.hiddenRooms.map((room) => room.code)).not.toContain("S-01");
   });
 
   it("follows the catalogue after a status change, a verification, and a deactivation", async () => {
@@ -93,7 +98,8 @@ describe("summarizeDashboard against the catalogue (CP1, CP2)", () => {
     const summary = summarizeDashboard(await listAdminRooms(), NOW);
     expect(summary.catalog).toEqual({ byStatus: { available: 1, occupied: 1, unconfirmed: 0 }, drafts: 0 });
     expect(summary.catalog.byStatus).toEqual(cardsPerStatus(await listPublicRooms()));
-    expect(summary).toMatchObject({ total: 2, inactive: 1 });
+    expect(summary.total).toBe(2);
+    expect(summary.hiddenRooms).toEqual([{ code: "F-03", kind: "inactive" }]);
     // setRoomStatus writes the status time, so the latest one is that of the
     // last change among active rooms.
     const times = (await listAdminRooms()).filter((r) => r.isActive).map((r) => r.statusUpdatedAt as string);

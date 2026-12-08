@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRightIcon } from "@/components/ui/icons";
+import type { ReactNode } from "react";
+import { ArrowRightIcon, ChevronDownIcon } from "@/components/ui/icons";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
   formatMonthlyPrice,
@@ -17,10 +18,11 @@ import type { CatalogRoomCounts, AdminRoom } from "@/lib/server/rooms";
 import type { RoomStatus } from "@/lib/schemas/room";
 
 // The rows of /pengelola/kamar (room-management R1.1 to R1.4, R1.8, R1.10 to
-// R1.12; K16 to K18), after docs/tampilan.md. Active rooms come first, by
-// code, then the inactive rooms in their own "Tidak aktif" section, by code
-// too; listAdminRooms already gives them by code. Each row is one link to
-// the edit page, large enough for a finger.
+// R1.12; K16 to K18), after docs/tampilan.md. Since 8 December 2026 (R12,
+// K21) only the catalogue rooms show by default, by code; the active drafts
+// and the inactive rooms ("Tidak aktif" section) sit behind one button.
+// listAdminRooms already gives them by code. Each row is one link to the edit
+// page, large enough for a finger.
 
 export const ROOMS_PAGE_PATH = "/pengelola/kamar";
 export const NEW_ROOM_PATH = "/pengelola/kamar/baru";
@@ -84,37 +86,96 @@ export function RoomCounts({ counts }: { counts: CatalogRoomCounts }) {
   );
 }
 
+// room-management R12.2 and R12.6 (owner, 8 December 2026): the one text of
+// the button that hides drafts and inactive rooms, on this page and on the
+// dashboard. n counts the active drafts and the inactive rooms.
+export function showHiddenRoomsText(hidden: number): string {
+  return `Tampilkan kamar nonaktif (${hidden})`;
+}
+
+export const NO_CATALOG_ROOMS_TEXT = "Belum ada kamar di katalog.";
+
+// A catalogue room is active and verified, the rule of isPublicRoom in
+// lib/server/rooms.ts (room-management R12.1).
+export function isCatalogRoom(room: Pick<AdminRoom, "isActive" | "verificationStatus">): boolean {
+  return room.isActive && room.verificationStatus === "verified";
+}
+
+// The <details> button of R12.2 and R12.6 (K21): it works without JavaScript
+// and keeps the list a server component. Its summary is a 44 px control.
+export function HiddenRoomsDetails({
+  hidden,
+  testId,
+  children,
+}: {
+  hidden: number;
+  testId: string;
+  children: ReactNode;
+}) {
+  return (
+    <details data-testid={testId} className="group space-y-3">
+      <summary
+        data-testid={`${testId}-toggle`}
+        className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink [&::-webkit-details-marker]:hidden"
+      >
+        <span>{showHiddenRoomsText(hidden)}</span>
+        <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="mt-3 space-y-3">{children}</div>
+    </details>
+  );
+}
+
 export function RoomList({ rooms }: { rooms: AdminRoom[] }) {
-  const active = rooms.filter((room) => room.isActive);
+  const catalog = rooms.filter(isCatalogRoom);
+  const drafts = rooms.filter((room) => room.isActive && !isCatalogRoom(room));
   const inactive = rooms.filter((room) => !room.isActive);
+  const hidden = drafts.length + inactive.length;
   return (
     <div className="space-y-6">
-      {active.length > 0 ? (
+      {catalog.length > 0 ? (
         <ul aria-label="Daftar kamar" className="space-y-3">
-          {active.map((room) => (
+          {catalog.map((room) => (
             <li key={room.code}>
               <RoomRow room={room} />
             </li>
           ))}
         </ul>
-      ) : null}
-      {inactive.length > 0 ? (
-        <section
-          aria-labelledby="inactive-rooms-title"
-          data-testid="inactive-rooms"
-          className="space-y-3 rounded-2xl bg-inactive-bg p-3"
-        >
-          <h2 id="inactive-rooms-title" className="text-base font-bold text-ink">
-            {INACTIVE_TITLE}
-          </h2>
-          <ul aria-label="Kamar tidak aktif" className="space-y-3">
-            {inactive.map((room) => (
-              <li key={room.code}>
-                <RoomRow room={room} />
-              </li>
-            ))}
-          </ul>
-        </section>
+      ) : (
+        <p data-testid="no-catalog-rooms" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
+          {NO_CATALOG_ROOMS_TEXT}
+        </p>
+      )}
+      {hidden > 0 ? (
+        <HiddenRoomsDetails hidden={hidden} testId="hidden-rooms">
+          {drafts.length > 0 ? (
+            <ul aria-label="Kamar draf" className="space-y-3">
+              {drafts.map((room) => (
+                <li key={room.code}>
+                  <RoomRow room={room} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {inactive.length > 0 ? (
+            <section
+              aria-labelledby="inactive-rooms-title"
+              data-testid="inactive-rooms"
+              className="space-y-3 rounded-2xl bg-inactive-bg p-3"
+            >
+              <h2 id="inactive-rooms-title" className="text-base font-bold text-ink">
+                {INACTIVE_TITLE}
+              </h2>
+              <ul aria-label="Kamar tidak aktif" className="space-y-3">
+                {inactive.map((room) => (
+                  <li key={room.code}>
+                    <RoomRow room={room} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </HiddenRoomsDetails>
       ) : null}
     </div>
   );

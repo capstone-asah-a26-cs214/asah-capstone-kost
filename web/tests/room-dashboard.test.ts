@@ -71,9 +71,9 @@ describe("summarizeDashboard over every combination (CP1, CP3, CP4, CP6)", () =>
     expect(rooms).toHaveLength(144);
   });
 
-  it("CP1: the total is the three boxes plus the drafts (R1.5)", () => {
-    expect(summary.total).toBe(active.length);
-    expect(summary.total).toBe(boxes(summary) + summary.catalog.drafts);
+  it("CP1: the total is the three boxes, the catalogue rooms (room-management R12.5, 8 December 2026)", () => {
+    expect(summary.total).toBe(shown.length);
+    expect(summary.total).toBe(boxes(summary));
   });
 
   it("CP3: only verified active rooms with status available count as available (R1.8)", () => {
@@ -84,7 +84,7 @@ describe("summarizeDashboard over every combination (CP1, CP3, CP4, CP6)", () =>
     expect(summary.catalog.byStatus.occupied).toBe(shown.filter((r) => r.status === "occupied").length);
   });
 
-  it("CP4: drafts only add to the total and the drafts, never to a box (R1.6)", () => {
+  it("CP4: drafts only add to the drafts, never to a box or the total (R1.6)", () => {
     expect(boxes(summary)).toBe(shown.length);
     expect(summary.catalog.drafts).toBe(active.length - shown.length);
     // The shape holds no count per status that includes drafts.
@@ -94,7 +94,7 @@ describe("summarizeDashboard over every combination (CP1, CP3, CP4, CP6)", () =>
         "catalog",
         "computedAt",
         "expiredAvailability",
-        "inactive",
+        "hiddenRooms",
         "incompleteRooms",
         "lastStatusUpdatedAt",
         "simulated",
@@ -104,8 +104,12 @@ describe("summarizeDashboard over every combination (CP1, CP3, CP4, CP6)", () =>
     expect(Object.keys(summary.catalog).sort()).toEqual(["byStatus", "drafts"]);
   });
 
-  it("CP6: inactive rooms are counted apart, and simulated rooms only when active (R1.7, R1.9)", () => {
-    expect(summary.inactive).toBe(rooms.length - active.length);
+  it("CP6: the hidden rooms are the active drafts then the inactive rooms, and simulated rooms count only when active (R1.9; room-management R12.6)", () => {
+    expect(summary.hiddenRooms.filter((r) => r.kind === "inactive")).toHaveLength(rooms.length - active.length);
+    expect(summary.hiddenRooms.filter((r) => r.kind === "draft")).toHaveLength(active.length - shown.length);
+    expect(summary.hiddenRooms.length + summary.total).toBe(rooms.length);
+    const kinds = summary.hiddenRooms.map((r) => r.kind);
+    expect(kinds.indexOf("inactive")).toBe(kinds.lastIndexOf("draft") + 1);
     const simulated = active.filter((r) => r.dataSource === "simulated" || r.statusSource === "simulated").length;
     expect(summary.simulated).toBe(simulated);
     // 5 of the 9 source pairs are simulated, for each of the 8 active
@@ -119,7 +123,7 @@ describe("summarizeDashboard, written cases", () => {
     expect(summarizeDashboard([], NOW)).toEqual({
       total: 0,
       catalog: { byStatus: { available: 0, occupied: 0, unconfirmed: 0 }, drafts: 0 },
-      inactive: 0,
+      hiddenRooms: [],
       simulated: 0,
       lastStatusUpdatedAt: null,
       computedAt: NOW.toISOString(),
@@ -137,14 +141,35 @@ describe("summarizeDashboard, written cases", () => {
       ],
       NOW,
     );
-    expect(summary.total).toBe(3);
+    expect(summary.total).toBe(1);
     expect(summary.catalog).toEqual({ byStatus: { available: 1, occupied: 0, unconfirmed: 0 }, drafts: 2 });
+    expect(summary.hiddenRooms).toEqual([
+      { code: "D-1", kind: "draft" },
+      { code: "D-2", kind: "draft" },
+    ]);
   });
 
-  it("counts a room that is only inactive in the inactive line, and nowhere else (R1.7)", () => {
+  it("lists a room that is only inactive among the hidden rooms, and nowhere else (room-management R12.6)", () => {
     const summary = summarizeDashboard([room("X-1", { status: "available", isActive: false, dataSource: "simulated" })], NOW);
-    expect(summary).toMatchObject({ total: 0, inactive: 1, simulated: 0, lastStatusUpdatedAt: null });
+    expect(summary).toMatchObject({ total: 0, simulated: 0, lastStatusUpdatedAt: null });
+    expect(summary.hiddenRooms).toEqual([{ code: "X-1", kind: "inactive" }]);
     expect(boxes(summary) + summary.catalog.drafts).toBe(0);
+  });
+
+  it("names drafts in the completeness card with isDraft, and only catalogue rooms in the date reminder (room-management R12.7, R12.8)", () => {
+    const summary = summarizeDashboard(
+      [
+        room("A-1", { status: "occupied", availableFrom: "2026-11-01" }),
+        room("D-1", { status: "occupied", availableFrom: "2026-11-01", verificationStatus: "draft" }),
+        room("X-1", { status: "occupied", availableFrom: "2026-11-01", isActive: false }),
+      ],
+      NOW,
+    );
+    expect(summary.incompleteRooms.map((issue) => [issue.code, issue.isDraft])).toEqual([
+      ["A-1", false],
+      ["D-1", true],
+    ]);
+    expect(summary.expiredAvailability.map((item) => item.code)).toEqual(["A-1"]);
   });
 
   it("counts a room with only a simulated status as simulated (R1.9)", () => {

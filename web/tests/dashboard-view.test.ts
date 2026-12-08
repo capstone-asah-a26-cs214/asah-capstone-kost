@@ -8,7 +8,8 @@ import {
   COMPUTED_TIME_LABEL,
   DASHBOARD_TITLE,
   DashboardView,
-  inactiveCountText,
+  DRAFT_ROW_LABEL,
+  hiddenRoomRowText,
   INDICATORS_LINK_TEXT,
   KOST_PROFILE_LINK_TEXT,
   MANAGE_ROOMS_TEXT,
@@ -22,7 +23,7 @@ import {
   TOTAL_NOTE,
   VIEW_CATALOG_TEXT,
 } from "@/components/dashboard/dashboard-view";
-import { COUNTS_CAPTION, draftCountText } from "@/components/rooms/room-list";
+import { COUNTS_CAPTION, draftCountText, showHiddenRoomsText } from "@/components/rooms/room-list";
 import { formatWibDateTime } from "@/lib/room-format";
 import { FAQ_PANEL_LINK_TEXT } from "@/lib/schemas/faq";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
@@ -35,11 +36,20 @@ import { stripComments } from "./helpers/source-text";
 const STATUS_TIME = "2026-11-20T03:00:00.000Z";
 const COMPUTED_TIME = "2026-11-24T05:00:00.000Z";
 
+// room-management R12.5, R12.6 (8 December 2026): the total is the sum of the
+// boxes; the 3 drafts and 1 inactive room are behind one button.
+const HIDDEN: DashboardSummary["hiddenRooms"] = [
+  { code: "D1", kind: "draft" },
+  { code: "D2", kind: "draft" },
+  { code: "D3", kind: "draft" },
+  { code: "X1", kind: "inactive" },
+];
+
 function summary(overrides: Partial<DashboardSummary> = {}): DashboardSummary {
   return {
-    total: 9,
+    total: 6,
     catalog: { byStatus: { available: 3, unconfirmed: 2, occupied: 1 }, drafts: 3 },
-    inactive: 1,
+    hiddenRooms: HIDDEN,
     simulated: 2,
     lastStatusUpdatedAt: STATUS_TIME,
     computedAt: COMPUTED_TIME,
@@ -53,7 +63,7 @@ const render = (value: DashboardSummary) => renderToStaticMarkup(createElement(D
 const EMPTY: DashboardSummary = {
   total: 0,
   catalog: { byStatus: { available: 0, unconfirmed: 0, occupied: 0 }, drafts: 0 },
-  inactive: 0,
+  hiddenRooms: [],
   simulated: 0,
   lastStatusUpdatedAt: null,
   computedAt: COMPUTED_TIME,
@@ -72,10 +82,11 @@ function byTestId(html: string, id: string): string[] {
 describe("DashboardView with rooms (R1, R2, R3.5)", () => {
   const html = render(summary());
 
-  it("has the title and the total with its note (R1.1, R1.2)", () => {
+  it("has the title and the total of catalogue rooms with its note (R1.1; room-management R12.5)", () => {
     expect(html).toContain(`<h1 id="dashboard-title"`);
     expect(html).toContain(`>${DASHBOARD_TITLE}</h1>`);
-    expect(byTestId(html, "room-total")).toEqual([`9${TOTAL_LABEL}`]);
+    expect(byTestId(html, "room-total")).toEqual([`6${TOTAL_LABEL}`]);
+    expect(TOTAL_LABEL).toBe("kamar di katalog");
     expect(html).toContain(TOTAL_NOTE);
   });
 
@@ -90,11 +101,28 @@ describe("DashboardView with rooms (R1, R2, R3.5)", () => {
     expect(byTestId(html, "draft-count")).toEqual([draftCountText(3)]);
   });
 
-  it("writes the inactive and the simulated line (R1.7, R1.9)", () => {
-    expect(byTestId(html, "inactive-count")).toEqual([inactiveCountText(1)]);
+  it("writes the simulated line (R1.9)", () => {
     expect(byTestId(html, "simulated-count")).toEqual(["Termasuk 2 kamar simulasi."]);
     expect(simulatedCountText(2)).toBe("Termasuk 2 kamar simulasi.");
-    expect(inactiveCountText(1)).toBe("1 kamar tidak aktif, tidak dihitung.");
+  });
+
+  it("puts the drafts and inactive rooms behind one closed button, each a link to its edit page (room-management R12.6)", () => {
+    expect(html).toContain('<details data-testid="dashboard-hidden-rooms"');
+    expect(html).not.toMatch(/<details[^>]* open/);
+    expect(html).toContain(`<span>${showHiddenRoomsText(4)}</span>`);
+    expect(showHiddenRoomsText(4)).toBe("Tampilkan kamar nonaktif (4)");
+    const rows = [...html.matchAll(/data-testid="dashboard-hidden-room"[^>]*href="([^"]+)">([^<]+)<\/a>/g)].map(
+      ([, href, text]) => [href, text],
+    );
+    expect(rows).toEqual([
+      ["/pengelola/kamar/D1", hiddenRoomRowText("D1", "draft")],
+      ["/pengelola/kamar/D2", hiddenRoomRowText("D2", "draft")],
+      ["/pengelola/kamar/D3", hiddenRoomRowText("D3", "draft")],
+      ["/pengelola/kamar/X1", hiddenRoomRowText("X1", "inactive")],
+    ]);
+    expect(hiddenRoomRowText("D1", "draft")).toBe("Kamar D1 · draf");
+    expect(hiddenRoomRowText("X1", "inactive")).toBe("Kamar X1 · tidak aktif");
+    expect(html).not.toContain("tidak aktif, tidak dihitung");
   });
 
   it("shows both times in WIB inside time elements (R2.1, R2.2)", () => {
@@ -115,6 +143,11 @@ describe("DashboardView with rooms (R1, R2, R3.5)", () => {
     expect(html).toContain(`href="/">${VIEW_CATALOG_TEXT}</a>`);
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     expect(hrefs).toEqual([
+      // room-management R12.6: the hidden rooms, behind the closed button.
+      "/pengelola/kamar/D1",
+      "/pengelola/kamar/D2",
+      "/pengelola/kamar/D3",
+      "/pengelola/kamar/X1",
       "/pengelola/kamar",
       "/pengelola/profil-kost",
       "/pengelola/faq",
@@ -128,27 +161,51 @@ describe("DashboardView with rooms (R1, R2, R3.5)", () => {
       "/pengelola/poster",
       "/",
     ]);
-    expect(html).not.toMatch(/<img|<svg|<iframe|Salin tautan|download|unduh/i);
+    // The only picture is the chevron of the hidden-rooms button
+    // (room-management R12.6): no image, QR code, or frame to export.
+    expect(html.replace(/<svg[^>]*data-icon="chevron-down"[^>]*>.*?<\/svg>/g, "")).not.toMatch(
+      /<img|<svg|<iframe|Salin tautan|download|unduh/i,
+    );
     expect(html).not.toContain(NO_ACTIVE_ROOMS_TEXT);
   });
 });
 
-describe("DashboardView, lines and times that are not there (R1.7, R1.9, R2.3)", () => {
-  it("leaves out the inactive and the simulated line when they are zero", () => {
-    const html = render(summary({ inactive: 0, simulated: 0 }));
-    expect(html).not.toContain('data-testid="inactive-count"');
+describe("DashboardView, lines and times that are not there (R1.9, R2.3; room-management R12.6)", () => {
+  it("leaves out the hidden-rooms button and the simulated line when they are zero", () => {
+    const html = render(summary({ hiddenRooms: [], simulated: 0 }));
+    expect(html).not.toContain("dashboard-hidden-rooms");
+    expect(html).not.toContain("Tampilkan kamar nonaktif");
     expect(html).not.toContain('data-testid="simulated-count"');
-    expect(html).not.toContain("tidak aktif, tidak dihitung");
     expect(html).not.toContain("kamar simulasi");
   });
 
-  it("leaves out only the line that is zero when the other one is shown", () => {
-    const onlyInactive = render(summary({ inactive: 1, simulated: 0 }));
-    expect(byTestId(onlyInactive, "inactive-count")).toEqual([inactiveCountText(1)]);
-    expect(onlyInactive).not.toContain('data-testid="simulated-count"');
-    const onlySimulated = render(summary({ inactive: 0, simulated: 1 }));
+  it("leaves out only the part that is zero when the other one is shown", () => {
+    const onlyHidden = render(summary({ hiddenRooms: [{ code: "X1", kind: "inactive" }], simulated: 0 }));
+    expect(onlyHidden).toContain(`<span>${showHiddenRoomsText(1)}</span>`);
+    expect(onlyHidden).not.toContain('data-testid="simulated-count"');
+    const onlySimulated = render(summary({ hiddenRooms: [], simulated: 1 }));
     expect(byTestId(onlySimulated, "simulated-count")).toEqual([simulatedCountText(1)]);
-    expect(onlySimulated).not.toContain('data-testid="inactive-count"');
+    expect(onlySimulated).not.toContain("dashboard-hidden-rooms");
+  });
+
+  it("labels a draft row of the completeness card 'draf', and only the drafts (room-management R12.7)", () => {
+    const html = render(
+      summary({
+        incompleteRooms: [
+          { code: "A-1", reasons: ["no_photo"], isDraft: false },
+          { code: "D1", reasons: ["no_size"], isDraft: true },
+        ],
+      }),
+    );
+    const rows = [...html.matchAll(/data-testid="completeness-row" data-code="([^"]+)"[^>]*>(.*?)<\/a>/g)].map(
+      ([, code, inner]) => [code, inner.includes('data-testid="completeness-draft"')],
+    );
+    expect(rows).toEqual([
+      ["A-1", false],
+      ["D1", true],
+    ]);
+    expect(html).toContain(`>${DRAFT_ROW_LABEL}</span>`);
+    expect(DRAFT_ROW_LABEL).toBe("draf");
   });
 
   it("says there was no status update yet instead of an empty or made-up date", () => {
@@ -189,9 +246,16 @@ describe("DashboardView without active rooms (R5.2, D4)", () => {
     expect(html).toContain(`>${ADD_ROOM_TEXT}</a>`);
   });
 
-  it("still writes the inactive line, so no active rooms does not read as no rooms", () => {
-    const html = render({ ...EMPTY, inactive: 2 });
+  it("still offers the hidden-rooms button, so no catalogue room does not read as no rooms (room-management R12.6)", () => {
+    const html = render({
+      ...EMPTY,
+      hiddenRooms: [
+        { code: "X1", kind: "inactive" },
+        { code: "X2", kind: "inactive" },
+      ],
+    });
     expect(byTestId(html, "no-active-rooms")).toEqual([NO_ACTIVE_ROOMS_TEXT]);
-    expect(byTestId(html, "inactive-count")).toEqual([inactiveCountText(2)]);
+    expect(NO_ACTIVE_ROOMS_TEXT).toBe("Belum ada kamar di katalog.");
+    expect(html).toContain(`<span>${showHiddenRoomsText(2)}</span>`);
   });
 });

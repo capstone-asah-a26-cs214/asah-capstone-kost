@@ -218,6 +218,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 - Halaman ubah kamar: bagian Status paling atas, sebelum Data kamar, dan pemilih foto berupa tombol "Pilih foto" dengan nama berkas terpilih (`room-management` R3.8, R7.11; **[turunan K20]**).
 - Kamar draf bergaris putus-putus dengan keterangan "Belum tampil di katalog" (`room-management` R1.12).
 - Kamar tidak aktif di bagian terpisah "Tidak aktif", berlatar `inactive-bg` (`room-management` R1.1; **[turunan K18]**).
+- Sejak 8 Desember 2026 (keputusan pemilik repo, `room-management` R12.1–R12.4, **[turunan K21]**): secara bawaan hanya kamar katalog (aktif dan terverifikasi) yang terlihat. Draf aktif, lalu bagian "Tidak aktif", berada di balik tombol tertutup "Tampilkan kamar nonaktif (N)" (elemen `<details>`, bergaris `control-line`, setinggi minimal 44 px, dengan panah ke bawah). Tombol tidak tampil bila N = 0. Bila tidak ada kamar katalog tetapi ada yang tersembunyi, daftar diganti kotak "Belum ada kamar di katalog."
 - Form tambah dan ubah kamar memakai gaya form halaman masuk **[turunan K19]**.
 
 ### Dashboard `/pengelola` (`room-dashboard`)
@@ -226,12 +227,14 @@ Rincian di design `room-dashboard` **[turunan D3, D4]**, diterima pemilik repo, 
 
 - Kepala gelap yang sama dengan panel (A13).
 - Judul "Ringkasan kamar".
-- Kartu total putih: angka 28 px berat 800 dengan "kamar aktif", dan keterangan kecil "Termasuk draf. Kamar tidak aktif tidak dihitung."
+- Kartu total putih: angka 28 px berat 800 dengan "kamar di katalog", dan keterangan kecil "Kamar aktif yang sudah terverifikasi. Draf dan kamar tidak aktif tidak dihitung." Sejak 8 Desember 2026 jumlah total sama dengan ketiga kotak (`room-management` R12.5; sebelumnya "kamar aktif", termasuk draf).
 - Tiga kotak jumlah dan baris draf yang sama persis dengan `/pengelola/kamar` (komponen yang sama, K16), sehingga angkanya sama dengan daftar kamar dan katalog.
-- Baris "{n} kamar tidak aktif, tidak dihitung." dan "Termasuk {n} kamar simulasi.", masing-masing hanya bila nilainya lebih dari 0.
+- Baris "Termasuk {n} kamar simulasi." hanya bila nilainya lebih dari 0.
+- Tombol tertutup "Tampilkan kamar nonaktif (N)" yang sama dengan `/pengelola/kamar`, berisi tautan "Kamar {kode} · draf" atau "Kamar {kode} · tidak aktif" ke halaman ubah. Tidak tampil bila N = 0 (`room-management` R12.6; menggantikan baris "{n} kamar tidak aktif, tidak dihitung.").
+- Kartu "Data kamar yang perlu dilengkapi" tetap memuat kamar draf, dengan label kecil bergaris putus-putus "draf"; pengingat tanggal tersedia hanya kamar katalog (`room-management` R12.7, R12.8).
 - Dua waktu WIB: "Status terakhir diperbarui" dan "Angka dihitung".
 - Empat tautan bergaris `control-line` setinggi minimal 44 px: "Kelola kamar", "Indikator usaha" (`/pengelola/indikator`), "Bagikan kamar kosong" (`/pengelola/bagikan`), "Poster cetak" (`/pengelola/poster`), dan "Lihat katalog" (`room-promotion` **[turunan PR1]**; `business-indicators` **[turunan BI8]**).
-- Tanpa kamar aktif: angka 0 tetap tampil, dengan "Belum ada kamar aktif." dan tombol utama "Tambah kamar".
+- Tanpa kamar katalog: angka 0 tetap tampil, dengan "Belum ada kamar di katalog." (sebelum 8 Desember 2026: "Belum ada kamar aktif.") dan tombol utama "Tambah kamar".
 
 ### Bagikan kamar kosong `/pengelola/bagikan` (`room-promotion`)
 
