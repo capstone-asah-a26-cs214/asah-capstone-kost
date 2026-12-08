@@ -2,7 +2,7 @@
 
 > **Draf — menunggu tinjauan pemilik repo**
 
-Disusun 7 Desember 2026 oleh saya, Abhista, pemilik spec 7 `room-data-analysis` (Revisi 2). Data kamar Kost Umik Susi adalah potret katalog pada 7 Desember 2026. Laporan ini punya dua bagian. Bagian depan ditulis untuk pemilik dan pengelola. Lampiran teknis di bawahnya ditulis untuk penilai dan memuat semua tabel, definisi, dan cara mengulang hitungannya.
+Disusun 7 Desember 2026 dan direvisi 8 Desember 2026 oleh saya, Abhista, pemilik spec 7 `room-data-analysis` (Revisi 2). Data kamar Kost Umik Susi adalah potret katalog pada 7 Desember 2026. Laporan ini punya dua bagian. Bagian depan ditulis untuk pemilik dan pengelola. Lampiran teknis di bawahnya ditulis untuk penilai dan memuat semua tabel, definisi, dan cara mengulang hitungannya.
 
 ---
 
@@ -25,16 +25,16 @@ Saya mencoba menjawab dengan data yang benar-benar ada: harga dan fasilitas kost
 
 Ini harga yang tertulis di iklan, bukan harga yang akhirnya disepakati penyewa.
 
-**2. AC berkaitan dengan harga yang jauh lebih tinggi.** Di Rungkut, kamar AC diiklankan sekitar Rp450.000 sampai Rp650.000 lebih mahal per bulan daripada kamar tanpa AC dengan kamar mandi sejenis. Pola yang sama muncul di lima kecamatan tetangga, dan tetap muncul walaupun listrik dibayar terpisah oleh penghuni. Model perkiraan harga yang saya latih juga menempatkan AC sebagai faktor paling berpengaruh, sekitar sebelas kali lebih besar daripada luas kamar. Ini hubungan dalam data iklan, bukan bukti bahwa memasang AC pasti menaikkan pendapatan.
+**2. AC berkaitan dengan harga yang jauh lebih tinggi.** Di Rungkut, kamar AC diiklankan sekitar Rp450.000 sampai Rp650.000 lebih mahal per bulan daripada kamar tanpa AC dengan kamar mandi sejenis. Pola yang sama muncul di lima kecamatan tetangga, dan tetap muncul walaupun listrik dibayar terpisah oleh penghuni. Model perkiraan harga yang saya latih juga menempatkan AC sebagai faktor paling berpengaruh dalam model, jauh di atas faktor lain. Ini hubungan dalam data iklan, bukan bukti bahwa memasang AC pasti menaikkan pendapatan.
 
 **3. Harga Kost Umik Susi ada di batas bawah pasar untuk jenis kamarnya, tetapi kamarnya juga lebih kecil.** Pada 7 Desember ada 20 kamar di katalog: 4 kamar AC dan 16 kamar tanpa AC, semuanya dengan kamar mandi luar.
 
 - Kamar AC dipasang Rp1.000.000, tepat di batas bawah kisaran tengah kamar AC kamar mandi luar di Rungkut. Luasnya 9 m², sama dengan nilai tengah luas iklan sejenis.
 - Kamar tanpa AC dipasang Rp600.000, juga tepat di batas bawah kisarannya. Namun 15 dari 16 kamar itu berukuran 6 m², sedangkan iklan sejenis di Rungkut umumnya 9 m². Kalau dihitung per meter persegi, kamar 6 m² itu Rp100.000 per m², sedikit di atas kisaran tengah pasar (Rp58.333 sampai Rp94.444 per m²).
 
-Jadi harga totalnya murah, tetapi wajar untuk ukuran kamarnya. Ini potret pada satu tanggal, bukan penilaian apakah harga sudah benar.
+Jadi untuk kamar tanpa AC, harga totalnya di batas bawah, tetapi per meter perseginya sedikit lebih mahal daripada pasar. Ini potret pada satu tanggal, bukan penilaian apakah harga sudah benar.
 
-**4. Fasilitas dasar sudah setara pasar, beberapa fasilitas umum belum tercatat.** Semua 20 kamar mencatat kasur, lemari, kursi, dan Wi-Fi. Profil kost mencatat parkir motor, CCTV, Wi-Fi bersama, ruang jemur, ruang cuci, ruang tamu, TV bersama, kunci gerbang untuk penghuni, dan dekat warung. Ini sejalan dengan fasilitas yang paling umum di Rungkut: parkir motor ada di 95,6% iklan, kasur 90,9%, lemari 85,6%, dan Wi-Fi 77,8%. Menurut isian profil, listrik sudah termasuk harga kamar, padahal hanya 27,4% iklan di Rungkut yang mencantumkannya. Itu nilai tambah yang layak disebut jelas. Yang belum dicentang di kamar mana pun adalah meja belajar (ada di 71,0% iklan Rungkut), kloset duduk (68,8%), dan shower (59,4%). Belum dicentang belum tentu berarti tidak ada.
+**4. Fasilitas dasar sudah setara pasar, beberapa fasilitas umum belum tercatat.** Semua 20 kamar mencatat kasur, lemari, kursi, dan Wi-Fi. Profil kost mencatat parkir motor, CCTV, Wi-Fi bersama, ruang jemur, ruang cuci, ruang tamu, TV bersama, kunci gerbang untuk penghuni, dan dekat warung. Ini sejalan dengan fasilitas yang paling umum di Rungkut: parkir motor ada di 95,6% iklan, kasur 90,9%, lemari 85,6%, dan Wi-Fi 77,8%. Pengelola mengonfirmasi listrik sudah termasuk harga kamar, kecuali setrika atau alat listrik watt tinggi lain yang dikenai biaya tambahan; besarnya belum tercatat. Di Rungkut, hanya 27,4% iklan yang mencantumkan listrik termasuk. Itu nilai tambah yang layak disebut jelas. Yang belum dicentang di kamar mana pun adalah meja belajar (ada di 71,0% iklan Rungkut), kloset duduk (68,8%), dan shower (59,4%). Belum dicentang belum tentu berarti tidak ada.
 
 **5. Hampir semua kamar terisi, tetapi naik-turunnya hunian dan saluran promosi belum bisa dibaca.** Pada 7 Desember, 19 kamar tercatat terisi, 1 tersedia, dan tidak ada yang belum terkonfirmasi. Status ini diisi pengelola di panel dan terakhir diperbarui 4 Desember. Data pemakaian katalog baru terkumpul beberapa hari: 55 kunjungan dalam 4 hari, 3 ketukan tombol WhatsApp dalam 2 hari, dan 430 jawaban chatbot dalam 7 hari. Angka itu masih bercampur dengan uji coba saat aplikasi dipasang, dan saya tidak bisa memisahkannya. Karena itu saya belum menarik kesimpulan tentang saluran promosi mana yang paling efektif.
 
@@ -50,12 +50,12 @@ Semua poin di bawah adalah bahan pertimbangan untuk pemilik dan pengelola, bukan
 
 **Tetap berlaku, diperbarui dengan data baru**
 
-4. *Menambah kamar AC.* Data pasar menunjukkan selisih harga iklan sekitar Rp450.000 sampai Rp650.000 per bulan, dan model terbaru tetap menempatkan AC di urutan pertama. Keputusan ini tetap perlu dihitung dengan angka nyata dari pengelola: biaya beli dan pasang AC, kebutuhan daya, perawatan, dan tambahan tagihan listrik. Ini penting karena listrik sudah termasuk harga kamar. Laporan ini sengaja tidak mencantumkan angka biaya.
+4. *Menambah kamar AC.* Data pasar menunjukkan selisih harga iklan sekitar Rp450.000 sampai Rp650.000 per bulan, dan model terbaru tetap menempatkan AC di urutan pertama. Keputusan ini tetap perlu dihitung dengan angka nyata dari pengelola: biaya beli dan pasang AC, kebutuhan daya, perawatan, dan tambahan tagihan listrik. Ini penting karena listrik sudah termasuk harga kamar (alat watt tinggi seperti setrika dikenai biaya tambahan, besarnya belum tercatat). Laporan ini sengaja tidak mencantumkan angka biaya.
 5. *Memakai kisaran pasar sebagai pembanding, bukan patokan kaku.* Harga kamar AC dan tanpa AC sekarang sama-sama di batas bawah kisaran tengah Rungkut. Pada wawancara Desember 2026 disebut tarif Rp600 ribu untuk penghuni lama kamar tanpa AC dan Rp700 ribu untuk penghuni baru mulai Juli. Keduanya masih perlu dikonfirmasi dari rekaman, dan laporan ini tetap memakai harga yang diisi di panel. Bila kelak Rp700.000 dipakai, angka itu masih berada di dalam kisaran tengah kamar tanpa AC kamar mandi luar di Rungkut.
 
 **Baru, dari potret 7 Desember**
 
-6. *Kamar yang masih kosong.* Satu-satunya kamar tersedia adalah kamar tanpa AC berukuran 6 m² dengan harga Rp600.000. Harga totalnya di batas bawah segmennya, tetapi per meter perseginya di atas kisaran tengah pasar. Saat menawarkan kamar ini, yang lebih kuat ditonjolkan adalah harga total yang rendah dan listrik yang sudah termasuk, bukan luasnya.
+6. *Kamar yang masih kosong.* Satu-satunya kamar tersedia adalah kamar tanpa AC berukuran 6 m² dengan harga Rp600.000. Harga totalnya di batas bawah segmennya, tetapi per meter perseginya di atas kisaran tengah pasar. Saat menawarkan kamar ini, yang lebih kuat ditonjolkan adalah harga total yang rendah dan listrik yang sudah termasuk, bukan luasnya, dengan menyebut jelas bahwa setrika dan alat listrik watt tinggi lain dikenai biaya tambahan.
 7. *Pekerjaan lanjutan.* Pengelompokan pasar (spec 9, clustering) bisa membantu melihat kost mana yang paling mirip dengan Kost Umik Susi. Objek datanya masih menunggu keputusan saya sebagai pemilik repo.
 
 ### Keterbatasan
@@ -75,7 +75,7 @@ Semua poin di bawah adalah bahan pertimbangan untuk pemilik dan pengelola, bukan
 | Sumber | Isi | Tata kelola |
 | --- | --- | --- |
 | Iklan kost Surabaya (Mamikos, eksternal) | `kos_surabaya_clean.csv`, 9.500 baris × 158 kolom, SHA-256 `97a622dec9acf69f4a79f473af756ae0b7cd99579f32e64bbbb4512b24f714ff`, rentang `scraped_at` 2026-11-12 07:25:38 sampai 11:48:30 UTC | Hasil *scraping* anggota tim (Andi) sekitar 12 November 2026. Disimpan di luar repo dan tidak pernah di-commit (`ml/tests/test_boundaries.py`). Syarat penggunaan Mamikos belum diperiksa; risiko diterima pemilik repo. Hanya untuk analisis dan perkiraan harga internal, tidak dipublikasikan ulang. Keluaran hanya agregat dengan `n >= 10`, tanpa baris iklan, `listing_id`, URL, atau koordinat. |
-| Potret kamar Kost Umik Susi | `data/clean/rooms-snapshot-2026-12-07.csv`, 20 kamar | Satu kali eksekusi baca-saja `web/scripts/export-rooms-snapshot.ts` ke Firestore produksi (`log-1418`). Hanya kamar aktif, terverifikasi, dan bukan simulasi. Tanpa nama kamar, data penghuni, alamat, koordinat, atau nomor WhatsApp. |
+| Potret kamar Kost Umik Susi | `data/clean/rooms-snapshot-2026-12-07.csv`, 20 kamar | Satu kali eksekusi baca-saja `web/scripts/export-rooms-snapshot.ts` ke Firestore produksi (`log-1418`). Hanya kamar aktif, terverifikasi, dan bukan simulasi. Ukuran kamar adalah isian tim lewat panel yang sudah dicek pemilik repo pada 8 Desember 2026, dan dipakai apa adanya walau wawancara Desember menyebut 3 × 4 m untuk rumah belakang. Tanpa nama kamar, data penghuni, alamat, koordinat, atau nomor WhatsApp. |
 | Potret profil kost | `data/clean/kost-profile-snapshot-2026-12-07.csv`, 12 butir | Eksekusi yang sama. Hanya 11 fasilitas bersama dan status listrik. |
 | Cakupan data indikator | `data/clean/indicator-coverage-2026-12-07.csv`, 12 baris | Eksekusi yang sama. Hanya jumlah hari dan total per jenis dan sumber. |
 | Dataset pertanyaan chatbot (spec 8) | `data/simulated/chatbot-questions/questions.csv`, 248 baris, 76 grup parafrasa | 222 `team_authored`, 26 `interview_informed`, 0 `real_anonymized`. |
@@ -224,7 +224,7 @@ Angka dalam kurung adalah persentase per properti unik (`group_id`). Kolom Kost 
 
 Profil kost juga mencatat ruang jemur, ruang cuci, ruang tamu bersama, TV bersama, kunci gerbang untuk penghuni, dan dekat minimarket atau warung (`ya`), serta dispenser bersama (`tidak`). Butir-butir itu tidak termasuk 16 fasilitas BQ3.
 
-Keterbatasan: fasilitas yang tidak dicentang pengiklan atau pengelola belum tentu tidak ada. Status listrik "termasuk" diambil dari isian profil kost di panel, sedangkan catatan wawancara Desember 2026 mencatat pertanyaan itu sebagai belum ditanyakan; perlu dipastikan ke pengelola.
+Keterbatasan: fasilitas yang tidak dicentang pengiklan atau pengelola belum tentu tidak ada. Status listrik "termasuk" dari isian profil kost di panel sudah dikonfirmasi pengelola pada 8 Desember 2026, dengan syarat: setrika atau alat listrik watt tinggi lain dikenai biaya tambahan, besarnya belum tercatat.
 
 #### BQ4 — Jenis pertanyaan pada dataset chatbot
 
@@ -315,7 +315,7 @@ Angka ini hanya menunjukkan berapa banyak data yang sudah ada. Data itu terkumpu
 | Test MAPE | 16,19% |
 | Target R² > 0,80 | belum tercapai |
 
-*Permutation importance* pada data uji: `fac_room_ac` peringkat **#1 dari 86 fitur**, ΔR² = 0,5070 ± 0,0158. Peringkat #2 `size_m2` (0,0463) dan #3 `fac_bath_air_panas` (0,0421). Baris rujukan ini ada di `bq2-ac-price-gap.csv` dengan `tingkat_perbandingan = rujukan_model_v4`. Rincian model ada di [`docs/model/prediksi-harga.md`](../model/prediksi-harga.md).
+*Permutation importance* pada data uji: `fac_room_ac` peringkat **#1 dari 86 fitur**, ΔR² = 0,5070 ± 0,0158. Peringkat #2 `size_m2` (0,0463) dan #3 `fac_bath_air_panas` (0,0421). Angka ini adalah *permutation importance*: seberapa jauh R² model turun bila nilai satu fitur diacak, artinya seberapa besar model bergantung pada fitur itu. Angka ini bukan besar pengaruh fitur terhadap harga dalam rupiah, jadi perbandingan antarfitur tidak dibaca sebagai "AC menaikkan harga sekian kali lebih besar daripada luas". Baris rujukan ini ada di `bq2-ac-price-gap.csv` dengan `tingkat_perbandingan = rujukan_model_v4`. Rincian model ada di [`docs/model/prediksi-harga.md`](../model/prediksi-harga.md).
 
 ### H. Catatan tarif dari wawancara Desember 2026
 
@@ -325,7 +325,7 @@ Wawancara Desember 2026 (`docs/wawancara/2026-12-pengelola.md`) menyebut dua tar
 
 1. Bahasa dan susunan bagian depan, sebelum tanda draf dicabut.
 2. Fasilitas kamar yang belum dicentang (meja belajar, kloset duduk, shower, air panas): perlu dipastikan ke pengelola apakah memang tidak ada.
-3. Status listrik termasuk harga kamar: isian profil berbeda dengan catatan wawancara yang menandainya belum ditanyakan.
+3. Status listrik termasuk harga kamar. **Ditutup 8 Desember 2026:** dikonfirmasi pengelola, dengan biaya tambahan untuk setrika atau alat listrik watt tinggi (besarnya belum tercatat); lihat BQ3 dan `docs/keputusan.md`.
 4. Kapan masa uji coba aplikasi dianggap selesai, supaya data indikator sesudahnya bisa dibaca terpisah.
 5. Kelanjutan spec 9 (clustering) dan objek datanya.
 

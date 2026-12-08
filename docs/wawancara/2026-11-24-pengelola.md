@@ -28,8 +28,10 @@
    - Satu kamar boleh dipakai dua orang — izin satu kamar dihuni dua orang ini juga disebut pada wawancara 21 Oktober 2026, sehingga izinnya dianggap pasti. Bila ada kamar kosong, kasur diambil dari kamar kosong tersebut sehingga tersedia dua kasur; bila tidak ada kamar kosong, satu kasur dipakai berdua *(biaya tambahan untuk orang kedua dan ketentuan soal kasur tetap perlu konfirmasi pengelola)*.
 6. **Biaya tambahan alat listrik — batas daya dan jenis alat** — *(tingkat keyakinan: `sebagian`)*
    - Alat listrik dengan daya di atas sekitar 100 watt disebut dikenai biaya tambahan. Setrika (disebut sekitar 350 watt) pasti kena biaya tambahan; *rice cooker* juga disebut; laptop sempat disinggung tetapi tidak jelas apakah dikenai biaya tambahan *(seluruh angka watt dan daftar lengkap alat belum pasti dan wajib dikonfirmasi UMKM)*.
+   - *Terjawab sebagian 8 Desember 2026:* pengelola mengonfirmasi listrik termasuk harga kamar, dengan biaya tambahan untuk setrika atau alat listrik watt tinggi; lihat `docs/wawancara/2026-12-pengelola.md`.
 7. **Besaran dan dasar hitung biaya tambahan alat listrik** — *(tingkat keyakinan: `tidak pasti`)*
    - Tambahan biaya disebut samar *"paling lima puluhan"*, tanpa kepastian nominal resmi maupun dasar hitungnya (apakah per bulan, per alat, atau sekali bayar).
+   - *Status 8 Desember 2026:* adanya biaya tambahan sudah dikonfirmasi; besaran dan dasar hitungnya masih belum diketahui (lihat `docs/wawancara/2026-12-pengelola.md`).
 
 ---
 

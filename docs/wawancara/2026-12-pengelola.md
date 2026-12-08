@@ -35,16 +35,18 @@
 | 16 | `layanan` | Kerusakan dilaporkan lewat WhatsApp. Lampu di dalam kamar menjadi tanggungan penghuni, sedangkan lampu lorong dan area bersama ditanggung pengelola. | `dikonfirmasi` |
 | 17 | `lainnya` | Belum ada booking online; calon penghuni menghubungi pengelola lewat WhatsApp. | `dikonfirmasi` |
 | 18 | `pembayaran` | Pembayaran bila masuk di tengah bulan: masuk sebelum tanggal 15 membayar penuh; masuk setelah tanggal 15 kemungkinan dihitung setengah bulan. | `perlu cek audio` |
-| 19 | `listrik` | Apakah listrik sudah termasuk harga kamar. | `belum ditanyakan` |
+| 19 | `listrik` | Listrik sudah termasuk harga kamar, tetapi membawa setrika atau alat listrik watt tinggi dikenai biaya tambahan (besarnya belum diketahui). Sebelumnya `belum ditanyakan`; dikonfirmasi pengelola kepada pemilik repo di luar rekaman. | `dikonfirmasi pengelola, 8 Desember 2026` |
+
+Catatan 8 Desember 2026: pertanyaan terbuka "biaya alat listrik" dari wawancara 24 November 2026 (`docs/wawancara/2026-11-24-pengelola.md`, butir 6 dan 7) kini terjawab sebagian. Ada biaya tambahan untuk alat listrik watt tinggi seperti setrika, tetapi besarnya dan dasar hitungnya belum diketahui.
 
 ---
 
 ## Fakta Profil Kost & Ukuran Kamar (untuk Prediksi Harga Panel Pengelola)
 
 - **Jenis kost (`gender`):** putra — **`dikonfirmasi`**.
-- **Listrik termasuk harga (`electricityIncluded`):** tetap `"tidak_diketahui"` — **`belum ditanyakan`**.
+- **Listrik termasuk harga (`electricityIncluded`):** `"termasuk"`, dengan biaya tambahan bila membawa setrika atau alat listrik watt tinggi (besarnya belum diketahui) — **dikonfirmasi pengelola, 8 Desember 2026** (sebelumnya `belum ditanyakan`; isian profil kost di panel sudah `"termasuk"`).
 - **Fasilitas bersama & sekitar:** Wi-Fi bersama ada, CCTV ada, kunci gerbang untuk penghuni ada, dan sekitar kost terdapat toko/minimarket — **`dikonfirmasi`**.
-- **Ukuran kamar rumah belakang (`houseLocation = back`):** panjang `3 m` dan lebar `4 m` — **`dikonfirmasi`**.
+- **Ukuran kamar rumah belakang (`houseLocation = back`):** panjang `3 m` dan lebar `4 m` — **`dikonfirmasi`**. Keterangan: ukuran kamar di katalog diisi tim lewat panel (dicek pemilik repo, 8 Desember 2026); bila berbeda, yang dipakai data panel.
 - **Ukuran kamar rumah depan (`houseLocation = front`):** ukurannya berbeda-beda per kamar, belum diisi otomatis dan menunggu isian pengelola — **`belum ditanyakan`**.
 
 ---

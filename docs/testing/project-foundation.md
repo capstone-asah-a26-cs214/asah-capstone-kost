@@ -5985,3 +5985,12 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
   - `pytest` penuh 871 lulus, 1 peringatan legenda kosong pada grafik BQ1 di test sintetis (`log-1424`); `pip check` bersih (`log-1425`). Sesudah penjaga legenda ditambah, jalan ulang pipeline ke scratchpad menghasilkan 7 CSV dan 5 PNG identik byte (`log-1430`), dan `test_market_analysis` + `test_boundaries` 31 lulus dengan `-W error::UserWarning` (`log-1431`).
   - Percobaan negatif `doc-links` pada laporan gagal seperti diharapkan; laporan dikembalikan dari salinan, hash sama (`log-1427`).
   - Pindai nilai privat: temuan pola hanya pada baris lama di `docs/keputusan.md` dan `ml/tests/test_market_analysis.py`, 0 pada baris tambahan; nomor proyek 0 di baris tambahan dan berkas terlacak (`log-1428`, `log-1429`).
+
+### Sesi 8 Desember 2026 (revisi laporan spec 7: listrik dan ukuran kamar)
+
+- **Permintaan:** keputusan pemilik repo 8 Desember 2026. Dokumen saja: tanpa spec, pipeline, data produksi, atau deploy. Tanda draf laporan tetap.
+- **Listrik:** dikonfirmasi pengelola (termasuk harga, dengan biaya tambahan untuk setrika atau alat watt tinggi, besarnya belum diketahui); FAQ live diperbarui pemilik repo lewat panel. Catatan wawancara Desember dan 24 November diperbarui; laporan (temuan 4, rekomendasi 4 dan 6, BQ3, lampiran I butir 3 ditutup); `docs/keputusan.md`; `STATUS.md`.
+- **Ukuran kamar:** isian panel dipakai apa adanya; keterangan ditambah pada fakta 3 × 4 m di catatan wawancara Desember dan di lampiran A laporan.
+- **Laporan lain:** kalimat penutup temuan 3 diperbaiki (khusus kamar tanpa AC, karena kamar AC per m² berada di antara P25 dan median pasar); temuan 2 tanpa perbandingan angka importance; lampiran G menjelaskan *permutation importance*.
+- **Kamus data:** salinan FAQ publik `data/rag-eval/faq-public-2026-12-04.json` dicatat berbeda dari live sejak 8 Desember 2026, tidak diperbarui sekarang.
+- **Uji:** `doc-links`, `evidence-map`, `repo-secrets` 3 berkas / 27 test lulus (`log-1432`); `pytest tests/test_market_analysis.py` 11 lulus (`log-1433`); pindai nilai privat: temuan pola hanya pada baris lama `docs/keputusan.md`, 0 pada baris tambahan, nomor proyek 0 (`log-1434`, `log-1435`).

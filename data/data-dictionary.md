@@ -405,6 +405,7 @@ Berkas di bagian ini dipakai `python -m pipelines.rag_evaluation` dan `pipelines
   - Sesudah: "Apakah ada DP atau deposit (uang jaminan)?", dengan jawaban "Tidak ada DP maupun deposit/uang jaminan."
   - 16 entri lain sama persis (diperiksa dengan diff).
 - **Dipakai oleh:** bawaan `pipelines.rag_evaluation`, `pipelines.chat_conversation_evaluation`, `pipelines.owner_independent_evaluation`, dan `pipelines.chatbot_guardrails --faq-public` sejak 4 Desember 2026. Salinan 3 Desember tetap disimpan untuk mereproduksi hasil lama.
+- **Berbeda dari live sejak 8 Desember 2026:** pemilik repo mengubah FAQ listrik lewat panel ("Apakah listrik sudah termasuk harga?" — termasuk, dengan biaya tambahan untuk setrika atau alat listrik watt tinggi). Salinan ini tidak memuat perubahan itu dan sengaja tidak diperbarui sekarang, jadi hasil evaluasi yang memakainya tetap bisa diulang. Salinan baru diambil bila evaluasi chatbot dijalankan ulang terhadap FAQ live.
 - **Lisensi, sifat, keterbatasan:** sama dengan salinan 3 Desember. Bukan data pribadi; tidak memuat nomor WhatsApp, alamat, koordinat, atau tautan Maps.
 
 ### 2. `data/simulated/rag-eval/knowledge-base.json` — kamar dan profil sintetis
