@@ -150,7 +150,7 @@ export async function CatalogRooms({
           >
             {sorted.map((room, index) => (
               <li key={room.code} className="flex">
-                <RoomCard room={room} eager={index < EAGER_CARD_COUNT} />
+                <RoomCard room={room} eager={index < EAGER_CARD_COUNT} priority={index === 0} />
               </li>
             ))}
           </ul>

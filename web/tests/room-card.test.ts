@@ -85,6 +85,15 @@ describe("RoomCard (R1.2, R1.3)", () => {
     expect(render(room(), false)).toMatch(/<img[^>]*loading="lazy"/);
   });
 
+  it("asks for the photo of the first card first, and only that one (Lighthouse audit, 8 December 2026)", () => {
+    const first = renderToStaticMarkup(createElement(RoomCard, { room: room(), eager: true, priority: true }));
+    expect(first).toMatch(/<img[^>]*fetchPriority="high"/i);
+    expect(first).toMatch(/<img[^>]*loading="eager"/);
+    expect(render(room(), true)).not.toMatch(/fetchPriority/i);
+    const source = stripComments(readFileSync(path.join(webRoot, "components/catalog/catalog-rooms.tsx"), "utf8"));
+    expect(source).toContain("priority={index === 0}");
+  });
+
   it("shows a stand-in box when the room has no photo (R2.7)", () => {
     const html = render(room({ photos: [] }));
     expect(html).not.toContain("<img");

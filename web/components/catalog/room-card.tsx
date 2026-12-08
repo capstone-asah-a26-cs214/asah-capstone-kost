@@ -39,7 +39,9 @@ const PHOTO_BOX_CLASS = "h-[190px] w-full md:h-auto md:aspect-[4/3]";
 export const CARD_PHOTO_SIZES =
   "(min-width: 1280px) 270px, (min-width: 1024px) 340px, (min-width: 768px) calc(50vw - 34px), calc(100vw - 40px)";
 
-export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) {
+// `priority` marks the first card of the catalogue, whose photo is the largest
+// image of the first screen on a phone (Lighthouse audit, 8 December 2026).
+export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; eager: boolean; priority?: boolean }) {
   const [cover] = room.photos;
   const facilities = cardFacilityText(room.facilities);
   const status = shownStatus(room.status);
@@ -64,6 +66,7 @@ export function RoomCard({ room, eager }: { room: PublicRoom; eager: boolean }) 
             height={cover.height}
             sizes={CARD_PHOTO_SIZES}
             lazy={!eager}
+            priority={priority}
             className={PHOTO_BOX_CLASS}
           />
         ) : (
