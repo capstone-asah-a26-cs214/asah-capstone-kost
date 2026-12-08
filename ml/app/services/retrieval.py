@@ -59,6 +59,9 @@ class RetrievalResult:
     # chatbot-conversation R20, R21 (contract 0.17): "rules" when the hits are every FAQ entry on a
     # rules topic, "stay_over" when FAQ entries on guests and sharing were put in front of the hits.
     topic_set: str | None = None
+    # owner-insights R3.1 (contract 0.22): the best chunk of the search whatever its score, so the
+    # nearest topic is known below the threshold too. None when the search did not run.
+    nearest: Hit | None = None
 
 
 def load_retrieval_config(artifacts_dir: Path) -> RetrievalConfig | None:
@@ -180,37 +183,46 @@ class Retriever:
         if not chunks:
             return RetrievalResult([])
         try:
-            if not history_queries:
-                hits, top_score = self.scored(message, chunks)
-                return RetrievalResult(hits, top_score=top_score)
             index, indexed_chunks = self._index_for(chunks)
             texts = [message, *history_queries]
             queries = _normalized_matrix(self.embedder.embed(texts, task="RETRIEVAL_QUERY"))
-            hits, top_score = self.hits_from_index(index, indexed_chunks, queries[0:1])
+            hits, top_score, nearest = self._scan(index, indexed_chunks, queries[0:1])
             history_keys: set[str] = set()
             for row in range(1, len(texts)):
                 earlier, _ = self.hits_from_index(index, indexed_chunks, queries[row : row + 1])
                 history_keys.update(hit.chunk.key for hit in earlier)
-            return RetrievalResult(hits, top_score=top_score, history_keys=frozenset(history_keys))
+            return RetrievalResult(
+                hits,
+                top_score=top_score,
+                history_keys=frozenset(history_keys),
+                nearest=nearest,
+            )
         except EmbeddingUnavailable as exc:
             return RetrievalResult([], getattr(exc, "reason", "provider_error"))
         except Exception:  # noqa: BLE001 - FAISS or numpy failure; never fail the request
             return RetrievalResult([], "index_error")
 
     def hits_from_index(self, index: Any, chunks: list[Chunk], query: Any) -> tuple[list[Hit], float | None]:
+        hits, top_score, _ = self._scan(index, chunks, query)
+        return hits, top_score
+
+    def _scan(self, index: Any, chunks: list[Chunk], query: Any) -> tuple[list[Hit], float | None, Hit | None]:
+        """(hits at or above the threshold, best score, best chunk whatever its score)."""
         limit = min(self.config.top_k, len(chunks))
         scores, positions = index.search(query, limit)
         hits = []
         top_score: float | None = None
+        nearest: Hit | None = None
         for score, position in zip(scores[0].tolist(), positions[0].tolist()):
             if position < 0:
                 continue
             if top_score is None or score > top_score:
                 top_score = float(score)
+                nearest = Hit(chunks[position], float(score))
             if score < self.config.min_similarity:
                 continue
             hits.append(Hit(chunks[position], float(score)))
-        return hits, top_score
+        return hits, top_score, nearest
 
 
 def disabled_reason(

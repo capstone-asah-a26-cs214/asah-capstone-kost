@@ -3,12 +3,20 @@ spec 11, chatbot-rag, chatbot-conversation)."""
 
 from __future__ import annotations
 
+import re
+
 import anyio
 from fastapi import APIRouter, Request
 
 from app.log import get_logger
 from app.responses import ContractJSONResponse
-from app.schemas.chat import ChatRequest, ChatResponse, ChatSuggestionsRequest, ChatSuggestionsResponse
+from app.schemas.chat import (
+    MAX_SOURCE_IDS,
+    ChatRequest,
+    ChatResponse,
+    ChatSuggestionsRequest,
+    ChatSuggestionsResponse,
+)
 from app.schemas.error import ErrorBody
 from app.services.chat import (
     generate_chat_reply,
@@ -24,6 +32,7 @@ from app.services.chat import (
 )
 from app.services.chat_faq import TIMEOUT_REPLY
 from app.services.chat_suggestions import select_suggestions
+from app.services.chat_nearest_topic import Stage, nearest_topic_for
 from app.services.classifier import (
     ClassificationResult,
     ClassifierTimeoutError,
@@ -46,6 +55,23 @@ def chunk_log_id(chunk: Chunk) -> str:
         # Round 2: profile-gender, profile-nearest_campus, profile-shared-<slug> (no free text).
         return f"profile-{chunk.source_id}"
     return f"summary-{chunk.source_id}"
+
+
+_SOURCE_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+def source_ids_for(retrieval: RetrievalResult | None) -> list[str]:
+    """owner-insights (contract 0.22): the ids of the context chunks, as in the log, at most 10."""
+    if retrieval is None:
+        return []
+    ids: list[str] = []
+    for hit in retrieval.hits:
+        chunk_id = chunk_log_id(hit.chunk)
+        if chunk_id not in ids and _SOURCE_ID.match(chunk_id):
+            ids.append(chunk_id)
+        if len(ids) == MAX_SOURCE_IDS:
+            break
+    return ids
 
 
 def _log_answer(
@@ -82,7 +108,7 @@ def _log_answer(
     get_logger().info(
         "chat_answer answer_path=%s intent=%s reply_type=%s fallback_reason=%s hits=%d sources=%s "
         "chunk_ids=%s top_score=%s pill=%s judge=%s partial=%s room_query=%s topic_set=%s suggestions=%d "
-        "history=%d follow_up=%s embedding_failure=%s",
+        "history=%d follow_up=%s embedding_failure=%s nearest_topic=%s",
         response.answer_path,
         response.intent,
         response.reply_type,
@@ -100,6 +126,7 @@ def _log_answer(
         history_count,
         "yes" if follow_up else "no",
         failure,
+        response.nearest_topic or "-",
     )
 
 
@@ -136,7 +163,26 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
         guarded: bool = False,
         judge: str = "-",
         room_query: str | None = None,
+        stage: Stage = "plan",
+        computed: bool = False,
+        keyword: bool = False,
+        generated: bool = False,
     ) -> ContractJSONResponse:
+        # owner-insights R3.1 (contract 0.22): the nearest topic for every reply; the source ids only
+        # when Gemini was given the chunks (`generated`).
+        response = response.model_copy(
+            update={
+                "nearest_topic": nearest_topic_for(
+                    body,
+                    response,
+                    retrieval,
+                    stage=stage,
+                    computed=computed or room_query is not None,
+                    keyword=keyword,
+                ),
+                "source_ids": source_ids_for(retrieval) if generated else [],
+            }
+        )
         # A guarded, computed, or rules summary answer never reached retrieval, so no "retrieval off"
         # reason is logged.
         no_search = guarded or room_query is not None or (retrieval is not None and retrieval.topic_set == "rules")
@@ -155,7 +201,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
     # talk, before the classifier.
     early = pre_classifier_plan(body)
     if early is not None and early.immediate is not None:
-        return reply(early.immediate, None, guarded=True)
+        return reply(early.immediate, None, guarded=True, stage="early")
 
     classification: ClassificationResult | None = None
     try:
@@ -174,7 +220,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
     # leaves kost-ml.
     guarded = guard_plan(body, classification)
     if guarded is not None and guarded.immediate is not None:
-        return reply(guarded.immediate, None, guarded=True)
+        return reply(guarded.immediate, None, guarded=True, stage="guard")
 
     # chatbot-conversation R4.7: a pill is answered from its own sources, without an embedding call.
     retrieval: RetrievalResult | None = pill_retrieval(body)
@@ -182,7 +228,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
     if retrieval is None:
         shared = shared_facility_plan(body, classification)
         if shared is not None and shared.immediate is not None:
-            return reply(shared.immediate, None, guarded=True)
+            return reply(shared.immediate, None, guarded=True, stage="shared")
     query, follow_up = retrieval_query_for(body)
     # chatbot-conversation R20 (contract 0.17, step 4d): a general rules question needs no embedding.
     if retrieval is None:
@@ -216,7 +262,7 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
         out_of_scope_below=retriever.config.out_of_scope_below if retriever is not None else None,
     )
     if plan.immediate is not None:
-        return reply(plan.immediate, retrieval, follow_up)
+        return reply(plan.immediate, retrieval, follow_up, computed=computed is not None)
     # Contract 0.17: the chunks the plan was built from (forced chunks in front, rooms that are not
     # available and were not asked about left out), for the log.
     retrieval = plan.retrieval_used or retrieval
@@ -267,7 +313,15 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
             answer_path=plan.answer_path,
             suggestions=list(plan.suggestions),
         )
-        return reply(response_model, retrieval, follow_up, room_query=plan.room_query)
+        return reply(
+            response_model,
+            retrieval,
+            follow_up,
+            room_query=plan.room_query,
+            computed=computed is not None,
+            keyword=plan.faq_match == "keyword",
+            generated=True,
+        )
 
     if log_reason is not None:
         get_logger().warning("Chat fallback (%s).", log_reason)
@@ -276,7 +330,16 @@ async def chat_reply(body: ChatRequest, request: Request) -> ContractJSONRespons
         ids = ",".join(dict.fromkeys(chunk_log_id(hit.chunk) for hit in retrieval.hits)) or "-"
         get_logger().warning("chat_pill_anomaly pill=%s judge=%s chunk_ids=%s", plan.pill_key, judge, ids)
 
-    return reply(response_model, retrieval, follow_up, judge=judge, room_query=plan.room_query)
+    return reply(
+        response_model,
+        retrieval,
+        follow_up,
+        judge=judge,
+        room_query=plan.room_query,
+        computed=computed is not None,
+        keyword=plan.faq_match == "keyword",
+        generated=True,
+    )
 
 
 @router.post(

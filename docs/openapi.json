@@ -283,6 +283,39 @@
             ],
             "title": "Model"
           },
+          "nearest_topic": {
+            "anyOf": [
+              {
+                "enum": [
+                  "faq:jenis_kost",
+                  "faq:sekamar_berdua",
+                  "faq:jam_malam",
+                  "faq:tamu",
+                  "faq:merokok",
+                  "faq:hewan",
+                  "faq:survei",
+                  "faq:akses",
+                  "faq:pembayaran",
+                  "faq:jaminan",
+                  "faq:fasilitas",
+                  "faq:keamanan",
+                  "faq:layanan",
+                  "faq:listrik",
+                  "faq:lainnya",
+                  "shared_facility",
+                  "room",
+                  "location",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Topik terdekat pertanyaan dari daftar tertutup, juga bila skor kemiripan di bawah ambang; null bila tidak ada pencarian atau sumber (kontrak 0.22, owner-insights R3.1). Tanpa teks.",
+            "title": "Nearest Topic"
+          },
           "partial": {
             "default": false,
             "description": "true hanya untuk reply_type answer yang menjawab sebagian pertanyaan; bagian yang belum ada infonya disebut di jawaban (kontrak 0.16, chatbot-conversation R18).",
@@ -315,6 +348,18 @@
               "type": "string"
             },
             "title": "Room Codes",
+            "type": "array"
+          },
+          "source_ids": {
+            "description": "Id potongan sumber jawaban seperti chunk_ids di log (faq-NN, kode kamar, profile-{id}, summary-{id}), paling banyak 10; kosong bila tidak ada (kontrak 0.22).",
+            "items": {
+              "maxLength": 80,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Source Ids",
             "type": "array"
           },
           "suggestions": {

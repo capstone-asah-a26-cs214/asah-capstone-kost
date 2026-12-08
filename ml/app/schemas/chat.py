@@ -59,6 +59,31 @@ FaqTopic = Literal[
     "lainnya",
 ]
 
+# owner-insights (contract 0.22): the nearest topic of a question, from a closed list; never text.
+NearestTopic = Literal[
+    "faq:jenis_kost",
+    "faq:sekamar_berdua",
+    "faq:jam_malam",
+    "faq:tamu",
+    "faq:merokok",
+    "faq:hewan",
+    "faq:survei",
+    "faq:akses",
+    "faq:pembayaran",
+    "faq:jaminan",
+    "faq:fasilitas",
+    "faq:keamanan",
+    "faq:layanan",
+    "faq:listrik",
+    "faq:lainnya",
+    "shared_facility",
+    "room",
+    "location",
+    "other",
+]
+MAX_SOURCE_IDS = 10
+SourceIdText = Annotated[str, StringConstraints(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")]
+
 MAX_FAQ_ENTRIES = 30
 MAX_SUGGESTIONS = 4
 MAX_SUGGESTION_LENGTH = 40
@@ -217,6 +242,21 @@ class ChatResponse(ContractModel):
         description=(
             "0 sampai 4 pertanyaan pendek dari topik yang ada datanya di permintaan ini "
             "(chatbot-conversation R4)."
+        ),
+    )
+    nearest_topic: NearestTopic | None = Field(
+        default=None,
+        description=(
+            "Topik terdekat pertanyaan dari daftar tertutup, juga bila skor kemiripan di bawah ambang; "
+            "null bila tidak ada pencarian atau sumber (kontrak 0.22, owner-insights R3.1). Tanpa teks."
+        ),
+    )
+    source_ids: list[SourceIdText] = Field(
+        default_factory=list,
+        max_length=MAX_SOURCE_IDS,
+        description=(
+            "Id potongan sumber jawaban seperti chunk_ids di log (faq-NN, kode kamar, profile-{id}, "
+            "summary-{id}), paling banyak 10; kosong bila tidak ada (kontrak 0.22)."
         ),
     )
 

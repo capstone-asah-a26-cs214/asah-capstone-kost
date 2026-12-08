@@ -34,11 +34,15 @@ RESPONSE_KEYS = [
     "intent",
     "is_confident",
     "model",
+    # Contract 0.22 (owner-insights R3.1).
+    "nearest_topic",
     # Contract 0.16 (chatbot-conversation R18).
     "partial",
     "reply",
     "reply_type",
     "room_codes",
+    # Contract 0.22 (owner-insights R4.4).
+    "source_ids",
     "suggestions",
 ]
 
