@@ -43,4 +43,12 @@ Sebelumnya, saat menulis: unit terfokus `log-1493` (4 gagal: daftar koleksi, uru
 
 ## 6. Deploy dan uji live
 
-Dicatat setelah dijalankan.
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Pindai nilai privat (berkas berubah) | `log-1512`, `log-1530` | 0 nilai env; deret digit hanya nomor buatan di test |
+| Commit dan push | — | `25ea77f` (fitur), `529e5bd` (audit Lighthouse), `main` sama dengan `origin/main` |
+| Pemeriksaan pradeploy `kost-web` | `log-1531` | `ALL_PASS=True` (13 env, 0 variabel emulator, 0 `NEXT_PUBLIC_*`, 416 berkas unggahan, 0 terlarang, 0 CSV) |
+| Deploy B7 `kost-web` (env yang sama, `--service-account` `kost-web`) | `log-1532` | Revisi **`kost-web-00030-x5v`**, 100% trafik; rollback `kost-web-00029-sdb` tidak dipakai. `kost-ml` tidak berubah. |
+| Uji live baca-saja (tanpa POST) | `log-1533` | `/health` 200; `/pengelola/perawatan` tanpa cookie 307 ke `/pengelola/masuk`, isi halaman tidak memuat judul catatan perawatan |
+
+Revisi ini juga memuat perbaikan audit Lighthouse (`docs/testing/lighthouse.md`).

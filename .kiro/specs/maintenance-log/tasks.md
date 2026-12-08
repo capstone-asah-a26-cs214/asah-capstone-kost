@@ -13,4 +13,4 @@
 - [x] 7. Bagian "Perawatan kamar" di ringkasan bulanan. (R7)
 - [x] 8. Uji unit, emulator, dan e2e `maintenance-log.spec.ts`; percobaan negatif; gerbang `tsc`, `lint`, `test:all`, `test:e2e`. (R9.2)
 - [x] 9. Dokumen pendukung: panduan pengelola, kamus data, biaya dan kuota, catatan uji. (R9.1)
-- [ ] 10. Commit, push, pemeriksaan pradeploy, deploy `kost-web` B7, uji live baca-saja, `docs/STATUS.md`. (R9.3)
+- [x] 10. Commit, push, pemeriksaan pradeploy, deploy `kost-web` B7, uji live baca-saja, `docs/STATUS.md`. (R9.3)

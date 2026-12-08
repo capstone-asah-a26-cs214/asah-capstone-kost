@@ -6008,3 +6008,10 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Permintaan:** pemilik repo membaca dan menyetujui laporan spec 7. Dokumen saja.
 - **Isi:** tanda draf `docs/analysis/laporan-analisis-data.md` diganti keterangan persetujuan (lampiran I butir 1 ditutup); README bagian 5 dan baris Data Science main 5 menjadi "Terpenuhi"; butir 4 tetap "Sebagian" karena BQ5 belum terjawab; `requirements.md` R5.1, kamus data, `docs/keputusan.md`, dan `STATUS.md` diperbarui.
 - **Uji:** `doc-links`, `evidence-map`, `repo-secrets` (`log-1486`).
+
+### Sesi 8 Desember 2026 (spec `maintenance-log` dan audit Lighthouse)
+
+- **Permintaan:** keputusan pemilik repo 8 Desember 2026 atas "pelacakan keluhan"; requirements, design, dan tasks disetujui sekaligus; bentuk data hanya koleksi baru `maintenanceLogs`, rules tolak-semua, tanpa migrasi. Ditambah audit Lighthouse tanpa spec.
+- **Isi:** `/pengelola/perawatan`, kartu dashboard "Perawatan belum selesai", bagian "Perawatan kamar" di ringkasan bulanan, penolakan pola nomor telepon/email (`web/lib/private-contact.ts`, dipakai juga penyamar jawaban chatbot). Audit: ikon situs dari tanda logo yang sudah ada dan `fetchPriority` kartu pertama; meta description yang dialirkan dan CLS kartu "Paling banyak ditanyakan" hanya dilaporkan.
+- **Uji:** rincian di `docs/testing/maintenance-log.md` dan `docs/testing/lighthouse.md` (`log-1492` sampai `log-1533`): akhir `tsc` 0, `lint` 0, unit 91/1532, emulator 47/830, e2e 292/292; satu percobaan negatif; `pytest` tidak dijalankan karena `ml` tidak berubah.
+- **Deploy:** pradeploy `ALL_PASS`, lalu `kost-web-00030-x5v` (rollback `kost-web-00029-sdb` tidak dipakai). Uji live baca-saja: `/health` 200, `/pengelola/perawatan` tanpa sesi 307. Task 10 dicentang.
