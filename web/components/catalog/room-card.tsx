@@ -21,8 +21,9 @@ import { PhotoWithFallback } from "./photo-with-fallback";
 // One room of the catalogue (public-catalog R1.2, R1.3, R1.5, R1.11, R2.5 to
 // R2.7, R6.1, R7.4, R7.11), after docs/tampilan.md: the whole card is one
 // link to the room page. The cover photo sits in a 190 px box with the status
-// pill in its top left corner; under it the code and type with one small
-// "Simulasi" label when needed, the price, one line of house, AC, and the
+// pill in its top left corner and the code plate across its bottom edge
+// (public-refresh R3.5); under it the type with one small "Simulasi" label
+// when needed, the price in ink, one line of house, AC, and the
 // short status date (C17), and the facilities (C3). The pill is the only
 // status text of an unconfirmed card (owner, 24 November 2026). There is no
 // WhatsApp button on a card (R3.7); the room page has it.
@@ -75,10 +76,18 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
         <span className="absolute top-3 left-3">
           <StatusPill status={room.status} />
         </span>
+        {/* public-refresh R3.5 (design.md 8): the code plate, half on the
+            photo and half on the card body; the one element that breaks the
+            edge of a section. */}
+        <span
+          data-testid="card-code"
+          className="absolute bottom-0 left-4 max-w-[calc(100%-2rem)] translate-y-1/2 truncate rounded-[10px] border border-card-line bg-surface px-2.5 py-1 text-[15px] leading-5 font-extrabold text-ink shadow-front"
+        >
+          {room.code}
+        </span>
       </div>
-      <div className="flex flex-1 flex-col space-y-1.5 p-4">
+      <div className="flex flex-1 flex-col space-y-1.5 p-4 pt-8">
         <p className="break-words">
-          <span className="text-base font-bold text-ink">{room.code}</span>{" "}
           <span className="text-sm text-ink-2">
             {room.roomType}
             {room.name ? ` · ${room.name}` : ""}
@@ -100,7 +109,7 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
             <span className="text-base font-bold text-ink-2">{formatMonthlyPrice(null)}</span>
           ) : (
             <>
-              <span className="text-[20px] leading-tight font-extrabold text-accent">{formatRupiah(room.monthlyPrice)}</span>{" "}
+              <span className="text-[20px] leading-tight font-extrabold text-ink tabular-nums">{formatRupiah(room.monthlyPrice)}</span>{" "}
               <span className="text-[13px] text-ink-3">per bulan</span>
             </>
           )}

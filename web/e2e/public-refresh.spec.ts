@@ -68,7 +68,6 @@ async function openCatalog(page: Page): Promise<void> {
 // PENDING lists accent buttons whose colour belongs to a later task of this
 // spec; each task removes its own entry, and task 8 leaves the list empty.
 const PENDING: { selector: string; task: number }[] = [
-  { selector: '[data-testid="room-filter-form"] button[type="submit"]', task: 5 },
   { selector: '[data-testid="chat-widget-toggle"]', task: 8 },
 ];
 
@@ -312,6 +311,42 @@ test.describe("back layer and motion (R3, R4)", () => {
       [x, y],
     );
     expect(onTop).toBe(true);
+  });
+});
+
+test.describe("room card and filter (R2.3, R3.5)", () => {
+  for (const size of [SIZES[0], SIZES[3]]) {
+    test(`at ${size.width} px the code plate crosses the bottom edge of the card photo`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openCatalog(page);
+      const card = page.locator('[data-testid="room-card"][data-code="E2E-R-01"]');
+      const plate = await card.getByTestId("card-code").boundingBox();
+      const photo = await card.getByTestId("photo-placeholder").boundingBox();
+      expect(plate && photo).toBeTruthy();
+      if (!plate || !photo) return;
+      const photoBottom = photo.y + photo.height;
+      expect(plate.y).toBeLessThan(photoBottom);
+      expect(plate.y + plate.height).toBeGreaterThan(photoBottom);
+      // Half on the photo, half on the body (within a pixel).
+      expect(Math.abs(plate.y + plate.height / 2 - photoBottom)).toBeLessThanOrEqual(1);
+      await expect(card.getByTestId("card-code")).toHaveText("E2E-R-01");
+      // The plate does not cover the type line under it.
+      const typeLine = await card.locator("p", { hasText: "Standar" }).boundingBox();
+      expect(typeLine?.y ?? 0).toBeGreaterThanOrEqual(plate.y + plate.height);
+      expect(await card.getByTestId("card-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(
+        "rgb(30, 42, 43)",
+      );
+    });
+  }
+
+  test("the selected filter segment and the apply button are ink, not accent", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openCatalog(page);
+    const form = page.getByTestId("room-filter-form");
+    const apply = form.getByRole("button", { name: "Terapkan" });
+    expect(await apply.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(30, 42, 43)");
+    const selected = form.locator("label:has(input:checked)").first();
+    expect(await selected.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(30, 42, 43)");
   });
 });
 

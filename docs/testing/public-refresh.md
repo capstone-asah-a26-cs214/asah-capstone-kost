@@ -126,3 +126,38 @@ Penggantian satu baris lewat `sed` (diperiksa dengan `git diff`): kelas di `cata
 | `npx tsc --noEmit`, `npm run lint` | `log-1614` | 0 error, 0 masalah |
 | `npm run test:all` | `log-1615` | Unit 95 / 1.609, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` | `log-1616` | 332/332 lulus |
+
+## Task 5 — Kartu kamar dan saringan
+
+Perubahan:
+
+- `room-card.tsx`:
+  - kode kamar pindah ke pelat `card-code` di tepi bawah foto (`absolute bottom-0 translate-y-1/2`, latar `surface`, garis `card-line`, bayangan `shadow-front`);
+  - badan kartu `pt-8`, sehingga pelat tidak menutupi baris tipe;
+  - harga `ink` dengan `tabular-nums`.
+- `room-filter-form.tsx`:
+  - segmen terpilih dan "Terapkan" berlatar `ink` (hover `ink-2`);
+  - ikon saringan `ink-2`;
+  - kotak centang `accent-ink`.
+- `tests/room-card.test.ts`: kelas pelat, posisi pelat di dalam kotak foto sebelum harga, harga `text-ink`, tanpa `text-accent`.
+- `e2e/catalog.spec.ts`: kode diperiksa di `card-code`, baris pertama berisi tipe saja (2 tempat).
+- `e2e/public-refresh.spec.ts`:
+  - di 360 dan 1280 px, pelat memotong tepi bawah foto tepat di tengahnya (selisih paling banyak 1 px);
+  - baris tipe di bawah pelat, dan warna harga `ink`;
+  - segmen terpilih dan "Terapkan" berwarna `ink`;
+  - baris `PENDING` Task 5 dihapus.
+- Kartu "Paling banyak ditanyakan" tidak memakai `RoomCard`, jadi tinggi ruang memuatnya tidak berubah.
+
+Kegagalan di subset pertama (`log-1617`, 92 lulus, 3 gagal) dan perbaikannya:
+
+- `catalog.spec.ts`, test simulasi, masih mengharapkan kode di baris tipe. Diperbaiki.
+- Test pelat di 360 dan 1280 px mengukur `<p>` pertama kartu. Pada kamar tanpa foto, `<p>` itu adalah teks pengganti foto. Diperbaiki dengan mencari baris yang memuat tipe "Standar".
+- Putaran ulang kedua spec itu (`log-1618`) lulus 57/57.
+
+Penggantian satu baris lewat `sed` (diperiksa dengan `git diff`): kelas di `room-filter-form.tsx`, dua baris `e2e/catalog.spec.ts`, dan satu baris `e2e/public-refresh.spec.ts`.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | `log-1619` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1620` | Unit 95 / 1.610, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1621` | 335/335 lulus |

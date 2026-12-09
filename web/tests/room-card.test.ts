@@ -50,11 +50,26 @@ describe("RoomCard (R1.2, R1.3)", () => {
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(html).toMatch(/<a [^>]*href="\/kamar\/UJI-K1"/);
     const text = textOf(html);
-    expect(text).toContain("UJI-K1 Standar · Kamar sudut");
+    expect(html).toMatch(/<span data-testid="card-code"[^>]*>UJI-K1<\/span>/);
+    expect(text).toContain("Standar · Kamar sudut");
     expect(text).toContain("Rp750.000 per bulan");
     expect(text).toContain("Rumah depan · AC · Diperbarui 22\u00A0Nov");
     expect(text).not.toContain("November");
     expect(text).toContain("Kasur, Lemari");
+  });
+
+  it("puts the code on a plate across the bottom edge of the photo, and the price in ink (public-refresh R2.3, R3.5)", () => {
+    const html = render(room());
+    const plate = html.match(/<span data-testid="card-code" class="([^"]*)"/)?.[1] ?? "";
+    for (const name of ["absolute", "bottom-0", "translate-y-1/2", "bg-surface", "border-card-line", "text-ink", "shadow-front"]) {
+      expect(plate.split(" ")).toContain(name);
+    }
+    // The plate sits inside the photo box, after the status pill.
+    expect(html.indexOf('data-testid="card-code"')).toBeGreaterThan(html.indexOf("<img"));
+    expect(html.indexOf('data-testid="card-code"')).toBeLessThan(html.indexOf('data-testid="card-price"'));
+    const price = html.match(/<p data-testid="card-price"><span class="([^"]*)"/)?.[1] ?? "";
+    expect(price.split(" ")).toContain("text-ink");
+    expect(html).not.toMatch(/text-accent/);
   });
 
   it("writes the short WIB date in a time element with the full date as its title (R1.11)", () => {

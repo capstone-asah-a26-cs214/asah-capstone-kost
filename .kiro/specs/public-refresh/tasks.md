@@ -33,7 +33,7 @@
   - `catalog-header.tsx` (logo `ink`, tombol kepala bergaris), `catalog-contact.tsx` (blok "Ada pertanyaan?" menjadi kartu `surface`), `ask-manager-link.tsx` (latar aksen).
   - E2E baru "satu aksen per layar" untuk `/` di 5 ukuran, dan percobaan negatif (`design.md` 13).
 
-- [ ] **Task 5 — Kartu kamar dan saringan**
+- [x] **Task 5 — Kartu kamar dan saringan**
   - Requirement: R2.3, R3.5, R6.3, R6.6.
   - `room-card.tsx`: harga `ink`, pelat kode menembus tepi foto, ruang atas badan kartu.
   - `room-filter-form.tsx`: segmen terpilih dan `"Terapkan"` `ink`, ikon `ink-2`, kotak centang `accent-ink`.

@@ -108,7 +108,8 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
 
     const a1 = page.locator('[data-testid="room-card"][data-code="E2E-K-A1"]');
     await expect(a1).toHaveAttribute("href", "/kamar/E2E-K-A1");
-    await expect(a1.locator("p").first()).toHaveText("E2E-K-A1 Standar · Kamar depan");
+    await expect(a1.getByTestId("card-code")).toHaveText("E2E-K-A1");
+    await expect(a1.locator("p").first()).toHaveText("Standar · Kamar depan");
     await expect(a1.getByTestId("card-price")).toHaveText("Rp900.000 per bulan");
     await expect(a1.getByTestId("card-facts")).toHaveText(`Rumah depan · AC · Diperbarui ${STATUS_DATE}`);
     expect(STATUS_DATE).toBe("20\u00A0Nov");
@@ -187,7 +188,7 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     // task 9a).
     await expect(a2.getByTestId("simulated-label")).toHaveText(["Simulasi"]);
     // The label is in the line of the code and the type.
-    await expect(a2.getByTestId("simulated-label").locator("xpath=..")).toHaveText("E2E-K-A2 Besar Simulasi");
+    await expect(a2.getByTestId("simulated-label").locator("xpath=..")).toHaveText("Besar Simulasi");
     await expect(a2).not.toContainText("Data simulasi");
     await expect(a2).not.toContainText("Status hunian simulasi");
     await expect(page.locator('[data-code="E2E-K-A1"]').getByTestId("simulated-label")).toHaveCount(0);

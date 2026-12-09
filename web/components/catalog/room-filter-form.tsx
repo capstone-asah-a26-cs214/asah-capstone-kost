@@ -21,7 +21,7 @@ export const APPLY_FILTER_LABEL = "Terapkan";
 export const CLEAR_FILTER_LABEL = "Reset";
 
 const SEGMENT_LABEL_CLASS =
-  "relative flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-control-line bg-surface px-2 text-center text-[13px] font-semibold text-ink transition-colors hover:border-ink has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
+  "relative flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-control-line bg-surface px-2 text-center text-[13px] font-semibold text-ink transition-colors hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
 
 const CHECKBOX_LABEL_CLASS =
   "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-control-line bg-surface px-3 py-2 text-sm text-ink transition-colors hover:border-ink";
@@ -56,7 +56,7 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
           className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink md:hidden [&::-webkit-details-marker]:hidden"
         >
           <span className="inline-flex items-center gap-2">
-            <SlidersIcon className="h-4 w-4 shrink-0 text-accent" />
+            <SlidersIcon className="h-4 w-4 shrink-0 text-ink-2" />
             <span>{mobileSummaryLabel}</span>
           </span>
           <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
@@ -124,7 +124,7 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
                   name={FILTER_PARAMS.privateBathroom}
                   value={FLAG_ENABLED_VALUE}
                   defaultChecked={filter.privateBathroom}
-                  className="h-5 w-5 shrink-0 accent-accent"
+                  className="h-5 w-5 shrink-0 accent-ink"
                 />
                 <span>Kamar mandi dalam</span>
               </label>
@@ -135,7 +135,7 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
                   name={FILTER_PARAMS.availableOnly}
                   value={FLAG_ENABLED_VALUE}
                   defaultChecked={filter.availableOnly}
-                  className="h-5 w-5 shrink-0 accent-accent"
+                  className="h-5 w-5 shrink-0 accent-ink"
                 />
                 <span>Hanya yang tersedia</span>
               </label>
@@ -160,7 +160,7 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
               )}
               <button
                 type="submit"
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-accent px-5 text-sm font-bold text-surface transition-colors hover:bg-accent-hover md:order-2 md:flex-none lg:order-1 lg:w-full"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-ink px-5 text-sm font-bold text-surface transition-colors hover:bg-ink-2 md:order-2 md:flex-none lg:order-1 lg:w-full"
               >
                 {APPLY_FILTER_LABEL}
               </button>
