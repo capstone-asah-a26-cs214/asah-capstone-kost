@@ -21,7 +21,7 @@ export const APPLY_FILTER_LABEL = "Terapkan";
 export const CLEAR_FILTER_LABEL = "Reset";
 
 const SEGMENT_LABEL_CLASS =
-  "relative flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-control-line bg-surface px-2 text-center text-[13px] font-semibold text-ink transition-colors hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-surface has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink";
+  "relative flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-control-line bg-surface px-2 text-center text-[13px] font-bold text-ink transition-colors hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-surface has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink";
 
 const CHECKBOX_LABEL_CLASS =
   "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-control-line bg-surface px-3 py-2 text-sm text-ink transition-colors hover:border-ink";
@@ -70,11 +70,11 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
           data-testid="room-filter-form"
           className="mt-3 space-y-4 rounded-2xl border border-card-line bg-surface p-4 md:mt-0"
         >
-          <h3 className="text-sm font-extrabold text-ink">{FILTER_FORM_TITLE}</h3>
+          <h3 className="text-sm font-bold text-ink">{FILTER_FORM_TITLE}</h3>
 
           <div className="space-y-3.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 lg:flex lg:flex-col lg:gap-3.5">
             <fieldset className="space-y-1.5">
-              <legend className="text-xs font-semibold text-ink-2">Pendingin</legend>
+              <legend className="text-xs font-bold text-ink-2">Pendingin</legend>
               <div className="grid grid-cols-3 gap-1.5">
                 {[
                   { value: "", label: "Semua" },
@@ -96,7 +96,7 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
             </fieldset>
 
             <fieldset className="space-y-1.5">
-              <legend className="text-xs font-semibold text-ink-2">Rumah</legend>
+              <legend className="text-xs font-bold text-ink-2">Rumah</legend>
               <div className="grid grid-cols-3 gap-1.5">
                 {[
                   { value: "", label: "Semua" },
@@ -153,7 +153,7 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
                 /* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */
                 <a
                   href="/"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink md:order-1 lg:order-2 lg:w-full"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink md:order-1 lg:order-2 lg:w-full"
                 >
                   {CLEAR_FILTER_LABEL}
                 </a>
@@ -180,7 +180,7 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
               href={chip.removeHref}
               data-testid={`filter-chip-${chip.key}`}
               aria-label={`Hapus saringan ${chip.label}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control-line bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control-line bg-surface px-3.5 text-sm font-bold text-ink transition-colors hover:border-ink"
             >
               <span>{chip.label}</span>
               <CloseIcon className="h-3.5 w-3.5 shrink-0 text-ink-2" />

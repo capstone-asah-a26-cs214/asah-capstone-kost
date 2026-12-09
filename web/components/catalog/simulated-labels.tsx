@@ -21,7 +21,7 @@ function SimulatedLabel({ text }: { text: string }) {
   return (
     <span
       data-testid="simulated-label"
-      className="inline-flex rounded-lg bg-simulated-bg px-2.5 py-1 text-[12px] leading-tight font-semibold text-simulated-ink"
+      className="inline-flex rounded-lg bg-simulated-bg px-2.5 py-1 text-[12px] leading-tight font-bold text-simulated-ink"
     >
       {text}
     </span>

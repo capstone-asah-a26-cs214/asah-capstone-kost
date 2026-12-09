@@ -33,7 +33,7 @@ export function PublicFaqView({ entries, site }: Props) {
       <div className="space-y-3">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
         >
           <ArrowRightIcon className="h-4 w-4 shrink-0 rotate-180" />
           Kembali ke katalog kamar
@@ -41,7 +41,7 @@ export function PublicFaqView({ entries, site }: Props) {
 
         <header className="space-y-2">
           <p className="text-[13px] font-bold text-ink-3">Informasi umum · {site.name}</p>
-          <h1 className="text-[26px] leading-tight font-extrabold text-ink md:text-[32px]">
+          <h1 className="text-[26px] leading-tight font-bold text-ink md:text-[32px]">
             {FAQ_PUBLIC_TITLE}
           </h1>
           <p className="max-w-[70ch] text-[15px] leading-relaxed text-ink-2">{FAQ_PUBLIC_SUBTITLE}</p>
@@ -57,7 +57,7 @@ export function PublicFaqView({ entries, site }: Props) {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink hover:border-ink"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink hover:border-ink"
             >
               Lihat katalog kamar
             </Link>
@@ -77,7 +77,7 @@ export function PublicFaqView({ entries, site }: Props) {
                 <li key={group.topic}>
                   <a
                     href={`#topik-${group.topic}`}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-card-line bg-page px-3 text-sm font-semibold text-ink transition-colors hover:border-ink lg:w-full lg:border-0 lg:bg-transparent lg:px-2"
+                    className="inline-flex min-h-11 items-center rounded-xl border border-card-line bg-page px-3 text-sm font-bold text-ink transition-colors hover:border-ink lg:w-full lg:border-0 lg:bg-transparent lg:px-2"
                   >
                     {group.label}
                   </a>
@@ -97,7 +97,7 @@ export function PublicFaqView({ entries, site }: Props) {
                 data-topic={group.topic}
                 className="scroll-mt-20 space-y-3 rounded-2xl border border-card-line bg-surface p-4 md:p-5"
               >
-                <h2 id={`heading-${group.topic}`} className="text-lg font-extrabold text-ink">
+                <h2 id={`heading-${group.topic}`} className="text-lg font-bold text-ink">
                   {group.label}
                 </h2>
                 <dl className="divide-y divide-card-line">
@@ -126,7 +126,7 @@ export function PublicFaqView({ entries, site }: Props) {
         className="flex flex-col gap-4 rounded-2xl border border-card-line bg-surface p-5 md:flex-row md:items-center md:justify-between"
       >
         <div className="space-y-1">
-          <h2 id="faq-ask-title" className="text-lg font-extrabold text-ink">
+          <h2 id="faq-ask-title" className="text-lg font-bold text-ink">
             Masih ada pertanyaan lain?
           </h2>
           <p className="max-w-[70ch] text-[15px] text-ink-2">

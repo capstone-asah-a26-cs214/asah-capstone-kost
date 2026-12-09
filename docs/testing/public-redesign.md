@@ -50,3 +50,38 @@ Perubahan:
 | `npm run test:e2e` run 1 | `log-1702` | 353 lulus, 1 gagal: test baru `public-refresh.spec.ts:162` — bagian publik lulus, tetapi locator panel `[data-status="unconfirmed"]` pertama mengambil kotak jumlah di atas daftar (garis solid, teks "Belum terkonfirmasi 1", tanpa ikon), bukan pil baris. Locator dipersempit ke `[data-code="E2E-R-09"]` |
 | Test itu saja | `log-1703` | 1/1 lulus |
 | `npm run test:e2e` run 2 | `log-1704` | **354/354 lulus** |
+
+## Task 3 — Huruf Atkinson Hyperlegible khusus publik
+
+Lisensi diperiksa lebih dulu (R5.4): `google/fonts` `ofl/atkinsonhyperlegible/METADATA.pb` memuat `name: "Atkinson Hyperlegible"`, `license: "OFL"`, `copyright: "Copyright 2020 Braille Institute of America, Inc."` (keempat berkas: Regular, Italic, Bold, BoldItalic), `date_added: "2021-04-30"`, sumber `github.com/googlefonts/atkinson-hyperlegible`; `OFL.txt` berbaris "SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007". Dibaca 10 Desember 2026. Data `next/font` (`font-data.json` di `next` terpasang) mencatat berat 400 dan 700 saja, subset `latin` dan `latin-ext`.
+
+Perubahan:
+
+- `web/lib/fonts/public-font.ts` (Atkinson Hyperlegible 400/700, `--font-atkinson`) dan `web/lib/fonts/panel-font.ts` (Plus Jakarta Sans, dipindah dari `web/app/layout.tsx`).
+- `web/app/(public)/layout.tsx`: `publicFont.variable` dan `font-public`. Baru `web/app/pengelola/layout.tsx` (`display: contents`): `panelFont.variable` dan `font-sans` untuk `/pengelola/masuk` dan panel. `web/app/layout.tsx`: tanpa huruf.
+- `web/app/globals.css`: `--font-public`; `--font-sans` dengan cadangan di dalam `var()` supaya `<body>` tanpa variabel tetap sans-serif sistem.
+- 23 berkas publik (`components/catalog/*`, `app/(public)/**`): `font-semibold` dan `font-extrabold` menjadi `font-bold` (skrip satu baris `perl -pi -e 's/\bfont-(semibold|extrabold)\b/font-bold/g'`; `git diff` diperiksa, tidak ada kelas ganda). `components/ui/status-pill.tsx` (dipakai panel) tidak diubah.
+- `web/e2e/fonts.spec.ts` ditulis ulang: setiap berkas `.woff2` yang diminta dipetakan ke keluarganya lewat aturan `@font-face` halaman (URL relatif terhadap berkas CSS). Halaman publik (`/`, `/kamar/E2E-HURUF`, `/biaya-dan-aturan`): setiap unduhan huruf adalah Atkinson Hyperlegible, tanpa aturan `@font-face` Plus Jakarta, pramuat di header `Link` hanya Atkinson, H1 memakai Atkinson, tanpa host Google. Halaman pengelola (`/pengelola/masuk`, `/pengelola/kamar`): pramuat, `@font-face`, dan H1 hanya Plus Jakarta Sans, Atkinson tidak termuat sebagai `FontFace`.
+- `docs/tampilan.md` "Huruf", `docs/keputusan.md` (baris K6), `requirements.md` R5.3 dan R11.4, `design.md` bagian 3, 8, 12.
+
+Temuan selama task (spec diperbarui sebelum kode dianggap selesai):
+
+1. Run pertama `fonts.spec.ts` (`log-1706`, 5 gagal) memakai URL `@font-face` relatif terhadap dokumen; diperbaiki menjadi relatif terhadap `sheet.href` (`log-1707`).
+2. `log-1707`: halaman publik masih meminta berkas Plus Jakarta (`d8aeca813a9ab546-…woff2`), dan `/pengelola/masuk` meminta Atkinson 700. `.next/server/next-font-manifest.json` menunjukkan `/`, `/kamar/[code]`, dan `/biaya-dan-aturan` membawa berkas Plus Jakarta. Penyebab: huruf panel yang dipasang di `app/error.tsx`, `app/not-found.tsx`, dan `app/global-error.tsx` masuk manifest setiap route. Setelah ketiganya tidak memuat `next/font` (build `log-1708`, `log-1709`), manifest halaman publik hanya berisi dua berkas Atkinson (400, 700) dan halaman panel hanya Plus Jakarta. Halaman error akar kini memakai sans-serif sistem (R5.3 dan R11.4 direvisi; asumsi sampai dikonfirmasi pemilik repo).
+3. Berkas Atkinson di `/pengelola/masuk` datang dari prefetch tautan "Kembali ke katalog" ke `/`, bukan dari halaman itu (manifestnya hanya Plus Jakarta). R5.3 direvisi: unduhan spekulatif itu tidak dihitung; test panel memeriksa pramuat header `Link`, `@font-face`, dan huruf terpakai halaman itu sendiri.
+4. `log-1710`: pramuat huruf tidak ada di tag `<link>` HTML, melainkan di header respons `Link`; test membaca keduanya (`log-1711`, 5/5 lulus).
+
+Percobaan negatif: `app/error.tsx` disalin ke scratchpad, huruf panel dipasang kembali, build ulang; `fonts.spec.ts` gagal di ketiga halaman publik (3 gagal, 2 lulus untuk panel, exit 1); berkas dipulihkan dari salinan, SHA-256 sebelum dan sesudah sama (`log-1712`).
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `fonts.spec.ts` saja, iterasi | `log-1706`, `log-1707`, `log-1710` | Gagal (rincian di atas), diperbaiki |
+| Build dan manifest huruf | `log-1708`, `log-1709` | Build berhasil; manifest publik hanya Atkinson sesudah perbaikan |
+| `fonts.spec.ts` saja | `log-1711` | 5/5 lulus |
+| Percobaan negatif | `log-1712` | Test publik gagal seperti diharapkan; berkas pulih sama persis |
+| `npx tsc --noEmit`, `npm run lint` | `log-1705`, `log-1713` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1714` | Unit 97 berkas / 1.643 test, emulator 49 berkas / 848 test, semua lulus |
+| `npm run test:e2e` run 1 | `log-1715` | 354 lulus, 1 gagal: `most-asked.spec.ts:251` "at 1280 px the list keeps a screen and this section less than its card without clicks" — ruang memuat `lg:min-h-44` 176 px > kartu tanpa klik 173 px (dulu 193 px; kartu memendek karena metrik Atkinson). Penurunan nyata akibat huruf baru, bukan kegagalan acak |
+| Perbaikan ruang memuat Desktop `lg:min-h-40` (160 px); `most-asked-view.test.ts`, komentar, dan `docs/tampilan.md` "Status memuat" diperbarui; `tsc`, `lint`, dua test unit | `log-1716` | 0 error, 0 masalah, 20/20 lulus |
+| `npm run test:all` | `log-1717` | Unit 97 / 1.643, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` run 2 | `log-1718` | **355/355 lulus** |

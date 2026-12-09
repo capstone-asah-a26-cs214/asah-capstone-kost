@@ -97,7 +97,7 @@ export function RoomGallery({ code, photos }: Props) {
               {total > 1 && (
                 <span
                   data-testid="photo-counter"
-                  className="absolute right-3 bottom-3 rounded-full bg-panel-bg px-2.5 py-1 text-[12px] font-semibold text-panel-ink"
+                  className="absolute right-3 bottom-3 rounded-full bg-panel-bg px-2.5 py-1 text-[12px] font-bold text-panel-ink"
                 >
                   {index + 1} / {total}
                 </span>

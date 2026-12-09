@@ -40,7 +40,7 @@ export async function SimilarRoomsSection({ room }: { room: PublicRoom }) {
       data-kind={kind}
       className="order-8 space-y-3 md:col-span-2 lg:order-none lg:col-span-12 lg:col-start-1"
     >
-      <h2 id="similar-rooms-title" className="text-lg font-extrabold text-ink">
+      <h2 id="similar-rooms-title" className="text-lg font-bold text-ink">
         {title}
       </h2>
       <p className="text-sm text-ink-2">{note}</p>

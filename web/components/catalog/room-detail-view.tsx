@@ -74,7 +74,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
       <div className="order-1 flex items-center justify-between gap-3 md:col-span-2 lg:hidden">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
         >
           <ArrowRightIcon className="h-4 w-4 shrink-0 rotate-180" />
           {ALL_ROOMS_LABEL}
@@ -90,12 +90,12 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
       >
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
+          className="inline-flex min-h-11 items-center font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
         >
           {ALL_ROOMS_LABEL}
         </Link>
         <span aria-hidden="true">/</span>
-        <span className="font-semibold text-ink">{room.code}</span>
+        <span className="font-bold text-ink">{room.code}</span>
       </nav>
 
       {/* Gallery (left 7 cols on Desktop) */}
@@ -122,13 +122,13 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
                 />
                 {/* [turunan C20] Code and type together with H1 room name. */}
                 <h1>
-                  <span className="block text-sm font-semibold text-ink-3">
+                  <span className="block text-sm font-bold text-ink-3">
                     Kamar {room.code}
                     {room.name ? ` · ${room.roomType}` : ""}
                   </span>{" "}
                   <span
                     data-testid="room-title"
-                    className="block text-[26px] leading-tight font-extrabold text-ink"
+                    className="block text-[26px] leading-tight font-bold text-ink"
                   >
                     {room.name ?? room.roomType}
                   </span>
@@ -145,7 +145,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
                   <span className="text-lg font-bold text-ink-2">{formatMonthlyPrice(null)}</span>
                 ) : (
                   <>
-                    <span className="text-[26px] leading-tight font-extrabold text-ink tabular-nums">
+                    <span className="text-[26px] leading-tight font-bold text-ink tabular-nums">
                       {formatRupiah(room.monthlyPrice)}
                     </span>{" "}
                     <span className="text-sm text-ink-3">per bulan</span>
@@ -158,7 +158,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
               <RoomStatus status={room.status} statusUpdatedAt={room.statusUpdatedAt} />
               {/* catalog-reach R3.1: only a date in effect reaches the page. */}
               {room.availableFrom !== null && (
-                <p data-testid="available-from" className="text-sm font-semibold text-ink">
+                <p data-testid="available-from" className="text-sm font-bold text-ink">
                   {availableFromText(room.availableFrom)}
                 </p>
               )}
@@ -191,7 +191,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
                   <dt className="text-[12px] text-ink-3">{SIZE_TILE_LABEL}</dt>
                   <dd className="text-sm font-bold text-ink">
                     <span data-testid="room-size-dimensions">{formatRoomSize(size)}</span>{" "}
-                    <span data-testid="room-size-area" className="block text-[12px] font-semibold text-ink-2">
+                    <span data-testid="room-size-area" className="block text-[12px] font-bold text-ink-2">
                       {formatRoomArea(size)}
                     </span>
                   </dd>
@@ -217,7 +217,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
         aria-labelledby="facilities-title"
         className="order-4 space-y-3 rounded-2xl border border-card-line bg-surface p-4 md:col-span-2 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-3 lg:p-5"
       >
-        <h2 id="facilities-title" className="text-lg font-extrabold text-ink">
+        <h2 id="facilities-title" className="text-lg font-bold text-ink">
           {FACILITIES_TITLE}
         </h2>
         {room.facilities.length > 0 ? (

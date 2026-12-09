@@ -34,7 +34,7 @@ export function ShareLink({ url, label }: Props) {
 
   return (
     <div className="min-w-0 space-y-2">
-      <label htmlFor={id} className="block text-[13px] font-semibold text-ink-2">
+      <label htmlFor={id} className="block text-[13px] font-bold text-ink-2">
         {label}
       </label>
       <input
@@ -49,7 +49,7 @@ export function ShareLink({ url, label }: Props) {
       <button
         type="button"
         onClick={copy}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink transition-colors hover:border-ink"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
       >
         <CopyIcon className="h-4 w-4 shrink-0" />
         {COPY_LINK_LABEL}

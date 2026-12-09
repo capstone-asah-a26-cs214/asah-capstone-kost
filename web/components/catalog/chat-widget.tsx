@@ -191,7 +191,7 @@ function SuggestionPills({
           data-testid="chat-suggestion"
           disabled={disabled}
           onClick={() => onPick(text)}
-          className="inline-flex min-h-11 items-center rounded-full border border-control-line bg-surface px-3.5 text-left text-sm font-semibold text-ink transition-colors hover:border-ink disabled:opacity-60"
+          className="inline-flex min-h-11 items-center rounded-full border border-control-line bg-surface px-3.5 text-left text-sm font-bold text-ink transition-colors hover:border-ink disabled:opacity-60"
         >
           {text}
         </button>
@@ -481,7 +481,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
   function renderWhatsappAction(variant: "option" | "prominent" = "prominent") {
     if (whatsappUrl === null) {
       return (
-        <p data-testid="chat-whatsapp-missing" className="text-xs font-semibold text-ink-2">
+        <p data-testid="chat-whatsapp-missing" className="text-xs font-bold text-ink-2">
           {WHATSAPP_MISSING_NOTE}
         </p>
       );
@@ -494,7 +494,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
           rel="noopener noreferrer"
           data-testid="chat-whatsapp-link"
           data-variant="option"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control-line bg-surface px-3.5 text-sm font-semibold text-ink transition-colors hover:border-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control-line bg-surface px-3.5 text-sm font-bold text-ink transition-colors hover:border-ink"
         >
           <MessageIcon className="h-4 w-4 shrink-0" />
           {CHAT_WHATSAPP_OPTION_LABEL}
@@ -576,7 +576,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-surface">
                 <MessageIcon className="h-4 w-4 shrink-0" />
               </span>
-              <h2 id={titleId} className="truncate text-base leading-tight font-extrabold text-ink">
+              <h2 id={titleId} className="truncate text-base leading-tight font-bold text-ink">
                 {CHAT_WIDGET_TITLE}
               </h2>
             </div>
@@ -588,7 +588,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="chat-manager-link"
-                  className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-semibold whitespace-nowrap text-ink underline underline-offset-2 transition-colors hover:decoration-2"
+                  className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-bold whitespace-nowrap text-ink underline underline-offset-2 transition-colors hover:decoration-2"
                 >
                   {CHAT_MANAGER_LINK_LABEL}
                 </a>
@@ -675,7 +675,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                         <p className="max-w-[70ch] whitespace-pre-wrap">{turn.content}</p>
                         {turn.roomCodes.length > 0 && (
                           <div data-testid="chat-room-links" className="space-y-1.5 pt-1">
-                            <p className="text-xs font-semibold text-ink-2">
+                            <p className="text-xs font-bold text-ink-2">
                               {CHAT_RELATED_ROOMS_LABEL}
                             </p>
                             <div className="flex flex-wrap gap-2">
@@ -740,7 +740,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                 data-testid="chat-error"
                 className="space-y-3 rounded-2xl bg-error-bg p-3.5 text-sm text-error-ink"
               >
-                <p className="font-semibold">{requestError}</p>
+                <p className="font-bold">{requestError}</p>
                 <div>{renderWhatsappAction()}</div>
               </div>
             )}
@@ -785,7 +785,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                     <span
                       role="alert"
                       data-testid="chat-validation-error"
-                      className="font-semibold text-error-ink"
+                      className="font-bold text-error-ink"
                     >
                       {validationError}
                     </span>
@@ -810,7 +810,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
             >
               <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 <span>{CHAT_PRIVACY_SHORT_NOTICE} </span>
-                <span className="font-semibold text-ink underline">
+                <span className="font-bold text-ink underline">
                   {CHAT_PRIVACY_INFO_LABEL}
                 </span>
               </summary>

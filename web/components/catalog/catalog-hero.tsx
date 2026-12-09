@@ -43,12 +43,12 @@ const PRIMARY_CTA =
   "inline-flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-ink bg-accent px-5 text-base font-bold text-ink shadow-front transition-colors hover:bg-accent-hover md:w-auto";
 
 const SECONDARY_CTA =
-  "hidden min-h-12 items-center justify-center gap-2 rounded-xl border border-control-line bg-surface px-5 text-base font-semibold text-ink transition-colors hover:border-ink md:inline-flex";
+  "hidden min-h-12 items-center justify-center gap-2 rounded-xl border border-control-line bg-surface px-5 text-base font-bold text-ink transition-colors hover:border-ink md:inline-flex";
 
 export const HERO_TITLE_CLASS =
-  "text-[30px] leading-[1.1] font-extrabold tracking-[-0.02em] text-balance text-ink md:text-[40px] xl:text-[46px]";
+  "text-[30px] leading-[1.1] font-bold tracking-[-0.02em] text-balance text-ink md:text-[40px] xl:text-[46px]";
 
-const FACT_ROW = "flex items-start gap-2 text-[15px] leading-[22px] font-semibold text-ink-2";
+const FACT_ROW = "flex items-start gap-2 text-[15px] leading-[22px] font-bold text-ink-2";
 
 export type CatalogHeroProps = {
   // null when the rooms could not be read (R1.7: "Lihat semua kamar").
@@ -145,7 +145,7 @@ export function CatalogHero({ rooms, kostFacts, faqLinkShown, whatsappUrl, class
                       <Link
                         href={FAQ_PUBLIC_ROUTE}
                         data-testid="hero-electricity-faq-link"
-                        className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
+                        className="inline-flex min-h-11 items-center text-[15px] font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
                       >
                         {FAQ_PUBLIC_LINK_LABEL}
                       </Link>

@@ -49,12 +49,18 @@
   --shadow-front: 0 6px 16px rgb(30 42 43 / 0.18);
 }
 
-/* Plus Jakarta Sans from next/font, served by kost-web (public-catalog
-   R7.10). The variable is set on <html> in app/layout.tsx; "inline" makes the
-   utility read it where it is used. The system sans-serif shows while the
-   file loads (display: swap). */
+/* Fonts from next/font, served by kost-web (public-catalog R7.10).
+   public-redesign R5: `font-sans` is Plus Jakarta Sans, whose variable is set
+   by app/pengelola/layout.tsx (the root error pages show the system
+   sans-serif); `font-public` is
+   Atkinson Hyperlegible, whose variable is set by app/(public)/layout.tsx.
+   "inline" makes each utility read its variable where it is used; where the
+   variable is not set (the bare <body>), the var() fallback keeps a valid
+   system sans-serif. The system sans-serif also shows while a file loads
+   (display: swap). */
 @theme inline {
-  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-plus-jakarta-sans, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+  --font-public: var(--font-atkinson, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {

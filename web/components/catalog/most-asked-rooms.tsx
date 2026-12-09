@@ -45,10 +45,12 @@ export async function MostAskedRooms() {
 // The loading view sits where the final card goes and keeps a little less
 // room than the card in its smallest (no clicks) state: 173 px on a phone,
 // 130 px on a tablet, and 193 px in the desktop side panel, measured on
-// 8 December 2026. Sections below it never move up when the card arrives
+// 8 December 2026; with Atkinson Hyperlegible (public-redesign Task 3) the
+// desktop card is 173 px, so the desktop room is 160 px (lg:min-h-40), as on
+// a phone. Sections below it never move up when the card arrives
 // (owner's decision of 8 December 2026, docs/tampilan.md "Status memuat").
 export const MOST_ASKED_LOADING_CLASS =
-  "min-h-40 text-sm text-ink-2 md:col-span-2 md:min-h-32 lg:col-span-1 lg:col-start-1 lg:row-start-4 lg:mt-5 lg:min-h-44";
+  "min-h-40 text-sm text-ink-2 md:col-span-2 md:min-h-32 lg:col-span-1 lg:col-start-1 lg:row-start-4 lg:mt-5 lg:min-h-40";
 
 export function MostAskedLoading() {
   return (
@@ -63,7 +65,7 @@ type Props = { result: MostAskedResult; failed?: undefined } | { failed: true; r
 export function MostAskedView(props: Props) {
   return (
     <section aria-labelledby="most-asked-title" data-testid="most-asked" className={CARD_CLASS}>
-      <h2 id="most-asked-title" className="text-lg font-extrabold text-ink">
+      <h2 id="most-asked-title" className="text-lg font-bold text-ink">
         {MOST_ASKED_TITLE}
       </h2>
       {props.failed ? <MostAskedFailed /> : <MostAskedContent result={props.result} />}
@@ -100,7 +102,7 @@ function MostAskedContent({ result }: { result: MostAskedResult }) {
                 data-rank={room.rank}
                 className="flex h-full min-h-11 w-full items-center gap-3 rounded-xl border border-card-line px-3 py-2 text-ink transition-colors hover:border-ink"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-page text-sm font-extrabold text-ink">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-page text-sm font-bold text-ink">
                   <span className="sr-only">{RANK_LABEL} </span>
                   {room.rank}
                 </span>
@@ -110,7 +112,7 @@ function MostAskedContent({ result }: { result: MostAskedResult }) {
                     {room.isSimulated && (
                       <span
                         data-testid="simulated-label"
-                        className="inline-flex rounded-lg bg-simulated-bg px-2 py-0.5 text-[12px] leading-tight font-semibold text-simulated-ink"
+                        className="inline-flex rounded-lg bg-simulated-bg px-2 py-0.5 text-[12px] leading-tight font-bold text-simulated-ink"
                       >
                         {SIMULATED_SHORT_LABEL}
                       </span>
@@ -119,7 +121,7 @@ function MostAskedContent({ result }: { result: MostAskedResult }) {
                   <span className="block text-[13px] text-ink-2">
                     {room.name ? `${room.roomType} · ${room.name}` : room.roomType}
                   </span>
-                  <span data-testid="most-asked-clicks" className="block text-[13px] font-semibold text-ink">
+                  <span data-testid="most-asked-clicks" className="block text-[13px] font-bold text-ink">
                     {`${room.whatsappClicks} ${result.countLabel}`}
                   </span>
                 </span>
@@ -136,12 +138,12 @@ function MostAskedContent({ result }: { result: MostAskedResult }) {
 function MostAskedFailed() {
   return (
     <div role="alert" data-testid="most-asked-failed" className="space-y-3">
-      <p className="text-sm font-semibold text-error-ink">{MOST_ASKED_FAILED_TEXT}</p>
+      <p className="text-sm font-bold text-error-ink">{MOST_ASKED_FAILED_TEXT}</p>
       {/* A plain link, so the retry is a full new request. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a reload, not client navigation */}
       <a
         href="/"
-        className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink"
+        className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-bold text-ink"
       >
         Muat ulang
       </a>

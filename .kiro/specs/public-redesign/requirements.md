@@ -102,7 +102,7 @@ Acceptance criteria:
 
 - **5.1** THE halaman publik SHALL memakai Atkinson Hyperlegible (berat 400 dan 700) lewat `next/font/google`, menggantikan Plus Jakarta Sans hanya di halaman publik; halaman pengelola tetap Plus Jakarta Sans (Keputusan K5).
 - **5.2** THE berkas huruf SHALL disajikan dari `kost-web` (`/_next/static/media/`), sehingga browser tidak meminta apa pun ke Google (`public-catalog` R7.10).
-- **5.3** WHEN halaman publik dibuka, THE browser SHALL tidak mengunduh berkas huruf Plus Jakarta Sans; WHEN halaman pengelola dibuka, THE browser SHALL tidak mengunduh berkas Atkinson Hyperlegible **[turunan PD4]**.
+- **5.3** WHEN halaman publik dibuka, THE browser SHALL tidak mengunduh berkas huruf Plus Jakarta Sans; WHEN halaman pengelola dibuka, THE HTML, CSS, dan teks halaman itu SHALL hanya memakai dan memuat lebih dulu Plus Jakarta Sans **[turunan PD4, direvisi saat Task 3]**. Catatan revisi (10 Desember 2026, temuan Task 3): halaman pengelola yang bertaut ke katalog (misalnya "Kembali ke katalog" di `/pengelola/masuk`) melakukan prefetch halaman katalog, dan prefetch itu membawa pramuat huruf Atkinson; unduhan spekulatif itu tidak dihitung. Halaman error akar (`app/error.tsx`, `app/not-found.tsx`, `app/global-error.tsx`) tidak memuat `next/font` lagi dan memakai sans-serif sistem, karena Next.js 16.4.6 menyertakan batas error akar di setiap route sehingga huruf yang dimuat di sana ikut diunduh di semua halaman publik.
 - **5.4** THE lisensi Atkinson Hyperlegible SHALL diperiksa dari sumbernya dan dicatat (nama lisensi, sumber, tanggal) di `docs/tampilan.md` bagian "Huruf" dan di catatan uji, seperti Plus Jakarta Sans di `public-catalog` task 4a (Keputusan K5).
 - **5.5** IF berkas huruf belum termuat, THEN THE teks SHALL tampil dengan huruf sans-serif sistem (`display: "swap"`) tanpa teks tersembunyi.
 
@@ -185,7 +185,7 @@ Acceptance criteria:
 - **11.1** THE isi tombol WhatsApp, pesan templatenya, tautan kamar di baris terakhir, dan pencatatan klik SHALL tidak berubah (`CLAUDE.md` bagian 7).
 - **11.2** THE teks yang dikunci (footer, privasi chatbot, label simulasi) SHALL tidak berubah.
 - **11.3** THE metadata pratinjau, URL kanonis, JSON-LD, sitemap, dan `VisitTracker` SHALL tidak berubah.
-- **11.4** THE halaman pengelola, poster A4, kartu bagikan dari panel, ikon situs, dan halaman error akar SHALL tidak berubah; keterbatasan ini dicatat di `docs/tampilan.md` dan `design.md` (Keputusan K6).
+- **11.4** THE halaman pengelola, poster A4, kartu bagikan dari panel, ikon situs, dan halaman error akar SHALL tidak berubah (kecuali huruf halaman error akar, yang kini sans-serif sistem, R5.3); keterbatasan ini dicatat di `docs/tampilan.md` dan `design.md` (Keputusan K6).
 - **11.5** THE pemberitahuan dan label data simulasi SHALL tetap tampil dengan token simulasi yang ada.
 
 ## Requirement 12 — Batas mutu

@@ -2,14 +2,18 @@ import { expect, test, type Page } from "@playwright/test";
 import { clearFirestore, seedRoom } from "./helpers";
 import { signInAsManager } from "./panel-helpers";
 
-// public-catalog task 4a: Plus Jakarta Sans is served by kost-web (R7.10).
-// next/font downloads it during the build and the pages load it from
-// /_next/static/media; the browser never asks fonts.googleapis.com or
-// fonts.gstatic.com. Checked on a 360 px phone screen on a public page, the
-// room page, the sign-in page, and the manager's room list. Made-up room:
+// public-catalog task 4a and public-redesign R5: fonts are served by kost-web
+// (R7.10). next/font downloads them during the build and the pages load them
+// from /_next/static/media; the browser never asks fonts.googleapis.com or
+// fonts.gstatic.com. The public pages use Atkinson Hyperlegible and never
+// download a Plus Jakarta Sans file; the manager pages use Plus Jakarta Sans
+// and never download an Atkinson Hyperlegible file (R5.3). Every font file a
+// page requests is traced to its family through the page's @font-face rules.
+// Checked on a 360 px phone screen. Made-up room:
 //   E2E-HURUF  public
 
-const FAMILY = "Plus Jakarta Sans";
+const PUBLIC_FAMILY = "Atkinson Hyperlegible";
+const PANEL_FAMILY = "Plus Jakarta Sans";
 const GOOGLE_FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 test.beforeEach(async () => {
@@ -17,52 +21,117 @@ test.beforeEach(async () => {
   await seedRoom("E2E-HURUF", { status: "available" });
 });
 
-async function openAndWatch(page: Page, pathname: string): Promise<string[]> {
+type Watched = { requested: string[]; preloaded: string[] };
+
+// Opens the page and returns every URL the browser asked for, and the font
+// files the page's own HTML preloads.
+async function openAndWatch(page: Page, pathname: string): Promise<Watched> {
   const requested: string[] = [];
   page.on("request", (request) => requested.push(request.url()));
-  await page.goto(pathname);
+  const response = await page.goto(pathname);
+  const html = (await response?.text()) ?? "";
   await page.waitForLoadState("networkidle");
-  // Waits until the font file has loaded, not only been asked for.
+  // Waits until the font files have loaded, not only been asked for.
   await page.evaluate(() => document.fonts.ready);
-  return requested;
+  // Next.js may preload fonts in a Link response header or in <link> tags.
+  const fromTags = [...html.matchAll(/<link[^>]*rel="preload"[^>]*>/g)].map(([tag]) => tag.match(/href="([^"]+\.woff2)"/)?.[1]);
+  const fromHeader = [...((await response?.allHeaders())?.link ?? "").matchAll(/<([^>]+\.woff2)>/g)].map(([, href]) => href);
+  const preloaded = [...fromTags, ...fromHeader]
+    .filter((href): href is string => href !== undefined)
+    .map((href) => new URL(href, page.url()).pathname);
+  return { requested, preloaded };
 }
 
-async function expectServedFont(page: Page, requested: string[]): Promise<void> {
+// The family of every @font-face rule of the page, keyed by the pathname of
+// its file.
+async function fontFaceFamilies(page: Page): Promise<Record<string, string>> {
+  return page.evaluate(() => {
+    const byPath: Record<string, string> = {};
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of Array.from(rules)) {
+        if (!(rule instanceof CSSFontFaceRule)) continue;
+        const family = rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim();
+        const src = rule.style.getPropertyValue("src");
+        for (const [, url] of src.matchAll(/url\(["']?([^"')]+)["']?\)/g)) {
+          byPath[new URL(url, sheet.href ?? document.baseURI).pathname] = family;
+        }
+      }
+    }
+    return byPath;
+  });
+}
+
+// `everyDownload`: every font file the browser asks for must be of the page's
+// own family (the public pages). Without it (the manager pages), a font file
+// the page does not declare is allowed, because a manager page that links to
+// the catalogue prefetches it and the prefetch brings the catalogue's font
+// preloads; the page's own HTML, CSS, and text must still hold only its family.
+async function expectServedFont(
+  page: Page,
+  { requested, preloaded }: Watched,
+  family: string,
+  otherFamily: string,
+  selector: string,
+  everyDownload: boolean,
+) {
   const google = requested.filter((url) => GOOGLE_FONT_HOSTS.includes(new URL(url).hostname));
   expect(google, "requests to Google Fonts").toEqual([]);
 
   const fontFiles = requested.filter((url) => url.endsWith(".woff2"));
   expect(fontFiles.length, "font files loaded").toBeGreaterThan(0);
+  const families = await fontFaceFamilies(page);
+  expect(Object.values(families).filter((name) => name === otherFamily), `${otherFamily} @font-face rules`).toEqual([]);
   for (const url of fontFiles) {
     const parsed = new URL(url);
     expect(parsed.origin, url).toBe(new URL(page.url()).origin);
     expect(parsed.pathname, url).toMatch(/^\/_next\/static\/media\/[^/]+\.woff2$/);
+    // Every file the page downloads is a file of its own family.
+    if (everyDownload || families[parsed.pathname] !== undefined) expect(families[parsed.pathname], url).toBe(family);
   }
+  // The page's own HTML preloads only files of its own family.
+  expect(preloaded.length, "font preloads in the HTML").toBeGreaterThan(0);
+  for (const pathname of preloaded) expect(families[pathname], pathname).toBe(family);
 
-  const bodyFont = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
-  expect(bodyFont).toContain(FAMILY);
-  const loaded = await page.evaluate(
-    (family) => [...document.fonts].some((face) => face.family.replace(/["']/g, "") === family && face.status === "loaded"),
-    FAMILY,
+  const shownFont = await page.locator(selector).first().evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(shownFont).toContain(family);
+  expect(shownFont).not.toContain(otherFamily);
+  const faces = await page.evaluate(
+    () => [...document.fonts].map((face) => ({ family: face.family.replace(/["']/g, ""), status: face.status })),
   );
-  expect(loaded, `${FAMILY} loaded`).toBe(true);
+  expect(faces.some((face) => face.family === family && face.status === "loaded"), `${family} loaded`).toBe(true);
+  expect(faces.filter((face) => face.family === otherFamily && face.status === "loaded"), `${otherFamily} not loaded`).toEqual(
+    [],
+  );
 }
 
-test.describe("Plus Jakarta Sans served by kost-web (public-catalog R7.10)", () => {
-  for (const pathname of ["/", "/kamar/E2E-HURUF", "/pengelola/masuk"]) {
-    test(`${pathname} loads the font from /_next/static/media and nothing from Google`, async ({ page }) => {
-      const requested = await openAndWatch(page, pathname);
-      await expectServedFont(page, requested);
+test.describe("Atkinson Hyperlegible on the public pages, served by kost-web (public-redesign R5)", () => {
+  for (const pathname of ["/", "/kamar/E2E-HURUF", "/biaya-dan-aturan"]) {
+    test(`${pathname} loads only Atkinson Hyperlegible from /_next/static/media and nothing from Google`, async ({ page }) => {
+      const watched = await openAndWatch(page, pathname);
+      await expectServedFont(page, watched, PUBLIC_FAMILY, PANEL_FAMILY, "main h1", true);
     });
   }
+});
 
-  test("/pengelola/kamar with a manager session loads the font from /_next/static/media and nothing from Google", async ({
+test.describe("Plus Jakarta Sans on the manager pages, served by kost-web (public-catalog R7.10)", () => {
+  test("/pengelola/masuk loads only Plus Jakarta Sans from /_next/static/media and nothing from Google", async ({ page }) => {
+    const watched = await openAndWatch(page, "/pengelola/masuk");
+    await expectServedFont(page, watched, PANEL_FAMILY, PUBLIC_FAMILY, "h1", false);
+  });
+
+  test("/pengelola/kamar with a manager session loads only Plus Jakarta Sans from /_next/static/media and nothing from Google", async ({
     page,
     context,
   }) => {
     await signInAsManager(context);
-    const requested = await openAndWatch(page, "/pengelola/kamar");
+    const watched = await openAndWatch(page, "/pengelola/kamar");
     await expect(page.getByRole("heading", { name: "Kamar", exact: true })).toBeVisible();
-    await expectServedFont(page, requested);
+    await expectServedFont(page, watched, PANEL_FAMILY, PUBLIC_FAMILY, "h1", false);
   });
 });

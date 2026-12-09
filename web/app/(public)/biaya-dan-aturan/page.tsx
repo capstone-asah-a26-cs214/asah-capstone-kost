@@ -73,17 +73,17 @@ async function FaqPageContent() {
           data-testid="public-faq-failed"
           className="mt-4 space-y-3 rounded-2xl bg-error-bg p-4 text-error-ink"
         >
-          <p className="text-sm font-semibold">{FAQ_FAILED_TEXT}</p>
+          <p className="text-sm font-bold">{FAQ_FAILED_TEXT}</p>
           <div className="flex flex-wrap gap-3">
             <a
               href={FAQ_PUBLIC_ROUTE}
-              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink transition-colors hover:border-ink"
+              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
             >
               Muat ulang
             </a>
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center text-base font-semibold text-error-ink underline"
+              className="inline-flex min-h-11 items-center text-base font-bold text-error-ink underline"
             >
               Kembali ke katalog
             </Link>

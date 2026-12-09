@@ -41,7 +41,7 @@ export function CatalogHeader({ context = "catalog", className }: Props) {
             <HomeIcon className="h-5 w-5" />
           </span>
           <span className="min-w-0">
-            <span className="block text-base leading-tight font-extrabold text-ink">{KOST_NAME}</span>
+            <span className="block text-base leading-tight font-bold text-ink">{KOST_NAME}</span>
             <span className="block text-[13px] text-ink-3">{KOST_CITY}</span>
           </span>
         </Link>
@@ -69,7 +69,7 @@ async function CatalogHeaderActions({ askHref }: { askHref: string }) {
         <OpenChatButton
           label={CHAT_WIDGET_TITLE}
           testId="header-chatbot-button"
-          className="hidden min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink md:inline-flex"
+          className="hidden min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink md:inline-flex"
         />
       )}
       {waUrl ? (

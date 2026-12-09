@@ -15,7 +15,7 @@ export function ShareRoom({ url, className }: { url: string; className?: string 
       data-testid="share-room"
       className={`space-y-3 rounded-2xl border border-card-line bg-surface p-4${className ? ` ${className}` : ""}`}
     >
-      <h2 id="share-room-title" className="text-base font-extrabold text-ink">
+      <h2 id="share-room-title" className="text-base font-bold text-ink">
         {SHARE_ROOM_TITLE}
       </h2>
       <div className="flex flex-wrap items-start gap-3 lg:flex-col">

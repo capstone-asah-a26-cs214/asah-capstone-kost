@@ -25,7 +25,7 @@
   - E2E baru: pil belum terkonfirmasi di `/` dan `/kamar/{code}` berwarna terhitung #EEF0F2 / #3D4654 dengan garis putus-putus #6B7480; pil yang sama di panel tetap kuning.
   - `web/components/ui/status-pill.tsx` dan `status-pill.test.ts` tidak berubah.
 
-- [ ] **Task 3 — Huruf Atkinson Hyperlegible khusus publik**
+- [x] **Task 3 — Huruf Atkinson Hyperlegible khusus publik** (bukti: `docs/testing/public-redesign.md`, Task 3; R5.3 dan R11.4 direvisi atas temuan task ini)
   - Requirement: R5.1–R5.5, R11.4.
   - Periksa lisensi dari `google/fonts` (`ofl/atkinsonhyperlegible/METADATA.pb`, `OFL.txt`); catat lisensi, sumber, tanggal di `docs/tampilan.md` "Huruf" dan di catatan uji. Bila bukan lisensi terbuka yang membolehkan penyajian web, berhenti dan tanyakan.
   - `web/lib/fonts.ts` (baru), `web/app/layout.tsx`, `web/app/(public)/layout.tsx`, layout panel, halaman error akar, `globals.css` (`--font-public`) (`design.md` 3).

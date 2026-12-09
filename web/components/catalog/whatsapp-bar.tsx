@@ -51,7 +51,7 @@ export function WhatsappBar({
     >
       {url === null ? (
         <div className="space-y-2.5">
-          <p data-testid="whatsapp-missing" className="py-2 text-center text-sm font-semibold text-ink-2">
+          <p data-testid="whatsapp-missing" className="py-2 text-center text-sm font-bold text-ink-2">
             {WHATSAPP_MISSING_NOTE}
           </p>
           {desktopSecondarySlot && <div className="hidden lg:block">{desktopSecondarySlot}</div>}
@@ -60,7 +60,7 @@ export function WhatsappBar({
         <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-2.5">
           {priceText !== null && (
             <div className="min-w-0 shrink-0 lg:hidden">
-              <p className="text-base leading-tight font-extrabold text-ink tabular-nums md:text-lg">
+              <p className="text-base leading-tight font-bold text-ink tabular-nums md:text-lg">
                 {priceText}
               </p>
               {room.monthlyPrice !== null && (

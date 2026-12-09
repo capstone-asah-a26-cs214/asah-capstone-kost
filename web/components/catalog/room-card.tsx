@@ -81,7 +81,7 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
             edge of a section. */}
         <span
           data-testid="card-code"
-          className="absolute bottom-0 left-4 max-w-[calc(100%-2rem)] translate-y-1/2 truncate rounded-[10px] border border-card-line bg-surface px-2.5 py-1 text-[15px] leading-5 font-extrabold text-ink shadow-front"
+          className="absolute bottom-0 left-4 max-w-[calc(100%-2rem)] translate-y-1/2 truncate rounded-[10px] border border-card-line bg-surface px-2.5 py-1 text-[15px] leading-5 font-bold text-ink shadow-front"
         >
           {room.code}
         </span>
@@ -97,7 +97,7 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
               {" "}
               <span
                 data-testid="simulated-label"
-                className="inline-flex rounded-lg bg-simulated-bg px-2 py-0.5 align-middle text-[12px] leading-tight font-semibold text-simulated-ink"
+                className="inline-flex rounded-lg bg-simulated-bg px-2 py-0.5 align-middle text-[12px] leading-tight font-bold text-simulated-ink"
               >
                 {SIMULATED_SHORT_LABEL}
               </span>
@@ -109,7 +109,7 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
             <span className="text-base font-bold text-ink-2">{formatMonthlyPrice(null)}</span>
           ) : (
             <>
-              <span className="text-[20px] leading-tight font-extrabold text-ink tabular-nums">{formatRupiah(room.monthlyPrice)}</span>{" "}
+              <span className="text-[20px] leading-tight font-bold text-ink tabular-nums">{formatRupiah(room.monthlyPrice)}</span>{" "}
               <span className="text-[13px] text-ink-3">per bulan</span>
             </>
           )}
@@ -140,7 +140,7 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
         </p>
         {/* catalog-reach R3.1: an occupied room with a date in effect. */}
         {room.availableFrom !== null && (
-          <p data-testid="card-available-from" className="text-[13px] font-semibold text-ink">
+          <p data-testid="card-available-from" className="text-[13px] font-bold text-ink">
             {availableFromShortText(room.availableFrom)}
           </p>
         )}

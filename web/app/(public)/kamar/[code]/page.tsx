@@ -102,16 +102,16 @@ async function RoomDetail({ params }: Props) {
 function RoomFailed({ code }: { code: string }) {
   return (
     <section role="alert" data-testid="room-failed" className="mt-4 space-y-3 rounded-2xl bg-error-bg p-4 text-error-ink">
-      <p className="text-sm font-semibold">{ROOM_FAILED_TEXT}</p>
+      <p className="text-sm font-bold">{ROOM_FAILED_TEXT}</p>
       <div className="flex flex-wrap gap-3">
         {/* A plain link, so the retry is a full new request. */}
         <a
           href={`/kamar/${encodeURIComponent(code)}`}
-          className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink transition-colors hover:border-ink"
+          className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
         >
           Muat ulang
         </a>
-        <Link href="/" className="inline-flex min-h-11 items-center text-base font-semibold text-error-ink underline">
+        <Link href="/" className="inline-flex min-h-11 items-center text-base font-bold text-error-ink underline">
           Kembali ke katalog
         </Link>
       </div>

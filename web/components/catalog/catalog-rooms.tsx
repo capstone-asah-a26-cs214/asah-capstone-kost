@@ -84,7 +84,7 @@ export async function CatalogRooms({
           /* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */
           <a
             href="/"
-            className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink"
+            className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink"
           >
             {CLEAR_FILTER_LABEL}
           </a>
@@ -125,7 +125,7 @@ export async function CatalogRooms({
       >
         <div className="space-y-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="all-rooms-title" className="text-lg font-extrabold text-ink lg:text-xl">
+            <h2 id="all-rooms-title" className="text-lg font-bold text-ink lg:text-xl">
               Semua kamar
             </h2>
             <p data-testid="filter-result-count" className="text-sm font-medium text-ink-2">
@@ -140,11 +140,11 @@ export async function CatalogRooms({
             data-testid="filter-empty"
             className="space-y-3 rounded-2xl border border-card-line bg-surface p-5 text-ink"
           >
-            <p className="max-w-[70ch] text-sm font-semibold">{FILTER_EMPTY_TEXT}</p>
+            <p className="max-w-[70ch] text-sm font-bold">{FILTER_EMPTY_TEXT}</p>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */}
             <a
               href="/"
-              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink"
+              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink"
             >
               {CLEAR_FILTER_LABEL}
             </a>
@@ -174,11 +174,11 @@ function CatalogFailed({ retryHref }: { retryHref: string }) {
       data-testid="catalog-failed"
       className="rounded-2xl bg-error-bg p-4 text-error-ink md:col-span-2 lg:col-span-4 lg:row-start-3 lg:mt-6"
     >
-      <p className="text-sm font-semibold">{CATALOG_FAILED_TEXT}</p>
+      <p className="text-sm font-bold">{CATALOG_FAILED_TEXT}</p>
       {/* A plain link, so the retry is a full new request. */}
       <a
         href={retryHref}
-        className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink transition-colors hover:border-ink"
+        className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
       >
         Muat ulang
       </a>

@@ -28,7 +28,7 @@ export function PhotoPlaceholder({ label, detail, className, testId = "photo-pla
       className={`flex flex-col items-center justify-center gap-1.5 p-3 text-center text-placeholder-ink ${PLACEHOLDER_PATTERN_CLASS} ${className}`}
     >
       <HomeIcon className="h-6 w-6 shrink-0" />
-      <p className="text-sm font-semibold">{label}</p>
+      <p className="text-sm font-bold">{label}</p>
       {detail ? <p className="text-[13px]">{detail}</p> : null}
     </div>
   );

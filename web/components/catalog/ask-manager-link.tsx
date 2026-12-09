@@ -16,7 +16,7 @@ export function AskManagerLink({ whatsappNumber, kostName }: Props) {
   const url = whatsappGeneralUrl(whatsappNumber, kostName);
   if (url === null) {
     return (
-      <p data-testid="whatsapp-missing" className="text-sm font-semibold text-ink-2">
+      <p data-testid="whatsapp-missing" className="text-sm font-bold text-ink-2">
         {WHATSAPP_MISSING_NOTE}
       </p>
     );

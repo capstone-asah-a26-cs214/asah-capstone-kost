@@ -155,11 +155,12 @@ Daftar dari `grep accent` di `web/components/catalog/` (9 Desember 2026).
 
 ## 3. Huruf [turunan PD4]
 
-- `web/lib/fonts.ts` (baru) mengekspor dua pemuat `next/font/google`:
-  - `atkinson = Atkinson_Hyperlegible({ weight: ["400", "700"], subsets: ["latin"], display: "swap", variable: "--font-atkinson" })`;
-  - `plusJakartaSans` (dipindah dari `web/app/layout.tsx`, opsi tetap).
-- `web/app/(public)/layout.tsx` memasang `atkinson.variable` dan kelas `font-public` di pembungkus publik; `globals.css` mendapat `@theme inline { --font-public: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif; }`.
-- `web/app/layout.tsx` (akar) tidak lagi memasang variabel Plus Jakarta di `<html>`. Variabel itu dipasang di layout panel (`web/app/pengelola/…/layout.tsx`, lokasi persisnya diperiksa di Task 3) dan di halaman error akar, sehingga halaman publik tidak memuat berkas Plus Jakarta dan panel tidak memuat Atkinson (R5.3). **[belum terverifikasi]**: perilaku pramuat `next/font` per segmen layout di Next.js 16.4.6; dibuktikan lewat e2e `fonts.spec.ts` yang mencatat permintaan berkas huruf per halaman.
+- Dua modul terpisah (direvisi saat Task 3; satu modul berisi kedua pemuat akan membuat setiap pengimpornya membawa kedua huruf):
+  - `web/lib/fonts/public-font.ts`: `publicFont = Atkinson_Hyperlegible({ weight: ["400", "700"], subsets: ["latin"], display: "swap", variable: "--font-atkinson" })`;
+  - `web/lib/fonts/panel-font.ts`: `panelFont = Plus_Jakarta_Sans(...)` (dipindah dari `web/app/layout.tsx`, opsi tetap).
+- `web/app/(public)/layout.tsx` memasang `publicFont.variable` dan kelas `font-public` di pembungkus publik; `globals.css` mendapat `--font-public: var(--font-atkinson, ui-sans-serif), ui-sans-serif, system-ui, sans-serif`, dan `--font-sans` kini `var(--font-plus-jakarta-sans, ui-sans-serif), …` supaya `<body>` tanpa variabel tetap punya huruf sah.
+- `web/app/layout.tsx` (akar) tidak memuat huruf apa pun. `web/app/pengelola/layout.tsx` (baru, `display: contents`) memasang `panelFont.variable` dan `font-sans` untuk `/pengelola/masuk` dan seluruh panel.
+- Terbukti di Task 3 (Next.js 16.4.6, `.next/server/next-font-manifest.json` dan `fonts.spec.ts`): huruf terpisah per layout. Dua temuan: (1) huruf yang dimuat di `app/error.tsx`, `app/not-found.tsx`, atau `app/global-error.tsx` masuk manifest setiap route, sehingga halaman publik ikut mengunduh Plus Jakarta; karena itu halaman error akar tidak memuat `next/font` dan memakai sans-serif sistem; (2) tautan panel ke katalog melakukan prefetch yang membawa pramuat Atkinson; unduhan spekulatif itu dikecualikan dari R5.3, dan test panel memeriksa pramuat, `@font-face`, dan huruf terpakai halaman itu sendiri.
 - Atkinson Hyperlegible hanya punya berat 400 dan 700. Kelas `font-semibold` (600) dan `font-extrabold` (800) di komponen publik diganti `font-bold` (700) supaya browser tidak memalsukan berat; harga dan judul memakai ukuran, bukan berat 800, untuk hierarki.
 - Skala huruf publik (HP / Desktop): H1 pembuka 34 / 54 px, H1 kamar 28 / 32 px, judul bagian 26–28 px, harga baris 20 / 24 px, harga detail 30 px, teks isi 16–17 px, keterangan 13–14 px. Ukuran isi naik dari 14–15 px karena Atkinson lebih sempit **[turunan PD12]**.
 - Lisensi: diperiksa di Task 3 dari `google/fonts` `ofl/atkinsonhyperlegible/METADATA.pb` dan `OFL.txt`, lalu dicatat di `docs/tampilan.md` "Huruf" dan `docs/testing/public-redesign.md`. Dugaan awal SIL Open Font License 1.1 **[belum terverifikasi]**.
@@ -395,7 +396,7 @@ Tombol kirim `ink` dengan ikon putih **[turunan PD9]** (Q1): panel terbuka tidak
 | --- | --- |
 | `web/lib/public-theme.ts`, `web/app/(public)/layout.tsx` | Timpaan Arah 2, `atkinson.variable`, `font-public` |
 | `web/app/globals.css` | token `sign`, `sign-ink-2`, `route-front`, `route-back`; hapus `backdrop`, `.hero-houses`; aturan fokus publik; `.route-line`; `--font-public` |
-| `web/app/layout.tsx`, `web/lib/fonts.ts`, layout panel | pemuat huruf dipindah (bagian 3) |
+| `web/app/layout.tsx`, `web/lib/fonts/public-font.ts`, `web/lib/fonts/panel-font.ts`, `web/app/pengelola/layout.tsx` | pemuat huruf dipindah (bagian 3) |
 | `catalog-header.tsx` | kepala putih bergaris bawah `sign`, kotak logo `sign` |
 | `catalog-hero.tsx`, `hero-houses.tsx` (dihapus) | papan pembuka, fakta berpiktogram, tombol menumpang |
 | `web/app/(public)/page.tsx` | grid baru: pembuka, simulasi, daftar + kolom samping, pita, footer; Lokasi keluar dari baris pembuka |
@@ -468,7 +469,7 @@ Tidak disentuh: `web/components/ui/status-pill.tsx` (bentuk tetap), `web/lib/roo
 
 ## 12. Risiko dan keterbatasan
 
-- **Keterbatasan diterima (Keputusan K6):** poster A4, kartu bagikan dari panel, ikon situs, dan halaman error akar tetap teal dengan Plus Jakarta Sans. Calon penghuni yang memindai QR poster melihat bingkai teal di kertas lalu papan biru di katalog.
+- **Keterbatasan diterima (Keputusan K6):** poster A4, kartu bagikan dari panel, ikon situs, dan halaman error akar tetap teal; panel, poster, dan kartu bagikan tetap Plus Jakarta Sans, halaman error akar kini sans-serif sistem (bagian 3). Calon penghuni yang memindai QR poster melihat bingkai teal di kertas lalu papan biru di katalog.
 - `body` di luar pembungkus publik tetap berlatar `page` panel; hanya terlihat saat tarik-lebih.
 - Perubahan pemuat huruf menyentuh layout panel. Risiko: panel kehilangan pramuat atau berganti huruf. Dicegah oleh e2e `fonts.spec.ts` untuk `/pengelola/masuk` dan `/pengelola/kamar` (Plus Jakarta tetap).
 - Kolom samping menempel di Desktop bisa lebih tinggi dari layar bila `"Paling banyak ditanyakan"` berisi banyak kamar; batasnya tetap lima kamar seperti sekarang, dan bila lebih tinggi dari layar, kolom tidak menempel (`align-self:start`, menempel hanya bila muat) **[turunan PD5]**.

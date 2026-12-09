@@ -60,11 +60,11 @@ export function MapPreview({ source, title, actionSlot }: Props) {
           <button
             type="button"
             onClick={() => setShown(true)}
-            className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink transition-colors hover:border-ink"
+            className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
           >
             {SHOW_MAP_LABEL}
           </button>
-          <p className="text-[13px] font-semibold">{sourceText}</p>
+          <p className="text-[13px] font-bold">{sourceText}</p>
         </div>
       )}
       {(actionSlot || !isGoogle) && (

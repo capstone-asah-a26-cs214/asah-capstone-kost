@@ -31,7 +31,7 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
       href={mapsHref}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4 transition-colors hover:decoration-2${twoCol ? " lg:col-start-1 lg:row-start-2 lg:self-start" : ""}`}
+      className={`inline-flex min-h-11 items-center text-base font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2${twoCol ? " lg:col-start-1 lg:row-start-2 lg:self-start" : ""}`}
     >
       {OPEN_IN_MAPS_LABEL}
     </a>
@@ -52,7 +52,7 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
         }
       >
         <div className={twoCol ? "space-y-2.5 lg:col-start-1 lg:row-start-1" : "space-y-2.5"}>
-          <h2 id="site-location-title" className="text-lg font-extrabold text-ink">
+          <h2 id="site-location-title" className="text-lg font-bold text-ink">
             Lokasi
           </h2>
           <p className="flex max-w-[70ch] items-start gap-2 text-[15px] text-ink">

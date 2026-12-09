@@ -49,7 +49,7 @@ export async function CatalogContact() {
           className="scroll-mt-20 flex flex-col justify-between space-y-4 rounded-2xl border border-card-line bg-surface p-5 md:col-start-2 md:row-start-1 lg:col-span-2 lg:col-start-1 lg:row-start-5 lg:mt-8 lg:self-stretch"
         >
           <div className="space-y-2">
-            <h2 id="ask-manager-title" className="text-lg font-extrabold text-ink">
+            <h2 id="ask-manager-title" className="text-lg font-bold text-ink">
               {ASK_MANAGER_TITLE}
             </h2>
             <p className="max-w-[70ch] text-[15px] text-ink-2">{ASK_MANAGER_TEXT}</p>
@@ -77,7 +77,7 @@ export async function CatalogContact() {
           data-testid="share-catalog"
           className="flex flex-col justify-between space-y-3 rounded-2xl border border-card-line bg-surface p-5 md:col-start-2 md:row-start-2 lg:col-span-2 lg:col-start-3 lg:row-start-5 lg:mt-8 lg:self-stretch"
         >
-          <h2 id="share-catalog-title" className="text-lg font-extrabold text-ink">
+          <h2 id="share-catalog-title" className="text-lg font-bold text-ink">
             {SHARE_CATALOG_TITLE}
           </h2>
           <div className="flex flex-wrap items-start gap-4">
@@ -96,7 +96,7 @@ export async function CatalogContact() {
         data-testid="catalog-footer"
         className="space-y-1 border-t border-card-line pt-5 text-[13px] text-ink-3 md:col-span-2 lg:col-span-4 lg:row-start-6 lg:mt-8"
       >
-        <p className="max-w-[70ch] font-semibold text-ink-2">
+        <p className="max-w-[70ch] font-bold text-ink-2">
           {site.name} · {site.address}
         </p>
         <p className="max-w-[70ch] text-[12px] text-ink-3">{CATALOG_FOOTNOTE}</p>

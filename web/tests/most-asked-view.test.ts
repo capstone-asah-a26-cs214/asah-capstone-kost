@@ -162,11 +162,11 @@ describe("MostAskedLoading (R4.1, P3)", () => {
       expect(MOST_ASKED_LOADING_CLASS.split(" ")).toContain(place);
     }
     // min-h-40 = 160 px < 173 px (phone), md:min-h-32 = 128 px < 130 px
-    // (tablet), lg:min-h-44 = 176 px < 193 px (desktop); measured heights of
+    // (tablet), lg:min-h-40 = 160 px < 173 px (desktop, Atkinson Hyperlegible since public-redesign Task 3); measured heights of
     // the card without clicks, docs/testing/lighthouse.md.
     expect(MOST_ASKED_LOADING_CLASS).toMatch(/(^| )min-h-40( |$)/);
     expect(MOST_ASKED_LOADING_CLASS).toContain("md:min-h-32");
-    expect(MOST_ASKED_LOADING_CLASS).toContain("lg:min-h-44");
+    expect(MOST_ASKED_LOADING_CLASS).toContain("lg:min-h-40");
   });
 });
 
