@@ -40,7 +40,7 @@ export function PublicFaqView({ entries, site }: Props) {
         </Link>
 
         <header className="space-y-2">
-          <p className="text-[13px] font-bold text-accent">Informasi umum · {site.name}</p>
+          <p className="text-[13px] font-bold text-ink-3">Informasi umum · {site.name}</p>
           <h1 className="text-[26px] leading-tight font-extrabold text-ink md:text-[32px]">
             {FAQ_PUBLIC_TITLE}
           </h1>
@@ -77,7 +77,7 @@ export function PublicFaqView({ entries, site }: Props) {
                 <li key={group.topic}>
                   <a
                     href={`#topik-${group.topic}`}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-card-line bg-page px-3 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent lg:w-full lg:border-0 lg:bg-transparent lg:px-2"
+                    className="inline-flex min-h-11 items-center rounded-xl border border-card-line bg-page px-3 text-sm font-semibold text-ink transition-colors hover:border-ink lg:w-full lg:border-0 lg:bg-transparent lg:px-2"
                   >
                     {group.label}
                   </a>

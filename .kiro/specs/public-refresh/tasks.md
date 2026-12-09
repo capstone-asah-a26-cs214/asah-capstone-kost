@@ -45,7 +45,7 @@
   - `room-detail-view.tsx` (harga `ink`, centang fasilitas `ink-3`), `whatsapp-bar.tsx` (harga `ink`), `whatsapp-button.tsx` (bayangan), `room-gallery.tsx` (thumbnail aktif `ink`), `site-location.tsx` (ikon `ink-3`), `public-faq-link.tsx` (panah `ink`).
   - E2E "satu aksen per layar" untuk `/kamar/CONTOH-01` di 5 ukuran.
 
-- [ ] **Task 7 — `/biaya-dan-aturan`**
+- [x] **Task 7 — `/biaya-dan-aturan`**
   - Requirement: R2.2, R2.3, R5.2, R6.3.
   - `public-faq-view.tsx`: label `ink-3`, hover chip `ink`, blok bawah menjadi kartu `surface`, tombol "Lihat semua kamar" bergaris.
   - `kost-faq.spec.ts` diperbarui bila perlu; e2e "satu aksen per layar" untuk halaman ini.

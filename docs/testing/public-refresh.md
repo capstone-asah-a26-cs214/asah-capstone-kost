@@ -187,3 +187,22 @@ Tangkapan layar halaman kamar di 1280 px dari folder hasil test diperiksa: satu-
 | `npx tsc --noEmit`, `npm run lint` | `log-1623` | 0 error, 0 masalah |
 | `npm run test:all` | `log-1624` | Unit 95 / 1.610, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` | `log-1625` | 341/341 lulus |
+
+## Task 7 — `/biaya-dan-aturan`
+
+Perubahan:
+
+- `public-faq-view.tsx`: label "Informasi umum · ..." menjadi `ink-3`, dan hover chip topik menjadi garis `ink` (dua baris `sed`, diperiksa dengan `git diff`).
+- Blok bawah sudah menjadi kartu `surface` di Task 4. "Lihat semua kamar" bergaris, dan "Kembali ke katalog kamar" tetap tautan aksen.
+- `e2e/public-refresh.spec.ts`:
+  - `seedFaqEntries` membuat tiga entri FAQ buatan terverifikasi;
+  - "satu aksen per layar" di 5 ukuran;
+  - label `ink-3`, blok bawah putih, "Tanya pengelola" aksen, "Lihat semua kamar" berlatar putih.
+- `kost-faq.spec.ts` lulus tanpa diubah.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Subset e2e (`public-refresh`, `kost-faq`) | `log-1626` | 46/46 lulus |
+| `npx tsc --noEmit`, `npm run lint` | `log-1627` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1628` | Unit 95 / 1.610, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1629` | 347/347 lulus |

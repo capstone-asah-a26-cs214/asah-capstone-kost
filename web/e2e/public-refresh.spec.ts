@@ -48,6 +48,22 @@ async function seedAllFactRooms(): Promise<void> {
   await seedRoom("E2E-R-02", { status: "available", hasAc: false, houseLocation: "back" });
 }
 
+// Three made-up verified FAQ entries, so /biaya-dan-aturan has its topic
+// chips and entries.
+async function seedFaqEntries(): Promise<void> {
+  const entries = [
+    { topic: "listrik", question: "Apakah listrik termasuk? (uji)", answer: "Jawaban uji listrik." },
+    { topic: "jam_malam", question: "Apakah ada jam malam? (uji)", answer: "Jawaban uji jam malam." },
+    { topic: "hewan", question: "Boleh membawa hewan? (uji)", answer: "Jawaban uji hewan." },
+  ];
+  for (const entry of entries) {
+    await db()
+      .collection("faqEntries")
+      .doc()
+      .set({ ...entry, status: "verified", active: true, sourceNote: "Uji E2E", updatedAt: new Date() });
+  }
+}
+
 const hero = (page: Page) => page.getByTestId("catalog-hero");
 
 // Opens / and waits until the streamed parts (facts, primary button, Lokasi)
@@ -376,6 +392,32 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
       expect(result.max, `accent buttons on one screen: ${result.labels.join(" | ")}`).toBeLessThanOrEqual(1);
     });
   }
+
+  for (const size of SIZES) {
+    test(`costs and rules /biaya-dan-aturan at ${size.width}x${size.height} (R5.2)`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await seedFaqEntries();
+      const response = await page.goto("/biaya-dan-aturan");
+      expect(response?.status()).toBe(200);
+      await expect(page.locator("#tanya-pengelola")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const result = await accentButtonsPerScreen(page);
+      expect(result.max, `accent buttons on one screen: ${result.labels.join(" | ")}`).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test("on /biaya-dan-aturan the label is ink-3 and the bottom block is a white card (R2.3, R5.2)", async ({ page }) => {
+    await seedFaqEntries();
+    await page.goto("/biaya-dan-aturan");
+    const label = page.getByText(/^Informasi umum · /);
+    expect(await label.evaluate((el) => getComputedStyle(el).color)).toBe(rgb("#5B6566"));
+    const block = page.locator("#tanya-pengelola");
+    expect(await block.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    const ask = block.getByRole("link", { name: "Tanya pengelola" });
+    expect(await ask.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
+    const rooms = block.getByRole("link", { name: "Lihat semua kamar" });
+    expect(await rooms.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+  });
 
   test("the room page keeps the accent for the WhatsApp button only (R2.3, R3.4)", async ({ page }) => {
     await page.goto("/kamar/E2E-R-01");
