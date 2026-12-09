@@ -800,6 +800,7 @@ Izin pemilik repo, 9 Desember 2026: deploy hanya `kost-web`; `kost-ml` tidak ber
    - Cloud Run sudah menyalakan satu instance saat deploy. Jadi 364 ms adalah permintaan pertama ke revisi baru, bukan pengukuran dingin yang dipaksa.
    - Selisih `/` dengan `/biaya-dan-aturan` (sekitar 50–65 ms) adalah waktu membaca kamar, profil, dan FAQ sebelum HTML dikirim.
 9. Rollback tidak diperlukan.
+10. **Catatan ini.** Sesudah dokumen diperbarui: `npm test` 96/1.618 lulus (`log-1684`). Pindai nilai privat pada baris tambahan (`log-1685`): 0 nilai env, 0 deret 10 digit, 0 URL, 0 tautan Maps. Baris ini menyusul di commit kedua.
 
 ---
 
