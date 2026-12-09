@@ -363,6 +363,33 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     });
   }
 
+  for (const size of SIZES) {
+    test(`room page /kamar/E2E-R-01 at ${size.width}x${size.height} (R5.1)`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await seedAllFactRooms();
+      await setKostProfile("putra", "termasuk");
+      const response = await page.goto("/kamar/E2E-R-01");
+      expect(response?.status()).toBe(200);
+      await expect(page.getByTestId("whatsapp-button").first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const result = await accentButtonsPerScreen(page);
+      expect(result.max, `accent buttons on one screen: ${result.labels.join(" | ")}`).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test("the room page keeps the accent for the WhatsApp button only (R2.3, R3.4)", async ({ page }) => {
+    await page.goto("/kamar/E2E-R-01");
+    const button = page.getByTestId("whatsapp-button").first();
+    await expect(button).toBeVisible();
+    expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
+    expect(await button.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+    const ink = "rgb(30, 42, 43)";
+    expect(await page.getByTestId("room-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(ink);
+    expect(await page.getByTestId("whatsapp-bar").locator("p").first().evaluate((el) => getComputedStyle(el).color)).toBe(ink);
+    const check = page.getByTestId("facility").first().locator("svg");
+    expect(await check.evaluate((el) => getComputedStyle(el).color)).toBe(rgb("#5B6566"));
+  });
+
   test("the header logo and header buttons are not accent; the ask block is a white card with one accent button", async ({
     page,
   }) => {

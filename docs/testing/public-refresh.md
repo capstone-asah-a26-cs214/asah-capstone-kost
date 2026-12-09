@@ -161,3 +161,29 @@ Penggantian satu baris lewat `sed` (diperiksa dengan `git diff`): kelas di `room
 | `npx tsc --noEmit`, `npm run lint` | `log-1619` | 0 error, 0 masalah |
 | `npm run test:all` | `log-1620` | Unit 95 / 1.610, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` | `log-1621` | 335/335 lulus |
+
+## Task 6 — Halaman kamar
+
+Perubahan (semuanya penggantian kelas satu baris lewat `sed`, diperiksa dengan `git diff`):
+
+- `room-detail-view.tsx`: harga detail `ink` dengan `tabular-nums`, centang fasilitas `ink-3`.
+- `whatsapp-bar.tsx`: harga di bilah bawah `ink`.
+- `whatsapp-button.tsx`: tombol WhatsApp kamar tetap aksen, ditambah `shadow-front` (lapisan depan, R3.4).
+- `room-gallery.tsx`: garis thumbnail aktif `ink`.
+- `site-location.tsx`: ikon penanda peta `ink-3`.
+- `public-faq-link.tsx`: panah tombol bergaris halaman kamar `ink`.
+- Tautan "Semua kamar", breadcrumb, "Buka di Google Maps", dan tautan FAQ pembuka tetap aksen (tautan).
+- `e2e/public-refresh.spec.ts`:
+  - "satu aksen per layar" untuk `/kamar/E2E-R-01` di 5 ukuran;
+  - tombol WhatsApp kamar berlatar aksen dengan bayangan;
+  - harga detail dan harga bilah `ink`;
+  - centang fasilitas `ink-3`.
+
+Tangkapan layar halaman kamar di 1280 px dari folder hasil test diperiksa: satu-satunya latar aksen adalah tombol "Tanya kamar ini lewat WhatsApp", di luar launcher chat (Task 8).
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Subset e2e (`public-refresh`, `room-detail`, `responsive-public`, `kost-faq`) | `log-1622` | 69/69 lulus |
+| `npx tsc --noEmit`, `npm run lint` | `log-1623` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1624` | Unit 95 / 1.610, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1625` | 341/341 lulus |

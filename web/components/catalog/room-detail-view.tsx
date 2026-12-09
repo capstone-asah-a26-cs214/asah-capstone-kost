@@ -145,7 +145,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
                   <span className="text-lg font-bold text-ink-2">{formatMonthlyPrice(null)}</span>
                 ) : (
                   <>
-                    <span className="text-[26px] leading-tight font-extrabold text-accent">
+                    <span className="text-[26px] leading-tight font-extrabold text-ink tabular-nums">
                       {formatRupiah(room.monthlyPrice)}
                     </span>{" "}
                     <span className="text-sm text-ink-3">per bulan</span>
@@ -229,7 +229,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
                 className="flex items-start gap-2 text-[15px] text-ink"
               >
                 {/* The check marks a facility the room has, not a status. */}
-                <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
                 <span className="min-w-0 break-words">{facility}</span>
               </li>
             ))}

@@ -47,7 +47,7 @@ export async function PublicFaqLink({ variant }: Props) {
         className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-ink"
       >
         <span>{FAQ_PUBLIC_LINK_LABEL}</span>
-        <ArrowRightIcon className="h-4 w-4 shrink-0 text-accent" />
+        <ArrowRightIcon className="h-4 w-4 shrink-0 text-ink" />
       </Link>
     </div>
   );

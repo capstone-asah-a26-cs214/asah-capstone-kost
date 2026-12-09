@@ -56,7 +56,7 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
             Lokasi
           </h2>
           <p className="flex max-w-[70ch] items-start gap-2 text-[15px] text-ink">
-            <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+            <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
             <span data-testid="site-address">{site.address}</span>
           </p>
         </div>

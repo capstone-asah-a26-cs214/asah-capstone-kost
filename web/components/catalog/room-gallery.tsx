@@ -180,7 +180,7 @@ export function RoomGallery({ code, photos }: Props) {
                   data-testid="gallery-thumb"
                   className={`block h-16 w-20 overflow-hidden rounded-xl border transition-colors lg:h-auto lg:w-full lg:aspect-[4/3] ${
                     isCurrent
-                      ? "border-2 border-accent"
+                      ? "border-2 border-ink"
                       : "border-card-line hover:border-ink"
                   }`}
                 >

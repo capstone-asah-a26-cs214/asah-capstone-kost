@@ -60,7 +60,7 @@ export function WhatsappBar({
         <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-stretch lg:gap-2.5">
           {priceText !== null && (
             <div className="min-w-0 shrink-0 lg:hidden">
-              <p className="text-base leading-tight font-extrabold text-accent md:text-lg">
+              <p className="text-base leading-tight font-extrabold text-ink tabular-nums md:text-lg">
                 {priceText}
               </p>
               {room.monthlyPrice !== null && (

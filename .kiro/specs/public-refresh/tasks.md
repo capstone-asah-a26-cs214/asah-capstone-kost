@@ -40,7 +40,7 @@
   - Ukur ulang tinggi kartu "Paling banyak ditanyakan" tanpa klik bila berubah, dan sesuaikan ruang memuat (`docs/tampilan.md`, "Status memuat").
   - E2E pelat kode; tinggi foto kartu tetap.
 
-- [ ] **Task 6 — Halaman kamar**
+- [x] **Task 6 — Halaman kamar**
   - Requirement: R2.2, R2.3, R3.4, R5.1, R5.4, R6.2.
   - `room-detail-view.tsx` (harga `ink`, centang fasilitas `ink-3`), `whatsapp-bar.tsx` (harga `ink`), `whatsapp-button.tsx` (bayangan), `room-gallery.tsx` (thumbnail aktif `ink`), `site-location.tsx` (ikon `ink-3`), `public-faq-link.tsx` (panah `ink`).
   - E2E "satu aksen per layar" untuk `/kamar/CONTOH-01` di 5 ukuran.
