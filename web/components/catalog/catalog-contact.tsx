@@ -46,13 +46,13 @@ export async function CatalogContact() {
         <section
           id={ASK_MANAGER_ANCHOR}
           aria-labelledby="ask-manager-title"
-          className="scroll-mt-20 flex flex-col justify-between space-y-4 rounded-2xl bg-accent p-5 text-surface md:col-start-2 md:row-start-1 lg:col-span-2 lg:col-start-1 lg:row-start-5 lg:mt-8 lg:self-stretch"
+          className="scroll-mt-20 flex flex-col justify-between space-y-4 rounded-2xl border border-card-line bg-surface p-5 md:col-start-2 md:row-start-1 lg:col-span-2 lg:col-start-1 lg:row-start-5 lg:mt-8 lg:self-stretch"
         >
           <div className="space-y-2">
-            <h2 id="ask-manager-title" className="text-lg font-extrabold">
+            <h2 id="ask-manager-title" className="text-lg font-extrabold text-ink">
               {ASK_MANAGER_TITLE}
             </h2>
-            <p className="max-w-[70ch] text-[15px]">{ASK_MANAGER_TEXT}</p>
+            <p className="max-w-[70ch] text-[15px] text-ink-2">{ASK_MANAGER_TEXT}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} />
@@ -61,7 +61,7 @@ export async function CatalogContact() {
                 label={CHAT_WIDGET_TITLE}
                 showIcon
                 testId="ask-card-chatbot-button"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-surface bg-transparent px-5 text-base font-bold text-surface transition-colors hover:bg-accent-hover md:hidden"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-control-line bg-surface px-5 text-base font-bold text-ink transition-colors hover:border-ink md:hidden"
               />
             )}
           </div>

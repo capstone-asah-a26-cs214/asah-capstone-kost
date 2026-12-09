@@ -61,6 +61,49 @@ async function openCatalog(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
 }
 
+// R2.2: links and buttons whose computed background is the public accent,
+// counted screen by screen while the page is scrolled one viewport height at
+// a time. Returns the largest count and the labels of that screen.
+//
+// PENDING lists accent buttons whose colour belongs to a later task of this
+// spec; each task removes its own entry, and task 8 leaves the list empty.
+const PENDING: { selector: string; task: number }[] = [
+  { selector: '[data-testid="room-filter-form"] button[type="submit"]', task: 5 },
+  { selector: '[data-testid="chat-widget-toggle"]', task: 8 },
+];
+
+async function accentButtonsPerScreen(page: Page): Promise<{ max: number; labels: string[] }> {
+  const pending = PENDING.map((item) => item.selector);
+  const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+  const viewportHeight = page.viewportSize()?.height ?? 800;
+  let worst = { max: 0, labels: [] as string[] };
+  for (let y = 0; ; y += viewportHeight) {
+    const top = Math.min(y, Math.max(0, scrollHeight - viewportHeight));
+    await page.evaluate((to) => window.scrollTo(0, to), top);
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
+    const labels = await page.evaluate(
+      ({ accent, skip }) => {
+        const found: string[] = [];
+        for (const el of Array.from(document.querySelectorAll<HTMLElement>("a, button"))) {
+          if (skip.some((selector) => el.matches(selector))) continue;
+          const style = getComputedStyle(el);
+          if (style.backgroundColor !== accent || style.visibility === "hidden" || style.display === "none") continue;
+          const box = el.getBoundingClientRect();
+          if (box.width === 0 || box.height === 0) continue;
+          if (box.bottom <= 0 || box.top >= window.innerHeight || box.right <= 0 || box.left >= window.innerWidth) continue;
+          found.push((el.innerText || el.getAttribute("aria-label") || el.tagName).trim());
+        }
+        return found;
+      },
+      { accent: PUBLIC_ACCENT, skip: pending },
+    );
+    if (labels.length > worst.max) worst = { max: labels.length, labels };
+    if (top + viewportHeight >= scrollHeight) break;
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  return worst;
+}
+
 test.beforeEach(async () => {
   await clearFirestore();
   await seedRoom("E2E-R-01", { status: "available" });
@@ -269,5 +312,40 @@ test.describe("back layer and motion (R3, R4)", () => {
       [x, y],
     );
     expect(onTop).toBe(true);
+  });
+});
+
+test.describe("one accent button per screen (R2.2, R2.3)", () => {
+  for (const size of SIZES) {
+    test(`catalogue / at ${size.width}x${size.height}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await seedAllFactRooms();
+      await seedRoom("E2E-R-03", { status: "occupied", houseLocation: "back" });
+      await setKostProfile("putri", "termasuk");
+      await openCatalog(page);
+      const result = await accentButtonsPerScreen(page);
+      expect(result.max, `accent buttons on one screen: ${result.labels.join(" | ")}`).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test("the header logo and header buttons are not accent; the ask block is a white card with one accent button", async ({
+    page,
+  }) => {
+    await openCatalog(page);
+    const header = page.locator("header");
+    const accentInHeader = await header.evaluate(
+      (el, accent) =>
+        Array.from(el.querySelectorAll<HTMLElement>("*")).filter((node) => getComputedStyle(node).backgroundColor === accent)
+          .length,
+      PUBLIC_ACCENT,
+    );
+    expect(accentInHeader).toBe(0);
+    await expect(page.getByTestId("header-whatsapp-link")).toBeVisible();
+
+    const ask = page.locator("#tanya-pengelola");
+    expect(await ask.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    const askLink = ask.getByRole("link", { name: "Tanya pengelola" });
+    expect(await askLink.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
+    expect(await askLink.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
   });
 });

@@ -97,3 +97,32 @@ Penggantian satu baris lewat `sed` (diperiksa dengan `git diff`):
 | `npm run test:e2e` | `log-1611` | 326/326 lulus |
 
 Belum diuji: kehalusan gerak di HP sungguhan (Safari dan Firefox tidak mendukung `animation-timeline`; di sana gambar diam sesuai R4.4). Tangkapan layar bukti di `docs/testing/responsive-public/` baru diperbarui di Task 9.
+
+## Task 4 — Aksen di header, blok kontak, dan tombol WhatsApp umum
+
+Perubahan:
+
+- `catalog-header.tsx`: kotak logo `ink`; tombol "Chat" / "Chat pengelola" (dan jalur `#tanya-pengelola`) bergaris `control-line`, teks `ink`. Header ini juga dipakai halaman kamar.
+- `catalog-contact.tsx`: blok "Ada pertanyaan?" menjadi kartu `surface` bergaris `card-line`, judul `ink`, teks `ink-2`; "Tanya chatbot" di blok (HP) bergaris `control-line`.
+- `ask-manager-link.tsx`: "Tanya pengelola" berlatar aksen, teks `surface`, bayangan `shadow-front`; catatan nomor kosong `ink-2`.
+- `public-faq-view.tsx`: blok "Masih ada pertanyaan lain?" ikut menjadi kartu `surface` di task ini (bukan Task 7), karena memakai `AskManagerLink` yang sama; tanpa itu tombol aksen berada di atas latar aksen. "Lihat semua kamar" di blok itu bergaris.
+- `e2e/public-refresh.spec.ts`:
+  - `accentButtonsPerScreen` menggulir per tinggi layar dan menghitung `a, button` terlihat yang latarnya aksen;
+  - `/` di 5 ukuran harus paling banyak 1;
+  - header tanpa latar aksen, dan blok tanya berlatar putih dengan satu tombol aksen.
+  - Daftar `PENDING` mengecualikan sementara "Terapkan" (Task 5) dan launcher chat (Task 8); tiap task menghapus barisnya.
+
+Percobaan negatif (`design.md` 13):
+
+- `catalog-header.tsx` disalin ke `F:\kost-scratch\neg-t4\`, lalu kelas tombol header dikembalikan ke latar aksen lewat `sed`.
+- Hasil (`log-1613`): 6 test gagal, yaitu kelima ukuran dengan pesan "accent buttons on one screen: Chat pengelola | Lihat kamar tersedia" (360 px: "Chat | Lihat kamar tersedia") dan test header.
+- Berkas dipulihkan dari salinan; `sha256sum -c` menyatakan `OK`.
+
+Penggantian satu baris lewat `sed` (diperiksa dengan `git diff`): kelas di `catalog-header.tsx`, `ask-manager-link.tsx`, `catalog-contact.tsx`, dan `public-faq-view.tsx`.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Subset e2e (`public-refresh`, `catalog`, `kost-faq`, `responsive-public`) | `log-1612` | 65/65 lulus |
+| `npx tsc --noEmit`, `npm run lint` | `log-1614` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1615` | Unit 95 / 1.609, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1616` | 332/332 lulus |

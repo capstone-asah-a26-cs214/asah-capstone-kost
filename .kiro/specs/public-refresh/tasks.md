@@ -28,7 +28,7 @@
   - `globals.css`: `.hero-houses` dan keyframes scroll-driven di dalam `prefers-reduced-motion: no-preference` dan `@supports`.
   - Test unit pembuka; e2e mirror test (profil `putra` + `termasuk`, `putri`, `campur`, kosong), gerak (`reducedMotion`), satu `animation-timeline` per halaman; e2e lama yang merujuk H1 atau label pembuka diperbarui.
 
-- [ ] **Task 4 — Aksen di header, blok kontak, dan tombol WhatsApp umum**
+- [x] **Task 4 — Aksen di header, blok kontak, dan tombol WhatsApp umum**
   - Requirement: R2.2, R2.3, R6.1, R6.2.
   - `catalog-header.tsx` (logo `ink`, tombol kepala bergaris), `catalog-contact.tsx` (blok "Ada pertanyaan?" menjadi kartu `surface`), `ask-manager-link.tsx` (latar aksen).
   - E2E baru "satu aksen per layar" untuk `/` di 5 ukuran, dan percobaan negatif (`design.md` 13).

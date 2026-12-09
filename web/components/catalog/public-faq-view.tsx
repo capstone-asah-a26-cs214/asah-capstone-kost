@@ -123,13 +123,13 @@ export function PublicFaqView({ entries, site }: Props) {
       <section
         id={ASK_MANAGER_ANCHOR}
         aria-labelledby="faq-ask-title"
-        className="flex flex-col gap-4 rounded-2xl bg-accent p-5 text-surface md:flex-row md:items-center md:justify-between"
+        className="flex flex-col gap-4 rounded-2xl border border-card-line bg-surface p-5 md:flex-row md:items-center md:justify-between"
       >
         <div className="space-y-1">
-          <h2 id="faq-ask-title" className="text-lg font-extrabold">
+          <h2 id="faq-ask-title" className="text-lg font-extrabold text-ink">
             Masih ada pertanyaan lain?
           </h2>
-          <p className="max-w-[70ch] text-[15px]">
+          <p className="max-w-[70ch] text-[15px] text-ink-2">
             Tanyakan langsung ke pengelola lewat WhatsApp atau cek daftar kamar yang tersedia di katalog.
           </p>
         </div>
@@ -137,7 +137,7 @@ export function PublicFaqView({ entries, site }: Props) {
           <AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} />
           <Link
             href="/"
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-surface bg-transparent px-4 text-sm font-bold text-surface transition-colors hover:bg-accent-hover"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink"
           >
             Lihat semua kamar
           </Link>
