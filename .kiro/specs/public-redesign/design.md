@@ -409,7 +409,8 @@ Tombol kirim `ink` dengan ikon putih **[turunan PD9]** (Q1): panel terbuka tidak
 | `public-faq-view.tsx`, `public-faq-link.tsx`, `web/app/(public)/biaya-dan-aturan/page.tsx` | bagian 6.6 |
 | `chat-widget.tsx`, `open-chat-button.tsx` | bagian 6.7 |
 | `web/app/(public)/kamar/[code]/page.tsx` | tampilan gagal bergaya Arah 2 |
-| `web/components/ui/icons.tsx` | ikon garis baru bila perlu: petir (listrik), kepingan salju (AC), dua rumah, bak mandi, bintang; tanpa emoji |
+| `web/app/(public)/kamar/[code]/not-found.tsx` (baru, Task 8), `web/lib/not-found-text.ts` (baru) | tampilan "tidak ditemukan" halaman kamar di dalam pembungkus publik, bergaya Arah 2 (R7.6), dengan kata-kata yang sama dengan `app/not-found.tsx`; halaman tidak ditemukan akar untuk URL lain tetap teal (K6) |
+| `web/components/ui/icons.tsx` | ikon garis baru bila perlu: petir (listrik), kepingan salju (AC), dua rumah, bak mandi, bintang, penggaris (ukuran kamar, Task 8); tanpa emoji |
 
 Tidak disentuh: `web/components/ui/status-pill.tsx` (bentuk tetap), `web/lib/room-filter.ts` (perilaku tetap), modul server, route API, `web/app/pengelola/**` kecuali pemasangan variabel huruf panel (bagian 3).
 

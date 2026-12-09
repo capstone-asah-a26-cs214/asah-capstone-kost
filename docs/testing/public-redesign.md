@@ -243,3 +243,47 @@ Batas pengujian: browser tanpa dukungan `animation-timeline` (R10.3) tidak bisa 
 | Build + e2e terfokus (`public-refresh`, `catalog`, `main-flow`) | `log-1749` | 86/86 lulus |
 | `npm run test:all` | `log-1750` | Unit 100 / 1.670, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` | `log-1751` | **364/364 lulus** |
+
+## Task 8 — Halaman kamar
+
+Semua perubahan isi ditulis dengan Edit atau Write. Satu percobaan `sed` dengan `tee` ditolak aturan deny (wajar); perubahan negatif lalu dibuat dengan Edit.
+
+Perubahan:
+
+- `web/components/catalog/room-detail-view.tsx` (`design.md` 6.5):
+  - Di bawah 1024 px urutannya: `"Semua kamar"`, papan `sign` (`room-sign-board`), galeri, petak fakta (`room-facts`), tombol chatbot ringkas, `"Fasilitas kamar"`, `"Lokasi"`, `"Bagikan kamar ini"`, tautan FAQ, kamar mirip, bilah WhatsApp menempel.
+  - Papan memuat label simulasi, pelat kode bergaris putih 30 px (`room-code-plate`), tipe (`sign-ink-2`), H1 28/32 px putih, harga 30 px putih, pil status, dan tanggal `sign-ink-2`. Teks H1 tetap `"Kamar KODE · Tipe Nama"`; `"Kamar "` dan `" · "` kini `sr-only`, sehingga test H1 lama tetap berlaku.
+  - Petak fakta: `<dl>` di kartu `surface`, tiap fakta berpiktogram `sign` 36 px di dalam `<dt>` (diposisikan, supaya `<dl>` hanya berisi `div`/`dt`/`dd`). Di samping teks di bawah 1024 px, di atas teks di kolom kanan Desktop.
+  - Desktop: `room-summary-panel` menjadi panel `sign` yang menempel, berisi papan, tombol WhatsApp 52 px, dan tombol chatbot bergaris `sign-ink-2` berteks putih; lalu petak fakta dan `"Bagikan kamar ini"`.
+- `whatsapp-bar.tsx`: bilah `sign` dengan `.on-sign`, harga putih, keterangan `"per bulan, {status}"` berpemisah koma di semua ukuran di bawah 1024 px (`whatsapp-bar-note`). Desktop transparan di dalam panel `sign`.
+- `whatsapp-button.tsx`: hanya tata letak (`shrink-0`, sudut `rounded-md` seperti tombol papan pembuka). Tautan, pesan, `target`, dan pencatatan klik tidak berubah (R11.1).
+- `room-status.tsx`: prop `onSign` untuk catatan tanggal `sign-ink-2`. `status-pill.tsx` tidak berubah.
+- `room-gallery.tsx`: tidak berubah. Rasio 270 px (= 4:3 pada 360) / 16:10 / 4:3 tetap.
+- Tampilan gagal (R7.6): `RoomFailed` di `web/app/(public)/kamar/[code]/page.tsx` memakai tautan `ink` bergaris bawah dan tombol garis `rounded-md`. Baru `web/app/(public)/kamar/[code]/not-found.tsx` supaya kamar yang tidak ditemukan tampil di dalam pembungkus publik. Kata-katanya dari `web/lib/not-found-text.ts` (baru), yang juga dipakai `app/not-found.tsx`; halaman akar untuk URL lain tetap teal (K6). Lebar `main` tetap 480 px (syarat `catalog.spec.ts`). `design.md` bagian 8 diperbarui.
+- `web/components/ui/icons.tsx`: ikon `ruler` untuk fakta ukuran; `docs/tampilan.md` "Ikon" diperbarui.
+
+PD7, diukur (`log-1756`, test `room-detail.spec.ts` "at 360x800 the navy board comes before the gallery…"): pada `360x800` foto pertama mulai di y = 362,5 px, tinggi 270 px, dan bilah WhatsApp mulai di y = 720,25 px. Foto pertama tampil penuh di layar pertama, jadi `priority` tetap pada foto pertama (`loading="eager"`, `fetchpriority="high"`); foto kedua tetap `lazy`.
+
+Test:
+
+- Unit: tidak ada test unit yang diubah. Jumlah naik 1.670 menjadi 1.671 karena `no-emoji.test.ts` membuat satu test per berkas di `app/` dan `components/` (berkas `not-found.tsx` baru).
+- E2E baru di `room-detail.spec.ts` (5): urutan HP dan PD7; petak fakta berpiktogram di kartu putih; bilah `sign` di 360 dan 768 (latar, `.on-sign`, warna teks, tombol kuning bertinta, satu `wa.me`, `href` pesan tetap); panel `sign` Desktop dengan tombol 52 px dan tombol chatbot bergaris terang, fakta dan Bagikan di kolom kanan, piktogram di atas teks; tampilan tidak ditemukan bergaya publik.
+- E2E disesuaikan: test Firestore mati menambah warna tautan kembali (`ink`, bergaris bawah). `public-refresh.spec.ts` "the room page keeps the accent for the WhatsApp button only": harga dan teks bilah kini putih di atas `sign` (sebelumnya `ink` di atas putih), ditambah latar papan dan bilah `sign` serta teks tombol `ink`. `responsive-public.spec.ts`: di bawah 1024 px papan berakhir sebelum galeri dan bilah `sign`; di Desktop panel `sign`.
+- Tetap diuji oleh test lama: papan menempel Desktop, satu `wa.me` di `<main>`, launcher tidak menutupi tombol (360, 768), galeri 270 / 16:10 / 4:3, satu aksen per layar di 5 ukuran, target sentuh 44 px.
+
+Putaran pertama e2e terfokus (`log-1754`) gagal 3, semuanya dari pekerjaan Task 8 sendiri: `main` tampilan tidak ditemukan 768 px melanggar batas 480 px (`catalog.spec.ts:530`, komponen diperbaiki); locator piktogram ikut menghitung `<svg aria-hidden>` di dalamnya (test diperbaiki ke `dt > span`); `toHaveText` tombol Desktop ikut membaca label HP yang tersembunyi (test diperbaiki ke `innerText`).
+
+Percobaan negatif (`log-1757`): `room-detail-view.tsx` dan `whatsapp-bar.tsx` disalin ke `F:\kost-scratch\`; papan dipindah ke bawah galeri (`order-2` menjadi `order-4`) dan latar bilah `bg-sign` menjadi `bg-surface`. Hasil: 3 test gagal seperti diharapkan (urutan HP/PD7, bilah `sign`, dan `public-refresh` latar bilah). Kedua berkas dipulihkan dari salinan; SHA-256 sama dengan sebelum percobaan (`7bb95db0…fb8c`, `f5bd440e…eef2`).
+
+Batas pengujian: tangkapan layar halaman penuh menampilkan bilah menempel dan launcher di posisi layar pertama (artefak tangkapan, bukan susunan). Pil "Terisi" (`occupied-bg` #3E4747) terhadap papan `sign` hanya 1,39 (dihitung dengan rumus WCAG, bukan diukur di browser), sedangkan pil "Tersedia" 11,40 dan "Belum terkonfirmasi" 11,59. Teks pil diukur terhadap latar pil sendiri (`design.md` 2.2) dan tetap dibedakan dengan teks dan ikon gembok; bentuk pil tidak diubah (`status-pill.tsx` di luar cakupan). Dilaporkan ke pemilik repo sebagai catatan, bukan diperbaiki.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `tsc`, `lint`, test unit | `log-1753` | 0 error, 0 masalah, 1.671 lulus |
+| Build + e2e terfokus putaran 1 (8 berkas) | `log-1754` | 151 lulus, 3 gagal (lihat di atas) |
+| Build + e2e terfokus putaran 2 (`room-detail`, `catalog`, `responsive-public`) | `log-1756` | 61/61 lulus; ukuran PD7 tercetak |
+| Percobaan negatif | `log-1757` | 3 gagal seperti diharapkan; berkas dipulihkan, SHA-256 sama |
+| `tsc`, `lint` | `log-1758` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1759` | Unit 100 / 1.671, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1760` | **369/369 lulus** |
+| Unit penuh sesudah dokumen diubah | `log-1761` | 100 / 1.671 lulus |

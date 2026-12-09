@@ -447,6 +447,14 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       if (vp.stickyBottomBar) {
         expect(barPos).toBe("sticky");
         expect(railPos.display).toBe("contents");
+        // public-redesign R7.1, R7.3: the navy board comes before the gallery,
+        // and the bar is navy.
+        const signBoardBox = await page.getByTestId("room-sign-board").boundingBox();
+        const galleryTop = (await page.getByTestId("gallery").boundingBox())?.y ?? 0;
+        expect((signBoardBox?.y ?? 0) + (signBoardBox?.height ?? 0)).toBeLessThanOrEqual(galleryTop + 1);
+        expect(await page.getByTestId("whatsapp-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+          "rgb(18, 48, 87)",
+        );
 
         // Launcher MUST NOT overlap the sticky WhatsApp bar or WhatsApp button (360 & 768).
         const lBox = await detailLauncher.boundingBox();
@@ -463,6 +471,10 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         const galleryBox = await page.getByTestId("gallery").boundingBox();
         const panelBox = await page.getByTestId("room-summary-panel").boundingBox();
         expect(panelBox?.x ?? 0).toBeGreaterThanOrEqual((galleryBox?.x ?? 0) + (galleryBox?.width ?? 0) - 1);
+        // public-redesign R7.4: the sticky board on the right is navy.
+        expect(await page.getByTestId("room-summary-panel").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+          "rgb(18, 48, 87)",
+        );
 
         // ShareRoom link input spans full card width underneath QR on desktop (D2).
         const shareCardBox = await page.getByTestId("share-room").boundingBox();

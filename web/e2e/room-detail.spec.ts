@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
 import qrcode from "qrcode-generator";
+import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
 import { acLabel, formatRupiah, formatWibDate, HOUSE_LABELS, UNCONFIRMED_NOTE } from "@/lib/room-format";
 import { toPublicFacilities } from "@/lib/schemas/facilities";
 import { whatsappRoomUrl } from "@/lib/whatsapp";
@@ -289,6 +290,12 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await expect(failed).toContainText(FAILED_TEXT);
     await expect(failed.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", "/kamar/E2E-D-A1");
     await expect(failed.getByRole("link", { name: "Kembali ke katalog" })).toHaveAttribute("href", "/");
+    // public-redesign R7.6: the way back is an ink underlined link.
+    expect(
+      await failed
+        .getByRole("link", { name: "Kembali ke katalog" })
+        .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine]),
+    ).toEqual([rgb(PUBLIC_THEME_OVERRIDES.ink), "underline"]);
     await expect(page.getByRole("heading", { name: NOT_FOUND_TEXT })).toHaveCount(0);
     const robots = await page.locator('meta[name="robots"]').evaluateAll((tags) => tags.map((tag) => tag.getAttribute("content")));
     expect(robots.length).toBeGreaterThan(0);
@@ -650,5 +657,176 @@ test.describe("the share card of the room page (public-catalog task 11; business
     expect((facilitiesBox?.y ?? 0) + (facilitiesBox?.height ?? 0)).toBeLessThanOrEqual((locationBox?.y ?? 0) + 1);
     expect((locationBox?.y ?? 0) + (locationBox?.height ?? 0)).toBeLessThanOrEqual((shareBox?.y ?? 0) + 1);
     await expectFitsPhoneWidth(page);
+  });
+});
+
+// public-redesign Task 8 (R7.1 to R7.6, R2.2, R11.1; design.md 6.5): the
+// navy room board, the fact rows, the navy WhatsApp bar, and the failure and
+// not-found views in the public style.
+const rgb = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgb(${r}, ${g}, ${b})`;
+};
+const SIGN = rgb("#123057");
+const SIGN_INK_2 = rgb("#C9D6E8");
+const WHITE = "rgb(255, 255, 255)";
+const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
+const PUBLIC_ACCENT = rgb(PUBLIC_THEME_OVERRIDES.accent);
+
+const top = async (page: Page, testId: string) => (await page.getByTestId(testId).first().boundingBox())?.y ?? -1;
+
+test.describe("the room page in the public style (public-redesign Task 8)", () => {
+  test("at 360x800 the navy board comes before the gallery and the first photo stays on the first screen (R7.1, PD7)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await openRoom(page, "E2E-D-A1");
+
+    const board = page.getByTestId("room-sign-board");
+    await expect(board).toBeVisible();
+    expect(await board.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+    // The board spans the phone width, like the gallery under it.
+    expect((await board.boundingBox())?.width).toBe(360);
+    // The plate, type, H1, price, status, and date, in that order, in white
+    // or sign-ink-2 on navy.
+    const plate = page.getByTestId("room-code-plate");
+    await expect(plate).toHaveText("E2E-D-A1");
+    expect(await plate.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).borderTopColor])).toEqual([
+      WHITE,
+      WHITE,
+    ]);
+    expect(await page.getByTestId("room-title").evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
+    expect(await page.getByTestId("room-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(
+      WHITE,
+    );
+    expect(await page.getByTestId("status-note").evaluate((el) => getComputedStyle(el).color)).toBe(SIGN_INK_2);
+    for (const inside of ["room-code-plate", "room-title", "room-price", "status-note"]) {
+      expect(await board.locator(`[data-testid="${inside}"]`).count(), inside).toBe(1);
+    }
+
+    // Order on a phone: back link, board, gallery, facts, facilities,
+    // location, share card.
+    const backTop = (await page.getByRole("link", { name: "Semua kamar" }).boundingBox())?.y ?? -1;
+    const order = [
+      backTop,
+      await top(page, "room-sign-board"),
+      await top(page, "gallery"),
+      await top(page, "room-facts"),
+      (await page.locator('article section[aria-labelledby="facilities-title"]').boundingBox())?.y ?? -1,
+      await top(page, "site-location"),
+      await top(page, "share-room"),
+    ];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    const boardBox = await board.boundingBox();
+    expect((boardBox?.y ?? 0) + (boardBox?.height ?? 0)).toBeLessThanOrEqual((await top(page, "gallery")) + 1);
+
+    // PD7: the first photo is on the first screen, above the bar, so it keeps
+    // priority (eager, fetchpriority high); the second photo stays lazy.
+    const first = page.getByTestId("gallery-photo").first().locator("img");
+    await expect(first).toHaveAttribute("loading", "eager");
+    await expect(first).toHaveAttribute("fetchpriority", "high");
+    await expect(page.getByTestId("gallery-photo").nth(1).locator("img")).toHaveAttribute("loading", "lazy");
+    const photoBox = await first.boundingBox();
+    const barBox = await page.getByTestId("whatsapp-bar").boundingBox();
+    const shownHeight = Math.min((photoBox?.y ?? 0) + (photoBox?.height ?? 0), barBox?.y ?? 0) - (photoBox?.y ?? 0);
+    const measurement = `photo top ${photoBox?.y}, photo height ${photoBox?.height}, bar top ${barBox?.y}, photo shown ${shownHeight} px`;
+    test.info().annotations.push({ type: "PD7 measurement 360x800", description: measurement });
+    console.log(`PD7 measurement 360x800: ${measurement}`);
+    expect(photoBox?.y ?? 9999).toBeLessThan(barBox?.y ?? 0);
+    expect(shownHeight).toBeGreaterThanOrEqual((photoBox?.height ?? 0) / 2);
+    await expectFitsPhoneWidth(page);
+  });
+
+  test("the facts are pictogram rows on a white card (R7.2)", async ({ page }) => {
+    await openRoom(page, "E2E-D-A1");
+    const facts = page.getByTestId("room-facts");
+    expect(await facts.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
+    await expect(facts.locator("dt")).toHaveText(["Letak", "Pendingin", "Kamar mandi"]);
+    await expect(facts.locator("dd")).toHaveText([HOUSE_LABELS.back, acLabel(true), "Belum dicatat"]);
+    const pictograms = facts.locator('dt > span[aria-hidden="true"]');
+    await expect(pictograms).toHaveCount(3);
+    expect(await pictograms.evaluateAll((items) => items.map((item) => item.querySelectorAll("svg").length))).toEqual([1, 1, 1]);
+    // Beside the text on a phone: the pictogram and its label share a row.
+    const dtBox = await facts.locator("dt").first().boundingBox();
+    const iconBox = await pictograms.first().boundingBox();
+    expect((iconBox?.x ?? 0) + (iconBox?.width ?? 0)).toBeLessThanOrEqual((dtBox?.x ?? 0) + 1);
+    expect(Math.abs((iconBox?.y ?? 0) - (dtBox?.y ?? 0))).toBeLessThanOrEqual(2);
+  });
+
+  test("the bar below 1024 px is navy with light text and one yellow button, and keeps the one wa.me link (R7.3, R7.5, R11.1)", async ({
+    page,
+  }) => {
+    for (const viewport of [
+      { width: 360, height: 800 },
+      { width: 768, height: 1024 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await openRoom(page, "E2E-D-A1");
+      const bar = page.getByTestId("whatsapp-bar");
+      const look = await bar.evaluate((el) => ({
+        position: getComputedStyle(el).position,
+        background: getComputedStyle(el).backgroundColor,
+        onSign: el.classList.contains("on-sign"),
+        price: getComputedStyle(el.querySelector("p")!).color,
+        note: getComputedStyle(el.querySelector('[data-testid="whatsapp-bar-note"]')!).color,
+      }));
+      expect(look, `${viewport.width}`).toEqual({ position: "sticky", background: SIGN, onSign: true, price: WHITE, note: SIGN_INK_2 });
+      await expect(bar.getByTestId("whatsapp-bar-note")).toHaveText("per bulan, tersedia");
+      const button = bar.getByTestId("whatsapp-button");
+      expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
+      expect(await button.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
+      await expect(page.locator('main a[href*="wa.me"]')).toHaveCount(1);
+      // The message and the room link on its last line are unchanged (R11.1).
+      await expect(button).toHaveAttribute("href", A1_CHAT);
+      const buttonBox = await button.boundingBox();
+      const barBox = await bar.boundingBox();
+      expect((buttonBox?.x ?? 0) + (buttonBox?.width ?? 0)).toBeLessThanOrEqual((barBox?.x ?? 0) + (barBox?.width ?? 0));
+    }
+  });
+
+  test("from 1024 px the navy board sticks on the right with the WhatsApp button and a light outlined chatbot button (R7.4)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openRoom(page, "E2E-D-A1");
+    const panel = page.getByTestId("room-summary-panel");
+    expect(await panel.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+    const button = panel.getByTestId("whatsapp-button");
+    await expect(button).toBeVisible();
+    // innerText leaves out the phone label, which is display: none here.
+    expect((await button.innerText()).trim()).toBe("Tanya kamar ini lewat WhatsApp");
+    expect(await button.evaluate((el) => Math.round(el.getBoundingClientRect().height))).toBeGreaterThanOrEqual(52);
+    expect(await page.getByTestId("whatsapp-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+    const chatbot = panel.getByTestId("room-chatbot-button");
+    await expect(chatbot).toBeVisible();
+    expect(
+      await chatbot.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.borderTopColor, style.color];
+      }),
+    ).toEqual(["rgba(0, 0, 0, 0)", SIGN_INK_2, WHITE]);
+    // The facts and the share card follow the navy panel in the right column.
+    const rail = page.getByTestId("room-sticky-rail");
+    expect(await rail.locator('[data-testid="room-facts"], [data-testid="share-room"]').count()).toBe(2);
+    const panelBox = await panel.boundingBox();
+    expect((panelBox?.y ?? 0) + (panelBox?.height ?? 0)).toBeLessThanOrEqual((await top(page, "room-facts")) + 1);
+    // Pictogram above the text in the narrow column.
+    const dtBox = await page.getByTestId("room-facts").locator("dt").first().boundingBox();
+    const iconBox = await page.getByTestId("room-facts").locator('dt > span[aria-hidden="true"]').first().boundingBox();
+    expect((iconBox?.y ?? 0) + (iconBox?.height ?? 0)).toBeLessThanOrEqual((dtBox?.y ?? 0) + 1);
+    expect((await page.getByTestId("room-facts").locator("dt").first().locator("xpath=..").evaluate((el) => getComputedStyle(el).paddingTop))).toBe("44px");
+  });
+
+  test("the not-found view takes the public style (R7.6)", async ({ page }) => {
+    await page.goto("/kamar/ZZ-404");
+    const view = page.locator('[data-theme="public"] [data-testid="room-not-found"]');
+    await expect(view.getByRole("heading", { name: NOT_FOUND_TEXT })).toBeVisible();
+    const back = view.getByRole("link", { name: "Kembali ke katalog" });
+    await expect(back).toHaveAttribute("href", "/");
+    expect(await back.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine])).toEqual([
+      PUBLIC_INK,
+      "underline",
+    ]);
+    expect(await page.locator("main").count()).toBe(1);
   });
 });

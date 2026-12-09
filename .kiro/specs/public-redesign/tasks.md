@@ -62,7 +62,7 @@
   - E2E: nama animasi `route-line-draw`; hanya `.route-line` yang ber-`animation-timeline`; `reducedMotion: "reduce"` memberi `animation-name: none` dan garis penuh (`transform` `none`).
   - Tambahan pemilik repo (10 Desember 2026), di commit yang sama: baris keterangan kartu kamar dipisah koma seperti wireframe 6.1 (`"Letak belum dicatat, AC"`, `"Rumah depan, AC, 12 m², Diperbarui 23 Nov"`), beserta test-nya. Baris tipe (`"Standar · nama"`) tidak berubah.
 
-- [ ] **Task 8 — Halaman kamar**
+- [x] **Task 8 — Halaman kamar** (bukti: `docs/testing/public-redesign.md`, Task 8; PD7 diukur: foto pertama tampil penuh di `360x800`, `priority` tetap; tampilan tidak ditemukan halaman kamar lewat `not-found.tsx` segmen, `design.md` 8)
   - Requirement: R7.1–R7.6, R2.2, R11.1.
   - `room-detail-view.tsx`, `room-gallery.tsx`, `room-status.tsx`, `whatsapp-bar.tsx`, `whatsapp-button.tsx`, `web/app/(public)/kamar/[code]/page.tsx` (tampilan gagal) (`design.md` 6.5).
   - Ukur apakah foto pertama tetap di layar pertama `360x800` sesudah papan dipindah ke atas (PD7); catat hasilnya dan atur `priority`.

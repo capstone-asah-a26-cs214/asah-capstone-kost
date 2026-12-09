@@ -225,7 +225,7 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 - SVG garis (stroke) di dalam kode, `aria-hidden="true"`, di satu berkas `web/components/ui/icons.tsx` **[turunan]**.
 - Tanpa emoji dan tanpa logo WhatsApp resmi. Tombol WhatsApp memakai ikon gelembung pesan biasa.
 - Tanda © di atribusi peta ("© kontributor OpenStreetMap") adalah teks, bukan emoji; `web/tests/no-emoji.test.ts` hanya mengecualikan tanda itu tanpa penanda variasi emoji (`public-catalog` task 7) **[turunan]**.
-- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), bagikan (`room-promotion` PR8), panah lipat `chevron-down` (`model-service-chatbot`), serta `close`, `chevron-left`, `chevron-right`, dan `sliders` (`responsive-public` revisi 1 Des 2026). Piktogram `public-redesign` (Task 4): `bolt` (petir), `snowflake` (kepingan salju), `houses` (dua rumah), `bath` (bak mandi), `star` (bintang).
+- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), bagikan (`room-promotion` PR8), panah lipat `chevron-down` (`model-service-chatbot`), serta `close`, `chevron-left`, `chevron-right`, dan `sliders` (`responsive-public` revisi 1 Des 2026). Piktogram `public-redesign` (Task 4): `bolt` (petir), `snowflake` (kepingan salju), `houses` (dua rumah), `bath` (bak mandi), `star` (bintang); Task 8: `ruler` (penggaris, fakta ukuran kamar).
 
 ## Status
 

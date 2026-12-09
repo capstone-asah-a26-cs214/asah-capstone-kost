@@ -27,7 +27,8 @@ export type IconName =
   | "snowflake"
   | "houses"
   | "bath"
-  | "star";
+  | "star"
+  | "ruler";
 
 type IconProps = { className?: string };
 
@@ -252,6 +253,19 @@ export function StarIcon(props: IconProps) {
   return (
     <Icon name="star" {...props}>
       <path d="m12 4 2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z" />
+    </Icon>
+  );
+}
+
+// The size fact of a room page (public-redesign Task 8): a ruler with ticks.
+export function RulerIcon(props: IconProps) {
+  return (
+    <Icon name="ruler" {...props}>
+      <path d="M3 8h18v8H3z" />
+      <path d="M7 8v3" />
+      <path d="M11 8v4" />
+      <path d="M15 8v3" />
+      <path d="M19 8v4" />
     </Icon>
   );
 }

@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/catalog/json-ld";
 import { PublicFaqLink } from "@/components/catalog/public-faq-link";
 import { RoomDetailPage } from "@/components/catalog/room-detail-view";
 import { SimilarRoomsSection } from "@/components/catalog/similar-rooms";
+import { BACK_TO_CATALOG_LABEL } from "@/lib/not-found-text";
 import { getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
 import { roomJsonLd } from "@/lib/server/json-ld";
@@ -99,20 +100,26 @@ async function RoomDetail({ params }: Props) {
   );
 }
 
+// public-redesign R7.6: the failure view in the public style. The message
+// keeps the error colours; the retry is an outlined white button and the way
+// back an ink underlined link, like every public link (R2.3).
 function RoomFailed({ code }: { code: string }) {
   return (
-    <section role="alert" data-testid="room-failed" className="mt-4 space-y-3 rounded-2xl bg-error-bg p-4 text-error-ink">
-      <p className="text-sm font-bold">{ROOM_FAILED_TEXT}</p>
-      <div className="flex flex-wrap gap-3">
+    <section role="alert" data-testid="room-failed" className="mt-4 space-y-3 rounded-xl bg-error-bg p-4 text-error-ink">
+      <p className="text-[15px] font-bold">{ROOM_FAILED_TEXT}</p>
+      <div className="flex flex-wrap items-center gap-3">
         {/* A plain link, so the retry is a full new request. */}
         <a
           href={`/kamar/${encodeURIComponent(code)}`}
-          className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
+          className="inline-flex min-h-11 items-center rounded-md border-2 border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
         >
           Muat ulang
         </a>
-        <Link href="/" className="inline-flex min-h-11 items-center text-base font-bold text-error-ink underline">
-          Kembali ke katalog
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center text-base font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
+        >
+          {BACK_TO_CATALOG_LABEL}
         </Link>
       </div>
     </section>

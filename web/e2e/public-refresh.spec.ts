@@ -708,11 +708,15 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     await expect(button).toBeVisible();
     expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
     expect(await button.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
-    const ink = PUBLIC_INK;
+    // public-redesign R7.1, R7.3: the price sits on the navy board and in the
+    // navy bar, so it is white there; the button text stays ink on yellow.
+    expect(await button.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
     const publicWrapper = page.locator('[data-theme="public"]');
     await expect(publicWrapper.getByTestId("room-price")).toBeVisible();
-    expect(await publicWrapper.getByTestId("room-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(ink);
-    expect(await publicWrapper.getByTestId("whatsapp-bar").locator("p").first().evaluate((el) => getComputedStyle(el).color)).toBe(ink);
+    expect(await publicWrapper.getByTestId("room-sign-board").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+    expect(await publicWrapper.getByTestId("room-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
+    expect(await publicWrapper.getByTestId("whatsapp-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+    expect(await publicWrapper.getByTestId("whatsapp-bar").locator("p").first().evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
     const check = publicWrapper.getByTestId("facility").first().locator("svg");
     await expect(publicWrapper.getByTestId("facility").first()).toBeVisible();
     expect(await check.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK_3);
