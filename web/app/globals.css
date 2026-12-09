@@ -35,7 +35,6 @@
   --color-placeholder-ink: #5B5446;
   --color-inactive-bg: #EEEBE5;
   /* public-refresh: the back layer of the catalogue opening ("Langit"). */
-  --color-backdrop: #E3E8EF;
   /* public-redesign (design.md 2.1): the sign board of the public pages, the
      light text on it, and the route colours of the two houses. Used only by
      public components; the panel does not use them. */
@@ -99,29 +98,6 @@
   }
 }
 
-/* public-refresh R4.1–R4.4 (design.md 7): the only scroll-driven motion of
-   the public pages. The two-house drawing behind the catalogue opening drifts
-   up by 24 px while the opening leaves the screen. Transform only, so it adds
-   no layout shift. Still when the visitor asks for reduced motion or when the
-   browser has no animation-timeline. */
-@keyframes hero-houses-drift {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-24px);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .hero-houses {
-      animation: hero-houses-drift linear both;
-      animation-timeline: view();
-      animation-range: exit 0% exit 100%;
-    }
-  }
-}
 
 /* A4 high-contrast black-and-white print sheet for /pengelola/poster
    (room-promotion R2.4; PR5). Adds no colour tokens so

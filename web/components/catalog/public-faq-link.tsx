@@ -14,14 +14,15 @@ type Props = {
 
 // The catalogue variant as plain markup. The catalogue opening renders it
 // directly (public-refresh R1.12), because it reads the FAQ count together
-// with the rooms and the kost profile before the page is sent.
+// with the rooms and the kost profile before the page is sent. It sits on the
+// navy sign board, so it is white and underlined (public-redesign R2.3).
 export function CatalogFaqLink() {
   return (
     <div className="pt-1">
       <Link
         href={FAQ_PUBLIC_ROUTE}
         data-testid="catalog-faq-link"
-        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
+        className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-surface underline underline-offset-4 transition-colors hover:decoration-2"
       >
         <span>{FAQ_PUBLIC_LINK_LABEL}</span>
         <ArrowRightIcon className="h-4 w-4 shrink-0" />

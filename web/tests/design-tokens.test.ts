@@ -285,7 +285,7 @@ describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)"
   });
 
   it("never list the yellow accent as text or as a border on a light ground (K1)", () => {
-    const light = new Set(["page", "surface", "backdrop"]);
+    const light = new Set(["page", "surface"]);
     for (const pair of publicPairs) {
       if (pair.fore === "accent" || pair.fore === "accent-hover") {
         expect(light.has(pair.back), `${pair.fore} on ${pair.back}`).toBe(false);

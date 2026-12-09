@@ -21,6 +21,10 @@ const PUBLIC_PAGE = rgb(PUBLIC_THEME_OVERRIDES.page);
 // public-redesign R2.5: the public pages also override the ink colours.
 const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
 const PUBLIC_INK_3 = rgb(PUBLIC_THEME_OVERRIDES["ink-3"]);
+// public-redesign: the navy sign token (globals.css, locked by
+// design-tokens.test.ts) and white text on it.
+const SIGN = rgb("#123057");
+const WHITE = "rgb(255, 255, 255)";
 
 const SIZES = [
   { width: 360, height: 800 },
@@ -403,74 +407,100 @@ test.describe("the opening is in the first HTML, without reserved space (R1.1a, 
   });
 });
 
-test.describe("back layer and motion (R3, R4)", () => {
-  test("the drawing is decorative, sits behind the text, and is the only element moved by scrolling", async ({ page }) => {
+// public-redesign Task 4 (R1.1, R1.7, R1.8, R10.4): the sign board replaces
+// the Langit field and the two-house drawing of public-refresh R3 and R4. The
+// drawing tests went with the drawing (design.md 10); these check the board,
+// the button on its edge, and that the opening has no motion.
+test.describe("the sign board of the opening (public-redesign R1)", () => {
+  test("the board is navy, the header has a navy rule, and there is no drawing", async ({ page }) => {
     await openCatalog(page);
-    const houses = page.getByTestId("hero-houses");
-    await expect(houses).toHaveAttribute("aria-hidden", "true");
-    await expect(houses.locator("text")).toHaveCount(0);
-    expect(await houses.evaluate((el) => getComputedStyle(el).animationName)).toBe("hero-houses-drift");
+    const sign = page.locator('[data-theme="public"] [data-testid="hero-sign"]');
+    await expect(sign).toBeVisible();
+    expect(await sign.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+    expect(await hero(page).getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
+    const header = page.locator('[data-theme="public"] header').first();
+    expect(await header.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe("4px");
+    expect(await header.evaluate((el) => getComputedStyle(el).borderBottomColor)).toBe(SIGN);
+    await expect(page.getByTestId("hero-houses")).toHaveCount(0);
+    await expect(page.getByTestId("hero-backdrop")).toHaveCount(0);
+    // Every pictogram of a fact is hidden from screen readers.
+    const pictograms = hero(page).locator('[data-testid="hero-chips"] li > span[aria-hidden="true"]');
+    expect(await pictograms.count()).toBe(await hero(page).locator('[data-testid="hero-chips"] > li').count());
+  });
 
+  test("no element of the opening moves, and no scroll motion is left (R1.8, R10.4)", async ({ page }) => {
+    await openCatalog(page);
+    for (const testId of ["catalog-hero", "hero-sign", "hero-available-cta"]) {
+      expect(await page.getByTestId(testId).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    }
+    expect(await page.getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    // The route line of Task 7 is not there yet, so nothing is tied to scrolling.
     const timelines = await page.evaluate(
       () =>
         Array.from(document.querySelectorAll<HTMLElement | SVGElement>("*")).filter(
           (el) => getComputedStyle(el).getPropertyValue("animation-timeline") !== "auto",
         ).length,
     );
-    expect(timelines).toBe(1);
-
-    // R4.5: no entrance animation on the text and the button of the first screen.
-    for (const testId of ["catalog-hero", "hero-available-cta"]) {
-      expect(await page.getByTestId(testId).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-    }
-    expect(await page.getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-  });
-
-  test("the drawing stays still when reduced motion is asked (R4.3)", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await openCatalog(page);
-    expect(await page.getByTestId("hero-houses").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    expect(timelines).toBe(0);
   });
 
   for (const size of SIZES) {
-    test(`at ${size.width} px no text of the opening lies over the drawing (R3.3)`, async ({ page }) => {
+    test(`at ${size.width} px the accent button sits half on the board edge and covers no text (R1.7)`, async ({ page }) => {
       await page.setViewportSize(size);
       await seedAllFactRooms();
       await setKostProfile("putra", "termasuk");
       await openCatalog(page);
-      const houses = await page.getByTestId("hero-houses").boundingBox();
-      expect(houses).not.toBeNull();
-      const texts = hero(page).locator("h1, p, li, a");
+      const sign = await page.getByTestId("hero-sign").boundingBox();
+      const cta = await page.getByTestId("hero-available-cta").boundingBox();
+      expect(sign && cta).toBeTruthy();
+      if (!sign || !cta) return;
+      const edge = sign.y + sign.height;
+      expect(cta.y).toBeLessThan(edge);
+      expect(cta.y + cta.height).toBeGreaterThan(edge);
+      expect(Math.abs(cta.y + cta.height / 2 - edge)).toBeLessThanOrEqual(1);
+      const buttons = [cta];
+      if (size.width >= 768) {
+        const ask = await page.getByTestId("hero-whatsapp-cta").boundingBox();
+        expect(ask).not.toBeNull();
+        if (ask) {
+          expect(Math.abs(ask.y + ask.height / 2 - edge)).toBeLessThanOrEqual(1);
+          buttons.push(ask);
+        }
+      }
+      const texts = page.getByTestId("hero-sign").locator("h1, p, li");
       for (let i = 0; i < (await texts.count()); i += 1) {
         const box = await texts.nth(i).boundingBox();
-        if (!box || !houses) continue;
-        const overlaps =
-          box.x < houses.x + houses.width &&
-          houses.x < box.x + box.width &&
-          box.y < houses.y + houses.height &&
-          houses.y < box.y + box.height;
-        expect(overlaps, `${await texts.nth(i).innerText()} overlaps the drawing`).toBe(false);
+        if (!box) continue;
+        for (const button of buttons) {
+          const overlaps =
+            box.x < button.x + button.width &&
+            button.x < box.x + box.width &&
+            box.y < button.y + button.height &&
+            button.y < box.y + box.height;
+          expect(overlaps, `${await texts.nth(i).innerText()} lies under a button`).toBe(false);
+        }
       }
     });
   }
 
-  test("from 1024 px the Lokasi card covers part of the drawing (R3.6)", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
+  test("the focus of the accent button shows on the board and on the ground (R2.4)", async ({ page }) => {
     await openCatalog(page);
-    const houses = await page.getByTestId("hero-houses").boundingBox();
-    const location = await page.getByTestId("site-location").boundingBox();
-    expect(houses && location).toBeTruthy();
-    if (!houses || !location) return;
-    expect(houses.x).toBeLessThan(location.x);
-    expect(houses.x + houses.width).toBeGreaterThan(location.x);
-    // The card is painted over the drawing where they meet.
-    const x = location.x + Math.min(20, (houses.x + houses.width - location.x) / 2);
-    const y = houses.y + houses.height - 10;
-    const onTop = await page.evaluate(
-      ([px, py]) => document.elementFromPoint(px, py)?.closest('[data-testid="site-location"]') !== null,
-      [x, y],
-    );
-    expect(onTop).toBe(true);
+    const cta = page.locator('[data-theme="public"] [data-testid="hero-available-cta"]');
+    // Reach the button with the keyboard: focus it, step back, and step in.
+    await cta.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const ring = await cta.evaluate((el) => ({
+      focused: el === document.activeElement && el.matches(":focus-visible"),
+      outline: getComputedStyle(el).outlineColor,
+      width: getComputedStyle(el).outlineWidth,
+      shadow: getComputedStyle(el).boxShadow,
+    }));
+    expect(ring.focused).toBe(true);
+    // Ink outline for the ground, a white ring inside it for the navy board.
+    expect(ring.outline).toBe(PUBLIC_INK);
+    expect(ring.width).toBe("3px");
+    expect(ring.shadow).toContain(`${WHITE} 0px 0px 0px 2px`);
   });
 });
 
@@ -612,6 +642,38 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
       PUBLIC_INK,
       "2px",
     ]);
+  });
+});
+
+// public-redesign R2.2a (owner, 10 December 2026): from 1024 px the catalogue's
+// "Tanya pengelola" is outlined on white; /biaya-dan-aturan keeps the accent.
+test.describe("the catalogue ask button from 1024 px (R2.2a)", () => {
+  for (const size of [SIZES[2], SIZES[3], SIZES[4]]) {
+    test(`at ${size.width} px it is outlined on white with ink text`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openCatalog(page);
+      const askLink = page.locator('[data-theme="public"] #tanya-pengelola').getByRole("link", { name: "Tanya pengelola" });
+      await expect(askLink).toBeVisible();
+      const look = await askLink.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { background: style.backgroundColor, color: style.color, border: style.borderTopColor, width: style.borderTopWidth };
+      });
+      expect(look).toEqual({
+        background: WHITE,
+        color: PUBLIC_INK,
+        border: rgb(PUBLIC_THEME_OVERRIDES["control-line"]),
+        width: "2px",
+      });
+    });
+  }
+
+  test("on /biaya-dan-aturan at 1280 px it keeps the accent (R8.4)", async ({ page }) => {
+    await seedFaqEntries();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/biaya-dan-aturan");
+    const askLink = page.locator('[data-theme="public"] #tanya-pengelola').getByRole("link", { name: "Tanya pengelola" });
+    await expect(askLink).toBeVisible();
+    expect(await askLink.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
   });
 });
 

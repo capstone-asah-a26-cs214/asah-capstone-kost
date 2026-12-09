@@ -62,7 +62,6 @@ Nama token **[turunan]**; nilainya tetap. Tabel ini dibaca `web/tests/design-tok
 | `placeholder-b` | #E6E0D5 | Foto pengganti: garis diagonal kedua |
 | `placeholder-ink` | #5B5446 | Foto pengganti: label dan ikon **[turunan C16]** |
 | `inactive-bg` | #EEEBE5 | Bagian "Tidak aktif" di panel: latar abu muda **[turunan C16]** |
-| `backdrop` | #E3E8EF | Bidang lapisan belakang pembuka katalog `/` ("Langit", `public-refresh`, 9 Desember 2026); tidak dipakai panel |
 | `sign` | #123057 | Papan petunjuk halaman publik: pembuka, papan kamar, bilah WhatsApp, kepala chat, pelat kode, footer (`public-redesign`, 9 Desember 2026); tidak dipakai panel |
 | `sign-ink-2` | #C9D6E8 | Teks kedua dan garis tombol di atas papan `sign` (`public-redesign`); tidak dipakai panel |
 | `route-front` | #0F6E8C | Jalur rumah depan di daftar kamar publik (`public-redesign`); tidak dipakai panel |
@@ -161,9 +160,6 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 | `ink` | `surface` | teks | 4.5 | 15,63 |
 | `ink-2` | `surface` | teks | 4.5 | 7,80 |
 | `ink-3` | `surface` | teks | 4.5 | 6,15 |
-| `ink` | `backdrop` | teks | 4.5 | 12,70 |
-| `ink-2` | `backdrop` | teks | 4.5 | 6,34 |
-| `ink-3` | `backdrop` | teks | 4.5 | 5,00 |
 | `ink` | `accent` | teks | 4.5 | 8,68 |
 | `ink` | `accent-hover` | teks | 4.5 | 10,17 |
 | `surface` | `ink` | teks | 4.5 | 15,63 |
@@ -177,13 +173,11 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 | `simulated-ink` | `simulated-bg` | teks | 4.5 | 8,77 |
 | `ink` | `page` | batas | 3 | 14,28 |
 | `ink` | `surface` | batas | 3 | 15,63 |
-| `ink` | `backdrop` | batas | 3 | 12,70 |
 | `accent` | `sign` | batas | 3 | 7,35 |
 | `surface` | `sign` | batas | 3 | 13,24 |
 | `sign-ink-2` | `sign` | batas | 3 | 9,00 |
 | `control-line` | `page` | batas | 3 | 3,98 |
 | `control-line` | `surface` | batas | 3 | 4,36 |
-| `control-line` | `backdrop` | batas | 3 | 3,54 |
 | `route-front` | `page` | batas | 3 | 5,28 |
 | `route-front` | `surface` | batas | 3 | 5,79 |
 | `route-back` | `page` | batas | 3 | 5,07 |
@@ -193,7 +187,7 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 | `unconfirmed-line` | `surface` | batas | 3 | 4,74 |
 | `unconfirmed-line` | `page` | batas | 3 | 4,32 |
 
-- Kuning `accent` terhadap `page` hanya 1,65 dan terhadap `backdrop` 1,46, jadi tombol aksen selalu bertepi `ink` 2 px (batas `ink` di atas `page`, `surface`, dan `backdrop` di tabel) dan penanda fokus tidak pernah kuning. Kuning di atas papan `sign` 7,35.
+- Kuning `accent` terhadap `page` hanya 1,65, jadi tombol aksen selalu bertepi `ink` 2 px (batas `ink` di atas `page` dan `surface` di tabel) dan penanda fokus tidak pernah kuning. Kuning di atas papan `sign` 7,35. Token `backdrop` (bidang "Langit" `public-refresh`) dihapus bersama gambar rumah di `public-redesign` Task 4.
 - `route-front` terhadap `route-back` hanya 1,04; pembeda rumah adalah teks nama rumah, bukan warna.
 - `control-line` tidak diletakkan langsung di atas `sign`; tombol bergaris di atas papan memakai `sign-ink-2` atau putih.
 - Status tersedia tetap `available-ink` di atas `available-bg` ("Pasangan warna"); ronanya hijau, berbeda dari kuning aksen.
@@ -228,7 +222,7 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 - SVG garis (stroke) di dalam kode, `aria-hidden="true"`, di satu berkas `web/components/ui/icons.tsx` **[turunan]**.
 - Tanpa emoji dan tanpa logo WhatsApp resmi. Tombol WhatsApp memakai ikon gelembung pesan biasa.
 - Tanda © di atribusi peta ("© kontributor OpenStreetMap") adalah teks, bukan emoji; `web/tests/no-emoji.test.ts` hanya mengecualikan tanda itu tanpa penanda variasi emoji (`public-catalog` task 7) **[turunan]**.
-- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), bagikan (`room-promotion` PR8), panah lipat `chevron-down` (`model-service-chatbot`), serta `close`, `chevron-left`, `chevron-right`, dan `sliders` (`responsive-public` revisi 1 Des 2026).
+- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), bagikan (`room-promotion` PR8), panah lipat `chevron-down` (`model-service-chatbot`), serta `close`, `chevron-left`, `chevron-right`, dan `sliders` (`responsive-public` revisi 1 Des 2026). Piktogram `public-redesign` (Task 4): `bolt` (petir), `snowflake` (kepingan salju), `houses` (dua rumah), `bath` (bak mandi), `star` (bintang).
 
 ## Status
 
@@ -250,12 +244,9 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 ### Katalog `/` (`public-catalog` & `responsive-public`)
 
 - Sejak `public-refresh` (9 Desember 2026) setiap layar halaman publik punya paling banyak satu tombol berlatar aksen (Nila); kepala, saringan, dan launcher chat memakai `ink` atau garis.
-- Kepala putih: ikon rumah di kotak `ink`, "Kost Umik Susi", "Surabaya" di kiri tanpa tautan navigasi jangkar; di Tablet & Desktop (`>= 768 px`) tombol garis `"Tanya chatbot"` (jika `ML_BASE_URL` terisi & JS aktif) dan tombol garis `"Chat pengelola"` (`wa.me` pesan umum) di kanan; di HP (`< 768 px`) kepala menempel (`sticky top-0`) dengan satu tombol garis `"Chat"`.
-- Bagian pembuka (`public-refresh` R1, R3, R4), tiga lapis:
-  - belakang: bidang `backdrop` (Langit) dengan gambar SVG dua rumah sederhana (`aria-hidden`, bukan gambar gedung asli). Di HP dan Tablet bidang itu membungkus judul dan paragraf, dengan gambar di pojok kanan bawah di bawah paragraf; di Desktop bidang itu melebar sampai di bawah kartu Lokasi, yang menutupi sebagian gambar. Gambar adalah satu-satunya elemen yang bergerak saat digulir (bergeser 24 px ke atas, `animation-timeline: view()`), dan diam bila gerak dikurangi atau browser tidak mendukung;
-  - tengah: H1 dari profil kost (`"Kost putra dekat kampus UPN Surabaya"`, `"Kost putri …"`, atau `"Kost dekat kampus UPN Surabaya"` untuk campur atau profil kosong), 30/40/46 px berat 800; satu paragraf 15 kata; daftar fakta (pil `"N kamar tersedia"` dengan centang hijau bila N > 0, `"Listrik termasuk harga kamar"` dengan satu tautan `"Lihat biaya & aturan kost"` bila profil berkata termasuk, `"Ada kamar ber-AC"`, `"Rumah depan & belakang"`). Sejak Revisi 1 (9 Desember 2026) judul dan fakta ada di HTML pertama dengan nilai akhirnya, tanpa ruang cadangan: tinggi judul mengikuti barisnya, daftar fakta tidak dirender bila kosong;
-  - depan: satu tombol utama aksen dengan bayangan di semua ukuran, di atas daftar fakta (`"Lihat kamar tersedia"` ke `/?tersedia=1#kamar`, atau `"Lihat semua kamar"` ke `#kamar` bila tidak ada yang tersedia atau data gagal), ditambah tombol garis `"Tanya pengelola"` pada Tablet & Desktop. Tanpa label kecil di atas judul dan tanpa animasi masuk.
-  - Di Desktop, pembuka dan kartu Lokasi segaris tengah vertikal (grid `7:5`).
+- Kepala putih dengan garis bawah 4 px `sign` (`public-redesign` Task 4): ikon rumah di kotak `sign`, "Kost Umik Susi", "Surabaya" di kiri tanpa tautan navigasi jangkar; di Tablet & Desktop (`>= 768 px`) tombol garis `"Tanya chatbot"` (jika `ML_BASE_URL` terisi & JS aktif) dan tombol garis `"Chat pengelola"` (`wa.me` pesan umum) di kanan; di HP (`< 768 px`) kepala menempel (`sticky top-0`) dengan satu tombol garis `"Chat"`.
+- Papan pembuka (`public-redesign` R1, Task 4; menggantikan tiga lapis `public-refresh`): papan berlatar `sign` (selebar layar di HP, radius 12 px mulai `768 px`) berisi H1 dari profil kost (`"Kost putra dekat kampus UPN Surabaya"`, `"Kost putri …"`, atau `"Kost dekat kampus UPN Surabaya"` untuk campur atau profil kosong) putih 34/44/54 px berat 700, satu paragraf `sign-ink-2`, dan daftar fakta putih berpiktogram (kotak 36 px `surface` dengan ikon garis `sign`; centang di kotak `available-bg` untuk `"N kamar tersedia"` bila N > 0; petir untuk `"Listrik termasuk harga kamar"` dengan satu tautan putih bergaris bawah `"Lihat biaya & aturan kost"` bila profil berkata termasuk; kepingan salju untuk `"Ada kamar ber-AC"`; dua rumah untuk `"Rumah depan & belakang"`). Judul dan fakta ada di HTML pertama dengan nilai akhirnya, tanpa ruang cadangan; daftar fakta tidak dirender bila kosong. Tombol aksen kuning bertepi `ink` (`"Lihat kamar tersedia"` ke `/?tersedia=1#kamar`, atau `"Lihat semua kamar"` ke `#kamar`) menumpang separuh di tepi bawah papan, ditambah tombol garis `"Tanya pengelola"` berlatar `surface` mulai `768 px`; keduanya dalam alur biasa (margin negatif), sehingga tidak menutupi teks dan tidak menggeser tata letak. Fokus kedua tombol: cincin putih 2 px di dalam garis `ink` 3 px, terlihat di atas papan dan di atas latar. Tanpa label kecil di atas judul, tanpa gambar rumah, tanpa animasi masuk.
+  - Di Desktop, sampai `public-redesign` Task 6, papan pembuka dan kartu Lokasi masih segaris tengah vertikal.
 - Pemberitahuan data simulasi dalam satu baris ringkas, bila ada kamar simulasi (`public-catalog` R1.12).
 - Saringan kamar (`room-filter` & `responsive-public` **[turunan RP9]**): form GET murni tanpa JS dengan tombol segmen radio (`Pendingin`: `Semua`/`AC`/`Non-AC`; `Rumah`: `Semua`/`Depan`/`Belakang`), dua kotak centang (`Kamar mandi dalam`, `Hanya yang tersedia`), tombol `"Terapkan"` berlatar `ink`, dan tautan `"Reset"` saat aktif. Segmen terpilih berlatar `ink` (`public-refresh`). Di Desktop berupa kartu vertikal di panel samping `272 px`; di Tablet kartu horizontal dengan baris jumlah kamar + `"Reset"` + `"Terapkan"`; di HP diringkas dalam `<details>`/`<summary>` `"Saring"` / `"Saring · N"` plus chip saringan aktif yang dapat dihapus via tautan GET.
 - Bagian `"Semua kamar"` dengan jumlah hasil dan keterangan urutan, kisi kartu `1` kolom (HP), `2` kolom (Tablet & `1024–1279 px`), dan `3` kolom (`>= 1280 px`).

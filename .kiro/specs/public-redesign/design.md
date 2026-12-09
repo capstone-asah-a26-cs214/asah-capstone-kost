@@ -140,7 +140,7 @@ Daftar dari `grep accent` di `web/components/catalog/` (9 Desember 2026).
 | --- | --- | --- | --- |
 | `catalog-hero.tsx:43` | tombol pembuka | latar aksen, teks `surface` | latar aksen, teks `ink`, tepi `ink` 2 px, bayangan |
 | `catalog-hero.tsx:148` | tautan `"Lihat biaya & aturan kost"` | teks aksen | teks putih bergaris bawah (di atas papan) |
-| `ask-manager-link.tsx:29` | tombol `"Tanya pengelola"` | latar aksen, teks `surface` | latar aksen, teks `ink`, tepi `ink` |
+| `ask-manager-link.tsx:29` | tombol `"Tanya pengelola"` | latar aksen, teks `surface` | latar aksen, teks `ink`, tepi `ink`; di katalog mulai `1024 px` tombol garis berlatar `surface` (varian `catalog`, R2.2a, keputusan pemilik repo 10 Desember 2026); di `/biaya-dan-aturan` tetap aksen di semua ukuran |
 | `whatsapp-button.tsx:37` | tombol WhatsApp kamar | latar aksen, teks `surface` | latar aksen, teks `ink`, tepi `ink` |
 | `chat-widget.tsx:591` | tautan `"Chat pengelola"` di kepala panel | teks aksen | teks putih bergaris bawah (kepala `sign`) |
 | `chat-widget.tsx:777` | tombol kirim | latar aksen | latar `ink`, ikon putih (Q1) |
@@ -242,7 +242,7 @@ Rumah depan  3 kamar              <- h3 di dalam tag route-front, teks putih; ju
  [Rumah belakang] 3 kamar
  ┃ ●─ …
  [bintang] Paling banyak ditanyakan (panel)
- [pesan] Ada pertanyaan?  [Tanya pengelola](aksen) [Tanya chatbot]
+ [pesan] Ada pertanyaan?  [Tanya pengelola](aksen) [Tanya chatbot]   (aksen di HP dan Tablet; garis mulai 1024 px, R2.2a)
  [peta] Lokasi (panel, peta pengganti, Buka di Google Maps)
  [bagikan] Bagikan katalog (QR 80 px, tautan, Salin)
  ▓ footer sign ▓                                  (launcher bulat sign di kanan bawah)
@@ -288,6 +288,7 @@ Papan pembuka selebar wadah (maks 960 px), tombol aksen + `"Tanya pengelola"` ga
 
 - Wadah maks 1200 px (`px-8`); daftar `minmax(0,8fr)`, kolom samping `minmax(0,4fr)` menempel di bawah kepala.
 - Kartu Lokasi tidak lagi berdampingan dengan pembuka (Q2).
+- `"Tanya pengelola"` di kolom samping adalah tombol garis berlatar `surface`, bukan aksen (R2.2a): tombol papan pembuka satu-satunya latar aksen katalog Desktop, sehingga kolom samping yang menempel tidak pernah menambah aksen kedua di layar.
 
 ### 6.5 Halaman kamar
 

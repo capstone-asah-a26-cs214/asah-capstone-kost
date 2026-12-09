@@ -44,6 +44,23 @@ describe("AskManagerLink (R3.9)", () => {
   it("sends no beacon and makes no request, so it is never counted as a click", () => {
     expect(source("ask-manager-link.tsx")).not.toMatch(/sendBeacon|fetch\(|whatsapp-clicks|"use client"/);
   });
+
+  it("is outlined from 1024 px in the catalogue only (public-redesign R2.2a)", () => {
+    const classOf = (variant?: "catalog" | "faq") =>
+      renderToStaticMarkup(createElement(AskManagerLink, { whatsappNumber: TEST_NUMBER, kostName: KOST, variant })).match(
+        /class="([^"]+)"/,
+      )?.[1] ?? "";
+    const catalog = classOf("catalog").split(" ");
+    for (const name of ["bg-accent", "border-ink", "text-ink", "lg:bg-surface", "lg:border-control-line", "lg:shadow-none"]) {
+      expect(catalog, name).toContain(name);
+    }
+    for (const html of [classOf("faq"), classOf()]) {
+      expect(html.split(" ")).toContain("bg-accent");
+      expect(html).not.toContain("lg:bg-surface");
+    }
+    expect(source("catalog-contact.tsx")).toMatch(/<AskManagerLink[^>]*variant="catalog"/);
+    expect(source("public-faq-view.tsx")).not.toMatch(/<AskManagerLink[^>]*variant="catalog"/);
+  });
 });
 
 // public-catalog task 10, 15 & 16: the WhatsApp button and bar of a room page

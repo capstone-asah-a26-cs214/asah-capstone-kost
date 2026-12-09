@@ -18,6 +18,8 @@ import { OpenChatButton } from "./open-chat-button";
 // outlined, because the header shows on every screen and the one accent
 // button of a screen belongs to its content (hero button, room WhatsApp
 // button, "Tanya pengelola" in the ask block).
+// public-redesign Task 4 (design.md 6.1): white header with a 4 px navy
+// (`sign`) bottom rule and the logo box in `sign`, like the sign board below.
 
 export const ASK_MANAGER_ANCHOR = "tanya-pengelola";
 export const ROOMS_ANCHOR = "kamar";
@@ -33,16 +35,16 @@ export function CatalogHeader({ context = "catalog", className }: Props) {
 
   return (
     <header
-      className={`sticky top-0 z-20 border-b border-card-line bg-surface md:static${className ? ` ${className}` : ""}`}
+      className={`sticky top-0 z-20 border-b-4 border-sign bg-surface md:static${className ? ` ${className}` : ""}`}
     >
       <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3 px-5 py-3 md:max-w-[960px] md:px-6 lg:max-w-[1200px] lg:px-8">
         <Link href="/" className="flex min-h-11 min-w-0 items-center gap-3 rounded-xl">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink text-surface">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-sign text-surface">
             <HomeIcon className="h-5 w-5" />
           </span>
           <span className="min-w-0">
-            <span className="block text-base leading-tight font-bold text-ink">{KOST_NAME}</span>
-            <span className="block text-[13px] text-ink-3">{KOST_CITY}</span>
+            <span className="block text-lg leading-tight font-bold text-ink">{KOST_NAME}</span>
+            <span className="block text-sm text-ink-3">{KOST_CITY}</span>
           </span>
         </Link>
 
@@ -69,7 +71,7 @@ async function CatalogHeaderActions({ askHref }: { askHref: string }) {
         <OpenChatButton
           label={CHAT_WIDGET_TITLE}
           testId="header-chatbot-button"
-          className="hidden min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink md:inline-flex"
+          className="hidden min-h-11 items-center justify-center rounded-md border-2 border-control-line bg-surface px-3.5 text-[15px] font-bold text-ink transition-colors hover:border-ink md:inline-flex"
         />
       )}
       {waUrl ? (
@@ -78,7 +80,7 @@ async function CatalogHeaderActions({ askHref }: { askHref: string }) {
           target="_blank"
           rel="noopener noreferrer"
           data-testid="header-whatsapp-link"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border-2 border-control-line bg-surface px-3.5 text-[15px] font-bold text-ink transition-colors hover:border-ink"
         >
           <MessageIcon className="h-4 w-4 shrink-0" />
           <span className="md:hidden">Chat</span>
@@ -88,7 +90,7 @@ async function CatalogHeaderActions({ askHref }: { askHref: string }) {
         <a
           href={askHref}
           data-testid="header-whatsapp-fallback"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border-2 border-control-line bg-surface px-3.5 text-[15px] font-bold text-ink transition-colors hover:border-ink"
         >
           <MessageIcon className="h-4 w-4 shrink-0" />
           <span className="md:hidden">Chat</span>

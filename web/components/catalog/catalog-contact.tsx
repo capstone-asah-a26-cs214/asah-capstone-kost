@@ -55,7 +55,7 @@ export async function CatalogContact() {
             <p className="max-w-[70ch] text-[15px] text-ink-2">{ASK_MANAGER_TEXT}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} />
+            <AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} variant="catalog" />
             {chatbotEnabled && (
               <OpenChatButton
                 label={CHAT_WIDGET_TITLE}

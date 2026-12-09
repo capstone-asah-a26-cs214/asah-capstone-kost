@@ -10,9 +10,18 @@ import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
 
 export const ASK_MANAGER_LABEL = "Tanya pengelola";
 
-type Props = { whatsappNumber: string | null; kostName: string };
+// public-redesign R2.1: the yellow accent with ink text and an ink edge.
+const ACCENT_CLASS =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-accent px-5 text-base font-bold text-ink shadow-front transition-colors hover:bg-accent-hover";
 
-export function AskManagerLink({ whatsappNumber, kostName }: Props) {
+// public-redesign R2.2a (owner, 10 December 2026): in the catalogue, from
+// 1024 px, the button is outlined on white, so the accent button of the sign
+// board stays the only accent fill of the desktop catalogue.
+const CATALOG_CLASS = `${ACCENT_CLASS} lg:border-control-line lg:bg-surface lg:shadow-none lg:hover:border-ink lg:hover:bg-surface`;
+
+type Props = { whatsappNumber: string | null; kostName: string; variant?: "catalog" | "faq" };
+
+export function AskManagerLink({ whatsappNumber, kostName, variant = "faq" }: Props) {
   const url = whatsappGeneralUrl(whatsappNumber, kostName);
   if (url === null) {
     return (
@@ -26,7 +35,8 @@ export function AskManagerLink({ whatsappNumber, kostName }: Props) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-accent px-5 text-base font-bold text-ink shadow-front transition-colors hover:bg-accent-hover"
+      data-testid="ask-manager-link"
+      className={variant === "catalog" ? CATALOG_CLASS : ACCENT_CLASS}
     >
       <MessageIcon className="h-5 w-5 shrink-0" />
       {ASK_MANAGER_LABEL}

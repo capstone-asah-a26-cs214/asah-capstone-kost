@@ -22,7 +22,12 @@ export type IconName =
   | "chevron-left"
   | "chevron-right"
   | "close"
-  | "sliders";
+  | "sliders"
+  | "bolt"
+  | "snowflake"
+  | "houses"
+  | "bath"
+  | "star";
 
 type IconProps = { className?: string };
 
@@ -201,6 +206,52 @@ export function SlidersIcon(props: IconProps) {
       <path d="M4 6h16" />
       <path d="M7 12h10" />
       <path d="M10 18h4" />
+    </Icon>
+  );
+}
+
+// public-redesign (design.md 6.1, PD1): pictograms of the sign board.
+
+export function BoltIcon(props: IconProps) {
+  return (
+    <Icon name="bolt" {...props}>
+      <path d="M13 3 5 14h6l-1 7 8-11h-6z" />
+    </Icon>
+  );
+}
+
+export function SnowflakeIcon(props: IconProps) {
+  return (
+    <Icon name="snowflake" {...props}>
+      <path d="M12 3v18" />
+      <path d="m4.5 7.5 15 9" />
+      <path d="m19.5 7.5-15 9" />
+    </Icon>
+  );
+}
+
+export function HousesIcon(props: IconProps) {
+  return (
+    <Icon name="houses" {...props}>
+      <path d="M2 12l5-4 5 4v8H2z" />
+      <path d="M12 10l5-4 5 4v10H12" />
+    </Icon>
+  );
+}
+
+export function BathIcon(props: IconProps) {
+  return (
+    <Icon name="bath" {...props}>
+      <path d="M4 12h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" />
+      <path d="M6 12V6a2 2 0 0 1 4 0" />
+    </Icon>
+  );
+}
+
+export function StarIcon(props: IconProps) {
+  return (
+    <Icon name="star" {...props}>
+      <path d="m12 4 2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z" />
     </Icon>
   );
 }

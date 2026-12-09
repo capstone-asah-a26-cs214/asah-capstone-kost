@@ -33,8 +33,8 @@
   - `e2e/fonts.spec.ts`: halaman publik memuat Atkinson dari `/_next/static/media` dan 0 berkas Plus Jakarta; `/pengelola/masuk` dan `/pengelola/kamar` memuat Plus Jakarta dan 0 berkas Atkinson; tanpa host Google di keduanya.
   - Bila pemisahan per layout tidak terbukti di Next.js 16.4.6, berhenti dan laporkan dengan bukti permintaan berkas huruf sebelum memilih jalan lain.
 
-- [ ] **Task 4 — Kepala dan papan pembuka**
-  - Requirement: R1.1–R1.9, R2.2, R10.4.
+- [x] **Task 4 — Kepala dan papan pembuka** (bukti: `docs/testing/public-redesign.md`, Task 4; R2.2a ditambahkan atas keputusan pemilik repo 10 Desember 2026)
+  - Requirement: R1.1–R1.9, R2.2, R2.2a, R10.4.
   - `catalog-header.tsx` (kepala putih, garis bawah 4 px `sign`, kotak logo `sign`), `catalog-hero.tsx` (papan `sign`, `.on-sign`, fakta berpiktogram, tombol menumpang, `"Tanya pengelola"` garis `>= 768`), ikon baru di `web/components/ui/icons.tsx` bila perlu.
   - Hapus `hero-houses.tsx`, `.hero-houses`, `@keyframes hero-houses-drift`, token `backdrop` (`globals.css`, `docs/tampilan.md`, pasangan terkait, `design-tokens.test.ts`).
   - `catalog-hero.test.ts`, `catalog-static.test.ts`: syarat HTML pertama tanpa ruang cadangan, satu tombol, tujuan tombol tetap; tanpa SVG rumah.

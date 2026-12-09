@@ -85,3 +85,31 @@ Percobaan negatif: `app/error.tsx` disalin ke scratchpad, huruf panel dipasang k
 | Perbaikan ruang memuat Desktop `lg:min-h-40` (160 px); `most-asked-view.test.ts`, komentar, dan `docs/tampilan.md` "Status memuat" diperbarui; `tsc`, `lint`, dua test unit | `log-1716` | 0 error, 0 masalah, 20/20 lulus |
 | `npm run test:all` | `log-1717` | Unit 97 / 1.643, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` run 2 | `log-1718` | **355/355 lulus** |
+
+## Task 4 — Kepala dan papan pembuka
+
+Perubahan:
+
+- `web/components/catalog/catalog-hero.tsx` ditulis ulang: papan `sign` (`data-testid="hero-sign"`, kelas `on-sign`) berisi H1 putih 34/44/54 px, paragraf `sign-ink-2`, dan fakta putih berpiktogram (kotak 36 px `surface`, ikon `sign`; centang di kotak `available-bg`). Tombol aksen kuning bertepi `ink` dan, mulai `768 px`, tombol garis `"Tanya pengelola"` berlatar `surface` berada dalam alur biasa dengan `-mt-7` (28 px, separuh tinggi tombol 56 px), sehingga menumpang separuh di tepi bawah papan tanpa `position: absolute`. Fokus kedua tombol: garis `ink` 3 px (di atas latar) dan cincin putih 2 px di dalamnya (`focus-visible:shadow-[0_0_0_2px_var(--color-surface)]`, di atas papan). `testid` lama dipertahankan.
+- `web/components/catalog/public-faq-link.tsx`: tautan katalog ke `/biaya-dan-aturan` (dipakai hanya di papan) menjadi putih bergaris bawah.
+- `web/components/catalog/catalog-header.tsx`: garis bawah 4 px `sign`, kotak logo `sign`, nama 18 px, tombol radius 6 px bertepi 2 px (perubahan satu baris per kelas lewat `perl -pi -e`, `git diff` diperiksa).
+- `web/components/ui/icons.tsx`: ikon `bolt`, `snowflake`, `houses`, `bath`, `star` (PD1).
+- Dihapus: `web/components/catalog/hero-houses.tsx`, `.hero-houses` dan `@keyframes hero-houses-drift` di `globals.css`, token `backdrop` (`globals.css`, baris token dan lima pasangan di `docs/tampilan.md`, set latar terang `design-tokens.test.ts`).
+- Keputusan pemilik repo 10 Desember 2026 (R2.2a, atas temuan di bawah): `AskManagerLink` punya varian `catalog`; di katalog mulai `1024 px` tombol `"Tanya pengelola"` menjadi tombol garis berlatar `surface`; `/biaya-dan-aturan` tetap aksen. `requirements.md` R2.2a, `design.md` 2.5 dan 6.4, dan `tasks.md` diperbarui sebelum kode.
+- Test: `catalog-hero.test.ts` (+2: papan `sign` dengan piktogram `aria-hidden`, tepat satu latar aksen bertepi `ink`, tanpa gambar rumah; tautan FAQ putih), `catalog-static.test.ts` (+1: varian `catalog` vs `faq`). `public-refresh.spec.ts`: blok "back layer and motion" (gambar rumah, R3/R4 `public-refresh`) diganti blok "the sign board of the opening": warna papan dan garis kepala, tanpa gambar, tanpa gerak (`animation-timeline` 0 elemen sampai Task 7), tombol menumpang separuh di tepi papan dan tidak menutupi teks di 5 ukuran, fokus garis `ink` + cincin putih; blok baru "the catalogue ask button from 1024 px" (3 ukuran) dan `/biaya-dan-aturan` 1280 px tetap aksen. Mirror test 360 (4 profil), HTML pertama, JavaScript mati, dan tinggi tanpa ruang kosong tidak diubah dan tetap lulus.
+
+Temuan:
+
+1. `log-1720` (e2e terfokus, 2 gagal): (a) `public-refresh.spec.ts` "at 1024 px the accent button sits half on the board edge and covers no text" — di sel pembuka yang masih sempit (sampai Task 6), `"Tanya pengelola"` turun ke baris kedua (selisih 66 px). Diperbaiki dengan padding papan `lg:px-8 xl:px-12`. (b) "one accent button per screen › catalogue / at 1920x1080" — `Lihat kamar tersedia | Tanya pengelola`: tombol papan yang menumpang di tepi bawah papan cukup rendah sehingga, dengan 3 kamar, layar terakhir juga memuat tombol aksen blok tanya. Dilaporkan ke pemilik repo; keputusan R2.2a di atas.
+2. Jumlah test unit 1.643 menjadi 1.640: +3 test baru, −5 kasus `it.each` pasangan `backdrop` di `design-tokens.test.ts`, −1 kasus `no-emoji.test.ts` untuk berkas `hero-houses.tsx` yang dihapus.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | `log-1719` | 0 error, 0 masalah |
+| Build + e2e terfokus (`public-refresh`, `responsive-public`, `kost-faq`) | `log-1720` | 58 lulus, 2 gagal (temuan 1) |
+| `tsc`, `lint`, 4 berkas unit | `log-1721` | 0 error, 0 masalah, 114/114 lulus |
+| Build + e2e terfokus (+ `catalog.spec.ts`) | `log-1722` | 91/91 lulus |
+| `npm run test:all` | `log-1723` | Unit 97 / 1.640, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` run 1 | `log-1724` | 358 lulus, 1 gagal: `responsive-public.spec.ts:456` "floating chatbot works across 360/768/1280 …" — `chat-widget-panel` tidak muncul 5 detik setelah klik `header-chatbot-button` di 1280 px; tangkapan layar menunjukkan halaman sudah tampil tetapi panel belum terbuka (klik diduga mendahului hidrasi tombol klien) |
+| Test itu saja, `--repeat-each 5`, build yang sama | `log-1725` | 5/5 lulus; dicatat sebagai kegagalan acak |
+| `npm run test:e2e` run 2 | `log-1726` | **359/359 lulus** |
