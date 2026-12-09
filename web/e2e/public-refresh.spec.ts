@@ -159,6 +159,57 @@ test.describe("public page tokens (R2.5, R2.6)", () => {
     expect(focus).toEqual({ matches: true, color: PUBLIC_INK, style: "solid", width: "3px" });
   });
 
+  test("'Belum terkonfirmasi' is a grey dashed pill on the public pages and stays yellow in the panel (public-redesign R3)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("E2E-R-09", { status: "unconfirmed" });
+    const pillLook = (pill: ReturnType<Page["locator"]>) =>
+      pill.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          background: style.backgroundColor,
+          color: style.color,
+          borderStyle: style.borderTopStyle,
+          borderColor: style.borderTopColor,
+          text: (el as HTMLElement).innerText.trim(),
+          icons: el.querySelectorAll("svg").length,
+        };
+      });
+    const publicLook = {
+      background: rgb(PUBLIC_THEME_OVERRIDES["unconfirmed-bg"]),
+      color: rgb(PUBLIC_THEME_OVERRIDES["unconfirmed-ink"]),
+      borderStyle: "dashed",
+      borderColor: rgb(PUBLIC_THEME_OVERRIDES["unconfirmed-line"]),
+      text: "Belum terkonfirmasi",
+      icons: 1,
+    };
+
+    await page.goto("/");
+    const cardPill = page.locator('[data-theme="public"] [data-testid="room-card"][data-code="E2E-R-09"] [data-status="unconfirmed"]');
+    await expect(cardPill).toBeVisible();
+    expect(await pillLook(cardPill)).toEqual(publicLook);
+
+    await page.goto("/kamar/E2E-R-09");
+    const roomPill = page.locator('[data-theme="public"] main [data-status="unconfirmed"]').first();
+    await expect(roomPill).toBeVisible();
+    expect(await pillLook(roomPill)).toEqual(publicLook);
+
+    await signInAsManager(context);
+    await page.goto("/pengelola/kamar");
+    // The pill in the room's row, not the count box above the list.
+    const panelPill = page.locator('[data-code="E2E-R-09"] [data-status="unconfirmed"]').first();
+    await expect(panelPill).toBeVisible();
+    expect(await pillLook(panelPill)).toEqual({
+      background: rgb("#FFF6D6"),
+      color: rgb("#5F4700"),
+      borderStyle: "dashed",
+      borderColor: rgb("#9A7300"),
+      text: "Belum terkonfirmasi",
+      icons: 1,
+    });
+  });
+
   test("the manager panel keeps the shared teal accent", async ({ page, context }) => {
     await signInAsManager(context);
     await page.goto("/pengelola/kamar");

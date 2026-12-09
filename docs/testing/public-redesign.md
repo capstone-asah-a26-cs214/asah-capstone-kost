@@ -32,3 +32,21 @@ Percobaan negatif (`CLAUDE.md` bagian 2): `public-faq-link.tsx` disalin ke scrat
 | `npm run test:e2e` run 3 | `log-1697` | 352 lulus, 1 gagal: `public-refresh.spec.ts:502` "on /biaya-dan-aturan the label is ink-3 …" membaca `rgb(91, 101, 102)` (nilai `ink-3` panel) bukan `rgb(85, 98, 122)`; lulus di run 1 dan 2. Dugaan: label terbaca saat HTML yang dialirkan masih di simpul tersembunyi di luar pembungkus publik, sebelum React memindahkannya; sebelum task ini `ink-3` tidak ditimpa sehingga balapan itu tidak terlihat. Perbaikan test: setiap elemen yang warnanya dibaca kini dicari di dalam `[data-theme="public"]` dan ditunggu terlihat |
 | `npm run test:e2e` run 4 | `log-1698` | **353/353 lulus** |
 | `tsc --noEmit`, `npm run lint` sesudah e2e diubah | `log-1699` | 0 error, 0 masalah |
+
+## Task 2 — Status "belum terkonfirmasi" publik
+
+Perubahan:
+
+- `web/lib/public-theme.ts`: tiga timpaan `unconfirmed-bg` #EEF0F2, `unconfirmed-line` #6B7480, `unconfirmed-ink` #3D4654.
+- `docs/tampilan.md`: tiga baris di "Token timpaan halaman publik"; empat pasangan publik (`unconfirmed-ink`/`unconfirmed-bg` 8,35; `unconfirmed-line` terhadap `unconfirmed-bg` 4,14, `surface` 4,74, `page` 4,32) menggantikan baris `unconfirmed-line`/`page` 3,97 yang memakai nilai kuning; catatan di "Status".
+- `web/tests/design-tokens.test.ts`: nilai abu-abu timpaan, panel tetap `#FFF6D6`, pasangan wajib `unconfirmed-*`.
+- `web/e2e/public-refresh.spec.ts`: test baru — pil "Belum terkonfirmasi" di kartu `/` dan di halaman kamar berlatar #EEF0F2, teks #3D4654, garis putus-putus #6B7480, satu ikon, teks "Belum terkonfirmasi"; pil yang sama di baris panel tetap kuning (#FFF6D6 / #5F4700 / garis putus #9A7300).
+- `web/components/ui/status-pill.tsx` dan `status-pill.test.ts` tidak berubah.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | `log-1700` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1701` | Unit 97 berkas / 1.642 test, emulator 49 berkas / 848 test, semua lulus |
+| `npm run test:e2e` run 1 | `log-1702` | 353 lulus, 1 gagal: test baru `public-refresh.spec.ts:162` — bagian publik lulus, tetapi locator panel `[data-status="unconfirmed"]` pertama mengambil kotak jumlah di atas daftar (garis solid, teks "Belum terkonfirmasi 1", tanpa ikon), bukan pil baris. Locator dipersempit ke `[data-code="E2E-R-09"]` |
+| Test itu saja | `log-1703` | 1/1 lulus |
+| `npm run test:e2e` run 2 | `log-1704` | **354/354 lulus** |

@@ -198,6 +198,16 @@ describe("public page overrides (docs/tampilan.md, Token timpaan halaman publik)
       "accent-hover": "#FFC933",
     });
   });
+
+  it("make 'Belum terkonfirmasi' grey on the public pages, not yellow (public-redesign R3.1, R3.4)", () => {
+    expect(PUBLIC_THEME_OVERRIDES).toMatchObject({
+      "unconfirmed-bg": "#EEF0F2",
+      "unconfirmed-line": "#6B7480",
+      "unconfirmed-ink": "#3D4654",
+    });
+    // The panel keeps the shared yellow values.
+    expect(docTokens.get("unconfirmed-bg")).toBe("#FFF6D6");
+  });
 });
 
 describe("shared tokens of the sign board and the house routes (public-redesign K2)", () => {
@@ -267,6 +277,11 @@ describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)"
     }
     // Field borders on the public grounds.
     for (const back of ["page", "surface"]) expect(has("control-line", back, "batas"), back).toBe(true);
+    // The grey "Belum terkonfirmasi" pill: its text, and its dashed edge on its own ground and on both grounds (R3.2).
+    expect(has("unconfirmed-ink", "unconfirmed-bg", "teks")).toBe(true);
+    for (const back of ["unconfirmed-bg", "surface", "page"]) {
+      expect(has("unconfirmed-line", back, "batas"), back).toBe(true);
+    }
   });
 
   it("never list the yellow accent as text or as a border on a light ground (K1)", () => {

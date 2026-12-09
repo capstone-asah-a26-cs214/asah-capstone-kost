@@ -143,6 +143,9 @@ Tabel ini dibaca `web/tests/design-tokens.test.ts`: isinya harus sama persis den
 | `control-line` | #6E7A8A | #8C8475 |
 | `accent` | #F5B700 | #0E6B5E |
 | `accent-hover` | #FFC933 | #0A4F45 |
+| `unconfirmed-bg` | #EEF0F2 | #FFF6D6 |
+| `unconfirmed-line` | #6B7480 | #9A7300 |
+| `unconfirmed-ink` | #3D4654 | #5F4700 |
 
 Keterbatasan yang diterima (pemilik repo, 9 Desember 2026, `public-refresh` dan `public-redesign` K6): halaman pengelola, poster A4, dan kartu bagikan yang dibuat dari panel tetap memakai nilai "Token warna" (teal), karena halaman pengelola tidak diubah. Ikon situs (`web/app/icon.svg`) dan halaman error akar (`app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`) juga tetap teal, karena berada di luar pembungkus publik.
 
@@ -185,7 +188,10 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 | `route-front` | `surface` | batas | 3 | 5,79 |
 | `route-back` | `page` | batas | 3 | 5,07 |
 | `route-back` | `surface` | batas | 3 | 5,55 |
-| `unconfirmed-line` | `page` | batas | 3 | 3,97 |
+| `unconfirmed-ink` | `unconfirmed-bg` | teks | 4.5 | 8,35 |
+| `unconfirmed-line` | `unconfirmed-bg` | batas | 3 | 4,14 |
+| `unconfirmed-line` | `surface` | batas | 3 | 4,74 |
+| `unconfirmed-line` | `page` | batas | 3 | 4,32 |
 
 - Kuning `accent` terhadap `page` hanya 1,65 dan terhadap `backdrop` 1,46, jadi tombol aksen selalu bertepi `ink` 2 px (batas `ink` di atas `page`, `surface`, dan `backdrop` di tabel) dan penanda fokus tidak pernah kuning. Kuning di atas papan `sign` 7,35.
 - `route-front` terhadap `route-back` hanya 1,04; pembeda rumah adalah teks nama rumah, bukan warna.
@@ -233,6 +239,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 | `unconfirmed` | Belum terkonfirmasi | `unconfirmed-bg` | `unconfirmed-ink` | lingkaran info | 1,5 px putus-putus `unconfirmed-line` |
 
 - Belum terkonfirmasi tidak pernah memakai ikon centang, warna tersedia, atau label "Tersedia" (`public-catalog` R1.5).
+- Di halaman publik (`public-redesign` R3, keputusan pemilik repo 9 Desember 2026) belum terkonfirmasi tidak lagi kuning, supaya tidak mirip tombol aksen kuning: pil abu-abu muda `#EEF0F2`, teks dan ikon `#3D4654`, garis putus-putus 1,5 px `#6B7480`, ikon lingkaran info, dan teks. Nilainya lewat timpaan `unconfirmed-*` di "Token timpaan halaman publik"; kelas `StatusPill` tidak berubah dan panel tetap kuning.
 - Mockup menulis "Belum dikonfirmasi". Teks mockup mengikuti label yang berlaku di repo, yaitu "Belum terkonfirmasi", termasuk di kotak jumlah panel. Kalimat di halaman publik tetap seperti `public-catalog` requirements, jawaban 8: "Ketersediaan belum dikonfirmasi" (pemilik repo, 23 November 2026).
 - Label data simulasi: latar `simulated-bg`, teks `simulated-ink`. Di halaman detail dengan teks label yang sudah ada (`SIMULATED_DATA_LABEL`, `SIMULATED_STATUS_LABEL`); di kartu katalog cukup satu label kecil "Simulasi" (pemilik repo, 24 November 2026).
 

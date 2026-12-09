@@ -16,6 +16,13 @@ export const PUBLIC_THEME_OVERRIDES = {
   "control-line": "#6E7A8A",
   accent: "#F5B700",
   "accent-hover": "#FFC933",
+  // public-redesign R3 (K1): "Belum terkonfirmasi" on the public pages is a
+  // grey pill with a dashed edge, an info icon, and its words; no longer
+  // yellow, so it never looks like the yellow accent button. The panel keeps
+  // the shared yellow values.
+  "unconfirmed-bg": "#EEF0F2",
+  "unconfirmed-line": "#6B7480",
+  "unconfirmed-ink": "#3D4654",
 } as const;
 
 export type PublicThemeToken = keyof typeof PUBLIC_THEME_OVERRIDES;

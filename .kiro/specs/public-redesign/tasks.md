@@ -18,7 +18,7 @@
   - Baru `web/tests/public-link-style.test.ts` (R2.7), dengan percobaan negatif.
   - E2E `public-refresh.spec.ts` bagian token: latar #F3F5F4, `--color-accent` #F5B700, tautan `ink` bergaris bawah, fokus garis `ink`; tombol `"Tambah kamar"` panel tetap teal. Nilai `ink` lama (`rgb(30, 42, 43)`) di e2e publik diganti nilai Arah 2.
 
-- [ ] **Task 2 — Status "belum terkonfirmasi" publik**
+- [x] **Task 2 — Status "belum terkonfirmasi" publik** (bukti: `docs/testing/public-redesign.md`, Task 2)
   - Requirement: R3.1–R3.4.
   - `web/lib/public-theme.ts`: tiga timpaan `unconfirmed-*`; `docs/tampilan.md`: tiga baris timpaan dan tiga pasangan (`design.md` 4).
   - `design-tokens.test.ts`: tiga pasangan `unconfirmed-*` wajib.
