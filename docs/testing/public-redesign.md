@@ -216,4 +216,30 @@ Verifikasi dua arah, `F:\kost-scratch\log-1745-deny-check.txt`. Perintah uji ama
 | Diizinkan | `git status`, `sed --version` | jalan |
 | Diizinkan | `npm run test:all` (`log-1745-test-all.txt`) | jalan; unit 99 / 1.667, emulator 49 / 848, semua lulus |
 
+Commit: `160ab23`.
+
 Keterbatasan: pesan penolakan tidak menyebut aturan mana yang cocok. Bentuk path (`ml/.venv/Scripts/python -`, `/usr/bin/perl`) hanya bisa cocok dengan pola berwildcard depan (`*/python -`, `*/perl *`), kecuali bila Claude Code menormalkan path; penolakannya terbukti, tetapi pola mana yang menangkap tidak bisa dibuktikan satu per satu. Belum tercakup: `python -c`, `node -e`, `bash -c '…'`, dan interpreter lewat path Windows bergaris miring terbalik.
+
+## Task 7 — Gerak garis jalur, dan pemisah koma di kartu kamar
+
+Semua perubahan isi ditulis dengan Edit atau Write; tidak ada skrip pengubah berkas.
+
+Perubahan:
+
+- `web/app/globals.css`: CSS `design.md` 7 apa adanya. `.route-line` mendapat `animation: route-line-draw linear both`, `animation-timeline: view()`, `animation-range: entry 0% entry 100%`, dan `transform-origin: top`, hanya di dalam `@media (prefers-reduced-motion: no-preference)` dan `@supports (animation-timeline: view())`. `@keyframes route-line-draw` dari `scaleY(0.08)` ke `scaleY(1)`. Di luar blok itu garis tanpa transform, jadi tergambar penuh (R10.2, R10.3). Elemen `route-line` (`aria-hidden`, `absolute`) sudah ada sejak Task 5; komponen tidak berubah.
+- `web/components/catalog/room-card.tsx`: tiga pemisah baris keterangan (`card-facts`) dari `" · "` menjadi `", "` (permintaan pemilik repo, 10 Desember 2026; sesuai wireframe `design.md` 6.1). Contoh: `"Letak belum dicatat, AC"`, `"Rumah depan, AC, 12 m², Diperbarui 23 Nov"`. Teks `"Diperbarui …"` dan baris tipe (`"Standar · nama"`) tidak berubah. Komentar `web/lib/room-format.ts` ikut diperbarui.
+- Test unit: `route-line-motion.test.ts` baru (+3: satu `@keyframes` yang hanya menggerakkan `transform`; `animation` hanya pada `.route-line` di dalam kedua blok, dengan `animation` sebelum `animation-timeline`; tidak ada animasi lain dan tidak ada aturan `.route-line` di luar blok). `room-card.test.ts` dan `catalog-routes.test.ts`: teks berpemisah koma, ditambah tegasan bahwa `card-facts` tidak memuat `·`. Unit 1.667 menjadi 1.670.
+- E2E: `public-refresh.spec.ts` test "no element of the opening moves…" kini memeriksa bahwa setiap elemen ber-`animation-timeline` adalah `route-line` (`aria-hidden`, `position: absolute`, animasi `route-line-draw`), satu per jalur (dua jalur, rumah depan dan belakang). Test baru dengan `reducedMotion: "reduce"`: setiap garis `animation-name: none` dan `transform: none`, tingginya sama dengan daftar jalurnya (selisih paling banyak 1 px), dan tidak ada elemen ber-`animation-timeline`. `catalog.spec.ts` dan `main-flow.spec.ts`: teks `card-facts` berpemisah koma. E2E 363 menjadi 364.
+- Dokumen: `docs/tampilan.md` (gerak garis jalur di bagian daftar; pemisah koma di baris kamar), `tasks.md` Task 7 dicentang.
+
+Percobaan negatif (`log-1748`): `globals.css` dan `room-card.tsx` disalin ke scratchpad, lalu pembungkus `prefers-reduced-motion`/`@supports` dibuang dan pemisah `·` dikembalikan di satu tempat. Hasil: 9 test gagal (2 di `route-line-motion.test.ts`, 6 di `room-card.test.ts`, 1 di `catalog-routes.test.ts`). Kedua berkas dipulihkan dari salinan; SHA-256 sama dengan sebelum percobaan.
+
+Batas pengujian: browser tanpa dukungan `animation-timeline` (R10.3) tidak bisa diuji di Chromium; diperiksa lewat isi stylesheet di `route-line-motion.test.ts`. CLS (R10.5) diukur dengan Lighthouse di Task 12; di sini hanya dipastikan yang bergerak hanya `transform` pada elemen `absolute`.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `tsc`, `lint`, 3 berkas test unit | `log-1747` | 0 error, 0 masalah, 31/31 lulus |
+| Percobaan negatif | `log-1748` | 9 gagal seperti diharapkan; berkas dipulihkan, SHA-256 sama |
+| Build + e2e terfokus (`public-refresh`, `catalog`, `main-flow`) | `log-1749` | 86/86 lulus |
+| `npm run test:all` | `log-1750` | Unit 100 / 1.670, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1751` | **364/364 lulus** |

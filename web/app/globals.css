@@ -98,6 +98,31 @@
   }
 }
 
+/* public-redesign R10 (K7, design.md 7): the only motion on public pages.
+   The house route line draws itself as its list scrolls into view. Only
+   transform moves, on an absolute aria-hidden line, so nothing shifts. The
+   resting state has no transform: with reduced motion, or in a browser
+   without scroll timelines, the line is simply drawn in full. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .route-line {
+      animation: route-line-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+      transform-origin: top;
+    }
+  }
+}
+
+@keyframes route-line-draw {
+  from {
+    transform: scaleY(0.08);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
 
 /* A4 high-contrast black-and-white print sheet for /pengelola/poster
    (room-promotion R2.4; PR5). Adds no colour tokens so

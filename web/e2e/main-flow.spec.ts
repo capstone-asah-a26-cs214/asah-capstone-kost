@@ -103,7 +103,7 @@ test("main flow at 360 px: sign in, add and publish a room, see it in the catalo
   await expect(card(page)).toHaveAttribute("data-status", "available");
   await expect(card(page).locator('[data-status="available"]')).toHaveText("Tersedia");
   await expect(card(page).getByTestId("card-price")).toHaveText(`${formatRupiah(PRICE)} per bulan`);
-  await expect(card(page).getByTestId("card-facts")).toHaveText(`Rumah depan · AC · Diperbarui ${formatWibShortDate(statusIso)}`);
+  await expect(card(page).getByTestId("card-facts")).toHaveText(`Rumah depan, AC, Diperbarui ${formatWibShortDate(statusIso)}`);
   await expect(card(page).getByTestId("card-facilities")).toHaveText("Kasur, Meja belajar");
   const thumb = card(page).getByRole("img", { name: `Foto kamar ${CODE}` });
   await expect(thumb).toHaveAttribute("src", new RegExp(`/foto/${CODE}/${entry.id}/thumb\\.webp$`));

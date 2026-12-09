@@ -29,7 +29,8 @@ import { PhotoWithFallback } from "./photo-with-fallback";
 //   the middle, and the price with "Lihat kamar" right aligned in a last
 //   column.
 // The house is always written in the facts line, "Letak belum dicatat" when
-// it is empty or unknown (R4.3, R4.8). The pill is the only status text of an
+// it is empty or unknown (R4.3, R4.8); the facts are separated by commas, as in
+// the row of design.md 6.1 (owner, 10 December 2026). The pill is the only status text of an
 // unconfirmed row (owner, 24 November 2026). An occupied row is not faded.
 // There is no WhatsApp button on a row (public-catalog R3.7); the room page
 // has it.
@@ -110,11 +111,11 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
           )}
         </p>
         <p data-testid="card-facts" className="mt-0.5 text-[13px] text-ink-2">
-          {houseLabel(room.houseLocation)} · {acLabel(room.hasAc)}
+          {houseLabel(room.houseLocation)}, {acLabel(room.hasAc)}
           {/* public-catalog R2.14 (C25): the area, only when the size is recorded. */}
           {size && (
             <>
-              {" · "}
+              {", "}
               <span data-testid="card-area">{formatRoomArea(size)}</span>
             </>
           )}
@@ -122,7 +123,7 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
               room without a stored time (R1.11, R2.3). */}
           {statusDate !== null && room.statusUpdatedAt && (
             <>
-              {" · "}
+              {", "}
               <time
                 data-testid="status-date"
                 dateTime={room.statusUpdatedAt}

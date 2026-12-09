@@ -56,10 +56,11 @@
   - Footer `sign` (Q3): e2e warna terhitung latar `sign`, teks `surface`/`sign-ink-2`, dan setiap tautan footer (bila ada) putih bergaris bawah; pasangan `surface`/`sign` dan `sign-ink-2`/`sign` wajib di `design-tokens.test.ts`.
   - `responsive-public.spec.ts`: jalur satu kolom; bilah saringan horizontal `>= 768`; kolom samping menempel `>= 1024`; urutan bagian HP; pita Lokasi/Bagikan; padanan test Lokasi dan kartu Ask/Share.
 
-- [ ] **Task 7 — Gerak garis jalur**
+- [x] **Task 7 — Gerak garis jalur**
   - Requirement: R10.1–R10.5.
   - `globals.css`: `.route-line` dan `@keyframes route-line-draw` di dalam `prefers-reduced-motion: no-preference` dan `@supports` (`design.md` 7).
   - E2E: nama animasi `route-line-draw`; hanya `.route-line` yang ber-`animation-timeline`; `reducedMotion: "reduce"` memberi `animation-name: none` dan garis penuh (`transform` `none`).
+  - Tambahan pemilik repo (10 Desember 2026), di commit yang sama: baris keterangan kartu kamar dipisah koma seperti wireframe 6.1 (`"Letak belum dicatat, AC"`, `"Rumah depan, AC, 12 m², Diperbarui 23 Nov"`), beserta test-nya. Baris tipe (`"Standar · nama"`) tidak berubah.
 
 - [ ] **Task 8 — Halaman kamar**
   - Requirement: R7.1–R7.6, R2.2, R11.1.

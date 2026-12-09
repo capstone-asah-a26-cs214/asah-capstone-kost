@@ -121,7 +121,7 @@ const WIB_SHORT_DATE_FORMAT = new Intl.DateTimeFormat("id-ID", {
 // "23\u00A0Nov", or null when there is none (public-catalog R1.11, C17; owner,
 // 24 November 2026). Built from the parts, like formatWibShortDateTime; no
 // year. Uses U+00A0 between day and month so a long facts line ("Rumah
-// belakang · Tanpa AC · Diperbarui 28 Agu") never splits them at 360 px.
+// belakang, Tanpa AC, Diperbarui 28 Agu") never splits them at 360 px.
 // The room page keeps the full date (R2.3).
 export function formatWibShortDate(iso: string | null): string | null {
   if (!iso) return null;

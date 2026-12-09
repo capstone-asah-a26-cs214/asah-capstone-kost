@@ -463,13 +463,55 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
     expect(await pictograms.count()).toBe(await hero(page).locator('[data-testid="hero-chips"] > li').count());
   });
 
-  test("no element of the opening moves, and no scroll motion is left (R1.8, R10.4)", async ({ page }) => {
+  test("no element of the opening moves, and the route line is the only scroll motion (R1.8, R10.1, R10.4, R10.5)", async ({ page }) => {
+    await seedAllFactRooms();
     await openCatalog(page);
     for (const testId of ["catalog-hero", "hero-sign", "hero-available-cta"]) {
       expect(await page.getByTestId(testId).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
     }
     expect(await page.getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-    // The route line of Task 7 is not there yet, so nothing is tied to scrolling.
+    // public-redesign Task 7: every element tied to a scroll timeline is a
+    // route line, one per house route (front and back here), drawing with
+    // route-line-draw.
+    await expect(page.locator('[data-theme="public"] [data-testid="route-group"]')).toHaveCount(2);
+    const routes = 2;
+    const timed = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement | SVGElement>("*"))
+        .filter((el) => getComputedStyle(el).getPropertyValue("animation-timeline") !== "auto")
+        .map((el) => ({
+          isLine: el.classList.contains("route-line") && el.getAttribute("data-testid") === "route-line",
+          name: getComputedStyle(el).animationName,
+          position: getComputedStyle(el).position,
+          hidden: el.getAttribute("aria-hidden"),
+        })),
+    );
+    expect(timed).toHaveLength(routes);
+    for (const element of timed) {
+      // Only transform moves, on an absolute decoration, so nothing shifts (R10.5).
+      expect(element).toEqual({ isLine: true, name: "route-line-draw", position: "absolute", hidden: "true" });
+    }
+  });
+
+  test("with reduced motion the route line is still and drawn in full (R10.2)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await seedAllFactRooms();
+    await openCatalog(page);
+    const routes = page.locator('[data-theme="public"] [data-testid="route-group"]');
+    await expect(routes).toHaveCount(2);
+    for (const route of await routes.all()) {
+      const line = route.getByTestId("route-line");
+      const style = await line.evaluate((el) => {
+        const computed = getComputedStyle(el);
+        return { name: computed.animationName, transform: computed.transform };
+      });
+      expect(style).toEqual({ name: "none", transform: "none" });
+      // Drawn in full: the line spans the whole list of its route.
+      const lineBox = await line.boundingBox();
+      const listBox = await route.getByRole("list", { name: /^Kamar di / }).boundingBox();
+      expect(lineBox && listBox).toBeTruthy();
+      if (!lineBox || !listBox) return;
+      expect(Math.abs(lineBox.height - listBox.height)).toBeLessThanOrEqual(1);
+    }
     const timelines = await page.evaluate(
       () =>
         Array.from(document.querySelectorAll<HTMLElement | SVGElement>("*")).filter(

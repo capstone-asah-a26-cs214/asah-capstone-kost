@@ -53,8 +53,13 @@ describe("RoomCard (R1.2, R1.3)", () => {
     expect(html).toMatch(/<span data-testid="card-code"[^>]*>UJI-K1<\/span>/);
     expect(text).toContain("Standar · Kamar sudut");
     expect(text).toContain("Rp750.000 per bulan");
-    expect(text).toContain("Rumah depan · AC · Diperbarui 22\u00A0Nov");
+    expect(text).toContain("Rumah depan, AC, Diperbarui 22\u00A0Nov");
     expect(text).not.toContain("November");
+    // The facts line is separated by commas only (owner, 10 December 2026);
+    // the type line keeps "Standar · Kamar sudut".
+    const facts = html.match(/<p data-testid="card-facts"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
+    expect(facts).not.toBe("");
+    expect(textOf(facts)).not.toContain("·");
     expect(text).toContain("Kasur, Lemari");
   });
 
@@ -87,7 +92,7 @@ describe("RoomCard (R1.2, R1.3)", () => {
   it("writes 'Letak belum dicatat' for an empty or unknown house (public-redesign R4.8)", () => {
     for (const houseLocation of ["", "samping"]) {
       const text = textOf(render(room({ houseLocation: houseLocation as PublicRoom["houseLocation"], statusUpdatedAt: null })));
-      expect(text).toContain("Letak belum dicatat · AC");
+      expect(text).toContain("Letak belum dicatat, AC");
       expect(text).not.toContain("undefined");
     }
   });
@@ -101,9 +106,9 @@ describe("RoomCard (R1.2, R1.3)", () => {
 
   it("leaves the date and its separator out when an available room has no stored time (R2.3)", () => {
     const text = textOf(render(room({ statusUpdatedAt: null })));
-    expect(text).toContain("Rumah depan · AC");
+    expect(text).toContain("Rumah depan, AC");
     expect(text).not.toContain("Diperbarui");
-    expect(text).not.toMatch(/AC ·/);
+    expect(text).not.toMatch(/AC,/);
   });
 
   it("shows the thumbnail with its stored size, responsive sizes attribute, placeholder pattern background, and alternative text (R7.4; responsive-public R5.1)", () => {
@@ -145,7 +150,7 @@ describe("RoomCard (R1.2, R1.3)", () => {
     for (const hasAc of [true, false]) {
       const text = textOf(render(room({ hasAc, facilities: ["Kasur"] })));
       expect((text.match(/\bAC\b/g) ?? []).length).toBe(1);
-      expect(text).toContain(hasAc ? "· AC ·" : "· Tanpa AC ·");
+      expect(text).toContain(hasAc ? ", AC, " : ", Tanpa AC, ");
     }
   });
 
@@ -189,14 +194,14 @@ describe("an unconfirmed card never looks available (R1.5, CP1, C4)", () => {
     const text = textOf(html);
     expect(text.match(/Belum terkonfirmasi/g)).toHaveLength(1);
     expect(text).not.toContain(UNCONFIRMED_NOTE);
-    expect(html).toMatch(/<p data-testid="card-facts"[^>]*>Rumah depan · AC<\/p>/);
+    expect(html).toMatch(/<p data-testid="card-facts"[^>]*>Rumah depan, AC<\/p>/);
   });
 
   // public-catalog R2.14 (C25): the area after the AC label, only when both
   // length and width are recorded.
   it("shows the area in the facts line when the size is recorded", () => {
     const html = render(room({ roomLengthM: 3, roomWidthM: 4, statusUpdatedAt: null }));
-    expect(html).toMatch(/<p data-testid="card-facts"[^>]*>Rumah depan · AC · <span data-testid="card-area">12 m²<\/span><\/p>/);
+    expect(html).toMatch(/<p data-testid="card-facts"[^>]*>Rumah depan, AC, <span data-testid="card-area">12 m²<\/span><\/p>/);
     expect(textOf(render(room({ roomLengthM: 2.5, roomWidthM: 3 })))).toContain("7,5 m²");
   });
 

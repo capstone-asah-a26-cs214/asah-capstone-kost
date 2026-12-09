@@ -112,7 +112,7 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(a1.getByTestId("card-code")).toHaveText("E2E-K-A1");
     await expect(a1.getByTestId("card-type")).toHaveText("Standar · Kamar depan");
     await expect(a1.getByTestId("card-price")).toHaveText("Rp900.000 per bulan");
-    await expect(a1.getByTestId("card-facts")).toHaveText(`Rumah depan · AC · Diperbarui ${STATUS_DATE}`);
+    await expect(a1.getByTestId("card-facts")).toHaveText(`Rumah depan, AC, Diperbarui ${STATUS_DATE}`);
     expect(STATUS_DATE).toBe("20\u00A0Nov");
     await expect(a1.getByTestId("status-date")).toHaveAttribute("title", STATUS_FULL_DATE);
     await expect(a1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari");
@@ -126,7 +126,7 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     expect(Math.round((await photo.boundingBox())?.height ?? 0)).toBe(96);
 
     const c1 = page.locator('[data-testid="room-card"][data-code="E2E-K-C1"]');
-    await expect(c1.getByTestId("card-facts")).toHaveText(`Rumah depan · Tanpa AC · Diperbarui ${STATUS_DATE}`);
+    await expect(c1.getByTestId("card-facts")).toHaveText(`Rumah depan, Tanpa AC, Diperbarui ${STATUS_DATE}`);
     await expect(c1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari, Meja belajar, Kursi, dan 2 lainnya");
     await expect(c1.locator('[data-status="occupied"]')).toHaveText("Terisi");
     // Occupied rooms stay in the catalogue (R1.6) and a card has no WhatsApp
@@ -150,7 +150,7 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(b1).not.toContainText("Tersedia");
     await expect(b1).not.toContainText("Diperbarui");
     // The pill is the status text; the facts line does not repeat it (R1.11).
-    await expect(b1.getByTestId("card-facts")).toHaveText("Rumah depan · AC");
+    await expect(b1.getByTestId("card-facts")).toHaveText("Rumah depan, AC");
     await expect(b1).not.toContainText(UNCONFIRMED_NOTE);
     await expect(b1.getByText(STATUS_LABELS.unconfirmed)).toHaveCount(1);
     await expect(b1.locator('[data-icon="check"]')).toHaveCount(0);

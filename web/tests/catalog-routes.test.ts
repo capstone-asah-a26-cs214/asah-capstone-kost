@@ -67,7 +67,7 @@ describe("HouseRoutes (public-redesign R4)", () => {
     expect(codesIn(html)).toHaveLength(rooms.length);
     expect(codesIn(html).slice(-2)).toEqual(["U-01", "U-02"]);
     // Each of those rows writes the house as "Letak belum dicatat".
-    expect(html.match(/Letak belum dicatat · Tanpa AC/g)).toHaveLength(2);
+    expect(html.match(/Letak belum dicatat, Tanpa AC/g)).toHaveLength(2);
   });
 
   it("renders no 'Letak belum dicatat' route when every room has a known house", () => {
