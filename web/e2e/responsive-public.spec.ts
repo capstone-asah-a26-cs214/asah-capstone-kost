@@ -558,7 +558,8 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     });
     expect(focusStyle?.tag).toBe("A");
     expect(focusStyle?.outlineStyle).toBe("solid");
-    expect(focusStyle?.outlineWidth).toBe("2px");
+    // public-redesign R2.4: the public focus line is 3 px (2 px in the panel).
+    expect(focusStyle?.outlineWidth).toBe("3px");
 
     const form = page.getByTestId("room-filter-form");
     await form.locator('label:has(input[name="ac"][value="ya"])').click();

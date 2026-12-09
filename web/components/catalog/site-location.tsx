@@ -31,7 +31,7 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
       href={mapsHref}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex min-h-11 items-center text-base font-semibold text-accent underline transition-colors hover:text-accent-hover${twoCol ? " lg:col-start-1 lg:row-start-2 lg:self-start" : ""}`}
+      className={`inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4 transition-colors hover:decoration-2${twoCol ? " lg:col-start-1 lg:row-start-2 lg:self-start" : ""}`}
     >
       {OPEN_IN_MAPS_LABEL}
     </a>

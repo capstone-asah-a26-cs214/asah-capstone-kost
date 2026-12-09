@@ -18,6 +18,9 @@ const rgb = (hex: string) => {
 const PANEL_ACCENT = rgb("#0E6B5E");
 const PUBLIC_ACCENT = rgb(PUBLIC_THEME_OVERRIDES.accent);
 const PUBLIC_PAGE = rgb(PUBLIC_THEME_OVERRIDES.page);
+// public-redesign R2.5: the public pages also override the ink colours.
+const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
+const PUBLIC_INK_3 = rgb(PUBLIC_THEME_OVERRIDES["ink-3"]);
 
 const SIZES = [
   { width: 360, height: 800 },
@@ -128,7 +131,9 @@ test.afterAll(async () => {
 });
 
 test.describe("public page tokens (R2.5, R2.6)", () => {
-  test("the public pages use the Kapur page colour and the Nila link and focus colour", async ({ page }) => {
+  test("the public pages use the Arah 2 page and accent, with ink underlined links and an ink focus line (public-redesign R2.3, R2.4)", async ({
+    page,
+  }) => {
     for (const path of ["/", "/kamar/E2E-R-01", "/biaya-dan-aturan"]) {
       await page.goto(path);
       const wrapper = page.locator('[data-theme="public"]');
@@ -143,9 +148,15 @@ test.describe("public page tokens (R2.5, R2.6)", () => {
     await page.goto("/");
     const mapsLink = page.getByTestId("site-location").getByRole("link", { name: "Buka di Google Maps" });
     await expect(mapsLink).toBeVisible();
-    expect(await mapsLink.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_ACCENT);
+    expect(await mapsLink.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
+    expect(await mapsLink.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain("underline");
+    await page.keyboard.press("Tab");
     await mapsLink.focus();
-    expect(await mapsLink.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(PUBLIC_ACCENT);
+    const focus = await mapsLink.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { matches: el.matches(":focus-visible"), color: style.outlineColor, style: style.outlineStyle, width: style.outlineWidth };
+    });
+    expect(focus).toEqual({ matches: true, color: PUBLIC_INK, style: "solid", width: "3px" });
   });
 
   test("the manager panel keeps the shared teal accent", async ({ page, context }) => {
@@ -417,7 +428,8 @@ test.describe("room card and filter (R2.3, R3.5)", () => {
     test(`at ${size.width} px the code plate crosses the bottom edge of the card photo`, async ({ page }) => {
       await page.setViewportSize(size);
       await openCatalog(page);
-      const card = page.locator('[data-testid="room-card"][data-code="E2E-R-01"]');
+      const card = page.locator('[data-theme="public"] [data-testid="room-card"][data-code="E2E-R-01"]');
+      await expect(card).toBeVisible();
       const plate = await card.getByTestId("card-code").boundingBox();
       const photo = await card.getByTestId("photo-placeholder").boundingBox();
       expect(plate && photo).toBeTruthy();
@@ -432,7 +444,7 @@ test.describe("room card and filter (R2.3, R3.5)", () => {
       const typeLine = await card.locator("p", { hasText: "Standar" }).boundingBox();
       expect(typeLine?.y ?? 0).toBeGreaterThanOrEqual(plate.y + plate.height);
       expect(await card.getByTestId("card-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(
-        "rgb(30, 42, 43)",
+        PUBLIC_INK,
       );
     });
   }
@@ -440,11 +452,12 @@ test.describe("room card and filter (R2.3, R3.5)", () => {
   test("the selected filter segment and the apply button are ink, not accent", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openCatalog(page);
-    const form = page.getByTestId("room-filter-form");
+    const form = page.locator('[data-theme="public"]').getByTestId("room-filter-form");
+    await expect(form).toBeVisible();
     const apply = form.getByRole("button", { name: "Terapkan" });
-    expect(await apply.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(30, 42, 43)");
+    expect(await apply.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_INK);
     const selected = form.locator("label:has(input:checked)").first();
-    expect(await selected.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(30, 42, 43)");
+    expect(await selected.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_INK);
   });
 });
 
@@ -491,9 +504,15 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
   test("on /biaya-dan-aturan the label is ink-3 and the bottom block is a white card (R2.3, R5.2)", async ({ page }) => {
     await seedFaqEntries();
     await page.goto("/biaya-dan-aturan");
-    const label = page.getByText(/^Informasi umum · /);
-    expect(await label.evaluate((el) => getComputedStyle(el).color)).toBe(rgb("#5B6566"));
-    const block = page.locator("#tanya-pengelola");
+    // Read colours only once the streamed part sits inside the public wrapper:
+    // React first parks streamed HTML in a hidden node outside it, where the
+    // panel values apply (public-redesign Task 1, log-1697).
+    const publicWrapper = page.locator('[data-theme="public"]');
+    const label = publicWrapper.getByText(/^Informasi umum · /);
+    await expect(label).toBeVisible();
+    expect(await label.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK_3);
+    const block = publicWrapper.locator("#tanya-pengelola");
+    await expect(block).toBeVisible();
     expect(await block.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
     const ask = block.getByRole("link", { name: "Tanya pengelola" });
     expect(await ask.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
@@ -507,11 +526,14 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     await expect(button).toBeVisible();
     expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
     expect(await button.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
-    const ink = "rgb(30, 42, 43)";
-    expect(await page.getByTestId("room-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(ink);
-    expect(await page.getByTestId("whatsapp-bar").locator("p").first().evaluate((el) => getComputedStyle(el).color)).toBe(ink);
-    const check = page.getByTestId("facility").first().locator("svg");
-    expect(await check.evaluate((el) => getComputedStyle(el).color)).toBe(rgb("#5B6566"));
+    const ink = PUBLIC_INK;
+    const publicWrapper = page.locator('[data-theme="public"]');
+    await expect(publicWrapper.getByTestId("room-price")).toBeVisible();
+    expect(await publicWrapper.getByTestId("room-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(ink);
+    expect(await publicWrapper.getByTestId("whatsapp-bar").locator("p").first().evaluate((el) => getComputedStyle(el).color)).toBe(ink);
+    const check = publicWrapper.getByTestId("facility").first().locator("svg");
+    await expect(publicWrapper.getByTestId("facility").first()).toBeVisible();
+    expect(await check.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK_3);
   });
 
   test("the header logo and header buttons are not accent; the ask block is a white card with one accent button", async ({
@@ -528,24 +550,30 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     expect(accentInHeader).toBe(0);
     await expect(page.getByTestId("header-whatsapp-link")).toBeVisible();
 
-    const ask = page.locator("#tanya-pengelola");
+    const ask = page.locator('[data-theme="public"] #tanya-pengelola');
+    await expect(ask).toBeVisible();
     expect(await ask.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
     const askLink = ask.getByRole("link", { name: "Tanya pengelola" });
     expect(await askLink.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
-    expect(await askLink.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
+    // public-redesign R2.1: ink text and a 2 px ink edge on the yellow fill.
+    expect(await askLink.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
+    expect(await askLink.evaluate((el) => [getComputedStyle(el).borderTopColor, getComputedStyle(el).borderTopWidth])).toEqual([
+      PUBLIC_INK,
+      "2px",
+    ]);
   });
 });
 
 test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
   for (const size of [SIZES[0], SIZES[1], SIZES[3]]) {
-    test(`at ${size.width} px the launcher is ink and the open panel has one accent button, the send button`, async ({
+    test(`at ${size.width} px the launcher is ink and the open panel has no accent fill; the send button is ink (public-redesign Q1)`, async ({
       page,
     }) => {
       await page.setViewportSize(size);
       await openCatalog(page);
       const launcher = page.getByTestId("chat-widget-toggle");
       await expect(launcher).toBeVisible();
-      expect(await launcher.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(30, 42, 43)");
+      expect(await launcher.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_INK);
       expect(await launcher.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
 
       await launcher.click();
@@ -561,11 +589,11 @@ test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
         }
         return found;
       }, PUBLIC_ACCENT);
-      expect(accents).toHaveLength(1);
-      expect(accents[0]).toMatch(/kirim/i);
+      expect(accents).toEqual([]);
+      expect(await panel.getByTestId("chat-submit").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_INK);
       // The icon box of the panel header is ink, not accent.
       const iconBox = panel.locator("h2").locator("xpath=preceding-sibling::span[1]");
-      expect(await iconBox.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(30, 42, 43)");
+      expect(await iconBox.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_INK);
     });
   }
 });

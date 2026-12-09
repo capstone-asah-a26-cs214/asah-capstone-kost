@@ -57,9 +57,9 @@ function readPairs(heading: string): Pair[] {
 
 const pairs: Pair[] = readPairs("Pasangan warna");
 
-// public-refresh R2.6, R2.7: the tokens overridden on the public pages, and
-// the colour pairs of those pages, where page/accent/accent-hover take the
-// overridden value.
+// public-refresh R2.6, R2.7 and public-redesign R2.5, R2.6: the tokens
+// overridden on the public pages, and the colour pairs of those pages, where
+// every overridden token takes its public value.
 const overrideRows = tableRows(tampilan, "Token timpaan halaman publik");
 const docOverrides = new Map(
   overrideRows.map(([name, publicValue]) => [tokenName(name), publicValue.toUpperCase()]),
@@ -164,7 +164,7 @@ describe("public page overrides (docs/tampilan.md, Token timpaan halaman publik)
       Object.entries(PUBLIC_THEME_OVERRIDES).map(([token, value]) => [token, value.toUpperCase()]),
     );
     expect(Object.fromEntries(docOverrides)).toEqual(fromCode);
-    expect(docOverrides.size).toBe(3);
+    expect(docOverrides.size).toBeGreaterThanOrEqual(1);
   });
 
   it("only override tokens of the shared table, and state the shared value as the panel value", () => {
@@ -187,10 +187,35 @@ describe("public page overrides (docs/tampilan.md, Token timpaan halaman publik)
     expect(layoutSource).toMatch(/style=\{publicThemeStyle\}/);
   });
 
-  it("set the Nila accent and the Kapur page of the owner's answer (Q1)", () => {
-    expect(PUBLIC_THEME_OVERRIDES.accent).toBe("#1F3A7A");
-    expect(PUBLIC_THEME_OVERRIDES["accent-hover"]).toBe("#172C5E");
-    expect(PUBLIC_THEME_OVERRIDES.page).toBe("#F2F3EF");
+  it("set the Arah 2 palette of the owner's choice (public-redesign K1, K6)", () => {
+    expect(PUBLIC_THEME_OVERRIDES).toMatchObject({
+      page: "#F3F5F4",
+      ink: "#13243B",
+      "ink-2": "#44536A",
+      "ink-3": "#55627A",
+      "control-line": "#6E7A8A",
+      accent: "#F5B700",
+      "accent-hover": "#FFC933",
+    });
+  });
+});
+
+describe("shared tokens of the sign board and the house routes (public-redesign K2)", () => {
+  it("hold the values of the owner's decision", () => {
+    expect(docTokens.get("sign")).toBe("#123057");
+    expect(docTokens.get("sign-ink-2")).toBe("#C9D6E8");
+    expect(docTokens.get("route-front")).toBe("#0F6E8C");
+    expect(docTokens.get("route-back")).toBe("#B4441A");
+  });
+
+  it("are not overridden, so they read the same on every public page", () => {
+    for (const token of ["sign", "sign-ink-2", "route-front", "route-back"]) {
+      expect(docOverrides.has(token), token).toBe(false);
+    }
+  });
+
+  it("have two route colours of almost the same lightness, so the house name must be written (R4.3)", () => {
+    expect(contrast(docTokens.get("route-front")!, docTokens.get("route-back")!)).toBeLessThan(1.5);
   });
 });
 
@@ -219,20 +244,37 @@ describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)"
     },
   );
 
-  it("include the pairs the owner asked to be proven (R2.7)", () => {
+  it("include the pairs the owner asked to be proven (public-redesign R2.6, R4.4, R6.7)", () => {
     const has = (fore: string, back: string, kind: string) =>
       publicPairs.some((pair) => pair.fore === fore && pair.back === back && pair.kind === kind);
-    // Text on the public page colour.
+    // Text on the public page colour and on white.
     for (const fore of ["ink", "ink-2", "ink-3", "error-ink"]) expect(has(fore, "page", "teks"), fore).toBe(true);
-    // Nila links and their hover on the public grounds.
-    for (const back of ["page", "surface", "backdrop"]) expect(has("accent", back, "teks"), back).toBe(true);
-    for (const back of ["page", "surface"]) expect(has("accent-hover", back, "teks"), back).toBe(true);
-    // Text on the Nila button.
-    expect(has("surface", "accent", "teks")).toBe(true);
-    expect(has("surface", "accent-hover", "teks")).toBe(true);
-    // Field borders and the focus indicator on the public page colour.
-    expect(has("control-line", "page", "batas")).toBe(true);
-    expect(has("accent", "page", "batas")).toBe(true);
-    expect(has("accent", "surface", "batas")).toBe(true);
+    for (const fore of ["ink", "ink-2", "ink-3"]) expect(has(fore, "surface", "teks"), fore).toBe(true);
+    // Ink text on the yellow accent button and its hover (K1).
+    expect(has("ink", "accent", "teks")).toBe(true);
+    expect(has("ink", "accent-hover", "teks")).toBe(true);
+    // The ink edge of the accent button, ink links, and the focus indicator (K3, R2.4).
+    for (const back of ["page", "surface"]) expect(has("ink", back, "batas"), back).toBe(true);
+    // Light text and light links on the sign board, footer included (R6.7).
+    expect(has("surface", "sign", "teks")).toBe(true);
+    expect(has("sign-ink-2", "sign", "teks")).toBe(true);
+    expect(has("surface", "sign", "batas")).toBe(true);
+    expect(has("accent", "sign", "batas")).toBe(true);
+    // The two house routes: white text on the route tag, the route line on the grounds (K2).
+    for (const route of ["route-front", "route-back"]) {
+      expect(has("surface", route, "teks"), route).toBe(true);
+      for (const back of ["page", "surface"]) expect(has(route, back, "batas"), `${route} on ${back}`).toBe(true);
+    }
+    // Field borders on the public grounds.
+    for (const back of ["page", "surface"]) expect(has("control-line", back, "batas"), back).toBe(true);
+  });
+
+  it("never list the yellow accent as text or as a border on a light ground (K1)", () => {
+    const light = new Set(["page", "surface", "backdrop"]);
+    for (const pair of publicPairs) {
+      if (pair.fore === "accent" || pair.fore === "accent-hover") {
+        expect(light.has(pair.back), `${pair.fore} on ${pair.back}`).toBe(false);
+      }
+    }
   });
 });

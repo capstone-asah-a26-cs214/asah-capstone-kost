@@ -74,7 +74,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
       <div className="order-1 flex items-center justify-between gap-3 md:col-span-2 lg:hidden">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors hover:text-accent-hover"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
         >
           <ArrowRightIcon className="h-4 w-4 shrink-0 rotate-180" />
           {ALL_ROOMS_LABEL}
@@ -90,7 +90,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
       >
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center font-semibold text-accent transition-colors hover:text-accent-hover"
+          className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
         >
           {ALL_ROOMS_LABEL}
         </Link>

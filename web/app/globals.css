@@ -36,6 +36,13 @@
   --color-inactive-bg: #EEEBE5;
   /* public-refresh: the back layer of the catalogue opening ("Langit"). */
   --color-backdrop: #E3E8EF;
+  /* public-redesign (design.md 2.1): the sign board of the public pages, the
+     light text on it, and the route colours of the two houses. Used only by
+     public components; the panel does not use them. */
+  --color-sign: #123057;
+  --color-sign-ink-2: #C9D6E8;
+  --color-route-front: #0F6E8C;
+  --color-route-back: #B4441A;
 
   /* public-refresh: the soft shadow of the front layer (primary button,
      room WhatsApp button, code plate, chat launcher), tinted with ink. */
@@ -61,6 +68,18 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  /* public-redesign R2.4 (design.md 2.4): on the public pages the accent is
+     the sign yellow, only 1.65:1 against the page, so the focus indicator is
+     a 3 px ink line instead, and white on the dark sign board. */
+  [data-theme="public"] :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  [data-theme="public"] .on-sign :focus-visible {
+    outline-color: var(--color-surface);
   }
 }
 

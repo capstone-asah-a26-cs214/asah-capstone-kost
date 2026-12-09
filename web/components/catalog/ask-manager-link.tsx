@@ -26,7 +26,7 @@ export function AskManagerLink({ whatsappNumber, kostName }: Props) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-base font-bold text-surface shadow-front transition-colors hover:bg-accent-hover"
+      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-accent px-5 text-base font-bold text-ink shadow-front transition-colors hover:bg-accent-hover"
     >
       <MessageIcon className="h-5 w-5 shrink-0" />
       {ASK_MANAGER_LABEL}

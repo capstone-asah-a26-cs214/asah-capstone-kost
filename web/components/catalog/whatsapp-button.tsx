@@ -34,7 +34,7 @@ export function WhatsappButton({ url, roomCode }: Props) {
       rel="noopener noreferrer"
       onClick={recordClick}
       data-testid="whatsapp-button"
-      className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-center text-sm font-bold text-surface shadow-front transition-colors hover:bg-accent-hover md:flex-none md:px-5 md:text-base lg:min-h-[52px] lg:w-full"
+      className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-accent px-4 py-3 text-center text-sm font-bold text-ink shadow-front transition-colors hover:bg-accent-hover md:flex-none md:px-5 md:text-base lg:min-h-[52px] lg:w-full"
     >
       <MessageIcon className="h-5 w-5 shrink-0" />
       <span className="md:hidden">{WHATSAPP_BUTTON_MOBILE_LABEL}</span>

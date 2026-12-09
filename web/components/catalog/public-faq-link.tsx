@@ -21,7 +21,7 @@ export function CatalogFaqLink() {
       <Link
         href={FAQ_PUBLIC_ROUTE}
         data-testid="catalog-faq-link"
-        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent underline underline-offset-4 transition-colors hover:text-accent-hover"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
       >
         <span>{FAQ_PUBLIC_LINK_LABEL}</span>
         <ArrowRightIcon className="h-4 w-4 shrink-0" />

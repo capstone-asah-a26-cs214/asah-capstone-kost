@@ -588,7 +588,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="chat-manager-link"
-                  className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-semibold whitespace-nowrap text-accent underline-offset-2 transition-colors hover:text-accent-hover hover:underline"
+                  className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-semibold whitespace-nowrap text-ink underline underline-offset-2 transition-colors hover:decoration-2"
                 >
                   {CHAT_MANAGER_LINK_LABEL}
                 </a>
@@ -774,7 +774,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                   disabled={isSending}
                   aria-label={CHAT_SEND_ARIA_LABEL}
                   data-testid="chat-submit"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-surface transition-colors hover:bg-accent-hover disabled:opacity-60"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink text-surface transition-colors hover:bg-ink-2 disabled:opacity-60"
                 >
                   <ArrowRightIcon className="h-5 w-5 shrink-0" />
                 </button>
@@ -810,7 +810,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
             >
               <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 <span>{CHAT_PRIVACY_SHORT_NOTICE} </span>
-                <span className="font-semibold text-accent underline">
+                <span className="font-semibold text-ink underline">
                   {CHAT_PRIVACY_INFO_LABEL}
                 </span>
               </summary>

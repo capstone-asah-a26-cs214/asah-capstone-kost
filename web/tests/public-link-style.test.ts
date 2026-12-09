@@ -1,0 +1,62 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { listFiles, webRoot } from "./helpers/repo-files";
+
+// public-redesign R2.1, R2.3, R2.7 (owner decisions K1 and K3): on the public
+// pages the yellow accent is only the fill of the accent button, with ink
+// text and an ink edge; links are ink and underlined, never accent-coloured.
+// This test reads the class strings of the public components and route files.
+
+const PUBLIC_FILES = [...listFiles("components/catalog"), ...listFiles("app/(public)")].filter((file) =>
+  file.endsWith(".tsx"),
+);
+
+// Every string literal and template literal of a source file.
+function stringLiterals(source: string): string[] {
+  return [...source.matchAll(/"[^"\n]*"|`[^`]*`/g)].map(([literal]) => literal.slice(1, -1));
+}
+
+const hasClass = (classes: string, name: string) =>
+  new RegExp(`(^|[\\s"'\`{])${name.replace(/[-:[\]/]/g, (c) => `\\${c}`)}($|[\\s"'\`}])`).test(classes);
+
+type Finding = { file: string; literal: string };
+
+function scan(check: (literal: string) => boolean): Finding[] {
+  const found: Finding[] = [];
+  for (const file of PUBLIC_FILES) {
+    const source = readFileSync(path.join(webRoot, file), "utf8");
+    for (const literal of stringLiterals(source)) {
+      if (check(literal)) found.push({ file, literal });
+    }
+  }
+  return found;
+}
+
+describe("public component class strings (public-redesign R2.7)", () => {
+  it("cover the public components and route files", () => {
+    expect(PUBLIC_FILES).toContain("components/catalog/catalog-hero.tsx");
+    expect(PUBLIC_FILES).toContain("components/catalog/chat-widget.tsx");
+    expect(PUBLIC_FILES).toContain("app/(public)/page.tsx");
+  });
+
+  it("never colour text or links with the accent (K3)", () => {
+    const found = scan((literal) => /(^|[\s:])text-accent(-hover)?($|\s)/.test(literal));
+    expect(found).toEqual([]);
+  });
+
+  it("never put white text on the accent fill, and give every accent fill ink text and an ink edge (K1)", () => {
+    const fills = scan((literal) => hasClass(literal, "bg-accent"));
+    expect(fills.length).toBeGreaterThanOrEqual(3);
+    for (const { file, literal } of fills) {
+      expect(hasClass(literal, "text-surface") || hasClass(literal, "text-white"), `${file}: ${literal}`).toBe(false);
+      expect(hasClass(literal, "text-ink"), `${file}: ${literal}`).toBe(true);
+      expect(hasClass(literal, "border-ink"), `${file}: ${literal}`).toBe(true);
+    }
+  });
+
+  it("never use the accent for a border, an outline, a ring, or an icon colour", () => {
+    const found = scan((literal) => /(^|[\s:])(border|outline|ring|fill|stroke|decoration)-accent($|[\s-])/.test(literal));
+    expect(found).toEqual([]);
+  });
+});

@@ -20,7 +20,11 @@
   - **Desktop (`>= 1024 px`):** wadah terpusat maks `1200 px` (`px-8`); header hanya memuat logo + nama kost di kiri serta `"Tanya chatbot"` (jika aktif) + `"Chat pengelola"` di kanan (tanpa navigasi jangkar); pembuka katalog 2 kolom (`7:5`) dengan kolom kiri rata tengah vertikal terhadap kartu Lokasi di kanan (keterangan peta dan `"Buka di Google Maps"` rapat tanpa celah besar); isi utama 2 kolom (panel samping kiri `272 px` berisi kartu saringan vertikal radio segmen + `"Paling banyak ditanyakan"` ringkas; kanan berisi `"Semua kamar"` + kisi **2 kolom di `1024–1279 px`** dan **3 kolom di `>= 1280 px`**); pita bawah 2 kartu sama tinggi (`"Ada pertanyaan?"` & `"Bagikan katalog"` QR `104 px`); halaman kamar dengan breadcrumb `"Semua kamar / KODE"`, grid `7:5` (kiri: galeri `4:3` + prev/next `44 px` + thumbnail 4 kolom, `"Fasilitas kamar"` 3 kolom, Lokasi 2 kolom teks & `"Buka di Google Maps"` rapat di atas kiri + peta `16:10` kanan; kanan: panel menempel saat digulir dengan 3 petak, tombol WA `52 px`, `"Tanya chatbot soal kamar ini"`, dan kartu bagikan dengan QR `88 px` di atas serta kolom tautan selebar kartu di bawahnya); tanpa bilah WhatsApp menempel di bawah layar.
   - **Chatbot mengambang (semua halaman publik, `model-service-chatbot` R4):** dirender hanya saat `ML_BASE_URL` terisi dan JS aktif, disembunyikan saat dicetak (`print:hidden`). Launcher `56 px` `bg-ink` dengan bayangan halus (`position: fixed`; `bg-accent` sebelum `public-refresh`): saat tertutup berupa pil `"Tanya chatbot"` (`right-6 bottom-6`) di Desktop dan bulat ikon (`right-4 bottom-4`) di Tablet/HP (naik `tinggi bilah + 12 px` di atas bilah WhatsApp pada `/kamar/{code}` `< 1024 px`); saat panel terbuka berubah menjadi tombol tutup bulat berikon `×` (`aria-label="Tutup chatbot"`). Panel (`380 px × maks min(560px, 100dvh - 120px)` di `>= 768 px`; layar penuh `100dvh` + kunci gulir belakang di `< 768 px`) tampil ringkas: header tanpa subjudul, gelembung pembuka `"Halo kak, mau tanya apa soal kamar?"` + 4 pil pertanyaan cepat (`>= 44 px`), kolom ketik 1–4 baris auto-grow + tombol kirim panah `44 px`, penghitung tampil mulai `>= 400` karakter, dan privasi R4.10 padat satu baris + `"Info"` di bawah input. Konten bawah halaman diberi ruang `pb-24` agar footer tidak tertutup launcher.
   - **Keterbacaan & interaksi layar lebar:** paragraf teks dibatasi sekitar `70` karakter (`max-w-[70ch]`); foto memakai atribut `sizes` sesuai breakpoint dengan latar pola foto pengganti selama gambar memuat dan tanpa diregangkan melampaui resolusi unggah; status `:hover` dan fokus keyboard `:focus-visible` terlihat jelas dengan target sentuh tetap minimal `44 px`.
-- **Warna halaman publik (`public-refresh`, 9 Desember 2026):** aturan 60-30-10. Sekitar 60% latar (`page` Kapur), 30% struktur (`surface`, `ink`, garis, `backdrop`), dan 10% aksen (Nila) hanya untuk tombol utama, tautan, dan penanda fokus. Paling banyak satu tombol berlatar aksen per layar. Harga, ikon, pilihan, logo, dan blok bagian tidak memakai aksen. Nilainya di "Token timpaan halaman publik".
+- **Warna halaman publik (`public-redesign`, Arah 2 "Papan petunjuk", 9 Desember 2026; menggantikan Kapur dan Nila `public-refresh`):** aturan 60-30-10. Sekitar 60% latar (`page`), 30% struktur (`surface`, `ink`, papan `sign`, garis, jalur rumah `route-front`/`route-back`), dan 10% aksen kuning rambu. Nilainya di "Token timpaan halaman publik" dan "Token warna".
+  - **Aksen:** kuning hanya dipakai sebagai latar tombol aksen, selalu dengan teks `ink` dan tepi `ink` 2 px (kuning terhadap latar hanya 1,65:1). Kuning tidak dipakai untuk teks, ikon, garis, status, harga, atau tautan. Paling banyak satu tombol berlatar aksen per layar.
+  - **Tautan:** tautan di halaman publik berwarna `ink` dengan garis bawah (`underline underline-offset-4`, hover menebalkan garis); di atas papan `sign` tautan berwarna putih dengan garis bawah. Ini aturan halaman publik, bukan pengecualian: `text-accent` tidak dipakai di komponen publik, dan `web/tests/public-link-style.test.ts` gagal bila dipakai. Halaman pengelola tetap memakai aksen teal untuk tautan.
+  - **Penanda fokus:** garis 3 px `ink` dengan jarak 2 px; di dalam wadah `.on-sign` (papan, bilah, kepala chat, footer berlatar `sign`) garis putih.
+  - **Jalur rumah:** warna jalur tidak pernah menjadi satu-satunya pembeda. `route-front` dan `route-back` hampir sama terangnya (1,04:1), jadi nama rumah selalu tertulis di kepala jalur dan di setiap baris kamar.
 - Satu tema terang; tidak mengikuti mode gelap sistem **[turunan C15]**.
 
 ## Token warna
@@ -59,6 +63,10 @@ Nama token **[turunan]**; nilainya tetap. Tabel ini dibaca `web/tests/design-tok
 | `placeholder-ink` | #5B5446 | Foto pengganti: label dan ikon **[turunan C16]** |
 | `inactive-bg` | #EEEBE5 | Bagian "Tidak aktif" di panel: latar abu muda **[turunan C16]** |
 | `backdrop` | #E3E8EF | Bidang lapisan belakang pembuka katalog `/` ("Langit", `public-refresh`, 9 Desember 2026); tidak dipakai panel |
+| `sign` | #123057 | Papan petunjuk halaman publik: pembuka, papan kamar, bilah WhatsApp, kepala chat, pelat kode, footer (`public-redesign`, 9 Desember 2026); tidak dipakai panel |
+| `sign-ink-2` | #C9D6E8 | Teks kedua dan garis tombol di atas papan `sign` (`public-redesign`); tidak dipakai panel |
+| `route-front` | #0F6E8C | Jalur rumah depan di daftar kamar publik (`public-redesign`); tidak dipakai panel |
+| `route-back` | #B4441A | Jalur rumah belakang di daftar kamar publik (`public-redesign`); tidak dipakai panel |
 
 Perubahan dari nilai mockup, ditetapkan pemilik repo, 23 November 2026:
 
@@ -122,49 +130,67 @@ Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menan
 
 ## Token timpaan halaman publik
 
-Spec `public-refresh` (keputusan pemilik repo, 9 Desember 2026): halaman publik (`/`, `/kamar/{code}`, `/biaya-dan-aturan`, dan widget chat di halaman itu) memakai latar Kapur dan aksen Nila, sedangkan halaman pengelola tetap memakai nilai "Token warna". Ketiga token di tabel ini ditimpa hanya di `web/app/(public)/layout.tsx`, dari `PUBLIC_THEME_OVERRIDES` di `web/lib/public-theme.ts`. Utilitas Tailwind (`bg-page`, `bg-accent`, `text-accent`, `hover:bg-accent-hover`) dan penanda fokus membaca nilai timpaan di bawah layout itu.
+Spec `public-redesign` (keputusan pemilik repo, 9 Desember 2026, Arah 2 "Papan petunjuk"; menggantikan Kapur dan Nila dari `public-refresh`): halaman publik (`/`, `/kamar/{code}`, `/biaya-dan-aturan`, dan widget chat di halaman itu) memakai nilai di tabel ini, sedangkan halaman pengelola tetap memakai nilai "Token warna". Token di tabel ini ditimpa hanya di `web/app/(public)/layout.tsx`, dari `PUBLIC_THEME_OVERRIDES` di `web/lib/public-theme.ts`. Utilitas Tailwind (`bg-page`, `text-ink`, `border-control-line`, `bg-accent`, `hover:bg-accent-hover`) membaca nilai timpaan di bawah layout itu.
 
 Tabel ini dibaca `web/tests/design-tokens.test.ts`: isinya harus sama persis dengan `PUBLIC_THEME_OVERRIDES` (tidak lebih dan tidak kurang), setiap token harus ada di "Token warna", dan layout harus memakai timpaan itu.
 
 | Token | Nilai di halaman publik | Nilai di halaman pengelola |
 | --- | --- | --- |
-| `page` | #F2F3EF | #F6F4EF |
-| `accent` | #1F3A7A | #0E6B5E |
-| `accent-hover` | #172C5E | #0A4F45 |
+| `page` | #F3F5F4 | #F6F4EF |
+| `ink` | #13243B | #1E2A2B |
+| `ink-2` | #44536A | #4A5455 |
+| `ink-3` | #55627A | #5B6566 |
+| `control-line` | #6E7A8A | #8C8475 |
+| `accent` | #F5B700 | #0E6B5E |
+| `accent-hover` | #FFC933 | #0A4F45 |
 
-Keterbatasan yang diterima (pemilik repo, 9 Desember 2026): poster A4 dan kartu bagikan yang dibuat dari panel tetap teal, karena halaman pengelola tidak diubah. Ikon situs (`web/app/icon.svg`) juga tetap teal.
+Keterbatasan yang diterima (pemilik repo, 9 Desember 2026, `public-refresh` dan `public-redesign` K6): halaman pengelola, poster A4, dan kartu bagikan yang dibuat dari panel tetap memakai nilai "Token warna" (teal), karena halaman pengelola tidak diubah. Ikon situs (`web/app/icon.svg`) dan halaman error akar (`app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`) juga tetap teal, karena berada di luar pembungkus publik.
 
 ## Pasangan warna halaman publik
 
-Pasangan warna yang dipakai di halaman publik. Nama `page`, `accent`, dan `accent-hover` di tabel ini berarti nilai di "Token timpaan halaman publik"; token lain bernilai seperti "Token warna". Minimumnya sama dengan "Pasangan warna" (teks 4,5:1, batas komponen 3:1). Tabel ini dibaca `web/tests/design-tokens.test.ts`; kontras di kolom terakhir adalah hitungan, bukan hasil test.
+Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token timpaan halaman publik" berarti nilai timpaan di tabel itu; token lain bernilai seperti "Token warna". Minimumnya sama dengan "Pasangan warna" (teks 4,5:1, batas komponen 3:1). Tabel ini dibaca `web/tests/design-tokens.test.ts`; kontras di kolom terakhir adalah hitungan, bukan hasil test.
 
 | Depan | Latar | Jenis | Minimum | Kontras hitungan |
 | --- | --- | --- | --- | --- |
-| `ink` | `page` | teks | 4.5 | 13,26 |
-| `ink-2` | `page` | teks | 4.5 | 7,00 |
-| `ink-3` | `page` | teks | 4.5 | 5,39 |
-| `ink` | `backdrop` | teks | 4.5 | 12,00 |
+| `ink` | `page` | teks | 4.5 | 14,28 |
+| `ink-2` | `page` | teks | 4.5 | 7,13 |
+| `ink-3` | `page` | teks | 4.5 | 5,62 |
+| `ink` | `surface` | teks | 4.5 | 15,63 |
+| `ink-2` | `surface` | teks | 4.5 | 7,80 |
+| `ink-3` | `surface` | teks | 4.5 | 6,15 |
+| `ink` | `backdrop` | teks | 4.5 | 12,70 |
 | `ink-2` | `backdrop` | teks | 4.5 | 6,34 |
-| `ink-3` | `backdrop` | teks | 4.5 | 4,88 |
-| `ink` | `surface` | teks | 4.5 | 14,78 |
-| `accent` | `page` | teks | 4.5 | 9,69 |
-| `accent` | `surface` | teks | 4.5 | 10,80 |
-| `accent` | `backdrop` | teks | 4.5 | 8,77 |
-| `accent-hover` | `page` | teks | 4.5 | 12,09 |
-| `accent-hover` | `surface` | teks | 4.5 | 13,48 |
-| `surface` | `accent` | teks | 4.5 | 10,80 |
-| `surface` | `accent-hover` | teks | 4.5 | 13,48 |
-| `surface` | `ink` | teks | 4.5 | 14,78 |
-| `error-ink` | `page` | teks | 4.5 | 8,04 |
-| `control-line` | `page` | batas | 3 | 3,32 |
-| `control-line` | `surface` | batas | 3 | 3,70 |
-| `unconfirmed-line` | `page` | batas | 3 | 3,90 |
-| `accent` | `page` | batas | 3 | 9,69 |
-| `accent` | `surface` | batas | 3 | 10,80 |
-| `ink` | `surface` | batas | 3 | 14,78 |
+| `ink-3` | `backdrop` | teks | 4.5 | 5,00 |
+| `ink` | `accent` | teks | 4.5 | 8,68 |
+| `ink` | `accent-hover` | teks | 4.5 | 10,17 |
+| `surface` | `ink` | teks | 4.5 | 15,63 |
+| `surface` | `sign` | teks | 4.5 | 13,24 |
+| `sign-ink-2` | `sign` | teks | 4.5 | 9,00 |
+| `surface` | `route-front` | teks | 4.5 | 5,79 |
+| `surface` | `route-back` | teks | 4.5 | 5,55 |
+| `error-ink` | `page` | teks | 4.5 | 8,18 |
+| `error-ink` | `surface` | teks | 4.5 | 8,96 |
+| `available-ink` | `available-bg` | teks | 4.5 | 6,98 |
+| `simulated-ink` | `simulated-bg` | teks | 4.5 | 8,77 |
+| `ink` | `page` | batas | 3 | 14,28 |
+| `ink` | `surface` | batas | 3 | 15,63 |
+| `ink` | `backdrop` | batas | 3 | 12,70 |
+| `accent` | `sign` | batas | 3 | 7,35 |
+| `surface` | `sign` | batas | 3 | 13,24 |
+| `sign-ink-2` | `sign` | batas | 3 | 9,00 |
+| `control-line` | `page` | batas | 3 | 3,98 |
+| `control-line` | `surface` | batas | 3 | 4,36 |
+| `control-line` | `backdrop` | batas | 3 | 3,54 |
+| `route-front` | `page` | batas | 3 | 5,28 |
+| `route-front` | `surface` | batas | 3 | 5,79 |
+| `route-back` | `page` | batas | 3 | 5,07 |
+| `route-back` | `surface` | batas | 3 | 5,55 |
+| `unconfirmed-line` | `page` | batas | 3 | 3,97 |
 
-- `control-line` di atas `backdrop` hanya 3,01, jadi kolom isian, tombol bergaris, dan pilihan tidak diletakkan langsung di atas `backdrop`; tombol bergaris di sana punya latar `surface` sendiri.
-- Status tersedia tetap `available-ink` di atas `available-bg` ("Pasangan warna"); ronanya hijau, berbeda dari aksen Nila.
+- Kuning `accent` terhadap `page` hanya 1,65 dan terhadap `backdrop` 1,46, jadi tombol aksen selalu bertepi `ink` 2 px (batas `ink` di atas `page`, `surface`, dan `backdrop` di tabel) dan penanda fokus tidak pernah kuning. Kuning di atas papan `sign` 7,35.
+- `route-front` terhadap `route-back` hanya 1,04; pembeda rumah adalah teks nama rumah, bukan warna.
+- `control-line` tidak diletakkan langsung di atas `sign`; tombol bergaris di atas papan memakai `sign-ink-2` atau putih.
+- Status tersedia tetap `available-ink` di atas `available-bg` ("Pasangan warna"); ronanya hijau, berbeda dari kuning aksen.
 
 ## Huruf
 
@@ -185,9 +211,9 @@ Pasangan warna yang dipakai di halaman publik. Nama `page`, `accent`, dan `accen
 - Status: berbentuk pil.
 - Margin samping halaman: 20 px.
 - Target sentuh: minimal 44 px untuk setiap tautan dan tombol mandiri. Tombol utama 48–52 px. Tautan di dalam kalimat dikecualikan.
-- Penanda fokus: garis 2 px `accent` dengan jarak 2 px **[turunan]**.
+- Penanda fokus: garis 2 px `accent` dengan jarak 2 px **[turunan]** di halaman pengelola. Di halaman publik garis 3 px `ink` (putih di dalam `.on-sign`), lihat "Arah" (`public-redesign` R2.4).
 - Bayangan halus hanya dipakai pada bilah WhatsApp yang menempel di halaman detail (`< 1024 px`) serta launcher dan panel mengambang chatbot (`>= 768 px`, `model-service-chatbot` R4).
-- Sejak `public-refresh` (pemilik repo, 9 Desember 2026), halaman publik punya lapisan depan: tombol utama pembuka, tombol "Tanya pengelola" di blok tanya, tombol WhatsApp kamar, pelat kode kamar di kartu, dan launcher chat memakai bayangan halus `shadow-front` (`0 6px 16px` warna `ink` 18%), bukan halo berwarna. Bilah WhatsApp tetap memakai bayangan atasnya sendiri. Kartu tetap tanpa bayangan.
+- Sejak `public-refresh` (pemilik repo, 9 Desember 2026), halaman publik punya lapisan depan: tombol utama pembuka, tombol "Tanya pengelola" di blok tanya, tombol WhatsApp kamar, pelat kode kamar di kartu, dan launcher chat memakai bayangan halus `shadow-front` (`0 6px 16px` warna `ink` 18%), bukan halo berwarna. Bilah WhatsApp tetap memakai bayangan atasnya sendiri. Kartu tetap tanpa bayangan. Sejak `public-redesign`, tombol aksen kuning juga bertepi `ink` 2 px dengan teks `ink`.
 
 ## Ikon
 

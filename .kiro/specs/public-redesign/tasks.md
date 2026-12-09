@@ -8,7 +8,7 @@
 >
 > **Q1–Q3:** bila jawaban pemilik repo berbeda dari usulan, `requirements.md` dan `design.md` diperbarui dulu, lalu task terkait (Task 6 untuk Q2 dan Q3, Task 10 untuk Q1).
 
-- [ ] **Task 1 — Token publik Arah 2, aturan tautan dan fokus, teks tombol aksen**
+- [x] **Task 1 — Token publik Arah 2, aturan tautan dan fokus, teks tombol aksen** (bukti: `docs/testing/public-redesign.md`, Task 1)
   - Requirement: R2.1, R2.3, R2.4, R2.5, R2.6, R2.7, R2.8, R4.2, R4.4, R11.4.
   - `docs/tampilan.md`: empat token bersama baru di "Token warna" (`sign`, `sign-ink-2`, `route-front`, `route-back`); "Token timpaan halaman publik" diganti tujuh nilai Arah 2 (`design.md` 2.3); "Pasangan warna halaman publik" diganti tabel `design.md` 2.2 tanpa baris `unconfirmed-*`; aturan tautan halaman publik ditulis ulang menjadi `ink` bergaris bawah (putih di atas papan), bukan pengecualian; aturan penanda fokus publik; keterbatasan poster, kartu bagikan, ikon situs, dan halaman error.
   - `docs/keputusan.md`, `### Fitur, data, dan model`: baris baru untuk (a) Arah 2 menggantikan Nila di halaman publik, (b) kuning hanya latar tombol aksen dan tautan `ink` bergaris bawah, (c) token jalur rumah dan nama rumah wajib tertulis, (d) keterbatasan panel, poster, kartu bagikan.

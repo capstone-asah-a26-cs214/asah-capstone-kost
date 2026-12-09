@@ -21,7 +21,7 @@ export const APPLY_FILTER_LABEL = "Terapkan";
 export const CLEAR_FILTER_LABEL = "Reset";
 
 const SEGMENT_LABEL_CLASS =
-  "relative flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-control-line bg-surface px-2 text-center text-[13px] font-semibold text-ink transition-colors hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-surface has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
+  "relative flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-control-line bg-surface px-2 text-center text-[13px] font-semibold text-ink transition-colors hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-surface has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink";
 
 const CHECKBOX_LABEL_CLASS =
   "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-control-line bg-surface px-3 py-2 text-sm text-ink transition-colors hover:border-ink";
