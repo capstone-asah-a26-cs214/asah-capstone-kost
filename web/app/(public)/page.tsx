@@ -9,7 +9,19 @@ import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms
 import { HomeJsonLd } from "@/components/catalog/home-json-ld";
 import { MostAskedLoading, MostAskedRooms } from "@/components/catalog/most-asked-rooms";
 import type { RawSearchParams } from "@/lib/room-filter";
+import { readCatalogFaqLinkShown, readCatalogRooms } from "@/lib/server/catalog-page";
 import { getConfig } from "@/lib/server/config";
+import { loadPublicKostFacts } from "@/lib/server/public-kost-facts";
+import { getSiteInfo } from "@/lib/server/site";
+import { whatsappGeneralUrl } from "@/lib/whatsapp";
+
+// public-refresh R1.1a, R1.12 (revision 1, owner, 9 December 2026): the
+// opening waits for its data before the page is sent, so its title and facts
+// are in the first HTML. With Cache Components, reading request-time data
+// outside <Suspense> fails the build unless the route allows blocking; this is
+// the "[block]" choice of the Next.js docs (building.md, instant.md). The
+// other parts of the page keep their own Suspense boundaries.
+export const instant = false;
 
 // catalog-reach R8.2, R8.3 (CR11): the Search Console tag only on /, and
 // only when GOOGLE_SITE_VERIFICATION is set. The rest of the metadata comes
@@ -31,11 +43,22 @@ export async function generateMetadata(): Promise<Metadata> {
 // bottom band without duplicating any component in the DOM. Bottom padding
 // (pb-24) keeps the footer clear of the floating chatbot launcher (RP13).
 
-export default function CatalogPage({
+export default async function CatalogPage({
   searchParams,
 }: {
   searchParams?: Promise<RawSearchParams>;
 }) {
+  await connection();
+  // One read of the rooms (shared with CatalogRooms through loadPublicRooms),
+  // one of the kost profile, and one of the FAQ entries, side by side. Each
+  // turns a failure into its fallback, so the opening always renders.
+  const [rooms, kostFacts, faqLinkShown] = await Promise.all([
+    readCatalogRooms(),
+    loadPublicKostFacts(),
+    readCatalogFaqLinkShown(),
+  ]);
+  const site = getSiteInfo();
+
   return (
     <>
       <CatalogHeader />
@@ -46,7 +69,13 @@ export default function CatalogPage({
         {/* public-refresh: the opening stretches to the height of the first
             row and centres its content, so its Langit field reaches under the
             Lokasi card; the two still share one centre line (RP3). */}
-        <CatalogHero className="md:col-span-2 lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:self-stretch" />
+        <CatalogHero
+          rooms={rooms}
+          kostFacts={kostFacts}
+          faqLinkShown={faqLinkShown}
+          whatsappUrl={whatsappGeneralUrl(site.whatsappNumber, site.name)}
+          className="md:col-span-2 lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:self-stretch"
+        />
         <Suspense fallback={<CatalogLoading />}>
           <CatalogRooms searchParams={searchParams} />
         </Suspense>

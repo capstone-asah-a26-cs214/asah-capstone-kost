@@ -1,8 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import { Timestamp } from "firebase-admin/firestore";
 import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
+import { FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { signInAsManager } from "./panel-helpers";
+import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // Spec public-refresh, on the standalone build with the emulators. Rooms are
 // made up (codes E2E-R-...); the kost profile is set by the test; nothing
@@ -66,8 +68,8 @@ async function seedFaqEntries(): Promise<void> {
 
 const hero = (page: Page) => page.getByTestId("catalog-hero");
 
-// Opens / and waits until the streamed parts (facts, primary button, Lokasi)
-// have replaced their fallbacks.
+// Opens / and waits until the parts that still stream (Lokasi) have replaced
+// their fallbacks. The opening itself is in the first HTML (revision 1).
 async function openCatalog(page: Page): Promise<void> {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
@@ -115,6 +117,14 @@ async function accentButtonsPerScreen(page: Page): Promise<{ max: number; labels
 test.beforeEach(async () => {
   await clearFirestore();
   await seedRoom("E2E-R-01", { status: "available" });
+});
+
+// Started only by the test that needs it, stopped after this file.
+let firestoreDown: StandaloneProcess | undefined;
+
+test.afterAll(async () => {
+  await firestoreDown?.stop();
+  firestoreDown = undefined;
 });
 
 test.describe("public page tokens (R2.5, R2.6)", () => {
@@ -228,28 +238,107 @@ test.describe("mirror test on the first screen at 360 px (R1)", () => {
   });
 });
 
-test.describe("the opening keeps its place while profile and facts load (R1.1a, R1.9)", () => {
+// Revision 1 (owner, 9 December 2026): the opening is read before the page is
+// sent, so its title and facts are in the first HTML and nothing is reserved.
+test.describe("the opening is in the first HTML, without reserved space (R1.1a, R1.9, R1.12)", () => {
+  const GENDERED_TITLE = "Kost putra dekat kampus UPN Surabaya";
+
+  test("the response for / carries the gendered title once and the facts before any streamed part", async ({
+    request,
+  }) => {
+    await seedAllFactRooms();
+    await setKostProfile("putra", "termasuk");
+    const response = await request.get("/");
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+
+    const title = html.match(/<h1 id="catalog-hero-title"[^>]*>([^<]*)<\/h1>/g) ?? [];
+    expect(title).toHaveLength(1);
+    expect(title[0]).toContain(`>${GENDERED_TITLE}</h1>`);
+    // React puts streamed boundary content in <div hidden id="S:n"> parts
+    // after the shell; the opening comes before the first of them. (The
+    // metadata outlet of Next.js is a <div hidden> without an id and is not
+    // one of them.)
+    const firstStreamed = html.indexOf('<div hidden id="S:');
+    const end = firstStreamed === -1 ? html.length : firstStreamed;
+    for (const marker of ['id="catalog-hero-title"', 'data-testid="hero-chips"', 'data-testid="hero-fact-electricity"', 'data-testid="hero-available-cta"']) {
+      const at = html.indexOf(marker);
+      expect(at, marker).toBeGreaterThan(-1);
+      expect(at, marker).toBeLessThan(end);
+    }
+    expect(html.match(/data-testid="hero-available-cta"/g) ?? []).toHaveLength(1);
+    expect(html).not.toContain("min-h-[166px]");
+    expect(html).not.toContain("min-h-[2lh]");
+  });
+
+  test("with JavaScript off the gendered title, the facts, and the button show", async ({ browser }) => {
+    await seedAllFactRooms();
+    await setKostProfile("putra", "termasuk");
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const response = await page.goto("/");
+      expect(response?.status()).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(GENDERED_TITLE);
+      await expect(hero(page).getByTestId("hero-chips").locator(":scope > li")).toHaveText([
+        "2 kamar tersedia",
+        "Listrik termasuk harga kamarLihat biaya & aturan kost",
+        "Ada kamar ber-AC",
+        "Rumah depan & belakang",
+      ]);
+      await expect(hero(page).getByTestId("hero-available-cta")).toHaveText("Lihat kamar tersedia");
+    } finally {
+      await context.close();
+    }
+  });
+
   for (const size of SIZES) {
-    test(`at ${size.width} px the gendered title and the full list fit the space kept for them`, async ({ page }) => {
+    test(`at ${size.width} px the title and the facts are only as tall as their content`, async ({ page }) => {
       await page.setViewportSize(size);
       await seedAllFactRooms();
-
-      await openCatalog(page);
-      const general = await page.getByRole("heading", { level: 1 }).boundingBox();
-
       await setKostProfile("putra", "termasuk");
       await openCatalog(page);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kost putra dekat kampus UPN Surabaya");
-      const gendered = await page.getByRole("heading", { level: 1 }).boundingBox();
-      expect(gendered?.height).toBe(general?.height);
 
-      // The box of the facts is kept at its reserved height with all four facts.
-      const list = await hero(page).getByTestId("hero-chips").boundingBox();
-      const box = await hero(page).getByTestId("hero-chips").locator("xpath=..").boundingBox();
-      expect(box?.height).toBe(166);
-      expect(list?.height ?? 0).toBeLessThanOrEqual(166);
+      const heights = await hero(page).evaluate((root) => {
+        const title = root.querySelector("h1") as HTMLElement;
+        const range = document.createRange();
+        range.selectNodeContents(title);
+        const facts = root.querySelector('[data-testid="hero-facts"]') as HTMLElement;
+        const children = Array.from(facts.children).reduce((sum, el) => sum + el.getBoundingClientRect().height, 0);
+        return {
+          title: title.getBoundingClientRect().height,
+          titleText: range.getBoundingClientRect().height,
+          lineHeight: parseFloat(getComputedStyle(title).lineHeight),
+          facts: facts.getBoundingClientRect().height,
+          children,
+        };
+      });
+      // No minimum height: the title box is its lines, the facts box its list.
+      const lines = Math.round(heights.title / heights.lineHeight);
+      expect(Math.abs(heights.title - lines * heights.lineHeight)).toBeLessThan(1);
+      expect(Math.abs(heights.title - heights.titleText)).toBeLessThan(heights.lineHeight / 2);
+      expect(Math.abs(heights.facts - heights.children)).toBeLessThan(1);
     });
   }
+
+  test("with Firestore out of reach the opening has the general title, no facts, and 'Lihat semua kamar'", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    firestoreDown ??= await startStandalone({
+      port: FIRESTORE_DOWN_SERVER.port,
+      publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
+      env: { FIRESTORE_EMULATOR_HOST: FIRESTORE_DOWN_SERVER.firestoreEmulatorHost },
+    });
+    await page.setViewportSize({ width: 360, height: 800 });
+    const response = await page.goto(`${serverUrl(FIRESTORE_DOWN_SERVER.port)}/`, { timeout: 60_000 });
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(GENERAL_TITLE);
+    await expect(hero(page).getByTestId("hero-chips")).toHaveCount(0);
+    await expect(hero(page).getByTestId("hero-facts")).toHaveCount(0);
+    await expect(hero(page).getByTestId("hero-available-cta")).toHaveText("Lihat semua kamar");
+    await expect(page.getByTestId("catalog-failed")).toBeVisible({ timeout: 30_000 });
+  });
 });
 
 test.describe("back layer and motion (R3, R4)", () => {

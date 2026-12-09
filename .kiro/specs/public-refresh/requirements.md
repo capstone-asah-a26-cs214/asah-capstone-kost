@@ -2,6 +2,8 @@
 
 > **Status:** disetujui pemilik repo sekaligus (`requirements.md`, `design.md`, `tasks.md`), 9 Desember 2026, dengan catatan: Q1 Nila untuk halaman publik, Q2 tetap satu huruf, Q3 satu tautan di butir listrik, judul mengikuti jenis kost (R1.1, R1.3), dan token timpaan halaman publik dicatat sebagai tabel tersendiri yang diuji (R2.6, R2.7). Revisi ini sudah memuat catatan itu.
 >
+> **Revisi 1 (pemilik repo, 9 Desember 2026, sesudah Task 10):** judul dan fakta pembuka tidak boleh dimuat belakangan; profil kost dibaca bersama data kamar di server sehingga keduanya ada di HTML pertama, dan ruang kosong yang dipesan dihapus (R1.1a, R1.9, R1.12 baru); Lighthouse `/` diukur juga dengan profil terisi (R7.1a baru). Task 11 dan 12 di `tasks.md`.
+>
 > **Pemilik spec:** Pemilik repo (`CLAUDE.md` bagian 1 dan 3).
 >
 > **Sumber:**
@@ -46,7 +48,7 @@ Acceptance criteria:
   - WHEN `gender` bernilai `putra`, THE H1 SHALL berbunyi `"Kost putra dekat kampus UPN Surabaya"`;
   - WHEN `gender` bernilai `putri`, THE H1 SHALL berbunyi `"Kost putri dekat kampus UPN Surabaya"`;
   - WHEN `gender` bernilai `campur`, THE H1 SHALL berbunyi `"Kost dekat kampus UPN Surabaya"`.
-- **1.1a** THE H1 dan satu paragraf paling banyak 20 kata SHALL dirender di server, tanpa animasi masuk. WHILE profil kost masih dibaca, THE pembuka SHALL sudah menampilkan H1 `"Kost dekat kampus UPN Surabaya"` di tempat yang sama, sehingga judul tidak pernah kosong. **[turunan PU1]**
+- **1.1a** THE H1, satu paragraf paling banyak 20 kata, tombol utama, dan daftar fakta SHALL dirender di server dan SHALL sudah ada dengan nilai akhirnya di HTML pertama yang dikirim untuk `/` (bukan fallback yang diganti lewat streaming), tanpa animasi masuk. Dengan JavaScript mati, judul dan fakta tetap terlihat. (Revisi 1, pemilik repo, 9 Desember 2026; menggantikan judul cadangan yang diganti saat profil tiba.)
 - **1.2** THE pembuka SHALL menampilkan daftar fakta (`<ul>`) yang hanya berisi butir berikut, dalam urutan ini, masing-masing hanya bila syaratnya terpenuhi (jenis kost tidak diulang di daftar, karena sudah ada di H1):
   1. `"N kamar tersedia"` bila N > 0, dihitung dari data katalog yang sama dengan kisi kamar (`loadPublicRooms`), dengan teks, ikon centang, dan warna status tersedia;
   2. `"Listrik termasuk harga kamar"` bila `electricityIncluded` bernilai `termasuk`, disertai tepat satu tautan `"Lihat biaya & aturan kost"` ke `/biaya-dan-aturan` (jawaban Q3);
@@ -61,9 +63,10 @@ Acceptance criteria:
   - `"Lihat kamar tersedia"` ke `/?tersedia=1#kamar` bila N > 0;
   - `"Lihat semua kamar"` ke `#kamar` bila N = 0, katalog kosong, atau data kamar gagal dimuat. **[turunan PU3]**
 - **1.8** THE tautan `"Tanya pengelola"` di pembuka (Tablet dan Desktop) SHALL tetap ada sebagai tombol sekunder bergaris, tanpa warna aksen.
-- **1.9** WHILE daftar fakta masih dimuat, THE pembuka SHALL memesan ruang untuk daftar itu, sehingga tombol utama dan bagian di bawahnya tidak bergeser saat fakta tiba (CLS terburuk `/` tetap di bawah 0,1; dasar 0,000 di `docs/testing/lighthouse.md`). **[turunan PU4]**
+- **1.9** THE pembuka SHALL tidak memesan ruang kosong untuk judul atau daftar fakta: tinggi judul mengikuti jumlah barisnya, dan tinggi daftar mengikuti butir yang tampil. IF profil kost gagal dibaca, THEN THE pembuka SHALL memakai judul `"Kost dekat kampus UPN Surabaya"` dan tidak menampilkan butir dari profil (listrik), tanpa ruang tersisa; butir dari data kamar tetap mengikuti 1.2. IF tidak ada butir yang tampil, THEN THE daftar SHALL tidak dirender. CLS terburuk `/` SHALL tetap di bawah 0,1. (Revisi 1, pemilik repo, 9 Desember 2026; menggantikan ruang cadangan 166 px dan `min-h-[2lh]`.)
 - **1.10** IF `WHATSAPP_NUMBER` kosong, `ML_BASE_URL` kosong, atau `kost-ml` mati, THEN THE pembuka SHALL tetap tampil lengkap seperti 1.1–1.7.
 - **1.11** WHEN pengelola menyimpan profil kost, THE katalog `/` SHALL menampilkan nilai baru pada permintaan berikutnya (`CLAUDE.md` bagian 7, "Setelah pengelola menyimpan, halaman terkait langsung diperbarui").
+- **1.12** WHEN `/` diminta, THE server SHALL membaca profil kost dan data kamar katalog bersamaan (satu `Promise.all`) sebelum mengirim HTML, dan daftar kamar serta pembuka SHALL memakai hasil baca data kamar yang sama dalam satu permintaan (`loadPublicRooms`, cache per permintaan). IF Firestore tidak terjangkau, THEN THE halaman SHALL tetap dijawab paling lambat setelah batas baca Firestore yang sudah ada (`FIRESTORE_READ_TIMEOUT_MS`, 10 detik), dengan judul cadangan, tanpa butir fakta, tombol `"Lihat semua kamar"`, dan pesan gagal daftar kamar yang sudah ada. (Revisi 1, pemilik repo, 9 Desember 2026.)
 
 ## Requirement 2 — Aksen 60-30-10 (aturan stabilo)
 
@@ -140,6 +143,7 @@ Acceptance criteria:
 - **7.1** THE skor Lighthouse (Performance, Accessibility, Best Practices, SEO; median 3 putaran; cara ukur `docs/testing/lighthouse.md` bagian 1) untuk `/` dan `/kamar/CONTOH-01`, mode HP dan desktop, SHALL tidak lebih rendah dari dasar:
   - `/` HP 99/100/100/92, desktop 100/100/100/92;
   - `/kamar/CONTOH-01` HP 99/100/100/92, desktop 100/100/100/92.
+- **7.1a** THE `/` SHALL diukur dua kali dengan cara 7.1 (HP dan desktop, median 3 putaran): dengan profil kost kosong dan dengan profil terisi (`gender` `putra`, `electricityIncluded` `termasuk`). Laporan memuat skor, LCP beserta elemennya, dan CLS untuk kedua keadaan. (Revisi 1, pemilik repo, 9 Desember 2026.)
 - **7.2** IF sebuah skor turun dari dasar, THEN THE penyebabnya SHALL diperbaiki dan diukur ulang sebelum task ditutup; bila tidak bisa diperbaiki, hasilnya dilaporkan apa adanya ke pemilik repo.
 - **7.3** THE halaman publik SHALL tetap memakai satu keluarga huruf, Plus Jakarta Sans lewat `next/font` (jawaban Q2). Tidak ada berkas huruf baru.
 - **7.4** THE perubahan token SHALL dibuat berurutan: `docs/tampilan.md`, lalu `web/app/globals.css` atau `web/app/(public)/layout.tsx`, lalu `web/tests/design-tokens.test.ts`.

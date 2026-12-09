@@ -557,6 +557,9 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     await expect(page.getByTestId("room-card")).toHaveCount(1);
     await expect(page.locator('[data-testid="room-card"][data-code="CONTOH-01"]')).toBeVisible();
 
+    // The Lokasi card streams in its own boundary; since public-refresh
+    // revision 1 the room list can arrive before it, so wait for the card.
+    await expect(page.getByTestId("map-placeholder")).toBeVisible();
     const beforeHeight = Math.round((await page.getByTestId("map-placeholder").boundingBox())?.height ?? 0);
     expect(beforeHeight).toBeGreaterThanOrEqual(240);
     await page.getByRole("button", { name: "Tampilkan peta" }).click();

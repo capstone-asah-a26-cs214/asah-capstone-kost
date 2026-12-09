@@ -12,6 +12,24 @@ type Props = {
   variant: "catalog" | "room";
 };
 
+// The catalogue variant as plain markup. The catalogue opening renders it
+// directly (public-refresh R1.12), because it reads the FAQ count together
+// with the rooms and the kost profile before the page is sent.
+export function CatalogFaqLink() {
+  return (
+    <div className="pt-1">
+      <Link
+        href={FAQ_PUBLIC_ROUTE}
+        data-testid="catalog-faq-link"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent underline underline-offset-4 transition-colors hover:text-accent-hover"
+      >
+        <span>{FAQ_PUBLIC_LINK_LABEL}</span>
+        <ArrowRightIcon className="h-4 w-4 shrink-0" />
+      </Link>
+    </div>
+  );
+}
+
 export async function PublicFaqLink({ variant }: Props) {
   let count = 0;
   try {
@@ -24,20 +42,7 @@ export async function PublicFaqLink({ variant }: Props) {
 
   if (count === 0) return null;
 
-  if (variant === "catalog") {
-    return (
-      <div className="pt-1">
-        <Link
-          href={FAQ_PUBLIC_ROUTE}
-          data-testid="catalog-faq-link"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent underline underline-offset-4 transition-colors hover:text-accent-hover"
-        >
-          <span>{FAQ_PUBLIC_LINK_LABEL}</span>
-          <ArrowRightIcon className="h-4 w-4 shrink-0" />
-        </Link>
-      </div>
-    );
-  }
+  if (variant === "catalog") return <CatalogFaqLink />;
 
   return (
     <div className="order-7 md:col-span-2 lg:order-none lg:col-span-7 lg:col-start-1">

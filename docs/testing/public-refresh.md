@@ -315,3 +315,68 @@ Setelah pengukuran, server dan emulator dihentikan; port 3200, 4400, 4500, 8080,
   - **Ruang cadangan.** Pembuka menyisakan ruang kosong untuk judul dan fakta (Task 9, temuan 1 dan 2). Ruang itu sengaja ada demi CLS 0.
   - **Lighthouse lokal.** Lighthouse diukur lokal dengan profil kost kosong. Judul berjenis kelamin dan butir listrik diuji e2e, tetapi tidak diukur Lighthouse. Skor live bisa berbeda.
   - **Belum di-deploy.** Spec ini belum di-deploy, sesuai instruksi.
+
+## Revisi 1 — Task 11: pembuka di HTML pertama tanpa ruang cadangan
+
+Permintaan pemilik repo, 9 Desember 2026, sesudah Task 10. Semua commit `public-refresh` sampai `2f25abd` di-push ke `origin/main` lebih dulu (`log-1645`, `78e8b5c..2f25abd`).
+
+**Kenapa sebelumnya dimuat belakangan.**
+
+- `next.config.ts` memakai `cacheComponents: true`. Dengan opsi itu, `next build` mewajibkan setiap halaman punya kerangka statis; membaca data per permintaan (`connection()`, Firestore) di luar `<Suspense>` membuat build gagal.
+- Karena itu, Task 3 menaruh judul di batas Suspense sendiri (fallback: judul umum) dan fakta di batas lain (fallback: tombol "Lihat semua kamar" dan kotak kosong 166 px).
+- HTML pertama berisi fallback; nilai akhirnya menyusul dalam respons yang sama dan menggantikan fallback lewat skrip React. Tanpa JavaScript, fallback-nya yang tampil.
+- Ruang cadangan dibutuhkan supaya penggantian itu tidak menggeser halaman.
+
+**Perubahan.**
+
+- `web/app/(public)/page.tsx`:
+  - mengekspor `instant = false`, yaitu pilihan "[block] Allow blocking route" di dokumentasi Next.js 16.4.6 bawaan (`building.md`, `instant.md`);
+  - menjadi `async`: `connection()`, lalu `Promise.all([readCatalogRooms(), loadPublicKostFacts(), readCatalogFaqLinkShown()])`;
+  - hasilnya dan tautan WhatsApp umum diteruskan ke `CatalogHero` sebagai props.
+- `web/components/catalog/catalog-hero.tsx`:
+  - komponen biasa: tanpa `Suspense`, fallback, `FACTS_BOX`, `min-h-[2lh]`, maupun `async`;
+  - kotak fakta (`data-testid="hero-facts"`, baru) dan daftar `<ul>` tidak dirender bila kosong.
+- `web/lib/server/catalog-page.ts`: `readCatalogRooms()` (pindahan dari pembuka) dan `readCatalogFaqLinkShown()`.
+- `web/components/catalog/public-faq-link.tsx`: markup varian katalog dipisah menjadi `CatalogFaqLink`, tanpa perubahan tampilan.
+- Jumlah FAQ ikut dibaca di `Promise.all`. Tautan FAQ pembuka (`kost-faq` R3.4) sebelumnya juga dialirkan; kini ia ada di HTML pertama, dan pembacaannya tidak menambah antrean setelah kamar dan profil.
+- Hasil build:
+  - route `/` berubah dari `◐` (`log-1637`) menjadi `ƒ` (`log-1646`); route lain tidak berubah;
+  - HTML pertama `/` dengan profil `putra` + `termasuk` disimpan untuk diperiksa (`log-1649`, berkas `F:\kost-scratch\public-refresh-r1-home.html`, di luar repo): H1 di byte 6.692 dan `hero-chips` di byte 8.233, sedangkan bagian streaming pertama `<div hidden id="S:0">` di byte 39.031;
+  - daftar kamar, "Paling banyak ditanyakan", kontak, dan chat tetap dialirkan; teks `"Memuat daftar kamar…"` tetap di kerangka.
+- `docs/tampilan.md` (pembuka) dan `docs/keputusan.md` (baris baru: route `/` blocking dan akibatnya).
+- Tafsiran **asumsi** atas "sembunyikan butir fakta" bila profil gagal dibaca: yang disembunyikan adalah butir dari profil (listrik). Butir dari data kamar tetap mengikuti data kamar. Bila data kamar juga gagal, tidak ada butir sama sekali dan kotaknya tidak dirender (diuji e2e dengan Firestore tidak terjangkau).
+
+**Test.**
+
+- **Unit baru `tests/catalog-hero.test.ts` (8 test):**
+  - nilai akhir dalam satu render;
+  - tanpa `min-h-[2lh]` dan `min-h-[166px]`;
+  - profil gagal, kamar gagal, listrik tanpa kamar tersedia, dan tanpa nomor WhatsApp;
+  - sumber halaman memakai `instant = false` dan `Promise.all`;
+  - pembuka tanpa `Suspense`.
+- **E2E `public-refresh.spec.ts`:** blok lama "ruang 166 px" diganti delapan test.
+  - Respons `/` memuat H1 berjenis tepat sekali, dan H1, fakta, serta tombol berada sebelum bagian streaming pertama.
+  - Dengan JavaScript mati, H1 berjenis, keempat fakta, dan tombol tampil.
+  - Di 5 ukuran, tinggi H1 sama dengan jumlah barisnya dan tinggi kotak fakta sama dengan isinya.
+  - Dengan Firestore tidak terjangkau: judul umum, tanpa fakta, dan "Lihat semua kamar".
+- **E2E `responsive-public.spec.ts`:** satu baris tunggu kartu Lokasi ditambahkan sebelum mengukur peta. Setelah menerapkan saringan, daftar kamar kini bisa tiba sebelum kartu Lokasi, sehingga run subset pertama gagal di sini (`log-1648`: "Expected: >= 240, Received: 0").
+- **Run subset pertama (`log-1648`): 2 gagal.**
+  - Test HTML pertama keliru menganggap `<div hidden>` tanpa id (wadah metadata Next.js) sebagai bagian streaming. Pemeriksaan dipersempit ke `<div hidden id="S:`, sesuai isi HTML yang disimpan.
+  - Test peta `responsive-public` di atas.
+- **Percobaan negatif:**
+  - `catalog-hero.tsx` disalin ke `F:\kost-scratch\neg-r1\`, lalu `min-h-[2lh]` dikembalikan lewat `sed` satu baris.
+  - `catalog-hero.test.ts` gagal 1 test: "keeps no reserved space for the title or the facts (R1.9)" (`log-1651`).
+  - Berkas dipulihkan dari salinan; `sha256sum -c` menyatakan `OK`, dan test lulus lagi (`log-1652`).
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Push ke `origin/main` | `log-1645` | `78e8b5c..2f25abd` |
+| `npm run build` | `log-1646` | berhasil; `/` = `ƒ` |
+| Unit `catalog-hero.test.ts` | `log-1647` | 8/8 lulus |
+| Subset e2e pertama | `log-1648` | 103 lulus, 2 gagal (di atas) |
+| Simpan HTML pertama `/` (spec sementara, dihapus setelah run) | `log-1649` | berhasil |
+| Subset e2e ulang (`public-refresh`, `catalog`, `most-asked`, `responsive-public`, `kost-faq`, `chatbot-widget`) | `log-1650` | 110/110 lulus |
+| Percobaan negatif, lalu pemulihan | `log-1651`, `log-1652` | 1 gagal sesuai harapan; lalu 8/8 lulus |
+| `npx tsc --noEmit`, `npm run lint` | `log-1653` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1654` | Unit 96 berkas / 1.618 test, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1655` | 353/353 lulus (350 − 5 test ruang 166 px + 8 test baru) |

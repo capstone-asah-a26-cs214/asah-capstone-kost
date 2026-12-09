@@ -67,3 +67,19 @@
   - Bila ada skor di bawah dasar: perbaiki, lalu ukur ulang (R7.2).
   - `docs/testing/public-refresh.md` (hasil per task, log, percobaan negatif, keterbatasan), tambahan di `docs/testing/lighthouse.md`, baris spec di `docs/STATUS.md`.
   - Pindai nilai privat (deret 10 digit, tautan Maps, URL) pada baris tambahan sebelum commit.
+
+Revisi 1 (pemilik repo, 9 Desember 2026, sesudah Task 10; `requirements.md` R1.1a, R1.9, R1.12, R7.1a; `design.md` bagian 15):
+
+- [x] **Task 11 — Pembuka di HTML pertama tanpa ruang cadangan**
+  - Requirement: R1.1a, R1.3, R1.4, R1.7, R1.9, R1.12.
+  - `web/app/(public)/page.tsx`: `instant = false`, `connection()`, `Promise.all` kamar dan profil, props ke `CatalogHero`.
+  - `web/components/catalog/catalog-hero.tsx`: tanpa `Suspense`, fallback, `FACTS_BOX`, dan `min-h-[2lh]`; `<ul>` tidak dirender bila kosong.
+  - Test unit pembuka dan halaman; e2e HTML pertama, JavaScript mati, tinggi tanpa ruang kosong, Firestore tidak terjangkau; e2e lama yang mengukur ruang 166 px diganti.
+  - `docs/tampilan.md` (pembuka) dan `docs/keputusan.md` (route `/` blocking, akibat pada navigasi).
+
+- [ ] **Task 12 — Lighthouse dua keadaan profil, tangkapan layar, catatan, dan status**
+  - Requirement: R7.1, R7.1a, R7.2, R7.5, R6.4, ditambah pemeriksaan R4.6, R7.3, dan R7.6, yang belum dirujuk task mana pun.
+  - Lighthouse `/` HP dan desktop, 3 putaran, profil kosong dan profil `putra` + `termasuk`, dengan skor, LCP dan elemennya, serta CLS; laporan di `F:\kost-scratch\lighthouse\public-refresh-r1\`.
+  - 13 tangkapan layar diperbarui (`UPDATE_SCREENSHOTS=1`), lalu pembuka yang berubah dibaca.
+  - R4.6: tidak ada `transition-all` atau `transition: all` baru di komponen publik. R7.3: hanya Plus Jakarta Sans. R7.6: `package.json` dan `package-lock.json` tidak berubah sejak spec dibuka; tanpa folder atau berkas skill.
+  - `docs/testing/public-refresh.md`, `docs/testing/lighthouse.md` bagian 8, dan `docs/STATUS.md`.

@@ -357,7 +357,7 @@ Di luar daftar: `app/error.tsx`, `app/global-error.tsx`, dan `app/not-found.tsx`
 - Fungsi murni `heroTitle(gender)` di `web/lib/catalog-hero-text.ts` (bisa diuji tanpa server): `putra` → "Kost putra dekat kampus UPN Surabaya", `putri` → "Kost putri dekat kampus UPN Surabaya", `campur` atau `null` → "Kost dekat kampus UPN Surabaya" (R1.1, R1.3).
 - Komentar di `web/lib/server/kost-profile.ts` ("never shown on a public page") diperbarui, dan `docs/keputusan.md` mendapat baris baru: dua isian profil tampil di `/` atas keputusan pemilik repo, 9 Desember 2026.
 - `revalidateAfterKostProfileChange()` di `web/lib/server/revalidate.ts` ditambah `revalidatePath(CATALOGUE_PATH)` (R1.11). Halaman publik sudah dirender per permintaan (`connection()`), jadi ini penjaga tambahan.
-- Susunan Suspense pembuka (R1.1a, R1.9):
+- Susunan Suspense pembuka (R1.1a, R1.9). **Diganti oleh Revisi 1 (bagian 15):** butir-butir di bawah ini mencatat susunan Task 3–10 dan tidak berlaku lagi.
   - Paragraf statis, di luar Suspense.
   - H1 berada di batas `<Suspense>` sendiri dengan fallback H1 umum `"Kost dekat kampus UPN Surabaya"` di tempat dan kelas yang sama. Saat profil tiba, teksnya diganti; panjangnya hanya bertambah satu kata, dan H1 diberi tinggi minimal dua baris (`min-h-[2lh]`) supaya penggantian tidak menggeser isi di bawahnya.
   - Daftar fakta dan tombol utama berada di satu batas `<Suspense>` dengan fallback yang memesan tinggi, bukan `fallback={null}` seperti chip sekarang. Fallback tombol utama sudah menampilkan "Lihat semua kamar" ke `#kamar`, sehingga tombol selalu ada sejak HTML pertama.
@@ -443,4 +443,58 @@ Aturan repo dan prompt pemilik repo diikuti; instruksi skill di kolom kiri tidak
 - Pengunjung yang sudah mengenal tombol hijau akan melihat tombol nila. Ini perubahan yang disengaja (R2.4); panel tetap hijau.
 - **Keterbatasan diterima (jawaban Q1):** poster A4 (`/pengelola/poster`) dan kartu bagikan yang dibuat dari panel (`/pengelola/bagikan`) tetap teal, karena berada di halaman pengelola yang tidak diubah. Calon penghuni yang memindai QR poster akan melihat bingkai teal di kertas lalu tombol nila di katalog.
 - `body` di luar pembungkus publik tetap berlatar `page` lama; hanya terlihat saat tarik-lebih (bagian 2.3).
-- H1 yang diganti setelah profil tiba bisa sedikit menggeser bila jumlah baris berubah; dicegah dengan tinggi minimal dua baris dan diukur lewat CLS Lighthouse (R1.9).
+- H1 yang diganti setelah profil tiba bisa sedikit menggeser bila jumlah baris berubah; dicegah dengan tinggi minimal dua baris dan diukur lewat CLS Lighthouse (R1.9). Risiko ini hilang di Revisi 1 (bagian 15), karena H1 tidak lagi diganti.
+
+## 15. Revisi 1 — pembuka di HTML pertama (pemilik repo, 9 Desember 2026)
+
+**Kenapa sebelumnya dimuat belakangan.**
+
+- `next.config.ts` memakai `cacheComponents: true`. Dengan opsi ini, `next build` memeriksa bahwa setiap halaman punya kerangka statis yang bisa dirender sebelum permintaan datang.
+- Data yang dibaca per permintaan (`connection()`, Firestore) di luar `<Suspense>` membuat build gagal ("blocking-route").
+- Karena itu, sejak `public-catalog`, semua data `/` dibaca di balik batas Suspense. Kerangka statis (kepala, paragraf, fallback) dikirim lebih dulu, lalu isi tiap batas menyusul dalam respons yang sama dan menggantikan fallback-nya lewat skrip kecil React.
+- Task 3 mengikuti pola itu untuk judul dan fakta. Akibatnya:
+  - HTML pertama memuat judul umum dan ruang kosong;
+  - judul berjenis dan daftar fakta menyusul;
+  - tanpa JavaScript, fallback-nya yang tetap tampil;
+  - ruang 166 px dan `min-h-[2lh]` diperlukan supaya penggantian tidak menggeser halaman.
+
+**Susunan baru.**
+
+- `web/app/(public)/page.tsx` mengekspor `instant = false`. Ini pilihan "[block] Allow blocking route" dari dokumentasi Next.js 16.4.6: `building.md`, `instant.md`, dan pesan `blocking-prerender-dynamic`. Halaman `/` boleh menunggu data per permintaan sebelum mengirim HTML.
+- Komponen halaman menjadi `async`. Ia memanggil `connection()`, lalu `Promise.all([readCatalogRooms(), loadPublicKostFacts()])`, dan meneruskan hasilnya ke `CatalogHero` sebagai props. `CatalogHero` menjadi komponen biasa tanpa `Suspense`, tanpa fallback, tanpa `FACTS_BOX`, dan tanpa `min-h-[2lh]`.
+- `readCatalogRooms()` memakai `loadPublicRooms()`, cache per permintaan yang sama dengan daftar kamar. Firestore tetap dibaca sekali per permintaan untuk kamar, dan sekali untuk profil.
+- Bila data kamar gagal (`SERVICE_UNAVAILABLE`), nilainya `null`: tanpa butir dari kamar, dan tombol utama "Lihat semua kamar". Bila profil gagal, `readPublicKostFacts` mengembalikan `NO_PUBLIC_KOST_FACTS`: judul umum, tanpa butir listrik.
+- Tafsiran prompt "sembunyikan butir fakta": yang disembunyikan adalah butir yang berasal dari profil. Butir dari data kamar tetap mengikuti data kamar, karena sumbernya terpisah. Ini **asumsi**.
+- Daftar `<ul>` tidak dirender bila kosong. Tautan FAQ pembuka (`kost-faq` R3.4) tetap seperti sebelumnya bila butir listrik tidak tampil.
+- Batas Suspense lain tidak berubah:
+  - daftar kamar (fallback `min-h-[100svh]`, R6.6);
+  - "Paling banyak ditanyakan";
+  - kontak;
+  - JSON-LD;
+  - chat.
+
+  Karena data kamar sudah dibaca sebelum render, batas daftar kamar biasanya selesai di render yang sama. Ruang memuatnya tetap ada untuk keadaan ketika batas itu belum selesai.
+
+**Akibat yang diterima.**
+
+- **Byte pertama menunggu.** Byte pertama HTML `/` kini menunggu pembacaan kamar dan profil, yang berjalan paralel. Dengan Firestore tidak terjangkau, tunggu terlamanya adalah batas baca yang sudah ada, 10 detik (`FIRESTORE_READ_TIMEOUT_MS`). Halaman tetap dijawab dengan jalur cadangan R1.12.
+- **Navigasi ke `/` tidak instan lagi.** Navigasi di dalam aplikasi ke `/`, misalnya tautan "Semua kamar" dari halaman kamar, kini menunggu server. Sebelumnya navigasi itu langsung menampilkan kerangka `/` yang sudah diambil lebih dulu (`partialPrefetching`, keputusan 17 November 2026). Kerangka itu kini kosong. Keputusan `partialPrefetching: true` untuk route lain tidak berubah.
+- **Tanpa JavaScript.** Pembuka kini tampil lengkap tanpa JavaScript. Batas "tanpa JavaScript halaman publik hanya menampilkan status memuat" (`docs/STATUS.md`) tetap berlaku untuk bagian yang masih di balik Suspense, seperti daftar kamar bila belum selesai, dan "Paling banyak ditanyakan".
+
+**Uji.**
+
+- **Unit `catalog-hero`:** render dengan props:
+  - semua kombinasi butir;
+  - profil gagal (judul umum, tanpa listrik);
+  - kamar gagal (tanpa butir kamar, "Lihat semua kamar");
+  - semuanya kosong (tanpa `<ul>`);
+  - tanpa `min-h-[166px]`, tanpa `min-h-[2lh]`, dan tanpa `Suspense`.
+- **Unit `page`:** `instant = false` diekspor; halaman membaca kamar dan profil bersamaan.
+- **E2E `public-refresh.spec.ts`:**
+  - respons `request.get("/")` memuat H1 berjenis tepat sekali dan memuat `hero-chips`, tanpa judul umum, untuk profil `putra` + `termasuk`;
+  - dengan `javaScriptEnabled: false`, H1 berjenis dan butir fakta terlihat;
+  - tinggi H1 sama dengan jumlah barisnya × tinggi baris;
+  - tinggi kotak fakta sama dengan tinggi daftar ditambah tautan FAQ bila ada;
+  - dengan Firestore tidak terjangkau (server `FIRESTORE_DOWN_SERVER`): judul umum, tanpa `hero-chips`, dan tombol "Lihat semua kamar".
+- **Lighthouse (R7.1a):** `/` HP dan desktop, 3 putaran, profil kosong dan profil `putra` + `termasuk`. Laporan memuat skor, LCP dan elemennya, serta CLS. Laporan di `F:\kost-scratch\lighthouse\public-refresh-r1\`.
+
