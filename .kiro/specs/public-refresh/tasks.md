@@ -55,7 +55,7 @@
   - `chat-widget.tsx`: launcher dan ikon kepala `ink` dengan bayangan, gelembung pengguna `ink`, WhatsApp `prominent` bergaris, `option` dan tautan jawaban `ink`, hover pil `ink`; tombol kirim tetap aksen; teks privasi tidak berubah.
   - `chatbot-widget.spec.ts` diperbarui bila perlu; e2e "satu aksen per layar" di panel terbuka (360, 768, 1280).
 
-- [ ] **Task 9 — Arahan tampilan, tangkapan layar, dan e2e lama**
+- [x] **Task 9 — Arahan tampilan, tangkapan layar, dan e2e lama**
   - Requirement: R6.3, R6.4, R7.5.
   - `docs/tampilan.md` "Susunan layar" untuk `/`, `/kamar/{code}`, `/biaya-dan-aturan`, dan chat sesuai hasil akhir.
   - Jalankan `responsive-public.spec.ts` dengan penulisan tangkapan layar untuk memperbarui 13 berkas di `docs/testing/responsive-public/`.

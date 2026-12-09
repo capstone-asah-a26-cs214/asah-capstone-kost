@@ -232,3 +232,48 @@ Belum diuji otomatis: warna gelembung pengguna dan tombol WhatsApp `prominent` s
 | `npx tsc --noEmit`, `npm run lint` | `log-1631` | 0 error, 0 masalah |
 | `npm run test:all` | `log-1632` | Unit 95 / 1.610, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` | `log-1633` | 350/350 lulus |
+
+## Task 9 — Arahan tampilan dan tangkapan layar
+
+`docs/tampilan.md` diperbarui di bagian berikut:
+
+- "Bentuk": daftar lapisan depan.
+- "Susunan layar" Katalog: aturan satu aksen per layar, kepala `ink`, pembuka tiga lapis, saringan `ink`, pelat kode kartu, dan blok tanya berupa kartu putih.
+- "Susunan layar" Detail: warna harga, ikon, dan thumbnail.
+- Ringkasan chatbot di "Arah": launcher `ink`.
+- Dua subbagian baru: `/biaya-dan-aturan` dan widget chat.
+
+Tangkapan layar diperbarui dengan perintah berikut. Ketiga belas berkas di `docs/testing/responsive-public/` berubah.
+
+```
+UPDATE_SCREENSHOTS=1 firebase emulators:exec ... "npx playwright test e2e/responsive-public.spec.ts"
+```
+
+Hasilnya 7/7 lulus (`log-1634`). Run ini memakai build dari Task 8 tanpa build ulang, karena Task 9 tidak mengubah kode `web`.
+
+Pemeriksaan visual. Dibaca: katalog 360, 768, 1024, dan 1920; detail `CONTOH-01` 360, 768, dan 1280; panel chat terbuka 360 dan 1280.
+
+- Semua layar menampilkan paling banyak satu tombol Nila: tombol pembuka, tombol WhatsApp kamar, "Tanya pengelola" di blok tanya, atau tombol kirim chat. Kepala, saringan, dan launcher berwarna `ink` atau bergaris.
+- Status "Tersedia" (hijau, dengan centang) tampak berbeda dari tombol Nila.
+- Pelat kode kamar menembus tepi bawah foto di semua kartu, termasuk kartu tanpa foto ("Foto belum tersedia").
+- Desktop (1024 dan 1920): rumah SVG tertutup sebagian oleh kartu Lokasi, sesuai rancangan oklusi. Pembuka dan Lokasi segaris tengah.
+- Detail kamar: harga `ink`, centang fasilitas `ink-3`, garis thumbnail aktif `ink`. Bilah WhatsApp di HP dan Tablet tetap menempel.
+- Panel chat: kotak ikon kepala `ink`. "Chat pengelola" dan "Info" tetap tautan Nila, dan teks privasi tidak berubah.
+
+Temuan yang diterima:
+
+1. **Ruang kosong di bawah judul (768 px).** Judul umum muat dalam satu baris, sehingga ruang dua baris (`min-h-[2lh]`) menyisakan satu baris kosong sebelum paragraf. Ruang itu disengaja: judul "Kost putra/putri …" menjadi dua baris di lebar ini, dan judul tiba lewat streaming, jadi tanpa ruang cadangan halaman akan bergeser (CLS).
+2. **Ruang kosong di bawah fakta (HP dan Tablet).** Kotak fakta memesan 166 px. Bila butir listrik tidak tampil, sebagian ruang itu kosong sebelum pemberitahuan simulasi. Alasannya sama: fakta tiba lewat streaming.
+3. **Launcher di tangkapan layar halaman penuh.** Launcher tampak menutupi teks di tengah halaman ("Menampilkan 4 kamar" di 360 px, "Terapkan" di 768 px). Ini akibat elemen `fixed` pada tangkapan halaman penuh dan sudah ada sebelum spec ini. Di layar nyata, launcher berada di pojok bawah viewport.
+
+Tidak bisa diperiksa dari tangkapan layar:
+
+- gerak rumah saat digulir (diuji e2e lewat `animation-name` dan `reducedMotion`);
+- warna hover;
+- gelembung pesan pengguna dan tombol WhatsApp `prominent` setelah jawaban `kost-ml` (`kost-ml` tidak berjalan di e2e).
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Tangkapan layar `UPDATE_SCREENSHOTS=1` | `log-1634` | 7/7 lulus, 13 berkas diperbarui |
+| `npm run test:all` | `log-1635` | Unit 95 / 1.610, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1636` | 350/350 lulus |
