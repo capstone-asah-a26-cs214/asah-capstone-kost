@@ -69,10 +69,15 @@ describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9)", () => {
 });
 
 describe("catalogue page filter isolation (R4.1–R4.4)", () => {
-  it("passes searchParams only to CatalogRooms, never to MostAskedRooms or CatalogContact", () => {
+  // public-redesign Task 6 split CatalogContact into CatalogAsk, CatalogBand,
+  // and CatalogFooter; none of them receives searchParams.
+  it("passes searchParams only to CatalogRooms, never to MostAskedRooms or the contact parts", () => {
     const page = readSource("app", "(public)", "page.tsx");
     expect(page).toContain("<CatalogRooms searchParams={searchParams} />");
     expect(page).toContain("<MostAskedRooms />");
-    expect(page).toContain("<CatalogContact />");
+    expect(page).toContain("<CatalogAsk />");
+    expect(page).toContain("<CatalogBand />");
+    expect(page).toContain("<CatalogFooter site={site} />");
+    expect(page.match(/searchParams=\{searchParams\}/g)).toHaveLength(1);
   });
 });

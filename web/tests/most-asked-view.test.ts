@@ -157,16 +157,13 @@ describe("MostAskedLoading (R4.1, P3)", () => {
   });
 
   it("keeps room where the final card goes, less than the card without clicks (Lighthouse CLS, 8 December 2026)", () => {
-    // Same grid place as the final card on a tablet and a desktop.
-    for (const place of ["md:col-span-2", "lg:col-span-1", "lg:col-start-1", "lg:row-start-4", "lg:mt-5"]) {
-      expect(MOST_ASKED_LOADING_CLASS.split(" ")).toContain(place);
-    }
-    // min-h-40 = 160 px < 173 px (phone), md:min-h-32 = 128 px < 130 px
-    // (tablet), lg:min-h-40 = 160 px < 173 px (desktop, Atkinson Hyperlegible since public-redesign Task 3); measured heights of
-    // the card without clicks, docs/testing/lighthouse.md.
-    expect(MOST_ASKED_LOADING_CLASS).toMatch(/(^| )min-h-40( |$)/);
-    expect(MOST_ASKED_LOADING_CLASS).toContain("md:min-h-32");
-    expect(MOST_ASKED_LOADING_CLASS).toContain("lg:min-h-40");
+    // public-redesign R6.4: the side column places both the final card and
+    // the loading view, so neither picks a grid cell of its own.
+    expect(MOST_ASKED_LOADING_CLASS).not.toMatch(/(md|lg):(row|col)-/);
+    // min-h-44 = 176 px < 189 px, the card without clicks at 360, 768, 1024,
+    // and 1280 px (public-redesign Task 6, docs/testing/public-redesign.md).
+    expect(MOST_ASKED_LOADING_CLASS).toMatch(/(^| )min-h-44( |$)/);
+    expect(MOST_ASKED_LOADING_CLASS).not.toMatch(/(md|lg):min-h-/);
   });
 });
 

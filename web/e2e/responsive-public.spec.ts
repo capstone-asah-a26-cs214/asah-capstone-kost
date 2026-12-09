@@ -188,6 +188,22 @@ async function expectFilterBarAboveList(page: Page): Promise<void> {
   expect(filterBox.height).toBeLessThanOrEqual(180);
 }
 
+// public-redesign R6.4 (design.md 6.3, 6.4): "Lokasi" (3fr) left of "Bagikan
+// katalog" (2fr), equal height, under everything above it.
+async function expectBand(page: Page, above: { y: number; height: number } | null): Promise<void> {
+  const loc = await page.getByTestId("site-location").boundingBox();
+  const share = await page.getByTestId("share-catalog").boundingBox();
+  expect(loc && share && above).toBeTruthy();
+  if (!loc || !share || !above) return;
+  expect(loc.y).toBeGreaterThanOrEqual(above.y + above.height);
+  expect(Math.abs(loc.y - share.y)).toBeLessThanOrEqual(2);
+  expect(loc.x + loc.width).toBeLessThanOrEqual(share.x);
+  expect(Math.abs(loc.height - share.height)).toBeLessThanOrEqual(2);
+  // 3fr : 2fr less the gap (24 px) between them.
+  expect(loc.width / share.width).toBeGreaterThan(1.4);
+  expect(loc.width / share.width).toBeLessThan(1.6);
+}
+
 function boxesOverlap(
   a: { x: number; y: number; width: number; height: number },
   b: { x: number; y: number; width: number; height: number },
@@ -262,39 +278,87 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         expect(headerPos).toBe("sticky");
         await expect(page.getByTestId("mobile-filter-toggle")).toBeVisible();
         await expect(page.getByTestId("room-filter-form")).not.toBeVisible();
+        // public-redesign R6.5: list, most asked, ask, Lokasi, share, footer, one under the other.
+        const order = await Promise.all(
+          [
+            page.getByTestId("room-list"),
+            page.getByTestId("most-asked"),
+            page.locator("#tanya-pengelola"),
+            page.getByTestId("site-location"),
+            page.getByTestId("share-catalog"),
+            page.getByTestId("catalog-footer"),
+          ].map((part) => part.boundingBox()),
+        );
+        for (let at = 1; at < order.length; at++) {
+          expect(order[at]?.y ?? 0, `part ${at} under part ${at - 1}`).toBeGreaterThanOrEqual(
+            (order[at - 1]?.y ?? 0) + (order[at - 1]?.height ?? 0),
+          );
+        }
       } else if (vp.width < 1024) {
-        // Tablet: filter visible as a horizontal bar above the routes, Lokasi side-by-side with Ask/Share.
+        // Tablet (design.md 6.3): filter bar above the routes; most asked and
+        // ask side by side under the list; the Lokasi 3fr / share 2fr band.
         await expect(page.getByTestId("room-filter-form")).toBeVisible();
         await expectFilterBarAboveList(page);
-        const locBox = await page.getByTestId("site-location").boundingBox();
+        const listBox = await page.getByTestId("room-list").boundingBox();
+        const mostBox = await page.getByTestId("most-asked").boundingBox();
         const askBox = await page.locator("#tanya-pengelola").boundingBox();
-        expect((locBox?.x ?? 0) + (locBox?.width ?? 0)).toBeLessThanOrEqual((askBox?.x ?? 0) + 2);
+        expect(mostBox && askBox && listBox).toBeTruthy();
+        if (mostBox && askBox && listBox) {
+          expect(mostBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);
+          expect(Math.abs(mostBox.y - askBox.y)).toBeLessThanOrEqual(2);
+          expect(mostBox.x + mostBox.width).toBeLessThanOrEqual(askBox.x);
+        }
+        await expectBand(page, askBox);
       } else {
-        // Desktop: header has no anchor nav; the filter is a horizontal bar
-        // above the routes (public-redesign R6.3, was a 272 px side panel);
-        // Hero vertically centered against Lokasi on right until Task 6;
-        // tight Lokasi footer; equal-height Ask & Share bottom band.
+        // Desktop (design.md 6.4): header has no anchor nav; the filter is a
+        // horizontal bar above the routes (R6.3); the opening spans the whole
+        // width with its facts on the right (7:5); the list (8/12) and the
+        // sticky side column (4/12); then the Lokasi / share band.
         await expect(page.locator("header nav")).toHaveCount(0);
         await expectFilterBarAboveList(page);
 
-        const heroBox = await page.getByTestId("catalog-hero").boundingBox();
-        const locBox = await page.getByTestId("site-location").boundingBox();
-        expect((heroBox?.x ?? 0) + (heroBox?.width ?? 0)).toBeLessThanOrEqual((locBox?.x ?? 0) + 2);
-        const heroCenterY = (heroBox?.y ?? 0) + (heroBox?.height ?? 0) / 2;
-        const locCenterY = (locBox?.y ?? 0) + (locBox?.height ?? 0) / 2;
-        expect(Math.abs(heroCenterY - locCenterY)).toBeLessThanOrEqual(4);
+        const heroBox = await page.getByTestId("hero-sign").boundingBox();
+        const mainBox = await page.locator("main").boundingBox();
+        const titleBox = await page.locator("#catalog-hero-title").boundingBox();
+        const factsBox = await page.getByTestId("hero-facts").boundingBox();
+        const listBox = await page.getByTestId("room-list").boundingBox();
+        const aside = page.getByTestId("catalog-aside");
+        const asideBox = await aside.boundingBox();
+        expect(heroBox && mainBox && titleBox && factsBox && listBox && asideBox).toBeTruthy();
+        if (heroBox && mainBox && titleBox && factsBox && listBox && asideBox) {
+          // The board fills the content width of main (max 1200 px less 2 x 32 px).
+          expect(Math.abs(heroBox.width - (mainBox.width - 64))).toBeLessThanOrEqual(2);
+          expect(factsBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+          expect(factsBox.x).toBeGreaterThan(heroBox.x + heroBox.width / 2);
+          // List left, side column right, about 2 : 1.
+          expect(asideBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
+          expect(listBox.width / asideBox.width).toBeGreaterThan(1.8);
+          expect(listBox.width / asideBox.width).toBeLessThan(2.2);
+          expect(Math.abs(asideBox.y - (await page.locator("#kamar").boundingBox())!.y)).toBeLessThanOrEqual(2);
+        }
+        expect(await aside.evaluate((el) => [getComputedStyle(el).position, getComputedStyle(el).top])).toEqual([
+          "sticky",
+          "24px",
+        ]);
+        // Both side panels are inside the side column.
+        await expect(aside.getByTestId("most-asked")).toBeVisible();
+        await expect(aside.locator("#tanya-pengelola")).toBeVisible();
 
+        await expectBand(page, asideBox);
         const mapBox = await page.getByTestId("map-placeholder").boundingBox();
+        // 16:7, but never under the 240 px minimum of the map box (RP6).
+        const mapHeight = Math.max(240, (mapBox?.width ?? 0) * (7 / 16));
+        expect(Math.abs((mapBox?.height ?? 0) - mapHeight)).toBeLessThanOrEqual(2);
         const mapsLinkBox = await page
           .getByTestId("site-location")
           .getByRole("link", { name: "Buka di Google Maps" })
           .boundingBox();
         expect((mapsLinkBox?.y ?? 0) - ((mapBox?.y ?? 0) + (mapBox?.height ?? 0))).toBeLessThanOrEqual(16);
-
-        const askBox = await page.locator("#tanya-pengelola").boundingBox();
-        const shareBox = await page.getByTestId("share-catalog").boundingBox();
-        expect(Math.abs((askBox?.height ?? 0) - (shareBox?.height ?? 0))).toBeLessThanOrEqual(2);
       }
+      // The footer spans the whole window at every size (R6.7).
+      const footerBox = await page.getByTestId("catalog-footer").boundingBox();
+      expect(Math.round(footerBox?.x ?? -1)).toBe(0);
+      expect(Math.abs((footerBox?.width ?? 0) - vp.width)).toBeLessThanOrEqual(16);
 
       // Floating launcher visible (ML_BASE_URL set on SERVERS[0]) & touch targets >= 44 px.
       const launcher = page.getByRole("button", { name: "Buka chatbot" });

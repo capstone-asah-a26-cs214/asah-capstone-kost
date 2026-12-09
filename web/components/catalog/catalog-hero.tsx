@@ -73,11 +73,11 @@ export function CatalogHero({ rooms, kostFacts, faqLinkShown, whatsappUrl, class
     <section
       aria-labelledby="catalog-hero-title"
       data-testid="catalog-hero"
-      className={`lg:flex lg:flex-col${className ? ` ${className}` : ""}`}
+      className={className}
     >
       <div
         data-testid="hero-sign"
-        className="on-sign -mx-5 -mt-5 bg-sign px-5 pt-7 pb-[52px] md:mx-0 md:mt-0 md:rounded-xl md:px-8 md:pt-10 md:pb-16 lg:flex lg:flex-1 lg:flex-col lg:justify-center lg:px-8 lg:pt-12 lg:pb-[72px] xl:px-12"
+        className="on-sign -mx-5 -mt-5 bg-sign px-5 pt-7 pb-[52px] md:mx-0 md:mt-0 md:rounded-xl md:px-8 md:pt-10 md:pb-16 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-x-12 lg:px-12 lg:pt-12 lg:pb-[72px]"
       >
         <div className="space-y-3">
           <h1 id="catalog-hero-title" className={HERO_TITLE_CLASS}>
@@ -87,7 +87,7 @@ export function CatalogHero({ rooms, kostFacts, faqLinkShown, whatsappUrl, class
         </div>
 
         {(hasFacts || showFaqLink) && (
-          <div data-testid="hero-facts" className="mt-6">
+          <div data-testid="hero-facts" className="mt-6 lg:mt-0">
             {hasFacts && (
               <ul aria-label="Ringkasan katalog" data-testid="hero-chips" className="grid gap-2">
                 {availableCount > 0 && (
@@ -138,7 +138,7 @@ export function CatalogHero({ rooms, kostFacts, faqLinkShown, whatsappUrl, class
         )}
       </div>
 
-      <div className="-mt-7 flex flex-wrap items-center gap-2.5 md:px-8 xl:px-12">
+      <div className="-mt-7 flex flex-wrap items-center gap-2.5 md:px-8 lg:px-12">
         {availableCount > 0 ? (
           <a href={`/?tersedia=1#${ROOMS_ANCHOR}`} data-testid="hero-available-cta" className={PRIMARY_CTA}>
             {HERO_CTA_AVAILABLE}

@@ -20,12 +20,16 @@ describe("CatalogLoading (Lighthouse CLS, 8 December 2026)", () => {
     expect(CATALOG_LOADING_CLASS.split(" ")).toContain("min-h-[100svh]");
   });
 
-  it("takes the desktop grid row of the list, above the most-asked panel", () => {
+  // public-redesign R6.4, R6.8: the list cell is the 8/12 column of row 3; the
+  // most-asked loading view sits in the side column, which places it.
+  it("takes the desktop grid cell of the list, left of the side column", () => {
     const classes = CATALOG_LOADING_CLASS.split(" ");
     expect(classes).toContain("lg:row-start-3");
     expect(classes).toContain("lg:col-start-1");
-    expect(classes).toContain("lg:col-span-4");
-    expect(MOST_ASKED_LOADING_CLASS.split(" ")).toContain("lg:row-start-4");
+    expect(classes).toContain("lg:col-span-1");
+    expect(MOST_ASKED_LOADING_CLASS).not.toMatch(/lg:(row|col)-/);
+    const page = readFileSync(path.join(webRoot, "app", "(public)", "page.tsx"), "utf8");
+    expect(page).toMatch(/<aside[^>]*lg:col-start-2 lg:row-start-3[^>]*>\s*<Suspense fallback=\{<MostAskedLoading \/>\}>/);
   });
 
   it("leaves both sections in their own Suspense boundary (popular-rooms R4.1)", () => {

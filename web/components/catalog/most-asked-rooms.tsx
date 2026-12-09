@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowRightIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, StarIcon } from "@/components/ui/icons";
 import { formatClickPeriod, SIMULATED_SHORT_LABEL } from "@/lib/room-format";
 import { AppError } from "@/lib/server/errors";
 import { getMostAskedRooms, type MostAskedRooms as MostAskedResult } from "@/lib/server/whatsapp-clicks";
+import { PanelTitle } from "./panel-title";
 
 // "Paling banyak ditanyakan" in the catalogue / (spec popular-rooms, design
 // "Komponen bagian", P3 to P6), after docs/tampilan.md, "Katalog /". It shows
@@ -22,8 +23,9 @@ export const MOST_ASKED_FAILED_TEXT = "Daftar ini belum bisa dimuat. Muat ulang 
 // number of the <ol> item is not the rank when rooms are tied.
 export const RANK_LABEL = "Peringkat";
 
-const CARD_CLASS =
-  "space-y-3 rounded-2xl border border-card-line bg-surface p-4 md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-4 lg:mt-5";
+// public-redesign R6.4, R6.6: a panel of the side column (CatalogAside), which
+// places it; its own classes no longer pick a grid cell.
+const CARD_CLASS = "space-y-3 rounded-xl border border-card-line bg-surface p-5";
 
 // The section on the page, in its own Suspense boundary (R4.1). Read on every
 // request, never from a cache, so a new click counts on the next request
@@ -43,14 +45,12 @@ export async function MostAskedRooms() {
 }
 
 // The loading view sits where the final card goes and keeps a little less
-// room than the card in its smallest (no clicks) state: 173 px on a phone,
-// 130 px on a tablet, and 193 px in the desktop side panel, measured on
-// 8 December 2026; with Atkinson Hyperlegible (public-redesign Task 3) the
-// desktop card is 173 px, so the desktop room is 160 px (lg:min-h-40), as on
-// a phone. Sections below it never move up when the card arrives
-// (owner's decision of 8 December 2026, docs/tampilan.md "Status memuat").
-export const MOST_ASKED_LOADING_CLASS =
-  "min-h-40 text-sm text-ink-2 md:col-span-2 md:min-h-32 lg:col-span-1 lg:col-start-1 lg:row-start-4 lg:mt-5 lg:min-h-40";
+// room than the card in its smallest (no clicks) state, so sections below it
+// never move up when the card arrives (owner's decision of 8 December 2026,
+// docs/tampilan.md "Status memuat"). Since public-redesign Task 6 the card is
+// one side-column panel at every size and measures 189 px without clicks at
+// 360, 768, 1024, and 1280 px, so the room is 176 px (min-h-44).
+export const MOST_ASKED_LOADING_CLASS = "min-h-44 text-sm text-ink-2";
 
 export function MostAskedLoading() {
   return (
@@ -65,9 +65,9 @@ type Props = { result: MostAskedResult; failed?: undefined } | { failed: true; r
 export function MostAskedView(props: Props) {
   return (
     <section aria-labelledby="most-asked-title" data-testid="most-asked" className={CARD_CLASS}>
-      <h2 id="most-asked-title" className="text-lg font-bold text-ink">
+      <PanelTitle id="most-asked-title" icon={<StarIcon className="h-5 w-5" />}>
         {MOST_ASKED_TITLE}
-      </h2>
+      </PanelTitle>
       {props.failed ? <MostAskedFailed /> : <MostAskedContent result={props.result} />}
     </section>
   );
@@ -92,7 +92,7 @@ function MostAskedContent({ result }: { result: MostAskedResult }) {
           {result.emptyMessage}
         </p>
       ) : (
-        <ol className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-3 lg:grid-cols-1 lg:gap-2">
+        <ol className="grid grid-cols-1 gap-2">
           {result.rooms.map((room) => (
             <li key={room.code} className="flex">
               <Link

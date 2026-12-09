@@ -3,6 +3,7 @@ import { siteMapsHref } from "@/lib/map-links";
 import type { SiteInfo } from "@/lib/server/site";
 import { LOCATION_ANCHOR } from "./catalog-header";
 import { MapPreview, type MapPreviewSource } from "./map-preview";
+import { PanelTitle } from "./panel-title";
 
 // The "Lokasi" card of the catalogue and the room page (public-catalog R5.1
 // to R5.8; responsive-public R2, R3). The address from KOST_ADDRESS is always
@@ -15,9 +16,11 @@ type Props = {
   site: SiteInfo;
   className?: string;
   desktopTwoColumn?: boolean;
+  // public-redesign design.md 6.4: the 16:7 desktop map of the catalogue band.
+  wideMap?: boolean;
 };
 
-export function SiteLocation({ site, className, desktopTwoColumn = false }: Props) {
+export function SiteLocation({ site, className, desktopTwoColumn = false, wideMap = false }: Props) {
   const point = site.mapLocation;
   const mapSource: MapPreviewSource | null = site.mapsEmbedUrl
     ? { provider: "google", embedUrl: site.mapsEmbedUrl }
@@ -42,7 +45,7 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
       id={LOCATION_ANCHOR}
       aria-labelledby="site-location-title"
       data-testid="site-location"
-      className={`scroll-mt-20 rounded-2xl border border-card-line bg-surface p-4${className ? ` ${className}` : ""}`}
+      className={`scroll-mt-20 rounded-xl border border-card-line bg-surface p-5${className ? ` ${className}` : ""}`}
     >
       <div
         className={
@@ -52,9 +55,9 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
         }
       >
         <div className={twoCol ? "space-y-2.5 lg:col-start-1 lg:row-start-1" : "space-y-2.5"}>
-          <h2 id="site-location-title" className="text-lg font-bold text-ink">
+          <PanelTitle id="site-location-title" icon={<MapPinIcon className="h-5 w-5" />}>
             Lokasi
-          </h2>
+          </PanelTitle>
           <p className="flex max-w-[70ch] items-start gap-2 text-[15px] text-ink">
             <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-3" />
             <span data-testid="site-address">{site.address}</span>
@@ -67,6 +70,7 @@ export function SiteLocation({ site, className, desktopTwoColumn = false }: Prop
               source={mapSource}
               title={`Peta lokasi ${site.name}`}
               actionSlot={!twoCol ? mapsLink : undefined}
+              wide={wideMap}
             />
           </div>
         )}

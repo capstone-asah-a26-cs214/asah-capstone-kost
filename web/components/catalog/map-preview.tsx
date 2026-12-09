@@ -28,15 +28,18 @@ export type MapPreviewSource =
   | { provider: "google"; embedUrl: string }
   | { provider: "osm"; lat: number; lng: number };
 
-type Props = { source: MapPreviewSource; title: string; actionSlot?: ReactNode };
+type Props = { source: MapPreviewSource; title: string; actionSlot?: ReactNode; wide?: boolean };
 
 // [turunan RP6] Exact 240 px on mobile (< 768 px) and proportional 16:10
 // height on tablet/desktop (at least 240 px) on both placeholder and iframe,
-// preventing layout shift when the map is opened.
+// preventing layout shift when the map is opened. public-redesign design.md
+// 6.4: in the wide catalogue band the desktop map is 16:7.
 const MAP_BOX_CLASS = "h-[240px] w-full md:h-auto md:aspect-[16/10] md:min-h-[240px]";
+const WIDE_MAP_BOX_CLASS = `${MAP_BOX_CLASS} lg:aspect-[16/7]`;
 
-export function MapPreview({ source, title, actionSlot }: Props) {
+export function MapPreview({ source, title, actionSlot, wide = false }: Props) {
   const [shown, setShown] = useState(false);
+  const boxClass = wide ? WIDE_MAP_BOX_CLASS : MAP_BOX_CLASS;
   const isGoogle = source.provider === "google";
   const src = isGoogle ? source.embedUrl : osmEmbedUrl(source.lat, source.lng);
   const sourceText = isGoogle ? MAP_SOURCE_TEXT_GOOGLE : MAP_SOURCE_TEXT;
@@ -49,12 +52,12 @@ export function MapPreview({ source, title, actionSlot }: Props) {
           title={title}
           loading="lazy"
           referrerPolicy={MAP_REFERRER_POLICY}
-          className={`block ${MAP_BOX_CLASS} rounded-xl border-0`}
+          className={`block ${boxClass} rounded-xl border-0`}
         />
       ) : (
         <div
           data-testid="map-placeholder"
-          className={`flex ${MAP_BOX_CLASS} flex-col items-center justify-center gap-3 rounded-xl p-4 text-center text-placeholder-ink ${PLACEHOLDER_PATTERN_CLASS}`}
+          className={`flex ${boxClass} flex-col items-center justify-center gap-3 rounded-xl p-4 text-center text-placeholder-ink ${PLACEHOLDER_PATTERN_CLASS}`}
         >
           <MapPinIcon className="h-7 w-7 shrink-0" />
           <button

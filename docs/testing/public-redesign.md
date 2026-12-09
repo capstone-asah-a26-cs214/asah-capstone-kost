@@ -149,3 +149,37 @@ Temuan:
 | `npx tsc --noEmit`, `npm run lint` | `log-1733` | 0 error, 0 masalah |
 | `npm run test:all` | `log-1734` | Unit 98 / 1.655, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` | `log-1735` | **360/360 lulus** (359 + 1 test baris di 768 px) |
+
+## Task 6 — Susunan katalog: kolom samping, pita, dan footer
+
+Perubahan:
+
+- `web/app/(public)/page.tsx`: grid Desktop `minmax(0,8fr) minmax(0,4fr)` menggantikan grid 4 jalur (`272px …`). Urutan DOM sama dengan urutan HP (R6.5): pembuka, pemberitahuan simulasi, daftar, `<aside data-testid="catalog-aside">` (`"Paling banyak ditanyakan"`, `"Ada pertanyaan?"`, masing-masing dalam `Suspense` sendiri), pita, lalu footer di luar `main`. Kolom samping: HP satu kolom, Tablet 2 kolom berdampingan, Desktop kolom 4/12 `sticky top-6`.
+- `web/components/catalog/catalog-contact.tsx` dipecah: `CatalogAsk`, `CatalogBand` (`"Lokasi"` 3fr dengan peta lebar dan `"Bagikan katalog"` 2fr), `CatalogFooter` (pita `sign` selebar layar, `.on-sign`, teks `surface` dan `sign-ink-2`, ruang bawah 112 px di bawah `1024 px` dan 48 px di Desktop). Ditulis ulang dengan Write.
+- `web/components/catalog/panel-title.tsx` baru: judul panel dengan piktogram 36 px `sign`/putih `aria-hidden` (R6.6), dipakai `most-asked-rooms.tsx` (bintang), `CatalogAsk` (pesan), `site-location.tsx` (penanda), dan `"Bagikan katalog"` (bagikan).
+- `most-asked-rooms.tsx`: kelas sel grid dihapus (kolom samping yang menempatkan), daftar 1 kolom di semua ukuran, padding 20 px; ruang memuat `min-h-44` (176 px) karena kartu tanpa klik kini 189 px di 360, 768, 1024, dan 1280 px (`log-1739`).
+- `site-location.tsx` dan `map-preview.tsx`: prop `wideMap`/`wide` memberi peta `lg:aspect-[16/7]` (tetap minimum 240 px) hanya di pita katalog; halaman kamar tidak berubah.
+- `catalog-hero.tsx`: papan selebar wadah dengan isi `7:5` di Desktop (fakta di kanan); kelas `lg:flex` dan `self-stretch` lama dihapus (penggantian satu baris lewat `sed -i`, `git diff` diperiksa). `catalog-rooms.tsx`: daftar, status memuat, kosong, dan gagal di sel `lg:col-span-1 lg:col-start-1 lg:row-start-3`; pemberitahuan simulasi `lg:col-span-2` (`sed -i` satu baris per tempat).
+- Test unit: `catalog-layout.test.ts` baru (11: footer `sign` dan warnanya, tautan footer putih bergaris bawah, footer setelah `</main>`, `PanelTitle` dan pemakaiannya di 4 panel, urutan DOM, 8/12–4/12 dengan kolom samping menempel, pita 3fr/2fr); `catalog-loading.test.ts`, `most-asked-view.test.ts`, `room-filter-view.test.ts` disesuaikan (sel grid baru, ruang memuat 176 px, `searchParams` hanya ke `CatalogRooms` dan tidak ke `CatalogAsk`/`CatalogBand`/`CatalogFooter`). Unit 1.655 menjadi 1.667 (+11 berkas baru, +1 kasus `no-emoji` untuk `panel-title.tsx`).
+- E2E disetarakan (K9): `responsive-public.spec.ts` HP memeriksa urutan daftar, paling banyak ditanyakan, tanya, Lokasi, bagikan, footer; Tablet memeriksa dua panel berdampingan di bawah daftar dan pita; Desktop memeriksa papan selebar isi `main` dengan fakta di kanan judul, daftar kiri dan kolom samping kanan (rasio 1,8–2,2), `position: sticky` `top: 24px`, kedua panel di dalam kolom samping, pita, peta 16:7 (minimum 240 px), dan jarak tautan Maps; semua ukuran: footer selebar jendela. Pemeriksaan lama (Lokasi di samping pembuka dengan garis tengah sama, pita tanya/bagikan sama tinggi, Lokasi di kiri tanya pada Tablet) diganti karena susunan itu dihapus atas Q2. `public-refresh.spec.ts`: blok baru footer `sign` di 360 dan 1280 (warna terhitung latar `sign`, teks putih dan `sign-ink-2`, setiap tautan putih bergaris bawah) dan piktogram di 4 panel.
+- Dokumen: `docs/tampilan.md` ringkasan Tablet/Desktop katalog, kolom samping, pita, panel, footer, dan status memuat.
+
+Pemeriksaan visual: spec sementara `e2e/zz-visual-tmp.spec.ts` (tangkapan layar halaman penuh 360/768/1024/1280 dan tinggi kartu tanpa klik) dijalankan lalu dihapus; gambar di `F:\kost-scratch\redesign\t6-*.png`.
+
+Temuan:
+
+1. `log-1737` run pertama gagal di build: `PanelTitle` dipanggil tanpa `children` di test (TS2769); diperbaiki. Run kedua: 144 lulus, 4 gagal, yaitu `responsive-public.spec.ts` di 768/1024/1280/1920 yang masih memeriksa susunan lama; ditulis ulang seperti di atas.
+2. `log-1738`: 1 gagal, `responsive-public` 1024 px: peta 2,16 : 1, bukan 16 : 7, karena tinggi minimum 240 px berlaku saat kartu Lokasi sempit. Perilaku itu benar (RP6); test kini mengharapkan `max(240, lebar × 7/16)`.
+3. `log-1740`: `react/no-children-prop` di test baru; diganti pemanggilan fungsi `PanelTitle(...)` (`log-1742`: 0 error, 0 masalah, 11/11 lulus).
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `npx vitest run` setelah perubahan kode | `log-1736` | 1.653 lulus, 3 gagal (test sel grid dan `CatalogContact` lama), disesuaikan |
+| Build + e2e terfokus (9 berkas katalog) | `log-1737` | 144 lulus, 4 gagal (temuan 1) |
+| `public-refresh` + `responsive-public` | `log-1738` | 63 lulus, 1 gagal (temuan 2) |
+| Pengukuran kartu tanpa klik | `log-1739` | 189 px di 360, 768, 1024, 1280 |
+| `tsc`, `lint` | `log-1740` | 0 error, 1 masalah lint (temuan 3) |
+| `npm run test:all` | `log-1741` | Unit 99 / 1.667, emulator 49 / 848, semua lulus |
+| `tsc`, `lint`, `catalog-layout.test.ts` | `log-1742` | 0 error, 0 masalah, 11/11 lulus |
+| `npm run test:e2e` | `log-1743` | **363/363 lulus** |
+| `npm run test:all` ulang dengan test final | `log-1744` | Unit 99 / 1.667, emulator 49 / 848, semua lulus |

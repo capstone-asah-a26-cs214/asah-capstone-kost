@@ -407,6 +407,41 @@ test.describe("the opening is in the first HTML, without reserved space (R1.1a, 
   });
 });
 
+// public-redesign R6.6, R6.7 (Q3, owner 10 December 2026): the footer is the
+// navy sign board with white and light-blue text; any link in it is white and
+// underlined. Computed colours, so the contrast pairs of docs/tampilan.md
+// (surface/sign 13,24; sign-ink-2/sign 9,00) are the colours on screen.
+test.describe("catalogue footer and panel titles (public-redesign R6.6, R6.7)", () => {
+  for (const size of [SIZES[0], SIZES[3]]) {
+    test(`at ${size.width} px the footer is navy with white and light-blue text`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openCatalog(page);
+      const footer = page.locator('[data-theme="public"] [data-testid="catalog-footer"]');
+      await expect(footer).toBeVisible();
+      expect(await footer.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+      const colours = await footer.locator("p").evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
+      expect(colours).toEqual([WHITE, rgb("#C9D6E8")]);
+      const links = await footer.locator("a").evaluateAll((els) =>
+        els.map((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine]),
+      );
+      for (const link of links) expect(link).toEqual([WHITE, "underline"]);
+    });
+  }
+
+  test("each information panel starts with one navy pictogram and its title", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openCatalog(page);
+    const root = page.locator('[data-theme="public"]');
+    for (const id of ["most-asked-title", "ask-manager-title", "site-location-title", "share-catalog-title"]) {
+      const title = root.locator(`#${id}`);
+      await expect(title.getByTestId("panel-pictogram")).toHaveCount(1);
+      await expect(title.getByTestId("panel-pictogram")).toHaveAttribute("aria-hidden", "true");
+      expect(await title.getByTestId("panel-pictogram").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+    }
+    await expect(root.getByRole("heading", { name: "Lokasi", exact: true })).toBeVisible();
+  });
+});
+
 // public-redesign Task 4 (R1.1, R1.7, R1.8, R10.4): the sign board replaces
 // the Langit field and the two-house drawing of public-refresh R3 and R4. The
 // drawing tests went with the drawing (design.md 10); these check the board,

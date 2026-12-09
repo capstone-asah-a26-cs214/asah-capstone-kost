@@ -49,7 +49,7 @@
   - Status memuat diukur ulang dan ruang cadangannya disesuaikan; `docs/tampilan.md` "Status memuat" diperbarui (R6.8).
   - `room-card.test.ts`, `catalog-loading.test.ts` disesuaikan; e2e `room-filter.spec.ts` ditambah: saringan `rumah` menyisakan satu `route-group` dengan `data-house` yang sesuai; e2e urutan: tiap kelompok tersedia, belum terkonfirmasi, terisi.
 
-- [ ] **Task 6 — Susunan katalog: kolom samping, pita, dan footer**
+- [x] **Task 6 — Susunan katalog: kolom samping, pita, dan footer**
   - Requirement: R6.4–R6.7, R2.2, R12.1.
   - `web/app/(public)/page.tsx`, `catalog-contact.tsx`, `most-asked-rooms.tsx`, `ask-manager-link.tsx`, `site-location.tsx`, `share-link.tsx`, `share-room.tsx`, `qr-code.tsx` (panel berpiktogram, Lokasi ke pita bawah, footer `sign`).
   - `most-asked-view.test.ts` dan `catalog-loading.test.ts` disesuaikan bila tinggi berubah.

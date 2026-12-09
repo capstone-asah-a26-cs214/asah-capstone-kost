@@ -52,7 +52,7 @@ const ROUTE_COLOURS: Record<HouseGroupKey, { tag: string; line: string; stop: st
 // sections below it stay off screen until the list arrives and nothing
 // visible shifts when it does (Lighthouse CLS). The final list is unchanged.
 export const CATALOG_LOADING_CLASS =
-  "min-h-[100svh] text-sm text-ink-2 md:col-span-2 lg:col-span-4 lg:col-start-1 lg:row-start-3 lg:mt-7";
+  "min-h-[100svh] text-sm text-ink-2 md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-3 lg:mt-7";
 
 export function CatalogLoading() {
   return (
@@ -92,7 +92,7 @@ export async function CatalogRooms({
 
   if (rooms.length === 0) {
     return (
-      <div className="space-y-3 md:col-span-2 lg:col-span-4 lg:row-start-3 lg:mt-6">
+      <div className="space-y-3 md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-3 lg:mt-7">
         <VisitTracker page="katalog" filters={visitFilters} />
         <p data-testid="catalog-empty" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
           {CATALOG_EMPTY_TEXT}
@@ -123,7 +123,7 @@ export async function CatalogRooms({
         <p
           role="note"
           data-testid="simulated-notice"
-          className="rounded-xl bg-simulated-bg px-3.5 py-2 text-xs leading-snug font-medium text-simulated-ink md:col-span-2 lg:col-span-4 lg:row-start-2 lg:mt-6"
+          className="rounded-xl bg-simulated-bg px-3.5 py-2 text-xs leading-snug font-medium text-simulated-ink md:col-span-2 lg:col-span-2 lg:row-start-2 lg:mt-6"
         >
           {SIMULATED_NOTICE_TEXT}
         </p>
@@ -132,7 +132,7 @@ export async function CatalogRooms({
       <section
         id={ROOMS_ANCHOR}
         aria-labelledby="all-rooms-title"
-        className="scroll-mt-20 space-y-4 md:col-span-2 lg:col-span-4 lg:col-start-1 lg:row-start-3 lg:mt-7"
+        className="scroll-mt-20 space-y-4 md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-3 lg:mt-7"
       >
         <div className="space-y-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -242,7 +242,7 @@ function CatalogFailed({ retryHref }: { retryHref: string }) {
     <section
       role="alert"
       data-testid="catalog-failed"
-      className="rounded-2xl bg-error-bg p-4 text-error-ink md:col-span-2 lg:col-span-4 lg:row-start-3 lg:mt-6"
+      className="rounded-2xl bg-error-bg p-4 text-error-ink md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-3 lg:mt-7"
     >
       <p className="text-sm font-bold">{CATALOG_FAILED_TEXT}</p>
       {/* A plain link, so the retry is a full new request. */}
