@@ -206,3 +206,29 @@ Perubahan:
 | `npx tsc --noEmit`, `npm run lint` | `log-1627` | 0 error, 0 masalah |
 | `npm run test:all` | `log-1628` | Unit 95 / 1.610, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` | `log-1629` | 347/347 lulus |
+
+## Task 8 — Widget chat
+
+Perubahan di `chat-widget.tsx` (delapan baris kelas lewat `sed`, diperiksa dengan `git diff`):
+
+- latar `ink`: launcher (dengan `shadow-front`, hover `ink-2`), kotak ikon kepala panel, dan gelembung pesan pengguna;
+- hover pil pertanyaan cepat bergaris `ink`;
+- WhatsApp varian `option`, serta tautan kamar dan peta di jawaban, bertulisan `ink` dengan hover garis `ink`;
+- varian `prominent` menjadi tombol bergaris `ink`;
+- tetap aksen: tombol kirim, tautan "Chat pengelola" di kepala panel, dan "Info" privasi. Teks privasi tidak berubah.
+
+`e2e/public-refresh.spec.ts`:
+
+- `PENDING` dihapus, sehingga launcher kini ikut dihitung di test "satu aksen per layar" untuk `/`, `/kamar/{code}`, dan `/biaya-dan-aturan` di 5 ukuran;
+- test baru di 360, 768, dan 1280 px: launcher `ink` dengan bayangan; panel terbuka hanya punya satu tombol berlatar aksen ("Kirim"); kotak ikon kepala `ink`.
+
+Tangkapan layar panel terbuka 1280 px diperiksa dari folder hasil test.
+
+Belum diuji otomatis: warna gelembung pengguna dan tombol WhatsApp `prominent` setelah jawaban `kost-ml`. Keduanya hanya penggantian kelas yang terlihat di `git diff`.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Subset e2e (`public-refresh`, `chatbot-widget`, `responsive-public`) | `log-1630` | 57/57 lulus |
+| `npx tsc --noEmit`, `npm run lint` | `log-1631` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1632` | Unit 95 / 1.610, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1633` | 350/350 lulus |

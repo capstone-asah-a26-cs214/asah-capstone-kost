@@ -50,7 +50,7 @@
   - `public-faq-view.tsx`: label `ink-3`, hover chip `ink`, blok bawah menjadi kartu `surface`, tombol "Lihat semua kamar" bergaris.
   - `kost-faq.spec.ts` diperbarui bila perlu; e2e "satu aksen per layar" untuk halaman ini.
 
-- [ ] **Task 8 — Widget chat**
+- [x] **Task 8 — Widget chat**
   - Requirement: R2.2, R2.3, R5.3, R6.1.
   - `chat-widget.tsx`: launcher dan ikon kepala `ink` dengan bayangan, gelembung pengguna `ink`, WhatsApp `prominent` bergaris, `option` dan tautan jawaban `ink`, hover pil `ink`; tombol kirim tetap aksen; teks privasi tidak berubah.
   - `chatbot-widget.spec.ts` diperbarui bila perlu; e2e "satu aksen per layar" di panel terbuka (360, 768, 1280).

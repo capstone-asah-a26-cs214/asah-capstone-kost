@@ -79,16 +79,10 @@ async function openCatalog(page: Page): Promise<void> {
 
 // R2.2: links and buttons whose computed background is the public accent,
 // counted screen by screen while the page is scrolled one viewport height at
-// a time. Returns the largest count and the labels of that screen.
-//
-// PENDING lists accent buttons whose colour belongs to a later task of this
-// spec; each task removes its own entry, and task 8 leaves the list empty.
-const PENDING: { selector: string; task: number }[] = [
-  { selector: '[data-testid="chat-widget-toggle"]', task: 8 },
-];
-
+// a time. Returns the largest count and the labels of that screen. The chat
+// launcher is counted like any other button (tasks 4 to 7 left it out until
+// task 8 made it ink).
 async function accentButtonsPerScreen(page: Page): Promise<{ max: number; labels: string[] }> {
-  const pending = PENDING.map((item) => item.selector);
   const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   const viewportHeight = page.viewportSize()?.height ?? 800;
   let worst = { max: 0, labels: [] as string[] };
@@ -97,10 +91,9 @@ async function accentButtonsPerScreen(page: Page): Promise<{ max: number; labels
     await page.evaluate((to) => window.scrollTo(0, to), top);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
     const labels = await page.evaluate(
-      ({ accent, skip }) => {
+      (accent) => {
         const found: string[] = [];
         for (const el of Array.from(document.querySelectorAll<HTMLElement>("a, button"))) {
-          if (skip.some((selector) => el.matches(selector))) continue;
           const style = getComputedStyle(el);
           if (style.backgroundColor !== accent || style.visibility === "hidden" || style.display === "none") continue;
           const box = el.getBoundingClientRect();
@@ -110,7 +103,7 @@ async function accentButtonsPerScreen(page: Page): Promise<{ max: number; labels
         }
         return found;
       },
-      { accent: PUBLIC_ACCENT, skip: pending },
+      PUBLIC_ACCENT,
     );
     if (labels.length > worst.max) worst = { max: labels.length, labels };
     if (top + viewportHeight >= scrollHeight) break;
@@ -452,4 +445,38 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     expect(await askLink.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
     expect(await askLink.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(255, 255, 255)");
   });
+});
+
+test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
+  for (const size of [SIZES[0], SIZES[1], SIZES[3]]) {
+    test(`at ${size.width} px the launcher is ink and the open panel has one accent button, the send button`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await openCatalog(page);
+      const launcher = page.getByTestId("chat-widget-toggle");
+      await expect(launcher).toBeVisible();
+      expect(await launcher.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(30, 42, 43)");
+      expect(await launcher.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+
+      await launcher.click();
+      const panel = page.getByTestId("chat-widget-panel");
+      await expect(panel).toBeVisible();
+      // The open panel counts as one screen (R2.2).
+      const accents = await panel.evaluate((root, accent) => {
+        const found: string[] = [];
+        for (const el of Array.from(root.querySelectorAll<HTMLElement>("a, button"))) {
+          const box = el.getBoundingClientRect();
+          if (box.width === 0 || box.height === 0) continue;
+          if (getComputedStyle(el).backgroundColor === accent) found.push(el.getAttribute("aria-label") ?? el.innerText.trim());
+        }
+        return found;
+      }, PUBLIC_ACCENT);
+      expect(accents).toHaveLength(1);
+      expect(accents[0]).toMatch(/kirim/i);
+      // The icon box of the panel header is ink, not accent.
+      const iconBox = panel.locator("h2").locator("xpath=preceding-sibling::span[1]");
+      expect(await iconBox.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(30, 42, 43)");
+    });
+  }
 });
