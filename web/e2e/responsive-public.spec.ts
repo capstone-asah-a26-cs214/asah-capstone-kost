@@ -28,10 +28,10 @@ import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 const VIEWPORTS = [
   { name: "360x800", width: 360, height: 800, expectedCols: 1, maxMainCatalog: 480, maxMainDetail: 480, stickyBottomBar: true },
-  { name: "768x1024", width: 768, height: 1024, expectedCols: 2, maxMainCatalog: 960, maxMainDetail: 768, stickyBottomBar: true },
-  { name: "1024x768", width: 1024, height: 768, expectedCols: 2, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
-  { name: "1280x800", width: 1280, height: 800, expectedCols: 3, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
-  { name: "1920x1080", width: 1920, height: 1080, expectedCols: 3, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
+  { name: "768x1024", width: 768, height: 1024, expectedCols: 1, maxMainCatalog: 960, maxMainDetail: 768, stickyBottomBar: true },
+  { name: "1024x768", width: 1024, height: 768, expectedCols: 1, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
+  { name: "1280x800", width: 1280, height: 800, expectedCols: 1, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
+  { name: "1920x1080", width: 1920, height: 1080, expectedCols: 1, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
 ] as const;
 
 const SCREENSHOT_DIR = path.resolve(process.cwd(), "..", "docs", "testing", "responsive-public");
@@ -176,6 +176,18 @@ async function countFirstRowColumns(page: Page): Promise<number> {
   return boxes.filter((b) => Math.abs(b.y - firstRowY) < 8).length;
 }
 
+// public-redesign R6.3: from 768 px the filter is one bar above the house
+// routes, as wide as the list, and no taller than two rows of controls.
+async function expectFilterBarAboveList(page: Page): Promise<void> {
+  const filterBox = await page.getByTestId("room-filter-form").boundingBox();
+  const listBox = await page.getByTestId("room-list").boundingBox();
+  expect(filterBox && listBox).toBeTruthy();
+  if (!filterBox || !listBox) return;
+  expect(filterBox.y + filterBox.height).toBeLessThanOrEqual(listBox.y);
+  expect(Math.abs(filterBox.width - listBox.width)).toBeLessThanOrEqual(2);
+  expect(filterBox.height).toBeLessThanOrEqual(180);
+}
+
 function boxesOverlap(
   a: { x: number; y: number; width: number; height: number },
   b: { x: number; y: number; width: number; height: number },
@@ -222,13 +234,13 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       const catMainBox = await page.locator("main").boundingBox();
       expect(catMainBox?.width ?? 0).toBeLessThanOrEqual(vp.maxMainCatalog + 1);
 
-      // Card column count: 1 (360), 2 (768), 2 (1024), 3 (1280), 3 (1920).
+      // public-redesign R4, R6.1: one column of house routes at every width.
       expect(await countFirstRowColumns(page), `card columns at ${vp.name}`).toBe(vp.expectedCols);
 
       // Card photo has sizes, placeholder pattern background while loading, fixed ratio,
       // and never upscales beyond thumb naturalWidth.
       const cardImg = page.locator('[data-testid="room-card"][data-code="CONTOH-01"] img');
-      await expect(cardImg).toHaveAttribute("sizes", /\(min-width: 1024px\)/);
+      await expect(cardImg).toHaveAttribute("sizes", "(min-width: 768px) 176px, 96px");
       const cardImgBg = await cardImg.evaluate((img) => getComputedStyle(img).backgroundImage);
       expect(cardImgBg).toContain("repeating-linear-gradient");
       await expect.poll(() => cardImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
@@ -238,7 +250,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       });
       expect(cardPhotoMetrics.renderedWidth).toBeLessThanOrEqual(cardPhotoMetrics.naturalWidth + 1);
       if (vp.width < 768) {
-        expect(Math.round(cardPhotoMetrics.renderedHeight)).toBe(190);
+        expect(Math.round(cardPhotoMetrics.renderedHeight)).toBe(96);
       } else {
         expect(cardPhotoMetrics.renderedWidth / cardPhotoMetrics.renderedHeight).toBeCloseTo(4 / 3, 1);
       }
@@ -251,22 +263,19 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         await expect(page.getByTestId("mobile-filter-toggle")).toBeVisible();
         await expect(page.getByTestId("room-filter-form")).not.toBeVisible();
       } else if (vp.width < 1024) {
-        // Tablet: filter visible horizontally, Lokasi side-by-side with Ask/Share.
+        // Tablet: filter visible as a horizontal bar above the routes, Lokasi side-by-side with Ask/Share.
         await expect(page.getByTestId("room-filter-form")).toBeVisible();
+        await expectFilterBarAboveList(page);
         const locBox = await page.getByTestId("site-location").boundingBox();
         const askBox = await page.locator("#tanya-pengelola").boundingBox();
         expect((locBox?.x ?? 0) + (locBox?.width ?? 0)).toBeLessThanOrEqual((askBox?.x ?? 0) + 2);
       } else {
-        // Desktop: header has no anchor nav; 272 px sidebar to the left of room grid;
-        // Hero 7:5 vertically centered against Lokasi on right; tight Lokasi footer;
-        // equal-height Ask & Share bottom band.
+        // Desktop: header has no anchor nav; the filter is a horizontal bar
+        // above the routes (public-redesign R6.3, was a 272 px side panel);
+        // Hero vertically centered against Lokasi on right until Task 6;
+        // tight Lokasi footer; equal-height Ask & Share bottom band.
         await expect(page.locator("header nav")).toHaveCount(0);
-
-        const filterBox = await page.getByTestId("room-filter-form").boundingBox();
-        const listBox = await page.getByTestId("room-list").boundingBox();
-        expect(Math.round(filterBox?.width ?? 0)).toBeGreaterThanOrEqual(260);
-        expect(Math.round(filterBox?.width ?? 0)).toBeLessThanOrEqual(280);
-        expect((filterBox?.x ?? 0) + (filterBox?.width ?? 0)).toBeLessThanOrEqual((listBox?.x ?? 0) + 2);
+        await expectFilterBarAboveList(page);
 
         const heroBox = await page.getByTestId("catalog-hero").boundingBox();
         const locBox = await page.getByTestId("site-location").boundingBox();

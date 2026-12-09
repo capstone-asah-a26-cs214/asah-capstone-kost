@@ -257,7 +257,7 @@ const LITERAL_UI_QUOTES: ReadonlyArray<{ text: string; source: string }> = [
   },
   { text: "Muat ulang", source: "web/components/rooms/load-failed.tsx" },
   {
-    text: "Kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi.",
+    text: "Di tiap rumah, kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi.",
     source: "web/components/catalog/catalog-rooms.tsx",
   },
   {

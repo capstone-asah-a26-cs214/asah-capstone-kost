@@ -2,8 +2,8 @@
 // without server or browser dependencies; listPublicRooms keeps its order by
 // code, since the chat and "Paling banyak ditanyakan" use it too.
 
-import { shownStatus } from "@/lib/room-format";
-import type { RoomStatus } from "@/lib/schemas/room";
+import { HOUSE_LABELS, shownStatus } from "@/lib/room-format";
+import type { HouseLocation, RoomStatus } from "@/lib/schemas/room";
 
 // [Jawaban 6] Available first, then unconfirmed, then occupied.
 const GROUP_ORDER: Record<RoomStatus, number> = {
@@ -36,4 +36,49 @@ export function sortCatalogRooms<T extends { code: string; status: string }>(roo
     (a, b) =>
       GROUP_ORDER[shownStatus(a.status)] - GROUP_ORDER[shownStatus(b.status)] || compareCodes(a.code, b.code),
   );
+}
+
+// public-redesign R4 (design.md 5.1): the catalogue list is grouped per house,
+// like the routes of a sign board. A room whose houseLocation is empty or not
+// "front"/"back" (an old document; the Firestore readers only cast the value)
+// goes to the "unknown" group, last, so no room is ever dropped (R4.8).
+
+export type HouseGroupKey = HouseLocation | "unknown";
+export type HouseGroup<T> = { house: HouseGroupKey; rooms: T[] };
+
+export const UNKNOWN_HOUSE_LABEL = "Letak belum dicatat";
+
+export const HOUSE_GROUP_LABELS: Record<HouseGroupKey, string> = {
+  front: HOUSE_LABELS.front,
+  back: HOUSE_LABELS.back,
+  unknown: UNKNOWN_HOUSE_LABEL,
+};
+
+const HOUSE_GROUP_ORDER: readonly HouseGroupKey[] = ["front", "back", "unknown"];
+
+export function houseGroupKey(value: unknown): HouseGroupKey {
+  return value === "front" || value === "back" ? value : "unknown";
+}
+
+// The house of a room as text, never undefined: "Letak belum dicatat" for an
+// empty or unknown value (R4.3, R4.8).
+export function houseLabel(value: unknown): string {
+  return HOUSE_GROUP_LABELS[houseGroupKey(value)];
+}
+
+// Rooms already in catalogue order (sortCatalogRooms) keep that order inside
+// each house. Groups come front, back, unknown; empty groups are left out, and
+// the rooms out always number the rooms in.
+export function groupRoomsByHouse<T extends { houseLocation: unknown }>(rooms: readonly T[]): HouseGroup<T>[] {
+  const byHouse = new Map<HouseGroupKey, T[]>();
+  for (const room of rooms) {
+    const key = houseGroupKey(room.houseLocation);
+    const list = byHouse.get(key);
+    if (list) list.push(room);
+    else byHouse.set(key, [room]);
+  }
+  return HOUSE_GROUP_ORDER.flatMap((house) => {
+    const list = byHouse.get(house);
+    return list ? [{ house, rooms: list }] : [];
+  });
 }

@@ -28,6 +28,8 @@ type Props = {
   priority?: boolean;
   // Cards after the first three load lazily (C2).
   lazy?: boolean;
+  // The stand-in box of a catalogue row (PhotoPlaceholder `compact`).
+  compact?: boolean;
 };
 
 export function PhotoWithFallback({
@@ -40,6 +42,7 @@ export function PhotoWithFallback({
   sizes,
   priority = false,
   lazy = false,
+  compact = false,
 }: Props) {
   const [failed, setFailed] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -52,7 +55,7 @@ export function PhotoWithFallback({
   }, [src]);
 
   if (failed) {
-    return <PhotoPlaceholder label={alt} detail={PHOTO_FAILED_TEXT} className={className} testId="photo-failed" />;
+    return <PhotoPlaceholder label={alt} detail={PHOTO_FAILED_TEXT} className={className} testId="photo-failed" compact={compact} />;
   }
   return (
     /* eslint-disable-next-line @next/next/no-img-element -- pre-resized sharp WebP derivatives with explicit sizes/srcSet */

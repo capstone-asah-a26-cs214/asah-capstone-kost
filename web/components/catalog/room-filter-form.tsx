@@ -26,13 +26,15 @@ const SEGMENT_LABEL_CLASS =
 const CHECKBOX_LABEL_CLASS =
   "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-control-line bg-surface px-3 py-2 text-sm text-ink transition-colors hover:border-ink";
 
+// public-redesign R6.3: on a phone the form folds into <details>; from 768 px
+// it is one horizontal bar above the house routes, inside the "Semua kamar"
+// section, whose heading already shows the result count.
 type Props = {
   filter: RoomFilter;
-  resultCountText?: string;
   className?: string;
 };
 
-export function RoomFilterForm({ filter, resultCountText, className }: Props) {
+export function RoomFilterForm({ filter, className }: Props) {
   const activeCount = countActiveRoomFilters(filter);
   const active = activeCount > 0;
   const activeChips = activeRoomFilterChips(filter);
@@ -68,12 +70,12 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
           action="/"
           aria-label={FILTER_FORM_TITLE}
           data-testid="room-filter-form"
-          className="mt-3 space-y-4 rounded-2xl border border-card-line bg-surface p-4 md:mt-0"
+          className="mt-3 space-y-4 rounded-lg border border-card-line bg-surface p-4 md:mt-0 md:flex md:flex-wrap md:items-end md:gap-x-4 md:gap-y-3 md:space-y-0 md:p-3"
         >
-          <h3 className="text-sm font-bold text-ink">{FILTER_FORM_TITLE}</h3>
+          <h3 className="text-sm font-bold text-ink md:sr-only">{FILTER_FORM_TITLE}</h3>
 
-          <div className="space-y-3.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 lg:flex lg:flex-col lg:gap-3.5">
-            <fieldset className="space-y-1.5">
+          <div className="space-y-3.5 md:contents">
+            <fieldset className="space-y-1.5 md:w-60">
               <legend className="text-xs font-bold text-ink-2">Pendingin</legend>
               <div className="grid grid-cols-3 gap-1.5">
                 {[
@@ -95,7 +97,7 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
               </div>
             </fieldset>
 
-            <fieldset className="space-y-1.5">
+            <fieldset className="space-y-1.5 md:w-60">
               <legend className="text-xs font-bold text-ink-2">Rumah</legend>
               <div className="grid grid-cols-3 gap-1.5">
                 {[
@@ -117,7 +119,7 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
               </div>
             </fieldset>
 
-            <div className="space-y-2 md:col-span-2 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 lg:flex lg:flex-col lg:gap-2">
+            <div className="space-y-2 md:flex md:flex-wrap md:gap-2 md:space-y-0">
               <label className={CHECKBOX_LABEL_CLASS}>
                 <input
                   type="checkbox"
@@ -142,25 +144,20 @@ export function RoomFilterForm({ filter, resultCountText, className }: Props) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-card-line pt-3 md:justify-between lg:flex-col lg:items-stretch lg:border-t-0 lg:pt-1">
-            {resultCountText && (
-              <p className="hidden text-sm font-medium text-ink-2 md:block lg:hidden">
-                {resultCountText}
-              </p>
-            )}
-            <div className="flex w-full flex-wrap items-center gap-2 md:w-auto lg:w-full lg:flex-col lg:items-stretch">
+          <div className="flex flex-wrap items-center gap-2 border-t border-card-line pt-3 md:ml-auto md:border-t-0 md:pt-0">
+            <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
               {active && (
                 /* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */
                 <a
                   href="/"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink md:order-1 lg:order-2 lg:w-full"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink md:order-1"
                 >
                   {CLEAR_FILTER_LABEL}
                 </a>
               )}
               <button
                 type="submit"
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-ink px-5 text-sm font-bold text-surface transition-colors hover:bg-ink-2 md:order-2 md:flex-none lg:order-1 lg:w-full"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-ink px-5 text-sm font-bold text-surface transition-colors hover:bg-ink-2 md:order-2 md:flex-none"
               >
                 {APPLY_FILTER_LABEL}
               </button>

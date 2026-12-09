@@ -100,16 +100,17 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: "Semua kamar" })).toBeVisible();
 
-    // Available by code, then unconfirmed, then occupied; no draft, no
-    // inactive room (R1.1, R1.4).
-    expect(await cardCodes(page)).toEqual(["E2E-K-A1", "E2E-K-A2", "E2E-K-B1", "E2E-K-A0", "E2E-K-C1"]);
+    // Per house (front, then back: public-redesign R4.1), and inside each
+    // house available by code, then unconfirmed, then occupied; no draft, no
+    // inactive room (R1.1, R1.4). E2E-K-A2 is the one back-house room.
+    expect(await cardCodes(page)).toEqual(["E2E-K-A1", "E2E-K-B1", "E2E-K-A0", "E2E-K-C1", "E2E-K-A2"]);
     await expect(page.locator('[data-code="E2E-K-D1"]')).toHaveCount(0);
     await expect(page.locator('[data-code="E2E-K-X1"]')).toHaveCount(0);
 
     const a1 = page.locator('[data-testid="room-card"][data-code="E2E-K-A1"]');
     await expect(a1).toHaveAttribute("href", "/kamar/E2E-K-A1");
     await expect(a1.getByTestId("card-code")).toHaveText("E2E-K-A1");
-    await expect(a1.locator("p").first()).toHaveText("Standar · Kamar depan");
+    await expect(a1.getByTestId("card-type")).toHaveText("Standar · Kamar depan");
     await expect(a1.getByTestId("card-price")).toHaveText("Rp900.000 per bulan");
     await expect(a1.getByTestId("card-facts")).toHaveText(`Rumah depan · AC · Diperbarui ${STATUS_DATE}`);
     expect(STATUS_DATE).toBe("20\u00A0Nov");
@@ -121,7 +122,8 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     // error), which makes the attribute a full URL; the path is what counts.
     await expect(photo).toHaveAttribute("src", /^(http:\/\/127\.0\.0\.1:\d+)?\/foto\/E2E-K-A1\/e2e-k-foto-1\/thumb\.webp$/);
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
-    expect(Math.round((await photo.boundingBox())?.height ?? 0)).toBe(190);
+    // public-redesign R6.1: the 96 px photo of a row on a phone (was 190 px on a card).
+    expect(Math.round((await photo.boundingBox())?.height ?? 0)).toBe(96);
 
     const c1 = page.locator('[data-testid="room-card"][data-code="E2E-K-C1"]');
     await expect(c1.getByTestId("card-facts")).toHaveText(`Rumah depan · Tanpa AC · Diperbarui ${STATUS_DATE}`);

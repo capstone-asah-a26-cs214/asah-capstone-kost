@@ -40,7 +40,7 @@
   - `catalog-hero.test.ts`, `catalog-static.test.ts`: syarat HTML pertama tanpa ruang cadangan, satu tombol, tujuan tombol tetap; tanpa SVG rumah.
   - E2E: mirror test 360 untuk profil `putra` + `termasuk`, `putri`, `campur`, kosong; JavaScript mati; tombol menumpang di tepi papan tanpa menutupi teks; satu aksen per layar di 5 ukuran. Test geometri SVG rumah dihapus bersama elemennya (padanan di `design.md` 10).
 
-- [ ] **Task 5 — Jalur rumah dan baris kamar**
+- [x] **Task 5 — Jalur rumah dan baris kamar**
   - Requirement: R4.1, R4.3, R4.5, R4.6, R4.7, R4.8, R6.1, R6.2, R6.3, R6.8, R6.9.
   - `web/lib/catalog.ts`: `groupRoomsByHouse`, `houseLabel`, dan test unitnya, termasuk kamar `houseLocation` kosong atau tak dikenal di kelompok `"Letak belum dicatat"` terakhir dan jumlah keluaran sama dengan masukan (`design.md` 5.1, R4.8).
   - Test render `catalog-rooms`: kelompok `"Letak belum dicatat"` tampil hanya bila ada kamarnya; baris kamar itu menulis `"Letak belum dicatat"`.

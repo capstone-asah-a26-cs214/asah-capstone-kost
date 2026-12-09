@@ -275,6 +275,9 @@ describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)"
       expect(has("surface", route, "teks"), route).toBe(true);
       for (const back of ["page", "surface"]) expect(has(route, back, "batas"), `${route} on ${back}`).toBe(true);
     }
+    // The "Letak belum dicatat" route: white text on an ink-2 tag, an ink-3 line on both grounds (R4.8).
+    expect(has("surface", "ink-2", "teks")).toBe(true);
+    for (const back of ["page", "surface"]) expect(has("ink-3", back, "batas"), `ink-3 on ${back}`).toBe(true);
     // Field borders on the public grounds.
     for (const back of ["page", "surface"]) expect(has("control-line", back, "batas"), back).toBe(true);
     // The grey "Belum terkonfirmasi" pill: its text, and its dashed edge on its own ground and on both grounds (R3.2).

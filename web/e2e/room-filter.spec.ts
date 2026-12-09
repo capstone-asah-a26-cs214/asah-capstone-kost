@@ -126,7 +126,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     await expect(page.getByTestId("simulated-notice")).toHaveCount(0);
 
     await page.goto("/?ac=tidak");
-    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A2", "E2E-F-C1"]);
+    expect(await visibleCardCodes(page)).toEqual(["E2E-F-C1", "E2E-F-A2"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 dari 4 kamar.");
     await expect(page.getByTestId("simulated-notice")).toBeVisible();
 
@@ -134,13 +134,36 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2", "E2E-F-B1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 3 dari 4 kamar.");
 
+    // public-redesign R4.5: the house filter leaves one route, its name still written.
+    const routes = page.locator('[data-theme="public"] [data-testid="route-group"]');
     await page.goto("/?rumah=depan");
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-C1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 dari 4 kamar.");
+    await expect(routes).toHaveCount(1);
+    await expect(routes).toHaveAttribute("data-house", "front");
+    await expect(routes.getByRole("heading", { level: 3 })).toHaveText("Rumah depan");
 
     await page.goto("/?rumah=belakang");
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A2", "E2E-F-B1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 dari 4 kamar.");
+    await expect(routes).toHaveCount(1);
+    await expect(routes).toHaveAttribute("data-house", "back");
+    await expect(routes.getByRole("heading", { level: 3 })).toHaveText("Rumah belakang");
+
+    // Without the house filter: the front route, then the back route, and in
+    // each the available rooms, then unconfirmed, then occupied (R4.1).
+    await page.goto("/");
+    await expect(routes).toHaveCount(2);
+    expect(await routes.evaluateAll((els) => els.map((el) => el.getAttribute("data-house")))).toEqual(["front", "back"]);
+    const statusesPerRoute = await routes.evaluateAll((els) =>
+      els.map((el) =>
+        Array.from(el.querySelectorAll('[data-testid="room-card"]')).map((card) => card.getAttribute("data-status")),
+      ),
+    );
+    expect(statusesPerRoute).toEqual([
+      ["available", "occupied"],
+      ["available", "unconfirmed"],
+    ]);
 
     await page.goto("/?tersedia=1");
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2"]);
@@ -188,7 +211,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
 
     await form.getByRole("link", { name: "Reset" }).click();
     await page.waitForURL((url) => url.pathname === "/" && url.search === "");
-    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2", "E2E-F-B1", "E2E-F-C1"]);
+    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-C1", "E2E-F-A2", "E2E-F-B1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 4 kamar.");
     await page.getByTestId("mobile-filter-toggle").click();
     await expect(form.locator('input[name="ac"][value=""]')).toBeChecked();
@@ -210,7 +233,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
 
     await empty.getByRole("link", { name: "Reset" }).click();
     await page.waitForURL((url) => url.pathname === "/" && url.search === "");
-    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2", "E2E-F-B1", "E2E-F-C1"]);
+    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-C1", "E2E-F-A2", "E2E-F-B1"]);
   });
 
   test("safely ignores unknown and invalid parameters with HTTP 200 and no reflection (R2.4, R2.5)", async ({
@@ -221,7 +244,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
       "/?ac=xyz&kmd=99&rumah=samping&tersedia=ya&asing=1&q=PENANDA_TIDAK_BOLEH_TAMPIL",
     );
     expect(response?.status()).toBe(200);
-    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2", "E2E-F-B1", "E2E-F-C1"]);
+    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-C1", "E2E-F-A2", "E2E-F-B1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 4 kamar.");
     await expect(page.getByTestId("room-filter-form").getByRole("link", { name: "Reset" })).toHaveCount(0);
     const visibleText = `${await page.locator("header").innerText()}\n${await page.locator("main").innerText()}`;

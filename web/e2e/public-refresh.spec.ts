@@ -504,29 +504,53 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
   });
 });
 
-test.describe("room card and filter (R2.3, R3.5)", () => {
-  for (const size of [SIZES[0], SIZES[3]]) {
-    test(`at ${size.width} px the code plate crosses the bottom edge of the card photo`, async ({ page }) => {
+// public-redesign R6.1, R6.2 (design.md 6.2, 10): the row replaces the card,
+// whose code plate crossed the photo edge (public-refresh R3.5). The plate is
+// now a navy label inside the row, next to the photo.
+test.describe("room row and filter (public-redesign R6)", () => {
+  for (const size of [SIZES[0], SIZES[1], SIZES[3]]) {
+    test(`at ${size.width} px a room is one row with its photo, navy plate, house, and ink price`, async ({ page }) => {
       await page.setViewportSize(size);
       await openCatalog(page);
-      const card = page.locator('[data-theme="public"] [data-testid="room-card"][data-code="E2E-R-01"]');
-      await expect(card).toBeVisible();
-      const plate = await card.getByTestId("card-code").boundingBox();
-      const photo = await card.getByTestId("photo-placeholder").boundingBox();
-      expect(plate && photo).toBeTruthy();
-      if (!plate || !photo) return;
-      const photoBottom = photo.y + photo.height;
-      expect(plate.y).toBeLessThan(photoBottom);
-      expect(plate.y + plate.height).toBeGreaterThan(photoBottom);
-      // Half on the photo, half on the body (within a pixel).
-      expect(Math.abs(plate.y + plate.height / 2 - photoBottom)).toBeLessThanOrEqual(1);
-      await expect(card.getByTestId("card-code")).toHaveText("E2E-R-01");
-      // The plate does not cover the type line under it.
-      const typeLine = await card.locator("p", { hasText: "Standar" }).boundingBox();
-      expect(typeLine?.y ?? 0).toBeGreaterThanOrEqual(plate.y + plate.height);
-      expect(await card.getByTestId("card-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(
+      const row = page.locator('[data-theme="public"] [data-testid="room-card"][data-code="E2E-R-01"]');
+      await expect(row).toBeVisible();
+      const photo = await row.getByTestId("photo-placeholder").boundingBox();
+      const plateBox = await row.getByTestId("card-code").boundingBox();
+      const price = await row.getByTestId("card-price").boundingBox();
+      const box = await row.boundingBox();
+      expect(photo && plateBox && price && box).toBeTruthy();
+      if (!photo || !plateBox || !price || !box) return;
+      // 96 x 96 on a phone, 176 x 132 from 768 px.
+      const wide = size.width >= 768;
+      expect(Math.round(photo.width)).toBe(wide ? 176 : 96);
+      expect(Math.round(photo.height)).toBe(wide ? 132 : 96);
+      // The plate sits right of the photo, inside the row.
+      expect(plateBox.x).toBeGreaterThanOrEqual(photo.x + photo.width);
+      expect(plateBox.y).toBeGreaterThanOrEqual(box.y);
+      const plate = row.getByTestId("card-code");
+      await expect(plate).toHaveText("E2E-R-01");
+      expect(await plate.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color])).toEqual([
+        SIGN,
+        WHITE,
+      ]);
+      // From 768 px the price is right aligned in the last column; on a phone it is under the facts.
+      if (wide) {
+        expect(box.x + box.width - (price.x + price.width)).toBeLessThanOrEqual(16);
+        await expect(row.getByTestId("card-go")).toBeVisible();
+      } else {
+        await expect(row.getByTestId("card-go")).toBeHidden();
+      }
+      await expect(row.getByTestId("card-facts")).toContainText("Rumah depan");
+      expect(await row.getByTestId("card-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(
         PUBLIC_INK,
       );
+      // The row hangs on its route line.
+      const route = page
+        .locator('[data-theme="public"] [data-testid="route-group"]')
+        .filter({ has: page.locator('[data-testid="room-card"][data-code="E2E-R-01"]') });
+      await expect(route).toHaveAttribute("data-house", "front");
+      const line = await route.getByTestId("route-line").boundingBox();
+      expect(line && line.x + line.width).toBeLessThanOrEqual(box.x);
     });
   }
 

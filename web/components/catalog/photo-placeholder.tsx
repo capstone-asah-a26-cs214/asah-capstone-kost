@@ -19,17 +19,20 @@ type Props = {
   // Size of the box, the same as the photo's.
   className: string;
   testId?: string;
+  // public-redesign R6.1: the 96 px photo of a catalogue row on a phone. Smaller
+  // padding, icon, and text below 768 px, so the label fits the box.
+  compact?: boolean;
 };
 
-export function PhotoPlaceholder({ label, detail, className, testId = "photo-placeholder" }: Props) {
+export function PhotoPlaceholder({ label, detail, className, testId = "photo-placeholder", compact = false }: Props) {
   return (
     <div
       data-testid={testId}
-      className={`flex flex-col items-center justify-center gap-1.5 p-3 text-center text-placeholder-ink ${PLACEHOLDER_PATTERN_CLASS} ${className}`}
+      className={`flex flex-col items-center justify-center text-center text-placeholder-ink ${compact ? "gap-1 p-1.5 md:gap-1.5 md:p-3" : "gap-1.5 p-3"} ${PLACEHOLDER_PATTERN_CLASS} ${className}`}
     >
-      <HomeIcon className="h-6 w-6 shrink-0" />
-      <p className="text-sm font-bold">{label}</p>
-      {detail ? <p className="text-[13px]">{detail}</p> : null}
+      <HomeIcon className={compact ? "h-5 w-5 shrink-0 md:h-6 md:w-6" : "h-6 w-6 shrink-0"} />
+      <p className={compact ? "text-xs leading-tight font-bold md:text-sm" : "text-sm font-bold"}>{label}</p>
+      {detail ? <p className={compact ? "text-[11px] leading-tight md:text-[13px]" : "text-[13px]"}>{detail}</p> : null}
     </div>
   );
 }

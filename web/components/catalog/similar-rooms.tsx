@@ -44,9 +44,10 @@ export async function SimilarRoomsSection({ room }: { room: PublicRoom }) {
         {title}
       </h2>
       <p className="text-sm text-ink-2">{note}</p>
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {/* public-redesign R6.9: the same rows as the catalogue, one column. */}
+      <ul className="grid gap-3">
         {shown.map((item) => (
-          <li key={item.code} data-testid="similar-room" data-code={item.code}>
+          <li key={item.code} data-testid="similar-room" data-code={item.code} className="flex">
             <RoomCard room={item} eager={false} />
           </li>
         ))}

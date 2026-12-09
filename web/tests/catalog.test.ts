@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CARD_FACILITY_LIMIT, cardFacilityText, sortCatalogRooms } from "@/lib/catalog";
+import {
+  CARD_FACILITY_LIMIT,
+  cardFacilityText,
+  groupRoomsByHouse,
+  HOUSE_GROUP_LABELS,
+  houseLabel,
+  sortCatalogRooms,
+} from "@/lib/catalog";
 
 // public-catalog task 3: order of the catalogue (R1.4, CP2).
 
@@ -74,5 +81,64 @@ describe("cardFacilityText (C3, C17)", () => {
   it("counts the rest after four", () => {
     expect(cardFacilityText(labels.slice(0, 5))).toBe("Kasur, Lemari, Meja, Kursi, dan 1 lainnya");
     expect(cardFacilityText(labels)).toBe("Kasur, Lemari, Meja, Kursi, dan 3 lainnya");
+  });
+});
+
+// public-redesign R4.1, R4.6, R4.8 (design.md 5.1): the house routes.
+describe("groupRoomsByHouse (public-redesign R4)", () => {
+  type Row = { code: string; status: string; houseLocation: unknown };
+  const row = (code: string, houseLocation: unknown, status = "available"): Row => ({ code, status, houseLocation });
+
+  it("puts the front house first, then the back house, keeping the catalogue order inside each", () => {
+    const rooms = sortCatalogRooms([
+      row("B-02", "back", "occupied"),
+      row("A-03", "front", "occupied"),
+      row("B-01", "back"),
+      row("A-02", "front", "unconfirmed"),
+      row("A-01", "front"),
+    ]);
+    const groups = groupRoomsByHouse(rooms);
+    expect(groups.map((group) => group.house)).toEqual(["front", "back"]);
+    expect(codes(groups[0].rooms)).toEqual(["A-01", "A-02", "A-03"]);
+    expect(codes(groups[1].rooms)).toEqual(["B-01", "B-02"]);
+  });
+
+  it("keeps the input order inside a group, whatever it is", () => {
+    const groups = groupRoomsByHouse([row("Z", "front"), row("A", "front")]);
+    expect(codes(groups[0].rooms)).toEqual(["Z", "A"]);
+  });
+
+  it("leaves empty groups out, and gives nothing for no rooms", () => {
+    expect(groupRoomsByHouse([row("B-01", "back")]).map((group) => group.house)).toEqual(["back"]);
+    expect(groupRoomsByHouse([])).toEqual([]);
+  });
+
+  it("puts rooms with an empty or unknown house in a last group and drops none (R4.8)", () => {
+    const rooms = [
+      row("U-1", ""),
+      row("A-01", "front"),
+      row("U-2", null),
+      row("U-3", undefined),
+      row("B-01", "back"),
+      row("U-4", "samping"),
+    ];
+    const groups = groupRoomsByHouse(rooms);
+    expect(groups.map((group) => group.house)).toEqual(["front", "back", "unknown"]);
+    expect(codes(groups[2].rooms)).toEqual(["U-1", "U-2", "U-3", "U-4"]);
+    expect(groups.reduce((sum, group) => sum + group.rooms.length, 0)).toBe(rooms.length);
+  });
+
+  it("has no unknown group when every room has a known house", () => {
+    const groups = groupRoomsByHouse([row("A-01", "front"), row("B-01", "back")]);
+    expect(groups.some((group) => group.house === "unknown")).toBe(false);
+  });
+
+  it("names every house, and 'Letak belum dicatat' for an empty or unknown value", () => {
+    expect(houseLabel("front")).toBe("Rumah depan");
+    expect(houseLabel("back")).toBe("Rumah belakang");
+    for (const value of ["", null, undefined, "samping", 3]) {
+      expect(houseLabel(value)).toBe("Letak belum dicatat");
+    }
+    expect(HOUSE_GROUP_LABELS).toEqual({ front: "Rumah depan", back: "Rumah belakang", unknown: "Letak belum dicatat" });
   });
 });

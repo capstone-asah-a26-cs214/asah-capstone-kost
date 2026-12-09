@@ -58,18 +58,38 @@ describe("RoomCard (R1.2, R1.3)", () => {
     expect(text).toContain("Kasur, Lemari");
   });
 
-  it("puts the code on a plate across the bottom edge of the photo, and the price in ink (public-refresh R2.3, R3.5)", () => {
+  // public-redesign R6.1, R6.2 (design.md 6.2): the row replaces the card;
+  // the code plate is navy with white text, next to the status pill, after
+  // the photo; the price is ink; "Lihat kamar" is text, not a second link.
+  it("is a row: photo, navy code plate with the pill, type, facts, price in ink, then facilities (public-redesign R6.1)", () => {
     const html = render(room());
     const plate = html.match(/<span data-testid="card-code" class="([^"]*)"/)?.[1] ?? "";
-    for (const name of ["absolute", "bottom-0", "translate-y-1/2", "bg-surface", "border-card-line", "text-ink", "shadow-front"]) {
+    for (const name of ["bg-sign", "text-surface", "font-bold"]) {
       expect(plate.split(" ")).toContain(name);
     }
-    // The plate sits inside the photo box, after the status pill.
-    expect(html.indexOf('data-testid="card-code"')).toBeGreaterThan(html.indexOf("<img"));
-    expect(html.indexOf('data-testid="card-code"')).toBeLessThan(html.indexOf('data-testid="card-price"'));
-    const price = html.match(/<p data-testid="card-price"><span class="([^"]*)"/)?.[1] ?? "";
+    expect(plate).not.toMatch(/absolute|translate-y/);
+    const at = (needle: string) => html.indexOf(needle);
+    expect(at("<img")).toBeLessThan(at('data-testid="card-code"'));
+    expect(at('data-testid="card-code"')).toBeLessThan(at('<span data-status='));
+    expect(at('<span data-status=')).toBeLessThan(at('data-testid="card-facts"'));
+    expect(at('data-testid="card-facts"')).toBeLessThan(at('data-testid="card-price"'));
+    expect(at('data-testid="card-price"')).toBeLessThan(at('data-testid="card-facilities"'));
+    const price = html.match(/<p data-testid="card-price"[^>]*><span class="([^"]*)"/)?.[1] ?? "";
     expect(price.split(" ")).toContain("text-ink");
+    expect(html).toMatch(/<span data-testid="card-go" class="hidden [^"]*md:inline-flex[^"]*">Lihat kamar<\/span>/);
     expect(html).not.toMatch(/text-accent/);
+    // The row is a grid: 96 px photo on a phone, 176 px photo and a price column from 768 px.
+    const row = html.match(/<a [^>]*class="([^"]*)"/)?.[1] ?? "";
+    expect(row).toContain("grid-cols-[96px_minmax(0,1fr)]");
+    expect(row).toContain("md:grid-cols-[176px_minmax(0,1fr)_auto]");
+  });
+
+  it("writes 'Letak belum dicatat' for an empty or unknown house (public-redesign R4.8)", () => {
+    for (const houseLocation of ["", "samping"]) {
+      const text = textOf(render(room({ houseLocation: houseLocation as PublicRoom["houseLocation"], statusUpdatedAt: null })));
+      expect(text).toContain("Letak belum dicatat · AC");
+      expect(text).not.toContain("undefined");
+    }
   });
 
   it("writes the short WIB date in a time element with the full date as its title (R1.11)", () => {
@@ -91,7 +111,7 @@ describe("RoomCard (R1.2, R1.3)", () => {
     expect(html).toMatch(/<img[^>]*alt="Foto kamar UJI-K1"/);
     expect(html).toMatch(/<img[^>]*src="\/foto\/UJI-K1\/foto-1\/thumb\.webp"/);
     expect(html).toMatch(/<img[^>]*width="1600"[^>]*height="1200"/);
-    expect(html).toMatch(/<img[^>]*sizes="[^"]*\(min-width: 1024px\)/);
+    expect(html).toMatch(/<img[^>]*sizes="\(min-width: 768px\) 176px, 96px"/);
     expect(html).toMatch(/<img[^>]*class="[^"]*--color-placeholder-a/);
   });
 
@@ -106,7 +126,7 @@ describe("RoomCard (R1.2, R1.3)", () => {
     expect(first).toMatch(/<img[^>]*loading="eager"/);
     expect(render(room(), true)).not.toMatch(/fetchPriority/i);
     const source = stripComments(readFileSync(path.join(webRoot, "components/catalog/catalog-rooms.tsx"), "utf8"));
-    expect(source).toContain("priority={index === 0}");
+    expect(source).toContain("priority={at === 0}");
   });
 
   it("shows a stand-in box when the room has no photo (R2.7)", () => {
