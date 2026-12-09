@@ -6030,6 +6030,12 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Uji:** `tsc` 0, `lint` 0, unit 94/1567, emulator 48/843, e2e 305 (`log-1574` sampai `log-1578`); dua percobaan negatif (`log-1568`, `log-1569`). Rincian: `docs/testing/room-management.md` task 18–20.
 - **Deploy dan produksi:** pradeploy `ALL_PASS`, lalu `kost-web-00032-xn2` (rollback `kost-web-00031-754` tidak dipakai). Dry-run produksi: 6 sasaran (`1-10`, `A-A1`, `A-D`, `B-31`, `CONTOH-01`, `UJI-01`), cadangan di `F:\kost-scratch\backup-rooms-2026-12-08\` diperiksa terpisah. Sesudah "lanjut": 6 dokumen dan 27 objek foto dihapus, 20 kamar tersisa, katalog live 20 kartu (`log-1586` sampai `log-1591`; `docs/testing/gcp-deployment.md`).
 
+### Sesi 9–10 Desember 2026 (spec `public-redesign`, Task 1–6)
+
+- **Permintaan:** pemilik repo menyetujui ketiga berkas spec `public-redesign` (Q1–Q3, PD1–PD13, tambahan `groupRoomsByHouse` tanpa kamar hilang dan pemeriksaan lisensi Atkinson), kerja per task dengan commit per task dan push tiap beberapa task, tanpa deploy. Keputusan tambahan 10 Desember 2026: R2.2a (tombol tanya katalog bergaris mulai 1024 px).
+- **Isi:** Task 1–6 (`ac512b3`, `8abc80e`, `0ca154b`, `abea1b0`, `8c3f29e`, `61782d0`), semua di-push. Pelanggaran proses yang diungkapkan di catatan uji Task 5: tiga perubahan multi-baris isi komponen lewat `perl -0pi` (diffs diperiksa benar); satu perintah `python -` dengan heredoc kosong tidak sengaja dijalankan lalu dihentikan, tanpa menulis berkas.
+- **Uji:** terakhir `tsc` 0, `lint` 0 (`log-1742`), unit 99/1667 + emulator 49/848 (`log-1744`), e2e **363/363** (`log-1743`). Rincian per task: `docs/testing/public-redesign.md`.
+
 ### Arsip rincian `docs/STATUS.md` (8 Desember 2026)
 
 Pemilik repo meminta `docs/STATUS.md` diringkas kembali ke sekitar 80 baris tanpa menghapus fakta (8 Desember 2026). Rincian berikut dipindah utuh dari STATUS; di STATUS kini tinggal ringkasan satu kalimat dengan rujukan bukti.
