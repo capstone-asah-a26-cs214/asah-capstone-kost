@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
 import { webRoot } from "./helpers/repo-files";
 
 // public-catalog task 4a: the design tokens of docs/tampilan.md and their
@@ -44,13 +45,28 @@ const cssTokens = new Map(
 
 type Pair = { fore: string; back: string; kind: string; minimum: number; stated: number };
 
-const pairs: Pair[] = tableRows(tampilan, "Pasangan warna").map(([fore, back, kind, minimum, stated]) => ({
-  fore: tokenName(fore),
-  back: tokenName(back),
-  kind,
-  minimum: Number(minimum),
-  stated: Number(stated.replace(",", ".")),
-}));
+function readPairs(heading: string): Pair[] {
+  return tableRows(tampilan, heading).map(([fore, back, kind, minimum, stated]) => ({
+    fore: tokenName(fore),
+    back: tokenName(back),
+    kind,
+    minimum: Number(minimum),
+    stated: Number(stated.replace(",", ".")),
+  }));
+}
+
+const pairs: Pair[] = readPairs("Pasangan warna");
+
+// public-refresh R2.6, R2.7: the tokens overridden on the public pages, and
+// the colour pairs of those pages, where page/accent/accent-hover take the
+// overridden value.
+const overrideRows = tableRows(tampilan, "Token timpaan halaman publik");
+const docOverrides = new Map(
+  overrideRows.map(([name, publicValue]) => [tokenName(name), publicValue.toUpperCase()]),
+);
+const publicPairs: Pair[] = readPairs("Pasangan warna halaman publik");
+const publicValue = (token: string): string | undefined => docOverrides.get(token) ?? docTokens.get(token);
+const layoutSource = readFileSync(path.join(webRoot, "app", "(public)", "layout.tsx"), "utf8");
 
 function channel(value: number): number {
   const c = value / 255;
@@ -139,5 +155,84 @@ describe("colour pairs (docs/tampilan.md, Pasangan warna)", () => {
     ]) {
       expect(has(fore, back, "teks"), `${fore} on ${back}`).toBe(true);
     }
+  });
+});
+
+describe("public page overrides (docs/tampilan.md, Token timpaan halaman publik)", () => {
+  it("list exactly the values app/(public)/layout.tsx applies, key for key", () => {
+    const fromCode = Object.fromEntries(
+      Object.entries(PUBLIC_THEME_OVERRIDES).map(([token, value]) => [token, value.toUpperCase()]),
+    );
+    expect(Object.fromEntries(docOverrides)).toEqual(fromCode);
+    expect(docOverrides.size).toBe(3);
+  });
+
+  it("only override tokens of the shared table, and state the shared value as the panel value", () => {
+    for (const [name, , panelValue] of overrideRows) {
+      const token = tokenName(name);
+      expect(docTokens.has(token), token).toBe(true);
+      expect(panelValue.toUpperCase(), token).toBe(docTokens.get(token));
+    }
+  });
+
+  it("use six-digit values that differ from the panel values", () => {
+    for (const [token, value] of docOverrides) {
+      expect(value, token).toMatch(/^#[0-9A-F]{6}$/);
+      expect(value, token).not.toBe(docTokens.get(token));
+    }
+  });
+
+  it("are applied by the (public) route group layout", () => {
+    expect(layoutSource).toMatch(/import \{ publicThemeStyle \} from "@\/lib\/public-theme";/);
+    expect(layoutSource).toMatch(/style=\{publicThemeStyle\}/);
+  });
+
+  it("set the Nila accent and the Kapur page of the owner's answer (Q1)", () => {
+    expect(PUBLIC_THEME_OVERRIDES.accent).toBe("#1F3A7A");
+    expect(PUBLIC_THEME_OVERRIDES["accent-hover"]).toBe("#172C5E");
+    expect(PUBLIC_THEME_OVERRIDES.page).toBe("#F2F3EF");
+  });
+});
+
+describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)", () => {
+  it("reads the pairs, with 4.5 for text and 3 for component borders", () => {
+    expect(publicPairs.length).toBeGreaterThanOrEqual(20);
+    for (const pair of publicPairs) {
+      expect(["teks", "batas"], `${pair.fore} on ${pair.back}`).toContain(pair.kind);
+      expect(pair.minimum, `${pair.fore} on ${pair.back}`).toBe(pair.kind === "teks" ? 4.5 : 3);
+    }
+  });
+
+  it("use only tokens of the shared table or the overrides", () => {
+    for (const pair of publicPairs) {
+      expect(publicValue(pair.fore), pair.fore).toBeDefined();
+      expect(publicValue(pair.back), pair.back).toBeDefined();
+    }
+  });
+
+  it.each(publicPairs.map((pair) => [`${pair.fore} on ${pair.back} (${pair.kind})`, pair] as const))(
+    "%s meets its minimum with the public values, and the written ratio is the computed one",
+    (_label, pair) => {
+      const ratio = contrast(publicValue(pair.fore)!, publicValue(pair.back)!);
+      expect(ratio).toBeGreaterThanOrEqual(pair.minimum);
+      expect(Math.abs(ratio - pair.stated)).toBeLessThan(0.01);
+    },
+  );
+
+  it("include the pairs the owner asked to be proven (R2.7)", () => {
+    const has = (fore: string, back: string, kind: string) =>
+      publicPairs.some((pair) => pair.fore === fore && pair.back === back && pair.kind === kind);
+    // Text on the public page colour.
+    for (const fore of ["ink", "ink-2", "ink-3", "error-ink"]) expect(has(fore, "page", "teks"), fore).toBe(true);
+    // Nila links and their hover on the public grounds.
+    for (const back of ["page", "surface", "backdrop"]) expect(has("accent", back, "teks"), back).toBe(true);
+    for (const back of ["page", "surface"]) expect(has("accent-hover", back, "teks"), back).toBe(true);
+    // Text on the Nila button.
+    expect(has("surface", "accent", "teks")).toBe(true);
+    expect(has("surface", "accent-hover", "teks")).toBe(true);
+    // Field borders and the focus indicator on the public page colour.
+    expect(has("control-line", "page", "batas")).toBe(true);
+    expect(has("accent", "page", "batas")).toBe(true);
+    expect(has("accent", "surface", "batas")).toBe(true);
   });
 });

@@ -34,6 +34,12 @@
   --color-placeholder-b: #E6E0D5;
   --color-placeholder-ink: #5B5446;
   --color-inactive-bg: #EEEBE5;
+  /* public-refresh: the back layer of the catalogue opening ("Langit"). */
+  --color-backdrop: #E3E8EF;
+
+  /* public-refresh: the soft shadow of the front layer (primary button,
+     room WhatsApp button, code plate, chat launcher), tinted with ink. */
+  --shadow-front: 0 6px 16px rgb(30 42 43 / 0.18);
 }
 
 /* Plus Jakarta Sans from next/font, served by kost-web (public-catalog

@@ -20,6 +20,7 @@
   - **Desktop (`>= 1024 px`):** wadah terpusat maks `1200 px` (`px-8`); header hanya memuat logo + nama kost di kiri serta `"Tanya chatbot"` (jika aktif) + `"Chat pengelola"` di kanan (tanpa navigasi jangkar); pembuka katalog 2 kolom (`7:5`) dengan kolom kiri rata tengah vertikal terhadap kartu Lokasi di kanan (keterangan peta dan `"Buka di Google Maps"` rapat tanpa celah besar); isi utama 2 kolom (panel samping kiri `272 px` berisi kartu saringan vertikal radio segmen + `"Paling banyak ditanyakan"` ringkas; kanan berisi `"Semua kamar"` + kisi **2 kolom di `1024–1279 px`** dan **3 kolom di `>= 1280 px`**); pita bawah 2 kartu sama tinggi (`"Ada pertanyaan?"` & `"Bagikan katalog"` QR `104 px`); halaman kamar dengan breadcrumb `"Semua kamar / KODE"`, grid `7:5` (kiri: galeri `4:3` + prev/next `44 px` + thumbnail 4 kolom, `"Fasilitas kamar"` 3 kolom, Lokasi 2 kolom teks & `"Buka di Google Maps"` rapat di atas kiri + peta `16:10` kanan; kanan: panel menempel saat digulir dengan 3 petak, tombol WA `52 px`, `"Tanya chatbot soal kamar ini"`, dan kartu bagikan dengan QR `88 px` di atas serta kolom tautan selebar kartu di bawahnya); tanpa bilah WhatsApp menempel di bawah layar.
   - **Chatbot mengambang (semua halaman publik, `model-service-chatbot` R4):** dirender hanya saat `ML_BASE_URL` terisi dan JS aktif, disembunyikan saat dicetak (`print:hidden`). Launcher `56 px` `bg-accent` (`position: fixed`): saat tertutup berupa pil `"Tanya chatbot"` (`right-6 bottom-6`) di Desktop dan bulat ikon (`right-4 bottom-4`) di Tablet/HP (naik `tinggi bilah + 12 px` di atas bilah WhatsApp pada `/kamar/{code}` `< 1024 px`); saat panel terbuka berubah menjadi tombol tutup bulat berikon `×` (`aria-label="Tutup chatbot"`). Panel (`380 px × maks min(560px, 100dvh - 120px)` di `>= 768 px`; layar penuh `100dvh` + kunci gulir belakang di `< 768 px`) tampil ringkas: header tanpa subjudul, gelembung pembuka `"Halo kak, mau tanya apa soal kamar?"` + 4 pil pertanyaan cepat (`>= 44 px`), kolom ketik 1–4 baris auto-grow + tombol kirim panah `44 px`, penghitung tampil mulai `>= 400` karakter, dan privasi R4.10 padat satu baris + `"Info"` di bawah input. Konten bawah halaman diberi ruang `pb-24` agar footer tidak tertutup launcher.
   - **Keterbacaan & interaksi layar lebar:** paragraf teks dibatasi sekitar `70` karakter (`max-w-[70ch]`); foto memakai atribut `sizes` sesuai breakpoint dengan latar pola foto pengganti selama gambar memuat dan tanpa diregangkan melampaui resolusi unggah; status `:hover` dan fokus keyboard `:focus-visible` terlihat jelas dengan target sentuh tetap minimal `44 px`.
+- **Warna halaman publik (`public-refresh`, 9 Desember 2026):** aturan 60-30-10. Sekitar 60% latar (`page` Kapur), 30% struktur (`surface`, `ink`, garis, `backdrop`), dan 10% aksen (Nila) hanya untuk tombol utama, tautan, dan penanda fokus. Paling banyak satu tombol berlatar aksen per layar. Harga, ikon, pilihan, logo, dan blok bagian tidak memakai aksen. Nilainya di "Token timpaan halaman publik".
 - Satu tema terang; tidak mengikuti mode gelap sistem **[turunan C15]**.
 
 ## Token warna
@@ -57,6 +58,7 @@ Nama token **[turunan]**; nilainya tetap. Tabel ini dibaca `web/tests/design-tok
 | `placeholder-b` | #E6E0D5 | Foto pengganti: garis diagonal kedua |
 | `placeholder-ink` | #5B5446 | Foto pengganti: label dan ikon **[turunan C16]** |
 | `inactive-bg` | #EEEBE5 | Bagian "Tidak aktif" di panel: latar abu muda **[turunan C16]** |
+| `backdrop` | #E3E8EF | Bidang lapisan belakang pembuka katalog `/` ("Langit", `public-refresh`, 9 Desember 2026); tidak dipakai panel |
 
 Perubahan dari nilai mockup, ditetapkan pemilik repo, 23 November 2026:
 
@@ -118,6 +120,52 @@ Batas komponen yang wajib 3:1 adalah kolom isian, tombol sekunder bergaris, pili
 
 Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menandai komponen. Kartu tetap terbaca dari isinya, jadi keduanya tidak wajib 3:1. Pil status di atas foto kartu punya latar sendiri, sehingga teksnya diukur terhadap latar pil, bukan terhadap foto.
 
+## Token timpaan halaman publik
+
+Spec `public-refresh` (keputusan pemilik repo, 9 Desember 2026): halaman publik (`/`, `/kamar/{code}`, `/biaya-dan-aturan`, dan widget chat di halaman itu) memakai latar Kapur dan aksen Nila, sedangkan halaman pengelola tetap memakai nilai "Token warna". Ketiga token di tabel ini ditimpa hanya di `web/app/(public)/layout.tsx`, dari `PUBLIC_THEME_OVERRIDES` di `web/lib/public-theme.ts`. Utilitas Tailwind (`bg-page`, `bg-accent`, `text-accent`, `hover:bg-accent-hover`) dan penanda fokus membaca nilai timpaan di bawah layout itu.
+
+Tabel ini dibaca `web/tests/design-tokens.test.ts`: isinya harus sama persis dengan `PUBLIC_THEME_OVERRIDES` (tidak lebih dan tidak kurang), setiap token harus ada di "Token warna", dan layout harus memakai timpaan itu.
+
+| Token | Nilai di halaman publik | Nilai di halaman pengelola |
+| --- | --- | --- |
+| `page` | #F2F3EF | #F6F4EF |
+| `accent` | #1F3A7A | #0E6B5E |
+| `accent-hover` | #172C5E | #0A4F45 |
+
+Keterbatasan yang diterima (pemilik repo, 9 Desember 2026): poster A4 dan kartu bagikan yang dibuat dari panel tetap teal, karena halaman pengelola tidak diubah. Ikon situs (`web/app/icon.svg`) juga tetap teal.
+
+## Pasangan warna halaman publik
+
+Pasangan warna yang dipakai di halaman publik. Nama `page`, `accent`, dan `accent-hover` di tabel ini berarti nilai di "Token timpaan halaman publik"; token lain bernilai seperti "Token warna". Minimumnya sama dengan "Pasangan warna" (teks 4,5:1, batas komponen 3:1). Tabel ini dibaca `web/tests/design-tokens.test.ts`; kontras di kolom terakhir adalah hitungan, bukan hasil test.
+
+| Depan | Latar | Jenis | Minimum | Kontras hitungan |
+| --- | --- | --- | --- | --- |
+| `ink` | `page` | teks | 4.5 | 13,26 |
+| `ink-2` | `page` | teks | 4.5 | 7,00 |
+| `ink-3` | `page` | teks | 4.5 | 5,39 |
+| `ink` | `backdrop` | teks | 4.5 | 12,00 |
+| `ink-2` | `backdrop` | teks | 4.5 | 6,34 |
+| `ink-3` | `backdrop` | teks | 4.5 | 4,88 |
+| `ink` | `surface` | teks | 4.5 | 14,78 |
+| `accent` | `page` | teks | 4.5 | 9,69 |
+| `accent` | `surface` | teks | 4.5 | 10,80 |
+| `accent` | `backdrop` | teks | 4.5 | 8,77 |
+| `accent-hover` | `page` | teks | 4.5 | 12,09 |
+| `accent-hover` | `surface` | teks | 4.5 | 13,48 |
+| `surface` | `accent` | teks | 4.5 | 10,80 |
+| `surface` | `accent-hover` | teks | 4.5 | 13,48 |
+| `surface` | `ink` | teks | 4.5 | 14,78 |
+| `error-ink` | `page` | teks | 4.5 | 8,04 |
+| `control-line` | `page` | batas | 3 | 3,32 |
+| `control-line` | `surface` | batas | 3 | 3,70 |
+| `unconfirmed-line` | `page` | batas | 3 | 3,90 |
+| `accent` | `page` | batas | 3 | 9,69 |
+| `accent` | `surface` | batas | 3 | 10,80 |
+| `ink` | `surface` | batas | 3 | 14,78 |
+
+- `control-line` di atas `backdrop` hanya 3,01, jadi kolom isian, tombol bergaris, dan pilihan tidak diletakkan langsung di atas `backdrop`; tombol bergaris di sana punya latar `surface` sendiri.
+- Status tersedia tetap `available-ink` di atas `available-bg` ("Pasangan warna"); ronanya hijau, berbeda dari aksen Nila.
+
 ## Huruf
 
 - Plus Jakarta Sans lewat `next/font/google`, bagian dari `next` yang sudah terpasang, tanpa paket baru. Berkasnya diunduh saat `npm run build` dan disajikan dari `kost-web`, sehingga browser tidak meminta apa pun ke Google (`public-catalog` R7.10).
@@ -139,6 +187,7 @@ Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menan
 - Target sentuh: minimal 44 px untuk setiap tautan dan tombol mandiri. Tombol utama 48–52 px. Tautan di dalam kalimat dikecualikan.
 - Penanda fokus: garis 2 px `accent` dengan jarak 2 px **[turunan]**.
 - Bayangan halus hanya dipakai pada bilah WhatsApp yang menempel di halaman detail (`< 1024 px`) serta launcher dan panel mengambang chatbot (`>= 768 px`, `model-service-chatbot` R4).
+- Sejak `public-refresh` (pemilik repo, 9 Desember 2026), halaman publik punya lapisan depan: tombol utama, tombol WhatsApp kamar, pelat kode kamar di kartu, launcher chat, dan bilah WhatsApp memakai bayangan halus `shadow-front` (`0 6px 16px` warna `ink` 18%), bukan halo berwarna. Kartu tetap tanpa bayangan.
 
 ## Ikon
 

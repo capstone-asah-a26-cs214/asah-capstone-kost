@@ -6,7 +6,7 @@
 >
 > **Urutan:** token diubah lewat `docs/tampilan.md`, lalu `globals.css` dan `web/app/(public)/layout.tsx`, lalu `design-tokens.test.ts` (R7.4). Task 1 menyatukan ketiganya dalam satu commit supaya gerbang tetap hijau.
 
-- [ ] **Task 1 — Token publik: dokumen, timpaan di layout `(public)`, dan test token**
+- [x] **Task 1 — Token publik: dokumen, timpaan di layout `(public)`, dan test token**
   - Requirement: R2.1, R2.4, R2.5, R2.6, R2.7, R6.5, R7.4.
   - `docs/tampilan.md`: baris token `backdrop` di "Token warna"; tabel baru "Token timpaan halaman publik" dan "Pasangan warna halaman publik" (`design.md` 2.2, 2.3); bagian Arah dan Bentuk (bayangan lapisan depan).
   - `docs/keputusan.md`: baris baru untuk (a) dua isian profil kost tampil di `/`, (b) aksen publik Nila terpisah dari panel, dengan keterbatasan poster dan kartu bagikan tetap teal, (c) tetap satu huruf, (d) satu tautan listrik.
