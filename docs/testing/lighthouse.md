@@ -106,3 +106,39 @@ Desktop `/`, 3 putaran sesudah perbaikan (cek regresi): CLS 0,001 di setiap puta
 | Pemeriksaan pradeploy `kost-web` | `log-1555` | `ALL_PASS=True` (13 env, 0 variabel emulator, 417 berkas unggahan, 0 terlarang) |
 | Deploy B7 `kost-web` (env yang sama, `--service-account` `kost-web`) | `log-1556` | Revisi **`kost-web-00031-754`**, 100% trafik; rollback `kost-web-00030-x5v` tidak dipakai. `kost-ml` tidak berubah. |
 | Uji live baca-saja (tanpa POST) | `log-1558` | `/health` 200; `/` 200, dengan kelas tampilan memuat baru di HTML pertama dan daftar kamar ada (percobaan pertama `log-1557` gagal karena nama variabel `$home` di skrip pemeriksa bentrok dengan variabel bawaan PowerShell; `/health` sudah 200) |
+
+## 7. Sesudah `public-refresh` (9 Desember 2026)
+
+Spec `public-refresh` (`.kiro/specs/public-refresh/`, R7.1) mensyaratkan skor `/` dan `/kamar/CONTOH-01` tidak turun dari kolom "Sesudah" bagian 2. Pengukuran ini juga mencakup `/biaya-dan-aturan`.
+
+**Cara ukur.** Sama dengan bagian 1, kecuali kodenya: commit `0898440` (setelah Task 9 spec itu), dengan build `log-1637`. Datanya pun sama: seed `log-1638`, 6 kamar simulasi, profil kost kosong. Karena profilnya kosong, judul pembuka adalah judul umum dan butir listrik tidak tampil.
+
+Laporan tersimpan di `F:\kost-scratch\lighthouse\public-refresh\` (3 putaran per halaman per mode, `log-1639`) dan `public-refresh-cls\` (10 putaran HP `/` dan halaman kamar, `log-1640`). Ringkasan ada di `log-1641` (skor) dan `log-1642` (CLS).
+
+**Skor (median 3 putaran).** Urutan: Performance / Accessibility / Best Practices / SEO.
+
+| Halaman | Mode | Dasar (bagian 2, sesudah) | `public-refresh` | LCP dasar | LCP `public-refresh` |
+| --- | --- | --- | --- | --- | --- |
+| `/` | HP | 99 / 100 / 100 / 92 | 100 / 100 / 100 / 92 | 2.224 | 930 |
+| `/` | Desktop | 100 / 100 / 100 / 92 | 100 / 100 / 100 / 92 | 252 | 377 |
+| `/kamar/CONTOH-01` | HP | 99 / 100 / 100 / 92 | 99 / 100 / 100 / 92 | 2.046 | 1.287 |
+| `/kamar/CONTOH-01` | Desktop | 100 / 100 / 100 / 92 | 100 / 100 / 100 / 92 | 313 | 312 |
+| `/biaya-dan-aturan` | HP | 99 / 100 / 100 / 91 | 99 / 100 / 100 / 91 | 757 | 755 |
+| `/biaya-dan-aturan` | Desktop | 100 / 100 / 100 / 91 | 100 / 100 / 100 / 91 | 208 | 570 |
+
+Tidak ada skor yang turun dari dasar.
+
+**CLS dan LCP HP (10 putaran).**
+
+| Halaman | CLS median | CLS terburuk | LCP median | LCP terburuk | Performance median / terendah |
+| --- | --- | --- | --- | --- | --- |
+| `/` | 0,000 | **0,000** | 914 ms | 923 ms | 100 / 93 |
+| `/kamar/CONTOH-01` | 0,000 | 0,005 | 1.285 ms | 2.157 ms | 99,5 / 98 |
+
+**Catatan.**
+
+- **Elemen LCP `/` di HP berganti.** Sebelumnya foto kartu pertama (2.224 ms); kini paragraf pembuka (930 ms; 906–923 ms pada 10 putaran). Pembuka kini memakai bidang belakang dan judul besar, sehingga teks pembuka menjadi elemen terbesar di layar pertama HP.
+- **Elemen LCP `/` di Desktop berganti.** Sebelumnya H1 (252 ms); kini foto kartu kedua (377 ms). Judul baru lebih pendek daripada judul lama, jadi foto kartu menjadi elemen terbesar. Skor Performance tetap 100.
+- **`/biaya-dan-aturan` Desktop.** LCP 570 ms di dua putaran dan 208 ms di satu putaran; Performance tetap 100. Halaman ini hanya berubah warna (Task 7). Perbedaan ini dianggap variasi antarputaran (asumsi, tidak dibuktikan lebih jauh).
+- **Satu putaran HP `/` dengan Performance 93** (putaran ke-10 dari 10). LCP-nya 923 ms dan CLS 0,000, sama dengan putaran lain. Median tetap 100.
+- **CLS halaman kamar Desktop 0,017** di setiap putaran, sama dengan dasar (bagian 2, `after`). Sumbernya kartu "Bagikan kamar ini", yang tidak diubah spec ini.

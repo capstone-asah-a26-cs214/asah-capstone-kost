@@ -277,3 +277,41 @@ Tidak bisa diperiksa dari tangkapan layar:
 | Tangkapan layar `UPDATE_SCREENSHOTS=1` | `log-1634` | 7/7 lulus, 13 berkas diperbarui |
 | `npm run test:all` | `log-1635` | Unit 95 / 1.610, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` | `log-1636` | 350/350 lulus |
+
+## Task 10 — Lighthouse, catatan uji, dan status
+
+Pengukuran memakai cara `docs/testing/lighthouse.md` bagian 1 dengan skrip yang sama di `F:\kost-scratch\lighthouse\`:
+
+- build produksi lokal `log-1637` dari commit `0898440`;
+- emulator dengan 6 kamar simulasi dan 4 FAQ (seed `log-1638`), tanpa profil kost;
+- server standalone di `localhost:3200`;
+- Lighthouse 13.7.0 lewat `npx`.
+
+Hasil lengkap: `docs/testing/lighthouse.md` bagian 7.
+
+- R7.1: tidak ada skor `/` atau `/kamar/CONTOH-01` yang turun dari dasar, di HP maupun Desktop. `/` HP naik dari 99 ke 100 (median). `/biaya-dan-aturan` juga tidak turun.
+- CLS HP `/` 0,000 di 10 dari 10 putaran; halaman kamar paling tinggi 0,005.
+- R7.2 (perbaiki bila turun): tidak diperlukan.
+
+Setelah pengukuran, server dan emulator dihentikan; port 3200, 4400, 4500, 8080, 9099, dan 9199 kosong lagi.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `npm run build`, `prepare-standalone` | `log-1637` | berhasil |
+| Seed emulator | `log-1638` | 6 kamar simulasi, 4 FAQ |
+| Lighthouse 3 halaman × 2 mode × 3 putaran | `log-1639` | 18/18 putaran selesai (exit 0) |
+| Lighthouse 10 putaran HP `/` dan halaman kamar | `log-1640` | 20/20 putaran selesai (exit 0) |
+| Ringkasan skor | `log-1641` | tabel di `lighthouse.md` bagian 7 |
+| Ringkasan CLS | `log-1642` | CLS terburuk `/` 0,000; halaman kamar 0,005 |
+| Pindai nilai privat pada baris tambahan Task 10 | `log-1643` | 75 baris: 0 deret 10 digit, 0 tautan Maps, 0 URL |
+| `npm test` setelah dokumen diperbarui (termasuk `doc-links`, `evidence-map`, `repo-secrets`) | `log-1644` | 95 berkas / 1.610 test lulus |
+
+## Ringkasan dan keterbatasan spec
+
+- Sepuluh task selesai. Gerbang terakhir yang menyentuh kode `web` (Task 8): unit 95 berkas / 1.610 test, emulator 49 / 848, e2e 350/350. Gerbang yang sama diulang di Task 9 dengan hasil yang sama.
+- Percobaan negatif: Task 4 (bagian di atas), berhasil gagal sesuai harapan, lalu berkas dikembalikan dari salinan dan hash-nya sama.
+- Keterbatasan:
+  - **Teal di luar halaman publik.** Poster A4 dan kartu bagikan dibuat dari panel, sehingga tetap memakai aksen teal; begitu juga ikon situs (`web/app/icon.svg`). Ini dicatat sebagai keterbatasan atas keputusan pemilik repo (Q1).
+  - **Ruang cadangan.** Pembuka menyisakan ruang kosong untuk judul dan fakta (Task 9, temuan 1 dan 2). Ruang itu sengaja ada demi CLS 0.
+  - **Lighthouse lokal.** Lighthouse diukur lokal dengan profil kost kosong. Judul berjenis kelamin dan butir listrik diuji e2e, tetapi tidak diukur Lighthouse. Skor live bisa berbeda.
+  - **Belum di-deploy.** Spec ini belum di-deploy, sesuai instruksi.

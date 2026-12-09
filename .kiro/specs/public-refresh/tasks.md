@@ -61,7 +61,7 @@
   - Jalankan `responsive-public.spec.ts` dengan penulisan tangkapan layar untuk memperbarui 13 berkas di `docs/testing/responsive-public/`.
   - Baca setiap tangkapan layar; catat temuan visual dan yang tidak bisa diperiksa.
 
-- [ ] **Task 10 — Lighthouse, catatan uji, dan status**
+- [x] **Task 10 — Lighthouse, catatan uji, dan status**
   - Requirement: R7.1, R7.2.
   - Ukur dengan cara `docs/testing/lighthouse.md` bagian 1 untuk `/` dan `/kamar/CONTOH-01` (HP dan desktop, 3 putaran) ditambah 10 putaran HP `/` untuk CLS; laporan di `F:\kost-scratch\lighthouse\public-refresh\`.
   - Bila ada skor di bawah dasar: perbaiki, lalu ukur ulang (R7.2).
