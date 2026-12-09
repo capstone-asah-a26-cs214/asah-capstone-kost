@@ -177,7 +177,7 @@ Tidak ada skor yang turun dari dasar.
 - **SEO `/` naik dari 92 ke 100** pada kedua keadaan profil: audit `meta-description` kini lulus (skor 1; sebelumnya 0).
   - Penyebabnya: karena route `/` kini menunggu data sebelum mengirim HTML, Next.js menaruh metadata di `<head>`, tidak lagi dialirkan ke `<body>`. Pada HTML yang disimpan, `<meta name="description">` berada di byte 1.013 dan `</head>` di byte 2.221.
   - Halaman kamar dan `/biaya-dan-aturan` tidak berubah: SEO 92 dan 91, `meta-description` tetap 0. Keputusan "Meta description dialirkan" tetap berlaku untuk keduanya.
-- **TTFB lokal 2–7 ms.** Firestore di sini adalah emulator lokal. Di Cloud Run, byte pertama `/` kini ikut menunggu pembacaan Firestore sungguhan, sebanyak yang belum diukur di sini. Tidak diukur live, karena spec ini belum dideploy.
+- **TTFB lokal 2–7 ms.** Firestore di sini adalah emulator lokal. Di Cloud Run, byte pertama `/` kini ikut menunggu pembacaan Firestore sungguhan, sebanyak yang belum diukur di sini. *Diukur live sesudah deploy `kost-web-00033-vqz` (9 Desember 2026, `docs/testing/gcp-deployment.md`): `/` median 146–163 ms hangat, `/biaya-dan-aturan` 98–99 ms; Lighthouse live tidak dijalankan.*
 - **Elemen LCP.**
   - Desktop dengan profil terisi: H1 berjenis lebih panjang, sehingga menjadi elemen terbesar (222 ms).
   - Desktop dengan profil kosong: foto kartu kedua, seperti di bagian 7.

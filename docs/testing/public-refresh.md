@@ -490,3 +490,42 @@ Permintaan pemilik repo, 9 Desember 2026, sesudah Task 10. Semua commit `public-
   - Penyebabnya belum terbukti. Dugaan (**asumsi**): koneksi keep-alive yang dipakai ulang oleh `request` ditutup server tepat saat permintaan dikirim.
 - `rooms-photos.spec.ts:393` "saves the alternative text of a photo …" (run 1): pelanggaran strict mode, karena dua elemen `role="status"` tampil sekaligus ("Menghitung perkiraan harga pasar…" dan "Teks alternatif tersimpan."). Ini soal urutan waktu di panel; lulus di `log-1669` dan run 3.
 - `photo-upload-body.spec.ts:230` "never treats the bytes after a lying Content-Length …" (run 2): status `null`. Ini kegagalan lama yang sudah tercatat di `docs/STATUS.md` (`catalog-reach`: penyebab `photo-upload-body` status `null` belum terbukti; pernah gagal di `log-1467`).
+
+## Deploy ke produksi (9 Desember 2026)
+
+Izin pemilik repo hanya untuk `kost-web`; `kost-ml` tidak berubah. Rincian prosedur, pemeriksaan env, dan log ada di `docs/testing/gcp-deployment.md`, "Deploy `public-refresh`".
+
+**Revisi.**
+
+- **`kost-web-00033-vqz`** (commit `4c4884f`) melayani 100% trafik.
+- Rollback `kost-web-00032-xn2` disiapkan, tetapi tidak dipakai.
+- 0 entri `ERROR` di log revisi baru.
+
+**Env.** Diambil dari revisi `00032-xn2`, bukan diketik ulang.
+
+- Satu perbaikan atas izin pemilik: `KOST_ADDRESS` posisi 38 diubah dari U+003F (`?`, rusak di deploy lama dari Windows; seharusnya en dash U+2013) menjadi U+002D.
+- 12 nilai lain sama persis.
+
+**Uji asap live** (`log-1682`):
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| `/`, `/kamar/B-16`, `/biaya-dan-aturan` | 200, masing-masing satu H1 |
+| Profil produksi (baca-saja) | `gender` `putra`, `electricityIncluded` `termasuk` |
+| H1 di HTML pertama `/` | "Kost putra dekat kampus UPN Surabaya", tepat satu, sesuai profil |
+| Urutan di HTML pertama | H1 byte 6.799, fakta 8.281, `hero-chips` 8.341, segmen alir pertama 11.299; butir listrik ada, sebelum segmen alir |
+| Ruang cadangan | 0 kelas `min-h-[2lh]` atau `min-h-[166px]` |
+| Alamat | Bentuk yang benar: 6 kali di `/`, 2 kali di halaman kamar. Bentuk dengan `?`: 0 |
+| Widget chat (browser 360×800, satu pertanyaan harga) | Jawaban tampil dalam 3,9 s; `POST /api/chat` tepat 1, status 200, `reply_type` `answer`, `intent` `price` |
+| `/health`, `/pengelola` tanpa sesi | 200, 307 |
+
+**TTFB live** (`curl`, tanpa cookie; median dari 5 permintaan hangat):
+
+| Run | `/` permintaan pertama | `/` hangat | `/biaya-dan-aturan` hangat |
+| --- | --- | --- | --- |
+| `log-1681` | 364 ms | 163 ms (143–181) | 99 ms (96–107) |
+| `log-1682` | 148 ms | 146 ms (132–161) | 98 ms (93–104) |
+
+- Permintaan pertama `log-1681` adalah permintaan pertama ke revisi baru. Instance-nya sudah dinyalakan Cloud Run saat deploy, jadi angka ini bukan pengukuran dingin yang dipaksa.
+- Selisih sekitar 50–65 ms antara `/` dan `/biaya-dan-aturan` adalah biaya route blocking: pembacaan kamar, profil, dan FAQ sebelum HTML dikirim.
+- Lighthouse live tidak dijalankan.

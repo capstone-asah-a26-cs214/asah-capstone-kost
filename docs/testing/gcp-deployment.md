@@ -730,6 +730,77 @@ Keputusan pemilik repo, 8 Desember 2026 (`room-management` R12, R13; `docs/keput
 5. **Cek live sesudah penghapusan (`log-1590`):** `GET /health` 200, `GET /` 200 dengan **20** kartu kamar, `GET /pengelola` tanpa sesi 307, revisi `kost-web-00032-xn2`.
 6. Rollback tidak diperlukan. Riwayat (`roomStatusEvents`, `whatsappClickDays`, `visitDays`, `maintenanceLogs`, `chatEvents`) tidak disentuh.
 
+### Deploy `public-refresh` (`kost-web` B7, 9 Desember 2026)
+
+Izin pemilik repo, 9 Desember 2026: deploy hanya `kost-web`; `kost-ml` tidak berubah. Env harus sama dengan revisi aktif `kost-web-00032-xn2`, diambil dari revisi itu (tidak diketik ulang), dan berkasnya hanya di `F:\kost-scratch\`.
+
+- Isi rilis: commit `4c4884f`, yaitu `public-refresh` Task 1–12.
+- Gerbang sebelum deploy (`docs/testing/public-refresh.md`, Task 12):
+  - `tsc` dan `lint` 0 (`log-1665`);
+  - unit 96/1.618 dan emulator 49/848 (`log-1666`);
+  - e2e 353/353 pada run ke-3 (`log-1671`).
+- Skrip bantu ada di `F:\kost-scratch\deploy-tools\`, di luar repo:
+  - `export-revision-env.ps1` (baru);
+  - `check-env-file-vs-revision.ps1` (baru);
+  - `predeploy-check.ps1`, ditambah parameter `-EnvFileOverride`;
+  - `live-check.ps1`, ditambah sakelar `-PublicRefresh`;
+  - `live-chat-widget.mjs` (baru, Playwright headless).
+
+  Semuanya hanya mencetak nama, jumlah, boolean, dan kode karakter. URL layanan disamarkan, dan baris yang memuat nilai privat diblokir; uji diri lulus (`log-1680`).
+
+1. **Ekspor env dari `kost-web-00032-xn2` (`log-1674`).**
+   - Isi berkas `web-env-from-00032-xn2.yaml`:
+     - 13 variabel;
+     - 0 `valueFrom`;
+     - 0 variabel emulator.
+   - Berkas dibaca ulang dan isinya sama dengan revisi.
+   - Kondisi revisi saat itu:
+     - SA `kost-web`, `1Gi`, `maxScale` 2;
+     - trafik 100%;
+     - `kost-ml` aktif di `kost-ml-00019-xzt` (100%).
+2. **Temuan: alamat rusak di revisi lama.** Dibandingkan dengan `web-env-stage-b.yaml`, 12 nilai sama. `KOST_ADDRESS` berbeda di posisi 38:
+   - berkas: en dash (U+2013);
+   - revisi `00032-xn2`: `?` (U+003F).
+
+   Artinya karakter non-ASCII itu rusak saat deploy lama dari Windows, dan situs live menampilkan `?` di alamat.
+3. **Perbaikan atas izin pemilik.** Posisi 38 diganti `-` (U+002D) dengan alat Edit (`log-1676`). Hasilnya:
+   - berkas tetap UTF-8 tanpa BOM, 13 variabel;
+   - 12 nilai lain sama persis dengan revisi `00032-xn2`;
+   - karakter alamat lainnya sama;
+   - 0 `?`, 0 karakter non-ASCII.
+4. **Pemeriksaan pradeploy.**
+   - Run 1 (`log-1675`, sebelum perbaikan): `ALL_PASS=True`, 432 berkas diunggah, `HEAD=4c4884f`.
+   - Run 2 (`log-1677`, sesudah perbaikan): `ALL_PASS=True`, `FORBIDDEN=0`.
+5. **Deploy (`log-1678`).** Perintah B7 dari folder `web`:
+   - `--source .`, `--service-account` `kost-web`;
+   - `--memory 1Gi`, `--max-instances 2`;
+   - `--env-vars-file` berkas di atas.
+
+   Hasil: revisi **`kost-web-00033-vqz`**, 100% trafik. Target rollback yang disiapkan: `kost-web-00032-xn2` (tidak dipakai).
+6. **Verifikasi revisi (`log-1679`, `log-1683`).**
+   - SA `kost-web`, `1Gi`, `maxScale` 2, 13 env, 0 variabel emulator.
+   - Env sama dengan berkas deploy untuk ke-13 nama. Dibandingkan `00032-xn2`, hanya `KOST_ADDRESS` yang berbeda: posisi 38 kini U+002D.
+   - 0 entri `ERROR` dan 0 `ConfigError` untuk revisi baru.
+   - `kost-ml` tetap `kost-ml-00019-xzt`, 100%.
+7. **Uji asap live (`log-1681`, `log-1682`).**
+   - Halaman: `/`, `/kamar/B-16`, dan `/biaya-dan-aturan` 200. `/health` 200. `/pengelola` tanpa sesi 307.
+   - HTML pertama `/` memuat H1 "Kost putra dekat kampus UPN Surabaya", sesuai profil produksi (`gender` `putra`, `electricityIncluded` `termasuk`; dibaca lewat Firestore REST baca-saja dengan *field mask*).
+   - Judul, butir fakta, dan butir listrik datang sebelum segmen alir pertama: H1 di byte 6.799, fakta di 8.281, `S:0` di 11.299. Tidak ada kelas ruang cadangan.
+   - Alamat yang benar muncul 6 kali di `/` dan 2 kali di halaman kamar. Varian dengan `?` muncul 0 kali.
+   - Widget chat dibuka di browser 360×800, lalu satu pertanyaan dikirim. Tepat 1 `POST /api/chat` (status 200; `reply_type` `answer`, `intent` `price`), ditambah 1 pemanasan.
+   - Run 1 berhenti di cek `/pengelola`, karena `Invoke-WebRequest` melempar error pada redirect; ini kesalahan skrip, sudah diganti `curl`. Chat belum terkirim di run 1.
+8. **TTFB live**, dengan `curl` tanpa cookie. "Pertama" adalah permintaan pertama ke `/`, bukan pengukuran dingin yang dipaksa; lihat catatan di bawah.
+
+   | Run | Permintaan pertama `/` | `/`, 5× hangat (median; min–maks) | `/biaya-dan-aturan`, 5× hangat (median; min–maks) |
+   | --- | --- | --- | --- |
+   | `log-1681` | 364 ms | 163 ms; 143–181 | 99 ms; 96–107 |
+   | `log-1682` | 148 ms | 146 ms; 132–161 | 98 ms; 93–104 |
+
+   Catatan:
+   - Cloud Run sudah menyalakan satu instance saat deploy. Jadi 364 ms adalah permintaan pertama ke revisi baru, bukan pengukuran dingin yang dipaksa.
+   - Selisih `/` dengan `/biaya-dan-aturan` (sekitar 50–65 ms) adalah waktu membaca kamar, profil, dan FAQ sebelum HTML dikirim.
+9. Rollback tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
