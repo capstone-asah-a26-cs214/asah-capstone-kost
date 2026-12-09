@@ -45,7 +45,31 @@
       "Bash(*&& cat <<*)",
       "Bash(tee *)",
       "Bash(*| tee *)",
-      "Bash(*|tee *)"
+      "Bash(*|tee *)",
+      "Bash(python)",
+      "Bash(python -)",
+      "Bash(python - *)",
+      "Bash(python <<*)",
+      "Bash(python3)",
+      "Bash(python3 -)",
+      "Bash(python3 - *)",
+      "Bash(python3 <<*)",
+      "Bash(py)",
+      "Bash(py -)",
+      "Bash(py - *)",
+      "Bash(py <<*)",
+      "Bash(*/python -)",
+      "Bash(*/python - *)",
+      "Bash(*/python3 -)",
+      "Bash(*/python3 - *)",
+      "Bash(perl)",
+      "Bash(perl *)",
+      "Bash(*/perl *)",
+      "PowerShell(*| python*)",
+      "PowerShell(*|python*)",
+      "PowerShell(*| py -*)",
+      "PowerShell(perl *)",
+      "PowerShell(*| perl*)"
     ]
   }
 }

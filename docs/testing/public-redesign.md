@@ -183,3 +183,37 @@ Temuan:
 | `tsc`, `lint`, `catalog-layout.test.ts` | `log-1742` | 0 error, 0 masalah, 11/11 lulus |
 | `npm run test:e2e` | `log-1743` | **363/363 lulus** |
 | `npm run test:all` ulang dengan test final | `log-1744` | Unit 99 / 1.667, emulator 49 / 848, semua lulus |
+
+## Perbaikan aturan deny (sebelum Task 7, commit sendiri)
+
+Latar: pada 9 Desember 2026 pukul 22.26 UTC perintah berikut dijalankan lewat Bash dan tidak ditolak aturan deny lama (`Bash(python - <<*)`, `Bash(*&& python - <<*)`):
+
+```
+cd "/f/github repo/capstone-asah" && python - <<'X' 2>/dev/null || echo skip
+X
+true
+```
+
+Isi heredoc kosong, jadi tidak ada berkas yang ditulis; Python membuka REPL, menunggu 120 detik, lalu dihentikan dengan TaskStop. Catatan izin di transkrip: `"decision":"accept","source":"config","reasonType":"mode"` (tidak ada aturan deny yang cocok). Dokumen Claude Code menyatakan perintah majemuk dipecah per `&&`, `||`, `;`, `|`, dan baris baru, lalu tiap subperintah dicocokkan; deny berlaku di semua mode. **[turunan]** Dugaan penyebab: heredoc dan pengalihan dibuang sebelum dicocokkan, sehingga teks yang dicocokkan tidak memuat `<<`. Dugaan ini belum dibuktikan. Perubahan isi komponen multi-baris lewat `perl -0pi` di Task 5 dan 6 sudah diungkapkan di bagian task itu.
+
+Perubahan:
+
+- `.claude/settings.json`: 24 pola deny baru, aturan lama tetap. Daftar dan alasannya di `docs/keputusan.md` (baris "Aturan deny tambahan"). Semua `perl` diblokir, bukan hanya `-pi` dan `-0pi`.
+- Mulai sekarang, isi komponen lebih dari satu baris hanya diubah lewat Edit atau Write (`CLAUDE.md` bagian 2). Penggantian mekanis satu baris tetap boleh lewat `sed -i`, dicatat di sini.
+
+Verifikasi dua arah, `F:\kost-scratch\log-1745-deny-check.txt`. Perintah uji aman bila ternyata lolos (badan Python `raise SystemExit(0)`; perl ke berkas yang tidak ada).
+
+| Arah | Perintah | Hasil |
+| --- | --- | --- |
+| Ditolak | `python`, `python -`, `python - <<'X' … X`, `echo a && python - <<…`, bentuk perintah 9 Desember | ditolak |
+| Ditolak | `python3 -`, `python3 - <<…`, `py -`, `py - <<…` | ditolak |
+| Ditolak | `perl -0pi -e 1 no-such-file.txt`, `perl -pi …`, `/usr/bin/perl -pi …` | ditolak |
+| Ditolak | `ml/.venv/Scripts/python -`, `ml/.venv/Scripts/python - <<…` (path) | ditolak |
+| Ditolak | PowerShell `'…' \| python -`, `'x' \| perl -ne 1`, `perl -pi …` | ditolak |
+| Diizinkan | `.venv/Scripts/python -m pipelines.question_classification --help` | jalan, exit 0 |
+| Diizinkan | `.venv/Scripts/python -m pytest --version` | jalan, pytest 9.2.0 |
+| Diizinkan | `python -m pytest --version` (Python global) | tidak ditolak; exit 1 "No module named pytest" karena pytest tidak terpasang di Python global |
+| Diizinkan | `git status`, `sed --version` | jalan |
+| Diizinkan | `npm run test:all` (`log-1745-test-all.txt`) | jalan; unit 99 / 1.667, emulator 49 / 848, semua lulus |
+
+Keterbatasan: pesan penolakan tidak menyebut aturan mana yang cocok. Bentuk path (`ml/.venv/Scripts/python -`, `/usr/bin/perl`) hanya bisa cocok dengan pola berwildcard depan (`*/python -`, `*/perl *`), kecuali bila Claude Code menormalkan path; penolakannya terbukti, tetapi pola mana yang menangkap tidak bisa dibuktikan satu per satu. Belum tercakup: `python -c`, `node -e`, `bash -c '…'`, dan interpreter lewat path Windows bergaris miring terbalik.
