@@ -197,7 +197,7 @@ test("hides chat widget completely on / and /kamar/{code} when ML_BASE_URL is em
   const catalogRes = await page.goto(`${serverUrl(NO_ML_PORT)}/`);
   expect(catalogRes?.status()).toBe(200);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Lihat kamar, harga, dan statusnya sebelum datang." }),
+    page.getByRole("heading", { level: 1, name: "Kost dekat kampus UPN Surabaya" }),
   ).toBeVisible();
   await expect(page.getByTestId("chat-widget")).toHaveCount(0);
   await expect(page.getByText("Tanya chatbot")).toHaveCount(0);

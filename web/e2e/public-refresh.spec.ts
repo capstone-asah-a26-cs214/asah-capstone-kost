@@ -1,10 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { Timestamp } from "firebase-admin/firestore";
 import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
-import { clearFirestore, seedRoom } from "./helpers";
+import { clearFirestore, db, seedRoom } from "./helpers";
 import { signInAsManager } from "./panel-helpers";
 
 // Spec public-refresh, on the standalone build with the emulators. Rooms are
-// made up (codes E2E-R-...); nothing reaches a real project.
+// made up (codes E2E-R-...); the kost profile is set by the test; nothing
+// reaches a real project.
 
 const rgb = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -14,6 +16,50 @@ const rgb = (hex: string) => {
 const PANEL_ACCENT = rgb("#0E6B5E");
 const PUBLIC_ACCENT = rgb(PUBLIC_THEME_OVERRIDES.accent);
 const PUBLIC_PAGE = rgb(PUBLIC_THEME_OVERRIDES.page);
+
+const SIZES = [
+  { width: 360, height: 800 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+  { width: 1920, height: 1080 },
+] as const;
+
+const GENERAL_TITLE = "Kost dekat kampus UPN Surabaya";
+
+type Gender = "putra" | "putri" | "campur";
+type Electricity = "termasuk" | "tidak" | "tidak_diketahui";
+
+async function setKostProfile(gender: Gender, electricityIncluded: Electricity): Promise<void> {
+  await db().doc("siteSettings/kostProfile").set({
+    gender,
+    electricityIncluded,
+    sharedFacilities: [],
+    nearestCampus: null,
+    distNearestCampusKm: null,
+    officialDataFrom: "2026-12-01",
+    updatedAt: Timestamp.now(),
+  });
+}
+
+// Two available rooms, one with AC in the front house and one without in the
+// back house, so all four facts can show.
+async function seedAllFactRooms(): Promise<void> {
+  await seedRoom("E2E-R-02", { status: "available", hasAc: false, houseLocation: "back" });
+}
+
+const hero = (page: Page) => page.getByTestId("catalog-hero");
+
+// Opens / and waits until the streamed parts (facts, primary button, Lokasi)
+// have replaced their fallbacks.
+async function openCatalog(page: Page): Promise<void> {
+  const response = await page.goto("/");
+  expect(response?.status()).toBe(200);
+  await expect(hero(page).getByTestId("hero-chips")).toBeVisible();
+  await expect(page.getByTestId("hero-available-cta")).toHaveCount(1);
+  await expect(page.getByTestId("site-location")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
 
 test.beforeEach(async () => {
   await clearFirestore();
@@ -48,5 +94,180 @@ test.describe("public page tokens (R2.5, R2.6)", () => {
     await expect(addRoom).toBeVisible();
     expect(await addRoom.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PANEL_ACCENT);
     await expect(page.locator('[data-theme="public"]')).toHaveCount(0);
+  });
+});
+
+test.describe("mirror test on the first screen at 360 px (R1)", () => {
+  const cases: { name: string; profile: [Gender, Electricity] | null; title: string; electricity: boolean }[] = [
+    { name: "men's kost, electricity included", profile: ["putra", "termasuk"], title: "Kost putra dekat kampus UPN Surabaya", electricity: true },
+    { name: "women's kost, electricity not included", profile: ["putri", "tidak"], title: "Kost putri dekat kampus UPN Surabaya", electricity: false },
+    { name: "mixed kost, electricity unknown", profile: ["campur", "tidak_diketahui"], title: GENERAL_TITLE, electricity: false },
+    { name: "no profile", profile: null, title: GENERAL_TITLE, electricity: false },
+  ];
+
+  for (const item of cases) {
+    test(`${item.name}: title, facts, and one primary button above the fold (R1.1–R1.7)`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await seedAllFactRooms();
+      if (item.profile) await setKostProfile(...item.profile);
+
+      const response = await page.goto("/");
+      expect(response?.status()).toBe(200);
+      const title = page.getByRole("heading", { level: 1 });
+      await expect(title).toHaveText(item.title);
+
+      const facts = hero(page).getByTestId("hero-chips").locator(":scope > li");
+      const expected = [
+        "2 kamar tersedia",
+        ...(item.electricity ? ["Listrik termasuk harga kamarLihat biaya & aturan kost"] : []),
+        "Ada kamar ber-AC",
+        "Rumah depan & belakang",
+      ];
+      await expect(facts).toHaveText(expected);
+      await expect(hero(page).getByText(/putra|putri|campur/i)).toHaveCount(item.title === GENERAL_TITLE ? 0 : 1);
+
+      const electricity = page.getByTestId("hero-fact-electricity");
+      await expect(electricity).toHaveCount(item.electricity ? 1 : 0);
+      // R1.2, R1.2a: one link to /biaya-dan-aturan in the opening while the
+      // electricity fact shows. No FAQ is seeded, so otherwise there is none.
+      await expect(hero(page).locator('a[href="/biaya-dan-aturan"]')).toHaveCount(item.electricity ? 1 : 0);
+      if (item.electricity) {
+        await expect(electricity.getByRole("link")).toHaveText("Lihat biaya & aturan kost");
+      }
+      // R1.5: no note about the charge for high-wattage appliances.
+      expect(await hero(page).innerText()).not.toMatch(/watt|setrika|biaya tambahan|tambahan biaya/i);
+
+      // R1.7: one primary button, also on the phone, with the front shadow.
+      const cta = hero(page).getByTestId("hero-available-cta");
+      await expect(cta).toHaveCount(1);
+      await expect(cta).toHaveText("Lihat kamar tersedia");
+      await expect(cta).toHaveAttribute("href", "/?tersedia=1#kamar");
+      expect(await cta.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
+      expect(await cta.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+      await expect(page.getByTestId("hero-whatsapp-cta")).toBeHidden();
+
+      // Mirror test: title, facts, and the button on the first screen.
+      for (const locator of [title, hero(page).getByTestId("hero-chips"), cta]) {
+        const box = await locator.boundingBox();
+        expect(box).not.toBeNull();
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
+      }
+    });
+  }
+
+  test("the primary button reads 'Lihat semua kamar' when no room is available (R1.7)", async ({ page }) => {
+    await clearFirestore();
+    await seedRoom("E2E-R-03", { status: "occupied" });
+    await openCatalog(page);
+    const cta = hero(page).getByTestId("hero-available-cta");
+    await expect(cta).toHaveText("Lihat semua kamar");
+    await expect(cta).toHaveAttribute("href", "#kamar");
+    await expect(page.getByTestId("hero-chip-available")).toHaveCount(0);
+  });
+
+  test("the available fact keeps text, a check icon, and a green that differs from the button (R2.4)", async ({ page }) => {
+    await openCatalog(page);
+    const available = page.getByTestId("hero-chip-available");
+    await expect(available).toHaveText("1 kamar tersedia");
+    await expect(available.locator("svg")).toHaveCount(1);
+    const pillColor = await available.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const ctaColor = await hero(page).getByTestId("hero-available-cta").evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(pillColor).not.toBe(ctaColor);
+    expect(await available.evaluate((el) => getComputedStyle(el).color)).not.toBe(ctaColor);
+  });
+});
+
+test.describe("the opening keeps its place while profile and facts load (R1.1a, R1.9)", () => {
+  for (const size of SIZES) {
+    test(`at ${size.width} px the gendered title and the full list fit the space kept for them`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await seedAllFactRooms();
+
+      await openCatalog(page);
+      const general = await page.getByRole("heading", { level: 1 }).boundingBox();
+
+      await setKostProfile("putra", "termasuk");
+      await openCatalog(page);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Kost putra dekat kampus UPN Surabaya");
+      const gendered = await page.getByRole("heading", { level: 1 }).boundingBox();
+      expect(gendered?.height).toBe(general?.height);
+
+      // The box of the facts is kept at its reserved height with all four facts.
+      const list = await hero(page).getByTestId("hero-chips").boundingBox();
+      const box = await hero(page).getByTestId("hero-chips").locator("xpath=..").boundingBox();
+      expect(box?.height).toBe(166);
+      expect(list?.height ?? 0).toBeLessThanOrEqual(166);
+    });
+  }
+});
+
+test.describe("back layer and motion (R3, R4)", () => {
+  test("the drawing is decorative, sits behind the text, and is the only element moved by scrolling", async ({ page }) => {
+    await openCatalog(page);
+    const houses = page.getByTestId("hero-houses");
+    await expect(houses).toHaveAttribute("aria-hidden", "true");
+    await expect(houses.locator("text")).toHaveCount(0);
+    expect(await houses.evaluate((el) => getComputedStyle(el).animationName)).toBe("hero-houses-drift");
+
+    const timelines = await page.evaluate(
+      () =>
+        Array.from(document.querySelectorAll<HTMLElement | SVGElement>("*")).filter(
+          (el) => getComputedStyle(el).getPropertyValue("animation-timeline") !== "auto",
+        ).length,
+    );
+    expect(timelines).toBe(1);
+
+    // R4.5: no entrance animation on the text and the button of the first screen.
+    for (const testId of ["catalog-hero", "hero-available-cta"]) {
+      expect(await page.getByTestId(testId).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    }
+    expect(await page.getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  });
+
+  test("the drawing stays still when reduced motion is asked (R4.3)", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openCatalog(page);
+    expect(await page.getByTestId("hero-houses").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  });
+
+  for (const size of SIZES) {
+    test(`at ${size.width} px no text of the opening lies over the drawing (R3.3)`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await seedAllFactRooms();
+      await setKostProfile("putra", "termasuk");
+      await openCatalog(page);
+      const houses = await page.getByTestId("hero-houses").boundingBox();
+      expect(houses).not.toBeNull();
+      const texts = hero(page).locator("h1, p, li, a");
+      for (let i = 0; i < (await texts.count()); i += 1) {
+        const box = await texts.nth(i).boundingBox();
+        if (!box || !houses) continue;
+        const overlaps =
+          box.x < houses.x + houses.width &&
+          houses.x < box.x + box.width &&
+          box.y < houses.y + houses.height &&
+          houses.y < box.y + box.height;
+        expect(overlaps, `${await texts.nth(i).innerText()} overlaps the drawing`).toBe(false);
+      }
+    });
+  }
+
+  test("from 1024 px the Lokasi card covers part of the drawing (R3.6)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openCatalog(page);
+    const houses = await page.getByTestId("hero-houses").boundingBox();
+    const location = await page.getByTestId("site-location").boundingBox();
+    expect(houses && location).toBeTruthy();
+    if (!houses || !location) return;
+    expect(houses.x).toBeLessThan(location.x);
+    expect(houses.x + houses.width).toBeGreaterThan(location.x);
+    // The card is painted over the drawing where they meet.
+    const x = location.x + Math.min(20, (houses.x + houses.width - location.x) / 2);
+    const y = houses.y + houses.height - 10;
+    const onTop = await page.evaluate(
+      ([px, py]) => document.elementFromPoint(px, py)?.closest('[data-testid="site-location"]') !== null,
+      [x, y],
+    );
+    expect(onTop).toBe(true);
   });
 });

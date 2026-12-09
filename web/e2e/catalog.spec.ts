@@ -96,7 +96,7 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Lihat kamar, harga, dan statusnya sebelum datang." }),
+      page.getByRole("heading", { level: 1, name: "Kost dekat kampus UPN Surabaya" }),
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: "Semua kamar" })).toBeVisible();
 
@@ -225,7 +225,7 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(failed.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", "/");
     await expect(page.getByText(EMPTY_TEXT)).toHaveCount(0);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Lihat kamar, harga, dan statusnya sebelum datang." }),
+      page.getByRole("heading", { level: 1, name: "Kost dekat kampus UPN Surabaya" }),
     ).toBeVisible();
     await expectFitsPhoneWidth(page);
   });

@@ -116,12 +116,12 @@ Data contoh memakai `CONTOH-0x`, `Rp[HARGA]`, dan `[ALAMAT KOST]`. `[A]` = tombo
 |~ status setiap kamar dulu.      ~|
 |~                     /\    /\   ~|  SVG dua rumah di pojok kanan bawah,
 |~~~~~~~~~~~~~~~~~~~~~/__\~~/__\~~~|  bergeser pelan saat digulir
+|  [A  Lihat kamar tersedia      ] |  tombol utama, bayangan halus (depan)
 |  [v 2 kamar tersedia]            |  daftar fakta (tengah); pil tersedia: teks+ikon+hijau
 |  * Listrik termasuk harga kamar  |
-|    Lihat biaya & aturan kost >   |  tautan teks Nila
+|    Lihat biaya & aturan kost     |  tautan teks Nila
 |  * Ada kamar ber-AC              |
 |  * Rumah depan & belakang        |
-|  [A  Lihat kamar tersedia      ] |  tombol utama, bayangan halus (depan)
 +----------------------------------+
 | Saring v                         |  (layar berikutnya: tanpa aksen)
 ```
@@ -153,9 +153,11 @@ Data contoh memakai `CONTOH-0x`, `Rp[HARGA]`, dan `[ALAMAT KOST]`. `[A]` = tombo
 |~ Cek foto, harga bulanan, dan status setiap kamar dulu.     ~|
 |~                                          /\      /\        ~|
 |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~/__\~~~~/__\~~~~~~~~|
-| [v 2 kamar tersedia]  * Listrik termasuk ... (tautan)        |
-| * Ada kamar ber-AC  * Rumah depan & belakang                 |
 | [A Lihat kamar tersedia]  [G Tanya pengelola]                |
+| [v 2 kamar tersedia]                                         |
+| * Listrik termasuk harga kamar / Lihat biaya & aturan kost   |
+| * Ada kamar ber-AC                                           |
+| * Rumah depan & belakang                                     |
 +--------------------------------------------------------------+
 | Saring: Pendingin [Semua|AC|Non-AC] ...   Reset [T Terapkan] |
 | [kartu] [kartu]                                              |
@@ -168,12 +170,12 @@ Data contoh memakai `CONTOH-0x`, `Rp[HARGA]`, dan `[ALAMAT KOST]`. `[A]` = tombo
 | [rumah] Kost Umik Susi                     [G Tanya chatbot][G Chat pengelola]|
 +------------------------------------------------------------------------------+
 |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
-|~ Kost putri dekat kampus UPN     ~~~~~~~~~~  +--------------------------+  ~~|
-|~ Surabaya (48 px)                ~~  /\    ~  | Lokasi                   |  ~~|
-|~ Cek foto, harga bulanan, ...    ~~ /__\ /\~  | [peta 16:10]             |  ~~|  kartu Lokasi menutupi
-|~ [v 2 kamar tersedia]            ~~~~~~~/__\  | [ALAMAT KOST]            |  ~~|  sebagian rumah (oklusi)
-|~ * Listrik termasuk ...  * AC    ~~~~~~~~~~  | Buka di Google Maps      |  ~~|
-|~ [A Lihat kamar tersedia] [G Tanya pengelola] +--------------------------+  ~~|
+|~ Kost putri dekat kampus         ~~~~~~~~~~  +--------------------------+  ~~|
+|~ UPN Surabaya (46 px)            ~~~~~~~~~~  | Lokasi                   |  ~~|
+|~ Cek foto, harga bulanan, ...    ~~~~~~~~~~  | [peta 16:10]             |  ~~|  kartu Lokasi menutupi
+|~ [A Lihat kamar tersedia] [G Tanya pengelola]| [ALAMAT KOST]            |  ~~|  sebagian rumah (oklusi)
+|~ [v 2 kamar tersedia]            ~~  /\  /\  | Buka di Google Maps      |  ~~|
+|~ * Listrik ...  * AC  * Rumah    ~~ /__\/__\ +--------------------------+  ~~|
 |~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~|
 | +-Saring (272)-+  Semua kamar (N)                                             |
 | | [T Terapkan] |  [kartu] [kartu] [kartu]                                     |
@@ -358,7 +360,8 @@ Di luar daftar: `app/error.tsx`, `app/global-error.tsx`, dan `app/not-found.tsx`
 - Susunan Suspense pembuka (R1.1a, R1.9):
   - Paragraf statis, di luar Suspense.
   - H1 berada di batas `<Suspense>` sendiri dengan fallback H1 umum `"Kost dekat kampus UPN Surabaya"` di tempat dan kelas yang sama. Saat profil tiba, teksnya diganti; panjangnya hanya bertambah satu kata, dan H1 diberi tinggi minimal dua baris (`min-h-[2lh]`) supaya penggantian tidak menggeser isi di bawahnya.
-  - Daftar fakta dan tombol utama berada di satu batas `<Suspense>` dengan fallback yang memesan tinggi (angka pasti diukur di build lokal pada task 4 dan dicatat), bukan `fallback={null}` seperti chip sekarang. Fallback tombol utama sudah menampilkan "Lihat semua kamar" ke `#kamar`, sehingga tombol selalu ada sejak HTML pertama.
+  - Daftar fakta dan tombol utama berada di satu batas `<Suspense>` dengan fallback yang memesan tinggi, bukan `fallback={null}` seperti chip sekarang. Fallback tombol utama sudah menampilkan "Lihat semua kamar" ke `#kamar`, sehingga tombol selalu ada sejak HTML pertama.
+  - Revisi saat task 3 (dari pemeriksaan tangkapan layar): tombol utama ditaruh **sebelum** daftar fakta di semua ukuran, sehingga ruang cadangan untuk daftar yang lebih pendek berada di bawah pembuka, bukan di antara fakta dan tombol. Ruang cadangan fakta 166 px (empat fakta; tanpa butir listrik, tautan FAQ `kost-faq` R3.4 muat di ruang yang sama), diukur di `e2e/public-refresh.spec.ts`. H1 memesan dua baris (`min-h-[2lh]`); judul ber-jenis dan judul umum sama tinggi di 5 ukuran (diuji). Mulai 1024 px, judul dan paragraf memakai lebar penuh kolom pembuka, sedangkan tombol dan fakta dibatasi supaya tidak menimpa gambar rumah di pojok kanan bawah.
   - Tanpa JavaScript, fallback tetap yang tampil (batas yang sudah diterima di `docs/STATUS.md`, "Keputusan terbuka").
 - Tombol utama memakai `loadPublicRooms()` (cache per permintaan) untuk memilih label "Lihat kamar tersedia" atau "Lihat semua kamar".
 - Tautan listrik (jawaban Q3): butir listrik membawa satu tautan `FAQ_PUBLIC_LINK_LABEL` ke `/biaya-dan-aturan`; `PublicFaqLink variant="catalog"` tidak dirender di pembuka saat butir listrik tampil (R1.2a).

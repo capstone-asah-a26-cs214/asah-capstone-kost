@@ -69,7 +69,7 @@ export async function CatalogContact() {
 
         <SiteLocation
           site={site}
-          className="md:col-start-1 md:row-span-2 md:row-start-1 lg:col-span-1 lg:col-start-4 lg:row-span-1 lg:row-start-1"
+          className="md:col-start-1 md:row-span-2 md:row-start-1 lg:relative lg:col-span-1 lg:col-start-4 lg:row-span-1 lg:row-start-1 lg:self-center"
         />
 
         <section

@@ -20,7 +20,7 @@
   - `web/lib/server/revalidate.ts`: `revalidateAfterKostProfileChange` menyertakan `/`. Komentar `web/lib/server/kost-profile.ts` diperbarui.
   - Test unit (`heroTitle` untuk `putra`, `putri`, `campur`, `null`; pembaca fakta untuk semua kasus `design.md` 13) dan test emulator (`siteSettings/kostProfile`, revalidate).
 
-- [ ] **Task 3 — Pembuka katalog baru**
+- [x] **Task 3 — Pembuka katalog baru**
   - Requirement: R1.1–R1.10, R3.1–R3.4, R3.6–R3.8, R4.1–R4.5.
   - `web/components/catalog/hero-houses.tsx` (SVG, `aria-hidden`).
   - `web/components/catalog/catalog-hero.tsx`: H1 dari profil dengan fallback umum, paragraf, daftar fakta (`hero-chip-available`, `hero-chip-ac`, `hero-chip-houses` dipertahankan; tambah `hero-fact-electricity`), satu tautan listrik, tombol utama di semua ukuran dengan bayangan, `"Tanya pengelola"` bergaris dengan ikon `ink`, fallback yang memesan tinggi (ukur dan catat).

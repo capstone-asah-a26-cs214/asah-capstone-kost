@@ -42,3 +42,58 @@ Perubahan:
 | `npm run test:e2e` | `log-1605` | 307/307 lulus |
 
 Catatan: pembuka katalog belum memakai pembaca ini; itu Task 3.
+
+## Task 3 — Pembuka katalog baru
+
+Perubahan:
+
+- `web/components/catalog/hero-houses.tsx` (baru): SVG dua rumah, `aria-hidden`, tanpa `<text>`, warna dari token (`ink-3`, `surface`, `card-line`, `backdrop`).
+- `web/components/catalog/catalog-hero.tsx`:
+  - H1 dari profil di batas Suspense sendiri, dengan fallback judul umum;
+  - paragraf 15 kata, tanpa label kecil di atas judul;
+  - tombol utama di semua ukuran, dengan bayangan `shadow-front`;
+  - "Tanya pengelola" bergaris dengan ikon `ink`, tablet ke atas;
+  - daftar fakta (tersedia dengan ikon centang, listrik dengan satu tautan, AC, rumah) di ruang cadangan 166 px;
+  - tautan FAQ pembuka hanya bila butir listrik tidak tampil;
+  - bidang Langit: di bawah 1024 px kotak judul, mulai 1024 px seluruh baris pembuka sampai di bawah kartu Lokasi.
+- `web/app/(public)/page.tsx`: pembuka `lg:self-stretch`. `catalog-contact.tsx`: kartu Lokasi `lg:relative lg:self-center`, sehingga digambar di atas bidang Langit dan tetap segaris tengah dengan pembuka.
+- `web/app/globals.css`: `@keyframes hero-houses-drift` dan `.hero-houses` dengan `animation-timeline: view()` di dalam `prefers-reduced-motion: no-preference` dan `@supports`.
+- `web/e2e/public-refresh.spec.ts`:
+  - mirror test di 360x800 untuk `putra` + `termasuk`, `putri` + `tidak`, `campur` + `tidak_diketahui`, dan tanpa profil;
+  - label tombol saat tidak ada kamar tersedia;
+  - warna pil tersedia berbeda dari tombol;
+  - di 5 ukuran: tinggi H1 umum sama dengan H1 ber-jenis, dan kotak fakta tepat 166 px;
+  - gambar dekoratif dan satu-satunya elemen dengan `animation-timeline`;
+  - gerak dikurangi membuat `animation-name` menjadi `none`;
+  - teks pembuka tidak menimpa gambar di 5 ukuran;
+  - kartu Lokasi menutupi sebagian gambar di 1280 px.
+- `web/e2e/catalog.spec.ts` dan `web/e2e/chatbot-widget.spec.ts`: H1 lama diganti judul umum.
+
+Revisi selama task (dicatat di `design.md` 4.1, 4.3, 4.4, 9):
+
+- Putaran subset pertama (`log-1606`) gagal 6 test:
+  - tinggi H1 ber-jenis di 1024/1280/1920 lebih besar dari H1 umum (tiga baris lawan dua);
+  - dua `hero-available-cta` terbaca sebelum streaming selesai;
+  - kartu Lokasi belum termuat saat diukur;
+  - pusat pembuka dan Lokasi berselisih 4,125 px di 1024x768 karena `lg:items-start` di grid.
+- Perbaikan:
+  - judul dan paragraf memakai lebar penuh mulai 1024 px;
+  - test menunggu streaming;
+  - Lokasi `lg:self-center`.
+- Putaran kedua (`log-1607`) lulus 28/28. Tangkapan layar di folder hasil test diperiksa: ruang cadangan fakta membuat jarak kosong antara fakta dan tombol. Tombol utama dipindah ke atas daftar fakta, dan tautan FAQ dimasukkan ke ruang cadangan.
+- Putaran ketiga (`log-1608`, `public-refresh`, `responsive-public`, `catalog`, `kost-faq`) lulus 59/59. Tangkapan layar 360, 768, 1024, dan 1280 diperiksa satu per satu.
+
+Penggantian satu baris lewat `sed` (diperiksa dengan `git diff`):
+
+- H1 lama di `e2e/catalog.spec.ts` (2 tempat) dan `e2e/chatbot-widget.spec.ts` (1 tempat);
+- kelas `lg:self-center` di `catalog-contact.tsx`;
+- `lg:min-h-[3lh]`, yang ditambahkan lalu dihapus lagi;
+- delapan baris `page.goto("/")` yang diganti `openCatalog(page)` di `e2e/public-refresh.spec.ts`.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | `log-1609` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1610` | Unit 95 berkas / 1.609 test, emulator 49 berkas / 848 test, semua lulus |
+| `npm run test:e2e` | `log-1611` | 326/326 lulus |
+
+Belum diuji: kehalusan gerak di HP sungguhan (Safari dan Firefox tidak mendukung `animation-timeline`; di sana gambar diam sesuai R4.4). Tangkapan layar bukti di `docs/testing/responsive-public/` baru diperbarui di Task 9.

@@ -43,7 +43,10 @@ export default function CatalogPage({
         <HomeJsonLd />
       </Suspense>
       <main className="mx-auto flex max-w-[480px] flex-col gap-5 px-5 pt-5 pb-24 md:grid md:max-w-[960px] md:grid-cols-2 md:gap-x-6 md:gap-y-6 md:px-6 md:pt-6 lg:max-w-[1200px] lg:grid-cols-[272px_calc(50%-308px)_calc(8.3333%-24px)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr_auto_auto] lg:items-start lg:gap-x-6 lg:gap-y-0 lg:px-8 lg:pt-8">
-        <CatalogHero className="md:col-span-2 lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:self-center" />
+        {/* public-refresh: the opening stretches to the height of the first
+            row and centres its content, so its Langit field reaches under the
+            Lokasi card; the two still share one centre line (RP3). */}
+        <CatalogHero className="md:col-span-2 lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:self-stretch" />
         <Suspense fallback={<CatalogLoading />}>
           <CatalogRooms searchParams={searchParams} />
         </Suspense>
