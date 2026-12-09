@@ -77,7 +77,7 @@ Revisi 1 (pemilik repo, 9 Desember 2026, sesudah Task 10; `requirements.md` R1.1
   - Test unit pembuka dan halaman; e2e HTML pertama, JavaScript mati, tinggi tanpa ruang kosong, Firestore tidak terjangkau; e2e lama yang mengukur ruang 166 px diganti.
   - `docs/tampilan.md` (pembuka) dan `docs/keputusan.md` (route `/` blocking, akibat pada navigasi).
 
-- [ ] **Task 12 — Lighthouse dua keadaan profil, tangkapan layar, catatan, dan status**
+- [x] **Task 12 — Lighthouse dua keadaan profil, tangkapan layar, catatan, dan status**
   - Requirement: R7.1, R7.1a, R7.2, R7.5, R6.4, ditambah pemeriksaan R4.6, R7.3, dan R7.6, yang belum dirujuk task mana pun.
   - Lighthouse `/` HP dan desktop, 3 putaran, profil kosong dan profil `putra` + `termasuk`, dengan skor, LCP dan elemennya, serta CLS; laporan di `F:\kost-scratch\lighthouse\public-refresh-r1\`.
   - 13 tangkapan layar diperbarui (`UPDATE_SCREENSHOTS=1`), lalu pembuka yang berubah dibaca.

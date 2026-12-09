@@ -295,6 +295,18 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       }
       await expectTouchTargets(page);
 
+      // The evidence screenshot shows every eagerly loaded card photo, not
+      // only the first one checked above (found in public-refresh task 12).
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            Array.from(document.querySelectorAll<HTMLImageElement>('[data-testid="room-card"] img[loading="eager"]')).every(
+              (img) => img.complete && img.naturalWidth > 0,
+            ),
+          ),
+        )
+        .toBe(true);
+
       await page.screenshot({
         path: screenshotPath(`katalog-${vp.name}.png`),
         fullPage: true,

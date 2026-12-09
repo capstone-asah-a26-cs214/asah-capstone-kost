@@ -312,8 +312,8 @@ Setelah pengukuran, server dan emulator dihentikan; port 3200, 4400, 4500, 8080,
 - Percobaan negatif: Task 4 (bagian di atas), berhasil gagal sesuai harapan, lalu berkas dikembalikan dari salinan dan hash-nya sama.
 - Keterbatasan:
   - **Teal di luar halaman publik.** Poster A4 dan kartu bagikan dibuat dari panel, sehingga tetap memakai aksen teal; begitu juga ikon situs (`web/app/icon.svg`). Ini dicatat sebagai keterbatasan atas keputusan pemilik repo (Q1).
-  - **Ruang cadangan.** Pembuka menyisakan ruang kosong untuk judul dan fakta (Task 9, temuan 1 dan 2). Ruang itu sengaja ada demi CLS 0.
-  - **Lighthouse lokal.** Lighthouse diukur lokal dengan profil kost kosong. Judul berjenis kelamin dan butir listrik diuji e2e, tetapi tidak diukur Lighthouse. Skor live bisa berbeda.
+  - **Ruang cadangan.** Pembuka menyisakan ruang kosong untuk judul dan fakta (Task 9, temuan 1 dan 2). Ruang itu sengaja ada demi CLS 0. *Dicabut di Revisi 1 (Task 11): ruang itu tidak ada lagi.*
+  - **Lighthouse lokal.** Lighthouse diukur lokal dengan profil kost kosong. Judul berjenis kelamin dan butir listrik diuji e2e, tetapi tidak diukur Lighthouse. Skor live bisa berbeda. *Revisi 1 (Task 12) menambahkan pengukuran dengan profil terisi; skor live tetap belum diukur.*
   - **Belum di-deploy.** Spec ini belum di-deploy, sesuai instruksi.
 
 ## Revisi 1 — Task 11: pembuka di HTML pertama tanpa ruang cadangan
@@ -380,3 +380,113 @@ Permintaan pemilik repo, 9 Desember 2026, sesudah Task 10. Semua commit `public-
 | `npx tsc --noEmit`, `npm run lint` | `log-1653` | 0 error, 0 masalah |
 | `npm run test:all` | `log-1654` | Unit 96 berkas / 1.618 test, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` | `log-1655` | 353/353 lulus (350 − 5 test ruang 166 px + 8 test baru) |
+
+## Revisi 1 — Task 12: Lighthouse dua keadaan profil, tangkapan layar, dan cakupan requirement
+
+**Lighthouse.** Hasil lengkap ada di `docs/testing/lighthouse.md` bagian 8.
+
+| `/`, median 3 putaran | HP | Desktop |
+| --- | --- | --- |
+| Profil kosong: skor | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| Profil kosong: LCP (elemen) | 813 ms (paragraf pembuka) | 356 ms (foto kartu `CONTOH-02`) |
+| Profil kosong: CLS terburuk | 0,000 | 0,001 |
+| `putra` + `termasuk`: skor | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `putra` + `termasuk`: LCP (elemen) | 849 ms (paragraf pembuka) | 222 ms (H1) |
+| `putra` + `termasuk`: CLS terburuk | 0,000 | 0,001 |
+
+- Halaman kamar dan `/biaya-dan-aturan` tidak turun.
+- SEO `/` naik dari 92 ke 100, karena metadata kini ada di `<head>`.
+- Server dan emulator dihentikan sesudah pengukuran; port 3200, 4400, 4500, 8080, 9099, dan 9199 kosong lagi.
+
+**Tangkapan layar.**
+
+- Run pertama (`log-1663`, 7/7 lulus) memperbarui 7 berkas: katalog 5 ukuran, serta chat terbuka 768 dan 1280. Halaman kamar dan chat 360 (panel layar penuh) tidak berubah, karena pembukanya tidak tampak di sana.
+- Temuan saat dibaca: di `katalog-360x800.png`, foto kartu ketiga (`CONTOH-03`) belum termuat. Test hanya menunggu foto kartu pertama.
+- Perbaikan: `responsive-public.spec.ts` kini menunggu semua foto kartu `loading="eager"` (tiga kartu pertama) selesai sebelum mengambil tangkapan layar katalog. Run kedua: `log-1664`, 7/7 lulus.
+- Hasil yang dibaca ulang (360, 768, dan 1280 px):
+  - tidak ada lagi baris kosong di bawah judul pada 768 px, maupun ruang kosong di bawah fakta pada HP dan tablet;
+  - semua foto kartu tampil;
+  - aturan satu aksen per layar tetap terlihat.
+- Tangkapan layar memakai profil kosong, sesuai data `responsive-public`. Pembuka dengan profil terisi diuji e2e (JavaScript mati dan tinggi tanpa ruang cadangan di 5 ukuran), tetapi tidak disimpan sebagai tangkapan layar bukti.
+
+**R4.6, R7.3, R7.6** (`log-1661`, dibandingkan dengan `78e8b5c`, sebelum spec dibuka):
+
+- R4.6: tidak ada `transition-all` atau `transition: all` baru; transisi yang ditambahkan hanya `transition-colors` (19 baris).
+- R7.3: satu `next/font`, Plus Jakarta Sans di `web/app/layout.tsx`; tidak ada berkas huruf di repo.
+- R7.6:
+  - `web/package.json`, `web/package-lock.json`, dan berkas `requirements` `ml` tidak berubah;
+  - tidak ada berkas video baru;
+  - tidak ada nilai kunci API.
+  - Dua temuan pencarian adalah positif palsu: `cookie-store.ts` (kata "kie" di dalam "cookie"), dan teks `design.md` bagian 11 yang menyebut `KIE_AI_API_KEY` sebagai yang **tidak** dipakai.
+
+**Cakupan requirement.** Setiap kriteria punya task yang tercentang:
+
+| Requirement | Task |
+| --- | --- |
+| R1.1, R1.2, R1.6, R1.11 | 2, 3 |
+| R1.1a, R1.3, R1.4 | 2, 3, 11 |
+| R1.2a, R1.5, R1.8, R1.10 | 3 |
+| R1.7, R1.9 | 3, 11 |
+| R1.12 | 11 |
+| R2.1, R2.4–R2.7 | 1 (R2.4 juga dicek e2e di 3) |
+| R2.2, R2.3 | 4, 5 (R2.3), 6, 7, 8 |
+| R3.1–R3.4, R3.6–R3.8 | 3 (R3.4 juga 6) |
+| R3.5 | 5 |
+| R4.1–R4.5 | 3 |
+| R4.6 | 12 |
+| R5.1, R5.4 | 6 |
+| R5.2 | 7 |
+| R5.3 | 8 |
+| R6.1 | 4, 8 |
+| R6.2 | 4, 6 |
+| R6.3 | 5, 7, 9 |
+| R6.4 | 9, 12 |
+| R6.5 | 1 |
+| R6.6 | 5 |
+| R7.1, R7.2 | 10, 12 |
+| R7.1a | 12 |
+| R7.3, R7.6 | 12 |
+| R7.4 | 1 |
+| R7.5 | 9, 12 |
+
+**Celah dan penggabungan task.**
+
+- R4.6, R7.3, dan R7.6 tidak dirujuk task mana pun di daftar Task 1–10. Ketiganya baru diperiksa dan dicentang di Task 12.
+- Dibandingkan rencana awal (12 task), daftar yang disetujui punya 10 task:
+  - task huruf dihapus (Q2);
+  - dokumen token, CSS, dan test token digabung menjadi Task 1;
+  - komponen pembuka, SVG, dan gerak menjadi satu Task 3;
+  - e2e baru dikerjakan di task masing-masing, bukan di task sendiri;
+  - tangkapan layar digabung dengan arahan tampilan di Task 9;
+  - Lighthouse, catatan, dan status digabung di Task 10.
+- Revisi 1 menambah Task 11 dan 12.
+
+**Gerbang Task 12.**
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `npm run build`, `prepare-standalone` | `log-1656` | berhasil; `/` = `ƒ` |
+| Seed emulator, profil kosong | `log-1657` | 6 kamar simulasi, 4 FAQ, profil tidak ada |
+| Lighthouse profil kosong (3 halaman × 2 mode × 3) | `log-1658` | 18/18 putaran selesai (exit 0) |
+| Isi profil `putra` + `termasuk`, lalu periksa HTML `/` | `log-1659` | profil ada; H1 "Kost putra dekat kampus UPN Surabaya" ada (`True`) |
+| Lighthouse profil terisi (`/` × 2 mode × 3) | `log-1660` | 6/6 putaran selesai (exit 0) |
+| Pemeriksaan R4.6, R7.3, R7.6 | `log-1661` | lulus (dua positif palsu dicatat) |
+| Ringkasan Lighthouse | `log-1662` | tabel di atas dan `lighthouse.md` bagian 8 |
+| Tangkapan layar, run 1 dan 2 | `log-1663`, `log-1664` | 7/7 lulus di keduanya; run 2 menunggu semua foto `eager` |
+| `npx tsc --noEmit`, `npm run lint` | `log-1665` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1666` | Unit 96 / 1.618, emulator 49 / 848, semua lulus |
+| `npm run test:e2e`, run 1 | `log-1667` | **351 lulus, 2 gagal** (rincian di bawah) |
+| Ulang dua spec yang gagal | `log-1669` | 16/16 lulus |
+| `npm run test:e2e`, run 2 | `log-1670` | **351 lulus, 2 gagal** (rincian di bawah) |
+| `npm run test:e2e`, run 3 | `log-1671` | 353/353 lulus |
+| `npm test` setelah dokumen diperbarui | `log-1672` | 96 berkas / 1.618 test lulus |
+| Pindai nilai privat pada baris tambahan | `log-1668` | 138 baris: 0 deret 10 digit, 0 tautan Maps, 0 URL. Di commit Task 11 ada satu deret 12 digit: nomor dummy uji `620000000000`, yang sama dengan `web/e2e/env.ts` |
+
+**Kegagalan e2e di run 1 dan 2** (tidak diubah, dilaporkan apa adanya):
+
+- `business-indicators.spec.ts:39` "rejects unauthenticated, forged-cookie, and non-admin requests … (R4.1)": gagal di run 1 dan 2 dengan `apiRequestContext.get: read ECONNRESET` pada `GET /pengelola/indikator/unduh?jenis=status` dengan cookie palsu.
+  - Lulus saat dijalankan sendiri (`log-1669`), di run 3 (`log-1671`), dan di run penuh Task 11 (`log-1655`). Kode aplikasi di run 1–3 sama dengan Task 11; sesudahnya hanya test `responsive-public` dan dokumen yang berubah.
+  - Halaman pengelola tidak disentuh spec ini. Di log 1300–1660, test ini tidak pernah gagal sebelumnya.
+  - Penyebabnya belum terbukti. Dugaan (**asumsi**): koneksi keep-alive yang dipakai ulang oleh `request` ditutup server tepat saat permintaan dikirim.
+- `rooms-photos.spec.ts:393` "saves the alternative text of a photo …" (run 1): pelanggaran strict mode, karena dua elemen `role="status"` tampil sekaligus ("Menghitung perkiraan harga pasar…" dan "Teks alternatif tersimpan."). Ini soal urutan waktu di panel; lulus di `log-1669` dan run 3.
+- `photo-upload-body.spec.ts:230` "never treats the bytes after a lying Content-Length …" (run 2): status `null`. Ini kegagalan lama yang sudah tercatat di `docs/STATUS.md` (`catalog-reach`: penyebab `photo-upload-body` status `null` belum terbukti; pernah gagal di `log-1467`).

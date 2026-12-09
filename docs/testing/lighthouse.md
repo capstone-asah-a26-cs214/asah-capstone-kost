@@ -142,3 +142,45 @@ Tidak ada skor yang turun dari dasar.
 - **`/biaya-dan-aturan` Desktop.** LCP 570 ms di dua putaran dan 208 ms di satu putaran; Performance tetap 100. Halaman ini hanya berubah warna (Task 7). Perbedaan ini dianggap variasi antarputaran (asumsi, tidak dibuktikan lebih jauh).
 - **Satu putaran HP `/` dengan Performance 93** (putaran ke-10 dari 10). LCP-nya 923 ms dan CLS 0,000, sama dengan putaran lain. Median tetap 100.
 - **CLS halaman kamar Desktop 0,017** di setiap putaran, sama dengan dasar (bagian 2, `after`). Sumbernya kartu "Bagikan kamar ini", yang tidak diubah spec ini.
+
+## 8. Sesudah `public-refresh` Revisi 1: pembuka di HTML pertama (9 Desember 2026)
+
+`public-refresh` Task 11 membuat route `/` blocking (`instant = false`). Judul dan butir fakta kini dirender sebelum HTML dikirim, tanpa ruang cadangan (`docs/keputusan.md`, baris "Pembuka katalog `/` di HTML pertama"). R7.1a meminta `/` diukur dengan profil kost kosong dan dengan profil terisi.
+
+**Cara ukur.** Sama dengan bagian 1, dengan kode commit `b6c6063` dan build `log-1656` (route `/` = `ƒ`). Datanya pun sama: seed `log-1657`, 6 kamar simulasi, 4 FAQ.
+
+- **Profil kosong:** 3 halaman × 2 mode × 3 putaran (`log-1658`), laporan di `F:\kost-scratch\lighthouse\public-refresh-r1\empty\`.
+- **Profil terisi:** `gender` `putra` dan `electricityIncluded` `termasuk` diisi lewat skrip emulator `set-profile.mjs` (`log-1659`; HTML `/` sesudahnya memuat "Kost putra dekat kampus UPN Surabaya"). Lalu `/` diukur 2 mode × 3 putaran (`log-1660`), laporan di `...\public-refresh-r1\filled\`.
+- Ringkasan skor, LCP, elemen LCP, CLS, dan TTFB: `log-1662`.
+
+**`/` (median 3 putaran).** Urutan skor: Performance / Accessibility / Best Practices / SEO.
+
+| Keadaan profil | Mode | Skor | LCP | Elemen LCP | CLS terburuk | TTFB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Kosong | HP | 100 / 100 / 100 / 100 | 813 ms | paragraf pembuka (`p.max-w-[60ch]`) | 0,000 | 4 ms |
+| Kosong | Desktop | 100 / 100 / 100 / 100 | 356 ms | foto kartu kedua (`CONTOH-02`, `img.block`) | 0,001 | 2 ms |
+| `putra` + `termasuk` | HP | 100 / 100 / 100 / 100 | 849 ms | paragraf pembuka (`p.max-w-[60ch]`) | 0,000 | 2 ms |
+| `putra` + `termasuk` | Desktop | 100 / 100 / 100 / 100 | 222 ms | H1 (`h1#catalog-hero-title`) | 0,001 | 2 ms |
+
+**Halaman lain, profil kosong (median 3 putaran).**
+
+| Halaman | Mode | Skor | LCP | CLS terburuk |
+| --- | --- | --- | --- | --- |
+| `/kamar/CONTOH-01` | HP | 99 / 100 / 100 / 92 | 1.964 ms | 0,005 |
+| `/kamar/CONTOH-01` | Desktop | 100 / 100 / 100 / 92 | 316 ms | 0,017 |
+| `/biaya-dan-aturan` | HP | 99 / 100 / 100 / 91 | 757 ms | 0,000 |
+| `/biaya-dan-aturan` | Desktop | 100 / 100 / 100 / 91 | 207 ms | 0,001 |
+
+**Catatan.**
+
+- **Tidak ada skor yang turun** dari dasar bagian 2 maupun dari bagian 7.
+- **SEO `/` naik dari 92 ke 100** pada kedua keadaan profil: audit `meta-description` kini lulus (skor 1; sebelumnya 0).
+  - Penyebabnya: karena route `/` kini menunggu data sebelum mengirim HTML, Next.js menaruh metadata di `<head>`, tidak lagi dialirkan ke `<body>`. Pada HTML yang disimpan, `<meta name="description">` berada di byte 1.013 dan `</head>` di byte 2.221.
+  - Halaman kamar dan `/biaya-dan-aturan` tidak berubah: SEO 92 dan 91, `meta-description` tetap 0. Keputusan "Meta description dialirkan" tetap berlaku untuk keduanya.
+- **TTFB lokal 2–7 ms.** Firestore di sini adalah emulator lokal. Di Cloud Run, byte pertama `/` kini ikut menunggu pembacaan Firestore sungguhan, sebanyak yang belum diukur di sini. Tidak diukur live, karena spec ini belum dideploy.
+- **Elemen LCP.**
+  - Desktop dengan profil terisi: H1 berjenis lebih panjang, sehingga menjadi elemen terbesar (222 ms).
+  - Desktop dengan profil kosong: foto kartu kedua, seperti di bagian 7.
+  - HP: paragraf pembuka pada kedua keadaan.
+- **LCP HP halaman kamar** kembali jatuh di kelompok atas (1.964 ms; putaran: 1.964, 1.282, 2.114). Halaman itu tidak diubah Revisi 1. Ini variasi antarputaran yang sama dengan bagian 2 dan 6 (asumsi).
+- **Performance 97** pada satu putaran HP profil terisi (putaran ke-3). LCP-nya 850 ms dan CLS 0,000, sama dengan putaran lain; median tetap 100.
