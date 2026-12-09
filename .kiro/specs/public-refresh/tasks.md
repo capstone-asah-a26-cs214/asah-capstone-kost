@@ -14,7 +14,7 @@
   - `web/tests/design-tokens.test.ts`: tabel timpaan sama dengan `PUBLIC_THEME_OVERRIDES` dan dipakai layout; pasangan publik memenuhi minimum dan kontras hitungan benar; pasangan wajib ada.
   - E2E: latar `/` Kapur, tautan dan penanda fokus Nila di halaman publik, tombol "Tambah kamar" panel tetap teal.
 
-- [ ] **Task 2 — Pembaca fakta profil kost dan judul pembuka**
+- [x] **Task 2 — Pembaca fakta profil kost dan judul pembuka**
   - Requirement: R1.1, R1.1a, R1.2, R1.3, R1.4, R1.6, R1.11.
   - `web/lib/server/public-kost-facts.ts` (`loadPublicKostFacts`), `web/lib/catalog-hero-text.ts` (`heroTitle`, teks pembuka).
   - `web/lib/server/revalidate.ts`: `revalidateAfterKostProfileChange` menyertakan `/`. Komentar `web/lib/server/kost-profile.ts` diperbarui.

@@ -19,8 +19,10 @@ import { getDb, serverTimestamp, Timestamp } from "./firebase";
 import { firestoreRead, firestoreWrite } from "./firestore-call";
 
 // Repository for siteSettings/kostProfile (price-prediction Tahap 2, keputusan
-// pemilik repo 2 Desember 2026). Manager-only document; never shown on a
-// public page. Since spec chatbot-rag (keputusan pemilik repo 3 Desember 2026)
+// pemilik repo 2 Desember 2026). Edited only in the manager panel. Since spec
+// public-refresh (owner decision of 9 December 2026) the public catalogue /
+// shows two of its fields, gender and electricityIncluded, read only through
+// lib/server/public-kost-facts.ts. Since spec chatbot-rag (keputusan pemilik repo 3 Desember 2026)
 // POST /api/chat sends three of its fields (gender, shared facility labels,
 // nearest campus with distance) to the private kost-ml chatbot as part of
 // the knowledge base; electricityIncluded and updatedAt are never sent.

@@ -39,9 +39,11 @@ export function revalidateAfterRoomChange(_input: unknown, data: { code: string 
   revalidateRoomPages(data.code);
 }
 
-// Saving siteSettings/kostProfile affects manager panel pages only (never the
-// public catalogue).
+// Saving siteSettings/kostProfile refreshes the catalogue, which shows the
+// gender in its H1 and the electricity fact (public-refresh R1.11), and the
+// manager panel layout.
 export function revalidateAfterKostProfileChange(): void {
+  revalidatePath(CATALOGUE_PATH);
   revalidatePath(PANEL_LAYOUT_PATH, "layout");
 }
 

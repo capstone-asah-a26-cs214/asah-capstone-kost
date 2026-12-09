@@ -22,3 +22,23 @@ Perubahan:
 | `npm run test:e2e` | `log-1602` | 307/307 lulus |
 
 Catatan: e2e panel yang memeriksa warna (`rooms-panel.spec.ts`, `sign-out.spec.ts`) lulus tanpa diubah (R2.5).
+
+Skrip penggantian satu baris (diizinkan `CLAUDE.md` bagian 2, `git diff` diperiksa sebelum commit): saat menulis spec, `sed -i` dipakai di `.kiro/specs/public-refresh/requirements.md` untuk mengganti nama token `sky` menjadi `backdrop` dan satu baris penanda pertanyaan.
+
+## Task 2 — Pembaca fakta profil kost dan judul pembuka
+
+Perubahan:
+
+- `web/lib/server/public-kost-facts.ts`: `toPublicKostFacts`, `readPublicKostFacts`, dan `loadPublicKostFacts` (per permintaan, `connection()` dan `React.cache`). Hanya `gender` dan `electricityIncluded === "termasuk"` yang keluar. Profil tidak ada, nilai tidak sah, atau Firestore gagal memberi `{ gender: null, electricityIncluded: false }`; log hanya berisi nama jenis error.
+- `web/lib/catalog-hero-text.ts`: `heroTitle(gender)` (koreksi 1 pemilik repo), paragraf pembuka (15 kata), teks butir listrik, dan label tombol utama.
+- `web/lib/server/revalidate.ts`: `revalidateAfterKostProfileChange` kini juga me-revalidate `/` (R1.11). Komentar `web/lib/server/kost-profile.ts` diperbarui.
+- Test unit `web/tests/public-kost-facts.test.ts` (judul untuk `putra`, `putri`, `campur`, `null`; paragraf paling banyak 20 kata; tanpa kata biaya atau watt; hanya dua kunci; `tidak` dan `tidak_diketahui` tanpa butir listrik; profil kosong; Firestore gagal) dan `web/tests/revalidate.test.ts` (diperbarui).
+- Test emulator `web/tests/emulator/public-kost-facts.test.ts`: sebelum profil disimpan, `putra` + `termasuk`, `putri` + `tidak` / `tidak_diketahui`, `campur`, dan dokumen dengan `gender` tidak sah.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | `log-1603` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1604` | Unit 95 berkas / 1.608 test, emulator 49 berkas / 848 test, semua lulus |
+| `npm run test:e2e` | `log-1605` | 307/307 lulus |
+
+Catatan: pembuka katalog belum memakai pembaca ini; itu Task 3.

@@ -58,9 +58,9 @@ describe("revalidateAfterRoomChange, the adminAction() argument (9.7, T39)", () 
 });
 
 describe("revalidateAfterKostProfileChange and revalidateNothing (price-prediction Tahap 2)", () => {
-  it("refreshes only the panel layout after kostProfile changes", () => {
+  it("refreshes the catalogue and the panel layout after kostProfile changes (public-refresh R1.11)", () => {
     revalidateAfterKostProfileChange();
-    expect(calls()).toEqual([["/pengelola", "layout"]]);
+    expect(calls()).toEqual([["/"], ["/pengelola", "layout"]]);
   });
 
   it("refreshes nothing for read-only simulation actions", () => {
