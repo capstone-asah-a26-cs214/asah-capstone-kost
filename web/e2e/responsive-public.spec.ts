@@ -275,11 +275,13 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
 
       // Breakpoint-specific catalog structure.
       if (vp.width < 768) {
-        // Mobile: sticky header, compact filter toggle collapsed by default.
+        // Mobile: sticky header; the "Cari kamar" toggle is open by default
+        // while no filter is active (public-figma-v4 R7.8, FV4; replaces
+        // "collapsed by default").
         const headerPos = await page.locator("header").evaluate((el) => getComputedStyle(el).position);
         expect(headerPos).toBe("sticky");
         await expect(page.getByTestId("mobile-filter-toggle")).toBeVisible();
-        await expect(page.getByTestId("room-filter-form")).not.toBeVisible();
+        await expect(page.getByTestId("room-filter-form")).toBeVisible();
         // public-redesign R6.5: list, most asked, ask, Lokasi, share, footer, one under the other.
         const order = await Promise.all(
           [
@@ -1023,10 +1025,11 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       await expect(page.getByTestId("header-chatbot-button")).toHaveCount(0);
       await expect(page.getByTestId("ask-card-chatbot-button")).toHaveCount(0);
 
-      // HTML contains the native <details> filter with radio inputs & submit.
+      // HTML contains the native <details> filter with its selects & submit
+      // (public-figma-v4 Task 6: a native select replaces the radio inputs).
       await expect(page.getByTestId("mobile-filter-toggle")).toHaveCount(1);
       await expect(page.locator('details.filter-details form[method="get"]')).toHaveCount(1);
-      await expect(page.locator('input[type="radio"][name="ac"][value="ya"]')).toHaveCount(1);
+      await expect(page.locator('select[name="ac"] option[value="ya"]')).toHaveCount(1);
 
       // On /kamar/CONTOH-01 without JS: zero chatbot buttons too.
       await page.goto(`${baseURL}/kamar/CONTOH-01`);
@@ -1165,10 +1168,11 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     // public-redesign R2.4: the public focus line is 3 px (2 px in the panel).
     expect(focusStyle?.outlineWidth).toBe("3px");
 
+    // public-figma-v4 Task 6: native selects and the "Cari kamar" button.
     const form = page.getByTestId("room-filter-form");
-    await form.locator('label:has(input[name="ac"][value="ya"])').click();
+    await form.locator('select[name="ac"]').selectOption("ya");
     await form.locator('input[name="tersedia"]').check();
-    await form.getByRole("button", { name: "Terapkan" }).click();
+    await form.getByRole("button", { name: "Cari kamar" }).click();
     await expect(page).toHaveURL(/ac=ya/);
     await expect(page).toHaveURL(/tersedia=1/);
     await expect(page.getByTestId("room-card")).toHaveCount(1);

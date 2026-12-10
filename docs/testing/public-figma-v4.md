@@ -341,3 +341,62 @@ Hasil:
 | `npm run test:e2e` run 1 | 391 lulus, 3 gagal (lihat di atas) | `log-1881-v4-task5-e2e.txt` |
 | `npx tsc --noEmit`, `npm run lint` (setelah perbaikan test) | 0 galat | `log-1884-v4-task5-tsc-lint-2.txt` |
 | `npm run test:e2e` run 2 | 394 lulus, 0 gagal (1 test baru) | `log-1885-v4-task5-e2e-2.txt` |
+
+## Task 6 — Kartu "Cari kamar" dan saringan aktif
+
+Tanggal: 10 Desember 2026. Requirement R7.1–R7.8.
+
+Berkas yang berubah:
+
+- `web/components/catalog/room-filter-form.tsx`:
+  - Kartu putih berisi tiga `<select>` asli dengan label terlihat (`ac`, `rumah`, `kmd`), garis `control-line`, dan tinggi minimal 44 px. Kotak centang `tersedia` tetap.
+  - Tombol "Cari kamar": Garis di HP, Biru mulai 768 px. "Reset" Lembut.
+  - `<details>` terbuka bawaan tanpa saringan; `summary` "Cari kamar" / "Cari kamar · N".
+  - Chip aktif biru 44 px.
+  - `FILTER_FORM_TITLE` dan `APPLY_FILTER_LABEL` menjadi "Cari kamar".
+  - Parameter GET, `parseRoomFilter`, dan `VisitTracker` tidak berubah.
+- `.kiro/specs/public-figma-v4/design.md` 6.2: catatan pelaksanaan dan **[asumsi]**:
+  - label 12 px;
+  - dua baris di 768–1023 px;
+  - "Reset" Lembut;
+  - kartu tetap di "Semua kamar" sampai Task 7.
+- `docs/tampilan.md`: kartu "Cari kamar" v4.
+- Test:
+  - unit: `web/tests/room-filter-view.test.ts`;
+  - e2e: `web/e2e/room-filter.spec.ts`, `web/e2e/responsive-public.spec.ts`, `web/e2e/public-refresh.spec.ts`, `web/e2e/public-figma-v4.spec.ts`.
+
+Test lama yang diganti atau disesuaikan, beserta padanannya (makna perilaku tetap, selektor berubah dari radio ke `<select>`):
+
+| Test lama | Padanan |
+| --- | --- |
+| `room-filter-view.test.ts` "renders a plain HTML GET form with segmented radios, `<details>` …" | "… with labelled native selects, an open `<details>` …": tiga `<select>` dengan `label for`, opsi dan nilai sama, nilai kosong terpilih |
+| `room-filter-view.test.ts` "pre-selects active filter values …" (radio `checked`) | nama sama: opsi `selected` per `<select>`, "Cari kamar · 4", `<details>` tertutup |
+| `room-filter.spec.ts` "combines filters through the GET form and resets cleanly" | nama sama: tanpa klik toggle saat kartu terbuka, `selectOption` untuk ketiga pemilih, tombol "Cari kamar", nilai dibaca lewat `toHaveValue`; URL, kartu hasil, chip, dan Reset sama |
+| `room-filter.spec.ts` "preserves shareable URL state …" | nama sama: `toHaveValue` per pemilih |
+| `room-filter.spec.ts` "renders the GET form … without JavaScript" | nama sama: `option[selected]` menggantikan radio `checked`; "Cari kamar · 4" |
+| `room-filter.spec.ts` "fits 360 px and 1280 px, meets 44 px touch targets …" | nama sama: di `/` kartu sudah terbuka, jadi toggle hanya diklik untuk URL bersaringan |
+| `responsive-public.spec.ts` "… match layout rules …" HP: form tidak terlihat (terlipat bawaan) | form terlihat (terbuka bawaan tanpa saringan, R7.8) |
+| `responsive-public.spec.ts` "mobile `<details>` filter opens and submits without JS …": `input[type=radio][name=ac][value=ya]` | `select[name=ac] option[value=ya]` |
+| `responsive-public.spec.ts` "floating chatbot works across 360/768/1280 …": klik label radio dan "Terapkan" | `selectOption("ya")` dan tombol "Cari kamar" |
+| `public-refresh.spec.ts` "the selected filter segment and the apply button are ink, not accent" | "the 'Cari kamar' button is blue at 1280 px and every select row has the control-line edge, never accent" |
+
+Test baru:
+
+- `room-filter-view.test.ts`: tidak ada pemilih tipe kamar; tepat tiga `<select>` (R7.1, R7.6).
+- `public-figma-v4.spec.ts`, di 360 px:
+  - kartu terbuka;
+  - tiga pemilih berlabel terlihat, tinggi ≥ 44 px, dengan baris bergaris `control-line`;
+  - tanpa "Tipe kamar" dan tanpa baris chip;
+  - mencari dengan AC dan kamar mandi dalam mengirim `filters` `{ ac: true, kmd: true, rumah: false, tersedia: false }` ke `/api/visits` (R7.7);
+  - chip aktif biru, teks putih, tinggi ≥ 44 px.
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1886-v4-task6-tsc-lint.txt` |
+| `npm run test:all` | unit 103 / 1749 lulus; emulator 49 / 848 lulus | `log-1887-v4-task6-test-all.txt` |
+| `npm run test:e2e` run 1 | 394 lulus, 1 gagal: `photo-upload-body.spec.ts:230` "never treats the bytes after a lying Content-Length as part of the upload" (`Expected: 400 Received: null`) | `log-1888-v4-task6-e2e.txt` |
+| `npm run test:e2e` run 2 (tanpa perubahan apa pun) | 395 lulus, 0 gagal (1 test baru) | `log-1889-v4-task6-e2e-2.txt` |
+
+Test yang gagal di run 1 adalah test panel unggah foto. Task 6 tidak menyentuhnya, dan kegagalan ini sudah tercatat sebagai kegagalan lama yang penyebabnya belum terbukti (`photo-upload-body` status `null`, `docs/STATUS.md` baris `catalog-reach`). Tidak ada berkas yang diubah; e2e penuh dijalankan ulang.

@@ -41,7 +41,7 @@
   - Berkas: `web/lib/catalog.ts` (`startingMonthlyPrice`), `web/app/(public)/page.tsx`, `web/components/catalog/catalog-hero.tsx`.
   - Test unit: `startingMonthlyPrice` untuk `null`, daftar kosong, semua terisi, harga `null` atau 0, kamar simulasi, campuran (angka sintetis). Test e2e: pil jumlah hanya menghitung tersedia, tidak tampil bila 0; kartu "Mulai" desktop dan "Listrik termasuk" sesuai profil; Firestore mati tanpa pil dan tanpa harga (`public-refresh.spec.ts:393` tetap lulus); HTML pertama tanpa JS memuat nilai akhir.
 
-- [ ] **Task 6 — Kartu "Cari kamar" dan saringan aktif**
+- [x] **Task 6 — Kartu "Cari kamar" dan saringan aktif** (10–11 Des 2026; `log-1886`–`log-1889`, run e2e 1 gagal 1 test panel lama `photo-upload-body`, run 2 lulus; `docs/testing/public-figma-v4.md`)
   - Requirement: R7.1–R7.8.
   - Berkas: `web/components/catalog/room-filter-form.tsx`.
   - Test: `room-filter.spec.ts` (9, termasuk tanpa JS) tetap lulus; pemilih bergaris `kontrol` dengan label terlihat dan tinggi minimal 44 px; tidak ada pemilih tipe kamar dan tidak ada baris chip Semua/Tersedia/AC/Non-AC; chip saringan aktif 44 px; flag saringan tetap terkirim ke `/api/visits`.

@@ -148,6 +148,49 @@ test.describe("home banner and starting price (public-figma-v4 Task 5, R5, R6)",
   });
 });
 
+test.describe("'Cari kamar' card and active filters (public-figma-v4 Task 6, R7)", () => {
+  test("phone: open card with three labelled 44 px selects on the control line, no type select or chip row; a search sends the flags to /api/visits and shows 44 px blue chips", async ({
+    page,
+  }) => {
+    const visitPayloads: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/visits")) visitPayloads.push(request.postData() ?? "");
+    });
+    await page.goto("/");
+    const form = page.getByTestId("room-filter-form");
+    await expect(form).toBeVisible();
+    for (const label of ["Pendingin", "Rumah", "Kamar mandi"]) {
+      const select = form.getByLabel(label, { exact: true });
+      await expect(form.getByText(label, { exact: true })).toBeVisible();
+      expect((await select.boundingBox())?.height ?? 0, label).toBeGreaterThanOrEqual(44);
+      const edge = await select.evaluate((el) => getComputedStyle(el.closest("div") as HTMLElement).borderTopColor);
+      expect(edge, label).toBe(rgb(PUBLIC_THEME_OVERRIDES["control-line"]));
+    }
+    await expect(form.locator("select")).toHaveCount(3);
+    await expect(form.getByText(/Tipe kamar/i)).toHaveCount(0);
+    // No Figma chip row Semua / Tersedia / AC / Non-AC (K4, R7.6).
+    await expect(page.getByRole("link", { name: "Semua", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Non-AC", exact: true })).toHaveCount(0);
+
+    await form.getByLabel("Pendingin").selectOption("ya");
+    await form.getByLabel("Kamar mandi", { exact: true }).selectOption("1");
+    await form.getByRole("button", { name: "Cari kamar" }).click();
+    await page.waitForURL((url) => url.searchParams.get("ac") === "ya" && url.searchParams.get("kmd") === "1");
+    // R7.7: the visit of the filtered catalogue carries the filter flags.
+    await expect
+      .poll(() => visitPayloads.map((body) => JSON.parse(body)).find((body) => body.filters?.ac === true)?.filters)
+      .toEqual({ ac: true, kmd: true, rumah: false, tersedia: false });
+
+    for (const key of ["ac", "privateBathroom"]) {
+      const chip = page.getByTestId(`filter-chip-${key}`);
+      await expect(chip).toBeVisible();
+      expect((await chip.boundingBox())?.height ?? 0, key).toBeGreaterThanOrEqual(44);
+      expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor), key).toBe(rgb("#2563EB"));
+      expect(await chip.evaluate((el) => getComputedStyle(el).color), key).toBe("rgb(255, 255, 255)");
+    }
+  });
+});
+
 test.describe("public status pill in the panel (public-figma-v4 Task 3)", () => {
   test("the panel pill keeps its 13 px type and the shared dark 'Terisi' colours (R1.7)", async ({ page, context }) => {
     await signInAsManager(context);

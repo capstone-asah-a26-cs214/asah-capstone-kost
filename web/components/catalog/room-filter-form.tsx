@@ -1,4 +1,5 @@
-import { ChevronDownIcon, CloseIcon, SlidersIcon } from "@/components/ui/icons";
+import type { ComponentType } from "react";
+import { BathIcon, ChevronDownIcon, CloseIcon, HousesIcon, SlidersIcon, SnowflakeIcon } from "@/components/ui/icons";
 import {
   AC_FILTER_VALUES,
   activeRoomFilterChips,
@@ -9,26 +10,33 @@ import {
   roomFilterQuery,
   type RoomFilter,
 } from "@/lib/room-filter";
+import { publicButtonClass } from "./public-button";
 
 // Server-rendered GET filter form for the public catalogue / (spec room-filter
-// R2.1–R2.3, R3.3, R5.1–R5.4; responsive-public R2, RP9). Pure Server
-// Component: no "use client" and no JS handlers, so submission, segmented
-// radios, mobile <details>/<summary>, and removable active chips all work via
-// standard HTML GET navigation without JavaScript.
+// R2.1–R2.3, R3.3, R5.1–R5.4; public-figma-v4 R7, design.md 6.2, Figma 24:33
+// and 25:346). Pure Server Component: no "use client" and no JS handlers, so
+// submission, the native selects, the phone <details>/<summary>, and the
+// removable active chips all work via standard HTML GET navigation without
+// JavaScript (R7.3).
+//
+// The "Cari kamar" card uses only the existing GET parameters (R7.1, R7.2):
+// three native <select> rows (pendingin `ac`, rumah `rumah`, kamar mandi
+// `kmd`) with a visible label, a decorative icon, and the `control-line`
+// edge, and one checkbox `tersedia`. There is no room-type select and no
+// Semua/Tersedia/AC/Non-AC chip row (K4, R7.6). An empty or unknown value is
+// still ignored by parseRoomFilter (R7.4). On a phone the card folds into
+// <details>, open by default while no filter is active (FV4, R7.8); its
+// button is outlined there and blue from 768 px, where it is the one filled
+// button of the first screen (design.md 5).
 
-export const FILTER_FORM_TITLE = "Saring kamar";
-export const APPLY_FILTER_LABEL = "Terapkan";
+export const FILTER_FORM_TITLE = "Cari kamar";
+export const APPLY_FILTER_LABEL = "Cari kamar";
 export const CLEAR_FILTER_LABEL = "Reset";
 
-const SEGMENT_LABEL_CLASS =
-  "relative flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-control-line bg-surface px-2 text-center text-[13px] font-bold text-ink transition-colors hover:border-ink has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-surface has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink";
+const SUBMIT_CLASS = `${publicButtonClass({ variant: "outline" })} w-full md:w-auto md:border-transparent md:bg-primary md:text-surface md:hover:bg-primary-strong`;
 
-const CHECKBOX_LABEL_CLASS =
-  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-control-line bg-surface px-3 py-2 text-sm text-ink transition-colors hover:border-ink";
+type Option = { value: string; label: string };
 
-// public-redesign R6.3: on a phone the form folds into <details>; from 768 px
-// it is one horizontal bar above the house routes, inside the "Semua kamar"
-// section, whose heading already shows the result count.
 type Props = {
   filter: RoomFilter;
   className?: string;
@@ -48,17 +56,17 @@ export function RoomFilterForm({ filter, className }: Props) {
         ? HOUSE_FILTER_VALUES.back
         : "";
 
-  const mobileSummaryLabel = activeCount > 0 ? `Saring · ${activeCount}` : "Saring";
+  const mobileSummaryLabel = active ? `${FILTER_FORM_TITLE} · ${activeCount}` : FILTER_FORM_TITLE;
 
   return (
     <div className={className}>
-      <details className="filter-details group">
+      <details className="filter-details group" open={!active}>
         <summary
           data-testid="mobile-filter-toggle"
-          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink md:hidden [&::-webkit-details-marker]:hidden"
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-4 text-[14px] leading-5 font-semibold text-ink transition-colors hover:border-primary md:hidden [&::-webkit-details-marker]:hidden"
         >
           <span className="inline-flex items-center gap-2">
-            <SlidersIcon className="h-4 w-4 shrink-0 text-ink-2" />
+            <SlidersIcon className="h-4 w-4 shrink-0 text-primary-strong" />
             <span>{mobileSummaryLabel}</span>
           </span>
           <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
@@ -70,121 +78,139 @@ export function RoomFilterForm({ filter, className }: Props) {
           action="/"
           aria-label={FILTER_FORM_TITLE}
           data-testid="room-filter-form"
-          className="mt-3 space-y-4 rounded-lg border border-card-line bg-surface p-4 md:mt-0 md:flex md:flex-wrap md:items-end md:gap-x-4 md:gap-y-3 md:space-y-0 md:p-3"
+          className="mt-3 rounded-[20px] border border-card-line bg-surface p-4 shadow-card md:mt-0 md:grid md:grid-cols-3 md:items-center md:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto]"
         >
-          <h3 className="text-sm font-bold text-ink md:sr-only">{FILTER_FORM_TITLE}</h3>
+          <h3 className="sr-only">{FILTER_FORM_TITLE}</h3>
 
-          <div className="space-y-3.5 md:contents">
-            <fieldset className="space-y-1.5 md:w-60">
-              <legend className="text-xs font-bold text-ink-2">Pendingin</legend>
-              <div className="grid grid-cols-3 gap-1.5">
-                {[
-                  { value: "", label: "Semua" },
-                  { value: AC_FILTER_VALUES.yes, label: "AC" },
-                  { value: AC_FILTER_VALUES.no, label: "Non-AC" },
-                ].map((option) => (
-                  <label key={option.label} className={SEGMENT_LABEL_CLASS}>
-                    <input
-                      type="radio"
-                      name={FILTER_PARAMS.ac}
-                      value={option.value}
-                      defaultChecked={acValue === option.value}
-                      className="sr-only"
-                    />
-                    <span>{option.label}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+          <div className="space-y-2.5 md:contents">
+            <SelectRow
+              id="filter-ac"
+              name={FILTER_PARAMS.ac}
+              label="Pendingin"
+              Icon={SnowflakeIcon}
+              value={acValue}
+              options={[
+                { value: "", label: "Semua" },
+                { value: AC_FILTER_VALUES.yes, label: "AC" },
+                { value: AC_FILTER_VALUES.no, label: "Non-AC" },
+              ]}
+            />
+            <SelectRow
+              id="filter-rumah"
+              name={FILTER_PARAMS.house}
+              label="Rumah"
+              Icon={HousesIcon}
+              value={houseValue}
+              options={[
+                { value: "", label: "Semua" },
+                { value: HOUSE_FILTER_VALUES.front, label: "Rumah depan" },
+                { value: HOUSE_FILTER_VALUES.back, label: "Rumah belakang" },
+              ]}
+            />
+            <SelectRow
+              id="filter-kmd"
+              name={FILTER_PARAMS.privateBathroom}
+              label="Kamar mandi"
+              Icon={BathIcon}
+              value={filter.privateBathroom ? FLAG_ENABLED_VALUE : ""}
+              options={[
+                { value: "", label: "Semua" },
+                { value: FLAG_ENABLED_VALUE, label: "Kamar mandi dalam" },
+              ]}
+            />
 
-            <fieldset className="space-y-1.5 md:w-60">
-              <legend className="text-xs font-bold text-ink-2">Rumah</legend>
-              <div className="grid grid-cols-3 gap-1.5">
-                {[
-                  { value: "", label: "Semua" },
-                  { value: HOUSE_FILTER_VALUES.front, label: "Depan" },
-                  { value: HOUSE_FILTER_VALUES.back, label: "Belakang" },
-                ].map((option) => (
-                  <label key={option.label} className={SEGMENT_LABEL_CLASS}>
-                    <input
-                      type="radio"
-                      name={FILTER_PARAMS.house}
-                      value={option.value}
-                      defaultChecked={houseValue === option.value}
-                      className="sr-only"
-                    />
-                    <span>{option.label}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <div className="space-y-2 md:flex md:flex-wrap md:gap-2 md:space-y-0">
-              <label className={CHECKBOX_LABEL_CLASS}>
-                <input
-                  type="checkbox"
-                  name={FILTER_PARAMS.privateBathroom}
-                  value={FLAG_ENABLED_VALUE}
-                  defaultChecked={filter.privateBathroom}
-                  className="h-5 w-5 shrink-0 accent-ink"
-                />
-                <span>Kamar mandi dalam</span>
-              </label>
-
-              <label className={CHECKBOX_LABEL_CLASS}>
-                <input
-                  type="checkbox"
-                  name={FILTER_PARAMS.availableOnly}
-                  value={FLAG_ENABLED_VALUE}
-                  defaultChecked={filter.availableOnly}
-                  className="h-5 w-5 shrink-0 accent-ink"
-                />
-                <span>Hanya yang tersedia</span>
-              </label>
-            </div>
+            <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-[13px] leading-[18px] font-medium text-ink transition-colors hover:border-primary">
+              <input
+                type="checkbox"
+                name={FILTER_PARAMS.availableOnly}
+                value={FLAG_ENABLED_VALUE}
+                defaultChecked={filter.availableOnly}
+                className="h-5 w-5 shrink-0 accent-primary"
+              />
+              <span>Hanya yang tersedia</span>
+            </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-card-line pt-3 md:ml-auto md:border-t-0 md:pt-0">
-            <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
-              {active && (
-                /* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */
-                <a
-                  href="/"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink md:order-1"
-                >
-                  {CLEAR_FILTER_LABEL}
-                </a>
-              )}
-              <button
-                type="submit"
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-ink px-5 text-sm font-bold text-surface transition-colors hover:bg-ink-2 md:order-2 md:flex-none"
-              >
-                {APPLY_FILTER_LABEL}
-              </button>
-            </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2 md:col-span-2 md:mt-0 md:justify-end lg:col-span-1 lg:flex-nowrap">
+            {active && (
+              /* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */
+              <a href="/" className={publicButtonClass({ variant: "soft", size: "md" })}>
+                {CLEAR_FILTER_LABEL}
+              </a>
+            )}
+            <button type="submit" className={`${SUBMIT_CLASS} ${active ? "flex-1 md:flex-none" : ""}`}>
+              {APPLY_FILTER_LABEL}
+            </button>
           </div>
         </form>
       </details>
 
       {activeChips.length > 0 && (
-        <div
-          data-testid="active-filter-chips"
-          className="mt-2.5 flex flex-wrap gap-2 md:hidden"
-        >
+        <div data-testid="active-filter-chips" className="mt-2.5 flex flex-wrap gap-2 md:hidden">
           {activeChips.map((chip) => (
             <a
               key={chip.key}
               href={chip.removeHref}
               data-testid={`filter-chip-${chip.key}`}
               aria-label={`Hapus saringan ${chip.label}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control-line bg-surface px-3.5 text-sm font-bold text-ink transition-colors hover:border-ink"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[13px] leading-[18px] font-medium text-surface transition-colors hover:bg-primary-strong"
             >
               <span>{chip.label}</span>
-              <CloseIcon className="h-3.5 w-3.5 shrink-0 text-ink-2" />
+              <CloseIcon className="h-3.5 w-3.5 shrink-0" />
             </a>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// One Figma select row: a 32 px icon box (decorative), the visible label
+// above the native select, and a chevron. The row draws the `control-line`
+// edge and shows the focus line of its select (R3.4, R7.4).
+function SelectRow({
+  id,
+  name,
+  label,
+  Icon,
+  value,
+  options,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  Icon: ComponentType<{ className?: string }>;
+  value: string;
+  options: Option[];
+}) {
+  return (
+    <div className="relative flex min-h-14 items-center gap-3 rounded-xl border border-control-line bg-surface pr-9 pl-3 transition-colors hover:border-primary has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
+      <span
+        aria-hidden="true"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-strong"
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <label htmlFor={id} className="pt-1.5 text-[12px] leading-4 font-medium text-ink-3">
+          {label}
+        </label>
+        <select
+          id={id}
+          name={name}
+          defaultValue={value}
+          className="-mt-1 min-h-11 w-full cursor-pointer appearance-none truncate bg-transparent text-[13px] leading-[18px] font-medium text-ink focus-visible:outline-none"
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </span>
+      <ChevronDownIcon
+        className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-2"
+      />
     </div>
   );
 }

@@ -22,22 +22,35 @@ const readSource = (...segments: string[]) =>
 
 const renderForm = (filter: RoomFilter) => renderToStaticMarkup(createElement(RoomFilterForm, { filter }));
 
-describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9)", () => {
-  it("renders a plain HTML GET form with segmented radios, <details>, and no Reset link when inactive", () => {
+// The <select> named `name` and its markup up to </select>.
+const selectOf = (html: string, name: string) => html.match(new RegExp(`<select[^>]*name="${name}"[\\s\\S]*?</select>`))?.[0] ?? "";
+const selectedValue = (html: string, name: string) => selectOf(html, name).match(/<option value="([^"]*)" selected="">/)?.[1];
+
+describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9; public-figma-v4 R7)", () => {
+  // public-figma-v4 Task 6 replaced "renders a plain HTML GET form with
+  // segmented radios, <details>, and no Reset link when inactive": native
+  // selects with visible labels instead of radio segments, the "Cari kamar"
+  // names, and <details> open by default without an active filter (FV4).
+  it("renders a plain HTML GET form with labelled native selects, an open <details>, and no Reset link when inactive", () => {
     const html = renderForm(EMPTY_ROOM_FILTER);
-    expect(html).toContain("<details");
+    expect(html).toMatch(/<details[^>]*\bopen=""/);
     expect(html).toContain('data-testid="mobile-filter-toggle"');
-    expect(html).toContain(">Saring<");
+    expect(html).toContain(">Cari kamar<");
     expect(html).toMatch(/<form\b[^>]*\baction="\/"/);
     expect(html).toMatch(/<form\b[^>]*\bmethod="get"/);
     expect(html).toContain(`aria-label="${FILTER_FORM_TITLE}"`);
-    expect(html).toMatch(/<input type="radio"[^>]*name="ac"[^>]*checked=""[^>]*value=""/);
-    expect(html).toMatch(/<input type="radio"[^>]*name="ac"[^>]*value="ya"/);
-    expect(html).toMatch(/<input type="radio"[^>]*name="ac"[^>]*value="tidak"/);
-    expect(html).toMatch(/<input type="radio"[^>]*name="rumah"[^>]*checked=""[^>]*value=""/);
-    expect(html).toMatch(/<input type="radio"[^>]*name="rumah"[^>]*value="depan"/);
-    expect(html).toMatch(/<input type="radio"[^>]*name="rumah"[^>]*value="belakang"/);
-    expect(html).toContain('name="kmd" value="1"');
+    expect(html).not.toContain('type="radio"');
+    for (const [name, id, label, values] of [
+      ["ac", "filter-ac", "Pendingin", ["", "ya", "tidak"]],
+      ["rumah", "filter-rumah", "Rumah", ["", "depan", "belakang"]],
+      ["kmd", "filter-kmd", "Kamar mandi", ["", "1"]],
+    ] as const) {
+      expect(html, name).toContain(`<label for="${id}"`);
+      expect(html, name).toContain(`>${label}</label>`);
+      expect(selectOf(html, name), name).toContain(`id="${id}"`);
+      expect([...selectOf(html, name).matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]), name).toEqual([...values]);
+      expect(selectedValue(html, name), name).toBe("");
+    }
     expect(html).toContain('name="tersedia" value="1"');
     expect(html).toContain(`>${APPLY_FILTER_LABEL}</button>`);
     expect(html).not.toContain(`>${CLEAR_FILTER_LABEL}</a>`);
@@ -45,12 +58,22 @@ describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9)", () => {
     expect(html).not.toContain('role="note"');
   });
 
+  it("has no room-type select and no Semua/Tersedia/AC/Non-AC chip row (public-figma-v4 R7.1, R7.6)", () => {
+    const html = renderForm(EMPTY_ROOM_FILTER);
+    expect(html.match(/<select/g)).toHaveLength(3);
+    expect(html).not.toMatch(/name="(tipe|type|roomType)"/);
+    expect(html).not.toMatch(/Tipe kamar/i);
+  });
+
+  // Same meaning as before with selects: values pre-selected, count on the
+  // summary, Reset link, removable GET chips; <details> starts closed.
   it("pre-selects active filter values, shows count on summary, Reset link, and removable GET chips when active", () => {
     const html = renderForm(parseRoomFilter({ ac: "ya", kmd: "1", rumah: "belakang", tersedia: "1" }));
-    expect(html).toContain("Saring · 4");
-    expect(html).toMatch(/<input type="radio"[^>]*name="ac"[^>]*checked=""[^>]*value="ya"/);
-    expect(html).toMatch(/<input type="radio"[^>]*name="rumah"[^>]*checked=""[^>]*value="belakang"/);
-    expect(html).toMatch(/name="kmd"[^>]*checked=""/);
+    expect(html).toContain("Cari kamar · 4");
+    expect(html).not.toMatch(/<details[^>]*\bopen=""/);
+    expect(selectedValue(html, "ac")).toBe("ya");
+    expect(selectedValue(html, "rumah")).toBe("belakang");
+    expect(selectedValue(html, "kmd")).toBe("1");
     expect(html).toMatch(/name="tersedia"[^>]*checked=""/);
     expect(html).toContain(`href="/"`);
     expect(html).toContain(`>${CLEAR_FILTER_LABEL}</a>`);

@@ -179,16 +179,17 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     await page.goto("/");
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 4 kamar.");
 
-    await page.getByTestId("mobile-filter-toggle").click();
+    // public-figma-v4 Task 6: the "Cari kamar" card is open by default without
+    // a filter (no toggle click), and uses native selects.
     const form = page.getByTestId("room-filter-form");
     await expect(form).toBeVisible();
     await expect(form.getByRole("link", { name: "Reset" })).toHaveCount(0);
 
-    await form.locator('label:has(input[name="ac"][value="ya"])').click();
-    await form.locator('label:has(input[name="rumah"][value="depan"])').click();
-    await form.getByLabel("Kamar mandi dalam").check();
+    await form.getByLabel("Pendingin").selectOption("ya");
+    await form.getByLabel("Rumah", { exact: true }).selectOption("depan");
+    await form.getByLabel("Kamar mandi", { exact: true }).selectOption("1");
     await form.getByLabel("Hanya yang tersedia").check();
-    await form.getByRole("button", { name: "Terapkan" }).click();
+    await form.getByRole("button", { name: "Cari kamar" }).click();
 
     await page.waitForURL((url) => url.pathname === "/" && url.searchParams.get("ac") === "ya");
     const params = new URL(page.url()).searchParams;
@@ -199,24 +200,27 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
 
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 1 dari 4 kamar.");
-    await expect(page.getByTestId("mobile-filter-toggle")).toContainText("Saring · 4");
+    await expect(page.getByTestId("mobile-filter-toggle")).toContainText("Cari kamar · 4");
     await expect(page.getByTestId("active-filter-chips")).toBeVisible();
     await expect(page.getByTestId("filter-chip-ac")).toBeVisible();
 
+    // With an active filter the card starts folded; open it.
+    await expect(form).toBeHidden();
     await page.getByTestId("mobile-filter-toggle").click();
-    await expect(form.locator('input[name="ac"][value="ya"]')).toBeChecked();
-    await expect(form.locator('input[name="rumah"][value="depan"]')).toBeChecked();
-    await expect(form.getByLabel("Kamar mandi dalam")).toBeChecked();
+    await expect(form.getByLabel("Pendingin")).toHaveValue("ya");
+    await expect(form.getByLabel("Rumah", { exact: true })).toHaveValue("depan");
+    await expect(form.getByLabel("Kamar mandi", { exact: true })).toHaveValue("1");
     await expect(form.getByLabel("Hanya yang tersedia")).toBeChecked();
 
     await form.getByRole("link", { name: "Reset" }).click();
     await page.waitForURL((url) => url.pathname === "/" && url.search === "");
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-C1", "E2E-F-A2", "E2E-F-B1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 4 kamar.");
-    await page.getByTestId("mobile-filter-toggle").click();
-    await expect(form.locator('input[name="ac"][value=""]')).toBeChecked();
-    await expect(form.locator('input[name="rumah"][value=""]')).toBeChecked();
-    await expect(form.getByLabel("Kamar mandi dalam")).not.toBeChecked();
+    // Reset leaves no filter, so the card is open again.
+    await expect(form).toBeVisible();
+    await expect(form.getByLabel("Pendingin")).toHaveValue("");
+    await expect(form.getByLabel("Rumah", { exact: true })).toHaveValue("");
+    await expect(form.getByLabel("Kamar mandi", { exact: true })).toHaveValue("");
     await expect(form.getByLabel("Hanya yang tersedia")).not.toBeChecked();
   });
 
@@ -267,9 +271,9 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
         await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 1 dari 4 kamar.");
         await page.getByTestId("mobile-filter-toggle").click();
         const form = page.getByTestId("room-filter-form");
-        await expect(form.locator('input[name="ac"][value="tidak"]')).toBeChecked();
-        await expect(form.locator('input[name="rumah"][value="belakang"]')).toBeChecked();
-        await expect(form.getByLabel("Kamar mandi dalam")).toBeChecked();
+        await expect(form.getByLabel("Pendingin")).toHaveValue("tidak");
+        await expect(form.getByLabel("Rumah", { exact: true })).toHaveValue("belakang");
+        await expect(form.getByLabel("Kamar mandi", { exact: true })).toHaveValue("1");
         await expect(form.getByLabel("Hanya yang tersedia")).toBeChecked();
 
         const catalogShareUrl = `${publicBaseUrl}/?dari=tautan`;
@@ -336,12 +340,13 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
         await expect(form, label).toHaveCount(1);
         await expect(form, label).toHaveAttribute("method", "get");
         await expect(form, label).toHaveAttribute("action", "/");
-        await expect(form.locator('input[type="radio"][name="ac"][value="ya"]'), label).toHaveAttribute("checked", "");
-        await expect(form.locator('input[type="radio"][name="rumah"][value="depan"]'), label).toHaveAttribute("checked", "");
-        await expect(form.locator('input[name="kmd"]'), label).toHaveAttribute("checked", "");
+        // public-figma-v4 Task 6: the selected <option> of each native select.
+        await expect(form.locator('select[name="ac"] option[value="ya"]'), label).toHaveAttribute("selected", "");
+        await expect(form.locator('select[name="rumah"] option[value="depan"]'), label).toHaveAttribute("selected", "");
+        await expect(form.locator('select[name="kmd"] option[value="1"]'), label).toHaveAttribute("selected", "");
         await expect(form.locator('input[name="tersedia"]'), label).toHaveAttribute("checked", "");
         await expect(form.locator('a[href="/"]'), label).toHaveCount(1);
-        await expect(page.getByTestId("mobile-filter-toggle"), label).toContainText("Saring · 4");
+        await expect(page.getByTestId("mobile-filter-toggle"), label).toContainText("Cari kamar · 4");
         await expect(page.getByTestId("filter-chip-ac"), label).toHaveCount(1);
 
         expect(
@@ -392,7 +397,12 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     for (const path of ["/", "/?ac=ya&kmd=1", "/?ac=ya&rumah=belakang&tersedia=1"]) {
       await page.setViewportSize({ width: 360, height: 780 });
       await page.goto(path);
-      await page.getByTestId("mobile-filter-toggle").click();
+      // public-figma-v4 R7.8: open by default without a filter, folded with one.
+      if (path === "/") {
+        await expect(page.getByTestId("room-filter-form")).toBeVisible();
+      } else {
+        await page.getByTestId("mobile-filter-toggle").click();
+      }
       await expect(page.getByTestId("room-filter-form")).toBeVisible();
       await expectFitsPhoneWidth(page);
       await expectTouchTargets(page);
