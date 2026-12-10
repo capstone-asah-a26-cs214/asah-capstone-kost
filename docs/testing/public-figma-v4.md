@@ -680,3 +680,107 @@ Hasil:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1913-v4-task9-tsc-lint.txt` |
 | `npm run test:all` | unit 105 / 1768 lulus; emulator 49 / 848 lulus | `log-1914-v4-task9-test-all.txt` |
 | `npm run test:e2e` | 415 lulus, 0 gagal | `log-1915-v4-task9-e2e.txt` |
+
+## Task 10 — Bilah bawah Beranda HP, `scroll-padding`, dan blok tanya dihapus
+
+Tanggal: 11 Desember 2026. Requirement R6.3, R6.5, R15.13 (posisi peluncur), R16.2, dan FV12. Keputusan pemilik 11 Desember 2026: blok "Ada pertanyaan?" dihapus dari `/`.
+
+Berkas yang berubah:
+
+- Baru `web/components/catalog/home-bottom-bar.tsx`, berisi "Mulai dari", harga, "/bln", dan tombol Biru "Tanya pengelola" (`whatsappGeneralUrl`). Tanpa nomor WA tombol diganti `WHATSAPP_MISSING_NOTE`. Bilah hanya tampil di bawah 768 px dan memuat `data-sticky-bar`.
+- `web/app/(public)/page.tsx`:
+  - `CatalogAsk` dihapus;
+  - "Paling banyak ditanyakan" `md:col-span-2`;
+  - `startingPrice` dihitung sekali untuk banner dan bilah;
+  - bilah dipasang sesudah `main` dan sebelum kaki;
+  - `<CatalogChat hasStickyBar />`.
+- `web/components/catalog/catalog-contact.tsx`:
+  - `CatalogAsk`, `ASK_MANAGER_TITLE`, dan `ASK_MANAGER_TEXT` dihapus;
+  - ruang bawah kaki HP 160 px.
+- `web/components/catalog/ask-manager-link.tsx`: varian `catalog` dihapus. Pemakainya tinggal `/biaya-dan-aturan`.
+- `web/components/catalog/catalog-header.tsx` dan `public-faq-view.tsx`: `ASK_MANAGER_ANCHOR` pindah ke `public-faq-view.tsx`, satu-satunya pemilik `#tanya-pengelola`. Sejak Task 4 tidak ada tautan aplikasi ke jangkar itu, jadi tidak ada tautan yang perlu dialihkan.
+- Peluncur chat:
+  - `chat-widget.tsx`: peluncur mengukur `[data-sticky-bar]`, dan bila bilah tersembunyi (tinggi 0) jaraknya 16 px dari bawah;
+  - `hasStickyWhatsappBar` diganti nama menjadi `hasStickyBar` (juga di `catalog-chat.tsx` dan `room-detail-view.tsx`);
+  - `whatsapp-bar.tsx` memuat `data-sticky-bar`.
+- `web/app/globals.css`: `scroll-padding-bottom: 96px` di bawah 768 px saat bilah Beranda ada.
+- Dokumen:
+  - `.kiro/specs/public-figma-v4/design.md` 6.2 berisi **[asumsi]** Task 10 (a)–(f) dan catatan blok "Ada pertanyaan?", ditulis sebelum kode;
+  - `docs/tampilan.md`;
+  - `docs/keputusan.md`.
+
+Asumsi baru:
+
+- Di 768–1023 px tanpa nomor WA, catatan tidak tampil di `/`, karena keputusan pemilik hanya menyebut bilah HP dan kaki desktop.
+- "Paling banyak ditanyakan" selebar halaman mulai 768 px.
+- Bilah ditaruh di DOM sebelum kaki.
+- Ruang bawah kaki HP 160 px.
+
+Test yang memakai `#tanya-pengelola` di `/` (atau blok tanya), beserta padanannya:
+
+| Test lama | Padanan |
+| --- | --- |
+| `catalog.spec.ts` `askBlock` = `#tanya-pengelola`, dipakai oleh "links to WhatsApp with the general message and records no click (R3.9)", "shows the note instead of the link on a server without a number", "keeps the address and Tanya pengelola when the catalogue is empty or fails (R1.7, R5.1)", "main buttons are 48 to 52 px high (R7.9)" | `askBlock` = `home-bottom-bar` (360 px): tautan umum yang sama, catatan tanpa nomor, tetap ada saat katalog kosong/gagal, tinggi 48 px |
+| `ml-down.spec.ts` `#tanya-pengelola` "Tanya pengelola" terlihat | tautan "Tanya pengelola" di `home-bottom-bar` |
+| `most-asked.spec.ts` "sits after the room list and before Tanya pengelola (R1.1)" | "sits after the room list and before the location (R1.1)" (`#lokasi`; `#tanya-pengelola` tidak ada) |
+| `most-asked.spec.ts` (Firestore gagal) `#tanya-pengelola` "Tanya pengelola" terlihat | tautan di `home-bottom-bar` |
+| `room-filter.spec.ts` "preserves shareable URL state and keeps QR, share link, and Tanya pengelola unchanged" (`#tanya-pengelola`) | `href` tautan di `home-bottom-bar` sama dengan pesan umum |
+| `public-refresh.spec.ts` "each information panel starts with one navy pictogram" (memuat `ask-manager-title`) | tanpa `ask-manager-title`, dan judul itu dipastikan tidak ada |
+| `public-refresh.spec.ts` "the header logo and header buttons are not accent; the ask block is a white card with one accent button" | "…; the phone bottom bar holds one blue Tanya pengelola" (bilah putih, tombol `#2563EB` teks putih, tanpa `#tanya-pengelola`) |
+| `public-refresh.spec.ts` "the catalogue ask button from 1024 px (R2.2a)": "at W px it is outlined on white with ink text" (×3) | "the catalogue ask link from 768 px": "at W px there is no ask block and no bottom bar; the header holds the outlined Tanya pengelola" (×4, 768/1024/1280/1920); "on /biaya-dan-aturan at 1280 px it keeps the accent" tetap |
+| `responsive-public.spec.ts` urutan HP (`#tanya-pengelola` di antara most asked dan Lokasi) | urutan tanpa blok tanya; `#tanya-pengelola` tidak ada; bilah menempel di bawah layar |
+| `responsive-public.spec.ts` Tablet "most asked and ask side by side" | tanpa blok tanya, most asked selebar isi, bilah tersembunyi |
+| `responsive-public.spec.ts` Desktop "most asked (8/12) and ask (4/12) side by side", `catalog-ask` berisi `#tanya-pengelola` | most asked selebar isi; `catalog-ask`, `#tanya-pengelola`, dan bilah tidak ada |
+| `responsive-public.spec.ts` "a chatbot click before the widget is ready opens the panel once: "Ada pertanyaan?" button on / at 360x800" | "…: header icon on / at 360x800" (`header-chatbot-icon`) |
+| `responsive-public.spec.ts` tanpa JS dan tanpa ML: `ask-card-chatbot-button` tidak ada | `header-chatbot-icon` tidak ada |
+| `responsive-public.spec.ts` "Mobile "Ada pertanyaan?" card "Tanya chatbot"" (klik) | klik `header-chatbot-icon` |
+| `responsive-public.spec.ts` "keyboard focus is never hidden by the sticky header, the WhatsApp bar, or the launcher" | bilah diukur lewat `[data-sticky-bar]` (bilah kamar atau bilah Beranda); di `/` di bawah 768 px peluncur dipastikan di atas bilah |
+| `public-figma-v4.spec.ts` (Task 9) pembanding `ask-manager-link` di `/` | `home-bar-ask-link` (360 px) dan `header-whatsapp-link` (1280 px) |
+| `catalog-layout.test.ts`: "keeps the phone order … ask card …", "is 8/12 and 4/12 … the ask card on the right", panel title `ask-manager-title`, "sits after <main>" | urutan tanpa `CatalogAsk`; "… most asked across the row, no ask block, nothing sticky"; baris judul panel blok tanya dihapus; "sits after <main> and the phone bottom bar" |
+| `catalog-static.test.ts` "is outlined from 1024 px in the catalogue only (public-redesign R2.2a)" | "keeps one look, the accent fill, used by the FAQ page only" |
+| `room-filter-view.test.ts` "passes searchParams only to CatalogRooms…" (`<CatalogAsk />`) | tanpa `CatalogAsk`, dengan `HomeBottomBar` |
+| `catalog-hero.test.ts` "computes the starting price from the rooms already read" (`startingPrice={startingMonthlyPrice(rooms)}`) | `startingMonthlyPrice` dipanggil sekali, nilainya dipakai banner dan bilah |
+| `catalog-loading.test.ts` "spans the page while the rooms load, and the most-asked loading view sits in its own placed cell" (`lg:col-start-1`) | sel `md:col-span-2` |
+
+`kost-faq.spec.ts` tidak diubah: `#tanya-pengelola` di `/biaya-dan-aturan` tetap ada.
+
+Test baru:
+
+- `home-bottom-bar.test.ts` (unit, 6 test):
+  - bilah `fixed` hanya di bawah 768 px, dengan `data-sticky-bar` dan tidak dicetak;
+  - "Mulai dari", harga, dan "/bln" dalam satu baris, dengan satu tautan Biru umum;
+  - tanpa harga tombol tetap ada;
+  - tanpa nomor ada catatan, dengan atau tanpa harga;
+  - peluncur mengukur `[data-sticky-bar]`, atau 16 px bila tersembunyi;
+  - `scroll-padding-bottom` 96 px.
+- `catalog-layout.test.ts`: "puts the phone bottom bar after main and before the footer, and raises the chat launcher above it".
+- `public-figma-v4.spec.ts` (e2e, 6 test):
+  - 360 px:
+    - "Mulai dari", "Rp1.234.567", dan "/bln" utuh di dalam bilah tanpa luapan;
+    - bilah menempel di bawah layar selebar layar;
+    - tombol Biru ≥ 48 px.
+  - Tanpa harga sah, tombol tetap ada.
+  - Server tanpa nomor: catatan muncul bersama harga, tanpa tautan.
+  - Peluncur:
+    - di 360 px, 12 px di atas bilah, dan tombol bilah tidak tertutup;
+    - di 768 px bilah tersembunyi dan peluncur 16 px dari bawah.
+  - 360 dan 1280 px:
+    - tanpa `#tanya-pengelola`, `catalog-ask`, teks "Ada pertanyaan?", atau tautan ke jangkar itu;
+    - setiap `a[href^="#"]` punya target;
+    - bilah hanya tampil di 360 px.
+
+Run terarah dan test yang diubah setelah gagal (diff: `log-1918-task10-tests-changed-after-failure.diff`):
+
+- `log-1916` (10 berkas spec): 207 lulus, 3 gagal.
+  - `public-figma-v4.spec.ts:557` "at 360 px 'Mulai dari', the price, and '/bln' fit in the bar…" (`Expected: 800 Received: 780`). Test baru menganggap tinggi layar 800, padahal bawaan 780; diubah memakai tinggi viewport.
+  - `responsive-public.spec.ts:730` "a chatbot click before the widget is ready opens the panel once" ×2, yaitu "header button on / at 1280x800" dan "header icon on / at 360x800" (`no empty last boundary for the chat widget on /`). Penyebabnya bilah ditaruh di antara kaki dan batas Suspense widget chat. Kode diubah: bilah dipindah sebelum kaki, dan test tidak diubah. Unit test urutan `catalog-layout.test.ts` disesuaikan dengan letak itu.
+- `log-1917` (`public-figma-v4`, `responsive-public`): 53 lulus.
+- `log-1920` (`test:all` pertama): 2 gagal, yaitu `catalog-hero.test.ts` "computes the starting price from the rooms already read, with no other read" dan `catalog-loading.test.ts` "spans the page while the rooms load, and the most-asked loading view sits in its own placed cell". Keduanya membaca sumber halaman yang berubah (`startingPrice` sekali, sel `md:col-span-2`), lalu disesuaikan.
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1919-v4-task10-tsc-lint.txt`, ulang `log-1921-v4-task10-tsc-lint-2.txt` |
+| `npm run test:all` | pertama 2 gagal (`log-1920`); ulang: unit 106 / 1775 lulus, emulator 49 / 848 lulus | `log-1922-v4-task10-test-all-2.txt` |
+| `npm run test:e2e` | 422 lulus, 0 gagal | `log-1923-v4-task10-e2e.txt` |

@@ -9,9 +9,9 @@ import { ChatWidget } from "./chat-widget";
 // never a non-functional chat button on the public site.
 
 export async function CatalogChat({
-  hasStickyWhatsappBar = false,
+  hasStickyBar = false,
 }: {
-  hasStickyWhatsappBar?: boolean;
+  hasStickyBar?: boolean;
 } = {}) {
   await connection();
   if (getConfig().mlBaseUrl === null) return null;
@@ -20,7 +20,7 @@ export async function CatalogChat({
     <ChatWidget
       whatsappNumber={site.whatsappNumber}
       kostName={site.name}
-      hasStickyWhatsappBar={hasStickyWhatsappBar}
+      hasStickyBar={hasStickyBar}
     />
   );
 }

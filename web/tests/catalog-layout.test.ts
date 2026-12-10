@@ -60,9 +60,9 @@ describe("catalogue footer on navy (public-figma-v4 R13.5)", () => {
     expect(source).toMatch(/\{chatbotEnabled && \(\s*<li>\s*<OpenChatButton label=\{CHAT_WIDGET_TITLE\}/);
   });
 
-  it("sits after <main>, across the whole width", () => {
+  it("sits after <main> and the phone bottom bar, across the whole width", () => {
     const page = read("app", "(public)", "page.tsx");
-    expect(page).toMatch(/<\/main>\s*<CatalogFooter site=\{site\} chatbotEnabled=\{getConfig\(\)\.mlBaseUrl !== null\} \/>/);
+    expect(page).toMatch(/<\/main>\s*<HomeBottomBar[^>]*\/>\s*<CatalogFooter site=\{site\} chatbotEnabled=\{getConfig\(\)\.mlBaseUrl !== null\} \/>/);
   });
 });
 
@@ -79,7 +79,6 @@ describe("panel titles with one pictogram (R6.6)", () => {
 
   it.each([
     ["most-asked-rooms.tsx", "most-asked-title", "StarIcon"],
-    ["catalog-contact.tsx", "ask-manager-title", "MessageIcon"],
     ["catalog-contact.tsx", "share-catalog-title", "ShareIcon"],
     ["site-location.tsx", "site-location-title", "MapPinIcon"],
     // The room page cards, like the catalogue panels (R7.8, Task 11a).
@@ -100,11 +99,11 @@ describe("side column and band (R6.4, R6.5)", () => {
   // parts and the 8/4 grid stay.
   // public-figma-v4 Task 9 replaced "…then the band": the band is split
   // (design.md 6.2 Lokasi [asumsi] (d)).
-  it("keeps the phone order: rooms, most asked, ask card, location, questions, survey, share", () => {
+  // public-figma-v4 Task 10 removed the ask card from the order (FV12).
+  it("keeps the phone order: rooms, most asked, location, questions, survey, share", () => {
     const at = [
       "<CatalogRooms",
       "<MostAskedRooms />",
-      "<CatalogAsk />",
       "<SiteLocation",
       "<HomeFaq",
       "<SurveyInvite",
@@ -116,11 +115,25 @@ describe("side column and band (R6.4, R6.5)", () => {
     expect(page).not.toContain("<aside");
   });
 
-  it("is 8/12 and 4/12 from 1024 px, with most asked on the left and the ask card on the right, nothing sticky", () => {
+  // public-figma-v4 Task 10 replaced "is 8/12 and 4/12 from 1024 px, with most
+  // asked on the left and the ask card on the right, nothing sticky": the ask
+  // block is gone (FV12), so most asked spans the row from 768 px.
+  it("is 8/12 and 4/12 from 1024 px, with most asked across the row, no ask block, nothing sticky", () => {
     expect(page).toContain("lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]");
-    expect(page).toMatch(/data-testid="catalog-most-asked" className="lg:col-start-1"/);
-    expect(page).toMatch(/data-testid="catalog-ask" className="lg:col-start-2"/);
+    expect(page).toMatch(/data-testid="catalog-most-asked" className="md:col-span-2"/);
+    expect(page).not.toMatch(/catalog-ask|CatalogAsk|tanya-pengelola|ASK_MANAGER_ANCHOR/);
     expect(page).not.toContain("lg:sticky");
+  });
+
+  // The bar sits between </main> and the footer, so the chat widget's
+  // boundary stays right after the footer (responsive-public R13.1 test).
+  it("puts the phone bottom bar after main and before the footer, and raises the chat launcher above it (Task 10)", () => {
+    expect(page).toMatch(
+      /<\/main>\s*<HomeBottomBar\s+startingPrice=\{startingPrice\}\s+whatsappNumber=\{site\.whatsappNumber\}\s+kostName=\{site\.name\}\s*\/>\s*<CatalogFooter /,
+    );
+    expect(page).toContain("<CatalogChat hasStickyBar />");
+    expect(page).toContain("startingPrice={startingPrice}");
+    expect(page).toContain("const startingPrice = startingMonthlyPrice(rooms);");
   });
 
   // public-figma-v4 Task 9 replaced "gives Lokasi 3fr and Bagikan katalog 2fr

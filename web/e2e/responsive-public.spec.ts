@@ -300,13 +300,16 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         await expect(page.getByTestId("room-filter-form")).toBeVisible();
         // public-redesign R6.5: list, most asked, ask, Lokasi, share, footer,
         // one under the other; public-figma-v4 Task 7 adds the status grid
-        // after the list.
+        // after the list, and Task 10 removes the ask block (FV12) and adds
+        // the bottom bar, fixed at the foot of the window.
+        await expect(page.locator("#tanya-pengelola")).toHaveCount(0);
+        const bar = await page.getByTestId("home-bottom-bar").boundingBox();
+        expect(Math.round((bar?.y ?? 0) + (bar?.height ?? 0))).toBe(vp.height);
         const order = await Promise.all(
           [
             page.getByTestId("room-list"),
             page.getByTestId("status-grid"),
             page.getByTestId("most-asked"),
-            page.locator("#tanya-pengelola"),
             page.getByTestId("site-location"),
             page.getByTestId("share-catalog"),
             page.getByTestId("catalog-footer"),
@@ -318,20 +321,23 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
           );
         }
       } else if (vp.width < 1024) {
-        // Tablet (design.md 6.3): filter bar above the routes; most asked and
-        // ask side by side under the list; the Lokasi 3fr / share 2fr band.
+        // Tablet (design.md 6.3): filter bar above the routes; public-figma-v4
+        // Task 10 replaced "most asked and ask side by side under the list":
+        // the ask block is gone (FV12), most asked spans the content width,
+        // and there is no bottom bar from 768 px; then Lokasi and share.
         await expect(page.getByTestId("room-filter-form")).toBeVisible();
         await expectFilterBarAboveList(page);
+        await expect(page.locator("#tanya-pengelola")).toHaveCount(0);
+        await expect(page.getByTestId("home-bottom-bar")).toBeHidden();
         const listBox = await page.getByTestId("room-list").boundingBox();
         const mostBox = await page.getByTestId("most-asked").boundingBox();
-        const askBox = await page.locator("#tanya-pengelola").boundingBox();
-        expect(mostBox && askBox && listBox).toBeTruthy();
-        if (mostBox && askBox && listBox) {
+        const heroBox = await page.getByTestId("hero-sign").boundingBox();
+        expect(mostBox && listBox && heroBox).toBeTruthy();
+        if (mostBox && listBox && heroBox) {
           expect(mostBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);
-          expect(Math.abs(mostBox.y - askBox.y)).toBeLessThanOrEqual(2);
-          expect(mostBox.x + mostBox.width).toBeLessThanOrEqual(askBox.x);
+          expect(Math.abs(mostBox.width - heroBox.width)).toBeLessThanOrEqual(2);
         }
-        await expectBand(page, askBox);
+        await expectBand(page, mostBox);
       } else {
         // Desktop (design.md 6.4): the header carries the anchor navigation
         // of public-figma-v4 R4.2 (replaces "header has no anchor nav"); the filter is a
@@ -351,37 +357,34 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         // public-figma-v4 Task 7 (design.md 6.2 [asumsi] (b)) replaced the
         // sticky side column: with 2 available rooms the card list spans
         // the width; the status grid takes the left 8/12; "Paling banyak
-        // ditanyakan" (8/12) and "Ada pertanyaan?" (4/12) sit side by side
-        // under it, and nothing is sticky.
+        // ditanyakan" (8/12) and "Ada pertanyaan?" (4/12) sat side by side
+        // under it; public-figma-v4 Task 10 removed the ask block (FV12), so
+        // most asked spans the content width. Nothing is sticky.
         const heroBox = await page.getByTestId("hero-sign").boundingBox();
         const mainBox = await page.locator("main").boundingBox();
         const listBox = await page.getByTestId("room-list").boundingBox();
         const gridBox = await page.getByTestId("status-grid").boundingBox();
         const mostBox = await page.getByTestId("catalog-most-asked").boundingBox();
-        const askBox = await page.getByTestId("catalog-ask").boundingBox();
-        expect(heroBox && mainBox && listBox && gridBox && mostBox && askBox).toBeTruthy();
-        if (heroBox && mainBox && listBox && gridBox && mostBox && askBox) {
+        expect(heroBox && mainBox && listBox && gridBox && mostBox).toBeTruthy();
+        if (heroBox && mainBox && listBox && gridBox && mostBox) {
           // The banner fills the content width of main (max 1200 px less 2 x 32 px).
           expect(Math.abs(heroBox.width - (mainBox.width - 64))).toBeLessThanOrEqual(2);
           expect(Math.abs(listBox.width - heroBox.width)).toBeLessThanOrEqual(2);
           expect(gridBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);
           expect(mostBox.y).toBeGreaterThanOrEqual(gridBox.y + gridBox.height);
-          // Most asked left, ask right, about 2 : 1, on one row.
-          expect(Math.abs(mostBox.y - askBox.y)).toBeLessThanOrEqual(2);
-          expect(askBox.x).toBeGreaterThanOrEqual(mostBox.x + mostBox.width);
-          expect(mostBox.width / askBox.width).toBeGreaterThan(1.8);
-          expect(mostBox.width / askBox.width).toBeLessThan(2.2);
+          expect(Math.abs(mostBox.width - heroBox.width)).toBeLessThanOrEqual(2);
         }
         await expect(page.getByTestId("catalog-aside")).toHaveCount(0);
+        await expect(page.getByTestId("catalog-ask")).toHaveCount(0);
+        await expect(page.locator("#tanya-pengelola")).toHaveCount(0);
+        await expect(page.getByTestId("home-bottom-bar")).toBeHidden();
         const sticky = await page.evaluate(
           () => Array.from(document.querySelectorAll("main *")).filter((el) => getComputedStyle(el).position === "sticky").length,
         );
         expect(sticky).toBe(0);
         await expect(page.getByTestId("catalog-most-asked").getByTestId("most-asked")).toBeVisible();
-        await expect(page.getByTestId("catalog-ask").locator("#tanya-pengelola")).toBeVisible();
 
-        const lower = mostBox && askBox ? (mostBox.y + mostBox.height >= askBox.y + askBox.height ? mostBox : askBox) : null;
-        await expectBand(page, lower);
+        await expectBand(page, mostBox);
         const mapBox = await page.getByTestId("map-placeholder").boundingBox();
         // 16:7, but never under the 240 px minimum of the map box (RP6).
         const mapHeight = Math.max(240, (mapBox?.width ?? 0) * (7 / 16));
@@ -720,7 +723,9 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
 
   for (const trigger of [
     { name: "header button on / at 1280x800", path: "/", testId: "header-chatbot-button", width: 1280, height: 800 },
-    { name: "\"Ada pertanyaan?\" button on / at 360x800", path: "/", testId: "ask-card-chatbot-button", width: 360, height: 800 },
+    // public-figma-v4 Task 10 (FV12): the ask block and its chatbot button
+    // are gone; the phone entry point is the header icon (public-figma-v4 R4.1).
+    { name: "header icon on / at 360x800", path: "/", testId: "header-chatbot-icon", width: 360, height: 800 },
   ] as const) {
     test(`a chatbot click before the widget is ready opens the panel once: ${trigger.name} (R13.1)`, async ({ page }) => {
       await startMlStandIn();
@@ -900,13 +905,15 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         }[pagePath];
         await expect(ready!).toBeVisible();
         await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
-        if (pagePath.startsWith("/kamar") && size.width < 1024) {
+        // public-figma-v4 Task 10 (R15.13, R16.2): the home page has its own
+        // sticky bar below 768 px; both bars carry data-sticky-bar.
+        if ((pagePath.startsWith("/kamar") && size.width < 1024) || (pagePath === "/" && size.width < 768)) {
           const launcher = page.getByTestId("chat-widget-toggle");
           await expect(launcher).toBeVisible();
           await expect
             .poll(async () => {
               const l = await launcher.boundingBox();
-              const b = await page.getByTestId("whatsapp-bar").boundingBox();
+              const b = await page.locator("[data-sticky-bar]").boundingBox();
               return l && b ? l.y + l.height <= b.y + 1 : false;
             })
             .toBe(true);
@@ -929,7 +936,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
             }
             const key = `${tagged.__tabStop}|${el.tagName}|${el.getAttribute("data-testid") ?? ""}|${(el.textContent ?? "").trim().slice(0, 30)}`;
             const header = document.querySelector("header");
-            const bar = document.querySelector<HTMLElement>('[data-testid="whatsapp-bar"]');
+            const bar = document.querySelector<HTMLElement>("[data-sticky-bar]");
             const widget = document.querySelector<HTMLElement>('[data-testid="chat-widget"]');
             const skip = document.querySelector<HTMLElement>('[data-testid="skip-link"]');
             const owners = [header, bar, widget, skip].filter(Boolean) as HTMLElement[];
@@ -954,7 +961,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
               return !(box.right <= c.left || c.right <= box.left || box.bottom <= c.top || c.bottom <= box.top);
             };
             if (covers(header)) return { done: false, key, problem: `under the header: ${name}` };
-            if (covers(bar)) return { done: false, key, problem: `under the WhatsApp bar: ${name}` };
+            if (covers(bar)) return { done: false, key, problem: `under the sticky bar: ${name}` };
             const x = Math.min(Math.max(box.left + box.width / 2, 0), window.innerWidth - 1);
             const y = Math.min(Math.max(box.top + box.height / 2, 0), window.innerHeight - 1);
             const hit = document.elementFromPoint(x, y);
@@ -1052,7 +1059,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       // No dead chatbot launcher or secondary trigger buttons when JS is off.
       await expect(page.getByTestId("chat-widget")).toHaveCount(0);
       await expect(page.getByTestId("header-chatbot-button")).toHaveCount(0);
-      await expect(page.getByTestId("ask-card-chatbot-button")).toHaveCount(0);
+      await expect(page.getByTestId("header-chatbot-icon")).toHaveCount(0);
 
       // HTML contains the native <details> filter with its selects & submit
       // (public-figma-v4 Task 6: a native select replaces the radio inputs).
@@ -1169,9 +1176,10 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("chat-widget-panel")).toHaveCount(0);
 
-    // Mobile "Ada pertanyaan?" card "Tanya chatbot"
+    // Mobile header icon "Tanya chatbot" (public-figma-v4 Task 10 removed the
+    // "Ada pertanyaan?" card and its button, FV12)
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.getByTestId("ask-card-chatbot-button").click();
+    await page.getByTestId("header-chatbot-icon").click();
     await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
     await page.keyboard.press("Escape");
 
@@ -1227,7 +1235,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     await page.goto(`${serverUrl(NO_ML_PORT)}/`);
     await expect(page.getByTestId("chat-widget")).toHaveCount(0);
     await expect(page.getByTestId("header-chatbot-button")).toHaveCount(0);
-    await expect(page.getByTestId("ask-card-chatbot-button")).toHaveCount(0);
+    await expect(page.getByTestId("header-chatbot-icon")).toHaveCount(0);
     await page.goto(`${serverUrl(NO_ML_PORT)}/kamar/CONTOH-01`);
     await expect(page.getByTestId("chat-widget")).toHaveCount(0);
     await expect(page.getByTestId("room-chatbot-button")).toHaveCount(0);

@@ -95,7 +95,10 @@ async function clicksShown(page: Page, code: string): Promise<string> {
 }
 
 test.describe("the section in the catalogue (popular-rooms task 4)", () => {
-  test("sits after the room list and before Tanya pengelola (R1.1)", async ({ page }) => {
+  // public-figma-v4 Task 10 (FV12) replaced "sits after the room list and
+  // before Tanya pengelola": the ask block #tanya-pengelola is gone from /, so
+  // the next part is "Lokasi" (#lokasi).
+  test("sits after the room list and before the location (R1.1)", async ({ page }) => {
     await seedRanked(Date.now());
     await page.goto("/");
     await expect(page.getByTestId("room-card").first()).toBeVisible();
@@ -103,12 +106,13 @@ test.describe("the section in the catalogue (popular-rooms task 4)", () => {
     const order = await page.evaluate(() => {
       const list = document.querySelector('[aria-labelledby="all-rooms-title"]');
       const mostAsked = document.querySelector('[data-testid="most-asked"]');
-      const ask = document.querySelector("#tanya-pengelola");
-      if (!list || !mostAsked || !ask) return "missing";
+      const location = document.querySelector("#lokasi");
+      if (!list || !mostAsked || !location) return "missing";
       const after = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-      return after(list, mostAsked) && after(mostAsked, ask) ? "list, section, ask" : "other";
+      return after(list, mostAsked) && after(mostAsked, location) ? "list, section, location" : "other";
     });
-    expect(order).toBe("list, section, ask");
+    expect(order).toBe("list, section, location");
+    await expect(page.locator("#tanya-pengelola")).toHaveCount(0);
   });
 
   test("counts today and day 29 but not day 30, ranks ties alike, and shows only public rooms (R1.4, R1.5, R5.2, R5.3, R5.7)", async ({
@@ -228,7 +232,8 @@ test.describe("fresh numbers, no clicks, and failure (popular-rooms task 5)", ()
     await expect(section(page)).not.toContainText(EMPTY_MESSAGE);
     await expect(section(page).getByTestId("most-asked-source")).toHaveCount(0);
     // The other sections do not depend on this one.
-    await expect(page.locator("#tanya-pengelola").getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
+    // public-figma-v4 Task 10: the general link lives in the phone bottom bar.
+    await expect(page.getByTestId("home-bottom-bar").getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
     await expect(page.getByTestId("site-location")).toBeVisible();
     await expect(page.getByTestId("share-catalog")).toBeVisible();
   });

@@ -477,7 +477,9 @@ test.describe("catalogue footer and panel titles (public-redesign R6.6, R6.7)", 
     await page.setViewportSize({ width: 1280, height: 800 });
     await openCatalog(page);
     const root = page.locator('[data-theme="public"]');
-    for (const id of ["most-asked-title", "ask-manager-title", "site-location-title", "share-catalog-title"]) {
+    // public-figma-v4 Task 10 removed "ask-manager-title" with the ask block.
+    await expect(root.locator("#ask-manager-title")).toHaveCount(0);
+    for (const id of ["most-asked-title", "site-location-title", "share-catalog-title"]) {
       const title = root.locator(`#${id}`);
       await expect(title.getByTestId("panel-pictogram")).toHaveCount(1);
       await expect(title.getByTestId("panel-pictogram")).toHaveAttribute("aria-hidden", "true");
@@ -756,7 +758,10 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     expect(await check.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK_3);
   });
 
-  test("the header logo and header buttons are not accent; the ask block is a white card with one accent button", async ({
+  // public-figma-v4 Task 10 (FV12) replaced "…; the ask block is a white card
+  // with one accent button": the ask block is gone from /, and the phone
+  // bottom bar holds "Tanya pengelola" as the blue fill with white text.
+  test("the header logo and header buttons are not accent; the phone bottom bar holds one blue Tanya pengelola", async ({
     page,
   }) => {
     await openCatalog(page);
@@ -773,39 +778,38 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     await expect(page.getByTestId("header-chatbot-icon")).toBeVisible();
     await expect(page.getByTestId("header-whatsapp-link")).toBeHidden();
 
-    const ask = page.locator('[data-theme="public"] #tanya-pengelola');
-    await expect(ask).toBeVisible();
-    expect(await ask.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
-    const askLink = ask.getByRole("link", { name: "Tanya pengelola" });
-    expect(await askLink.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
-    // public-redesign R2.1: ink text and a 2 px ink edge on the yellow fill.
-    expect(await askLink.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
-    expect(await askLink.evaluate((el) => [getComputedStyle(el).borderTopColor, getComputedStyle(el).borderTopWidth])).toEqual([
-      PUBLIC_INK,
-      "2px",
+    await expect(page.locator('[data-theme="public"] #tanya-pengelola')).toHaveCount(0);
+    const bar = page.locator('[data-theme="public"] [data-testid="home-bottom-bar"]');
+    await expect(bar).toBeVisible();
+    expect(await bar.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
+    const askLink = bar.getByRole("link", { name: "Tanya pengelola" });
+    await expect(askLink).toHaveCount(1);
+    expect(await askLink.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color])).toEqual([
+      rgb("#2563EB"),
+      WHITE,
     ]);
   });
 });
 
-// public-redesign R2.2a (owner, 10 December 2026): from 1024 px the catalogue's
-// "Tanya pengelola" is outlined on white; /biaya-dan-aturan keeps the accent.
-test.describe("the catalogue ask button from 1024 px (R2.2a)", () => {
-  for (const size of [SIZES[2], SIZES[3], SIZES[4]]) {
-    test(`at ${size.width} px it is outlined on white with ink text`, async ({ page }) => {
+// public-figma-v4 Task 10 (FV12) replaced "the catalogue ask button from 1024
+// px (R2.2a)", where the catalogue's "Tanya pengelola" was outlined on white:
+// from 768 px / has no ask block and no bottom bar, and the header holds the
+// outlined "Tanya pengelola" (public-figma-v4 R4); /biaya-dan-aturan keeps the
+// accent.
+test.describe("the catalogue ask link from 768 px (public-figma-v4 Task 10)", () => {
+  for (const size of [SIZES[1], SIZES[2], SIZES[3], SIZES[4]]) {
+    test(`at ${size.width} px there is no ask block and no bottom bar; the header holds the outlined Tanya pengelola`, async ({ page }) => {
       await page.setViewportSize(size);
       await openCatalog(page);
-      const askLink = page.locator('[data-theme="public"] #tanya-pengelola').getByRole("link", { name: "Tanya pengelola" });
+      await expect(page.locator('[data-theme="public"] #tanya-pengelola')).toHaveCount(0);
+      await expect(page.getByTestId("home-bottom-bar")).toBeHidden();
+      const askLink = page.getByRole("banner").getByTestId("header-whatsapp-link");
       await expect(askLink).toBeVisible();
       const look = await askLink.evaluate((el) => {
         const style = getComputedStyle(el);
-        return { background: style.backgroundColor, color: style.color, border: style.borderTopColor, width: style.borderTopWidth };
+        return { background: style.backgroundColor, color: style.color, border: style.borderTopColor };
       });
-      expect(look).toEqual({
-        background: WHITE,
-        color: PUBLIC_INK,
-        border: rgb(PUBLIC_THEME_OVERRIDES["control-line"]),
-        width: "2px",
-      });
+      expect(look).toEqual({ background: WHITE, color: rgb("#2563EB"), border: rgb("#2563EB") });
     });
   }
 

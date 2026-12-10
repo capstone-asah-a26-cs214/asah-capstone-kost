@@ -61,7 +61,7 @@
   - Berkas: baru `web/components/catalog/survey-invite.tsx`, `web/components/catalog/site-location.tsx`, `web/components/catalog/most-asked-rooms.tsx` (pemisah `" · "` di baris 122 diganti koma), `CatalogFooter`, `catalog-contact.tsx`.
   - Test: ajakan survei hanya dengan entri `survei` terverifikasi dan memakai `whatsappGeneralUrl` (tanpa templat baru); alamat tetap tampil saat peta gagal (`site-location.spec.ts`); `most-asked.spec.ts` tetap lulus; teks footer terkunci tidak berubah; tautan kaki desktop.
 
-- [ ] **Task 10 — Bilah bawah Beranda HP dan `scroll-padding`**
+- [x] **Task 10 — Bilah bawah Beranda HP dan `scroll-padding`** (11 Des 2026; blok "Ada pertanyaan?" dihapus dari `/` atas keputusan pemilik; `log-1916`–`log-1923`, run terarah gagal 3 dan `test:all` pertama gagal 2 lalu diperbaiki, gerbang lulus; `docs/testing/public-figma-v4.md`)
   - Requirement: R6.3, R6.5, R15.13, R16.2.
   - Berkas: baru `web/components/catalog/home-bottom-bar.tsx`, `web/app/(public)/page.tsx`, `web/app/globals.css`, `web/components/catalog/chat-widget.tsx` (posisi peluncur di atas bilah).
   - Test: di 360 px "Mulai dari", harga, dan "/bln" tidak terpotong; tombol "Tanya pengelola" tetap ada tanpa harga; peluncur tidak menutupi tombol bilah; fokus keyboard tidak tertutup kepala atau bilah; bilah tidak tampil `>= 768 px`.

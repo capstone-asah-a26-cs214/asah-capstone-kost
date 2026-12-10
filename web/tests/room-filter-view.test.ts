@@ -94,13 +94,15 @@ describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9; public-figma-v4 R7)", () =
 describe("catalogue page filter isolation (R4.1–R4.4)", () => {
   // public-redesign Task 6 split CatalogContact into CatalogAsk, CatalogBand,
   // and CatalogFooter; public-figma-v4 Task 9 split CatalogBand into
-  // SiteLocation and CatalogShare and added SurveyInvite. None of them
+  // SiteLocation and CatalogShare and added SurveyInvite; Task 10 removed
+  // CatalogAsk and added HomeBottomBar. None of them
   // receives searchParams.
   it("passes searchParams only to CatalogRooms, never to MostAskedRooms or the contact parts", () => {
     const page = readSource("app", "(public)", "page.tsx");
     expect(page).toContain("<CatalogRooms searchParams={searchParams} />");
     expect(page).toContain("<MostAskedRooms />");
-    expect(page).toContain("<CatalogAsk />");
+    expect(page).not.toContain("<CatalogAsk");
+    expect(page).toMatch(/<HomeBottomBar\s+startingPrice=\{startingPrice\}/);
     expect(page).toContain('<CatalogShare className="md:col-span-2" />');
     expect(page).toMatch(/<SiteLocation\s+site=\{site\}\s+wideMap\s+className=/);
     expect(page).toMatch(/<SurveyInvite\s+entry=\{pickSurveyEntry\(faqEntries\)\}/);

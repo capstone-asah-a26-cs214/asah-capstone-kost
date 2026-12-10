@@ -286,7 +286,8 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
         const share = page.getByTestId("share-catalog");
         await expect(share.getByRole("img", { name: `QR Code untuk ${catalogShareUrl}` })).toBeVisible();
         await expect(share.getByLabel("Tautan katalog")).toHaveValue(catalogShareUrl);
-        await expect(page.locator("#tanya-pengelola").getByRole("link", { name: "Tanya pengelola" })).toHaveAttribute(
+        // public-figma-v4 Task 10: the general link lives in the phone bottom bar.
+        await expect(page.getByTestId("home-bottom-bar").getByRole("link", { name: "Tanya pengelola" })).toHaveAttribute(
           "href",
           expectedGeneral,
         );

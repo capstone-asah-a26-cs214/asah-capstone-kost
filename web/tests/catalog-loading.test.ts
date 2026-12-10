@@ -30,7 +30,8 @@ describe("CatalogLoading (Lighthouse CLS, 8 December 2026)", () => {
     expect(CATALOG_LOADING_CLASS).not.toMatch(/lg:(row|col)-/);
     expect(MOST_ASKED_LOADING_CLASS).not.toMatch(/lg:(row|col)-/);
     const page = readFileSync(path.join(webRoot, "app", "(public)", "page.tsx"), "utf8");
-    expect(page).toMatch(/data-testid="catalog-most-asked" className="lg:col-start-1">\s*<Suspense fallback=\{<MostAskedLoading \/>\}>/);
+    // public-figma-v4 Task 10: the cell spans the row from 768 px (no ask block).
+    expect(page).toMatch(/data-testid="catalog-most-asked" className="md:col-span-2">\s*<Suspense fallback=\{<MostAskedLoading \/>\}>/);
   });
 
   it("leaves both sections in their own Suspense boundary (popular-rooms R4.1)", () => {

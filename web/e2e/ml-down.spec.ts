@@ -146,7 +146,8 @@ async function checkPublicScreens(page: Page, context: BrowserContext): Promise<
   const catalogue = await page.goto("/");
   expect(catalogue?.status()).toBe(200);
   await expect(page.locator(`[data-testid="status-tile"][data-code="${CODE}"]`)).toBeVisible();
-  await expect(page.locator("#tanya-pengelola").getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
+  // public-figma-v4 Task 10: the general link lives in the phone bottom bar.
+  await expect(page.getByTestId("home-bottom-bar").getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
   // "Paling banyak ditanyakan" reads only Firestore (popular-rooms R7.6):
   // its title shows, and it never shows its failure message.
   const mostAsked = page.getByTestId("most-asked");

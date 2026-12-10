@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { HomeIcon, MapPinIcon, MessageIcon, ShareIcon } from "@/components/ui/icons";
+import { HomeIcon, MapPinIcon, ShareIcon } from "@/components/ui/icons";
 import { CHAT_WIDGET_TITLE } from "@/lib/chat-text";
 import { FAQ_PUBLIC_ROUTE } from "@/lib/schemas/faq";
 import { getConfig } from "@/lib/server/config";
-import { getSiteInfo, type SiteInfo } from "@/lib/server/site";
+import type { SiteInfo } from "@/lib/server/site";
 import { appendTrafficSource } from "@/lib/traffic-source";
 import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
-import { ASK_MANAGER_LABEL, AskManagerLink } from "./ask-manager-link";
-import { ASK_MANAGER_ANCHOR, LOCATION_ANCHOR, ROOMS_ANCHOR } from "./catalog-header";
+import { ASK_MANAGER_LABEL } from "./ask-manager-link";
+import { LOCATION_ANCHOR, ROOMS_ANCHOR } from "./catalog-header";
 import { HOME_FAQ_TITLE } from "./home-faq";
 import { OpenChatButton } from "./open-chat-button";
 import { PanelTitle } from "./panel-title";
@@ -20,52 +20,17 @@ import { STATUS_GRID_ANCHOR } from "./status-grid";
 // Suspense boundary of the rooms so they stay when the room list is empty or
 // fails (public-catalog R1.7; responsive-public R1.4, R2).
 //
-// - CatalogAsk ("Ada pertanyaan?") sits beside "Paling banyak ditanyakan"
-//   (public-redesign R6.4) until public-figma-v4 Task 10 removes it from /.
+// - The ask block "Ada pertanyaan?" (CatalogAsk) was removed from / by
+//   public-figma-v4 Task 10 (FV12, owner 11 December 2026): "Tanya pengelola"
+//   lives in the phone bottom bar, the header from 768 px, and the footer.
 // - CatalogShare ("Bagikan katalog") and CatalogFooter: public-figma-v4 Task 9.
 
-export const ASK_MANAGER_TITLE = "Ada pertanyaan?";
-export const ASK_MANAGER_TEXT =
-  "Tanyakan kamar, harga, atau waktu melihat kamar langsung ke pengelola lewat WhatsApp.";
 export const SHARE_CATALOG_TITLE = "Bagikan katalog";
 export const CATALOG_FOOTNOTE =
   "Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang.";
 
-const PANEL_CLASS = "rounded-xl border border-card-line bg-surface p-5";
 // public-figma-v4 Task 9: the white v4 card, corner 20, with the card shadow.
 export const V4_PANEL_CLASS = "rounded-[20px] bg-surface p-5 shadow-card lg:p-6";
-
-export async function CatalogAsk() {
-  await connection();
-  const site = getSiteInfo();
-  const chatbotEnabled = getConfig().mlBaseUrl !== null;
-
-  return (
-    <section
-      id={ASK_MANAGER_ANCHOR}
-      aria-labelledby="ask-manager-title"
-      className={`md:scroll-mt-20 flex flex-col justify-between space-y-4 ${PANEL_CLASS}`}
-    >
-      <div className="space-y-2">
-        <PanelTitle id="ask-manager-title" icon={<MessageIcon className="h-5 w-5" />}>
-          {ASK_MANAGER_TITLE}
-        </PanelTitle>
-        <p className="max-w-[70ch] text-[15px] text-ink-2">{ASK_MANAGER_TEXT}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} variant="catalog" />
-        {chatbotEnabled && (
-          <OpenChatButton
-            label={CHAT_WIDGET_TITLE}
-            showIcon
-            testId="ask-card-chatbot-button"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md border-2 border-control-line bg-surface px-5 text-base font-bold text-ink transition-colors hover:border-ink md:hidden"
-          />
-        )}
-      </div>
-    </section>
-  );
-}
 
 // public-figma-v4 Task 9 (design.md 6.2 Lokasi [asumsi] (d)): the band of
 // "Lokasi" and "Bagikan katalog" is split. The page places SiteLocation
@@ -107,7 +72,8 @@ export async function CatalogShare({ className }: { className?: string }) {
 // room list, the status grid, the location) and "Bantuan" (the FAQ page, the
 // chatbot only when ML_BASE_URL is set and JavaScript runs, and the general
 // "Tanya pengelola" link, or the missing-number note). The bottom padding
-// keeps the text clear of the floating chatbot launcher (RP13).
+// keeps the text clear of the floating chatbot launcher (RP13) and, below
+// 768 px, of the bottom bar with the launcher above it (Task 10 [asumsi] (e)).
 export const FOOTER_EXPLORE_TITLE = "Jelajahi";
 export const FOOTER_HELP_TITLE = "Bantuan";
 export const FOOTER_LINK_CLASS =
@@ -122,7 +88,7 @@ export function CatalogFooter({ site, chatbotEnabled = false }: FooterProps) {
   const whatsappUrl = whatsappGeneralUrl(site.whatsappNumber, site.name);
   return (
     <footer data-testid="catalog-footer" className="on-navy bg-navy">
-      <div className="mx-auto max-w-[480px] px-5 pt-8 pb-28 md:max-w-[960px] md:px-6 lg:grid lg:max-w-[1200px] lg:grid-cols-[minmax(0,6fr)_minmax(0,3fr)_minmax(0,3fr)] lg:gap-8 lg:px-8 lg:pb-12">
+      <div className="mx-auto max-w-[480px] px-5 pt-8 pb-40 md:max-w-[960px] md:px-6 md:pb-28 lg:grid lg:max-w-[1200px] lg:grid-cols-[minmax(0,6fr)_minmax(0,3fr)_minmax(0,3fr)] lg:gap-8 lg:px-8 lg:pb-12">
         <div className="space-y-2">
           <p className="flex items-center gap-2.5 text-[15px] leading-[22px] font-semibold text-surface">
             <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-surface">

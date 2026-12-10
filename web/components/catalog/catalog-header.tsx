@@ -15,17 +15,16 @@ import { publicButtonClass } from "./public-button";
 // - Phone (< 768 px): sticky white header with the blue house box, the kost
 //   name, the city on a pin line, and a round 44 px chatbot icon button
 //   (only with ML_BASE_URL and JavaScript, R4.3). No WhatsApp link here: the
-//   phone reaches the manager through the "Ada pertanyaan?" block for now.
+//   phone reaches the manager through the bottom bar of / (Task 10).
 // - From 768 px: two outlined buttons, "Tanya chatbot" (same condition) and
 //   "Tanya pengelola" (general wa.me message). Without WHATSAPP_NUMBER the
-//   manager button is not rendered (R4.4); the ask block shows
-//   WHATSAPP_MISSING_NOTE.
+//   manager button is not rendered (R4.4); since public-figma-v4 Task 10 the
+//   note WHATSAPP_MISSING_NOTE shows in the phone bottom bar and the footer.
 // - From 1024 px: the Figma navigation with anchors to the parts of / (R4.2).
 // No filled button sits in the header, because the one filled button of a
 // screen belongs to its content (R2.2). Clicks on the chatbot buttons before
 // the widget is ready are queued (public-redesign R13.1).
 
-export const ASK_MANAGER_ANCHOR = "tanya-pengelola";
 export const ROOMS_ANCHOR = "kamar";
 export const LOCATION_ANCHOR = "lokasi";
 

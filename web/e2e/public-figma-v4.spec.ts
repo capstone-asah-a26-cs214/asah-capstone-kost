@@ -448,8 +448,9 @@ test.describe("survey invite, location, most asked, and footer (public-figma-v4 
     await expect(invite.getByTestId("survey-invite-text")).toHaveText("Jawaban Kapan bisa lihat kamar? (uji)");
     const link = invite.getByRole("link", { name: "Tanya pengelola" });
     await expect(link).toHaveCount(1);
-    // The general message of "Ada pertanyaan?", not a new template.
-    const general = await page.getByTestId("ask-manager-link").getAttribute("href");
+    // The general message of the bottom bar (before Task 10 "Ada
+    // pertanyaan?"), not a new template.
+    const general = await page.getByTestId("home-bar-ask-link").getAttribute("href");
     expect(general).toMatch(/^https:\/\/wa\.me\//);
     await expect(link).toHaveAttribute("href", general ?? "");
     await expect(link).toHaveAttribute("target", "_blank");
@@ -534,7 +535,7 @@ test.describe("survey invite, location, most asked, and footer (public-figma-v4 
       expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
     await expect(help.getByRole("link", { name: "Biaya & aturan" })).toHaveAttribute("href", "/biaya-dan-aturan");
-    const general = await page.getByTestId("ask-manager-link").getAttribute("href");
+    const general = await page.getByRole("banner").getByTestId("header-whatsapp-link").getAttribute("href");
     await expect(help.getByRole("link", { name: "Tanya pengelola" })).toHaveAttribute("href", general ?? "");
     // ML_BASE_URL is set on this server and JavaScript runs.
     await expect(help.getByRole("button", { name: "Tanya chatbot" })).toBeVisible();
@@ -548,6 +549,119 @@ test.describe("survey invite, location, most asked, and footer (public-figma-v4 
       "Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang.",
     );
   });
+});
+
+// public-figma-v4 Task 10 (R6.3, R6.5, R15.13, R16.2; FV12, owner 11
+// December 2026). Synthetic prices only.
+test.describe("phone bottom bar and no ask block (public-figma-v4 Task 10)", () => {
+  test("at 360 px 'Mulai dari', the price, and '/bln' fit in the bar, with the blue general 'Tanya pengelola' (R6.3)", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 1234567 });
+    await page.goto("/");
+    const bar = page.getByTestId("home-bottom-bar");
+    await expect(bar).toBeVisible();
+    const price = bar.getByTestId("home-bar-price");
+    await expect(price).toHaveText("Mulai dariRp1.234.567/bln");
+    const [barBox, priceBox] = await Promise.all([bar.boundingBox(), price.boundingBox()]);
+    expect(barBox && priceBox).toBeTruthy();
+    if (!barBox || !priceBox) return;
+    // Fixed at the foot of the window (the default 360 x 780), across its width.
+    expect(Math.round(barBox.y + barBox.height)).toBe(page.viewportSize()?.height);
+    expect(Math.round(barBox.width)).toBe(360);
+    // Nothing cut: the price block sits inside the bar and does not overflow.
+    expect(priceBox.x).toBeGreaterThanOrEqual(barBox.x);
+    expect(priceBox.x + priceBox.width).toBeLessThanOrEqual(barBox.x + barBox.width);
+    expect(await price.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    const link = bar.getByRole("link", { name: "Tanya pengelola" });
+    await expect(link).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+    await expect(link).toHaveAttribute("target", "_blank");
+    const linkBox = await link.boundingBox();
+    expect(linkBox?.height ?? 0).toBeGreaterThanOrEqual(48);
+    expect((linkBox?.x ?? 0) + (linkBox?.width ?? 0)).toBeLessThanOrEqual(barBox.x + barBox.width);
+    expect(await link.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color])).toEqual([
+      rgb("#2563EB"),
+      "rgb(255, 255, 255)",
+    ]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("without a valid price the bar keeps 'Tanya pengelola' and shows no price (R6.5)", async ({ page }) => {
+    // The one available room is simulated, so no starting price is computed.
+    await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 234567, dataSource: "simulated" });
+    await page.goto("/");
+    const bar = page.getByTestId("home-bottom-bar");
+    await expect(bar.getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
+    await expect(bar.getByTestId("home-bar-price")).toHaveCount(0);
+  });
+
+  test("without a WhatsApp number the bar shows the note, with the price (owner, 11 December 2026)", async ({ page }) => {
+    await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 234567 });
+    await page.goto(`${serverUrl(BARE_SITE_SERVER.port)}/`);
+    const bar = page.getByTestId("home-bottom-bar");
+    await expect(bar.getByTestId("whatsapp-missing")).toHaveText("Kontak WhatsApp pengelola belum tersedia.");
+    await expect(bar.getByTestId("home-bar-price")).toHaveText("Mulai dariRp234.567/bln");
+    await expect(bar.getByRole("link")).toHaveCount(0);
+  });
+
+  test("the chat launcher sits above the bar at 360 px and 16 px from the bottom at 768 px, where the bar is hidden (R15.13)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const launcher = page.getByTestId("chat-widget-toggle");
+    const bar = page.getByTestId("home-bottom-bar");
+    await expect(launcher).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [l, b] = await Promise.all([launcher.boundingBox(), bar.boundingBox()]);
+        return l && b ? Math.round(b.y - (l.y + l.height)) : null;
+      })
+      .toBe(12);
+    // The bar's button is not covered by the launcher.
+    const link = bar.getByRole("link", { name: "Tanya pengelola" });
+    await link.scrollIntoViewIfNeeded();
+    const centre = await link.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return hit !== null && (hit === el || el.contains(hit));
+    });
+    expect(centre).toBe(true);
+
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(bar).toBeHidden();
+    await expect
+      .poll(async () => {
+        const l = await launcher.boundingBox();
+        return l ? Math.round(1024 - (l.y + l.height)) : null;
+      })
+      .toBe(16);
+  });
+
+  for (const size of [
+    { width: 360, height: 800 },
+    { width: 1280, height: 800 },
+  ]) {
+    test(`at ${size.width} px / has no ask block, no link to #tanya-pengelola, and every in-page link has a target (FV12)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.goto("/");
+      await expect(page.getByTestId("status-grid")).toBeVisible();
+      await expect(page.locator("#tanya-pengelola")).toHaveCount(0);
+      await expect(page.getByTestId("catalog-ask")).toHaveCount(0);
+      await expect(page.getByText("Ada pertanyaan?")).toHaveCount(0);
+      await expect(page.locator('a[href="#tanya-pengelola"], a[href="/#tanya-pengelola"]')).toHaveCount(0);
+      const missing = await page.evaluate(() =>
+        Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]'))
+          .map((a) => a.getAttribute("href") ?? "")
+          .filter((href) => href.length > 1 && document.getElementById(decodeURIComponent(href.slice(1))) === null),
+      );
+      expect(missing).toEqual([]);
+      // The bar shows below 768 px only.
+      if (size.width < 768) await expect(page.getByTestId("home-bottom-bar")).toBeVisible();
+      else await expect(page.getByTestId("home-bottom-bar")).toBeHidden();
+    });
+  }
 });
 
 test.describe("public status pill in the panel (public-figma-v4 Task 3)", () => {

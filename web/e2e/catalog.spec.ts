@@ -378,7 +378,11 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
 // and an empty WhatsApp number (R1.7, R3.6, R3.9, R4.5, R4.9, R5.1).
 const KOST_NAME = "Kost Umik Susi";
 const NUMBER_MISSING_TEXT = "Kontak WhatsApp pengelola belum tersedia.";
-const askBlock = (page: Page) => page.locator("#tanya-pengelola");
+// public-figma-v4 Task 10 (FV12, owner 11 December 2026) replaced the ask
+// block #tanya-pengelola of / with the phone bottom bar, which holds the
+// same general "Tanya pengelola" link, or the note without a number; these
+// tests run at the default 360 px.
+const askBlock = (page: Page) => page.getByTestId("home-bottom-bar");
 
 // The SVG of the same library call as lib/server/qr-code.ts (C8), which
 // cannot be imported here because it is server-only.
@@ -465,7 +469,7 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
     await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
     // public-figma-v4 R4.4 (replaces the header fallback link to
     // #tanya-pengelola): without a number the header has no "Tanya
-    // pengelola" button at any width; the ask block keeps the note.
+    // pengelola" button at any width; the bottom bar keeps the note.
     await expectFitsPhoneWidth(page);
     await page.setViewportSize({ width: 1280, height: 800 });
     const header = page.getByRole("banner");

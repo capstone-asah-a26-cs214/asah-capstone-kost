@@ -142,6 +142,14 @@
   }
 }
 
+/* public-figma-v4 R16.2 (Task 10): the same room under the bottom bar of the
+   home page, which shows below 768 px only. */
+@media (max-width: 767px) {
+  html:has([data-testid="home-bottom-bar"]) {
+    scroll-padding-bottom: 96px;
+  }
+}
+
 /* [turunan RP9] Mobile room filter uses native <details>/<summary> so it stays
    collapsible without JavaScript on < 768 px, while opening automatically on
    tablet/desktop (>= 768 px) without client JS or duplicated forms. */

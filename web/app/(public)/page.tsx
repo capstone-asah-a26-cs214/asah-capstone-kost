@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CatalogChat } from "@/components/catalog/catalog-chat";
-import { CatalogAsk, CatalogFooter, CatalogShare } from "@/components/catalog/catalog-contact";
+import { CatalogFooter, CatalogShare } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
 import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms";
+import { HomeBottomBar } from "@/components/catalog/home-bottom-bar";
 import { HomeFaq } from "@/components/catalog/home-faq";
 import { HomeJsonLd } from "@/components/catalog/home-json-ld";
 import { KostFacts } from "@/components/catalog/kost-facts";
@@ -41,25 +42,26 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // The public catalogue / (public-catalog R1; room-filter R1–R4;
 // responsive-public R1–R5). Only CatalogRooms receives searchParams, so
-// MostAskedRooms, CatalogAsk, SiteLocation, SurveyInvite, CatalogShare, and
-// CatalogFooter (QR, share link, "Tanya pengelola", location) are never
+// MostAskedRooms, SiteLocation, SurveyInvite, CatalogShare, CatalogFooter,
+// and HomeBottomBar (QR, share link, "Tanya pengelola", location) are never
 // affected by filter parameters (room-filter R4.1–R4.4). Nothing here calls
 // kost-ml on page load (R7.5).
 //
-// public-figma-v4 Tasks 7 to 9 (design.md 6.2 [asumsi]), in DOM order, which
+// public-figma-v4 Tasks 7 to 10 (design.md 6.2 [asumsi]), in DOM order, which
 // is also the phone order: banner; the rooms part (the "Cari kamar" card over
 // the banner edge, simulation notice, card list with "Info kosong", status
-// grid); "Kenapa di sini"; "Paling banyak ditanyakan" and "Ada pertanyaan?"
-// (until Task 10); "Lokasi" and the home questions; the survey invite;
-// "Bagikan katalog"; then the full-width footer. From 1024 px the page is a
-// grid of 8/12 and 4/12: the list (with "Info kosong" on the right) and the
-// grid take the left column with "Kenapa di sini" right of the grid, "Paling
-// banyak ditanyakan" and "Ada pertanyaan?" sit side by side, "Lokasi" (left)
-// and the questions (right) side by side, or "Lokasi" across the row without
-// questions; the banner, the search card, the survey invite, and the share
-// card span both. Each streamed part stays in its own Suspense boundary; the
-// facts, the questions, and the survey invite use the FAQ entries read with
-// the opening.
+// grid); "Kenapa di sini"; "Paling banyak ditanyakan"; "Lokasi" and the home
+// questions; the survey invite; "Bagikan katalog"; the phone bottom bar (fixed, below
+// 768 px; before the footer so the chat widget's boundary stays right
+// after it); then the full-width footer. The ask block "Ada pertanyaan?"
+// is gone (Task 10, FV12). From 1024 px the page is a grid of 8/12 and 4/12:
+// the list (with "Info kosong" on the right) and the grid take the left
+// column with "Kenapa di sini" right of the grid; "Lokasi" (left) and the
+// questions (right) side by side, or "Lokasi" across the row without
+// questions; the banner, the search card, "Paling banyak ditanyakan", the
+// survey invite, and the share card span both. Each streamed part stays in
+// its own Suspense boundary; the facts, the questions, and the survey invite
+// use the FAQ entries read with the opening.
 
 export default async function CatalogPage({
   searchParams,
@@ -81,6 +83,9 @@ export default async function CatalogPage({
     faqEntries === null ? [] : pickKostFacts(HOME_FACT_TOPICS, faqEntries, kostFacts.electricityIncluded);
   // Task 9: the location takes the whole row when the questions are absent.
   const homeFaqShown = faqEntries !== null && faqEntries.length > 0;
+  // One starting price for the banner (from 768 px) and the bottom bar (below
+  // 768 px): null when the rooms failed or no price is valid (R6.5).
+  const startingPrice = startingMonthlyPrice(rooms);
 
   return (
     <>
@@ -92,7 +97,7 @@ export default async function CatalogPage({
         <CatalogHero
           rooms={rooms}
           kostFacts={kostFacts}
-          startingPrice={startingMonthlyPrice(rooms)}
+          startingPrice={startingPrice}
           className="md:col-span-2"
         />
         <Suspense fallback={<CatalogLoading />}>
@@ -101,14 +106,9 @@ export default async function CatalogPage({
         <KostFacts facts={homeFacts} className="md:col-span-2 lg:col-span-1 lg:col-start-2" />
         {/* Contact, location, and share outside the rooms' boundary, so they
             stay when the list is empty or fails (R1.7). */}
-        <div data-testid="catalog-most-asked" className="lg:col-start-1">
+        <div data-testid="catalog-most-asked" className="md:col-span-2">
           <Suspense fallback={<MostAskedLoading />}>
             <MostAskedRooms />
-          </Suspense>
-        </div>
-        <div data-testid="catalog-ask" className="lg:col-start-2">
-          <Suspense fallback={null}>
-            <CatalogAsk />
           </Suspense>
         </div>
         <SiteLocation
@@ -126,9 +126,14 @@ export default async function CatalogPage({
           <CatalogShare className="md:col-span-2" />
         </Suspense>
       </main>
+      <HomeBottomBar
+        startingPrice={startingPrice}
+        whatsappNumber={site.whatsappNumber}
+        kostName={site.name}
+      />
       <CatalogFooter site={site} chatbotEnabled={getConfig().mlBaseUrl !== null} />
       <Suspense fallback={null}>
-        <CatalogChat />
+        <CatalogChat hasStickyBar />
       </Suspense>
     </>
   );

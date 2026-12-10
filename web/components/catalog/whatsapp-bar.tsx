@@ -51,6 +51,7 @@ export function WhatsappBar({
   return (
     <div
       data-testid="whatsapp-bar"
+      data-sticky-bar=""
       className={`on-sign sticky bottom-0 z-10 -mx-5 mt-1 bg-sign px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgb(0_0_0/0.12)] md:-mx-6 md:px-6 lg:static lg:mx-0 lg:mt-0 lg:bg-transparent lg:p-0 lg:shadow-none${className ? ` ${className}` : ""}`}
     >
       {url === null ? (

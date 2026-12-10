@@ -197,7 +197,10 @@ describe("catalogue page source (R1.12)", () => {
 
   it("computes the starting price from the rooms already read, with no other read (public-figma-v4 R6.1)", () => {
     const page = read("app/(public)/page.tsx");
-    expect(page).toMatch(/startingPrice=\{startingMonthlyPrice\(rooms\)\}/);
+    // public-figma-v4 Task 10: one value for the banner and the bottom bar.
+    expect(page).toContain("const startingPrice = startingMonthlyPrice(rooms);");
+    expect(page.match(/startingMonthlyPrice\(/g)).toHaveLength(1);
+    expect(page.match(/startingPrice=\{startingPrice\}/g)).toHaveLength(2);
   });
 
   it("renders the opening without Suspense", () => {

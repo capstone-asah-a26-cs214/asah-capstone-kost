@@ -23,7 +23,10 @@ import {
 } from "@/lib/schemas/faq";
 import type { SiteInfo } from "@/lib/server/site";
 import { AskManagerLink } from "./ask-manager-link";
-import { ASK_MANAGER_ANCHOR } from "./catalog-header";
+
+// The FAQ page owns the "Tanya pengelola" anchor (public-figma-v4 Task 10
+// removed the ask block of /).
+export const ASK_MANAGER_ANCHOR = "tanya-pengelola";
 
 // Server-rendered public view for /biaya-dan-aturan (spec kost-faq R3;
 // public-redesign R8, design.md 6.6):

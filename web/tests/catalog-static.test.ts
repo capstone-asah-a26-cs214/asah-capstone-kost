@@ -45,21 +45,19 @@ describe("AskManagerLink (R3.9)", () => {
     expect(source("ask-manager-link.tsx")).not.toMatch(/sendBeacon|fetch\(|whatsapp-clicks|"use client"/);
   });
 
-  it("is outlined from 1024 px in the catalogue only (public-redesign R2.2a)", () => {
-    const classOf = (variant?: "catalog" | "faq") =>
-      renderToStaticMarkup(createElement(AskManagerLink, { whatsappNumber: TEST_NUMBER, kostName: KOST, variant })).match(
+  // public-figma-v4 Task 10 replaced "is outlined from 1024 px in the
+  // catalogue only (public-redesign R2.2a)": the ask block of / is gone, so
+  // the FAQ page is the one user and the catalogue variant is removed.
+  it("keeps one look, the accent fill, used by the FAQ page only", () => {
+    const html =
+      renderToStaticMarkup(createElement(AskManagerLink, { whatsappNumber: TEST_NUMBER, kostName: KOST })).match(
         /class="([^"]+)"/,
       )?.[1] ?? "";
-    const catalog = classOf("catalog").split(" ");
-    for (const name of ["bg-accent", "border-ink", "text-ink", "lg:bg-surface", "lg:border-control-line", "lg:shadow-none"]) {
-      expect(catalog, name).toContain(name);
-    }
-    for (const html of [classOf("faq"), classOf()]) {
-      expect(html.split(" ")).toContain("bg-accent");
-      expect(html).not.toContain("lg:bg-surface");
-    }
-    expect(source("catalog-contact.tsx")).toMatch(/<AskManagerLink[^>]*variant="catalog"/);
-    expect(source("public-faq-view.tsx")).not.toMatch(/<AskManagerLink[^>]*variant="catalog"/);
+    for (const name of ["bg-accent", "border-ink", "text-ink"]) expect(html.split(" "), name).toContain(name);
+    expect(html).not.toContain("lg:bg-surface");
+    expect(source("ask-manager-link.tsx")).not.toMatch(/variant|CATALOG_CLASS/);
+    expect(source("catalog-contact.tsx")).not.toContain("<AskManagerLink");
+    expect(source("public-faq-view.tsx")).toContain("<AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} />");
   });
 });
 

@@ -205,10 +205,10 @@ function SuggestionPills({
 type Props = {
   whatsappNumber: string | null;
   kostName: string;
-  hasStickyWhatsappBar?: boolean;
+  hasStickyBar?: boolean;
 };
 
-export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = false }: Props) {
+export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false }: Props) {
   const panelId = useId();
   const titleId = useId();
   const inputId = useId();
@@ -298,16 +298,19 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
     };
   }, [mounted, openPanel]);
 
-  // On /kamar/{code} (< 1024 px), raise the launcher above the sticky WhatsApp
-  // bar (bottom = barHeight + 12 px) so their bounding boxes never overlap.
+  // Below 1024 px, raise the launcher above the sticky bar of the page
+  // (bottom = barHeight + 12 px) so their bounding boxes never overlap: the
+  // WhatsApp bar of /kamar/{code}, or the bottom bar of / (public-figma-v4
+  // R15.13, Task 10). Both carry data-sticky-bar. A hidden bar (height 0, the
+  // home bar from 768 px) leaves the launcher 16 px from the bottom.
   useEffect(() => {
-    if (!mounted || !hasStickyWhatsappBar || !isCompact) return;
-    const bar = document.querySelector<HTMLElement>('[data-testid="whatsapp-bar"]');
+    if (!mounted || !hasStickyBar || !isCompact) return;
+    const bar = document.querySelector<HTMLElement>("[data-sticky-bar]");
     if (!bar) return;
 
     const measure = () => {
       const height = Math.ceil(bar.getBoundingClientRect().height);
-      if (height > 0) setBarOffsetPx(height + LAUNCHER_GAP_PX);
+      setBarOffsetPx(height > 0 ? height + LAUNCHER_GAP_PX : 16);
     };
     measure();
 
@@ -318,7 +321,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
       observer?.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [mounted, hasStickyWhatsappBar, isCompact]);
+  }, [mounted, hasStickyBar, isCompact]);
 
   // Lock page scroll behind fullscreen mobile panel (< 768 px).
   useEffect(() => {
@@ -530,10 +533,10 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
   const lastTurn = turns.length > 0 ? turns[turns.length - 1] : null;
   const latestReplyText = lastTurn?.role === "assistant" ? lastTurn.content : "";
 
-  const launcherBottomPx = isCompact ? (hasStickyWhatsappBar ? barOffsetPx : 16) : 24;
+  const launcherBottomPx = isCompact ? (hasStickyBar ? barOffsetPx : 16) : 24;
   const panelBottomPx = launcherBottomPx + LAUNCHER_SIZE_PX + LAUNCHER_GAP_PX;
   const launcherStyle =
-    hasStickyWhatsappBar && isCompact ? { bottom: `${barOffsetPx}px` } : undefined;
+    hasStickyBar && isCompact ? { bottom: `${barOffsetPx}px` } : undefined;
   const panelStyle = !isMobile
     ? {
         bottom: `${panelBottomPx}px`,

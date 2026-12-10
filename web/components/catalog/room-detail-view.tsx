@@ -335,7 +335,7 @@ export function RoomDetailPage({
         <ChatWidget
           whatsappNumber={site.whatsappNumber}
           kostName={site.name}
-          hasStickyWhatsappBar
+          hasStickyBar
         />
       )}
     </>
