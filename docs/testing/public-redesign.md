@@ -577,3 +577,29 @@ Sejak Task 11a, test ini ada di baris 615. Langkah yang gagal: `page.goto("/")` 
 | Lighthouse profil terisi (ulang) | `log-1809`, `log-1810` | 6/6 run; median 100 di semua kategori |
 | Trace dan 10 putaran CLS | `log-1811`, `log-1812` | CLS 0,000 di semua run; Performance 100 di 11 dari 13 run |
 | Unit sesudah dokumen Task 12 | `log-1813` | 100 / 1.684 lulus |
+
+## Task 12a — Perbaikan sesudah laporan Task 12 (R13, R6.1, R7.4)
+
+Keputusan pemilik repo, 10 Desember 2026: klik chatbot diantrekan, lima temuan utama `/web-design-guidelines` dan empat temuan kecil diperbaiki, pengaman launcher Desktop halaman kamar, koma di kartu, median Lighthouse 99 diterima.
+
+Penggantian satu baris lewat `sed -i` (diperiksa dengan `git diff`):
+
+- `scroll-mt-20` menjadi `md:scroll-mt-20` di `catalog-contact.tsx`, `catalog-rooms.tsx`, `public-faq-view.tsx`, `site-location.tsx`.
+- `<main` publik diberi `id={MAIN_CONTENT_ID} tabIndex={-1}` dan `outline-none`, plus satu baris impor, di `page.tsx`, `kamar/[code]/page.tsx`, `kamar/[code]/not-found.tsx`, `biaya-dan-aturan/page.tsx`.
+- Harapan `"Standar · …"` menjadi `"Standar, …"` di `room-card.test.ts` dan `catalog.spec.ts:113`.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Unit sesudah spec | `log-1814` | 100 / 1.684 lulus |
+| E2E R13 (setelah perbaikan test) | `log-1824`, `log-1826` | 11/11 lulus; perhentian Tab: `/` 17 dan 22, `/kamar/CONTOH-01` 13 dan 15, `/biaya-dan-aturan` 8 dan 9 (360 dan 768) |
+| Negatif e2e (6 berkas lama) | `log-1827` | 9 gagal sesuai harapan: R13.8 ×2 (petak `"Kamar mandi"` di bawah launcher), R13.1 ×2, R13.2 reduce, R13.6, R13.4 768 (input dan `"Salin tautan"` di bawah bilah WhatsApp), R13.3/5/7, R7.4; SHA-256 keenam berkas sama sesudah dikembalikan |
+| Negatif unit (kartu, layout) | `log-1828` | 3 gagal sesuai harapan; SHA-256 sama sesudah dikembalikan |
+| Build dan tangkapan layar | `log-1829` | 21 lulus; 10 PNG berubah dan dibaca |
+| Ulang 20 kali R13.1 | `log-1830` | 60/60 lulus (3 test × 20) |
+| Ulang 20 kali chatbot mengambang | `log-1831` | 20/20 lulus |
+| `tsc` dan lint | `log-1832` | lulus |
+| `test:all` | `log-1833` | 102 / 1.696 unit dan 49 / 848 emulator lulus |
+| `test:e2e` lengkap | `log-1834` | 387 lulus, 1 gagal: `kost-faq.spec.ts:388` "chatbot sends only verified active FAQ entries to stand-in kost-ml and displays answer". `getByText(/Boleh, kecuali anjing\./i)` kini menemukan dua elemen (gelembung jawaban dan `chat-live-region` R13.3), pelanggaran strict mode. |
+| `test:e2e` lengkap, sesudah test itu dicari di dalam `chat-message-assistant` | `log-1835` | 388/388 lulus |
+
+Catatan: R13.1 tombol kamar lulus juga pada kode lama, karena di halaman kamar widget dan tombol terpasang dalam satu commit React (lihat `design.md` bagian 13). `most-asked-rooms.tsx` masih memakai `" · "`, di luar cakupan keputusan ini.

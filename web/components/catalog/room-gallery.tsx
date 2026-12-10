@@ -70,7 +70,9 @@ export function RoomGallery({ code, photos }: Props) {
     setActiveIndex(clamped);
     const list = listRef.current;
     if (!list) return;
-    list.scrollTo({ left: clamped * list.clientWidth, behavior: "smooth" });
+    // public-redesign R13.2: no smooth scroll under prefers-reduced-motion.
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    list.scrollTo({ left: clamped * list.clientWidth, behavior: reduceMotion ? "auto" : "smooth" });
   }
 
   return (

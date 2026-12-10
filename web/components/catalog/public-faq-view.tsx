@@ -153,7 +153,7 @@ export function PublicFaqView({ entries, site }: Props) {
                 aria-labelledby={`heading-${group.topic}`}
                 data-testid="faq-topic-group"
                 data-topic={group.topic}
-                className="scroll-mt-20 space-y-3 rounded-xl border border-card-line bg-surface p-4 md:p-5"
+                className="md:scroll-mt-20 space-y-3 rounded-xl border border-card-line bg-surface p-4 md:p-5"
               >
                 <h2 id={`heading-${group.topic}`} className="flex items-center gap-3 text-lg font-bold text-ink">
                   <Pictogram>{TOPIC_ICONS[group.topic]}</Pictogram>

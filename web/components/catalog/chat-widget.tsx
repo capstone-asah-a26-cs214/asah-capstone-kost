@@ -47,6 +47,7 @@ import {
   validateChatDraft,
   type ChatReplyType,
 } from "@/lib/chat-text";
+import { markChatNotReady, markChatReady } from "@/lib/chat-open-request";
 import type { ChatHistoryEntry } from "@/lib/schemas/chat";
 import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
 
@@ -284,11 +285,17 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
 
   // Listen for secondary trigger buttons (desktop/tablet header, mobile
   // "Ada pertanyaan?" card, and room detail button) so all open the same panel.
+  // public-redesign R13.1: once the listener is attached the widget is ready;
+  // a click that came earlier was queued and is sent to the listener now, once.
   useEffect(() => {
     if (!mounted) return;
     const handleExternalOpen = () => openPanel();
     window.addEventListener(OPEN_CHATBOT_EVENT, handleExternalOpen);
-    return () => window.removeEventListener(OPEN_CHATBOT_EVENT, handleExternalOpen);
+    markChatReady();
+    return () => {
+      window.removeEventListener(OPEN_CHATBOT_EVENT, handleExternalOpen);
+      markChatNotReady();
+    };
   }, [mounted, openPanel]);
 
   // On /kamar/{code} (< 1024 px), raise the launcher above the sticky WhatsApp
@@ -521,6 +528,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
   }
 
   const lastTurn = turns.length > 0 ? turns[turns.length - 1] : null;
+  const latestReplyText = lastTurn?.role === "assistant" ? lastTurn.content : "";
 
   const launcherBottomPx = isCompact ? (hasStickyWhatsappBar ? barOffsetPx : 16) : 24;
   const panelBottomPx = launcherBottomPx + LAUNCHER_SIZE_PX + LAUNCHER_GAP_PX;
@@ -612,7 +620,14 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-page px-4 py-3">
+          {/* public-redesign R13.3: the latest chatbot reply is announced; the
+              list itself is not live, so user messages and pills are not read. */}
+          <p aria-live="polite" aria-atomic="true" data-testid="chat-live-region" className="sr-only">
+            {latestReplyText}
+          </p>
+
+          {/* R13.5: scrolling the messages never scrolls the page behind. */}
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-page px-4 py-3">
             <div
               data-testid="chat-greeting"
               className="max-w-[85%] rounded-2xl border border-card-line bg-surface px-3.5 py-2.5 text-sm text-ink"
@@ -764,6 +779,8 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                 <textarea
                   ref={inputRef}
                   id={inputId}
+                  name="message"
+                  autoComplete="off"
                   rows={1}
                   value={draft}
                   onChange={(event) => {

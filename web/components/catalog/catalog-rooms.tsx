@@ -132,7 +132,7 @@ export async function CatalogRooms({
       <section
         id={ROOMS_ANCHOR}
         aria-labelledby="all-rooms-title"
-        className="scroll-mt-20 space-y-4 md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-3 lg:mt-7"
+        className="md:scroll-mt-20 space-y-4 md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-3 lg:mt-7"
       >
         <div className="space-y-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2">

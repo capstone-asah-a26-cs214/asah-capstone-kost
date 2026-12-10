@@ -43,7 +43,7 @@ export async function CatalogAsk() {
     <section
       id={ASK_MANAGER_ANCHOR}
       aria-labelledby="ask-manager-title"
-      className={`scroll-mt-20 flex flex-col justify-between space-y-4 ${PANEL_CLASS}`}
+      className={`md:scroll-mt-20 flex flex-col justify-between space-y-4 ${PANEL_CLASS}`}
     >
       <div className="space-y-2">
         <PanelTitle id="ask-manager-title" icon={<MessageIcon className="h-5 w-5" />}>

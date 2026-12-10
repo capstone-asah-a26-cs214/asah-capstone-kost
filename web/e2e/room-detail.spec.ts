@@ -803,7 +803,7 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     }
   });
 
-  test("from 1024 px the navy board sticks on the right with the WhatsApp button and a light outlined chatbot button (R7.4)", async ({
+  test("from 1024 px only the navy board sticks on the right, with the WhatsApp button and a light outlined chatbot button (R7.4)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -824,12 +824,28 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
         return [style.backgroundColor, style.borderTopColor, style.color];
       }),
     ).toEqual(["rgba(0, 0, 0, 0)", SIGN_INK_2, WHITE]);
-    // The facts and the share card follow the navy panel in the right column.
+    // public-redesign R7.4 (owner, 10 December 2026, Task 12a): the right
+    // column holds only the navy panel; the facts sit under the gallery and
+    // the share card under "Lokasi", both in the left column.
     const rail = page.getByTestId("room-sticky-rail");
-    expect(await rail.locator('[data-testid="room-facts"], [data-testid="share-room"]').count()).toBe(2);
+    expect(await rail.locator('[data-testid="room-facts"], [data-testid="share-room"]').count()).toBe(0);
+    expect(await rail.evaluate((el) => el.children.length)).toBe(1);
     const panelBox = await panel.boundingBox();
-    expect((panelBox?.y ?? 0) + (panelBox?.height ?? 0)).toBeLessThanOrEqual((await top(page, "room-facts")) + 1);
-    // Pictogram above the text in the narrow column.
+    const galleryBox = await page.getByTestId("gallery").boundingBox();
+    const factsBox = await page.getByTestId("room-facts").boundingBox();
+    const locationBox = await page.getByTestId("site-location").boundingBox();
+    const shareBox = await page.getByTestId("share-room").boundingBox();
+    for (const [name, box] of [
+      ["room-facts", factsBox],
+      ["site-location", locationBox],
+      ["share-room", shareBox],
+    ] as const) {
+      expect(Math.abs((box?.x ?? -1) - (galleryBox?.x ?? 0)), `${name} in the left column`).toBeLessThanOrEqual(1);
+      expect((box?.x ?? 0) + (box?.width ?? 0), `${name} left of the panel`).toBeLessThanOrEqual(panelBox?.x ?? 0);
+    }
+    expect(factsBox?.y ?? 0).toBeGreaterThanOrEqual((galleryBox?.y ?? 0) + (galleryBox?.height ?? 0));
+    expect(shareBox?.y ?? 0).toBeGreaterThanOrEqual((locationBox?.y ?? 0) + (locationBox?.height ?? 0));
+    // Pictogram above the text, as before.
     const dtBox = await page.getByTestId("room-facts").locator("dt").first().boundingBox();
     const iconBox = await page.getByTestId("room-facts").locator('dt > span[aria-hidden="true"]').first().boundingBox();
     expect((iconBox?.y ?? 0) + (iconBox?.height ?? 0)).toBeLessThanOrEqual((dtBox?.y ?? 0) + 1);

@@ -32,10 +32,14 @@ import { WhatsappBar } from "./whatsapp-bar";
 // - Tablet (768-1023 px): the same order in a 768 px column, 16:10 gallery
 //   with thumbnails, facts in one row, Lokasi (3fr) | Bagikan (2fr).
 // - Desktop (>= 1024 px): breadcrumb "Semua kamar / KODE", grid 7:5. Left:
-//   4:3 gallery with thumbnails, "Fasilitas kamar", "Lokasi". Right, sticky:
-//   the navy board with the room data, the yellow WhatsApp button and the
-//   light outlined chatbot button, then the facts (pictogram above text) and
-//   "Bagikan kamar ini".
+//   4:3 gallery with thumbnails, the facts (pictogram above text),
+//   "Fasilitas kamar", "Lokasi", "Bagikan kamar ini". Right, sticky: only the
+//   navy board with the room data, the yellow WhatsApp button and the light
+//   outlined chatbot button (public-redesign R7.4, R13.8, owner decision of
+//   10 December 2026): the floating chat launcher sits over the right column,
+//   so the board is kept short enough to end above it, and the facts and the
+//   share card, which used to sit under the board, moved to the left column,
+//   which the launcher never reaches.
 // The board and the bar are one navy panel on Desktop (`room-summary-panel`);
 // below 1024 px the panel is `display: contents`, so the bar can stick to the
 // bottom of the whole page while the board stays at the top.
@@ -132,10 +136,11 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
         <RoomGallery code={room.code} photos={room.photos} />
       </div>
 
-      {/* Right sticky column on Desktop (5 columns); `contents` below 1024 px */}
+      {/* Right sticky column on Desktop (5 columns), the board only;
+          `contents` below 1024 px */}
       <div
         data-testid="room-sticky-rail"
-        className="contents lg:sticky lg:top-6 lg:col-span-5 lg:col-start-8 lg:row-span-3 lg:row-start-2 lg:flex lg:flex-col lg:gap-4"
+        className="contents lg:sticky lg:top-6 lg:col-span-5 lg:col-start-8 lg:row-span-5 lg:row-start-2 lg:flex lg:flex-col lg:gap-4"
       >
         <div
           data-testid="room-summary-panel"
@@ -208,43 +213,41 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
 
           {actionSlot}
         </div>
-
-        {/* public-catalog R2.12-R2.13 (C25); public-redesign R7.2: the facts
-            as pictogram rows on a white card. The size fact comes last, and
-            only when both length and width are recorded. */}
-        <dl
-          data-testid="room-facts"
-          className={`order-3 grid grid-cols-1 gap-3 rounded-xl border border-card-line bg-surface p-4 min-[420px]:grid-cols-2 md:col-span-2 lg:order-none lg:gap-x-3 ${size ? "md:grid-cols-4 lg:grid-cols-4" : "md:grid-cols-3 lg:grid-cols-3"}`}
-        >
-          <Fact label="Letak" icon={<HousesIcon className="h-5 w-5" />}>
-            {HOUSE_LABELS[room.houseLocation]}
-          </Fact>
-          <Fact label="Pendingin" icon={<SnowflakeIcon className="h-5 w-5" />}>
-            {acLabel(room.hasAc)}
-          </Fact>
-          <Fact label="Kamar mandi" icon={<BathIcon className="h-5 w-5" />}>
-            {bathroomLabel}
-          </Fact>
-          {size && (
-            <Fact label={SIZE_TILE_LABEL} icon={<RulerIcon className="h-5 w-5" />} testId="room-size">
-              <span data-testid="room-size-dimensions">{formatRoomSize(size)}</span>{" "}
-              <span data-testid="room-size-area" className="block text-[13px] font-bold text-ink-2">
-                {formatRoomArea(size)}
-              </span>
-            </Fact>
-          )}
-        </dl>
-
-        {mobileChatbotButton}
-
-        {/* ShareRoom: under the facts on Desktop; right 2fr on Tablet; after Lokasi on HP */}
-        <ShareRoom url={shareUrl} className="order-6 md:col-span-1 md:col-start-2 lg:order-none" />
       </div>
+
+      {/* public-catalog R2.12-R2.13 (C25); public-redesign R7.2: the facts
+          as pictogram rows on a white card. The size fact comes last, and
+          only when both length and width are recorded. Under the gallery on
+          Desktop (R7.4). */}
+      <dl
+        data-testid="room-facts"
+        className={`order-3 grid grid-cols-1 gap-3 rounded-xl border border-card-line bg-surface p-4 min-[420px]:grid-cols-2 md:col-span-2 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-3 lg:gap-x-3 ${size ? "md:grid-cols-4 lg:grid-cols-4" : "md:grid-cols-3 lg:grid-cols-3"}`}
+      >
+        <Fact label="Letak" icon={<HousesIcon className="h-5 w-5" />}>
+          {HOUSE_LABELS[room.houseLocation]}
+        </Fact>
+        <Fact label="Pendingin" icon={<SnowflakeIcon className="h-5 w-5" />}>
+          {acLabel(room.hasAc)}
+        </Fact>
+        <Fact label="Kamar mandi" icon={<BathIcon className="h-5 w-5" />}>
+          {bathroomLabel}
+        </Fact>
+        {size && (
+          <Fact label={SIZE_TILE_LABEL} icon={<RulerIcon className="h-5 w-5" />} testId="room-size">
+            <span data-testid="room-size-dimensions">{formatRoomSize(size)}</span>{" "}
+            <span data-testid="room-size-area" className="block text-[13px] font-bold text-ink-2">
+              {formatRoomArea(size)}
+            </span>
+          </Fact>
+        )}
+      </dl>
+
+      {mobileChatbotButton}
 
       {/* Facilities: 2 cols on HP, 3 cols on Tablet & Desktop */}
       <section
         aria-labelledby="facilities-title"
-        className="order-4 space-y-3 rounded-xl border border-card-line bg-surface p-4 md:col-span-2 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-3 lg:p-5"
+        className="order-4 space-y-3 rounded-xl border border-card-line bg-surface p-4 md:col-span-2 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-4 lg:p-5"
       >
         {/* public-redesign R7.8 (Task 11a): the bed pictogram, like "Lokasi". */}
         <PanelTitle id="facilities-title" icon={<BedIcon className="h-5 w-5" />}>
@@ -273,7 +276,13 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
       <SiteLocation
         site={site}
         desktopTwoColumn
-        className="order-5 md:col-span-1 md:col-start-1 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-4"
+        className="order-5 md:col-span-1 md:col-start-1 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-5"
+      />
+
+      {/* ShareRoom: under Lokasi on Desktop; right 2fr on Tablet; after Lokasi on HP */}
+      <ShareRoom
+        url={shareUrl}
+        className="order-6 md:col-span-1 md:col-start-2 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-6"
       />
     </article>
   );

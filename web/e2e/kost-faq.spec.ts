@@ -416,7 +416,9 @@ test.describe.serial("Spec kost-faq: /biaya-dan-aturan, /pengelola/faq, and chat
     await page.getByTestId("chat-input").fill("Boleh bawa kucing gak kak?");
     await page.getByTestId("chat-submit").click();
 
-    await expect(page.getByText(/Boleh, kecuali anjing\./i)).toBeVisible();
+    // Scoped to the reply bubble: the screen-reader live region (R13.3)
+    // repeats the same text.
+    await expect(page.getByTestId("chat-message-assistant").getByText(/Boleh, kecuali anjing\./i)).toBeVisible();
 
     const chatCalls = standInRequests.filter((r) => r.url === "/chat");
     expect(chatCalls).toHaveLength(1);

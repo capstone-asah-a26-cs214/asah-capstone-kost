@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { BACK_TO_CATALOG_LABEL, NOT_FOUND_BODY, NOT_FOUND_TITLE } from "@/lib/not-found-text";
+import { MAIN_CONTENT_ID } from "@/lib/skip-link";
 
 // /kamar/{code} when the code is unknown, the room is a draft, or the room is
 // inactive: all three get this same view (project-foundation 18.5, 18.10),
@@ -9,7 +10,7 @@ import { BACK_TO_CATALOG_LABEL, NOT_FOUND_BODY, NOT_FOUND_TITLE } from "@/lib/no
 // are the root not-found page's.
 export default function RoomNotFound() {
   return (
-    <main data-testid="room-not-found" className="mx-auto max-w-[480px] px-5 py-8">
+    <main id={MAIN_CONTENT_ID} tabIndex={-1} data-testid="room-not-found" className="mx-auto outline-none max-w-[480px] px-5 py-8">
       <h1 className="text-[28px] leading-tight font-bold text-ink">{NOT_FOUND_TITLE}</h1>
       <p className="mt-2 max-w-[60ch] text-[16px] text-ink-2">{NOT_FOUND_BODY}</p>
       <Link

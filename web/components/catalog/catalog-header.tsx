@@ -38,12 +38,18 @@ export function CatalogHeader({ context = "catalog", className }: Props) {
       className={`sticky top-0 z-20 border-b-4 border-sign bg-surface md:static${className ? ` ${className}` : ""}`}
     >
       <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3 px-5 py-3 md:max-w-[960px] md:px-6 lg:max-w-[1200px] lg:px-8">
-        <Link href="/" className="flex min-h-11 min-w-0 items-center gap-3 rounded-xl">
+        {/* public-redesign R13.7: the kost name underlines on hover. */}
+        <Link href="/" className="group flex min-h-11 min-w-0 items-center gap-3 rounded-xl">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-sign text-surface">
             <HomeIcon className="h-5 w-5" />
           </span>
           <span className="min-w-0">
-            <span className="block text-lg leading-tight font-bold text-ink">{KOST_NAME}</span>
+            <span
+              data-testid="header-brand-name"
+              className="block text-lg leading-tight font-bold text-ink underline-offset-4 group-hover:underline"
+            >
+              {KOST_NAME}
+            </span>
             <span className="block text-sm text-ink-3">{KOST_CITY}</span>
           </span>
         </Link>

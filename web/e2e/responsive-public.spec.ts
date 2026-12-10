@@ -581,6 +581,425 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     });
   }
 
+  // public-redesign R13.8 (owner, 10 December 2026, after Task 12): on Desktop
+  // the right column holds only the board, so the launcher covers no fact tile
+  // and no control of the two-column area at any scroll position.
+  for (const vp of VIEWPORTS.filter((item) => item.width === 1024 || item.width === 1280)) {
+    test(`the chat launcher covers no fact tile or control of the room grid at ${vp.name} at any scroll position (R13.8)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      const res = await page.goto("/kamar/CONTOH-01");
+      expect(res?.status()).toBe(200);
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
+
+      const result = await page.evaluate(async () => {
+        const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const toggle = document.querySelector<HTMLElement>('[data-testid="chat-widget-toggle"]');
+        const article = document.querySelector<HTMLElement>("main article");
+        if (!toggle || !article) return { checked: 0, items: 0, overlaps: ["launcher or article missing"] };
+        const items = [
+          ...article.querySelectorAll<HTMLElement>('[data-testid="room-facts"] > div'),
+          ...article.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, iframe, [tabindex]:not([tabindex='-1'])"),
+        ];
+        const describe = (el: HTMLElement) =>
+          el.dataset.testid ?? el.closest("[data-testid]")?.getAttribute("data-testid") ?? el.tagName.toLowerCase();
+        const overlaps = new Set<string>();
+        let checked = 0;
+        const end = document.documentElement.scrollHeight - window.innerHeight;
+        for (let y = 0; y <= end + 40; y += 40) {
+          window.scrollTo(0, Math.min(y, end));
+          await nextFrame();
+          const l = toggle.getBoundingClientRect();
+          for (const el of items) {
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            if (r.bottom <= 0 || r.top >= window.innerHeight) continue;
+            const hit = !(r.right <= l.left || l.right <= r.left || r.bottom <= l.top || l.bottom <= r.top);
+            if (hit) overlaps.add(`${describe(el)} "${(el.textContent ?? "").trim().slice(0, 24)}" at scroll ${window.scrollY}`);
+          }
+          checked += 1;
+        }
+        window.scrollTo(0, 0);
+        return { checked, items: items.length, overlaps: [...overlaps] };
+      });
+
+      expect(result.checked, `scroll positions checked at ${vp.name}`).toBeGreaterThan(5);
+      expect(result.items, `tiles and controls found at ${vp.name}`).toBeGreaterThan(8);
+      expect(result.overlaps, `room grid items under the launcher at ${vp.name}`).toEqual([]);
+    });
+  }
+
+  // public-redesign R13.1 (owner, 10 December 2026; Task 12 found that a click
+  // sent before the chat widget listens is lost, logs 1801-1803). The widget
+  // sits in the last Suspense boundary of the page, whose server segment is
+  // empty (the widget renders nothing on the server); the browser shows and
+  // hydrates it when the inline `$RC("B:n","S:n")` call runs. The test holds
+  // that one call, so the widget is not mounted while each of the three
+  // "Tanya chatbot" buttons is clicked three times right after load (the
+  // instrumented listener proves it), then releases it: the panel opens once
+  // with one warm-up. No timeout is raised and no retry is added.
+  // React also shows a still-pending boundary at DOMContentLoaded, so a
+  // parser-blocking script at the end of <body> keeps the document loading
+  // until the test lets it go (the Next.js chunks are async and still run).
+  async function holdChatBoundary(page: Page, pagePath: string): Promise<{ release: () => Promise<void> }> {
+    let releaseParser: () => void = () => undefined;
+    const parserHeld = new Promise<void>((resolve) => {
+      releaseParser = resolve;
+    });
+    await page.route("**/__e2e-hold-parser.js", async (route) => {
+      await parserHeld;
+      await route.fulfill({ contentType: "text/javascript", body: "" });
+    });
+    await page.route(
+      (url) => url.pathname === pagePath,
+      async (route) => {
+        if (route.request().resourceType() !== "document") return route.continue();
+        const response = await route.fetch();
+        const original = await response.text();
+        // The chat widget's boundary follows the page footer (/) or <main>
+        // (room page) and renders nothing on the server, so its segment is
+        // empty. (The room page has one more empty boundary after the public
+        // wrapper: the streamed metadata of Next.js.)
+        const chat = original.match(/<\/(?:footer|main)><!--\$\?--><template id="(B:\d+)"><\/template>/)?.[1];
+        const call = chat ? original.match(new RegExp(`\\$RC\\("${chat}","(S:\\d+)"\\)`)) : null;
+        if (!chat || !call || !original.includes(`<div hidden id="${call[1]}"></div>`)) {
+          throw new Error(`no empty last boundary for the chat widget on ${pagePath}`);
+        }
+        const body = original
+          .replace(call[0], `window.__releaseChat=function(){$RC("${chat}","${call[1]}")}`)
+          .replace("</body>", '<script src="/__e2e-hold-parser.js"></script></body>');
+        await route.fulfill({ response, body });
+      },
+    );
+    return {
+      release: async () => {
+        await page.evaluate(() => (window as unknown as { __releaseChat: () => void }).__releaseChat());
+        releaseParser();
+      },
+    };
+  }
+
+  for (const trigger of [
+    { name: "header button on / at 1280x800", path: "/", testId: "header-chatbot-button", width: 1280, height: 800 },
+    { name: "\"Ada pertanyaan?\" button on / at 360x800", path: "/", testId: "ask-card-chatbot-button", width: 360, height: 800 },
+  ] as const) {
+    test(`a chatbot click before the widget is ready opens the panel once: ${trigger.name} (R13.1)`, async ({ page }) => {
+      await startMlStandIn();
+      await page.setViewportSize({ width: trigger.width, height: trigger.height });
+      let warmups = 0;
+      page.on("request", (request) => {
+        if (request.url().endsWith("/api/chat/warmup")) warmups += 1;
+      });
+      await page.addInitScript(() => {
+        const state = { listening: false };
+        (window as unknown as { __chatListener: typeof state }).__chatListener = state;
+        const add = EventTarget.prototype.addEventListener;
+        EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, ...rest: unknown[]) {
+          if (this === window && type === "kost:open-chatbot") state.listening = true;
+          return (add as (...args: unknown[]) => void).call(this, type, ...rest);
+        } as typeof EventTarget.prototype.addEventListener;
+        const remove = EventTarget.prototype.removeEventListener;
+        EventTarget.prototype.removeEventListener = function (this: EventTarget, type: string, ...rest: unknown[]) {
+          if (this === window && type === "kost:open-chatbot") state.listening = false;
+          return (remove as (...args: unknown[]) => void).call(this, type, ...rest);
+        } as typeof EventTarget.prototype.removeEventListener;
+      });
+      const hold = await holdChatBoundary(page, trigger.path);
+      const listening = () =>
+        page.evaluate(() => (window as unknown as { __chatListener: { listening: boolean } }).__chatListener.listening);
+
+      const res = await page.goto(trigger.path, { waitUntil: "commit" });
+      expect(res?.status()).toBe(200);
+      const button = page.getByTestId(trigger.testId);
+      await expect(button).toBeVisible();
+      const panel = page.getByTestId("chat-widget-panel");
+      // The widget is not mounted yet: no launcher, no listener.
+      await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
+      expect(await listening()).toBe(false);
+      for (let i = 0; i < 3; i += 1) await button.click();
+      expect(await listening()).toBe(false);
+      await expect(panel).toHaveCount(0);
+      expect(warmups).toBe(0);
+
+      // The widget arrives: the queued request opens the panel once.
+      await hold.release();
+      await expect(panel).toBeVisible();
+      expect(await listening()).toBe(true);
+      await expect(page.getByTestId("chat-suggestion")).toHaveText(CHAT_STANDIN_SUGGESTIONS);
+      expect(warmups, "one warm-up for one open").toBe(1);
+      await expect(page.getByTestId("chat-widget-toggle")).toHaveAttribute("aria-expanded", "true");
+
+      // Closed, it stays closed: no second queued open.
+      await page.keyboard.press("Escape");
+      await expect(panel).toHaveCount(0);
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+      await expect(panel).toHaveCount(0);
+      expect(warmups).toBe(1);
+
+      // After the widget is ready a click opens the panel straight away.
+      await page.getByTestId(trigger.testId).click();
+      await expect(panel).toBeVisible();
+    });
+  }
+
+  // R13.1 on the room page: the widget is rendered inside the same boundary
+  // as "Tanya chatbot soal kamar ini", so both mount in one commit and there
+  // is no window to hold. The button is clicked three times the moment React
+  // puts it in the page; the panel opens once with one warm-up.
+  test("the room page chatbot button clicked three times the moment it appears opens the panel once (R13.1)", async ({ page }) => {
+    await startMlStandIn();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    let warmups = 0;
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/chat/warmup")) warmups += 1;
+    });
+    await page.addInitScript(() => {
+      const state = { clicks: 0 };
+      (window as unknown as { __roomClicks: typeof state }).__roomClicks = state;
+      new MutationObserver((_records, observer) => {
+        const button = document.querySelector<HTMLButtonElement>('[data-testid="room-chatbot-button"]');
+        if (!button) return;
+        observer.disconnect();
+        for (let i = 0; i < 3; i += 1) {
+          button.click();
+          state.clicks += 1;
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const res = await page.goto("/kamar/CONTOH-01");
+    expect(res?.status()).toBe(200);
+    const panel = page.getByTestId("chat-widget-panel");
+    await expect(panel).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { __roomClicks: { clicks: number } }).__roomClicks.clicks)).toBe(3);
+    await expect(page.getByTestId("chat-suggestion")).toHaveText(CHAT_STANDIN_SUGGESTIONS);
+    expect(warmups, "one warm-up for one open").toBe(1);
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+    await expect(panel).toHaveCount(0);
+    expect(warmups).toBe(1);
+  });
+
+  // public-redesign R13.2: gallery buttons jump without smooth scroll under
+  // prefers-reduced-motion, and scroll smoothly otherwise.
+  for (const reducedMotion of ["reduce", "no-preference"] as const) {
+    test(`gallery "next" scrolls with behavior ${reducedMotion === "reduce" ? "auto" : "smooth"} when reduced motion is ${reducedMotion} (R13.2)`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await page.addInitScript(() => {
+        const calls: string[] = [];
+        (window as unknown as { __scrollCalls: string[] }).__scrollCalls = calls;
+        const original = Element.prototype.scrollTo;
+        Element.prototype.scrollTo = function (this: Element, ...args: unknown[]) {
+          const options = args[0];
+          if (options && typeof options === "object") calls.push(String((options as ScrollToOptions).behavior));
+          return (original as (...a: unknown[]) => void).apply(this, args);
+        } as typeof Element.prototype.scrollTo;
+      });
+      await page.goto("/kamar/CONTOH-01");
+      await page.getByTestId("gallery-next").click();
+      const calls = () => page.evaluate(() => (window as unknown as { __scrollCalls: string[] }).__scrollCalls);
+      await expect.poll(calls).toEqual([reducedMotion === "reduce" ? "auto" : "smooth"]);
+      // The second photo is reached either way.
+      await expect
+        .poll(() => page.getByTestId("gallery").evaluate((el) => Math.round(el.scrollLeft / el.clientWidth)))
+        .toBe(1);
+    });
+  }
+
+  // public-redesign R13.6: the skip link is the first Tab stop, shows when
+  // focused, and moves focus to <main id="isi-utama">.
+  test("every public page starts with a visible-on-focus skip link to the main content (R13.6)", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    for (const pagePath of ["/", "/kamar/CONTOH-01", "/biaya-dan-aturan"]) {
+      await page.goto(pagePath);
+      const skip = page.getByTestId("skip-link");
+      await expect(skip).toHaveText("Lewati ke isi utama");
+      expect((await skip.boundingBox())?.width ?? 0, `hidden before focus on ${pagePath}`).toBeLessThanOrEqual(1);
+      await page.keyboard.press("Tab");
+      await expect(skip).toBeFocused();
+      const box = await skip.boundingBox();
+      expect(box?.height ?? 0, `skip link height on ${pagePath}`).toBeGreaterThanOrEqual(44);
+      expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
+      expect(await skip.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe("underline");
+      // It sits above the sticky header.
+      const topAtCentre = await skip.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return hit === el || el.contains(hit);
+      });
+      expect(topAtCentre, `skip link on top on ${pagePath}`).toBe(true);
+      await page.keyboard.press("Enter");
+      await expect(page.locator("main#isi-utama")).toBeFocused();
+    }
+  });
+
+  // public-redesign R13.4: Tab through each public page at 360x800 and
+  // 768x1024; no focused element is under the sticky header (< 768 px) or the
+  // sticky WhatsApp bar (< 1024 px), and none is hidden by the launcher (the
+  // centre of the element, or of its label for a visually hidden input, is
+  // the element itself).
+  for (const size of [
+    { width: 360, height: 800 },
+    { width: 768, height: 1024 },
+  ] as const) {
+    test(`keyboard focus is never hidden by the sticky header, the WhatsApp bar, or the launcher at ${size.width}x${size.height} (R13.4)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.route(/^https?:\/\/([a-z0-9-]+\.)*openstreetmap\.org\//, (route) => route.abort());
+      for (const pagePath of ["/", "/kamar/CONTOH-01", "/biaya-dan-aturan"]) {
+        await page.goto(pagePath);
+        await page.evaluate(() => document.fonts.ready);
+        // Tab only once the streamed content and the launcher are in place.
+        const ready = {
+          "/": page.getByTestId("room-card").first(),
+          "/kamar/CONTOH-01": page.getByTestId("share-room"),
+          "/biaya-dan-aturan": page.locator('[data-testid="faq-sign-board"], [data-testid="public-faq-empty"]').first(),
+        }[pagePath];
+        await expect(ready!).toBeVisible();
+        await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
+        if (pagePath.startsWith("/kamar") && size.width < 1024) {
+          const launcher = page.getByTestId("chat-widget-toggle");
+          await expect(launcher).toBeVisible();
+          await expect
+            .poll(async () => {
+              const l = await launcher.boundingBox();
+              const b = await page.getByTestId("whatsapp-bar").boundingBox();
+              return l && b ? l.y + l.height <= b.y + 1 : false;
+            })
+            .toBe(true);
+        }
+        const problems: string[] = [];
+        let stops = 0;
+        const seen = new Set<string>();
+        for (let press = 0; press < 200; press += 1) {
+          await page.keyboard.press("Tab");
+          const report = await page.evaluate(() => {
+            const el = document.activeElement as HTMLElement | null;
+            if (!el || el === document.body) return { done: true, key: "", problem: null as string | null };
+            // Each element gets its own number, so two links with the same
+            // text are two stops; the loop ends when focus comes back round.
+            const tagged = el as HTMLElement & { __tabStop?: number };
+            const order = (window as unknown as { __tabStops?: number }).__tabStops ?? 0;
+            if (tagged.__tabStop === undefined) {
+              tagged.__tabStop = order;
+              (window as unknown as { __tabStops?: number }).__tabStops = order + 1;
+            }
+            const key = `${tagged.__tabStop}|${el.tagName}|${el.getAttribute("data-testid") ?? ""}|${(el.textContent ?? "").trim().slice(0, 30)}`;
+            const header = document.querySelector("header");
+            const bar = document.querySelector<HTMLElement>('[data-testid="whatsapp-bar"]');
+            const widget = document.querySelector<HTMLElement>('[data-testid="chat-widget"]');
+            const skip = document.querySelector<HTMLElement>('[data-testid="skip-link"]');
+            const owners = [header, bar, widget, skip].filter(Boolean) as HTMLElement[];
+            if (owners.some((owner) => owner === el || owner.contains(el))) return { done: false, key, problem: null };
+            let box = el.getBoundingClientRect();
+            let target: HTMLElement = el;
+            if (box.width <= 2 || box.height <= 2) {
+              const label = (el.closest("label") ??
+                (el.id ? document.querySelector(`label[for="${el.id}"]`) : null)) as HTMLElement | null;
+              if (label) {
+                box = label.getBoundingClientRect();
+                target = label;
+              }
+            }
+            const name = `${key} at scroll ${Math.round(window.scrollY)}`;
+            const covers = (cover: HTMLElement | null) => {
+              if (!cover) return false;
+              const position = getComputedStyle(cover).position;
+              if (position !== "sticky" && position !== "fixed") return false;
+              const c = cover.getBoundingClientRect();
+              if (c.height === 0) return false;
+              return !(box.right <= c.left || c.right <= box.left || box.bottom <= c.top || c.bottom <= box.top);
+            };
+            if (covers(header)) return { done: false, key, problem: `under the header: ${name}` };
+            if (covers(bar)) return { done: false, key, problem: `under the WhatsApp bar: ${name}` };
+            const x = Math.min(Math.max(box.left + box.width / 2, 0), window.innerWidth - 1);
+            const y = Math.min(Math.max(box.top + box.height / 2, 0), window.innerHeight - 1);
+            const hit = document.elementFromPoint(x, y);
+            const visible = hit !== null && (hit === target || target.contains(hit) || hit.contains(target) || el.contains(hit));
+            if (!visible) {
+              const by = hit?.closest("[data-testid]")?.getAttribute("data-testid") ?? hit?.tagName ?? "nothing";
+              return { done: false, key, problem: `centre hidden by ${by}: ${name}` };
+            }
+            return { done: false, key, problem: null };
+          });
+          if (report.done) break;
+          if (seen.has(report.key)) break;
+          seen.add(report.key);
+          stops += 1;
+          if (report.problem) problems.push(report.problem);
+        }
+        test.info().annotations.push({ type: "tab stops", description: `${pagePath} at ${size.width}x${size.height}: ${stops}` });
+        expect(stops, `Tab stops on ${pagePath}: ${[...seen].join(" ; ")}`).toBeGreaterThan(5);
+        expect(problems, `hidden focus on ${pagePath} at ${size.width}x${size.height}`).toEqual([]);
+      }
+    });
+  }
+
+  // public-redesign R13.3, R13.5, R13.7: a reply is announced, the message
+  // list keeps its scrolling, the composer has a name and no autocomplete,
+  // and the small public details are set.
+  test("the chat announces replies, contains its scrolling, and the small public details are set (R13.3, R13.5, R13.7)", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    await startMlStandIn();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#FFFFFF");
+
+    // Hover state of the brand link. The project emulates a touch phone, whose
+    // (hover: none) turns hover styles off, so this uses a mouse context.
+    const mouse = await browser.newContext({ baseURL, hasTouch: false, isMobile: false, viewport: { width: 1280, height: 800 } });
+    try {
+      const mousePage = await mouse.newPage();
+      await mousePage.goto("/");
+      const brandName = mousePage.getByTestId("header-brand-name");
+      expect(await brandName.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe("none");
+      await brandName.hover();
+      await expect.poll(() => brandName.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe("underline");
+    } finally {
+      await mouse.close();
+    }
+
+    // Touch action and tap highlight on public controls.
+    const launcher = page.getByTestId("chat-widget-toggle");
+    await expect(launcher).toBeVisible();
+    expect(
+      await launcher.evaluate((el) => {
+        const style = getComputedStyle(el) as CSSStyleDeclaration & { webkitTapHighlightColor?: string };
+        return [style.touchAction, style.webkitTapHighlightColor];
+      }),
+    ).toEqual(["manipulation", "rgba(18, 48, 87, 0.15)"]);
+
+    await launcher.click();
+    const region = page.getByTestId("chat-live-region");
+    await expect(region).toHaveAttribute("aria-live", "polite");
+    await expect(region).toHaveAttribute("aria-atomic", "true");
+    await expect(region).toHaveText("");
+    const input = page.getByTestId("chat-input");
+    await expect(input).toHaveAttribute("name", "message");
+    await expect(input).toHaveAttribute("autocomplete", "off");
+    const scroller = page.getByTestId("chat-greeting").locator("xpath=..");
+    expect(await scroller.evaluate((el) => getComputedStyle(el).overscrollBehaviorY)).toBe("contain");
+
+    await page.getByTestId("chat-suggestion").filter({ hasText: "Kamar mana yang ada lemari?" }).click();
+    await expect(page.getByTestId("chat-message-assistant")).toContainText("katalog");
+    await expect(region).toHaveText(
+      "Halo kak, untuk informasi kamar terbaru silakan lihat katalog atau hubungi pengelola.",
+    );
+
+    // The manager panel sets no theme colour (R11.4).
+    await page.goto("/pengelola/masuk");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveCount(0);
+  });
+
   test("mobile <details> filter opens and submits without JS, and no dead chatbot button renders without JS (R2.3, R4.1)", async ({
     browser,
     baseURL,

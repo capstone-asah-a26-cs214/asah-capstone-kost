@@ -86,6 +86,31 @@
   [data-theme="public"] .on-sign :focus-visible {
     outline-color: var(--color-surface);
   }
+
+  /* public-redesign R13.7: no double-tap zoom delay on public controls, and a
+     deliberate tap highlight (sign at 15%) instead of the browser default. */
+  [data-theme="public"] {
+    -webkit-tap-highlight-color: rgb(18 48 87 / 0.15);
+  }
+
+  [data-theme="public"] :is(a, button, summary, label, input, select, textarea) {
+    touch-action: manipulation;
+  }
+}
+
+/* public-redesign R13.4: an element that takes keyboard focus is scrolled
+   clear of the sticky header (< 768 px, 72 px high) and of the sticky
+   WhatsApp bar of a room page (< 1024 px). */
+@media (max-width: 767px) {
+  html:has([data-theme="public"]) {
+    scroll-padding-top: 80px;
+  }
+}
+
+@media (max-width: 1023px) {
+  html:has([data-testid="whatsapp-bar"]) {
+    scroll-padding-bottom: 96px;
+  }
 }
 
 /* [turunan RP9] Mobile room filter uses native <details>/<summary> so it stays

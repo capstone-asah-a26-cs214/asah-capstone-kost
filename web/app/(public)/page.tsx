@@ -13,6 +13,7 @@ import { readCatalogFaqLinkShown, readCatalogRooms } from "@/lib/server/catalog-
 import { getConfig } from "@/lib/server/config";
 import { loadPublicKostFacts } from "@/lib/server/public-kost-facts";
 import { getSiteInfo } from "@/lib/server/site";
+import { MAIN_CONTENT_ID } from "@/lib/skip-link";
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 
 // public-refresh R1.1a, R1.12 (revision 1, owner, 9 December 2026): the
@@ -68,7 +69,7 @@ export default async function CatalogPage({
       <Suspense fallback={null}>
         <HomeJsonLd />
       </Suspense>
-      <main className="mx-auto flex max-w-[480px] flex-col gap-5 px-5 pt-5 pb-12 md:grid md:max-w-[960px] md:grid-cols-2 md:gap-x-6 md:gap-y-6 md:px-6 md:pt-6 lg:max-w-[1200px] lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:grid-rows-[auto_auto_auto_auto] lg:items-start lg:gap-x-8 lg:gap-y-0 lg:px-8 lg:pt-8 lg:pb-16">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none flex max-w-[480px] flex-col gap-5 px-5 pt-5 pb-12 md:grid md:max-w-[960px] md:grid-cols-2 md:gap-x-6 md:gap-y-6 md:px-6 md:pt-6 lg:max-w-[1200px] lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:grid-rows-[auto_auto_auto_auto] lg:items-start lg:gap-x-8 lg:gap-y-0 lg:px-8 lg:pt-8 lg:pb-16">
         <CatalogHero
           rooms={rooms}
           kostFacts={kostFacts}

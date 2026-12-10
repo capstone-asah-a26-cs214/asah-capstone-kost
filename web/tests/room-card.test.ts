@@ -51,12 +51,12 @@ describe("RoomCard (R1.2, R1.3)", () => {
     expect(html).toMatch(/<a [^>]*href="\/kamar\/UJI-K1"/);
     const text = textOf(html);
     expect(html).toMatch(/<span data-testid="card-code"[^>]*>UJI-K1<\/span>/);
-    expect(text).toContain("Standar · Kamar sudut");
+    expect(text).toContain("Standar, Kamar sudut");
     expect(text).toContain("Rp750.000 per bulan");
     expect(text).toContain("Rumah depan, AC, Diperbarui 22\u00A0Nov");
     expect(text).not.toContain("November");
-    // The facts line is separated by commas only (owner, 10 December 2026);
-    // the type line keeps "Standar · Kamar sudut".
+    // The facts line and the type line are separated by commas only (owner,
+    // 10 December 2026; the type line since public-redesign R6.1, Task 12a).
     const facts = html.match(/<p data-testid="card-facts"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
     expect(facts).not.toBe("");
     expect(textOf(facts)).not.toContain("·");

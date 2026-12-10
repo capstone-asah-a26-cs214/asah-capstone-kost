@@ -45,7 +45,7 @@ export function SiteLocation({ site, className, desktopTwoColumn = false, wideMa
       id={LOCATION_ANCHOR}
       aria-labelledby="site-location-title"
       data-testid="site-location"
-      className={`scroll-mt-20 rounded-xl border border-card-line bg-surface p-5${className ? ` ${className}` : ""}`}
+      className={`md:scroll-mt-20 rounded-xl border border-card-line bg-surface p-5${className ? ` ${className}` : ""}`}
     >
       <div
         className={

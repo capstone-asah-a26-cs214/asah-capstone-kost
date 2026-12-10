@@ -99,7 +99,7 @@
   - `docs/testing/public-redesign.md` (log per task, padanan e2e, percobaan negatif, lisensi huruf, hasil Lighthouse dan temuan), `docs/STATUS.md`.
   - Berhenti dan laporkan ke pemilik repo sebelum spec ditutup: penurunan skor apa pun, temuan `/web-design-guidelines`, dan temuan penyelidikan `:541`. Perbaikan atas temuan hanya sesudah persetujuan.
 
-- [ ] **Task 12a — Perbaikan atas temuan Task 12** (keputusan pemilik repo, 10 Desember 2026)
+- [x] **Task 12a — Perbaikan atas temuan Task 12** (keputusan pemilik repo, 10 Desember 2026)
   - Requirement: R13.1–R13.8, R6.1, R7.4 (`design.md` 6.5 dan 13).
   - `web/lib/chat-open-request.ts` (baru), `open-chat-button.tsx`, `chat-widget.tsx`: klik sebelum widget siap diantrekan, satu pembukaan; wilayah `aria-live`; `overscroll-contain`; `textarea` `name` dan `autocomplete`.
   - `room-gallery.tsx`: gulir halus mengikuti `prefers-reduced-motion`.

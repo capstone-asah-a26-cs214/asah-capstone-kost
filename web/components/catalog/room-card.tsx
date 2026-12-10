@@ -96,7 +96,7 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
         <p data-testid="card-type" className="mt-1.5 text-[15px] leading-snug break-words">
           <span>
             {room.roomType}
-            {room.name ? ` · ${room.name}` : ""}
+            {room.name ? `, ${room.name}` : ""}
           </span>
           {simulated && (
             <>

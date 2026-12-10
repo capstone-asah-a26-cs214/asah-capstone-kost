@@ -110,7 +110,7 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     const a1 = page.locator('[data-testid="room-card"][data-code="E2E-K-A1"]');
     await expect(a1).toHaveAttribute("href", "/kamar/E2E-K-A1");
     await expect(a1.getByTestId("card-code")).toHaveText("E2E-K-A1");
-    await expect(a1.getByTestId("card-type")).toHaveText("Standar · Kamar depan");
+    await expect(a1.getByTestId("card-type")).toHaveText("Standar, Kamar depan");
     await expect(a1.getByTestId("card-price")).toHaveText("Rp900.000 per bulan");
     await expect(a1.getByTestId("card-facts")).toHaveText(`Rumah depan, AC, Diperbarui ${STATUS_DATE}`);
     expect(STATUS_DATE).toBe("20\u00A0Nov");

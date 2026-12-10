@@ -15,6 +15,7 @@ import { buildRoomMetadata, roomPageUrl } from "@/lib/server/room-metadata";
 import { loadPublicRoom } from "@/lib/server/room-page";
 import type { PublicRoom } from "@/lib/server/rooms";
 import { getSiteInfo, KOST_NAME } from "@/lib/server/site";
+import { MAIN_CONTENT_ID } from "@/lib/skip-link";
 import { appendTrafficSource } from "@/lib/traffic-source";
 
 // /kamar/{code}, the room page of the public catalogue (public-catalog R2;
@@ -45,7 +46,7 @@ export default function RoomPage({ params }: Props) {
   return (
     <>
       <CatalogHeader context="room" className="hidden lg:block" />
-      <main className="mx-auto max-w-[480px] px-5 pt-3 pb-0 md:max-w-[768px] md:px-6 md:pt-5 lg:max-w-[1200px] lg:px-8 lg:pt-6 lg:pb-24">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none max-w-[480px] px-5 pt-3 pb-0 md:max-w-[768px] md:px-6 md:pt-5 lg:max-w-[1200px] lg:px-8 lg:pt-6 lg:pb-24">
         <Suspense fallback={<RoomLoading />}>
           <RoomDetail params={params} />
         </Suspense>

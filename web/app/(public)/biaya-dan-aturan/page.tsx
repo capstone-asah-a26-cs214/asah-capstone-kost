@@ -10,6 +10,7 @@ import { getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
 import { loadPublicFaqEntries } from "@/lib/server/faq-page";
 import { getSiteInfo, KOST_NAME } from "@/lib/server/site";
+import { MAIN_CONTENT_ID } from "@/lib/skip-link";
 
 // Public /biaya-dan-aturan page (spec kost-faq R3). Server-rendered per
 // request via loadPublicFaqEntries() inside Suspense, with its own metadata,
@@ -41,7 +42,7 @@ export default function PublicFaqPage() {
     <>
       <CatalogHeader context="room" />
       <VisitTracker page="biaya_dan_aturan" />
-      <main className="mx-auto max-w-[480px] px-5 pt-5 pb-24 md:max-w-[960px] md:px-6 md:pt-6 lg:max-w-[1200px] lg:px-8 lg:pt-8">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none max-w-[480px] px-5 pt-5 pb-24 md:max-w-[960px] md:px-6 md:pt-6 lg:max-w-[1200px] lg:px-8 lg:pt-8">
         <Suspense fallback={<FaqPageLoading />}>
           <FaqPageContent />
         </Suspense>
