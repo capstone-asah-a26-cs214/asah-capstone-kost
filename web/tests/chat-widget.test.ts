@@ -113,6 +113,61 @@ describe("Floating ChatWidget SSR guard and source invariants (R4, R5, RP8)", ()
   });
 });
 
+// public-redesign R9.1-R9.5 (design.md 6.7): the widget is part of the navy
+// sign system and never adds an accent fill (Q1: the send button is ink).
+describe("ChatWidget in the public style (public-redesign R9)", () => {
+  const source = stripComments(readFileSync(path.join(webRoot, "components", "catalog", "chat-widget.tsx"), "utf8"));
+  const classesOf = (marker: string): string => {
+    const index = source.indexOf(marker);
+    expect(index, marker).toBeGreaterThan(-1);
+    const match = source.slice(index).match(/className=(?:"([^"]*)"|\{`([^`]*)`)/);
+    expect(match, marker).not.toBeNull();
+    return match?.[1] ?? match?.[2] ?? "";
+  };
+  const has = (classes: string, name: string) => classes.split(/\s+/).includes(name);
+
+  it("gives the launcher a navy fill with a 2 px white edge (R9.1)", () => {
+    const launcher = classesOf('data-testid="chat-widget-toggle"');
+    for (const name of ["bg-sign", "border-2", "border-surface", "text-surface", "h-14", "w-14", "rounded-full"]) {
+      expect(has(launcher, name), name).toBe(true);
+    }
+  });
+
+  it("makes the header a navy sign with a white title, a white underlined link, and a light 44 px close button (R9.2)", () => {
+    const header = classesOf('data-testid="chat-widget-header"');
+    expect(has(header, "on-sign")).toBe(true);
+    expect(has(header, "bg-sign")).toBe(true);
+    expect(has(classesOf("id={titleId}"), "text-surface")).toBe(true);
+    const link = classesOf('data-testid="chat-manager-link"');
+    for (const name of ["text-surface", "underline", "min-h-11"]) expect(has(link, name), name).toBe(true);
+    const close = classesOf('data-testid="chat-widget-close"');
+    for (const name of ["border-sign-ink-2", "text-surface", "h-11", "w-11"]) expect(has(close, name), name).toBe(true);
+  });
+
+  it("uses navy user bubbles, outlined 6 px question pills, and an ink send button (R9.3, R9.4)", () => {
+    expect(has(classesOf('data-testid="chat-message-user"'), "justify-end")).toBe(true);
+    const userBubble = source.match(/max-w-\[85%\] rounded-2xl (bg-\S+) px-3\.5 py-2\.5 text-sm break-words text-surface/);
+    expect(userBubble?.[1]).toBe("bg-sign");
+    const pill = classesOf('data-testid="chat-suggestion"');
+    for (const name of ["rounded-md", "border", "border-control-line", "min-h-11"]) expect(has(pill, name), name).toBe(true);
+    expect(has(pill, "rounded-full")).toBe(false);
+    const send = classesOf('data-testid="chat-submit"');
+    for (const name of ["bg-ink", "text-surface", "h-11", "w-11"]) expect(has(send, name), name).toBe(true);
+  });
+
+  it("writes the WhatsApp option as an ink underlined link and keeps the prominent one outlined (R9.5, design 6.7)", () => {
+    const option = classesOf('data-variant="option"');
+    for (const name of ["text-ink", "underline", "min-h-11"]) expect(has(option, name), name).toBe(true);
+    expect(has(option, "border")).toBe(false);
+    const prominent = classesOf('data-variant="prominent"');
+    for (const name of ["border", "border-ink", "bg-surface", "text-ink"]) expect(has(prominent, name), name).toBe(true);
+  });
+
+  it("has no accent fill, accent text, or accent edge anywhere (R9.4, R2.2)", () => {
+    expect(source).not.toMatch(/(^|[\s:"`])(bg|text|border|ring)-accent/);
+  });
+});
+
 // Spec chatbot-conversation (contract 0.11): WhatsApp, badges, and pills per reply type.
 describe("reply types and pills of the widget (chatbot-conversation R1, R3.4, R4.6, R6.4)", () => {
   it("shows WhatsApp only for no_data (as an option), handoff, and fallback (prominent)", () => {

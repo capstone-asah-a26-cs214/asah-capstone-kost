@@ -584,6 +584,18 @@ for (const viewport of [
       await expect(latest().getByTestId("chat-reply-badge")).toHaveText("Info belum tersedia");
       const option = latest().getByTestId("chat-suggestions").getByTestId("chat-whatsapp-link");
       await expect(option).toHaveAttribute("data-variant", "option");
+      // public-redesign R9.5 (design 6.7): the option is ink underlined text,
+      // not a bordered pill, and still at least 44 px tall.
+      const optionStyle = await option.evaluate((el) => ({
+        color: getComputedStyle(el).color,
+        decoration: getComputedStyle(el).textDecorationLine,
+        border: getComputedStyle(el).borderTopWidth,
+        height: el.getBoundingClientRect().height,
+      }));
+      expect(optionStyle.color).toBe("rgb(19, 36, 59)");
+      expect(optionStyle.decoration).toBe("underline");
+      expect(optionStyle.border).toBe("0px");
+      expect(optionStyle.height).toBeGreaterThanOrEqual(44);
       await expect(latest().getByTestId("chat-suggestion")).toHaveText(ANSWER_SUGGESTIONS);
 
       // R3.4: handoff shows the prominent WhatsApp button; earlier pills are gone.

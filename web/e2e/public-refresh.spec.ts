@@ -24,6 +24,7 @@ const PUBLIC_INK_3 = rgb(PUBLIC_THEME_OVERRIDES["ink-3"]);
 // public-redesign: the navy sign token (globals.css, locked by
 // design-tokens.test.ts) and white text on it.
 const SIGN = rgb("#123057");
+const SIGN_INK_2 = rgb("#C9D6E8");
 const WHITE = "rgb(255, 255, 255)";
 
 const SIZES = [
@@ -791,15 +792,28 @@ test.describe("the catalogue ask button from 1024 px (R2.2a)", () => {
 
 test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
   for (const size of [SIZES[0], SIZES[1], SIZES[3]]) {
-    test(`at ${size.width} px the launcher is ink and the open panel has no accent fill; the send button is ink (public-redesign Q1)`, async ({
+    test(`at ${size.width} px the launcher is navy with a white edge, the header is a navy sign, and the open panel has no accent fill; the send button is ink (public-redesign R9, Q1)`, async ({
       page,
     }) => {
       await page.setViewportSize(size);
       await openCatalog(page);
       const launcher = page.getByTestId("chat-widget-toggle");
       await expect(launcher).toBeVisible();
-      expect(await launcher.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_INK);
-      expect(await launcher.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+      const launcherStyle = await launcher.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          background: style.backgroundColor,
+          color: style.color,
+          borderWidth: style.borderTopWidth,
+          borderColor: style.borderTopColor,
+          boxShadow: style.boxShadow,
+        };
+      });
+      expect(launcherStyle.background).toBe(SIGN);
+      expect(launcherStyle.color).toBe(WHITE);
+      expect(launcherStyle.borderWidth).toBe("2px");
+      expect(launcherStyle.borderColor).toBe(WHITE);
+      expect(launcherStyle.boxShadow).not.toBe("none");
 
       await launcher.click();
       const panel = page.getByTestId("chat-widget-panel");
@@ -816,9 +830,40 @@ test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
       }, PUBLIC_ACCENT);
       expect(accents).toEqual([]);
       expect(await panel.getByTestId("chat-submit").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_INK);
-      // The icon box of the panel header is ink, not accent.
-      const iconBox = panel.locator("h2").locator("xpath=preceding-sibling::span[1]");
-      expect(await iconBox.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_INK);
+
+      // R9.2: the header is a navy sign with a white title, a white underlined
+      // "Chat pengelola" link, and a light-edged 44 px close button.
+      const header = panel.getByTestId("chat-widget-header");
+      expect(await header.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+      expect(await panel.locator("h2").evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
+      const managerLink = header.getByTestId("chat-manager-link");
+      await expect(managerLink).toHaveCount(1);
+      expect(
+        await managerLink.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine]),
+      ).toEqual([WHITE, "underline"]);
+      const close = header.getByTestId("chat-widget-close");
+      const closeStyle = await close.evaluate((el) => ({
+        color: getComputedStyle(el).color,
+        border: getComputedStyle(el).borderTopColor,
+        height: el.getBoundingClientRect().height,
+      }));
+      expect(closeStyle).toEqual({ color: WHITE, border: SIGN_INK_2, height: 44 });
+
+      // R9.5: the privacy "Info" stays ink and underlined.
+      const info = panel.getByTestId("chat-privacy-notice").locator("summary span").last();
+      expect(await info.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine])).toEqual([
+        PUBLIC_INK,
+        "underline",
+      ]);
+
+      // Size: full screen below 768 px, 380 px wide from 768 px (R9.1).
+      const panelBox = await panel.boundingBox();
+      if (size.width < 768) {
+        expect(Math.round(panelBox?.width ?? 0)).toBe(size.width);
+        expect(Math.round(panelBox?.height ?? 0)).toBe(size.height);
+      } else {
+        expect(Math.round(panelBox?.width ?? 0)).toBe(380);
+      }
     });
   }
 });

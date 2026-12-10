@@ -587,8 +587,28 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
 
       // Tapping a pill sends its text; the stand-in answer carries no pills,
       // so none remain afterwards (chatbot-conversation R4.6).
+      // public-redesign R9.3: question pills are outlined buttons with 6 px
+      // corners and at least 44 px tall.
+      for (const pill of await page.getByTestId("chat-suggestion").all()) {
+        const pillStyle = await pill.evaluate((el) => ({
+          radius: getComputedStyle(el).borderTopLeftRadius,
+          border: getComputedStyle(el).borderTopWidth,
+          height: el.getBoundingClientRect().height,
+        }));
+        expect(pillStyle.radius).toBe("6px");
+        expect(pillStyle.border).toBe("1px");
+        expect(pillStyle.height).toBeGreaterThanOrEqual(44);
+      }
       await page.getByTestId("chat-suggestion").filter({ hasText: "Kamar mana yang ada lemari?" }).click();
       await expect(page.getByTestId("chat-message-user")).toHaveText("Kamar mana yang ada lemari?");
+      // R9.3: the visitor's bubble is navy with white text; the chatbot's is
+      // white with a card line.
+      const userBubble = page.getByTestId("chat-message-user").locator("div").first();
+      expect(
+        await userBubble.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]),
+      ).toEqual(["rgb(18, 48, 87)", "rgb(255, 255, 255)"]);
+      const botBubble = page.getByTestId("chat-message-assistant").locator("div").first();
+      expect(await botBubble.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
       await expect(page.getByTestId("chat-message-assistant")).toContainText("katalog");
       await expect(page.getByTestId("chat-suggestion")).toHaveCount(0);
 

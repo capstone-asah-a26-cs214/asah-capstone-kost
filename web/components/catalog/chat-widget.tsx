@@ -191,7 +191,7 @@ function SuggestionPills({
           data-testid="chat-suggestion"
           disabled={disabled}
           onClick={() => onPick(text)}
-          className="inline-flex min-h-11 items-center rounded-full border border-control-line bg-surface px-3.5 text-left text-sm font-bold text-ink transition-colors hover:border-ink disabled:opacity-60"
+          className="inline-flex min-h-11 items-center rounded-md border border-control-line bg-surface px-3.5 text-left text-sm font-bold text-ink transition-colors hover:border-ink disabled:opacity-60"
         >
           {text}
         </button>
@@ -494,7 +494,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
           rel="noopener noreferrer"
           data-testid="chat-whatsapp-link"
           data-variant="option"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control-line bg-surface px-3.5 text-sm font-bold text-ink transition-colors hover:border-ink"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-bold text-ink underline underline-offset-2 transition-colors hover:decoration-2"
         >
           <MessageIcon className="h-4 w-4 shrink-0" />
           {CHAT_WHATSAPP_OPTION_LABEL}
@@ -544,7 +544,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
         aria-controls={panelId}
         data-testid="chat-widget-toggle"
         style={launcherStyle}
-        className={`fixed right-4 bottom-4 z-40 inline-flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-ink text-surface shadow-front transition-colors hover:bg-ink-2 lg:right-6 lg:bottom-6${
+        className={`fixed right-4 bottom-4 z-40 inline-flex h-14 w-14 items-center justify-center gap-2 rounded-full border-2 border-surface bg-sign text-surface shadow-front transition-colors hover:bg-ink lg:right-6 lg:bottom-6${
           isOpen ? "" : " lg:w-auto lg:px-5"
         }`}
       >
@@ -571,12 +571,19 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
           style={panelStyle}
           className="fixed inset-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-surface md:inset-auto md:right-4 md:h-auto md:w-[380px] md:rounded-2xl md:border md:border-card-line md:shadow-[0_12px_32px_rgb(30_42_43/0.16)] lg:right-6"
         >
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-card-line bg-surface px-4 py-3">
+          {/* public-redesign R9.2: the header is a small navy sign. */}
+          <div
+            data-testid="chat-widget-header"
+            className="on-sign flex shrink-0 items-center justify-between gap-3 bg-sign px-4 py-3"
+          >
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-surface">
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-sign-ink-2 text-surface"
+              >
                 <MessageIcon className="h-4 w-4 shrink-0" />
               </span>
-              <h2 id={titleId} className="truncate text-base leading-tight font-bold text-ink">
+              <h2 id={titleId} className="truncate text-base leading-tight font-bold text-surface">
                 {CHAT_WIDGET_TITLE}
               </h2>
             </div>
@@ -588,7 +595,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="chat-manager-link"
-                  className="inline-flex min-h-11 items-center rounded-xl px-2 text-xs font-bold whitespace-nowrap text-ink underline underline-offset-2 transition-colors hover:decoration-2"
+                  className="inline-flex min-h-11 items-center rounded-md px-2 text-xs font-bold whitespace-nowrap text-surface underline underline-offset-2 transition-colors hover:decoration-2"
                 >
                   {CHAT_MANAGER_LINK_LABEL}
                 </a>
@@ -598,7 +605,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                 onClick={closePanel}
                 aria-label={CHAT_CLOSE_ARIA_LABEL}
                 data-testid="chat-widget-close"
-                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-control-line bg-surface text-ink transition-colors hover:border-ink"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-sign-ink-2 bg-transparent text-surface transition-colors hover:border-surface"
               >
                 <CloseIcon className="h-5 w-5 shrink-0" />
               </button>
@@ -624,9 +631,9 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                   role="status"
                   className="flex h-11 gap-2 overflow-hidden"
                 >
-                  <span className="h-11 w-28 animate-pulse rounded-full bg-card-line motion-reduce:animate-none" />
-                  <span className="h-11 w-36 animate-pulse rounded-full bg-card-line motion-reduce:animate-none" />
-                  <span className="h-11 w-24 animate-pulse rounded-full bg-card-line motion-reduce:animate-none" />
+                  <span className="h-11 w-28 animate-pulse rounded-md bg-card-line motion-reduce:animate-none" />
+                  <span className="h-11 w-36 animate-pulse rounded-md bg-card-line motion-reduce:animate-none" />
+                  <span className="h-11 w-24 animate-pulse rounded-md bg-card-line motion-reduce:animate-none" />
                 </div>
               ) : (
                 <SuggestionPills
@@ -647,7 +654,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                   if (turn.role === "user") {
                     return (
                       <li key={turn.id} data-testid="chat-message-user" className="flex justify-end">
-                        <div className="max-w-[85%] rounded-2xl bg-ink px-3.5 py-2.5 text-sm break-words text-surface">
+                        <div className="max-w-[85%] rounded-2xl bg-sign px-3.5 py-2.5 text-sm break-words text-surface">
                           <p className="max-w-[70ch] whitespace-pre-wrap">{turn.content}</p>
                         </div>
                       </li>
@@ -683,7 +690,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                                 <Link
                                   key={code}
                                   href={`/kamar/${encodeURIComponent(code)}`}
-                                  className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-3 text-sm font-bold text-ink transition-colors hover:border-ink"
+                                  className="inline-flex min-h-11 items-center rounded-md border border-control-line bg-surface px-3 text-sm font-bold text-ink transition-colors hover:border-ink"
                                 >
                                   Kamar {code}
                                 </Link>
@@ -698,7 +705,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                               target="_blank"
                               rel="noopener noreferrer"
                               data-testid="chat-maps-link"
-                              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-3 text-sm font-bold text-ink transition-colors hover:border-ink"
+                              className="inline-flex min-h-11 items-center rounded-md border border-control-line bg-surface px-3 text-sm font-bold text-ink transition-colors hover:border-ink"
                             >
                               {CHAT_MAPS_LINK_LABEL}
                             </a>
@@ -767,14 +774,14 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyWhatsappBar = fa
                   placeholder={CHAT_INPUT_PLACEHOLDER}
                   disabled={isSending}
                   data-testid="chat-input"
-                  className="box-border min-h-11 flex-1 resize-none overflow-y-hidden rounded-xl border border-control-line bg-surface px-3 py-[9px] text-sm leading-6 text-ink placeholder:text-ink-3"
+                  className="box-border min-h-11 flex-1 resize-none overflow-y-hidden rounded-md border border-control-line bg-surface px-3 py-[9px] text-sm leading-6 text-ink placeholder:text-ink-3"
                 />
                 <button
                   type="submit"
                   disabled={isSending}
                   aria-label={CHAT_SEND_ARIA_LABEL}
                   data-testid="chat-submit"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink text-surface transition-colors hover:bg-ink-2 disabled:opacity-60"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-ink text-surface transition-colors hover:bg-ink-2 disabled:opacity-60"
                 >
                   <ArrowRightIcon className="h-5 w-5 shrink-0" />
                 </button>

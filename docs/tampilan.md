@@ -248,7 +248,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 
 ### Katalog `/` (`public-catalog` & `responsive-public`)
 
-- Sejak `public-refresh` (9 Desember 2026) setiap layar halaman publik punya paling banyak satu tombol berlatar aksen (Nila); kepala, saringan, dan launcher chat memakai `ink` atau garis.
+- Sejak `public-refresh` (9 Desember 2026) setiap layar halaman publik punya paling banyak satu tombol berlatar aksen (Nila); kepala dan saringan memakai `ink` atau garis, dan launcher chat memakai `sign` bertepi putih (`public-redesign` Task 10).
 - Kepala putih dengan garis bawah 4 px `sign` (`public-redesign` Task 4): ikon rumah di kotak `sign`, "Kost Umik Susi", "Surabaya" di kiri tanpa tautan navigasi jangkar; di Tablet & Desktop (`>= 768 px`) tombol garis `"Tanya chatbot"` (jika `ML_BASE_URL` terisi & JS aktif) dan tombol garis `"Chat pengelola"` (`wa.me` pesan umum) di kanan; di HP (`< 768 px`) kepala menempel (`sticky top-0`) dengan satu tombol garis `"Chat"`.
 - Papan pembuka (`public-redesign` R1, Task 4; menggantikan tiga lapis `public-refresh`): papan berlatar `sign` (selebar layar di HP, radius 12 px mulai `768 px`) berisi H1 dari profil kost (`"Kost putra dekat kampus UPN Surabaya"`, `"Kost putri …"`, atau `"Kost dekat kampus UPN Surabaya"` untuk campur atau profil kosong) putih 34/44/54 px berat 700, satu paragraf `sign-ink-2`, dan daftar fakta putih berpiktogram (kotak 36 px `surface` dengan ikon garis `sign`; centang di kotak `available-bg` untuk `"N kamar tersedia"` bila N > 0; petir untuk `"Listrik termasuk harga kamar"` dengan satu tautan putih bergaris bawah `"Lihat biaya & aturan kost"` bila profil berkata termasuk; kepingan salju untuk `"Ada kamar ber-AC"`; dua rumah untuk `"Rumah depan & belakang"`). Judul dan fakta ada di HTML pertama dengan nilai akhirnya, tanpa ruang cadangan; daftar fakta tidak dirender bila kosong. Tombol aksen kuning bertepi `ink` (`"Lihat kamar tersedia"` ke `/?tersedia=1#kamar`, atau `"Lihat semua kamar"` ke `#kamar`) menumpang separuh di tepi bawah papan, ditambah tombol garis `"Tanya pengelola"` berlatar `surface` mulai `768 px`; keduanya dalam alur biasa (margin negatif), sehingga tidak menutupi teks dan tidak menggeser tata letak. Fokus kedua tombol: cincin putih 2 px di dalam garis `ink` 3 px, terlihat di atas papan dan di atas latar. Tanpa label kecil di atas judul, tanpa gambar rumah, tanpa animasi masuk.
   - Di Desktop, sampai `public-redesign` Task 6, papan pembuka dan kartu Lokasi masih segaris tengah vertikal.
@@ -280,11 +280,15 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 - Header katalog, tautan `"Kembali ke katalog kamar"` (aksen, tautan), label kecil `"Informasi umum · Kost Umik Susi"` berwarna `ink-3`, judul, chip topik (hover garis `ink`), lalu entri per topik.
 - Blok bawah `"Masih ada pertanyaan lain?"` berupa kartu putih bergaris `card-line` dengan tombol aksen `"Tanya pengelola"` dan tombol garis `"Lihat semua kamar"`; satu-satunya latar aksen di layar itu.
 
-### Widget chat (`model-service-chatbot` & `public-refresh`)
+### Widget chat (`model-service-chatbot`, `public-redesign` Task 10)
 
-- Launcher `ink` dengan bayangan halus; kotak ikon kepala panel `ink`; gelembung pesan pengguna `ink` dengan teks putih.
-- Pil pertanyaan cepat bergaris, hover garis `ink`. Tautan WhatsApp varian `option` dan tautan kamar/peta di jawaban bertulisan `ink` dengan garis; varian `prominent` tombol bergaris `ink`.
-- Satu-satunya latar aksen di panel terbuka adalah tombol kirim (`Kirim`). Tautan `"Chat pengelola"` di kepala panel dan `"Info"` privasi tetap tautan aksen. Teks privasi tidak berubah.
+- Launcher `sign` bertepi putih 2 px dengan ikon (dan di Desktop teks `"Tanya chatbot"`) putih serta bayangan halus `shadow-front`. Ukuran, letak, dan perilakunya tidak berubah: bulat 56 px di HP dan Tablet, pil di Desktop, naik di atas bilah WhatsApp halaman kamar `< 1024 px`.
+- Panel layar penuh di HP (`< 768 px`), 380 px mengambang mulai 768 px.
+- Kepala panel berupa papan `sign` kecil (`.on-sign`): kotak ikon bergaris `sign-ink-2`, judul putih, tautan `"Chat pengelola"` putih bergaris bawah, dan tombol tutup bergaris `sign-ink-2` setinggi 44 px.
+- Gelembung pengguna `sign` dengan teks putih; gelembung chatbot `surface` bergaris `card-line`.
+- Pil pertanyaan berupa tombol bergaris `control-line` bersudut 6 px, setinggi minimal 44 px. Tautan kamar dan peta di jawaban juga tombol bergaris bersudut 6 px.
+- Tautan WhatsApp varian `option` berupa teks `ink` bergaris bawah setinggi 44 px; varian `prominent` tetap tombol bergaris `ink` berlatar `surface`.
+- Tombol kirim `ink` dengan ikon putih (Q1), jadi panel terbuka tidak punya latar aksen sama sekali. `"Info"` privasi `ink` bergaris bawah. Teks privasi, label, batas pesan, dan keadaan error tidak berubah.
 
 ### Masuk `/pengelola/masuk` (`admin-auth`)
 

@@ -355,3 +355,40 @@ Percobaan negatif (`log-1773`): `public-faq-view.tsx` disalin ke `F:\kost-scratc
 | `npm run test:e2e` | `log-1776` | **373/373 lulus** (termasuk test pil di atas papan) |
 | Unit penuh sesudah dokumen diubah | `log-1777` | Tidak selesai: worker Vitest keluar dengan kode 3221226505 saat menjalankan `tests/photos.test.ts` (1.671 lulus, 6 test berkas itu tidak terlapor). Penyebab belum terbukti; dugaan modul native `sharp` di Windows **[turunan]**. Tidak ada tegasan yang gagal. |
 | Unit penuh, diulang | `log-1778` | 100 / 1.677 lulus |
+
+## Task 10 — Widget chat
+
+Semua perubahan isi ditulis dengan Edit atau Write.
+
+Perubahan (`design.md` 6.7, R9.1–R9.6), hanya kelas di `web/components/catalog/chat-widget.tsx`; teks, label, perilaku, batas pesan, keadaan error, dan syarat tampil (R9.6) tidak berubah:
+
+- Launcher: `bg-sign` bertepi putih 2 px (`border-2 border-surface`), ikon dan teks putih, bayangan `shadow-front` tetap; hover `ink`. Ukuran, letak, dan perhitungan naik di atas bilah WhatsApp tidak berubah.
+- Kepala panel (`chat-widget-header`, baru): papan `sign` kecil dengan `.on-sign` (penanda fokus putih), kotak ikon bergaris `sign-ink-2` (`aria-hidden`), judul putih, tautan `"Chat pengelola"` putih bergaris bawah, tombol tutup bergaris `sign-ink-2` 44 px.
+- Gelembung pengguna `sign` dengan teks putih (sebelumnya `ink`); gelembung chatbot tetap `surface` bergaris `card-line`.
+- Pil pertanyaan dan pil pemuat: sudut 6 px (`rounded-md`, sebelumnya bulat). Tautan kamar, tautan peta, kotak teks, dan tombol kirim juga `rounded-md`.
+- Tautan WhatsApp varian `option`: teks `ink` bergaris bawah setinggi 44 px tanpa garis kotak (sebelumnya pil bergaris). Varian `prominent` tidak berubah.
+- Tombol kirim tetap `ink` (Q1). `OpenChatButton` tidak diubah: gayanya datang dari pemanggil (kepala, kartu tanya, panel kamar), yang sudah ditangani Task 4–8.
+
+Test:
+
+- Unit `chat-widget.test.ts` (+5): kelas launcher, kepala, tautan, tombol tutup, gelembung pengguna, pil, tombol kirim, dua varian WhatsApp, dan tidak ada kelas aksen sama sekali di berkas widget.
+- E2E `public-refresh.spec.ts`, test "chat widget" di 360, 768, 1280 (diubah): launcher `sign` bertepi putih 2 px dengan teks putih dan bayangan; panel terbuka tanpa latar aksen; tombol kirim `ink`; kepala `sign`, judul putih, `"Chat pengelola"` putih bergaris bawah, tombol tutup putih bergaris `sign-ink-2` setinggi 44 px; `"Info"` `ink` bergaris bawah; panel layar penuh di 360 dan 380 px di 768 dan 1280. Tegasan lama "launcher `ink`" dan "kotak ikon kepala `ink`" diganti, karena keputusan R9.1 dan R9.2 mengubahnya.
+- E2E `responsive-public.spec.ts` (alur chatbot 360/768/1280, diperluas): setiap pil bersudut 6 px, bergaris 1 px, tinggi minimal 44 px; gelembung pengguna `sign` dengan teks putih; gelembung chatbot putih.
+- E2E `chatbot-widget.spec.ts` (alur jenis jawaban, diperluas): varian `option` berwarna `ink`, bergaris bawah, tanpa garis kotak, tinggi minimal 44 px.
+- Tetap diuji oleh test lama: launcher tidak menutupi bilah dan tombol WhatsApp di halaman kamar `< 1024 px`, tidak ada launcher tanpa `ML_BASE_URL` atau tanpa JavaScript, Escape, jebakan fokus, satu aksen per layar di 5 ukuran.
+
+Pemeriksaan visual (`log-1780`): tangkapan layar panel terbuka 360, 768, dan 1280 dari test `responsive-public` disalin ke `F:\kost-scratch\shots-1780\` dan dibaca. Susunan sesuai wireframe 6.7.
+
+Percobaan negatif (`log-1781`): `chat-widget.tsx` disalin ke `F:\kost-scratch\`; launcher dikembalikan ke `bg-ink` tanpa tepi dan gelembung pengguna ke `bg-ink`. Hasil: `chat-widget.test.ts` gagal 2 test seperti diharapkan (launcher dan gelembung). Berkas dipulihkan dari salinan; SHA-256 sama (`214796fa…77da`).
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `tsc`, `lint`, unit `chat-widget` dan `public-link-style` | `log-1779` | 0 error, 0 masalah, 21/21 lulus |
+| Build + e2e terfokus (`chatbot-widget`, `public-refresh`, `responsive-public`) | `log-1780` | 70/70 lulus |
+| Percobaan negatif | `log-1781` | 2 gagal seperti diharapkan; berkas dipulihkan, SHA-256 sama |
+| `tsc`, `lint` | `log-1782` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1783` | Unit 100 / 1.682, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1784` | **372 lulus, 1 gagal**: `responsive-public.spec.ts:541` (alur chatbot), di langkah tombol `"Tanya chatbot"` kepala Desktop: panel tidak muncul dalam 5 detik sesudah klik. Ini kegagalan goyah yang sama dengan yang tercatat di perbaikan pil (`log-1765`); langkah itu tidak diubah Task 10, dan semua tegasan baru Task 10 di test yang sama sudah lewat sebelum langkah itu. |
+| Ulang test yang gagal, 3 kali, build yang sama | `log-1785` | 3/3 lulus |
+
+Kegagalan goyah ini sudah muncul dua kali (perbaikan pil dan Task 10), keduanya di langkah klik tombol kepala tepat setelah `page.goto("/")`. Dugaan: klik terjadi sebelum widget selesai hidrasi, sehingga peristiwa pembuka belum didengar **[turunan]**. Tidak diperbaiki di task ini; dicatat untuk Task 12.

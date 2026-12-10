@@ -73,7 +73,7 @@
   - `public-faq-view.tsx`, `public-faq-link.tsx`, `web/app/(public)/biaya-dan-aturan/page.tsx` (`design.md` 6.6).
   - `kost-faq.spec.ts`: teks `"Informasi umum, "` (PD8); navigasi topik, entri, blok tanya, satu aksen per layar.
 
-- [ ] **Task 10 — Widget chat**
+- [x] **Task 10 — Widget chat** (bukti: `docs/testing/public-redesign.md`, Task 10; e2e penuh 372/373 dengan 1 kegagalan goyah yang lulus 3/3 saat diulang, dicatat apa adanya)
   - Requirement: R9.1–R9.6, R2.2.
   - `chat-widget.tsx`, `open-chat-button.tsx` (`design.md` 6.7).
   - `chatbot-widget.spec.ts`, `public-refresh.spec.ts`: launcher `sign` bertepi putih, kepala `sign`, gelembung pengguna `sign`, tombol kirim `ink`, panel terbuka 0 latar aksen (atau tepat 1 bila Q1 dijawab kuning); 380 px Desktop, layar penuh HP; launcher di atas bilah WhatsApp.
