@@ -1,8 +1,10 @@
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
-import { ML_STANDIN_PORT } from "./env";
+import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
+import { FIRESTORE_DOWN_SERVER, ML_STANDIN_PORT, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
+import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // Spec kost-faq Playwright E2E:
 // - /biaya-dan-aturan at 360 px and 1280 px (verified & active only, grouped by
@@ -15,6 +17,18 @@ import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./pan
 //   stand-in kost-ml and returns the answer.
 
 const ROOM_CODE = "E2E-FAQ-01";
+
+// public-redesign colours (globals.css and PUBLIC_THEME_OVERRIDES).
+const rgb = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgb(${r}, ${g}, ${b})`;
+};
+const SIGN = rgb("#123057");
+const SIGN_INK_2 = rgb("#C9D6E8");
+const WHITE = "rgb(255, 255, 255)";
+const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
+const PUBLIC_ACCENT = rgb(PUBLIC_THEME_OVERRIDES.accent);
+const CONTROL_LINE = rgb(PUBLIC_THEME_OVERRIDES["control-line"]);
 let standIn: Server | null = null;
 const standInRequests: Array<{ method: string; url: string; body: string }> = [];
 
@@ -221,6 +235,111 @@ test.describe.serial("Spec kost-faq: /biaya-dan-aturan, /pengelola/faq, and chat
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
+  // public-redesign Task 9 (R8.1 to R8.5, PD8; design.md 6.6).
+  test("is laid out in the public style: navy board, outlined topic links, pictogram panels, one accent in the ask block (public-redesign R8)", async ({
+    page,
+  }) => {
+    for (const [topic, question] of [
+      ["jam_malam", "Apakah ada jam malam?"],
+      ["hewan", "Boleh membawa hewan peliharaan?"],
+      ["pembayaran", "Kapan membayar sewa?"],
+    ] as const) {
+      await seedFaqDoc({ topic, question, answer: `Jawaban uji ${topic}.`, status: "verified", active: true });
+    }
+    const wrapper = page.locator('[data-theme="public"]');
+    const look = (locator: ReturnType<typeof page.locator>) =>
+      locator.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          color: style.color,
+          background: style.backgroundColor,
+          border: style.borderTopColor,
+          decoration: style.textDecorationLine,
+          height: el.getBoundingClientRect().height,
+        };
+      });
+
+    for (const viewport of [
+      { width: 360, height: 800 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/biaya-dan-aturan");
+      await expect(wrapper.getByTestId("faq-topic-group")).toHaveCount(3);
+      const at = `${viewport.width}`;
+
+      // R8.1: the ink underlined way back, then the navy board with the label and the H1.
+      const back = wrapper.getByRole("link", { name: "Kembali ke katalog kamar" });
+      expect(await look(back), at).toMatchObject({ color: PUBLIC_INK, decoration: "underline" });
+      const board = wrapper.getByTestId("faq-sign-board");
+      expect((await look(board)).background, at).toBe(SIGN);
+      await expect(wrapper.getByTestId("faq-board-label")).toHaveText("Informasi umum, Kost Umik Susi");
+      expect((await look(wrapper.getByTestId("faq-board-label"))).color, at).toBe(SIGN_INK_2);
+      const h1 = wrapper.getByRole("heading", { level: 1, name: /Biaya & aturan kost/i });
+      expect((await look(h1)).color, at).toBe(WHITE);
+      expect(await board.locator("h1").count()).toBe(1);
+      const backBox = await back.boundingBox();
+      const boardBox = await board.boundingBox();
+      expect((backBox?.y ?? 0) + (backBox?.height ?? 0), at).toBeLessThanOrEqual((boardBox?.y ?? 0) + 1);
+
+      // R8.2: outlined topic links of at least 44 px, in the stored topic order.
+      const links = wrapper.getByTestId("faq-topic-link");
+      await expect(links).toHaveText(["Jam malam", "Hewan peliharaan", "Pembayaran"]);
+      for (const link of await links.all()) {
+        const linkLook = await look(link);
+        expect(linkLook.border, at).toBe(CONTROL_LINE);
+        expect(linkLook.height, at).toBeGreaterThanOrEqual(44);
+      }
+
+      // R8.3: each topic is a white panel headed by one navy pictogram and the topic name.
+      for (const group of await wrapper.getByTestId("faq-topic-group").all()) {
+        expect((await look(group)).background, at).toBe(WHITE);
+        const pictogram = group.locator("h2 [data-testid='faq-pictogram']");
+        await expect(pictogram).toHaveCount(1);
+        expect((await look(pictogram)).background, at).toBe(SIGN);
+        expect(await pictogram.getAttribute("aria-hidden")).toBe("true");
+      }
+      await expect(wrapper.getByRole("heading", { level: 2, name: "Jam malam" })).toBeVisible();
+
+      // R8.4: the ask block holds one accent "Tanya pengelola" and one outlined "Lihat semua kamar".
+      const block = wrapper.locator("#tanya-pengelola");
+      const accents = await block.evaluate(
+        (el, accent) =>
+          Array.from(el.querySelectorAll<HTMLElement>("a, button"))
+            .filter((node) => getComputedStyle(node).backgroundColor === accent)
+            .map((node) => node.innerText.trim()),
+        PUBLIC_ACCENT,
+      );
+      expect(accents, at).toEqual(["Tanya pengelola"]);
+      expect(await look(block.getByRole("link", { name: "Lihat semua kamar" })), at).toMatchObject({
+        background: WHITE,
+        border: CONTROL_LINE,
+      });
+
+      if (viewport.width < 768) await expectFitsPhoneWidth(page);
+      if (viewport.width >= 1024) {
+        // The topic navigation is a sticky 260 px left column on Desktop.
+        const nav = wrapper.getByTestId("faq-topic-nav");
+        const navBox = await nav.boundingBox();
+        const firstPanel = await wrapper.getByTestId("faq-topic-group").first().boundingBox();
+        expect(await nav.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+        expect(Math.round(navBox?.width ?? 0)).toBe(260);
+        expect((navBox?.x ?? 0) + (navBox?.width ?? 0)).toBeLessThanOrEqual(firstPanel?.x ?? 0);
+      }
+    }
+  });
+
+  test("keeps the empty state in the public style (R8.5)", async ({ page }) => {
+    await page.goto("/biaya-dan-aturan");
+    const empty = page.locator('[data-theme="public"] [data-testid="public-faq-empty"]');
+    await expect(empty).toBeVisible();
+    const button = empty.getByRole("link", { name: "Lihat katalog kamar" });
+    expect(
+      await button.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopColor]),
+    ).toEqual([WHITE, CONTROL_LINE]);
+    await expect(page.getByTestId("faq-sign-board")).toBeVisible();
+  });
+
   test("manager panel /pengelola/faq blocks unauth and supports create, edit, verify, and deactivate at 360 px", async ({
     page,
   }) => {
@@ -308,6 +427,40 @@ test.describe.serial("Spec kost-faq: /biaya-dan-aturan, /pengelola/faq, and chat
         question: "Boleh membawa hewan peliharaan?",
         answer: "Boleh, kecuali anjing.",
       },
+    ]);
+  });
+});
+
+// public-redesign R8.5: the failure view of /biaya-dan-aturan in the public
+// style, on a server whose Firestore cannot be reached.
+test.describe("the failure view of /biaya-dan-aturan (public-redesign R8.5)", () => {
+  let firestoreDown: StandaloneProcess | undefined;
+
+  test.afterAll(async () => {
+    await firestoreDown?.stop();
+    firestoreDown = undefined;
+  });
+
+  test("shows the failure with an outlined retry and an ink underlined way back", async ({ page }) => {
+    firestoreDown ??= await startStandalone({
+      port: FIRESTORE_DOWN_SERVER.port,
+      publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
+      env: { FIRESTORE_EMULATOR_HOST: FIRESTORE_DOWN_SERVER.firestoreEmulatorHost },
+    });
+    await page.goto(`${serverUrl(FIRESTORE_DOWN_SERVER.port)}/biaya-dan-aturan`);
+    const failed = page.locator('[data-theme="public"] [data-testid="public-faq-failed"]');
+    await expect(failed).toBeVisible({ timeout: 30_000 });
+    const retry = failed.getByRole("link", { name: "Muat ulang" });
+    await expect(retry).toHaveAttribute("href", "/biaya-dan-aturan");
+    expect(await retry.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopColor])).toEqual([
+      WHITE,
+      CONTROL_LINE,
+    ]);
+    const back = failed.getByRole("link", { name: "Kembali ke katalog" });
+    await expect(back).toHaveAttribute("href", "/");
+    expect(await back.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine])).toEqual([
+      PUBLIC_INK,
+      "underline",
     ]);
   });
 });

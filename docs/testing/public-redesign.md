@@ -313,3 +313,45 @@ Percobaan negatif (`log-1763`): `room-status.tsx` disalin ke `F:\kost-scratch\`,
 | Ulang test yang gagal, 3 kali, build yang sama | `log-1766` | 3/3 lulus |
 
 E2E penuh berikutnya (Task 9) ikut menjalankan test pil ini lagi.
+
+## Task 9 — `/biaya-dan-aturan`
+
+Semua perubahan isi ditulis dengan Edit atau Write.
+
+Perubahan (`design.md` 6.6):
+
+- `web/components/catalog/public-faq-view.tsx`:
+  - Tautan `"Kembali ke katalog kamar"` `ink` bergaris bawah, lalu papan `sign` ringkas (`faq-sign-board`, `.on-sign`) berisi `"Informasi umum, Kost Umik Susi"` (`sign-ink-2`; PD8: koma, bukan titik tengah), H1 putih yang sama, dan subjudul `sign-ink-2` yang sama.
+  - Navigasi topik tanpa kartu: label `"Topik (n)"` tetap, tautan bergaris `control-line` 1 px setinggi 44 px (`faq-topic-link`) yang membungkus di HP, dan kolom kiri 260 px yang menempel mulai 1024 px.
+  - Tiap topik panel `surface` berkepala piktogram `sign` 36 px (`faq-pictogram`, `aria-hidden`) dan nama topik di `<h2>`. Pemetaan ikon: jenis kost `houses`, sekamar berdua dan tamu `home`, jam malam `clock`, survei `eye`, akses `map-pin`, pembayaran dan jaminan `banknote`, fasilitas `star`, keamanan `lock`, layanan `message`, listrik `bolt`, lainnya, merokok, dan hewan `info`.
+  - Blok `"Masih ada pertanyaan lain?"` berpiktogram pesan; satu tombol aksen `"Tanya pengelola"` (tidak berubah) dan satu tombol garis `"Lihat semua kamar"` (`rounded-md`, garis 2 px `control-line`).
+  - Keadaan kosong: tombol garis yang sama. Isi, urutan topik, dan semua teks lain tidak berubah; tanpa footer.
+- `web/app/(public)/biaya-dan-aturan/page.tsx`: keadaan gagal dengan tombol garis `"Muat ulang"` dan tautan `"Kembali ke katalog"` `ink` bergaris bawah (R8.5).
+- `public-faq-link.tsx`: tombol tautan FAQ di halaman kamar `rounded-md` bergaris 2 px. Varian katalog tidak berubah.
+- `web/components/ui/icons.tsx`: ikon `banknote` dan `clock`; `docs/tampilan.md` "Ikon" diperbarui.
+
+Test:
+
+- Unit `faq.test.ts`: label berkoma tanpa `·`, papan `.on-sign bg-sign`, satu piktogram per topik ditambah satu di blok tanya. Jumlah unit tetap 1.677 (tegasan ditambah ke test yang ada).
+- E2E `kost-faq.spec.ts` (+3): susunan bergaya publik di 360 dan 1280 (tautan kembali, papan dan label, H1 putih, tautan topik bergaris `control-line` minimal 44 px dalam urutan topik, panel putih dengan satu piktogram `sign`, blok tanya tepat satu aksen `"Tanya pengelola"`, `"Lihat semua kamar"` putih bergaris, lebar 360, dan di Desktop navigasi `sticky` 260 px di kiri panel); keadaan kosong bergaya publik; keadaan gagal di server dengan Firestore yang tidak terjangkau (tombol garis, tautan `ink` bergaris bawah).
+- E2E `public-refresh.spec.ts`: test label kini mencari `"Informasi umum, "`, memastikan tidak ada `"Informasi umum · "`, warna label `sign-ink-2`, dan latar papan `sign` (sebelumnya label `ink-3` di atas latar halaman).
+- Tetap diuji oleh test lama: satu aksen per layar di 5 ukuran pada halaman ini, blok tanya putih dengan aksen di `"Tanya pengelola"`, target sentuh 44 px dan lebar 360, draf dan entri nonaktif tidak tampil.
+
+Putaran pertama e2e terfokus (`log-1770`) gagal 1 karena test baru saya memanggil pemeriksaan lebar 360 px sesudah viewport diubah ke 1280; 3 test berikutnya di grup serial tidak berjalan. Test diperbaiki (pemeriksaan dipindah ke putaran 360), lalu `kost-faq.spec.ts` diulang dengan build yang sama: 7/7 lulus (`log-1771`).
+
+Pemeriksaan visual (`log-1772`): tangkapan layar 360 dan 1280 dibuat dengan spec sementara yang dihapus sebelum commit, lalu dibaca. Susunan sesuai wireframe 6.6.
+
+Percobaan negatif (`log-1773`): `public-faq-view.tsx` disalin ke `F:\kost-scratch\`; label dikembalikan ke `"Informasi umum · "` dan latar papan `bg-sign` diganti `bg-surface`. Hasil: `faq.test.ts` gagal 1 test seperti diharapkan. Berkas dipulihkan dari salinan; SHA-256 sama (`f63d4912…8ef1`).
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `tsc`, `lint`, test unit | `log-1768`, `log-1769` | 0 error, 0 masalah; putaran pertama gagal 1 karena tegasan `faq.test.ts` saya mengharapkan penanda komentar React yang tidak ada di HTML statis, diperbaiki, lalu 1.677 lulus |
+| Build + e2e terfokus (`kost-faq`, `public-refresh`, `responsive-public`) | `log-1770` | 68 lulus, 1 gagal, 3 tidak berjalan (lihat di atas) |
+| Ulang `kost-faq.spec.ts` | `log-1771` | 7/7 lulus |
+| Tangkapan layar 360 dan 1280 | `log-1772` | dibaca, sesuai 6.6 |
+| Percobaan negatif | `log-1773` | 1 gagal seperti diharapkan; berkas dipulihkan, SHA-256 sama |
+| `tsc`, `lint` | `log-1774` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1775` | Unit 100 / 1.677, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1776` | **373/373 lulus** (termasuk test pil di atas papan) |
+| Unit penuh sesudah dokumen diubah | `log-1777` | Tidak selesai: worker Vitest keluar dengan kode 3221226505 saat menjalankan `tests/photos.test.ts` (1.671 lulus, 6 test berkas itu tidak terlapor). Penyebab belum terbukti; dugaan modul native `sharp` di Windows **[turunan]**. Tidak ada tegasan yang gagal. |
+| Unit penuh, diulang | `log-1778` | 100 / 1.677 lulus |

@@ -68,7 +68,7 @@
   - Ukur apakah foto pertama tetap di layar pertama `360x800` sesudah papan dipindah ke atas (PD7); catat hasilnya dan atur `priority`.
   - E2E `room-detail.spec.ts`, `responsive-public.spec.ts`: urutan HP, papan menempel Desktop, bilah `sign` menempel, satu `wa.me`, launcher tidak menutupi tombol, galeri 4:3 / 16:10, satu aksen per layar.
 
-- [ ] **Task 9 — `/biaya-dan-aturan`**
+- [x] **Task 9 — `/biaya-dan-aturan`** (bukti: `docs/testing/public-redesign.md`, Task 9; sebelumnya, commit sendiri: cincin `sign-ink-2` pada pil status di atas papan, permintaan pemilik repo 10 Desember 2026)
   - Requirement: R8.1–R8.5.
   - `public-faq-view.tsx`, `public-faq-link.tsx`, `web/app/(public)/biaya-dan-aturan/page.tsx` (`design.md` 6.6).
   - `kost-faq.spec.ts`: teks `"Informasi umum, "` (PD8); navigasi topik, entri, blok tanya, satu aksen per layar.

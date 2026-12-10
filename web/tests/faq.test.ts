@@ -96,6 +96,12 @@ describe("PublicFaqView (kost-faq R3)", () => {
     expect(html).toContain("Boleh, kecuali anjing.");
     expect(html).toContain('data-testid="faq-topic-nav"');
     expect(html).not.toContain(FAQ_PUBLIC_EMPTY_MESSAGE);
+    // public-redesign R8.1, R8.3, PD8: the label takes a comma, not a middle
+    // dot, on the navy board; one pictogram per topic plus one in the ask block.
+    expect(html).toContain(`>Informasi umum, ${TEST_SITE.name}</p>`);
+    expect(html).not.toContain("Informasi umum ·");
+    expect(html).toMatch(/data-testid="faq-sign-board"[^>]*class="on-sign [^"]*bg-sign/);
+    expect(html.match(/data-testid="faq-pictogram"/g)).toHaveLength(entries.length + 1);
   });
 
   it("renders polite empty state when 0 entries are verified and active", () => {

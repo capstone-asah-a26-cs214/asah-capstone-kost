@@ -71,19 +71,21 @@ async function FaqPageContent() {
         <section
           role="alert"
           data-testid="public-faq-failed"
-          className="mt-4 space-y-3 rounded-2xl bg-error-bg p-4 text-error-ink"
+          className="mt-4 space-y-3 rounded-xl bg-error-bg p-4 text-error-ink"
         >
-          <p className="text-sm font-bold">{FAQ_FAILED_TEXT}</p>
-          <div className="flex flex-wrap gap-3">
+          <p className="text-[15px] font-bold">{FAQ_FAILED_TEXT}</p>
+          {/* public-redesign R8.5: the retry is an outlined white button and
+              the way back an ink underlined link, like every public link. */}
+          <div className="flex flex-wrap items-center gap-3">
             <a
               href={FAQ_PUBLIC_ROUTE}
-              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
+              className="inline-flex min-h-11 items-center rounded-md border-2 border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
             >
               Muat ulang
             </a>
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center text-base font-bold text-error-ink underline"
+              className="inline-flex min-h-11 items-center text-base font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
             >
               Kembali ke katalog
             </Link>

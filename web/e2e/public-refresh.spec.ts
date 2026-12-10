@@ -685,16 +685,21 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     });
   }
 
-  test("on /biaya-dan-aturan the label is ink-3 and the bottom block is a white card (R2.3, R5.2)", async ({ page }) => {
+  test("on /biaya-dan-aturan the label sits on the navy board and the bottom block is a white card (R2.3, R5.2; public-redesign R8.1, PD8)", async ({
+    page,
+  }) => {
     await seedFaqEntries();
     await page.goto("/biaya-dan-aturan");
     // Read colours only once the streamed part sits inside the public wrapper:
     // React first parks streamed HTML in a hidden node outside it, where the
     // panel values apply (public-redesign Task 1, log-1697).
     const publicWrapper = page.locator('[data-theme="public"]');
-    const label = publicWrapper.getByText(/^Informasi umum · /);
+    // PD8: a comma instead of the middle dot; light sign-ink-2 on the navy board.
+    const label = publicWrapper.getByText(/^Informasi umum, /);
     await expect(label).toBeVisible();
-    expect(await label.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK_3);
+    await expect(publicWrapper.getByText(/^Informasi umum · /)).toHaveCount(0);
+    expect(await label.evaluate((el) => getComputedStyle(el).color)).toBe(rgb("#C9D6E8"));
+    expect(await publicWrapper.getByTestId("faq-sign-board").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
     const block = publicWrapper.locator("#tanya-pengelola");
     await expect(block).toBeVisible();
     expect(await block.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
