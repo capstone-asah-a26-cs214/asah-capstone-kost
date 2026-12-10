@@ -185,7 +185,9 @@ for (const viewport of VIEWPORTS) {
       // The catalogue and its "Paling banyak ditanyakan" never name it.
       const catalog = await page.goto("/");
       expect(catalog?.status()).toBe(200);
-      await expect(page.getByTestId("room-card")).toHaveCount(2);
+      // public-figma-v4 Task 7 (Q4): every public room is a grid tile.
+      await expect(page.getByTestId("status-tile")).toHaveCount(2);
+      await expect(page.getByTestId("room-card")).toHaveCount(1);
       await expect(page.getByTestId("most-asked")).toBeVisible();
       await expect(page.locator("body")).not.toContainText(GONE);
     });

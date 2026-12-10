@@ -76,6 +76,14 @@ async function cardCodes(page: Page): Promise<string[]> {
   return (await cards(page)).evaluateAll((elements) => elements.map((element) => element.getAttribute("data-code") ?? ""));
 }
 
+// public-figma-v4 Task 7 (Q4): every public room is a tile of the status
+// grid, grouped by house; the unfiltered card list holds the available rooms.
+async function tileCodes(page: Page): Promise<string[]> {
+  const tiles = page.getByTestId("status-tile");
+  await expect(tiles.first()).toBeVisible();
+  return tiles.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-code") ?? ""));
+}
+
 // Firestore pointed at a closed port, for the failure view (R1.8).
 let firestoreDown: StandaloneProcess | undefined;
 
@@ -89,7 +97,12 @@ test.beforeEach(async () => {
 });
 
 test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
-  test("shows every public room as a card, in catalogue order, with its facts (R1.1 to R1.6, R1.11, CP2)", async ({
+  // public-figma-v4 Task 7 (Q4) replaced "shows every public room as a card,
+  // in catalogue order, with its facts": without a filter the cards are the
+  // available rooms; every public room, in the same per-house order as the
+  // old routes, is a tile of the status grid; a filtered URL shows the cards
+  // of the other statuses with their facts.
+  test("shows every public room in the status grid, the available rooms as cards, in catalogue order, with their facts (R1.1 to R1.6, R1.11, CP2)", async ({
     page,
   }) => {
     await seedCatalog();
@@ -98,12 +111,15 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Kost dekat kampus UPN Surabaya" }),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Semua kamar" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kamar tersedia" })).toBeVisible();
 
-    // Per house (front, then back: public-redesign R4.1), and inside each
-    // house available by code, then unconfirmed, then occupied; no draft, no
-    // inactive room (R1.1, R1.4). E2E-K-A2 is the one back-house room.
-    expect(await cardCodes(page)).toEqual(["E2E-K-A1", "E2E-K-B1", "E2E-K-A0", "E2E-K-C1", "E2E-K-A2"]);
+    // Available rooms by code; no draft, no inactive room (R1.1, R1.4).
+    expect(await cardCodes(page)).toEqual(["E2E-K-A1", "E2E-K-A2"]);
+    // Per house (front, then back), and inside each house available by code,
+    // then unconfirmed, then occupied. E2E-K-A2 is the one back-house room.
+    expect(await tileCodes(page)).toEqual(["E2E-K-A1", "E2E-K-B1", "E2E-K-A0", "E2E-K-C1", "E2E-K-A2"]);
+    await expect(page.getByTestId("status-grid").getByRole("heading", { name: "Status 5 kamar" })).toBeVisible();
+    await expect(page.getByTestId("all-rooms-link")).toHaveText("Lihat semua 5 kamar");
     await expect(page.locator('[data-code="E2E-K-D1"]')).toHaveCount(0);
     await expect(page.locator('[data-code="E2E-K-X1"]')).toHaveCount(0);
 
@@ -112,7 +128,8 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await expect(a1.getByTestId("card-code")).toHaveText("E2E-K-A1");
     await expect(a1.getByTestId("card-type")).toHaveText("Standar, Kamar depan");
     await expect(a1.getByTestId("card-price")).toHaveText("Rp900.000 per bulan");
-    await expect(a1.getByTestId("card-facts")).toHaveText(`Rumah depan, AC, Diperbarui ${STATUS_DATE}`);
+    await expect(a1.getByTestId("card-facts")).toHaveText(`Rumah depan, Diperbarui ${STATUS_DATE}`);
+    await expect(a1.getByTestId("card-ac")).toHaveText("AC");
     expect(STATUS_DATE).toBe("20\u00A0Nov");
     await expect(a1.getByTestId("status-date")).toHaveAttribute("title", STATUS_FULL_DATE);
     await expect(a1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari");
@@ -122,35 +139,47 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     // error), which makes the attribute a full URL; the path is what counts.
     await expect(photo).toHaveAttribute("src", /^(http:\/\/127\.0\.0\.1:\d+)?\/foto\/E2E-K-A1\/e2e-k-foto-1\/thumb\.webp$/);
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
-    // public-redesign R6.1: the 96 px photo of a row on a phone (was 190 px on a card).
-    expect(Math.round((await photo.boundingBox())?.height ?? 0)).toBe(96);
-
-    const c1 = page.locator('[data-testid="room-card"][data-code="E2E-K-C1"]');
-    await expect(c1.getByTestId("card-facts")).toHaveText(`Rumah depan, Tanpa AC, Diperbarui ${STATUS_DATE}`);
-    await expect(c1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari, Meja belajar, Kursi, dan 2 lainnya");
-    await expect(c1.locator('[data-status="occupied"]')).toHaveText("Terisi");
-    // Occupied rooms stay in the catalogue (R1.6) and a card has no WhatsApp
-    // link (R3.7); general links live in the header, hero (>= 768), and ask block.
+    // public-figma-v4 R8.1: the 180 px photo of a v4 card on a phone.
+    expect(Math.round((await photo.boundingBox())?.height ?? 0)).toBe(180);
+    // A card has no WhatsApp link (R3.7); general links live elsewhere.
     await expect(page.locator('[data-testid="room-card"][href*="wa.me"], [data-testid="room-card"] [href*="wa.me"]')).toHaveCount(0);
     expect(await page.locator('a[href*="wa.me"]').count()).toBeGreaterThanOrEqual(1);
 
+    // Occupied and unconfirmed rooms stay in the catalogue (R1.6): their
+    // cards appear with a filter that matches them.
+    await page.goto("/?rumah=depan");
+    await cards(page);
+    const c1 = page.locator('[data-testid="room-card"][data-code="E2E-K-C1"]');
+    await expect(c1.getByTestId("card-facts")).toHaveText(`Rumah depan, Diperbarui ${STATUS_DATE}`);
+    await expect(c1.getByTestId("card-ac")).toHaveText("Tanpa AC");
+    await expect(c1.getByTestId("card-facilities")).toHaveText("Kasur, Lemari, Meja belajar, Kursi, dan 2 lainnya");
+    await expect(c1.locator('[data-status="occupied"]')).toHaveText("Terisi");
     // A room without photos gets the stand-in box (R2.7).
     await expect(page.locator('[data-code="E2E-K-B1"]').getByTestId("photo-placeholder")).toHaveText("Foto belum tersedia");
 
+    await page.goto("/");
     await a1.click();
     await expect(page).toHaveURL(/\/kamar\/E2E-K-A1$/);
   });
 
   test("never shows an unconfirmed room as available, also with forced colours (R1.5, CP1, C4)", async ({ page }) => {
     await seedCatalog();
-    await page.goto("/");
+    // public-figma-v4 Task 7 (Q4): the unconfirmed card shows with a filter
+    // that matches it; its grid tile is checked below.
+    await page.goto("/?rumah=depan");
     await cards(page);
     const b1 = page.locator('[data-testid="room-card"][data-code="E2E-K-B1"]');
     await expect(b1).toHaveAttribute("data-status", "unconfirmed");
     await expect(b1).not.toContainText("Tersedia");
     await expect(b1).not.toContainText("Diperbarui");
     // The pill is the status text; the facts line does not repeat it (R1.11).
-    await expect(b1.getByTestId("card-facts")).toHaveText("Rumah depan, AC");
+    await expect(b1.getByTestId("card-facts")).toHaveText("Rumah depan");
+    // Its grid tile: unconfirmed by name and icon, never available.
+    const tile = page.locator('[data-testid="status-tile"][data-code="E2E-K-B1"]');
+    await expect(tile).toHaveAttribute("data-status", "unconfirmed");
+    await expect(tile).toHaveAccessibleName("Kamar E2E-K-B1, belum terkonfirmasi");
+    await expect(tile.locator('[data-icon="check"]')).toHaveCount(0);
+    expect(await tile.getAttribute("class")).not.toMatch(/available/);
     await expect(b1).not.toContainText(UNCONFIRMED_NOTE);
     await expect(b1.getByText(STATUS_LABELS.unconfirmed)).toHaveCount(1);
     await expect(b1.locator('[data-icon="check"]')).toHaveCount(0);
@@ -171,7 +200,8 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await seedCatalog();
     await seedRoom("E2E-K-L1", { hasAc: false, status: "available", statusUpdatedAt: STATUS_TIME });
     await updateRoomDocument("E2E-K-L1", { facilities: ["Kasur", "AC", " ac "], otherFacilities: FieldValue.delete() });
-    await page.goto("/");
+    // public-figma-v4 Task 7 (Q4): a filter that shows every front-house card.
+    await page.goto("/?rumah=depan");
     for (const card of await (await cards(page)).all()) {
       const text = await card.innerText();
       expect((text.match(/\bac\b/gi) ?? []).length, await card.getAttribute("data-code") ?? "").toBe(1);
@@ -271,8 +301,11 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
     await context.clearCookies();
 
     await page.goto("/");
+    // public-figma-v4 Task 7 (Q4): every public room is a tile of the status
+    // grid, so the grid is counted (the unfiltered cards are only available).
+    await tileCodes(page);
     const catalogue: Record<string, number> = { available: 0, unconfirmed: 0, occupied: 0 };
-    for (const card of await (await cards(page)).all()) catalogue[(await card.getAttribute("data-status")) as string] += 1;
+    for (const tile of await page.getByTestId("status-tile").all()) catalogue[(await tile.getAttribute("data-status")) as string] += 1;
 
     expect(catalogue).toEqual({ available: 2, unconfirmed: 2, occupied: 2 });
     expect(panel).toEqual(catalogue);

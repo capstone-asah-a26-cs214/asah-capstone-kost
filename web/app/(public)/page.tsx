@@ -39,13 +39,15 @@ export async function generateMetadata(): Promise<Metadata> {
 // pengelola", location) are never affected by filter parameters (room-filter
 // R4.1–R4.4). Nothing here calls kost-ml on page load (R7.5).
 //
-// public-redesign R6.4, R6.5 (design.md 6.1, 6.3, 6.4), in DOM order, which is
-// also the phone order: opening, simulation notice, list, side column ("Paling
-// banyak ditanyakan", "Ada pertanyaan?"), band ("Lokasi", "Bagikan katalog"),
-// then the full-width footer. Tablet: the side column is two panels side by
-// side under the list. Desktop (>= 1024 px): list 8/12 and the side column
-// 4/12, sticky, then the band across both. Each part stays in its own
-// Suspense boundary.
+// public-figma-v4 Task 7 (design.md 6.2 [asumsi] (b)), in DOM order, which is
+// also the phone order: banner; the rooms part (the "Cari kamar" card over
+// the banner edge, simulation notice, card list with "Info kosong", status
+// grid); "Paling banyak ditanyakan" and "Ada pertanyaan?"; the band
+// ("Lokasi", "Bagikan katalog"); then the full-width footer. From 1024 px the
+// page is a grid of 8/12 and 4/12: the list (with "Info kosong" on the right)
+// and the grid take the left column, "Paling banyak ditanyakan" and "Ada
+// pertanyaan?" sit side by side, and the banner, the search card, and the
+// band span both. Each part stays in its own Suspense boundary.
 
 export default async function CatalogPage({
   searchParams,
@@ -69,31 +71,29 @@ export default async function CatalogPage({
       <Suspense fallback={null}>
         <HomeJsonLd />
       </Suspense>
-      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none flex max-w-[480px] flex-col gap-5 px-5 pt-5 pb-12 md:grid md:max-w-[960px] md:grid-cols-2 md:gap-x-6 md:gap-y-6 md:px-6 md:pt-6 lg:max-w-[1200px] lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:grid-rows-[auto_auto_auto_auto] lg:items-start lg:gap-x-8 lg:gap-y-0 lg:px-8 lg:pt-8 lg:pb-16">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none flex max-w-[480px] flex-col gap-5 px-5 pt-5 pb-12 md:grid md:max-w-[960px] md:grid-cols-2 md:gap-x-6 md:gap-y-6 md:px-6 md:pt-6 lg:max-w-[1200px] lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:items-start lg:gap-x-8 lg:gap-y-8 lg:px-8 lg:pt-8 lg:pb-16">
         <CatalogHero
           rooms={rooms}
           kostFacts={kostFacts}
           faqLinkShown={faqLinkShown}
           startingPrice={startingMonthlyPrice(rooms)}
-          className="md:col-span-2 lg:row-start-1"
+          className="md:col-span-2"
         />
         <Suspense fallback={<CatalogLoading />}>
           <CatalogRooms searchParams={searchParams} />
         </Suspense>
         {/* Contact, location, and share outside the rooms' boundary, so they
             stay when the list is empty or fails (R1.7). */}
-        <aside
-          aria-label="Info kamar dan kontak"
-          data-testid="catalog-aside"
-          className="flex flex-col gap-5 md:col-span-2 md:grid md:grid-cols-2 md:items-start md:gap-6 lg:sticky lg:top-6 lg:col-span-1 lg:col-start-2 lg:row-start-3 lg:mt-7 lg:flex lg:self-start"
-        >
+        <div data-testid="catalog-most-asked" className="lg:col-start-1">
           <Suspense fallback={<MostAskedLoading />}>
             <MostAskedRooms />
           </Suspense>
+        </div>
+        <div data-testid="catalog-ask" className="lg:col-start-2">
           <Suspense fallback={null}>
             <CatalogAsk />
           </Suspense>
-        </aside>
+        </div>
         <Suspense fallback={null}>
           <CatalogBand />
         </Suspense>

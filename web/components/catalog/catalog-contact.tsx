@@ -77,7 +77,7 @@ export async function CatalogBand() {
   return (
     <div
       data-testid="catalog-band"
-      className="grid grid-cols-1 gap-5 md:col-span-2 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-stretch md:gap-6 lg:row-start-4 lg:mt-10"
+      className="grid grid-cols-1 gap-5 md:col-span-2 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-stretch md:gap-6 lg:col-span-2"
     >
       <SiteLocation site={site} wideMap />
 

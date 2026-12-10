@@ -136,11 +136,16 @@ test("pages and routes keep working with kost-ml down, and never call it", async
 // catalogue and the room page with its WhatsApp button and share card keep
 // working while kost-ml is down, and never call it. wa.me is never reached.
 async function checkPublicScreens(page: Page, context: BrowserContext): Promise<void> {
-  const catalogue = await page.goto("/");
-  expect(catalogue?.status()).toBe(200);
+  // public-figma-v4 Task 7 (Q4): the seeded room is unconfirmed, so it is a
+  // tile of the status grid on /, and a card with a filter that matches it.
+  const filtered = await page.goto("/?rumah=depan");
+  expect(filtered?.status()).toBe(200);
   const card = page.locator(`[data-testid="room-card"][data-code="${CODE}"]`);
   await expect(card).toBeVisible();
   await expect(card.getByTestId("card-price")).toHaveText("Rp750.000 per bulan");
+  const catalogue = await page.goto("/");
+  expect(catalogue?.status()).toBe(200);
+  await expect(page.locator(`[data-testid="status-tile"][data-code="${CODE}"]`)).toBeVisible();
   await expect(page.locator("#tanya-pengelola").getByRole("link", { name: "Tanya pengelola" })).toBeVisible();
   // "Paling banyak ditanyakan" reads only Firestore (popular-rooms R7.6):
   // its title shows, and it never shows its failure message.
@@ -148,7 +153,8 @@ async function checkPublicScreens(page: Page, context: BrowserContext): Promise<
   await expect(mostAsked.getByRole("heading", { name: "Paling banyak ditanyakan" })).toBeVisible();
   await expect(mostAsked.getByTestId("most-asked-failed")).toHaveCount(0);
 
-  await card.click();
+  // public-figma-v4 Task 7: the grid tile is the link to the room page on /.
+  await page.locator(`[data-testid="status-tile"][data-code="${CODE}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/kamar/${CODE}$`));
   await expect(page.getByTestId("room-price")).toHaveText("Rp750.000 per bulan");
   await expect(page.getByTestId("share-room")).toBeVisible();

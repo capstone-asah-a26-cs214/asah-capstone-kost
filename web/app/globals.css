@@ -35,13 +35,12 @@
   --color-placeholder-ink: #5B5446;
   --color-inactive-bg: #EEEBE5;
   /* public-refresh: the back layer of the catalogue opening ("Langit"). */
-  /* public-redesign (design.md 2.1): the sign board of the public pages, the
-     light text on it, and the route colours of the two houses. Used only by
-     public components; the panel does not use them. */
+  /* public-redesign (design.md 2.1): the sign board of the public pages and
+     the light text on it. Used only by public components; the panel does not
+     use them. The route colours of the two houses left with the house routes
+     (public-figma-v4 Task 7). */
   --color-sign: #123057;
   --color-sign-ink-2: #C9D6E8;
-  --color-route-front: #0F6E8C;
-  --color-route-back: #B4441A;
   /* public-figma-v4 (design.md 2.1): the blue, navy, and photo colours of the
      "v4 Biru" public pages. Used only by public components; the panel does
      not use them. */
@@ -153,30 +152,10 @@
   }
 }
 
-/* public-redesign R10 (K7, design.md 7): the only motion on public pages.
-   The house route line draws itself as its list scrolls into view. Only
-   transform moves, on an absolute aria-hidden line, so nothing shifts. The
-   resting state has no transform: with reduced motion, or in a browser
-   without scroll timelines, the line is simply drawn in full. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .route-line {
-      animation: route-line-draw linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 100%;
-      transform-origin: top;
-    }
-  }
-}
-
-@keyframes route-line-draw {
-  from {
-    transform: scaleY(0.08);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
+/* public-figma-v4 R2.6 (Q11): the house route line and its scroll motion of
+   public-redesign R10 are gone with the house routes. The public pages have
+   no scroll motion; the only motion left is the loading dots of the chat
+   widget (Task 12), still under prefers-reduced-motion. */
 
 
 /* A4 high-contrast black-and-white print sheet for /pengelola/poster

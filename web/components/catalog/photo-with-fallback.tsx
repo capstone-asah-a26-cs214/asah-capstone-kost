@@ -30,6 +30,8 @@ type Props = {
   lazy?: boolean;
   // The stand-in box of a catalogue row (PhotoPlaceholder `compact`).
   compact?: boolean;
+  // The ground of the box and of the stand-in (PhotoPlaceholder `tone`).
+  tone?: "stripes" | "photo";
 };
 
 export function PhotoWithFallback({
@@ -43,6 +45,7 @@ export function PhotoWithFallback({
   priority = false,
   lazy = false,
   compact = false,
+  tone = "stripes",
 }: Props) {
   const [failed, setFailed] = useState(false);
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -55,7 +58,7 @@ export function PhotoWithFallback({
   }, [src]);
 
   if (failed) {
-    return <PhotoPlaceholder label={alt} detail={PHOTO_FAILED_TEXT} className={className} testId="photo-failed" compact={compact} />;
+    return <PhotoPlaceholder label={alt} detail={PHOTO_FAILED_TEXT} className={className} testId="photo-failed" compact={compact} tone={tone} />;
   }
   return (
     /* eslint-disable-next-line @next/next/no-img-element -- pre-resized sharp WebP derivatives with explicit sizes/srcSet */
@@ -71,7 +74,7 @@ export function PhotoWithFallback({
       loading={priority ? "eager" : lazy ? "lazy" : "eager"}
       fetchPriority={priority ? "high" : undefined}
       onError={() => setFailed(true)}
-      className={`block object-cover ${PLACEHOLDER_PATTERN_CLASS} ${className}`}
+      className={`block object-cover ${tone === "photo" ? "bg-photo" : PLACEHOLDER_PATTERN_CLASS} ${className}`}
     />
   );
 }

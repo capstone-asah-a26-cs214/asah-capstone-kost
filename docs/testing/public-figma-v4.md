@@ -427,3 +427,101 @@ Hasil:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1893-v4-fix2-tsc-lint.txt` |
 | `npm run test:all` | unit 103 / 1749 lulus; emulator 49 / 848 lulus | `log-1894-v4-fix2-test-all.txt` |
 | `npm run test:e2e` | 398 lulus, 0 gagal (3 test baru) | `log-1895-v4-fix2-e2e.txt` |
+
+## Task 7 — Daftar kartu kamar dan grid status
+
+Tanggal: 11 Desember 2026. Requirement R8.1–R8.10, R9.1–R9.6, R2.6. Jawaban Q4, Q5, Q11, Q13: usulan bawaan.
+
+Berkas yang berubah:
+
+- `web/components/catalog/catalog-rooms.tsx`:
+  - Tanpa saringan, daftar berisi kamar tersedia saja dengan judul "Kamar tersedia" dan tautan "Lihat semua N kamar" ke `#status-kamar` (Q4). Dengan saringan, judulnya "Hasil saringan" dan hitungannya tetap.
+  - `RoomCardList` baru: satu kolom di HP, dua di 768 px, kartu mendatar mulai 1024 px.
+  - Kartu "Info kosong" (`rooms-info-card`).
+  - Kartu "Cari kamar" menumpang ke tepi bawah banner.
+  - Jalur rumah (`HouseRoutes`), `ROUTE_COLOURS`, dan `ROOM_ORDER_TEXT` dihapus.
+- `web/components/catalog/room-card.tsx`: kartu v4, berisi:
+  - foto 180 px, atau 340 × 260 mulai 1024 px;
+  - pil status dan pelat kode putih di atas foto;
+  - judul "Kamar {kode}";
+  - chip ukuran, AC, dan fasilitas;
+  - harga biru;
+  - "Lihat kamar" Lembut di dalam satu tautan kartu.
+
+  AC kini ditulis sekali sebagai chip, bukan di baris fakta.
+- Baru `web/components/catalog/status-grid.tsx`: grid "Status N kamar" dari semua kamar publik.
+  - Tidak tersaring, dikelompokkan per rumah termasuk "Letak belum dicatat".
+  - Petak tautan 44 × 44 dengan ikon dan `aria-label` "Kamar X, status".
+  - Petak belum terkonfirmasi bergaris putus.
+  - Legenda tiga pil.
+- `web/components/catalog/photo-placeholder.tsx`, `photo-with-fallback.tsx`: `tone="photo"` (latar `photo`/`photo-ink`, R8.7).
+- `web/components/catalog/catalog-hero.tsx`: ruang bawah banner untuk kartu cari.
+- `web/components/catalog/catalog-contact.tsx`: kelas grid pita.
+- `web/app/(public)/page.tsx`: kolom samping menempel dihapus. "Paling banyak ditanyakan" (8/12) dan "Ada pertanyaan?" (4/12) berdampingan.
+- `web/components/catalog/most-asked-rooms.tsx`: tinggi status memuat 176 → 128 px (lihat kegagalan run terarah 1).
+- `web/app/globals.css`: token `route-*`, `.route-line`, dan `@keyframes route-line-draw` dihapus (R2.6, Q11).
+- Dokumen:
+  - `.kiro/specs/public-figma-v4/design.md` 6.2/6.3, berisi **[asumsi]** Task 7 (a)–(e) yang ditulis sebelum kode;
+  - `docs/tampilan.md`;
+  - `docs/panduan-pengelola.md` bagian 9.
+
+Test lama yang diganti atau disesuaikan, beserta padanannya:
+
+| Test lama | Padanan |
+| --- | --- |
+| `catalog-routes.test.ts` (5 test `HouseRoutes`; berkas dihapus) | `status-grid.test.ts`: urutan rumah depan, belakang, "Letak belum dicatat", dan semua kamar ada; tanpa grup "Letak belum dicatat" bila semua rumah diketahui; ikon, `aria-label`, `data-status`, dan 44 px per status; belum terkonfirmasi tanpa warna tersedia; legenda; grid menerima semua kamar, bukan daftar tersaring. Test "eager 3 + satu `fetchPriority`" pindah ke `RoomCardList` |
+| `route-line-motion.test.ts` (3 test gerak garis jalur) | 2 test di berkas yang sama: tanpa `route-line`, `animation-timeline`, dan `view()`; setiap animasi di dalam `prefers-reduced-motion: no-preference` |
+| `room-card.test.ts` "is a row: photo, navy code plate …" | "is a v4 card: photo with the pill and a white code plate over it, …" |
+| `room-card.test.ts` "is one link …", "writes 'Letak belum dicatat' …", "leaves the date … out …", "writes its status once …" | nama sama; baris fakta tanpa AC, AC sebagai chip `card-ac` |
+| `room-card.test.ts` "shows the thumbnail … placeholder pattern background …" | "… photo ground …": `sizes` v4, latar `bg-photo`, placeholder `bg-photo text-photo-ink` |
+| `room-card.test.ts` "writes AC once, from hasAc only" | nama sama: dihitung di markup, chip `card-ac` "AC"/"Tanpa AC" |
+| `room-card.test.ts` "shows the area in the facts line …" | "shows the area as the first chip …" |
+| `catalog-layout.test.ts` "puts the side column after the list …", "is 8/12 and 4/12 …, with a sticky side column" | "keeps the phone order …", "is 8/12 and 4/12 …, nothing sticky" |
+| `catalog-loading.test.ts` "takes the desktop grid cell of the list, left of the side column" | "spans the page while the rooms load, and the most-asked loading view sits in its own placed cell" |
+| `design-tokens.test.ts` token jalur | token papan tanpa `route-*` di dokumen dan CSS |
+| `manager-guide.test.ts` kutipan `ROOM_ORDER_TEXT` | kutipan "Kamar tersedia" dan "Hasil saringan" |
+| `most-asked-view.test.ts` "keeps room …" (`min-h-44`) | nama sama, `min-h-32` (diubah setelah gagal, lihat bawah) |
+| `catalog.spec.ts` "shows every public room as a card, in catalogue order …" | "shows every public room in the status grid, the available rooms as cards …": kartu tanpa saringan A1, A2; petak grid per rumah sama dengan urutan jalur lama; fakta kamar terisi dan foto pengganti lewat `/?rumah=depan`; foto kartu 180 px (was 96) |
+| `catalog.spec.ts` "never shows an unconfirmed room as available …" | nama sama: kartu lewat `/?rumah=depan`, ditambah petak grid belum terkonfirmasi (nama, ikon, kelas) |
+| `catalog.spec.ts` "writes AC once per card …" | nama sama, lewat `/?rumah=depan` |
+| `catalog.spec.ts` "counts the same rooms per status as the count boxes …" | nama sama: dihitung dari petak grid |
+| `room-filter.spec.ts` "filters by each criterion …" | nama sama: urutan datar `sortCatalogRooms` (`?ac=tidak`: A2, C1); kelompok rumah dibuktikan lewat grid yang tidak tersaring; kamar terisi dan belum terkonfirmasi tidak pernah jadi kartu di `?tersedia=1` |
+| `room-filter.spec.ts` "combines filters …", "shows Tidak ada kamar …", "safely ignores …" | nama sama: daftar tanpa saringan A1, A2 dan "Menampilkan 2 kamar." |
+| `room-filter.spec.ts` "renders the GET form … without JavaScript" | nama sama: HTML diperiksa per kartu (`data-testid="room-card" data-code`), karena grid selalu memuat semua kamar |
+| `main-flow.spec.ts` langkah 5 dan 7 | langkah 5: AC sebagai chip; langkah 7: petak grid "terisi" di `/`, kartu Terisi lewat `/?rumah=depan` (diubah setelah gagal) |
+| `ml-down.spec.ts` "the catalogue and the room page … with kost-ml down" | nama sama: kartu dan harga lewat `/?rumah=depan`; di `/` petak grid terlihat dan diklik ke halaman kamar (diubah setelah gagal) |
+| `dashboard.spec.ts` "… the cards per status, and the total (R12.5)" | dihitung dari petak grid; jumlah kartu sama dengan kotak "Tersedia" |
+| `catalog-reach.spec.ts` "shows the date on the card …" | nama sama, lewat `/?ac=ya` |
+| `hidden-rooms.spec.ts` "… never name it" | 2 petak grid dan 1 kartu (was 2 kartu) |
+| `room-detail.spec.ts` pil kartu terisi | lewat `/?ac=tidak` |
+| `public-figma-v4.spec.ts` "the catalogue pills take the 12/16 pill type …" | nama sama, lewat `/?rumah=depan` |
+| `public-refresh.spec.ts` "'Belum terkonfirmasi' is a grey dashed pill …" | nama sama, lewat `/?rumah=depan` |
+| `public-refresh.spec.ts` "no element of the opening moves, and the route line is the only scroll motion", "with reduced motion the route line is still and drawn in full" | 2 test "no element of the opening moves and nothing moves with the scroll, with reduced motion no-preference / reduce": tanpa `animation-timeline` dan tanpa garis jalur |
+| `public-refresh.spec.ts` "at W px a room is one row with its photo, navy plate …" (×3) | "at W px a room is one v4 card with its photo, white plate over the photo, house, and blue price" (×3) |
+| `responsive-public.spec.ts` "… match layout rules …" (×5) | nama sama: 2 kartu + 4 petak; kolom 1/2/1; `sizes` v4 dan latar `photo`; foto 180 px atau 340 × 260; urutan HP ditambah grid; kartu cari di tepi banner (menggantikan "bar selebar daftar, tinggi ≤ 180 px"); desktop tanpa kolom samping menempel, "Paling banyak ditanyakan" dan "Ada pertanyaan?" berdampingan sekitar 2:1 |
+| `responsive-public.spec.ts` "floating chatbot works …" | jumlah kartu tanpa saringan 2 (was 4) |
+
+Test baru di `public-figma-v4.spec.ts`:
+
+- kartu v4 di 360 dan 1280 px: judul, chip AC, "Lihat kamar" Lembut ≥ 44 px tanpa tautan bersarang, kamar tanpa fasilitas tanpa chip fasilitas, harga sintetis 123456, tanpa geser samping;
+- grid: 3 petak dengan nama status, tautan, dan ≥ 44 × 44; belum terkonfirmasi bergaris putus; tidak tersaring di `?ac=tidak`;
+- tautan "Lihat semua 3 kamar" ke `#status-kamar`;
+- "Info kosong" di 1280 px dengan 1 tersedia, tidak tampil di HP;
+- 0 tersedia di HP: "Info kosong" menggantikan daftar, dan grid tetap memuat semua kamar.
+
+Run terarah dan test yang diubah setelah gagal (diff lengkap: `log-1899-task7-tests-changed-after-failure.diff`):
+
+- `log-1896` (14 berkas spec): 226 lulus, 3 gagal:
+  - `main-flow.spec.ts:47` (langkah 7 mencari kartu kamar terisi di `/`; padanannya terlewat);
+  - `ml-down.spec.ts:165` (kamar seed belum terkonfirmasi, jadi tidak ada kartu di `/`);
+  - `most-asked.spec.ts:251` di 1280 px (`Expected: <= 145.5 Received: 176`: kartu "Paling banyak ditanyakan" kini lebar sehingga lebih pendek dari ruang muat). Perbaikannya di kode, `min-h-44` → `min-h-32`, ditambah test unit yang memeriksanya.
+- `log-1897`: 21 lulus, 1 gagal: `ml-down.spec.ts:170` (klik kartu di `/` yang sudah tidak ada; diganti klik petak grid).
+- `log-1898`: `ml-down.spec.ts` 2 lulus.
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1900-v4-task7-tsc-lint.txt` |
+| `npm run test:all` | unit 103 / 1745 lulus; emulator 49 / 848 lulus | `log-1901-v4-task7-test-all.txt` |
+| `npm run test:e2e` | 404 lulus, 0 gagal | `log-1902-v4-task7-e2e.txt` |

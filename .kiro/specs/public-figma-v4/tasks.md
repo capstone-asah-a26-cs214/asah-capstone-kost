@@ -46,7 +46,7 @@
   - Berkas: `web/components/catalog/room-filter-form.tsx`.
   - Test: `room-filter.spec.ts` (9, termasuk tanpa JS) tetap lulus; pemilih bergaris `kontrol` dengan label terlihat dan tinggi minimal 44 px; tidak ada pemilih tipe kamar dan tidak ada baris chip Semua/Tersedia/AC/Non-AC; chip saringan aktif 44 px; flag saringan tetap terkirim ke `/api/visits`.
 
-- [ ] **Task 7 — Daftar kartu kamar dan grid status**
+- [x] **Task 7 — Daftar kartu kamar dan grid status** (11 Des 2026; `log-1896`–`log-1902`, run terarah gagal 3 test yang padanannya terlewat lalu diperbaiki, gerbang lulus; `docs/testing/public-figma-v4.md`)
   - Requirement: R8.1–R8.10, R9.1–R9.6, R2.6. Butuh jawaban Q4, Q5, Q11, Q13.
   - Berkas: `web/components/catalog/catalog-rooms.tsx`, `web/components/catalog/room-card.tsx`, baru `web/components/catalog/status-grid.tsx`; hapus jalur rumah dan gerak garis jalur beserta kelas `.route-line` dan token `route-*`.
   - Test: kartu v4 (foto prioritas pertama, pil status, kode, chip, harga, "Lihat kamar"); fasilitas kosong tanpa chip; belum terkonfirmasi tidak pernah bergaya tersedia di kartu, petak, dan hitungan; grid memuat semua kamar per rumah termasuk "Letak belum dicatat", petak 44 × 44 dengan ikon dan `aria-label`; grid tidak tersaring; "Info kosong" desktop. Ganti `catalog-layout` (7), `route-line-motion` (3), dan test Arah 2 terkait dengan padanannya.

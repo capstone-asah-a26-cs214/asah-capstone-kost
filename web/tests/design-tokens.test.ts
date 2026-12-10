@@ -283,22 +283,25 @@ describe("shared v4 tokens of the public pages (public-figma-v4 design.md 2.1)",
   });
 });
 
-describe("shared tokens of the sign board and the house routes (public-redesign K2)", () => {
+// public-figma-v4 Task 7 replaced "shared tokens of the sign board and the
+// house routes": the house routes and their two colours are gone (R2.6, Q4),
+// so only the sign tokens are checked, and the route tokens must be absent.
+describe("shared tokens of the sign board (public-redesign K2; routes removed by public-figma-v4 Task 7)", () => {
   it("hold the values of the owner's decision", () => {
     expect(docTokens.get("sign")).toBe("#123057");
     expect(docTokens.get("sign-ink-2")).toBe("#C9D6E8");
-    expect(docTokens.get("route-front")).toBe("#0F6E8C");
-    expect(docTokens.get("route-back")).toBe("#B4441A");
   });
 
   it("are not overridden, so they read the same on every public page", () => {
-    for (const token of ["sign", "sign-ink-2", "route-front", "route-back"]) {
+    for (const token of ["sign", "sign-ink-2"]) {
       expect(docOverrides.has(token), token).toBe(false);
     }
   });
 
-  it("have two route colours of almost the same lightness, so the house name must be written (R4.3)", () => {
-    expect(contrast(docTokens.get("route-front")!, docTokens.get("route-back")!)).toBeLessThan(1.5);
+  it("no longer hold the route colours of the house routes", () => {
+    expect(docTokens.has("route-front")).toBe(false);
+    expect(docTokens.has("route-back")).toBe(false);
+    expect(globalsCss).not.toMatch(/--color-route-/);
   });
 });
 
@@ -345,14 +348,7 @@ describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)"
     expect(has("accent", "sign", "batas")).toBe(true);
     // The light ring of a status pill on the sign board, and of outlined buttons there (owner, 10 December 2026).
     expect(has("sign-ink-2", "sign", "batas")).toBe(true);
-    // The two house routes: white text on the route tag, the route line on the grounds (K2).
-    for (const route of ["route-front", "route-back"]) {
-      expect(has("surface", route, "teks"), route).toBe(true);
-      for (const back of ["page", "surface"]) expect(has(route, back, "batas"), `${route} on ${back}`).toBe(true);
-    }
-    // The "Letak belum dicatat" route: white text on an ink-2 tag, an ink-3 line on both grounds (R4.8).
-    expect(has("surface", "ink-2", "teks")).toBe(true);
-    for (const back of ["page", "surface"]) expect(has("ink-3", back, "batas"), `ink-3 on ${back}`).toBe(true);
+    // The house route pairs left with the routes (public-figma-v4 Task 7).
     // Field borders on the public grounds.
     for (const back of ["page", "surface"]) expect(has("control-line", back, "batas"), back).toBe(true);
     // The "Belum terkonfirmasi" pill: its text, and its dashed edge on its own ground and on both grounds (R3.2).

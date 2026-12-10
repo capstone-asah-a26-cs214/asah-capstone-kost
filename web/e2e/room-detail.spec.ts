@@ -866,7 +866,8 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
       await expect(pill, code).toBeVisible();
       expect(await pill.evaluate((el) => getComputedStyle(el).boxShadow), code).toContain(RING);
     }
-    await page.goto("/");
+    // public-figma-v4 Task 7 (Q4): the occupied card shows with a matching filter.
+    await page.goto("/?ac=tidak");
     const cardPill = page.locator('[data-theme="public"] [data-testid="room-card"][data-code="E2E-D-C1"] [data-status="occupied"]');
     await expect(cardPill).toBeVisible();
     expect(await cardPill.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain(SIGN_INK_2);

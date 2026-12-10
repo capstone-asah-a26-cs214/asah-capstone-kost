@@ -179,7 +179,9 @@ test.describe('the "Tersedia mulai" label and similar rooms (R3, R4)', () => {
       page,
     }) => {
       await atSize(page, viewport);
-      await page.goto("/");
+      // public-figma-v4 Task 7 (Q4): an occupied card shows with a filter that
+      // matches it (the unfiltered cards are the available rooms only).
+      await page.goto("/?ac=ya");
       const card = page.locator('[data-testid="room-card"][data-code="E2E-CR-O1"]');
       await expect(card.getByTestId("card-available-from")).toHaveText(availableFromShortText(SOON));
       // A passed date is not shown (R3.3).

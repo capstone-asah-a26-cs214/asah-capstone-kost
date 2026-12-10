@@ -125,8 +125,10 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     // Simulated room E2E-F-A2 is filtered out, so the simulation notice hides (F4).
     await expect(page.getByTestId("simulated-notice")).toHaveCount(0);
 
+    // public-figma-v4 Task 7: one flat list in catalogue order (available,
+    // unconfirmed, occupied), no longer one route per house first.
     await page.goto("/?ac=tidak");
-    expect(await visibleCardCodes(page)).toEqual(["E2E-F-C1", "E2E-F-A2"]);
+    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A2", "E2E-F-C1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 dari 4 kamar.");
     await expect(page.getByTestId("simulated-notice")).toBeVisible();
 
@@ -134,33 +136,33 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2", "E2E-F-B1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 3 dari 4 kamar.");
 
-    // public-redesign R4.5: the house filter leaves one route, its name still written.
-    const routes = page.locator('[data-theme="public"] [data-testid="route-group"]');
+    // public-figma-v4 Task 7 (replaces the house routes of public-redesign
+    // R4.5): the house filter narrows the cards; the status grid is never
+    // filtered (R9.5) and keeps both houses with every room.
+    const groups = page.locator('[data-theme="public"] [data-testid="status-group"]');
     await page.goto("/?rumah=depan");
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-C1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 dari 4 kamar.");
-    await expect(routes).toHaveCount(1);
-    await expect(routes).toHaveAttribute("data-house", "front");
-    await expect(routes.getByRole("heading", { level: 3 })).toHaveText("Rumah depan");
+    await expect(groups).toHaveCount(2);
+    await expect(page.getByTestId("status-tile")).toHaveCount(4);
 
     await page.goto("/?rumah=belakang");
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A2", "E2E-F-B1"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 dari 4 kamar.");
-    await expect(routes).toHaveCount(1);
-    await expect(routes).toHaveAttribute("data-house", "back");
-    await expect(routes.getByRole("heading", { level: 3 })).toHaveText("Rumah belakang");
+    await expect(groups).toHaveCount(2);
 
-    // Without the house filter: the front route, then the back route, and in
-    // each the available rooms, then unconfirmed, then occupied (R4.1).
+    // Without a filter: the grid holds the front house, then the back house,
+    // and in each the available rooms, then unconfirmed, then occupied (R4.1).
     await page.goto("/");
-    await expect(routes).toHaveCount(2);
-    expect(await routes.evaluateAll((els) => els.map((el) => el.getAttribute("data-house")))).toEqual(["front", "back"]);
-    const statusesPerRoute = await routes.evaluateAll((els) =>
+    await expect(groups).toHaveCount(2);
+    expect(await groups.evaluateAll((els) => els.map((el) => el.getAttribute("data-house")))).toEqual(["front", "back"]);
+    await expect(groups.getByRole("heading", { level: 3 })).toHaveText(["Rumah depan, 2 kamar", "Rumah belakang, 2 kamar"]);
+    const statusesPerHouse = await groups.evaluateAll((els) =>
       els.map((el) =>
-        Array.from(el.querySelectorAll('[data-testid="room-card"]')).map((card) => card.getAttribute("data-status")),
+        Array.from(el.querySelectorAll('[data-testid="status-tile"]')).map((tile) => tile.getAttribute("data-status")),
       ),
     );
-    expect(statusesPerRoute).toEqual([
+    expect(statusesPerHouse).toEqual([
       ["available", "occupied"],
       ["available", "unconfirmed"],
     ]);
@@ -168,8 +170,12 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     await page.goto("/?tersedia=1");
     expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2"]);
     await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 dari 4 kamar.");
-    // Unconfirmed, occupied, draft, and inactive rooms never appear.
-    for (const excluded of ["E2E-F-B1", "E2E-F-C1", "E2E-F-D1", "E2E-F-X1"]) {
+    // Unconfirmed and occupied rooms never appear as cards; draft and
+    // inactive rooms never appear at all.
+    for (const excluded of ["E2E-F-B1", "E2E-F-C1"]) {
+      await expect(page.locator(`[data-testid="room-card"][data-code="${excluded}"]`)).toHaveCount(0);
+    }
+    for (const excluded of ["E2E-F-D1", "E2E-F-X1"]) {
       await expect(page.locator(`[data-code="${excluded}"]`)).toHaveCount(0);
     }
   });
@@ -177,7 +183,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
   test("combines filters through the GET form and resets cleanly (R1.5, R2.1–R2.3, R3.3)", async ({ page }) => {
     await seedFilterCatalog();
     await page.goto("/");
-    await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 4 kamar.");
+    await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 kamar.");
 
     // public-figma-v4 Task 6: the "Cari kamar" card is open by default without
     // a filter (no toggle click), and uses native selects.
@@ -214,8 +220,8 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
 
     await form.getByRole("link", { name: "Reset" }).click();
     await page.waitForURL((url) => url.pathname === "/" && url.search === "");
-    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-C1", "E2E-F-A2", "E2E-F-B1"]);
-    await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 4 kamar.");
+    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2"]);
+    await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 kamar.");
     // Reset leaves no filter, so the card is open again.
     await expect(form).toBeVisible();
     await expect(form.getByLabel("Pendingin")).toHaveValue("");
@@ -237,7 +243,7 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
 
     await empty.getByRole("link", { name: "Reset" }).click();
     await page.waitForURL((url) => url.pathname === "/" && url.search === "");
-    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-C1", "E2E-F-A2", "E2E-F-B1"]);
+    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2"]);
   });
 
   test("safely ignores unknown and invalid parameters with HTTP 200 and no reflection (R2.4, R2.5)", async ({
@@ -248,8 +254,8 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
       "/?ac=xyz&kmd=99&rumah=samping&tersedia=ya&asing=1&q=PENANDA_TIDAK_BOLEH_TAMPIL",
     );
     expect(response?.status()).toBe(200);
-    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-C1", "E2E-F-A2", "E2E-F-B1"]);
-    await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 4 kamar.");
+    expect(await visibleCardCodes(page)).toEqual(["E2E-F-A1", "E2E-F-A2"]);
+    await expect(page.getByTestId("filter-result-count")).toHaveText("Menampilkan 2 kamar.");
     await expect(page.getByTestId("room-filter-form").getByRole("link", { name: "Reset" })).toHaveCount(0);
     const visibleText = `${await page.locator("header").innerText()}\n${await page.locator("main").innerText()}`;
     expect(visibleText).not.toContain("PENANDA_TIDAK_BOLEH_TAMPIL");
@@ -354,8 +360,14 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
           label,
         ).toEqual(["E2E-F-A1"]);
         await expect(page.getByTestId("filter-result-count"), label).toHaveText("Menampilkan 1 dari 4 kamar.");
-        expect(filteredHtml, label).toContain('data-code="E2E-F-A1"');
-        for (const excluded of ["E2E-F-A2", "E2E-F-B1", "E2E-F-C1", "E2E-F-D1", "E2E-F-X1"]) {
+        // public-figma-v4 Task 7: the status grid always holds every public
+        // room (R9.5), so only the cards are checked; draft and inactive
+        // rooms are never in the page at all.
+        expect(filteredHtml, label).toContain('data-testid="room-card" data-code="E2E-F-A1"');
+        for (const excluded of ["E2E-F-A2", "E2E-F-B1", "E2E-F-C1"]) {
+          expect(filteredHtml, `${label} ${excluded}`).not.toContain(`data-testid="room-card" data-code="${excluded}"`);
+        }
+        for (const excluded of ["E2E-F-D1", "E2E-F-X1"]) {
           expect(filteredHtml, `${label} ${excluded}`).not.toContain(`data-code="${excluded}"`);
         }
 

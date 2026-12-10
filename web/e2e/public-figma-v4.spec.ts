@@ -55,7 +55,9 @@ test.beforeEach(async () => {
 test.describe("public status pill in the v4 look (public-figma-v4 Task 3)", () => {
   // Owner's decision of 10 December 2026: 12 px, not the 11 px Figma "Mikro".
   test("the catalogue pills take the 12/16 pill type, the Figma padding, and the v4 colours of each status", async ({ page }) => {
-    await page.goto("/");
+    // public-figma-v4 Task 7 (Q4): a filter that shows the cards of all three
+    // statuses (the unfiltered cards are the available rooms only).
+    await page.goto("/?rumah=depan");
     for (const status of Object.keys(STATUS_COLOURS) as Status[]) {
       const look = await pillLook(page, `[data-testid="room-card"] span[data-status="${status}"]`);
       expect(look.fontSize, status).toBe("12px");
@@ -217,6 +219,109 @@ test.describe("'Cari kamar' card and active filters (public-figma-v4 Task 6, R7)
       expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor), key).toBe(rgb("#E8EFFE"));
       expect(await chip.evaluate((el) => getComputedStyle(el).color), key).toBe(rgb("#1D4ED8"));
     }
+  });
+});
+
+test.describe("room cards, status grid, and the info card (public-figma-v4 Task 7, R8, R9)", () => {
+  for (const size of [
+    { width: 360, height: 800 },
+    { width: 1280, height: 800 },
+  ]) {
+    test(`at ${size.width} px a v4 card has its title, chips, blue price, and soft 'Lihat kamar', and a room without facilities has no facility chip`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await seedRoom("E2E-V4-E", { status: "available", monthlyPrice: 123456, facilities: [], roomLengthM: 3, roomWidthM: 4 });
+      await page.goto("/");
+      const card = page.locator('[data-testid="room-card"][data-code="E2E-V4-A"]');
+      await expect(card).toBeVisible();
+      await expect(card.getByRole("heading", { level: 3 })).toHaveText("Kamar E2E-V4-A");
+      await expect(card.getByTestId("card-ac")).toHaveText("AC");
+      const go = card.getByTestId("card-go");
+      await expect(go).toHaveText("Lihat kamar");
+      expect((await go.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+      expect(await go.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color])).toEqual([
+        rgb("#E8EFFE"),
+        rgb("#1D4ED8"),
+      ]);
+      // One link per card; "Lihat kamar" is part of it (no nested link).
+      await expect(card.locator("a")).toHaveCount(0);
+
+      const bare = page.locator('[data-testid="room-card"][data-code="E2E-V4-E"]');
+      await expect(bare.getByTestId("card-price")).toContainText("Rp123.456");
+      await expect(bare.getByTestId("card-area")).toHaveText("12 m²");
+      await expect(bare.getByTestId("card-facilities")).toHaveCount(0);
+      // Only available rooms are cards without a filter (Q4).
+      await expect(page.locator('[data-testid="room-card"][data-status="occupied"], [data-testid="room-card"][data-status="unconfirmed"]')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
+    });
+  }
+
+  test("the status grid holds every public room as a 44 px tile with its status in the name, and is never filtered (R9.1–R9.5)", async ({ page }) => {
+    await page.goto("/?ac=tidak");
+    const grid = page.getByTestId("status-grid");
+    await expect(grid.getByRole("heading", { level: 2 })).toHaveText("Status 3 kamar");
+    const tiles = grid.getByTestId("status-tile");
+    await expect(tiles).toHaveCount(3);
+    for (const [code, name] of [
+      ["E2E-V4-A", "Kamar E2E-V4-A, tersedia"],
+      ["E2E-V4-B", "Kamar E2E-V4-B, terisi"],
+      ["E2E-V4-C", "Kamar E2E-V4-C, belum terkonfirmasi"],
+    ]) {
+      const tile = grid.locator(`[data-testid="status-tile"][data-code="${code}"]`);
+      await expect(tile).toHaveAccessibleName(name);
+      await expect(tile).toHaveAttribute("href", `/kamar/${code}`);
+      const box = await tile.boundingBox();
+      expect([box?.width ?? 0, box?.height ?? 0].every((side) => side >= 44), code).toBe(true);
+    }
+    const unconfirmed = grid.locator('[data-testid="status-tile"][data-code="E2E-V4-C"]');
+    expect(await unconfirmed.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("dashed");
+    expect(await unconfirmed.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(rgb(PUBLIC_THEME_OVERRIDES["available-bg"]));
+    await expect(grid.getByText("Ketuk kode untuk membuka halaman kamar.")).toBeVisible();
+    await grid.locator('[data-testid="status-tile"][data-code="E2E-V4-B"]').click();
+    await expect(page).toHaveURL(/\/kamar\/E2E-V4-B$/);
+  });
+
+  test("'Lihat semua N kamar' leads to the status grid", async ({ page }) => {
+    await page.goto("/");
+    const link = page.getByTestId("all-rooms-link");
+    await expect(link).toHaveText("Lihat semua 3 kamar");
+    await expect(link).toHaveAttribute("href", "#status-kamar");
+    await link.click();
+    await expect(page).toHaveURL(/#status-kamar$/);
+    await expect(page.getByTestId("status-grid")).toBeInViewport();
+  });
+
+  test("at 1280 px with one available room the info card sits right of the list; on a phone it does not show", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const info = page.getByTestId("rooms-info-card");
+    await expect(info).toBeVisible();
+    await expect(info).toHaveAttribute("data-kind", "few");
+    await expect(info.getByRole("heading", { level: 2 })).toHaveText("Kamar lain sedang terisi");
+    await expect(info.getByTestId("rooms-info-occupied")).toHaveText("1 kamar terisi saat ini.");
+    await expect(info.getByRole("link", { name: "Lihat status semua kamar" })).toHaveAttribute("href", "#status-kamar");
+    const list = await page.getByTestId("room-list").boundingBox();
+    const box = await info.boundingBox();
+    expect(list && box && box.x >= list.x + list.width).toBe(true);
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect(info).toBeHidden();
+  });
+
+  test("on a phone with no available room the info card replaces the list, and the grid still shows every room", async ({ page }) => {
+    await clearFirestore();
+    await seedRoom("E2E-V4-B", { status: "occupied" });
+    await seedRoom("E2E-V4-C", { status: "unconfirmed" });
+    await page.goto("/");
+    const info = page.getByTestId("rooms-info-card");
+    await expect(info).toBeVisible();
+    await expect(info).toHaveAttribute("data-kind", "none");
+    await expect(info.getByRole("heading", { level: 2 })).toHaveText("Belum ada kamar yang kosong");
+    await expect(page.getByTestId("room-card")).toHaveCount(0);
+    await expect(page.getByTestId("room-list")).toHaveCount(0);
+    await expect(page.getByTestId("status-tile")).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 });
 

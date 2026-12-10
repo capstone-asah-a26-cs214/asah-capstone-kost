@@ -190,7 +190,8 @@ test.describe("public page tokens (R2.5, R2.6)", () => {
       icons: 1,
     };
 
-    await page.goto("/");
+    // public-figma-v4 Task 7 (Q4): the unconfirmed card shows with a matching filter.
+    await page.goto("/?rumah=depan");
     const cardPill = page.locator('[data-theme="public"] [data-testid="room-card"][data-code="E2E-R-09"] [data-status="unconfirmed"]');
     await expect(cardPill).toBeVisible();
     expect(await pillLook(cardPill)).toEqual(publicLook);
@@ -492,64 +493,32 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
     expect(await shapes.evaluateAll((all) => all.every((el) => el.getAttribute("aria-hidden") === "true"))).toBe(true);
   });
 
-  test("no element of the opening moves, and the route line is the only scroll motion (R1.8, R10.1, R10.4, R10.5)", async ({ page }) => {
-    await seedAllFactRooms();
-    await openCatalog(page);
-    // public-figma-v4 Task 5: the count pill replaces the removed button here.
-    for (const testId of ["catalog-hero", "hero-sign", "hero-chip-available"]) {
-      expect(await page.getByTestId(testId).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-    }
-    expect(await page.getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-    // public-redesign Task 7: every element tied to a scroll timeline is a
-    // route line, one per house route (front and back here), drawing with
-    // route-line-draw.
-    await expect(page.locator('[data-theme="public"] [data-testid="route-group"]')).toHaveCount(2);
-    const routes = 2;
-    const timed = await page.evaluate(() =>
-      Array.from(document.querySelectorAll<HTMLElement | SVGElement>("*"))
-        .filter((el) => getComputedStyle(el).getPropertyValue("animation-timeline") !== "auto")
-        .map((el) => ({
-          isLine: el.classList.contains("route-line") && el.getAttribute("data-testid") === "route-line",
-          name: getComputedStyle(el).animationName,
-          position: getComputedStyle(el).position,
-          hidden: el.getAttribute("aria-hidden"),
-        })),
-    );
-    expect(timed).toHaveLength(routes);
-    for (const element of timed) {
-      // Only transform moves, on an absolute decoration, so nothing shifts (R10.5).
-      expect(element).toEqual({ isLine: true, name: "route-line-draw", position: "absolute", hidden: "true" });
-    }
-  });
-
-  test("with reduced motion the route line is still and drawn in full (R10.2)", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await seedAllFactRooms();
-    await openCatalog(page);
-    const routes = page.locator('[data-theme="public"] [data-testid="route-group"]');
-    await expect(routes).toHaveCount(2);
-    for (const route of await routes.all()) {
-      const line = route.getByTestId("route-line");
-      const style = await line.evaluate((el) => {
-        const computed = getComputedStyle(el);
-        return { name: computed.animationName, transform: computed.transform };
-      });
-      expect(style).toEqual({ name: "none", transform: "none" });
-      // Drawn in full: the line spans the whole list of its route.
-      const lineBox = await line.boundingBox();
-      const listBox = await route.getByRole("list", { name: /^Kamar di / }).boundingBox();
-      expect(lineBox && listBox).toBeTruthy();
-      if (!lineBox || !listBox) return;
-      expect(Math.abs(lineBox.height - listBox.height)).toBeLessThanOrEqual(1);
-    }
-    const timelines = await page.evaluate(
-      () =>
-        Array.from(document.querySelectorAll<HTMLElement | SVGElement>("*")).filter(
-          (el) => getComputedStyle(el).getPropertyValue("animation-timeline") !== "auto",
-        ).length,
-    );
-    expect(timelines).toBe(0);
-  });
+  // public-figma-v4 Task 7 (R2.6, Q11) replaced "no element of the opening
+  // moves, and the route line is the only scroll motion" and "with reduced
+  // motion the route line is still and drawn in full": the route line is
+  // gone, so nothing on the catalogue is tied to the scroll, with or without
+  // reduced motion, and no route line is left in the page.
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`no element of the opening moves and nothing moves with the scroll, with reduced motion ${reducedMotion} (R1.8, public-figma-v4 R2.6)`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await seedAllFactRooms();
+      await openCatalog(page);
+      // public-figma-v4 Task 5: the count pill replaces the removed button here.
+      for (const testId of ["catalog-hero", "hero-sign", "hero-chip-available"]) {
+        expect(await page.getByTestId(testId).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+      }
+      expect(await page.getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+      await expect(page.getByTestId("status-grid")).toBeVisible();
+      await expect(page.locator('[data-testid="route-group"], [data-testid="route-line"], .route-line')).toHaveCount(0);
+      const timelines = await page.evaluate(
+        () =>
+          Array.from(document.querySelectorAll<HTMLElement | SVGElement>("*")).filter(
+            (el) => getComputedStyle(el).getPropertyValue("animation-timeline") !== "auto",
+          ).length,
+      );
+      expect(timelines).toBe(0);
+    });
+  }
 
   for (const size of SIZES) {
     // public-figma-v4 Task 5 replaced "the accent button sits half on the
@@ -607,53 +576,51 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
   });
 });
 
-// public-redesign R6.1, R6.2 (design.md 6.2, 10): the row replaces the card,
-// whose code plate crossed the photo edge (public-refresh R3.5). The plate is
-// now a navy label inside the row, next to the photo.
-test.describe("room row and filter (public-redesign R6)", () => {
+// public-figma-v4 Task 7 (R8, design.md 6.3) replaced "at W px a room is one
+// row with its photo, navy plate, house, and ink price" (public-redesign
+// R6.1): the v4 card has the photo on top (phone, tablet) or on the left
+// (desktop), a white code plate over the photo, the house in the facts, a
+// blue price, and the soft "Lihat kamar" at every width; no route line.
+test.describe("room card and filter (public-figma-v4 R8)", () => {
   for (const size of [SIZES[0], SIZES[1], SIZES[3]]) {
-    test(`at ${size.width} px a room is one row with its photo, navy plate, house, and ink price`, async ({ page }) => {
+    test(`at ${size.width} px a room is one v4 card with its photo, white plate over the photo, house, and blue price`, async ({ page }) => {
       await page.setViewportSize(size);
       await openCatalog(page);
-      const row = page.locator('[data-theme="public"] [data-testid="room-card"][data-code="E2E-R-01"]');
-      await expect(row).toBeVisible();
-      const photo = await row.getByTestId("photo-placeholder").boundingBox();
-      const plateBox = await row.getByTestId("card-code").boundingBox();
-      const price = await row.getByTestId("card-price").boundingBox();
-      const box = await row.boundingBox();
+      const card = page.locator('[data-theme="public"] [data-testid="room-card"][data-code="E2E-R-01"]');
+      await expect(card).toBeVisible();
+      const photo = await card.getByTestId("photo-placeholder").boundingBox();
+      const plateBox = await card.getByTestId("card-code").boundingBox();
+      const price = await card.getByTestId("card-price").boundingBox();
+      const box = await card.boundingBox();
       expect(photo && plateBox && price && box).toBeTruthy();
       if (!photo || !plateBox || !price || !box) return;
-      // 96 x 96 on a phone, 176 x 132 from 768 px.
-      const wide = size.width >= 768;
-      expect(Math.round(photo.width)).toBe(wide ? 176 : 96);
-      expect(Math.round(photo.height)).toBe(wide ? 132 : 96);
-      // The plate sits right of the photo, inside the row.
-      expect(plateBox.x).toBeGreaterThanOrEqual(photo.x + photo.width);
-      expect(plateBox.y).toBeGreaterThanOrEqual(box.y);
-      const plate = row.getByTestId("card-code");
+      // 180 px high on top below 1024 px; 340 x 260 on the left from 1024 px.
+      const desktop = size.width >= 1024;
+      expect(Math.round(photo.height)).toBe(desktop ? 260 : 180);
+      if (desktop) {
+        expect(Math.round(photo.width)).toBe(340);
+        expect(price.x).toBeGreaterThanOrEqual(photo.x + photo.width);
+      } else {
+        expect(price.y).toBeGreaterThanOrEqual(photo.y + photo.height);
+      }
+      // The plate sits over the photo, at its top right.
+      expect(plateBox.x).toBeGreaterThanOrEqual(photo.x);
+      expect(plateBox.x + plateBox.width).toBeLessThanOrEqual(photo.x + photo.width + 0.5);
+      expect(plateBox.y).toBeGreaterThanOrEqual(photo.y);
+      expect(plateBox.y + plateBox.height).toBeLessThanOrEqual(photo.y + photo.height);
+      const plate = card.getByTestId("card-code");
       await expect(plate).toHaveText("E2E-R-01");
       expect(await plate.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color])).toEqual([
-        SIGN,
         WHITE,
+        rgb("#2563EB"),
       ]);
-      // From 768 px the price is right aligned in the last column; on a phone it is under the facts.
-      if (wide) {
-        expect(box.x + box.width - (price.x + price.width)).toBeLessThanOrEqual(16);
-        await expect(row.getByTestId("card-go")).toBeVisible();
-      } else {
-        await expect(row.getByTestId("card-go")).toBeHidden();
-      }
-      await expect(row.getByTestId("card-facts")).toContainText("Rumah depan");
-      expect(await row.getByTestId("card-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(
-        PUBLIC_INK,
+      expect(await plate.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(SIGN);
+      await expect(card.getByTestId("card-go")).toBeVisible();
+      await expect(card.getByTestId("card-facts")).toContainText("Rumah depan");
+      expect(await card.getByTestId("card-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(
+        rgb("#2563EB"),
       );
-      // The row hangs on its route line.
-      const route = page
-        .locator('[data-theme="public"] [data-testid="route-group"]')
-        .filter({ has: page.locator('[data-testid="room-card"][data-code="E2E-R-01"]') });
-      await expect(route).toHaveAttribute("data-house", "front");
-      const line = await route.getByTestId("route-line").boundingBox();
-      expect(line && line.x + line.width).toBeLessThanOrEqual(box.x);
+      await expect(page.locator('[data-testid="route-line"]')).toHaveCount(0);
     });
   }
 

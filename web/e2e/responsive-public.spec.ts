@@ -28,7 +28,7 @@ import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 const VIEWPORTS = [
   { name: "360x800", width: 360, height: 800, expectedCols: 1, maxMainCatalog: 480, maxMainDetail: 480, stickyBottomBar: true },
-  { name: "768x1024", width: 768, height: 1024, expectedCols: 1, maxMainCatalog: 960, maxMainDetail: 768, stickyBottomBar: true },
+  { name: "768x1024", width: 768, height: 1024, expectedCols: 2, maxMainCatalog: 960, maxMainDetail: 768, stickyBottomBar: true },
   { name: "1024x768", width: 1024, height: 768, expectedCols: 1, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
   { name: "1280x800", width: 1280, height: 800, expectedCols: 1, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
   { name: "1920x1080", width: 1920, height: 1080, expectedCols: 1, maxMainCatalog: 1200, maxMainDetail: 1200, stickyBottomBar: false },
@@ -171,21 +171,28 @@ async function countFirstRowColumns(page: Page): Promise<number> {
       return { x: r.x, y: r.y, w: r.width };
     }),
   );
-  expect(boxes.length).toBeGreaterThanOrEqual(3);
+  // public-figma-v4 Task 7 (Q4): the unfiltered list holds the 2 available
+  // rooms of this catalogue (was 4 rooms, at least 3 checked).
+  expect(boxes.length).toBeGreaterThanOrEqual(2);
   const firstRowY = boxes[0].y;
   return boxes.filter((b) => Math.abs(b.y - firstRowY) < 8).length;
 }
 
-// public-redesign R6.3: from 768 px the filter is one bar above the house
-// routes, as wide as the list, and no taller than two rows of controls.
+// public-figma-v4 Task 7 (design.md 6.2 [asumsi] (a)) replaced the
+// public-redesign R6.3 check "one bar above the house routes, as wide as the
+// list, no taller than two rows of controls": the "Cari kamar" card lies on
+// the bottom edge of the banner, inset from its sides, above the list.
 async function expectFilterBarAboveList(page: Page): Promise<void> {
   const filterBox = await page.getByTestId("room-filter-form").boundingBox();
+  const heroBox = await page.getByTestId("hero-sign").boundingBox();
   const listBox = await page.getByTestId("room-list").boundingBox();
-  expect(filterBox && listBox).toBeTruthy();
-  if (!filterBox || !listBox) return;
+  expect(filterBox && heroBox && listBox).toBeTruthy();
+  if (!filterBox || !heroBox || !listBox) return;
   expect(filterBox.y + filterBox.height).toBeLessThanOrEqual(listBox.y);
-  expect(Math.abs(filterBox.width - listBox.width)).toBeLessThanOrEqual(2);
-  expect(filterBox.height).toBeLessThanOrEqual(180);
+  expect(filterBox.y).toBeLessThan(heroBox.y + heroBox.height);
+  expect(filterBox.y + filterBox.height).toBeGreaterThan(heroBox.y + heroBox.height);
+  expect(filterBox.x).toBeGreaterThan(heroBox.x);
+  expect(filterBox.x + filterBox.width).toBeLessThan(heroBox.x + heroBox.width);
 }
 
 // public-redesign R6.4 (design.md 6.3, 6.4): "Lokasi" (3fr) left of "Bagikan
@@ -235,7 +242,10 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       // 1. Catalogue /
       const catRes = await page.goto("/");
       expect(catRes?.status()).toBe(200);
-      await expect(page.getByTestId("room-card")).toHaveCount(4);
+      // public-figma-v4 Task 7 (Q4): the cards are the 2 available rooms; the
+      // status grid holds all 4 (was 4 cards).
+      await expect(page.getByTestId("room-card")).toHaveCount(2);
+      await expect(page.getByTestId("status-tile")).toHaveCount(4);
       await expect(page.getByTestId("room-card").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
 
@@ -252,25 +262,29 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       const catMainBox = await page.locator("main").boundingBox();
       expect(catMainBox?.width ?? 0).toBeLessThanOrEqual(vp.maxMainCatalog + 1);
 
-      // public-redesign R4, R6.1: one column of house routes at every width.
+      // public-figma-v4 Task 7 (R8.1, design.md 6.2 [asumsi] (d)): one column
+      // on a phone, two from 768 px, one column of horizontal cards from 1024
+      // px (was one column of house routes at every width).
       expect(await countFirstRowColumns(page), `card columns at ${vp.name}`).toBe(vp.expectedCols);
 
-      // Card photo has sizes, placeholder pattern background while loading, fixed ratio,
-      // and never upscales beyond thumb naturalWidth.
+      // Card photo has the v4 sizes, the plain photo ground while loading
+      // (R8.7; was the placeholder pattern), a fixed box, and never upscales
+      // beyond thumb naturalWidth.
       const cardImg = page.locator('[data-testid="room-card"][data-code="CONTOH-01"] img');
-      await expect(cardImg).toHaveAttribute("sizes", "(min-width: 768px) 176px, 96px");
-      const cardImgBg = await cardImg.evaluate((img) => getComputedStyle(img).backgroundImage);
-      expect(cardImgBg).toContain("repeating-linear-gradient");
+      await expect(cardImg).toHaveAttribute("sizes", "(min-width: 1024px) 340px, (min-width: 768px) 45vw, 100vw");
+      const cardImgBg = await cardImg.evaluate((img) => [getComputedStyle(img).backgroundImage, getComputedStyle(img).backgroundColor]);
+      expect(cardImgBg).toEqual(["none", "rgb(214, 226, 245)"]);
       await expect.poll(() => cardImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
       const cardPhotoMetrics = await cardImg.evaluate((img: HTMLImageElement) => {
         const rect = img.getBoundingClientRect();
         return { renderedWidth: rect.width, renderedHeight: rect.height, naturalWidth: img.naturalWidth };
       });
       expect(cardPhotoMetrics.renderedWidth).toBeLessThanOrEqual(cardPhotoMetrics.naturalWidth + 1);
-      if (vp.width < 768) {
-        expect(Math.round(cardPhotoMetrics.renderedHeight)).toBe(96);
+      // 180 px high below 1024 px, 340 x 260 from 1024 px (was 96 px, then 4:3).
+      if (vp.width < 1024) {
+        expect(Math.round(cardPhotoMetrics.renderedHeight)).toBe(180);
       } else {
-        expect(cardPhotoMetrics.renderedWidth / cardPhotoMetrics.renderedHeight).toBeCloseTo(4 / 3, 1);
+        expect([Math.round(cardPhotoMetrics.renderedWidth), Math.round(cardPhotoMetrics.renderedHeight)]).toEqual([340, 260]);
       }
 
       // Breakpoint-specific catalog structure.
@@ -282,10 +296,13 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         expect(headerPos).toBe("sticky");
         await expect(page.getByTestId("mobile-filter-toggle")).toBeVisible();
         await expect(page.getByTestId("room-filter-form")).toBeVisible();
-        // public-redesign R6.5: list, most asked, ask, Lokasi, share, footer, one under the other.
+        // public-redesign R6.5: list, most asked, ask, Lokasi, share, footer,
+        // one under the other; public-figma-v4 Task 7 adds the status grid
+        // after the list.
         const order = await Promise.all(
           [
             page.getByTestId("room-list"),
+            page.getByTestId("status-grid"),
             page.getByTestId("most-asked"),
             page.locator("#tanya-pengelola"),
             page.getByTestId("site-location"),
@@ -329,30 +346,40 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         // that placement is tested with real rooms in public-refresh.spec.ts).
         await expect(page.getByTestId("hero-starting-price")).toHaveCount(0);
         await expect(page.getByTestId("hero-facts")).toHaveCount(0);
+        // public-figma-v4 Task 7 (design.md 6.2 [asumsi] (b)) replaced the
+        // sticky side column: with 2 available rooms the card list spans
+        // the width; the status grid takes the left 8/12; "Paling banyak
+        // ditanyakan" (8/12) and "Ada pertanyaan?" (4/12) sit side by side
+        // under it, and nothing is sticky.
         const heroBox = await page.getByTestId("hero-sign").boundingBox();
         const mainBox = await page.locator("main").boundingBox();
         const listBox = await page.getByTestId("room-list").boundingBox();
-        const aside = page.getByTestId("catalog-aside");
-        const asideBox = await aside.boundingBox();
-        expect(heroBox && mainBox && listBox && asideBox).toBeTruthy();
-        if (heroBox && mainBox && listBox && asideBox) {
+        const gridBox = await page.getByTestId("status-grid").boundingBox();
+        const mostBox = await page.getByTestId("catalog-most-asked").boundingBox();
+        const askBox = await page.getByTestId("catalog-ask").boundingBox();
+        expect(heroBox && mainBox && listBox && gridBox && mostBox && askBox).toBeTruthy();
+        if (heroBox && mainBox && listBox && gridBox && mostBox && askBox) {
           // The banner fills the content width of main (max 1200 px less 2 x 32 px).
           expect(Math.abs(heroBox.width - (mainBox.width - 64))).toBeLessThanOrEqual(2);
-          // List left, side column right, about 2 : 1.
-          expect(asideBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
-          expect(listBox.width / asideBox.width).toBeGreaterThan(1.8);
-          expect(listBox.width / asideBox.width).toBeLessThan(2.2);
-          expect(Math.abs(asideBox.y - (await page.locator("#kamar").boundingBox())!.y)).toBeLessThanOrEqual(2);
+          expect(Math.abs(listBox.width - heroBox.width)).toBeLessThanOrEqual(2);
+          expect(gridBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);
+          expect(mostBox.y).toBeGreaterThanOrEqual(gridBox.y + gridBox.height);
+          // Most asked left, ask right, about 2 : 1, on one row.
+          expect(Math.abs(mostBox.y - askBox.y)).toBeLessThanOrEqual(2);
+          expect(askBox.x).toBeGreaterThanOrEqual(mostBox.x + mostBox.width);
+          expect(mostBox.width / askBox.width).toBeGreaterThan(1.8);
+          expect(mostBox.width / askBox.width).toBeLessThan(2.2);
         }
-        expect(await aside.evaluate((el) => [getComputedStyle(el).position, getComputedStyle(el).top])).toEqual([
-          "sticky",
-          "24px",
-        ]);
-        // Both side panels are inside the side column.
-        await expect(aside.getByTestId("most-asked")).toBeVisible();
-        await expect(aside.locator("#tanya-pengelola")).toBeVisible();
+        await expect(page.getByTestId("catalog-aside")).toHaveCount(0);
+        const sticky = await page.evaluate(
+          () => Array.from(document.querySelectorAll("main *")).filter((el) => getComputedStyle(el).position === "sticky").length,
+        );
+        expect(sticky).toBe(0);
+        await expect(page.getByTestId("catalog-most-asked").getByTestId("most-asked")).toBeVisible();
+        await expect(page.getByTestId("catalog-ask").locator("#tanya-pengelola")).toBeVisible();
 
-        await expectBand(page, asideBox);
+        const lower = mostBox && askBox ? (mostBox.y + mostBox.height >= askBox.y + askBox.height ? mostBox : askBox) : null;
+        await expectBand(page, lower);
         const mapBox = await page.getByTestId("map-placeholder").boundingBox();
         // 16:7, but never under the 240 px minimum of the map box (RP6).
         const mapHeight = Math.max(240, (mapBox?.width ?? 0) * (7 / 16));
@@ -1155,7 +1182,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
 
     // 3. Keyboard focus-visible indicator + desktop sidebar filter + opt-in map.
     await page.goto("/");
-    await expect(page.getByTestId("room-card")).toHaveCount(4);
+    await expect(page.getByTestId("room-card")).toHaveCount(2); // public-figma-v4 Task 7 (Q4): available cards only, was 4
     await page.keyboard.press("Tab");
     const focusStyle = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;

@@ -116,17 +116,20 @@ test.describe("the dashboard agrees with the room list and the catalogue (room-d
     await expect(page.getByTestId("not-in-catalog")).toHaveCount(dashboard.drafts);
     await expect(page.getByTestId("inactive-rooms").getByTestId("room-row")).toHaveCount(1);
 
-    // The catalogue: the cards per status, and the total (R12.5).
+    // The catalogue: the rooms per status, and the total (R12.5). Since
+    // public-figma-v4 Task 7 (Q4) every public room is a tile of the status
+    // grid; the unfiltered cards are the available rooms only.
     await page.goto("/");
-    const cards = page.getByTestId("room-card");
-    await expect(cards.first()).toBeVisible();
-    await expect(cards).toHaveCount(dashboard.total);
+    const tiles = page.getByTestId("status-tile");
+    await expect(tiles.first()).toBeVisible();
+    await expect(tiles).toHaveCount(dashboard.total);
     for (const status of STATUSES) {
-      await expect(page.locator(`[data-testid="room-card"][data-status="${status}"]`), status).toHaveCount(
+      await expect(page.locator(`[data-testid="status-tile"][data-status="${status}"]`), status).toHaveCount(
         dashboard.boxes[status],
       );
     }
-    await expect(page.locator('[data-testid="room-card"][data-code="E2E-R-B2"]')).toHaveAttribute(
+    await expect(page.locator('[data-testid="room-card"]')).toHaveCount(dashboard.boxes.available);
+    await expect(page.locator('[data-testid="status-tile"][data-code="E2E-R-B2"]')).toHaveAttribute(
       "data-status",
       "unconfirmed",
     );

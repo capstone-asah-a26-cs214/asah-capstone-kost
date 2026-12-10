@@ -1,12 +1,7 @@
 import { connection } from "next/server";
-import { HomeIcon } from "@/components/ui/icons";
-import {
-  groupRoomsByHouse,
-  HOUSE_GROUP_LABELS,
-  type HouseGroup,
-  type HouseGroupKey,
-  sortCatalogRooms,
-} from "@/lib/catalog";
+import { ClockIcon } from "@/components/ui/icons";
+import { sortCatalogRooms } from "@/lib/catalog";
+import { shownStatus } from "@/lib/room-format";
 import {
   filterPublicRooms,
   filterResultCountText,
@@ -18,14 +13,26 @@ import {
 import { loadPublicRooms } from "@/lib/server/catalog-page";
 import { AppError } from "@/lib/server/errors";
 import type { PublicRoom } from "@/lib/server/rooms";
+import { getSiteInfo } from "@/lib/server/site";
+import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { ROOMS_ANCHOR } from "./catalog-header";
+import { publicButtonClass } from "./public-button";
 import { EAGER_CARD_COUNT, RoomCard } from "./room-card";
 import { CLEAR_FILTER_LABEL, RoomFilterForm } from "./room-filter-form";
+import { STATUS_GRID_ANCHOR, StatusGrid } from "./status-grid";
 import { VisitTracker } from "./visit-tracker";
 
 // The rooms of the catalogue / (public-catalog R1.1 to R1.12; room-filter
-// R1 to R3; responsive-public R2, RP3). Read from Firestore on every request
-// via request-scoped loadPublicRooms, never from a cross-request cache (17.4).
+// R1 to R3; responsive-public R2, RP3; public-figma-v4 R8, R9 with the Q4
+// default). Read from Firestore on every request via request-scoped
+// loadPublicRooms, never from a cross-request cache (17.4).
+//
+// In DOM order, which is also the phone order: the "Cari kamar" card, laid
+// over the lower edge of the banner; the simulation notice; the card list;
+// the "Info kosong" card when few rooms are free; the "Status N kamar" grid.
+// Without a filter the list holds only the rooms available now ("Kamar
+// tersedia") and links to the grid, which always shows every public room;
+// with a filter the list holds every matching room ("Hasil saringan").
 
 // [turunan C18] Loading view of the room list.
 export const CATALOG_LOADING_TEXT = "Memuat daftar kamar…";
@@ -35,24 +42,19 @@ export const CATALOG_FAILED_TEXT = "Data kamar belum bisa dimuat. Muat ulang hal
 // [turunan C13]
 export const SIMULATED_NOTICE_TEXT =
   "Sebagian kamar di halaman ini memakai data simulasi untuk uji coba, bukan data usaha. Kamar itu diberi label Simulasi.";
-// public-redesign R4.7: the order holds inside each house route.
-export const ROOM_ORDER_TEXT =
-  "Di tiap rumah, kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi.";
+export const AVAILABLE_LIST_TITLE = "Kamar tersedia";
+export const FILTERED_LIST_TITLE = "Hasil saringan";
+// design.md 6.2 (c) [asumsi]: titles of the "Info kosong" card.
+export const NO_FREE_ROOM_TITLE = "Belum ada kamar yang kosong";
+export const FEW_FREE_ROOMS_TITLE = "Kamar lain sedang terisi";
 
-// public-redesign R4.2, R4.8 (design.md 5.1, 5.2): the colours of a route. The
-// house name is always written in the tag; the colour never stands alone.
-const ROUTE_COLOURS: Record<HouseGroupKey, { tag: string; line: string; stop: string }> = {
-  front: { tag: "bg-route-front", line: "bg-route-front", stop: "border-route-front" },
-  back: { tag: "bg-route-back", line: "bg-route-back", stop: "border-route-back" },
-  unknown: { tag: "bg-ink-2", line: "bg-ink-3", stop: "border-ink-3" },
-};
+export const allRoomsLinkText = (count: number) => `Lihat semua ${count} kamar`;
 
 // The loading view keeps at least one screen of room for the list (owner's
 // decision of 8 December 2026, docs/tampilan.md "Status memuat"), so the
 // sections below it stay off screen until the list arrives and nothing
 // visible shifts when it does (Lighthouse CLS). The final list is unchanged.
-export const CATALOG_LOADING_CLASS =
-  "min-h-[100svh] text-sm text-ink-2 md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-3 lg:mt-7";
+export const CATALOG_LOADING_CLASS = "min-h-[100svh] text-sm text-ink-2 md:col-span-2";
 
 export function CatalogLoading() {
   return (
@@ -61,6 +63,8 @@ export function CatalogLoading() {
     </p>
   );
 }
+
+const RESET_LINK_CLASS = publicButtonClass({ variant: "outline", size: "md" });
 
 export async function CatalogRooms({
   searchParams,
@@ -92,17 +96,14 @@ export async function CatalogRooms({
 
   if (rooms.length === 0) {
     return (
-      <div className="space-y-3 md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-3 lg:mt-7">
+      <div className="space-y-3 md:col-span-2">
         <VisitTracker page="katalog" filters={visitFilters} />
         <p data-testid="catalog-empty" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
           {CATALOG_EMPTY_TEXT}
         </p>
         {active && (
           /* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */
-          <a
-            href="/"
-            className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink"
-          >
+          <a href="/" className={RESET_LINK_CLASS}>
             {CLEAR_FILTER_LABEL}
           </a>
         )}
@@ -110,20 +111,32 @@ export async function CatalogRooms({
     );
   }
 
-  const sorted = sortCatalogRooms(filterPublicRooms(rooms, filter));
+  // Q4 default (design.md 7.3): only the rooms available now without a
+  // filter; every matching room with one. Catalogue order in both.
+  const shown = sortCatalogRooms(
+    active ? filterPublicRooms(rooms, filter) : rooms.filter((room) => shownStatus(room.status) === "available"),
+  );
   // [turunan F4] Show simulation notice only when a visible room is simulated.
-  const hasSimulated = sorted.some((room) => room.isDataSimulated || room.isStatusSimulated);
-  const countText = filterResultCountText(sorted.length, rooms.length, active);
+  const hasSimulated = shown.some((room) => room.isDataSimulated || room.isStatusSimulated);
+  const countText = filterResultCountText(shown.length, active ? rooms.length : shown.length, active);
+  const occupiedCount = rooms.filter((room) => shownStatus(room.status) === "occupied").length;
+  // R8.9 (Q13) and design.md 9: "Info kosong" without a filter, on every
+  // width when no room is free, from 1024 px when only one is.
+  const info = active ? null : shown.length === 0 ? "none" : shown.length === 1 ? "few" : null;
 
   return (
     <div className="contents">
       <VisitTracker page="katalog" filters={visitFilters} />
+      <RoomFilterForm
+        filter={filter}
+        className="relative z-10 mx-3 -mt-14 md:col-span-2 md:mx-5 md:-mt-16 lg:mx-8 lg:-mt-[72px]"
+      />
       {/* Compact single-line bar for the whole page; each card keeps its own label (R1.12, R6.1). */}
       {hasSimulated && (
         <p
           role="note"
           data-testid="simulated-notice"
-          className="rounded-xl bg-simulated-bg px-3.5 py-2 text-xs leading-snug font-medium text-simulated-ink md:col-span-2 lg:col-span-2 lg:row-start-2 lg:mt-6"
+          className="rounded-xl bg-simulated-bg px-3.5 py-2 text-xs leading-snug font-medium text-simulated-ink md:col-span-2"
         >
           {SIMULATED_NOTICE_TEXT}
         </p>
@@ -132,108 +145,120 @@ export async function CatalogRooms({
       <section
         id={ROOMS_ANCHOR}
         aria-labelledby="all-rooms-title"
-        className="md:scroll-mt-20 space-y-4 md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-3 lg:mt-7"
+        className={`scroll-mt-20 space-y-4 md:col-span-2 ${info === null ? "" : "lg:col-span-1 lg:col-start-1"}`}
       >
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="all-rooms-title" className="text-[26px] leading-tight font-bold text-ink lg:text-[28px]">
-              Semua kamar
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+          <div className="space-y-0.5">
+            <h2 id="all-rooms-title" className="text-[22px] leading-[30px] font-semibold text-ink lg:text-[26px] lg:leading-9">
+              {active ? FILTERED_LIST_TITLE : AVAILABLE_LIST_TITLE}
             </h2>
-            <p data-testid="filter-result-count" className="text-sm font-medium text-ink-2">
+            <p data-testid="filter-result-count" className="text-[13px] leading-5 text-ink-3">
               {countText}
             </p>
           </div>
-          <p className="max-w-[70ch] text-[13px] text-ink-3">{ROOM_ORDER_TEXT}</p>
+          {!active && (
+            <a
+              href={`#${STATUS_GRID_ANCHOR}`}
+              data-testid="all-rooms-link"
+              className="inline-flex min-h-11 items-center text-[14px] leading-5 font-semibold text-primary-strong hover:underline"
+            >
+              {allRoomsLinkText(rooms.length)}
+            </a>
+          )}
         </div>
 
-        <RoomFilterForm filter={filter} />
-
-        {sorted.length === 0 ? (
+        {active && shown.length === 0 ? (
           <div
             data-testid="filter-empty"
             className="space-y-3 rounded-2xl border border-card-line bg-surface p-5 text-ink"
           >
             <p className="max-w-[70ch] text-sm font-bold">{FILTER_EMPTY_TEXT}</p>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full GET navigation to reset filter */}
-            <a
-              href="/"
-              className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-sm font-bold text-ink transition-colors hover:border-ink"
-            >
+            <a href="/" className={RESET_LINK_CLASS}>
               {CLEAR_FILTER_LABEL}
             </a>
           </div>
         ) : (
-          <HouseRoutes rooms={sorted} />
+          shown.length > 0 && (
+            <RoomCardList rooms={shown} label={active ? FILTERED_LIST_TITLE : AVAILABLE_LIST_TITLE} />
+          )
         )}
       </section>
-    </div>
-  );
-}
 
-// R4.1, R4.8: the rooms, already filtered and in catalogue order, as one route
-// per house: front, back, then "Letak belum dicatat" only when such rooms
-// exist. No room is dropped. The first three rows of the whole list load
-// their photo eagerly.
-export function HouseRoutes({ rooms }: { rooms: PublicRoom[] }) {
-  const groups = groupRoomsByHouse(rooms);
-  const firstIndex = new Map<HouseGroupKey, number>();
-  groups.reduce((start, group) => {
-    firstIndex.set(group.house, start);
-    return start + group.rooms.length;
-  }, 0);
-  return (
-    <div data-testid="room-list" className="space-y-7">
-      {groups.map((group) => (
-        <HouseRoute key={group.house} group={group} firstIndex={firstIndex.get(group.house) ?? 0} />
-      ))}
-    </div>
-  );
-}
-
-// One house route (design.md 5.2): the tag with the house name as an h3 and
-// the room count, then the rows hung on a 6 px line with a round stop each.
-// The line and the stops are decoration; the house is also written in every
-// row (R4.3).
-function HouseRoute({ group, firstIndex }: { group: HouseGroup<PublicRoom>; firstIndex: number }) {
-  const label = HOUSE_GROUP_LABELS[group.house];
-  const colours = ROUTE_COLOURS[group.house];
-  const titleId = `route-${group.house}-title`;
-  return (
-    <section aria-labelledby={titleId} data-testid="route-group" data-house={group.house}>
-      <div className="mb-3 flex flex-wrap items-center gap-2.5">
-        <h3
-          id={titleId}
-          className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-[17px] leading-snug font-bold text-surface ${colours.tag}`}
-        >
-          <HomeIcon className="h-5 w-5 shrink-0" />
-          {label}
-        </h3>
-        <span data-testid="route-count" className="text-[15px] text-ink-2">
-          {group.rooms.length} kamar
-        </span>
-      </div>
-      <div className="relative">
-        <span
-          aria-hidden="true"
-          data-testid="route-line"
-          className={`route-line absolute top-0 bottom-0 left-[9px] w-1.5 rounded-full ${colours.line}`}
+      {info !== null && (
+        <RoomsInfoCard
+          kind={info}
+          occupiedCount={occupiedCount}
+          className={info === "none" ? "md:col-span-2 lg:col-span-1 lg:col-start-2" : "hidden lg:col-start-2 lg:block"}
         />
-        <ul aria-label={`Kamar di ${label}`} className="grid gap-3 pl-[30px]">
-          {group.rooms.map((room, index) => {
-            const at = firstIndex + index;
-            return (
-              <li key={room.code} className="relative flex">
-                <span
-                  aria-hidden="true"
-                  className={`absolute top-[26px] -left-6 h-3 w-3 rounded-full border-[3px] bg-surface md:top-[60px] ${colours.stop}`}
-                />
-                <RoomCard room={room} eager={at < EAGER_CARD_COUNT} priority={at === 0} />
-              </li>
-            );
-          })}
-        </ul>
+      )}
+
+      <StatusGrid rooms={sortCatalogRooms(rooms)} className="md:col-span-2 lg:col-span-1 lg:col-start-1" />
+    </div>
+  );
+}
+
+// The cards, already chosen and in catalogue order. The first three load
+// their photo eagerly and the first one with priority (R8.6).
+export function RoomCardList({ rooms, label }: { rooms: readonly PublicRoom[]; label: string }) {
+  return (
+    <ul data-testid="room-list" aria-label={label} className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
+      {rooms.map((room, at) => (
+        <li key={room.code} className="flex">
+          <RoomCard room={room} eager={at < EAGER_CARD_COUNT} priority={at === 0} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// "Info kosong" (Figma 25:462) and the phone state with no free room
+// (design.md 9): counts from the data, an outlined "Tanya pengelola" with the
+// general template when a number is set, and a link to the status grid.
+function RoomsInfoCard({
+  kind,
+  occupiedCount,
+  className,
+}: {
+  kind: "none" | "few";
+  occupiedCount: number;
+  className: string;
+}) {
+  const site = getSiteInfo();
+  const waUrl = whatsappGeneralUrl(site.whatsappNumber, site.name);
+  return (
+    <aside
+      data-testid="rooms-info-card"
+      data-kind={kind}
+      aria-labelledby="rooms-info-title"
+      className={`space-y-3 self-start rounded-[20px] bg-primary-soft p-5 text-ink ${className}`}
+    >
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-primary-strong"
+      >
+        <ClockIcon className="h-5 w-5" />
+      </span>
+      <h2 id="rooms-info-title" className="text-[17px] leading-6 font-semibold text-ink">
+        {kind === "none" ? NO_FREE_ROOM_TITLE : FEW_FREE_ROOMS_TITLE}
+      </h2>
+      <p data-testid="rooms-info-occupied" className="text-[13px] leading-5 text-ink-2">
+        {occupiedCount} kamar terisi saat ini.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        {waUrl !== null && (
+          <a href={waUrl} target="_blank" rel="noopener noreferrer" className={publicButtonClass({ variant: "outline", size: "md" })}>
+            Tanya pengelola
+          </a>
+        )}
+        <a
+          href={`#${STATUS_GRID_ANCHOR}`}
+          className="inline-flex min-h-11 items-center text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-4"
+        >
+          Lihat status semua kamar
+        </a>
       </div>
-    </section>
+    </aside>
   );
 }
 
@@ -242,14 +267,11 @@ function CatalogFailed({ retryHref }: { retryHref: string }) {
     <section
       role="alert"
       data-testid="catalog-failed"
-      className="rounded-2xl bg-error-bg p-4 text-error-ink md:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-3 lg:mt-7"
+      className="rounded-2xl bg-error-bg p-4 text-error-ink md:col-span-2"
     >
       <p className="text-sm font-bold">{CATALOG_FAILED_TEXT}</p>
       {/* A plain link, so the retry is a full new request. */}
-      <a
-        href={retryHref}
-        className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
-      >
+      <a href={retryHref} className={`mt-3 ${RESET_LINK_CLASS}`}>
         Muat ulang
       </a>
     </section>

@@ -256,10 +256,10 @@ const LITERAL_UI_QUOTES: ReadonlyArray<{ text: string; source: string }> = [
     source: "web/components/rooms/activity-control.tsx",
   },
   { text: "Muat ulang", source: "web/components/rooms/load-failed.tsx" },
-  {
-    text: "Di tiap rumah, kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi.",
-    source: "web/components/catalog/catalog-rooms.tsx",
-  },
+  // public-figma-v4 Task 7: the house-order note left with the house routes;
+  // the guide now quotes the list and grid titles of the catalogue.
+  { text: "Kamar tersedia", source: "web/components/catalog/catalog-rooms.tsx" },
+  { text: "Hasil saringan", source: "web/components/catalog/catalog-rooms.tsx" },
   {
     text: "Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang.",
     source: "web/components/catalog/room-detail-view.tsx",

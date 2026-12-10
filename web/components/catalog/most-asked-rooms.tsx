@@ -47,10 +47,11 @@ export async function MostAskedRooms() {
 // The loading view sits where the final card goes and keeps a little less
 // room than the card in its smallest (no clicks) state, so sections below it
 // never move up when the card arrives (owner's decision of 8 December 2026,
-// docs/tampilan.md "Status memuat"). Since public-redesign Task 6 the card is
-// one side-column panel at every size and measures 189 px without clicks at
-// 360, 768, 1024, and 1280 px, so the room is 176 px (min-h-44).
-export const MOST_ASKED_LOADING_CLASS = "min-h-44 text-sm text-ink-2";
+// docs/tampilan.md "Status memuat"). Since public-figma-v4 Task 7 the card
+// takes the wide 8/12 cell from 1024 px (no side column), where it measures
+// about 146 px without clicks at 1280 px (189 px before), so the room is
+// 128 px (min-h-32), still at least 120 px.
+export const MOST_ASKED_LOADING_CLASS = "min-h-32 text-sm text-ink-2";
 
 export function MostAskedLoading() {
   return (

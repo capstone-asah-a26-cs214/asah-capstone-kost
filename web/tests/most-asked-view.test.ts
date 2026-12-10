@@ -160,9 +160,10 @@ describe("MostAskedLoading (R4.1, P3)", () => {
     // public-redesign R6.4: the side column places both the final card and
     // the loading view, so neither picks a grid cell of its own.
     expect(MOST_ASKED_LOADING_CLASS).not.toMatch(/(md|lg):(row|col)-/);
-    // min-h-44 = 176 px < 189 px, the card without clicks at 360, 768, 1024,
-    // and 1280 px (public-redesign Task 6, docs/testing/public-redesign.md).
-    expect(MOST_ASKED_LOADING_CLASS).toMatch(/(^| )min-h-44( |$)/);
+    // min-h-32 = 128 px < about 146 px, the card without clicks in its wide
+    // 8/12 cell at 1280 px (public-figma-v4 Task 7, log-1896; was min-h-44
+    // = 176 px < 189 px in the side column of public-redesign Task 6).
+    expect(MOST_ASKED_LOADING_CLASS).toMatch(/(^| )min-h-32( |$)/);
     expect(MOST_ASKED_LOADING_CLASS).not.toMatch(/(md|lg):min-h-/);
   });
 });

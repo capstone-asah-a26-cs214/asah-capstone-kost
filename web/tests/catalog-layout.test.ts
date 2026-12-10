@@ -66,20 +66,25 @@ describe("panel titles with one pictogram (R6.6)", () => {
 describe("side column and band (R6.4, R6.5)", () => {
   const page = read("app", "(public)", "page.tsx");
 
-  it("puts the side column after the list and before the band, so the phone order holds", () => {
+  // public-figma-v4 Task 7 replaced "puts the side column after the list…"
+  // and "is 8/12 and 4/12 from 1024 px, with a sticky side column": the
+  // sticky side column is gone (design.md 6.2 [asumsi] (b)); the order of the
+  // parts and the 8/4 grid stay.
+  it("keeps the phone order: rooms, then most asked, then the ask card, then the band", () => {
     const list = page.indexOf("<CatalogRooms");
-    const aside = page.indexOf("<aside");
     const mostAsked = page.indexOf("<MostAskedRooms />");
     const ask = page.indexOf("<CatalogAsk />");
     const band = page.indexOf("<CatalogBand />");
     expect(list).toBeGreaterThan(0);
-    expect([list < aside, aside < mostAsked, mostAsked < ask, ask < band]).toEqual([true, true, true, true]);
+    expect([list < mostAsked, mostAsked < ask, ask < band]).toEqual([true, true, true]);
+    expect(page).not.toContain("<aside");
   });
 
-  it("is 8/12 and 4/12 from 1024 px, with a sticky side column", () => {
+  it("is 8/12 and 4/12 from 1024 px, with most asked on the left and the ask card on the right, nothing sticky", () => {
     expect(page).toContain("lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]");
-    expect(page).toMatch(/<aside[^>]*lg:sticky[^>]*lg:self-start/);
-    expect(page).toMatch(/<aside[^>]*md:grid-cols-2/);
+    expect(page).toMatch(/data-testid="catalog-most-asked" className="lg:col-start-1"/);
+    expect(page).toMatch(/data-testid="catalog-ask" className="lg:col-start-2"/);
+    expect(page).not.toContain("lg:sticky");
   });
 
   it("gives Lokasi 3fr and Bagikan katalog 2fr in the band", () => {

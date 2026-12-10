@@ -103,7 +103,9 @@ test("main flow at 360 px: sign in, add and publish a room, see it in the catalo
   await expect(card(page)).toHaveAttribute("data-status", "available");
   await expect(card(page).locator('[data-status="available"]')).toHaveText("Tersedia");
   await expect(card(page).getByTestId("card-price")).toHaveText(`${formatRupiah(PRICE)} per bulan`);
-  await expect(card(page).getByTestId("card-facts")).toHaveText(`Rumah depan, AC, Diperbarui ${formatWibShortDate(statusIso)}`);
+  // public-figma-v4 Task 7: AC is a chip of the v4 card, not part of the facts.
+  await expect(card(page).getByTestId("card-facts")).toHaveText(`Rumah depan, Diperbarui ${formatWibShortDate(statusIso)}`);
+  await expect(card(page).getByTestId("card-ac")).toHaveText("AC");
   await expect(card(page).getByTestId("card-facilities")).toHaveText("Kasur, Meja belajar");
   const thumb = card(page).getByRole("img", { name: `Foto kamar ${CODE}` });
   await expect(thumb).toHaveAttribute("src", new RegExp(`/foto/${CODE}/${entry.id}/thumb\\.webp$`));
@@ -141,7 +143,15 @@ test("main flow at 360 px: sign in, add and publish a room, see it in the catalo
   // 7. Occupied: the catalogue shows Terisi after a reload (R8.2).
   await page.goto(`/pengelola/kamar/${CODE}`);
   await saveStatus(page, "Terisi");
+  // public-figma-v4 Task 7 (Q4): without a filter an occupied room is no
+  // longer a card; its status grid tile says Terisi, and a filter that
+  // matches it shows its card with the Terisi pill.
   await page.goto("/");
+  const tile = page.locator(`[data-testid="status-tile"][data-code="${CODE}"]`);
+  await expect(tile).toHaveAttribute("data-status", "occupied");
+  await expect(tile).toHaveAccessibleName(`Kamar ${CODE}, terisi`);
+  await expect(card(page)).toHaveCount(0);
+  await page.goto("/?rumah=depan");
   await expect(card(page)).toHaveAttribute("data-status", "occupied");
   await expect(card(page).locator('[data-status="occupied"]')).toHaveText("Terisi");
   await expect(card(page)).not.toContainText("Tersedia");

@@ -22,13 +22,24 @@ type Props = {
   // public-redesign R6.1: the 96 px photo of a catalogue row on a phone. Smaller
   // padding, icon, and text below 768 px, so the label fits the box.
   compact?: boolean;
+  // public-figma-v4 R8.7: the v4 room card uses a plain `photo` field with
+  // `photo-ink` text (6.85:1) instead of the stripes.
+  tone?: "stripes" | "photo";
 };
 
-export function PhotoPlaceholder({ label, detail, className, testId = "photo-placeholder", compact = false }: Props) {
+export function PhotoPlaceholder({
+  label,
+  detail,
+  className,
+  testId = "photo-placeholder",
+  compact = false,
+  tone = "stripes",
+}: Props) {
+  const toneClass = tone === "photo" ? "bg-photo text-photo-ink" : `text-placeholder-ink ${PLACEHOLDER_PATTERN_CLASS}`;
   return (
     <div
       data-testid={testId}
-      className={`flex flex-col items-center justify-center text-center text-placeholder-ink ${compact ? "gap-1 p-1.5 md:gap-1.5 md:p-3" : "gap-1.5 p-3"} ${PLACEHOLDER_PATTERN_CLASS} ${className}`}
+      className={`flex flex-col items-center justify-center text-center ${compact ? "gap-1 p-1.5 md:gap-1.5 md:p-3" : "gap-1.5 p-3"} ${toneClass} ${className}`}
     >
       <HomeIcon className={compact ? "h-5 w-5 shrink-0 md:h-6 md:w-6" : "h-6 w-6 shrink-0"} />
       <p className={compact ? "text-xs leading-tight font-bold md:text-sm" : "text-sm font-bold"}>{label}</p>

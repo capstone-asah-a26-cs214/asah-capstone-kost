@@ -20,16 +20,17 @@ describe("CatalogLoading (Lighthouse CLS, 8 December 2026)", () => {
     expect(CATALOG_LOADING_CLASS.split(" ")).toContain("min-h-[100svh]");
   });
 
-  // public-redesign R6.4, R6.8: the list cell is the 8/12 column of row 3; the
-  // most-asked loading view sits in the side column, which places it.
-  it("takes the desktop grid cell of the list, left of the side column", () => {
+  // public-figma-v4 Task 7 replaced "takes the desktop grid cell of the list,
+  // left of the side column": the rooms part now spans the page width while
+  // it loads (its parts place themselves once they arrive), and the
+  // most-asked loading view sits in the left cell that places it.
+  it("spans the page while the rooms load, and the most-asked loading view sits in its own placed cell", () => {
     const classes = CATALOG_LOADING_CLASS.split(" ");
-    expect(classes).toContain("lg:row-start-3");
-    expect(classes).toContain("lg:col-start-1");
-    expect(classes).toContain("lg:col-span-1");
+    expect(classes).toContain("md:col-span-2");
+    expect(CATALOG_LOADING_CLASS).not.toMatch(/lg:(row|col)-/);
     expect(MOST_ASKED_LOADING_CLASS).not.toMatch(/lg:(row|col)-/);
     const page = readFileSync(path.join(webRoot, "app", "(public)", "page.tsx"), "utf8");
-    expect(page).toMatch(/<aside[^>]*lg:col-start-2 lg:row-start-3[^>]*>\s*<Suspense fallback=\{<MostAskedLoading \/>\}>/);
+    expect(page).toMatch(/data-testid="catalog-most-asked" className="lg:col-start-1">\s*<Suspense fallback=\{<MostAskedLoading \/>\}>/);
   });
 
   it("leaves both sections in their own Suspense boundary (popular-rooms R4.1)", () => {

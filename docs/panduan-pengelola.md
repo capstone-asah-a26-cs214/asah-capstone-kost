@@ -285,8 +285,7 @@ Sejak 8 Desember 2026, daftar kamar dan ringkasan kamar secara bawaan hanya mena
 
 ## 9. Arti setiap status di katalog
 
-Di halaman katalog umum (`[alamat situs]`), kamar dikelompokkan per rumah (**Rumah depan**, lalu **Rumah belakang**; kamar yang letaknya belum diisi tampil terakhir di kelompok **Letak belum dicatat**), dan di tiap rumah diurutkan seperti keterangan di layar:
-`"Di tiap rumah, kamar tersedia tampil lebih dulu, lalu yang belum terkonfirmasi, lalu yang terisi."`
+Di halaman katalog umum (`[alamat situs]`), daftar kartu bagian `"Kamar tersedia"` hanya memuat kamar yang tersedia sekarang. Bila calon penghuni memakai saringan, daftar bagian `"Hasil saringan"` memuat semua kamar yang cocok. Semua kamar, apa pun statusnya, tampil sebagai petak di bagian `"Status N kamar"`, dikelompokkan per rumah (**Rumah depan**, lalu **Rumah belakang**; kamar yang letaknya belum diisi tampil terakhir di kelompok **Letak belum dicatat**). Setiap petak menuju halaman kamarnya.
 
 | Status kamar | Apa yang dilihat calon penghuni | Artinya |
 | --- | --- | --- |
