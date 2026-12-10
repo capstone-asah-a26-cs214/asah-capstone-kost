@@ -10,6 +10,8 @@ import { requestChatOpen } from "@/lib/chat-open-request";
 // useSyncExternalStore so SSR / no-JS renders null (zero dead buttons).
 // A click before the chat widget is ready is queued, not lost
 // (public-redesign R13.1, lib/chat-open-request.ts).
+// public-figma-v4 R4.1: the "icon" variant shows only the chat icon and names
+// itself through aria-label (the phone header).
 
 const subscribeNoop = () => () => {};
 const useIsClient = () => useSyncExternalStore(subscribeNoop, () => true, () => false);
@@ -19,11 +21,20 @@ type Props = {
   className?: string;
   showIcon?: boolean;
   testId?: string;
+  variant?: "text" | "icon";
 };
 
-export function OpenChatButton({ label, className, showIcon = false, testId }: Props) {
+export function OpenChatButton({ label, className, showIcon = false, testId, variant = "text" }: Props) {
   const mounted = useIsClient();
   if (!mounted) return null;
+
+  if (variant === "icon") {
+    return (
+      <button type="button" onClick={requestChatOpen} data-testid={testId} aria-label={label} className={className}>
+        <MessageIcon className="h-5 w-5 shrink-0" />
+      </button>
+    );
+  }
 
   return (
     <button

@@ -31,7 +31,7 @@
   - Berkas: baru `web/components/catalog/public-button.ts`, `web/components/ui/icons.tsx` (ikon baru saja; ikon lama tidak berubah), timpaan pil status publik di `globals.css`.
   - Test: unit kelas varian (Biru, Garis, Kuning bertepi tinta di atas putih, Lembut), tinggi minimal 44 px untuk Sedang; `status-pill.test.ts` panel tetap lulus tanpa perubahan.
 
-- [ ] **Task 4 — Kepala HP dan navigasi desktop**
+- [x] **Task 4 — Kepala HP dan navigasi desktop** (10 Des 2026; `log-1875`–`log-1877`; `docs/testing/public-figma-v4.md`)
   - Requirement: R4.1–R4.5.
   - Berkas: `web/components/catalog/catalog-header.tsx`, `web/components/catalog/open-chat-button.tsx` (varian ikon).
   - Test: tombol chatbot hanya dengan ML dan JS; antrean klik R13 tetap lulus (`responsive-public.spec.ts:1034`); navigasi desktop memuat jangkar dan dua tombol Garis; tanpa nomor WA, "Tanya pengelola" tidak dirender; "Lewati ke isi utama" tetap fokus pertama.

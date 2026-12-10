@@ -450,15 +450,20 @@ test.describe("catalogue footer and panel titles (public-redesign R6.6, R6.7)", 
 // drawing tests went with the drawing (design.md 10); these check the board,
 // the button on its edge, and that the opening has no motion.
 test.describe("the sign board of the opening (public-redesign R1)", () => {
-  test("the board is navy, the header has a navy rule, and there is no drawing", async ({ page }) => {
+  // public-figma-v4 Task 4 replaced the header half of this test ("the header
+  // has a navy rule", 4 px `sign`) with the v4 header: a 1 px `card-line`
+  // rule and a blue logo box.
+  test("the board is navy, the header has a thin card-line rule and a blue logo box, and there is no drawing", async ({ page }) => {
     await openCatalog(page);
     const sign = page.locator('[data-theme="public"] [data-testid="hero-sign"]');
     await expect(sign).toBeVisible();
     expect(await sign.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
     expect(await hero(page).getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
     const header = page.locator('[data-theme="public"] header').first();
-    expect(await header.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe("4px");
-    expect(await header.evaluate((el) => getComputedStyle(el).borderBottomColor)).toBe(SIGN);
+    expect(await header.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe("1px");
+    expect(await header.evaluate((el) => getComputedStyle(el).borderBottomColor)).toBe(rgb(PUBLIC_THEME_OVERRIDES["card-line"]));
+    const logoBox = header.locator('a[href="/"] > span').first();
+    expect(await logoBox.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
     await expect(page.getByTestId("hero-houses")).toHaveCount(0);
     await expect(page.getByTestId("hero-backdrop")).toHaveCount(0);
     // Every pictogram of a fact is hidden from screen readers.
@@ -742,7 +747,10 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
       PUBLIC_ACCENT,
     );
     expect(accentInHeader).toBe(0);
-    await expect(page.getByTestId("header-whatsapp-link")).toBeVisible();
+    // public-figma-v4 R4.1: the phone header has the chatbot icon instead of
+    // the WhatsApp link; "Tanya pengelola" shows from 768 px.
+    await expect(page.getByTestId("header-chatbot-icon")).toBeVisible();
+    await expect(page.getByTestId("header-whatsapp-link")).toBeHidden();
 
     const ask = page.locator('[data-theme="public"] #tanya-pengelola');
     await expect(ask).toBeVisible();

@@ -178,3 +178,54 @@ Hasil:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1872-v4-fix-pill-tsc-lint.txt` |
 | `npm run test:all` | unit 103 / 1739 lulus; emulator 49 / 848 lulus | `log-1873-v4-fix-pill-test-all.txt` |
 | `npm run test:e2e` | 391 lulus, 0 gagal | `log-1874-v4-fix-pill-e2e.txt` |
+
+## Task 4 — Kepala HP dan navigasi desktop
+
+Tanggal: 10 Desember 2026. Requirement R4.1–R4.5.
+
+Berkas yang berubah:
+
+- `web/components/catalog/catalog-header.tsx`:
+  - kepala putih dengan garis bawah 1 px `card-line`;
+  - kotak rumah `primary` 40 px, nama kost 15/22 berat 600, dan baris penanda peta + `KOST_CITY` 12/16 `ink-3`. Ukuran 12 px adalah **[asumsi]**, mengikuti aturan keterangan 12–13 px, bukan Mikro 11 px Figma;
+  - HP: tombol ikon chatbot bulat 44 px `header-chatbot-icon`, tanpa tautan WhatsApp;
+  - mulai 768 px: tombol Garis Sedang "Tanya chatbot" (`header-chatbot-button`) dan "Tanya pengelola" (`header-whatsapp-link`);
+  - mulai 1024 px: navigasi "Navigasi utama" berisi Beranda, Kamar, Lokasi, dan Biaya & aturan;
+  - tanpa nomor WA tidak ada tombol pengelola; `header-whatsapp-fallback` dihapus (R4.4).
+- `web/components/catalog/open-chat-button.tsx`: varian `icon` (ikon saja, `aria-label`). Tetap `null` saat SSR dan tanpa JS, dan klik tetap lewat antrean `requestChatOpen`.
+- `web/app/globals.css`: token `--shadow-card` (Figma "bayangan kartu HP", `design.md` 2.2).
+- `.kiro/specs/public-figma-v4/design.md` 6.2 (catatan pelaksanaan kepala) dan `docs/tampilan.md` (paragraf kepala v4).
+- Test: `web/e2e/catalog.spec.ts`, `web/e2e/responsive-public.spec.ts`, `web/e2e/public-refresh.spec.ts`, dan `web/e2e/public-figma-v4.spec.ts`.
+
+Test lama yang diganti, beserta padanannya:
+
+| Test lama | Padanan |
+| --- | --- |
+| `catalog.spec.ts` "keeps Chat on phone and Chat pengelola without anchor nav on desktop" | "phone header has the chatbot icon button only; desktop header has the anchor nav and Tanya pengelola": HP tombol ikon 44 × 44 berlabel "Tanya chatbot", tautan WA dan navigasi tersembunyi; 1280 px navigasi empat tautan dengan href dan tinggi 44 px, "Tanya pengelola" `wa.me` 44 px |
+| `catalog.spec.ts` "shows the note instead of the link …", bagian `header-whatsapp-fallback` ke `#tanya-pengelola` | test yang sama: catatan tetap di blok tanya, 0 `wa.me`, dan di 1280 px kepala tanpa "Tanya pengelola" dan tanpa fallback |
+| `responsive-public.spec.ts` "… match layout rules …", bagian desktop `header nav` berjumlah 0 | bagian yang sama: tautan `header nav` adalah Beranda, Kamar, Lokasi, Biaya & aturan |
+| `public-refresh.spec.ts` "the board is navy, the header has a navy rule …", bagian garis kepala 4 px `sign` | "… the header has a thin card-line rule and a blue logo box …": garis 1 px `card-line` dan kotak logo `primary`; bagian papan tetap (diganti di Task 5) |
+| `public-refresh.spec.ts` "the header logo and header buttons are not accent …", bagian `header-whatsapp-link` terlihat di 360 px | bagian yang sama: `header-chatbot-icon` terlihat dan `header-whatsapp-link` tersembunyi di 360 px; 0 latar aksen di kepala tetap |
+
+Test baru di `public-figma-v4.spec.ts`:
+
+- HP: tombol ikon chatbot 44 × 44, bulat dan putih, membuka `chat-widget-panel`; tautan WA dan tombol teks chatbot tersembunyi.
+- 1280 px:
+  - navigasi empat tautan, dengan "Beranda" `aria-current="page"`;
+  - kedua tombol Garis berlatar putih dengan garis dan teks `primary`;
+  - Tab pertama memfokuskan `skip-link` (R4.5);
+  - di `/kamar/E2E-V4-A` jangkarnya `/#kamar` dan `/#lokasi`.
+
+Tetap lulus tanpa diubah:
+
+- `responsive-public.spec.ts`: antrean klik di 1280 px (`header-chatbot-button`), chatbot tanpa JS dan tanpa ML, tautan lewati, dan fokus yang tidak tertutup kepala;
+- `chatbot-widget.spec.ts` (widget tidak dirender tanpa `ML_BASE_URL`);
+- `site-icon.test.ts` (`HomeIcon` di kepala).
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1875-v4-task4-tsc-lint.txt` |
+| `npm run test:all` | unit 103 / 1739 lulus; emulator 49 / 848 lulus | `log-1876-v4-task4-test-all.txt` |
+| `npm run test:e2e` | 393 lulus, 0 gagal (2 test baru) | `log-1877-v4-task4-e2e.txt` |

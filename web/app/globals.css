@@ -55,6 +55,9 @@
   /* public-refresh: the soft shadow of the front layer (primary button,
      room WhatsApp button, code plate, chat launcher), tinted with ink. */
   --shadow-front: 0 6px 16px rgb(30 42 43 / 0.18);
+  /* public-figma-v4 (design.md 2.2): the Figma "bayangan kartu HP", used by
+     the white cards and the white icon buttons of the public pages. */
+  --shadow-card: 0 8px 24px rgb(38 69 153 / 0.08);
 }
 
 /* Fonts from next/font, served by kost-web (public-catalog R7.10).

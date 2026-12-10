@@ -388,33 +388,57 @@ test.describe("ask the manager and share the catalogue (public-catalog task 8)",
     expect(clicks).toEqual([]);
   });
 
-  test("keeps Chat on phone and Chat pengelola without anchor nav on desktop (responsive-public R1.1)", async ({
+  // public-figma-v4 R4.1, R4.2 (replaces "keeps Chat on phone and Chat
+  // pengelola without anchor nav on desktop", responsive-public R1.1).
+  test("phone header has the chatbot icon button only; desktop header has the anchor nav and Tanya pengelola (public-figma-v4 R4.1, R4.2)", async ({
     page,
   }) => {
     await page.goto("/");
     const header = page.getByRole("banner");
-    const mobileChat = header.getByTestId("header-whatsapp-link");
-    await expect(mobileChat).toBeVisible();
-    await expect(mobileChat).toContainText("Chat");
-    expect((await mobileChat.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    const chatbotIcon = header.getByTestId("header-chatbot-icon");
+    await expect(chatbotIcon).toBeVisible();
+    await expect(chatbotIcon).toHaveAttribute("aria-label", "Tanya chatbot");
+    const iconBox = await chatbotIcon.boundingBox();
+    expect(iconBox?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    expect(iconBox?.width ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    const managerLink = header.getByTestId("header-whatsapp-link");
+    await expect(managerLink).toBeHidden();
+    await expect(header.getByRole("navigation")).toBeHidden();
 
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(header.locator("nav")).toHaveCount(0);
-    await expect(mobileChat).toContainText("Chat pengelola");
-    await expect(mobileChat).toHaveAttribute("href", /^https:\/\/wa\.me\//);
-    expect((await mobileChat.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    await expect(chatbotIcon).toBeHidden();
+    const nav = header.getByRole("navigation", { name: "Navigasi utama" });
+    await expect(nav).toBeVisible();
+    const links = nav.getByRole("link");
+    await expect(links).toHaveText(["Beranda", "Kamar", "Lokasi", "Biaya & aturan"]);
+    expect(await links.evaluateAll((all) => all.map((a) => a.getAttribute("href")))).toEqual([
+      "/",
+      "#kamar",
+      "#lokasi",
+      "/biaya-dan-aturan",
+    ]);
+    for (const link of await links.all()) {
+      expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    }
+    await expect(managerLink).toBeVisible();
+    await expect(managerLink).toHaveText("Tanya pengelola");
+    await expect(managerLink).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+    expect((await managerLink.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
   });
 
   test("shows the note instead of the link on a server without a number (R3.6, R3.9)", async ({ page }) => {
     await page.goto(`${serverUrl(BARE_SITE_SERVER.port)}/`);
     await expect(askBlock(page).getByTestId("whatsapp-missing")).toHaveText(NUMBER_MISSING_TEXT);
     await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
-    // Without a number, the header Chat link falls back to the ask block holding the note.
-    await expect(page.getByRole("banner").getByTestId("header-whatsapp-fallback")).toHaveAttribute(
-      "href",
-      "#tanya-pengelola",
-    );
+    // public-figma-v4 R4.4 (replaces the header fallback link to
+    // #tanya-pengelola): without a number the header has no "Tanya
+    // pengelola" button at any width; the ask block keeps the note.
     await expectFitsPhoneWidth(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const header = page.getByRole("banner");
+    await expect(header.getByRole("link", { name: "Tanya pengelola" })).toHaveCount(0);
+    await expect(header.getByTestId("header-whatsapp-link")).toHaveCount(0);
+    await expect(header.getByTestId("header-whatsapp-fallback")).toHaveCount(0);
   });
 
   test("keeps the address and Tanya pengelola when the catalogue is empty or fails (R1.7, R5.1)", async ({ page }) => {

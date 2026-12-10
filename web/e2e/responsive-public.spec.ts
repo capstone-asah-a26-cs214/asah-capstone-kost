@@ -310,11 +310,12 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         }
         await expectBand(page, askBox);
       } else {
-        // Desktop (design.md 6.4): header has no anchor nav; the filter is a
+        // Desktop (design.md 6.4): the header carries the anchor navigation
+        // of public-figma-v4 R4.2 (replaces "header has no anchor nav"); the filter is a
         // horizontal bar above the routes (R6.3); the opening spans the whole
         // width with its facts on the right (7:5); the list (8/12) and the
         // sticky side column (4/12); then the Lokasi / share band.
-        await expect(page.locator("header nav")).toHaveCount(0);
+        await expect(page.locator("header nav").getByRole("link")).toHaveText(["Beranda", "Kamar", "Lokasi", "Biaya & aturan"]);
         await expectFilterBarAboveList(page);
 
         const heroBox = await page.getByTestId("hero-sign").boundingBox();

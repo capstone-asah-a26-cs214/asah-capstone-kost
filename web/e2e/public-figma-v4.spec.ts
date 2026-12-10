@@ -72,6 +72,59 @@ test.describe("public status pill in the v4 look (public-figma-v4 Task 3)", () =
     expect(unconfirmed.background).not.toBe(rgb(PUBLIC_THEME_OVERRIDES["available-bg"]));
   });
 
+});
+
+test.describe("header and desktop navigation (public-figma-v4 Task 4, R4)", () => {
+  test("phone: the round chatbot icon button opens the chat, with no WhatsApp link in the header (R4.1, R4.3)", async ({ page }) => {
+    await page.goto("/");
+    const header = page.getByRole("banner");
+    const icon = header.getByTestId("header-chatbot-icon");
+    await expect(icon).toBeVisible();
+    const box = await icon.boundingBox();
+    expect(Math.round(box?.width ?? 0)).toBe(44);
+    expect(Math.round(box?.height ?? 0)).toBe(44);
+    expect(await icon.evaluate((el) => getComputedStyle(el).borderRadius)).not.toBe("0px");
+    expect(await icon.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    await expect(header.getByTestId("header-whatsapp-link")).toBeHidden();
+    await expect(header.getByTestId("header-chatbot-button")).toBeHidden();
+    await icon.click();
+    await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
+  });
+
+  test("desktop: the anchor navigation and two outlined buttons, and the skip link stays the first focus (R4.2, R4.5)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const header = page.getByRole("banner");
+    const nav = header.getByRole("navigation", { name: "Navigasi utama" });
+    await expect(nav.getByRole("link")).toHaveText(["Beranda", "Kamar", "Lokasi", "Biaya & aturan"]);
+    await expect(nav.getByRole("link", { name: "Beranda" })).toHaveAttribute("aria-current", "page");
+    for (const testId of ["header-chatbot-button", "header-whatsapp-link"]) {
+      const button = header.getByTestId(testId);
+      await expect(button).toBeVisible();
+      const look = await button.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { background: style.backgroundColor, border: style.borderTopColor, color: style.color };
+      });
+      expect(look, testId).toEqual({ background: "rgb(255, 255, 255)", border: rgb("#2563EB"), color: rgb("#2563EB") });
+    }
+    await page.keyboard.press("Tab");
+    await expect(page.getByTestId("skip-link")).toBeFocused();
+
+    // On a room page the anchors lead back to /.
+    await page.goto("/kamar/E2E-V4-A");
+    const roomNav = page.getByRole("banner").getByRole("navigation", { name: "Navigasi utama" });
+    expect(await roomNav.getByRole("link").evaluateAll((all) => all.map((a) => a.getAttribute("href")))).toEqual([
+      "/",
+      "/#kamar",
+      "/#lokasi",
+      "/biaya-dan-aturan",
+    ]);
+  });
+});
+
+test.describe("public status pill in the panel (public-figma-v4 Task 3)", () => {
   test("the panel pill keeps its 13 px type and the shared dark 'Terisi' colours (R1.7)", async ({ page, context }) => {
     await signInAsManager(context);
     await page.goto("/pengelola/kamar");

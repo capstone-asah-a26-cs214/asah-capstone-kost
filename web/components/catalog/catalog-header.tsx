@@ -1,29 +1,36 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { HomeIcon, MessageIcon } from "@/components/ui/icons";
+import { HomeIcon, MapPinIcon, MessageIcon } from "@/components/ui/icons";
 import { CHAT_WIDGET_TITLE } from "@/lib/chat-text";
+import { FAQ_PUBLIC_ROUTE } from "@/lib/schemas/faq";
 import { getConfig } from "@/lib/server/config";
 import { getSiteInfo, KOST_CITY, KOST_NAME } from "@/lib/server/site";
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { OpenChatButton } from "./open-chat-button";
+import { publicButtonClass } from "./public-button";
 
-// Shared public header (spec responsive-public R1.1, RP12):
-// - Tablet & Desktop (>= 768 px): brand on left; optional "Tanya chatbot"
-//   button (when ML_BASE_URL is set & JS active) + "Chat pengelola" button
-//   (general wa.me message, or #tanya-pengelola when WHATSAPP_NUMBER is
-//   empty) on right. No anchor navigation links.
-// - Mobile (< 768 px): sticky header with one "Chat" button.
-// public-refresh R2.2, R2.3: the logo box is ink and the header buttons are
-// outlined, because the header shows on every screen and the one accent
-// button of a screen belongs to its content (hero button, room WhatsApp
-// button, "Tanya pengelola" in the ask block).
-// public-redesign Task 4 (design.md 6.1): white header with a 4 px navy
-// (`sign`) bottom rule and the logo box in `sign`, like the sign board below.
+// Shared public header (spec public-figma-v4 R4; design.md 6.2, Figma 24:4 and
+// 25:285):
+// - Phone (< 768 px): sticky white header with the blue house box, the kost
+//   name, the city on a pin line, and a round 44 px chatbot icon button
+//   (only with ML_BASE_URL and JavaScript, R4.3). No WhatsApp link here: the
+//   phone reaches the manager through the "Ada pertanyaan?" block for now.
+// - From 768 px: two outlined buttons, "Tanya chatbot" (same condition) and
+//   "Tanya pengelola" (general wa.me message). Without WHATSAPP_NUMBER the
+//   manager button is not rendered (R4.4); the ask block shows
+//   WHATSAPP_MISSING_NOTE.
+// - From 1024 px: the Figma navigation with anchors to the parts of / (R4.2).
+// No filled button sits in the header, because the one filled button of a
+// screen belongs to its content (R2.2). Clicks on the chatbot buttons before
+// the widget is ready are queued (public-redesign R13.1).
 
 export const ASK_MANAGER_ANCHOR = "tanya-pengelola";
 export const ROOMS_ANCHOR = "kamar";
 export const LOCATION_ANCHOR = "lokasi";
+
+const NAV_LINK_CLASS =
+  "inline-flex min-h-11 items-center rounded-lg px-3 text-[14px] leading-5 font-medium text-ink-2 transition-colors hover:text-primary";
 
 type Props = {
   context?: "catalog" | "room";
@@ -31,32 +38,52 @@ type Props = {
 };
 
 export function CatalogHeader({ context = "catalog", className }: Props) {
-  const askHref = context === "room" ? `/#${ASK_MANAGER_ANCHOR}` : `#${ASK_MANAGER_ANCHOR}`;
+  const anchorBase = context === "room" ? "/" : "";
 
   return (
     <header
-      className={`sticky top-0 z-20 border-b-4 border-sign bg-surface md:static${className ? ` ${className}` : ""}`}
+      className={`sticky top-0 z-20 border-b border-card-line bg-surface md:static${className ? ` ${className}` : ""}`}
     >
       <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3 px-5 py-3 md:max-w-[960px] md:px-6 lg:max-w-[1200px] lg:px-8">
         {/* public-redesign R13.7: the kost name underlines on hover. */}
         <Link href="/" className="group flex min-h-11 min-w-0 items-center gap-3 rounded-xl">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-sign text-surface">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-surface">
             <HomeIcon className="h-5 w-5" />
           </span>
           <span className="min-w-0">
             <span
               data-testid="header-brand-name"
-              className="block text-lg leading-tight font-bold text-ink underline-offset-4 group-hover:underline"
+              className="block text-[15px] leading-[22px] font-semibold text-ink underline-offset-4 group-hover:underline"
             >
               {KOST_NAME}
             </span>
-            <span className="block text-sm text-ink-3">{KOST_CITY}</span>
+            {/* [asumsi] 12 px, not the 11 px Figma "Mikro": the caption rule of
+                docs/tampilan.md (12-13 px). */}
+            <span className="flex items-center gap-1 text-[12px] leading-4 font-medium text-ink-3">
+              <MapPinIcon className="h-3.5 w-3.5 shrink-0" />
+              {KOST_CITY}
+            </span>
           </span>
         </Link>
 
+        <nav aria-label="Navigasi utama" data-testid="header-nav" className="hidden items-center gap-1 lg:flex">
+          <Link href="/" className={NAV_LINK_CLASS} aria-current={context === "catalog" ? "page" : undefined}>
+            Beranda
+          </Link>
+          <a href={`${anchorBase}#${ROOMS_ANCHOR}`} className={NAV_LINK_CLASS}>
+            Kamar
+          </a>
+          <a href={`${anchorBase}#${LOCATION_ANCHOR}`} className={NAV_LINK_CLASS}>
+            Lokasi
+          </a>
+          <Link href={FAQ_PUBLIC_ROUTE} className={NAV_LINK_CLASS}>
+            Biaya &amp; aturan
+          </Link>
+        </nav>
+
         <div className="flex shrink-0 items-center gap-2">
           <Suspense fallback={null}>
-            <CatalogHeaderActions askHref={askHref} />
+            <CatalogHeaderActions />
           </Suspense>
         </div>
       </div>
@@ -64,43 +91,41 @@ export function CatalogHeader({ context = "catalog", className }: Props) {
   );
 }
 
-async function CatalogHeaderActions({ askHref }: { askHref: string }) {
+async function CatalogHeaderActions() {
   await connection();
   const { mlBaseUrl } = getConfig();
   const site = getSiteInfo();
   const waUrl = whatsappGeneralUrl(site.whatsappNumber, site.name);
   const chatbotEnabled = mlBaseUrl !== null;
+  const outline = publicButtonClass({ variant: "outline", size: "md" });
 
   return (
     <>
       {chatbotEnabled && (
-        <OpenChatButton
-          label={CHAT_WIDGET_TITLE}
-          testId="header-chatbot-button"
-          className="hidden min-h-11 items-center justify-center rounded-md border-2 border-control-line bg-surface px-3.5 text-[15px] font-bold text-ink transition-colors hover:border-ink md:inline-flex"
-        />
+        <>
+          <OpenChatButton
+            label={CHAT_WIDGET_TITLE}
+            variant="icon"
+            testId="header-chatbot-icon"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-primary shadow-card md:hidden"
+          />
+          <OpenChatButton
+            label={CHAT_WIDGET_TITLE}
+            testId="header-chatbot-button"
+            className={`max-md:hidden ${outline}`}
+          />
+        </>
       )}
-      {waUrl ? (
+      {waUrl && (
         <a
           href={waUrl}
           target="_blank"
           rel="noopener noreferrer"
           data-testid="header-whatsapp-link"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border-2 border-control-line bg-surface px-3.5 text-[15px] font-bold text-ink transition-colors hover:border-ink"
+          className={`max-md:hidden ${outline}`}
         >
-          <MessageIcon className="h-4 w-4 shrink-0" />
-          <span className="md:hidden">Chat</span>
-          <span className="hidden md:inline">Chat pengelola</span>
-        </a>
-      ) : (
-        <a
-          href={askHref}
-          data-testid="header-whatsapp-fallback"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border-2 border-control-line bg-surface px-3.5 text-[15px] font-bold text-ink transition-colors hover:border-ink"
-        >
-          <MessageIcon className="h-4 w-4 shrink-0" />
-          <span className="md:hidden">Chat</span>
-          <span className="hidden md:inline">Chat pengelola</span>
+          <MessageIcon className="h-[18px] w-[18px] shrink-0" />
+          Tanya pengelola
         </a>
       )}
     </>
