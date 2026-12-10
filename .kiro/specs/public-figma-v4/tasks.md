@@ -20,7 +20,7 @@
   - Test: tabel token sama dengan kode; setiap pasangan memenuhi minimumnya; `text-primary` di atas `bg-primary-soft` ditolak; panel tetap teal (`public-refresh.spec.ts:220` tetap lulus).
   - Catatan: `sign`, `sign-ink-2`, `route-*` belum dihapus (Task 7 dan 21).
 
-- [ ] **Task 2 — Huruf Poppins di halaman publik**
+- [x] **Task 2 — Huruf Poppins di halaman publik** (10 Des 2026; lisensi OFL `log-1861`; `log-1862`–`log-1864`; `docs/testing/public-figma-v4.md`)
   - Requirement: R1.2–R1.6.
   - Langkah: periksa `ofl/poppins/METADATA.pb` dan `OFL.txt` di `google/fonts`, catat sumber, lisensi, dan tanggal di `docs/tampilan.md`; bila bukan OFL, berhenti dan tanya pemilik repo.
   - Berkas: `web/lib/fonts/public-font.ts`, `web/app/globals.css` (`--font-public`), `web/app/(public)/layout.tsx`, `web/e2e/fonts.spec.ts`, `web/tests/skip-link.test.ts`, `docs/keputusan.md` (K5 `public-redesign` diganti).

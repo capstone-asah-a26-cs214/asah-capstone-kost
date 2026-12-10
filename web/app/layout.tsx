@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // No font is loaded here (public-redesign R5.3): the public pages load
-// Atkinson Hyperlegible in app/(public)/layout.tsx, and the manager pages load
+// Poppins in app/(public)/layout.tsx (public-figma-v4), and the manager pages load
 // Plus Jakarta Sans in app/pengelola/layout.tsx (lib/fonts), so no public page
 // downloads the panel family. Until a font variable is set, `font-sans` falls
 // back to the system sans-serif (globals.css). The root error pages load no

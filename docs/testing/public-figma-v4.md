@@ -53,3 +53,44 @@ Catatan:
 
 - Komponen publik belum dirombak. Papan `sign`, jalur `route-*`, dan tombol lama masih tampil, kini dengan tinta, latar, kuning, dan warna status v4.
 - Test e2e yang membaca warna dari `PUBLIC_THEME_OVERRIDES` tetap lulus tanpa perubahan.
+
+## Task 2 — Huruf Poppins di halaman publik
+
+Tanggal: 10 Desember 2026.
+
+Pemeriksaan lisensi dilakukan sebelum mengubah kode. Unduhan baca-saja dari `raw.githubusercontent.com/google/fonts/main/ofl/poppins/` disimpan di `log-1861-poppins-METADATA.pb` dan `log-1861-poppins-OFL.txt`. Hasilnya:
+
+- `license: "OFL"`, `name: "Poppins"`;
+- `OFL.txt`: "Copyright 2020 The Poppins Project Authors", "SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007".
+
+Lisensi OFL membolehkan penyajian web, jadi pekerjaan dilanjutkan.
+
+Berkas yang berubah:
+
+- `web/lib/fonts/public-font.ts`: Poppins 400/500/600/700, `latin`, `swap`, `--font-poppins`.
+- `web/app/globals.css`: `--font-public` membaca `--font-poppins`.
+- Komentar saja: `web/app/(public)/layout.tsx`, `web/app/layout.tsx`, `web/lib/fonts/panel-font.ts`. Dua baris komentar satu-baris diganti mekanis dengan `sed -i`; `git diff` sudah diperiksa.
+- `web/e2e/fonts.spec.ts`.
+- `docs/tampilan.md` "Huruf": Poppins dan lisensinya; aturan "`font-semibold` diganti `font-bold`" dicabut.
+- `docs/keputusan.md`: baris Poppins menggantikan K5 `public-redesign`.
+- `.kiro/specs/public-figma-v4/design.md` 4.1: FV9 direvisi, keempat berat di-*preload*.
+- `.kiro/specs/public-figma-v4/tasks.md` dan `docs/STATUS.md`.
+
+Komponen publik tidak diubah. Kelas `font-bold` yang ada sekarang dirender dengan Poppins 700.
+
+Test lama yang diganti dan padanannya:
+
+| Test lama | Padanan |
+| --- | --- |
+| `fonts.spec.ts` "Atkinson Hyperlegible on the public pages …": 3 test (`/`, `/kamar/E2E-HURUF`, `/biaya-dan-aturan`), keluarga "Atkinson Hyperlegible" | "Poppins on the public pages, served by kost-web (public-figma-v4 R1.2–R1.6)": 3 test yang sama dengan keluarga "Poppins" (hanya berkas Poppins dari `/_next/static/media`, tanpa Google, tanpa Plus Jakarta) |
+
+Test baru: `fonts.spec.ts` "/ declares Poppins in exactly the weights 400, 500, 600, and 700" (R1.2). Kedua test panel tetap; padanannya kini memastikan halaman pengelola tidak memuat berkas Poppins.
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit` | 0 galat | `log-1862-v4-task2-tsc-lint.txt` |
+| `npm run lint` | 0 galat | `log-1862-v4-task2-tsc-lint.txt` |
+| `npm run test:all` | unit 102 / 1722 lulus; emulator 49 / 848 lulus | `log-1863-v4-task2-test-all.txt` |
+| `npm run test:e2e` | 389 lulus, 0 gagal (termasuk 6 test `fonts.spec.ts`) | `log-1864-v4-task2-e2e.txt` |

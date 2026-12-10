@@ -2,17 +2,20 @@ import { expect, test, type Page } from "@playwright/test";
 import { clearFirestore, seedRoom } from "./helpers";
 import { signInAsManager } from "./panel-helpers";
 
-// public-catalog task 4a and public-redesign R5: fonts are served by kost-web
-// (R7.10). next/font downloads them during the build and the pages load them
-// from /_next/static/media; the browser never asks fonts.googleapis.com or
-// fonts.gstatic.com. The public pages use Atkinson Hyperlegible and never
-// download a Plus Jakarta Sans file; the manager pages use Plus Jakarta Sans
-// and never download an Atkinson Hyperlegible file (R5.3). Every font file a
-// page requests is traced to its family through the page's @font-face rules.
-// Checked on a 360 px phone screen. Made-up room:
+// public-catalog task 4a, public-redesign R5, and public-figma-v4 R1.2–R1.6:
+// fonts are served by kost-web (R7.10). next/font downloads them during the
+// build and the pages load them from /_next/static/media; the browser never
+// asks fonts.googleapis.com or fonts.gstatic.com. The public pages use Poppins
+// (Atkinson Hyperlegible before public-figma-v4) and never download a Plus
+// Jakarta Sans file; the manager pages use Plus Jakarta Sans and never
+// download a Poppins file (R1.5). Every font file a page requests is traced
+// to its family through the page's @font-face rules. Checked on a 360 px
+// phone screen. Made-up room:
 //   E2E-HURUF  public
 
-const PUBLIC_FAMILY = "Atkinson Hyperlegible";
+const PUBLIC_FAMILY = "Poppins";
+// public-figma-v4 R1.2: only the weights the Figma type styles use.
+const PUBLIC_WEIGHTS = ["400", "500", "600", "700"];
 const PANEL_FAMILY = "Plus Jakarta Sans";
 const GOOGLE_FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
@@ -110,13 +113,36 @@ async function expectServedFont(
   );
 }
 
-test.describe("Atkinson Hyperlegible on the public pages, served by kost-web (public-redesign R5)", () => {
+test.describe("Poppins on the public pages, served by kost-web (public-figma-v4 R1.2–R1.6)", () => {
   for (const pathname of ["/", "/kamar/E2E-HURUF", "/biaya-dan-aturan"]) {
-    test(`${pathname} loads only Atkinson Hyperlegible from /_next/static/media and nothing from Google`, async ({ page }) => {
+    test(`${pathname} loads only Poppins from /_next/static/media and nothing from Google`, async ({ page }) => {
       const watched = await openAndWatch(page, pathname);
       await expectServedFont(page, watched, PUBLIC_FAMILY, PANEL_FAMILY, "main h1", true);
     });
   }
+
+  test("/ declares Poppins in exactly the weights 400, 500, 600, and 700", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    const weights = await page.evaluate((family) => {
+      const found = new Set<string>();
+      for (const sheet of Array.from(document.styleSheets)) {
+        let rules: CSSRuleList;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          continue;
+        }
+        for (const rule of Array.from(rules)) {
+          if (!(rule instanceof CSSFontFaceRule)) continue;
+          if (rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim() !== family) continue;
+          found.add(rule.style.getPropertyValue("font-weight").trim());
+        }
+      }
+      return [...found].sort();
+    }, PUBLIC_FAMILY);
+    expect(weights).toEqual(PUBLIC_WEIGHTS);
+  });
 });
 
 test.describe("Plus Jakarta Sans on the manager pages, served by kost-web (public-catalog R7.10)", () => {

@@ -162,7 +162,7 @@ Hiasan yang tidak wajib 3:1 (`docs/tampilan.md` "Pengecualian"): garis kartu, la
 | Mikro | 500 | 11/16, 0,2 | pil status, lencana, keterangan kecil |
 
 - Teks 11 px hanya untuk label pendek (pil, lencana, keterangan). Paragraf minimal 13 px.
-- Risiko: empat berkas huruf (sekitar 4 × 8–10 KB latin woff2) dibanding dua berkas Atkinson. Hanya 400 dan 600 yang di-*preload* **[turunan FV9]**; 500 dan 700 dimuat dengan `display: swap`. Dampak diukur di Task Lighthouse.
+- Risiko: empat berkas huruf (sekitar 4 × 8–10 KB latin woff2) dibanding dua berkas Atkinson. Keempat berat di-*preload* oleh `next/font` **[turunan FV9, direvisi 10 Desember 2026 di Task 2]**: rencana awal (hanya 400 dan 600 di-*preload*) tidak bisa dengan satu pemanggilan `next/font`, karena `preload` berlaku untuk seluruh pemanggilan, sedangkan dua pemanggilan menghasilkan dua keluarga huruf berbeda sehingga berat dari pemanggilan kedua tidak dipakai oleh `font-family` yang sama. Dampaknya diukur di Task 20 (Lighthouse); bila skor turun, penyebabnya dilaporkan ke pemilik repo.
 
 ### 4.2 Varian tombol (`v4/Tombol`)
 

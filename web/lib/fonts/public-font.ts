@@ -1,16 +1,18 @@
-import { Atkinson_Hyperlegible } from "next/font/google";
+import { Poppins } from "next/font/google";
 
-// public-redesign R5.1–R5.5 (owner decision K5): Atkinson Hyperlegible on the
-// public pages only, weights 400 and 700 (the family has no others). SIL Open
-// Font License 1.1, "Copyright 2020 Braille Institute of America, Inc."
-// (google/fonts ofl/atkinsonhyperlegible METADATA.pb and OFL.txt, read
+// public-figma-v4 R1.2–R1.6 (owner decision K2, 10 December 2026; replaces
+// Atkinson Hyperlegible of public-redesign K5): Poppins on the public pages
+// only, weights 400, 500, 600, and 700, the ones the Figma "v4 Biru" type
+// styles use. Poppins is not a variable font, so each weight is its own file.
+// SIL Open Font License 1.1, "Copyright 2020 The Poppins Project Authors"
+// (google/fonts ofl/poppins METADATA.pb, `license: "OFL"`, and OFL.txt, read
 // 10 December 2026; docs/tampilan.md, "Huruf"). next/font downloads the files
 // during `npm run build` and serves them from /_next/static/media, so the
 // browser asks nothing of Google (public-catalog R7.10). Kept in its own module
 // so only app/(public)/layout.tsx imports it, and the panel never loads it.
-export const publicFont = Atkinson_Hyperlegible({
-  weight: ["400", "700"],
+export const publicFont = Poppins({
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-atkinson",
+  variable: "--font-poppins",
 });
