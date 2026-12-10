@@ -195,20 +195,22 @@ async function expectFilterBarAboveList(page: Page): Promise<void> {
   expect(filterBox.x + filterBox.width).toBeLessThan(heroBox.x + heroBox.width);
 }
 
-// public-redesign R6.4 (design.md 6.3, 6.4): "Lokasi" (3fr) left of "Bagikan
-// katalog" (2fr), equal height, under everything above it.
+// public-figma-v4 Task 9 (design.md 6.2 Lokasi [asumsi] (d)) replaced the
+// band of public-redesign R6.4 ("Lokasi" 3fr left of "Bagikan katalog" 2fr):
+// this catalogue has no FAQ entries, so "Lokasi" spans the content width
+// under everything above it, and "Bagikan katalog" spans it under "Lokasi".
 async function expectBand(page: Page, above: { y: number; height: number } | null): Promise<void> {
   const loc = await page.getByTestId("site-location").boundingBox();
   const share = await page.getByTestId("share-catalog").boundingBox();
-  expect(loc && share && above).toBeTruthy();
-  if (!loc || !share || !above) return;
+  const hero = await page.getByTestId("hero-sign").boundingBox();
+  expect(loc && share && above && hero).toBeTruthy();
+  if (!loc || !share || !above || !hero) return;
   expect(loc.y).toBeGreaterThanOrEqual(above.y + above.height);
-  expect(Math.abs(loc.y - share.y)).toBeLessThanOrEqual(2);
-  expect(loc.x + loc.width).toBeLessThanOrEqual(share.x);
-  expect(Math.abs(loc.height - share.height)).toBeLessThanOrEqual(2);
-  // 3fr : 2fr less the gap (24 px) between them.
-  expect(loc.width / share.width).toBeGreaterThan(1.4);
-  expect(loc.width / share.width).toBeLessThan(1.6);
+  expect(share.y).toBeGreaterThanOrEqual(loc.y + loc.height);
+  for (const box of [loc, share]) {
+    expect(Math.abs(box.x - hero.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.width - hero.width)).toBeLessThanOrEqual(2);
+  }
 }
 
 function boxesOverlap(

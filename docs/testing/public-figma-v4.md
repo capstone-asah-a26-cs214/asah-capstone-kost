@@ -592,3 +592,91 @@ Hasil:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1907-v4-task8-tsc-lint.txt` |
 | `npm run test:all` | unit 104 / 1760 lulus; emulator 49 / 848 lulus | `log-1908-v4-task8-test-all.txt` |
 | `npm run test:e2e` | 410 lulus, 0 gagal | `log-1909-v4-task8-e2e.txt` |
+
+## Task 9 — Ajakan survei, lokasi, "Paling banyak ditanyakan", dan kaki
+
+Tanggal: 11 Desember 2026. Requirement R12.1–R12.4 dan R13.1–R13.5.
+
+Berkas yang berubah:
+
+- Baru `web/components/catalog/survey-invite.tsx`:
+  - `pickSurveyEntry` mengambil entri `survei` pertama dari daftar entri publik yang sama.
+  - `SurveyInvite` menampilkan judul dan teks dari entri itu, dengan tautan `whatsappGeneralUrl` yang sudah ada.
+  - Tidak ada templat baru dan tidak ada jadwal survei di kode.
+- `web/components/catalog/site-location.tsx`:
+  - kartu v4;
+  - "Buka di Google Maps" menjadi tombol Garis Sedang (`publicButtonClass`), dengan `data-testid="open-in-maps"`;
+  - peta tetap minimal 240 px;
+  - perubahan ini berlaku juga di halaman kamar.
+- `web/components/catalog/most-asked-rooms.tsx`: kartu v4, dan pemisah `" · "` diganti koma (R13.4).
+- `web/components/catalog/catalog-contact.tsx`:
+  - `CatalogBand` dipecah, dan `CatalogShare` menjadi kartu sendiri;
+  - `CatalogFooter` menjadi kaki navy v4 dengan kolom "Jelajahi" dan "Bantuan" mulai 1024 px. Tanpa nomor WA, kolom Bantuan menampilkan `WHATSAPP_MISSING_NOTE`.
+- `web/app/(public)/page.tsx`:
+  - "Lokasi" di kiri tanya-jawab Beranda mulai 1024 px, atau selebar halaman bila tanya-jawab tidak dirender;
+  - urutan berikutnya: ajakan survei, "Bagikan katalog", lalu kaki dengan `chatbotEnabled`.
+- Dokumen:
+  - `.kiro/specs/public-figma-v4/design.md` 6.2 berisi **[asumsi]** Task 9 untuk "Paling banyak ditanyakan", Lokasi, Ajakan survei, dan Kaki, ditulis sebelum kode;
+  - `docs/tampilan.md`.
+
+Asumsi yang perlu dikonfirmasi pemilik:
+
+- Peta tetap 240 px (Figma 150 px).
+- Tombol survei di bawah 1024 px berwarna putih dengan teks `primary-strong`.
+- Keterangan kaki memakai 12 px, bukan Mikro 11.
+- *Koreksi* R13.3: status memuat "Paling banyak ditanyakan" 128 px (`min-h-32`), bukan 176 px, sejak Task 7 (`log-1896`).
+
+Test lama yang diganti atau disesuaikan, beserta padanannya:
+
+| Test lama | Padanan |
+| --- | --- |
+| `catalog-layout.test.ts` "is navy with white and light-blue text, and keeps the same words" (papan `sign`) | "is navy with white text and the same locked note in light blue" (`on-navy bg-navy`; teks keterangan dikunci sama persis) |
+| `catalog-layout.test.ts` "keeps every link it may get white and underlined" | "has the two link columns from 1024 px only, light blue, underlined, 44 px high" dan "shows the missing-number note in Bantuan without a number, and no chatbot button without JS" |
+| `catalog-layout.test.ts` "sits after <main>, across the whole width" | nama sama: `<CatalogFooter site={site} chatbotEnabled={…} />` |
+| `catalog-layout.test.ts` "keeps the phone order: rooms, then most asked, then the ask card, then the band" | "keeps the phone order: rooms, most asked, ask card, location, questions, survey, share" |
+| `catalog-layout.test.ts` "gives Lokasi 3fr and Bagikan katalog 2fr in the band" | "puts Lokasi left of the questions from 1024 px, or across the row without them" |
+| `room-filter-view.test.ts` "passes searchParams only to CatalogRooms…" | nama sama: memeriksa `SiteLocation`, `SurveyInvite`, `CatalogShare`, dan kaki baru; tetap satu `searchParams` |
+| `most-asked-view.test.ts` "writes the type and the name, or the type alone" (`" · "`) | "writes the type and the name split by a comma, or the type alone" (R13.4; tanpa `·`) |
+| `most-asked.spec.ts:146` `"Standar · Kamar depan"` | `"Standar, Kamar depan"` (R13.4) |
+| `public-refresh.spec.ts` "the public pages use … ink underlined links and an ink focus line": bagian "Buka di Google Maps" berwarna `ink` bergaris bawah | tombol Garis: teks dan tepi `#2563EB`, latar putih, ≥ 44 px; fokus tetap `ink` 3 px (dibaca dengan `expect.poll` karena `transition-colors`) |
+| `public-refresh.spec.ts` "at W px the footer is navy with white and light-blue text" (×2, `sign`/`sign-ink-2`, tautan putih) | "at W px the footer is navy with white text and a light-blue note" (×2): latar `#0F1E4A`, nama dan alamat putih, keterangan `#E8EFFE`, 5 tautan `#E8EFFE` bergaris bawah di 1280 px dan 0 di 360 px |
+| `responsive-public.spec.ts` `expectBand` (Lokasi 3fr di kiri Bagikan 2fr, sama tinggi) | `expectBand`: katalog uji tanpa FAQ, jadi Lokasi selebar isi di bawah bagian sebelumnya dan Bagikan selebar isi di bawah Lokasi |
+
+Test baru:
+
+- `survey-invite.test.ts` (unit, 6 test):
+  - `pickSurveyEntry`;
+  - tidak dirender tanpa entri;
+  - judul dan teks dari entri, dengan satu tautan umum;
+  - tanpa nomor hanya teks;
+  - kelas tombol putih di bawah 1024 px dan Kuning mulai 1024 px;
+  - tanpa jadwal atau pesan WA baru di kode, dan halaman memakai `whatsappGeneralUrl`.
+- `public-figma-v4.spec.ts` (e2e, 5 test):
+  - Ajakan survei:
+    - entri `survei` draf tidak tampil;
+    - entri terverifikasi tampil dengan judul dan teks dari entri;
+    - `href` sama dengan tautan umum "Ada pertanyaan?", ≥ 44 px;
+    - di 360 px putih, di 1280 px Kuning;
+    - letaknya sesudah lokasi dan sebelum bagikan.
+  - Server tanpa nomor (`BARE_SITE_SERVER`): ajakan survei tanpa tautan, dan kolom Bantuan menampilkan catatan tanpa `wa.me`.
+  - 1280 px: Lokasi di kiri tanya-jawab, alamat tampil, peta ≥ 240 px, tombol peta ≥ 44 px.
+  - 360 px: tombol peta selebar kartu.
+  - Kaki:
+    - di 1280 px, kolom Jelajahi menuju target yang ada dan setiap tautan ≥ 44 px;
+    - kolom Bantuan: Biaya & aturan, Tanya pengelola sama dengan tautan umum, dan Tanya chatbot membuka panel;
+    - di 360 px kolom tautan tersembunyi dan keterangan terkunci tetap ada.
+
+  Alamat yang tetap tampil saat peta gagal sudah dicakup `site-location.spec.ts`, yang tetap lulus tanpa diubah.
+
+Run terarah dan test yang diubah setelah gagal (diff: `log-1912-task9-tests-changed-after-failure.diff`):
+
+- `log-1910` (8 berkas spec): 192 lulus, 1 gagal, yaitu `public-figma-v4.spec.ts:435` "the survey invite shows only with a verified survei entry …". Penyebabnya warna tombol dibaca saat transisi setelah ukuran layar berubah (`Received: rgb(255, 255, 255), rgb(29, 78, 216)`). Test baru ini diubah memakai `expect.poll`.
+- `log-1911`: 5 test Task 9 lulus.
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1913-v4-task9-tsc-lint.txt` |
+| `npm run test:all` | unit 105 / 1768 lulus; emulator 49 / 848 lulus | `log-1914-v4-task9-test-all.txt` |
+| `npm run test:e2e` | 415 lulus, 0 gagal | `log-1915-v4-task9-e2e.txt` |

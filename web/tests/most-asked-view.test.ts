@@ -101,10 +101,12 @@ describe("MostAskedView with rooms (CP1; R1.2 to R1.7)", () => {
     ]);
   });
 
-  it("writes the type and the name, or the type alone", () => {
-    expect(text(html)).toContain("Standar · Kamar depan");
+  // public-figma-v4 R13.4 (Task 9): a comma like the other cards, no " · ".
+  it("writes the type and the name split by a comma, or the type alone", () => {
+    expect(text(html)).toContain("Standar, Kamar depan");
     expect(text(html)).toContain("Besar");
-    expect(text(html)).not.toContain("Besar ·");
+    expect(text(html)).not.toContain("Besar,");
+    expect(text(html)).not.toContain("·");
   });
 
   it("labels only the simulated room (R5.6)", () => {

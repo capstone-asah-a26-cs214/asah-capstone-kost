@@ -143,7 +143,7 @@ test.describe("the section in the catalogue (popular-rooms task 4)", () => {
       `${SOURCE_LABEL}, ${formatClickPeriod({ start: wibDay(29, now), end: wibDay(0, now), days: 30 })}.`,
     );
     await expect(section(page).locator('[data-code="E2E-P-A1"]')).toHaveAttribute("href", "/kamar/E2E-P-A1");
-    await expect(section(page).locator('[data-code="E2E-P-A1"]')).toContainText("Standar · Kamar depan");
+    await expect(section(page).locator('[data-code="E2E-P-A1"]')).toContainText("Standar, Kamar depan");
   });
 
   test("labels the simulated room that has clicks, without moving it (R5.5, R5.6)", async ({ page }) => {

@@ -150,18 +150,30 @@ test.describe("public page tokens (R2.5, R2.6)", () => {
       ).toBe(PUBLIC_THEME_OVERRIDES.accent);
     }
 
+    // public-figma-v4 Task 9 (R13.1; design.md 6.2 Lokasi [asumsi] (c))
+    // replaced "an ink underlined link": "Buka di Google Maps" is the
+    // outlined button (white, 1.5 px blue edge, blue text, at least 44 px);
+    // the focus line stays ink 3 px.
     await page.goto("/");
     const mapsLink = page.getByTestId("site-location").getByRole("link", { name: "Buka di Google Maps" });
     await expect(mapsLink).toBeVisible();
-    expect(await mapsLink.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
-    expect(await mapsLink.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain("underline");
+    const look = await mapsLink.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { color: style.color, edge: style.borderTopColor, ground: style.backgroundColor, height: el.getBoundingClientRect().height };
+    });
+    expect(look.color).toBe(rgb("#2563EB"));
+    expect(look.edge).toBe(rgb("#2563EB"));
+    expect(look.ground).toBe(WHITE);
+    expect(look.height).toBeGreaterThanOrEqual(44);
     await page.keyboard.press("Tab");
     await mapsLink.focus();
-    const focus = await mapsLink.evaluate((el) => {
-      const style = getComputedStyle(el);
-      return { matches: el.matches(":focus-visible"), color: style.outlineColor, style: style.outlineStyle, width: style.outlineWidth };
-    });
-    expect(focus).toEqual({ matches: true, color: PUBLIC_INK, style: "solid", width: "3px" });
+    expect(await mapsLink.evaluate((el) => el.matches(":focus-visible"))).toBe(true);
+    // transition-colors also moves the outline colour; read it once settled.
+    await expect.poll(() => mapsLink.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(PUBLIC_INK);
+    expect(await mapsLink.evaluate((el) => [getComputedStyle(el).outlineStyle, getComputedStyle(el).outlineWidth])).toEqual([
+      "solid",
+      "3px",
+    ]);
   });
 
   test("'Belum terkonfirmasi' is a grey dashed pill on the public pages and stays yellow in the panel (public-redesign R3)", async ({
@@ -438,19 +450,26 @@ test.describe("the opening is in the first HTML, without reserved space (R1.1a, 
 // underlined. Computed colours, so the contrast pairs of docs/tampilan.md
 // (surface/sign 13,24; sign-ink-2/sign 9,00) are the colours on screen.
 test.describe("catalogue footer and panel titles (public-redesign R6.6, R6.7)", () => {
+  // public-figma-v4 Task 9 (R13.5; design.md 6.2 Kaki [asumsi]) replaced "the
+  // footer is navy (sign) with white and light-blue (sign-ink-2) text": the
+  // footer is v4 navy with white name and address, the locked note in
+  // primary-soft, and from 1024 px light-blue underlined links.
   for (const size of [SIZES[0], SIZES[3]]) {
-    test(`at ${size.width} px the footer is navy with white and light-blue text`, async ({ page }) => {
+    test(`at ${size.width} px the footer is navy with white text and a light-blue note`, async ({ page }) => {
       await page.setViewportSize(size);
       await openCatalog(page);
       const footer = page.locator('[data-theme="public"] [data-testid="catalog-footer"]');
       await expect(footer).toBeVisible();
-      expect(await footer.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
-      const colours = await footer.locator("p").evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
-      expect(colours).toEqual([WHITE, rgb("#C9D6E8")]);
-      const links = await footer.locator("a").evaluateAll((els) =>
+      expect(await footer.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#0F1E4A"));
+      const colours = await footer
+        .locator("p:visible")
+        .evaluateAll((els) => els.map((el) => getComputedStyle(el).color));
+      expect(colours.slice(0, 3)).toEqual([WHITE, WHITE, rgb("#E8EFFE")]);
+      const links = await footer.locator("a:visible").evaluateAll((els) =>
         els.map((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine]),
       );
-      for (const link of links) expect(link).toEqual([WHITE, "underline"]);
+      expect(links.length).toBe(size.width >= 1024 ? 5 : 0);
+      for (const link of links) expect(link).toEqual([rgb("#E8EFFE"), "underline"]);
     });
   }
 

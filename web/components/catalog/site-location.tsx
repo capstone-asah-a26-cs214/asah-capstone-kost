@@ -4,13 +4,21 @@ import type { SiteInfo } from "@/lib/server/site";
 import { LOCATION_ANCHOR } from "./catalog-header";
 import { MapPreview, type MapPreviewSource } from "./map-preview";
 import { PanelTitle } from "./panel-title";
+import { publicButtonClass } from "./public-button";
 
 // The "Lokasi" card of the catalogue and the room page (public-catalog R5.1
 // to R5.8; responsive-public R2, R3). The address from KOST_ADDRESS is always
 // shown outside the map so it never waits for the map and stays when the map
 // fails (R5.4).
+//
+// public-figma-v4 R13.1, R13.2 (design.md 6.2 Lokasi, Task 9 [asumsi] (a) to
+// (c)): the white v4 card (corner 20, card shadow) and "Buka di Google Maps"
+// as the outlined button of size md, the width of the card on a phone. The
+// map keeps its 240 px minimum (Figma 150 px). Same component on the room
+// page.
 
 export const OPEN_IN_MAPS_LABEL = "Buka di Google Maps";
+const MAPS_BUTTON_CLASS = `${publicButtonClass({ variant: "outline", size: "md" })} w-full md:w-auto`;
 
 type Props = {
   site: SiteInfo;
@@ -34,7 +42,8 @@ export function SiteLocation({ site, className, desktopTwoColumn = false, wideMa
       href={mapsHref}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex min-h-11 items-center text-base font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2${twoCol ? " lg:col-start-1 lg:row-start-2 lg:self-start" : ""}`}
+      data-testid="open-in-maps"
+      className={`${MAPS_BUTTON_CLASS}${twoCol ? " lg:col-start-1 lg:row-start-2 lg:self-start" : ""}`}
     >
       {OPEN_IN_MAPS_LABEL}
     </a>
@@ -45,7 +54,7 @@ export function SiteLocation({ site, className, desktopTwoColumn = false, wideMa
       id={LOCATION_ANCHOR}
       aria-labelledby="site-location-title"
       data-testid="site-location"
-      className={`md:scroll-mt-20 rounded-xl border border-card-line bg-surface p-5${className ? ` ${className}` : ""}`}
+      className={`md:scroll-mt-20 rounded-[20px] bg-surface p-5 shadow-card${className ? ` ${className}` : ""}`}
     >
       <div
         className={

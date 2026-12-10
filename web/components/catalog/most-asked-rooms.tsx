@@ -23,9 +23,11 @@ export const MOST_ASKED_FAILED_TEXT = "Daftar ini belum bisa dimuat. Muat ulang 
 // number of the <ol> item is not the rank when rooms are tied.
 export const RANK_LABEL = "Peringkat";
 
-// public-redesign R6.4, R6.6: a panel of the side column (CatalogAside), which
-// places it; its own classes no longer pick a grid cell.
-const CARD_CLASS = "space-y-3 rounded-xl border border-card-line bg-surface p-5";
+// public-redesign R6.4, R6.6: the page places the panel; its own classes pick
+// no grid cell. public-figma-v4 R13.3, R13.4 (Task 9): the white v4 card
+// (corner 20, card shadow), and the type and name split by a comma like the
+// other cards.
+const CARD_CLASS = "space-y-3 rounded-[20px] bg-surface p-5 shadow-card lg:p-6";
 
 // The section on the page, in its own Suspense boundary (R4.1). Read on every
 // request, never from a cache, so a new click counts on the next request
@@ -120,7 +122,7 @@ function MostAskedContent({ result }: { result: MostAskedResult }) {
                     )}
                   </span>
                   <span className="block text-[13px] text-ink-2">
-                    {room.name ? `${room.roomType} · ${room.name}` : room.roomType}
+                    {room.name ? `${room.roomType}, ${room.name}` : room.roomType}
                   </span>
                   <span data-testid="most-asked-clicks" className="block text-[13px] font-bold text-ink">
                     {`${room.whatsappClicks} ${result.countLabel}`}

@@ -56,7 +56,7 @@
   - Berkas: baru `web/lib/kost-facts.ts` (`pickKostFacts`), baru `web/components/catalog/kost-facts.tsx`, baru `web/components/catalog/home-faq.tsx`, `web/app/(public)/page.tsx` (`loadPublicFaqEntries` di `Promise.all` yang sama, menggantikan `readCatalogFaqLinkShown`).
   - Test unit: `pickKostFacts` melewati topik tanpa entri, tidak memakai entri yang belum terverifikasi atau nonaktif, butir listrik dari profil. Test e2e: bagian tidak dirender bila FAQ kosong atau gagal; masuk tengah bulan dan sekamar berdua hanya dengan entri terverifikasi; akordeon terbuka tanpa JS; baris `<summary>` minimal 44 px.
 
-- [ ] **Task 9 — Ajakan survei, lokasi, "Paling banyak ditanyakan", dan kaki**
+- [x] **Task 9 — Ajakan survei, lokasi, "Paling banyak ditanyakan", dan kaki** (11 Des 2026; `log-1910`–`log-1915`, run terarah gagal 1 lalu diperbaiki, gerbang lulus; `docs/testing/public-figma-v4.md`)
   - Requirement: R12.1–R12.4, R13.1–R13.5.
   - Berkas: baru `web/components/catalog/survey-invite.tsx`, `web/components/catalog/site-location.tsx`, `web/components/catalog/most-asked-rooms.tsx` (pemisah `" · "` di baris 122 diganti koma), `CatalogFooter`, `catalog-contact.tsx`.
   - Test: ajakan survei hanya dengan entri `survei` terverifikasi dan memakai `whatsappGeneralUrl` (tanpa templat baru); alamat tetap tampil saat peta gagal (`site-location.spec.ts`); `most-asked.spec.ts` tetap lulus; teks footer terkunci tidak berubah; tautan kaki desktop.

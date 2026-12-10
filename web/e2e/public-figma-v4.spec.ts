@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
+import { BARE_SITE_SERVER, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { signInAsManager } from "./panel-helpers";
 
@@ -427,6 +428,125 @@ test.describe("'Kenapa di sini' and the home questions (public-figma-v4 Task 8, 
     } finally {
       await context.close();
     }
+  });
+});
+
+test.describe("survey invite, location, most asked, and footer (public-figma-v4 Task 9, R12, R13)", () => {
+  test("the survey invite shows only with a verified survei entry, from its text, with the general WhatsApp link (R12.1–R12.3)", async ({
+    page,
+  }) => {
+    await seedFaq("survei", "Survei draf? (uji draf)", { status: "draft" });
+    await page.goto("/");
+    await expect(page.getByTestId("site-location")).toBeVisible();
+    await expect(page.getByTestId("survey-invite")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("(uji draf)");
+
+    await seedFaq("survei", "Kapan bisa lihat kamar? (uji)");
+    await page.goto("/");
+    const invite = page.getByTestId("survey-invite");
+    await expect(invite.getByRole("heading", { level: 2 })).toHaveText("Kapan bisa lihat kamar? (uji)");
+    await expect(invite.getByTestId("survey-invite-text")).toHaveText("Jawaban Kapan bisa lihat kamar? (uji)");
+    const link = invite.getByRole("link", { name: "Tanya pengelola" });
+    await expect(link).toHaveCount(1);
+    // The general message of "Ada pertanyaan?", not a new template.
+    const general = await page.getByTestId("ask-manager-link").getAttribute("href");
+    expect(general).toMatch(/^https:\/\/wa\.me\//);
+    await expect(link).toHaveAttribute("href", general ?? "");
+    await expect(link).toHaveAttribute("target", "_blank");
+    expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    // Below 1024 px: white with strong blue text on the blue card.
+    expect(await invite.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
+    expect(await link.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color])).toEqual([
+      "rgb(255, 255, 255)",
+      rgb("#1D4ED8"),
+    ]);
+    // After the location and the questions, before the share card.
+    const [location, survey, share] = await Promise.all(
+      ["site-location", "survey-invite", "share-catalog"].map((id) => page.getByTestId(id).boundingBox()),
+    );
+    expect(survey?.y ?? 0).toBeGreaterThanOrEqual((location?.y ?? 0) + (location?.height ?? 0));
+    expect(share?.y ?? 0).toBeGreaterThanOrEqual((survey?.y ?? 0) + (survey?.height ?? 0));
+
+    // From 1024 px the yellow fill; transition-colors moves the colours, so
+    // read them once settled.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect
+      .poll(() => link.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]))
+      .toEqual([rgb(PUBLIC_THEME_OVERRIDES.accent), rgb(PUBLIC_THEME_OVERRIDES.ink)]);
+  });
+
+  test("without a WhatsApp number the survey invite holds only text and the footer shows the note (R12.4, R13.5)", async ({
+    page,
+  }) => {
+    await seedFaq("survei", "Kapan bisa lihat kamar? (uji)");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${serverUrl(BARE_SITE_SERVER.port)}/`);
+    const invite = page.getByTestId("survey-invite");
+    await expect(invite).toContainText("Kapan bisa lihat kamar? (uji)");
+    await expect(invite.getByRole("link")).toHaveCount(0);
+    const help = page.getByTestId("footer-help");
+    await expect(help.getByTestId("whatsapp-missing")).toHaveText("Kontak WhatsApp pengelola belum tersedia.");
+    await expect(help.locator('a[href^="https://wa.me/"]')).toHaveCount(0);
+  });
+
+  test("at 1280 px 'Lokasi' sits left of the questions; the address stays and the map keeps 240 px (R13.1, R13.2)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await page.goto("/");
+    const location = page.getByTestId("site-location");
+    await expect(location.getByTestId("site-address")).toBeVisible();
+    await expect(page.getByTestId("home-faq")).toBeVisible();
+    const [loc, faq] = await Promise.all([location.boundingBox(), page.getByTestId("home-faq").boundingBox()]);
+    expect(loc && faq).toBeTruthy();
+    if (!loc || !faq) return;
+    expect(Math.abs(loc.y - faq.y)).toBeLessThanOrEqual(2);
+    expect(faq.x).toBeGreaterThanOrEqual(loc.x + loc.width);
+    expect((await location.getByTestId("map-placeholder").boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(240);
+    const maps = location.getByRole("link", { name: "Buka di Google Maps" });
+    expect((await maps.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  });
+
+  test("at 360 px 'Buka di Google Maps' is an outlined button the width of the card (R13.1)", async ({ page }) => {
+    await page.goto("/");
+    const location = page.getByTestId("site-location");
+    const maps = location.getByRole("link", { name: "Buka di Google Maps" });
+    await expect(maps).toBeVisible();
+    const [card, button] = await Promise.all([location.boundingBox(), maps.boundingBox()]);
+    // The card has 20 px of padding on each side.
+    expect(Math.abs((button?.width ?? 0) - ((card?.width ?? 0) - 40))).toBeLessThanOrEqual(2);
+    expect(button?.height ?? 0).toBeGreaterThanOrEqual(44);
+  });
+
+  test("at 1280 px the footer has Jelajahi and Bantuan links that reach their targets; at 360 px it has none (R13.5)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await expect(page.getByTestId("status-grid")).toBeVisible();
+    const explore = page.getByTestId("footer-explore");
+    const help = page.getByTestId("footer-help");
+    await expect(explore.getByRole("heading")).toHaveText("Jelajahi");
+    await expect(help.getByRole("heading")).toHaveText("Bantuan");
+    await expect(explore.getByRole("link")).toHaveText(["Semua kamar", "Status kamar", "Lokasi"]);
+    for (const link of await explore.getByRole("link").all()) {
+      const href = (await link.getAttribute("href")) ?? "";
+      await expect(page.locator(href), href).toHaveCount(1);
+      expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    await expect(help.getByRole("link", { name: "Biaya & aturan" })).toHaveAttribute("href", "/biaya-dan-aturan");
+    const general = await page.getByTestId("ask-manager-link").getAttribute("href");
+    await expect(help.getByRole("link", { name: "Tanya pengelola" })).toHaveAttribute("href", general ?? "");
+    // ML_BASE_URL is set on this server and JavaScript runs.
+    await expect(help.getByRole("button", { name: "Tanya chatbot" })).toBeVisible();
+    await help.getByRole("button", { name: "Tanya chatbot" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect(explore).toBeHidden();
+    await expect(help).toBeHidden();
+    await expect(page.getByTestId("catalog-footer")).toContainText(
+      "Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang.",
+    );
   });
 });
 

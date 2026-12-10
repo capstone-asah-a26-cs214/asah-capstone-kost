@@ -12,29 +12,57 @@ import { stripComments } from "./helpers/source-text";
 // column, the band, the panel titles, and the navy footer of the catalogue.
 
 const read = (...parts: string[]) => stripComments(readFileSync(path.join(webRoot, ...parts), "utf8"));
-const SITE = { name: "Kost Contoh", address: "Jalan Contoh 1" };
+// Made-up values only: an example number, not the kost's.
+const SITE = { name: "Kost Contoh", address: "Jalan Contoh 1", whatsappNumber: "6281200000000" };
 
-describe("catalogue footer on the sign board (R6.7, Q3)", () => {
+// public-figma-v4 Task 9 (R13.5; design.md 6.2 Kaki [asumsi]) replaced the
+// tests of the sign-board footer of public-redesign R6.7 (Q3).
+describe("catalogue footer on navy (public-figma-v4 R13.5)", () => {
   const html = renderToStaticMarkup(createElement(CatalogFooter, { site: SITE }));
 
-  it("is navy with white and light-blue text, and keeps the same words", () => {
-    expect(html).toMatch(/^<footer data-testid="catalog-footer" class="on-sign bg-sign">/);
-    expect(html).toMatch(/<p class="[^"]*text-surface[^"]*">.*Kost Contoh, Jalan Contoh 1/);
-    expect(html).toContain(`<p class="max-w-[70ch] text-[13px] text-sign-ink-2">${CATALOG_FOOTNOTE}</p>`);
-    // No muted ink on navy: only surface and sign-ink-2 are tested pairs on sign.
-    expect(html).not.toMatch(/text-ink(-[23])?\b/);
+  it("is navy with white text and the same locked note in light blue", () => {
+    expect(html).toMatch(/^<footer data-testid="catalog-footer" class="on-navy bg-navy">/);
+    expect(html).toMatch(/<p class="[^"]*text-surface[^"]*">.*Kost Contoh<\/p>/);
+    expect(html).toMatch(/data-testid="footer-address" class="[^"]*text-surface[^"]*">.*Jalan Contoh 1/);
+    expect(html).toContain(`<p class="max-w-[70ch] text-[12px] leading-4 text-primary-soft">${CATALOG_FOOTNOTE}</p>`);
+    expect(CATALOG_FOOTNOTE).toBe("Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang.");
+    // Only surface and primary-soft are tested pairs on navy.
+    expect(html).not.toMatch(/text-ink(-[23])?\b|text-sign-ink-2/);
   });
 
-  it("keeps every link it may get white and underlined", () => {
+  it("has the two link columns from 1024 px only, light blue, underlined, 44 px high", () => {
+    expect(html).toMatch(/<nav aria-labelledby="footer-explore-title" data-testid="footer-explore" class="hidden lg:block">/);
+    expect(html).toMatch(/<nav aria-labelledby="footer-help-title" data-testid="footer-help" class="hidden lg:block">/);
+    const hrefs = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href);
+    expect(hrefs.slice(0, 4)).toEqual(["#kamar", "#status-kamar", "#lokasi", "/biaya-dan-aturan"]);
+    expect(hrefs[4]).toMatch(/^https:\/\/wa\.me\/6281200000000\?text=/);
     const links = html.match(/<a [^>]*>/g) ?? [];
-    for (const link of links) expect(link).toMatch(/text-surface[^"]*underline|underline[^"]*text-surface/);
+    expect(links).toHaveLength(5);
+    for (const link of links) {
+      expect(link).toContain("text-primary-soft");
+      expect(link).toContain("underline");
+      expect(link).toContain("min-h-11");
+    }
     const source = read("components", "catalog", "catalog-contact.tsx");
     expect(source).toMatch(/export function CatalogFooter[\s\S]*?pb-28/);
   });
 
+  it("shows the missing-number note in Bantuan without a number, and no chatbot button without JS", () => {
+    const missing = renderToStaticMarkup(
+      createElement(CatalogFooter, { site: { ...SITE, whatsappNumber: null }, chatbotEnabled: true }),
+    );
+    expect(missing).not.toContain("wa.me");
+    expect(missing).toContain('data-testid="whatsapp-missing"');
+    expect(missing).toContain("Kontak WhatsApp pengelola belum tersedia.");
+    // OpenChatButton renders nothing before JavaScript runs.
+    expect(missing).not.toContain("footer-chatbot-button");
+    const source = read("components", "catalog", "catalog-contact.tsx");
+    expect(source).toMatch(/\{chatbotEnabled && \(\s*<li>\s*<OpenChatButton label=\{CHAT_WIDGET_TITLE\}/);
+  });
+
   it("sits after <main>, across the whole width", () => {
     const page = read("app", "(public)", "page.tsx");
-    expect(page).toMatch(/<\/main>\s*<CatalogFooter site=\{site\} \/>/);
+    expect(page).toMatch(/<\/main>\s*<CatalogFooter site=\{site\} chatbotEnabled=\{getConfig\(\)\.mlBaseUrl !== null\} \/>/);
   });
 });
 
@@ -70,13 +98,21 @@ describe("side column and band (R6.4, R6.5)", () => {
   // and "is 8/12 and 4/12 from 1024 px, with a sticky side column": the
   // sticky side column is gone (design.md 6.2 [asumsi] (b)); the order of the
   // parts and the 8/4 grid stay.
-  it("keeps the phone order: rooms, then most asked, then the ask card, then the band", () => {
-    const list = page.indexOf("<CatalogRooms");
-    const mostAsked = page.indexOf("<MostAskedRooms />");
-    const ask = page.indexOf("<CatalogAsk />");
-    const band = page.indexOf("<CatalogBand />");
-    expect(list).toBeGreaterThan(0);
-    expect([list < mostAsked, mostAsked < ask, ask < band]).toEqual([true, true, true]);
+  // public-figma-v4 Task 9 replaced "…then the band": the band is split
+  // (design.md 6.2 Lokasi [asumsi] (d)).
+  it("keeps the phone order: rooms, most asked, ask card, location, questions, survey, share", () => {
+    const at = [
+      "<CatalogRooms",
+      "<MostAskedRooms />",
+      "<CatalogAsk />",
+      "<SiteLocation",
+      "<HomeFaq",
+      "<SurveyInvite",
+      "<CatalogShare",
+    ].map((part) => page.indexOf(part));
+    expect(at[0]).toBeGreaterThan(0);
+    for (let i = 1; i < at.length; i++) expect(at[i], `part ${i}`).toBeGreaterThan(at[i - 1]);
+    expect(page).not.toContain("<CatalogBand");
     expect(page).not.toContain("<aside");
   });
 
@@ -87,9 +123,14 @@ describe("side column and band (R6.4, R6.5)", () => {
     expect(page).not.toContain("lg:sticky");
   });
 
-  it("gives Lokasi 3fr and Bagikan katalog 2fr in the band", () => {
-    const source = read("components", "catalog", "catalog-contact.tsx");
-    expect(source).toContain("md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
-    expect(source).toMatch(/<SiteLocation site=\{site\} wideMap \/>[\s\S]*data-testid="share-catalog"/);
+  // public-figma-v4 Task 9 replaced "gives Lokasi 3fr and Bagikan katalog 2fr
+  // in the band".
+  it("puts Lokasi left of the questions from 1024 px, or across the row without them", () => {
+    expect(page).toContain("const homeFaqShown = faqEntries !== null && faqEntries.length > 0;");
+    expect(page).toMatch(
+      /<SiteLocation\s+site=\{site\}\s+wideMap\s+className=\{homeFaqShown \? "md:col-span-2 lg:col-span-1 lg:col-start-1" : "md:col-span-2"\}/,
+    );
+    expect(page).toContain('<HomeFaq entries={faqEntries} className="md:col-span-2 lg:col-span-1 lg:col-start-2" />');
+    expect(page).toContain('<CatalogShare className="md:col-span-2" />');
   });
 });
