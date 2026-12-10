@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACCENT_ON_PRIMARY_PILL,
   FILLED_BUTTON_VARIANTS,
   publicButtonClass,
   type PublicButtonSize,
@@ -68,5 +69,24 @@ describe("publicButtonClass", () => {
 
   it("names exactly the blue and yellow variants as filled buttons (R2.2)", () => {
     expect([...FILLED_BUTTON_VARIANTS].sort()).toEqual(["accent", "primary"]);
+  });
+});
+
+// public-figma-v4 Task 5 (R2.4, R5.1): the yellow pill of the blue banner.
+describe("ACCENT_ON_PRIMARY_PILL", () => {
+  const list = classes(ACCENT_ON_PRIMARY_PILL);
+
+  it("is yellow with ink text, never white text, and has no edge (it only sits on blue)", () => {
+    expect(list).toContain("bg-accent");
+    expect(list).toContain("text-ink");
+    expect(list).not.toContain("text-surface");
+    expect(list.filter((name) => /^border/.test(name))).toEqual([]);
+  });
+
+  it("is a pill with caption type of at least 12 px, not a button", () => {
+    expect(list).toContain("rounded-full");
+    expect(list).toContain("text-[13px]");
+    expect(list.some((name) => name.startsWith("hover:"))).toBe(false);
+    expect(list.some((name) => name.startsWith("min-h-"))).toBe(false);
   });
 });

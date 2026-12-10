@@ -8,13 +8,13 @@ import { CatalogHero } from "@/components/catalog/catalog-hero";
 import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms";
 import { HomeJsonLd } from "@/components/catalog/home-json-ld";
 import { MostAskedLoading, MostAskedRooms } from "@/components/catalog/most-asked-rooms";
+import { startingMonthlyPrice } from "@/lib/catalog";
 import type { RawSearchParams } from "@/lib/room-filter";
 import { readCatalogFaqLinkShown, readCatalogRooms } from "@/lib/server/catalog-page";
 import { getConfig } from "@/lib/server/config";
 import { loadPublicKostFacts } from "@/lib/server/public-kost-facts";
 import { getSiteInfo } from "@/lib/server/site";
 import { MAIN_CONTENT_ID } from "@/lib/skip-link";
-import { whatsappGeneralUrl } from "@/lib/whatsapp";
 
 // public-refresh R1.1a, R1.12 (revision 1, owner, 9 December 2026): the
 // opening waits for its data before the page is sent, so its title and facts
@@ -74,7 +74,7 @@ export default async function CatalogPage({
           rooms={rooms}
           kostFacts={kostFacts}
           faqLinkShown={faqLinkShown}
-          whatsappUrl={whatsappGeneralUrl(site.whatsappNumber, site.name)}
+          startingPrice={startingMonthlyPrice(rooms)}
           className="md:col-span-2 lg:row-start-1"
         />
         <Suspense fallback={<CatalogLoading />}>

@@ -239,10 +239,12 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       await expect(page.getByTestId("room-card").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
 
-      // Real-data hero chips reflect seeded rooms (2 available, has AC, front & back).
-      await expect(page.getByTestId("hero-chip-available")).toHaveText("2 kamar tersedia");
-      await expect(page.getByTestId("hero-chip-ac")).toHaveText("Ada kamar ber-AC");
-      await expect(page.getByTestId("hero-chip-houses")).toHaveText("Rumah depan & belakang");
+      // Real-data count pill reflects seeded rooms (2 available). public-figma-v4
+      // Task 5 removed the AC and house facts of the opening (replaced lines:
+      // hero-chip-ac "Ada kamar ber-AC", hero-chip-houses "Rumah depan & belakang").
+      await expect(page.getByTestId("hero-chip-available")).toHaveText(/^2 kamar tersedia/);
+      await expect(page.getByTestId("hero-chip-ac")).toHaveCount(0);
+      await expect(page.getByTestId("hero-chip-houses")).toHaveCount(0);
 
       // Zero horizontal overflow and container max width.
       const catScrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -318,19 +320,22 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         await expect(page.locator("header nav").getByRole("link")).toHaveText(["Beranda", "Kamar", "Lokasi", "Biaya & aturan"]);
         await expectFilterBarAboveList(page);
 
+        // public-figma-v4 Task 5 (Q1): both available rooms of this catalogue
+        // are simulated and no kost profile is set, so the banner has no
+        // "Mulai dari" card and no electricity card, and its right side is not
+        // rendered (replaces the check that the facts sit right of the title;
+        // that placement is tested with real rooms in public-refresh.spec.ts).
+        await expect(page.getByTestId("hero-starting-price")).toHaveCount(0);
+        await expect(page.getByTestId("hero-facts")).toHaveCount(0);
         const heroBox = await page.getByTestId("hero-sign").boundingBox();
         const mainBox = await page.locator("main").boundingBox();
-        const titleBox = await page.locator("#catalog-hero-title").boundingBox();
-        const factsBox = await page.getByTestId("hero-facts").boundingBox();
         const listBox = await page.getByTestId("room-list").boundingBox();
         const aside = page.getByTestId("catalog-aside");
         const asideBox = await aside.boundingBox();
-        expect(heroBox && mainBox && titleBox && factsBox && listBox && asideBox).toBeTruthy();
-        if (heroBox && mainBox && titleBox && factsBox && listBox && asideBox) {
-          // The board fills the content width of main (max 1200 px less 2 x 32 px).
+        expect(heroBox && mainBox && listBox && asideBox).toBeTruthy();
+        if (heroBox && mainBox && listBox && asideBox) {
+          // The banner fills the content width of main (max 1200 px less 2 x 32 px).
           expect(Math.abs(heroBox.width - (mainBox.width - 64))).toBeLessThanOrEqual(2);
-          expect(factsBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
-          expect(factsBox.x).toBeGreaterThan(heroBox.x + heroBox.width / 2);
           // List left, side column right, about 2 : 1.
           expect(asideBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
           expect(listBox.width / asideBox.width).toBeGreaterThan(1.8);

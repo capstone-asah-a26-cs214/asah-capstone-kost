@@ -6,11 +6,75 @@ import {
   HOUSE_GROUP_LABELS,
   houseLabel,
   sortCatalogRooms,
+  startingMonthlyPrice,
 } from "@/lib/catalog";
 
 // public-catalog task 3: order of the catalogue (R1.4, CP2).
 
 const codes = (rooms: Array<{ code: string }>) => rooms.map((room) => room.code);
+
+// public-figma-v4 R6 (design.md 7.1, Q1 default). Synthetic prices only
+// (123456, 234567, 345678), never a real price or the interview rate.
+describe("startingMonthlyPrice (public-figma-v4 R6.1, R6.2, R6.5)", () => {
+  const priced = (fields: {
+    status?: string;
+    monthlyPrice?: number | null;
+    isDataSimulated?: boolean;
+    isStatusSimulated?: boolean;
+  }) => ({
+    status: "available",
+    monthlyPrice: 234567,
+    isDataSimulated: false,
+    isStatusSimulated: false,
+    ...fields,
+  });
+
+  it("is null when the rooms could not be read or there are none", () => {
+    expect(startingMonthlyPrice(null)).toBeNull();
+    expect(startingMonthlyPrice([])).toBeNull();
+  });
+
+  it("is null when every room is occupied or unconfirmed, whatever their prices", () => {
+    expect(
+      startingMonthlyPrice([
+        priced({ status: "occupied", monthlyPrice: 123456 }),
+        priced({ status: "unconfirmed", monthlyPrice: 123456 }),
+        priced({ status: "unknown-status", monthlyPrice: 123456 }),
+      ]),
+    ).toBeNull();
+  });
+
+  it("skips a missing, zero, negative, or non-finite price", () => {
+    expect(
+      startingMonthlyPrice([
+        priced({ monthlyPrice: null }),
+        priced({ monthlyPrice: 0 }),
+        priced({ monthlyPrice: -123456 }),
+        priced({ monthlyPrice: Number.NaN }),
+        priced({ monthlyPrice: Number.POSITIVE_INFINITY }),
+      ]),
+    ).toBeNull();
+  });
+
+  it("skips rooms with simulated data or a simulated status", () => {
+    expect(startingMonthlyPrice([priced({ monthlyPrice: 123456, isDataSimulated: true })])).toBeNull();
+    expect(startingMonthlyPrice([priced({ monthlyPrice: 123456, isStatusSimulated: true })])).toBeNull();
+  });
+
+  it("gives the lowest valid price of the available real rooms in a mixed list", () => {
+    expect(
+      startingMonthlyPrice([
+        priced({ monthlyPrice: 345678 }),
+        priced({ status: "occupied", monthlyPrice: 100000 }),
+        priced({ status: "unconfirmed", monthlyPrice: 110000 }),
+        priced({ monthlyPrice: 120000, isDataSimulated: true }),
+        priced({ monthlyPrice: 0 }),
+        priced({ monthlyPrice: 234567 }),
+        priced({ monthlyPrice: null }),
+      ]),
+    ).toBe(234567);
+  });
+});
 
 describe("sortCatalogRooms (R1.4, CP2)", () => {
   it("puts available rooms first, then unconfirmed, then occupied", () => {

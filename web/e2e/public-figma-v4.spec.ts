@@ -124,6 +124,30 @@ test.describe("header and desktop navigation (public-figma-v4 Task 4, R4)", () =
   });
 });
 
+test.describe("home banner and starting price (public-figma-v4 Task 5, R5, R6)", () => {
+  // Synthetic prices only. The lowest real available price is 234567: the
+  // simulated room (123456) and the occupied room (100000) never count (Q1).
+  test("at 1280 px the 'Mulai dari' card shows the lowest real available price per month; at 360 px it waits for the bottom bar", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-V4-D", { status: "available", monthlyPrice: 234567 });
+    await seedRoom("E2E-V4-E", { status: "available", monthlyPrice: 123456, dataSource: "simulated" });
+    await seedRoom("E2E-V4-F", { status: "occupied", monthlyPrice: 100000 });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const card = page.getByTestId("hero-starting-price");
+    await expect(card).toBeVisible();
+    await expect(card).toHaveText("Mulai dariRp234.567/bln");
+    expect(await card.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    const price = card.getByText("Rp234.567");
+    expect(await price.evaluate((el) => getComputedStyle(el).color)).toBe(rgb("#2563EB"));
+    expect(await price.evaluate((el) => getComputedStyle(el).fontSize)).toBe("20px");
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect(card).toBeHidden();
+  });
+});
+
 test.describe("public status pill in the panel (public-figma-v4 Task 3)", () => {
   test("the panel pill keeps its 13 px type and the shared dark 'Terisi' colours (R1.7)", async ({ page, context }) => {
     await signInAsManager(context);

@@ -15,7 +15,8 @@ type Props = {
 // The catalogue variant as plain markup. The catalogue opening renders it
 // directly (public-refresh R1.12), because it reads the FAQ count together
 // with the rooms and the kost profile before the page is sent. It sits on the
-// navy sign board, so it is white and underlined (public-redesign R2.3).
+// blue banner (public-figma-v4 R3.5; the navy sign board before), so it is
+// white and underlined.
 export function CatalogFaqLink() {
   return (
     <div className="pt-1">

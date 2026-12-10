@@ -23,6 +23,6 @@ export const HERO_DESCRIPTION =
 // through the one link of this fact (R1.5, answer Q3).
 export const ELECTRICITY_FACT_TEXT = "Listrik termasuk harga kamar";
 
-// R1.7: the one primary button of the opening.
-export const HERO_CTA_AVAILABLE = "Lihat kamar tersedia";
-export const HERO_CTA_ALL = "Lihat semua kamar";
+// public-figma-v4 R6 (design.md 6.2): the label of the starting price.
+export const STARTING_PRICE_LABEL = "Mulai dari";
+export const STARTING_PRICE_UNIT = "/bln";

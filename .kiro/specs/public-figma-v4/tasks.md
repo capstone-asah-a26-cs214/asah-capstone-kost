@@ -36,7 +36,7 @@
   - Berkas: `web/components/catalog/catalog-header.tsx`, `web/components/catalog/open-chat-button.tsx` (varian ikon).
   - Test: tombol chatbot hanya dengan ML dan JS; antrean klik R13 tetap lulus (`responsive-public.spec.ts:1034`); navigasi desktop memuat jangkar dan dua tombol Garis; tanpa nomor WA, "Tanya pengelola" tidak dirender; "Lewati ke isi utama" tetap fokus pertama.
 
-- [ ] **Task 5 — Banner Beranda dan "Mulai dari"**
+- [x] **Task 5 — Banner Beranda dan "Mulai dari"** (10 Des 2026; Q1 bawaan; `log-1878`–`log-1885`, run e2e 1 gagal 3 test lama yang belum diganti, run 2 lulus; `docs/testing/public-figma-v4.md`)
   - Requirement: R5.1–R5.6, R6.1–R6.6. Butuh jawaban Q1.
   - Berkas: `web/lib/catalog.ts` (`startingMonthlyPrice`), `web/app/(public)/page.tsx`, `web/components/catalog/catalog-hero.tsx`.
   - Test unit: `startingMonthlyPrice` untuk `null`, daftar kosong, semua terisi, harga `null` atau 0, kamar simulasi, campuran (angka sintetis). Test e2e: pil jumlah hanya menghitung tersedia, tidak tampil bila 0; kartu "Mulai" desktop dan "Listrik termasuk" sesuai profil; Firestore mati tanpa pil dan tanpa harga (`public-refresh.spec.ts:393` tetap lulus); HTML pertama tanpa JS memuat nilai akhir.

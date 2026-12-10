@@ -39,6 +39,13 @@ function variantClass(variant: PublicButtonVariant, onPrimary: boolean): string 
   }
 }
 
+// public-figma-v4 R2.4, R5.1 (design.md 6.2): the yellow fact pill of the blue
+// banner ("N kamar tersedia"). Yellow is allowed here only as the ground of a
+// pill on blue (3.34:1), with ink text and no edge; it is text, never a link
+// or a button, and is not used on white or on the page ground.
+export const ACCENT_ON_PRIMARY_PILL =
+  "inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[13px] leading-[18px] font-semibold text-ink";
+
 export function publicButtonClass({
   variant,
   size = "lg",

@@ -229,3 +229,115 @@ Hasil:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1875-v4-task4-tsc-lint.txt` |
 | `npm run test:all` | unit 103 / 1739 lulus; emulator 49 / 848 lulus | `log-1876-v4-task4-test-all.txt` |
 | `npm run test:e2e` | 393 lulus, 0 gagal (2 test baru) | `log-1877-v4-task4-e2e.txt` |
+
+## Task 5 — Banner Beranda dan "Mulai dari"
+
+Tanggal: 10 Desember 2026. Requirement R5.1–R5.6 dan R6.1–R6.6, dengan jawaban Q1 usulan bawaan.
+
+Berkas yang berubah:
+
+- `web/lib/catalog.ts`: fungsi murni baru `startingMonthlyPrice(rooms)`.
+  - Kamar yang dihitung: berstatus tersedia (`shownStatus`), tanpa `isDataSimulated` dan tanpa `isStatusSimulated`, dengan `monthlyPrice` berupa angka berhingga di atas 0.
+  - Hasilnya harga terendah, atau `null`. Tanpa bacaan baru dan tanpa nilai cadangan.
+- `web/app/(public)/page.tsx`: `startingPrice={startingMonthlyPrice(rooms)}` dari `readCatalogRooms()` yang sudah ada. Prop `whatsappUrl` hero dihapus.
+- `web/components/catalog/catalog-hero.tsx`: banner biru. Isinya:
+  - pil kuning "N kamar tersedia";
+  - H1 dari profil dan paragraf;
+  - mulai 768 px, kartu "Mulai dari" dan kartu "Listrik termasuk";
+  - lingkaran hiasan `aria-hidden`.
+
+  Yang dihapus: papan `sign`, butir AC dan rumah, tombol aksen, dan "Tanya pengelola" di tepi papan.
+- `web/components/catalog/public-button.ts`: `ACCENT_ON_PRIMARY_PILL`, pil kuning tanpa tepi khusus di atas biru.
+- `web/lib/catalog-hero-text.ts`: `HERO_CTA_*` dihapus; `STARTING_PRICE_LABEL` dan `STARTING_PRICE_UNIT` ditambahkan.
+- `web/components/catalog/public-faq-link.tsx`: komentar saja.
+- `.kiro/specs/public-figma-v4/design.md` 6.2: catatan pelaksanaan, ditulis sebelum kode. **[asumsi]**:
+  - kartu harga dan listrik mulai 768 px;
+  - fakta listrik tetap tampil sebagai baris di HP sampai Task 8;
+  - tautan FAQ tetap di banner sampai Task 8;
+  - kartu "Cari kamar" yang menumpang di tepi banner ditunda ke Task 7.
+- `docs/tampilan.md`: banner v4.
+- Test:
+  - unit: `web/tests/catalog.test.ts`, `web/tests/catalog-hero.test.ts`, `web/tests/public-button.test.ts`, `web/tests/public-link-style.test.ts`;
+  - e2e: `web/e2e/public-refresh.spec.ts`, `web/e2e/responsive-public.spec.ts`, `web/e2e/public-figma-v4.spec.ts`.
+
+Test lama yang diganti, beserta padanannya:
+
+| Test lama | Padanan |
+| --- | --- |
+| `catalog-hero.test.ts` "shows the gendered title once and all four facts …" | "… the count of available rooms only, the starting price, and one link …": dua tersedia dihitung, belum terkonfirmasi dan terisi tidak; `Rp123.456` + `/bln`; satu tautan biaya; tanpa butir AC dan rumah |
+| `catalog-hero.test.ts` "gives the general title and no electricity fact …" | nama sama: ditambah pil dan harga tetap ada |
+| `catalog-hero.test.ts` "shows no room fact and 'Lihat semua kamar' …" | "shows no pill and no price when the rooms could not be read" |
+| `catalog-hero.test.ts` "keeps the electricity fact alone when no room is available" | "… without pill or price …" |
+| `catalog-hero.test.ts` "is a navy sign board with pictograms, one accent button …" | "is a blue banner with a yellow pill, decorative shapes hidden …, and no button" |
+| `catalog-hero.test.ts` "keeps the FAQ link white on the board …" | "… on the banner …" (isi sama) |
+| `catalog-hero.test.ts` "uses the ask-manager anchor when no WhatsApp number is set" | "never links to WhatsApp" (tombol WA hero pindah ke kepala) |
+| `public-refresh.spec.ts` "title, facts, and one primary button above the fold" (×4) | "count pill, title, and electricity fact above the fold, no button" (×4) |
+| `public-refresh.spec.ts` "the primary button reads 'Lihat semua kamar' …" | "without an available room the banner has no count pill and no starting price" |
+| `public-refresh.spec.ts` "the available fact keeps text, a check icon, and a green …" | "the count pill is yellow with ink text and a check icon on the blue banner" |
+| `public-refresh.spec.ts` "the response for / carries … the facts before any streamed part" | test yang sama dengan penanda pil, listrik, dan harga; tanpa `hero-available-cta` |
+| `public-refresh.spec.ts` "with JavaScript off … the facts, and the button show" | "… the count pill, the electricity fact, and the starting price show" (1280 px) |
+| `public-refresh.spec.ts` "at W px the title and the facts are only as tall as their content" (×5) | test yang sama; lingkaran hiasan yang `absolute` tidak dihitung |
+| `public-refresh.spec.ts` "with Firestore out of reach … no facts, and 'Lihat semua kamar'" | "… no count pill, and no starting price" |
+| `public-refresh.spec.ts` "the board is navy, …" | "the banner is blue, …": hiasan `aria-hidden` |
+| `public-refresh.spec.ts` "no element of the opening moves …" | test yang sama; `hero-chip-available` menggantikan tombol |
+| `public-refresh.spec.ts` "at W px the accent button sits half on the board edge …" (×5) | "at W px the banner holds its text and no button, with the price card beside the title from 768 px" (×5) |
+| `public-refresh.spec.ts` "the focus of the accent button shows on the board and on the ground" | "the focus of the link on the blue banner is a white 3 px line" |
+| `responsive-public.spec.ts` "… match layout rules …", baris `hero-chip-ac` dan `hero-chip-houses` | baris yang sama: keduanya tidak ada; pil "2 kamar tersedia" tetap |
+| `responsive-public.spec.ts` "… match layout rules …" ≥ 1024 px, `hero-facts` di kanan judul dan melewati tengah papan | bagian yang sama: kedua kamar tersedia di katalog ini data simulasi dan profil tidak diisi, sehingga tanpa `hero-starting-price` dan tanpa `hero-facts` (Q1); lebar banner tetap. Letak kartu harga di kanan judul diuji dengan kamar nyata di `public-refresh.spec.ts` "at W px the banner holds its text and no button …" |
+
+Test yang diubah setelah gagal: `web/tests/public-link-style.test.ts` "never put white text on the accent fill …". Saat menjalankan unit terkait sebelum gerbang (bukan run gerbang), test ini gagal dengan `expected 2 to be greater than or equal to 3`, karena tombol aksen hero hilang. Batas bawah jumlah isi aksen yang ditemukan pindaian diturunkan dari 3 ke 2. Aturan per isi tidak berubah: teks `ink`, tepi `ink`, tanpa teks putih. Diff tersimpan di `log-1878-v4-task5-public-link-style-diff.txt`:
+
+```diff
+-    expect(fills.length).toBeGreaterThanOrEqual(3);
++    // public-figma-v4 Task 5 removed the banner's accent button, so two fills
++    // are left in the components (the yellow banner pill lives in
++    // public-button.ts as ACCENT_ON_PRIMARY_PILL, tested there). The floor
++    // only proves the scan still finds fills.
++    expect(fills.length).toBeGreaterThanOrEqual(2);
+```
+
+Run e2e pertama (`log-1881-v4-task5-e2e.txt`): 391 lulus, 3 gagal. Ketiganya `responsive-public.spec.ts:230` "catalogue / and /kamar/CONTOH-01 match layout rules and capture screenshots", di 1024x768, 1280x800, dan 1920x1080. Pesannya `locator.boundingBox: Test timeout of 60000ms exceeded … waiting for getByTestId('hero-facts')`.
+
+- Penyebab: bagian desktop test ini masih memeriksa letak `hero-facts`, padanan yang terlewat saat Task 5 ditulis. Di katalog test ini kedua kamar tersedia adalah data simulasi dan profil kost kosong, sehingga sesuai Q1 tidak ada harga "Mulai dari", tidak ada butir listrik, dan kolom kanan banner tidak dirender. Perilaku komponen benar; test yang belum diganti.
+- Perbaikan test: memeriksa bahwa `hero-starting-price` dan `hero-facts` tidak ada, dan lebar banner tetap. Diff penuh berkas ini terhadap commit Task 4 ada di `log-1882-v4-task5-responsive-diff.txt`. Potongan yang diubah setelah gagal:
+
+```diff
+-        const titleBox = await page.locator("#catalog-hero-title").boundingBox();
+-        const factsBox = await page.getByTestId("hero-facts").boundingBox();
++        await expect(page.getByTestId("hero-starting-price")).toHaveCount(0);
++        await expect(page.getByTestId("hero-facts")).toHaveCount(0);
+ ...
+-        expect(heroBox && mainBox && titleBox && factsBox && listBox && asideBox).toBeTruthy();
+-        if (heroBox && mainBox && titleBox && factsBox && listBox && asideBox) {
++        expect(heroBox && mainBox && listBox && asideBox).toBeTruthy();
++        if (heroBox && mainBox && listBox && asideBox) {
+ ...
+-          expect(factsBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+-          expect(factsBox.x).toBeGreaterThan(heroBox.x + heroBox.width / 2);
+```
+
+- Test itu saja dijalankan ulang lewat `firebase emulators:exec` lokal (proyek demo): 5/5 lulus (`log-1883-v4-task5-e2e-responsive-only.txt`). Sesudah itu `tsc`, `lint`, dan e2e penuh dijalankan ulang. `test:all` tidak diulang karena hanya berkas e2e yang berubah.
+
+Test baru:
+
+- `catalog.test.ts`: 5 test `startingMonthlyPrice`, dengan angka sintetis:
+  - `null` dan daftar kosong;
+  - semua terisi atau belum terkonfirmasi;
+  - harga `null`, 0, negatif, NaN, atau tak hingga;
+  - simulasi data dan simulasi status;
+  - daftar campuran.
+- `catalog-hero.test.ts`:
+  - harga tidak tampil bila kamar tersedia semuanya simulasi atau tanpa harga;
+  - `page.tsx` menghitung harga dari `rooms` yang sudah dibaca.
+- `public-button.test.ts`: 2 test `ACCENT_ON_PRIMARY_PILL` (kuning, teks `ink`, tanpa tepi; pil dan bukan tombol).
+- `public-figma-v4.spec.ts`: di 1280 px kartu "Mulai dari" menampilkan `Rp234.567/bln`. Kamar simulasi `Rp123.456` dan kamar terisi `Rp100.000` tidak dihitung. Harga berwarna `primary` 20 px. Di 360 px kartu tersembunyi.
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1879-v4-task5-tsc-lint.txt` |
+| `npm run test:all` | unit 103 / 1748 lulus; emulator 49 / 848 lulus | `log-1880-v4-task5-test-all.txt` |
+| `npm run test:e2e` run 1 | 391 lulus, 3 gagal (lihat di atas) | `log-1881-v4-task5-e2e.txt` |
+| `npx tsc --noEmit`, `npm run lint` (setelah perbaikan test) | 0 galat | `log-1884-v4-task5-tsc-lint-2.txt` |
+| `npm run test:e2e` run 2 | 394 lulus, 0 gagal (1 test baru) | `log-1885-v4-task5-e2e-2.txt` |

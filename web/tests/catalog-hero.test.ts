@@ -4,22 +4,24 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CatalogHero, type CatalogHeroProps } from "@/components/catalog/catalog-hero";
+import { startingMonthlyPrice } from "@/lib/catalog";
 import { NO_PUBLIC_KOST_FACTS } from "@/lib/server/public-kost-facts";
 import type { PublicRoom } from "@/lib/server/rooms";
 import { webRoot } from "./helpers/repo-files";
 import { stripComments } from "./helpers/source-text";
 
-// public-refresh revision 1 (R1.1a, R1.3, R1.4, R1.7, R1.9, R1.12): the
-// catalogue opening is plain server markup built from data the page has
-// already read, so the title and the facts have their final values in the
-// first HTML and no space is kept for content that comes later. Made-up rooms
-// only; no price of Rp600 ribu.
+// public-refresh revision 1 (R1.1a, R1.3, R1.9, R1.12) and public-figma-v4 R5,
+// R6 (Task 5): the catalogue opening is plain server markup built from data
+// the page has already read, so the title, the count, and the price have their
+// final values in the first HTML and no space is kept for content that comes
+// later. Made-up rooms and synthetic prices only (123456, 234567); never the
+// interview rate.
 
 const room = (fields: Partial<PublicRoom>): PublicRoom => ({
   code: "UJI-H1",
   name: null,
   roomType: "Standar",
-  monthlyPrice: 750000,
+  monthlyPrice: 234567,
   facilities: ["Kasur"],
   houseLocation: "front",
   hasAc: false,
@@ -34,38 +36,49 @@ const room = (fields: Partial<PublicRoom>): PublicRoom => ({
   ...fields,
 });
 
-const ALL_FACT_ROOMS = [
-  room({ code: "UJI-H1", hasAc: true, houseLocation: "front" }),
-  room({ code: "UJI-H2", hasAc: false, houseLocation: "back" }),
+const MIXED_ROOMS = [
+  room({ code: "UJI-H1", hasAc: true, houseLocation: "front", monthlyPrice: 234567 }),
+  room({ code: "UJI-H2", hasAc: false, houseLocation: "back", monthlyPrice: 123456 }),
+  room({ code: "UJI-H3", status: "unconfirmed", monthlyPrice: 100000 }),
+  room({ code: "UJI-H4", status: "occupied", monthlyPrice: 100000 }),
 ];
 
-const render = (props: Partial<CatalogHeroProps>) =>
-  renderToStaticMarkup(
+const render = (props: Partial<CatalogHeroProps>) => {
+  const rooms = props.rooms === undefined ? MIXED_ROOMS : props.rooms;
+  return renderToStaticMarkup(
     createElement(CatalogHero, {
-      rooms: ALL_FACT_ROOMS,
+      rooms,
       kostFacts: { gender: "putra", electricityIncluded: true },
       faqLinkShown: true,
-      whatsappUrl: "https://wa.me/620000000000?text=uji",
+      startingPrice: startingMonthlyPrice(rooms),
       ...props,
     }),
   );
+};
 
 const count = (html: string, needle: string) => html.split(needle).length - 1;
 
-describe("CatalogHero, final values in one render (R1.1a, R1.12)", () => {
-  it("shows the gendered title once and all four facts, with one link to /biaya-dan-aturan", () => {
+describe("CatalogHero, final values in one render (public-figma-v4 R5, R6; public-refresh R1.12)", () => {
+  // Replaces "shows the gendered title once and all four facts, with one link
+  // to /biaya-dan-aturan" (public-refresh): the AC and house facts and the
+  // button are gone; the count, the price, and the electricity fact remain.
+  it("shows the gendered title once, the count of available rooms only, the starting price, and one link to /biaya-dan-aturan", () => {
     const html = render({});
     expect(count(html, "<h1")).toBe(1);
     expect(html).toContain(">Kost putra dekat kampus UPN Surabaya</h1>");
     expect(html).not.toContain(">Kost dekat kampus UPN Surabaya</h1>");
-    for (const id of ["hero-chip-available", "hero-fact-electricity", "hero-chip-ac", "hero-chip-houses"]) {
-      expect(html).toContain(`data-testid="${id}"`);
-    }
+    // Two available; the unconfirmed and occupied rooms are never counted (R5.2).
+    expect(html).toContain('data-testid="hero-chip-available"');
     expect(html).toContain("2 kamar tersedia");
+    expect(html).toContain('data-testid="hero-starting-price"');
+    expect(html).toContain(">Rp123.456</span>");
+    expect(html).toContain(">/bln</span>");
+    expect(html).toContain('data-testid="hero-fact-electricity"');
     // R1.2a: the electricity fact carries the only link; no FAQ link besides.
     expect(count(html, 'href="/biaya-dan-aturan"')).toBe(1);
     expect(html).not.toContain('data-testid="catalog-faq-link"');
-    expect(html).toContain('href="/?tersedia=1#kamar"');
+    expect(html).not.toContain("hero-chip-ac");
+    expect(html).not.toContain("hero-chip-houses");
   });
 
   it("keeps no reserved space for the title or the facts (R1.9)", () => {
@@ -74,64 +87,81 @@ describe("CatalogHero, final values in one render (R1.1a, R1.12)", () => {
     expect(html).not.toContain("min-h-[166px]");
   });
 
-  it("gives the general title and no electricity fact when the profile was not read (R1.3, R1.4, R1.9)", () => {
+  // Replaces "gives the general title and no electricity fact when the
+  // profile was not read" (same meaning, v4 parts).
+  it("gives the general title and no electricity fact when the profile was not read (R5.3, R5.6)", () => {
     const html = render({ kostFacts: NO_PUBLIC_KOST_FACTS });
     expect(html).toContain(">Kost dekat kampus UPN Surabaya</h1>");
     expect(html).not.toContain("hero-fact-electricity");
     expect(html).not.toMatch(/putra|putri|campur/);
-    // Facts from the rooms stay; the FAQ link of kost-faq R3.4 comes back.
+    // The count and the price from the rooms stay; the FAQ link of kost-faq R3.4 comes back.
     expect(html).toContain('data-testid="hero-chip-available"');
+    expect(html).toContain('data-testid="hero-starting-price"');
     expect(html).toContain('data-testid="catalog-faq-link"');
   });
 
-  it("shows no room fact and 'Lihat semua kamar' when the rooms could not be read (R1.7, R1.12)", () => {
+  // Replaces "shows no room fact and 'Lihat semua kamar' when the rooms could
+  // not be read": the banner has no button now; it keeps no pill and no price.
+  it("shows no pill and no price when the rooms could not be read (R5.5, R6.5)", () => {
     const html = render({ rooms: null, kostFacts: NO_PUBLIC_KOST_FACTS, faqLinkShown: false });
-    expect(html).toContain(">Lihat semua kamar</a>");
-    expect(html).toContain('href="#kamar"');
+    expect(html).toContain(">Kost dekat kampus UPN Surabaya</h1>");
     expect(html).not.toContain("hero-chip-");
-    // Nothing to list: neither the list nor its box is rendered (R1.9).
-    expect(html).not.toContain('data-testid="hero-chips"');
+    expect(html).not.toContain("hero-starting-price");
+    // Nothing for the right side: neither its cards nor its box is rendered (R1.9).
     expect(html).not.toContain('data-testid="hero-facts"');
+    expect(html).not.toContain("<a ");
   });
 
-  it("keeps the electricity fact alone when no room is available", () => {
-    const html = render({ rooms: [room({ status: "occupied" })], kostFacts: { gender: "putri", electricityIncluded: true } });
+  // Replaces "keeps the electricity fact alone when no room is available".
+  it("keeps the electricity fact alone, without pill or price, when no room is available (R5.2, R6.5)", () => {
+    const html = render({
+      rooms: [room({ status: "occupied" }), room({ code: "UJI-H5", status: "unconfirmed" })],
+      kostFacts: { gender: "putri", electricityIncluded: true },
+    });
     expect(html).toContain(">Kost putri dekat kampus UPN Surabaya</h1>");
-    expect(html).toContain(">Lihat semua kamar</a>");
     expect(html).toContain('data-testid="hero-fact-electricity"');
     expect(html).not.toContain('data-testid="hero-chip-available"');
+    expect(html).not.toContain('data-testid="hero-starting-price"');
   });
 
-  it("is a navy sign board with pictograms, one accent button, and no drawing (public-redesign R1.4, R1.7, R1.8)", () => {
+  it("leaves the price out when the only available rooms are simulated or unpriced (Q1)", () => {
+    const html = render({
+      rooms: [room({ isDataSimulated: true }), room({ code: "UJI-H6", isStatusSimulated: true }), room({ code: "UJI-H7", monthlyPrice: null })],
+    });
+    expect(html).toContain("3 kamar tersedia");
+    expect(html).not.toContain("hero-starting-price");
+  });
+
+  // Replaces "is a navy sign board with pictograms, one accent button, and no
+  // drawing" (public-redesign R1.4, R1.7, R1.8).
+  it("is a blue banner with a yellow pill, decorative shapes hidden from screen readers, and no button (R2.4, R5.1)", () => {
     const html = render({});
-    expect(html).toContain('data-testid="hero-sign"');
-    expect(html).toMatch(/data-testid="hero-sign" class="on-sign [^"]*\bbg-sign\b/);
-    // No two-house drawing, no Langit field, no scroll motion class.
-    expect(html).not.toContain("hero-houses");
-    expect(html).not.toContain("hero-backdrop");
-    expect(html).not.toContain("bg-backdrop");
-    // One pictogram per fact, hidden from screen readers.
-    for (const icon of ["check", "bolt", "snowflake", "houses"]) {
-      expect(count(html, `data-icon="${icon}"`), icon).toBe(1);
-    }
-    expect(count(html, 'class="flex h-9 w-9 shrink-0')).toBe(4);
-    expect(html).not.toMatch(/<span class="flex h-9 w-9[^"]*"(?![^>]*aria-hidden="true")[^>]*>/);
-    // Exactly one accent background, with ink text and an ink edge.
-    expect(count(html, "bg-accent ")).toBe(1);
-    expect(html).toMatch(/data-testid="hero-available-cta" class="[^"]*border-2 border-ink bg-accent [^"]*text-ink/);
-    // The link on the board is white and underlined.
-    expect(html).toMatch(/data-testid="hero-electricity-faq-link" class="[^"]*text-surface underline/);
+    expect(html).toMatch(/data-testid="hero-sign" class="[^"]*\bbg-primary\b/);
+    expect(html).not.toContain("bg-sign");
+    expect(html).not.toContain("hero-available-cta");
+    expect(html).not.toContain("hero-whatsapp");
+    expect(html).not.toContain("<button");
+    // The yellow sits only on the blue pill, with ink text and no edge.
+    expect(count(html, "bg-accent")).toBe(1);
+    expect(html).toMatch(/data-testid="hero-chip-available" class="[^"]*bg-accent[^"]*text-ink/);
+    // Every decorative shape (circles, house icons, the bolt box) is aria-hidden.
+    expect(html).not.toMatch(/<span class="pointer-events-none[^"]*"(?![^>]*aria-hidden)/);
+    expect(count(html, 'aria-hidden="true" class="pointer-events-none')).toBe(3);
+    // The text column on blue takes the white focus ring.
+    expect(html).toMatch(/class="on-primary relative space-y-3"/);
   });
 
-  it("keeps the FAQ link white on the board when the electricity fact is absent", () => {
+  // Replaces "keeps the FAQ link white on the board when the electricity fact is absent".
+  it("keeps the FAQ link white and underlined on the banner when the electricity fact is absent", () => {
     const html = render({ kostFacts: NO_PUBLIC_KOST_FACTS });
     expect(html).toMatch(/data-testid="catalog-faq-link" class="[^"]*text-surface underline/);
   });
 
-  it("uses the ask-manager anchor when no WhatsApp number is set (R1.10)", () => {
-    const html = render({ whatsappUrl: null });
-    expect(html).toContain('data-testid="hero-whatsapp-fallback"');
-    expect(html).not.toContain("wa.me");
+  // Replaces "uses the ask-manager anchor when no WhatsApp number is set":
+  // the banner has no WhatsApp link at all now (it moved to the header and,
+  // on a phone, to the ask block and later the bottom bar).
+  it("never links to WhatsApp", () => {
+    expect(render({})).not.toContain("wa.me");
   });
 });
 
@@ -144,6 +174,11 @@ describe("catalogue page source (R1.12)", () => {
     expect(page).toMatch(
       /await Promise\.all\(\[\s*readCatalogRooms\(\),\s*loadPublicKostFacts\(\),\s*readCatalogFaqLinkShown\(\),?\s*\]\)/,
     );
+  });
+
+  it("computes the starting price from the rooms already read, with no other read (public-figma-v4 R6.1)", () => {
+    const page = read("app/(public)/page.tsx");
+    expect(page).toMatch(/startingPrice=\{startingMonthlyPrice\(rooms\)\}/);
   });
 
   it("renders the opening without Suspense", () => {

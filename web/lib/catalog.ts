@@ -28,6 +28,32 @@ export function cardFacilityText(facilities: readonly string[]): string | null {
   return rest > 0 ? `${shown}, dan ${rest} lainnya` : shown;
 }
 
+// public-figma-v4 R6.1, R6.2, R6.5 (design.md 7.1; Q1, owner's default
+// answer): the "Mulai dari" price is the lowest monthly price among the rooms
+// a visitor can rent now: available, with neither simulated data nor a
+// simulated status, and a positive finite price. Null when the rooms could not
+// be read or none qualifies, so the price block is left out; there is no
+// fallback or sample value.
+type StartingPriceRoom = {
+  status: string;
+  monthlyPrice: number | null;
+  isDataSimulated: boolean;
+  isStatusSimulated: boolean;
+};
+
+export function startingMonthlyPrice(rooms: readonly StartingPriceRoom[] | null): number | null {
+  if (rooms === null) return null;
+  let lowest: number | null = null;
+  for (const room of rooms) {
+    if (shownStatus(room.status) !== "available") continue;
+    if (room.isDataSimulated || room.isStatusSimulated) continue;
+    const price = room.monthlyPrice;
+    if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) continue;
+    if (lowest === null || price < lowest) lowest = price;
+  }
+  return lowest;
+}
+
 // A new array in catalogue order; the input is left as it is. Inside a group
 // the rooms follow their code. A status outside the three values goes to the
 // unconfirmed group, never to the available one.

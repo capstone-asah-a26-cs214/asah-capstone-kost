@@ -81,8 +81,8 @@ const hero = (page: Page) => page.getByTestId("catalog-hero");
 async function openCatalog(page: Page): Promise<void> {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
-  await expect(hero(page).getByTestId("hero-chips")).toBeVisible();
-  await expect(page.getByTestId("hero-available-cta")).toHaveCount(1);
+  // public-figma-v4 Task 5: the banner has no fact list and no button now.
+  await expect(hero(page).getByTestId("hero-sign")).toBeVisible();
   await expect(page.getByTestId("site-location")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
@@ -236,7 +236,10 @@ test.describe("mirror test on the first screen at 360 px (R1)", () => {
   ];
 
   for (const item of cases) {
-    test(`${item.name}: title, facts, and one primary button above the fold (R1.1–R1.7)`, async ({ page }) => {
+    // public-figma-v4 Task 5 replaced "title, facts, and one primary button
+    // above the fold": the AC and house facts and the button are gone; the
+    // count pill, the title, and the electricity fact stay above the fold.
+    test(`${item.name}: count pill, title, and electricity fact above the fold, no button (public-figma-v4 R5.1–R5.3)`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 });
       await seedAllFactRooms();
       if (item.profile) await setKostProfile(...item.profile);
@@ -246,14 +249,11 @@ test.describe("mirror test on the first screen at 360 px (R1)", () => {
       const title = page.getByRole("heading", { level: 1 });
       await expect(title).toHaveText(item.title);
 
-      const facts = hero(page).getByTestId("hero-chips").locator(":scope > li");
-      const expected = [
-        "2 kamar tersedia",
-        ...(item.electricity ? ["Listrik termasuk harga kamarLihat biaya & aturan kost"] : []),
-        "Ada kamar ber-AC",
-        "Rumah depan & belakang",
-      ];
-      await expect(facts).toHaveText(expected);
+      const pill = hero(page).getByTestId("hero-chip-available");
+      await expect(pill).toHaveText(/^2 kamar tersedia/);
+      await expect(pill).toBeVisible();
+      await expect(hero(page).getByTestId("hero-chip-ac")).toHaveCount(0);
+      await expect(hero(page).getByTestId("hero-chip-houses")).toHaveCount(0);
       await expect(hero(page).getByText(/putra|putri|campur/i)).toHaveCount(item.title === GENERAL_TITLE ? 0 : 1);
 
       const electricity = page.getByTestId("hero-fact-electricity");
@@ -267,17 +267,15 @@ test.describe("mirror test on the first screen at 360 px (R1)", () => {
       // R1.5: no note about the charge for high-wattage appliances.
       expect(await hero(page).innerText()).not.toMatch(/watt|setrika|biaya tambahan|tambahan biaya/i);
 
-      // R1.7: one primary button, also on the phone, with the front shadow.
-      const cta = hero(page).getByTestId("hero-available-cta");
-      await expect(cta).toHaveCount(1);
-      await expect(cta).toHaveText("Lihat kamar tersedia");
-      await expect(cta).toHaveAttribute("href", "/?tersedia=1#kamar");
-      expect(await cta.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
-      expect(await cta.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
-      await expect(page.getByTestId("hero-whatsapp-cta")).toBeHidden();
+      // public-figma-v4: the banner holds no button and no link to WhatsApp.
+      await expect(hero(page).locator("button")).toHaveCount(0);
+      await expect(hero(page).locator('a[href*="wa.me"]')).toHaveCount(0);
+      // The starting price waits for the bottom bar below 768 px (Task 10).
+      await expect(hero(page).getByTestId("hero-starting-price")).toBeHidden();
 
-      // Mirror test: title, facts, and the button on the first screen.
-      for (const locator of [title, hero(page).getByTestId("hero-chips"), cta]) {
+      // Mirror test: pill, title, and (when shown) the electricity fact on the first screen.
+      const onFirstScreen = item.electricity ? [pill, title, electricity] : [pill, title];
+      for (const locator of onFirstScreen) {
         const box = await locator.boundingBox();
         expect(box).not.toBeNull();
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
@@ -285,25 +283,31 @@ test.describe("mirror test on the first screen at 360 px (R1)", () => {
     });
   }
 
-  test("the primary button reads 'Lihat semua kamar' when no room is available (R1.7)", async ({ page }) => {
+  // Replaces "the primary button reads 'Lihat semua kamar' when no room is
+  // available": no button now; without an available room there is no pill
+  // and no starting price (public-figma-v4 R5.2, R6.5).
+  test("without an available room the banner has no count pill and no starting price (public-figma-v4 R5.2, R6.5)", async ({ page }) => {
     await clearFirestore();
-    await seedRoom("E2E-R-03", { status: "occupied" });
+    await seedRoom("E2E-R-03", { status: "occupied", monthlyPrice: 123456 });
+    await seedRoom("E2E-R-04", { status: "unconfirmed", monthlyPrice: 123456 });
+    await page.setViewportSize({ width: 1280, height: 800 });
     await openCatalog(page);
-    const cta = hero(page).getByTestId("hero-available-cta");
-    await expect(cta).toHaveText("Lihat semua kamar");
-    await expect(cta).toHaveAttribute("href", "#kamar");
     await expect(page.getByTestId("hero-chip-available")).toHaveCount(0);
+    await expect(page.getByTestId("hero-starting-price")).toHaveCount(0);
   });
 
-  test("the available fact keeps text, a check icon, and a green that differs from the button (R2.4)", async ({ page }) => {
+  // Replaces "the available fact keeps text, a check icon, and a green that
+  // differs from the button": the count is a yellow pill with ink text and a
+  // check icon on the blue banner (public-figma-v4 R2.4, R5.1).
+  test("the count pill is yellow with ink text and a check icon on the blue banner (public-figma-v4 R2.4, R5.1)", async ({ page }) => {
     await openCatalog(page);
     const available = page.getByTestId("hero-chip-available");
-    await expect(available).toHaveText("1 kamar tersedia");
+    await expect(available).toHaveText(/^1 kamar tersedia/);
     await expect(available.locator("svg")).toHaveCount(1);
-    const pillColor = await available.evaluate((el) => getComputedStyle(el).backgroundColor);
-    const ctaColor = await hero(page).getByTestId("hero-available-cta").evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(pillColor).not.toBe(ctaColor);
-    expect(await available.evaluate((el) => getComputedStyle(el).color)).not.toBe(ctaColor);
+    expect(await available.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
+    expect(await available.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
+    expect(await available.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
+    expect(await hero(page).getByTestId("hero-sign").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
   });
 });
 
@@ -330,32 +334,39 @@ test.describe("the opening is in the first HTML, without reserved space (R1.1a, 
     // one of them.)
     const firstStreamed = html.indexOf('<div hidden id="S:');
     const end = firstStreamed === -1 ? html.length : firstStreamed;
-    for (const marker of ['id="catalog-hero-title"', 'data-testid="hero-chips"', 'data-testid="hero-fact-electricity"', 'data-testid="hero-available-cta"']) {
+    // public-figma-v4 Task 5: the count pill and the starting price replace
+    // the fact list and the button, and are in the first HTML too (R5.1, R6.1).
+    for (const marker of [
+      'id="catalog-hero-title"',
+      'data-testid="hero-chip-available"',
+      'data-testid="hero-fact-electricity"',
+      'data-testid="hero-starting-price"',
+    ]) {
       const at = html.indexOf(marker);
       expect(at, marker).toBeGreaterThan(-1);
       expect(at, marker).toBeLessThan(end);
     }
-    expect(html.match(/data-testid="hero-available-cta"/g) ?? []).toHaveLength(1);
+    expect(html).not.toContain('data-testid="hero-available-cta"');
     expect(html).not.toContain("min-h-[166px]");
     expect(html).not.toContain("min-h-[2lh]");
   });
 
-  test("with JavaScript off the gendered title, the facts, and the button show", async ({ browser }) => {
+  // public-figma-v4 Task 5 replaced the fact list and the button of this
+  // test with the count pill, the electricity fact, and (at 1280 px) the
+  // starting price card.
+  test("with JavaScript off the gendered title, the count pill, the electricity fact, and the starting price show", async ({ browser }) => {
     await seedAllFactRooms();
     await setKostProfile("putra", "termasuk");
-    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
     try {
       const page = await context.newPage();
       const response = await page.goto("/");
       expect(response?.status()).toBe(200);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(GENDERED_TITLE);
-      await expect(hero(page).getByTestId("hero-chips").locator(":scope > li")).toHaveText([
-        "2 kamar tersedia",
-        "Listrik termasuk harga kamarLihat biaya & aturan kost",
-        "Ada kamar ber-AC",
-        "Rumah depan & belakang",
-      ]);
-      await expect(hero(page).getByTestId("hero-available-cta")).toHaveText("Lihat kamar tersedia");
+      await expect(hero(page).getByTestId("hero-chip-available")).toHaveText("2 kamar tersedia sekarang");
+      await expect(hero(page).getByTestId("hero-fact-electricity")).toContainText("Listrik termasuk harga kamar");
+      await expect(hero(page).getByTestId("hero-starting-price")).toBeVisible();
+      await expect(hero(page).getByTestId("hero-starting-price")).toHaveText(/^Mulai dariRp[\d.]+\/bln$/);
     } finally {
       await context.close();
     }
@@ -373,7 +384,11 @@ test.describe("the opening is in the first HTML, without reserved space (R1.1a, 
         const range = document.createRange();
         range.selectNodeContents(title);
         const facts = root.querySelector('[data-testid="hero-facts"]') as HTMLElement;
-        const children = Array.from(facts.children).reduce((sum, el) => sum + el.getBoundingClientRect().height, 0);
+        // public-figma-v4: the decorative circle of the right side is placed
+        // absolutely and takes no room, so only the boxes in the flow count.
+        const children = Array.from(facts.children)
+          .filter((el) => getComputedStyle(el).position !== "absolute")
+          .reduce((sum, el) => sum + el.getBoundingClientRect().height, 0);
         return {
           title: title.getBoundingClientRect().height,
           titleText: range.getBoundingClientRect().height,
@@ -390,7 +405,9 @@ test.describe("the opening is in the first HTML, without reserved space (R1.1a, 
     });
   }
 
-  test("with Firestore out of reach the opening has the general title, no facts, and 'Lihat semua kamar'", async ({
+  // public-figma-v4 R5.5, R6.5: same meaning; the button of the old opening
+  // is gone, so the test checks there is no pill and no starting price.
+  test("with Firestore out of reach the opening has the general title, no count pill, and no starting price", async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -403,9 +420,9 @@ test.describe("the opening is in the first HTML, without reserved space (R1.1a, 
     const response = await page.goto(`${serverUrl(FIRESTORE_DOWN_SERVER.port)}/`, { timeout: 60_000 });
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(GENERAL_TITLE);
-    await expect(hero(page).getByTestId("hero-chips")).toHaveCount(0);
+    await expect(hero(page).getByTestId("hero-chip-available")).toHaveCount(0);
     await expect(hero(page).getByTestId("hero-facts")).toHaveCount(0);
-    await expect(hero(page).getByTestId("hero-available-cta")).toHaveText("Lihat semua kamar");
+    await expect(hero(page).getByTestId("hero-starting-price")).toHaveCount(0);
     await expect(page.getByTestId("catalog-failed")).toBeVisible({ timeout: 30_000 });
   });
 });
@@ -453,11 +470,14 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
   // public-figma-v4 Task 4 replaced the header half of this test ("the header
   // has a navy rule", 4 px `sign`) with the v4 header: a 1 px `card-line`
   // rule and a blue logo box.
-  test("the board is navy, the header has a thin card-line rule and a blue logo box, and there is no drawing", async ({ page }) => {
+  // public-figma-v4 Task 5 replaced the board half ("the board is navy",
+  // pictograms of the fact list) with the blue banner whose decorative
+  // shapes are hidden from screen readers.
+  test("the banner is blue, the header has a thin card-line rule and a blue logo box, and there is no drawing", async ({ page }) => {
     await openCatalog(page);
     const sign = page.locator('[data-theme="public"] [data-testid="hero-sign"]');
     await expect(sign).toBeVisible();
-    expect(await sign.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+    expect(await sign.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
     expect(await hero(page).getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
     const header = page.locator('[data-theme="public"] header').first();
     expect(await header.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe("1px");
@@ -466,15 +486,17 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
     expect(await logoBox.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
     await expect(page.getByTestId("hero-houses")).toHaveCount(0);
     await expect(page.getByTestId("hero-backdrop")).toHaveCount(0);
-    // Every pictogram of a fact is hidden from screen readers.
-    const pictograms = hero(page).locator('[data-testid="hero-chips"] li > span[aria-hidden="true"]');
-    expect(await pictograms.count()).toBe(await hero(page).locator('[data-testid="hero-chips"] > li').count());
+    // Every decorative circle of the banner is hidden from screen readers.
+    const shapes = sign.locator("span.pointer-events-none");
+    expect(await shapes.count()).toBeGreaterThan(0);
+    expect(await shapes.evaluateAll((all) => all.every((el) => el.getAttribute("aria-hidden") === "true"))).toBe(true);
   });
 
   test("no element of the opening moves, and the route line is the only scroll motion (R1.8, R10.1, R10.4, R10.5)", async ({ page }) => {
     await seedAllFactRooms();
     await openCatalog(page);
-    for (const testId of ["catalog-hero", "hero-sign", "hero-available-cta"]) {
+    // public-figma-v4 Task 5: the count pill replaces the removed button here.
+    for (const testId of ["catalog-hero", "hero-sign", "hero-chip-available"]) {
       expect(await page.getByTestId(testId).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
     }
     expect(await page.getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
@@ -530,62 +552,58 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
   });
 
   for (const size of SIZES) {
-    test(`at ${size.width} px the accent button sits half on the board edge and covers no text (R1.7)`, async ({ page }) => {
+    // public-figma-v4 Task 5 replaced "the accent button sits half on the
+    // board edge and covers no text": the banner has no button now; its text
+    // stays inside it and the price card sits right of the title from 768 px.
+    test(`at ${size.width} px the banner holds its text and no button, with the price card beside the title from 768 px (public-figma-v4 R5.4, R6.4)`, async ({ page }) => {
       await page.setViewportSize(size);
       await seedAllFactRooms();
       await setKostProfile("putra", "termasuk");
       await openCatalog(page);
-      const sign = await page.getByTestId("hero-sign").boundingBox();
-      const cta = await page.getByTestId("hero-available-cta").boundingBox();
-      expect(sign && cta).toBeTruthy();
-      if (!sign || !cta) return;
-      const edge = sign.y + sign.height;
-      expect(cta.y).toBeLessThan(edge);
-      expect(cta.y + cta.height).toBeGreaterThan(edge);
-      expect(Math.abs(cta.y + cta.height / 2 - edge)).toBeLessThanOrEqual(1);
-      const buttons = [cta];
-      if (size.width >= 768) {
-        const ask = await page.getByTestId("hero-whatsapp-cta").boundingBox();
-        expect(ask).not.toBeNull();
-        if (ask) {
-          expect(Math.abs(ask.y + ask.height / 2 - edge)).toBeLessThanOrEqual(1);
-          buttons.push(ask);
-        }
-      }
-      const texts = page.getByTestId("hero-sign").locator("h1, p, li");
+      const banner = page.getByTestId("hero-sign");
+      await expect(banner.locator("a.min-h-12, button")).toHaveCount(0);
+      const sign = await banner.boundingBox();
+      expect(sign).not.toBeNull();
+      if (!sign) return;
+      const texts = banner.locator("h1, p");
       for (let i = 0; i < (await texts.count()); i += 1) {
         const box = await texts.nth(i).boundingBox();
         if (!box) continue;
-        for (const button of buttons) {
-          const overlaps =
-            box.x < button.x + button.width &&
-            button.x < box.x + box.width &&
-            box.y < button.y + button.height &&
-            button.y < box.y + box.height;
-          expect(overlaps, `${await texts.nth(i).innerText()} lies under a button`).toBe(false);
-        }
+        expect(box.y, `${await texts.nth(i).innerText()} starts inside the banner`).toBeGreaterThanOrEqual(sign.y);
+        expect(box.y + box.height, `${await texts.nth(i).innerText()} ends inside the banner`).toBeLessThanOrEqual(sign.y + sign.height);
+      }
+      const price = page.getByTestId("hero-starting-price");
+      if (size.width >= 768) {
+        await expect(price).toBeVisible();
+        const title = await page.locator("#catalog-hero-title").boundingBox();
+        const priceBox = await price.boundingBox();
+        expect(title && priceBox).toBeTruthy();
+        if (title && priceBox) expect(priceBox.x).toBeGreaterThanOrEqual(title.x + title.width);
+      } else {
+        await expect(price).toBeHidden();
       }
     });
   }
 
-  test("the focus of the accent button shows on the board and on the ground (R2.4)", async ({ page }) => {
+  // Replaces "the focus of the accent button shows on the board and on the
+  // ground": the link of the electricity fact takes the white ring on the
+  // blue banner (public-figma-v4 R3.6).
+  test("the focus of the link on the blue banner is a white 3 px line (public-figma-v4 R3.6)", async ({ page }) => {
+    await setKostProfile("putra", "termasuk");
     await openCatalog(page);
-    const cta = page.locator('[data-theme="public"] [data-testid="hero-available-cta"]');
-    // Reach the button with the keyboard: focus it, step back, and step in.
-    await cta.focus();
+    const link = page.locator('[data-theme="public"] [data-testid="hero-electricity-faq-link"]');
+    // Reach the link with the keyboard: focus it, step back, and step in.
+    await link.focus();
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
-    const ring = await cta.evaluate((el) => ({
+    const ring = await link.evaluate((el) => ({
       focused: el === document.activeElement && el.matches(":focus-visible"),
       outline: getComputedStyle(el).outlineColor,
       width: getComputedStyle(el).outlineWidth,
-      shadow: getComputedStyle(el).boxShadow,
     }));
     expect(ring.focused).toBe(true);
-    // Ink outline for the ground, a white ring inside it for the navy board.
-    expect(ring.outline).toBe(PUBLIC_INK);
+    expect(ring.outline).toBe(WHITE);
     expect(ring.width).toBe("3px");
-    expect(ring.shadow).toContain(`${WHITE} 0px 0px 0px 2px`);
   });
 });
 
