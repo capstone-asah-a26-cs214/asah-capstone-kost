@@ -91,7 +91,7 @@
   - E2E: `responsive-public.spec.ts` (kontrol galeri tidak bertumpuk dengan launcher di 360, 768, 1024, layar pertama dan galeri di bawah layar), `room-detail.spec.ts` (tiga judul kartu berpiktogram). Unit: `catalog-layout.test.ts`.
   - Tangkapan layar yang terdampak dibuat ulang dan dibaca.
 
-- [ ] **Task 12 — Lighthouse, `/web-design-guidelines`, catatan uji, dan laporan**
+- [ ] **Task 12 — Lighthouse, `/web-design-guidelines`, catatan uji, dan laporan** (pengukuran, tinjauan, dan penyelidikan selesai 10 Desember 2026, bukti: `docs/testing/public-redesign.md` Task 12 dan `docs/testing/lighthouse.md` bagian 9; belum dicentang karena menunggu keputusan pemilik repo atas temuan dan penutupan spec)
   - Requirement: R12.5, R12.6, R12.7, R12.4, R12.9.
   - Penyelidikan test goyah `responsive-public.spec.ts:541` (tambahan pemilik repo, 10 Desember 2026; `design.md` 10): penyebab dibuktikan dengan jejak Playwright atau log, tanpa menaikkan timeout atau menambah retry. Bila klik sebelum hidrasi hilang begitu saja, usulkan perbaikan perilaku (misalnya tombol nonaktif dengan keterangan sampai widget siap, atau klik yang diantrekan) dan tunggu persetujuan sebelum mengubahnya.
   - Lighthouse lokal (`docs/testing/lighthouse.md` bagian 1): `/` profil kosong dan `putra` + `termasuk`, `/kamar/CONTOH-01`, `/biaya-dan-aturan`; HP dan desktop; 3 putaran, plus 10 putaran HP `/` untuk CLS. Bagian 9 baru di `docs/testing/lighthouse.md`, dibanding bagian 8.

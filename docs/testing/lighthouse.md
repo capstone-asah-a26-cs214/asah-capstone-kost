@@ -184,3 +184,55 @@ Tidak ada skor yang turun dari dasar.
   - HP: paragraf pembuka pada kedua keadaan.
 - **LCP HP halaman kamar** kembali jatuh di kelompok atas (1.964 ms; putaran: 1.964, 1.282, 2.114). Halaman itu tidak diubah Revisi 1. Ini variasi antarputaran yang sama dengan bagian 2 dan 6 (asumsi).
 - **Performance 97** pada satu putaran HP profil terisi (putaran ke-3). LCP-nya 850 ms dan CLS 0,000, sama dengan putaran lain; median tetap 100.
+
+## 9. Sesudah `public-redesign` (10 Desember 2026)
+
+`public-redesign` Task 12 (R12.5). Tampilan publik Arah 2: papan `sign`, huruf Atkinson Hyperlegible khusus publik, jalur rumah dengan garis yang bergerak saat digulir, halaman kamar dan `/biaya-dan-aturan` baru, widget chat `sign`.
+
+**Cara ukur.** Sama dengan bagian 1 dan 8:
+
+- Kode: commit `db5d9ac` (sesudah Task 11a).
+- Build: build `test:e2e` `log-1799` (route `/` tetap `ƒ`), standalone di `localhost:3200` (`start-server.ps1`).
+- Data: seed `log-1804`, 6 kamar simulasi dan 4 FAQ.
+- Lighthouse 13.7.0 lewat `npx -y`, HeadlessChrome 159.
+- Profil kosong: 3 halaman × 2 mode × 3 putaran (`log-1805`, laporan di `F:\kost-scratch\lighthouse\public-redesign\empty\`), ringkasan `log-1807`.
+- Profil terisi: `putra` + `termasuk` lewat `set-profile.mjs`; HTML `/` memuat "Kost putra dekat kampus UPN Surabaya". `/` diukur 2 mode × 3 putaran (`log-1809`, `...\public-redesign\filled\`), ringkasan `log-1810`.
+- Run pertama profil terisi (`log-1806`) dibuang. Run itu berjalan bersamaan dengan tiga run Lighthouse lain di server yang sama, jadi waktunya tidak bisa dipercaya. Foldernya diberi nama `discarded-overlap-*` dan tidak dipakai di tabel.
+- 10 putaran HP `/` profil kosong untuk CLS dan sebaran skor (`run-home-mobile-cls.ps1`, `log-1811`, `...\public-redesign\cls\`). Ditambah 3 putaran HP `/` dengan trace tersimpan (`--save-assets`, `...\public-redesign\trace-home\`). Analisis keduanya di `log-1808` dan `log-1812`.
+
+**`/` (median 3 putaran).** Urutan skor: Performance / Accessibility / Best Practices / SEO.
+
+| Keadaan profil | Mode | Skor | LCP | Elemen LCP | CLS terburuk | TTFB |
+| --- | --- | --- | --- | --- | --- | --- |
+| Kosong | HP | **99** / 100 / 100 / 100 | 826 ms | paragraf papan pembuka (`p.max-w-[44ch]`) | 0,000 | 4 ms |
+| Kosong | Desktop | 100 / 100 / 100 / 100 | 295 ms | H1 (`h1#catalog-hero-title`) | 0,001 | 2 ms |
+| `putra` + `termasuk` | HP | 100 / 100 / 100 / 100 | 830 ms | H1 (`h1#catalog-hero-title`) | 0,000 | 2 ms |
+| `putra` + `termasuk` | Desktop | 100 / 100 / 100 / 100 | 224 ms | H1 (`h1#catalog-hero-title`) | 0,001 | 3 ms |
+
+**Halaman lain, profil kosong (median 3 putaran).**
+
+| Halaman | Mode | Skor | LCP | CLS terburuk |
+| --- | --- | --- | --- | --- |
+| `/kamar/CONTOH-01` | HP | 100 / 100 / 100 / 92 | 1.367 ms | 0,000 |
+| `/kamar/CONTOH-01` | Desktop | 100 / 100 / 100 / 92 | 316 ms | 0,015 |
+| `/biaya-dan-aturan` | HP | 100 / 100 / 100 / 91 | 906 ms | 0,000 |
+| `/biaya-dan-aturan` | Desktop | 100 / 100 / 100 / 91 | 255 ms | 0,006 |
+
+**Dibanding bagian 8.**
+
+- **Satu penurunan median: Performance HP `/` profil kosong, 100 menjadi 99.**
+  - Ketiga putarannya 100, 95, dan 99. LCP 800–830 ms dan CLS 0,000, sama dengan bagian 8.
+  - Yang berbeda hanya TBT: 61, 253, dan 110 ms, sedangkan di bagian 8 75, 59, dan 39 ms.
+  - Di putaran 95 dan 99, Lighthouse mencatat long task tanpa atribusi script ("Unattributable", 256 ms dan 191 ms) dekat FCP. Kategori "Other" di main thread naik menjadi 419–510 ms dari ±190 ms (`log-1808`).
+- **Pengukuran tambahan dengan profil kosong yang sama.** 13 putaran HP `/` lagi (10 putaran CLS dan 3 putaran trace): Performance 100 di 11 putaran dan 99 di 2 putaran, TBT 23–130 ms, CLS 0,000 di semua putaran, LCP 793–1.074 ms (`log-1812`). Dari 16 putaran HP `/` profil kosong, mediannya 100 dan nilai terendahnya 95.
+- **Penyebab long task belum terbukti.** Trace yang tersimpan diambil tanpa perlambatan, karena Lighthouse HP memakai throttling simulasi. Di trace itu tidak ada task utama di atas 50 ms; task terbesar 37 ms, dan yang lain berisi `EvaluateScript` chunk Next.js (30 ms) serta `Layout` dan `UpdateLayoutTree` (17–21 ms). Long task "Unattributable" tidak muncul di 3 putaran trace. Dugaan yang belum diuji: kerja gaya dan tata letak tambahan (huruf baru, papan, garis jalur). Ini dicatat sebagai variasi antarputaran yang lebih lebar daripada di bagian 8, bukan penurunan yang terbukti. Pemilik repo yang memutuskan apakah perlu diselidiki lebih jauh.
+- **Naik atau sama.**
+  - HP `/` profil terisi 100.
+  - `/kamar/CONTOH-01` HP 99 menjadi 100, LCP 1.964 menjadi 1.367 ms, CLS 0,005 menjadi 0,000.
+  - `/biaya-dan-aturan` HP 99 menjadi 100.
+  - Accessibility 100 di semua halaman. SEO tetap 100, 92, dan 91 (`meta-description` halaman kamar dan biaya tetap dialirkan, seperti bagian 8).
+- **Elemen LCP berubah.**
+  - HP `/` profil terisi: H1, sebelumnya paragraf pembuka, karena judul "Kost putra dekat kampus UPN Surabaya" lebih panjang.
+  - Desktop `/` profil kosong: H1, sebelumnya foto kartu kedua, karena daftar kini berupa baris dengan foto 176 px.
+  - `/biaya-dan-aturan`: paragraf di papan `sign`. LCP HP naik 757 menjadi 906 ms, tetap skor 100.
+- **CLS terburuk Desktop halaman kamar** 0,015 (bagian 8: 0,017).

@@ -493,3 +493,87 @@ Pengamatan untuk laporan Task 12, tidak diubah: di 1024x768 dan 1280x800 launche
 | Build + tangkapan `UPDATE_SCREENSHOTS=1` | `log-1798` | 10/10 lulus, 12 berkas diperbarui |
 | `npm run test:e2e` (tanpa `UPDATE_SCREENSHOTS`) | `log-1799` | **377/377 lulus** (373 + 4 test baru); `git status` sesudahnya hanya memuat berkas task ini |
 | Unit penuh sesudah dokumen diubah | `log-1800` | 100 / 1.684 lulus |
+
+## Task 12 — Lighthouse, `/web-design-guidelines`, penyelidikan `:541`, laporan
+
+Kode `web` tidak berubah di task ini. Semua temuan di bawah menunggu keputusan pemilik repo (R12.7, R12.9); tidak ada yang diperbaiki.
+
+### Lighthouse (R12.5)
+
+Rincian dan tabel lengkap ada di `docs/testing/lighthouse.md` bagian 9. Ringkasan median, dibanding bagian 8:
+
+- `/` HP profil kosong: Performance 100 menjadi **99** (putaran 100, 95, 99). LCP dan CLS sama, TBT lebih tinggi (61–253 ms, sebelumnya 39–75 ms).
+  - 13 putaran tambahan memberi 100 di 11 putaran dan 99 di 2 putaran; median 16 putaran 100, terendah 95.
+  - Long task "Unattributable" yang menaikkan TBT tidak muncul di trace tersimpan, jadi penyebabnya belum terbukti.
+- Semua median lain 100 untuk Performance, Accessibility, dan Best Practices. SEO tetap 100 untuk `/`, 92 untuk halaman kamar, dan 91 untuk `/biaya-dan-aturan`.
+- CLS terburuk 0,015 (Desktop halaman kamar). 10 putaran HP `/` untuk CLS semuanya 0,000.
+
+### `/web-design-guidelines` (R12.6)
+
+Pedoman: salinan terpasang `references/command.md` (komit hulu `434b7f9`). Berkas yang ditinjau:
+
+- `catalog-hero.tsx`, `catalog-header.tsx`, `room-card.tsx`, `catalog-contact.tsx`, `room-detail-view.tsx`, `room-gallery.tsx`, `whatsapp-bar.tsx`, `public-faq-view.tsx`, `chat-widget.tsx`, dan bagian publik `app/globals.css`;
+- untuk tautan lompat dan meta: `catalog-rooms.tsx`, `site-location.tsx`, `app/layout.tsx`, `app/(public)/layout.tsx`.
+
+Temuan Title Case dilewati sesuai permintaan. Temuan lain, urut dari yang paling berdampak:
+
+1. `web/components/catalog/room-gallery.tsx:66` — `scrollTo({ behavior: "smooth" })` saat tombol sebelumnya, berikutnya, atau titik ditekan tidak mengikuti `prefers-reduced-motion`. K7 menyatakan garis jalur satu-satunya gerak.
+2. `web/components/catalog/chat-widget.tsx:648` — jawaban chatbot yang datang tidak diumumkan ke pembaca layar. Daftar pesan tidak punya `aria-live`; hanya `"Sedang menyiapkan jawaban…"` (`role="status"`) dan galat (`role="alert"`) yang diumumkan.
+3. `web/components/catalog/whatsapp-bar.tsx:54` dan `web/components/catalog/catalog-header.tsx:38` — bilah WhatsApp yang menempel di bawah (`< 1024 px`) dan kepala yang menempel di atas (`< 768 px`) bisa menutupi elemen yang sedang difokus saat menekan Tab. Halaman tidak punya `scroll-padding-top` atau `scroll-padding-bottom` **[turunan, belum diuji dengan keyboard]**. Tautan lompat (`#kamar`, `#lokasi`, `#tanya-pengelola`, topik FAQ) sudah ber-`scroll-mt-20`.
+4. `web/components/catalog/chat-widget.tsx:615` — daftar pesan yang bergulir tidak memakai `overscroll-behavior: contain`, jadi guliran di panel mengambang (`>= 768 px`) bisa menular ke halaman. Di HP, gulir halaman sudah dikunci.
+5. `web/app/(public)/layout.tsx` — tidak ada tautan "lewati ke isi utama". Di Desktop ada 3 tab stop di kepala sebelum `<main>`.
+6. `web/components/catalog/chat-widget.tsx:764` — `textarea` tanpa `name` dan `autocomplete="off"`.
+7. `web/components/catalog/catalog-header.tsx:41` — tautan merek ("Kost Umik Susi") tanpa keadaan `hover:`.
+8. `web/app/layout.tsx` — tanpa `<meta name="theme-color">`.
+9. `web/app/globals.css` — `touch-action: manipulation` dan `-webkit-tap-highlight-color` tidak diatur sengaja. Dampaknya kecil: viewport sudah `width=device-width`, jadi tidak ada jeda ketuk ganda.
+
+Lulus tanpa temuan: `catalog-hero.tsx`, `catalog-contact.tsx`, `room-detail-view.tsx`, `public-faq-view.tsx`. Ikon dekoratif `aria-hidden`, tombol ikon ber-`aria-label`, gambar ber-`width`/`height`, `tabular-nums` pada harga, `text-balance` pada judul, `…` pada teks memuat, dan garis jalur hanya `transform` dengan `prefers-reduced-motion`.
+
+### Penyelidikan `responsive-public.spec.ts:541` (R12.9)
+
+Sejak Task 11a, test ini ada di baris 615. Langkah yang gagal: `page.goto("/")` di 1280x800, lalu langsung klik `header-chatbot-button`, lalu `chat-widget-panel` tidak muncul dalam 5 detik. Tidak ada timeout yang dinaikkan dan tidak ada retry yang ditambah.
+
+1. **Diulang dengan jejak** (`log-1801`): `--repeat-each=20 --trace on`. Gagal 1 kali dari 20 (pengulangan ke-6), di langkah yang sama.
+2. **Isi jejak** (`F:\kost-scratch\trace-541\…repeat5\trace.zip`, dibaca dengan skrip di scratchpad, `log-1802`):
+   - `goto` selesai di 65.939 ms. Klik dilakukan di 65.997 ms dan berhasil ("click action done").
+   - Frame layar 65.968 ms, 29 ms sebelum klik: tombol kepala `"Tanya chatbot"` sudah tampil, tetapi launcher (pil `"Tanya chatbot"` kanan bawah) belum ada. `ChatWidget` merender `null` sampai terpasang, jadi launcher yang belum ada berarti widget belum terpasang.
+   - Frame 66.228 ms, 231 ms sesudah klik: launcher masih belum ada.
+   - Frame 71.143 ms, sesudah test gagal: launcher ada, panel tertutup. `error-context.md` juga mencatat tombol `"Buka chatbot"` ada dan tidak ada dialog.
+   - Jadi widget terpasang sesudah klik, dan klik itu tidak pernah membuka panel.
+3. **Mekanisme, dibuktikan dengan probe sementara** (`web/e2e/zz-probe-541.spec.ts`, dibuat lalu dihapus, tidak di-commit; `log-1803`):
+   - Skrip awal halaman mencatat kapan listener `kost:open-chatbot` dipasang di `window` dan kapan event itu dikirim. Lalu 10 kali buka `/` dan klik tombol kepala, dengan CPU normal dan CPU diperlambat 4× (CDP `Emulation.setCPUThrottlingRate`), masing-masing tanpa dan dengan menunggu listener.
+   - Klik langsung: panel terbuka 9/10 (CPU normal) dan 9/10 (CPU 4×). **Kedua klik yang gagal dikirim sebelum listener ada** (`listenerReady: false`): klik di 128 ms dengan listener di 376 ms, dan klik di 200 ms dengan listener di 356 ms. Setiap klik yang berhasil terjadi sesudah listener terpasang.
+   - Klik sesudah menunggu listener: 10/10 dan 10/10.
+   - Pohon kerja bersih sesudah probe dihapus.
+4. **Penyebab.**
+   - `OpenChatButton` (`web/components/catalog/open-chat-button.tsx`) tampil begitu komponennya sendiri terhidrasi. Saat diklik, ia hanya mengirim `window.dispatchEvent(new CustomEvent("kost:open-chatbot"))`.
+   - `ChatWidget` memasang listener itu di `useEffect` sesudah terpasang (`chat-widget.tsx:287-292`). Widget itu ada di batas Suspense lain di akhir halaman (`<CatalogChat />`), jadi bisa terhidrasi belakangan.
+   - Event tanpa listener hilang begitu saja. Selama jeda itu (±50–250 ms di laptop ini), tombol terlihat dan bisa ditekan, tetapi tekanannya dibuang.
+   - Ini masalah pengguna nyata. Di HP lambat jedanya lebih panjang **[turunan]**. Yang terdampak: tombol kepala `"Tanya chatbot"` (`>= 768 px`), `"Tanya chatbot"` di kartu `"Ada pertanyaan?"` (HP), dan `"Tanya chatbot soal kamar ini"` di halaman kamar. Launcher sendiri tidak terdampak, karena tampil dan menerima klik di komponen yang sama.
+5. **Usulan perbaikan, menunggu persetujuan:**
+   - **A (disarankan): klik yang diantrekan.**
+     - Sebuah penyimpan kecil di modul klien bersama (misalnya `web/lib/chat-open-request.ts`) mencatat permintaan buka bila widget belum siap.
+     - `ChatWidget` memeriksa permintaan itu saat terpasang, membuka panel, lalu menghapus permintaan.
+     - Bila widget sudah siap, perilaku sekarang tetap: event langsung membuka panel.
+     - Untung: tekanan pengguna tidak pernah hilang dan tampilan tidak berubah. Rugi: di HP lambat panel bisa terbuka beberapa ratus milidetik sesudah tekanan.
+     - Uji: unit untuk penyimpan. E2E dengan CPU diperlambat yang mengeklik sebelum listener ada dan mengharapkan panel terbuka; probe di atas menunjukkan kasus itu bisa dibuat.
+   - **B: tombol nonaktif dengan keterangan sampai widget siap.** `OpenChatButton` tampil `disabled` (atau `aria-disabled`) dengan teks atau keterangan "Menyiapkan chatbot…" sampai `ChatWidget` memberi tanda siap. Untung: jujur dan tidak ada aksi tertunda. Rugi: tombol berganti keadaan di layar pertama, dan pengguna harus menekan lagi.
+   - Dengan A atau B, test `:615` tetap tanpa penambahan timeout atau retry, dan menjadi bukti perbaikan.
+
+### Pengamatan lain untuk keputusan pemilik repo
+
+- Di halaman kamar 1024x768 dan 1280x800, launcher Desktop (pil `"Tanya chatbot"`) menutupi petak fakta `"Kamar mandi"` di kolom kanan pada layar pertama (Task 11a). Teksnya terbaca setelah digulir. Itu bukan kontrol galeri, jadi R7.7 tidak berlaku.
+- `room-card.tsx:99` masih memisah tipe dan nama kamar dengan `" · "`, padahal baris fakta, footer, dan label `/biaya-dan-aturan` kini memakai koma (PD8, Task 7, Task 11a). H1 halaman kamar juga membaca `" · "`, tetapi hanya untuk pembaca layar (C20).
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `:541` ×20 dengan jejak | `log-1801` | 19 lulus, 1 gagal (pengulangan ke-6) |
+| Pembacaan jejak | `log-1802` | Klik 58 ms sesudah `load`, launcher belum terpasang |
+| Probe hidrasi (sementara) | `log-1803` | 2 klik hilang, keduanya sebelum listener; 20/20 lulus bila klik menunggu listener |
+| Seed emulator untuk Lighthouse | `log-1804` | 6 kamar simulasi, 4 FAQ, profil kosong |
+| Lighthouse profil kosong | `log-1805`, `log-1807` | 18/18 run selesai; median di `lighthouse.md` bagian 9 |
+| Lighthouse profil terisi (dibuang) | `log-1806` | Berjalan bersamaan dengan run lain; tidak dipakai |
+| Analisis TBT `/` HP | `log-1808` | Long task "Unattributable" di 2 dari 3 run |
+| Lighthouse profil terisi (ulang) | `log-1809`, `log-1810` | 6/6 run; median 100 di semua kategori |
+| Trace dan 10 putaran CLS | `log-1811`, `log-1812` | CLS 0,000 di semua run; Performance 100 di 11 dari 13 run |
+| Unit sesudah dokumen Task 12 | `log-1813` | 100 / 1.684 lulus |

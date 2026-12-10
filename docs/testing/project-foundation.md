@@ -6036,6 +6036,13 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Isi:** Task 1–6 (`ac512b3`, `8abc80e`, `0ca154b`, `abea1b0`, `8c3f29e`, `61782d0`), semua di-push. Pelanggaran proses yang diungkapkan di catatan uji Task 5: tiga perubahan multi-baris isi komponen lewat `perl -0pi` (diffs diperiksa benar); satu perintah `python -` dengan heredoc kosong tidak sengaja dijalankan lalu dihentikan, tanpa menulis berkas.
 - **Uji:** terakhir `tsc` 0, `lint` 0 (`log-1742`), unit 99/1667 + emulator 49/848 (`log-1744`), e2e **363/363** (`log-1743`). Rincian per task: `docs/testing/public-redesign.md`.
 
+### Sesi 10 Desember 2026 (spec `public-redesign`, Task 7–12)
+
+- **Permintaan:** lanjut Task 7–11 dengan verifikasi pemilik repo di antaranya, termasuk perbaikan cincin pil status (`d8c8b05`). Tambahan Task 12: penyelidikan `responsive-public.spec.ts:541` dengan jejak, tanpa timeout atau retry (R12.9, `8542891`). Sesudah verifikasi Task 11: satu commit perbaikan (kontrol galeri tidak tertutup launcher, footer berkoma, piktogram judul kartu halaman kamar). Tanpa deploy.
+- **Isi:** Task 7–11 dan 11a sampai `db5d9ac`, semua di-push. Task 12 hanya dokumen: Lighthouse bagian 9, temuan `/web-design-guidelines`, dan penyebab `:541` (klik sebelum listener widget terpasang hilang), dengan dua usulan perbaikan yang menunggu persetujuan.
+- **Kesalahan proses:** satu run Lighthouse profil terisi berjalan bersamaan dengan run lain di server yang sama. Hasilnya dibuang dan diulang berurutan (`log-1806`, `log-1809`).
+- **Uji:** terakhir unit 100/1684 + emulator 49/848 (`log-1797`), e2e **377/377** (`log-1799`). Rincian: `docs/testing/public-redesign.md`.
+
 ### Arsip rincian `docs/STATUS.md` (8 Desember 2026)
 
 Pemilik repo meminta `docs/STATUS.md` diringkas kembali ke sekitar 80 baris tanpa menghapus fakta (8 Desember 2026). Rincian berikut dipindah utuh dari STATUS; di STATUS kini tinggal ringkasan satu kalimat dengan rujukan bukti.
