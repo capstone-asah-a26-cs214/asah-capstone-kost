@@ -146,10 +146,38 @@ test.describe("home banner and starting price (public-figma-v4 Task 5, R5, R6)",
     await page.setViewportSize({ width: 360, height: 800 });
     await expect(card).toBeHidden();
   });
+
+  // Restores the placement check of the "Mulai dari" card with a real
+  // (non-simulated) available room: right of the title, inside the banner.
+  for (const size of [
+    { width: 1024, height: 768 },
+    { width: 1280, height: 800 },
+    { width: 1920, height: 1080 },
+  ]) {
+    test(`at ${size.width}x${size.height} the 'Mulai dari' card sits right of the title, inside the banner`, async ({ page }) => {
+      await seedRoom("E2E-V4-D", { status: "available", monthlyPrice: 234567 });
+      await page.setViewportSize(size);
+      await page.goto("/");
+      const card = page.getByTestId("hero-starting-price");
+      await expect(card).toBeVisible();
+      const [cardBox, titleBox, heroBox] = await Promise.all([
+        card.boundingBox(),
+        page.getByTestId("hero-sign").locator("h1").boundingBox(),
+        page.getByTestId("hero-sign").boundingBox(),
+      ]);
+      expect(cardBox && titleBox && heroBox).toBeTruthy();
+      if (!cardBox || !titleBox || !heroBox) return;
+      expect(cardBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+      expect(cardBox.x).toBeGreaterThanOrEqual(heroBox.x);
+      expect(cardBox.y).toBeGreaterThanOrEqual(heroBox.y);
+      expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(heroBox.x + heroBox.width);
+      expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(heroBox.y + heroBox.height);
+    });
+  }
 });
 
 test.describe("'Cari kamar' card and active filters (public-figma-v4 Task 6, R7)", () => {
-  test("phone: open card with three labelled 44 px selects on the control line, no type select or chip row; a search sends the flags to /api/visits and shows 44 px blue chips", async ({
+  test("phone: open card with three labelled 44 px selects on the control line, no type select or chip row; a search sends the flags to /api/visits and shows 44 px soft chips", async ({
     page,
   }) => {
     const visitPayloads: string[] = [];
@@ -185,8 +213,9 @@ test.describe("'Cari kamar' card and active filters (public-figma-v4 Task 6, R7)
       const chip = page.getByTestId(`filter-chip-${key}`);
       await expect(chip).toBeVisible();
       expect((await chip.boundingBox())?.height ?? 0, key).toBeGreaterThanOrEqual(44);
-      expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor), key).toBe(rgb("#2563EB"));
-      expect(await chip.evaluate((el) => getComputedStyle(el).color), key).toBe("rgb(255, 255, 255)");
+      // Soft chip, not a blue fill (owner decision, 11 Dec 2026).
+      expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor), key).toBe(rgb("#E8EFFE"));
+      expect(await chip.evaluate((el) => getComputedStyle(el).color), key).toBe(rgb("#1D4ED8"));
     }
   });
 });

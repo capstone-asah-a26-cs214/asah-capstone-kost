@@ -400,3 +400,30 @@ Hasil:
 | `npm run test:e2e` run 2 (tanpa perubahan apa pun) | 395 lulus, 0 gagal (1 test baru) | `log-1889-v4-task6-e2e-2.txt` |
 
 Test yang gagal di run 1 adalah test panel unggah foto. Task 6 tidak menyentuhnya, dan kegagalan ini sudah tercatat sebagai kegagalan lama yang penyebabnya belum terbukti (`photo-upload-body` status `null`, `docs/STATUS.md` baris `catalog-reach`). Tidak ada berkas yang diubah; e2e penuh dijalankan ulang.
+
+## Perbaikan sebelum Task 7 — chip saringan Lembut dan letak "Mulai dari"
+
+Tanggal: 11 Desember 2026. Keputusan pemilik 11 Desember 2026.
+
+Berkas yang berubah:
+
+- `web/components/catalog/room-filter-form.tsx`: chip saringan aktif `filter-chip-*` dari biru penuh (`bg-primary text-surface`) menjadi Lembut: `bg-primary-soft text-primary-strong`, garis bawah saat hover. Tinggi 44 px, 13 px 500, dan ikon tutup tetap.
+- `.kiro/specs/public-figma-v4/design.md`: 6.2 baris "Saringan aktif", dan bagian 5 kolom Lembut Beranda HP.
+- `docs/tampilan.md`: butir chip aktif.
+- `docs/keputusan.md`: baris "Chip saringan aktif publik bergaya Lembut".
+- `web/e2e/public-figma-v4.spec.ts`:
+  - Test Task 6 sekarang mengharapkan latar `#E8EFFE` dan teks `#1D4ED8`; judulnya "… shows 44 px soft chips".
+  - Test baru ×3 (1024x768, 1280x800, 1920x1080): "the 'Mulai dari' card sits right of the title, inside the banner". Seed-nya kamar tersedia bukan simulasi `E2E-V4-D` dengan harga sintetis 234567. Test membuktikan kartu terlihat, tepi kirinya tidak lebih kiri dari tepi kanan H1, dan seluruh kotaknya di dalam kotak `hero-sign`. Ini mengembalikan pemeriksaan letak yang hilang di Task 5 (`responsive-public.spec.ts:230` desktop, yang kamar contohnya semua simulasi).
+
+Run terarah:
+
+- `log-1891`: 8 lulus, 1 gagal. Test chip Task 6 gagal (`Expected: "rgb(232, 239, 254)" Received: "rgb(37, 99, 235)"`) karena run terarah memakai build standalone lama; test tidak diubah.
+- `log-1892`: setelah `npm run build` dan `prepare-standalone`, 9 lulus.
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1893-v4-fix2-tsc-lint.txt` |
+| `npm run test:all` | unit 103 / 1749 lulus; emulator 49 / 848 lulus | `log-1894-v4-fix2-test-all.txt` |
+| `npm run test:e2e` | 398 lulus, 0 gagal (3 test baru) | `log-1895-v4-fix2-e2e.txt` |

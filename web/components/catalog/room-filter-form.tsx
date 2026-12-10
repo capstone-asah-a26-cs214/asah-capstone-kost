@@ -27,7 +27,9 @@ import { publicButtonClass } from "./public-button";
 // still ignored by parseRoomFilter (R7.4). On a phone the card folds into
 // <details>, open by default while no filter is active (FV4, R7.8); its
 // button is outlined there and blue from 768 px, where it is the one filled
-// button of the first screen (design.md 5).
+// button of the first screen (design.md 5). Active filters are soft chips
+// (primary-soft, primary-strong text, 44 px), not blue fills, so the bottom
+// bar keeps the only filled button of a phone screen (owner, 11 Dec 2026).
 
 export const FILTER_FORM_TITLE = "Cari kamar";
 export const APPLY_FILTER_LABEL = "Cari kamar";
@@ -153,7 +155,7 @@ export function RoomFilterForm({ filter, className }: Props) {
               href={chip.removeHref}
               data-testid={`filter-chip-${chip.key}`}
               aria-label={`Hapus saringan ${chip.label}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[13px] leading-[18px] font-medium text-surface transition-colors hover:bg-primary-strong"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-[13px] leading-[18px] font-medium text-primary-strong hover:underline"
             >
               <span>{chip.label}</span>
               <CloseIcon className="h-3.5 w-3.5 shrink-0" />
