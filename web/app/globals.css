@@ -109,6 +109,20 @@
   }
 }
 
+/* public-figma-v4 Task 3 (design.md 4.2, Figma v4/Status): on the public
+   pages the status pill takes the "Mikro" type (11/16, weight 500, 0.2 px
+   tracking) and the Figma padding, without changing StatusPill, which the
+   panel shares (R1.7). Outside every layer, so it wins over the pill's
+   utility classes; only the pill is a <span data-status> (the room card is a
+   link). Colours come from the public token overrides. */
+[data-theme="public"] span[data-status] {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  padding: 4px 10px 4px 8px;
+}
+
 /* public-redesign R13.4: an element that takes keyboard focus is scrolled
    clear of the sticky header (< 768 px, 72 px high) and of the sticky
    WhatsApp bar of a room page (< 1024 px). */

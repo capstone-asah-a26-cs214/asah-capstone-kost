@@ -28,6 +28,10 @@ export const PUBLIC_THEME_OVERRIDES = {
   // colours. The panel keeps the shared values.
   "available-bg": "#DCFCE7",
   "available-ink": "#166534",
+  // public-figma-v4 Task 3: the "Terisi" pill of v4/Status is light slate with
+  // dark slate text, not the panel's dark grey pill.
+  "occupied-bg": "#E2E8F0",
+  "occupied-ink": "#334155",
   "occupied-soft-bg": "#E2E8F0",
   "occupied-soft-ink": "#334155",
   "unconfirmed-bg": "#FFF7E6",

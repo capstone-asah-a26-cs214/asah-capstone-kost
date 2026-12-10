@@ -31,7 +31,13 @@ export type IconName =
   | "ruler"
   | "banknote"
   | "clock"
-  | "bed";
+  | "bed"
+  | "send"
+  | "image"
+  | "grid"
+  | "user"
+  | "plus"
+  | "arrow-left";
 
 type IconProps = { className?: string };
 
@@ -305,6 +311,72 @@ export function BedIcon(props: IconProps) {
       <path d="M3 17h18" />
       <path d="M6 11h4v3H6z" />
       <path d="M12 11h7a2 2 0 0 1 2 2v1" />
+    </Icon>
+  );
+}
+
+// public-figma-v4 Task 3 (Figma "v4 Biru"): the icons the v4 screens need that
+// the set above does not have. Same stroke style; the older icons are unchanged.
+
+// The send button of the chat (a paper plane).
+export function SendIcon(props: IconProps) {
+  return (
+    <Icon name="send" {...props}>
+      <path d="M21 3 10 14" />
+      <path d="m21 3-7 18-4-7-7-4z" />
+    </Icon>
+  );
+}
+
+// A picture: the photo slot of a related-room card in the chat.
+export function ImageIcon(props: IconProps) {
+  return (
+    <Icon name="image" {...props}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.5" />
+      <path d="m21 16-5-5-9 9" />
+    </Icon>
+  );
+}
+
+// Four squares: the room status grid.
+export function GridIcon(props: IconProps) {
+  return (
+    <Icon name="grid" {...props}>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </Icon>
+  );
+}
+
+// A person: the "sekamar berdua" fact.
+export function UserIcon(props: IconProps) {
+  return (
+    <Icon name="user" {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </Icon>
+  );
+}
+
+// A plus sign: a closed question of the home page FAQ.
+export function PlusIcon(props: IconProps) {
+  return (
+    <Icon name="plus" {...props}>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </Icon>
+  );
+}
+
+// An arrow to the left: the back button over the room gallery.
+export function ArrowLeftIcon(props: IconProps) {
+  return (
+    <Icon name="arrow-left" {...props}>
+      <path d="M19 12H5" />
+      <path d="m11 6-6 6 6 6" />
     </Icon>
   );
 }

@@ -26,7 +26,7 @@
   - Berkas: `web/lib/fonts/public-font.ts`, `web/app/globals.css` (`--font-public`), `web/app/(public)/layout.tsx`, `web/e2e/fonts.spec.ts`, `web/tests/skip-link.test.ts`, `docs/keputusan.md` (K5 `public-redesign` diganti).
   - Test: halaman publik memakai Poppins 400/500/600/700 dan tidak memuat Plus Jakarta; panel tetap Plus Jakarta dan tidak memuat Poppins; tidak ada permintaan ke host Google.
 
-- [ ] **Task 3 — Varian tombol, pil status v4, dan ikon baru**
+- [x] **Task 3 — Varian tombol, pil status v4, dan ikon baru** (10 Des 2026; `log-1865`–`log-1870`; `docs/testing/public-figma-v4.md`)
   - Requirement: R2.1, R2.4, R2.5, R9.3.
   - Berkas: baru `web/components/catalog/public-button.ts`, `web/components/ui/icons.tsx` (ikon baru saja; ikon lama tidak berubah), timpaan pil status publik di `globals.css`.
   - Test: unit kelas varian (Biru, Garis, Kuning bertepi tinta di atas putih, Lembut), tinggi minimal 44 px untuk Sedang; `status-pill.test.ts` panel tetap lulus tanpa perubahan.

@@ -204,12 +204,17 @@ describe("public page overrides (docs/tampilan.md, Token timpaan halaman publik)
     expect(PUBLIC_THEME_OVERRIDES).toMatchObject({
       "available-bg": "#DCFCE7",
       "available-ink": "#166534",
+      // Task 3: the light "Terisi" pill of v4/Status.
+      "occupied-bg": "#E2E8F0",
+      "occupied-ink": "#334155",
       "occupied-soft-bg": "#E2E8F0",
       "occupied-soft-ink": "#334155",
       "unconfirmed-bg": "#FFF7E6",
       "unconfirmed-line": "#B45309",
       "unconfirmed-ink": "#92400E",
     });
+    // The panel keeps its dark "Terisi" pill.
+    expect(docTokens.get("occupied-bg")).toBe("#3E4747");
     // "Belum terkonfirmasi" never takes the available colours.
     expect(PUBLIC_THEME_OVERRIDES["unconfirmed-bg"]).not.toBe(PUBLIC_THEME_OVERRIDES["available-bg"]);
     // The panel keeps the shared values.
@@ -242,6 +247,33 @@ describe("shared v4 tokens of the public pages (public-figma-v4 design.md 2.1)",
         );
       }
     }
+  });
+
+  it("give the public status pill the Figma Mikro type outside every layer, without touching StatusPill (Task 3, R1.7)", () => {
+    const rule = globalsCss.match(/\[data-theme="public"\] span\[data-status\] \{([^}]*)\}/);
+    expect(rule, "public pill rule").not.toBeNull();
+    const body = rule![1];
+    expect(body).toMatch(/font-size: 11px;/);
+    expect(body).toMatch(/line-height: 16px;/);
+    expect(body).toMatch(/font-weight: 500;/);
+    expect(body).toMatch(/letter-spacing: 0\.2px;/);
+    expect(body).toMatch(/padding: 4px 10px 4px 8px;/);
+    // Unlayered: the rule comes after the closing of @layer base, not inside it.
+    const ruleAt = globalsCss.indexOf('[data-theme="public"] span[data-status]');
+    const layerAt = globalsCss.indexOf("@layer base {");
+    const layerBody = globalsCss.slice(layerAt);
+    let depth = 0;
+    let layerEnd = -1;
+    for (let i = layerBody.indexOf("{"); i < layerBody.length; i += 1) {
+      if (layerBody[i] === "{") depth += 1;
+      if (layerBody[i] === "}") depth -= 1;
+      if (depth === 0) {
+        layerEnd = layerAt + i;
+        break;
+      }
+    }
+    expect(layerEnd).toBeGreaterThan(layerAt);
+    expect(ruleAt).toBeGreaterThan(layerEnd);
   });
 
   it("turn the focus indicator white on the blue and navy grounds (public-figma-v4 R3.6)", () => {
@@ -346,6 +378,7 @@ describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)"
       ["primary-soft", "navy"],
       ["photo-ink", "photo"],
       ["available-ink", "available-bg"],
+      ["occupied-ink", "occupied-bg"],
       ["occupied-soft-ink", "occupied-soft-bg"],
     ]) {
       expect(has(fore, back, "teks"), `${fore} on ${back}`).toBe(true);

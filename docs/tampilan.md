@@ -152,6 +152,8 @@ Tabel ini dibaca `web/tests/design-tokens.test.ts`: isinya harus sama persis den
 | `accent-hover` | #FFD466 | #0A4F45 |
 | `available-bg` | #DCFCE7 | #E3F1EE |
 | `available-ink` | #166534 | #0B5A4F |
+| `occupied-bg` | #E2E8F0 | #3E4747 |
+| `occupied-ink` | #334155 | #FFFFFF |
 | `occupied-soft-bg` | #E2E8F0 | #E4E6E5 |
 | `occupied-soft-ink` | #334155 | #2B3434 |
 | `unconfirmed-bg` | #FFF7E6 | #FFF6D6 |
@@ -186,6 +188,7 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 | `error-ink` | `surface` | teks | 4.5 | 8,96 |
 | `available-ink` | `available-bg` | teks | 4.5 | 6,49 |
 | `occupied-soft-ink` | `occupied-soft-bg` | teks | 4.5 | 8,40 |
+| `occupied-ink` | `occupied-bg` | teks | 4.5 | 8,40 |
 | `simulated-ink` | `simulated-bg` | teks | 4.5 | 8,77 |
 | `surface` | `primary` | teks | 4.5 | 5,17 |
 | `surface` | `primary-strong` | teks | 4.5 | 6,70 |
@@ -228,7 +231,7 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 - Garis kartu `card-line` #E2E8F0 hanya hiasan (1,23 terhadap `surface`, 1,15 terhadap `page`); kolom isian, pemilih, dan pil saran memakai `control-line` (`public-figma-v4` R3.4).
 - `route-front` terhadap `route-back` hanya 1,04; pembeda rumah adalah teks nama rumah, bukan warna. Token `sign`, `sign-ink-2`, dan `route-*` dihapus setelah komponen pindah ke v4 (`public-figma-v4` Task 7 dan 21).
 - `control-line` tidak diletakkan langsung di atas `sign`; tombol bergaris di atas papan memakai `sign-ink-2` atau putih.
-- Pil status di atas papan `sign` (keputusan pemilik repo, 10 Desember 2026): latar pil terisi `occupied-bg` terhadap `sign` hanya 1,39, dan garis putus `unconfirmed-line` publik 2,64. Karena itu setiap pil di atas papan, untuk ketiga status, mendapat cincin luar 1 px `sign-ink-2` (batas `sign-ink-2`/`sign` 9,00 di tabel). Latar pil tersedia (12,06) dan belum terkonfirmasi (12,42) sudah di atas 3:1, tetapi cincinnya tetap dipasang supaya ketiga pil seragam. Lihat "Status".
+- Pil status di atas papan `sign` (keputusan pemilik repo, 10 Desember 2026): garis putus `unconfirmed-line` publik terhadap `sign` hanya 2,64 (dan latar pil terisi panel `occupied-bg` 1,39). Karena itu setiap pil di atas papan, untuk ketiga status, mendapat cincin luar 1 px `sign-ink-2` (batas `sign-ink-2`/`sign` 9,00 di tabel). Latar pil publik tersedia (12,06), terisi (10,74, sejak `public-figma-v4` Task 3), dan belum terkonfirmasi (12,42) sudah di atas 3:1, tetapi cincinnya tetap dipasang supaya ketiga pil seragam. Lihat "Status".
 - Status tersedia tetap `available-ink` di atas `available-bg`; ronanya hijau, berbeda dari kuning aksen.
 
 ## Huruf
@@ -255,6 +258,7 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 - Target sentuh: minimal 44 px untuk setiap tautan dan tombol mandiri. Tombol utama 48–52 px. Tautan di dalam kalimat dikecualikan.
 - Penanda fokus: garis 2 px `accent` dengan jarak 2 px **[turunan]** di halaman pengelola. Di halaman publik garis 3 px `ink` (putih di dalam `.on-sign`), lihat "Arah" (`public-redesign` R2.4).
 - Bayangan halus hanya dipakai pada bilah WhatsApp yang menempel di halaman detail (`< 1024 px`) serta launcher dan panel mengambang chatbot (`>= 768 px`, `model-service-chatbot` R4).
+- **Tombol publik v4 (`public-figma-v4` R2.1, design.md 4.2, Figma `v4/Tombol`):** kelasnya dari satu fungsi `publicButtonClass` di `web/components/catalog/public-button.ts`, dipakai komponen mulai Task 4. Empat varian: **Biru** (latar `primary`, teks putih, hover `primary-strong`), **Garis** (latar `surface`, garis 1,5 px `primary`, teks `primary`, hover latar `primary-soft`), **Kuning** (latar `accent`, teks `ink`, garis 2 px `ink` di atas latar terang; tanpa garis hanya di atas biru, `onPrimary`), dan **Lembut** (latar `primary-soft`, teks `primary-strong`, hover garis 1,5 px `primary-strong`). Dua ukuran: Besar `min-h-12` (48 px, padding samping 22 px) dan Sedang `min-h-11` (44 px, padding samping 16 px; Figma 40 px dinaikkan ke 44 px, R2.5). Semua bersudut 12 px, jarak ikon 8 px, teks 14/20 berat 600. Biru dan Kuning adalah tombol isi: paling banyak satu terlihat per layar (R2.2).
 - Sejak `public-refresh` (pemilik repo, 9 Desember 2026), halaman publik punya lapisan depan: tombol utama pembuka, tombol "Tanya pengelola" di blok tanya, tombol WhatsApp kamar, pelat kode kamar di kartu, dan launcher chat memakai bayangan halus `shadow-front` (`0 6px 16px` warna `ink` 18%), bukan halo berwarna. Bilah WhatsApp tetap memakai bayangan atasnya sendiri. Kartu tetap tanpa bayangan. Sejak `public-redesign`, tombol aksen kuning juga bertepi `ink` 2 px dengan teks `ink`.
 
 ## Ikon
@@ -262,7 +266,7 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 - SVG garis (stroke) di dalam kode, `aria-hidden="true"`, di satu berkas `web/components/ui/icons.tsx` **[turunan]**.
 - Tanpa emoji dan tanpa logo WhatsApp resmi. Tombol WhatsApp memakai ikon gelembung pesan biasa.
 - Tanda © di atribusi peta ("© kontributor OpenStreetMap") adalah teks, bukan emoji; `web/tests/no-emoji.test.ts` hanya mengecualikan tanda itu tanpa penanda variasi emoji (`public-catalog` task 7) **[turunan]**.
-- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), bagikan (`room-promotion` PR8), panah lipat `chevron-down` (`model-service-chatbot`), serta `close`, `chevron-left`, `chevron-right`, dan `sliders` (`responsive-public` revisi 1 Des 2026). Piktogram `public-redesign` (Task 4): `bolt` (petir), `snowflake` (kepingan salju), `houses` (dua rumah), `bath` (bak mandi), `star` (bintang); Task 8: `ruler` (penggaris, fakta ukuran kamar); Task 9: `banknote` (uang kertas, topik pembayaran dan jaminan) dan `clock` (jam, topik jam malam); Task 11a: `bed` (tempat tidur, judul `"Fasilitas kamar"`).
+- Daftar awal **[turunan]**: rumah, centang, gembok, lingkaran info, mata, mata dicoret, panah, salin, penanda peta, gelembung pesan, printer (`room-promotion` PR8), bagikan (`room-promotion` PR8), panah lipat `chevron-down` (`model-service-chatbot`), serta `close`, `chevron-left`, `chevron-right`, dan `sliders` (`responsive-public` revisi 1 Des 2026). Piktogram `public-redesign` (Task 4): `bolt` (petir), `snowflake` (kepingan salju), `houses` (dua rumah), `bath` (bak mandi), `star` (bintang); Task 8: `ruler` (penggaris, fakta ukuran kamar); Task 9: `banknote` (uang kertas, topik pembayaran dan jaminan) dan `clock` (jam, topik jam malam); Task 11a: `bed` (tempat tidur, judul `"Fasilitas kamar"`). Ikon `public-figma-v4` Task 3 (Figma v4): `send` (pesawat kertas, tombol kirim chat), `image` (gambar, kartu kamar terkait chat), `grid` (petak, grid status), `user` (orang, sekamar berdua), `plus` (tambah, akordeon tanya-jawab), dan `arrow-left` (panah kiri, tombol Kembali halaman kamar).
 
 ## Status
 
@@ -275,8 +279,9 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 | `unconfirmed` | Belum terkonfirmasi | `unconfirmed-bg` | `unconfirmed-ink` | lingkaran info | 1,5 px putus-putus `unconfirmed-line` |
 
 - Belum terkonfirmasi tidak pernah memakai ikon centang, warna tersedia, atau label "Tersedia" (`public-catalog` R1.5).
-- Di halaman publik (`public-figma-v4`, Figma `v4/Status`, 10 Desember 2026; menggantikan abu-abu `public-redesign` R3) belum terkonfirmasi berupa pil krem `#FFF7E6` dengan teks dan ikon cokelat `#92400E`, garis putus-putus 1,5 px oranye tua `#B45309`, ikon lingkaran info, dan teks; latarnya jauh lebih pucat dari kuning aksen `#FFC83D` dan tidak pernah berwarna tersedia. Tersedia berupa pil hijau muda `#DCFCE7` dengan teks `#166534`. Nilainya lewat timpaan `available-*` dan `unconfirmed-*` di "Token timpaan halaman publik"; kelas `StatusPill` tidak berubah dan panel tetap memakai nilai bersama.
-- Di atas papan `sign` (saat ini hanya papan halaman kamar, lewat `RoomStatus onSign`), `StatusPill onSign` menambah cincin luar 1 px `sign-ink-2` (`ring-1 ring-sign-ink-2`) pada ketiga status, sehingga batas pil terhadap papan 9,00:1 (pemilik repo, 10 Desember 2026). Latar, teks, ikon, dan garis putus pil tidak berubah. Pil di kartu katalog, di panel, dan di tempat lain tanpa cincin. Hitungan: `occupied-bg`/`sign` 1,39; `unconfirmed-line`/`sign` 2,80; `available-bg`/`sign` 11,40; `unconfirmed-bg`/`sign` 11,59; `sign-ink-2`/`sign` 9,00.
+- Di halaman publik (`public-figma-v4`, Figma `v4/Status`, 10 Desember 2026; menggantikan abu-abu `public-redesign` R3) belum terkonfirmasi berupa pil krem `#FFF7E6` dengan teks dan ikon cokelat `#92400E`, garis putus-putus 1,5 px oranye tua `#B45309`, ikon lingkaran info, dan teks; latarnya jauh lebih pucat dari kuning aksen `#FFC83D` dan tidak pernah berwarna tersedia. Tersedia berupa pil hijau muda `#DCFCE7` dengan teks `#166534`; terisi berupa pil abu kebiruan muda `#E2E8F0` dengan teks dan ikon gembok `#334155` (`public-figma-v4` Task 3). Nilainya lewat timpaan `available-*`, `occupied-*`, dan `unconfirmed-*` di "Token timpaan halaman publik"; kelas `StatusPill` tidak berubah dan panel tetap memakai nilai bersama.
+- Ukuran pil publik mengikuti gaya "Mikro" Figma `v4/Status` (`public-figma-v4` Task 3): teks 11/16 px berat 500 dengan jarak huruf 0,2 px, padding 4 px atas-bawah, 8 px kiri, 10 px kanan, ikon 14 px. Ukuran ini diberikan aturan CSS `[data-theme="public"] span[data-status]` di `web/app/globals.css` (di luar layer, sehingga menang atas utilitas pil), bukan dengan mengubah `StatusPill`; pil di panel tetap 13 px.
+- Di atas papan `sign` (saat ini hanya papan halaman kamar, lewat `RoomStatus onSign`), `StatusPill onSign` menambah cincin luar 1 px `sign-ink-2` (`ring-1 ring-sign-ink-2`) pada ketiga status, sehingga batas pil terhadap papan 9,00:1 (pemilik repo, 10 Desember 2026). Latar, teks, ikon, dan garis putus pil tidak berubah. Pil di kartu katalog, di panel, dan di tempat lain tanpa cincin. Hitungan dengan nilai publik v4: `occupied-bg`/`sign` 10,74; `unconfirmed-line`/`sign` 2,64; `available-bg`/`sign` 12,06; `unconfirmed-bg`/`sign` 12,42; `sign-ink-2`/`sign` 9,00.
 - Mockup menulis "Belum dikonfirmasi". Teks mockup mengikuti label yang berlaku di repo, yaitu "Belum terkonfirmasi", termasuk di kotak jumlah panel. Kalimat di halaman publik tetap seperti `public-catalog` requirements, jawaban 8: "Ketersediaan belum dikonfirmasi" (pemilik repo, 23 November 2026).
 - Label data simulasi: latar `simulated-bg`, teks `simulated-ink`. Di halaman detail dengan teks label yang sudah ada (`SIMULATED_DATA_LABEL`, `SIMULATED_STATUS_LABEL`); di kartu katalog cukup satu label kecil "Simulasi" (pemilik repo, 24 November 2026).
 

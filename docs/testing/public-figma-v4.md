@@ -94,3 +94,59 @@ Hasil:
 | `npm run lint` | 0 galat | `log-1862-v4-task2-tsc-lint.txt` |
 | `npm run test:all` | unit 102 / 1722 lulus; emulator 49 / 848 lulus | `log-1863-v4-task2-test-all.txt` |
 | `npm run test:e2e` | 389 lulus, 0 gagal (termasuk 6 test `fonts.spec.ts`) | `log-1864-v4-task2-e2e.txt` |
+
+## Task 3 — Varian tombol, pil status v4, dan ikon baru
+
+Tanggal: 10 Desember 2026.
+
+Berkas yang berubah:
+
+- `web/components/catalog/public-button.ts` (baru). Fungsi `publicButtonClass({ variant, size, onPrimary })` menghasilkan empat varian (`primary` Biru, `accent` Kuning, `outline` Garis, `soft` Lembut) dan dua ukuran (`lg` 48 px, `md` 44 px). Belum dipakai komponen; dipakai mulai Task 4.
+- `web/lib/public-theme.ts`: timpaan baru `occupied-bg` #E2E8F0 dan `occupied-ink` #334155, sehingga pil "Terisi" publik berwarna abu kebiruan muda sesuai Figma `v4/Status`. Panel tetap memakai pil gelap.
+- `web/app/globals.css`: aturan `[data-theme="public"] span[data-status]` di luar layer untuk ukuran pil:
+  - teks gaya Mikro 11/16, berat 500, jarak huruf 0,2 px;
+  - padding 4/10/4/8 px.
+
+  `web/components/ui/status-pill.tsx` tidak diubah (R1.7).
+- `web/components/ui/icons.tsx`: ikon baru `send`, `image`, `grid`, `user`, `plus`, `arrow-left`. Ikon lama tidak berubah.
+- `docs/tampilan.md`:
+  - token timpaan dan pasangan `occupied-ink`/`occupied-bg` (8,40);
+  - "Bentuk": varian tombol v4;
+  - "Ikon": daftar ikon baru;
+  - "Status": pil publik v4 beserta hitungan kontras di atas papan.
+- Test: `web/tests/public-button.test.ts` (baru), `web/tests/design-tokens.test.ts`, dan `web/e2e/public-figma-v4.spec.ts` (baru).
+- `.kiro/specs/public-figma-v4/tasks.md` dan `docs/STATUS.md`.
+
+Test lama yang diganti: tidak ada. `status-pill.test.ts` tetap lulus tanpa perubahan, yang menjadi bukti kelas `StatusPill` dan pil panel tidak berubah. Test `design-tokens.test.ts` "give the v4 status colours …" diperluas dengan `occupied-*`, dan pasangan `occupied-ink`/`occupied-bg` ditambahkan ke daftar pasangan v4 wajib.
+
+Test baru:
+
+- `public-button.test.ts`, 14 test:
+  - tinggi minimal 44 px per varian dan ukuran;
+  - warna per varian;
+  - Lembut tidak pernah `text-primary`;
+  - Kuning bertepi tinta, kecuali di atas biru;
+  - aksen tidak pernah menjadi warna teks atau garis;
+  - hanya Biru dan Kuning yang tergolong tombol isi.
+- `design-tokens.test.ts`: aturan pil publik memuat nilai Mikro dan berada di luar `@layer base`.
+- `public-figma-v4.spec.ts`:
+  - pil di kartu katalog untuk tiga status: 11 px, berat 500, padding Figma, warna v4, garis putus oranye untuk belum terkonfirmasi;
+  - pil di panel `/pengelola/kamar` tetap 13 px, berat 600, gelap #3E4747 dengan teks putih.
+
+Kegagalan di run e2e pertama (`log-1867-v4-task3-e2e.txt`): 1 gagal, 390 lulus. Test yang gagal adalah `public-figma-v4.spec.ts:51` "the catalogue pills take the Mikro type …", dengan pesan `Expected: "11px" Received: "13px"`.
+
+- Penyebab: daftar kamar di `/` dialirkan (streaming). Sebelum React memindahkannya ke tempatnya, isinya berada di wadah tersembunyi di akhir `<body>`, di luar pembungkus `data-theme="public"`. Test membaca gaya pada saat itu.
+- Aturan CSS-nya sudah benar; pemeriksaan berkas CSS hasil build menemukan aturan itu di luar layer.
+- Perbaikan: test menunggu pil terlihat sebelum membaca gaya.
+- Spec itu saja dijalankan ulang lewat `firebase emulators:exec` lokal (proyek demo): 2/2 lulus (`log-1868-v4-task3-e2e-pill-only.txt`). Sesudah itu gerbang penuh dijalankan ulang.
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat (sebelum dan sesudah perbaikan test) | `log-1865-v4-task3-tsc-lint.txt`, `log-1869-v4-task3-tsc-lint-2.txt` |
+| `npm run test:all` | unit 103 / 1739 lulus; emulator 49 / 848 lulus | `log-1866-v4-task3-test-all.txt` |
+| `npm run test:e2e` run 1 | 390 lulus, 1 gagal (test baru, lihat di atas) | `log-1867-v4-task3-e2e.txt` |
+| `npm run test:e2e` run 2 (setelah perbaikan test) | 391 lulus, 0 gagal | `log-1870-v4-task3-e2e-2.txt` |
+
+Perbaikan hanya menyentuh berkas e2e, sehingga `test:all` (Vitest) tidak perlu dijalankan ulang.
