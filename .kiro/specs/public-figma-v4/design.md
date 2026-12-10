@@ -159,9 +159,10 @@ Hiasan yang tidak wajib 3:1 (`docs/tampilan.md` "Pengecualian"): garis kartu, la
 | Label | 500 | 13/18 | label pemilih, pil saran, chip |
 | Tombol | 600 | 14/20 | tombol |
 | Harga | 700 | 20/28, -0,2 | harga |
-| Mikro | 500 | 11/16, 0,2 | pil status, lencana, keterangan kecil |
+| Pil status | 500 | 12/16, 0,2 | pil status publik (keputusan pemilik repo 10 Desember 2026: menyimpang dari "Mikro" Figma `v4/Status` supaya sesuai aturan "keterangan 12–13 px" di `docs/tampilan.md`; padding Figma tetap) |
+| Mikro | 500 | 11/16, 0,2 | lencana, keterangan kecil |
 
-- Teks 11 px hanya untuk label pendek (pil, lencana, keterangan). Paragraf minimal 13 px.
+- Teks 11 px hanya untuk label pendek (lencana, keterangan). Pil status publik 12 px (baris "Pil status"). Paragraf minimal 13 px.
 - Risiko: empat berkas huruf (sekitar 4 × 8–10 KB latin woff2) dibanding dua berkas Atkinson. Keempat berat di-*preload* oleh `next/font` **[turunan FV9, direvisi 10 Desember 2026 di Task 2]**: rencana awal (hanya 400 dan 600 di-*preload*) tidak bisa dengan satu pemanggilan `next/font`, karena `preload` berlaku untuk seluruh pemanggilan, sedangkan dua pemanggilan menghasilkan dua keluarga huruf berbeda sehingga berat dari pemanggilan kedua tidak dipakai oleh `font-family` yang sama. Dampaknya diukur di Task 20 (Lighthouse); bila skor turun, penyebabnya dilaporkan ke pemilik repo.
 
 ### 4.2 Varian tombol (`v4/Tombol`)

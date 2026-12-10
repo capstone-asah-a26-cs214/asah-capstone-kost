@@ -53,11 +53,12 @@ test.beforeEach(async () => {
 });
 
 test.describe("public status pill in the v4 look (public-figma-v4 Task 3)", () => {
-  test("the catalogue pills take the Mikro type, the Figma padding, and the v4 colours of each status", async ({ page }) => {
+  // Owner's decision of 10 December 2026: 12 px, not the 11 px Figma "Mikro".
+  test("the catalogue pills take the 12/16 pill type, the Figma padding, and the v4 colours of each status", async ({ page }) => {
     await page.goto("/");
     for (const status of Object.keys(STATUS_COLOURS) as Status[]) {
       const look = await pillLook(page, `[data-testid="room-card"] span[data-status="${status}"]`);
-      expect(look.fontSize, status).toBe("11px");
+      expect(look.fontSize, status).toBe("12px");
       expect(look.lineHeight, status).toBe("16px");
       expect(look.fontWeight, status).toBe("500");
       expect([look.paddingTop, look.paddingLeft, look.paddingRight], status).toEqual(["4px", "8px", "10px"]);

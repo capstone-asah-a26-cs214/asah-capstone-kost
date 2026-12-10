@@ -249,11 +249,11 @@ describe("shared v4 tokens of the public pages (public-figma-v4 design.md 2.1)",
     }
   });
 
-  it("give the public status pill the Figma Mikro type outside every layer, without touching StatusPill (Task 3, R1.7)", () => {
+  it("give the public status pill the 12/16 type outside every layer, without touching StatusPill (Task 3, R1.7; owner, 10 Dec 2026)", () => {
     const rule = globalsCss.match(/\[data-theme="public"\] span\[data-status\] \{([^}]*)\}/);
     expect(rule, "public pill rule").not.toBeNull();
     const body = rule![1];
-    expect(body).toMatch(/font-size: 11px;/);
+    expect(body).toMatch(/font-size: 12px;/);
     expect(body).toMatch(/line-height: 16px;/);
     expect(body).toMatch(/font-weight: 500;/);
     expect(body).toMatch(/letter-spacing: 0\.2px;/);

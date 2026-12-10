@@ -150,3 +150,31 @@ Hasil:
 | `npm run test:e2e` run 2 (setelah perbaikan test) | 391 lulus, 0 gagal | `log-1870-v4-task3-e2e-2.txt` |
 
 Perbaikan hanya menyentuh berkas e2e, sehingga `test:all` (Vitest) tidak perlu dijalankan ulang.
+
+## Perbaikan sesudah Task 3 — pil status publik 12 px
+
+Tanggal: 10 Desember 2026. Keputusan pemilik repo: pil status publik naik dari 11 px ke 12 px (tinggi baris 16 px, berat 500, padding tetap), supaya sesuai aturan keterangan 12–13 px di `docs/tampilan.md`. Ini menyimpang dari gaya "Mikro" Figma `v4/Status`.
+
+Berkas yang berubah, berurutan:
+
+- `.kiro/specs/public-figma-v4/design.md` 4.1: baris baru "Pil status" 12/16 di tabel gaya; "Mikro" tetap 11/16 untuk lencana dan keterangan kecil. Tabel gaya ada di bagian 4.1, bukan 4.2.
+- `web/app/globals.css`: aturan `[data-theme="public"] span[data-status]` memakai `font-size: 12px`.
+- `docs/tampilan.md` "Status": paragraf ukuran pil.
+- `web/e2e/public-figma-v4.spec.ts`: test pil katalog mengharapkan 12 px.
+- `web/tests/design-tokens.test.ts`: test aturan pil publik mengharapkan `font-size: 12px`.
+- `docs/keputusan.md`: baris "Pil status publik 12 px".
+
+Test lama yang diganti, beserta padanannya:
+
+| Test lama | Padanan |
+| --- | --- |
+| `public-figma-v4.spec.ts` "the catalogue pills take the Mikro type …" (11 px) | "the catalogue pills take the 12/16 pill type …" (12 px; sisa isi sama) |
+| `design-tokens.test.ts` "give the public status pill the Figma Mikro type …" (11 px) | "give the public status pill the 12/16 type …" (12 px; sisa isi sama) |
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1872-v4-fix-pill-tsc-lint.txt` |
+| `npm run test:all` | unit 103 / 1739 lulus; emulator 49 / 848 lulus | `log-1873-v4-fix-pill-test-all.txt` |
+| `npm run test:e2e` | 391 lulus, 0 gagal | `log-1874-v4-fix-pill-e2e.txt` |

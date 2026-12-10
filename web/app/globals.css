@@ -110,13 +110,15 @@
 }
 
 /* public-figma-v4 Task 3 (design.md 4.2, Figma v4/Status): on the public
-   pages the status pill takes the "Mikro" type (11/16, weight 500, 0.2 px
-   tracking) and the Figma padding, without changing StatusPill, which the
+   pages the status pill takes 12/16, weight 500, 0.2 px tracking (owner's
+   decision of 10 December 2026: 12 px instead of the 11 px Figma "Mikro",
+   to meet the 12-13 px caption rule of docs/tampilan.md) and the Figma
+   padding, without changing StatusPill, which the
    panel shares (R1.7). Outside every layer, so it wins over the pill's
    utility classes; only the pill is a <span data-status> (the room card is a
    link). Colours come from the public token overrides. */
 [data-theme="public"] span[data-status] {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 16px;
   font-weight: 500;
   letter-spacing: 0.2px;
