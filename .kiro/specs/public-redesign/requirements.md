@@ -113,7 +113,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **6.1** THE setiap kamar di daftar SHALL tampil sebagai satu baris yang seluruhnya satu tautan ke halaman kamar, digantung pada garis jalur dengan penanda pemberhentian, berisi: foto (atau foto pengganti), pelat kode kamar (`sign` dengan teks putih), pil status, tipe kamar dengan label `"Simulasi"` bila perlu, harga `"per bulan"`, baris letak rumah, AC, luas bila ada, dan tanggal pendek, tanggal tersedia bila ada (aturan `catalog-reach`), serta paling banyak empat fasilitas lalu `"dan {n} lainnya"`.
+- **6.1** THE setiap kamar di daftar SHALL tampil sebagai satu baris yang seluruhnya satu tautan ke halaman kamar, digantung pada garis jalur dengan penanda pemberhentian, berisi: foto (atau foto pengganti), pelat kode kamar (`sign` dengan teks putih), pil status, tipe kamar dengan label `"Simulasi"` bila perlu, harga `"per bulan"`, baris letak rumah, AC, luas bila ada, dan tanggal pendek, tanggal tersedia bila ada (aturan `catalog-reach`), serta paling banyak empat fasilitas lalu `"dan {n} lainnya"`. Tipe dan nama kamar di baris dipisah koma (`"Tipe, Nama"`), sama dengan PD8 (pemilik repo, 10 Desember 2026); H1 halaman kamar tetap membaca `" · "` untuk pembaca layar saja (C20).
 - **6.2** THE harga di baris SHALL berwarna `ink`; WHERE lebar `>= 768 px`, harga rata kanan di kolom terakhir baris.
 - **6.3** THE saringan SHALL tetap form GET tanpa JavaScript: di HP diringkas dalam `<details>` `"Saring"` / `"Saring · N"` dengan chip saringan aktif yang dapat dihapus; WHERE lebar `>= 768 px`, satu bilah horizontal di atas daftar (bukan panel samping). Pilihan terpilih berlatar `ink`; tombol `"Terapkan"` berlatar `ink`.
 - **6.4** WHERE lebar `>= 1024 px`, THE katalog SHALL memakai dua kolom: daftar (sekitar 8/12) dan kolom samping menempel (sekitar 4/12) berisi `"Paling banyak ditanyakan"` dan `"Ada pertanyaan?"`; di bawahnya pita `"Lokasi"` dan `"Bagikan katalog"` **[turunan PD5]** (Q2).
@@ -132,7 +132,7 @@ Acceptance criteria:
 - **7.1** WHERE lebar `< 1024 px`, THE halaman kamar SHALL dibuka dengan tautan `"Semua kamar"`, lalu papan `sign` berisi label simulasi (bila ada), pelat kode kamar besar bergaris putih, tipe, H1, harga besar per bulan, pil status, dan tanggal diperbarui, lalu galeri, petak fakta, `"Fasilitas kamar"`, `"Lokasi"`, `"Bagikan kamar ini"`, bagian kamar mirip, dan bilah WhatsApp menempel di bawah layar **[turunan PD7]**.
 - **7.2** THE petak fakta (`Letak`, `Pendingin`, `Kamar mandi`, dan `Ukuran` bila terisi) SHALL berupa baris berpiktogram di kartu `surface`.
 - **7.3** THE bilah WhatsApp menempel (`< 1024 px`) SHALL berlatar `sign` dengan harga dan status berteks terang dan satu tombol aksen kuning `"Tanya lewat WhatsApp"`.
-- **7.4** WHERE lebar `>= 1024 px`, THE halaman kamar SHALL memakai dua kolom: kiri galeri dengan thumbnail, `"Fasilitas kamar"`, dan `"Lokasi"`; kanan papan `sign` menempel saat digulir berisi data kamar, tombol aksen `"Tanya kamar ini lewat WhatsApp"`, dan tombol garis terang `"Tanya chatbot soal kamar ini"` (bila chatbot aktif), lalu petak fakta dan `"Bagikan kamar ini"`.
+- **7.4** WHERE lebar `>= 1024 px`, THE halaman kamar SHALL memakai dua kolom: kiri galeri dengan thumbnail, petak fakta, `"Fasilitas kamar"`, `"Lokasi"`, dan `"Bagikan kamar ini"`; kanan hanya papan `sign` menempel saat digulir berisi data kamar, tombol aksen `"Tanya kamar ini lewat WhatsApp"`, dan tombol garis terang `"Tanya chatbot soal kamar ini"` (bila chatbot aktif). Petak fakta dan `"Bagikan kamar ini"` pindah dari kolom kanan ke kolom kiri atas keputusan pemilik repo, 10 Desember 2026, supaya launcher tidak menutupi keduanya (R13.8). Di bawah 1024 px susunan tidak berubah.
 - **7.5** THE halaman kamar SHALL tetap memuat tepat satu tautan `wa.me` kamar di `<main>`, dan launcher chat tidak pernah menutupi tombol WhatsApp.
 - **7.6** IF kamar tidak ditemukan atau gagal dibaca, THEN THE tampilan gagal yang ada SHALL tampil dengan gaya Arah 2, dengan tautan kembali ke katalog.
 - **7.7** WHILE launcher chat tampil di halaman kamar, THE kontrol galeri (tombol foto sebelumnya dan berikutnya, titik indikator, penghitung `"k / N"`, baris thumbnail) SHALL tidak bertumpuk dengan launcher pada lebar 360, 768, dan 1024 px, baik di layar pertama maupun saat galeri berada di bagian bawah layar (pemilik repo, 10 Desember 2026, sesudah verifikasi Task 11).
@@ -202,10 +202,31 @@ Acceptance criteria:
 - **12.3** THE setiap layar publik SHALL tetap menampilkan status memuat, berhasil, dan gagal (`CLAUDE.md` bagian 7).
 - **12.4** THE test e2e dan `data-testid` SHALL boleh disesuaikan dengan susunan baru, dengan syarat setiap hal yang diuji sebelumnya tetap diuji secara setara; daftar padanannya dicatat di `design.md` dan catatan uji (Keputusan K9).
 - **12.5** WHEN implementasi selesai, THE Lighthouse lokal SHALL diukur dengan cara `docs/testing/lighthouse.md` bagian 1 untuk `/` (profil kosong dan `putra` + `termasuk`), `/kamar/CONTOH-01`, dan `/biaya-dan-aturan`, HP dan desktop, lalu dibandingkan dengan dasar `docs/testing/lighthouse.md` bagian 8.
-- **12.6** IF sebuah skor turun dari dasar, THEN THE penyebabnya SHALL diperbaiki dan diukur ulang; bila tidak bisa diperbaiki dalam cakupan spec ini, penurunan itu dilaporkan apa adanya ke pemilik repo sebelum spec ditutup.
+- **12.6** IF sebuah skor turun dari dasar, THEN THE penyebabnya SHALL diperbaiki dan diukur ulang; bila tidak bisa diperbaiki dalam cakupan spec ini, penurunan itu dilaporkan apa adanya ke pemilik repo sebelum spec ditutup. Median Performance HP `/` profil kosong 99 (`docs/testing/lighthouse.md` bagian 9) diterima pemilik repo seperti dicatat (10 Desember 2026).
 - **12.7** WHEN implementasi selesai, THE skill `/web-design-guidelines` SHALL dijalankan pada komponen publik yang berubah, temuan Title Case dilewati (huruf kapital gaya kalimat bahasa Indonesia), dan temuan lain dilaporkan ke pemilik repo sebelum spec ditutup (Keputusan K9).
 - **12.8** THE setiap task yang menyentuh `web` SHALL baru dicentang setelah `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` lulus dengan log di `F:\kost-scratch\` (`CLAUDE.md` bagian 2).
 - **12.9** WHEN test e2e `responsive-public.spec.ts:541` gagal goyah (panel chat tidak muncul dalam 5 detik sesudah klik `header-chatbot-button` di `/`), THE penyebabnya SHALL dibuktikan dengan jejak Playwright atau log, bukan dengan menaikkan timeout atau menambah retry. IF penyebabnya klik sebelum hidrasi yang hilang, THEN THE usulan perbaikan perilaku SHALL dilaporkan ke pemilik repo dan perilakunya SHALL tidak diubah sebelum disetujui; temuannya dilaporkan bersama Lighthouse dan `/web-design-guidelines` (pemilik repo, 10 Desember 2026).
+
+## Requirement 13 — Perbaikan sesudah laporan Task 12
+
+**User story:** Sebagai calon penghuni, saya ingin setiap tombol chatbot bekerja walaupun halaman belum selesai dimuat, dan halaman bisa dipakai dengan keyboard, pembaca layar, dan setelan kurangi gerak.
+
+Sumber: keputusan pemilik repo atas laporan Task 12, 10 Desember 2026 (temuan `:541`, `/web-design-guidelines`, dan pengamatan).
+
+Acceptance criteria:
+
+- **13.1** IF tombol `"Tanya chatbot"` sekunder (kepala `>= 768 px`, kartu `"Ada pertanyaan?"` di HP, atau halaman kamar) ditekan sebelum widget chat siap, THEN THE permintaan itu SHALL disimpan dan panel SHALL terbuka satu kali begitu widget siap. Beberapa tekanan sebelum siap menjadi satu pembukaan; panel tidak terbuka dua kali dan pemanasan tidak dikirim dua kali. Test yang mengeklik segera sesudah halaman dimuat SHALL lulus 20/20 tanpa menaikkan timeout atau menambah retry.
+- **13.2** WHILE `prefers-reduced-motion: reduce` aktif, THE perpindahan foto galeri lewat tombol sebelumnya, berikutnya, atau titik SHALL melompat tanpa gulir halus.
+- **13.3** WHEN jawaban chatbot datang, THE teks jawaban itu SHALL diumumkan lewat wilayah `aria-live="polite"`.
+- **13.4** WHEN fokus keyboard berpindah ke elemen di halaman publik, THE elemen itu SHALL tidak tertutup kepala menempel (`< 768 px`) atau bilah WhatsApp menempel (`< 1024 px`), dan tidak tersembunyi seluruhnya oleh launcher. Diuji dengan tombol Tab di 360x800 dan 768x1024 pada `/`, `/kamar/CONTOH-01`, dan `/biaya-dan-aturan`.
+- **13.5** THE daftar pesan chat yang bergulir SHALL memakai `overscroll-behavior: contain`, supaya guliran di panel tidak menular ke halaman.
+- **13.6** THE setiap halaman publik SHALL dibuka dengan tautan `"Lewati ke isi utama"` sebagai elemen fokus pertama, tersembunyi sampai difokus, yang memindahkan fokus ke `<main>`.
+- **13.7** Temuan kecil, masing-masing dikerjakan bila kecil; yang tidak kecil dicatat sebagai keterbatasan di `design.md` 12:
+  - `textarea` chat SHALL punya `name` dan `autocomplete="off"`;
+  - tautan merek di kepala SHALL punya keadaan hover;
+  - halaman publik SHALL memuat `<meta name="theme-color">`; halaman pengelola tidak berubah (R11.4);
+  - halaman publik SHALL mengatur `touch-action: manipulation` pada kontrol dan warna sorot ketuk (`-webkit-tap-highlight-color`) dengan sengaja.
+- **13.8** WHILE launcher chat tampil di halaman kamar pada 1024x768 dan 1280x800, THE petak fakta dan kontrol di area dua kolom SHALL tidak bertumpuk dengan launcher pada posisi gulir mana pun (pengaman seperti R7.7). Keterbatasan: baris selebar halaman di bawah area dua kolom (`"Kamar lain yang mirip"`) melintas di bawah launcher saat digulir, seperti di katalog.
 
 ## Pertanyaan untuk pemilik repo
 

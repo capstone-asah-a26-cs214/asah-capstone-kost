@@ -324,6 +324,19 @@ Perbaikan sesudah verifikasi Task 11 (pemilik repo, 10 Desember 2026; Task 11a, 
 - Judul `"Fasilitas kamar"` (piktogram tempat tidur, `bed`) dan `"Bagikan kamar ini"` (piktogram bagikan) memakai `PanelTitle` seperti `"Lokasi"`, sehingga ketiga kartu halaman kamar sama dengan panel katalog (18 px, kotak `sign` 36 px).
 - Footer katalog: `"Kost Umik Susi, <alamat>"`, berpemisah koma seperti PD8.
 
+Perubahan Desktop sesudah laporan Task 12 (pemilik repo, 10 Desember 2026; R7.4, R13.8): di 1024x768 dan 1280x800 kolom kanan menempel (papan, petak fakta, `"Bagikan kamar ini"`) lebih tinggi dari layar, dan pil launcher (±170 × 56 px, kanan bawah) ada di ±162 px paling kanan kolom itu, sehingga petak `"Kamar mandi"` tertutup di layar pertama. Kolom kanan kini hanya papan `sign` (label simulasi, pelat, tipe, H1, harga, status, tombol WhatsApp, tombol chatbot). Kolom kiri: galeri, petak fakta, `"Fasilitas kamar"`, `"Lokasi"`, `"Bagikan kamar ini"`. Kolom kiri tidak pernah berada di jalur launcher (di 1024 px kolom kiri berakhir ±x 579, launcher mulai ±x 830; di 1280 px ±x 721 dan ±x 1086), dan papan berakhir di atas launcher (±525 px di 1024x768, ±632 px di 1280x800; launcher mulai 688 dan 720) **[turunan, diukur dari tangkapan Task 11a; diuji e2e R13.8]**. Kolom kanan yang lebih pendek juga membuat seluruh papan muat di layar saat menempel. Di bawah 1024 px susunan tidak berubah.
+
+```
+Desktop 1280 sesudah Task 12a:
+ Semua kamar / KODE
+ ┌ galeri 4:3 + thumbnail ┐   ▓ papan sign menempel ▓
+ │ petak fakta            │   ▓ (data, WA, chatbot) ▓
+ │ Fasilitas kamar        │
+ │ Lokasi                 │
+ └ Bagikan kamar ini      ┘
+ Kamar lain yang mirip (selebar halaman)
+```
+
 ### 6.6 `/biaya-dan-aturan` (baru, belum ada di mockup)
 
 ```
@@ -485,3 +498,23 @@ Tidak disentuh: `web/components/ui/status-pill.tsx` (bentuk tetap; satu-satunya 
 - Kolom samping menempel di Desktop bisa lebih tinggi dari layar bila `"Paling banyak ditanyakan"` berisi banyak kamar; batasnya tetap lima kamar seperti sekarang, dan bila lebih tinggi dari layar, kolom tidak menempel (`align-self:start`, menempel hanya bila muat) **[turunan PD5]**.
 - Huruf baru dan susunan baru bisa menggeser skor Lighthouse; diukur ulang dan dilaporkan (R12.5, R12.6).
 - Kuning bertepi tinta dengan bayangan bisa terlihat ramai di papan biru; diperiksa lewat tangkapan layar.
+- Launcher chat tetap mengambang (`fixed`). Baris selebar halaman di bawah area dua kolom halaman kamar (`"Kamar lain yang mirip"`) dan baris katalog melintas di bawah launcher saat digulir; hanya layar pertama dan area dua kolom halaman kamar yang dijaga (R7.7, R13.8).
+
+## 13. Perbaikan sesudah laporan Task 12 (R13, R6.1, R7.4)
+
+- **Klik yang diantrekan (R13.1).** Modul klien `web/lib/chat-open-request.ts` (tanpa React) menyimpan dua nilai di memori tab: `ready` dan `pending`.
+  - `requestChatOpen()` dipakai `OpenChatButton`: bila widget siap, ia mengirim `OPEN_CHATBOT_EVENT` seperti sebelumnya; bila belum, ia hanya menyetel `pending = true`. Nilai boolean, jadi beberapa tekanan sebelum siap menjadi satu pembukaan.
+  - `ChatWidget` memasang listener lebih dulu, lalu memanggil `markChatReady()`, yang mengembalikan `pending` lama dan mengosongkannya; bila `true`, panel dibuka (`openPanel`). Saat dilepas, listener dicabut dan `markChatNotReady()` dipanggil.
+  - `openPanel` idempoten (`setIsOpen(true)`; pemanasan punya penjaga interval), jadi panel tidak terbuka dua kali.
+  - Bila chatbot nonaktif, `OpenChatButton` tidak dirender (R9.6), jadi tidak ada permintaan yang tertinggal.
+- **Galeri dan kurangi gerak (R13.2).** `scrollToIndex` memakai `behavior: "auto"` bila `matchMedia("(prefers-reduced-motion: reduce)")` cocok, selain itu `"smooth"`. Gulir jari tetap gulir biasa.
+- **Jawaban diumumkan (R13.3).** Panel memuat satu `<p aria-live="polite" aria-atomic="true">` `sr-only` (`chat-live-region`) yang selalu ada selama panel terbuka; isinya teks jawaban chatbot terakhir. Daftar pesan sendiri tidak diberi `aria-live`, supaya pesan pengguna dan pil tidak ikut dibacakan. Galat tetap `role="alert"`.
+- **Fokus tidak tertutup (R13.4).** `globals.css` memberi `html` `scroll-padding-top` di bawah 768 px bila halaman publik (kepala menempel) dan `scroll-padding-bottom` di bawah 1024 px bila halaman memuat bilah WhatsApp, masing-masing setinggi elemen menempel ditambah ruang. Nilainya diukur dari kepala dan bilah. Bila Chromium tidak memakai `scroll-padding` untuk gulir fokus (dibuktikan test), cadangannya penangan `focusin` kecil yang memanggil `scrollIntoView({ block: "nearest" })`; keputusannya dicatat di catatan uji. **[turunan]**
+- **Daftar pesan (R13.5).** Kelas `overscroll-contain` pada wadah pesan yang bergulir.
+- **Tautan lewati (R13.6).** `app/(public)/layout.tsx` merender `<a href="#isi-utama">Lewati ke isi utama</a>` sebagai elemen pertama: `sr-only` sampai difokus, lalu tampil di kiri atas (`surface`, teks `ink` bergaris bawah, tinggi minimal 44 px, di atas kepala). Setiap `<main>` publik ber-`id="isi-utama"` dan `tabIndex={-1}`, sehingga fokus pindah ke sana.
+- **Temuan kecil (R13.7).** `textarea` chat `name="message"` dan `autoComplete="off"`; nama kost di tautan merek bergaris bawah saat hover; `viewport.themeColor` `#FFFFFF` (latar kepala `surface`) diekspor dari layout publik saja; CSS publik `touch-action: manipulation` pada tautan dan kontrol, `-webkit-tap-highlight-color: rgb(18 48 87 / 0.15)` (`sign` 15%).
+- **Baris kamar (R6.1).** `"Tipe, Nama"` dengan koma.
+- **Uji:**
+  - Unit: `chat-open-request.test.ts` (antrean, satu pembukaan, kirim event sesudah siap); `catalog-layout.test.ts` atau berkas sejenis: setiap `<main>` publik ber-`id="isi-utama"`; `room-card.test.ts` koma.
+  - E2E: tombol chatbot ditekan tiga kali sebelum widget siap (chunk JS widget ditahan lewat `page.route` sampai klik selesai) membuka panel sekali dengan satu pemanasan, untuk ketiga tombol; `:615` dan test baru diulang 20 kali; galeri mencatat `behavior` `scrollTo` dengan dan tanpa reduced-motion; wilayah `aria-live` berisi jawaban; Tab di 360x800 dan 768x1024 pada tiga halaman tanpa elemen fokus tertutup; `overscroll-behavior` terhitung; tautan lewati; nilai kecil R13.7; pengaman launcher Desktop halaman kamar tiap 40 px gulir di 1024x768 dan 1280x800.
+  - Percobaan negatif dengan salinan berkas lama untuk antrean klik, pengaman Desktop, dan `scroll-padding`.

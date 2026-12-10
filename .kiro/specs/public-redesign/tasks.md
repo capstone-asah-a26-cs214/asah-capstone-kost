@@ -98,3 +98,13 @@
   - `/web-design-guidelines` pada komponen publik yang berubah; temuan Title Case dilewati; temuan lain dicatat per `file:line`.
   - `docs/testing/public-redesign.md` (log per task, padanan e2e, percobaan negatif, lisensi huruf, hasil Lighthouse dan temuan), `docs/STATUS.md`.
   - Berhenti dan laporkan ke pemilik repo sebelum spec ditutup: penurunan skor apa pun, temuan `/web-design-guidelines`, dan temuan penyelidikan `:541`. Perbaikan atas temuan hanya sesudah persetujuan.
+
+- [ ] **Task 12a — Perbaikan atas temuan Task 12** (keputusan pemilik repo, 10 Desember 2026)
+  - Requirement: R13.1–R13.8, R6.1, R7.4 (`design.md` 6.5 dan 13).
+  - `web/lib/chat-open-request.ts` (baru), `open-chat-button.tsx`, `chat-widget.tsx`: klik sebelum widget siap diantrekan, satu pembukaan; wilayah `aria-live`; `overscroll-contain`; `textarea` `name` dan `autocomplete`.
+  - `room-gallery.tsx`: gulir halus mengikuti `prefers-reduced-motion`.
+  - `app/globals.css`: `scroll-padding` untuk kepala dan bilah menempel; `touch-action` dan warna sorot ketuk publik.
+  - `app/(public)/layout.tsx` dan halaman publik: tautan `"Lewati ke isi utama"`, `<main id="isi-utama">`, `theme-color`.
+  - `catalog-header.tsx`: hover tautan merek. `room-card.tsx`: `"Tipe, Nama"`.
+  - `room-detail-view.tsx`: Desktop kolom kanan hanya papan; petak fakta dan `"Bagikan kamar ini"` di kolom kiri.
+  - Unit dan e2e sesuai `design.md` 13, percobaan negatif, 20/20 untuk klik awal, tangkapan layar yang terdampak, Lighthouse satu putaran `/` dan `/kamar/CONTOH-01`.
