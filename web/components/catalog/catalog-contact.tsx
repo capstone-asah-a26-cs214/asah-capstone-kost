@@ -113,7 +113,7 @@ export function CatalogFooter({ site }: { site: Pick<SiteInfo, "name" | "address
         <p className="flex max-w-[70ch] items-start gap-2 text-[15px] font-bold text-surface">
           <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
-            {site.name} · {site.address}
+            {site.name}, {site.address}
           </span>
         </p>
         <p className="max-w-[70ch] text-[13px] text-sign-ink-2">{CATALOG_FOOTNOTE}</p>

@@ -30,7 +30,8 @@ export type IconName =
   | "star"
   | "ruler"
   | "banknote"
-  | "clock";
+  | "clock"
+  | "bed";
 
 type IconProps = { className?: string };
 
@@ -290,6 +291,20 @@ export function ClockIcon(props: IconProps) {
     <Icon name="clock" {...props}>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
+    </Icon>
+  );
+}
+
+// The "Fasilitas kamar" card of a room page (public-redesign Task 11a): a bed
+// seen from the side, with a pillow. The check mark stays for each facility.
+export function BedIcon(props: IconProps) {
+  return (
+    <Icon name="bed" {...props}>
+      <path d="M3 6v13" />
+      <path d="M3 14h18v5" />
+      <path d="M3 17h18" />
+      <path d="M6 11h4v3H6z" />
+      <path d="M12 11h7a2 2 0 0 1 2 2v1" />
     </Icon>
   );
 }

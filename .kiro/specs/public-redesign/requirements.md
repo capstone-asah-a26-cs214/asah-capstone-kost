@@ -119,7 +119,7 @@ Acceptance criteria:
 - **6.4** WHERE lebar `>= 1024 px`, THE katalog SHALL memakai dua kolom: daftar (sekitar 8/12) dan kolom samping menempel (sekitar 4/12) berisi `"Paling banyak ditanyakan"` dan `"Ada pertanyaan?"`; di bawahnya pita `"Lokasi"` dan `"Bagikan katalog"` **[turunan PD5]** (Q2).
 - **6.5** WHERE lebar `< 1024 px`, THE urutan SHALL: papan pembuka, pemberitahuan simulasi (bila ada), daftar, `"Paling banyak ditanyakan"`, `"Ada pertanyaan?"`, `"Lokasi"`, `"Bagikan katalog"`, footer.
 - **6.6** THE setiap panel informasi (`"Paling banyak ditanyakan"`, `"Ada pertanyaan?"`, `"Lokasi"`, `"Bagikan katalog"`) SHALL berkepala satu piktogram dan judul; isi, sumber, periode, keadaan kosong, dan keadaan gagalnya tetap sama.
-- **6.7** THE footer SHALL berlatar papan `sign` dengan teks terang, memuat teks yang sama dengan sekarang **[turunan PD6]** (Q3). Tautan di footer, bila ada, SHALL putih bergaris bawah; kontras teks dan tautan footer terhadap `sign` diuji (`design-tokens.test.ts` untuk pasangan, e2e untuk warna terhitung) (jawaban Q3).
+- **6.7** THE footer SHALL berlatar papan `sign` dengan teks terang, memuat teks yang sama dengan sekarang **[turunan PD6]** (Q3); nama kost dan alamat dipisah koma, sama dengan PD8 (pemilik repo, 10 Desember 2026). Tautan di footer, bila ada, SHALL putih bergaris bawah; kontras teks dan tautan footer terhadap `sign` diuji (`design-tokens.test.ts` untuk pasangan, e2e untuk warna terhitung) (jawaban Q3).
 - **6.8** WHILE daftar kamar dimuat, THE status memuat SHALL tetap memesan tinggi seperti sekarang (`docs/tampilan.md`, "Status memuat"), di tempat daftar pada susunan baru; IF daftar gagal dibaca, THEN THE pesan gagal yang ada SHALL tampil di tempat daftar.
 - **6.9** THE bagian `"Kamar lain yang mirip"` dan `"Kamar yang masih tersedia"` (`catalog-reach`) SHALL memakai anatomi baris yang sama.
 
@@ -135,6 +135,8 @@ Acceptance criteria:
 - **7.4** WHERE lebar `>= 1024 px`, THE halaman kamar SHALL memakai dua kolom: kiri galeri dengan thumbnail, `"Fasilitas kamar"`, dan `"Lokasi"`; kanan papan `sign` menempel saat digulir berisi data kamar, tombol aksen `"Tanya kamar ini lewat WhatsApp"`, dan tombol garis terang `"Tanya chatbot soal kamar ini"` (bila chatbot aktif), lalu petak fakta dan `"Bagikan kamar ini"`.
 - **7.5** THE halaman kamar SHALL tetap memuat tepat satu tautan `wa.me` kamar di `<main>`, dan launcher chat tidak pernah menutupi tombol WhatsApp.
 - **7.6** IF kamar tidak ditemukan atau gagal dibaca, THEN THE tampilan gagal yang ada SHALL tampil dengan gaya Arah 2, dengan tautan kembali ke katalog.
+- **7.7** WHILE launcher chat tampil di halaman kamar, THE kontrol galeri (tombol foto sebelumnya dan berikutnya, titik indikator, penghitung `"k / N"`, baris thumbnail) SHALL tidak bertumpuk dengan launcher pada lebar 360, 768, dan 1024 px, baik di layar pertama maupun saat galeri berada di bagian bawah layar (pemilik repo, 10 Desember 2026, sesudah verifikasi Task 11).
+- **7.8** THE judul kartu `"Fasilitas kamar"`, `"Lokasi"`, dan `"Bagikan kamar ini"` di halaman kamar SHALL berkepala satu piktogram dan judul seperti panel katalog (R6.6), supaya seragam (pemilik repo, 10 Desember 2026).
 
 ## Requirement 8 — `/biaya-dan-aturan`
 

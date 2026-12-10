@@ -83,6 +83,14 @@
   - `docs/tampilan.md` "Susunan layar" ditulis ulang untuk Arah 2.
   - 13 tangkapan layar `docs/testing/responsive-public/` lewat `UPDATE_SCREENSHOTS=1`, dibaca satu per satu.
 
+- [x] **Task 11a — Perbaikan sesudah verifikasi Task 11** (permintaan pemilik repo, 10 Desember 2026; bukti: `docs/testing/public-redesign.md`, Task 11a; negatif `log-1794`, `log-1796`; e2e penuh 377/377 `log-1799`)
+  - Requirement: R6.7, R7.7, R7.8.
+  - `room-gallery.tsx`: penghitung di kiri bawah foto di bawah 1024 px, baris thumbnail Tablet berhenti sebelum jalur launcher (`design.md` 6.5).
+  - `catalog-contact.tsx`: footer `"Kost Umik Susi, <alamat>"`.
+  - `share-room.tsx`, `room-detail-view.tsx`, `icons.tsx`: `PanelTitle` dengan piktogram bagikan dan tempat tidur (`bed`).
+  - E2E: `responsive-public.spec.ts` (kontrol galeri tidak bertumpuk dengan launcher di 360, 768, 1024, layar pertama dan galeri di bawah layar), `room-detail.spec.ts` (tiga judul kartu berpiktogram). Unit: `catalog-layout.test.ts`.
+  - Tangkapan layar yang terdampak dibuat ulang dan dibaca.
+
 - [ ] **Task 12 — Lighthouse, `/web-design-guidelines`, catatan uji, dan laporan**
   - Requirement: R12.5, R12.6, R12.7, R12.4, R12.9.
   - Penyelidikan test goyah `responsive-public.spec.ts:541` (tambahan pemilik repo, 10 Desember 2026; `design.md` 10): penyebab dibuktikan dengan jejak Playwright atau log, tanpa menaikkan timeout atau menambah retry. Bila klik sebelum hidrasi hilang begitu saja, usulkan perbaikan perilaku (misalnya tombol nonaktif dengan keterangan sampai widget siap, atau klik yang diantrekan) dan tunggu persetujuan sebelum mengubahnya.

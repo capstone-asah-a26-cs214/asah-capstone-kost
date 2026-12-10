@@ -753,6 +753,25 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     expect(Math.abs((iconBox?.y ?? 0) - (dtBox?.y ?? 0))).toBeLessThanOrEqual(2);
   });
 
+  test("the facilities, location, and share cards each start with one navy pictogram (R7.8)", async ({ page }) => {
+    await openRoom(page, "E2E-D-A1");
+    for (const [id, name] of [
+      ["facilities-title", "Fasilitas kamar"],
+      ["site-location-title", "Lokasi"],
+      ["share-room-title", "Bagikan kamar ini"],
+    ]) {
+      const title = page.locator(`main #${id}`);
+      const pictogram = title.getByTestId("panel-pictogram");
+      await expect(pictogram, id).toHaveCount(1);
+      await expect(pictogram, id).toHaveAttribute("aria-hidden", "true");
+      expect(await pictogram.evaluate((el) => getComputedStyle(el).backgroundColor), id).toBe(SIGN);
+      expect(await pictogram.locator("svg").count(), id).toBe(1);
+      // The heading reads as its text only.
+      await expect(page.getByRole("heading", { level: 2, name, exact: true }), id).toBeVisible();
+      expect(await title.evaluate((el) => getComputedStyle(el).fontSize), id).toBe("18px");
+    }
+  });
+
   test("the bar below 1024 px is navy with light text and one yellow button, and keeps the one wa.me link (R7.3, R7.5, R11.1)", async ({
     page,
   }) => {

@@ -507,6 +507,80 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     });
   }
 
+  // public-redesign R7.7 (owner, 10 December 2026, after Task 11): the chat
+  // launcher never covers a gallery control. The gallery is lowest on screen
+  // at scroll 0 and only moves up as the page scrolls, so the check runs at
+  // scroll 0 and then every 40 px until the gallery has left the screen. The
+  // thumbnail row is checked as its whole box, so a room with 8 photos is
+  // covered too, not only the 2 photos of CONTOH-01.
+  for (const vp of VIEWPORTS.filter((item) => item.width <= 1024)) {
+    test(`the chat launcher covers no gallery control on /kamar/CONTOH-01 at ${vp.name} (R7.7)`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      const res = await page.goto("/kamar/CONTOH-01");
+      expect(res?.status()).toBe(200);
+      await page.evaluate(() => document.fonts.ready);
+      const launcher = page.getByTestId("chat-widget-toggle");
+      await expect(launcher).toBeVisible();
+      if (vp.stickyBottomBar) {
+        // The launcher rises above the bar once the bar is measured.
+        await expect
+          .poll(async () => {
+            const l = await launcher.boundingBox();
+            const b = await page.getByTestId("whatsapp-bar").boundingBox();
+            return l && b ? l.y + l.height <= b.y + 1 : false;
+          })
+          .toBe(true);
+      }
+
+      const result = await page.evaluate(async () => {
+        const CONTROLS = [
+          "gallery-prev",
+          "gallery-next",
+          "gallery-dots",
+          "gallery-dot",
+          "photo-counter",
+          "gallery-thumbs",
+          "gallery-thumb",
+        ];
+        const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const toggle = document.querySelector<HTMLElement>('[data-testid="chat-widget-toggle"]');
+        const gallery = document.querySelector<HTMLElement>('[data-testid="gallery"]');
+        if (!toggle || !gallery) return { checked: 0, controls: [] as string[], overlaps: ["launcher or gallery missing"] };
+        const galleryEnd = window.scrollY + gallery.parentElement!.parentElement!.getBoundingClientRect().bottom;
+        const overlaps: string[] = [];
+        const seen = new Set<string>();
+        let checked = 0;
+        for (let y = 0; y <= galleryEnd; y += 40) {
+          window.scrollTo(0, y);
+          await nextFrame();
+          const l = toggle.getBoundingClientRect();
+          for (const id of CONTROLS) {
+            document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`).forEach((el, index) => {
+              const r = el.getBoundingClientRect();
+              if (r.width === 0 || r.height === 0) return;
+              seen.add(id);
+              if (r.bottom <= 0 || r.top >= window.innerHeight) return;
+              const hit = !(r.right <= l.left || l.right <= r.left || r.bottom <= l.top || l.bottom <= r.top);
+              if (hit) overlaps.push(`${id}[${index}] at scroll ${window.scrollY}`);
+            });
+          }
+          checked += 1;
+        }
+        window.scrollTo(0, 0);
+        return { checked, controls: [...seen].sort(), overlaps };
+      });
+
+      expect(result.checked, `scroll positions checked at ${vp.name}`).toBeGreaterThan(0);
+      // The controls of each size are on screen, so the check is not empty.
+      const expected =
+        vp.width < 768
+          ? ["gallery-dot", "gallery-dots", "photo-counter"]
+          : ["gallery-next", "gallery-prev", "gallery-thumb", "gallery-thumbs", "photo-counter"];
+      expect(result.controls, `controls found at ${vp.name}`).toEqual(expected);
+      expect(result.overlaps, `gallery controls under the launcher at ${vp.name}`).toEqual([]);
+    });
+  }
+
   test("mobile <details> filter opens and submits without JS, and no dead chatbot button renders without JS (R2.3, R4.1)", async ({
     browser,
     baseURL,

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRightIcon, BathIcon, CheckIcon, HousesIcon, RulerIcon, SnowflakeIcon } from "@/components/ui/icons";
+import { ArrowRightIcon, BathIcon, BedIcon, CheckIcon, HousesIcon, RulerIcon, SnowflakeIcon } from "@/components/ui/icons";
 import { availableFromText } from "@/lib/available-from";
 import { CHAT_ROOM_TRIGGER_LABEL } from "@/lib/chat-text";
 import { acLabel, formatMonthlyPrice, formatRupiah, HOUSE_LABELS, shownStatus } from "@/lib/room-format";
@@ -10,6 +10,7 @@ import type { PublicRoom } from "@/lib/server/rooms";
 import type { SiteInfo } from "@/lib/server/site";
 import { ChatWidget } from "./chat-widget";
 import { OpenChatButton } from "./open-chat-button";
+import { PanelTitle } from "./panel-title";
 import { RoomGallery } from "./room-gallery";
 import { RoomStatus } from "./room-status";
 import { ShareRoom } from "./share-room";
@@ -245,9 +246,10 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, chatbotEnable
         aria-labelledby="facilities-title"
         className="order-4 space-y-3 rounded-xl border border-card-line bg-surface p-4 md:col-span-2 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-3 lg:p-5"
       >
-        <h2 id="facilities-title" className="text-lg font-bold text-ink">
+        {/* public-redesign R7.8 (Task 11a): the bed pictogram, like "Lokasi". */}
+        <PanelTitle id="facilities-title" icon={<BedIcon className="h-5 w-5" />}>
           {FACILITIES_TITLE}
-        </h2>
+        </PanelTitle>
         {room.facilities.length > 0 ? (
           <ul className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:grid-cols-3">
             {room.facilities.map((facility, index) => (

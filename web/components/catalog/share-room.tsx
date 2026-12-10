@@ -1,9 +1,12 @@
+import { ShareIcon } from "@/components/ui/icons";
+import { PanelTitle } from "./panel-title";
 import { QrCode } from "./qr-code";
 import { ShareLink } from "./share-link";
 
 // The compact share card of a room page (public-catalog R4.1 to R4.4, R4.6;
 // responsive-public R3): QR Code (80 px mobile, 88 px tablet/desktop) and
-// copyable link of PUBLIC_BASE_URL/kamar/{code}?dari=tautan.
+// copyable link of PUBLIC_BASE_URL/kamar/{code}?dari=tautan. Its title has the
+// share pictogram, like "Bagikan katalog" (public-redesign R7.8, Task 11a).
 
 export const SHARE_ROOM_TITLE = "Bagikan kamar ini";
 export const SHARE_ROOM_LINK_LABEL = "Tautan kamar ini";
@@ -15,9 +18,9 @@ export function ShareRoom({ url, className }: { url: string; className?: string 
       data-testid="share-room"
       className={`space-y-3 rounded-2xl border border-card-line bg-surface p-4${className ? ` ${className}` : ""}`}
     >
-      <h2 id="share-room-title" className="text-base font-bold text-ink">
+      <PanelTitle id="share-room-title" icon={<ShareIcon className="h-5 w-5" />}>
         {SHARE_ROOM_TITLE}
-      </h2>
+      </PanelTitle>
       <div className="flex flex-wrap items-start gap-3 lg:flex-col">
         <QrCode
           url={url}

@@ -445,3 +445,51 @@ Tanpa percobaan negatif: task ini tidak menambah perilaku atau test baru; yang d
 | `npm run test:all` | `log-1789` | Unit 100 / 1.682, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` (tanpa `UPDATE_SCREENSHOTS`) | `log-1790` | **373/373 lulus**; `git status` sesudahnya hanya memuat berkas task ini |
 | Unit penuh sesudah dokumen diubah | `log-1791` | 100 / 1.682 lulus |
+
+## Task 11a — Perbaikan sesudah verifikasi Task 11 (satu commit)
+
+Pemilik repo memverifikasi Task 11 dan meminta tiga perbaikan kecil sebelum Task 12 (10 Desember 2026). Spec diperbarui lebih dulu di commit yang sama: `requirements.md` 6.7 (koma), 7.7 dan 7.8 (baru); `design.md` 6.5; `tasks.md` Task 11a.
+
+**1. Launcher dan kontrol galeri (R7.7).** Pengukuran dari tangkapan Task 11, dihitung ke px CSS:
+
+- 360 px: tombol foto sebelumnya dan berikutnya memang tidak ada di bawah 768 px (`md:inline-flex`). Yang tertutup launcher di layar pertama adalah **penghitung `"1 / 2"`** di kanan bawah foto, bukan tombol berikutnya. Titik indikator di tengah tidak tertutup.
+- 768 px: launcher (x 696–752) sejajar dengan baris thumbnail. Dengan 2 foto thumbnail masih di kiri, tetapi kotak baris thumbnail (selebar wadah) sudah bertumpuk dengan launcher, dan 8 foto (`MAX_PHOTOS_PER_ROOM`) akan sampai ke bawahnya.
+- 1024 px: galeri di kolom kiri, launcher di kanan; tidak bertumpuk.
+
+Perbaikan di `room-gallery.tsx`, kontrol galeri yang digeser, launcher tetap: penghitung di kiri bawah foto di bawah 1024 px (`left-3`, Desktop tetap `right-3`), dan baris thumbnail Tablet `md:max-w-[calc(100%-64px)]` (Desktop `lg:max-w-none`). Titik indikator tetap di tengah: 8 titik berujung di x 282 pada 360 px, sedangkan launcher mulai di x 288.
+
+Test baru `responsive-public.spec.ts` (`the chat launcher covers no gallery control … (R7.7)`, 360x800, 768x1024, 1024x768) memeriksa kotak `gallery-prev`, `gallery-next`, `gallery-dots`, setiap `gallery-dot`, setiap `photo-counter`, kotak wadah `gallery-thumbs`, dan setiap `gallery-thumb` terhadap kotak launcher. Galeri paling rendah di layar saat scroll 0 dan hanya naik saat digulir, jadi pemeriksaan dimulai di scroll 0 lalu tiap 40 px sampai galeri keluar layar. Test juga memastikan kontrol yang diharapkan di tiap ukuran memang ditemukan, supaya pemeriksaannya tidak kosong. Kotak wadah thumbnail dipakai supaya berlaku untuk berapa pun jumlah foto, bukan hanya 2 foto `CONTOH-01`.
+
+**2. Footer berkoma (R6.7).** `catalog-contact.tsx`: `"Kost Umik Susi, <alamat>"`, sama dengan PD8. `catalog-layout.test.ts` disesuaikan.
+
+**3. Piktogram judul kartu halaman kamar (R7.8).** `"Fasilitas kamar"` memakai `PanelTitle` dengan ikon baru `BedIcon` (tempat tidur, `icons.tsx`; centang tetap dipakai untuk tiap fasilitas), dan `"Bagikan kamar ini"` memakai `PanelTitle` dengan `ShareIcon`, sama dengan `"Bagikan katalog"`. Judul `"Bagikan kamar ini"` naik dari 16 px ke 18 px. Unit `catalog-layout.test.ts` (dua baris baru di `it.each`) dan e2e baru `room-detail.spec.ts` (`… each start with one navy pictogram (R7.8)`: satu piktogram `aria-hidden` berlatar `sign`, satu `svg`, nama heading tetap teksnya, 18 px).
+
+Semua perubahan isi ditulis dengan Edit atau Write.
+
+**Percobaan negatif.** Berkas asli disalin ke `F:\kost-scratch\fix11a-before\` sebelum diubah; berkas baru disalin ke `F:\kost-scratch\fix11a-after\` sebelum salinan lama dipasang.
+
+- Unit (`log-1794`): `catalog-contact.tsx`, `share-room.tsx`, dan `room-detail-view.tsx` lama dipasang. Tepat 3 test gagal: `keeps the same words` (footer), `room-detail-view.tsx titles facilities-title with PanelTitle and BedIcon`, dan `share-room.tsx titles share-room-title with PanelTitle and ShareIcon`. Berkas baru dikembalikan; SHA-256 sama dengan salinan: `95244CAA…53E2`, `937AB6DE…A9C8`, `07CC3958…ABA1A5`.
+- E2E (`log-1796`): `room-gallery.tsx` lama (SHA-256 `2FF7F6B0…9DAB`) dipasang, lalu build dan test R7.7 saja. Gagal di 360x800 (`photo-counter[0] at scroll 0`) dan 768x1024 (`gallery-thumbs[0] at scroll 0` dan `at scroll 40`); 1024x768 lulus, sesuai pengukuran di atas. Berkas baru dikembalikan; SHA-256 sama dengan salinan (`6B913732…CD5E1B`).
+
+**Tangkapan layar.** Build baru lalu `UPDATE_SCREENSHOTS=1` untuk `responsive-public.spec.ts` (`log-1798`, 10/10 lulus). 12 dari 13 berkas berubah; `chat-open-360x800` dan `chat-open-768x1024` sama persis karena panel menutupi bagian yang berubah. Semua berkas yang berubah dibaca:
+
+- `contoh-01-360x800`: penghitung `"1 / 2"` di kiri bawah foto, titik di tengah, launcher di kanan tanpa menutupi kontrol; `"Fasilitas kamar"` dan `"Bagikan kamar ini"` berpiktogram seperti `"Lokasi"`.
+- `contoh-01-768x1024`: penghitung kiri bawah, thumbnail di kiri, launcher di kanan baris thumbnail tanpa bertumpuk; tiga kartu berpiktogram.
+- `contoh-01-1024x768`, `contoh-01-1280x800`, `contoh-01-1920x1080`: penghitung tetap kanan bawah di Desktop; tiga kartu berpiktogram.
+- `katalog-*` (5 ukuran): footer `"Kost Umik Susi, Alamat uji e2e"`.
+- `chat-open-1280x800`: berubah di tingkat piksel tanpa beda yang terlihat.
+- Privasi: hanya nilai uji dan data simulasi berlabel.
+
+Pengamatan untuk laporan Task 12, tidak diubah: di 1024x768 dan 1280x800 launcher Desktop (pil `"Tanya chatbot"`) menutupi petak fakta `"Kamar mandi"` di kolom kanan pada layar pertama. Itu bukan kontrol galeri, dan teksnya terbaca setelah digulir.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `tsc`, `lint` | `log-1792` | 0 error, 0 masalah |
+| Unit `catalog-layout.test.ts` | `log-1793` | 13/13 lulus |
+| Negatif unit (salinan lama) | `log-1794` | 3 gagal sesuai harapan; berkas dikembalikan, SHA-256 sama |
+| Build + e2e R7.7 dan R7.8 | `log-1795` | 4/4 lulus |
+| Negatif e2e (galeri lama) | `log-1796` | 360 dan 768 gagal, 1024 lulus; berkas dikembalikan, SHA-256 sama |
+| `npm run test:all` | `log-1797` | Unit 100 / 1.684, emulator 49 / 848, semua lulus |
+| Build + tangkapan `UPDATE_SCREENSHOTS=1` | `log-1798` | 10/10 lulus, 12 berkas diperbarui |
+| `npm run test:e2e` (tanpa `UPDATE_SCREENSHOTS`) | `log-1799` | **377/377 lulus** (373 + 4 test baru); `git status` sesudahnya hanya memuat berkas task ini |
+| Unit penuh sesudah dokumen diubah | `log-1800` | 100 / 1.684 lulus |

@@ -318,6 +318,12 @@ HP 360:
 
 Desktop 1280: remah roti `"Semua kamar / KODE"`; grid 7:5; kiri: galeri 4:3 + tombol sebelumnya/berikutnya 44 px + thumbnail 4 kolom, `"Fasilitas kamar"` 3 kolom, `"Lokasi"`; kanan menempel: papan `sign` (label simulasi, pelat, tipe, H1, harga, status, tombol aksen `"Tanya kamar ini lewat WhatsApp"` 52 px, tombol garis `sign-ink-2` `"Tanya chatbot soal kamar ini"`), petak fakta 3–4 kolom bertumpuk (piktogram di atas teks), `"Bagikan kamar ini"`. Tablet: urutan HP dengan wadah maks 768 px, galeri 16:10 + thumbnail, petak fakta 3 kolom, Lokasi (3fr) | Bagikan (2fr), bilah menempel.
 
+Perbaikan sesudah verifikasi Task 11 (pemilik repo, 10 Desember 2026; Task 11a, R7.7, R7.8, R6.7):
+
+- Jalur launcher di bawah 1024 px adalah 72 px paling kanan layar (`right-4` + 56 px). Kontrol galeri tidak ditaruh di jalur itu: penghitung `"k / N"` di kiri bawah foto di bawah 1024 px (Desktop tetap kanan bawah), titik indikator tetap di tengah (paling banyak 8 foto, lebar 204 px, ujung kanan x 282 pada 360 px), dan baris thumbnail Tablet selebar wadah dikurangi 64 px sehingga berhenti sebelum launcher. Tombol sebelumnya dan berikutnya Tablet tetap di tengah tinggi foto. Launcher sendiri tidak dipindah. Di Desktop galeri ada di kolom kiri, jauh dari launcher. **[turunan]**
+- Judul `"Fasilitas kamar"` (piktogram tempat tidur, `bed`) dan `"Bagikan kamar ini"` (piktogram bagikan) memakai `PanelTitle` seperti `"Lokasi"`, sehingga ketiga kartu halaman kamar sama dengan panel katalog (18 px, kotak `sign` 36 px).
+- Footer katalog: `"Kost Umik Susi, <alamat>"`, berpemisah koma seperti PD8.
+
 ### 6.6 `/biaya-dan-aturan` (baru, belum ada di mockup)
 
 ```

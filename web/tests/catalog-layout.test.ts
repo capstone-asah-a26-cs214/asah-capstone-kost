@@ -19,7 +19,7 @@ describe("catalogue footer on the sign board (R6.7, Q3)", () => {
 
   it("is navy with white and light-blue text, and keeps the same words", () => {
     expect(html).toMatch(/^<footer data-testid="catalog-footer" class="on-sign bg-sign">/);
-    expect(html).toMatch(/<p class="[^"]*text-surface[^"]*">.*Kost Contoh · Jalan Contoh 1/);
+    expect(html).toMatch(/<p class="[^"]*text-surface[^"]*">.*Kost Contoh, Jalan Contoh 1/);
     expect(html).toContain(`<p class="max-w-[70ch] text-[13px] text-sign-ink-2">${CATALOG_FOOTNOTE}</p>`);
     // No muted ink on navy: only surface and sign-ink-2 are tested pairs on sign.
     expect(html).not.toMatch(/text-ink(-[23])?\b/);
@@ -54,6 +54,9 @@ describe("panel titles with one pictogram (R6.6)", () => {
     ["catalog-contact.tsx", "ask-manager-title", "MessageIcon"],
     ["catalog-contact.tsx", "share-catalog-title", "ShareIcon"],
     ["site-location.tsx", "site-location-title", "MapPinIcon"],
+    // The room page cards, like the catalogue panels (R7.8, Task 11a).
+    ["room-detail-view.tsx", "facilities-title", "BedIcon"],
+    ["share-room.tsx", "share-room-title", "ShareIcon"],
   ])("%s titles %s with PanelTitle and %s", (file, id, icon) => {
     const source = read("components", "catalog", file);
     expect(source).toMatch(new RegExp(`<PanelTitle id="${id}" icon=\\{<${icon} `));

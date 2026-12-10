@@ -20,6 +20,13 @@ import { PhotoWithFallback } from "./photo-with-fallback";
 // - Desktop (>= 1024 px): rounded 4:3 gallery with 44 px prev/next buttons,
 //   "1 / N" counter, and 4-column thumbnail grid.
 // Without JavaScript, snap scrolling and #foto-k links work natively.
+//
+// The chat launcher lane (public-redesign R7.7, Task 11a): below 1024 px the
+// launcher takes the rightmost 72 px of the screen (right-4 + 56 px), so no
+// gallery control sits there. The counter is bottom left below 1024 px, the
+// dots stay centred (8 dots end at x 282 on a 360 px screen, the lane starts
+// at 288), and the Tablet thumbnail row stops 64 px short of the column edge.
+// On Desktop the gallery is in the left column, away from the launcher.
 
 const PHOTO_BOX_CLASS = "h-[270px] w-full md:h-auto md:aspect-[16/10] lg:aspect-[4/3]";
 export const GALLERY_PHOTO_SIZES = "(min-width: 1024px) 660px, (min-width: 768px) 720px, 100vw";
@@ -97,7 +104,7 @@ export function RoomGallery({ code, photos }: Props) {
               {total > 1 && (
                 <span
                   data-testid="photo-counter"
-                  className="absolute right-3 bottom-3 rounded-full bg-panel-bg px-2.5 py-1 text-[12px] font-bold text-panel-ink"
+                  className="absolute bottom-3 left-3 rounded-full lg:right-3 lg:left-auto bg-panel-bg px-2.5 py-1 text-[12px] font-bold text-panel-ink"
                 >
                   {index + 1} / {total}
                 </span>
@@ -168,7 +175,7 @@ export function RoomGallery({ code, photos }: Props) {
         <ul
           aria-label="Pilih foto"
           data-testid="gallery-thumbs"
-          className="hidden gap-2 md:flex md:overflow-x-auto lg:grid lg:grid-cols-4 lg:gap-2.5 [scrollbar-width:none]"
+          className="hidden gap-2 md:flex md:max-w-[calc(100%-64px)] md:overflow-x-auto lg:grid lg:max-w-none lg:grid-cols-4 lg:gap-2.5 [scrollbar-width:none]"
         >
           {photos.map((photo, index) => {
             const isCurrent = index === activeIndex;
