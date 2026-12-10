@@ -802,6 +802,95 @@ Izin pemilik repo, 9 Desember 2026: deploy hanya `kost-web`; `kost-ml` tidak ber
 9. Rollback tidak diperlukan.
 10. **Catatan ini.** Sesudah dokumen diperbarui: `npm test` 96/1.618 lulus (`log-1684`). Pindai nilai privat pada baris tambahan (`log-1685`): 0 nilai env, 0 deret 10 digit, 0 URL, 0 tautan Maps. Baris ini menyusul di commit kedua.
 
+### Deploy `public-redesign` (`kost-web` B7, 10 Desember 2026)
+
+Izin pemilik repo, 10 Desember 2026: deploy hanya `kost-web`, dari `origin/main` `4d39c3a`; `kost-ml` tidak berubah. Prosedurnya sama dengan deploy `kost-web-00033-vqz`. Env disalin dari revisi aktif `kost-web-00033-vqz` (13 variabel; `KOST_ADDRESS` posisi 38 harus tetap U+002D), dan berkasnya hanya di `F:\kost-scratch\`.
+
+- Isi rilis: commit `4d39c3a`, yaitu spec `public-redesign` Task 1–12, 11a, dan 12a (spec ditutup 10 Desember 2026).
+- Gerbang sebelum deploy (`docs/testing/public-redesign.md`, Task 12a):
+  - `tsc` dan `lint` 0 (`log-1832`);
+  - unit 102/1.696 dan emulator 49/848 (`log-1833`);
+  - e2e 388/388 (`log-1835`);
+  - unit sesudah dokumen 102/1.696 (`log-1840`).
+- Skrip bantu di `F:\kost-scratch\deploy-tools\` dan `F:\kost-scratch\lighthouse\`, di luar repo:
+  - `live-check.ps1` dapat sakelar `-PublicRedesign`, dan berkas env-nya kini berkas ekspor `00033-vqz`. Nilai `PUBLIC_BASE_URL` ditambahkan ke daftar nilai yang diblokir. Uji diri lulus (`log-1845`).
+  - `live-chat-widget.mjs` dapat argumen `--header`: layar 1280×800, chat dibuka dari tombol "Tanya chatbot" di kepala halaman, bukan launcher.
+  - `run-lighthouse-prod.ps1` (baru): URL layanan dibaca dari `gcloud` dan tidak dicetak. Laporan Lighthouse memuat URL, jadi tetap di folder scratch.
+
+1. **Keadaan awal (`log-1841`).**
+   - `HEAD` = `origin/main` = `4d39c3a`, tree bersih.
+   - `kost-web` 100% di `kost-web-00033-vqz`; `kost-ml` 100% di `kost-ml-00019-xzt`.
+2. **Ekspor env dari `kost-web-00033-vqz` (`log-1842`).**
+   - Isi berkas `web-env-from-00033-vqz.yaml`:
+     - 13 variabel;
+     - 0 `valueFrom`;
+     - 0 variabel emulator.
+   - `ROUND_TRIP_SAME=True`.
+   - Kondisi revisi: SA `kost-web`, `1Gi`, `maxScale` 2.
+   - Dibandingkan `web-env-stage-b.yaml`, hanya `KOST_ADDRESS` yang berbeda. Ini sesuai harapan, karena berkas itu masih memakai en dash.
+3. **Berkas lawan revisi (`log-1843`).**
+   - Ke-13 nama dan nilai sama dengan revisi `00033-vqz`.
+   - `KOST_ADDRESS` posisi 38 U+002D, 0 `?`, 0 karakter non-ASCII.
+4. **Pemeriksaan pradeploy (`log-1844`).** `ALL_PASS=True`:
+   - `FORBIDDEN=0`, `CSV_COUNT=0`;
+   - `WEB_ENV_LOCAL_ABSENT=True`;
+   - 445 berkas diunggah;
+   - `HEAD=4d39c3a`, `DIRTY_SERVICE=0`.
+
+   Perintah deploy lengkap ditampilkan, lalu berhenti sampai pemilik repo menjawab "lanjut".
+5. **Deploy (`log-1846`).** Perintah B7 dari folder `web`:
+   - `--source .`, `--service-account` `kost-web`;
+   - `--memory 1Gi`, `--max-instances 2`;
+   - `--env-vars-file` berkas di atas.
+
+   Hasil: revisi **`kost-web-00034-fc9`**, 100% trafik. Target rollback yang disiapkan: `kost-web-00033-vqz` (tidak dipakai).
+6. **Verifikasi revisi (`log-1847`, `log-1851`).**
+   - SA `kost-web`, `1Gi`, `maxScale` 2, 13 env, 0 variabel emulator.
+   - Env identik dengan `00033-vqz`: `ENV_IDENTICAL=True`, posisi 38 U+002D.
+   - Entri log revisi baru, dihitung dua kali, sesudah deploy dan sesudah uji asap serta Lighthouse:
+     - `ERROR`: 0 dan 0;
+     - `ConfigError`: 0.
+   - `WARNING`: 12 entri, semuanya log permintaan `GET` 404 dari luar, masing-masing 4 kali: `/.well-known/ai-catalog.json`, `/.well-known/ard.json`, dan `/llms.txt` (`log-1852`). Path ini tidak dipanggil uji asap maupun Lighthouse dan tidak disediakan aplikasi.
+   - `kost-ml` tetap `kost-ml-00019-xzt`, 100%.
+7. **Uji asap live (`log-1848`).** Kamar uji: kamar pertama di `/`, yaitu `A-1`.
+   - **Halaman** `/`, `/kamar/A-1`, dan `/biaya-dan-aturan`:
+     - status 200;
+     - tepat satu `<h1>`;
+     - tautan "Lewati ke isi utama" (`href="#isi-utama"`) adalah tautan pertama di halaman, dan ada tepat satu elemen `id="isi-utama"`.
+   - `/health` 200; `/pengelola` tanpa sesi 307.
+   - **Judul:** H1 `/` "Kost putra dekat kampus UPN Surabaya". Sesuai profil produksi (`gender` `putra`, dibaca lewat Firestore REST baca-saja dengan *field mask*).
+   - **Alamat:** yang benar muncul 6 kali di `/` dan 2 kali di halaman kamar. Varian dengan `?` muncul 0 kali di ketiga halaman.
+   - **Tombol WhatsApp halaman kamar** (1 tombol). Dibaca dari HTML, tidak diklik. Hasilnya hanya ya/tidak, semuanya `True`:
+     - `https` ke `wa.me`;
+     - nomor sama dengan konfigurasi;
+     - pesan diawali "Halo, saya ingin bertanya tentang kamar A-1 (" dan memuat "Apakah kamar ini masih tersedia?";
+     - pesan terdiri dari 2 baris, dan baris terakhir adalah tautan publik kamar itu.
+   - **Chat:**
+     - Dibuka dari tombol "Tanya chatbot" di kepala halaman pada 1280×800. Panel terbuka satu kali (1 panel, 1 kolom masukan).
+     - Satu pertanyaan, tepat 1 `POST /api/chat` dengan status 200 (`reply_type` `answer`, `intent` `price`), ditambah 1 pemanasan.
+     - Jawaban tampil 15,6 detik sesudah tombol Kirim.
+8. **TTFB live (`log-1848`)**, diukur dengan `curl` tanpa cookie. "Pertama" adalah permintaan pertama skrip ke `/` sesudah deploy, bukan pengukuran dingin yang dipaksa: Cloud Run sudah menyalakan instance saat deploy.
+
+   | Permintaan | `/` (ms) | `/kamar/A-1` (ms) |
+   | --- | --- | --- |
+   | Pertama | 1.271 | – |
+   | 5× hangat, median (min–maks) | 135 (127–192) | 100 (95–120) |
+
+9. **Lighthouse 13.7.0 di URL produksi (`log-1849`, `log-1850`).** Satu putaran, untuk bahan presentasi. Dijalankan lewat `npx -y` dari PC pemilik repo (jaringan rumah) ke `kost-web-00034-fc9`, satu per satu.
+
+   | Halaman | Bentuk | Performance | Accessibility | Best Practices | SEO | LCP (ms) | CLS | TBT (ms) |
+   | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+   | `/` | HP | 100 | 100 | 100 | 100 | 1.171 | 0,000 | 56 |
+   | `/` | Desktop | 100 | 100 | 100 | 100 | 406 | 0,001 | 0 |
+   | `/kamar/A-1` | HP | 99 | 100 | 100 | 92 | 2.145 | 0,000 | 62 |
+   | `/kamar/A-1` | Desktop | 100 | 100 | 100 | 92 | 463 | 0,006 | 0 |
+
+   - Dibanding putaran lokal Task 12a (`docs/testing/lighthouse.md` bagian 10): skor sama. LCP lebih lambat. Dugaan penyebabnya, belum diukur terpisah: jaringan sungguhan, data produksi (20 kamar), dan kamar `A-1` sebagai ganti `CONTOH-01` emulator.
+   - SEO halaman kamar 92: audit `meta-description` gagal di kedua bentuk. Ini keputusan "Meta description dialirkan" yang sudah tercatat (`docs/keputusan.md`; `lighthouse.md` bagian 8–10).
+   - Audit Performance lain yang belum lulus bersifat saran saja dan tidak menurunkan skor di bawah 99: JavaScript tak terpakai, pengiriman gambar, JavaScript lama, dan permintaan pemblokir render. Daftarnya hanya nama audit, tanpa butir berisi URL (`log-1850`).
+   - Efek samping, sama seperti deploy sebelumnya: muatan halaman uji asap dan Lighthouse bisa ikut terhitung di indikator kunjungan produksi, dan satu pertanyaan chat masuk ke metadata chat.
+10. Tidak ada kesalahan skrip. Rollback tidak diperlukan.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

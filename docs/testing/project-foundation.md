@@ -6050,6 +6050,20 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Kesalahan proses:** run `test:e2e` lengkap pertama (`log-1834`) gagal satu test `kost-faq.spec.ts:388` karena wilayah `aria-live` baru mengulang teks jawaban sehingga `getByText` menemukan dua elemen; test dipersempit ke gelembung jawaban, run ulang lulus (`log-1835`). Sesudah Lighthouse, emulator yang dihentikan meninggalkan proses `node` dan `java`; keduanya dihentikan dan port diperiksa kosong.
 - **Uji:** unit 102/1696 + emulator 49/848 (`log-1833`), e2e **388/388** (`log-1835`), R13.1 60/60 dan chatbot mengambang 20/20 (`log-1830`, `log-1831`), negatif `log-1827`–`log-1828`, Lighthouse `log-1838`–`log-1839`. Rincian: `docs/testing/public-redesign.md`.
 
+### Sesi 10 Desember 2026 (deploy `public-redesign`)
+
+- **Permintaan:** izin pemilik repo untuk deploy `kost-web` saja dari `origin/main` `4d39c3a`, dengan prosedur deploy `kost-web-00033-vqz`. Isinya: pemeriksaan pradeploy, menunggu "lanjut", verifikasi revisi, uji asap produksi, TTFB, satu putaran Lighthouse produksi, lalu catatan, commit, dan push.
+- **Isi:**
+  - Env diekspor dari `00033-vqz` dan identik dengan revisi itu; posisi 38 `KOST_ADDRESS` tetap U+002D.
+  - `ALL_PASS=True`, lalu "lanjut" dari pemilik repo.
+  - Revisi **`kost-web-00034-fc9`** 100%, 0 `ERROR`; `kost-ml` tetap `kost-ml-00019-xzt`.
+  - Uji asap lulus semua.
+  - Lighthouse produksi: `/` 100/100/100/100 HP dan Desktop; `/kamar/A-1` 99 HP dan 100 Desktop, SEO 92.
+  - Rollback tidak diperlukan.
+  - Rincian di `docs/testing/gcp-deployment.md`, "Deploy `public-redesign`".
+- **Kesalahan proses:** tidak ada.
+- **Log:** `log-1841`–`log-1852`. Sesudah dokumen: `npm test` 102/1696 lulus (`log-1853`); pindai nilai privat baris tambahan 0 temuan (`log-1854`).
+
 ### Arsip rincian `docs/STATUS.md` (8 Desember 2026)
 
 Pemilik repo meminta `docs/STATUS.md` diringkas kembali ke sekitar 80 baris tanpa menghapus fakta (8 Desember 2026). Rincian berikut dipindah utuh dari STATUS; di STATUS kini tinggal ringkasan satu kalimat dengan rujukan bukti.
