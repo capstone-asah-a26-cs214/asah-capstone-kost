@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
-import { clearFirestore, seedRoom } from "./helpers";
+import { clearFirestore, db, seedRoom } from "./helpers";
 import { signInAsManager } from "./panel-helpers";
 
 // Spec public-figma-v4, on the standalone build with the emulators, at the
@@ -322,6 +322,111 @@ test.describe("room cards, status grid, and the info card (public-figma-v4 Task 
     await expect(page.getByTestId("room-list")).toHaveCount(0);
     await expect(page.getByTestId("status-tile")).toHaveCount(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+});
+
+// public-figma-v4 Task 8: made-up FAQ entries marked "(uji)"; no fact of the
+// kost is written here or in the code.
+async function seedFaq(
+  topic: string,
+  question: string,
+  fields: { status?: "verified" | "draft"; active?: boolean } = {},
+): Promise<void> {
+  await db()
+    .collection("faqEntries")
+    .doc()
+    .set({
+      topic,
+      question,
+      answer: `Jawaban ${question}`,
+      status: fields.status ?? "verified",
+      active: fields.active ?? true,
+      sourceNote: "Uji E2E",
+      updatedAt: new Date(),
+    });
+}
+
+test.describe("'Kenapa di sini' and the home questions (public-figma-v4 Task 8, R10, R11)", () => {
+  test("without verified entries and without the electricity profile neither part is rendered (R10.3, R11.4)", async ({ page }) => {
+    await seedFaq("jaminan", "Ada jaminan? (uji draf)", { status: "draft" });
+    await seedFaq("jam_malam", "Ada jam malam? (uji nonaktif)", { active: false });
+    await page.goto("/");
+    await expect(page.getByTestId("status-grid")).toBeVisible();
+    await expect(page.getByTestId("kost-facts")).toHaveCount(0);
+    await expect(page.getByTestId("home-faq")).toHaveCount(0);
+    await expect(page.getByTestId("catalog-faq-link")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText("(uji draf)");
+    await expect(page.locator("body")).not.toContainText("(uji nonaktif)");
+  });
+
+  test("facts come from verified entries only, in topic order; draft entries and other topics never show (R10.1–R10.4)", async ({ page }) => {
+    await seedFaq("keamanan", "Bagaimana keamanannya? (uji)");
+    await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await seedFaq("jam_malam", "Ada jam malam? (uji draf)", { status: "draft" });
+    await seedFaq("pembayaran", "Bisa masuk tengah bulan? (uji)");
+    await seedFaq("sekamar_berdua", "Boleh sekamar berdua? (uji)");
+    await page.goto("/");
+    const facts = page.getByTestId("kost-fact");
+    await expect(facts).toHaveCount(2);
+    expect(await facts.evaluateAll((items) => items.map((item) => item.getAttribute("data-topic")))).toEqual(["jaminan", "keamanan"]);
+    await expect(facts.first()).toContainText("Ada uang jaminan? (uji)");
+    await expect(facts.first()).toContainText("Jawaban Ada uang jaminan? (uji)");
+    await expect(page.getByTestId("kost-facts")).not.toContainText("(uji draf)");
+    // Payment and sharing a room are not facts of the home page.
+    await expect(page.getByTestId("kost-facts")).not.toContainText("tengah bulan");
+    await expect(page.getByTestId("kost-facts")).not.toContainText("sekamar berdua");
+  });
+
+  test("at 1280 px 'Kenapa di sini' sits right of the status grid", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await page.goto("/");
+    // The grid streams in; measure once it is in place.
+    await expect(page.getByTestId("status-grid")).toBeVisible();
+    await expect(page.getByTestId("kost-facts")).toBeVisible();
+    const grid = await page.getByTestId("status-grid").boundingBox();
+    const facts = await page.getByTestId("kost-facts").boundingBox();
+    expect(grid && facts).toBeTruthy();
+    if (!grid || !facts) return;
+    expect(facts.x).toBeGreaterThanOrEqual(grid.x + grid.width);
+    expect(Math.abs(facts.y - grid.y)).toBeLessThanOrEqual(2);
+  });
+
+  for (const size of [
+    { width: 360, height: 800, shown: 3 },
+    { width: 1280, height: 800, shown: 5 },
+  ]) {
+    test(`at ${size.width} px the home questions show ${size.shown} entries as rows of at least 44 px, and link to all`, async ({ page }) => {
+      await page.setViewportSize(size);
+      for (const name of ["satu", "dua", "tiga", "empat", "lima", "enam"]) await seedFaq("lainnya", `Pertanyaan ${name} (uji)`);
+      await page.goto("/");
+      const faq = page.getByTestId("home-faq");
+      await expect(faq.getByRole("heading", { level: 2 })).toHaveText("Biaya & aturan");
+      const rows = faq.locator("summary:visible");
+      await expect(rows).toHaveCount(size.shown);
+      for (const row of await rows.all()) expect((await row.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+      await expect(faq.getByTestId("catalog-faq-link")).toHaveAttribute("href", "/biaya-dan-aturan");
+      // Same order as /biaya-dan-aturan (by question within a topic).
+      await expect(rows.first()).toHaveText("Pertanyaan dua (uji)");
+      await rows.first().click();
+      await expect(faq.getByText("Jawaban Pertanyaan dua (uji)")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
+    });
+  }
+
+  test("the questions open without JavaScript (R11.3)", async ({ browser }) => {
+    await seedFaq("jam_malam", "Ada jam malam? (uji)");
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto("/");
+      const faq = page.getByTestId("home-faq");
+      await expect(faq.getByText("Jawaban Ada jam malam? (uji)")).toBeHidden();
+      await faq.locator("summary").first().click();
+      await expect(faq.getByText("Jawaban Ada jam malam? (uji)")).toBeVisible();
+    } finally {
+      await context.close();
+    }
   });
 });
 

@@ -51,7 +51,7 @@
   - Berkas: `web/components/catalog/catalog-rooms.tsx`, `web/components/catalog/room-card.tsx`, baru `web/components/catalog/status-grid.tsx`; hapus jalur rumah dan gerak garis jalur beserta kelas `.route-line` dan token `route-*`.
   - Test: kartu v4 (foto prioritas pertama, pil status, kode, chip, harga, "Lihat kamar"); fasilitas kosong tanpa chip; belum terkonfirmasi tidak pernah bergaya tersedia di kartu, petak, dan hitungan; grid memuat semua kamar per rumah termasuk "Letak belum dicatat", petak 44 × 44 dengan ikon dan `aria-label`; grid tidak tersaring; "Info kosong" desktop. Ganti `catalog-layout` (7), `route-line-motion` (3), dan test Arah 2 terkait dengan padanannya.
 
-- [ ] **Task 8 — Fakta dari data dan tanya-jawab Beranda**
+- [x] **Task 8 — Fakta dari data dan tanya-jawab Beranda** (11 Des 2026; `log-1903`–`log-1909`, run terarah gagal 2 lalu diperbaiki, gerbang lulus; `docs/testing/public-figma-v4.md`)
   - Requirement: R10.1–R10.8, R11.1–R11.4. Butuh jawaban Q3 dan Q6.
   - Berkas: baru `web/lib/kost-facts.ts` (`pickKostFacts`), baru `web/components/catalog/kost-facts.tsx`, baru `web/components/catalog/home-faq.tsx`, `web/app/(public)/page.tsx` (`loadPublicFaqEntries` di `Promise.all` yang sama, menggantikan `readCatalogFaqLinkShown`).
   - Test unit: `pickKostFacts` melewati topik tanpa entri, tidak memakai entri yang belum terverifikasi atau nonaktif, butir listrik dari profil. Test e2e: bagian tidak dirender bila FAQ kosong atau gagal; masuk tengah bulan dan sekamar berdua hanya dengan entri terverifikasi; akordeon terbuka tanpa JS; baris `<summary>` minimal 44 px.

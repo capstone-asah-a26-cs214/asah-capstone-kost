@@ -240,7 +240,12 @@ test.describe("mirror test on the first screen at 360 px (R1)", () => {
     // public-figma-v4 Task 5 replaced "title, facts, and one primary button
     // above the fold": the AC and house facts and the button are gone; the
     // count pill, the title, and the electricity fact stay above the fold.
-    test(`${item.name}: count pill, title, and electricity fact above the fold, no button (public-figma-v4 R5.1–R5.3)`, async ({ page }) => {
+    // public-figma-v4 Task 8 (design.md 6.2 [asumsi] (d)) replaced "count
+    // pill, title, and electricity fact above the fold": below 768 px the
+    // electricity fact is the listrik item of "Kenapa di sini", no longer a
+    // line of the banner, so only the pill and the title are checked on the
+    // first screen; the banner shows no link to /biaya-dan-aturan.
+    test(`${item.name}: count pill and title above the fold, electricity in "Kenapa di sini", no button (public-figma-v4 R5.1–R5.3, R10.5)`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 });
       await seedAllFactRooms();
       if (item.profile) await setKostProfile(...item.profile);
@@ -257,16 +262,17 @@ test.describe("mirror test on the first screen at 360 px (R1)", () => {
       await expect(hero(page).getByTestId("hero-chip-houses")).toHaveCount(0);
       await expect(hero(page).getByText(/putra|putri|campur/i)).toHaveCount(item.title === GENERAL_TITLE ? 0 : 1);
 
-      const electricity = page.getByTestId("hero-fact-electricity");
+      await expect(page.getByTestId("hero-fact-electricity")).toBeHidden();
+      await expect(hero(page).locator('a[href="/biaya-dan-aturan"]:visible')).toHaveCount(0);
+      // No FAQ is seeded: "Kenapa di sini" holds the electricity item only
+      // when the profile says it is included, and is not rendered otherwise.
+      const electricity = page.locator('[data-testid="kost-fact"][data-topic="listrik"]');
       await expect(electricity).toHaveCount(item.electricity ? 1 : 0);
-      // R1.2, R1.2a: one link to /biaya-dan-aturan in the opening while the
-      // electricity fact shows. No FAQ is seeded, so otherwise there is none.
-      await expect(hero(page).locator('a[href="/biaya-dan-aturan"]')).toHaveCount(item.electricity ? 1 : 0);
-      if (item.electricity) {
-        await expect(electricity.getByRole("link")).toHaveText("Lihat biaya & aturan kost");
-      }
+      await expect(page.getByTestId("kost-facts")).toHaveCount(item.electricity ? 1 : 0);
+      if (item.electricity) await expect(electricity).toHaveText("Listrik termasuk harga kamar");
       // R1.5: no note about the charge for high-wattage appliances.
       expect(await hero(page).innerText()).not.toMatch(/watt|setrika|biaya tambahan|tambahan biaya/i);
+      if (item.electricity) expect(await electricity.innerText()).not.toMatch(/watt|setrika|biaya tambahan|tambahan biaya/i);
 
       // public-figma-v4: the banner holds no button and no link to WhatsApp.
       await expect(hero(page).locator("button")).toHaveCount(0);
@@ -274,9 +280,8 @@ test.describe("mirror test on the first screen at 360 px (R1)", () => {
       // The starting price waits for the bottom bar below 768 px (Task 10).
       await expect(hero(page).getByTestId("hero-starting-price")).toBeHidden();
 
-      // Mirror test: pill, title, and (when shown) the electricity fact on the first screen.
-      const onFirstScreen = item.electricity ? [pill, title, electricity] : [pill, title];
-      for (const locator of onFirstScreen) {
+      // Mirror test: pill and title on the first screen.
+      for (const locator of [pill, title]) {
         const box = await locator.boundingBox();
         expect(box).not.toBeNull();
         expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
@@ -554,10 +559,12 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
     });
   }
 
-  // Replaces "the focus of the accent button shows on the board and on the
-  // ground": the link of the electricity fact takes the white ring on the
-  // blue banner (public-figma-v4 R3.6).
-  test("the focus of the link on the blue banner is a white 3 px line (public-figma-v4 R3.6)", async ({ page }) => {
+  // public-figma-v4 Task 8 replaced "the focus of the link on the blue
+  // banner is a white 3 px line": below 768 px the banner has no link now
+  // (the electricity line and the FAQ link left it), and from 768 px the link
+  // of the electricity fact sits on its white card, where the ring is ink.
+  test("the focus of the link in the white electricity card of the banner is an ink 3 px line (public-figma-v4 R3.6)", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
     await setKostProfile("putra", "termasuk");
     await openCatalog(page);
     const link = page.locator('[data-theme="public"] [data-testid="hero-electricity-faq-link"]');
@@ -571,7 +578,9 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
       width: getComputedStyle(el).outlineWidth,
     }));
     expect(ring.focused).toBe(true);
-    expect(ring.outline).toBe(WHITE);
+    // transition-colors also moves the outline colour, from the link colour
+    // to ink; read it once the transition has ended.
+    await expect.poll(() => link.evaluate((el) => getComputedStyle(el).outlineColor)).toBe(PUBLIC_INK);
     expect(ring.width).toBe("3px");
   });
 });

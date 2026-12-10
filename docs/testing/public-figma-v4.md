@@ -525,3 +525,70 @@ Hasil:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1900-v4-task7-tsc-lint.txt` |
 | `npm run test:all` | unit 103 / 1745 lulus; emulator 49 / 848 lulus | `log-1901-v4-task7-test-all.txt` |
 | `npm run test:e2e` | 404 lulus, 0 gagal | `log-1902-v4-task7-e2e.txt` |
+
+## Task 8 — Fakta dari data dan tanya-jawab Beranda
+
+Tanggal: 11 Desember 2026. Requirement R10.1–R10.8, R11.1–R11.4. Jawaban Q3 dan Q6: usulan bawaan.
+
+Berkas yang berubah:
+
+- Baru `web/lib/kost-facts.ts`:
+  - `HOME_FACT_TOPICS` (jaminan, jam malam, listrik, keamanan);
+  - `ROOM_FACT_TOPICS` (listrik, jaminan, pembayaran, sekamar berdua; dipakai Task 11);
+  - `pickKostFacts`, yang membuat satu butir per topik dari entri publik. Judulnya pertanyaan dan isinya jawaban. Butir listrik berjudul teks yang sudah ada, hanya bila profil berkata termasuk.
+
+  Tidak ada fakta kost yang ditulis di kode. Masuk tengah bulan dan sekamar berdua hanya muncul dengan entri terverifikasi dan bukan topik Beranda.
+- `web/lib/server/catalog-page.ts`: `readCatalogFaqEntries()` mengembalikan daftar entri, atau `null` bila bacaan gagal. Fungsi ini menggantikan `readCatalogFaqLinkShown()`.
+- Baru `web/components/catalog/kost-facts.tsx` ("Kenapa di sini") dan `web/components/catalog/home-faq.tsx` ("Biaya & aturan", `<details>`, tautan `catalog-faq-link`).
+- `web/app/(public)/page.tsx`: entri FAQ dibaca di `Promise.all` yang sama, lalu dipakai untuk fakta dan tanya-jawab.
+- `web/components/catalog/catalog-hero.tsx`:
+  - Baris listrik HP dan tautan FAQ banner dihapus.
+  - Sisi kanan hanya tampil mulai 768 px, tanpa `.on-primary`.
+  - Prop `faqLinkShown` dihapus.
+- Dokumen:
+  - `.kiro/specs/public-figma-v4/design.md` 6.2 dan 7.2, berisi **[asumsi]** Task 8 yang ditulis sebelum kode;
+  - `docs/tampilan.md`.
+
+Test lama yang diganti atau disesuaikan, beserta padanannya:
+
+| Test lama | Padanan |
+| --- | --- |
+| `catalog-hero.test.ts` "gives the general title and no electricity fact when the profile was not read" (tautan FAQ kembali ke banner) | nama sama: tanpa tautan FAQ di banner; tautannya diuji di `kost-facts.test.ts` "links to /biaya-dan-aturan with the catalogue FAQ link" |
+| `catalog-hero.test.ts` "keeps the FAQ link white and underlined on the banner when the electricity fact is absent" | "has no FAQ link of its own on the banner, with or without the electricity fact" |
+| `catalog-hero.test.ts` "allows a blocking route and reads rooms, profile, and FAQ count side by side" | "… and FAQ entries side by side": `readCatalogFaqEntries()` di `Promise.all` yang sama, fakta kosong bila `null`, `HomeFaq` memakai daftar yang sama |
+| `public-refresh.spec.ts` "{profil}: count pill, title, and electricity fact above the fold, no button" (×4) | "{profil}: count pill and title above the fold, electricity in "Kenapa di sini", no button" (×4): kartu listrik banner tersembunyi di 360 px; butir listrik "Kenapa di sini" ada hanya bila profil berkata termasuk; tanpa catatan alat listrik |
+| `public-refresh.spec.ts` "the focus of the link on the blue banner is a white 3 px line" | "the focus of the link in the white electricity card of the banner is an ink 3 px line" (1280 px; diubah setelah gagal, lihat bawah) |
+| `kost-faq.spec.ts` "hides conditional links when 0 public FAQ entries exist …" | tidak diubah: `catalog-faq-link` di `/` kini tautan tanya-jawab dan tetap tidak ada dengan draf saja, ada dengan entri terverifikasi |
+
+Test baru:
+
+- `kost-facts.test.ts` (unit, 12 test):
+  - `pickKostFacts`: urutan topik; topik tanpa entri dilewati; topik lain tidak dipakai; entri pertama per topik; listrik dari profil dengan dan tanpa entri; pembayaran dan sekamar berdua hanya dengan entri, dan bukan topik Beranda.
+  - `readCatalogFaqEntries`: daftar apa adanya, dan `null` saat gagal.
+  - `KostFacts`: kosong tidak dirender; butir dengan ikon hiasan.
+  - `HomeFaq`: `null` dan kosong tidak dirender; 5 `<details>` tertutup, ke-4 dan ke-5 `hidden lg:block`; `<summary>` `min-h-11`; tautan "Lihat semua".
+- `catalog-hero.test.ts`: "keeps the price and electricity cards for 768 px and up only".
+- `public-figma-v4.spec.ts`:
+  - tanpa entri terverifikasi (draf dan nonaktif saja), kedua bagian dan tautan tidak ada;
+  - fakta hanya dari entri terverifikasi dalam urutan topik; draf, pembayaran, dan sekamar berdua tidak tampil di Beranda;
+  - 1280 px: "Kenapa di sini" di kanan grid status;
+  - 360 px tiga dan 1280 px lima entri, baris ≥ 44 px, urutan sama dengan `/biaya-dan-aturan`, terbuka saat diklik, tanpa geser samping;
+  - akordeon terbuka tanpa JavaScript.
+
+  Kegagalan baca FAQ tanpa Firestore mati sepenuhnya tidak bisa dibuat terpisah di e2e; perilakunya dicakup test unit `readCatalogFaqEntries`. Uji Firestore mati yang ada (`public-refresh.spec.ts` "with Firestore out of reach …", `catalog.spec.ts` R1.8) tetap lulus.
+
+Run terarah dan test yang diubah setelah gagal (diff: `log-1906-task8-tests-changed-after-failure.diff`):
+
+- `log-1903` (6 berkas spec): 151 lulus, 2 gagal:
+  - `public-figma-v4.spec.ts:380` "at 1280 px 'Kenapa di sini' sits right of the status grid" (`Received: null`). Test baru mengukur grid sebelum bagian streaming terpasang; test diubah agar menunggu grid dan fakta terlihat.
+  - `public-refresh.spec.ts:566` fokus (`Expected: "rgb(15, 23, 42)" Received: "rgb(29, 78, 216)"`). Kode diubah: wadah sisi kanan banner tidak lagi `.on-primary` dan kelas fokus tautan dihapus, jadi fokus ikut aturan publik `ink`.
+- `log-1904`: 78 lulus, 1 gagal, test fokus yang sama (`Received: "rgb(29, 78, 216)"`). Penyebabnya `transition-colors` ikut menggeser warna garis fokus dari warna tautan ke `ink`, dan test membaca terlalu cepat. Test diubah menjadi `expect.poll` sampai warnanya `ink`.
+- `log-1905`: test fokus 1 lulus.
+
+Hasil:
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1907-v4-task8-tsc-lint.txt` |
+| `npm run test:all` | unit 104 / 1760 lulus; emulator 49 / 848 lulus | `log-1908-v4-task8-test-all.txt` |
+| `npm run test:e2e` | 410 lulus, 0 gagal | `log-1909-v4-task8-e2e.txt` |

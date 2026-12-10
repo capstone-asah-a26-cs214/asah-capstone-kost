@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 import { connection } from "next/server";
+import type { PublicFaqEntry } from "@/lib/schemas/faq";
 import { AppError } from "./errors";
 import { loadPublicFaqEntries } from "./faq-page";
 import { listPublicRooms, type PublicRoom } from "./rooms";
@@ -28,13 +29,15 @@ export async function readCatalogRooms(): Promise<PublicRoom[] | null> {
   }
 }
 
-// Whether the opening shows the FAQ link of kost-faq R3.4: only when there is
-// at least one verified, active entry. A failed read hides the link, as
-// PublicFaqLink does.
-export async function readCatalogFaqLinkShown(): Promise<boolean> {
+// The verified, active FAQ entries for / (public-figma-v4 R10, R11; design.md
+// 7.2): "Kenapa di sini", the home questions, and the link of kost-faq R3.4.
+// null when the read fails for any reason, so those parts are not rendered
+// (R10.7, R11.4) and the rest of the page still shows, as the boolean
+// readCatalogFaqLinkShown it replaces did.
+export async function readCatalogFaqEntries(): Promise<PublicFaqEntry[] | null> {
   try {
-    return (await loadPublicFaqEntries()).length > 0;
+    return await loadPublicFaqEntries();
   } catch {
-    return false;
+    return null;
   }
 }

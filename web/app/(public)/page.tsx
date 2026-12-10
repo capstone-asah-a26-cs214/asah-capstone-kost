@@ -6,11 +6,14 @@ import { CatalogAsk, CatalogBand, CatalogFooter } from "@/components/catalog/cat
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { CatalogHero } from "@/components/catalog/catalog-hero";
 import { CatalogLoading, CatalogRooms } from "@/components/catalog/catalog-rooms";
+import { HomeFaq } from "@/components/catalog/home-faq";
 import { HomeJsonLd } from "@/components/catalog/home-json-ld";
+import { KostFacts } from "@/components/catalog/kost-facts";
 import { MostAskedLoading, MostAskedRooms } from "@/components/catalog/most-asked-rooms";
 import { startingMonthlyPrice } from "@/lib/catalog";
+import { HOME_FACT_TOPICS, pickKostFacts } from "@/lib/kost-facts";
 import type { RawSearchParams } from "@/lib/room-filter";
-import { readCatalogFaqLinkShown, readCatalogRooms } from "@/lib/server/catalog-page";
+import { readCatalogFaqEntries, readCatalogRooms } from "@/lib/server/catalog-page";
 import { getConfig } from "@/lib/server/config";
 import { loadPublicKostFacts } from "@/lib/server/public-kost-facts";
 import { getSiteInfo } from "@/lib/server/site";
@@ -42,12 +45,16 @@ export async function generateMetadata(): Promise<Metadata> {
 // public-figma-v4 Task 7 (design.md 6.2 [asumsi] (b)), in DOM order, which is
 // also the phone order: banner; the rooms part (the "Cari kamar" card over
 // the banner edge, simulation notice, card list with "Info kosong", status
-// grid); "Paling banyak ditanyakan" and "Ada pertanyaan?"; the band
-// ("Lokasi", "Bagikan katalog"); then the full-width footer. From 1024 px the
-// page is a grid of 8/12 and 4/12: the list (with "Info kosong" on the right)
-// and the grid take the left column, "Paling banyak ditanyakan" and "Ada
-// pertanyaan?" sit side by side, and the banner, the search card, and the
-// band span both. Each part stays in its own Suspense boundary.
+// grid); "Kenapa di sini" (Task 8); "Paling banyak ditanyakan" and "Ada
+// pertanyaan?"; the band ("Lokasi", "Bagikan katalog"); the home questions
+// (Task 8, before Task 9 moves them beside the location); then the full-width
+// footer. From 1024 px the page is a grid of 8/12 and 4/12: the list (with
+// "Info kosong" on the right) and the grid take the left column with "Kenapa
+// di sini" right of the grid, "Paling banyak ditanyakan" and "Ada
+// pertanyaan?" sit side by side, and the banner, the search card, the band,
+// and the questions span both. Each streamed part stays in its own Suspense
+// boundary; the facts and the questions use the FAQ entries read with the
+// opening.
 
 export default async function CatalogPage({
   searchParams,
@@ -58,12 +65,15 @@ export default async function CatalogPage({
   // One read of the rooms (shared with CatalogRooms through loadPublicRooms),
   // one of the kost profile, and one of the FAQ entries, side by side. Each
   // turns a failure into its fallback, so the opening always renders.
-  const [rooms, kostFacts, faqLinkShown] = await Promise.all([
+  const [rooms, kostFacts, faqEntries] = await Promise.all([
     readCatalogRooms(),
     loadPublicKostFacts(),
-    readCatalogFaqLinkShown(),
+    readCatalogFaqEntries(),
   ]);
   const site = getSiteInfo();
+  // public-figma-v4 R10.7: no facts at all when the FAQ could not be read.
+  const homeFacts =
+    faqEntries === null ? [] : pickKostFacts(HOME_FACT_TOPICS, faqEntries, kostFacts.electricityIncluded);
 
   return (
     <>
@@ -75,13 +85,13 @@ export default async function CatalogPage({
         <CatalogHero
           rooms={rooms}
           kostFacts={kostFacts}
-          faqLinkShown={faqLinkShown}
           startingPrice={startingMonthlyPrice(rooms)}
           className="md:col-span-2"
         />
         <Suspense fallback={<CatalogLoading />}>
           <CatalogRooms searchParams={searchParams} />
         </Suspense>
+        <KostFacts facts={homeFacts} className="md:col-span-2 lg:col-span-1 lg:col-start-2" />
         {/* Contact, location, and share outside the rooms' boundary, so they
             stay when the list is empty or fails (R1.7). */}
         <div data-testid="catalog-most-asked" className="lg:col-start-1">
@@ -97,6 +107,7 @@ export default async function CatalogPage({
         <Suspense fallback={null}>
           <CatalogBand />
         </Suspense>
+        <HomeFaq entries={faqEntries} className="md:col-span-2" />
       </main>
       <CatalogFooter site={site} />
       <Suspense fallback={null}>

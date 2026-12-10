@@ -49,7 +49,6 @@ const render = (props: Partial<CatalogHeroProps>) => {
     createElement(CatalogHero, {
       rooms,
       kostFacts: { gender: "putra", electricityIncluded: true },
-      faqLinkShown: true,
       startingPrice: startingMonthlyPrice(rooms),
       ...props,
     }),
@@ -88,22 +87,33 @@ describe("CatalogHero, final values in one render (public-figma-v4 R5, R6; publi
   });
 
   // Replaces "gives the general title and no electricity fact when the
-  // profile was not read" (same meaning, v4 parts).
+  // profile was not read" (same meaning, v4 parts). public-figma-v4 Task 8:
+  // the FAQ link of kost-faq R3.4 no longer comes back on the banner; it is
+  // the "Lihat semua" link of the home questions (home-faq.test.ts).
   it("gives the general title and no electricity fact when the profile was not read (R5.3, R5.6)", () => {
     const html = render({ kostFacts: NO_PUBLIC_KOST_FACTS });
     expect(html).toContain(">Kost dekat kampus UPN Surabaya</h1>");
     expect(html).not.toContain("hero-fact-electricity");
     expect(html).not.toMatch(/putra|putri|campur/);
-    // The count and the price from the rooms stay; the FAQ link of kost-faq R3.4 comes back.
+    // The count and the price from the rooms stay.
     expect(html).toContain('data-testid="hero-chip-available"');
     expect(html).toContain('data-testid="hero-starting-price"');
-    expect(html).toContain('data-testid="catalog-faq-link"');
+    expect(html).not.toContain('data-testid="catalog-faq-link"');
+  });
+
+  // public-figma-v4 Task 8 (design.md 6.2 [asumsi] (d)): below 768 px the
+  // right side of the banner is hidden; the electricity fact is an item of
+  // "Kenapa di sini" there, no longer a white line on the banner.
+  it("keeps the price and electricity cards for 768 px and up only", () => {
+    const html = render({});
+    expect(html).toMatch(/data-testid="hero-facts" class="[^"]*\bhidden md:block\b/);
+    expect(html).toMatch(/data-testid="hero-fact-electricity" class="[^"]*\bbg-surface\b/);
   });
 
   // Replaces "shows no room fact and 'Lihat semua kamar' when the rooms could
   // not be read": the banner has no button now; it keeps no pill and no price.
   it("shows no pill and no price when the rooms could not be read (R5.5, R6.5)", () => {
-    const html = render({ rooms: null, kostFacts: NO_PUBLIC_KOST_FACTS, faqLinkShown: false });
+    const html = render({ rooms: null, kostFacts: NO_PUBLIC_KOST_FACTS });
     expect(html).toContain(">Kost dekat kampus UPN Surabaya</h1>");
     expect(html).not.toContain("hero-chip-");
     expect(html).not.toContain("hero-starting-price");
@@ -151,10 +161,13 @@ describe("CatalogHero, final values in one render (public-figma-v4 R5, R6; publi
     expect(html).toMatch(/class="on-primary relative space-y-3"/);
   });
 
-  // Replaces "keeps the FAQ link white on the board when the electricity fact is absent".
-  it("keeps the FAQ link white and underlined on the banner when the electricity fact is absent", () => {
-    const html = render({ kostFacts: NO_PUBLIC_KOST_FACTS });
-    expect(html).toMatch(/data-testid="catalog-faq-link" class="[^"]*text-surface underline/);
+  // public-figma-v4 Task 8 replaced "keeps the FAQ link white and underlined
+  // on the banner when the electricity fact is absent": the banner has no
+  // FAQ link of its own now, with or without the electricity fact; only the
+  // electricity card (768 px and up) keeps its link to /biaya-dan-aturan.
+  it("has no FAQ link of its own on the banner, with or without the electricity fact", () => {
+    expect(render({ kostFacts: NO_PUBLIC_KOST_FACTS })).not.toContain('href="/biaya-dan-aturan"');
+    expect(count(render({}), 'href="/biaya-dan-aturan"')).toBe(1);
   });
 
   // Replaces "uses the ask-manager anchor when no WhatsApp number is set":
@@ -168,12 +181,18 @@ describe("CatalogHero, final values in one render (public-figma-v4 R5, R6; publi
 describe("catalogue page source (R1.12)", () => {
   const read = (file: string) => stripComments(readFileSync(path.join(webRoot, file), "utf8"));
 
-  it("allows a blocking route and reads rooms, profile, and FAQ count side by side", () => {
+  // public-figma-v4 Task 8 (design.md 7.2): the FAQ entries themselves
+  // replace the FAQ count, in the same Promise.all (was "… and FAQ count side
+  // by side").
+  it("allows a blocking route and reads rooms, profile, and FAQ entries side by side", () => {
     const page = read("app/(public)/page.tsx");
     expect(page).toMatch(/export const instant = false;/);
     expect(page).toMatch(
-      /await Promise\.all\(\[\s*readCatalogRooms\(\),\s*loadPublicKostFacts\(\),\s*readCatalogFaqLinkShown\(\),?\s*\]\)/,
+      /await Promise\.all\(\[\s*readCatalogRooms\(\),\s*loadPublicKostFacts\(\),\s*readCatalogFaqEntries\(\),?\s*\]\)/,
     );
+    expect(page).not.toContain("readCatalogFaqLinkShown");
+    expect(page).toMatch(/faqEntries === null \? \[\] : pickKostFacts\(HOME_FACT_TOPICS, faqEntries, kostFacts\.electricityIncluded\)/);
+    expect(page).toContain("<HomeFaq entries={faqEntries}");
   });
 
   it("computes the starting price from the rooms already read, with no other read (public-figma-v4 R6.1)", () => {
