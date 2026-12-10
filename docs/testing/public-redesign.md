@@ -392,3 +392,56 @@ Percobaan negatif (`log-1781`): `chat-widget.tsx` disalin ke `F:\kost-scratch\`;
 | Ulang test yang gagal, 3 kali, build yang sama | `log-1785` | 3/3 lulus |
 
 Kegagalan goyah ini sudah muncul dua kali (perbaikan pil dan Task 10), keduanya di langkah klik tombol kepala tepat setelah `page.goto("/")`. Dugaan: klik terjadi sebelum widget selesai hidrasi, sehingga peristiwa pembuka belum didengar **[turunan]**. Tidak diperbaiki di task ini; dicatat untuk Task 12.
+
+## Task 11 — Susunan layar dan tangkapan layar
+
+Sebelum task ini, commit dokumen sendiri (`8542891`) mencatat tambahan pemilik repo untuk Task 12: penyelidikan `responsive-public.spec.ts:541` dengan jejak Playwright atau log, tanpa menaikkan timeout atau retry, dan usulan perbaikan perilaku menunggu persetujuan (`requirements.md` 12.9, `design.md` 10, `tasks.md` Task 12).
+
+Kode `web` tidak berubah di task ini. Semua perubahan isi ditulis dengan Edit.
+
+`docs/tampilan.md` diperbarui:
+
+- "Arah", butir halaman publik: HP, Tablet, dan Desktop kini disebut dengan susunan Arah 2 (papan pembuka `sign`, jalur rumah, kolom samping, pita Lokasi dan Bagikan, footer `sign`; halaman kamar dengan papan `sign` di atas galeri, bilah `sign`, dan panel `sign` Desktop). `/biaya-dan-aturan` ikut disebut. Launcher chat `bg-sign` bertepi putih (sebelumnya tertulis `bg-ink`).
+- "Susunan layar": paragraf pembuka berisi aturan yang berlaku di semua layar publik (satu latar aksen per layar, tautan `ink` atau putih bergaris bawah, `.on-sign`) dan rujukan ke tangkapan layar.
+- Katalog: sisa lama dihapus ("Nila", dan catatan bahwa pembuka dan Lokasi segaris sampai Task 6). Isi papan Desktop `7:5` ditulis. Kalimat "Status memuat" dan `100svh` tetap (dibaca `catalog-loading.test.ts`).
+- Detail `/kamar/{code}`: ditulis ulang dari Task 8: papan kamar, petak fakta berpiktogram, urutan HP dan Tablet, bilah WhatsApp `sign`, panel `sign` Desktop, satu-satunya aksen, tampilan gagal dan tidak ditemukan. Butir warna `public-refresh` yang sudah tidak berlaku dihapus.
+- Biaya dan aturan: ditulis ulang dari Task 9.
+- Widget chat: tidak berubah (sudah ditulis di Task 10).
+
+Tangkapan layar dibuat ulang dengan build baru:
+
+```
+npm run build && node e2e/prepare-standalone.mjs && UPDATE_SCREENSHOTS=1 npx firebase emulators:exec --only auth,firestore,storage --project demo-kost-umik-susi "npx playwright test e2e/responsive-public.spec.ts --reporter=list"
+```
+
+Hasilnya 7/7 lulus (`log-1787`), termasuk test alur chatbot `:541` (tidak goyah di run ini). Ketiga belas berkas di `docs/testing/responsive-public/` berubah, semuanya bertanggal 10 Desember 2026 pukul 10.44.
+
+Pemeriksaan visual. Ketiga belas berkas dibaca satu per satu:
+
+- `katalog-360x800`: kepala menempel dengan `"Chat"`, papan `sign` selebar layar, tiga fakta berpiktogram, tombol kuning bertepi `ink` di tepi bawah papan; `"Saring"` diringkas; jalur `"Rumah depan"` (biru) dan `"Rumah belakang"` (merah bata) dengan nama rumah di kepala dan di setiap baris; baris berpemisah koma (`"Rumah depan, AC, Diperbarui 1 Des"`); panel berpiktogram satu di bawah yang lain; footer `sign`. Tanpa gulir mendatar.
+- `katalog-768x1024`: papan radius 12 px dengan tombol kuning dan `"Tanya pengelola"` bergaris; bilah saringan horizontal; baris dengan foto `176 × 132` dan `"Lihat kamar"` bergaris bawah; dua panel berdampingan; pita Lokasi dan Bagikan. Dua latar kuning di halaman penuh (tombol pembuka dan `"Tanya pengelola"` di panel tanya) berjarak lebih dari satu layar.
+- `katalog-1024x768`, `katalog-1280x800`, dan `katalog-1920x1080`: papan `7:5` (judul kiri, fakta kanan); daftar 8/12 dengan kolom samping 4/12; `"Tanya pengelola"` di kolom samping bergaris, bukan kuning (R2.2a); pita Lokasi (3fr) dan Bagikan (2fr) sama tinggi; footer `sign`.
+- `contoh-01-360x800` dan `contoh-01-768x1024`: papan `sign` (label simulasi, pelat bergaris putih, tipe, H1, harga, pil `"Tersedia"` bercincin terang, tanggal) di atas galeri; titik galeri di atas foto (360) dan thumbnail (768); bilah `sign` dengan harga putih, `"per bulan, tersedia"`, dan tombol kuning; satu latar kuning.
+- `contoh-01-1024x768`, `contoh-01-1280x800`, dan `contoh-01-1920x1080`: remah roti, galeri `4:3` dengan tombol prev/next dan thumbnail, panel `sign` menempel di kanan dengan tombol WhatsApp kuning dan tombol chatbot bergaris terang, lalu petak fakta (piktogram di atas teks) dan Bagikan; satu latar kuning.
+- `chat-open-360x800`: panel layar penuh, kepala `sign` dengan judul putih, `"Chat pengelola"` putih bergaris bawah, tombol tutup bergaris; pil bersudut 6 px; tombol kirim `ink`; `"Info"` bergaris bawah.
+- `chat-open-768x1024` dan `chat-open-1280x800`: panel 380 px mengambang dengan susunan yang sama; di layar itu satu-satunya latar kuning adalah tombol papan pembuka di belakang panel.
+- Privasi: gambar hanya memuat nilai uji (`"Alamat uji e2e"`, `kost-satu.example.test`) dan data simulasi berlabel; tidak ada nomor WhatsApp, alamat, atau tautan peta asli.
+
+Temuan yang diterima (artefak tangkapan halaman penuh, bukan susunan):
+
+1. **Garis jalur pendek di bawah layar pertama.** Tangkapan halaman penuh diambil tanpa menggulir, jadi garis jalur yang belum masuk layar pertama tampil di keadaan awal gerak (`scaleY(0.08)`, potongan pendek di atas penanda pertama). Buktinya di `katalog-1920x1080`: jalur `"Rumah depan"` yang seluruhnya ada di layar pertama tergambar penuh, sedangkan `"Rumah belakang"` di bawahnya masih pendek. Gerak saat digulir dan garis penuh saat `prefers-reduced-motion: reduce` diuji e2e Task 7, bukan dari gambar.
+2. **Elemen `fixed` di tengah halaman.** Launcher (semua ukuran) dan bilah WhatsApp (halaman kamar `< 1024 px`) tampak di posisi layar pertama dan menutupi isi di tengah gambar halaman penuh (misalnya petak `"Letak"` di `contoh-01-360x800`, harga `CONTOH-01` di `katalog-768x1024`). Ini sama dengan temuan `public-refresh` Task 9. Di layar nyata keduanya di bawah viewport, dan e2e memastikan launcher tidak menutupi tombol WhatsApp.
+
+Pengamatan untuk dilaporkan, tidak diubah di task ini: di halaman kamar, kartu `"Lokasi"` berkepala piktogram (komponen yang sama dengan katalog), sedangkan `"Fasilitas kamar"` dan `"Bagikan kamar ini"` hanya berjudul teks. R6.6 hanya mewajibkan kepala piktogram untuk panel katalog, jadi ini bukan pelanggaran spec, tetapi kepala ketiga kartu itu tidak seragam.
+
+Tidak bisa diperiksa dari tangkapan layar: gerak garis jalur saat digulir, warna hover, penanda fokus, gelembung pengguna dan jawaban `kost-ml` (diuji e2e Task 10 dengan pengganti `kost-ml`).
+
+Tanpa percobaan negatif: task ini tidak menambah perilaku atau test baru; yang diuji tetap test yang sudah ada.
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| Build + tangkapan layar `UPDATE_SCREENSHOTS=1` | `log-1787` | 7/7 lulus, 13 berkas diperbarui |
+| `tsc`, `lint` | `log-1788` | 0 error, 0 masalah |
+| `npm run test:all` | `log-1789` | Unit 100 / 1.682, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` (tanpa `UPDATE_SCREENSHOTS`) | `log-1790` | **373/373 lulus**; `git status` sesudahnya hanya memuat berkas task ini |
+| Unit penuh sesudah dokumen diubah | `log-1791` | 100 / 1.682 lulus |

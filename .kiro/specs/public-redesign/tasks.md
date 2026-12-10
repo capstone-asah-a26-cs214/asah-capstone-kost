@@ -78,7 +78,7 @@
   - `chat-widget.tsx`, `open-chat-button.tsx` (`design.md` 6.7).
   - `chatbot-widget.spec.ts`, `public-refresh.spec.ts`: launcher `sign` bertepi putih, kepala `sign`, gelembung pengguna `sign`, tombol kirim `ink`, panel terbuka 0 latar aksen (atau tepat 1 bila Q1 dijawab kuning); 380 px Desktop, layar penuh HP; launcher di atas bilah WhatsApp.
 
-- [ ] **Task 11 — Dokumen susunan layar dan tangkapan layar**
+- [x] **Task 11 — Dokumen susunan layar dan tangkapan layar** (bukti: `docs/testing/public-redesign.md`, Task 11; 13 berkas dibaca satu per satu, `log-1787`; e2e penuh 373/373 `log-1790`)
   - Requirement: R12.1, R12.4.
   - `docs/tampilan.md` "Susunan layar" ditulis ulang untuk Arah 2.
   - 13 tangkapan layar `docs/testing/responsive-public/` lewat `UPDATE_SCREENSHOTS=1`, dibaca satu per satu.
