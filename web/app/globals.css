@@ -42,6 +42,15 @@
   --color-sign-ink-2: #C9D6E8;
   --color-route-front: #0F6E8C;
   --color-route-back: #B4441A;
+  /* public-figma-v4 (design.md 2.1): the blue, navy, and photo colours of the
+     "v4 Biru" public pages. Used only by public components; the panel does
+     not use them. */
+  --color-primary: #2563EB;
+  --color-primary-strong: #1D4ED8;
+  --color-primary-soft: #E8EFFE;
+  --color-navy: #0F1E4A;
+  --color-photo: #D6E2F5;
+  --color-photo-ink: #3B4A63;
 
   /* public-refresh: the soft shadow of the front layer (primary button,
      room WhatsApp button, code plate, chat launcher), tinted with ink. */
@@ -75,15 +84,16 @@
     outline-offset: 2px;
   }
 
-  /* public-redesign R2.4 (design.md 2.4): on the public pages the accent is
-     the sign yellow, only 1.65:1 against the page, so the focus indicator is
-     a 3 px ink line instead, and white on the dark sign board. */
+  /* public-redesign R2.4 and public-figma-v4 R3.6: on the public pages the
+     accent is yellow, only 1.44:1 against the page, so the focus indicator is
+     a 3 px ink line instead, and white on the blue (`.on-primary`), navy
+     (`.on-navy`), and old sign (`.on-sign`) grounds. */
   [data-theme="public"] :focus-visible {
     outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
 
-  [data-theme="public"] .on-sign :focus-visible {
+  [data-theme="public"] :is(.on-sign, .on-primary, .on-navy) :focus-visible {
     outline-color: var(--color-surface);
   }
 

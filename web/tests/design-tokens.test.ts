@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
-import { webRoot } from "./helpers/repo-files";
+import { listFiles, webRoot } from "./helpers/repo-files";
 
 // public-catalog task 4a: the design tokens of docs/tampilan.md and their
 // contrast (public-catalog R7.7, R7.8; admin-auth R6.5; room-management
@@ -187,26 +187,67 @@ describe("public page overrides (docs/tampilan.md, Token timpaan halaman publik)
     expect(layoutSource).toMatch(/style=\{publicThemeStyle\}/);
   });
 
-  it("set the Arah 2 palette of the owner's choice (public-redesign K1, K6)", () => {
+  it("set the v4 Biru palette of the owner's choice (public-figma-v4 R1.1)", () => {
     expect(PUBLIC_THEME_OVERRIDES).toMatchObject({
-      page: "#F3F5F4",
-      ink: "#13243B",
-      "ink-2": "#44536A",
-      "ink-3": "#55627A",
-      "control-line": "#6E7A8A",
-      accent: "#F5B700",
-      "accent-hover": "#FFC933",
+      page: "#F4F7FE",
+      "card-line": "#E2E8F0",
+      "control-line": "#7B8AA3",
+      ink: "#0F172A",
+      "ink-2": "#475569",
+      "ink-3": "#5A6A80",
+      accent: "#FFC83D",
+      "accent-hover": "#FFD466",
     });
   });
 
-  it("make 'Belum terkonfirmasi' grey on the public pages, not yellow (public-redesign R3.1, R3.4)", () => {
+  it("give the v4 status colours: light green available, cream unconfirmed with an orange dashed edge (public-figma-v4 R1.1)", () => {
     expect(PUBLIC_THEME_OVERRIDES).toMatchObject({
-      "unconfirmed-bg": "#EEF0F2",
-      "unconfirmed-line": "#6B7480",
-      "unconfirmed-ink": "#3D4654",
+      "available-bg": "#DCFCE7",
+      "available-ink": "#166534",
+      "occupied-soft-bg": "#E2E8F0",
+      "occupied-soft-ink": "#334155",
+      "unconfirmed-bg": "#FFF7E6",
+      "unconfirmed-line": "#B45309",
+      "unconfirmed-ink": "#92400E",
     });
-    // The panel keeps the shared yellow values.
+    // "Belum terkonfirmasi" never takes the available colours.
+    expect(PUBLIC_THEME_OVERRIDES["unconfirmed-bg"]).not.toBe(PUBLIC_THEME_OVERRIDES["available-bg"]);
+    // The panel keeps the shared values.
     expect(docTokens.get("unconfirmed-bg")).toBe("#FFF6D6");
+    expect(docTokens.get("available-bg")).toBe("#E3F1EE");
+  });
+});
+
+describe("shared v4 tokens of the public pages (public-figma-v4 design.md 2.1)", () => {
+  it("hold the Figma values", () => {
+    expect(docTokens.get("primary")).toBe("#2563EB");
+    expect(docTokens.get("primary-strong")).toBe("#1D4ED8");
+    expect(docTokens.get("primary-soft")).toBe("#E8EFFE");
+    expect(docTokens.get("navy")).toBe("#0F1E4A");
+    expect(docTokens.get("photo")).toBe("#D6E2F5");
+    expect(docTokens.get("photo-ink")).toBe("#3B4A63");
+  });
+
+  it("are not overridden, and are not used by the panel", () => {
+    const panelFiles = [...listFiles("app/pengelola"), ...listFiles("components/panel"), ...listFiles("components/rooms")].filter(
+      (file) => file.endsWith(".tsx") || file.endsWith(".ts"),
+    );
+    expect(panelFiles.length).toBeGreaterThan(0);
+    for (const token of ["primary", "primary-strong", "primary-soft", "navy", "photo", "photo-ink"]) {
+      expect(docOverrides.has(token), token).toBe(false);
+      for (const file of panelFiles) {
+        const source = readFileSync(path.join(webRoot, file), "utf8");
+        expect(source, `${file} uses ${token}`).not.toMatch(
+          new RegExp(`\\b(?:bg|text|border|ring|outline|fill|stroke|decoration|divide|from|via|to)-${token}(?![-\\w])`),
+        );
+      }
+    }
+  });
+
+  it("turn the focus indicator white on the blue and navy grounds (public-figma-v4 R3.6)", () => {
+    expect(globalsCss).toMatch(
+      /\[data-theme="public"\] :is\(\.on-sign, \.on-primary, \.on-navy\) :focus-visible \{\s*outline-color: var\(--color-surface\);/,
+    );
   });
 });
 
@@ -282,11 +323,48 @@ describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)"
     for (const back of ["page", "surface"]) expect(has("ink-3", back, "batas"), `ink-3 on ${back}`).toBe(true);
     // Field borders on the public grounds.
     for (const back of ["page", "surface"]) expect(has("control-line", back, "batas"), back).toBe(true);
-    // The grey "Belum terkonfirmasi" pill: its text, and its dashed edge on its own ground and on both grounds (R3.2).
+    // The "Belum terkonfirmasi" pill: its text, and its dashed edge on its own ground and on both grounds (R3.2).
     expect(has("unconfirmed-ink", "unconfirmed-bg", "teks")).toBe(true);
     for (const back of ["unconfirmed-bg", "surface", "page"]) {
       expect(has("unconfirmed-line", back, "batas"), back).toBe(true);
     }
+  });
+
+  it("include the v4 pairs of public-figma-v4 design.md 3", () => {
+    const has = (fore: string, back: string, kind: string) =>
+      publicPairs.some((pair) => pair.fore === fore && pair.back === back && pair.kind === kind);
+    for (const [fore, back] of [
+      ["surface", "primary"],
+      ["surface", "primary-strong"],
+      ["primary", "surface"],
+      ["primary", "page"],
+      ["primary-strong", "primary-soft"],
+      ["primary-strong", "surface"],
+      ["ink-3", "primary-soft"],
+      ["ink-2", "unconfirmed-bg"],
+      ["surface", "navy"],
+      ["primary-soft", "navy"],
+      ["photo-ink", "photo"],
+      ["available-ink", "available-bg"],
+      ["occupied-soft-ink", "occupied-soft-bg"],
+    ]) {
+      expect(has(fore, back, "teks"), `${fore} on ${back}`).toBe(true);
+    }
+    for (const [fore, back] of [
+      ["primary", "surface"],
+      ["accent", "primary"],
+      ["primary", "navy"],
+      ["surface", "primary"],
+      ["surface", "navy"],
+      ["available-ink", "surface"],
+    ]) {
+      expect(has(fore, back, "batas"), `${fore} on ${back}`).toBe(true);
+    }
+  });
+
+  it("never list blue text on light blue, which is only 4.48:1 (public-figma-v4 R3.2)", () => {
+    expect(contrast(docTokens.get("primary")!, docTokens.get("primary-soft")!)).toBeLessThan(4.5);
+    expect(publicPairs.some((pair) => pair.fore === "primary" && pair.back === "primary-soft")).toBe(false);
   });
 
   it("never list the yellow accent as text or as a border on a light ground (K1)", () => {

@@ -59,4 +59,18 @@ describe("public component class strings (public-redesign R2.7)", () => {
     const found = scan((literal) => /(^|[\s:])(border|outline|ring|fill|stroke|decoration)-accent($|[\s-])/.test(literal));
     expect(found).toEqual([]);
   });
+
+  // public-figma-v4 R3.2, R3.8: blue text on light blue is only 4.48:1, so
+  // text on `primary-soft` is always `primary-strong`.
+  it("never put blue `text-primary` on the light blue `bg-primary-soft` (public-figma-v4 R3.8)", () => {
+    const found = scan((literal) => hasClass(literal, "bg-primary-soft") && hasClass(literal, "text-primary"));
+    expect(found).toEqual([]);
+  });
+
+  it("would catch blue text on light blue in a class string", () => {
+    const literal = "rounded-xl bg-primary-soft text-primary";
+    expect(hasClass(literal, "bg-primary-soft") && hasClass(literal, "text-primary")).toBe(true);
+    const fixed = "rounded-xl bg-primary-soft text-primary-strong";
+    expect(hasClass(fixed, "bg-primary-soft") && hasClass(fixed, "text-primary")).toBe(false);
+  });
 });

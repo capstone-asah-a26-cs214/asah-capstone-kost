@@ -1,28 +1,38 @@
 import type { CSSProperties } from "react";
 
-// public-redesign R2.5 (owner decision of 9 December 2026, Arah 2 "Papan
-// petunjuk"): the public pages use their own page, ink, field-border, and
-// accent colours, while the manager panel keeps the values of
-// docs/tampilan.md, "Token warna". The tokens are overridden only by
-// app/(public)/layout.tsx. docs/tampilan.md, "Token timpaan halaman publik",
-// lists the same values; web/tests/design-tokens.test.ts checks that the two
-// agree, key for key. The yellow accent is only the fill of the accent button
-// (with ink text and an ink edge); links and the focus indicator are ink.
+// public-figma-v4 R1.1 (owner decision of 10 December 2026, Figma "v4 Biru";
+// replaces the Arah 2 values of public-redesign R2.5): the public pages use
+// their own page, line, ink, accent, and status colours, while the manager
+// panel keeps the values of docs/tampilan.md, "Token warna". The tokens are
+// overridden only by app/(public)/layout.tsx. docs/tampilan.md, "Token timpaan
+// halaman publik", lists the same values; web/tests/design-tokens.test.ts
+// checks that the two agree, key for key. The blue, navy, and photo colours of
+// v4 are shared tokens of their own (`primary`, `primary-strong`,
+// `primary-soft`, `navy`, `photo`, `photo-ink`), since the panel has none.
+// The yellow accent is only the fill of a yellow button or of a pill on blue
+// (with ink text, and an ink edge on a light ground); links and the focus
+// indicator are never yellow.
 export const PUBLIC_THEME_OVERRIDES = {
-  page: "#F3F5F4",
-  ink: "#13243B",
-  "ink-2": "#44536A",
-  "ink-3": "#55627A",
-  "control-line": "#6E7A8A",
-  accent: "#F5B700",
-  "accent-hover": "#FFC933",
-  // public-redesign R3 (K1): "Belum terkonfirmasi" on the public pages is a
-  // grey pill with a dashed edge, an info icon, and its words; no longer
-  // yellow, so it never looks like the yellow accent button. The panel keeps
-  // the shared yellow values.
-  "unconfirmed-bg": "#EEF0F2",
-  "unconfirmed-line": "#6B7480",
-  "unconfirmed-ink": "#3D4654",
+  page: "#F4F7FE",
+  "card-line": "#E2E8F0",
+  "control-line": "#7B8AA3",
+  ink: "#0F172A",
+  "ink-2": "#475569",
+  "ink-3": "#5A6A80",
+  accent: "#FFC83D",
+  // Not in Figma: a lighter yellow for hover ([turunan FV7]).
+  "accent-hover": "#FFD466",
+  // Figma v4/Status: "Tersedia" light green, "Terisi" (counts) light slate,
+  // "Belum terkonfirmasi" cream with an orange dashed edge, an info icon, and
+  // its words; far paler than the yellow accent, and never the available
+  // colours. The panel keeps the shared values.
+  "available-bg": "#DCFCE7",
+  "available-ink": "#166534",
+  "occupied-soft-bg": "#E2E8F0",
+  "occupied-soft-ink": "#334155",
+  "unconfirmed-bg": "#FFF7E6",
+  "unconfirmed-line": "#B45309",
+  "unconfirmed-ink": "#92400E",
 } as const;
 
 export type PublicThemeToken = keyof typeof PUBLIC_THEME_OVERRIDES;

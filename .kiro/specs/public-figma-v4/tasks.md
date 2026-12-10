@@ -1,6 +1,6 @@
 # Tasks — public-figma-v4
 
-> **Status:** draf, menunggu persetujuan pemilik repo bersama `requirements.md` dan `design.md`. Belum ada task yang dikerjakan.
+> **Status:** disetujui pemilik repo 10 Desember 2026 bersama `requirements.md` dan `design.md`; Q1–Q13 memakai usulan bawaan. Cakupan giliran pertama: Task 1–3, satu commit per task.
 >
 > **Aturan centang:** setiap task cukup kecil untuk satu commit. Task yang menyentuh `web` baru dicentang setelah `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` di `web` lulus, dengan log tersimpan di `F:\kost-scratch\` (nomor log berlanjut). Bila ada kegagalan, nama test yang gagal dilaporkan dari log itu, dan task tidak dicentang. Test tampilan lama yang diganti dicatat bersama padanannya di `docs/testing/public-figma-v4.md` pada commit yang sama.
 >
@@ -14,7 +14,7 @@
 
 ## Layar dengan frame Figma
 
-- [ ] **Task 1 — Token v4, aturan tautan, dan fokus**
+- [x] **Task 1 — Token v4, aturan tautan, dan fokus** (10 Des 2026; `log-1858`–`log-1860`; `docs/testing/public-figma-v4.md`)
   - Requirement: R1.1, R1.7, R3.1–R3.8.
   - Berkas: `docs/tampilan.md` (token dan pasangan warna v4 dulu), `web/app/globals.css` (token `primary`, `primary-strong`, `primary-soft`, `navy`, `photo`, `photo-ink`, bayangan), `web/lib/public-theme.ts`, `web/tests/design-tokens.test.ts`, `web/tests/public-link-style.test.ts`.
   - Test: tabel token sama dengan kode; setiap pasangan memenuhi minimumnya; `text-primary` di atas `bg-primary-soft` ditolak; panel tetap teal (`public-refresh.spec.ts:220` tetap lulus).

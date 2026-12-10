@@ -1,6 +1,6 @@
 # Design — public-figma-v4
 
-> **Status:** draf, menunggu persetujuan pemilik repo bersama `requirements.md` dan `tasks.md`. Rincian bertanda **[turunan FVn]** dan **[asumsi, menunggu frame Figma]** berstatus asumsi sampai disetujui.
+> **Status:** disetujui pemilik repo 10 Desember 2026 bersama `requirements.md` dan `tasks.md`; Q1–Q13 memakai usulan bawaan. Rincian bertanda **[turunan FVn]** ikut disetujui; layar bertanda **[asumsi, menunggu frame Figma]** tetap menunggu frame Figma yang disetujui pemilik repo.
 >
 > **Data asli:** contoh di berkas ini memakai `CONTOH-0x`, `Rp[HARGA]`, dan `[ALAMAT KOST]`. Teks desain Figma tidak disalin; yang dikutip hanya nama lapisan, ukuran, warna, dan label antarmuka umum.
 

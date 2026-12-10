@@ -1,6 +1,6 @@
 # Requirements — public-figma-v4
 
-> **Status:** draf, menunggu persetujuan pemilik repo (bersama `design.md` dan `tasks.md`). Pertanyaan Q1–Q13 di bagian akhir berkas belum dijawab; kriteria yang bergantung padanya ditulis dengan usulan bawaan dan diberi tanda **Qn**.
+> **Status:** disetujui pemilik repo 10 Desember 2026 bersama `design.md` dan `tasks.md` (commit spec `705ac27`). Jawaban Q1–Q13: semua usulan bawaan di tabel akhir berkas ini diterima seperti tertulis; kriteria bertanda **Qn** berlaku dengan usulan bawaan itu (`docs/keputusan.md`).
 >
 > **Pemilik spec:** Pemilik repo (`CLAUDE.md` bagian 1 dan 3).
 >

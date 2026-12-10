@@ -1,11 +1,18 @@
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
 import { googleMapsUrl } from "@/lib/map-links";
+import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { E2E_SITE, ML_STANDIN_PORT, SERVER_ENV, SERVERS, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
+
+// The computed colour of a six-digit hex token, as getComputedStyle reports it.
+const rgbOf = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgb(${r}, ${g}, ${b})`;
+};
 
 // Spec 11 & responsive-public revision Playwright e2e at 360 px (R4, R5, R7;
 // project-foundation 13.16, 14.12):
@@ -592,7 +599,7 @@ for (const viewport of [
         border: getComputedStyle(el).borderTopWidth,
         height: el.getBoundingClientRect().height,
       }));
-      expect(optionStyle.color).toBe("rgb(19, 36, 59)");
+      expect(optionStyle.color).toBe(rgbOf(PUBLIC_THEME_OVERRIDES.ink));
       expect(optionStyle.decoration).toBe("underline");
       expect(optionStyle.border).toBe("0px");
       expect(optionStyle.height).toBeGreaterThanOrEqual(44);
