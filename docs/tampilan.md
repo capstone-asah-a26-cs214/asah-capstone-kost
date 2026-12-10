@@ -193,6 +193,7 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 - Kuning `accent` terhadap `page` hanya 1,65, jadi tombol aksen selalu bertepi `ink` 2 px (batas `ink` di atas `page` dan `surface` di tabel) dan penanda fokus tidak pernah kuning. Kuning di atas papan `sign` 7,35. Token `backdrop` (bidang "Langit" `public-refresh`) dihapus bersama gambar rumah di `public-redesign` Task 4.
 - `route-front` terhadap `route-back` hanya 1,04; pembeda rumah adalah teks nama rumah, bukan warna.
 - `control-line` tidak diletakkan langsung di atas `sign`; tombol bergaris di atas papan memakai `sign-ink-2` atau putih.
+- Pil status di atas papan `sign` (keputusan pemilik repo, 10 Desember 2026): latar pil terisi `occupied-bg` terhadap `sign` hanya 1,39, dan garis putus `unconfirmed-line` publik 2,80. Karena itu setiap pil di atas papan, untuk ketiga status, mendapat cincin luar 1 px `sign-ink-2` (batas `sign-ink-2`/`sign` 9,00 di tabel). Latar pil tersedia (11,40) dan belum terkonfirmasi (11,59) sudah di atas 3:1, tetapi cincinnya tetap dipasang supaya ketiga pil seragam. Lihat "Status".
 - Status tersedia tetap `available-ink` di atas `available-bg` ("Pasangan warna"); ronanya hijau, berbeda dari kuning aksen.
 
 ## Huruf
@@ -239,6 +240,7 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 
 - Belum terkonfirmasi tidak pernah memakai ikon centang, warna tersedia, atau label "Tersedia" (`public-catalog` R1.5).
 - Di halaman publik (`public-redesign` R3, keputusan pemilik repo 9 Desember 2026) belum terkonfirmasi tidak lagi kuning, supaya tidak mirip tombol aksen kuning: pil abu-abu muda `#EEF0F2`, teks dan ikon `#3D4654`, garis putus-putus 1,5 px `#6B7480`, ikon lingkaran info, dan teks. Nilainya lewat timpaan `unconfirmed-*` di "Token timpaan halaman publik"; kelas `StatusPill` tidak berubah dan panel tetap kuning.
+- Di atas papan `sign` (saat ini hanya papan halaman kamar, lewat `RoomStatus onSign`), `StatusPill onSign` menambah cincin luar 1 px `sign-ink-2` (`ring-1 ring-sign-ink-2`) pada ketiga status, sehingga batas pil terhadap papan 9,00:1 (pemilik repo, 10 Desember 2026). Latar, teks, ikon, dan garis putus pil tidak berubah. Pil di kartu katalog, di panel, dan di tempat lain tanpa cincin. Hitungan: `occupied-bg`/`sign` 1,39; `unconfirmed-line`/`sign` 2,80; `available-bg`/`sign` 11,40; `unconfirmed-bg`/`sign` 11,59; `sign-ink-2`/`sign` 9,00.
 - Mockup menulis "Belum dikonfirmasi". Teks mockup mengikuti label yang berlaku di repo, yaitu "Belum terkonfirmasi", termasuk di kotak jumlah panel. Kalimat di halaman publik tetap seperti `public-catalog` requirements, jawaban 8: "Ketersediaan belum dikonfirmasi" (pemilik repo, 23 November 2026).
 - Label data simulasi: latar `simulated-bg`, teks `simulated-ink`. Di halaman detail dengan teks label yang sudah ada (`SIMULATED_DATA_LABEL`, `SIMULATED_STATUS_LABEL`); di kartu katalog cukup satu label kecil "Simulasi" (pemilik repo, 24 November 2026).
 

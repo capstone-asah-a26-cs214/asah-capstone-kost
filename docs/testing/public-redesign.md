@@ -275,7 +275,7 @@ Putaran pertama e2e terfokus (`log-1754`) gagal 3, semuanya dari pekerjaan Task 
 
 Percobaan negatif (`log-1757`): `room-detail-view.tsx` dan `whatsapp-bar.tsx` disalin ke `F:\kost-scratch\`; papan dipindah ke bawah galeri (`order-2` menjadi `order-4`) dan latar bilah `bg-sign` menjadi `bg-surface`. Hasil: 3 test gagal seperti diharapkan (urutan HP/PD7, bilah `sign`, dan `public-refresh` latar bilah). Kedua berkas dipulihkan dari salinan; SHA-256 sama dengan sebelum percobaan (`7bb95db0…fb8c`, `f5bd440e…eef2`).
 
-Batas pengujian: tangkapan layar halaman penuh menampilkan bilah menempel dan launcher di posisi layar pertama (artefak tangkapan, bukan susunan). Pil "Terisi" (`occupied-bg` #3E4747) terhadap papan `sign` hanya 1,39 (dihitung dengan rumus WCAG, bukan diukur di browser), sedangkan pil "Tersedia" 11,40 dan "Belum terkonfirmasi" 11,59. Teks pil diukur terhadap latar pil sendiri (`design.md` 2.2) dan tetap dibedakan dengan teks dan ikon gembok; bentuk pil tidak diubah (`status-pill.tsx` di luar cakupan). Dilaporkan ke pemilik repo sebagai catatan, bukan diperbaiki.
+Batas pengujian: tangkapan layar halaman penuh menampilkan bilah menempel dan launcher di posisi layar pertama (artefak tangkapan, bukan susunan). Pil "Terisi" (`occupied-bg` #3E4747) terhadap papan `sign` hanya 1,39 (dihitung dengan rumus WCAG, bukan diukur di browser), sedangkan pil "Tersedia" 11,40 dan "Belum terkonfirmasi" 11,59. Teks pil diukur terhadap latar pil sendiri (`design.md` 2.2) dan tetap dibedakan dengan teks dan ikon gembok; bentuk pil tidak diubah (`status-pill.tsx` di luar cakupan). Dilaporkan ke pemilik repo sebagai catatan, bukan diperbaiki di Task 8; diperbaiki sesudahnya atas permintaan pemilik repo (bagian "Perbaikan pil status di atas papan").
 
 | Langkah | Log | Hasil |
 | --- | --- | --- |
@@ -287,3 +287,29 @@ Batas pengujian: tangkapan layar halaman penuh menampilkan bilah menempel dan la
 | `npm run test:all` | `log-1759` | Unit 100 / 1.671, emulator 49 / 848, semua lulus |
 | `npm run test:e2e` | `log-1760` | **369/369 lulus** |
 | Unit penuh sesudah dokumen diubah | `log-1761` | 100 / 1.671 lulus |
+
+## Perbaikan pil status di atas papan (sesudah Task 8, commit sendiri)
+
+Permintaan pemilik repo (10 Desember 2026): pil status di atas papan biru mendapat tepi terang supaya batasnya terhadap papan paling sedikit 3:1, untuk ketiga status, hanya di atas papan; pil di tempat lain dan di panel tidak berubah.
+
+Kontras, dihitung dengan rumus WCAG dari nilai token (bukan diukur di browser): `occupied-bg`/`sign` 1,39; `unconfirmed-line` publik/`sign` 2,80; `available-bg`/`sign` 11,40; `unconfirmed-bg`/`sign` 11,59; `sign-ink-2`/`sign` 9,00.
+
+Perubahan (semua dengan Edit atau Write):
+
+- `web/components/ui/status-pill.tsx`: prop `onSign` dan konstanta `ON_SIGN_RING = "ring-1 ring-sign-ink-2"`. Cincin 1 px di luar pil, untuk ketiga status, sehingga batas pil terhadap papan 9,00. Tanpa `onSign` keluarannya sama persis dengan sebelumnya.
+- `web/components/catalog/room-status.tsx`: `RoomStatus onSign` meneruskan prop ke pil. Satu-satunya pil di atas papan saat ini adalah pil papan halaman kamar; papan pembuka, bilah WhatsApp, dan footer tidak memuat pil.
+- `docs/tampilan.md` ("Pasangan warna halaman publik" dan "Status"), `design.md` bagian 4 dan 8.
+- Test unit `status-pill.test.ts` (+6): untuk tiap status pil `onSign` berisi cincin dan selain itu sama dengan pil biasa; tanpa `onSign` tidak ada kelas `ring-`; kontras `sign-ink-2`/`sign` >= 3 dihitung dari `globals.css`, sementara `occupied-bg` dan `unconfirmed-line` publik terhadap `sign` < 3 (alasan cincin); hanya `RoomStatus` di papan kamar yang memakai `onSign`, sedangkan kartu katalog, daftar panel, dan kontrol status panel tidak. `design-tokens.test.ts`: pasangan batas `sign-ink-2`/`sign` kini wajib.
+- E2E: `room-detail.spec.ts` test baru, pil tersedia, terisi, dan belum terkonfirmasi di papan halaman kamar punya `box-shadow` `rgb(201, 214, 232) 0px 0px 0px 1px`, sedangkan pil kartu katalog tidak. `public-refresh.spec.ts`: pil panel tanpa cincin itu.
+
+Percobaan negatif (`log-1763`): `room-status.tsx` disalin ke `F:\kost-scratch\`, lalu `onSign` tidak diteruskan ke pil. Hasil: 1 test gagal ("is used on the sign board only…"). Berkas dipulihkan dari salinan; SHA-256 sama (`b64bc24e…08f7`).
+
+| Langkah | Log | Hasil |
+| --- | --- | --- |
+| `tsc`, `lint`, 4 berkas test unit | `log-1762` | 0 error, 0 masalah, 138/138 lulus |
+| Percobaan negatif | `log-1763` | 1 gagal seperti diharapkan; berkas dipulihkan, SHA-256 sama |
+| `npm run test:all` | `log-1764` | Unit 100 / 1.677, emulator 49 / 848, semua lulus |
+| `npm run test:e2e` | `log-1765` | 369 lulus, **1 gagal**: `responsive-public.spec.ts:541` "floating chatbot works across 360/768/1280…" (`chat-widget-panel` tidak muncul sesudah klik `header-chatbot-button` di `/`). Test ini sudah tercatat goyah (klik sebelum hidrasi) dan tidak menyentuh pil. |
+| Ulang test yang gagal, 3 kali, build yang sama | `log-1766` | 3/3 lulus |
+
+E2E penuh berikutnya (Task 9) ikut menjalankan test pil ini lagi.

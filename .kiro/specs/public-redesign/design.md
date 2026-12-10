@@ -171,6 +171,7 @@ Daftar dari `grep accent` di `web/components/catalog/` (9 Desember 2026).
 - Halaman publik menimpa tiga token: `unconfirmed-bg` #EEF0F2, `unconfirmed-line` #6B7480, `unconfirmed-ink` #3D4654. Hasilnya pil abu-abu bergaris putus. Kotak "belum terkonfirmasi" lain di halaman kamar (catatan status, `unconfirmed-ask`) ikut berganti karena memakai token yang sama.
 - Pembeda dari status lain: tersedia = pil hijau muda tanpa garis + centang; terisi = pil abu-abu gelap terisi + gembok; belum terkonfirmasi = pil abu-abu muda bergaris putus + lingkaran info.
 - Panel tetap kuning karena berada di luar pembungkus publik.
+- Perbaikan sesudah Task 8 (pemilik repo, 10 Desember 2026): di atas papan `sign`, `StatusPill` mendapat prop `onSign` yang menambah cincin luar 1 px `sign-ink-2` (`ring-1 ring-sign-ink-2`) untuk ketiga status, karena `occupied-bg`/`sign` hanya 1,39 dan `unconfirmed-line`/`sign` 2,80. Batas cincin terhadap papan 9,00. Latar, teks, ikon, dan garis pil tidak berubah; tanpa `onSign` keluarannya sama persis dengan sebelumnya.
 
 ## 5. Jalur rumah (R4)
 
@@ -412,7 +413,7 @@ Tombol kirim `ink` dengan ikon putih **[turunan PD9]** (Q1): panel terbuka tidak
 | `web/app/(public)/kamar/[code]/not-found.tsx` (baru, Task 8), `web/lib/not-found-text.ts` (baru) | tampilan "tidak ditemukan" halaman kamar di dalam pembungkus publik, bergaya Arah 2 (R7.6), dengan kata-kata yang sama dengan `app/not-found.tsx`; halaman tidak ditemukan akar untuk URL lain tetap teal (K6) |
 | `web/components/ui/icons.tsx` | ikon garis baru bila perlu: petir (listrik), kepingan salju (AC), dua rumah, bak mandi, bintang, penggaris (ukuran kamar, Task 8); tanpa emoji |
 
-Tidak disentuh: `web/components/ui/status-pill.tsx` (bentuk tetap), `web/lib/room-filter.ts` (perilaku tetap), modul server, route API, `web/app/pengelola/**` kecuali pemasangan variabel huruf panel (bagian 3).
+Tidak disentuh: `web/components/ui/status-pill.tsx` (bentuk tetap; satu-satunya tambahan adalah prop `onSign` untuk pil di atas papan, atas permintaan pemilik repo 10 Desember 2026, bagian 4), `web/lib/room-filter.ts` (perilaku tetap), modul server, route API, `web/app/pengelola/**` kecuali pemasangan variabel huruf panel (bagian 3).
 
 ## 9. Penanganan error dan jalur cadangan
 

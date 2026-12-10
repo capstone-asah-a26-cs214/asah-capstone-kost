@@ -270,6 +270,8 @@ describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)"
     expect(has("sign-ink-2", "sign", "teks")).toBe(true);
     expect(has("surface", "sign", "batas")).toBe(true);
     expect(has("accent", "sign", "batas")).toBe(true);
+    // The light ring of a status pill on the sign board, and of outlined buttons there (owner, 10 December 2026).
+    expect(has("sign-ink-2", "sign", "batas")).toBe(true);
     // The two house routes: white text on the route tag, the route line on the grounds (K2).
     for (const route of ["route-front", "route-back"]) {
       expect(has("surface", route, "teks"), route).toBe(true);

@@ -212,6 +212,8 @@ test.describe("public page tokens (R2.5, R2.6)", () => {
       text: "Belum terkonfirmasi",
       icons: 1,
     });
+    // The light ring is only for pills on the public sign board (owner, 10 December 2026).
+    expect(await panelPill.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain("201, 214, 232");
   });
 
   test("the manager panel keeps the shared teal accent", async ({ page, context }) => {

@@ -817,6 +817,26 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     expect((await page.getByTestId("room-facts").locator("dt").first().locator("xpath=..").evaluate((el) => getComputedStyle(el).paddingTop))).toBe("44px");
   });
 
+  test("every status pill on the board has a light 1 px ring; the catalogue card pill has none (owner, 10 December 2026)", async ({
+    page,
+  }) => {
+    const RING = `${SIGN_INK_2} 0px 0px 0px 1px`;
+    for (const [code, status] of [
+      ["E2E-D-A1", "available"],
+      ["E2E-D-C1", "occupied"],
+      ["E2E-D-B1", "unconfirmed"],
+    ] as const) {
+      await openRoom(page, code);
+      const pill = page.getByTestId("room-sign-board").locator(`[data-status="${status}"]`);
+      await expect(pill, code).toBeVisible();
+      expect(await pill.evaluate((el) => getComputedStyle(el).boxShadow), code).toContain(RING);
+    }
+    await page.goto("/");
+    const cardPill = page.locator('[data-theme="public"] [data-testid="room-card"][data-code="E2E-D-C1"] [data-status="occupied"]');
+    await expect(cardPill).toBeVisible();
+    expect(await cardPill.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain(SIGN_INK_2);
+  });
+
   test("the not-found view takes the public style (R7.6)", async ({ page }) => {
     await page.goto("/kamar/ZZ-404");
     const view = page.locator('[data-theme="public"] [data-testid="room-not-found"]');

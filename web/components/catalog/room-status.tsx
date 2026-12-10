@@ -20,11 +20,12 @@ export function RoomStatusNote({ status, statusUpdatedAt, className }: Props & {
 }
 
 // On the navy room board (public-redesign R7.1) the note is light
-// (`sign-ink-2` on `sign`, 9.00); the pill keeps its own background.
+// (`sign-ink-2` on `sign`, 9.00), and the pill keeps its own background with a
+// light 1 px ring around it (StatusPill `onSign`).
 export function RoomStatus({ status, statusUpdatedAt, onSign = false }: Props & { onSign?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <StatusPill status={status} />
+      <StatusPill status={status} onSign={onSign} />
       <RoomStatusNote
         status={status}
         statusUpdatedAt={statusUpdatedAt}
