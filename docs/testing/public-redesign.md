@@ -601,5 +601,9 @@ Penggantian satu baris lewat `sed -i` (diperiksa dengan `git diff`):
 | `test:all` | `log-1833` | 102 / 1.696 unit dan 49 / 848 emulator lulus |
 | `test:e2e` lengkap | `log-1834` | 387 lulus, 1 gagal: `kost-faq.spec.ts:388` "chatbot sends only verified active FAQ entries to stand-in kost-ml and displays answer". `getByText(/Boleh, kecuali anjing\./i)` kini menemukan dua elemen (gelembung jawaban dan `chat-live-region` R13.3), pelanggaran strict mode. |
 | `test:e2e` lengkap, sesudah test itu dicari di dalam `chat-message-assistant` | `log-1835` | 388/388 lulus |
+| Seed emulator untuk Lighthouse | `log-1837` | 6 kamar simulasi, 4 FAQ, profil kosong |
+| Lighthouse satu putaran `/` dan `/kamar/CONTOH-01` | `log-1838`, `log-1839` | `/` 100/100/100/100 HP dan Desktop; kamar HP 99/100/100/92 (LCP 2.059 ms, dalam rentang bagian 9), Desktop 100/100/100/92; `lighthouse.md` bagian 10 |
+
+Penutupan: baris `public-redesign` di `docs/STATUS.md` diganti lewat `sed -i -e '47r <berkas baris baru>' -e '47d'` (satu baris tabel; `git diff` diperiksa: 1 baris masuk, 1 keluar).
 
 Catatan: R13.1 tombol kamar lulus juga pada kode lama, karena di halaman kamar widget dan tombol terpasang dalam satu commit React (lihat `design.md` bagian 13). `most-asked-rooms.tsx` masih memakai `" · "`, di luar cakupan keputusan ini.

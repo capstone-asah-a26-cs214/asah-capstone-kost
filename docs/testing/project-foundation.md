@@ -6043,6 +6043,13 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Kesalahan proses:** satu run Lighthouse profil terisi berjalan bersamaan dengan run lain di server yang sama. Hasilnya dibuang dan diulang berurutan (`log-1806`, `log-1809`).
 - **Uji:** terakhir unit 100/1684 + emulator 49/848 (`log-1797`), e2e **377/377** (`log-1799`). Rincian: `docs/testing/public-redesign.md`.
 
+### Sesi 10 Desember 2026 (spec `public-redesign`, Task 12a dan penutupan)
+
+- **Permintaan:** keputusan pemilik repo atas laporan Task 12: klik chatbot diantrekan (opsi A, 20/20), lima temuan utama dan empat temuan kecil `/web-design-guidelines`, launcher tidak menutupi petak fakta Desktop halaman kamar (kolom kanan hanya papan), koma di kartu, median Lighthouse 99 diterima. Spec dulu, lalu kode, tangkapan layar, uji lengkap, satu putaran Lighthouse, penutupan spec, push. Tanpa deploy.
+- **Isi:** spec `172da62` (R13, revisi R6.1 dan R7.4, Task 12a), kode `f85a3ec`, lalu commit penutupan (Task 12 dicentang, `lighthouse.md` bagian 10, STATUS). Semua di-push.
+- **Kesalahan proses:** run `test:e2e` lengkap pertama (`log-1834`) gagal satu test `kost-faq.spec.ts:388` karena wilayah `aria-live` baru mengulang teks jawaban sehingga `getByText` menemukan dua elemen; test dipersempit ke gelembung jawaban, run ulang lulus (`log-1835`). Sesudah Lighthouse, emulator yang dihentikan meninggalkan proses `node` dan `java`; keduanya dihentikan dan port diperiksa kosong.
+- **Uji:** unit 102/1696 + emulator 49/848 (`log-1833`), e2e **388/388** (`log-1835`), R13.1 60/60 dan chatbot mengambang 20/20 (`log-1830`, `log-1831`), negatif `log-1827`–`log-1828`, Lighthouse `log-1838`–`log-1839`. Rincian: `docs/testing/public-redesign.md`.
+
 ### Arsip rincian `docs/STATUS.md` (8 Desember 2026)
 
 Pemilik repo meminta `docs/STATUS.md` diringkas kembali ke sekitar 80 baris tanpa menghapus fakta (8 Desember 2026). Rincian berikut dipindah utuh dari STATUS; di STATUS kini tinggal ringkasan satu kalimat dengan rujukan bukti.

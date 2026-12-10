@@ -236,3 +236,32 @@ Tidak ada skor yang turun dari dasar.
   - Desktop `/` profil kosong: H1, sebelumnya foto kartu kedua, karena daftar kini berupa baris dengan foto 176 px.
   - `/biaya-dan-aturan`: paragraf di papan `sign`. LCP HP naik 757 menjadi 906 ms, tetap skor 100.
 - **CLS terburuk Desktop halaman kamar** 0,015 (bagian 8: 0,017).
+- **Keputusan pemilik repo (10 Desember 2026):** median 99 Performance HP `/` profil kosong diterima seperti dicatat di atas.
+
+## 10. Sesudah `public-redesign` Task 12a (10 Desember 2026)
+
+Satu putaran sesuai keputusan pemilik repo, sesudah perbaikan Task 12a: klik chatbot diantrekan, tautan lewati, wilayah `aria-live`, `scroll-padding`, `theme-color`, dan kolom kanan Desktop halaman kamar yang tinggal papan.
+
+**Cara ukur.** Sama dengan bagian 9, kecuali jumlah putaran:
+
+- Kode: commit `f85a3ec`.
+- Build: build `test:e2e` `log-1835`, standalone di `localhost:3200` (`start-server.ps1`).
+- Data: seed `log-1837`, 6 kamar simulasi dan 4 FAQ, profil kosong.
+- Lighthouse 13.7.0 lewat `npx -y`, HeadlessChrome 159. `/` dan `/kamar/CONTOH-01`, HP dan Desktop, 1 putaran masing-masing, berurutan tanpa run lain di server yang sama (`run-lighthouse-12a.ps1`, `log-1838`, laporan di `F:\kost-scratch\lighthouse\public-redesign\task-12a\`). Ringkasan `log-1839`.
+
+Urutan skor: Performance / Accessibility / Best Practices / SEO.
+
+| Halaman | Mode | Skor | LCP | Elemen LCP | CLS | TBT |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/` | HP | 100 / 100 / 100 / 100 | 809 ms | paragraf papan pembuka (`p.max-w-[44ch]`) | 0,000 | 28 ms |
+| `/` | Desktop | 100 / 100 / 100 / 100 | 214 ms | H1 (`h1#catalog-hero-title`) | 0,001 | 0 ms |
+| `/kamar/CONTOH-01` | HP | 99 / 100 / 100 / 92 | 2.059 ms | foto pertama galeri | 0,000 | 46 ms |
+| `/kamar/CONTOH-01` | Desktop | 100 / 100 / 100 / 92 | 316 ms | foto pertama galeri | 0,001 | 1 ms |
+
+**Dibanding bagian 9.**
+
+- Ini satu putaran, bukan median tiga putaran, jadi hanya dibandingkan dengan rentang putaran bagian 9.
+- `/` HP 100 (bagian 9: median 99 dari 100, 95, 99). `/` Desktop 100, sama.
+- `/kamar/CONTOH-01` HP 99 dengan LCP 2.059 ms. Di bagian 9 ketiga putarannya 99 (LCP 2.047 ms), 100 (1.367 ms), dan 100 (1.362 ms), jadi putaran ini berada di dalam rentang itu, bukan penurunan yang terbukti.
+- Desktop halaman kamar: CLS 0,001 (bagian 9 terburuk 0,015), sesudah petak fakta dan `"Bagikan kamar ini"` pindah ke kolom kiri.
+- Accessibility 100 di keempat run. SEO halaman kamar tetap 92 (`meta-description` dialirkan, seperti bagian 8 dan 9).
