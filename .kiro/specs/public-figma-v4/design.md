@@ -1,0 +1,426 @@
+# Design — public-figma-v4
+
+> **Status:** draf, menunggu persetujuan pemilik repo bersama `requirements.md` dan `tasks.md`. Rincian bertanda **[turunan FVn]** dan **[asumsi, menunggu frame Figma]** berstatus asumsi sampai disetujui.
+>
+> **Data asli:** contoh di berkas ini memakai `CONTOH-0x`, `Rp[HARGA]`, dan `[ALAMAT KOST]`. Teks desain Figma tidak disalin; yang dikutip hanya nama lapisan, ukuran, warna, dan label antarmuka umum.
+
+## 1. Sumber Figma
+
+File `v7vCY4ltGngOpNmjpXhWK8`, dibaca 10 Desember 2026 lewat Figma MCP (`get_variable_defs`, `get_metadata`, `get_design_context`, `get_screenshot`). Tidak ada yang ditulis ke Figma. Node `27:114` (panel), `0:1`, `11:13`, `1:2`, dan `1:5` diabaikan.
+
+| Kanvas | Frame | Node yang dibaca |
+| --- | --- | --- |
+| `22:39` Fondasi | `22:42` "v4 · Fondasi & komponen" | variabel, metadata, `22:106`, `22:155` `v4/Tombol` (8 varian), `22:171` `v4/Status` (3), `22:176` `v4/Chip` (2) |
+| `22:40` HP 360 | `24:3` Beranda (360 × 3.437) | metadata; `24:4` Kepala, `24:20` Banner & cari, `24:94` Kartu kamar, `24:182` Status kamar, `24:250` Kenapa di sini, `24:284` Lokasi, `24:310` Tanya-jawab, `24:332` Ajakan survei, `24:349` Kaki, `24:359` Bilah bawah |
+| `22:40` HP 360 | `25:125` Halaman kamar (360 × 1.398) | metadata; `25:126` Galeri, `25:141` Lembar isi, `25:267` Bilah bawah |
+| `22:41` Desktop 1280 | `25:284` Beranda (1280 × 2.934) | metadata; `25:285` Navigasi, `25:315` Banner biru, `25:346` Kartu cari, `25:402` Kartu kamar + Info kosong, `25:716` Kaki |
+| `45:2` Chatbot | `45:6` Komponen chat | `45:8` Pil saran, `45:40` Lencana jawaban (5 varian), `45:56` Peluncur (HP, Desktop, Tutup) |
+| `45:2` Chatbot | HP 360 × 800 | `45:57` Pembuka, `45:102` Percakapan, `46:57` Perlu pengelola & memuat, `46:144` Cadangan & batas |
+| `45:2` Chatbot | Desktop 1280 × 800 | `46:211` Chat terbuka (tangkapan), `46:554` Peluncur tertutup (tangkapan) |
+
+Deskripsi komponen di Figma yang menjadi aturan:
+
+- `Chat/Pil saran`: paling banyak 4 pil, hanya di bawah jawaban terakhir (sama dengan perilaku sekarang).
+- `Chat/Lencana jawaban`: lencana di atas jawaban bot sesuai `replyType` (sama dengan `chatReplyBadge`).
+- `Chat/Peluncur`: tombol mengambang kanan bawah; di HP berada di atas bilah yang menempel.
+
+Ketidaksesuaian Figma yang dikoreksi di spec ini:
+
+| Figma | Koreksi | Kriteria |
+| --- | --- | --- |
+| Petak kode "Status 20 kamar" HP 50 × 40, tombol Sedang 40 px, ikon FAQ 28 px, pil saran 38 px, tutup chat 36 px | Target minimal 44 px; untuk FAQ seluruh baris `<summary>` | R2.5, R11.2, R15.5 |
+| Teks `#2563EB` di atas `#E8EFFE` (4,48:1) | Teks di atas biru-muda memakai `#1D4ED8` | R3.2 |
+| Subjudul kepala chat putih 85% (4,20:1) | Putih penuh | R3.3 |
+| Garis kolom tulis dan pil `#E2E8F0` (1,23:1); pemilih "Cari kamar" tanpa garis (1,07:1) | Garis `kontrol` `#7B8AA3` | R3.4 |
+| "/bln" terpotong di bilah bawah Beranda 360 | Harga dan satuan tidak terpotong; tombol menyusut ke ukuran Sedang 44 px bila perlu | R6.3 |
+| Gelembung sapaan terpotong di `45:57` | Gelembung membungkus | R15.4 |
+| Legenda "Belum" | "Belum terkonfirmasi" | R9.4 |
+| Layar pertama desktop: tiga tombol biru terisi; Beranda HP: tombol "Cari kamar", "Tanya" per kartu, dan bilah bawah terisi bersamaan | Pemetaan tombol bagian 5 | R2.2 |
+| Tombol kirim nonaktif abu 50% saat kosong; kolom tulis nonaktif setelah batas | Tidak dinonaktifkan (Q9, Q10) | R15.9, R15.11 |
+| Petak status hanya dibedakan warna | Ditambah ikon dan teks pembaca layar | R9.3 |
+
+## 2. Token
+
+### 2.1 Token v4 dan pemetaannya ke kode
+
+Nama token kode tetap bahasa Inggris. Token yang sudah ada ditimpa lewat `PUBLIC_THEME_OVERRIDES`; token baru ditambahkan ke `@theme` di `globals.css` sebagai token bersama khusus publik (seperti `sign` sekarang), tidak dipakai panel.
+
+| Variabel Figma | Nilai | Token kode | Jenis |
+| --- | --- | --- | --- |
+| `v4/latar` | #F4F7FE | `page` | timpaan |
+| `v4/putih` | #FFFFFF | `surface` | sama dengan nilai bersama |
+| `v4/garis` | #E2E8F0 | `card-line` | timpaan (hiasan saja) |
+| `v4/kontrol` | #7B8AA3 | `control-line` | timpaan |
+| `v4/tinta` | #0F172A | `ink` | timpaan |
+| `v4/tinta-2` | #475569 | `ink-2` | timpaan |
+| `v4/tinta-3` | #5A6A80 | `ink-3` | timpaan |
+| `v4/kuning` | #FFC83D | `accent` | timpaan |
+| — | #FFD466 **[turunan FV7]** | `accent-hover` | timpaan |
+| `v4/biru` | #2563EB | `primary` | baru |
+| `v4/biru-tekan` | #1D4ED8 | `primary-strong` | baru (hover, tekan, teks di atas biru-muda) |
+| `v4/biru-muda` | #E8EFFE | `primary-soft` | baru |
+| `v4/navy` | #0F1E4A | `navy` | baru (kaki, tombol tutup peluncur) |
+| `v4/foto` | #D6E2F5 | `photo` | baru (foto pengganti, pratinjau peta) |
+| `v4/foto-tinta` | #3B4A63 | `photo-ink` | baru |
+| `v4/tersedia-bg` / `v4/tersedia` | #DCFCE7 / #166534 | `available-bg` / `available-ink` | timpaan |
+| `v4/terisi-bg` / `v4/terisi` | #E2E8F0 / #334155 | `occupied-soft-bg` / `occupied-soft-ink` | timpaan |
+| `v4/belum-bg` / `v4/belum` / `v4/belum-garis` | #FFF7E6 / #92400E / #B45309 | `unconfirmed-bg` / `unconfirmed-ink` / `unconfirmed-line` | timpaan |
+| — | #FAD699 | — | tidak dipakai; tepi kartu batas memakai `unconfirmed-line` 1 px **[turunan FV8]** |
+
+Sesudah semua layar pindah, token `sign`, `sign-ink-2`, `route-front`, dan `route-back` serta kelas `.on-sign` dan `.route-line` dihapus dari `globals.css`, `docs/tampilan.md`, dan `design-tokens.test.ts`. Panel tidak memakai keempat token itu.
+
+Warna status publik kini berbeda dari `public-redesign` R3 (abu-abu). Belum terkonfirmasi menjadi krem-oranye bergaris putus, berbeda dari kuning aksen #FFC83D (latar #FFF7E6 jauh lebih pucat, teks #92400E, ikon info). Kelas `StatusPill` tetap; panel tetap memakai nilai bersamanya.
+
+### 2.2 Bayangan, sudut, dan jarak
+
+| Figma | Nilai | Pemakaian |
+| --- | --- | --- |
+| bayangan kartu HP | `0 8px 24px rgba(38,69,153,0.08)` | kartu, tombol ikon putih di kepala dan galeri |
+| bayangan kartu desktop | `0 10px 30px rgba(38,69,153,0.08)` | kartu desktop, kartu banner |
+| bayangan bilah bawah | `0 -6px 20px rgba(38,69,153,0.12)` | bilah bawah menempel |
+| bayangan peluncur | `0 8px 10px rgba(15,31,74,0.28)` | peluncur |
+| sudut | 12 tombol dan bidang isian; 16 kartu kecil dan foto; 20 kartu HP; 24 banner HP dan kartu desktop; 28 lembar isi halaman kamar; 32 banner desktop; 999 pil | semua |
+
+Nilai ini dicatat sebagai token Tailwind publik di `globals.css` (`--shadow-card`, `--shadow-card-lg`, `--shadow-bar`, `--shadow-launcher`) **[turunan FV7]**.
+
+## 3. Tabel kontras
+
+Hitungan WCAG 2.x (luminans relatif sRGB), dijalankan 10 Desember 2026. Minimum: teks 4,5:1, batas komponen 3:1. Tabel ini menjadi "Pasangan warna halaman publik" di `docs/tampilan.md` dan dibaca `design-tokens.test.ts`.
+
+### 3.1 Teks
+
+| Teks | Latar | Kontras | Hasil | Pemakaian |
+| --- | --- | --- | --- | --- |
+| putih | biru #2563EB | 5,17 | lulus | tombol Biru, banner, kepala chat, gelembung pengunjung |
+| putih | biru-tekan #1D4ED8 | 6,70 | lulus | tombol Biru saat hover/tekan |
+| biru #2563EB | putih | 5,17 | lulus | harga, tombol Garis, tautan mandiri |
+| biru #2563EB | latar #F4F7FE | 4,82 | lulus | harga di kartu terkait chat |
+| biru #2563EB | biru-muda #E8EFFE | 4,48 | **gagal** | tidak dipakai |
+| biru-tekan #1D4ED8 | biru-muda #E8EFFE | 5,81 | lulus | tombol Lembut, chip kartu, lencana cadangan/klarifikasi, catatan info |
+| biru-tekan #1D4ED8 | putih | 6,70 | lulus | pil saran |
+| biru-tekan #1D4ED8 | latar #F4F7FE | 6,25 | lulus | — |
+| tinta #0F172A | putih | 17,85 | lulus | judul, isi |
+| tinta #0F172A | latar #F4F7FE | 16,65 | lulus | isi di bidang latar |
+| tinta #0F172A | kuning #FFC83D | 11,55 | lulus | tombol Kuning, pil banner |
+| tinta-2 #475569 | putih | 7,58 | lulus | teks kedua |
+| tinta-2 #475569 | latar #F4F7FE | 7,07 | lulus | chip fasilitas halaman kamar |
+| tinta-2 #475569 | belum-bg #FFF7E6 | 7,11 | lulus | isi kartu batas chat |
+| tinta-3 #5A6A80 | putih | 5,51 | lulus | keterangan, placeholder |
+| tinta-3 #5A6A80 | latar #F4F7FE | 5,14 | lulus | placeholder kolom tulis |
+| tinta-3 #5A6A80 | biru-muda #E8EFFE | 4,78 | lulus | — |
+| tinta-3 #5A6A80 | garis #E2E8F0 | 4,47 | **gagal** | tidak dipakai |
+| tersedia #166534 | tersedia-bg #DCFCE7 | 6,49 | lulus | pil dan petak tersedia |
+| terisi #334155 | terisi-bg #E2E8F0 | 8,40 | lulus | pil dan petak terisi, lencana info belum tersedia/di luar topik |
+| belum #92400E | belum-bg #FFF7E6 | 6,65 | lulus | pil dan petak belum terkonfirmasi, lencana perlu pengelola, judul kartu batas |
+| foto-tinta #3B4A63 | foto #D6E2F5 | 6,85 | lulus | teks foto pengganti |
+| putih | navy #0F1E4A | 16,09 | lulus | kaki |
+| biru-muda #E8EFFE | navy #0F1E4A | 13,95 | lulus | tautan dan keterangan kaki |
+| putih 85% | biru #2563EB | 4,20 | **gagal** | diganti putih penuh (R3.3) |
+
+### 3.2 Batas komponen
+
+| Batas | Terhadap | Kontras | Hasil | Pemakaian |
+| --- | --- | --- | --- | --- |
+| biru #2563EB | putih | 5,17 | lulus | tombol Garis, kolom tulis saat fokus |
+| kontrol #7B8AA3 | putih | 3,50 | lulus | kolom tulis, pemilih, pil saran |
+| kontrol #7B8AA3 | latar #F4F7FE | 3,26 | lulus | pemilih "Cari kamar", pil di panel chat |
+| belum-garis #B45309 | belum-bg #FFF7E6 | 4,71 | lulus | garis putus status |
+| belum-garis #B45309 | putih | 5,02 | lulus | garis putus di atas kartu |
+| belum-garis #B45309 | latar #F4F7FE | 4,68 | lulus | — |
+| tersedia #166534 | putih | 7,13 | lulus | garis petak tersedia |
+| kuning #FFC83D | biru #2563EB | 3,34 | lulus | tombol Kuning dan pil di atas banner |
+| ikon putih | lapis putih 18% di atas biru | 3,76 | lulus | ikon tutup kepala chat |
+| biru #2563EB (kotak logo) | navy #0F1E4A | 3,11 | lulus | logo di kaki |
+| tinta #0F172A (fokus) | putih / latar | 17,85 / 16,65 | lulus | penanda fokus |
+| putih (fokus) | biru / navy | 5,17 / 16,09 | lulus | penanda fokus di atas biru dan navy |
+| garis #E2E8F0 | putih / latar | 1,23 / 1,15 | **gagal** | hanya garis kartu (hiasan), tidak untuk kontrol |
+| latar #F4F7FE | putih | 1,07 | **gagal** | bidang pemilih diberi garis `kontrol` |
+| kuning #FFC83D | putih / latar | 1,55 / 1,44 | **gagal** | tombol Kuning di atas putih wajib bertepi tinta 2 px |
+| kontrol 50% | putih | 1,74 | **gagal** | tombol kirim nonaktif Figma tidak dipakai (Q9) |
+
+Hiasan yang tidak wajib 3:1 (`docs/tampilan.md` "Pengecualian"): garis kartu, latar petak terisi/tersedia terhadap putih (1,23 / 1,10; petak dikenali dari teks dan ikon), tepi kartu batas chat, lingkaran dekoratif banner.
+
+## 4. Huruf dan tombol
+
+### 4.1 Huruf
+
+- `web/lib/fonts/public-font.ts`: `Poppins` dari `next/font/google`, `weight: ["400", "500", "600", "700"]`, `subsets: ["latin"]`, `display: "swap"`, `variable: "--font-poppins"`. `globals.css`: `--font-public: var(--font-poppins, ui-sans-serif), ui-sans-serif, system-ui, sans-serif`. Layout publik tetap memasang `publicFont.variable` dan `font-public`.
+- Skala dari variabel Figma (ukuran/tinggi baris px, jarak huruf):
+
+| Gaya | Berat | Ukuran | Pemakaian |
+| --- | --- | --- | --- |
+| Display desktop | 700 | 48/58, -1 | H1 banner `>= 1024` |
+| Display | 700 | 30/38, -0,6 | H1 banner HP, H1 halaman kamar |
+| Judul 1 | 600 | 22/30, -0,3 | judul bagian desktop, judul kartu desktop |
+| Judul 2 | 600 | 18/26, -0,2 | judul bagian HP, judul kartu |
+| Judul 3 | 600 | 15/22 | nama kost, judul kartu fakta, judul chat |
+| Isi | 400 | 15/24 | paragraf, gelembung chat |
+| Isi kecil | 400 | 13/20 | keterangan |
+| Label | 500 | 13/18 | label pemilih, pil saran, chip |
+| Tombol | 600 | 14/20 | tombol |
+| Harga | 700 | 20/28, -0,2 | harga |
+| Mikro | 500 | 11/16, 0,2 | pil status, lencana, keterangan kecil |
+
+- Teks 11 px hanya untuk label pendek (pil, lencana, keterangan). Paragraf minimal 13 px.
+- Risiko: empat berkas huruf (sekitar 4 × 8–10 KB latin woff2) dibanding dua berkas Atkinson. Hanya 400 dan 600 yang di-*preload* **[turunan FV9]**; 500 dan 700 dimuat dengan `display: swap`. Dampak diukur di Task Lighthouse.
+
+### 4.2 Varian tombol (`v4/Tombol`)
+
+Komponen bersama baru `web/components/catalog/public-button.ts` (fungsi kelas, bukan pustaka) **[turunan FV10]**:
+
+| Varian | Latar | Teks/ikon | Garis | Hover |
+| --- | --- | --- | --- | --- |
+| Biru | `primary` | putih | — | `primary-strong` |
+| Garis | `surface` | `primary` | 1,5 px `primary` | latar `primary-soft` |
+| Kuning | `accent` | `ink` | 2 px `ink` bila di atas putih/latar; tanpa garis di atas biru | `accent-hover` |
+| Lembut | `primary-soft` | `primary-strong` | — | garis 1,5 px `primary-strong` |
+
+| Ukuran | Figma | Kode |
+| --- | --- | --- |
+| Besar | 48 px, `px-22 py-14`, sudut 12 | `min-h-12 px-[22px]` |
+| Sedang | 40 px, `px-16 py-10` | `min-h-11 px-4` (44 px) |
+
+Ikon tombol 18 px, jarak 8 px, teks gaya Tombol. Penanda fokus mengikuti R3.6.
+
+## 5. Pemetaan tombol per layar
+
+Satu tombol isi (Biru atau Kuning) paling banyak terlihat per layar (K5, R2.2). Kolom "isi" berisi satu-satunya tombol isi yang boleh terlihat; tombol lain di layar yang sama memakai varian yang ditulis. Koreksi terhadap Figma ditandai *koreksi*.
+
+| Layar | Tombol isi | Garis | Lembut / tautan / lain |
+| --- | --- | --- | --- |
+| Beranda HP, setiap layar | "Tanya pengelola" di bilah bawah menempel (Biru Besar; templat umum) | peluncur chat bulat (*koreksi*: Figma biru); "Cari kamar" (Garis Besar, *koreksi*); "Buka di Google Maps"; ajakan survei "Tanya pengelola" (Garis putih di atas biru, *koreksi*) | tombol ikon chatbot di kepala (putih berbayang); "Lihat kamar" di kartu (Lembut Sedang, *koreksi*: Figma "Tanya" biru); petak grid; baris akordeon; "Lihat semua" |
+| Beranda 768–1023 [asumsi, menunggu frame Figma] | sama dengan HP | sama | sama |
+| Beranda desktop, layar 1 | "Cari kamar" (Biru Besar) | "Tanya chatbot" di navigasi; "Tanya pengelola" di navigasi (*koreksi*: Figma biru); peluncur pil (*koreksi*: Figma biru) | — |
+| Beranda desktop, layar berikutnya | ajakan survei "Tanya pengelola" (Kuning di atas biru, hanya bila R12 tampil) | "Info kosong" "Tanya pengelola"; "Buka di Google Maps"; peluncur pil | "Lihat kamar" di kartu (Lembut Besar, *koreksi*: Figma "Tanya kamar ini" biru); tautan kaki |
+| Halaman kamar HP | WhatsApp kamar di bilah (Biru Besar) | — | chatbot di bilah (Lembut 48 px); Kembali dan Bagikan (bulat putih berbayang); "Buka di Google Maps" (tautan biru); "Lihat semua biaya & aturan" (tautan) |
+| Halaman kamar desktop [asumsi, menunggu frame Figma] | WhatsApp kamar di panel kanan (Biru Besar) | "Tanya chatbot" di navigasi; peluncur pil | "Tanya pengelola" di navigasi (Garis) |
+| `/biaya-dan-aturan` [asumsi, menunggu frame Figma] | "Tanya pengelola" di blok "Masih ada pertanyaan lain?" (Biru) | "Lihat semua kamar"; peluncur | tautan topik |
+| Keadaan gagal / tidak ditemukan [asumsi] | — | "Muat ulang" | "Kembali ke katalog" (tautan) |
+| Panel chat terbuka (HP layar penuh; desktop 380 × 600, dihitung satu layar) | tombol kirim saat kolom berisi (Biru 48 px) | WhatsApp `prominent` di jawaban; tombol WhatsApp di kartu batas (*koreksi*: Figma biru); tutup kepala (lapis putih 18%) | tombol kirim saat kolom kosong (Lembut, *koreksi*: Figma abu 50%); WhatsApp `option` (tautan biru bergaris bawah); pil saran (putih bergaris `kontrol`); kartu kamar terkait (latar); peluncur Tutup (navy, bukan biru/kuning) |
+
+Test e2e "satu tombol isi per layar" menggantikan test "satu latar aksen per layar" `public-refresh.spec.ts`: di 5 ukuran, setiap layar digulir, dan dihitung elemen terlihat yang latar terhitungnya `primary` atau `accent` dan berperan tombol atau tautan.
+
+## 6. Komponen per halaman
+
+Peta komponen sekarang ada di `log-1856` bagian 2. Tidak ada berkas `web/components/catalog/*` yang diimpor panel. Yang tidak boleh berubah: `web/components/ui/status-pill.tsx`, bentuk ikon lama di `web/components/ui/icons.tsx`, nilai `@theme` panel, dan modul `lib` bersama kecuali penambahan fungsi.
+
+### 6.1 Ikon baru
+
+Ditambahkan ke `web/components/ui/icons.tsx` (garis 1,75 px, `currentColor`, `aria-hidden`), dengan nama sesuai Figma: `SendIcon`, `ImageIcon`, `GridIcon`, `UserIcon`, `PlusIcon`, `ArrowLeftIcon`, `ShareIcon` (bila belum ada), `BathIcon`, `RulerIcon`, `SnowIcon`, `BoltIcon`, `ClockIcon`, `BedIcon`, `LockIcon`, `PinIcon`, `HousesIcon`, `MoneyIcon` (padanan `BanknoteIcon` dipakai bila bentuknya sama). Yang sudah ada dipakai ulang; bentuk ikon lama tidak diubah.
+
+### 6.2 Beranda `/`
+
+Urutan dari atas: kepala, banner + kartu "Cari kamar", saringan aktif, daftar kartu, grid status, "Kenapa di sini", "Paling banyak ditanyakan", lokasi, tanya-jawab, ajakan survei, kaki, bilah bawah (HP). Desktop: navigasi, banner, kartu cari, daftar kartu + Info kosong, grid status + keunggulan (dua kolom 716/380), "Paling banyak ditanyakan", lokasi + tanya-jawab (dua kolom), ajakan survei, kaki. Letak "Paling banyak ditanyakan" tidak ada di Figma **[turunan FV11]**.
+
+| Bagian | Berkas | Perubahan |
+| --- | --- | --- |
+| Kepala | `catalog-header.tsx` | HP `24:4`: kotak rumah biru 40 px sudut 12, nama Judul 3, baris pin + `KOST_CITY` Mikro `ink-3`, tombol ikon chatbot 44 px putih berbayang (`OpenChatButton` varian ikon). Desktop `25:285`: navigasi jangkar, dua tombol Garis. Kepala HP tetap menempel (`sticky top-0`); tinggi baru dipakai `scroll-padding`. |
+| Banner | `catalog-hero.tsx` | HP `24:21`: biru sudut 24, lingkaran dekoratif `aria-hidden`, ikon rumah 56 px `aria-hidden`, pil kuning jumlah tersedia, H1 Display putih, paragraf Isi kecil putih. Desktop `25:315`: sudut 32, H1 Display desktop, ilustrasi lingkaran putih 240 px, kartu "Mulai" dan "Listrik termasuk". Tombol aksen papan `public-redesign` R1.5 dihapus; kartu "Cari kamar" menumpang di tepi bawah banner (`-mb-10`). |
+| Cari kamar | `room-filter-form.tsx` | HP `24:33`: kartu putih sudut 20; tiga baris pemilih (pendingin `ac`, rumah `rumah`, kamar mandi `kmd`) dan satu kotak centang `tersedia`, masing-masing `<select>`/`<input>` asli bergaya baris Figma (ikon 32 px, label Mikro, nilai Label, chevron) dengan garis `kontrol`; tombol Garis "Cari kamar" (*koreksi*). Desktop `25:346`: lima kolom sejajar (empat pemilih + tombol Biru). `<details>` HP dipertahankan dengan `summary` "Cari kamar · N" yang terbuka bawaan bila tidak ada saringan aktif **[turunan FV4]**. |
+| Saringan aktif | `room-filter-form.tsx` | tautan `filter-chip-*` bergaya `v4/Chip` Aktif (biru, teks putih, 44 px, ikon tutup). |
+| Daftar kartu | `catalog-rooms.tsx`, `room-card.tsx` | lihat 6.3 |
+| Grid status | baru `status-grid.tsx` | lihat 6.4 |
+| Kenapa di sini / keunggulan | baru `kost-facts.tsx` | HP `24:250`: grid 2 kolom kartu putih sudut 16, kotak ikon biru-muda 36 px, judul Judul 3, isi Mikro `ink-3`. Desktop `25:610`: daftar baris kartu dengan kotak ikon 42 px. Data dari bagian 7.2. |
+| Paling banyak ditanyakan | `most-asked-rooms.tsx` | gaya kartu v4, pemisah koma (R13.4). Isi, sumber, periode, dan status memuat tidak berubah. |
+| Lokasi | `site-location.tsx` | HP `24:284`: kartu putih, pratinjau 150 px sudut 16 berlatar `photo`, baris pin + alamat Label, tombol Garis Sedang "Buka di Google Maps" selebar kartu. |
+| Tanya-jawab | baru `home-faq.tsx` | HP `24:310`: kartu putih sudut 16 per entri, `<summary>` Label `ink` dengan ikon plus/chevron 28 px di kotak biru-muda (hiasan), isi Isi kecil `ink-2`. |
+| Ajakan survei | baru `survey-invite.tsx` | HP `24:332`: kartu biru sudut 24, judul Judul 1 putih, isi dari FAQ `survei` Isi kecil putih, tombol "Tanya pengelola" (pemetaan bagian 5). |
+| Blok "Ada pertanyaan?" | `catalog-contact.tsx`, `catalog-ask` | Isi digabung ke bilah bawah HP dan navigasi desktop; QR dan tautan bagikan katalog tetap di bagian bawah halaman **[turunan FV12]**. |
+| Kaki | `CatalogFooter` | `24:349`/`25:716`: latar navy, logo biru 32 px, nama putih, alamat Isi kecil putih, keterangan terkunci Mikro biru-muda; kolom tautan desktop. |
+| Bilah bawah HP | baru `home-bottom-bar.tsx` | `24:359`: putih, sudut atas 20, bayangan atas, "Mulai dari" Mikro + harga Harga biru + "/bln" Mikro, tombol Biru "Tanya pengelola" (`whatsappGeneralUrl`). Hanya `< 768 px`. Tanpa nomor WA: bilah hanya memuat harga; tanpa harga dan tanpa nomor: bilah tidak dirender. |
+
+### 6.3 Kartu kamar
+
+`room-card.tsx`, HP `24:94` (kartu putih sudut 20, padding 12, foto 180 px sudut 16) dan desktop `25:403` (foto 340 × 260 di kiri, isi di kanan):
+
+- Foto pertama (`photos[0]`) dengan `sizes` sesuai lebar; foto pengganti `photo`/`photo-ink`.
+- Di atas foto: pil status (`RoomStatus`, gaya v4) kiri atas; pelat kode putih teks `primary` kanan atas (HP).
+- Judul "Kamar CONTOH-01" Judul 2; baris tipe, AC, dan rumah Isi kecil `ink-3`, dipisah koma (bukan `" · "`) **[turunan FV13]**.
+- Chip biru-muda teks `primary-strong` Mikro: ukuran "N m²" bila tercatat, AC/"Tanpa AC" (`acLabel`), dan fasilitas `cardFacilityText` (paling banyak 4 lalu ", dan N lainnya"). Figma HP hanya menampilkan satu fasilitas sebagai chip; kode memakai satu chip berisi teks fasilitas seperti desktop `25:434` **[turunan FV13]**. Fasilitas kosong: chip fasilitas tidak dirender (sama dengan sekarang).
+- Harga Harga `primary` + "/bulan" Isi kecil `ink-3`; tombol Lembut "Lihat kamar" (Q5).
+- Seluruh kartu tetap satu tautan ke `/kamar/{code}` (judul sebagai tautan utama, area kartu dapat diklik), sehingga tombol "Lihat kamar" bukan tautan kedua: ia adalah bagian visual dari tautan kartu **[turunan FV13]**.
+- Kamar belum terkonfirmasi: pil belum terkonfirmasi, tanpa tanggal, tanpa warna tersedia. Kamar terisi dengan `availableFrom`: tanggal seperti sekarang.
+- Testid `room-card`, `card-*` dipertahankan.
+
+### 6.4 Grid status
+
+`status-grid.tsx` (Server Component), HP `24:182`, desktop `25:547`:
+
+- Judul "Status N kamar" (N = jumlah kamar publik), legenda tiga pil `v4/Status` dengan label penuh.
+- Kelompok per rumah dari `groupRoomsByHouse` (termasuk "Letak belum dicatat").
+- Petak: tautan `/kamar/{code}` min 44 × 44 (HP grid 5 kolom, jarak 6; desktop 54 × 44), sudut 10, kode Mikro; tersedia: latar `available-bg`, garis 1,5 px `available-ink`, ikon centang 12 px; terisi: `occupied-soft-bg`, ikon gembok; belum terkonfirmasi: `unconfirmed-bg`, garis putus 1,5 px `unconfirmed-line`, ikon info. `aria-label` "Kamar CONTOH-01, tersedia".
+- Keterangan "Ketuk kode untuk membuka halaman kamar." Mikro `ink-3`.
+- Tidak tersaring; id `status-kamar`.
+
+### 6.5 Halaman kamar `/kamar/{code}` (HP)
+
+`room-detail-view.tsx`, `room-gallery.tsx`, `whatsapp-bar.tsx`:
+
+- Galeri `25:126` setinggi 320 px selebar layar di atas; tombol bulat putih 44 px "Kembali" (tautan `/`, `aria-label` "Kembali ke katalog") dan "Bagikan" (tautan `#bagikan`, `aria-label` "Bagikan kamar ini"); penghitung "n / N" pil putih kanan bawah. Geser foto dan titik galeri yang ada tetap; reduced-motion tetap.
+- Lembar isi `25:141` putih sudut atas 28, menumpang 28 px di atas galeri: pil status + pil tipe/AC biru-muda; H1 Display (teks H1 dan `" · "` untuk pembaca layar mengikuti aturan `docs/tampilan.md` sekarang); baris pin "Rumah depan, Surabaya" Isi kecil `ink-3`; "Diperbarui {tanggal}" Mikro.
+- Spesifikasi: empat kolom, lingkaran biru-muda 48 px ikon 24 px, nilai Label `ink`, label Mikro `ink-3`: ukuran (luas + "P x L m", hanya bila tercatat), pendingin, kamar mandi (`bathroomTileLabel`), letak. Bila ukuran tidak tercatat, tiga kolom.
+- Fasilitas kamar: judul Judul 2, chip latar `page` ikon centang `primary`, teks Label `ink-2`; kosong: "Fasilitas belum dicatat." (sama dengan sekarang; Figma tidak punya keadaan kosong).
+- "Yang perlu diketahui": baris ikon 40 px + judul Judul 3 + isi Isi kecil `ink-3` (bagian 7.2), tautan "Lihat semua biaya & aturan".
+- Lokasi `25:249`: baris latar `page` sudut 16 dengan pratinjau 80 px, alamat Label, tautan "Buka di Google Maps" biru.
+- Kamar mirip (`SimilarRoomsSection`) dengan gaya catatan biru-muda `25:260` untuk judul dan kartu v4.
+- Bagikan dan QR (`share-room.tsx`) dengan id `bagikan`.
+- Bilah bawah `25:267`: harga Harga biru + "per bulan" Mikro (status tetap disebut untuk pembaca layar), tombol Lembut 48 px chatbot (`OpenChatButton` varian ikon, `aria-label` "Tanya chatbot soal kamar ini"), tombol Biru Besar "WhatsApp" (`WhatsappButton`, beacon tetap). Testid `whatsapp-bar`, `whatsapp-button` tetap.
+- `ChatWidget` di halaman kamar menerima `hideLauncherBelow="lg"` **[turunan FV14]**: peluncur tidak dirender di `< 1024 px`; widget tetap terpasang untuk antrean klik dan pemanasan.
+
+### 6.6 Widget chat
+
+`chat-widget.tsx`, `chat-text.ts`, `open-chat-button.tsx`. Pemetaan elemen Figma ke kode sekarang ada di `log-1856` bagian 8.1; perubahannya:
+
+| Elemen | Figma | Kode baru |
+| --- | --- | --- |
+| Panel | HP layar penuh latar `page`; desktop 380 × 600 sudut 20 bayangan | sama; `chat-widget-panel` |
+| Kepala | biru, avatar lapis putih 18% 40 px, "Tanya chatbot" Judul 3 putih, "Atau langsung chat pengelola" Mikro, tutup 36 px | sama, subjudul putih penuh (R3.3), tutup 44 px (R15.5); `chat-manager-link` putih bergaris bawah |
+| Sapaan | gelembung bot | `chat-greeting` gelembung bot dengan avatar, membungkus |
+| Gelembung pengunjung | biru, teks putih Isi, sudut 16/4 | `chat-message-user` |
+| Gelembung bot | putih garis `card-line`, Isi `ink`, sudut 4/16, avatar biru-muda 28 px | `chat-message-assistant`, avatar `aria-hidden` (Q8) |
+| Lencana | 5 varian `45:40` | `chat-reply-badge` dengan warna tabel 3.1: perlu pengelola `unconfirmed-*`; info belum tersedia dan di luar topik `occupied-soft-*`; jawaban cadangan dan klarifikasi `primary-soft`/`primary-strong` |
+| Pil saran | putih, garis, teks `primary-strong` Label, label "Pertanyaan yang bisa dipilih" | garis `kontrol` (R3.4), min 44 px; label hanya pada pil pembuka |
+| WA `prominent` | Garis Sedang selebar gelembung | `chat-whatsapp-link` Garis |
+| WA `option` | ikon pesan + tautan biru bergaris bawah | `chat-whatsapp-link` tautan 44 px |
+| Kamar terkait | `45:133` kartu latar `page` dengan foto, kode, tipe, ukuran, harga, panah | Q2 bawaan A: kartu latar `page` sudut 12 dengan kotak ikon foto 52 px (`photo`, ikon `ImageIcon`), "Kamar CONTOH-01" Judul 3, "Lihat kamar" Mikro, panah; `chat-room-links` tetap |
+| Memuat | gelembung bot dengan tiga titik biru + teks | `chat-loading` `role="status"`, titik CSS `@keyframes` di dalam `@media (prefers-reduced-motion: no-preference)` |
+| Pemberitahuan batas | `46:187` kartu `unconfirmed-bg` sudut 14, ikon jam, judul `unconfirmed-ink` Judul 3, isi Isi kecil `ink-2`, tombol | `chat-limit-notice` baru (`role="alert"`) dipilih bila `error.code` ∈ {`RATE_LIMITED`, `CHAT_DAILY_LIMIT_REACHED`}; judul baru di `chat-text.ts` (`CHAT_LIMIT_TITLE` "Batas chat hari ini tercapai"); isi `error.message`; tombol WhatsApp Garis. Error lain: `chat-error` seperti sekarang. |
+| Kolom tulis | latar `page`, garis, tinggi 48, sudut 24; fokus garis 2 px biru | `chat-input` garis `kontrol`, fokus 2 px `primary` + penanda fokus R3.6 |
+| Kirim | lingkaran 48 biru; nonaktif abu 50% | `chat-submit` 48 px, `SendIcon`; Biru bila kolom berisi, Lembut bila kosong; `disabled` hanya selama mengirim (Q9) |
+| Privasi | Mikro `ink-3` + "Info" tinta bergaris bawah | `chat-privacy-notice`, teks terkunci |
+| Peluncur | HP 56 bulat biru; desktop pil biru "Tanya chatbot"; tutup navy | `chat-widget-toggle` Garis (HP bulat 56, desktop pil 56 px), saat terbuka navy dengan `CloseIcon` putih (Q12); naik di atas bilah bawah Beranda HP dengan aturan yang sama dengan bilah WhatsApp sekarang |
+| "Hari ini" | pil putih | tidak dibuat (Q8) |
+
+`ApiChatError.code` mulai dibaca. Tidak ada perubahan pada tipe respons atau body permintaan.
+
+## 7. Data
+
+### 7.1 "Mulai dari"
+
+Fungsi murni baru di `web/lib/catalog.ts`:
+
+```ts
+// The lowest monthly price among the rooms the visitor can rent now (Q1 default):
+// available, not simulated, with a positive price. null when none qualifies.
+export function startingMonthlyPrice(rooms: readonly PublicRoom[] | null): number | null;
+```
+
+- Dipanggil di `web/app/(public)/page.tsx` dari hasil `readCatalogRooms()` yang sudah ada. Tidak ada bacaan baru, tidak ada nilai cadangan.
+- Bila Q1 dijawab "semua kamar publik", syarat status dilepas; kamar belum terkonfirmasi dan terisi tetap tidak pernah disebut tersedia.
+- Unit test: daftar kosong, `null`, semua terisi, harga `null`/0, kamar simulasi, campuran (nilai contoh di test memakai angka sintetis, bukan harga asli atau tarif wawancara).
+
+### 7.2 Fakta dari FAQ dan profil
+
+Fungsi murni baru di `web/lib/kost-facts.ts`:
+
+```ts
+export type KostFact = { topic: FaqTopic; title: string; body: string };
+// One fact per topic, in the given order, from verified active FAQ entries;
+// a topic without an entry is skipped. Electricity uses the profile first.
+export function pickKostFacts(topics: readonly FaqTopic[], entries: readonly PublicFaqEntry[], electricityIncluded: boolean): KostFact[];
+```
+
+| Tempat | Topik (urutan) | Ikon |
+| --- | --- | --- |
+| Beranda "Kenapa di sini" / keunggulan | `jaminan`, `jam_malam`, `listrik`, `keamanan` | uang, jam, petir, gembok |
+| Halaman kamar "Yang perlu diketahui" | `listrik`, `jaminan`, `pembayaran`, `sekamar_berdua` | petir, uang, jam, orang |
+
+- Judul = `question` entri; isi = `answer` (Q3). Butir listrik: bila `electricityIncluded` termasuk, judul "Listrik termasuk harga kamar" (teks yang sudah dipakai pembuka sekarang), isi = `answer` entri `listrik` bila ada, selain itu tanpa isi.
+- Satu topik dengan beberapa entri: entri pertama menurut urutan `listPublicFaqEntries`.
+- Bacaan: `/` mengganti `readCatalogFaqLinkShown()` dengan `loadPublicFaqEntries()` di `Promise.all` yang sama (jumlah tautan FAQ dihitung dari panjang daftar). `/kamar/{code}` menambah `loadPublicFaqEntries()` paralel dengan bacaan kamar; ini bacaan Firestore baru di halaman kamar dengan risiko TTFB dan LCP, diukur di Task Lighthouse. Kegagalan dibaca sebagai daftar kosong untuk bagian ini saja.
+- Tanya-jawab Beranda (R11) dan ajakan survei (R12) memakai daftar yang sama.
+
+### 7.3 Isi daftar kartu (Q4 bawaan)
+
+- `hasActiveFilter = countActiveRoomFilters(filter) > 0`.
+- Tanpa saringan: `rooms.filter(r => shownStatus(r) === "available")`, urutan `sortCatalogRooms`; judul "Kamar tersedia"; tautan "Lihat semua N kamar" ke `#status-kamar`.
+- Dengan saringan: `filterPublicRooms(rooms, filter)` seperti sekarang; judul "Hasil saringan" dengan `filterResultCountText`.
+- `groupRoomsByHouse` tetap dipakai grid status.
+
+## 8. Kartu "Kamar terkait" versi penuh (Q2, hanya dampak)
+
+| Pilihan | Yang berubah | Dampak |
+| --- | --- | --- |
+| A (bawaan) | Hanya tampilan tautan per kode | Tanpa perubahan data, kontrak, atau muatan. Kartu tidak memuat foto, tipe, ukuran, atau harga. |
+| B: ringkasan kamar sebagai props | `CatalogChat` dan `RoomDetailPage` meneruskan `{code, roomType, hasAc, size, monthlyPrice, photoUrl}` semua kamar publik tersedia ke `ChatWidget` | Tanpa perubahan `docs/api-contract.md`. Menambah data serialisasi di setiap halaman publik (perlu diukur); `/kamar/{code}` dan `/biaya-dan-aturan` butuh bacaan daftar kamar yang sekarang tidak ada; data di widget bisa lebih lama dari jawaban bila status berubah di antara muat halaman dan pertanyaan. |
+| C: respons `/api/chat` diperkaya `kost-web` | `kost-web` menambah field baru (misalnya `rooms: [...]`) dari Firestore untuk `room_codes`; `kost-ml` tetap | Wajib mengubah `docs/api-contract.md` 2.2 lebih dulu (`CLAUDE.md` bagian 5), menambah tipe, test kontrak, dan aturan URL foto (`photo_id`, kontrak 2.5). Data selalu segar. Tetap harus patuh aturan chatbot: kamar terisi/belum terkonfirmasi tidak ditawarkan (`room_codes` sudah menyaringnya). |
+
+Spec ini tidak memilih B atau C.
+
+## 9. Layar tanpa frame Figma [asumsi, menunggu frame Figma]
+
+Turunan dari pola Figma. Task-nya (Task 14–18) baru dimulai setelah frame disetujui pemilik repo. Sampai itu, layar ini memakai susunan sekarang dengan token, huruf, dan varian tombol v4 (R17.3).
+
+| Layar | Turunan usulan |
+| --- | --- |
+| Halaman kamar desktop (`>= 1024 px`) | Navigasi desktop; grid 12 kolom lebar maks 1120: galeri 7 kolom (sudut 24, tombol Bagikan di atas foto, tanpa tombol Kembali; tautan "Kembali ke katalog" di atas), kolom kanan 5 kolom kartu menempel berisi pil, H1, letak, harga, tombol Biru WhatsApp, dan tombol Garis "Tanya chatbot"; di bawahnya spesifikasi, fasilitas, "Yang perlu diketahui", lokasi, kamar mirip, bagikan selebar grid. Peluncur pil Garis. |
+| `/biaya-dan-aturan` HP | Kepala HP; judul Judul 1; tautan topik sebagai baris Lembut 44 px yang membungkus; panel per topik kartu putih sudut 16 dengan entri berjudul Judul 3 dan isi Isi; blok "Masih ada pertanyaan lain?" kartu putih dengan tombol Biru "Tanya pengelola" dan Garis "Lihat semua kamar". |
+| `/biaya-dan-aturan` desktop | Navigasi desktop; kolom kiri 260 px menempel berisi topik, kanan panel kartu. |
+| 768 px | Susunan HP dengan kartu kamar dua kolom, grid status 8 kolom, fakta empat kolom; bilah bawah Beranda tetap sampai `< 768`; di 768–1023 harga "Mulai dari" pindah ke banner seperti desktop. |
+| 1024 px | Susunan desktop dengan lebar maks 960 dan banner tanpa ilustrasi bila sempit. |
+| 1920 px | Susunan desktop dengan lebar maks 1120 di tengah; latar `page` di luar. |
+| Status memuat | `CatalogLoading` dan `MostAskedLoading` dengan kerangka kartu v4 (latar `photo`, sudut sama) dan tinggi cadangan yang sama dengan isi akhir; banner tidak pernah dimuat (HTML pertama). |
+| Gagal halaman | Kartu putih sudut 20 berikon info, judul Judul 2, keterangan, tombol Garis "Muat ulang", tautan "Kembali ke katalog"; `room-failed`, `public-faq-failed` tetap. |
+| Tidak ditemukan | Sama dengan gagal, tanpa "Muat ulang"; `room-not-found` tetap. |
+| 0 kamar tersedia (HP) | Kartu biru-muda seperti "Info kosong" `25:462`: ikon jam, "Belum ada kamar yang kosong", hitungan kamar terisi dari data, tombol Garis "Tanya pengelola"; tautan ke grid status. |
+
+## 10. Penanganan error dan jalur cadangan
+
+| Keadaan | Perilaku |
+| --- | --- |
+| Firestore gagal membaca kamar (`rooms === null`) | Banner tanpa pil jumlah dan tanpa "Mulai dari"; daftar dan grid diganti keadaan gagal katalog yang ada; bilah bawah HP hanya tombol. |
+| Profil kost gagal dibaca | H1 umum; tanpa kartu "Listrik termasuk"; fakta listrik hanya dari FAQ. |
+| FAQ gagal dibaca | "Kenapa di sini", "Yang perlu diketahui", tanya-jawab, dan ajakan survei tidak dirender; halaman tetap 200. |
+| Tidak ada kamar tersedia | Pil jumlah tidak tampil; daftar tanpa saringan menampilkan keadaan 0 tersedia (bagian 9); "Mulai dari" tidak tampil (Q1). |
+| Saringan tanpa hasil | Keadaan kosong + reset `/` seperti sekarang. |
+| Foto gagal / tidak ada | Foto pengganti `photo`. |
+| Peta gagal / tidak dikonfigurasi | Alamat teks tetap. |
+| `WHATSAPP_NUMBER` kosong | Tombol WA tidak dirender, `WHATSAPP_MISSING_NOTE` seperti sekarang. |
+| `ML_BASE_URL` kosong | Widget, peluncur, tombol chatbot di kepala, bilah, navigasi, dan kaki tidak dirender. |
+| JavaScript mati | Tombol chatbot tidak dirender; form saringan, akordeon, tautan, dan galeri dasar tetap bekerja. |
+| `kost-ml` mati / timeout | Jawaban cadangan `kost-web` seperti sekarang, lencana "Jawaban cadangan", WA Garis. |
+| 429 `RATE_LIMITED` / `CHAT_DAILY_LIMIT_REACHED` | Pemberitahuan batas (R15.10). |
+| Jaringan putus / error lain | `chat-error` seperti sekarang. |
+| Kamar tidak ditemukan / tidak publik | `room-not-found` bergaya v4. |
+
+## 11. Strategi uji
+
+Gerbang tiap task `web`: `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, `npm run test:e2e` dengan log di `F:\kost-scratch\`. Hitungan test terdampak dari `log-1856` bagian 9; berkas yang baru dibaca judulnya diperiksa baris per baris saat task-nya.
+
+### 11.1 Test perilaku yang harus tetap lulus (boleh disesuaikan selektor, bukan maknanya)
+
+- `/`: `room-filter.spec.ts` (9, termasuk tanpa JS), `most-asked.spec.ts`, `catalog-reach.spec.ts`, `site-location.spec.ts`, `whatsapp-click.spec.ts`, `ml-down.spec.ts`, `main-flow.spec.ts`, `sample-room.spec.ts`, `catalog.spec.ts` (21), perilaku di `public-refresh.spec.ts` (`:220` panel tetap, `:288`, `:315`, `:343` tanpa JS, `:393` Firestore mati) dan `responsive-public.spec.ts` (`:517`, `:588`, `:788`, `:816`, `:850`, `:1003`); unit `room-filter`, `room-filter-view`, `catalog`, `public-kost-facts`, `json-ld`, sebagian besar `catalog-hero`, `room-card`, `most-asked-view`, `catalog-static`, `catalog-loading`.
+- `/kamar/{code}`: `room-detail.spec.ts` 22 test perilaku, `room-page.spec.ts`, `room-size.spec.ts`, `room-facilities.spec.ts`, `room-photo-alt.spec.ts`; unit `room-metadata`, `room-page-static`, `similar-rooms`, `whatsapp`, `room-format`, `room-size`, `available-from`.
+- `/biaya-dan-aturan`: `kost-faq.spec.ts` (`:132`, `:185`, `:343`, `:388`), unit `faq`.
+- Widget: `chatbot-widget.spec.ts` (4), `responsive-public.spec.ts` `:688`, `:751`, `:947`, `:1034`; unit `chat-widget.test.ts` 12 test perilaku (termasuk `:197` pemetaan lencana), `chat-open-request`, `chat-validation`.
+- Lintas: `fonts.spec.ts` (panel tetap Plus Jakarta, tanpa host Google), `skip-link.test.ts`, `status-pill.test.ts` (panel, kelas tidak berubah), `no-emoji.test.ts`, `screenshot-gate.test.ts`.
+
+### 11.2 Test tampilan lama yang diganti
+
+| Berkas | Diganti dengan |
+| --- | --- |
+| `design-tokens.test.ts` (20) | tabel token dan pasangan v4 (bagian 2–3) |
+| `public-link-style.test.ts` | aturan tautan v4 (R3.5, R3.8) |
+| `fonts.spec.ts:15`, `:113-115` | nama keluarga Poppins, 4 berat |
+| `public-refresh.spec.ts` 22 test Arah 2 | test v4: warna terhitung, satu tombol isi per layar (bagian 5), tanpa gerak selain titik memuat, kartu dan grid |
+| `public-refresh.spec.ts:795` (widget `sign`) | kepala biru, peluncur Garis, kirim Biru/Lembut |
+| `responsive-public.spec.ts:230` + tangkapan | aturan tata letak v4 di 5 ukuran + tangkapan CONTOH |
+| `room-detail.spec.ts` `:679`, `:740`, `:756`, `:775`, `:806`, `:855`, `:875` | galeri lebih dulu, lembar isi, bilah dengan tombol chatbot, peluncur tidak ada `< 1024` |
+| `kost-faq.spec.ts` `:239`, `:332`, `:446` | gaya v4 (setelah frame disetujui; sampai itu token v4 saja) |
+| unit `catalog-layout` (7), `route-line-motion` (3), `catalog-hero:105`, `catalog-loading` (2), `room-card` (`:69`, `:92`), `most-asked-view:159`, `catalog-static:48`, `chat-widget` (`:129`, `:136`, `:147`, `:158`, `:166`) | padanan v4; `route-line-motion` dihapus bersama gerak jalur dengan padanan "satu gerak" |
+
+Test baru: `startingMonthlyPrice`, `pickKostFacts`, `status-grid` (ikon dan `aria-label` per status, tanpa warna tersedia untuk belum terkonfirmasi), pemberitahuan batas dari `error.code` (kedua kode + error lain), kirim Lembut/Biru tanpa `disabled` saat kosong, gelembung membungkus di 360, target 44 px (petak, pil, tutup, chip, tombol Sedang), "Mulai dari" tidak terpotong di 360, bagian fakta/tanya-jawab/survei hilang bila FAQ kosong atau gagal.
+
+Testid yang dipertahankan: `room-card`, `card-*`, `room-filter-form`, `mobile-filter-toggle`, `filter-chip-*`, `hero-*`, `most-asked-*`, `whatsapp-button`, `whatsapp-bar`, `room-summary-panel`, `room-failed`, `room-not-found`, `public-faq-failed`, `skip-link`, dan semua testid widget di `log-1856` bagian 9.
+
+### 11.3 Bukti visual
+
+Tangkapan layar responsif dibuat ulang dengan emulator dan data CONTOH (`CONTOH-01`…), tanpa alamat, harga, kode, atau nomor asli. Tangkapan Figma tidak disimpan di repo.
+
+## 12. Risiko
+
+- **Lighthouse HP `/kamar`** (sekarang 99): empat berkas huruf dan bacaan FAQ baru. Mitigasi: preload dua berat, ukur di Task 20, laporkan bila turun.
+- **Perubahan besar test e2e** (sekitar 46 deklarasi tampilan): diganti per task di commit yang sama dengan padanan, supaya gerbang tetap hijau.
+- **Jalur rumah dan gerak garis jalur hilang** (Q4, Q11): mengubah keputusan `public-redesign` K2, K4, R10; dicatat di `docs/keputusan.md`.
+- **Dua test panel tidak stabil** (`business-indicators` R4.1 `ECONNRESET`, `rooms-photos` R8.7, `photo-upload-body`): bila muncul di gerbang, dilaporkan apa adanya dengan nama test.
+- **Peluncur menutupi baris di desktop** (keterbatasan `public-redesign`): Figma `46:554` tetap memakai pil mengambang, jadi keterbatasan ini tetap; dicek ulang di Task 14.

@@ -1,0 +1,133 @@
+# Tasks — public-figma-v4
+
+> **Status:** draf, menunggu persetujuan pemilik repo bersama `requirements.md` dan `design.md`. Belum ada task yang dikerjakan.
+>
+> **Aturan centang:** setiap task cukup kecil untuk satu commit. Task yang menyentuh `web` baru dicentang setelah `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` di `web` lulus, dengan log tersimpan di `F:\kost-scratch\` (nomor log berlanjut). Bila ada kegagalan, nama test yang gagal dilaporkan dari log itu, dan task tidak dicentang. Test tampilan lama yang diganti dicatat bersama padanannya di `docs/testing/public-figma-v4.md` pada commit yang sama.
+>
+> **Urutan:** Task 1–13 untuk layar yang sudah punya frame Figma. Task 14–18 untuk layar tanpa frame Figma dan **mulai hanya setelah frame Figma disetujui pemilik**. Task 19–21 penutup.
+>
+> **Data:** semua contoh di kode, test, dan tangkapan memakai `CONTOH-0x`, `Rp[HARGA]` (atau angka sintetis yang jelas bukan harga asli), dan `[ALAMAT KOST]`. Tarif yang disebut di wawancara tidak dipakai sebagai nilai bawaan atau contoh. Tangkapan Figma tidak di-commit.
+>
+> **Pertanyaan:** task yang bergantung pada jawaban Q1–Q13 (`requirements.md`) dikerjakan dengan jawaban pemilik repo. Bila jawaban berbeda dari usulan bawaan, `requirements.md` dan `design.md` diperbarui lebih dulu.
+>
+> Tidak ada deploy di spec ini.
+
+## Layar dengan frame Figma
+
+- [ ] **Task 1 — Token v4, aturan tautan, dan fokus**
+  - Requirement: R1.1, R1.7, R3.1–R3.8.
+  - Berkas: `docs/tampilan.md` (token dan pasangan warna v4 dulu), `web/app/globals.css` (token `primary`, `primary-strong`, `primary-soft`, `navy`, `photo`, `photo-ink`, bayangan), `web/lib/public-theme.ts`, `web/tests/design-tokens.test.ts`, `web/tests/public-link-style.test.ts`.
+  - Test: tabel token sama dengan kode; setiap pasangan memenuhi minimumnya; `text-primary` di atas `bg-primary-soft` ditolak; panel tetap teal (`public-refresh.spec.ts:220` tetap lulus).
+  - Catatan: `sign`, `sign-ink-2`, `route-*` belum dihapus (Task 7 dan 21).
+
+- [ ] **Task 2 — Huruf Poppins di halaman publik**
+  - Requirement: R1.2–R1.6.
+  - Langkah: periksa `ofl/poppins/METADATA.pb` dan `OFL.txt` di `google/fonts`, catat sumber, lisensi, dan tanggal di `docs/tampilan.md`; bila bukan OFL, berhenti dan tanya pemilik repo.
+  - Berkas: `web/lib/fonts/public-font.ts`, `web/app/globals.css` (`--font-public`), `web/app/(public)/layout.tsx`, `web/e2e/fonts.spec.ts`, `web/tests/skip-link.test.ts`, `docs/keputusan.md` (K5 `public-redesign` diganti).
+  - Test: halaman publik memakai Poppins 400/500/600/700 dan tidak memuat Plus Jakarta; panel tetap Plus Jakarta dan tidak memuat Poppins; tidak ada permintaan ke host Google.
+
+- [ ] **Task 3 — Varian tombol, pil status v4, dan ikon baru**
+  - Requirement: R2.1, R2.4, R2.5, R9.3.
+  - Berkas: baru `web/components/catalog/public-button.ts`, `web/components/ui/icons.tsx` (ikon baru saja; ikon lama tidak berubah), timpaan pil status publik di `globals.css`.
+  - Test: unit kelas varian (Biru, Garis, Kuning bertepi tinta di atas putih, Lembut), tinggi minimal 44 px untuk Sedang; `status-pill.test.ts` panel tetap lulus tanpa perubahan.
+
+- [ ] **Task 4 — Kepala HP dan navigasi desktop**
+  - Requirement: R4.1–R4.5.
+  - Berkas: `web/components/catalog/catalog-header.tsx`, `web/components/catalog/open-chat-button.tsx` (varian ikon).
+  - Test: tombol chatbot hanya dengan ML dan JS; antrean klik R13 tetap lulus (`responsive-public.spec.ts:1034`); navigasi desktop memuat jangkar dan dua tombol Garis; tanpa nomor WA, "Tanya pengelola" tidak dirender; "Lewati ke isi utama" tetap fokus pertama.
+
+- [ ] **Task 5 — Banner Beranda dan "Mulai dari"**
+  - Requirement: R5.1–R5.6, R6.1–R6.6. Butuh jawaban Q1.
+  - Berkas: `web/lib/catalog.ts` (`startingMonthlyPrice`), `web/app/(public)/page.tsx`, `web/components/catalog/catalog-hero.tsx`.
+  - Test unit: `startingMonthlyPrice` untuk `null`, daftar kosong, semua terisi, harga `null` atau 0, kamar simulasi, campuran (angka sintetis). Test e2e: pil jumlah hanya menghitung tersedia, tidak tampil bila 0; kartu "Mulai" desktop dan "Listrik termasuk" sesuai profil; Firestore mati tanpa pil dan tanpa harga (`public-refresh.spec.ts:393` tetap lulus); HTML pertama tanpa JS memuat nilai akhir.
+
+- [ ] **Task 6 — Kartu "Cari kamar" dan saringan aktif**
+  - Requirement: R7.1–R7.8.
+  - Berkas: `web/components/catalog/room-filter-form.tsx`.
+  - Test: `room-filter.spec.ts` (9, termasuk tanpa JS) tetap lulus; pemilih bergaris `kontrol` dengan label terlihat dan tinggi minimal 44 px; tidak ada pemilih tipe kamar dan tidak ada baris chip Semua/Tersedia/AC/Non-AC; chip saringan aktif 44 px; flag saringan tetap terkirim ke `/api/visits`.
+
+- [ ] **Task 7 — Daftar kartu kamar dan grid status**
+  - Requirement: R8.1–R8.10, R9.1–R9.6, R2.6. Butuh jawaban Q4, Q5, Q11, Q13.
+  - Berkas: `web/components/catalog/catalog-rooms.tsx`, `web/components/catalog/room-card.tsx`, baru `web/components/catalog/status-grid.tsx`; hapus jalur rumah dan gerak garis jalur beserta kelas `.route-line` dan token `route-*`.
+  - Test: kartu v4 (foto prioritas pertama, pil status, kode, chip, harga, "Lihat kamar"); fasilitas kosong tanpa chip; belum terkonfirmasi tidak pernah bergaya tersedia di kartu, petak, dan hitungan; grid memuat semua kamar per rumah termasuk "Letak belum dicatat", petak 44 × 44 dengan ikon dan `aria-label`; grid tidak tersaring; "Info kosong" desktop. Ganti `catalog-layout` (7), `route-line-motion` (3), dan test Arah 2 terkait dengan padanannya.
+
+- [ ] **Task 8 — Fakta dari data dan tanya-jawab Beranda**
+  - Requirement: R10.1–R10.8, R11.1–R11.4. Butuh jawaban Q3 dan Q6.
+  - Berkas: baru `web/lib/kost-facts.ts` (`pickKostFacts`), baru `web/components/catalog/kost-facts.tsx`, baru `web/components/catalog/home-faq.tsx`, `web/app/(public)/page.tsx` (`loadPublicFaqEntries` di `Promise.all` yang sama, menggantikan `readCatalogFaqLinkShown`).
+  - Test unit: `pickKostFacts` melewati topik tanpa entri, tidak memakai entri yang belum terverifikasi atau nonaktif, butir listrik dari profil. Test e2e: bagian tidak dirender bila FAQ kosong atau gagal; masuk tengah bulan dan sekamar berdua hanya dengan entri terverifikasi; akordeon terbuka tanpa JS; baris `<summary>` minimal 44 px.
+
+- [ ] **Task 9 — Ajakan survei, lokasi, "Paling banyak ditanyakan", dan kaki**
+  - Requirement: R12.1–R12.4, R13.1–R13.5.
+  - Berkas: baru `web/components/catalog/survey-invite.tsx`, `web/components/catalog/site-location.tsx`, `web/components/catalog/most-asked-rooms.tsx` (pemisah `" · "` di baris 122 diganti koma), `CatalogFooter`, `catalog-contact.tsx`.
+  - Test: ajakan survei hanya dengan entri `survei` terverifikasi dan memakai `whatsappGeneralUrl` (tanpa templat baru); alamat tetap tampil saat peta gagal (`site-location.spec.ts`); `most-asked.spec.ts` tetap lulus; teks footer terkunci tidak berubah; tautan kaki desktop.
+
+- [ ] **Task 10 — Bilah bawah Beranda HP dan `scroll-padding`**
+  - Requirement: R6.3, R6.5, R15.13, R16.2.
+  - Berkas: baru `web/components/catalog/home-bottom-bar.tsx`, `web/app/(public)/page.tsx`, `web/app/globals.css`, `web/components/catalog/chat-widget.tsx` (posisi peluncur di atas bilah).
+  - Test: di 360 px "Mulai dari", harga, dan "/bln" tidak terpotong; tombol "Tanya pengelola" tetap ada tanpa harga; peluncur tidak menutupi tombol bilah; fokus keyboard tidak tertutup kepala atau bilah; bilah tidak tampil `>= 768 px`.
+
+- [ ] **Task 11 — Halaman kamar HP**
+  - Requirement: R14.1–R14.10, R10. Butuh jawaban Q7 dan Q12.
+  - Berkas: `web/components/catalog/room-detail-view.tsx`, `room-gallery.tsx`, `whatsapp-bar.tsx`, `web/app/(public)/kamar/[code]/page.tsx` (bacaan FAQ paralel), `chat-widget.tsx` (`hideLauncherBelow`).
+  - Test: galeri di atas dengan Kembali dan Bagikan 44 px; empat petak spesifikasi, ukuran tersembunyi bila kosong, kamar mandi "Belum dicatat"; "Fasilitas belum dicatat."; "Yang perlu diketahui" dari FAQ saja; bilah dengan tombol chatbot (hanya ML dan JS) dan WhatsApp kamar; tepat satu `wa.me` kamar dengan templat dan beacon (`whatsapp-click.spec.ts`); peluncur tidak dirender `< 1024 px`; metadata dan JSON-LD tetap (`room-metadata`, `json-ld`); `room-not-found` dan `room-failed`. Ganti `room-detail.spec.ts` `:679`, `:740`, `:756`, `:775`, `:806`, `:855`, `:875` dengan padanannya.
+
+- [ ] **Task 12 — Widget chat: tampilan v4**
+  - Requirement: R15.1–R15.9, R15.12–R15.15, R3.3, R3.4. Butuh jawaban Q8, Q9, Q11, Q12.
+  - Berkas: `web/components/catalog/chat-widget.tsx`, `web/lib/chat-text.ts` (hanya teks tampilan baru), `web/app/globals.css` (titik memuat dengan `prefers-reduced-motion`).
+  - Test: 12 test perilaku `chat-widget.test.ts` dan `chatbot-widget.spec.ts` tetap lulus; gelembung membungkus di 360; tutup 44 px; pil 44 px bergaris `kontrol`; lencana per `replyType`; kirim tidak `disabled` saat kosong dan memunculkan `CHAT_EMPTY_MESSAGE_ERROR`; titik diam saat reduced-motion; peluncur Garis dan tutup navy; widget tidak dirender tanpa `ML_BASE_URL`. Ganti `chat-widget.test.ts` `:129`, `:136`, `:147`, `:158`, `:166` dan `public-refresh.spec.ts:795`.
+
+- [ ] **Task 13 — Widget chat: pemberitahuan batas dan kartu "Kamar terkait"**
+  - Requirement: R15.6, R15.10, R15.11. Butuh jawaban Q2 dan Q10.
+  - Berkas: `web/components/catalog/chat-widget.tsx`, `web/lib/chat-text.ts` (`CHAT_LIMIT_TITLE`).
+  - Test: 429 `RATE_LIMITED` dan `CHAT_DAILY_LIMIT_REACHED` menampilkan pemberitahuan batas berisi `error.message` dan tombol WhatsApp Garis; error lain tetap `chat-error`; kolom tulis tetap aktif; kartu kamar terkait menaut ke `/kamar/{code}` untuk setiap `room_codes`.
+  - Catatan: bila Q2 dijawab B atau C, task ini dipecah dan `docs/api-contract.md` (pilihan C) diubah lebih dulu sesuai `CLAUDE.md` bagian 5.
+
+## Layar tanpa frame Figma
+
+Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**. Sampai itu, layar memakai susunan sekarang dengan token, huruf, dan varian tombol v4 dari Task 1–3 (R17.3).
+
+- [ ] **Task 14 — Halaman kamar desktop**
+  - Mulai hanya setelah frame Figma disetujui pemilik.
+  - Requirement: R17.1, R14 (desktop), R15.13.
+  - Berkas: `room-detail-view.tsx`, `whatsapp-bar.tsx`.
+  - Test: satu tombol isi (WhatsApp kamar) per layar; peluncur pil Garis tidak menutupi isi; metadata dan JSON-LD tetap.
+
+- [ ] **Task 15 — `/biaya-dan-aturan` HP dan desktop**
+  - Mulai hanya setelah frame Figma disetujui pemilik.
+  - Requirement: R17.1.
+  - Berkas: `web/app/(public)/biaya-dan-aturan/page.tsx`, komponen FAQ publik.
+  - Test: `kost-faq.spec.ts` perilaku (`:132`, `:185`, `:343`, `:388`) tetap lulus; ganti `:239`, `:332`, `:446`; `public-faq-failed` tetap.
+
+- [ ] **Task 16 — Lebar 768, 1024, dan 1920**
+  - Mulai hanya setelah frame Figma disetujui pemilik.
+  - Requirement: R16.5, R17.1.
+  - Berkas: komponen Beranda dan halaman kamar (kelas responsif saja).
+  - Test: tanpa gulir mendatar dan satu tombol isi per layar di ketiga lebar; ganti `responsive-public.spec.ts:230`.
+
+- [ ] **Task 17 — Status memuat dan gagal halaman**
+  - Mulai hanya setelah frame Figma disetujui pemilik.
+  - Requirement: R16.3, R17.1, R14.8.
+  - Berkas: `CatalogLoading`, `MostAskedLoading`, `room-failed`, `room-not-found`, keadaan gagal katalog.
+  - Test: tinggi cadangan sama dengan isi akhir (CLS); ganti `catalog-loading` (2); `ml-down.spec.ts` tetap lulus.
+
+- [ ] **Task 18 — 0 kamar tersedia di HP**
+  - Mulai hanya setelah frame Figma disetujui pemilik.
+  - Requirement: R8.2, R17.1.
+  - Berkas: `catalog-rooms.tsx`.
+  - Test: tanpa kamar tersedia, kartu keadaan kosong dengan hitungan dari data dan tautan ke grid status; pil jumlah dan "Mulai dari" tidak tampil.
+
+## Penutup
+
+- [ ] **Task 19 — Satu tombol isi per layar dan tinjauan Web Interface Guidelines**
+  - Requirement: R2.2, R2.3, R16.1, R16.4, R16.5.
+  - Berkas: test e2e baru menggantikan test "satu latar aksen per layar" `public-refresh.spec.ts`; perbaikan temuan.
+  - Test: di 5 ukuran setiap layar `/`, `/kamar/CONTOH-01`, `/biaya-dan-aturan`, dan panel chat terbuka memuat paling banyak satu tombol isi; tanpa gerak saat reduced-motion. Temuan tinjauan yang butuh keputusan dilaporkan, tidak diperbaiki sendiri.
+
+- [ ] **Task 20 — Lighthouse**
+  - Requirement: R16.7.
+  - Langkah: ukur `/`, `/kamar/CONTOH-01`, `/biaya-dan-aturan` di HP dan desktop dengan build produksi lokal dan emulator, simpan JSON di `F:\kost-scratch\`, catat angka apa adanya di `docs/testing/lighthouse.md`. Bila turun dari angka terakhir, laporkan penyebabnya ke pemilik repo sebelum Task 21.
+
+- [ ] **Task 21 — Dokumen akhir, tangkapan layar, catatan uji, dan STATUS**
+  - Requirement: R18.1–R18.5.
+  - Berkas: `docs/tampilan.md` (susunan per halaman v4, penghapusan `sign` dan `route-*`), `docs/keputusan.md` (v4 menggantikan Arah 2, jawaban Q1–Q13), `docs/testing/responsive-public/` (tangkapan dengan data CONTOH saja), `docs/testing/public-figma-v4.md`, `docs/STATUS.md`.
+  - Test: `screenshot-gate.test.ts` dan `evidence-map.test.ts` tetap lulus; pemeriksaan kebocoran (tanpa alamat, nomor WA, koordinat, tautan Maps, atau harga asli) di semua berkas yang berubah.
