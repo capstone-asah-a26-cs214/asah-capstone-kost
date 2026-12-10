@@ -462,6 +462,7 @@ Tidak disentuh: `web/components/ui/status-pill.tsx` (bentuk tetap; satu-satunya 
 - **Lighthouse:** bagian 1 `docs/testing/lighthouse.md`, 3 putaran per halaman per mode, `/` dengan profil kosong dan `putra` + `termasuk`, plus 10 putaran HP `/` untuk CLS; dibanding bagian 8; laporan di `F:\kost-scratch\lighthouse\public-redesign\`.
 - **`/web-design-guidelines`:** dijalankan pada berkas komponen publik yang berubah sesudah Task 11; temuan Title Case dilewati; temuan lain dilaporkan per `file:line` di `docs/testing/public-redesign.md` dan ke pemilik repo sebelum spec ditutup. Perbaikan atas temuan dikerjakan hanya sesudah persetujuan pemilik.
 - **Pemeriksaan visual:** 13 tangkapan layar dibaca satu per satu.
+- **Penyelidikan test goyah `responsive-public.spec.ts:541` (R12.9, Task 12) [turunan]:** test dijalankan ulang dengan `--trace on --repeat-each` sampai gagal, lalu jejak Playwright dibaca untuk melihat urutan klik `header-chatbot-button` terhadap selesainya hidrasi (pemasangan pendengar klik dan `useEffect` mount widget); bila jejak belum cukup, pesan `console` dan sebuah penanda siap di halaman dicatat di run penyelidikan saja. Timeout dan retry tidak dinaikkan. Bila penyebabnya klik sebelum hidrasi yang hilang, perbaikan perilaku (misalnya tombol nonaktif dengan keterangan sampai widget siap, atau klik yang diantrekan) diusulkan ke pemilik repo dan baru dikerjakan sesudah disetujui.
 
 ## 11. Pertentangan mockup dengan repo
 

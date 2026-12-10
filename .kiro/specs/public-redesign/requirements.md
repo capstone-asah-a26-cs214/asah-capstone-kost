@@ -203,6 +203,7 @@ Acceptance criteria:
 - **12.6** IF sebuah skor turun dari dasar, THEN THE penyebabnya SHALL diperbaiki dan diukur ulang; bila tidak bisa diperbaiki dalam cakupan spec ini, penurunan itu dilaporkan apa adanya ke pemilik repo sebelum spec ditutup.
 - **12.7** WHEN implementasi selesai, THE skill `/web-design-guidelines` SHALL dijalankan pada komponen publik yang berubah, temuan Title Case dilewati (huruf kapital gaya kalimat bahasa Indonesia), dan temuan lain dilaporkan ke pemilik repo sebelum spec ditutup (Keputusan K9).
 - **12.8** THE setiap task yang menyentuh `web` SHALL baru dicentang setelah `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` lulus dengan log di `F:\kost-scratch\` (`CLAUDE.md` bagian 2).
+- **12.9** WHEN test e2e `responsive-public.spec.ts:541` gagal goyah (panel chat tidak muncul dalam 5 detik sesudah klik `header-chatbot-button` di `/`), THE penyebabnya SHALL dibuktikan dengan jejak Playwright atau log, bukan dengan menaikkan timeout atau menambah retry. IF penyebabnya klik sebelum hidrasi yang hilang, THEN THE usulan perbaikan perilaku SHALL dilaporkan ke pemilik repo dan perilakunya SHALL tidak diubah sebelum disetujui; temuannya dilaporkan bersama Lighthouse dan `/web-design-guidelines` (pemilik repo, 10 Desember 2026).
 
 ## Pertanyaan untuk pemilik repo
 

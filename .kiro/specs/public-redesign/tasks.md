@@ -84,8 +84,9 @@
   - 13 tangkapan layar `docs/testing/responsive-public/` lewat `UPDATE_SCREENSHOTS=1`, dibaca satu per satu.
 
 - [ ] **Task 12 — Lighthouse, `/web-design-guidelines`, catatan uji, dan laporan**
-  - Requirement: R12.5, R12.6, R12.7, R12.4.
+  - Requirement: R12.5, R12.6, R12.7, R12.4, R12.9.
+  - Penyelidikan test goyah `responsive-public.spec.ts:541` (tambahan pemilik repo, 10 Desember 2026; `design.md` 10): penyebab dibuktikan dengan jejak Playwright atau log, tanpa menaikkan timeout atau menambah retry. Bila klik sebelum hidrasi hilang begitu saja, usulkan perbaikan perilaku (misalnya tombol nonaktif dengan keterangan sampai widget siap, atau klik yang diantrekan) dan tunggu persetujuan sebelum mengubahnya.
   - Lighthouse lokal (`docs/testing/lighthouse.md` bagian 1): `/` profil kosong dan `putra` + `termasuk`, `/kamar/CONTOH-01`, `/biaya-dan-aturan`; HP dan desktop; 3 putaran, plus 10 putaran HP `/` untuk CLS. Bagian 9 baru di `docs/testing/lighthouse.md`, dibanding bagian 8.
   - `/web-design-guidelines` pada komponen publik yang berubah; temuan Title Case dilewati; temuan lain dicatat per `file:line`.
   - `docs/testing/public-redesign.md` (log per task, padanan e2e, percobaan negatif, lisensi huruf, hasil Lighthouse dan temuan), `docs/STATUS.md`.
-  - Berhenti dan laporkan ke pemilik repo sebelum spec ditutup: penurunan skor apa pun dan temuan `/web-design-guidelines`. Perbaikan atas temuan hanya sesudah persetujuan.
+  - Berhenti dan laporkan ke pemilik repo sebelum spec ditutup: penurunan skor apa pun, temuan `/web-design-guidelines`, dan temuan penyelidikan `:541`. Perbaikan atas temuan hanya sesudah persetujuan.
