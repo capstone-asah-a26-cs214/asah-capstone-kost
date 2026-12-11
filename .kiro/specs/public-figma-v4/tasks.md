@@ -102,11 +102,12 @@ Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**
   - Berkas: komponen Beranda dan halaman kamar (kelas responsif saja).
   - Test: tanpa gulir mendatar dan satu tombol isi per layar di ketiga lebar; ganti `responsive-public.spec.ts:230`.
 
-- [ ] **Task 17 — Status memuat dan gagal halaman**
+- [x] **Task 17 — Status memuat dan gagal halaman** (11 Des 2026; frame `67:238`, `67:306`, `67:339`; `log-1980`–`log-1989`, run terarah gagal 4 test lama dan 1 test baru lalu diperbaiki, gerbang lulus; `docs/testing/public-figma-v4.md`)
   - Mulai hanya setelah frame Figma disetujui pemilik.
   - Requirement: R16.3, R17.1, R14.8.
   - Berkas: `CatalogLoading`, `MostAskedLoading`, `room-failed`, `room-not-found`, keadaan gagal katalog.
   - Test: tinggi cadangan sama dengan isi akhir (CLS); ganti `catalog-loading` (2); `ml-down.spec.ts` tetap lulus.
+  - Pelaksanaan: kartu bersama `PageStateCard` (`page-state-card.tsx`) untuk `room-failed`, `public-faq-failed`, `catalog-failed`, dan `room-not-found`; "Muat ulang" tautan biasa ke URL yang sama; kepala HP tampil saat gagal dan tidak ditemukan; `LoadingIcon` diam; kerangka diam hanya di Beranda (`design.md` 9.3).
 
 - [ ] **Task 18 — 0 kamar tersedia di HP**
   - Mulai hanya setelah frame Figma disetujui pemilik.

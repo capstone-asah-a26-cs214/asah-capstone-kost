@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CatalogChat } from "@/components/catalog/catalog-chat";
 import { CatalogFooter } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
+import { LoadingLine, PageStateCard } from "@/components/catalog/page-state-card";
 import { PublicFaqView } from "@/components/catalog/public-faq-view";
 import { VisitTracker } from "@/components/catalog/visit-tracker";
 import { FAQ_PUBLIC_ROUTE, FAQ_PUBLIC_TITLE, type PublicFaqEntry } from "@/lib/schemas/faq";
 import { getConfig } from "@/lib/server/config";
 import { AppError } from "@/lib/server/errors";
+import { BACK_TO_CATALOG_LABEL } from "@/lib/not-found-text";
 import { loadPublicFaqEntries } from "@/lib/server/faq-page";
 import { getSiteInfo, KOST_NAME } from "@/lib/server/site";
 import { MAIN_CONTENT_ID } from "@/lib/skip-link";
@@ -18,7 +19,9 @@ import { MAIN_CONTENT_ID } from "@/lib/skip-link";
 // request via loadPublicFaqEntries() inside Suspense, with its own metadata,
 // VisitTracker, and floating chatbot when ML_BASE_URL is configured.
 
-const FAQ_FAILED_TEXT = "Informasi biaya dan aturan belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
+// The old one-line failure text, split into title and body (design.md 9.3 (b)).
+const FAQ_FAILED_TITLE = "Informasi biaya dan aturan belum bisa dimuat.";
+const FAQ_FAILED_BODY = "Muat ulang halaman ini sebentar lagi.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { publicBaseUrl } = getConfig();
@@ -69,12 +72,9 @@ async function FaqFooter() {
   );
 }
 
+// public-figma-v4 Task 17 (design.md 9.3 (f)): the still v4 loading line.
 function FaqPageLoading() {
-  return (
-    <p role="status" className="py-4 text-sm text-ink-2">
-      Memuat biaya dan aturan kost…
-    </p>
-  );
+  return <LoadingLine className="py-4">Memuat biaya dan aturan kost…</LoadingLine>;
 }
 
 async function FaqPageContent() {
@@ -83,30 +83,19 @@ async function FaqPageContent() {
     entries = await loadPublicFaqEntries();
   } catch (error) {
     if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") {
+      // public-figma-v4 Task 17 (Figma 67:306; design.md 9.3) replaced the
+      // error-coloured box of public-redesign R8.5 with the v4 state card.
       return (
-        <section
-          role="alert"
-          data-testid="public-faq-failed"
-          className="mt-4 space-y-3 rounded-xl bg-error-bg p-4 text-error-ink"
-        >
-          <p className="text-[15px] font-bold">{FAQ_FAILED_TEXT}</p>
-          {/* public-redesign R8.5: the retry is an outlined white button and
-              the way back an ink underlined link, like every public link. */}
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href={FAQ_PUBLIC_ROUTE}
-              className="inline-flex min-h-11 items-center rounded-md border-2 border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
-            >
-              Muat ulang
-            </a>
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center text-base font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
-            >
-              Kembali ke katalog
-            </Link>
-          </div>
-        </section>
+        <PageStateCard
+          testId="public-faq-failed"
+          alert
+          headingLevel={1}
+          title={FAQ_FAILED_TITLE}
+          body={FAQ_FAILED_BODY}
+          retryHref={FAQ_PUBLIC_ROUTE}
+          back={{ href: "/", label: BACK_TO_CATALOG_LABEL }}
+          className="mt-4 md:max-w-[560px]"
+        />
       );
     }
     throw error;

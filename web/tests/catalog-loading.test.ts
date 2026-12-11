@@ -13,11 +13,24 @@ import { stripComments } from "./helpers/source-text";
 // shifts when the room list arrives (CLS 0.352 before; docs/testing/lighthouse.md).
 
 describe("CatalogLoading (Lighthouse CLS, 8 December 2026)", () => {
-  it("is the same status message, keeping at least one screen for the list", () => {
-    expect(renderToStaticMarkup(createElement(CatalogLoading))).toBe(
-      `<p role="status" class="${CATALOG_LOADING_CLASS}">${CATALOG_LOADING_TEXT}</p>`,
-    );
+  // public-figma-v4 Task 17 (Figma 67:238; design.md 9.3 (e)) replaced "the
+  // same bare status paragraph": the room is kept, and inside it sit the
+  // still loading line and a still skeleton hidden from screen readers.
+  it("keeps at least one screen for the list, with the still loading line and a hidden still skeleton", () => {
+    const html = renderToStaticMarkup(createElement(CatalogLoading));
+    expect(html.startsWith(`<div data-testid="catalog-loading" class="${CATALOG_LOADING_CLASS}">`)).toBe(true);
     expect(CATALOG_LOADING_CLASS.split(" ")).toContain("min-h-[100svh]");
+    expect(html).toMatch(new RegExp(`<p role="status" class="[^"]*">.*${CATALOG_LOADING_TEXT}</p>`));
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).toContain('data-icon="loading"');
+    expect(html).toMatch(/<div aria-hidden="true" data-testid="catalog-loading-skeleton"/);
+    // Two room card skeletons with a 180 px photo, three 44 px search bars.
+    expect(html.match(/h-\[180px\] rounded-2xl bg-photo/g)).toHaveLength(2);
+    expect(html.match(/h-11 rounded-xl bg-card-line/g)).toHaveLength(3);
+    // Nothing moves: no animation class in the view or in the shared line.
+    expect(html).not.toMatch(/animate-|transition/);
+    const source = readFileSync(path.join(webRoot, "components", "catalog", "page-state-card.tsx"), "utf8");
+    expect(source).not.toMatch(/animate-/);
   });
 
   // public-figma-v4 Task 7 replaced "takes the desktop grid cell of the list,

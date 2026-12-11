@@ -1084,3 +1084,67 @@ Perbedaan frame yang sengaja tidak diikuti:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1976-v4-task15-tsc-lint.txt` |
 | `npm run test:all` | unit 107 / 1793 lulus, emulator 49 / 848 lulus | `log-1977-v4-task15-test-all.txt` |
 | `npm run test:e2e` | 439 lulus, 0 gagal | `log-1978-v4-task15-e2e.txt` |
+
+## Task 17 — Status memuat, gagal, dan tidak ditemukan
+
+Tanggal: 11 Desember 2026. Frame `67:238` HP · memuat (Beranda), `67:306` HP · gagal (halaman kamar), dan `67:339` HP · tidak ditemukan, disetujui pemilik 11 Desember 2026. Asumsi (a)–(f) dicatat di `design.md` 9.3 sebelum kode. Teks tetap dari kode; teks gagal lama dipecah menjadi judul dan isi tanpa mengubah kata.
+
+Berkas yang berubah:
+
+- `web/components/catalog/page-state-card.tsx` (baru): `PageStateCard` (kartu putih sudut 20, lingkaran info 48 px `primary-soft`, judul `h1`/`h2`, isi, "Muat ulang" berupa `<a href>` biasa selebar kartu, `BackLink`) dan `LoadingLine` (baris `role="status"` dengan ikon diam).
+- `web/components/ui/icons.tsx`: `LoadingIcon` (lingkaran setengah, tanpa animasi).
+- `web/app/(public)/kamar/[code]/page.tsx`: `room-failed` memakai `PageStateCard`; `RoomLoading` memakai `LoadingLine`; kepala HP tampil saat `room-failed` ada (`[body:has([data-testid=room-failed])_&]:block`).
+- `web/app/(public)/kamar/[code]/not-found.tsx`: kepala `context="room"`, lalu `PageStateCard` tanpa "Muat ulang" (`room-not-found-card`).
+- `web/app/(public)/biaya-dan-aturan/page.tsx`: `public-faq-failed` memakai `PageStateCard`; `FaqPageLoading` memakai `LoadingLine`.
+- `web/components/catalog/catalog-rooms.tsx`: `CatalogLoading` (baris status, kerangka diam `aria-hidden` kartu cari dan dua kartu kamar, di dalam `min-h-[100svh]` yang sama); `catalog-failed` memakai `PageStateCard` dengan `h2`; `CATALOG_FAILED_TEXT` kini gabungan `CATALOG_FAILED_TITLE` dan `CATALOG_FAILED_BODY`.
+- `web/components/catalog/most-asked-rooms.tsx`: `MostAskedLoading` kartu putih `min-h-32` dengan `LoadingLine`.
+- Test: `web/tests/page-state-card.test.ts` (baru), `catalog-loading.test.ts`, `most-asked-view.test.ts`, `web/e2e/public-figma-v4.spec.ts`, `room-detail.spec.ts`, `kost-faq.spec.ts`, `most-asked.spec.ts`.
+- Dokumen: `design.md` 9.3, `tasks.md`, `docs/tampilan.md`.
+
+Test lama yang diganti dan padanannya:
+
+| Test lama | Padanan baru |
+| --- | --- |
+| `catalog-loading.test.ts` "is the same status message, keeping at least one screen for the list" (markup persis `<p role="status">`) | "keeps at least one screen for the list, with the still loading line and a hidden still skeleton": pembungkus `catalog-loading` dengan `min-h-[100svh]`, tepat satu `role="status"` berisi ikon `loading` dan teks, kerangka `aria-hidden` (dua foto 180 px, tiga bilah 44 px), tanpa `animate-`/`transition` di keluaran dan di `page-state-card.tsx` |
+| `most-asked-view.test.ts` "is a status message" (markup persis `<p role="status">`) | "is a status message in a white card, with a still loading icon": kartu `most-asked-loading` `min-h-32 bg-surface shadow-card`, baris status berisi teks, ikon `loading`, tanpa `animate-` |
+| `most-asked.spec.ts:257` "at {360,768,1024,1280} px the list keeps a screen…": kelas diambil dari `<p role="status" class>` | Kelas diambil dari pembungkus `catalog-loading` dan `most-asked-loading`; kedua teks memuat tetap diperiksa ada di HTML pertama; batas tinggi (≥ satu layar, ≤ kartu tanpa klik, ≥ 120 px) tidak berubah |
+| `room-detail.spec.ts` "shows the failure…" bagian "the way back is an ink underlined link" | Tautan kembali `primary-strong` bergaris bawah, kartu putih |
+| `room-detail.spec.ts` "the not-found view takes the public style (R7.6)": tautan `ink` | "the not-found view takes the v4 card under the header": H1, kepala terlihat, kartu putih tanpa "Muat ulang", tautan kembali `primary-strong` bergaris bawah, tetap satu `<main>` |
+| `kost-faq.spec.ts:446` "shows the failure with an outlined retry and an ink underlined way back": tepi `control-line`, tautan `ink` | "shows the failure in the v4 card with an outlined retry and the v4 way back": teks lama utuh, H1 judul, kartu putih, tepi "Muat ulang" `primary`, tautan kembali `primary-strong` |
+
+Tetap lulus tanpa diubah: `ml-down.spec.ts`, `catalog.spec.ts` dan `room-filter.spec.ts` untuk `catalog-failed` (teks lama dan `href` "Muat ulang" yang mempertahankan saringan), `public-refresh.spec.ts:447`.
+
+Test baru:
+
+- Unit `page-state-card.test.ts` (3): kartu `alert` dengan lingkaran info, judul dan isi yang terbaca sebagai teks lama, "Muat ulang" `<a>` Garis selebar kartu ke URL yang sama, tautan kembali; tanpa "Muat ulang" dan tanpa `role="alert"` bila tidak diminta, `h2` bila diminta; keempat pemakai memakai kartu dengan URL ulang masing-masing, kepala HP berkelas `has()`, tanpa `bg-error-bg`.
+- E2e `public-figma-v4.spec.ts` describe "loading, failed, and not-found states (public-figma-v4 Task 17)" (4): halaman kamar gagal di 360 px (server Firestore mati) dengan kepala terlihat, H1, kartu putih, "Muat ulang" `<a href="/kamar/E2E-V4-A">` di HTML server, tinggi ≥ 48 px, selebar kartu, tepi biru, klik memuat dokumen baru di URL yang sama; katalog gagal dengan `h2` dan ulang ke `/?ac=ya`; kamar tidak ditemukan di 360 px dengan kepala dan tanpa "Muat ulang"; HTML pertama `/` dan halaman kamar memuat baris status berikon diam, kerangka di `/`, tanpa kelas `animate-`.
+
+Kegagalan selama pengerjaan:
+
+- Unit penuh pertama (`log-1980`): 3 gagal, `catalog-loading.test.ts` "is the same status message…", `most-asked-view.test.ts` "is a status message", dan `skip-link.test.ts` "gives the <main> of kamar/[code]/not-found.tsx the target id and focusability". Dua yang pertama menguji markup memuat yang memang diganti; diganti sesuai tabel. Yang ketiga membaca tag `<main …>` dalam satu baris; tag `main` di `not-found.tsx` dikembalikan ke satu baris, test tidak diubah (`log-1981` lulus 26).
+- Unit baru `page-state-card.test.ts` (`log-1982`): 1 gagal karena regex mengandaikan urutan atribut `href` sebelum `data-testid`; regex diperbaiki (`log-1983` lulus 3).
+- Run terarah e2e 10 berkas (`log-1984`): 6 gagal:
+  - `catalog.spec.ts:591` "not-found page: no sideways scrolling at 360 px and 1280 px": `main` 560 px > 480 px; `md:max-w-[560px]` dilepas dari `main` kamar tidak ditemukan, test tidak diubah.
+  - `most-asked.spec.ts:257` di 360, 768, 1024, 1280 px: kelas memuat dicari dari `<p role="status">`; diganti sesuai tabel.
+  - Test baru `public-figma-v4.spec.ts` "at 360 px a failed room page…": konteks `javaScriptEnabled: false` hanya menampilkan tampilan memuat (batas lama halaman publik tanpa JavaScript, kartu tiba lewat stream). Test ditulis ulang: "Muat ulang" diperiksa sebagai `<a href>` biasa di HTML server dan klik memuat dokumen baru.
+  - Run ulang (`log-1985`, `public-figma-v4`, `catalog`, `most-asked`): 97 lulus.
+- Diff test yang diubah sesudah gagal, beserta penggantian yang direncanakan: `log-1986-v4-task17-test-diff.txt`.
+
+Perbedaan frame yang sengaja tidak diikuti:
+
+- Ikon memuat diam, tanpa putaran (keputusan pemilik).
+- Kerangka hanya di Beranda; halaman kamar dan `/biaya-dan-aturan` memakai baris status saja (frame kerangka hanya untuk Beranda).
+- "Muat ulang" tautan biasa ke URL yang sama, bukan tombol skrip (keputusan pemilik).
+- Teks kartu tetap dari kode (teks gagal lama dipecah), bukan teks frame.
+- Katalog gagal tanpa tautan kembali (sudah di katalog), judul `h2` karena H1 Beranda ada di banner.
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Unit penuh sesudah kode | 1791 lulus, 3 gagal | `log-1980-v4-task17-unit-first.txt` |
+| Unit terarah | 26 lulus | `log-1981-v4-task17-unit-targeted.txt` |
+| Unit baru `page-state-card` | 2 lulus, 1 gagal; lalu 3 lulus | `log-1982-v4-task17-unit-new.txt`, `log-1983-v4-task17-unit-new-2.txt` |
+| Run terarah e2e (10 berkas) | 218 lulus, 6 gagal | `log-1984-v4-task17-e2e-targeted.txt` |
+| Run terarah `public-figma-v4`, `catalog`, `most-asked` | 97 lulus | `log-1985-v4-task17-e2e-targeted-2.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1987-v4-task17-tsc-lint.txt` |
+| `npm run test:all` | unit 108 / 1797 lulus, emulator 49 / 848 lulus | `log-1988-v4-task17-test-all.txt` |
+| `npm run test:e2e` | 443 lulus, 0 gagal | `log-1989-v4-task17-e2e.txt` |

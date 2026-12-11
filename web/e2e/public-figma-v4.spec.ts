@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
-import { BARE_SITE_SERVER, serverUrl } from "./env";
+import { BARE_SITE_SERVER, FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { signInAsManager } from "./panel-helpers";
+import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // Spec public-figma-v4, on the standalone build with the emulators, at the
 // default 360 px phone screen. Made-up rooms only:
@@ -958,6 +959,96 @@ test.describe("room page on desktop (public-figma-v4 Task 14, Figma 65:74)", () 
       await page.keyboard.press("Escape");
       await expect(panel, testId).toHaveCount(0);
       await expect(opener, testId).toBeFocused();
+    }
+  });
+});
+
+// public-figma-v4 Task 17 (R16.3, R17.1, R14.8; Figma 67:238, 67:306, 67:339;
+// design.md 9.3): the still loading views and the v4 card of a failed or
+// missing page. The failures come from a standalone server whose Firestore is
+// unreachable (FIRESTORE_DOWN_SERVER); nothing real is touched.
+test.describe("loading, failed, and not-found states (public-figma-v4 Task 17)", () => {
+  let firestoreDown: StandaloneProcess | undefined;
+  const startFirestoreDown = async () =>
+    (firestoreDown ??= await startStandalone({
+      port: FIRESTORE_DOWN_SERVER.port,
+      publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
+      env: { FIRESTORE_EMULATOR_HOST: FIRESTORE_DOWN_SERVER.firestoreEmulatorHost },
+    }));
+
+  test.afterAll(async () => {
+    await firestoreDown?.stop();
+    firestoreDown = undefined;
+  });
+
+  // The card is streamed, and without JavaScript the public pages show only
+  // their loading view (a limit already accepted, docs/STATUS.md). So "works
+  // without JavaScript" is checked as: the retry is a plain <a href> to the
+  // same URL in the server HTML, with no handler, and a click on it loads a
+  // new document rather than navigating on the client.
+  test("at 360 px a failed room page shows the header and the v4 card; 'Muat ulang' is a plain link to the same URL", async ({
+    page,
+    request,
+  }) => {
+    await startFirestoreDown();
+    const url = `${serverUrl(FIRESTORE_DOWN_SERVER.port)}/kamar/E2E-V4-A`;
+    const html = await (await request.get(url)).text();
+    expect(html).toMatch(/<a href="\/kamar\/E2E-V4-A" data-testid="page-state-retry" class="[^"]*">Muat ulang<\/a>/);
+
+    const response = await page.goto(url);
+    expect(response?.status()).toBe(200);
+    const failed = page.getByTestId("room-failed");
+    await expect(failed).toBeVisible({ timeout: 30_000 });
+    // The phone header shows only because the room failed (CSS has()).
+    await expect(page.getByRole("banner")).toBeVisible();
+    await expect(failed.getByRole("heading", { level: 1 })).toHaveText("Data kamar belum bisa dimuat.");
+    expect(await failed.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    const retry = failed.getByRole("link", { name: "Muat ulang" });
+    await expect(retry).toHaveAttribute("href", "/kamar/E2E-V4-A");
+    expect(Math.round((await retry.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(48);
+    const [retryBox, cardBox] = [await retry.boundingBox(), await failed.boundingBox()];
+    expect((retryBox?.width ?? 0) + 40).toBeGreaterThanOrEqual((cardBox?.width ?? 0) - 1);
+    expect(await retry.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(rgb("#2563EB"));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    // A new document for the same URL: the marker set on this one is gone.
+    await page.evaluate(() => {
+      (window as unknown as { __v4Marker?: boolean }).__v4Marker = true;
+    });
+    await Promise.all([page.waitForEvent("load"), retry.click()]);
+    await expect(page).toHaveURL(url);
+    expect(await page.evaluate(() => (window as unknown as { __v4Marker?: boolean }).__v4Marker ?? false)).toBe(false);
+    await expect(page.getByTestId("room-failed")).toBeVisible({ timeout: 30_000 });
+  });
+
+  test("at 360 px a failed catalogue shows the v4 card with an h2 and a retry to the same filtered URL", async ({ page }) => {
+    await startFirestoreDown();
+    await page.goto(`${serverUrl(FIRESTORE_DOWN_SERVER.port)}/?ac=ya`);
+    const failed = page.getByTestId("catalog-failed");
+    await expect(failed).toBeVisible({ timeout: 30_000 });
+    await expect(failed.getByRole("heading", { level: 2 })).toHaveText("Data kamar belum bisa dimuat.");
+    expect(await failed.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    await expect(failed.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", "/?ac=ya");
+    await expect(failed.getByRole("link", { name: "Kembali ke katalog" })).toHaveCount(0);
+  });
+
+  test("at 360 px the not-found room page shows the header and the card without a retry", async ({ page }) => {
+    await page.goto("/kamar/ZZ-V4-404");
+    await expect(page.getByRole("banner")).toBeVisible();
+    const card = page.getByTestId("room-not-found-card");
+    await expect(card).toBeVisible();
+    await expect(card.getByRole("link", { name: "Muat ulang" })).toHaveCount(0);
+    await expect(card.getByRole("link", { name: "Kembali ke katalog" })).toHaveAttribute("href", "/");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("the loading views in the first HTML hold the still loading line and, on /, the still skeleton", async ({ request }) => {
+    const home = await (await request.get("/")).text();
+    expect(home).toContain('data-testid="catalog-loading"');
+    expect(home).toMatch(/<div aria-hidden="true" data-testid="catalog-loading-skeleton"/);
+    const room = await (await request.get("/kamar/E2E-V4-A")).text();
+    for (const html of [home, room]) {
+      expect(html).toMatch(/<p role="status" class="[^"]*"><svg[^>]*data-icon="loading"/);
+      expect(html).not.toMatch(/class="[^"]*\banimate-[a-z]/);
     }
   });
 });

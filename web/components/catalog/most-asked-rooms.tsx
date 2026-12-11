@@ -4,6 +4,7 @@ import { ArrowRightIcon, StarIcon } from "@/components/ui/icons";
 import { formatClickPeriod, SIMULATED_SHORT_LABEL } from "@/lib/room-format";
 import { AppError } from "@/lib/server/errors";
 import { getMostAskedRooms, type MostAskedRooms as MostAskedResult } from "@/lib/server/whatsapp-clicks";
+import { LoadingLine } from "./page-state-card";
 import { PanelTitle } from "./panel-title";
 
 // "Paling banyak ditanyakan" in the catalogue / (spec popular-rooms, design
@@ -53,13 +54,15 @@ export async function MostAskedRooms() {
 // takes the wide 8/12 cell from 1024 px (no side column), where it measures
 // about 146 px without clicks at 1280 px (189 px before), so the room is
 // 128 px (min-h-32), still at least 120 px.
-export const MOST_ASKED_LOADING_CLASS = "min-h-32 text-sm text-ink-2";
+// public-figma-v4 Task 17 (design.md 9.3 (f)): a white card with the still
+// v4 loading line, in the same 128 px of room.
+export const MOST_ASKED_LOADING_CLASS = "min-h-32 rounded-[20px] bg-surface p-5 shadow-card";
 
 export function MostAskedLoading() {
   return (
-    <p role="status" className={MOST_ASKED_LOADING_CLASS}>
-      {MOST_ASKED_LOADING_TEXT}
-    </p>
+    <div data-testid="most-asked-loading" className={MOST_ASKED_LOADING_CLASS}>
+      <LoadingLine>{MOST_ASKED_LOADING_TEXT}</LoadingLine>
+    </div>
   );
 }
 

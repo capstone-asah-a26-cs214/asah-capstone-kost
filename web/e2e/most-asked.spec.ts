@@ -260,9 +260,14 @@ test.describe("the loading views keep room (Lighthouse CLS, 8 December 2026)", (
     }) => {
       await seedRoom("E2E-P-A1", { status: "available" });
       const html = await (await request.get("/")).text();
-      const classOf = (text: string) => html.match(new RegExp(`<p role="status" class="([^"]+)">${text}</p>`))?.[1];
-      const listLoading = classOf("Memuat daftar kamar…");
-      const sectionLoading = classOf("Memuat daftar paling banyak ditanyakan…");
+      // public-figma-v4 Task 17 (design.md 9.3 (e), (f)) replaced "the class
+      // of the bare status paragraph": both loading views are now a box with
+      // a test id holding the still loading line, so the room is the box's.
+      const classOf = (testId: string) => html.match(new RegExp(`<div data-testid="${testId}" class="([^"]+)">`))?.[1];
+      const listLoading = classOf("catalog-loading");
+      const sectionLoading = classOf("most-asked-loading");
+      expect(html).toContain("Memuat daftar kamar…");
+      expect(html).toContain("Memuat daftar paling banyak ditanyakan…");
       expect(listLoading).toBeDefined();
       expect(sectionLoading).toBeDefined();
 

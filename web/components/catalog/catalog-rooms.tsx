@@ -16,6 +16,7 @@ import type { PublicRoom } from "@/lib/server/rooms";
 import { getSiteInfo } from "@/lib/server/site";
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { ROOMS_ANCHOR } from "./catalog-header";
+import { LoadingLine, PageStateCard } from "./page-state-card";
 import { publicButtonClass } from "./public-button";
 import { EAGER_CARD_COUNT, RoomCard } from "./room-card";
 import { CLEAR_FILTER_LABEL, RoomFilterForm } from "./room-filter-form";
@@ -38,7 +39,11 @@ import { VisitTracker } from "./visit-tracker";
 export const CATALOG_LOADING_TEXT = "Memuat daftar kamar…";
 export const CATALOG_EMPTY_TEXT = "Belum ada kamar yang bisa ditampilkan.";
 export const FILTER_EMPTY_TEXT = "Tidak ada kamar yang cocok";
-export const CATALOG_FAILED_TEXT = "Data kamar belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
+// public-figma-v4 Task 17 (design.md 9.3 (b)): the one-line text split into
+// the card's title and body; CATALOG_FAILED_TEXT is still what the card reads.
+export const CATALOG_FAILED_TITLE = "Data kamar belum bisa dimuat.";
+export const CATALOG_FAILED_BODY = "Muat ulang halaman ini sebentar lagi.";
+export const CATALOG_FAILED_TEXT = `${CATALOG_FAILED_TITLE} ${CATALOG_FAILED_BODY}`;
 // [turunan C13]
 export const SIMULATED_NOTICE_TEXT =
   "Sebagian kamar di halaman ini memakai data simulasi untuk uji coba, bukan data usaha. Kamar itu diberi label Simulasi.";
@@ -54,13 +59,43 @@ export const allRoomsLinkText = (count: number) => `Lihat semua ${count} kamar`;
 // decision of 8 December 2026, docs/tampilan.md "Status memuat"), so the
 // sections below it stay off screen until the list arrives and nothing
 // visible shifts when it does (Lighthouse CLS). The final list is unchanged.
-export const CATALOG_LOADING_CLASS = "min-h-[100svh] text-sm text-ink-2 md:col-span-2";
+export const CATALOG_LOADING_CLASS = "min-h-[100svh] space-y-4 md:col-span-2";
+
+// public-figma-v4 Task 17 (Figma 67:238; design.md 9.3 (e)): inside the same
+// room, the still loading line, then a still skeleton of the search card and
+// of two room cards. The skeleton is hidden from screen readers and never
+// moves (owner, 11 December 2026).
+const SKELETON_BAR = "rounded-lg bg-card-line";
+
+function RoomCardSkeleton() {
+  return (
+    <div className="space-y-3 rounded-[20px] bg-surface p-3 shadow-card">
+      <div className="h-[180px] rounded-2xl bg-photo" />
+      <div className="space-y-2 px-1 pb-1">
+        <div className={`h-[18px] w-[140px] ${SKELETON_BAR}`} />
+        <div className={`h-3.5 w-[220px] max-w-full ${SKELETON_BAR}`} />
+        <div className={`h-[22px] w-[100px] ${SKELETON_BAR}`} />
+      </div>
+    </div>
+  );
+}
 
 export function CatalogLoading() {
   return (
-    <p role="status" className={CATALOG_LOADING_CLASS}>
-      {CATALOG_LOADING_TEXT}
-    </p>
+    <div data-testid="catalog-loading" className={CATALOG_LOADING_CLASS}>
+      <LoadingLine>{CATALOG_LOADING_TEXT}</LoadingLine>
+      <div aria-hidden="true" data-testid="catalog-loading-skeleton" className="space-y-4">
+        <div className="space-y-2.5 rounded-[20px] bg-surface p-4 shadow-card">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="h-11 rounded-xl bg-card-line" />
+          ))}
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <RoomCardSkeleton />
+          <RoomCardSkeleton />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -262,18 +297,20 @@ function RoomsInfoCard({
   );
 }
 
+// public-figma-v4 Task 17 (Figma 67:306; design.md 9.3 (c)) replaced the
+// error-coloured box: the v4 state card with an h2 (the banner holds the H1),
+// a plain "Muat ulang" link to the same filtered URL, and no way back, since
+// this is the catalogue.
 function CatalogFailed({ retryHref }: { retryHref: string }) {
   return (
-    <section
-      role="alert"
-      data-testid="catalog-failed"
-      className="rounded-2xl bg-error-bg p-4 text-error-ink md:col-span-2"
-    >
-      <p className="text-sm font-bold">{CATALOG_FAILED_TEXT}</p>
-      {/* A plain link, so the retry is a full new request. */}
-      <a href={retryHref} className={`mt-3 ${RESET_LINK_CLASS}`}>
-        Muat ulang
-      </a>
-    </section>
+    <PageStateCard
+      testId="catalog-failed"
+      alert
+      headingLevel={2}
+      title={CATALOG_FAILED_TITLE}
+      body={CATALOG_FAILED_BODY}
+      retryHref={retryHref}
+      className="md:col-span-2 md:max-w-[560px]"
+    />
   );
 }

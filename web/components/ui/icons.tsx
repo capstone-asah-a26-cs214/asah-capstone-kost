@@ -37,7 +37,8 @@ export type IconName =
   | "grid"
   | "user"
   | "plus"
-  | "arrow-left";
+  | "arrow-left"
+  | "loading";
 
 type IconProps = { className?: string };
 
@@ -377,6 +378,17 @@ export function ArrowLeftIcon(props: IconProps) {
     <Icon name="arrow-left" {...props}>
       <path d="M19 12H5" />
       <path d="m11 6-6 6 6 6" />
+    </Icon>
+  );
+}
+
+// A half-drawn ring: the loading line of the public pages (public-figma-v4
+// Task 17, Figma 67:238). It stays still; the only motion on the public pages
+// is the chat's loading dots (owner, 11 December 2026).
+export function LoadingIcon(props: IconProps) {
+  return (
+    <Icon name="loading" {...props}>
+      <path d="M21 12a9 9 0 1 1-9-9" />
     </Icon>
   );
 }

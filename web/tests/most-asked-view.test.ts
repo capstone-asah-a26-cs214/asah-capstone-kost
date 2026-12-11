@@ -152,10 +152,15 @@ describe("MostAskedView when the result could not be read (CP4; R4.2, P6)", () =
 });
 
 describe("MostAskedLoading (R4.1, P3)", () => {
-  it("is a status message", () => {
-    expect(renderToStaticMarkup(createElement(MostAskedLoading))).toBe(
-      `<p role="status" class="${MOST_ASKED_LOADING_CLASS}">${MOST_ASKED_LOADING_TEXT}</p>`,
-    );
+  // public-figma-v4 Task 17 (design.md 9.3 (f)) replaced "a bare status
+  // paragraph": a white card holding the still v4 loading line.
+  it("is a status message in a white card, with a still loading icon", () => {
+    const html = renderToStaticMarkup(createElement(MostAskedLoading));
+    expect(html).toMatch(new RegExp(`^<div data-testid="most-asked-loading" class="${MOST_ASKED_LOADING_CLASS.replace(/[[\]]/g, "\\$&")}">`));
+    expect(MOST_ASKED_LOADING_CLASS.split(" ")).toEqual(expect.arrayContaining(["min-h-32", "bg-surface", "shadow-card"]));
+    expect(html).toMatch(new RegExp(`<p role="status" class="[^"]*">.*${MOST_ASKED_LOADING_TEXT}</p>`));
+    expect(html).toContain('data-icon="loading"');
+    expect(html).not.toMatch(/animate-/);
   });
 
   it("keeps room where the final card goes, less than the card without clicks (Lighthouse CLS, 8 December 2026)", () => {

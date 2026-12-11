@@ -31,7 +31,6 @@ const PRIMARY_SOFT = rgb("#E8EFFE");
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
 const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
 const PUBLIC_ACCENT = rgb(PUBLIC_THEME_OVERRIDES.accent);
-const CONTROL_LINE = rgb(PUBLIC_THEME_OVERRIDES["control-line"]);
 let standIn: Server | null = null;
 const standInRequests: Array<{ method: string; url: string; body: string }> = [];
 
@@ -486,7 +485,10 @@ test.describe("the failure view of /biaya-dan-aturan (public-redesign R8.5)", ()
     firestoreDown = undefined;
   });
 
-  test("shows the failure with an outlined retry and an ink underlined way back", async ({ page }) => {
+  // public-figma-v4 Task 17 (Figma 67:306; design.md 9.3) replaced "an
+  // outlined control-line retry and an ink underlined way back": the white v4
+  // card, the outlined blue full-width retry, and the strong blue BackLink.
+  test("shows the failure in the v4 card with an outlined retry and the v4 way back (public-figma-v4 Task 17)", async ({ page }) => {
     firestoreDown ??= await startStandalone({
       port: FIRESTORE_DOWN_SERVER.port,
       publicBaseUrl: FIRESTORE_DOWN_SERVER.publicBaseUrl,
@@ -495,16 +497,19 @@ test.describe("the failure view of /biaya-dan-aturan (public-redesign R8.5)", ()
     await page.goto(`${serverUrl(FIRESTORE_DOWN_SERVER.port)}/biaya-dan-aturan`);
     const failed = page.locator('[data-theme="public"] [data-testid="public-faq-failed"]');
     await expect(failed).toBeVisible({ timeout: 30_000 });
+    await expect(failed).toContainText("Informasi biaya dan aturan belum bisa dimuat. Muat ulang halaman ini sebentar lagi.");
+    await expect(failed.getByRole("heading", { level: 1 })).toHaveText("Informasi biaya dan aturan belum bisa dimuat.");
+    expect(await failed.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
     const retry = failed.getByRole("link", { name: "Muat ulang" });
     await expect(retry).toHaveAttribute("href", "/biaya-dan-aturan");
     expect(await retry.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopColor])).toEqual([
       WHITE,
-      CONTROL_LINE,
+      PRIMARY,
     ]);
     const back = failed.getByRole("link", { name: "Kembali ke katalog" });
     await expect(back).toHaveAttribute("href", "/");
     expect(await back.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine])).toEqual([
-      PUBLIC_INK,
+      PRIMARY_STRONG,
       "underline",
     ]);
   });

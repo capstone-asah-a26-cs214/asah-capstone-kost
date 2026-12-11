@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { CatalogFooter } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { JsonLd } from "@/components/catalog/json-ld";
+import { LoadingLine, PageStateCard } from "@/components/catalog/page-state-card";
 import { RoomDetailPage } from "@/components/catalog/room-detail-view";
 import { RoomKnowSection } from "@/components/catalog/room-know";
 import { SimilarRoomsSection } from "@/components/catalog/similar-rooms";
@@ -27,7 +27,9 @@ import { appendTrafficSource } from "@/lib/traffic-source";
 
 type Props = { params: Promise<{ code: string }> };
 
-const ROOM_FAILED_TEXT = "Data kamar belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
+// The old one-line failure text, split into title and body (design.md 9.3 (b)).
+const ROOM_FAILED_TITLE = "Data kamar belum bisa dimuat.";
+const ROOM_FAILED_BODY = "Muat ulang halaman ini sebentar lagi.";
 
 const isUnavailable = (error: unknown) => error instanceof AppError && error.code === "SERVICE_UNAVAILABLE";
 
@@ -47,7 +49,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default function RoomPage({ params }: Props) {
   return (
     <>
-      <CatalogHeader context="room" className="hidden lg:block" />
+      {/* Below 1024 px the gallery comes first, without the header (Task 11);
+          when the room fails to load there is no gallery, so the header shows
+          at every width (Figma 67:306; design.md 9.3 (d)), by CSS alone. */}
+      <CatalogHeader context="room" className="hidden lg:block [body:has([data-testid=room-failed])_&]:block" />
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none max-w-[480px] px-5 pt-3 pb-0 md:max-w-[768px] md:px-6 md:pt-5 lg:max-w-[1200px] lg:px-8 lg:pt-6 lg:pb-24">
         <Suspense fallback={<RoomLoading />}>
           <RoomDetail params={params} />
@@ -75,12 +80,9 @@ async function RoomFooter() {
   );
 }
 
+// public-figma-v4 Task 17 (design.md 9.3 (f)): the still v4 loading line.
 function RoomLoading() {
-  return (
-    <p role="status" className="py-4 text-sm text-ink-2">
-      Memuat data kamar…
-    </p>
-  );
+  return <LoadingLine className="py-4">Memuat data kamar…</LoadingLine>;
 }
 
 async function RoomDetail({ params }: Props) {
@@ -124,28 +126,20 @@ async function RoomDetail({ params }: Props) {
   );
 }
 
-// public-redesign R7.6: the failure view in the public style. The message
-// keeps the error colours; the retry is an outlined white button and the way
-// back an ink underlined link, like every public link (R2.3).
+// public-figma-v4 Task 17 (Figma 67:306; design.md 9.3 (a)–(d)) replaced the
+// error-coloured box of public-redesign R7.6: the v4 state card, with a plain
+// "Muat ulang" link to this same URL and the way back to the catalogue.
 function RoomFailed({ code }: { code: string }) {
   return (
-    <section role="alert" data-testid="room-failed" className="mt-4 space-y-3 rounded-xl bg-error-bg p-4 text-error-ink">
-      <p className="text-[15px] font-bold">{ROOM_FAILED_TEXT}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        {/* A plain link, so the retry is a full new request. */}
-        <a
-          href={`/kamar/${encodeURIComponent(code)}`}
-          className="inline-flex min-h-11 items-center rounded-md border-2 border-control-line bg-surface px-4 text-base font-bold text-ink transition-colors hover:border-ink"
-        >
-          Muat ulang
-        </a>
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center text-base font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
-        >
-          {BACK_TO_CATALOG_LABEL}
-        </Link>
-      </div>
-    </section>
+    <PageStateCard
+      testId="room-failed"
+      alert
+      headingLevel={1}
+      title={ROOM_FAILED_TITLE}
+      body={ROOM_FAILED_BODY}
+      retryHref={`/kamar/${encodeURIComponent(code)}`}
+      back={{ href: "/", label: BACK_TO_CATALOG_LABEL }}
+      className="mt-4 lg:mt-0 lg:max-w-[560px]"
+    />
   );
 }

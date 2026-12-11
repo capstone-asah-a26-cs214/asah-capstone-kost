@@ -292,12 +292,15 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await expect(failed).toContainText(FAILED_TEXT);
     await expect(failed.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", "/kamar/E2E-D-A1");
     await expect(failed.getByRole("link", { name: "Kembali ke katalog" })).toHaveAttribute("href", "/");
-    // public-redesign R7.6: the way back is an ink underlined link.
+    // public-figma-v4 Task 17 (Figma 67:306) replaced "the way back is an ink
+    // underlined link" (public-redesign R7.6): the v4 BackLink, strong blue
+    // and underlined, in a white card.
     expect(
       await failed
         .getByRole("link", { name: "Kembali ke katalog" })
         .evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine]),
-    ).toEqual([rgb(PUBLIC_THEME_OVERRIDES.ink), "underline"]);
+    ).toEqual([PRIMARY_STRONG, "underline"]);
+    expect(await failed.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
     await expect(page.getByRole("heading", { name: NOT_FOUND_TEXT })).toHaveCount(0);
     const robots = await page.locator('meta[name="robots"]').evaluateAll((tags) => tags.map((tag) => tag.getAttribute("content")));
     expect(robots.length).toBeGreaterThan(0);
@@ -948,14 +951,21 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     expect(await cardPill.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain(SIGN_INK_2);
   });
 
-  test("the not-found view takes the public style (R7.6)", async ({ page }) => {
+  // public-figma-v4 Task 17 (Figma 67:339) replaced "an ink underlined way
+  // back" (public-redesign R7.6): the header, then the v4 card with the strong
+  // blue BackLink and no retry.
+  test("the not-found view takes the v4 card under the header (R7.6; public-figma-v4 Task 17)", async ({ page }) => {
     await page.goto("/kamar/ZZ-404");
     const view = page.locator('[data-theme="public"] [data-testid="room-not-found"]');
-    await expect(view.getByRole("heading", { name: NOT_FOUND_TEXT })).toBeVisible();
+    await expect(view.getByRole("heading", { level: 1, name: NOT_FOUND_TEXT })).toBeVisible();
+    await expect(page.getByRole("banner")).toBeVisible();
+    const card = view.getByTestId("room-not-found-card");
+    expect(await card.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    await expect(card.getByRole("link", { name: "Muat ulang" })).toHaveCount(0);
     const back = view.getByRole("link", { name: "Kembali ke katalog" });
     await expect(back).toHaveAttribute("href", "/");
     expect(await back.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).textDecorationLine])).toEqual([
-      PUBLIC_INK,
+      PRIMARY_STRONG,
       "underline",
     ]);
     expect(await page.locator("main").count()).toBe(1);

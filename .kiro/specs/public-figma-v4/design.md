@@ -437,6 +437,15 @@ Penyesuaian terhadap frame (keputusan pemilik repo, 11 Desember 2026):
 - (i) Kaki navy (`CatalogFooter`, `anchorBase="/"`) ditambahkan; peluncur chat tetap ada di halaman ini, jadi ruang bawah kaki tetap (`floatingSpace` bawaan) dan `pb-24` di `main` dihapus karena kaki sudah memberi ruang.
 - (j) Keadaan gagal `public-faq-failed` belum diubah di task ini (Task 17).
 
+### 9.3 Pelaksanaan Task 17 (memuat, gagal, tidak ditemukan) **[asumsi]**
+
+- (a) Satu komponen kartu keadaan `PageStateCard` (`components/catalog/page-state-card.tsx`, frame `67:306` dan `67:339`): kartu putih sudut 20 berbayang kartu, bantalan 20 × 24; kotak ikon bulat 48 px `primary-soft` dengan `InfoIcon` `primary-strong`; judul 18/26 600 (`h1` atau `h2` sesuai halaman); isi 15/24 `ink-2`; tombol Garis Besar selebar kartu "Muat ulang" berupa `<a href>` biasa ke URL yang sama (jalan tanpa JavaScript) bila ada; `BackLink` bila ada.
+- (b) Teks gagal yang ada dipecah menjadi judul dan isi, dengan spasi di antaranya, tanpa mengubah kata: "Data kamar belum bisa dimuat." / "Muat ulang halaman ini sebentar lagi."; "Informasi biaya dan aturan belum bisa dimuat." / "Muat ulang halaman ini sebentar lagi.".
+- (c) Pemakai: `room-failed` (`h1`, ulang `/kamar/{kode}`, kembali "Kembali ke katalog"), `public-faq-failed` (`h1`, ulang `/biaya-dan-aturan`, kembali), `catalog-failed` (`h2` karena H1 Beranda ada di banner, ulang ke URL saringan yang sama, tanpa tautan kembali karena sudah di katalog), `room-not-found` (`h1` `NOT_FOUND_TITLE`, isi `NOT_FOUND_BODY`, tanpa ulang, kembali). Semua `role="alert"` kecuali tidak ditemukan.
+- (d) Kepala HP saat gagal dan tidak ditemukan (frame menampilkan kepala): halaman kamar biasa tetap tanpa kepala di bawah 1024 px (galeri lebih dulu, Task 11), tetapi kepala tampil di semua lebar bila `room-failed` ada (`has()` CSS pada `body`, tanpa JavaScript). `not-found.tsx` kamar merender `CatalogHeader context="room"` sendiri.
+- (e) Status memuat Beranda (`67:238`): di dalam ruang `min-h-[100svh]` yang sama, baris `role="status"` berisi ikon memuat diam 16 px `primary` (`LoadingIcon`, lingkaran setengah tanpa kelas `animate-*`) dan `CATALOG_LOADING_TEXT` 13/20 `ink-2`, lalu kerangka kartu cari (tiga bilah 44 px `card-line` sudut 12 dalam kartu putih) dan dua kerangka kartu kamar (foto 180 `photo` sudut 16 + tiga bilah). Kerangka `aria-hidden`, tanpa gerak (keputusan pemilik: ikon diam, satu-satunya gerak tetap titik memuat chat).
+- (f) `MostAskedLoading`: kartu putih sudut 20 dengan baris status yang sama, `min-h-32` tetap (R13.3). `RoomLoading` dan `FaqPageLoading`: baris status ikon + teks saja, karena frame kerangka hanya untuk Beranda.
+
 ## 10. Penanganan error dan jalur cadangan
 
 | Keadaan | Perilaku |
