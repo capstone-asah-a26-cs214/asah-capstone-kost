@@ -80,7 +80,10 @@ describe("WhatsappBar and WhatsappButton (R3)", () => {
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain(WHATSAPP_BUTTON_LABEL);
-    expect(html).toContain(WHATSAPP_BUTTON_MOBILE_LABEL);
+    // public-figma-v4 Task 11: below 768 px only "WhatsApp" shows; the name
+    // keeps the whole phone label through a screen-reader prefix.
+    expect(html.replace(/<[^>]+>/g, "")).toContain(WHATSAPP_BUTTON_MOBILE_LABEL);
+    expect(html).toContain('<span class="sr-only">Tanya lewat </span>WhatsApp');
     expect(html).not.toContain(REVOKED_EDITABLE_NOTE);
     expect(html).not.toContain('data-testid="message-editable"');
     expect(html).not.toContain(WHATSAPP_MISSING_NOTE);
@@ -136,7 +139,8 @@ describe("RoomGallery dots on the photo (C11, responsive-public R3.3)", () => {
     // row, bottom centre, on a dark translucent pill, with no gap between dots.
     const list = html.match(/<ul [^>]*data-testid="gallery-dots"[^>]*>/)?.[0] ?? "";
     expect(list).toMatch(/\babsolute\b/);
-    expect(list).toMatch(/\bbottom-3\b/);
+    // public-figma-v4 Task 11: 40 px up, above the sheet that overlaps the photo.
+    expect(list).toMatch(/\bbottom-10\b/);
     expect(list).toMatch(/\bleft-1\/2\b/);
     expect(list).toMatch(/\bbg-black\/45\b/);
     expect(list).toMatch(/\bmd:hidden\b/);

@@ -825,3 +825,62 @@ Tidak ada test lama yang diganti.
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1926-fix3-tsc-lint.txt` |
 | `npm run test:all` | unit 106 / 1776 lulus, emulator 49 / 848 lulus | `log-1927-fix3-test-all.txt` |
 | `npm run test:e2e` | 424 lulus, 0 gagal | `log-1928-fix3-e2e.txt` |
+
+## Task 11 — Halaman kamar HP
+
+Tanggal: 11 Desember 2026. Q7 dan Q12 memakai usulan bawaan (keputusan pemilik 11 Desember 2026). Asumsi (a)–(j) dicatat di `design.md` 6.5 sebelum kode; (h) dan (i) diperbarui selama pengerjaan: pil tipe tanpa AC, dan label tombol WhatsApp terlihat di bawah 768 px hanya "WhatsApp" dengan awalan khusus pembaca layar.
+
+Berkas yang berubah:
+
+- Baru: `web/components/catalog/room-know.tsx` ("Yang perlu diketahui"), `web/tests/room-know.test.ts`.
+- Dihapus: `web/components/catalog/public-faq-link.tsx` (tidak ada pemakai lain).
+- Diubah: `room-detail-view.tsx`, `room-gallery.tsx`, `whatsapp-bar.tsx`, `whatsapp-button.tsx`, `share-room.tsx`, `similar-rooms.tsx`, `kost-facts.tsx` (peta ikon diekspor), `chat-widget.tsx` (`hideLauncherBelow`, fokus kembali ke pembuka), `web/app/(public)/kamar/[code]/page.tsx` (slot `Suspense` "Yang perlu diketahui").
+- Tidak berubah: `generateMetadata`, JSON-LD, templat pesan WhatsApp kamar, pencatatan klik, `/api/chat`, `docs/api-contract.md`, `kost-ml`, batas chat.
+
+Test lama yang diganti dan padanannya:
+
+| Test lama | Padanan baru |
+| --- | --- |
+| `room-detail.spec.ts` "shows the same values…" (tautan "Semua kamar" di 360 px) | Tautan bulat "Kembali ke katalog" ke `/`, tinggi ≥ 44 px |
+| `room-detail.spec.ts` tinggi galeri 270 px (tiga test) | 320 px |
+| `room-detail.spec.ts` "at 360x800 the navy board comes before the gallery…" | "at 360x800 the gallery comes first with round Kembali and Bagikan buttons, the white sheet overlaps it…": galeri di y = 0, tombol 44 × 44 putih, Bagikan ke `#bagikan`, lembar putih sudut 28 menumpang 28 px, urutan galeri < lembar < petak < fasilitas < lokasi < bagikan, foto pertama tetap di layar pertama (PD7) |
+| `room-detail.spec.ts` "the facts are pictogram rows on a white card" | "the spec tiles: a 48 px light blue circle, the value, then the label; three without a size, four with one" |
+| `room-detail.spec.ts` "the bar below 1024 px is navy … one yellow button" | "the bar below 1024 px is white with a blue price, the soft 48 px chatbot button, and the one blue WhatsApp button; no launcher" (360 dan 768) |
+| `room-detail.spec.ts` "from 1024 px only the navy board sticks on the right…" | "from 1024 px only the white room card sticks on the right, with the blue WhatsApp button and the outlined chatbot button"; aturan kolom kiri/kanan tetap |
+| `room-detail.spec.ts` "every status pill on the board has a light 1 px ring…" | "the status pill of the room page has no ring at 360 and 1280 px, like the catalogue card pill" |
+| `public-refresh.spec.ts` "the room page keeps the accent for the WhatsApp button only" | "the room page has the blue WhatsApp button as its one fill, on a white bar with a blue price": tanpa latar aksen di `main`, tanpa `room-sign-board` |
+| `responsive-public.spec.ts` papan navy sebelum galeri, bilah navy, peluncur di atas bilah (360, 768) | Galeri sebelum lembar, bilah putih, peluncur tidak ada, tombol chatbot bilah tidak menimpa tombol WhatsApp |
+| `responsive-public.spec.ts` papan kanan navy (1024+) | Kartu kanan putih |
+| `responsive-public.spec.ts` "the chat launcher covers no gallery control…" di 360 dan 768 | Di bawah 1024 px peluncur tidak dirender dan tombol chatbot ada di bilah; di 1024 px test lama tetap |
+| `responsive-public.spec.ts` fokus keyboard: peluncur di atas bilah halaman kamar | Halaman kamar tanpa peluncur di 360 dan 768; aturan fokus tidak tertutup kepala dan bilah tetap |
+| `chatbot-widget.spec.ts` "room detail widget handles kost-ml down…": peluncur di atas bilah | Tanpa peluncur; tombol chatbot bilah di kiri tombol WhatsApp membuka panel yang sama; cadangan dan 429 tetap |
+| `ml-down`, `room-page` (dua test), `sample-room`, `rooms-panel` "Rp… per bulan" terlihat di 360 px | Harga terlihat di bilah (`whatsapp-bar-price`, "Rp…") dan teks `room-price` tetap "Rp… per bulan" (asumsi (e)) |
+| `room-size.spec.ts` `room-price` terlihat (360 dan 1280) | Tepat satu harga terlihat: bilah di 360, kartu kanan di 1280 |
+| Unit `status-pill.test.ts` "is used on the sign board only…" | "is no longer used: the room page pill has no ring…" |
+| Unit `catalog-static.test.ts` label HP utuh di HTML | Label utuh setelah tag dibuang, dan awalan `sr-only` |
+| Unit `catalog-static.test.ts` titik galeri `bottom-3` | `bottom-10` |
+| Unit `public-link-style.test.ts` K1, minimal dua latar aksen | Minimal satu (tombol WhatsApp kamar kini biru) |
+
+Test baru:
+
+- Unit `room-know.test.ts` (6 test): urutan listrik, jaminan, masuk tengah bulan, sekamar berdua; topik tanpa entri dilewati; judul listrik dari profil; tanpa entri hanya butir listrik tanpa tautan; entri tanpa butir kamar hanya tautan; tanpa apa pun atau FAQ gagal dibaca tidak merender apa pun.
+- E2e `public-figma-v4.spec.ts` (6 test): "Yang perlu diketahui" hanya dari entri terverifikasi dan aktif, letaknya antara fasilitas dan lokasi; tanpa entri tidak ada bagian dan tautan; kamar tanpa ukuran, kamar mandi, dan fasilitas; peluncur tidak ada di 360 dan 768, tombol bilah membuka panel, Escape mengembalikan fokus ke tombol bilah, peluncur ada di 1280; tepat satu `wa.me` di `main` dan satu tautan berkode kamar di 360 dan 1280, baris terakhir pesan tautan kamar; `<title>`, meta, kanonik, dan JSON-LD sama persis dengan dan tanpa "Yang perlu diketahui".
+- E2e `responsive-public.spec.ts` tanpa `ML_BASE_URL`: tidak ada tombol chatbot di bilah 360 px, tombol WhatsApp tetap, satu `wa.me`.
+
+Kegagalan selama pengerjaan:
+
+- Run unit pertama (`log-1929`) gagal 4: `public-link-style` K1, `catalog-static` "is a plain link to wa.me…" dan "gives 8 photos…", `status-pill` "is used on the sign board only…". Test diganti seperti tabel; diff di `log-1935`.
+- Test baru `room-know` gagal sekali karena `&` ditulis `&amp;` di HTML; diperbaiki di test sebelum log disimpan (`log-1930` lulus).
+- Run terarah pertama (`log-1933`) gagal 3:
+  - `public-figma-v4` "exactly one wa.me link…": dua `wa.me` di halaman, karena kaki memuat tautan umum "Tanya pengelola" (tersembunyi di bawah 1024 px). Test dibatasi ke `main` dan tautan berkode kamar.
+  - `room-detail` "at 360x800 the gallery comes first…": lembar menumpang 18 px, bukan 28. Penyebab: `space-y-2.5` galeri memberi jarak 10 px di bawah foto walau thumbnail tersembunyi. Kode diperbaiki menjadi `md:space-y-2.5`.
+  - `room-detail` "the bar below 1024 px is white…": pemeriksa lebar 360 px dipakai juga di 768. Test memakai lebar layar masing-masing.
+- Gerbang e2e pertama (`log-1938`) gagal 7: `chatbot-widget` "room detail widget handles kost-ml down…", `ml-down` "pages and routes keep working…", `room-page` "shows the room, its price…" dan "a new price shows…", `room-size` "a room without a size…", `rooms-panel` "shows the stored room…", `sample-room` "the sample room written by the script…". Penyebab: test memakai peluncur di halaman kamar 360 px atau mencari "Rp… per bulan" yang kini hanya di bilah. Harga bilah diberi `data-testid="whatsapp-bar-price"`; test diganti seperti tabel; diff di `log-1941`. Run ulang terarah `log-1939` (gagal 1, `room-size` di 1280 px, diperbaiki) dan `log-1940` lulus.
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Unit penuh setelah perbaikan | 1782 lulus | `log-1932-v4-task11-unit.txt` |
+| Run terarah kedua | 89 lulus | `log-1934-v4-task11-e2e-targeted-2.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1942-v4-task11-tsc-lint.txt` |
+| `npm run test:all` | unit 107 / 1782 lulus, emulator 49 / 848 lulus | `log-1943-v4-task11-test-all.txt` |
+| `npm run test:e2e` | 430 lulus, 0 gagal | `log-1944-v4-task11-e2e.txt` |

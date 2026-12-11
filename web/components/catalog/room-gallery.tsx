@@ -21,14 +21,14 @@ import { PhotoWithFallback } from "./photo-with-fallback";
 //   "1 / N" counter, and 4-column thumbnail grid.
 // Without JavaScript, snap scrolling and #foto-k links work natively.
 //
-// The chat launcher lane (public-redesign R7.7, Task 11a): below 1024 px the
-// launcher takes the rightmost 72 px of the screen (right-4 + 56 px), so no
-// gallery control sits there. The counter is bottom left below 1024 px, the
-// dots stay centred (8 dots end at x 282 on a 360 px screen, the lane starts
-// at 288), and the Tablet thumbnail row stops 64 px short of the column edge.
-// On Desktop the gallery is in the left column, away from the launcher.
+// public-figma-v4 R14.1 (design.md 6.5 [asumsi Task 11] (f), (g)): 320 px
+// high below 768 px. The content sheet overlaps the bottom 28 px of the photo
+// there, so the dots and the counter sit 40 px above its edge. The chat
+// launcher is not rendered on a room page below 1024 px (R14.6), so the
+// counter is back at the bottom right, as in Figma 25:126. The round "Kembali"
+// and "Bagikan" buttons are drawn over the gallery by the room page.
 
-const PHOTO_BOX_CLASS = "h-[270px] w-full md:h-auto md:aspect-[16/10] lg:aspect-[4/3]";
+const PHOTO_BOX_CLASS = "h-[320px] w-full md:h-auto md:aspect-[16/10] lg:aspect-[4/3]";
 export const GALLERY_PHOTO_SIZES = "(min-width: 1024px) 660px, (min-width: 768px) 720px, 100vw";
 export const THUMB_PHOTO_SIZES = "(min-width: 1024px) 150px, 80px";
 
@@ -76,7 +76,7 @@ export function RoomGallery({ code, photos }: Props) {
   }
 
   return (
-    <div className="space-y-2.5">
+    <div className="md:space-y-2.5">
       <div className="relative -mx-5 md:mx-0">
         <ul
           ref={listRef}
@@ -106,7 +106,7 @@ export function RoomGallery({ code, photos }: Props) {
               {total > 1 && (
                 <span
                   data-testid="photo-counter"
-                  className="absolute bottom-3 left-3 rounded-full lg:right-3 lg:left-auto bg-panel-bg px-2.5 py-1 text-[12px] font-bold text-panel-ink"
+                  className="absolute right-3 bottom-10 rounded-full bg-surface px-2.5 py-1 text-[12px] leading-4 font-semibold text-ink shadow-card md:bottom-3"
                 >
                   {index + 1} / {total}
                 </span>
@@ -121,7 +121,7 @@ export function RoomGallery({ code, photos }: Props) {
             <ul
               aria-label="Indikator foto"
               data-testid="gallery-dots"
-              className="absolute bottom-3 left-1/2 flex h-6 -translate-x-1/2 items-center rounded-full bg-black/45 px-1.5 md:hidden"
+              className="absolute bottom-10 left-1/2 flex h-6 -translate-x-1/2 items-center rounded-full bg-black/45 px-1.5 md:hidden"
             >
               {photos.map((photo, index) => {
                 const isCurrent = index === activeIndex;

@@ -66,7 +66,7 @@
   - Berkas: baru `web/components/catalog/home-bottom-bar.tsx`, `web/app/(public)/page.tsx`, `web/app/globals.css`, `web/components/catalog/chat-widget.tsx` (posisi peluncur di atas bilah).
   - Test: di 360 px "Mulai dari", harga, dan "/bln" tidak terpotong; tombol "Tanya pengelola" tetap ada tanpa harga; peluncur tidak menutupi tombol bilah; fokus keyboard tidak tertutup kepala atau bilah; bilah tidak tampil `>= 768 px`.
 
-- [ ] **Task 11 — Halaman kamar HP**
+- [x] **Task 11 — Halaman kamar HP** (11 Des 2026; Q7 dan Q12 usulan bawaan; `log-1929`–`log-1944`, unit pertama gagal 4, run terarah gagal 3, gerbang e2e pertama gagal 7, test diganti dengan padanan dan satu perbaikan kode, gerbang lulus; `docs/testing/public-figma-v4.md`)
   - Requirement: R14.1–R14.10, R10. Butuh jawaban Q7 dan Q12.
   - Berkas: `web/components/catalog/room-detail-view.tsx`, `room-gallery.tsx`, `whatsapp-bar.tsx`, `web/app/(public)/kamar/[code]/page.tsx` (bacaan FAQ paralel), `chat-widget.tsx` (`hideLauncherBelow`).
   - Test: galeri di atas dengan Kembali dan Bagikan 44 px; empat petak spesifikasi, ukuran tersembunyi bila kosong, kamar mandi "Belum dicatat"; "Fasilitas belum dicatat."; "Yang perlu diketahui" dari FAQ saja; bilah dengan tombol chatbot (hanya ML dan JS) dan WhatsApp kamar; tepat satu `wa.me` kamar dengan templat dan beacon (`whatsapp-click.spec.ts`); peluncur tidak dirender `< 1024 px`; metadata dan JSON-LD tetap (`room-metadata`, `json-ld`); `room-not-found` dan `room-failed`. Ganti `room-detail.spec.ts` `:679`, `:740`, `:756`, `:775`, `:806`, `:855`, `:875` dengan padanannya.

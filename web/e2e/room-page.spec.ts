@@ -67,7 +67,11 @@ test.describe("public room page at 360 px", () => {
     const response = await page.goto("/kamar/E2E-FOTO");
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: /Kamar E2E-FOTO/ })).toBeVisible();
-    await expect(page.getByText("Rp750.000 per bulan")).toBeVisible();
+    // public-figma-v4 Task 11 (design.md 6.5 [asumsi Task 11] (e)): below
+    // 1024 px the price shows in the bar; the summary keeps the same text.
+    await expect(page.getByTestId("whatsapp-bar-price")).toHaveText("Rp750.000");
+    await expect(page.getByTestId("whatsapp-bar-price")).toBeVisible();
+    await expect(page.getByTestId("room-price")).toHaveText("Rp750.000 per bulan");
     await expect(page.getByText("Standar", { exact: false }).first()).toBeVisible();
 
     const photo = page.locator(`img[src*="/foto/E2E-FOTO/${PHOTO_ID}/large.webp"]`);
@@ -166,12 +170,16 @@ test.describe("changed data shows without a new build (17.2, 17.3)", () => {
   // emulator directly, as a save would leave it.
   test("a new price shows on the page and in the metadata", async ({ page, request }) => {
     await page.goto("/kamar/E2E-FOTO");
-    await expect(page.getByText("Rp750.000 per bulan")).toBeVisible();
+    // public-figma-v4 Task 11 (asumsi (e)): the phone price is in the bar.
+    await expect(page.getByTestId("whatsapp-bar-price")).toHaveText("Rp750.000");
+    await expect(page.getByTestId("whatsapp-bar-price")).toBeVisible();
 
     await updateRoomDocument("E2E-FOTO", { monthlyPrice: 800000 });
 
     await page.reload();
-    await expect(page.getByText("Rp800.000 per bulan")).toBeVisible();
+    await expect(page.getByTestId("whatsapp-bar-price")).toHaveText("Rp800.000");
+    await expect(page.getByTestId("whatsapp-bar-price")).toBeVisible();
+    await expect(page.getByTestId("room-price")).toHaveText("Rp800.000 per bulan");
     await expect(page.getByText("Rp750.000 per bulan")).toHaveCount(0);
     const result = await crawl(request, SERVER_A.port, "/kamar/E2E-FOTO");
     expect(result.description).toMatch(/^Rp800\.000 per bulan\./);

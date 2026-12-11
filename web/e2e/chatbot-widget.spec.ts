@@ -462,15 +462,19 @@ test("room detail widget handles kost-ml down fallback and 429 quota limit witho
 }) => {
   // kost-ml is NOT started -> ml_unavailable fallback.
   await page.goto(`/kamar/${ROOM_CODE}`);
-  const launcher = page.getByTestId("chat-widget-toggle");
-  await expect(launcher).toBeVisible();
+  // public-figma-v4 Task 11 (R14.6) replaced "the launcher rises above the
+  // sticky WhatsApp bar": below 1024 px the room page has no launcher; the
+  // chatbot button sits in the bar beside the WhatsApp button, without
+  // overlapping it, and opens the same panel.
+  await expect(page.getByTestId("chat-widget")).toBeAttached();
+  await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
+  const opener = page.getByTestId("whatsapp-bar").getByTestId("room-chatbot-button-compact");
+  await expect(opener).toBeVisible();
+  const openerBox = await opener.boundingBox();
+  const buttonBox = await page.getByTestId("whatsapp-bar").getByTestId("whatsapp-button").boundingBox();
+  expect((openerBox?.x ?? 0) + (openerBox?.width ?? 0)).toBeLessThanOrEqual((buttonBox?.x ?? 0) + 1);
 
-  // Launcher rises above sticky WhatsApp bar with zero bounding-box overlap.
-  const launcherBox = await launcher.boundingBox();
-  const barBox = await page.getByTestId("whatsapp-bar").boundingBox();
-  expect((launcherBox?.y ?? 0) + (launcherBox?.height ?? 0)).toBeLessThanOrEqual((barBox?.y ?? 0) + 1);
-
-  await launcher.click();
+  await opener.click();
   await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
   await expect(page.getByTestId("chat-privacy-notice")).toBeVisible();
 

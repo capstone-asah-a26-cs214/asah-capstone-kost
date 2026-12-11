@@ -59,7 +59,11 @@ test("the sample room written by the script shows its label and photo at 360 px"
   const response = await page.goto(`/kamar/${CODE}`);
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: `Kamar ${CODE}` })).toBeVisible();
-  await expect(page.getByText("Rp750.000 per bulan")).toBeVisible();
+  // public-figma-v4 Task 11 (design.md 6.5 [asumsi Task 11] (e)): below
+  // 1024 px the price shows in the bar; the summary keeps the same text.
+  await expect(page.getByTestId("whatsapp-bar-price")).toHaveText("Rp750.000");
+  await expect(page.getByTestId("whatsapp-bar-price")).toBeVisible();
+  await expect(page.getByTestId("room-price")).toHaveText("Rp750.000 per bulan");
   await expect(page.getByText("Data simulasi, bukan data Kost Umik Susi.").first()).toBeVisible();
   await expect(page.getByText("Status hunian simulasi.")).toBeVisible();
 

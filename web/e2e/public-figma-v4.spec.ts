@@ -692,6 +692,150 @@ test.describe("phone bottom bar and no ask block (public-figma-v4 Task 10)", () 
   }
 });
 
+// public-figma-v4 Task 11 (R14, R10; design.md 6.5 [asumsi Task 11]): the
+// room page on a phone, with "Yang perlu diketahui" from verified entries.
+test.describe("room page with gallery first, spec tiles, and what to know (public-figma-v4 Task 11, R14)", () => {
+  const knowTopics = (page: Page) =>
+    page.getByTestId("room-know-item").evaluateAll((items) => items.map((item) => item.getAttribute("data-topic")));
+
+  test("'Yang perlu diketahui' lists only verified, active entries of the room topics, with the link to all costs and rules (R10.1–R10.4, R14.2)", async ({
+    page,
+  }) => {
+    await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await seedFaq("pembayaran", "Bisa masuk tengah bulan? (uji draf)", { status: "draft" });
+    await seedFaq("sekamar_berdua", "Boleh sekamar berdua? (uji nonaktif)", { active: false });
+    await seedFaq("keamanan", "Bagaimana keamanannya? (uji)");
+    await page.goto("/kamar/E2E-V4-A");
+    const know = page.getByTestId("room-know");
+    await expect(know).toBeVisible();
+    await expect(know.getByRole("heading", { level: 2, name: "Yang perlu diketahui" })).toBeVisible();
+    expect(await knowTopics(page)).toEqual(["jaminan"]);
+    await expect(know).toContainText("Ada uang jaminan? (uji)");
+    await expect(page.locator("body")).not.toContainText("(uji draf)");
+    await expect(page.locator("body")).not.toContainText("(uji nonaktif)");
+    // "keamanan" belongs to the home page, not to a room.
+    await expect(know).not.toContainText("Bagaimana keamanannya? (uji)");
+    const link = page.getByTestId("room-faq-link");
+    await expect(link).toHaveText("Lihat semua biaya & aturan");
+    await expect(link).toHaveAttribute("href", "/biaya-dan-aturan");
+
+    // Payment and sharing show once they are verified and active (R10.4).
+    await seedFaq("pembayaran", "Bisa masuk tengah bulan? (uji)");
+    await seedFaq("sekamar_berdua", "Boleh sekamar berdua? (uji)");
+    await page.goto("/kamar/E2E-V4-A");
+    await expect(page.getByTestId("room-know")).toBeVisible();
+    expect(await knowTopics(page)).toEqual(["jaminan", "pembayaran", "sekamar_berdua"]);
+    // It sits after the facilities and before the location.
+    const knowTop = (await page.getByTestId("room-know").boundingBox())?.y ?? -1;
+    const facilitiesBox = await page.locator('article section[aria-labelledby="facilities-title"]').boundingBox();
+    expect(knowTop).toBeGreaterThanOrEqual((facilitiesBox?.y ?? 0) + (facilitiesBox?.height ?? 0) - 1);
+    expect(knowTop).toBeLessThan((await page.getByTestId("site-location").boundingBox())?.y ?? 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("without verified entries and without the electricity profile there is no 'Yang perlu diketahui' and no link (R10.3)", async ({
+    page,
+  }) => {
+    await seedFaq("jaminan", "Ada uang jaminan? (uji draf)", { status: "draft" });
+    await page.goto("/kamar/E2E-V4-A");
+    await expect(page.getByTestId("site-location")).toBeVisible();
+    await expect(page.getByTestId("room-know")).toHaveCount(0);
+    await expect(page.getByTestId("room-faq-link")).toHaveCount(0);
+  });
+
+  test("a room without size, bathroom, and facilities: three tiles, 'Belum dicatat', and 'Fasilitas belum dicatat.' (R14.3)", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-V4-A", { status: "available", facilities: [], otherFacilities: [] });
+    await page.goto("/kamar/E2E-V4-A");
+    const facts = page.getByTestId("room-facts");
+    await expect(facts.locator("dt")).toHaveText(["Letak", "Pendingin", "Kamar mandi"]);
+    await expect(facts.locator("dd").nth(2)).toHaveText("Belum dicatat");
+    await expect(page.getByTestId("room-size")).toHaveCount(0);
+    await expect(page.getByText("Fasilitas belum dicatat.")).toBeVisible();
+    await expect(page.getByTestId("facility")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("no launcher below 1024 px: the bar chatbot button opens the panel and Escape returns focus to it; the launcher shows at 1280 px (R14.6)", async ({
+    page,
+  }) => {
+    for (const size of [
+      { width: 360, height: 800 },
+      { width: 768, height: 1024 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/kamar/E2E-V4-A");
+      await expect(page.getByTestId("chat-widget")).toBeAttached();
+      await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
+      const button = page.getByTestId("room-chatbot-button-compact");
+      await button.click();
+      const panel = page.getByTestId("chat-widget-panel");
+      await expect(panel).toBeVisible();
+      // The panel ends above the bar, inside the screen.
+      const panelBox = await panel.boundingBox();
+      expect((panelBox?.x ?? -1) >= 0 && (panelBox?.x ?? 0) + (panelBox?.width ?? 0) <= size.width + 1, `${size.width}`).toBe(true);
+      await page.keyboard.press("Escape");
+      await expect(panel).toHaveCount(0);
+      await expect(button, `${size.width}`).toBeFocused();
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/kamar/E2E-V4-A");
+    await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
+    await expect(page.getByTestId("room-chatbot-button-compact")).toBeHidden();
+  });
+
+  test("exactly one wa.me link at 360 and 1280 px, with the room message ending in the room link (R14.4, R11.1)", async ({
+    page,
+  }) => {
+    for (const size of [
+      { width: 360, height: 800 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/kamar/E2E-V4-A");
+      // The room link is the only wa.me link in <main>, and the only one on
+      // the page that carries the room code (the footer keeps its general
+      // "Tanya pengelola" link from 1024 px, without a room).
+      const links = page.locator('main a[href*="wa.me"]');
+      await expect(links, `${size.width}`).toHaveCount(1);
+      await expect(page.locator('a[href*="wa.me"][href*="E2E-V4-A"]'), `${size.width}`).toHaveCount(1);
+      const href = (await links.first().getAttribute("href")) ?? "";
+      const text = new URL(href).searchParams.get("text") ?? "";
+      expect(text, `${size.width}`).toContain("E2E-V4-A");
+      expect(text.trim().split("\n").at(-1), `${size.width}`).toMatch(/\/kamar\/E2E-V4-A$/);
+      await expect(links.first()).toBeVisible();
+    }
+  });
+
+  test("the head and the JSON-LD are the same with and without 'Yang perlu diketahui' (R14.2; metadata unchanged)", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 123456 });
+    const read = async () => {
+      await page.goto("/kamar/E2E-V4-A");
+      await expect(page.getByTestId("site-location")).toBeVisible();
+      return page.evaluate(() => ({
+        title: document.title,
+        meta: Array.from(document.head.querySelectorAll("meta[name], meta[property], link[rel=canonical]")).map((el) =>
+          [el.getAttribute("name") ?? el.getAttribute("property") ?? el.getAttribute("rel"), el.getAttribute("content") ?? el.getAttribute("href")].join("="),
+        ),
+        jsonLd: document.querySelector('[data-testid="room-json-ld"]')?.textContent ?? null,
+      }));
+    };
+    const before = await read();
+    expect(before.jsonLd).not.toBeNull();
+    await expect(page.getByTestId("room-know")).toHaveCount(0);
+    await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await seedFaq("pembayaran", "Bisa masuk tengah bulan? (uji)");
+    const after = await read();
+    await expect(page.getByTestId("room-know")).toBeVisible();
+    expect(after).toEqual(before);
+    expect(after.jsonLd).not.toContain("(uji)");
+    expect(after.meta.join("\n")).not.toContain("(uji)");
+  });
+});
+
 test.describe("public status pill in the panel (public-figma-v4 Task 3)", () => {
   test("the panel pill keeps its 13 px type and the shared dark 'Terisi' colours (R1.7)", async ({ page, context }) => {
     await signInAsManager(context);

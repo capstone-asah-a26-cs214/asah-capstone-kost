@@ -62,7 +62,11 @@ async function checkPagesAndRoutes(page: Page, context: BrowserContext, request:
   const room = await page.goto(`/kamar/${CODE}`);
   expect(room?.status()).toBe(200);
   await expect(page).toHaveTitle(`Kamar ${CODE} (Standar) | Kost Umik Susi`);
-  await expect(page.getByText("Rp750.000 per bulan")).toBeVisible();
+  // public-figma-v4 Task 11 (design.md 6.5 [asumsi Task 11] (e)): below
+  // 1024 px the price shows in the bar; the summary keeps the same text.
+  await expect(page.getByTestId("whatsapp-bar-price")).toHaveText("Rp750.000");
+  await expect(page.getByTestId("whatsapp-bar-price")).toBeVisible();
+  await expect(page.getByTestId("room-price")).toHaveText("Rp750.000 per bulan");
 
   const photo = await request.get(PHOTO_PATH);
   expect(photo.status()).toBe(200);

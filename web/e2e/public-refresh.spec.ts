@@ -20,7 +20,6 @@ const PUBLIC_ACCENT = rgb(PUBLIC_THEME_OVERRIDES.accent);
 const PUBLIC_PAGE = rgb(PUBLIC_THEME_OVERRIDES.page);
 // public-redesign R2.5: the public pages also override the ink colours.
 const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
-const PUBLIC_INK_3 = rgb(PUBLIC_THEME_OVERRIDES["ink-3"]);
 // public-redesign: the navy sign token (globals.css, locked by
 // design-tokens.test.ts) and white text on it.
 const SIGN = rgb("#123057");
@@ -738,24 +737,34 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     expect(await rooms.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
   });
 
-  test("the room page keeps the accent for the WhatsApp button only (R2.3, R3.4)", async ({ page }) => {
+  // public-figma-v4 Task 11 (R14.4, R14.5) replaced "the room page keeps the
+  // accent for the WhatsApp button only": the WhatsApp button is the one blue
+  // fill, on the white bar, with the price in blue.
+  test("the room page has the blue WhatsApp button as its one fill, on a white bar with a blue price (public-figma-v4 R14.4)", async ({
+    page,
+  }) => {
     await page.goto("/kamar/E2E-R-01");
     const button = page.getByTestId("whatsapp-button").first();
     await expect(button).toBeVisible();
-    expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
-    expect(await button.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
-    // public-redesign R7.1, R7.3: the price sits on the navy board and in the
-    // navy bar, so it is white there; the button text stays ink on yellow.
-    expect(await button.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
+    await expect.poll(() => button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
+    expect(await button.evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
     const publicWrapper = page.locator('[data-theme="public"]');
-    await expect(publicWrapper.getByTestId("room-price")).toBeVisible();
-    expect(await publicWrapper.getByTestId("room-sign-board").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
-    expect(await publicWrapper.getByTestId("room-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
-    expect(await publicWrapper.getByTestId("whatsapp-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
-    expect(await publicWrapper.getByTestId("whatsapp-bar").locator("p").first().evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
+    expect(await publicWrapper.getByTestId("room-sheet").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
+    expect(await publicWrapper.getByTestId("whatsapp-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
+    expect(await publicWrapper.getByTestId("whatsapp-bar").locator("p").first().evaluate((el) => getComputedStyle(el).color)).toBe(
+      rgb("#2563EB"),
+    );
+    // No accent fill and no navy board on the page.
+    expect(
+      await page.evaluate(
+        (accent) => Array.from(document.querySelectorAll("main *")).filter((el) => getComputedStyle(el).backgroundColor === accent).length,
+        PUBLIC_ACCENT,
+      ),
+    ).toBe(0);
+    await expect(publicWrapper.getByTestId("room-sign-board")).toHaveCount(0);
     const check = publicWrapper.getByTestId("facility").first().locator("svg");
     await expect(publicWrapper.getByTestId("facility").first()).toBeVisible();
-    expect(await check.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK_3);
+    expect(await check.evaluate((el) => getComputedStyle(el).color)).toBe(rgb("#2563EB"));
   });
 
   // public-figma-v4 Task 10 (FV12) replaced "…; the ask block is a white card

@@ -206,9 +206,13 @@ type Props = {
   whatsappNumber: string | null;
   kostName: string;
   hasStickyBar?: boolean;
+  // public-figma-v4 R14.6 (Q12; design.md 6.5 [turunan FV14]): on a room page
+  // the launcher is not rendered below 1024 px; the panel opens from the
+  // chatbot button in the bar, and focus goes back to that button on close.
+  hideLauncherBelow?: "lg";
 };
 
-export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false }: Props) {
+export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hideLauncherBelow }: Props) {
   const panelId = useId();
   const titleId = useId();
   const inputId = useId();
@@ -271,7 +275,14 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false }: P
     })();
   }, []);
 
+  const launcherHidden = hideLauncherBelow === "lg" && isCompact;
+  // The element that opened the panel, for focus on close when there is no
+  // launcher to return to (design.md 6.5 [asumsi Task 11] (j)).
+  const openerRef = useRef<HTMLElement | null>(null);
+
   const openPanel = useCallback(() => {
+    const active = document.activeElement;
+    openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
     setIsOpen(true);
     triggerWarmup();
   }, [triggerWarmup]);
@@ -279,7 +290,13 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false }: P
   const closePanel = useCallback(() => {
     setIsOpen(false);
     window.requestAnimationFrame(() => {
-      launcherRef.current?.focus();
+      if (launcherRef.current) {
+        launcherRef.current.focus();
+        return;
+      }
+      const opener = openerRef.current;
+      if (opener?.isConnected) opener.focus();
+      else document.querySelector<HTMLElement>("main")?.focus();
     });
   }, []);
 
@@ -534,7 +551,8 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false }: P
   const latestReplyText = lastTurn?.role === "assistant" ? lastTurn.content : "";
 
   const launcherBottomPx = isCompact ? (hasStickyBar ? barOffsetPx : 16) : 24;
-  const panelBottomPx = launcherBottomPx + LAUNCHER_SIZE_PX + LAUNCHER_GAP_PX;
+  // Without a launcher the floating panel (768-1023 px) sits 12 px above the bar.
+  const panelBottomPx = launcherHidden ? launcherBottomPx : launcherBottomPx + LAUNCHER_SIZE_PX + LAUNCHER_GAP_PX;
   const launcherStyle =
     hasStickyBar && isCompact ? { bottom: `${barOffsetPx}px` } : undefined;
   const panelStyle = !isMobile
@@ -546,6 +564,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false }: P
 
   return (
     <div data-testid="chat-widget" className="print:hidden">
+      {!launcherHidden && (
       <button
         ref={launcherRef}
         type="button"
@@ -570,6 +589,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false }: P
           </>
         )}
       </button>
+      )}
 
       {isOpen && (
         <div

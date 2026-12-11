@@ -453,7 +453,8 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       });
       expect(galleryMetrics.renderedWidth).toBeLessThanOrEqual(galleryMetrics.naturalWidth + 1);
       if (vp.width < 768) {
-        expect(Math.round(galleryMetrics.renderedHeight)).toBe(270);
+        // public-figma-v4 Task 11 (design.md 6.5 [asumsi Task 11] (f)): 320 px.
+        expect(Math.round(galleryMetrics.renderedHeight)).toBe(320);
         // Dots sit on the photo, bottom centre (3 December 2026).
         await expect(page.getByTestId("gallery-dots")).toBeVisible();
         const dotsBox = await page.getByTestId("gallery-dots").boundingBox();
@@ -482,38 +483,40 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         position: getComputedStyle(el).position,
       }));
       const detailLauncher = page.getByRole("button", { name: "Buka chatbot" });
-      await expect(detailLauncher).toBeVisible();
 
       if (vp.stickyBottomBar) {
         expect(barPos).toBe("sticky");
         expect(railPos.display).toBe("contents");
-        // public-redesign R7.1, R7.3: the navy board comes before the gallery,
-        // and the bar is navy.
-        const signBoardBox = await page.getByTestId("room-sign-board").boundingBox();
+        // public-figma-v4 Task 11 (R14.1, R14.4, R14.6) replaced "the navy
+        // board comes before the gallery, the bar is navy, and the launcher
+        // does not overlap the bar": the gallery comes first, the bar is
+        // white, and the launcher is not rendered; the chatbot button sits in
+        // the bar, beside the WhatsApp button, without overlapping it.
+        const sheetTop = (await page.getByTestId("room-sheet").boundingBox())?.y ?? 0;
         const galleryTop = (await page.getByTestId("gallery").boundingBox())?.y ?? 0;
-        expect((signBoardBox?.y ?? 0) + (signBoardBox?.height ?? 0)).toBeLessThanOrEqual(galleryTop + 1);
+        expect(galleryTop).toBeLessThan(sheetTop);
         expect(await page.getByTestId("whatsapp-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-          "rgb(18, 48, 87)",
+          "rgb(255, 255, 255)",
         );
-
-        // Launcher MUST NOT overlap the sticky WhatsApp bar or WhatsApp button (360 & 768).
-        const lBox = await detailLauncher.boundingBox();
+        await expect(detailLauncher).toHaveCount(0);
+        const chatbotBox = await page.getByTestId("room-chatbot-button-compact").boundingBox();
         const bBox = await page.getByTestId("whatsapp-bar").boundingBox();
         const waBtnBox = await page.getByTestId("whatsapp-button").boundingBox();
-        expect(lBox && bBox && !boxesOverlap(lBox, bBox), `launcher overlaps bar at ${vp.name}`).toBe(true);
-        expect(lBox && waBtnBox && !boxesOverlap(lBox, waBtnBox), `launcher overlaps WA button at ${vp.name}`).toBe(
+        expect(chatbotBox && waBtnBox && !boxesOverlap(chatbotBox, waBtnBox), `chatbot overlaps WA button at ${vp.name}`).toBe(
           true,
         );
-        expect((lBox?.y ?? 0) + (lBox?.height ?? 0)).toBeLessThanOrEqual((bBox?.y ?? 0) + 1);
+        expect(chatbotBox?.y ?? 0).toBeGreaterThanOrEqual((bBox?.y ?? 0) - 1);
       } else {
+        await expect(detailLauncher).toBeVisible();
         expect(barPos).toBe("static");
         expect(railPos.position).toBe("sticky");
         const galleryBox = await page.getByTestId("gallery").boundingBox();
         const panelBox = await page.getByTestId("room-summary-panel").boundingBox();
         expect(panelBox?.x ?? 0).toBeGreaterThanOrEqual((galleryBox?.x ?? 0) + (galleryBox?.width ?? 0) - 1);
-        // public-redesign R7.4: the sticky board on the right is navy.
+        // public-figma-v4 Task 11 (R17.3) replaced "the sticky board on the
+        // right is navy" (public-redesign R7.4): it is a white card.
         expect(await page.getByTestId("room-summary-panel").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
-          "rgb(18, 48, 87)",
+          "rgb(255, 255, 255)",
         );
 
         // ShareRoom link input spans full card width underneath QR on desktop (D2).
@@ -560,17 +563,16 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       expect(res?.status()).toBe(200);
       await page.evaluate(() => document.fonts.ready);
       const launcher = page.getByTestId("chat-widget-toggle");
-      await expect(launcher).toBeVisible();
       if (vp.stickyBottomBar) {
-        // The launcher rises above the bar once the bar is measured.
-        await expect
-          .poll(async () => {
-            const l = await launcher.boundingBox();
-            const b = await page.getByTestId("whatsapp-bar").boundingBox();
-            return l && b ? l.y + l.height <= b.y + 1 : false;
-          })
-          .toBe(true);
+        // public-figma-v4 Task 11 (R14.6) replaced "the launcher rises above
+        // the bar": below 1024 px the room page has no launcher (the chatbot
+        // button sits in the bar), so it can cover no gallery control.
+        await expect(page.getByTestId("chat-widget")).toBeAttached();
+        await expect(launcher).toHaveCount(0);
+        await expect(page.getByTestId("room-chatbot-button-compact")).toBeVisible();
+        return;
       }
+      await expect(launcher).toBeVisible();
 
       const result = await page.evaluate(async () => {
         const CONTROLS = [
@@ -904,10 +906,17 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
           "/biaya-dan-aturan": page.locator('[data-testid="faq-sign-board"], [data-testid="public-faq-empty"]').first(),
         }[pagePath];
         await expect(ready!).toBeVisible();
-        await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
+        // public-figma-v4 Task 11 (R14.6): below 1024 px the room page has no
+        // launcher; the chatbot button sits in the bar.
+        if (pagePath.startsWith("/kamar")) {
+          await expect(page.getByTestId("chat-widget")).toBeAttached();
+          await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
+        } else {
+          await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
+        }
         // public-figma-v4 Task 10 (R15.13, R16.2): the home page has its own
         // sticky bar below 768 px; both bars carry data-sticky-bar.
-        if ((pagePath.startsWith("/kamar") && size.width < 1024) || (pagePath === "/" && size.width < 768)) {
+        if (pagePath === "/" && size.width < 768) {
           const launcher = page.getByTestId("chat-widget-toggle");
           await expect(launcher).toBeVisible();
           await expect
@@ -1239,5 +1248,12 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
     await page.goto(`${serverUrl(NO_ML_PORT)}/kamar/CONTOH-01`);
     await expect(page.getByTestId("chat-widget")).toHaveCount(0);
     await expect(page.getByTestId("room-chatbot-button")).toHaveCount(0);
+    // public-figma-v4 Task 11 (R14.5): the bar has no chatbot button either,
+    // and keeps the one WhatsApp link, at 360 px too.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`${serverUrl(NO_ML_PORT)}/kamar/CONTOH-01`);
+    await expect(page.getByTestId("room-chatbot-button-compact")).toHaveCount(0);
+    await expect(page.getByTestId("whatsapp-bar").getByTestId("whatsapp-button")).toBeVisible();
+    await expect(page.locator('main a[href*="wa.me"]')).toHaveCount(1);
   });
 });

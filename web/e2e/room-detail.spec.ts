@@ -108,7 +108,9 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     // The location card with the configured address (R5.1).
     await expect(page.getByTestId("site-address")).toHaveText(SERVER_ENV.KOST_ADDRESS);
 
-    const back = page.getByRole("link", { name: "Semua kamar" });
+    // public-figma-v4 Task 11 (R14.1): the round "Kembali" button on the photo
+    // replaced the "Semua kamar" link above the board on a phone.
+    const back = page.getByRole("link", { name: "Kembali ke katalog" });
     await expect(back).toHaveAttribute("href", "/");
     expect((await back.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
     await expectFitsPhoneWidth(page);
@@ -139,7 +141,7 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     const first = photos.first().locator("img");
     await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
     const photoBox = await first.boundingBox();
-    expect(Math.round(photoBox?.height ?? 0)).toBe(270);
+    expect(Math.round(photoBox?.height ?? 0)).toBe(320);
 
     // The dots sit ON the photo, bottom centre, in a dark translucent pill,
     // and leave no empty row under the photo (C11, responsive-public R3.3).
@@ -158,7 +160,7 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     // Black at 45 % opacity, however the browser spells the computed colour.
     expect(pillColor).toMatch(/^\w+\(0[ ,]+0[ ,]+0[ ,/]+0\.45\)$/);
     const galleryWrap = page.getByTestId("gallery").locator("xpath=..");
-    expect(Math.round((await galleryWrap.boundingBox())?.height ?? 0)).toBe(270);
+    expect(Math.round((await galleryWrap.boundingBox())?.height ?? 0)).toBe(320);
 
     // The row scrolls inside itself; the page does not (R7.1).
     await dots.nth(2).click();
@@ -192,7 +194,7 @@ test.describe("the room page /kamar/{code} at 360 px (public-catalog task 9)", (
     await expect(failed).toBeVisible();
     await expect(failed).toContainText("Foto kamar E2E-D-A1");
     await expect(failed).toContainText("Foto belum bisa dimuat.");
-    expect(Math.round((await failed.boundingBox())?.height ?? 0)).toBe(270);
+    expect(Math.round((await failed.boundingBox())?.height ?? 0)).toBe(320);
     await expect(page.getByTestId("room-price")).toHaveText("Rp850.000 per bulan");
     await expect(page.getByTestId("facility").first()).toBeVisible();
   });
@@ -671,54 +673,72 @@ const SIGN = rgb("#123057");
 const SIGN_INK_2 = rgb("#C9D6E8");
 const WHITE = "rgb(255, 255, 255)";
 const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
-const PUBLIC_ACCENT = rgb(PUBLIC_THEME_OVERRIDES.accent);
+// public-figma-v4 (docs/tampilan.md): blue, strong blue, light blue.
+const PRIMARY = rgb("#2563EB");
+const PRIMARY_SOFT = rgb("#E8EFFE");
+const PRIMARY_STRONG = rgb("#1D4ED8");
+const INK_3 = rgb(PUBLIC_THEME_OVERRIDES["ink-3"]);
 
 const top = async (page: Page, testId: string) => (await page.getByTestId(testId).first().boundingBox())?.y ?? -1;
 
 test.describe("the room page in the public style (public-redesign Task 8)", () => {
-  test("at 360x800 the navy board comes before the gallery and the first photo stays on the first screen (R7.1, PD7)", async ({
+  // public-figma-v4 Task 11 (R14.1, R14.2, Q7) replaced "the navy board comes
+  // before the gallery" (public-redesign R7.1, PD7).
+  test("at 360x800 the gallery comes first with round Kembali and Bagikan buttons, the white sheet overlaps it, and the first photo stays on the first screen (R14.1, R14.2, R14.9)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await openRoom(page, "E2E-D-A1");
 
-    const board = page.getByTestId("room-sign-board");
-    await expect(board).toBeVisible();
-    expect(await board.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
-    // The board spans the phone width, like the gallery under it.
-    expect((await board.boundingBox())?.width).toBe(360);
-    // The plate, type, H1, price, status, and date, in that order, in white
-    // or sign-ink-2 on navy.
-    const plate = page.getByTestId("room-code-plate");
-    await expect(plate).toHaveText("E2E-D-A1");
-    expect(await plate.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).borderTopColor])).toEqual([
-      WHITE,
-      WHITE,
-    ]);
-    expect(await page.getByTestId("room-title").evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
-    expect(await page.getByTestId("room-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(
-      WHITE,
-    );
-    expect(await page.getByTestId("status-note").evaluate((el) => getComputedStyle(el).color)).toBe(SIGN_INK_2);
-    for (const inside of ["room-code-plate", "room-title", "room-price", "status-note"]) {
-      expect(await board.locator(`[data-testid="${inside}"]`).count(), inside).toBe(1);
+    const gallery = page.getByTestId("gallery");
+    expect((await gallery.boundingBox())?.y).toBe(0);
+    expect((await gallery.boundingBox())?.width).toBe(360);
+    // The round buttons on the photo: 44 px, white, named for screen readers.
+    const back = page.getByRole("link", { name: "Kembali ke katalog" });
+    const share = page.getByRole("link", { name: "Bagikan kamar ini" });
+    await expect(back).toHaveAttribute("href", "/");
+    await expect(share).toHaveAttribute("href", "#bagikan");
+    for (const button of [back, share]) {
+      const box = await button.boundingBox();
+      expect(Math.round(box?.width ?? 0)).toBe(44);
+      expect(Math.round(box?.height ?? 0)).toBe(44);
+      expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
     }
+    await share.click();
+    await expect(page).toHaveURL(/#bagikan$/);
+    await expect(page.getByTestId("share-room")).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 0));
 
-    // Order on a phone: back link, board, gallery, facts, facilities,
-    // location, share card.
-    const backTop = (await page.getByRole("link", { name: "Semua kamar" }).boundingBox())?.y ?? -1;
+    // The sheet: white, rounded on top, overlapping the photo by 28 px, with
+    // the pills, the H1, the house row, and the date in ink colours.
+    const sheet = page.getByTestId("room-sheet");
+    expect(await sheet.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopLeftRadius])).toEqual([
+      WHITE,
+      "28px",
+    ]);
+    const galleryBox = await gallery.boundingBox();
+    const sheetBox = await sheet.boundingBox();
+    expect(Math.round((galleryBox?.y ?? 0) + (galleryBox?.height ?? 0) - (sheetBox?.y ?? 0))).toBe(28);
+    for (const inside of ["room-code-plate", "room-title", "room-type-pill", "room-house", "status-note"]) {
+      expect(await sheet.locator(`[data-testid="${inside}"]`).count(), inside).toBe(1);
+    }
+    await expect(sheet.locator('[data-status="available"]')).toBeVisible();
+    await expect(page.getByTestId("room-type-pill")).toHaveText("Besar");
+    await expect(page.getByTestId("room-house")).toHaveText(HOUSE_LABELS.back);
+    expect(await page.getByTestId("room-title").evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
+    // The price is in the bar below 1024 px (design.md 6.5 [asumsi Task 11] (e)).
+    await expect(page.getByTestId("room-price")).toBeHidden();
+
+    // Order on a phone: gallery, sheet, facts, facilities, location, share card.
     const order = [
-      backTop,
-      await top(page, "room-sign-board"),
       await top(page, "gallery"),
+      await top(page, "room-sheet"),
       await top(page, "room-facts"),
       (await page.locator('article section[aria-labelledby="facilities-title"]').boundingBox())?.y ?? -1,
       await top(page, "site-location"),
       await top(page, "share-room"),
     ];
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    const boardBox = await board.boundingBox();
-    expect((boardBox?.y ?? 0) + (boardBox?.height ?? 0)).toBeLessThanOrEqual((await top(page, "gallery")) + 1);
 
     // PD7: the first photo is on the first screen, above the bar, so it keeps
     // priority (eager, fetchpriority high); the second photo stays lazy.
@@ -737,20 +757,40 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     await expectFitsPhoneWidth(page);
   });
 
-  test("the facts are pictogram rows on a white card (R7.2)", async ({ page }) => {
+  // public-figma-v4 Task 11 (R14.2, R14.3) replaced "the facts are pictogram
+  // rows on a white card" (public-redesign R7.2).
+  test("the spec tiles: a 48 px light blue circle, the value, then the label; three without a size, four with one (R14.2, R14.3)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
     await openRoom(page, "E2E-D-A1");
     const facts = page.getByTestId("room-facts");
     expect(await facts.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
     await expect(facts.locator("dt")).toHaveText(["Letak", "Pendingin", "Kamar mandi"]);
     await expect(facts.locator("dd")).toHaveText([HOUSE_LABELS.back, acLabel(true), "Belum dicatat"]);
-    const pictograms = facts.locator('dt > span[aria-hidden="true"]');
-    await expect(pictograms).toHaveCount(3);
-    expect(await pictograms.evaluateAll((items) => items.map((item) => item.querySelectorAll("svg").length))).toEqual([1, 1, 1]);
-    // Beside the text on a phone: the pictogram and its label share a row.
+    await expect(page.getByTestId("room-size")).toHaveCount(0);
+    const circles = facts.locator('dt > span[aria-hidden="true"]');
+    await expect(circles).toHaveCount(3);
+    expect(await circles.evaluateAll((items) => items.map((item) => item.querySelectorAll("svg").length))).toEqual([1, 1, 1]);
+    const circle = await circles.first().evaluate((el) => {
+      const style = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      return [Math.round(box.width), Math.round(box.height), style.backgroundColor];
+    });
+    expect(circle).toEqual([48, 48, PRIMARY_SOFT]);
+    // Circle above the value, value above the label, in one column.
+    const circleBox = await circles.first().boundingBox();
+    const ddBox = await facts.locator("dd").first().boundingBox();
     const dtBox = await facts.locator("dt").first().boundingBox();
-    const iconBox = await pictograms.first().boundingBox();
-    expect((iconBox?.x ?? 0) + (iconBox?.width ?? 0)).toBeLessThanOrEqual((dtBox?.x ?? 0) + 1);
-    expect(Math.abs((iconBox?.y ?? 0) - (dtBox?.y ?? 0))).toBeLessThanOrEqual(2);
+    expect((circleBox?.y ?? 0) + (circleBox?.height ?? 0)).toBeLessThanOrEqual((ddBox?.y ?? 0) + 1);
+    expect((ddBox?.y ?? 0) + (ddBox?.height ?? 0)).toBeLessThanOrEqual((dtBox?.y ?? 0) + 1);
+    await expectFitsPhoneWidth(page);
+
+    await updateRoomDocument("E2E-D-A1", { roomLengthM: 3, roomWidthM: 4 });
+    await openRoom(page, "E2E-D-A1");
+    await expect(facts.locator("dt")).toHaveText(["Letak", "Pendingin", "Kamar mandi", "Ukuran"]);
+    await expect(circles).toHaveCount(4);
+    await expectFitsPhoneWidth(page);
   });
 
   test("the facilities, location, and share cards each start with one navy pictogram (R7.8)", async ({ page }) => {
@@ -772,7 +812,10 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     }
   });
 
-  test("the bar below 1024 px is navy with light text and one yellow button, and keeps the one wa.me link (R7.3, R7.5, R11.1)", async ({
+  // public-figma-v4 Task 11 (R14.4, R14.5, R14.6) replaced "the bar below
+  // 1024 px is navy with light text and one yellow button" (public-redesign
+  // R7.3, R7.5).
+  test("the bar below 1024 px is white with a blue price, the soft 48 px chatbot button, and the one blue WhatsApp button; no launcher (R14.4–R14.6)", async ({
     page,
   }) => {
     for (const viewport of [
@@ -785,47 +828,77 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
       const look = await bar.evaluate((el) => ({
         position: getComputedStyle(el).position,
         background: getComputedStyle(el).backgroundColor,
-        onSign: el.classList.contains("on-sign"),
+        radius: getComputedStyle(el).borderTopLeftRadius,
         price: getComputedStyle(el.querySelector("p")!).color,
         note: getComputedStyle(el.querySelector('[data-testid="whatsapp-bar-note"]')!).color,
       }));
-      expect(look, `${viewport.width}`).toEqual({ position: "sticky", background: SIGN, onSign: true, price: WHITE, note: SIGN_INK_2 });
+      expect(look, `${viewport.width}`).toEqual({ position: "sticky", background: WHITE, radius: "20px", price: PRIMARY, note: INK_3 });
       await expect(bar.getByTestId("whatsapp-bar-note")).toHaveText("per bulan, tersedia");
       const button = bar.getByTestId("whatsapp-button");
-      expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
-      expect(await button.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
+      await expect.poll(() => button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PRIMARY);
+      expect(await button.evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
+      expect(Math.round((await button.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(48);
       await expect(page.locator('main a[href*="wa.me"]')).toHaveCount(1);
       // The message and the room link on its last line are unchanged (R11.1).
       await expect(button).toHaveAttribute("href", A1_CHAT);
-      const buttonBox = await button.boundingBox();
+      const chatbot = bar.getByTestId("room-chatbot-button-compact");
+      await expect(chatbot).toBeVisible();
+      await expect(chatbot).toHaveAccessibleName("Tanya chatbot soal kamar ini");
+      const chatbotLook = await chatbot.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return [Math.round(box.width), Math.round(box.height), style.backgroundColor, style.color];
+      });
+      expect(chatbotLook).toEqual([48, 48, PRIMARY_SOFT, PRIMARY_STRONG]);
+      // Everything stays inside the bar, and the floating launcher is gone.
       const barBox = await bar.boundingBox();
-      expect((buttonBox?.x ?? 0) + (buttonBox?.width ?? 0)).toBeLessThanOrEqual((barBox?.x ?? 0) + (barBox?.width ?? 0));
+      for (const inside of [button, chatbot]) {
+        const box = await inside.boundingBox();
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual((barBox?.x ?? 0) + (barBox?.width ?? 0));
+        expect(box?.x ?? -1).toBeGreaterThanOrEqual(barBox?.x ?? 0);
+      }
+      await expect(page.getByTestId("chat-widget")).toBeAttached();
+      await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${viewport.width}`).toBeLessThanOrEqual(viewport.width);
     }
   });
 
-  test("from 1024 px only the navy board sticks on the right, with the WhatsApp button and a light outlined chatbot button (R7.4)", async ({
+  // public-figma-v4 Task 11 (R17.3; design.md 6.5 [asumsi Task 11] (a))
+  // replaced "from 1024 px only the navy board sticks on the right, with the
+  // WhatsApp button and a light outlined chatbot button" (public-redesign
+  // R7.4): the same layout, in the v4 colours.
+  test("from 1024 px only the white room card sticks on the right, with the blue WhatsApp button and the outlined chatbot button (R17.3)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openRoom(page, "E2E-D-A1");
     const panel = page.getByTestId("room-summary-panel");
-    expect(await panel.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+    expect(await panel.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopLeftRadius])).toEqual([
+      WHITE,
+      "20px",
+    ]);
+    await expect(panel.getByTestId("room-price")).toBeVisible();
+    await expect(panel.getByTestId("room-price")).toHaveText("Rp850.000 per bulan");
     const button = panel.getByTestId("whatsapp-button");
     await expect(button).toBeVisible();
     // innerText leaves out the phone label, which is display: none here.
     expect((await button.innerText()).trim()).toBe("Tanya kamar ini lewat WhatsApp");
     expect(await button.evaluate((el) => Math.round(el.getBoundingClientRect().height))).toBeGreaterThanOrEqual(52);
+    await expect.poll(() => button.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PRIMARY);
     expect(await page.getByTestId("whatsapp-bar").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
     const chatbot = panel.getByTestId("room-chatbot-button");
     await expect(chatbot).toBeVisible();
+    await expect(page.getByTestId("room-chatbot-button-compact")).toBeHidden();
     expect(
       await chatbot.evaluate((el) => {
         const style = getComputedStyle(el);
         return [style.backgroundColor, style.borderTopColor, style.color];
       }),
-    ).toEqual(["rgba(0, 0, 0, 0)", SIGN_INK_2, WHITE]);
+    ).toEqual([WHITE, PRIMARY, PRIMARY]);
+    // The floating launcher shows from 1024 px.
+    await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
     // public-redesign R7.4 (owner, 10 December 2026, Task 12a): the right
-    // column holds only the navy panel; the facts sit under the gallery and
+    // column holds only the room card; the facts sit under the gallery and
     // the share card under "Lokasi", both in the left column.
     const rail = page.getByTestId("room-sticky-rail");
     expect(await rail.locator('[data-testid="room-facts"], [data-testid="share-room"]').count()).toBe(0);
@@ -845,26 +918,30 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     }
     expect(factsBox?.y ?? 0).toBeGreaterThanOrEqual((galleryBox?.y ?? 0) + (galleryBox?.height ?? 0));
     expect(shareBox?.y ?? 0).toBeGreaterThanOrEqual((locationBox?.y ?? 0) + (locationBox?.height ?? 0));
-    // Pictogram above the text, as before.
+    // The circle above the value and the label, as on a phone.
     const dtBox = await page.getByTestId("room-facts").locator("dt").first().boundingBox();
     const iconBox = await page.getByTestId("room-facts").locator('dt > span[aria-hidden="true"]').first().boundingBox();
     expect((iconBox?.y ?? 0) + (iconBox?.height ?? 0)).toBeLessThanOrEqual((dtBox?.y ?? 0) + 1);
-    expect((await page.getByTestId("room-facts").locator("dt").first().locator("xpath=..").evaluate((el) => getComputedStyle(el).paddingTop))).toBe("44px");
   });
 
-  test("every status pill on the board has a light 1 px ring; the catalogue card pill has none (owner, 10 December 2026)", async ({
+  // public-figma-v4 Task 11 replaced "every status pill on the board has a
+  // light 1 px ring" (owner, 10 December 2026): the navy board is gone, so
+  // the room page pill is the v4 pill of the catalogue card, without a ring.
+  test("the status pill of the room page has no ring at 360 and 1280 px, like the catalogue card pill (public-figma-v4 Task 11)", async ({
     page,
   }) => {
-    const RING = `${SIGN_INK_2} 0px 0px 0px 1px`;
-    for (const [code, status] of [
-      ["E2E-D-A1", "available"],
-      ["E2E-D-C1", "occupied"],
-      ["E2E-D-B1", "unconfirmed"],
-    ] as const) {
-      await openRoom(page, code);
-      const pill = page.getByTestId("room-sign-board").locator(`[data-status="${status}"]`);
-      await expect(pill, code).toBeVisible();
-      expect(await pill.evaluate((el) => getComputedStyle(el).boxShadow), code).toContain(RING);
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const [code, status] of [
+        ["E2E-D-A1", "available"],
+        ["E2E-D-C1", "occupied"],
+        ["E2E-D-B1", "unconfirmed"],
+      ] as const) {
+        await openRoom(page, code);
+        const pill = page.getByTestId("room-sheet").locator(`[data-status="${status}"]`);
+        await expect(pill, `${code} ${width}`).toBeVisible();
+        expect(await pill.evaluate((el) => getComputedStyle(el).boxShadow), `${code} ${width}`).not.toContain(SIGN_INK_2);
+      }
     }
     // public-figma-v4 Task 7 (Q4): the occupied card shows with a matching filter.
     await page.goto("/?ac=tidak");

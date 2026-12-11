@@ -10,13 +10,16 @@ import { ShareLink } from "./share-link";
 
 export const SHARE_ROOM_TITLE = "Bagikan kamar ini";
 export const SHARE_ROOM_LINK_LABEL = "Tautan kamar ini";
+// public-figma-v4 R14.1: the round "Bagikan" button on the photo leads here.
+export const SHARE_ROOM_ANCHOR = "bagikan";
 
 export function ShareRoom({ url, className }: { url: string; className?: string }) {
   return (
     <section
+      id={SHARE_ROOM_ANCHOR}
       aria-labelledby="share-room-title"
       data-testid="share-room"
-      className={`space-y-3 rounded-2xl border border-card-line bg-surface p-4${className ? ` ${className}` : ""}`}
+      className={`space-y-3 rounded-[20px] bg-surface p-5 shadow-card${className ? ` ${className}` : ""}`}
     >
       <PanelTitle id="share-room-title" icon={<ShareIcon className="h-5 w-5" />}>
         {SHARE_ROOM_TITLE}

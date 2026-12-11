@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { JsonLd } from "@/components/catalog/json-ld";
-import { PublicFaqLink } from "@/components/catalog/public-faq-link";
 import { RoomDetailPage } from "@/components/catalog/room-detail-view";
+import { RoomKnowSection } from "@/components/catalog/room-know";
 import { SimilarRoomsSection } from "@/components/catalog/similar-rooms";
 import { BACK_TO_CATALOG_LABEL } from "@/lib/not-found-text";
 import { getConfig } from "@/lib/server/config";
@@ -84,9 +84,12 @@ async function RoomDetail({ params }: Props) {
         shareUrl={appendTrafficSource(roomPageUrl(publicBaseUrl, room.code), "tautan")}
         publicBaseUrl={publicBaseUrl}
         chatbotEnabled={mlBaseUrl !== null}
-        faqLinkSlot={
+        knowSlot={
+          // public-figma-v4 R10, R14.2: "Yang perlu diketahui" from the
+          // profile and verified FAQ entries, read in its own boundary, so
+          // the room, its metadata, and its JSON-LD never wait for it.
           <Suspense fallback={null}>
-            <PublicFaqLink variant="room" />
+            <RoomKnowSection />
           </Suspense>
         }
         similarRoomsSlot={

@@ -47,11 +47,12 @@ describe("public component class strings (public-redesign R2.7)", () => {
 
   it("never put white text on the accent fill, and give every accent fill ink text and an ink edge (K1)", () => {
     const fills = scan((literal) => hasClass(literal, "bg-accent"));
-    // public-figma-v4 Task 5 removed the banner's accent button, so two fills
-    // are left in the components (the yellow banner pill lives in
-    // public-button.ts as ACCENT_ON_PRIMARY_PILL, tested there). The floor
-    // only proves the scan still finds fills.
-    expect(fills.length).toBeGreaterThanOrEqual(2);
+    // public-figma-v4 Task 5 removed the banner's accent button and Task 11
+    // made the room WhatsApp button blue, so one fill is left in the
+    // components (the yellow banner pill lives in public-button.ts as
+    // ACCENT_ON_PRIMARY_PILL, tested there). The floor only proves the scan
+    // still finds fills.
+    expect(fills.length).toBeGreaterThanOrEqual(1);
     for (const { file, literal } of fills) {
       expect(hasClass(literal, "text-surface") || hasClass(literal, "text-white"), `${file}: ${literal}`).toBe(false);
       expect(hasClass(literal, "text-ink"), `${file}: ${literal}`).toBe(true);

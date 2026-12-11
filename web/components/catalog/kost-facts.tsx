@@ -12,7 +12,8 @@ import type { FaqTopic } from "@/lib/schemas/faq";
 
 export const KOST_FACTS_TITLE = "Kenapa di sini";
 
-const ICONS: Partial<Record<FaqTopic, ComponentType<{ className?: string }>>> = {
+// Shared with "Yang perlu diketahui" on a room page (room-know.tsx).
+export const KOST_FACT_ICONS: Partial<Record<FaqTopic, ComponentType<{ className?: string }>>> = {
   jaminan: BanknoteIcon,
   jam_malam: ClockIcon,
   listrik: BoltIcon,
@@ -30,7 +31,7 @@ export function KostFacts({ facts, className = "" }: { facts: readonly KostFact[
       </h2>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-1">
         {facts.map((fact) => {
-          const Icon = ICONS[fact.topic] ?? BoltIcon;
+          const Icon = KOST_FACT_ICONS[fact.topic] ?? BoltIcon;
           return (
             <li
               key={fact.topic}

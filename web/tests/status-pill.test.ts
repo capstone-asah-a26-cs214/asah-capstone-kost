@@ -87,10 +87,13 @@ describe("StatusPill on the sign board", () => {
     expect(contrast(PUBLIC_THEME_OVERRIDES["unconfirmed-line"], sign)).toBeLessThan(3);
   });
 
-  it("is used on the sign board only: the room board's RoomStatus, not the card or the panel", () => {
+  // public-figma-v4 Task 11 removed the navy room board, so no page uses the
+  // ring any more; RoomStatus keeps the option.
+  it("is no longer used: the room page pill has no ring, like the card and the panel", () => {
     const read = (file: string) => readFileSync(path.join(webRoot, file), "utf8");
     expect(read("components/catalog/room-status.tsx")).toMatch(/<StatusPill status=\{status\} onSign=\{onSign\} \/>/);
-    expect(read("components/catalog/room-detail-view.tsx")).toMatch(/<RoomStatus [^>]*\bonSign \/>/);
+    expect(read("components/catalog/room-detail-view.tsx")).toMatch(/<StatusPill status=\{room\.status\} \/>/);
+    expect(read("components/catalog/room-detail-view.tsx")).not.toContain("onSign");
     for (const file of ["components/catalog/room-card.tsx", "components/rooms/room-list.tsx", "components/rooms/status-control.tsx"]) {
       expect(read(file), file).toMatch(/<StatusPill status=\{[^}]+\} \/>/);
       expect(read(file), file).not.toContain("onSign");

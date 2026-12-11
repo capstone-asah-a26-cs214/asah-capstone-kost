@@ -640,7 +640,11 @@ test.describe("the edit page /pengelola/kamar/{code} (room-management task 11)",
     await page.reload();
     await expect(editForm(page).getByLabel("Harga per bulan (rupiah)")).toHaveValue("900000");
     await page.goto("/kamar/E2E-RM-UBAH");
-    await expect(page.getByText("Rp900.000 per bulan")).toBeVisible();
+    // public-figma-v4 Task 11 (design.md 6.5 [asumsi Task 11] (e)): below
+    // 1024 px the price shows in the bar; the summary keeps the same text.
+    await expect(page.getByTestId("whatsapp-bar-price")).toHaveText("Rp900.000");
+    await expect(page.getByTestId("whatsapp-bar-price")).toBeVisible();
+    await expect(page.getByTestId("room-price")).toHaveText("Rp900.000 per bulan");
   });
 
   test("sends nothing when nothing changed, and shows the schema's message (R3.3)", async ({ page, context }) => {

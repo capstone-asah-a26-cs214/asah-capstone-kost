@@ -40,10 +40,12 @@ export async function SimilarRoomsSection({ room }: { room: PublicRoom }) {
       data-kind={kind}
       className="order-8 space-y-3 md:col-span-2 lg:order-none lg:col-span-12 lg:col-start-1"
     >
-      <h2 id="similar-rooms-title" className="text-lg font-bold text-ink">
+      <h2 id="similar-rooms-title" className="text-[18px] leading-[26px] font-semibold text-ink">
         {title}
       </h2>
-      <p className="text-sm text-ink-2">{note}</p>
+      {/* public-figma-v4 R14.2 (design.md 6.5 [asumsi Task 11] (d)): the note
+          as a light blue box, like Figma 25:260. */}
+      <p className="rounded-2xl bg-primary-soft px-4 py-3 text-[13px] leading-5 text-primary-strong">{note}</p>
       {/* public-redesign R6.9: the same rows as the catalogue, one column. */}
       <ul className="grid gap-3">
         {shown.map((item) => (

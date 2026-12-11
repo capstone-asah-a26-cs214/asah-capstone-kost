@@ -45,7 +45,9 @@ for (const width of [360, 1280]) {
 
     test("a room without a size shows no size and no placeholder (R2.13)", async ({ page }) => {
       await page.goto("/kamar/E2E-TANPA");
-      await expect(page.getByTestId("room-price")).toBeVisible();
+      // public-figma-v4 Task 11 (asumsi (e)): the price shows once, in the
+      // bar below 1024 px and in the room card from 1024 px.
+      await expect(page.locator('[data-testid="room-price"]:visible, [data-testid="whatsapp-bar-price"]:visible')).toHaveCount(1);
       await expect(page.getByTestId("room-size")).toHaveCount(0);
       await expect(page.locator("dl").first().locator("dt")).toHaveText(["Letak", "Pendingin", "Kamar mandi"]);
       const body = await page.locator("main").innerText();
