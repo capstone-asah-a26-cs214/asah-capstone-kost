@@ -1,17 +1,14 @@
-// The dashboard's card "Data kamar yang perlu dilengkapi" and its reminder of
-// passed dates (spec catalog-reach R1, R3.4; design 5). Plain functions over
-// the manager's shape of a room, without server or browser dependencies, so
-// the dashboard and the read-only script report-room-completeness give the
-// same answer from the same rule.
+// The rooms with missing data and the passed dates of the dashboard (spec
+// catalog-reach R1, R3.4; design 5). Plain functions over the manager's shape
+// of a room, without server or browser dependencies, so the dashboard and the
+// read-only script report-room-completeness give the same answer from the
+// same rule. panel-figma-v4 R8.1 (K7): the dashboard shows them as items of
+// "Perlu perhatian" (lib/panel-attention.ts), so the titles of the old card
+// and reminder are gone.
 
 import { isExpiredAvailableFrom } from "@/lib/available-from";
 import { isSimulatedRoom } from "@/lib/room-format";
 import type { RoomSource, RoomStatus, VerificationStatus } from "@/lib/schemas/room";
-
-export const COMPLETENESS_TITLE = "Data kamar yang perlu dilengkapi";
-export const COMPLETENESS_ALL_DONE_TEXT = "Semua data kamar aktif sudah lengkap.";
-export const COMPLETENESS_NOTE = "Kamar aktif saja, draf termasuk. Kamar simulasi tidak dihitung.";
-export const EXPIRED_AVAILABLE_FROM_TITLE = "Tanggal tersedia sudah lewat, perbarui status";
 
 // [turunan CR1] 30 days of 24 hours before the moment of counting.
 export const STALE_DAYS = 30;

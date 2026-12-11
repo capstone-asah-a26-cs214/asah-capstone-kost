@@ -321,6 +321,8 @@ describe("focus indicator and status pill (panel-figma-v4 R4.5, PF8)", () => {
 const ACCENT_ALLOWED: Record<string, string[]> = {
   "components/ui/button-class.ts": ["bg-accent", "hover:bg-accent-hover"],
   "components/panel/status-toast.tsx": ["border-accent", "text-accent"],
+  // panel-figma-v4 Task 6: the count badge of "Perlu perhatian", ink text.
+  "components/dashboard/attention-card.tsx": ["bg-accent"],
 };
 const PANEL_AND_ERROR_FILES = [
   ...listFiles("app/pengelola"),

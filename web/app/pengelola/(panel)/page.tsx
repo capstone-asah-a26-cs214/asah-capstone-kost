@@ -1,22 +1,23 @@
 import { Suspense } from "react";
-import { DashboardHeader, DashboardView, type DashboardMaintenance } from "@/components/dashboard/dashboard-view";
+import { DashboardHeader, DashboardView } from "@/components/dashboard/dashboard-view";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { LoadFailed } from "@/components/rooms/load-failed";
-import { summarizeOpenMaintenance } from "@/lib/maintenance-summary";
-import { todayWibDay } from "@/lib/schemas/maintenance-log";
+import { readDashboardExtras } from "@/lib/server/dashboard-reads";
 import { AppError } from "@/lib/server/errors";
-import { listOpenMaintenanceLogs } from "@/lib/server/maintenance-logs";
 import { summarizeDashboard } from "@/lib/server/room-dashboard";
 import { listAdminRooms, type AdminRoom } from "@/lib/server/rooms";
 import { KOST_NAME } from "@/lib/server/site";
 
-// /pengelola, the dashboard (spec room-dashboard). The session is checked by
-// AdminGate inside Suspense, with a loading view (R4.1, R4.2, R5.1). Every
-// number comes from one read of listAdminRooms per request, through the
-// functions of /pengelola/kamar, with no cache (R3.1 to R3.3). Firestore out
-// of reach gives a failure message with a retry link, never a 0 or the "no
-// active rooms" text (R5.3). Nothing here calls kost-ml (R6.5). The card of
-// open maintenance notes (spec maintenance-log R6) is a second, separate read.
+// /pengelola, the dashboard (spec room-dashboard; panel-figma-v4 R7, R8). The
+// session is checked by AdminGate inside Suspense, with a loading view (R4.1,
+// R4.2, R5.1). Every room number comes from one read of listAdminRooms per
+// request, through the functions of /pengelola/kamar, with no cache (R3.1 to
+// R3.3; panel-figma-v4 R7.2, K8). Firestore out of reach for the rooms gives
+// a failure message with a retry link, never a 0 or the "no active rooms"
+// text (R5.3). The extra reads of the dashboard (maintenance, FAQ, kost
+// profile, WhatsApp clicks) start together with the room read and settle on
+// their own (lib/server/dashboard-reads.ts; panel-figma-v4 R7.4, R7.5, R8.7).
+// Nothing here calls kost-ml (R6.5).
 
 const DASHBOARD_PATH = "/pengelola";
 // [turunan D1]
@@ -39,22 +40,12 @@ function DashboardLoading() {
   );
 }
 
-// maintenance-log R6.3: the maintenance card reads on its own; when only that
-// read fails, the card says so and the rest of the dashboard stays.
-async function readOpenMaintenance(now: Date): Promise<DashboardMaintenance> {
-  try {
-    return summarizeOpenMaintenance(await listOpenMaintenanceLogs(), todayWibDay(now));
-  } catch (error) {
-    if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") return "failed";
-    throw error;
-  }
-}
-
 async function DashboardSection() {
   // AdminGate has already waited for the request (connection()), so the
-  // current time may be read here (design "Risks").
+  // current time may be read here (design "Risks"). One `now` for every read.
   const now = new Date();
-  const maintenancePromise = readOpenMaintenance(now);
+  // Started before the room read is awaited, so both run in parallel.
+  const extrasPromise = readDashboardExtras(now);
   // panel-figma-v4 [turunan PF15]: the blue phone header with "Keluar" shows
   // on the failure view too.
   const header = <DashboardHeader kostName={KOST_NAME} today={now.toISOString()} />;
@@ -62,8 +53,8 @@ async function DashboardSection() {
   try {
     rooms = await listAdminRooms();
   } catch (error) {
-    // The maintenance read is not needed any more; its outcome is ignored.
-    void maintenancePromise.catch(() => undefined);
+    // The extra reads are not needed any more; their outcome is ignored.
+    void extrasPromise.catch(() => undefined);
     if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") {
       return (
         <div className="space-y-5">
@@ -77,7 +68,7 @@ async function DashboardSection() {
   return (
     <div className="space-y-5">
       {header}
-      <DashboardView summary={summarizeDashboard(rooms, now)} maintenance={await maintenancePromise} />
+      <DashboardView summary={summarizeDashboard(rooms, now)} extras={await extrasPromise} />
     </div>
   );
 }

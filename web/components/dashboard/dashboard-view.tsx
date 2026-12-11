@@ -1,37 +1,31 @@
 import Link from "next/link";
-import {
-  HiddenRoomsDetails,
-  NEW_ROOM_PATH,
-  NO_CATALOG_ROOMS_TEXT,
-  RoomCounts,
-  roomEditPath,
-} from "@/components/rooms/room-list";
+import { AttentionCard } from "@/components/dashboard/attention-card";
 import { SignOutButton } from "@/components/panel/sign-out-button";
-import { formatAvailableFrom } from "@/lib/available-from";
-import {
-  COMPLETENESS_ALL_DONE_TEXT,
-  COMPLETENESS_NOTE,
-  COMPLETENESS_TITLE,
-  completenessReasonText,
-  EXPIRED_AVAILABLE_FROM_TITLE,
-} from "@/lib/room-completeness";
-import type { OpenMaintenanceSummary } from "@/lib/maintenance-summary";
-import { formatWibDate, formatWibDateTime } from "@/lib/room-format";
-import {
-  MAINTENANCE_ROUTE,
-  maintenanceCategoryLabel,
-  maintenanceFilterHref,
-  maintenanceLocationLabel,
-  OPEN_STATUS_FILTER,
-} from "@/lib/schemas/maintenance-log";
+import { COUNTS_CAPTION, draftCountText, NEW_ROOM_PATH, NO_CATALOG_ROOMS_TEXT } from "@/components/rooms/room-list";
+import { buttonClass } from "@/components/ui/button-class";
+import { CheckIcon, InfoIcon, LockIcon, MessageIcon, PlusIcon } from "@/components/ui/icons";
+import { buildAttentionItems } from "@/lib/panel-attention";
+import { formatWibDate, formatWibDateTime, ROOM_STATUS_LABELS } from "@/lib/room-format";
+import type { RoomStatus } from "@/lib/schemas/room";
+import type { DashboardExtras } from "@/lib/server/dashboard-reads";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
+import type { Settled } from "@/lib/settled";
+import type { WhatsappClickTotal } from "@/lib/whatsapp-click-total";
 
-// The dashboard /pengelola (spec room-dashboard, design "DashboardView", D3
-// and D4), after docs/tampilan.md, "Dashboard /pengelola". It only shows the
-// summary it is given: every number comes from summarizeDashboard over the
-// one read of the page. The count boxes are those of /pengelola/kamar, as
-// they are (R1.3; room-management K16). Nothing here is shared publicly or
-// exported (R4.5).
+// The dashboard /pengelola (spec room-dashboard; panel-figma-v4 R7, R8, Figma
+// 28:48 and 29:278). It only shows what it is given: every room number comes
+// from summarizeDashboard over the one room read of the page (R7.2, K8), and
+// the extra reads (maintenance, FAQ, kost profile, WhatsApp clicks) arrive
+// settled, each with its own failure view (R7.5, R8.7). Nothing here is
+// shared publicly or exported (room-dashboard R4.5).
+//
+// Order on a phone: the H1, the three status boxes, the total, the
+// "Klik WhatsApp" card, the times, "Perlu perhatian". From 1024 px the
+// heading row holds "Tambah kamar" (Biru Sedang) and the WhatsApp card is the
+// fourth box of the row. panel-figma-v4 R8.1 (K7): the passed-date reminder,
+// the completeness card, the maintenance card, the simulated line, and the
+// <details> of hidden rooms left the dashboard; their content is in
+// "Perlu perhatian" (the hidden rooms stay on /pengelola/kamar, R9.6).
 
 // [turunan D3] Text of the dashboard.
 export const DASHBOARD_TITLE = "Ringkasan kamar";
@@ -49,101 +43,138 @@ export const COMPUTED_TIME_LABEL = "Angka dihitung";
 export const NO_ACTIVE_ROOMS_TEXT = NO_CATALOG_ROOMS_TEXT;
 export const ADD_ROOM_TEXT = "Tambah kamar";
 
-// room-management R12.6 and R12.7: the small label of a hidden room or of a
-// draft row in the completeness card.
-export const DRAFT_ROW_LABEL = "draf";
-export const INACTIVE_ROW_LABEL = "tidak aktif";
+// panel-figma-v4 R7.3 ([turunan PF19]): the "Klik WhatsApp" card.
+export const WHATSAPP_CLICKS_TITLE = "Klik WhatsApp";
+export const WHATSAPP_CLICKS_NOTE = "Klik dari sesi pengelola tidak dihitung. Ini bukan jumlah penyewa.";
+export const WHATSAPP_CLICKS_FAILED_TEXT = "Jumlah klik WhatsApp belum bisa dimuat.";
 
-export function hiddenRoomRowText(code: string, kind: "draft" | "inactive"): string {
-  return `Kamar ${code} · ${kind === "draft" ? DRAFT_ROW_LABEL : INACTIVE_ROW_LABEL}`;
+export function whatsappClicksPeriodText(period: WhatsappClickTotal["period"]): string {
+  return `klik tombol WhatsApp di katalog, ${period.days} hari terakhir (${formatWibDate(period.start)}–${formatWibDate(period.end)})`;
 }
 
-// The owner's wording (room-dashboard Jawaban 3).
-export function simulatedCountText(simulated: number): string {
-  return `Termasuk ${simulated} kamar simulasi.`;
-}
+// The order of room-management R1.11, as on /pengelola/kamar and the catalogue.
+const STATUS_ORDER: readonly RoomStatus[] = ["available", "unconfirmed", "occupied"];
 
-// [turunan CR13] One row of the reminder: the code and the passed date.
-export function expiredAvailableFromRowText(code: string, availableFrom: string): string {
-  return `Kamar ${code}: tanggal ${formatAvailableFrom(availableFrom)} sudah lewat`;
-}
+// The icon of each status box in a round tile of its status colours, as the
+// status pills: a check, an info sign, a lock. Never the colours of
+// "Tersedia" for "Belum terkonfirmasi" (CLAUDE.md section 7).
+const STATUS_TILE: Record<RoomStatus, { className: string; Icon: typeof CheckIcon }> = {
+  available: { className: "bg-available-bg text-available-ink", Icon: CheckIcon },
+  unconfirmed: { className: "bg-unconfirmed-bg text-unconfirmed-ink", Icon: InfoIcon },
+  occupied: { className: "bg-occupied-soft-bg text-occupied-soft-ink", Icon: LockIcon },
+};
 
-// maintenance-log R6: the card of open maintenance notes.
-export const OPEN_MAINTENANCE_TITLE = "Perawatan belum selesai";
-export const OPEN_MAINTENANCE_NONE_TEXT = "Tidak ada perawatan yang belum selesai.";
-export const OPEN_MAINTENANCE_FAILED_TEXT =
-  "Catatan perawatan belum bisa dimuat. Muat ulang halaman ini sebentar lagi.";
-export const OPEN_MAINTENANCE_LINK_TEXT = "Lihat catatan perawatan";
+const CARD_CLASS = "rounded-2xl border border-card-line bg-surface";
 
-export function openMaintenanceCountText(count: number): string {
-  return `${count} catatan perawatan belum selesai.`;
-}
-
-export function openMaintenanceRowText(location: string, categoryLabel: string, days: number): string {
-  return `${maintenanceLocationLabel(location)} · ${categoryLabel} · dilaporkan ${days} hari lalu`;
-}
-
-// "failed" when the maintenance read failed (R6.3); undefined hides the card.
-export type DashboardMaintenance = OpenMaintenanceSummary | "failed";
-
-function OpenMaintenanceCard({ maintenance }: { maintenance: DashboardMaintenance }) {
+function StatusBoxes({ summary }: { summary: DashboardSummary }) {
   return (
-    <section
-      aria-labelledby="open-maintenance-title"
-      data-testid="open-maintenance-card"
-      className="space-y-2 rounded-2xl border border-card-line bg-surface p-4"
-    >
-      <h2 id="open-maintenance-title" className="text-base font-bold text-ink">
-        {OPEN_MAINTENANCE_TITLE}
+    <section aria-labelledby="room-counts-title" className="space-y-2 lg:col-span-3">
+      <h2 id="room-counts-title" className="text-[13px] text-ink-3">
+        {COUNTS_CAPTION}
       </h2>
-      {maintenance === "failed" ? (
-        <p role="alert" data-testid="open-maintenance-failed" className="text-sm text-error-ink">
-          {OPEN_MAINTENANCE_FAILED_TEXT}
-        </p>
-      ) : maintenance.count === 0 ? (
-        <p data-testid="open-maintenance-none" className="text-sm text-ink">
-          {OPEN_MAINTENANCE_NONE_TEXT}
-        </p>
-      ) : (
-        <>
-          <p data-testid="open-maintenance-count" className="text-base font-semibold text-ink">
-            {openMaintenanceCountText(maintenance.count)}
-          </p>
-          <ul className="space-y-1">
-            {maintenance.oldest.map((row) => (
-              <li key={row.id} data-testid="open-maintenance-row" className="text-sm text-ink-2">
-                {openMaintenanceRowText(row.location, maintenanceCategoryLabel(row.category), row.days)}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {maintenance !== "failed" && (
-        <Link
-          href={maintenance.count > 0 ? maintenanceFilterHref({ status: OPEN_STATUS_FILTER }) : MAINTENANCE_ROUTE}
-          prefetch={false}
-          className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4 hover:text-primary-strong"
-        >
-          {OPEN_MAINTENANCE_LINK_TEXT}
-        </Link>
-      )}
+      <dl className="grid grid-cols-3 gap-2 lg:gap-4">
+        {STATUS_ORDER.map((status) => {
+          const { className, Icon } = STATUS_TILE[status];
+          return (
+            <div
+              key={status}
+              data-testid="room-count"
+              data-status={status}
+              className={`${CARD_CLASS} flex flex-col-reverse justify-end gap-1 p-3 lg:p-5`}
+            >
+              <dt className="text-[13px] leading-[18px] font-medium text-ink-2">{ROOM_STATUS_LABELS[status]}</dt>
+              <dd className="text-[28px] leading-9 font-bold text-ink">
+                <span aria-hidden="true" className={`mb-2 flex h-9 w-9 items-center justify-center rounded-full ${className}`}>
+                  <Icon className="h-4 w-4" />
+                </span>
+                {summary.catalog.byStatus[status]}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <p data-testid="draft-count" className="text-[13px] text-ink-2">
+        {draftCountText(summary.catalog.drafts)}
+      </p>
     </section>
   );
 }
 
-export function DashboardView({ summary, maintenance }: { summary: DashboardSummary; maintenance?: DashboardMaintenance }) {
+// R7.3, R7.5: the WhatsApp button clicks of the catalogue in the 30-day
+// window, with the period and the note; a failed read says so, never 0.
+function WhatsappClicksCard({ clicks }: { clicks: Settled<WhatsappClickTotal> }) {
+  return (
+    <section
+      aria-labelledby="whatsapp-clicks-title"
+      data-testid="whatsapp-clicks-card"
+      className={`${CARD_CLASS} flex items-start gap-3 p-4 lg:flex-col lg:p-5`}
+    >
+      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-strong">
+        <MessageIcon className="h-5 w-5" />
+      </span>
+      <div className="min-w-0">
+        {clicks.ok ? (
+          <p data-testid="whatsapp-clicks-total" className="text-[28px] leading-9 font-bold text-ink">
+            {clicks.value.total}
+          </p>
+        ) : null}
+        <h2 id="whatsapp-clicks-title" className="text-[15px] leading-[22px] font-semibold text-ink">
+          {WHATSAPP_CLICKS_TITLE}
+        </h2>
+        {clicks.ok ? (
+          <>
+            <p data-testid="whatsapp-clicks-period" className="text-[13px] leading-[18px] text-ink-2">
+              {whatsappClicksPeriodText(clicks.value.period)}
+            </p>
+            <p data-testid="whatsapp-clicks-note" className="mt-1 text-[13px] leading-[18px] text-ink-2">
+              {WHATSAPP_CLICKS_NOTE}
+            </p>
+          </>
+        ) : (
+          <p role="alert" data-testid="whatsapp-clicks-failed" className="text-[13px] leading-[18px] text-error-ink">
+            {WHATSAPP_CLICKS_FAILED_TEXT}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function DashboardView({ summary, extras }: { summary: DashboardSummary; extras: DashboardExtras }) {
   const statusTime = formatWibDateTime(summary.lastStatusUpdatedAt);
   const computedTime = formatWibDateTime(summary.computedAt);
+  const items = buildAttentionItems({
+    summary,
+    maintenance: extras.maintenance,
+    faqDrafts: extras.faqDrafts,
+    profile: extras.profile,
+  });
   return (
     <section aria-labelledby="dashboard-title" className="space-y-5">
-      <h1 id="dashboard-title" className="text-[26px] leading-tight font-extrabold">
-        {DASHBOARD_TITLE}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 id="dashboard-title" className="text-[26px] leading-[34px] font-bold lg:text-[30px] lg:leading-[38px]">
+          {DASHBOARD_TITLE}
+        </h1>
+        {/* [turunan PF19] From 1024 px the one filled button of the screen. */}
+        <Link
+          href={NEW_ROOM_PATH}
+          data-testid="dashboard-add-room"
+          className={`${buttonClass({ variant: "primary", size: "md" })} max-lg:hidden`}
+        >
+          <PlusIcon className="h-4 w-4" />
+          {ADD_ROOM_TEXT}
+        </Link>
+      </div>
 
-      <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
+      <div className="grid gap-4 lg:grid-cols-4 lg:items-start">
+        <StatusBoxes summary={summary} />
+        <WhatsappClicksCard clicks={extras.whatsappClicks} />
+      </div>
+
+      <div className={`${CARD_CLASS} space-y-2 p-4`}>
         <p data-testid="room-total" className="flex items-baseline gap-2 text-ink">
-          <span className="text-[28px] leading-none font-extrabold">{summary.total}</span>
-          <span className="text-base font-semibold">{TOTAL_LABEL}</span>
+          <span className="text-[28px] leading-none font-bold">{summary.total}</span>
+          <span className="text-[15px] font-semibold">{TOTAL_LABEL}</span>
         </p>
         <p className="text-[13px] text-ink-2">{TOTAL_NOTE}</p>
         {summary.total === 0 && (
@@ -151,142 +182,34 @@ export function DashboardView({ summary, maintenance }: { summary: DashboardSumm
             <p data-testid="no-active-rooms" className="text-ink">
               {NO_ACTIVE_ROOMS_TEXT}
             </p>
-            <Link
-              href={NEW_ROOM_PATH}
-              className="inline-flex h-12 items-center rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong"
-            >
+            {/* [turunan PF19] Below 1024 px only: from there the heading row
+                holds the same button, and a screen has one filled button. */}
+            <Link href={NEW_ROOM_PATH} className={`${buttonClass({ variant: "primary", size: "lg" })} lg:hidden`}>
               {ADD_ROOM_TEXT}
             </Link>
           </div>
         )}
+        <dl className="grid gap-2 border-t border-card-line pt-3 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-[13px] text-ink-3">{STATUS_TIME_LABEL}</dt>
+            <dd data-testid="status-updated-at" className="font-semibold text-ink">
+              {statusTime !== null && summary.lastStatusUpdatedAt !== null ? (
+                <time dateTime={summary.lastStatusUpdatedAt}>{statusTime}</time>
+              ) : (
+                NO_STATUS_TIME_TEXT
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[13px] text-ink-3">{COMPUTED_TIME_LABEL}</dt>
+            <dd data-testid="computed-at" className="font-semibold text-ink">
+              <time dateTime={summary.computedAt}>{computedTime}</time>
+            </dd>
+          </div>
+        </dl>
       </div>
 
-      <RoomCounts counts={summary.catalog} />
-
-      {summary.simulated > 0 && (
-        <div className="space-y-1 text-[13px] text-ink-2">
-          <p data-testid="simulated-count">{simulatedCountText(summary.simulated)}</p>
-        </div>
-      )}
-
-      {/* room-management R12.6: drafts and inactive rooms behind one button,
-          none when there are none. Links not prefetched, as below. */}
-      {summary.hiddenRooms.length > 0 && (
-        <HiddenRoomsDetails hidden={summary.hiddenRooms.length} testId="dashboard-hidden-rooms">
-          <ul className="space-y-1 rounded-2xl border border-card-line bg-surface p-4">
-            {summary.hiddenRooms.map((room) => (
-              <li key={room.code}>
-                <Link
-                  href={roomEditPath(encodeURIComponent(room.code))}
-                  prefetch={false}
-                  data-testid="dashboard-hidden-room"
-                  data-code={room.code}
-                  data-kind={room.kind}
-                  className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4 hover:text-primary-strong"
-                >
-                  {hiddenRoomRowText(room.code, room.kind)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </HiddenRoomsDetails>
-      )}
-
-      {/* The links to a room's edit page are not prefetched: a prefetch made
-          the standalone server write that page's shell, with the room code,
-          to .next/server/route-cache on disk (catalog-reach R10, found by
-          e2e/standalone-restart.spec.ts; CLAUDE.md section 11 allows only
-          shells without room data there). */}
-      {summary.expiredAvailability.length > 0 && (
-        <section
-          aria-labelledby="expired-available-from-title"
-          data-testid="expired-available-from"
-          className="space-y-2 rounded-2xl border border-unconfirmed-line bg-unconfirmed-bg p-4"
-        >
-          <h2 id="expired-available-from-title" className="text-base font-bold text-ink">
-            {EXPIRED_AVAILABLE_FROM_TITLE}
-          </h2>
-          <ul className="space-y-1">
-            {summary.expiredAvailability.map((item) => (
-              <li key={item.code}>
-                <Link
-                  href={roomEditPath(encodeURIComponent(item.code))}
-                  prefetch={false}
-                  data-testid="expired-available-from-row"
-                  className="inline-flex min-h-11 items-center gap-2 text-base font-semibold text-unconfirmed-ink underline underline-offset-4"
-                >
-                  {expiredAvailableFromRowText(item.code, item.availableFrom)}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section
-        aria-labelledby="completeness-title"
-        data-testid="completeness-card"
-        className="space-y-2 rounded-2xl border border-card-line bg-surface p-4"
-      >
-        <h2 id="completeness-title" className="text-base font-bold text-ink">
-          {COMPLETENESS_TITLE}
-        </h2>
-        <p className="text-[13px] text-ink-2">{COMPLETENESS_NOTE}</p>
-        {summary.incompleteRooms.length === 0 ? (
-          <p data-testid="completeness-all-done" className="text-sm text-ink">
-            {COMPLETENESS_ALL_DONE_TEXT}
-          </p>
-        ) : (
-          <ul className="divide-y divide-card-line">
-            {summary.incompleteRooms.map((issue) => (
-              <li key={issue.code}>
-                <Link
-                  href={roomEditPath(encodeURIComponent(issue.code))}
-                  prefetch={false}
-                  data-testid="completeness-row"
-                  data-code={issue.code}
-                  className="flex min-h-11 flex-col justify-center py-2 hover:text-primary-strong"
-                >
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-bold text-primary underline underline-offset-4">Kamar {issue.code}</span>
-                    {issue.isDraft && (
-                      <span
-                        data-testid="completeness-draft"
-                        className="inline-flex items-center rounded-full border border-dashed border-control-line px-2 py-0.5 text-[12px] leading-none font-semibold text-ink-2"
-                      >
-                        {DRAFT_ROW_LABEL}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-[13px] text-ink-2">{completenessReasonText(issue.reasons)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {maintenance !== undefined && <OpenMaintenanceCard maintenance={maintenance} />}
-
-      <dl className="space-y-2 rounded-2xl border border-card-line bg-surface p-4 text-sm">
-        <div>
-          <dt className="text-[13px] text-ink-3">{STATUS_TIME_LABEL}</dt>
-          <dd data-testid="status-updated-at" className="font-semibold text-ink">
-            {statusTime !== null && summary.lastStatusUpdatedAt !== null ? (
-              <time dateTime={summary.lastStatusUpdatedAt}>{statusTime}</time>
-            ) : (
-              NO_STATUS_TIME_TEXT
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[13px] text-ink-3">{COMPUTED_TIME_LABEL}</dt>
-          <dd data-testid="computed-at" className="font-semibold text-ink">
-            <time dateTime={summary.computedAt}>{computedTime}</time>
-          </dd>
-        </div>
-      </dl>
-
+      <AttentionCard items={items} />
     </section>
   );
 }

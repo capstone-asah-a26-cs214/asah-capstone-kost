@@ -1,12 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DashboardView, expiredAvailableFromRowText } from "@/components/dashboard/dashboard-view";
+import { DashboardView } from "@/components/dashboard/dashboard-view";
+import { expiredDateText } from "@/lib/panel-attention";
+import { settledOk } from "@/lib/settled";
 import {
-  COMPLETENESS_ALL_DONE_TEXT,
-  COMPLETENESS_TITLE,
   type CompletenessRoom,
-  EXPIRED_AVAILABLE_FROM_TITLE,
   completenessReasonText,
   expiredAvailableFromRooms,
   roomCompletenessIssues,
@@ -123,30 +122,42 @@ function summary(fields: Partial<DashboardSummary>): DashboardSummary {
   };
 }
 
-const render = (value: DashboardSummary) => renderToStaticMarkup(createElement(DashboardView, { summary: value }));
+const render = (value: DashboardSummary) =>
+  renderToStaticMarkup(
+    createElement(DashboardView, {
+      summary: value,
+      extras: {
+        maintenance: settledOk({ count: 0, oldest: [] }),
+        faqDrafts: settledOk(0),
+        profile: settledOk({ officialDataFrom: "2026-11-01" }),
+        whatsappClicks: settledOk({ total: 0, period: { start: "2026-11-06", end: "2026-12-05", days: 30 } }),
+      },
+    }),
+  );
 
-describe("the dashboard card (R1.1, R1.3, R1.4, R3.4)", () => {
-  it("shows the short note when every room is complete, and no reminder", () => {
+// panel-figma-v4 R8.1, R8.2, R8.5 (K7, Q3) replaced the completeness card and
+// the passed-date reminder of the dashboard with items of "Perlu perhatian":
+// item (1) per passed date, item (3) with the rooms and what they miss.
+describe("the dashboard items (R1.1, R1.3, R1.4, R3.4; panel-figma-v4 R8)", () => {
+  it("shows no item of either kind when every room is complete and no date has passed", () => {
     const html = render(summary({}));
-    expect(html).toContain(COMPLETENESS_TITLE);
-    expect(html).toContain(COMPLETENESS_ALL_DONE_TEXT);
-    expect(html).not.toContain('data-testid="completeness-row"');
-    expect(html).not.toContain(EXPIRED_AVAILABLE_FROM_TITLE);
+    expect(html).not.toContain('data-kind="rooms-to-finish"');
+    expect(html).not.toContain('data-kind="expired-date"');
   });
 
-  it("links every row to the room's edit page with its reasons as text", () => {
+  it("links every incomplete room to its edit page with its reasons as text, in the details of item (3)", () => {
     const html = render(summary({ incompleteRooms: [{ code: "A-1", reasons: ["no_photo", "stale"], isDraft: false }] }));
-    expect(html).toContain('href="/pengelola/kamar/A-1"');
+    expect(html).toContain('data-kind="rooms-to-finish"');
+    expect(html).toMatch(/href="\/pengelola\/kamar\/A-1"[^>]*data-testid="attention-detail"|data-testid="attention-detail"[^>]*href="\/pengelola\/kamar\/A-1"/);
     expect(html).toContain("Kamar A-1");
     expect(html).toContain("Belum ada foto, Belum diperbarui lebih dari 30 hari");
-    expect(html).not.toContain(COMPLETENESS_ALL_DONE_TEXT);
   });
 
-  it("shows the reminder with the code, the date, and a link", () => {
+  it("shows item (1) with the code, the date, and a link", () => {
     const html = render(summary({ expiredAvailability: [{ code: "B-2", availableFrom: "2026-12-01" }] }));
-    expect(html).toContain(EXPIRED_AVAILABLE_FROM_TITLE);
+    expect(html).toContain('data-kind="expired-date"');
     expect(html).toContain('href="/pengelola/kamar/B-2"');
-    expect(expiredAvailableFromRowText("B-2", "2026-12-01")).toBe("Kamar B-2: tanggal 1 Desember 2026 sudah lewat");
+    expect(expiredDateText("B-2", "2026-12-01")).toBe("Kamar B-2: tanggal 1 Desember 2026 sudah lewat");
     expect(html).toContain("Kamar B-2: tanggal 1 Desember 2026 sudah lewat");
   });
 });

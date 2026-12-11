@@ -198,3 +198,61 @@ Requirement: R6.1–R6.5, R4.6; Figma `28:3`. Tidak ada asumsi baru; susunan men
 - `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2077`); draf unit tiga berkas 48 lulus (`log-2077a`).
 - `npm run test:all`: unit 114 berkas / 1907 test, emulator 49 / 848, EXIT 0 (`log-2078`).
 - `npm run test:e2e`: 480 lulus, 1 gagal (`log-2079`, di atas); `sign-in.spec.ts` setelah perbaikan 26/26 (`log-2079c`). Gerbang e2e penuh berikutnya (Task 6) ikut menjalankan berkas ini.
+
+## Task 6 — Beranda: angka, Klik WhatsApp, dan "Perlu perhatian" (11 Desember 2026)
+
+Requirement: R7.1–R7.9, R7.11, R8.1–R8.9, R15.4; K7, K8, Q3, Q6. Asumsi baru PF17–PF19 ditulis di `design.md` bagian 11 sebelum kode. Catatan R3.1 di `.kiro/specs/room-dashboard/requirements.md` ditulis lebih dulu (K8).
+
+### Yang berubah
+
+- Baru `web/lib/settled.ts` (`Settled<T>`), `web/lib/whatsapp-click-total.ts` (`sumWhatsappClicks`: jumlah semua sumber semua hari, nilai bukan bilangan bulat diabaikan), `web/lib/panel-attention.ts` (murni: teks, `countDraftFaq`, `buildAttentionItems` urutan K7), `web/lib/server/dashboard-reads.ts` (`settle` hanya untuk `SERVICE_UNAVAILABLE`, `readDashboardExtras`: perawatan, FAQ, profil, klik WhatsApp 30 hari WIB), `web/components/dashboard/attention-card.tsx`.
+- `web/app/pengelola/(panel)/page.tsx`: bacaan tambahan dimulai sebelum `await listAdminRooms()`, sehingga berjalan paralel; kamar tetap satu baca. Bila kamar gagal, janji tambahan ditangkap supaya tidak menjadi penolakan tak tertangani.
+- `web/components/dashboard/dashboard-view.tsx` ditulis ulang: H1 dengan "Tambah kamar" Biru Sedang mulai 1024 px; kotak status milik beranda (`room-count`/`data-status`, `dt`/`dd`, urutan katalog) dan kartu Klik WhatsApp (empat kolom mulai 1024 px); kartu total dengan dua waktu; kartu "Perlu perhatian". Dihapus: tombol kamar tersembunyi, keterangan simulasi, kartu kelengkapan, pengingat tanggal lewat, kartu perawatan, beserta ekspor teksnya.
+- `web/lib/room-completeness.ts`: konstanta judul kartu kelengkapan dan pengingat dihapus (pindah ke butir).
+- Dokumen: `docs/panduan-pengelola.md` bagian 2 (kotak, Klik WhatsApp, "Perlu perhatian" dengan tujuh butir dan teks gagalnya) dan bagian 8; `docs/tampilan.md` bagian Dashboard; `docs/testing/project-foundation-bukti.md` 7.11 (judul test baru).
+- `tests/emulator/room-dashboard.test.ts`: hanya komentar (kamar tersembunyi tidak lagi di balik tombol beranda); isi test tetap.
+
+### Test lama yang diganti dan padanannya
+
+| Test lama | Padanan |
+| --- | --- |
+| `dashboard-view.test.ts` "has exactly the three count boxes of /pengelola/kamar, with their numbers, and the draft line" | "has exactly the three status boxes with their numbers in the order of the catalogue, and the draft line (… panel-figma-v4 R7.1, R7.2)" (kotak milik beranda, angka dan baris draf sama) |
+| `dashboard-view.test.ts` "writes the simulated line (R1.9)" | `panel-attention.test.ts` "labels the simulated rooms as information, and only them" (butir 7 berlabel Simulasi) |
+| `dashboard-view.test.ts` "puts the drafts and inactive rooms behind one closed button …" | "holds the Perlu perhatian card and none of the cards it replaced"; draf di rincian butir 3: `panel-attention.test.ts` "joins the drafts and the incomplete rooms by code …" |
+| `dashboard-view.test.ts` "has no row of page links, only the hidden rooms and the maintenance link …" | "links only to Tambah kamar and the items of Perlu perhatian, and has nothing to export" |
+| `dashboard-view.test.ts` "leaves out the hidden-rooms button and the simulated line when they are zero" dan "leaves out only the part that is zero …" | `panel-attention.test.ts` "shows each item only when its case is there (R8.4)" |
+| `dashboard-view.test.ts` "labels a draft row of the completeness card 'draf', and only the drafts" | `panel-attention.test.ts` "joins the drafts and the incomplete rooms by code, with the draft label and what is missing" |
+| `dashboard-view.test.ts` "keeps the numbers at 0 and offers to add a room" | "keeps the numbers at 0 and offers to add a room, below 1024 px only, …" |
+| `dashboard-view.test.ts` "still offers the hidden-rooms button, so no catalogue room does not read as no rooms" | "still lists the drafts in Perlu perhatian, so no catalogue room does not read as no rooms" |
+| `room-completeness.test.ts` "the dashboard card": "shows the short note when every room is complete, and no reminder", "links every row …", "shows the reminder …" | "the dashboard items": "shows no item of either kind when every room is complete and no date has passed", "links every incomplete room to its edit page … in the details of item (3)", "shows item (1) with the code, the date, and a link" |
+| `maintenance-log.test.ts` "shows the dashboard card with rows, empty, and failed states" | "shows the open notes as an item of Perlu perhatian, none when there are none, and a failed item"; penjaga `prefetch` ditambah `attention-card.tsx` dan butir perawatan `prefetch: false` |
+| `manager-guide.test.ts`: kutipan `hiddenRoomRowText`, `OPEN_MAINTENANCE_*`, judul kelengkapan dan pengingat | kutipan "Perlu perhatian", teks butir, teks gagal, "Lihat rincian", "Simulasi", dan teks Klik WhatsApp |
+| `dashboard.spec.ts` "each box equals …; total, drafts, and inactive rooms reconcile" (tombol kamar tersembunyi) | judul sama; draf D1, D2 di rincian butir 3, X1 (tidak aktif) tidak ada, butir simulasi ada |
+| `dashboard.spec.ts` "without catalogue rooms shows 0, says so, keeps the hidden-rooms button, and links to adding a room" | "without catalogue rooms shows 0, says so, and links to adding a room (… R7.8, R9.6)" |
+| `hidden-rooms.spec.ts` "the dashboard totals the catalogue, lists hidden rooms behind the button, labels drafts in the completeness card" | "the dashboard totals the catalogue and lists the drafts, labelled, in Perlu perhatian, without the inactive room" |
+| `catalog-reach.spec.ts` "lists incomplete active rooms with reasons and links" dan "shows the short line instead of rows" (judul sama) | isi: kartu kelengkapan dan pengingat diganti butir 1 dan 3 serta rinciannya; "semua lengkap" berarti tanpa butir 1 dan 3 |
+| `maintenance-log.spec.ts`: kartu perawatan beranda | butir perawatan "Perlu perhatian" (`href` daftar belum selesai) |
+
+Test baru: `panel-attention.test.ts` (10), `dashboard-reads.test.ts` (settle, pembaca, dan satu bacaan gagal yang merender beranda penuh: kotak jumlah dan kartu lain tetap, PF18), `dashboard-view.test.ts` kartu Klik WhatsApp (isi, 0, gagal tanpa angka) dan satu bacaan tambahan gagal per sumber, penjaga sumber "starts the extra reads before it waits for the rooms"; `dashboard.spec.ts` blok "the v4 dashboard cards" (klik WhatsApp 30 hari dari semua sumber dengan periode dan catatan; "Tidak ada yang perlu diperhatikan."; butir urutan K7 di 360 dan 1280 px sebagai tautan 44 px dengan lencana `accent`/`ink`, status kamar tetap; "Tambah kamar" di kepala hanya mulai 1024 px). `design-tokens.test.ts`: daftar izin `accent` ditambah lencana `attention-card.tsx`.
+
+Draf unit sebelum gerbang (`log-2080`, 7 gagal dari 238): helper `byTestId` di `dashboard-view.test.ts` berhenti di `</span>` pertama di dalam `room-total`, dan regex butir perawatan di `maintenance-log.test.ts` mengandaikan `href` sebelum `data-kind`. Keduanya test baru di task ini yang belum pernah lulus, diperbaiki sebelum gerbang (`log-2080a`, 49/49).
+
+### Kegagalan dan test yang diubah setelah gagal
+
+Gerbang e2e pertama `log-2083`: 481 lulus, 4 gagal, semuanya di `dashboard.spec.ts`:
+
+1. "the dashboard's states, access, and screen › without catalogue rooms shows 0, says so, and links to adding a room …": dua tautan "Tambah kamar" terlihat di 360 px. **Bug kode:** tombol kepala memakai `hidden lg:inline-flex` di belakang `buttonClass`, yang sudah memuat `inline-flex`; `inline-flex` menang atas `hidden`. Diperbaiki di kode menjadi `max-lg:hidden`; test ini tidak diubah.
+2. "the v4 dashboard cards › puts Tambah kamar in the heading row from 1024 px only …": sebab yang sama, test tidak diubah.
+3. "the v4 dashboard cards › says there is nothing to look at when nothing needs the manager (R8.8)": test baru salah memakai `seedPhoto` (fungsi itu mengembalikan satu entri foto, bukan `{ photos }`), sehingga kamar tanpa foto dan butir 3 muncul. Diubah menjadi `photos: [await seedPhoto(…)]`.
+4. "the v4 dashboard cards › lists the items in the order of K7 as 44 px links with the badge …": tinggi butir 0, karena diukur saat isi beranda masih di bagian streaming yang tersembunyi (tangkapan gagal menunjukkan "Memuat ringkasan kamar…"). Ditambah `await expect(items.first()).toBeVisible()` sebelum mengukur, dan `seedPhoto` diperbaiki seperti nomor 3.
+
+Ikut diubah: `dashboard-view.test.ts` "has Tambah kamar as the one blue button from 1024 px" mengikuti kelas `max-lg:hidden`. Diff semua test yang diubah: `F:\kost-scratch\log-2083b-pf-task6-test-diff-after-fail.txt`.
+
+Bersamaan, keterangan butir 3 diganti dari "Belum tampil di katalog sampai lengkap dan terverifikasi." menjadi "Lengkapi datanya, lalu verifikasi kamar draf.", karena kamar terverifikasi yang datanya belum lengkap tetap tampil di katalog (teks lama keliru; terlihat di tangkapan nomor 3).
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2081`; setelah perbaikan `log-2084`).
+- `npm run test:all`: unit 116 berkas / 1932 test, emulator 49 / 848, EXIT 0 (`log-2082`; setelah perbaikan `log-2085`, angka sama).
+- `npm run test:e2e`: `log-2083` 481/485 (di atas); setelah perbaikan 485 lulus, EXIT 0 (`log-2086`).
+- `tests/emulator/room-dashboard.test.ts` hanya berubah komentar setelah `log-2082`; `log-2085` menjalankannya ulang.

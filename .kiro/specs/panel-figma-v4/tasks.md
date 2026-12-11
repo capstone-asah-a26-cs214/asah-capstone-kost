@@ -50,7 +50,8 @@
   - Test: `sign-in.spec.ts` (perilaku) tetap lulus; tombol mata 44 px; "Lupa kata sandi?" membuka mode reset dan "Kembali ke masuk" kembali; pesan yang ada; tanpa navigasi panel; `<noscript>` tetap.
   - Selesai 11 Des 2026: `tsc`/`lint` `log-2077`, `test:all` `log-2078` (unit 114/1907), e2e 480/481 `log-2079`; satu test baru diubah setelah gagal (transisi warna, diff `log-2079b`), `sign-in.spec.ts` 26/26 pada build yang sama `log-2079c`.
 
-- [ ] **Task 6 — Beranda: angka, Klik WA, dan "Perlu perhatian"**
+- [x] **Task 6 — Beranda: angka, Klik WA, dan "Perlu perhatian"**
+  - Selesai 11 Des 2026: asumsi PF17–PF19; `tsc`/`lint` `log-2084`, `test:all` `log-2085` (unit 116/1932, emulator 49/848), e2e 485/485 `log-2086`. Gerbang pertama `log-2083` 4 gagal: satu bug kelas tombol (diperbaiki di kode) dan dua test baru diubah setelah gagal (diff `log-2083b`). Gagal per kartu diuji di unit (PF18).
   - Requirement: R7.1–R7.9, R8.1–R8.9, R15.4. Butuh jawaban Q3 dan Q6.
   - Berkas: `.kiro/specs/room-dashboard/requirements.md` (catatan R3.1, dulu), `web/app/pengelola/(panel)/page.tsx` (`Promise.all` dan `settle`), baru `web/lib/panel-attention.ts`, baru `web/lib/whatsapp-click-total.ts`, `web/components/dashboard/dashboard-view.tsx`, `docs/panduan-pengelola.md`.
   - Test unit: `buildAttentionItems` (urutan K7, hanya bila ada, gagal per sumber, simulasi berlabel, lencana), `countDraftFaq`, `sumWhatsappClicks`. Test e2e: angka sama dengan daftar kamar dan katalog; klik WA dengan periode dan "klik dari sesi pengelola tidak dihitung"; gagal per kartu tidak menjadi 0 (FAQ, profil, perawatan, klik WA); butir tautan dengan prefetch yang benar; "Tidak ada yang perlu diperhatikan."; status kamar tidak berubah otomatis. Ganti `dashboard-view.test.ts` (14), kamar tersembunyi di beranda (`dashboard`, `hidden-rooms`, `tests/emulator/room-dashboard.test.ts`), tautan beranda di `dashboard.spec.ts`.

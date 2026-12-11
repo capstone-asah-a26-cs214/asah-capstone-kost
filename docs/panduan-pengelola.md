@@ -53,14 +53,18 @@ Setelah berhasil masuk (atau saat membuka `[alamat situs]/pengelola`), Anda akan
 
 Cara membaca angka di halaman ini:
 
-- **Angka besar `kamar di katalog`**: jumlah kamar yang tampil di katalog umum, sama dengan jumlah ketiga kotak warna. Di bawahnya tertulis `"Kamar aktif yang sudah terverifikasi. Draf dan kamar tidak aktif tidak dihitung."`
-- **Tiga kotak warna di bawah judul `"Kamar yang tampil di katalog."`**: hanya menghitung kamar yang sudah tampil di katalog umum, yaitu **Tersedia**, **Belum terkonfirmasi**, dan **Terisi**.
-- **Keterangan draf di bawah kotak warna**: menunjukkan berapa kamar draf yang belum tampil di katalog (atau `"Tidak ada draf."`).
-- **Tombol `Tampilkan kamar nonaktif (N)`**: hanya muncul bila ada kamar draf atau kamar tidak aktif. Ketuk untuk melihat kode kamar itu, misalnya **Kamar D-1 · draf** atau **Kamar X-1 · tidak aktif**, lalu ketuk kodenya untuk membuka halaman kamar.
+Sejak 11 Desember 2026 ringkasan memakai tampilan baru. Di HP, paling atas ada kepala biru berisi nama kost, `"Halo, Pengelola"`, tanggal hari ini, dan tombol **Keluar**. Urutan isinya:
+
+- **Tiga kotak di bawah judul `"Kamar yang tampil di katalog."`**: hanya menghitung kamar yang sudah tampil di katalog umum, yaitu **Tersedia**, **Belum terkonfirmasi**, dan **Terisi**. Angkanya sama dengan daftar kamar dan katalog.
+- **Keterangan draf di bawah kotak**: menunjukkan berapa kamar draf yang belum tampil di katalog (atau `"Tidak ada draf."`).
+- **Kartu Klik WhatsApp**: lihat di bawah. Di laptop, kartu ini menjadi kotak keempat di samping ketiga kotak status.
+- **Angka besar `kamar di katalog`**: jumlah kamar yang tampil di katalog umum, sama dengan jumlah ketiga kotak. Di bawahnya tertulis `"Kamar aktif yang sudah terverifikasi. Draf dan kamar tidak aktif tidak dihitung."`
 - **Waktu pembaruan**:
   - **Status terakhir diperbarui**: waktu terakhir ada status kamar yang disimpan.
   - **Angka dihitung**: waktu ringkasan ini ditampilkan.
-- Jika belum ada kamar di katalog, tertulis `"Belum ada kamar di katalog."` dengan tombol **Tambah kamar**.
+- **Kartu Perlu perhatian**: lihat di bawah.
+- Jika belum ada kamar di katalog, tertulis `"Belum ada kamar di katalog."` dengan tombol **Tambah kamar**. Di laptop, tombol **Tambah kamar** selalu ada di kanan atas, di samping judul **Ringkasan kamar**.
+- Kamar draf dan kamar tidak aktif tidak lagi ada di balik tombol di ringkasan. Kamar draf muncul di kartu **Perlu perhatian**; keduanya tetap ada di balik tombol **Tampilkan kamar nonaktif (N)** di daftar kamar (bagian 8).
 
 ### Berpindah halaman
 
@@ -79,26 +83,32 @@ Sejak 11 Desember 2026, bilah gelap di atas dan deretan tombol pintasan di ringk
   - **Keluar**.
 - **Di laptop atau layar lebar**: menu samping kiri berisi nama kost, semua halaman di atas (Beranda, Kamar, Indikator, Ringkasan, Chatbot, Biaya & aturan, Perawatan, Bagikan, Poster, Profil kost), kartu **Lihat katalog publik**, dan tombol **Keluar**.
 
-### Kartu "Data kamar yang perlu dilengkapi"
+### Kartu "Klik WhatsApp"
 
-Di halaman ringkasan ada kartu **Data kamar yang perlu dilengkapi**. Kartu ini membantu menjaga data kamar tetap lengkap, karena calon penghuni lebih yakin bila foto, ukuran, dan fasilitas kamar terisi.
+Kartu **Klik WhatsApp** menunjukkan berapa kali tombol WhatsApp di katalog ditekan calon penghuni dalam 30 hari terakhir, dengan tanggal awal dan akhirnya, misalnya "7 klik tombol WhatsApp di katalog, 30 hari terakhir (…–…)". Di bawahnya tertulis `"Klik dari sesi pengelola tidak dihitung. Ini bukan jumlah penyewa."` Angkanya sama dengan jumlah klik di halaman Indikator (bagian 13). Bila data klik sedang tidak bisa dibaca, kartu menulis `"Jumlah klik WhatsApp belum bisa dimuat."` tanpa angka, dan bagian ringkasan lain tetap tampil.
 
-- Keterangan di kartu: `"Kamar aktif saja, draf termasuk. Kamar simulasi tidak dihitung."`
-- Setiap baris menyebut kodenya (misalnya **Kamar A-1**) dan alasannya. Kamar draf diberi tanda kecil **draf**, karena kamar baru perlu dilengkapi sebelum diverifikasi. Alasannya satu atau lebih dari:
-  - **Belum ada foto**
-  - **Ukuran belum diisi** (panjang atau lebar kamar kosong)
-  - **Fasilitas belum diisi**
-  - **Belum diperbarui lebih dari 30 hari**
-- Ketuk barisnya untuk langsung membuka halaman ubah kamar itu, lalu lengkapi datanya atau simpan ulang statusnya.
-- Bila semua kamar aktif sudah lengkap, kartu hanya menulis `"Semua data kamar aktif sudah lengkap."`
+### Kartu "Perlu perhatian"
 
-### Pengingat "Tanggal tersedia sudah lewat, perbarui status"
+Kartu **Perlu perhatian** mengumpulkan hal yang perlu Anda bereskan, berurutan dari yang paling mendesak. Lingkaran kuning di samping judul berisi jumlah butirnya. Setiap butir adalah tautan: ketuk untuk langsung membuka halaman tempat memperbaikinya. Butir hanya muncul bila keadaannya ada:
 
-Bila ada kamar **Terisi** di katalog yang tanggal tersedianya (lihat bagian 6) sudah lewat, ringkasan menampilkan kotak kuning **Tanggal tersedia sudah lewat, perbarui status**, berisi baris seperti "Kamar A-2: tanggal 12 Januari 2027 sudah lewat". Ketuk barisnya, lalu simpan status yang sebenarnya: **Tersedia** bila kamar sudah kosong, atau **Terisi** dengan tanggal baru bila penghuni masih tinggal. Aplikasi tidak pernah mengubah status kamar sendiri; tanggal yang sudah lewat hanya tidak tampil lagi di katalog.
+1. **Tanggal tersedia sudah lewat**, satu butir per kamar, misalnya "Kamar CONTOH-02: tanggal … sudah lewat". Kamar ini **Terisi** di katalog dan tanggal tersedianya (bagian 6) sudah lewat. Ketuk, lalu simpan status yang sebenarnya: **Tersedia** bila kamar sudah kosong, atau **Terisi** dengan tanggal baru bila penghuni masih tinggal. Aplikasi tidak pernah mengubah status kamar sendiri; tanggal yang sudah lewat hanya tidak tampil lagi di katalog.
+2. **Perawatan belum selesai**, misalnya "2 catatan perawatan belum selesai": catatan yang masih **Dilaporkan** atau **Dikerjakan** (bagian 19). Ketuk untuk membuka daftar yang belum selesai.
+3. **Kamar draf atau datanya belum lengkap**, misalnya "3 kamar draf atau datanya belum lengkap". Ketuk **Lihat rincian** di bawahnya untuk melihat setiap kamar: kodenya (misalnya **Kamar CONTOH-01**), tanda kecil **draf** bila kamar itu draf, dan apa yang kurang. Ketuk kamarnya untuk membuka halaman ubah kamar itu. Yang kurang adalah satu atau lebih dari:
+   - **Belum ada foto**
+   - **Ukuran belum diisi** (panjang atau lebar kamar kosong)
+   - **Fasilitas belum diisi**
+   - **Belum diperbarui lebih dari 30 hari**
+   - untuk draf yang datanya sudah lengkap: `"Belum tampil di katalog sampai diverifikasi."`
 
-### Kartu "Perawatan belum selesai"
+   Kamar simulasi dan kamar tidak aktif tidak dihitung di butir ini.
+4. **Entri FAQ masih draf**, misalnya "1 entri FAQ masih draf": entri aktif di halaman FAQ & aturan yang belum terverifikasi (bagian 14).
+5. `"Tanggal mulai data resmi belum diisi"`: isi di **Profil kost** supaya indikator dan ringkasan bulanan memisahkan masa uji coba (bagian 17).
+6. **Kamar tersedia siap dibagikan**, misalnya "3 kamar tersedia siap dibagikan": ketuk untuk membuka **Bagikan** (bagian 11).
+7. **Kamar memakai data simulasi**, dengan tanda **Simulasi**: hanya informasi bahwa ada data uji coba, bukan data usaha.
 
-Kartu **Perawatan belum selesai** menghitung catatan perawatan yang masih berstatus **Dilaporkan** atau **Dikerjakan** (bagian 19), misalnya `"2 catatan perawatan belum selesai."`, lalu menampilkan paling banyak tiga catatan terlama dengan lokasi, kategori, dan sudah berapa hari sejak dilaporkan. Ketuk **Lihat catatan perawatan** untuk membuka daftar yang belum selesai. Bila tidak ada, kartu menulis `"Tidak ada perawatan yang belum selesai."` Bila catatan perawatan sedang tidak bisa dibaca, kartu menulis `"Catatan perawatan belum bisa dimuat. Muat ulang halaman ini sebentar lagi."` dan bagian ringkasan lain tetap tampil.
+Bila tidak ada butir sama sekali, kartu menulis `"Tidak ada yang perlu diperhatikan."`
+
+Bila salah satu data sedang tidak bisa dibaca, butirnya tetap muncul di tempatnya dengan pesan gagal, bukan angka 0: `"Catatan perawatan belum bisa dimuat."`, `"Entri FAQ belum bisa dimuat."`, atau `"Profil kost belum bisa dimuat."` Muat ulang halaman sebentar lagi; bagian ringkasan lain tetap tampil.
 
 ---
 
@@ -279,7 +289,7 @@ Jika sebuah kamar tidak lagi disewakan (misalnya sedang direnovasi atau sudah ti
 4. Pada kotak konfirmasi, ketuk **Batal** jika ingin membatalkan, atau **Ya, nonaktifkan** untuk melanjutkan.
 5. Muncul pesan `"Kamar dinonaktifkan dan tidak tampil di katalog."`. Kamar pindah ke bagian **Tidak aktif**, yang tersembunyi di balik tombol **Tampilkan kamar nonaktif (N)** di bawah daftar kamar.
 
-Sejak 8 Desember 2026, daftar kamar dan ringkasan kamar secara bawaan hanya menampilkan kamar yang tampil di katalog. Kamar draf dan kamar tidak aktif ada di balik tombol **Tampilkan kamar nonaktif (N)**; angka N adalah jumlah keduanya. Bila semua kamar tampil di katalog, tombol itu tidak muncul.
+Sejak 8 Desember 2026, daftar kamar secara bawaan hanya menampilkan kamar yang tampil di katalog. Kamar draf dan kamar tidak aktif ada di balik tombol **Tampilkan kamar nonaktif (N)**; angka N adalah jumlah keduanya. Sejak 11 Desember 2026, ringkasan kamar tidak lagi memuat tombol ini; kamar draf muncul di kartu **Perlu perhatian** (bagian 2). Bila semua kamar tampil di katalog, tombol itu tidak muncul.
 
 ### Mengaktifkan kembali kamar
 

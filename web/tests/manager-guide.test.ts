@@ -5,10 +5,23 @@ import {
   ADD_ROOM_TEXT,
   DASHBOARD_GREETING,
   DASHBOARD_TITLE,
-  hiddenRoomRowText,
   TOTAL_LABEL,
   TOTAL_NOTE,
+  WHATSAPP_CLICKS_FAILED_TEXT,
+  WHATSAPP_CLICKS_NOTE,
+  WHATSAPP_CLICKS_TITLE,
 } from "@/components/dashboard/dashboard-view";
+import {
+  ATTENTION_DETAILS_LABEL,
+  ATTENTION_NONE_TEXT,
+  ATTENTION_TITLE,
+  DRAFT_COMPLETE_TEXT,
+  FAQ_FAILED_TEXT,
+  MAINTENANCE_FAILED_TEXT,
+  OFFICIAL_DATE_MISSING_TEXT,
+  PROFILE_FAILED_TEXT,
+  SIMULATED_LABEL,
+} from "@/lib/panel-attention";
 import {
   BOTTOM_TABS,
   LAINNYA_NOTE,
@@ -135,13 +148,7 @@ import {
   AVAILABLE_FROM_PREFIX,
   AVAILABLE_FROM_STATUS_MESSAGE,
 } from "@/lib/available-from";
-import {
-  COMPLETENESS_ALL_DONE_TEXT,
-  COMPLETENESS_NOTE,
-  COMPLETENESS_REASON_LABELS,
-  COMPLETENESS_TITLE,
-  EXPIRED_AVAILABLE_FROM_TITLE,
-} from "@/lib/room-completeness";
+import { COMPLETENESS_REASON_LABELS } from "@/lib/room-completeness";
 import { AVAILABLE_ROOMS_NOTE, AVAILABLE_ROOMS_TITLE, SIMILAR_ROOMS_NOTE, SIMILAR_ROOMS_TITLE } from "@/lib/similar-rooms";
 import {
   OWNER_SUMMARY_MOVES_NOTE,
@@ -186,12 +193,6 @@ import {
   MAINTENANCE_STATUS_OPTIONS,
   MAINTENANCE_TITLE,
 } from "@/lib/schemas/maintenance-log";
-import {
-  OPEN_MAINTENANCE_FAILED_TEXT,
-  OPEN_MAINTENANCE_LINK_TEXT,
-  OPEN_MAINTENANCE_NONE_TEXT,
-  OPEN_MAINTENANCE_TITLE,
-} from "@/components/dashboard/dashboard-view";
 import {
   OWNER_SUMMARY_MAINTENANCE_TITLE,
   OWNER_SUMMARY_NO_MAINTENANCE_TEXT,
@@ -382,12 +383,11 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   ...Object.values(VERIFICATION_LABELS),
   ...Object.values(TRAFFIC_SOURCE_LABELS),
   ...FACILITY_OPTIONS.map((option) => option.label),
-  // catalog-reach R1, R2, R3.4, R4, R9.
-  COMPLETENESS_TITLE,
-  COMPLETENESS_NOTE,
-  COMPLETENESS_ALL_DONE_TEXT,
+  // catalog-reach R1, R2, R3.4, R4, R9. panel-figma-v4 R8.1 (K7): the
+  // completeness card and the passed-date reminder (COMPLETENESS_TITLE,
+  // _NOTE, _ALL_DONE_TEXT, EXPIRED_AVAILABLE_FROM_TITLE) became items of
+  // "Perlu perhatian"; the reasons are still shown in its details.
   ...Object.values(COMPLETENESS_REASON_LABELS),
-  EXPIRED_AVAILABLE_FROM_TITLE,
   AVAILABLE_FROM_PREFIX,
   AVAILABLE_FROM_FIELD_LABEL,
   AVAILABLE_FROM_FIELD_HINT,
@@ -435,19 +435,32 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   MAINTENANCE_NO_MATCH_TEXT,
   ...MAINTENANCE_STATUS_OPTIONS.map((option) => option.label),
   ...MAINTENANCE_CATEGORY_OPTIONS.map((option) => option.label),
-  OPEN_MAINTENANCE_TITLE,
-  OPEN_MAINTENANCE_NONE_TEXT,
-  OPEN_MAINTENANCE_FAILED_TEXT,
-  OPEN_MAINTENANCE_LINK_TEXT,
+  // panel-figma-v4 R8 (K7) replaced the maintenance card of the dashboard
+  // (OPEN_MAINTENANCE_TITLE, _NONE_TEXT, _FAILED_TEXT, _LINK_TEXT) with an
+  // item of "Perlu perhatian"; its texts are quoted below.
   OWNER_SUMMARY_MAINTENANCE_TITLE,
   OWNER_SUMMARY_NO_MAINTENANCE_TEXT,
   // room-management R12 (8 Dec 2026): catalogue rooms by default.
   TOTAL_LABEL,
   TOTAL_NOTE,
   NO_CATALOG_ROOMS_TEXT,
-  hiddenRoomRowText("D-1", "draft"),
-  hiddenRoomRowText("X-1", "inactive"),
+  // The hidden rooms left the dashboard (panel-figma-v4 R9.6); the button
+  // stays on /pengelola/kamar.
   showHiddenRoomsText(0).replace("(0)", "(N)"),
+  // panel-figma-v4 R7.3, R8 (Task 6): the "Klik WhatsApp" card and
+  // "Perlu perhatian".
+  WHATSAPP_CLICKS_TITLE,
+  WHATSAPP_CLICKS_NOTE,
+  WHATSAPP_CLICKS_FAILED_TEXT,
+  ATTENTION_TITLE,
+  ATTENTION_NONE_TEXT,
+  ATTENTION_DETAILS_LABEL,
+  DRAFT_COMPLETE_TEXT,
+  OFFICIAL_DATE_MISSING_TEXT,
+  MAINTENANCE_FAILED_TEXT,
+  FAQ_FAILED_TEXT,
+  PROFILE_FAILED_TEXT,
+  SIMULATED_LABEL,
 ];
 
 describe("docs/panduan-pengelola.md", () => {

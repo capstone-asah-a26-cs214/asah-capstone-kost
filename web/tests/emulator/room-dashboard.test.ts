@@ -75,7 +75,9 @@ describe("summarizeDashboard against the catalogue (CP1, CP2)", () => {
     expect(summary.catalog.byStatus).toEqual(cardsPerStatus(cards));
     // room-management R12.5, R12.6 (8 December 2026): the total is the
     // catalogue cards (3 of the 12, and S-01); the 4 active drafts (3, and
-    // S-02) and the 6 inactive rooms are behind the hidden-rooms button.
+    // S-02) and the 6 inactive rooms are the hidden rooms (since
+    // panel-figma-v4 Task 6 the drafts are listed in Perlu perhatian, and
+    // both stay behind the button of /pengelola/kamar).
     expect(summary).toMatchObject({ total: 4, simulated: 2 });
     expect(summary.total).toBe(cards.length);
     expect(summary.catalog.drafts).toBe(4);

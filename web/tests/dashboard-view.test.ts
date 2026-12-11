@@ -6,46 +6,50 @@ import { describe, expect, it } from "vitest";
 import {
   ADD_ROOM_TEXT,
   COMPUTED_TIME_LABEL,
-  DASHBOARD_TITLE,
-  DashboardView,
-  DRAFT_ROW_LABEL,
   DASHBOARD_GREETING,
+  DASHBOARD_TITLE,
   DashboardHeader,
-  hiddenRoomRowText,
+  DashboardView,
   NO_ACTIVE_ROOMS_TEXT,
   NO_STATUS_TIME_TEXT,
-  simulatedCountText,
   STATUS_TIME_LABEL,
   TOTAL_LABEL,
   TOTAL_NOTE,
+  WHATSAPP_CLICKS_FAILED_TEXT,
+  WHATSAPP_CLICKS_NOTE,
+  WHATSAPP_CLICKS_TITLE,
+  whatsappClicksPeriodText,
 } from "@/components/dashboard/dashboard-view";
-import { COUNTS_CAPTION, draftCountText, showHiddenRoomsText } from "@/components/rooms/room-list";
+import { COUNTS_CAPTION, draftCountText } from "@/components/rooms/room-list";
+import { buttonClass } from "@/components/ui/button-class";
+import { ATTENTION_NONE_TEXT, ATTENTION_TITLE } from "@/lib/panel-attention";
 import { formatWibDate, formatWibDateTime } from "@/lib/room-format";
+import type { DashboardExtras } from "@/lib/server/dashboard-reads";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
+import { SETTLED_FAILED, settledOk } from "@/lib/settled";
 import { webRoot } from "./helpers/repo-files";
 import { stripComments } from "./helpers/source-text";
 
-// room-dashboard task 3 (D3, D4): the dashboard view rendered on its own, for
-// every state of the summary. The page around it is tested in Playwright.
+// room-dashboard task 3 (D3, D4), rewritten by panel-figma-v4 Task 6 (R7,
+// R8): the dashboard view rendered on its own, for every state of the
+// summary and of the extra reads. The page around it is tested in Playwright.
+// The items of "Perlu perhatian" are tested in tests/panel-attention.test.ts.
 
 const STATUS_TIME = "2026-11-20T03:00:00.000Z";
 const COMPUTED_TIME = "2026-11-24T05:00:00.000Z";
+const PERIOD = { start: "2026-10-26", end: "2026-11-24", days: 30 };
 
-// room-management R12.5, R12.6 (8 December 2026): the total is the sum of the
-// boxes; the 3 drafts and 1 inactive room are behind one button.
 const HIDDEN: DashboardSummary["hiddenRooms"] = [
-  { code: "D1", kind: "draft" },
-  { code: "D2", kind: "draft" },
-  { code: "D3", kind: "draft" },
-  { code: "X1", kind: "inactive" },
+  { code: "CONTOH-04", kind: "draft" },
+  { code: "CONTOH-05", kind: "inactive" },
 ];
 
 function summary(overrides: Partial<DashboardSummary> = {}): DashboardSummary {
   return {
     total: 6,
-    catalog: { byStatus: { available: 3, unconfirmed: 2, occupied: 1 }, drafts: 3 },
+    catalog: { byStatus: { available: 3, unconfirmed: 2, occupied: 1 }, drafts: 1 },
     hiddenRooms: HIDDEN,
-    simulated: 2,
+    simulated: 0,
     lastStatusUpdatedAt: STATUS_TIME,
     computedAt: COMPUTED_TIME,
     incompleteRooms: [],
@@ -54,7 +58,20 @@ function summary(overrides: Partial<DashboardSummary> = {}): DashboardSummary {
   };
 }
 
-const render = (value: DashboardSummary) => renderToStaticMarkup(createElement(DashboardView, { summary: value }));
+// Every extra read succeeded, with nothing to report.
+function extras(overrides: Partial<DashboardExtras> = {}): DashboardExtras {
+  return {
+    maintenance: settledOk({ count: 0, oldest: [] }),
+    faqDrafts: settledOk(0),
+    profile: settledOk({ officialDataFrom: "2026-11-01" }),
+    whatsappClicks: settledOk({ total: 7, period: PERIOD }),
+    ...overrides,
+  };
+}
+
+const render = (value: DashboardSummary, more: DashboardExtras = extras()) =>
+  renderToStaticMarkup(createElement(DashboardView, { summary: value, extras: more }));
+
 const EMPTY: DashboardSummary = {
   total: 0,
   catalog: { byStatus: { available: 0, unconfirmed: 0, occupied: 0 }, drafts: 0 },
@@ -69,12 +86,14 @@ const EMPTY: DashboardSummary = {
 // The text of the elements with a data-testid, in order.
 function byTestId(html: string, id: string): string[] {
   const found: string[] = [];
-  const pattern = new RegExp(`data-testid="${id}"[^>]*>(.*?)</(?:p|dd|div)>`, "g");
-  for (const match of html.matchAll(pattern)) found.push(match[1].replace(/<[^>]+>/g, ""));
+  // Up to the closing tag of the same element; these elements do not nest in
+  // themselves.
+  const pattern = new RegExp(`<(p|dd|div|span)\\b[^>]*data-testid="${id}"[^>]*>(.*?)</\\1>`, "g");
+  for (const match of html.matchAll(pattern)) found.push(match[2].replace(/<[^>]+>/g, ""));
   return found;
 }
 
-describe("DashboardView with rooms (R1, R2, R3.5)", () => {
+describe("DashboardView with rooms (R1, R2, R3.5; panel-figma-v4 R7)", () => {
   const html = render(summary());
 
   it("has the title and the total of catalogue rooms with its note (R1.1; room-management R12.5)", () => {
@@ -85,42 +104,24 @@ describe("DashboardView with rooms (R1, R2, R3.5)", () => {
     expect(html).toContain(TOTAL_NOTE);
   });
 
-  it("has exactly the three count boxes of /pengelola/kamar, with their numbers, and the draft line (R1.3, R1.4, R1.10)", () => {
+  it("has exactly the three status boxes with their numbers in the order of the catalogue, and the draft line (R1.3, R1.4, R1.10; panel-figma-v4 R7.1, R7.2)", () => {
     expect(html).toContain(COUNTS_CAPTION);
-    const boxes = [...html.matchAll(/data-testid="room-count" data-status="(\w+)"[^>]*><dt[^>]*>([^<]+)<\/dt><dd[^>]*>(\d+)<\/dd>/g)];
-    expect(boxes.map(([, status, label, count]) => [status, label, count])).toEqual([
+    const boxes = [
+      ...html.matchAll(/data-testid="room-count" data-status="(\w+)"[^>]*><dt[^>]*>([^<]+)<\/dt><dd[^>]*>(.*?)<\/dd>/g),
+    ].map(([, status, label, inner]) => [status, label, inner.replace(/<[^>]+>/g, "")]);
+    expect(boxes).toEqual([
       ["available", "Tersedia", "3"],
       ["unconfirmed", "Belum terkonfirmasi", "2"],
       ["occupied", "Terisi", "1"],
     ]);
-    expect(byTestId(html, "draft-count")).toEqual([draftCountText(3)]);
-  });
-
-  it("writes the simulated line (R1.9)", () => {
-    expect(byTestId(html, "simulated-count")).toEqual(["Termasuk 2 kamar simulasi."]);
-    expect(simulatedCountText(2)).toBe("Termasuk 2 kamar simulasi.");
-  });
-
-  it("puts the drafts and inactive rooms behind one closed button, each a link to its edit page (room-management R12.6)", () => {
-    expect(html).toContain('<details data-testid="dashboard-hidden-rooms"');
-    expect(html).not.toMatch(/<details[^>]* open/);
-    expect(html).toContain(`<span>${showHiddenRoomsText(4)}</span>`);
-    expect(showHiddenRoomsText(4)).toBe("Tampilkan kamar nonaktif (4)");
-    const rows = [...html.matchAll(/data-testid="dashboard-hidden-room"[^>]*href="([^"]+)">([^<]+)<\/a>/g)].map(
-      ([, href, text]) => [href, text],
+    // The icons in the boxes are decoration.
+    expect(html.match(/data-testid="room-count"[^>]*>.*?<\/div>/g)?.every((box) => box.includes('aria-hidden="true"'))).toBe(
+      true,
     );
-    expect(rows).toEqual([
-      ["/pengelola/kamar/D1", hiddenRoomRowText("D1", "draft")],
-      ["/pengelola/kamar/D2", hiddenRoomRowText("D2", "draft")],
-      ["/pengelola/kamar/D3", hiddenRoomRowText("D3", "draft")],
-      ["/pengelola/kamar/X1", hiddenRoomRowText("X1", "inactive")],
-    ]);
-    expect(hiddenRoomRowText("D1", "draft")).toBe("Kamar D1 · draf");
-    expect(hiddenRoomRowText("X1", "inactive")).toBe("Kamar X1 · tidak aktif");
-    expect(html).not.toContain("tidak aktif, tidak dihitung");
+    expect(byTestId(html, "draft-count")).toEqual([draftCountText(1)]);
   });
 
-  it("shows both times in WIB inside time elements (R2.1, R2.2)", () => {
+  it("shows both times in WIB inside time elements (R2.1, R2.2; panel-figma-v4 R7.7)", () => {
     expect(html).toContain(STATUS_TIME_LABEL);
     expect(html).toContain(COMPUTED_TIME_LABEL);
     expect(html).toContain(`<time dateTime="${STATUS_TIME}">${formatWibDateTime(STATUS_TIME)}</time>`);
@@ -128,86 +129,125 @@ describe("DashboardView with rooms (R1, R2, R3.5)", () => {
     expect(html).not.toContain(NO_STATUS_TIME_TEXT);
   });
 
-  // panel-figma-v4 R5.1 (K10), replacing the test of the ten links: the
-  // dashboard holds no row of links any more (the navigation of
-  // lib/panel-nav.ts leads to those pages; tests/panel-nav.test.ts), and
-  // still nothing to export the summary (R4.5).
-  it("has no row of page links, only the hidden rooms and the maintenance link, and nothing to export the summary (R4.5; panel-figma-v4 R5.1)", () => {
+  // Replaces "has no row of page links, only the hidden rooms …" (Task 4):
+  // the hidden rooms left the dashboard too (panel-figma-v4 R9.6).
+  it("links only to Tambah kamar and the items of Perlu perhatian, and has nothing to export (R4.5; panel-figma-v4 R5.1, R9.6)", () => {
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     expect(hrefs).toEqual([
-      // room-management R12.6: the hidden rooms, behind the closed button.
-      "/pengelola/kamar/D1",
-      "/pengelola/kamar/D2",
-      "/pengelola/kamar/D3",
-      "/pengelola/kamar/X1",
+      // The heading row from 1024 px.
+      "/pengelola/kamar/baru",
+      // (3) the draft CONTOH-04, its details, (6) the available rooms.
+      "/pengelola/kamar",
+      "/pengelola/kamar/CONTOH-04",
+      "/pengelola/bagikan",
     ]);
-    for (const old of ["Kelola kamar", "Indikator usaha", "Bagikan kamar kosong", "Poster cetak", "Lihat katalog"]) {
+    for (const old of ["Kelola kamar", "Indikator usaha", "Bagikan kamar kosong", "Poster cetak", "Tampilkan kamar nonaktif"]) {
       expect(html, old).not.toContain(old);
     }
-    // The only picture is the chevron of the hidden-rooms button
-    // (room-management R12.6): no image, QR code, or frame to export.
-    expect(html.replace(/<svg[^>]*data-icon="chevron-down"[^>]*>.*?<\/svg>/g, "")).not.toMatch(
-      /<img|<svg|<iframe|Salin tautan|download|unduh/i,
-    );
+    expect(html).not.toMatch(/<img|<iframe|Salin tautan|download|unduh/i);
     expect(html).not.toContain(NO_ACTIVE_ROOMS_TEXT);
+  });
+
+  it("holds the Perlu perhatian card and none of the cards it replaced (panel-figma-v4 R8.1)", () => {
+    expect(html).toContain(`>${ATTENTION_TITLE}</h2>`);
+    for (const gone of [
+      "completeness-card",
+      "expired-available-from",
+      "open-maintenance-card",
+      "simulated-count",
+      "dashboard-hidden-rooms",
+    ]) {
+      expect(html, gone).not.toContain(`data-testid="${gone}`);
+    }
+  });
+
+  it("has Tambah kamar as the one blue button from 1024 px ([turunan PF19], R3.4)", () => {
+    // max-lg:hidden, not hidden lg:inline-flex: the button class already
+    // holds inline-flex, which wins over a plain hidden.
+    expect(html).toContain(`class="${buttonClass({ variant: "primary", size: "md" })} max-lg:hidden"`);
+    expect(html.match(/bg-primary text-surface/g)).toHaveLength(1);
   });
 });
 
-describe("DashboardView, lines and times that are not there (R1.9, R2.3; room-management R12.6)", () => {
-  it("leaves out the hidden-rooms button and the simulated line when they are zero", () => {
-    const html = render(summary({ hiddenRooms: [], simulated: 0 }));
-    expect(html).not.toContain("dashboard-hidden-rooms");
-    expect(html).not.toContain("Tampilkan kamar nonaktif");
-    expect(html).not.toContain('data-testid="simulated-count"');
-    expect(html).not.toContain("kamar simulasi");
+describe("the Klik WhatsApp card (panel-figma-v4 R7.3, R7.5)", () => {
+  it("shows the clicks of 30 days with the period and the note that manager clicks are not counted", () => {
+    const html = render(summary());
+    expect(html).toContain(`>${WHATSAPP_CLICKS_TITLE}</h2>`);
+    expect(byTestId(html, "whatsapp-clicks-total")).toEqual(["7"]);
+    expect(byTestId(html, "whatsapp-clicks-period")).toEqual([whatsappClicksPeriodText(PERIOD)]);
+    expect(whatsappClicksPeriodText(PERIOD)).toBe(
+      `klik tombol WhatsApp di katalog, 30 hari terakhir (${formatWibDate(PERIOD.start)}–${formatWibDate(PERIOD.end)})`,
+    );
+    expect(byTestId(html, "whatsapp-clicks-note")).toEqual([WHATSAPP_CLICKS_NOTE]);
+    expect(WHATSAPP_CLICKS_NOTE).toContain("Klik dari sesi pengelola tidak dihitung");
+    // Never named renting or interest (CLAUDE.md section 7).
+    for (const word of ["disewa", "penyewaan", "peminat", "diminati"]) expect(html).not.toContain(word);
   });
 
-  it("leaves out only the part that is zero when the other one is shown", () => {
-    const onlyHidden = render(summary({ hiddenRooms: [{ code: "X1", kind: "inactive" }], simulated: 0 }));
-    expect(onlyHidden).toContain(`<span>${showHiddenRoomsText(1)}</span>`);
-    expect(onlyHidden).not.toContain('data-testid="simulated-count"');
-    const onlySimulated = render(summary({ hiddenRooms: [], simulated: 1 }));
-    expect(byTestId(onlySimulated, "simulated-count")).toEqual([simulatedCountText(1)]);
-    expect(onlySimulated).not.toContain("dashboard-hidden-rooms");
-  });
-
-  it("labels a draft row of the completeness card 'draf', and only the drafts (room-management R12.7)", () => {
-    const html = render(
-      summary({
-        incompleteRooms: [
-          { code: "A-1", reasons: ["no_photo"], isDraft: false },
-          { code: "D1", reasons: ["no_size"], isDraft: true },
-        ],
-      }),
-    );
-    const rows = [...html.matchAll(/data-testid="completeness-row" data-code="([^"]+)"[^>]*>(.*?)<\/a>/g)].map(
-      ([, code, inner]) => [code, inner.includes('data-testid="completeness-draft"')],
-    );
-    expect(rows).toEqual([
-      ["A-1", false],
-      ["D1", true],
+  it("shows 0 when there was no click, and its own failure without a number when the read failed", () => {
+    expect(byTestId(render(summary(), extras({ whatsappClicks: settledOk({ total: 0, period: PERIOD }) })), "whatsapp-clicks-total")).toEqual([
+      "0",
     ]);
-    expect(html).toContain(`>${DRAFT_ROW_LABEL}</span>`);
-    expect(DRAFT_ROW_LABEL).toBe("draf");
+    const failed = render(summary(), extras({ whatsappClicks: SETTLED_FAILED }));
+    expect(failed).not.toContain('data-testid="whatsapp-clicks-total"');
+    expect(failed).toContain(`role="alert" data-testid="whatsapp-clicks-failed"`);
+    expect(failed).toContain(WHATSAPP_CLICKS_FAILED_TEXT);
+    // The rest of the dashboard stays.
+    expect(byTestId(failed, "room-total")).toEqual([`6${TOTAL_LABEL}`]);
+    expect(failed).toContain(ATTENTION_TITLE);
   });
+});
 
+// panel-figma-v4 R7.5, R8.7 ([turunan PF18]): one failed extra read changes
+// only its own card or item.
+describe("one failed extra read (panel-figma-v4 R7.5, R8.7)", () => {
+  it.each([
+    ["maintenance", "Catatan perawatan belum bisa dimuat."],
+    ["faqDrafts", "Entri FAQ belum bisa dimuat."],
+    ["profile", "Profil kost belum bisa dimuat."],
+  ] as const)("%s: its item says so, the boxes and the other cards stay", (key, text) => {
+    const html = render(summary(), extras({ [key]: SETTLED_FAILED }));
+    expect(html).toContain(text);
+    expect(html).toContain('data-failed="true"');
+    expect(byTestId(html, "room-total")).toEqual([`6${TOTAL_LABEL}`]);
+    expect(html.match(/data-testid="room-count"/g)).toHaveLength(3);
+    expect(byTestId(html, "whatsapp-clicks-total")).toEqual(["7"]);
+  });
+});
+
+describe("DashboardView, lines and times that are not there (R2.3; panel-figma-v4 R8.8)", () => {
   it("says there was no status update yet instead of an empty or made-up date", () => {
     const html = render(summary({ lastStatusUpdatedAt: null }));
     expect(byTestId(html, "status-updated-at")).toEqual([NO_STATUS_TIME_TEXT]);
     expect(html.match(/<time /g)).toHaveLength(1);
   });
+
+  it("says there is nothing to look at when no item is there, without a badge", () => {
+    const html = render(
+      summary({ hiddenRooms: [], catalog: { byStatus: { available: 0, unconfirmed: 2, occupied: 4 }, drafts: 0 } }),
+    );
+    expect(byTestId(html, "attention-none")).toEqual([ATTENTION_NONE_TEXT]);
+    expect(html).not.toContain('data-testid="attention-count"');
+    expect(html).not.toContain('data-testid="attention-item"');
+  });
 });
 
-// room-dashboard task 4 (R3.1, R3.2): the page reads the rooms once per
-// request through the functions of /pengelola/kamar, with no cache and no
-// summary store of its own.
-describe("the dashboard page /pengelola (R3.1, R3.2)", () => {
+// room-dashboard task 4 (R3.1, R3.2), with panel-figma-v4 R7.2, R7.4 (K8):
+// the page reads the rooms once per request through the functions of
+// /pengelola/kamar, with no cache and no summary store of its own, and starts
+// the extra reads before it waits for the rooms.
+describe("the dashboard page /pengelola (R3.1, R3.2; panel-figma-v4 R7.2, R7.4)", () => {
   const page = stripComments(readFileSync(path.join(webRoot, "app", "pengelola", "(panel)", "page.tsx"), "utf8"));
 
   it("reads listAdminRooms once and summarizes it with summarizeDashboard", () => {
     expect(page.match(/listAdminRooms\(\)/g)).toHaveLength(1);
     expect(page.match(/summarizeDashboard\(/g)).toHaveLength(1);
     expect(page).not.toMatch(/getRoomSummary|listPublicRooms|collection\(/);
+  });
+
+  it("starts the extra reads before it waits for the rooms, so they run in parallel", () => {
+    expect(page.match(/readDashboardExtras\(now\)/g)).toHaveLength(1);
+    expect(page.indexOf("readDashboardExtras(now)")).toBeLessThan(page.indexOf("await listAdminRooms()"));
   });
 
   it("caches nothing", () => {
@@ -217,9 +257,7 @@ describe("the dashboard page /pengelola (R3.1, R3.2)", () => {
 
 // panel-figma-v4 R5.11, R7.1 (Q6; [turunan PF15]): the blue phone header.
 describe("DashboardHeader (panel-figma-v4 R5.11, R7.1)", () => {
-  const html = renderToStaticMarkup(
-    createElement(DashboardHeader, { kostName: "Kost CONTOH", today: COMPUTED_TIME }),
-  );
+  const html = renderToStaticMarkup(createElement(DashboardHeader, { kostName: "Kost CONTOH", today: COMPUTED_TIME }));
 
   it("greets without a heading, shows the WIB date, and holds the Keluar icon button with its name", () => {
     expect(html).toContain(`>${DASHBOARD_GREETING}</p>`);
@@ -241,30 +279,24 @@ describe("DashboardHeader (panel-figma-v4 R5.11, R7.1)", () => {
   });
 });
 
-describe("DashboardView without active rooms (R5.2, D4)", () => {
-  it("keeps the numbers at 0 and offers to add a room", () => {
+describe("DashboardView without active rooms (R5.2, D4; panel-figma-v4 R7.8)", () => {
+  it("keeps the numbers at 0 and offers to add a room, below 1024 px only, as the heading row has the same button there", () => {
     const html = render(EMPTY);
     expect(byTestId(html, "room-total")).toEqual([`0${TOTAL_LABEL}`]);
-    expect([...html.matchAll(/data-testid="room-count"[^>]*>.*?<dd[^>]*>(\d+)<\/dd>/g)].map(([, n]) => n)).toEqual([
-      "0",
-      "0",
-      "0",
-    ]);
+    expect(
+      [...html.matchAll(/data-testid="room-count"[^>]*>.*?<dd[^>]*>(.*?)<\/dd>/g)].map(([, inner]) => inner.replace(/<[^>]+>/g, "")),
+    ).toEqual(["0", "0", "0"]);
     expect(byTestId(html, "no-active-rooms")).toEqual([NO_ACTIVE_ROOMS_TEXT]);
-    expect(html).toContain(`href="/pengelola/kamar/baru"`);
-    expect(html).toContain(`>${ADD_ROOM_TEXT}</a>`);
+    const lgClass = `${buttonClass({ variant: "primary", size: "lg" })} lg:hidden`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const cta = html.match(new RegExp(`<a[^>]*class="${lgClass}"[^>]*>([^<]+)</a>`));
+    expect(cta?.[0]).toContain('href="/pengelola/kamar/baru"');
+    expect(cta?.[1]).toBe(ADD_ROOM_TEXT);
   });
 
-  it("still offers the hidden-rooms button, so no catalogue room does not read as no rooms (room-management R12.6)", () => {
-    const html = render({
-      ...EMPTY,
-      hiddenRooms: [
-        { code: "X1", kind: "inactive" },
-        { code: "X2", kind: "inactive" },
-      ],
-    });
+  it("still lists the drafts in Perlu perhatian, so no catalogue room does not read as no rooms (room-management R12.6; panel-figma-v4 R8.5)", () => {
+    const html = render({ ...EMPTY, hiddenRooms: [{ code: "CONTOH-06", kind: "draft" }] });
     expect(byTestId(html, "no-active-rooms")).toEqual([NO_ACTIVE_ROOMS_TEXT]);
     expect(NO_ACTIVE_ROOMS_TEXT).toBe("Belum ada kamar di katalog.");
-    expect(html).toContain(`<span>${showHiddenRoomsText(2)}</span>`);
+    expect(html).toContain('data-code="CONTOH-06"');
   });
 });

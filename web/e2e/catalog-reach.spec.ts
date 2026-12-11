@@ -7,12 +7,8 @@ import {
   availableFromText,
   savedAvailableFromText,
 } from "@/lib/available-from";
-import {
-  COMPLETENESS_ALL_DONE_TEXT,
-  COMPLETENESS_TITLE,
-  EXPIRED_AVAILABLE_FROM_TITLE,
-  completenessReasonText,
-} from "@/lib/room-completeness";
+import { ATTENTION_TITLE, roomsToFinishText } from "@/lib/panel-attention";
+import { completenessReasonText } from "@/lib/room-completeness";
 import { AVAILABLE_ROOMS_TITLE, SIMILAR_ROOMS_TITLE } from "@/lib/similar-rooms";
 import { SERVERS } from "./env";
 import { clearFirestore, seedPhoto, seedRoom } from "./helpers";
@@ -107,21 +103,27 @@ test.describe("the completeness card and the passed-date reminder (R1, R3.4)", (
       await signInAsManager(context);
       await page.goto("/pengelola");
 
-      const card = page.getByTestId("completeness-card");
-      await expect(card.getByRole("heading", { level: 2 })).toHaveText(COMPLETENESS_TITLE);
-      const rows = card.getByTestId("completeness-row");
+      // panel-figma-v4 R8.1, R8.5 (K7, Q3): the completeness card and the
+      // reminder became items (3) and (1) of "Perlu perhatian"; the rooms
+      // and their reasons are in the details of item (3).
+      const card = page.getByTestId("attention-card");
+      await expect(card.getByRole("heading", { level: 2 })).toHaveText(ATTENTION_TITLE);
+      const toFinish = card.locator('[data-testid="attention-item"][data-kind="rooms-to-finish"]');
+      await expect(toFinish).toContainText(roomsToFinishText(2));
+      await card.getByTestId("attention-details").locator("summary").click();
+      const rows = card.getByTestId("attention-detail");
       await expect(rows).toHaveCount(2);
       await expect(rows.nth(0)).toHaveAttribute("data-code", "E2E-CR-K1");
       await expect(rows.nth(0)).toContainText(completenessReasonText(["no_photo", "no_size"]));
       await expect(rows.nth(1)).toHaveAttribute("data-code", "E2E-CR-K2");
       await expect(rows.nth(1)).toContainText(completenessReasonText(["stale"]));
-      await expect(card).not.toContainText("E2E-CR-S1");
-      await expect(card.getByTestId("completeness-all-done")).toHaveCount(0);
+      await expect(card.getByTestId("attention-details")).not.toContainText("E2E-CR-S1");
+      await expect(card.getByTestId("attention-none")).toHaveCount(0);
 
-      const reminder = page.getByTestId("expired-available-from");
-      await expect(reminder.getByRole("heading", { level: 2 })).toHaveText(EXPIRED_AVAILABLE_FROM_TITLE);
-      await expect(reminder.getByTestId("expired-available-from-row")).toHaveCount(1);
-      await expect(reminder.getByTestId("expired-available-from-row")).toContainText("E2E-CR-O2");
+      const passed = card.locator('[data-testid="attention-item"][data-kind="expired-date"]');
+      await expect(passed).toHaveCount(1);
+      await expect(passed).toContainText("E2E-CR-O2");
+      await expect(passed).toHaveAttribute("href", "/pengelola/kamar/E2E-CR-O2");
       await checkPhone(page, viewport);
 
       await rows.nth(0).click();
@@ -302,10 +304,13 @@ test.describe("the completeness card with every room complete (R1.4)", () => {
     await atSize(page, VIEWPORTS[0]);
     await signInAsManager(context);
     await page.goto("/pengelola");
-    const card = page.getByTestId("completeness-card");
-    await expect(card.getByTestId("completeness-all-done")).toHaveText(COMPLETENESS_ALL_DONE_TEXT);
-    await expect(card.getByTestId("completeness-row")).toHaveCount(0);
-    await expect(page.getByTestId("expired-available-from")).toHaveCount(0);
+    // panel-figma-v4 R8.4: no item (3) and no item (1) instead of the short
+    // line of the old card.
+    const card = page.getByTestId("attention-card");
+    await expect(card).toBeVisible();
+    await expect(card.locator('[data-kind="rooms-to-finish"]')).toHaveCount(0);
+    await expect(card.getByTestId("attention-detail")).toHaveCount(0);
+    await expect(card.locator('[data-kind="expired-date"]')).toHaveCount(0);
     await expectFitsPhoneWidth(page);
   });
 });

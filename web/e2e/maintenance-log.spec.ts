@@ -117,9 +117,14 @@ test.describe("/pengelola/perawatan (R1 to R4, R6)", () => {
     await seedRoom("E2E-ML-01", { status: "occupied" });
     await signInAsManager(context);
 
+    // panel-figma-v4 R8 (K7): no open note gives no maintenance item in
+    // "Perlu perhatian" (the old card said "none" and linked to the page);
+    // the page is reached from Lainnya on a phone.
     await page.goto("/pengelola");
-    await expect(page.getByTestId("open-maintenance-none")).toBeVisible();
-    await page.getByTestId("open-maintenance-card").getByRole("link", { name: "Lihat catatan perawatan" }).click();
+    await expect(page.getByTestId("attention-card")).toBeVisible();
+    await expect(page.locator('[data-testid="attention-item"][data-kind="maintenance"]')).toHaveCount(0);
+    await page.goto("/pengelola/lainnya");
+    await page.getByTestId("lainnya-rows").getByRole("link", { name: "Perawatan" }).click();
     await expect(page).toHaveURL(/\/pengelola\/perawatan$/);
     await expect(page.getByRole("heading", { name: "Catatan perawatan kamar" })).toBeVisible();
     await expect(page.getByTestId("maintenance-empty")).toContainText("Belum ada catatan perawatan");
@@ -186,16 +191,15 @@ test.describe("/pengelola/perawatan (R1 to R4, R6)", () => {
     await expectNoHorizontalOverflow(page, 1280);
     await page.setViewportSize({ width: 360, height: 780 });
 
-    // R6: the dashboard card shows the open note.
+    // R6, as panel-figma-v4 R8.2 (2): the open note is an item of
+    // "Perlu perhatian" with its number, linked to the open filter, without
+    // the text of the note. The rows of the oldest notes stay on the page.
     await page.goto("/pengelola");
-    const card = page.getByTestId("open-maintenance-card");
-    await expect(card.getByTestId("open-maintenance-count")).toHaveText("1 catatan perawatan belum selesai.");
-    await expect(card.getByTestId("open-maintenance-row")).toHaveText("Area bersama · Listrik · dilaporkan 0 hari lalu");
+    const card = page.getByTestId("attention-card");
+    const item = card.locator('[data-testid="attention-item"][data-kind="maintenance"]');
+    await expect(item).toContainText("1 catatan perawatan belum selesai");
     await expect(card).not.toContainText("lorong");
-    await expect(card.getByRole("link", { name: "Lihat catatan perawatan" })).toHaveAttribute(
-      "href",
-      `${ROUTE}?status=belum-selesai`,
-    );
+    await expect(item).toHaveAttribute("href", `${ROUTE}?status=belum-selesai`);
     // panel-figma-v4 Task 4: the header link became a row of Lainnya on a
     // phone and an item of the side menu from 1024 px.
     await page.goto("/pengelola/lainnya");

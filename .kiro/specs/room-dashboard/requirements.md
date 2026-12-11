@@ -111,6 +111,7 @@ Kondisi lulus dari Project Plan:
 Acceptance criteria:
 
 - **3.1** THE dashboard SHALL menghitung semua angkanya dari satu pembacaan `listAdminRooms` per permintaan, dengan fungsi yang sama dengan `/pengelola/kamar` (`project-foundation` 7.7; `CLAUDE.md` bagian 7: dashboard dan katalog memakai sumber data kamar yang sama).
+  - Catatan `panel-figma-v4` R7.9 (K8, 11 Desember 2026): yang dimaksud "semua angkanya" adalah angka kamar (kotak jumlah status, total, dan butir kamar di "Perlu perhatian"), tetap dari satu pembacaan `listAdminRooms`. Beranda v4 juga membaca data lain secara paralel dengan pembacaan kamar: catatan perawatan, entri FAQ, profil kost, klik WhatsApp, dan "Paling banyak ditanyakan". Setiap bacaan tambahan punya tampilan gagal sendiri dan tidak pernah mengubah atau menjatuhkan angka kamar.
 - **3.2** THE dashboard SHALL tidak memakai koleksi ringkasan, cache, atau endpoint JSON tersendiri (`project-foundation` 17.4). **[turunan]**
 - **3.3** WHEN pengelola menyimpan perubahan kamar lalu membuka atau memuat ulang dashboard, THE dashboard SHALL menampilkan angka baru tanpa build ulang (`project-foundation` 17.1, 17.2).
 - **3.4** WHEN data emulator yang sama dibuka di dashboard, `/pengelola/kamar`, dan `/`, THE test Playwright SHALL membuktikan:

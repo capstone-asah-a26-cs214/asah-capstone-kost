@@ -3,12 +3,7 @@ import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import {
-  DashboardView,
-  OPEN_MAINTENANCE_FAILED_TEXT,
-  OPEN_MAINTENANCE_NONE_TEXT,
-  OPEN_MAINTENANCE_TITLE,
-} from "@/components/dashboard/dashboard-view";
+import { DashboardView } from "@/components/dashboard/dashboard-view";
 import {
   OWNER_SUMMARY_MAINTENANCE_TITLE,
   OWNER_SUMMARY_NO_MAINTENANCE_TEXT,
@@ -20,7 +15,10 @@ import {
   formatAverageDays,
   summarizeMaintenanceMonth,
   summarizeOpenMaintenance,
+  type OpenMaintenanceSummary,
 } from "@/lib/maintenance-summary";
+import { buildAttentionItems, MAINTENANCE_FAILED_TEXT } from "@/lib/panel-attention";
+import { SETTLED_FAILED, settledOk } from "@/lib/settled";
 import { computeOwnerSummary, parseSummaryMonth } from "@/lib/owner-summary";
 import { containsPrivateContact } from "@/lib/private-contact";
 import { toFieldErrors } from "@/lib/schemas/errors";
@@ -263,25 +261,31 @@ describe("summaries (R6.1, R7.1)", () => {
 describe("views (R6, R7)", () => {
   const dashboard = summarizeDashboard([], NOW);
 
-  it("shows the dashboard card with rows, empty, and failed states", () => {
-    const html = renderToStaticMarkup(
-      createElement(DashboardView, {
-        summary: dashboard,
-        maintenance: summarizeOpenMaintenance([log({ id: "a", location: "shared", category: "water" })], "2026-12-08"),
-      }),
-    );
-    expect(html).toContain(OPEN_MAINTENANCE_TITLE);
-    expect(html).toContain("1 catatan perawatan belum selesai.");
-    expect(html).toContain("Area bersama · Air · dilaporkan 7 hari lalu");
-    expect(html).toContain('href="/pengelola/perawatan?status=belum-selesai"');
+  // panel-figma-v4 R8.1 (K7) replaced the maintenance card of the dashboard
+  // with item (2) of "Perlu perhatian": the number of open notes, linked to
+  // the open filter, no item when there is none, and its own failure item.
+  // The rows of the oldest notes stay on /pengelola/perawatan.
+  it("shows the open notes as an item of Perlu perhatian, none when there are none, and a failed item (panel-figma-v4 R8.2, R8.7)", () => {
+    const render = (maintenance: OpenMaintenanceSummary | null) =>
+      renderToStaticMarkup(
+        createElement(DashboardView, {
+          summary: dashboard,
+          extras: {
+            maintenance: maintenance === null ? SETTLED_FAILED : settledOk(maintenance),
+            faqDrafts: settledOk(0),
+            profile: settledOk({ officialDataFrom: "2026-11-01" }),
+            whatsappClicks: settledOk({ total: 0, period: { start: "2026-11-09", end: "2026-12-08", days: 30 } }),
+          },
+        }),
+      );
+    const html = render(summarizeOpenMaintenance([log({ id: "a", location: "shared", category: "water" })], "2026-12-08"));
+    expect(html).toContain("1 catatan perawatan belum selesai");
+    expect(html).toMatch(/data-kind="maintenance"[^>]*href="\/pengelola\/perawatan\?status=belum-selesai"/);
     expect(html).not.toContain("Lampu kamar mandi mati.");
 
-    const none = renderToStaticMarkup(
-      createElement(DashboardView, { summary: dashboard, maintenance: { count: 0, oldest: [] } }),
-    );
-    expect(none).toContain(OPEN_MAINTENANCE_NONE_TEXT);
-    const failed = renderToStaticMarkup(createElement(DashboardView, { summary: dashboard, maintenance: "failed" }));
-    expect(failed).toContain(OPEN_MAINTENANCE_FAILED_TEXT);
+    expect(render({ count: 0, oldest: [] })).not.toContain('data-kind="maintenance"');
+    const failed = render(null);
+    expect(failed).toContain(MAINTENANCE_FAILED_TEXT);
     expect(failed).toContain("Ringkasan kamar");
   });
 
@@ -314,15 +318,26 @@ describe("source guards (R4.7, R8)", () => {
 
   // panel-figma-v4 R5.6 (K10): the panel header and the dashboard links are
   // gone; the navigation list (lib/panel-nav.ts) marks the page as not
-  // prefetched, the navigation and Lainnya pass that on, and the dashboard
-  // card links to it without prefetch.
+  // prefetched, the navigation and Lainnya pass that on. R8.3: the item of
+  // "Perlu perhatian" is not prefetched either, and the card passes that on.
   it("does not prefetch the maintenance page", () => {
     const item = SIDE_MENU_ITEMS.find((entry) => entry.href === MAINTENANCE_ROUTE);
     expect(item?.prefetch).toBe(false);
-    for (const file of ["components/panel/panel-nav.tsx", "app/pengelola/(panel)/lainnya/page.tsx"]) {
+    for (const file of [
+      "components/panel/panel-nav.tsx",
+      "app/pengelola/(panel)/lainnya/page.tsx",
+      "components/dashboard/attention-card.tsx",
+    ]) {
       expect(read(file), file).toMatch(/prefetch=\{item\.prefetch\}/);
     }
-    expect(read("components/dashboard/dashboard-view.tsx")).toMatch(/MAINTENANCE_ROUTE\}\s+prefetch=\{false\}/);
+    const [maintenance] = buildAttentionItems({
+      summary: summarizeDashboard([], NOW),
+      maintenance: settledOk({ count: 1 }),
+      faqDrafts: settledOk(0),
+      profile: settledOk({ officialDataFrom: "2026-11-01" }),
+    });
+    expect(maintenance.href.startsWith(MAINTENANCE_ROUTE)).toBe(true);
+    expect(maintenance.prefetch).toBe(false);
   });
 
   it("stores no tenant or cost field and never logs the note", () => {

@@ -101,7 +101,9 @@ for (const viewport of VIEWPORTS) {
       await expect(page.getByTestId("hidden-rooms")).toHaveCount(0);
       await page.goto("/pengelola");
       await expect(page.getByTestId("room-total")).toHaveText("1kamar di katalog");
+      // panel-figma-v4 R9.6: the dashboard has no hidden-rooms button at all.
       await expect(page.getByTestId("dashboard-hidden-rooms")).toHaveCount(0);
+      await expect(page.getByTestId("attention-detail-draft")).toHaveCount(0);
       await checkScreen(page, viewport.width);
     });
 
@@ -115,40 +117,42 @@ for (const viewport of VIEWPORTS) {
       await checkScreen(page, viewport.width);
     });
 
-    test("the dashboard totals the catalogue, lists hidden rooms behind the button, labels drafts in the completeness card (R12.5 to R12.8)", async ({
+    // panel-figma-v4 R8.5, R9.6 (K7, Q3; [turunan PF17]) replaced "the
+    // dashboard totals the catalogue, lists hidden rooms behind the button,
+    // labels drafts in the completeness card": the dashboard has no
+    // hidden-rooms button; the drafts are in the details of item (3) of
+    // "Perlu perhatian" with the draft label, the inactive room is not
+    // there (it stays on /pengelola/kamar), and a draft with a passed date
+    // is never item (1).
+    test("the dashboard totals the catalogue and lists the drafts, labelled, in Perlu perhatian, without the inactive room (R12.5 to R12.8; panel-figma-v4 R8.5, R9.6)", async ({
       page,
       context,
     }) => {
       await seedRooms();
-      // An occupied draft with a passed date: in the completeness card as a
-      // draft, never in the date reminder.
       await seedRoom("E2E-HR-D2", { status: "occupied", verificationStatus: "draft", availableFrom: wibDay(-3) });
       await signInAsManager(context);
       await page.setViewportSize(viewport);
       await page.goto("/pengelola");
 
       await expect(page.getByTestId("room-total")).toHaveText("2kamar di katalog");
-      const toggle = page.getByTestId("dashboard-hidden-rooms-toggle");
-      await expect(toggle).toHaveText("Tampilkan kamar nonaktif (3)");
-      await expect(page.getByTestId("dashboard-hidden-room").first()).toBeHidden();
+      await expect(page.getByTestId("dashboard-hidden-rooms")).toHaveCount(0);
+      const card = page.getByTestId("attention-card");
+      const details = card.getByTestId("attention-details");
+      await expect(card.getByTestId("attention-detail").first()).toBeHidden();
       await checkScreen(page, viewport.width);
-      await toggle.click();
-      await expect(page.getByTestId("dashboard-hidden-room")).toHaveText([
-        "Kamar E2E-HR-D1 · draf",
-        "Kamar E2E-HR-D2 · draf",
-        "Kamar E2E-HR-X1 · tidak aktif",
-      ]);
-      await checkScreen(page, viewport.width);
-
-      const card = page.getByTestId("completeness-card");
-      const draftRow = card.locator('[data-testid="completeness-row"][data-code="E2E-HR-D2"]');
-      await expect(draftRow.getByTestId("completeness-draft")).toHaveText("draf");
-      await expect(card.locator('[data-testid="completeness-row"][data-code="E2E-HR-A1"]').getByTestId("completeness-draft")).toHaveCount(0);
+      await details.locator("summary").click();
+      const draft = card.locator('[data-testid="attention-detail"][data-code="E2E-HR-D2"]');
+      await expect(draft.getByTestId("attention-detail-draft")).toHaveText("draf");
+      await expect(card.locator('[data-testid="attention-detail"][data-code="E2E-HR-D1"]').getByTestId("attention-detail-draft")).toHaveText(
+        "draf",
+      );
+      await expect(card.locator('[data-testid="attention-detail"][data-code="E2E-HR-A1"]').getByTestId("attention-detail-draft")).toHaveCount(0);
       await expect(card).not.toContainText("E2E-HR-X1");
-      await expect(page.getByTestId("expired-available-from")).toHaveCount(0);
+      await expect(card.locator('[data-kind="expired-date"]')).toHaveCount(0);
+      await checkScreen(page, viewport.width);
 
-      await page.getByTestId("dashboard-hidden-room").filter({ hasText: "E2E-HR-X1" }).click();
-      await expect(page).toHaveURL(/\/pengelola\/kamar\/E2E-HR-X1$/);
+      await draft.click();
+      await expect(page).toHaveURL(/\/pengelola\/kamar\/E2E-HR-D2$/);
     });
 
     test("history of a deleted room breaks no page and never shows it as empty (R12.9)", async ({ page, context }) => {
