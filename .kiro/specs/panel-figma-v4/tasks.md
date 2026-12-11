@@ -74,7 +74,8 @@
   - Berkas: `room-status-segment.tsx` (simpan), `status-toast.tsx` dan konteksnya di layout, baru `web/lib/undo-status.ts`, `room-list.tsx`, `docs/tampilan.md` (keterbatasan dua event), `docs/panduan-pengelola.md`.
   - Test unit: `undoStatusInput` (tanggal belum lewat, hari ini, sudah lewat, status bukan terisi). Test e2e: ubah status tersimpan dan katalog berubah; ketuk status yang sama tanpa permintaan; ke Terisi tanpa tanggal; notifikasi `aria-live` bertahan sampai ditutup, status lain diubah, atau pindah halaman; "Urungkan" mengembalikan status dan tanggal yang belum lewat; tanggal lewat dikosongkan dan disebut; simpan gagal mengembalikan segmen dengan `role="alert"` tanpa "Urungkan"; "Urungkan" gagal tetap bisa dicoba lagi; sesi habis menampilkan pesan masuk tanpa perubahan data; tanpa JS segmen nonaktif dan baris tautan; `panel-actions-guard` lulus tanpa aksi baru.
 
-- [ ] **Task 10 — Tambah kamar**
+- [x] **Task 10 — Tambah kamar**
+  - Selesai 12 Des 2026: asumsi PF24; `tsc`/`lint` `log-2117`, `test:all` `log-2118` (unit 120/1998, emulator 49/848), e2e `log-2119` 515/515.
   - Requirement: R12.1–R12.5, R5.8. Butuh jawaban Q1.
   - Berkas: `web/app/pengelola/(panel)/kamar/baru/page.tsx`, `web/components/rooms/room-form.tsx`, `facility-fields.tsx`, `docs/panduan-pengelola.md`.
   - Test: isian dan validasi lama (`rooms-panel`, `main-flow`, unit `room-form`) tetap lulus; chip radio 44 px Lembut terpilih; ikon uang di harga; bilah "Simpan kamar" menempel dan tidak menutupi fokus; dua kolom >= 1024; isian tetap saat simpan gagal.

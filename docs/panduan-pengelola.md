@@ -127,21 +127,21 @@ Kartu ini memakai angka yang sama dengan bagian **Paling banyak ditanyakan** di 
 
 ![Tampilan halaman daftar Kamar di HP](panduan/03-daftar-kamar.png)
 
-3. Isi data kamar pada halaman **Tambah kamar**:
+3. Isi data kamar pada halaman **Tambah kamar**. Halaman ini terdiri dari kartu **Data kamar**, **Fasilitas kamar**, dan **Sumber data** (di laptop: Data kamar di kiri, Fasilitas dan Sumber data di kanan). Tombol **Simpan kamar** selalu terlihat di bilah putih di bawah layar.
    - **Kode kamar**: kode unik tiap kamar, misalnya `D-01` atau `B-05`. Hanya huruf A–Z, angka, dan tanda hubung (`-`), tanpa spasi. **Perhatian: kode kamar tidak bisa diubah setelah kamar disimpan.**
    - **Nama kamar (opsional)**: boleh dikosongkan.
    - **Tipe kamar**: wajib diisi. Beberapa kamar boleh punya tipe yang sama.
-   - **Harga per bulan (rupiah)**: isi angka saja (boleh pakai titik ribuan). Boleh dikosongkan dulu selama kamar masih draf.
+   - **Harga per bulan (rupiah)** (kolom dengan ikon uang): isi angka saja (boleh pakai titik ribuan). Boleh dikosongkan dulu selama kamar masih draf.
    - **Ukuran kamar (meter, opsional)**: isi **Panjang (m)** dan **Lebar (m)** bila ingin melihat perkiraan harga pasar di halaman edit kamar (keduanya diisi atau keduanya dikosongkan). Sejak 4 Desember 2026 ukuran yang terisi juga tampil di halaman kamar publik dan dipakai chatbot.
-   - **Letak kamar**: pilih **Rumah depan** atau **Rumah belakang**.
-   - **Fasilitas**:
-     - Pada bagian **AC**, pilih **Ada AC** atau **Tanpa AC**.
-     - Pada **Fasilitas baku**, centang yang tersedia di kamar: **Kasur**, **Lemari**, **Meja belajar**, **Kursi**, **Kamar mandi dalam**, **Kipas angin**, **Wi-Fi**, **Air panas**, **TV**, **Shower**, **Kloset duduk**.
-     - Jika ada fasilitas di luar daftar itu, ketuk **Tambah fasilitas lainnya**, ketik namanya (jangan tulis "AC" di sini karena AC sudah ada pilihannya sendiri). Ketuk **Hapus** untuk menghapus baris yang tidak perlu.
+   - **Letak kamar**: ketuk **Rumah depan** atau **Rumah belakang**. Pilihan yang terpilih berwarna biru muda.
+   - **Pendingin**: ketuk **Ada AC** atau **Tanpa AC**.
+   - **Fasilitas kamar**:
+     - Centang yang tersedia di kamar: **Kasur**, **Lemari**, **Meja belajar**, **Kursi**, **Kamar mandi dalam**, **Kipas angin**, **Wi-Fi**, **Air panas**, **TV**, **Shower**, **Kloset duduk**.
+     - Jika ada fasilitas di luar daftar itu, ketuk **Tambah fasilitas lainnya**, ketik namanya (jangan tulis "AC" di sini karena AC sudah ada di pilihan **Pendingin**). Ketuk **Hapus** untuk menghapus baris yang tidak perlu.
 4. Ketuk tombol **Simpan kamar** (berubah menjadi **Menyimpan…**).
 5. Kamar baru otomatis tersimpan sebagai **Draf** dengan status **Belum terkonfirmasi**, sehingga **belum tampil di katalog**. Anda langsung dibawa ke halaman kamar tersebut untuk melengkapi foto, status, dan verifikasi.
 
-Jika ingin kembali ke daftar kamar kapan saja, ketuk **Kembali ke daftar kamar**.
+Jika ingin kembali ke daftar kamar kapan saja, ketuk tombol panah di kiri atas (di laptop: tautan **Kembali ke daftar kamar**).
 
 ### Membaca daftar kamar dan menyaring per status
 

@@ -140,6 +140,13 @@ span[data-status] {
   }
 }
 
+/* panel-figma-v4 R12.1, R16.4 ([turunan PF24]): a focused field of the
+   add-room and edit forms is scrolled clear of their sticky save bar, at
+   every width. */
+html:has([data-panel-save-bar]) {
+  scroll-padding-bottom: 160px;
+}
+
 /* public-figma-v4 R16.2 (Task 10): the same room under the bottom bar of the
    home page, which shows below 768 px only. */
 @media (max-width: 767px) {

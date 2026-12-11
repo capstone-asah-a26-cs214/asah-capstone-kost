@@ -417,3 +417,40 @@ Asumsi PF23 ditulis di `design.md` bagian 11 sebelum kode.
 - `npm run test:all`: unit 119/1992, emulator 49/848, EXIT 0 (`log-2108`).
 - `npm run test:e2e`: 509/510 (`log-2109`, di atas), run 2 tanpa perubahan 510/510 (`log-2110`).
 - Tangkapan publik (`log-2111`) terhadap dasar `log-2056`: `kamar-contoh-01` dan `biaya-dan-aturan` di 360 dan 1280 px sama persis (4/4). `beranda` di 360 px (590 piksel) dan 1280 px (601 piksel) berbeda hanya pada baris periode "Paling banyak ditanyakan": tangkapan diambil 12 Desember 2026 (WIB), sehingga periode 30 hari menjadi "13 Nov – 12 Des 2026", sedangkan dasar "12 Nov – 11 Des 2026". Periode itu dihitung dari jam server, yang tidak dipatok oleh skrip tangkapan; gambar beda (`pf-public-results/…-diff.png`) hanya menandai baris itu. Pada 11 Desember perbandingan yang sama 6/6 sama persis (`log-2092`), dan Task 8–9 tidak mengubah berkas halaman publik.
+
+## Task 10 — Tambah kamar (12 Desember 2026)
+
+Asumsi PF24 ditulis di `design.md` bagian 11 sebelum kode, setelah tangkapan Figma `82:496` dan `86:1160` dibaca (`get_screenshot`, baca saja).
+
+### Yang berubah
+
+- `web/app/pengelola/(panel)/kamar/baru/page.tsx`: kepala dengan tautan Kembali bersama, H1 "Tambah kamar", keterangan draf; kerangka memuat dengan kotak kartu.
+- Baru `web/components/rooms/back-to-rooms-link.tsx`: tombol ikon panah 44 px di HP, tautan biru berteks mulai 1024 px, nama "Kembali ke daftar kamar" (dipakai juga Ubah kamar di Task 11).
+- `web/components/rooms/room-form.tsx`: kartu "Data kamar", "Fasilitas kamar", "Sumber data" (`FormCard`), dua kolom mulai 1024 px; chip radio "Letak kamar" dan "Pendingin" (`ChoiceChips`); ikon uang di harga (`TextField` `icon`); bilah menempel `SaveBar` dengan "Simpan kamar" dan keterangan; kolom memakai `form-styles` v4. Validasi, aksi, request ID, dan pesan tidak berubah.
+- `web/components/rooms/facility-fields.tsx`: pilihan AC dipindah ke kartu Data kamar ("Pendingin"); kotak centang dua kolom; tombol memakai kelas bersama.
+- `web/app/globals.css`: `scroll-padding-bottom: 160px` di halaman yang memuat `data-panel-save-bar`.
+- Dokumen: `design.md` PF24, `docs/tampilan.md`, `docs/panduan-pengelola.md` bagian 3.
+
+### Test lama yang diganti dan padanannya
+
+| Test lama | Padanan |
+| --- | --- |
+| `tests/manager-guide.test.ts` sumber kutipan "Kembali ke daftar kamar" (`kamar/baru/page.tsx`), "Ada AC" dan "Tanpa AC" (`facility-fields.tsx`) | sumber baru `back-to-rooms-link.tsx` dan `room-form.tsx`; kutipan baru "Data kamar", "Fasilitas kamar", "Pendingin" |
+
+Tidak ada test e2e lama yang diubah: blok "add-room page" `rooms-panel.spec.ts` (isian kosong, pesan per isian termasuk harga negatif, kode dipakai, 503 dengan request ID sama, dua tekan, Firestore mati) dan `main-flow.spec.ts` lulus tanpa diubah. Kartu tidak dinamai lewat `aria-labelledby`, karena "Sumber data" lalu terhitung sebagai elemen berlabel dan `rooms-panel.spec.ts:382` ("tanpa isian sumber") gagal di draf `log-2113`; komponennya yang diubah, test-nya tidak.
+
+### Test baru
+
+- `tests/room-form-layout.test.ts` (4): urutan dan judul kartu; radio Letak dan Pendingin di dalam label chip 44 px di kartu Data kamar, AC bukan kotak fasilitas; ikon uang `aria-hidden` dan tanpa ikon petir; satu tombol submit di dalam bilah `sticky bottom-0` di dalam `<form>` yang sama dengan keterangan draf.
+- `e2e/room-add-v4.spec.ts` (5): 360 px (tanpa navigasi bawah, Kembali 44 px, urutan kartu, chip radio 44 px Lembut terpilih dan putih tidak terpilih, panah kiri berpindah pilihan, ikon uang dan teks di kanan ikon, siap HP); bilah di dasar layar dan tidak menutupi isian yang difokus dengan Tab; 1280 px dua kolom dan tombol 260 px; 1280 px data kosong, harga negatif, dan kode dipakai (`create()` menolak, dokumen pertama tetap) dengan pesan di isian; simpan yang tidak sampai menyimpan semua isian dan menampilkan pesan di bilah.
+- Kode duplikat lewat `create()` tetap dibuktikan emulator `tests/emulator/rooms-create.test.ts` dan `room-actions.test.ts` (lulus di `log-2118`).
+
+### Draf sebelum gerbang (bukan gerbang)
+
+- `log-2113`: build dan `room-add-v4`, `rooms-panel`, `main-flow`: 2 gagal (locator chip di test baru; `rooms-panel.spec.ts:382` karena kartu berlabel, lihat di atas). `log-2114`: 1 gagal (warna chip dibaca saat transisi; test baru memakai `toHaveCSS`). `log-2115`: `room-add-v4` 5/5. `log-2116`: tangkapan scratch untuk dicocokkan dengan Figma.
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2117`).
+- `npm run test:all`: unit 120/1998, emulator 49/848, EXIT 0 (`log-2118`).
+- `npm run test:e2e`: 515/515 (`log-2119`).

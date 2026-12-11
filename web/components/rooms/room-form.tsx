@@ -1,8 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createRoomAction, updateRoomAction } from "@/app/pengelola/(panel)/actions";
+import { BanknoteIcon } from "@/components/ui/icons";
+import { chipClass } from "@/components/ui/chip-class";
+import {
+  fieldErrorClass,
+  fieldHintClass,
+  fieldLabelClass,
+  primaryButtonClass,
+  textFieldClass,
+} from "@/components/ui/form-styles";
 import { callAction } from "@/lib/action-client";
 import {
   changedFields,
@@ -27,6 +36,12 @@ import { NEW_ROOM_SOURCE_TEXT } from "./source-note";
 // value after a failure. Neither action redirects (project-foundation 9.11):
 // the add-room form moves to the edit page itself (R2.8), and the change form
 // refreshes the page it is on.
+//
+// panel-figma-v4 R12 ([turunan PF24]; Figma 82:496, 86:1160): white cards
+// "Data kamar", "Fasilitas kamar", and "Sumber data", two columns from
+// 1024 px, the house and the cooling as chips over native radios, a banknote
+// icon at the price (K14), and the save button in a bar that sticks to the
+// bottom of the screen inside the same <form>.
 
 // [turunan] K13: the add-room form's own wording when the answer of a save
 // did not arrive. The same request ID makes saving again safe.
@@ -34,11 +49,11 @@ export const CREATE_CONNECTION_LOST_MESSAGE =
   "Permintaan tidak sampai ke server atau jawabannya terputus, jadi belum pasti kamar ini tersimpan. " +
   "Periksa sambungan, lalu tekan Simpan kamar lagi. Kamar tidak akan tersimpan dua kali.";
 
+export const NEW_ROOM_BAR_NOTE = "Kamar baru tersimpan sebagai draf. Foto ditambahkan sesudah kamar tersimpan.";
+
 const FIX_FIELDS_MESSAGE = "Ada isian yang perlu diperbaiki. Lihat pesan di setiap kolom.";
 
 type Status = "idle" | "saving" | "saved" | "failed";
-
-const inputClass = "mt-1 min-h-12 w-full min-w-0 rounded-xl border border-control-line bg-surface px-3.5 text-base text-ink disabled:bg-page disabled:text-ink-3";
 
 // The add-room form. One request ID is made when the form opens and sent
 // with every save from it, so saving again after a lost answer never makes a
@@ -53,6 +68,7 @@ export function RoomForm() {
   const [message, setMessage] = useState("");
   // A second press while a save runs sends nothing (R2.10).
   const saving = useRef(false);
+  const facilitiesHeading = useId();
 
   const change = (update: Partial<RoomFormValues>) => setValues((current) => ({ ...current, ...update }));
 
@@ -88,21 +104,42 @@ export function RoomForm() {
 
   const busy = status === "saving" || status === "saved";
   return (
-    <form onSubmit={submit} noValidate aria-busy={busy} className="space-y-5">
-      <TextField
-        label="Kode kamar"
-        hint="Huruf A-Z, angka, dan tanda hubung. Kode tidak bisa diubah setelah kamar dibuat."
-        name="code"
-        value={values.code}
-        error={errors.code}
-        disabled={busy}
-        autoCapitalize="characters"
-        onChange={(code) => change({ code })}
+    <form onSubmit={submit} noValidate aria-busy={busy} className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+        <FormCard title="Data kamar" section="data">
+          <TextField
+            label="Kode kamar"
+            hint="Huruf A-Z, angka, dan tanda hubung. Kode tidak bisa diubah setelah kamar dibuat."
+            name="code"
+            value={values.code}
+            error={errors.code}
+            disabled={busy}
+            autoCapitalize="characters"
+            onChange={(code) => change({ code })}
+          />
+          <RoomDataFields values={values} errors={errors} disabled={busy} onChange={change} />
+        </FormCard>
+        <div className="space-y-4">
+          <FormCard title="Fasilitas kamar" section="facilities" headingId={facilitiesHeading}>
+            <FacilityFields
+              labelledBy={facilitiesHeading}
+              values={values}
+              errors={errors}
+              disabled={busy}
+              onChange={change}
+            />
+          </FormCard>
+          <FormCard title="Sumber data" section="source">
+            <p className="text-[14px] leading-5 text-ink-2">{NEW_ROOM_SOURCE_TEXT}</p>
+          </FormCard>
+        </div>
+      </div>
+      <SaveBar
+        message={message}
+        tone={status === "failed" ? "error" : "success"}
+        note={NEW_ROOM_BAR_NOTE}
+        button={<SubmitButton saving={status === "saving"} disabled={busy} label="Simpan kamar" />}
       />
-      <RoomFields values={values} errors={errors} disabled={busy} onChange={change} />
-      <p className="text-sm text-ink-2">{NEW_ROOM_SOURCE_TEXT}</p>
-      {message && <Notice tone={status === "failed" ? "error" : "success"}>{message}</Notice>}
-      <SubmitButton saving={status === "saving"} disabled={busy} label="Simpan kamar" />
     </form>
   );
 }
@@ -170,10 +207,66 @@ export function RoomEditForm({ code, initial }: { code: string; initial: RoomFor
   const busy = status === "saving";
   return (
     <form onSubmit={submit} noValidate aria-busy={busy} aria-label="Data kamar" className="space-y-5">
-      <RoomFields values={values} errors={errors} disabled={busy} onChange={change} />
+      <RoomDataFields values={values} errors={errors} disabled={busy} onChange={change} />
+      <FacilityFields values={values} errors={errors} disabled={busy} onChange={change} />
       {message && <Notice tone={status === "failed" ? "error" : "success"}>{message}</Notice>}
       <SubmitButton saving={busy} disabled={busy} label="Simpan perubahan" />
     </form>
+  );
+}
+
+// A white card of the room form with its heading (Figma 82:496). The card is
+// not named by its heading: "Sumber data" would then be a labelled element,
+// and the form has no field for the sources (room-management R2.12, K1).
+export function FormCard({
+  title,
+  section,
+  headingId,
+  children,
+}: {
+  title: string;
+  section: string;
+  headingId?: string;
+  children: ReactNode;
+}) {
+  const ownId = useId();
+  const id = headingId ?? ownId;
+  return (
+    <section data-form-card={section} className="space-y-4 rounded-2xl border border-card-line bg-surface p-4 lg:p-5">
+      <h2 id={id} className="text-[16px] leading-6 font-semibold text-ink">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+// The bar at the bottom of the room form ([turunan PF24]): it sticks to the
+// bottom of the screen while the form is in view, and holds the form's
+// message, its one filled button, and a note. globals.css keeps a focused
+// field clear of it (scroll-padding-bottom).
+export function SaveBar({
+  message,
+  tone,
+  note,
+  button,
+}: {
+  message: string;
+  tone: "error" | "success";
+  note: ReactNode;
+  button: ReactNode;
+}) {
+  return (
+    <div
+      data-panel-save-bar=""
+      className="sticky bottom-0 z-20 -mx-5 space-y-2 border-t border-card-line bg-surface px-5 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgb(38_69_153/0.08)] lg:mx-0 lg:rounded-2xl lg:border lg:px-4 lg:pb-3"
+    >
+      {message && <Notice tone={tone}>{message}</Notice>}
+      <div className="flex flex-col gap-2 lg:items-end">
+        {button}
+        <p className="text-center text-[12px] leading-4 text-ink-3 lg:text-right">{note}</p>
+      </div>
+    </div>
   );
 }
 
@@ -184,9 +277,20 @@ type FieldsProps = {
   onChange: (update: Partial<RoomFormValues>) => void;
 };
 
-// The fields both forms share (R2.2): no field for residents, and none for
-// the sources.
-function RoomFields({ values, errors, disabled, onChange }: FieldsProps) {
+const HOUSE_OPTIONS = [
+  ["front", "Rumah depan"],
+  ["back", "Rumah belakang"],
+] as const;
+
+const COOLING_OPTIONS = [
+  ["yes", "Ada AC"],
+  ["no", "Tanpa AC"],
+] as const;
+
+// The data fields both forms share (R2.2): no field for residents, and none
+// for the sources. The AC choice is "Pendingin" here (Figma), bound to `hasAc`,
+// which has no default value (room-management 6.12).
+function RoomDataFields({ values, errors, disabled, onChange }: FieldsProps) {
   return (
     <>
       <TextField
@@ -214,12 +318,13 @@ function RoomFields({ values, errors, disabled, onChange }: FieldsProps) {
         error={errors.monthlyPrice}
         disabled={disabled}
         inputMode="numeric"
+        icon={<BanknoteIcon className="h-5 w-5" />}
         onChange={(monthlyPrice) => onChange({ monthlyPrice })}
       />
 
       <fieldset className="space-y-2" disabled={disabled}>
-        <legend className="text-sm font-semibold text-ink">Ukuran kamar (meter, opsional)</legend>
-        <p className="text-sm text-ink-2">
+        <legend className={fieldLabelClass}>Ukuran kamar (meter, opsional)</legend>
+        <p className={fieldHintClass}>
           Tampil di halaman kamar publik bila keduanya diisi, dan dipakai untuk perkiraan harga pasar.
         </p>
         <div className="grid grid-cols-2 gap-3">
@@ -244,50 +349,79 @@ function RoomFields({ values, errors, disabled, onChange }: FieldsProps) {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-2" disabled={disabled}>
-        <legend className="text-base font-semibold">Letak kamar</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ["front", "Rumah depan"],
-              ["back", "Rumah belakang"],
-            ] as const
-          ).map(([value, label]) => (
-            <label
-              key={value}
-              className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-primary has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary"
-            >
-              <input
-                type="radio"
-                name="houseLocation"
-                value={value}
-                checked={values.houseLocation === value}
-                onChange={() => onChange({ houseLocation: value })}
-                className="size-5"
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-        {errors.houseLocation && (
-          <p data-field-error="houseLocation" className="text-sm text-error-ink">
-            {errors.houseLocation}
-          </p>
-        )}
-      </fieldset>
-
-      <FacilityFields values={values} errors={errors} disabled={disabled} onChange={onChange} />
+      <ChoiceChips
+        legend="Letak kamar"
+        name="houseLocation"
+        options={HOUSE_OPTIONS}
+        value={values.houseLocation}
+        error={errors.houseLocation}
+        disabled={disabled}
+        onChange={(houseLocation) => onChange({ houseLocation })}
+      />
+      <ChoiceChips
+        legend="Pendingin"
+        name="hasAc"
+        options={COOLING_OPTIONS}
+        value={values.hasAc}
+        error={errors.hasAc}
+        disabled={disabled}
+        onChange={(hasAc) => onChange({ hasAc })}
+      />
     </>
+  );
+}
+
+// panel-figma-v4 R12.2 ([turunan PF24]): native radios that look like chips.
+// The radio is the chip's whole area (appearance none, absolute, inset 0), so
+// it takes the tap and the root focus ring, and the label's text stays
+// visible. The chosen chip is "Lembut" (chipClass, Q1). At least 44 px.
+function ChoiceChips<T extends string>({
+  legend,
+  name,
+  options,
+  value,
+  error,
+  disabled,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  options: readonly (readonly [T, string])[];
+  value: string;
+  error?: string;
+  disabled: boolean;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset className="space-y-2" disabled={disabled}>
+      <legend className={fieldLabelClass}>{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([option, label]) => (
+          <label key={option} data-choice-chip={name} className={`relative ${chipClass({ active: value === option })}`}>
+            <input
+              type="radio"
+              name={name}
+              value={option}
+              checked={value === option}
+              onChange={() => onChange(option)}
+              className="absolute inset-0 cursor-pointer appearance-none rounded-full disabled:cursor-not-allowed"
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+      {error && (
+        <p data-field-error={name} className={fieldErrorClass}>
+          {error}
+        </p>
+      )}
+    </fieldset>
   );
 }
 
 function SubmitButton({ saving, disabled, label }: { saving: boolean; disabled: boolean; label: string }) {
   return (
-    <button
-      type="submit"
-      disabled={disabled}
-      className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong disabled:bg-ink-3"
-    >
+    <button type="submit" disabled={disabled} className={`${primaryButtonClass} lg:w-[260px]`}>
       {saving ? "Menyimpan…" : label}
     </button>
   );
@@ -302,37 +436,49 @@ type TextFieldProps = {
   disabled: boolean;
   inputMode?: "numeric" | "decimal";
   autoCapitalize?: "characters";
+  // A decorative icon at the left of the field (the banknote at the price, K14).
+  icon?: ReactNode;
   onChange: (value: string) => void;
 };
 
-function TextField({ label, hint, name, value, error, disabled, inputMode, autoCapitalize, onChange }: TextFieldProps) {
+function TextField({ label, hint, name, value, error, disabled, inputMode, autoCapitalize, icon, onChange }: TextFieldProps) {
   const id = useId();
   return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-semibold text-ink">
+    <div className="space-y-1">
+      <label htmlFor={id} className={fieldLabelClass}>
         {label}
       </label>
+      <div className="relative">
+        {icon && (
+          <span
+            data-field-icon={name}
+            className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-ink-2"
+          >
+            {icon}
+          </span>
+        )}
+        <input
+          id={id}
+          name={name}
+          type="text"
+          value={value}
+          disabled={disabled}
+          inputMode={inputMode}
+          autoCapitalize={autoCapitalize}
+          autoComplete="off"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={[hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined}
+          onChange={(event) => onChange(event.target.value)}
+          className={icon ? `${textFieldClass} pl-11` : textFieldClass}
+        />
+      </div>
       {hint && (
-        <p id={`${id}-hint`} className="text-sm text-ink-2">
+        <p id={`${id}-hint`} className={fieldHintClass}>
           {hint}
         </p>
       )}
-      <input
-        id={id}
-        name={name}
-        type="text"
-        value={value}
-        disabled={disabled}
-        inputMode={inputMode}
-        autoCapitalize={autoCapitalize}
-        autoComplete="off"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={[hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined}
-        onChange={(event) => onChange(event.target.value)}
-        className={inputClass}
-      />
       {error && (
-        <p id={`${id}-error`} data-field-error={name} className="mt-1 text-sm text-error-ink">
+        <p id={`${id}-error`} data-field-error={name} className={fieldErrorClass}>
           {error}
         </p>
       )}

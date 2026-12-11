@@ -443,6 +443,12 @@ Kepala gelap lama (A13, 9 tautan dan "Keluar") dan token `panel-bg`, `panel-ink`
   - Gagal simpan: segmen kembali ke status tersimpan, galat diumumkan, tanpa "Urungkan". Sesi berakhir: pesan sesi dengan tautan "Masuk lagi" 44 px.
   - "Urungkan" mengembalikan status sebelumnya dan tanggal tersedia sebelumnya bila belum lewat; tanggal yang sudah lewat dikosongkan dan disebut di notifikasi ("Tanggal tersedia lama ([tanggal]) sudah lewat, jadi dikosongkan."). "Urungkan" yang gagal menampilkan galat dan tetap bisa dicoba lagi.
   - **Keterbatasan:** "Urungkan" adalah penyimpanan status kedua, bukan pembatalan. Akibatnya indikator hunian (`business-indicators`) mendapat **dua catatan** `roomStatusEvents` (perubahan dan urungkan), dan `statusUpdatedAt` menjadi waktu urungkan, bukan waktu sebelum perubahan.
+- **Sejak `panel-figma-v4` Task 10 (R12, [turunan PF24]; Figma `82:496`, `86:1160`): Tambah kamar `/pengelola/kamar/baru`.**
+  - Tanpa navigasi bawah di bawah 1024 px (R5.8). Jalan kembali satu tautan "Kembali ke daftar kamar": tombol ikon panah 44 px `primary-soft` di HP, tautan biru berpanah mulai 1024 px. H1 "Tambah kamar" dan keterangan draf.
+  - Satu form dengan kartu putih sudut 16 bergaris `card-line`: "Data kamar" (kode, nama, tipe, harga berikon uang `banknote` hiasan (K14), panjang dan lebar, chip "Letak kamar", chip "Pendingin"), "Fasilitas kamar" (kotak centang dua kolom, fasilitas lainnya), dan "Sumber data". Mulai 1024 px dua kolom: Data kamar di kiri, Fasilitas dan Sumber data di kanan (340 px).
+  - Chip pilihan: radio asli selebar chip (`appearance: none`) di dalam label `chipClass`; terpilih Lembut (`primary-soft`, garis 1,5 px `primary-strong`), tidak terpilih putih bergaris `control-line`; 44 px; cincin fokus akar pada radio. Label pilihan tetap "Ada AC"/"Tanpa AC".
+  - Bilah simpan menempel di dasar layar (`data-panel-save-bar`, putih, garis atas, bayangan): pesan form, tombol Biru Besar "Simpan kamar" (260 px mulai 1024 px), dan "Kamar baru tersimpan sebagai draf. Foto ditambahkan sesudah kamar tersimpan." `scroll-padding-bottom: 160px` di halaman yang memuat bilah ini, supaya isian yang difokus tidak tertutup.
+  - Kolom v4 (`textFieldClass`: 48 px, latar `page`, garis `control-line`, fokus garis `primary`), label 13/18, petunjuk 12/16 `ink-3` di bawah kolom. Isian, validasi, dan pesan tidak berubah.
 
 ### Dashboard `/pengelola` (`room-dashboard`)
 

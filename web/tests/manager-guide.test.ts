@@ -237,15 +237,20 @@ const LITERAL_UI_QUOTES: ReadonlyArray<{ text: string; source: string }> = [
   // panel-figma-v4 R5 (K10): the navigation replaced the panel header and its
   // "Kamar", "FAQ", "Indikator" quotes; its labels are exported from
   // lib/panel-nav.ts (EXPORTED_UI_QUOTES below).
-  { text: "Kembali ke daftar kamar", source: "web/app/pengelola/(panel)/kamar/baru/page.tsx" },
+  // panel-figma-v4 Task 10 ([turunan PF24]): one back link for the add and
+  // edit pages; the cards and the "Pendingin" choice of the add-room form.
+  { text: "Kembali ke daftar kamar", source: "web/components/rooms/back-to-rooms-link.tsx" },
   { text: "Simpan kamar", source: "web/components/rooms/room-form.tsx" },
+  { text: "Data kamar", source: "web/components/rooms/room-form.tsx" },
+  { text: "Fasilitas kamar", source: "web/components/rooms/room-form.tsx" },
+  { text: "Pendingin", source: "web/components/rooms/room-form.tsx" },
   { text: "Simpan perubahan", source: "web/components/rooms/room-form.tsx" },
   { text: "Perubahan tersimpan.", source: "web/components/rooms/room-form.tsx" },
   { text: "Ada isian yang perlu diperbaiki. Lihat pesan di setiap kolom.", source: "web/components/rooms/room-form.tsx" },
   { text: "Rumah depan", source: "web/components/rooms/room-form.tsx" },
   { text: "Rumah belakang", source: "web/components/rooms/room-form.tsx" },
-  { text: "Ada AC", source: "web/components/rooms/facility-fields.tsx" },
-  { text: "Tanpa AC", source: "web/components/rooms/facility-fields.tsx" },
+  { text: "Ada AC", source: "web/components/rooms/room-form.tsx" },
+  { text: "Tanpa AC", source: "web/components/rooms/room-form.tsx" },
   { text: "Tambah fasilitas lainnya", source: "web/components/rooms/facility-fields.tsx" },
   { text: "Unggah foto", source: "web/components/rooms/photo-manager.tsx" },
   { text: "Memperkecil foto…", source: "web/components/rooms/photo-manager.tsx" },
