@@ -1,7 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { StatusToast, UNDO_LABEL, CLOSE_NOTICE_LABEL } from "@/components/panel/status-toast";
+import {
+  CLOSE_NOTICE_LABEL,
+  SIGN_IN_AGAIN_LABEL,
+  SIGN_IN_AGAIN_PATH,
+  StatusToast,
+  UNDO_LABEL,
+} from "@/components/panel/status-toast";
 
 // panel-figma-v4 Task 3 (R11.4–R11.8, R3.5, R4.6; design.md 6 and 7): the
 // notice after a status change. Not mounted on a page yet (Task 6).
@@ -51,6 +57,19 @@ describe("StatusToast", () => {
   it("disables 'Urungkan' while it runs", () => {
     const html = render({ notice: { kind: "success", message: "Status CONTOH-01 menjadi Terisi." }, onUndo: noop, onClose: noop, undoPending: true });
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>[^<]*Urungkan<\/button>/);
+  });
+
+  it("links to the sign-in page, 44 px tall, when the session ended (R11.12, PF23)", () => {
+    const html = render({
+      notice: { kind: "error", message: "Sesi pengelola tidak sah atau sudah berakhir. Silakan masuk lagi.", signIn: true },
+      onClose: noop,
+    });
+    const link = html.match(/<a[^>]*>[^<]*Masuk lagi<\/a>/)?.[0] ?? "";
+    expect(link).toContain(`href="${SIGN_IN_AGAIN_PATH}"`);
+    expect(link).toMatch(/\bmin-h-11\b/);
+    expect(html).toMatch(/role="alert"/);
+    expect(html).not.toContain(UNDO_LABEL);
+    expect(render({ notice: { kind: "error", message: "Gagal." }, onClose: noop })).not.toContain(SIGN_IN_AGAIN_LABEL);
   });
 
   it("uses text of 12 px or larger", () => {

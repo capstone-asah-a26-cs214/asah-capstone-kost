@@ -372,3 +372,48 @@ Test baru: `tests/room-list-filter.test.ts` (9: `parsePanelStatusFilter`, chip, 
 - `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2101`).
 - `npm run test:all`: unit 118/1977, emulator 49/848, EXIT 0 (`log-2102`).
 - `npm run test:e2e`: 499/500 (`log-2103`, di atas); `standalone-prefetch.spec.ts` 1/1 (`log-2103c`).
+
+## Task 9 — Ubah status dari daftar, notifikasi, "Urungkan" (11 Desember 2026)
+
+Asumsi PF23 ditulis di `design.md` bagian 11 sebelum kode.
+
+### Yang berubah
+
+- Baru `web/components/panel/status-notice.tsx`: `StatusNoticeProvider` (konteks klien tanpa data) dan `useStatusNotice`; satu `StatusToast`; ditutup saat `usePathname` berubah.
+- `web/app/pengelola/(panel)/layout.tsx`: memasang `StatusNoticeProvider` di sekitar isi halaman.
+- `web/components/panel/status-toast.tsx`: `signIn` pada notifikasi, tautan "Masuk lagi" 44 px ke `/pengelola/masuk`.
+- Baru `web/components/rooms/room-row-status.tsx`: segmen yang menyimpan saat diketuk lewat `callAction(setRoomStatusAction, …)`, nonaktif sebelum hidrasi, kembali ke status tersimpan saat gagal, dan "Urungkan".
+- Baru `web/lib/undo-status.ts`: `undoStatusInput`, `wibDateOf`, teks notifikasi.
+- `web/components/rooms/room-list.tsx`: baris aktif memakai `RoomRowStatus`; keterangan "Ketuk status untuk mengubah langsung. Ketuk baris untuk ubah data dan foto."
+- Tidak ada Server Action baru; `actions.ts` tidak berubah.
+- Dokumen: `design.md` PF23, `docs/tampilan.md` (termasuk keterbatasan dua catatan `roomStatusEvents`), `docs/panduan-pengelola.md` bagian 6 "Mengubah status langsung dari daftar kamar".
+
+### Test lama yang diganti dan padanannya
+
+| Test lama | Padanan |
+| --- | --- |
+| `e2e/rooms-panel.spec.ts:209` keterangan "Ketuk baris untuk ubah data dan foto." | keterangan baru dengan kalimat status di depannya |
+| `tests/room-list-hidden.test.ts` (render server daftar) | sama, ditambah tiruan `next/navigation` dan `actions.ts` karena baris aktif kini memuat komponen klien `RoomRowStatus`; test "segmen nonaktif sebelum JavaScript" kini menguji `RoomRowStatus` |
+
+### Test baru
+
+- `tests/undo-status.test.ts` (11): tanggal belum lewat, hari ini, sudah lewat, tanpa tanggal, status lain; `wibDateOf` sama dengan `wibDate` server termasuk batas 17.00 UTC; teks notifikasi; baris memanggil `setRoomStatusAction` dari `actions.ts` lewat `callAction`, dan aksi itu dibungkus `adminAction` dengan `setRoomStatus` dan `revalidateAfterRoomChange`.
+- `tests/status-toast.test.ts` (+1): tautan "Masuk lagi" 44 px hanya untuk notifikasi sesi.
+- `e2e/room-list-status.spec.ts` (10): simpan dari daftar (segmen, notifikasi di `aria-live`, dokumen Firestore dengan `availableFrom` kosong dan `statusUpdatedAt` baru, katalog `/` dan `/kamar/CONTOH-01`); status yang sama tidak mengirim apa pun; notifikasi tanpa hitung mundur (masih ada setelah 8 detik, diganti, tetap setelah chip saringan, tombol tutup 44 px, hilang saat pindah halaman); "Urungkan" dengan tanggal belum lewat (dan dua catatan `roomStatusEvents`); "Urungkan" dengan tanggal sudah lewat; gagal simpan; "Urungkan" gagal lalu dicoba lagi; sesi berakhir; 44 px dan tanpa gulir mendatar di 360 px; notifikasi 420 px di pojok kanan bawah 1280 px.
+- Aksi tanpa sesi ditolak: dirujuk ke test yang sudah ada, `tests/emulator/panel-actions.test.ts` "every panel action … returns UNAUTHENTICATED and changes nothing" (setiap ekspor `actions.ts`, termasuk `setRoomStatusAction`, tanpa cookie dan dengan cookie tidak sah; lulus di `log-2108`) dan `tests/panel-actions-guard.test.ts` (setiap aksi dibungkus `adminAction`). Task 9 tidak menambah aksi; e2e "an ended session" di atas memastikan aksi dari daftar ditolak dan dokumen tidak berubah.
+- "Tanpa JavaScript": `e2e/room-list-filter.spec.ts` "server HTML" (Task 8) tetap memeriksa semua segmen `disabled` di HTML server, kini lewat `RoomRowStatus`.
+
+### Draf sebelum gerbang (bukan gerbang)
+
+- `log-2105`: `tsc`, eslint, build OK. `log-2106`: `room-list-status`, `room-list-filter`, `rooms-panel` 46/46.
+
+### Kegagalan
+
+- `log-2109` (e2e penuh run 1): 509 lulus, 1 gagal: "photo-upload-body.spec.ts › upload route body limit in the built server (11.3, T40) › answers 413 to a chunked body and stops long before 64 MB" (`Expected: 413 Received: null`, soket `ECANCELED`). Task 9 tidak menyentuh route unggah; kegagalan ini adalah kegagalan lama yang penyebabnya belum terbukti (`photo-upload-body` status `null`, sama seperti `log-1888`, `log-1670`, `log-1467`). Tidak ada berkas yang diubah; e2e penuh diulang: `log-2110` 510/510.
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2107`).
+- `npm run test:all`: unit 119/1992, emulator 49/848, EXIT 0 (`log-2108`).
+- `npm run test:e2e`: 509/510 (`log-2109`, di atas), run 2 tanpa perubahan 510/510 (`log-2110`).
+- Tangkapan publik (`log-2111`) terhadap dasar `log-2056`: `kamar-contoh-01` dan `biaya-dan-aturan` di 360 dan 1280 px sama persis (4/4). `beranda` di 360 px (590 piksel) dan 1280 px (601 piksel) berbeda hanya pada baris periode "Paling banyak ditanyakan": tangkapan diambil 12 Desember 2026 (WIB), sehingga periode 30 hari menjadi "13 Nov – 12 Des 2026", sedangkan dasar "12 Nov – 11 Des 2026". Periode itu dihitung dari jam server, yang tidak dipatok oleh skrip tangkapan; gambar beda (`pf-public-results/…-diff.png`) hanya menandai baris itu. Pada 11 Desember perbandingan yang sama 6/6 sama persis (`log-2092`), dan Task 8–9 tidak mengubah berkas halaman publik.

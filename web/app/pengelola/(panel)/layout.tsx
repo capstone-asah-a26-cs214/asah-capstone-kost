@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { PanelNav } from "@/components/panel/panel-nav";
+import { StatusNoticeProvider } from "@/components/panel/status-notice";
 import { KOST_NAME } from "@/lib/server/site";
 
 // Layout of the manager panel. It does not check the session: a check in a
@@ -28,7 +29,10 @@ export default function PanelLayout({ children }: { children: ReactNode }) {
         <PanelNav kostName={KOST_NAME} />
       </Suspense>
       <main className="mx-auto w-full max-w-[640px] min-w-0 px-5 pt-6 pb-28 lg:max-w-[960px] lg:flex-1 lg:px-8 lg:pt-8 lg:pb-10 print:max-w-none print:p-0">
-        {children}
+        {/* panel-figma-v4 R11.5, R15.3 ([turunan PF23]): the one status
+            notice of the panel, with no data of its own, so it stays when a
+            changed row leaves a filtered list. */}
+        <StatusNoticeProvider>{children}</StatusNoticeProvider>
       </main>
     </div>
   );

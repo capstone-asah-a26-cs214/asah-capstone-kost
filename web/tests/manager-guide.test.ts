@@ -69,6 +69,8 @@ import {
   SHOW_ALL_ROOMS_TEXT,
   showHiddenRoomsText,
 } from "@/components/rooms/room-list";
+import { SIGN_IN_AGAIN_LABEL, UNDO_LABEL } from "@/components/panel/status-toast";
+import { statusSavedText } from "@/lib/undo-status";
 import { FORGOT_PASSWORD_LABEL } from "@/components/sign-in/login-form";
 import { HIDE_PASSWORD_LABEL, SHOW_PASSWORD_LABEL } from "@/components/sign-in/password-field";
 import { RESET_BUSY_LABEL, RESET_BUTTON_LABEL } from "@/components/sign-in/password-reset-fields";
@@ -473,6 +475,11 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   DRAFTS_TITLE,
   emptyFilterText("occupied"),
   ...ROOM_LIST_CHIPS.map((chip) => chip.label),
+  // panel-figma-v4 R11 (Task 9): the status notice of the room list.
+  UNDO_LABEL,
+  SIGN_IN_AGAIN_LABEL,
+  statusSavedText("[kode]"),
+  "Status [kode] dikembalikan ke [status].",
   // panel-figma-v4 R7.3, R8 (Task 6): the "Klik WhatsApp" card and
   // "Perlu perhatian".
   WHATSAPP_CLICKS_TITLE,

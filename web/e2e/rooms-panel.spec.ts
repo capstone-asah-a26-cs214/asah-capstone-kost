@@ -206,7 +206,9 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     // Between the title and the list only the count line, the chips, and the
     // hint (R1.11, task 17; panel-figma-v4 R10.1).
     await expect(page.getByText(/termasuk draf/)).toHaveCount(0);
-    await expect(page.getByTestId("room-list-hint")).toHaveText("Ketuk baris untuk ubah data dan foto.");
+    await expect(page.getByTestId("room-list-hint")).toHaveText(
+      "Ketuk status untuk mengubah langsung. Ketuk baris untuk ubah data dan foto.",
+    );
     // No row carries an activity label (R1.2, task 17).
     for (const row of await page.getByTestId("room-row").all()) {
       await expect(row).not.toContainText("Aktif");

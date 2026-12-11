@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { RoomStatusSegment } from "@/components/rooms/room-status-segment";
+import { RoomRowStatus } from "@/components/rooms/room-row-status";
 import { ArrowRightIcon, ChevronDownIcon, PencilIcon } from "@/components/ui/icons";
 import { StatusPill } from "@/components/ui/status-pill";
 import { roomFactsText } from "@/lib/room-facts";
@@ -42,8 +42,9 @@ export const NOT_IN_CATALOG_TEXT = "Belum tampil di katalog";
 export const INACTIVE_TITLE = "Tidak aktif";
 export const DRAFTS_TITLE = "Kamar draf";
 
-// [turunan PF22] The texts of the list.
-export const ROW_HINT_TEXT = "Ketuk baris untuk ubah data dan foto.";
+// [turunan PF22, PF23] The texts of the list. Since Task 9 the status of an
+// active row is saved on tap (RoomRowStatus).
+export const ROW_HINT_TEXT = "Ketuk status untuk mengubah langsung. Ketuk baris untuk ubah data dan foto.";
 export const SHOW_ALL_ROOMS_TEXT = "Lihat semua kamar";
 
 export function catalogCountText(catalog: number): string {
@@ -268,7 +269,11 @@ function RoomRow({ room }: { room: AdminRoom }) {
         <ArrowRightIcon className="col-start-3 row-start-1 mt-1 h-5 w-5 text-ink-3 lg:hidden" />
       </Link>
       <div data-testid="room-row-status">
-        {room.isActive ? <RoomStatusSegment code={room.code} value={room.status} /> : <StatusPill status={room.status} />}
+        {room.isActive ? (
+          <RoomRowStatus code={room.code} status={room.status} availableFrom={room.availableFrom} />
+        ) : (
+          <StatusPill status={room.status} />
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {shortTime && room.statusUpdatedAt && (

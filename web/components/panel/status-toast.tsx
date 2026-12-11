@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { CloseIcon } from "@/components/ui/icons";
 
 // panel-figma-v4 R11.4–R11.8, R3.5, R4.6 ([turunan PF13]; design.md 6 and 7;
@@ -15,8 +16,12 @@ import { CloseIcon } from "@/components/ui/icons";
 
 export const UNDO_LABEL = "Urungkan";
 export const CLOSE_NOTICE_LABEL = "Tutup notifikasi";
+export const SIGN_IN_AGAIN_LABEL = "Masuk lagi";
+export const SIGN_IN_AGAIN_PATH = "/pengelola/masuk";
 
-export type StatusNotice = { kind: "success" | "error"; message: string };
+// `signIn`: the session ended while saving (adminAction answered
+// UNAUTHENTICATED, R11.12); the notice links to the sign-in page.
+export type StatusNotice = { kind: "success" | "error"; message: string; signIn?: boolean };
 
 // The only yellow of the panel notice (R3.5): text and edge on navy.
 const UNDO_BUTTON_CLASS =
@@ -47,6 +52,15 @@ export function StatusToast({
           ) : (
             <p className="min-w-0 flex-1 text-[14px] leading-5">{notice.message}</p>
           )}
+          {notice.signIn ? (
+            <Link
+              href={SIGN_IN_AGAIN_PATH}
+              prefetch={false}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-xl px-3 text-[14px] leading-5 font-semibold text-surface underline underline-offset-4 hover:bg-surface/10"
+            >
+              {SIGN_IN_AGAIN_LABEL}
+            </Link>
+          ) : null}
           {onUndo ? (
             <button type="button" disabled={undoPending} className={UNDO_BUTTON_CLASS} onClick={onUndo}>
               {UNDO_LABEL}

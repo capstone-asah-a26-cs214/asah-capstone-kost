@@ -1,6 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// panel-figma-v4 Task 9: an active row holds RoomRowStatus, a client component
+// that calls the panel's Server Action and refreshes through the App Router.
+// A server render needs neither; both are stood in for here.
+vi.mock("@/app/pengelola/(panel)/actions", () => ({ setRoomStatusAction: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), usePathname: () => "/pengelola/kamar" }));
 import {
   DRAFTS_TITLE,
   emptyFilterText,

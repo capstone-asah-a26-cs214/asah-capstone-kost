@@ -149,8 +149,8 @@ Halaman **Kamar** (tab **Kamar**, alamat `[alamat situs]/pengelola/kamar`) memua
 
 - Judul **Kamar** dan jumlah kamar di katalog, misalnya "5 kamar di katalog.", serta tombol biru **Tambah** (di laptop: **Tambah kamar**).
 - Empat tombol saringan: **Semua**, **Tersedia**, **Terisi**, dan **Belum** (belum terkonfirmasi), masing-masing dengan jumlah kamar di katalog. Ketuk salah satunya untuk melihat kamar katalog berstatus itu saja; tombol yang sedang dipakai berwarna biru muda. Saringan juga bisa dibuka langsung, misalnya `[alamat situs]/pengelola/kamar?status=terisi`.
-- Keterangan `"Ketuk baris untuk ubah data dan foto."`
-- Satu baris per kamar: foto sampul, kode (dan nama bila ada), tipe, AC atau tanpa AC, rumah depan atau belakang, harga, status kamar, dan waktu status terakhir diperbarui. Ketuk bagian atas baris (foto, kode, harga) untuk membuka halaman kamar itu.
+- Keterangan `"Ketuk status untuk mengubah langsung. Ketuk baris untuk ubah data dan foto."`
+- Satu baris per kamar: foto sampul, kode (dan nama bila ada), tipe, AC atau tanpa AC, rumah depan atau belakang, harga, status kamar, dan waktu status terakhir diperbarui. Ketuk bagian atas baris (foto, kode, harga) untuk membuka halaman kamar itu. Status bisa diubah langsung dari baris (bagian 6).
 - Bila saringan tidak menemukan kamar, muncul misalnya `"Tidak ada kamar katalog berstatus terisi."` dengan tautan **Lihat semua kamar**.
 - Tombol **Tampilkan kamar nonaktif (N)** di bawah daftar berisi bagian **Kamar draf** dan **Tidak aktif** (bagian 7 dan 8). Bagian ini tidak ikut saringan.
 
@@ -246,6 +246,23 @@ Bagian **Status** diletakkan paling atas di halaman kamar agar cepat diubah dari
    - **Belum terkonfirmasi**
 4. Ketuk tombol **Simpan status**.
 5. Jika berhasil, muncul pesan `"Status tersimpan: ..."` bersama status barunya, dan tanggal pembaruan langsung berubah ke waktu sekarang (WIB).
+
+### Mengubah status langsung dari daftar kamar
+
+Sejak 11 Desember 2026, status bisa diubah tanpa membuka halaman kamar:
+
+1. Buka menu **Kamar**.
+2. Di baris kamar, ketuk **Tersedia**, **Terisi**, atau **Belum**. Pilihan baru langsung tersimpan; tidak ada tombol simpan.
+3. Di bawah layar muncul `"Status [kode] disimpan. Katalog sudah diperbarui."` dengan tombol **Urungkan**. Pesan ini tidak hilang sendiri: tutup dengan tombol silang, atau pesan hilang saat Anda pindah halaman atau mengubah status kamar lain.
+4. Bila salah pilih, ketuk **Urungkan**. Status kembali seperti sebelumnya, dan muncul `"Status [kode] dikembalikan ke [status]."`.
+
+Catatan:
+
+- Status yang diubah dari daftar **tidak menyimpan tanggal tersedia**. Untuk mengisi **Tersedia mulai**, pakai halaman kamar (di bawah).
+- **Urungkan** juga mengembalikan tanggal tersedia lama bila tanggal itu belum lewat. Bila sudah lewat, tanggal dikosongkan dan pesannya menyebut hal itu.
+- Bila penyimpanan gagal (misalnya sinyal putus), status di baris kembali seperti semula dan pesan galat muncul di bawah layar. Coba lagi setelah sambungan pulih.
+- Bila sesi pengelola sudah berakhir, muncul pesan sesi dengan tautan **Masuk lagi**. Status tidak berubah.
+- Mengubah lalu mengurungkan status tercatat sebagai dua perubahan di **Indikator usaha** (bagian 13), dan waktu "Diperbarui" menjadi waktu urungkan.
 
 ### Tanggal tersedia untuk kamar terisi
 
