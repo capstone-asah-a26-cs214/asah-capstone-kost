@@ -91,6 +91,25 @@ export function chatReplyBadge(replyType: ChatReplyType): string | null {
       return null;
   }
 }
+
+// public-figma-v4 R15.1 (design.md 3.1, 6.6 [asumsi Task 12] (f)): the
+// colour pair of each badge, display only. "Perlu pengelola" takes the
+// unconfirmed pair; "Info belum tersedia" and "Di luar topik" the light
+// slate pair; "Klarifikasi" and "Jawaban cadangan" the light blue pair.
+export function chatReplyBadgeTone(replyType: ChatReplyType): string | null {
+  switch (replyType) {
+    case "handoff":
+      return "bg-unconfirmed-bg text-unconfirmed-ink";
+    case "no_data":
+    case "out_of_scope":
+      return "bg-occupied-soft-bg text-occupied-soft-ink";
+    case "clarify":
+    case "fallback":
+      return "bg-primary-soft text-primary-strong";
+    default:
+      return null;
+  }
+}
 export const CHAT_PRIVACY_SHORT_NOTICE =
   "Jangan tulis data pribadi. Diproses AI Google di luar Indonesia.";
 export const CHAT_PRIVACY_INFO_LABEL = "Info";

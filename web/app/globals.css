@@ -165,6 +165,33 @@
    no scroll motion; the only motion left is the loading dots of the chat
    widget (Task 12), still under prefers-reduced-motion. */
 
+/* public-figma-v4 R15.12 (Q11; design.md 6.6 [asumsi Task 12] (i)): the
+   three loading dots of the chat move only without a reduced-motion
+   request; otherwise they stay still. */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-dot {
+    animation: chat-dot 1.2s ease-in-out infinite;
+  }
+  .chat-dot:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .chat-dot:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  @keyframes chat-dot {
+    0%,
+    80%,
+    100% {
+      opacity: 0.35;
+      transform: translateY(0);
+    }
+    40% {
+      opacity: 1;
+      transform: translateY(-3px);
+    }
+  }
+}
+
 
 /* A4 high-contrast black-and-white print sheet for /pengelola/poster
    (room-promotion R2.4; PR5). Adds no colour tokens so

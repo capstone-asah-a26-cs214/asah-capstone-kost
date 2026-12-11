@@ -836,6 +836,105 @@ test.describe("room page with gallery first, spec tiles, and what to know (publi
   });
 });
 
+// public-figma-v4 Task 12 (R15; design.md 6.6 [asumsi Task 12]): the chat
+// widget in the v4 look. kost-ml is not started here, so every reply is the
+// fallback of kost-web; nothing is asked of a real model.
+test.describe("chat widget in the v4 look (public-figma-v4 Task 12, R15)", () => {
+  const openChat = async (page: Page) => {
+    await page.goto("/");
+    await page.getByTestId("chat-widget-toggle").click();
+    const panel = page.getByTestId("chat-widget-panel");
+    await expect(panel).toBeVisible();
+    return panel;
+  };
+  const insidePanel = (page: Page) =>
+    page.evaluate(() => {
+      const panel = document.querySelector<HTMLElement>('[data-testid="chat-widget-panel"]')!.getBoundingClientRect();
+      const scroller = document.querySelector<HTMLElement>('[data-testid="chat-greeting"]')!.parentElement!;
+      const outside = Array.from(scroller.querySelectorAll<HTMLElement>("div, p, li"))
+        .filter((el) => el.getBoundingClientRect().right > panel.right + 0.5 || el.getBoundingClientRect().left < panel.left - 0.5)
+        .map((el) => el.getAttribute("data-testid") ?? el.tagName);
+      return { outside, scrolls: scroller.scrollWidth > scroller.clientWidth };
+    });
+
+  test("at 360 px the greeting and a long message without spaces wrap inside the panel; the close button is 44 px (R15.4, R15.5)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    const panel = await openChat(page);
+    expect(await insidePanel(page)).toEqual({ outside: [], scrolls: false });
+    const close = panel.getByTestId("chat-widget-close");
+    expect(await close.evaluate((el) => [Math.round(el.getBoundingClientRect().width), Math.round(el.getBoundingClientRect().height)])).toEqual([
+      44, 44,
+    ]);
+    const long = `Apakah-kamar-${"panjang".repeat(20)}-masih-ada?`;
+    await panel.getByTestId("chat-input").fill(long);
+    await panel.getByTestId("chat-submit").click();
+    await expect(panel.getByTestId("chat-message-user")).toHaveText(long);
+    await expect(panel.getByTestId("chat-message-assistant")).toBeVisible();
+    expect(await insidePanel(page)).toEqual({ outside: [], scrolls: false });
+    // The chatbot bubble has its 28 px avatar, hidden from screen readers.
+    const avatar = panel.getByTestId("chat-message-assistant").locator('span[aria-hidden="true"]').first();
+    expect(await avatar.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(28);
+    // The fallback badge takes the light blue pair.
+    const badge = panel.getByTestId("chat-reply-badge");
+    await expect(badge).toHaveText("Jawaban cadangan");
+    expect(await badge.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color])).toEqual([
+      rgb("#E8EFFE"),
+      rgb("#1D4ED8"),
+    ]);
+    // The prominent WhatsApp button is the outlined medium button, inside the bubble.
+    const whatsapp = panel.getByTestId("chat-message-assistant").getByTestId("chat-whatsapp-link");
+    expect(await whatsapp.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopColor])).toEqual([
+      "rgb(255, 255, 255)",
+      rgb("#2563EB"),
+    ]);
+    expect(Math.round((await whatsapp.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  });
+
+  test("the empty send button stays pressable and shows the empty-message note; the input stays enabled (R15.9, Q9)", async ({ page }) => {
+    const panel = await openChat(page);
+    const submit = panel.getByTestId("chat-submit");
+    await expect(submit).toBeEnabled();
+    await submit.click();
+    await expect(panel.getByTestId("chat-validation-error")).toHaveText("Tulis pertanyaan lebih dulu.");
+    await expect(panel.getByTestId("chat-input")).toBeEnabled();
+    await expect(panel.getByTestId("chat-message-user")).toHaveCount(0);
+  });
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`the loading bubble shows three dots and the loading text; the dots ${reducedMotion === "reduce" ? "stay still" : "move"} with reduced motion ${reducedMotion} (R15.12, Q11)`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      let release: () => void = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route("**/api/chat", async (route) => {
+        await held;
+        await route.continue();
+      });
+      const panel = await openChat(page);
+      await panel.getByTestId("chat-input").fill("Ada kamar kosong?");
+      await panel.getByTestId("chat-submit").click();
+      const loading = panel.getByTestId("chat-loading");
+      await expect(loading).toBeVisible();
+      await expect(loading).toHaveAttribute("role", "status");
+      await expect(loading).toContainText("Sedang menyiapkan jawaban…");
+      const dots = loading.locator(".chat-dot");
+      await expect(dots).toHaveCount(3);
+      expect(await dots.evaluateAll((items) => items.map((item) => getComputedStyle(item).animationName))).toEqual(
+        reducedMotion === "reduce" ? ["none", "none", "none"] : ["chat-dot", "chat-dot", "chat-dot"],
+      );
+      expect(await dots.first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
+      release();
+      await expect(loading).toHaveCount(0);
+      await expect(panel.getByTestId("chat-message-assistant")).toBeVisible();
+    });
+  }
+});
+
 test.describe("public status pill in the panel (public-figma-v4 Task 3)", () => {
   test("the panel pill keeps its 13 px type and the shared dark 'Terisi' colours (R1.7)", async ({ page, context }) => {
     await signInAsManager(context);

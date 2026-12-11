@@ -306,6 +306,19 @@ Urutan dari atas: kepala, banner + kartu "Cari kamar", saringan aktif, daftar ka
 
 `ApiChatError.code` mulai dibaca. Tidak ada perubahan pada tipe respons atau body permintaan.
 
+Pelaksanaan Task 12 (11 Desember 2026), **[asumsi]**:
+
+- (a) Pil saran tetap sudut 6 px (`rounded-md`) dengan garis `control-line`, latar putih, dan teks `primary-strong` 14 px 600; bentuk bulat Figma tidak diikuti supaya target 44 px dan aturan tepi kontrol (R3.4) tetap. Kerangka pil saat pemanasan tetap sama bentuknya.
+- (b) Avatar bot 28 px berupa `<span aria-hidden="true">` (lingkaran `primary-soft` dengan ikon pesan `primary-strong`) di kolom kiri setiap `chat-message-assistant`. Gelembung tetap `div` pertama di dalam `li`, sehingga test yang membaca warna gelembung tetap berlaku; pil saran ada di kolom kanan di bawah gelembung.
+- (c) `chat-greeting` menjadi pembungkus baris (avatar + gelembung) dan tetap anak langsung area gulir.
+- (d) Kepala memakai judul "Tanya chatbot" dan tautan "Chat pengelola" yang ada (putih bergaris bawah, `.on-primary`); subjudul Figma "Atau langsung chat pengelola" tidak ditambah, karena tautan itu sudah menjadi ajakannya.
+- (e) Peluncur tertutup: tombol Garis seperti varian `outline` (latar putih, tepi 1,5 px `primary`, ikon dan teks `primary`, bayangan `--shadow-card`), HP dan Tablet bulat 56 px, Desktop pil 56 px dengan "Tanya chatbot". Saat panel terbuka: latar `navy` dengan `CloseIcon` putih. Posisi dan aturan naik di atas bilah (Task 10) tidak berubah.
+- (f) Warna lencana memakai pasangan publik yang sudah ada (tabel 3.1): perlu pengelola `unconfirmed-bg`/`unconfirmed-ink`; info belum tersedia dan di luar topik `occupied-soft-bg`/`occupied-soft-ink`; klarifikasi dan jawaban cadangan `primary-soft`/`primary-strong`. Pemetaan teks lencana (`chatReplyBadge`) tidak berubah; kelasnya dari fungsi tampilan baru `chatReplyBadgeTone` di `chat-text.ts`.
+- (g) Kotak error (`chat-error`) tetap `error-bg`/`error-ink`. Bentuk pemberitahuan batas adalah Task 13.
+- (h) Tombol WhatsApp `prominent` di jawaban dan di kotak error memakai Garis Sedang (`publicButtonClass({ variant: "outline", size: "md" })`) selebar gelembung; `option` tautan `primary-strong` bergaris bawah minimal 44 px.
+- (i) Titik memuat: tiga `span.chat-dot` 6 px `primary` di dalam gelembung bot `chat-loading` (`role="status"`, teks `CHAT_LOADING_MESSAGE` tetap). `@keyframes chat-dot` hanya dipasang di dalam `@media (prefers-reduced-motion: no-preference)`, sehingga titik diam saat reduced-motion.
+- (j) Kolom tulis latar `page`, tepi `control-line`, sudut 24, tinggi minimal 48 (satu baris), fokus garis 2 px `primary`; tombol kirim 48 px bulat `SendIcon`. Kolom berisi: Biru (`primary`, ikon putih); kosong: Lembut (`primary-soft`, ikon `primary-strong`). `disabled` hanya selama mengirim.
+
 ## 7. Data
 
 ### 7.1 "Mulai dari"

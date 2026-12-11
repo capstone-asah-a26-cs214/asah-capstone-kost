@@ -1148,12 +1148,13 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       }
       await page.getByTestId("chat-suggestion").filter({ hasText: "Kamar mana yang ada lemari?" }).click();
       await expect(page.getByTestId("chat-message-user")).toHaveText("Kamar mana yang ada lemari?");
-      // R9.3: the visitor's bubble is navy with white text; the chatbot's is
-      // white with a card line.
+      // public-figma-v4 Task 12 (R15.1) replaced "the visitor's bubble is
+      // navy" (public-redesign R9.3): it is blue with white text; the
+      // chatbot's stays white with a card line.
       const userBubble = page.getByTestId("chat-message-user").locator("div").first();
       expect(
         await userBubble.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]),
-      ).toEqual(["rgb(18, 48, 87)", "rgb(255, 255, 255)"]);
+      ).toEqual(["rgb(37, 99, 235)", "rgb(255, 255, 255)"]);
       const botBubble = page.getByTestId("chat-message-assistant").locator("div").first();
       expect(await botBubble.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
       await expect(page.getByTestId("chat-message-assistant")).toContainText("katalog");

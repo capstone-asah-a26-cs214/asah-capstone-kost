@@ -1,7 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { expect, test } from "@playwright/test";
 import { googleMapsUrl } from "@/lib/map-links";
-import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { E2E_SITE, ML_STANDIN_PORT, SERVER_ENV, SERVERS, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
@@ -595,15 +594,17 @@ for (const viewport of [
       await expect(latest().getByTestId("chat-reply-badge")).toHaveText("Info belum tersedia");
       const option = latest().getByTestId("chat-suggestions").getByTestId("chat-whatsapp-link");
       await expect(option).toHaveAttribute("data-variant", "option");
-      // public-redesign R9.5 (design 6.7): the option is ink underlined text,
-      // not a bordered pill, and still at least 44 px tall.
+      // public-figma-v4 Task 12 (R15.1; design.md 6.6 [asumsi Task 12] (h))
+      // replaced "the option is ink underlined text" (public-redesign R9.5):
+      // it is strong blue underlined text, not a bordered pill, and still at
+      // least 44 px tall.
       const optionStyle = await option.evaluate((el) => ({
         color: getComputedStyle(el).color,
         decoration: getComputedStyle(el).textDecorationLine,
         border: getComputedStyle(el).borderTopWidth,
         height: el.getBoundingClientRect().height,
       }));
-      expect(optionStyle.color).toBe(rgbOf(PUBLIC_THEME_OVERRIDES.ink));
+      expect(optionStyle.color).toBe(rgbOf("#1D4ED8"));
       expect(optionStyle.decoration).toBe("underline");
       expect(optionStyle.border).toBe("0px");
       expect(optionStyle.height).toBeGreaterThanOrEqual(44);

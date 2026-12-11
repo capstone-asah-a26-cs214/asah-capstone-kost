@@ -27,6 +27,7 @@ import {
   CHAT_WIDGET_TITLE,
   chatMapsUrl,
   chatReplyBadge,
+  chatReplyBadgeTone,
   chatWhatsappStyle,
   cleanChatSuggestions,
   countUnicodeCodePoints,
@@ -126,41 +127,82 @@ describe("ChatWidget in the public style (public-redesign R9)", () => {
   };
   const has = (classes: string, name: string) => classes.split(/\s+/).includes(name);
 
-  it("gives the launcher a navy fill with a 2 px white edge (R9.1)", () => {
+  // public-figma-v4 Task 12 (R15.1, R15.13; design.md 6.6 [asumsi Task 12])
+  // replaced the four navy-sign tests of public-redesign R9.1–R9.5 below with
+  // their v4 equivalents; "no accent" stays as it was.
+  it("gives the closed launcher the outlined look and the open one a navy fill, 56 px round (R15.13; was R9.1)", () => {
     const launcher = classesOf('data-testid="chat-widget-toggle"');
-    for (const name of ["bg-sign", "border-2", "border-surface", "text-surface", "h-14", "w-14", "rounded-full"]) {
+    for (const name of ["h-14", "w-14", "rounded-full", "border-[1.5px]", "shadow-card"]) {
       expect(has(launcher, name), name).toBe(true);
     }
+    expect(source).toContain('"border-navy bg-navy text-surface hover:bg-ink"');
+    expect(source).toContain('"border-primary bg-surface text-primary hover:bg-primary-soft lg:w-auto lg:px-5"');
+    expect(launcher).not.toMatch(/\bbg-sign\b/);
   });
 
-  it("makes the header a navy sign with a white title, a white underlined link, and a light 44 px close button (R9.2)", () => {
+  it("makes the header blue with a white title, a white underlined link, and a 44 px close button (R15.1, R15.5; was R9.2)", () => {
     const header = classesOf('data-testid="chat-widget-header"');
-    expect(has(header, "on-sign")).toBe(true);
-    expect(has(header, "bg-sign")).toBe(true);
+    for (const name of ["on-primary", "bg-primary"]) expect(has(header, name), name).toBe(true);
+    expect(has(header, "on-sign")).toBe(false);
     expect(has(classesOf("id={titleId}"), "text-surface")).toBe(true);
     const link = classesOf('data-testid="chat-manager-link"');
     for (const name of ["text-surface", "underline", "min-h-11"]) expect(has(link, name), name).toBe(true);
     const close = classesOf('data-testid="chat-widget-close"');
-    for (const name of ["border-sign-ink-2", "text-surface", "h-11", "w-11"]) expect(has(close, name), name).toBe(true);
+    for (const name of ["text-surface", "h-11", "w-11", "rounded-full"]) expect(has(close, name), name).toBe(true);
   });
 
-  it("uses navy user bubbles, outlined 6 px question pills, and an ink send button (R9.3, R9.4)", () => {
+  it("uses blue user bubbles, white chatbot bubbles, wrapping text, outlined 6 px pills, and a 48 px round send button (R15.1, R15.4, R15.9; was R9.3, R9.4)", () => {
     expect(has(classesOf('data-testid="chat-message-user"'), "justify-end")).toBe(true);
-    const userBubble = source.match(/max-w-\[85%\] rounded-2xl (bg-\S+) px-3\.5 py-2\.5 text-sm break-words text-surface/);
-    expect(userBubble?.[1]).toBe("bg-sign");
+    expect(source).toContain('const BUBBLE_TEXT = "text-sm break-words [overflow-wrap:anywhere]"');
+    expect(source).toMatch(/rounded-2xl rounded-br-sm bg-primary px-3\.5 py-2\.5 text-surface \$\{BUBBLE_TEXT\}/);
+    // The greeting and every chatbot bubble wrap too.
+    expect(source.match(/border border-card-line bg-surface [^`"]*\$\{BUBBLE_TEXT\}/g)?.length).toBeGreaterThanOrEqual(2);
     const pill = classesOf('data-testid="chat-suggestion"');
-    for (const name of ["rounded-md", "border", "border-control-line", "min-h-11"]) expect(has(pill, name), name).toBe(true);
+    for (const name of ["rounded-md", "border", "border-control-line", "min-h-11", "text-primary-strong"]) {
+      expect(has(pill, name), name).toBe(true);
+    }
     expect(has(pill, "rounded-full")).toBe(false);
     const send = classesOf('data-testid="chat-submit"');
-    for (const name of ["bg-ink", "text-surface", "h-11", "w-11"]) expect(has(send, name), name).toBe(true);
+    for (const name of ["h-12", "w-12", "rounded-full"]) expect(has(send, name), name).toBe(true);
+    expect(source).toContain('"bg-primary text-surface hover:bg-primary-strong"');
+    expect(source).toContain('"border-[1.5px] border-transparent bg-primary-soft text-primary-strong hover:border-primary-strong"');
   });
 
-  it("writes the WhatsApp option as an ink underlined link and keeps the prominent one outlined (R9.5, design 6.7)", () => {
+  it("disables the send button only while sending, so an empty message still shows its note (R15.9, Q9)", () => {
+    const tag = source.slice(source.indexOf('type="submit"') - 20, source.indexOf('data-testid="chat-submit"'));
+    expect(tag).toContain("disabled={isSending}");
+    expect(tag).not.toMatch(/disabled=\{[^}]*draft/);
+  });
+
+  it("writes the WhatsApp option as a strong blue underlined link and the prominent one as the outlined medium button (R15.1; was R9.5)", () => {
     const option = classesOf('data-variant="option"');
-    for (const name of ["text-ink", "underline", "min-h-11"]) expect(has(option, name), name).toBe(true);
+    for (const name of ["text-primary-strong", "underline", "min-h-11"]) expect(has(option, name), name).toBe(true);
     expect(has(option, "border")).toBe(false);
-    const prominent = classesOf('data-variant="prominent"');
-    for (const name of ["border", "border-ink", "bg-surface", "text-ink"]) expect(has(prominent, name), name).toBe(true);
+    expect(source).toMatch(/data-variant="prominent"\s+className=\{`\$\{publicButtonClass\(\{ variant: "outline", size: "md" \}\)\} w-full`\}/);
+  });
+
+  it("gives every badge its colour pair and the 28 px avatar to every chatbot bubble (R15.1, R15.7)", () => {
+    expect(chatReplyBadgeTone("handoff")).toBe("bg-unconfirmed-bg text-unconfirmed-ink");
+    expect(chatReplyBadgeTone("no_data")).toBe("bg-occupied-soft-bg text-occupied-soft-ink");
+    expect(chatReplyBadgeTone("out_of_scope")).toBe("bg-occupied-soft-bg text-occupied-soft-ink");
+    expect(chatReplyBadgeTone("clarify")).toBe("bg-primary-soft text-primary-strong");
+    expect(chatReplyBadgeTone("fallback")).toBe("bg-primary-soft text-primary-strong");
+    for (const type of ["greeting", "thanks", "smalltalk", "answer", "location"] as const) {
+      expect(chatReplyBadgeTone(type)).toBeNull();
+      expect(chatReplyBadge(type)).toBeNull();
+    }
+    expect(source).toMatch(/function BotAvatar\(\)[\s\S]*?aria-hidden="true"[\s\S]*?h-7 w-7/);
+    // Greeting, every chatbot reply, and the loading bubble.
+    expect(source.match(/<BotAvatar \/>/g)).toHaveLength(3);
+  });
+
+  it("moves the loading dots only inside prefers-reduced-motion: no-preference (R15.12, Q11)", () => {
+    expect(source.match(/className="chat-dot /g)).toHaveLength(3);
+    const css = readFileSync(path.join(webRoot, "app", "globals.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const block = css.match(/@media \(prefers-reduced-motion: no-preference\)\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
+    expect(block).toContain("@keyframes chat-dot");
+    expect(block).toMatch(/\.chat-dot\s*\{\s*animation: chat-dot/);
+    expect(css.replace(block, "")).not.toContain("chat-dot");
   });
 
   it("has no accent fill, accent text, or accent edge anywhere (R9.4, R2.2)", () => {

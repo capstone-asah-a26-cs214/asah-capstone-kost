@@ -884,3 +884,48 @@ Kegagalan selama pengerjaan:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1942-v4-task11-tsc-lint.txt` |
 | `npm run test:all` | unit 107 / 1782 lulus, emulator 49 / 848 lulus | `log-1943-v4-task11-test-all.txt` |
 | `npm run test:e2e` | 430 lulus, 0 gagal | `log-1944-v4-task11-e2e.txt` |
+
+## Task 12 — Widget chat: tampilan v4
+
+Tanggal: 11 Desember 2026. Q8, Q9, Q11, dan Q12 memakai usulan bawaan (keputusan pemilik 11 Desember 2026). Asumsi (a)–(j) dicatat di `design.md` 6.6 sebelum kode; (e) disesuaikan selama pengerjaan menjadi varian Garis yang sama dengan `publicButtonClass` (`outline`: tepi dan teks `primary`).
+
+Berkas yang berubah: `web/components/catalog/chat-widget.tsx` (tampilan saja), `web/lib/chat-text.ts` (fungsi tampilan `chatReplyBadgeTone`), `web/app/globals.css` (`@keyframes chat-dot` di dalam `prefers-reduced-motion: no-preference`). Tidak berubah: `/api/chat`, `docs/api-contract.md`, `kost-ml`, batas chat, teks jawaban, antrean klik R13.1, pemanasan sekali per 30 detik, wilayah `aria-live`, jebakan fokus, dan Escape.
+
+Test lama yang diganti dan padanannya:
+
+| Test lama | Padanan baru |
+| --- | --- |
+| Unit `chat-widget.test.ts` "gives the launcher a navy fill with a 2 px white edge (R9.1)" | "gives the closed launcher the outlined look and the open one a navy fill, 56 px round" |
+| Unit "makes the header a navy sign … (R9.2)" | "makes the header blue with a white title, a white underlined link, and a 44 px close button" |
+| Unit "uses navy user bubbles, outlined 6 px question pills, and an ink send button (R9.3, R9.4)" | "uses blue user bubbles, white chatbot bubbles, wrapping text, outlined 6 px pills, and a 48 px round send button" |
+| Unit "writes the WhatsApp option as an ink underlined link … (R9.5)" | "writes the WhatsApp option as a strong blue underlined link and the prominent one as the outlined medium button" |
+| `public-refresh.spec.ts` "at N px the launcher is navy with a white edge, the header is a navy sign, … the send button is ink" (360, 768, 1280) | "at N px the launcher is outlined and turns navy when open, the header is blue, the open panel has no accent fill, and the send button is soft when empty and blue with text" |
+| `responsive-public.spec.ts` gelembung pengunjung navy | Gelembung pengunjung `primary` teks putih |
+| `chatbot-widget.spec.ts` "conversation reply types…" warna tautan opsi WhatsApp `ink` | Warna `primary-strong`; tanpa tepi dan minimal 44 px tetap |
+
+Test unit "has no accent fill, accent text, or accent edge anywhere" tetap tanpa perubahan.
+
+Test baru:
+
+- Unit `chat-widget.test.ts`: kirim hanya `disabled` selama mengirim; warna lencana per jenis jawaban dan avatar bot di sapaan, jawaban, dan status memuat; titik memuat hanya bergerak di dalam `prefers-reduced-motion: no-preference`.
+- E2e `public-figma-v4.spec.ts` (4 test):
+  - di 360 px sapaan dan pesan panjang tanpa spasi tidak keluar dari panel; tombol tutup 44 × 44; avatar 28 px; lencana "Jawaban cadangan" biru muda; WhatsApp `prominent` Garis minimal 44 px;
+  - tombol kirim saat kosong tetap aktif dan memunculkan "Tulis pertanyaan lebih dulu.";
+  - status memuat dengan tiga titik dan teks, `role="status"`; titik bergerak tanpa reduced-motion dan diam (`animation-name: none`) dengan reduced-motion.
+
+Kegagalan selama pengerjaan:
+
+- Run terarah pertama (`log-1946`) gagal 5:
+  - `public-refresh` "at 360/768/1280 px the launcher is outlined…": test mengharap tepi `1.5px`, sedangkan Chromium menggambar 1,5 px sebagai `1px` pada rasio piksel 1. Test kini menerima `1px` atau `1.5px`.
+  - `chatbot-widget` "conversation reply types, pills, and tab memory at 360x780" dan "at 1280x800": warna tautan opsi WhatsApp masih diharap `ink`. Test diganti ke padanan v4 (`primary-strong`).
+  - Diff kedua berkas test di `log-1948`. Run ulang `log-1947`: 64 lulus.
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Unit terarah | 28 lulus | `log-1945-v4-task12-unit-targeted.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1949-v4-task12-tsc-lint.txt` |
+| `npm run test:all` | unit 107 / 1785 lulus, emulator 49 / 848 lulus | `log-1950-v4-task12-test-all.txt` |
+| `npm run test:e2e` run 1 | 433 lulus, 1 gagal (lihat di bawah) | `log-1951-v4-task12-e2e.txt` |
+| `npm run test:e2e` run 2, tanpa perubahan | 434 lulus, 0 gagal | `log-1952-v4-task12-e2e-rerun.txt` |
+
+Kegagalan run 1 (`log-1951`): `room-page.spec.ts` "not-found page for unknown, draft, and inactive rooms (17.3) › /kamar/E2E-DRAF for the WhatsApp crawler". Pola `/Rp\d/` cocok dengan kunci acak di muatan RSC Next.js (`"Rp5b95…"`), bukan dengan harga; halaman tidak ditemukan tidak memuat harga. Test tidak diubah dan kode tidak diubah; run 2 lulus. Pola test ini bisa gagal lagi secara acak bila kunci acak kebetulan diawali "Rp" dan angka. Itu temuan terbuka, tidak diperbaiki di Task 12.

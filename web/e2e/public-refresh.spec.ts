@@ -23,8 +23,12 @@ const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
 // public-redesign: the navy sign token (globals.css, locked by
 // design-tokens.test.ts) and white text on it.
 const SIGN = rgb("#123057");
-const SIGN_INK_2 = rgb("#C9D6E8");
 const WHITE = "rgb(255, 255, 255)";
+// public-figma-v4 (docs/tampilan.md): blue, strong blue, light blue, navy.
+const BLUE = rgb("#2563EB");
+const BLUE_STRONG = rgb("#1D4ED8");
+const BLUE_SOFT = rgb("#E8EFFE");
+const NAVY = rgb("#0F1E4A");
 
 const SIZES = [
   { width: 360, height: 800 },
@@ -834,14 +838,17 @@ test.describe("the catalogue ask link from 768 px (public-figma-v4 Task 10)", ()
 
 test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
   for (const size of [SIZES[0], SIZES[1], SIZES[3]]) {
-    test(`at ${size.width} px the launcher is navy with a white edge, the header is a navy sign, and the open panel has no accent fill; the send button is ink (public-redesign R9, Q1)`, async ({
+    // public-figma-v4 Task 12 (R15.1, R15.5, R15.9, R15.13; design.md 6.6
+    // [asumsi Task 12]) replaced "the launcher is navy with a white edge, the
+    // header is a navy sign, … the send button is ink" (public-redesign R9).
+    test(`at ${size.width} px the launcher is outlined and turns navy when open, the header is blue, the open panel has no accent fill, and the send button is soft when empty and blue with text (public-figma-v4 R15)`, async ({
       page,
     }) => {
       await page.setViewportSize(size);
       await openCatalog(page);
       const launcher = page.getByTestId("chat-widget-toggle");
       await expect(launcher).toBeVisible();
-      const launcherStyle = await launcher.evaluate((el) => {
+      const look = (el: Element) => {
         const style = getComputedStyle(el);
         return {
           background: style.backgroundColor,
@@ -849,15 +856,21 @@ test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
           borderWidth: style.borderTopWidth,
           borderColor: style.borderTopColor,
           boxShadow: style.boxShadow,
+          size: [Math.round(el.getBoundingClientRect().height)],
         };
-      });
-      expect(launcherStyle.background).toBe(SIGN);
-      expect(launcherStyle.color).toBe(WHITE);
-      expect(launcherStyle.borderWidth).toBe("2px");
-      expect(launcherStyle.borderColor).toBe(WHITE);
-      expect(launcherStyle.boxShadow).not.toBe("none");
+      };
+      await expect.poll(() => launcher.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(WHITE);
+      const closed = await launcher.evaluate(look);
+      expect(closed.color).toBe(BLUE);
+      // 1.5 px is drawn as 1 px at a device pixel ratio of 1.
+      expect(["1px", "1.5px"]).toContain(closed.borderWidth);
+      expect(closed.borderColor).toBe(BLUE);
+      expect(closed.boxShadow).not.toBe("none");
+      expect(closed.size).toEqual([56]);
 
       await launcher.click();
+      await expect.poll(() => launcher.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(NAVY);
+      expect(await launcher.evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
       const panel = page.getByTestId("chat-widget-panel");
       await expect(panel).toBeVisible();
       // The open panel counts as one screen (R2.2).
@@ -871,12 +884,22 @@ test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
         return found;
       }, PUBLIC_ACCENT);
       expect(accents).toEqual([]);
-      expect(await panel.getByTestId("chat-submit").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_INK);
+      // R15.9 (Q9): soft while empty, blue with text, 48 px round.
+      const submit = panel.getByTestId("chat-submit");
+      await expect.poll(() => submit.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(BLUE_SOFT);
+      expect(await submit.evaluate((el) => [getComputedStyle(el).color, Math.round(el.getBoundingClientRect().width)])).toEqual([
+        BLUE_STRONG,
+        48,
+      ]);
+      await panel.getByTestId("chat-input").fill("Ada kamar kosong?");
+      await expect.poll(() => submit.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(BLUE);
+      expect(await submit.evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
+      await panel.getByTestId("chat-input").fill("");
 
-      // R9.2: the header is a navy sign with a white title, a white underlined
-      // "Chat pengelola" link, and a light-edged 44 px close button.
+      // R15.1, R15.5: the header is blue with a white title, a white
+      // underlined "Chat pengelola" link, and a white 44 px close button.
       const header = panel.getByTestId("chat-widget-header");
-      expect(await header.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+      expect(await header.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(BLUE);
       expect(await panel.locator("h2").evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
       const managerLink = header.getByTestId("chat-manager-link");
       await expect(managerLink).toHaveCount(1);
@@ -886,10 +909,10 @@ test.describe("chat widget (R2.2, R2.3, R5.3)", () => {
       const close = header.getByTestId("chat-widget-close");
       const closeStyle = await close.evaluate((el) => ({
         color: getComputedStyle(el).color,
-        border: getComputedStyle(el).borderTopColor,
+        width: el.getBoundingClientRect().width,
         height: el.getBoundingClientRect().height,
       }));
-      expect(closeStyle).toEqual({ color: WHITE, border: SIGN_INK_2, height: 44 });
+      expect(closeStyle).toEqual({ color: WHITE, width: 44, height: 44 });
 
       // R9.5: the privacy "Info" stays ink and underlined.
       const info = panel.getByTestId("chat-privacy-notice").locator("summary span").last();
