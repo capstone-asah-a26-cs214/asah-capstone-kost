@@ -62,7 +62,8 @@
   - Berkas: baru `web/components/dashboard/panel-most-asked.tsx`, `dashboard-view.tsx`, `docs/panduan-pengelola.md`.
   - Test: sumber dan periode tampil; tanpa klik ada pesan; gagal ada pesan; Kuning "Bagikan" di atas biru dan Lembut "Poster"; Aksi cepat hanya < 1024 dengan 4 butir 44 px; kartu Kamar desktop 6 kamar terbaru dengan chip tautan ke daftar tersaring; teks putih tidak di atas lingkaran hiasan.
 
-- [ ] **Task 8 — Daftar kamar dan chip saringan**
+- [x] **Task 8 — Daftar kamar dan chip saringan**
+  - Selesai 11 Des 2026: asumsi PF22 (saringan di `lib/room-list-filter.ts`; "tanpa JS" dibuktikan pada HTML server); `tsc`/`lint` `log-2101`, `test:all` `log-2102` (unit 118/1977, emulator 49/848), e2e 499/500 `log-2103` (satu test lama diubah setelah gagal, diff `log-2103b`; `standalone-prefetch.spec.ts` 1/1 `log-2103c`). Bagian panel `catalog.spec.ts`, `public-figma-v4.spec.ts`, dan `public-refresh.spec.ts` diganti (pengecualian 9.2).
   - Requirement: R10.1–R10.11, R4.6.
   - Berkas: baru `web/lib/panel-status-filter.ts`, `web/app/pengelola/(panel)/kamar/page.tsx`, `web/components/rooms/room-list.tsx`, `docs/panduan-pengelola.md`.
   - Test unit: `parsePanelStatusFilter`. Test e2e: chip tautan dengan jumlah per status; saringan tanpa JS; nilai tak dikenal diabaikan; draf dan nonaktif tidak tersaring; saringan tanpa hasil; baris dengan tautan `prefetch={false}` terpisah dari segmen; gagal baca `LoadFailed`; belum ada kamar. Ganti `room-list-hidden.test.ts` (5), kotak jumlah di `catalog.spec.ts:280` dan `rooms-panel.spec.ts`.

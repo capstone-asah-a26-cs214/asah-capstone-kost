@@ -1540,9 +1540,13 @@ test.describe("public status pill in the panel (public-figma-v4 Task 3)", () => 
   // 13 px, weight 600, and the dark #3E4747/#FFFFFF pill before.
   test("the panel pill has the public 12 px type and the v4 'Terisi' colours (panel-figma-v4 PF8)", async ({ page, context }) => {
     await signInAsManager(context);
-    await page.goto("/pengelola/kamar");
-    await expect(page.getByRole("heading", { name: "Kamar", exact: true })).toBeVisible();
-    const look = await pillLook(page, 'main span[data-status="occupied"]');
+    // panel-figma-v4 Task 8 (design 9.2, panel part only): the rows of
+    // /pengelola/kamar show the status segment, so the panel pill is read in
+    // the "Kamar" card of the dashboard at 1280 px.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/pengelola");
+    await expect(page.getByTestId("recent-rooms-card")).toBeVisible();
+    const look = await pillLook(page, '[data-testid="recent-rooms-card"] span[data-status="occupied"]');
     expect(look.fontSize).toBe("12px");
     expect(look.fontWeight).toBe("500");
     expect(look.background).toBe(rgb("#E2E8F0"));

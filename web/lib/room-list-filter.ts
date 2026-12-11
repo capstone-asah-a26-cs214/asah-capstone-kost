@@ -33,3 +33,16 @@ export const ROOM_LIST_CHIPS: readonly RoomListChip[] = [
 export function roomListHref(status: RoomStatus | null): string {
   return status === null ? ROOM_LIST_PATH : `${ROOM_LIST_PATH}?status=${ROOM_STATUS_FILTER_VALUES[status]}`;
 }
+
+// panel-figma-v4 R10.3 ([turunan PF22]): the status filter of the room list,
+// read from `?status=`. Only the three values of ROOM_STATUS_FILTER_VALUES
+// count; an empty, unknown, or repeated parameter (an array) means "Semua"
+// (null), so a hand-typed address never shows an empty list by mistake.
+export function parsePanelStatusFilter(raw?: Record<string, string | string[] | undefined>): RoomStatus | null {
+  const value = raw?.status;
+  if (typeof value !== "string") return null;
+  for (const [status, filterValue] of Object.entries(ROOM_STATUS_FILTER_VALUES) as [RoomStatus, string][]) {
+    if (value === filterValue) return status;
+  }
+  return null;
+}

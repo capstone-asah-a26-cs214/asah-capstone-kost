@@ -428,6 +428,15 @@ Kepala gelap lama (A13, 9 tautan dan "Keluar") dan token `panel-bg`, `panel-ink`
 - Kamar tidak aktif di bagian terpisah "Tidak aktif", berlatar `inactive-bg` (`room-management` R1.1; **[turunan K18]**).
 - Sejak 8 Desember 2026 (keputusan pemilik repo, `room-management` R12.1–R12.4, **[turunan K21]**): secara bawaan hanya kamar katalog (aktif dan terverifikasi) yang terlihat. Draf aktif, lalu bagian "Tidak aktif", berada di balik tombol tertutup "Tampilkan kamar nonaktif (N)" (elemen `<details>`, bergaris `control-line`, setinggi minimal 44 px, dengan panah ke bawah). Tombol tidak tampil bila N = 0. Bila tidak ada kamar katalog tetapi ada yang tersembunyi, daftar diganti kotak "Belum ada kamar di katalog."
 - Form tambah dan ubah kamar memakai gaya form halaman masuk **[turunan K19]**.
+- **Sejak `panel-figma-v4` Task 8 (R10, [turunan PF22]; Figma `28:212`, `85:1358`), menggantikan butir kotak jumlah dan baris kartu di atas untuk halaman ini:**
+  - Kepala: H1 "Kamar", keterangan "[n] kamar di katalog.", dan tombol Biru Sedang "Tambah" (`< 1024 px`) atau "Tambah kamar" (`>= 1024 px`), dengan nama aksesibel "Tambah kamar" — satu-satunya tombol isi halaman.
+  - Chip saringan (tautan GET, `chipClass`, 44 px): "Semua N", "Tersedia N", "Terisi N", "Belum N" (dibaca "Belum terkonfirmasi N"); yang aktif Lembut dengan `aria-current="page"`. Jumlahnya kamar katalog per status dari bacaan yang sama dengan baris (menggantikan tiga kotak jumlah dan baris draf). Di HP baris chip bergulir mendatar; bagian `sr-only` chip "Belum" dibatasi `li` ber-`relative` supaya tidak melebarkan halaman.
+  - Keterangan "Ketuk baris untuk ubah data dan foto."
+  - Baris satu markup untuk semua lebar: wadah `room-row`; tautan Ubah `prefetch={false}` berisi gambar mini 56 px, kode (dan nama), "tipe · AC/Tanpa AC · depan/belakang", harga, dan panah (`< 1024 px`); segmen status di luar tautan (dinonaktifkan sampai Task 9); kaki "Diperbarui …", Draf, Simulasi, dan "Belum tampil di katalog". Mulai `1024 px` baris menjadi grid Kamar (dengan Harga) | Status 304 px | Diperbarui | ikon ubah Lembut 44 px (`aria-hidden`, tidak bisa difokus; satu tautan per baris untuk pembaca layar), dengan baris judul kolom `aria-hidden`. Kamar tidak aktif memakai pil status, bukan segmen.
+  - Segmen status: pilihan berbagi lebar menurut isinya (`flex-auto`), karena tiga bagian sama tidak memuat "Tersedia" dengan ikon di 360 px.
+  - Saringan tanpa hasil: "Tidak ada kamar katalog berstatus [status]." dengan tautan "Lihat semua kamar". Draf dan nonaktif tetap di balik "Tampilkan kamar nonaktif (N)" (judul "Kamar draf", lalu "Tidak aktif") dan tidak ikut saringan.
+  - Memuat: kerangka judul, chip, dan tiga baris (172 px HP, 80 px desktop) dengan teks "Memuat daftar kamar…" untuk pembaca layar.
+  - Keterbatasan: isi panel dialirkan di balik `Suspense`, sehingga browser dengan JavaScript mati hanya melihat status memuat; saringan dan segmen nonaktif dibuktikan pada HTML server.
 
 ### Dashboard `/pengelola` (`room-dashboard`)
 

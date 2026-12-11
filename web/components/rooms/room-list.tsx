@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRightIcon, ChevronDownIcon } from "@/components/ui/icons";
+import { RoomStatusSegment } from "@/components/rooms/room-status-segment";
+import { ArrowRightIcon, ChevronDownIcon, PencilIcon } from "@/components/ui/icons";
 import { StatusPill } from "@/components/ui/status-pill";
+import { roomFactsText } from "@/lib/room-facts";
 import {
   formatMonthlyPrice,
   formatWibDateTime,
@@ -14,81 +16,61 @@ import {
   SIMULATED_SHORT_LABEL,
   VERIFICATION_LABELS,
 } from "@/lib/room-format";
-import type { CatalogRoomCounts, AdminRoom } from "@/lib/server/rooms";
+import type { AdminRoom } from "@/lib/server/rooms";
 import type { RoomStatus } from "@/lib/schemas/room";
 
 // The rows of /pengelola/kamar (room-management R1.1 to R1.4, R1.8, R1.10 to
-// R1.12; K16 to K18), after docs/tampilan.md. Since 8 December 2026 (R12,
-// K21) only the catalogue rooms show by default, by code; the active drafts
-// and the inactive rooms ("Tidak aktif" section) sit behind one button.
-// listAdminRooms already gives them by code. Each row is one link to the edit
-// page, large enough for a finger.
+// R1.12, R12; panel-figma-v4 R10, [turunan PF22]; Figma 28:212 and 85:1358).
+// Only the catalogue rooms show by default, by code, filtered by the status
+// chips of the page; the active drafts and the inactive rooms sit behind one
+// <details> button and are never filtered (R10.5, K6). listAdminRooms
+// already gives the rooms by code.
+//
+// Each row is one markup for every width, so its link and its status control
+// exist once: a card below 1024 px, a grid row with the columns Kamar, Harga,
+// Status, and Diperbarui from 1024 px. The link to the edit page holds the
+// photo, code, facts, and price; the status segment sits outside it, so no
+// control is inside a link (R10.7).
 
 export const ROOMS_PAGE_PATH = "/pengelola/kamar";
 export const NEW_ROOM_PATH = "/pengelola/kamar/baru";
 export const roomEditPath = (code: string) => `/pengelola/kamar/${code}`;
 
-// [turunan K16] Text of the count boxes.
+// [turunan K16] The caption of the count boxes of the dashboard.
 export const COUNTS_CAPTION = "Kamar yang tampil di katalog.";
 export const NOT_IN_CATALOG_TEXT = "Belum tampil di katalog";
 export const INACTIVE_TITLE = "Tidak aktif";
+export const DRAFTS_TITLE = "Kamar draf";
 
-// The order of R1.11, which is also the catalogue's order of groups.
-const COUNT_ORDER: readonly RoomStatus[] = ["available", "unconfirmed", "occupied"];
+// [turunan PF22] The texts of the list.
+export const ROW_HINT_TEXT = "Ketuk baris untuk ubah data dan foto.";
+export const SHOW_ALL_ROOMS_TEXT = "Lihat semua kamar";
+
+export function catalogCountText(catalog: number): string {
+  return `${catalog} kamar di katalog.`;
+}
+
+export function emptyFilterText(status: RoomStatus): string {
+  return `Tidak ada kamar katalog berstatus ${ROOM_STATUS_LABELS[status].toLowerCase()}.`;
+}
 
 export function draftCountText(drafts: number): string {
   return drafts === 0 ? "Tidak ada draf." : `${drafts} draf belum tampil di katalog.`;
 }
 
-// The background and text of each count box, in its status colours (K16,
-// changed by the owner in task 17).
-const COUNT_LOOK: Record<RoomStatus, string> = {
-  available: "bg-available-bg text-available-ink",
-  unconfirmed: "bg-unconfirmed-bg text-unconfirmed-ink",
-  occupied: "bg-occupied-soft-bg text-occupied-soft-ink",
-};
-
 // A small neutral outlined label of a row: draft and simulation (R1.2, R1.3,
 // R1.4, K17). No check icon, so none looks like the available status. A
 // verified room gets no verification label: that is the usual state, and the
 // edit page shows the full verification status (owner, 24 November 2026).
-// The simulation label is the short "Simulasi" of the catalogue card, so it
-// fits next to the status pill at 360 px (owner, 24 November 2026).
+// The simulation label is the short "Simulasi" of the catalogue card (owner,
+// 24 November 2026).
 const ROW_LABEL_CLASS =
   "inline-flex items-center rounded-full border border-control-line px-2.5 py-1 text-[13px] leading-none font-semibold text-ink-2";
 export const SIMULATED_ROW_LABEL = SIMULATED_SHORT_LABEL;
 
-// Three boxes in their status colours, and the drafts on their own line
-// (R1.11, K16).
-export function RoomCounts({ counts }: { counts: CatalogRoomCounts }) {
-  return (
-    <section aria-labelledby="room-counts-title" className="space-y-2">
-      <h2 id="room-counts-title" className="text-[13px] text-ink-3">
-        {COUNTS_CAPTION}
-      </h2>
-      <dl className="grid grid-cols-3 gap-2">
-        {COUNT_ORDER.map((status) => (
-          <div
-            key={status}
-            data-testid="room-count"
-            data-status={status}
-            className={`flex flex-col-reverse justify-end rounded-2xl p-3 ${COUNT_LOOK[status]}`}
-          >
-            <dt className="text-[12px] leading-tight font-semibold">{ROOM_STATUS_LABELS[status]}</dt>
-            <dd className="text-[22px] leading-tight font-extrabold">{counts.byStatus[status]}</dd>
-          </div>
-        ))}
-      </dl>
-      <p data-testid="draft-count" className="text-[13px] text-ink-2">
-        {draftCountText(counts.drafts)}
-      </p>
-    </section>
-  );
-}
-
 // room-management R12.2 and R12.6 (owner, 8 December 2026): the one text of
-// the button that hides drafts and inactive rooms, on this page and on the
-// dashboard. n counts the active drafts and the inactive rooms.
+// the button that hides drafts and inactive rooms. n counts the active drafts
+// and the inactive rooms.
 export function showHiddenRoomsText(hidden: number): string {
   return `Tampilkan kamar nonaktif (${hidden})`;
 }
@@ -126,36 +108,60 @@ export function HiddenRoomsDetails({
   );
 }
 
-export function RoomList({ rooms }: { rooms: AdminRoom[] }) {
+// The columns from 1024 px: the link (photo, code and facts, price), the
+// status, the time, and the edit icon. The header row repeats them.
+const ROW_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_304px_136px_44px]";
+const LINK_COLUMNS = "grid-cols-[56px_minmax(0,1fr)_20px] lg:grid-cols-[56px_minmax(0,1fr)_128px]";
+
+export function RoomList({ rooms, filter = null }: { rooms: AdminRoom[]; filter?: RoomStatus | null }) {
   const catalog = rooms.filter(isCatalogRoom);
+  const shown = filter === null ? catalog : catalog.filter((room) => room.status === filter);
   const drafts = rooms.filter((room) => room.isActive && !isCatalogRoom(room));
   const inactive = rooms.filter((room) => !room.isActive);
   const hidden = drafts.length + inactive.length;
   return (
     <div className="space-y-6">
-      {catalog.length > 0 ? (
-        <ul aria-label="Daftar kamar" className="space-y-3">
-          {catalog.map((room) => (
-            <li key={room.code}>
-              <RoomRow room={room} />
-            </li>
-          ))}
-        </ul>
-      ) : (
+      {catalog.length === 0 ? (
         <p data-testid="no-catalog-rooms" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
           {NO_CATALOG_ROOMS_TEXT}
         </p>
+      ) : shown.length === 0 && filter !== null ? (
+        <div data-testid="room-list-filter-empty" className="space-y-2 rounded-2xl border border-card-line bg-surface p-4">
+          <p className="text-ink">{emptyFilterText(filter)}</p>
+          <Link
+            href={ROOMS_PAGE_PATH}
+            className="inline-flex min-h-11 items-center text-[14px] font-semibold text-primary underline-offset-4 hover:text-primary-strong hover:underline"
+          >
+            {SHOW_ALL_ROOMS_TEXT}
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <RowHeader />
+          <ul aria-label="Daftar kamar" className="space-y-3">
+            {shown.map((room) => (
+              <li key={room.code}>
+                <RoomRow room={room} />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {hidden > 0 ? (
         <HiddenRoomsDetails hidden={hidden} testId="hidden-rooms">
           {drafts.length > 0 ? (
-            <ul aria-label="Kamar draf" className="space-y-3">
-              {drafts.map((room) => (
-                <li key={room.code}>
-                  <RoomRow room={room} />
-                </li>
-              ))}
-            </ul>
+            <section aria-labelledby="draft-rooms-title" data-testid="draft-rooms" className="space-y-3">
+              <h2 id="draft-rooms-title" className="text-base font-bold text-ink">
+                {DRAFTS_TITLE}
+              </h2>
+              <ul aria-label="Kamar draf" className="space-y-3">
+                {drafts.map((room) => (
+                  <li key={room.code}>
+                    <RoomRow room={room} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
           {inactive.length > 0 ? (
             <section
@@ -181,13 +187,32 @@ export function RoomList({ rooms }: { rooms: AdminRoom[] }) {
   );
 }
 
-// A card row (K17, made shorter in task 17): thumbnail; code and type on one
-// line; price; one line of labels (status pill, "Draf" for a draft only,
-// simulation);
-// the short status time; and an arrow. The section tells whether a room is
-// active, so the row has no activity label (R1.2). The simulation note box
-// is on the edit page only (R1.3). An active draft has a dashed border and
-// says it is not in the catalogue yet (R1.12).
+// The column titles from 1024 px, for the eye only: every row names its own
+// parts to a screen reader.
+function RowHeader() {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="room-list-columns"
+      className={`hidden rounded-xl bg-page px-4 py-2 text-[13px] leading-[18px] font-medium text-ink-2 lg:grid lg:gap-4 ${ROW_COLUMNS}`}
+    >
+      <span className={`grid gap-x-3 ${LINK_COLUMNS}`}>
+        <span className="col-span-2">Kamar</span>
+        <span>Harga</span>
+      </span>
+      <span>Status</span>
+      <span>Diperbarui</span>
+      <span />
+    </div>
+  );
+}
+
+// A row (K17, task 17; panel-figma-v4 R10.7): the link to the edit page with
+// the photo, code, name, facts, and price; the status segment of the room
+// (the pill for an inactive room, whose status is not public and is reset
+// when it is made active again, room-management R6.4); then the short status
+// time and the labels. An active draft has a dashed border and says it is not
+// in the catalogue yet (R1.12).
 function RoomRow({ room }: { room: AdminRoom }) {
   const [cover] = room.photos;
   const shortTime = formatWibShortDateTime(room.statusUpdatedAt);
@@ -201,67 +226,86 @@ function RoomRow({ room }: { room: AdminRoom }) {
   // e2e/standalone-prefetch.spec.ts; CLAUDE.md section 11 allows only shells
   // without room data there). Same fix as the dashboard links.
   return (
-    <Link
-      href={roomEditPath(room.code)}
-      prefetch={false}
+    <div
       data-testid="room-row"
       data-code={room.code}
-      className={`flex min-h-11 items-start gap-3 rounded-2xl bg-surface p-3 hover:border-ink ${
+      data-status={room.status}
+      className={`grid gap-3 rounded-2xl bg-surface p-3 lg:items-center lg:gap-4 lg:px-4 ${ROW_COLUMNS} ${
         notInCatalog ? "border-[1.5px] border-dashed border-control-line" : "border border-card-line"
       }`}
     >
-      {cover ? (
-        <Image
-          src={`/foto/${room.code}/${cover.id}/thumb.webp`}
-          alt={photoAltText(room.code, cover.altText)}
-          width={56}
-          height={56}
-          unoptimized
-          className="h-14 w-14 shrink-0 rounded-xl object-cover"
-        />
-      ) : (
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[repeating-linear-gradient(135deg,var(--color-placeholder-a)_0_8px,var(--color-placeholder-b)_8px_16px)] p-1 text-center text-[11px] leading-tight font-semibold text-placeholder-ink">
-          Belum ada foto
-        </div>
-      )}
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="break-words">
-          <span className="text-base font-bold text-ink">{room.code}</span>{" "}
-          <span className="text-sm text-ink-2">
-            {room.roomType}
-            {room.name ? ` · ${room.name}` : ""}
-          </span>
+      <Link
+        href={roomEditPath(room.code)}
+        prefetch={false}
+        data-testid="room-row-link"
+        className={`grid min-h-11 items-start gap-x-3 gap-y-1 rounded-xl ${LINK_COLUMNS} lg:items-center`}
+      >
+        {cover ? (
+          <Image
+            src={`/foto/${room.code}/${cover.id}/thumb.webp`}
+            alt={photoAltText(room.code, cover.altText)}
+            width={56}
+            height={56}
+            unoptimized
+            className="row-span-3 h-14 w-14 rounded-xl object-cover lg:row-span-2"
+          />
+        ) : (
+          <div className="row-span-3 flex h-14 w-14 items-center justify-center rounded-xl bg-[repeating-linear-gradient(135deg,var(--color-placeholder-a)_0_8px,var(--color-placeholder-b)_8px_16px)] p-1 text-center text-[11px] leading-tight font-semibold text-placeholder-ink lg:row-span-2">
+            Belum ada foto
+          </div>
+        )}
+        <p className="col-start-2 break-words">
+          <span className="text-base font-bold text-ink">{room.code}</span>
+          {room.name ? <span className="text-sm text-ink-2"> · {room.name}</span> : null}
         </p>
-        <p className="text-sm font-semibold text-ink">
+        <p className="col-start-2 text-[13px] leading-[18px] text-ink-2">{roomFactsText(room)}</p>
+        <p
+          data-testid="room-price"
+          className="col-start-2 text-sm font-semibold text-ink lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:text-primary"
+        >
           {room.monthlyPrice === null ? PRICE_NOT_FILLED_LABEL : formatMonthlyPrice(room.monthlyPrice)}
         </p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <StatusPill status={room.status} />
-          {isDraft && (
-            <span data-testid="verification" className={`${ROW_LABEL_CLASS} border-dashed`}>
-              {VERIFICATION_LABELS.draft}
-            </span>
-          )}
-          {isSimulatedRoom(room) && (
-            <span data-testid="simulated-label" className={ROW_LABEL_CLASS}>
-              {SIMULATED_ROW_LABEL}
-            </span>
-          )}
-        </div>
+        <ArrowRightIcon className="col-start-3 row-start-1 mt-1 h-5 w-5 text-ink-3 lg:hidden" />
+      </Link>
+      <div data-testid="room-row-status">
+        {room.isActive ? <RoomStatusSegment code={room.code} value={room.status} /> : <StatusPill status={room.status} />}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
         {shortTime && room.statusUpdatedAt && (
-          <p className="text-xs text-ink-3">
+          <p className="text-xs text-ink-3 lg:w-full lg:text-[13px] lg:text-ink-2">
             <time data-testid="status-time" dateTime={room.statusUpdatedAt} title={fullTime ?? undefined}>
               Diperbarui {shortTime}
             </time>
           </p>
         )}
+        {isDraft && (
+          <span data-testid="verification" className={`${ROW_LABEL_CLASS} border-dashed`}>
+            {VERIFICATION_LABELS.draft}
+          </span>
+        )}
+        {isSimulatedRoom(room) && (
+          <span data-testid="simulated-label" className={ROW_LABEL_CLASS}>
+            {SIMULATED_ROW_LABEL}
+          </span>
+        )}
         {notInCatalog && (
-          <p data-testid="not-in-catalog" className="text-[13px] font-semibold text-ink-2">
+          <p data-testid="not-in-catalog" className="w-full text-[13px] font-semibold text-ink-2">
             {NOT_IN_CATALOG_TEXT}
           </p>
         )}
       </div>
-      <ArrowRightIcon className="mt-1 h-5 w-5 shrink-0 text-ink-3" />
-    </Link>
+      {/* The edit icon of the wide row: the same address as the row link,
+          hidden from screen readers and the tab order (one link per row,
+          [turunan PF12]). */}
+      <Link
+        href={roomEditPath(room.code)}
+        prefetch={false}
+        aria-hidden="true"
+        tabIndex={-1}
+        className="hidden h-11 w-11 items-center justify-center rounded-xl border-[1.5px] border-transparent bg-primary-soft text-primary-strong hover:border-primary-strong lg:inline-flex"
+      >
+        <PencilIcon className="h-4 w-4" />
+      </Link>
+    </div>
   );
 }

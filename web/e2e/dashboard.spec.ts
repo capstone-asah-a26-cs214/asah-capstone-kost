@@ -61,6 +61,17 @@ async function boxCounts(page: Page): Promise<Record<string, number>> {
   return counts;
 }
 
+// The numbers of the status chips of /pengelola/kamar (panel-figma-v4 R10.6).
+async function chipCounts(page: Page): Promise<Record<string, number>> {
+  const chips = page.getByTestId("room-list-chip");
+  await expect(chips).toHaveCount(4);
+  const counts: Record<string, number> = {};
+  for (const chip of await chips.all()) {
+    counts[(await chip.getAttribute("data-status")) as string] = Number(await chip.getByTestId("room-list-chip-count").textContent());
+  }
+  return counts;
+}
+
 async function dashboardNumbers(page: Page) {
   await page.goto("/pengelola");
   await expect(page.getByRole("heading", { name: TITLE, exact: true })).toBeVisible();
@@ -118,9 +129,10 @@ test.describe("the dashboard agrees with the room list and the catalogue (room-d
       page.getByText("Tersedia", { exact: true }).and(page.locator(':not([data-testid="recent-rooms-card"] *)')),
     ).toHaveCount(1);
 
-    // The room list: the same boxes, the drafts, and the inactive rooms.
+    // The room list: the same numbers (in its status chips since
+    // panel-figma-v4 Task 8, R10.6), the drafts, and the inactive rooms.
     await page.goto("/pengelola/kamar");
-    expect(await boxCounts(page)).toEqual(dashboard.boxes);
+    expect(await chipCounts(page)).toEqual({ ...dashboard.boxes, all: dashboard.total });
     await expect(page.getByTestId("not-in-catalog")).toHaveCount(dashboard.drafts);
     await expect(page.getByTestId("inactive-rooms").getByTestId("room-row")).toHaveCount(1);
 

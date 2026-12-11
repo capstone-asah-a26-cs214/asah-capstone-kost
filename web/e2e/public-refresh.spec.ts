@@ -184,9 +184,12 @@ test.describe("public page tokens (R2.5, R2.6)", () => {
     expect(await pillLook(roomPill)).toEqual(publicLook);
 
     await signInAsManager(context);
-    await page.goto("/pengelola/kamar");
-    // The pill in the room's row, not the count box above the list.
-    const panelPill = page.locator('[data-code="E2E-R-09"] [data-status="unconfirmed"]').first();
+    // panel-figma-v4 Task 8 (design 9.2, panel part only): the rows of
+    // /pengelola/kamar show the status segment, so the panel pill is read in
+    // the room's row of the dashboard "Kamar" card at 1280 px.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/pengelola");
+    const panelPill = page.locator('[data-testid="recent-room"][data-code="E2E-R-09"] [data-status="unconfirmed"]').first();
     await expect(panelPill).toBeVisible();
     // panel-figma-v4 Task 1: one v4 token set, so the panel pill looks like
     // the public one (it kept the old yellow #FFF6D6/#5F4700/#9A7300 before).

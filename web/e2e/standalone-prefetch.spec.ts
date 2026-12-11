@@ -133,8 +133,10 @@ test("manager pages write no room or session data to the route cache (R10.5, R10
   const list = await context.newPage();
   await list.goto(`${ORIGIN}/pengelola/kamar`);
   // The room list really links to both rooms, so a prefetch had a link to start from.
-  await expect(list.locator(`a[href="/pengelola/kamar/${DRAFT}"]`)).toHaveCount(1);
-  await expect(list.locator(`a[href="/pengelola/kamar/${PUBLIC}"]`)).toHaveCount(1);
+  // Since panel-figma-v4 Task 8 a row holds its link and, for the wide row, an
+  // edit icon to the same page (aria-hidden, both prefetch={false}).
+  await expect(list.locator(`a[href="/pengelola/kamar/${DRAFT}"]`).first()).toBeAttached();
+  await expect(list.locator(`a[href="/pengelola/kamar/${PUBLIC}"]`).first()).toBeAttached();
   await scrollThrough(list);
   await context.close();
 

@@ -123,7 +123,9 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
 
     const b = page.locator('[data-code="E2E-RM-B"]');
     await expect(b).toContainText("Rp750.000 per bulan");
-    await expect(b).toContainText("Terisi");
+    // panel-figma-v4 Task 8 (R10.7): a catalogue row shows its status as the
+    // checked option of the status segment, not as a pill.
+    await expect(b.getByRole("radio", { name: "Terisi" })).toHaveAttribute("aria-checked", "true");
     // A small label only; the note box stays on the edit page (R1.3, task 17).
     // The label reads "Simulasi" since public-catalog task 9a.
     await expect(b.getByTestId("simulated-label")).toHaveText("Simulasi");
@@ -134,7 +136,10 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await expect(b).not.toContainText("bukan data Kost Umik Susi");
 
     const c = page.locator('[data-code="E2E-RM-C"]');
-    await expect(c).toContainText("Standar · Kamar sudut");
+    // panel-figma-v4 Task 8 ([turunan PF22]): the name follows the code, and
+    // the type opens the facts line "tipe · AC · rumah".
+    await expect(c).toContainText("E2E-RM-C · Kamar sudut");
+    await expect(c).toContainText("Standar · AC · depan");
     await expect(c).toContainText("Rp900.000 per bulan");
     // A verified room carries no verification label; only drafts are marked
     // (R1.2, K17, follow-up of task 17).
@@ -142,9 +147,9 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await expect(c.getByTestId("verification")).toHaveCount(0);
     // An active room has no "Aktif" label either (R1.2, task 17).
     await expect(c).not.toContainText("Aktif");
-    // Code and type share one line (K17, task 17).
-    await expect(c.locator("p").first()).toHaveText("E2E-RM-C Standar · Kamar sudut");
-    expect(await c.locator('[data-status="available"]').getAttribute("class")).toMatch(/bg-available-bg/);
+    // Code and name share one line (K17, task 17; panel-figma-v4 Task 8).
+    await expect(c.locator("p").first()).toHaveText("E2E-RM-C · Kamar sudut");
+    expect(await c.getByRole("radio", { name: "Tersedia" }).getAttribute("class")).toMatch(/bg-available-bg/);
     await expect(c.getByTestId("simulated-label")).toHaveCount(0);
     // The cover is the thumbnail of the first photo, served with the session.
     const thumb = c.getByRole("img", { name: "Foto kamar E2E-RM-C" });
@@ -153,13 +158,14 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
 
     await expectPhoneReady(page);
 
-    // Each row opens the edit page of its room (R1.8).
-    await expect(b).toHaveAttribute("href", "/pengelola/kamar/E2E-RM-B");
+    // Each row opens the edit page of its room (R1.8), through its one link
+    // (panel-figma-v4 R10.7).
+    await expect(b.getByTestId("room-row-link")).toHaveAttribute("href", "/pengelola/kamar/E2E-RM-B");
   });
 
   // room-management task 16: the layout of docs/tampilan.md (R1.1, R1.11,
   // R1.12, R10.7; K16 to K18).
-  test("counts only the catalogue's rooms in the boxes, marks active drafts, and puts inactive rooms last in their own section (R1.1, R1.11, R1.12)", async ({
+  test("counts only the catalogue's rooms in the chips, marks active drafts, and puts inactive rooms last in their own section (R1.1, R1.11, R1.12; panel-figma-v4 R10.6)", async ({
     page,
     context,
   }) => {
@@ -175,45 +181,32 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await signInAsManager(context);
     await page.goto("/pengelola/kamar");
 
-    // The boxes equal the active verified rooms per status in the emulator's
-    // documents, which are the catalogue's rooms (K16).
+    // The chip numbers equal the active verified rooms per status in the
+    // emulator's documents, which are the catalogue's rooms (K16). Since
+    // panel-figma-v4 Task 8 (R10.6) the numbers sit in the status chips; the
+    // count boxes and their draft line left this page, and the drafts are
+    // counted by the hidden-rooms button below.
     const docs = (await db().collection("rooms").get()).docs.map((doc) => doc.data());
     const shown = docs.filter((data) => data.isActive === true && data.verificationStatus === "verified");
-    const boxes: Record<string, string> = {};
-    for (const box of await page.getByTestId("room-count").all()) {
-      boxes[(await box.getAttribute("data-status")) ?? ""] = (await box.locator("dd").innerText()).trim();
+    const chips: Record<string, string> = {};
+    for (const chip of await page.getByTestId("room-list-chip").all()) {
+      chips[(await chip.getAttribute("data-status")) ?? ""] = (await chip.getByTestId("room-list-chip-count").innerText()).trim();
     }
-    expect(boxes).toEqual({
+    expect(chips).toEqual({
+      all: String(shown.length),
       available: String(shown.filter((data) => data.status === "available").length),
       occupied: String(shown.filter((data) => data.status === "occupied").length),
       unconfirmed: String(shown.filter((data) => data.status === "unconfirmed").length),
     });
-    expect(boxes).toEqual({ available: "2", occupied: "1", unconfirmed: "1" });
-    await expect(page.getByTestId("room-count").locator("dt")).toHaveText(["Tersedia", "Belum terkonfirmasi", "Terisi"]);
-    await expect(page.getByText("Kamar yang tampil di katalog.")).toBeVisible();
-    await expect(page.getByTestId("draft-count")).toHaveText("2 draf belum tampil di katalog.");
-    // Each box in its status colours (K16, task 17).
-    const looks: Record<string, [string, string]> = {};
-    for (const box of await page.getByTestId("room-count").all()) {
-      looks[(await box.getAttribute("data-status")) ?? ""] = await box.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return [style.backgroundColor, style.color] as [string, string];
-      });
-    }
-    // panel-figma-v4 Task 1 (R1.1): the v4 status colours. Before:
-    // available 227,241,238 / 11,90,79; unconfirmed 255,246,214 / 95,71,0;
-    // occupied 228,230,229 / 43,52,52.
-    expect(looks).toEqual({
-      available: ["rgb(220, 252, 231)", "rgb(22, 101, 52)"],
-      unconfirmed: ["rgb(255, 247, 230)", "rgb(146, 64, 14)"],
-      occupied: ["rgb(226, 232, 240)", "rgb(51, 65, 85)"],
-    });
-    // Between the title and the list only the caption and the draft line
-    // (R1.11, task 17).
+    expect(chips).toEqual({ all: "4", available: "2", occupied: "1", unconfirmed: "1" });
+    await expect(page.getByTestId("room-list-chip")).toHaveText(["Semua 4", "Tersedia 2", "Terisi 1", "Belum terkonfirmasi 1"]);
+    await expect(page.getByTestId("catalog-count")).toHaveText("4 kamar di katalog.");
+    await expect(page.getByTestId("room-count")).toHaveCount(0);
+    await expect(page.getByTestId("draft-count")).toHaveCount(0);
+    // Between the title and the list only the count line, the chips, and the
+    // hint (R1.11, task 17; panel-figma-v4 R10.1).
     await expect(page.getByText(/termasuk draf/)).toHaveCount(0);
-    expect(
-      await page.getByRole("region", { name: "Kamar yang tampil di katalog." }).locator("p").allInnerTexts(),
-    ).toEqual(["2 draf belum tampil di katalog."]);
+    await expect(page.getByTestId("room-list-hint")).toHaveText("Ketuk baris untuk ubah data dan foto.");
     // No row carries an activity label (R1.2, task 17).
     for (const row of await page.getByTestId("room-row").all()) {
       await expect(row).not.toContainText("Aktif");
@@ -269,10 +262,14 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     for (const label of await page.getByTestId("verification").all()) await expect(label).toHaveText("Draf");
     const t2 = page.locator('[data-code="E2E-RM-T2"]');
     await expect(t2.getByTestId("simulated-label")).toHaveText("Simulasi");
-    // The short label sits on the line of the status pill at 360 px (task 9a).
-    const pillTop = (await t2.locator("[data-status]").boundingBox())?.y ?? -1;
-    const labelTop = (await t2.getByTestId("simulated-label").boundingBox())?.y ?? -2;
-    expect(Math.abs(labelTop - pillTop)).toBeLessThan(4);
+    // The short label fits inside its row at 360 px (task 9a); since
+    // panel-figma-v4 Task 8 it sits on the line of the status time, under
+    // the status segment.
+    const rowBox = await t2.boundingBox();
+    const labelBox = await t2.getByTestId("simulated-label").boundingBox();
+    const timeBox = await t2.getByTestId("status-time").boundingBox();
+    expect(labelBox && rowBox && labelBox.x + labelBox.width <= rowBox.x + rowBox.width).toBe(true);
+    expect(Math.abs((labelBox?.y ?? 0) + (labelBox?.height ?? 0) / 2 - ((timeBox?.y ?? 0) + (timeBox?.height ?? 0) / 2))).toBeLessThan(6);
 
     await expectPhoneReady(page);
   });
@@ -285,11 +282,14 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     await seedRoom("E2E-RM-O1", { status: "occupied" });
     await signInAsManager(context);
     await page.goto("/pengelola/kamar");
-    await expect(page.getByTestId("draft-count")).toHaveText("Tidak ada draf.");
+    // panel-figma-v4 Task 8: the draft line left with the count boxes; no
+    // draft and no inactive room means no "Kamar draf", no "Tidak aktif",
+    // and no button (R12.3, R10.5).
+    await expect(page.getByTestId("room-row").first()).toBeVisible();
+    await expect(page.getByTestId("draft-rooms")).toHaveCount(0);
     await expect(page.getByTestId("inactive-rooms")).toHaveCount(0);
-    // R12.3: no hidden room, no button.
     await expect(page.getByTestId("hidden-rooms")).toHaveCount(0);
-    await expect(page.getByTestId("room-count").locator("dd")).toHaveText(["1", "0", "1"]);
+    await expect(page.getByTestId("room-list-chip-count")).toHaveText(["2", "1", "1", "0"]);
     await expectPhoneReady(page);
   });
 
@@ -983,7 +983,8 @@ test.describe("status, verification, and activity on the edit page (room-managem
     // with the full one in its title (R1.2, task 17).
     await page.goto("/pengelola/kamar");
     const row = page.locator('[data-code="E2E-RM-AKTIF"]');
-    await expect(row).toContainText("Belum terkonfirmasi");
+    // panel-figma-v4 Task 8: the status is the checked option of the segment.
+    await expect(row.getByRole("radio", { name: "Belum terkonfirmasi" })).toHaveAttribute("aria-checked", "true");
     await expect(row.getByTestId("status-time")).toHaveText(
       `Diperbarui ${await storedTimeText("E2E-RM-AKTIF", "statusUpdatedAt", "short")}`,
     );

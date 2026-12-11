@@ -325,3 +325,50 @@ Test baru: `dashboard.spec.ts` "at 1280 px Tambah kamar is the only filled butto
 - `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2094`).
 - `npm run test:all`: unit 117/1958, emulator 49/848, EXIT 0 (`log-2095`).
 - `npm run test:e2e`: 490/491 (`log-2096`, di atas); `dashboard.spec.ts` 20/20 (`log-2096c`).
+
+## Task 8 — Daftar kamar dan chip saringan (11 Desember 2026)
+
+Asumsi PF22 ditulis di `design.md` bagian 11 sebelum kode.
+
+### Yang berubah
+
+- `web/lib/room-list-filter.ts`: `parsePanelStatusFilter` (`tersedia`/`terisi`/`belum`; selain itu "Semua").
+- Baru `web/lib/room-facts.ts` (`roomFactsText`, dipindah dari `recent-rooms-card.tsx`, yang mengekspornya ulang).
+- Baru `web/components/rooms/room-status-chips.tsx` (`RoomStatusChips`, `chipCount`), dipakai daftar kamar dan kartu Kamar beranda.
+- `web/components/rooms/room-list.tsx`: prop `filter`; baris satu markup (wadah `room-row`, tautan `room-row-link`, segmen di luar tautan, kaki); judul kolom `>= 1024 px`; "Kamar draf"; saringan kosong; `RoomCounts` dihapus (tidak dipakai lagi).
+- `web/app/pengelola/(panel)/kamar/page.tsx`: `searchParams`, kepala dengan jumlah katalog, tombol "Tambah"/"Tambah kamar", chip, keterangan, kerangka memuat.
+- `web/components/rooms/room-status-segment.tsx`: pilihan `flex-auto` dengan `px-1.5 gap-1` (sebelumnya `flex-1 px-2 gap-1.5`), karena "Tersedia" tidak muat di sepertiga baris 360 px.
+- `web/components/dashboard/recent-rooms-card.tsx`: memakai `RoomStatusChips` (markup chip sama, ditambah `data-status` dan `span` jumlah).
+- Dokumen: `design.md` PF22, `docs/tampilan.md`, `docs/panduan-pengelola.md` (bagian 3 "Membaca daftar kamar dan menyaring per status").
+
+### Temuan draf sebelum gerbang (`log-2100a`, `log-2100c`, `log-2100e`; bukan gerbang)
+
+- Halaman melebar 380–389 px di 360 px: bagian `sr-only` " terkonfirmasi" chip "Belum" berposisi absolut tanpa leluhur ber-posisi, sehingga lolos dari pemotongan baris chip `overflow-x-auto`. Diperbaiki di kode: `li` chip `relative`. Kerangka memuat juga diberi `overflow-hidden` pada baris chipnya (428 px saat status memuat masih tampil).
+- Segmen tiga bagian sama tidak memuat "Tersedia" dengan ikon di 360 px; diperbaiki di kode (`flex-auto`).
+- Browser dengan JavaScript mati hanya menampilkan status memuat, karena isi panel dialirkan di balik `Suspense` (berlaku untuk seluruh panel sejak `room-management`; masuk pengelola pun butuh JavaScript). R10.4 dan R11.13 karena itu diuji pada HTML server (PF22).
+
+### Test lama yang diganti dan padanannya
+
+| Test lama | Padanan |
+| --- | --- |
+| `tests/room-list-hidden.test.ts` (5): katalog di luar tombol; draf lalu nonaktif di balik satu tombol; tanpa tombol bila semua di katalog; "Belum ada kamar di katalog."; aturan publik | Lima test yang sama ditulis ulang untuk daftar v4 (judul "Kamar draf" ditambah), plus dua test saringan (katalog tersaring, draf dan nonaktif tidak; saringan kosong dan "Lihat semua kamar") dan enam test baris (satu tautan tanpa kontrol di dalamnya; isi tautan dan segmen di luar; segmen nonaktif sebelum JS; pil untuk kamar nonaktif; ikon ubah `aria-hidden`; judul kolom `aria-hidden`) |
+| `e2e/rooms-panel.spec.ts:60` pil "Terisi" di baris, "Standar · Kamar sudut", baris sebagai tautan | radio "Terisi" `aria-checked`; "E2E-RM-C · Kamar sudut" dan "Standar · AC · depan"; `room-row-link` berisi `href` |
+| `e2e/rooms-panel.spec.ts:162` kotak jumlah, warnanya, kalimat kotak, baris draf, label Simulasi sebaris pil | angka chip sama dengan dokumen Firestore; teks chip; "4 kamar di katalog."; tanpa kotak dan baris draf; keterangan baris; label Simulasi di dalam baris dan sebaris waktu |
+| `e2e/rooms-panel.spec.ts:280` "Tidak ada draf." dan angka kotak | tanpa "Kamar draf", "Tidak aktif", dan tombol; angka chip `2, 1, 1, 0` |
+| `e2e/rooms-panel.spec.ts:986` baris memuat "Belum terkonfirmasi" | radio "Belum terkonfirmasi" `aria-checked` |
+| `e2e/dashboard.spec.ts:122` kotak jumlah daftar kamar sama dengan beranda | angka chip daftar kamar sama dengan kotak beranda dan "Semua" sama dengan total |
+| `e2e/catalog.spec.ts:280` (bagian panel saja, pengecualian `design.md` 9.2) kotak jumlah `/pengelola/kamar` | angka chip `/pengelola/kamar` selain "Semua"; bagian katalog publik tidak diubah |
+| `e2e/public-figma-v4.spec.ts:1538` (bagian panel saja, 9.2) pil panel di `/pengelola/kamar` | pil panel di kartu Kamar beranda 1280 px (baris daftar kini segmen) |
+| `e2e/public-refresh.spec.ts:147` (bagian panel saja, 9.2) pil "Belum terkonfirmasi" di baris `/pengelola/kamar` | pil yang sama di baris kartu Kamar beranda 1280 px |
+
+Test baru: `tests/room-list-filter.test.ts` (9: `parsePanelStatusFilter`, chip, sumber halaman, `roomFactsText`); `e2e/room-list-filter.spec.ts` (9: chip, saringan, nonaktif dan draf tidak tersaring; saringan kosong; empat nilai tak dikenal; satu tautan terpisah dari segmen; grid 1280 px dan "Tambah" 360 px; HTML server).
+
+### Kegagalan dan test yang diubah setelah gagal
+
+- `log-2103` (e2e penuh): 499 lulus, 1 gagal: "standalone-prefetch.spec.ts › manager pages write no room or session data to the route cache (R10.5, R10.6)". Test itu menghitung tepat satu `<a>` ke halaman Ubah per kamar; baris v4 punya tautan baris dan ikon ubah desktop (`aria-hidden`, `tabIndex=-1`, keduanya `prefetch={false}`) ke alamat yang sama (PF22). Kode tidak diubah; pernyataan diubah menjadi "tautan itu ada", diff `log-2103b-pf-task8-test-diff-after-fail.txt`. Berkas itu diulang pada build yang sama: 1/1 (`log-2103c`), termasuk pemeriksaan bahwa cache rute tidak memuat data kamar.
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2101`).
+- `npm run test:all`: unit 118/1977, emulator 49/848, EXIT 0 (`log-2102`).
+- `npm run test:e2e`: 499/500 (`log-2103`, di atas); `standalone-prefetch.spec.ts` 1/1 (`log-2103c`).

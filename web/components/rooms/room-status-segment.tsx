@@ -36,8 +36,11 @@ const OPTIONS: Record<RoomStatus, { label: string; name?: string; icon: ReactNod
   },
 };
 
+// flex-auto, not flex-1: three equal thirds left "Tersedia" with its icon
+// wider than its third in a 360 px row card, so the page scrolled sideways
+// (panel-figma-v4 Task 8). Each option now grows from its own width.
 const OPTION_BASE =
-  "inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] leading-[18px] font-semibold transition-colors disabled:cursor-not-allowed";
+  "inline-flex min-h-11 flex-auto items-center justify-center gap-1 rounded-lg px-1.5 text-[13px] leading-[18px] font-semibold transition-colors disabled:cursor-not-allowed";
 
 const UNCHOSEN = "border border-transparent text-ink-2 enabled:hover:bg-surface";
 

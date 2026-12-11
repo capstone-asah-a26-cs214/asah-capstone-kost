@@ -60,9 +60,13 @@ import {
 import { CREATE_CONNECTION_LOST_MESSAGE } from "@/components/rooms/room-form";
 import {
   COUNTS_CAPTION,
+  DRAFTS_TITLE,
+  emptyFilterText,
   INACTIVE_TITLE,
   NO_CATALOG_ROOMS_TEXT,
   NOT_IN_CATALOG_TEXT,
+  ROW_HINT_TEXT,
+  SHOW_ALL_ROOMS_TEXT,
   showHiddenRoomsText,
 } from "@/components/rooms/room-list";
 import { FORGOT_PASSWORD_LABEL } from "@/components/sign-in/login-form";
@@ -463,6 +467,12 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   // The hidden rooms left the dashboard (panel-figma-v4 R9.6); the button
   // stays on /pengelola/kamar.
   showHiddenRoomsText(0).replace("(0)", "(N)"),
+  // panel-figma-v4 R10 (Task 8): the room list and its status chips.
+  ROW_HINT_TEXT,
+  SHOW_ALL_ROOMS_TEXT,
+  DRAFTS_TITLE,
+  emptyFilterText("occupied"),
+  ...ROOM_LIST_CHIPS.map((chip) => chip.label),
   // panel-figma-v4 R7.3, R8 (Task 6): the "Klik WhatsApp" card and
   // "Perlu perhatian".
   WHATSAPP_CLICKS_TITLE,

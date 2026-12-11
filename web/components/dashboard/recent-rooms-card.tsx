@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { roomEditPath } from "@/components/rooms/room-list";
-import { chipClass } from "@/components/ui/chip-class";
+import { RoomStatusChips } from "@/components/rooms/room-status-chips";
 import { ImageIcon, PencilIcon } from "@/components/ui/icons";
 import { StatusPill } from "@/components/ui/status-pill";
-import { HOUSE_FILTER_VALUES } from "@/lib/room-filter";
-import { acLabel, formatMonthlyPrice, formatWibDateTime, formatWibShortDateTime, PRICE_NOT_FILLED_LABEL } from "@/lib/room-format";
-import { ROOM_LIST_CHIPS, ROOM_LIST_PATH, roomListHref } from "@/lib/room-list-filter";
+import { roomFactsText } from "@/lib/room-facts";
+import { formatMonthlyPrice, formatWibDateTime, formatWibShortDateTime, PRICE_NOT_FILLED_LABEL } from "@/lib/room-format";
+import { ROOM_LIST_PATH } from "@/lib/room-list-filter";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
 import type { AdminRoom } from "@/lib/server/rooms";
 
@@ -24,16 +24,14 @@ export function editRoomLabel(code: string): string {
   return `Ubah ${code}`;
 }
 
-export function roomFactsText(room: Pick<AdminRoom, "roomType" | "hasAc" | "houseLocation">): string {
-  return `${room.roomType} · ${acLabel(room.hasAc)} · ${HOUSE_FILTER_VALUES[room.houseLocation]}`;
-}
+// Moved to lib/room-facts.ts in Task 8 (shared with the room list); kept
+// here as an export for the tests of this card.
+export { roomFactsText };
 
 const HEAD_CLASS = "px-3 py-2 text-left text-[13px] leading-[18px] font-medium text-ink-2";
 const CELL_CLASS = "px-3 py-3 align-middle";
 
 export function RecentRoomsCard({ rooms, summary }: { rooms: readonly AdminRoom[]; summary: DashboardSummary }) {
-  const count = (status: (typeof ROOM_LIST_CHIPS)[number]["status"]) =>
-    status === null ? summary.total : summary.catalog.byStatus[status];
   return (
     <section
       aria-labelledby="recent-rooms-title"
@@ -51,19 +49,7 @@ export function RecentRoomsCard({ rooms, summary }: { rooms: readonly AdminRoom[
           {RECENT_ROOMS_ALL_TEXT}
         </Link>
       </div>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {ROOM_LIST_CHIPS.map((chip) => (
-          <li key={chip.label}>
-            <Link href={roomListHref(chip.status)} data-testid="recent-rooms-chip" className={chipClass({ active: false })}>
-              {chip.label}
-              {chip.accessibleLabel !== chip.label && (
-                <span className="sr-only">{chip.accessibleLabel.slice(chip.label.length)}</span>
-              )}{" "}
-              {count(chip.status)}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <RoomStatusChips counts={summary.catalog} testId="recent-rooms-chip" className="mt-3 flex flex-wrap gap-2" />
       {rooms.length === 0 ? (
         <p data-testid="recent-rooms-empty" className="mt-4 text-[15px] leading-6 text-ink">
           {RECENT_ROOMS_EMPTY_TEXT}

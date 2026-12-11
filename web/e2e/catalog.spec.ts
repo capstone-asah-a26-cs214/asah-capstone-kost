@@ -289,12 +289,14 @@ test.describe("the catalogue / at 360 px (public-catalog task 6)", () => {
 
     await signInAsManager(context);
     await page.goto("/pengelola/kamar");
-    const boxes = page.getByTestId("room-count");
+    // panel-figma-v4 Task 8 (R10.6; design 9.2, the panel part of this test
+    // only): the numbers of the panel are in its status chips.
+    const boxes = page.locator('[data-testid="room-list-chip"]:not([data-status="all"])');
     await expect(boxes).toHaveCount(3);
     const panel: Record<string, number> = {};
     for (const box of await boxes.all()) {
       await expect(box).toBeVisible();
-      panel[(await box.getAttribute("data-status")) as string] = Number(await box.locator("dd").innerText());
+      panel[(await box.getAttribute("data-status")) as string] = Number(await box.getByTestId("room-list-chip-count").innerText());
     }
     // Let the streamed page finish before leaving it.
     await page.waitForLoadState("load");
