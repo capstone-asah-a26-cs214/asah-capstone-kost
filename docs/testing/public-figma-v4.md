@@ -784,3 +784,44 @@ Hasil:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1919-v4-task10-tsc-lint.txt`, ulang `log-1921-v4-task10-tsc-lint-2.txt` |
 | `npm run test:all` | pertama 2 gagal (`log-1920`); ulang: unit 106 / 1775 lulus, emulator 49 / 848 lulus | `log-1922-v4-task10-test-all-2.txt` |
 | `npm run test:e2e` | 422 lulus, 0 gagal | `log-1923-v4-task10-e2e.txt` |
+
+## Perbaikan sesudah Task 10 — ruang memuat 128 px dan catatan WA di 768–1023 px
+
+Tanggal: 11 Desember 2026. Ini memuat dua keputusan pemilik pada 11 Desember 2026.
+
+**R13.3, ruang memuat "Paling banyak ditanyakan" 128 px diterima.**
+
+- `requirements.md` R13.3, `design.md` 6.2, `docs/tampilan.md`, dan `docs/keputusan.md` diperbarui.
+- Test `most-asked.spec.ts` "the loading views keep room" kini juga memeriksa 1024 px. Test itu mencetak tinggi kartu tanpa klik ke log run.
+- Hasil ukur di build produksi lokal (`log-1925`), dibandingkan ruang muat 128 px:
+
+| Lebar | Tinggi kartu tanpa klik |
+| --- | --- |
+| 360 px | 196 px |
+| 768 px | 143,5 px |
+| 1024 px | 151,5 px |
+| 1280 px | 151,5 px |
+
+**Catatan `WHATSAPP_MISSING_NOTE` di 768–1023 px.**
+
+- Tanpa nomor WA, kaki `/` memuat blok `footer-help-tablet` (judul "Bantuan" dan catatan), terlihat hanya di 768–1023 px.
+- **[asumsi]** Tautan Bantuan lain tetap mulai 1024 px.
+- Berkas: `web/components/catalog/catalog-contact.tsx`.
+
+Test baru:
+
+- Unit `catalog-layout.test.ts` "shows the missing-number note from 768 to 1023 px too, only without a number": blok memuat `hidden md:block lg:hidden` dan catatan, dan tidak ada bila nomor ada.
+- E2e `public-figma-v4.spec.ts` "without a WhatsApp number the note shows once at every width…":
+  - di 360, 768, 1000, dan 1280 px tepat satu catatan terlihat;
+  - letaknya bilah bawah di 360, blok tablet di 768 dan 1000, kolom Bantuan di 1280;
+  - bilah tersembunyi mulai 768;
+  - tanpa gulir mendatar.
+
+Tidak ada test lama yang diganti.
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Run terarah `most-asked`, `public-figma-v4` | 53 lulus | `log-1925-fix3-targeted.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1926-fix3-tsc-lint.txt` |
+| `npm run test:all` | unit 106 / 1776 lulus, emulator 49 / 848 lulus | `log-1927-fix3-test-all.txt` |
+| `npm run test:e2e` | 424 lulus, 0 gagal | `log-1928-fix3-e2e.txt` |

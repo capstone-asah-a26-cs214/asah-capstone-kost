@@ -60,6 +60,16 @@ describe("catalogue footer on navy (public-figma-v4 R13.5)", () => {
     expect(source).toMatch(/\{chatbotEnabled && \(\s*<li>\s*<OpenChatButton label=\{CHAT_WIDGET_TITLE\}/);
   });
 
+  it("shows the missing-number note from 768 to 1023 px too, only without a number (owner, 11 December 2026)", () => {
+    const missing = renderToStaticMarkup(createElement(CatalogFooter, { site: { ...SITE, whatsappNumber: null } }));
+    const tablet = missing.match(/<div data-testid="footer-help-tablet" class="([^"]+)">([\s\S]*?)<\/div>/);
+    expect(tablet?.[1].split(" ")).toEqual(expect.arrayContaining(["hidden", "md:block", "lg:hidden"]));
+    expect(tablet?.[2]).toContain("Bantuan");
+    expect(tablet?.[2]).toContain('data-testid="whatsapp-missing"');
+    expect(tablet?.[2]).toContain("Kontak WhatsApp pengelola belum tersedia.");
+    expect(html).not.toContain("footer-help-tablet");
+  });
+
   it("sits after <main> and the phone bottom bar, across the whole width", () => {
     const page = read("app", "(public)", "page.tsx");
     expect(page).toMatch(/<\/main>\s*<HomeBottomBar[^>]*\/>\s*<CatalogFooter site=\{site\} chatbotEnabled=\{getConfig\(\)\.mlBaseUrl !== null\} \/>/);

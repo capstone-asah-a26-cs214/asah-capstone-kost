@@ -74,6 +74,9 @@ export async function CatalogShare({ className }: { className?: string }) {
 // "Tanya pengelola" link, or the missing-number note). The bottom padding
 // keeps the text clear of the floating chatbot launcher (RP13) and, below
 // 768 px, of the bottom bar with the launcher above it (Task 10 [asumsi] (e)).
+// Without a number, from 768 to 1023 px a small "Bantuan" block holds the
+// missing-number note (owner, 11 December 2026), since the link columns start
+// at 1024 px and the bottom bar ends at 768 px.
 export const FOOTER_EXPLORE_TITLE = "Jelajahi";
 export const FOOTER_HELP_TITLE = "Bantuan";
 export const FOOTER_LINK_CLASS =
@@ -102,6 +105,14 @@ export function CatalogFooter({ site, chatbotEnabled = false }: FooterProps) {
           </p>
           <p className="max-w-[70ch] text-[12px] leading-4 text-primary-soft">{CATALOG_FOOTNOTE}</p>
         </div>
+        {whatsappUrl === null && (
+          <div data-testid="footer-help-tablet" className="mt-6 hidden md:block lg:hidden">
+            <p className="text-[13px] leading-5 font-semibold text-surface">{FOOTER_HELP_TITLE}</p>
+            <p data-testid="whatsapp-missing" className="py-3 text-[13px] leading-5 text-surface">
+              {WHATSAPP_MISSING_NOTE}
+            </p>
+          </div>
+        )}
         <nav aria-labelledby="footer-explore-title" data-testid="footer-explore" className="hidden lg:block">
           <h2 id="footer-explore-title" className="text-[13px] leading-5 font-semibold text-surface">
             {FOOTER_EXPLORE_TITLE}

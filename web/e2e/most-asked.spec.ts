@@ -251,6 +251,7 @@ test.describe("the loading views keep room (Lighthouse CLS, 8 December 2026)", (
   for (const [width, height] of [
     [360, 800],
     [768, 1024],
+    [1024, 900],
     [1280, 900],
   ] as const) {
     test(`at ${width} px the list keeps a screen and this section less than its card without clicks`, async ({
@@ -292,6 +293,11 @@ test.describe("the loading views keep room (Lighthouse CLS, 8 December 2026)", (
         },
         [listLoading as string, sectionLoading as string] as const,
       );
+      // public-figma-v4 R13.3 (owner, 11 December 2026): the measured heights
+      // are written to the run log and recorded in the requirement.
+      const measurement = `card without clicks ${sizes.card} px, loading view ${sizes.section} px`;
+      test.info().annotations.push({ type: `most-asked measurement ${width}`, description: measurement });
+      console.log(`most-asked measurement ${width}x${height}: ${measurement}`);
       expect(sizes.list).toBeGreaterThanOrEqual(sizes.viewport);
       expect(sizes.section).toBeLessThanOrEqual(sizes.card);
       expect(sizes.section).toBeGreaterThanOrEqual(120);

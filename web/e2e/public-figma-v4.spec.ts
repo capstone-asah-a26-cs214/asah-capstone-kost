@@ -604,6 +604,34 @@ test.describe("phone bottom bar and no ask block (public-figma-v4 Task 10)", () 
     await expect(bar.getByRole("link")).toHaveCount(0);
   });
 
+  test("without a WhatsApp number the note shows once at every width: the bar below 768 px, the footer from 768 px (owner, 11 December 2026)", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 234567 });
+    const note = "Kontak WhatsApp pengelola belum tersedia.";
+    for (const [width, place] of [
+      [360, "bar"],
+      [768, "tablet"],
+      [1000, "tablet"],
+      [1280, "help"],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${serverUrl(BARE_SITE_SERVER.port)}/`);
+      const footer = page.getByTestId("catalog-footer");
+      const shown = page.locator('[data-testid="whatsapp-missing"]:visible');
+      await expect(shown, `${width}`).toHaveCount(1);
+      await expect(shown, `${width}`).toHaveText(note);
+      const holder = {
+        bar: page.getByTestId("home-bottom-bar"),
+        tablet: footer.getByTestId("footer-help-tablet"),
+        help: footer.getByTestId("footer-help"),
+      }[place];
+      await expect(holder.getByTestId("whatsapp-missing"), `${width}`).toBeVisible();
+      if (place !== "bar") await expect(page.getByTestId("home-bottom-bar"), `${width}`).toBeHidden();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}`).toBeLessThanOrEqual(width);
+    }
+  });
+
   test("the chat launcher sits above the bar at 360 px and 16 px from the bottom at 768 px, where the bar is hidden (R15.13)", async ({
     page,
   }) => {

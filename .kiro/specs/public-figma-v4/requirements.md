@@ -213,7 +213,7 @@ Acceptance criteria:
 
 - **13.1** THE bagian lokasi SHALL memakai pratinjau peta yang ada (`site-location.tsx`, `map-preview`), alamat dari `KOST_ADDRESS`, dan tombol Garis "Buka di Google Maps" (`KOST_MAPS_URL`).
 - **13.2** IF pratinjau peta gagal dimuat atau tidak dikonfigurasi, THEN THE alamat teks SHALL tetap tampil (`CLAUDE.md` bagian 7).
-- **13.3** THE bagian "Paling banyak ditanyakan" (fitur wajib) SHALL tetap ada di Beranda dengan gaya v4, beserta keterangan sumber dan periode, keadaan belum ada klik, dan status memuat 176 px (`popular-rooms`).
+- **13.3** THE bagian "Paling banyak ditanyakan" (fitur wajib) SHALL tetap ada di Beranda dengan gaya v4, beserta keterangan sumber dan periode, keadaan belum ada klik, dan status memuat 128 px (`min-h-32`) yang sedikit di bawah tinggi kartu tanpa klik, sehingga tidak ada geseran saat isi tiba (aturan `popular-rooms`, keputusan pemilik 8 Desember 2026). Keputusan pemilik 11 Desember 2026 menggantikan 176 px. Tinggi kartu tanpa klik hasil ukur build produksi lokal (`log-1925`): 360 px 196 px, 768 px 143,5 px, 1024 px 151,5 px, 1280 px 151,5 px; dijaga `most-asked.spec.ts` "the loading views keep room".
 - **13.4** THE pemisah `" · "` di `web/components/catalog/most-asked-rooms.tsx:122` SHALL diganti pemisah koma seperti kartu lain.
 - **13.5** THE kaki SHALL berlatar navy dengan logo, nama, alamat dari konfigurasi, dan keterangan footer yang dikunci. WHERE lebar layar `>= 1024 px`, THE kaki SHALL juga memuat kolom tautan "Jelajahi" (Semua kamar, Status kamar, Lokasi) dan "Bantuan" (Biaya & aturan, Tanya chatbot bila ML dan JS aktif, Tanya pengelola) berwarna biru-muda bergaris bawah.
 
