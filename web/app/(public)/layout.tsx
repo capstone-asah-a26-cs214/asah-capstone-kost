@@ -1,6 +1,5 @@
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
-import { publicFont } from "@/lib/fonts/public-font";
 import { MAIN_CONTENT_ID, SKIP_TO_MAIN_LABEL } from "@/lib/skip-link";
 
 // The public pages (/, /kamar/{code}, /biaya-dan-aturan) and the chat widget
@@ -8,7 +7,8 @@ import { MAIN_CONTENT_ID, SKIP_TO_MAIN_LABEL } from "@/lib/skip-link";
 // colours are the root tokens of globals.css, which became the v4 values in
 // panel-figma-v4 Task 1 (R1.2), so this wrapper overrides none; it keeps
 // `data-theme="public"` for the public-only CSS rules (tap highlight,
-// touch-action, scroll padding), and sets Poppins (public-figma-v4 R1.2).
+// touch-action, scroll padding). Poppins (public-figma-v4 R1.2) comes from the
+// root layout since panel-figma-v4 Task 2; `font-public` reads it.
 // public-redesign R13.6: the first focusable element is the skip link, hidden
 // until focused. R13.7: the browser bar takes the white of the header; the
 // manager panel sets no theme colour (R11.4).
@@ -21,7 +21,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <div
       data-theme="public"
-      className={`${publicFont.variable} min-h-svh bg-page font-public`}
+      className="min-h-svh bg-page font-public"
     >
       <a
         href={`#${MAIN_CONTENT_ID}`}

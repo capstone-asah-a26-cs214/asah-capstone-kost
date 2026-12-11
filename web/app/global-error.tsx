@@ -1,14 +1,16 @@
 "use client";
 
+import { publicFont } from "@/lib/fonts/public-font";
 import "./globals.css";
 
 // Replaces the root layout when the layout itself fails, so it has its own
 // <html> and <body>. Metadata exports are not supported here; the title is a
 // React <title> element. A plain link is used, because the app may not be
-// able to navigate client-side in this state.
+// able to navigate client-side in this state. It sets the same Poppins
+// variable as the root layout (panel-figma-v4 R2.1).
 export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
   return (
-    <html lang="id">
+    <html lang="id" className={publicFont.variable}>
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
         <title>Terjadi gangguan | Kost Umik Susi</title>
         <main className="mx-auto max-w-[480px] px-5 py-8">

@@ -56,3 +56,36 @@ Diff ketiga berkas e2e: `F:\kost-scratch\log-2057b-pf-task1-test-diff.txt`. Hany
 - `npm run test:all`: unit 108 berkas / 1820 test, emulator 49 / 848, semua lulus (`log-2058`).
 - `npm run test:e2e`: 468 / 468 lulus (`log-2059`).
 - Tangkapan publik: 6 / 6 sama dengan dasar, 0 piksel berbeda (`log-2060`).
+
+## Task 2 — Poppins untuk semua halaman (11 Desember 2026)
+
+Requirement: R2.1–R2.4.
+
+### Yang berubah
+
+- `web/app/layout.tsx`: `publicFont` (Poppins 400/500/600/700) dipasang sekali di `<html className={publicFont.variable}>` **[turunan PF2]**; komentar lama "layout akar tidak memuat huruf" diganti.
+- `web/app/global-error.tsx`: variabel Poppins yang sama di `<html>`, karena halaman ini menggantikan layout akar.
+- `web/app/(public)/layout.tsx`: `publicFont.variable` dan impornya dihapus; kelas `font-public` tetap.
+- `web/app/pengelola/layout.tsx`: `panelFont` dihapus; pembungkus tinggal `contents font-sans`.
+- `web/app/globals.css`: `--font-sans` membaca `--font-poppins`; `--font-public` tetap sebagai alias.
+- `web/lib/fonts/panel-font.ts` dihapus (`git rm`); komentar `web/lib/fonts/public-font.ts` diperbarui.
+- `docs/tampilan.md`, "Huruf": satu keluarga untuk semua halaman, Plus Jakarta Sans menjadi riwayat. Berat 800 lama di panel tampil 700 sampai layar dirombak (Task 4 dan seterusnya).
+
+### Test lama yang diganti dan padanannya
+
+| Test lama (`web/e2e/fonts.spec.ts`) | Padanan |
+| --- | --- |
+| "/pengelola/masuk loads only Plus Jakarta Sans …" | "/pengelola/masuk loads only Poppins …", dengan `everyDownload` true (setiap berkas huruf yang diunduh harus Poppins) |
+| "/pengelola/kamar with a manager session loads only Plus Jakarta Sans …" | "/pengelola/kamar with a manager session loads only Poppins …", `everyDownload` true |
+| (baru) | "the root not-found page loads only Poppins …" dan "the manager pages declare Poppins in exactly the weights 400, 500, 600, and 700" |
+
+Konstanta `PANEL_FAMILY` tetap "Plus Jakarta Sans", sekarang sebagai keluarga lama yang tidak boleh dimuat di halaman mana pun; karena itu tiga test publik di berkas yang sama tidak berubah. Komentar kepala berkas diperbarui. Diff: `F:\kost-scratch\log-2061b-pf-task2-test-diff.txt`. Test panel diubah sebelum dijalankan.
+
+Satu test baru gagal di run pertama (`log-2063`, 469 lulus, 1 gagal): "the root not-found page loads only Poppins from /_next/static/media and nothing from Google", di pemeriksaan "font preloads in the HTML" (0). Next.js 16.4.6 tidak menulis preload huruf di HTML halaman tidak ditemukan akar; berkas yang diunduh dan huruf yang tampil sudah Poppins (pemeriksaan sebelumnya lulus). Test diubah setelah gagal: `expectServedFont` mendapat parameter opsional `expectPreloads` (bawaan `true`, jadi panggilan lain tidak berubah), dan test 404 memakai `false`. Diff: `F:\kost-scratch\log-2063b-pf-task2-test-diff-after-fail.txt`.
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2061`).
+- `npm run test:all`: unit 108 berkas / 1820 test, emulator 49 / 848, EXIT 0 (`log-2062`).
+- `npm run test:e2e`: run pertama 469 lulus, 1 gagal (`log-2063`, lihat di atas); run ulang setelah perbaikan test 470 lulus, EXIT 0 (`log-2063c`).
+- Tangkapan publik (`/`, `/kamar/CONTOH-01`, `/biaya-dan-aturan` di 360 dan 1280 px): 6 / 6 sama dengan dasar sebelum Task 1, 0 piksel berbeda (`log-2064`).

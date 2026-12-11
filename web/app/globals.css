@@ -60,17 +60,16 @@
 }
 
 /* Fonts from next/font, served by kost-web (public-catalog R7.10).
-   public-redesign R5: `font-sans` is Plus Jakarta Sans, whose variable is set
-   by app/pengelola/layout.tsx (the root error pages show the system
-   sans-serif); `font-public` is
-   Poppins (public-figma-v4 R1.2; Atkinson Hyperlegible before), whose
-   variable is set by app/(public)/layout.tsx.
+   panel-figma-v4 R2.1: `font-sans` and `font-public` are both Poppins
+   (public-figma-v4 R1.2), whose variable the root layout sets on <html>
+   (app/layout.tsx and app/global-error.tsx). `font-sans` was Plus Jakarta
+   Sans for the panel until panel-figma-v4 Task 2; `font-public` stays as an
+   alias for the public components.
    "inline" makes each utility read its variable where it is used; where the
-   variable is not set (the bare <body>), the var() fallback keeps a valid
-   system sans-serif. The system sans-serif also shows while a file loads
-   (display: swap). */
+   variable is not set, the var() fallback keeps a valid system sans-serif.
+   The system sans-serif also shows while a file loads (display: swap). */
 @theme inline {
-  --font-sans: var(--font-plus-jakarta-sans, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-poppins, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
   --font-public: var(--font-poppins, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
 }
 

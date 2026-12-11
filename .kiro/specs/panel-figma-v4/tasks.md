@@ -24,10 +24,11 @@
   - Test: tabel token sama dengan kode; setiap pasangan memenuhi minimumnya; tidak ada `accent` sebagai warna tombol/tautan di berkas panel dan galat (grep di test); fokus 3 px tinta di panel; semua test publik lulus tanpa diubah. Ganti `public-refresh.spec.ts:147` (bagian panel), `:202`, `public-figma-v4.spec.ts:1538`, `rooms-panel.spec.ts:199`, `:242`, `:249`, `:254` dengan padanannya.
   - Catatan: kepala gelap lama masih ada sampai Task 4, dengan token `panel-*` yang belum dihapus. Karena `accent` menjadi kuning, tombol cetak poster dan "Salin teks" (dulu `bg-accent`) ikut menjadi Biru di task ini (K12).
 
-- [ ] **Task 2 — Poppins untuk semua halaman**
+- [x] **Task 2 — Poppins untuk semua halaman**
   - Requirement: R2.1–R2.4.
-  - Berkas: `web/app/layout.tsx`, `web/app/pengelola/layout.tsx`, `web/app/(public)/layout.tsx`, `web/app/globals.css` (`--font-sans`), hapus `web/lib/fonts/panel-font.ts`, `web/e2e/fonts.spec.ts`.
+  - Berkas: `web/app/layout.tsx`, `web/app/global-error.tsx`, `web/app/pengelola/layout.tsx`, `web/app/(public)/layout.tsx`, `web/app/globals.css` (`--font-sans`), hapus `web/lib/fonts/panel-font.ts`, `web/e2e/fonts.spec.ts`.
   - Test: panel, masuk, dan halaman galat memakai Poppins 400/500/600/700 dari `/_next/static/media`; tidak ada Plus Jakarta; tidak ada host Google; halaman publik tetap empat berat Poppins. Ganti `fonts.spec.ts:149`, `:154`.
+  - Selesai 11 Des 2026: `tsc`/`lint` `log-2061`, `test:all` `log-2062`, e2e 470/470 `log-2063c` (run pertama `log-2063` gagal 1 test baru, lihat catatan uji), tangkapan publik 6/6 `log-2064`.
 
 - [ ] **Task 3 — Komponen dasar panel**
   - Requirement: R3.1–R3.3, R3.5, R4.4, R4.6, R12.2, R17.3.

@@ -7,15 +7,17 @@ import { signInAsManager } from "./panel-helpers";
 // build and the pages load them from /_next/static/media; the browser never
 // asks fonts.googleapis.com or fonts.gstatic.com. The public pages use Poppins
 // (Atkinson Hyperlegible before public-figma-v4) and never download a Plus
-// Jakarta Sans file; the manager pages use Plus Jakarta Sans and never
-// download a Poppins file (R1.5). Every font file a page requests is traced
-// to its family through the page's @font-face rules. Checked on a 360 px
-// phone screen. Made-up room:
+// Jakarta Sans file. Since panel-figma-v4 Task 2 (R2.1–R2.4) the manager
+// pages and the root not-found page use the same Poppins files, and Plus
+// Jakarta Sans, the old panel family, is downloaded nowhere. Every font file
+// a page requests is traced to its family through the page's @font-face
+// rules. Checked on a 360 px phone screen. Made-up room:
 //   E2E-HURUF  public
 
 const PUBLIC_FAMILY = "Poppins";
 // public-figma-v4 R1.2: only the weights the Figma type styles use.
 const PUBLIC_WEIGHTS = ["400", "500", "600", "700"];
+// The old panel family (until panel-figma-v4 Task 2): no page may load it.
 const PANEL_FAMILY = "Plus Jakarta Sans";
 const GOOGLE_FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
@@ -82,6 +84,10 @@ async function expectServedFont(
   otherFamily: string,
   selector: string,
   everyDownload: boolean,
+  // Next.js 16.4.6 writes no font preload into the HTML of the root
+  // not-found page (panel-figma-v4 Task 2, log-2063); the page still loads
+  // and shows the family, which the other checks prove.
+  expectPreloads = true,
 ) {
   const google = requested.filter((url) => GOOGLE_FONT_HOSTS.includes(new URL(url).hostname));
   expect(google, "requests to Google Fonts").toEqual([]);
@@ -98,7 +104,7 @@ async function expectServedFont(
     if (everyDownload || families[parsed.pathname] !== undefined) expect(families[parsed.pathname], url).toBe(family);
   }
   // The page's own HTML preloads only files of its own family.
-  expect(preloaded.length, "font preloads in the HTML").toBeGreaterThan(0);
+  if (expectPreloads) expect(preloaded.length, "font preloads in the HTML").toBeGreaterThan(0);
   for (const pathname of preloaded) expect(families[pathname], pathname).toBe(family);
 
   const shownFont = await page.locator(selector).first().evaluate((el) => getComputedStyle(el).fontFamily);
@@ -145,19 +151,53 @@ test.describe("Poppins on the public pages, served by kost-web (public-figma-v4 
   });
 });
 
-test.describe("Plus Jakarta Sans on the manager pages, served by kost-web (public-catalog R7.10)", () => {
-  test("/pengelola/masuk loads only Plus Jakarta Sans from /_next/static/media and nothing from Google", async ({ page }) => {
+// panel-figma-v4 Task 2 (R2.1–R2.4; owner, 11 December 2026): replaces
+// "Plus Jakarta Sans on the manager pages" (two tests that expected Plus
+// Jakarta Sans on /pengelola/masuk and /pengelola/kamar and allowed a
+// prefetched Poppins file). The manager pages now load only Poppins, every
+// download included, and the root not-found page too.
+test.describe("Poppins on the manager pages and the root not-found page, served by kost-web (panel-figma-v4 R2)", () => {
+  test("/pengelola/masuk loads only Poppins from /_next/static/media and nothing from Google", async ({ page }) => {
     const watched = await openAndWatch(page, "/pengelola/masuk");
-    await expectServedFont(page, watched, PANEL_FAMILY, PUBLIC_FAMILY, "h1", false);
+    await expectServedFont(page, watched, PUBLIC_FAMILY, PANEL_FAMILY, "h1", true);
   });
 
-  test("/pengelola/kamar with a manager session loads only Plus Jakarta Sans from /_next/static/media and nothing from Google", async ({
+  test("/pengelola/kamar with a manager session loads only Poppins from /_next/static/media and nothing from Google", async ({
     page,
     context,
   }) => {
     await signInAsManager(context);
     const watched = await openAndWatch(page, "/pengelola/kamar");
     await expect(page.getByRole("heading", { name: "Kamar", exact: true })).toBeVisible();
-    await expectServedFont(page, watched, PANEL_FAMILY, PUBLIC_FAMILY, "h1", false);
+    await expectServedFont(page, watched, PUBLIC_FAMILY, PANEL_FAMILY, "h1", true);
+  });
+
+  test("the root not-found page loads only Poppins from /_next/static/media and nothing from Google", async ({ page }) => {
+    const watched = await openAndWatch(page, "/halaman-yang-tidak-ada");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expectServedFont(page, watched, PUBLIC_FAMILY, PANEL_FAMILY, "h1", true, false);
+  });
+
+  test("the manager pages declare Poppins in exactly the weights 400, 500, 600, and 700", async ({ page }) => {
+    await page.goto("/pengelola/masuk");
+    await page.waitForLoadState("networkidle");
+    const weights = await page.evaluate((family) => {
+      const found = new Set<string>();
+      for (const sheet of Array.from(document.styleSheets)) {
+        let rules: CSSRuleList;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          continue;
+        }
+        for (const rule of Array.from(rules)) {
+          if (!(rule instanceof CSSFontFaceRule)) continue;
+          if (rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim() !== family) continue;
+          found.add(rule.style.getPropertyValue("font-weight").trim());
+        }
+      }
+      return [...found].sort();
+    }, PUBLIC_FAMILY);
+    expect(weights).toEqual(PUBLIC_WEIGHTS);
   });
 });

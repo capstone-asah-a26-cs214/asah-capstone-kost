@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
+import { publicFont } from "@/lib/fonts/public-font";
 import { getConfig } from "@/lib/server/config";
 import { siteMetadata } from "@/lib/server/site";
 import "./globals.css";
@@ -13,13 +14,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return siteMetadata(getConfig().publicBaseUrl);
 }
 
-// No font is loaded here (public-redesign R5.3): the public pages load
-// Poppins in app/(public)/layout.tsx (public-figma-v4), and the manager pages load
-// Plus Jakarta Sans in app/pengelola/layout.tsx (lib/fonts), so no public page
-// downloads the panel family. Until a font variable is set, `font-sans` falls
-// back to the system sans-serif (globals.css). The root error pages load no
-// font on purpose: Next.js puts a font loaded there into the font preloads
-// of every route, public pages included (public-redesign Task 3).
+// panel-figma-v4 R2.1 ([turunan PF2], owner, 11 December 2026): one family,
+// Poppins 400/500/600/700 (lib/fonts/public-font.ts), loaded once here for
+// every page: the public pages, the manager panel, the sign-in page, and the
+// root error and not-found pages. Next.js preloads a font loaded in the root
+// layout on every route (public-redesign Task 3); that is now intended, since
+// every route uses it. Plus Jakarta Sans (panel) is gone. `font-sans` and
+// `font-public` both read `--font-poppins` (globals.css).
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -38,7 +39,7 @@ async function RequestTime() {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="id">
+    <html lang="id" className={publicFont.variable}>
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
         {children}
         <Suspense>
