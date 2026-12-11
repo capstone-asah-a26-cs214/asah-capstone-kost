@@ -891,6 +891,89 @@ Izin pemilik repo, 10 Desember 2026: deploy hanya `kost-web`, dari `origin/main`
    - Efek samping, sama seperti deploy sebelumnya: muatan halaman uji asap dan Lighthouse bisa ikut terhitung di indikator kunjungan produksi, dan satu pertanyaan chat masuk ke metadata chat.
 10. Tidak ada kesalahan skrip. Rollback tidak diperlukan.
 
+### Deploy `public-figma-v4` (`kost-web` B7, 11 Desember 2026)
+
+Izin pemilik repo, 11 Desember 2026, sesudah Task 21 dan spec `public-figma-v4` diterima: deploy hanya `kost-web`, dari `origin/main` `ba014b7`, mengikuti `docs/deploy-pratinjau.md` bagian 5; `kost-ml` tidak di-deploy. Temuan peluncur chat yang menutupi "Lihat semua N kamar" di 1280×800 tidak menahan deploy dan tetap tercatat sebagai keterbatasan (`docs/testing/public-figma-v4.md`, Task 21). Prosedurnya sama dengan deploy `public-redesign`. Berkas env hanya di `F:\kost-scratch\gcp-deploy\`.
+
+- Isi rilis: commit `ba014b7`, yaitu spec `public-figma-v4` Task 1–21 (tampilan publik v4 Biru).
+- Gerbang sebelum deploy (`docs/testing/public-figma-v4.md`, Task 21):
+  - unit 108/1.795 dan emulator 49/848 (`log-2022`);
+  - e2e 465/465 (`log-2023`);
+  - unit sesudah dokumen 108/1.795 (`log-2031`).
+- Skrip bantu di `F:\kost-scratch\`, di luar repo:
+  - `live-check.ps1` kini membaca berkas ekspor `00034-fc9`; uji diri lulus (`log-2036b`). Pemeriksaan `-PublicRedesign` dipakai ulang tanpa perubahan, karena penanda yang diperiksanya masih ada di v4.
+  - `run-lighthouse-prod-v4.ps1` (baru): 3 halaman × HP dan Desktop × 3 putaran, bergiliran per putaran. URL layanan dibaca dari `gcloud` dan tidak dicetak.
+  - `failing-ids.mjs` (baru): hanya nama audit yang belum lulus dan nilai metrik, tanpa butir berisi URL.
+
+1. **Keadaan awal (`log-2033`).**
+   - `HEAD` = `origin/main` = `ba014b7`, tree bersih.
+   - `GOOGLE_APPLICATION_CREDENTIALS` kosong, `web\.env.local` tidak ada.
+   - `kost-web` 100% di `kost-web-00034-fc9`; `kost-ml` 100% di `kost-ml-00019-xzt`.
+2. **Ekspor env dari `kost-web-00034-fc9` (`log-2034`, `log-2035`).**
+   - 13 variabel, semuanya terisi: `PUBLIC_BASE_URL`, `GOOGLE_CLOUD_PROJECT`, `FIREBASE_WEB_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `STORAGE_BUCKET`, `KOST_ADDRESS`, `WHATSAPP_NUMBER`, `KOST_MAP_LAT`, `KOST_MAP_LNG`, `KOST_MAPS_URL`, `KOST_MAPS_EMBED_URL`, `ML_BASE_URL`, `ML_TIMEOUT_SECONDS`. `GOOGLE_SITE_VERIFICATION` tidak dipasang.
+   - 0 `valueFrom`, 0 variabel emulator, `ROUND_TRIP_SAME=True`.
+   - Kondisi revisi: SA `kost-web`, `1Gi`, `maxScale` 2.
+   - Berkas lawan revisi: ke-13 nama dan nilai sama; `KOST_ADDRESS` posisi 38 U+002D, 0 `?`.
+3. **Pemeriksaan pradeploy (`log-2036`).** `ALL_PASS=True`:
+   - `FORBIDDEN=0`, `CSV_COUNT=0`;
+   - `WEB_ENV_LOCAL_ABSENT=True`;
+   - 462 berkas diunggah;
+   - `HEAD=ba014b7`, `DIRTY_SERVICE=0`.
+
+   Perintah deploy lengkap ditampilkan, lalu berhenti sampai pemilik repo menjawab "lanjut".
+4. **Deploy (`log-2037`).** Perintah B7 dari folder `web`:
+   - `--source .`, `--service-account` `kost-web`;
+   - `--memory 1Gi`, `--max-instances 2`;
+   - `--env-vars-file` berkas di atas; tanpa `--allow-unauthenticated`.
+
+   Hasil: kode keluar 0, revisi **`kost-web-00035-qb4`**, 100% trafik. Target rollback: `kost-web-00034-fc9` (tidak dipakai).
+5. **Verifikasi revisi (`log-2038`, `log-2039`).**
+   - SA `kost-web`, `1Gi`, `maxScale` 2, 13 env, 0 variabel emulator.
+   - Env identik dengan `00034-fc9`: `ENV_IDENTICAL=True`.
+   - Kebijakan IAM layanan tetap: `roles/run.invoker` untuk `allUsers`.
+   - Build terakhir `SUCCESS`, dengan 2 baris `sharp ok` di log build.
+   - `kost-ml` tetap `kost-ml-00019-xzt`, 100%.
+6. **Uji asap live (`log-2039`).** Kamar uji: kamar pertama di `/`, yaitu `B-16`.
+   - **Halaman** `/`, `/kamar/B-16`, dan `/biaya-dan-aturan`:
+     - status 200;
+     - tepat satu `<h1>`;
+     - tautan "Lewati ke isi utama" adalah tautan pertama, dan ada tepat satu `id="isi-utama"`.
+   - `/health` 200; `/pengelola` tanpa sesi 307.
+   - **Judul:** H1 `/` "Kost putra dekat kampus UPN Surabaya", sesuai profil produksi (`gender` `putra`, dibaca lewat Firestore REST baca-saja dengan *field mask*).
+   - **Alamat:** varian dengan `?` muncul 0 kali di ketiga halaman.
+   - **Tombol WhatsApp halaman kamar** (1 tombol), dibaca dari HTML dan tidak diklik. Semua `True`:
+     - `https` ke `wa.me`;
+     - nomor sama dengan konfigurasi;
+     - pesan diawali templat kamar dan memuat "Apakah kamar ini masih tersedia?";
+     - pesan 2 baris, dan baris terakhir adalah tautan publik kamar itu.
+   - **Chat:**
+     - Dibuka dari tombol "Tanya chatbot" di kepala halaman pada 1280×800. Panel terbuka satu kali (1 panel, 1 kolom masukan).
+     - Satu pertanyaan, tepat 1 `POST /api/chat` dengan status 200 (`reply_type` `answer`, `intent` `price`), ditambah 1 pemanasan.
+     - Jawaban tampil 13,5 detik sesudah tombol Kirim.
+7. **TTFB live (`log-2039`)**, diukur dengan `curl` tanpa cookie.
+
+   | Permintaan | `/` (ms) | `/kamar/B-16` (ms) |
+   | --- | --- | --- |
+   | Pertama sesudah deploy | 367 | – |
+   | 5× hangat, median (min–maks) | 177 (144–196) | 101 (95–121) |
+
+8. **Lighthouse 13.7.0 di URL produksi (`log-2040`, `log-2041`, `log-2041b`).** Median 3 putaran, dijalankan dari PC pemilik repo (jaringan rumah) ke `kost-web-00035-qb4`. Ke-18 putaran exit 0. Rincian per putaran: `docs/testing/lighthouse.md` bagian 13.
+
+   | Halaman | Bentuk | Performance | Accessibility | Best Practices | SEO | LCP median (ms) |
+   | --- | --- | --- | --- | --- | --- | --- |
+   | `/` | HP | 99 | 100 | 100 | 100 | 1.043 |
+   | `/` | Desktop | 100 | 100 | 100 | 100 | 430 |
+   | `/kamar/B-16` | HP | 97 | 100 | 100 | 92 | 2.228 |
+   | `/kamar/B-16` | Desktop | 99 | 100 | 100 | 92 | 512 |
+   | `/biaya-dan-aturan` | HP | 98 | 100 | 100 | 91 | 2.135 |
+   | `/biaya-dan-aturan` | Desktop | 100 | 100 | 100 | 91 | 421 |
+
+9. **Log Cloud Run revisi baru (`log-2042`)**, dihitung sesudah uji asap dan Lighthouse:
+   - `ERROR`: 0; `ConfigError`: 0.
+   - `WARNING`: 54 entri, semuanya log permintaan `GET` 404, masing-masing 18 kali: `/.well-known/ai-catalog.json`, `/.well-known/ard.json`, dan `/llms.txt`. Jumlahnya sama dengan jumlah putaran Lighthouse (18). Di deploy `public-redesign` jumlahnya 4, juga sama dengan jumlah putaran Lighthouse saat itu. Jadi permintaan itu kemungkinan besar berasal dari Lighthouse, bukan "dari luar" seperti tertulis di bagian deploy `public-redesign` **[dugaan, belum dibuktikan dari laporan Lighthouse]**.
+10. Tidak ada kesalahan skrip. Rollback tidak diperlukan.
+11. Efek samping, sama seperti deploy sebelumnya: muatan halaman uji asap dan Lighthouse bisa ikut terhitung di indikator kunjungan produksi, dan satu pertanyaan chat masuk ke metadata chat.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

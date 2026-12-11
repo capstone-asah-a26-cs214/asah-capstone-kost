@@ -1436,3 +1436,13 @@ Lighthouse ulang (`docs/testing/lighthouse.md` bagian 12; median 3 putaran, Perf
 | Tangkapan layar `UPDATE_SCREENSHOTS=1` | 21 lulus, 13 PNG diperbarui | `log-2029-v4-task21-screenshots.txt` |
 | Pindai kebocoran `git diff` (harga asli, alamat, nomor, koordinat, tautan peta, URL produksi) | 0 temuan | `log-2030-v4-task21-leak-scan.txt` |
 | `npm test` sesudah dokumen akhir | 108 / 1795 lulus | `log-2031-v4-task21-unit-after-docs.txt` |
+
+## Deploy (11 Desember 2026)
+
+Spec dan Task 21 diterima pemilik repo, 11 Desember 2026. Temuan peluncur di 1280 × 800 di atas tidak menahan deploy dan tetap menjadi keterbatasan. `ba014b7` dideploy sebagai **`kost-web-00035-qb4`**, 100% trafik, dengan rollback `kost-web-00034-fc9`. `kost-ml` tidak berubah.
+
+- Uji asap live lulus (`log-2039`).
+- Lighthouse produksi, median 3 putaran: `/` 99 HP dan 100 Desktop, `/kamar/B-16` 97 HP dan 99 Desktop, `/biaya-dan-aturan` 98 HP dan 100 Desktop. Accessibility 100 di semua halaman.
+- Temuan `label-content-name-mismatch` pada peluncur Desktop belum diputuskan.
+
+Rincian: `docs/testing/gcp-deployment.md`, "Deploy `public-figma-v4`", dan `docs/testing/lighthouse.md` bagian 13.

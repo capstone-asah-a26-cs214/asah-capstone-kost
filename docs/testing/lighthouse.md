@@ -335,3 +335,37 @@ Urutan skor: Performance / Accessibility / Best Practices / SEO. Median 3 putara
 - **`/kamar/CONTOH-01` HP median naik dari 99 ke 100** (putaran 99, 100, 100). Penyebab kenaikan tidak diteliti.
 - **Satu putaran rendah: `/biaya-dan-aturan` HP putaran 1 Performance 95.** Datanya: LCP 2.862 ms, FCP 1.056 ms, Speed Index 1.249 ms, TBT 39 ms, waktu respons server 2 ms. Elemen LCP sama dengan dua putaran lain (1.055 dan 1.059 ms), dan putaran 2 dan 3 bernilai 100. Penyebabnya belum terbukti, jadi dicatat sebagai variasi antarputaran. Mediannya tetap 100.
 - **Sama:** SEO `/kamar/CONTOH-01` 92 (`meta-description` dialirkan) dan `/biaya-dan-aturan` 91, seperti bagian 9–11. Best Practices 100 di semua halaman. CLS terburuk 0,003.
+
+## 13. Produksi sesudah deploy `public-figma-v4` (11 Desember 2026)
+
+Ukur ulang di produksi yang diminta keputusan pemilik repo di bagian 11. Deploy: `docs/testing/gcp-deployment.md`, "Deploy `public-figma-v4`".
+
+**Cara ukur.**
+
+- Kode: commit `ba014b7`, revisi `kost-web-00035-qb4`.
+- Data: produksi, 20 kamar dan profil `putra`. Kamar yang diukur adalah kamar pertama di `/`, yaitu `B-16`, bukan `CONTOH-01` emulator.
+- Lighthouse 13.7.0 lewat `npx -y`, dari PC pemilik repo (jaringan rumah). Tiga halaman × HP dan Desktop × 3 putaran, bergiliran per putaran (`run-lighthouse-prod-v4.ps1`, `log-2040`, 18 putaran, semuanya exit 0).
+- Laporan memuat URL layanan, jadi disimpan di `F:\kost-scratch\lighthouse\prod-ba014b7\`, tidak di repo.
+- Ringkasan dan elemen LCP: `log-2041`. Audit yang belum lulus, hanya nama: `log-2041b`.
+
+Urutan skor: Performance / Accessibility / Best Practices / SEO. Median 3 putaran.
+
+| Halaman | Mode | Skor | Putaran Performance | LCP | Elemen LCP | CLS terburuk | TBT per putaran |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` | HP | 99 / 100 / 100 / 100 | 100, 99, 99 | 1.043 ms | H1 (`h1#catalog-hero-title`) | 0,000 | 66, 59, 51 ms |
+| `/` | Desktop | 100 / 100 / 100 / 100 | 99, 100, 100 | 430 ms | foto kartu kamar pertama | 0,004 | 0, 0, 0 ms |
+| `/kamar/B-16` | HP | 97 / 100 / 100 / 92 | 97, 98, 97 | 2.228 ms | foto pertama galeri | 0,000 | 40, 49, 57 ms |
+| `/kamar/B-16` | Desktop | 99 / 100 / 100 / 92 | 99, 99, 98 | 512 ms | foto pertama galeri | **0,068** | 0, 0, 0 ms |
+| `/biaya-dan-aturan` | HP | 98 / 100 / 100 / 91 | 98, 98, 97 | 2.135 ms | paragraf kepala (`p.max-w-[60ch]`) | 0,000 | 98, 80, 123 ms |
+| `/biaya-dan-aturan` | Desktop | 100 / 100 / 100 / 91 | 100, 99, 100 | 421 ms | jawaban di bagian topik FAQ (`dd.max-w-[70ch]`) | **0,068** | 0, 0, 0 ms |
+
+**Dibanding bagian 12 (lokal, emulator) dan produksi `public-redesign` (`gcp-deployment.md`, satu putaran):**
+
+- **Performance HP lebih rendah daripada lokal.** `/` median 99 (lokal 100; diterima pemilik repo seperti bagian 9 dan 11). `/kamar/B-16` 97 (lokal `CONTOH-01` 100; produksi `public-redesign` `A-1` 99). `/biaya-dan-aturan` 98 (lokal 100).
+  - Yang berbeda dari lokal terutama LCP: halaman kamar HP 2.222–2.263 ms (lokal 1.438 ms) dan `/biaya-dan-aturan` HP 2.134–2.142 ms (lokal 1.055–1.059 ms di dua putaran normal). Speed Index halaman kamar HP 2.981–3.626 ms; audit `speed-index` belum lulus di putaran 1 dan 3.
+  - Waktu respons server 26–49 ms di semua putaran, jadi selisihnya tidak berasal dari server.
+  - Dugaan penyebab, belum diukur terpisah: jaringan sungguhan, data produksi (20 kamar, foto asli), dan kamar `B-16` sebagai ganti `CONTOH-01`. Tidak diperbaiki di deploy ini; dicatat apa adanya.
+- **Accessibility 100 di semua halaman dan semua putaran**, Best Practices 100, SEO sama dengan lokal (`/` 100, halaman kamar 92, `/biaya-dan-aturan` 91; `meta-description` dialirkan, keputusan yang sudah tercatat).
+- **CLS 0,068 di dua putaran Desktop:** `/biaya-dan-aturan` putaran 2 dan `/kamar/B-16` putaran 3. Putaran lain 0,003–0,004. Penyebabnya belum diteliti. Skor kedua putaran itu 99 dan 98.
+- **Temuan baru, sudah ada sejak sebelum deploy ini: `label-content-name-mismatch` (WCAG 2.5.3, Label in Name) gagal di Desktop** `/` dan `/biaya-dan-aturan`. Elemennya peluncur chat (`data-testid="chat-widget-toggle"`): teks yang terlihat "Tanya chatbot", tetapi `aria-label` "Buka chatbot". Bobot audit ini 0 di Lighthouse 13.7.0, jadi skor Accessibility tetap 100. Audit yang sama juga gagal di laporan lokal bagian 12 (Desktop `/` dan `/biaya-dan-aturan`) dan di produksi `public-redesign` (Desktop `/` dan halaman kamar), tetapi tidak tercatat di sana. Bagian 12 menulis "tidak ada audit Accessibility yang gagal"; itu keliru untuk audit berbobot 0 ini. Di HP lulus, karena peluncur tanpa teks terlihat. Belum diperbaiki; menunggu keputusan pemilik repo.
+- Audit Performance lain yang belum lulus bersifat saran: JavaScript tak terpakai, JavaScript lama, permintaan pemblokir render, pohon ketergantungan jaringan, pengiriman gambar, dan `max-potential-fid` di sebagian putaran HP.
