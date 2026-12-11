@@ -5,11 +5,11 @@ import {
   errorBoxClass,
   fieldErrorClass,
   fieldLabelClass,
-  primaryButtonClass,
-  secondaryButtonClass,
   successBoxClass,
+  textButtonClass,
   textFieldClass,
 } from "@/components/ui/form-styles";
+import { SIGN_IN_SUBMIT_CLASS } from "./sign-in-fields";
 
 // The password reset form as shown (spec admin-auth R3, design A8). One
 // email field on the sign-in page itself, opened with "Lupa kata sandi"; no
@@ -89,19 +89,12 @@ export function PasswordResetFields({
           {failure}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={disabled}
-        className={primaryButtonClass}
-      >
+      <button type="submit" disabled={disabled} className={SIGN_IN_SUBMIT_CLASS}>
         {busy ? RESET_BUSY_LABEL : RESET_BUTTON_LABEL}
       </button>
-      <button
-        type="button"
-        onClick={onBack}
-        disabled={!ready}
-        className={`w-full ${secondaryButtonClass}`}
-      >
+      {/* panel-figma-v4 design 6.6: "Kembali ke masuk" is a blue text link
+          of 44 px, as "Lupa kata sandi?" is. */}
+      <button type="button" onClick={onBack} disabled={!ready} className={textButtonClass}>
         Kembali ke masuk
       </button>
     </form>

@@ -389,15 +389,16 @@ Semua butir di bagian ini riwayat. Widget chat yang berlaku adalah widget v4 (`p
 
 ### Masuk `/pengelola/masuk` (`admin-auth`)
 
-- Ikon rumah di kotak `accent`, judul "Masuk pengelola", dan satu kalimat.
-- Form dalam kartu putih:
-  - email;
-  - kata sandi dengan tombol ikon mata;
+- Sejak `panel-figma-v4` Task 5 (R6, frame `28:3`, 11 Desember 2026): satu kartu putih paling lebar 420 px di tengah halaman (di tengah tegak mulai 640 px), tanpa navigasi panel. Isinya:
+  - logo rumah putih di kotak `primary` 48 px, nama kost, dan "Panel pengelola";
+  - judul "Masuk pengelola" 26/34 dan satu kalimat;
+  - email dan kata sandi dengan kolom v4 (garis `control-line`, 48 px), tombol ikon mata 44 × 44 px di dalam kolom;
   - kotak error;
-  - tombol "Masuk" selebar kartu;
-  - tombol teks "Lupa kata sandi?".
+  - tombol "Masuk" Biru Besar (48 px) selebar kartu, satu-satunya tombol isi; abu-abu `ink-3` saat nonaktif;
+  - tautan biru "Lupa kata sandi?" 44 px.
+- Mode atur ulang di kartu yang sama: "Kirim tautan atur ulang" Biru Besar, "Kembali ke masuk" tautan biru 44 px (sebelumnya tombol bergaris).
 - Di bawah kartu: keterangan bahwa halaman ini hanya untuk pengelola, dan tautan "Lihat katalog kamar" (`admin-auth` R1.10).
-- Rinciannya di **[turunan A14]**.
+- Teks, pesan, `<noscript>`, dan perilaku tetap seperti **[turunan A14]**; sebelumnya ikon rumah di kotak di atas judul, di luar kartu.
 
 ### Navigasi panel (`panel-figma-v4` R5, Task 4)
 

@@ -173,3 +173,28 @@ Test baru: `web/tests/panel-nav.test.ts` (urutan tab dan menu, `href` sama denga
 - `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2073`).
 - `npm run test:all`: unit 113 berkas / 1905 test, emulator 49 / 848, EXIT 0 (`log-2074`).
 - `npm run test:e2e`: 479 lulus, EXIT 0 (`log-2075`).
+
+## Task 5 — Masuk (11 Desember 2026)
+
+Requirement: R6.1–R6.5, R4.6; Figma `28:3`. Tidak ada asumsi baru; susunan mengikuti design 6.6.
+
+### Yang berubah
+
+- `web/app/pengelola/masuk/page.tsx`: satu kartu putih paling lebar 420 px di tengah (tegak di tengah mulai 640 px) berisi logo rumah di kotak `primary` 48 px (hiasan), nama kost, "Panel pengelola" (`PANEL_NAME_LABEL` dari `lib/panel-nav.ts`), H1 "Masuk pengelola" 26/34, satu kalimat, `<noscript>`, dan form. Keterangan pengelola dan "Lihat katalog kamar" tetap di bawah kartu, di luar `Suspense`.
+- `web/components/sign-in/sign-in-fields.tsx`: `SIGN_IN_SUBMIT_CLASS` = `buttonClass` Biru Besar, selebar kartu, abu-abu `ink-3` saat nonaktif; dipakai "Masuk" dan "Kirim tautan atur ulang".
+- `web/components/sign-in/password-reset-fields.tsx`: "Kembali ke masuk" menjadi tautan biru 44 px (`textButtonClass`, sama dengan "Lupa kata sandi?"); sebelumnya tombol bergaris.
+- Kolom dan tombol mata sudah v4 sejak Task 3 (`form-styles`), tidak diubah. Teks, pesan, `<noscript>`, alur, dan pengalihan sesi tidak berubah.
+- `docs/tampilan.md` bagian "Masuk". Panduan tidak berubah (tidak ada teks yang berubah).
+
+### Test
+
+- Baru `web/tests/sign-in-v4.test.ts`: kelas tombol isi sama dengan `buttonClass` Biru Besar plus `w-full` dan abu-abu saat nonaktif; satu tombol isi di form masuk dan form atur ulang; "Kembali ke masuk" bergaya tautan; halaman memuat logo hiasan, `KOST_NAME`, "Panel pengelola", `<noscript>`, tanpa `PanelNav`; catatan pengelola di luar `Suspense`.
+- `web/e2e/sign-in.spec.ts`: blok baru "the v4 sign-in card" (dua test): logo, nama, "Panel pengelola", H1, dan kolom di satu kartu; tanpa `Navigasi panel`; satu tombol isi ("Masuk"); tombol mata minimal 44 × 44 px; garis kolom `control-line`; "Lupa kata sandi?" tautan 44 px tanpa latar; mode atur ulang dengan satu tombol isi; "Kembali ke masuk" biru 44 px dan kembali ke form masuk; tanpa gulir mendatar di 360 px. Test lama di berkas itu tidak diubah.
+- Tidak ada test lama yang diganti.
+- Diubah setelah gagal: `log-2079` (480 lulus, 1 gagal) "sign-in.spec.ts › the v4 sign-in card (panel-figma-v4 R6) › shows the logo, the kost name, and Panel pengelola in one card, with one blue button and no panel navigation (R6.1, R6.5)": daftar tombol isi kosong, karena `buttonClass` memakai `transition-colors` dan warna tombol "Masuk" masih bergerak dari abu-abu ke biru tepat setelah tombol aktif. Pemeriksaan diganti `expect.poll` (juga di test kedua untuk "Kirim tautan atur ulang"). Diff: `F:\kost-scratch\log-2079b-pf-task5-test-diff-after-fail.txt`. Run ulang `sign-in.spec.ts` pada build yang sama (build 20.50, sebelum berkas Task 6 pertama 20.51): 26 lulus (`log-2079c`).
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2077`); draf unit tiga berkas 48 lulus (`log-2077a`).
+- `npm run test:all`: unit 114 berkas / 1907 test, emulator 49 / 848, EXIT 0 (`log-2078`).
+- `npm run test:e2e`: 480 lulus, 1 gagal (`log-2079`, di atas); `sign-in.spec.ts` setelah perbaikan 26/26 (`log-2079c`). Gerbang e2e penuh berikutnya (Task 6) ikut menjalankan berkas ini.

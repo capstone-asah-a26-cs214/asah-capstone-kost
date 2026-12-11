@@ -1,8 +1,14 @@
 "use client";
 
 import { useId, type FormEvent } from "react";
-import { errorBoxClass, fieldErrorClass, fieldLabelClass, primaryButtonClass, textFieldClass } from "@/components/ui/form-styles";
+import { buttonClass } from "@/components/ui/button-class";
+import { errorBoxClass, fieldErrorClass, fieldLabelClass, textFieldClass } from "@/components/ui/form-styles";
 import { PasswordField } from "./password-field";
+
+// panel-figma-v4 R6.1 (design 6.6): "Masuk" and "Kirim tautan atur ulang"
+// are the one filled button of their form, Biru Besar (48 px), as wide as
+// the card. Grey while disabled, as before.
+export const SIGN_IN_SUBMIT_CLASS = `${buttonClass({ variant: "primary", size: "lg" })} w-full disabled:bg-ink-3`;
 
 // The sign-in form as shown (spec admin-auth R2.2, R2.4, R2.12, R2.13). It
 // holds no state of its own and never talks to Firebase: login-form.tsx owns
@@ -79,11 +85,7 @@ export function SignInFields({
           {message}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={disabled}
-        className={primaryButtonClass}
-      >
+      <button type="submit" disabled={disabled} className={SIGN_IN_SUBMIT_CLASS}>
         {busy ? SIGN_IN_BUSY_LABEL : SIGN_IN_BUTTON_LABEL}
       </button>
     </form>

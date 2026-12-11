@@ -169,6 +169,62 @@ test.describe("the sign-in page (R1)", () => {
   });
 });
 
+// panel-figma-v4 Task 5 (R6.1, R6.5; design 6.6): the v4 sign-in card. Only
+// the look changed, so the tests above stay as they were.
+test.describe("the v4 sign-in card (panel-figma-v4 R6)", () => {
+  // Every visible control whose background is the blue or the yellow fill.
+  const filledControls = (page: import("@playwright/test").Page) =>
+    page.locator("main a:visible, main button:visible").evaluateAll((elements) =>
+      elements
+        .filter((element) => ["rgb(37, 99, 235)", "rgb(255, 200, 61)"].includes(getComputedStyle(element).backgroundColor))
+        .map((element) => (element.textContent ?? "").trim()),
+    );
+
+  test("shows the logo, the kost name, and Panel pengelola in one card, with one blue button and no panel navigation (R6.1, R6.5)", async ({
+    page,
+  }) => {
+    await page.goto("/pengelola/masuk");
+    await waitForForm(page);
+    const heading = page.getByRole("heading", { name: "Masuk pengelola", level: 1 });
+    const card = page.locator("main > div > div").first();
+    await expect(card).toContainText("Kost Umik Susi");
+    await expect(card).toContainText("Panel pengelola");
+    await expect(card.getByRole("heading", { name: "Masuk pengelola" })).toBeVisible();
+    await expect(card.getByLabel("Email")).toBeVisible();
+    await expect(heading).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Navigasi panel" })).toHaveCount(0);
+    // The button turns blue with a short colour transition once enabled.
+    await expect.poll(() => filledControls(page)).toEqual(["Masuk"]);
+    const eye = await page.getByRole("button", { name: "Tampilkan kata sandi" }).boundingBox();
+    expect(eye?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(eye?.height ?? 0).toBeGreaterThanOrEqual(44);
+    // The fields have the control-line edge.
+    expect(await page.getByLabel("Email").evaluate((element) => getComputedStyle(element).borderTopColor)).toBe(
+      "rgb(123, 138, 163)",
+    );
+    await expectFitsPhoneWidth(page);
+  });
+
+  test("opens the reset form from Lupa kata sandi? and goes back with Kembali ke masuk, both 44 px text links (R6.2)", async ({
+    page,
+  }) => {
+    await page.goto("/pengelola/masuk");
+    await waitForForm(page);
+    const forgot = page.getByRole("button", { name: "Lupa kata sandi?", exact: true });
+    expect((await forgot.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(await forgot.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+    await openReset(page);
+    await expect.poll(() => filledControls(page)).toEqual(["Kirim tautan atur ulang"]);
+    const back = page.getByRole("button", { name: "Kembali ke masuk" });
+    expect((await back.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(await back.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(37, 99, 235)");
+    await expectFitsPhoneWidth(page);
+    await back.click();
+    await expect(signInButton(page)).toBeVisible();
+    await expect(page.getByLabel("Kata sandi", { exact: true })).toBeVisible();
+  });
+});
+
 test.describe("signing in (R2)", () => {
   test("succeeds with an admin account, shows the loading state, and sends one request only (R2.1, R2.2, R6.2)", async ({
     page,
