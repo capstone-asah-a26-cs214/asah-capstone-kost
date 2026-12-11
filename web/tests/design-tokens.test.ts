@@ -318,6 +318,13 @@ describe("focus indicator and status pill (panel-figma-v4 R4.5, PF8)", () => {
 // the panel and the root error pages use `primary` for buttons, links, and
 // chosen rows; never an accent class. The public components keep the yellow
 // button (components/catalog), so they are not in this list.
+// panel-figma-v4 R3.5 (Task 3): yellow is allowed in two files only, each
+// for exactly the classes listed: the shared "Kuning" button variant (on the
+// blue Promosikan card), and "Urungkan" on the navy notice.
+const ACCENT_ALLOWED: Record<string, string[]> = {
+  "components/ui/button-class.ts": ["bg-accent", "hover:bg-accent-hover"],
+  "components/panel/status-toast.tsx": ["border-accent", "text-accent"],
+};
 const PANEL_AND_ERROR_FILES = [
   ...listFiles("app/pengelola"),
   ...listFiles("components/panel"),
@@ -337,8 +344,24 @@ describe("the panel and the error pages never use the accent (panel-figma-v4 R1.
     expect(PANEL_AND_ERROR_FILES.length).toBeGreaterThan(40);
   });
 
-  it.each(PANEL_AND_ERROR_FILES.map((file) => [file] as const))("%s has no accent colour class", (file) => {
-    expect(read(file)).not.toMatch(ACCENT_CLASS);
+  it.each(PANEL_AND_ERROR_FILES.filter((file) => !(file in ACCENT_ALLOWED)).map((file) => [file] as const))(
+    "%s has no accent colour class",
+    (file) => {
+      expect(read(file)).not.toMatch(ACCENT_CLASS);
+    },
+  );
+
+  it.each(Object.entries(ACCENT_ALLOWED))("%s uses only its allowed accent classes (R3.5)", (file, allowed) => {
+    expect(PANEL_AND_ERROR_FILES).toContain(file);
+    const found = [...read(file).matchAll(new RegExp(ACCENT_CLASS.source, "g"))].map(([match]) => match);
+    expect(found.length).toBeGreaterThan(0);
+    expect([...new Set(found)].sort()).toEqual([...allowed].sort());
+  });
+
+  it("puts the yellow of the notice on navy only", () => {
+    const toast = read("components/panel/status-toast.tsx");
+    expect(toast).toMatch(/on-navy[^"]*bg-navy/);
+    expect(toast).not.toMatch(/bg-(?:surface|page)\b(?!\/)/);
   });
 
   it("the check catches the old classes", () => {

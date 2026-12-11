@@ -38,7 +38,9 @@ export type IconName =
   | "user"
   | "plus"
   | "arrow-left"
-  | "loading";
+  | "loading"
+  | "bar-chart"
+  | "log-out";
 
 type IconProps = { className?: string };
 
@@ -390,6 +392,31 @@ export function LoadingIcon(props: IconProps) {
   return (
     <Icon name="loading" {...props}>
       <path d="M21 12a9 9 0 1 1-9-9" />
+    </Icon>
+  );
+}
+
+// Three bars on a base line: the "Indikator" entry of the panel menu
+// (panel-figma-v4 R5, design.md 4).
+export function BarChartIcon(props: IconProps) {
+  return (
+    <Icon name="bar-chart" {...props}>
+      <path d="M4 20h16" />
+      <path d="M7 16v-5" />
+      <path d="M12 16V6" />
+      <path d="M17 16v-8" />
+    </Icon>
+  );
+}
+
+// A door with an arrow leaving it: "Keluar" of the panel menu (panel-figma-v4
+// R5, design.md 4).
+export function LogOutIcon(props: IconProps) {
+  return (
+    <Icon name="log-out" {...props}>
+      <path d="M9 4H5v16h4" />
+      <path d="M14 8l4 4-4 4" />
+      <path d="M18 12H9" />
     </Icon>
   );
 }

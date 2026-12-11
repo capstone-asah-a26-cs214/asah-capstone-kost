@@ -30,10 +30,11 @@
   - Test: panel, masuk, dan halaman galat memakai Poppins 400/500/600/700 dari `/_next/static/media`; tidak ada Plus Jakarta; tidak ada host Google; halaman publik tetap empat berat Poppins. Ganti `fonts.spec.ts:149`, `:154`.
   - Selesai 11 Des 2026: `tsc`/`lint` `log-2061`, `test:all` `log-2062`, e2e 470/470 `log-2063c` (run pertama `log-2063` gagal 1 test baru, lihat catatan uji), tangkapan publik 6/6 `log-2064`.
 
-- [ ] **Task 3 — Komponen dasar panel**
+- [x] **Task 3 — Komponen dasar panel**
   - Requirement: R3.1–R3.3, R3.5, R4.4, R4.6, R12.2, R17.3.
   - Berkas: baru `web/components/ui/button-class.ts` (`buttonClass`), `web/components/catalog/public-button.ts` (ekspor ulang, kelas sama), baru `chipClass`, baru `web/components/rooms/room-status-segment.tsx` (tampilan dan papan ketik; belum dipasang), baru `web/components/panel/status-toast.tsx` (tampilan; belum dipasang), `web/components/ui/icons.tsx` (ikon Indikator `BarChartIcon` dan Keluar `LogOutIcon`; uang `BanknoteIcon`, Lainnya `GridIcon`, dan mata `EyeIcon` sudah ada; tambah saja), `web/components/ui/form-styles.ts` v4.
   - Test unit: `buttonClass` sama dengan `publicButtonClass` untuk semua varian dan ukuran; chip 44 px, Lembut saat aktif; segmen `radiogroup` dengan tiga `radio`, nama "Belum terkonfirmasi", panah tanpa menyimpan; notifikasi `aria-live` dan `role="alert"` untuk error.
+  - Selesai 11 Des 2026: `tsc`/`lint` `log-2065`, `test:all` `log-2066` (unit 112/1870), e2e 470/470 `log-2067`, tangkapan publik 6/6 `log-2067b`. Penjaga `accent` di `design-tokens.test.ts` mendapat daftar izin R3.5 (`button-class.ts`, `status-toast.tsx`).
 
 ## Layar dengan frame Figma
 

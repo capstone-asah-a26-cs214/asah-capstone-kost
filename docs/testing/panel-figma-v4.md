@@ -89,3 +89,30 @@ Satu test baru gagal di run pertama (`log-2063`, 469 lulus, 1 gagal): "the root 
 - `npm run test:all`: unit 108 berkas / 1820 test, emulator 49 / 848, EXIT 0 (`log-2062`).
 - `npm run test:e2e`: run pertama 469 lulus, 1 gagal (`log-2063`, lihat di atas); run ulang setelah perbaikan test 470 lulus, EXIT 0 (`log-2063c`).
 - Tangkapan publik (`/`, `/kamar/CONTOH-01`, `/biaya-dan-aturan` di 360 dan 1280 px): 6 / 6 sama dengan dasar sebelum Task 1, 0 piksel berbeda (`log-2064`).
+
+## Task 3 — Komponen dasar panel (11 Desember 2026)
+
+Requirement: R3.1–R3.3, R3.5, R4.4, R4.6, R12.2, R17.3. Komponen baru belum dipasang di halaman (Task 4 dan seterusnya), kecuali `form-styles.ts`, yang sudah dipakai form masuk dan form kamar.
+
+### Yang berubah
+
+- Baru `web/components/ui/button-class.ts`: `buttonClass`, `ButtonVariant`, `ButtonSize`, `FILLED_VARIANTS`, dipindah tanpa perubahan kelas dari `web/components/catalog/public-button.ts` **[turunan PF9]**. `public-button.ts` sekarang mengekspor ulang `publicButtonClass = buttonClass` dan tipe lamanya; `ACCENT_ON_PRIMARY_PILL` dan `FILLED_BUTTON_VARIANTS` tetap di sana. `web/tests/public-button.test.ts` tidak diubah dan lulus.
+- Baru `web/components/ui/chip-class.ts`: `chipClass({ active })`, minimal 44 px, 14 px berat 500. Biasa: putih, garis 1 px `control-line`, teks `ink`. Aktif: Lembut (`primary-soft`, teks dan garis 1,5 px `primary-strong`) (Q1).
+- Baru `web/lib/status-segment.ts` (`SEGMENT_STATUSES`, `segmentKeyAction`) dan `web/components/rooms/room-status-segment.tsx` (`RoomStatusSegment`): `radiogroup` berlabel "Status kamar [kode]", tiga `radio` minimal 44 px dengan ikon centang, gembok, info dan teks Tersedia, Terisi, Belum; "Belum" bernama "Belum terkonfirmasi"; warna terpilih sesuai design 4 (Belum bergaris putus `unconfirmed-line`); *roving tabindex*; panah, Home, End memindah fokus tanpa menyimpan; Enter, Spasi, atau ketuk menyimpan lewat `onSelect` (klik bawaan tombol, jadi satu tekan satu simpan) **[turunan PF11]**; tanpa `onSelect` atau saat `pending`, semua pilihan nonaktif.
+- Baru `web/components/panel/status-toast.tsx` (`StatusToast`, `UNDO_LABEL`, `CLOSE_NOTICE_LABEL`): wilayah `aria-live="polite"` selalu ada; error di dalam `role="alert"`; latar navy, teks putih, kelas `on-navy` (fokus putih); "Urungkan" teks dan garis kuning (10,41:1 di navy), 44 px, hanya bila ada handler; tombol tutup ikon 44 × 44 px; HP di atas navigasi bawah, lebar 1024 px ke atas pojok kanan bawah 420 px; disembunyikan saat dicetak.
+- `web/components/ui/icons.tsx`: `BarChartIcon` (Indikator) dan `LogOutIcon` (Keluar). Uang, Lainnya, dan mata memakai `BanknoteIcon`, `GridIcon`, `EyeIcon` yang sudah ada.
+- `web/components/ui/form-styles.ts` v4: label 13/18 berat 500; petunjuk 12/16 `ink-3`; kolom 48 px sudut 12 berlatar `page`, garis `primary` saat fokus, nonaktif `inactive-bg`. Pasangan di tabel: `ink` di `page` 16,65, `control-line` di `page` 3,26, `ink-3` di `inactive-bg` 5,03.
+
+### Test
+
+- Baru: `web/tests/button-class.test.ts` (sama dengan `publicButtonClass` untuk 4 varian × 2 ukuran × `onPrimary`, ui tidak mengimpor `components/catalog`), `web/tests/chip-class.test.ts`, `web/tests/room-status-segment.test.ts` (markup, nama, 44 px, warna, nonaktif tanpa handler, `segmentKeyAction`), `web/tests/status-toast.test.ts` (`aria-live`, `role="alert"`, navy, "Urungkan" 44 px dan kuning, tutup 44 px, teks minimal 12 px).
+- `web/tests/design-tokens.test.ts` (test Task 1): penjaga "tanpa kelas `accent` di panel" sekarang punya daftar izin `ACCENT_ALLOWED` sesuai R3.5: `components/ui/button-class.ts` hanya `bg-accent` dan `hover:bg-accent-hover` (varian Kuning bersama), `components/panel/status-toast.tsx` hanya `border-accent` dan `text-accent` ("Urungkan" di navy); ditambah test bahwa kuning notifikasi hanya di atas navy. Diubah sebelum run gerbang, karena memindah `buttonClass` ke `components/ui` membuat varian Kuning masuk daftar berkas panel. Diff: `F:\kost-scratch\log-2065d-pf-task3-design-tokens-diff.txt`.
+- Diubah setelah gagal: run unit awal (`log-2065a`) gagal di "buttonClass … is plain code: the public module re-exports it and the ui module imports nothing from the catalog", karena regex `components\/catalog` menangkap komentar riwayat di `button-class.ts`, bukan impor. Regex diubah menjadi `from\s+"[^"]*components\/catalog`. Diff: `F:\kost-scratch\log-2065b-pf-task3-test-diff-after-fail.txt`; run ulang lulus (`log-2065c`).
+- Tidak ada test lama yang diganti.
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2065`).
+- `npm run test:all`: unit 112 berkas / 1870 test, emulator 49 / 848, EXIT 0 (`log-2066`).
+- `npm run test:e2e`: 470 lulus, EXIT 0 (`log-2067`).
+- Tangkapan publik: 6 / 6 sama dengan dasar, 0 piksel berbeda (`log-2067b`).
