@@ -111,8 +111,12 @@ test.describe("the dashboard agrees with the room list and the catalogue (room-d
     await expect(simulated).toContainText("1 kamar memakai data simulasi");
     await expect(simulated).toContainText("Simulasi");
     // Only the three boxes carry a status label with a number: no second
-    // "Tersedia" that counts drafts (R1.6).
-    await expect(page.getByText("Tersedia", { exact: true })).toHaveCount(1);
+    // "Tersedia" that counts drafts (R1.6). The status pills of the rows of
+    // the "Kamar" card (panel-figma-v4 Task 7, shown from 1024 px) are labels
+    // of single rooms, not counts, so they are left out.
+    await expect(
+      page.getByText("Tersedia", { exact: true }).and(page.locator(':not([data-testid="recent-rooms-card"] *)')),
+    ).toHaveCount(1);
 
     // The room list: the same boxes, the drafts, and the inactive rooms.
     await page.goto("/pengelola/kamar");
@@ -219,7 +223,9 @@ test.describe("the dashboard's states, access, and screen (room-dashboard task 6
     await expect(page.getByTestId("status-updated-at")).toHaveText("Belum ada pembaruan status.");
     await expectFitsPhoneWidth(page);
     await expectTouchTargets(page);
-    await page.getByRole("link", { name: "Tambah kamar" }).click();
+    // panel-figma-v4 Task 7: "Aksi cepat" holds a "Tambah kamar" tile too, so
+    // the empty catalogue's own button is taken by its test id.
+    await page.getByTestId("dashboard-empty-add-room").click();
     await expect(page).toHaveURL(/\/pengelola\/kamar\/baru$/);
   });
 
@@ -407,10 +413,187 @@ test.describe("the v4 dashboard cards (panel-figma-v4 R7, R8)", () => {
     const add = page.getByTestId("dashboard-add-room");
     await expect(add).toBeVisible();
     await expect(add).toHaveAttribute("href", "/pengelola/kamar/baru");
-    // The empty catalogue's own button is hidden here.
+    // The empty catalogue's own button and the "Aksi cepat" tile are hidden here.
     await expect(page.getByRole("main").getByRole("link", { name: "Tambah kamar" })).toHaveCount(1);
     await page.setViewportSize({ width: 360, height: 780 });
     await expect(add).toBeHidden();
-    await expect(page.getByRole("main").getByRole("link", { name: "Tambah kamar" })).toHaveCount(1);
+    // Below 1024 px: the empty catalogue's blue button and the white tile of
+    // "Aksi cepat" (panel-figma-v4 Task 7), never the heading button.
+    await expect(page.getByTestId("dashboard-empty-add-room")).toBeVisible();
+    await expect(page.getByTestId("quick-actions").getByRole("link", { name: "Tambah kamar" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: "Tambah kamar" })).toHaveCount(2);
+  });
+});
+
+// panel-figma-v4 Task 7 (R9.1 to R9.5, R3.4, R3.5, R4.3; Q1, Q2; [turunan
+// PF20, PF21]): the lower part of the dashboard in the built server. Made-up
+// rooms CONTOH-0x only. A failed read of "Paling banyak ditanyakan" is
+// tested in tests/dashboard-reads.test.ts ([turunan PF18]).
+test.describe("the lower dashboard cards (panel-figma-v4 R9)", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const wibDay = (offsetDays = 0) => new Date(Date.now() + 7 * 60 * 60 * 1000 + offsetDays * DAY).toISOString().slice(0, 10);
+  const background = (locator: ReturnType<Page["getByTestId"]>) =>
+    locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+  type Box = { x: number; y: number; width: number; height: number };
+  const overlaps = (a: Box, b: Box) =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+  test("Paling banyak ditanyakan shows the clicks per room with the source and the period, or says there was none (R9.1, R9.2)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("CONTOH-01", { status: "available" });
+    await seedRoom("CONTOH-02", { status: "occupied" });
+    await db()
+      .doc(`whatsappClickDays/${wibDay()}`)
+      .set({ counts: { "CONTOH-01": 1, "CONTOH-02": 3 }, bySource: { langsung: 4 }, updatedAt: Timestamp.now() });
+    await signInAsManager(context);
+    await page.goto("/pengelola");
+    const card = page.getByTestId("panel-most-asked");
+    await expect(card.getByRole("heading", { name: "Paling banyak ditanyakan" })).toBeVisible();
+    await expect(card.getByTestId("panel-most-asked-source")).toContainText("Jumlah klik tombol WhatsApp di katalog ini, ");
+    await expect(card.getByTestId("panel-most-asked-source")).toContainText("(30 hari, WIB)");
+    await expect(card.getByTestId("panel-most-asked-source")).toContainText("Jumlah klik, bukan jumlah penyewa.");
+    const rooms = card.getByTestId("panel-most-asked-room");
+    expect(await rooms.evaluateAll((items) => items.map((item) => item.getAttribute("data-code")))).toEqual(["CONTOH-02", "CONTOH-01"]);
+    await expect(card.getByTestId("panel-most-asked-clicks")).toHaveText(["3 klik", "1 klik"]);
+    // The star tile is yellow with an ink star (R3.5).
+    const star = card.locator('span[aria-hidden="true"]').first();
+    expect(await star.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(255, 200, 61)");
+    expect(await star.evaluate((element) => getComputedStyle(element).color)).toBe("rgb(15, 23, 42)");
+
+    await db().doc(`whatsappClickDays/${wibDay()}`).delete();
+    await page.reload();
+    await expect(card.getByTestId("panel-most-asked-empty")).toHaveText("Belum ada klik tombol WhatsApp pada periode ini.");
+    await expect(card.getByTestId("panel-most-asked-room")).toHaveCount(0);
+    await expect(card.getByTestId("panel-most-asked-source")).toContainText("(30 hari, WIB)");
+  });
+
+  test("Aksi cepat shows below 1024 px only, as four 44 px links, the catalogue in a new tab (R9.3)", async ({ page, context }) => {
+    await signInAsManager(context);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("/pengelola");
+    const quick = page.getByTestId("quick-actions");
+    await expect(quick.getByRole("heading", { name: "Aksi cepat" })).toBeVisible();
+    const links = quick.getByTestId("quick-action");
+    await expect(links).toHaveCount(4);
+    expect(await links.evaluateAll((items) => items.map((item) => item.getAttribute("href")))).toEqual([
+      "/pengelola/kamar/baru",
+      "/pengelola/bagikan",
+      "/pengelola/poster",
+      "/",
+    ]);
+    for (const height of await links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().height))) {
+      expect(height).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    }
+    const catalogue = quick.getByRole("link", { name: "Lihat katalog (membuka tab baru)" });
+    await expect(catalogue).toHaveAttribute("target", "_blank");
+    await expect(catalogue).toHaveAttribute("rel", "noopener");
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(quick).toBeHidden();
+  });
+
+  for (const width of [360, 1280]) {
+    test(`Promosikan has the yellow Bagikan on blue and the soft Poster, and its circle is behind no text, at ${width} px (R9.4, R3.4, R4.3)`, async ({
+      page,
+      context,
+    }) => {
+      await signInAsManager(context);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/pengelola");
+      const card = page.getByTestId("promote-card");
+      await card.scrollIntoViewIfNeeded();
+      await expect(card.getByRole("heading", { name: "Promosikan kamar tersedia" })).toBeVisible();
+      expect(await background(card)).toBe("rgb(37, 99, 235)");
+      const share = card.getByTestId("promote-share");
+      const poster = card.getByTestId("promote-poster");
+      expect(await background(share)).toBe("rgb(255, 200, 61)");
+      expect(await background(poster)).toBe("rgb(232, 239, 254)");
+      await expect(share).toHaveAttribute("href", "/pengelola/bagikan");
+      await expect(poster).toHaveAttribute("href", "/pengelola/poster");
+      for (const button of [share, poster]) {
+        expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+      }
+      // The visible part of the circle (inside the card) overlaps no text and
+      // no button.
+      const cardBox = (await card.boundingBox()) as Box;
+      const circle = (await card.getByTestId("promote-circle").boundingBox()) as Box;
+      const visible: Box = {
+        x: Math.max(circle.x, cardBox.x),
+        y: Math.max(circle.y, cardBox.y),
+        width: Math.min(circle.x + circle.width, cardBox.x + cardBox.width) - Math.max(circle.x, cardBox.x),
+        height: Math.min(circle.y + circle.height, cardBox.y + cardBox.height) - Math.max(circle.y, cardBox.y),
+      };
+      expect(visible.width).toBeGreaterThan(0);
+      for (const part of [card.getByRole("heading"), card.locator("p"), share, poster]) {
+        const box = (await part.boundingBox()) as Box;
+        expect(overlaps(visible, box)).toBe(false);
+      }
+      await share.click();
+      await expect(page).toHaveURL(/\/pengelola\/bagikan$/);
+    });
+  }
+
+  test("the Kamar card at 1280 px lists the six latest catalogue rooms with chip links and no status control (R9.5, Q2)", async ({
+    page,
+    context,
+  }) => {
+    const minutes = (value: number) => at(`2026-12-03T03:${String(value).padStart(2, "0")}:00.000Z`);
+    for (let index = 1; index <= 7; index += 1) {
+      await seedRoom(`CONTOH-0${index}`, {
+        status: index % 2 === 0 ? "occupied" : "available",
+        statusUpdatedAt: minutes(index),
+      });
+    }
+    // Newer, but not in the catalogue: never in the card.
+    await seedRoom("CONTOH-08", { status: "available", verificationStatus: "draft", statusUpdatedAt: minutes(30) });
+    await seedRoom("CONTOH-09", { status: "available", isActive: false, statusUpdatedAt: minutes(31) });
+    await signInAsManager(context);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/pengelola");
+    const card = page.getByTestId("recent-rooms-card");
+    await expect(card.getByRole("heading", { name: "Kamar", exact: true })).toBeVisible();
+    const rows = card.getByTestId("recent-room");
+    expect(await rows.evaluateAll((items) => items.map((item) => item.getAttribute("data-code")))).toEqual([
+      "CONTOH-07",
+      "CONTOH-06",
+      "CONTOH-05",
+      "CONTOH-04",
+      "CONTOH-03",
+      "CONTOH-02",
+    ]);
+    const chips = card.getByTestId("recent-rooms-chip");
+    expect(await chips.evaluateAll((items) => items.map((item) => [item.getAttribute("href"), item.textContent]))).toEqual([
+      ["/pengelola/kamar", "Semua 7"],
+      ["/pengelola/kamar?status=tersedia", "Tersedia 4"],
+      ["/pengelola/kamar?status=terisi", "Terisi 3"],
+      ["/pengelola/kamar?status=belum", "Belum terkonfirmasi 0"],
+    ]);
+    await expect(card.getByRole("link", { name: "Belum terkonfirmasi 0" })).toBeVisible();
+    await expect(card.getByRole("radiogroup")).toHaveCount(0);
+    await expect(card.getByRole("button")).toHaveCount(0);
+    const edit = card.getByRole("link", { name: "Ubah CONTOH-07" });
+    await expect(edit).toHaveAttribute("href", "/pengelola/kamar/CONTOH-07");
+    const editBox = await edit.boundingBox();
+    expect(editBox?.width ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    expect(editBox?.height ?? 0).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(1280);
+    await expectTouchTargets(page);
+
+    // The status of every room is as seeded: the card changes nothing.
+    for (let index = 1; index <= 7; index += 1) {
+      expect((await db().doc(`rooms/CONTOH-0${index}`).get()).get("status")).toBe(index % 2 === 0 ? "occupied" : "available");
+    }
+
+    await page.setViewportSize({ width: 360, height: 780 });
+    await expect(card).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await chips.nth(2).click();
+    await expect(page).toHaveURL(/\/pengelola\/kamar\?status=terisi$/);
+    await expect(page.getByRole("heading", { name: "Kamar", exact: true })).toBeVisible();
   });
 });

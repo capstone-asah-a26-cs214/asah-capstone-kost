@@ -275,7 +275,10 @@ describe("views (R6, R7)", () => {
             faqDrafts: settledOk(0),
             profile: settledOk({ officialDataFrom: "2026-11-01" }),
             whatsappClicks: settledOk({ total: 0, period: { start: "2026-11-09", end: "2026-12-08", days: 30 } }),
+            // Not under test here (panel-figma-v4 Task 7 card).
+            mostAsked: SETTLED_FAILED,
           },
+          recentRooms: [],
         }),
       );
     const html = render(summarizeOpenMaintenance([log({ id: "a", location: "shared", category: "water" })], "2026-12-08"));

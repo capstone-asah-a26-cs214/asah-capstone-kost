@@ -10,7 +10,7 @@ import { AppError } from "./errors";
 import { listAdminFaqEntries } from "./faq";
 import { getKostProfile } from "./kost-profile";
 import { listOpenMaintenanceLogs } from "./maintenance-logs";
-import { listWhatsappClickDaysWindow } from "./whatsapp-clicks";
+import { getMostAskedRooms, listWhatsappClickDaysWindow, type MostAskedRooms } from "./whatsapp-clicks";
 
 // panel-figma-v4 R7.4, R7.5, R8.7 (K8; [turunan PF18]): the extra reads of
 // the dashboard, besides the one read of the rooms. They start together and
@@ -34,6 +34,9 @@ export type DashboardExtras = {
   faqDrafts: Settled<number>;
   profile: Settled<{ officialDataFrom: string | null } | null>;
   whatsappClicks: Settled<WhatsappClickTotal>;
+  // panel-figma-v4 R9.1, R9.2 (Task 7): the same result as the catalogue's
+  // "Paling banyak ditanyakan" (getMostAskedRooms reads listPublicRooms).
+  mostAsked: Settled<MostAskedRooms>;
 };
 
 // The data sources, replaceable in unit tests (a fake reader that fails).
@@ -42,6 +45,7 @@ export type DashboardReaders = {
   faqEntries: typeof listAdminFaqEntries;
   kostProfile: typeof getKostProfile;
   whatsappClickDays: typeof listWhatsappClickDaysWindow;
+  mostAsked: typeof getMostAskedRooms;
 };
 
 export const DASHBOARD_READERS: DashboardReaders = {
@@ -49,11 +53,12 @@ export const DASHBOARD_READERS: DashboardReaders = {
   faqEntries: listAdminFaqEntries,
   kostProfile: getKostProfile,
   whatsappClickDays: listWhatsappClickDaysWindow,
+  mostAsked: getMostAskedRooms,
 };
 
 export async function readDashboardExtras(now: Date, readers: DashboardReaders = DASHBOARD_READERS): Promise<DashboardExtras> {
   const window = dayWindow(now);
-  const [maintenance, faqDrafts, profile, whatsappClicks] = await Promise.all([
+  const [maintenance, faqDrafts, profile, whatsappClicks, mostAsked] = await Promise.all([
     settle(async () => summarizeOpenMaintenance(await readers.openMaintenance(), todayWibDay(now))),
     settle(async () => countDraftFaq(await readers.faqEntries())),
     settle(async () => {
@@ -64,6 +69,7 @@ export async function readDashboardExtras(now: Date, readers: DashboardReaders =
       total: sumWhatsappClicks(await readers.whatsappClickDays(now)),
       period: { start: window.start, end: window.end, days: WINDOW_DAYS },
     })),
+    settle(() => readers.mostAsked(now)),
   ]);
-  return { maintenance, faqDrafts, profile, whatsappClicks };
+  return { maintenance, faqDrafts, profile, whatsappClicks, mostAsked };
 }

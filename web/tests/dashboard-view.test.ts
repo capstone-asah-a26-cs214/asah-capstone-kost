@@ -26,6 +26,7 @@ import { ATTENTION_NONE_TEXT, ATTENTION_TITLE } from "@/lib/panel-attention";
 import { formatWibDate, formatWibDateTime } from "@/lib/room-format";
 import type { DashboardExtras } from "@/lib/server/dashboard-reads";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
+import { MOST_ASKED_COUNT_LABEL, MOST_ASKED_EMPTY_MESSAGE, MOST_ASKED_SOURCE_LABEL } from "@/lib/server/whatsapp-clicks";
 import { SETTLED_FAILED, settledOk } from "@/lib/settled";
 import { webRoot } from "./helpers/repo-files";
 import { stripComments } from "./helpers/source-text";
@@ -65,12 +66,21 @@ function extras(overrides: Partial<DashboardExtras> = {}): DashboardExtras {
     faqDrafts: settledOk(0),
     profile: settledOk({ officialDataFrom: "2026-11-01" }),
     whatsappClicks: settledOk({ total: 7, period: PERIOD }),
+    // panel-figma-v4 Task 7; tested in tests/dashboard-cards.test.ts.
+    mostAsked: settledOk({
+      state: "empty",
+      rooms: [],
+      period: PERIOD,
+      sourceLabel: MOST_ASKED_SOURCE_LABEL,
+      countLabel: MOST_ASKED_COUNT_LABEL,
+      emptyMessage: MOST_ASKED_EMPTY_MESSAGE,
+    }),
     ...overrides,
   };
 }
 
 const render = (value: DashboardSummary, more: DashboardExtras = extras()) =>
-  renderToStaticMarkup(createElement(DashboardView, { summary: value, extras: more }));
+  renderToStaticMarkup(createElement(DashboardView, { summary: value, extras: more, recentRooms: [] }));
 
 const EMPTY: DashboardSummary = {
   total: 0,
@@ -131,21 +141,36 @@ describe("DashboardView with rooms (R1, R2, R3.5; panel-figma-v4 R7)", () => {
 
   // Replaces "has no row of page links, only the hidden rooms …" (Task 4):
   // the hidden rooms left the dashboard too (panel-figma-v4 R9.6).
-  it("links only to Tambah kamar and the items of Perlu perhatian, and has nothing to export (R4.5; panel-figma-v4 R5.1, R9.6)", () => {
+  it("links only to Tambah kamar, the Kamar card, the items of Perlu perhatian, Aksi cepat, and Promosikan, and has nothing to export (R4.5; panel-figma-v4 R5.1, R9.3 to R9.6)", () => {
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     expect(hrefs).toEqual([
       // The heading row from 1024 px.
       "/pengelola/kamar/baru",
+      // The "Kamar" card (Task 7): "Lihat semua" and the four chips.
+      "/pengelola/kamar",
+      "/pengelola/kamar",
+      "/pengelola/kamar?status=tersedia",
+      "/pengelola/kamar?status=terisi",
+      "/pengelola/kamar?status=belum",
       // (3) the draft CONTOH-04, its details, (6) the available rooms.
       "/pengelola/kamar",
       "/pengelola/kamar/CONTOH-04",
       "/pengelola/bagikan",
+      // "Aksi cepat" (Task 7): Tambah kamar, Bagikan, Poster, the catalogue.
+      "/pengelola/kamar/baru",
+      "/pengelola/bagikan",
+      "/pengelola/poster",
+      "/",
+      // "Promosikan kamar tersedia" (Task 7).
+      "/pengelola/bagikan",
+      "/pengelola/poster",
     ]);
     for (const old of ["Kelola kamar", "Indikator usaha", "Bagikan kamar kosong", "Poster cetak", "Tampilkan kamar nonaktif"]) {
       expect(html, old).not.toContain(old);
     }
     expect(html).not.toMatch(/<img|<iframe|Salin tautan|download|unduh/i);
-    expect(html).not.toContain(NO_ACTIVE_ROOMS_TEXT);
+    // (The "Kamar" card, given no rooms here, has its own empty line.)
+    expect(html).not.toContain('data-testid="no-active-rooms"');
   });
 
   it("holds the Perlu perhatian card and none of the cards it replaced (panel-figma-v4 R8.1)", () => {
@@ -166,6 +191,10 @@ describe("DashboardView with rooms (R1, R2, R3.5; panel-figma-v4 R7)", () => {
     // holds inline-flex, which wins over a plain hidden.
     expect(html).toContain(`class="${buttonClass({ variant: "primary", size: "md" })} max-lg:hidden"`);
     expect(html.match(/bg-primary text-surface/g)).toHaveLength(1);
+    // Task 7 (R3.4, R9.4): the other filled button is the yellow "Bagikan" on
+    // the blue card, far below, the one filled button of that screen.
+    // (The count badge and the star tile are yellow too, but not buttons.)
+    expect(html.match(/bg-accent text-ink hover:bg-accent-hover/g)).toHaveLength(1);
   });
 });
 
@@ -248,6 +277,11 @@ describe("the dashboard page /pengelola (R3.1, R3.2; panel-figma-v4 R7.2, R7.4)"
   it("starts the extra reads before it waits for the rooms, so they run in parallel", () => {
     expect(page.match(/readDashboardExtras\(now\)/g)).toHaveLength(1);
     expect(page.indexOf("readDashboardExtras(now)")).toBeLessThan(page.indexOf("await listAdminRooms()"));
+  });
+
+  it("gives the Kamar card the rooms of the same read (panel-figma-v4 R9.5, [turunan PF20])", () => {
+    expect(page).toContain("recentRooms={recentCatalogRooms(rooms)}");
+    expect(page).toContain("summarizeDashboard(rooms, now)");
   });
 
   it("caches nothing", () => {

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { DashboardHeader, DashboardView } from "@/components/dashboard/dashboard-view";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { LoadFailed } from "@/components/rooms/load-failed";
+import { recentCatalogRooms } from "@/lib/dashboard-recent-rooms";
 import { readDashboardExtras } from "@/lib/server/dashboard-reads";
 import { AppError } from "@/lib/server/errors";
 import { summarizeDashboard } from "@/lib/server/room-dashboard";
@@ -15,8 +16,10 @@ import { KOST_NAME } from "@/lib/server/site";
 // R3.3; panel-figma-v4 R7.2, K8). Firestore out of reach for the rooms gives
 // a failure message with a retry link, never a 0 or the "no active rooms"
 // text (R5.3). The extra reads of the dashboard (maintenance, FAQ, kost
-// profile, WhatsApp clicks) start together with the room read and settle on
-// their own (lib/server/dashboard-reads.ts; panel-figma-v4 R7.4, R7.5, R8.7).
+// profile, WhatsApp clicks, "Paling banyak ditanyakan") start together with
+// the room read and settle on their own (lib/server/dashboard-reads.ts;
+// panel-figma-v4 R7.4, R7.5, R8.7, R9.2). The "Kamar" card takes its rooms
+// from the same room read (R9.5).
 // Nothing here calls kost-ml (R6.5).
 
 const DASHBOARD_PATH = "/pengelola";
@@ -68,7 +71,11 @@ async function DashboardSection() {
   return (
     <div className="space-y-5">
       {header}
-      <DashboardView summary={summarizeDashboard(rooms, now)} extras={await extrasPromise} />
+      <DashboardView
+        summary={summarizeDashboard(rooms, now)}
+        extras={await extrasPromise}
+        recentRooms={recentCatalogRooms(rooms)}
+      />
     </div>
   );
 }

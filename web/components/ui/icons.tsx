@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 // (public-catalog R7.11). The colour comes from the text (`currentColor`).
 
 export type IconName =
+  | "pencil"
   | "home"
   | "check"
   | "lock"
@@ -266,6 +267,16 @@ export function StarIcon(props: IconProps) {
   return (
     <Icon name="star" {...props}>
       <path d="m12 4 2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z" />
+    </Icon>
+  );
+}
+
+// panel-figma-v4 Task 7: the edit button of a room row (Figma "ubah").
+export function PencilIcon(props: IconProps) {
+  return (
+    <Icon name="pencil" {...props}>
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+      <path d="m13.5 6.5 4 4" />
     </Icon>
   );
 }

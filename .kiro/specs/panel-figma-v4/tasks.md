@@ -56,7 +56,8 @@
   - Berkas: `.kiro/specs/room-dashboard/requirements.md` (catatan R3.1, dulu), `web/app/pengelola/(panel)/page.tsx` (`Promise.all` dan `settle`), baru `web/lib/panel-attention.ts`, baru `web/lib/whatsapp-click-total.ts`, `web/components/dashboard/dashboard-view.tsx`, `docs/panduan-pengelola.md`.
   - Test unit: `buildAttentionItems` (urutan K7, hanya bila ada, gagal per sumber, simulasi berlabel, lencana), `countDraftFaq`, `sumWhatsappClicks`. Test e2e: angka sama dengan daftar kamar dan katalog; klik WA dengan periode dan "klik dari sesi pengelola tidak dihitung"; gagal per kartu tidak menjadi 0 (FAQ, profil, perawatan, klik WA); butir tautan dengan prefetch yang benar; "Tidak ada yang perlu diperhatikan."; status kamar tidak berubah otomatis. Ganti `dashboard-view.test.ts` (14), kamar tersembunyi di beranda (`dashboard`, `hidden-rooms`, `tests/emulator/room-dashboard.test.ts`), tautan beranda di `dashboard.spec.ts`.
 
-- [ ] **Task 7 — Beranda: "Paling banyak ditanyakan", Aksi cepat, Promosikan, kartu Kamar desktop**
+- [x] **Task 7 — Beranda: "Paling banyak ditanyakan", Aksi cepat, Promosikan, kartu Kamar desktop**
+  - Selesai 11 Des 2026: asumsi PF20–PF21; `tsc`/`lint` `log-2089`, `test:all` `log-2090` (unit 117/1958, emulator 49/848), e2e 489/490 `log-2091` (satu test lama diubah setelah gagal, diff `log-2091b`; `dashboard.spec.ts` 19/19 `log-2091c`); tangkapan publik 6/6 `log-2092`.
   - Requirement: R9.1–R9.6, R3.4, R3.5, R4.3. Butuh jawaban Q1 dan Q2.
   - Berkas: baru `web/components/dashboard/panel-most-asked.tsx`, `dashboard-view.tsx`, `docs/panduan-pengelola.md`.
   - Test: sumber dan periode tampil; tanpa klik ada pesan; gagal ada pesan; Kuning "Bagikan" di atas biru dan Lembut "Poster"; Aksi cepat hanya < 1024 dengan 4 butir 44 px; kartu Kamar desktop 6 kamar terbaru dengan chip tautan ke daftar tersaring; teks putih tidak di atas lingkaran hiasan.

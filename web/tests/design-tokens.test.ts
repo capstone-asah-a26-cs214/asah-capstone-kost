@@ -323,6 +323,9 @@ const ACCENT_ALLOWED: Record<string, string[]> = {
   "components/panel/status-toast.tsx": ["border-accent", "text-accent"],
   // panel-figma-v4 Task 6: the count badge of "Perlu perhatian", ink text.
   "components/dashboard/attention-card.tsx": ["bg-accent"],
+  // panel-figma-v4 Task 7: the star tile of "Paling banyak ditanyakan", ink
+  // icon ([turunan PF21]).
+  "components/dashboard/panel-most-asked.tsx": ["bg-accent"],
 };
 const PANEL_AND_ERROR_FILES = [
   ...listFiles("app/pengelola"),

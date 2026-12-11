@@ -63,6 +63,10 @@ Sejak 11 Desember 2026 ringkasan memakai tampilan baru. Di HP, paling atas ada k
   - **Status terakhir diperbarui**: waktu terakhir ada status kamar yang disimpan.
   - **Angka dihitung**: waktu ringkasan ini ditampilkan.
 - **Kartu Perlu perhatian**: lihat di bawah.
+- **Aksi cepat** (hanya di HP): empat kotak pintasan **Tambah kamar**, **Bagikan** (bagian 11), **Poster** (bagian 12), dan **Lihat katalog** (membuka katalog umum di tab baru).
+- **Kartu Paling banyak ditanyakan**: lihat di bawah.
+- **Kartu Promosikan kamar tersedia** (biru): `"Kirim daftar kamar tersedia ke grup kampus atau cetak poster A4 ber-QR."`, dengan tombol kuning **Bagikan** (bagian 11) dan tombol **Poster** (bagian 12).
+- **Kartu Kamar** (hanya di laptop atau layar lebar, di kiri): enam kamar katalog yang statusnya paling baru diperbarui, masing-masing dengan kode, tipe, AC atau Tanpa AC, rumah depan atau belakang, harga, status, waktu pembaruan, dan tombol pensil untuk membuka halaman ubah kamar itu. Di atasnya ada tombol **Semua**, **Tersedia**, **Terisi**, dan **Belum** beserta jumlahnya, yang membuka daftar kamar, serta tautan **Lihat semua**. Status kamar tidak bisa diubah dari kartu ini; ubah lewat halaman kamar (bagian 6).
 - Jika belum ada kamar di katalog, tertulis `"Belum ada kamar di katalog."` dengan tombol **Tambah kamar**. Di laptop, tombol **Tambah kamar** selalu ada di kanan atas, di samping judul **Ringkasan kamar**.
 - Kamar draf dan kamar tidak aktif tidak lagi ada di balik tombol di ringkasan. Kamar draf muncul di kartu **Perlu perhatian**; keduanya tetap ada di balik tombol **Tampilkan kamar nonaktif (N)** di daftar kamar (bagian 8).
 
@@ -109,6 +113,10 @@ Kartu **Perlu perhatian** mengumpulkan hal yang perlu Anda bereskan, berurutan d
 Bila tidak ada butir sama sekali, kartu menulis `"Tidak ada yang perlu diperhatikan."`
 
 Bila salah satu data sedang tidak bisa dibaca, butirnya tetap muncul di tempatnya dengan pesan gagal, bukan angka 0: `"Catatan perawatan belum bisa dimuat."`, `"Entri FAQ belum bisa dimuat."`, atau `"Profil kost belum bisa dimuat."` Muat ulang halaman sebentar lagi; bagian ringkasan lain tetap tampil.
+
+### Kartu "Paling banyak ditanyakan" di ringkasan
+
+Kartu ini memakai angka yang sama dengan bagian **Paling banyak ditanyakan** di katalog umum (bagian 10): sampai 3 kamar dengan klik tombol WhatsApp terbanyak dalam 30 hari terakhir, masing-masing dengan garis biru dan jumlahnya, misalnya **3 klik**. Di bawah judul tertulis sumber dan periodenya, lalu `"Klik dari sesi pengelola tidak dihitung. Jumlah klik, bukan jumlah penyewa."` Kamar contoh diberi tanda **Simulasi**. Bila belum ada klik, kartu menulis `"Belum ada klik tombol WhatsApp pada periode ini."` Bila datanya sedang tidak bisa dibaca, kartu menulis `"Kamar paling banyak ditanyakan belum bisa dimuat."` dan bagian ringkasan lain tetap tampil.
 
 ---
 
@@ -328,7 +336,7 @@ Bila tidak ada kamar yang cocok, halaman itu menampilkan bagian **Kamar yang mas
 
 ## 10. Bagian "Paling banyak ditanyakan"
 
-Di halaman katalog umum ada kotak berjudul **Paling banyak ditanyakan**.
+Di halaman katalog umum ada kotak berjudul **Paling banyak ditanyakan**. Angka yang sama juga tampil di ringkasan kamar (bagian 2).
 
 ![Tampilan bagian Paling banyak ditanyakan di katalog](panduan/06-paling-banyak-ditanyakan.png)
 
@@ -345,7 +353,7 @@ Di halaman katalog umum ada kotak berjudul **Paling banyak ditanyakan**.
 
 Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, grup WhatsApp, atau calon penghuni tanpa harus mengetik ulang harga dan tautan satu per satu.
 
-1. Di HP, ketuk tab **Lainnya**, lalu **Bagikan** (di laptop: **Bagikan** di menu samping; alamat `[alamat situs]/pengelola/bagikan`). Judul halamannya **Bagikan kamar kosong**.
+1. Di HP, ketuk tab **Lainnya**, lalu **Bagikan** (di laptop: **Bagikan** di menu samping; alamat `[alamat situs]/pengelola/bagikan`). Dari ringkasan, ketuk juga **Bagikan** di **Aksi cepat** atau tombol kuning **Bagikan** di kartu **Promosikan kamar tersedia**. Judul halamannya **Bagikan kamar kosong**.
 2. Sistem otomatis menyusun teks dari kamar yang **aktif**, **Terverifikasi**, dan berstatus **Tersedia** saja (kamar draf, tidak aktif, terisi, atau belum terkonfirmasi tidak dimasukkan).
 3. Isi teks yang disusun memuat:
    - judul `"Kamar tersedia di Kost Umik Susi"` beserta tanggal hari ini (WIB);
@@ -363,7 +371,7 @@ Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, g
 
 ## 12. Mencetak poster A4
 
-1. Di HP, ketuk tab **Lainnya**, lalu **Poster** (di laptop: **Poster** di menu samping; alamat `[alamat situs]/pengelola/poster`).
+1. Di HP, ketuk tab **Lainnya**, lalu **Poster** (di laptop: **Poster** di menu samping; alamat `[alamat situs]/pengelola/poster`). Dari ringkasan, ketuk juga **Poster** di **Aksi cepat** atau di kartu **Promosikan kamar tersedia**.
 2. Halaman **Poster cetak A4** menampilkan poster hitam-putih kontras tinggi (agar tetap jelas saat difotokopi) berisi:
    - nama **Kost Umik Susi** dan tulisan `"Cek kamar kosong dan harga terbaru"`;
    - keunggulan kamar yang diambil otomatis dari kamar asli yang sudah terverifikasi (misalnya `"Tersedia kamar ber-AC"` hanya muncul jika memang ada kamar asli ber-AC yang terverifikasi; bila belum ada kamar asli terverifikasi, muncul catatan layar `"Keunggulan otomatis muncul setelah ada kamar asli yang terverifikasi."`);

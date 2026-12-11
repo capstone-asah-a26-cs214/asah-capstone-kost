@@ -12,6 +12,22 @@ import {
   WHATSAPP_CLICKS_TITLE,
 } from "@/components/dashboard/dashboard-view";
 import {
+  MOST_ASKED_PANEL_FAILED_TEXT,
+  MOST_ASKED_PANEL_NOTE,
+  MOST_ASKED_PANEL_TITLE,
+} from "@/components/dashboard/panel-most-asked";
+import {
+  PROMOTE_TEXT,
+  PROMOTE_TITLE,
+  QUICK_ACTIONS_TITLE,
+  QUICK_ADD_ROOM_TEXT,
+  QUICK_CATALOG_TEXT,
+  QUICK_POSTER_TEXT,
+  QUICK_SHARE_TEXT,
+} from "@/components/dashboard/quick-actions";
+import { RECENT_ROOMS_ALL_TEXT } from "@/components/dashboard/recent-rooms-card";
+import { ROOM_LIST_CHIPS } from "@/lib/room-list-filter";
+import {
   ATTENTION_DETAILS_LABEL,
   ATTENTION_NONE_TEXT,
   ATTENTION_TITLE,
@@ -461,6 +477,19 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   FAQ_FAILED_TEXT,
   PROFILE_FAILED_TEXT,
   SIMULATED_LABEL,
+  // panel-figma-v4 R9 (Task 7): the lower cards of the dashboard.
+  QUICK_ACTIONS_TITLE,
+  QUICK_ADD_ROOM_TEXT,
+  QUICK_SHARE_TEXT,
+  QUICK_POSTER_TEXT,
+  QUICK_CATALOG_TEXT,
+  PROMOTE_TITLE,
+  PROMOTE_TEXT,
+  MOST_ASKED_PANEL_TITLE,
+  MOST_ASKED_PANEL_NOTE,
+  MOST_ASKED_PANEL_FAILED_TEXT,
+  RECENT_ROOMS_ALL_TEXT,
+  ...ROOM_LIST_CHIPS.map((chip) => chip.label),
 ];
 
 describe("docs/panduan-pengelola.md", () => {

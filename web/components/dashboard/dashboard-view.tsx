@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { AttentionCard } from "@/components/dashboard/attention-card";
+import { PanelMostAsked } from "@/components/dashboard/panel-most-asked";
+import { PromoteCard, QuickActions } from "@/components/dashboard/quick-actions";
+import { RecentRoomsCard } from "@/components/dashboard/recent-rooms-card";
 import { SignOutButton } from "@/components/panel/sign-out-button";
 import { COUNTS_CAPTION, draftCountText, NEW_ROOM_PATH, NO_CATALOG_ROOMS_TEXT } from "@/components/rooms/room-list";
 import { buttonClass } from "@/components/ui/button-class";
@@ -9,6 +12,7 @@ import { formatWibDate, formatWibDateTime, ROOM_STATUS_LABELS } from "@/lib/room
 import type { RoomStatus } from "@/lib/schemas/room";
 import type { DashboardExtras } from "@/lib/server/dashboard-reads";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
+import type { AdminRoom } from "@/lib/server/rooms";
 import type { Settled } from "@/lib/settled";
 import type { WhatsappClickTotal } from "@/lib/whatsapp-click-total";
 
@@ -19,10 +23,12 @@ import type { WhatsappClickTotal } from "@/lib/whatsapp-click-total";
 // settled, each with its own failure view (R7.5, R8.7). Nothing here is
 // shared publicly or exported (room-dashboard R4.5).
 //
-// Order on a phone: the H1, the three status boxes, the total, the
-// "Klik WhatsApp" card, the times, "Perlu perhatian". From 1024 px the
-// heading row holds "Tambah kamar" (Biru Sedang) and the WhatsApp card is the
-// fourth box of the row. panel-figma-v4 R8.1 (K7): the passed-date reminder,
+// Order on a phone: the H1, the three status boxes, the "Klik WhatsApp"
+// card, the total with the times, "Perlu perhatian", "Aksi cepat",
+// "Paling banyak ditanyakan", and "Promosikan kamar tersedia". From 1024 px
+// the heading row holds "Tambah kamar" (Biru Sedang), the WhatsApp card is
+// the fourth box of the row, "Aksi cepat" is hidden, and the "Kamar" card
+// lists the six latest catalogue rooms (Task 7). panel-figma-v4 R8.1 (K7): the passed-date reminder,
 // the completeness card, the maintenance card, the simulated line, and the
 // <details> of hidden rooms left the dashboard; their content is in
 // "Perlu perhatian" (the hidden rooms stay on /pengelola/kamar, R9.6).
@@ -140,7 +146,16 @@ function WhatsappClicksCard({ clicks }: { clicks: Settled<WhatsappClickTotal> })
   );
 }
 
-export function DashboardView({ summary, extras }: { summary: DashboardSummary; extras: DashboardExtras }) {
+export function DashboardView({
+  summary,
+  extras,
+  recentRooms,
+}: {
+  summary: DashboardSummary;
+  extras: DashboardExtras;
+  // recentCatalogRooms over the same room read ([turunan PF20]).
+  recentRooms: readonly AdminRoom[];
+}) {
   const statusTime = formatWibDateTime(summary.lastStatusUpdatedAt);
   const computedTime = formatWibDateTime(summary.computedAt);
   const items = buildAttentionItems({
@@ -184,7 +199,11 @@ export function DashboardView({ summary, extras }: { summary: DashboardSummary; 
             </p>
             {/* [turunan PF19] Below 1024 px only: from there the heading row
                 holds the same button, and a screen has one filled button. */}
-            <Link href={NEW_ROOM_PATH} className={`${buttonClass({ variant: "primary", size: "lg" })} lg:hidden`}>
+            <Link
+              href={NEW_ROOM_PATH}
+              data-testid="dashboard-empty-add-room"
+              className={`${buttonClass({ variant: "primary", size: "lg" })} lg:hidden`}
+            >
               {ADD_ROOM_TEXT}
             </Link>
           </div>
@@ -209,7 +228,19 @@ export function DashboardView({ summary, extras }: { summary: DashboardSummary; 
         </dl>
       </div>
 
-      <AttentionCard items={items} />
+      {/* panel-figma-v4 R9 ([turunan PF20, PF21]): from 1280 px two columns,
+          the "Kamar" card on the left (shown from 1024 px) and the other
+          cards on the right; below 1024 px one column, in the order of
+          Figma 28:48. */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
+        <RecentRoomsCard rooms={recentRooms} summary={summary} />
+        <div className="space-y-5">
+          <AttentionCard items={items} />
+          <QuickActions />
+          <PanelMostAsked result={extras.mostAsked} />
+          <PromoteCard />
+        </div>
+      </div>
     </section>
   );
 }

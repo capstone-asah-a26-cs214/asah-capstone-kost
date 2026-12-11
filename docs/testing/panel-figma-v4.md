@@ -256,3 +256,44 @@ Bersamaan, keterangan butir 3 diganti dari "Belum tampil di katalog sampai lengk
 - `npm run test:all`: unit 116 berkas / 1932 test, emulator 49 / 848, EXIT 0 (`log-2082`; setelah perbaikan `log-2085`, angka sama).
 - `npm run test:e2e`: `log-2083` 481/485 (di atas); setelah perbaikan 485 lulus, EXIT 0 (`log-2086`).
 - `tests/emulator/room-dashboard.test.ts` hanya berubah komentar setelah `log-2082`; `log-2085` menjalankannya ulang.
+
+## Task 7 — Beranda: "Paling banyak ditanyakan", Aksi cepat, Promosikan, kartu Kamar desktop (11 Desember 2026)
+
+Requirement: R9.1–R9.6, R3.4, R3.5, R4.3; Q1, Q2. Asumsi baru PF20–PF21 ditulis di `design.md` bagian 11 sebelum kode.
+
+### Yang berubah
+
+- Baru `web/lib/room-list-filter.ts` (chip daftar kamar: Semua, Tersedia, Terisi, Belum, dan `roomListHref`; dipakai lagi di Task 8), `web/lib/dashboard-recent-rooms.ts` (`recentCatalogRooms`: kamar katalog, waktu status terbaru dulu, tanpa waktu di akhir, seri menurut kode, paling banyak 6).
+- Baru `web/components/dashboard/panel-most-asked.tsx`, `quick-actions.tsx` (Aksi cepat dan Promosikan), `recent-rooms-card.tsx`; ikon baru `PencilIcon` di `components/ui/icons.tsx` (tombol ubah).
+- `web/lib/server/dashboard-reads.ts`: bacaan kelima `getMostAskedRooms(now)` lewat `settle` (gagal sendiri, PF18).
+- `web/components/dashboard/dashboard-view.tsx`: prop `recentRooms`; di bawah kartu total, mulai 1280 px dua kolom (kartu Kamar kiri; Perlu perhatian, Paling banyak ditanyakan, Promosikan kanan), di bawah 1024 px satu kolom urutan Figma `28:48` dengan Aksi cepat; tombol "Tambah kamar" katalog kosong diberi `data-testid="dashboard-empty-add-room"`.
+- `web/app/pengelola/(panel)/page.tsx`: `recentRooms={recentCatalogRooms(rooms)}` dari bacaan kamar yang sama.
+- Dokumen: panduan bagian 2 (Aksi cepat, Promosikan, kartu Kamar, kartu "Paling banyak ditanyakan" di ringkasan), 10, 11, 12 (jalur dari ringkasan); `docs/tampilan.md` bagian Dashboard.
+
+### Test lama yang diubah sebelum dijalankan (makna sama atau diperluas)
+
+| Test lama | Padanan |
+| --- | --- |
+| `dashboard-view.test.ts` "links only to Tambah kamar and the items of Perlu perhatian, and has nothing to export" | "links only to Tambah kamar, the Kamar card, the items of Perlu perhatian, Aksi cepat, and Promosikan, and has nothing to export (… R9.3 to R9.6)": daftar `href` ditambah chip, "Lihat semua", Aksi cepat, Promosikan; pemeriksaan "tanpa teks katalog kosong" diarahkan ke `no-active-rooms`, karena kartu Kamar (diberi nol kamar di fixture) punya baris kosongnya sendiri |
+| `dashboard-view.test.ts` "has Tambah kamar as the one blue button from 1024 px" | sama, ditambah: tepat satu tombol Kuning ("Bagikan" di kartu biru) |
+| `dashboard.spec.ts` "without catalogue rooms shows 0, says so, and links to adding a room": klik `link` "Tambah kamar" | klik `dashboard-empty-add-room` (Aksi cepat juga punya tautan "Tambah kamar" di 360 px) |
+| `dashboard.spec.ts` "puts Tambah kamar in the heading row from 1024 px only": di 360 px satu tautan "Tambah kamar" | di 360 px tombol kepala tersembunyi, tombol katalog kosong dan kotak Aksi cepat terlihat (dua tautan) |
+| `dashboard-reads.test.ts`, `maintenance-log.test.ts`, `room-completeness.test.ts` | fixture ditambah `mostAsked` dan `recentRooms`; `dashboard-reads` "uses the real data sources", "reads every source once", dan `it.each` bacaan gagal ditambah `mostAsked` |
+| `design-tokens.test.ts` daftar izin `accent` | ditambah `panel-most-asked.tsx` (`bg-accent` ubin bintang) |
+| `manager-guide.test.ts` | kutipan baru: Aksi cepat, label kotaknya, Promosikan, teks "Paling banyak ditanyakan" panel, "Lihat semua", label chip |
+
+Test baru: `tests/dashboard-cards.test.ts` (18: `recentCatalogRooms`, chip, kartu Kamar `hidden lg:block` dengan chip, baris, tombol ubah 44 px tanpa prefetch, tanpa kontrol status, kosong; "Paling banyak ditanyakan" urut, sumber dan periode, batang hiasan, Simulasi, kosong, gagal tanpa 0, tanpa impor katalog; Aksi cepat `lg:hidden` empat tautan 44 px, katalog di tab baru; Promosikan Kuning `onPrimary` dan Lembut, lingkaran di sudut dengan isi berjarak; prefetch mengikuti navigasi); `dashboard-view.test.ts` "gives the Kamar card the rooms of the same read"; `dashboard.spec.ts` blok "the lower dashboard cards" (5): klik per kamar dengan sumber, periode, dan catatan lalu pesan kosong; Aksi cepat hanya di 360 px; Promosikan di 360 dan 1280 px (warna Kuning dan Lembut terhitung, tombol 44 px, bagian lingkaran di dalam kartu tidak berpotongan dengan judul, kalimat, atau tombol); kartu Kamar 1280 px (enam kamar katalog terbaru, draf dan nonaktif tidak masuk, chip dan jumlah, tanpa radiogroup atau tombol, ubah 44 px, status tidak berubah, tersembunyi di 360 px, chip membuka `?status=terisi`).
+
+Draf unit `log-2088` (1 gagal dari 357): pemeriksaan baru di test `href` di atas menemukan teks kosong kartu Kamar; diarahkan ke `no-active-rooms` sebelum gerbang (`log-2088a`, 22/22).
+
+### Kegagalan dan test yang diubah setelah gagal
+
+Gerbang e2e `log-2091`: 489 lulus, 1 gagal: "dashboard.spec.ts › the dashboard agrees with the room list and the catalogue › each box equals the room list's box and the catalogue's cards; total, drafts, and inactive rooms reconcile (R1.3 to R1.9, R3.4)". Pemeriksaan "hanya satu teks `Tersedia`" (R1.6, tidak ada angka kedua yang menghitung draf) menemukan 3, karena pil status baris kartu Kamar (tersembunyi di 360 px, tetap di DOM) juga bertuliskan "Tersedia". Pil itu label satu kamar, bukan angka, jadi pemeriksaan mengecualikan isi `recent-rooms-card`. Diff: `F:\kost-scratch\log-2091b-pf-task7-test-diff-after-fail.txt`. Run ulang `dashboard.spec.ts` pada build yang sama: 19/19 (`log-2091c`).
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2089`).
+- `npm run test:all`: unit 117 berkas / 1958 test, emulator 49 / 848, EXIT 0 (`log-2090`).
+- `npm run test:e2e`: 489/490 (`log-2091`, di atas); `dashboard.spec.ts` setelah perbaikan 19/19 (`log-2091c`).
+- Tangkapan publik di akhir Task 7 terhadap dasar `log-2056`: 6/6 lulus, `maxDiffPixels: 0` (`log-2092`). Berkas test publik tidak diubah di Task 4–7; yang berubah hanya spec panel (termasuk bagian panel `catalog-reach.spec.ts` dan `standalone-prefetch.spec.ts`).
+- Risiko untuk test "satu tombol isi per layar" (design 5, belum ada): mulai 1280 px, bila "Perlu perhatian" pendek, kartu Promosikan dengan "Bagikan" Kuning bisa terlihat di layar pertama bersama "Tambah kamar" Biru di kepala. Design 5 memetakannya ke "layar berikutnya"; belum diuji di task ini.

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import { expiredDateText } from "@/lib/panel-attention";
-import { settledOk } from "@/lib/settled";
+import { SETTLED_FAILED, settledOk } from "@/lib/settled";
 import {
   type CompletenessRoom,
   completenessReasonText,
@@ -131,7 +131,10 @@ const render = (value: DashboardSummary) =>
         faqDrafts: settledOk(0),
         profile: settledOk({ officialDataFrom: "2026-11-01" }),
         whatsappClicks: settledOk({ total: 0, period: { start: "2026-11-06", end: "2026-12-05", days: 30 } }),
+        // Not under test here (panel-figma-v4 Task 7 card).
+        mostAsked: SETTLED_FAILED,
       },
+      recentRooms: [],
     }),
   );
 
