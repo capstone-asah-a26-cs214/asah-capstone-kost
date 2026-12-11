@@ -454,3 +454,65 @@ Tidak ada test e2e lama yang diubah: blok "add-room page" `rooms-panel.spec.ts` 
 - `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2117`).
 - `npm run test:all`: unit 120/1998, emulator 49/848, EXIT 0 (`log-2118`).
 - `npm run test:e2e`: 515/515 (`log-2119`).
+
+## Task 11 — Ubah kamar (12 Desember 2026)
+
+Keputusan pemilik 12 Desember 2026 dicatat lebih dulu: `requirements.md` K15, K16, R13.1 (urutan dan kolom), R13.13 ("Status masih benar"); `docs/keputusan.md` dua baris; `design.md` koreksi Figma `86:744`, tabel tombol bagian 5, 6.5, dan asumsi PF25, sebelum kode. Tangkapan Figma `28:438` dan `86:744` dibaca (baca saja).
+
+### Yang berubah
+
+- `web/app/pengelola/(panel)/kamar/[code]/page.tsx`: kepala (Kembali, "Ubah kamar", H1 "Kamar [kode]", "Lihat publik" hanya untuk kamar katalog); delapan kartu `EditCard` dalam urutan K16; dua kolom mulai 1024 px tanpa CSS `order`; kerangka memuat dan tempat Perkiraan harga berbentuk kartu.
+- Baru `web/components/rooms/edit-card.tsx`, `room-edit-status.tsx` (segmen, "Status masih benar", tanggal dengan "Simpan tanggal"), `use-room-status-save.ts` (hook bersama daftar dan Ubah kamar).
+- `room-row-status.tsx` memakai hook bersama (perilaku daftar tidak berubah).
+- `room-form.tsx` `RoomEditForm`: kartu Data kamar dan Fasilitas, kode terkunci bergembok, bilah "Simpan perubahan" dengan "Terakhir disimpan".
+- `verification-control.tsx`: segmen Draf/Terverifikasi tersimpan saat diketuk.
+- Kelas saja: `activity-control.tsx`, `photo-manager.tsx`, `price-estimate-card.tsx` (kartu dan label "Internal"), `not-found.tsx`.
+- `status-toast.tsx` (`data-status-toast`) dan `globals.css`: notifikasi naik di atas bilah simpan di bawah 1024 px.
+- `lib/undo-status.ts` `statusConfirmedText`; `lib/price-estimate.ts` `PRICE_ESTIMATE_INTERNAL_LABEL`; `lib/room-format.ts` `PHOTOS_TITLE` (judul kartu foto; kata yang sama dengan teks alternatif bawaan, jadi tetap satu sumber sesuai `tests/room-format.test.ts` R7.10).
+- `status-control.tsx` dihapus dengan `git rm` (salinan di `F:\kost-scratch\pf-task11-status-control.tsx.bak`).
+- Dokumen: `docs/panduan-pengelola.md` bagian 4 sampai 8, `docs/tampilan.md`.
+
+### Test lama yang diganti dan padanannya
+
+| Test lama | Padanan |
+| --- | --- |
+| `rooms-panel.spec.ts` "shows the stored room…" daftar H2 enam bagian | daftar H2 delapan kartu K16 di test yang sama |
+| `rooms-panel.spec.ts` "saves each of the three statuses…" (radio, "Simpan status", `current-status`, pesan "Status tersimpan: …"; R4.3 lewat "Simpan status" status sama) | test yang sama: ketuk segmen, `aria-checked`, notifikasi dengan "Urungkan", waktu baru; R4.3 lewat "Status masih benar", satu permintaan setelah mengetuk status terpilih, notifikasi tanpa "Urungkan" |
+| `rooms-panel.spec.ts` "keeps the sources of a simulated room…" | ketuk segmen, sumber tetap |
+| `rooms-panel.spec.ts` "shows the failure and the stored status…" (pesan di form status) | pesan di notifikasi tata letak, segmen kembali ke status tersimpan |
+| `rooms-panel.spec.ts` "refuses to verify a room without a price…" ("Tandai terverifikasi", "Kembalikan ke draf", `verification-status`) | segmen Draf/Terverifikasi; ditolak tanpa harga dan segmen kembali ke Draf; pesan berhasil sama |
+| `rooms-panel.spec.ts` "makes an inactive room active…" (`current-status`, `verification-status`) | `aria-checked` segmen status dan verifikasi |
+| `rooms-panel.spec.ts` `addAndChangeRoom` ("Simpan status") | ketuk segmen dan notifikasi |
+| `catalog-reach.spec.ts` "shows the date only with Terisi and saves it with the status" (bagian panel; status dan tanggal bersama "Simpan status") | ketuk Terisi, isi tanggal, "Simpan tanggal", pesan "Tanggal tersimpan: …"; ketuk Tersedia menghapus tanggal. Bagian publik test itu tidak berubah. |
+| `dashboard.spec.ts` "shows new numbers after a status is saved" ("Simpan status") | ketuk segmen dan notifikasi |
+| `main-flow.spec.ts` `saveStatus`, "Tandai terverifikasi", "Kembalikan ke draf", `verification-status` | segmen status dan verifikasi |
+| `tests/undo-status.test.ts` sumber aksi di `room-row-status.tsx` dan `status-control.tsx` | `use-room-status-save.ts` dipakai `room-row-status.tsx` dan `room-edit-status.tsx` |
+| `tests/status-pill.test.ts` pil di `status-control.tsx` | dihapus dari daftar; status Ubah kamar kini segmen |
+| `tests/manager-guide.test.ts` "Simpan status", "Tandai terverifikasi", "Kembalikan ke draf" dari komponen Ubah kamar | kutipan baru "Status masih benar", "Simpan tanggal", judul kartu, "Lihat publik", "Kode tidak bisa diubah setelah kamar dibuat.", "Terakhir disimpan", "Internal" |
+
+`price-prediction.spec.ts`, `rooms-photos.spec.ts`, dan `room-list-status.spec.ts` lulus tanpa diubah. Tidak ada berkas test publik yang diubah.
+
+### Test baru
+
+- `tests/room-edit-status.test.ts` (5): segmen nonaktif sebelum hidrasi, "Status masih benar" Garis 44 px di bawah segmen, tanggal dan "Simpan tanggal" hanya untuk Terisi, segmen verifikasi dua radio 44 px Lembut berikon centang.
+- `tests/room-edit-actions-guard.test.ts` (9): setiap aksi yang dipanggil bagian halaman Ubah kamar berasal dari `actions.ts` dan dibuat `adminAction()`.
+- `tests/undo-status.test.ts` +1: teks "Status masih benar" dengan dan tanpa tanggal lewat.
+- `e2e/room-edit-v4.spec.ts` (13): 360 px kartu, kode terkunci, ikon uang, bilah; "Lihat publik" di tab baru hanya untuk kamar katalog; 1280 px empat kartu kiri dan empat kanan; urutan fokus Tab di 360 dan 1280 px; ketuk status, "Urungkan", dan halaman publik; "Status masih benar" untuk Terisi dengan tanggal (waktu baru, tanggal tetap, satu event `from === to`); tanggal di luar rentang ditolak dan isian tetap, lalu "Simpan tanggal" dan halaman publik; isian belum disimpan tetap setelah ketuk status, "Status masih benar", "Simpan tanggal", dan ketuk verifikasi, lalu "Simpan perubahan" dan katalog publik ikut berubah; notifikasi di atas bilah; HTML server dengan segmen nonaktif; setiap aksi tanpa sesi ditolak (segmen status, "Status masih benar", "Simpan tanggal", unggah, urutan, teks alternatif, hapus foto, "Simpan perubahan", verifikasi, "Ya, nonaktifkan", "Aktifkan kembali") dan dokumen tidak berubah; target 44 px. Simulasi harga butuh `kost-ml`, jadi penolakannya tanpa sesi dibuktikan oleh guard unit di atas dan `tests/emulator/panel-actions.test.ts`.
+
+### Draf sebelum gerbang (bukan gerbang)
+
+- `log-2121`, `log-2122`: unit draf, satu test baru salah mengira urutan atribut lalu diperbaiki.
+- `log-2123`: `tsc` dan `lint` draf.
+- `log-2124`: build lalu test gagal dimuat karena spec baru mengimpor `lib/server/day.ts` (`server-only`); diganti `wibDateOf`.
+- `log-2125` (tanpa build ulang): 99 lulus, 4 gagal di spec baru (urutan Tab berputar ke awal halaman, urutan atribut tautan di HTML, locator teks alternatif ganda). Semuanya test baru yang diperbaiki; `log-2126`: `room-edit-v4` 13/13.
+- `log-2127`: tangkapan scratch 360 dan 1280 untuk dicocokkan dengan Figma.
+
+### Kegagalan gerbang
+
+- `log-2129` `npm run test:all`: 1 gagal, `tests/room-format.test.ts` "the default text has one source (R7.10) > is written only in lib/room-format.ts": judul kartu "Foto kamar" sama dengan teks alternatif bawaan. Kode diperbaiki (`PHOTOS_TITLE` di `lib/room-format.ts`); gerbang diulang dari awal.
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2128`, ulang setelah perbaikan `log-2130`).
+- `npm run test:all`: unit 122/2017, emulator 49/848, EXIT 0 (`log-2131`).
+- `npm run test:e2e` penuh setelah perbaikan kode: 528/528 (`log-2132`).

@@ -80,8 +80,10 @@
   - Berkas: `web/app/pengelola/(panel)/kamar/baru/page.tsx`, `web/components/rooms/room-form.tsx`, `facility-fields.tsx`, `docs/panduan-pengelola.md`.
   - Test: isian dan validasi lama (`rooms-panel`, `main-flow`, unit `room-form`) tetap lulus; chip radio 44 px Lembut terpilih; ikon uang di harga; bilah "Simpan kamar" menempel dan tidak menutupi fokus; dua kolom >= 1024; isian tetap saat simpan gagal.
 
-- [ ] **Task 11 — Ubah kamar**
-  - Requirement: R13.1–R13.12, R5.8. Butuh jawaban Q4 dan Q5.
+- [x] **Task 11 — Ubah kamar**
+  - Selesai 12 Des 2026: asumsi PF25, K15, K16; `tsc`/`lint` `log-2130`, `test:all` `log-2131` (unit 122/2017, emulator 49/848; `log-2129` gagal lalu kode diperbaiki), e2e `log-2132` 528/528.
+  - Requirement: R13.1–R13.13, R5.8. Butuh jawaban Q4 dan Q5; keputusan pemilik K15 ("Status masih benar") dan K16 (urutan kartu), 12 Des 2026.
+  - Test tambahan (K15, K16): "Status masih benar" memperbarui waktu status tanpa "Urungkan" (pengganti test R4.3 "Simpan status" yang sama); urutan fokus Tab di 360 dan 1280 px sama dengan urutan kartu; setiap aksi di halaman ini tanpa sesi ditolak.
   - Berkas: `web/app/pengelola/(panel)/kamar/[code]/page.tsx` dan `not-found.tsx`, `room-form.tsx` (`RoomEditForm`), `room-status-segment.tsx` (dipasang), `status-control.tsx` (diganti atau dihapus), `verification-control.tsx`, `activity-control.tsx`, `photo-manager.tsx`, `price-estimate-card.tsx`, `simulated-badge.tsx`, `source-note.tsx`, `docs/panduan-pengelola.md`.
   - Test: susunan HP dan dua kolom desktop; segmen status tersimpan saat diketuk dengan notifikasi; tanggal tersedia hanya saat Terisi dan "Simpan tanggal" dengan penolakan di luar rentang (`catalog-reach` tetap lulus); isian data yang belum disimpan tetap ada setelah status diketuk; bilah "Simpan perubahan" hanya data dan fasilitas; verifikasi tanpa harga ditolak dan segmen kembali; keaktifan dan foto lengkap (`rooms-photos`, `photo-upload-body`); `kost-ml` mati (`price-prediction`, `ml-down`); kode tidak ditemukan. Ganti selektor "Simpan status", "Tandai terverifikasi", "Kembalikan ke draf" (`catalog-reach`, `dashboard`, `main-flow`, `maintenance-log`, `rooms-panel`, `kost-faq`).
 

@@ -147,6 +147,16 @@ html:has([data-panel-save-bar]) {
   scroll-padding-bottom: 160px;
 }
 
+/* panel-figma-v4 R13.2, K15 ([turunan PF25]): below 1024 px the status notice
+   sits 88 px up, above the bottom tabs. The add-room and edit pages have no
+   bottom tabs but a save bar about 96 px tall, so there the notice goes above
+   the bar. */
+@media (width < 64rem) {
+  html:has([data-panel-save-bar]) [data-status-toast] {
+    bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+}
+
 /* public-figma-v4 R16.2 (Task 10): the same room under the bottom bar of the
    home page, which shows below 768 px only. */
 @media (max-width: 767px) {

@@ -41,6 +41,7 @@ export function StatusToast({
   return (
     <div
       aria-live="polite"
+      data-status-toast=""
       className="pointer-events-none fixed inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] z-50 lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[420px] print:hidden"
     >
       {notice ? (

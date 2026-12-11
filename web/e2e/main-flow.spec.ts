@@ -25,8 +25,12 @@ const SIGN_IN_URL = /\/pengelola\/masuk$/;
 const NOT_FOUND_TEXT = "Kamar atau halaman tidak ditemukan.";
 const EMPTY_TEXT = "Belum ada kamar yang bisa ditampilkan.";
 
-const statusForm = (page: Page) => page.getByRole("form", { name: "Status kamar" });
+// panel-figma-v4 Task 11 (R13.2, R13.6): the status and verification
+// segments of the edit page, saved on tap.
+const statusSegment = (page: Page) => page.getByRole("radiogroup", { name: `Status kamar ${CODE}` });
 const verification = (page: Page) => page.getByRole("region", { name: "Verifikasi" });
+const verificationRadio = (page: Page, name: "Draf" | "Terverifikasi") =>
+  page.getByRole("radiogroup", { name: `Verifikasi kamar ${CODE}` }).getByRole("radio", { name, exact: true });
 const card = (page: Page) => page.locator(`[data-testid="room-card"][data-code="${CODE}"]`);
 
 async function storedRoom(): Promise<Record<string, unknown>> {
@@ -34,10 +38,13 @@ async function storedRoom(): Promise<Record<string, unknown>> {
 }
 
 async function saveStatus(page: Page, label: "Tersedia" | "Terisi"): Promise<void> {
-  const form = statusForm(page);
-  await form.getByLabel(label, { exact: true }).check();
-  await form.getByRole("button", { name: "Simpan status" }).click();
-  await expect(form.getByRole("status")).toHaveText(`Status tersimpan: ${label}.`);
+  const option = statusSegment(page).getByRole("radio", { name: label, exact: true });
+  await option.click();
+  await expect(option).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("[data-status-toast]")).toContainText(`Status ${CODE} disimpan. Katalog sudah diperbarui.`);
+  await expect
+    .poll(async () => (await db().doc(`rooms/${CODE}`).get()).get("status"))
+    .toBe(label === "Tersedia" ? "available" : "occupied");
 }
 
 test.beforeEach(async () => {
@@ -89,7 +96,7 @@ test("main flow at 360 px: sign in, add and publish a room, see it in the catalo
   expect(entry?.id).toBeTruthy();
 
   // 4. Marks it verified, then available.
-  await verification(page).getByRole("button", { name: "Tandai terverifikasi" }).click();
+  await verificationRadio(page, "Terverifikasi").click();
   await expect(verification(page).getByRole("status")).toHaveText("Kamar ditandai terverifikasi.");
   await saveStatus(page, "Tersedia");
   const available = await storedRoom();
@@ -159,8 +166,9 @@ test("main flow at 360 px: sign in, add and publish a room, see it in the catalo
   // 8. Back to a draft: the room leaves the catalogue and its page is not
   // found (R8.2).
   await page.goto(`/pengelola/kamar/${CODE}`);
-  await verification(page).getByRole("button", { name: "Kembalikan ke draf" }).click();
-  await expect(verification(page).getByTestId("verification-status")).toHaveText("Draf");
+  await verificationRadio(page, "Draf").click();
+  await expect(verification(page).getByRole("status")).toHaveText("Kamar dikembalikan ke draf.");
+  await expect(verificationRadio(page, "Draf")).toHaveAttribute("aria-checked", "true");
   await page.goto("/");
   await expect(page.getByTestId("catalog-empty")).toHaveText(EMPTY_TEXT);
   await expect(card(page)).toHaveCount(0);

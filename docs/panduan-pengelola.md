@@ -158,10 +158,12 @@ Halaman **Kamar** (tab **Kamar**, alamat `[alamat situs]/pengelola/kamar`) memua
 
 ## 4. Mengubah data kamar
 
+Halaman kamar (judul **Kamar [kode]**) terdiri dari kartu-kartu putih dengan urutan: **Status kamar**, **Foto kamar**, **Data kamar**, **Fasilitas kamar**, **Perkiraan harga pasar** (berlabel **Internal**), **Verifikasi**, **Keaktifan**, dan **Sumber data**. Di laptop, empat kartu pertama ada di kolom kiri dan empat lainnya di kolom kanan. Bila kamar sudah tampil di katalog, di kanan atas ada tombol **Lihat publik** yang membuka halaman kamar untuk calon penghuni di tab baru; bila belum, tertulis **Belum tampil di katalog**. Setiap kartu menyimpan sendiri, jadi isian yang sedang diketik di **Data kamar** tidak hilang saat Anda mengubah status atau verifikasi.
+
 1. Buka menu **Kamar**, lalu ketuk kamar yang ingin diubah.
-2. Gulir ke bawah ke bagian **Data kamar**.
-3. Ubah kolom yang perlu (nama kamar, tipe kamar, harga per bulan, letak kamar, AC, atau fasilitas). **Kode kamar tidak bisa diubah.**
-4. Ketuk tombol **Simpan perubahan**.
+2. Gulir ke kartu **Data kamar** dan **Fasilitas kamar**. Kode kamar tampil di kotak bergembok dengan keterangan `"Kode tidak bisa diubah setelah kamar dibuat."`
+3. Ubah kolom yang perlu (nama kamar, tipe kamar, harga per bulan, ukuran, letak kamar, pendingin, atau fasilitas).
+4. Ketuk tombol **Simpan perubahan** di bilah bawah. Bilah ini hanya untuk kartu **Data kamar** dan **Fasilitas kamar**; di bawah tombolnya tertulis kapan kamar terakhir disimpan (**Terakhir disimpan** ...).
 5. Jika berhasil, muncul pesan `"Perubahan tersimpan."` dan katalog langsung ikut berubah.
 6. Jika tidak ada kolom yang diubah saat menekan simpan, akan muncul pesan:
    > "Belum ada kolom yang diubah. Ubah minimal satu kolom."
@@ -201,7 +203,7 @@ Artinya, foto urutan pertama akan menjadi foto utama di katalog dan gambar yang 
 
 ### Mengunggah foto baru
 
-1. Buka halaman kamar yang diinginkan, lalu gulir ke bagian **Foto** hingga kotak **Tambah foto**.
+1. Buka halaman kamar yang diinginkan, lalu gulir ke kartu **Foto kamar** (tepat di bawah kartu status) hingga kotak **Tambah foto**.
 2. Ketuk tombol **Pilih foto**, lalu pilih satu foto dari galeri atau kamera HP.
    - Format yang diterima: **JPEG, PNG, atau WebP**.
    - Di bawah tombol akan muncul nama foto yang dipilih (sebelum memilih tertulis `"Belum ada foto dipilih."`).
@@ -232,20 +234,18 @@ Artinya, foto urutan pertama akan menjadi foto utama di katalog dan gambar yang 
 
 ## 6. Memperbarui status kamar (dan kenapa perlu rutin)
 
-Bagian **Status** diletakkan paling atas di halaman kamar agar cepat diubah dari HP.
+Kartu **Status kamar** diletakkan paling atas di halaman kamar agar cepat diubah dari HP.
 
 ![Tampilan bagian Status kamar di HP](panduan/04-ubah-status.png)
 
 ### Cara mengubah status kamar
 
+Sejak 12 Desember 2026, status di halaman kamar diubah dengan cara yang sama seperti di daftar kamar:
+
 1. Buka menu **Kamar**, lalu ketuk kamar yang ingin diperbarui.
-2. Di bagian **Status**, lihat **Status sekarang:** dan waktu terakhir diperbarui.
-3. Di bawah **Ubah status**, pilih salah satu:
-   - **Tersedia**
-   - **Terisi**
-   - **Belum terkonfirmasi**
-4. Ketuk tombol **Simpan status**.
-5. Jika berhasil, muncul pesan `"Status tersimpan: ..."` bersama status barunya, dan tanggal pembaruan langsung berubah ke waktu sekarang (WIB).
+2. Di kartu **Status kamar**, status yang tersimpan tampil terpilih, dan di bawahnya tertulis waktu terakhir diperbarui (`Diperbarui ...`).
+3. Ketuk **Tersedia**, **Terisi**, atau **Belum** (belum terkonfirmasi). Pilihan baru langsung tersimpan; tidak ada tombol simpan. Mengetuk status yang sudah terpilih tidak mengubah apa pun.
+4. Di bawah layar muncul `"Status [kode] disimpan. Katalog sudah diperbarui."` dengan tombol **Urungkan**, dan waktu pembaruan langsung berubah ke waktu sekarang (WIB).
 
 ### Mengubah status langsung dari daftar kamar
 
@@ -268,10 +268,10 @@ Catatan:
 
 Kamar yang sedang terisi tetap bisa dipasarkan bila Anda sudah tahu kapan kamar itu kosong lagi (misalnya penghuni sudah pamit akan pindah akhir bulan).
 
-1. Di bawah **Ubah status**, pilih **Terisi**. Muncul kolom **Tersedia mulai (opsional)** dengan keterangan `"Isi bila kamar terisi ini sudah pasti kosong lagi pada tanggal itu. Tanggal tampil di katalog sampai lewat."`
-2. Pilih tanggalnya, paling cepat hari ini dan paling lambat 6 bulan ke depan, lalu ketuk **Simpan status**.
-3. Pesan berhasil menyebut tanggalnya, misalnya "Status tersimpan: Terisi, tersedia mulai 12 Januari 2027.", dan di bawah status sekarang tertulis **Tersedia mulai** beserta tanggalnya.
-4. Biarkan kolom kosong bila tanggalnya belum pasti. Memilih **Tersedia** atau **Belum terkonfirmasi** selalu menghapus tanggal ini.
+1. Di kartu **Status kamar**, ketuk **Terisi** bila kamar belum berstatus terisi. Setelah tersimpan, muncul kolom **Tersedia mulai (opsional)** dengan keterangan `"Isi bila kamar terisi ini sudah pasti kosong lagi pada tanggal itu. Tanggal tampil di katalog sampai lewat."` Kolom ini hanya muncul untuk kamar terisi.
+2. Pilih tanggalnya, paling cepat hari ini dan paling lambat 6 bulan ke depan, lalu ketuk tombol bergaris **Simpan tanggal**.
+3. Pesan berhasil di kartu itu menyebut tanggalnya, misalnya "Tanggal tersimpan: tersedia mulai 12 Januari 2027.", dan di atas kolom tertulis **Tersedia mulai** beserta tanggalnya.
+4. Biarkan kolom kosong bila tanggalnya belum pasti. Untuk menghapus tanggal, kosongkan kolom lalu ketuk **Simpan tanggal** (muncul `"Tanggal tersedia dikosongkan."`). Mengubah status ke **Tersedia** atau **Belum** selalu menghapus tanggal ini.
 
 Pesan yang mungkin muncul:
 
@@ -284,7 +284,7 @@ Selama tanggal itu belum lewat, katalog dan halaman kamar menampilkan **Tersedia
 ### Kenapa status perlu diperbarui rutin?
 
 - Calon penghuni melihat tanggal terakhir status diperbarui di katalog. Jika tanggalnya masih baru, calon penghuni lebih percaya bahwa kamar memang benar masih kosong dan tidak ragu menghubungi Anda.
-- Meskipun status kamar tidak berubah (misalnya minggu ini masih tetap **Tersedia** atau masih tetap **Terisi**), Anda tetap bisa memilih status yang sama lalu mengetuk **Simpan status**.
+- Meskipun status kamar tidak berubah (misalnya minggu ini masih tetap **Tersedia** atau masih tetap **Terisi**), ketuk tombol bergaris **Status masih benar** di bawah pilihan status di halaman kamar. Status yang sama tersimpan ulang dengan waktu baru, dan muncul `"Status [kode] disimpan. Katalog sudah diperbarui."` (tanpa **Urungkan**). Tanggal tersedia yang belum lewat tetap tersimpan; yang sudah lewat dikosongkan dan pesannya menyebut hal itu.
 - Seperti keterangan di layar: `"Menyimpan status yang sama tetap memperbarui waktunya, sebagai tanda status sudah dipastikan ulang."`
 
 ---
@@ -302,13 +302,13 @@ Penjelasan di layar: `"Kamar draf tidak tampil di katalog. Kamar terverifikasi t
 
 1. Pastikan data kamar (terutama **Harga per bulan (rupiah)**) sudah benar dan sudah disimpan.
    - Jika harga masih kosong, sistem akan menolak dengan pesan: `"Isi harga per bulan sebelum kamar ditandai terverifikasi."`
-2. Gulir ke bagian **Verifikasi**.
-3. Ketuk tombol **Tandai terverifikasi**.
-4. Jika berhasil, muncul pesan `"Kamar ditandai terverifikasi."` dan kamar langsung muncul di katalog.
+2. Gulir ke kartu **Verifikasi**. Di sana ada dua pilihan, **Draf** dan **Terverifikasi**; yang tersimpan tampil terpilih (biru muda dengan tanda centang).
+3. Ketuk **Terverifikasi**. Pilihan langsung tersimpan; tidak ada tombol simpan.
+4. Jika berhasil, muncul pesan `"Kamar ditandai terverifikasi."` dan kamar langsung muncul di katalog. Jika ditolak (misalnya harga belum diisi), pilihan kembali ke **Draf** dan pesan penolakan muncul di kartu itu.
 
 ### Cara menyembunyikan sementara kamar ke draf
 
-1. Di bagian **Verifikasi**, ketuk tombol **Kembalikan ke draf**.
+1. Di kartu **Verifikasi**, ketuk **Draf**.
 2. Muncul pesan `"Kamar dikembalikan ke draf."`. Kamar langsung hilang dari katalog, tetapi seluruh data dan fotonya tetap aman tersimpan.
 
 ---
@@ -334,7 +334,7 @@ Sejak 8 Desember 2026, daftar kamar secara bawaan hanya menampilkan kamar yang t
    > "Bila diaktifkan kembali, status kamar menjadi Belum terkonfirmasi dengan waktu baru. Status verifikasinya tetap."
 3. Ketuk tombol **Aktifkan kembali**.
 4. Muncul pesan `"Kamar aktif lagi dengan status Belum terkonfirmasi."`.
-5. Setelah itu, periksa kembali apakah kamar kosong atau terisi, lalu perbarui di bagian **Status**. (Status otomatis dibuat **Belum terkonfirmasi** agar kamar lama tidak langsung tampil sebagai tersedia sebelum Anda memastikan.)
+5. Setelah itu, periksa kembali apakah kamar kosong atau terisi, lalu perbarui di kartu **Status kamar**. (Status otomatis dibuat **Belum terkonfirmasi** agar kamar lama tidak langsung tampil sebagai tersedia sebelum Anda memastikan.)
 
 ---
 

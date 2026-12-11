@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { wibDate } from "@/lib/server/day";
-import { statusSavedText, statusUndoneText, undoStatusInput, wibDateOf } from "@/lib/undo-status";
+import { statusConfirmedText, statusSavedText, statusUndoneText, undoStatusInput, wibDateOf } from "@/lib/undo-status";
 
 // panel-figma-v4 Task 9 (R11.5 to R11.8, R11.11, R15.2; [turunan PF23]): the
 // input of "Urungkan" after a status change from the room list, the texts of
@@ -71,17 +71,27 @@ describe("the notice texts", () => {
       "Status CONTOH-01 dikembalikan ke Terisi. Tanggal tersedia lama (1 Desember 2026) sudah lewat, jadi dikosongkan.",
     );
   });
+
+  it('gives "Status masih benar" the saved text, with the passed date when it is dropped (R13.13)', () => {
+    expect(statusConfirmedText("CONTOH-01", null)).toBe(statusSavedText("CONTOH-01"));
+    expect(statusConfirmedText("CONTOH-01", "2026-12-01")).toBe(
+      "Status CONTOH-01 disimpan. Katalog sudah diperbarui. Tanggal tersedia lama (1 Desember 2026) sudah lewat, jadi dikosongkan.",
+    );
+  });
 });
 
 describe("the row's Server Action", () => {
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
+  // panel-figma-v4 Task 11: the row and the edit page share one hook.
   it("calls setRoomStatusAction of the panel's actions.ts, the action of the edit page, through callAction", () => {
-    const row = read("components/rooms/room-row-status.tsx");
-    expect(row).toContain('import { setRoomStatusAction } from "@/app/pengelola/(panel)/actions";');
-    expect(row).toMatch(/callAction\(setRoomStatusAction, \{ code, status: next, availableFrom: null \}\)/);
-    expect(row).toMatch(/callAction\(setRoomStatusAction, input\)/);
-    expect(read("components/rooms/status-control.tsx")).toContain("callAction(setRoomStatusAction,");
+    const hook = read("components/rooms/use-room-status-save.ts");
+    expect(hook).toContain('import { setRoomStatusAction } from "@/app/pengelola/(panel)/actions";');
+    expect(hook).toMatch(/callAction\(setRoomStatusAction, \{ code, status: next, availableFrom: null \}\)/);
+    expect(hook).toMatch(/callAction\(setRoomStatusAction, input\)/);
+    expect(read("components/rooms/room-row-status.tsx")).toContain('from "./use-room-status-save"');
+    expect(read("components/rooms/room-edit-status.tsx")).toContain('from "./use-room-status-save"');
+    expect(read("components/rooms/room-edit-status.tsx")).toContain("callAction(setRoomStatusAction,");
   });
 
   it("is wrapped in adminAction with the repository's setRoomStatus and the catalogue revalidation", () => {

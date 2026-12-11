@@ -149,25 +149,28 @@ test.describe("the date form on the edit page (R2)", () => {
       await atSize(page, viewport);
       await signInAsManager(context);
       await page.goto("/pengelola/kamar/E2E-CR-F1");
-      const status = page.getByRole("form", { name: "Status kamar" });
+      // panel-figma-v4 Task 11 (R13.3, R13.4, Q4): the status is saved on tap
+      // of its segment; the date shows only for a stored "Terisi" and is
+      // saved with its own button "Simpan tanggal".
+      const status = page.getByRole("region", { name: "Status kamar" });
+      const segment = page.getByRole("radiogroup", { name: "Status kamar E2E-CR-F1" });
       const field = status.getByLabel(AVAILABLE_FROM_FIELD_LABEL);
       await expect(field).toHaveCount(0);
 
-      await status.getByLabel("Terisi", { exact: true }).check();
+      await segment.getByRole("radio", { name: "Terisi", exact: true }).click();
       await expect(field).toBeVisible();
       await expect(field).toHaveAttribute("min", TODAY);
       await expect(field).toHaveAttribute("max", addCalendarMonths(TODAY, 6));
       await checkPhone(page, viewport);
 
       await field.fill(SOON);
-      await status.getByRole("button", { name: "Simpan status" }).click();
-      await expect(status.getByRole("status")).toHaveText(`Status tersimpan: Terisi, ${savedAvailableFromText(SOON)}.`);
+      await status.getByRole("button", { name: "Simpan tanggal" }).click();
+      await expect(status.getByRole("status")).toHaveText(`Tanggal tersimpan: ${savedAvailableFromText(SOON)}.`);
       await expect(status.getByTestId("stored-available-from")).toHaveText(availableFromText(SOON));
 
       // Another status saves no date (R2.4).
-      await status.getByLabel("Tersedia", { exact: true }).check();
+      await segment.getByRole("radio", { name: "Tersedia", exact: true }).click();
       await expect(field).toHaveCount(0);
-      await status.getByRole("button", { name: "Simpan status" }).click();
       await expect(status.getByTestId("stored-available-from")).toHaveCount(0);
       await page.goto("/kamar/E2E-CR-F1");
       await expect(page.getByTestId("available-from")).toHaveCount(0);

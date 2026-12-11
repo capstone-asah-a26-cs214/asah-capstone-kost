@@ -180,10 +180,9 @@ test.describe("the dashboard agrees with the room list and the catalogue (room-d
     expect((await dashboardNumbers(page)).boxes).toEqual({ available: 2, unconfirmed: 2, occupied: 1 });
 
     await page.goto("/pengelola/kamar/E2E-R-A1");
-    const form = page.getByRole("form", { name: "Status kamar" });
-    await form.getByLabel("Terisi", { exact: true }).check();
-    await form.getByRole("button", { name: "Simpan status" }).click();
-    await expect(form.getByRole("status")).toHaveText("Status tersimpan: Terisi.");
+    // panel-figma-v4 Task 11 (R13.2): the status segment, saved on tap.
+    await page.getByRole("radiogroup", { name: "Status kamar E2E-R-A1" }).getByRole("radio", { name: "Terisi", exact: true }).click();
+    await expect(page.locator("[data-status-toast]")).toContainText("Status E2E-R-A1 disimpan. Katalog sudah diperbarui.");
 
     const after = await dashboardNumbers(page);
     expect(after).toEqual({ total: 5, drafts: 2, boxes: { available: 1, unconfirmed: 2, occupied: 2 } });

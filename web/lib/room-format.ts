@@ -27,8 +27,12 @@ export function acLabel(hasAc: boolean): string {
 // the default text; the room page, the link preview, the manager's pages,
 // and the chatbot when it needs one all call this.
 export function photoAltText(code: string, altText: string | null): string {
-  return altText ? altText : `Foto kamar ${code}`;
+  return altText ? altText : `${PHOTOS_TITLE} ${code}`;
 }
+
+// panel-figma-v4 R13.1 (Figma 28:438): the title of the photo card of the
+// edit page, the same words as the default text above, so both stay here.
+export const PHOTOS_TITLE = "Foto kamar";
 
 // Labels of the three statuses (room-management R4.1). "Belum terkonfirmasi"
 // never reads or looks like "Tersedia" (R1.4, R4.5).

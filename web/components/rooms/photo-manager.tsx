@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
+import { secondaryButtonClass } from "@/components/ui/form-styles";
 import { resizeForUpload } from "@/lib/photo-resize";
 import { photoAltText } from "@/lib/room-format";
 import { MAX_PHOTOS_PER_ROOM, PHOTO_ALT_TEXT_MAX_LENGTH } from "@/lib/schemas/photo";
@@ -112,7 +113,10 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
 
       {photos.length > 0 && <PhotoList code={code} photos={photos} />}
 
-      <form ref={form} onSubmit={upload} aria-label="Unggah foto" className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
+      {/* panel-figma-v4 R13.7 ([turunan PF25]): inside the white photo card, the upload part sits on the page ground; "Pilih foto" has a
+          dashed edge (Figma 28:438) and "Unggah foto" is outlined, so
+          "Simpan perubahan" stays the page's one filled button. */}
+      <form ref={form} onSubmit={upload} aria-label="Unggah foto" className="space-y-3 rounded-xl border border-card-line bg-page p-3">
         <h3 className="text-base font-semibold">Tambah foto</h3>
         <p role="note" className="text-sm text-ink-2">
           {PHOTO_REMINDER}
@@ -127,7 +131,7 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
             <label
               htmlFor={fileId}
               data-testid="photo-picker"
-              className="relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink group-disabled:cursor-not-allowed group-disabled:text-ink-3 group-disabled:hover:border-control-line"
+              className="relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink group-disabled:cursor-not-allowed group-disabled:text-ink-3 group-disabled:hover:border-control-line"
             >
               {PICK_PHOTO_LABEL}
               <input
@@ -161,10 +165,7 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
               className="mt-1 min-h-12 w-full min-w-0 rounded-xl border border-control-line bg-surface px-3.5 text-base text-ink"
             />
           </div>
-          <button
-            type="submit"
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong disabled:bg-ink-3"
-          >
+          <button type="submit" className={`${secondaryButtonClass} w-full`}>
             {state.kind === "working" ? state.text : "Unggah foto"}
           </button>
         </fieldset>

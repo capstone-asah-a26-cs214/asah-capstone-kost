@@ -449,6 +449,13 @@ Kepala gelap lama (A13, 9 tautan dan "Keluar") dan token `panel-bg`, `panel-ink`
   - Chip pilihan: radio asli selebar chip (`appearance: none`) di dalam label `chipClass`; terpilih Lembut (`primary-soft`, garis 1,5 px `primary-strong`), tidak terpilih putih bergaris `control-line`; 44 px; cincin fokus akar pada radio. Label pilihan tetap "Ada AC"/"Tanpa AC".
   - Bilah simpan menempel di dasar layar (`data-panel-save-bar`, putih, garis atas, bayangan): pesan form, tombol Biru Besar "Simpan kamar" (260 px mulai 1024 px), dan "Kamar baru tersimpan sebagai draf. Foto ditambahkan sesudah kamar tersimpan." `scroll-padding-bottom: 160px` di halaman yang memuat bilah ini, supaya isian yang difokus tidak tertutup.
   - Kolom v4 (`textFieldClass`: 48 px, latar `page`, garis `control-line`, fokus garis `primary`), label 13/18, petunjuk 12/16 `ink-3` di bawah kolom. Isian, validasi, dan pesan tidak berubah.
+- **Sejak `panel-figma-v4` Task 11 (R13, K15, K16, Q4, Q5, [turunan PF25]; Figma `28:438`, `86:744`): Ubah kamar `/pengelola/kamar/[kode]`.**
+  - Tanpa navigasi bawah di bawah 1024 px. Kepala: tautan Kembali yang sama dengan Tambah kamar, label kecil "Ubah kamar" (HP), H1 "Kamar [kode]", tautan Lembut "Lihat publik" berikon mata (tab baru) hanya untuk kamar di katalog, selain itu "Belum tampil di katalog".
+  - Delapan kartu putih (`EditCard`, `data-edit-section`) dalam satu urutan HTML: Status kamar, Foto kamar, Data kamar, Fasilitas kamar, Perkiraan harga pasar (label "Internal" Lembut), Verifikasi, Keaktifan, Sumber data. Mulai 1024 px dua kolom `minmax(0,1fr) 340px`: empat pertama di kiri, empat lainnya di kanan, tanpa CSS `order` (koreksi `86:744`: Foto di kiri).
+  - Status: segmen tiga status yang sama dengan daftar kamar (simpan saat diketuk, notifikasi dengan "Urungkan"), "Diperbarui ...", dan tombol Garis 44 px "Status masih benar". Untuk kamar Terisi saja: kolom tanggal v4 dan tombol Garis "Simpan tanggal".
+  - Verifikasi: segmen dua pilihan Draf/Terverifikasi 44 px; terpilih Lembut berikon centang, tidak pernah biru berisi.
+  - Data kamar: kode dalam kotak terkunci `primary-soft` berikon gembok (bukan kolom). Bilah simpan di dalam form, menempel selama kartu Data atau Fasilitas terlihat: "Simpan perubahan" Biru Besar dan "Terakhir disimpan ...". Satu-satunya tombol isi di halaman: "Unggah foto" dan "Aktifkan kembali" menjadi Garis, "Ya, nonaktifkan" bergaris merah, "Pilih foto" bergaris putus.
+  - Di bawah 1024 px, notifikasi status di halaman yang memuat bilah simpan naik ke 112 px dari dasar (`[data-status-toast]`), di atas bilah.
 
 ### Dashboard `/pengelola` (`room-dashboard`)
 

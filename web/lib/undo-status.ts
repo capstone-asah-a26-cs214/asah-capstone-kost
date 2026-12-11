@@ -39,9 +39,19 @@ export function statusSavedText(code: string): string {
   return `Status ${code} disimpan. Katalog sudah diperbarui.`;
 }
 
+function droppedDateText(droppedDate: string): string {
+  return `Tanggal tersedia lama (${formatAvailableFrom(droppedDate)}) sudah lewat, jadi dikosongkan.`;
+}
+
 export function statusUndoneText(code: string, status: RoomStatus, droppedDate: string | null): string {
   const base = `Status ${code} dikembalikan ke ${ROOM_STATUS_LABELS[status]}.`;
-  return droppedDate === null
-    ? base
-    : `${base} Tanggal tersedia lama (${formatAvailableFrom(droppedDate)}) sudah lewat, jadi dikosongkan.`;
+  return droppedDate === null ? base : `${base} ${droppedDateText(droppedDate)}`;
+}
+
+// panel-figma-v4 R13.13, K15: the notice of "Status masih benar" on the edit
+// page. The same text as a status saved from the segment; a stored date that
+// has passed is not sent again, and the notice says so.
+export function statusConfirmedText(code: string, droppedDate: string | null): string {
+  const base = statusSavedText(code);
+  return droppedDate === null ? base : `${base} ${droppedDateText(droppedDate)}`;
 }

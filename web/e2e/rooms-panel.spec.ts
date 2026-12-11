@@ -612,13 +612,17 @@ test.describe("the edit page /pengelola/kamar/{code} (room-management task 11)",
     // A web-first assertion that retries: "Perkiraan harga pasar" streams in
     // through Suspense, so a one-time allInnerTexts() read could miss it
     // (catalog-reach R10.2, the intermittent failure).
+    // panel-figma-v4 Task 11 (R13.1, K16): eight cards, in the order of
+    // Figma 28:438.
     await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-      "Status",
+      "Status kamar",
+      "Foto kamar",
       "Data kamar",
+      "Fasilitas kamar",
       "Perkiraan harga pasar",
       "Verifikasi",
       "Keaktifan",
-      "Foto",
+      "Sumber data",
     ]);
 
     const form = editForm(page);
@@ -764,7 +768,15 @@ test.describe("the edit page /pengelola/kamar/{code} (room-management task 11)",
   });
 });
 
-const statusForm = (page: Page) => page.getByRole("form", { name: "Status kamar" });
+// panel-figma-v4 Task 11 (R13.2, R13.6; [turunan PF25]): the status card with
+// the segment of the room list, the layout's notice, and the verification
+// segment of the edit page.
+const statusCard = (page: Page) => page.getByRole("region", { name: "Status kamar" });
+const statusRadio = (page: Page, code: string, name: string) =>
+  page.getByRole("radiogroup", { name: `Status kamar ${code}` }).getByRole("radio", { name, exact: true });
+const statusNotice = (page: Page) => page.locator("[data-status-toast]");
+const verificationRadio = (page: Page, code: string, name: "Draf" | "Terverifikasi") =>
+  page.getByRole("radiogroup", { name: `Verifikasi kamar ${code}` }).getByRole("radio", { name, exact: true });
 
 const PUBLIC_NOT_FOUND = "Kamar atau halaman tidak ditemukan.";
 
@@ -792,6 +804,9 @@ async function storedTimeText(code: string, field: "statusUpdatedAt", form: "ful
 }
 
 test.describe("status, verification, and activity on the edit page (room-management task 12)", () => {
+  // panel-figma-v4 Task 11 (R13.2, R13.13, K15): the status is the segment of
+  // the room list, saved on tap; "Status masih benar" saves the same status
+  // again. Replaces the radio rows with "Simpan status".
   test("saves each of the three statuses with its time, and the same status again with a new time (R4.1 to R4.3, R4.7)", async ({
     page,
     context,
@@ -799,11 +814,10 @@ test.describe("status, verification, and activity on the edit page (room-managem
     await seedRoom("E2E-RM-STATUS", { status: "unconfirmed", statusUpdatedAt: OLD_STATUS_TIME, statusSource: "interview" });
     await signInAsManager(context);
     await page.goto("/pengelola/kamar/E2E-RM-STATUS");
-    const form = statusForm(page);
-    await expect(form.getByTestId("current-status")).toHaveText("Belum terkonfirmasi");
-    await expect(form.getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_TEXT}`);
-    for (const label of ["Tersedia", "Terisi", "Belum terkonfirmasi"]) await expect(form.getByLabel(label)).toBeVisible();
-    await expect(form.getByLabel("Belum terkonfirmasi")).toBeChecked();
+    const card = statusCard(page);
+    await expect(statusRadio(page, "E2E-RM-STATUS", "Belum terkonfirmasi")).toHaveAttribute("aria-checked", "true");
+    await expect(card.getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_TEXT}`);
+    for (const label of ["Tersedia", "Terisi", "Belum terkonfirmasi"]) await expect(statusRadio(page, "E2E-RM-STATUS", label)).toBeVisible();
     await expectPhoneReady(page);
 
     for (const [label, value] of [
@@ -812,37 +826,45 @@ test.describe("status, verification, and activity on the edit page (room-managem
       ["Belum terkonfirmasi", "unconfirmed"],
     ] as const) {
       const before = (await db().doc("rooms/E2E-RM-STATUS").get()).get("statusUpdatedAt") as Timestamp;
-      await form.getByLabel(label).check();
-      await form.getByRole("button", { name: "Simpan status" }).click();
-      await expect(form.getByRole("status")).toHaveText(`Status tersimpan: ${label}.`);
-      await expect(form.getByTestId("current-status")).toHaveText(label);
+      await statusRadio(page, "E2E-RM-STATUS", label).click();
+      await expect.poll(async () => (await db().doc("rooms/E2E-RM-STATUS").get()).get("status")).toBe(value);
+      await expect(statusNotice(page)).toContainText("Status E2E-RM-STATUS disimpan. Katalog sudah diperbarui.");
+      await expect(statusNotice(page).getByRole("button", { name: "Urungkan" })).toBeVisible();
+      await expect(statusRadio(page, "E2E-RM-STATUS", label)).toHaveAttribute("aria-checked", "true");
       const stored = (await db().doc("rooms/E2E-RM-STATUS").get()).data()!;
-      expect(stored.status).toBe(value);
       // A room that is not simulated gets the manager as its status source.
       expect(stored.statusSource).toBe("manager");
       expect((stored.statusUpdatedAt as Timestamp).toMillis()).toBeGreaterThan(before.toMillis());
-      await expect(form.getByTestId("status-time")).toHaveText(`Diperbarui ${await storedTimeText("E2E-RM-STATUS", "statusUpdatedAt")}`);
+      await expect(card.getByTestId("status-time")).toHaveText(`Diperbarui ${await storedTimeText("E2E-RM-STATUS", "statusUpdatedAt")}`);
     }
     await expect(page.getByTestId("status-source")).toHaveText("Pengelola");
 
-    // The same status again renews its time (R4.3).
+    // The same status again renews its time (R4.3), with "Status masih
+    // benar" (K15); tapping the chosen option sends nothing.
+    const sent = actionRequests(page);
     const before = (await db().doc("rooms/E2E-RM-STATUS").get()).get("statusUpdatedAt") as Timestamp;
-    await form.getByRole("button", { name: "Simpan status" }).click();
+    await statusRadio(page, "E2E-RM-STATUS", "Belum terkonfirmasi").click();
+    await card.getByRole("button", { name: "Status masih benar" }).click();
     await expect.poll(async () => ((await db().doc("rooms/E2E-RM-STATUS").get()).get("statusUpdatedAt") as Timestamp).toMillis()).toBeGreaterThan(
       before.toMillis(),
     );
     expect((await db().doc("rooms/E2E-RM-STATUS").get()).get("status")).toBe("unconfirmed");
+    expect(sent).toHaveLength(1);
+    expect(actionInput(sent[0])).toEqual({ code: "E2E-RM-STATUS", status: "unconfirmed", availableFrom: null });
+    // The notice of "Status masih benar" has no "Urungkan".
+    await expect(statusNotice(page).getByRole("button", { name: "Urungkan" })).toHaveCount(0);
+    await expect(statusNotice(page)).toContainText("Status E2E-RM-STATUS disimpan. Katalog sudah diperbarui.");
+    await expect(card.getByTestId("status-time")).toHaveText(`Diperbarui ${await storedTimeText("E2E-RM-STATUS", "statusUpdatedAt")}`);
   });
 
   test("keeps the sources of a simulated room when its status changes (R4.8)", async ({ page, context }) => {
     await seedRoom("E2E-RM-STSIM", { dataSource: "simulated", statusSource: "simulated", status: "available" });
     await signInAsManager(context);
     await page.goto("/pengelola/kamar/E2E-RM-STSIM");
-    await statusForm(page).getByLabel("Terisi").check();
-    await statusForm(page).getByRole("button", { name: "Simpan status" }).click();
-    await expect(statusForm(page).getByRole("status")).toHaveText("Status tersimpan: Terisi.");
-    await expect(statusForm(page).getByTestId("current-status")).toHaveText("Terisi");
-    expect((await db().doc("rooms/E2E-RM-STSIM").get()).data()).toMatchObject({
+    await statusRadio(page, "E2E-RM-STSIM", "Terisi").click();
+    await expect(statusNotice(page)).toContainText("Status E2E-RM-STSIM disimpan.");
+    await expect(statusRadio(page, "E2E-RM-STSIM", "Terisi")).toHaveAttribute("aria-checked", "true");
+    await expect.poll(async () => (await db().doc("rooms/E2E-RM-STSIM").get()).data()).toMatchObject({
       status: "occupied",
       dataSource: "simulated",
       statusSource: "simulated",
@@ -854,26 +876,22 @@ test.describe("status, verification, and activity on the edit page (room-managem
     await seedRoom("E2E-RM-STGAGAL", { status: "available", statusUpdatedAt: OLD_STATUS_TIME });
     await signInAsManager(context);
     await page.goto("/pengelola/kamar/E2E-RM-STGAGAL");
-    const form = statusForm(page);
+    const card = statusCard(page);
 
     await page.route("**/pengelola/kamar/E2E-RM-STGAGAL", (route) =>
       route.request().method() === "POST" ? route.abort("internetdisconnected") : route.fallback(),
     );
-    await form.getByLabel("Terisi").check();
-    await form.getByRole("button", { name: "Simpan status" }).click();
-    await expect(form.getByRole("alert")).toContainText("Permintaan tidak sampai ke server");
-    await expect(form.getByTestId("current-status")).toHaveText("Tersedia");
-    await expect(form.getByLabel("Tersedia", { exact: true })).toBeChecked();
-    await expect(form.getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_TEXT}`);
+    await statusRadio(page, "E2E-RM-STGAGAL", "Terisi").click();
+    await expect(statusNotice(page).getByRole("alert")).toContainText("Permintaan tidak sampai ke server");
+    await expect(statusRadio(page, "E2E-RM-STGAGAL", "Tersedia")).toHaveAttribute("aria-checked", "true");
+    await expect(card.getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_TEXT}`);
     await page.unroute("**/pengelola/kamar/E2E-RM-STGAGAL");
 
     // A real failure from the server: the room went away meanwhile.
     await db().doc("rooms/E2E-RM-STGAGAL").delete();
-    await form.getByLabel("Belum terkonfirmasi").check();
-    await form.getByRole("button", { name: "Simpan status" }).click();
-    await expect(form.getByRole("alert")).toHaveText("Kamar dengan kode E2E-RM-STGAGAL tidak ditemukan.");
-    await expect(form.getByTestId("current-status")).toHaveText("Tersedia");
-    await expect(form.getByLabel("Tersedia", { exact: true })).toBeChecked();
+    await statusRadio(page, "E2E-RM-STGAGAL", "Belum terkonfirmasi").click();
+    await expect(statusNotice(page).getByRole("alert")).toHaveText("Kamar dengan kode E2E-RM-STGAGAL tidak ditemukan.");
+    await expect(statusRadio(page, "E2E-RM-STGAGAL", "Tersedia")).toHaveAttribute("aria-checked", "true");
     expect((await db().doc("rooms/E2E-RM-STGAGAL").get()).exists).toBe(false);
     await expectPhoneReady(page);
   });
@@ -890,14 +908,18 @@ test.describe("status, verification, and activity on the edit page (room-managem
     });
     await signInAsManager(context);
     await page.goto("/pengelola/kamar/E2E-RM-VERIF");
+    // panel-figma-v4 Task 11 (R13.6, Q5): the Draf/Terverifikasi segment,
+    // saved on tap, replaces "Tandai terverifikasi" and "Kembalikan ke draf".
     const section = page.getByRole("region", { name: "Verifikasi" });
-    await expect(section.getByTestId("verification-status")).toHaveText("Draf");
+    await expect(verificationRadio(page, "E2E-RM-VERIF", "Draf")).toHaveAttribute("aria-checked", "true");
     await expect(section).toContainText("Kamar draf tidak tampil di katalog.");
     await expect(section.getByTestId("simulated-badge")).toContainText("Data simulasi");
     await expectPhoneReady(page);
 
-    await section.getByRole("button", { name: "Tandai terverifikasi" }).click();
+    await verificationRadio(page, "E2E-RM-VERIF", "Terverifikasi").click();
     await expect(section.getByRole("alert")).toContainText("Isi harga per bulan sebelum kamar ditandai terverifikasi.");
+    // Refused: the segment is back on Draf.
+    await expect(verificationRadio(page, "E2E-RM-VERIF", "Draf")).toHaveAttribute("aria-checked", "true");
     expect((await db().doc("rooms/E2E-RM-VERIF").get()).get("verificationStatus")).toBe("draft");
     expect(await publicHeading(page, "E2E-RM-VERIF")).toBe(PUBLIC_NOT_FOUND);
 
@@ -905,16 +927,17 @@ test.describe("status, verification, and activity on the edit page (room-managem
     await editForm(page).getByLabel("Harga per bulan (rupiah)").fill("750000");
     await editForm(page).getByRole("button", { name: "Simpan perubahan" }).click();
     await expect(editForm(page).getByRole("status")).toHaveText("Perubahan tersimpan.");
-    await section.getByRole("button", { name: "Tandai terverifikasi" }).click();
-    await expect(section.getByTestId("verification-status")).toHaveText("Terverifikasi");
+    await verificationRadio(page, "E2E-RM-VERIF", "Terverifikasi").click();
     await expect(section.getByRole("status")).toHaveText("Kamar ditandai terverifikasi.");
+    await expect(verificationRadio(page, "E2E-RM-VERIF", "Terverifikasi")).toHaveAttribute("aria-checked", "true");
     await page.goto("/kamar/E2E-RM-VERIF");
     await expect(page.getByRole("heading", { name: /Kamar E2E-RM-VERIF/ })).toBeVisible();
 
     // Back to draft: the room page answers not found (R5.4).
     await page.goto("/pengelola/kamar/E2E-RM-VERIF");
-    await page.getByRole("region", { name: "Verifikasi" }).getByRole("button", { name: "Kembalikan ke draf" }).click();
-    await expect(page.getByRole("region", { name: "Verifikasi" }).getByTestId("verification-status")).toHaveText("Draf");
+    await verificationRadio(page, "E2E-RM-VERIF", "Draf").click();
+    await expect(page.getByRole("region", { name: "Verifikasi" }).getByRole("status")).toHaveText("Kamar dikembalikan ke draf.");
+    await expect(verificationRadio(page, "E2E-RM-VERIF", "Draf")).toHaveAttribute("aria-checked", "true");
     await page.goto("/kamar/E2E-RM-VERIF");
     await expect(page.getByRole("heading", { name: "Kamar atau halaman tidak ditemukan." })).toBeVisible();
   });
@@ -962,16 +985,16 @@ test.describe("status, verification, and activity on the edit page (room-managem
     const section = page.getByRole("region", { name: "Keaktifan" });
     await expect(section.getByTestId("activity")).toHaveText("Tidak aktif");
     await expect(section).toContainText("status kamar menjadi Belum terkonfirmasi dengan waktu baru");
-    await expect(statusForm(page).getByTestId("current-status")).toHaveText("Tersedia");
-    await expect(statusForm(page).getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_TEXT}`);
+    await expect(statusRadio(page, "E2E-RM-AKTIF", "Tersedia")).toHaveAttribute("aria-checked", "true");
+    await expect(statusCard(page).getByTestId("status-time")).toHaveText(`Diperbarui ${OLD_STATUS_TEXT}`);
 
     await section.getByRole("button", { name: "Aktifkan kembali" }).click();
     await expect(section.getByTestId("activity")).toHaveText("Aktif");
-    await expect(statusForm(page).getByTestId("current-status")).toHaveText("Belum terkonfirmasi");
+    await expect(statusRadio(page, "E2E-RM-AKTIF", "Belum terkonfirmasi")).toHaveAttribute("aria-checked", "true");
     const newTime = await storedTimeText("E2E-RM-AKTIF", "statusUpdatedAt");
     expect(newTime).not.toBe(OLD_STATUS_TEXT);
-    await expect(statusForm(page).getByTestId("status-time")).toHaveText(`Diperbarui ${newTime}`);
-    await expect(page.getByRole("region", { name: "Verifikasi" }).getByTestId("verification-status")).toHaveText("Terverifikasi");
+    await expect(statusCard(page).getByTestId("status-time")).toHaveText(`Diperbarui ${newTime}`);
+    await expect(verificationRadio(page, "E2E-RM-AKTIF", "Terverifikasi")).toHaveAttribute("aria-checked", "true");
     expect((await db().doc("rooms/E2E-RM-AKTIF").get()).data()).toMatchObject({
       isActive: true,
       status: "unconfirmed",
@@ -1037,10 +1060,9 @@ async function addAndChangeRoom(page: Page, code: string): Promise<void> {
   await form.getByRole("button", { name: "Simpan perubahan" }).click();
   await expect(form.getByRole("status")).toHaveText("Perubahan tersimpan.");
 
-  const status = statusForm(page);
-  await status.getByLabel("Tersedia", { exact: true }).check();
-  await status.getByRole("button", { name: "Simpan status" }).click();
-  await expect(status.getByRole("status")).toHaveText("Status tersimpan: Tersedia.");
+  // panel-figma-v4 Task 11: the status segment, saved on tap.
+  await statusRadio(page, code, "Tersedia").click();
+  await expect(statusNotice(page)).toContainText(`Status ${code} disimpan. Katalog sudah diperbarui.`);
 
   await page.goto("/pengelola/kamar");
   await expect(page.locator(`[data-code="${code}"]`)).toContainText("Tersedia");

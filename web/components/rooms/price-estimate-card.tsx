@@ -10,6 +10,7 @@ import {
   formatSubdistrictComparison,
   PRICE_ESTIMATE_DISCLAIMER,
   PRICE_ESTIMATE_INCOMPLETE_TITLE,
+  PRICE_ESTIMATE_INTERNAL_LABEL,
   PRICE_ESTIMATE_TITLE,
   PRICE_ESTIMATE_UNAVAILABLE_TEXT,
   PRICE_POSITION_LABELS,
@@ -68,15 +69,25 @@ function positionBadgeClass(position: PricePosition): string {
 
 export function PriceEstimateCard({ code, monthlyPrice, isSimulated, initial }: Props) {
   return (
+    // panel-figma-v4 R13.1 ([turunan PF25]; Figma 28:438): a white card of
+    // the edit page, labelled "Internal": the estimate is never a price for
+    // the catalogue.
     <section
       aria-labelledby="room-price-estimate-heading"
       data-testid="price-estimate-card"
-      className="space-y-3"
+      data-edit-section="price"
+      className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 lg:p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h2 id="room-price-estimate-heading" className="text-lg font-bold">
+        <h2 id="room-price-estimate-heading" className="text-[16px] leading-6 font-semibold text-ink">
           {PRICE_ESTIMATE_TITLE}
         </h2>
+        <span
+          data-testid="price-estimate-internal"
+          className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-0.5 text-[12px] leading-4 font-semibold text-primary-strong"
+        >
+          {PRICE_ESTIMATE_INTERNAL_LABEL}
+        </span>
         {isSimulated && (
           <span
             data-testid="price-estimate-simulated-badge"
@@ -90,7 +101,7 @@ export function PriceEstimateCard({ code, monthlyPrice, isSimulated, initial }: 
       {initial.status === "incomplete" && (
         <div
           data-testid="price-estimate-incomplete"
-          className="space-y-3 rounded-2xl border border-card-line bg-surface p-4"
+          className="space-y-3 rounded-xl border border-card-line bg-page p-3"
         >
           <p className="text-base font-semibold text-ink">{PRICE_ESTIMATE_INCOMPLETE_TITLE}</p>
           <p className="text-sm text-ink-2">Lengkapi isian berikut terlebih dahulu:</p>
@@ -123,7 +134,7 @@ export function PriceEstimateCard({ code, monthlyPrice, isSimulated, initial }: 
       {initial.status === "unavailable" && (
         <div
           data-testid="price-estimate-unavailable"
-          className="space-y-2 rounded-2xl border border-card-line bg-surface p-4"
+          className="space-y-2 rounded-xl border border-card-line bg-page p-3"
         >
           <p className="text-base font-semibold text-ink">{PRICE_ESTIMATE_UNAVAILABLE_TEXT}</p>
           <p className="text-sm text-ink-2">
@@ -208,7 +219,7 @@ function ReadyPriceEstimate({
     <div
       data-testid="price-estimate-ready"
       data-model-version={activePrediction.modelVersion}
-      className="space-y-4 rounded-2xl border border-card-line bg-surface p-4"
+      className="space-y-4 rounded-xl border border-card-line bg-page p-3"
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1">

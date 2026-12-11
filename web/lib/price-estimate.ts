@@ -16,6 +16,8 @@ import {
 // tests share the exact mapping and wording.
 
 export const PRICE_ESTIMATE_TITLE = "Perkiraan harga pasar";
+// panel-figma-v4 R13.1 (Figma 28:438): the label next to the title.
+export const PRICE_ESTIMATE_INTERNAL_LABEL = "Internal";
 export const PRICE_ESTIMATE_INCOMPLETE_TITLE = "Data kamar belum cukup untuk perkiraan";
 export const PRICE_ESTIMATE_UNAVAILABLE_TEXT = "Perkiraan harga pasar sedang tidak tersedia.";
 export const PRICE_ESTIMATE_DISCLAIMER =

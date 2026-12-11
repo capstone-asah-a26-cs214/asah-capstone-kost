@@ -40,6 +40,8 @@
 | K12 | Ikon situs, tombol cetak poster, dan tombol "Salin teks" ikut biru. Gambar OG cadangan tetap krem; catatan "kartu bagikan teal" di `docs/STATUS.md` dikoreksi. |
 | K13 | `docs/panduan-pengelola.md` dan tangkapan `docs/panduan/` diperbarui di spec ini (`manager-guide.test.ts`), sebelum uji bersama pengelola. |
 | K14 | Ikon kolom harga memakai ikon uang, bukan petir. |
+| K15 | (12 Desember 2026) Ubah kamar: tombol Garis 44 px "Status masih benar" di bawah segmen status menyimpan ulang status tersimpan lewat aksi yang sama, sehingga waktu status diperbarui (`room-management` R4.3); notifikasinya sama dengan simpan status, tanpa "Urungkan". Segmen sama di daftar dan Ubah kamar: mengetuk status yang sudah terpilih tidak mengirim apa pun. Perilaku catatan indikator tidak diubah. |
+| K16 | (12 Desember 2026) Ubah kamar: urutan HTML dan HP Status, Foto, Data kamar, Fasilitas, Perkiraan harga, Verifikasi, Keaktifan, Sumber data; mulai 1024 px kiri Status, Foto, Data, Fasilitas dan kanan Perkiraan harga, Verifikasi, Keaktifan, Sumber data, tanpa CSS `order`, sehingga urutan fokus sama dengan urutan tampil. Koreksi frame `86:744`. |
 
 ## Cakupan
 
@@ -247,7 +249,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **13.1** THE `/pengelola/kamar/[code]` SHALL bergaya frame `28:438` (HP) dan `86:744` (desktop): kepala dengan Kembali, "Ubah kamar", kode, dan tombol Lembut "Lihat publik"; lalu kartu Status kamar, Foto kamar, Data kamar, Fasilitas kamar, Perkiraan harga pasar (berlabel "Internal"), Verifikasi, Keaktifan, dan Sumber data. Pada `>= 1024 px` kolom kiri memuat Status, Data, dan Fasilitas; kolom kanan memuat Foto, Perkiraan harga, Verifikasi, Keaktifan, dan Sumber data.
+- **13.1** THE `/pengelola/kamar/[code]` SHALL bergaya frame `28:438` (HP) dan `86:744` (desktop): kepala dengan Kembali, "Ubah kamar", kode, dan tombol Lembut "Lihat publik"; lalu kartu Status kamar, Foto kamar, Data kamar, Fasilitas kamar, Perkiraan harga pasar (berlabel "Internal"), Verifikasi, Keaktifan, dan Sumber data, dalam urutan HTML itu. Pada `>= 1024 px` kolom kiri memuat Status, Foto, Data, dan Fasilitas; kolom kanan memuat Perkiraan harga, Verifikasi, Keaktifan, dan Sumber data (K16, koreksi `86:744`). Urutan fokus Tab SHALL sama dengan urutan tampil di semua lebar, tanpa CSS `order`.
 - **13.2** THE bilah menempel Biru "Simpan perubahan" SHALL hanya menyimpan data kamar dan fasilitas lewat aksi yang ada, dengan keterangan "Terakhir disimpan [waktu]" (K9).
 - **13.3** WHEN segmen status diketuk, THE status SHALL langsung tersimpan dengan perilaku R11 (notifikasi dan "Urungkan") (K9).
 - **13.4** WHILE status tersimpan adalah "Terisi", THE isian tanggal tersedia SHALL tampil dengan aturan yang ada (hari ini sampai 6 bulan ke depan) dan disimpan sesuai **Q4**. IF tanggal di luar rentang, THEN THE penyimpanan SHALL ditolak dengan pesan yang ada.
@@ -259,6 +261,7 @@ Acceptance criteria:
 - **13.10** IF `kost-ml` mati atau timeout, THEN THE kartu Perkiraan harga SHALL menampilkan keadaan gagal yang ada, dan bagian lain halaman tetap berfungsi.
 - **13.11** IF kode kamar tidak ditemukan, THEN THE halaman SHALL menampilkan tampilan tidak ditemukan panel yang ada, bergaya v4.
 - **13.12** IF penyimpanan salah satu bagian gagal, THEN THE bagian itu saja SHALL menampilkan pesan gagal, dan isian yang diketik tetap ada.
+- **13.13** WHEN tombol Garis "Status masih benar" di bawah segmen status diketuk, THE status tersimpan SHALL disimpan ulang lewat aksi yang sama dengan waktu status baru (`room-management` R4.3), dengan notifikasi yang sama tanpa "Urungkan"; tanggal tersedia yang belum lewat tetap, yang sudah lewat dikosongkan dan disebut di notifikasi. WHEN segmen status yang sudah terpilih diketuk, THE sistem SHALL tidak mengirim apa pun, sama dengan daftar kamar (K15).
 
 ## Requirement 14 — Halaman panel lain, poster, bagikan, dan ikon situs
 

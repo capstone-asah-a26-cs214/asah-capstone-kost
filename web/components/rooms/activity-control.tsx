@@ -11,6 +11,10 @@ import { Notice } from "./notice";
 // again resets its status to "Belum terkonfirmasi" with a new time, and keeps
 // its verification (R6.4, R6.6); the page says so before the press. There is
 // no action that deletes a room or changes its code (R6.8).
+//
+// panel-figma-v4 R13.8 ([turunan PF25]): every button here is outlined
+// ("Ya, nonaktifkan" with the red edge), so "Simpan perubahan" stays the edit
+// page's one filled button.
 
 type Props = { code: string; isActive: boolean };
 
@@ -72,7 +76,7 @@ export function ActivityControl({ code, isActive }: Props) {
             type="button"
             disabled={busy}
             onClick={() => run(reactivateRoomAction, "Kamar aktif lagi dengan status Belum terkonfirmasi.")}
-            className={`${button} bg-primary text-surface hover:bg-primary-strong`}
+            className={`${button} border border-control-line bg-surface text-ink hover:border-ink`}
           >
             {busy ? "Menyimpan…" : "Aktifkan kembali"}
           </button>
@@ -100,7 +104,7 @@ export function ActivityControl({ code, isActive }: Props) {
           <button
             type="button"
             onClick={() => run(deactivateRoomAction, "Kamar dinonaktifkan dan tidak tampil di katalog.")}
-            className="min-h-11 rounded-xl bg-error-ink px-3 text-base font-semibold text-surface"
+            className="min-h-11 rounded-xl border-[1.5px] border-error-ink bg-surface px-3 text-base font-semibold text-error-ink"
           >
             Ya, nonaktifkan
           </button>

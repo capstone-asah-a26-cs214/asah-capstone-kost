@@ -266,13 +266,24 @@ const LITERAL_UI_QUOTES: ReadonlyArray<{ text: string; source: string }> = [
   { text: "Urutan foto tersimpan.", source: "web/components/rooms/photo-list.tsx" },
   { text: "Foto dihapus.", source: "web/components/rooms/photo-list.tsx" },
   { text: "Teks alternatif tersimpan.", source: "web/components/rooms/photo-list.tsx" },
-  { text: "Simpan status", source: "web/components/rooms/status-control.tsx" },
+  // panel-figma-v4 Task 11 ([turunan PF25], K15, Q4, Q5): the status card,
+  // the date, and the verification segment of the edit page replace
+  // "Simpan status", "Tandai terverifikasi", and "Kembalikan ke draf".
+  { text: "Status masih benar", source: "web/components/rooms/room-edit-status.tsx" },
+  { text: "Simpan tanggal", source: "web/components/rooms/room-edit-status.tsx" },
+  { text: "Tanggal tersedia dikosongkan.", source: "web/components/rooms/room-edit-status.tsx" },
+  { text: "Tanggal tersimpan: ", source: "web/components/rooms/room-edit-status.tsx" },
   {
     text: "Menyimpan status yang sama tetap memperbarui waktunya, sebagai tanda status sudah dipastikan ulang.",
-    source: "web/components/rooms/status-control.tsx",
+    source: "web/components/rooms/room-edit-status.tsx",
   },
-  { text: "Tandai terverifikasi", source: "web/components/rooms/verification-control.tsx" },
-  { text: "Kembalikan ke draf", source: "web/components/rooms/verification-control.tsx" },
+  { text: "Status kamar", source: "web/app/pengelola/(panel)/kamar/[code]/page.tsx" },
+  { text: "Foto kamar", source: "web/lib/room-format.ts" },
+  { text: "Lihat publik", source: "web/app/pengelola/(panel)/kamar/[code]/page.tsx" },
+  { text: "Belum tampil di katalog", source: "web/app/pengelola/(panel)/kamar/[code]/page.tsx" },
+  { text: "Kode tidak bisa diubah setelah kamar dibuat.", source: "web/components/rooms/room-form.tsx" },
+  { text: "Terakhir disimpan", source: "web/components/rooms/room-form.tsx" },
+  { text: "Internal", source: "web/lib/price-estimate.ts" },
   { text: "Kamar ditandai terverifikasi.", source: "web/components/rooms/verification-control.tsx" },
   { text: "Kamar dikembalikan ke draf.", source: "web/components/rooms/verification-control.tsx" },
   {

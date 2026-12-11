@@ -64,7 +64,9 @@ describe("StatusPill has one look everywhere (public-figma-v4 Task 21)", () => {
 
   it("is called with the status only by the card, the room page, and the panel", () => {
     expect(read("components/catalog/room-detail-view.tsx")).toMatch(/<StatusPill status=\{room\.status\} \/>/);
-    for (const file of ["components/catalog/room-card.tsx", "components/rooms/room-list.tsx", "components/rooms/status-control.tsx"]) {
+    // panel-figma-v4 Task 11: the edit page shows its status as the segment
+    // (room-edit-status.tsx), so status-control.tsx and its pill are gone.
+    for (const file of ["components/catalog/room-card.tsx", "components/rooms/room-list.tsx"]) {
       expect(read(file), file).toMatch(/<StatusPill status=\{[^}]+\} \/>/);
     }
   });

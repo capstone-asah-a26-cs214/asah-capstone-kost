@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createRoomAction, updateRoomAction } from "@/app/pengelola/(panel)/actions";
-import { BanknoteIcon } from "@/components/ui/icons";
+import { BanknoteIcon, LockIcon } from "@/components/ui/icons";
 import { chipClass } from "@/components/ui/chip-class";
 import {
   fieldErrorClass,
@@ -25,6 +25,7 @@ import {
 } from "@/lib/room-form";
 import { toFieldErrors } from "@/lib/schemas/errors";
 import { createRoomActionSchema, NO_CHANGE_MESSAGE, roomManagerUpdateSchema } from "@/lib/schemas/room";
+import { EditCard, editHeadingId } from "./edit-card";
 import { FacilityFields } from "./facility-fields";
 import { Notice } from "./notice";
 import { NEW_ROOM_SOURCE_TEXT } from "./source-note";
@@ -147,7 +148,22 @@ export function RoomForm() {
 // The change form of the edit page (R3). The code is not a field (R3.1) and
 // the sources cannot be sent (R3.7, K1). Only the fields that changed are
 // sent; with none, the schema's message shows and nothing is sent (R3.3).
-export function RoomEditForm({ code, initial }: { code: string; initial: RoomFormValues }) {
+//
+// panel-figma-v4 R13.5, R13.9, R13.10 ([turunan PF25]): the cards "Data
+// kamar" and "Fasilitas kamar" with the sticky bar, "Simpan perubahan" for
+// these two only, and the time of the last save (`savedTime`, from the
+// server). The values live in this component's state, with no key, so a
+// refresh after a status, verification, activity, or photo change keeps what
+// was typed and not saved yet.
+export function RoomEditForm({
+  code,
+  initial,
+  savedTime,
+}: {
+  code: string;
+  initial: RoomFormValues;
+  savedTime: string | null;
+}) {
   const router = useRouter();
   // What the last save stored, so the next save sends only what changed
   // since then.
@@ -206,12 +222,51 @@ export function RoomEditForm({ code, initial }: { code: string; initial: RoomFor
 
   const busy = status === "saving";
   return (
-    <form onSubmit={submit} noValidate aria-busy={busy} aria-label="Data kamar" className="space-y-5">
-      <RoomDataFields values={values} errors={errors} disabled={busy} onChange={change} />
-      <FacilityFields values={values} errors={errors} disabled={busy} onChange={change} />
-      {message && <Notice tone={status === "failed" ? "error" : "success"}>{message}</Notice>}
-      <SubmitButton saving={busy} disabled={busy} label="Simpan perubahan" />
+    <form onSubmit={submit} noValidate aria-busy={busy} aria-label="Data kamar" className="space-y-4">
+      <EditCard section="data" title="Data kamar">
+        <LockedCode code={code} />
+        <RoomDataFields values={values} errors={errors} disabled={busy} onChange={change} />
+      </EditCard>
+      <EditCard section="facilities" title="Fasilitas kamar">
+        <FacilityFields
+          labelledBy={editHeadingId("facilities")}
+          values={values}
+          errors={errors}
+          disabled={busy}
+          onChange={change}
+        />
+      </EditCard>
+      <SaveBar
+        message={message}
+        tone={status === "failed" ? "error" : "success"}
+        note={
+          savedTime ? (
+            <span data-testid="saved-time">Terakhir disimpan {savedTime}</span>
+          ) : (
+            "Belum ada waktu simpan."
+          )
+        }
+        button={<SubmitButton saving={busy} disabled={busy} label="Simpan perubahan" />}
+      />
     </form>
+  );
+}
+
+// panel-figma-v4 R13.9 ([turunan PF25]; Figma 28:438): the code as a locked
+// box, never a field and never a <label>, so it is not taken for something to
+// fill in (room-management R3.1).
+export const CODE_LOCKED_NOTE = "Kode tidak bisa diubah setelah kamar dibuat.";
+
+function LockedCode({ code }: { code: string }) {
+  return (
+    <div className="space-y-1.5">
+      <p className={fieldLabelClass}>Kode kamar</p>
+      <p className="flex min-h-12 items-center gap-2 rounded-xl border border-card-line bg-primary-soft px-3.5 text-base font-semibold break-all text-ink">
+        <LockIcon className="h-5 w-5 shrink-0 text-primary-strong" />
+        <span data-testid="room-code">{code}</span>
+      </p>
+      <p className={fieldHintClass}>{CODE_LOCKED_NOTE}</p>
+    </div>
   );
 }
 
