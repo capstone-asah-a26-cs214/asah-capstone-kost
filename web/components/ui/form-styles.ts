@@ -15,9 +15,10 @@ export const textFieldClass =
 
 export const fieldErrorClass = "mt-1 text-sm text-error-ink";
 
-// The main action: accent, 48 px high (target 48 to 52 px).
+// The main action: `primary` blue (panel-figma-v4 R1.4; was the teal accent),
+// 48 px high (target 48 to 52 px).
 export const primaryButtonClass =
-  "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover disabled:bg-ink-3";
+  "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong disabled:bg-ink-3";
 
 // A second action: outlined with `control-line`, at least 44 px high.
 export const secondaryButtonClass =
@@ -25,13 +26,13 @@ export const secondaryButtonClass =
 
 // A text action such as "Lupa kata sandi?", still at least 44 px high.
 export const textButtonClass =
-  "inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-accent hover:text-accent-hover disabled:text-ink-3";
+  "inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-primary hover:text-primary-strong disabled:text-ink-3";
 
 // A radio button or checkbox row: the whole row is the label (R10.1). A
-// chosen row gets an accent outline, never the colours of "Tersedia", so a
+// chosen row gets a `primary` outline, never the colours of "Tersedia", so a
 // chosen "Belum terkonfirmasi" never looks available (room-management R1.4).
 export const choiceRowClass =
-  "flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-accent has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent";
+  "flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-primary has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary";
 
 export const errorBoxClass = "rounded-xl bg-error-bg p-3 text-sm text-error-ink";
 

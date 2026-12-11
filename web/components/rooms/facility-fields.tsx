@@ -17,7 +17,7 @@ type Props = {
 };
 
 const choice =
-  "flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-accent has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent";
+  "flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-primary has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary";
 
 export function FacilityFields({ values, errors, disabled, onChange }: Props) {
   const toggle = (key: FacilityKey, checked: boolean) =>

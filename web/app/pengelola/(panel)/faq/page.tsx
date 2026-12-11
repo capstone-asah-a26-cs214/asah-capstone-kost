@@ -53,13 +53,13 @@ async function FaqSection() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/pengelola"
-          className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
+          className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4 hover:text-primary-strong"
         >
           Kembali ke ringkasan
         </Link>
         <Link
           href={FAQ_PUBLIC_ROUTE}
-          className="inline-flex min-h-11 items-center text-sm font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary-strong"
         >
           Lihat halaman publik
         </Link>

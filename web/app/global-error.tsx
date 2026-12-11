@@ -15,11 +15,11 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
           <h1 className="text-[26px] leading-tight font-extrabold">Halaman sedang tidak bisa dimuat.</h1>
           <p className="mt-2 text-sm text-ink-2">Coba lagi beberapa saat lagi.</p>
           <div className="mt-4 flex gap-4 text-sm font-medium">
-            <button type="button" onClick={() => retry()} className="inline-flex min-h-11 items-center text-accent underline hover:text-accent-hover">
+            <button type="button" onClick={() => retry()} className="inline-flex min-h-11 items-center text-primary underline hover:text-primary-strong">
               Coba lagi
             </button>
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the router may be broken here */}
-            <a href="/" className="inline-flex min-h-11 items-center text-accent underline hover:text-accent-hover">
+            <a href="/" className="inline-flex min-h-11 items-center text-primary underline hover:text-primary-strong">
               Kembali ke katalog
             </a>
           </div>

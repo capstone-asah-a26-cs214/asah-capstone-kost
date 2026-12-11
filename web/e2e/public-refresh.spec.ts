@@ -15,7 +15,9 @@ const rgb = (hex: string) => {
   return `rgb(${r}, ${g}, ${b})`;
 };
 
-const PANEL_ACCENT = rgb("#0E6B5E");
+// panel-figma-v4 Task 1 (R1.4): the panel's main button is the v4 blue
+// `primary`; it was the teal accent #0E6B5E.
+const PANEL_PRIMARY = rgb("#2563EB");
 const PUBLIC_ACCENT = rgb(PUBLIC_THEME_OVERRIDES.accent);
 const PUBLIC_PAGE = rgb(PUBLIC_THEME_OVERRIDES.page);
 // public-redesign R2.5: the public pages also override the ink colours.
@@ -144,7 +146,7 @@ test.describe("public page tokens (R2.5, R2.6)", () => {
     ]);
   });
 
-  test("'Belum terkonfirmasi' is a grey dashed pill on the public pages and stays yellow in the panel (public-redesign R3)", async ({
+  test("'Belum terkonfirmasi' is a cream dashed pill on the public pages and the same in the panel (public-redesign R3; panel-figma-v4 R1.1)", async ({
     page,
     context,
   }) => {
@@ -186,25 +188,20 @@ test.describe("public page tokens (R2.5, R2.6)", () => {
     // The pill in the room's row, not the count box above the list.
     const panelPill = page.locator('[data-code="E2E-R-09"] [data-status="unconfirmed"]').first();
     await expect(panelPill).toBeVisible();
-    expect(await pillLook(panelPill)).toEqual({
-      background: rgb("#FFF6D6"),
-      color: rgb("#5F4700"),
-      borderStyle: "dashed",
-      borderColor: rgb("#9A7300"),
-      text: "Belum terkonfirmasi",
-      icons: 1,
-    });
+    // panel-figma-v4 Task 1: one v4 token set, so the panel pill looks like
+    // the public one (it kept the old yellow #FFF6D6/#5F4700/#9A7300 before).
+    expect(await pillLook(panelPill)).toEqual(publicLook);
     // No light ring (rgb 201, 214, 232): that ring was only for the old navy
     // board and left with it (public-figma-v4 Task 21).
     expect(await panelPill.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain("201, 214, 232");
   });
 
-  test("the manager panel keeps the shared teal accent", async ({ page, context }) => {
+  test("the manager panel uses the v4 blue, not the yellow accent (panel-figma-v4 R1.4)", async ({ page, context }) => {
     await signInAsManager(context);
     await page.goto("/pengelola/kamar");
     const addRoom = page.getByRole("link", { name: "Tambah kamar" });
     await expect(addRoom).toBeVisible();
-    expect(await addRoom.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PANEL_ACCENT);
+    expect(await addRoom.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PANEL_PRIMARY);
     await expect(page.locator('[data-theme="public"]')).toHaveCount(0);
   });
 });

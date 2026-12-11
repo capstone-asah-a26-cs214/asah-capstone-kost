@@ -105,7 +105,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
           {KOST_GENDER_OPTIONS.map((option) => (
             <label
               key={option.key}
-              className="flex min-h-11 items-center gap-2.5 rounded-xl border border-control-line bg-surface px-3 text-base accent-accent has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent"
+              className="flex min-h-11 items-center gap-2.5 rounded-xl border border-control-line bg-surface px-3 text-base accent-primary has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary"
             >
               <input
                 type="radio"
@@ -132,7 +132,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
           {KOST_ELECTRICITY_OPTIONS.map((option) => (
             <label
               key={option.key}
-              className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-accent has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent"
+              className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-primary has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary"
             >
               <input
                 type="radio"
@@ -227,7 +227,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
             return (
               <label
                 key={option.key}
-                className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-accent has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent"
+                className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-primary has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary"
               >
                 <input
                   type="checkbox"
@@ -285,7 +285,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
       <button
         type="submit"
         disabled={busy}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover disabled:bg-ink-3"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong disabled:bg-ink-3"
       >
         {busy ? "Menyimpan…" : KOST_PROFILE_SAVE_LABEL}
       </button>

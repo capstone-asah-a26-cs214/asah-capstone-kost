@@ -127,7 +127,7 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
             <label
               htmlFor={fileId}
               data-testid="photo-picker"
-              className="relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent group-disabled:cursor-not-allowed group-disabled:text-ink-3 group-disabled:hover:border-control-line"
+              className="relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink group-disabled:cursor-not-allowed group-disabled:text-ink-3 group-disabled:hover:border-control-line"
             >
               {PICK_PHOTO_LABEL}
               <input
@@ -163,7 +163,7 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
           </div>
           <button
             type="submit"
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover disabled:bg-ink-3"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong disabled:bg-ink-3"
           >
             {state.kind === "working" ? state.text : "Unggah foto"}
           </button>

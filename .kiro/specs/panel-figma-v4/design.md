@@ -1,6 +1,6 @@
 # Design — panel-figma-v4
 
-> **Status:** menunggu persetujuan pemilik repo bersama `requirements.md` dan `tasks.md`. Rincian bertanda **[turunan PFn]** berstatus asumsi sampai disetujui; pertanyaan Q1–Q6 di `requirements.md` memakai usulan bawaan sampai dijawab.
+> **Status:** disetujui pemilik repo, 11 Desember 2026, bersama `requirements.md` dan `tasks.md`. Rincian bertanda **[turunan PFn]** (PF1–PF13) diterima; Q1–Q6 memakai usulan bawaan (`docs/keputusan.md`).
 >
 > **Data contoh:** contoh di berkas ini memakai `CONTOH-0x`, `Rp[HARGA]`, `[ALAMAT KOST]`, dan `[TANGGAL]`. Teks Figma yang dikutip hanya label antarmuka umum, nama lapisan, ukuran, dan warna.
 
@@ -65,7 +65,7 @@ Satu `@theme` di `web/app/globals.css` untuk seluruh situs (K2). Nilai baru sama
 
 Token yang tetap: `surface`, `simulated-bg`, `simulated-ink`, `error-bg`, `error-ink`, `placeholder-a`, `placeholder-b`, `placeholder-ink` (dipakai `map-preview.tsx` dan `photo-placeholder.tsx` publik), `primary`, `primary-strong`, `primary-soft`, `navy`, `photo`, `photo-ink`, bayangan. Komentar "tidak dipakai panel" pada token biru dihapus. Gambar mini kamar panel memakai `photo`/`photo-ink` seperti Figma.
 
-Sesudah perubahan ini, semua entri `PUBLIC_THEME_OVERRIDES` sama dengan nilai akar, jadi `web/lib/public-theme.ts` dan `style={publicThemeStyle}` dihapus (R1.2). `data-theme="public"` tetap, karena aturan CSS khusus publik (sorot ketuk, `touch-action`, `scroll-padding`) memakainya.
+Sesudah perubahan ini, semua entri `PUBLIC_THEME_OVERRIDES` sama dengan nilai akar, jadi `publicThemeStyle` dan `style={publicThemeStyle}` dihapus (R1.2). `PUBLIC_THEME_OVERRIDES` tetap diekspor sebagai daftar nilai v4 untuk test e2e publik yang mengimpornya (penyesuaian Task 1, 11 Desember 2026), dan `design-tokens.test.ts` memastikan nilainya sama dengan token akar. `data-theme="public"` tetap, karena aturan CSS khusus publik (sorot ketuk, `touch-action`, `scroll-padding`) memakainya.
 
 ### 2.2 Pemetaan kelas `accent`
 

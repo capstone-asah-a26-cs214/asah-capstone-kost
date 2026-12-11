@@ -135,7 +135,7 @@ function OpenMaintenanceCard({ maintenance }: { maintenance: DashboardMaintenanc
         <Link
           href={maintenance.count > 0 ? maintenanceFilterHref({ status: OPEN_STATUS_FILTER }) : MAINTENANCE_ROUTE}
           prefetch={false}
-          className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
+          className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4 hover:text-primary-strong"
         >
           {OPEN_MAINTENANCE_LINK_TEXT}
         </Link>
@@ -166,7 +166,7 @@ export function DashboardView({ summary, maintenance }: { summary: DashboardSumm
             </p>
             <Link
               href={NEW_ROOM_PATH}
-              className="inline-flex h-12 items-center rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover"
+              className="inline-flex h-12 items-center rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong"
             >
               {ADD_ROOM_TEXT}
             </Link>
@@ -195,7 +195,7 @@ export function DashboardView({ summary, maintenance }: { summary: DashboardSumm
                   data-testid="dashboard-hidden-room"
                   data-code={room.code}
                   data-kind={room.kind}
-                  className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
+                  className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4 hover:text-primary-strong"
                 >
                   {hiddenRoomRowText(room.code, room.kind)}
                 </Link>
@@ -258,10 +258,10 @@ export function DashboardView({ summary, maintenance }: { summary: DashboardSumm
                   prefetch={false}
                   data-testid="completeness-row"
                   data-code={issue.code}
-                  className="flex min-h-11 flex-col justify-center py-2 hover:text-accent"
+                  className="flex min-h-11 flex-col justify-center py-2 hover:text-primary-strong"
                 >
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-base font-bold text-accent underline underline-offset-4">Kamar {issue.code}</span>
+                    <span className="text-base font-bold text-primary underline underline-offset-4">Kamar {issue.code}</span>
                     {issue.isDraft && (
                       <span
                         data-testid="completeness-draft"

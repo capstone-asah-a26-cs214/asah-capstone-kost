@@ -68,7 +68,7 @@ async function RoomEditSection({ params }: Props) {
 
   return (
     <div className="space-y-6">
-      <Link href={ROOMS_PAGE_PATH} className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">
+      <Link href={ROOMS_PAGE_PATH} className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4 hover:text-primary-strong">
         Kembali ke daftar kamar
       </Link>
 

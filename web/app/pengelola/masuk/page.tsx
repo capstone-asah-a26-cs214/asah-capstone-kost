@@ -39,7 +39,7 @@ const SIGN_IN_INTRO = "Masuk untuk memperbarui data dan foto kamar.";
 const MANAGER_ONLY_NOTE = `Halaman ini hanya untuk pengelola ${KOST_NAME}.`;
 const CATALOG_LINK_LABEL = "Lihat katalog kamar";
 
-// Layout of docs/tampilan.md, "Masuk" (design A14): a home icon in an accent
+// Layout of docs/tampilan.md, "Masuk" (design A14): a home icon in a blue
 // box, the heading and one sentence, a white card with the form, then the
 // note and the catalogue link. The note and the link are part of the shell,
 // outside Suspense, so they show without a session and without JavaScript
@@ -47,7 +47,7 @@ const CATALOG_LINK_LABEL = "Lihat katalog kamar";
 export default function SignInPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <main className="mx-auto max-w-[480px] px-5 py-8">
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent text-surface">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-surface">
         <HomeIcon className="h-6 w-6" />
       </span>
       <h1 className="mt-4 text-[26px] leading-tight font-extrabold">{SIGN_IN_TITLE}</h1>
@@ -63,7 +63,7 @@ export default function SignInPage({ searchParams }: { searchParams: SearchParam
       <p className="mt-6 text-[13px] text-ink-3">{MANAGER_ONLY_NOTE}</p>
       <Link
         href="/"
-        className="mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-accent hover:text-accent-hover"
+        className="mt-1 inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-primary hover:text-primary-strong"
       >
         {CATALOG_LINK_LABEL}
         <ArrowRightIcon />

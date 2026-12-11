@@ -3,40 +3,47 @@
 /* Design tokens of docs/tampilan.md, "Token warna" (public-catalog task 4a).
    web/tests/design-tokens.test.ts checks that every token here has the value
    of that table, and that every pair in "Pasangan warna" meets its minimum
-   contrast. Change a value there and here together. */
+   contrast. Change a value there and here together.
+   panel-figma-v4 R1 (owner, 11 December 2026): one "v4 Biru" set for the
+   public pages, the manager panel, and the root error pages; the public
+   pages no longer override anything (web/lib/public-theme.ts keeps the same
+   values for the tests that read them). `accent` is the v4 yellow: only the
+   fill of a yellow button or pill, never text, a link, or the focus line. */
 @theme {
-  --color-page: #F6F4EF;
+  --color-page: #F4F7FE;
   --color-surface: #FFFFFF;
-  --color-card-line: #E3DED4;
-  --color-control-line: #8C8475;
-  --color-ink: #1E2A2B;
-  --color-ink-2: #4A5455;
-  --color-ink-3: #5B6566;
-  --color-accent: #0E6B5E;
-  --color-accent-hover: #0A4F45;
-  --color-available-bg: #E3F1EE;
-  --color-available-ink: #0B5A4F;
-  --color-occupied-bg: #3E4747;
-  --color-occupied-ink: #FFFFFF;
-  --color-occupied-soft-bg: #E4E6E5;
-  --color-occupied-soft-ink: #2B3434;
-  --color-unconfirmed-bg: #FFF6D6;
-  --color-unconfirmed-line: #9A7300;
-  --color-unconfirmed-ink: #5F4700;
+  --color-card-line: #E2E8F0;
+  --color-control-line: #7B8AA3;
+  --color-ink: #0F172A;
+  --color-ink-2: #475569;
+  --color-ink-3: #5A6A80;
+  --color-accent: #FFC83D;
+  --color-accent-hover: #FFD466;
+  --color-available-bg: #DCFCE7;
+  --color-available-ink: #166534;
+  --color-occupied-bg: #E2E8F0;
+  --color-occupied-ink: #334155;
+  --color-occupied-soft-bg: #E2E8F0;
+  --color-occupied-soft-ink: #334155;
+  --color-unconfirmed-bg: #FFF7E6;
+  --color-unconfirmed-line: #B45309;
+  --color-unconfirmed-ink: #92400E;
   --color-simulated-bg: #F5EEFA;
   --color-simulated-ink: #5E2A7E;
   --color-error-bg: #FCEDEA;
   --color-error-ink: #8A2414;
+  /* The dark header of the old panel; removed with it in panel-figma-v4
+     Task 4. */
   --color-panel-bg: #1E2A2B;
   --color-panel-ink: #FFFFFF;
   --color-panel-label: #B9C3C3;
   --color-placeholder-a: #DED7CA;
   --color-placeholder-b: #E6E0D5;
   --color-placeholder-ink: #5B5446;
-  --color-inactive-bg: #EEEBE5;
-  /* public-figma-v4 (design.md 2.1): the blue, navy, and photo colours of the
-     "v4 Biru" public pages. Used only by public components; the panel does
-     not use them. */
+  /* panel-figma-v4 [turunan PF1]: the "Tidak aktif" part of the room list. */
+  --color-inactive-bg: #F1F5F9;
+  /* public-figma-v4 (design.md 2.1): the blue, navy, and photo colours of
+     "v4 Biru", shared by every page since panel-figma-v4. */
   --color-primary: #2563EB;
   --color-primary-strong: #1D4ED8;
   --color-primary-soft: #E8EFFE;
@@ -73,23 +80,17 @@
     color-scheme: light;
   }
 
-  /* Focus indicator: a 2 px accent line with 2 px of space (docs/tampilan.md,
-     "Bentuk"; public-catalog R7.8). */
+  /* Focus indicator of every page (panel-figma-v4 R4.5; public-redesign R2.4
+     and public-figma-v4 R3.6 before, on the public pages only): a 3 px ink
+     line with 2 px of space, and white on the blue (`.on-primary`) and navy
+     (`.on-navy`) grounds. Never yellow: the accent is 1.44:1 against the
+     page. */
   :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
-  }
-
-  /* public-redesign R2.4 and public-figma-v4 R3.6: on the public pages the
-     accent is yellow, only 1.44:1 against the page, so the focus indicator is
-     a 3 px ink line instead, and white on the blue (`.on-primary`) and navy
-     (`.on-navy`) grounds. */
-  [data-theme="public"] :focus-visible {
     outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
 
-  [data-theme="public"] :is(.on-primary, .on-navy) :focus-visible {
+  :is(.on-primary, .on-navy) :focus-visible {
     outline-color: var(--color-surface);
   }
 
@@ -105,15 +106,15 @@
   }
 }
 
-/* public-figma-v4 Task 3 (design.md 4.2, Figma v4/Status): on the public
-   pages the status pill takes 12/16, weight 500, 0.2 px tracking (owner's
-   decision of 10 December 2026: 12 px instead of the 11 px Figma "Mikro",
-   to meet the 12-13 px caption rule of docs/tampilan.md) and the Figma
-   padding, without changing StatusPill, which the
-   panel shares (R1.7). Outside every layer, so it wins over the pill's
-   utility classes; only the pill is a <span data-status> (the room card is a
-   link). Colours come from the public token overrides. */
-[data-theme="public"] span[data-status] {
+/* public-figma-v4 Task 3 (design.md 4.2, Figma v4/Status): the status pill
+   takes 12/16, weight 500, 0.2 px tracking (owner's decision of 10 December
+   2026: 12 px instead of the 11 px Figma "Mikro", to meet the 12-13 px
+   caption rule of docs/tampilan.md) and the Figma padding, without changing
+   StatusPill. On the public pages only until panel-figma-v4 [turunan PF8],
+   which gives the panel the same pill. Outside every layer, so it wins over
+   the pill's utility classes; only the pill is a <span data-status> (the
+   room card is a link). */
+span[data-status] {
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;

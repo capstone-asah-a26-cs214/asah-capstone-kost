@@ -135,7 +135,7 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover"
+                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong"
               >
                 <CopyIcon className="h-4 w-4 shrink-0" />
                 {COPY_TEXT_LABEL}

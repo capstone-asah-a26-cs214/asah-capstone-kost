@@ -48,7 +48,7 @@ async function KostProfileSection() {
     <div className="space-y-5">
       <Link
         href="/pengelola"
-        className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
+        className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4 hover:text-primary-strong"
       >
         Kembali ke ringkasan
       </Link>

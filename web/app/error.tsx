@@ -10,10 +10,10 @@ export default function ErrorPage({ retry }: { error: unknown; retry: () => void
       <h1 className="text-[26px] leading-tight font-extrabold">Data kamar sedang tidak bisa dimuat.</h1>
       <p className="mt-2 text-sm text-ink-2">Coba lagi beberapa saat lagi.</p>
       <div className="mt-4 flex gap-4 text-sm font-medium">
-        <button type="button" onClick={() => retry()} className="inline-flex min-h-11 items-center text-accent underline hover:text-accent-hover">
+        <button type="button" onClick={() => retry()} className="inline-flex min-h-11 items-center text-primary underline hover:text-primary-strong">
           Coba lagi
         </button>
-        <Link href="/" className="inline-flex min-h-11 items-center text-accent underline hover:text-accent-hover">
+        <Link href="/" className="inline-flex min-h-11 items-center text-primary underline hover:text-primary-strong">
           Kembali ke katalog
         </Link>
       </div>

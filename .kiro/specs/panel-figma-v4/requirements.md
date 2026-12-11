@@ -1,6 +1,6 @@
 # Requirements — panel-figma-v4
 
-> **Status:** menunggu persetujuan pemilik repo. Belum ada kode. Ketiga berkas (`requirements.md`, `design.md`, `tasks.md`) diajukan sekaligus (`CLAUDE.md` bagian 2).
+> **Status:** disetujui pemilik repo, 11 Desember 2026, bersama `design.md` dan `tasks.md` (commit `c861999`). Q1–Q6 memakai usulan bawaan; rincian [turunan PF1–PF13] diterima (`docs/keputusan.md`). Penyesuaian saat Task 1: R1.2 (lihat catatannya) dan ikon situs R14.3 dikerjakan di Task 1.
 >
 > **Pemilik spec:** Pemilik repo (`CLAUDE.md` bagian 1 dan 3).
 >
@@ -70,7 +70,7 @@ Tidak termasuk:
 Acceptance criteria:
 
 - **1.1** THE token `@theme` di `web/app/globals.css` SHALL memakai nilai v4 yang sekarang menjadi timpaan publik (`page`, `card-line`, `control-line`, `ink`, `ink-2`, `ink-3`, `accent`, `accent-hover`, dan token status), sesuai tabel `design.md` bagian 2 (K2).
-- **1.2** WHEN nilai akar sama dengan nilai timpaan publik, THE timpaan itu SHALL dihapus. Bila semua timpaan sama, `web/lib/public-theme.ts` dan pemakaian `publicThemeStyle` di `web/app/(public)/layout.tsx` SHALL dihapus, sedangkan atribut `data-theme="public"` tetap ada untuk aturan CSS khusus publik.
+- **1.2** WHEN nilai akar sama dengan nilai timpaan publik, THE timpaan itu SHALL dihapus. Bila semua timpaan sama, `publicThemeStyle` dan pemakaiannya di `web/app/(public)/layout.tsx` SHALL dihapus, sedangkan atribut `data-theme="public"` tetap ada untuk aturan CSS khusus publik. *(Penyesuaian 11 Desember 2026, Task 1: `PUBLIC_THEME_OVERRIDES` di `web/lib/public-theme.ts` tetap diekspor sebagai daftar nilai v4 yang dibaca lima berkas test e2e publik, supaya test publik lulus tanpa diubah (R17.2); `web/tests/design-tokens.test.ts` membuktikan setiap nilainya sama dengan token akar, jadi tidak ada lagi yang ditimpa.)*
 - **1.3** THE token yang dipakai halaman publik tanpa timpaan (`surface`, `error-bg`, `error-ink`, `simulated-bg`, `simulated-ink`, `placeholder-a`, `placeholder-b`, `placeholder-ink`) SHALL tidak berubah nilainya.
 - **1.4** THE token `panel-bg`, `panel-ink`, dan `panel-label` SHALL dihapus bersama kepala panel lama (R5.1). Token `inactive-bg` SHALL menjadi nilai v4 di `design.md` bagian 2 **[turunan PF1]**.
 - **1.5** THE setiap kelas di panel dan halaman galat akar yang memakai `accent` sebagai warna tombol, tautan, harga, garis, atau penanda SHALL dipetakan ke `primary` atau `primary-strong` di commit yang sama dengan perubahan token, sehingga tidak pernah ada teks putih di atas kuning atau tautan kuning.
@@ -268,7 +268,7 @@ Acceptance criteria:
 
 - **14.1** THE Indikator, Ringkasan, Chatbot, FAQ (Biaya & aturan), Perawatan, Bagikan, Poster, dan Profil kost SHALL hanya berubah pada layout (R5), token, huruf, dan varian tombol v4. Susunan, teks, perilaku, dan test perilakunya tetap (K1).
 - **14.2** THE tombol cetak poster (`print-button.tsx`) dan tombol "Salin teks" (`share-available-rooms.tsx`) SHALL bergaya Biru (K12).
-- **14.3** THE ikon situs `web/app/icon.svg` SHALL memakai biru `primary` (K12).
+- **14.3** THE ikon situs `web/app/icon.svg` SHALL memakai biru `primary` (K12). *(Dikerjakan di Task 1, karena `web/tests/site-icon.test.ts` mengikat warna ikon ke token, dan `accent` menjadi kuning di Task 1.)*
 - **14.4** WHEN poster atau ringkasan bulanan dicetak, THE hasil cetak SHALL tetap hitam putih tanpa navigasi, seperti sekarang.
 - **14.5** THE gambar pratinjau bawaan `web/app/opengraph-image.tsx` SHALL tidak berubah (krem). Catatan "kartu bagikan teal" di `docs/STATUS.md` SHALL dikoreksi (K12).
 

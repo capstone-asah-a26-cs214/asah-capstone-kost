@@ -200,10 +200,13 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
         return [style.backgroundColor, style.color] as [string, string];
       });
     }
+    // panel-figma-v4 Task 1 (R1.1): the v4 status colours. Before:
+    // available 227,241,238 / 11,90,79; unconfirmed 255,246,214 / 95,71,0;
+    // occupied 228,230,229 / 43,52,52.
     expect(looks).toEqual({
-      available: ["rgb(227, 241, 238)", "rgb(11, 90, 79)"],
-      unconfirmed: ["rgb(255, 246, 214)", "rgb(95, 71, 0)"],
-      occupied: ["rgb(228, 230, 229)", "rgb(43, 52, 52)"],
+      available: ["rgb(220, 252, 231)", "rgb(22, 101, 52)"],
+      unconfirmed: ["rgb(255, 247, 230)", "rgb(146, 64, 14)"],
+      occupied: ["rgb(226, 232, 240)", "rgb(51, 65, 85)"],
     });
     // Between the title and the list only the caption and the draft line
     // (R1.11, task 17).
@@ -239,7 +242,8 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
       "E2E-RM-X1",
       "E2E-RM-X2",
     ]);
-    expect(await inactive.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(238, 235, 229)");
+    // panel-figma-v4 [turunan PF1]: #F1F5F9 (was #EEEBE5, rgb 238, 235, 229).
+    expect(await inactive.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(241, 245, 249)");
 
     // An active draft is dashed and says so in words (R1.12); a verified
     // room and an inactive draft do not.

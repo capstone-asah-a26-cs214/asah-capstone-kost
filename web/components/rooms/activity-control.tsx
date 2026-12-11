@@ -72,7 +72,7 @@ export function ActivityControl({ code, isActive }: Props) {
             type="button"
             disabled={busy}
             onClick={() => run(reactivateRoomAction, "Kamar aktif lagi dengan status Belum terkonfirmasi.")}
-            className={`${button} bg-accent text-surface hover:bg-accent-hover`}
+            className={`${button} bg-primary text-surface hover:bg-primary-strong`}
           >
             {busy ? "Menyimpan…" : "Aktifkan kembali"}
           </button>

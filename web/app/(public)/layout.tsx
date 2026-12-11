@@ -1,15 +1,14 @@
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
 import { publicFont } from "@/lib/fonts/public-font";
-import { publicThemeStyle } from "@/lib/public-theme";
 import { MAIN_CONTENT_ID, SKIP_TO_MAIN_LABEL } from "@/lib/skip-link";
 
 // The public pages (/, /kamar/{code}, /biaya-dan-aturan) and the chat widget
 // rendered inside them (public-refresh R2.5, R2.6; public-redesign R2.5). The
-// wrapper overrides the page, ink, field-border, and accent tokens with
-// PUBLIC_THEME_OVERRIDES, and sets Poppins (public-figma-v4 R1.2; Atkinson
-// Hyperlegible before); the manager panel lives outside this route group and
-// keeps the shared values and Plus Jakarta Sans.
+// colours are the root tokens of globals.css, which became the v4 values in
+// panel-figma-v4 Task 1 (R1.2), so this wrapper overrides none; it keeps
+// `data-theme="public"` for the public-only CSS rules (tap highlight,
+// touch-action, scroll padding), and sets Poppins (public-figma-v4 R1.2).
 // public-redesign R13.6: the first focusable element is the skip link, hidden
 // until focused. R13.7: the browser bar takes the white of the header; the
 // manager panel sets no theme colour (R11.4).
@@ -22,7 +21,6 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <div
       data-theme="public"
-      style={publicThemeStyle}
       className={`${publicFont.variable} min-h-svh bg-page font-public`}
     >
       <a

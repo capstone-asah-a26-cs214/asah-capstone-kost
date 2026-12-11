@@ -31,10 +31,10 @@
   - **Huruf kapital:** teks antarmuka berbahasa Indonesia memakai huruf kapital kalimat; aturan Title Case pedoman Web Interface Guidelines tidak diterapkan (temuan Task 19, dicatat atas keputusan pemilik 11 Desember 2026).
   - **Chatbot mengambang (semua halaman publik, `model-service-chatbot` R4):** dirender hanya saat `ML_BASE_URL` terisi dan JS aktif, disembunyikan saat dicetak (`print:hidden`). Tombol `"Tanya chatbot"` sekunder (kepala, `"Ada pertanyaan?"`, halaman kamar) yang ditekan sebelum widget siap tidak hilang: permintaannya disimpan dan panel terbuka satu kali begitu widget siap (`lib/chat-open-request.ts`, `public-redesign` R13.1). Jawaban chatbot diumumkan lewat wilayah `aria-live="polite"`, dan daftar pesan memakai `overscroll-behavior: contain` (R13.3, R13.5). Launcher `56 px` berupa tombol Garis v4 (putih, tepi 1,5 px `primary`, bayangan kartu; `public-figma-v4` Task 12; riwayat: navy papan lama di `public-redesign` Task 10, `bg-ink` di `public-refresh`, `bg-accent` sebelumnya; `position: fixed`): saat tertutup berupa pil `"Tanya chatbot"` (`right-6 bottom-6`) di Desktop dan bulat ikon (`right-4 bottom-4`) di Tablet/HP (naik `tinggi bilah + 12 px` di atas bilah WhatsApp pada `/kamar/{code}` `< 1024 px`); saat panel terbuka berubah menjadi tombol tutup bulat berikon `×` (`aria-label="Tutup chatbot"`). Panel (`380 px × maks min(560px, 100dvh - 120px)` di `>= 768 px`; layar penuh `100dvh` + kunci gulir belakang di `< 768 px`) tampil ringkas: header tanpa subjudul, gelembung pembuka `"Halo kak, mau tanya apa soal kamar?"` + 4 pil pertanyaan cepat (`>= 44 px`), kolom ketik 1–4 baris auto-grow + tombol kirim panah `44 px`, penghitung tampil mulai `>= 400` karakter, dan privasi R4.10 padat satu baris + `"Info"` di bawah input. Konten bawah halaman diberi ruang `pb-24` agar footer tidak tertutup launcher.
   - **Keterbacaan & interaksi layar lebar:** paragraf teks dibatasi sekitar `70` karakter (`max-w-[70ch]`); foto memakai atribut `sizes` sesuai breakpoint dengan latar pola foto pengganti selama gambar memuat dan tanpa diregangkan melampaui resolusi unggah; status `:hover` dan fokus keyboard `:focus-visible` terlihat jelas dengan target sentuh tetap minimal `44 px`.
-- **Warna halaman publik (`public-figma-v4`, desain Figma "v4 Biru", 10 Desember 2026; menggantikan Arah 2 `public-redesign`):** latar biru sangat muda (`page`), permukaan putih, tinta biru-abu (`ink`, `ink-2`, `ink-3`), biru `primary` untuk tombol isi, banner, harga, dan kepala chat, biru muda `primary-soft` untuk tombol Lembut dan chip, navy untuk kaki, dan kuning `accent` hanya sebagai latar tombol Kuning atau pil di atas biru. Nilainya di "Token timpaan halaman publik" dan "Token warna". Sejak `public-figma-v4` Task 21 semua komponen publik memakai v4; token papan navy lama sudah dihapus.
+- **Warna semua halaman (`public-figma-v4`, desain Figma "v4 Biru", 10 Desember 2026, untuk halaman publik; sejak `panel-figma-v4` Task 1, 11 Desember 2026, juga panel pengelola dan halaman error akar):** latar biru sangat muda (`page`), permukaan putih, tinta biru-abu (`ink`, `ink-2`, `ink-3`), biru `primary` untuk tombol isi, banner, harga, tautan, dan kepala chat, biru muda `primary-soft` untuk tombol Lembut dan chip, navy untuk kaki, dan kuning `accent` hanya sebagai latar tombol Kuning atau pil di atas biru. Nilainya satu set di "Token warna"; halaman publik tidak lagi menimpa token (`panel-figma-v4` R1.2). Sejak `public-figma-v4` Task 21 semua komponen publik memakai v4; token papan navy lama sudah dihapus.
   - **Aksen dan tombol isi:** paling banyak satu tombol isi (Biru atau Kuning) terlihat per layar; tombol lain memakai varian Garis atau Lembut (`public-figma-v4` R2, design.md bagian 5). Kuning tidak dipakai untuk teks, ikon, garis, status, harga, atau tautan; di atas latar terang tombol Kuning bertepi `ink` 2 px.
-  - **Tautan:** tautan di dalam kalimat bergaris bawah. Tautan mandiri berwarna biru di atas putih atau latar boleh tanpa garis bawah bila targetnya minimal 44 px **[turunan FV2]**; di atas biru dan navy tautan putih atau biru muda dengan garis bawah. Teks di atas `primary-soft` selalu `primary-strong`. `text-accent` tidak dipakai di komponen publik, dan `web/tests/public-link-style.test.ts` gagal bila dipakai. Halaman pengelola tetap memakai aksen teal untuk tautan.
-  - **Penanda fokus:** garis 3 px `ink` dengan jarak 2 px; di dalam wadah `.on-primary` (latar `primary`) dan `.on-navy` (latar `navy`) garis putih. Kelas wadah papan lama dihapus di Task 21.
+  - **Tautan:** tautan di dalam kalimat bergaris bawah. Tautan mandiri berwarna biru di atas putih atau latar boleh tanpa garis bawah bila targetnya minimal 44 px **[turunan FV2]**; di atas biru dan navy tautan putih atau biru muda dengan garis bawah. Teks di atas `primary-soft` selalu `primary-strong`. `text-accent` tidak dipakai di komponen publik, dan `web/tests/public-link-style.test.ts` gagal bila dipakai. Sejak `panel-figma-v4` Task 1 halaman pengelola dan halaman error akar juga memakai biru `primary` untuk tautan dan tombol utama (sebelumnya aksen teal); `web/tests/design-tokens.test.ts` gagal bila kelas `accent` dipakai di berkas panel atau error.
+  - **Penanda fokus:** garis 3 px `ink` dengan jarak 2 px; di dalam wadah `.on-primary` (latar `primary`) dan `.on-navy` (latar `navy`) garis putih. Kelas wadah papan lama dihapus di Task 21. Sejak `panel-figma-v4` Task 1 aturan ini satu aturan akar untuk semua halaman (R4.5).
   - **Status tanpa warna saja:** status kamar di kartu dan petak grid selalu tertulis atau punya ikon dan nama aksesibel; warna tidak pernah menjadi satu-satunya pembeda. Jalur rumah dan token `route-*` dihapus (`public-figma-v4` Task 7).
 - Satu tema terang; tidak mengikuti mode gelap sistem **[turunan C15]**.
 
@@ -44,49 +44,50 @@ Nama token **[turunan]**; nilainya tetap. Tabel ini dibaca `web/tests/design-tok
 
 | Token | Nilai | Pemakaian |
 | --- | --- | --- |
-| `page` | #F6F4EF | Latar halaman |
+| `page` | #F4F7FE | Latar halaman (`v4/latar`) |
 | `surface` | #FFFFFF | Permukaan kartu |
-| `card-line` | #E3DED4 | Garis kartu dan pemisah (hiasan) |
-| `control-line` | #8C8475 | Garis kolom isian, tombol sekunder bergaris, dan pilihan **[turunan C16]** |
-| `ink` | #1E2A2B | Teks utama |
-| `ink-2` | #4A5455 | Teks kedua |
-| `ink-3` | #5B6566 | Teks keterangan |
-| `accent` | #0E6B5E | Tombol utama, harga, tautan, penanda fokus |
-| `accent-hover` | #0A4F45 | Tombol utama dan tautan saat hover |
-| `available-bg` | #E3F1EE | Status tersedia: latar |
-| `available-ink` | #0B5A4F | Status tersedia: teks dan ikon |
-| `occupied-bg` | #3E4747 | Status terisi: latar |
-| `occupied-ink` | #FFFFFF | Status terisi: teks dan ikon |
-| `occupied-soft-bg` | #E4E6E5 | Kotak jumlah "Terisi" di panel: latar (pemilik repo, 24 November 2026; nama token **[turunan]**) |
-| `occupied-soft-ink` | #2B3434 | Kotak jumlah "Terisi" di panel: teks (pemilik repo, 24 November 2026; nama token **[turunan]**) |
-| `unconfirmed-bg` | #FFF6D6 | Status belum terkonfirmasi: latar |
-| `unconfirmed-line` | #9A7300 | Status belum terkonfirmasi: garis 1,5 px putus-putus |
-| `unconfirmed-ink` | #5F4700 | Status belum terkonfirmasi: teks dan ikon |
+| `card-line` | #E2E8F0 | Garis kartu dan pemisah (hiasan; `v4/garis`) |
+| `control-line` | #7B8AA3 | Garis kolom isian, tombol sekunder bergaris, chip, dan pilihan (`v4/kontrol`) |
+| `ink` | #0F172A | Teks utama dan penanda fokus (`v4/tinta`) |
+| `ink-2` | #475569 | Teks kedua (`v4/tinta-2`) |
+| `ink-3` | #5A6A80 | Teks keterangan (`v4/tinta-3`) |
+| `accent` | #FFC83D | Kuning v4: hanya latar tombol Kuning dan pil di atas biru; tidak pernah teks, tautan, atau fokus (`v4/kuning`) |
+| `accent-hover` | #FFD466 | Tombol Kuning saat hover **[turunan FV7]** |
+| `available-bg` | #DCFCE7 | Status tersedia: latar (`v4/tersedia-bg`) |
+| `available-ink` | #166534 | Status tersedia: teks dan ikon (`v4/tersedia`) |
+| `occupied-bg` | #E2E8F0 | Status terisi: latar (`v4/terisi-bg`) |
+| `occupied-ink` | #334155 | Status terisi: teks dan ikon (`v4/terisi`) |
+| `occupied-soft-bg` | #E2E8F0 | Kotak jumlah "Terisi" di panel: latar (pemilik repo, 24 November 2026; nama token **[turunan]**; nilai v4 sejak `panel-figma-v4`) |
+| `occupied-soft-ink` | #334155 | Kotak jumlah "Terisi" di panel: teks (pemilik repo, 24 November 2026; nama token **[turunan]**; nilai v4 sejak `panel-figma-v4`) |
+| `unconfirmed-bg` | #FFF7E6 | Status belum terkonfirmasi: latar (`v4/belum-bg`) |
+| `unconfirmed-line` | #B45309 | Status belum terkonfirmasi: garis 1,5 px putus-putus (`v4/belum-garis`) |
+| `unconfirmed-ink` | #92400E | Status belum terkonfirmasi: teks dan ikon (`v4/belum`) |
 | `simulated-bg` | #F5EEFA | Label data simulasi: latar |
 | `simulated-ink` | #5E2A7E | Label data simulasi: teks |
 | `error-bg` | #FCEDEA | Pesan error: latar |
 | `error-ink` | #8A2414 | Pesan error: teks |
-| `panel-bg` | #1E2A2B | Kepala panel pengelola: latar |
-| `panel-ink` | #FFFFFF | Kepala panel pengelola: teks |
-| `panel-label` | #B9C3C3 | Kepala panel pengelola: label kecil |
+| `panel-bg` | #1E2A2B | Kepala panel pengelola lama: latar (dihapus bersama kepala itu di `panel-figma-v4` Task 4) |
+| `panel-ink` | #FFFFFF | Kepala panel pengelola lama: teks (dihapus di `panel-figma-v4` Task 4) |
+| `panel-label` | #B9C3C3 | Kepala panel pengelola lama: label kecil (dihapus di `panel-figma-v4` Task 4) |
 | `placeholder-a` | #DED7CA | Foto pengganti: garis diagonal pertama |
 | `placeholder-b` | #E6E0D5 | Foto pengganti: garis diagonal kedua |
 | `placeholder-ink` | #5B5446 | Foto pengganti: label dan ikon **[turunan C16]** |
-| `inactive-bg` | #EEEBE5 | Bagian "Tidak aktif" di panel: latar abu muda **[turunan C16]** |
-| `primary` | #2563EB | Biru v4 halaman publik: tombol Biru, banner, kepala chat, harga, tombol Garis (`public-figma-v4`, 10 Desember 2026); tidak dipakai panel |
-| `primary-strong` | #1D4ED8 | Biru v4 saat hover/tekan dan teks di atas `primary-soft` (`public-figma-v4`); tidak dipakai panel |
-| `primary-soft` | #E8EFFE | Latar biru muda v4: tombol Lembut, chip kartu, kotak ikon (`public-figma-v4`); tidak dipakai panel |
-| `navy` | #0F1E4A | Kaki halaman publik dan tombol tutup peluncur chat (`public-figma-v4`); tidak dipakai panel |
-| `photo` | #D6E2F5 | Foto pengganti dan pratinjau peta halaman publik (`public-figma-v4`); tidak dipakai panel |
-| `photo-ink` | #3B4A63 | Teks dan ikon di atas `photo` (`public-figma-v4`); tidak dipakai panel |
+| `inactive-bg` | #F1F5F9 | Bagian "Tidak aktif" di panel: latar abu kebiruan muda (`panel-figma-v4` **[turunan PF1]**; sebelumnya #EEEBE5, C16) |
+| `primary` | #2563EB | Biru v4: tombol Biru, banner, kepala chat, harga, tautan, tombol Garis (`public-figma-v4`, 10 Desember 2026; panel sejak `panel-figma-v4` Task 1) |
+| `primary-strong` | #1D4ED8 | Biru v4 saat hover/tekan dan teks di atas `primary-soft` |
+| `primary-soft` | #E8EFFE | Latar biru muda v4: tombol Lembut, chip, kotak ikon |
+| `navy` | #0F1E4A | Kaki halaman publik, tombol tutup peluncur chat, dan notifikasi status panel |
+| `photo` | #D6E2F5 | Foto pengganti dan pratinjau peta; gambar mini kamar tanpa foto di panel |
+| `photo-ink` | #3B4A63 | Teks dan ikon di atas `photo` |
 
 *(Riwayat)* Dua token papan navy `public-redesign` (9 Desember 2026), yaitu `sign` #123057 dan `sign-ink-2` #C9D6E8, dihapus di `public-figma-v4` Task 21 (keputusan pemilik 11 Desember 2026), bersama kelas wadah `.on-sign`, cincin pil `ON_SIGN_RING`, dan pilihan `onSign`. Token `route-*` sudah dihapus di Task 7.
 
-Perubahan dari nilai mockup, ditetapkan pemilik repo, 23 November 2026:
+*(Riwayat)* Sampai `panel-figma-v4` Task 1 (11 Desember 2026), token akar adalah palet krem-teal mockup 23 November 2026 (`page` #F6F4EF, `card-line` #E3DED4, `control-line` #8C8475, `ink` #1E2A2B, `ink-2` #4A5455, `ink-3` #5B6566, `accent` teal #0E6B5E dengan hover #0A4F45, status `available-*` #E3F1EE/#0B5A4F, `occupied-*` #3E4747/#FFFFFF, `occupied-soft-*` #E4E6E5/#2B3434, `unconfirmed-*` #FFF6D6/#9A7300/#5F4700, `inactive-bg` #EEEBE5), dipakai panel, ikon situs, dan halaman error akar; halaman publik menimpanya dengan nilai v4 lewat `publicThemeStyle` di `web/app/(public)/layout.tsx`. Keputusan pemilik 11 Desember 2026 (`panel-figma-v4` K2, R1) menjadikan nilai v4 token akar untuk semua halaman, sehingga timpaan itu dihapus. `PUBLIC_THEME_OVERRIDES` di `web/lib/public-theme.ts` tetap ada sebagai daftar nilai v4 yang dibaca test e2e publik; `web/tests/design-tokens.test.ts` memastikan setiap nilainya sama dengan token akar.
 
-- Garis input dan tombol sekunder #CFC8BB hanya 1,66:1 terhadap #FFFFFF, di bawah 3:1 untuk batas komponen. Garis itu diganti `control-line` #8C8475. #CFC8BB tidak dipakai untuk batas komponen.
+Perubahan dari nilai mockup, ditetapkan pemilik repo, 23 November 2026 (masih berlaku untuk foto pengganti):
+
+- Garis input dan tombol sekunder #CFC8BB hanya 1,66:1 terhadap #FFFFFF, di bawah 3:1 untuk batas komponen. Garis itu diganti `control-line` (dulu #8C8475, sekarang #7B8AA3 v4). #CFC8BB tidak dipakai untuk batas komponen.
 - Label foto pengganti #6E6658 hanya 3,96:1 terhadap #DED7CA dan 4,32:1 terhadap #E6E0D5. Label dan ikonnya diganti `placeholder-ink` #5B5446. Warna garis diagonal tidak berubah.
-- Latar abu muda "Tidak aktif" tidak punya nilai di mockup, jadi #EEEBE5 dipilih.
 
 ## Pasangan warna
 
@@ -99,105 +100,38 @@ Tabel ini dibaca `web/tests/design-tokens.test.ts`. Pasangan baru ditambahkan di
 
 | Depan | Latar | Jenis | Minimum | Kontras hitungan |
 | --- | --- | --- | --- | --- |
-| `ink` | `page` | teks | 4.5 | 13,44 |
-| `ink` | `surface` | teks | 4.5 | 14,78 |
-| `ink` | `inactive-bg` | teks | 4.5 | 12,42 |
-| `ink-2` | `page` | teks | 4.5 | 7,10 |
-| `ink-2` | `surface` | teks | 4.5 | 7,81 |
-| `ink-2` | `inactive-bg` | teks | 4.5 | 6,56 |
-| `ink-3` | `page` | teks | 4.5 | 5,46 |
-| `ink-3` | `surface` | teks | 4.5 | 6,00 |
-| `ink-3` | `inactive-bg` | teks | 4.5 | 5,05 |
-| `accent` | `page` | teks | 4.5 | 5,82 |
-| `accent` | `surface` | teks | 4.5 | 6,40 |
-| `accent` | `inactive-bg` | teks | 4.5 | 5,38 |
-| `surface` | `accent` | teks | 4.5 | 6,40 |
-| `surface` | `accent-hover` | teks | 4.5 | 9,47 |
-| `available-ink` | `available-bg` | teks | 4.5 | 6,98 |
-| `occupied-ink` | `occupied-bg` | teks | 4.5 | 9,56 |
-| `occupied-soft-ink` | `occupied-soft-bg` | teks | 4.5 | 10,19 |
-| `unconfirmed-ink` | `unconfirmed-bg` | teks | 4.5 | 8,13 |
-| `simulated-ink` | `simulated-bg` | teks | 4.5 | 8,77 |
-| `error-ink` | `error-bg` | teks | 4.5 | 7,87 |
-| `panel-ink` | `panel-bg` | teks | 4.5 | 14,78 |
-| `panel-label` | `panel-bg` | teks | 4.5 | 8,20 |
-| `placeholder-ink` | `placeholder-a` | teks | 4.5 | 5,24 |
-| `placeholder-ink` | `placeholder-b` | teks | 4.5 | 5,71 |
-| `surface` | `ink-3` | teks | 4.5 | 6,00 |
-| `error-ink` | `surface` | teks | 4.5 | 8,96 |
-| `error-ink` | `page` | teks | 4.5 | 8,15 |
-| `surface` | `error-ink` | teks | 4.5 | 8,96 |
-| `panel-ink` | `panel-bg` | batas | 3 | 14,78 |
-| `control-line` | `surface` | batas | 3 | 3,70 |
-| `control-line` | `page` | batas | 3 | 3,37 |
-| `control-line` | `inactive-bg` | batas | 3 | 3,11 |
-| `accent` | `surface` | batas | 3 | 6,40 |
-| `accent` | `page` | batas | 3 | 5,82 |
-| `surface` | `accent` | batas | 3 | 6,40 |
-| `unconfirmed-line` | `unconfirmed-bg` | batas | 3 | 4,02 |
-| `unconfirmed-line` | `surface` | batas | 3 | 4,35 |
-| `unconfirmed-line` | `page` | batas | 3 | 3,96 |
-
-Batas komponen yang wajib 3:1 adalah kolom isian, tombol sekunder bergaris, pilihan (radio, kotak centang, pilihan AC), penanda fokus, dan garis putus status belum terkonfirmasi.
-
-Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menandai komponen. Kartu tetap terbaca dari isinya, jadi keduanya tidak wajib 3:1. Pil status di atas foto kartu punya latar sendiri, sehingga teksnya diukur terhadap latar pil, bukan terhadap foto.
-
-## Token timpaan halaman publik
-
-Spec `public-figma-v4` (keputusan pemilik repo, 10 Desember 2026, desain Figma "v4 Biru"; menggantikan Arah 2 `public-redesign`, yang sebelumnya menggantikan Kapur dan Nila `public-refresh`): halaman publik (`/`, `/kamar/{code}`, `/biaya-dan-aturan`, dan widget chat di halaman itu) memakai nilai di tabel ini, sedangkan halaman pengelola tetap memakai nilai "Token warna". Token di tabel ini ditimpa hanya di `web/app/(public)/layout.tsx`, dari `PUBLIC_THEME_OVERRIDES` di `web/lib/public-theme.ts`. Utilitas Tailwind (`bg-page`, `text-ink`, `border-control-line`, `bg-accent`, `hover:bg-accent-hover`) membaca nilai timpaan di bawah layout itu.
-
-Tabel ini dibaca `web/tests/design-tokens.test.ts`: isinya harus sama persis dengan `PUBLIC_THEME_OVERRIDES` (tidak lebih dan tidak kurang), setiap token harus ada di "Token warna", dan layout harus memakai timpaan itu.
-
-| Token | Nilai di halaman publik | Nilai di halaman pengelola |
-| --- | --- | --- |
-| `page` | #F4F7FE | #F6F4EF |
-| `card-line` | #E2E8F0 | #E3DED4 |
-| `control-line` | #7B8AA3 | #8C8475 |
-| `ink` | #0F172A | #1E2A2B |
-| `ink-2` | #475569 | #4A5455 |
-| `ink-3` | #5A6A80 | #5B6566 |
-| `accent` | #FFC83D | #0E6B5E |
-| `accent-hover` | #FFD466 | #0A4F45 |
-| `available-bg` | #DCFCE7 | #E3F1EE |
-| `available-ink` | #166534 | #0B5A4F |
-| `occupied-bg` | #E2E8F0 | #3E4747 |
-| `occupied-ink` | #334155 | #FFFFFF |
-| `occupied-soft-bg` | #E2E8F0 | #E4E6E5 |
-| `occupied-soft-ink` | #334155 | #2B3434 |
-| `unconfirmed-bg` | #FFF7E6 | #FFF6D6 |
-| `unconfirmed-line` | #B45309 | #9A7300 |
-| `unconfirmed-ink` | #92400E | #5F4700 |
-
-Nilai v4 berasal dari variabel Figma `v4/*` (`public-figma-v4` design.md bagian 2.1): `latar`, `garis`, `kontrol`, `tinta`, `tinta-2`, `tinta-3`, `kuning`, `tersedia-bg`/`tersedia`, `terisi-bg`/`terisi`, `belum-bg`/`belum-garis`/`belum`. `accent-hover` #FFD466 tidak ada di Figma **[turunan FV7]**. `surface` tidak ditimpa karena putih v4 sama dengan nilai bersama. Biru, navy, dan warna foto v4 adalah token bersama baru di "Token warna" (`primary`, `primary-strong`, `primary-soft`, `navy`, `photo`, `photo-ink`), karena panel tidak memakainya.
-
-Keterbatasan yang diterima (pemilik repo, 9–10 Desember 2026, `public-refresh`, `public-redesign` K6, dan `public-figma-v4` K1): halaman pengelola, poster A4, dan kartu bagikan yang dibuat dari panel tetap memakai nilai "Token warna" (teal), karena halaman pengelola tidak diubah. Ikon situs (`web/app/icon.svg`), gambar pratinjau bawaan (`web/app/opengraph-image.tsx`), dan halaman error akar (`app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx`) juga tidak ikut, karena berada di luar pembungkus publik.
-
-## Pasangan warna halaman publik
-
-Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token timpaan halaman publik" berarti nilai timpaan di tabel itu; token lain bernilai seperti "Token warna". Minimumnya sama dengan "Pasangan warna" (teks 4,5:1, batas komponen 3:1). Tabel ini dibaca `web/tests/design-tokens.test.ts`; kontras di kolom terakhir adalah hitungan, bukan hasil test.
-
-| Depan | Latar | Jenis | Minimum | Kontras hitungan |
-| --- | --- | --- | --- | --- |
 | `ink` | `page` | teks | 4.5 | 16,65 |
-| `ink-2` | `page` | teks | 4.5 | 7,07 |
-| `ink-3` | `page` | teks | 4.5 | 5,14 |
 | `ink` | `surface` | teks | 4.5 | 17,85 |
+| `ink` | `inactive-bg` | teks | 4.5 | 16,30 |
+| `ink-2` | `page` | teks | 4.5 | 7,07 |
 | `ink-2` | `surface` | teks | 4.5 | 7,58 |
+| `ink-2` | `inactive-bg` | teks | 4.5 | 6,92 |
+| `ink-3` | `page` | teks | 4.5 | 5,14 |
 | `ink-3` | `surface` | teks | 4.5 | 5,51 |
+| `ink-3` | `inactive-bg` | teks | 4.5 | 5,03 |
 | `ink` | `accent` | teks | 4.5 | 11,55 |
 | `ink` | `accent-hover` | teks | 4.5 | 12,63 |
 | `surface` | `ink` | teks | 4.5 | 17,85 |
 | `surface` | `ink-2` | teks | 4.5 | 7,58 |
+| `surface` | `ink-3` | teks | 4.5 | 5,51 |
 | `error-ink` | `page` | teks | 4.5 | 8,36 |
 | `error-ink` | `surface` | teks | 4.5 | 8,96 |
+| `error-ink` | `error-bg` | teks | 4.5 | 7,87 |
+| `surface` | `error-ink` | teks | 4.5 | 8,96 |
 | `available-ink` | `available-bg` | teks | 4.5 | 6,49 |
-| `occupied-soft-ink` | `occupied-soft-bg` | teks | 4.5 | 8,40 |
 | `occupied-ink` | `occupied-bg` | teks | 4.5 | 8,40 |
+| `occupied-soft-ink` | `occupied-soft-bg` | teks | 4.5 | 8,40 |
+| `unconfirmed-ink` | `unconfirmed-bg` | teks | 4.5 | 6,65 |
 | `simulated-ink` | `simulated-bg` | teks | 4.5 | 8,77 |
+| `panel-ink` | `panel-bg` | teks | 4.5 | 14,78 |
+| `panel-label` | `panel-bg` | teks | 4.5 | 8,20 |
+| `placeholder-ink` | `placeholder-a` | teks | 4.5 | 5,24 |
+| `placeholder-ink` | `placeholder-b` | teks | 4.5 | 5,71 |
 | `surface` | `primary` | teks | 4.5 | 5,17 |
 | `surface` | `primary-strong` | teks | 4.5 | 6,70 |
 | `primary` | `surface` | teks | 4.5 | 5,17 |
 | `primary` | `page` | teks | 4.5 | 4,82 |
+| `primary` | `inactive-bg` | teks | 4.5 | 4,72 |
 | `primary-strong` | `primary-soft` | teks | 4.5 | 5,81 |
 | `primary-strong` | `surface` | teks | 4.5 | 6,70 |
 | `primary-strong` | `page` | teks | 4.5 | 6,25 |
@@ -205,14 +139,16 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 | `ink-2` | `unconfirmed-bg` | teks | 4.5 | 7,11 |
 | `surface` | `navy` | teks | 4.5 | 16,09 |
 | `primary-soft` | `navy` | teks | 4.5 | 13,95 |
+| `accent` | `navy` | teks | 4.5 | 10,41 |
 | `photo-ink` | `photo` | teks | 4.5 | 6,85 |
+| `panel-ink` | `panel-bg` | batas | 3 | 14,78 |
 | `ink` | `page` | batas | 3 | 16,65 |
 | `ink` | `surface` | batas | 3 | 17,85 |
 | `control-line` | `page` | batas | 3 | 3,26 |
 | `control-line` | `surface` | batas | 3 | 3,50 |
+| `control-line` | `inactive-bg` | batas | 3 | 3,19 |
 | `ink-3` | `page` | batas | 3 | 5,14 |
 | `ink-3` | `surface` | batas | 3 | 5,51 |
-| `unconfirmed-ink` | `unconfirmed-bg` | teks | 4.5 | 6,65 |
 | `unconfirmed-line` | `unconfirmed-bg` | batas | 3 | 4,71 |
 | `unconfirmed-line` | `surface` | batas | 3 | 5,02 |
 | `unconfirmed-line` | `page` | batas | 3 | 4,68 |
@@ -222,14 +158,27 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 | `surface` | `primary` | batas | 3 | 5,17 |
 | `surface` | `navy` | batas | 3 | 16,09 |
 | `available-ink` | `surface` | batas | 3 | 7,13 |
+| `occupied-ink` | `surface` | batas | 3 | 10,35 |
+| `occupied-ink` | `occupied-bg` | batas | 3 | 8,40 |
 | `primary-strong` | `primary-soft` | batas | 3 | 5,81 |
+| `primary-soft` | `primary` | batas | 3 | 4,48 |
+| `accent` | `navy` | batas | 3 | 10,41 |
+
+Sejak `panel-figma-v4` Task 1 (11 Desember 2026) tabel ini satu-satunya tabel pasangan, untuk halaman publik, panel, dan halaman error akar, dan dihitung dengan nilai v4 (`F:\kost-scratch\log-2057a-contrast-table.txt`). Terendah: teks 4,72 (`primary` di atas `inactive-bg`, harga di baris tidak aktif), batas 3,19 (`control-line` di atas `inactive-bg`). Pasangan baru `panel-figma-v4`: tinta dan biru di atas `inactive-bg`, `control-line` di atas `inactive-bg`, kuning `accent` di atas `navy` (teks dan garis "Urungkan"), garis segmen Terisi (`occupied-ink` di atas `surface` dan `occupied-bg`), dan tombol Lembut di atas biru (`primary-soft` di atas `primary`). Pasangan teal lama (`accent` sebagai teks, batas, atau latar teks putih) dibuang, karena `accent` sekarang kuning.
+
+Batas komponen yang wajib 3:1 adalah kolom isian, tombol sekunder bergaris, chip, segmen status, pilihan (radio, kotak centang, pilihan AC), penanda fokus, dan garis putus status belum terkonfirmasi.
 
 - Ikon `primary-strong` di atas kotak `primary-soft` (kepala panel `PanelTitle`, frame `72:73`; `public-figma-v4` Task 21) diukur sebagai batas komponen 3:1, yaitu 5,81, sama dengan teks `primary-strong` di atas `primary-soft`.
-- Kuning `accent` terhadap `page` hanya 1,44 dan terhadap `surface` 1,55, jadi tombol Kuning di atas latar terang selalu bertepi `ink` 2 px (batas `ink` di atas `page` dan `surface` di tabel) dan penanda fokus tidak pernah kuning. Di atas biru `primary` kuning 3,34. Token `backdrop` (bidang "Langit" `public-refresh`) dihapus bersama gambar rumah di `public-redesign` Task 4.
-- Biru `primary` terhadap `primary-soft` hanya 4,48, jadi teks di atas biru muda selalu `primary-strong` (5,81). Pasangan `primary`/`primary-soft` sengaja tidak ada di tabel, dan `web/tests/public-link-style.test.ts` menolak `text-primary` bersama `bg-primary-soft` (`public-figma-v4` R3.2, R3.8).
-- Garis kartu `card-line` #E2E8F0 hanya hiasan (1,23 terhadap `surface`, 1,15 terhadap `page`); kolom isian, pemilih, dan pil saran memakai `control-line` (`public-figma-v4` R3.4).
-- *(Riwayat)* Token `route-*` dihapus bersama jalur rumah (`public-figma-v4` Task 7). Token papan navy `sign` dan `sign-ink-2` dihapus di Task 21, bersama lima pasangannya di tabel ini (`surface`/`sign` teks dan batas 13,24; `sign-ink-2`/`sign` teks dan batas 9,00; `accent`/`sign` batas 8,56) dan cincin pil di atas papan itu (keputusan pemilik repo 10 Desember 2026, dihapus 11 Desember 2026).
+- Kuning `accent` terhadap `page` hanya 1,44 dan terhadap `surface` 1,55, jadi tombol Kuning di atas latar terang selalu bertepi `ink` 2 px (batas `ink` di atas `page` dan `surface` di tabel) dan penanda fokus tidak pernah kuning. Di atas biru `primary` kuning 3,34, di atas `navy` 10,41. Token `backdrop` (bidang "Langit" `public-refresh`) dihapus bersama gambar rumah di `public-redesign` Task 4.
+- Biru `primary` terhadap `primary-soft` hanya 4,48, jadi teks di atas biru muda selalu `primary-strong` (5,81). Pasangan teks `primary`/`primary-soft` sengaja tidak ada di tabel, dan `web/tests/public-link-style.test.ts` menolak `text-primary` bersama `bg-primary-soft` (`public-figma-v4` R3.2, R3.8). Sebagai batas komponen (tombol Lembut di atas biru) 4,48 lulus 3:1.
+- Garis kartu `card-line` #E2E8F0 hanya hiasan (1,23 terhadap `surface`, 1,15 terhadap `page`); kolom isian, pemilih, chip, dan pil saran memakai `control-line` (`public-figma-v4` R3.4).
+- Putih di atas lingkaran hiasan `#3B82F6` hanya 3,68, jadi lingkaran itu tidak boleh berada di belakang teks (`panel-figma-v4` R4.3).
+- *(Riwayat)* Token `route-*` dihapus bersama jalur rumah (`public-figma-v4` Task 7). Token papan navy `sign` dan `sign-ink-2` dihapus di Task 21, bersama lima pasangannya (`surface`/`sign` teks dan batas 13,24; `sign-ink-2`/`sign` teks dan batas 9,00; `accent`/`sign` batas 8,56) dan cincin pil di atas papan itu (keputusan pemilik repo 10 Desember 2026, dihapus 11 Desember 2026).
 - Status tersedia tetap `available-ink` di atas `available-bg`; ronanya hijau, berbeda dari kuning aksen.
+
+Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menandai komponen. Kartu tetap terbaca dari isinya, jadi keduanya tidak wajib 3:1. Pil status di atas foto kartu punya latar sendiri, sehingga teksnya diukur terhadap latar pil, bukan terhadap foto.
+
+*(Riwayat)* Bagian "Token timpaan halaman publik" dan "Pasangan warna halaman publik" (`public-refresh`, `public-redesign`, `public-figma-v4`, 9–11 Desember 2026) dihapus di `panel-figma-v4` Task 1: nilai timpaan menjadi token akar, dan pasangan publik digabung ke tabel di atas. Keterbatasan lama "panel, poster, kartu bagikan, ikon situs, dan halaman error tetap teal" tidak berlaku lagi untuk panel, poster, ikon situs, dan halaman error; gambar pratinjau bawaan (`web/app/opengraph-image.tsx`) tetap krem (`panel-figma-v4` K12).
 
 ## Huruf
 
@@ -253,7 +202,7 @@ Pasangan warna yang dipakai di halaman publik. Nama token yang ada di "Token tim
 - Status: berbentuk pil.
 - Margin samping halaman: 20 px.
 - Target sentuh: minimal 44 px untuk setiap tautan dan tombol mandiri. Tombol utama 48–52 px. Tautan di dalam kalimat dikecualikan.
-- Penanda fokus: garis 2 px `accent` dengan jarak 2 px **[turunan]** di halaman pengelola. Di halaman publik garis 3 px `ink` (putih di dalam `.on-primary` dan `.on-navy`), lihat "Arah" (`public-redesign` R2.4, `public-figma-v4` R3.6).
+- Penanda fokus: garis 3 px `ink` dengan jarak 2 px di semua halaman (putih di dalam `.on-primary` dan `.on-navy`), lihat "Arah" (`public-redesign` R2.4, `public-figma-v4` R3.6; satu aturan akar sejak `panel-figma-v4` R4.5). Sebelumnya halaman pengelola memakai garis 2 px `accent` teal **[turunan]**.
 - Bayangan halus hanya dipakai pada bilah WhatsApp yang menempel di halaman detail (`< 1024 px`) serta launcher dan panel mengambang chatbot (`>= 768 px`, `model-service-chatbot` R4).
 - **Tombol publik v4 (`public-figma-v4` R2.1, design.md 4.2, Figma `v4/Tombol`):** kelasnya dari satu fungsi `publicButtonClass` di `web/components/catalog/public-button.ts`, dipakai komponen mulai Task 4. Empat varian: **Biru** (latar `primary`, teks putih, hover `primary-strong`), **Garis** (latar `surface`, garis 1,5 px `primary`, teks `primary`, hover latar `primary-soft`), **Kuning** (latar `accent`, teks `ink`, garis 2 px `ink` di atas latar terang; tanpa garis hanya di atas biru, `onPrimary`), dan **Lembut** (latar `primary-soft`, teks `primary-strong`, hover garis 1,5 px `primary-strong`). Dua ukuran: Besar `min-h-12` (48 px, padding samping 22 px) dan Sedang `min-h-11` (44 px, padding samping 16 px; Figma 40 px dinaikkan ke 44 px, R2.5). Semua bersudut 12 px, jarak ikon 8 px, teks 14/20 berat 600. Biru dan Kuning adalah tombol isi: paling banyak satu terlihat per layar (R2.2).
 - Sejak `public-refresh` (pemilik repo, 9 Desember 2026), halaman publik punya lapisan depan: tombol utama pembuka, tombol "Tanya pengelola" di blok tanya, tombol WhatsApp kamar, pelat kode kamar di kartu, dan launcher chat memakai bayangan halus `shadow-front` (`0 6px 16px` warna `ink` 18%), bukan halo berwarna. Bilah WhatsApp tetap memakai bayangan atasnya sendiri. Kartu tetap tanpa bayangan. Sejak `public-redesign`, tombol aksen kuning juga bertepi `ink` 2 px dengan teks `ink`.
@@ -276,8 +225,8 @@ Status selalu berupa teks, ikon, dan warna, tidak pernah hanya warna (C4 `public
 | `unconfirmed` | Belum terkonfirmasi | `unconfirmed-bg` | `unconfirmed-ink` | lingkaran info | 1,5 px putus-putus `unconfirmed-line` |
 
 - Belum terkonfirmasi tidak pernah memakai ikon centang, warna tersedia, atau label "Tersedia" (`public-catalog` R1.5).
-- Di halaman publik (`public-figma-v4`, Figma `v4/Status`, 10 Desember 2026; menggantikan abu-abu `public-redesign` R3) belum terkonfirmasi berupa pil krem `#FFF7E6` dengan teks dan ikon cokelat `#92400E`, garis putus-putus 1,5 px oranye tua `#B45309`, ikon lingkaran info, dan teks; latarnya jauh lebih pucat dari kuning aksen `#FFC83D` dan tidak pernah berwarna tersedia. Tersedia berupa pil hijau muda `#DCFCE7` dengan teks `#166534`; terisi berupa pil abu kebiruan muda `#E2E8F0` dengan teks dan ikon gembok `#334155` (`public-figma-v4` Task 3). Nilainya lewat timpaan `available-*`, `occupied-*`, dan `unconfirmed-*` di "Token timpaan halaman publik"; kelas `StatusPill` tidak berubah dan panel tetap memakai nilai bersama.
-- Ukuran pil publik (`public-figma-v4` Task 3, diperbaiki 10 Desember 2026): teks 12/16 px berat 500 dengan jarak huruf 0,2 px, sesuai aturan keterangan 12–13 px. Ini keputusan pemilik repo 10 Desember 2026 yang menyimpang dari gaya "Mikro" 11 px di Figma `v4/Status`; padding tetap dari Figma, yaitu 4 px atas-bawah, 8 px kiri, 10 px kanan, ikon 14 px. Ukuran ini diberikan aturan CSS `[data-theme="public"] span[data-status]` di `web/app/globals.css` (di luar layer, sehingga menang atas utilitas pil), bukan dengan mengubah `StatusPill`; pil di panel tetap 13 px.
+- Di halaman publik (`public-figma-v4`, Figma `v4/Status`, 10 Desember 2026; menggantikan abu-abu `public-redesign` R3) belum terkonfirmasi berupa pil krem `#FFF7E6` dengan teks dan ikon cokelat `#92400E`, garis putus-putus 1,5 px oranye tua `#B45309`, ikon lingkaran info, dan teks; latarnya jauh lebih pucat dari kuning aksen `#FFC83D` dan tidak pernah berwarna tersedia. Tersedia berupa pil hijau muda `#DCFCE7` dengan teks `#166534`; terisi berupa pil abu kebiruan muda `#E2E8F0` dengan teks dan ikon gembok `#334155` (`public-figma-v4` Task 3). Nilainya adalah token akar `available-*`, `occupied-*`, dan `unconfirmed-*` di "Token warna" (sebelum `panel-figma-v4` Task 1 lewat timpaan publik); kelas `StatusPill` tidak berubah, dan sejak `panel-figma-v4` Task 1 pil di panel sama dengan pil publik.
+- Ukuran pil publik (`public-figma-v4` Task 3, diperbaiki 10 Desember 2026): teks 12/16 px berat 500 dengan jarak huruf 0,2 px, sesuai aturan keterangan 12–13 px. Ini keputusan pemilik repo 10 Desember 2026 yang menyimpang dari gaya "Mikro" 11 px di Figma `v4/Status`; padding tetap dari Figma, yaitu 4 px atas-bawah, 8 px kiri, 10 px kanan, ikon 14 px. Ukuran ini diberikan aturan CSS `span[data-status]` di `web/app/globals.css` (di luar layer, sehingga menang atas utilitas pil), bukan dengan mengubah `StatusPill`. Sampai `panel-figma-v4` Task 1 aturannya `[data-theme="public"] span[data-status]` dan pil di panel 13 px; sejak itu berlaku di semua halaman **[turunan PF8]**.
 - Pil publik tidak punya cincin dan tampil sama di semua tempat. *(Riwayat)* Sejak `public-figma-v4` Task 11 papan `sign` halaman kamar tidak ada lagi, dan di Task 21 (11 Desember 2026) pilihan `onSign` di `StatusPill` dan `RoomStatus` dihapus. Sebelumnya, di atas papan `sign` (halaman kamar, lewat `RoomStatus onSign`), `StatusPill onSign` menambah cincin luar 1 px `sign-ink-2` (`ring-1 ring-sign-ink-2`) pada ketiga status, sehingga batas pil terhadap papan 9,00:1 (pemilik repo, 10 Desember 2026). Latar, teks, ikon, dan garis putus pil tidak berubah. Pil di kartu katalog, di panel, dan di tempat lain tanpa cincin. Hitungan dengan nilai publik v4: `occupied-bg`/`sign` 10,74; `unconfirmed-line`/`sign` 2,64; `available-bg`/`sign` 12,06; `unconfirmed-bg`/`sign` 12,42; `sign-ink-2`/`sign` 9,00.
 - Mockup menulis "Belum dikonfirmasi". Teks mockup mengikuti label yang berlaku di repo, yaitu "Belum terkonfirmasi", termasuk di kotak jumlah panel. Kalimat di halaman publik tetap seperti `public-catalog` requirements, jawaban 8: "Ketersediaan belum dikonfirmasi" (pemilik repo, 23 November 2026).
 - Label data simulasi: latar `simulated-bg`, teks `simulated-ink`. Di halaman detail dengan teks label yang sudah ada (`SIMULATED_DATA_LABEL`, `SIMULATED_STATUS_LABEL`); di kartu katalog cukup satu label kecil "Simulasi" (pemilik repo, 24 November 2026).
@@ -409,7 +358,7 @@ Bukti tampilannya 13 tangkapan layar di `docs/testing/responsive-public/` (dibua
 - Bilah WhatsApp (`< 1024 px`, `whatsapp-bar.tsx`): bilah `sign` (`.on-sign`) menempel di bawah layar dengan bayangan atasnya sendiri; harga putih, keterangan `"per bulan, {status}"` berpemisah koma, dan tombol aksen kuning bertepi `ink`.
 - Desktop (`>= 1024 px`): kepala katalog + remah roti `"Semua kamar / KODE"`, lalu grid `7:5`. Kiri: galeri `4:3` dengan tombol prev/next `44 px`, penghitung `"1 / N"`, dan baris thumbnail 4 kolom (tombol prev/next melompat tanpa gulir halus bila `prefers-reduced-motion: reduce`, R13.2); petak fakta; kartu `"Fasilitas kamar"` 3 kolom; kartu Lokasi 2 kolom (teks alamat dan `"Buka di Google Maps"` rapat di atas kiri, peta `16:10` kanan); kartu `"Bagikan kamar ini"`. Kanan (menempel saat digulir): panel `sign` (`room-summary-panel`) berisi papan kamar, tombol aksen `52 px` `"Tanya kamar ini lewat WhatsApp"`, dan tombol garis `sign-ink-2` berteks putih `"Tanya chatbot soal kamar ini"` (jika `ML_BASE_URL` terisi & JS aktif), dan hanya itu. Petak fakta ada di kolom kiri di bawah galeri, dan kartu `"Bagikan kamar ini"` di kolom kiri di bawah Lokasi, dengan QR `88 px` dan kolom tautan selebar kartu tanpa terpotong (Task 12a). Tanpa bilah menempel.
 - Satu-satunya latar aksen di halaman kamar adalah tombol WhatsApp kamar (di bilah atau di panel). Tetap tepat satu tautan `wa.me` kamar di `<main>`. Launcher chatbot naik di atas bilah WhatsApp (`bottom = tinggi bilah + 12 px`) pada `< 1024 px` sehingga tidak pernah menutupi tombol WhatsApp.
-- Tampilan gagal dan kamar tidak ditemukan v4 (`public-figma-v4` Task 17, frame `67:306` dan `67:339`): satu kartu putih bersama (`PageStateCard`, sudut 20) dengan lingkaran info `48 px` `primary-soft`, judul 18/26, isi 15/24, tombol Garis selebar kartu `"Muat ulang"` (tautan biasa ke URL yang sama, permintaan baru tanpa JavaScript), dan tautan kembali `primary-strong` bergaris bawah. Dipakai `room-failed`, `public-faq-failed`, `catalog-failed` (judul `h2`, tanpa tautan kembali), dan `room-not-found` (tanpa "Muat ulang"). Kepala tampil di HP saat halaman kamar gagal (CSS `has()`) dan di halaman kamar tidak ditemukan. *(Riwayat, `public-redesign` R7.6: tautan kembali `ink` bergaris bawah dan tombol garis `rounded-md`.)* kamar tidak ditemukan dirender lewat `web/app/(public)/kamar/[code]/not-found.tsx` di dalam pembungkus publik, sedangkan halaman tidak ditemukan akar untuk URL lain tetap teal (K6).
+- Tampilan gagal dan kamar tidak ditemukan v4 (`public-figma-v4` Task 17, frame `67:306` dan `67:339`): satu kartu putih bersama (`PageStateCard`, sudut 20) dengan lingkaran info `48 px` `primary-soft`, judul 18/26, isi 15/24, tombol Garis selebar kartu `"Muat ulang"` (tautan biasa ke URL yang sama, permintaan baru tanpa JavaScript), dan tautan kembali `primary-strong` bergaris bawah. Dipakai `room-failed`, `public-faq-failed`, `catalog-failed` (judul `h2`, tanpa tautan kembali), dan `room-not-found` (tanpa "Muat ulang"). Kepala tampil di HP saat halaman kamar gagal (CSS `has()`) dan di halaman kamar tidak ditemukan. *(Riwayat, `public-redesign` R7.6: tautan kembali `ink` bergaris bawah dan tombol garis `rounded-md`.)* kamar tidak ditemukan dirender lewat `web/app/(public)/kamar/[code]/not-found.tsx` di dalam pembungkus publik, sedangkan halaman tidak ditemukan akar untuk URL lain memakai token akar (teal sampai `panel-figma-v4` Task 1, biru `primary` sejak itu).
 - **Keterbatasan tanpa JavaScript (`public-figma-v4` Task 21):** tampilan gagal halaman kamar (`room-failed`) dikirim bertahap lewat streaming React di dalam batas `Suspense`. Tanpa JavaScript, browser hanya menampilkan isi cadangan batas itu, sehingga yang terlihat hanya `"Memuat data kamar…"`, bukan kartu gagal dan tombol `"Muat ulang"`. Dengan JavaScript, kartu gagal tampil seperti di atas. Status HTTP dan metadata halaman tidak berubah.
 - Pembaruan 3 Desember 2026 (keputusan pemilik repo): catatan "Pesan bisa diubah sebelum dikirim." tidak lagi tampil di halaman kamar (`public-catalog` R3.10 dicabut), dan titik galeri HP dipindah ke atas foto.
 

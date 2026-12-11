@@ -1,6 +1,8 @@
 # Tasks — panel-figma-v4
 
-> **Status:** menunggu persetujuan pemilik repo bersama `requirements.md` dan `design.md`. Belum ada task yang dimulai.
+> **Status:** disetujui pemilik repo, 11 Desember 2026, bersama `requirements.md` dan `design.md` (Q1–Q6 usulan bawaan, PF1–PF13 diterima). Task 1–3 dikerjakan 11 Desember 2026 atas perintah pemilik; setelah Task 3 berhenti untuk tinjauan.
+>
+> **Penulisan berkas:** atas perintah pemilik (11 Desember 2026), berkas diubah hanya dengan alat Edit atau Write, termasuk penggantian kelas `accent` di Task 1; berkas dihapus dengan `git rm`.
 >
 > **Aturan centang:** setiap task cukup kecil untuk satu commit. Task yang menyentuh `web` baru dicentang setelah `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` di `web` lulus, dengan log tersimpan di `F:\kost-scratch\` (nomor log berlanjut). Bila ada kegagalan, nama test yang gagal dilaporkan dari log itu, dan task tidak dicentang. Test tampilan lama yang diganti dicatat bersama padanannya di `docs/testing/panel-figma-v4.md` pada commit yang sama.
 >
@@ -16,11 +18,11 @@
 
 ## Fondasi
 
-- [ ] **Task 1 — Token akar v4, pemetaan `accent`, dan fokus satu aturan**
+- [x] **Task 1 — Token akar v4, pemetaan `accent`, dan fokus satu aturan** (11 Des 2026; `tsc`/`lint` 0 `log-2057`, unit 108/1820 + emulator 49/848 `log-2058`, e2e 468/468 `log-2059`, tangkapan publik 0 piksel berbeda `log-2060`; `docs/testing/panel-figma-v4.md`)
   - Requirement: R1.1–R1.8, R4.1, R4.2, R4.5, R17.1, R17.2.
-  - Berkas: `docs/tampilan.md` (satu tabel token dan pasangan dulu), `web/app/globals.css`, hapus `web/lib/public-theme.ts` dan pemakaiannya di `web/app/(public)/layout.tsx`, kelas `accent` di panel dan `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx` (skrip satu baris per tempat, dicatat; `git diff` diperiksa), `web/tests/design-tokens.test.ts`.
+  - Berkas: `docs/tampilan.md` (satu tabel token dan pasangan dulu), `web/app/globals.css`, `publicThemeStyle` di `web/lib/public-theme.ts` dan pemakaiannya di `web/app/(public)/layout.tsx` (`PUBLIC_THEME_OVERRIDES` tetap, penyesuaian R1.2), kelas `accent` di panel dan `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx` (dengan Edit per berkas; `git diff` diperiksa), `web/app/icon.svg` dan `web/tests/site-icon.test.ts` (dipindah dari Task 12), `web/tests/design-tokens.test.ts`.
   - Test: tabel token sama dengan kode; setiap pasangan memenuhi minimumnya; tidak ada `accent` sebagai warna tombol/tautan di berkas panel dan galat (grep di test); fokus 3 px tinta di panel; semua test publik lulus tanpa diubah. Ganti `public-refresh.spec.ts:147` (bagian panel), `:202`, `public-figma-v4.spec.ts:1538`, `rooms-panel.spec.ts:199`, `:242`, `:249`, `:254` dengan padanannya.
-  - Catatan: kepala gelap lama masih ada sampai Task 4, dengan token `panel-*` yang belum dihapus.
+  - Catatan: kepala gelap lama masih ada sampai Task 4, dengan token `panel-*` yang belum dihapus. Karena `accent` menjadi kuning, tombol cetak poster dan "Salin teks" (dulu `bg-accent`) ikut menjadi Biru di task ini (K12).
 
 - [ ] **Task 2 — Poppins untuk semua halaman**
   - Requirement: R2.1–R2.4.
@@ -29,7 +31,7 @@
 
 - [ ] **Task 3 — Komponen dasar panel**
   - Requirement: R3.1–R3.3, R3.5, R4.4, R4.6, R12.2, R17.3.
-  - Berkas: baru `web/components/ui/button-class.ts` (`buttonClass`), `web/components/catalog/public-button.ts` (ekspor ulang, kelas sama), baru `chipClass`, baru `web/components/rooms/room-status-segment.tsx` (tampilan dan papan ketik; belum dipasang), baru `web/components/panel/status-toast.tsx` (tampilan; belum dipasang), `web/components/ui/icons.tsx` (ikon uang, Lainnya, Indikator, Keluar, mata; tambah saja), `web/components/ui/form-styles.ts` v4.
+  - Berkas: baru `web/components/ui/button-class.ts` (`buttonClass`), `web/components/catalog/public-button.ts` (ekspor ulang, kelas sama), baru `chipClass`, baru `web/components/rooms/room-status-segment.tsx` (tampilan dan papan ketik; belum dipasang), baru `web/components/panel/status-toast.tsx` (tampilan; belum dipasang), `web/components/ui/icons.tsx` (ikon Indikator `BarChartIcon` dan Keluar `LogOutIcon`; uang `BanknoteIcon`, Lainnya `GridIcon`, dan mata `EyeIcon` sudah ada; tambah saja), `web/components/ui/form-styles.ts` v4.
   - Test unit: `buttonClass` sama dengan `publicButtonClass` untuk semua varian dan ukuran; chip 44 px, Lembut saat aktif; segmen `radiogroup` dengan tiga `radio`, nama "Belum terkonfirmasi", panah tanpa menyimpan; notifikasi `aria-live` dan `role="alert"` untuk error.
 
 ## Layar dengan frame Figma
@@ -76,7 +78,7 @@
 
 - [ ] **Task 12 — Halaman panel lain, poster, bagikan, dan ikon situs**
   - Requirement: R14.1–R14.5, R3.6.
-  - Berkas: kelas di `indikator`, `ringkasan`, `chatbot`, `faq`, `perawatan`, `bagikan`, `poster`, `profil-kost` dan komponennya (`indicators-view.tsx`, `faq-manager.tsx`, `kost-profile-form.tsx`, `maintenance-manager.tsx`, `print-button.tsx`, `share-available-rooms.tsx`, `poster-view.tsx` bila perlu), `web/app/icon.svg`.
+  - Berkas: kelas di `indikator`, `ringkasan`, `chatbot`, `faq`, `perawatan`, `bagikan`, `poster`, `profil-kost` dan komponennya (`indicators-view.tsx`, `faq-manager.tsx`, `kost-profile-form.tsx`, `maintenance-manager.tsx`, `print-button.tsx`, `share-available-rooms.tsx`, `poster-view.tsx` bila perlu). Ikon situs `web/app/icon.svg` sudah biru sejak Task 1.
   - Test: test perilaku halaman itu tetap lulus (`owner-insights`, `business-indicators`, `maintenance-log`, `room-promotion`, `kost-faq` panel); tombol cetak dan "Salin teks" Biru; cetak poster dan ringkasan tanpa navigasi dan hitam putih; ikon situs biru.
 
 ## Penutup

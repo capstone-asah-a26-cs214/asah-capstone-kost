@@ -14,7 +14,7 @@ export default function NewRoomPage() {
       <AdminGate>
         {() => (
           <section className="space-y-4">
-            <Link href={ROOMS_PAGE_PATH} className="inline-flex min-h-11 items-center text-base font-semibold text-accent underline underline-offset-4 hover:text-accent-hover">
+            <Link href={ROOMS_PAGE_PATH} className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline underline-offset-4 hover:text-primary-strong">
               Kembali ke daftar kamar
             </Link>
             <h1 className="text-[26px] leading-tight font-extrabold">Tambah kamar</h1>

@@ -102,14 +102,14 @@ export function PriceEstimateCard({ code, monthlyPrice, isSimulated, initial }: 
                 ) : item.href.startsWith("#") ? (
                   <a
                     href={item.href}
-                    className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
+                    className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 hover:text-primary-strong"
                   >
                     {item.label}
                   </a>
                 ) : (
                   <Link
                     href={item.href}
-                    className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4 hover:text-accent-hover"
+                    className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 hover:text-primary-strong"
                   >
                     {item.label}
                   </Link>
@@ -282,7 +282,7 @@ function ReadyPriceEstimate({
           {SIMULATION_TOGGLE_OPTIONS.map((option) => (
             <label
               key={option.key}
-              className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-page px-3 text-sm font-medium text-ink accent-accent has-[:checked]:border-accent has-[:checked]:bg-surface has-[:checked]:ring-1 has-[:checked]:ring-accent"
+              className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-page px-3 text-sm font-medium text-ink accent-primary has-[:checked]:border-primary has-[:checked]:bg-surface has-[:checked]:ring-1 has-[:checked]:ring-primary"
             >
               <input
                 type="checkbox"

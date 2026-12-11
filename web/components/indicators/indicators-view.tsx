@@ -150,7 +150,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
         <div className="flex flex-wrap gap-3">
           <button
             type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 text-sm font-bold text-surface hover:bg-accent-hover"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-surface hover:bg-primary-strong"
           >
             {INDICATOR_APPLY_FILTER_LABEL}
           </button>
@@ -210,7 +210,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
                 <p className="text-base font-extrabold text-ink">
                   {occupancy.longestVacantRoom.code} ({occupancy.longestVacantRoom.roomType})
                 </p>
-                <p className="text-sm font-semibold text-accent">
+                <p className="text-sm font-semibold text-primary">
                   {vacantDaysText(occupancy.longestVacantRoom.vacantDays)}
                 </p>
                 <p className="text-xs text-ink-2">
@@ -400,7 +400,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
                 className="space-y-1 rounded-2xl border border-card-line bg-surface p-4"
               >
                 <p className="text-xs font-semibold text-ink-3">Dijawab Gemini</p>
-                <p className="text-xl font-extrabold text-accent">
+                <p className="text-xl font-extrabold text-primary">
                   {formatPercentId(chatSummary.generativeRate)}
                 </p>
                 <p className="text-xs text-ink-2">

@@ -1535,15 +1535,18 @@ test.describe("chat widget in the v4 look (public-figma-v4 Task 12, R15)", () =>
 });
 
 test.describe("public status pill in the panel (public-figma-v4 Task 3)", () => {
-  test("the panel pill keeps its 13 px type and the shared dark 'Terisi' colours (R1.7)", async ({ page, context }) => {
+  // panel-figma-v4 Task 1 ([turunan PF8], R1.1): the panel pill now takes the
+  // public 12/16 weight-500 type and the light v4 "Terisi" colours; it kept
+  // 13 px, weight 600, and the dark #3E4747/#FFFFFF pill before.
+  test("the panel pill has the public 12 px type and the v4 'Terisi' colours (panel-figma-v4 PF8)", async ({ page, context }) => {
     await signInAsManager(context);
     await page.goto("/pengelola/kamar");
     await expect(page.getByRole("heading", { name: "Kamar", exact: true })).toBeVisible();
     const look = await pillLook(page, 'main span[data-status="occupied"]');
-    expect(look.fontSize).toBe("13px");
-    expect(look.fontWeight).toBe("600");
-    expect(look.background).toBe(rgb("#3E4747"));
-    expect(look.color).toBe(rgb("#FFFFFF"));
+    expect(look.fontSize).toBe("12px");
+    expect(look.fontWeight).toBe("500");
+    expect(look.background).toBe(rgb("#E2E8F0"));
+    expect(look.color).toBe(rgb("#334155"));
   });
 });
 

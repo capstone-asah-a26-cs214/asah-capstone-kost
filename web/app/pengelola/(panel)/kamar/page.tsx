@@ -67,7 +67,7 @@ function AddRoomLink() {
   return (
     <Link
       href={NEW_ROOM_PATH}
-      className="inline-flex h-12 items-center rounded-xl bg-accent px-4 text-base font-bold text-surface hover:bg-accent-hover"
+      className="inline-flex h-12 items-center rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong"
     >
       Tambah kamar
     </Link>
