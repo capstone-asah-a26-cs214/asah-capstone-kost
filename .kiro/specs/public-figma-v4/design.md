@@ -446,6 +446,14 @@ Penyesuaian terhadap frame (keputusan pemilik repo, 11 Desember 2026):
 - (e) Status memuat Beranda (`67:238`): di dalam ruang `min-h-[100svh]` yang sama, baris `role="status"` berisi ikon memuat diam 16 px `primary` (`LoadingIcon`, lingkaran setengah tanpa kelas `animate-*`) dan `CATALOG_LOADING_TEXT` 13/20 `ink-2`, lalu kerangka kartu cari (tiga bilah 44 px `card-line` sudut 12 dalam kartu putih) dan dua kerangka kartu kamar (foto 180 `photo` sudut 16 + tiga bilah). Kerangka `aria-hidden`, tanpa gerak (keputusan pemilik: ikon diam, satu-satunya gerak tetap titik memuat chat).
 - (f) `MostAskedLoading`: kartu putih sudut 20 dengan baris status yang sama, `min-h-32` tetap (R13.3). `RoomLoading` dan `FaqPageLoading`: baris status ikon + teks saja, karena frame kerangka hanya untuk Beranda.
 
+### 9.4 Pelaksanaan Task 18 (0 kamar tersedia) **[asumsi]**
+
+- (a) Kalimat jumlah dari fungsi murni `roomsInfoCountText(occupied, unconfirmed)` di `web/lib/catalog.ts`: "{o} kamar terisi dan {u} kamar belum terkonfirmasi saat ini." bila keduanya > 0; hanya bagian yang > 0 bila salah satunya 0; "Belum ada kamar terisi saat ini." tidak dipakai karena kartu hanya tampil bila ada kamar (tanpa kamar sama sekali, katalog kosong yang tampil). Kamar belum terkonfirmasi tidak pernah dihitung sebagai terisi (keputusan pemilik). Kalimat yang sama dipakai jenis `"few"` (desktop, Task 8), menggantikan "{n} kamar terisi saat ini." yang hanya menghitung terisi.
+- (b) Gaya `kind="none"` (frame `67:366`): kartu `primary-soft` sudut 20 p-5 berjarak 12; lingkaran putih 44 px dengan jam 22 px `primary-strong`; judul 18/26 600; kalimat jumlah 15/24 `ink-2`; tombol Garis Besar selebar kartu "Tanya pengelola" berikon pesan (templat umum, hanya bila nomor WA diisi); tautan "Lihat status semua kamar" 13/18 600 `primary-strong` bergaris bawah, tinggi 44, berikon chevron kanan 18 px. Jenis `"few"` (frame `25:462`) tetap bentuknya, hanya kalimatnya yang berubah.
+- (c) Tanpa saringan dan 0 tersedia, bagian daftar ("Kamar tersedia", hitungan, "Lihat semua N kamar") tidak dirender di semua lebar; kartu info memegang `id="kamar"` (`ROOMS_ANCHOR`) dengan `scroll-mt-20`, sehingga tautan kepala dan kaki "Kamar" tetap punya tujuan. Mulai 1024 px kartu mengambil sel kiri 8/12 tempat daftar (frame hanya HP; tidak ada frame desktop untuk keadaan ini).
+- (d) Pil jumlah banner dan "Mulai dari" sudah tidak tampil bila 0 tersedia (`availableCount > 0`, `startingMonthlyPrice` hanya kamar tersedia); bilah bawah tanpa harga sudah satu tombol penuh (Task 10). Task ini hanya mengujinya ulang.
+- (e) Peluncur chat tetap seperti sekarang di Beranda (pil peluncur frame bukan bagian task ini).
+
 ## 10. Penanganan error dan jalur cadangan
 
 | Keadaan | Perilaku |

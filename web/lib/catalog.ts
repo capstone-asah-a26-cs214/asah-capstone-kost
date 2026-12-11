@@ -16,6 +16,19 @@ function compareCodes(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+// public-figma-v4 Task 18 (design.md 9.4 (a)): the count line of the "no free
+// room" card, from the data. Occupied and unconfirmed rooms are named apart;
+// an unconfirmed room is never counted as occupied (owner, 11 December 2026).
+// Null when both are 0, which the catalogue never asks for (no room at all
+// shows the empty catalogue instead).
+export function roomsInfoCountText(occupied: number, unconfirmed: number): string | null {
+  const parts = [
+    occupied > 0 ? `${occupied} kamar terisi` : null,
+    unconfirmed > 0 ? `${unconfirmed} kamar belum terkonfirmasi` : null,
+  ].filter((part): part is string => part !== null);
+  return parts.length === 0 ? null : `${parts.join(" dan ")} saat ini.`;
+}
+
 // [turunan C3, C17] The facilities of a card: at most four labels, then
 // ", dan {n} lainnya" for the rest. Null when the room has none, so the card
 // leaves the line out. The room page lists them all.

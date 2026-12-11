@@ -301,7 +301,9 @@ test.describe("room cards, status grid, and the info card (public-figma-v4 Task 
     await expect(info).toBeVisible();
     await expect(info).toHaveAttribute("data-kind", "few");
     await expect(info.getByRole("heading", { level: 2 })).toHaveText("Kamar lain sedang terisi");
-    await expect(info.getByTestId("rooms-info-occupied")).toHaveText("1 kamar terisi saat ini.");
+    // public-figma-v4 Task 18 (design.md 9.4 (a)) replaced "1 kamar terisi
+    // saat ini.": the unconfirmed room is named apart, never as occupied.
+    await expect(info.getByTestId("rooms-info-occupied")).toHaveText("1 kamar terisi dan 1 kamar belum terkonfirmasi saat ini.");
     await expect(info.getByRole("link", { name: "Lihat status semua kamar" })).toHaveAttribute("href", "#status-kamar");
     const list = await page.getByTestId("room-list").boundingBox();
     const box = await info.boundingBox();
@@ -324,6 +326,102 @@ test.describe("room cards, status grid, and the info card (public-figma-v4 Task 
     await expect(page.getByTestId("room-list")).toHaveCount(0);
     await expect(page.getByTestId("status-tile")).toHaveCount(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  // public-figma-v4 Task 18 (R8.2, R17.1; Figma 67:366; design.md 9.4): the
+  // phone state with no free room, from made-up rooms only.
+  test("at 360 px with no free room: the v4 card with counts from the data, no list, no count pill, no 'Mulai dari', and a full-width bar button", async ({
+    page,
+  }) => {
+    await clearFirestore();
+    await seedRoom("E2E-V4-B", { status: "occupied" });
+    await seedRoom("E2E-V4-D", { status: "occupied" });
+    await seedRoom("E2E-V4-C", { status: "unconfirmed" });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/");
+    const info = page.getByTestId("rooms-info-card");
+    await expect(info).toBeVisible();
+    await expect(info).toHaveAttribute("data-kind", "none");
+    await expect(info).toHaveAttribute("id", "kamar");
+    expect(await page.locator("#kamar").count()).toBe(1);
+    await expect(info.getByRole("heading", { level: 2 })).toHaveText("Belum ada kamar yang kosong");
+    await expect(info.getByTestId("rooms-info-occupied")).toHaveText("2 kamar terisi dan 1 kamar belum terkonfirmasi saat ini.");
+    // The card look of the frame.
+    const look = await info.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const circle = el.querySelector("span[aria-hidden]") as HTMLElement;
+      const title = el.querySelector("h2") as HTMLElement;
+      const body = el.querySelector('[data-testid="rooms-info-occupied"]') as HTMLElement;
+      return {
+        background: style.backgroundColor,
+        radius: style.borderTopLeftRadius,
+        circle: [circle.getBoundingClientRect().width, getComputedStyle(circle).borderTopLeftRadius, getComputedStyle(circle).backgroundColor],
+        title: [getComputedStyle(title).fontSize, getComputedStyle(title).lineHeight],
+        body: [getComputedStyle(body).fontSize, getComputedStyle(body).lineHeight],
+      };
+    });
+    expect(look.background).toBe(rgb("#E8EFFE"));
+    expect(look.radius).toBe("20px");
+    expect(look.circle[0]).toBe(44);
+    expect(look.circle[2]).toBe("rgb(255, 255, 255)");
+    expect(look.title).toEqual(["18px", "26px"]);
+    expect(look.body).toEqual(["15px", "24px"]);
+    const status = info.getByTestId("rooms-info-status-link");
+    await expect(status).toHaveText("Lihat status semua kamar");
+    await expect(status).toHaveAttribute("href", "#status-kamar");
+    expect(Math.round((await status.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
+    expect(await status.locator('svg[data-icon="chevron-right"]').count()).toBe(1);
+    // No list, no count pill, no starting price on the page.
+    await expect(page.getByRole("heading", { name: "Kamar tersedia" })).toHaveCount(0);
+    await expect(page.getByTestId("filter-result-count")).toHaveCount(0);
+    await expect(page.getByTestId("all-rooms-link")).toHaveCount(0);
+    await expect(page.getByTestId("hero-chip-available")).toHaveCount(0);
+    await expect(page.getByTestId("hero-starting-price")).toHaveCount(0);
+    await expect(page.getByTestId("home-bar-price")).toHaveCount(0);
+    await expect(page.getByText(/Mulai dari/)).toHaveCount(0);
+    await status.click();
+    await expect(page).toHaveURL(/#status-kamar$/);
+    await expect(page.getByTestId("status-grid")).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+
+  test("with no free room and a WhatsApp number, 'Tanya pengelola' in the card is outlined and full width, and the bar button is full width", async ({
+    page,
+  }) => {
+    await clearFirestore();
+    await seedRoom("E2E-V4-B", { status: "occupied" });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/");
+    const info = page.getByTestId("rooms-info-card");
+    const ask = info.getByRole("link", { name: "Tanya pengelola" });
+    await expect(ask).toBeVisible();
+    await expect(info.getByTestId("rooms-info-occupied")).toHaveText("1 kamar terisi saat ini.");
+    const [askBox, cardBox] = [await ask.boundingBox(), await info.boundingBox()];
+    expect((askBox?.width ?? 0) + 40).toBeGreaterThanOrEqual((cardBox?.width ?? 0) - 1);
+    expect(await ask.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopColor])).toEqual([
+      "rgb(255, 255, 255)",
+      rgb("#2563EB"),
+    ]);
+    expect(await ask.locator('svg[data-icon="message"]').count()).toBe(1);
+    const bar = page.locator("[data-sticky-bar]");
+    await expect(bar).toBeVisible();
+    const barButton = bar.getByRole("link", { name: "Tanya pengelola" });
+    const [buttonBox, barBox] = [await barButton.boundingBox(), await bar.boundingBox()];
+    expect((buttonBox?.width ?? 0) + 40).toBeGreaterThanOrEqual((barBox?.width ?? 0) - 1);
+  });
+
+  test("at 1280 px with no free room the card takes the list's place on the left", async ({ page }) => {
+    await clearFirestore();
+    await seedRoom("E2E-V4-B", { status: "occupied" });
+    await seedRoom("E2E-V4-C", { status: "unconfirmed" });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    const info = page.getByTestId("rooms-info-card");
+    await expect(info).toBeVisible();
+    const [box, grid] = [await info.boundingBox(), await page.getByTestId("status-grid").boundingBox()];
+    expect(Math.abs((box?.x ?? 0) - (grid?.x ?? -100))).toBeLessThanOrEqual(1);
+    expect(box && grid && box.y < grid.y).toBe(true);
+    await expect(page.getByRole("heading", { name: "Kamar tersedia" })).toHaveCount(0);
   });
 });
 

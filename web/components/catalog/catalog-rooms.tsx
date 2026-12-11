@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import { ClockIcon } from "@/components/ui/icons";
-import { sortCatalogRooms } from "@/lib/catalog";
+import { ChevronRightIcon, ClockIcon, MessageIcon } from "@/components/ui/icons";
+import { roomsInfoCountText, sortCatalogRooms } from "@/lib/catalog";
 import { shownStatus } from "@/lib/room-format";
 import {
   filterPublicRooms,
@@ -155,9 +155,13 @@ export async function CatalogRooms({
   const hasSimulated = shown.some((room) => room.isDataSimulated || room.isStatusSimulated);
   const countText = filterResultCountText(shown.length, active ? rooms.length : shown.length, active);
   const occupiedCount = rooms.filter((room) => shownStatus(room.status) === "occupied").length;
+  const unconfirmedCount = rooms.filter((room) => shownStatus(room.status) === "unconfirmed").length;
   // R8.9 (Q13) and design.md 9: "Info kosong" without a filter, on every
   // width when no room is free, from 1024 px when only one is.
   const info = active ? null : shown.length === 0 ? "none" : shown.length === 1 ? "few" : null;
+  // public-figma-v4 Task 18 (Figma 67:366; design.md 9.4 (c)): with no free
+  // room the card takes the list's place at every width, and holds #kamar.
+  const listShown = info !== "none";
 
   return (
     <div className="contents">
@@ -177,6 +181,7 @@ export async function CatalogRooms({
         </p>
       )}
 
+      {listShown && (
       <section
         id={ROOMS_ANCHOR}
         aria-labelledby="all-rooms-title"
@@ -219,12 +224,13 @@ export async function CatalogRooms({
           )
         )}
       </section>
+      )}
 
       {info !== null && (
         <RoomsInfoCard
           kind={info}
-          occupiedCount={occupiedCount}
-          className={info === "none" ? "md:col-span-2 lg:col-span-1 lg:col-start-2" : "hidden lg:col-start-2 lg:block"}
+          countText={roomsInfoCountText(occupiedCount, unconfirmedCount) ?? ""}
+          className={info === "none" ? "scroll-mt-20 md:col-span-2 lg:col-span-1 lg:col-start-1" : "hidden lg:col-start-2 lg:block"}
         />
       )}
 
@@ -247,22 +253,39 @@ export function RoomCardList({ rooms, label }: { rooms: readonly PublicRoom[]; l
   );
 }
 
-// "Info kosong" (Figma 25:462) and the phone state with no free room
-// (design.md 9): counts from the data, an outlined "Tanya pengelola" with the
-// general template when a number is set, and a link to the status grid.
+// "Info kosong" (Figma 25:462) and the state with no free room (Figma
+// 67:366; design.md 9.4): counts from the data, an outlined "Tanya pengelola"
+// with the general template when a number is set, and a link to the status
+// grid. With no free room the card stands in for the list and holds #kamar.
 function RoomsInfoCard({
   kind,
-  occupiedCount,
+  countText,
   className,
 }: {
   kind: "none" | "few";
-  occupiedCount: number;
+  countText: string;
   className: string;
 }) {
   const site = getSiteInfo();
   const waUrl = whatsappGeneralUrl(site.whatsappNumber, site.name);
+  const none = kind === "none";
+  const askLink =
+    waUrl !== null ? (
+      <a
+        href={waUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={
+          none ? `${publicButtonClass({ variant: "outline", size: "lg" })} w-full` : publicButtonClass({ variant: "outline", size: "md" })
+        }
+      >
+        {none && <MessageIcon className="h-[18px] w-[18px] shrink-0" />}
+        Tanya pengelola
+      </a>
+    ) : null;
   return (
     <aside
+      id={none ? ROOMS_ANCHOR : undefined}
       data-testid="rooms-info-card"
       data-kind={kind}
       aria-labelledby="rooms-info-title"
@@ -270,29 +293,47 @@ function RoomsInfoCard({
     >
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-primary-strong"
+        className={
+          none
+            ? "flex h-11 w-11 items-center justify-center rounded-full bg-surface text-primary-strong"
+            : "flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-primary-strong"
+        }
       >
-        <ClockIcon className="h-5 w-5" />
+        <ClockIcon className={none ? "h-[22px] w-[22px]" : "h-5 w-5"} />
       </span>
-      <h2 id="rooms-info-title" className="text-[17px] leading-6 font-semibold text-ink">
-        {kind === "none" ? NO_FREE_ROOM_TITLE : FEW_FREE_ROOMS_TITLE}
+      <h2
+        id="rooms-info-title"
+        className={none ? "text-[18px] leading-[26px] font-semibold text-ink" : "text-[17px] leading-6 font-semibold text-ink"}
+      >
+        {none ? NO_FREE_ROOM_TITLE : FEW_FREE_ROOMS_TITLE}
       </h2>
-      <p data-testid="rooms-info-occupied" className="text-[13px] leading-5 text-ink-2">
-        {occupiedCount} kamar terisi saat ini.
+      <p data-testid="rooms-info-occupied" className={none ? "text-[15px] leading-6 text-ink-2" : "text-[13px] leading-5 text-ink-2"}>
+        {countText}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
-        {waUrl !== null && (
-          <a href={waUrl} target="_blank" rel="noopener noreferrer" className={publicButtonClass({ variant: "outline", size: "md" })}>
-            Tanya pengelola
+      {none ? (
+        <div className="space-y-1">
+          {askLink}
+          <a
+            href={`#${STATUS_GRID_ANCHOR}`}
+            data-testid="rooms-info-status-link"
+            className="inline-flex min-h-11 items-center gap-1.5 text-[13px] leading-[18px] font-semibold text-primary-strong underline underline-offset-4"
+          >
+            <ChevronRightIcon className="h-[18px] w-[18px] shrink-0" />
+            Lihat status semua kamar
           </a>
-        )}
-        <a
-          href={`#${STATUS_GRID_ANCHOR}`}
-          className="inline-flex min-h-11 items-center text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-4"
-        >
-          Lihat status semua kamar
-        </a>
-      </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          {askLink}
+          <a
+            href={`#${STATUS_GRID_ANCHOR}`}
+            data-testid="rooms-info-status-link"
+            className="inline-flex min-h-11 items-center text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-4"
+          >
+            Lihat status semua kamar
+          </a>
+        </div>
+      )}
     </aside>
   );
 }

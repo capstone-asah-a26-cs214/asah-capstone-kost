@@ -5,6 +5,7 @@ import {
   groupRoomsByHouse,
   HOUSE_GROUP_LABELS,
   houseLabel,
+  roomsInfoCountText,
   sortCatalogRooms,
   startingMonthlyPrice,
 } from "@/lib/catalog";
@@ -12,6 +13,28 @@ import {
 // public-catalog task 3: order of the catalogue (R1.4, CP2).
 
 const codes = (rooms: Array<{ code: string }>) => rooms.map((room) => room.code);
+
+// public-figma-v4 Task 18 (design.md 9.4 (a)): occupied and unconfirmed rooms
+// are named apart; an unconfirmed room is never counted as occupied.
+describe("roomsInfoCountText (public-figma-v4 Task 18)", () => {
+  it("names both counts apart when both are there", () => {
+    expect(roomsInfoCountText(3, 2)).toBe("3 kamar terisi dan 2 kamar belum terkonfirmasi saat ini.");
+  });
+
+  it("names only the occupied rooms when none is unconfirmed", () => {
+    expect(roomsInfoCountText(4, 0)).toBe("4 kamar terisi saat ini.");
+  });
+
+  it("never calls an unconfirmed room occupied", () => {
+    const text = roomsInfoCountText(0, 2);
+    expect(text).toBe("2 kamar belum terkonfirmasi saat ini.");
+    expect(text).not.toContain("terisi");
+  });
+
+  it("is null when there is no room to count", () => {
+    expect(roomsInfoCountText(0, 0)).toBeNull();
+  });
+});
 
 // public-figma-v4 R6 (design.md 7.1, Q1 default). Synthetic prices only
 // (123456, 234567, 345678), never a real price or the interview rate.

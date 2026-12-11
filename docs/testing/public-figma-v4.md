@@ -1148,3 +1148,51 @@ Perbedaan frame yang sengaja tidak diikuti:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1987-v4-task17-tsc-lint.txt` |
 | `npm run test:all` | unit 108 / 1797 lulus, emulator 49 / 848 lulus | `log-1988-v4-task17-test-all.txt` |
 | `npm run test:e2e` | 443 lulus, 0 gagal | `log-1989-v4-task17-e2e.txt` |
+
+## Task 18 — 0 kamar tersedia di HP
+
+Tanggal: 11 Desember 2026. Frame `67:366` HP · 0 kamar tersedia (Beranda), disetujui pemilik 11 Desember 2026. Asumsi (a)–(e) dicatat di `design.md` 9.4 sebelum kode. Angka di frame tidak disalin; kalimat jumlah dihitung dari data.
+
+Berkas yang berubah:
+
+- `web/lib/catalog.ts`: fungsi murni `roomsInfoCountText(occupied, unconfirmed)`.
+- `web/components/catalog/catalog-rooms.tsx`: hitungan belum terkonfirmasi; tanpa saringan dan 0 tersedia, bagian daftar tidak dirender dan kartu info memegang `#kamar` (sel kiri mulai 1024 px); `RoomsInfoCard` menerima kalimat jumlah; gaya `none` sesuai frame (lingkaran putih 44 px, judul 18/26, kalimat 15/24, tombol Garis Besar selebar kartu berikon pesan, tautan bergaris bawah berikon chevron, `rooms-info-status-link`). Jenis `few` tetap bentuknya.
+- Test: `web/tests/catalog.test.ts`, `web/e2e/public-figma-v4.spec.ts`.
+- Dokumen: `design.md` 9.4, `tasks.md`, `docs/tampilan.md`.
+
+Test lama yang diganti dan padanannya:
+
+| Test lama | Padanan baru |
+| --- | --- |
+| `public-figma-v4.spec.ts` "at 1280 px with one available room the info card sits right of the list…": kalimat `"1 kamar terisi saat ini."` | Kalimat `"1 kamar terisi dan 1 kamar belum terkonfirmasi saat ini."` (data contoh berisi satu kamar terisi dan satu belum terkonfirmasi); letak dan tautan tetap |
+
+Diganti sebelum run (kalimat memang diubah task ini), bukan sesudah gagal. Salinan sebelum diubah: `F:\kost-scratch\t18-before\public-figma-v4.spec.ts`.
+
+Tetap lulus tanpa diubah: "on a phone with no available room the info card replaces the list…" (Task 7), `catalog.spec.ts` "Kamar tersedia", `most-asked.spec.ts` urutan daftar.
+
+Test baru:
+
+- Unit `catalog.test.ts` "roomsInfoCountText (public-figma-v4 Task 18)" (4): keduanya disebut terpisah; hanya terisi; hanya belum terkonfirmasi tanpa kata "terisi"; `null` bila 0 dan 0.
+- E2e `public-figma-v4.spec.ts` (3):
+  - 360 px, dua kamar terisi dan satu belum terkonfirmasi: kartu `none` memegang `#kamar` (satu-satunya), kalimat dari data, gaya frame (latar `primary-soft`, sudut 20, lingkaran putih 44 px, 18/26, 15/24), tautan status ≥ 44 px berikon chevron ke `#status-kamar` dan menggulir ke grid; tanpa judul "Kamar tersedia", hitungan, "Lihat semua N kamar", pil jumlah, "Mulai dari", atau harga bilah; tanpa gulir mendatar.
+  - 360 px dengan nomor WA uji: "Tanya pengelola" di kartu Garis selebar kartu berikon pesan; tombol bilah bawah selebar bilah.
+  - 1280 px: kartu di sel kiri tempat daftar, di atas grid status, tanpa judul "Kamar tersedia".
+
+Kegagalan selama pengerjaan: tidak ada. Unit penuh (`log-1990`) dan run terarah e2e 7 berkas (`log-1991`) lulus pada run pertama.
+
+Pemeriksaan tampilan: gaya kartu diuji lewat nilai terhitung di e2e; tidak ada tangkapan layar tambahan.
+
+Perbedaan frame yang sengaja tidak diikuti:
+
+- Kalimat jumlah memisahkan kamar belum terkonfirmasi dari kamar terisi (keputusan pemilik); frame hanya menulis "N kamar terisi saat ini.".
+- Angka, nama, dan alamat di frame tidak disalin; semuanya dari data dan konfigurasi.
+- Pil peluncur chat tetap seperti sekarang di Beranda (Garis, di atas bilah), tidak diubah task ini.
+- Mulai 1024 px kartu mengambil sel kiri tempat daftar (frame hanya HP).
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Unit penuh sesudah kode | 1801 lulus | `log-1990-v4-task18-unit-first.txt` |
+| Run terarah e2e (7 berkas) | 189 lulus | `log-1991-v4-task18-e2e-targeted.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1992-v4-task18-tsc-lint.txt` |
+| `npm run test:all` | unit 108 / 1801 lulus, emulator 49 / 848 lulus | `log-1993-v4-task18-test-all.txt` |
+| `npm run test:e2e` | 446 lulus, 0 gagal | `log-1994-v4-task18-e2e.txt` |

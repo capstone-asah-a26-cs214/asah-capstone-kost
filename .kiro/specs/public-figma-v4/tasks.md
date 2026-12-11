@@ -109,11 +109,12 @@ Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**
   - Test: tinggi cadangan sama dengan isi akhir (CLS); ganti `catalog-loading` (2); `ml-down.spec.ts` tetap lulus.
   - Pelaksanaan: kartu bersama `PageStateCard` (`page-state-card.tsx`) untuk `room-failed`, `public-faq-failed`, `catalog-failed`, dan `room-not-found`; "Muat ulang" tautan biasa ke URL yang sama; kepala HP tampil saat gagal dan tidak ditemukan; `LoadingIcon` diam; kerangka diam hanya di Beranda (`design.md` 9.3).
 
-- [ ] **Task 18 — 0 kamar tersedia di HP**
+- [x] **Task 18 — 0 kamar tersedia di HP** (11 Des 2026; frame `67:366`; `log-1990`–`log-1994`, run terarah lulus pertama kali, gerbang lulus; `docs/testing/public-figma-v4.md`)
   - Mulai hanya setelah frame Figma disetujui pemilik.
   - Requirement: R8.2, R17.1.
   - Berkas: `catalog-rooms.tsx`.
   - Test: tanpa kamar tersedia, kartu keadaan kosong dengan hitungan dari data dan tautan ke grid status; pil jumlah dan "Mulai dari" tidak tampil.
+  - Pelaksanaan: `roomsInfoCountText` di `lib/catalog.ts` (terisi dan belum terkonfirmasi disebut terpisah); kartu `none` gaya `67:366` memegang `#kamar` dan menggantikan bagian daftar di semua lebar (`design.md` 9.4).
 
 ## Penutup
 
