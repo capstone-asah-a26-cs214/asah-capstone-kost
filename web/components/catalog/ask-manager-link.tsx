@@ -1,5 +1,6 @@
 import { MessageIcon } from "@/components/ui/icons";
 import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
+import { publicButtonClass } from "./public-button";
 
 // The catalogue's general "Tanya pengelola" link (public-catalog R3.9): a
 // plain link to wa.me with the general message, which the visitor can still
@@ -10,9 +11,9 @@ import { WHATSAPP_MISSING_NOTE, whatsappGeneralUrl } from "@/lib/whatsapp";
 
 export const ASK_MANAGER_LABEL = "Tanya pengelola";
 
-// public-redesign R2.1: the yellow accent with ink text and an ink edge.
-const ACCENT_CLASS =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-ink bg-accent px-5 text-base font-bold text-ink shadow-front transition-colors hover:bg-accent-hover";
+// public-figma-v4 Task 15 (Figma 66:283; design.md 9.2 (f)) replaced the
+// yellow accent of public-redesign R2.1: the blue Biru button of size lg.
+const BUTTON_CLASS = publicButtonClass({ variant: "primary", size: "lg" });
 
 // public-figma-v4 Task 10 removed the catalogue's ask block and with it the
 // "catalog" variant (outlined from 1024 px, public-redesign R2.2a); the FAQ
@@ -35,7 +36,7 @@ export function AskManagerLink({ whatsappNumber, kostName }: Props) {
       target="_blank"
       rel="noopener noreferrer"
       data-testid="ask-manager-link"
-      className={ACCENT_CLASS}
+      className={BUTTON_CLASS}
     >
       <MessageIcon className="h-5 w-5 shrink-0" />
       {ASK_MANAGER_LABEL}

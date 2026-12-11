@@ -91,11 +91,10 @@ Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**
   - Berkas: `room-detail-view.tsx`, `room-gallery.tsx`, `share-room.tsx`, `site-location.tsx`, `chat-widget.tsx` (`hideLauncher`), `catalog-contact.tsx` (`anchorBase`, `floatingSpace`), baru `back-link.tsx`, `web/app/(public)/kamar/[code]/page.tsx` (kaki).
   - Test: satu tombol isi (WhatsApp kamar) di 1024/1280/1920; peluncur tidak dirender; tombol kepala dan kartu membuka panel; susunan baris frame; kaki dengan `/#…`; metadata dan JSON-LD tetap (test Task 11).
 
-- [ ] **Task 15 — `/biaya-dan-aturan` HP dan desktop**
-  - Mulai hanya setelah frame Figma disetujui pemilik.
+- [x] **Task 15 — `/biaya-dan-aturan` HP dan desktop** (11 Des 2026; frame `66:167`, `66:301`; `log-1971`–`log-1978`, unit pertama gagal 2, run terarah gagal 1, test diganti dengan padanan, gerbang lulus; `docs/testing/public-figma-v4.md`)
   - Requirement: R17.1.
-  - Berkas: `web/app/(public)/biaya-dan-aturan/page.tsx`, komponen FAQ publik.
-  - Test: `kost-faq.spec.ts` perilaku (`:132`, `:185`, `:343`, `:388`) tetap lulus; ganti `:239`, `:332`, `:446`; `public-faq-failed` tetap.
+  - Berkas: `web/app/(public)/biaya-dan-aturan/page.tsx` (kaki, kepala `context="faq"`), `public-faq-view.tsx`, `ask-manager-link.tsx` (Biru), `catalog-header.tsx` (`aria-current` Biaya & aturan).
+  - Test: `kost-faq.spec.ts` perilaku (`:132`, `:185`, `:343`, `:388`) tetap lulus; `:239` dan `:332` diganti padanan v4; `:446` (keadaan gagal) dipindah ke Task 17; `public-faq-failed` tetap.
 
 - [ ] **Task 16 — Lebar 768, 1024, dan 1920**
   - Mulai hanya setelah frame Figma disetujui pemilik.

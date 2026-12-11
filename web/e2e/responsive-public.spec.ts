@@ -837,7 +837,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         const ready = {
           "/": page.getByTestId("room-card").first(),
           "/kamar/CONTOH-01": page.getByTestId("share-room"),
-          "/biaya-dan-aturan": page.locator('[data-testid="faq-sign-board"], [data-testid="public-faq-empty"]').first(),
+          "/biaya-dan-aturan": page.locator('[data-testid="faq-heading"], [data-testid="public-faq-empty"]').first(),
         }[pagePath];
         await expect(ready!).toBeVisible();
         // public-figma-v4 Task 11 (R14.6): below 1024 px the room page has no

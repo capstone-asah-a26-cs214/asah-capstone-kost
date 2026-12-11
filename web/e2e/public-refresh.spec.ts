@@ -717,7 +717,10 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     });
   }
 
-  test("on /biaya-dan-aturan the label sits on the navy board and the bottom block is a white card (R2.3, R5.2; public-redesign R8.1, PD8)", async ({
+  // public-figma-v4 Task 15 (Figma 66:167; design.md 9.2 (b), (f)) replaced
+  // "the label sits on the navy board" and "the yellow Tanya pengelola": the
+  // label is ink-3 in a heading block without a ground, and the button blue.
+  test("on /biaya-dan-aturan the label sits in the heading block and the bottom block is a white card with the blue button (R2.3, R5.2; public-figma-v4 Task 15)", async ({
     page,
   }) => {
     await seedFaqEntries();
@@ -726,17 +729,20 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
     // React first parks streamed HTML in a hidden node outside it, where the
     // panel values apply (public-redesign Task 1, log-1697).
     const publicWrapper = page.locator('[data-theme="public"]');
-    // PD8: a comma instead of the middle dot; light sign-ink-2 on the navy board.
+    // PD8: a comma instead of the middle dot.
     const label = publicWrapper.getByText(/^Informasi umum, /);
     await expect(label).toBeVisible();
     await expect(publicWrapper.getByText(/^Informasi umum · /)).toHaveCount(0);
-    expect(await label.evaluate((el) => getComputedStyle(el).color)).toBe(rgb("#C9D6E8"));
-    expect(await publicWrapper.getByTestId("faq-sign-board").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+    expect(await label.evaluate((el) => getComputedStyle(el).color)).toBe(rgb("#5A6A80"));
+    await expect(publicWrapper.getByTestId("faq-sign-board")).toHaveCount(0);
+    expect(await publicWrapper.getByTestId("faq-heading").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      "rgba(0, 0, 0, 0)",
+    );
     const block = publicWrapper.locator("#tanya-pengelola");
     await expect(block).toBeVisible();
     expect(await block.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
     const ask = block.getByRole("link", { name: "Tanya pengelola" });
-    expect(await ask.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
+    expect(await ask.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
     const rooms = block.getByRole("link", { name: "Lihat semua kamar" });
     expect(await rooms.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
   });
@@ -807,8 +813,8 @@ test.describe("one accent button per screen (R2.2, R2.3)", () => {
 // public-figma-v4 Task 10 (FV12) replaced "the catalogue ask button from 1024
 // px (R2.2a)", where the catalogue's "Tanya pengelola" was outlined on white:
 // from 768 px / has no ask block and no bottom bar, and the header holds the
-// outlined "Tanya pengelola" (public-figma-v4 R4); /biaya-dan-aturan keeps the
-// accent.
+// outlined "Tanya pengelola" (public-figma-v4 R4); /biaya-dan-aturan has the
+// blue button since Task 15.
 test.describe("the catalogue ask link from 768 px (public-figma-v4 Task 10)", () => {
   for (const size of [SIZES[1], SIZES[2], SIZES[3], SIZES[4]]) {
     test(`at ${size.width} px there is no ask block and no bottom bar; the header holds the outlined Tanya pengelola`, async ({ page }) => {
@@ -826,13 +832,15 @@ test.describe("the catalogue ask link from 768 px (public-figma-v4 Task 10)", ()
     });
   }
 
-  test("on /biaya-dan-aturan at 1280 px it keeps the accent (R8.4)", async ({ page }) => {
+  // public-figma-v4 Task 15 (Figma 66:417; design.md 9.2 (f)) replaced "it
+  // keeps the accent": the FAQ "Tanya pengelola" is the blue Biru button.
+  test("on /biaya-dan-aturan at 1280 px it is the blue Biru button (public-figma-v4 Task 15)", async ({ page }) => {
     await seedFaqEntries();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/biaya-dan-aturan");
     const askLink = page.locator('[data-theme="public"] #tanya-pengelola').getByRole("link", { name: "Tanya pengelola" });
     await expect(askLink).toBeVisible();
-    expect(await askLink.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
+    expect(await askLink.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
   });
 });
 

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
-  ArrowRightIcon,
   BanknoteIcon,
   BoltIcon,
   ClockIcon,
   EyeIcon,
+  GridIcon,
   HomeIcon,
   HousesIcon,
   InfoIcon,
@@ -23,24 +23,28 @@ import {
 } from "@/lib/schemas/faq";
 import type { SiteInfo } from "@/lib/server/site";
 import { AskManagerLink } from "./ask-manager-link";
+import { BackLink } from "./back-link";
+import { publicButtonClass } from "./public-button";
 
 // The FAQ page owns the "Tanya pengelola" anchor (public-figma-v4 Task 10
 // removed the ask block of /).
 export const ASK_MANAGER_ANCHOR = "tanya-pengelola";
 
 // Server-rendered public view for /biaya-dan-aturan (spec kost-faq R3;
-// public-redesign R8, design.md 6.6):
-// - "Kembali ke katalog kamar" as an ink underlined link, then a compact navy
-//   sign board with "Informasi umum, {kost}" (PD8: a comma, not a middle dot),
-//   the H1, and the subtitle in light text.
-// - The topic navigation: outlined (`control-line`) links of at least 44 px
-//   that wrap on a phone, and a sticky 260 px left column from 1024 px.
-// - Each topic is a white panel headed by a navy pictogram and the topic name,
-//   with the same questions and answers (answers at most 70ch wide).
-// - "Masih ada pertanyaan lain?": one yellow "Tanya pengelola" and one outlined
-//   "Lihat semua kamar"; the only accent fill on that screen (R8.4).
-// The content, the topic order, and every text stay as they were. The page
-// keeps pb-24 in its <main> for the floating chat launcher, and no footer.
+// public-figma-v4 Task 15, Figma 66:167 and 66:301, design.md 9.2):
+// - "Kembali ke katalog kamar" as the shared v4 BackLink, then a heading
+//   block without a board: "Informasi umum, {kost}" (a comma, not a middle
+//   dot), the H1, and the subtitle.
+// - The topic navigation: plain anchor links, Lembut chips that wrap below
+//   1024 px and a sticky 260 px white card from 1024 px. No active state and
+//   no script (owner, 11 December 2026).
+// - Each topic is a white panel headed by a light blue pictogram and the
+//   topic name, with the same questions and answers (at most 70ch wide).
+// - "Masih ada pertanyaan lain?": one blue "Tanya pengelola" (the only filled
+//   button on the page) and one outlined "Lihat semua kamar"; in the right
+//   column under the panels from 1024 px.
+// The content, the topic order, and every text stay as they were. The
+// designer's note "Topik berikutnya memakai panel yang sama." is not shown.
 
 export const FAQ_PUBLIC_SUBTITLE =
   "Ringkasan aturan umum, jadwal survei, dan ketentuan kost yang sudah diverifikasi pengelola.";
@@ -69,19 +73,51 @@ const TOPIC_ICONS: Record<FaqTopic, ReactNode> = {
   lainnya: <InfoIcon className={PICTOGRAM_ICON} />,
 };
 
-const OUTLINED_BUTTON =
-  "inline-flex min-h-12 items-center justify-center rounded-md border-2 border-control-line bg-surface px-4 text-[15px] font-bold text-ink transition-colors hover:border-ink";
+const OUTLINED_BUTTON = publicButtonClass({ variant: "outline", size: "lg" });
+const CARD_CLASS = "rounded-[20px] bg-surface p-5 shadow-card";
 
-// A 36 px navy pictogram box before a panel heading (PD1).
+// A 36 px light blue pictogram box before a panel heading (Figma 66:213).
 function Pictogram({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden="true"
       data-testid="faq-pictogram"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-sign text-surface"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft text-primary-strong"
     >
       {children}
     </span>
+  );
+}
+
+// "Masih ada pertanyaan lain?" (Figma 66:283, 66:417): stacked buttons the
+// width of the card on a phone, side by side from 768 px.
+function AskSection({ site, className = "" }: { site: SiteInfo; className?: string }) {
+  return (
+    <section
+      id={ASK_MANAGER_ANCHOR}
+      aria-labelledby="faq-ask-title"
+      data-testid="faq-ask"
+      className={`md:scroll-mt-20 space-y-4 ${CARD_CLASS} lg:px-7 lg:py-6 ${className}`}
+    >
+      <div className="space-y-2">
+        <h2 id="faq-ask-title" className="flex items-center gap-3 text-[18px] leading-[26px] font-semibold text-ink">
+          <Pictogram>
+            <MessageIcon className={PICTOGRAM_ICON} />
+          </Pictogram>
+          Masih ada pertanyaan lain?
+        </h2>
+        <p className="max-w-[70ch] text-[15px] leading-6 text-ink-2">
+          Tanyakan langsung ke pengelola lewat WhatsApp atau cek daftar kamar yang tersedia di katalog.
+        </p>
+      </div>
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+        <AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} />
+        <Link href="/" className={OUTLINED_BUTTON}>
+          <GridIcon className="h-5 w-5 shrink-0" />
+          Lihat semua kamar
+        </Link>
+      </div>
+    </section>
   );
 }
 
@@ -96,49 +132,50 @@ export function PublicFaqView({ entries, site }: Props) {
   return (
     <div className="space-y-6 lg:space-y-8">
       <div className="space-y-3">
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-ink underline underline-offset-4 transition-colors hover:decoration-2"
-        >
-          <ArrowRightIcon className="h-4 w-4 shrink-0 rotate-180" />
+        <BackLink href="/" testId="faq-back-link">
           Kembali ke katalog kamar
-        </Link>
+        </BackLink>
 
-        <header
-          data-testid="faq-sign-board"
-          className="on-sign -mx-5 space-y-2 bg-sign px-5 pt-6 pb-7 md:mx-0 md:rounded-xl md:px-8 md:pt-8 md:pb-9"
-        >
-          <p data-testid="faq-board-label" className="text-[14px] font-bold text-sign-ink-2">
+        <header data-testid="faq-heading" className="space-y-2">
+          <p data-testid="faq-board-label" className="text-[12px] leading-4 font-medium text-ink-3">
             Informasi umum, {site.name}
           </p>
-          <h1 className="text-[28px] leading-tight font-bold text-balance text-surface md:text-[34px]">
+          <h1 className="text-[30px] leading-[38px] font-bold text-balance text-ink lg:text-[36px] lg:leading-[44px]">
             {FAQ_PUBLIC_TITLE}
           </h1>
-          <p className="max-w-[60ch] text-[16px] leading-relaxed text-sign-ink-2">{FAQ_PUBLIC_SUBTITLE}</p>
+          <p className="max-w-[60ch] text-[13px] leading-5 text-ink-2 lg:text-[15px] lg:leading-6">{FAQ_PUBLIC_SUBTITLE}</p>
         </header>
       </div>
 
       {groups.length === 0 ? (
-        <section data-testid="public-faq-empty" className="space-y-4 rounded-xl border border-card-line bg-surface p-5">
-          <p className="max-w-[70ch] text-[16px] text-ink">{FAQ_PUBLIC_EMPTY_MESSAGE}</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/" className={OUTLINED_BUTTON}>
-              Lihat katalog kamar
-            </Link>
-          </div>
-        </section>
+        <>
+          <section data-testid="public-faq-empty" className={`space-y-4 ${CARD_CLASS}`}>
+            <p className="max-w-[70ch] text-[15px] leading-6 text-ink">{FAQ_PUBLIC_EMPTY_MESSAGE}</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href="/" className={OUTLINED_BUTTON}>
+                Lihat katalog kamar
+              </Link>
+            </div>
+          </section>
+          <AskSection site={site} />
+        </>
       ) : (
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:items-start lg:gap-8">
-          {/* Topic jump navigation: wrapping outlined links; a sticky left column on Desktop */}
-          <nav aria-label="Daftar topik" data-testid="faq-topic-nav" className="lg:sticky lg:top-6">
-            <p className="text-[13px] font-bold tracking-wide text-ink-3 uppercase">Topik ({groups.length})</p>
-            <ul className="mt-2.5 flex flex-wrap gap-2 lg:flex-col">
+          {/* Topic jump navigation: plain anchor links; Lembut chips that wrap
+              on a phone, a sticky white 260 px card on Desktop. */}
+          <nav
+            aria-label="Daftar topik"
+            data-testid="faq-topic-nav"
+            className="lg:sticky lg:top-6 lg:rounded-[20px] lg:bg-surface lg:p-4 lg:shadow-card"
+          >
+            <p className="text-[12px] leading-4 font-medium text-ink-3 lg:px-3">Topik ({groups.length})</p>
+            <ul className="mt-2.5 flex flex-wrap gap-2 lg:flex-col lg:gap-1">
               {groups.map((group) => (
                 <li key={group.topic}>
                   <a
                     href={`#topik-${group.topic}`}
                     data-testid="faq-topic-link"
-                    className="inline-flex min-h-11 items-center rounded-md border border-control-line bg-surface px-3 text-[15px] font-bold text-ink transition-colors hover:border-ink lg:w-full"
+                    className="inline-flex min-h-11 items-center rounded-[10px] bg-primary-soft px-3.5 text-[13px] leading-[18px] font-semibold text-primary-strong transition-colors lg:flex lg:w-full lg:bg-transparent lg:px-3 lg:text-[14px] lg:font-medium lg:text-ink-2 lg:hover:bg-primary-soft lg:hover:text-primary-strong"
                   >
                     {group.label}
                   </a>
@@ -147,7 +184,7 @@ export function PublicFaqView({ entries, site }: Props) {
             </ul>
           </nav>
 
-          {/* Grouped FAQ panels */}
+          {/* Grouped FAQ panels, the note, and the ask card */}
           <div className="space-y-5">
             {groups.map((group) => (
               <section
@@ -156,55 +193,32 @@ export function PublicFaqView({ entries, site }: Props) {
                 aria-labelledby={`heading-${group.topic}`}
                 data-testid="faq-topic-group"
                 data-topic={group.topic}
-                className="md:scroll-mt-20 space-y-3 rounded-xl border border-card-line bg-surface p-4 md:p-5"
+                className="md:scroll-mt-20 space-y-3.5 rounded-2xl bg-surface p-5 shadow-card lg:rounded-[20px] lg:px-7 lg:py-6"
               >
-                <h2 id={`heading-${group.topic}`} className="flex items-center gap-3 text-lg font-bold text-ink">
+                <h2
+                  id={`heading-${group.topic}`}
+                  className="flex items-center gap-3 text-[18px] leading-[26px] font-semibold text-ink"
+                >
                   <Pictogram>{TOPIC_ICONS[group.topic]}</Pictogram>
                   {group.label}
                 </h2>
-                <dl className="divide-y divide-card-line">
+                <dl className="space-y-3.5">
                   {group.entries.map((entry) => (
-                    <div
-                      key={entry.id}
-                      data-testid="public-faq-entry"
-                      className="space-y-1.5 py-3 first:pt-0 last:pb-0"
-                    >
-                      <dt className="max-w-[70ch] text-[16px] font-bold text-ink">{entry.question}</dt>
-                      <dd className="max-w-[70ch] text-[16px] leading-relaxed text-ink-2">{entry.answer}</dd>
+                    <div key={entry.id} data-testid="public-faq-entry" className="space-y-1">
+                      <dt className="max-w-[70ch] text-[16px] leading-[22px] font-semibold text-ink">{entry.question}</dt>
+                      <dd className="max-w-[70ch] text-[15px] leading-6 text-ink-2">{entry.answer}</dd>
                     </div>
                   ))}
                 </dl>
               </section>
             ))}
 
-            <p className="max-w-[70ch] text-[14px] text-ink-3">{FAQ_PUBLIC_VERIFIED_NOTE}</p>
+            <p className="max-w-[70ch] text-[13px] leading-5 text-ink-3">{FAQ_PUBLIC_VERIFIED_NOTE}</p>
+
+            <AskSection site={site} />
           </div>
         </div>
       )}
-
-      <section
-        id={ASK_MANAGER_ANCHOR}
-        aria-labelledby="faq-ask-title"
-        className="flex flex-col gap-4 rounded-xl border border-card-line bg-surface p-5 md:flex-row md:items-center md:justify-between"
-      >
-        <div className="space-y-1">
-          <h2 id="faq-ask-title" className="flex items-center gap-3 text-lg font-bold text-ink">
-            <Pictogram>
-              <MessageIcon className={PICTOGRAM_ICON} />
-            </Pictogram>
-            Masih ada pertanyaan lain?
-          </h2>
-          <p className="max-w-[70ch] text-[16px] text-ink-2">
-            Tanyakan langsung ke pengelola lewat WhatsApp atau cek daftar kamar yang tersedia di katalog.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-3">
-          <AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} />
-          <Link href="/" className={OUTLINED_BUTTON}>
-            Lihat semua kamar
-          </Link>
-        </div>
-      </section>
     </div>
   );
 }

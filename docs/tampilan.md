@@ -399,7 +399,15 @@ Halaman publik di bawah ini mengikuti Arah 2 "Papan petunjuk" (`public-redesign`
 
 ### Biaya dan aturan `/biaya-dan-aturan` (`kost-faq`, `public-redesign` R8, Task 9)
 
-- Kepala katalog, lalu tautan `"Kembali ke katalog kamar"` `ink` bergaris bawah.
+- Sejak `public-figma-v4` Task 15 (11 Desember 2026; frame `66:167` HP dan `66:301` desktop; asumsi di `design.md` 9.2), menggantikan butir riwayat di bawah:
+  - Kepala dengan `"Biaya & aturan"` bertanda `aria-current="page"` (biru 600) mulai `1024 px`; jangkar `/#…`.
+  - Tautan `"Kembali ke katalog kamar"` (`BackLink` yang sama dengan halaman kamar), lalu blok judul tanpa latar (`faq-heading`): label `"Informasi umum, {nama}"` 12 px `ink-3`, H1 30/38 (36/44 mulai `1024 px`), subjudul 13/20 (15/24) `ink-2`.
+  - Daftar topik berupa tautan jangkar biasa, tanpa status aktif dan tanpa skrip: chip Lembut 44 px sudut 10 yang membungkus di bawah `1024 px`; mulai `1024 px` kartu putih 260 px menempel dengan tautan selebar kolom yang berlatar `primary-soft` saat hover.
+  - Panel topik: kartu putih sudut 16 (20 mulai `1024 px`) berbayang kartu, kotak ikon 36 px `primary-soft` sudut 10, nama topik 18/26 600, tanya 16/22 600, jawab 15/24 `ink-2`, tanpa garis pemisah. Catatan verifikasi 13/20 `ink-3`.
+  - `"Masih ada pertanyaan lain?"`: kartu putih sudut 20 dengan tombol Biru `"Tanya pengelola"` (satu-satunya tombol isi di halaman) dan tombol Garis `"Lihat semua kamar"` berikon petak; bertumpuk selebar kartu di HP, sebaris mulai `768 px`, di kolom kanan di bawah panel mulai `1024 px`.
+  - Kaki navy dengan jangkar `/#…`; peluncur chat tetap ada di halaman ini.
+  - Keadaan gagal belum berubah (Task 17).
+- *(Riwayat, `public-redesign` R8)* Kepala katalog, lalu tautan `"Kembali ke katalog kamar"` `ink` bergaris bawah.
 - Papan `sign` ringkas (`faq-sign-board`, `.on-sign`): label `"Informasi umum, Kost Umik Susi"` `sign-ink-2` (koma, bukan titik tengah; PD8), H1 putih, dan subjudul `sign-ink-2`.
 - Navigasi topik tanpa kartu: label `"Topik (n)"` lalu tautan bergaris `control-line` 1 px setinggi 44 px (`faq-topic-link`) yang membungkus di HP; mulai `1024 px` kolom kiri 260 px yang menempel, dengan panel topik di kanan.
 - Tiap topik berupa panel `surface` berkepala piktogram `sign` 36 px (`faq-pictogram`, `aria-hidden`) dan nama topik di `<h2>`, lalu entri tanya-jawab. Isi, urutan topik, dan teks tidak berubah.

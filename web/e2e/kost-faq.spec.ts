@@ -23,9 +23,12 @@ const rgb = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgb(${r}, ${g}, ${b})`;
 };
-const SIGN = rgb("#123057");
-const SIGN_INK_2 = rgb("#C9D6E8");
 const WHITE = "rgb(255, 255, 255)";
+// public-figma-v4 shared tokens (design.md 2).
+const PRIMARY = rgb("#2563EB");
+const PRIMARY_STRONG = rgb("#1D4ED8");
+const PRIMARY_SOFT = rgb("#E8EFFE");
+const TRANSPARENT = "rgba(0, 0, 0, 0)";
 const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
 const PUBLIC_ACCENT = rgb(PUBLIC_THEME_OVERRIDES.accent);
 const CONTROL_LINE = rgb(PUBLIC_THEME_OVERRIDES["control-line"]);
@@ -236,7 +239,11 @@ test.describe.serial("Spec kost-faq: /biaya-dan-aturan, /pengelola/faq, and chat
   });
 
   // public-redesign Task 9 (R8.1 to R8.5, PD8; design.md 6.6).
-  test("is laid out in the public style: navy board, outlined topic links, pictogram panels, one accent in the ask block (public-redesign R8)", async ({
+  // public-figma-v4 Task 15 (Figma 66:167, 66:301; design.md 9.2) replaced
+  // the public-redesign R8 look of this test: no navy board, Lembut topic
+  // links (a white sticky card on Desktop) without an active state, light
+  // blue pictograms, and the blue "Tanya pengelola" as the only filled button.
+  test("is laid out in the v4 look: heading without a board, Lembut topic links, light blue pictograms, one blue button (public-figma-v4 Task 15)", async ({
     page,
   }) => {
     for (const [topic, question] of [
@@ -268,76 +275,112 @@ test.describe.serial("Spec kost-faq: /biaya-dan-aturan, /pengelola/faq, and chat
       await expect(wrapper.getByTestId("faq-topic-group")).toHaveCount(3);
       const at = `${viewport.width}`;
 
-      // R8.1: the ink underlined way back, then the navy board with the label and the H1.
+      // The v4 way back (BackLink), then the heading block without a ground.
       const back = wrapper.getByRole("link", { name: "Kembali ke katalog kamar" });
-      expect(await look(back), at).toMatchObject({ color: PUBLIC_INK, decoration: "underline" });
-      const board = wrapper.getByTestId("faq-sign-board");
-      expect((await look(board)).background, at).toBe(SIGN);
+      expect(await look(back), at).toMatchObject({ color: PRIMARY_STRONG, decoration: "underline" });
+      expect((await look(back)).height, at).toBeGreaterThanOrEqual(44);
+      const heading = wrapper.getByTestId("faq-heading");
+      expect((await look(heading)).background, at).toBe(TRANSPARENT);
+      await expect(wrapper.getByTestId("faq-sign-board")).toHaveCount(0);
       await expect(wrapper.getByTestId("faq-board-label")).toHaveText("Informasi umum, Kost Umik Susi");
-      expect((await look(wrapper.getByTestId("faq-board-label"))).color, at).toBe(SIGN_INK_2);
+      expect((await look(wrapper.getByTestId("faq-board-label"))).color, at).toBe(rgb(PUBLIC_THEME_OVERRIDES["ink-3"]));
       const h1 = wrapper.getByRole("heading", { level: 1, name: /Biaya & aturan kost/i });
-      expect((await look(h1)).color, at).toBe(WHITE);
-      expect(await board.locator("h1").count()).toBe(1);
+      expect((await look(h1)).color, at).toBe(PUBLIC_INK);
+      expect(await heading.locator("h1").count()).toBe(1);
       const backBox = await back.boundingBox();
-      const boardBox = await board.boundingBox();
-      expect((backBox?.y ?? 0) + (backBox?.height ?? 0), at).toBeLessThanOrEqual((boardBox?.y ?? 0) + 1);
+      const headingBox = await heading.boundingBox();
+      expect((backBox?.y ?? 0) + (backBox?.height ?? 0), at).toBeLessThanOrEqual((headingBox?.y ?? 0) + 1);
+      expect(await wrapper.locator('[data-testid="faq-heading"] h1').evaluate((el) => getComputedStyle(el).fontSize), at).toBe(
+        viewport.width >= 1024 ? "36px" : "30px",
+      );
 
-      // R8.2: outlined topic links of at least 44 px, in the stored topic order.
+      // Topic links of at least 44 px in the stored topic order, plain
+      // anchors without an active state (owner, 11 December 2026).
       const links = wrapper.getByTestId("faq-topic-link");
       await expect(links).toHaveText(["Jam malam", "Hewan peliharaan", "Pembayaran"]);
       for (const link of await links.all()) {
         const linkLook = await look(link);
-        expect(linkLook.border, at).toBe(CONTROL_LINE);
         expect(linkLook.height, at).toBeGreaterThanOrEqual(44);
+        expect(await link.getAttribute("aria-current"), at).toBeNull();
+        expect(await link.getAttribute("href"), at).toMatch(/^#topik-/);
+        // Lembut on a phone; transparent in the white card on Desktop.
+        expect(linkLook.background, at).toBe(viewport.width >= 1024 ? TRANSPARENT : PRIMARY_SOFT);
+        if (viewport.width < 1024) expect(linkLook.color, at).toBe(PRIMARY_STRONG);
       }
 
-      // R8.3: each topic is a white panel headed by one navy pictogram and the topic name.
+      // Each topic is a white panel headed by one light blue pictogram and the topic name.
       for (const group of await wrapper.getByTestId("faq-topic-group").all()) {
         expect((await look(group)).background, at).toBe(WHITE);
         const pictogram = group.locator("h2 [data-testid='faq-pictogram']");
         await expect(pictogram).toHaveCount(1);
-        expect((await look(pictogram)).background, at).toBe(SIGN);
+        expect((await look(pictogram)).background, at).toBe(PRIMARY_SOFT);
         expect(await pictogram.getAttribute("aria-hidden")).toBe("true");
       }
       await expect(wrapper.getByRole("heading", { level: 2, name: "Jam malam" })).toBeVisible();
+      await expect(wrapper.getByText("Topik berikutnya memakai panel yang sama.")).toHaveCount(0);
 
-      // R8.4: the ask block holds one accent "Tanya pengelola" and one outlined "Lihat semua kamar".
-      const block = wrapper.locator("#tanya-pengelola");
-      const accents = await block.evaluate(
-        (el, accent) =>
-          Array.from(el.querySelectorAll<HTMLElement>("a, button"))
-            .filter((node) => getComputedStyle(node).backgroundColor === accent)
-            .map((node) => node.innerText.trim()),
-        PUBLIC_ACCENT,
+      // One blue "Tanya pengelola", the only filled button on the page, and
+      // one outlined "Lihat semua kamar".
+      const filled = await page.locator("a, button").evaluateAll(
+        (nodes, colours) =>
+          nodes
+            .filter((node) => {
+              const rect = node.getBoundingClientRect();
+              const ground = getComputedStyle(node).backgroundColor;
+              return rect.width > 0 && rect.height > 0 && colours.includes(ground);
+            })
+            .map((node) => (node as HTMLElement).innerText.trim()),
+        [PRIMARY, PUBLIC_ACCENT],
       );
-      expect(accents, at).toEqual(["Tanya pengelola"]);
+      expect(filled, at).toEqual(["Tanya pengelola"]);
+      const block = wrapper.locator("#tanya-pengelola");
+      await expect(block.getByTestId("ask-manager-link")).toBeVisible();
       expect(await look(block.getByRole("link", { name: "Lihat semua kamar" })), at).toMatchObject({
         background: WHITE,
-        border: CONTROL_LINE,
+        border: PRIMARY,
       });
 
+      // The header marks "Biaya & aturan" as the current page from 1024 px,
+      // and the navy footer leads its anchors to /.
+      const footer = page.getByTestId("catalog-footer");
+      await expect(footer).toBeAttached();
       if (viewport.width < 768) await expectFitsPhoneWidth(page);
       if (viewport.width >= 1024) {
-        // The topic navigation is a sticky 260 px left column on Desktop.
+        const current = page.getByTestId("header-nav").getByRole("link", { name: "Biaya & aturan" });
+        await expect(current).toHaveAttribute("aria-current", "page");
+        expect((await look(current)).color, at).toBe(PRIMARY);
+        await expect(footer.getByRole("link", { name: "Semua kamar" })).toHaveAttribute("href", "/#kamar");
+        // The topic navigation is a sticky white 260 px left card on Desktop,
+        // and the ask card sits in the right column under the panels.
         const nav = wrapper.getByTestId("faq-topic-nav");
         const navBox = await nav.boundingBox();
-        const firstPanel = await wrapper.getByTestId("faq-topic-group").first().boundingBox();
+        const panels = wrapper.getByTestId("faq-topic-group");
+        const firstPanel = await panels.first().boundingBox();
+        const lastPanel = await panels.last().boundingBox();
+        const blockBox = await block.boundingBox();
         expect(await nav.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+        expect((await look(nav)).background).toBe(WHITE);
         expect(Math.round(navBox?.width ?? 0)).toBe(260);
         expect((navBox?.x ?? 0) + (navBox?.width ?? 0)).toBeLessThanOrEqual(firstPanel?.x ?? 0);
+        expect(Math.abs((blockBox?.x ?? 0) - (firstPanel?.x ?? -1))).toBeLessThanOrEqual(1);
+        expect(blockBox?.y ?? 0).toBeGreaterThanOrEqual((lastPanel?.y ?? 0) + (lastPanel?.height ?? 0));
       }
     }
   });
 
-  test("keeps the empty state in the public style (R8.5)", async ({ page }) => {
+  // public-figma-v4 Task 15 replaced "the outlined control-line button and
+  // the navy board" (public-redesign R8.5) with the v4 outlined button and
+  // the heading block.
+  test("keeps the empty state in the v4 look (public-figma-v4 Task 15)", async ({ page }) => {
     await page.goto("/biaya-dan-aturan");
     const empty = page.locator('[data-theme="public"] [data-testid="public-faq-empty"]');
     await expect(empty).toBeVisible();
     const button = empty.getByRole("link", { name: "Lihat katalog kamar" });
     expect(
       await button.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopColor]),
-    ).toEqual([WHITE, CONTROL_LINE]);
-    await expect(page.getByTestId("faq-sign-board")).toBeVisible();
+    ).toEqual([WHITE, PRIMARY]);
+    await expect(page.getByTestId("faq-heading")).toBeVisible();
+    await expect(page.getByTestId("faq-sign-board")).toHaveCount(0);
   });
 
   test("manager panel /pengelola/faq blocks unauth and supports create, edit, verify, and deactivate at 360 px", async ({

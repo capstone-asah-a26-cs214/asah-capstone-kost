@@ -31,13 +31,17 @@ export const LOCATION_ANCHOR = "lokasi";
 const NAV_LINK_CLASS =
   "inline-flex min-h-11 items-center rounded-lg px-3 text-[14px] leading-5 font-medium text-ink-2 transition-colors hover:text-primary";
 
+// public-figma-v4 Task 15 (Figma 66:301; design.md 9.2 (h)): on the FAQ page
+// "Biaya & aturan" is the current page, in blue semibold.
+const NAV_LINK_CURRENT_CLASS = `${NAV_LINK_CLASS} aria-[current=page]:font-semibold aria-[current=page]:text-primary`;
+
 type Props = {
-  context?: "catalog" | "room";
+  context?: "catalog" | "room" | "faq";
   className?: string;
 };
 
 export function CatalogHeader({ context = "catalog", className }: Props) {
-  const anchorBase = context === "room" ? "/" : "";
+  const anchorBase = context === "catalog" ? "" : "/";
 
   return (
     <header
@@ -75,7 +79,11 @@ export function CatalogHeader({ context = "catalog", className }: Props) {
           <a href={`${anchorBase}#${LOCATION_ANCHOR}`} className={NAV_LINK_CLASS}>
             Lokasi
           </a>
-          <Link href={FAQ_PUBLIC_ROUTE} className={NAV_LINK_CLASS}>
+          <Link
+            href={FAQ_PUBLIC_ROUTE}
+            className={NAV_LINK_CURRENT_CLASS}
+            aria-current={context === "faq" ? "page" : undefined}
+          >
             Biaya &amp; aturan
           </Link>
         </nav>

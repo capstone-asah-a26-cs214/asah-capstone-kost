@@ -1029,3 +1029,58 @@ Perbedaan frame `65:74` yang sengaja tidak diikuti:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1967-v4-task14-tsc-lint.txt` |
 | `npm run test:all` | unit 107 / 1792 lulus, emulator 49 / 848 lulus | `log-1968-v4-task14-test-all.txt` |
 | `npm run test:e2e` | 439 lulus, 0 gagal | `log-1969-v4-task14-e2e.txt` |
+
+## Task 15 — `/biaya-dan-aturan` HP dan desktop
+
+Tanggal: 11 Desember 2026. Frame `66:167` HP · Biaya & aturan dan `66:301` Desktop · Biaya & aturan, disetujui pemilik 11 Desember 2026. Asumsi (a)–(j) dicatat di `design.md` 9.2 sebelum kode. Isi FAQ, urutan topik, dan semua teks tetap dari data dan kode; teks frame tidak disalin.
+
+Berkas yang berubah:
+
+- `web/components/catalog/public-faq-view.tsx`: `BackLink`, blok judul `faq-heading` menggantikan `faq-sign-board`, tautan topik Lembut / kartu putih 260 px, panel v4, kartu tanya `faq-ask` di kolom kanan desktop, keadaan kosong bersama kartu tanya.
+- `web/components/catalog/ask-manager-link.tsx`: tombol Biru Besar dari `publicButtonClass`, tanpa kuning.
+- `web/components/catalog/catalog-header.tsx`: `context="faq"`, `aria-current="page"` dan gaya biru 600 untuk "Biaya & aturan".
+- `web/app/(public)/biaya-dan-aturan/page.tsx`: kepala `context="faq"`, kaki navy (`FaqFooter`, `anchorBase="/"`), `pb-24` di `main` diganti `pb-10`/`lg:pb-16` karena kaki memberi ruang peluncur.
+- Test: `web/tests/faq.test.ts`, `catalog-static.test.ts`, `public-link-style.test.ts`, `web/e2e/kost-faq.spec.ts`, `public-refresh.spec.ts`, `responsive-public.spec.ts`.
+
+Test lama yang diganti dan padanannya:
+
+| Test lama | Padanan baru |
+| --- | --- |
+| `faq.test.ts` "renders grouped verified entries…": `faq-sign-board` bergaya `on-sign bg-sign` | `faq-heading` tanpa latar, tanpa `bg-sign`/`on-sign`; piktogram `primary-soft`/`primary-strong`; hitungan piktogram tetap (topik + 1) |
+| `catalog-static.test.ts` "keeps one look, the accent fill, used by the FAQ page only" | "keeps one look, the blue Biru button, used by the FAQ page only": `bg-primary text-surface min-h-12`, tanpa `bg-accent`; larangan prop varian katalog dipersempit ke `variant?:`/`"catalog"`/`CATALOG_CLASS` karena `publicButtonClass({ variant })` kini dipakai |
+| `public-link-style.test.ts` "never put white text on the accent fill…": batas bawah "paling sedikit satu latar aksen di komponen" | Tidak ada latar aksen tersisa di komponen (`fills` kosong); aturan teks `ink` dan tepi `ink` tetap untuk latar aksen yang muncul lagi; satu baris membuktikan pemindai masih mengenali `bg-accent` |
+| `kost-faq.spec.ts:239` "is laid out in the public style: navy board, outlined topic links, pictogram panels, one accent in the ask block" | "is laid out in the v4 look…" di 360 dan 1280: tautan kembali `primary-strong` 44 px, blok judul tanpa latar, label `ink-3`, H1 `ink` 30/36 px; tautan topik ≥ 44 px, `href="#topik-…"`, tanpa `aria-current`, Lembut di HP dan bening di desktop; panel putih dengan piktogram `primary-soft`; catatan desainer tidak ada; tepat satu tombol isi ("Tanya pengelola" biru); "Lihat semua kamar" Garis; kaki ada; mulai 1024 kepala `aria-current="page"` biru, kaki `/#kamar`, kartu topik putih 260 px menempel, kartu tanya di kolom kanan di bawah panel |
+| `kost-faq.spec.ts:332` "keeps the empty state in the public style (R8.5)": tombol garis `control-line`, `faq-sign-board` terlihat | "keeps the empty state in the v4 look": tombol Garis (tepi `primary`), `faq-heading` terlihat, `faq-sign-board` 0 |
+| `public-refresh.spec.ts:720` "on /biaya-dan-aturan the label sits on the navy board…": label `#C9D6E8`, papan `sign`, tombol aksen | Label `ink-3`, `faq-sign-board` 0, `faq-heading` tanpa latar, kartu putih, tombol biru `#2563EB` |
+| `public-refresh.spec.ts:835` "on /biaya-dan-aturan at 1280 px it keeps the accent (R8.4)" | "on /biaya-dan-aturan at 1280 px it is the blue Biru button" |
+| `responsive-public.spec.ts:840` penanda siap `faq-sign-board` | penanda siap `faq-heading` |
+
+`kost-faq.spec.ts:446` (keadaan gagal) tidak diubah di task ini; keadaan gagal dirombak di Task 17.
+
+Test baru: unit `faq.test.ts` "keeps the topic links plain anchors without an active state, and the ask button blue (Task 15)": tautan topik tanpa `aria-current` dan berkelas Lembut, catatan desainer tidak dirender, berkas tanpa `"use client"`, `IntersectionObserver`, `addEventListener`, atau `useEffect`, dan tepat satu `bg-primary text-surface`.
+
+Kegagalan selama pengerjaan:
+
+- Unit penuh pertama (`log-1971`): 2 gagal, `catalog-static.test.ts` "keeps one look, the accent fill…" dan `public-link-style.test.ts` "never put white text on the accent fill…". Keduanya menguji kuning yang memang diganti; diganti sesuai tabel. Unit terarah berikutnya (`log-1972`) gagal 1 karena larangan `variant` terlalu luas; dipersempit (`log-1973` lulus).
+- Run terarah e2e (`log-1974`): 1 gagal, `public-refresh.spec.ts:835` "on /biaya-dan-aturan at 1280 px it keeps the accent (R8.4)"; diganti sesuai tabel (`log-1975` lulus).
+- Diff test yang diubah sesudah gagal: `log-1979-v4-task15-test-diff-after-failure.txt` (berkas `public-refresh.spec.ts` di diff itu juga memuat penggantian `:720` yang direncanakan sebelum run).
+
+Pemeriksaan tampilan: tangkapan 360 dan 1280 dengan entri FAQ contoh di emulator, dibuat lewat berkas uji sementara yang dihapus sesudahnya dan tidak di-commit (`F:\kost-scratch\t15-faq-360.png`, `t15-faq-1280.png`).
+
+Perbedaan frame yang sengaja tidak diikuti:
+
+- Topik pertama di kartu desktop tidak ditandai aktif; tidak ada pelacak gulir (keputusan pemilik).
+- "Topik berikutnya memakai panel yang sama." tidak dirender (catatan desainer).
+- Kaki navy ditambahkan, walau frame tanpa kaki (keputusan pemilik).
+- Label "Topik (N)" tetap dari kode.
+- Pil peluncur chat tetap ada di halaman ini (R15.13).
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Unit penuh sesudah kode | 1791 lulus, 2 gagal | `log-1971-v4-task15-unit-first.txt` |
+| Unit terarah | 21 lulus, 1 gagal; lalu 22 lulus | `log-1972-v4-task15-unit-targeted.txt`, `log-1973-v4-task15-unit-targeted-2.txt` |
+| Run terarah e2e (8 berkas) | 194 lulus, 1 gagal | `log-1974-v4-task15-e2e-targeted.txt` |
+| Run terarah `public-refresh`, `kost-faq` | 66 lulus | `log-1975-v4-task15-e2e-targeted-2.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1976-v4-task15-tsc-lint.txt` |
+| `npm run test:all` | unit 107 / 1793 lulus, emulator 49 / 848 lulus | `log-1977-v4-task15-test-all.txt` |
+| `npm run test:e2e` | 439 lulus, 0 gagal | `log-1978-v4-task15-e2e.txt` |

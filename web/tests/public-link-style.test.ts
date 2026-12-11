@@ -47,12 +47,15 @@ describe("public component class strings (public-redesign R2.7)", () => {
 
   it("never put white text on the accent fill, and give every accent fill ink text and an ink edge (K1)", () => {
     const fills = scan((literal) => hasClass(literal, "bg-accent"));
-    // public-figma-v4 Task 5 removed the banner's accent button and Task 11
-    // made the room WhatsApp button blue, so one fill is left in the
-    // components (the yellow banner pill lives in public-button.ts as
-    // ACCENT_ON_PRIMARY_PILL, tested there). The floor only proves the scan
-    // still finds fills.
-    expect(fills.length).toBeGreaterThanOrEqual(1);
+    // public-figma-v4 Task 5 removed the banner's accent button, Task 11 made
+    // the room WhatsApp button blue, and Task 15 made the FAQ "Tanya
+    // pengelola" blue, so no accent fill is left in the components (the
+    // yellow banner pill lives in public-button.ts as ACCENT_ON_PRIMARY_PILL,
+    // tested there). This replaced the floor "at least one fill"; the rule
+    // below still holds for any fill that comes back, and the last line
+    // proves the check catches one.
+    expect(fills).toEqual([]);
+    expect(hasClass("border-2 border-ink bg-accent text-ink", "bg-accent")).toBe(true);
     for (const { file, literal } of fills) {
       expect(hasClass(literal, "text-surface") || hasClass(literal, "text-white"), `${file}: ${literal}`).toBe(false);
       expect(hasClass(literal, "text-ink"), `${file}: ${literal}`).toBe(true);

@@ -48,14 +48,19 @@ describe("AskManagerLink (R3.9)", () => {
   // public-figma-v4 Task 10 replaced "is outlined from 1024 px in the
   // catalogue only (public-redesign R2.2a)": the ask block of / is gone, so
   // the FAQ page is the one user and the catalogue variant is removed.
-  it("keeps one look, the accent fill, used by the FAQ page only", () => {
+  // public-figma-v4 Task 15 (Figma 66:283; design.md 9.2 (f)) replaced "the
+  // accent fill" (bg-accent, border-ink, text-ink) with the blue Biru button.
+  it("keeps one look, the blue Biru button, used by the FAQ page only", () => {
     const html =
       renderToStaticMarkup(createElement(AskManagerLink, { whatsappNumber: TEST_NUMBER, kostName: KOST })).match(
         /class="([^"]+)"/,
       )?.[1] ?? "";
-    for (const name of ["bg-accent", "border-ink", "text-ink"]) expect(html.split(" "), name).toContain(name);
+    for (const name of ["bg-primary", "text-surface", "min-h-12"]) expect(html.split(" "), name).toContain(name);
+    expect(html.split(" ")).not.toContain("bg-accent");
     expect(html).not.toContain("lg:bg-surface");
-    expect(source("ask-manager-link.tsx")).not.toMatch(/variant|CATALOG_CLASS/);
+    // No catalogue variant prop is back; the shared button helper's own
+    // `variant` argument is allowed since Task 15.
+    expect(source("ask-manager-link.tsx")).not.toMatch(/variant\?:|"catalog"|CATALOG_CLASS/);
     expect(source("catalog-contact.tsx")).not.toContain("<AskManagerLink");
     expect(source("public-faq-view.tsx")).toContain("<AskManagerLink whatsappNumber={site.whatsappNumber} kostName={site.name} />");
   });

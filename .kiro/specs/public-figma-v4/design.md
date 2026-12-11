@@ -424,6 +424,19 @@ Penyesuaian terhadap frame (keputusan pemilik repo, 11 Desember 2026):
 - (i) Tautan "Kamar" di navigasi kepala tidak ditandai aktif, karena tujuannya `/#kamar`, bukan halaman kamar ini.
 - (j) `ChatWidget` memakai prop `hideLauncher` (semua lebar) menggantikan `hideLauncherBelow="lg"`; fokus kembali ke tombol pembuka saat panel ditutup tetap.
 
+### 9.2 Pelaksanaan Task 15 (`/biaya-dan-aturan`) **[asumsi]**
+
+- (a) Tautan kembali memakai `BackLink` yang sama dengan halaman kamar (panah kiri, 13 px 600 `primary-strong`, bergaris bawah, tinggi 44), teks tetap "Kembali ke katalog kamar".
+- (b) Papan navy `faq-sign-board` diganti blok judul tanpa latar (`faq-heading`): keterangan "Informasi umum, {nama kost}" 12 px 500 `ink-3` (`faq-board-label` tetap), H1 30/38 (36/44 mulai 1024 px) 700 `ink`, subjudul 13/20 (15/24 mulai 1024 px) `ink-2`. Teks tidak berubah.
+- (c) Daftar topik: di bawah 1024 px tautan Lembut (`primary-soft`, teks `primary-strong` 13 px 600, tinggi 44, sudut 10, bantalan 14) yang membungkus. Mulai 1024 px kartu putih 260 px menempel (bantalan 16, sudut 20, bayangan kartu) dengan tautan selebar kolom, latar bening, hover `primary-soft`. Tanpa status aktif dan tanpa JavaScript (keputusan pemilik). Label "Topik (N)" tetap dari kode, sebagai keterangan 12 px `ink-3`.
+- (d) Panel topik: kartu putih sudut 16 (20 mulai 1024 px) berbayang kartu, bantalan 20 (28 × 24 mulai 1024 px), tanpa garis. Kepala: kotak ikon 36 `primary-soft` sudut 10 dengan ikon `primary-strong` (`faq-pictogram` tetap), nama topik 18/26 600. Entri: tanya 16/22 600 `ink`, jawab 15/24 `ink-2`, jarak 14 px, tanpa garis pemisah.
+- (e) Catatan verifikasi 13/20 `ink-3`. "Topik berikutnya memakai panel yang sama." tidak dirender.
+- (f) "Masih ada pertanyaan lain?": kartu putih sudut 20 berbayang kartu dengan kotak ikon yang sama; tombol Biru Besar "Tanya pengelola" (`AskManagerLink`, pesan umum, tanpa kuning) dan Garis Besar "Lihat semua kamar" berikon petak. Di HP keduanya bertumpuk selebar kartu; mulai 768 px sebaris. Mulai 1024 px kartu ini berada di kolom kanan di bawah panel (frame `66:301`).
+- (g) Halaman kosong (`public-faq-empty`) memakai kartu putih yang sama dengan tombol Garis "Lihat katalog kamar".
+- (h) Kepala memakai `context="faq"`: jangkar `/#…` seperti halaman kamar, tautan "Biaya & aturan" bertanda `aria-current="page"` dengan teks `primary` 600 (frame `66:301`). Tautan lain tidak berubah.
+- (i) Kaki navy (`CatalogFooter`, `anchorBase="/"`) ditambahkan; peluncur chat tetap ada di halaman ini, jadi ruang bawah kaki tetap (`floatingSpace` bawaan) dan `pb-24` di `main` dihapus karena kaki sudah memberi ruang.
+- (j) Keadaan gagal `public-faq-failed` belum diubah di task ini (Task 17).
+
 ## 10. Penanganan error dan jalur cadangan
 
 | Keadaan | Perilaku |

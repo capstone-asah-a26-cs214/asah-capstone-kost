@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -13,6 +15,7 @@ import {
 } from "@/lib/schemas/faq";
 import { visitInputSchema } from "@/lib/schemas/visit";
 import { buildVisitPageKey } from "@/lib/visit-attribution";
+import { webRoot } from "./helpers/repo-files";
 
 const TEST_SITE = {
   name: "Kost Umik Susi",
@@ -97,11 +100,40 @@ describe("PublicFaqView (kost-faq R3)", () => {
     expect(html).toContain('data-testid="faq-topic-nav"');
     expect(html).not.toContain(FAQ_PUBLIC_EMPTY_MESSAGE);
     // public-redesign R8.1, R8.3, PD8: the label takes a comma, not a middle
-    // dot, on the navy board; one pictogram per topic plus one in the ask block.
+    // dot; one pictogram per topic plus one in the ask block.
     expect(html).toContain(`>Informasi umum, ${TEST_SITE.name}</p>`);
     expect(html).not.toContain("Informasi umum ·");
-    expect(html).toMatch(/data-testid="faq-sign-board"[^>]*class="on-sign [^"]*bg-sign/);
+    // public-figma-v4 Task 15 (Figma 66:167; design.md 9.2 (b), (d)) replaced
+    // "the navy sign board": a heading block without a ground, and light blue
+    // pictograms.
+    expect(html).not.toContain("faq-sign-board");
+    expect(html).not.toMatch(/\bbg-sign\b|\bon-sign\b/);
+    expect(html).toMatch(/<header data-testid="faq-heading" class="space-y-2">/);
     expect(html.match(/data-testid="faq-pictogram"/g)).toHaveLength(entries.length + 1);
+    expect(html).toMatch(/data-testid="faq-pictogram" class="[^"]*bg-primary-soft text-primary-strong/);
+  });
+
+  // public-figma-v4 Task 15 (design.md 9.2 (c), (e), (f); owner, 11 December
+  // 2026): the topic links are plain anchors with no active state and no
+  // script, the designer's note is not rendered, and "Tanya pengelola" is the
+  // blue Biru button, the only filled button of the view.
+  it("keeps the topic links plain anchors without an active state, and the ask button blue (Task 15)", () => {
+    const entries: PublicFaqEntry[] = [
+      { id: "1", topic: "jam_malam", question: "Apakah ada jam malam?", answer: "Tidak ada jam malam." },
+    ];
+    const html = renderToStaticMarkup(createElement(PublicFaqView, { entries, site: TEST_SITE }));
+    const links = html.match(/<a [^>]*data-testid="faq-topic-link"[^>]*>/g) ?? [];
+    expect(links).toHaveLength(1);
+    expect(links[0]).toContain('href="#topik-jam_malam"');
+    expect(links[0]).not.toContain("aria-current");
+    expect(links[0]).toMatch(/bg-primary-soft[^"]*text-primary-strong/);
+    expect(html).not.toContain("Topik berikutnya memakai panel yang sama.");
+    const source = readFileSync(path.join(webRoot, "components", "catalog", "public-faq-view.tsx"), "utf8");
+    expect(source).not.toMatch(/"use client"|IntersectionObserver|addEventListener|useEffect/);
+    const ask = html.match(/<a [^>]*data-testid="ask-manager-link"[^>]*>/)?.[0] ?? "";
+    expect(ask).toContain("bg-primary text-surface");
+    expect(ask).not.toMatch(/\bbg-accent\b/);
+    expect(html.match(/\bbg-primary text-surface\b/g)).toHaveLength(1);
   });
 
   it("renders polite empty state when 0 entries are verified and active", () => {

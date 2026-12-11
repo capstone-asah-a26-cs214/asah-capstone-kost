@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { CatalogChat } from "@/components/catalog/catalog-chat";
+import { CatalogFooter } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { PublicFaqView } from "@/components/catalog/public-faq-view";
 import { VisitTracker } from "@/components/catalog/visit-tracker";
@@ -37,20 +39,33 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+// public-figma-v4 Task 15 (design.md 9.2 (h), (i)): the header marks "Biaya &
+// aturan" as the current page, and the navy footer closes the page as on the
+// other public pages; it keeps its bottom room for the floating launcher.
 export default function PublicFaqPage() {
   return (
     <>
-      <CatalogHeader context="room" />
+      <CatalogHeader context="faq" />
       <VisitTracker page="biaya_dan_aturan" />
-      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none max-w-[480px] px-5 pt-5 pb-24 md:max-w-[960px] md:px-6 md:pt-6 lg:max-w-[1200px] lg:px-8 lg:pt-8">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none max-w-[480px] px-5 pt-5 pb-10 md:max-w-[960px] md:px-6 md:pt-6 lg:max-w-[1200px] lg:px-8 lg:pt-8 lg:pb-16">
         <Suspense fallback={<FaqPageLoading />}>
           <FaqPageContent />
         </Suspense>
       </main>
       <Suspense fallback={null}>
+        <FaqFooter />
+      </Suspense>
+      <Suspense fallback={null}>
         <CatalogChat />
       </Suspense>
     </>
+  );
+}
+
+async function FaqFooter() {
+  await connection();
+  return (
+    <CatalogFooter site={getSiteInfo()} chatbotEnabled={getConfig().mlBaseUrl !== null} anchorBase="/" />
   );
 }
 
