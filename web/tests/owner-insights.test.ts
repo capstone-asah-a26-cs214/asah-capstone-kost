@@ -24,9 +24,11 @@ import {
   type IndicatorStatusEvent,
 } from "@/lib/business-indicators";
 import { ADDRESS_MASK, MAX_CHAT_ANSWER_LENGTH, PRIVATE_MASK, redactChatAnswer } from "@/lib/chat-answer-redact";
+import { SIDE_MENU_ITEMS } from "@/lib/panel-nav";
 import {
   answerPathLabel,
   CHAT_ANSWERS_EMPTY_MESSAGE,
+  CHAT_ANSWERS_ROUTE,
   NEAREST_TOPICS,
   nearestTopicLabel,
   normalizeNearestTopic,
@@ -35,6 +37,7 @@ import {
 import {
   computeOwnerSummary,
   OWNER_SUMMARY_INVALID_MONTH_MESSAGE,
+  OWNER_SUMMARY_ROUTE,
   parseSummaryMonth,
   summaryMonthHref,
   trialFlagForDay,
@@ -521,12 +524,18 @@ describe("source guards (R1.12, R3.3, R4.5, R4.6)", () => {
     expect(read("package.json")).toContain('"inspect-chat-log": "node --env-file-if-exists=.env.local');
   });
 
+  // panel-figma-v4 R5.6 (K10): the panel header and the dashboard links are
+  // gone; the navigation list of lib/panel-nav.ts, which the tabs, the side
+  // menu, and /pengelola/lainnya render, marks both pages as not prefetched,
+  // and the navigation passes that on (tests/panel-nav.test.ts).
   it("does not prefetch the new panel pages", () => {
-    for (const file of ["components/panel/panel-header.tsx", "components/dashboard/dashboard-view.tsx"]) {
-      const source = read(file);
-      for (const route of ["OWNER_SUMMARY_ROUTE", "CHAT_ANSWERS_ROUTE"]) {
-        expect(source, `${file} ${route}`).toMatch(new RegExp(`href=\\{${route}\\}\\s+prefetch=\\{false\\}`));
-      }
+    for (const route of [OWNER_SUMMARY_ROUTE, CHAT_ANSWERS_ROUTE]) {
+      const item = SIDE_MENU_ITEMS.find((entry) => entry.href === route);
+      expect(item, route).toBeDefined();
+      expect(item?.prefetch, route).toBe(false);
+    }
+    for (const file of ["components/panel/panel-nav.tsx", "app/pengelola/(panel)/lainnya/page.tsx"]) {
+      expect(read(file), file).toMatch(/prefetch=\{item\.prefetch\}/);
     }
   });
 });

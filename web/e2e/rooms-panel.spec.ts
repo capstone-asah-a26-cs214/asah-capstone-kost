@@ -301,10 +301,11 @@ test.describe("the room list /pengelola/kamar (room-management task 9)", () => {
     expect(html).toContain("E2E-RM-A");
   });
 
-  test("is reached from the panel header (R1.9)", async ({ page, context }) => {
+  // panel-figma-v4 Task 4: the panel header became the panel navigation.
+  test("is reached from the panel navigation (R1.9)", async ({ page, context }) => {
     await signInAsManager(context);
     await page.goto("/pengelola");
-    await page.getByRole("navigation", { name: "Menu panel" }).getByRole("link", { name: "Kamar" }).click();
+    await page.getByRole("navigation", { name: "Navigasi panel" }).getByRole("link", { name: "Kamar" }).click();
     await expect(page).toHaveURL(/\/pengelola\/kamar$/);
     await expect(page.getByRole("heading", { name: "Kamar", exact: true })).toBeVisible();
   });

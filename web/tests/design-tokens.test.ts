@@ -226,9 +226,6 @@ describe("colour pairs (docs/tampilan.md, Pasangan warna)", () => {
       ["unconfirmed-ink", "unconfirmed-bg"],
       ["simulated-ink", "simulated-bg"],
       ["error-ink", "error-bg"],
-      // The old dark panel header, until panel-figma-v4 Task 4.
-      ["panel-ink", "panel-bg"],
-      ["panel-label", "panel-bg"],
       ["ink", "accent"],
       ["ink", "accent-hover"],
       ["surface", "primary"],

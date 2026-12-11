@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { DashboardView, type DashboardMaintenance } from "@/components/dashboard/dashboard-view";
+import { DashboardHeader, DashboardView, type DashboardMaintenance } from "@/components/dashboard/dashboard-view";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { LoadFailed } from "@/components/rooms/load-failed";
 import { summarizeOpenMaintenance } from "@/lib/maintenance-summary";
@@ -8,6 +8,7 @@ import { AppError } from "@/lib/server/errors";
 import { listOpenMaintenanceLogs } from "@/lib/server/maintenance-logs";
 import { summarizeDashboard } from "@/lib/server/room-dashboard";
 import { listAdminRooms, type AdminRoom } from "@/lib/server/rooms";
+import { KOST_NAME } from "@/lib/server/site";
 
 // /pengelola, the dashboard (spec room-dashboard). The session is checked by
 // AdminGate inside Suspense, with a loading view (R4.1, R4.2, R5.1). Every
@@ -54,6 +55,9 @@ async function DashboardSection() {
   // current time may be read here (design "Risks").
   const now = new Date();
   const maintenancePromise = readOpenMaintenance(now);
+  // panel-figma-v4 [turunan PF15]: the blue phone header with "Keluar" shows
+  // on the failure view too.
+  const header = <DashboardHeader kostName={KOST_NAME} today={now.toISOString()} />;
   let rooms: AdminRoom[];
   try {
     rooms = await listAdminRooms();
@@ -61,9 +65,19 @@ async function DashboardSection() {
     // The maintenance read is not needed any more; its outcome is ignored.
     void maintenancePromise.catch(() => undefined);
     if (error instanceof AppError && error.code === "SERVICE_UNAVAILABLE") {
-      return <LoadFailed title={DASHBOARD_FAILED_TITLE} message={error.message} retryHref={DASHBOARD_PATH} />;
+      return (
+        <div className="space-y-5">
+          {header}
+          <LoadFailed title={DASHBOARD_FAILED_TITLE} message={error.message} retryHref={DASHBOARD_PATH} />
+        </div>
+      );
     }
     throw error;
   }
-  return <DashboardView summary={summarizeDashboard(rooms, now)} maintenance={await maintenancePromise} />;
+  return (
+    <div className="space-y-5">
+      {header}
+      <DashboardView summary={summarizeDashboard(rooms, now)} maintenance={await maintenancePromise} />
+    </div>
+  );
 }

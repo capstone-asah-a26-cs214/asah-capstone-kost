@@ -23,38 +23,54 @@ async function waitForNextSecond(sessionCookie: string): Promise<void> {
 }
 const pageWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
 
-test.describe("the panel header (R4.1, A3)", () => {
-  test("shows the panel name, the room list link, and Keluar, and fits 360 px", async ({ page, context }) => {
+// panel-figma-v4 Task 4 (R5, K10, Q6) replaced the dark panel header of
+// admin-auth A3 and A13: the panel navigation leads to the room list, and
+// "Keluar" sits in the blue phone header of the dashboard, on Lainnya, and
+// in the side menu (e2e/panel-nav.spec.ts tests all three).
+test.describe("the panel navigation and Keluar (R4.1; panel-figma-v4 R5)", () => {
+  test("shows the room list link and Keluar without account data, and fits 360 px", async ({ page, context }) => {
     const account = await accountWithSession({ admin: true });
     await setSessionCookie(context, account.sessionCookie);
     await page.goto("/pengelola");
     await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
-    const header = page.locator("header");
-    await expect(header.getByRole("link", { name: "Kamar" })).toHaveAttribute("href", "/pengelola/kamar");
-    await expect(header.getByRole("link", { name: "Pengelola Kost Umik Susi" })).toHaveAttribute("href", "/pengelola");
+    const nav = page.getByRole("navigation", { name: "Navigasi panel" });
+    await expect(nav.getByRole("link", { name: "Kamar" })).toHaveAttribute("href", "/pengelola/kamar");
+    await expect(nav.getByRole("link", { name: "Beranda" })).toHaveAttribute("href", "/pengelola");
     await expect(signOutButton(page)).toBeEnabled();
     const box = await signOutButton(page).boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    // The header holds no account data.
-    expect(await header.innerText()).not.toContain(account.email);
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    // The navigation and the header hold no account data.
+    expect(await nav.innerText()).not.toContain(account.email);
+    expect(await page.getByTestId("dashboard-header").innerText()).not.toContain(account.email);
     expect(await pageWidth(page)).toBeLessThanOrEqual(360);
   });
 
-  // admin-auth task 10: the dark header of docs/tampilan.md (A13; R6.6).
-  test("keeps every header control at least 44 px high on the dark header (R6.6, A13)", async ({ page, context }) => {
+  // Replaces "keeps every header control at least 44 px high on the dark
+  // header (R6.6, A13)": every navigation control is 44 px at 360 and 1280
+  // px, and the dark header is gone.
+  test("keeps every navigation control at least 44 px high, and has no dark header (R6.6; panel-figma-v4 R4.6, R5.1)", async ({
+    page,
+    context,
+  }) => {
     const account = await accountWithSession({ admin: true });
     await setSessionCookie(context, account.sessionCookie);
-    await page.goto("/pengelola");
-    await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
-    const header = page.locator("header");
-    const controls = header.locator("a, button");
-    // Brand link, Kamar, Profil kost (price-prediction), FAQ (kost-faq), Indikator (BI8), Ringkasan and Chatbot (owner-insights), Perawatan (maintenance-log), Bagikan, Poster (PR1), and Keluar.
-    expect(await controls.count()).toBe(11);
-    for (const box of await controls.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height))) {
-      expect(box).toBeGreaterThanOrEqual(44);
+    for (const [width, count] of [
+      // Four tabs.
+      [360, 4],
+      // Brand link, ten menu items, "Lihat katalog publik", and Keluar.
+      [1280, 13],
+    ] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/pengelola");
+      await expect(page.getByRole("heading", { name: PANEL_TITLE, exact: true })).toBeVisible();
+      const controls = page.getByRole("navigation", { name: "Navigasi panel" }).locator("a, button");
+      expect(await controls.count(), `${width} px`).toBe(count);
+      for (const height of await controls.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height))) {
+        expect(height, `${width} px`).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.locator(".bg-panel-bg").count()).toBe(0);
     }
-    // The header uses the panel colours of docs/tampilan.md.
-    expect(await header.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(30, 42, 43)");
   });
 });
 

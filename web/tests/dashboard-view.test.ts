@@ -9,23 +9,18 @@ import {
   DASHBOARD_TITLE,
   DashboardView,
   DRAFT_ROW_LABEL,
+  DASHBOARD_GREETING,
+  DashboardHeader,
   hiddenRoomRowText,
-  INDICATORS_LINK_TEXT,
-  KOST_PROFILE_LINK_TEXT,
-  MANAGE_ROOMS_TEXT,
   NO_ACTIVE_ROOMS_TEXT,
   NO_STATUS_TIME_TEXT,
-  POSTER_PRINT_TEXT,
-  SHARE_AVAILABLE_TEXT,
   simulatedCountText,
   STATUS_TIME_LABEL,
   TOTAL_LABEL,
   TOTAL_NOTE,
-  VIEW_CATALOG_TEXT,
 } from "@/components/dashboard/dashboard-view";
 import { COUNTS_CAPTION, draftCountText, showHiddenRoomsText } from "@/components/rooms/room-list";
-import { formatWibDateTime } from "@/lib/room-format";
-import { FAQ_PANEL_LINK_TEXT } from "@/lib/schemas/faq";
+import { formatWibDate, formatWibDateTime } from "@/lib/room-format";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
 import { webRoot } from "./helpers/repo-files";
 import { stripComments } from "./helpers/source-text";
@@ -133,14 +128,11 @@ describe("DashboardView with rooms (R1, R2, R3.5)", () => {
     expect(html).not.toContain(NO_STATUS_TIME_TEXT);
   });
 
-  it("links to the room list, kost profile, FAQ, indicators, promotion tools, and the catalogue, and to nothing to export the summary (R3.5, R4.5; room-promotion PR1; business-indicators BI8; kost-faq R2.2)", () => {
-    expect(html).toContain(`href="/pengelola/kamar">${MANAGE_ROOMS_TEXT}</a>`);
-    expect(html).toContain(`href="/pengelola/profil-kost">${KOST_PROFILE_LINK_TEXT}</a>`);
-    expect(html).toContain(`href="/pengelola/faq">${FAQ_PANEL_LINK_TEXT.replace(/&/g, "&amp;")}</a>`);
-    expect(html).toContain(`href="/pengelola/indikator">${INDICATORS_LINK_TEXT}</a>`);
-    expect(html).toContain(`href="/pengelola/bagikan">${SHARE_AVAILABLE_TEXT}</a>`);
-    expect(html).toContain(`href="/pengelola/poster">${POSTER_PRINT_TEXT.replace(/&/g, "&amp;")}</a>`);
-    expect(html).toContain(`href="/">${VIEW_CATALOG_TEXT}</a>`);
+  // panel-figma-v4 R5.1 (K10), replacing the test of the ten links: the
+  // dashboard holds no row of links any more (the navigation of
+  // lib/panel-nav.ts leads to those pages; tests/panel-nav.test.ts), and
+  // still nothing to export the summary (R4.5).
+  it("has no row of page links, only the hidden rooms and the maintenance link, and nothing to export the summary (R4.5; panel-figma-v4 R5.1)", () => {
     const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map(([, href]) => href);
     expect(hrefs).toEqual([
       // room-management R12.6: the hidden rooms, behind the closed button.
@@ -148,19 +140,10 @@ describe("DashboardView with rooms (R1, R2, R3.5)", () => {
       "/pengelola/kamar/D2",
       "/pengelola/kamar/D3",
       "/pengelola/kamar/X1",
-      "/pengelola/kamar",
-      "/pengelola/profil-kost",
-      "/pengelola/faq",
-      "/pengelola/indikator",
-      // owner-insights R1.12, R4.7.
-      "/pengelola/ringkasan",
-      "/pengelola/chatbot",
-      // maintenance-log R4.7.
-      "/pengelola/perawatan",
-      "/pengelola/bagikan",
-      "/pengelola/poster",
-      "/",
     ]);
+    for (const old of ["Kelola kamar", "Indikator usaha", "Bagikan kamar kosong", "Poster cetak", "Lihat katalog"]) {
+      expect(html, old).not.toContain(old);
+    }
     // The only picture is the chevron of the hidden-rooms button
     // (room-management R12.6): no image, QR code, or frame to export.
     expect(html.replace(/<svg[^>]*data-icon="chevron-down"[^>]*>.*?<\/svg>/g, "")).not.toMatch(
@@ -229,6 +212,32 @@ describe("the dashboard page /pengelola (R3.1, R3.2)", () => {
 
   it("caches nothing", () => {
     expect(page).not.toMatch(/use cache|unstable_cache|cacheLife|cacheTag|revalidate\s*=/);
+  });
+});
+
+// panel-figma-v4 R5.11, R7.1 (Q6; [turunan PF15]): the blue phone header.
+describe("DashboardHeader (panel-figma-v4 R5.11, R7.1)", () => {
+  const html = renderToStaticMarkup(
+    createElement(DashboardHeader, { kostName: "Kost CONTOH", today: COMPUTED_TIME }),
+  );
+
+  it("greets without a heading, shows the WIB date, and holds the Keluar icon button with its name", () => {
+    expect(html).toContain(`>${DASHBOARD_GREETING}</p>`);
+    expect(DASHBOARD_GREETING).toBe("Halo, Pengelola");
+    expect(html).toContain(`>${formatWibDate(COMPUTED_TIME)}</p>`);
+    expect(html).not.toMatch(/<h[1-6]/);
+    expect(html).toMatch(/<button type="submit"[^>]*class="[^"]*h-11 w-11[^"]*"[^>]*>.*<span class="sr-only">Keluar<\/span><\/button>/);
+  });
+
+  it("is blue with white focus lines, hidden from 1024 px and in print, and its circle is decoration", () => {
+    expect(html).toMatch(/<header[^>]*class="on-primary [^"]*bg-primary[^"]*lg:hidden print:hidden"/);
+    expect(html).toMatch(/<span aria-hidden="true" class="pointer-events-none absolute[^"]*"/);
+  });
+
+  it("is rendered by the page also when the rooms cannot be read", () => {
+    const page = stripComments(readFileSync(path.join(webRoot, "app", "pengelola", "(panel)", "page.tsx"), "utf8"));
+    const failure = page.slice(page.indexOf("<LoadFailed") - 120, page.indexOf("<LoadFailed"));
+    expect(failure).toContain("{header}");
   });
 });
 

@@ -151,16 +151,18 @@ describe("poster page source guards (R2, R3, R4)", () => {
   const posterSource = stripComments(
     readFileSync(path.join(webRoot, "app", "pengelola", "(panel)", "poster", "page.tsx"), "utf8"),
   );
+  // panel-figma-v4 R5.9: the panel navigation replaced PanelHeader; both of
+  // its parts (side menu, bottom tabs) are hidden in print.
   const headerSource = stripComments(
-    readFileSync(path.join(webRoot, "components", "panel", "panel-header.tsx"), "utf8"),
+    readFileSync(path.join(webRoot, "components", "panel", "panel-nav.tsx"), "utf8"),
   );
 
-  it("reads listPublicRooms once, uses server qrCodeDataUri, hides PanelHeader in print, and never calls kost-ml", () => {
+  it("reads listPublicRooms once, uses server qrCodeDataUri, hides the panel navigation in print, and never calls kost-ml", () => {
     expect(posterSource.match(/listPublicRooms\(\)/g)).toHaveLength(1);
     expect(posterSource).toContain("AdminGate");
     expect(posterSource).toContain("qrCodeDataUri");
     expect(posterSource).not.toMatch(/use cache|unstable_cache|cacheLife|cacheTag|revalidate\s*=/);
     expect(posterSource).not.toMatch(/ml-client|ML_BASE_URL|askChatbot|listAdminRooms/);
-    expect(headerSource).toContain("print:hidden");
+    expect(headerSource.match(/<nav\b[^>]*print:hidden/g)).toHaveLength(2);
   });
 });

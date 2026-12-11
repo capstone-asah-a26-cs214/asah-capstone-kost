@@ -168,7 +168,11 @@ test("main flow at 360 px: sign in, add and publish a room, see it in the catalo
   await expect(page.getByRole("heading", { name: NOT_FOUND_TEXT })).toBeVisible();
 
   // 9. Signs out: the panel cannot be opened again without signing in.
+  // panel-figma-v4 Task 4: on a phone "Keluar" is a row of Lainnya, reached
+  // from the room list by the bottom tab.
   await page.goto("/pengelola/kamar");
+  await page.getByRole("navigation", { name: "Navigasi panel" }).getByRole("link", { name: "Lainnya" }).click();
+  await expect(page).toHaveURL(/\/pengelola\/lainnya$/);
   await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(page).toHaveURL(SIGN_IN_URL);
   expect(await sessionCookieOf(context, origin)).toBeUndefined();

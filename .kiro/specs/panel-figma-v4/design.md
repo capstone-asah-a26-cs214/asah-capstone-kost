@@ -333,3 +333,13 @@ Tangkapan `docs/panduan/` dibuat ulang dengan emulator dan data CONTOH di 360 px
 - **Huruf di layout akar:** halaman publik sudah memuat Poppins; memindahkannya ke akar tidak menambah berkas, tetapi halaman galat dan panel ikut memuatnya. Diperiksa `fonts.spec.ts`.
 - **Dua event indikator per "Urungkan":** indikator hunian menghitung perubahan yang dibatalkan. Diterima sebagai keterbatasan (K4) dan dicatat di `docs/tampilan.md` dan panduan.
 - **Notifikasi di layout:** konteks klien tanpa data; bila konteks tidak tersedia (misalnya JS mati), segmen tidak aktif dan tidak ada notifikasi.
+
+## 11. Asumsi implementasi
+
+Rincian yang ditetapkan saat mengerjakan task, sebelum kodenya ditulis. Statusnya asumsi sampai pemilik repo meninjaunya bersama laporan task itu.
+
+| No | Task | Asumsi | Kriteria |
+| --- | --- | --- | --- |
+| PF14 | 4 | Tampilan "Sesi belum bisa diperiksa" milik `AdminGate` ikut memuat tombol Keluar (`SignOutButton`). Kepala lama yang selalu memuat Keluar hilang, dan di bawah 1024 px halaman itu tidak punya Keluar lain, padahal `admin-auth` R4.3 dan A3 meminta Keluar tetap bisa dipakai di sana. Gate tetap tidak merender data apa pun. | R5.11, R15.1 |
+| PF15 | 4 | H1 beranda tetap "Ringkasan kamar" (`room-dashboard` D5, dipakai test sesi dan judul halaman). "Halo, Pengelola" adalah sapaan di kepala biru HP, bukan heading. Kepala biru HP (dengan tombol ikon Keluar, Q6) juga dirender saat bacaan kamar gagal, supaya Keluar tetap ada di beranda yang gagal dimuat. | R5.11, R7.1, R7.6, R16.5 |
+| PF16 | 4 | Daftar navigasi ditulis sekali di `web/lib/panel-nav.ts` (fungsi murni dan data: label, `href`, `prefetch`, ikon, tab aktif) dan dipakai navigasi bawah, menu samping, halaman Lainnya, dan test. Penjaga `prefetch={false}` lama yang membaca `panel-header.tsx` membaca daftar ini. | R5.2–R5.7 |

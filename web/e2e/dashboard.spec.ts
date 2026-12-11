@@ -275,8 +275,12 @@ test.describe("the dashboard's states, access, and screen (room-dashboard task 6
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scrollWidth, `page width at ${width} px`).toBeLessThanOrEqual(width);
       await expectTouchTargets(page);
-      for (const name of ["Kelola kamar", "Lihat katalog"]) {
-        const link = page.getByRole("link", { name, exact: true });
+      // panel-figma-v4 Task 4: "Kelola kamar" and "Lihat katalog" left the
+      // dashboard; the room list and the catalogue are reached from the
+      // panel navigation (bottom tabs at 360 px, side menu at 1280 px).
+      const nav = page.getByRole("navigation", { name: "Navigasi panel" });
+      for (const name of width < 1024 ? ["Kamar", "Lainnya"] : ["Kamar", "Lihat katalog publik"]) {
+        const link = nav.getByRole("link", { name });
         await expect(link).toBeVisible();
         expect((await link.boundingBox())?.height ?? 0, name).toBeGreaterThanOrEqual(MIN_TOUCH_TARGET_PX);
       }

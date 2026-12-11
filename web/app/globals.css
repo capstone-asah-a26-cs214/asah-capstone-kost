@@ -32,11 +32,6 @@
   --color-simulated-ink: #5E2A7E;
   --color-error-bg: #FCEDEA;
   --color-error-ink: #8A2414;
-  /* The dark header of the old panel; removed with it in panel-figma-v4
-     Task 4. */
-  --color-panel-bg: #1E2A2B;
-  --color-panel-ink: #FFFFFF;
-  --color-panel-label: #B9C3C3;
   --color-placeholder-a: #DED7CA;
   --color-placeholder-b: #E6E0D5;
   --color-placeholder-ink: #5B5446;
@@ -132,6 +127,15 @@ span[data-status] {
 
 @media (max-width: 1023px) {
   html:has([data-testid="whatsapp-bar"]) {
+    scroll-padding-bottom: 96px;
+  }
+}
+
+/* panel-figma-v4 R16.4: a focused element in the panel is scrolled clear of
+   the fixed bottom navigation (64 px plus the safe area), which shows below
+   1024 px only. */
+@media (max-width: 1023px) {
+  html:has([data-panel-bottom-nav]) {
     scroll-padding-bottom: 96px;
   }
 }

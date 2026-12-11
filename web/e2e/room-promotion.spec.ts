@@ -3,7 +3,7 @@ import qrcode from "qrcode-generator";
 import { accountWithSession, setSessionCookie } from "./auth-helpers";
 import { AUTH_DOWN_SERVER, FIRESTORE_DOWN_SERVER, SERVER_ENV, SERVERS, serverUrl } from "./env";
 import { clearFirestore, seedRoom } from "./helpers";
-import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
+import { expectFitsPhoneWidth, expectPanelNavigationHidden, expectTouchTargets, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // room-promotion Task 4 & Task 6 (R1 to R5): end-to-end verification of
@@ -180,8 +180,10 @@ test.describe("Fitur 1 — /pengelola/bagikan (R1, R4, R5)", () => {
       Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
     });
 
-    await page.goto("/pengelola");
-    await page.getByRole("link", { name: "Bagikan kamar kosong" }).click();
+    // panel-figma-v4 Task 4: the dashboard link "Bagikan kamar kosong" became
+    // the "Bagikan" row of Lainnya on a phone.
+    await page.goto("/pengelola/lainnya");
+    await page.getByTestId("lainnya-rows").getByRole("link", { name: "Bagikan" }).click();
     await expect(page).toHaveURL(/\/pengelola\/bagikan$/);
 
     const textarea = page.getByTestId("share-text");
@@ -369,7 +371,8 @@ test.describe("Fitur 2 — /pengelola/poster and retired /pengelola/poster/label
     // Emulate A4 print (210mm x 297mm ≈ 794 x 1123 px at 96 dpi).
     await page.setViewportSize({ width: 794, height: 1123 });
     await page.emulateMedia({ media: "print" });
-    await expect(page.locator("header")).toBeHidden();
+    // panel-figma-v4 Task 4: the panel header became the panel navigation.
+    await expectPanelNavigationHidden(page);
     await expect(page.getByRole("button", { name: "Cetak / simpan PDF" })).toBeHidden();
     const qrBox = await page.getByTestId("poster-qr").boundingBox();
     expect(qrBox?.width ?? 0).toBeGreaterThanOrEqual(MIN_PRINT_QR_PX);
@@ -403,9 +406,11 @@ test.describe("Fitur 2 — /pengelola/poster and retired /pengelola/poster/label
     const retired = await page.goto("/pengelola/poster/label");
     expect(retired?.status()).toBe(404);
 
-    // Dashboard uses "Poster cetak" link without label mention.
-    await page.goto("/pengelola");
-    await expect(page.getByRole("link", { name: "Poster cetak" })).toHaveAttribute("href", "/pengelola/poster");
+    // The way to the poster names no label page. panel-figma-v4 Task 4: the
+    // dashboard link "Poster cetak" became the "Poster" row of Lainnya.
+    await page.goto("/pengelola/lainnya");
+    await expect(page.getByTestId("lainnya-rows").getByRole("link", { name: "Poster" })).toHaveAttribute("href", "/pengelola/poster");
+    await expect(page.getByTestId("lainnya-rows")).not.toContainText("label");
 
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const route of ROUTES) {

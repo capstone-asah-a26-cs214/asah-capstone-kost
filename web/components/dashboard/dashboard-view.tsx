@@ -5,12 +5,9 @@ import {
   NO_CATALOG_ROOMS_TEXT,
   RoomCounts,
   roomEditPath,
-  ROOMS_PAGE_PATH,
 } from "@/components/rooms/room-list";
+import { SignOutButton } from "@/components/panel/sign-out-button";
 import { formatAvailableFrom } from "@/lib/available-from";
-import { INDICATOR_ROUTES } from "@/lib/business-indicators";
-import { CHAT_ANSWERS_LINK_TEXT, CHAT_ANSWERS_ROUTE } from "@/lib/chat-topics";
-import { OWNER_SUMMARY_LINK_TEXT, OWNER_SUMMARY_ROUTE } from "@/lib/owner-summary";
 import {
   COMPLETENESS_ALL_DONE_TEXT,
   COMPLETENESS_NOTE,
@@ -19,12 +16,8 @@ import {
   EXPIRED_AVAILABLE_FROM_TITLE,
 } from "@/lib/room-completeness";
 import type { OpenMaintenanceSummary } from "@/lib/maintenance-summary";
-import { formatWibDateTime } from "@/lib/room-format";
-import { PROMOTION_ROUTES } from "@/lib/room-promotion";
-import { FAQ_PANEL_LINK_TEXT, FAQ_PANEL_ROUTE } from "@/lib/schemas/faq";
-import { KOST_PROFILE_ROUTE } from "@/lib/schemas/kost-profile";
+import { formatWibDate, formatWibDateTime } from "@/lib/room-format";
 import {
-  MAINTENANCE_LINK_TEXT,
   MAINTENANCE_ROUTE,
   maintenanceCategoryLabel,
   maintenanceFilterHref,
@@ -48,13 +41,10 @@ export const TOTAL_NOTE = "Kamar aktif yang sudah terverifikasi. Draf dan kamar 
 export const STATUS_TIME_LABEL = "Status terakhir diperbarui";
 export const NO_STATUS_TIME_TEXT = "Belum ada pembaruan status.";
 export const COMPUTED_TIME_LABEL = "Angka dihitung";
-export const MANAGE_ROOMS_TEXT = "Kelola kamar";
-export const KOST_PROFILE_LINK_TEXT = "Profil kost";
-export const VIEW_CATALOG_TEXT = "Lihat katalog";
-// [turunan PR1, BI8] Internal navigation links to indicators & promotion tools.
-export const INDICATORS_LINK_TEXT = "Indikator usaha";
-export const SHARE_AVAILABLE_TEXT = "Bagikan kamar kosong";
-export const POSTER_PRINT_TEXT = "Poster cetak";
+// panel-figma-v4 R5.1 (K10): the row of ten links that was here ("Kelola
+// kamar", "Indikator usaha", "Bagikan kamar kosong", "Poster cetak", and the
+// others) is gone; the bottom tabs, the side menu, and /pengelola/lainnya
+// (lib/panel-nav.ts) lead to those pages now.
 // [turunan D4] Text of the empty state.
 export const NO_ACTIVE_ROOMS_TEXT = NO_CATALOG_ROOMS_TEXT;
 export const ADD_ROOM_TEXT = "Tambah kamar";
@@ -95,9 +85,6 @@ export function openMaintenanceRowText(location: string, categoryLabel: string, 
 
 // "failed" when the maintenance read failed (R6.3); undefined hides the card.
 export type DashboardMaintenance = OpenMaintenanceSummary | "failed";
-
-const OUTLINE_LINK_CLASS =
-  "inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink";
 
 function OpenMaintenanceCard({ maintenance }: { maintenance: DashboardMaintenance }) {
   return (
@@ -300,39 +287,41 @@ export function DashboardView({ summary, maintenance }: { summary: DashboardSumm
         </div>
       </dl>
 
-      <div className="flex flex-wrap gap-3">
-        <Link href={ROOMS_PAGE_PATH} className={OUTLINE_LINK_CLASS}>
-          {MANAGE_ROOMS_TEXT}
-        </Link>
-        <Link href={KOST_PROFILE_ROUTE} className={OUTLINE_LINK_CLASS}>
-          {KOST_PROFILE_LINK_TEXT}
-        </Link>
-        <Link href={FAQ_PANEL_ROUTE} className={OUTLINE_LINK_CLASS}>
-          {FAQ_PANEL_LINK_TEXT}
-        </Link>
-        <Link href={INDICATOR_ROUTES.page} className={OUTLINE_LINK_CLASS}>
-          {INDICATORS_LINK_TEXT}
-        </Link>
-        {/* owner-insights R1.12, R4.7; no prefetch of business data (catalog-reach R10.5). */}
-        <Link href={OWNER_SUMMARY_ROUTE} prefetch={false} className={OUTLINE_LINK_CLASS}>
-          {OWNER_SUMMARY_LINK_TEXT}
-        </Link>
-        <Link href={CHAT_ANSWERS_ROUTE} prefetch={false} className={OUTLINE_LINK_CLASS}>
-          {CHAT_ANSWERS_LINK_TEXT}
-        </Link>
-        <Link href={MAINTENANCE_ROUTE} prefetch={false} className={OUTLINE_LINK_CLASS}>
-          {MAINTENANCE_LINK_TEXT}
-        </Link>
-        <Link href={PROMOTION_ROUTES.share} className={OUTLINE_LINK_CLASS}>
-          {SHARE_AVAILABLE_TEXT}
-        </Link>
-        <Link href={PROMOTION_ROUTES.poster} className={OUTLINE_LINK_CLASS}>
-          {POSTER_PRINT_TEXT}
-        </Link>
-        <Link href="/" className={OUTLINE_LINK_CLASS}>
-          {VIEW_CATALOG_TEXT}
-        </Link>
-      </div>
     </section>
+  );
+}
+
+// panel-figma-v4 R5.11, R7.1 (Q6; frame 28:48; [turunan PF15]): the blue
+// header of the dashboard on a phone, with the kost name, the greeting, the
+// WIB date of today, and the "Keluar" icon button. The greeting is not a
+// heading: the page's H1 stays "Ringkasan kamar" (room-dashboard D5). The
+// page renders it also when the rooms cannot be read, so "Keluar" stays on
+// a failed dashboard. From 1024 px the side menu holds the name and
+// "Keluar", so this header is hidden there. The decorative circle sits in
+// the corner behind the icon button only, never behind the white text
+// (R4.3: white on the lighter blue is 3.68:1); it is white at 10% over
+// `primary`, close to the Figma #3B82F6, without a new token.
+export const DASHBOARD_GREETING = "Halo, Pengelola";
+
+export function DashboardHeader({ kostName, today }: { kostName: string; today: string }) {
+  return (
+    <header
+      data-testid="dashboard-header"
+      className="on-primary relative flex items-start justify-between gap-3 overflow-hidden rounded-[20px] bg-primary p-5 text-surface lg:hidden print:hidden"
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-6 -right-6 h-24 w-24 rounded-full bg-surface/10"
+        data-testid="dashboard-header-circle"
+      />
+      <div className="relative min-w-0 space-y-1 pr-2">
+        <p className="text-[13px] leading-[18px] font-medium">{kostName}</p>
+        <p className="text-[22px] leading-[30px] font-bold">{DASHBOARD_GREETING}</p>
+        <p className="text-[13px] leading-[18px]">{formatWibDate(today)}</p>
+      </div>
+      <div className="relative">
+        <SignOutButton variant="icon" />
+      </div>
+    </header>
   );
 }

@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { requireAdmin, type Session } from "@/lib/server/auth";
 import { AppError, AUTH_UNAVAILABLE_MESSAGE } from "@/lib/server/errors";
+import { SignOutButton } from "./sign-out-button";
 
 // The session check of every panel page (8.5, 8.9, design "Halaman panel").
 // It runs before the content of the page is rendered, so the content never
@@ -39,6 +40,12 @@ function SessionUnavailable() {
       <h1 className="text-lg font-semibold">{SESSION_UNAVAILABLE_TITLE}</h1>
       <p className="mt-2 text-sm">{AUTH_UNAVAILABLE_MESSAGE}</p>
       <p className="mt-2 text-sm">Muat ulang halaman ini untuk mencoba lagi.</p>
+      {/* panel-figma-v4 [turunan PF14]: the old header always held "Keluar";
+          below 1024 px this page has no other one, and signing out here
+          still works (admin-auth R4.3, A3). The button holds no data. */}
+      <div className="mt-3">
+        <SignOutButton variant="row" />
+      </div>
     </section>
   );
 }

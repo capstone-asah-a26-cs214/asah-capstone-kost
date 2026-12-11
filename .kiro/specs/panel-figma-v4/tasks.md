@@ -38,10 +38,11 @@
 
 ## Layar dengan frame Figma
 
-- [ ] **Task 4 — Layout, navigasi bawah, menu samping, dan `/pengelola/lainnya`**
+- [x] **Task 4 — Layout, navigasi bawah, menu samping, dan `/pengelola/lainnya`**
   - Requirement: R5.1–R5.11, R15.1, R15.3, R16.4. Butuh jawaban Q1 dan Q6.
   - Berkas: `web/app/pengelola/(panel)/layout.tsx`, baru `web/components/panel/panel-nav.tsx`, baru `web/app/pengelola/(panel)/lainnya/page.tsx`, hapus `web/components/panel/panel-header.tsx`, `sign-out-button.tsx` (kelas), hapus baris 10 tautan di `dashboard-view.tsx`, token `panel-*` dihapus dari `globals.css` dan `docs/tampilan.md`, `docs/panduan-pengelola.md` (navigasi).
   - Test: 4 tab < 1024 dan menu samping >= 1024 dengan `aria-current`; prefetch Ringkasan, Chatbot, Perawatan `false` (`standalone-prefetch.spec.ts` lulus); tanpa navigasi bawah di Tambah/Ubah < 1024; `/pengelola/lainnya` 307 tanpa sesi dan memuat semua baris; "Lihat katalog" `target="_blank"`; Keluar dari menu samping, Lainnya, dan kepala beranda HP; navigasi disembunyikan saat dicetak; `panel-pages-guard` lulus. Ganti `sign-out.spec.ts:57` dan selektor "Menu panel" (`maintenance-log`, `rooms-panel`, `dashboard`, `main-flow`, `sign-out`, `room-promotion`); `manager-guide.test.ts` menunjuk `panel-nav.tsx`.
+  - Selesai 11 Des 2026: `tsc`/`lint` `log-2073`, `test:all` `log-2074` (unit 113/1905), e2e 479/479 `log-2075`. PF14–PF16 di `design.md` bagian 11. Navigasi dibungkus `Suspense` (build `log-2070`); dua test e2e diubah setelah gagal (`log-2072`, diff `log-2072b`).
 
 - [ ] **Task 5 — Masuk**
   - Requirement: R6.1–R6.5, R4.6.

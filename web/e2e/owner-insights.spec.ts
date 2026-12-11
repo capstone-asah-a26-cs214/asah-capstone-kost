@@ -3,7 +3,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { accountWithSession, setSessionCookie } from "./auth-helpers";
 import { AUTH_DOWN_SERVER, FIRESTORE_DOWN_SERVER, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
-import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
+import { expectFitsPhoneWidth, expectPanelNavigationHidden, expectTouchTargets, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
 // Spec owner-insights (keputusan pemilik repo 8 Desember 2026): the monthly
@@ -218,8 +218,10 @@ test.describe("/pengelola/ringkasan (R1, R2.4, R2.5)", () => {
       };
     });
 
-    await page.goto("/pengelola");
-    await page.getByRole("link", { name: "Ringkasan bulanan" }).click();
+    // panel-figma-v4 Task 4: the dashboard link "Ringkasan bulanan" became
+    // the "Ringkasan" row of Lainnya on a phone.
+    await page.goto("/pengelola/lainnya");
+    await page.getByTestId("lainnya-rows").getByRole("link", { name: "Ringkasan" }).click();
     await expect(page).toHaveURL(/\/pengelola\/ringkasan$/);
     const summary = page.getByTestId("owner-summary");
     await expect(summary).toBeVisible();
@@ -257,7 +259,8 @@ test.describe("/pengelola/ringkasan (R1, R2.4, R2.5)", () => {
     // and the whole summary fits one A4 page.
     await page.setViewportSize({ width: 794, height: 1123 });
     await page.emulateMedia({ media: "print" });
-    await expect(page.locator("header").first()).toBeHidden();
+    // panel-figma-v4 Task 4: the panel header became the panel navigation.
+    await expectPanelNavigationHidden(page);
     await expect(page.getByTestId("owner-summary-nav")).toBeHidden();
     await expect(page.getByRole("button", { name: "Cetak / simpan PDF" })).toBeHidden();
     await expect(page.getByTestId("owner-summary-month")).toBeVisible();
@@ -317,8 +320,10 @@ test.describe("/pengelola/chatbot (R4.7, R4.8, R4.12)", () => {
     await expect(page.getByTestId("chat-answers-empty")).toBeVisible();
 
     await seedAnswers();
-    await page.goto("/pengelola");
-    await page.getByRole("link", { name: "Riwayat chatbot" }).click();
+    // panel-figma-v4 Task 4: the dashboard link "Riwayat chatbot" became the
+    // "Chatbot" row of Lainnya on a phone.
+    await page.goto("/pengelola/lainnya");
+    await page.getByTestId("lainnya-rows").getByRole("link", { name: "Chatbot" }).click();
     await expect(page).toHaveURL(/\/pengelola\/chatbot$/);
     const items = page.getByTestId("chat-answer");
     await expect(items).toHaveCount(2);
@@ -340,7 +345,7 @@ test.describe("/pengelola/chatbot (R4.7, R4.8, R4.12)", () => {
     await expectNoHorizontalOverflow(page, 1280);
 
     await page.emulateMedia({ media: "print" });
-    await expect(page.locator("header").first()).toBeHidden();
+    await expectPanelNavigationHidden(page);
     await expect(items.first()).toBeVisible();
     await page.emulateMedia({ media: "screen" });
     await page.setViewportSize({ width: 360, height: 780 });

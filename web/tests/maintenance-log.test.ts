@@ -41,6 +41,7 @@ import {
   updateMaintenanceStatusSchema,
   type MaintenanceLog,
 } from "@/lib/schemas/maintenance-log";
+import { SIDE_MENU_ITEMS } from "@/lib/panel-nav";
 import { summarizeDashboard } from "@/lib/server/room-dashboard";
 import { webRoot } from "./helpers/repo-files";
 
@@ -311,10 +312,17 @@ describe("views (R6, R7)", () => {
 describe("source guards (R4.7, R8)", () => {
   const read = (file: string) => readFileSync(path.join(webRoot, file), "utf8");
 
+  // panel-figma-v4 R5.6 (K10): the panel header and the dashboard links are
+  // gone; the navigation list (lib/panel-nav.ts) marks the page as not
+  // prefetched, the navigation and Lainnya pass that on, and the dashboard
+  // card links to it without prefetch.
   it("does not prefetch the maintenance page", () => {
-    for (const file of ["components/panel/panel-header.tsx", "components/dashboard/dashboard-view.tsx"]) {
-      expect(read(file), file).toMatch(/href=\{MAINTENANCE_ROUTE\}\s+prefetch=\{false\}/);
+    const item = SIDE_MENU_ITEMS.find((entry) => entry.href === MAINTENANCE_ROUTE);
+    expect(item?.prefetch).toBe(false);
+    for (const file of ["components/panel/panel-nav.tsx", "app/pengelola/(panel)/lainnya/page.tsx"]) {
+      expect(read(file), file).toMatch(/prefetch=\{item\.prefetch\}/);
     }
+    expect(read("components/dashboard/dashboard-view.tsx")).toMatch(/MAINTENANCE_ROUTE\}\s+prefetch=\{false\}/);
   });
 
   it("stores no tenant or cost field and never logs the note", () => {

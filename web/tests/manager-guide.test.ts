@@ -3,17 +3,21 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ADD_ROOM_TEXT,
+  DASHBOARD_GREETING,
   DASHBOARD_TITLE,
   hiddenRoomRowText,
-  INDICATORS_LINK_TEXT,
   TOTAL_LABEL,
   TOTAL_NOTE,
-  KOST_PROFILE_LINK_TEXT,
-  MANAGE_ROOMS_TEXT,
-  POSTER_PRINT_TEXT,
-  SHARE_AVAILABLE_TEXT,
-  VIEW_CATALOG_TEXT,
 } from "@/components/dashboard/dashboard-view";
+import {
+  BOTTOM_TABS,
+  LAINNYA_NOTE,
+  LAINNYA_TITLE,
+  MORE_ITEMS,
+  VIEW_CATALOG_CARD_LABEL,
+  VIEW_CATALOG_LABEL,
+  VIEW_CATALOG_NOTE,
+} from "@/lib/panel-nav";
 import { MOST_ASKED_TITLE } from "@/components/catalog/most-asked-rooms";
 import { SESSION_UNAVAILABLE_TITLE } from "@/components/panel/admin-gate";
 import { SIGN_OUT_BUSY_LABEL, SIGN_OUT_LABEL } from "@/components/panel/sign-out-button";
@@ -207,9 +211,9 @@ const LITERAL_UI_QUOTES: ReadonlyArray<{ text: string; source: string }> = [
   { text: "Masuk pengelola", source: "web/app/pengelola/masuk/page.tsx" },
   { text: "Lupa kata sandi", source: "web/components/sign-in/password-reset-fields.tsx" },
   { text: "Kembali ke masuk", source: "web/components/sign-in/password-reset-fields.tsx" },
-  { text: "Kamar", source: "web/components/panel/panel-header.tsx" },
-  { text: "FAQ", source: "web/components/panel/panel-header.tsx" },
-  { text: "Indikator", source: "web/components/panel/panel-header.tsx" },
+  // panel-figma-v4 R5 (K10): the navigation replaced the panel header and its
+  // "Kamar", "FAQ", "Indikator" quotes; its labels are exported from
+  // lib/panel-nav.ts (EXPORTED_UI_QUOTES below).
   { text: "Kembali ke daftar kamar", source: "web/app/pengelola/(panel)/kamar/baru/page.tsx" },
   { text: "Simpan kamar", source: "web/components/rooms/room-form.tsx" },
   { text: "Simpan perubahan", source: "web/components/rooms/room-form.tsx" },
@@ -278,8 +282,15 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   SIGN_OUT_LABEL,
   SIGN_OUT_BUSY_LABEL,
   DASHBOARD_TITLE,
-  MANAGE_ROOMS_TEXT,
-  KOST_PROFILE_LINK_TEXT,
+  DASHBOARD_GREETING,
+  // panel-figma-v4 R5 (K10): the tabs, the side menu, and Lainnya.
+  ...BOTTOM_TABS.map((item) => item.label),
+  ...MORE_ITEMS.map((item) => item.label),
+  LAINNYA_TITLE,
+  LAINNYA_NOTE,
+  VIEW_CATALOG_LABEL,
+  VIEW_CATALOG_CARD_LABEL,
+  VIEW_CATALOG_NOTE,
   FAQ_PANEL_LINK_TEXT,
   FAQ_PANEL_TITLE,
   FAQ_PUBLIC_TITLE,
@@ -297,7 +308,6 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   FAQ_DEACTIVATE_BUTTON_LABEL,
   FAQ_REACTIVATE_BUTTON_LABEL,
   FAQ_PUBLIC_EMPTY_MESSAGE,
-  INDICATORS_LINK_TEXT,
   KOST_PROFILE_PAGE_TITLE,
   KOST_PROFILE_SAVE_LABEL,
   KOST_PROFILE_SAVED_MESSAGE,
@@ -309,9 +319,6 @@ const EXPORTED_UI_QUOTES: readonly string[] = [
   PRICE_SIMULATION_NOTE,
   PRICE_SIMULATION_RESET_LABEL,
   ...Object.values(PRICE_POSITION_LABELS),
-  SHARE_AVAILABLE_TEXT,
-  POSTER_PRINT_TEXT,
-  VIEW_CATALOG_TEXT,
   ADD_ROOM_TEXT,
   INDICATOR_PAGE_TITLE,
   INDICATOR_OCCUPANCY_TITLE,

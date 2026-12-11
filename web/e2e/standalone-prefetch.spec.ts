@@ -50,13 +50,23 @@ const MARKERS = { name: `NamaPrefetch${tag}`, roomType: `TipePrefetch${tag}`, fa
 
 // Every manager page that lists rooms or links to them, then the other pages.
 const LIST_PAGES = ["/pengelola", "/pengelola/kamar", INDICATOR_ROUTES.page, PROMOTION_ROUTES.share, PROMOTION_ROUTES.poster];
-const OTHER_PAGES = [`/pengelola/kamar/${DRAFT}`, `/pengelola/kamar/${PUBLIC}`, KOST_PROFILE_ROUTE, FAQ_PANEL_ROUTE];
+// panel-figma-v4 Task 4: /pengelola/lainnya, whose rows link to the other
+// panel pages, is opened too.
+const OTHER_PAGES = [
+  `/pengelola/kamar/${DRAFT}`,
+  `/pengelola/kamar/${PUBLIC}`,
+  KOST_PROFILE_ROUTE,
+  FAQ_PANEL_ROUTE,
+  "/pengelola/lainnya",
+];
 
-// Brings every link of the page into the viewport, then waits until no
-// request is open, so the prefetches have been answered.
+// Brings every visible link of the page into the viewport, then waits until
+// no request is open, so the prefetches have been answered. A hidden link
+// (panel-figma-v4: the side menu below 1024 px) never enters the viewport,
+// so Next.js never prefetches it; scrolling to it only waits.
 async function scrollThrough(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
-  const links = page.locator("a[href]");
+  const links = page.locator("a[href]:visible");
   const count = await links.count();
   for (let index = 0; index < count; index += 1) {
     await links.nth(index).scrollIntoViewIfNeeded().catch(() => undefined);

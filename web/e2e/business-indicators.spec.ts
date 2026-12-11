@@ -198,7 +198,9 @@ test.describe("Fitur 1 & 3 — /pengelola/indikator, GET filters, empty state, a
     });
 
     await page.goto("/pengelola");
-    await page.getByRole("link", { name: "Indikator usaha" }).click();
+    // panel-figma-v4 Task 4: the dashboard link "Indikator usaha" became the
+    // bottom tab "Indikator".
+    await page.getByRole("navigation", { name: "Navigasi panel" }).getByRole("link", { name: "Indikator" }).click();
     await expect(page).toHaveURL(/\/pengelola\/indikator$/);
 
     await expect(page.getByTestId("data-recorded-since")).toContainText("Data tercatat sejak");

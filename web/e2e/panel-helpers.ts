@@ -30,6 +30,9 @@ export async function expectTouchTargets(page: Page): Promise<void> {
     const selector = [
       "header a",
       "header button",
+      // panel-figma-v4 R4.6: the tabs, the side menu, and its Keluar.
+      'nav[aria-label="Navigasi panel"] a',
+      'nav[aria-label="Navigasi panel"] button',
       "main a",
       "main button",
       "main select",
@@ -56,6 +59,15 @@ export async function expectTouchTargets(page: Page): Promise<void> {
     return found;
   }, MIN_TOUCH_TARGET_PX);
   expect(small, "controls lower than 44 px").toEqual([]);
+}
+
+// panel-figma-v4 R5.9: every part of the panel navigation (side menu and
+// bottom tabs) is in the page and hidden, as when printing. Replaces the
+// check of the old panel <header>.
+export async function expectPanelNavigationHidden(page: Page): Promise<void> {
+  const navs = page.locator('nav[aria-label="Navigasi panel"]');
+  expect(await navs.count(), "panel navigation in the page").toBeGreaterThan(0);
+  for (const nav of await navs.all()) await expect(nav).toBeHidden();
 }
 
 // Both checks of R10.1 at once.

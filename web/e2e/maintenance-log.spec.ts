@@ -196,10 +196,16 @@ test.describe("/pengelola/perawatan (R1 to R4, R6)", () => {
       "href",
       `${ROUTE}?status=belum-selesai`,
     );
-    await expect(page.getByRole("navigation", { name: "Menu panel" }).getByRole("link", { name: "Perawatan" })).toHaveAttribute(
+    // panel-figma-v4 Task 4: the header link became a row of Lainnya on a
+    // phone and an item of the side menu from 1024 px.
+    await page.goto("/pengelola/lainnya");
+    await expect(page.getByTestId("lainnya-rows").getByRole("link", { name: "Perawatan" })).toHaveAttribute("href", ROUTE);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByRole("navigation", { name: "Navigasi panel" }).getByRole("link", { name: "Perawatan" })).toHaveAttribute(
       "href",
       ROUTE,
     );
+    await page.setViewportSize({ width: 360, height: 780 });
   });
 
   test("refuses a done date before the report date", async ({ page, context }) => {

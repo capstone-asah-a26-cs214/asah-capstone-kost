@@ -66,9 +66,6 @@ Nama token **[turunan]**; nilainya tetap. Tabel ini dibaca `web/tests/design-tok
 | `simulated-ink` | #5E2A7E | Label data simulasi: teks |
 | `error-bg` | #FCEDEA | Pesan error: latar |
 | `error-ink` | #8A2414 | Pesan error: teks |
-| `panel-bg` | #1E2A2B | Kepala panel pengelola lama: latar (dihapus bersama kepala itu di `panel-figma-v4` Task 4) |
-| `panel-ink` | #FFFFFF | Kepala panel pengelola lama: teks (dihapus di `panel-figma-v4` Task 4) |
-| `panel-label` | #B9C3C3 | Kepala panel pengelola lama: label kecil (dihapus di `panel-figma-v4` Task 4) |
 | `placeholder-a` | #DED7CA | Foto pengganti: garis diagonal pertama |
 | `placeholder-b` | #E6E0D5 | Foto pengganti: garis diagonal kedua |
 | `placeholder-ink` | #5B5446 | Foto pengganti: label dan ikon **[turunan C16]** |
@@ -123,8 +120,6 @@ Tabel ini dibaca `web/tests/design-tokens.test.ts`. Pasangan baru ditambahkan di
 | `occupied-soft-ink` | `occupied-soft-bg` | teks | 4.5 | 8,40 |
 | `unconfirmed-ink` | `unconfirmed-bg` | teks | 4.5 | 6,65 |
 | `simulated-ink` | `simulated-bg` | teks | 4.5 | 8,77 |
-| `panel-ink` | `panel-bg` | teks | 4.5 | 14,78 |
-| `panel-label` | `panel-bg` | teks | 4.5 | 8,20 |
 | `placeholder-ink` | `placeholder-a` | teks | 4.5 | 5,24 |
 | `placeholder-ink` | `placeholder-b` | teks | 4.5 | 5,71 |
 | `surface` | `primary` | teks | 4.5 | 5,17 |
@@ -141,7 +136,6 @@ Tabel ini dibaca `web/tests/design-tokens.test.ts`. Pasangan baru ditambahkan di
 | `primary-soft` | `navy` | teks | 4.5 | 13,95 |
 | `accent` | `navy` | teks | 4.5 | 10,41 |
 | `photo-ink` | `photo` | teks | 4.5 | 6,85 |
-| `panel-ink` | `panel-bg` | batas | 3 | 14,78 |
 | `ink` | `page` | batas | 3 | 16,65 |
 | `ink` | `surface` | batas | 3 | 17,85 |
 | `control-line` | `page` | batas | 3 | 3,26 |
@@ -405,9 +399,19 @@ Semua butir di bagian ini riwayat. Widget chat yang berlaku adalah widget v4 (`p
 - Di bawah kartu: keterangan bahwa halaman ini hanya untuk pengelola, dan tautan "Lihat katalog kamar" (`admin-auth` R1.10).
 - Rinciannya di **[turunan A14]**.
 
+### Navigasi panel (`panel-figma-v4` R5, Task 4)
+
+Kepala gelap lama (A13, 9 tautan dan "Keluar") dan token `panel-bg`, `panel-ink`, `panel-label` dihapus pada 11 Desember 2026. Gantinya satu daftar navigasi (`web/lib/panel-nav.ts`, **[turunan PF16]**) yang dirender `web/components/panel/panel-nav.tsx` tanpa membaca data, tanpa jumlah, dan tanpa lencana:
+
+- Di bawah 1024 px: navigasi bawah menempel, empat tab 64 px (Beranda, Kamar, Indikator, Lainnya) dengan ikon di atas label 12 px; tab aktif berpil biru 56 × 32 di belakang ikon dan `aria-current="page"`. Isi halaman selebar maksimal 640 px di tengah, dengan ruang bawah setinggi navigasi dan `scroll-padding-bottom` 96 px (R16.4). Navigasi bawah tidak dirender di Tambah kamar dan Ubah kamar (**[turunan PF4]**).
+- Mulai 1024 px: menu samping 256 px menempel, berisi logo dan nama, butir 44 px (Beranda, Kamar, Indikator, Ringkasan, Chatbot, Biaya & aturan, Perawatan, Bagikan, Poster, Profil kost; **[turunan PF3]**), kartu Lembut "Lihat katalog publik" (tab baru), dan tombol Garis "Keluar". Butir aktif biru berisi, dihitung sebagai penanda halaman, bukan tombol isi (Q1). Isi selebar maksimal 960 px **[asumsi K11]**.
+- `/pengelola/lainnya`: judul "Lainnya", keterangan, baris tautan 56 px dengan ikon dalam kotak `primary-soft` 40 px, "Lihat katalog" (tab baru), dan baris "Keluar" berwarna `error-ink`.
+- "Keluar" memakai `sign-out-button.tsx` yang sama di menu samping, di Lainnya, di kepala biru beranda HP (tombol ikon 44 px, Q6), dan di tampilan "Sesi belum bisa diperiksa" (**[turunan PF14]**).
+- Ringkasan, Chatbot, dan Perawatan ditautkan tanpa prefetch. Navigasi disembunyikan saat dicetak.
+
 ### Panel `/pengelola/kamar` (`room-management`)
 
-- Kepala gelap: "Pengelola", "Kost Umik Susi", dan tombol "Keluar" bergaris **[turunan A13]**. Tautan "Kamar" tetap ada (`room-management` R1.9).
+- Kepala gelap dengan "Keluar" **[turunan A13]** diganti navigasi panel di atas sejak `panel-figma-v4` Task 4; tautan ke daftar kamar (`room-management` R1.9) kini tab dan butir "Kamar".
 - Judul "Kamar" dengan tombol "Tambah kamar" di kanan.
 - Tiga kotak jumlah: Tersedia, Belum terkonfirmasi, Terisi. Yang dihitung hanya kamar yang tampil di katalog, jadi angkanya sama dengan katalog. Jumlah draf ditulis terpisah di bawah kotak (`room-management` R1.11; **[turunan K16]**). Sejak task 17, setiap kotak berlatar warna statusnya: tersedia #E3F1EE dengan teks #0B5A4F, belum terkonfirmasi #FFF6D6 dengan teks #5F4700, terisi #E4E6E5 dengan teks #2B3434. Di antara judul dan daftar hanya ada kalimat di atas kotak dan baris draf.
 - Daftar kamar sebagai baris kartu **[turunan K17]**, sejak task 17 seringkas mungkin:
@@ -428,15 +432,15 @@ Semua butir di bagian ini riwayat. Widget chat yang berlaku adalah widget v4 (`p
 
 Rincian di design `room-dashboard` **[turunan D3, D4]**, diterima pemilik repo, 24 November 2026. Tanpa pasangan warna baru.
 
-- Kepala gelap yang sama dengan panel (A13).
-- Judul "Ringkasan kamar".
+- Sejak `panel-figma-v4` Task 4: di bawah 1024 px kepala biru (`on-primary`, sudut 20 px) berisi nama kost, sapaan "Halo, Pengelola", tanggal hari ini (WIB), dan tombol ikon "Keluar" 44 px; lingkaran hiasan putih 10% hanya di sudut belakang tombol ikon, tidak di belakang teks (R4.3). Kepala ini juga tampil saat bacaan kamar gagal (**[turunan PF15]**). Kepala gelap lama dihapus.
+- Judul "Ringkasan kamar" (H1).
 - Kartu total putih: angka 28 px berat 800 dengan "kamar di katalog", dan keterangan kecil "Kamar aktif yang sudah terverifikasi. Draf dan kamar tidak aktif tidak dihitung." Sejak 8 Desember 2026 jumlah total sama dengan ketiga kotak (`room-management` R12.5; sebelumnya "kamar aktif", termasuk draf).
 - Tiga kotak jumlah dan baris draf yang sama persis dengan `/pengelola/kamar` (komponen yang sama, K16), sehingga angkanya sama dengan daftar kamar dan katalog.
 - Baris "Termasuk {n} kamar simulasi." hanya bila nilainya lebih dari 0.
 - Tombol tertutup "Tampilkan kamar nonaktif (N)" yang sama dengan `/pengelola/kamar`, berisi tautan "Kamar {kode} · draf" atau "Kamar {kode} · tidak aktif" ke halaman ubah. Tidak tampil bila N = 0 (`room-management` R12.6; menggantikan baris "{n} kamar tidak aktif, tidak dihitung.").
 - Kartu "Data kamar yang perlu dilengkapi" tetap memuat kamar draf, dengan label kecil bergaris putus-putus "draf"; pengingat tanggal tersedia hanya kamar katalog (`room-management` R12.7, R12.8).
 - Dua waktu WIB: "Status terakhir diperbarui" dan "Angka dihitung".
-- Empat tautan bergaris `control-line` setinggi minimal 44 px: "Kelola kamar", "Indikator usaha" (`/pengelola/indikator`), "Bagikan kamar kosong" (`/pengelola/bagikan`), "Poster cetak" (`/pengelola/poster`), dan "Lihat katalog" (`room-promotion` **[turunan PR1]**; `business-indicators` **[turunan BI8]**).
+- Baris tautan "Kelola kamar", "Indikator usaha", "Bagikan kamar kosong", "Poster cetak", "Lihat katalog", dan lainnya (`room-promotion` **[turunan PR1]**; `business-indicators` **[turunan BI8]**) dihapus di `panel-figma-v4` Task 4 (K10); halaman-halaman itu dicapai lewat navigasi panel.
 - Tanpa kamar katalog: angka 0 tetap tampil, dengan "Belum ada kamar di katalog." (sebelum 8 Desember 2026: "Belum ada kamar aktif.") dan tombol utama "Tambah kamar".
 
 ### Bagikan kamar kosong `/pengelola/bagikan` (`room-promotion`)

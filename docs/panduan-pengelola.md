@@ -34,7 +34,10 @@ Panduan ini dibuat untuk pengelola Kost Umik Susi agar mudah memperbarui data, f
 
 ### Keluar dari halaman pengelola
 
-1. Di bagian atas kanan setiap halaman pengelola, ketuk tombol **Keluar**. Tombol akan berubah menjadi **Keluar…**.
+1. Ketuk tombol **Keluar**. Tombol akan berubah menjadi **Keluar…**. Tombol ini ada di tiga tempat:
+   - di HP, pada kepala biru halaman ringkasan (tombol ikon di kanan atas, dengan sapaan **Halo, Pengelola**);
+   - di HP, pada baris terakhir halaman **Lainnya** (tab paling kanan di bawah layar);
+   - di laptop atau layar lebar, di bagian bawah menu samping kiri.
 2. Anda akan dikembalikan ke halaman **Masuk pengelola**.
 3. Jika sambungan sedang terganggu saat keluar, Anda mungkin melihat pesan:
    > "Anda sudah keluar di perangkat ini. Sesi di perangkat lain belum bisa diakhiri; masuk lalu keluar lagi nanti untuk mengakhirinya."
@@ -57,18 +60,24 @@ Cara membaca angka di halaman ini:
 - **Waktu pembaruan**:
   - **Status terakhir diperbarui**: waktu terakhir ada status kamar yang disimpan.
   - **Angka dihitung**: waktu ringkasan ini ditampilkan.
-- **Tombol pintasan di bawah**:
-  - **Kelola kamar**: membuka daftar semua kamar untuk ditambah atau diubah.
-  - **Profil kost**: mengisi profil umum kost (jenis kost, listrik, kampus terdekat, dan fasilitas bersama/parkir) untuk perkiraan harga pasar di panel pengelola.
-  - **Ringkasan bulanan**: ringkasan satu bulan untuk pemilik kost, siap dicetak atau disimpan sebagai PDF (bagian 17).
-  - **Riwayat chatbot**: 50 jawaban chatbot terakhir yang sudah disamarkan (bagian 18).
-  - **Perawatan**: catatan kerusakan dan perawatan kamar (bagian 19).
-  - **Bagikan kamar kosong**: menyusun teks daftar kamar tersedia untuk ditempel ke grup atau WhatsApp.
-  - **Poster cetak**: membuka poster A4 yang siap dicetak.
-  - **Lihat katalog**: membuka halaman katalog yang dilihat calon penghuni.
-  - Jika belum ada kamar di katalog, tertulis `"Belum ada kamar di katalog."` dengan tombol **Tambah kamar**.
+- Jika belum ada kamar di katalog, tertulis `"Belum ada kamar di katalog."` dengan tombol **Tambah kamar**.
 
-Anda juga selalu bisa berpindah cepat dari bilah gelap paling atas: ketuk **Pengelola Kost Umik Susi** untuk kembali ke ringkasan, ketuk **Kamar** untuk membuka daftar kamar, ketuk **Profil kost** untuk mengatur profil kost, ketuk **Indikator** untuk melihat indikator usaha, ketuk **Ringkasan** untuk ringkasan bulanan, ketuk **Chatbot** untuk riwayat jawaban chatbot, ketuk **Perawatan** untuk catatan perawatan kamar, ketuk **Bagikan** untuk membagikan kamar kosong, atau ketuk **Poster** untuk mencetak poster A4.
+### Berpindah halaman
+
+Sejak 11 Desember 2026, bilah gelap di atas dan deretan tombol pintasan di ringkasan diganti navigasi baru.
+
+- **Di HP**: empat tab selalu ada di bawah layar: **Beranda** (ringkasan ini), **Kamar** (daftar kamar), **Indikator** (indikator usaha), dan **Lainnya**. Tab yang sedang dibuka ditandai biru. Di halaman tambah kamar dan ubah kamar, tab bawah disembunyikan supaya tombol simpan terlihat; kembali dengan tombol kembali di atas halaman.
+- **Halaman Lainnya** (alamat `[alamat situs]/pengelola/lainnya`) berisi `"Halaman pengelola lain, katalog publik, dan tombol keluar."`:
+  - **Ringkasan**: **Ringkasan bulanan** untuk pemilik kost, siap dicetak atau disimpan sebagai PDF (bagian 17).
+  - **Chatbot**: **Riwayat chatbot**, 50 jawaban chatbot terakhir yang sudah disamarkan (bagian 18).
+  - **Biaya & aturan**: halaman **FAQ & aturan** kost (bagian 14).
+  - **Perawatan**: catatan kerusakan dan perawatan kamar (bagian 19).
+  - **Bagikan**: menyusun teks daftar kamar tersedia untuk ditempel ke grup atau WhatsApp (bagian 11).
+  - **Poster**: poster A4 yang siap dicetak (bagian 12).
+  - **Profil kost**: profil umum kost (jenis kost, listrik, kampus terdekat, dan fasilitas bersama/parkir) untuk perkiraan harga pasar di panel pengelola.
+  - **Lihat katalog**: `"Membuka katalog publik di tab baru"`, yaitu halaman yang dilihat calon penghuni. Halaman pengelola tetap terbuka di tab lama.
+  - **Keluar**.
+- **Di laptop atau layar lebar**: menu samping kiri berisi nama kost, semua halaman di atas (Beranda, Kamar, Indikator, Ringkasan, Chatbot, Biaya & aturan, Perawatan, Bagikan, Poster, Profil kost), kartu **Lihat katalog publik**, dan tombol **Keluar**.
 
 ### Kartu "Data kamar yang perlu dilengkapi"
 
@@ -95,7 +104,7 @@ Kartu **Perawatan belum selesai** menghitung catatan perawatan yang masih bersta
 
 ## 3. Menambah kamar baru
 
-1. Buka halaman daftar kamar dengan mengetuk **Kamar** di atas atau **Kelola kamar** di ringkasan.
+1. Buka halaman daftar kamar dengan mengetuk tab **Kamar** di bawah layar (di laptop: **Kamar** di menu samping).
 2. Ketuk tombol **Tambah kamar**.
 
 ![Tampilan halaman daftar Kamar di HP](panduan/03-daftar-kamar.png)
@@ -326,7 +335,7 @@ Di halaman katalog umum ada kotak berjudul **Paling banyak ditanyakan**.
 
 Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, grup WhatsApp, atau calon penghuni tanpa harus mengetik ulang harga dan tautan satu per satu.
 
-1. Dari halaman **Ringkasan kamar**, ketuk **Bagikan kamar kosong** (atau ketuk **Bagikan** pada bilah gelap paling atas, alamat `[alamat situs]/pengelola/bagikan`).
+1. Di HP, ketuk tab **Lainnya**, lalu **Bagikan** (di laptop: **Bagikan** di menu samping; alamat `[alamat situs]/pengelola/bagikan`). Judul halamannya **Bagikan kamar kosong**.
 2. Sistem otomatis menyusun teks dari kamar yang **aktif**, **Terverifikasi**, dan berstatus **Tersedia** saja (kamar draf, tidak aktif, terisi, atau belum terkonfirmasi tidak dimasukkan).
 3. Isi teks yang disusun memuat:
    - judul `"Kamar tersedia di Kost Umik Susi"` beserta tanggal hari ini (WIB);
@@ -337,14 +346,14 @@ Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, g
    - Jika HP atau browser mendukung menu bagikan bawaan, muncul juga tombol **Bagikan** untuk langsung memilih aplikasi tujuan.
    - Keterangan di layar mengingatkan: `"Pesan tidak dikirim otomatis. Anda bisa memeriksa atau mengubah teks sebelum mengirim."`
    - Jika penyalinan otomatis gagal (muncul `"Teks belum tersalin. Salin teks di kotak ini secara manual."`), teks di kotak otomatis terpilih agar bisa disalin manual.
-5. Jika sedang tidak ada kamar yang berstatus **Tersedia**, layar menampilkan pesan `"Belum ada kamar tersedia untuk dibagikan"` tanpa kotak teks kosong. Perbarui status kamar dulu melalui **Kelola kamar**.
+5. Jika sedang tidak ada kamar yang berstatus **Tersedia**, layar menampilkan pesan `"Belum ada kamar tersedia untuk dibagikan"` tanpa kotak teks kosong. Perbarui status kamar dulu melalui tab **Kamar**.
 6. Jika masih ada kamar contoh berlabel **Simulasi** yang berstatus tersedia, layar menampilkan peringatan: `"Daftar ini memuat kamar berlabel Simulasi. Jangan bagikan data simulasi sebagai kamar sungguhan."`
 
 ---
 
 ## 12. Mencetak poster A4
 
-1. Dari **Ringkasan kamar**, ketuk **Poster cetak** (atau ketuk **Poster** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/poster`).
+1. Di HP, ketuk tab **Lainnya**, lalu **Poster** (di laptop: **Poster** di menu samping; alamat `[alamat situs]/pengelola/poster`).
 2. Halaman **Poster cetak A4** menampilkan poster hitam-putih kontras tinggi (agar tetap jelas saat difotokopi) berisi:
    - nama **Kost Umik Susi** dan tulisan `"Cek kamar kosong dan harga terbaru"`;
    - keunggulan kamar yang diambil otomatis dari kamar asli yang sudah terverifikasi (misalnya `"Tersedia kamar ber-AC"` hanya muncul jika memang ada kamar asli ber-AC yang terverifikasi; bila belum ada kamar asli terverifikasi, muncul catatan layar `"Keunggulan otomatis muncul setelah ada kamar asli yang terverifikasi."`);
@@ -359,7 +368,7 @@ Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, g
 
 Halaman ini membantu Anda dan pemilik kost melihat tingkat keterisian kamar asli per bulan, kamar mana yang paling lama kosong, saluran promosi mana yang paling banyak membawa pengunjung dan klik WhatsApp, serta fasilitas apa yang paling sering dicari.
 
-1. Dari **Ringkasan kamar**, ketuk **Indikator usaha** (atau ketuk **Indikator** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/indikator`).
+1. Ketuk tab **Indikator** di bawah layar (di laptop: **Indikator** di menu samping; alamat `[alamat situs]/pengelola/indikator`). Judul halamannya **Indikator usaha**.
 2. Di bagian atas tersedia saringan menurut **Rumah** (`Rumah depan` / `Rumah belakang`), **AC** (`AC` / `Non-AC`), dan **Periode** (`Bulan ini`, `3 bulan terakhir`, atau `6 bulan terakhir`). Pilih saringan lalu ketuk **Terapkan**, atau ketuk **Reset filter** untuk kembali ke tampilan bawaan.
 3. Bagian **Keterisian & kamar kosong**:
    - Hanya menghitung kamar yang **aktif**, **Terverifikasi**, dan **bukan simulasi**. Jika belum ada kamar asli yang terverifikasi, layar menampilkan pesan: `"Belum ada kamar asli terverifikasi untuk dihitung indikator keterisiannya."` (tanpa angka `0%`). Jika saringan tidak cocok dengan kamar mana pun, muncul pesan `"Tidak ada kamar asli terverifikasi yang cocok dengan saringan ini."`
@@ -389,7 +398,7 @@ Halaman ini membantu Anda dan pemilik kost melihat tingkat keterisian kamar asli
 
 Halaman ini digunakan untuk menulis, mengubah, memverifikasi, dan menonaktifkan daftar pertanyaan umum (FAQ) serta aturan kost. Hanya entri berstatus **Terverifikasi** dan aktif yang tampil di halaman publik **Biaya & aturan kost** (`[alamat situs]/biaya-dan-aturan`) dan dipakai oleh chatbot katalog.
 
-1. Dari halaman **Ringkasan kamar**, ketuk **FAQ & aturan** (atau ketuk **FAQ** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/faq`).
+1. Di HP, ketuk tab **Lainnya**, lalu **Biaya & aturan** (di laptop: **Biaya & aturan** di menu samping; alamat `[alamat situs]/pengelola/faq`).
 2. Di halaman **FAQ & aturan kost**, Anda akan melihat ringkasan jumlah entri **Terverifikasi**, **Draf**, dan **Tidak aktif**.
 3. **Menambah entri baru:**
    - Pilih **Topik** dari daftar yang tersedia, isi **Pertanyaan**, **Jawaban**, serta **Catatan sumber (opsional)**.
@@ -494,7 +503,7 @@ Jangan bagikan kata sandi akun Google usaha ke siapa pun, termasuk tim pembuat a
 
 Halaman ini merangkum satu bulan dalam angka besar dan kalimat pendek, supaya mudah dibacakan atau dikirim ke pemilik kost. Tidak ada angka uang atau pembayaran di halaman ini, dan kamar berlabel **Simulasi** tidak dihitung.
 
-1. Dari **Ringkasan kamar**, ketuk **Ringkasan bulanan** (atau ketuk **Ringkasan** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/ringkasan`). Yang tampil pertama adalah bulan berjalan.
+1. Di HP, ketuk tab **Lainnya**, lalu **Ringkasan** (di laptop: **Ringkasan** di menu samping; alamat `[alamat situs]/pengelola/ringkasan`). Yang tampil pertama adalah bulan berjalan.
 2. Ketuk **← Bulan sebelumnya** atau **Bulan berikutnya →** untuk berpindah bulan. Bulan juga bisa dipilih lewat alamat, misalnya `[alamat situs]/pengelola/ringkasan?bulan=2026-12`. Bila bulan yang diminta salah tulis atau belum terjadi, muncul pesan `"Bulan yang diminta tidak bisa dipakai, jadi yang ditampilkan bulan ini."`
 3. Isi halaman:
    - **Keadaan kamar** di akhir bulan (untuk bulan berjalan: hari ini): jumlah kamar terisi, kamar kosong (tersedia), dan kamar belum dipastikan. Hanya kamar asli yang aktif dan terverifikasi. Bila belum ada, muncul `"Belum ada kamar asli terverifikasi yang tercatat pada bulan ini."`
@@ -512,7 +521,7 @@ Halaman ini merangkum satu bulan dalam angka besar dan kalimat pendek, supaya mu
 
 Halaman ini menampilkan **50 jawaban chatbot terakhir**, supaya Anda bisa memeriksa apakah chatbot menjawab dengan benar dan sopan.
 
-1. Dari **Ringkasan kamar**, ketuk **Riwayat chatbot** (atau ketuk **Chatbot** di bilah gelap paling atas, alamat `[alamat situs]/pengelola/chatbot`).
+1. Di HP, ketuk tab **Lainnya**, lalu **Chatbot** (di laptop: **Chatbot** di menu samping; alamat `[alamat situs]/pengelola/chatbot`).
 2. Setiap kartu berisi waktu (WIB), jenis jawaban (misalnya **Dijawab**, **Belum ada info**, **Dialihkan ke pengelola**), asal jawaban (misalnya **Dari data dan FAQ (Gemini)** atau **Jawaban tetap (tanpa Gemini)**), teks jawaban, dan sumber yang dipakai (kode kamar atau `faq:` diikuti nomor dokumen FAQ).
 3. Keterangan di layar: `"Menampilkan 50 jawaban terakhir. Pertanyaan pengunjung tidak disimpan. Alamat, nomor telepon, email, nomor rekening, dan tautan peta di jawaban sudah disamarkan. Jawaban dihapus otomatis setelah sekitar 90 hari."` Di teks jawaban, alamat kost tertulis `[alamat]` dan nomor atau tautan peta tertulis `[disamarkan]`.
 4. Bila belum ada jawaban, muncul `"Belum ada jawaban chatbot yang tersimpan."`
@@ -524,7 +533,7 @@ Halaman ini menampilkan **50 jawaban chatbot terakhir**, supaya Anda bisa memeri
 
 Halaman **Catatan perawatan kamar** membantu mencatat kerusakan kamar atau area bersama sampai selesai diperbaiki. Catatan ini hanya terlihat di panel pengelola: tidak tampil di katalog dan tidak dipakai chatbot.
 
-1. Ketuk **Perawatan** di bilah gelap paling atas atau di **Ringkasan kamar** (alamat `[alamat situs]/pengelola/perawatan`).
+1. Di HP, ketuk tab **Lainnya**, lalu **Perawatan** (di laptop: **Perawatan** di menu samping; alamat `[alamat situs]/pengelola/perawatan`).
 2. Di kotak **Tambah catatan perawatan**, isi:
    - **Lokasi**: kode kamar, atau **Area bersama** untuk dapur, lorong, parkir, dan sejenisnya.
    - **Kategori**: Listrik, Air, Kamar mandi, Perabot, Pintu/kunci, Internet, atau Lainnya.

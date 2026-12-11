@@ -116,3 +116,60 @@ Requirement: R3.1–R3.3, R3.5, R4.4, R4.6, R12.2, R17.3. Komponen baru belum di
 - `npm run test:all`: unit 112 berkas / 1870 test, emulator 49 / 848, EXIT 0 (`log-2066`).
 - `npm run test:e2e`: 470 lulus, EXIT 0 (`log-2067`).
 - Tangkapan publik: 6 / 6 sama dengan dasar, 0 piksel berbeda (`log-2067b`).
+
+## Task 4 — Layout, navigasi bawah, menu samping, dan `/pengelola/lainnya` (11 Desember 2026)
+
+Requirement: R5.1–R5.11, R15.1, R15.3, R16.4; Q1, Q6. Asumsi baru PF14–PF16 ditulis di `design.md` bagian 11 sebelum kode.
+
+### Yang berubah
+
+- Baru `web/lib/panel-nav.ts` **[turunan PF16]**: satu daftar navigasi murni (label, `href`, ikon, `prefetch`), `BOTTOM_TABS` (Beranda, Kamar, Indikator, Lainnya), `SIDE_MENU_ITEMS` (urutan PF3), `MORE_ITEMS`, `activeTab`, `activeSideItem`, `isFormPage`. Rute ditulis sebagai teks supaya modul klien tidak memuat Zod; test memastikan sama dengan konstanta rute.
+- Baru `web/components/panel/panel-nav.tsx` (klien, `usePathname`, tanpa data) dan `panel-nav-icon.tsx`. Dua `<nav aria-label="Navigasi panel">`, keduanya `print:hidden`:
+  - navigasi bawah di bawah 1024 px, empat tab 64 px, pil biru di belakang ikon untuk tab aktif, `aria-current="page"`, tidak dirender di Tambah dan Ubah kamar;
+  - menu samping 256 px mulai 1024 px, dengan nama kost, sepuluh butir, kartu Lembut "Lihat katalog publik" (`target="_blank" rel="noopener"`), dan Keluar.
+- `web/app/pengelola/(panel)/layout.tsx`: navigasi lalu `<main>`; di bawah 1024 px lebar 640 px dan ruang bawah untuk tab, mulai 1024 px berdampingan dengan menu samping dan lebar isi 960 px. Navigasi dibungkus `<Suspense>`, karena `usePathname()` di luar `Suspense` membuat build gagal di rute dinamis `/pengelola/kamar/[code]` (`log-2070`, lihat di bawah).
+- Baru `web/app/pengelola/(panel)/lainnya/page.tsx` di dalam `AdminGate`: H1 "Lainnya", baris tautan halaman lain (56 px, ikon dalam kotak Lembut), "Lihat katalog" di tab baru, dan Keluar. `panel-pages-guard.test.ts` menemukannya sendiri dan lulus.
+- `web/components/panel/sign-out-button.tsx`: hanya tampilan, `variant` `side`, `row`, `icon` (ikon 44 × 44 px dengan nama "Keluar" lewat teks `sr-only`); aksi dan alurnya tidak berubah.
+- `admin-gate.tsx` **[turunan PF14]**: halaman "Sesi belum bisa diperiksa" memuat Keluar.
+- `dashboard-view.tsx` dan `page.tsx` **[turunan PF15]**: baris sepuluh tautan dihapus; kepala biru HP `DashboardHeader` (nama kost, "Halo, Pengelola", tanggal WIB, Keluar ikon, lingkaran hiasan di luar teks), juga saat bacaan kamar gagal. H1 tetap "Ringkasan kamar".
+- `git rm web/components/panel/panel-header.tsx`. `globals.css`: token `panel-bg`, `panel-ink`, `panel-label` dihapus; `scroll-padding-bottom: 96px` di bawah 1024 px saat ada navigasi bawah (R16.4).
+- Dokumen: `docs/tampilan.md` (baris token dan tiga pasangan `panel-*` dihapus; bagian "Navigasi panel"), `docs/panduan-pengelola.md` (teks saja: Keluar di tiga tempat, "Berpindah halaman" menggantikan tombol pintasan dan bilah gelap, langkah navigasi di bagian 3, 11–14, 17–19). Tangkapan `docs/panduan/` tetap di Task 14.
+
+### Test lama yang diganti dan padanannya
+
+| Test lama | Padanan |
+| --- | --- |
+| `dashboard-view.test.ts` "links to the room list, …" (baris sepuluh tautan) | "has no row of page links, only the hidden rooms …" (tautan beranda hanya tautan kamar tersembunyi; teks tautan lama tidak ada) dan describe baru "DashboardHeader" (sapaan, tanggal, Keluar ikon dengan nama "Keluar", `on-primary lg:hidden print:hidden`, dirender sebelum `LoadFailed`) |
+| `manager-guide.test.ts`: kutipan `panel-header.tsx` dan konstanta tautan beranda (`MANAGE_ROOMS_TEXT`, `KOST_PROFILE_LINK_TEXT`, `INDICATORS_LINK_TEXT`, `SHARE_AVAILABLE_TEXT`, `POSTER_PRINT_TEXT`, `VIEW_CATALOG_TEXT`) | label `BOTTOM_TABS` dan `MORE_ITEMS`, `LAINNYA_TITLE`/`LAINNYA_NOTE`, `VIEW_CATALOG_*`, `DASHBOARD_GREETING`, semuanya harus dikutip panduan |
+| `owner-insights.test.ts` dan `maintenance-log.test.ts`: penjaga `prefetch={false}` di `panel-header.tsx` | `SIDE_MENU_ITEMS` memberi `prefetch: false` untuk Ringkasan, Chatbot, Perawatan, dan `panel-nav.tsx` serta `lainnya/page.tsx` meneruskan `prefetch={item.prefetch}` |
+| `room-promotion-view.test.ts`: kepala panel `print:hidden` | kedua `<nav>` di `panel-nav.tsx` `print:hidden` |
+| `design-tokens.test.ts`: pasangan `panel-ink`/`panel-bg`, `panel-label`/`panel-bg` | dihapus bersama tokennya dan barisnya di `tampilan.md` |
+| `sign-out.spec.ts` "the panel header (R4.1, A3)", dua test | "the panel navigation and Keluar": tautan Kamar dan Beranda di navigasi, Keluar minimal 44 × 44 px, tanpa email di navigasi dan kepala; semua kontrol navigasi 44 px (4 di 360 px, 13 di 1280 px), tanpa `.bg-panel-bg` |
+| `rooms-panel.spec.ts` "is reached from the panel header" | "is reached from the panel navigation (R1.9)", lewat `Navigasi panel` |
+| `maintenance-log.spec.ts`: tautan Perawatan di "Menu panel" | baris Perawatan di Lainnya (360 px) dan butir Perawatan di menu samping (1280 px), `href` sama |
+| `main-flow.spec.ts` langkah 9: Keluar dari `/pengelola/kamar` | tab Lainnya dari `/pengelola/kamar`, lalu Keluar |
+| `dashboard.spec.ts`: "Kelola kamar" dan "Lihat katalog" 44 px | tab Kamar dan Lainnya (360 px) atau butir Kamar dan "Lihat katalog publik" (1280 px), 44 px |
+| `business-indicators.spec.ts`: tautan "Indikator usaha" | tab Indikator |
+| `room-promotion.spec.ts`: "Bagikan kamar kosong", "Poster cetak" | baris Bagikan dan Poster di Lainnya (`href` sama; tanpa kata "label") |
+| `owner-insights.spec.ts`: "Ringkasan bulanan", "Riwayat chatbot" | baris Ringkasan dan Chatbot di Lainnya |
+| `owner-insights.spec.ts` (2×), `room-promotion.spec.ts`: `header` tersembunyi saat dicetak | `expectPanelNavigationHidden` (helper baru di `e2e/panel-helpers.ts`): setiap `nav[aria-label="Navigasi panel"]` ada dan tersembunyi |
+
+Tambahan: `expectTouchTargets` ikut memeriksa tautan dan tombol `Navigasi panel`; `standalone-prefetch.spec.ts` ikut membuka `/pengelola/lainnya`.
+
+Test baru: `web/tests/panel-nav.test.ts` (urutan tab dan menu, `href` sama dengan konstanta rute, `prefetch`, `activeTab`/`activeSideItem`/`isFormPage`, tanpa impor `lib/server` atau Firestore, `target="_blank"`, varian Keluar per tempat) dan `web/e2e/panel-nav.spec.ts` (empat tab dan `aria-current` di enam jenis halaman, 360 px; tanpa tab di Tambah dan `CONTOH-01`; `scroll-padding-bottom`; menu samping 1280 px dengan butir PF3, kartu katalog Lembut di tab baru; Keluar dari menu samping, Lainnya, dan kepala beranda; `/pengelola/lainnya` 307 tanpa sesi; navigasi tersembunyi saat dicetak).
+
+### Kegagalan dan test yang diubah setelah gagal
+
+- Draf unit (`log-2068a`): "tests/panel-nav.test.ts > … opens the public catalogue in a new tab from the side menu and from Lainnya" gagal karena regex test baru mengharapkan atribut JSX satu baris; diubah ke `\s+` (`log-2068b`), lulus (`log-2068c`).
+- `log-2070`: build gagal sebelum test berjalan ("Next.js encountered URL data `usePathname()` in a Client Component outside of `<Suspense>`" di `/pengelola/kamar/[code]`). Perbaikan di kode: `PanelNav` di dalam `<Suspense>` di layout (`log-2071`, `log-2071a`).
+- `log-2072` (476 lulus, 3 gagal):
+  - "owner-insights.spec.ts › /pengelola/chatbot … opens from the dashboard, lists answers newest first …": tautan "Riwayat chatbot" di beranda sudah dihapus dan terlewat saat penggantian selektor. Test diubah: masuk lewat baris Chatbot di Lainnya.
+  - "standalone-prefetch.spec.ts › manager pages write no room or session data to the route cache": habis waktu 240 detik (sebelumnya 19,6 detik), karena `scrollThrough` menggulir ke setiap `a[href]`, termasuk tautan menu samping yang tersembunyi di 360 px. Test diubah: hanya `a[href]:visible`; tautan tersembunyi tidak pernah masuk viewport, jadi tidak pernah di-prefetch, sehingga isi pemeriksaan sama.
+  - "rooms-photos.spec.ts › … saves the alternative text of a photo, and an emptied text as none (R8.7)": dua `role="status"` sekaligus (perkiraan harga pasar masih dihitung). Test ini dikenal goyah, tidak diubah; lulus di run tiga berkas (`log-2072c`).
+  - Diff kedua test: `F:\kost-scratch\log-2072b-pf-task4-test-diff-after-fail.txt`. Run tiga berkas setelah perubahan: 18 lulus (`log-2072c`).
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2073`).
+- `npm run test:all`: unit 113 berkas / 1905 test, emulator 49 / 848, EXIT 0 (`log-2074`).
+- `npm run test:e2e`: 479 lulus, EXIT 0 (`log-2075`).
