@@ -26,8 +26,9 @@ import { publicButtonClass } from "./public-button";
 // Semua/Tersedia/AC/Non-AC chip row (K4, R7.6). An empty or unknown value is
 // still ignored by parseRoomFilter (R7.4). On a phone the card folds into
 // <details>, open by default while no filter is active (FV4, R7.8); its
-// button is outlined there and blue from 768 px, where it is the one filled
-// button of the first screen (design.md 5). Active filters are soft chips
+// button is outlined there and at 768 px (Figma 73:620, no filled button on
+// the first tablet screen), and blue from 1024 px, where it is the one filled
+// button of the first screen (design.md 5 and 9.5 (g)). Active filters are soft chips
 // (primary-soft, primary-strong text, 44 px), not blue fills, so the bottom
 // bar keeps the only filled button of a phone screen (owner, 11 Dec 2026).
 
@@ -35,7 +36,7 @@ export const FILTER_FORM_TITLE = "Cari kamar";
 export const APPLY_FILTER_LABEL = "Cari kamar";
 export const CLEAR_FILTER_LABEL = "Reset";
 
-const SUBMIT_CLASS = `${publicButtonClass({ variant: "outline" })} w-full md:w-auto md:border-transparent md:bg-primary md:text-surface md:hover:bg-primary-strong`;
+const SUBMIT_CLASS = `${publicButtonClass({ variant: "outline" })} w-full md:w-auto lg:border-transparent lg:bg-primary lg:text-surface lg:hover:bg-primary-strong`;
 
 type Option = { value: string; label: string };
 

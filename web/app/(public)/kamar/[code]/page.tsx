@@ -53,7 +53,7 @@ export default function RoomPage({ params }: Props) {
           when the room fails to load there is no gallery, so the header shows
           at every width (Figma 67:306; design.md 9.3 (d)), by CSS alone. */}
       <CatalogHeader context="room" className="hidden lg:block [body:has([data-testid=room-failed])_&]:block" />
-      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none max-w-[480px] px-5 pt-3 pb-0 md:max-w-[768px] md:px-6 md:pt-5 lg:max-w-[1200px] lg:px-8 lg:pt-6 lg:pb-24">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none max-w-[480px] px-5 pt-3 pb-0 md:max-w-[768px] md:px-6 lg:max-w-[1184px] lg:px-8 lg:pt-6 lg:pb-24">
         <Suspense fallback={<RoomLoading />}>
           <RoomDetail params={params} />
         </Suspense>

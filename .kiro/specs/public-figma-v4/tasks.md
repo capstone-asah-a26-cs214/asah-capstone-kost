@@ -84,7 +84,7 @@
 
 ## Layar tanpa frame Figma
 
-Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**. Sampai itu, layar memakai susunan sekarang dengan token, huruf, dan varian tombol v4 dari Task 1–3 (R17.3). Frame Task 14, 15, 17, dan 18 disetujui pemilik pada 11 Desember 2026 (`design.md` bagian 9); Task 16 tetap menunggu.
+Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**. Sampai itu, layar memakai susunan sekarang dengan token, huruf, dan varian tombol v4 dari Task 1–3 (R17.3). Frame Task 14, 15, 17, dan 18 disetujui pemilik pada 11 Desember 2026 (`design.md` bagian 9); frame Task 16 disetujui pada hari yang sama (`design.md` bagian 9 dan 9.5).
 
 - [x] **Task 14 — Halaman kamar desktop** (11 Des 2026; frame `65:74`; peluncur tidak dirender di halaman kamar pada semua lebar atas keputusan pemilik; `log-1959`–`log-1969`, run terarah gagal 9 lalu 3 lalu 3, test diganti dengan padanan, gerbang lulus; `docs/testing/public-figma-v4.md`)
   - Requirement: R17.1, R14 (desktop), R14.6, R15.13.
@@ -96,7 +96,7 @@ Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**
   - Berkas: `web/app/(public)/biaya-dan-aturan/page.tsx` (kaki, kepala `context="faq"`), `public-faq-view.tsx`, `ask-manager-link.tsx` (Biru), `catalog-header.tsx` (`aria-current` Biaya & aturan).
   - Test: `kost-faq.spec.ts` perilaku (`:132`, `:185`, `:343`, `:388`) tetap lulus; `:239` dan `:332` diganti padanan v4; `:446` (keadaan gagal) dipindah ke Task 17; `public-faq-failed` tetap.
 
-- [ ] **Task 16 — Lebar 768, 1024, dan 1920**
+- [x] **Task 16 — Lebar 768, 1024, dan 1920** (11 Des 2026; frame disetujui pemilik, `design.md` 9 dan 9.5; e2e 456/456 `log-2002`)
   - Mulai hanya setelah frame Figma disetujui pemilik.
   - Requirement: R16.5, R17.1.
   - Berkas: komponen Beranda dan halaman kamar (kelas responsif saja).

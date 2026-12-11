@@ -190,7 +190,8 @@ Satu tombol isi (Biru atau Kuning) paling banyak terlihat per layar (K5, R2.2). 
 | Layar | Tombol isi | Garis | Lembut / tautan / lain |
 | --- | --- | --- | --- |
 | Beranda HP, setiap layar | "Tanya pengelola" di bilah bawah menempel (Biru Besar; templat umum) | peluncur chat bulat (*koreksi*: Figma biru); "Cari kamar" (Garis Besar, *koreksi*); "Buka di Google Maps"; ajakan survei "Tanya pengelola" (Garis putih di atas biru, *koreksi*) | tombol ikon chatbot di kepala (putih berbayang); "Lihat kamar" di kartu (Lembut Sedang, *koreksi*: Figma "Tanya" biru); chip saringan aktif (Lembut, *koreksi*: Figma biru; pemilik 11 Des 2026); petak grid; baris akordeon; "Lihat semua" |
-| Beranda 768–1023 [asumsi, menunggu frame Figma] | sama dengan HP | sama | sama |
+| Beranda 768–1023 (frame `73:620`, Task 16) | — (tidak ada tombol isi; bilah bawah hanya di bawah 768) | "Tanya chatbot" dan "Tanya pengelola" di kepala; "Cari kamar" (Garis Besar); peluncur chat bulat; "Buka di Google Maps"; ajakan survei "Tanya pengelola" (Garis putih di atas biru) | sama dengan HP |
+| Halaman kamar 768–1023 (frame `74:730`, Task 16) | sama dengan HP | sama dengan HP | sama dengan HP |
 | Beranda desktop, layar 1 | "Cari kamar" (Biru Besar) | "Tanya chatbot" di navigasi; "Tanya pengelola" di navigasi (*koreksi*: Figma biru); peluncur pil (*koreksi*: Figma biru) | — |
 | Beranda desktop, layar berikutnya | ajakan survei "Tanya pengelola" (Kuning di atas biru, hanya bila R12 tampil) | "Info kosong" "Tanya pengelola"; "Buka di Google Maps"; peluncur pil | "Lihat kamar" di kartu (Lembut Besar, *koreksi*: Figma "Tanya kamar ini" biru); tautan kaki |
 | Halaman kamar HP | WhatsApp kamar di bilah (Biru Besar) | — | chatbot di bilah (Lembut 48 px); Kembali dan Bagikan (bulat putih berbayang); "Buka di Google Maps" (tautan biru); "Lihat semua biaya & aturan" (tautan) |
@@ -384,7 +385,7 @@ Spec ini tidak memilih B atau C.
 
 ## 9. Layar tambahan (frame bagian 9) dan lebar tanpa frame
 
-Pemilik repo menyetujui frame di halaman Figma "◆ v4 Biru · Layar tambahan (bagian 9)" pada 11 Desember 2026. Layar yang punya frame mengikuti frame itu, dengan penyesuaian pemilik di bawah. Hanya lebar 768, 1024, dan 1920 (Task 16) yang tetap **[asumsi, menunggu frame Figma]** dan memakai susunan sekarang dengan token, huruf, dan varian tombol v4 (R17.3).
+Pemilik repo menyetujui frame di halaman Figma "◆ v4 Biru · Layar tambahan (bagian 9)" pada 11 Desember 2026. Layar yang punya frame mengikuti frame itu, dengan penyesuaian pemilik di bawah. Frame lebar 768, 1024, dan 1920 (Task 16) disetujui pemilik pada hari yang sama, di halaman Figma "◆ v4 Biru · Lebar 768 / 1024 / 1920 (Task 16)"; frame `72:73` Desktop 1280 · Beranda menjadi dasar terkoreksi dan menggantikan `25:284` bila berbeda.
 
 | Layar | Rujukan |
 | --- | --- |
@@ -395,11 +396,26 @@ Pemilik repo menyetujui frame di halaman Figma "◆ v4 Biru · Layar tambahan (b
 | Gagal halaman, Task 17 | Frame `67:306` HP · gagal (halaman kamar); `room-failed`, `catalog-failed`, `public-faq-failed` memakai kartu yang sama |
 | Tidak ditemukan, Task 17 | Frame `67:339` HP · tidak ditemukan (`room-not-found`) |
 | 0 kamar tersedia (HP), Task 18 | Frame `67:366` HP · 0 kamar tersedia (Beranda) |
-| 768 px **[asumsi, menunggu frame Figma]** | Susunan HP dengan kartu kamar dua kolom, grid status 8 kolom, fakta empat kolom; bilah bawah Beranda tetap sampai `< 768`; di 768–1023 harga "Mulai dari" pindah ke banner seperti desktop. |
-| 1024 px **[asumsi, menunggu frame Figma]** | Susunan desktop dengan lebar maks 960 dan banner tanpa ilustrasi bila sempit. |
-| 1920 px **[asumsi, menunggu frame Figma]** | Susunan desktop dengan lebar maks 1120 di tengah; latar `page` di luar. |
+| Beranda 1280, Task 16 | Frame `72:73` Desktop 1280 · Beranda (dasar terkoreksi, menggantikan `25:284`) |
+| Beranda 1024 / 1920 / 768, Task 16 | Frame `72:533` Desktop 1024 · Beranda; `72:929` Desktop 1920 · Beranda; `73:620` Tablet 768 · Beranda |
+| Halaman kamar 1024 / 1920 / 768, Task 16 | Frame `72:1489` Desktop 1024 · Halaman kamar; `72:1331` Desktop 1920 · Halaman kamar; `74:730` Tablet 768 · Halaman kamar. Frame `65:74` sudah disamakan pemilik dengan kode Task 14. |
+| `/biaya-dan-aturan` dan panel chat di 768 / 1024 / 1920 **[asumsi]** | Tanpa frame: 768 diturunkan dari frame HP (`66:167`), 1024 dan 1920 dari frame desktop (`66:301`, `46:211`). |
 
-Penyesuaian terhadap frame (keputusan pemilik repo, 11 Desember 2026):
+Asumsi frame dari pemilik repo (11 Desember 2026), dicatat sebelum kode Task 16:
+
+- **1024:** isi 960 px; banner tanpa ilustrasi, kartu "Listrik termasuk" dan "Mulai dari" bertumpuk di kanan; info kosong 4/12 kolom; foto kartu kamar 260 px dengan baris harga boleh turun; petak status 51 × 44 px (10 per baris); halaman kamar grid 12 kolom (galeri 547, kartu 381).
+- **1920:** sama dengan 1280 dengan isi 1120 px di tengah, termasuk navigasi dan kaki.
+- **Beranda 768:** kepala tanpa tautan jangkar; "Cari kamar" dua baris dengan tombol Garis; satu kartu kamar tegak setengah lebar; info kosong disembunyikan bila ada kamar tersedia; grid status 8 kolom; "Kenapa di sini" 4 kartu sejajar berjudul; Lokasi selebar halaman lalu tanya-jawab 3 entri; tombol survei Garis putih; kaki tanpa kolom tautan; peluncur bulat 56 px; tidak ada tombol isi di layar pertama.
+- **Halaman kamar 768:** tanpa kepala; galeri selebar layar dengan Kembali dan Bagikan; lembar putih menumpang 28 px; 4 petak spesifikasi; kartu "Yang perlu diketahui", Lokasi, dan Bagikan bertumpuk; bilah bawah berlabel penuh "Tanya kamar ini lewat WhatsApp".
+
+Penyesuaian terhadap frame Task 16 (keputusan pemilik repo, 11 Desember 2026):
+
+- Rasio galeri 768 tetap 16:10 seperti kode (Figma 16:9 hanya tebakan).
+- Posisi peluncur di frame diabaikan; peluncur tetap melayang di pojok, dan tidak dirender di halaman kamar.
+- `/biaya-dan-aturan` dan panel chat di 768/1024/1920 belum punya frame (baris **[asumsi]** di tabel).
+- Teks frame tidak disalin: data "Paling banyak ditanyakan", alamat, dan harga di frame adalah data asli. Data contoh hanya CONTOH-0x, Rp[HARGA], [ALAMAT KOST].
+
+Penyesuaian terhadap frame Task 14, 15, 17, dan 18 (keputusan pemilik repo, 11 Desember 2026):
 
 - Teks tidak disalin dari frame. Kartu "Bagikan kamar ini" `65:74` memuat URL produksi; URL di situs tetap dibuat dari `PUBLIC_BASE_URL`. Harga, alamat, tipe, dan isi FAQ berasal dari data dan konfigurasi; data contoh hanya CONTOH-0x, Rp[HARGA], [ALAMAT KOST].
 - "Topik berikutnya memakai panel yang sama." adalah catatan desainer dan tidak dirender.
@@ -453,6 +469,18 @@ Penyesuaian terhadap frame (keputusan pemilik repo, 11 Desember 2026):
 - (c) Tanpa saringan dan 0 tersedia, bagian daftar ("Kamar tersedia", hitungan, "Lihat semua N kamar") tidak dirender di semua lebar; kartu info memegang `id="kamar"` (`ROOMS_ANCHOR`) dengan `scroll-mt-20`, sehingga tautan kepala dan kaki "Kamar" tetap punya tujuan. Mulai 1024 px kartu mengambil sel kiri 8/12 tempat daftar (frame hanya HP; tidak ada frame desktop untuk keadaan ini).
 - (d) Pil jumlah banner dan "Mulai dari" sudah tidak tampil bila 0 tersedia (`availableCount > 0`, `startingMonthlyPrice` hanya kamar tersedia); bilah bawah tanpa harga sudah satu tombol penuh (Task 10). Task ini hanya mengujinya ulang.
 - (e) Peluncur chat tetap seperti sekarang di Beranda (pil peluncur frame bukan bagian task ini).
+
+### 9.5 Pelaksanaan Task 16 (lebar 768, 1024, 1920) **[asumsi]**
+
+- (a) Lebar isi semua halaman publik (kepala, `main` Beranda, halaman kamar, `/biaya-dan-aturan`, kaki): `lg:max-w-[1184px]` dengan bantalan 32 px, jadi 960 px di 1024 dan 1120 px di tengah mulai 1184 (sebelumnya 1200, isi 1136). Di bawah 1024 tidak berubah.
+- (b) Beranda mulai 1024 px memakai grid 12 kolom berjarak kolom 24 dan jarak antarbagian 64 (frame `72:533`, `72:73`, `72:929`), dengan bantalan atas 64 dari kepala. Rentang: banner, kartu cari, catatan simulasi, "Paling banyak ditanyakan", ajakan survei, dan "Bagikan katalog" 12; daftar 8 (12 tanpa info kosong) dan info kosong 4; grid status 8 dan "Kenapa di sini" 4; Lokasi 6 dan tanya-jawab 6 (Lokasi 12 tanpa tanya-jawab); katalog gagal dan kosong 12. Frame memakai lebar per baris yang sedikit berbeda (776/320, 716/380, 564/532 di 1120); kode memakai satu grid, jadi tiap kolom berselisih paling banyak sekitar 40 px dari frame.
+- (c) Banner: ilustrasi lingkaran mulai 1280 px saja (`xl`); di 1024 sisi kanan hanya kartu fakta. Kartu "Listrik termasuk" di atas kartu "Mulai dari" di semua lebar mulai 768 (urutan semua frame), keduanya bertumpuk.
+- (d) Kartu kamar mendatar: foto 260 × 260 di 1024–1279 dan 340 × 260 mulai 1280; `sizes` mengikuti; baris harga dan "Lihat kamar" boleh turun baris.
+- (e) Petak status mulai 1024: 10 kolom tetap 51 × 44 berjarak 6; mulai 1280 54 × 44 berjarak 8. Di HP (5 kolom) dan 768 (8 kolom) petak tetap mengisi lebar.
+- (f) Kaki mulai 1024: kolom nama dan alamat mengisi sisa, dua kolom tautan selebar isinya berjarak 48 di kanan.
+- (g) Beranda 768: tombol "Cari kamar" Garis (Biru mulai 1024), jadi tidak ada tombol isi di layar pertama. Bagian lain 768 sudah sesuai frame `73:620` dari Task 4–10.
+- (h) Halaman kamar 768 memakai susunan HP (Task 11) sampai 1023 px: galeri selebar layar tanpa sudut dengan tombol Kembali dan Bagikan di atas foto, tanpa gambar kecil (penghitung tetap), lembar putih menumpang, empat petak spesifikasi di dalam lembar, lalu fasilitas, "Yang perlu diketahui", Lokasi, Bagikan, dan kamar mirip bertumpuk selebar isi; bilah bawah menempel dengan label penuh. Tombol geser galeri tetap untuk mouse dan keyboard (9.1 (c)).
+- (i) 1920, `/biaya-dan-aturan`, dan panel chat: hanya lebar isi (a). Panel chat tetap 380 px melayang mulai 768.
 
 ## 10. Penanganan error dan jalur cadangan
 

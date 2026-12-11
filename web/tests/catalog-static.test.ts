@@ -148,9 +148,12 @@ describe("RoomGallery dots on the photo (C11, responsive-public R3.3)", () => {
     expect(list).toMatch(/\bbottom-10\b/);
     expect(list).toMatch(/\bleft-1\/2\b/);
     expect(list).toMatch(/\bbg-black\/45\b/);
-    expect(list).toMatch(/\bmd:hidden\b/);
+    // public-figma-v4 Task 16 (Figma 74:730): the dots and the edge-to-edge
+    // gallery stay up to 1023 px (were hidden and inset from 768 px).
+    expect(list).toMatch(/\blg:hidden\b/);
+    expect(list).not.toMatch(/\bmd:hidden\b/);
     expect(list).not.toMatch(/\bgap-/);
-    const relativeBox = html.indexOf('class="relative -mx-5 md:mx-0"');
+    const relativeBox = html.indexOf('class="relative -mx-5 md:-mx-6 lg:mx-0"');
     expect(relativeBox).toBeGreaterThanOrEqual(0);
     expect(html.indexOf('data-testid="gallery"')).toBeGreaterThan(relativeBox);
     expect(html.indexOf('data-testid="gallery-dots"')).toBeGreaterThan(html.indexOf('data-testid="gallery"'));

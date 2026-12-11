@@ -40,10 +40,11 @@ export const roomPagePath = (code: string) => `/kamar/${code}`;
 // [turunan C2] The first three cards load their photo at once.
 export const EAGER_CARD_COUNT = 3;
 
-const PHOTO_BOX_CLASS = "h-[180px] w-full rounded-2xl lg:h-[260px] lg:w-[340px]";
+const PHOTO_BOX_CLASS = "h-[180px] w-full rounded-2xl lg:h-[260px] lg:w-[260px] xl:w-[340px]";
 // The photo is the card width on a phone (up to 440 px), about half the page
-// from 768 px, and 340 px from 1024 px (design.md 6.3, [asumsi]).
-export const CARD_PHOTO_SIZES = "(min-width: 1024px) 340px, (min-width: 768px) 45vw, 100vw";
+// from 768 px, 260 px at 1024-1279 px (Figma 72:533), and 340 px from 1280 px
+// (design.md 6.3 and 9.5 (d), [asumsi]).
+export const CARD_PHOTO_SIZES = "(min-width: 1280px) 340px, (min-width: 1024px) 260px, (min-width: 768px) 45vw, 100vw";
 
 export const ROW_LINK_LABEL = "Lihat kamar";
 
@@ -65,7 +66,7 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
       data-testid="room-card"
       data-code={room.code}
       data-status={status}
-      className="group flex w-full flex-col gap-3 rounded-[20px] border border-card-line bg-surface p-3 text-ink shadow-card transition-colors hover:border-primary lg:grid lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-5"
+      className="group flex w-full flex-col gap-3 rounded-[20px] border border-card-line bg-surface p-3 text-ink shadow-card transition-colors hover:border-primary lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-5 xl:grid-cols-[340px_minmax(0,1fr)]"
     >
       <div className="relative">
         {cover ? (

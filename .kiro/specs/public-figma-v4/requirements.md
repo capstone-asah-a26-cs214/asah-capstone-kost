@@ -276,7 +276,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **17.1** THE layar berikut SHALL ditandai **[asumsi, menunggu frame Figma]** dengan turunan dari pola Figma di `design.md` bagian 9: lebar 768, 1024, dan 1920. Halaman kamar desktop (`65:74`), `/biaya-dan-aturan` HP dan desktop (`66:167`, `66:301`), status memuat, gagal, dan tidak ditemukan (`67:238`, `67:306`, `67:339`), serta 0 kamar tersedia di HP (`67:366`) sudah punya frame yang disetujui pemilik repo (11 Desember 2026) dan mengikuti frame itu dengan penyesuaian di `design.md` bagian 9.
+- **17.1** THE layar tanpa frame SHALL ditandai **[asumsi, menunggu frame Figma]** dengan turunan dari pola Figma di `design.md` bagian 9. Lebar 768, 1024, dan 1920 Beranda dan halaman kamar (`72:73`, `72:533`, `72:929`, `73:620`, `72:1489`, `72:1331`, `74:730`) disetujui pemilik repo pada 11 Desember 2026; `/biaya-dan-aturan` dan panel chat di lebar itu tetap **[asumsi]** turunan frame HP dan desktop. Halaman kamar desktop (`65:74`), `/biaya-dan-aturan` HP dan desktop (`66:167`, `66:301`), status memuat, gagal, dan tidak ditemukan (`67:238`, `67:306`, `67:339`), serta 0 kamar tersedia di HP (`67:366`) sudah punya frame yang disetujui pemilik repo (11 Desember 2026) dan mengikuti frame itu dengan penyesuaian di `design.md` bagian 9.
 - **17.2** THE task implementasi layar itu SHALL berada sesudah task layar yang sudah punya desain dan baru dimulai setelah frame Figma-nya disetujui pemilik repo.
 - **17.3** WHILE frame itu belum disetujui, THE layar itu SHALL tetap memakai susunan sekarang dengan token, huruf, dan varian tombol v4, sehingga tidak ada layar publik bergaya campuran Arah 2 dan v4.
 

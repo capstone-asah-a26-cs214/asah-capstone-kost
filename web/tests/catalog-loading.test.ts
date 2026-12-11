@@ -37,14 +37,17 @@ describe("CatalogLoading (Lighthouse CLS, 8 December 2026)", () => {
   // left of the side column": the rooms part now spans the page width while
   // it loads (its parts place themselves once they arrive), and the
   // most-asked loading view sits in the left cell that places it.
+  // public-figma-v4 Task 16: the 12 columns of the desktop grid need the
+  // loading view to span lg:col-span-12 (was "no lg:col class at all").
   it("spans the page while the rooms load, and the most-asked loading view sits in its own placed cell", () => {
     const classes = CATALOG_LOADING_CLASS.split(" ");
     expect(classes).toContain("md:col-span-2");
-    expect(CATALOG_LOADING_CLASS).not.toMatch(/lg:(row|col)-/);
+    expect(classes).toContain("lg:col-span-12");
+    expect(CATALOG_LOADING_CLASS).not.toMatch(/lg:(row|col-start)-/);
     expect(MOST_ASKED_LOADING_CLASS).not.toMatch(/lg:(row|col)-/);
     const page = readFileSync(path.join(webRoot, "app", "(public)", "page.tsx"), "utf8");
     // public-figma-v4 Task 10: the cell spans the row from 768 px (no ask block).
-    expect(page).toMatch(/data-testid="catalog-most-asked" className="md:col-span-2">\s*<Suspense fallback=\{<MostAskedLoading \/>\}>/);
+    expect(page).toMatch(/data-testid="catalog-most-asked" className="md:col-span-2 lg:col-span-12">\s*<Suspense fallback=\{<MostAskedLoading \/>\}>/);
   });
 
   it("leaves both sections in their own Suspense boundary (popular-rooms R4.1)", () => {

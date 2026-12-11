@@ -145,10 +145,12 @@ describe("side column and band (R6.4, R6.5)", () => {
 
   // public-figma-v4 Task 10 replaced "is 8/12 and 4/12 from 1024 px, with most
   // asked on the left and the ask card on the right, nothing sticky": the ask
-  // block is gone (FV12), so most asked spans the row from 768 px.
-  it("is 8/12 and 4/12 from 1024 px, with most asked across the row, no ask block, nothing sticky", () => {
-    expect(page).toContain("lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]");
-    expect(page).toMatch(/data-testid="catalog-most-asked" className="md:col-span-2"/);
+  // block is gone (FV12), so most asked spans the row from 768 px. Task 16
+  // (design.md 9.5 (b)) replaced the two columns 8fr/4fr, 32 px apart, with
+  // 12 columns 24 px apart and 64 px between the rows.
+  it("is 12 columns from 1024 px, with most asked across the row, no ask block, nothing sticky", () => {
+    expect(page).toContain("lg:grid-cols-12 lg:items-start lg:gap-x-6 lg:gap-y-16");
+    expect(page).toMatch(/data-testid="catalog-most-asked" className="md:col-span-2 lg:col-span-12"/);
     expect(page).not.toMatch(/catalog-ask|CatalogAsk|tanya-pengelola|ASK_MANAGER_ANCHOR/);
     expect(page).not.toContain("lg:sticky");
   });
@@ -165,13 +167,14 @@ describe("side column and band (R6.4, R6.5)", () => {
   });
 
   // public-figma-v4 Task 9 replaced "gives Lokasi 3fr and Bagikan katalog 2fr
-  // in the band".
-  it("puts Lokasi left of the questions from 1024 px, or across the row without them", () => {
+  // in the band"; Task 16 (Figma 72:73, 72:533) gives Lokasi and the
+  // questions half the row each (was 8/12 and 4/12).
+  it("puts Lokasi left of the questions from 1024 px, half and half, or across the row without them", () => {
     expect(page).toContain("const homeFaqShown = faqEntries !== null && faqEntries.length > 0;");
     expect(page).toMatch(
-      /<SiteLocation\s+site=\{site\}\s+wideMap\s+className=\{homeFaqShown \? "md:col-span-2 lg:col-span-1 lg:col-start-1" : "md:col-span-2"\}/,
+      /<SiteLocation\s+site=\{site\}\s+wideMap\s+className=\{homeFaqShown \? "md:col-span-2 lg:col-span-6 lg:col-start-1" : "md:col-span-2 lg:col-span-12"\}/,
     );
-    expect(page).toContain('<HomeFaq entries={faqEntries} className="md:col-span-2 lg:col-span-1 lg:col-start-2" />');
-    expect(page).toContain('<CatalogShare className="md:col-span-2" />');
+    expect(page).toContain('<HomeFaq entries={faqEntries} className="md:col-span-2 lg:col-span-6 lg:col-start-7" />');
+    expect(page).toContain('<CatalogShare className="md:col-span-2 lg:col-span-12" />');
   });
 });

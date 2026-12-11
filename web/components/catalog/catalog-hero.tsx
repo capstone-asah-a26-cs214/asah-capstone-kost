@@ -22,8 +22,10 @@ import { ACCENT_ON_PRIMARY_PILL } from "./public-button";
 // electricity fact is a white card. Below 768 px the right side is not shown:
 // the price waits for the bottom bar (Task 10) and the electricity fact is an
 // item of "Kenapa di sini" (Task 8, design.md 6.2 [asumsi] (d), which also
-// moved the FAQ link of kost-faq R3.4 to the home questions). From 1024 px a
-// white circle illustration fills the right side. Circles and icons are
+// moved the FAQ link of kost-faq R3.4 to the home questions). The
+// electricity card sits above the price card (every frame; Task 16). From
+// 1280 px a white circle illustration fills the right side; at 1024-1279 px
+// the two cards stand alone at the right (Figma 72:533; design.md 9.5 (c)). Circles and icons are
 // decorative (aria-hidden). The banner holds no button: the one filled button
 // of the screen belongs to the search card and the bottom bar (design.md 5).
 //
@@ -53,7 +55,7 @@ export function CatalogHero({ rooms, kostFacts, startingPrice, className }: Cata
     <section aria-labelledby="catalog-hero-title" data-testid="catalog-hero" className={className}>
       <div
         data-testid="hero-sign"
-        className="relative overflow-hidden rounded-3xl bg-primary px-5 pt-6 pb-16 md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-center md:gap-x-8 md:px-8 md:pt-9 md:pb-16 lg:rounded-[32px] lg:px-12 lg:pt-12 lg:pb-16"
+        className="relative overflow-hidden rounded-3xl bg-primary px-5 pt-6 pb-16 md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-center md:gap-x-8 md:px-8 md:pt-9 md:pb-16 lg:rounded-[32px] lg:px-12 lg:pt-12 lg:pb-[104px]"
       >
         <span
           aria-hidden="true"
@@ -92,25 +94,11 @@ export function CatalogHero({ rooms, kostFacts, startingPrice, className }: Cata
           <div data-testid="hero-facts" className="relative hidden md:block">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 right-0 hidden h-60 w-60 -translate-y-1/2 items-center justify-center rounded-full bg-surface/15 text-surface lg:flex"
+              className="pointer-events-none absolute top-1/2 right-0 hidden h-60 w-60 -translate-y-1/2 items-center justify-center rounded-full bg-surface/15 text-surface xl:flex"
             >
               <HousesIcon className="h-24 w-24" />
             </span>
-            <div className="relative flex flex-col gap-3 lg:max-w-[240px] lg:pt-4">
-              {showPrice && (
-                <p
-                  data-testid="hero-starting-price"
-                  className="hidden flex-col rounded-2xl bg-surface px-4 py-3 shadow-card md:flex"
-                >
-                  <span className="text-[12px] leading-4 font-medium text-ink-3">{STARTING_PRICE_LABEL}</span>
-                  <span className="flex items-baseline gap-1">
-                    <span className="text-[20px] leading-7 font-bold tracking-[-0.2px] text-primary">
-                      {formatRupiah(startingPrice)}
-                    </span>
-                    <span className="text-[12px] leading-4 font-medium text-ink-3">{STARTING_PRICE_UNIT}</span>
-                  </span>
-                </p>
-              )}
+            <div className="relative flex flex-col gap-3 lg:ml-auto lg:max-w-[240px] xl:ml-0 xl:pt-4">
               {showElectricity && (
                 <div
                   data-testid="hero-fact-electricity"
@@ -133,6 +121,20 @@ export function CatalogHero({ rooms, kostFacts, startingPrice, className }: Cata
                     </Link>
                   </span>
                 </div>
+              )}
+              {showPrice && (
+                <p
+                  data-testid="hero-starting-price"
+                  className="hidden flex-col rounded-2xl bg-surface px-4 py-3 shadow-card md:flex"
+                >
+                  <span className="text-[12px] leading-4 font-medium text-ink-3">{STARTING_PRICE_LABEL}</span>
+                  <span className="flex items-baseline gap-1">
+                    <span className="text-[20px] leading-7 font-bold tracking-[-0.2px] text-primary">
+                      {formatRupiah(startingPrice)}
+                    </span>
+                    <span className="text-[12px] leading-4 font-medium text-ink-3">{STARTING_PRICE_UNIT}</span>
+                  </span>
+                </p>
               )}
             </div>
           </div>

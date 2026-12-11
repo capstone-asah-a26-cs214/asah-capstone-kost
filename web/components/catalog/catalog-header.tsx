@@ -47,7 +47,7 @@ export function CatalogHeader({ context = "catalog", className }: Props) {
     <header
       className={`sticky top-0 z-20 border-b border-card-line bg-surface md:static${className ? ` ${className}` : ""}`}
     >
-      <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3 px-5 py-3 md:max-w-[960px] md:px-6 lg:max-w-[1200px] lg:px-8">
+      <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3 px-5 py-3 md:max-w-[960px] md:px-6 lg:max-w-[1184px] lg:px-8">
         {/* public-redesign R13.7: the kost name underlines on hover. */}
         <Link href="/" className="group flex min-h-11 min-w-0 items-center gap-3 rounded-xl">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-surface">

@@ -38,7 +38,7 @@ export async function SimilarRoomsSection({ room }: { room: PublicRoom }) {
       aria-labelledby="similar-rooms-title"
       data-testid="similar-rooms"
       data-kind={kind}
-      className="order-8 space-y-3 md:col-span-2 lg:order-none lg:col-span-12 lg:col-start-1"
+      className="order-8 space-y-3 lg:order-none lg:col-span-12 lg:col-start-1"
     >
       <h2 id="similar-rooms-title" className="text-[18px] leading-[26px] font-semibold text-ink">
         {title}

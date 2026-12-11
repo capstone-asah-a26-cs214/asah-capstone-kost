@@ -15,8 +15,9 @@ import { PhotoWithFallback } from "./photo-with-fallback";
 //   under the photo. Each dot has a 24 x 44 px tap area with no gap, so 8
 //   photos (MAX_PHOTOS_PER_ROOM) fit at 360 px beside the counter.
 // - The "k / N" counter and the dots show only with more than one photo.
-// - Tablet (768-1023 px): rounded 16:10 gallery with prev/next buttons and
-//   thumbnail row.
+// - Tablet (768-1023 px, public-figma-v4 Task 16, Figma 74:730): the phone
+//   gallery, edge to edge, 16:10, with the dots, the counter, and prev/next
+//   buttons; no thumbnail row (design.md 9.5 (h)).
 // - Desktop (>= 1024 px): 4:3 gallery with 24 px corners, 44 px prev/next
 //   buttons, "1 / N" counter, and 4-column grid of 96 px thumbnails with a
 //   2 px blue edge on the current one (public-figma-v4 Task 14, Figma 65:110).
@@ -30,7 +31,7 @@ import { PhotoWithFallback } from "./photo-with-fallback";
 // and "Bagikan" buttons are drawn over the gallery by the room page.
 
 const PHOTO_BOX_CLASS = "h-[320px] w-full md:h-auto md:aspect-[16/10] lg:aspect-[4/3]";
-export const GALLERY_PHOTO_SIZES = "(min-width: 1024px) 660px, (min-width: 768px) 720px, 100vw";
+export const GALLERY_PHOTO_SIZES = "(min-width: 1024px) 660px, 100vw";
 export const THUMB_PHOTO_SIZES = "(min-width: 1024px) 150px, 80px";
 
 export const photoAnchor = (index: number) => `foto-${index + 1}`;
@@ -58,8 +59,8 @@ export function RoomGallery({ code, photos }: Props) {
 
   if (photos.length === 0) {
     return (
-      <div className="-mx-5 md:mx-0">
-        <PhotoPlaceholder label={NO_PHOTO_TEXT} className={`${PHOTO_BOX_CLASS} md:rounded-2xl lg:rounded-3xl`} />
+      <div className="-mx-5 md:-mx-6 lg:mx-0">
+        <PhotoPlaceholder label={NO_PHOTO_TEXT} className={`${PHOTO_BOX_CLASS} lg:rounded-3xl`} />
       </div>
     );
   }
@@ -77,13 +78,13 @@ export function RoomGallery({ code, photos }: Props) {
   }
 
   return (
-    <div className="md:space-y-2.5">
-      <div className="relative -mx-5 md:mx-0">
+    <div className="lg:space-y-2.5">
+      <div className="relative -mx-5 md:-mx-6 lg:mx-0">
         <ul
           ref={listRef}
           aria-label="Galeri foto"
           data-testid="gallery"
-          className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain md:rounded-2xl lg:rounded-3xl [scrollbar-width:none]"
+          className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain lg:rounded-3xl [scrollbar-width:none]"
         >
           {photos.map((photo, index) => (
             <li
@@ -107,7 +108,7 @@ export function RoomGallery({ code, photos }: Props) {
               {total > 1 && (
                 <span
                   data-testid="photo-counter"
-                  className="absolute right-3 bottom-10 rounded-full bg-surface px-2.5 py-1 text-[12px] leading-4 font-semibold text-ink shadow-card md:bottom-3"
+                  className="absolute right-3 bottom-10 rounded-full bg-surface px-2.5 py-1 text-[12px] leading-4 font-semibold text-ink shadow-card lg:bottom-3"
                 >
                   {index + 1} / {total}
                 </span>
@@ -118,11 +119,11 @@ export function RoomGallery({ code, photos }: Props) {
 
         {total > 1 && (
           <>
-            {/* Mobile (< 768 px): dots on the photo, 24 x 44 px tap areas */}
+            {/* Below 1024 px: dots on the photo, 24 x 44 px tap areas */}
             <ul
               aria-label="Indikator foto"
               data-testid="gallery-dots"
-              className="absolute bottom-10 left-1/2 flex h-6 -translate-x-1/2 items-center rounded-full bg-black/45 px-1.5 md:hidden"
+              className="absolute bottom-10 left-1/2 flex h-6 -translate-x-1/2 items-center rounded-full bg-black/45 px-1.5 lg:hidden"
             >
               {photos.map((photo, index) => {
                 const isCurrent = index === activeIndex;
@@ -173,12 +174,12 @@ export function RoomGallery({ code, photos }: Props) {
         )}
       </div>
 
-      {/* Tablet & Desktop (>= 768 px): thumbnail row (4-col grid on Desktop) */}
+      {/* Desktop (>= 1024 px): 4-column grid of thumbnails */}
       {total > 1 && (
         <ul
           aria-label="Pilih foto"
           data-testid="gallery-thumbs"
-          className="hidden gap-2 md:flex md:max-w-[calc(100%-64px)] md:overflow-x-auto lg:grid lg:max-w-none lg:grid-cols-4 lg:gap-3 [scrollbar-width:none]"
+          className="hidden lg:grid lg:grid-cols-4 lg:gap-3"
         >
           {photos.map((photo, index) => {
             const isCurrent = index === activeIndex;

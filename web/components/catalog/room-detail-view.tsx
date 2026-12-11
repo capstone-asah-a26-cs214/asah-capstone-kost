@@ -43,8 +43,9 @@ import { WhatsappBar } from "./whatsapp-bar";
 //   (#bagikan); similar rooms; and the white bar stuck to the bottom with the
 //   price, the soft chatbot button, and the blue WhatsApp button. The chat
 //   launcher is not rendered there (R14.6, Q12).
-// - Tablet (768-1023 px): the same order in a 768 px column, the gallery and
-//   the sheet as rounded cards, Lokasi (3fr) | Bagikan (2fr).
+// - Tablet (768-1023 px, Task 16, Figma 74:730; design.md 9.5 (h)): the phone
+//   layout in a 768 px column: the gallery edge to edge, the overlapping
+//   sheet, and the cards one under the other.
 // - Desktop (>= 1024 px, Task 14, Figma 65:74; design.md 9.1): a 12-column
 //   grid. Row 1: "Kembali ke katalog". Row 2: the gallery (7 columns) and the
 //   white room card (5 columns, sticky in its row) with the pills, the H1,
@@ -131,12 +132,12 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
           1024 px only "Bagikan", top right (Figma 65:118). */}
       <div
         data-testid="room-gallery-area"
-        className="relative order-1 -mt-3 md:col-span-2 md:mt-0 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-2"
+        className="relative order-1 -mt-3 lg:order-none lg:mt-0 lg:col-span-7 lg:col-start-1 lg:row-start-2"
       >
         <RoomGallery code={room.code} photos={room.photos} />
         <div
           data-testid="room-gallery-actions"
-          className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-between md:px-3 lg:top-4 lg:justify-end lg:px-4"
+          className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-between lg:top-4 lg:justify-end lg:px-4"
         >
           <Link
             href="/"
@@ -171,7 +172,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
               on a tablet, the top of the room card on Desktop. */}
           <div
             data-testid="room-sheet"
-            className="relative z-10 order-2 -mx-5 -mt-12 space-y-3 rounded-t-[28px] rounded-b-[20px] bg-surface px-5 pt-6 pb-5 shadow-card md:col-span-2 md:mx-0 md:mt-0 md:rounded-[20px] md:px-6 lg:order-none lg:m-0 lg:space-y-4 lg:rounded-none lg:p-0 lg:shadow-none"
+            className="relative z-10 order-2 -mx-5 -mt-12 space-y-3 rounded-t-[28px] rounded-b-[20px] bg-surface px-5 pt-6 pb-5 shadow-card md:-mx-6 md:px-6 lg:order-none lg:m-0 lg:space-y-4 lg:rounded-none lg:p-0 lg:shadow-none"
           >
             <SimulatedLabels isDataSimulated={room.isDataSimulated} isStatusSimulated={room.isStatusSimulated} />
             <div className="flex flex-wrap items-center gap-2">
@@ -262,7 +263,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
           width are recorded. Under the gallery on Desktop. */}
       <dl
         data-testid="room-facts"
-        className={`order-3 grid gap-2 rounded-[20px] bg-surface px-3 py-4 shadow-card md:col-span-2 lg:order-none lg:col-span-12 lg:col-start-1 lg:row-start-3 lg:gap-4 lg:p-6 ${size ? "grid-cols-4" : "grid-cols-3"}`}
+        className={`order-3 grid gap-2 rounded-[20px] bg-surface px-3 py-4 shadow-card lg:order-none lg:col-span-12 lg:col-start-1 lg:row-start-3 lg:gap-4 lg:p-6 ${size ? "grid-cols-4" : "grid-cols-3"}`}
       >
         <Fact label="Letak" icon={<HousesIcon className="h-6 w-6" />}>
           {HOUSE_LABELS[room.houseLocation]}
@@ -286,7 +287,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
       {/* Facilities as chips on the page ground with a blue check. */}
       <section
         aria-labelledby="facilities-title"
-        className="order-4 space-y-3 rounded-[20px] bg-surface p-5 shadow-card md:col-span-2 lg:order-none lg:col-span-6 lg:col-start-1 lg:row-start-4 lg:space-y-4 lg:self-stretch lg:p-6"
+        className="order-4 space-y-3 rounded-[20px] bg-surface p-5 shadow-card lg:order-none lg:col-span-6 lg:col-start-1 lg:row-start-4 lg:space-y-4 lg:self-stretch lg:p-6"
       >
         <PanelTitle id="facilities-title" icon={<BedIcon className="h-5 w-5" />}>
           {FACILITIES_TITLE}
@@ -314,23 +315,23 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
           arrives, and empty for good without facts and entries. A white card
           right of the facilities on Desktop (Figma 65:241); the facilities
           keep half the width even when it is absent (design.md 9.1 (b)). */}
-      <div className="order-5 empty:hidden md:col-span-2 lg:order-none lg:col-span-6 lg:col-start-7 lg:row-start-4 lg:self-stretch lg:rounded-[20px] lg:bg-surface lg:p-6 lg:shadow-card">
+      <div className="order-5 empty:hidden lg:order-none lg:col-span-6 lg:col-start-7 lg:row-start-4 lg:self-stretch lg:rounded-[20px] lg:bg-surface lg:p-6 lg:shadow-card">
         {knowSlot}
       </div>
 
-      {/* Location: left 3fr on Tablet; 8 columns on Desktop (Figma 65:281),
-          as the one-column card of / with the 16:7 map, so it stays near the
-          240 px of the frame (design.md 9.1 (f)) */}
+      {/* Location: 8 columns on Desktop (Figma 65:281), as the one-column
+          card of / with the 16:7 map, so it stays near the 240 px of the
+          frame (design.md 9.1 (f)) */}
       <SiteLocation
         site={site}
         wideMap
-        className="order-6 md:col-span-1 md:col-start-1 lg:order-none lg:col-span-8 lg:col-start-1 lg:row-start-5 lg:self-stretch lg:p-6"
+        className="order-6 lg:order-none lg:col-span-8 lg:col-start-1 lg:row-start-5 lg:self-stretch lg:p-6"
       />
 
-      {/* ShareRoom (#bagikan): right 2fr on Tablet; right 4 columns on Desktop */}
+      {/* ShareRoom (#bagikan): right 4 columns on Desktop */}
       <ShareRoom
         url={shareUrl}
-        className="order-7 md:col-span-1 md:col-start-2 lg:order-none lg:col-span-4 lg:col-start-9 lg:row-start-5 lg:self-stretch lg:p-6"
+        className="order-7 lg:order-none lg:col-span-4 lg:col-start-9 lg:row-start-5 lg:self-stretch lg:p-6"
       />
     </article>
   );
@@ -372,7 +373,7 @@ export function RoomDetailPage({
   return (
     <>
       <VisitTracker page="kamar" roomCode={room.code} />
-      <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:gap-5 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-6">
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-8 lg:gap-y-6">
         <RoomDetailView
           room={room}
           site={site}
@@ -386,7 +387,7 @@ export function RoomDetailPage({
               publicBaseUrl={publicBaseUrl}
               compactSecondarySlot={compactChatbotButton}
               desktopSecondarySlot={desktopChatbotButton}
-              className="order-10 md:col-span-2 lg:order-none"
+              className="order-10 lg:order-none"
             />
           }
         />

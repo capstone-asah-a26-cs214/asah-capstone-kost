@@ -103,7 +103,8 @@ describe("catalogue page filter isolation (R4.1–R4.4)", () => {
     expect(page).toContain("<MostAskedRooms />");
     expect(page).not.toContain("<CatalogAsk");
     expect(page).toMatch(/<HomeBottomBar\s+startingPrice=\{startingPrice\}/);
-    expect(page).toContain('<CatalogShare className="md:col-span-2" />');
+    // public-figma-v4 Task 16: the share card spans the 12 desktop columns.
+    expect(page).toContain('<CatalogShare className="md:col-span-2 lg:col-span-12" />');
     expect(page).toMatch(/<SiteLocation\s+site=\{site\}\s+wideMap\s+className=/);
     expect(page).toMatch(/<SurveyInvite\s+entry=\{pickSurveyEntry\(faqEntries\)\}/);
     expect(page).toContain("<CatalogFooter site={site} chatbotEnabled={getConfig().mlBaseUrl !== null} />");

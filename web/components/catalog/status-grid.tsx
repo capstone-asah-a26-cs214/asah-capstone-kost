@@ -67,9 +67,12 @@ export function StatusGrid({ rooms, className = "" }: { rooms: readonly GridRoom
           <h3 className="text-[14px] leading-5 font-semibold text-ink-2">
             {HOUSE_GROUP_LABELS[group.house]}, {group.rooms.length} kamar
           </h3>
+          {/* Tiles fill the row on a phone (5) and at 768 px (8); from 1024 px
+              ten fixed 51 x 44 tiles 6 px apart, from 1280 px 54 x 44 tiles 8
+              px apart (public-figma-v4 Task 16, Figma 72:533, 72:929). */}
           <ul
             aria-label={`Kamar di ${HOUSE_GROUP_LABELS[group.house]}`}
-            className="grid grid-cols-5 gap-1.5 md:grid-cols-8 lg:grid-cols-10"
+            className="grid grid-cols-5 gap-1.5 md:grid-cols-8 lg:grid-cols-[repeat(10,51px)] xl:grid-cols-[repeat(10,54px)] xl:gap-2"
           >
             {group.rooms.map((room) => {
               const status = shownStatus(room.status);

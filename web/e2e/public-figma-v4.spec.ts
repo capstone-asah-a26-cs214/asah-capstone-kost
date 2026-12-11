@@ -1061,6 +1061,258 @@ test.describe("room page on desktop (public-figma-v4 Task 14, Figma 65:74)", () 
   });
 });
 
+// public-figma-v4 Task 16 (R16.5, R17.1; Figma 72:73, 72:533, 72:929,
+// 73:620, 72:1489, 72:1331, 74:730; design.md 9.5): the widths 768, 1024, and
+// 1920. Made-up entries "(uji)" and synthetic prices only.
+test.describe("widths 768, 1024, and 1920 (public-figma-v4 Task 16)", () => {
+  const box = async (page: Page, selector: string) => {
+    const found = await page.locator(selector).first().boundingBox();
+    if (!found) throw new Error(`${selector} has no box`);
+    return found;
+  };
+  const noSidewaysScroll = async (page: Page, width: number, label: string) =>
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), label).toBeLessThanOrEqual(width);
+  // Visible links and buttons with a blue or yellow fill inside the window.
+  const filledInView = (page: Page) =>
+    page.locator("a, button").evaluateAll(
+      (elements, fills) =>
+        elements
+          .filter((el) => {
+            const rect = el.getBoundingClientRect();
+            const inView = rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+            return inView && getComputedStyle(el).visibility !== "hidden" && fills.includes(getComputedStyle(el).backgroundColor);
+          })
+          .map((el) => el.getAttribute("data-testid") ?? el.textContent?.trim() ?? ""),
+      [rgb("#2563EB"), rgb(PUBLIC_THEME_OVERRIDES.accent)],
+    );
+
+  const seedHome = async () => {
+    await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 234567, roomLengthM: 3, roomWidthM: 4 });
+    await db().doc("siteSettings/kostProfile").set({
+      gender: "campur",
+      electricityIncluded: "termasuk",
+      sharedFacilities: [],
+      nearestCampus: null,
+      distNearestCampusKm: null,
+      officialDataFrom: "2026-12-01",
+      updatedAt: new Date(),
+    });
+    await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await seedFaq("jam_malam", "Ada jam malam? (uji)");
+    await seedFaq("keamanan", "Bagaimana keamanannya? (uji)");
+    for (const name of ["satu", "dua", "tiga"]) await seedFaq("lainnya", `Pertanyaan ${name} (uji)`);
+  };
+
+  for (const size of [
+    { width: 1024, height: 768, content: 960, photo: 260, tile: 51, illustration: false },
+    { width: 1280, height: 800, content: 1120, photo: 340, tile: 54, illustration: true },
+    { width: 1920, height: 1080, content: 1120, photo: 340, tile: 54, illustration: true },
+  ]) {
+    test(`home at ${size.width} px: ${size.content} px of content in the middle, 12 columns 24 px apart, rows 64 px apart`, async ({
+      page,
+    }) => {
+      await seedHome();
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto("/");
+      await expect(page.getByTestId("status-grid")).toBeVisible();
+      await expect(page.getByTestId("rooms-info-card")).toBeVisible();
+      await expect(page.getByTestId("home-faq")).toBeVisible();
+      await expect(page.getByTestId("most-asked")).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      // Content width: the banner, and the header and footer rows, share x.
+      const left = (size.width - size.content) / 2;
+      const hero = await box(page, '[data-testid="hero-sign"]');
+      expect([Math.round(hero.x), Math.round(hero.width)]).toEqual([left, size.content]);
+      for (const selector of ["header > div", '[data-testid="catalog-footer"] > div']) {
+        const row = await box(page, selector);
+        expect(Math.round(row.x + 32), selector).toBe(left);
+        expect(Math.round(row.width - 64), selector).toBe(size.content);
+      }
+
+      // Banner: the illustration only from 1280 px; electricity above price.
+      const illustration = page.getByTestId("hero-facts").locator(':scope > span[aria-hidden="true"]');
+      if (size.illustration) await expect(illustration).toBeVisible();
+      else await expect(illustration).toBeHidden();
+      const electricity = await box(page, '[data-testid="hero-fact-electricity"]');
+      const price = await box(page, '[data-testid="hero-starting-price"]');
+      expect(electricity.y + electricity.height).toBeLessThanOrEqual(price.y);
+
+      // Card photo 260 px at 1024, 340 px from 1280; always 260 px high.
+      const photo = await box(page, '[data-testid="room-card"] > div.relative');
+      expect([Math.round(photo.width), Math.round(photo.height)]).toEqual([size.photo, 260]);
+
+      // Status tiles: fixed width, 44 px high.
+      const tile = await box(page, '[data-testid="status-tile"]');
+      expect([Math.round(tile.width), Math.round(tile.height)]).toEqual([size.tile, 44]);
+
+      // 12 columns, 24 px apart.
+      const column = (size.content - 11 * 24) / 12;
+      const span = (n: number) => n * column + (n - 1) * 24;
+      const info = await box(page, '[data-testid="rooms-info-card"]');
+      const list = await box(page, "#kamar");
+      expect(Math.abs(info.width - span(4))).toBeLessThanOrEqual(1);
+      expect(Math.abs(list.width - span(8))).toBeLessThanOrEqual(1);
+      expect(Math.round(info.x - (list.x + list.width))).toBe(24);
+      const location = await box(page, '[data-testid="site-location"]');
+      const faq = await box(page, '[data-testid="home-faq"]');
+      expect(Math.abs(location.width - span(6))).toBeLessThanOrEqual(1);
+      expect(Math.abs(faq.width - span(6))).toBeLessThanOrEqual(1);
+      expect(Math.abs(location.y - faq.y)).toBeLessThanOrEqual(1);
+
+      // 64 px between the rows: status grid and facts, then most asked, then
+      // Lokasi and the questions.
+      const grid = await box(page, '[data-testid="status-grid"]');
+      const facts = await box(page, '[data-testid="kost-facts"]');
+      const mostAsked = await box(page, '[data-testid="catalog-most-asked"]');
+      const rowBottom = Math.max(grid.y + grid.height, facts.y + facts.height);
+      expect(Math.round(mostAsked.y - rowBottom)).toBe(64);
+      expect(Math.round(location.y - (mostAsked.y + mostAsked.height))).toBe(64);
+
+      // The search card lies 56 px over the bottom edge of the banner.
+      const search = await box(page, '[data-testid="room-filter-form"]');
+      expect(Math.round(hero.y + hero.height - search.y)).toBe(56);
+
+      await noSidewaysScroll(page, size.width, `${size.width}`);
+    });
+  }
+
+  test("home at 768 px: outlined 'Cari kamar', no filled button on the first screen, half-width card, 8 tile columns, 4 facts in a row", async ({
+    page,
+  }) => {
+    await seedHome();
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto("/");
+    await expect(page.getByTestId("status-grid")).toBeVisible();
+    await expect(page.getByTestId("kost-facts")).toBeVisible();
+
+    const submit = page.getByTestId("room-filter-form").getByRole("button", { name: "Cari kamar" });
+    expect(await submit.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopColor])).toEqual([
+      "rgb(255, 255, 255)",
+      rgb("#2563EB"),
+    ]);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await filledInView(page)).toEqual([]);
+
+    // No anchor navigation in the header; one card, half the content width
+    // (two list columns 16 px apart).
+    await expect(page.getByTestId("header-nav")).toBeHidden();
+    const card = await box(page, '[data-testid="room-card"]');
+    expect(Math.abs(card.width - (720 - 16) / 2)).toBeLessThanOrEqual(1);
+    await expect(page.getByTestId("rooms-info-card")).toBeHidden();
+
+    const tileColumns = await page
+      .getByTestId("status-grid")
+      .locator("ul")
+      .last()
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    expect(tileColumns).toBe(8);
+    const factTops = await page
+      .getByTestId("kost-fact")
+      .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+    expect(factTops).toHaveLength(4);
+    expect(new Set(factTops).size).toBe(1);
+
+    // Lokasi across the row, then the questions with three entries.
+    const location = await box(page, '[data-testid="site-location"]');
+    const faq = await box(page, '[data-testid="home-faq"]');
+    expect(Math.round(location.width)).toBe(720);
+    expect(faq.y).toBeGreaterThanOrEqual(location.y + location.height);
+    await expect(page.getByTestId("home-faq").locator("summary:visible")).toHaveCount(3);
+
+    // The round 56 px launcher; no link columns in the footer.
+    const launcher = await box(page, '[data-testid="chat-widget-toggle"]');
+    expect([Math.round(launcher.width), Math.round(launcher.height)]).toEqual([56, 56]);
+    await expect(page.getByTestId("footer-explore")).toBeHidden();
+    await noSidewaysScroll(page, 768, "768");
+  });
+
+  test("room page at 768 px: no header, the gallery edge to edge, the sheet over it, cards one under the other, the full bar label", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 123456, roomLengthM: 3, roomWidthM: 4 });
+    await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto("/kamar/E2E-V4-A");
+    await expect(page.getByTestId("room-know")).toBeVisible();
+
+    await expect(page.locator("header")).toBeHidden();
+    const photo = await box(page, '[data-testid="room-gallery-area"] > div');
+    expect([Math.round(photo.x), Math.round(photo.y), Math.round(photo.width)]).toEqual([0, 0, 768]);
+    // 16:10 (design.md 9.5: the owner kept the code ratio).
+    expect(Math.round(photo.height)).toBe(480);
+    await expect(page.getByTestId("room-back-button")).toBeVisible();
+    await expect(page.getByTestId("room-share-button")).toBeVisible();
+
+    const sheet = await box(page, '[data-testid="room-sheet"]');
+    expect(Math.round(photo.y + photo.height - sheet.y)).toBe(28);
+    expect([Math.round(sheet.x), Math.round(sheet.width)]).toEqual([0, 768]);
+
+    const tileTops = await page
+      .getByTestId("room-facts")
+      .locator(":scope > div")
+      .evaluateAll((tiles) => tiles.map((tile) => Math.round(tile.getBoundingClientRect().top)));
+    expect(tileTops).toHaveLength(4);
+    expect(new Set(tileTops).size).toBe(1);
+
+    // "Yang perlu diketahui", Lokasi, and Bagikan one under the other, 720 px wide.
+    const parts = [
+      await box(page, '[data-testid="room-know"]'),
+      await box(page, '[data-testid="site-location"]'),
+      await box(page, '[data-testid="share-room"]'),
+    ];
+    for (let at = 1; at < parts.length; at++) expect(parts[at].y, `part ${at}`).toBeGreaterThanOrEqual(parts[at - 1].y + parts[at - 1].height);
+    for (const part of parts.slice(1)) expect([Math.round(part.x), Math.round(part.width)]).toEqual([24, 720]);
+
+    // The bar sticks to the bottom with the full label.
+    // The short phone label is in the DOM but hidden from 768 px.
+    await expect(page.getByTestId("whatsapp-button").getByText("Tanya kamar ini lewat WhatsApp", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("whatsapp-button").getByText("Tanya lewat WhatsApp", { exact: true })).toBeHidden();
+    const bar = await box(page, '[data-testid="whatsapp-bar"]');
+    expect(Math.round(bar.y + bar.height)).toBe(1024);
+    await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
+    await noSidewaysScroll(page, 768, "768");
+  });
+
+  for (const size of [
+    { width: 1024, height: 768, content: 960 },
+    { width: 1920, height: 1080, content: 1120 },
+  ]) {
+    test(`room page at ${size.width} px: ${size.content} px of content in the middle, gallery 7 and card 5 of 12 columns`, async ({ page }) => {
+      await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 123456 });
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto("/kamar/E2E-V4-A");
+      await expect(page.getByTestId("room-summary-panel")).toBeVisible();
+      const left = (size.width - size.content) / 2;
+      const gallery = await box(page, '[data-testid="room-gallery-area"]');
+      const card = await box(page, '[data-testid="room-summary-panel"]');
+      const column = (size.content - 11 * 32) / 12;
+      expect(Math.round(gallery.x)).toBe(left);
+      expect(Math.abs(gallery.width - (7 * column + 6 * 32))).toBeLessThanOrEqual(1);
+      expect(Math.abs(card.width - (5 * column + 4 * 32))).toBeLessThanOrEqual(1);
+      expect(Math.round(card.x + card.width)).toBe(left + size.content);
+      await noSidewaysScroll(page, size.width, `${size.width}`);
+    });
+  }
+
+  for (const size of [
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1920, height: 1080 },
+  ]) {
+    test(`/biaya-dan-aturan at ${size.width} px has no sideways scroll and the shared content width [asumsi]`, async ({ page }) => {
+      await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+      await page.setViewportSize(size);
+      await page.goto("/biaya-dan-aturan");
+      await expect(page.getByTestId("faq-heading")).toBeVisible();
+      const main = await box(page, "main");
+      const expected = size.width >= 1024 ? Math.min(size.width, 1184) : 960;
+      expect(Math.round(main.width)).toBe(Math.min(expected, size.width));
+      await noSidewaysScroll(page, size.width, `${size.width}`);
+    });
+  }
+});
+
 // public-figma-v4 Task 17 (R16.3, R17.1, R14.8; Figma 67:238, 67:306, 67:339;
 // design.md 9.3): the still loading views and the v4 card of a failed or
 // missing page. The failures come from a standalone server whose Firestore is

@@ -97,7 +97,7 @@ export function CatalogFooter({ site, chatbotEnabled = false, anchorBase = "", f
   const whatsappUrl = whatsappGeneralUrl(site.whatsappNumber, site.name);
   return (
     <footer data-testid="catalog-footer" className="on-navy bg-navy">
-      <div className={`mx-auto max-w-[480px] px-5 pt-8 ${floatingSpace ? "pb-40 md:pb-28" : "pb-10"} md:max-w-[960px] md:px-6 lg:grid lg:max-w-[1200px] lg:grid-cols-[minmax(0,6fr)_minmax(0,3fr)_minmax(0,3fr)] lg:gap-8 lg:px-8 lg:pb-12`}>
+      <div className={`mx-auto max-w-[480px] px-5 pt-8 ${floatingSpace ? "pb-40 md:pb-28" : "pb-10"} md:max-w-[960px] md:px-6 lg:grid lg:max-w-[1184px] lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:gap-x-12 lg:gap-y-8 lg:px-8 lg:pb-12`}>
         <div className="space-y-2">
           <p className="flex items-center gap-2.5 text-[15px] leading-[22px] font-semibold text-surface">
             <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-surface">

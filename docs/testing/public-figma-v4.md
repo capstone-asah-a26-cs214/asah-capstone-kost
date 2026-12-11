@@ -1085,6 +1085,76 @@ Perbedaan frame yang sengaja tidak diikuti:
 | `npm run test:all` | unit 107 / 1793 lulus, emulator 49 / 848 lulus | `log-1977-v4-task15-test-all.txt` |
 | `npm run test:e2e` | 439 lulus, 0 gagal | `log-1978-v4-task15-e2e.txt` |
 
+## Task 16 — Lebar 768, 1024, dan 1920
+
+Tanggal: 11 Desember 2026. Frame disetujui pemilik 11 Desember 2026: Beranda `72:73` (1280, dasar terkoreksi), `72:533` (1024), `72:929` (1920), `73:620` (768); Halaman kamar `72:1489` (1024), `72:1331` (1920), `74:730` (768). Asumsi frame pemilik dan pelaksanaan (a)–(i) dicatat di `design.md` 9 dan 9.5 sebelum kode. Teks, harga, alamat, dan data "Paling banyak ditanyakan" di frame tidak disalin.
+
+Berkas yang berubah:
+
+- Lebar isi `lg:max-w-[1184px]` (isi 960 di 1024, 1120 di tengah mulai 1184): `web/app/(public)/page.tsx`, `web/app/(public)/kamar/[code]/page.tsx`, `web/app/(public)/biaya-dan-aturan/page.tsx`, `web/components/catalog/catalog-header.tsx`, `web/components/catalog/catalog-contact.tsx`.
+- Beranda mulai 1024 px grid 12 kolom berjarak 24, baris berjarak 64: `page.tsx`, `catalog-rooms.tsx` (daftar 8 + info 4, grid status 8, bagian lain 12, kartu "Cari kamar" menumpang 56 px).
+- `catalog-hero.tsx`: ilustrasi hanya mulai 1280 px; kartu listrik di atas "Mulai dari"; kedua kartu rata kanan di 1024–1279.
+- `room-card.tsx`: foto 260 × 260 di 1024–1279, 340 × 260 mulai 1280; `sizes` ikut.
+- `status-grid.tsx`: petak tetap 51 × 44 berjarak 6 di 1024, 54 × 44 berjarak 8 mulai 1280.
+- `catalog-contact.tsx`: kaki desktop kolom nama mengisi sisa, dua kolom tautan rapat berjarak 48.
+- `room-filter-form.tsx`: "Cari kamar" Garis sampai 1023 px, Biru mulai 1024.
+- `room-detail-view.tsx`, `room-gallery.tsx`, `similar-rooms.tsx`: halaman kamar 768–1023 memakai susunan HP (galeri selebar layar 16:10 dengan titik, tanpa gambar kecil; lembar menumpang 28 px; kartu bertumpuk).
+- Test: `web/e2e/public-figma-v4.spec.ts`, `web/e2e/responsive-public.spec.ts`, `web/tests/catalog-layout.test.ts`, `catalog-loading.test.ts`, `catalog-static.test.ts`, `room-card.test.ts`, `room-filter-view.test.ts`.
+- Dokumen: `design.md` 5, 9, 9.5; `requirements.md` R17.1; `tasks.md`; `docs/tampilan.md`.
+
+Test lama yang diganti dan padanannya. Salinan sebelum diubah: `F:\kost-scratch\t16-before\`.
+
+Diganti sebelum run (susunan memang diubah task ini):
+
+| Test lama | Padanan baru |
+| --- | --- |
+| `catalog-layout.test.ts` grid `8fr/4fr` berjarak 32 | 12 kolom `lg:gap-x-6 lg:gap-y-16`, rentang per bagian |
+| `catalog-layout.test.ts` Lokasi 8/12 + tanya-jawab 4/12 | Lokasi 6/12 + tanya-jawab 6/12, tanpa tanya-jawab Lokasi 12 |
+| `catalog-loading.test.ts` kelas memuat | `lg:col-span-12` |
+| `room-card.test.ts` foto 340 mulai 1024 | 260 di `lg`, 340 di `xl`, `sizes` baru |
+
+Diganti sesudah gagal (diff di `log-2000b-v4-task16-test-diffs-after-failure.txt`):
+
+| Test lama | Gagal di | Padanan baru |
+| --- | --- | --- |
+| `catalog-static.test.ts` "RoomGallery dots on the photo …": titik `md:hidden`, kotak `relative` tanpa margin | `log-1996` | titik `lg:hidden` (tampil di 768), kotak `relative -mx-5 md:-mx-6 lg:mx-0` |
+| `room-filter-view.test.ts` "catalogue page filter isolation …": kelas `CatalogShare` lama | `log-1996` | `md:col-span-2 lg:col-span-12` |
+| `responsive-public.spec.ts:239` (5 ukuran): `sizes` 340 mulai 1024 | `log-1998` | `sizes` 340 mulai 1280, 260 mulai 1024 |
+| `responsive-public.spec.ts:239`: foto kartu `[340, 260]` di semua `>= 1024` | `log-1998` | `[260, 260]` di 1024–1279, `[340, 260]` mulai 1280 |
+| `responsive-public.spec.ts:239` 768 halaman kamar: gambar kecil terlihat | ditulis bersama perbaikan di atas | galeri selebar layar, gambar kecil tersembunyi, titik terlihat |
+
+Test baru Task 16 yang gagal di run pertama (`log-1998`): "room page at 768 px …" memeriksa teks tombol WhatsApp dengan `toHaveText`, padahal label pendek HP ada di DOM dan disembunyikan mulai 768 px. Diganti: label penuh terlihat dan label pendek tersembunyi.
+
+Test baru (`public-figma-v4.spec.ts`, describe "widths 768, 1024, and 1920 (public-figma-v4 Task 16)", 10 test):
+
+- Beranda 1024/1280/1920: banner 960/1120 di tengah, kepala dan kaki sama x; ilustrasi hanya mulai 1280; listrik di atas harga; foto kartu 260/340 × 260; petak 51/54 × 44; info 4/12 dan daftar 8/12 berjarak 24; Lokasi dan tanya-jawab 6/12 sejajar; jarak baris 64; kartu cari menumpang 56; tanpa gulir mendatar.
+- Beranda 768: "Cari kamar" Garis putih, tanpa tombol isi di layar pertama, tanpa navigasi jangkar, kartu setengah lebar, info tersembunyi, grid 8 kolom, 4 fakta sejajar, Lokasi 720 lalu tanya-jawab 3 entri, peluncur 56 × 56, tanpa kolom tautan kaki.
+- Halaman kamar 768: tanpa kepala, galeri x 0 lebar 768 tinggi 480 (16:10), lembar menumpang 28, 4 petak fakta sejajar, "Yang perlu diketahui"/Lokasi/Bagikan bertumpuk 720 px, label bilah penuh, bilah di dasar layar, tanpa peluncur.
+- Halaman kamar 1024/1920: galeri 7/12 dan kartu 5/12 berjarak 32, isi 960/1120 di tengah.
+- `/biaya-dan-aturan` 768/1024/1920 **[asumsi]**: tanpa gulir mendatar, lebar `main` bersama.
+
+Pemeriksaan tampilan: tangkapan `katalog-1024x768.png` dan `contoh-01-768x1024.png` dari run `log-1999` dilihat dan dibandingkan dengan `72:533` dan `74:730`; tangkapan Figma tidak disimpan.
+
+Perbedaan frame yang sengaja tidak diikuti:
+
+- Rasio galeri 768 tetap 16:10 (keputusan pemilik).
+- Posisi peluncur chat di frame diabaikan; peluncur tetap mengambang dan tidak dirender di halaman kamar.
+- `/biaya-dan-aturan` dan panel chat di 768/1024/1920 hanya mengikuti lebar isi **[asumsi]**.
+- Tombol geser galeri di 768 tetap ada (keputusan Task 14 (c)); frame 768 tidak menggambarnya.
+- Lebar per baris desktop mengikuti grid 12 kolom: frame `776/320` dan `716/380` (1920) berbeda sampai sekitar 40 px dari 8/4 kolom.
+- Kode kamar panjang (misalnya data contoh `CONTOH-01`) terpotong elipsis di petak 51/54 px; nama aksesibel tetap lengkap. Frame memakai kode pendek.
+- Teks, angka, dan alamat frame tidak disalin.
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| `npx tsc --noEmit` + unit pertama | tsc 0; unit gagal 2 (test lama di atas) | `log-1996-task16-unit.txt` |
+| Unit sesudah penggantian | 108 / 1801 lulus | `log-1997-task16-unit.txt` |
+| Run terarah e2e (12 berkas) | 265 lulus, 6 gagal (test di atas) | `log-1998-task16-e2e-targeted.txt` |
+| Run terarah ulang (2 berkas) | 84 lulus | `log-1999-task16-e2e-targeted2.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-2000-v4-task16-tsc-lint.txt` |
+| `npm run test:all` | unit 108 / 1801 lulus, emulator 49 / 848 lulus | `log-2001-v4-task16-test-all.txt` |
+| `npm run test:e2e` | 456 lulus, 0 gagal | `log-2002-v4-task16-e2e.txt` |
+
 ## Task 17 — Status memuat, gagal, dan tidak ditemukan
 
 Tanggal: 11 Desember 2026. Frame `67:238` HP · memuat (Beranda), `67:306` HP · gagal (halaman kamar), dan `67:339` HP · tidak ditemukan, disetujui pemilik 11 Desember 2026. Asumsi (a)–(f) dicatat di `design.md` 9.3 sebelum kode. Teks tetap dari kode; teks gagal lama dipecah menjadi judul dan isi tanpa mengubah kata.

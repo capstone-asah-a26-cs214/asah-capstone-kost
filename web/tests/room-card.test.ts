@@ -94,10 +94,13 @@ describe("RoomCard (R1.2, R1.3)", () => {
     const chipClasses = [...chips.matchAll(/<li data-testid="card-[a-z]+" class="([^"]*)"/g)].map((m) => m[1].split(" "));
     expect(chipClasses.length).toBeGreaterThanOrEqual(2);
     for (const classes of chipClasses) expect(classes).toEqual(expect.arrayContaining(["bg-primary-soft", "text-primary-strong"]));
-    // Photo on top on a phone; photo 340 px on the left from 1024 px.
+    // Photo on top on a phone; photo on the left from 1024 px, 260 px wide
+    // until 1279 px and 340 px from 1280 px (public-figma-v4 Task 16, Figma
+    // 72:533; was 340 px from 1024 px).
     const card = html.match(/<a [^>]*class="([^"]*)"/)?.[1] ?? "";
     expect(card).toContain("flex-col");
-    expect(card).toContain("lg:grid-cols-[340px_minmax(0,1fr)]");
+    expect(card).toContain("lg:grid-cols-[260px_minmax(0,1fr)]");
+    expect(card).toContain("xl:grid-cols-[340px_minmax(0,1fr)]");
   });
 
   // Same meaning; AC is now a chip, so the house stands alone in the facts.
@@ -129,7 +132,10 @@ describe("RoomCard (R1.2, R1.3)", () => {
     expect(html).toMatch(/<img[^>]*alt="Foto kamar UJI-K1"/);
     expect(html).toMatch(/<img[^>]*src="\/foto\/UJI-K1\/foto-1\/thumb\.webp"/);
     expect(html).toMatch(/<img[^>]*width="1600"[^>]*height="1200"/);
-    expect(html).toMatch(/<img[^>]*sizes="\(min-width: 1024px\) 340px, \(min-width: 768px\) 45vw, 100vw"/);
+    // Task 16: 260 px at 1024-1279 px (was 340 px from 1024 px).
+    expect(html).toMatch(
+      /<img[^>]*sizes="\(min-width: 1280px\) 340px, \(min-width: 1024px\) 260px, \(min-width: 768px\) 45vw, 100vw"/,
+    );
     expect(html).toMatch(/<img[^>]*class="[^"]*\bbg-photo\b/);
     const placeholder = render(room({ photos: [] }));
     expect(placeholder).toMatch(/data-testid="photo-placeholder" class="[^"]*bg-photo text-photo-ink/);

@@ -273,7 +273,12 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       // (R8.7; was the placeholder pattern), a fixed box, and never upscales
       // beyond thumb naturalWidth.
       const cardImg = page.locator('[data-testid="room-card"][data-code="CONTOH-01"] img');
-      await expect(cardImg).toHaveAttribute("sizes", "(min-width: 1024px) 340px, (min-width: 768px) 45vw, 100vw");
+      // public-figma-v4 Task 16 (Figma 72:533): 260 px at 1024-1279 px (was
+      // 340 px from 1024 px).
+      await expect(cardImg).toHaveAttribute(
+        "sizes",
+        "(min-width: 1280px) 340px, (min-width: 1024px) 260px, (min-width: 768px) 45vw, 100vw",
+      );
       const cardImgBg = await cardImg.evaluate((img) => [getComputedStyle(img).backgroundImage, getComputedStyle(img).backgroundColor]);
       expect(cardImgBg).toEqual(["none", "rgb(214, 226, 245)"]);
       await expect.poll(() => cardImg.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
@@ -282,11 +287,15 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         return { renderedWidth: rect.width, renderedHeight: rect.height, naturalWidth: img.naturalWidth };
       });
       expect(cardPhotoMetrics.renderedWidth).toBeLessThanOrEqual(cardPhotoMetrics.naturalWidth + 1);
-      // 180 px high below 1024 px, 340 x 260 from 1024 px (was 96 px, then 4:3).
+      // 180 px high below 1024 px, 260 x 260 at 1024-1279 px, 340 x 260 from
+      // 1280 px (was 96 px, then 4:3, then 340 x 260 from 1024 px; Task 16).
       if (vp.width < 1024) {
         expect(Math.round(cardPhotoMetrics.renderedHeight)).toBe(180);
       } else {
-        expect([Math.round(cardPhotoMetrics.renderedWidth), Math.round(cardPhotoMetrics.renderedHeight)]).toEqual([340, 260]);
+        expect([Math.round(cardPhotoMetrics.renderedWidth), Math.round(cardPhotoMetrics.renderedHeight)]).toEqual([
+          vp.width < 1280 ? 260 : 340,
+          260,
+        ]);
       }
 
       // Breakpoint-specific catalog structure.
@@ -464,7 +473,11 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         await expect(page.getByTestId("photo-counter").first()).toBeVisible();
       } else if (vp.width < 1024) {
         expect(galleryMetrics.renderedWidth / galleryMetrics.renderedHeight).toBeCloseTo(16 / 10, 1);
-        await expect(page.getByTestId("gallery-thumbs")).toBeVisible();
+        // public-figma-v4 Task 16 (Figma 74:730) replaced "the thumbnail row
+        // shows": the phone gallery, edge to edge, with the dots on the photo.
+        expect(Math.round(galleryMetrics.renderedWidth)).toBe(vp.width);
+        await expect(page.getByTestId("gallery-thumbs")).toBeHidden();
+        await expect(page.getByTestId("gallery-dots")).toBeVisible();
       } else {
         expect(galleryMetrics.renderedWidth / galleryMetrics.renderedHeight).toBeCloseTo(4 / 3, 1);
         // public-figma-v4 Task 14 (Figma 65:104) replaced the breadcrumb

@@ -54,12 +54,12 @@ export async function generateMetadata(): Promise<Metadata> {
 // questions; the survey invite; "Bagikan katalog"; the phone bottom bar (fixed, below
 // 768 px; before the footer so the chat widget's boundary stays right
 // after it); then the full-width footer. The ask block "Ada pertanyaan?"
-// is gone (Task 10, FV12). From 1024 px the page is a grid of 8/12 and 4/12:
-// the list (with "Info kosong" on the right) and the grid take the left
-// column with "Kenapa di sini" right of the grid; "Lokasi" (left) and the
-// questions (right) side by side, or "Lokasi" across the row without
-// questions; the banner, the search card, "Paling banyak ditanyakan", the
-// survey invite, and the share card span both. Each streamed part stays in
+// is gone (Task 10, FV12). From 1024 px the page is a grid of 12 columns, 24
+// px apart, with 64 px between the rows (Task 16, Figma 72:533, 72:73,
+// 72:929; design.md 9.5 (b)): the list 8 with "Info kosong" 4; the status
+// grid 8 with "Kenapa di sini" 4; "Lokasi" 6 and the questions 6, or
+// "Lokasi" 12 without questions; the banner, the search card, "Paling banyak
+// ditanyakan", the survey invite, and the share card span all 12. Each streamed part stays in
 // its own Suspense boundary; the facts, the questions, and the survey invite
 // use the FAQ entries read with the opening.
 
@@ -93,20 +93,20 @@ export default async function CatalogPage({
       <Suspense fallback={null}>
         <HomeJsonLd />
       </Suspense>
-      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none flex max-w-[480px] flex-col gap-5 px-5 pt-5 pb-12 md:grid md:max-w-[960px] md:grid-cols-2 md:gap-x-6 md:gap-y-6 md:px-6 md:pt-6 lg:max-w-[1200px] lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] lg:items-start lg:gap-x-8 lg:gap-y-8 lg:px-8 lg:pt-8 lg:pb-16">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto outline-none flex max-w-[480px] flex-col gap-5 px-5 pt-5 pb-12 md:grid md:max-w-[960px] md:grid-cols-2 md:gap-x-6 md:gap-y-6 md:px-6 md:pt-6 lg:max-w-[1184px] lg:grid-cols-12 lg:items-start lg:gap-x-6 lg:gap-y-16 lg:px-8 lg:pt-16 lg:pb-16">
         <CatalogHero
           rooms={rooms}
           kostFacts={kostFacts}
           startingPrice={startingPrice}
-          className="md:col-span-2"
+          className="md:col-span-2 lg:col-span-12"
         />
         <Suspense fallback={<CatalogLoading />}>
           <CatalogRooms searchParams={searchParams} />
         </Suspense>
-        <KostFacts facts={homeFacts} className="md:col-span-2 lg:col-span-1 lg:col-start-2" />
+        <KostFacts facts={homeFacts} className="md:col-span-2 lg:col-span-4 lg:col-start-9" />
         {/* Contact, location, and share outside the rooms' boundary, so they
             stay when the list is empty or fails (R1.7). */}
-        <div data-testid="catalog-most-asked" className="md:col-span-2">
+        <div data-testid="catalog-most-asked" className="md:col-span-2 lg:col-span-12">
           <Suspense fallback={<MostAskedLoading />}>
             <MostAskedRooms />
           </Suspense>
@@ -114,16 +114,16 @@ export default async function CatalogPage({
         <SiteLocation
           site={site}
           wideMap
-          className={homeFaqShown ? "md:col-span-2 lg:col-span-1 lg:col-start-1" : "md:col-span-2"}
+          className={homeFaqShown ? "md:col-span-2 lg:col-span-6 lg:col-start-1" : "md:col-span-2 lg:col-span-12"}
         />
-        <HomeFaq entries={faqEntries} className="md:col-span-2 lg:col-span-1 lg:col-start-2" />
+        <HomeFaq entries={faqEntries} className="md:col-span-2 lg:col-span-6 lg:col-start-7" />
         <SurveyInvite
           entry={pickSurveyEntry(faqEntries)}
           whatsappUrl={whatsappGeneralUrl(site.whatsappNumber, site.name)}
-          className="md:col-span-2"
+          className="md:col-span-2 lg:col-span-12"
         />
         <Suspense fallback={null}>
-          <CatalogShare className="md:col-span-2" />
+          <CatalogShare className="md:col-span-2 lg:col-span-12" />
         </Suspense>
       </main>
       <HomeBottomBar

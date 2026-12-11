@@ -59,7 +59,7 @@ export const allRoomsLinkText = (count: number) => `Lihat semua ${count} kamar`;
 // decision of 8 December 2026, docs/tampilan.md "Status memuat"), so the
 // sections below it stay off screen until the list arrives and nothing
 // visible shifts when it does (Lighthouse CLS). The final list is unchanged.
-export const CATALOG_LOADING_CLASS = "min-h-[100svh] space-y-4 md:col-span-2";
+export const CATALOG_LOADING_CLASS = "min-h-[100svh] space-y-4 md:col-span-2 lg:col-span-12";
 
 // public-figma-v4 Task 17 (Figma 67:238; design.md 9.3 (e)): inside the same
 // room, the still loading line, then a still skeleton of the search card and
@@ -131,7 +131,7 @@ export async function CatalogRooms({
 
   if (rooms.length === 0) {
     return (
-      <div className="space-y-3 md:col-span-2">
+      <div className="space-y-3 md:col-span-2 lg:col-span-12">
         <VisitTracker page="katalog" filters={visitFilters} />
         <p data-testid="catalog-empty" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
           {CATALOG_EMPTY_TEXT}
@@ -168,14 +168,14 @@ export async function CatalogRooms({
       <VisitTracker page="katalog" filters={visitFilters} />
       <RoomFilterForm
         filter={filter}
-        className="relative z-10 mx-3 -mt-14 md:col-span-2 md:mx-5 md:-mt-16 lg:mx-8 lg:-mt-[72px]"
+        className="relative z-10 mx-3 -mt-14 md:col-span-2 md:mx-5 md:-mt-16 lg:col-span-12 lg:mx-8 lg:-mt-[120px]"
       />
       {/* Compact single-line bar for the whole page; each card keeps its own label (R1.12, R6.1). */}
       {hasSimulated && (
         <p
           role="note"
           data-testid="simulated-notice"
-          className="rounded-xl bg-simulated-bg px-3.5 py-2 text-xs leading-snug font-medium text-simulated-ink md:col-span-2"
+          className="rounded-xl bg-simulated-bg px-3.5 py-2 text-xs leading-snug font-medium text-simulated-ink md:col-span-2 lg:col-span-12"
         >
           {SIMULATED_NOTICE_TEXT}
         </p>
@@ -185,7 +185,7 @@ export async function CatalogRooms({
       <section
         id={ROOMS_ANCHOR}
         aria-labelledby="all-rooms-title"
-        className={`scroll-mt-20 space-y-4 md:col-span-2 ${info === null ? "" : "lg:col-span-1 lg:col-start-1"}`}
+        className={`scroll-mt-20 space-y-4 md:col-span-2 ${info === null ? "lg:col-span-12" : "lg:col-span-8 lg:col-start-1"}`}
       >
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
           <div className="space-y-0.5">
@@ -230,11 +230,11 @@ export async function CatalogRooms({
         <RoomsInfoCard
           kind={info}
           countText={roomsInfoCountText(occupiedCount, unconfirmedCount) ?? ""}
-          className={info === "none" ? "scroll-mt-20 md:col-span-2 lg:col-span-1 lg:col-start-1" : "hidden lg:col-start-2 lg:block"}
+          className={info === "none" ? "scroll-mt-20 md:col-span-2 lg:col-span-8 lg:col-start-1" : "hidden lg:col-span-4 lg:col-start-9 lg:block"}
         />
       )}
 
-      <StatusGrid rooms={sortCatalogRooms(rooms)} className="md:col-span-2 lg:col-span-1 lg:col-start-1" />
+      <StatusGrid rooms={sortCatalogRooms(rooms)} className="md:col-span-2 lg:col-span-8 lg:col-start-1" />
     </div>
   );
 }
@@ -351,7 +351,7 @@ function CatalogFailed({ retryHref }: { retryHref: string }) {
       title={CATALOG_FAILED_TITLE}
       body={CATALOG_FAILED_BODY}
       retryHref={retryHref}
-      className="md:col-span-2 md:max-w-[560px]"
+      className="md:col-span-2 md:max-w-[560px] lg:col-span-12"
     />
   );
 }
