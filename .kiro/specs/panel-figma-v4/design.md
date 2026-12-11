@@ -1,0 +1,335 @@
+# Design — panel-figma-v4
+
+> **Status:** menunggu persetujuan pemilik repo bersama `requirements.md` dan `tasks.md`. Rincian bertanda **[turunan PFn]** berstatus asumsi sampai disetujui; pertanyaan Q1–Q6 di `requirements.md` memakai usulan bawaan sampai dijawab.
+>
+> **Data contoh:** contoh di berkas ini memakai `CONTOH-0x`, `Rp[HARGA]`, `[ALAMAT KOST]`, dan `[TANGGAL]`. Teks Figma yang dikutip hanya label antarmuka umum, nama lapisan, ukuran, dan warna.
+
+## 1. Sumber Figma
+
+File `v7vCY4ltGngOpNmjpXhWK8`, dibaca 11 Desember 2026 lewat Figma MCP (`get_metadata`, `get_screenshot`, dan `use_figma` baca saja). Tidak ada yang ditulis ke Figma untuk spec ini.
+
+| Node | Frame | Ukuran | Yang dibaca |
+| --- | --- | --- | --- |
+| `28:3` | HP · Masuk pengelola | 360 × 780 | teks, tombol |
+| `28:48` | HP · Beranda pengelola | 360 × 1.753 | tangkapan, tombol, warna |
+| `28:212` | HP · Daftar kamar pengelola | 360 × 1.316 | tangkapan, tombol, notifikasi |
+| `28:438` | HP · Ubah kamar CONTOH-03 | 360 × 2.423 | tangkapan, tombol |
+| `82:496` | HP · Tambah kamar | 360 × 1.290 | teks, tombol |
+| `83:518` | HP · Menu Lainnya | 360 × 807 | teks |
+| `29:278` | Desktop · Beranda pengelola | 1280 × 1.224 | tangkapan, tombol |
+| `85:1358` | Desktop · Daftar kamar | 1280 × 1.174 | tata letak, tombol |
+| `86:744` | Desktop · Ubah kamar | 1280 × 1.455 | tata dua kolom, tombol |
+| `86:1160` | Desktop · Tambah kamar | 1280 × 1.060 | tata dua kolom, tombol |
+| `27:32` (di `22:39`) | Komponen panel v4 | 402 × 567 | `v4/Segmen status` `27:82` (Pilihan=Tersedia/Terisi/Belum, 304 × 57), `v4/Baris kamar panel` `27:83` |
+
+Deskripsi komponen di Figma yang menjadi aturan: `v4/Baris kamar panel` "Ketuk segmen untuk mengubah status langsung; ketuk baris untuk membuka form kamar" (R10.7, R11).
+
+Audit Figma `log-2046` (setelah perbaikan 11 Desember 2026): teks terkecil 12 px, kontras teks terendah 5,14:1, target sentuh 44 px, batas komponen terendah 3,50:1, 0 data situs. Huruf di semua frame: Poppins Regular, Medium, SemiBold, Bold.
+
+Ketidaksesuaian Figma yang dikoreksi di spec ini:
+
+| Figma | Koreksi | Kriteria |
+| --- | --- | --- |
+| Chip aktif "Semua 12" biru berisi; chip pilihan "Rumah depan" dan "Non-AC" biru berisi | Lembut (Q1) | R3.2 |
+| Kartu "Lihat katalog publik" biru berisi di menu samping, bersama "Tambah kamar" Biru di layar yang sama | Lembut (Q1) | R3.4 |
+| Lingkaran hiasan `#3B82F6` di kepala beranda HP dan kartu Promosikan menimpa teks putih (3,68:1) | Lingkaran digeser atau dipotong supaya tidak di belakang teks; ikon putih boleh | R4.3 |
+| "Perlu perhatian" berisi butir per kamar tersedia ("CONTOH-01 tersedia") dan urutan lain | Satu butir berisi jumlah; urutan K7 | R8.2 |
+| Ikon petir di isian harga | Ikon uang (K14) | R12.1 |
+| Chip dan segmen "Belum" | Nama aksesibel "Belum terkonfirmasi" | R3.3, R10.2 |
+| Frame ubah kamar tanpa isian Nama kamar | Isian Nama tetap (K9) | R13.8 |
+| Menu samping 8 butir dengan "Bagikan & poster" | Disamakan dengan HP: Ringkasan ditambah, Bagikan dan Poster dua butir (K10) | R5.3 |
+| Kepala Daftar kamar menyebut "12 kamar tampil di katalog" | Jumlah dari data | R10.1 |
+
+## 2. Token
+
+### 2.1 Token akar v4
+
+Satu `@theme` di `web/app/globals.css` untuk seluruh situs (K2). Nilai baru sama dengan timpaan publik sekarang (`web/lib/public-theme.ts`), jadi halaman publik tidak berubah (R17).
+
+| Token | Nilai sekarang (akar, panel) | Nilai baru | Asal |
+| --- | --- | --- | --- |
+| `page` | #F6F4EF | #F4F7FE | `v4/latar` |
+| `card-line` | #E3DED4 | #E2E8F0 | `v4/garis` (hiasan saja) |
+| `control-line` | #8C8475 | #7B8AA3 | `v4/kontrol` |
+| `ink` | #1E2A2B | #0F172A | `v4/tinta` |
+| `ink-2` | #4A5455 | #475569 | `v4/tinta-2` |
+| `ink-3` | #5B6566 | #5A6A80 | `v4/tinta-3` |
+| `accent` | #0E6B5E | #FFC83D | `v4/kuning` |
+| `accent-hover` | #0A4F45 | #FFD466 | `public-figma-v4` FV7 |
+| `available-bg` / `available-ink` | #E3F1EE / #0B5A4F | #DCFCE7 / #166534 | `v4/tersedia-bg` / `v4/tersedia` |
+| `occupied-bg` / `occupied-ink` | #3E4747 / #FFFFFF | #E2E8F0 / #334155 | `v4/terisi-bg` / `v4/terisi` |
+| `occupied-soft-bg` / `occupied-soft-ink` | #E4E6E5 / #2B3434 | #E2E8F0 / #334155 | sama |
+| `unconfirmed-bg` / `unconfirmed-line` / `unconfirmed-ink` | #FFF6D6 / #9A7300 / #5F4700 | #FFF7E6 / #B45309 / #92400E | `v4/belum-*` |
+| `inactive-bg` | #EEEBE5 | #F1F5F9 **[turunan PF1]** | latar bagian "Tidak aktif"; dibedakan juga oleh judulnya |
+| `panel-bg`, `panel-ink`, `panel-label` | #1E2A2B, #FFFFFF, #B9C3C3 | dihapus | kepala lama hilang (R5.1) |
+
+Token yang tetap: `surface`, `simulated-bg`, `simulated-ink`, `error-bg`, `error-ink`, `placeholder-a`, `placeholder-b`, `placeholder-ink` (dipakai `map-preview.tsx` dan `photo-placeholder.tsx` publik), `primary`, `primary-strong`, `primary-soft`, `navy`, `photo`, `photo-ink`, bayangan. Komentar "tidak dipakai panel" pada token biru dihapus. Gambar mini kamar panel memakai `photo`/`photo-ink` seperti Figma.
+
+Sesudah perubahan ini, semua entri `PUBLIC_THEME_OVERRIDES` sama dengan nilai akar, jadi `web/lib/public-theme.ts` dan `style={publicThemeStyle}` dihapus (R1.2). `data-theme="public"` tetap, karena aturan CSS khusus publik (sorot ketuk, `touch-action`, `scroll-padding`) memakainya.
+
+### 2.2 Pemetaan kelas `accent`
+
+Di panel dan halaman galat akar, `accent` sekarang berarti teal untuk tombol utama, tautan, harga, dan garis aktif. Setelah token berubah, `accent` menjadi kuning, jadi kelasnya dipetakan di commit yang sama (R1.5):
+
+| Kelas lama (panel, galat) | Kelas baru |
+| --- | --- |
+| `bg-accent text-surface` / `text-white` | kelas tombol Biru (`bg-primary text-surface hover:bg-primary-strong`) |
+| `hover:bg-accent-hover` | `hover:bg-primary-strong` |
+| `text-accent`, `hover:text-accent-hover` | `text-primary`, `hover:text-primary-strong` |
+| `border-accent`, `ring-accent`, `outline-accent`, `accent-[color]` | `border-primary`, `ring-primary`, `outline-primary` |
+
+Sekitar 25 berkas (`log-2053` bagian 9; grep 11 Desember 2026: 55 kemunculan di 30 berkas, 4 di antaranya publik dan tidak diubah). Penggantian mekanis satu baris per tempat boleh lewat skrip (`CLAUDE.md` bagian 2), dengan `git diff` diperiksa sebelum commit dan skripnya dicatat di catatan uji. Berkas publik (`components/catalog/*`) tidak ikut, karena di sana `accent` memang kuning.
+
+### 2.3 Fokus dan pil status
+
+- Satu aturan akar: `:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }` dan `:is(.on-primary, .on-navy) :focus-visible { outline-color: var(--color-surface); }`. Aturan `[data-theme="public"]` yang sama dihapus (R4.5).
+- Aturan pil `[data-theme="public"] span[data-status]` (12/16, 500, 0,2 px, padding `4px 10px 4px 8px`) berlaku untuk semua `span[data-status]` **[turunan PF8]**, sehingga pil panel sama dengan `v4/Status`. `StatusPill` tidak berubah kelasnya.
+
+### 2.4 Huruf
+
+`web/lib/fonts/public-font.ts` (Poppins 400/500/600/700, `latin`, `swap`, `--font-poppins`) dipasang sekali di `web/app/layout.tsx` **[turunan PF2]**, sehingga panel, masuk, halaman galat, dan publik memakai berkas yang sama. `--font-sans` menunjuk ke `--font-poppins`; `--font-public` tetap sebagai alias. `web/lib/fonts/panel-font.ts`, variabel Plus Jakarta, dan pemasangan di `app/pengelola/layout.tsx` dan `app/(public)/layout.tsx` dihapus. Skala huruf mengikuti tabel `public-figma-v4` design 4.1; label panel 13/18, isi 15/24, judul halaman HP 26/34 (Figma "Lainnya", "Kamar") dan desktop 30/38.
+
+## 3. Tabel kontras
+
+Hitungan WCAG 2.x (luminans relatif sRGB), 11 Desember 2026. Minimum: teks 4,5:1, batas komponen 3:1. Pasangan yang sama dengan halaman publik diambil dari `public-figma-v4` design 3 dan `docs/tampilan.md`; pasangan baru ditandai **baru**. Tabel ini menjadi satu tabel "Pasangan warna" di `docs/tampilan.md` dan dibaca `design-tokens.test.ts`.
+
+### 3.1 Teks
+
+| Teks | Latar | Kontras | Hasil | Pemakaian panel |
+| --- | --- | --- | --- | --- |
+| tinta #0F172A | putih | 17,85 | lulus | judul, isi, kode kamar |
+| tinta #0F172A | latar #F4F7FE | 16,65 | lulus | isi di bidang latar |
+| tinta-2 #475569 | putih | 7,58 | lulus | keterangan baris, label tab tidak aktif |
+| tinta-3 #5A6A80 | putih | 5,51 | lulus | waktu "Diperbarui", petunjuk isian |
+| tinta-3 #5A6A80 | latar #F4F7FE | 5,14 | lulus | keterangan di latar |
+| putih | biru #2563EB | 5,17 | lulus | tombol Biru, tab aktif, kepala beranda HP, kartu Promosikan |
+| biru #2563EB | putih | 5,17 | lulus | harga, tautan mandiri, "Lihat semua" |
+| biru-tekan #1D4ED8 | biru-muda #E8EFFE | 5,81 | lulus | tombol Lembut, chip aktif, lencana "Internal", segmen verifikasi terpilih |
+| biru #2563EB | biru-muda #E8EFFE | 4,48 | **gagal** | tidak dipakai untuk teks |
+| tinta #0F172A | kuning #FFC83D | 11,55 | lulus | tombol Kuning, lencana jumlah "Perlu perhatian" |
+| kuning #FFC83D | navy #0F1E4A | 10,42 | lulus | **baru**: teks "Urungkan" |
+| putih | navy #0F1E4A | 16,09 | lulus | teks notifikasi |
+| tersedia #166534 | tersedia-bg #DCFCE7 | 6,49 | lulus | segmen dan pil Tersedia |
+| terisi #334155 | terisi-bg #E2E8F0 | 8,40 | lulus | segmen dan pil Terisi |
+| belum #92400E | belum-bg #FFF7E6 | 6,65 | lulus | segmen dan pil Belum terkonfirmasi |
+| simulasi #5E2A7E | simulasi-bg #F5EEFA | 8,77 | lulus | label "Simulasi" |
+| error #8A2414 | putih / latar | 8,96 / 8,36 | lulus | pesan gagal |
+| foto-tinta #3B4A63 | foto #D6E2F5 | 6,85 | lulus | gambar mini tanpa foto |
+| tinta #0F172A | tidak aktif #F1F5F9 | 16,29 | lulus | **baru**: bagian "Tidak aktif" |
+| tinta-2 #475569 | tidak aktif #F1F5F9 | 6,92 | lulus | **baru** |
+| tinta-3 #5A6A80 | tidak aktif #F1F5F9 | 5,03 | lulus | **baru** |
+| biru #2563EB | tidak aktif #F1F5F9 | 4,72 | lulus | **baru**: harga di baris tidak aktif |
+| putih | `#3B82F6` (lingkaran hiasan) | 3,68 | **gagal** | **baru**: tidak boleh di belakang teks (R4.3) |
+
+### 3.2 Batas komponen
+
+| Batas | Terhadap | Kontras | Hasil | Pemakaian panel |
+| --- | --- | --- | --- | --- |
+| kontrol #7B8AA3 | putih | 3,50 | lulus | kolom isian, chip biasa, wadah segmen, kotak centang kosong |
+| kontrol #7B8AA3 | latar #F4F7FE | 3,26 | lulus | wadah segmen di latar |
+| kontrol #7B8AA3 | tidak aktif #F1F5F9 | 3,19 | lulus | **baru**: segmen di bagian "Tidak aktif" |
+| biru #2563EB | putih | 5,17 | lulus | tombol Garis, kotak centang terisi, kolom saat fokus, garis putus "Tambah" foto |
+| biru-muda #E8EFFE | biru #2563EB | 4,48 | lulus | **baru**: tombol Lembut "Poster" di kartu Promosikan |
+| kuning #FFC83D | biru #2563EB | 3,34 | lulus | tombol Kuning "Bagikan" di kartu Promosikan |
+| kuning #FFC83D | navy #0F1E4A | 10,42 | lulus | **baru**: garis "Urungkan" |
+| tersedia #166534 | putih | 7,13 | lulus | garis segmen Tersedia terpilih |
+| terisi #334155 | putih / terisi-bg | 10,36 / 8,40 | lulus | **baru**: garis segmen Terisi terpilih |
+| belum-garis #B45309 | belum-bg #FFF7E6 | 4,71 | lulus | garis putus segmen Belum terpilih |
+| tinta (fokus) | putih / latar | 17,85 / 16,65 | lulus | penanda fokus |
+| putih (fokus) | biru / navy | 5,17 / 16,09 | lulus | penanda fokus di kepala biru, Promosikan, notifikasi |
+| ikon putih | `#3B82F6` | 3,68 | lulus | ikon Keluar di atas lingkaran hiasan |
+| kuning #FFC83D | putih | 1,55 | **gagal** | lencana jumlah bukan kontrol; informasinya dibawa teks tinta 11,55:1 (hiasan, `docs/tampilan.md` "Pengecualian") |
+| garis #E2E8F0 | putih | 1,23 | **gagal** | hanya garis kartu (hiasan) |
+
+Terendah: teks 4,72:1 (biru di atas `inactive-bg`), batas 3,19:1 (kontrol di atas `inactive-bg`).
+
+## 4. Tombol, chip, dan segmen
+
+- **Fungsi kelas bersama [turunan PF9]:** isi `web/components/catalog/public-button.ts` (`publicButtonClass`, varian Biru/Garis/Kuning/Lembut, ukuran Besar/Sedang) dipindah ke `web/components/ui/button-class.ts` dengan nama netral (`buttonClass`). `public-button.ts` mengekspor ulang nama lama dengan kelas yang persis sama, jadi halaman publik tidak berubah (R17.3).
+- **Chip:** `chipClass({ active })`. Biasa: latar putih, garis 1 px `control-line`, teks tinta, 44 px. Aktif: Lembut (`primary-soft`, teks `primary-strong`, garis 1,5 px `primary-strong`) (Q1). Chip pilihan (radio Letak, Pendingin) memakai kelas yang sama pada label radio asli.
+- **Segmen status `RoomStatusSegment`:** wadah `page` bergaris `control-line`, tiga tombol `role="radio"` dalam `role="radiogroup"` berlabel "Status kamar [kode]", masing-masing minimal 44 px. Terpilih: Tersedia `available-bg` dengan garis 1,5 px `available-ink`; Terisi `occupied-soft-bg` dengan garis 1,5 px `occupied-soft-ink`; Belum `unconfirmed-bg` dengan garis putus 1,2 px `unconfirmed-line`. Ikon centang, gembok, info dari `icons.tsx`. Tombol panah kiri/kanan berpindah pilihan tanpa menyimpan; Enter/Spasi menyimpan **[turunan PF11]**.
+- **Segmen verifikasi** (Q5): komponen yang sama bentuknya dengan dua pilihan (Draf, Terverifikasi); terpilih bergaya Lembut.
+- **Ikon baru:** uang (harga, K14), Lainnya (empat kotak), Indikator (batang), Keluar (panah keluar), mata (Lihat publik). Hanya ditambahkan ke `icons.tsx`; ikon lama tidak berubah.
+- **`form-styles.ts`:** kolom 48 px, sudut 12, latar `page`, garis 1 px `control-line`, ikon di kiri, fokus garis `primary`; label 13/18 berat 500; petunjuk 12/16 `ink-3`; isian terkunci (kode) dengan ikon gembok dan latar `primary-soft`.
+
+## 5. Pemetaan tombol per layar
+
+Satu tombol isi (Biru atau Kuning) paling banyak terlihat per layar (R3.4). Penanda halaman aktif di navigasi tidak dihitung (Q1). Koreksi terhadap Figma ditandai *koreksi*.
+
+| Layar | Tombol isi | Garis | Lembut / tautan / lain |
+| --- | --- | --- | --- |
+| Masuk (`28:3`) | "Masuk" (Biru Besar); mode reset: "Kirim tautan atur ulang" | — | "Lupa kata sandi?", "Kembali ke masuk" (tautan); tampilkan kata sandi (ikon 44) |
+| Beranda HP (`28:48`) | "Bagikan" Kuning di kartu Promosikan (di atas biru) | — | "Poster" (Lembut); Aksi cepat (kartu putih); Keluar (ikon putih di kepala biru); butir "Perlu perhatian" (baris tautan); tab aktif (penanda) |
+| Beranda desktop, layar 1 (`29:278`) | "Tambah kamar" (Biru Sedang) | — | chip kartu Kamar (Lembut aktif, *koreksi*); ubah per baris (Lembut ikon 44); "Lihat semua" (tautan); "Lihat katalog publik" (Lembut, *koreksi*); butir menu aktif (penanda) |
+| Beranda desktop, layar berikutnya | "Bagikan" Kuning di kartu Promosikan | — | "Poster" (Lembut); "Lihat katalog publik" (Lembut) |
+| Daftar kamar HP (`28:212`) | "Tambah" (Biru Sedang) | "Tampilkan kamar nonaktif (N)"; "Urungkan" (garis kuning di atas navy) | chip (Lembut aktif, *koreksi*); panah baris (Lembut ikon 44); segmen (warna status); tutup notifikasi (ikon) |
+| Daftar kamar desktop (`85:1358`) | "Tambah kamar" (Biru Sedang) | sama dengan HP | sama dengan HP; ubah per baris (Lembut ikon) |
+| Tambah kamar HP/desktop (`82:496`, `86:1160`) | "Simpan kamar" (Biru Besar, bilah menempel) | — | chip Letak dan Pendingin (Lembut terpilih, *koreksi*); kotak centang (kontrol, bukan tombol); Kembali (ikon) |
+| Ubah kamar HP/desktop (`28:438`, `86:744`) | "Simpan perubahan" (Biru Besar, bilah menempel) | "Nonaktifkan", "Ya, nonaktifkan", "Aktifkan kembali", "Simpan tanggal" (Q4), "Tambah" foto (garis putus), tombol foto (urutan, hapus, simpan teks alternatif, muat ulang), simulasi harga | "Lihat publik" (Lembut); segmen status dan verifikasi; chip (Lembut terpilih) |
+| Lainnya HP (`83:518`) | — | — | baris menu (tautan 56 px), "Lihat katalog" (baris, tab baru), Keluar (baris) |
+| Notifikasi | — | "Urungkan" | tutup (ikon 44) |
+| Halaman panel tanpa frame (Indikator, Ringkasan, Chatbot, FAQ, Perawatan, Bagikan, Poster, Profil kost) | tombol utama yang sekarang `bg-accent` (Biru), satu per layar; "Cetak" poster dan "Salin teks" (K12) | tombol sekunder | tautan |
+
+Test e2e "satu tombol isi per layar panel" (pola `web/e2e/one-filled-button.spec.ts`): di 5 ukuran, setiap layar panel digulir per tinggi layar; dihitung elemen terlihat berperan tombol atau tautan dengan latar terhitung `primary` atau `accent`, kecuali yang ber-`aria-current="page"` di navigasi.
+
+## 6. Komponen per halaman
+
+Tidak ada `web/components/catalog/*` yang diimpor panel (R17.3). Yang tidak boleh berubah perilakunya: `admin-gate.tsx`, `sign-out-button.tsx` (hanya kelas), `action-client.ts`, semua aksi di `actions.ts`, `lib/server/*`.
+
+### 6.1 Layout dan navigasi
+
+- `web/app/pengelola/(panel)/layout.tsx`: `PanelNav` dan `<main>`; `< 1024` isi `max-w-[640px] mx-auto` dengan ruang bawah setinggi navigasi; `>= 1024` grid `256px 1fr` dengan isi `max-w-[960px]`.
+- `web/components/panel/panel-nav.tsx` (klien, `usePathname`, tanpa data): navigasi bawah (`lg:hidden`, `fixed bottom-0`, 4 tab 64 px, ikon di atas label 12 px, tab aktif berpil biru 56 × 32 di belakang ikon) dan menu samping (`hidden lg:flex`, butir 44 px, aktif biru berisi, kartu Lembut "Lihat katalog publik", Keluar di dasar). `aria-label="Navigasi panel"`. Navigasi bawah tidak dirender di `/pengelola/kamar/baru` dan `/pengelola/kamar/[code]` pada `< 1024` **[turunan PF4]**.
+- Tab aktif: `/pengelola` (persis) Beranda; awalan `/pengelola/kamar` Kamar; awalan `/pengelola/indikator` Indikator; selain itu Lainnya.
+- `prefetch={false}`: Ringkasan, Chatbot, Perawatan (sama dengan kepala lama), dan semua tautan `kamar/[code]`.
+- `web/components/panel/panel-header.tsx` dihapus; `sign-out-button.tsx` dipakai `PanelNav`, halaman Lainnya, dan kepala beranda HP.
+- `web/app/pengelola/(panel)/lainnya/page.tsx`: `AdminGate`, H1 "Lainnya", keterangan, daftar baris (ikon dalam kotak Lembut 40 px sebagai hiasan, label 15 px, panah), "Lihat katalog" `target="_blank" rel="noopener"` dengan keterangan "Membuka katalog publik di tab baru", Keluar.
+
+### 6.2 Beranda
+
+- `page.tsx`: `Promise.all` atas `listAdminRooms()` (wajib) dan pembacaan tambahan yang masing-masing dibungkus `settle()` (hasil `{ ok: true, value } | { ok: false }`): `listOpenMaintenanceLogs()`, `listAdminFaqEntries()`, `getKostProfile()`, `listWhatsappClickDaysWindow(now)`, `getMostAskedRooms(now)`. Satu `now` untuk semuanya.
+- `web/lib/panel-attention.ts` (murni): `buildAttentionItems({ summary, maintenance, faq, profile, todayWib })` mengembalikan butir berurutan K7 dengan `kind`, teks, `href`, `prefetch`, dan `failed`. `countDraftFaq(entries)` = entri `active` dengan `status !== "verified"` **[turunan PF6]**.
+- `web/lib/whatsapp-click-total.ts` (murni): `sumWhatsappClicks(days)` = jumlah `bySource` semua hari dalam jendela.
+- `dashboard-view.tsx` disusun ulang:
+  - HP: kepala biru (nama kost, "Halo, Pengelola", tanggal, waktu angka, ikon Keluar Q6), tiga kotak status, kartu Klik WA, "Perlu perhatian", Aksi cepat, "Paling banyak ditanyakan", Promosikan;
+  - desktop: kepala putih dengan "Tambah kamar", empat kotak (Tersedia "dari N kamar katalog", Belum terkonfirmasi, Terisi, Klik WA), lalu dua kolom: kartu Kamar (Q2) di kiri, dan "Perlu perhatian", "Paling banyak ditanyakan", Promosikan di kanan.
+- `web/components/dashboard/panel-most-asked.tsx`: kode kamar, batang (`primary` di atas `primary-soft`, hiasan; angka "N klik" sebagai teks), sumber dan periode dari `MostAskedRooms`, pesan kosong `MOST_ASKED_EMPTY_MESSAGE`, label Simulasi bila `isSimulated`.
+- Kartu Kamar desktop (Q2): 6 kamar katalog dengan `statusUpdatedAt` terbaru; kolom Kamar (gambar mini, kode, tipe · AC · letak), Harga, Status (pil), Diperbarui, ubah (ikon 44, `prefetch={false}`); chip "Semua N", "Tersedia N", "Terisi N", "Belum N" sebagai tautan ke `/pengelola/kamar?status=…`.
+- Yang dihapus dari beranda: 10 tautan, `<details>` kamar tersembunyi, pengingat tanggal lewat, kartu kelengkapan, kartu perawatan, keterangan simulasi (semuanya pindah ke "Perlu perhatian" atau daftar kamar).
+
+### 6.3 Daftar kamar
+
+- `kamar/page.tsx` membaca `searchParams.status` lewat `parsePanelStatusFilter` (`web/lib/panel-status-filter.ts`, murni): `tersedia` → `available`, `terisi` → `occupied`, `belum` → `unconfirmed`, lainnya `null`; `panelStatusFilterHref(status)`.
+- `room-list.tsx`: chip saringan (baris gulir mendatar di HP dengan `overflow-x-auto`, tanpa memotong target), keterangan "Ketuk status untuk mengubah langsung. Ketuk baris untuk ubah data dan foto.", bagian katalog tersaring, "Kamar draf" (tidak tersaring), `<details>` nonaktif (tidak tersaring, `inactive-bg`).
+- Baris HP (`27:83`): kartu putih; atas: tautan (gambar mini 56 px, kode, tipe · AC · letak, harga) dan tombol panah 44 px yang keduanya menaut ke Ubah; bawah: `RoomStatusSegment`; kaki: "Diperbarui [waktu]" dan label. Baris desktop: tabel dengan kolom Kamar, Harga, Status (segmen 304 px), Diperbarui, ubah. Satu elemen tautan per baris untuk pembaca layar; panah adalah bagian tautan yang sama atau `aria-hidden` **[turunan PF12]**.
+- `RoomCounts` tidak lagi dipakai di halaman ini (tetap dipakai beranda bila perlu).
+
+### 6.4 Ubah status dan notifikasi
+
+- `RoomStatusSegment` (klien): props `code`, `status`, `availableFrom`; `useOptimistic` atau state lokal untuk pilihan; `callAction(setRoomStatusAction, { code, status })`; lalu `router.refresh()`.
+- `web/components/panel/status-toast.tsx` (klien): satu notifikasi untuk seluruh halaman lewat konteks di layout **[turunan PF13]**; wilayah `aria-live="polite"` selalu ada; pesan error di dalam `role="alert"`. HP: menempel di atas navigasi bawah, selebar isi; desktop: pojok kanan bawah 420 px (`85:1358`). Hilang saat ditutup, saat segmen lain disimpan (diganti), atau saat `usePathname` berubah.
+- `web/lib/undo-status.ts` (murni): `undoStatusInput(prev, todayWib)` mengembalikan `{ status: prev.status, availableFrom }` dengan `availableFrom = prev.availableFrom` bila `prev.status === "occupied"` dan tanggal itu `>= todayWib`, selain itu tanpa tanggal; plus `dateDropped: boolean` untuk teks notifikasi.
+
+### 6.5 Tambah dan ubah kamar
+
+- `room-form.tsx`: susunan kartu Figma; chip radio untuk letak dan pendingin; `facility-fields.tsx` sebagai kotak centang dua kolom; bilah menempel (`sticky bottom-0`, putih berbayang `shadow-bar`) berisi tombol submit, di dalam elemen `<form>` yang sama.
+- `kamar/[code]/page.tsx`: kepala; HP satu kolom urutan R13.1; desktop `grid-cols-[1fr_380px]` (`86:744`). `StatusControl` diganti `RoomStatusSegment` ditambah isian tanggal tersedia dan "Simpan tanggal" (Q4) yang memanggil `setRoomStatusAction({ code, status: "occupied", availableFrom })`. `RoomEditForm` membawa bilah "Simpan perubahan" dengan "Terakhir disimpan [updatedAt WIB]". Segmen status berada di luar elemen `<form>` data, sehingga `router.refresh()` setelah status tersimpan tidak mengosongkan isian yang belum disimpan (state klien tetap; diuji, R13.5).
+- `VerificationControl` menjadi segmen dua pilihan (Q5), memakai `updateRoomAction` yang sama.
+- `ActivityControl`, `PhotoManager`, `RoomPriceEstimateSection`, `SimulatedBadge`, `SourceNote`: perilaku tetap, kelas v4.
+
+### 6.6 Masuk
+
+`masuk/page.tsx`, `login-form.tsx`, `password-field.tsx`, `password-reset-fields.tsx`, `sign-in-fields.tsx`: kartu di tengah (logo biru 48 px, nama, "Panel pengelola"), judul, keterangan, kolom v4, "Lupa kata sandi?" tautan biru 44 px, tombol Biru Besar, catatan kaki. Teks dan pesan tidak berubah kecuali judul dan keterangan yang sudah ada.
+
+### 6.7 Halaman panel tanpa frame
+
+Hanya kelas: pemetaan bagian 2.2, `buttonClass`, `chipClass`, `form-styles` v4, kartu putih sudut 16–20 bergaris `card-line`. Tombol cetak (`print-button.tsx`) dan "Salin teks" (`share-available-rooms.tsx`) memakai Biru (K12). `app/icon.svg`: `#0E6B5E` menjadi `#2563EB`.
+
+## 7. Data
+
+### 7.1 Bacaan beranda
+
+| Bacaan | Fungsi | Dipakai untuk | Bila gagal |
+| --- | --- | --- | --- |
+| Kamar | `listAdminRooms()` + `summarizeDashboard()` | kotak status, butir 1, 3, 6, 7, kartu Kamar desktop | tampilan gagal beranda yang ada (R7.6) |
+| Perawatan | `listOpenMaintenanceLogs()` | butir 2 | butir "Perawatan belum bisa dimuat" |
+| FAQ | `listAdminFaqEntries()` | butir 4 | butir "Entri FAQ belum bisa dimuat" |
+| Profil kost | `getKostProfile()` | butir 5 (`officialDataFrom`) | butir "Profil kost belum bisa dimuat" |
+| Klik WA | `listWhatsappClickDaysWindow(now)` | kartu Klik WA | pesan gagal di kartu, bukan 0 |
+| Paling banyak ditanyakan | `getMostAskedRooms(now)` | kartu "Paling banyak ditanyakan" | pesan gagal di kartu |
+
+Tidak ada koleksi, field, atau indeks baru. `getMostAskedRooms` memanggil `listPublicRooms()`; sumbernya sama dengan katalog publik.
+
+### 7.2 Akibat "Urungkan" (K4)
+
+| Hal | Setelah ubah status | Setelah "Urungkan" |
+| --- | --- | --- |
+| `status` | status baru | status sebelumnya |
+| `availableFrom` | kosong (selain terisi), atau kosong untuk Terisi dari daftar (K5) | tanggal sebelumnya bila belum lewat (WIB); kosong bila sudah lewat, dan notifikasi menyebutnya |
+| `statusUpdatedAt` / `updatedAt` | waktu server | waktu server urungkan (tidak kembali ke waktu lama) |
+| `statusSource` | "manager" (kamar simulasi tetap simulasi) | sama |
+| `roomStatusEvents` | satu event | event kedua; indikator hunian mencatat dua perubahan (keterbatasan) |
+| Revalidasi | katalog dan halaman kamar | sama |
+
+## 8. Penanganan error dan jalur cadangan
+
+| Keadaan | Perilaku |
+| --- | --- |
+| Tanpa sesi atau tanpa claim admin, termasuk `/pengelola/lainnya` | 307 ke `/pengelola/masuk` (`AdminGate`); aksi ditolak `adminAction()`. |
+| Sesi habis saat ubah status atau "Urungkan" | `callAction` menampilkan pesan sesi dan tautan masuk; data tidak berubah. |
+| Firestore gagal membaca kamar (beranda) | Tampilan gagal beranda yang ada; tidak ada angka 0. |
+| Firestore gagal membaca kamar (daftar) | `LoadFailed` dengan "Coba lagi". |
+| Bacaan tambahan beranda gagal | Hanya kartu atau butir itu menampilkan pesan gagal (tabel 7.1). |
+| Simpan status dari daftar gagal | Segmen kembali ke status tersimpan; notifikasi `role="alert"` dengan pesan server; tanpa "Urungkan". |
+| "Urungkan" gagal | Status tetap yang baru; pesan gagal; "Urungkan" tetap ada. |
+| Tanggal tersedia sebelumnya sudah lewat saat "Urungkan" | Status dikembalikan tanpa tanggal; notifikasi menyebutnya. |
+| Tanggal tersedia di luar rentang (Ubah kamar) | Ditolak dengan pesan yang ada. |
+| Verifikasi tanpa harga | Ditolak dengan pesan isi harga; segmen kembali. |
+| `kost-ml` mati atau timeout | Kartu perkiraan harga gagal seperti sekarang; panel lain tetap berfungsi. |
+| JavaScript mati | Navigasi, saringan, `<details>`, dan tautan tetap jalan; segmen nonaktif; halaman masuk menampilkan `<noscript>`. |
+| Saringan tanpa hasil | Keadaan kosong dan tautan "Semua". |
+| Kamar tidak ditemukan | Tampilan tidak ditemukan panel, gaya v4. |
+| Belum ada kamar | "Belum ada kamar." dan ajakan menambah kamar. |
+
+## 9. Strategi uji
+
+Gerbang setiap task `web`: `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, `npm run test:e2e`, dengan log di `F:\kost-scratch\` (nomor log berlanjut). Test tampilan lama yang diganti dicatat bersama padanannya di `docs/testing/panel-figma-v4.md` pada commit yang sama.
+
+### 9.1 Test perilaku yang tetap lulus (selektor boleh disesuaikan, maknanya tidak)
+
+- Sesi: `sign-in.spec.ts`, `sign-out.spec.ts` (kecuali `:57`), `proxy.spec.ts`, `panel-page.spec.ts`; unit `panel-pages-guard`, `panel-actions-guard`, `sign-in-*`, `sign-out-notice`, `no-sign-up`; emulator `masuk-action`, `panel-sign-out`, `room-actions`, `photo-actions`.
+- Kamar: `rooms-panel.spec.ts` (perilaku), `rooms-photos.spec.ts`, `photo-upload-body.spec.ts`, `hidden-rooms.spec.ts`, `main-flow.spec.ts`, `catalog-reach.spec.ts` (tanggal tersedia), `price-prediction.spec.ts`; unit `room-form`, `room-format`, `photos`, `photo-resize`, `photo-upload-messages`.
+- Beranda dan wawasan: `dashboard.spec.ts`, `owner-insights.spec.ts`, `business-indicators.spec.ts`, `maintenance-log.spec.ts`, `most-asked.spec.ts`; unit `room-dashboard`, `owner-insights`, `maintenance-log`, `indicators-view`, `room-completeness`; emulator `room-dashboard`.
+- Promosi dan FAQ: `room-promotion.spec.ts`, `kost-faq.spec.ts` (perilaku panel `:385`); unit `room-promotion-view`.
+- Cache: `standalone-prefetch.spec.ts`, `standalone-restart.spec.ts`.
+
+### 9.2 Test yang diganti
+
+Tampilan panel:
+
+| Berkas | Diganti dengan |
+| --- | --- |
+| `e2e/sign-out.spec.ts:57` (latar kepala `rgb(30, 42, 43)`) | Keluar dari menu samping dan dari Lainnya; tidak ada kepala gelap |
+| `e2e/rooms-panel.spec.ts:199`, `:242`, `:249`, `:254` (latar tidak aktif, garis putus draf) | latar `inactive-bg` v4, garis putus `unconfirmed-line` pada segmen Belum |
+| `tests/design-tokens.test.ts` | satu tabel token dan pasangan (bagian 2–3) |
+| `tests/dashboard-view.test.ts` (14) | susunan beranda v4, `buildAttentionItems`, kartu Klik WA |
+| `tests/room-list-hidden.test.ts` (5) | daftar v4 dengan bagian draf dan nonaktif tidak tersaring |
+| `tests/manager-guide.test.ts` (rujukan `panel-header.tsx` dan `*_LINK_TEXT` beranda) | rujukan ke `panel-nav.tsx`, halaman Lainnya, dan teks beranda baru; panduan diperbarui di commit yang sama |
+
+Pernyataan tentang panel di dalam berkas test publik (pengecualian R17.2; bagian publik berkas-berkas ini tidak diubah):
+
+| Berkas | Diganti dengan |
+| --- | --- |
+| `e2e/public-refresh.spec.ts:147` (bagian panel: "Belum terkonfirmasi" tetap kuning di panel) | pil Belum panel sama dengan publik (v4) |
+| `e2e/public-refresh.spec.ts:202` ("the manager panel keeps the shared teal accent") | panel memakai `primary` dan token akar v4 |
+| `e2e/public-figma-v4.spec.ts:1538` (pil panel 13 px dan "Terisi" gelap) | pil panel 12/16 dan "Terisi" v4 |
+| `e2e/fonts.spec.ts:149`, `:154` (panel hanya Plus Jakarta) | panel dan masuk hanya Poppins dari `/_next/static/media`, tanpa host Google |
+| `e2e/responsive-public.spec.ts` sekitar `:1003` (halaman masuk tanpa `theme-color`) | diperiksa ulang; diganti hanya bila pernyataannya tentang warna panel |
+| `e2e/catalog.spec.ts:280` (jumlah per status sama dengan kotak jumlah `/pengelola/kamar`) | sama, dibaca dari jumlah di chip saringan |
+
+Selektor perilaku yang berubah (makna sama):
+
+- "Simpan status" (kontrol status lama): `catalog-reach`, `dashboard`, `main-flow`, `maintenance-log`, `rooms-panel`.
+- "Tandai terverifikasi" / "Kembalikan ke draf": `kost-faq`, `main-flow`, `rooms-panel`.
+- `nav` "Menu panel" dan tautan kepala: `maintenance-log`, `rooms-panel`, `dashboard`, `main-flow`, `sign-out`, `room-promotion`.
+- Kamar tersembunyi di beranda: `dashboard`, `hidden-rooms`, `tests/emulator/room-dashboard.test.ts`.
+- Tautan beranda: `dashboard.spec.ts`.
+
+### 9.3 Test baru
+
+- Unit: `buildAttentionItems` (urutan K7, butir hanya bila ada, gagal per sumber, simulasi berlabel, lencana = jumlah butir); `countDraftFaq`; `sumWhatsappClicks`; `parsePanelStatusFilter` (nilai dikenal, kosong, tidak dikenal); `undoStatusInput` (tanggal belum lewat, hari ini, sudah lewat, status bukan terisi); `buttonClass` sama dengan `publicButtonClass`; `chipClass` 44 px dan Lembut aktif.
+- e2e: navigasi bawah dan menu samping (4 tab, `aria-current`, prefetch, tanpa navigasi bawah di Tambah/Ubah HP, tanpa data); `/pengelola/lainnya` 307 tanpa sesi; saringan tanpa JS; ubah status dari daftar, notifikasi, "Urungkan" berhasil, "Urungkan" dengan tanggal lewat, simpan gagal (Firestore emulator dimatikan atau permintaan diputus), "Urungkan" gagal, sesi habis; segmen nonaktif tanpa JS; isian Ubah kamar tidak hilang setelah status diketuk; satu tombol isi per layar panel di 5 ukuran; target 44 px (tab, chip, segmen, ikon, "Urungkan"); tanpa gulir mendatar di 5 ukuran; halaman publik tetap Poppins dan tanpa perubahan warna terhitung.
+
+### 9.4 Bukti visual
+
+Tangkapan `docs/panduan/` dibuat ulang dengan emulator dan data CONTOH di 360 px (dan 1280 px bila panduan memintanya). Tangkapan Figma tidak di-commit.
+
+## 10. Risiko
+
+- **Transisi warna:** begitu `accent` akar menjadi kuning, setiap `bg-accent text-surface` panel menjadi teks putih di atas kuning (1,55:1). Task 1 memetakan semua kelas `accent` panel dan halaman galat di commit yang sama, dan `design-tokens.test.ts` serta grep `accent` di `components/{panel,rooms,dashboard,indicators,promotion,sign-in}` dan `app/pengelola` menjadi pemeriksaannya.
+- **Isian hilang saat status diketuk di Ubah kamar:** `router.refresh()` merender ulang komponen server. Mitigasi: segmen di luar `<form>` data, form klien tetap terpasang (kunci sama), dan test e2e R13.5.
+- **Perubahan besar test e2e panel** (sekitar 150 test di 29 berkas membuka `/pengelola`): diganti per task di commit yang sama dengan padanannya, supaya gerbang tetap hijau.
+- **Test panel tidak stabil yang sudah dikenal:** `business-indicators` R4.1 (`ECONNRESET`), `rooms-photos` R8.7, `photo-upload-body` (status `null`). Bila muncul di gerbang, dilaporkan apa adanya dengan nama test.
+- **Huruf di layout akar:** halaman publik sudah memuat Poppins; memindahkannya ke akar tidak menambah berkas, tetapi halaman galat dan panel ikut memuatnya. Diperiksa `fonts.spec.ts`.
+- **Dua event indikator per "Urungkan":** indikator hunian menghitung perubahan yang dibatalkan. Diterima sebagai keterbatasan (K4) dan dicatat di `docs/tampilan.md` dan panduan.
+- **Notifikasi di layout:** konteks klien tanpa data; bila konteks tidak tersedia (misalnya JS mati), segmen tidak aktif dan tidak ada notifikasi.

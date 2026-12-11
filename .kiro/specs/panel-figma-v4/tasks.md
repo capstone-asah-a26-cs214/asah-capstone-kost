@@ -1,0 +1,92 @@
+# Tasks — panel-figma-v4
+
+> **Status:** menunggu persetujuan pemilik repo bersama `requirements.md` dan `design.md`. Belum ada task yang dimulai.
+>
+> **Aturan centang:** setiap task cukup kecil untuk satu commit. Task yang menyentuh `web` baru dicentang setelah `npx tsc --noEmit`, `npm run lint`, `npm run test:all`, dan `npm run test:e2e` di `web` lulus, dengan log tersimpan di `F:\kost-scratch\` (nomor log berlanjut). Bila ada kegagalan, nama test yang gagal dilaporkan dari log itu, dan task tidak dicentang. Test tampilan lama yang diganti dicatat bersama padanannya di `docs/testing/panel-figma-v4.md` pada commit yang sama.
+>
+> **Panduan:** setiap task yang mengubah teks antarmuka panel memperbarui `docs/panduan-pengelola.md` di commit yang sama, supaya `web/tests/manager-guide.test.ts` tetap lulus (K13). Tangkapan `docs/panduan/` dibuat ulang di Task 14.
+>
+> **Halaman publik:** setiap task menjalankan test publik tanpa mengubahnya; pengecualian hanya pernyataan tentang panel yang didaftar di `design.md` bagian 9.2 (R17).
+>
+> **Data:** semua contoh di kode, test, dan tangkapan memakai `CONTOH-0x`, `Rp[HARGA]` (atau angka sintetis yang jelas bukan harga asli), `[ALAMAT KOST]`, dan `[TANGGAL]`. Tarif yang disebut di wawancara tidak dipakai sebagai nilai bawaan atau contoh.
+>
+> **Pertanyaan:** task yang bergantung pada Q1–Q6 (`requirements.md`) dikerjakan dengan jawaban pemilik repo. Bila jawaban berbeda dari usulan bawaan, `requirements.md` dan `design.md` diperbarui lebih dulu.
+>
+> Tidak ada Server Action baru, perubahan Firestore, rules, kontrak API, atau deploy di spec ini.
+
+## Fondasi
+
+- [ ] **Task 1 — Token akar v4, pemetaan `accent`, dan fokus satu aturan**
+  - Requirement: R1.1–R1.8, R4.1, R4.2, R4.5, R17.1, R17.2.
+  - Berkas: `docs/tampilan.md` (satu tabel token dan pasangan dulu), `web/app/globals.css`, hapus `web/lib/public-theme.ts` dan pemakaiannya di `web/app/(public)/layout.tsx`, kelas `accent` di panel dan `app/error.tsx`, `app/global-error.tsx`, `app/not-found.tsx` (skrip satu baris per tempat, dicatat; `git diff` diperiksa), `web/tests/design-tokens.test.ts`.
+  - Test: tabel token sama dengan kode; setiap pasangan memenuhi minimumnya; tidak ada `accent` sebagai warna tombol/tautan di berkas panel dan galat (grep di test); fokus 3 px tinta di panel; semua test publik lulus tanpa diubah. Ganti `public-refresh.spec.ts:147` (bagian panel), `:202`, `public-figma-v4.spec.ts:1538`, `rooms-panel.spec.ts:199`, `:242`, `:249`, `:254` dengan padanannya.
+  - Catatan: kepala gelap lama masih ada sampai Task 4, dengan token `panel-*` yang belum dihapus.
+
+- [ ] **Task 2 — Poppins untuk semua halaman**
+  - Requirement: R2.1–R2.4.
+  - Berkas: `web/app/layout.tsx`, `web/app/pengelola/layout.tsx`, `web/app/(public)/layout.tsx`, `web/app/globals.css` (`--font-sans`), hapus `web/lib/fonts/panel-font.ts`, `web/e2e/fonts.spec.ts`.
+  - Test: panel, masuk, dan halaman galat memakai Poppins 400/500/600/700 dari `/_next/static/media`; tidak ada Plus Jakarta; tidak ada host Google; halaman publik tetap empat berat Poppins. Ganti `fonts.spec.ts:149`, `:154`.
+
+- [ ] **Task 3 — Komponen dasar panel**
+  - Requirement: R3.1–R3.3, R3.5, R4.4, R4.6, R12.2, R17.3.
+  - Berkas: baru `web/components/ui/button-class.ts` (`buttonClass`), `web/components/catalog/public-button.ts` (ekspor ulang, kelas sama), baru `chipClass`, baru `web/components/rooms/room-status-segment.tsx` (tampilan dan papan ketik; belum dipasang), baru `web/components/panel/status-toast.tsx` (tampilan; belum dipasang), `web/components/ui/icons.tsx` (ikon uang, Lainnya, Indikator, Keluar, mata; tambah saja), `web/components/ui/form-styles.ts` v4.
+  - Test unit: `buttonClass` sama dengan `publicButtonClass` untuk semua varian dan ukuran; chip 44 px, Lembut saat aktif; segmen `radiogroup` dengan tiga `radio`, nama "Belum terkonfirmasi", panah tanpa menyimpan; notifikasi `aria-live` dan `role="alert"` untuk error.
+
+## Layar dengan frame Figma
+
+- [ ] **Task 4 — Layout, navigasi bawah, menu samping, dan `/pengelola/lainnya`**
+  - Requirement: R5.1–R5.11, R15.1, R15.3, R16.4. Butuh jawaban Q1 dan Q6.
+  - Berkas: `web/app/pengelola/(panel)/layout.tsx`, baru `web/components/panel/panel-nav.tsx`, baru `web/app/pengelola/(panel)/lainnya/page.tsx`, hapus `web/components/panel/panel-header.tsx`, `sign-out-button.tsx` (kelas), hapus baris 10 tautan di `dashboard-view.tsx`, token `panel-*` dihapus dari `globals.css` dan `docs/tampilan.md`, `docs/panduan-pengelola.md` (navigasi).
+  - Test: 4 tab < 1024 dan menu samping >= 1024 dengan `aria-current`; prefetch Ringkasan, Chatbot, Perawatan `false` (`standalone-prefetch.spec.ts` lulus); tanpa navigasi bawah di Tambah/Ubah < 1024; `/pengelola/lainnya` 307 tanpa sesi dan memuat semua baris; "Lihat katalog" `target="_blank"`; Keluar dari menu samping, Lainnya, dan kepala beranda HP; navigasi disembunyikan saat dicetak; `panel-pages-guard` lulus. Ganti `sign-out.spec.ts:57` dan selektor "Menu panel" (`maintenance-log`, `rooms-panel`, `dashboard`, `main-flow`, `sign-out`, `room-promotion`); `manager-guide.test.ts` menunjuk `panel-nav.tsx`.
+
+- [ ] **Task 5 — Masuk**
+  - Requirement: R6.1–R6.5, R4.6.
+  - Berkas: `web/app/pengelola/masuk/page.tsx`, `web/components/sign-in/*`.
+  - Test: `sign-in.spec.ts` (perilaku) tetap lulus; tombol mata 44 px; "Lupa kata sandi?" membuka mode reset dan "Kembali ke masuk" kembali; pesan yang ada; tanpa navigasi panel; `<noscript>` tetap.
+
+- [ ] **Task 6 — Beranda: angka, Klik WA, dan "Perlu perhatian"**
+  - Requirement: R7.1–R7.9, R8.1–R8.9, R15.4. Butuh jawaban Q3 dan Q6.
+  - Berkas: `.kiro/specs/room-dashboard/requirements.md` (catatan R3.1, dulu), `web/app/pengelola/(panel)/page.tsx` (`Promise.all` dan `settle`), baru `web/lib/panel-attention.ts`, baru `web/lib/whatsapp-click-total.ts`, `web/components/dashboard/dashboard-view.tsx`, `docs/panduan-pengelola.md`.
+  - Test unit: `buildAttentionItems` (urutan K7, hanya bila ada, gagal per sumber, simulasi berlabel, lencana), `countDraftFaq`, `sumWhatsappClicks`. Test e2e: angka sama dengan daftar kamar dan katalog; klik WA dengan periode dan "klik dari sesi pengelola tidak dihitung"; gagal per kartu tidak menjadi 0 (FAQ, profil, perawatan, klik WA); butir tautan dengan prefetch yang benar; "Tidak ada yang perlu diperhatikan."; status kamar tidak berubah otomatis. Ganti `dashboard-view.test.ts` (14), kamar tersembunyi di beranda (`dashboard`, `hidden-rooms`, `tests/emulator/room-dashboard.test.ts`), tautan beranda di `dashboard.spec.ts`.
+
+- [ ] **Task 7 — Beranda: "Paling banyak ditanyakan", Aksi cepat, Promosikan, kartu Kamar desktop**
+  - Requirement: R9.1–R9.6, R3.4, R3.5, R4.3. Butuh jawaban Q1 dan Q2.
+  - Berkas: baru `web/components/dashboard/panel-most-asked.tsx`, `dashboard-view.tsx`, `docs/panduan-pengelola.md`.
+  - Test: sumber dan periode tampil; tanpa klik ada pesan; gagal ada pesan; Kuning "Bagikan" di atas biru dan Lembut "Poster"; Aksi cepat hanya < 1024 dengan 4 butir 44 px; kartu Kamar desktop 6 kamar terbaru dengan chip tautan ke daftar tersaring; teks putih tidak di atas lingkaran hiasan.
+
+- [ ] **Task 8 — Daftar kamar dan chip saringan**
+  - Requirement: R10.1–R10.11, R4.6.
+  - Berkas: baru `web/lib/panel-status-filter.ts`, `web/app/pengelola/(panel)/kamar/page.tsx`, `web/components/rooms/room-list.tsx`, `docs/panduan-pengelola.md`.
+  - Test unit: `parsePanelStatusFilter`. Test e2e: chip tautan dengan jumlah per status; saringan tanpa JS; nilai tak dikenal diabaikan; draf dan nonaktif tidak tersaring; saringan tanpa hasil; baris dengan tautan `prefetch={false}` terpisah dari segmen; gagal baca `LoadFailed`; belum ada kamar. Ganti `room-list-hidden.test.ts` (5), kotak jumlah di `catalog.spec.ts:280` dan `rooms-panel.spec.ts`.
+
+- [ ] **Task 9 — Ubah status dari daftar, notifikasi, dan "Urungkan"**
+  - Requirement: R11.1–R11.14, R15.2.
+  - Berkas: `room-status-segment.tsx` (simpan), `status-toast.tsx` dan konteksnya di layout, baru `web/lib/undo-status.ts`, `room-list.tsx`, `docs/tampilan.md` (keterbatasan dua event), `docs/panduan-pengelola.md`.
+  - Test unit: `undoStatusInput` (tanggal belum lewat, hari ini, sudah lewat, status bukan terisi). Test e2e: ubah status tersimpan dan katalog berubah; ketuk status yang sama tanpa permintaan; ke Terisi tanpa tanggal; notifikasi `aria-live` bertahan sampai ditutup, status lain diubah, atau pindah halaman; "Urungkan" mengembalikan status dan tanggal yang belum lewat; tanggal lewat dikosongkan dan disebut; simpan gagal mengembalikan segmen dengan `role="alert"` tanpa "Urungkan"; "Urungkan" gagal tetap bisa dicoba lagi; sesi habis menampilkan pesan masuk tanpa perubahan data; tanpa JS segmen nonaktif dan baris tautan; `panel-actions-guard` lulus tanpa aksi baru.
+
+- [ ] **Task 10 — Tambah kamar**
+  - Requirement: R12.1–R12.5, R5.8. Butuh jawaban Q1.
+  - Berkas: `web/app/pengelola/(panel)/kamar/baru/page.tsx`, `web/components/rooms/room-form.tsx`, `facility-fields.tsx`, `docs/panduan-pengelola.md`.
+  - Test: isian dan validasi lama (`rooms-panel`, `main-flow`, unit `room-form`) tetap lulus; chip radio 44 px Lembut terpilih; ikon uang di harga; bilah "Simpan kamar" menempel dan tidak menutupi fokus; dua kolom >= 1024; isian tetap saat simpan gagal.
+
+- [ ] **Task 11 — Ubah kamar**
+  - Requirement: R13.1–R13.12, R5.8. Butuh jawaban Q4 dan Q5.
+  - Berkas: `web/app/pengelola/(panel)/kamar/[code]/page.tsx` dan `not-found.tsx`, `room-form.tsx` (`RoomEditForm`), `room-status-segment.tsx` (dipasang), `status-control.tsx` (diganti atau dihapus), `verification-control.tsx`, `activity-control.tsx`, `photo-manager.tsx`, `price-estimate-card.tsx`, `simulated-badge.tsx`, `source-note.tsx`, `docs/panduan-pengelola.md`.
+  - Test: susunan HP dan dua kolom desktop; segmen status tersimpan saat diketuk dengan notifikasi; tanggal tersedia hanya saat Terisi dan "Simpan tanggal" dengan penolakan di luar rentang (`catalog-reach` tetap lulus); isian data yang belum disimpan tetap ada setelah status diketuk; bilah "Simpan perubahan" hanya data dan fasilitas; verifikasi tanpa harga ditolak dan segmen kembali; keaktifan dan foto lengkap (`rooms-photos`, `photo-upload-body`); `kost-ml` mati (`price-prediction`, `ml-down`); kode tidak ditemukan. Ganti selektor "Simpan status", "Tandai terverifikasi", "Kembalikan ke draf" (`catalog-reach`, `dashboard`, `main-flow`, `maintenance-log`, `rooms-panel`, `kost-faq`).
+
+- [ ] **Task 12 — Halaman panel lain, poster, bagikan, dan ikon situs**
+  - Requirement: R14.1–R14.5, R3.6.
+  - Berkas: kelas di `indikator`, `ringkasan`, `chatbot`, `faq`, `perawatan`, `bagikan`, `poster`, `profil-kost` dan komponennya (`indicators-view.tsx`, `faq-manager.tsx`, `kost-profile-form.tsx`, `maintenance-manager.tsx`, `print-button.tsx`, `share-available-rooms.tsx`, `poster-view.tsx` bila perlu), `web/app/icon.svg`.
+  - Test: test perilaku halaman itu tetap lulus (`owner-insights`, `business-indicators`, `maintenance-log`, `room-promotion`, `kost-faq` panel); tombol cetak dan "Salin teks" Biru; cetak poster dan ringkasan tanpa navigasi dan hitam putih; ikon situs biru.
+
+## Penutup
+
+- [ ] **Task 13 — Satu tombol isi, target 44 px, dan lebar panel di 5 ukuran**
+  - Requirement: R3.4, R4.6, R16.1–R16.5.
+  - Berkas: baru `web/e2e/panel-one-filled-button.spec.ts` (pola `one-filled-button.spec.ts`), perbaikan temuan.
+  - Test: di 360x800, 768x1024, 1024x768, 1280x800, 1920x1080 setiap layar panel yang punya frame dan Lainnya memuat paling banyak satu tombol isi (penanda halaman aktif tidak dihitung); target 44 px; tanpa gulir mendatar; satu H1; tanpa gerak saat reduced-motion. Tinjauan Web Interface Guidelines; temuan yang butuh keputusan dilaporkan, tidak diperbaiki sendiri.
+
+- [ ] **Task 14 — Dokumen akhir, tangkapan panduan, catatan uji, dan STATUS**
+  - Requirement: R18.1–R18.6, R14.5.
+  - Berkas: `docs/tampilan.md` (susunan panel v4, keterbatasan), `docs/keputusan.md` (K1–K14, jawaban Q1–Q6), `docs/panduan-pengelola.md`, `docs/panduan/` (tangkapan ulang dengan emulator dan data CONTOH), `docs/testing/panel-figma-v4.md`, `docs/STATUS.md` (termasuk koreksi catatan gambar OG krem).
+  - Test: `manager-guide.test.ts`, `screenshot-gate.test.ts`, `evidence-map.test.ts` tetap lulus; pemeriksaan kebocoran (tanpa alamat, nomor WA, koordinat, tautan Maps, atau harga asli) di semua berkas yang berubah.
