@@ -39,6 +39,11 @@ describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9; public-figma-v4 R7)", () =
     expect(html).toMatch(/<form\b[^>]*\baction="\/"/);
     expect(html).toMatch(/<form\b[^>]*\bmethod="get"/);
     expect(html).toContain(`aria-label="${FILTER_FORM_TITLE}"`);
+    // public-figma-v4 Task 21 (owner, 11 December 2026): the hidden title is an
+    // h2, so no heading level is skipped after the banner H1 (Lighthouse
+    // heading-order).
+    expect(html).toContain(`<h2 class="sr-only">${FILTER_FORM_TITLE}</h2>`);
+    expect(html).not.toMatch(/<h3\b/);
     expect(html).not.toContain('type="radio"');
     for (const [name, id, label, values] of [
       ["ac", "filter-ac", "Pendingin", ["", "ya", "tidak"]],

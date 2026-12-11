@@ -91,13 +91,17 @@ export function RoomCard({ room, eager, priority = false }: { room: PublicRoom; 
         <span
           data-testid="card-code"
           className="absolute top-3 right-3 max-w-[50%] truncate rounded-lg bg-surface px-2.5 py-1 text-[13px] leading-[18px] font-semibold tracking-[0.02em] text-primary"
+          translate="no"
         >
           {room.code}
         </span>
       </div>
 
       <div className="flex min-w-0 flex-col gap-2 px-1 pb-1 lg:py-1">
-        <h3 className="text-[18px] leading-[26px] font-semibold text-ink group-hover:underline">Kamar {room.code}</h3>
+        {/* public-figma-v4 Task 21: the code is never machine-translated; "Kamar" may be. */}
+        <h3 className="text-[18px] leading-[26px] font-semibold text-ink group-hover:underline">
+          Kamar <span translate="no">{room.code}</span>
+        </h3>
         <p data-testid="card-type" className="text-[13px] leading-5 break-words text-ink-3">
           <span>
             {room.roomType}

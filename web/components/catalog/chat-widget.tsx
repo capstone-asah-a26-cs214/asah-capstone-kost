@@ -785,7 +785,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
                                   </span>
                                   <span className="min-w-0 flex-1">
                                     <span className="block text-[15px] leading-[22px] font-semibold text-ink [overflow-wrap:anywhere]">
-                                      Kamar {code}
+                                      Kamar <span translate="no">{code}</span>
                                     </span>
                                     <span className="block text-[12px] leading-4 font-medium text-primary-strong">
                                       {CHAT_ROOM_CARD_ACTION}

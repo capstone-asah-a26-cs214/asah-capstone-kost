@@ -22,12 +22,15 @@ describe("catalogue footer on navy (public-figma-v4 R13.5)", () => {
 
   it("is navy with white text and the same locked note in light blue", () => {
     expect(html).toMatch(/^<footer data-testid="catalog-footer" class="on-navy bg-navy">/);
-    expect(html).toMatch(/<p class="[^"]*text-surface[^"]*">.*Kost Contoh<\/p>/);
+    // public-figma-v4 Task 21: the kost name is marked translate="no".
+    expect(html).toMatch(/<p class="[^"]*text-surface[^"]*">.*<span data-testid="footer-name" translate="no">Kost Contoh<\/span><\/p>/);
     expect(html).toMatch(/data-testid="footer-address" class="[^"]*text-surface[^"]*">.*Jalan Contoh 1/);
     expect(html).toContain(`<p class="max-w-[70ch] text-[12px] leading-4 text-primary-soft">${CATALOG_FOOTNOTE}</p>`);
     expect(CATALOG_FOOTNOTE).toBe("Harga dan ketersediaan bisa berubah. Pastikan ke pengelola sebelum datang.");
-    // Only surface and primary-soft are tested pairs on navy.
-    expect(html).not.toMatch(/text-ink(-[23])?\b|text-sign-ink-2/);
+    // Only surface and primary-soft are tested pairs on navy. (The old board
+    // text class is checked for every public file in design-tokens.test.ts,
+    // public-figma-v4 Task 21.)
+    expect(html).not.toMatch(/text-ink(-[23])?\b/);
   });
 
   it("has the two link columns from 1024 px only, light blue, underlined, 44 px high", () => {
@@ -95,14 +98,19 @@ describe("catalogue footer on navy (public-figma-v4 R13.5)", () => {
 });
 
 describe("panel titles with one pictogram (R6.6)", () => {
-  it("reads as its text only, with a decorative navy pictogram", () => {
+  // public-figma-v4 Task 21 (owner, 11 December 2026; Figma 72:73) replaced
+  // "reads as its text only, with a decorative navy pictogram": the square is
+  // primary-soft with a primary-strong icon, 36 px, corners of 10 px.
+  it("reads as its text only, with a decorative light-blue pictogram", () => {
     // A plain function without hooks, so it can be called to get its element.
     const html = renderToStaticMarkup(PanelTitle({ id: "contoh", icon: createElement("svg"), children: "Lokasi" }));
     expect(html).toBe(
       `<h2 id="contoh" class="flex items-center gap-2.5 text-lg leading-tight font-bold text-ink"><span aria-hidden="true" data-testid="panel-pictogram" class="${PANEL_PICTOGRAM_CLASS}"><svg></svg></span>Lokasi</h2>`,
     );
-    expect(PANEL_PICTOGRAM_CLASS).toContain("bg-sign");
-    expect(PANEL_PICTOGRAM_CLASS).toContain("text-surface");
+    for (const name of ["h-9", "w-9", "rounded-[10px]", "bg-primary-soft", "text-primary-strong"]) {
+      expect(PANEL_PICTOGRAM_CLASS.split(" "), name).toContain(name);
+    }
+    expect(PANEL_PICTOGRAM_CLASS).not.toContain("text-surface");
   });
 
   it.each([

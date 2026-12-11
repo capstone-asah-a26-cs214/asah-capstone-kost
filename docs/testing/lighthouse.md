@@ -290,8 +290,48 @@ Urutan skor: Performance / Accessibility / Best Practices / SEO. Median 3 putara
 
 **Dibanding angka terakhir (bagian 10 untuk `/` dan halaman kamar, bagian 9 untuk `/biaya-dan-aturan`).**
 
-- **Turun: Accessibility `/` 100 menjadi 99, HP dan Desktop, di keenam putaran.** Audit yang gagal hanya `heading-order`: judul `h3.sr-only` "Saring kamar" di dalam form kartu "Cari kamar" (`web/components/catalog/room-filter-form.tsx`) langsung mengikuti H1 banner tanpa H2 di antaranya. Sejak kartu "Cari kamar" berdiri di bawah banner (Task 6–7), judul itu tidak lagi berada di bagian berjudul H2. Belum diperbaiki; menunggu keputusan pemilik repo.
+- **Turun: Accessibility `/` 100 menjadi 99, HP dan Desktop, di keenam putaran.** Audit yang gagal hanya `heading-order`: judul `h3.sr-only` "Cari kamar" (`FILTER_FORM_TITLE`; laporan awal keliru menyebutnya "Saring kamar", dikoreksi di Task 21) di dalam form kartu "Cari kamar" (`web/components/catalog/room-filter-form.tsx`) langsung mengikuti H1 banner tanpa H2 di antaranya. Sejak kartu "Cari kamar" berdiri di bawah banner (Task 6–7), judul itu tidak lagi berada di bagian berjudul H2. Diperbaiki di Task 21 (bagian 12).
 - **Turun: Performance HP `/` 100 (satu putaran bagian 10) menjadi median 99.** Putaran 86, 100, 99. LCP 799–1.085 ms dan CLS 0,000 di semua putaran; yang berbeda TBT. Putaran 86 punya long task "Unattributable" 534 ms dekat FCP, kategori "Other" 789 ms (putaran 2: 163 ms). Pola ini sama dengan bagian 9 (long task tanpa atribusi script, median 99 diterima pemilik repo 10 Desember 2026). Penyebabnya belum terbukti; dicatat sebagai variasi antarputaran, bukan penurunan yang terbukti.
 - **Sama:** `/` Desktop Performance 100; `/kamar/CONTOH-01` HP 99 dan Desktop 100 (SEO 92, `meta-description` dialirkan); `/biaya-dan-aturan` 100/100/100/91 di kedua mode. Best Practices 100 di semua halaman.
 - CLS terburuk 0,003 di Desktop ketiga halaman (bagian 10: 0,001).
 - Sesuai arahan pemilik repo, Task 21 tidak dimulai sebelum penurunan ini dilaporkan.
+- Keputusan pemilik repo (11 Desember 2026): `heading-order` diperbaiki dan diukur ulang (bagian 12). Performance HP `/` median 99 diterima seperti bagian 9, dengan putaran 86 dicatat apa adanya; angka akhir diukur ulang di produksi setelah deploy.
+
+## 12. Ukur ulang sesudah `public-figma-v4` Task 21 (11 Desember 2026)
+
+`public-figma-v4` Task 21. Perubahan sejak bagian 11:
+
+- judul tersembunyi kartu "Cari kamar" menjadi `h2`;
+- kotak piktogram kepala panel menjadi `primary-soft` dengan ikon `primary-strong`;
+- token papan navy lama dihapus;
+- warna sorot ketuk menjadi `primary` 15%;
+- `translate="no"` pada kode kamar dan nama kost.
+
+**Cara ukur.** Sama dengan bagian 11:
+
+- Kode: pohon kerja Task 21 sebelum commit, yang sama dengan commit `chore(web): close public-figma-v4`.
+- Build: dari `npm run test:e2e` (`log-2023`; build produksi dan `prepare-standalone`), standalone di `localhost:3200`.
+- Data: seed `log-2025`, 6 kamar simulasi dan 4 FAQ, profil kosong.
+- Lighthouse 13.7.0. Laporan di `F:\kost-scratch\lighthouse\public-figma-v4-task21\`:
+  - putaran: `log-2026`, 18 putaran, semuanya exit 0;
+  - ringkasan dan elemen LCP: `log-2027`;
+  - audit yang belum lulus: `log-2028`.
+
+Urutan skor: Performance / Accessibility / Best Practices / SEO. Median 3 putaran.
+
+| Halaman | Mode | Skor | Putaran Performance | LCP | Elemen LCP | CLS terburuk | TBT per putaran |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` | HP | 100 / 100 / 100 / 100 | 100, 100, 100 | 851 ms | H1 (`h1#catalog-hero-title`) | 0,000 | 68, 22, 41 ms |
+| `/` | Desktop | 100 / 100 / 100 / 100 | 100, 100, 100 | 294 ms | H1 (`h1#catalog-hero-title`) | 0,003 | 0, 0, 0 ms |
+| `/kamar/CONTOH-01` | HP | 100 / 100 / 100 / 92 | 99, 100, 100 | 1.438 ms | foto pertama galeri | 0,000 | 83, 47, 41 ms |
+| `/kamar/CONTOH-01` | Desktop | 100 / 100 / 100 / 92 | 100, 100, 100 | 332 ms | foto pertama galeri | 0,003 | 0, 0, 0 ms |
+| `/biaya-dan-aturan` | HP | 100 / 100 / 100 / 91 | **95**, 100, 100 | 1.059 ms | paragraf kepala (`p.max-w-[60ch]`) | 0,000 | 39, 75, 45 ms |
+| `/biaya-dan-aturan` | Desktop | 100 / 100 / 100 / 91 | 100, 100, 100 | 286 ms | paragraf kepala (`p.max-w-[60ch]`) | 0,003 | 0, 0, 0 ms |
+
+**Dibanding bagian 11:**
+
+- **Accessibility `/` kembali 100** di HP dan Desktop, pada keenam putaran. Tidak ada audit Accessibility yang gagal di halaman mana pun (`log-2028`).
+- **Performance HP `/` median 100** (putaran 100, 100, 100; bagian 11: 86, 100, 99). Long task panjang seperti bagian 11 tidak muncul di putaran ini. Penyebab putaran 86 di bagian 11 tetap belum terbukti, jadi angka ini juga variasi antarputaran, bukan bukti perbaikan.
+- **`/kamar/CONTOH-01` HP median naik dari 99 ke 100** (putaran 99, 100, 100). Penyebab kenaikan tidak diteliti.
+- **Satu putaran rendah: `/biaya-dan-aturan` HP putaran 1 Performance 95.** Datanya: LCP 2.862 ms, FCP 1.056 ms, Speed Index 1.249 ms, TBT 39 ms, waktu respons server 2 ms. Elemen LCP sama dengan dua putaran lain (1.055 dan 1.059 ms), dan putaran 2 dan 3 bernilai 100. Penyebabnya belum terbukti, jadi dicatat sebagai variasi antarputaran. Mediannya tetap 100.
+- **Sama:** SEO `/kamar/CONTOH-01` 92 (`meta-description` dialirkan) dan `/biaya-dan-aturan` 91, seperti bagian 9–11. Best Practices 100 di semua halaman. CLS terburuk 0,003.

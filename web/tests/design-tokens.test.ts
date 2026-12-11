@@ -276,32 +276,68 @@ describe("shared v4 tokens of the public pages (public-figma-v4 design.md 2.1)",
     expect(ruleAt).toBeGreaterThan(layerEnd);
   });
 
+  // public-figma-v4 Task 21: the old navy board wrapper class left with the
+  // board; only the blue and navy v4 grounds remain.
   it("turn the focus indicator white on the blue and navy grounds (public-figma-v4 R3.6)", () => {
     expect(globalsCss).toMatch(
-      /\[data-theme="public"\] :is\(\.on-sign, \.on-primary, \.on-navy\) :focus-visible \{\s*outline-color: var\(--color-surface\);/,
+      /\[data-theme="public"\] :is\(\.on-primary, \.on-navy\) :focus-visible \{\s*outline-color: var\(--color-surface\);/,
     );
+  });
+
+  it("use primary at 15% as the public tap highlight (public-redesign R13.7; public-figma-v4 Task 21)", () => {
+    expect(globalsCss).toMatch(/\[data-theme="public"\] \{\s*-webkit-tap-highlight-color: rgb\(37 99 235 \/ 0\.15\);/);
+    expect(docTokens.get("primary")).toBe("#2563EB");
   });
 });
 
-// public-figma-v4 Task 7 replaced "shared tokens of the sign board and the
-// house routes": the house routes and their two colours are gone (R2.6, Q4),
-// so only the sign tokens are checked, and the route tokens must be absent.
-describe("shared tokens of the sign board (public-redesign K2; routes removed by public-figma-v4 Task 7)", () => {
-  it("hold the values of the owner's decision", () => {
-    expect(docTokens.get("sign")).toBe("#123057");
-    expect(docTokens.get("sign-ink-2")).toBe("#C9D6E8");
+// History: public-figma-v4 Task 7 removed the house route tokens, and Task 21
+// (owner, 11 December 2026) removed the two tokens of the old navy board of
+// public-redesign K2 (#123057 and its light text #C9D6E8), their contrast
+// pairs, the board wrapper class, and the pill ring option. This replaces
+// "shared tokens of the sign board" (two tests on their values and on not
+// being overridden) and gathers the scattered absence checks of the board
+// classes (catalog-hero, catalog-layout, chat-widget, faq, room-card tests)
+// into one check over every public file. The old names are built from parts,
+// so this file is the only one that spells them, and only as history.
+const OLD_BOARD = ["si", "gn"].join("");
+const OLD_BOARD_NAMES = [OLD_BOARD, `${OLD_BOARD}-ink-2`];
+const OLD_BOARD_USE = new RegExp(
+  [
+    `--color-${OLD_BOARD}\\b`,
+    `\\b(bg|text|ring|border|outline|from|to|fill|stroke)-${OLD_BOARD}(-ink-2)?\\b`,
+    `\\bon-${OLD_BOARD}\\b`,
+    `ON_${OLD_BOARD.toUpperCase()}_RING`,
+    `\\bon${OLD_BOARD[0].toUpperCase()}${OLD_BOARD.slice(1)}\\b`,
+    `hero-${OLD_BOARD}\\b`,
+    "--color-route-",
+  ].join("|"),
+);
+
+describe("old board and route tokens are gone (public-figma-v4 Task 7 and Task 21)", () => {
+  it("are absent from the token table, the overrides, and globals.css", () => {
+    for (const token of [...OLD_BOARD_NAMES, "route-front", "route-back"]) {
+      expect(docTokens.has(token), token).toBe(false);
+      expect(docOverrides.has(token), token).toBe(false);
+      expect(cssTokens.has(token), token).toBe(false);
+    }
+    expect(globalsCss).not.toMatch(OLD_BOARD_USE);
   });
 
-  it("are not overridden, so they read the same on every public page", () => {
-    for (const token of ["sign", "sign-ink-2"]) {
-      expect(docOverrides.has(token), token).toBe(false);
+  it("are used by no file of web/app, web/components, or web/lib", () => {
+    const files = [...listFiles("app"), ...listFiles("components"), ...listFiles("lib")].filter((file) =>
+      /\.(tsx?|css)$/.test(file),
+    );
+    expect(files.length).toBeGreaterThan(50);
+    for (const file of files) {
+      expect(readFileSync(path.join(webRoot, file), "utf8"), file).not.toMatch(OLD_BOARD_USE);
     }
   });
 
-  it("no longer hold the route colours of the house routes", () => {
-    expect(docTokens.has("route-front")).toBe(false);
-    expect(docTokens.has("route-back")).toBe(false);
-    expect(globalsCss).not.toMatch(/--color-route-/);
+  it("are in no colour pair of the public pages", () => {
+    for (const pair of publicPairs) {
+      expect(OLD_BOARD_NAMES, `${pair.fore} on ${pair.back}`).not.toContain(pair.fore);
+      expect(OLD_BOARD_NAMES, `${pair.fore} on ${pair.back}`).not.toContain(pair.back);
+    }
   });
 });
 
@@ -341,14 +377,9 @@ describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)"
     expect(has("ink", "accent-hover", "teks")).toBe(true);
     // The ink edge of the accent button, ink links, and the focus indicator (K3, R2.4).
     for (const back of ["page", "surface"]) expect(has("ink", back, "batas"), back).toBe(true);
-    // Light text and light links on the sign board, footer included (R6.7).
-    expect(has("surface", "sign", "teks")).toBe(true);
-    expect(has("sign-ink-2", "sign", "teks")).toBe(true);
-    expect(has("surface", "sign", "batas")).toBe(true);
-    expect(has("accent", "sign", "batas")).toBe(true);
-    // The light ring of a status pill on the sign board, and of outlined buttons there (owner, 10 December 2026).
-    expect(has("sign-ink-2", "sign", "batas")).toBe(true);
-    // The house route pairs left with the routes (public-figma-v4 Task 7).
+    // The pairs of the old navy board (R6.7; owner, 10 December 2026) left
+    // with its tokens (public-figma-v4 Task 21); the v4 navy footer pairs are
+    // in the next test. The house route pairs left with the routes (Task 7).
     // Field borders on the public grounds.
     for (const back of ["page", "surface"]) expect(has("control-line", back, "batas"), back).toBe(true);
     // The "Belum terkonfirmasi" pill: its text, and its dashed edge on its own ground and on both grounds (R3.2).
@@ -386,6 +417,9 @@ describe("public colour pairs (docs/tampilan.md, Pasangan warna halaman publik)"
       ["surface", "primary"],
       ["surface", "navy"],
       ["available-ink", "surface"],
+      // public-figma-v4 Task 21: the primary-strong icon of the panel
+      // pictogram on its primary-soft square (Figma 72:73).
+      ["primary-strong", "primary-soft"],
     ]) {
       expect(has(fore, back, "batas"), `${fore} on ${back}`).toBe(true);
     }

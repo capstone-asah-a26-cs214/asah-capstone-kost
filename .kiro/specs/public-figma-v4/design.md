@@ -482,6 +482,19 @@ Penyesuaian terhadap frame Task 14, 15, 17, dan 18 (keputusan pemilik repo, 11 D
 - (h) Halaman kamar 768 memakai susunan HP (Task 11) sampai 1023 px: galeri selebar layar tanpa sudut dengan tombol Kembali dan Bagikan di atas foto, tanpa gambar kecil (penghitung tetap), lembar putih menumpang, empat petak spesifikasi di dalam lembar, lalu fasilitas, "Yang perlu diketahui", Lokasi, Bagikan, dan kamar mirip bertumpuk selebar isi; bilah bawah menempel dengan label penuh. Tombol geser galeri tetap untuk mouse dan keyboard (9.1 (c)).
 - (i) 1920, `/biaya-dan-aturan`, dan panel chat: hanya lebar isi (a). Panel chat tetap 380 px melayang mulai 768.
 
+### 9.6 Pelaksanaan Task 21 (penutup; keputusan pemilik 11 Desember 2026)
+
+- (a) `PanelTitle`: kotak piktogram `primary-soft` 36 px sudut 10 dengan ikon `primary-strong`, sesuai frame `72:73`. Pasangan ikon `primary-strong` di atas `primary-soft` dicatat sebagai batas komponen 3:1 (5,81) di `docs/tampilan.md`.
+- (b) Token `sign` dan `sign-ink-2`, kelas `.on-sign`, `ON_SIGN_RING`, dan pilihan `onSign` (`StatusPill`, `RoomStatus`) dihapus. Kelas pil `StatusPill` tidak berubah, jadi pil panel sama persis. Ini menyimpang dari daftar "tidak berubah" bagian 6 khusus untuk menghapus pilihan yang tidak dipakai, atas permintaan pemilik. Test id `hero-sign` menjadi `hero-banner`.
+- (c) Judul tersembunyi kartu "Cari kamar" menjadi `h2` (sebelumnya `h3`), karena kartu itu langsung mengikuti H1 banner (audit Lighthouse `heading-order`, Task 20).
+- (d) Warna sorot ketuk publik menjadi `primary` 15%.
+- (e) `translate="no"` pada kode kamar (kartu, petak status, H1 halaman kamar, "Paling banyak ditanyakan", kartu kamar terkait chat) dan nama kost (kepala, kaki, label `/biaya-dan-aturan`).
+- (f) Tidak diperbaiki, dicatat sebagai keterbatasan:
+  - kode panjang terpotong di petak 51/54 px mulai 1024 px;
+  - tanpa JavaScript, tampilan gagal halaman kamar (streaming) hanya terlihat sebagai "Memuat data kamar…";
+  - Title Case tidak dipakai untuk teks berbahasa Indonesia.
+- (g) Performance HP `/` median 99 (Task 20) diterima seperti `lighthouse.md` bagian 9; diukur ulang di produksi setelah deploy.
+
 ## 10. Penanganan error dan jalur cadangan
 
 | Keadaan | Perilaku |

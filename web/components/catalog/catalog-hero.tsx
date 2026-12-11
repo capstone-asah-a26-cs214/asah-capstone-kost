@@ -54,7 +54,7 @@ export function CatalogHero({ rooms, kostFacts, startingPrice, className }: Cata
   return (
     <section aria-labelledby="catalog-hero-title" data-testid="catalog-hero" className={className}>
       <div
-        data-testid="hero-sign"
+        data-testid="hero-banner"
         className="relative overflow-hidden rounded-3xl bg-primary px-5 pt-6 pb-16 md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-center md:gap-x-8 md:px-8 md:pt-9 md:pb-16 lg:rounded-[32px] lg:px-12 lg:pt-12 lg:pb-[104px]"
       >
         <span

@@ -34,13 +34,6 @@
   --color-placeholder-b: #E6E0D5;
   --color-placeholder-ink: #5B5446;
   --color-inactive-bg: #EEEBE5;
-  /* public-refresh: the back layer of the catalogue opening ("Langit"). */
-  /* public-redesign (design.md 2.1): the sign board of the public pages and
-     the light text on it. Used only by public components; the panel does not
-     use them. The route colours of the two houses left with the house routes
-     (public-figma-v4 Task 7). */
-  --color-sign: #123057;
-  --color-sign-ink-2: #C9D6E8;
   /* public-figma-v4 (design.md 2.1): the blue, navy, and photo colours of the
      "v4 Biru" public pages. Used only by public components; the panel does
      not use them. */
@@ -89,21 +82,22 @@
 
   /* public-redesign R2.4 and public-figma-v4 R3.6: on the public pages the
      accent is yellow, only 1.44:1 against the page, so the focus indicator is
-     a 3 px ink line instead, and white on the blue (`.on-primary`), navy
-     (`.on-navy`), and old sign (`.on-sign`) grounds. */
+     a 3 px ink line instead, and white on the blue (`.on-primary`) and navy
+     (`.on-navy`) grounds. */
   [data-theme="public"] :focus-visible {
     outline: 3px solid var(--color-ink);
     outline-offset: 2px;
   }
 
-  [data-theme="public"] :is(.on-sign, .on-primary, .on-navy) :focus-visible {
+  [data-theme="public"] :is(.on-primary, .on-navy) :focus-visible {
     outline-color: var(--color-surface);
   }
 
   /* public-redesign R13.7: no double-tap zoom delay on public controls, and a
-     deliberate tap highlight (sign at 15%) instead of the browser default. */
+     deliberate tap highlight instead of the browser default: `primary` at 15%
+     (public-figma-v4 Task 21, owner 11 December 2026). */
   [data-theme="public"] {
-    -webkit-tap-highlight-color: rgb(18 48 87 / 0.15);
+    -webkit-tap-highlight-color: rgb(37 99 235 / 0.15);
   }
 
   [data-theme="public"] :is(a, button, summary, label, input, select, textarea) {

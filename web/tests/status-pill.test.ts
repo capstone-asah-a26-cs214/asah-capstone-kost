@@ -3,8 +3,7 @@ import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ON_SIGN_RING, StatusPill } from "@/components/ui/status-pill";
-import { PUBLIC_THEME_OVERRIDES } from "@/lib/public-theme";
+import { StatusPill } from "@/components/ui/status-pill";
 import { webRoot } from "./helpers/repo-files";
 import { ROOM_STATUS_LABELS } from "@/lib/room-format";
 import { ROOM_STATUSES } from "@/lib/schemas/room";
@@ -44,59 +43,29 @@ describe("StatusPill (R7.11)", () => {
   });
 });
 
-// Owner, 10 December 2026: on the navy sign board the pill gets a light 1 px
-// ring so its edge against the board is at least 3:1, for every status; the
-// pill elsewhere and in the panel is unchanged.
-describe("StatusPill on the sign board", () => {
-  const renderOnSign = (status: string) => renderToStaticMarkup(createElement(StatusPill, { status, onSign: true }));
-  const css = readFileSync(path.join(webRoot, "app/globals.css"), "utf8");
-  const token = (name: string) => {
-    const value = css.match(new RegExp(`--color-${name}:\\s*(#[0-9A-Fa-f]{6})`))?.[1];
-    if (!value) throw new Error(`--color-${name} not found in globals.css`);
-    return value;
-  };
-  const luminance = (hex: string) => {
-    const [r, g, b] = [1, 3, 5]
-      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (a: string, b: string) => {
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return (hi + 0.05) / (lo + 0.05);
-  };
+// public-figma-v4 Task 21 (owner, 11 December 2026) replaced "StatusPill on
+// the sign board" (four tests: the ring of each status, no ring by default,
+// the ring's 3:1 against the old navy board, and the unused option): the old
+// navy board left in Task 11, so its ring option and the two board tokens
+// were removed. The pill has one look everywhere, the panel included, and
+// every caller passes the status only.
+describe("StatusPill has one look everywhere (public-figma-v4 Task 21)", () => {
+  const read = (file: string) => readFileSync(path.join(webRoot, file), "utf8");
 
-  it.each(ROOM_STATUSES)("rings the %s pill in sign-ink-2 and keeps its look, icon, and text", (status) => {
-    const html = renderOnSign(status);
-    expect(html).toContain(ON_SIGN_RING);
-    expect(ON_SIGN_RING).toBe("ring-1 ring-sign-ink-2");
-    // Same pill otherwise: the default markup plus the ring classes only.
-    expect(html.replace(` ${ON_SIGN_RING}`, "")).toBe(render(status));
-  });
-
-  it("adds no ring by default", () => {
+  it("adds no ring to any status", () => {
     for (const status of ROOM_STATUSES) expect(render(status)).not.toContain("ring-");
   });
 
-  it("gives the ring at least 3:1 against the board, where the pill's own edge falls short", () => {
-    const sign = token("sign");
-    expect(contrast(token("sign-ink-2"), sign)).toBeGreaterThanOrEqual(3);
-    // Why the ring is needed: the occupied fill and the dashed unconfirmed
-    // line (public value) are below 3:1 against the board.
-    expect(contrast(token("occupied-bg"), sign)).toBeLessThan(3);
-    expect(contrast(PUBLIC_THEME_OVERRIDES["unconfirmed-line"], sign)).toBeLessThan(3);
+  it("takes the status only, in the pill and in RoomStatus", () => {
+    expect(read("components/ui/status-pill.tsx")).toMatch(/export function StatusPill\(\{ status \}: \{ status: string \}\)/);
+    expect(read("components/catalog/room-status.tsx")).toMatch(/<StatusPill status=\{status\} \/>/);
+    expect(read("components/catalog/room-status.tsx")).toMatch(/export function RoomStatus\(\{ status, statusUpdatedAt \}: Props\)/);
   });
 
-  // public-figma-v4 Task 11 removed the navy room board, so no page uses the
-  // ring any more; RoomStatus keeps the option.
-  it("is no longer used: the room page pill has no ring, like the card and the panel", () => {
-    const read = (file: string) => readFileSync(path.join(webRoot, file), "utf8");
-    expect(read("components/catalog/room-status.tsx")).toMatch(/<StatusPill status=\{status\} onSign=\{onSign\} \/>/);
+  it("is called with the status only by the card, the room page, and the panel", () => {
     expect(read("components/catalog/room-detail-view.tsx")).toMatch(/<StatusPill status=\{room\.status\} \/>/);
-    expect(read("components/catalog/room-detail-view.tsx")).not.toContain("onSign");
     for (const file of ["components/catalog/room-card.tsx", "components/rooms/room-list.tsx", "components/rooms/status-control.tsx"]) {
       expect(read(file), file).toMatch(/<StatusPill status=\{[^}]+\} \/>/);
-      expect(read(file), file).not.toContain("onSign");
     }
   });
 });

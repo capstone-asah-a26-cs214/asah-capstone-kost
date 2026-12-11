@@ -88,7 +88,12 @@ export function StatusGrid({ rooms, className = "" }: { rooms: readonly GridRoom
                     className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 text-[12px] leading-4 font-medium ${tileClass}`}
                   >
                     <Icon className="h-3 w-3 shrink-0" />
-                    <span className="max-w-full truncate">{room.code}</span>
+                    {/* A long code is cut with an ellipsis from 1024 px (51/54 px
+                        tiles); the accessible name keeps it whole (owner,
+                        11 December 2026: a known limit, not fixed). */}
+                    <span className="max-w-full truncate" translate="no">
+                      {room.code}
+                    </span>
                   </Link>
                 </li>
               );

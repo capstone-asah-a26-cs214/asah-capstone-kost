@@ -146,8 +146,10 @@ describe("CatalogHero, final values in one render (public-figma-v4 R5, R6; publi
   // drawing" (public-redesign R1.4, R1.7, R1.8).
   it("is a blue banner with a yellow pill, decorative shapes hidden from screen readers, and no button (R2.4, R5.1)", () => {
     const html = render({});
-    expect(html).toMatch(/data-testid="hero-sign" class="[^"]*\bbg-primary\b/);
-    expect(html).not.toContain("bg-sign");
+    // public-figma-v4 Task 21: test id "hero-sign" renamed "hero-banner"; the
+    // absence of the old navy class is checked for every public file in
+    // design-tokens.test.ts.
+    expect(html).toMatch(/data-testid="hero-banner" class="[^"]*\bbg-primary\b/);
     expect(html).not.toContain("hero-available-cta");
     expect(html).not.toContain("hero-whatsapp");
     expect(html).not.toContain("<button");

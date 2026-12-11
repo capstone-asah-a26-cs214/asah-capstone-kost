@@ -103,7 +103,9 @@ export function CatalogFooter({ site, chatbotEnabled = false, anchorBase = "", f
             <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-surface">
               <HomeIcon className="h-4 w-4" />
             </span>
-            {site.name}
+            <span data-testid="footer-name" translate="no">
+              {site.name}
+            </span>
           </p>
           <p data-testid="footer-address" className="flex max-w-[70ch] items-start gap-2 text-[13px] leading-5 text-surface">
             <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0" />

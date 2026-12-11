@@ -672,8 +672,10 @@ const rgb = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgb(${r}, ${g}, ${b})`;
 };
-const SIGN = rgb("#123057");
-const SIGN_INK_2 = rgb("#C9D6E8");
+// History: the navy board and its light ring of public-redesign, removed with
+// their tokens in public-figma-v4 Task 21; only checked as absent.
+const OLD_BOARD = rgb("#123057");
+const OLD_RING = rgb("#C9D6E8");
 const WHITE = "rgb(255, 255, 255)";
 const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
 // public-figma-v4 (docs/tampilan.md): blue, strong blue, light blue.
@@ -796,7 +798,11 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
     await expectFitsPhoneWidth(page);
   });
 
-  test("the facilities, location, and share cards each start with one navy pictogram (R7.8)", async ({ page }) => {
+  // public-figma-v4 Task 21 (owner, 11 December 2026; Figma 72:73) replaced
+  // "the facilities, location, and share cards each start with one navy
+  // pictogram": the pictogram is light-blue primary-soft with a
+  // primary-strong icon, 36 px with corners of 10 px.
+  test("the facilities, location, and share cards each start with one light-blue pictogram (R7.8, public-figma-v4 Task 21)", async ({ page }) => {
     await openRoom(page, "E2E-D-A1");
     for (const [id, name] of [
       ["facilities-title", "Fasilitas kamar"],
@@ -807,7 +813,12 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
       const pictogram = title.getByTestId("panel-pictogram");
       await expect(pictogram, id).toHaveCount(1);
       await expect(pictogram, id).toHaveAttribute("aria-hidden", "true");
-      expect(await pictogram.evaluate((el) => getComputedStyle(el).backgroundColor), id).toBe(SIGN);
+      const look = await pictogram.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.color, style.width, style.height, style.borderTopLeftRadius];
+      });
+      expect(look, id).toEqual([PRIMARY_SOFT, PRIMARY_STRONG, "36px", "36px", "10px"]);
+      expect(look[0], id).not.toBe(OLD_BOARD);
       expect(await pictogram.locator("svg").count(), id).toBe(1);
       // The heading reads as its text only.
       await expect(page.getByRole("heading", { level: 2, name, exact: true }), id).toBeVisible();
@@ -941,14 +952,14 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
         await openRoom(page, code);
         const pill = page.getByTestId("room-sheet").locator(`[data-status="${status}"]`);
         await expect(pill, `${code} ${width}`).toBeVisible();
-        expect(await pill.evaluate((el) => getComputedStyle(el).boxShadow), `${code} ${width}`).not.toContain(SIGN_INK_2);
+        expect(await pill.evaluate((el) => getComputedStyle(el).boxShadow), `${code} ${width}`).not.toContain(OLD_RING);
       }
     }
     // public-figma-v4 Task 7 (Q4): the occupied card shows with a matching filter.
     await page.goto("/?ac=tidak");
     const cardPill = page.locator('[data-theme="public"] [data-testid="room-card"][data-code="E2E-D-C1"] [data-status="occupied"]');
     await expect(cardPill).toBeVisible();
-    expect(await cardPill.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain(SIGN_INK_2);
+    expect(await cardPill.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain(OLD_RING);
   });
 
   // public-figma-v4 Task 17 (Figma 67:339) replaced "an ink underlined way

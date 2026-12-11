@@ -83,7 +83,10 @@ export function RoomFilterForm({ filter, className }: Props) {
           data-testid="room-filter-form"
           className="mt-3 rounded-[20px] border border-card-line bg-surface p-4 shadow-card md:mt-0 md:grid md:grid-cols-3 md:items-center md:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto]"
         >
-          <h3 className="sr-only">{FILTER_FORM_TITLE}</h3>
+          {/* public-figma-v4 Task 21 (owner, 11 December 2026): an h2, since
+              the search card follows the banner H1 directly (Lighthouse
+              heading-order). */}
+          <h2 className="sr-only">{FILTER_FORM_TITLE}</h2>
 
           <div className="space-y-2.5 md:contents">
             <SelectRow

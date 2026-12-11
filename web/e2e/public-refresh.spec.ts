@@ -20,9 +20,9 @@ const PUBLIC_ACCENT = rgb(PUBLIC_THEME_OVERRIDES.accent);
 const PUBLIC_PAGE = rgb(PUBLIC_THEME_OVERRIDES.page);
 // public-redesign R2.5: the public pages also override the ink colours.
 const PUBLIC_INK = rgb(PUBLIC_THEME_OVERRIDES.ink);
-// public-redesign: the navy sign token (globals.css, locked by
-// design-tokens.test.ts) and white text on it.
-const SIGN = rgb("#123057");
+// History: the navy board colour of public-redesign, removed with its token
+// in public-figma-v4 Task 21; only checked as absent.
+const OLD_BOARD = rgb("#123057");
 const WHITE = "rgb(255, 255, 255)";
 // public-figma-v4 (docs/tampilan.md): blue, strong blue, light blue, navy.
 const BLUE = rgb("#2563EB");
@@ -85,7 +85,7 @@ async function openCatalog(page: Page): Promise<void> {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   // public-figma-v4 Task 5: the banner has no fact list and no button now.
-  await expect(hero(page).getByTestId("hero-sign")).toBeVisible();
+  await expect(hero(page).getByTestId("hero-banner")).toBeVisible();
   await expect(page.getByTestId("site-location")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
@@ -194,7 +194,8 @@ test.describe("public page tokens (R2.5, R2.6)", () => {
       text: "Belum terkonfirmasi",
       icons: 1,
     });
-    // The light ring is only for pills on the public sign board (owner, 10 December 2026).
+    // No light ring (rgb 201, 214, 232): that ring was only for the old navy
+    // board and left with it (public-figma-v4 Task 21).
     expect(await panelPill.evaluate((el) => getComputedStyle(el).boxShadow)).not.toContain("201, 214, 232");
   });
 
@@ -293,7 +294,7 @@ test.describe("mirror test on the first screen at 360 px (R1)", () => {
     expect(await available.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(PUBLIC_ACCENT);
     expect(await available.evaluate((el) => getComputedStyle(el).color)).toBe(PUBLIC_INK);
     expect(await available.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
-    expect(await hero(page).getByTestId("hero-sign").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
+    expect(await hero(page).getByTestId("hero-banner").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
   });
 });
 
@@ -441,7 +442,11 @@ test.describe("catalogue footer and panel titles (public-redesign R6.6, R6.7)", 
     });
   }
 
-  test("each information panel starts with one navy pictogram and its title", async ({ page }) => {
+  // public-figma-v4 Task 21 (owner, 11 December 2026; Figma 72:73) replaced
+  // "each information panel starts with one navy pictogram and its title":
+  // the pictogram is a light-blue primary-soft square with a primary-strong
+  // icon, 36 px with corners of 10 px.
+  test("each information panel starts with one light-blue pictogram and its title", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openCatalog(page);
     const root = page.locator('[data-theme="public"]');
@@ -451,7 +456,12 @@ test.describe("catalogue footer and panel titles (public-redesign R6.6, R6.7)", 
       const title = root.locator(`#${id}`);
       await expect(title.getByTestId("panel-pictogram")).toHaveCount(1);
       await expect(title.getByTestId("panel-pictogram")).toHaveAttribute("aria-hidden", "true");
-      expect(await title.getByTestId("panel-pictogram").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(SIGN);
+      const look = await title.getByTestId("panel-pictogram").evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.color, style.width, style.height, style.borderTopLeftRadius];
+      });
+      expect(look, id).toEqual([rgb("#E8EFFE"), BLUE_STRONG, "36px", "36px", "10px"]);
+      expect(look[0], id).not.toBe(OLD_BOARD);
     }
     await expect(root.getByRole("heading", { name: "Lokasi", exact: true })).toBeVisible();
   });
@@ -470,9 +480,9 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
   // shapes are hidden from screen readers.
   test("the banner is blue, the header has a thin card-line rule and a blue logo box, and there is no drawing", async ({ page }) => {
     await openCatalog(page);
-    const sign = page.locator('[data-theme="public"] [data-testid="hero-sign"]');
-    await expect(sign).toBeVisible();
-    expect(await sign.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
+    const bannerEl = page.locator('[data-theme="public"] [data-testid="hero-banner"]');
+    await expect(bannerEl).toBeVisible();
+    expect(await bannerEl.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb("#2563EB"));
     expect(await hero(page).getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).color)).toBe(WHITE);
     const header = page.locator('[data-theme="public"] header').first();
     expect(await header.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe("1px");
@@ -482,7 +492,7 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
     await expect(page.getByTestId("hero-houses")).toHaveCount(0);
     await expect(page.getByTestId("hero-backdrop")).toHaveCount(0);
     // Every decorative circle of the banner is hidden from screen readers.
-    const shapes = sign.locator("span.pointer-events-none");
+    const shapes = bannerEl.locator("span.pointer-events-none");
     expect(await shapes.count()).toBeGreaterThan(0);
     expect(await shapes.evaluateAll((all) => all.every((el) => el.getAttribute("aria-hidden") === "true"))).toBe(true);
   });
@@ -498,7 +508,7 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
       await seedAllFactRooms();
       await openCatalog(page);
       // public-figma-v4 Task 5: the count pill replaces the removed button here.
-      for (const testId of ["catalog-hero", "hero-sign", "hero-chip-available"]) {
+      for (const testId of ["catalog-hero", "hero-banner", "hero-chip-available"]) {
         expect(await page.getByTestId(testId).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
       }
       expect(await page.getByRole("heading", { level: 1 }).evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
@@ -523,17 +533,17 @@ test.describe("the sign board of the opening (public-redesign R1)", () => {
       await seedAllFactRooms();
       await setKostProfile("putra", "termasuk");
       await openCatalog(page);
-      const banner = page.getByTestId("hero-sign");
+      const banner = page.getByTestId("hero-banner");
       await expect(banner.locator("a.min-h-12, button")).toHaveCount(0);
-      const sign = await banner.boundingBox();
-      expect(sign).not.toBeNull();
-      if (!sign) return;
+      const bannerBox = await banner.boundingBox();
+      expect(bannerBox).not.toBeNull();
+      if (!bannerBox) return;
       const texts = banner.locator("h1, p");
       for (let i = 0; i < (await texts.count()); i += 1) {
         const box = await texts.nth(i).boundingBox();
         if (!box) continue;
-        expect(box.y, `${await texts.nth(i).innerText()} starts inside the banner`).toBeGreaterThanOrEqual(sign.y);
-        expect(box.y + box.height, `${await texts.nth(i).innerText()} ends inside the banner`).toBeLessThanOrEqual(sign.y + sign.height);
+        expect(box.y, `${await texts.nth(i).innerText()} starts inside the banner`).toBeGreaterThanOrEqual(bannerBox.y);
+        expect(box.y + box.height, `${await texts.nth(i).innerText()} ends inside the banner`).toBeLessThanOrEqual(bannerBox.y + bannerBox.height);
       }
       const price = page.getByTestId("hero-starting-price");
       if (size.width >= 768) {
@@ -612,7 +622,7 @@ test.describe("room card and filter (public-figma-v4 R8)", () => {
         WHITE,
         rgb("#2563EB"),
       ]);
-      expect(await plate.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(SIGN);
+      expect(await plate.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(OLD_BOARD);
       await expect(card.getByTestId("card-go")).toBeVisible();
       await expect(card.getByTestId("card-facts")).toContainText("Rumah depan");
       expect(await card.getByTestId("card-price").locator("span").first().evaluate((el) => getComputedStyle(el).color)).toBe(

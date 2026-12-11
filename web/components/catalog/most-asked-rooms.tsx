@@ -114,7 +114,9 @@ function MostAskedContent({ result }: { result: MostAskedResult }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold">{room.code}</span>
+                    <span className="font-bold" translate="no">
+                      {room.code}
+                    </span>
                     {room.isSimulated && (
                       <span
                         data-testid="simulated-label"

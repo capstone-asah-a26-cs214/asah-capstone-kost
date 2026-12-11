@@ -123,11 +123,11 @@ Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**
   - Berkas: test e2e baru menggantikan test "satu latar aksen per layar" `public-refresh.spec.ts`; perbaikan temuan.
   - Test: di 5 ukuran setiap layar `/`, `/kamar/CONTOH-01`, `/biaya-dan-aturan`, dan panel chat terbuka memuat paling banyak satu tombol isi; tanpa gerak saat reduced-motion. Temuan tinjauan yang butuh keputusan dilaporkan, tidak diperbaiki sendiri.
 
-- [x] **Task 20 — Lighthouse** (11 Des 2026; `docs/testing/lighthouse.md` bagian 11; Accessibility `/` turun ke 99 karena `heading-order` dan Performance HP `/` median 99, dilaporkan ke pemilik sebelum Task 21)
+- [x] **Task 20 — Lighthouse** (11 Des 2026; `docs/testing/lighthouse.md` bagian 11; Accessibility `/` turun ke 99 karena `heading-order` dan Performance HP `/` median 99, dilaporkan ke pemilik sebelum Task 21; pemilik 11 Des 2026: `heading-order` diperbaiki di Task 21 dan diukur ulang di bagian 12, Performance 99 diterima)
   - Requirement: R16.7.
   - Langkah: ukur `/`, `/kamar/CONTOH-01`, `/biaya-dan-aturan` di HP dan desktop dengan build produksi lokal dan emulator, simpan JSON di `F:\kost-scratch\`, catat angka apa adanya di `docs/testing/lighthouse.md`. Bila turun dari angka terakhir, laporkan penyebabnya ke pemilik repo sebelum Task 21.
 
-- [ ] **Task 21 — Dokumen akhir, tangkapan layar, catatan uji, dan STATUS**
+- [x] **Task 21 — Dokumen akhir, tangkapan layar, catatan uji, dan STATUS** (11 Des 2026; keputusan pemilik di `design.md` 9.6: `PanelTitle` `primary-soft`, token `sign` dan `onSign` dihapus, `h2` "Cari kamar", sorot ketuk `primary` 15%, `translate="no"`; Lighthouse ulang `lighthouse.md` bagian 12 tanpa penurunan median; unit 1795 + emulator 848 `log-2022`, e2e 465/465 `log-2023`)
   - Requirement: R18.1–R18.5.
   - Berkas: `docs/tampilan.md` (susunan per halaman v4, penghapusan `sign` dan `route-*`), `docs/keputusan.md` (v4 menggantikan Arah 2, jawaban Q1–Q13), `docs/testing/responsive-public/` (tangkapan dengan data CONTOH saja), `docs/testing/public-figma-v4.md`, `docs/STATUS.md`.
   - Test: `screenshot-gate.test.ts` dan `evidence-map.test.ts` tetap lulus; pemeriksaan kebocoran (tanpa alamat, nomor WA, koordinat, tautan Maps, atau harga asli) di semua berkas yang berubah.

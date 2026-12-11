@@ -152,13 +152,13 @@ describe("ChatWidget in the public style (public-redesign R9)", () => {
     }
     expect(source).toContain('"border-navy bg-navy text-surface hover:bg-ink"');
     expect(source).toContain('"border-primary bg-surface text-primary hover:bg-primary-soft lg:w-auto lg:px-5"');
-    expect(launcher).not.toMatch(/\bbg-sign\b/);
+    // The absence of the old navy board classes is checked for every public
+    // file in design-tokens.test.ts (public-figma-v4 Task 21).
   });
 
   it("makes the header blue with a white title, a white underlined link, and a 44 px close button (R15.1, R15.5; was R9.2)", () => {
     const header = classesOf('data-testid="chat-widget-header"');
     for (const name of ["on-primary", "bg-primary"]) expect(has(header, name), name).toBe(true);
-    expect(has(header, "on-sign")).toBe(false);
     expect(has(classesOf("id={titleId}"), "text-surface")).toBe(true);
     const link = classesOf('data-testid="chat-manager-link"');
     for (const name of ["text-surface", "underline", "min-h-11"]) expect(has(link, name), name).toBe(true);
@@ -336,7 +336,8 @@ describe("limit notice and related room cards (public-figma-v4 Task 13)", () => 
     expect(card).toContain("href={`/kamar/${encodeURIComponent(code)}`}");
     expect(card).toContain('data-testid="chat-room-card"');
     expect(card).toContain("<ImageIcon");
-    expect(card).toContain("Kamar {code}");
+    // public-figma-v4 Task 21: the code is marked translate="no".
+    expect(card).toContain('Kamar <span translate="no">{code}</span>');
     expect(card).toContain("{CHAT_ROOM_CARD_ACTION}");
     expect(card).not.toMatch(/monthlyPrice|formatRupiah|roomType|Size/);
   });

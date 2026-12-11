@@ -138,7 +138,7 @@ export function PublicFaqView({ entries, site }: Props) {
 
         <header data-testid="faq-heading" className="space-y-2">
           <p data-testid="faq-board-label" className="text-[12px] leading-4 font-medium text-ink-3">
-            Informasi umum, {site.name}
+            Informasi umum, <span translate="no">{site.name}</span>
           </p>
           <h1 className="text-[30px] leading-[38px] font-bold text-balance text-ink lg:text-[36px] lg:leading-[44px]">
             {FAQ_PUBLIC_TITLE}

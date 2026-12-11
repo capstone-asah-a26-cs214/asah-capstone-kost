@@ -191,6 +191,7 @@ export function RoomDetailView({ room, site, shareUrl, actionSlot, knowSlot }: P
               <span
                 data-testid="room-code-plate"
                 className="text-[26px] leading-tight font-bold tracking-[0.01em] break-all lg:text-[30px]"
+                translate="no"
               >
                 {room.code}
               </span>

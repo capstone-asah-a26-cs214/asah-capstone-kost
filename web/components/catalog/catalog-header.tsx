@@ -57,6 +57,7 @@ export function CatalogHeader({ context = "catalog", className }: Props) {
             <span
               data-testid="header-brand-name"
               className="block text-[15px] leading-[22px] font-semibold text-ink underline-offset-4 group-hover:underline"
+              translate="no"
             >
               {KOST_NAME}
             </span>

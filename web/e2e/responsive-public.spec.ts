@@ -184,7 +184,7 @@ async function countFirstRowColumns(page: Page): Promise<number> {
 // the bottom edge of the banner, inset from its sides, above the list.
 async function expectFilterBarAboveList(page: Page): Promise<void> {
   const filterBox = await page.getByTestId("room-filter-form").boundingBox();
-  const heroBox = await page.getByTestId("hero-sign").boundingBox();
+  const heroBox = await page.getByTestId("hero-banner").boundingBox();
   const listBox = await page.getByTestId("room-list").boundingBox();
   expect(filterBox && heroBox && listBox).toBeTruthy();
   if (!filterBox || !heroBox || !listBox) return;
@@ -202,7 +202,7 @@ async function expectFilterBarAboveList(page: Page): Promise<void> {
 async function expectBand(page: Page, above: { y: number; height: number } | null): Promise<void> {
   const loc = await page.getByTestId("site-location").boundingBox();
   const share = await page.getByTestId("share-catalog").boundingBox();
-  const hero = await page.getByTestId("hero-sign").boundingBox();
+  const hero = await page.getByTestId("hero-banner").boundingBox();
   expect(loc && share && above && hero).toBeTruthy();
   if (!loc || !share || !above || !hero) return;
   expect(loc.y).toBeGreaterThanOrEqual(above.y + above.height);
@@ -340,7 +340,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         await expect(page.getByTestId("home-bottom-bar")).toBeHidden();
         const listBox = await page.getByTestId("room-list").boundingBox();
         const mostBox = await page.getByTestId("most-asked").boundingBox();
-        const heroBox = await page.getByTestId("hero-sign").boundingBox();
+        const heroBox = await page.getByTestId("hero-banner").boundingBox();
         expect(mostBox && listBox && heroBox).toBeTruthy();
         if (mostBox && listBox && heroBox) {
           expect(mostBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);
@@ -369,7 +369,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         // ditanyakan" (8/12) and "Ada pertanyaan?" (4/12) sat side by side
         // under it; public-figma-v4 Task 10 removed the ask block (FV12), so
         // most asked spans the content width. Nothing is sticky.
-        const heroBox = await page.getByTestId("hero-sign").boundingBox();
+        const heroBox = await page.getByTestId("hero-banner").boundingBox();
         const mainBox = await page.locator("main").boundingBox();
         const listBox = await page.getByTestId("room-list").boundingBox();
         const gridBox = await page.getByTestId("status-grid").boundingBox();
@@ -976,7 +976,9 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         const style = getComputedStyle(el) as CSSStyleDeclaration & { webkitTapHighlightColor?: string };
         return [style.touchAction, style.webkitTapHighlightColor];
       }),
-    ).toEqual(["manipulation", "rgba(18, 48, 87, 0.15)"]);
+    // public-figma-v4 Task 21 (owner, 11 December 2026): primary at 15%,
+    // replacing the old navy board colour at 15%.
+    ).toEqual(["manipulation", "rgba(37, 99, 235, 0.15)"]);
 
     await launcher.click();
     const region = page.getByTestId("chat-live-region");

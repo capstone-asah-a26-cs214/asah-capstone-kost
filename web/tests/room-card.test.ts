@@ -76,12 +76,17 @@ describe("RoomCard (R1.2, R1.3)", () => {
     for (const name of ["absolute", "bg-surface", "text-primary"]) {
       expect(plate.split(" ")).toContain(name);
     }
-    expect(plate).not.toContain("bg-sign");
+    // public-figma-v4 Task 21: the absence of the old navy plate class is now
+    // checked once for every public file (design-tokens.test.ts); the code is
+    // marked translate="no" on the plate and in the title.
+    const title = '>Kamar <span translate="no">UJI-K1</span></h3>';
+    expect(html).toMatch(/<span data-testid="card-code" class="[^"]*" translate="no">UJI-K1<\/span>/);
     const at = (needle: string) => html.indexOf(needle);
     expect(at("<img")).toBeLessThan(at("<span data-status="));
     expect(at("<span data-status=")).toBeLessThan(at('data-testid="card-code"'));
-    expect(at('data-testid="card-code"')).toBeLessThan(at(">Kamar UJI-K1</h3>"));
-    expect(at(">Kamar UJI-K1</h3>")).toBeLessThan(at('data-testid="card-type"'));
+    expect(at('data-testid="card-code"')).toBeLessThan(at(title));
+    expect(at(title)).toBeGreaterThan(-1);
+    expect(at(title)).toBeLessThan(at('data-testid="card-type"'));
     expect(at('data-testid="card-type"')).toBeLessThan(at('data-testid="card-facts"'));
     expect(at('data-testid="card-facts"')).toBeLessThan(at('data-testid="card-chips"'));
     expect(at('data-testid="card-facilities"')).toBeLessThan(at('data-testid="card-price"'));

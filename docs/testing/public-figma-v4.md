@@ -1297,7 +1297,7 @@ Kegagalan selama pengerjaan: run terarah `log-2003` gagal 2 test baru, "the open
 
 Tinjauan Web Interface Guidelines (skill `web-design-guidelines`, aturan tersimpan versi `434b7f9`) atas `web/components/catalog/*.tsx` dan `web/app/(public)/**/*.tsx`, lewat pembacaan dan pencarian pola. Yang sudah sesuai: tautan lewati, `aria-label` tombol ikon, label `<select>`/kotak centang/`<textarea>`, `…` di placeholder dan teks memuat, `width`/`height` di `<img>`, `touch-action: manipulation`, `color-scheme: light`, `theme-color`, `overscroll-behavior: contain` di panel chat, reduced-motion, tanpa `transition: all`, tanpa `user-scalable=no`, tanpa `onClick` di `div`/`span`. `outline-none` hanya pada `<main tabIndex={-1}>` (tujuan tautan lewati, fokus terprogram) dan `<select>` yang bingkainya memakai `has-[:focus-visible]:outline`.
 
-Temuan yang tidak diperbaiki tanpa keputusan pemilik:
+Temuan yang tidak diperbaiki tanpa keputusan pemilik (keputusan pemilik 11 Desember 2026 dan pelaksanaannya: Task 21 di bawah):
 
 1. Petak grid status mulai 1024 px lebarnya tetap 51/54 px (Task 16, frame). Kode kamar panjang terpotong elipsis (di data contoh `CONTOH-01` tampil "CON…"); nama aksesibel tetap lengkap. Pilihan: biarkan (kode kamar asli diasumsikan pendek), perkecil huruf kode, atau kembali ke petak selebar baris.
 2. Warna sorot ketuk (`-webkit-tap-highlight-color`) di halaman publik masih biru tua lama `sign` 15% (`app/globals.css`), bukan warna v4. Pilihan: `primary` 15% atau tetap.
@@ -1327,7 +1327,7 @@ Tanggal: 11 Desember 2026. Hanya dokumen; angka lengkap di `docs/testing/lightho
 
 Penurunan dan penyebabnya (dilaporkan ke pemilik repo; Task 21 tidak dimulai):
 
-- Accessibility `/` 99: audit `heading-order`, `h3.sr-only` "Saring kamar" di kartu "Cari kamar" langsung sesudah H1 banner. Belum diperbaiki.
+- Accessibility `/` 99: audit `heading-order`, `h3.sr-only` "Cari kamar" (laporan awal keliru menyebut "Saring kamar") di kartu "Cari kamar" langsung sesudah H1 banner. Diperbaiki di Task 21.
 - Performance HP `/` median 99 (putaran 86, 100, 99): TBT 552 ms di putaran pertama karena long task tanpa atribusi script 534 ms; pola sama dengan bagian 9 lighthouse.md. Penyebab belum terbukti.
 
 | Pemeriksaan | Hasil | Log |
@@ -1339,3 +1339,100 @@ Penurunan dan penyebabnya (dilaporkan ke pemilik repo; Task 21 tidak dimulai):
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-2014-v4-task20-tsc-lint.txt` |
 | `npm run test:all` | unit 108 / 1801 lulus, emulator 49 / 848 lulus | `log-2015-v4-task20-test-all.txt` |
 | `npm run test:e2e` | 462 lulus, 0 gagal | `log-2016-v4-task20-e2e.txt` |
+
+## Task 21 — Dokumen akhir, pembersihan, dan keputusan pemilik
+
+Tanggal: 11 Desember 2026. Keputusan pemilik repo (11 Desember 2026) atas laporan Task 19 dan Task 20 dicatat di `docs/keputusan.md` dan `design.md` 9.6.
+
+Kode:
+
+- `room-filter-form.tsx`: judul tersembunyi "Cari kamar" `h3` menjadi `h2` (Lighthouse `heading-order`).
+- `panel-title.tsx`: kotak piktogram `h-9 w-9 rounded-[10px] bg-primary-soft text-primary-strong` (frame `72:73`).
+- `globals.css`: token `--color-sign` dan `--color-sign-ink-2` dihapus; aturan fokus `:is(.on-primary, .on-navy)`; `-webkit-tap-highlight-color: rgb(37 99 235 / 0.15)` (`primary` 15%).
+- `status-pill.tsx`: `ON_SIGN_RING` dan prop `onSign` dihapus. Kelas pil tidak berubah, jadi pil panel sama persis; test panel tidak diubah dan lulus.
+- `room-status.tsx`: prop `onSign` dihapus; catatan selalu `text-sm text-ink-2`.
+- `translate="no"`:
+  - kode kamar: pelat dan judul kartu (`room-card.tsx`), petak status (`status-grid.tsx`), pelat H1 halaman kamar (`room-detail-view.tsx`), "Paling banyak ditanyakan" (`most-asked-rooms.tsx`), kartu kamar terkait chat (`chat-widget.tsx`);
+  - nama kost: kepala (`catalog-header.tsx`), kaki (`catalog-contact.tsx`, `data-testid="footer-name"`), label `/biaya-dan-aturan` (`public-faq-view.tsx`).
+- Test id `hero-sign` menjadi `hero-banner` (`catalog-hero.tsx` dan test). Komentar papan lama di `icons.tsx` dan `lib/catalog.ts` ditulis ulang.
+- `route-*` sudah tidak ada sejak Task 7 (grep di bawah).
+
+Test yang diganti dan padanannya:
+
+| Test lama | Padanan |
+| --- | --- |
+| `status-pill.test.ts` describe "StatusPill on the sign board" (6 test: cincin per status ×3, tanpa cincin bawaan, kontras cincin terhadap papan, pilihan tidak dipakai) | describe "StatusPill has one look everywhere (public-figma-v4 Task 21)" (3 test): tanpa `ring-` untuk ketiga status; `StatusPill` dan `RoomStatus` hanya menerima status; kartu, halaman kamar, dan panel memanggil `<StatusPill status={…} />` |
+| `design-tokens.test.ts` "shared tokens of the sign board …" (3 test: nilai token, tidak ditimpa, tanpa route) | "old board and route tokens are gone" (3 test): tidak ada di tabel, timpaan, dan `globals.css`; tidak dipakai berkas `web/app`, `web/components`, `web/lib`; tidak ada di pasangan warna publik |
+| Pemeriksaan negatif tersebar `bg-sign`/`on-sign`/`text-sign-ink-2` (`catalog-hero.test`, `catalog-layout.test`, `chat-widget.test` ×2, `faq.test`, `room-card.test`) | dipindah ke penjaga terpusat `design-tokens.test.ts` di atas (nama lama dibangun dari potongan, sehingga hanya berkas itu yang mengejanya) |
+| `design-tokens.test.ts` regex fokus dengan `.on-sign` dan pasangan `sign` di "pairs the owner asked" | regex `:is(.on-primary, .on-navy)`; pasangan `sign` dihapus; daftar batas v4 ditambah `primary-strong`/`primary-soft`; test baru sorot ketuk `primary` 15% |
+| `catalog-layout.test.ts` "reads as its text only, with a decorative navy pictogram" | "… light-blue pictogram": `h-9`, `w-9`, `rounded-[10px]`, `bg-primary-soft`, `text-primary-strong` |
+| `public-refresh.spec.ts` "each information panel starts with one navy pictogram and its title" | "… one light-blue pictogram …": latar `#E8EFFE`, ikon `#1D4ED8`, 36 × 36, sudut 10 |
+| `room-detail.spec.ts` "the facilities, location, and share cards each start with one navy pictogram (R7.8)" | "… one light-blue pictogram (R7.8, public-figma-v4 Task 21)", pemeriksaan sama |
+| `responsive-public.spec.ts` sorot ketuk `rgba(18, 48, 87, 0.15)` | `rgba(37, 99, 235, 0.15)` |
+| `room-card.test.ts`, `catalog-layout.test.ts`, `faq.test.ts`, `chat-widget.test.ts` (markup kode dan nama) | markup yang sama dengan `<span translate="no">` |
+
+Test baru:
+- `room-filter-view.test.ts`: `<h2 class="sr-only">Cari kamar</h2>`, tanpa `h3`.
+- `public-figma-v4.spec.ts` describe "heading order and translate='no' (public-figma-v4 Task 21)", 3 test:
+  - di 360 dan 1280 px tidak ada tingkat heading yang dilompati di `/` dan halaman kamar;
+  - kode kamar dan nama kost ber-`translate="no"`.
+
+Semua penggantian di atas dibuat sebelum run, kecuali `chat-widget.test.ts` "links each related room as one card …": run terarah `log-2018` gagal karena test masih mencari `Kamar {code}` sesudah kode dibungkus `<span translate="no">`. Diff di `log-2019b-v4-task21-test-diff-after-failure.txt`. Empat kegagalan `design-tokens.test.ts` di `log-2018` karena `docs/tampilan.md` belum diubah; test tidak diubah sesudahnya.
+
+Dokumen:
+- `docs/tampilan.md`:
+  - susunan v4 per lebar;
+  - token `sign` dan lima pasangannya dihapus, dengan catatan riwayat;
+  - pasangan baru `primary-strong`/`primary-soft` batas 5,81;
+  - fokus, sorot ketuk, `translate="no"`, dan Title Case;
+  - kepala panel;
+  - bagian Arah 2 lama ditandai riwayat;
+  - keterbatasan petak status dan keterbatasan tanpa JavaScript.
+- `docs/keputusan.md`, `design.md` 9.6, `tasks.md`, `docs/STATUS.md`.
+- `docs/testing/lighthouse.md`: bagian 12, dan koreksi bagian 11 ("Cari kamar", bukan "Saring kamar").
+- 13 tangkapan `docs/testing/responsive-public/` dibuat ulang dengan `UPDATE_SCREENSHOTS=1` (data CONTOH, alamat uji, URL contoh) dan dilihat sebelum commit.
+
+Keterbatasan yang dicatat:
+
+- **Tanpa JavaScript:** tampilan gagal halaman kamar dikirim bertahap (streaming di dalam `Suspense`), jadi tanpa JavaScript yang terlihat hanya "Memuat data kamar…". Dengan JavaScript, kartu gagal dan "Muat ulang" tampil.
+- **Petak status:** mulai 1024 px kode panjang terpotong di petak 51/54 px (`CONTOH-01` tampil "CON…"). Kode produksi saat ini muat, dan nama aksesibel tetap lengkap.
+- **Title Case:** tidak dipakai untuk teks berbahasa Indonesia.
+
+Temuan baru, tidak diperbaiki (tidak termasuk keputusan Task 21): di tangkapan `katalog-1280x800.png`, peluncur mengambang "Tanya chatbot" (kanan bawah, `fixed`) pada layar pertama 1280 × 800 jatuh di atas tautan "Lihat semua N kamar" di kepala daftar. Tautan tetap bisa dipakai setelah digulir.
+
+Grep akhir (`log-2024-v4-task21-sign-grep.txt`, `git grep` atas berkas yang dilacak dan belum dilacak):
+
+1. Pola ketat `--color-sign|bg-sign|text-sign|ring-sign|border-sign|sign-ink-2|on-sign|ON_SIGN_RING|onSign|hero-sign|route-front|route-back|--color-route` di `web/`: 5 baris, tanpa pemakaian aktif.
+   - `e2e/public-refresh.spec.ts:420,423`: komentar riwayat test kaki;
+   - `tests/catalog-hero.test.ts:149`: komentar riwayat penggantian test id;
+   - `tests/design-tokens.test.ts:312,318`: penjaga terpusat (nama token rute yang harus tidak ada).
+2. Kata `sign` di `web/`:
+   - bukan token: "sign-in", "sign-out", "minus sign", "copyright sign", dan variabel `sign` di `lib/price-estimate.ts`;
+   - penjaga riwayat: `faq-sign-board` dan `room-sign-board` `toHaveCount(0)`;
+   - komentar riwayat di test.
+3. `docs/tampilan.md`: semua baris yang menyebut `sign`, `sign-ink-2`, `.on-sign`, atau `onSign` berada di butir atau bagian bertanda riwayat.
+
+Lighthouse ulang (`docs/testing/lighthouse.md` bagian 12; median 3 putaran, Performance / Accessibility / Best Practices / SEO):
+
+| Halaman | Mode | Bagian 11 (Task 20) | Bagian 12 (Task 21) |
+| --- | --- | --- | --- |
+| `/` | HP | 99 / 99 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `/` | Desktop | 100 / 99 / 100 / 100 | 100 / 100 / 100 / 100 |
+| `/kamar/CONTOH-01` | HP | 99 / 100 / 100 / 92 | 100 / 100 / 100 / 92 |
+| `/kamar/CONTOH-01` | Desktop | 100 / 100 / 100 / 92 | 100 / 100 / 100 / 92 |
+| `/biaya-dan-aturan` | HP | 100 / 100 / 100 / 91 | 100 / 100 / 100 / 91 (putaran 95, 100, 100) |
+| `/biaya-dan-aturan` | Desktop | 100 / 100 / 100 / 91 | 100 / 100 / 100 / 91 |
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Vitest terarah (11 berkas) | 223 lulus, 5 gagal (di atas) | `log-2018-v4-task21-vitest-targeted.txt` |
+| Vitest terarah ulang | 224 lulus | `log-2019-v4-task21-vitest-targeted.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-2020-v4-task21-tsc-lint.txt` |
+| E2e terarah (9 berkas) | 213 lulus | `log-2021-v4-task21-e2e-targeted.txt` |
+| `npm run test:all` | unit 108 / 1795 lulus, emulator 49 / 848 lulus. Unit 1795 = 1801 − 3 (pil) + 1 (token: −3 test lama, +4 test baru) − 4 (pasangan tabel: −5 baris `sign`, +1 baris baru) | `log-2022-v4-task21-test-all.txt` |
+| `npm run test:e2e` | 465 lulus, 0 gagal (462 + 3 test baru) | `log-2023-v4-task21-e2e.txt` |
+| Grep `sign` | di atas | `log-2024-v4-task21-sign-grep.txt` |
+| Lighthouse: seed, 18 putaran, ringkasan, audit gagal | semua exit 0 | `log-2025` sampai `log-2028` |
+| Tangkapan layar `UPDATE_SCREENSHOTS=1` | 21 lulus, 13 PNG diperbarui | `log-2029-v4-task21-screenshots.txt` |
+| Pindai kebocoran `git diff` (harga asli, alamat, nomor, koordinat, tautan peta, URL produksi) | 0 temuan | `log-2030-v4-task21-leak-scan.txt` |
+| `npm test` sesudah dokumen akhir | 108 / 1795 lulus | `log-2031-v4-task21-unit-after-docs.txt` |

@@ -101,13 +101,15 @@ describe("PublicFaqView (kost-faq R3)", () => {
     expect(html).not.toContain(FAQ_PUBLIC_EMPTY_MESSAGE);
     // public-redesign R8.1, R8.3, PD8: the label takes a comma, not a middle
     // dot; one pictogram per topic plus one in the ask block.
-    expect(html).toContain(`>Informasi umum, ${TEST_SITE.name}</p>`);
+    // public-figma-v4 Task 21: the kost name is marked translate="no".
+    expect(html).toContain(`>Informasi umum, <span translate="no">${TEST_SITE.name}</span></p>`);
     expect(html).not.toContain("Informasi umum ·");
     // public-figma-v4 Task 15 (Figma 66:167; design.md 9.2 (b), (d)) replaced
     // "the navy sign board": a heading block without a ground, and light blue
     // pictograms.
+    // The old board classes: checked for every public file in
+    // design-tokens.test.ts (public-figma-v4 Task 21).
     expect(html).not.toContain("faq-sign-board");
-    expect(html).not.toMatch(/\bbg-sign\b|\bon-sign\b/);
     expect(html).toMatch(/<header data-testid="faq-heading" class="space-y-2">/);
     expect(html.match(/data-testid="faq-pictogram"/g)).toHaveLength(entries.length + 1);
     expect(html).toMatch(/data-testid="faq-pictogram" class="[^"]*bg-primary-soft text-primary-strong/);

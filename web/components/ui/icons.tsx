@@ -221,7 +221,8 @@ export function SlidersIcon(props: IconProps) {
   );
 }
 
-// public-redesign (design.md 6.1, PD1): pictograms of the sign board.
+// public-redesign (design.md 6.1, PD1): pictograms of the public pages (first
+// drawn for the old navy board; on light-blue squares since public-figma-v4).
 
 export function BoltIcon(props: IconProps) {
   return (

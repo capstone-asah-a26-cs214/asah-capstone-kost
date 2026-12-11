@@ -166,8 +166,8 @@ test.describe("home banner and starting price (public-figma-v4 Task 5, R5, R6)",
       await expect(card).toBeVisible();
       const [cardBox, titleBox, heroBox] = await Promise.all([
         card.boundingBox(),
-        page.getByTestId("hero-sign").locator("h1").boundingBox(),
-        page.getByTestId("hero-sign").boundingBox(),
+        page.getByTestId("hero-banner").locator("h1").boundingBox(),
+        page.getByTestId("hero-banner").boundingBox(),
       ]);
       expect(cardBox && titleBox && heroBox).toBeTruthy();
       if (!cardBox || !titleBox || !heroBox) return;
@@ -1122,7 +1122,7 @@ test.describe("widths 768, 1024, and 1920 (public-figma-v4 Task 16)", () => {
 
       // Content width: the banner, and the header and footer rows, share x.
       const left = (size.width - size.content) / 2;
-      const hero = await box(page, '[data-testid="hero-sign"]');
+      const hero = await box(page, '[data-testid="hero-banner"]');
       expect([Math.round(hero.x), Math.round(hero.width)]).toEqual([left, size.content]);
       for (const selector of ["header > div", '[data-testid="catalog-footer"] > div']) {
         const row = await box(page, selector);
@@ -1512,5 +1512,51 @@ test.describe("public status pill in the panel (public-figma-v4 Task 3)", () => 
     expect(look.fontWeight).toBe("600");
     expect(look.background).toBe(rgb("#3E4747"));
     expect(look.color).toBe(rgb("#FFFFFF"));
+  });
+});
+
+// public-figma-v4 Task 21 (owner, 11 December 2026): the hidden title of the
+// search card is an h2, so Lighthouse heading-order passes on /; room codes
+// and the kost name are never machine-translated.
+test.describe("heading order and translate='no' (public-figma-v4 Task 21)", () => {
+  // Every heading level, hidden ones included, in document order.
+  const headingLevels = (page: Page) =>
+    page.locator('[data-theme="public"]').evaluate((root) =>
+      Array.from(root.querySelectorAll("h1, h2, h3, h4, h5, h6")).map((el) => Number(el.tagName.slice(1))),
+    );
+
+  for (const width of [360, 1280]) {
+    test(`at ${width} px no heading level is skipped on / or on the room page`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      for (const url of ["/", "/kamar/E2E-V4-A"]) {
+        await page.goto(url);
+        if (url === "/") await expect(page.getByTestId("status-grid")).toBeVisible({ timeout: 30_000 });
+        else await expect(page.getByTestId("room-sheet")).toBeVisible({ timeout: 30_000 });
+        const levels = await headingLevels(page);
+        expect(levels[0], url).toBe(1);
+        for (let i = 1; i < levels.length; i += 1) {
+          expect(levels[i] - levels[i - 1], `${url}: h${levels[i - 1]} then h${levels[i]}`).toBeLessThanOrEqual(1);
+        }
+      }
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 2, name: "Cari kamar", exact: true })).toHaveCount(1);
+    });
+  }
+
+  test("marks room codes and the kost name translate='no' on / and on the room page", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await expect(page.getByTestId("status-grid")).toBeVisible({ timeout: 30_000 });
+    const card = page.locator('[data-testid="room-card"][data-code="E2E-V4-A"]');
+    await expect(card.getByTestId("card-code")).toHaveAttribute("translate", "no");
+    await expect(card.locator('h3 span[translate="no"]')).toHaveText("E2E-V4-A");
+    for (const code of ["E2E-V4-A", "E2E-V4-B", "E2E-V4-C"]) {
+      await expect(page.locator(`[data-testid="status-tile"][data-code="${code}"] span[translate="no"]`)).toHaveText(code);
+    }
+    await expect(page.getByTestId("header-brand-name")).toHaveAttribute("translate", "no");
+    await expect(page.getByTestId("footer-name")).toHaveAttribute("translate", "no");
+    await page.goto("/kamar/E2E-V4-A");
+    await expect(page.getByTestId("room-code-plate")).toHaveAttribute("translate", "no");
+    await expect(page.getByTestId("room-code-plate")).toHaveText("E2E-V4-A");
   });
 });

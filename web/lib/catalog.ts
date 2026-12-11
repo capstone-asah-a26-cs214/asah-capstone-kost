@@ -77,8 +77,8 @@ export function sortCatalogRooms<T extends { code: string; status: string }>(roo
   );
 }
 
-// public-redesign R4 (design.md 5.1): the catalogue list is grouped per house,
-// like the routes of a sign board. A room whose houseLocation is empty or not
+// public-redesign R4 (design.md 5.1): rooms are grouped per house (today for
+// the status grid of public-figma-v4). A room whose houseLocation is empty or not
 // "front"/"back" (an old document; the Firestore readers only cast the value)
 // goes to the "unknown" group, last, so no room is ever dropped (R4.8).
 
