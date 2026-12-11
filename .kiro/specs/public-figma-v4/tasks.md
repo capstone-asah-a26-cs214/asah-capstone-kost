@@ -123,7 +123,7 @@ Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**
   - Berkas: test e2e baru menggantikan test "satu latar aksen per layar" `public-refresh.spec.ts`; perbaikan temuan.
   - Test: di 5 ukuran setiap layar `/`, `/kamar/CONTOH-01`, `/biaya-dan-aturan`, dan panel chat terbuka memuat paling banyak satu tombol isi; tanpa gerak saat reduced-motion. Temuan tinjauan yang butuh keputusan dilaporkan, tidak diperbaiki sendiri.
 
-- [ ] **Task 20 — Lighthouse**
+- [x] **Task 20 — Lighthouse** (11 Des 2026; `docs/testing/lighthouse.md` bagian 11; Accessibility `/` turun ke 99 karena `heading-order` dan Performance HP `/` median 99, dilaporkan ke pemilik sebelum Task 21)
   - Requirement: R16.7.
   - Langkah: ukur `/`, `/kamar/CONTOH-01`, `/biaya-dan-aturan` di HP dan desktop dengan build produksi lokal dan emulator, simpan JSON di `F:\kost-scratch\`, catat angka apa adanya di `docs/testing/lighthouse.md`. Bila turun dari angka terakhir, laporkan penyebabnya ke pemilik repo sebelum Task 21.
 

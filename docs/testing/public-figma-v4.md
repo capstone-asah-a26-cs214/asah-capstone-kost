@@ -1311,3 +1311,31 @@ Temuan yang tidak diperbaiki tanpa keputusan pemilik:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-2005-v4-task19-tsc-lint.txt` |
 | `npm run test:all` | unit 108 / 1801 lulus, emulator 49 / 848 lulus | `log-2006-v4-task19-test-all.txt` |
 | `npm run test:e2e` | 462 lulus, 0 gagal (456 − 15 test lama + 21 test baru) | `log-2007-v4-task19-e2e.txt` |
+
+## Task 20 — Lighthouse
+
+Tanggal: 11 Desember 2026. Hanya dokumen; angka lengkap di `docs/testing/lighthouse.md` bagian 11 (build lokal, emulator, 6 kamar `CONTOH-0x`, 3 putaran per halaman per mode, median).
+
+| Halaman | Mode | Sebelum (bagian 10; `/biaya-dan-aturan` bagian 9) | Sesudah (median) |
+| --- | --- | --- | --- |
+| `/` | HP | 100 / 100 / 100 / 100 | 99 / 99 / 100 / 100 |
+| `/` | Desktop | 100 / 100 / 100 / 100 | 100 / 99 / 100 / 100 |
+| `/kamar/CONTOH-01` | HP | 99 / 100 / 100 / 92 | 99 / 100 / 100 / 92 |
+| `/kamar/CONTOH-01` | Desktop | 100 / 100 / 100 / 92 | 100 / 100 / 100 / 92 |
+| `/biaya-dan-aturan` | HP | 100 / 100 / 100 / 91 | 100 / 100 / 100 / 91 |
+| `/biaya-dan-aturan` | Desktop | 100 / 100 / 100 / 91 | 100 / 100 / 100 / 91 |
+
+Penurunan dan penyebabnya (dilaporkan ke pemilik repo; Task 21 tidak dimulai):
+
+- Accessibility `/` 99: audit `heading-order`, `h3.sr-only` "Saring kamar" di kartu "Cari kamar" langsung sesudah H1 banner. Belum diperbaiki.
+- Performance HP `/` median 99 (putaran 86, 100, 99): TBT 552 ms di putaran pertama karena long task tanpa atribusi script 534 ms; pola sama dengan bagian 9 lighthouse.md. Penyebab belum terbukti.
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Build produksi lokal | lulus | `log-2008-v4-task20-build.txt` |
+| Seed emulator | 6 kamar simulasi, 4 FAQ, profil kosong | `log-2009-v4-task20-lighthouse-seed.txt` |
+| Lighthouse 18 putaran | 18 exit 0 | `log-2010-v4-task20-lighthouse-runs.txt` |
+| Ringkasan, audit gagal, long task | di atas | `log-2011`, `log-2012`, `log-2013` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-2014-v4-task20-tsc-lint.txt` |
+| `npm run test:all` | unit 108 / 1801 lulus, emulator 49 / 848 lulus | `log-2015-v4-task20-test-all.txt` |
+| `npm run test:e2e` | 462 lulus, 0 gagal | `log-2016-v4-task20-e2e.txt` |
