@@ -1266,3 +1266,48 @@ Perbedaan frame yang sengaja tidak diikuti:
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1992-v4-task18-tsc-lint.txt` |
 | `npm run test:all` | unit 108 / 1801 lulus, emulator 49 / 848 lulus | `log-1993-v4-task18-test-all.txt` |
 | `npm run test:e2e` | 446 lulus, 0 gagal | `log-1994-v4-task18-e2e.txt` |
+
+## Task 19 — Satu tombol isi per layar dan tinjauan Web Interface Guidelines
+
+Tanggal: 11 Desember 2026. Tanpa perubahan kode aplikasi; hanya test.
+
+Berkas yang berubah:
+
+- `web/e2e/one-filled-button.spec.ts` (baru).
+- `web/e2e/public-refresh.spec.ts`: describe "one accent button per screen (R2.2, R2.3)" dan fungsi `accentButtonsPerScreen` dihapus; test Task 15 di dalamnya dipindah ke describe "costs and rules page (R2.3, R5.2)" tanpa perubahan isi. Salinan sebelum diubah: `F:\kost-scratch\t19-before\public-refresh.spec.ts`.
+- Dokumen: `tasks.md`, catatan ini, `docs/STATUS.md`.
+
+Test lama yang diganti dan padanannya:
+
+| Test lama (`public-refresh.spec.ts`) | Padanan baru (`one-filled-button.spec.ts`) |
+| --- | --- |
+| "one accent button per screen › catalogue / at {5 ukuran}" (hanya kuning) | "/ at {5 ukuran}": biru `#2563EB` dan kuning dihitung bersama, paling banyak satu per layar |
+| "… › room page /kamar/E2E-R-01 at {5 ukuran} (R5.1)" | "/kamar/E2E-F-01 at {5 ukuran}" |
+| "… › costs and rules /biaya-dan-aturan at {5 ukuran} (R5.2)" | "/biaya-dan-aturan at {5 ukuran}" |
+
+Diganti sebelum run (R2.2 v4 menghitung biru juga), bukan sesudah gagal.
+
+Test baru (21):
+
+- 15 test halaman: `/`, `/kamar/E2E-F-01`, `/biaya-dan-aturan` di 360x800, 768x1024, 1024x768, 1280x800, 1920x1080. Halaman digulir per tinggi layar; di setiap posisi dihitung `a` dan `button` terlihat di dalam jendela yang latar terhitungnya biru atau kuning. Data uji: dua kamar tersedia, satu terisi, satu belum terkonfirmasi (kode `E2E-F-…`, harga sintetis), profil listrik termasuk, enam entri FAQ "(uji)" termasuk topik `survei` (supaya ajakan survei kuning di desktop ikut dihitung). Kamar contoh `CONTOH-01` tidak dipakai karena data e2e memakai kode buatan; `CONTOH-01` tetap diuji di `responsive-public.spec.ts`.
+- 5 test panel chat terbuka di `/` (dihitung satu layar): kosong tanpa tombol isi; dengan teks satu tombol isi (kirim); sesudah jawaban cadangan tanpa tombol isi (WhatsApp `prominent` bergaris).
+- 1 test reduced-motion: di 360 dan 1280 px, sesudah menggulir ketiga halaman dan membuka panel chat, `document.getAnimations()` tidak memuat animasi yang berjalan.
+
+Kegagalan selama pengerjaan: run terarah `log-2003` gagal 2 test baru, "the open chat panel on / at 768x1024 …" dan "… at 1920x1080 …": tepat sesudah jawaban tampil, tombol kirim masih biru satu bingkai sebelum kolom dikosongkan. Pemeriksaan diganti menjadi `expect.poll` (diff di `log-2004b-v4-task19-test-diff-after-failure.txt`); run ulang dua kali per test (`log-2004`) 42 lulus. Batas R2.2 (paling banyak satu) tidak pernah dilanggar.
+
+Tinjauan Web Interface Guidelines (skill `web-design-guidelines`, aturan tersimpan versi `434b7f9`) atas `web/components/catalog/*.tsx` dan `web/app/(public)/**/*.tsx`, lewat pembacaan dan pencarian pola. Yang sudah sesuai: tautan lewati, `aria-label` tombol ikon, label `<select>`/kotak centang/`<textarea>`, `…` di placeholder dan teks memuat, `width`/`height` di `<img>`, `touch-action: manipulation`, `color-scheme: light`, `theme-color`, `overscroll-behavior: contain` di panel chat, reduced-motion, tanpa `transition: all`, tanpa `user-scalable=no`, tanpa `onClick` di `div`/`span`. `outline-none` hanya pada `<main tabIndex={-1}>` (tujuan tautan lewati, fokus terprogram) dan `<select>` yang bingkainya memakai `has-[:focus-visible]:outline`.
+
+Temuan yang tidak diperbaiki tanpa keputusan pemilik:
+
+1. Petak grid status mulai 1024 px lebarnya tetap 51/54 px (Task 16, frame). Kode kamar panjang terpotong elipsis (di data contoh `CONTOH-01` tampil "CON…"); nama aksesibel tetap lengkap. Pilihan: biarkan (kode kamar asli diasumsikan pendek), perkecil huruf kode, atau kembali ke petak selebar baris.
+2. Warna sorot ketuk (`-webkit-tap-highlight-color`) di halaman publik masih biru tua lama `sign` 15% (`app/globals.css`), bukan warna v4. Pilihan: `primary` 15% atau tetap.
+3. Kode kamar dan nama kost tidak diberi `translate="no"`; penerjemah peramban bisa mengubahnya. Menyentuh beberapa komponen (pelat kode, petak, judul kamar, kepala).
+4. Aturan Title Case untuk judul dan tombol tidak berlaku untuk teks berbahasa Indonesia; teks tetap huruf kalimat. Dicatat saja.
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Run terarah e2e (2 berkas) | 63 lulus, 2 gagal (di atas) | `log-2003-v4-task19-e2e-targeted.txt` |
+| Run terarah ulang, `--repeat-each=2` | 42 lulus | `log-2004-v4-task19-e2e-targeted2.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-2005-v4-task19-tsc-lint.txt` |
+| `npm run test:all` | unit 108 / 1801 lulus, emulator 49 / 848 lulus | `log-2006-v4-task19-test-all.txt` |
+| `npm run test:e2e` | 462 lulus, 0 gagal (456 − 15 test lama + 21 test baru) | `log-2007-v4-task19-e2e.txt` |

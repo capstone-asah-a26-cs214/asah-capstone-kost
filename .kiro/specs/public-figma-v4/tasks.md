@@ -118,7 +118,7 @@ Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**
 
 ## Penutup
 
-- [ ] **Task 19 — Satu tombol isi per layar dan tinjauan Web Interface Guidelines**
+- [x] **Task 19 — Satu tombol isi per layar dan tinjauan Web Interface Guidelines** (11 Des 2026; `web/e2e/one-filled-button.spec.ts`; 4 temuan menunggu keputusan pemilik di `docs/testing/public-figma-v4.md`; e2e 462/462 `log-2007`)
   - Requirement: R2.2, R2.3, R16.1, R16.4, R16.5.
   - Berkas: test e2e baru menggantikan test "satu latar aksen per layar" `public-refresh.spec.ts`; perbaikan temuan.
   - Test: di 5 ukuran setiap layar `/`, `/kamar/CONTOH-01`, `/biaya-dan-aturan`, dan panel chat terbuka memuat paling banyak satu tombol isi; tanpa gerak saat reduced-motion. Temuan tinjauan yang butuh keputusan dilaporkan, tidak diperbaiki sendiri.

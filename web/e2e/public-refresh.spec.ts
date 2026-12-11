@@ -90,41 +90,6 @@ async function openCatalog(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
 }
 
-// R2.2: links and buttons whose computed background is the public accent,
-// counted screen by screen while the page is scrolled one viewport height at
-// a time. Returns the largest count and the labels of that screen. The chat
-// launcher is counted like any other button (tasks 4 to 7 left it out until
-// task 8 made it ink).
-async function accentButtonsPerScreen(page: Page): Promise<{ max: number; labels: string[] }> {
-  const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-  const viewportHeight = page.viewportSize()?.height ?? 800;
-  let worst = { max: 0, labels: [] as string[] };
-  for (let y = 0; ; y += viewportHeight) {
-    const top = Math.min(y, Math.max(0, scrollHeight - viewportHeight));
-    await page.evaluate((to) => window.scrollTo(0, to), top);
-    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))));
-    const labels = await page.evaluate(
-      (accent) => {
-        const found: string[] = [];
-        for (const el of Array.from(document.querySelectorAll<HTMLElement>("a, button"))) {
-          const style = getComputedStyle(el);
-          if (style.backgroundColor !== accent || style.visibility === "hidden" || style.display === "none") continue;
-          const box = el.getBoundingClientRect();
-          if (box.width === 0 || box.height === 0) continue;
-          if (box.bottom <= 0 || box.top >= window.innerHeight || box.right <= 0 || box.left >= window.innerWidth) continue;
-          found.push((el.innerText || el.getAttribute("aria-label") || el.tagName).trim());
-        }
-        return found;
-      },
-      PUBLIC_ACCENT,
-    );
-    if (labels.length > worst.max) worst = { max: labels.length, labels };
-    if (top + viewportHeight >= scrollHeight) break;
-  }
-  await page.evaluate(() => window.scrollTo(0, 0));
-  return worst;
-}
-
 test.beforeEach(async () => {
   await clearFirestore();
   await seedRoom("E2E-R-01", { status: "available" });
@@ -677,46 +642,10 @@ test.describe("room card and filter (public-figma-v4 R8)", () => {
   });
 });
 
-test.describe("one accent button per screen (R2.2, R2.3)", () => {
-  for (const size of SIZES) {
-    test(`catalogue / at ${size.width}x${size.height}`, async ({ page }) => {
-      await page.setViewportSize(size);
-      await seedAllFactRooms();
-      await seedRoom("E2E-R-03", { status: "occupied", houseLocation: "back" });
-      await setKostProfile("putri", "termasuk");
-      await openCatalog(page);
-      const result = await accentButtonsPerScreen(page);
-      expect(result.max, `accent buttons on one screen: ${result.labels.join(" | ")}`).toBeLessThanOrEqual(1);
-    });
-  }
-
-  for (const size of SIZES) {
-    test(`room page /kamar/E2E-R-01 at ${size.width}x${size.height} (R5.1)`, async ({ page }) => {
-      await page.setViewportSize(size);
-      await seedAllFactRooms();
-      await setKostProfile("putra", "termasuk");
-      const response = await page.goto("/kamar/E2E-R-01");
-      expect(response?.status()).toBe(200);
-      await expect(page.getByTestId("whatsapp-button").first()).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      const result = await accentButtonsPerScreen(page);
-      expect(result.max, `accent buttons on one screen: ${result.labels.join(" | ")}`).toBeLessThanOrEqual(1);
-    });
-  }
-
-  for (const size of SIZES) {
-    test(`costs and rules /biaya-dan-aturan at ${size.width}x${size.height} (R5.2)`, async ({ page }) => {
-      await page.setViewportSize(size);
-      await seedFaqEntries();
-      const response = await page.goto("/biaya-dan-aturan");
-      expect(response?.status()).toBe(200);
-      await expect(page.locator("#tanya-pengelola")).toBeVisible();
-      await page.evaluate(() => document.fonts.ready);
-      const result = await accentButtonsPerScreen(page);
-      expect(result.max, `accent buttons on one screen: ${result.labels.join(" | ")}`).toBeLessThanOrEqual(1);
-    });
-  }
-
+// public-figma-v4 Task 19 moved "one accent button per screen (R2.2, R2.3)"
+// (catalogue, room page, and /biaya-dan-aturan at 5 sizes) to
+// one-filled-button.spec.ts, which counts blue and yellow fills together.
+test.describe("costs and rules page (R2.3, R5.2)", () => {
   // public-figma-v4 Task 15 (Figma 66:167; design.md 9.2 (b), (f)) replaced
   // "the label sits on the navy board" and "the yellow Tanya pengelola": the
   // label is ink-3 in a heading block without a ground, and the button blue.
