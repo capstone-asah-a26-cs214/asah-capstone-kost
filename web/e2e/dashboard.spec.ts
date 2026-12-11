@@ -497,7 +497,7 @@ test.describe("the lower dashboard cards (panel-figma-v4 R9)", () => {
   });
 
   for (const width of [360, 1280]) {
-    test(`Promosikan has the yellow Bagikan on blue and the soft Poster, and its circle is behind no text, at ${width} px (R9.4, R3.4, R4.3)`, async ({
+    test(`Promosikan has ${width < 1024 ? "the yellow" : "the white outline"} Bagikan on blue and the soft Poster, and its circle is behind no text, at ${width} px (R9.4, R3.4, R4.3)`, async ({
       page,
       context,
     }) => {
@@ -510,7 +510,20 @@ test.describe("the lower dashboard cards (panel-figma-v4 R9)", () => {
       expect(await background(card)).toBe("rgb(37, 99, 235)");
       const share = card.getByTestId("promote-share");
       const poster = card.getByTestId("promote-poster");
-      expect(await background(share)).toBe("rgb(255, 200, 61)");
+      if (width < 1024) {
+        expect(await background(share)).toBe("rgb(255, 200, 61)");
+      } else {
+        // Owner, 11 December 2026: from 1024 px a white outline on the blue
+        // ground, so "Tambah kamar" is the only filled button. Chromium snaps
+        // the 1.5 px edge to whole device pixels (1 px at this scale), so the
+        // edge is checked to be there, not its exact width.
+        const look = await share.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return { background: style.backgroundColor, border: style.borderTopColor, text: style.color, width: parseFloat(style.borderTopWidth) };
+        });
+        expect(look).toMatchObject({ background: "rgba(0, 0, 0, 0)", border: "rgb(255, 255, 255)", text: "rgb(255, 255, 255)" });
+        expect(look.width).toBeGreaterThanOrEqual(1);
+      }
       expect(await background(poster)).toBe("rgb(232, 239, 254)");
       await expect(share).toHaveAttribute("href", "/pengelola/bagikan");
       await expect(poster).toHaveAttribute("href", "/pengelola/poster");
@@ -536,6 +549,33 @@ test.describe("the lower dashboard cards (panel-figma-v4 R9)", () => {
       await expect(page).toHaveURL(/\/pengelola\/bagikan$/);
     });
   }
+
+  test("at 1280 px Tambah kamar is the only filled button of the whole dashboard (owner, 11 December 2026; R3.4)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("CONTOH-01", { status: "available" });
+    await seedRoom("CONTOH-02", { status: "occupied" });
+    await signInAsManager(context);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/pengelola");
+    await expect(page.getByTestId("promote-card")).toBeVisible();
+    await expect(page.getByTestId("recent-rooms-card")).toBeVisible();
+    // Every visible link or button with a blue or yellow fill, except the
+    // marker of the current page in the side menu (Q1).
+    const filled = await page.locator("a, button").evaluateAll((elements) =>
+      elements
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          if (box.width === 0 || box.height === 0 || style.visibility === "hidden") return false;
+          if (element.getAttribute("aria-current") === "page") return false;
+          return style.backgroundColor === "rgb(37, 99, 235)" || style.backgroundColor === "rgb(255, 200, 61)";
+        })
+        .map((element) => element.textContent?.trim() ?? ""),
+    );
+    expect(filled).toEqual(["Tambah kamar"]);
+  });
 
   test("the Kamar card at 1280 px lists the six latest catalogue rooms with chip links and no status control (R9.5, Q2)", async ({
     page,

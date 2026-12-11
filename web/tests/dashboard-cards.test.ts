@@ -13,6 +13,7 @@ import {
 import {
   NEW_TAB_TEXT,
   POSTER_ITEM,
+  PROMOTE_SHARE_CLASS,
   PROMOTE_TEXT,
   PROMOTE_TITLE,
   PromoteCard,
@@ -280,11 +281,14 @@ describe("Aksi cepat and Promosikan (R9.3, R9.4, R3.4, [turunan PF21])", () => {
     expect(quick).toContain(`<span class="sr-only"> ${NEW_TAB_TEXT}</span>`);
   });
 
-  it("Promosikan is blue with the yellow Bagikan and the soft Poster", () => {
+  it("Promosikan is blue with the soft Poster, and Bagikan is yellow below 1024 px and a white outline from 1024 px (owner, 11 December 2026)", () => {
     expect(promote).toContain(`>${PROMOTE_TITLE}</h2>`);
     expect(promote).toContain(PROMOTE_TEXT);
     expect(promote).toMatch(/data-testid="promote-card" class="on-primary [^"]*bg-primary[^"]*"/);
-    expect(promote).toContain(`class="${buttonClass({ variant: "accent", size: "md", onPrimary: true })}"`);
+    expect(promote).toContain(`data-testid="promote-share" class="${PROMOTE_SHARE_CLASS}"`);
+    expect(PROMOTE_SHARE_CLASS.startsWith(buttonClass({ variant: "accent", size: "md", onPrimary: true }))).toBe(true);
+    const wide = PROMOTE_SHARE_CLASS.split(" ").filter((name) => name.startsWith("lg:"));
+    expect(wide).toEqual(["lg:border-[1.5px]", "lg:border-surface", "lg:bg-transparent", "lg:text-surface", "lg:hover:bg-surface/10"]);
     expect(promote).toContain(`class="${buttonClass({ variant: "soft", size: "md" })}"`);
   });
 

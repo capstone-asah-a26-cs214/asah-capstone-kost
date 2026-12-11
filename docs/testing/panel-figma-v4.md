@@ -296,4 +296,32 @@ Gerbang e2e `log-2091`: 489 lulus, 1 gagal: "dashboard.spec.ts › the dashboard
 - `npm run test:all`: unit 117 berkas / 1958 test, emulator 49 / 848, EXIT 0 (`log-2090`).
 - `npm run test:e2e`: 489/490 (`log-2091`, di atas); `dashboard.spec.ts` setelah perbaikan 19/19 (`log-2091c`).
 - Tangkapan publik di akhir Task 7 terhadap dasar `log-2056`: 6/6 lulus, `maxDiffPixels: 0` (`log-2092`). Berkas test publik tidak diubah di Task 4–7; yang berubah hanya spec panel (termasuk bagian panel `catalog-reach.spec.ts` dan `standalone-prefetch.spec.ts`).
-- Risiko untuk test "satu tombol isi per layar" (design 5, belum ada): mulai 1280 px, bila "Perlu perhatian" pendek, kartu Promosikan dengan "Bagikan" Kuning bisa terlihat di layar pertama bersama "Tambah kamar" Biru di kepala. Design 5 memetakannya ke "layar berikutnya"; belum diuji di task ini.
+- Risiko untuk test "satu tombol isi per layar" (design 5, belum ada): mulai 1280 px, bila "Perlu perhatian" pendek, kartu Promosikan dengan "Bagikan" Kuning bisa terlihat di layar pertama bersama "Tambah kamar" Biru di kepala. Design 5 memetakannya ke "layar berikutnya"; belum diuji di task ini. *(Diselesaikan oleh perbaikan di bawah.)*
+
+## Perbaikan setelah Task 7 — "Bagikan" Promosikan bergaris putih mulai 1024 px (11 Desember 2026)
+
+Keputusan pemilik 11 Desember 2026 (`docs/keputusan.md`): mulai 1024 px "Bagikan" di kartu Promosikan memakai Garis putih di atas biru, dan tetap Kuning di bawah 1024 px. "Tambah kamar" menjadi satu-satunya tombol isi beranda desktop.
+
+### Yang berubah
+
+- `web/components/dashboard/quick-actions.tsx`: `PROMOTE_SHARE_CLASS` = kelas Kuning `onPrimary` ditambah `lg:border-[1.5px] lg:border-surface lg:bg-transparent lg:text-surface lg:hover:bg-surface/10` (ditulis utuh supaya Tailwind membuatnya). `button-class.ts` tidak berubah, jadi halaman publik tetap.
+- `design.md` bagian 5 (baris "Beranda desktop, layar berikutnya") dan PF21; `docs/tampilan.md`; `docs/panduan-pengelola.md` (bagian 2 dan 11); `docs/keputusan.md`.
+
+### Test
+
+| Test lama | Padanan |
+| --- | --- |
+| `tests/dashboard-cards.test.ts` "Promosikan is blue with the yellow Bagikan and the soft Poster" | "… Bagikan is yellow below 1024 px and a white outline from 1024 px": kelas sama dengan `PROMOTE_SHARE_CLASS`, diawali kelas Kuning `onPrimary`, dengan lima kelas `lg:` |
+| `e2e/dashboard.spec.ts` "Promosikan has the yellow Bagikan on blue … at 1280 px" | "… the white outline Bagikan … at 1280 px": latar transparan, garis 1,5 px dan teks putih; 360 px tetap kuning |
+
+Test baru: `dashboard.spec.ts` "at 1280 px Tambah kamar is the only filled button of the whole dashboard": di seluruh halaman, tombol atau tautan terlihat berlatar `primary` atau `accent` (selain penanda `aria-current`) hanya "Tambah kamar".
+
+### Kegagalan dan test yang diubah setelah gagal
+
+- `log-2096` (e2e penuh): 490 lulus, 1 gagal: "dashboard.spec.ts › the lower dashboard cards (panel-figma-v4 R9) › Promosikan has the white outline Bagikan on blue and the soft Poster, and its circle is behind no text, at 1280 px (R9.4, R3.4, R4.3)". Latar, warna garis, dan teks sesuai; lebar garis terhitung `1px`, bukan `1.5px`, karena Chromium membulatkan garis ke piksel perangkat utuh (tombol Garis publik sama). Kode tidak diubah; pernyataan test diubah menjadi "garis ada (≥ 1 px)", diff `log-2096b-pf-fix-promote-test-diff-after-fail.txt`. `dashboard.spec.ts` diulang pada build yang sama: 20/20 (`log-2096c`).
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2094`).
+- `npm run test:all`: unit 117/1958, emulator 49/848, EXIT 0 (`log-2095`).
+- `npm run test:e2e`: 490/491 (`log-2096`, di atas); `dashboard.spec.ts` 20/20 (`log-2096c`).

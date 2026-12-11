@@ -77,8 +77,16 @@ export function QuickActions() {
   );
 }
 
-// The one filled button of this card is the yellow "Bagikan" on the blue
-// ground (onPrimary: no ink edge); "Poster" is Lembut. The decorative circle
+// "Bagikan" is the yellow fill on the blue ground below 1024 px (onPrimary:
+// no ink edge). From 1024 px it turns into a white outline on the blue ground
+// (white 1.5 px edge and text, no fill, 5.17:1), so the blue "Tambah kamar" of
+// the dashboard heading is the only filled button of the wide dashboard
+// (owner, 11 December 2026; R3.4). The lg: classes are written out in full,
+// because Tailwind only builds the classes it finds whole in the source, and
+// they win over the base classes from 1024 px. "Poster" is Lembut.
+export const PROMOTE_SHARE_CLASS = `${buttonClass({ variant: "accent", size: "md", onPrimary: true })} lg:border-[1.5px] lg:border-surface lg:bg-transparent lg:text-surface lg:hover:bg-surface/10`;
+
+// The decorative circle
 // sits in the bottom right corner; the content keeps a right padding wider
 // than the part of the circle inside the card, so the circle is never behind
 // the white text or a button (R4.3).
@@ -104,7 +112,7 @@ export function PromoteCard() {
             href={SHARE_ITEM.href}
             prefetch={SHARE_ITEM.prefetch}
             data-testid="promote-share"
-            className={buttonClass({ variant: "accent", size: "md", onPrimary: true })}
+            className={PROMOTE_SHARE_CLASS}
           >
             <ShareIcon className="h-4 w-4" />
             {QUICK_SHARE_TEXT}
