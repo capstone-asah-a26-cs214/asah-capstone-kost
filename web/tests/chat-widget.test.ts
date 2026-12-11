@@ -90,7 +90,9 @@ describe("Floating ChatWidget SSR guard and source invariants (R4, R5, RP8)", ()
     expect(CHAT_INPUT_PLACEHOLDER).toBe("Tulis pertanyaan…");
     expect(CHAT_SEND_ARIA_LABEL).toBe("Kirim");
     expect(CHAT_COUNTER_VISIBLE_AT).toBe(400);
-    expect(CHAT_LAUNCHER_ARIA_LABEL).toBe("Buka chatbot");
+    // Owner's request of 11 December 2026 (WCAG 2.5.3): the name holds the
+    // visible "Tanya chatbot" (was "Buka chatbot").
+    expect(CHAT_LAUNCHER_ARIA_LABEL).toBe("Tanya chatbot");
     expect(CHAT_CLOSE_ARIA_LABEL).toBe("Tutup chatbot");
     expect(CHAT_PRIVACY_SHORT_NOTICE).toBe(
       "Jangan tulis data pribadi. Diproses AI Google di luar Indonesia.",

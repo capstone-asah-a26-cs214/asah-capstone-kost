@@ -410,8 +410,12 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       expect(Math.abs((footerBox?.width ?? 0) - vp.width)).toBeLessThanOrEqual(16);
 
       // Floating launcher visible (ML_BASE_URL set on SERVERS[0]) & touch targets >= 44 px.
-      const launcher = page.getByRole("button", { name: "Buka chatbot" });
+      // Owner's request of 11 December 2026 (WCAG 2.5.3): the launcher is
+      // named "Tanya chatbot" like the header button, so it is found by its
+      // testid (was getByRole name "Buka chatbot").
+      const launcher = page.getByTestId("chat-widget-toggle");
       await expect(launcher).toBeVisible();
+      await expect(launcher).toHaveAccessibleName("Tanya chatbot");
       if (vp.width >= 1024) {
         await expect(launcher).toContainText("Tanya chatbot");
       }
@@ -497,7 +501,9 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         display: getComputedStyle(el).display,
         position: getComputedStyle(el).position,
       }));
-      const detailLauncher = page.getByRole("button", { name: "Buka chatbot" });
+      // By testid since 11 December 2026: the launcher is now named "Tanya
+      // chatbot" like the header button (was getByRole name "Buka chatbot").
+      const detailLauncher = page.getByTestId("chat-widget-toggle");
 
       if (vp.stickyBottomBar) {
         expect(barPos).toBe("sticky");
@@ -1055,7 +1061,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
 
       const launcher = page.getByTestId("chat-widget-toggle");
       await expect(launcher).toBeVisible();
-      await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
+      await expect(launcher).toHaveAttribute("aria-label", "Tanya chatbot");
       await launcher.click();
 
       const panel = page.getByTestId("chat-widget-panel");
@@ -1122,7 +1128,7 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       // Escape closes panel, restores focus to launcher, and reverts launcher label.
       await page.keyboard.press("Escape");
       await expect(panel).toHaveCount(0);
-      await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
+      await expect(launcher).toHaveAttribute("aria-label", "Tanya chatbot");
       await expect(launcher).toBeFocused();
     }
 

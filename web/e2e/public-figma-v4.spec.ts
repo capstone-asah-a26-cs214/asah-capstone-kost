@@ -294,6 +294,38 @@ test.describe("room cards, status grid, and the info card (public-figma-v4 Task 
     await expect(page.getByTestId("status-grid")).toBeInViewport();
   });
 
+  // Owner's request of 11 December 2026 (docs/testing/public-figma-v4.md,
+  // "Perubahan kecil sesudah deploy"): with two or more free rooms the list
+  // spans the full width, and at 1280x800 the link at its right end sat under
+  // the chat launcher. It now sits under the "Kamar tersedia" title on the
+  // left. The test checks that the two do not overlap on the first screen and
+  // never share a column, so they cannot overlap at any scroll position
+  // either (the launcher is fixed, the link scrolls only vertically).
+  for (const width of [1024, 1280, 1920]) {
+    test(`at ${width}x800 the chat launcher never covers 'Lihat semua N kamar'`, async ({ page }) => {
+      await seedRoom("E2E-V4-D", { status: "available" });
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const link = page.getByTestId("all-rooms-link");
+      const launcher = page.getByTestId("chat-widget-toggle");
+      // Visible first: the list is streamed into place (see pillLook).
+      await expect(link).toBeVisible();
+      await expect(link).toHaveText("Lihat semua 4 kamar");
+      await expect(launcher).toBeVisible();
+      await expect(page.getByTestId("rooms-info-card")).toHaveCount(0);
+
+      const a = await link.boundingBox();
+      const b = await launcher.boundingBox();
+      expect(a && b).toBeTruthy();
+      const overlap =
+        a!.x < b!.x + b!.width && b!.x < a!.x + a!.width && a!.y < b!.y + b!.height && b!.y < a!.y + a!.height;
+      expect(overlap, `${width}: link and launcher overlap on the first screen`).toBe(false);
+      expect(a!.x + a!.width, `${width}: link ends left of the launcher`).toBeLessThan(b!.x);
+      await link.click();
+      await expect(page).toHaveURL(/#status-kamar$/);
+    });
+  }
+
   test("at 1280 px with one available room the info card sits right of the list; on a phone it does not show", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");

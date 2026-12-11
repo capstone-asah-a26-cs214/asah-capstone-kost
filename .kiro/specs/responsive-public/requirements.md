@@ -89,7 +89,7 @@ Acceptance criteria:
 
 - **4.1** WHERE `ML_BASE_URL` terisi pada server, THE halaman publik (`/` dan `/kamar/{code}`) SHALL merender launcher dan panel chatbot mengambang **hanya setelah JavaScript aktif** (tanpa tombol mati saat JS mati) dan menyembunyikannya saat dicetak (`print:hidden`). IF `ML_BASE_URL` kosong, THEN THE halaman publik SHALL tidak merender launcher, panel, maupun tombol pemicu chatbot mana pun (`model-service-chatbot` R4.1).
 - **4.2** THE launcher chatbot SHALL berbentuk tombol `56 px` berwarna `accent` (`position: fixed`), `aria-expanded`, dan `aria-controls`:
-  - WHILE panel tertutup: `aria-label="Buka chatbot"` dengan ikon gelembung chat; pada `>= 1024 px` kanan `24 px`, bawah `24 px`, berbentuk pil dengan teks `"Tanya chatbot"`; pada `< 1024 px` bulat ikon saja (`56 × 56 px`), kanan `16 px`, bawah `16 px`;
+  - WHILE panel tertutup: `aria-label="Tanya chatbot"` (sebelumnya `"Buka chatbot"`; diubah atas permintaan pemilik repo 11 Desember 2026, WCAG 2.5.3) dengan ikon gelembung chat; pada `>= 1024 px` kanan `24 px`, bawah `24 px`, berbentuk pil dengan teks `"Tanya chatbot"`; pada `< 1024 px` bulat ikon saja (`56 × 56 px`), kanan `16 px`, bawah `16 px`;
   - WHILE panel terbuka: berubah menjadi tombol tutup bulat `56 px` berikon `×` (`aria-label="Tutup chatbot"`), dan saat panel ditutup kembali seperti semula;
   - WHILE berada di `/kamar/{code}` pada `< 1024 px` (halaman dengan bilah WhatsApp menempel): THE launcher SHALL naik di atas bilah (`bottom = tinggi bilah + 12 px`) sehingga kotak batas launcher dan bilah/tombol WhatsApp tidak pernah bertumpuk.
 - **4.3** WHEN panel chatbot dibuka:

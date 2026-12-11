@@ -226,7 +226,8 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
 
   const launcher = page.getByTestId("chat-widget-toggle");
   await expect(launcher).toBeVisible();
-  await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
+  // Owner's request of 11 December 2026 (WCAG 2.5.3): was "Buka chatbot".
+  await expect(launcher).toHaveAttribute("aria-label", "Tanya chatbot");
   await expect(launcher).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByTestId("chat-widget-panel")).toHaveCount(0);
   // Warmup not sent until opened (14.12).
@@ -269,11 +270,11 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
 
   await expect.poll(() => standInRequests.filter((r) => r.url === "/chat/suggestions").length).toBe(1);
 
-  // Closing via close button returns focus to launcher (which reverts to "Buka chatbot"),
+  // Closing via close button returns focus to launcher (which reverts to "Tanya chatbot"),
   // and reopening within 30 seconds must NOT send a second warmup (R6.4).
   await page.getByTestId("chat-widget-close").click();
   await expect(page.getByTestId("chat-widget-panel")).toHaveCount(0);
-  await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
+  await expect(launcher).toHaveAttribute("aria-label", "Tanya chatbot");
   await expect(launcher).toBeFocused();
   await launcher.click();
   await expect(page.getByTestId("chat-widget-panel")).toBeVisible();
@@ -395,7 +396,7 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   // Escape closes panel and returns focus to launcher.
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("chat-widget-panel")).toHaveCount(0);
-  await expect(launcher).toHaveAttribute("aria-label", "Buka chatbot");
+  await expect(launcher).toHaveAttribute("aria-label", "Tanya chatbot");
   await expect(launcher).toBeFocused();
 
   // No conversation stored in localStorage or sessionStorage (R4.9).

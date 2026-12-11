@@ -187,15 +187,17 @@ export async function CatalogRooms({
         aria-labelledby="all-rooms-title"
         className={`scroll-mt-20 space-y-4 md:col-span-2 ${info === null ? "lg:col-span-12" : "lg:col-span-8 lg:col-start-1"}`}
       >
-        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-          <div className="space-y-0.5">
-            <h2 id="all-rooms-title" className="text-[22px] leading-[30px] font-semibold text-ink lg:text-[26px] lg:leading-9">
-              {active ? FILTERED_LIST_TITLE : AVAILABLE_LIST_TITLE}
-            </h2>
-            <p data-testid="filter-result-count" className="text-[13px] leading-5 text-ink-3">
-              {countText}
-            </p>
-          </div>
+        {/* Owner's request of 11 December 2026: "Lihat semua N kamar" sits
+            under the title on the left, never at the right end of a
+            full-width list, where the fixed chat launcher covered it at
+            1280x800 (docs/testing/public-figma-v4.md). */}
+        <div className="flex flex-col items-start gap-y-0.5">
+          <h2 id="all-rooms-title" className="text-[22px] leading-[30px] font-semibold text-ink lg:text-[26px] lg:leading-9">
+            {active ? FILTERED_LIST_TITLE : AVAILABLE_LIST_TITLE}
+          </h2>
+          <p data-testid="filter-result-count" className="text-[13px] leading-5 text-ink-3">
+            {countText}
+          </p>
           {!active && (
             <a
               href={`#${STATUS_GRID_ANCHOR}`}

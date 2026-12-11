@@ -129,7 +129,11 @@ export const CHAT_PRIVACY_SHORT_NOTICE =
 export const CHAT_PRIVACY_INFO_LABEL = "Info";
 export const CHAT_PRIVACY_NOTICE =
   "Jangan menulis nama, nomor HP, atau data pribadi lain. Pertanyaan diproses layanan AI Google di luar Indonesia. Untuk hal pribadi, hubungi pengelola lewat WhatsApp.";
-export const CHAT_LAUNCHER_ARIA_LABEL = "Buka chatbot";
+// Owner's request of 11 December 2026 (WCAG 2.5.3, Lighthouse
+// label-content-name-mismatch): the closed launcher shows "Tanya chatbot"
+// from 1024 px, so its accessible name is that same text at every width.
+// Was "Buka chatbot".
+export const CHAT_LAUNCHER_ARIA_LABEL = CHAT_WIDGET_TITLE;
 export const CHAT_CLOSE_ARIA_LABEL = "Tutup chatbot";
 export const CHAT_ROOM_TRIGGER_LABEL = "Tanya chatbot soal kamar ini";
 export const OPEN_CHATBOT_EVENT = "kost:open-chatbot";

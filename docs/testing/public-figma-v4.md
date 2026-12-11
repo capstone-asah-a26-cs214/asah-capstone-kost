@@ -1446,3 +1446,35 @@ Spec dan Task 21 diterima pemilik repo, 11 Desember 2026. Temuan peluncur di 128
 - Temuan `label-content-name-mismatch` pada peluncur Desktop belum diputuskan.
 
 Rincian: `docs/testing/gcp-deployment.md`, "Deploy `public-figma-v4`", dan `docs/testing/lighthouse.md` bagian 13.
+
+## Perubahan kecil sesudah deploy (11 Desember 2026)
+
+Permintaan pemilik repo, 11 Desember 2026. Perubahan kecil tanpa spec baru (`CLAUDE.md` bagian 2) dan tanpa deploy. Isinya menutup dua temuan di atas.
+
+1. **Nama peluncur chat (WCAG 2.5.3):** `CHAT_LAUNCHER_ARIA_LABEL` di `web/lib/chat-text.ts` sekarang `CHAT_WIDGET_TITLE` ("Tanya chatbot") di semua lebar, sama dengan teks pil Desktop. Sebelumnya "Buka chatbot". Nama tombol tutup tetap "Tutup chatbot".
+2. **Tautan "Lihat semua N kamar":** di `web/components/catalog/catalog-rooms.tsx` tautan pindah ke bawah judul "Kamar tersedia" dan jumlah hasil, rata kiri, di semua lebar. Sebelumnya di ujung kanan baris judul. Tidak ada elemen baru; hanya pembungkus `flex` yang berubah.
+
+Test baru (`web/e2e/public-figma-v4.spec.ts`), di 1024 × 800, 1280 × 800, dan 1920 × 800 dengan 4 kamar tersedia:
+
+- tautan dan peluncur tidak bertumpuk di layar pertama;
+- tepi kanan tautan selalu di kiri tepi kiri peluncur, jadi keduanya tidak bisa bertumpuk di posisi gulir mana pun (peluncur `fixed`, tautan hanya bergeser tegak);
+- tautan tetap membuka `#status-kamar`.
+
+Bukti test itu menangkap masalahnya: dijalankan dulu ke kode lama. Di 1024 dan 1280 gagal (tautan berakhir di x 992 dan 1200, peluncur mulai di x 821 dan 1077); di 1920 lulus (`log-2047`, `log-2048`).
+
+Test lama yang disesuaikan (maknanya tetap):
+
+| Berkas | Sebelumnya | Sekarang |
+| --- | --- | --- |
+| `web/tests/chat-widget.test.ts` | `CHAT_LAUNCHER_ARIA_LABEL` "Buka chatbot" | "Tanya chatbot" |
+| `web/e2e/chatbot-widget.spec.ts` | `aria-label` "Buka chatbot" (3 tempat) | "Tanya chatbot" |
+| `web/e2e/responsive-public.spec.ts` | peluncur dicari dengan `getByRole("button", { name: "Buka chatbot" })` (2 tempat); `aria-label` "Buka chatbot" (2 tempat) | dicari dengan `getByTestId("chat-widget-toggle")`, karena nama "Tanya chatbot" juga dipakai tombol chatbot di kepala; namanya diperiksa dengan `toHaveAccessibleName`; `aria-label` "Tanya chatbot" |
+
+Spec yang diperbarui (hanya baris yang sudah ada): `model-service-chatbot` requirements R4.1 dan design (launcher), `responsive-public` requirements R4.2. `docs/tampilan.md`: butir keterbatasan "peluncur menutupi tautan" dan temuan nama peluncur dihapus, diganti letak tautan dan nama yang baru.
+
+Gerbang (11 Desember 2026):
+
+- `npx tsc --noEmit` 0 (`log-2049`);
+- `npm run lint` 0 (`log-2050`);
+- `npm run test:all`: unit 108 berkas / 1795 test, emulator 49 / 848 (`log-2051`);
+- `npm run test:e2e`: 468 / 468 lulus (`log-2052`).
