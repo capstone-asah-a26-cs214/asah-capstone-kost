@@ -82,16 +82,22 @@ export const FOOTER_HELP_TITLE = "Bantuan";
 export const FOOTER_LINK_CLASS =
   "inline-flex min-h-11 items-center text-[14px] text-primary-soft underline underline-offset-4 transition-colors hover:decoration-2";
 
+// public-figma-v4 Task 14 (design.md 9.1 (h)): on the room page and the FAQ
+// page the "Jelajahi" anchors lead to the parts of / ("/#kamar").
 type FooterProps = {
   site: Pick<SiteInfo, "name" | "address" | "whatsappNumber">;
   chatbotEnabled?: boolean;
+  anchorBase?: "" | "/";
+  // The room page renders no floating launcher and no fixed bar (R14.6), so
+  // its footer needs no room for them at the bottom.
+  floatingSpace?: boolean;
 };
 
-export function CatalogFooter({ site, chatbotEnabled = false }: FooterProps) {
+export function CatalogFooter({ site, chatbotEnabled = false, anchorBase = "", floatingSpace = true }: FooterProps) {
   const whatsappUrl = whatsappGeneralUrl(site.whatsappNumber, site.name);
   return (
     <footer data-testid="catalog-footer" className="on-navy bg-navy">
-      <div className="mx-auto max-w-[480px] px-5 pt-8 pb-40 md:max-w-[960px] md:px-6 md:pb-28 lg:grid lg:max-w-[1200px] lg:grid-cols-[minmax(0,6fr)_minmax(0,3fr)_minmax(0,3fr)] lg:gap-8 lg:px-8 lg:pb-12">
+      <div className={`mx-auto max-w-[480px] px-5 pt-8 ${floatingSpace ? "pb-40 md:pb-28" : "pb-10"} md:max-w-[960px] md:px-6 lg:grid lg:max-w-[1200px] lg:grid-cols-[minmax(0,6fr)_minmax(0,3fr)_minmax(0,3fr)] lg:gap-8 lg:px-8 lg:pb-12`}>
         <div className="space-y-2">
           <p className="flex items-center gap-2.5 text-[15px] leading-[22px] font-semibold text-surface">
             <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-surface">
@@ -119,17 +125,17 @@ export function CatalogFooter({ site, chatbotEnabled = false }: FooterProps) {
           </h2>
           <ul>
             <li>
-              <a href={`#${ROOMS_ANCHOR}`} className={FOOTER_LINK_CLASS}>
+              <a href={`${anchorBase}#${ROOMS_ANCHOR}`} className={FOOTER_LINK_CLASS}>
                 Semua kamar
               </a>
             </li>
             <li>
-              <a href={`#${STATUS_GRID_ANCHOR}`} className={FOOTER_LINK_CLASS}>
+              <a href={`${anchorBase}#${STATUS_GRID_ANCHOR}`} className={FOOTER_LINK_CLASS}>
                 Status kamar
               </a>
             </li>
             <li>
-              <a href={`#${LOCATION_ANCHOR}`} className={FOOTER_LINK_CLASS}>
+              <a href={`${anchorBase}#${LOCATION_ANCHOR}`} className={FOOTER_LINK_CLASS}>
                 Lokasi
               </a>
             </li>

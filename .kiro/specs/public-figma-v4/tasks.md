@@ -84,13 +84,12 @@
 
 ## Layar tanpa frame Figma
 
-Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**. Sampai itu, layar memakai susunan sekarang dengan token, huruf, dan varian tombol v4 dari Task 1–3 (R17.3).
+Setiap task di bagian ini: **mulai hanya setelah frame Figma disetujui pemilik**. Sampai itu, layar memakai susunan sekarang dengan token, huruf, dan varian tombol v4 dari Task 1–3 (R17.3). Frame Task 14, 15, 17, dan 18 disetujui pemilik pada 11 Desember 2026 (`design.md` bagian 9); Task 16 tetap menunggu.
 
-- [ ] **Task 14 — Halaman kamar desktop**
-  - Mulai hanya setelah frame Figma disetujui pemilik.
-  - Requirement: R17.1, R14 (desktop), R15.13.
-  - Berkas: `room-detail-view.tsx`, `whatsapp-bar.tsx`.
-  - Test: satu tombol isi (WhatsApp kamar) per layar; peluncur pil Garis tidak menutupi isi; metadata dan JSON-LD tetap.
+- [x] **Task 14 — Halaman kamar desktop** (11 Des 2026; frame `65:74`; peluncur tidak dirender di halaman kamar pada semua lebar atas keputusan pemilik; `log-1959`–`log-1969`, run terarah gagal 9 lalu 3 lalu 3, test diganti dengan padanan, gerbang lulus; `docs/testing/public-figma-v4.md`)
+  - Requirement: R17.1, R14 (desktop), R14.6, R15.13.
+  - Berkas: `room-detail-view.tsx`, `room-gallery.tsx`, `share-room.tsx`, `site-location.tsx`, `chat-widget.tsx` (`hideLauncher`), `catalog-contact.tsx` (`anchorBase`, `floatingSpace`), baru `back-link.tsx`, `web/app/(public)/kamar/[code]/page.tsx` (kaki).
+  - Test: satu tombol isi (WhatsApp kamar) di 1024/1280/1920; peluncur tidak dirender; tombol kepala dan kartu membuka panel; susunan baris frame; kaki dengan `/#…`; metadata dan JSON-LD tetap (test Task 11).
 
 - [ ] **Task 15 — `/biaya-dan-aturan` HP dan desktop**
   - Mulai hanya setelah frame Figma disetujui pemilik.

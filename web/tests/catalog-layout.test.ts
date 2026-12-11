@@ -47,6 +47,24 @@ describe("catalogue footer on navy (public-figma-v4 R13.5)", () => {
     expect(source).toMatch(/export function CatalogFooter[\s\S]*?pb-28/);
   });
 
+  // public-figma-v4 Task 14 (design.md 9.1 (h)): outside / the "Jelajahi"
+  // anchors lead to the parts of /, and a page without the floating launcher
+  // or a fixed bar keeps no extra bottom room.
+  it("leads the Jelajahi anchors to / with anchorBase '/', and drops the bottom room without floatingSpace", () => {
+    const other = renderToStaticMarkup(createElement(CatalogFooter, { site: SITE, anchorBase: "/", floatingSpace: false }));
+    const hrefs = [...other.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href);
+    expect(hrefs.slice(0, 4)).toEqual(["/#kamar", "/#status-kamar", "/#lokasi", "/biaya-dan-aturan"]);
+    expect(other).toMatch(/class="[^"]*\bpb-10\b[^"]*"/);
+    expect(other).not.toMatch(/\bpb-40\b|\bmd:pb-28\b/);
+    expect(html).toMatch(/class="[^"]*\bpb-40 md:pb-28\b[^"]*"/);
+  });
+
+  it("is on the room page in a Suspense of its own, with anchors to / and no floating room (Task 14)", () => {
+    const page = read("app", "(public)", "kamar", "[code]", "page.tsx");
+    expect(page).toMatch(/<Suspense fallback=\{null\}>\s*<RoomFooter \/>\s*<\/Suspense>/);
+    expect(page).toMatch(/async function RoomFooter\(\) \{\s*await connection\(\);[\s\S]*?anchorBase="\/"[\s\S]*?floatingSpace=\{false\}/);
+  });
+
   it("shows the missing-number note in Bantuan without a number, and no chatbot button without JS", () => {
     const missing = renderToStaticMarkup(
       createElement(CatalogFooter, { site: { ...SITE, whatsappNumber: null }, chatbotEnabled: true }),

@@ -130,6 +130,18 @@ describe("ChatWidget in the public style (public-redesign R9)", () => {
   };
   const has = (classes: string, name: string) => classes.split(/\s+/).includes(name);
 
+  // public-figma-v4 Task 14 (R14.6, owner 11 December 2026): `hideLauncher`
+  // drops the launcher at every width, with no breakpoint class, and the
+  // room page passes it.
+  it("drops the launcher at every width with hideLauncher, and the room page passes it (R14.6)", () => {
+    expect(source).toMatch(/hideLauncher\?: boolean/);
+    expect(source).not.toMatch(/hideLauncherBelow/);
+    expect(source).toMatch(/const launcherHidden = hideLauncher;/);
+    expect(source).toMatch(/\{!launcherHidden && \(/);
+    const room = stripComments(readFileSync(path.join(webRoot, "components", "catalog", "room-detail-view.tsx"), "utf8"));
+    expect(room).toMatch(/<ChatWidget [^>]*\bhideLauncher \/>/);
+  });
+
   // public-figma-v4 Task 12 (R15.1, R15.13; design.md 6.6 [asumsi Task 12])
   // replaced the four navy-sign tests of public-redesign R9.1–R9.5 below with
   // their v4 equivalents; "no accent" stays as it was.

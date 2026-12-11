@@ -961,3 +961,71 @@ Kegagalan selama pengerjaan: tidak ada. Run terarah pertama lulus.
 | `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1955-v4-task13-tsc-lint.txt` |
 | `npm run test:all` | unit 107 / 1788 lulus, emulator 49 / 848 lulus | `log-1956-v4-task13-test-all.txt` |
 | `npm run test:e2e` | 436 lulus, 0 gagal | `log-1957-v4-task13-e2e.txt` |
+
+## Task 14 — Halaman kamar desktop
+
+Tanggal: 11 Desember 2026. Frame `65:74` Desktop · Halaman kamar di halaman Figma "◆ v4 Biru · Layar tambahan (bagian 9)", disetujui pemilik 11 Desember 2026 bersama penyesuaiannya. `requirements.md` (R14.6, R15.13, Q12, R17.1) dan `design.md` (bagian 5, 6.6, 9, 9.1 (a)–(j)) diperbarui sebelum kode. Teks frame tidak disalin; harga, alamat, tipe, dan URL bagikan berasal dari data dan konfigurasi.
+
+Berkas yang berubah:
+
+- `web/components/catalog/room-detail-view.tsx`: grid desktop enam baris, `room-back-link` menggantikan `room-breadcrumb` (konstanta `ALL_ROOMS_LABEL` dihapus), tombol Bagikan di foto mulai 1024 px, kartu kamar (tanggal sebelum garis `room-card-rule` dan harga), petak spesifikasi mendatar, `room-gallery-area`, `ChatWidget hideLauncher`.
+- Baru `web/components/catalog/back-link.tsx` (`BackLink`, dipakai juga Task 15).
+- `web/components/catalog/room-gallery.tsx` (sudut 24, gambar kecil 96 px, tepi terpilih `primary`), `share-room.tsx` (QR 160 px bertepi), `site-location.tsx` (varian `desktopTwoColumn` dihapus).
+- `web/components/catalog/chat-widget.tsx` (`hideLauncher` menggantikan `hideLauncherBelow`), `catalog-contact.tsx` (`CatalogFooter` dengan `anchorBase` dan `floatingSpace`).
+- `web/app/(public)/kamar/[code]/page.tsx` (kaki navy dalam `Suspense` sendiri).
+- Test: `web/e2e/public-figma-v4.spec.ts`, `room-detail.spec.ts`, `responsive-public.spec.ts`, `web/tests/chat-widget.test.ts`, `catalog-layout.test.ts`.
+
+Test lama yang diganti dan padanannya:
+
+| Test lama | Padanan baru |
+| --- | --- |
+| `public-figma-v4.spec.ts` Task 11 "no launcher below 1024 px … the launcher shows at 1280 px" | Bagian akhir menjadi "no launcher at 1280 px either": widget terpasang, `chat-widget-toggle` 0 |
+| `room-detail.spec.ts` "from 1024 px only the white room card sticks on the right…": peluncur terlihat; fakta dan Bagikan di kolom kiri; lingkaran di atas nilai | Peluncur 0; kanan tetap hanya kartu kamar; spesifikasi selebar grid di bawah galeri; Lokasi di kiri dan Bagikan di sebelah kanannya, sejajar atas; lingkaran di kiri nilai |
+| `responsive-public.spec.ts` "match layout rules" 1024/1280/1920: remah roti `"Semua kamar"` / `"CONTOH-01"` | `room-back-link` berteks `"Kembali ke katalog"` ke `/` |
+| idem: peluncur terlihat mulai 1024 px | Peluncur 0; `header-chatbot-button` dan `room-chatbot-button` terlihat |
+| idem: input tautan Bagikan `>= lebar kartu - 40` | `>= lebar kartu - 48` (bantalan kartu 24 px mulai 1024 px, frame `65:303`) |
+| idem (D3): tombol Maps paling jauh 24 px di bawah alamat | Peta di bawah alamat, tombol Maps paling jauh 24 px di bawah peta (kartu Lokasi satu kolom seperti Beranda) |
+| `responsive-public.spec.ts` "the chat launcher covers no gallery control … at 1024x768 (R7.7)": pemeriksaan tumpang tindih saat menggulir | Di semua ukuran: widget terpasang, peluncur 0, tombol chatbot bilah (`< 1024`) atau kartu (1024) terlihat; pemeriksaan gulir dihapus karena tidak ada peluncur |
+| `responsive-public.spec.ts` "the chat launcher covers no fact tile or control of the room grid at 1024x768/1280x800 (R13.8)" | "no chat launcher over the room grid at …: the room page renders none (R13.8, R14.6)": peluncur 0, tombol kepala dan kartu terlihat |
+
+Test baru:
+
+- E2e `public-figma-v4.spec.ts` describe "room page on desktop (Task 14, Figma 65:74)":
+  - di 1280: urutan baris (tautan kembali 44 px ke `/`, tanpa remah roti; galeri dan kartu sejajar atas; hanya tombol Bagikan 44 px di foto ke `#bagikan`; garis dan harga `"Rp123.456 per bulan"`; empat petak satu baris selebar grid; fasilitas dan "Yang perlu diketahui" berdampingan; Lokasi dan Bagikan berdampingan; kaki dengan `/#kamar` dan `/#status-kamar`);
+  - di 1024, 1280, 1920: tepat satu tombol berisi biru (`whatsapp-button`), peluncur 0, tanpa gulir mendatar;
+  - di 1280: tombol kepala dan tombol kartu membuka panel, Escape menutup dan fokus kembali ke pembukanya.
+- Unit `chat-widget.test.ts`: `hideLauncher` tanpa syarat lebar dan dipakai halaman kamar. Unit `catalog-layout.test.ts`: `anchorBase="/"` memberi `/#…`, `floatingSpace={false}` memberi `pb-10`; halaman kamar merender kaki dalam `Suspense` sendiri.
+
+Kegagalan selama pengerjaan:
+
+- Run terarah pertama (`log-1960`): 9 gagal.
+  - `public-figma-v4.spec.ts:854` (test baru): kamar contoh tanpa foto tidak punya `gallery`; diperbaiki dengan `room-gallery-area` di kode dan test.
+  - `responsive-public.spec.ts:239` di 1024/1280/1920, `:562` di 1024, `:632` di 1024/1280, `room-detail.spec.ts:870`: peluncur yang diharapkan terlihat. Diganti sesuai tabel di atas.
+  - `public-figma-v4.spec.ts:435` (ajakan survei, Beranda 360): kotak `share-catalog` belum ada saat dibaca. Tanpa perubahan apa pun lulus di run berikutnya (`log-1961`, `log-1963`); dicatat sebagai tidak stabil.
+- Run kedua (`log-1961`): `responsive-public.spec.ts:239` di 1024/1280/1920 gagal pada lebar input Bagikan; run ketiga (`log-1962`) gagal pada D3 tombol Maps. Keduanya diganti sesuai tabel.
+- Diff test yang diubah sesudah gagal: `log-1970-v4-task14-test-diff-after-failure.txt`.
+
+Perbedaan frame `65:74` yang sengaja tidak diikuti:
+
+- Pil peluncur "Tanya chatbot" tidak dirender (keputusan pemilik, R14.6).
+- URL di kartu Bagikan dibuat dari `PUBLIC_BASE_URL`, bukan URL frame; tombol frame "Bagikan" tetap tombol salin `"Salin tautan"`, tanpa Web Share API.
+- Catatan "Tanyakan dulu…" hanya untuk kamar belum terkonfirmasi (C21).
+- `"Kamar lain yang mirip"` tetap ada sesudah Lokasi dan Bagikan.
+- Judul bagian tetap berpiktogram `PanelTitle`.
+- Tombol geser galeri tetap untuk mouse dan keyboard.
+- Tautan "Kamar" di kepala tidak ditandai aktif.
+- Jarak kolom grid 32 px, bukan 24 px.
+- Lokasi memakai kartu satu kolom Beranda (judul, alamat, peta 16:7, tombol), bukan peta di atas alamat setinggi 240 px.
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Unit penuh sesudah kode | 1789 lulus | `log-1959-v4-task14-unit-first.txt` |
+| Run terarah 1 (9 berkas) | 196 lulus, 9 gagal | `log-1960-v4-task14-e2e-targeted.txt` |
+| Run terarah 2 (3 berkas) | 93 lulus, 3 gagal | `log-1961-v4-task14-e2e-targeted-2.txt` |
+| Run terarah `responsive-public` "match layout rules" | 2 lulus, 3 gagal | `log-1962-v4-task14-e2e-responsive.txt` |
+| Run terarah 3 (10 berkas) | 232 lulus | `log-1963-v4-task14-e2e-targeted-3.txt` |
+| Run terarah 4 sesudah peta 16:7 (5 berkas) | 124 lulus | `log-1964-v4-task14-e2e-targeted-4.txt` |
+| Unit terarah | 41 lulus; 24 lulus | `log-1965-v4-task14-unit-targeted.txt`, `log-1966-v4-task14-unit-chat.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1967-v4-task14-tsc-lint.txt` |
+| `npm run test:all` | unit 107 / 1792 lulus, emulator 49 / 848 lulus | `log-1968-v4-task14-test-all.txt` |
+| `npm run test:e2e` | 439 lulus, 0 gagal | `log-1969-v4-task14-e2e.txt` |

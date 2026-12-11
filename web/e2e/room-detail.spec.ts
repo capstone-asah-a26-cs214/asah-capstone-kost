@@ -895,33 +895,31 @@ test.describe("the room page in the public style (public-redesign Task 8)", () =
         return [style.backgroundColor, style.borderTopColor, style.color];
       }),
     ).toEqual([WHITE, PRIMARY, PRIMARY]);
-    // The floating launcher shows from 1024 px.
-    await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
-    // public-redesign R7.4 (owner, 10 December 2026, Task 12a): the right
-    // column holds only the room card; the facts sit under the gallery and
-    // the share card under "Lokasi", both in the left column.
+    // public-figma-v4 Task 14 (R14.6, owner 11 December 2026) replaced "the
+    // floating launcher shows from 1024 px": no launcher on a room page.
+    await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
+    // The right column holds only the room card (public-redesign R7.4).
     const rail = page.getByTestId("room-sticky-rail");
     expect(await rail.locator('[data-testid="room-facts"], [data-testid="share-room"]').count()).toBe(0);
     expect(await rail.evaluate((el) => el.children.length)).toBe(1);
+    // public-figma-v4 Task 14 (Figma 65:74) replaced "facts and share in the
+    // left column, the circle above the value": the spec card spans the grid
+    // under the gallery and the card, with the circle left of the value; the
+    // share card sits right of "Lokasi".
     const panelBox = await panel.boundingBox();
     const galleryBox = await page.getByTestId("gallery").boundingBox();
     const factsBox = await page.getByTestId("room-facts").boundingBox();
     const locationBox = await page.getByTestId("site-location").boundingBox();
     const shareBox = await page.getByTestId("share-room").boundingBox();
-    for (const [name, box] of [
-      ["room-facts", factsBox],
-      ["site-location", locationBox],
-      ["share-room", shareBox],
-    ] as const) {
-      expect(Math.abs((box?.x ?? -1) - (galleryBox?.x ?? 0)), `${name} in the left column`).toBeLessThanOrEqual(1);
-      expect((box?.x ?? 0) + (box?.width ?? 0), `${name} left of the panel`).toBeLessThanOrEqual(panelBox?.x ?? 0);
-    }
+    expect(Math.abs((factsBox?.x ?? -1) - (galleryBox?.x ?? 0))).toBeLessThanOrEqual(1);
+    expect((factsBox?.x ?? 0) + (factsBox?.width ?? 0)).toBeGreaterThanOrEqual((panelBox?.x ?? 0) + (panelBox?.width ?? 0) - 1);
     expect(factsBox?.y ?? 0).toBeGreaterThanOrEqual((galleryBox?.y ?? 0) + (galleryBox?.height ?? 0));
-    expect(shareBox?.y ?? 0).toBeGreaterThanOrEqual((locationBox?.y ?? 0) + (locationBox?.height ?? 0));
-    // The circle above the value and the label, as on a phone.
+    expect(Math.abs((locationBox?.x ?? -1) - (galleryBox?.x ?? 0))).toBeLessThanOrEqual(1);
+    expect(shareBox?.x ?? 0).toBeGreaterThanOrEqual((locationBox?.x ?? 0) + (locationBox?.width ?? 0));
+    expect(Math.abs((shareBox?.y ?? 0) - (locationBox?.y ?? 0))).toBeLessThanOrEqual(1);
     const dtBox = await page.getByTestId("room-facts").locator("dt").first().boundingBox();
     const iconBox = await page.getByTestId("room-facts").locator('dt > span[aria-hidden="true"]').first().boundingBox();
-    expect((iconBox?.y ?? 0) + (iconBox?.height ?? 0)).toBeLessThanOrEqual((dtBox?.y ?? 0) + 1);
+    expect((iconBox?.x ?? 0) + (iconBox?.width ?? 0)).toBeLessThanOrEqual((dtBox?.x ?? 0) + 1);
   });
 
   // public-figma-v4 Task 11 replaced "every status pill on the board has a

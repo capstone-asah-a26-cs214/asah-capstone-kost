@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
+import { CatalogFooter } from "@/components/catalog/catalog-contact";
 import { CatalogHeader } from "@/components/catalog/catalog-header";
 import { JsonLd } from "@/components/catalog/json-ld";
 import { RoomDetailPage } from "@/components/catalog/room-detail-view";
@@ -51,7 +53,25 @@ export default function RoomPage({ params }: Props) {
           <RoomDetail params={params} />
         </Suspense>
       </main>
+      <Suspense fallback={null}>
+        <RoomFooter />
+      </Suspense>
     </>
+  );
+}
+
+// public-figma-v4 Task 14 (Figma 65:324; design.md 9.1 (h)): the navy footer
+// of the public pages, with the "Jelajahi" anchors leading to /. The room
+// page has no floating launcher and no fixed bar, so no extra bottom room.
+async function RoomFooter() {
+  await connection();
+  return (
+    <CatalogFooter
+      site={getSiteInfo()}
+      chatbotEnabled={getConfig().mlBaseUrl !== null}
+      anchorBase="/"
+      floatingSpace={false}
+    />
   );
 }
 

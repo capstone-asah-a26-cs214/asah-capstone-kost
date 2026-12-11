@@ -17,8 +17,9 @@ import { PhotoWithFallback } from "./photo-with-fallback";
 // - The "k / N" counter and the dots show only with more than one photo.
 // - Tablet (768-1023 px): rounded 16:10 gallery with prev/next buttons and
 //   thumbnail row.
-// - Desktop (>= 1024 px): rounded 4:3 gallery with 44 px prev/next buttons,
-//   "1 / N" counter, and 4-column thumbnail grid.
+// - Desktop (>= 1024 px): 4:3 gallery with 24 px corners, 44 px prev/next
+//   buttons, "1 / N" counter, and 4-column grid of 96 px thumbnails with a
+//   2 px blue edge on the current one (public-figma-v4 Task 14, Figma 65:110).
 // Without JavaScript, snap scrolling and #foto-k links work natively.
 //
 // public-figma-v4 R14.1 (design.md 6.5 [asumsi Task 11] (f), (g)): 320 px
@@ -58,7 +59,7 @@ export function RoomGallery({ code, photos }: Props) {
   if (photos.length === 0) {
     return (
       <div className="-mx-5 md:mx-0">
-        <PhotoPlaceholder label={NO_PHOTO_TEXT} className={`${PHOTO_BOX_CLASS} md:rounded-2xl`} />
+        <PhotoPlaceholder label={NO_PHOTO_TEXT} className={`${PHOTO_BOX_CLASS} md:rounded-2xl lg:rounded-3xl`} />
       </div>
     );
   }
@@ -82,7 +83,7 @@ export function RoomGallery({ code, photos }: Props) {
           ref={listRef}
           aria-label="Galeri foto"
           data-testid="gallery"
-          className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain md:rounded-2xl [scrollbar-width:none]"
+          className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain md:rounded-2xl lg:rounded-3xl [scrollbar-width:none]"
         >
           {photos.map((photo, index) => (
             <li
@@ -177,7 +178,7 @@ export function RoomGallery({ code, photos }: Props) {
         <ul
           aria-label="Pilih foto"
           data-testid="gallery-thumbs"
-          className="hidden gap-2 md:flex md:max-w-[calc(100%-64px)] md:overflow-x-auto lg:grid lg:max-w-none lg:grid-cols-4 lg:gap-2.5 [scrollbar-width:none]"
+          className="hidden gap-2 md:flex md:max-w-[calc(100%-64px)] md:overflow-x-auto lg:grid lg:max-w-none lg:grid-cols-4 lg:gap-3 [scrollbar-width:none]"
         >
           {photos.map((photo, index) => {
             const isCurrent = index === activeIndex;
@@ -187,9 +188,9 @@ export function RoomGallery({ code, photos }: Props) {
                   href={`#${photoAnchor(index)}`}
                   onClick={() => setActiveIndex(index)}
                   data-testid="gallery-thumb"
-                  className={`block h-16 w-20 overflow-hidden rounded-xl border transition-colors lg:h-auto lg:w-full lg:aspect-[4/3] ${
+                  className={`block h-16 w-20 overflow-hidden rounded-xl border transition-colors lg:h-24 lg:w-full ${
                     isCurrent
-                      ? "border-2 border-ink"
+                      ? "border-2 border-ink lg:border-primary"
                       : "border-card-line hover:border-ink"
                   }`}
                 >

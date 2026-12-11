@@ -230,13 +230,14 @@ type Props = {
   whatsappNumber: string | null;
   kostName: string;
   hasStickyBar?: boolean;
-  // public-figma-v4 R14.6 (Q12; design.md 6.5 [turunan FV14]): on a room page
-  // the launcher is not rendered below 1024 px; the panel opens from the
-  // chatbot button in the bar, and focus goes back to that button on close.
-  hideLauncherBelow?: "lg";
+  // public-figma-v4 R14.6 (Q12 widened by the owner on 11 December 2026;
+  // design.md 9.1 (j)): on a room page the launcher is not rendered at any
+  // width; the panel opens from the chatbot buttons of the header, the room
+  // card, or the bar, and focus goes back to that button on close.
+  hideLauncher?: boolean;
 };
 
-export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hideLauncherBelow }: Props) {
+export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hideLauncher = false }: Props) {
   const panelId = useId();
   const titleId = useId();
   const inputId = useId();
@@ -301,7 +302,7 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
     })();
   }, []);
 
-  const launcherHidden = hideLauncherBelow === "lg" && isCompact;
+  const launcherHidden = hideLauncher;
   // The element that opened the panel, for focus on close when there is no
   // launcher to return to (design.md 6.5 [asumsi Task 11] (j)).
   const openerRef = useRef<HTMLElement | null>(null);
@@ -578,7 +579,8 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
   const latestReplyText = lastTurn?.role === "assistant" ? lastTurn.content : "";
 
   const launcherBottomPx = isCompact ? (hasStickyBar ? barOffsetPx : 16) : 24;
-  // Without a launcher the floating panel (768-1023 px) sits 12 px above the bar.
+  // Without a launcher the floating panel sits 12 px above the bar (768-1023
+  // px) or 24 px above the bottom edge (from 1024 px).
   const panelBottomPx = launcherHidden ? launcherBottomPx : launcherBottomPx + LAUNCHER_SIZE_PX + LAUNCHER_GAP_PX;
   const launcherStyle =
     hasStickyBar && isCompact ? { bottom: `${barOffsetPx}px` } : undefined;

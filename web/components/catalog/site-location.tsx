@@ -23,12 +23,14 @@ const MAPS_BUTTON_CLASS = `${publicButtonClass({ variant: "outline", size: "md" 
 type Props = {
   site: SiteInfo;
   className?: string;
-  desktopTwoColumn?: boolean;
   // public-redesign design.md 6.4: the 16:7 desktop map of the catalogue band.
   wideMap?: boolean;
 };
 
-export function SiteLocation({ site, className, desktopTwoColumn = false, wideMap = false }: Props) {
+// public-figma-v4 Task 14 (design.md 9.1 (a)): the room page dropped its
+// two-column desktop variant; the card stacks title, address, and map with
+// its button on every page.
+export function SiteLocation({ site, className, wideMap = false }: Props) {
   const point = site.mapLocation;
   const mapSource: MapPreviewSource | null = site.mapsEmbedUrl
     ? { provider: "google", embedUrl: site.mapsEmbedUrl }
@@ -36,14 +38,13 @@ export function SiteLocation({ site, className, desktopTwoColumn = false, wideMa
       ? { provider: "osm", lat: point.lat, lng: point.lng }
       : null;
   const mapsHref = siteMapsHref(site);
-  const twoCol = desktopTwoColumn && mapSource !== null;
   const mapsLink = mapsHref ? (
     <a
       href={mapsHref}
       target="_blank"
       rel="noopener noreferrer"
       data-testid="open-in-maps"
-      className={`${MAPS_BUTTON_CLASS}${twoCol ? " lg:col-start-1 lg:row-start-2 lg:self-start" : ""}`}
+      className={MAPS_BUTTON_CLASS}
     >
       {OPEN_IN_MAPS_LABEL}
     </a>
@@ -56,14 +57,8 @@ export function SiteLocation({ site, className, desktopTwoColumn = false, wideMa
       data-testid="site-location"
       className={`md:scroll-mt-20 rounded-[20px] bg-surface p-5 shadow-card${className ? ` ${className}` : ""}`}
     >
-      <div
-        className={
-          twoCol
-            ? "space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5 lg:gap-y-1 lg:space-y-0"
-            : ""
-        }
-      >
-        <div className={twoCol ? "space-y-2.5 lg:col-start-1 lg:row-start-1" : "space-y-2.5"}>
+      <div>
+        <div className="space-y-2.5">
           <PanelTitle id="site-location-title" icon={<MapPinIcon className="h-5 w-5" />}>
             Lokasi
           </PanelTitle>
@@ -74,17 +69,12 @@ export function SiteLocation({ site, className, desktopTwoColumn = false, wideMa
         </div>
 
         {mapSource && (
-          <div className={twoCol ? "lg:col-start-2 lg:row-span-2 lg:row-start-1" : "mt-3"}>
-            <MapPreview
-              source={mapSource}
-              title={`Peta lokasi ${site.name}`}
-              actionSlot={!twoCol ? mapsLink : undefined}
-              wide={wideMap}
-            />
+          <div className="mt-3">
+            <MapPreview source={mapSource} title={`Peta lokasi ${site.name}`} actionSlot={mapsLink} wide={wideMap} />
           </div>
         )}
 
-        {twoCol ? mapsLink : !mapSource && mapsLink ? <div className="mt-1">{mapsLink}</div> : null}
+        {!mapSource && mapsLink ? <div className="mt-1">{mapsLink}</div> : null}
       </div>
     </section>
   );

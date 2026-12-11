@@ -194,8 +194,8 @@ Satu tombol isi (Biru atau Kuning) paling banyak terlihat per layar (K5, R2.2). 
 | Beranda desktop, layar 1 | "Cari kamar" (Biru Besar) | "Tanya chatbot" di navigasi; "Tanya pengelola" di navigasi (*koreksi*: Figma biru); peluncur pil (*koreksi*: Figma biru) | — |
 | Beranda desktop, layar berikutnya | ajakan survei "Tanya pengelola" (Kuning di atas biru, hanya bila R12 tampil) | "Info kosong" "Tanya pengelola"; "Buka di Google Maps"; peluncur pil | "Lihat kamar" di kartu (Lembut Besar, *koreksi*: Figma "Tanya kamar ini" biru); tautan kaki |
 | Halaman kamar HP | WhatsApp kamar di bilah (Biru Besar) | — | chatbot di bilah (Lembut 48 px); Kembali dan Bagikan (bulat putih berbayang); "Buka di Google Maps" (tautan biru); "Lihat semua biaya & aturan" (tautan) |
-| Halaman kamar desktop [asumsi, menunggu frame Figma] | WhatsApp kamar di panel kanan (Biru Besar) | "Tanya chatbot" di navigasi; peluncur pil | "Tanya pengelola" di navigasi (Garis) |
-| `/biaya-dan-aturan` [asumsi, menunggu frame Figma] | "Tanya pengelola" di blok "Masih ada pertanyaan lain?" (Biru) | "Lihat semua kamar"; peluncur | tautan topik |
+| Halaman kamar desktop (frame `65:74`) | WhatsApp kamar di kartu kamar (Biru Besar) | "Tanya chatbot" di navigasi; "Tanya chatbot soal kamar ini" di kartu kamar; tanpa peluncur (R14.6) | "Tanya pengelola" di navigasi (Garis) |
+| `/biaya-dan-aturan` (frame `66:167`, `66:301`) | "Tanya pengelola" di blok "Masih ada pertanyaan lain?" (Biru) | "Lihat semua kamar"; peluncur | tautan topik |
 | Keadaan gagal / tidak ditemukan [asumsi] | — | "Muat ulang" | "Kembali ke katalog" (tautan) |
 | Panel chat terbuka (HP layar penuh; desktop 380 × 600, dihitung satu layar) | tombol kirim saat kolom berisi (Biru 48 px) | WhatsApp `prominent` di jawaban; tombol WhatsApp di kartu batas (*koreksi*: Figma biru); tutup kepala (lapis putih 18%) | tombol kirim saat kolom kosong (Lembut, *koreksi*: Figma abu 50%); WhatsApp `option` (tautan biru bergaris bawah); pil saran (putih bergaris `kontrol`); kartu kamar terkait (latar); peluncur Tutup (navy, bukan biru/kuning) |
 
@@ -267,7 +267,7 @@ Urutan dari atas: kepala, banner + kartu "Cari kamar", saringan aktif, daftar ka
 - Kamar mirip (`SimilarRoomsSection`) dengan gaya catatan biru-muda `25:260` untuk judul dan kartu v4.
 - Bagikan dan QR (`share-room.tsx`) dengan id `bagikan`.
 - Bilah bawah `25:267`: harga Harga biru + "per bulan" Mikro (status tetap disebut untuk pembaca layar), tombol Lembut 48 px chatbot (`OpenChatButton` varian ikon, `aria-label` "Tanya chatbot soal kamar ini"), tombol Biru Besar "WhatsApp" (`WhatsappButton`, beacon tetap). Testid `whatsapp-bar`, `whatsapp-button` tetap.
-- `ChatWidget` di halaman kamar menerima `hideLauncherBelow="lg"` **[turunan FV14]**: peluncur tidak dirender di `< 1024 px`; widget tetap terpasang untuk antrean klik dan pemanasan.
+- `ChatWidget` di halaman kamar menerima `hideLauncherBelow="lg"` **[turunan FV14]**: peluncur tidak dirender di `< 1024 px`; widget tetap terpasang untuk antrean klik dan pemanasan. Sejak Task 14 (keputusan pemilik 11 Desember 2026) prop itu diganti `hideLauncher`: peluncur tidak dirender di halaman kamar pada semua lebar (bagian 9.1 (j)).
 - Pelaksanaan Task 11 (11 Desember 2026), **[asumsi]**:
   - (a) Galeri lebih dulu dan lembar isi berlaku di bawah 1024 px. Mulai 1024 px susunan sekarang tetap (breadcrumb, galeri kiri 7/12, rel kanan menempel 5/12; susunan akhirnya Task 14 setelah frame disetujui), tetapi warnanya ikut v4 supaya halaman tidak campuran Arah 2 dan v4 (R17.3): papan navy `room-summary-panel` menjadi kartu putih sudut 20 berbayang `--shadow-card`, tombol WhatsApp Biru Besar, dan tombol chatbot Garis; tidak ada lagi `.on-sign` di halaman kamar, dan pil status tidak memakai cincin papan (`onSign`). Panel pengelola tidak berubah.
   - (b) "Yang perlu diketahui" (`room-know`) dirender lewat slot `Suspense` sendiri (pola slot FAQ sebelumnya), membaca `loadPublicKostFacts()` dan `readCatalogFaqEntries()` paralel, sehingga isi kamar, `generateMetadata`, dan JSON-LD tidak menunggu bacaan ini dan tidak berubah. Butir dari `pickKostFacts(ROOM_FACT_TOPICS, …)`. FAQ gagal dibaca (`null`): bagian tidak dirender. Ada entri publik tetapi tidak ada butir untuk topik kamar: hanya tautan "Lihat semua biaya & aturan" tanpa judul bagian (kost-faq R3.4 tetap; testid `room-faq-link`). Listrik termasuk tetapi tanpa entri publik: butir listrik tanpa tautan. Komponen `PublicFaqLink` dihapus karena tidak ada pemakai lain.
@@ -301,7 +301,7 @@ Urutan dari atas: kepala, banner + kartu "Cari kamar", saringan aktif, daftar ka
 | Kolom tulis | latar `page`, garis, tinggi 48, sudut 24; fokus garis 2 px biru | `chat-input` garis `kontrol`, fokus 2 px `primary` + penanda fokus R3.6 |
 | Kirim | lingkaran 48 biru; nonaktif abu 50% | `chat-submit` 48 px, `SendIcon`; Biru bila kolom berisi, Lembut bila kosong; `disabled` hanya selama mengirim (Q9) |
 | Privasi | Mikro `ink-3` + "Info" tinta bergaris bawah | `chat-privacy-notice`, teks terkunci |
-| Peluncur | HP 56 bulat biru; desktop pil biru "Tanya chatbot"; tutup navy | `chat-widget-toggle` Garis (HP bulat 56, desktop pil 56 px), saat terbuka navy dengan `CloseIcon` putih (Q12); naik di atas bilah bawah Beranda HP dengan aturan yang sama dengan bilah WhatsApp sekarang (bagian peluncur yang naik di atas bilah dikerjakan Task 10 lewat `data-sticky-bar`; bentuk dan warna peluncur tetap Task 15) |
+| Peluncur | HP 56 bulat biru; desktop pil biru "Tanya chatbot"; tutup navy | `chat-widget-toggle` Garis (HP bulat 56, desktop pil 56 px), saat terbuka navy dengan `CloseIcon` putih (Q12); naik di atas bilah bawah Beranda HP dengan aturan yang sama dengan bilah WhatsApp sekarang (bagian peluncur yang naik di atas bilah dikerjakan Task 10 lewat `data-sticky-bar`; bentuk dan warna peluncur tetap Task 15). Peluncur hanya di `/` dan `/biaya-dan-aturan`; di halaman kamar tidak dirender pada semua lebar (R14.6, keputusan pemilik 11 Desember 2026) |
 | "Hari ini" | pil putih | tidak dibuat (Q8) |
 
 `ApiChatError.code` mulai dibaca. Tidak ada perubahan pada tipe respons atau body permintaan.
@@ -382,22 +382,47 @@ export function pickKostFacts(topics: readonly FaqTopic[], entries: readonly Pub
 
 Spec ini tidak memilih B atau C.
 
-## 9. Layar tanpa frame Figma [asumsi, menunggu frame Figma]
+## 9. Layar tambahan (frame bagian 9) dan lebar tanpa frame
 
-Turunan dari pola Figma. Task-nya (Task 14–18) baru dimulai setelah frame disetujui pemilik repo. Sampai itu, layar ini memakai susunan sekarang dengan token, huruf, dan varian tombol v4 (R17.3).
+Pemilik repo menyetujui frame di halaman Figma "◆ v4 Biru · Layar tambahan (bagian 9)" pada 11 Desember 2026. Layar yang punya frame mengikuti frame itu, dengan penyesuaian pemilik di bawah. Hanya lebar 768, 1024, dan 1920 (Task 16) yang tetap **[asumsi, menunggu frame Figma]** dan memakai susunan sekarang dengan token, huruf, dan varian tombol v4 (R17.3).
 
-| Layar | Turunan usulan |
+| Layar | Rujukan |
 | --- | --- |
-| Halaman kamar desktop (`>= 1024 px`) | Navigasi desktop; grid 12 kolom lebar maks 1120: galeri 7 kolom (sudut 24, tombol Bagikan di atas foto, tanpa tombol Kembali; tautan "Kembali ke katalog" di atas), kolom kanan 5 kolom kartu menempel berisi pil, H1, letak, harga, tombol Biru WhatsApp, dan tombol Garis "Tanya chatbot"; di bawahnya spesifikasi, fasilitas, "Yang perlu diketahui", lokasi, kamar mirip, bagikan selebar grid. Peluncur pil Garis. |
-| `/biaya-dan-aturan` HP | Kepala HP; judul Judul 1; tautan topik sebagai baris Lembut 44 px yang membungkus; panel per topik kartu putih sudut 16 dengan entri berjudul Judul 3 dan isi Isi; blok "Masih ada pertanyaan lain?" kartu putih dengan tombol Biru "Tanya pengelola" dan Garis "Lihat semua kamar". |
-| `/biaya-dan-aturan` desktop | Navigasi desktop; kolom kiri 260 px menempel berisi topik, kanan panel kartu. |
-| 768 px | Susunan HP dengan kartu kamar dua kolom, grid status 8 kolom, fakta empat kolom; bilah bawah Beranda tetap sampai `< 768`; di 768–1023 harga "Mulai dari" pindah ke banner seperti desktop. |
-| 1024 px | Susunan desktop dengan lebar maks 960 dan banner tanpa ilustrasi bila sempit. |
-| 1920 px | Susunan desktop dengan lebar maks 1120 di tengah; latar `page` di luar. |
-| Status memuat | `CatalogLoading` dan `MostAskedLoading` dengan kerangka kartu v4 (latar `photo`, sudut sama) dan tinggi cadangan yang sama dengan isi akhir; banner tidak pernah dimuat (HTML pertama). |
-| Gagal halaman | Kartu putih sudut 20 berikon info, judul Judul 2, keterangan, tombol Garis "Muat ulang", tautan "Kembali ke katalog"; `room-failed`, `public-faq-failed` tetap. |
-| Tidak ditemukan | Sama dengan gagal, tanpa "Muat ulang"; `room-not-found` tetap. |
-| 0 kamar tersedia (HP) | Kartu biru-muda seperti "Info kosong" `25:462`: ikon jam, "Belum ada kamar yang kosong", hitungan kamar terisi dari data, tombol Garis "Tanya pengelola"; tautan ke grid status. |
+| Halaman kamar desktop (`>= 1024 px`), Task 14 | Frame `65:74` Desktop · Halaman kamar |
+| `/biaya-dan-aturan` HP, Task 15 | Frame `66:167` HP · Biaya & aturan |
+| `/biaya-dan-aturan` desktop, Task 15 | Frame `66:301` Desktop · Biaya & aturan |
+| Status memuat Beranda, Task 17 | Frame `67:238` HP · memuat (Beranda) |
+| Gagal halaman, Task 17 | Frame `67:306` HP · gagal (halaman kamar); `room-failed`, `catalog-failed`, `public-faq-failed` memakai kartu yang sama |
+| Tidak ditemukan, Task 17 | Frame `67:339` HP · tidak ditemukan (`room-not-found`) |
+| 0 kamar tersedia (HP), Task 18 | Frame `67:366` HP · 0 kamar tersedia (Beranda) |
+| 768 px **[asumsi, menunggu frame Figma]** | Susunan HP dengan kartu kamar dua kolom, grid status 8 kolom, fakta empat kolom; bilah bawah Beranda tetap sampai `< 768`; di 768–1023 harga "Mulai dari" pindah ke banner seperti desktop. |
+| 1024 px **[asumsi, menunggu frame Figma]** | Susunan desktop dengan lebar maks 960 dan banner tanpa ilustrasi bila sempit. |
+| 1920 px **[asumsi, menunggu frame Figma]** | Susunan desktop dengan lebar maks 1120 di tengah; latar `page` di luar. |
+
+Penyesuaian terhadap frame (keputusan pemilik repo, 11 Desember 2026):
+
+- Teks tidak disalin dari frame. Kartu "Bagikan kamar ini" `65:74` memuat URL produksi; URL di situs tetap dibuat dari `PUBLIC_BASE_URL`. Harga, alamat, tipe, dan isi FAQ berasal dari data dan konfigurasi; data contoh hanya CONTOH-0x, Rp[HARGA], [ALAMAT KOST].
+- "Topik berikutnya memakai panel yang sama." adalah catatan desainer dan tidak dirender.
+- `/biaya-dan-aturan` tetap memakai kaki navy seperti halaman publik lain.
+- Daftar topik desktop berupa tautan jangkar biasa, tanpa status aktif dan tanpa JavaScript pelacak gulir.
+- Ikon di status memuat diam. Satu-satunya gerak tetap titik memuat chat (R15.12).
+- 0 kamar tersedia: kalimat jumlah dihitung dari data; kamar terisi dan belum terkonfirmasi disebut terpisah, belum terkonfirmasi tidak pernah disebut terisi. "Mulai dari" dan pil jumlah tidak tampil.
+- Gagal: "Muat ulang" berupa tautan ke URL yang sama, jalan tanpa JavaScript.
+- Halaman kamar desktop: satu tombol isi (WhatsApp kamar dengan templat dan pencatatan klik); "Tanya chatbot soal kamar ini" Garis membuka widget yang ada tanpa konteks kamar baru, hanya dirender dengan ML dan JavaScript.
+- Peluncur chat mengambang tidak dirender di halaman kamar pada semua lebar (perluasan Q12, R14.6). Chatbot di halaman kamar dibuka dari tombol kepala dan tombol di kartu atau bilah.
+
+### 9.1 Pelaksanaan Task 14 (halaman kamar desktop) **[asumsi]**
+
+- (a) Grid 12 kolom yang ada (`lg:grid-cols-12`, jarak kolom 32 px; frame memakai jarak 24 di baris setengah, tidak diikuti supaya lebar kolom tetap dari satu grid). Baris 1: tautan "Kembali ke katalog" (`room-back-link`, panah kiri, 13 semibold `primary-strong` bergaris bawah, tinggi 44) menggantikan breadcrumb "Semua kamar / KODE". Baris 2: galeri kolom 1–7, kartu kamar kolom 8–12 (menempel, `self-start`). Baris 3: spesifikasi selebar grid. Baris 4: fasilitas kolom 1–6, "Yang perlu diketahui" kolom 7–12. Baris 5: Lokasi kolom 1–8, Bagikan kolom 9–12. Baris 6: kamar mirip selebar grid (tidak ada di frame, tetap R14.2 dan Q13).
+- (b) Kolom fasilitas tetap setengah lebar juga bila "Yang perlu diketahui" tidak dirender, supaya fasilitas tidak menyusut saat bagian itu tiba belakangan lewat Suspense (CLS).
+- (c) Galeri: foto utama sudut 24, rasio 4:3 (640 × 480 di 1280 px); tombol bulat Bagikan 44 px di kanan atas foto (Kembali hanya `< 1024 px`); penghitung tetap; gambar kecil tinggi 96 px dengan tepi terpilih 2 px `primary`. Tombol geser kiri dan kanan tetap untuk mouse dan keyboard walau tidak ada di frame.
+- (d) Kartu kamar: urutan pil, H1 30/38, letak, tanggal diperbarui, garis, harga 28 `primary` dengan "per bulan", tanggal tersedia, catatan belum terkonfirmasi, tombol Biru WhatsApp, tombol Garis chatbot. Catatan "Tanyakan dulu…" tetap hanya untuk kamar belum terkonfirmasi (C21), walau frame menampilkannya pada kamar tersedia.
+- (e) Spesifikasi: kartu putih selebar grid, empat petak mendatar dengan lingkaran 48 di kiri, nilai 15 semibold di atas label 12. Bentuk `dl` tetap.
+- (f) Judul bagian tetap memakai piktogram `PanelTitle` (komponen bersama dengan Beranda dan HP), walau frame desktop tanpa piktogram. Lokasi memakai kartu satu kolom yang sama dengan Beranda (judul, alamat, peta, tombol Maps) dengan peta 16:7 (`wideMap`), bukan peta di atas alamat seperti frame; varian dua kolom lama (`desktopTwoColumn`) dihapus. Peta 16:7 selebar 8 kolom sekitar 357 px di 1280, lebih tinggi dari 240 px frame, tetapi tetap rasio yang sama dengan pita Lokasi Beranda.
+- (g) Bagikan: QR 160 px di kotak bertepi `card-line`; tombol salin `ShareLink` yang ada tetap ("Salin tautan"), tanpa Web Share API. Kartu fasilitas, "Yang perlu diketahui", Lokasi, Bagikan, dan spesifikasi memakai bantalan 24 px mulai 1024 px seperti frame.
+- (h) Kaki navy (`CatalogFooter`) ditambahkan di halaman kamar pada semua lebar, seperti halaman publik lain; tautan "Jelajahi" memakai `/#…` di luar Beranda.
+- (i) Tautan "Kamar" di navigasi kepala tidak ditandai aktif, karena tujuannya `/#kamar`, bukan halaman kamar ini.
+- (j) `ChatWidget` memakai prop `hideLauncher` (semua lebar) menggantikan `hideLauncherBelow="lg"`; fokus kembali ke tombol pembuka saat panel ditutup tetap.
 
 ## 10. Penanganan error dan jalur cadangan
 

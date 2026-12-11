@@ -228,7 +228,7 @@ Acceptance criteria:
 - **14.3** IF ukuran kamar tidak tercatat, THEN THE petak ukuran SHALL tidak dirender (`CLAUDE.md` bagian 7). IF kamar mandi tidak tercatat, THEN THE petak kamar mandi SHALL menampilkan "Belum dicatat" (`bathroomTileLabel`, sama dengan Figma). IF fasilitas kosong, THEN THE bagian fasilitas SHALL menampilkan "Fasilitas belum dicatat." seperti sekarang.
 - **14.4** THE bilah bawah menempel SHALL memuat harga dan "per bulan", tombol Lembut chatbot 48 px "Tanya chatbot soal kamar ini" (hanya bila `ML_BASE_URL` terisi dan JavaScript aktif; klik memakai antrean R13.1), dan tombol Biru WhatsApp kamar.
 - **14.5** THE tombol WhatsApp kamar SHALL tetap membuka pesan templat berisi kode, tipe, dan tautan publik kamar di baris terakhir (`roomMessage`), tetap mencatat klik lewat `sendBeacon` tanpa menghalangi tautan, dan tetap tepat satu tautan `wa.me` kamar di `<main>`.
-- **14.6** WHERE lebar layar `< 1024 px`, THE peluncur chat mengambang SHALL tidak dirender di halaman kamar; widget dibuka dari tombol di bilah (Q12).
+- **14.6** THE peluncur chat mengambang SHALL tidak dirender di halaman kamar pada semua lebar; widget dibuka dari tombol "Tanya chatbot" di kepala (`>= 1024 px`), tombol Garis "Tanya chatbot soal kamar ini" di kartu kamar (`>= 1024 px`), dan tombol Lembut di bilah (`< 1024 px`) (Q12, diperluas keputusan pemilik 11 Desember 2026; semula hanya `< 1024 px`).
 - **14.7** THE metadata halaman (`generateMetadata`, judul, deskripsi, gambar pratinjau) dan JSON-LD kamar SHALL tidak berubah.
 - **14.8** IF kode kamar tidak ditemukan atau kamar tidak publik, THEN THE halaman SHALL menampilkan tampilan tidak ditemukan bergaya v4 (`room-not-found`). IF Firestore gagal dibaca, THEN THE halaman SHALL menampilkan tampilan gagal bergaya v4 (`room-failed`) dengan `noindex` seperti sekarang.
 - **14.9** THE galeri SHALL memuat foto pertama dengan prioritas, dan geser foto SHALL patuh `prefers-reduced-motion` seperti sekarang. Tidak ada geser otomatis.
@@ -252,7 +252,7 @@ Acceptance criteria:
 - **15.10** WHEN respons `/api/chat` berstatus 429 dengan `error.code` `RATE_LIMITED` atau `CHAT_DAILY_LIMIT_REACHED`, THE widget SHALL menampilkan pemberitahuan batas bergaya Figma `46:187` (ikon jam, judul, isi `error.message` dari server, tombol Garis WhatsApp umum). Error lain tetap tampil dengan kotak error yang ada, tanpa judul batas (Q10).
 - **15.11** THE kolom tulis SHALL tidak dinonaktifkan setelah batas tercapai, karena perilaku itu baru (Q10).
 - **15.12** WHILE jawaban dimuat, THE status memuat SHALL menampilkan tiga titik beranimasi dan teks `CHAT_LOADING_MESSAGE`. WHERE `prefers-reduced-motion: reduce`, THE titik SHALL diam (Q11).
-- **15.13** THE peluncur SHALL berupa tombol Garis (HP bulat 56 px, desktop pil dengan teks "Tanya chatbot"), naik di atas bilah bawah menempel pada `< 1024 px` sehingga tidak menutupi tombolnya, dan menjadi tombol tutup navy saat panel terbuka (Q12).
+- **15.13** THE peluncur SHALL berupa tombol Garis (HP bulat 56 px, desktop pil dengan teks "Tanya chatbot"), naik di atas bilah bawah menempel pada `< 1024 px` sehingga tidak menutupi tombolnya, dan menjadi tombol tutup navy saat panel terbuka (Q12). Peluncur hanya dirender di `/` dan `/biaya-dan-aturan`; di halaman kamar tidak sama sekali (R14.6).
 - **15.14** IF `ML_BASE_URL` kosong, THEN THE widget, peluncur, dan semua tombol "Tanya chatbot" SHALL tidak dirender.
 - **15.15** IF `kost-ml` mati, timeout, atau jaringan putus, THEN THE widget SHALL menampilkan jawaban cadangan atau error yang ada sekarang dengan tombol WhatsApp umum, dan katalog tetap berfungsi.
 
@@ -276,7 +276,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **17.1** THE layar berikut SHALL ditandai **[asumsi, menunggu frame Figma]** dengan turunan dari pola Figma di `design.md` bagian 9: halaman kamar desktop (`>= 1024 px`), `/biaya-dan-aturan` HP dan desktop, lebar 768, 1024, dan 1920, status memuat dan gagal halaman, serta keadaan 0 kamar tersedia di HP.
+- **17.1** THE layar berikut SHALL ditandai **[asumsi, menunggu frame Figma]** dengan turunan dari pola Figma di `design.md` bagian 9: lebar 768, 1024, dan 1920. Halaman kamar desktop (`65:74`), `/biaya-dan-aturan` HP dan desktop (`66:167`, `66:301`), status memuat, gagal, dan tidak ditemukan (`67:238`, `67:306`, `67:339`), serta 0 kamar tersedia di HP (`67:366`) sudah punya frame yang disetujui pemilik repo (11 Desember 2026) dan mengikuti frame itu dengan penyesuaian di `design.md` bagian 9.
 - **17.2** THE task implementasi layar itu SHALL berada sesudah task layar yang sudah punya desain dan baru dimulai setelah frame Figma-nya disetujui pemilik repo.
 - **17.3** WHILE frame itu belum disetujui, THE layar itu SHALL tetap memakai susunan sekarang dengan token, huruf, dan varian tombol v4, sehingga tidak ada layar publik bergaya campuran Arah 2 dan v4.
 
@@ -309,5 +309,5 @@ Setiap pertanyaan diberi usulan bawaan. Bila jawaban berbeda, `requirements.md` 
 | Q9 | Tombol kirim nonaktif saat kolom kosong (Figma)? | Tidak dinonaktifkan; gaya Lembut saat kosong dan Biru saat berisi, supaya pesan validasi tetap muncul dan satu tombol isi per layar terjaga. | R15.9 |
 | Q10 | Pemberitahuan batas dengan judul dan ikon, dan kolom tulis nonaktif setelah batas (Figma)? | Judul dan ikon dibuat dengan membaca `error.code` yang sudah ada di kontrak. Kolom tulis tidak dinonaktifkan. | R15.10, R15.11 |
 | Q11 | Gerak satu-satunya: garis jalur atau titik memuat chat? | Garis jalur dihapus bersama jalur rumah; titik memuat chat menjadi satu-satunya gerak dan diam saat reduced-motion. | R2.6, R15.12 |
-| Q12 | Peluncur chat: tetap mengambang atau dipindah ke kepala dan bilah? | Tetap mengambang di `/` dan `/biaya-dan-aturan` sebagai tombol Garis. Di halaman kamar `< 1024 px` diganti tombol di bilah, sesuai Figma. | R14.6, R15.13 |
+| Q12 | Peluncur chat: tetap mengambang atau dipindah ke kepala dan bilah? | Tetap mengambang di `/` dan `/biaya-dan-aturan` sebagai tombol Garis. Di halaman kamar `< 1024 px` diganti tombol di bilah, sesuai Figma. Keputusan pemilik 11 Desember 2026: di halaman kamar peluncur tidak dirender pada semua lebar; di desktop chatbot dibuka dari kepala dan kartu kamar. | R14.6, R15.13 |
 | Q13 | Kartu "Info kosong" desktop dan catatan "hanya X yang tersedia untuk tipe ini". | "Info kosong" dibuat dari hitungan yang ada. Catatan per tipe tidak dibuat (logika baru); kamar mirip yang ada tetap. | R8.9, R14.10 |

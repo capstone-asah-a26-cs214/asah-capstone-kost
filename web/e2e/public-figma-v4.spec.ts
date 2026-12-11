@@ -757,7 +757,10 @@ test.describe("room page with gallery first, spec tiles, and what to know (publi
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 
-  test("no launcher below 1024 px: the bar chatbot button opens the panel and Escape returns focus to it; the launcher shows at 1280 px (R14.6)", async ({
+  // Task 14 replaced the end of this test ("the launcher shows at 1280 px"):
+  // since the owner's decision of 11 December 2026 there is no launcher on a
+  // room page at any width (R14.6); see the desktop describe below.
+  test("no launcher below 1024 px: the bar chatbot button opens the panel and Escape returns focus to it; no launcher at 1280 px either (R14.6)", async ({
     page,
   }) => {
     for (const size of [
@@ -781,7 +784,8 @@ test.describe("room page with gallery first, spec tiles, and what to know (publi
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/kamar/E2E-V4-A");
-    await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
+    await expect(page.getByTestId("chat-widget")).toBeAttached();
+    await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
     await expect(page.getByTestId("room-chatbot-button-compact")).toBeHidden();
   });
 
@@ -833,6 +837,128 @@ test.describe("room page with gallery first, spec tiles, and what to know (publi
     expect(after).toEqual(before);
     expect(after.jsonLd).not.toContain("(uji)");
     expect(after.meta.join("\n")).not.toContain("(uji)");
+  });
+});
+
+// public-figma-v4 Task 14 (R14 on Desktop, R15.13; Figma 65:74, design.md
+// 9.1): the desktop room page. Rows: back link; gallery | room card; spec
+// card; facilities | what to know; location | share; then the footer. One
+// filled button (the room WhatsApp button) and no floating launcher.
+test.describe("room page on desktop (public-figma-v4 Task 14, Figma 65:74)", () => {
+  const box = async (page: Page, testId: string) => {
+    const found = await page.getByTestId(testId).first().boundingBox();
+    if (!found) throw new Error(`${testId} has no box`);
+    return found;
+  };
+
+  test("at 1280 px the rows follow the frame, with the back link, the share button on the photo, and the footer", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 123456, roomLengthM: 3, roomWidthM: 4 });
+    await seedFaq("jaminan", "Ada uang jaminan? (uji)");
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/kamar/E2E-V4-A");
+    await expect(page.getByTestId("room-know")).toBeVisible();
+
+    // Row 1: "Kembali ke katalog" in place of the breadcrumb.
+    const back = page.getByTestId("room-back-link");
+    await expect(back).toBeVisible();
+    await expect(back).toHaveText("Kembali ke katalog");
+    await expect(back).toHaveAttribute("href", "/");
+    await expect(page.getByTestId("room-breadcrumb")).toHaveCount(0);
+    expect(Math.round((await back.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
+
+    // Row 2: the gallery left, the room card right, tops aligned.
+    // The seeded room has no photo, so the area holds the placeholder.
+    const gallery = await box(page, "room-gallery-area");
+    const card = await box(page, "room-summary-panel");
+    expect(card.x).toBeGreaterThanOrEqual(gallery.x + gallery.width);
+    expect(Math.abs(card.y - gallery.y)).toBeLessThanOrEqual(2);
+    // Only "Bagikan" on the photo, leading to the share card.
+    await expect(page.getByTestId("room-back-button")).toBeHidden();
+    const share = page.getByTestId("room-share-button");
+    await expect(share).toBeVisible();
+    await expect(share).toHaveAttribute("href", "#bagikan");
+    const shareBox = (await share.boundingBox())!;
+    expect(Math.round(shareBox.width)).toBe(44);
+    expect(shareBox.x + shareBox.width).toBeLessThanOrEqual(gallery.x + gallery.width);
+    // The card: price after a rule, then the WhatsApp and chatbot buttons.
+    await expect(page.getByTestId("room-card-rule")).toBeVisible();
+    await expect(page.getByTestId("room-price")).toHaveText("Rp123.456 per bulan");
+
+    // Row 3: four spec tiles side by side across the grid.
+    const facts = await box(page, "room-facts");
+    expect(facts.y).toBeGreaterThanOrEqual(gallery.y + gallery.height);
+    expect(Math.abs(facts.width - (card.x + card.width - gallery.x))).toBeLessThanOrEqual(2);
+    const tileTops = await page
+      .getByTestId("room-facts")
+      .locator(":scope > div")
+      .evaluateAll((tiles) => tiles.map((tile) => Math.round(tile.getBoundingClientRect().top)));
+    expect(tileTops).toHaveLength(4);
+    expect(new Set(tileTops).size).toBe(1);
+
+    // Row 4: facilities | what to know.
+    const facilities = (await page.locator('article section[aria-labelledby="facilities-title"]').boundingBox())!;
+    const know = await box(page, "room-know");
+    expect(know.x).toBeGreaterThanOrEqual(facilities.x + facilities.width);
+    expect(know.y).toBeLessThan(facilities.y + facilities.height);
+
+    // Row 5: location | share card, tops aligned.
+    const location = await box(page, "site-location");
+    const shareCard = await box(page, "share-room");
+    expect(shareCard.x).toBeGreaterThanOrEqual(location.x + location.width);
+    expect(Math.abs(shareCard.y - location.y)).toBeLessThanOrEqual(1);
+    expect(location.y).toBeGreaterThanOrEqual(facilities.y + facilities.height);
+
+    // The navy footer, with "Jelajahi" leading to the parts of /.
+    const footer = page.getByTestId("catalog-footer");
+    await expect(footer).toBeVisible();
+    await expect(footer.getByRole("link", { name: "Semua kamar" })).toHaveAttribute("href", "/#kamar");
+    await expect(footer.getByRole("link", { name: "Status kamar" })).toHaveAttribute("href", "/#status-kamar");
+  });
+
+  test("one filled button, no floating launcher, and no sideways scroll at 1024, 1280, and 1920 px (R14.6, R16.5)", async ({
+    page,
+  }) => {
+    await seedRoom("E2E-V4-A", { status: "available", monthlyPrice: 123456 });
+    for (const size of [
+      { width: 1024, height: 800 },
+      { width: 1280, height: 800 },
+      { width: 1920, height: 1080 },
+    ]) {
+      await page.setViewportSize(size);
+      await page.goto("/kamar/E2E-V4-A");
+      await expect(page.getByTestId("room-chatbot-button")).toBeVisible();
+      await expect(page.getByTestId("chat-widget")).toBeAttached();
+      await expect(page.getByTestId("chat-widget-toggle"), `${size.width}`).toHaveCount(0);
+      const filled = await page.locator("a, button").evaluateAll((elements, blue) =>
+        elements
+          .filter((el) => {
+            const rect = el.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0 && getComputedStyle(el).backgroundColor === blue;
+          })
+          .map((el) => el.getAttribute("data-testid")),
+      rgb("#2563EB"));
+      expect(filled, `${size.width}`).toEqual(["whatsapp-button"]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${size.width}`).toBeLessThanOrEqual(size.width);
+    }
+  });
+
+  test("at 1280 px the header and the room card open the chat, and Escape returns focus to the button that opened it (R14.6)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/kamar/E2E-V4-A");
+    const panel = page.getByTestId("chat-widget-panel");
+    for (const testId of ["header-chatbot-button", "room-chatbot-button"]) {
+      const opener = page.getByTestId(testId);
+      await expect(opener).toBeVisible();
+      await opener.click();
+      await expect(panel, testId).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(panel, testId).toHaveCount(0);
+      await expect(opener, testId).toBeFocused();
+    }
   });
 });
 

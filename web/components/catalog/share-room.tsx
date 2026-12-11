@@ -25,10 +25,11 @@ export function ShareRoom({ url, className }: { url: string; className?: string 
         {SHARE_ROOM_TITLE}
       </PanelTitle>
       <div className="flex flex-wrap items-start gap-3 lg:flex-col">
+        {/* public-figma-v4 Task 14 (Figma 65:303): from 1024 px a 160 px QR
+            box with a light edge, above the link. */}
         <QrCode
           url={url}
-          imageClassName="h-20 w-20 shrink-0 md:h-[88px] md:w-[88px]"
-          figureClassName="lg:flex-row lg:items-center lg:gap-3"
+          imageClassName="h-20 w-20 shrink-0 md:h-[88px] md:w-[88px] lg:h-40 lg:w-40 lg:rounded-xl lg:border lg:border-card-line lg:p-3"
         />
         <div className="min-w-[10rem] flex-1 lg:w-full lg:flex-none">
           <ShareLink url={url} label={SHARE_ROOM_LINK_LABEL} />

@@ -467,8 +467,10 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         await expect(page.getByTestId("gallery-thumbs")).toBeVisible();
       } else {
         expect(galleryMetrics.renderedWidth / galleryMetrics.renderedHeight).toBeCloseTo(4 / 3, 1);
-        await expect(page.getByTestId("room-breadcrumb")).toContainText("Semua kamar");
-        await expect(page.getByTestId("room-breadcrumb")).toContainText("CONTOH-01");
+        // public-figma-v4 Task 14 (Figma 65:104) replaced the breadcrumb
+        // "Semua kamar / CONTOH-01" with the "Kembali ke katalog" link.
+        await expect(page.getByTestId("room-back-link")).toHaveText("Kembali ke katalog");
+        await expect(page.getByTestId("room-back-link")).toHaveAttribute("href", "/");
         await expect(page.getByTestId("gallery-prev")).toBeVisible();
         await expect(page.getByTestId("gallery-next")).toBeVisible();
         // Dots are phone-only; the counter stays on Desktop (3 December 2026).
@@ -507,7 +509,12 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         );
         expect(chatbotBox?.y ?? 0).toBeGreaterThanOrEqual((bBox?.y ?? 0) - 1);
       } else {
-        await expect(detailLauncher).toBeVisible();
+        // public-figma-v4 Task 14 (R14.6, owner 11 December 2026) replaced
+        // "the launcher shows from 1024 px": the header and the room card
+        // open the chat instead.
+        await expect(detailLauncher).toHaveCount(0);
+        await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
+        await expect(page.getByTestId("room-chatbot-button")).toBeVisible();
         expect(barPos).toBe("static");
         expect(railPos.position).toBe("sticky");
         const galleryBox = await page.getByTestId("gallery").boundingBox();
@@ -520,17 +527,24 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
         );
 
         // ShareRoom link input spans full card width underneath QR on desktop (D2).
+        // public-figma-v4 Task 14 (Figma 65:303): the card has 24 px padding
+        // on Desktop, so the input is the card width less 48 px (was 40).
         const shareCardBox = await page.getByTestId("share-room").boundingBox();
         const shareInputBox = await page.getByTestId("share-room").locator("input").boundingBox();
-        expect(shareInputBox?.width ?? 0).toBeGreaterThanOrEqual((shareCardBox?.width ?? 0) - 40);
+        expect(shareInputBox?.width ?? 0).toBeGreaterThanOrEqual((shareCardBox?.width ?? 0) - 48);
 
         // Room Lokasi Google Maps link stays tight under address at the top (D3).
+        // public-figma-v4 Task 14 (design.md 9.1 (f)) replaced it: the room
+        // page keeps the one-column "Lokasi" card of /, so the link sits
+        // tight under the map, which sits under the address.
         const addrBox = await page.getByTestId("site-address").boundingBox();
+        const mapBox = await page.getByTestId("site-location").getByTestId("map-placeholder").boundingBox();
         const roomMapsBox = await page
           .getByTestId("site-location")
           .getByRole("link", { name: "Buka di Google Maps" })
           .boundingBox();
-        expect((roomMapsBox?.y ?? 0) - ((addrBox?.y ?? 0) + (addrBox?.height ?? 0))).toBeLessThanOrEqual(24);
+        expect(mapBox?.y ?? 0).toBeGreaterThanOrEqual((addrBox?.y ?? 0) + (addrBox?.height ?? 0));
+        expect((roomMapsBox?.y ?? 0) - ((mapBox?.y ?? 0) + (mapBox?.height ?? 0))).toBeLessThanOrEqual(24);
 
         // Scrolling down keeps the sticky right rail pinned near top of viewport.
         await page.evaluate(() => window.scrollTo(0, 220));
@@ -563,113 +577,33 @@ test.describe("responsive public pages across 5 viewports (spec responsive-publi
       expect(res?.status()).toBe(200);
       await page.evaluate(() => document.fonts.ready);
       const launcher = page.getByTestId("chat-widget-toggle");
-      if (vp.stickyBottomBar) {
-        // public-figma-v4 Task 11 (R14.6) replaced "the launcher rises above
-        // the bar": below 1024 px the room page has no launcher (the chatbot
-        // button sits in the bar), so it can cover no gallery control.
-        await expect(page.getByTestId("chat-widget")).toBeAttached();
-        await expect(launcher).toHaveCount(0);
-        await expect(page.getByTestId("room-chatbot-button-compact")).toBeVisible();
-        return;
-      }
-      await expect(launcher).toBeVisible();
-
-      const result = await page.evaluate(async () => {
-        const CONTROLS = [
-          "gallery-prev",
-          "gallery-next",
-          "gallery-dots",
-          "gallery-dot",
-          "photo-counter",
-          "gallery-thumbs",
-          "gallery-thumb",
-        ];
-        const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const toggle = document.querySelector<HTMLElement>('[data-testid="chat-widget-toggle"]');
-        const gallery = document.querySelector<HTMLElement>('[data-testid="gallery"]');
-        if (!toggle || !gallery) return { checked: 0, controls: [] as string[], overlaps: ["launcher or gallery missing"] };
-        const galleryEnd = window.scrollY + gallery.parentElement!.parentElement!.getBoundingClientRect().bottom;
-        const overlaps: string[] = [];
-        const seen = new Set<string>();
-        let checked = 0;
-        for (let y = 0; y <= galleryEnd; y += 40) {
-          window.scrollTo(0, y);
-          await nextFrame();
-          const l = toggle.getBoundingClientRect();
-          for (const id of CONTROLS) {
-            document.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`).forEach((el, index) => {
-              const r = el.getBoundingClientRect();
-              if (r.width === 0 || r.height === 0) return;
-              seen.add(id);
-              if (r.bottom <= 0 || r.top >= window.innerHeight) return;
-              const hit = !(r.right <= l.left || l.right <= r.left || r.bottom <= l.top || l.bottom <= r.top);
-              if (hit) overlaps.push(`${id}[${index}] at scroll ${window.scrollY}`);
-            });
-          }
-          checked += 1;
-        }
-        window.scrollTo(0, 0);
-        return { checked, controls: [...seen].sort(), overlaps };
-      });
-
-      expect(result.checked, `scroll positions checked at ${vp.name}`).toBeGreaterThan(0);
-      // The controls of each size are on screen, so the check is not empty.
-      const expected =
-        vp.width < 768
-          ? ["gallery-dot", "gallery-dots", "photo-counter"]
-          : ["gallery-next", "gallery-prev", "gallery-thumb", "gallery-thumbs", "photo-counter"];
-      expect(result.controls, `controls found at ${vp.name}`).toEqual(expected);
-      expect(result.overlaps, `gallery controls under the launcher at ${vp.name}`).toEqual([]);
+      // public-figma-v4 Task 11 (R14.6) replaced "the launcher rises above
+      // the bar": below 1024 px the room page has no launcher (the chatbot
+      // button sits in the bar). Task 14 (owner, 11 December 2026) widened it
+      // to every width: at 1024 px the room card holds the chatbot button. So
+      // no launcher can cover a gallery control.
+      await expect(page.getByTestId("chat-widget")).toBeAttached();
+      await expect(launcher).toHaveCount(0);
+      await expect(
+        page.getByTestId(vp.stickyBottomBar ? "room-chatbot-button-compact" : "room-chatbot-button"),
+      ).toBeVisible();
     });
   }
 
-  // public-redesign R13.8 (owner, 10 December 2026, after Task 12): on Desktop
-  // the right column holds only the board, so the launcher covers no fact tile
-  // and no control of the two-column area at any scroll position.
+  // public-redesign R13.8 (owner, 10 December 2026, after Task 12) asked that
+  // the launcher cover no fact tile or control of the room grid on Desktop.
+  // public-figma-v4 Task 14 (R14.6, owner 11 December 2026) replaced the
+  // scroll check: the room page renders no launcher at any width, so nothing
+  // can sit under it; the header and the room card open the chat.
   for (const vp of VIEWPORTS.filter((item) => item.width === 1024 || item.width === 1280)) {
-    test(`the chat launcher covers no fact tile or control of the room grid at ${vp.name} at any scroll position (R13.8)`, async ({
-      page,
-    }) => {
+    test(`no chat launcher over the room grid at ${vp.name}: the room page renders none (R13.8, R14.6)`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       const res = await page.goto("/kamar/CONTOH-01");
       expect(res?.status()).toBe(200);
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page.getByTestId("chat-widget-toggle")).toBeVisible();
-
-      const result = await page.evaluate(async () => {
-        const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        const toggle = document.querySelector<HTMLElement>('[data-testid="chat-widget-toggle"]');
-        const article = document.querySelector<HTMLElement>("main article");
-        if (!toggle || !article) return { checked: 0, items: 0, overlaps: ["launcher or article missing"] };
-        const items = [
-          ...article.querySelectorAll<HTMLElement>('[data-testid="room-facts"] > div'),
-          ...article.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, iframe, [tabindex]:not([tabindex='-1'])"),
-        ];
-        const describe = (el: HTMLElement) =>
-          el.dataset.testid ?? el.closest("[data-testid]")?.getAttribute("data-testid") ?? el.tagName.toLowerCase();
-        const overlaps = new Set<string>();
-        let checked = 0;
-        const end = document.documentElement.scrollHeight - window.innerHeight;
-        for (let y = 0; y <= end + 40; y += 40) {
-          window.scrollTo(0, Math.min(y, end));
-          await nextFrame();
-          const l = toggle.getBoundingClientRect();
-          for (const el of items) {
-            const r = el.getBoundingClientRect();
-            if (r.width === 0 || r.height === 0) continue;
-            if (r.bottom <= 0 || r.top >= window.innerHeight) continue;
-            const hit = !(r.right <= l.left || l.right <= r.left || r.bottom <= l.top || l.bottom <= r.top);
-            if (hit) overlaps.add(`${describe(el)} "${(el.textContent ?? "").trim().slice(0, 24)}" at scroll ${window.scrollY}`);
-          }
-          checked += 1;
-        }
-        window.scrollTo(0, 0);
-        return { checked, items: items.length, overlaps: [...overlaps] };
-      });
-
-      expect(result.checked, `scroll positions checked at ${vp.name}`).toBeGreaterThan(5);
-      expect(result.items, `tiles and controls found at ${vp.name}`).toBeGreaterThan(8);
-      expect(result.overlaps, `room grid items under the launcher at ${vp.name}`).toEqual([]);
+      await expect(page.getByTestId("chat-widget")).toBeAttached();
+      await expect(page.getByTestId("chat-widget-toggle")).toHaveCount(0);
+      await expect(page.getByTestId("header-chatbot-button")).toBeVisible();
+      await expect(page.getByTestId("room-chatbot-button")).toBeVisible();
     });
   }
 
