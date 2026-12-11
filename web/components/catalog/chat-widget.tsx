@@ -12,7 +12,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
-import { CloseIcon, MessageIcon, SendIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, ClockIcon, CloseIcon, ImageIcon, MessageIcon, SendIcon } from "@/components/ui/icons";
 import { publicButtonClass } from "./public-button";
 import {
   CHAT_CLOSE_ARIA_LABEL,
@@ -22,6 +22,7 @@ import {
   CHAT_INPUT_LABEL,
   CHAT_INPUT_PLACEHOLDER,
   CHAT_LAUNCHER_ARIA_LABEL,
+  CHAT_LIMIT_TITLE,
   CHAT_LOADING_MESSAGE,
   CHAT_MANAGER_LINK_LABEL,
   CHAT_MAPS_LINK_LABEL,
@@ -31,6 +32,7 @@ import {
   CHAT_PRIVACY_NOTICE,
   CHAT_PRIVACY_SHORT_NOTICE,
   CHAT_RELATED_ROOMS_LABEL,
+  CHAT_ROOM_CARD_ACTION,
   CHAT_SEND_ARIA_LABEL,
   CHAT_SUGGESTIONS_LABEL,
   CHAT_SUGGESTIONS_LOADING_LABEL,
@@ -39,6 +41,7 @@ import {
   CHAT_WHATSAPP_OPTION_LABEL,
   CHAT_WIDGET_TITLE,
   OPEN_CHATBOT_EVENT,
+  chatErrorKind,
   chatMapsUrl,
   chatReplyBadge,
   chatReplyBadgeTone,
@@ -47,6 +50,7 @@ import {
   countUnicodeCodePoints,
   normalizeChatReplyType,
   validateChatDraft,
+  type ChatErrorKind,
   type ChatReplyType,
 } from "@/lib/chat-text";
 import { markChatNotReady, markChatReady } from "@/lib/chat-open-request";
@@ -247,7 +251,9 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [isSending, setIsSending] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [requestError, setRequestError] = useState<string | null>(null);
+  // R15.10: a limit reply shows the limit notice, any other failure the
+  // error box (design.md 6.6 [asumsi Task 13] (b)).
+  const [requestError, setRequestError] = useState<{ message: string; kind: ChatErrorKind } | null>(null);
 
   const [initialSuggestions, setInitialSuggestions] = useState<InitialSuggestions>(null);
 
@@ -500,14 +506,15 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
         ]);
         if (clearDraft) setDraft("");
       } else {
+        const serverError = payload && "error" in payload ? payload.error : undefined;
         const serverMessage =
-          payload && "error" in payload && typeof payload.error?.message === "string" && payload.error.message.trim()
-            ? payload.error.message.trim()
+          typeof serverError?.message === "string" && serverError.message.trim()
+            ? serverError.message.trim()
             : CHAT_NETWORK_ERROR;
-        setRequestError(serverMessage);
+        setRequestError({ message: serverMessage, kind: chatErrorKind(response.status, serverError?.code) });
       }
     } catch {
-      setRequestError(CHAT_NETWORK_ERROR);
+      setRequestError({ message: CHAT_NETWORK_ERROR, kind: "error" });
     } finally {
       setIsSending(false);
     }
@@ -758,14 +765,31 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
                             <p className="text-xs font-bold text-ink-2">
                               {CHAT_RELATED_ROOMS_LABEL}
                             </p>
-                            <div className="flex flex-wrap gap-2">
+                            {/* R15.6 (Q2 A; design.md 6.6 [asumsi Task 13] (e)): one
+                                card per code, with no photo, type, size, or price. */}
+                            <div className="space-y-2">
                               {turn.roomCodes.map((code) => (
                                 <Link
                                   key={code}
                                   href={`/kamar/${encodeURIComponent(code)}`}
-                                  className="inline-flex min-h-11 items-center rounded-md border border-control-line bg-surface px-3 text-sm font-bold text-ink transition-colors hover:border-ink"
+                                  data-testid="chat-room-card"
+                                  className="flex min-h-16 items-center gap-3 rounded-xl border border-transparent bg-page p-1.5 pr-3 text-ink transition-colors hover:border-primary"
                                 >
-                                  Kamar {code}
+                                  <span
+                                    aria-hidden="true"
+                                    className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[10px] bg-photo text-photo-ink"
+                                  >
+                                    <ImageIcon className="h-6 w-6 shrink-0" />
+                                  </span>
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block text-[15px] leading-[22px] font-semibold text-ink [overflow-wrap:anywhere]">
+                                      Kamar {code}
+                                    </span>
+                                    <span className="block text-[12px] leading-4 font-medium text-primary-strong">
+                                      {CHAT_ROOM_CARD_ACTION}
+                                    </span>
+                                  </span>
+                                  <ChevronRightIcon className="h-5 w-5 shrink-0 text-ink-3" />
                                 </Link>
                               ))}
                             </div>
@@ -822,13 +846,39 @@ export function ChatWidget({ whatsappNumber, kostName, hasStickyBar = false, hid
               </div>
             )}
 
-            {requestError && (
+            {/* R15.10, R15.11 (Q10; design.md 6.6 [asumsi Task 13] (c), (d)):
+                the limit notice with a clock, a title, the server's message,
+                and the general WhatsApp button; the input stays enabled. */}
+            {requestError?.kind === "limit" && (
+              <div
+                role="alert"
+                data-testid="chat-limit-notice"
+                className="space-y-3 rounded-[14px] bg-unconfirmed-bg p-4"
+              >
+                <div className="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-unconfirmed-ink"
+                  >
+                    <ClockIcon className="h-5 w-5 shrink-0" />
+                  </span>
+                  <div className="min-w-0 space-y-1">
+                    <p data-testid="chat-limit-title" className="text-[16px] leading-6 font-semibold text-unconfirmed-ink">
+                      {CHAT_LIMIT_TITLE}
+                    </p>
+                    <p className={`text-[13px] leading-5 text-ink-2 ${BUBBLE_TEXT}`}>{requestError.message}</p>
+                  </div>
+                </div>
+                <div>{renderWhatsappAction()}</div>
+              </div>
+            )}
+            {requestError?.kind === "error" && (
               <div
                 role="alert"
                 data-testid="chat-error"
                 className="space-y-3 rounded-2xl bg-error-bg p-3.5 text-sm text-error-ink"
               >
-                <p className="font-bold">{requestError}</p>
+                <p className="font-bold">{requestError.message}</p>
                 <div>{renderWhatsappAction()}</div>
               </div>
             )}

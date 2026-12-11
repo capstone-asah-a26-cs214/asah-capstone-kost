@@ -319,6 +319,14 @@ Pelaksanaan Task 12 (11 Desember 2026), **[asumsi]**:
 - (i) Titik memuat: tiga `span.chat-dot` 6 px `primary` di dalam gelembung bot `chat-loading` (`role="status"`, teks `CHAT_LOADING_MESSAGE` tetap). `@keyframes chat-dot` hanya dipasang di dalam `@media (prefers-reduced-motion: no-preference)`, sehingga titik diam saat reduced-motion.
 - (j) Kolom tulis latar `page`, tepi `control-line`, sudut 24, tinggi minimal 48 (satu baris), fokus garis 2 px `primary`; tombol kirim 48 px bulat `SendIcon`. Kolom berisi: Biru (`primary`, ikon putih); kosong: Lembut (`primary-soft`, ikon `primary-strong`). `disabled` hanya selama mengirim.
 
+Pelaksanaan Task 13 (11 Desember 2026), **[asumsi]**; Q2 jawaban A dan Q10 usulan bawaan (keputusan pemilik 11 Desember 2026):
+
+- (a) Judul `CHAT_LIMIT_TITLE` "Batas chat hari ini tercapai" dipakai untuk kedua kode, karena keduanya batas harian (kontrak 2.2). Isi kartu tetap `error.message` dari server, sehingga kartu tetap menyebut batas mana yang tercapai.
+- (b) Pemilihan kartu lewat fungsi murni `chatErrorKind(status, code)` di `chat-text.ts`: `"limit"` hanya untuk status 429 dengan `code` di `CHAT_LIMIT_CODES` (`RATE_LIMITED`, `CHAT_DAILY_LIMIT_REACHED`); selain itu, termasuk 429 tanpa kode yang dikenal, `"error"` dengan kotak `chat-error` seperti sekarang. Galat jaringan juga `"error"`.
+- (c) Kartu batas (`chat-limit-notice`, `role="alert"`): latar `unconfirmed-bg`, sudut 14, ikon jam `unconfirmed-ink` di kotak bulat putih, judul `unconfirmed-ink` 16/24 600, isi 13/20 `ink-2`, lalu tombol WhatsApp umum Garis Sedang yang sama dengan `prominent`; tanpa nomor WA, `chat-whatsapp-missing` seperti sekarang. Pasangan `unconfirmed-ink`/`unconfirmed-bg` sudah dipakai pil status (7,4:1 pada nilai publik, `docs/tampilan.md` "Status").
+- (d) Kolom tulis dan tombol kirim tidak pernah dinonaktifkan karena batas (R15.11); pesan berikutnya tetap dikirim dan server tetap menjawab 429 selama batas berlaku.
+- (e) Kartu "Kamar terkait": tiap kode di `room_codes` menjadi satu tautan `/kamar/{code}` selebar gelembung, latar `page`, sudut 12, minimal 64 px: kotak ikon foto 52 px (`photo`, ikon gambar `photo-ink`, `aria-hidden`), "Kamar {code}" 15/22 600 `ink`, "Lihat kamar" 12/16 `primary-strong`, dan panah kanan `ink-3`. Tanpa foto, tipe, ukuran, atau harga, karena klien hanya menerima kode (Q2 A). Label "Kamar terkait:" dan `chat-room-links` tetap; tiap kartu diberi `data-testid="chat-room-card"`.
+
 ## 7. Data
 
 ### 7.1 "Mulai dari"

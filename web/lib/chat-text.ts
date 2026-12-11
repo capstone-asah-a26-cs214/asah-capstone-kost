@@ -92,6 +92,20 @@ export function chatReplyBadge(replyType: ChatReplyType): string | null {
   }
 }
 
+// public-figma-v4 R15.10 (Q10; design.md 6.6 [asumsi Task 13] (a), (b)): the
+// two limit codes of POST /api/chat (contract 2.2), both daily limits, share
+// one notice title; the notice body stays the server's error.message.
+export const CHAT_LIMIT_TITLE = "Batas chat hari ini tercapai";
+export const CHAT_LIMIT_CODES: readonly string[] = ["RATE_LIMITED", "CHAT_DAILY_LIMIT_REACHED"];
+
+export type ChatErrorKind = "limit" | "error";
+
+// "limit" only for a 429 with one of the two codes; any other failure,
+// a 429 without a known code included, stays the plain error box.
+export function chatErrorKind(status: number | null, code: unknown): ChatErrorKind {
+  return status === 429 && typeof code === "string" && CHAT_LIMIT_CODES.includes(code) ? "limit" : "error";
+}
+
 // public-figma-v4 R15.1 (design.md 3.1, 6.6 [asumsi Task 12] (f)): the
 // colour pair of each badge, display only. "Perlu pengelola" takes the
 // unconfirmed pair; "Info belum tersedia" and "Di luar topik" the light
@@ -139,6 +153,8 @@ export const CHAT_WHATSAPP_OPTION_LABEL = "Tanya pengelola via WhatsApp";
 // chatbot-conversation R1.9 (round 2): small link in the widget header, general template, not recorded.
 export const CHAT_MANAGER_LINK_LABEL = "Chat pengelola";
 export const CHAT_RELATED_ROOMS_LABEL = "Kamar terkait:";
+// public-figma-v4 R15.6 (Q2 A): the action line of a related-room card.
+export const CHAT_ROOM_CARD_ACTION = "Lihat kamar";
 
 export const CHAT_HISTORY_LIMIT = MAX_CHAT_HISTORY;
 export const CHAT_MESSAGE_LIMIT = MAX_CHAT_MESSAGE_LENGTH;

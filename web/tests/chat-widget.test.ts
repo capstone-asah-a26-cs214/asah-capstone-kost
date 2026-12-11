@@ -24,7 +24,10 @@ import {
   CHAT_SEND_ARIA_LABEL,
   CHAT_TOO_LONG_ERROR,
   CHAT_WARMUP_INTERVAL_MS,
+  CHAT_LIMIT_CODES,
+  CHAT_LIMIT_TITLE,
   CHAT_WIDGET_TITLE,
+  chatErrorKind,
   chatMapsUrl,
   chatReplyBadge,
   chatReplyBadgeTone,
@@ -284,6 +287,49 @@ describe("reply types and pills of the widget (chatbot-conversation R1, R3.4, R4
 });
 
 // Round 2 of chatbot-conversation (3 December 2026): "Chat pengelola" in the widget header.
+// public-figma-v4 Task 13 (R15.6, R15.10, R15.11; design.md 6.6 [asumsi
+// Task 13]): the limit notice is picked from the 429 code of the contract,
+// and the related rooms are one card per code.
+describe("limit notice and related room cards (public-figma-v4 Task 13)", () => {
+  const source = stripComments(readFileSync(path.join(webRoot, "components", "catalog", "chat-widget.tsx"), "utf8"));
+
+  it("picks the limit notice only for a 429 with RATE_LIMITED or CHAT_DAILY_LIMIT_REACHED (R15.10)", () => {
+    expect(CHAT_LIMIT_CODES).toEqual(["RATE_LIMITED", "CHAT_DAILY_LIMIT_REACHED"]);
+    expect(CHAT_LIMIT_TITLE).toBe("Batas chat hari ini tercapai");
+    expect(chatErrorKind(429, "RATE_LIMITED")).toBe("limit");
+    expect(chatErrorKind(429, "CHAT_DAILY_LIMIT_REACHED")).toBe("limit");
+    // A 429 without a known code, another status, or no response at all keeps the error box.
+    expect(chatErrorKind(429, undefined)).toBe("error");
+    expect(chatErrorKind(429, "SOMETHING_ELSE")).toBe("error");
+    expect(chatErrorKind(503, "RATE_LIMITED")).toBe("error");
+    expect(chatErrorKind(400, "VALIDATION_ERROR")).toBe("error");
+    expect(chatErrorKind(null, undefined)).toBe("error");
+  });
+
+  it("renders the notice as an alert with the server's message and the general WhatsApp action, and never disables the input for a limit (R15.10, R15.11)", () => {
+    const notice = source.slice(source.indexOf('data-testid="chat-limit-notice"') - 40, source.indexOf('requestError?.kind === "error"'));
+    expect(notice).toContain('role="alert"');
+    expect(notice).toContain("<ClockIcon");
+    expect(notice).toContain("{CHAT_LIMIT_TITLE}");
+    expect(notice).toContain("{requestError.message}");
+    expect(notice).toContain("{renderWhatsappAction()}");
+    // The input and the send button are disabled only while sending.
+    expect(source.match(/disabled=\{[^}]*\}/g)?.filter((attr) => attr !== "disabled={isSending}" && attr !== "disabled={disabled}")).toEqual([]);
+    // The plain error box stays for every other failure.
+    expect(source).toMatch(/requestError\?\.kind === "error" && \(\s*<div\s+role="alert"\s+data-testid="chat-error"/);
+  });
+
+  it("links each related room as one card to /kamar/{code}, without price, size, or type (R15.6, Q2 A)", () => {
+    const card = source.slice(source.indexOf('data-testid="chat-room-links"'), source.indexOf("{turn.mapsUrl &&"));
+    expect(card).toContain("href={`/kamar/${encodeURIComponent(code)}`}");
+    expect(card).toContain('data-testid="chat-room-card"');
+    expect(card).toContain("<ImageIcon");
+    expect(card).toContain("Kamar {code}");
+    expect(card).toContain("{CHAT_ROOM_CARD_ACTION}");
+    expect(card).not.toMatch(/monthlyPrice|formatRupiah|roomType|Size/);
+  });
+});
+
 describe("Chat pengelola link in the widget header (chatbot-conversation R1.9)", () => {
   it("uses the general template without a room link and is never recorded", () => {
     expect(CHAT_MANAGER_LINK_LABEL).toBe("Chat pengelola");

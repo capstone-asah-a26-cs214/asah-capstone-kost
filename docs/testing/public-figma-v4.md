@@ -929,3 +929,35 @@ Kegagalan selama pengerjaan:
 | `npm run test:e2e` run 2, tanpa perubahan | 434 lulus, 0 gagal | `log-1952-v4-task12-e2e-rerun.txt` |
 
 Kegagalan run 1 (`log-1951`): `room-page.spec.ts` "not-found page for unknown, draft, and inactive rooms (17.3) › /kamar/E2E-DRAF for the WhatsApp crawler". Pola `/Rp\d/` cocok dengan kunci acak di muatan RSC Next.js (`"Rp5b95…"`), bukan dengan harga; halaman tidak ditemukan tidak memuat harga. Test tidak diubah dan kode tidak diubah; run 2 lulus. Pola test ini bisa gagal lagi secara acak bila kunci acak kebetulan diawali "Rp" dan angka. Itu temuan terbuka, tidak diperbaiki di Task 12.
+
+## Task 13 — Widget chat: pemberitahuan batas dan kartu "Kamar terkait"
+
+Tanggal: 11 Desember 2026. Q2 jawaban A dan Q10 usulan bawaan (keputusan pemilik 11 Desember 2026). Asumsi (a)–(e) dicatat di `design.md` 6.6 sebelum kode. Tidak ada perubahan pada `/api/chat`, `docs/api-contract.md`, `kost-ml`, atau batas chat; widget hanya mulai membaca `error.code` yang sudah ada di kontrak 2.2.
+
+Berkas yang berubah: `web/lib/chat-text.ts` (`CHAT_LIMIT_TITLE`, `CHAT_LIMIT_CODES`, `chatErrorKind`, `CHAT_ROOM_CARD_ACTION`), `web/components/catalog/chat-widget.tsx` (kartu batas, kartu kamar terkait), `web/tests/chat-widget.test.ts`, `web/e2e/chatbot-widget.spec.ts`.
+
+Catatan cara kerja: dua baris baru di `chat-text.ts` (komentar dan `CHAT_ROOM_CARD_ACTION`) disisipkan lewat satu perintah `sed` dengan `\n`, bukan lewat alat Edit. Itu menyimpang dari aturan `CLAUDE.md` bagian 2 untuk isi lebih dari satu baris. Isinya diperiksa di `git diff` sebelum commit.
+
+Test lama yang diganti dan padanannya:
+
+| Test lama | Padanan baru |
+| --- | --- |
+| `chatbot-widget.spec.ts` "room detail widget handles kost-ml down fallback and 429 quota limit…": batas harian tampil di `chat-error` | Batas harian tampil di `chat-limit-notice` (`role="alert"`) dengan judul "Batas chat hari ini tercapai", pesan server, tombol WhatsApp Garis; tanpa `chat-error`; kolom tulis dan tombol kirim tetap aktif |
+
+Test baru:
+
+- Unit `chat-widget.test.ts` (3 test): `chatErrorKind` memberi `"limit"` hanya untuk 429 dengan `RATE_LIMITED` atau `CHAT_DAILY_LIMIT_REACHED`, dan `"error"` untuk 429 tanpa kode yang dikenal, 503, 400, dan galat jaringan; kartu batas berisi ikon jam, judul, `error.message`, dan tombol WhatsApp, serta tidak ada `disabled` selain selama mengirim; kartu kamar terkait menaut ke `/kamar/{code}` tanpa harga, ukuran, atau tipe.
+- E2e `chatbot-widget.spec.ts`:
+  - "the visitor limit (429 RATE_LIMITED) shows the limit notice…": cookie `visitor` UUID buatan dan hitungan pengunjung diisi sampai batas 100 di emulator; kartu batas tampil dengan pesan per pengunjung; pesan berikutnya tetap dikirim dan tetap dijawab 429.
+  - "a network failure keeps the error box without the limit title".
+  - Test percakapan yang ada kini juga memeriksa kartu kamar terkait: satu kartu per kode, teks "Kamar E2E-CHAT-01" dan "Lihat kamar", tanpa "Rp", minimal 64 px, kotak ikon 52 px.
+
+Kegagalan selama pengerjaan: tidak ada. Run terarah pertama lulus.
+
+| Pemeriksaan | Hasil | Log |
+| --- | --- | --- |
+| Unit terarah | 23 lulus | `log-1953-v4-task13-unit-targeted.txt` |
+| Run terarah `chatbot-widget`, `public-figma-v4`, `public-refresh`, `responsive-public`, `kost-faq` | 137 lulus | `log-1954-v4-task13-e2e-targeted.txt` |
+| `npx tsc --noEmit`, `npm run lint` | 0 galat | `log-1955-v4-task13-tsc-lint.txt` |
+| `npm run test:all` | unit 107 / 1788 lulus, emulator 49 / 848 lulus | `log-1956-v4-task13-test-all.txt` |
+| `npm run test:e2e` | 436 lulus, 0 gagal | `log-1957-v4-task13-e2e.txt` |

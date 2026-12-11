@@ -76,7 +76,7 @@
   - Berkas: `web/components/catalog/chat-widget.tsx`, `web/lib/chat-text.ts` (hanya teks tampilan baru), `web/app/globals.css` (titik memuat dengan `prefers-reduced-motion`).
   - Test: 12 test perilaku `chat-widget.test.ts` dan `chatbot-widget.spec.ts` tetap lulus; gelembung membungkus di 360; tutup 44 px; pil 44 px bergaris `kontrol`; lencana per `replyType`; kirim tidak `disabled` saat kosong dan memunculkan `CHAT_EMPTY_MESSAGE_ERROR`; titik diam saat reduced-motion; peluncur Garis dan tutup navy; widget tidak dirender tanpa `ML_BASE_URL`. Ganti `chat-widget.test.ts` `:129`, `:136`, `:147`, `:158`, `:166` dan `public-refresh.spec.ts:795`.
 
-- [ ] **Task 13 — Widget chat: pemberitahuan batas dan kartu "Kamar terkait"**
+- [x] **Task 13 — Widget chat: pemberitahuan batas dan kartu "Kamar terkait"** (11 Des 2026; Q2 jawaban A, Q10 usulan bawaan; tanpa perubahan kontrak; `log-1953`–`log-1957`, tanpa kegagalan, gerbang lulus; `docs/testing/public-figma-v4.md`)
   - Requirement: R15.6, R15.10, R15.11. Butuh jawaban Q2 dan Q10.
   - Berkas: `web/components/catalog/chat-widget.tsx`, `web/lib/chat-text.ts` (`CHAT_LIMIT_TITLE`).
   - Test: 429 `RATE_LIMITED` dan `CHAT_DAILY_LIMIT_REACHED` menampilkan pemberitahuan batas berisi `error.message` dan tombol WhatsApp Garis; error lain tetap `chat-error`; kolom tulis tetap aktif; kartu kamar terkait menaut ke `/kamar/{code}` untuk setiap `room_codes`.

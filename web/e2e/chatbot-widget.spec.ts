@@ -366,6 +366,16 @@ test("floating chatbot widget warms up once, validates Unicode T48, answers with
   await expect(page.getByTestId("chat-whatsapp-link")).toHaveCount(0);
   const roomLink = page.getByTestId("chat-room-links").getByRole("link", { name: `Kamar ${ROOM_CODE}` });
   await expect(roomLink).toHaveAttribute("href", `/kamar/${ROOM_CODE}`);
+  // public-figma-v4 Task 13 (R15.6, Q2 A): one card per code, with the photo
+  // icon box, the code, and "Lihat kamar"; no price, size, or type.
+  const cards = page.getByTestId("chat-room-links").getByTestId("chat-room-card");
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toHaveText(`Kamar ${ROOM_CODE}Lihat kamar`);
+  await expect(cards.first()).not.toContainText("Rp");
+  expect(Math.round((await cards.first().boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(64);
+  expect(
+    await cards.first().locator('span[aria-hidden="true"]').first().evaluate((el) => Math.round(el.getBoundingClientRect().width)),
+  ).toBe(52);
 
   // Shift+Enter adds a newline without sending; Enter submits the message (R4.5).
   standInMode = "clarify";
@@ -488,12 +498,71 @@ test("room detail widget handles kost-ml down fallback and 429 quota limit witho
   await db().doc(`chatQuotaDays/${wibToday()}`).set({ count: 2_000 });
   await page.getByTestId("chat-input").fill("Berapa harganya?");
   await page.getByTestId("chat-submit").click();
-  const errorBox = page.getByTestId("chat-error");
-  await expect(errorBox).toBeVisible();
-  await expect(errorBox).toContainText("Batas pesan chat hari ini");
-  await expect(errorBox.getByTestId("chat-whatsapp-link")).toBeVisible();
+  // public-figma-v4 Task 13 (R15.10, R15.11) replaced "the daily limit shows
+  // in the error box": it shows the limit notice with its title, the
+  // server's message, and the general WhatsApp button; the input stays on.
+  const notice = page.getByTestId("chat-limit-notice");
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveAttribute("role", "alert");
+  await expect(notice.getByTestId("chat-limit-title")).toHaveText("Batas chat hari ini tercapai");
+  await expect(notice).toContainText("Batas pesan chat hari ini untuk semua pengunjung sudah tercapai.");
+  await expect(notice.getByTestId("chat-whatsapp-link")).toBeVisible();
+  await expect(notice.getByTestId("chat-whatsapp-link")).toHaveAttribute("data-variant", "prominent");
+  await expect(page.getByTestId("chat-error")).toHaveCount(0);
+  await expect(page.getByTestId("chat-input")).toBeEnabled();
+  await expect(page.getByTestId("chat-submit")).toBeEnabled();
 
   await expectFitsPhoneWidth(page);
+});
+
+// public-figma-v4 Task 13 (R15.10, R15.11): the visitor limit (RATE_LIMITED)
+// shows the same notice with the visitor message. The visitor ID is a made-up
+// UUID set as the cookie, and its count is seeded at the limit of 100
+// (CHAT_VISITOR_DAILY_LIMIT, server-only, so not imported here).
+test("the visitor limit (429 RATE_LIMITED) shows the limit notice, not the error box, and keeps the input on (public-figma-v4 R15.10, R15.11)", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const visitorId = "0e2e0000-0000-4000-8000-00000000e2e1";
+  await context.addCookies([{ name: "visitor", value: visitorId, url: baseURL ?? serverUrl(SERVERS[0].port) }]);
+  const day = wibToday();
+  await db()
+    .doc(`chatVisitorQuotas/${visitorId}_${day}`)
+    .set({ count: 100, day, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), updatedAt: new Date() });
+  await page.goto("/");
+  await page.getByTestId("chat-widget-toggle").click();
+  await page.getByTestId("chat-input").fill("Masih ada kamar?");
+  await page.getByTestId("chat-submit").click();
+  const notice = page.getByTestId("chat-limit-notice");
+  await expect(notice).toBeVisible();
+  await expect(notice.getByTestId("chat-limit-title")).toHaveText("Batas chat hari ini tercapai");
+  await expect(notice).toContainText("batas untuk setiap pengunjung");
+  await expect(notice.getByTestId("chat-whatsapp-link")).toBeVisible();
+  await expect(page.getByTestId("chat-error")).toHaveCount(0);
+  await expect(page.getByTestId("chat-input")).toBeEnabled();
+  // The notice stays inside the panel at 360 px.
+  const panelBox = await page.getByTestId("chat-widget-panel").boundingBox();
+  const noticeBox = await notice.boundingBox();
+  expect((noticeBox?.x ?? 0) + (noticeBox?.width ?? 0)).toBeLessThanOrEqual((panelBox?.x ?? 0) + (panelBox?.width ?? 0) + 0.5);
+  // Another message still goes to the server, which still answers 429.
+  await page.getByTestId("chat-input").fill("Kalau besok?");
+  await page.getByTestId("chat-submit").click();
+  await expect(notice).toBeVisible();
+  await expect(page.getByTestId("chat-message-user")).toHaveCount(0);
+});
+
+// public-figma-v4 Task 13 (R15.10): a failure that is not a limit keeps the
+// error box without the limit title.
+test("a network failure keeps the error box without the limit title (public-figma-v4 R15.10)", async ({ page }) => {
+  await page.route("**/api/chat", (route) => route.abort("connectionfailed"));
+  await page.goto("/");
+  await page.getByTestId("chat-widget-toggle").click();
+  await page.getByTestId("chat-input").fill("Masih ada kamar?");
+  await page.getByTestId("chat-submit").click();
+  await expect(page.getByTestId("chat-error")).toBeVisible();
+  await expect(page.getByTestId("chat-limit-notice")).toHaveCount(0);
+  await expect(page.getByText("Batas chat hari ini tercapai")).toHaveCount(0);
 });
 
 // Spec chatbot-conversation (contract 0.11) at 360 px and 1280 px: the
