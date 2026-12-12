@@ -98,7 +98,7 @@ export function AttentionCard({ items }: { items: readonly AttentionItem[] }) {
                 <details data-testid="attention-details" className="group ml-[52px]">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-[14px] font-semibold text-primary hover:text-primary-strong [&::-webkit-details-marker]:hidden">
                     {ATTENTION_DETAILS_LABEL}
-                    <ChevronRightIcon className="h-4 w-4 transition-transform group-open:rotate-90" />
+                    <ChevronRightIcon className="h-4 w-4 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
                   </summary>
                   <ul className="divide-y divide-card-line">
                     {item.details.map((detail) => (

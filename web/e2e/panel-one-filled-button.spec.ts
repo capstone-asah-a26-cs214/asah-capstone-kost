@@ -242,21 +242,6 @@ async function movingElements(page: Page): Promise<string[]> {
   });
 }
 
-// Findings of Task 13 that wait for the owner (12 December 2026: "Temuan yang
-// butuh keputusan dilaporkan, tidak diperbaiki sendiri"), described in
-// docs/testing/panel-figma-v4.md, "Temuan Task 13". Each one must still be
-// there: once it is decided and fixed, its test fails until the entry is
-// removed here.
-const KNOWN_FINDINGS: Record<string, readonly { id: string; matches: RegExp }[]> = {
-  "Daftar kamar": [
-    { id: "T13-3 chevron turns with reduced motion", matches: /moves with reduced motion: transition of transform.* in "Tampilkan kamar nonaktif/ },
-  ],
-  "Daftar kamar dengan kamar nonaktif dan notifikasi status": [
-    { id: "T13-3 chevron turns with reduced motion", matches: /moves with reduced motion: transition of transform.* in "Tampilkan kamar nonaktif/ },
-  ],
-  Beranda: [{ id: "T13-3 chevron turns with reduced motion", matches: /moves with reduced motion: transition of transform.* in "Lihat rincian/ }],
-};
-
 test.describe("every panel screen at 5 sizes (panel-figma-v4 Task 13)", () => {
   for (const screen of SCREENS) {
     test(`${screen.name}: one filled button, 44 px controls, no sideways scroll, one H1, nothing moving with reduced motion`, async ({ page, context }) => {
@@ -273,12 +258,31 @@ test.describe("every panel screen at 5 sizes (panel-figma-v4 Task 13)", () => {
         await page.evaluate(() => document.fonts.ready);
         problems.push(...(await checkScreen(page, size)));
       }
-      const known = KNOWN_FINDINGS[screen.name] ?? [];
-      expect(problems.filter((problem) => !known.some((finding) => finding.matches.test(problem)))).toEqual([]);
-      const gone = known.filter((finding) => !problems.some((problem) => finding.matches.test(problem)));
-      expect(gone.map((finding) => finding.id), "findings that are no longer there").toEqual([]);
+      expect(problems).toEqual([]);
     });
   }
+
+  // T13-3 (K20): the arrow still says open or closed, without turning there.
+  test("the arrows of 'Tampilkan kamar nonaktif' and 'Lihat rincian' point the other way at once with reduced motion", async ({ page, context }) => {
+    await clearFirestore();
+    await seedPanel();
+    await signInAsManager(context);
+    for (const [path, details] of [
+      ["/pengelola/kamar", "hidden-rooms"],
+      ["/pengelola", "attention-details"],
+    ] as const) {
+      for (const reducedMotion of ["no-preference", "reduce"] as const) {
+        await page.emulateMedia({ reducedMotion });
+        await page.goto(path);
+        const summary = page.getByTestId(details).locator("summary");
+        const arrow = summary.locator("svg").last();
+        const look = () => arrow.evaluate((el) => ({ rotate: getComputedStyle(el).rotate, moves: getComputedStyle(el).transitionProperty !== "none" }));
+        expect(await look(), `${path} ${reducedMotion}`).toEqual({ rotate: "none", moves: reducedMotion === "no-preference" });
+        await summary.click();
+        await expect.poll(async () => (await look()).rotate, `${path} ${reducedMotion}`).toBe(details === "hidden-rooms" ? "180deg" : "90deg");
+      }
+    }
+  });
 
   // Owner, 11 December 2026: from 1024 px "Bagikan" on the blue card is a
   // white outline, so "Tambah kamar" is the dashboard's one filled button.

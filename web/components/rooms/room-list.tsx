@@ -103,7 +103,7 @@ export function HiddenRoomsDetails({
         className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border-[1.5px] border-primary bg-surface px-4 text-base font-semibold text-primary hover:bg-primary-soft [&::-webkit-details-marker]:hidden"
       >
         <span>{showHiddenRoomsText(hidden)}</span>
-        <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+        <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="mt-3 space-y-3">{children}</div>
     </details>

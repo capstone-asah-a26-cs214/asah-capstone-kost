@@ -708,3 +708,12 @@ Test lama yang diganti: `tests/room-list-hidden.test.ts` "keeps the column title
 Test lama yang diganti: `tests/dashboard-reads.test.ts` mengharapkan kartu Promosikan pada ringkasan tanpa kamar; sekarang mengharapkan kartu itu tidak ada dan "Aksi cepat" tetap ada. Dua test "Promosikan has …" di `e2e/dashboard.spec.ts` mengisi satu kamar tersedia lebih dulu; pemeriksaannya tetap.
 
 Hasil: tsc dan lint EXIT 0 (`log-2181`); `test:all` unit 123/2022, emulator 49/848 (`log-2182`); e2e penuh 559/559 (`log-2183`). Tanpa kegagalan, jadi tidak ada test yang diubah setelah gagal.
+
+## Task 17 — T13-3: panah tanpa animasi saat gerak dikurangi (12 Desember 2026)
+
+- `room-list.tsx` ("Tampilkan kamar nonaktif") dan `attention-card.tsx` ("Lihat rincian"): `motion-reduce:transition-none` pada panahnya (PF29). Arah panah tetap berganti saat dibuka.
+- `panel-one-filled-button.spec.ts`: tiga pengecualian T13-3 dihapus. Daftar `KNOWN_FINDINGS` menjadi kosong, jadi daftar dan pemeriksaannya dihapus; setiap layar sekarang harus tanpa masalah sama sekali. Sampai Task 16 test itu masih menemukan ketiga transisi ini (`log-2183`; entri yang tidak lagi ditemukan akan menggagalkannya), jadi pemeriksaannya terbukti bekerja.
+- Test baru di berkas yang sama: dengan dan tanpa gerak dikurangi, panah berputar ke 180 atau 90 derajat, dan transisinya hanya ada tanpa permintaan itu.
+- **Temuan publik, dilaporkan dan tidak diubah:** panah saringan HP `"Cari kamar"` di `components/catalog/room-filter-form.tsx` memakai transisi yang sama dan masih berputar saat gerak dikurangi.
+
+Hasil: `panel-one-filled-button.spec.ts` 25/25 (`log-2184`); tsc dan lint EXIT 0 (`log-2185`); `test:all` unit 123/2022, emulator 49/848 (`log-2186`); e2e penuh 560/560 (`log-2187`). Tanpa kegagalan.

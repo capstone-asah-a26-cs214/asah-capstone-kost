@@ -536,9 +536,8 @@ Perilaku lama, tidak diperbaiki (K20):
 - T13-6: setelah isian ditolak, fokus tidak pindah ke kolom pertama yang salah; di FAQ dan Perawatan pesan kolom juga tidak terhubung ke kolomnya. Pesannya tetap terlihat.
 - T13-7: "Nonaktifkan" pada entri FAQ langsung berlaku tanpa konfirmasi; bisa dikembalikan dengan "Aktifkan kembali".
 
-Akan diperbaiki (K20, Task 17–21):
+Akan diperbaiki (K20, Task 18–21):
 
-- T13-3: panah `<details>` tetap berputar dengan transisi saat gerak dikurangi.
 - T13-4: teks tombol Garis saat disorot 4,48:1 di atas `primary-soft`, sama dengan halaman publik. Aturan "teks di atas biru muda selalu `primary-strong`" belum berlaku untuk keadaan sorot ini.
 - T13-10: di 360 px label "Belum terkonfirmasi" di kotak status beranda berakhir 1,1 px dari tepi kartu.
 - T13-8: angka tabel Indikator tanpa `tabular-nums`.

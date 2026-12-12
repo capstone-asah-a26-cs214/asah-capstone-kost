@@ -299,7 +299,7 @@ Acceptance criteria:
 
 - **16.1** THE setiap layar panel SHALL menampilkan status memuat, berhasil, dan gagal (`CLAUDE.md` bagian 7).
 - **16.2** THE setiap layar panel SHALL diuji pada lebar 360, 768, 1024, 1280, dan 1920 px tanpa gulir mendatar.
-- **16.3** WHERE `prefers-reduced-motion: reduce`, THE panel SHALL tidak menjalankan gerak apa pun.
+- **16.3** WHERE `prefers-reduced-motion: reduce`, THE panel SHALL tidak menjalankan gerak apa pun. Panah "Tampilkan kamar nonaktif" dan "Lihat rincian" tetap berganti arah saat dibuka, tetapi langsung tanpa animasi putar (K20, T13-3).
 - **16.4** THE bilah simpan menempel dan navigasi bawah SHALL tidak menutupi elemen yang sedang difokus keyboard (`scroll-padding`).
 - **16.5** THE setiap halaman panel SHALL memiliki satu H1.
 

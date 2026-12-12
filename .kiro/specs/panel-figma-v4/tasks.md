@@ -117,8 +117,10 @@ Satu commit per task. Aturan centang sama dengan di atas. Tanpa deploy.
   - Requirement: R9.4, R3.4. Asumsi: PF28.
   - Berkas: `web/components/dashboard/dashboard-view.tsx`, `docs/panduan-pengelola.md`.
   - Test: 0 kamar, kamar tanpa yang tersedia, dan satu kamar tersedia (`tests/dashboard-view.test.ts`, `e2e/dashboard.spec.ts`); pengecualian T13-1 dihapus dari `panel-one-filled-button.spec.ts`.
-- [ ] **Task 17 — T13-3: panah `<details>` tanpa animasi saat gerak dikurangi**
-  - Requirement: R16.3.
+- [x] **Task 17 — T13-3: panah `<details>` tanpa animasi saat gerak dikurangi**
+  - Requirement: R16.3. Asumsi: PF29.
+  - Berkas: `web/components/rooms/room-list.tsx`, `web/components/dashboard/attention-card.tsx`.
+  - Test: pengecualian T13-3 dan mekanisme `KNOWN_FINDINGS` dihapus dari `panel-one-filled-button.spec.ts`; arah panah tetap berganti tanpa transisi.
 - [ ] **Task 18 — T13-4: teks tombol Garis saat disorot `primary-strong`, panel dan publik**
   - Requirement: R4.2, R17.1, R17.2.
 - [ ] **Task 19 — T13-8: angka tabel Indikator rata kanan dengan `tabular-nums`**
