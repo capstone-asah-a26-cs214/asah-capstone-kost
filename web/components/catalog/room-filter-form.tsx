@@ -72,7 +72,7 @@ export function RoomFilterForm({ filter, className }: Props) {
             <SlidersIcon className="h-4 w-4 shrink-0 text-primary-strong" />
             <span>{mobileSummaryLabel}</span>
           </span>
-          <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+          <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
 
         <form

@@ -89,6 +89,14 @@ describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9; public-figma-v4 R7)", () =
     expect(html).toContain('data-testid="filter-chip-availableOnly"');
   });
 
+  it("disables the rotation transition of the phone filter chevron under reduced motion", () => {
+    const html = renderForm(EMPTY_ROOM_FILTER);
+    const summary = html.match(/<summary[^>]*data-testid="mobile-filter-toggle"[\s\S]*?<\/summary>/)?.[0] ?? "";
+    const chevron = summary.match(/<svg[^>]*data-icon="chevron-down"[^>]*>/)?.[0] ?? "";
+    expect(chevron).toContain("group-open:rotate-180");
+    expect(chevron).toContain("motion-reduce:transition-none");
+  });
+
   it("is a pure Server Component with no client JS handlers, no fetch, and no wa.me link", () => {
     const source = readSource("components", "catalog", "room-filter-form.tsx");
     expect(source).not.toMatch(/"use client"|'use client'/);

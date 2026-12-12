@@ -428,6 +428,29 @@ test.describe("room-filter at 360 px (spec room-filter task 3)", () => {
     expect(foreign).toEqual([]);
   });
 
+  test("the phone filter chevron flips without a turning transition under reduced motion", async ({ page }) => {
+    await seedFilterCatalog();
+    await page.setViewportSize({ width: 360, height: 800 });
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto("/");
+      const summary = page.getByTestId("mobile-filter-toggle");
+      await expect(summary).toBeVisible();
+      const arrow = summary.locator("svg").last();
+      const look = () =>
+        arrow.evaluate((el) => ({
+          rotate: getComputedStyle(el).rotate,
+          moves: getComputedStyle(el).transitionProperty !== "none",
+        }));
+      // Without active filters, <details> starts open (arrow at 180deg).
+      expect(await look(), reducedMotion).toEqual({ rotate: "180deg", moves: reducedMotion === "no-preference" });
+      await summary.click();
+      await expect.poll(async () => (await look()).rotate, `${reducedMotion} closed`).toBe("none");
+      await summary.click();
+      await expect.poll(async () => (await look()).rotate, `${reducedMotion} reopened`).toBe("180deg");
+    }
+  });
+
   test("shows catalog-failed with retry link preserving filter when Firestore is unreachable (R3.6, F5)", async ({
     page,
   }) => {

@@ -830,3 +830,19 @@ Asumsi `PF35` ditulis di `.kiro/specs/panel-figma-v4/design.md` sebelum kode diu
 - Test unit `use-room-status-save.test.ts` (+ `undo-status` & `room-edit-status`): **6/6 lulus** (22/22, `log-2234`).
 - Test e2e ketukan cepat `PF35` diulang 40 kali: **40/40 lulus** (`log-2237`).
 - Gerbang penuh: `tsc` dan `lint` EXIT 0 (`log-2236`); `npm run test:all` unit 125/2034 dan emulator 49/848, 0 crash `0xC0000409` (`log-2238`); `npm run test:e2e` penuh **578/578 lulus** (`log-2239`).
+
+## Temuan 2 — Panah saringan HP publik saat gerak dikurangi (13 Desember 2026)
+
+Perubahan publik yang diizinkan pemilik repo (melengkapi Task 17 untuk temuan publik yang dilaporkan di sana).
+
+### Yang berubah
+
+- `web/components/catalog/room-filter-form.tsx` baris 75: menambahkan `motion-reduce:transition-none` pada `<ChevronDownIcon>` di `<summary data-testid="mobile-filter-toggle">`.
+- Test baru: 1 test unit di `web/tests/room-filter-view.test.ts` (panah memuat `group-open:rotate-180` dan `motion-reduce:transition-none`) dan 1 test e2e di `web/e2e/room-filter.spec.ts` (di `360x800`, pada `no-preference` dan `reduce`, transisi hanya aktif tanpa permintaan gerak dikurangi dan panah tetap berbalik antara `180deg` dan `none`). Tidak ada test lama yang diubah.
+
+### Hasil dan tangkapan publik
+
+- Gerbang penuh: `tsc` dan `lint` EXIT 0 (`log-2241`); `npm run test:all` unit 125/2035 dan emulator 49/848, 0 crash `0xC0000409` (`log-2242`); `npm run test:e2e` penuh **579/579 lulus** (`log-2243`).
+- Enam tangkapan publik (`log-2244`), toleransi warna 0, hanya baris periode `[data-testid="most-asked-source"]` yang ditutup:
+  - terhadap dasar `log-2056` (`log-2245`): 1.321 piksel (`beranda-360x800`: 1.319 keterangan QR K17 + 2 piksel tepi ikon "Tanya chatbot"), 1.319 (`kamar-contoh-01-360x800`, `beranda-1280x800`, `kamar-contoh-01-1280x800`: keterangan QR K17), dan 0 (`biaya-dan-aturan` 360 dan 1280 px) — identik dengan Task 14 & Task 21;
+  - terhadap tangkapan ketat Task 21 (`pf-strict-fix7`, `log-2246`): **0 piksel berbeda di keenam tangkapan**.
