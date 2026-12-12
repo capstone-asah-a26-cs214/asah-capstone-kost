@@ -974,6 +974,74 @@ Izin pemilik repo, 11 Desember 2026, sesudah Task 21 dan spec `public-figma-v4` 
 10. Tidak ada kesalahan skrip. Rollback tidak diperlukan.
 11. Efek samping, sama seperti deploy sebelumnya: muatan halaman uji asap dan Lighthouse bisa ikut terhitung di indikator kunjungan produksi, dan satu pertanyaan chat masuk ke metadata chat.
 
+### Deploy `panel-figma-v4` (`kost-web` B7, 13 Desember 2026)
+
+Izin pemilik repo, 13 Desember 2026, sesudah commit perbaikan pradeploy `11dd405` (Temuan 3 / PF35) dan `088f49f` (Temuan 2) diterima: deploy hanya `kost-web`, dari `origin/main` `088f49f`, mengikuti `docs/deploy-pratinjau.md` bagian 5; `kost-ml` tidak di-deploy. Env diekspor dari revisi aktif `kost-web-00035-qb4` memakai `| Out-File -Encoding utf8` (Windows PowerShell `5.1.26100.10248`), lalu `deploy-env-panel-v4.yaml` ditulis ke `F:\kost-scratch\gcp-deploy\` (tidak pernah di-commit).
+
+- Isi rilis: commit `088f49f`, mencakup perubahan kecil pasca-deploy `public-figma-v4` (peluncur chat "Tanya chatbot" & tautan "Lihat semua N kamar"), seluruh spec `panel-figma-v4` Task 1–21, perbaikan "Urungkan" cepat (`a870336`, PF34), penguncian ketukan cepat status (`11dd405`, PF35), serta `motion-reduce:transition-none` panah saringan HP (`088f49f`).
+- Gerbang sebelum deploy (`docs/testing/panel-figma-v4.md`):
+  - `tsc` dan `lint` 0 (`log-2241`);
+  - unit 125/2.035 dan emulator 49/848 tanpa crash `0xC0000409` (`log-2242`);
+  - e2e 579/579 (`log-2243`);
+  - test dokumen 172/172 (`log-2247`);
+  - 6 tangkapan publik identik (0 piksel berbeda) dibanding Task 21 (`log-2246`).
+
+1. **Keadaan awal (`log-2248`).**
+   - `HEAD` = `origin/main` = `088f49f`, working tree bersih (`GIT_STATUS_COUNT=0`).
+   - `GOOGLE_APPLICATION_CREDENTIALS` kosong, `web\.env.local` tidak ada, ADC `authorized_user`, `gcloud` `594.0.1`, `node` `v24.16.0`.
+   - `kost-web` 100% di `kost-web-00035-qb4`; `kost-ml` 100% di `kost-ml-00019-xzt`.
+2. **Ekspor dan verifikasi env (`log-2250`).**
+   - `running-env-00035-qb4.yaml` valid UTF-8, 13 variabel, 0 `valueFrom`, 0 variabel emulator; `KOST_ADDRESS` panjang 51, posisi 38 `U+002D`, 0 `?`, 0 karakter pengganti `U+FFFD`, 0 non-ASCII.
+   - `deploy-env-panel-v4.yaml` valid UTF-8 tanpa BOM (`DEPLOY_NO_BOM=True`), 13 nama variabel sama (`FIREBASE_AUTH_DOMAIN`, `FIREBASE_WEB_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `KOST_ADDRESS`, `KOST_MAP_LAT`, `KOST_MAP_LNG`, `KOST_MAPS_EMBED_URL`, `KOST_MAPS_URL`, `ML_BASE_URL`, `ML_TIMEOUT_SECONDS`, `PUBLIC_BASE_URL`, `STORAGE_BUCKET`, `WHATSAPP_NUMBER`; `GOOGLE_SITE_VERIFICATION` tidak dipasang), seluruh 13 hash SHA-256 identik dengan revisi berjalan (`ALL_VALUES_IDENTICAL=True`), 0 nilai sama dengan `web/.env.example`, 0 variabel emulator.
+3. **Pemeriksaan pradeploy wajib `catalog-reach` R12.1 (`log-2249`).** `predeploy-check.ps1` → **`ALL_PASS=True`** (`PREDEPLOY_EXIT=0`):
+   - `GAC_EMPTY=True`, `NO_BOM=True`, `ENV_COUNT=13`, `ENV_NAMES_MATCH=True`, `EMULATOR_VARS=0`, `PORT_SET=0`, `GAC_IN_ENV=0`, `NEXT_PUBLIC_VARS=0`, `WEB_ENV_LOCAL_ABSENT=True`;
+   - `UPLOAD_COUNT=514`, `FORBIDDEN=0`, `ENV_EXAMPLE_ONLY=True`, `CSV_COUNT=0`, `CSV_MAMIKOS_HASH=0`;
+   - `HEAD=088f49f`, `DIRTY_SERVICE=0`.
+
+   Perintah deploy lengkap ditampilkan, lalu berhenti menunggu `"lanjut"` dari pemilik repo.
+4. **Deploy (`log-2251`).** Perintah 5c dari folder `web` (`--source .`, `--region asia-southeast2`, `--service-account kost-web@...`, `--memory 1Gi`, `--max-instances 2`, `--env-vars-file`, tanpa `--allow-unauthenticated`).
+   - Hasil: `DEPLOY_EXIT=0` (3 menit 15 detik), revisi **`kost-web-00036-nkt`**, 100% trafik. Target rollback: `kost-web-00035-qb4` (tidak dipakai).
+5. **Verifikasi revisi, IAM, dan build (`log-2252`).**
+   - `gcloud run services describe kost-web`: `latestReadyRevisionName = kost-web-00036-nkt` (100% trafik), SA `kost-web@kost-umik-susi.iam.gserviceaccount.com`, `memory: 1Gi`, `cpu: 1000m`, `maxScale: '2'`, 13 env, 0 `valueFrom`, 0 variabel emulator, seluruh 13 hash SHA-256 identik dengan `deploy-env-panel-v4.yaml` (`ENV_IDENTICAL=True`), `KOST_ADDRESS` posisi 38 `U+002D` / 0 `?`.
+   - `gcloud run services get-iam-policy kost-web`: tetap tepat 1 binding `roles/run.invoker` untuk `allUsers`.
+   - `kost-ml` tetap `kost-ml-00019-xzt` (100% trafik).
+   - Catatan `gcloud builds list --limit 1 --project kost-umik-susi` (tanpa `--region`): `EXIT=0` namun keluaran kosong karena build Cloud Run `--source .` berada di wilayah `asia-southeast2`; pemeriksaan ID build dan baris `sharp ok` dengan `--region=asia-southeast2` belum dijalankan karena flag wilayah belum termasuk izin perintah sesi ini.
+6. **Uji asap publik (`log-2253`, `live-smoke-panel-v4.ps1`, uji diri penyamaran lulus 3/3).** Kamar uji: kamar pertama di `/`, yaitu `B-16`.
+   - **Halaman** `/`, `/kamar/B-16`, dan `/biaya-dan-aturan`:
+     - status `200`;
+     - tepat satu `<h1>`; H1 `/` `"Kost putra dekat kampus UPN Surabaya"`;
+     - tautan `"Lewati ke isi utama"` (`href="#isi-utama"`) adalah tautan pertama di halaman, dan tepat satu elemen `id="isi-utama"`;
+     - alamat terkonfigurasi muncul (6 kali di `/`, 4 kali di `/kamar/B-16`, 2 kali di `/biaya-dan-aturan`), varian dengan `?` muncul `0` kali di ketiga halaman.
+   - `/health` `200` (`status: ok`, `service: kost-web`); `/pengelola` tanpa sesi `307` ke `/pengelola/masuk`.
+   - **Tombol WhatsApp halaman kamar** (1 tombol, dibaca dari HTML dan tidak diklik): semua `True` (`https`, `wa.me`, nomor cocok konfigurasi, awalan templat kamar, 2 baris, baris terakhir tautan publik kamar, memuat `"Apakah kamar ini masih tersedia?"`).
+   - **Chat (`live-chat-widget.mjs --header`, 1280×800):** terbuka dari tombol kepala `"Tanya chatbot"` (1 panel, 1 kolom masukan), tepat 1 `POST /api/chat` (`200`, `reply_type=answer`, `intent=price`, `fallback_reason=null`) + 1 pemanasan, jawaban tampil dalam `13,1` detik.
+7. **TTFB live (`log-2253`)**, diukur dengan `curl` tanpa cookie.
+
+   | Permintaan | `/` (ms) | `/kamar/B-16` (ms) |
+   | --- | --- | --- |
+   | Pertama sesudah deploy | 1.950 | – |
+   | 5× hangat, median (min–maks) | 194 (180–259) | 165 (127–212) |
+
+8. **Lighthouse 13.7.0 di URL produksi (`log-2254`, `log-2255`, `log-2256`).** Median 3 putaran (18/18 putaran exit 0) terhadap `kost-web-00036-nkt`. Rincian per putaran: `docs/testing/lighthouse.md` bagian 14.
+
+   | Halaman | Bentuk | Performance | Accessibility | Best Practices | SEO | LCP median (ms) |
+   | --- | --- | --- | --- | --- | --- | --- |
+   | `/` | HP | 100 | 100 | 100 | 100 | 1.057 |
+   | `/` | Desktop | 100 | 100 | 100 | 100 | 342 |
+   | `/kamar/B-16` | HP | 98 | 100 | 100 | 92 | 2.167 |
+   | `/kamar/B-16` | Desktop | 99 | 100 | 100 | 92 | 529 |
+   | `/biaya-dan-aturan` | HP | 98 | 100 | 100 | 91 | 2.168 |
+   | `/biaya-dan-aturan` | Desktop | 100 | 100 | 100 | 91 | 348 |
+
+   - `label-content-name-mismatch` kini **lulus di seluruh 18 putaran** (0 audit Accessibility gagal).
+9. **Log Cloud Run revisi baru (`log-2252` awal & `log-2257` pasca-uji, 200 entri terakhir):**
+   - Awal deploy: startup Next.js `16.4.6` (`✓ Ready in 0ms`), probe TCP port 8080 berhasil pada percobaan pertama, `0 ERROR`, `0 WARNING`, `0 ConfigError`.
+   - Sesudah uji asap dan Lighthouse (200 entri terakhir): `0 ERROR` ke atas, `0 ConfigError`, pindai kebocoran `wa=false`, `api_key=false`, `cookie=false`, `email=false`.
+   - `WARNING`: 21 entri, seluruhnya HTTP 404 dari permintaan Lighthouse (`/.well-known/ai-catalog.json` × 7, `/.well-known/ard.json` × 7, `/llms.txt` × 7).
+   - Observasi berulang (sama seperti Task A8): 10 entri `MaxListenersExceededWarning` (tingkat `DEFAULT`), tanpa error HTTP maupun crash.
+10. **Uji asap panel di produksi:** dilakukan pemilik repo sendiri (masuk di `/pengelola/masuk`, periksa beranda, ubah status satu kamar lalu "Urungkan", dan pastikan katalog publik ikut berubah).
+11. Rollback tidak diperlukan. Efek samping sama seperti deploy sebelumnya: uji asap dan Lighthouse bisa ikut terhitung di kunjungan produksi, dan 1 pertanyaan chat masuk ke metadata chat.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM

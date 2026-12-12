@@ -369,3 +369,32 @@ Urutan skor: Performance / Accessibility / Best Practices / SEO. Median 3 putara
 - **CLS 0,068 di dua putaran Desktop:** `/biaya-dan-aturan` putaran 2 dan `/kamar/B-16` putaran 3. Putaran lain 0,003–0,004. Penyebabnya belum diteliti. Skor kedua putaran itu 99 dan 98.
 - **Temuan baru, sudah ada sejak sebelum deploy ini: `label-content-name-mismatch` (WCAG 2.5.3, Label in Name) gagal di Desktop** `/` dan `/biaya-dan-aturan`. Elemennya peluncur chat (`data-testid="chat-widget-toggle"`): teks yang terlihat "Tanya chatbot", tetapi `aria-label` "Buka chatbot". Bobot audit ini 0 di Lighthouse 13.7.0, jadi skor Accessibility tetap 100. Audit yang sama juga gagal di laporan lokal bagian 12 (Desktop `/` dan `/biaya-dan-aturan`) dan di produksi `public-redesign` (Desktop `/` dan halaman kamar), tetapi tidak tercatat di sana. Bagian 12 menulis "tidak ada audit Accessibility yang gagal"; itu keliru untuk audit berbobot 0 ini. Di HP lulus, karena peluncur tanpa teks terlihat. Belum diperbaiki; menunggu keputusan pemilik repo.
 - Audit Performance lain yang belum lulus bersifat saran: JavaScript tak terpakai, JavaScript lama, permintaan pemblokir render, pohon ketergantungan jaringan, pengiriman gambar, dan `max-potential-fid` di sebagian putaran HP.
+
+## 14. Produksi sesudah deploy `panel-figma-v4` (13 Desember 2026)
+
+Ukur ulang di produksi sesudah deploy `panel-figma-v4` (mencakup perbaikan kecil pasca-deploy `public-figma-v4` dan Temuan 2–3). Deploy: `docs/testing/gcp-deployment.md`, "Deploy `panel-figma-v4`".
+
+**Cara ukur.**
+
+- Kode: commit `088f49f`, revisi `kost-web-00036-nkt`.
+- Data: produksi, 20 kamar dan profil `putra`. Kamar yang diukur adalah kamar pertama di `/`, yaitu `B-16`.
+- Lighthouse 13.7.0 lewat `npx -y`, dari PC pemilik repo (jaringan rumah). Tiga halaman × HP dan Desktop × 3 putaran, bergiliran per putaran (`run-lighthouse-prod-v4.ps1`, `log-2254`, 18 putaran, semuanya exit 0).
+- Laporan memuat URL layanan, jadi disimpan di `F:\kost-scratch\lighthouse\prod-088f49f\`, tidak di repo.
+- Ringkasan dan elemen LCP: `log-2255`. Audit yang belum lulus, hanya nama: `log-2256`.
+
+Urutan skor: Performance / Accessibility / Best Practices / SEO. Median 3 putaran.
+
+| Halaman | Mode | Skor | Putaran Performance | LCP | Elemen LCP | CLS terburuk | TBT per putaran |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` | HP | 100 / 100 / 100 / 100 | 100, 100, 100 | 1.057 ms | H1 (`h1#catalog-hero-title`) | 0,000 | 55, 45, 59 ms |
+| `/` | Desktop | 100 / 100 / 100 / 100 | 100, 100, 100 | 342 ms | H1 (`h1#catalog-hero-title`) | 0,003 | 0, 0, 0 ms |
+| `/kamar/B-16` | HP | 98 / 100 / 100 / 92 | 98, 98, 99 | 2.167 ms | foto pertama galeri | 0,000 | 47, 90, 61 ms |
+| `/kamar/B-16` | Desktop | 99 / 100 / 100 / 92 | 99, 99, 99 | 529 ms | foto pertama galeri | **0,068** | 0, 0, 0 ms |
+| `/biaya-dan-aturan` | HP | 98 / 100 / 100 / 91 | 98, 98, 98 | 2.168 ms | paragraf kepala (`p.max-w-[60ch]`) | 0,000 | 116, 80, 103 ms |
+| `/biaya-dan-aturan` | Desktop | 100 / 100 / 100 / 91 | 100, 99, 100 | 348 ms | jawaban di bagian topik FAQ (`dd.max-w-[70ch]`) | **0,068** | 0, 0, 0 ms |
+
+**Dibanding bagian 13 (`kost-web-00035-qb4`):**
+
+- **`label-content-name-mismatch` kini lulus di seluruh 18 putaran** (0 audit Accessibility gagal di semua halaman dan mode, termasuk audit berbobot 0). Perbaikan nama peluncur chat "Tanya chatbot" dari perubahan kecil pasca-deploy `public-figma-v4` kini aktif di produksi.
+- **Performance tidak turun** pada halaman mana pun: `/` HP median 100 (bagian 13: 99), `/kamar/B-16` HP median 98 (bagian 13: 97), dan halaman lain tetap sama. Waktu respons server 50–120 ms di semua putaran.
+- **Sama dengan bagian 13:** Best Practices 100 di semua halaman; SEO `/` 100, `/kamar/B-16` 92, `/biaya-dan-aturan` 91 (`meta-description` dialirkan, keputusan tercatat); CLS Desktop `0,068` pada `/kamar/B-16` (3 putaran) dan `/biaya-dan-aturan` (putaran 2); audit Performance saran yang belum lulus sama (JavaScript tak terpakai, JavaScript lama, permintaan pemblokir render, pohon ketergantungan jaringan, pengiriman gambar, dan `max-potential-fid` di sebagian putaran HP).
