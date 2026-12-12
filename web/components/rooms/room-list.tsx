@@ -27,8 +27,9 @@ import type { RoomStatus } from "@/lib/schemas/room";
 // already gives the rooms by code.
 //
 // Each row is one markup for every width, so its link and its status control
-// exist once: a card below 1024 px, a grid row with the columns Kamar, Harga,
-// Status, and Diperbarui from 1024 px. The link to the edit page holds the
+// exist once: a card below 1200 px, a grid row with the columns Kamar, Harga,
+// Status, and Diperbarui from 1200 px ([turunan PF27], K20: at 1024 px the
+// content is 704 px wide, too narrow for the columns). The link holds the
 // photo, code, facts, and price; the status segment sits outside it, so no
 // control is inside a link (R10.7).
 
@@ -109,10 +110,13 @@ export function HiddenRoomsDetails({
   );
 }
 
-// The columns from 1024 px: the link (photo, code and facts, price), the
+// The columns from 1200 px: the link (photo, code and facts, price), the
 // status, the time, and the edit icon. The header row repeats them.
-const ROW_COLUMNS = "lg:grid-cols-[minmax(0,1fr)_304px_136px_44px]";
-const LINK_COLUMNS = "grid-cols-[56px_minmax(0,1fr)_20px] lg:grid-cols-[56px_minmax(0,1fr)_128px]";
+const ROW_COLUMNS = "min-[1200px]:grid-cols-[minmax(0,1fr)_304px_136px_44px]";
+// An inactive row sits 12 px further in on each side and holds a pill, not the
+// segment, so its status column gives that room back to the code.
+const INACTIVE_ROW_COLUMNS = "min-[1200px]:grid-cols-[minmax(0,1fr)_280px_136px_44px]";
+const LINK_COLUMNS = "grid-cols-[56px_minmax(0,1fr)_20px] min-[1200px]:grid-cols-[56px_minmax(0,1fr)_128px]";
 
 export function RoomList({ rooms, filter = null }: { rooms: AdminRoom[]; filter?: RoomStatus | null }) {
   const catalog = rooms.filter(isCatalogRoom);
@@ -188,14 +192,14 @@ export function RoomList({ rooms, filter = null }: { rooms: AdminRoom[]; filter?
   );
 }
 
-// The column titles from 1024 px, for the eye only: every row names its own
+// The column titles from 1200 px, for the eye only: every row names its own
 // parts to a screen reader.
 function RowHeader() {
   return (
     <div
       aria-hidden="true"
       data-testid="room-list-columns"
-      className={`hidden rounded-xl bg-page px-4 py-2 text-[13px] leading-[18px] font-medium text-ink-2 lg:grid lg:gap-4 ${ROW_COLUMNS}`}
+      className={`hidden rounded-xl bg-page px-4 py-2 text-[13px] leading-[18px] font-medium text-ink-2 min-[1200px]:grid min-[1200px]:gap-4 ${ROW_COLUMNS}`}
     >
       <span className={`grid gap-x-3 ${LINK_COLUMNS}`}>
         <span className="col-span-2">Kamar</span>
@@ -231,7 +235,7 @@ function RoomRow({ room }: { room: AdminRoom }) {
       data-testid="room-row"
       data-code={room.code}
       data-status={room.status}
-      className={`grid gap-3 rounded-2xl bg-surface p-3 lg:items-center lg:gap-4 lg:px-4 ${ROW_COLUMNS} ${
+      className={`grid gap-3 rounded-2xl bg-surface p-3 min-[1200px]:items-center min-[1200px]:gap-4 min-[1200px]:px-4 ${room.isActive ? ROW_COLUMNS : INACTIVE_ROW_COLUMNS} ${
         notInCatalog ? "border-[1.5px] border-dashed border-control-line" : "border border-card-line"
       }`}
     >
@@ -239,7 +243,7 @@ function RoomRow({ room }: { room: AdminRoom }) {
         href={roomEditPath(room.code)}
         prefetch={false}
         data-testid="room-row-link"
-        className={`grid min-h-11 items-start gap-x-3 gap-y-1 rounded-xl ${LINK_COLUMNS} lg:items-center`}
+        className={`grid min-h-11 items-start gap-x-3 gap-y-1 rounded-xl ${LINK_COLUMNS} min-[1200px]:items-center`}
       >
         {cover ? (
           <Image
@@ -248,10 +252,10 @@ function RoomRow({ room }: { room: AdminRoom }) {
             width={56}
             height={56}
             unoptimized
-            className="row-span-3 h-14 w-14 rounded-xl object-cover lg:row-span-2"
+            className="row-span-3 h-14 w-14 rounded-xl object-cover min-[1200px]:row-span-2"
           />
         ) : (
-          <div className="row-span-3 flex h-14 w-14 items-center justify-center rounded-xl bg-[repeating-linear-gradient(135deg,var(--color-placeholder-a)_0_8px,var(--color-placeholder-b)_8px_16px)] p-1 text-center text-[11px] leading-tight font-semibold text-placeholder-ink lg:row-span-2">
+          <div className="row-span-3 flex h-14 w-14 items-center justify-center rounded-xl bg-[repeating-linear-gradient(135deg,var(--color-placeholder-a)_0_8px,var(--color-placeholder-b)_8px_16px)] p-1 text-center text-[11px] leading-tight font-semibold text-placeholder-ink min-[1200px]:row-span-2">
             Belum ada foto
           </div>
         )}
@@ -262,11 +266,11 @@ function RoomRow({ room }: { room: AdminRoom }) {
         <p className="col-start-2 text-[13px] leading-[18px] text-ink-2">{roomFactsText(room)}</p>
         <p
           data-testid="room-price"
-          className="col-start-2 text-sm font-semibold text-ink lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:text-primary"
+          className="col-start-2 text-sm font-semibold text-ink min-[1200px]:col-start-3 min-[1200px]:row-span-2 min-[1200px]:row-start-1 min-[1200px]:text-primary"
         >
           {room.monthlyPrice === null ? PRICE_NOT_FILLED_LABEL : formatMonthlyPrice(room.monthlyPrice)}
         </p>
-        <ArrowRightIcon className="col-start-3 row-start-1 mt-1 h-5 w-5 text-ink-3 lg:hidden" />
+        <ArrowRightIcon className="col-start-3 row-start-1 mt-1 h-5 w-5 text-ink-3 min-[1200px]:hidden" />
       </Link>
       <div data-testid="room-row-status">
         {room.isActive ? (
@@ -277,7 +281,7 @@ function RoomRow({ room }: { room: AdminRoom }) {
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {shortTime && room.statusUpdatedAt && (
-          <p className="text-xs text-ink-3 lg:w-full lg:text-[13px] lg:text-ink-2">
+          <p className="text-xs text-ink-3 min-[1200px]:w-full min-[1200px]:text-[13px] min-[1200px]:text-ink-2">
             <time data-testid="status-time" dateTime={room.statusUpdatedAt} title={fullTime ?? undefined}>
               Diperbarui {shortTime}
             </time>
@@ -307,7 +311,7 @@ function RoomRow({ room }: { room: AdminRoom }) {
         prefetch={false}
         aria-hidden="true"
         tabIndex={-1}
-        className="hidden h-11 w-11 items-center justify-center rounded-xl border-[1.5px] border-transparent bg-primary-soft text-primary-strong hover:border-primary-strong lg:inline-flex"
+        className="hidden h-11 w-11 items-center justify-center rounded-xl border-[1.5px] border-transparent bg-primary-soft text-primary-strong hover:border-primary-strong min-[1200px]:inline-flex"
       >
         <PencilIcon className="h-4 w-4" />
       </Link>

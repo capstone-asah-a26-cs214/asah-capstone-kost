@@ -104,3 +104,24 @@
   - Requirement: R18.1–R18.6, R14.5.
   - Berkas: `docs/tampilan.md` (susunan panel v4, keterbatasan), `docs/keputusan.md` (K1–K14, jawaban Q1–Q6), `docs/panduan-pengelola.md`, `docs/panduan/` (tangkapan ulang dengan emulator dan data CONTOH), `docs/testing/panel-figma-v4.md`, `docs/STATUS.md` (termasuk koreksi catatan gambar OG krem).
   - Test: `manager-guide.test.ts`, `screenshot-gate.test.ts`, `evidence-map.test.ts` tetap lulus; pemeriksaan kebocoran (tanpa alamat, nomor WA, koordinat, tautan Maps, atau harga asli) di semua berkas yang berubah.
+
+## Perbaikan temuan Task 13 (K20, 12 Desember 2026)
+
+Satu commit per task. Aturan centang sama dengan di atas. Tanpa deploy.
+
+- [x] **Task 15 — T13-2: daftar kamar di 1024–1199 px**
+  - Requirement: R10.7. Asumsi: PF27.
+  - Berkas: `web/components/rooms/room-list.tsx`, `web/app/pengelola/(panel)/kamar/page.tsx`.
+  - Test: di 1024, 1100, 1152, dan 1200 px setiap kode satu baris, harga tidak menimpa segmen, dan tidak ada isi yang keluar dari barisnya (`e2e/room-list-filter.spec.ts`); pengecualian T13-2 dihapus dari `panel-one-filled-button.spec.ts`.
+- [ ] **Task 16 — T13-1: kartu Promosikan hanya bila ada kamar tersedia**
+  - Requirement: R9.4, R3.4.
+- [ ] **Task 17 — T13-3: panah `<details>` tanpa animasi saat gerak dikurangi**
+  - Requirement: R16.3.
+- [ ] **Task 18 — T13-4: teks tombol Garis saat disorot `primary-strong`, panel dan publik**
+  - Requirement: R4.2, R17.1, R17.2.
+- [ ] **Task 19 — T13-8: angka tabel Indikator rata kanan dengan `tabular-nums`**
+  - Requirement: R14.1.
+- [ ] **Task 20 — T13-9: `touch-action` dan warna sorot ketuk di akar**
+  - Requirement: R4.6, R17.1.
+- [ ] **Task 21 — T13-10 dan kode kamar tidak terpecah, tangkapan panduan, penutup**
+  - Requirement: R4.6, R16.2, R18.4.

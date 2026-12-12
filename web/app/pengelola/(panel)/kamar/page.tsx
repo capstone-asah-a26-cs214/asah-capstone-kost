@@ -65,7 +65,7 @@ function RoomsLoading() {
       </div>
       <div aria-hidden="true" className="space-y-3">
         {[0, 1, 2].map((index) => (
-          <div key={index} className="h-[172px] rounded-2xl border border-card-line bg-surface lg:h-20" />
+          <div key={index} className="h-[172px] rounded-2xl border border-card-line bg-surface min-[1200px]:h-20" />
         ))}
       </div>
     </div>

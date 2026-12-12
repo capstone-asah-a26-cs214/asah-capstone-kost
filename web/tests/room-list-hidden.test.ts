@@ -193,7 +193,13 @@ describe("a row of the room list (panel-figma-v4 R10.7, R11.13; [turunan PF12, P
     expect(icons).toHaveLength(ROOMS.length);
   });
 
-  it("keeps the column titles from 1024 px away from screen readers", () => {
-    expect(html).toMatch(/<div aria-hidden="true" data-testid="room-list-columns" class="hidden [^"]*lg:grid/);
+  // From 1200 px since K20 ([turunan PF27]); 1024 px before.
+  it("keeps the column titles from 1200 px away from screen readers", () => {
+    expect(html).toMatch(/<div aria-hidden="true" data-testid="room-list-columns" class="hidden [^"]*min-\[1200px\]:grid/);
+  });
+
+  it("starts every column class of a row at the same width, so no width mixes the card and the columns ([turunan PF27])", () => {
+    expect(html).toContain("min-[1200px]:grid-cols-");
+    expect(html).not.toMatch(/\slg:/);
   });
 });

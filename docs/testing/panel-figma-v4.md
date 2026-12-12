@@ -672,3 +672,29 @@ Build dengan kode yang sama dengan `79e6d84` (Task 14 hanya dokumen), `log-2163`
 - `npm run test:all`: unit 123/2020, emulator 49/848, EXIT 0 (`log-2166`).
 - `npm run test:e2e` penuh: 554/554 (`log-2167`).
 - Test dokumen (`doc-links`, `evidence-map`, `manager-guide`, `design-tokens`, `screenshot-gate`): `log-2168`.
+
+## Task 15 — T13-2: daftar kamar di 1024–1199 px (12 Desember 2026)
+
+Keputusan pemilik repo K20 atas temuan Task 13 dikerjakan di Task 15 sampai 21, satu commit per kelompok.
+
+### Yang berubah
+
+- `web/components/rooms/room-list.tsx` dan kerangka memuat di `kamar/page.tsx`: susunan berkolom mulai 1200 px, bukan 1024 px. Di 1024–1199 px baris berupa kartu. Kolom status baris "Tidak aktif" 280 px (PF27).
+- Test baru di `e2e/room-list-filter.spec.ts`, di 1024, 1100, 1152, dan 1200 px, dengan delapan baris (katalog, draf, dan tidak aktif): kode satu baris, harga tidak menimpa segmen, tidak ada teks atau tombol yang keluar dari barisnya, tinggi baris di bawah 240 px (baris rusak 354 px), tanpa gulir mendatar.
+- `panel-one-filled-button.spec.ts`: pengecualian T13-2 dihapus dari kedua layar daftar kamar.
+
+Test lama yang diganti: `tests/room-list-hidden.test.ts` "keeps the column titles from 1024 px away from screen readers" menjadi "… from 1200 px …" (kelas `lg:grid` menjadi `min-[1200px]:grid`), ditambah satu test bahwa semua kelas kolom mulai di lebar yang sama. Judul test "lays the rows out as columns …" ikut menjadi 1200 px; isinya tetap (1280 px).
+
+### Selama pengerjaan
+
+- `log-2170`: run pertama test baru gagal di keempat lebar. Di 1200 px temuan nyata: kode di bagian "Tidak aktif" terpecah dua baris, karena baris itu 24 px lebih sempit; kode diperbaiki. Di 1024, 1100, dan 1152 px batas tinggi 220 px di test terlalu ketat untuk kartu draf yang normal (222,5 px); batasnya menjadi 240 px (diff test `log-2170b`). Run berikutnya 13/13 (`log-2171`; perintah tangkapan sesudahnya di log yang sama gagal karena `NODE_PATH` belum diisi, lalu berhasil di `log-2172`).
+- `log-2175`: e2e penuh 557 lulus, 1 gagal: `public-figma-v4.spec.ts:566` "the survey invite shows only with a verified survei entry …". Halaman dan test itu tidak disentuh. `boundingBox()` kartu "Bagikan katalog" kosong; kartu itu dialirkan di balik `Suspense` sendiri dan test tidak menunggunya, jadi dugaannya balapan waktu. Tanpa perubahan apa pun test itu diulang 10 kali: 3 gagal, 7 lulus (`log-2176`). Dengan susunan kolom lama dipasang kembali test itu juga tidak stabil: 2 gagal, 18 lulus (`log-2178b`). Jadi ketidakstabilannya tidak berasal dari Task 15. Test publik itu tidak diubah.
+- `log-2177`: e2e penuh kedua 557 lulus, 1 gagal: `business-indicators.spec.ts:39` "rejects unauthenticated, forged-cookie, and non-admin requests …" dengan `apiRequestContext.get: read ECONNRESET`, test tidak stabil yang sudah dikenal. Test survei lulus di run ini.
+- Percobaan negatif (`log-2178`): kelas kolom baris dikembalikan ke `lg:`, lalu test baru gagal di 1024, 1100, dan 1152 px dan lulus di 1200 px, sesuai harapan. Dua perintah di dalamnya terbaca sebagai satu, sehingga keempat test itu berjalan 20 kali (60 gagal, 20 lulus) dan test survei tidak ikut berjalan; karena itu test survei dijalankan terpisah di `log-2178b`. Berkas dikembalikan dan sama persis dengan salinannya.
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2173`).
+- `npm run test:all`: unit 123/2021, emulator 49/848, EXIT 0 (`log-2174`).
+- `npm run test:e2e` penuh, run ketiga: 558/558 (`log-2179`).
+- Tangkapan daftar kamar di 360, 768, 1024, 1152, 1200, dan 1280 px dibuat (`log-2172`); 1024 dan 1200 px diperiksa dengan mata.

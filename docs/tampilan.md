@@ -432,10 +432,10 @@ Kepala gelap lama (A13, 9 tautan dan "Keluar") dan token `panel-bg`, `panel-ink`
   - Kepala: H1 "Kamar", keterangan "[n] kamar di katalog.", dan tombol Biru Sedang "Tambah" (`< 1024 px`) atau "Tambah kamar" (`>= 1024 px`), dengan nama aksesibel "Tambah kamar" — satu-satunya tombol isi halaman.
   - Chip saringan (tautan GET, `chipClass`, 44 px): "Semua N", "Tersedia N", "Terisi N", "Belum N" (dibaca "Belum terkonfirmasi N"); yang aktif Lembut dengan `aria-current="page"`. Jumlahnya kamar katalog per status dari bacaan yang sama dengan baris (menggantikan tiga kotak jumlah dan baris draf). Di HP baris chip bergulir mendatar; bagian `sr-only` chip "Belum" dibatasi `li` ber-`relative` supaya tidak melebarkan halaman.
   - Keterangan "Ketuk baris untuk ubah data dan foto." (sejak Task 9: "Ketuk status untuk mengubah langsung. Ketuk baris untuk ubah data dan foto.")
-  - Baris satu markup untuk semua lebar: wadah `room-row`; tautan Ubah `prefetch={false}` berisi gambar mini 56 px, kode (dan nama), "tipe · AC/Tanpa AC · depan/belakang", harga, dan panah (`< 1024 px`); segmen status di luar tautan (dinonaktifkan sampai Task 9); kaki "Diperbarui …", Draf, Simulasi, dan "Belum tampil di katalog". Mulai `1024 px` baris menjadi grid Kamar (dengan Harga) | Status 304 px | Diperbarui | ikon ubah Lembut 44 px (`aria-hidden`, tidak bisa difokus; satu tautan per baris untuk pembaca layar), dengan baris judul kolom `aria-hidden`. Kamar tidak aktif memakai pil status, bukan segmen.
+  - Baris satu markup untuk semua lebar: wadah `room-row`; tautan Ubah `prefetch={false}` berisi gambar mini 56 px, kode (dan nama), "tipe · AC/Tanpa AC · depan/belakang", harga, dan panah (`< 1200 px`); segmen status di luar tautan (dinonaktifkan sampai Task 9); kaki "Diperbarui …", Draf, Simulasi, dan "Belum tampil di katalog". Mulai `1200 px` (`1024 px` sebelum K20, **[turunan PF27]**) baris menjadi grid Kamar (dengan Harga) | Status 304 px | Diperbarui | ikon ubah Lembut 44 px (`aria-hidden`, tidak bisa difokus; satu tautan per baris untuk pembaca layar), dengan baris judul kolom `aria-hidden`. Kamar tidak aktif memakai pil status, bukan segmen.
   - Segmen status: pilihan berbagi lebar menurut isinya (`flex-auto`), karena tiga bagian sama tidak memuat "Tersedia" dengan ikon di 360 px.
   - Saringan tanpa hasil: "Tidak ada kamar katalog berstatus [status]." dengan tautan "Lihat semua kamar". Draf dan nonaktif tetap di balik "Tampilkan kamar nonaktif (N)" (judul "Kamar draf", lalu "Tidak aktif") dan tidak ikut saringan.
-  - Memuat: kerangka judul, chip, dan tiga baris (172 px HP, 80 px desktop) dengan teks "Memuat daftar kamar…" untuk pembaca layar.
+  - Memuat: kerangka judul, chip, dan tiga baris (172 px, 80 px mulai `1200 px`) dengan teks "Memuat daftar kamar…" untuk pembaca layar.
   - Keterbatasan: isi panel dialirkan di balik `Suspense`, sehingga browser dengan JavaScript mati hanya melihat status memuat; saringan dan segmen nonaktif dibuktikan pada HTML server.
 - **Sejak `panel-figma-v4` Task 9 (R11, [turunan PF23]): ubah status dari daftar.**
   - Segmen baris kamar aktif menyimpan saat diketuk, lewat aksi yang sama dengan halaman Ubah kamar (`setRoomStatusAction`), tanpa tanggal tersedia. Pilihan baru langsung tampil; hanya baris itu yang `aria-busy`. Mengetuk status yang sudah terpilih tidak mengirim apa pun.
@@ -520,7 +520,7 @@ Rincian di design `business-indicators` **[turunan BI2, BI3, BI7, BI8]**, diteri
 
 ### Keterbatasan panel pengelola (`panel-figma-v4`, 12 Desember 2026)
 
-Daftar ini memuat semua keterbatasan panel yang diketahui saat spec ditutup. Rincian dan pilihan untuk T13-1 sampai T13-10 ada di `docs/testing/panel-figma-v4.md`, "Temuan Task 13"; semuanya menunggu keputusan pemilik repo.
+Daftar ini memuat semua keterbatasan panel yang diketahui saat spec ditutup. Rincian dan pilihan untuk T13-1 sampai T13-10 ada di `docs/testing/panel-figma-v4.md`, "Temuan Task 13"; keputusan pemilik repo atas semuanya adalah K20 (12 Desember 2026, `docs/keputusan.md`).
 
 Diterima:
 
@@ -528,15 +528,22 @@ Diterima:
 - **Tanpa JavaScript isi panel hanya menampilkan status memuat**, karena isinya dialirkan di balik `Suspense` setelah sesi diperiksa. Panel memang membutuhkan JavaScript untuk masuk dan menyimpan.
 - Status yang diubah dari daftar tidak membawa tanggal tersedia; tanggal diisi di halaman Ubah kamar (K5).
 - Lebar isi 640 dan 960 px dan batas 1024 px adalah **[asumsi K11]**.
+- Daftar kamar baru berkolom mulai 1200 px; di 1024–1199 px barisnya berupa kartu seperti di bawah 1024 px (K20, **[turunan PF27]**).
 
-Menunggu keputusan:
+Perilaku lama, tidak diperbaiki (K20):
+
+- T13-5: tidak ada peringatan saat meninggalkan formulir yang belum disimpan (Tambah dan Ubah kamar, Profil kost, FAQ).
+- T13-6: setelah isian ditolak, fokus tidak pindah ke kolom pertama yang salah; di FAQ dan Perawatan pesan kolom juga tidak terhubung ke kolomnya. Pesannya tetap terlihat.
+- T13-7: "Nonaktifkan" pada entri FAQ langsung berlaku tanpa konfirmasi; bisa dikembalikan dengan "Aktifkan kembali".
+
+Akan diperbaiki (K20, Task 16–21):
 
 - T13-1: beranda tanpa kamar katalog bisa menampilkan dua tombol isi sekaligus di layar tinggi di bawah 1024 px.
-- T13-2: baris daftar kamar rusak di 1024 sampai sekitar 1150 px (kode satu huruf per baris; di 1024 px harga menimpa segmen status). Mulai 1200 px normal.
 - T13-3: panah `<details>` tetap berputar dengan transisi saat gerak dikurangi.
 - T13-4: teks tombol Garis saat disorot 4,48:1 di atas `primary-soft`, sama dengan halaman publik. Aturan "teks di atas biru muda selalu `primary-strong`" belum berlaku untuk keadaan sorot ini.
 - T13-10: di 360 px label "Belum terkonfirmasi" di kotak status beranda berakhir 1,1 px dari tepi kartu.
-- T13-5 sampai T13-9: formulir yang belum disimpan tanpa peringatan; fokus tidak pindah ke kolom yang salah; "Nonaktifkan" FAQ tanpa konfirmasi; angka tabel Indikator tanpa `tabular-nums`; `touch-action` dan warna sorot ketuk hanya di halaman publik.
+- T13-8: angka tabel Indikator tanpa `tabular-nums`.
+- T13-9: `touch-action` dan warna sorot ketuk hanya di halaman publik.
 
 ## Keputusan pemilik repo (23 November 2026)
 

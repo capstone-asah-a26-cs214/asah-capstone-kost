@@ -106,7 +106,57 @@ test.describe("the status chips of the room list (panel-figma-v4 R10)", () => {
     await expect(page).toHaveURL(/\/pengelola\/kamar\/CONTOH-01$/);
   });
 
-  test("lays the rows out as columns with a title row from 1024 px, without sideways scrolling (R10.1, R16)", async ({
+  // K20, T13-2 ([turunan PF27]): the content is 704 px wide at 1024 px, too
+  // narrow for the columns, so the rows are cards below 1200 px. The columns
+  // squeezed the code to one letter per line, and the price lay over the
+  // status segment, before.
+  for (const width of [1024, 1100, 1152, 1200]) {
+    test(`keeps every code on one line and the price off the status segment at ${width} px (T13-2)`, async ({ page, context }) => {
+      await seedRoom("CONTOH-01", { status: "available", monthlyPrice: 1234567 });
+      await signInAsManager(context);
+      await page.setViewportSize({ width, height: 768 });
+      await page.goto("/pengelola/kamar");
+      await page.getByTestId("hidden-rooms-toggle").click();
+      await expect(page.getByTestId("room-row")).toHaveCount(8);
+      await expect(page.locator('[data-testid="room-row"][data-code="CONTOH-08"]')).toBeVisible();
+      await expect(page.getByTestId("room-list-columns")).toBeVisible({ visible: width >= 1200 });
+      await page.evaluate(() => document.fonts.ready);
+      const rows = await page.getByTestId("room-row").evaluateAll((elements) =>
+        elements.map((row) => {
+          const box = row.getBoundingClientRect();
+          const textBoxes = (element: Element) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return Array.from(range.getClientRects());
+          };
+          const find = (id: string) => row.querySelector(`[data-testid="${id}"]`)!;
+          const code = Array.from(row.querySelectorAll("a span")).find((span) => span.textContent === row.getAttribute("data-code"))!;
+          const status = find("room-row-status").getBoundingClientRect();
+          const prices = textBoxes(find("room-price"));
+          return {
+            code: row.getAttribute("data-code"),
+            codeLines: new Set(textBoxes(code).map((line) => Math.round(line.top))).size,
+            priceOverStatus: prices.some(
+              (line) => line.right > status.left && line.left < status.right && line.bottom > status.top && line.top < status.bottom,
+            ),
+            outside: Array.from(row.querySelectorAll("p, span, button"))
+              .flatMap(textBoxes)
+              .filter((line) => line.width > 0 && (line.left < box.left || line.right > box.right + 0.5)).length,
+            height: box.height,
+          };
+        }),
+      );
+      for (const row of rows) {
+        expect(row, `${row.code} at ${width} px`).toMatchObject({ codeLines: 1, priceOverStatus: false, outside: 0 });
+        // The broken rows were 354 px high; the card of a draft, the tallest,
+        // is about 223 px.
+        expect(row.height, `${row.code} at ${width} px`).toBeLessThan(240);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+
+  test("lays the rows out as columns with a title row from 1200 px, without sideways scrolling (R10.1, R16)", async ({
     page,
     context,
   }) => {

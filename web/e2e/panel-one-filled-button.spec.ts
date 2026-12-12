@@ -252,11 +252,9 @@ const KNOWN_FINDINGS: Record<string, readonly { id: string; matches: RegExp }[]>
     { id: "T13-1 two filled buttons on an empty dashboard", matches: /^768x1024: filled buttons at y=\d+: Tambah kamar \| Bagikan$/ },
   ],
   "Daftar kamar": [
-    { id: "T13-2 room list columns at 1024 px", matches: /^1024x768: a "[^"]*" has text \d+ px wider than its box$/ },
     { id: "T13-3 chevron turns with reduced motion", matches: /moves with reduced motion: transition of transform.* in "Tampilkan kamar nonaktif/ },
   ],
   "Daftar kamar dengan kamar nonaktif dan notifikasi status": [
-    { id: "T13-2 room list columns at 1024 px", matches: /^1024x768: a "[^"]*" has text \d+ px wider than its box$/ },
     { id: "T13-3 chevron turns with reduced motion", matches: /moves with reduced motion: transition of transform.* in "Tampilkan kamar nonaktif/ },
   ],
   Beranda: [{ id: "T13-3 chevron turns with reduced motion", matches: /moves with reduced motion: transition of transform.* in "Lihat rincian/ }],
