@@ -198,6 +198,60 @@ test.describe("the edit page in the v4 look (panel-figma-v4 R13)", () => {
     expect(events.docs.map((event) => [event.get("kind"), event.get("from"), event.get("to")])).toEqual([["status", "occupied", "occupied"]]);
   });
 
+  // panel-figma-v4 (PF35): rapid taps before router.refresh() finishes must
+  // never send the stale page status or date back to Firestore.
+  test("rapid taps: Status masih benar after a change, then a second change and Urungkan, keep the latest status and drop the old date (PF35)", async ({
+    page,
+    context,
+  }) => {
+    await seedRoom("CONTOH-03", { status: "occupied", availableFrom: SOON, statusUpdatedAt: OLD_TIME });
+    await openEdit(page, context, "CONTOH-03");
+    const confirmButton = statusCard(page).getByRole("button", { name: "Status masih benar" });
+
+    let release = () => {};
+    const sequenceDone = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = 0;
+    await page.route(
+      (url) => url.pathname === "/pengelola/kamar/CONTOH-03",
+      async (route) => {
+        if (route.request().method() === "GET" && route.request().headers()["rsc"]) {
+          held += 1;
+          await sequenceDone;
+        }
+        await route.continue();
+      },
+    );
+
+    try {
+      // 1) Terisi (with date) -> Tersedia, then immediately "Status masih benar" while refresh is held.
+      await statusRadio(page, "CONTOH-03", "Tersedia").click();
+      await expect(confirmButton).toBeEnabled();
+      await confirmButton.click();
+      await expect(notice(page).getByRole("button", { name: "Urungkan" })).toHaveCount(0);
+      await expect(statusRadio(page, "CONTOH-03", "Tersedia")).toHaveAttribute("aria-checked", "true");
+      expect(await stored("CONTOH-03")).toMatchObject({ status: "available", availableFrom: null });
+
+      // 2) Immediately Tersedia -> Belum terkonfirmasi, then immediately "Urungkan" while refresh is still held.
+      await statusRadio(page, "CONTOH-03", "Belum terkonfirmasi").click();
+      const undo = notice(page).getByRole("button", { name: "Urungkan" });
+      await expect(undo).toBeVisible();
+      await undo.click();
+      await expect(notice(page)).toContainText("Status CONTOH-03 dikembalikan ke Tersedia.");
+      await expect(statusRadio(page, "CONTOH-03", "Tersedia")).toHaveAttribute("aria-checked", "true");
+      expect(await stored("CONTOH-03")).toMatchObject({ status: "available", availableFrom: null });
+      expect(held).toBeGreaterThan(0);
+    } finally {
+      release();
+    }
+
+    // After any held refreshes complete, the restored status must stay.
+    await page.waitForLoadState("networkidle");
+    await expect(statusRadio(page, "CONTOH-03", "Tersedia")).toHaveAttribute("aria-checked", "true");
+    expect(await stored("CONTOH-03")).toMatchObject({ status: "available", availableFrom: null });
+  });
+
   test("the date shows only for Terisi, is saved with Simpan tanggal, and a date out of range is refused and kept (R13.3, R13.4, Q4)", async ({
     page,
     context,

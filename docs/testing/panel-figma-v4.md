@@ -806,3 +806,27 @@ Ditemukan oleh e2e penuh Task 21 (`log-2220`), di luar daftar K20, dan diperbaik
 - Perbaikan: satu baris di `use-room-status-save.ts`.
 - Test baru di `e2e/room-list-status.spec.ts`, "Urungkan before the page has refreshed shows the earlier status again (R11.6)", menahan muat ulang sampai "Urungkan" selesai. Tanpa perbaikan gagal (`log-2224`). Dengan perbaikan, kedua test R11.6 diulang 40 kali: 80/80, dan berkasnya 11/11 (`log-2225`). Tidak ada test lama yang diubah.
 - Gerbang, dengan kode Task 21 dan perbaikan ini: tsc dan lint EXIT 0 (`log-2226`); unit 124/2028 dan emulator 49/848 (`log-2227`); e2e penuh 577/577 (`log-2228`).
+
+## Temuan 3 — Ketukan cepat pada simpan status (PF35, 13 Desember 2026)
+
+Asumsi `PF35` ditulis di `.kiro/specs/panel-figma-v4/design.md` sebelum kode diubah.
+
+### Hasil sebelum perbaikan (terhadap `a870336`)
+
+- Test unit baru `web/tests/use-room-status-save.test.ts` (6 test dengan aksi palsu `setRoomStatusAction` yang janjinya diselesaikan berurutan): **6/6 gagal** (`log-2231`).
+- Test e2e baru di `web/e2e/room-edit-v4.spec.ts` ("rapid taps: Status masih benar after a change, then a second change and Urungkan, keep the latest status and drop the old date (PF35)"):
+  - run tanpa menahan `router.refresh()` 40 kali: 40/40 lulus (`log-2232`), karena di localhost muat ulang selesai sebelum polling tombol;
+  - run dengan menahan permintaan RSC `GET /pengelola/kamar/CONTOH-03` sampai rangkaian ketukan selesai (seperti `PF34`), diulang 40 kali: **40/40 gagal** (`log-2233`; `"Status masih benar"` menimpa status `"available"` kembali menjadi `"occupied"` beserta tanggal lama).
+
+### Yang berubah
+
+- `web/components/rooms/use-room-status-save.ts`: melacak `{ status, availableFrom }` terakhir tersimpan (`saved` + `savedRef`) dan prop yang diharapkan (`expected`), mengabaikan prop `router.refresh()` yang tertinggal sambil tetap menyinkronkan pembaruan dari luar ("Simpan tanggal" dan "Aktifkan kembali"), serta mengunci `select`, `confirm`, dan `undo` secara sinkron dengan `busyRef`.
+- `web/components/panel/status-notice.tsx`: menambah `runningUndo` ref di `StatusNoticeProvider` dan mengizinkan `UndoRun` mengembalikan `null` saat baris sedang sibuk menyimpan.
+- `.kiro/specs/panel-figma-v4/design.md`: asumsi `PF35`.
+- Test baru: `web/tests/use-room-status-save.test.ts` (6 test; satu baris komentar `eslint-disable-next-line react-hooks/rules-of-hooks` ditambahkan di runner uji setelah `log-2235`), dan 1 test baru di `web/e2e/room-edit-v4.spec.ts`. Tidak ada test lama yang diubah.
+
+### Hasil sesudah perbaikan
+
+- Test unit `use-room-status-save.test.ts` (+ `undo-status` & `room-edit-status`): **6/6 lulus** (22/22, `log-2234`).
+- Test e2e ketukan cepat `PF35` diulang 40 kali: **40/40 lulus** (`log-2237`).
+- Gerbang penuh: `tsc` dan `lint` EXIT 0 (`log-2236`); `npm run test:all` unit 125/2034 dan emulator 49/848, 0 crash `0xC0000409` (`log-2238`); `npm run test:e2e` penuh **578/578 lulus** (`log-2239`).

@@ -14,7 +14,8 @@ import { StatusToast, type StatusNotice } from "@/components/panel/status-toast"
 
 // The undo of the change a notice reports. It answers with the next notice,
 // and whether "Urungkan" stays to be tried again (after a failure, R11.11).
-export type UndoRun = () => Promise<{ notice: StatusNotice; retry: boolean }>;
+// Returns null when the row is busy with another status save (PF35).
+export type UndoRun = () => Promise<{ notice: StatusNotice; retry: boolean } | null>;
 
 type Shown = { notice: StatusNotice; undo?: UndoRun; pending: boolean };
 
@@ -30,16 +31,27 @@ export function useStatusNotice(): StatusNoticeApi | null {
 
 export function StatusNoticeProvider({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState<Shown | null>(null);
+  const runningUndo = useRef<UndoRun | null>(null);
   const show = useCallback((notice: StatusNotice, undo?: UndoRun) => setShown({ notice, undo, pending: false }), []);
   const close = useCallback(() => setShown(null), []);
   const api = useMemo(() => ({ show }), [show]);
 
   async function runUndo() {
     const current = shown;
-    if (!current?.undo || current.pending) return;
+    if (!current?.undo || current.pending || runningUndo.current === current.undo) return;
     const undo = current.undo;
+    runningUndo.current = undo;
     setShown({ ...current, pending: true });
-    const result = await undo();
+    let result: { notice: StatusNotice; retry: boolean } | null = null;
+    try {
+      result = await undo();
+    } finally {
+      if (runningUndo.current === undo) runningUndo.current = null;
+    }
+    if (!result) {
+      setShown((latest) => (latest && latest.undo === undo ? { ...latest, pending: false } : latest));
+      return;
+    }
     // Another change may have replaced the notice meanwhile; it stays.
     setShown((latest) =>
       latest && latest.undo === undo ? { notice: result.notice, undo: result.retry ? undo : undefined, pending: false } : latest,
