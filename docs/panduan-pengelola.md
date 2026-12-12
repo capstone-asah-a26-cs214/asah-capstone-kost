@@ -51,9 +51,9 @@ Setelah berhasil masuk (atau saat membuka `[alamat situs]/pengelola`), Anda akan
 
 ![Tampilan halaman Ringkasan kamar di HP](panduan/02-ringkasan.png)
 
-Cara membaca angka di halaman ini:
+Sejak 11 Desember 2026 ringkasan memakai tampilan baru. Di HP, paling atas ada kepala biru berisi nama kost, `"Halo, Pengelola"`, tanggal hari ini, dan tombol **Keluar**.
 
-Sejak 11 Desember 2026 ringkasan memakai tampilan baru. Di HP, paling atas ada kepala biru berisi nama kost, `"Halo, Pengelola"`, tanggal hari ini, dan tombol **Keluar**. Urutan isinya:
+Urutan isi halaman ini dan cara membaca angkanya:
 
 - **Tiga kotak di bawah judul `"Kamar yang tampil di katalog."`**: hanya menghitung kamar yang sudah tampil di katalog umum, yaitu **Tersedia**, **Belum terkonfirmasi**, dan **Terisi**. Angkanya sama dengan daftar kamar dan katalog.
 - **Keterangan draf di bawah kotak**: menunjukkan berapa kamar draf yang belum tampil di katalog (atau `"Tidak ada draf."`).
@@ -406,7 +406,7 @@ Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, g
    - QR Code besar (berukuran minimal 8 cm saat dicetak) yang langsung membuka `[alamat situs]/?tersedia=1&dari=poster`, beserta alamat situs tertulis di bawahnya dan alamat kost.
    - Poster sengaja **tidak** mencantumkan jumlah kamar maupun harga agar tidak cepat basi saat ditempel lama.
 3. Ketuk tombol **Cetak / simpan PDF**.
-4. Di dialog cetak HP atau komputer, pilih kertas **A4** (posisi tegak / *portrait*) lalu cetak ke printer atau simpan sebagai PDF. Bilah navigasi pengelola dan tombol layar otomatis disembunyikan saat dicetak.
+4. Di dialog cetak HP atau komputer, pilih kertas **A4** (posisi tegak / *portrait*) lalu cetak ke printer atau simpan sebagai PDF. Navigasi pengelola dan tombol layar otomatis disembunyikan saat dicetak.
 
 ---
 
@@ -451,7 +451,7 @@ Halaman ini digunakan untuk menulis, mengubah, memverifikasi, dan menonaktifkan 
    - Jangan menuliskan nomor rekening, foto bukti bayar, atau data pribadi penghuni pada jawaban FAQ.
    - Ketuk **Tambah FAQ**. Muncul pesan `"FAQ tersimpan sebagai draf."`. Entri baru sengaja disimpan sebagai **Draf** dulu agar Anda bisa memeriksa ulang sebelum tampil ke calon penghuni.
 4. **Mengubah entri yang sudah ada:**
-   - Pada kartu entri yang ingin diubah, ketuk **Ubah**, perbarui kolom yang diperlukan, lalu ketuk **Simpan perubahan FAQ**. Muncul pesan `"Perubahan FAQ tersimpan."`.
+   - Pada kartu entri yang ingin diubah, ketuk **Ubah**, perbarui kolom yang diperlukan, lalu ketuk **Simpan perubahan FAQ**. Muncul pesan `"Perubahan FAQ tersimpan."`. Selama sebuah entri diubah, tombol **Simpan perubahan FAQ** berwarna biru dan **Tambah FAQ** di atas hanya bergaris, supaya jelas tombol mana yang menyimpan perubahan itu.
 5. **Menandai terverifikasi atau mengembalikan ke draf:**
    - Ketuk **Tandai terverifikasi** agar entri langsung tampil di halaman **Biaya & aturan kost** dan dipakai chatbot. Muncul pesan `"FAQ ditandai terverifikasi dan tampil di halaman publik."`.
    - Ketuk **Kembalikan ke draf** bila ingin menyembunyikan sementara untuk dicek ulang. Muncul pesan `"FAQ dikembalikan ke draf dan tidak tampil di halaman publik."`.
@@ -559,7 +559,7 @@ Halaman ini merangkum satu bulan dalam angka besar dan kalimat pendek, supaya mu
    - **Pertanyaan ke chatbot** per jenis jawaban (misalnya Dijawab, Belum ada info, Dialihkan ke pengelola). Bila kosong, muncul `"Belum ada pertanyaan chatbot pada bulan ini."`
    - **Perawatan kamar** (bagian 19): jumlah laporan kerusakan masuk dan perbaikan selesai di bulan itu, lalu per kategori, misalnya "Listrik: 2 masuk, 1 selesai, rata-rata 1,5 hari sampai selesai". Bila kosong, muncul `"Belum ada laporan kerusakan atau perbaikan selesai pada bulan ini."`
 4. **Masa uji coba:** bila **Tanggal mulai data resmi** di Profil kost belum diisi, muncul catatan `"Tanggal mulai data resmi belum diisi. Isi di Profil kost supaya data masa uji coba bisa dibedakan."` Bila sudah diisi, bulan sebelum tanggal itu diberi catatan masa uji coba, dan bulan yang terpotong menyebut tanggalnya.
-5. Ketuk **Cetak / simpan PDF**, lalu pilih kertas **A4** tegak. Bilah atas, tombol bulan, dan tombol cetak otomatis disembunyikan, sehingga ringkasan muat di satu halaman.
+5. Ketuk **Cetak / simpan PDF**, lalu pilih kertas **A4** tegak. Tab bawah atau menu samping, tombol bulan, dan tombol cetak otomatis disembunyikan, sehingga ringkasan muat di satu halaman.
 
 ---
 

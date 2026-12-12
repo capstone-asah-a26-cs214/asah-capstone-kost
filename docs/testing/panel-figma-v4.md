@@ -619,6 +619,7 @@ Tinjauan Web Interface Guidelines (skill `web-design-guidelines`, aturan `434b7f
 | T13-7 | "Nonaktifkan" entri FAQ langsung berlaku tanpa konfirmasi, berbeda dari kamar dan foto. Bisa dikembalikan dengan "Aktifkan kembali". | (a) konfirmasi; (b) biarkan |
 | T13-8 | Di 360 px tabel Indikator digulir mendatar di dalam kartunya (sesuai spec `business-indicators`), dan angkanya tidak memakai `tabular-nums`. | (a) `tabular-nums`; (b) biarkan |
 | T13-9 | `touch-action: manipulation` dan warna sorot ketuk hanya dipasang di halaman publik, belum di panel. | (a) pasang di panel; (b) biarkan |
+| T13-10 | (Ditemukan di tangkapan panduan, Task 14.) Beranda di 360 px: "Belum terkonfirmasi" di kotak status berakhir 1,1 px dari tepi kartu, padahal jarak dalam kartunya 12 px. Kata "terkonfirmasi" lebih lebar dari ruangnya sejak huruf Poppins; belum melewati kartu (`log-2162`). Test Task 13 hanya memeriksa kontrol, bukan kotak angka. | (a) huruf 12 px atau jarak dalam lebih kecil; (b) label "Belum"; (c) biarkan |
 
 ### Selama pengerjaan
 
@@ -632,4 +633,42 @@ Tinjauan Web Interface Guidelines (skill `web-design-guidelines`, aturan `434b7f
 - `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2157`).
 - `npm run test:all`: unit 123/2020, emulator 49/848, EXIT 0 (`log-2158`).
 - `npm run test:e2e` penuh: 554/554 (`log-2159`).
-- Test dokumen: `log-2160`.
+- Test dokumen: 171/171 (`log-2160`).
+
+## Task 14 — Dokumen akhir dan tangkapan panduan (12 Desember 2026)
+
+Tanpa perubahan kode aplikasi dan tanpa perubahan test.
+
+### Yang berubah
+
+- `docs/panduan-pengelola.md`: urutan pengantar bagian 2, warna tombol FAQ saat mengubah entri (bagian 14), dan "Bilah atas" yang sudah tidak ada (bagian 12 dan 17).
+- `docs/panduan/*.png`: enam tangkapan baru, nama berkas tetap.
+- `docs/tampilan.md`: satu daftar "Keterbatasan panel pengelola", termasuk "Urungkan" yang menambah dua catatan di indikator dan isi panel tanpa JavaScript yang hanya menampilkan status memuat; dua keterangan usang dibetulkan.
+- `docs/keputusan.md`: K1–K14 dan Q1–Q6 sudah tercatat sejak Task 1; "Bagikan" desktop, K15, dan K16 sejak Task 7 dan 11; K17–K19 sejak Task 12. Baris penutup spec ditambahkan.
+- `docs/STATUS.md`: 14 dari 14, revisi live tetap `kost-web-00035-qb4`, dan koreksi catatan kartu bagikan "teal" (R14.5).
+
+### Tangkapan panduan
+
+Dibuat dari emulator lokal (`F:\kost-scratch\panduan-shots\guide-v4.spec.ts`, tidak di-commit) di 360 px: kamar `CONTOH-01` sampai `CONTOH-04`, foto buatan bertulisan "FOTO CONTOH, bukan foto asli", alamat `[ALAMAT KOST]`, nomor WhatsApp nol, akun uji yang tidak terlihat. Semua harga di layar, termasuk isi kolom, diganti `Rp[HARGA]` di halaman tepat sebelum ditangkap, jadi tulisan itu bukan keluaran aplikasi; skrip gagal bila masih ada angka rupiah. Halaman Ringkasan dan Daftar kamar diambil dengan jendela setinggi halaman supaya tab bawah tetap di bawah, dan bilah simpan disembunyikan di dua tangkapan kartu. Run pertama (`log-2161`) diulang (`log-2162`) karena tab bawah menutupi tengah gambar dan jumlah klik contoh tidak cocok antara dua kartu. Keenam gambar diperiksa dengan mata.
+
+### Pindai kebocoran
+
+`F:\kost-scratch\pf-leak-scan.mjs` terhadap semua berkas yang berubah sejak `317cf88`, baris yang ditambahkan, pesan commit, dan potongan metadata PNG. Nilai asli (nomor WhatsApp dalam dua bentuk, alamat, tautan Maps, koordinat, kunci web Firebase, bucket, URL layanan) dibaca dari konfigurasi lokal dan tidak dicetak. Dicari juga pola nomor proyek, URL Cloud Run, tautan Maps, nomor telepon, email, dan kunci API.
+
+Hasil: tidak ada nilai asli, dan tidak ada angka rupiah di baris baru. Satu kecocokan pola email di `docs/keputusan.md` adalah nama peran `PROJECT_NUMBER-compute@…` yang sudah ada sebelumnya dan tidak memuat nomor proyek. PNG hanya memuat `IHDR`, `IDAT`, dan `IEND`, tanpa metadata (`log-2164`).
+
+### Tangkapan publik akhir
+
+Build dengan kode yang sama dengan `79e6d84` (Task 14 hanya dokumen), `log-2163`:
+
+- terhadap `log-2056` dengan toleransi 0: persis tabel sebelum Task 12 di atas, yaitu 1.321 piksel (beranda 360), 1.319 (kamar 360, beranda 1280, kamar 1280), dan 0 (kedua `biaya-dan-aturan`), dengan letak dan warna yang sama: keterangan QR (K17) dan 2 piksel di tepi ikon "Tanya chatbot" yang penyebabnya tidak terbukti;
+- terhadap tangkapan ketat sebelum Task 12: **0 piksel berbeda di keenam tangkapan** di luar baris periode yang ditutup (beranda 360: x 40, y 2119, 280 × 39; beranda 1280: x 104, y 1548, 572 × 20);
+- cara lama (`toHaveScreenshot`): 6/6 lulus;
+- `git diff abd8800 HEAD --stat` untuk jalur publik (komponen katalog, `app/(public)`, `app/layout.tsx`, `lib/fonts`, `next.config.ts`, `package.json`, `package-lock.json`): kosong. Di luar daftar itu, berkas yang dipakai halaman publik dan berubah hanya `globals.css`, `lib/room-format.ts` (Task 10–11), dan `components/ui/button-class.ts` (Task 12: satu `export` dan satu nilai bawaan).
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2165`).
+- `npm run test:all`: unit 123/2020, emulator 49/848, EXIT 0 (`log-2166`).
+- `npm run test:e2e` penuh: 554/554 (`log-2167`).
+- Test dokumen (`doc-links`, `evidence-map`, `manager-guide`, `design-tokens`, `screenshot-gate`): `log-2168`.

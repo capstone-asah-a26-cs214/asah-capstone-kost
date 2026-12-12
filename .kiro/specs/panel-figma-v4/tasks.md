@@ -100,7 +100,7 @@
   - Berkas: baru `web/e2e/panel-one-filled-button.spec.ts` (pola `one-filled-button.spec.ts`). Temuan T13-1 sampai T13-9 dicatat di `docs/testing/panel-figma-v4.md`; T13-1 sampai T13-3 ditandai `KNOWN_FINDINGS` di test sampai diputuskan.
   - Test: di 360x800, 768x1024, 1024x768, 1280x800, 1920x1080 setiap layar panel (semua halaman, termasuk yang tanpa frame, dan kartu Promosikan di 1024, 1280, dan 1920 px; permintaan pemilik repo, 12 Des 2026) memuat paling banyak satu tombol isi (penanda halaman aktif tidak dihitung); target 44 px tinggi dan lebar; tanpa gulir mendatar; satu H1; tanpa gerak saat reduced-motion. Tinjauan Web Interface Guidelines; temuan yang butuh keputusan dilaporkan, tidak diperbaiki sendiri.
 
-- [ ] **Task 14 — Dokumen akhir, tangkapan panduan, catatan uji, dan STATUS**
+- [x] **Task 14 — Dokumen akhir, tangkapan panduan, catatan uji, dan STATUS**
   - Requirement: R18.1–R18.6, R14.5.
   - Berkas: `docs/tampilan.md` (susunan panel v4, keterbatasan), `docs/keputusan.md` (K1–K14, jawaban Q1–Q6), `docs/panduan-pengelola.md`, `docs/panduan/` (tangkapan ulang dengan emulator dan data CONTOH), `docs/testing/panel-figma-v4.md`, `docs/STATUS.md` (termasuk koreksi catatan gambar OG krem).
   - Test: `manager-guide.test.ts`, `screenshot-gate.test.ts`, `evidence-map.test.ts` tetap lulus; pemeriksaan kebocoran (tanpa alamat, nomor WA, koordinat, tautan Maps, atau harga asli) di semua berkas yang berubah.

@@ -426,7 +426,7 @@ Kepala gelap lama (A13, 9 tautan dan "Keluar") dan token `panel-bg`, `panel-ink`
 - Halaman ubah kamar: bagian Status paling atas, sebelum Data kamar, dan pemilih foto berupa tombol "Pilih foto" dengan nama berkas terpilih (`room-management` R3.8, R7.11; **[turunan K20]**).
 - Kamar draf bergaris putus-putus dengan keterangan "Belum tampil di katalog" (`room-management` R1.12).
 - Kamar tidak aktif di bagian terpisah "Tidak aktif", berlatar `inactive-bg` (`room-management` R1.1; **[turunan K18]**).
-- Sejak 8 Desember 2026 (keputusan pemilik repo, `room-management` R12.1–R12.4, **[turunan K21]**): secara bawaan hanya kamar katalog (aktif dan terverifikasi) yang terlihat. Draf aktif, lalu bagian "Tidak aktif", berada di balik tombol tertutup "Tampilkan kamar nonaktif (N)" (elemen `<details>`, bergaris `control-line`, setinggi minimal 44 px, dengan panah ke bawah). Tombol tidak tampil bila N = 0. Bila tidak ada kamar katalog tetapi ada yang tersembunyi, daftar diganti kotak "Belum ada kamar di katalog."
+- Sejak 8 Desember 2026 (keputusan pemilik repo, `room-management` R12.1–R12.4, **[turunan K21]**): secara bawaan hanya kamar katalog (aktif dan terverifikasi) yang terlihat. Draf aktif, lalu bagian "Tidak aktif", berada di balik tombol tertutup "Tampilkan kamar nonaktif (N)" (elemen `<details>`, Garis biru sejak `panel-figma-v4` Task 12, setinggi minimal 44 px, dengan panah ke bawah). Tombol tidak tampil bila N = 0. Bila tidak ada kamar katalog tetapi ada yang tersembunyi, daftar diganti kotak "Belum ada kamar di katalog."
 - Form tambah dan ubah kamar memakai gaya form halaman masuk **[turunan K19]**.
 - **Sejak `panel-figma-v4` Task 8 (R10, [turunan PF22]; Figma `28:212`, `85:1358`), menggantikan butir kotak jumlah dan baris kartu di atas untuk halaman ini:**
   - Kepala: H1 "Kamar", keterangan "[n] kamar di katalog.", dan tombol Biru Sedang "Tambah" (`< 1024 px`) atau "Tambah kamar" (`>= 1024 px`), dengan nama aksesibel "Tambah kamar" — satu-satunya tombol isi halaman.
@@ -476,7 +476,7 @@ Rincian di design `room-dashboard` **[turunan D3, D4]**, diterima pemilik repo, 
 - Judul "Ringkasan kamar" (H1). Mulai 1024 px di kanannya tombol "Tambah kamar" Biru Sedang berikon plus; di bawah 1024 px tombol itu tidak ada (**[turunan PF19]**).
 - Sejak `panel-figma-v4` Task 6 (R7.1–R7.9, R7.11, K7, K8): kotak status milik beranda, tiga kartu putih sudut 16 px (Tersedia, Belum terkonfirmasi, Terisi, urutan katalog) dengan lingkaran ikon 36 px berwarna status (hiasan), angka 28/36 700, dan label; di bawahnya "Kamar yang tampil di katalog." dan baris draf dari `room-list` (teks sama dengan `/pengelola/kamar`). Angkanya dari satu baca `listAdminRooms()`. Mulai 1024 px ketiganya bersama kartu Klik WhatsApp menjadi empat kolom.
 - Kartu "Klik WhatsApp": ikon pesan dalam lingkaran `primary-soft` 40 px, angka 28/36 700, periode "klik tombol WhatsApp di katalog, 30 hari terakhir (tanggal–tanggal)", dan catatan "Klik dari sesi pengelola tidak dihitung. Ini bukan jumlah penyewa." Gagal: "Jumlah klik WhatsApp belum bisa dimuat." tanpa angka (`role="alert"`).
-- Kartu total putih: angka 28 px berat 800 dengan "kamar di katalog", dan keterangan kecil "Kamar aktif yang sudah terverifikasi. Draf dan kamar tidak aktif tidak dihitung." Jumlah total sama dengan ketiga kotak (`room-management` R12.5). Dua waktu WIB: "Status terakhir diperbarui" dan "Angka dihitung".
+- Kartu total putih: angka 28 px berat 700 dengan "kamar di katalog", dan keterangan kecil "Kamar aktif yang sudah terverifikasi. Draf dan kamar tidak aktif tidak dihitung." Jumlah total sama dengan ketiga kotak (`room-management` R12.5). Dua waktu WIB: "Status terakhir diperbarui" dan "Angka dihitung".
 - Kartu "Perlu perhatian" (`attention-card.tsx`): judul 18 px dengan lencana jumlah `accent`/`ink` (**[turunan PF19]**; daftar izin R3.5); butir tautan minimal 56 px dengan ikon dalam lingkaran `primary-soft` 40 px (`error-bg` bila gagal), teks 15/22 500, keterangan 13/18 `ink-2`, dan panah. Urutan K7: tanggal tersedia lewat, perawatan belum selesai, kamar draf atau datanya belum lengkap (dengan `<details>` "Lihat rincian": kode, label "draf", dan kekurangannya, **[turunan PF17]**), FAQ draf, tanggal mulai data resmi, kamar siap dibagikan, kamar simulasi (label bergaris "Simulasi"). Butir dari bacaan yang gagal tetap di tempatnya dengan teks "… belum bisa dimuat." berwarna `error-ink` (**[turunan PF18]**). Tanpa butir: "Tidak ada yang perlu diperhatikan."
 - Sejak `panel-figma-v4` Task 7 (R9.1–R9.5; **[turunan PF20, PF21]**), di bawah kartu total: mulai 1280 px dua kolom (kiri 3, kanan 2); di bawah 1024 px satu kolom urutan Figma `28:48`.
   - Kartu "Kamar" (`recent-rooms-card.tsx`, `hidden lg:block`, selebar isi pada 1024–1279 px): judul 18 px, tautan "Lihat semua", chip `chipClass` tidak aktif "Semua N", "Tersedia N", "Terisi N", "Belum N" (nama aksesibel "Belum terkonfirmasi N") ke `/pengelola/kamar?status=…`; tabel enam kamar katalog terbaru: kotak gambar mini `photo`/`photo-ink` berikon (hiasan), kode 14 px 600, "tipe · AC/Tanpa AC · depan/belakang" 13 px `ink-2`, harga `primary` 600, pil status, waktu pendek WIB, tombol ikon pensil Lembut 44 × 44 "Ubah [kode]" tanpa prefetch. Tanpa kontrol status.
@@ -517,6 +517,26 @@ Rincian di design `business-indicators` **[turunan BI2, BI3, BI7, BI8]**, diteri
 - Bagian **Sumber promosi & minat saringan (30 hari terakhir)**: periode WIB, tabel 4 sumber (`Poster QR`, `Teks bagikan`, `Tautan dibagikan pengunjung`, `Langsung`: kunjungan, klik WhatsApp, klik per kunjungan), daftar pemakaian 4 saringan (`AC / Non-AC`, `Kamar mandi dalam`, `Rumah depan / belakang`, `Hanya tersedia`), dan keterangan di layar bahwa angka bukan jumlah penyewa serta pencatatan hanya berjalan saat JavaScript aktif.
 - Bagian **Aktivitas chatbot (30 hari terakhir)** (`model-service-chatbot` R7.5): periode WIB, ringkasan persentase & jumlah pertanyaan yang dijawab Gemini vs FAQ/fallback, tabel jumlah pertanyaan per kategori intent (`overflow-x-auto`), keadaan kosong tanpa angka `0%`, dan keterangan bahwa hanya metadata yang dicatat tanpa teks pertanyaan/jawaban/identitas pengunjung.
 - Bagian **Unduh data (CSV)**: dua tautan Garis Sedang (44 px) untuk mengunduh riwayat status (`?jenis=status`) dan rekap harian (`?jenis=harian`), dengan catatan bahwa berkas tidak memuat data pribadi.
+
+### Keterbatasan panel pengelola (`panel-figma-v4`, 12 Desember 2026)
+
+Daftar ini memuat semua keterbatasan panel yang diketahui saat spec ditutup. Rincian dan pilihan untuk T13-1 sampai T13-10 ada di `docs/testing/panel-figma-v4.md`, "Temuan Task 13"; semuanya menunggu keputusan pemilik repo.
+
+Diterima:
+
+- **"Urungkan" menambah dua catatan di indikator.** "Urungkan" adalah penyimpanan status kedua, bukan pembatalan, jadi perubahan dan pengembaliannya masing-masing satu catatan `roomStatusEvents`, dan waktu "Diperbarui" menjadi waktu urungkan.
+- **Tanpa JavaScript isi panel hanya menampilkan status memuat**, karena isinya dialirkan di balik `Suspense` setelah sesi diperiksa. Panel memang membutuhkan JavaScript untuk masuk dan menyimpan.
+- Status yang diubah dari daftar tidak membawa tanggal tersedia; tanggal diisi di halaman Ubah kamar (K5).
+- Lebar isi 640 dan 960 px dan batas 1024 px adalah **[asumsi K11]**.
+
+Menunggu keputusan:
+
+- T13-1: beranda tanpa kamar katalog bisa menampilkan dua tombol isi sekaligus di layar tinggi di bawah 1024 px.
+- T13-2: baris daftar kamar rusak di 1024 sampai sekitar 1150 px (kode satu huruf per baris; di 1024 px harga menimpa segmen status). Mulai 1200 px normal.
+- T13-3: panah `<details>` tetap berputar dengan transisi saat gerak dikurangi.
+- T13-4: teks tombol Garis saat disorot 4,48:1 di atas `primary-soft`, sama dengan halaman publik. Aturan "teks di atas biru muda selalu `primary-strong`" belum berlaku untuk keadaan sorot ini.
+- T13-10: di 360 px label "Belum terkonfirmasi" di kotak status beranda berakhir 1,1 px dari tepi kartu.
+- T13-5 sampai T13-9: formulir yang belum disimpan tanpa peringatan; fokus tidak pindah ke kolom yang salah; "Nonaktifkan" FAQ tanpa konfirmasi; angka tabel Indikator tanpa `tabular-nums`; `touch-action` dan warna sorot ketuk hanya di halaman publik.
 
 ## Keputusan pemilik repo (23 November 2026)
 
