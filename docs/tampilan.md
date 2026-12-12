@@ -47,7 +47,7 @@ Nama token **[turunan]**; nilainya tetap. Tabel ini dibaca `web/tests/design-tok
 | `page` | #F4F7FE | Latar halaman (`v4/latar`) |
 | `surface` | #FFFFFF | Permukaan kartu |
 | `card-line` | #E2E8F0 | Garis kartu dan pemisah (hiasan; `v4/garis`) |
-| `control-line` | #7B8AA3 | Garis kolom isian, tombol sekunder bergaris, chip, dan pilihan (`v4/kontrol`) |
+| `control-line` | #7B8AA3 | Garis kolom isian, chip, segmen, dan pilihan (`v4/kontrol`); tombol sekunder memakai `primary` sejak `panel-figma-v4` Task 12 (K18) |
 | `ink` | #0F172A | Teks utama dan penanda fokus (`v4/tinta`) |
 | `ink-2` | #475569 | Teks kedua (`v4/tinta-2`) |
 | `ink-3` | #5A6A80 | Teks keterangan (`v4/tinta-3`) |
@@ -454,8 +454,19 @@ Kepala gelap lama (A13, 9 tautan dan "Keluar") dan token `panel-bg`, `panel-ink`
   - Delapan kartu putih (`EditCard`, `data-edit-section`) dalam satu urutan HTML: Status kamar, Foto kamar, Data kamar, Fasilitas kamar, Perkiraan harga pasar (label "Internal" Lembut), Verifikasi, Keaktifan, Sumber data. Mulai 1024 px dua kolom `minmax(0,1fr) 340px`: empat pertama di kiri, empat lainnya di kanan, tanpa CSS `order` (koreksi `86:744`: Foto di kiri).
   - Status: segmen tiga status yang sama dengan daftar kamar (simpan saat diketuk, notifikasi dengan "Urungkan"), "Diperbarui ...", dan tombol Garis 44 px "Status masih benar". Untuk kamar Terisi saja: kolom tanggal v4 dan tombol Garis "Simpan tanggal".
   - Verifikasi: segmen dua pilihan Draf/Terverifikasi 44 px; terpilih Lembut berikon centang, tidak pernah biru berisi.
+  - Semua tombol sekunder di halaman ini dan Tambah kamar memakai Garis biru v4 sejak Task 12 (K18).
   - Data kamar: kode dalam kotak terkunci `primary-soft` berikon gembok (bukan kolom). Bilah simpan di dalam form, menempel selama kartu Data atau Fasilitas terlihat: "Simpan perubahan" Biru Besar dan "Terakhir disimpan ...". Satu-satunya tombol isi di halaman: "Unggah foto" dan "Aktifkan kembali" menjadi Garis, "Ya, nonaktifkan" bergaris merah, "Pilih foto" bergaris putus.
   - Di bawah 1024 px, notifikasi status di halaman yang memuat bilah simpan naik ke 112 px dari dasar (`[data-status-toast]`), di atas bilah.
+
+### Halaman panel tanpa frame Figma (`panel-figma-v4` R14, Task 12)
+
+Berlaku untuk Indikator, Ringkasan, Chatbot, Biaya & aturan (`/pengelola/faq`), Perawatan, Bagikan, Poster, dan Profil kost. Susunan dan teksnya sama seperti sebelum v4; hanya kelasnya yang berubah (**[turunan PF26]**).
+
+- Judul halaman 26/34 berat 700, 30/38 mulai 1024 px; judul bagian 18/26 berat 600.
+- Tombol utama Biru, tombol sekunder Garis biru (K18), tombol merusak bergaris merah. Keadaan nonaktif tombol Garis: tepi dan teks `ink-3`.
+- Kolom, pemilih, dan area teks memakai kolom v4 (latar `page`, garis `control-line`, fokus garis `primary`).
+- `/pengelola/faq`: selama sebuah entri diubah, "Simpan perubahan FAQ" Biru dan "Tambah FAQ" Garis (K19).
+- Profil kost: tiga pilihan "Jenis kost" sebaris memakai teks 14 px di bawah 640 px, supaya teksnya tidak melewati kotak di 360 px.
 
 ### Dashboard `/pengelola` (`room-dashboard`)
 
@@ -480,32 +491,32 @@ Rincian di design `room-dashboard` **[turunan D3, D4]**, diterima pemilik repo, 
 
 Rincian di design `room-promotion` **[turunan PR1–PR3, PR7, PR8]**, diterima pemilik repo, 1 Desember 2026. Tanpa token dan tanpa pasangan warna baru.
 
-- Kepala gelap panel yang sama (tersembunyi saat dicetak, `print:hidden`), dengan tautan navigasi "Kamar", "Indikator", "Bagikan", dan "Poster".
+- Navigasi panel bersama (`panel-figma-v4` Task 4), tersembunyi saat dicetak.
 - Judul "Bagikan kamar kosong" dan ringkasan jumlah kamar tersedia yang dimasukkan ke teks.
 - Pemberitahuan berlatar `simulated-bg` / `simulated-ink` bila ada kamar simulasi yang ikut tercantum.
-- Kartu putih (`surface` bergaris `card-line`) berisi bidang teks baca-saja (`control-line`), tombol utama "Salin teks" (`accent` / `surface`, tinggi `>= 48 px`), tombol sekunder "Bagikan" (`control-line` / `surface`, hanya muncul bila Web Share API tersedia), status salin (`role="status"`), dan catatan bahwa pesan tidak dikirim otomatis.
+- Kartu putih (`surface` bergaris `card-line`) berisi bidang teks baca-saja (latar `page`, garis `control-line`), tombol utama "Salin teks" (Biru Besar, 48 px), tombol sekunder "Bagikan" (Garis Besar, hanya muncul bila Web Share API tersedia), status salin (`role="status"`), dan catatan bahwa pesan tidak dikirim otomatis.
 - Bila tidak ada kamar tersedia: kotak berisi "Belum ada kamar tersedia untuk dibagikan" dan tautan "Kelola kamar", tanpa bidang teks kosong atau tombol salin/bagikan.
 
 ### Poster cetak A4 `/pengelola/poster` (`room-promotion`)
 
 Rincian di design `room-promotion` **[turunan PR3–PR6, PR8]**, diterima pemilik repo, 1 Desember 2026; penanda sumber `?dari=poster` ditambahkan oleh `business-indicators` (1 Desember 2026); halaman label QR per kamar `/pengelola/poster/label` dicabut pada 1 Desember 2026. Tanpa token dan tanpa pasangan warna baru.
 
-- Di layar 360 px: bilah aksi atas (`print:hidden`) berisi judul halaman dan tombol utama "Cetak / simpan PDF" (`window.print()`, tinggi `>= 48 px`).
+- Di layar 360 px: bilah aksi atas (`print:hidden`) berisi judul halaman dan tombol utama "Cetak / simpan PDF" (`window.print()`, Biru Besar, 48 px).
 - Lembar poster `/pengelola/poster`: bingkai hitam kontras tinggi (`border-2`), nama kost, "Cek kamar kosong dan harga terbaru", keunggulan faktual dari kamar asli terverifikasi (tanpa jumlah kamar dan tanpa harga), QR Code besar (`224 px` di layar 360 px; `9 cm × 9 cm` saat cetak A4) ke `<PUBLIC_BASE_URL>/?tersedia=1&dari=poster` dengan URL tertulis di bawahnya, serta alamat kost.
-- Saat dicetak (`@media print`): `@page { size: A4 portrait; margin: 12mm; }`, navigasi panel dan tombol layar disembunyikan, kolom isi melebar penuh A4, warna hitam murni `#000000` di atas putih `#FFFFFF` agar tajam saat difotokopi.
+- Saat dicetak (`@media print`): `@page { size: A4 portrait; margin: 12mm; }`, navigasi panel dan tombol layar disembunyikan, kolom isi melebar penuh A4, warna hitam murni `#000000` di atas putih `#FFFFFF` agar tajam saat difotokopi. Test e2e memeriksa bahwa tidak ada warna lain di lembar itu (`panel-figma-v4` Task 12).
 
 ### Indikator usaha `/pengelola/indikator` (`business-indicators`)
 
 Rincian di design `business-indicators` **[turunan BI2, BI3, BI7, BI8]**, diterima pemilik repo, 1 Desember 2026. Tanpa token warna dan tanpa pasangan warna baru.
 
-- Kepala gelap panel yang sama (`Kamar`, `Indikator`, `Bagikan`, `Poster`, `Keluar`).
-- Judul "Indikator usaha" dengan form saringan GET (`rumah`, `ac`, `periode`: Bulan ini / 3 bulan terakhir / 6 bulan terakhir), tombol utama "Terapkan" (`accent` / `surface`, tinggi `>= 44 px`), dan tautan "Reset filter" bila saringan aktif.
+- Navigasi panel bersama (`panel-figma-v4` Task 4).
+- Judul "Indikator usaha" dengan form saringan GET (`rumah`, `ac`, `periode`: Bulan ini / 3 bulan terakhir / 6 bulan terakhir), tombol utama "Terapkan" (Biru Sedang, 44 px), dan tautan "Reset filter" (Garis Sedang) bila saringan aktif. Pemilih memakai kolom v4 48 px.
 - Bagian **Keterisian & kamar kosong**:
   - Bila belum ada kamar asli terverifikasi: kartu putih berisi pesan jelas (tanpa angka `0%`) dan tautan "Kelola kamar".
   - Bila ada: keterangan "Data tercatat sejak `<tanggal>`" beserta catatan bahwa angka tidak mencerminkan masa sebelum pencatatan; kartu ringkasan kamar kosong terlama (bila ada kamar tersedia); tabel keterisian bulanan WIB (`Bulan`, `Terisi`, `Tersedia`, `Keterisian`, dan `Belum terkonfirmasi` terpisah; `overflow-x-auto` agar halaman tidak menggulir mendatar di 360 px); daftar tiap kamar tersedia dengan lama "Kosong sejak N hari".
 - Bagian **Sumber promosi & minat saringan (30 hari terakhir)**: periode WIB, tabel 4 sumber (`Poster QR`, `Teks bagikan`, `Tautan dibagikan pengunjung`, `Langsung`: kunjungan, klik WhatsApp, klik per kunjungan), daftar pemakaian 4 saringan (`AC / Non-AC`, `Kamar mandi dalam`, `Rumah depan / belakang`, `Hanya tersedia`), dan keterangan di layar bahwa angka bukan jumlah penyewa serta pencatatan hanya berjalan saat JavaScript aktif.
 - Bagian **Aktivitas chatbot (30 hari terakhir)** (`model-service-chatbot` R7.5): periode WIB, ringkasan persentase & jumlah pertanyaan yang dijawab Gemini vs FAQ/fallback, tabel jumlah pertanyaan per kategori intent (`overflow-x-auto`), keadaan kosong tanpa angka `0%`, dan keterangan bahwa hanya metadata yang dicatat tanpa teks pertanyaan/jawaban/identitas pengunjung.
-- Bagian **Unduh data (CSV)**: dua tautan bergaris `control-line` setinggi minimal 44 px untuk mengunduh riwayat status (`?jenis=status`) dan rekap harian (`?jenis=harian`), dengan catatan bahwa berkas tidak memuat data pribadi.
+- Bagian **Unduh data (CSV)**: dua tautan Garis Sedang (44 px) untuk mengunduh riwayat status (`?jenis=status`) dan rekap harian (`?jenis=harian`), dengan catatan bahwa berkas tidak memuat data pribadi.
 
 ## Keputusan pemilik repo (23 November 2026)
 

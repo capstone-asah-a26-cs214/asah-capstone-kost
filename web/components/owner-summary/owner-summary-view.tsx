@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { PrintButton } from "@/components/promotion/print-button";
+import { buttonClass } from "@/components/ui/button-class";
+import { pageTitleClass, sectionTitleClass } from "@/components/ui/form-styles";
 import { formatWibCalendarDate } from "@/lib/business-indicators";
 import { maintenanceCategoryRowText } from "@/lib/maintenance-summary";
 import {
@@ -31,10 +33,10 @@ export const OWNER_SUMMARY_TRAFFIC_NOTE =
 
 const SECTION_CLASS =
   "space-y-3 rounded-2xl border border-card-line bg-surface p-4 print:break-inside-avoid print:space-y-1.5 print:rounded-lg print:p-3";
-const HEADING_CLASS = "text-lg font-extrabold text-ink print:text-base";
-const NUMBER_CLASS = "text-4xl leading-none font-extrabold text-ink print:text-2xl";
-const NAV_LINK_CLASS =
-  "inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink";
+// The print classes keep the summary on one A4 page (panel-figma-v4 PF26).
+const HEADING_CLASS = `${sectionTitleClass} print:text-base print:leading-6`;
+const NUMBER_CLASS = "text-4xl leading-none font-bold text-ink print:text-2xl";
+const NAV_LINK_CLASS = buttonClass({ variant: "outline", size: "md" });
 
 function BigNumber({ value, label, testId }: { value: number; label: string; testId: string }) {
   return (
@@ -56,7 +58,7 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
     <article data-testid="owner-summary" className="space-y-4 print:space-y-2.5">
       <header className="space-y-1">
         <p className="text-sm font-semibold text-ink-3 print:text-xs">Kost Umik Susi · {OWNER_SUMMARY_TITLE}</p>
-        <h1 data-testid="owner-summary-month" className="text-[28px] leading-tight font-extrabold text-ink print:text-xl">
+        <h1 data-testid="owner-summary-month" className={`${pageTitleClass} print:text-xl print:leading-tight`}>
           {month.label}
         </h1>
       </header>
@@ -143,8 +145,8 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
             <ul className="space-y-1.5" data-testid="owner-summary-vacant">
               {longestVacant.map((row) => (
                 <li key={row.code} className="text-base text-ink print:text-sm">
-                  <span className="font-extrabold">Kamar {row.code}</span>: kosong{" "}
-                  <span className="font-extrabold">{row.days} hari</span>{" "}
+                  <span className="font-bold">Kamar {row.code}</span>: kosong{" "}
+                  <span className="font-bold">{row.days} hari</span>{" "}
                   <span className="text-ink-2">(sejak {formatWibCalendarDate(row.since)})</span>
                 </li>
               ))}

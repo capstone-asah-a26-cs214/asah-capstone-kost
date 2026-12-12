@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { FaqManager } from "@/components/panel/faq-manager";
 import { LoadFailed } from "@/components/rooms/load-failed";
+import { pageTitleClass } from "@/components/ui/form-styles";
 import {
   type AdminFaqEntry,
   FAQ_PANEL_ROUTE,
@@ -66,7 +67,7 @@ async function FaqSection() {
       </div>
 
       <header className="space-y-1.5">
-        <h1 className="text-[26px] leading-tight font-extrabold text-ink">{FAQ_PANEL_TITLE}</h1>
+        <h1 className={pageTitleClass}>{FAQ_PANEL_TITLE}</h1>
         <p className="text-sm text-ink-2">
           Kelola pertanyaan umum dan aturan kost. Hanya entri berstatus Terverifikasi dan aktif yang tampil di halaman
           Biaya &amp; aturan serta dipakai chatbot.

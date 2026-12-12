@@ -10,6 +10,8 @@ import {
   fieldLabelClass,
   primaryButtonClass,
   secondaryButtonClass,
+  sectionTitleClass,
+  textAreaClass,
   textFieldClass,
 } from "@/components/ui/form-styles";
 import { callAction } from "@/lib/action-client";
@@ -53,8 +55,6 @@ import {
 // colour tokens. The filter is a plain GET form, so the server filters.
 
 const FIX_FIELDS_MESSAGE = "Ada isian catatan perawatan yang perlu diperbaiki. Lihat pesan di setiap kolom.";
-const textareaClass =
-  "min-h-24 w-full min-w-0 rounded-xl border border-control-line bg-surface p-3.5 text-base text-ink disabled:bg-page disabled:text-ink-3";
 const CHIP_CLASS =
   "inline-flex items-center rounded-full border border-card-line bg-page px-2.5 py-1 text-xs font-bold text-ink-2";
 
@@ -134,7 +134,7 @@ export function MaintenanceManager({
       {banner && <Notice tone={banner.tone}>{banner.text}</Notice>}
 
       <section aria-labelledby="add-maintenance-heading" className="rounded-2xl border border-card-line bg-surface p-4">
-        <h2 id="add-maintenance-heading" className="text-lg font-extrabold text-ink">
+        <h2 id="add-maintenance-heading" className={sectionTitleClass}>
           {MAINTENANCE_ADD_TITLE}
         </h2>
         <form
@@ -199,7 +199,7 @@ export function MaintenanceManager({
               aria-describedby="maintenance-note-hint"
               onChange={(event) => setForm((cur) => ({ ...cur, note: event.target.value }))}
               placeholder="Contoh: Lampu kamar mandi mati."
-              className={textareaClass}
+              className={textAreaClass}
             />
             <span id="maintenance-note-hint" className={fieldHintClass}>
               {MAINTENANCE_NOTE_HINT}
@@ -234,7 +234,7 @@ export function MaintenanceManager({
       </section>
 
       <section aria-labelledby="maintenance-list-heading" className="space-y-3">
-        <h2 id="maintenance-list-heading" className="text-lg font-extrabold text-ink">
+        <h2 id="maintenance-list-heading" className={sectionTitleClass}>
           Daftar catatan ({logs.length})
         </h2>
 

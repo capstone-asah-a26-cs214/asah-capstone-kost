@@ -1,3 +1,4 @@
+import { pageTitleClass } from "@/components/ui/form-styles";
 import { CheckIcon } from "@/components/ui/icons";
 import {
   POSTER_HEADLINE,
@@ -29,7 +30,7 @@ export function PosterView({ kostName, address, availableUrl, qrDataUri, highlig
     <section aria-labelledby="poster-page-title" className="space-y-5 print:space-y-0">
       <div className="space-y-3 print:hidden">
         <div className="space-y-1">
-          <h1 id="poster-page-title" className="text-[26px] leading-tight font-extrabold text-ink">
+          <h1 id="poster-page-title" className={pageTitleClass}>
             {POSTER_PAGE_TITLE}
           </h1>
           <p className="text-sm text-ink-2">
@@ -59,14 +60,14 @@ export function PosterView({ kostName, address, availableUrl, qrDataUri, highlig
       >
         <h2
           data-testid="poster-kost-name"
-          className="text-center text-3xl leading-tight font-extrabold print:text-5xl"
+          className="text-center text-3xl leading-tight font-bold print:text-5xl"
         >
           {kostName}
         </h2>
 
         <p
           data-testid="poster-headline"
-          className="mt-4 border-y-2 border-ink py-3 text-center text-xl leading-snug font-extrabold print:mt-6 print:border-black print:py-4 print:text-3xl"
+          className="mt-4 border-y-2 border-ink py-3 text-center text-xl leading-snug font-bold print:mt-6 print:border-black print:py-4 print:text-3xl"
         >
           {POSTER_HEADLINE}
         </p>

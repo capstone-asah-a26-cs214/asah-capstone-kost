@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { MaintenanceManager } from "@/components/panel/maintenance-manager";
 import { LoadFailed } from "@/components/rooms/load-failed";
+import { pageTitleClass } from "@/components/ui/form-styles";
 import type { RawSearchParams } from "@/lib/room-filter";
 import {
   filterMaintenanceLogs,
@@ -64,7 +65,7 @@ async function MaintenanceSection({ searchParams }: { searchParams?: Promise<Raw
       </Link>
 
       <header className="space-y-1.5">
-        <h1 className="text-[26px] leading-tight font-extrabold text-ink">{MAINTENANCE_TITLE}</h1>
+        <h1 className={pageTitleClass}>{MAINTENANCE_TITLE}</h1>
         <p className="text-sm text-ink-2">
           Catat kerusakan atau perawatan kamar dan area bersama, lalu perbarui statusnya sampai selesai. Catatan ini
           hanya terlihat di panel pengelola, tidak tampil di katalog, dan tidak dipakai chatbot.

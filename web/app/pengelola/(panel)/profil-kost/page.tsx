@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AdminGate } from "@/components/panel/admin-gate";
 import { KostProfileForm } from "@/components/panel/kost-profile-form";
 import { LoadFailed } from "@/components/rooms/load-failed";
+import { pageTitleClass } from "@/components/ui/form-styles";
 import { KOST_PROFILE_PAGE_TITLE, KOST_PROFILE_ROUTE, type StoredKostProfile } from "@/lib/schemas/kost-profile";
 import { AppError } from "@/lib/server/errors";
 import { getKostProfile } from "@/lib/server/kost-profile";
@@ -54,7 +55,7 @@ async function KostProfileSection() {
       </Link>
 
       <header className="space-y-1.5">
-        <h1 className="text-[26px] leading-tight font-extrabold">{KOST_PROFILE_PAGE_TITLE}</h1>
+        <h1 className={pageTitleClass}>{KOST_PROFILE_PAGE_TITLE}</h1>
         <p className="text-sm text-ink-2">
           Isian umum kost untuk membantu menghitung perkiraan harga pasar kamar di halaman edit kamar. Data di sini hanya
           tampil di panel pengelola dan tidak mengubah katalog publik.

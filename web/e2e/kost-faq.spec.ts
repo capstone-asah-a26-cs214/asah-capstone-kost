@@ -427,6 +427,44 @@ test.describe.serial("Spec kost-faq: /biaya-dan-aturan, /pengelola/faq, and chat
     await expectFitsPhoneWidth(page);
   });
 
+  // panel-figma-v4 Task 12 (K19, R3.4): one blue button at a time.
+  test("makes 'Tambah FAQ' an outline while an entry is being changed, and blue again afterwards (panel-figma-v4 K19)", async ({
+    page,
+  }) => {
+    await seedFaqDoc({
+      topic: "hewan",
+      question: "Boleh membawa hewan peliharaan?",
+      answer: "Boleh, kecuali anjing.",
+      status: "draft",
+      active: true,
+    });
+    await signInAsManager(page.context());
+    await page.goto("/pengelola/faq");
+    const look = (name: string) =>
+      page.getByRole("button", { name, exact: true }).evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.color, style.borderTopColor];
+      });
+    const add = page.getByRole("button", { name: "Tambah FAQ", exact: true });
+    const save = page.getByRole("button", { name: "Simpan perubahan FAQ", exact: true });
+    const heightOf = async () => (await add.boundingBox())?.height ?? 0;
+    const height = await heightOf();
+    expect(height).toBeGreaterThanOrEqual(44);
+
+    await expect(save).toHaveCount(0);
+    expect((await look("Tambah FAQ")).slice(0, 2)).toEqual([PRIMARY, WHITE]);
+
+    await page.getByRole("button", { name: "Ubah", exact: true }).click();
+    await expect(save).toBeVisible();
+    await expect.poll(() => look("Tambah FAQ")).toEqual([WHITE, PRIMARY, PRIMARY]);
+    expect((await look("Simpan perubahan FAQ")).slice(0, 2)).toEqual([PRIMARY, WHITE]);
+    expect(await heightOf()).toBe(height);
+
+    await page.getByRole("button", { name: "Batal", exact: true }).click();
+    await expect(save).toHaveCount(0);
+    await expect.poll(async () => (await look("Tambah FAQ")).slice(0, 2)).toEqual([PRIMARY, WHITE]);
+  });
+
   test("chatbot sends only verified active FAQ entries to stand-in kost-ml and displays answer", async ({
     page,
   }) => {

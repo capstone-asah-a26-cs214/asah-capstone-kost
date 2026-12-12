@@ -99,7 +99,7 @@ export function HiddenRoomsDetails({
     <details data-testid={testId} className="group space-y-3">
       <summary
         data-testid={`${testId}-toggle`}
-        className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink [&::-webkit-details-marker]:hidden"
+        className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border-[1.5px] border-primary bg-surface px-4 text-base font-semibold text-primary hover:bg-primary-soft [&::-webkit-details-marker]:hidden"
       >
         <span>{showHiddenRoomsText(hidden)}</span>
         <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />

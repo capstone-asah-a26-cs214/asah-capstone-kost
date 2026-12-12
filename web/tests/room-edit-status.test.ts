@@ -8,6 +8,7 @@ vi.mock("@/app/pengelola/(panel)/actions", () => ({ setRoomStatusAction: vi.fn()
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 import { RoomEditStatus, SAVE_DATE_LABEL, STATUS_STILL_RIGHT_LABEL } from "@/components/rooms/room-edit-status";
 import { VerificationControl } from "@/components/rooms/verification-control";
+import { outlineToneClass } from "@/components/ui/form-styles";
 import { AVAILABLE_FROM_FIELD_LABEL } from "@/lib/available-from";
 import type { RoomStatus } from "@/lib/schemas/room";
 
@@ -48,8 +49,9 @@ describe("the status card of the edit page", () => {
     const button = html.match(new RegExp(`<button[^>]*>${STATUS_STILL_RIGHT_LABEL}</button>`))?.[0] ?? "";
     expect(button).toContain('type="button"');
     expect(button).toContain("min-h-11");
-    expect(button).toContain("border-control-line");
-    expect(button).not.toContain("bg-primary");
+    // The v4 outline (K18): blue edge and text on white, never a filled button.
+    expect(button).toContain(outlineToneClass);
+    expect(button).not.toMatch(/(^|[\s"])bg-primary[\s"]/);
     expect(button).toContain("disabled");
     expect(html.indexOf('role="radiogroup"')).toBeLessThan(html.indexOf(STATUS_STILL_RIGHT_LABEL));
   });
@@ -70,8 +72,8 @@ describe("the status card of the edit page", () => {
     expect(html).toMatch(/data-testid="stored-available-from"[^>]*>Tersedia mulai 12 Januari 2027</);
     const save = html.match(new RegExp(`<button[^>]*>${SAVE_DATE_LABEL}</button>`))?.[0] ?? "";
     expect(save).toContain('type="submit"');
-    expect(save).toContain("border-control-line");
-    expect(save).not.toContain("bg-primary");
+    expect(save).toContain(outlineToneClass);
+    expect(save).not.toMatch(/(^|[\s"])bg-primary[\s"]/);
     expect(html).toContain('aria-label="Tanggal tersedia"');
   });
 });

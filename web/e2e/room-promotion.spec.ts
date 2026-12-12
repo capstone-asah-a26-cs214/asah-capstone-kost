@@ -382,6 +382,56 @@ test.describe("Fitur 2 — /pengelola/poster and retired /pengelola/poster/label
     await expect(page.locator('a[href="/pengelola/poster/label"]')).toHaveCount(0);
   });
 
+  // panel-figma-v4 Task 12 (R14.4): the v4 blue stays on the screen. On paper
+  // every text, ground, edge, and icon of the sheet is pure black or white.
+  test("prints the poster sheet in black and white only, readable and on one page (panel-figma-v4 R14.4)", async ({
+    page,
+    context,
+  }) => {
+    await seedPromotionRooms();
+    await signInAsManager(context);
+    await page.setViewportSize({ width: 794, height: 1123 });
+    await page.goto("/pengelola/poster");
+    const sheet = page.getByTestId("poster-sheet");
+    await expect(sheet.getByTestId("poster-highlights")).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+
+    const used = await sheet.evaluate((root) => {
+      const colors: Array<{ what: string; color: string }> = [];
+      for (const element of [root, ...root.querySelectorAll("*")]) {
+        const style = getComputedStyle(element);
+        const name = `${element.tagName.toLowerCase()} ${element.getAttribute("data-testid") ?? ""}`.trim();
+        colors.push({ what: `${name} text`, color: style.color });
+        colors.push({ what: `${name} ground`, color: style.backgroundColor });
+        if (element instanceof SVGElement) {
+          colors.push({ what: `${name} stroke`, color: style.stroke });
+          colors.push({ what: `${name} fill`, color: style.fill });
+        }
+        for (const side of ["Top", "Right", "Bottom", "Left"] as const) {
+          if (parseFloat(style[`border${side}Width`]) > 0) {
+            colors.push({ what: `${name} edge`, color: style[`border${side}Color`] });
+          }
+        }
+      }
+      return colors;
+    });
+    expect(used.length).toBeGreaterThan(20);
+    const allowed = ["rgb(0, 0, 0)", "rgb(255, 255, 255)", "rgba(0, 0, 0, 0)", "none"];
+    expect(used.filter((item) => !allowed.includes(item.color))).toEqual([]);
+
+    // Black text on the white sheet, and the QR Code keeps its printed size.
+    expect(
+      await sheet.evaluate((root) => [getComputedStyle(root).color, getComputedStyle(root).backgroundColor]),
+    ).toEqual(["rgb(0, 0, 0)", "rgb(255, 255, 255)"]);
+    const qrBox = await page.getByTestId("poster-qr").boundingBox();
+    expect(qrBox?.width ?? 0).toBeGreaterThanOrEqual(MIN_PRINT_QR_PX);
+    await expectPanelNavigationHidden(page);
+    await expect(page.getByRole("button", { name: "Cetak / simpan PDF" })).toBeHidden();
+
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true, printBackground: true });
+    expect((pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length).toBe(1);
+  });
+
   test("retires /pengelola/poster/label (307 unauthenticated, 404 authenticated) and fits 1280 px without foreign requests (R3.1, R3.2, R5)", async ({
     page,
     context,

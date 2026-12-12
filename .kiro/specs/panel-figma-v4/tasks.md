@@ -87,17 +87,18 @@
   - Berkas: `web/app/pengelola/(panel)/kamar/[code]/page.tsx` dan `not-found.tsx`, `room-form.tsx` (`RoomEditForm`), `room-status-segment.tsx` (dipasang), `status-control.tsx` (diganti atau dihapus), `verification-control.tsx`, `activity-control.tsx`, `photo-manager.tsx`, `price-estimate-card.tsx`, `simulated-badge.tsx`, `source-note.tsx`, `docs/panduan-pengelola.md`.
   - Test: susunan HP dan dua kolom desktop; segmen status tersimpan saat diketuk dengan notifikasi; tanggal tersedia hanya saat Terisi dan "Simpan tanggal" dengan penolakan di luar rentang (`catalog-reach` tetap lulus); isian data yang belum disimpan tetap ada setelah status diketuk; bilah "Simpan perubahan" hanya data dan fasilitas; verifikasi tanpa harga ditolak dan segmen kembali; keaktifan dan foto lengkap (`rooms-photos`, `photo-upload-body`); `kost-ml` mati (`price-prediction`, `ml-down`); kode tidak ditemukan. Ganti selektor "Simpan status", "Tandai terverifikasi", "Kembalikan ke draf" (`catalog-reach`, `dashboard`, `main-flow`, `maintenance-log`, `rooms-panel`, `kost-faq`).
 
-- [ ] **Task 12 — Halaman panel lain, poster, bagikan, dan ikon situs**
+- [x] **Task 12 — Halaman panel lain, poster, bagikan, dan ikon situs**
   - Requirement: R14.1–R14.5, R3.6.
   - Berkas: kelas di `indikator`, `ringkasan`, `chatbot`, `faq`, `perawatan`, `bagikan`, `poster`, `profil-kost` dan komponennya (`indicators-view.tsx`, `faq-manager.tsx`, `kost-profile-form.tsx`, `maintenance-manager.tsx`, `print-button.tsx`, `share-available-rooms.tsx`, `poster-view.tsx` bila perlu). Ikon situs `web/app/icon.svg` sudah biru sejak Task 1.
-  - Test: test perilaku halaman itu tetap lulus (`owner-insights`, `business-indicators`, `maintenance-log`, `room-promotion`, `kost-faq` panel); tombol cetak dan "Salin teks" Biru; cetak poster dan ringkasan tanpa navigasi dan hitam putih; ikon situs biru.
+  - Tambahan 12 Des 2026 (K18, K19, PF26): tombol sekunder Garis biru v4 di semua panel (`form-styles.ts`, `room-edit-status.tsx`, `photo-manager.tsx`, `photo-list.tsx`, `activity-control.tsx`, `price-estimate-card.tsx`, `facility-fields.tsx`, `load-failed.tsx`, `room-list.tsx`); "Tambah FAQ" Garis selama sebuah entri diubah.
+  - Test: test perilaku halaman itu tetap lulus (`owner-insights`, `business-indicators`, `maintenance-log`, `room-promotion`, `kost-faq` panel); tombol cetak dan "Salin teks" Biru; cetak poster dan ringkasan tanpa navigasi dan hitam putih; ikon situs biru; tombol sekunder sama dengan varian Garis; tombol FAQ sebelum, selama, dan sesudah mengubah entri.
 
 ## Penutup
 
 - [ ] **Task 13 — Satu tombol isi, target 44 px, dan lebar panel di 5 ukuran**
   - Requirement: R3.4, R4.6, R16.1–R16.5.
   - Berkas: baru `web/e2e/panel-one-filled-button.spec.ts` (pola `one-filled-button.spec.ts`), perbaikan temuan.
-  - Test: di 360x800, 768x1024, 1024x768, 1280x800, 1920x1080 setiap layar panel yang punya frame dan Lainnya memuat paling banyak satu tombol isi (penanda halaman aktif tidak dihitung); target 44 px; tanpa gulir mendatar; satu H1; tanpa gerak saat reduced-motion. Tinjauan Web Interface Guidelines; temuan yang butuh keputusan dilaporkan, tidak diperbaiki sendiri.
+  - Test: di 360x800, 768x1024, 1024x768, 1280x800, 1920x1080 setiap layar panel (semua halaman, termasuk yang tanpa frame, dan kartu Promosikan di 1024, 1280, dan 1920 px; permintaan pemilik repo, 12 Des 2026) memuat paling banyak satu tombol isi (penanda halaman aktif tidak dihitung); target 44 px tinggi dan lebar; tanpa gulir mendatar; satu H1; tanpa gerak saat reduced-motion. Tinjauan Web Interface Guidelines; temuan yang butuh keputusan dilaporkan, tidak diperbaiki sendiri.
 
 - [ ] **Task 14 — Dokumen akhir, tangkapan panduan, catatan uji, dan STATUS**
   - Requirement: R18.1–R18.6, R14.5.

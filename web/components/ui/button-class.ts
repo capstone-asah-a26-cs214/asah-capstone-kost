@@ -28,7 +28,9 @@ const SIZE: Record<ButtonSize, string> = {
   md: "min-h-11 px-4",
 };
 
-function variantClass(variant: ButtonVariant, onPrimary: boolean): string {
+// The colours of a variant without its size, for a control whose size is set
+// where it stands (the outlined panel buttons of form-styles.ts).
+export function variantClass(variant: ButtonVariant, onPrimary = false): string {
   switch (variant) {
     case "primary":
       return "bg-primary text-surface hover:bg-primary-strong";

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useId, useRef, useState, useSyncExternalStore } from "react";
 import { ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
+import { buttonClass } from "@/components/ui/button-class";
+import { fieldLabelClass, pageTitleClass } from "@/components/ui/form-styles";
 import { CopyIcon, ShareIcon } from "@/components/ui/icons";
 import {
   availableRoomsCountText,
@@ -77,7 +79,7 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
   return (
     <section aria-labelledby="share-rooms-title" className="space-y-5">
       <div className="space-y-1">
-        <h1 id="share-rooms-title" className="text-[26px] leading-tight font-extrabold text-ink">
+        <h1 id="share-rooms-title" className={pageTitleClass}>
           {SHARE_PAGE_TITLE}
         </h1>
         <p className="text-sm text-ink-2">
@@ -96,7 +98,7 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
           </p>
           <Link
             href={ROOMS_PAGE_PATH}
-            className="inline-flex min-h-11 items-center rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink"
+            className={buttonClass({ variant: "outline", size: "md" })}
           >
             Kelola kamar
           </Link>
@@ -117,7 +119,7 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
           </p>
 
           <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
-            <label htmlFor={fieldId} className="block text-[13px] font-semibold text-ink-2">
+            <label htmlFor={fieldId} className={fieldLabelClass}>
               Teks siap bagikan
             </label>
             <textarea
@@ -128,14 +130,14 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
               rows={12}
               data-testid="share-text"
               onFocus={(event) => event.currentTarget.select()}
-              className="block w-full rounded-xl border border-control-line bg-surface p-3 text-sm leading-relaxed text-ink"
+              className="block w-full rounded-xl border border-control-line bg-page p-3 text-sm leading-relaxed text-ink focus:border-primary"
             />
 
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={handleCopy}
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong"
+                className={buttonClass({ variant: "primary" })}
               >
                 <CopyIcon className="h-4 w-4 shrink-0" />
                 {COPY_TEXT_LABEL}
@@ -145,7 +147,7 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
                 <button
                   type="button"
                   onClick={handleShare}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink"
+                  className={buttonClass({ variant: "outline" })}
                 >
                   <ShareIcon className="h-4 w-4 shrink-0" />
                   {SHARE_TEXT_LABEL}

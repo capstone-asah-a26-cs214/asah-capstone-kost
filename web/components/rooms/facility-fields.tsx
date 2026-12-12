@@ -1,6 +1,13 @@
 "use client";
 
-import { fieldErrorClass, fieldHintClass, fieldLabelClass, secondaryButtonClass, textFieldClass } from "@/components/ui/form-styles";
+import {
+  fieldErrorClass,
+  fieldHintClass,
+  fieldLabelClass,
+  outlineToneClass,
+  secondaryButtonClass,
+  textFieldClass,
+} from "@/components/ui/form-styles";
 import { FACILITY_OPTIONS, OTHER_FACILITIES_MAX_COUNT, type FacilityKey } from "@/lib/schemas/facilities";
 import type { RoomFormValues } from "@/lib/room-form";
 
@@ -19,8 +26,7 @@ type Props = {
   labelledBy?: string;
 };
 
-const SMALL_OUTLINE_BUTTON =
-  "inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-control-line bg-surface px-3 text-sm font-semibold text-ink hover:border-ink";
+const SMALL_OUTLINE_BUTTON = `inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-3 text-sm font-semibold ${outlineToneClass}`;
 
 const boxRow ="flex min-h-11 items-center gap-3 text-[14px] leading-5 text-ink accent-primary";
 

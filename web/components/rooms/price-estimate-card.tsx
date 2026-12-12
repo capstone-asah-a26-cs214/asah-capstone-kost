@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { simulateRoomPriceAction } from "@/app/pengelola/(panel)/actions";
+import { outlineToneClass } from "@/components/ui/form-styles";
 import { callAction } from "@/lib/action-client";
 import {
   formatPriceDelta,
@@ -226,7 +227,7 @@ function ReadyPriceEstimate({
           <p className="text-xs font-semibold tracking-wide text-ink-3 uppercase">
             {isModified && simPrediction ? "Kisaran hasil simulasi" : "Kisaran harga pasar"}
           </p>
-          <p data-testid="price-estimate-range" className="text-lg font-extrabold text-ink">
+          <p data-testid="price-estimate-range" className="text-lg font-bold text-ink">
             {formatPriceRange(activePrediction.lowerBound, activePrediction.upperBound)}
           </p>
           <p data-testid="price-estimate-midpoint" className="text-xs text-ink-2">
@@ -281,7 +282,7 @@ function ReadyPriceEstimate({
             <button
               type="button"
               onClick={() => void applyToggles(initialToggles)}
-              className="inline-flex min-h-11 items-center rounded-lg border border-control-line bg-surface px-3 text-xs font-semibold text-ink hover:bg-page"
+              className={`inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-semibold ${outlineToneClass}`}
             >
               {PRICE_SIMULATION_RESET_LABEL}
             </button>

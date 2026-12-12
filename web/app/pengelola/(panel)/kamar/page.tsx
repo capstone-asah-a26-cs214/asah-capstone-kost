@@ -11,6 +11,7 @@ import {
 } from "@/components/rooms/room-list";
 import { RoomStatusChips } from "@/components/rooms/room-status-chips";
 import { buttonClass } from "@/components/ui/button-class";
+import { pageTitleClass } from "@/components/ui/form-styles";
 import { PlusIcon } from "@/components/ui/icons";
 import type { RawSearchParams } from "@/lib/room-filter";
 import { parsePanelStatusFilter, roomListHref } from "@/lib/room-list-filter";
@@ -87,7 +88,7 @@ async function RoomsSection({ searchParams }: { searchParams?: Promise<RawSearch
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-[26px] leading-tight font-extrabold">Kamar</h1>
+          <h1 className={pageTitleClass}>Kamar</h1>
           {rooms.length > 0 && (
             <p data-testid="catalog-count" className="text-[13px] text-ink-2">
               {catalogCountText(catalog)}

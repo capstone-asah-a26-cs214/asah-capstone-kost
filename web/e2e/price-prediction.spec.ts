@@ -123,6 +123,20 @@ test("profil-kost redirects without session and full estimate + simulation flow 
   // 2. Fill /pengelola/profil-kost.
   await page.goto("/pengelola/profil-kost");
   await expect(page.getByRole("heading", { name: "Profil kost", exact: true })).toBeVisible();
+  // panel-figma-v4 Task 12: three choices abreast keep their text inside the
+  // box on a 360 px phone.
+  await page.setViewportSize({ width: 360, height: 800 });
+  const genderRows = page.locator("label:has(input[name='gender'])");
+  await expect(genderRows).toHaveCount(3);
+  for (const row of await genderRows.all()) {
+    const [scroll, client, height] = await row.evaluate((el) => [
+      el.scrollWidth,
+      el.clientWidth,
+      el.getBoundingClientRect().height,
+    ]);
+    expect(scroll).toBeLessThanOrEqual(client);
+    expect(height).toBeGreaterThanOrEqual(44);
+  }
   await page.getByLabel("Putri").check();
   await page.getByLabel("Tidak termasuk").check();
   await page.getByLabel("Kampus terdekat").selectOption("UPN_Veteran");

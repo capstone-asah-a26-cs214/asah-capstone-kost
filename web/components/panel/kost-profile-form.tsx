@@ -4,6 +4,13 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { saveKostProfileAction } from "@/app/pengelola/(panel)/actions";
 import { Notice } from "@/components/rooms/notice";
+import {
+  choiceRowClass,
+  fieldLabelClass,
+  narrowChoiceRowClass,
+  primaryButtonClass,
+  textFieldClass,
+} from "@/components/ui/form-styles";
 import { callAction } from "@/lib/action-client";
 import { formatWibDateTime } from "@/lib/room-format";
 import { fieldMessages } from "@/lib/room-form";
@@ -26,8 +33,7 @@ import {
 } from "@/lib/schemas/kost-profile";
 
 const FIX_FIELDS_MESSAGE = "Ada isian profil kost yang perlu diperbaiki. Lihat pesan di setiap kolom.";
-const inputClass =
-  "mt-1 min-h-12 w-full min-w-0 rounded-xl border border-control-line bg-surface px-3.5 text-base text-ink disabled:bg-page disabled:text-ink-3";
+const inputClass = `mt-1 ${textFieldClass}`;
 
 type Status = "idle" | "saving" | "saved" | "failed";
 
@@ -105,7 +111,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
           {KOST_GENDER_OPTIONS.map((option) => (
             <label
               key={option.key}
-              className="flex min-h-11 items-center gap-2.5 rounded-xl border border-control-line bg-surface px-3 text-base accent-primary has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary"
+              className={narrowChoiceRowClass}
             >
               <input
                 type="radio"
@@ -132,7 +138,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
           {KOST_ELECTRICITY_OPTIONS.map((option) => (
             <label
               key={option.key}
-              className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-primary has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary"
+              className={choiceRowClass}
             >
               <input
                 type="radio"
@@ -161,7 +167,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
         </p>
 
         <div>
-          <label htmlFor={campusId} className="block text-sm font-semibold text-ink">
+          <label htmlFor={campusId} className={fieldLabelClass}>
             Kampus terdekat
           </label>
           <select
@@ -188,7 +194,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
         </div>
 
         <div>
-          <label htmlFor={distId} className="block text-sm font-semibold text-ink">
+          <label htmlFor={distId} className={fieldLabelClass}>
             Jarak garis lurus (km)
           </label>
           <p id={`${distId}-hint`} className="text-sm text-ink-2">
@@ -227,7 +233,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
             return (
               <label
                 key={option.key}
-                className="flex min-h-11 items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-base accent-primary has-[:checked]:border-primary has-[:checked]:ring-1 has-[:checked]:ring-primary"
+                className={choiceRowClass}
               >
                 <input
                   type="checkbox"
@@ -251,7 +257,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
 
       <fieldset className="space-y-2 rounded-2xl border border-card-line bg-surface p-4" disabled={busy}>
         <legend className="px-1 text-base font-semibold text-ink">Data resmi</legend>
-        <label htmlFor={officialId} className="block text-sm font-semibold text-ink">
+        <label htmlFor={officialId} className={fieldLabelClass}>
           {OFFICIAL_DATA_FROM_LABEL} (boleh dikosongkan)
         </label>
         <p id={`${officialId}-hint`} className="text-sm text-ink-2">
@@ -285,7 +291,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
       <button
         type="submit"
         disabled={busy}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-base font-bold text-surface hover:bg-primary-strong disabled:bg-ink-3"
+        className={primaryButtonClass}
       >
         {busy ? "Menyimpan…" : KOST_PROFILE_SAVE_LABEL}
       </button>

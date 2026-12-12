@@ -1,3 +1,4 @@
+import { pageTitleClass } from "@/components/ui/form-styles";
 import {
   answerPathLabel,
   CHAT_ANSWERS_EMPTY_MESSAGE,
@@ -16,7 +17,7 @@ export function ChatAnswersView({ answers }: { answers: readonly ChatAnswerRecor
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-[26px] leading-tight font-extrabold text-ink">{CHAT_ANSWERS_TITLE}</h1>
+        <h1 className={pageTitleClass}>{CHAT_ANSWERS_TITLE}</h1>
         <p data-testid="chat-answers-note" className="text-sm text-ink-2">
           {CHAT_ANSWERS_NOTE}
         </p>

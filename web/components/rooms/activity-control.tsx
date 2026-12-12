@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { deactivateRoomAction, reactivateRoomAction } from "@/app/pengelola/(panel)/actions";
+import { outlineToneClass } from "@/components/ui/form-styles";
 import { callAction } from "@/lib/action-client";
 import { Notice } from "./notice";
 
@@ -44,7 +45,7 @@ export function ActivityControl({ code, isActive }: Props) {
   }
 
   const busy = state === "saving";
-  const button = "min-h-11 w-full rounded-xl px-4 text-base font-semibold disabled:opacity-50";
+  const button = "min-h-11 w-full rounded-xl px-4 text-base font-semibold";
   return (
     <div className="space-y-3">
       <p className="text-sm">
@@ -60,7 +61,7 @@ export function ActivityControl({ code, isActive }: Props) {
             type="button"
             disabled={busy}
             onClick={() => dialog.current?.showModal()}
-            className={`${button} border border-error-ink bg-surface text-error-ink`}
+            className={`${button} border border-error-ink bg-surface text-error-ink disabled:opacity-50`}
           >
             {busy ? "Menyimpan…" : "Nonaktifkan"}
           </button>
@@ -76,7 +77,7 @@ export function ActivityControl({ code, isActive }: Props) {
             type="button"
             disabled={busy}
             onClick={() => run(reactivateRoomAction, "Kamar aktif lagi dengan status Belum terkonfirmasi.")}
-            className={`${button} border border-control-line bg-surface text-ink hover:border-ink`}
+            className={`${button} ${outlineToneClass}`}
           >
             {busy ? "Menyimpan…" : "Aktifkan kembali"}
           </button>
@@ -97,7 +98,7 @@ export function ActivityControl({ code, isActive }: Props) {
           <button
             type="button"
             onClick={() => dialog.current?.close()}
-            className="min-h-11 rounded-xl border border-control-line bg-surface px-3 text-base text-ink"
+            className={`min-h-11 rounded-xl px-3 text-base font-semibold ${outlineToneClass}`}
           >
             Batal
           </button>

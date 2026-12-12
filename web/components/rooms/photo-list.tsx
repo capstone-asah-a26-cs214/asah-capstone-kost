@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { deletePhotoAction, reorderPhotosAction, setPhotoAltTextAction } from "@/app/pengelola/(panel)/actions";
+import { outlineToneClass, secondaryButtonClass } from "@/components/ui/form-styles";
 import { callAction, type ClientActionResult } from "@/lib/action-client";
 import { photoAltText } from "@/lib/room-format";
 import { PHOTO_ALT_TEXT_MAX_LENGTH } from "@/lib/schemas/photo";
@@ -82,7 +83,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                 setState({ kind: "idle" });
                 router.refresh();
               }}
-              className="min-h-11 w-full rounded-xl border border-control-line bg-surface px-4 text-base font-semibold text-ink hover:border-ink"
+              className={`${secondaryButtonClass} w-full`}
             >
               Muat ulang daftar foto
             </button>
@@ -118,7 +119,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                   aria-label={`Naikkan foto ${number}`}
                   disabled={working || index === 0}
                   onClick={() => move(index, -1)}
-                  className="min-h-11 rounded-xl border border-control-line bg-surface text-base text-ink disabled:opacity-40"
+                  className={`min-h-11 rounded-xl text-base font-semibold ${outlineToneClass}`}
                 >
                   Naik
                 </button>
@@ -127,7 +128,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                   aria-label={`Turunkan foto ${number}`}
                   disabled={working || index === photos.length - 1}
                   onClick={() => move(index, 1)}
-                  className="min-h-11 rounded-xl border border-control-line bg-surface text-base text-ink disabled:opacity-40"
+                  className={`min-h-11 rounded-xl text-base font-semibold ${outlineToneClass}`}
                 >
                   Turun
                 </button>
@@ -136,7 +137,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                   aria-label={`Hapus foto ${number}`}
                   disabled={working}
                   onClick={() => askDelete(photo)}
-                  className="min-h-11 rounded-xl border border-error-ink bg-surface text-base text-error-ink disabled:opacity-40"
+                  className="min-h-11 rounded-xl border border-error-ink bg-surface text-base font-semibold text-error-ink disabled:opacity-40"
                 >
                   Hapus
                 </button>
@@ -162,7 +163,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
                 <button
                   type="submit"
                   disabled={working}
-                  className="min-h-11 w-full rounded-xl border border-control-line bg-surface px-3 text-base text-ink disabled:opacity-40"
+                  className={`${secondaryButtonClass} w-full`}
                 >
                   Simpan teks
                 </button>
@@ -189,7 +190,7 @@ export function PhotoList({ code, photos }: { code: string; photos: ManagedPhoto
           <button
             type="button"
             onClick={() => dialog.current?.close()}
-            className="min-h-11 rounded-xl border border-control-line bg-surface px-3 text-base text-ink"
+            className={`min-h-11 rounded-xl px-3 text-base font-semibold ${outlineToneClass}`}
           >
             Batal
           </button>

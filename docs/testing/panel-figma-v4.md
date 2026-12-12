@@ -11,7 +11,7 @@ Untuk membuktikan halaman publik tidak berubah saat token akar (Task 1) dan huru
 - konfigurasi dan spec: `F:\kost-scratch\pf-public.shots.config.ts` dan `F:\kost-scratch\pf-public.shots.spec.ts` (tidak di-commit);
 - data: tiga kamar contoh `CONTOH-01` (tersedia), `CONTOH-02` (terisi), `CONTOH-03` (belum terkonfirmasi) dengan harga sintetis dan waktu tetap, ditambah satu entri FAQ contoh;
 - halaman: `/`, `/kamar/CONTOH-01`, `/biaya-dan-aturan`, masing-masing di 360 × 800 dan 1280 × 800, `fullPage`, animasi mati;
-- pembanding: `toHaveScreenshot({ maxDiffPixels: 0 })`, jadi lulus berarti tidak ada satu piksel pun yang berbeda.
+- pembanding: `toHaveScreenshot({ maxDiffPixels: 0 })`. *(Koreksi 12 Desember 2026: kalimat lama "jadi lulus berarti tidak ada satu piksel pun yang berbeda" keliru. Toleransi warna bawaan Playwright, `threshold` 0,2, tetap berlaku per piksel, sehingga perubahan warna kecil tidak terhitung. Lihat "Tangkapan publik sesudah Task 11" di bawah; sejak itu perbandingan memakai toleransi 0. Semua "0 piksel berbeda" di Task 1 sampai Task 9 berarti "tidak ada selisih di atas toleransi bawaan".)*
 
 Dasar dibuat sesudah commit `5231897` dan sebelum Task 1 (`log-2056`, `--update-snapshots`), lalu dijalankan ulang tanpa perubahan kode untuk memastikan dasarnya stabil: 6/6 lulus (`log-2056b`). Gambar dasar ada di `F:\kost-scratch\pf-public-shots\`.
 
@@ -516,3 +516,69 @@ Keputusan pemilik 12 Desember 2026 dicatat lebih dulu: `requirements.md` K15, K1
 - `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2128`, ulang setelah perbaikan `log-2130`).
 - `npm run test:all`: unit 122/2017, emulator 49/848, EXIT 0 (`log-2131`).
 - `npm run test:e2e` penuh setelah perbaikan kode: 528/528 (`log-2132`).
+
+## Tangkapan publik sesudah Task 11 dan keterangan QR (12 Desember 2026)
+
+Dasar tetap `log-2056` dan tidak diambil ulang. Beranda dibandingkan per piksel tanpa toleransi warna; yang ditutup hanya baris periode "Paling banyak ditanyakan" (`[data-testid="most-asked-source"]`).
+
+**Temuan (`log-2134`–`log-2140`).** Beranda berbeda 1.321 piksel (360 px) dan 1.319 piksel (1280 px) di luar baris yang ditutup, hampir semuanya di keterangan QR Code "Pindai untuk membuka halaman ini". Selisih terbesar 25 dari 255 per kanal. Menghapus dua blok baru `globals.css` tidak mengubahnya (`log-2137`). Build `abd8800` di worktree scratch gagal, karena Turbopack menolak `node_modules` di luar akar ruang kerja, jadi tidak ada perbandingan dari sana (`log-2139`). Saat itu penyebabnya dilaporkan belum terbukti, dan pemilik repo menerimanya sebagai perbedaan render teks.
+
+**Penyebab yang kemudian terbukti (`log-2142`).** Ini perubahan warna, bukan perbedaan render. Piksel tergelap di teks itu persis `#1E2A2B` di dasar dan persis `#0F172A` sekarang, dan jumlah piksel berbeda sama persis (1.319) di setiap halaman yang memuatnya. Keterangan QR mewarisi warna `<body>` (`text-ink`), yang nilainya diganti di Task 1; sebelum itu hanya anak `[data-theme="public"]` yang memakai kelas warna sendiri yang memakai tinta v4. Jadi selisih ini sudah ada sejak Task 1 dan tidak terlihat oleh `toHaveScreenshot` karena toleransi bawaannya.
+
+**Keputusan pemilik repo (12 Desember 2026, K17):** tinta v4 `#0F172A` diterima untuk teks itu.
+
+**Perbandingan ketat enam tangkapan sebelum Task 12** (build `317cf88`, toleransi 0, `F:\kost-scratch\pf-strict-compare.mjs`, `log-2142`); cara lama dijalankan juga dan lulus 6/6:
+
+| Tangkapan | Area ditutup | Piksel berbeda | Letak selisih |
+| --- | --- | --- | --- |
+| beranda 360 | x 40, y 2119, 280 × 39 (10.920 px) | 1.321 | 1.319 keterangan QR; 2 di tepi ikon tombol "Tanya chatbot" (x 307–308, y 696) |
+| kamar-contoh-01 360 | — | 1.319 | keterangan QR |
+| biaya-dan-aturan 360 | — | 0 | — |
+| beranda 1280 | x 104, y 1548, 572 × 20 (11.440 px) | 1.319 | keterangan QR |
+| kamar-contoh-01 1280 | — | 1.319 | keterangan QR |
+| biaya-dan-aturan 1280 | — | 0 | — |
+
+Laporan sebelumnya bahwa tangkapan `kamar-contoh-01` sama persis dengan dasar juga keliru karena toleransi yang sama. Selisih 2 piksel di tepi ikon chat (paling besar 14 dari 255) penyebabnya tidak terbukti; di 1280 px selisih itu tidak ada.
+
+**Berkas jalur publik.** `git diff abd8800 317cf88 --stat -- web/components/catalog "web/app/(public)" web/app/layout.tsx web/lib/fonts web/next.config.ts web/package.json web/package-lock.json` kosong. Dua berkas di luar daftar itu juga dipakai halaman publik dan berubah di Task 10–11: `web/app/globals.css` (+17 baris, hanya selektor panel `[data-panel-save-bar]` dan `[data-status-toast]`) dan `web/lib/room-format.ts` (konstanta `PHOTOS_TITLE`; teks hasil `photoAltText` sama). Sejak sekarang setiap perbandingan tangkapan publik juga melaporkan `git diff abd8800 HEAD --stat` untuk jalur ini.
+
+**Worktree scratch** `F:\kost-scratch\wt-abd8800` dihapus (`log-2141`). Di dalamnya ada *junction* `web\node_modules` ke `node_modules` repo, jadi junction itu dilepas dulu tanpa rekursi, baru `git worktree remove` dijalankan tanpa `--force`; `web/node_modules` repo tetap utuh.
+
+## Task 12 — Halaman panel tanpa frame, poster, dan bagikan (12 Desember 2026)
+
+Keputusan pemilik 12 Desember 2026 dicatat lebih dulu: K17 (keterangan QR), K18 (tombol sekunder Garis biru v4 di semua panel), K19 (tombol FAQ) di `requirements.md`; PF26 di `design.md`; baru kode. Hanya kelas yang berubah; susunan, teks, dan perilaku tetap.
+
+### Yang berubah
+
+- `web/components/ui/form-styles.ts`: baru `pageTitleClass`, `sectionTitleClass`, `textAreaClass`, `outlineToneClass`, dan `narrowChoiceRowClass`; `secondaryButtonClass` memakai varian `outline` dari `button-class.ts` (`variantClass` diekspor; kelas tombol publik tidak berubah).
+- Halaman tanpa frame: `indicators-view.tsx`, `owner-summary-view.tsx`, `chat-answers-view.tsx`, `faq-manager.tsx`, `maintenance-manager.tsx`, `kost-profile-form.tsx`, `print-button.tsx`, `poster-view.tsx`, `share-available-rooms.tsx`, dan judul di `faq/page.tsx`, `perawatan/page.tsx`, `profil-kost/page.tsx`, `kamar/page.tsx`.
+- K18 di layar yang sudah diterima: `facility-fields.tsx`, `photo-manager.tsx`, `photo-list.tsx`, `activity-control.tsx`, `price-estimate-card.tsx`, `room-list.tsx` ("Tampilkan kamar nonaktif"), `load-failed.tsx`, `admin-gate.tsx` (judul).
+- K19: "Tambah FAQ" Garis selama sebuah entri diubah, tinggi tetap 48 px.
+- Dibetulkan setelah dilihat di tangkapan 360 px: "Campur" di baris "Jenis kost" Profil kost melewati kotaknya, karena Poppins lebih lebar dari huruf lama (sejak Task 2). Baris tiga pilihan memakai teks 14 px dan jarak lebih kecil di bawah 640 px.
+
+### Test
+
+- Baru `tests/panel-buttons.test.ts` (3): tombol sekunder memakai kelas varian Garis, dan tidak ada tombol, tautan, atau `summary` panel yang masih bergaris `control-line` (dibaca dari pohon JSX; ada contoh yang harus tertangkap).
+- Baru di `e2e/room-promotion.spec.ts`: "prints the poster sheet in black and white only, readable and on one page": semua teks, latar, garis, dan ikon di lembar poster hitam, putih, atau transparan saat dicetak; QR minimal 302 px; satu halaman A4; navigasi dan tombol tersembunyi.
+- Baru di `e2e/kost-faq.spec.ts` (bagian panel): "makes 'Tambah FAQ' an outline while an entry is being changed, and blue again afterwards".
+- Tambahan di `e2e/price-prediction.spec.ts`: teks tiga pilihan "Jenis kost" tetap di dalam kotaknya pada 360 px.
+
+| Penegasan lama | Padanan |
+| --- | --- |
+| `tests/room-edit-status.test.ts` "has the outlined "Status masih benar" button…" dan "shows the date and its own outlined save button…": `border-control-line`, tanpa teks `bg-primary` | `outlineToneClass` (K18) dan tanpa kelas `bg-primary` utuh; `hover:bg-primary-soft` dari varian Garis diperbolehkan |
+
+Penegasan itu diganti karena K18, sebelum gerbang dijalankan, bukan setelah gagal.
+
+**Percobaan negatif** (`log-2151`): `print:text-black` dihapus dari lembar poster; "prints the poster sheet in black and white only…" gagal seperti seharusnya. Berkas dikembalikan dari salinan `F:\kost-scratch\pf-task12-poster-view.tsx.bak` dan isinya sama persis (hash).
+
+### Selama pengerjaan
+
+- `log-2143` (unit saja) 123/2020; `log-2144` tangkapan lihat semua halaman panel di 360 dan 1280 px lalu e2e terarah `kost-faq`, `owner-insights`, `room-promotion` 22/22, termasuk ringkasan bulanan satu halaman A4.
+- `log-2145`: `tsc` gagal satu kali di test baru `e2e/price-prediction.spec.ts` (`offsetHeight` tidak ada di tipe `HTMLElement | SVGElement`); diganti `getBoundingClientRect().height`. Run e2e yang sudah dimulai dihentikan saat masih build (`log-2147`) dan diulang dari awal.
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2148`).
+- `npm run test:all`: unit 123/2020, emulator 49/848, EXIT 0 (`log-2146`).
+- `npm run test:e2e` penuh: 530/530 (`log-2149`).
+- Test dokumen (`doc-links`, `evidence-map`, `manager-guide`, `design-tokens`): 171/171 (`log-2150`).

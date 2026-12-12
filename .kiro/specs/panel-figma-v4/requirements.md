@@ -42,6 +42,9 @@
 | K14 | Ikon kolom harga memakai ikon uang, bukan petir. |
 | K15 | (12 Desember 2026) Ubah kamar: tombol Garis 44 px "Status masih benar" di bawah segmen status menyimpan ulang status tersimpan lewat aksi yang sama, sehingga waktu status diperbarui (`room-management` R4.3); notifikasinya sama dengan simpan status, tanpa "Urungkan". Segmen sama di daftar dan Ubah kamar: mengetuk status yang sudah terpilih tidak mengirim apa pun. Perilaku catatan indikator tidak diubah. |
 | K16 | (12 Desember 2026) Ubah kamar: urutan HTML dan HP Status, Foto, Data kamar, Fasilitas, Perkiraan harga, Verifikasi, Keaktifan, Sumber data; mulai 1024 px kiri Status, Foto, Data, Fasilitas dan kanan Perkiraan harga, Verifikasi, Keaktifan, Sumber data, tanpa CSS `order`, sehingga urutan fokus sama dengan urutan tampil. Koreksi frame `86:744`. |
+| K17 | (12 Desember 2026) Keterangan QR Code di beranda dan halaman kamar publik ("Pindai untuk membuka halaman ini") tetap memakai tinta v4 `#0F172A`. Teks itu mewarisi warna `<body>`, yang berubah dari `#1E2A2B` di Task 1; sebelumnya tidak terdeteksi karena toleransi warna bawaan perbandingan tangkapan. Ini satu-satunya perubahan tampilan publik akibat spec ini. Sejak sekarang tangkapan publik dibandingkan dengan toleransi 0 dan dilaporkan bersama `git diff abd8800 HEAD --stat` jalur publik. |
+| K18 | (12 Desember 2026) Tombol sekunder di semua halaman panel memakai varian Garis v4: putih, tepi 1,5 px `primary`, teks `primary`. Ini menggantikan garis `control-line` dengan teks tinta di Tambah dan Ubah kamar (Task 10 dan 11). Tombol yang merusak (Nonaktifkan, Hapus) tetap bergaris merah; chip, segmen, kolom, dan pilihan tetap memakai `control-line`. |
+| K19 | (12 Desember 2026) `/pengelola/faq`: selama sebuah entri sedang diubah, "Simpan perubahan FAQ" Biru dan "Tambah FAQ" menjadi Garis; selain itu "Tambah FAQ" Biru. Dengan begitu paling banyak satu tombol isi terlihat (R3.4). |
 
 ## Cakupan
 

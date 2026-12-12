@@ -15,6 +15,8 @@ import {
   fieldLabelClass,
   primaryButtonClass,
   secondaryButtonClass,
+  sectionTitleClass,
+  textAreaClass,
   textFieldClass,
 } from "@/components/ui/form-styles";
 import { callAction } from "@/lib/action-client";
@@ -50,8 +52,6 @@ import {
 // Mobile-first 360 px single column, >= 44 px touch targets, zero new tokens.
 
 const FIX_FIELDS_MESSAGE = "Ada isian FAQ yang perlu diperbaiki. Lihat pesan di setiap kolom.";
-const textareaClass =
-  "min-h-24 w-full min-w-0 rounded-xl border border-control-line bg-surface p-3.5 text-base text-ink disabled:bg-page disabled:text-ink-3";
 
 type FormValues = {
   topic: FaqTopic;
@@ -207,19 +207,19 @@ export function FaqManager({ entries }: { entries: readonly AdminFaqEntry[] }) {
       >
         <div>
           <dt className="text-xs font-semibold text-ink-3">Terverifikasi</dt>
-          <dd data-testid="faq-verified-count" className="text-xl font-extrabold text-available-ink">
+          <dd data-testid="faq-verified-count" className="text-xl font-bold text-available-ink">
             {verifiedActiveCount}
           </dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-ink-3">Draf</dt>
-          <dd data-testid="faq-draft-count" className="text-xl font-extrabold text-unconfirmed-ink">
+          <dd data-testid="faq-draft-count" className="text-xl font-bold text-unconfirmed-ink">
             {draftActiveCount}
           </dd>
         </div>
         <div>
           <dt className="text-xs font-semibold text-ink-3">Tidak aktif</dt>
-          <dd data-testid="faq-inactive-count" className="text-xl font-extrabold text-ink-2">
+          <dd data-testid="faq-inactive-count" className="text-xl font-bold text-ink-2">
             {inactiveEntries.length}
           </dd>
         </div>
@@ -229,7 +229,7 @@ export function FaqManager({ entries }: { entries: readonly AdminFaqEntry[] }) {
 
       {/* Add new FAQ form */}
       <section aria-labelledby="add-faq-heading" className="rounded-2xl border border-card-line bg-surface p-4">
-        <h2 id="add-faq-heading" className="text-lg font-extrabold text-ink">
+        <h2 id="add-faq-heading" className={sectionTitleClass}>
           {FAQ_ADD_BUTTON_LABEL}
         </h2>
         <p className="mt-1 text-[13px] text-ink-2">
@@ -286,7 +286,7 @@ export function FaqManager({ entries }: { entries: readonly AdminFaqEntry[] }) {
               disabled={creating}
               onChange={(event) => setForm((cur) => ({ ...cur, answer: event.target.value }))}
               placeholder="Tulis jawaban singkat dan jelas sesuai aturan kost."
-              className={textareaClass}
+              className={textAreaClass}
             />
             <span className={fieldHintClass}>
               Maksimal {MAX_FAQ_ANSWER_LENGTH} karakter. Jangan tulis nomor rekening atau data pribadi penghuni.
@@ -311,7 +311,13 @@ export function FaqManager({ entries }: { entries: readonly AdminFaqEntry[] }) {
             {formErrors.sourceNote && <p className={fieldErrorClass}>{formErrors.sourceNote}</p>}
           </div>
 
-          <button type="submit" disabled={creating} className={primaryButtonClass}>
+          {/* panel-figma-v4 K19: one filled button at a time. While an entry is
+              being changed, its "Simpan perubahan FAQ" is the blue one. */}
+          <button
+            type="submit"
+            disabled={creating}
+            className={editingId === null ? primaryButtonClass : `${secondaryButtonClass} h-12 w-full`}
+          >
             {creating ? "Menyimpan…" : FAQ_ADD_BUTTON_LABEL}
           </button>
         </form>
@@ -319,7 +325,7 @@ export function FaqManager({ entries }: { entries: readonly AdminFaqEntry[] }) {
 
       {/* Active entries */}
       <section aria-labelledby="active-faq-heading" className="space-y-3">
-        <h2 id="active-faq-heading" className="text-lg font-extrabold text-ink">
+        <h2 id="active-faq-heading" className={sectionTitleClass}>
           Daftar FAQ aktif ({activeEntries.length})
         </h2>
 
@@ -412,7 +418,7 @@ export function FaqManager({ entries }: { entries: readonly AdminFaqEntry[] }) {
                           value={editForm.answer}
                           disabled={isBusy}
                           onChange={(event) => setEditForm((cur) => ({ ...cur, answer: event.target.value }))}
-                          className={textareaClass}
+                          className={textAreaClass}
                         />
                         {editErrors.answer && <p className={fieldErrorClass}>{editErrors.answer}</p>}
                       </div>
@@ -499,7 +505,7 @@ export function FaqManager({ entries }: { entries: readonly AdminFaqEntry[] }) {
           data-testid="faq-inactive-section"
           className="space-y-3 rounded-2xl bg-inactive-bg p-4"
         >
-          <h2 id="inactive-faq-heading" className="text-base font-extrabold text-ink">
+          <h2 id="inactive-faq-heading" className={sectionTitleClass}>
             FAQ tidak aktif ({inactiveEntries.length})
           </h2>
           <p className="text-[13px] text-ink-2">

@@ -37,7 +37,7 @@ export const SESSION_UNAVAILABLE_TITLE = "Sesi belum bisa diperiksa";
 function SessionUnavailable() {
   return (
     <section role="alert" className="rounded-2xl border border-card-line bg-surface p-4 text-ink">
-      <h1 className="text-lg font-semibold">{SESSION_UNAVAILABLE_TITLE}</h1>
+      <h1 className="text-[18px] leading-[26px] font-semibold">{SESSION_UNAVAILABLE_TITLE}</h1>
       <p className="mt-2 text-sm">{AUTH_UNAVAILABLE_MESSAGE}</p>
       <p className="mt-2 text-sm">Muat ulang halaman ini untuk mencoba lagi.</p>
       {/* panel-figma-v4 [turunan PF14]: the old header always held "Keluar";

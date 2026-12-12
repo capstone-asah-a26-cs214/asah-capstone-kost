@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
+import { buttonClass } from "@/components/ui/button-class";
+import { fieldLabelClass, pageTitleClass, sectionTitleClass, textFieldClass } from "@/components/ui/form-styles";
 import {
   dataRecordedSinceText,
   formatPercentId,
@@ -44,10 +46,7 @@ import { acLabel, formatClickPeriod, HOUSE_LABELS } from "@/lib/room-format";
 // R1.3 to R1.8, R2.7, R3.1, R3.2, R5.1; BI2, BI3, BI7, BI8). Zero new color
 // tokens/pairs; filter form uses plain GET so it works without JavaScript.
 
-const SELECT_CLASS =
-  "min-h-11 w-full rounded-xl border border-control-line bg-surface px-3 text-sm font-medium text-ink";
-const OUTLINE_LINK_CLASS =
-  "inline-flex min-h-11 items-center justify-center rounded-xl border border-control-line bg-surface px-4 text-sm font-semibold text-ink";
+const OUTLINE_LINK_CLASS = buttonClass({ variant: "outline", size: "md" });
 
 type Props = {
   filter: IndicatorFilter;
@@ -68,7 +67,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-[26px] leading-tight font-extrabold text-ink">
+        <h1 className={pageTitleClass}>
           {INDICATOR_PAGE_TITLE}
         </h1>
         <p className="text-sm text-ink-2">
@@ -85,7 +84,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1">
-            <label htmlFor="ind-rumah" className="block text-xs font-semibold text-ink-2">
+            <label htmlFor="ind-rumah" className={fieldLabelClass}>
               Rumah
             </label>
             <select
@@ -98,7 +97,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
                     ? HOUSE_FILTER_VALUES.back
                     : ""
               }
-              className={SELECT_CLASS}
+              className={textFieldClass}
             >
               <option value="">Semua rumah</option>
               <option value={HOUSE_FILTER_VALUES.front}>Rumah depan</option>
@@ -107,7 +106,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="ind-ac" className="block text-xs font-semibold text-ink-2">
+            <label htmlFor="ind-ac" className={fieldLabelClass}>
               AC
             </label>
             <select
@@ -120,7 +119,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
                     ? AC_FILTER_VALUES.no
                     : ""
               }
-              className={SELECT_CLASS}
+              className={textFieldClass}
             >
               <option value="">Semua</option>
               <option value={AC_FILTER_VALUES.yes}>AC</option>
@@ -129,14 +128,14 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="ind-periode" className="block text-xs font-semibold text-ink-2">
+            <label htmlFor="ind-periode" className={fieldLabelClass}>
               Periode
             </label>
             <select
               id="ind-periode"
               name={INDICATOR_FILTER_PARAMS.period}
               defaultValue={periodParamValue(filter.periodMonths)}
-              className={SELECT_CLASS}
+              className={textFieldClass}
             >
               {INDICATOR_PERIOD_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -150,7 +149,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
         <div className="flex flex-wrap gap-3">
           <button
             type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-bold text-surface hover:bg-primary-strong"
+            className={buttonClass({ variant: "primary", size: "md" })}
           >
             {INDICATOR_APPLY_FILTER_LABEL}
           </button>
@@ -164,7 +163,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
 
       {/* Fitur 1 — Keterisian & kamar kosong */}
       <section aria-labelledby="occupancy-title" className="space-y-4">
-        <h2 id="occupancy-title" className="text-lg font-extrabold text-ink">
+        <h2 id="occupancy-title" className={sectionTitleClass}>
           {INDICATOR_OCCUPANCY_TITLE}
         </h2>
 
@@ -207,7 +206,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
                 <p className="text-xs font-semibold tracking-wide text-ink-3 uppercase">
                   Kamar kosong terlama
                 </p>
-                <p className="text-base font-extrabold text-ink">
+                <p className="text-base font-bold text-ink">
                   {occupancy.longestVacantRoom.code} ({occupancy.longestVacantRoom.roomType})
                 </p>
                 <p className="text-sm font-semibold text-primary">
@@ -303,7 +302,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
       {/* Fitur 2 — Sumber promosi & minat saringan (30 hari terakhir) */}
       <section aria-labelledby="traffic-title" className="space-y-4">
         <div>
-          <h2 id="traffic-title" className="text-lg font-extrabold text-ink">
+          <h2 id="traffic-title" className={sectionTitleClass}>
             {INDICATOR_TRAFFIC_TITLE}
           </h2>
           <p className="text-[13px] text-ink-3">{periodLabel}</p>
@@ -376,7 +375,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
       {/* Aktivitas chatbot (30 hari terakhir, spec 11 R7.5) */}
       <section aria-labelledby="chatbot-indicators-title" className="space-y-4">
         <div>
-          <h2 id="chatbot-indicators-title" className="text-lg font-extrabold text-ink">
+          <h2 id="chatbot-indicators-title" className={sectionTitleClass}>
             {INDICATOR_CHATBOT_TITLE}
           </h2>
           <p className="text-[13px] text-ink-3">{chatPeriodLabel}</p>
@@ -400,7 +399,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
                 className="space-y-1 rounded-2xl border border-card-line bg-surface p-4"
               >
                 <p className="text-xs font-semibold text-ink-3">Dijawab Gemini</p>
-                <p className="text-xl font-extrabold text-primary">
+                <p className="text-xl font-bold text-primary">
                   {formatPercentId(chatSummary.generativeRate)}
                 </p>
                 <p className="text-xs text-ink-2">
@@ -412,7 +411,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
                 className="space-y-1 rounded-2xl border border-card-line bg-surface p-4"
               >
                 <p className="text-xs font-semibold text-ink-3">FAQ / fallback</p>
-                <p className="text-xl font-extrabold text-ink">
+                <p className="text-xl font-bold text-ink">
                   {formatPercentId(chatSummary.fallbackOrFaqRate)}
                 </p>
                 <p className="text-xs text-ink-2">
@@ -458,7 +457,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
       {/* Topik chatbot yang belum terjawab (30 hari terakhir, spec owner-insights R3.5 to R3.7) */}
       <section aria-labelledby="unanswered-topics-title" className="space-y-4">
         <div>
-          <h2 id="unanswered-topics-title" className="text-lg font-extrabold text-ink">
+          <h2 id="unanswered-topics-title" className={sectionTitleClass}>
             {INDICATOR_UNANSWERED_TITLE}
           </h2>
           <p className="text-[13px] text-ink-3">{chatPeriodLabel}</p>
@@ -505,7 +504,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
 
       {/* Fitur 3 — Unduh data CSV */}
       <section aria-labelledby="download-title" className="space-y-3">
-        <h2 id="download-title" className="text-lg font-extrabold text-ink">
+        <h2 id="download-title" className={sectionTitleClass}>
           {INDICATOR_DOWNLOAD_TITLE}
         </h2>
         <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
