@@ -742,3 +742,11 @@ Test baru `e2e/outline-hover.spec.ts`, dengan tetikus: setiap tombol Garis yang 
 - Percobaan negatif (`log-2192`): tanpa `lg:hover:text-surface` teks "Cari kamar" menjadi `rgb(29, 78, 216)` di atas latar yang sama, dan tanpa `group-enabled:` "Pilih foto" nonaktif ikut biru; kedua test gagal. Berkas dikembalikan dan sama persis dengan salinannya.
 
 Hasil: tsc dan lint EXIT 0 (`log-2193`); `test:all` unit 123/2023, emulator 49/848 (`log-2194`); e2e penuh 563/563 (`log-2195`).
+
+## Task 19 — T13-8: angka tabel Indikator (12 Desember 2026)
+
+- `indicators-view.tsx`: `tabular-nums` di keempat tabel dan di jumlah pemakaian saringan. Semua kolom angka sudah rata kanan sebelumnya; sekarang dijaga test. Gulir di dalam kartu di 360 px tidak berubah.
+- **`tabular-nums` belum terlihat hasilnya.** Berkas Poppins yang disajikan `next/font/google` tidak memuat angka berlebar sama. Diukur di browser pada keempat berkas Latin (`log-2196`): misalnya satu berkas memberi "1" 32,0 dan "4" 62,9 (per 100 px huruf), sama persis dengan dan tanpa `tabular-nums`. Jadi digit antarbaris belum sejajar. Huruf tidak diganti; bila ingin benar-benar sejajar, perlu keputusan tentang huruf untuk angka. Harga di halaman publik (`tabular-nums` sejak `public-redesign`) punya keterbatasan yang sama.
+- Test baru di `e2e/owner-insights.spec.ts`, di 360 dan 1280 px: setiap kolom sesudah kolom pertama di keempat tabel rata kanan, `tabular-nums` terpasang, tabel berada di dalam kartunya, dan di 360 px tabel keterisian masih bisa digulir di dalam kartu tanpa gulir halaman. Percobaan negatif tidak dijalankan untuk test ini.
+
+Hasil: `owner-insights.spec.ts` 8/8 (`log-2197`); tsc dan lint EXIT 0 (`log-2198`); `test:all` unit 123/2023, emulator 49/848 (`log-2199`); e2e penuh 565/565 (`log-2200`). Tanpa kegagalan.

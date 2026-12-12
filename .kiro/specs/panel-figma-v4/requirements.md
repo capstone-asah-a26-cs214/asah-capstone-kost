@@ -273,7 +273,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **14.1** THE Indikator, Ringkasan, Chatbot, FAQ (Biaya & aturan), Perawatan, Bagikan, Poster, dan Profil kost SHALL hanya berubah pada layout (R5), token, huruf, dan varian tombol v4. Susunan, teks, perilaku, dan test perilakunya tetap (K1).
+- **14.1** THE Indikator, Ringkasan, Chatbot, FAQ (Biaya & aturan), Perawatan, Bagikan, Poster, dan Profil kost SHALL hanya berubah pada layout (R5), token, huruf, dan varian tombol v4. Susunan, teks, perilaku, dan test perilakunya tetap (K1). Kolom angka di tabel Indikator rata kanan dengan `tabular-nums`; tabel yang lebih lebar dari kartunya di 360 px tetap digulir di dalam kartu (K20, T13-8).
 - **14.2** THE tombol cetak poster (`print-button.tsx`) dan tombol "Salin teks" (`share-available-rooms.tsx`) SHALL bergaya Biru (K12).
 - **14.3** THE ikon situs `web/app/icon.svg` SHALL memakai biru `primary` (K12). *(Dikerjakan di Task 1, karena `web/tests/site-icon.test.ts` mengikat warna ikon ke token, dan `accent` menjadi kuning di Task 1.)*
 - **14.4** WHEN poster atau ringkasan bulanan dicetak, THE hasil cetak SHALL tetap hitam putih tanpa navigasi, seperti sekarang.

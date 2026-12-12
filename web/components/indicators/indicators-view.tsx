@@ -221,7 +221,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
 
             <div className="rounded-2xl border border-card-line bg-surface p-4">
               <div className="overflow-x-auto">
-                <table data-testid="occupancy-table" className="w-full text-left text-sm">
+                <table data-testid="occupancy-table" className="w-full text-left text-sm tabular-nums">
                   <thead>
                     <tr className="border-b border-card-line text-xs text-ink-3">
                       <th className="py-2 pr-3 font-semibold">Bulan</th>
@@ -310,7 +310,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
 
         <div className="rounded-2xl border border-card-line bg-surface p-4">
           <div className="overflow-x-auto">
-            <table data-testid="traffic-source-table" className="w-full text-left text-sm">
+            <table data-testid="traffic-source-table" className="w-full text-left text-sm tabular-nums">
               <thead>
                 <tr className="border-b border-card-line text-xs text-ink-3">
                   <th className="py-2 pr-3 font-semibold">Sumber</th>
@@ -355,7 +355,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
                 className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
               >
                 <dt className="text-ink-2">{item.label}</dt>
-                <dd data-testid="filter-usage-count" className="font-bold text-ink">
+                <dd data-testid="filter-usage-count" className="text-right font-bold text-ink tabular-nums">
                   {item.count}
                 </dd>
               </div>
@@ -422,7 +422,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
 
             <div className="rounded-2xl border border-card-line bg-surface p-4">
               <div className="overflow-x-auto">
-                <table data-testid="chatbot-intent-table" className="w-full text-left text-sm">
+                <table data-testid="chatbot-intent-table" className="w-full text-left text-sm tabular-nums">
                   <thead>
                     <tr className="border-b border-card-line text-xs text-ink-3">
                       <th className="py-2 pr-3 font-semibold">Kategori pertanyaan (intent)</th>
@@ -469,7 +469,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table data-testid="unanswered-topics-table" className="w-full text-left text-sm">
+              <table data-testid="unanswered-topics-table" className="w-full text-left text-sm tabular-nums">
                 <thead>
                   <tr className="border-b border-card-line text-xs text-ink-3">
                     <th className="py-2 pr-3 font-semibold">Topik terdekat</th>

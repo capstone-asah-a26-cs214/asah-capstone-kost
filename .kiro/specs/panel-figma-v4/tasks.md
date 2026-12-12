@@ -125,8 +125,10 @@ Satu commit per task. Aturan centang sama dengan di atas. Tanpa deploy.
   - Requirement: R3.1, R4.2, R17.1, R17.2. Asumsi: PF30.
   - Berkas panel dan bersama: `web/components/ui/button-class.ts`, `rooms/room-list.tsx`, `rooms/photo-manager.tsx`. Berkas publik: `catalog/chat-widget.tsx`, `catalog/room-filter-form.tsx`.
   - Test: `e2e/outline-hover.spec.ts` (panel dan publik, dengan tetikus); test publik `chat-widget.test.ts` dan `public-button.test.ts`.
-- [ ] **Task 19 — T13-8: angka tabel Indikator rata kanan dengan `tabular-nums`**
-  - Requirement: R14.1.
+- [x] **Task 19 — T13-8: angka tabel Indikator rata kanan dengan `tabular-nums`**
+  - Requirement: R14.1. Asumsi: PF31.
+  - Berkas: `web/components/indicators/indicators-view.tsx`.
+  - Test: di 360 dan 1280 px setiap kolom angka rata kanan dan memakai `tabular-nums`, dan tabel lebar digulir di dalam kartunya (`e2e/owner-insights.spec.ts`).
 - [ ] **Task 20 — T13-9: `touch-action` dan warna sorot ketuk di akar**
   - Requirement: R4.6, R17.1.
 - [ ] **Task 21 — T13-10 dan kode kamar tidak terpecah, tangkapan panduan, penutup**

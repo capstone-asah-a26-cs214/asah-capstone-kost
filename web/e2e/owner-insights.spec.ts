@@ -371,4 +371,48 @@ test.describe("/pengelola/indikator unanswered topics (R3.5 to R3.7)", () => {
     await page.goto("/pengelola/indikator");
     await expect(page.getByTestId("unanswered-topics-empty")).toBeVisible();
   });
+
+  // panel-figma-v4 Task 19 (R14.1, K20, T13-8; [turunan PF31]). The Poppins
+  // files have no equal-width digits, so this checks the style, not the width
+  // of the digits (docs/testing/panel-figma-v4.md, Task 19).
+  for (const width of [360, 1280]) {
+    test(`the numbers of every table are right aligned with tabular-nums, and a wide table scrolls inside its card, at ${width} px (T13-8)`, async ({
+      page,
+      context,
+    }) => {
+      await seedSummaryData();
+      await signInAsManager(context);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/pengelola/indikator");
+      await expect(page.getByTestId("unanswered-topics-table")).toBeVisible();
+      for (const id of ["occupancy-table", "traffic-source-table", "chatbot-intent-table", "unanswered-topics-table"]) {
+        const table = page.getByTestId(id);
+        const look = await table.evaluate((el) => {
+          const scroller = el.parentElement as HTMLElement;
+          const card = scroller.parentElement as HTMLElement;
+          return {
+            rows: el.querySelectorAll("tbody tr").length,
+            numbers: getComputedStyle(el).fontVariantNumeric,
+            // The heading and the cells of every column after the first.
+            aligned: Array.from(new Set(Array.from(el.querySelectorAll("tr > :not(:first-child)"), (cell) => getComputedStyle(cell).textAlign))),
+            overflow: getComputedStyle(scroller).overflowX,
+            inside: scroller.getBoundingClientRect().right <= card.getBoundingClientRect().right + 0.5,
+          };
+        });
+        expect(look.rows, id).toBeGreaterThan(0);
+        expect(look, id).toMatchObject({ numbers: "tabular-nums", aligned: ["right"], overflow: "auto", inside: true });
+      }
+      for (const count of await page.getByTestId("filter-usage-count").all()) {
+        await expect(count).toHaveCSS("font-variant-numeric", "tabular-nums");
+        await expect(count).toHaveCSS("text-align", "right");
+      }
+      await expectNoHorizontalOverflow(page, width);
+      if (width === 360) {
+        // The widest table still scrolls in place at 360 px.
+        const scroller = page.getByTestId("occupancy-table").locator("..");
+        expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+        expect(await scroller.evaluate((el) => ((el.scrollLeft = 1000), el.scrollLeft))).toBeGreaterThan(0);
+      }
+    });
+  }
 });

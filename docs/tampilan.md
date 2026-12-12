@@ -529,6 +529,7 @@ Diterima:
 - Status yang diubah dari daftar tidak membawa tanggal tersedia; tanggal diisi di halaman Ubah kamar (K5).
 - Lebar isi 640 dan 960 px dan batas 1024 px adalah **[asumsi K11]**.
 - Daftar kamar baru berkolom mulai 1200 px; di 1024–1199 px barisnya berupa kartu seperti di bawah 1024 px (K20, **[turunan PF27]**).
+- Angka tabel Indikator rata kanan dengan `tabular-nums` (K20), tetapi berkas Poppins dari Google Fonts tidak memuat angka berlebar sama, jadi digit antarbaris belum sejajar persis ("1" sekitar setengah lebar "4"; **[turunan PF31]**). Harga di halaman publik memakai kelas yang sama dengan keterbatasan yang sama.
 
 Perilaku lama, tidak diperbaiki (K20):
 
@@ -536,10 +537,9 @@ Perilaku lama, tidak diperbaiki (K20):
 - T13-6: setelah isian ditolak, fokus tidak pindah ke kolom pertama yang salah; di FAQ dan Perawatan pesan kolom juga tidak terhubung ke kolomnya. Pesannya tetap terlihat.
 - T13-7: "Nonaktifkan" pada entri FAQ langsung berlaku tanpa konfirmasi; bisa dikembalikan dengan "Aktifkan kembali".
 
-Akan diperbaiki (K20, Task 19–21):
+Akan diperbaiki (K20, Task 20–21):
 
 - T13-10: di 360 px label "Belum terkonfirmasi" di kotak status beranda berakhir 1,1 px dari tepi kartu.
-- T13-8: angka tabel Indikator tanpa `tabular-nums`.
 - T13-9: `touch-action` dan warna sorot ketuk hanya di halaman publik.
 
 ## Keputusan pemilik repo (23 November 2026)
