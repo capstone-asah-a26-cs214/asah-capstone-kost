@@ -750,3 +750,13 @@ Hasil: tsc dan lint EXIT 0 (`log-2193`); `test:all` unit 123/2023, emulator 49/8
 - Test baru di `e2e/owner-insights.spec.ts`, di 360 dan 1280 px: setiap kolom sesudah kolom pertama di keempat tabel rata kanan, `tabular-nums` terpasang, tabel berada di dalam kartunya, dan di 360 px tabel keterisian masih bisa digulir di dalam kartu tanpa gulir halaman. Percobaan negatif tidak dijalankan untuk test ini.
 
 Hasil: `owner-insights.spec.ts` 8/8 (`log-2197`); tsc dan lint EXIT 0 (`log-2198`); `test:all` unit 123/2023, emulator 49/848 (`log-2199`); e2e penuh 565/565 (`log-2200`). Tanpa kegagalan.
+
+## Task 20 — T13-9: sentuh di akar (12 Desember 2026)
+
+- `app/globals.css`: warna sorot ketuk (`primary` 15%) di `html` dan `touch-action: manipulation` pada semua kontrol, tanpa `[data-theme="public"]` (PF32). Nilai di halaman publik sama seperti sebelumnya. Di `app/(public)/layout.tsx` hanya komentar yang dibetulkan.
+- Test lama yang diganti: `tests/design-tokens.test.ts` "keeps primary at 15% as the public tap highlight" memeriksa selektor publik; sekarang memeriksa kedua aturan di akar dan memastikan masing-masing hanya ada satu.
+- Test baru `e2e/touch-controls.spec.ts`: setiap kontrol di halaman masuk, sepuluh halaman panel, dan tiga halaman publik punya kedua nilai itu. Test publik `responsive-public.spec.ts` yang memeriksa peluncur chat lulus tanpa diubah.
+
+Hasil: `touch-controls.spec.ts` 2/2 (`log-2201`); tsc dan lint EXIT 0 (`log-2202`); unit 123/2023 (`log-2203`); e2e penuh 567/567 (`log-2204`).
+
+`log-2203`: satu test emulator gagal, 847 lulus: `tests/emulator/owner-insights.test.ts` "lists the latest 50 answers, newest first" mengharapkan "Jawaban 51" dan menerima "Jawaban 50". Daftarnya diurutkan menurut `createdAt`; dugaannya dua jawaban tercatat di milidetik yang sama. Test dan modulnya tidak disentuh Task 20 (perubahannya hanya CSS). Test emulator diulang penuh tanpa perubahan test: 848/848 (`log-2206`; saat itu kode Task 21 sudah ada di folder kerja).

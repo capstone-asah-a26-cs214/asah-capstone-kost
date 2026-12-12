@@ -119,7 +119,7 @@ Acceptance criteria:
 - **4.3** THE lingkaran hiasan `#3B82F6` di kepala beranda HP dan kartu Promosikan SHALL tidak berada di belakang teks, karena putih di atas warna itu hanya 3,68:1. Ikon putih di atasnya diperbolehkan (3:1).
 - **4.4** THE teks panel SHALL berukuran minimal 12 px.
 - **4.5** THE penanda fokus keyboard di semua halaman SHALL berupa garis 3 px tinta dengan jarak 2 px, dan garis putih di atas latar biru dan navy, dari satu aturan `:focus-visible` akar. Penanda fokus tidak memakai kuning.
-- **4.6** THE setiap tautan dan tombol mandiri di panel SHALL memiliki target sentuh minimal 44 × 44 px, termasuk tab navigasi bawah, butir menu samping, baris menu "Lainnya", chip, pilihan segmen, tombol ikon (Kembali, panah baris, ubah, tutup notifikasi, Keluar, tampilkan kata sandi), dan "Urungkan". Tautan di dalam kalimat dikecualikan.
+- **4.6** THE setiap tautan dan tombol mandiri di panel SHALL memiliki target sentuh minimal 44 × 44 px, termasuk tab navigasi bawah, butir menu samping, baris menu "Lainnya", chip, pilihan segmen, tombol ikon (Kembali, panah baris, ubah, tutup notifikasi, Keluar, tampilkan kata sandi), dan "Urungkan". Tautan di dalam kalimat dikecualikan. Kontrol panel memakai `touch-action: manipulation` dan warna sorot ketuk `primary` 15%, dari aturan akar yang sama dengan halaman publik (K20, T13-9).
 
 ## Requirement 5 — Layout dan navigasi
 

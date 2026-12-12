@@ -129,7 +129,9 @@ Satu commit per task. Aturan centang sama dengan di atas. Tanpa deploy.
   - Requirement: R14.1. Asumsi: PF31.
   - Berkas: `web/components/indicators/indicators-view.tsx`.
   - Test: di 360 dan 1280 px setiap kolom angka rata kanan dan memakai `tabular-nums`, dan tabel lebar digulir di dalam kartunya (`e2e/owner-insights.spec.ts`).
-- [ ] **Task 20 — T13-9: `touch-action` dan warna sorot ketuk di akar**
-  - Requirement: R4.6, R17.1.
+- [x] **Task 20 — T13-9: `touch-action` dan warna sorot ketuk di akar**
+  - Requirement: R4.6, R17.1. Asumsi: PF32.
+  - Berkas: `web/app/globals.css`, komentar di `web/app/(public)/layout.tsx`.
+  - Test: `tests/design-tokens.test.ts` dan `e2e/touch-controls.spec.ts` (setiap kontrol di halaman panel, halaman masuk, dan halaman publik).
 - [ ] **Task 21 — T13-10 dan kode kamar tidak terpecah, tangkapan panduan, penutup**
   - Requirement: R4.6, R16.2, R18.4.

@@ -6,9 +6,10 @@ import { MAIN_CONTENT_ID, SKIP_TO_MAIN_LABEL } from "@/lib/skip-link";
 // rendered inside them (public-refresh R2.5, R2.6; public-redesign R2.5). The
 // colours are the root tokens of globals.css, which became the v4 values in
 // panel-figma-v4 Task 1 (R1.2), so this wrapper overrides none; it keeps
-// `data-theme="public"` for the public-only CSS rules (tap highlight,
-// touch-action, scroll padding). Poppins (public-figma-v4 R1.2) comes from the
-// root layout since panel-figma-v4 Task 2; `font-public` reads it.
+// `data-theme="public"` for the public-only CSS rules (scroll padding; the tap
+// highlight and touch-action moved to the root in panel-figma-v4 Task 20).
+// Poppins (public-figma-v4 R1.2) comes from the root layout since
+// panel-figma-v4 Task 2; `font-public` reads it.
 // public-redesign R13.6: the first focusable element is the skip link, hidden
 // until focused. R13.7: the browser bar takes the white of the header; the
 // manager panel sets no theme colour (R11.4).

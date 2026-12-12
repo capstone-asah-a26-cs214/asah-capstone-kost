@@ -88,14 +88,16 @@
     outline-color: var(--color-surface);
   }
 
-  /* public-redesign R13.7: no double-tap zoom delay on public controls, and a
-     deliberate tap highlight instead of the browser default: `primary` at 15%
-     (public-figma-v4 Task 21, owner 11 December 2026). */
-  [data-theme="public"] {
+  /* No double-tap zoom delay on any control, and a deliberate tap highlight
+     instead of the browser default: `primary` at 15% (public-redesign R13.7;
+     public-figma-v4 Task 21, owner 11 December 2026). On the public pages
+     only until panel-figma-v4 Task 20 (K20, T13-9) moved both to the root,
+     so the manager panel has them too. */
+  html {
     -webkit-tap-highlight-color: rgb(37 99 235 / 0.15);
   }
 
-  [data-theme="public"] :is(a, button, summary, label, input, select, textarea) {
+  :is(a, button, summary, label, input, select, textarea) {
     touch-action: manipulation;
   }
 }

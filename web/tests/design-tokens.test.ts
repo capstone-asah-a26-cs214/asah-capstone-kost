@@ -306,8 +306,13 @@ describe("focus indicator and status pill (panel-figma-v4 R4.5, PF8)", () => {
     expect(globalsCss.indexOf("\nspan[data-status] {")).toBeGreaterThan(layerEnd);
   });
 
-  it("keeps primary at 15% as the public tap highlight (public-redesign R13.7; public-figma-v4 Task 21)", () => {
-    expect(globalsCss).toMatch(/\[data-theme="public"\] \{\s*-webkit-tap-highlight-color: rgb\(37 99 235 \/ 0\.15\);/);
+  // At the root since panel-figma-v4 Task 20 (K20, T13-9), so the panel has
+  // them too; it was `[data-theme="public"]` before, with the same values.
+  it("sets primary at 15% as the tap highlight and touch-action: manipulation at the root, for the public pages and the panel (public-redesign R13.7; public-figma-v4 Task 21)", () => {
+    expect(globalsCss).toMatch(/\n {2}html \{\s*-webkit-tap-highlight-color: rgb\(37 99 235 \/ 0\.15\);/);
+    expect(globalsCss).toMatch(/\n {2}:is\(a, button, summary, label, input, select, textarea\) \{\s*touch-action: manipulation;/);
+    expect(globalsCss.match(/^\s*-webkit-tap-highlight-color:/gm)).toHaveLength(1);
+    expect(globalsCss.match(/^\s*touch-action:/gm)).toHaveLength(1);
   });
 });
 
