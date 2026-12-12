@@ -165,6 +165,39 @@ test.describe("changing a status from the room list (panel-figma-v4 R11)", () =>
     expect(await statusEvents("CONTOH-03")).toHaveLength(2);
   });
 
+  // [turunan PF34]: the page data requested after the first save is held back
+  // until the undo is done, so the row never hears of the status in between.
+  test("Urungkan before the page has refreshed shows the earlier status again (R11.6)", async ({ page, context }) => {
+    await signInAsManager(context);
+    await openList(page);
+    let release = () => {};
+    const undone = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = 0;
+    await page.route(
+      (url) => url.pathname === "/pengelola/kamar",
+      async (route) => {
+        if (route.request().method() === "GET" && route.request().headers()["rsc"]) {
+          held += 1;
+          await undone;
+        }
+        await route.continue();
+      },
+    );
+
+    await choose(page, "CONTOH-03", "Tersedia");
+    await expect(option(page, "CONTOH-03", "Tersedia")).toHaveAttribute("aria-checked", "true");
+    await undoButton(page).click();
+    await expect(notice(page)).toContainText("Status CONTOH-03 dikembalikan ke Terisi.");
+    expect(held).toBeGreaterThan(0);
+    await expect(option(page, "CONTOH-03", "Terisi")).toHaveAttribute("aria-checked", "true");
+    release();
+    await page.waitForLoadState("networkidle");
+    await expect(option(page, "CONTOH-03", "Terisi")).toHaveAttribute("aria-checked", "true");
+    expect((await roomDocument("CONTOH-03")).status).toBe("occupied");
+  });
+
   test("Urungkan leaves out a date that has passed, and the notice says so (R11.7)", async ({ page, context }) => {
     const past = wibDaysFromNow(-3);
     await updateRoomDocument("CONTOH-03", { availableFrom: past });

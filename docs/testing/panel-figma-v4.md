@@ -795,3 +795,14 @@ Halaman publik (R17):
 - Enam tangkapan, toleransi 0, hanya baris periode yang ditutup, terhadap keadaan sebelum Task 15: 0 piksel berbeda di keenamnya (`log-2214`, `log-2215`).
 - Terhadap dasar `log-2056`: selisihnya sama dengan yang dicatat di Task 14, yaitu 1.319 piksel keterangan QR (K17) di beranda dan halaman kamar, ditambah 2 piksel ikon "Tanya chatbot" di beranda 360 px; `/biaya-dan-aturan` 0 (`log-2217`).
 - `git diff abd8800 --stat` untuk jalur publik (`components/catalog`, `app/(public)`, `app/layout.tsx`, `lib/fonts`, `next.config.ts`, `package.json`, `package-lock.json`): `app/(public)/layout.tsx` (komentar, Task 20), `chat-widget.tsx`, dan `room-filter-form.tsx` (Task 18).
+
+## Sesudah Task 21 — "Urungkan" yang cepat menampilkan status lama (PF34, 13 Desember 2026)
+
+Ditemukan oleh e2e penuh Task 21 (`log-2220`), di luar daftar K20, dan diperbaiki di commit terpisah.
+
+- Gejala: setelah "Urungkan", notifikasi berkata "dikembalikan ke Terisi", tetapi segmen tetap "Tersedia" sampai halaman dimuat ulang. Data di Firestore benar.
+- Seberapa sering: test R11.6 diulang 40 kali, 7 gagal (`log-2222`); dengan `use-room-status-save.ts` dan `status-toast.tsx` dari commit Task 20, 3 dari 40 gagal (`log-2223`). Jadi bug ini sudah ada sejak Task 9.
+- Sebab: pilihan di layar hanya dibuang saat status dari server berubah. Bila "Urungkan" mendahului muat ulang pertama, statusnya tidak pernah berubah.
+- Perbaikan: satu baris di `use-room-status-save.ts`.
+- Test baru di `e2e/room-list-status.spec.ts`, "Urungkan before the page has refreshed shows the earlier status again (R11.6)", menahan muat ulang sampai "Urungkan" selesai. Tanpa perbaikan gagal (`log-2224`). Dengan perbaikan, kedua test R11.6 diulang 40 kali: 80/80, dan berkasnya 11/11 (`log-2225`). Tidak ada test lama yang diubah.
+- Gerbang, dengan kode Task 21 dan perbaikan ini: tsc dan lint EXIT 0 (`log-2226`); unit 124/2028 dan emulator 49/848 (`log-2227`); e2e penuh 577/577 (`log-2228`).

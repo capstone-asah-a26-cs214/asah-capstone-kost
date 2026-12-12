@@ -72,6 +72,10 @@ export function useRoomStatusSave(code: string, status: RoomStatus, availableFro
       const { input, dateDropped } = undoStatusInput(code, previous, wibDateOf(new Date()));
       const answer = await callAction(setRoomStatusAction, input);
       if (!answer.ok) return { notice: statusErrorNotice(answer.error), retry: true };
+      // Without this a quick undo kept the undone choice on the screen: the
+      // arguments go from the earlier status to the same status, so nothing
+      // above drops it ([turunan PF34]).
+      setChosen(input.status);
       router.refresh();
       return {
         notice: {
