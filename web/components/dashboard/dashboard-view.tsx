@@ -25,7 +25,8 @@ import type { WhatsappClickTotal } from "@/lib/whatsapp-click-total";
 //
 // Order on a phone: the H1, the three status boxes, the "Klik WhatsApp"
 // card, the total with the times, "Perlu perhatian", "Aksi cepat",
-// "Paling banyak ditanyakan", and "Promosikan kamar tersedia". From 1024 px
+// "Paling banyak ditanyakan", and "Promosikan kamar tersedia" (only with an
+// available catalogue room). From 1024 px
 // the heading row holds "Tambah kamar" (Biru Sedang), the WhatsApp card is
 // the fourth box of the row, "Aksi cepat" is hidden, and the "Kamar" card
 // lists the six latest catalogue rooms (Task 7). panel-figma-v4 R8.1 (K7): the passed-date reminder,
@@ -238,7 +239,9 @@ export function DashboardView({
           <AttentionCard items={items} />
           <QuickActions />
           <PanelMostAsked result={extras.mostAsked} />
-          <PromoteCard />
+          {/* K20, T13-1 ([turunan PF28]): nothing to promote without an
+              available catalogue room, the number of the "Tersedia" box. */}
+          {summary.catalog.byStatus.available > 0 ? <PromoteCard /> : null}
         </div>
       </div>
     </section>

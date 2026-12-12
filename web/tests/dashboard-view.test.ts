@@ -327,6 +327,21 @@ describe("DashboardView without active rooms (R5.2, D4; panel-figma-v4 R7.8)", (
     expect(cta?.[1]).toBe(ADD_ROOM_TEXT);
   });
 
+  // panel-figma-v4 R9.4, K20, T13-1 ([turunan PF28]).
+  it("shows Promosikan only with an available catalogue room, and keeps Bagikan and Poster in Aksi cepat", () => {
+    const byStatus = (available: number, unconfirmed: number, occupied: number) =>
+      summary({ total: available + unconfirmed + occupied, catalog: { byStatus: { available, unconfirmed, occupied }, drafts: 1 } });
+    for (const [value, shown] of [
+      [EMPTY, false],
+      [byStatus(0, 2, 1), false],
+      [byStatus(1, 0, 0), true],
+    ] as const) {
+      const html = render(value);
+      expect(html.includes('data-testid="promote-card"')).toBe(shown);
+      expect(html.match(/data-testid="quick-action"/g)).toHaveLength(4);
+    }
+  });
+
   it("still lists the drafts in Perlu perhatian, so no catalogue room does not read as no rooms (room-management R12.6; panel-figma-v4 R8.5)", () => {
     const html = render({ ...EMPTY, hiddenRooms: [{ code: "CONTOH-06", kind: "draft" }] });
     expect(byTestId(html, "no-active-rooms")).toEqual([NO_ACTIVE_ROOMS_TEXT]);

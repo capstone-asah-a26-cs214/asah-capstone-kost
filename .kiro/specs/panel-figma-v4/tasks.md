@@ -113,8 +113,10 @@ Satu commit per task. Aturan centang sama dengan di atas. Tanpa deploy.
   - Requirement: R10.7. Asumsi: PF27.
   - Berkas: `web/components/rooms/room-list.tsx`, `web/app/pengelola/(panel)/kamar/page.tsx`.
   - Test: di 1024, 1100, 1152, dan 1200 px setiap kode satu baris, harga tidak menimpa segmen, dan tidak ada isi yang keluar dari barisnya (`e2e/room-list-filter.spec.ts`); pengecualian T13-2 dihapus dari `panel-one-filled-button.spec.ts`.
-- [ ] **Task 16 — T13-1: kartu Promosikan hanya bila ada kamar tersedia**
-  - Requirement: R9.4, R3.4.
+- [x] **Task 16 — T13-1: kartu Promosikan hanya bila ada kamar tersedia**
+  - Requirement: R9.4, R3.4. Asumsi: PF28.
+  - Berkas: `web/components/dashboard/dashboard-view.tsx`, `docs/panduan-pengelola.md`.
+  - Test: 0 kamar, kamar tanpa yang tersedia, dan satu kamar tersedia (`tests/dashboard-view.test.ts`, `e2e/dashboard.spec.ts`); pengecualian T13-1 dihapus dari `panel-one-filled-button.spec.ts`.
 - [ ] **Task 17 — T13-3: panah `<details>` tanpa animasi saat gerak dikurangi**
   - Requirement: R16.3.
 - [ ] **Task 18 — T13-4: teks tombol Garis saat disorot `primary-strong`, panel dan publik**

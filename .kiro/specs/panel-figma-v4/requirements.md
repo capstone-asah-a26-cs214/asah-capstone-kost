@@ -192,7 +192,7 @@ Acceptance criteria:
 - **9.1** THE beranda SHALL memuat kartu "Paling banyak ditanyakan" dari `getMostAskedRooms` (sumber yang sama dengan katalog), dengan keterangan sumber dan periode di layar, jumlah klik per kamar, dan keterangan bahwa itu bukan jumlah penyewa (`CLAUDE.md` bagian 7).
 - **9.2** IF belum ada klik pada periode itu, THEN THE kartu SHALL menampilkan pesan yang jelas (`MOST_ASKED_EMPTY_MESSAGE`). IF pembacaannya gagal, THEN THE kartu SHALL menampilkan pesan gagal sendiri. Hasil clustering, data simulasi, dan jumlah kamar tersedia tidak pernah dipakai sebagai gantinya.
 - **9.3** WHERE lebar layar `< 1024 px`, THE beranda SHALL memuat "Aksi cepat" berisi Tambah kamar, Bagikan, Poster, dan Lihat katalog (tab baru), masing-masing minimal 44 px.
-- **9.4** THE beranda SHALL memuat kartu "Promosikan kamar tersedia" berlatar biru dengan tombol Kuning "Bagikan" (`/pengelola/bagikan`) dan Lembut "Poster" (`/pengelola/poster`).
+- **9.4** WHERE minimal satu kamar katalog berstatus "Tersedia", THE beranda SHALL memuat kartu "Promosikan kamar tersedia" berlatar biru dengan tombol "Bagikan" (`/pengelola/bagikan`; Kuning di bawah 1024 px, Garis putih mulai 1024 px) dan Lembut "Poster" (`/pengelola/poster`). IF tidak ada kamar katalog berstatus "Tersedia", THEN THE kartu itu SHALL tidak tampil; "Bagikan" dan "Poster" tetap ada di "Aksi cepat" dan di navigasi (K20, T13-1).
 - **9.5** WHERE lebar layar `>= 1024 px` dan **Q2** disetujui, THE beranda SHALL memuat kartu "Kamar" dari bacaan kamar yang sama, sesuai `design.md` bagian 6.
 - **9.6** THE beranda SHALL tidak lagi memuat `<details>` "Tampilkan kamar nonaktif (N)"; bagian itu tetap ada di daftar kamar (R10.5).
 

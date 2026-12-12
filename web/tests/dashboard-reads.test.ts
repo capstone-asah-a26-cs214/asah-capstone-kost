@@ -125,7 +125,9 @@ describe("readDashboardExtras (R7.3, R7.4)", () => {
     expect(html).toContain('data-testid="attention-card"');
     expect(html).toContain('data-testid="whatsapp-clicks-card"');
     expect(html).toContain('data-testid="panel-most-asked"');
-    expect(html).toContain('data-testid="promote-card"');
+    // No room here, so nothing to promote (panel-figma-v4 K20, T13-1).
+    expect(html).not.toContain('data-testid="promote-card"');
+    expect(html).toContain('data-testid="quick-actions"');
     expect(html).toContain('data-testid="recent-rooms-card"');
   });
 });

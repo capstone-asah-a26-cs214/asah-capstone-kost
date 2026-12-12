@@ -512,6 +512,8 @@ test.describe("the lower dashboard cards (panel-figma-v4 R9)", () => {
       page,
       context,
     }) => {
+      // The card needs an available catalogue room (panel-figma-v4 K20, T13-1).
+      await seedRoom("CONTOH-01", { status: "available" });
       await signInAsManager(context);
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/pengelola");
@@ -560,6 +562,31 @@ test.describe("the lower dashboard cards (panel-figma-v4 R9)", () => {
       await expect(page).toHaveURL(/\/pengelola\/bagikan$/);
     });
   }
+
+  test("Promosikan shows only with an available catalogue room; Bagikan and Poster stay in Aksi cepat (R9.4, K20, T13-1)", async ({
+    page,
+    context,
+  }) => {
+    await signInAsManager(context);
+    const card = page.getByTestId("promote-card");
+    const quick = page.getByTestId("quick-actions");
+    const expectCard = async (shown: boolean) => {
+      await page.goto("/pengelola");
+      await expect(quick).toBeVisible();
+      await expect(card).toHaveCount(shown ? 1 : 0);
+      await expect(quick.locator('a[href="/pengelola/bagikan"]')).toBeVisible();
+      await expect(quick.locator('a[href="/pengelola/poster"]')).toBeVisible();
+    };
+    await expectCard(false);
+    // Not available, or available but not in the catalogue.
+    await seedRoom("CONTOH-01", { status: "occupied" });
+    await seedRoom("CONTOH-02", { status: "unconfirmed" });
+    await seedRoom("CONTOH-03", { status: "available", isActive: false });
+    await seedRoom("CONTOH-04", { status: "available", verificationStatus: "draft" });
+    await expectCard(false);
+    await seedRoom("CONTOH-05", { status: "available" });
+    await expectCard(true);
+  });
 
   test("at 1280 px Tambah kamar is the only filled button of the whole dashboard (owner, 11 December 2026; R3.4)", async ({
     page,

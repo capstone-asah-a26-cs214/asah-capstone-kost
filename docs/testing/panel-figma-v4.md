@@ -698,3 +698,13 @@ Test lama yang diganti: `tests/room-list-hidden.test.ts` "keeps the column title
 - `npm run test:all`: unit 123/2021, emulator 49/848, EXIT 0 (`log-2174`).
 - `npm run test:e2e` penuh, run ketiga: 558/558 (`log-2179`).
 - Tangkapan daftar kamar di 360, 768, 1024, 1152, 1200, dan 1280 px dibuat (`log-2172`); 1024 dan 1200 px diperiksa dengan mata.
+
+## Task 16 — T13-1: kartu Promosikan hanya bila ada kamar tersedia (12 Desember 2026)
+
+- `dashboard-view.tsx`: kartu Promosikan dirender hanya bila kotak "Tersedia" lebih dari 0 (PF28). "Bagikan" dan "Poster" tetap ada di "Aksi cepat" dan navigasi. `docs/panduan-pengelola.md` menyebut kapan kartunya tampil.
+- Test baru: `tests/dashboard-view.test.ts` (0 kamar; kamar tanpa yang tersedia; satu tersedia) dan `e2e/dashboard.spec.ts` (kamar terisi, belum terkonfirmasi, tersedia tetapi tidak aktif, dan tersedia tetapi draf tidak menampilkan kartu).
+- `panel-one-filled-button.spec.ts`: pengecualian T13-1 dihapus.
+
+Test lama yang diganti: `tests/dashboard-reads.test.ts` mengharapkan kartu Promosikan pada ringkasan tanpa kamar; sekarang mengharapkan kartu itu tidak ada dan "Aksi cepat" tetap ada. Dua test "Promosikan has …" di `e2e/dashboard.spec.ts` mengisi satu kamar tersedia lebih dulu; pemeriksaannya tetap.
+
+Hasil: tsc dan lint EXIT 0 (`log-2181`); `test:all` unit 123/2022, emulator 49/848 (`log-2182`); e2e penuh 559/559 (`log-2183`). Tanpa kegagalan, jadi tidak ada test yang diubah setelah gagal.
