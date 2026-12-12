@@ -1,4 +1,5 @@
 import { StarIcon } from "@/components/ui/icons";
+import { RoomCode } from "@/components/ui/room-code";
 import { formatClickPeriod, SIMULATED_SHORT_LABEL } from "@/lib/room-format";
 import type { MostAskedRooms } from "@/lib/server/whatsapp-clicks";
 import type { Settled } from "@/lib/settled";
@@ -56,16 +57,20 @@ function MostAskedBody({ value }: { value: MostAskedRooms }) {
           {value.emptyMessage}
         </p>
       ) : (
-        <ol className="mt-3 space-y-2">
+        // One code column for all rows, as wide as the widest code, so no code
+        // breaks and the bars start at the same place (R16.6, [turunan PF33]).
+        <ol className="mt-3 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-2">
           {value.rooms.map((room) => (
             <li
               key={room.code}
               data-testid="panel-most-asked-room"
               data-code={room.code}
-              className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] items-center gap-3"
+              className="col-span-3 grid grid-cols-subgrid items-center"
             >
-              <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                <span className="text-[14px] leading-5 font-semibold break-words text-ink">{room.code}</span>
+              <span className="flex flex-col items-start gap-1">
+                <span className="text-[14px] leading-5 font-semibold text-ink">
+                  <RoomCode code={room.code} longClass="text-[12px]" />
+                </span>
                 {room.isSimulated && (
                   <span
                     data-testid="panel-most-asked-simulated"

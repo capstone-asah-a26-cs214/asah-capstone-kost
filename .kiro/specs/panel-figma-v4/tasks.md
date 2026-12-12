@@ -133,5 +133,8 @@ Satu commit per task. Aturan centang sama dengan di atas. Tanpa deploy.
   - Requirement: R4.6, R17.1. Asumsi: PF32.
   - Berkas: `web/app/globals.css`, komentar di `web/app/(public)/layout.tsx`.
   - Test: `tests/design-tokens.test.ts` dan `e2e/touch-controls.spec.ts` (setiap kontrol di halaman panel, halaman masuk, dan halaman publik).
-- [ ] **Task 21 — T13-10 dan kode kamar tidak terpecah, tangkapan panduan, penutup**
-  - Requirement: R4.6, R16.2, R18.4.
+- [x] **Task 21 — T13-10 dan kode kamar tidak terpecah, tangkapan panduan, penutup**
+  - Requirement: R4.6, R9.5, R16.2, R16.6, R16.7, R18.4. Asumsi: PF33.
+  - Berkas: `web/components/ui/room-code.tsx` (baru) dan setiap tempat panel menampilkan kode kamar; `dashboard-view.tsx` (kotak status), `panel-most-asked.tsx`, `recent-rooms-card.tsx`, `room-list.tsx`; `docs/panduan/02-ringkasan.png`.
+  - Test: `e2e/room-code-one-line.spec.ts` (kode 9, 10, dan 20 karakter di semua halaman panel pada 360, 768, 1024, 1200, dan 1280 px; jarak label kotak status di 360 px) dan `tests/room-code.test.ts`.
+  - Verifikasi: enam tangkapan publik sama dengan keadaan sebelum Task 15 (toleransi 0), dan daftar berkas publik yang berubah sejak `abd8800`.

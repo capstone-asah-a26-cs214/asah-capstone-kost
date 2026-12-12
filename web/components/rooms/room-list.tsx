@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { RoomRowStatus } from "@/components/rooms/room-row-status";
 import { ArrowRightIcon, ChevronDownIcon, PencilIcon } from "@/components/ui/icons";
+import { RoomCode } from "@/components/ui/room-code";
 import { StatusPill } from "@/components/ui/status-pill";
 import { roomFactsText } from "@/lib/room-facts";
 import {
@@ -117,6 +118,8 @@ const ROW_COLUMNS = "min-[1200px]:grid-cols-[minmax(0,1fr)_304px_136px_44px]";
 // segment, so its status column gives that room back to the code.
 const INACTIVE_ROW_COLUMNS = "min-[1200px]:grid-cols-[minmax(0,1fr)_280px_136px_44px]";
 const LINK_COLUMNS = "grid-cols-[56px_minmax(0,1fr)_20px] min-[1200px]:grid-cols-[56px_minmax(0,1fr)_128px]";
+// The most characters of a code that fit its own column at 1200 px (106 px).
+const CODE_COLUMN_LENGTH = 9;
 
 export function RoomList({ rooms, filter = null }: { rooms: AdminRoom[]; filter?: RoomStatus | null }) {
   const catalog = rooms.filter(isCatalogRoom);
@@ -224,6 +227,9 @@ function RoomRow({ room }: { room: AdminRoom }) {
   const fullTime = formatWibDateTime(room.statusUpdatedAt);
   const isDraft = room.verificationStatus !== "verified";
   const notInCatalog = room.isActive && isDraft;
+  // From 1200 px a longer code runs over the price column, and the price
+  // moves down next to the facts ([turunan PF33]).
+  const wideCode = room.code.length > CODE_COLUMN_LENGTH;
   // Not prefetched: after a room save had revalidated the panel layout, a
   // prefetch of one room's edit page made the standalone server write the
   // shell of /pengelola/kamar/[code] again with that room's code in it, under
@@ -259,14 +265,18 @@ function RoomRow({ room }: { room: AdminRoom }) {
             Belum ada foto
           </div>
         )}
-        <p className="col-start-2 break-words">
-          <span className="text-base font-bold text-ink">{room.code}</span>
+        <p className={`col-start-2 break-words ${wideCode ? "min-[1200px]:col-span-2" : ""}`}>
+          <span className="text-base font-bold text-ink">
+            <RoomCode code={room.code} longClass="max-[1199px]:text-[12px]" />
+          </span>
           {room.name ? <span className="text-sm text-ink-2"> · {room.name}</span> : null}
         </p>
         <p className="col-start-2 text-[13px] leading-[18px] text-ink-2">{roomFactsText(room)}</p>
         <p
           data-testid="room-price"
-          className="col-start-2 text-sm font-semibold text-ink min-[1200px]:col-start-3 min-[1200px]:row-span-2 min-[1200px]:row-start-1 min-[1200px]:text-primary"
+          className={`col-start-2 text-sm font-semibold text-ink min-[1200px]:col-start-3 min-[1200px]:text-primary ${
+            wideCode ? "min-[1200px]:row-start-2" : "min-[1200px]:row-span-2 min-[1200px]:row-start-1"
+          }`}
         >
           {room.monthlyPrice === null ? PRICE_NOT_FILLED_LABEL : formatMonthlyPrice(room.monthlyPrice)}
         </p>

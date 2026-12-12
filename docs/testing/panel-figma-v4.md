@@ -760,3 +760,38 @@ Hasil: `owner-insights.spec.ts` 8/8 (`log-2197`); tsc dan lint EXIT 0 (`log-2198
 Hasil: `touch-controls.spec.ts` 2/2 (`log-2201`); tsc dan lint EXIT 0 (`log-2202`); unit 123/2023 (`log-2203`); e2e penuh 567/567 (`log-2204`).
 
 `log-2203`: satu test emulator gagal, 847 lulus: `tests/emulator/owner-insights.test.ts` "lists the latest 50 answers, newest first" mengharapkan "Jawaban 51" dan menerima "Jawaban 50". Daftarnya diurutkan menurut `createdAt`; dugaannya dua jawaban tercatat di milidetik yang sama. Test dan modulnya tidak disentuh Task 20 (perubahannya hanya CSS). Test emulator diulang penuh tanpa perubahan test: 848/848 (`log-2206`; saat itu kode Task 21 sudah ada di folder kerja).
+
+## Task 21 — T13-10, kode kamar, dan penutup K20 (12 Desember 2026)
+
+- Komponen baru `components/ui/room-code.tsx` (`RoomCode`, `TextWithRoomCode`; PF33) dipakai di semua tempat panel menampilkan kode kamar. Teks halaman tidak berubah, hanya dibungkus elemen.
+- "Paling banyak ditanyakan" di beranda: satu kolom kode selebar kode terpanjang, batang mengisi sisanya.
+- Kotak status beranda di bawah 640 px: jarak samping 8 px dan label 12/16 px.
+- Daftar kamar mulai 1200 px: kode di atas 9 karakter melebar ke atas kolom harga.
+- **Temuan baru yang ikut diperbaiki:** di beranda mulai 1280 px, tabel kartu "Kamar" lebih lebar dari kartunya. Dengan aturan lama (kode boleh terpecah) lebarnya 550 sampai 558 px di ruang 484 px, jadi kolom tombol pensil keluar dari kartu dan sebagian tertutup kartu di sebelahnya (`log-2211`). Kode satu baris menambah lebarnya menjadi 572 px untuk `CONTOH-01`. Mulai 1280 px waktunya sekarang di bawah pil status dan jarak sel 8 px.
+
+Test baru:
+
+- `e2e/room-code-one-line.spec.ts`, 9 test: kode 9, 10, dan 20 karakter di setiap halaman panel pada 360, 768, 1024, 1200, dan 1280 px (satu baris, tidak keluar dari kartu, dan tidak ada isi lain yang terdorong keluar); notifikasi status dan pesan Tambah kamar pada 360 dan 1280 px; tabel kartu "Kamar" tanpa gulir dengan kode sampai 12 karakter; jarak label kotak status.
+- `tests/room-code.test.ts`, 3 test.
+
+Test lama yang diubah setelah gagal (`log-2205`, diff di `log-2205b-test-diff.txt`). Ketiganya mencari teks di HTML mentah, dan kode sekarang berada di elemennya sendiri; pembandingnya menjadi teks tanpa tag, isinya sama:
+
+- `tests/owner-insights.test.ts` "shows answers as escaped plain text with labels and sources";
+- `tests/room-completeness.test.ts` "links every incomplete room to its edit page with its reasons as text, in the details of item (3)";
+- `tests/room-completeness.test.ts` "shows item (1) with the code, the date, and a link".
+
+Riwayat test baru (diff di `log-2212b-test-diff.txt`):
+
+- `log-2207`: 5 gagal, 3 lulus. Empat gagal karena test menghitung dialog "Nonaktifkan" sebagai isi kartu tempat ia ditulis, padahal dialog tampil di atas halaman. Satu gagal karena test mengukur sebelum isi yang dialirkan tampil. Keduanya kesalahan test.
+- Gambar yang dilihat dengan mata memperlihatkan tabel kartu "Kamar" keluar dari kartunya, yang tidak tertangkap test. Test ditambah pemeriksaan isi kartu dan satu test lebar tabel.
+- `log-2209`: 1 gagal (data contoh test tidak sah). `log-2210`: 1 gagal, tabel 598 px; kodenya diperbaiki. `log-2212`: `room-code-one-line.spec.ts` dan `dashboard.spec.ts` 30/30.
+- Gerbang: tsc dan lint EXIT 0 (`log-2218`); unit 124/2028 dan emulator 49/848 (`log-2219`); e2e penuh 575 lulus, 1 gagal (`log-2220`): `room-list-status.spec.ts` "Urungkan gives back the status and a date that has not passed (R11.6)". Penyebabnya bug lama dari Task 9, bukan Task 21; lihat bagian "Sesudah Task 21" di bawah.
+- Percobaan negatif (`log-2213`): tanpa `whitespace-nowrap`, dengan kotak status lama, dan dengan kolom waktu di 1280 px, 8 dari 9 test gagal. Yang tetap lulus adalah pesan di 1280 px, karena di sana kalimatnya memang muat satu baris. Tiga berkas dikembalikan dari salinan dan sama persis (`cmp`).
+
+Tangkapan panduan: keenamnya diambil ulang (`log-2212`). Hanya `docs/panduan/02-ringkasan.png` yang diganti. Gambar 03 dan 04 hanya berbeda jam pembaruan, dan 01, 05, dan 06 identik.
+
+Halaman publik (R17):
+
+- Enam tangkapan, toleransi 0, hanya baris periode yang ditutup, terhadap keadaan sebelum Task 15: 0 piksel berbeda di keenamnya (`log-2214`, `log-2215`).
+- Terhadap dasar `log-2056`: selisihnya sama dengan yang dicatat di Task 14, yaitu 1.319 piksel keterangan QR (K17) di beranda dan halaman kamar, ditambah 2 piksel ikon "Tanya chatbot" di beranda 360 px; `/biaya-dan-aturan` 0 (`log-2217`).
+- `git diff abd8800 --stat` untuk jalur publik (`components/catalog`, `app/(public)`, `app/layout.tsx`, `lib/fonts`, `next.config.ts`, `package.json`, `package-lock.json`): `app/(public)/layout.tsx` (komentar, Task 20), `chat-widget.tsx`, dan `room-filter-form.tsx` (Task 18).

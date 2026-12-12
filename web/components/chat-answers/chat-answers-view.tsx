@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { pageTitleClass } from "@/components/ui/form-styles";
 import {
   answerPathLabel,
@@ -51,10 +52,19 @@ export function ChatAnswersView({ answers }: { answers: readonly ChatAnswerRecor
               <p data-testid="chat-answer-text" className="text-sm break-words whitespace-pre-wrap text-ink">
                 {answer.text}
               </p>
-              <p className="text-xs break-all text-ink-3">
+              {/* Each source, a room code or an FAQ id, stays on one line
+                  (panel-figma-v4 R16.6); one wider than the card may break. */}
+              <p className="text-xs text-ink-3">
                 Sumber:{" "}
                 <span data-testid="chat-answer-sources" className="font-mono">
-                  {answer.sourceIds.length > 0 ? answer.sourceIds.join(", ") : "—"}
+                  {answer.sourceIds.length > 0
+                    ? answer.sourceIds.map((source, index) => (
+                        <Fragment key={`${source}-${index}`}>
+                          {index > 0 ? ", " : ""}
+                          <span className="inline-block max-w-full break-all">{source}</span>
+                        </Fragment>
+                      ))
+                    : "—"}
                 </span>
               </p>
             </li>

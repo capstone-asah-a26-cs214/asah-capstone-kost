@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BedIcon, ChevronRightIcon, ClockIcon, InfoIcon, MessageIcon, ShareIcon, SlidersIcon } from "@/components/ui/icons";
+import { RoomCode, TextWithRoomCode } from "@/components/ui/room-code";
 import {
   ATTENTION_DETAILS_LABEL,
   ATTENTION_NONE_TEXT,
@@ -54,7 +55,7 @@ function AttentionRow({ item }: { item: AttentionItem }) {
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
           <span className={`text-[15px] leading-[22px] font-medium ${item.failed ? "text-error-ink" : "text-ink"}`}>
-            {item.text}
+            <TextWithRoomCode text={item.text} code={item.code} longClass="text-[13px]" />
           </span>
           {item.simulated && <span className={LABEL_CLASS}>{SIMULATED_LABEL}</span>}
         </span>
@@ -115,7 +116,7 @@ export function AttentionCard({ items }: { items: readonly AttentionItem[] }) {
                         >
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="text-[15px] font-semibold text-primary underline underline-offset-4">
-                              Kamar {detail.code}
+                              Kamar <RoomCode code={detail.code} longClass="text-[13px]" />
                             </span>
                             {detail.isDraft && (
                               <span data-testid="attention-detail-draft" className={`${LABEL_CLASS} border-dashed`}>

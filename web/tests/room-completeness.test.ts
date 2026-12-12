@@ -152,7 +152,8 @@ describe("the dashboard items (R1.1, R1.3, R1.4, R3.4; panel-figma-v4 R8)", () =
     const html = render(summary({ incompleteRooms: [{ code: "A-1", reasons: ["no_photo", "stale"], isDraft: false }] }));
     expect(html).toContain('data-kind="rooms-to-finish"');
     expect(html).toMatch(/href="\/pengelola\/kamar\/A-1"[^>]*data-testid="attention-detail"|data-testid="attention-detail"[^>]*href="\/pengelola\/kamar\/A-1"/);
-    expect(html).toContain("Kamar A-1");
+    // The code is its own element (panel-figma-v4 R16.6); the text is the same.
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Kamar A-1");
     expect(html).toContain("Belum ada foto, Belum diperbarui lebih dari 30 hari");
   });
 
@@ -161,6 +162,6 @@ describe("the dashboard items (R1.1, R1.3, R1.4, R3.4; panel-figma-v4 R8)", () =
     expect(html).toContain('data-kind="expired-date"');
     expect(html).toContain('href="/pengelola/kamar/B-2"');
     expect(expiredDateText("B-2", "2026-12-01")).toBe("Kamar B-2: tanggal 1 Desember 2026 sudah lewat");
-    expect(html).toContain("Kamar B-2: tanggal 1 Desember 2026 sudah lewat");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Kamar B-2: tanggal 1 Desember 2026 sudah lewat");
   });
 });

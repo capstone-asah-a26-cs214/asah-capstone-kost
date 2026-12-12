@@ -15,6 +15,7 @@ import { SimulatedBadge } from "@/components/rooms/simulated-badge";
 import { SourceNote } from "@/components/rooms/source-note";
 import { VerificationControl } from "@/components/rooms/verification-control";
 import { EyeIcon } from "@/components/ui/icons";
+import { RoomCode } from "@/components/ui/room-code";
 import { availableFromRange } from "@/lib/available-from";
 import { PRICE_ESTIMATE_INTERNAL_LABEL, PRICE_ESTIMATE_TITLE } from "@/lib/price-estimate";
 import { formatWibDateTime, PHOTOS_TITLE } from "@/lib/room-format";
@@ -95,8 +96,8 @@ async function RoomEditSection({ params }: Props) {
           <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:w-full">
             <div className="min-w-0">
               <p className="text-[12px] leading-4 font-medium text-ink-3 lg:hidden">Ubah kamar</p>
-              <h1 className="text-[22px] leading-7 font-bold break-words text-ink lg:text-[30px] lg:leading-9">
-                Kamar {room.code}
+              <h1 className="text-[22px] leading-7 font-bold text-ink lg:text-[30px] lg:leading-9">
+                Kamar <RoomCode code={room.code} longClass="max-sm:text-[18px]" />
               </h1>
             </div>
             {inCatalogue ? (

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { deactivateRoomAction, reactivateRoomAction } from "@/app/pengelola/(panel)/actions";
 import { outlineToneClass } from "@/components/ui/form-styles";
+import { RoomCode } from "@/components/ui/room-code";
 import { callAction } from "@/lib/action-client";
 import { Notice } from "./notice";
 
@@ -89,7 +90,7 @@ export function ActivityControl({ code, isActive }: Props) {
         className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-surface p-5 text-ink backdrop:bg-black/40"
       >
         <h3 id="deactivate-title" className="text-base font-semibold">
-          Nonaktifkan kamar {code}?
+          Nonaktifkan kamar <RoomCode code={code} />?
         </h3>
         <p className="mt-2 text-sm text-ink-2">
           Kamar ini hilang dari katalog. Datanya dan fotonya tetap tersimpan, dan kamar bisa diaktifkan kembali.

@@ -76,12 +76,13 @@ export function useRoomStatusSave(code: string, status: RoomStatus, availableFro
       return {
         notice: {
           kind: "success",
+          code,
           message: statusUndoneText(code, input.status, dateDropped ? previous.availableFrom : null),
         },
         retry: false,
       };
     };
-    notices?.show({ kind: "success", message: statusSavedText(code) }, undo);
+    notices?.show({ kind: "success", code, message: statusSavedText(code) }, undo);
   }
 
   async function confirm() {
@@ -97,7 +98,7 @@ export function useRoomStatusSave(code: string, status: RoomStatus, availableFro
       return;
     }
     router.refresh();
-    notices?.show({ kind: "success", message: statusConfirmedText(code, dateDropped ? availableFrom : null) });
+    notices?.show({ kind: "success", code, message: statusConfirmedText(code, dateDropped ? availableFrom : null) });
   }
 
   return { value: chosen ?? status, pending, ready, select, confirm };

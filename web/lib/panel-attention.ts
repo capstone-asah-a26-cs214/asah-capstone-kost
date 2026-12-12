@@ -66,6 +66,8 @@ export type AttentionDetail = { code: string; isDraft: boolean; text: string; hr
 export type AttentionItem = {
   kind: AttentionKind;
   text: string;
+  // The room code inside `text`, item (1) only: it is kept on one line (R16.6).
+  code?: string;
   note: string;
   href: string;
   // false for a room's edit page and for /pengelola/perawatan (R8.3).
@@ -112,7 +114,7 @@ const item = (
   kind: AttentionKind,
   text: string,
   href: string,
-  extra: Partial<Pick<AttentionItem, "prefetch" | "failed" | "simulated" | "details">> = {},
+  extra: Partial<Pick<AttentionItem, "code" | "prefetch" | "failed" | "simulated" | "details">> = {},
 ): AttentionItem => ({
   kind,
   text,
@@ -129,7 +131,9 @@ export function buildAttentionItems({ summary, maintenance, faqDrafts, profile }
 
   // (1) One item per catalogue room whose availableFrom has passed.
   for (const room of summary.expiredAvailability) {
-    items.push(item("expired-date", expiredDateText(room.code, room.availableFrom), roomEditHref(room.code), { prefetch: false }));
+    items.push(
+      item("expired-date", expiredDateText(room.code, room.availableFrom), roomEditHref(room.code), { prefetch: false, code: room.code }),
+    );
   }
 
   // (2) Open maintenance notes.

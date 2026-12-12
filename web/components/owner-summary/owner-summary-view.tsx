@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PrintButton } from "@/components/promotion/print-button";
 import { buttonClass } from "@/components/ui/button-class";
 import { pageTitleClass, sectionTitleClass } from "@/components/ui/form-styles";
+import { RoomCode } from "@/components/ui/room-code";
 import { formatWibCalendarDate } from "@/lib/business-indicators";
 import { maintenanceCategoryRowText } from "@/lib/maintenance-summary";
 import {
@@ -145,7 +146,10 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
             <ul className="space-y-1.5" data-testid="owner-summary-vacant">
               {longestVacant.map((row) => (
                 <li key={row.code} className="text-base text-ink print:text-sm">
-                  <span className="font-bold">Kamar {row.code}</span>: kosong{" "}
+                  <span className="font-bold">
+                    Kamar <RoomCode code={row.code} />
+                  </span>
+                  : kosong{" "}
                   <span className="font-bold">{row.days} hari</span>{" "}
                   <span className="text-ink-2">(sejak {formatWibCalendarDate(row.since)})</span>
                 </li>

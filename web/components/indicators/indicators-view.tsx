@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
 import { buttonClass } from "@/components/ui/button-class";
 import { fieldLabelClass, pageTitleClass, sectionTitleClass, textFieldClass } from "@/components/ui/form-styles";
+import { RoomCode } from "@/components/ui/room-code";
 import {
   dataRecordedSinceText,
   formatPercentId,
@@ -207,7 +208,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
                   Kamar kosong terlama
                 </p>
                 <p className="text-base font-bold text-ink">
-                  {occupancy.longestVacantRoom.code} ({occupancy.longestVacantRoom.roomType})
+                  <RoomCode code={occupancy.longestVacantRoom.code} /> ({occupancy.longestVacantRoom.roomType})
                 </p>
                 <p className="text-sm font-semibold text-primary">
                   {vacantDaysText(occupancy.longestVacantRoom.vacantDays)}
@@ -280,7 +281,7 @@ export function IndicatorsView({ filter, occupancy, traffic, chat, unanswered }:
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-ink">
-                          {item.code}{" "}
+                          <RoomCode code={item.code} />{" "}
                           <span className="font-normal text-ink-2">({item.roomType})</span>
                         </p>
                         <p className="text-xs text-ink-3">

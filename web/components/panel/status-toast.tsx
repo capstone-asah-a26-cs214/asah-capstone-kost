@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { CloseIcon } from "@/components/ui/icons";
+import { TextWithRoomCode } from "@/components/ui/room-code";
 
 // panel-figma-v4 R11.4–R11.8, R3.5, R4.6 ([turunan PF13]; design.md 6 and 7;
 // Figma 85:1358): the notice after a status change, shown by the room list and
@@ -20,8 +21,9 @@ export const SIGN_IN_AGAIN_LABEL = "Masuk lagi";
 export const SIGN_IN_AGAIN_PATH = "/pengelola/masuk";
 
 // `signIn`: the session ended while saving (adminAction answered
-// UNAUTHENTICATED, R11.12); the notice links to the sign-in page.
-export type StatusNotice = { kind: "success" | "error"; message: string; signIn?: boolean };
+// UNAUTHENTICATED, R11.12); the notice links to the sign-in page. `code`: the
+// room code inside the message, kept on one line (R16.6).
+export type StatusNotice = { kind: "success" | "error"; message: string; code?: string; signIn?: boolean };
 
 // The only yellow of the panel notice (R3.5): text and edge on navy.
 const UNDO_BUTTON_CLASS =
@@ -38,6 +40,7 @@ export function StatusToast({
   onClose: () => void;
   undoPending?: boolean;
 }) {
+  const text = notice ? <TextWithRoomCode text={notice.message} code={notice.code} longClass="text-[12px]" /> : null;
   return (
     <div
       aria-live="polite"
@@ -48,10 +51,10 @@ export function StatusToast({
         <div className="on-navy pointer-events-auto flex items-center gap-2 rounded-2xl bg-navy py-2 pr-1 pl-4 text-surface shadow-lg">
           {notice.kind === "error" ? (
             <p role="alert" className="min-w-0 flex-1 text-[14px] leading-5">
-              {notice.message}
+              {text}
             </p>
           ) : (
-            <p className="min-w-0 flex-1 text-[14px] leading-5">{notice.message}</p>
+            <p className="min-w-0 flex-1 text-[14px] leading-5">{text}</p>
           )}
           {notice.signIn ? (
             <Link

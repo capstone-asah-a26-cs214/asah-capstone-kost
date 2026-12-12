@@ -5,6 +5,7 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createRoomAction, updateRoomAction } from "@/app/pengelola/(panel)/actions";
 import { BanknoteIcon, LockIcon } from "@/components/ui/icons";
 import { chipClass } from "@/components/ui/chip-class";
+import { RoomCode, TextWithRoomCode } from "@/components/ui/room-code";
 import {
   fieldErrorClass,
   fieldHintClass,
@@ -72,6 +73,9 @@ export function RoomForm() {
   const facilitiesHeading = useId();
 
   const change = (update: Partial<RoomFormValues>) => setValues((current) => ({ ...current, ...update }));
+  // As the schema stores it, so the messages that name it keep it on one line
+  // (panel-figma-v4 R16.6).
+  const typedCode = values.code.trim().toUpperCase();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -113,7 +117,7 @@ export function RoomForm() {
             hint="Huruf A-Z, angka, dan tanda hubung. Kode tidak bisa diubah setelah kamar dibuat."
             name="code"
             value={values.code}
-            error={errors.code}
+            error={errors.code && <TextWithRoomCode text={errors.code} code={typedCode} />}
             disabled={busy}
             autoCapitalize="characters"
             onChange={(code) => change({ code })}
@@ -136,7 +140,7 @@ export function RoomForm() {
         </div>
       </div>
       <SaveBar
-        message={message}
+        message={message && <TextWithRoomCode text={message} code={typedCode} />}
         tone={status === "failed" ? "error" : "success"}
         note={NEW_ROOM_BAR_NOTE}
         button={<SubmitButton saving={status === "saving"} disabled={busy} label="Simpan kamar" />}
@@ -261,9 +265,11 @@ function LockedCode({ code }: { code: string }) {
   return (
     <div className="space-y-1.5">
       <p className={fieldLabelClass}>Kode kamar</p>
-      <p className="flex min-h-12 items-center gap-2 rounded-xl border border-card-line bg-primary-soft px-3.5 text-base font-semibold break-all text-ink">
+      <p className="flex min-h-12 items-center gap-2 rounded-xl border border-card-line bg-primary-soft px-3.5 text-base font-semibold text-ink">
         <LockIcon className="h-5 w-5 shrink-0 text-primary-strong" />
-        <span data-testid="room-code">{code}</span>
+        <span data-testid="room-code">
+          <RoomCode code={code} longClass="max-sm:text-[14px]" />
+        </span>
       </p>
       <p className={fieldHintClass}>{CODE_LOCKED_NOTE}</p>
     </div>
@@ -306,7 +312,7 @@ export function SaveBar({
   note,
   button,
 }: {
-  message: string;
+  message: ReactNode;
   tone: "error" | "success";
   note: ReactNode;
   button: ReactNode;
@@ -487,7 +493,7 @@ type TextFieldProps = {
   hint?: string;
   name: string;
   value: string;
-  error?: string;
+  error?: ReactNode;
   disabled: boolean;
   inputMode?: "numeric" | "decimal";
   autoCapitalize?: "characters";

@@ -87,9 +87,11 @@ function StatusBoxes({ summary }: { summary: DashboardSummary }) {
               key={status}
               data-testid="room-count"
               data-status={status}
-              className={`${CARD_CLASS} flex flex-col-reverse justify-end gap-1 p-3 lg:p-5`}
+              className={`${CARD_CLASS} flex flex-col-reverse justify-end gap-1 px-2 py-3 sm:p-3 lg:p-5`}
             >
-              <dt className="text-[13px] leading-[18px] font-medium text-ink-2">{ROOM_STATUS_LABELS[status]}</dt>
+              {/* Smaller below 640 px, so "Belum terkonfirmasi" ends inside
+                  its box at 360 px (R16.7, K20, T13-10). */}
+              <dt className="text-[12px] leading-4 font-medium text-ink-2 sm:text-[13px] sm:leading-[18px]">{ROOM_STATUS_LABELS[status]}</dt>
               <dd className="text-[28px] leading-9 font-bold text-ink">
                 <span aria-hidden="true" className={`mb-2 flex h-9 w-9 items-center justify-center rounded-full ${className}`}>
                   <Icon className="h-4 w-4" />

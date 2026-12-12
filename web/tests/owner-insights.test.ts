@@ -471,7 +471,8 @@ describe("ChatAnswersView (R4.7, R4.8, R4.12)", () => {
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("Dijawab");
     expect(html).toContain("Dari data dan FAQ (Gemini)");
-    expect(html).toContain("faq:faqDocA, A-01");
+    // Each source is its own element (panel-figma-v4 R16.6); the text is the same.
+    expect(html.replace(/<[^>]+>/g, "")).toContain("Sumber: faq:faqDocA, A-01");
     expect(html).toContain("8 Desember 2026");
   });
 

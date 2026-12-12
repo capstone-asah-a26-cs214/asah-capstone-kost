@@ -14,6 +14,7 @@ import {
   textAreaClass,
   textFieldClass,
 } from "@/components/ui/form-styles";
+import { TextWithRoomCode } from "@/components/ui/room-code";
 import { callAction } from "@/lib/action-client";
 import { formatWibCalendarDate } from "@/lib/business-indicators";
 import { fieldMessages } from "@/lib/room-form";
@@ -377,7 +378,9 @@ function MaintenanceItem({
       className="space-y-3 rounded-2xl border border-card-line bg-surface p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-base font-bold text-ink">{maintenanceLocationLabel(log.location)}</p>
+        <p className="text-base font-bold text-ink">
+          <TextWithRoomCode text={maintenanceLocationLabel(log.location)} code={log.location} />
+        </p>
         <div className="flex flex-wrap gap-2">
           <span className={CHIP_CLASS}>{maintenanceCategoryLabel(log.category)}</span>
           <span data-testid="maintenance-status" className={STATUS_CHIP_CLASS[log.status]}>

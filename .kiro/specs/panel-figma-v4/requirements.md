@@ -302,6 +302,8 @@ Acceptance criteria:
 - **16.3** WHERE `prefers-reduced-motion: reduce`, THE panel SHALL tidak menjalankan gerak apa pun. Panah "Tampilkan kamar nonaktif" dan "Lihat rincian" tetap berganti arah saat dibuka, tetapi langsung tanpa animasi putar (K20, T13-3).
 - **16.4** THE bilah simpan menempel dan navigasi bawah SHALL tidak menutupi elemen yang sedang difokus keyboard (`scroll-padding`).
 - **16.5** THE setiap halaman panel SHALL memiliki satu H1.
+- **16.6** THE kode kamar SHALL tampil dalam satu baris di setiap layar panel dan di setiap lebar, termasuk kode 20 karakter, tanpa keluar dari kartunya (K20, T13-2, T13-10). Teks bebas (isi jawaban chatbot, catatan perawatan) dikecualikan.
+- **16.7** THE label di ketiga kotak status beranda SHALL berakhir minimal 8 px dari tepi kotaknya di 360 px (K20, T13-10).
 
 ## Requirement 17 — Halaman publik tidak berubah
 
