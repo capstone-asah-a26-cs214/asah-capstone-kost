@@ -582,3 +582,54 @@ Penegasan itu diganti karena K18, sebelum gerbang dijalankan, bukan setelah gaga
 - `npm run test:all`: unit 123/2020, emulator 49/848, EXIT 0 (`log-2146`).
 - `npm run test:e2e` penuh: 530/530 (`log-2149`).
 - Test dokumen (`doc-links`, `evidence-map`, `manager-guide`, `design-tokens`): 171/171 (`log-2150`).
+
+## Task 13 — Satu tombol isi, target 44 px, dan lebar panel di 5 ukuran (12 Desember 2026)
+
+Tanpa perubahan kode aplikasi; hanya test baru `web/e2e/panel-one-filled-button.spec.ts` (24 test). Tidak ada test lama yang diganti.
+
+### Yang diperiksa
+
+23 layar panel, masing-masing di 360x800, 768x1024, 1024x768, 1280x800, dan 1920x1080: Masuk, atur ulang kata sandi, Beranda (dengan kamar dan kosong), daftar kamar (biasa, dengan kamar nonaktif dan notifikasi status, kosong), Tambah kamar, Ubah kamar (tersedia dengan foto, terisi, tidak aktif), kamar tidak ditemukan, Lainnya, Indikator, Ringkasan, Chatbot, FAQ (biasa dan mengubah entri), Perawatan, Bagikan (dengan dan tanpa kamar), Poster, dan Profil kost. Di setiap layar:
+
+- digulir per tinggi layar, paling banyak satu tombol isi (latar biru `#2563EB` atau kuning `#FFC83D`) di dalam jendela; penanda halaman aktif di navigasi tidak dihitung (Q1);
+- setiap kontrol minimal 44 px tinggi **dan lebar** (helper lama hanya tinggi); radio, kotak centang, dan berkas diukur dari labelnya; tautan di dalam kalimat dikecualikan (R4.6);
+- teks tombol, tautan, dan label tidak melewati kotaknya;
+- tanpa gulir mendatar, satu H1;
+- tanpa animasi, dan tanpa transisi yang memindahkan, memutar, atau mengubah ukuran saat `prefers-reduced-motion: reduce`. Perubahan warna tombol (`transition-colors`) tidak dihitung sebagai gerak **[asumsi]**.
+
+Satu test khusus kartu Promosikan: di 1024, 1280, dan 1920 px "Bagikan" transparan dengan teks dan garis putih dan "Tambah kamar" satu-satunya tombol isi di isi halaman; di 360 dan 768 px "Bagikan" kuning dan satu-satunya.
+
+### Temuan Task 13
+
+Sesuai permintaan pemilik repo, temuan yang butuh keputusan tidak diperbaiki. T13-1 sampai T13-3 melanggar requirement dan ditandai sebagai pengecualian bernama di `KNOWN_FINDINGS`; test gagal bila temuan lain muncul, dan juga gagal bila temuan itu sudah hilang tetapi pengecualiannya belum dihapus.
+
+| No | Temuan | Bukti | Pilihan |
+| --- | --- | --- | --- |
+| T13-1 | Beranda **tanpa kamar katalog** menampilkan dua tombol isi sekaligus, "Tambah kamar" biru dan "Bagikan" kuning, di 768x1024 (R3.4). Jarak keduanya 647 px mulai lebar 768 px, jadi berlaku untuk jendela yang cukup tinggi di bawah 1024 px. Dengan kamar, tidak terjadi. | `log-2152`, `log-2153` | (a) "Bagikan" Garis putih bila belum ada kamar katalog; (b) "Tambah kamar" di keadaan kosong menjadi Garis; (c) biarkan |
+| T13-2 | **Daftar kamar rusak di 1024 sampai sekitar 1150 px** (misalnya tablet mendatar): kolom nama menyempit menjadi 0 px, kode kamar tersusun satu huruf per baris, baris setinggi 354 px, dan di 1024 px harga menimpa segmen status 54 px. Mulai 1200 px normal (tinggi baris 90 px). Sudah ada sejak Task 8: isi halaman di 1024 px hanya 704 px, sedangkan kolom tetapnya 304 + 136 + 44 + 128 px. Test lama hanya memeriksa gulir halaman. | `log-2152`, `log-2153`, `F:\kost-scratch\pf-look\finding-list-1024.png` | (a) susunan kolom baru dimulai 1280 px, di bawahnya baris seperti HP; (b) kolom diperkecil khusus 1024–1279 px; (c) biarkan |
+| T13-3 | Panah `<details>` "Tampilkan kamar nonaktif" dan "Lihat rincian" berputar dengan transisi juga saat pengguna meminta gerak dikurangi (R16.3). | `log-2152`, `log-2154` | (a) tambah `motion-reduce:transition-none`; (b) biarkan |
+
+Tinjauan Web Interface Guidelines (skill `web-design-guidelines`, aturan `434b7f9`) atas komponen panel, lewat pembacaan dan pencarian pola. Yang sudah sesuai: label atau `aria-label` di semua kolom dan tombol ikon, `role="status"`/`role="alert"` untuk pesan, fokus akar 3 px tanpa `outline-none`, `scroll-padding` untuk bilah menempel, konfirmasi sebelum menonaktifkan kamar dan menghapus foto, "Urungkan" untuk status, saringan di URL, teks memuat dengan `…`, tanpa `transition: all`, tanpa `autoFocus`, tanpa `onClick` di `div`. Temuan yang tidak melanggar requirement tetapi butuh keputusan:
+
+| No | Temuan | Pilihan |
+| --- | --- | --- |
+| T13-4 | Teks tombol Garis saat disorot tetikus: `primary` di atas `primary-soft` 4,48:1, sedikit di bawah 4,5:1. Varian ini sama dengan halaman publik; sejak K18 dipakai di semua panel. Keadaan diam 5,17:1. | (a) teks `primary-strong` (5,81) saat disorot, juga mengubah halaman publik; (b) biarkan |
+| T13-5 | Tidak ada peringatan saat meninggalkan formulir yang belum disimpan (Tambah dan Ubah kamar, Profil kost, FAQ). | (a) peringatan bawaan peramban; (b) biarkan |
+| T13-6 | Setelah ditolak, fokus tidak pindah ke kolom pertama yang salah; di FAQ dan Perawatan pesan kolom juga tidak terhubung ke kolomnya (`aria-invalid`, `aria-describedby`). Pesannya tetap terlihat. | (a) fokus dan hubungkan; (b) biarkan |
+| T13-7 | "Nonaktifkan" entri FAQ langsung berlaku tanpa konfirmasi, berbeda dari kamar dan foto. Bisa dikembalikan dengan "Aktifkan kembali". | (a) konfirmasi; (b) biarkan |
+| T13-8 | Di 360 px tabel Indikator digulir mendatar di dalam kartunya (sesuai spec `business-indicators`), dan angkanya tidak memakai `tabular-nums`. | (a) `tabular-nums`; (b) biarkan |
+| T13-9 | `touch-action: manipulation` dan warna sorot ketuk hanya dipasang di halaman publik, belum di panel. | (a) pasang di panel; (b) biarkan |
+
+### Selama pengerjaan
+
+- `log-2152` (run pertama spec baru): 20 lulus, 4 gagal: "Masuk", "Beranda tanpa kamar", "Daftar kamar", dan "Daftar kamar dengan kamar nonaktif dan notifikasi status". Dua di antaranya temuan T13-1 dan T13-2. "Masuk" dan sebagian kegagalan daftar kamar berasal dari pudar warna tombol yang kebetulan masih berjalan saat diperiksa; pemeriksaan gerak diganti dari animasi yang sedang berjalan menjadi gaya hitung (bukan soal waktu), dan dari situ T13-3 ditemukan.
+- `log-2153`: ukuran dan gambar temuan T13-1 dan T13-2 (spec scratch `pf-findings.spec.ts`).
+- `log-2154`: 24/24.
+- **Percobaan negatif** (`log-2155` build, `log-2156`): "Simpan status" di Perawatan dibuat biru dan baris pilihan dikecilkan ke 32 px; test "Perawatan" gagal karena dua tombol isi di kelima ukuran, dan "Profil kost" gagal karena target 32 px. Kedua berkas dikembalikan dari salinan scratch; `git status` bersih untuk keduanya.
+
+### Hasil
+
+- `npx tsc --noEmit` dan `npm run lint`: EXIT 0 (`log-2157`).
+- `npm run test:all`: unit 123/2020, emulator 49/848, EXIT 0 (`log-2158`).
+- `npm run test:e2e` penuh: 554/554 (`log-2159`).
+- Test dokumen: `log-2160`.

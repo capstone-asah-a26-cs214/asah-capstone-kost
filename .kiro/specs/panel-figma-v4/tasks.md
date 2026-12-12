@@ -95,9 +95,9 @@
 
 ## Penutup
 
-- [ ] **Task 13 — Satu tombol isi, target 44 px, dan lebar panel di 5 ukuran**
+- [x] **Task 13 — Satu tombol isi, target 44 px, dan lebar panel di 5 ukuran**
   - Requirement: R3.4, R4.6, R16.1–R16.5.
-  - Berkas: baru `web/e2e/panel-one-filled-button.spec.ts` (pola `one-filled-button.spec.ts`), perbaikan temuan.
+  - Berkas: baru `web/e2e/panel-one-filled-button.spec.ts` (pola `one-filled-button.spec.ts`). Temuan T13-1 sampai T13-9 dicatat di `docs/testing/panel-figma-v4.md`; T13-1 sampai T13-3 ditandai `KNOWN_FINDINGS` di test sampai diputuskan.
   - Test: di 360x800, 768x1024, 1024x768, 1280x800, 1920x1080 setiap layar panel (semua halaman, termasuk yang tanpa frame, dan kartu Promosikan di 1024, 1280, dan 1920 px; permintaan pemilik repo, 12 Des 2026) memuat paling banyak satu tombol isi (penanda halaman aktif tidak dihitung); target 44 px tinggi dan lebar; tanpa gulir mendatar; satu H1; tanpa gerak saat reduced-motion. Tinjauan Web Interface Guidelines; temuan yang butuh keputusan dilaporkan, tidak diperbaiki sendiri.
 
 - [ ] **Task 14 — Dokumen akhir, tangkapan panduan, catatan uji, dan STATUS**
