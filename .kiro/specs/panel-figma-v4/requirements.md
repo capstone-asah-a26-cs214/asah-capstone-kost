@@ -101,7 +101,7 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **3.1** THE tombol panel SHALL memakai empat varian `v4/Tombol` yang sama dengan halaman publik (Biru, Garis, Kuning, Lembut) dan dua ukuran (Besar 48 px, Sedang 44 px), dari satu fungsi kelas bersama **[turunan PF9]**. Kelas tombol publik tidak berubah.
+- **3.1** THE tombol panel SHALL memakai empat varian `v4/Tombol` yang sama dengan halaman publik (Biru, Garis, Kuning, Lembut) dan dua ukuran (Besar 48 px, Sedang 44 px), dari satu fungsi kelas bersama **[turunan PF9]**. Kelas tombol publik tidak berubah, kecuali teks tombol Garis saat disorot, yang memakai `primary-strong` di panel dan di halaman publik (5,81:1 di atas `primary-soft`; K20, T13-4).
 - **3.2** THE chip panel SHALL mengikuti `v4/Chip` dengan tinggi minimal 44 px. Chip aktif dan chip pilihan yang terpilih SHALL bergaya Lembut, bukan biru berisi (**Q1**).
 - **3.3** THE segmen status SHALL mengikuti `v4/Segmen status` (`27:82`): tiga pilihan dengan ikon dan teks (Tersedia centang, Terisi gembok, Belum info), pilihan terpilih memakai warna statusnya, dan "Belum" bergaris putus `unconfirmed-line`. Setiap pilihan minimal 44 px tinggi, dan nama aksesibel "Belum" adalah "Belum terkonfirmasi".
 - **3.4** WHILE sebuah layar panel ditampilkan di 360x800, 768x1024, 1024x768, 1280x800, atau 1920x1080 dan digulir per tinggi layar, THE layar SHALL tidak menampilkan lebih dari satu tombol isi (varian Biru atau Kuning) yang terlihat. Penanda halaman aktif di navigasi tidak dihitung (**Q1**). Pemetaan per layar di `design.md` bagian 5.
@@ -309,8 +309,8 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- **17.1** THE warna terhitung, huruf, dan susunan `/`, `/kamar/{code}`, `/biaya-dan-aturan`, dan widget chat SHALL tidak berubah (K2).
-- **17.2** THE test yang memeriksa halaman publik SHALL lulus tanpa diubah. Pengecualiannya hanya pernyataan tentang panel di dalam berkas test publik; daftarnya ditulis di `design.md` bagian 9.2, dan setiap penggantian dicatat bersama padanannya di catatan uji.
+- **17.1** THE warna terhitung, huruf, dan susunan `/`, `/kamar/{code}`, `/biaya-dan-aturan`, dan widget chat SHALL tidak berubah (K2). Satu-satunya pengecualian (K20, T13-4): teks dan ikon tombol Garis saat disorot menjadi `primary-strong`; tampilan tanpa sorotan tetap sama persis.
+- **17.2** THE test yang memeriksa halaman publik SHALL lulus tanpa diubah. Pengecualiannya hanya pernyataan tentang panel di dalam berkas test publik, dan pernyataan tentang sorotan tombol Garis (K20, T13-4); daftarnya ditulis di `design.md` bagian 9.2, dan setiap penggantian dicatat bersama padanannya di catatan uji.
 - **17.3** THE `web/components/catalog/*` SHALL tidak diimpor oleh panel. Bagian yang dipakai bersama dipindah ke `web/components/ui/` atau `web/lib/` tanpa mengubah kelas atau perilaku publik.
 
 ## Requirement 18 — Dokumen dan bukti

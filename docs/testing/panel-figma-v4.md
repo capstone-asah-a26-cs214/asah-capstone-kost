@@ -717,3 +717,28 @@ Hasil: tsc dan lint EXIT 0 (`log-2181`); `test:all` unit 123/2022, emulator 49/8
 - **Temuan publik, dilaporkan dan tidak diubah:** panah saringan HP `"Cari kamar"` di `components/catalog/room-filter-form.tsx` memakai transisi yang sama dan masih berputar saat gerak dikurangi.
 
 Hasil: `panel-one-filled-button.spec.ts` 25/25 (`log-2184`); tsc dan lint EXIT 0 (`log-2185`); `test:all` unit 123/2022, emulator 49/848 (`log-2186`); e2e penuh 560/560 (`log-2187`). Tanpa kegagalan.
+
+## Task 18 — T13-4: teks tombol Garis saat disorot (12 Desember 2026)
+
+- Varian `outline` di `ui/button-class.ts`: teks saat disorot `primary-strong` (5,81:1 di atas `primary-soft`, sebelumnya `primary` 4,48:1). Tepi dan tampilan tanpa sorotan tidak berubah (PF30).
+- Kelas Garis yang ditulis tangan ikut: "Tampilkan kamar nonaktif" dan "Pilih foto" (keadaan nonaktifnya tetap abu).
+
+Satu-satunya perubahan halaman publik di Task 15–21 yang mengubah warna (izin pemilik repo, K20):
+
+| Berkas publik | Perubahan |
+| --- | --- |
+| `components/catalog/chat-widget.tsx` | peluncur chat tertutup: `hover:text-primary-strong` |
+| `components/catalog/room-filter-form.tsx` | "Cari kamar" mulai 1024 px (biru berisi): `lg:hover:text-surface`, supaya teksnya tetap putih |
+| lewat `publicButtonClass` (berkasnya tidak diubah) | kepala katalog, "Reset"/"Lihat semua", "Buka di Google Maps", "Muat ulang", Biaya & aturan, detail kamar, WhatsApp di jawaban chat |
+
+Test publik yang tersentuh: `tests/chat-widget.test.ts` (string kelas peluncur tertutup ditambah kelas sorotan) dan `tests/public-button.test.ts` (satu test baru; test lama tetap).
+
+Test baru `e2e/outline-hover.spec.ts`, dengan tetikus: setiap tombol Garis yang terlihat, ditemukan dari warnanya dan bukan dari kelasnya, disorot dan diukur di enam halaman panel dan di tiga halaman publik pada 768 dan 1280 px; "Cari kamar" biru tetap berteks putih; "Pilih foto" yang nonaktif tetap abu.
+
+### Selama pengerjaan
+
+- `log-2189`: dua dari tiga test baru gagal karena testnya. Indikator tanpa saringan tidak punya "Reset filter", dan daftar katalog belum tampil saat tombol ditandai, karena dialirkan di balik `Suspense` dan muncul setelah `load`. `log-2190`: satu gagal, karena penantian atas "Tanya chatbot" memilih elemen yang tersembunyi di 1280 px. `log-2191`: 3/3. Diff test: `log-2190b` dan `log-2191b`. Kode tidak berubah.
+- Balapan yang sama sangat mungkin menjadi sebab test survei publik yang tidak stabil di Task 15 (kartu "Bagikan katalog" juga dialirkan di balik `Suspense`).
+- Percobaan negatif (`log-2192`): tanpa `lg:hover:text-surface` teks "Cari kamar" menjadi `rgb(29, 78, 216)` di atas latar yang sama, dan tanpa `group-enabled:` "Pilih foto" nonaktif ikut biru; kedua test gagal. Berkas dikembalikan dan sama persis dengan salinannya.
+
+Hasil: tsc dan lint EXIT 0 (`log-2193`); `test:all` unit 123/2023, emulator 49/848 (`log-2194`); e2e penuh 563/563 (`log-2195`).

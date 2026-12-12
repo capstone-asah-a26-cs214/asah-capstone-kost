@@ -36,7 +36,7 @@ export const FILTER_FORM_TITLE = "Cari kamar";
 export const APPLY_FILTER_LABEL = "Cari kamar";
 export const CLEAR_FILTER_LABEL = "Reset";
 
-const SUBMIT_CLASS = `${publicButtonClass({ variant: "outline" })} w-full md:w-auto lg:border-transparent lg:bg-primary lg:text-surface lg:hover:bg-primary-strong`;
+const SUBMIT_CLASS = `${publicButtonClass({ variant: "outline" })} w-full md:w-auto lg:border-transparent lg:bg-primary lg:text-surface lg:hover:bg-primary-strong lg:hover:text-surface`;
 
 type Option = { value: string; label: string };
 

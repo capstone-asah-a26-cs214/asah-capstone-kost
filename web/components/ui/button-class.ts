@@ -6,7 +6,9 @@
 // Four variants:
 //   primary  "Biru"   blue fill, white text           (a filled button)
 //   accent   "Kuning" yellow fill, ink text           (a filled button)
-//   outline  "Garis"  white with a 1.5 px blue edge, blue text
+//   outline  "Garis"  white with a 1.5 px blue edge, blue text; light blue
+//                     with strong blue text under the pointer (5.81:1;
+//                     panel-figma-v4 K20, T13-4, also on the public pages)
 //   soft     "Lembut" light blue, strong blue text (never plain blue on light
 //                     blue, 4.48:1; public-figma-v4 R3.2)
 // At most one filled button (primary or accent) is visible on a screen; the
@@ -39,7 +41,7 @@ export function variantClass(variant: ButtonVariant, onPrimary = false): string 
         ? "bg-accent text-ink hover:bg-accent-hover"
         : "border-2 border-ink bg-accent text-ink hover:bg-accent-hover";
     case "outline":
-      return "border-[1.5px] border-primary bg-surface text-primary hover:bg-primary-soft";
+      return "border-[1.5px] border-primary bg-surface text-primary hover:bg-primary-soft hover:text-primary-strong";
     case "soft":
       return "border-[1.5px] border-transparent bg-primary-soft text-primary-strong hover:border-primary-strong";
   }

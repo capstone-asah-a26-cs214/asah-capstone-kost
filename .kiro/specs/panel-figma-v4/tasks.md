@@ -121,8 +121,10 @@ Satu commit per task. Aturan centang sama dengan di atas. Tanpa deploy.
   - Requirement: R16.3. Asumsi: PF29.
   - Berkas: `web/components/rooms/room-list.tsx`, `web/components/dashboard/attention-card.tsx`.
   - Test: pengecualian T13-3 dan mekanisme `KNOWN_FINDINGS` dihapus dari `panel-one-filled-button.spec.ts`; arah panah tetap berganti tanpa transisi.
-- [ ] **Task 18 — T13-4: teks tombol Garis saat disorot `primary-strong`, panel dan publik**
-  - Requirement: R4.2, R17.1, R17.2.
+- [x] **Task 18 — T13-4: teks tombol Garis saat disorot `primary-strong`, panel dan publik**
+  - Requirement: R3.1, R4.2, R17.1, R17.2. Asumsi: PF30.
+  - Berkas panel dan bersama: `web/components/ui/button-class.ts`, `rooms/room-list.tsx`, `rooms/photo-manager.tsx`. Berkas publik: `catalog/chat-widget.tsx`, `catalog/room-filter-form.tsx`.
+  - Test: `e2e/outline-hover.spec.ts` (panel dan publik, dengan tetikus); test publik `chat-widget.test.ts` dan `public-button.test.ts`.
 - [ ] **Task 19 — T13-8: angka tabel Indikator rata kanan dengan `tabular-nums`**
   - Requirement: R14.1.
 - [ ] **Task 20 — T13-9: `touch-action` dan warna sorot ketuk di akar**

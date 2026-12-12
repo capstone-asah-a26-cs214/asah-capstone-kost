@@ -199,7 +199,7 @@ Pengecualian: garis kartu (`card-line`) dan pemisah hanya hiasan dan tidak menan
 - Target sentuh: minimal 44 px untuk setiap tautan dan tombol mandiri. Tombol utama 48–52 px. Tautan di dalam kalimat dikecualikan.
 - Penanda fokus: garis 3 px `ink` dengan jarak 2 px di semua halaman (putih di dalam `.on-primary` dan `.on-navy`), lihat "Arah" (`public-redesign` R2.4, `public-figma-v4` R3.6; satu aturan akar sejak `panel-figma-v4` R4.5). Sebelumnya halaman pengelola memakai garis 2 px `accent` teal **[turunan]**.
 - Bayangan halus hanya dipakai pada bilah WhatsApp yang menempel di halaman detail (`< 1024 px`) serta launcher dan panel mengambang chatbot (`>= 768 px`, `model-service-chatbot` R4).
-- **Tombol publik v4 (`public-figma-v4` R2.1, design.md 4.2, Figma `v4/Tombol`):** kelasnya dari satu fungsi `publicButtonClass` di `web/components/catalog/public-button.ts`, dipakai komponen mulai Task 4. Empat varian: **Biru** (latar `primary`, teks putih, hover `primary-strong`), **Garis** (latar `surface`, garis 1,5 px `primary`, teks `primary`, hover latar `primary-soft`), **Kuning** (latar `accent`, teks `ink`, garis 2 px `ink` di atas latar terang; tanpa garis hanya di atas biru, `onPrimary`), dan **Lembut** (latar `primary-soft`, teks `primary-strong`, hover garis 1,5 px `primary-strong`). Dua ukuran: Besar `min-h-12` (48 px, padding samping 22 px) dan Sedang `min-h-11` (44 px, padding samping 16 px; Figma 40 px dinaikkan ke 44 px, R2.5). Semua bersudut 12 px, jarak ikon 8 px, teks 14/20 berat 600. Biru dan Kuning adalah tombol isi: paling banyak satu terlihat per layar (R2.2).
+- **Tombol publik v4 (`public-figma-v4` R2.1, design.md 4.2, Figma `v4/Tombol`):** kelasnya dari satu fungsi `publicButtonClass` di `web/components/catalog/public-button.ts`, dipakai komponen mulai Task 4. Empat varian: **Biru** (latar `primary`, teks putih, hover `primary-strong`), **Garis** (latar `surface`, garis 1,5 px `primary`, teks `primary`, hover latar `primary-soft` dengan teks `primary-strong` 5,81:1 sejak `panel-figma-v4` K20, **[turunan PF30]**), **Kuning** (latar `accent`, teks `ink`, garis 2 px `ink` di atas latar terang; tanpa garis hanya di atas biru, `onPrimary`), dan **Lembut** (latar `primary-soft`, teks `primary-strong`, hover garis 1,5 px `primary-strong`). Dua ukuran: Besar `min-h-12` (48 px, padding samping 22 px) dan Sedang `min-h-11` (44 px, padding samping 16 px; Figma 40 px dinaikkan ke 44 px, R2.5). Semua bersudut 12 px, jarak ikon 8 px, teks 14/20 berat 600. Biru dan Kuning adalah tombol isi: paling banyak satu terlihat per layar (R2.2).
 - Sejak `public-refresh` (pemilik repo, 9 Desember 2026), halaman publik punya lapisan depan: tombol utama pembuka, tombol "Tanya pengelola" di blok tanya, tombol WhatsApp kamar, pelat kode kamar di kartu, dan launcher chat memakai bayangan halus `shadow-front` (`0 6px 16px` warna `ink` 18%), bukan halo berwarna. Bilah WhatsApp tetap memakai bayangan atasnya sendiri. Kartu tetap tanpa bayangan. Sejak `public-redesign`, tombol aksen kuning juga bertepi `ink` 2 px dengan teks `ink`.
 
 ## Ikon
@@ -536,9 +536,8 @@ Perilaku lama, tidak diperbaiki (K20):
 - T13-6: setelah isian ditolak, fokus tidak pindah ke kolom pertama yang salah; di FAQ dan Perawatan pesan kolom juga tidak terhubung ke kolomnya. Pesannya tetap terlihat.
 - T13-7: "Nonaktifkan" pada entri FAQ langsung berlaku tanpa konfirmasi; bisa dikembalikan dengan "Aktifkan kembali".
 
-Akan diperbaiki (K20, Task 18–21):
+Akan diperbaiki (K20, Task 19–21):
 
-- T13-4: teks tombol Garis saat disorot 4,48:1 di atas `primary-soft`, sama dengan halaman publik. Aturan "teks di atas biru muda selalu `primary-strong`" belum berlaku untuk keadaan sorot ini.
 - T13-10: di 360 px label "Belum terkonfirmasi" di kotak status beranda berakhir 1,1 px dari tepi kartu.
 - T13-8: angka tabel Indikator tanpa `tabular-nums`.
 - T13-9: `touch-action` dan warna sorot ketuk hanya di halaman publik.

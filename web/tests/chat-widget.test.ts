@@ -153,7 +153,8 @@ describe("ChatWidget in the public style (public-redesign R9)", () => {
       expect(has(launcher, name), name).toBe(true);
     }
     expect(source).toContain('"border-navy bg-navy text-surface hover:bg-ink"');
-    expect(source).toContain('"border-primary bg-surface text-primary hover:bg-primary-soft lg:w-auto lg:px-5"');
+    // The strong blue under the pointer: panel-figma-v4 K20, T13-4.
+    expect(source).toContain('"border-primary bg-surface text-primary hover:bg-primary-soft hover:text-primary-strong lg:w-auto lg:px-5"');
     // The absence of the old navy board classes is checked for every public
     // file in design-tokens.test.ts (public-figma-v4 Task 21).
   });

@@ -309,6 +309,13 @@ Pernyataan tentang panel di dalam berkas test publik (pengecualian R17.2; bagian
 | `e2e/responsive-public.spec.ts` sekitar `:1003` (halaman masuk tanpa `theme-color`) | diperiksa ulang; diganti hanya bila pernyataannya tentang warna panel |
 | `e2e/catalog.spec.ts:280` (jumlah per status sama dengan kotak jumlah `/pengelola/kamar`) | sama, dibaca dari jumlah di chip saringan |
 
+Sorotan tombol Garis di halaman publik (pengecualian R17.2, K20, T13-4):
+
+| Berkas | Diganti dengan |
+| --- | --- |
+| `tests/chat-widget.test.ts` (string kelas peluncur tertutup) | string yang sama ditambah `hover:text-primary-strong` |
+| `tests/public-button.test.ts` (warna varian Garis) | pernyataan lama tetap, ditambah sorotan `primary-strong` di atas `primary-soft` |
+
 Selektor perilaku yang berubah (makna sama):
 
 - "Simpan status" (kontrol status lama): `catalog-reach`, `dashboard`, `main-flow`, `maintenance-log`, `rooms-panel`.
@@ -358,3 +365,4 @@ Rincian yang ditetapkan saat mengerjakan task, sebelum kodenya ditulis. Statusny
 | PF27 | 15 | Daftar kamar di 1024–1199 px (K20, T13-2). Semua kelas kolom di `room-list.tsx` dan kerangka memuatnya pindah dari `lg:` ke `min-[1200px]:`, jadi PF22 "mulai 1024 px" untuk kolom berlaku mulai 1200 px. Di 1024 px isi halaman hanya 704 px, sedangkan kolom tetap beserta jaraknya sudah lebih dari 660 px, sehingga kolom kode menyusut sampai 0 px. Di 1024–1199 px baris berupa kartu yang sama dengan 768–1023 px; mulai 1200 px susunannya tidak berubah. Baris "Tidak aktif" masuk 12 px di tiap sisi dan memuat pil, bukan segmen, jadi kolom statusnya 280 px (bukan 304 px) supaya kode muat satu baris di 1200 px. | R10.1, R10.7 |
 | PF28 | 16 | Kartu Promosikan (K20, T13-1) hanya dirender bila `summary.catalog.byStatus.available > 0`, angka yang sama dengan kotak "Tersedia" dan butir "[n] kamar tersedia siap dibagikan" (PF19). Kamar draf, tidak aktif, terisi, dan belum terkonfirmasi tidak menampilkannya. Dengan begitu ajakan "Tambah kamar" saat katalog kosong (R7.8) dan "Bagikan" Kuning tidak pernah ada bersamaan (R3.4). Tanpa pengganti di tempatnya. | R9.4, R3.4 |
 | PF29 | 17 | Panah `<details>` (K20, T13-3): `motion-reduce:transition-none` di samping `transition-transform`, per panah, bukan aturan akar, supaya halaman publik tidak ikut berubah. Arahnya tetap berganti, karena itu penanda keadaan terbuka, bukan gerak. Transisi warna pada tautan dan tombol tetap. Dengan ini daftar pengecualian `KNOWN_FINDINGS` kosong, jadi mekanismenya dihapus dari test. | R16.3 |
+| PF30 | 18 | Sorotan tombol Garis (K20, T13-4): varian `outline` di `ui/button-class.ts` ditambah `hover:text-primary-strong`; tepi tetap `primary`. Tiga Garis yang kelasnya ditulis tangan ikut: "Tampilkan kamar nonaktif", "Pilih foto" (`group-enabled:`, supaya keadaan nonaktif tetap `ink-3`), dan peluncur chat publik. Tombol publik "Cari kamar" berlatar biru mulai 1024 px, jadi mendapat `lg:hover:text-surface`; tanpa itu teksnya hilang di atas `primary-strong`. "Bagikan" Garis putih di kartu Promosikan (di atas biru) tidak berubah. | R3.1, R4.2, R17.1, R17.2 |

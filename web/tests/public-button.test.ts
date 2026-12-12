@@ -49,6 +49,13 @@ describe("publicButtonClass", () => {
     expect(list).not.toContain("text-primary");
   });
 
+  // panel-figma-v4 K20, T13-4 ([turunan PF30]): the outline variant gets the
+  // light blue ground under the pointer, so its text turns strong blue there.
+  it("turns the outline text strong blue on its light blue hover ground (5.81:1)", () => {
+    const list = classes(publicButtonClass({ variant: "outline" }));
+    expect(list).toEqual(expect.arrayContaining(["hover:bg-primary-soft", "hover:text-primary-strong"]));
+  });
+
   it("gives the yellow fill an ink edge on a light ground, and drops it only on blue (R2.4)", () => {
     const light = classes(publicButtonClass({ variant: "accent" }));
     expect(light).toEqual(expect.arrayContaining(["border-2", "border-ink"]));

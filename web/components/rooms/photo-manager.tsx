@@ -131,7 +131,7 @@ export function PhotoManager({ code, photos }: { code: string; photos: ManagedPh
             <label
               htmlFor={fileId}
               data-testid="photo-picker"
-              className="relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-primary bg-surface px-4 text-base font-semibold text-primary hover:bg-primary-soft has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink group-disabled:cursor-not-allowed group-disabled:border-ink-3 group-disabled:bg-surface group-disabled:text-ink-3"
+              className="relative flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-primary bg-surface px-4 text-base font-semibold text-primary group-enabled:hover:text-primary-strong hover:bg-primary-soft has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink group-disabled:cursor-not-allowed group-disabled:border-ink-3 group-disabled:bg-surface group-disabled:text-ink-3"
             >
               {PICK_PHOTO_LABEL}
               <input
