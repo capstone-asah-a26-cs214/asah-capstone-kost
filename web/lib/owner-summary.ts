@@ -254,7 +254,7 @@ export function computeOwnerSummary(input: OwnerSummaryInput, month: SummaryMont
 
 export function trialNote(summary: Pick<OwnerSummary, "trial" | "officialDataFrom">): string | null {
   if (summary.trial === "unset") {
-    return "Tanggal mulai data resmi belum diisi. Isi di Profil kost supaya data masa uji coba bisa dibedakan.";
+    return "Tanggal mulai data resmi belum diisi. Sepakati bersama setelah penggunaan operasional dimulai.";
   }
   if (summary.officialDataFrom === null) return null;
   const date = formatWibCalendarDate(summary.officialDataFrom);

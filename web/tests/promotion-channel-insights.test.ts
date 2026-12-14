@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { addWibDaysTo, type VisitDayRecord } from "@/lib/business-indicators";
-import { channelPeriods, compareChannels, type ReadyChannelPeriods } from "@/lib/promotion-channel-insights";
+import { channelPeriods, compareChannels, firstComparisonDay, type ReadyChannelPeriods } from "@/lib/promotion-channel-insights";
 
 const now = new Date("2027-02-28T17:00:00.000Z"); // 1 March WIB
+
+describe("profile preview (official-data-start R1)", () => {
+  it.each([null, "", "2027-02-29", "2027-03-02", "invalid"])("withholds a date for %s", (start) => {
+    expect(firstComparisonDay(start, "2027-03-01")).toBeNull();
+  });
+
+  it("agrees with the first complete period across year and leap boundaries", () => {
+    expect(firstComparisonDay("2026-12-01", "2026-12-01")).toBe("2027-01-26");
+    expect(firstComparisonDay("2024-02-01", "2024-02-29")).toBe("2024-03-28");
+    expect(firstComparisonDay("2027-01-04", "2027-03-01")).toBe("2027-03-01");
+    expect(channelPeriods(now, "2027-01-04").state).toBe("ready");
+  });
+});
 
 const ready: ReadyChannelPeriods = {
   state: "ready",

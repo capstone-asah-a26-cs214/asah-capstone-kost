@@ -121,7 +121,7 @@ export const OFFICIAL_DATA_FROM_FUTURE_MESSAGE =
 
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 
-function todayWib(): string {
+export function todayWib(): string {
   return new Date(Date.now() + WIB_OFFSET_MS).toISOString().slice(0, 10);
 }
 

@@ -4,7 +4,7 @@ import { AdminGate } from "@/components/panel/admin-gate";
 import { KostProfileForm } from "@/components/panel/kost-profile-form";
 import { LoadFailed } from "@/components/rooms/load-failed";
 import { pageTitleClass } from "@/components/ui/form-styles";
-import { KOST_PROFILE_PAGE_TITLE, KOST_PROFILE_ROUTE, type StoredKostProfile } from "@/lib/schemas/kost-profile";
+import { KOST_PROFILE_PAGE_TITLE, KOST_PROFILE_ROUTE, todayWib, type StoredKostProfile } from "@/lib/schemas/kost-profile";
 import { AppError } from "@/lib/server/errors";
 import { getKostProfile } from "@/lib/server/kost-profile";
 
@@ -62,7 +62,7 @@ async function KostProfileSection() {
         </p>
       </header>
 
-      <KostProfileForm initial={profile} />
+      <KostProfileForm initial={profile} today={todayWib()} />
     </div>
   );
 }

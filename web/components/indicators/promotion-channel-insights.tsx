@@ -119,7 +119,7 @@ export function PromotionChannelInsights({ insights, retryHref, hasDemo }: {
       <h2 id="channel-insights-title" className={sectionTitleClass}>Perbandingan saluran promosi</h2>
       {insights.state === "unset" && (
         <div className={cardClass}>
-          <p>Perbandingan belum tersedia. Periksa tanggal mulai data resmi di Profil kost. Gunakan tanggal yang sah dan tidak melewati hari ini.</p>
+          <p>Perbandingan belum tersedia. Setelah aplikasi digunakan sehari-hari, sepakati tanggal mulai data resmi bersama pemilik. Gunakan tanggal yang sah dan tidak melewati hari ini.</p>
           <Link href={KOST_PROFILE_ROUTE} prefetch={false} className={linkClass}>Buka profil kost</Link>
         </div>
       )}

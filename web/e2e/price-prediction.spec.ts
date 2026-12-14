@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { accountWithSession, setSessionCookie } from "./auth-helpers";
 import { ML_STANDIN_PORT } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
+import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
 
 // price-prediction Tahap 2 E2E (keputusan pemilik repo 2 Desember 2026):
 // - /pengelola/profil-kost requires manager session (307 without cookie).
@@ -97,6 +98,40 @@ test.beforeEach(async () => {
 
 test.afterEach(async () => {
   await stopPredictStandIn();
+});
+
+test("previews the agreed start without saving on edit or using ML (Q6A)", async ({ page, context }) => {
+  await signInAsManager(context);
+  const profile = db().doc("siteSettings/kostProfile");
+  await page.goto("/pengelola/profil-kost");
+  const date = page.getByLabel(/Tanggal mulai data resmi/);
+  const preview = page.getByTestId("official-preview");
+  await expect(date).toHaveValue("");
+  await expect(date).toHaveAccessibleDescription(/sepakati tanggal mulai bersama pemilik/);
+  await expect(preview).toBeEmpty();
+  await page.getByLabel("Putri").check();
+  await date.fill("2099-01-01");
+  await page.getByRole("button", { name: "Simpan profil kost" }).click();
+  await expect(date).toHaveAttribute("aria-invalid", "true");
+  await expect(date).toHaveAccessibleDescription(/tidak boleh lebih lambat/);
+  await expect(preview).toBeEmpty();
+  await date.fill("2024-02-01");
+  await expect(preview).toContainText("28 Maret 2024 (WIB)");
+  await expectFitsPhoneWidth(page);
+  await expectTouchTargets(page);
+  expect((await profile.get()).exists).toBe(false);
+  await page.getByRole("button", { name: "Simpan profil kost" }).click();
+  await expect(page.getByText("Profil kost tersimpan.")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload();
+  await expect(date).toHaveValue("2024-02-01");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+  await date.fill("");
+  await expect(preview).toBeEmpty();
+  expect((await profile.get()).data()?.officialDataFrom).toBe("2024-02-01");
+  await page.getByRole("button", { name: "Simpan profil kost" }).click();
+  await expect(page.getByText("Profil kost tersimpan.")).toBeVisible();
+  expect((await profile.get()).data()?.officialDataFrom).toBeNull();
 });
 
 test("profil-kost redirects without session and full estimate + simulation flow works on 360px and 1280px", async ({

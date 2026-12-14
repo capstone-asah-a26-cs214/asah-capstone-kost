@@ -27,17 +27,19 @@ export type ChannelPeriods =
   | { state: "waiting"; availableFrom: string }
   | ReadyChannelPeriods;
 
+export function firstComparisonDay(start: string | null, today: string): string | null {
+  if (!start || !isCalendarDate(start) || !isCalendarDate(today) || start > today) return null;
+  return addWibDaysTo(start, REQUIRED_DAYS);
+}
+
 // Today is part of the existing 30-day recap but is still in progress. Use
 // the two complete four-week periods ending yesterday for this comparison.
 export function channelPeriods(now: Date, officialDataFrom: string | null): ChannelPeriods {
   const today = toWibDateString(now);
-  if (!today || !officialDataFrom || !isCalendarDate(officialDataFrom) || officialDataFrom > today) {
-    return { state: "unset" };
-  }
+  const availableFrom = today && firstComparisonDay(officialDataFrom, today);
+  if (!today || !availableFrom) return { state: "unset" };
+  if (availableFrom > today) return { state: "waiting", availableFrom };
   const start = addWibDaysTo(today, -REQUIRED_DAYS);
-  if (officialDataFrom > start) {
-    return { state: "waiting", availableFrom: addWibDaysTo(officialDataFrom, REQUIRED_DAYS) };
-  }
 
   const recentStart = addWibDaysTo(today, -PERIOD_DAYS);
   return {

@@ -108,6 +108,9 @@ test.describe("access control and resilience (R4)", () => {
     await page.goto(authDownBase + "/pengelola/indikator?demo=1");
     await expect(page.getByRole("heading", { name: "Sesi belum bisa diperiksa" })).toBeVisible();
     await expect(page.getByTestId("demo-sheet")).toHaveCount(0);
+    await page.goto(authDownBase + "/pengelola/profil-kost");
+    await expect(page.getByRole("heading", { name: "Sesi belum bisa diperiksa" })).toBeVisible();
+    await expect(page.getByTestId("official-preview")).toHaveCount(0);
 
     const authCsv = await request.get(`${authDownBase}/pengelola/indikator/unduh?jenis=status`, {
       headers: { cookie: `__session=${account.sessionCookie}` },
@@ -141,6 +144,9 @@ test.describe("access control and resilience (R4)", () => {
     expect(fsCsv.status()).toBe(503);
     await page.goto(firestoreDownBase + "/pengelola/indikator?demo=1");
     await expect(page.getByTestId("demo-sheet").getByRole("table")).toHaveCount(4);
+    await page.goto(firestoreDownBase + "/pengelola/profil-kost");
+    await expect(alert).toContainText("Profil kost belum bisa dimuat");
+    await expect(page.getByTestId("official-preview")).toHaveCount(0);
   });
 });
 

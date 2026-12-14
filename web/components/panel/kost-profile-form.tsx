@@ -12,6 +12,8 @@ import {
   textFieldClass,
 } from "@/components/ui/form-styles";
 import { callAction } from "@/lib/action-client";
+import { formatWibCalendarDate } from "@/lib/business-indicators";
+import { firstComparisonDay } from "@/lib/promotion-channel-insights";
 import { formatWibDateTime } from "@/lib/room-format";
 import { fieldMessages } from "@/lib/room-form";
 import { toFieldErrors } from "@/lib/schemas/errors";
@@ -25,6 +27,7 @@ import {
   KOST_PROFILE_SAVED_MESSAGE,
   kostProfileInputFromForm,
   kostProfileSchema,
+  OFFICIAL_DATA_FROM_INVALID_MESSAGE,
   OFFICIAL_DATA_FROM_LABEL,
   type KostCampus,
   type KostProfileFacilityKey,
@@ -37,7 +40,7 @@ const inputClass = `mt-1 ${textFieldClass}`;
 
 type Status = "idle" | "saving" | "saved" | "failed";
 
-export function KostProfileForm({ initial }: { initial: StoredKostProfile | null }) {
+export function KostProfileForm({ initial, today }: { initial: StoredKostProfile | null; today: string }) {
   const router = useRouter();
   const campusId = useId();
   const distId = useId();
@@ -67,6 +70,13 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving.current) return;
+    const dateField = event.currentTarget.elements.namedItem("officialDataFrom");
+    if (dateField instanceof HTMLInputElement && dateField.validity.badInput) {
+      setErrors({ officialDataFrom: OFFICIAL_DATA_FROM_INVALID_MESSAGE });
+      setStatus("failed");
+      setMessage(FIX_FIELDS_MESSAGE);
+      return;
+    }
     const payload = kostProfileInputFromForm(values);
     const checked = kostProfileSchema.safeParse(payload);
     if (!checked.success) {
@@ -96,6 +106,7 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
 
   const busy = status === "saving";
   const formattedUpdatedAt = formatWibDateTime(updatedAt);
+  const firstComparison = firstComparisonDay(values.officialDataFrom, today);
 
   return (
     <form onSubmit={submit} noValidate aria-busy={busy} className="space-y-6">
@@ -261,6 +272,9 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
           {OFFICIAL_DATA_FROM_LABEL} (boleh dikosongkan)
         </label>
         <p id={`${officialId}-hint`} className="text-sm text-ink-2">
+          Setelah aplikasi dipakai untuk kegiatan sehari-hari, sepakati tanggal mulai bersama pemilik.
+          Jika belum disepakati, biarkan kosong. Untuk presentasi, gunakan demo tanpa mengubah tanggal.
+          {" "}
           Data sebelum tanggal ini ditandai &quot;masa uji coba&quot; di ringkasan bulanan dan berkas CSV indikator.
         </p>
         <input
@@ -270,12 +284,20 @@ export function KostProfileForm({ initial }: { initial: StoredKostProfile | null
           value={values.officialDataFrom}
           disabled={busy}
           aria-invalid={errors.officialDataFrom ? true : undefined}
-          aria-describedby={`${officialId}-hint`}
-          onChange={(event) => change({ officialDataFrom: event.target.value })}
+          aria-describedby={`${officialId}-hint ${officialId}-preview${errors.officialDataFrom ? ` ${officialId}-error` : ""}`}
+          onChange={(event) => {
+            change({ officialDataFrom: event.target.value });
+            if (errors.officialDataFrom) setErrors({ ...errors, officialDataFrom: "" });
+          }}
           className={inputClass}
         />
+        <p id={`${officialId}-preview`} aria-live="polite" data-testid="official-preview" className="text-sm font-medium text-ink">
+          {firstComparison && (
+            <>Dengan tanggal ini, dua periode 28 hari lengkap paling awal pada {formatWibCalendarDate(firstComparison)} (WIB).</>
+          )}
+        </p>
         {errors.officialDataFrom && (
-          <p data-field-error="officialDataFrom" className="mt-1 text-sm text-error-ink">
+          <p id={`${officialId}-error`} data-field-error="officialDataFrom" className="mt-1 text-sm text-error-ink">
             {errors.officialDataFrom}
           </p>
         )}

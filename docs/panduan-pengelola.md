@@ -106,7 +106,7 @@ Kartu **Perlu perhatian** mengumpulkan hal yang perlu Anda bereskan, berurutan d
 
    Kamar simulasi dan kamar tidak aktif tidak dihitung di butir ini.
 4. **Entri FAQ masih draf**, misalnya "1 entri FAQ masih draf": entri aktif di halaman FAQ & aturan yang belum terverifikasi (bagian 14).
-5. `"Tanggal mulai data resmi belum diisi"`: isi di **Profil kost** supaya indikator dan ringkasan bulanan memisahkan masa uji coba (bagian 17).
+5. Jika **Tanggal mulai data resmi belum diisi**, sepakati awal pencatatan bersama pemilik setelah aplikasi digunakan sehari-hari. Buka **Profil kost** bila sudah sepakat.
 6. **Kamar tersedia siap dibagikan**, misalnya "3 kamar tersedia siap dibagikan": ketuk untuk membuka **Bagikan** (bagian 11).
 7. **Kamar memakai data simulasi**, dengan tanda **Simulasi**: hanya informasi bahwa ada data uji coba, bukan data usaha.
 
@@ -179,7 +179,7 @@ Bagian ini hanya tampil di panel pengelola dan tidak pernah ditampilkan di katal
    - **Listrik termasuk harga kamar** (`Ya, termasuk harga kamar`, `Tidak termasuk`, atau `Belum diisi`);
    - **Kampus terdekat** dan **Jarak garis lurus (km)** (ukur dari lokasi kost ke kampus memakai fitur **Ukur jarak** di Google Maps);
    - **Fasilitas bersama, parkir, dan sekitar** yang tersedia di kost.
-   - **Tanggal mulai data resmi** (boleh dikosongkan): tanggal sejak data di aplikasi dianggap data usaha sungguhan. Data sebelum tanggal ini ditandai "masa uji coba" di **Ringkasan bulanan** (bagian 17) dan di berkas CSV indikator (kolom `masa_uji_coba`). Tanggal tidak boleh lebih lambat dari hari ini; bila salah, muncul pesan `"Tanggal mulai data resmi tidak boleh lebih lambat dari hari ini."`
+   - **Tanggal mulai data resmi** boleh kosong. Setelah aplikasi dipakai untuk operasional, sepakati dengan pemilik kapan uji coba berakhir dan pencatatan usaha dimulai. Pilih hari pertama pencatatan itu dalam WIB. Hari sebelumnya ditandai sebagai masa uji coba di Ringkasan dan CSV Indikator. Pratinjau menunjukkan kapan 56 hari selesai. Nilai baru berlaku sesudah disimpan. Jika tanggal di masa depan, muncul pesan `"Tanggal mulai data resmi tidak boleh lebih lambat dari hari ini."` Untuk presentasi gunakan demo di bagian 13 dan 17 tanpa memundurkan tanggal resmi.
    - Ketuk **Simpan profil kost** hingga muncul pesan `"Profil kost tersimpan."`.
 2. Buka halaman edit kamar (`[alamat situs]/pengelola/kamar/[kode]`) dan gulir ke bagian **Perkiraan harga pasar**:
    - Jika ukuran kamar, pilihan AC, jenis kost, atau kampus terdekat belum diisi, muncul pesan `"Data kamar belum cukup untuk perkiraan"` beserta daftar kolom yang perlu dilengkapi.
@@ -592,7 +592,7 @@ Halaman ini merangkum satu bulan dalam angka besar dan kalimat pendek, supaya mu
    - **Pengunjung katalog dan klik WhatsApp** per sumber (Poster QR, Teks bagikan, Tautan dibagikan pengunjung, Langsung). Keterangan di layar: `"Kunjungan dan klik bukan jumlah penyewa. Hanya tercatat saat JavaScript aktif di HP atau komputer pengunjung."` Bila kosong, muncul `"Belum ada kunjungan atau klik WhatsApp yang tercatat pada bulan ini."`
    - **Pertanyaan ke chatbot** per jenis jawaban (misalnya Dijawab, Belum ada info, Dialihkan ke pengelola). Bila kosong, muncul `"Belum ada pertanyaan chatbot pada bulan ini."`
    - **Perawatan kamar** (bagian 19): jumlah laporan kerusakan masuk dan perbaikan selesai di bulan itu, lalu per kategori, misalnya "Listrik: 2 masuk, 1 selesai, rata-rata 1,5 hari sampai selesai". Bila kosong, muncul `"Belum ada laporan kerusakan atau perbaikan selesai pada bulan ini."`
-4. **Masa uji coba:** bila **Tanggal mulai data resmi** di Profil kost belum diisi, muncul catatan `"Tanggal mulai data resmi belum diisi. Isi di Profil kost supaya data masa uji coba bisa dibedakan."` Bila sudah diisi, bulan sebelum tanggal itu diberi catatan masa uji coba, dan bulan yang terpotong menyebut tanggalnya.
+4. **Masa uji coba:** bila **Tanggal mulai data resmi** di Profil kost belum diisi, muncul catatan `"Tanggal mulai data resmi belum diisi. Sepakati bersama setelah penggunaan operasional dimulai."` Bila sudah diisi, bulan sebelum tanggal itu diberi catatan masa uji coba, dan bulan yang terpotong menyebut tanggalnya.
 5. Ketuk **Cetak / simpan PDF**, lalu pilih kertas **A4** tegak. Tab bawah atau menu samping, tombol bulan, dan tombol cetak otomatis disembunyikan, sehingga ringkasan muat di satu halaman.
 
 ### Membahas rencana bulan depan
