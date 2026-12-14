@@ -218,7 +218,19 @@ test.describe("Fitur 1 — /pengelola/bagikan (R1, R4, R5)", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       expect(await page.content()).not.toContain(note);
 
+      const preview = page.locator("#teks-bagikan");
+      await expect(preview).toContainText("Teks ini tetap memuat semua kamar tersedia");
+      await expect(panel.locator("h3 img")).toHaveCount(3);
+      const [left, right] = await Promise.all([panel.boundingBox(), preview.boundingBox()]);
+      if (!left || !right) throw new Error("Missing priority panel or share preview");
+      if (width >= 1024) {
+        expect(right.x).toBeGreaterThan(left.x + left.width);
+        expect(right.y).toBe(left.y);
+      } else {
+        expect(right.y).toBeGreaterThan(left.y + left.height);
+      }
       await panel.getByRole("link", { name: "Ke teks bagikan" }).click();
+      await expect(preview).toBeFocused();
       const text = await page.getByTestId("share-text").inputValue();
       expect(text).toContain("[Simulasi]");
       expect(text).toContain(`/kamar/${longCode}?dari=bagikan`);

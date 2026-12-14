@@ -111,7 +111,7 @@ describe("promotion priority in the share screen (room-promotion-priority R1–R
     expect(html).not.toContain('href="/pengelola/kamar/A-01"');
     expect(html).toContain("Tercatat kosong 0 hari");
     expect(html).toContain("Lama kosong belum diketahui");
-    expect(html).toContain("Teks di bawah tetap memuat semua kamar tersedia");
+    expect(html).toContain("Teks ini tetap memuat semua kamar tersedia");
     expect(copyField(html)).toBe(SAMPLE_TEXT);
   });
 

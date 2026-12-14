@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
 import { buttonClass } from "@/components/ui/button-class";
-import { fieldLabelClass, pageTitleClass } from "@/components/ui/form-styles";
-import { CopyIcon, ShareIcon } from "@/components/ui/icons";
+import { pageTitleClass, sectionTitleClass } from "@/components/ui/form-styles";
+import { BedIcon, CopyIcon, InfoIcon, ShareIcon } from "@/components/ui/icons";
 import {
   availableRoomsCountText,
   COPY_TEXT_LABEL,
@@ -78,7 +78,7 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
   }
 
   return (
-    <section aria-labelledby="share-rooms-title" className="space-y-5">
+    <section aria-labelledby="share-rooms-title" className="space-y-4">
       <div className="space-y-1">
         <h1 id="share-rooms-title" className={pageTitleClass}>
           {SHARE_PAGE_TITLE}
@@ -93,7 +93,10 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
           data-testid="share-empty"
           className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 text-ink"
         >
-          <p className="text-base font-bold">{EMPTY_SHARE_ROOMS_MESSAGE}</p>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-soft text-primary-strong">
+            <BedIcon className="h-[18px] w-[18px]" />
+          </span>
+          <p className="text-base font-semibold">{EMPTY_SHARE_ROOMS_MESSAGE}</p>
           <p className="text-sm text-ink-2">
             Hanya kamar aktif, terverifikasi, dan berstatus Tersedia yang dimasukkan ke teks bagikan.
           </p>
@@ -105,11 +108,11 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
           </Link>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2 lg:gap-5">
           {hasSimulated && (
             <p
               data-testid="share-simulated-warning"
-              className="rounded-2xl bg-simulated-bg p-3 text-sm font-semibold text-simulated-ink"
+              className="col-span-full rounded-2xl bg-simulated-bg p-3 text-sm font-semibold text-simulated-ink"
             >
               {SIMULATED_SHARE_WARNING}
             </p>
@@ -117,14 +120,19 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
 
           {priority}
 
-          <p data-testid="share-count" className="text-sm font-semibold text-ink-2">
-            {availableRoomsCountText(availableCount)}
-          </p>
-
-          <div id="teks-bagikan" tabIndex={-1} className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
-            <label htmlFor={fieldId} className={fieldLabelClass}>
-              Teks siap bagikan
-            </label>
+          <div id="teks-bagikan" tabIndex={-1} className="min-w-0 scroll-mt-4 space-y-3 rounded-2xl border border-card-line bg-surface p-4">
+            <div className="space-y-1">
+              <label htmlFor={fieldId} className={`block ${sectionTitleClass}`}>
+                Teks siap bagikan
+              </label>
+              <p data-testid="share-count" className="text-sm text-ink-2">
+                {availableRoomsCountText(availableCount)}
+              </p>
+            </div>
+            <p className="flex items-start gap-2.5 rounded-xl bg-primary-soft p-3 text-[13px] leading-5 text-primary-strong">
+              <InfoIcon className="h-[18px] w-[18px] shrink-0" />
+              Teks ini tetap memuat semua kamar tersedia. Periksa kembali sebelum mengirim.
+            </p>
             <textarea
               id={fieldId}
               ref={textareaRef}
@@ -133,16 +141,16 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
               rows={12}
               data-testid="share-text"
               onFocus={(event) => event.currentTarget.select()}
-              className="block w-full rounded-xl border border-control-line bg-page p-3 text-sm leading-relaxed text-ink focus:border-primary"
+              className="block h-72 w-full rounded-xl border border-control-line bg-page p-3 text-sm leading-relaxed text-ink focus:border-primary"
             />
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-2 [&>button]:grow sm:[&>button]:grow-0">
               <button
                 type="button"
                 onClick={handleCopy}
                 className={buttonClass({ variant: "primary" })}
               >
-                <CopyIcon className="h-4 w-4 shrink-0" />
+                <CopyIcon className="h-[18px] w-[18px] shrink-0" />
                 {COPY_TEXT_LABEL}
               </button>
 
@@ -152,13 +160,13 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
                   onClick={handleShare}
                   className={buttonClass({ variant: "outline" })}
                 >
-                  <ShareIcon className="h-4 w-4 shrink-0" />
+                  <ShareIcon className="h-[18px] w-[18px] shrink-0" />
                   {SHARE_TEXT_LABEL}
                 </button>
               )}
             </div>
 
-            <p role="status" data-testid="share-status" className="min-h-5 text-[13px] text-ink-2">
+            <p role="status" data-testid="share-status" className="text-[13px] text-ink-2 empty:m-0">
               {status === "copied"
                 ? TEXT_COPIED_MESSAGE
                 : status === "copy-failed"
