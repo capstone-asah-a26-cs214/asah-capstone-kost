@@ -6064,6 +6064,27 @@ GitHub. Yang bisa diperiksa di laptop ini hanya waktu folder dibuat, yaitu
 - **Kesalahan proses:** tidak ada.
 - **Log:** `log-1841`–`log-1852`. Sesudah dokumen: `npm test` 102/1696 lulus (`log-1853`); pindai nilai privat baris tambahan 0 temuan (`log-1854`).
 
+### Sesi 13–14 Desember 2026 (Q1A, prioritas promosi dan keputusan pemilik)
+
+Pemilik menyetujui tiga spec setelah meninjau ringkasannya. Pengujian lokal
+di Windows menggunakan Node.js 24.16.0, Chromium dan emulator proyek
+`demo-kost-umik-susi`. Setiap tugas melewati `npm run test:all` dan
+`npm run test:e2e`. Ada 16 pasang log di `F:\kost-scratch\q1a-20261213\`.
+
+| Spec dan commit lokal | Tugas | Unit, emulator, E2E pada tugas terakhir | Cakupan |
+| --- | ---: | --- | --- |
+| [Bagikan](room-promotion-priority.md) `ee5acec` | 5/5 | 2060, 849, 582 | Kesiapan kamar, lama kosong, salin dan bagikan |
+| [Ringkasan](owner-action-brief.md) `5808dad` | 5/5 | 2081, 850, 584 | Paling banyak tiga tindakan dan cetak A4 satu halaman |
+| [Indikator](promotion-channel-insights.md) `ecd1421` | 6/6 | 2113, 852, 586 | Dua periode resmi 28 hari, empat sumber dan regresi CSV |
+
+Catatan per spec memuat percobaan gagal dan perbaikannya. Dua proses Vitest
+berhenti dengan `0xC0000409` pada pengujian foto. Pengulangan penuh lulus
+tanpa perubahan kode, penyebabnya belum terbukti. Uji dengan pengelola dan
+cetak fisik belum dijalankan. Pada 14 Desember, ketiga isi indeks diuji
+berurutan dengan `npm run build` di salinan terpisah sebelum commit.
+Ketiganya lulus, dengan log `F:\kost-scratch\goal-all\logs\build-<spec>.txt`.
+Tidak ada perubahan kontrak API, bentuk dokumen, tanggal resmi atau produksi.
+
 ### Arsip rincian `docs/STATUS.md` (8 Desember 2026)
 
 Pemilik repo meminta `docs/STATUS.md` diringkas kembali ke sekitar 80 baris tanpa menghapus fakta (8 Desember 2026). Rincian berikut dipindah utuh dari STATUS; di STATUS kini tinggal ringkasan satu kalimat dengan rujukan bukti.

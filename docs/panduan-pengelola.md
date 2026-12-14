@@ -395,6 +395,22 @@ Fitur ini membantu Anda mempromosikan kamar yang sedang kosong ke grup kampus, g
 5. Jika sedang tidak ada kamar yang berstatus **Tersedia**, layar menampilkan pesan `"Belum ada kamar tersedia untuk dibagikan"` tanpa kotak teks kosong. Perbarui status kamar dulu melalui tab **Kamar**.
 6. Jika masih ada kamar contoh berlabel **Simulasi** yang berstatus tersedia, layar menampilkan peringatan: `"Daftar ini memuat kamar berlabel Simulasi. Jangan bagikan data simulasi sebagai kamar sungguhan."`
 
+### Memilih kamar yang dibagikan lebih dulu
+
+Sebelum menyalin, lihat **Prioritas promosi**. Setiap kamar asli yang tersedia muncul sekali. Angka di samping judul menunjukkan jumlah kamar.
+
+| Kelompok | Yang perlu Anda lakukan |
+| --- | --- |
+| **Periksa kondisi** | Ketuk **Perawatan** untuk melihat laporan yang belum selesai di kamar itu. Pastikan kondisinya sebelum menawarkan kamar. Laporan area bersama tidak memengaruhi urutan. |
+| **Lengkapi informasi** | Ketuk **Ubah kamar** untuk menambah foto, ukuran atau fasilitas yang masih kurang. Bila kamar juga punya laporan terbuka, tautan ini muncul di kelompok pertama. |
+| **Siap dibagikan** | Mulai dari kamar teratas. Informasinya lengkap dan tidak ada laporan terbuka untuk kamar itu. Kamar yang tercatat kosong paling lama muncul lebih dulu. |
+
+Hitungan mengikuti pergantian hari WIB. **0 hari** berarti baru tercatat kosong hari ini. Kamar dengan lama kosong yang belum diketahui muncul paling akhir di kelompok siap. Angka ini hanya menjelaskan riwayat status yang tercatat.
+
+Jika perawatan gagal dimuat, ketuk **Muat ulang** untuk memeriksa kondisi sebelum memilih kamar. Jika hanya riwayat status yang gagal, kamar diurutkan menurut kode dalam tiap kelompok.
+
+Ketuk **Ke teks bagikan** untuk langsung ke kotak salin. **Teks tetap memuat semua kamar tersedia menurut kode**, termasuk yang perlu diperiksa dan yang berlabel Simulasi. Alasan prioritas dan laporan perawatan tetap di panel. Setelah menempelkan teks, hapus kamar yang belum ingin ditawarkan dan semua contoh simulasi sebelum mengirim.
+
 ---
 
 ## 12. Mencetak poster A4
@@ -437,6 +453,22 @@ Halaman ini membantu Anda dan pemilik kost melihat tingkat keterisian kamar asli
    - Ketuk **Unduh rekap harian (CSV)** untuk mengunduh rekap kunjungan, klik WhatsApp per sumber, dan pemakaian saringan harian (`[alamat situs]/pengelola/indikator/unduh?jenis=harian`).
    - Keterangan privasi di layar: `"Berkas CSV berformat UTF-8 dan tidak memuat data pribadi penghuni maupun pengelola."`
    - Kolom terakhir kedua berkas, `masa_uji_coba`, berisi `ya` untuk baris sebelum **Tanggal mulai data resmi** di Profil kost, `tidak` mulai tanggal itu, dan kosong bila tanggal belum diisi.
+
+### Membandingkan saluran promosi
+
+Di bawah rekap 30 hari, lihat **Perbandingan saluran promosi**. Jika muncul **Buka profil kost**, periksa **Tanggal mulai data resmi**. Gunakan tanggal yang sesuai dengan awal pencatatan resmi. Jika belum genap 56 hari, layar menunjukkan tanggal paling awal perbandingan bisa dibaca.
+
+**Terbaru** mencakup 28 hari sampai kemarin. **Sebelumnya** mencakup 28 hari tepat sebelum itu. Kedua rentang bergeser setiap tengah malam WIB. Misalnya, pada 1 Maret 2027 Anda bisa membandingkan 4–31 Januari dengan 1–28 Februari bila data sudah resmi sejak 4 Januari atau lebih awal. Rekap 30 hari di atasnya tetap mencakup hari ini. Saringan rumah, AC dan periode hanya mengubah bagian keterisian.
+
+1. Baca satu sumber pada kedua periode. Selisih dihitung dari jumlah terbaru dikurangi jumlah sebelumnya. Jika kunjungan turun dari 5 ke 2, layar menulis **Kunjungan berkurang 3**.
+2. Lihat **Hari dengan catatan**. Satu hari dihitung sekali untuk sumber itu jika ada kunjungan, klik WhatsApp, atau keduanya. Hari tanpa catatan bisa berarti sepi atau aktivitas tidak terekam. Pencatatan kunjungan memerlukan JavaScript.
+3. **Klik per kunjungan** bisa melebihi 100% karena klik dapat berulang. Tiga klik dari dua kunjungan menghasilkan 150%. Jika kunjungan nol, klik tetap ditampilkan dan rasio ditandai **—**. Tunggu sampai kedua periode mencatat kunjungan sebelum menafsirkan perubahannya.
+
+Jika poster sudah dipasang tetapi belum mencatat kunjungan, coba pindai QR dan periksa letaknya. Jika kunjungan tetap ada tetapi tidak ada klik terbaru, periksa foto, informasi kamar dan cara menghubungi pengelola. Jika tautan pengunjung mencatat kunjungan dan klik pada kedua periode, pertimbangkan membagikan tautan lewat saluran serupa.
+
+**Teks bagikan** menggabungkan aplikasi dan grup, termasuk WhatsApp dan Telegram. Klik lama tanpa informasi sumber tidak masuk perbandingan. Angka ini tidak menunjukkan berapa orang yang melihat promosi, penyebab perubahan, atau berapa kamar yang disewa.
+
+Jika hanya bagian perbandingan yang gagal dimuat, rekap 30 hari tetap bisa dibaca. Ketuk **Muat ulang** untuk mencoba lagi dengan saringan yang sah.
 
 ---
 
@@ -560,6 +592,18 @@ Halaman ini merangkum satu bulan dalam angka besar dan kalimat pendek, supaya mu
    - **Perawatan kamar** (bagian 19): jumlah laporan kerusakan masuk dan perbaikan selesai di bulan itu, lalu per kategori, misalnya "Listrik: 2 masuk, 1 selesai, rata-rata 1,5 hari sampai selesai". Bila kosong, muncul `"Belum ada laporan kerusakan atau perbaikan selesai pada bulan ini."`
 4. **Masa uji coba:** bila **Tanggal mulai data resmi** di Profil kost belum diisi, muncul catatan `"Tanggal mulai data resmi belum diisi. Isi di Profil kost supaya data masa uji coba bisa dibedakan."` Bila sudah diisi, bulan sebelum tanggal itu diberi catatan masa uji coba, dan bulan yang terpotong menyebut tanggalnya.
 5. Ketuk **Cetak / simpan PDF**, lalu pilih kertas **A4** tegak. Tab bawah atau menu samping, tombol bulan, dan tombol cetak otomatis disembunyikan, sehingga ringkasan muat di satu halaman.
+
+### Membahas rencana bulan depan
+
+Baca **Bahan pertimbangan pemilik** bersama pengelola. Lihat tanggal di atas daftar. Bila data resmi baru dimulai tanggal 15, misalnya, saran memakai kejadian sejak tanggal 15 sampai hari ini atau akhir bulan yang dipilih. Rekap sebulan tetap memuat catatan sebelum tanggal 15. Keadaan kamar mengikuti hari terakhir dalam rentang itu.
+
+Paling banyak ada tiga tindakan, masing-masing dengan angka pendukung.
+
+1. Periksa laporan yang masuk dalam rentang resmi dan belum tercatat selesai sampai tanggal acuan. Jika tidak ada, lihat apakah ada kamar yang statusnya perlu dipastikan.
+2. Bila ada kamar kosong, buka **Bagikan** untuk memeriksa kesiapan. Untuk bulan lampau, cek dulu apakah kamar masih tersedia sekarang.
+3. Tinjau informasi kamar dan FAQ bila ada pertanyaan yang belum terjawab tuntas atau dialihkan. Bila tercatat kunjungan tanpa klik WhatsApp di empat sumber, periksa foto dan ajakan menghubungi. Orang tetap bisa menghubungi pengelola lewat cara lain.
+
+Jika tanggal resmi belum diisi atau seluruh periode masih uji coba, saran menunggu data resmi. Jika bukti belum cukup, daftar bisa lebih pendek atau kosong. Saat meninjau bulan lama, periksa kembali catatan perawatan yang pernah dibuka ulang karena tanggal selesai sebelumnya bisa hilang.
 
 ---
 
