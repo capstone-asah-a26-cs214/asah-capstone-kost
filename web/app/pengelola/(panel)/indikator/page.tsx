@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { IndicatorsView } from "@/components/indicators/indicators-view";
+import { ChannelComparisonView } from "@/components/indicators/promotion-channel-insights";
 import { AdminGate } from "@/components/panel/admin-gate";
+import { DemoSheet } from "@/components/panel/demo-sheet";
 import { LoadFailed } from "@/components/rooms/load-failed";
 import {
   computeOccupancyIndicators,
@@ -11,7 +13,9 @@ import {
   summarizeTrafficWindow,
   summarizeUnansweredTopics,
 } from "@/lib/business-indicators";
+import { compareDemoDays } from "@/lib/promotion-channel-insights";
 import type { RawSearchParams } from "@/lib/room-filter";
+import { channelDemoSchema, readDemo } from "@/lib/schemas/panel-demo";
 import { listChatEventsWindow } from "@/lib/server/chat-events";
 import { AppError } from "@/lib/server/errors";
 import { readIndicatorTraffic } from "@/lib/server/indicator-traffic";
@@ -25,6 +29,7 @@ import { listAdminRooms } from "@/lib/server/rooms";
 
 const LOADING_TEXT = "Memuat indikator usaha…";
 const FAILED_TITLE = "Indikator usaha belum bisa dimuat";
+declare const CHANNEL_DEMO_JSON: string;
 
 export default function IndicatorsPage({
   searchParams,
@@ -51,9 +56,23 @@ async function IndicatorsSection({
 }: {
   searchParams?: Promise<RawSearchParams>;
 }) {
-  const filter = parseIndicatorFilter(searchParams ? await searchParams : undefined);
+  const params = await searchParams;
+  const filter = parseIndicatorFilter(params);
   const query = indicatorFilterQuery(filter);
   const retryHref = query ? `${INDICATOR_ROUTES.page}${query}` : INDICATOR_ROUTES.page;
+  if (params?.demo !== undefined) {
+    const snapshot = params.demo === "1" ? readDemo(CHANNEL_DEMO_JSON, channelDemoSchema) : null;
+    const data = snapshot && compareDemoDays(snapshot.records);
+    return (
+      <DemoSheet title="Contoh perbandingan saluran promosi" returnHref={retryHref}>
+        {data && (
+          <section className="space-y-3 text-ink print:space-y-2">
+            <ChannelComparisonView data={data} demo />
+          </section>
+        )}
+      </DemoSheet>
+    );
+  }
   const now = new Date();
 
   let rooms: Awaited<ReturnType<typeof listAdminRooms>>;
@@ -99,6 +118,7 @@ async function IndicatorsSection({
       occupancy={occupancy}
       traffic={traffic}
       channels={channels}
+      hasChannelDemo={Boolean(CHANNEL_DEMO_JSON)}
       chat={chat}
       unanswered={summarizeUnansweredTopics(chatWindow.records)}
     />

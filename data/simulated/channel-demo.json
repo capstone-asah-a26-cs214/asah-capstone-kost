@@ -1,0 +1,903 @@
+{
+  "is_simulated": true,
+  "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+  "seed": 42,
+  "records": [
+    {
+      "day": "2026-10-06",
+      "visits": {
+        "poster": 2,
+        "bagikan": 1,
+        "tautan": 1,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 1,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-07",
+      "visits": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 1,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-08",
+      "visits": {
+        "poster": 2,
+        "bagikan": 5,
+        "tautan": 2,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-09",
+      "visits": {
+        "poster": 1,
+        "bagikan": 1,
+        "tautan": 2,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-10",
+      "visits": {
+        "poster": 2,
+        "bagikan": 3,
+        "tautan": 2,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 1,
+        "bagikan": 1,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-11",
+      "visits": {
+        "poster": 2,
+        "bagikan": 3,
+        "tautan": 1,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-12",
+      "visits": {
+        "poster": 1,
+        "bagikan": 4,
+        "tautan": 2,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-13",
+      "visits": {
+        "poster": 2,
+        "bagikan": 3,
+        "tautan": 1,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-14",
+      "visits": {
+        "poster": 1,
+        "bagikan": 3,
+        "tautan": 1,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 3,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-15",
+      "visits": {
+        "poster": 1,
+        "bagikan": 5,
+        "tautan": 1,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-16",
+      "visits": {
+        "poster": 2,
+        "bagikan": 3,
+        "tautan": 1,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-17",
+      "visits": {
+        "poster": 2,
+        "bagikan": 3,
+        "tautan": 1,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 1,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-18",
+      "visits": {
+        "poster": 0,
+        "bagikan": 3,
+        "tautan": 2,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 1,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-19",
+      "visits": {
+        "poster": 2,
+        "bagikan": 2,
+        "tautan": 1,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 1,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-20",
+      "visits": {
+        "poster": 2,
+        "bagikan": 3,
+        "tautan": 2,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-21",
+      "visits": {
+        "poster": 2,
+        "bagikan": 1,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-22",
+      "visits": {
+        "poster": 2,
+        "bagikan": 4,
+        "tautan": 1,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-23",
+      "visits": {
+        "poster": 1,
+        "bagikan": 4,
+        "tautan": 2,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 2,
+        "tautan": 0,
+        "langsung": 2
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-24",
+      "visits": {
+        "poster": 0,
+        "bagikan": 4,
+        "tautan": 1,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-25",
+      "visits": {
+        "poster": 2,
+        "bagikan": 1,
+        "tautan": 1,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 1,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-26",
+      "visits": {
+        "poster": 1,
+        "bagikan": 1,
+        "tautan": 2,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-27",
+      "visits": {
+        "poster": 2,
+        "bagikan": 4,
+        "tautan": 1,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-28",
+      "visits": {
+        "poster": 2,
+        "bagikan": 2,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 1,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-29",
+      "visits": {
+        "poster": 2,
+        "bagikan": 2,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-30",
+      "visits": {
+        "poster": 2,
+        "bagikan": 3,
+        "tautan": 1,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-10-31",
+      "visits": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 1,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-01",
+      "visits": {
+        "poster": 1,
+        "bagikan": 2,
+        "tautan": 2,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-02",
+      "visits": {
+        "poster": 0,
+        "bagikan": 3,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-03",
+      "visits": {
+        "poster": 0,
+        "bagikan": 3,
+        "tautan": 2,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-04",
+      "visits": {
+        "poster": 0,
+        "bagikan": 4,
+        "tautan": 3,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-05",
+      "visits": {
+        "poster": 0,
+        "bagikan": 3,
+        "tautan": 2,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 2
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-06",
+      "visits": {
+        "poster": 0,
+        "bagikan": 2,
+        "tautan": 1,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 2
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-07",
+      "visits": {
+        "poster": 0,
+        "bagikan": 3,
+        "tautan": 3,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-08",
+      "visits": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 3,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-09",
+      "visits": {
+        "poster": 0,
+        "bagikan": 2,
+        "tautan": 4,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-10",
+      "visits": {
+        "poster": 0,
+        "bagikan": 2,
+        "tautan": 3,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-11",
+      "visits": {
+        "poster": 0,
+        "bagikan": 2,
+        "tautan": 2,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-12",
+      "visits": {
+        "poster": 0,
+        "bagikan": 4,
+        "tautan": 3,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-13",
+      "visits": {
+        "poster": 0,
+        "bagikan": 5,
+        "tautan": 3,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 2,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-14",
+      "visits": {
+        "poster": 0,
+        "bagikan": 3,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-15",
+      "visits": {
+        "poster": 0,
+        "bagikan": 3,
+        "tautan": 3,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-16",
+      "visits": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 2,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-17",
+      "visits": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 3,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-18",
+      "visits": {
+        "poster": 0,
+        "bagikan": 4,
+        "tautan": 2,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-19",
+      "visits": {
+        "poster": 0,
+        "bagikan": 5,
+        "tautan": 3,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-20",
+      "visits": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 3,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-21",
+      "visits": {
+        "poster": 0,
+        "bagikan": 2,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-22",
+      "visits": {
+        "poster": 0,
+        "bagikan": 4,
+        "tautan": 1,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 1
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-23",
+      "visits": {
+        "poster": 0,
+        "bagikan": 4,
+        "tautan": 4,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-24",
+      "visits": {
+        "poster": 0,
+        "bagikan": 4,
+        "tautan": 2,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-25",
+      "visits": {
+        "poster": 0,
+        "bagikan": 5,
+        "tautan": 2,
+        "langsung": 0
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-26",
+      "visits": {
+        "poster": 0,
+        "bagikan": 5,
+        "tautan": 3,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-27",
+      "visits": {
+        "poster": 0,
+        "bagikan": 4,
+        "tautan": 4,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-28",
+      "visits": {
+        "poster": 0,
+        "bagikan": 4,
+        "tautan": 1,
+        "langsung": 2
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-29",
+      "visits": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 2,
+        "langsung": 1
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 0,
+        "langsung": 0
+      },
+      "is_simulated": true
+    },
+    {
+      "day": "2026-11-30",
+      "visits": {
+        "poster": 0,
+        "bagikan": 1,
+        "tautan": 4,
+        "langsung": 3
+      },
+      "clicks": {
+        "poster": 0,
+        "bagikan": 0,
+        "tautan": 1,
+        "langsung": 0
+      },
+      "is_simulated": true
+    }
+  ]
+}

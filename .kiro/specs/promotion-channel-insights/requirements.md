@@ -1,5 +1,7 @@
 # Requirements — promotion-channel-insights
 
+Disetujui sekaligus oleh pemilik repo melalui /goal, 14 Desember 2026, tanpa tinjauan per spec; ditinjau ulang setelah goal selesai.
+
 **Disetujui pemilik repo pada 13 Desember 2026.** Prioritas 3 Q1A, ide 2 dari masukan M1 dan I3.
 
 [Rancangan teknis](design.md) · [Urutan tugas](tasks.md)
@@ -31,3 +33,12 @@ Bagian **Perbandingan saluran promosi** melengkapi `/pengelola/indikator`. [Busi
 - **R3.3** IF hanya pembacaan profil atau hari tambahan yang gagal, THEN THE SYSTEM SHALL menunjukkan kegagalan pada bagian perbandingan, menyediakan Muat ulang dan mempertahankan bagian lain yang berhasil dibaca, tanpa menganggap bacaan gagal sebagai nilai nol atau tanggal kosong.
 - **R3.4** WHILE `kost-ml` atau Gemini tidak tersedia, THE SYSTEM SHALL tetap menghitung dari agregat harian di server, tanpa cache lintas permintaan, penulisan data, identitas pengunjung, atau permintaan ke layanan tersebut.
 - **R3.5** WHEN dibuka pada 360 dan 1280 px, THE SYSTEM SHALL memperlihatkan periode, satuan, sumber dan arah perubahan secara tertulis tanpa bergantung pada warna atau gulir mendatar halaman. Tautan mandiri memiliki sasaran sentuh minimal 44 px dan fokus terlihat.
+
+## R4 — Perbandingan untuk demonstrasi (K-D)
+
+Sebagai pengelola, saya ingin memperlihatkan cara membaca empat saluran sebelum dua periode resmi tersedia, sekaligus menjaga angka usaha tetap terpisah.
+
+- **R4.1** WHEN tanggal resmi kosong atau belum ada 56 hari resmi lengkap dan contoh tersedia, THE SYSTEM SHALL menawarkan tautan demo terpisah sambil mempertahankan keterangan R1. Data contoh tidak boleh terpilih otomatis.
+- **R4.2** WHEN pengelola membuka demo, THE SYSTEM SHALL menyajikan dua periode contoh berurutan masing-masing 28 hari WIB dan empat saluran sesuai R2. Tampilkan “Data simulasi” dan batas maknanya pada layar 360 dan 1280 px serta cetakan. Sediakan tombol cetak dan jalan kembali dengan saringan sah.
+- **R4.3** WHILE demo tampil, THE SYSTEM SHALL memisahkan seluruh contoh dari bacaan Firestore, profil, rekap 30 hari, CSV, data kamar dan catatan chat. Jangan mengubah `officialDataFrom`. Gangguan Firestore dan ML tidak memengaruhi demo dengan sesi sah.
+- **R4.4** IF parameter demo salah atau ganda, contoh kosong, rusak, tidak berlabel atau tidak lengkap, THEN THE SYSTEM SHALL menampilkan penjelasan dan tautan kembali tanpa angka. IF sesi hilang, akses ditolak atau Auth gagal, THEN THE SYSTEM SHALL tetap menerapkan R3.1. Pertahankan indikator memuat.

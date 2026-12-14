@@ -456,6 +456,8 @@ Halaman ini membantu Anda dan pemilik kost melihat tingkat keterisian kamar asli
 
 ### Membandingkan saluran promosi
 
+Jika pencatatan resmi belum dimulai atau belum genap 56 hari, pilih **Lihat demo saluran** pada build lokal yang memuat contoh. Lembar **Data simulasi** menampilkan dua periode contoh. Anda dapat mencetaknya untuk presentasi. Pilih **Kembali ke data usaha** untuk melihat rekap dan mengunduh CSV biasa. Angka contoh tidak masuk ke CSV.
+
 Di bawah rekap 30 hari, lihat **Perbandingan saluran promosi**. Jika muncul **Buka profil kost**, periksa **Tanggal mulai data resmi**. Gunakan tanggal yang sesuai dengan awal pencatatan resmi. Jika belum genap 56 hari, layar menunjukkan tanggal paling awal perbandingan bisa dibaca.
 
 **Terbaru** mencakup 28 hari sampai kemarin. **Sebelumnya** mencakup 28 hari tepat sebelum itu. Kedua rentang bergeser setiap tengah malam WIB. Misalnya, pada 1 Maret 2027 Anda bisa membandingkan 4–31 Januari dengan 1–28 Februari bila data sudah resmi sejak 4 Januari atau lebih awal. Rekap 30 hari di atasnya tetap mencakup hari ini. Saringan rumah, AC dan periode hanya mengubah bagian keterisian.

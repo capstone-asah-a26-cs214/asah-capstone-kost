@@ -3,6 +3,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { addWibDaysTo, formatWibCalendarDate } from "@/lib/business-indicators";
 import { CSV_DAILY_FILTER_ROW_SOURCE, CSV_DAILY_HEADER, CSV_STATUS_HEADER } from "@/lib/indicators-csv";
 import { accountWithSession, setSessionCookie } from "./auth-helpers";
+import { expectDemoSheet } from "./demo-sheet-helpers";
 import { AUTH_DOWN_SERVER, FIRESTORE_DOWN_SERVER, SERVERS, serverUrl } from "./env";
 import { clearFirestore, db, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectTouchTargets, signInAsManager } from "./panel-helpers";
@@ -47,6 +48,7 @@ test.describe("access control and resilience (R4)", () => {
     // Without session cookie: proxy.ts redirects GET with 307 to /pengelola/masuk.
     for (const route of [
       "/pengelola/indikator",
+      "/pengelola/indikator?demo=1",
       "/pengelola/indikator/unduh?jenis=status",
       "/pengelola/indikator/unduh?jenis=harian",
     ]) {
@@ -62,6 +64,8 @@ test.describe("access control and resilience (R4)", () => {
     const forgedPage = await page.goto("/pengelola/indikator");
     await expect(page).toHaveURL(SIGN_IN_URL);
     expect(forgedPage?.headers()["cache-control"] ?? "").toContain("no-store");
+    await page.goto("/pengelola/indikator?demo=1");
+    await expect(page).toHaveURL(SIGN_IN_URL);
     await expect(page.getByText("E2E-BI-SEC")).toHaveCount(0);
 
     const forgedCsv = await request.get("/pengelola/indikator/unduh?jenis=status", {
@@ -76,6 +80,8 @@ test.describe("access control and resilience (R4)", () => {
     const nonAdmin = await accountWithSession({ admin: false });
     await setSessionCookie(context, nonAdmin.sessionCookie);
     await page.goto("/pengelola/indikator");
+    await expect(page).toHaveURL(SIGN_IN_URL);
+    await page.goto("/pengelola/indikator?demo=1");
     await expect(page).toHaveURL(SIGN_IN_URL);
     const nonAdminCsv = await request.get("/pengelola/indikator/unduh?jenis=harian", {
       headers: { cookie: `__session=${nonAdmin.sessionCookie}` },
@@ -99,6 +105,9 @@ test.describe("access control and resilience (R4)", () => {
     const authHtml = await page.content();
     expect(authHtml).not.toContain(account.email);
     expect(authHtml).not.toContain(account.uid);
+    await page.goto(authDownBase + "/pengelola/indikator?demo=1");
+    await expect(page.getByRole("heading", { name: "Sesi belum bisa diperiksa" })).toBeVisible();
+    await expect(page.getByTestId("demo-sheet")).toHaveCount(0);
 
     const authCsv = await request.get(`${authDownBase}/pengelola/indikator/unduh?jenis=status`, {
       headers: { cookie: `__session=${account.sessionCookie}` },
@@ -130,6 +139,8 @@ test.describe("access control and resilience (R4)", () => {
       maxRedirects: 0,
     });
     expect(fsCsv.status()).toBe(503);
+    await page.goto(firestoreDownBase + "/pengelola/indikator?demo=1");
+    await expect(page.getByTestId("demo-sheet").getByRole("table")).toHaveCount(4);
   });
 });
 
@@ -264,6 +275,54 @@ test.describe("Fitur 1 & 3 — /pengelola/indikator, GET filters, empty state, a
 });
 
 test.describe("channel comparison without ML (promotion-channel-insights R1–R3)", () => {
+  test("keeps demo traffic off business reports and preserves filters on return (R4)", async ({ page, context }) => {
+    await signInAsManager(context);
+    const start = addWibDaysTo(wibToday(), -55);
+    const profile = db().doc("siteSettings/kostProfile");
+    const url = "/pengelola/indikator?rumah=depan";
+    const open = page.getByRole("link", { name: "Lihat demo saluran" });
+    const sheet = page.getByTestId("demo-sheet");
+    await page.goto(url);
+    await expect(open).toBeVisible();
+    await open.click();
+    await expect(sheet.getByRole("table")).toHaveCount(4);
+    expect((await profile.get()).exists).toBe(false);
+    await profile.set({ gender: "putra", officialDataFrom: start });
+    await db().doc("visitDays/" + wibToday()).set({ sources: { poster: 9876 } });
+    await page.goto(url + "&ac=invalid");
+    await expect(page.getByText(/Perbandingan memerlukan 56 hari/)).toBeVisible();
+    await open.click();
+    await expect(sheet.getByText("Data simulasi", { exact: true })).toBeVisible();
+    await expect(sheet).not.toContainText("periode resmi");
+    await expect(page.getByTestId("traffic-source-table")).toHaveCount(0);
+    await expect(page.locator('main a[href*="/unduh"]')).toHaveCount(0);
+    const share = sheet.getByRole("table", { name: "Teks bagikan" });
+    await expect(share.getByRole("row").nth(1).getByRole("cell")).toHaveText(["75", "83"]);
+    await expect(share.getByRole("row").nth(2).getByRole("cell")).toHaveText(["19", "0"]);
+    await expect(sheet).toContainText("Jika poster sudah dipasang");
+    await expect(sheet).toContainText("Teks bagikan mencatat kunjungan tanpa klik");
+    await expect(sheet).toContainText("Pertimbangkan membagikan tautan");
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
+    await expectDemoSheet(page, "channels-demo");
+    await sheet.getByRole("link", { name: "Kembali ke data usaha" }).click();
+    await expect(page).toHaveURL(url);
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByTestId("traffic-source-table")).toBeVisible();
+    for (const suffix of ["x", "1&demo=1"]) {
+      await page.goto(url + "&demo=" + suffix);
+      await expect(sheet.getByRole("alert")).toBeVisible();
+      await expect(page.locator("main table")).toHaveCount(0);
+    }
+    expect((await profile.get()).data()).toEqual({ gender: "putra", officialDataFrom: start });
+    await profile.update({ officialDataFrom: addWibDaysTo(wibToday(), -56) });
+    await page.goto(url);
+    await expect(page.getByRole("table", { name: "Teks bagikan" })).toBeVisible();
+    await expect(open).toHaveCount(0);
+  });
+
   for (const width of [360, 1280]) {
     test(`holds the comparison until 56 days and keeps the 30-day recap and CSV at ${width}px`, async ({
       page, context, request,

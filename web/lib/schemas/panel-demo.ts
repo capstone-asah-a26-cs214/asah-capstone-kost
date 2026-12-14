@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { addWibDaysTo } from "@/lib/business-indicators";
+import { TRAFFIC_SOURCES } from "@/lib/traffic-source";
 
 export const DEMO_LABEL = "SIMULASI — bukan data usaha Kost Umik Susi";
 export const demoMetadata = {
@@ -14,6 +16,19 @@ export const ownerDemoSchema = z.strictObject({
   pending: z.int().min(1).max(3),
   available: z.int().min(2).max(5),
   unanswered: z.int().min(3).max(9),
+});
+
+const dailyCounts = z.record(z.enum(TRAFFIC_SOURCES), z.int().min(0).max(100));
+export const channelDemoSchema = z.strictObject({
+  ...demoMetadata,
+  records: z.array(z.strictObject({
+    is_simulated: z.literal(true),
+    day: z.string(),
+    visits: dailyCounts,
+    clicks: dailyCounts,
+  })).length(56).refine((rows) =>
+    rows.every((row, i) => row.day === addWibDaysTo("2026-10-06", i)),
+  ),
 });
 
 export function readDemo<T>(source: string, schema: z.ZodType<T>): T | null {

@@ -74,6 +74,23 @@ export type ChannelInsights =
   | { state: "failed" }
   | ChannelComparison;
 
+// Only validated, consecutive days from the demo snapshot. No profile date
+// or current clock is supplied to this comparison.
+export function compareDemoDays(days: readonly {
+  is_simulated: true; day: string; visits: Record<TrafficSource, number>; clicks: Record<TrafficSource, number>;
+}[]): ChannelComparison | null {
+  if (days.length !== REQUIRED_DAYS) return null;
+  return compareChannels(
+    {
+      state: "ready",
+      previous: { start: days[0].day, end: days[PERIOD_DAYS - 1].day, days: PERIOD_DAYS },
+      recent: { start: days[PERIOD_DAYS].day, end: days[REQUIRED_DAYS - 1].day, days: PERIOD_DAYS },
+    },
+    days.map(({ day, visits }) => ({ day, sources: visits, pages: {}, rooms: {}, filters: {} })),
+    days.map(({ day, clicks }) => ({ day, bySource: clicks })),
+  );
+}
+
 // Each collection stores a single aggregate per WIB day. Combining two
 // batches must never count an overlapping document or today's partial data.
 function periodRecords<T extends { day: string }>(records: readonly T[], period: ChannelPeriod): T[] {

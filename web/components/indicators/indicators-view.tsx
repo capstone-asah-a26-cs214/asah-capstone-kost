@@ -56,11 +56,12 @@ type Props = {
   occupancy: OccupancyIndicators;
   traffic: TrafficSummary;
   channels?: ChannelInsights;
+  hasChannelDemo?: boolean;
   chat?: ChatActivitySummary;
   unanswered?: UnansweredTopicRow[];
 };
 
-export function IndicatorsView({ filter, occupancy, traffic, channels, chat, unanswered }: Props) {
+export function IndicatorsView({ filter, occupancy, traffic, channels, hasChannelDemo, chat, unanswered }: Props) {
   const unansweredRows = unanswered ?? [];
   const filterKey = indicatorFilterQuery(filter);
   const nonDefault = hasNonDefaultIndicatorFilter(filter);
@@ -376,7 +377,13 @@ export function IndicatorsView({ filter, occupancy, traffic, channels, chat, una
         </p>
       </section>
 
-      {channels && <PromotionChannelInsights insights={channels} retryHref={INDICATOR_ROUTES.page + filterKey} />}
+      {channels && (
+        <PromotionChannelInsights
+          insights={channels}
+          retryHref={INDICATOR_ROUTES.page + filterKey}
+          hasDemo={hasChannelDemo}
+        />
+      )}
 
       {/* Aktivitas chatbot (30 hari terakhir, spec 11 R7.5) */}
       <section aria-labelledby="chatbot-indicators-title" className="space-y-4">

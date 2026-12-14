@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
   compiler: {
     defineServer: {
       OWNER_ACTION_DEMO_JSON: demoSnapshot("owner-action-demo.json"),
+      CHANNEL_DEMO_JSON: demoSnapshot("channel-demo.json"),
     },
   },
   // One self-contained server bundle for the Cloud Run image.

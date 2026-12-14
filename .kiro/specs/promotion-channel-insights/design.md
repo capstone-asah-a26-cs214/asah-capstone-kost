@@ -1,5 +1,7 @@
 # Design — promotion-channel-insights
 
+Disetujui sekaligus oleh pemilik repo melalui /goal, 14 Desember 2026, tanpa tinjauan per spec; ditinjau ulang setelah goal selesai.
+
 **Disetujui pemilik repo pada 13 Desember 2026** bersama [requirements](requirements.md) dan [tasks](tasks.md).
 
 ## Kalender dan kesiapan data (R1)
@@ -68,3 +70,12 @@ Sisipkan komponen `PromotionChannelInsights` di `web/components/indicators/indic
 - **Vitest** menguji tepat 55 dan 56 hari, pukul 17.00 UTC, akhir tahun, tahun kabisat, tanggal uji coba, pengecualian hari ini, sumber tidak dikenal, hari tumpang tindih, nol penyebut, rasio lebih dari 100%, arah selisih, dan seluruh cabang saran.
 - **Emulator** menguji pembaca tanggal dengan dokumen di batas periode, tanggal kosong, klik tanpa `bySource`, profil tidak lengkap, serta pemisahan rekap 30 hari dari perbandingan. Uji kegagalan profil dan bacaan tambahan dengan pengganti pembaca di Vitest.
 - **Playwright** memperluas `web/e2e/business-indicators.spec.ts` untuk kondisi belum siap dan siap pada 360 dan 1280 px, akses ditolak, tanpa ML, saringan sah dan tidak sah, serta regresi CSV dan rekap lama.
+
+## Revisi R4
+
+**[asumsi]** Gunakan pola demo Ringkasan. Halaman `/pengelola/indikator?demo=1` mempertahankan `AdminGate` dan `Suspense`. Setelah memvalidasi saringan untuk jalan kembali, pilih contoh sebelum panggilan pembaca. Halaman biasa hanya menawarkan tautan saat `unset` atau `waiting`. Tautan langsung tetap menampilkan contoh terpisah untuk latihan. Tidak ada perubahan kontrak API atau ekspor.
+
+- **[asumsi]** Jalankan `python -m pipelines.channel_demo` di `ml/`. Simpan agregat kunjungan dan klik setiap hari beserta penanda simulasi untuk 56 hari sampai akhir November 2026. Seed 42. Skenario memperlihatkan nol kunjungan, kunjungan tanpa klik dan pengunjung yang membagikan tautan.
+- `next.config.ts` memasukkan JSON hanya ke server pada build lokal. Periksa metadata, sumber tertutup, tanggal berurutan dan bilangan bulat tak negatif dengan Zod. Abaikan contoh yang tidak lolos secara utuh. Kegagalannya tidak mengganggu panel biasa.
+- Pakai `compareChannels` untuk kedua periode contoh tanpa memasok tanggal mulai resmi. Gunakan kembali kartu, uraian, dan `DemoSheet`, hilangkan keterangan khusus usaha dan rapatkan cetakan A4. Pertahankan keterangan rekaman, pembagi nol dan makna perubahan.
+- Uji reproduksi dan rentang dengan pytest. Vitest memeriksa skema, jumlah, selisih, hari ganda, masukan yang hilang atau rusak. Playwright `business-indicators.spec.ts` memeriksa sesi, gangguan layanan, pilihan eksplisit, isolasi, saringan, unduhan normal, label, tata letak dan PDF.

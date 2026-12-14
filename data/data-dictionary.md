@@ -14,6 +14,19 @@ dibangkitkan meliputi `pending` (1–3 laporan masuk belum selesai), `available`
 (2–5 kamar tersedia pada akhir bulan), dan `unanswered` (3–9 pertanyaan yang
 perlu ditinjau). Angka tidak masuk ke rekap usaha.
 
+## `data/simulated/channel-demo.json`
+
+**Data simulasi.** Jalankan `python -m pipelines.channel_demo` dari `ml/`.
+Contoh dibuat lokal pada 14 Desember 2026 tanpa unduhan atau lisensi pihak ketiga.
+`seed` 42, `label` keterangan simulasi, `is_simulated` benar pada berkas dan
+setiap baris `records`. `day` adalah hari WIB, `visits` dan `clicks` jumlah
+kunjungan dan klik per sumber (`poster`, `bagikan`, `tautan`, `langsung`).
+
+**[asumsi]** Periode berlangsung dari 6 Oktober sampai 30 November 2026.
+Kunjungan harian diacak antara 0 dan 5 sesuai sumber. Peluang klik contoh
+20% per kunjungan. Pada 28 hari kedua poster tidak menerima kunjungan dan
+teks bagikan tidak menerima klik. Skenario ini hanya untuk demo Indikator.
+
 ## `data/simulated/sample-room.json`
 
 | Hal | Isi |

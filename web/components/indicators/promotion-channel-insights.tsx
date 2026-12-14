@@ -6,7 +6,7 @@ import type { ChannelChange, ChannelComparison, ChannelInsights } from "@/lib/pr
 import { formatClickPeriod } from "@/lib/room-format";
 import { KOST_PROFILE_ROUTE } from "@/lib/schemas/kost-profile";
 
-const cardClass = "space-y-3 rounded-2xl border border-card-line bg-surface p-4 text-sm text-ink";
+const cardClass = "space-y-3 rounded-2xl border border-card-line bg-surface p-4 text-sm text-ink print:break-inside-avoid print:space-y-1 print:p-2 print:text-xs";
 const linkClass = buttonClass({ variant: "outline", size: "md" });
 
 function changeText(label: string, delta: number) {
@@ -43,14 +43,14 @@ function ChannelCard({ row }: { row: ChannelChange }) {
         <tbody>
           {fields.map(([title, before, after]) => (
             <tr key={title} className="border-t border-card-line">
-              <th scope="row" className="py-1.5 pr-1 text-left font-normal text-ink-2">{title}</th>
+              <th scope="row" className="py-1.5 pr-1 text-left font-normal text-ink-2 print:py-0.5">{title}</th>
               <td className="pl-1 wrap-anywhere">{before}</td>
               <td className="pl-1 font-semibold wrap-anywhere">{after}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="rounded-xl bg-primary-soft p-3 font-medium text-primary-strong">
+      <p className="rounded-xl bg-primary-soft p-3 font-medium text-primary-strong print:p-0">
         {changeText("Kunjungan", row.visitDelta)} {changeText("Klik WhatsApp", row.clickDelta)}
       </p>
       {empty ? (
@@ -68,14 +68,15 @@ function ChannelCard({ row }: { row: ChannelChange }) {
   );
 }
 
-function Comparison({ data }: { data: ChannelComparison }) {
+export function ChannelComparisonView({ data, demo }: { data: ChannelComparison; demo?: boolean }) {
   const empty = data.rows.every((row) => !row.previous.recordedDays && !row.recent.recordedDays);
   const review = data.rows.filter((row) => row.suggestion === "reviewListing").map((row) => row.label);
   return (
     <>
       <p className="text-sm text-ink-2">
-        Dua periode resmi yang sudah selesai. Hari ini hanya masuk rekap 30 hari di atas.
-        Saringan keterisian tidak mengubah angka promosi.
+        {demo
+          ? "Dua periode contoh untuk berlatih membaca perubahan jumlah kunjungan dan klik."
+          : "Dua periode resmi yang sudah selesai. Hari ini hanya masuk rekap 30 hari di atas. Saringan keterisian tidak mengubah angka promosi."}
       </p>
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
         <div>
@@ -92,7 +93,7 @@ function Comparison({ data }: { data: ChannelComparison }) {
         Selisih dihitung dari jumlah terbaru dikurangi jumlah sebelumnya. Tanda — berarti rasio tidak dapat dihitung
         karena kunjungan nol. Hari dengan catatan dihitung sekali jika ada kunjungan atau klik.
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 print:grid-cols-2 print:gap-2">
         {data.rows.map((row) => <ChannelCard key={row.source} row={row} />)}
       </div>
       {review.length > 0 && (
@@ -110,7 +111,9 @@ function Comparison({ data }: { data: ChannelComparison }) {
   );
 }
 
-export function PromotionChannelInsights({ insights, retryHref }: { insights: ChannelInsights; retryHref: string }) {
+export function PromotionChannelInsights({ insights, retryHref, hasDemo }: {
+  insights: ChannelInsights; retryHref: string; hasDemo?: boolean;
+}) {
   return (
     <section aria-labelledby="channel-insights-title" className="space-y-3 text-ink">
       <h2 id="channel-insights-title" className={sectionTitleClass}>Perbandingan saluran promosi</h2>
@@ -132,7 +135,16 @@ export function PromotionChannelInsights({ insights, retryHref }: { insights: Ch
           <a href={retryHref} className={linkClass}>Muat ulang</a>
         </div>
       )}
-      {insights.state === "ready" && <Comparison data={insights} />}
+      {hasDemo && (insights.state === "unset" || insights.state === "waiting") && (
+        <Link
+          href={retryHref + (retryHref.includes("?") ? "&" : "?") + "demo=1"}
+          prefetch={false}
+          className={`${linkClass} print:hidden`}
+        >
+          Lihat demo saluran
+        </Link>
+      )}
+      {insights.state === "ready" && <ChannelComparisonView data={insights} />}
     </section>
   );
 }

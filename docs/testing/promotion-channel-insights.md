@@ -30,3 +30,17 @@ Pada percobaan pertama tugas 6, 2113 uji unit lulus. Vitest berhenti saat menjal
 Kedua periode mengukur waktu kalender resmi. Hari dengan catatan menghitung sekali setiap tanggal yang memiliki kunjungan atau klik untuk sumber itu. Hari tanpa catatan bisa terjadi karena sepi atau pencatatan yang tidak lengkap. Kunjungan memerlukan JavaScript, klik bisa berulang dan sumber Teks bagikan tidak memisahkan grup atau aplikasi. Klik lama tanpa sumber tidak dialihkan ke Langsung. Perubahan jumlah tidak membuktikan penyebab, jumlah orang, paparan atau penyewaan.
 
 **Uji langsung dengan pengelola belum dijalankan.** Saat uji, minta pengelola membaca satu selisih kunjungan dan satu selisih klik, menjelaskan rasio di atas 100% serta memilih satu langkah pemeriksaan sesuai keadaan saluran tersebut.
+
+## Revisi 14 Desember 2026, tugas 7 (R4)
+
+Log di `F:\kost-scratch\goal-all\logs\`, awalan `demo-channel-7-`, ekstensi `.txt`.
+
+| Pemeriksaan | Hasil dan akhiran log |
+| --- | --- |
+| Pembangkit dan reproduksi | `pipeline` menulis 56 tanggal. `pytest` lulus 887 uji termasuk konsistensi sumber dan label. |
+| Tipe, lint dan unit | `types`, `lint` lulus. `unit` 2131 lulus termasuk pemeriksaan tanggal hilang, urutan salah, sumber asing dan penanda simulasi. |
+| Terarah | `build`, `prepare`, `focus` lulus, 8 uji Playwright di `business-indicators.spec.ts`. |
+| Run penuh | `all` 2131 unit, 852 emulator dan `e2e` 588 lulus. |
+| Cetak | `pdf` satu A4 tegak. Render memperlihatkan label Data simulasi, dua periode, empat kartu dan penjelasan lengkap. |
+
+Skenario **Data simulasi** mencatat 75 lalu 83 kunjungan dan 19 lalu 0 klik untuk Teks bagikan. Nilainya sama di berkas, layar dan cetakan. Uji memeriksa ketiadaan profil serta 55 hari resmi, saringan kembali, akses tanpa izin, Auth dan Firestore mati, ketiadaan CSV serta rekap usaha di demo. Setelah 56 hari, halaman biasa hanya menawarkan perbandingan usaha. Pengujian mencakup lebar 360 dan 1280 px. Build dengan konteks `web/` saja tidak memuat contoh. Cetak fisik dan uji bersama pengelola belum dijalankan.
