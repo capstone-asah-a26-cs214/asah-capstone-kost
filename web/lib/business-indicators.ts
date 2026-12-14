@@ -355,8 +355,9 @@ function inferInitialStateBeforeEvents(
   return state;
 }
 
-function computeVacantSinceWib(
-  room: IndicatorRoom,
+// For an available room, walk back over confirmations of the current status.
+export function computeVacantSinceWib(
+  room: Pick<IndicatorRoom, "statusUpdatedAt">,
   sortedEvents: readonly IndicatorStatusEvent[],
 ): string | null {
   let streakAt: string | null = room.statusUpdatedAt;
@@ -395,14 +396,7 @@ export function computeOccupancyIndicators(
     { occupiedDays: number; availableDays: number; unconfirmedDays: number }
   >(monthKeys.map((key) => [key, { occupiedDays: 0, availableDays: 0, unconfirmedDays: 0 }]));
 
-  const eventsByRoom = new Map<string, IndicatorStatusEvent[]>();
-  for (const event of events) {
-    if (!event.at || event.isSimulated) continue;
-    const list = eventsByRoom.get(event.roomCode);
-    if (list) list.push(event);
-    else eventsByRoom.set(event.roomCode, [event]);
-  }
-  for (const list of eventsByRoom.values()) list.sort(compareEventsAsc);
+  const eventsByRoom = eventsByRoomSorted(events);
 
   const realRooms = rooms.filter(isRealRoom);
   const hasAnyRealVerifiedCurrently = realRooms.some(
@@ -562,7 +556,7 @@ export type TrafficSummary = {
   filterUsage: FilterUsageRow[];
 };
 
-function safeCount(value: unknown): number {
+export function safeCount(value: unknown): number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : 0;
 }
 

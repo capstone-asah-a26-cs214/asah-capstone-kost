@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { Timestamp } from "firebase-admin/firestore";
 import qrcode from "qrcode-generator";
 import { accountWithSession, setSessionCookie } from "./auth-helpers";
 import { AUTH_DOWN_SERVER, FIRESTORE_DOWN_SERVER, SERVER_ENV, SERVERS, serverUrl } from "./env";
-import { clearFirestore, seedRoom } from "./helpers";
+import { clearFirestore, db, seedRoom } from "./helpers";
 import { expectFitsPhoneWidth, expectPanelNavigationHidden, expectTouchTargets, signInAsManager } from "./panel-helpers";
 import { startStandalone, type StandaloneProcess } from "./standalone-process";
 
@@ -150,12 +151,96 @@ test.describe("access control and resilience for room-promotion pages (R4)", () 
       const alert = page.locator("main").getByRole("alert");
       await expect(alert).toBeVisible();
       await expect(alert.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", route);
+      await expect(page.getByTestId("share-text")).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Prioritas promosi" })).toHaveCount(0);
       await expect(page.getByText("Belum ada kamar tersedia untuk dibagikan")).toHaveCount(0);
     }
   });
 });
 
 test.describe("Fitur 1 — /pengelola/bagikan (R1, R4, R5)", () => {
+  for (const width of [360, 1280]) {
+    test(`priority stays private when copying and sharing at ${width}px without ML (room-promotion-priority R1–R3)`, async ({
+      context, page,
+    }) => {
+      const longCode = "E2E-PR-WWWWWWWWWWWWW";
+      expect(longCode).toHaveLength(20);
+      const note = "Catatan internal uji keran.";
+      await seedPromotionRooms();
+      await seedRoom(longCode, { status: "available", facilities: [] });
+      await seedRoom("E2E-PR-SIM", { status: "available", statusSource: "simulated" });
+      const complete = {
+        status: "available", roomLengthM: 3, roomWidthM: 4,
+        photos: [{ id: "photo", altText: null, width: 800, height: 800, createdAt: Timestamp.now() }],
+      };
+      await seedRoom("E2E-PR-B", complete);
+      await seedRoom("E2E-PR-Z", complete);
+      await db().collection("roomStatusEvents").add({
+        roomCode: "E2E-PR-Z", kind: "status", from: "occupied", to: "available",
+        at: Timestamp.fromMillis(Date.now() - 10 * 86400000), isSimulated: false,
+      });
+      await db().collection("maintenanceLogs").add({
+        location: longCode, category: "water", status: "reported", reportedDay: "2026-11-02", note,
+      });
+      await signInAsManager(context);
+      await page.setViewportSize({ width, height: 800 });
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "clipboard", {
+          value: { writeText: async (text: string) => { document.body.dataset.copied = text; } },
+        });
+        Object.defineProperty(navigator, "share", {
+          value: async (data: ShareData) => { document.body.dataset.shared = JSON.stringify(data); },
+        });
+      });
+      const response = await page.goto(ROUTES[0]);
+      expect(response?.headers()["cache-control"]).toContain("no-store");
+      const panel = page.getByRole("region", { name: "Prioritas promosi" });
+      await expect(panel.getByRole("heading", { level: 3 })).toHaveText([
+        /Periksa kondisi\s*1 kamar/, /Lengkapi informasi\s*2 kamar/, /Siap dibagikan\s*2 kamar/,
+      ]);
+      await expect(panel.getByRole("listitem")).toHaveCount(5);
+      await expect(panel.getByRole("listitem").first()).toContainText("1 laporan perawatan belum selesai");
+      await expect(panel.getByRole("listitem").first()).toContainText("Belum ada foto, Ukuran belum diisi, Fasilitas belum diisi");
+      await expect(panel.getByRole("list").last().getByRole("listitem")).toHaveText([
+        /E2E-PR-Z.*Tercatat kosong 10 hari/, /E2E-PR-B.*Tercatat kosong 0 hari/,
+      ]);
+      await expect(panel).not.toContainText("E2E-PR-SIM");
+      await expect(page.getByTestId("share-simulated-warning")).toBeVisible();
+      const maintenance = panel.getByRole("link", { name: `Perawatan kamar ${longCode}` });
+      await expect(maintenance).toHaveAttribute("href", `/pengelola/perawatan?status=belum-selesai&lokasi=${longCode}`);
+      await expect(panel.getByRole("link", { name: `Ubah kamar ${longCode}` }))
+        .toHaveAttribute("href", `/pengelola/kamar/${longCode}`);
+      await page.keyboard.press("Tab");
+      await maintenance.focus();
+      await expect(maintenance).toBeFocused();
+      expect(await maintenance.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+      await expectTouchTargets(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await page.content()).not.toContain(note);
+
+      await panel.getByRole("link", { name: "Ke teks bagikan" }).click();
+      const text = await page.getByTestId("share-text").inputValue();
+      expect(text).toContain("[Simulasi]");
+      expect(text).toContain(`/kamar/${longCode}?dari=bagikan`);
+      expect(text.indexOf("E2E-PR-B")).toBeLessThan(text.indexOf("E2E-PR-Z"));
+      expect(text).not.toMatch(/perawatan|Prioritas promosi|pengelola\/|belum diisi|Tercatat kosong/i);
+      await page.getByRole("button", { name: "Salin teks" }).click();
+      await expect(page.locator("body")).toHaveAttribute("data-copied", text);
+      await page.getByRole("button", { name: "Bagikan", exact: true }).click();
+      await expect(page.locator("body")).toHaveAttribute("data-shared", JSON.stringify({ title: "Kamar tersedia di Kost Umik Susi", text }));
+    });
+  }
+
+  test("shows a warning and the regular message without a priority for simulated-only rooms", async ({ page, context }) => {
+    await seedRoom("E2E-PR-SIM", { status: "available", dataSource: "simulated" });
+    await signInAsManager(context);
+    await page.goto(ROUTES[0]);
+    await expect(page.getByText("Belum ada kamar asli yang tersedia untuk dinilai.")).toBeVisible();
+    await expect(page.getByText("Siap dibagikan")).toHaveCount(0);
+    await expect(page.getByTestId("share-simulated-warning")).toBeVisible();
+    await expect(page.getByTestId("share-text")).toHaveValue(/\[Simulasi\]/);
+  });
+
   test("opens from dashboard, composes available verified rooms with PUBLIC_BASE_URL, copies text, and toggles Web Share API (R1.1 to R1.7, R1.10, R5)", async ({
     page,
     context,

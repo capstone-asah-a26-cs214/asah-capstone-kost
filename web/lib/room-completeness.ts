@@ -54,13 +54,25 @@ function inCatalog(room: CompletenessRoom): boolean {
   return counted(room) && room.verificationStatus === "verified";
 }
 
-// The reasons of one room, in the fixed order of COMPLETENESS_REASONS (R1.2).
-export function completenessReasons(room: CompletenessRoom, now: Date): CompletenessReason[] {
-  const reasons: CompletenessReason[] = [];
+export type MissingRoomDetail = Exclude<CompletenessReason, "stale">;
+
+// Public rooms already include the free-text facilities in facilities.
+export function missingRoomDetails(
+  room: Pick<CompletenessRoom, "photos" | "roomLengthM" | "roomWidthM" | "facilities"> &
+    Partial<Pick<CompletenessRoom, "otherFacilities">>,
+): MissingRoomDetail[] {
+  const reasons: MissingRoomDetail[] = [];
   if (room.photos.length === 0) reasons.push("no_photo");
   if (room.roomLengthM === null || room.roomWidthM === null) reasons.push("no_size");
-  const otherFacilities = room.otherFacilities.filter((item) => item.trim() !== "");
-  if (room.facilities.length === 0 && otherFacilities.length === 0) reasons.push("no_facilities");
+  if (room.facilities.length === 0 && !room.otherFacilities?.some((item) => item.trim() !== "")) {
+    reasons.push("no_facilities");
+  }
+  return reasons;
+}
+
+// The reasons of one room, in the fixed order of COMPLETENESS_REASONS (R1.2).
+export function completenessReasons(room: CompletenessRoom, now: Date): CompletenessReason[] {
+  const reasons: CompletenessReason[] = missingRoomDetails(room);
   const updated = room.updatedAt === null ? Number.NaN : Date.parse(room.updatedAt);
   if (!Number.isFinite(updated) || now.getTime() - updated > STALE_MS) reasons.push("stale");
   return reasons;

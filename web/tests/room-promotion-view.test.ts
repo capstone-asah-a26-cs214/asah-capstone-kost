@@ -4,7 +4,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PosterView } from "@/components/promotion/poster-view";
+import { PromotionPriorityLoading, PromotionPriorityView } from "@/components/promotion/promotion-priority-view";
 import { ShareAvailableRooms } from "@/components/promotion/share-available-rooms";
+import type { PromotionPriority, PromotionPriorityGroups } from "@/lib/room-promotion-priority";
 import {
   COPY_TEXT_LABEL,
   EMPTY_SHARE_ROOMS_MESSAGE,
@@ -75,6 +77,69 @@ describe("ShareAvailableRooms (R1.5 to R1.10; PR7)", () => {
     expect(html).not.toContain("<textarea");
     expect(html).not.toContain(COPY_TEXT_LABEL);
     expect(html).not.toContain(`>${SHARE_TEXT_LABEL}<`);
+  });
+});
+
+describe("promotion priority in the share screen (room-promotion-priority R1–R3)", () => {
+  const copyField = (html: string) => html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1].replace(/&amp;/g, "&");
+  const groups: PromotionPriorityGroups = {
+    inspect: [{ code: "B-02", openCount: 2, missing: ["no_photo", "no_size"], vacantDays: null }],
+    complete: [{ code: "B-03", openCount: 0, missing: ["no_facilities"], vacantDays: null }],
+    ready: [
+      { code: "A-01", openCount: 0, missing: [], vacantDays: 0 },
+      { code: "A-02", openCount: 0, missing: [], vacantDays: null },
+    ],
+  };
+  const render = (priority: PromotionPriority | null | "loading", shareText: string | null = SAMPLE_TEXT) =>
+    renderToStaticMarkup(createElement(ShareAvailableRooms, {
+      shareText, availableCount: 5, hasSimulated: true, shareTitle: "Kamar tersedia",
+      priority: priority === "loading"
+        ? createElement(PromotionPriorityLoading)
+        : createElement(PromotionPriorityView, { priority }),
+    }));
+
+  it("puts ordered groups with reasons and room links before the unmodified copy field", () => {
+    const html = render({ groups, historyFailed: false });
+    expect(html).toContain(SIMULATED_SHARE_WARNING);
+    expect(html).toMatch(/Prioritas promosi.*Periksa kondisi.*1 kamar.*Lengkapi informasi.*1 kamar.*Siap dibagikan.*2 kamar.*<textarea/);
+    expect(html).toContain("2 laporan perawatan belum selesai");
+    expect(html).toContain("Belum ada foto, Ukuran belum diisi");
+    expect(html).toContain("Fasilitas belum diisi");
+    expect(html).toContain('href="/pengelola/perawatan?status=belum-selesai&amp;lokasi=B-02"');
+    expect(html).toContain('href="/pengelola/kamar/B-02"');
+    expect(html).toContain('href="/pengelola/kamar/B-03"');
+    expect(html).not.toContain('href="/pengelola/kamar/A-01"');
+    expect(html).toContain("Tercatat kosong 0 hari");
+    expect(html).toContain("Lama kosong belum diketahui");
+    expect(html).toContain("Teks di bawah tetap memuat semua kamar tersedia");
+    expect(copyField(html)).toBe(SAMPLE_TEXT);
+  });
+
+  it("keeps the manual message while loading and for simulated-only rooms, omitting the slot on an empty page", () => {
+    expect(render("loading")).toMatch(/role="status"[^>]*>Memeriksa prioritas promosi.*<textarea/);
+    expect(render(null)).toMatch(/Simulasi.*Belum ada kamar asli.*<textarea/);
+    expect(render(null)).not.toContain("Siap dibagikan");
+    expect(render(null, null)).not.toContain("Prioritas promosi");
+  });
+
+  it.each([false, true])("doesn't claim readiness without maintenance (history failure %s)", (historyFailed) => {
+    const html = render({ groups: null, historyFailed });
+    expect(html).toContain("Kondisi perawatan belum dapat diperiksa");
+    expect(html.includes("Riwayat status belum dapat dimuat")).toBe(historyFailed);
+    expect(html).not.toContain("Siap dibagikan");
+    expect(html).toContain('href="/pengelola/bagikan"');
+    expect(html).toContain("Muat ulang");
+    expect(copyField(html)).toBe(SAMPLE_TEXT);
+  });
+
+  it("keeps empty counts and unknown days on a history failure", () => {
+    const html = render({ groups: { inspect: [], complete: [], ready: [groups.ready[1]] }, historyFailed: true });
+    expect(html).toContain("Riwayat status belum dapat dimuat");
+    expect(html).toContain("Muat ulang");
+    expect(html.match(/0 kamar/g)).toHaveLength(2);
+    expect(html).toContain("A-02");
+    expect(html).not.toContain("paling lama");
+    expect(html).not.toContain("Tercatat kosong");
   });
 });
 

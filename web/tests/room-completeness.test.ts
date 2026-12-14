@@ -6,10 +6,13 @@ import { expiredDateText } from "@/lib/panel-attention";
 import { SETTLED_FAILED, settledOk } from "@/lib/settled";
 import {
   type CompletenessRoom,
+  completenessReasons,
   completenessReasonText,
   expiredAvailableFromRooms,
+  missingRoomDetails,
   roomCompletenessIssues,
 } from "@/lib/room-completeness";
+import { toPublicFacilities } from "@/lib/schemas/facilities";
 import type { DashboardSummary } from "@/lib/server/room-dashboard";
 
 // catalog-reach task 5 (R1, R3.4, R3.5; CR1, CR13): the card "Data kamar
@@ -36,6 +39,25 @@ function room(code: string, fields: Partial<CompletenessRoom> = {}): Completenes
     ...fields,
   };
 }
+
+describe("missingRoomDetails (room-promotion-priority R2.3)", () => {
+  it.each([
+    { otherFacilities: ["Rak"], expected: ["no_photo", "no_size"] },
+    { otherFacilities: [" "], expected: ["no_photo", "no_size", "no_facilities"] },
+  ])("matches the dashboard without its age check for $otherFacilities", ({ otherFacilities, expected }) => {
+    const admin = room("A-1", { photos: [], roomWidthM: null, facilities: [], otherFacilities, updatedAt: null });
+    const { photos, roomWidthM, roomLengthM } = admin;
+    const facilities = toPublicFacilities(admin.facilities, otherFacilities);
+    expect(missingRoomDetails({ photos, roomWidthM, roomLengthM, facilities })).toEqual(expected);
+    expect(completenessReasons(admin, NOW)).toEqual([...expected, "stale"]);
+  });
+
+  it("keeps an old but complete room eligible", () => {
+    const old = room("A-2", { updatedAt: "2026-10-01T00:00:00.000Z" });
+    expect(missingRoomDetails(old)).toEqual([]);
+    expect(completenessReasons(old, NOW)).toEqual(["stale"]);
+  });
+});
 
 describe("roomCompletenessIssues (R1.2-R1.5, CR1)", () => {
   it("lists each reason in a fixed order and sorts rooms by code", () => {

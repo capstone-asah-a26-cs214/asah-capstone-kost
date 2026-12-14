@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
 import { buttonClass } from "@/components/ui/button-class";
 import { fieldLabelClass, pageTitleClass } from "@/components/ui/form-styles";
@@ -29,6 +29,7 @@ type Props = {
   availableCount: number;
   hasSimulated: boolean;
   shareTitle: string;
+  priority?: ReactNode;
 };
 
 type ShareStatus = "copied" | "copy-failed" | "shared" | "share-failed" | null;
@@ -43,7 +44,7 @@ const subscribeNoop = () => () => {};
 const getClientCanShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 const getServerCanShare = () => false;
 
-export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, shareTitle }: Props) {
+export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, shareTitle, priority }: Props) {
   const fieldId = useId();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [status, setStatus] = useState<ShareStatus>(null);
@@ -114,11 +115,13 @@ export function ShareAvailableRooms({ shareText, availableCount, hasSimulated, s
             </p>
           )}
 
+          {priority}
+
           <p data-testid="share-count" className="text-sm font-semibold text-ink-2">
             {availableRoomsCountText(availableCount)}
           </p>
 
-          <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
+          <div id="teks-bagikan" tabIndex={-1} className="space-y-3 rounded-2xl border border-card-line bg-surface p-4">
             <label htmlFor={fieldId} className={fieldLabelClass}>
               Teks siap bagikan
             </label>

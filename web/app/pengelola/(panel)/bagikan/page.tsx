@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { AdminGate } from "@/components/panel/admin-gate";
+import { PromotionPrioritySection } from "@/components/promotion/promotion-priority";
+import { PromotionPriorityLoading } from "@/components/promotion/promotion-priority-view";
 import { ShareAvailableRooms } from "@/components/promotion/share-available-rooms";
 import { LoadFailed } from "@/components/rooms/load-failed";
 import {
@@ -37,6 +39,7 @@ function ShareLoading() {
 }
 
 async function ShareSection() {
+  const now = new Date();
   let rooms: PublicRoom[];
   try {
     rooms = await listPublicRooms();
@@ -55,7 +58,7 @@ async function ShareSection() {
 
   const available = filterAvailablePromotionRooms(rooms);
   const publicBaseUrl = getConfig().publicBaseUrl;
-  const shareText = buildAvailableRoomsShareText(rooms, KOST_NAME, publicBaseUrl, new Date());
+  const shareText = buildAvailableRoomsShareText(rooms, KOST_NAME, publicBaseUrl, now);
   const hasSimulated = available.some(isSimulatedPromotionRoom);
 
   return (
@@ -63,6 +66,11 @@ async function ShareSection() {
       shareText={shareText}
       availableCount={available.length}
       hasSimulated={hasSimulated}
+      priority={
+        <Suspense fallback={<PromotionPriorityLoading />}>
+          <PromotionPrioritySection rooms={available} now={now} />
+        </Suspense>
+      }
       shareTitle={`Kamar tersedia di ${KOST_NAME}`}
     />
   );

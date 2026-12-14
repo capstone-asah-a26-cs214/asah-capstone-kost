@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DashboardView, WHATSAPP_CLICKS_FAILED_TEXT } from "@/components/dashboard/dashboard-view";
 import { FAQ_FAILED_TEXT, MAINTENANCE_FAILED_TEXT, PROFILE_FAILED_TEXT } from "@/lib/panel-attention";
-import { DASHBOARD_READERS, readDashboardExtras, settle, type DashboardReaders } from "@/lib/server/dashboard-reads";
+import { DASHBOARD_READERS, readDashboardExtras, type DashboardReaders } from "@/lib/server/dashboard-reads";
+import { settle } from "@/lib/server/settle";
 import { AppError } from "@/lib/server/errors";
 import { summarizeDashboard } from "@/lib/server/room-dashboard";
 import {

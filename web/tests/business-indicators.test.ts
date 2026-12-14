@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   computeOccupancyIndicators,
+  computeVacantSinceWib,
   dataRecordedSinceText,
   DEFAULT_INDICATOR_FILTER,
+  eventsByRoomSorted,
   formatPercentId,
   indicatorFilterQuery,
   parseIndicatorFilter,
@@ -61,6 +63,30 @@ function event(
 ): IndicatorStatusEvent {
   return { id, roomCode, kind, from, to, at, isSimulated };
 }
+
+describe("computeVacantSinceWib (room-promotion-priority R1.3, R2.4-R2.5)", () => {
+  it("matches Indikator after a reactivation, repeat confirmation and simulated event across midnight WIB", () => {
+    const statusUpdatedAt = "2026-11-30T17:00:00.000Z";
+    const events = [
+      event("A-01", "status", "available", "available", statusUpdatedAt, "4"),
+      event("A-01", "status", "occupied", "available", "2026-11-30T16:59:59.900Z", "3", true),
+      event("A-01", "status", "available", "available", "2026-11-30T16:59:59.000Z", "2"),
+      event("A-01", "active", "inactive", "active", "2026-11-29T04:00:00.000Z", "1"),
+      event("A-01", "status", "occupied", "available", "2026-11-02T04:00:00.000Z", "0"),
+    ];
+    const sorted = eventsByRoomSorted(events).get("A-01") ?? [];
+    const since = computeVacantSinceWib({ statusUpdatedAt }, sorted);
+    expect(since).toBe("2026-11-30");
+    const result = computeOccupancyIndicators([room({ statusUpdatedAt })], events, DEFAULT_INDICATOR_FILTER, new Date(statusUpdatedAt));
+    expect(result.vacantRooms[0]).toMatchObject({ vacantSinceWib: since, vacantDays: 1 });
+  });
+
+  it("falls back to the status timestamp in WIB only when known", () => {
+    expect(computeVacantSinceWib({ statusUpdatedAt: "2026-11-30T17:00:00Z" }, [])).toBe("2026-12-01");
+    expect(computeVacantSinceWib({ statusUpdatedAt: null }, [])).toBeNull();
+    expect(computeVacantSinceWib({ statusUpdatedAt: "invalid" }, [])).toBeNull();
+  });
+});
 
 describe("traffic-source helpers", () => {
   it("accepts only the closed promotion source list and treats legacy label as unknown/langsung", () => {
