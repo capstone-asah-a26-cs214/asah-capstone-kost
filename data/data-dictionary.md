@@ -113,6 +113,13 @@ Jalankan dari `ml` dengan `python -m pipelines.market_analysis.price_context --o
 - `maintenance.csv` memuat 80 perawatan buatan menurut `room_code`, `category`, `reported_day`, `done_day` bila selesai dan `status`. Dua belas laporan air dipusatkan pada tiga kode untuk menunjukkan pengulangan.
 - `cycles.json` berisi hitungan dan median harian per kode untuk uji silang dengan web. Nilai median kosong berarti tidak ada siklus yang selesai. `is_simulated` dan `label` menandai setiap baris sumber dan ringkasan. [Laporan simulasi](../docs/analysis/room-occupancy-cycles.md).
 
+## `data/simulated/natural-language-room-search/`
+
+**SIMULASI — bukan data usaha Kost Umik Susi.** Templat berbahasa Indonesia buatan proyek pada 14 Desember 2026, tanpa masukan pengunjung atau unduhan eksternal. Jalankan `python -m pipelines.catalog_search` dari `ml`, seed 42.
+
+- `queries.csv` berisi 100 permintaan valid, 25 ambigu dan 25 di luar cakupan. `query` adalah kalimat sintetis. `expected_status`, `expected_ac`, `expected_bathroom`, `expected_price_limit` (rupiah bulanan), `expected_operator` (lt eksklusif, lte inklusif), `expected_availability` berisi acuan. Kosong berarti kriteria tidak diterapkan. `paraphrase_group` mengikat lima variasi, `split` menentukan pengembangan atau uji.
+- `metrics.json` berisi metrik klasifikasi, cakupan nilai per kriteria, akurasi nominal dan operator, kecocokan lengkap dan daftar ketidakcocokan. Baris kalimat dan berkas metrik memuat `is_simulated` dan `label`. [Laporan pengujian luring](../docs/analysis/natural-language-room-search.md).
+
 ## `data/simulated/sample-room.json`
 
 | Hal | Isi |

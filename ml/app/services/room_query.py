@@ -38,8 +38,8 @@ _AC_BRIDGES = frozenset({"ada", "pake", "pakai", "pakek", "pk", "ber", "yang", "
 _AC_TOKENS = frozenset({"ac", "acnya"})
 
 # --- bathroom -----------------------------------------------------------------------------------
-_BATH_INSIDE = re.compile(r"\b(?:kamar\s+mandi|km)\s+(?:di\s+)?(?:dalam|dalem)\b|\bkmd\b")
-_BATH_OUTSIDE = re.compile(r"\b(?:kamar\s+mandi|km)\s+(?:di\s+)?luar\b|\bkamar\s+mandi\s+(?:bersama|umum)\b")
+_BATH_INSIDE = re.compile(r"\b(?:kamar\s+mandi|km|toilet)\s+(?:di\s+)?(?:dalam|dalem)\b|\bkmd\b")
+_BATH_OUTSIDE = re.compile(r"\b(?:kamar\s+mandi|km|toilet)\s+(?:di\s+)?luar\b|\bkamar\s+mandi\s+(?:bersama|umum)\b")
 
 # --- ordering, availability, advice (matched on normalized text) ---------------------------------
 # A bare "murah" is left out: "warung murah dekat kost" is not a room question.
@@ -71,7 +71,7 @@ _OTHER_LODGING = re.compile(
 )
 # Room facilities the computation does filter on; any other recorded facility named in the message
 # means a condition it cannot apply (RAG test R105, "non AC ada yang dapat kipas", 4 Dec 2026).
-_FILTERED_FACILITY_WORDS = frozenset({"ac", "kamar", "mandi", "dalam", "luar"})
+_FILTERED_FACILITY_WORDS = frozenset({"ac", "kamar", "mandi", "dalam", "luar", "toilet"})
 _RECOMMEND = re.compile(
     r"\b(?:rekomendasi\w*|rekomen\w*|rekom|saran|sarankan|disarankan|cocok|mending|mendingan|pilihan|terbaik|bagusan)\b"
 )
@@ -104,6 +104,7 @@ _UPPER_WORDS = re.compile(
     r"sampai|sampe|hingga|cuma|cuman|under)\s*$"
 )
 _LOWER_WORDS = re.compile(r"(?:di\s?atas|lebih\s+dari|minimal|min|mulai)\s*$")
+_EXCLUSIVE_UPPER = re.compile(r"\b(?:di\s?bawah|kurang\s+dari|under)\s*$")
 _THOUSANDS = re.compile(r"^\d{1,3}(?:[.,]\d{3})+$")
 
 
@@ -118,6 +119,7 @@ class RoomQuery:
     recommend: bool = False
     # The visitor asks about room size ("ukuran kamar", "luasnya berapa"), R22.5.
     size: bool = False
+    exclusive_max: bool = False
 
     def tokens(self) -> str:
         """Fixed words for the chat_answer log (R17.8): never the budget amount or any text."""
@@ -165,6 +167,8 @@ def room_bathroom(room: ChatRoomFact) -> Bathroom | None:
 def _amount(number: str, unit: str | None, *, after_limit_word: bool, has_rp: bool) -> int | None:
     """A monthly amount in rupiah, or None when the number is not money (R17.2)."""
     if unit in {"k", "rb", "ribu", "jt", "juta"}:
+        if len(number) > 15 or not re.fullmatch(r"\d+(?:[.,]\d+)?", number):
+            return None
         if _THOUSANDS.match(number) and unit in {"k", "rb", "ribu"}:
             return None
         value = float(number.replace(",", "."))
@@ -182,9 +186,10 @@ def _amount(number: str, unit: str | None, *, after_limit_word: bool, has_rp: bo
     return None
 
 
-def _budget(raw_lower: str) -> tuple[int | None, int | None]:
+def _budget(raw_lower: str) -> tuple[int | None, int | None, bool]:
     upper: int | None = None
     lower: int | None = None
+    exclusive = False
     for match in _MONEY.finditer(raw_lower):
         before = raw_lower[: match.start()]
         is_upper = bool(_UPPER_WORDS.search(before))
@@ -201,8 +206,12 @@ def _budget(raw_lower: str) -> tuple[int | None, int | None]:
             lower = amount if lower is None else max(lower, amount)
         else:
             # An amount the visitor states on its own is read as the ceiling of the budget.
-            upper = amount if upper is None else min(upper, amount)
-    return upper, lower
+            strict = bool(_EXCLUSIVE_UPPER.search(before))
+            if upper is None or amount < upper:
+                upper, exclusive = amount, strict
+            elif amount == upper:
+                exclusive = exclusive or strict
+    return upper, lower, exclusive
 
 
 def _air_conditioning(tokens: list[str]) -> bool | None:
@@ -264,7 +273,7 @@ def parse_room_query(text: str, rooms: list[ChatRoomFact]) -> RoomQuery | None:
         bathroom = "outside"
     else:
         bathroom = None
-    max_price, min_price = _budget(raw_lower)
+    max_price, min_price, exclusive = _budget(raw_lower)
 
     size = bool(_SIZE_ASK.search(normalized))
     sort: Sort | None = None
@@ -284,6 +293,7 @@ def parse_room_query(text: str, rooms: list[ChatRoomFact]) -> RoomQuery | None:
         ac=ac,
         bathroom=bathroom,
         max_price=max_price,
+        exclusive_max=exclusive,
         min_price=min_price,
         sort=sort,
         availability=bool(_AVAILABILITY.search(normalized)),
@@ -317,7 +327,10 @@ def _filtered(
             if query.bathroom is not None and room_bathroom(room) != query.bathroom:
                 continue
         if with_price:
-            if query.max_price is not None and (room.monthly_price is None or room.monthly_price > query.max_price):
+            if query.max_price is not None and (
+                room.monthly_price is None or room.monthly_price > query.max_price
+                or (query.exclusive_max and room.monthly_price == query.max_price)
+            ):
                 continue
             if query.min_price is not None and (room.monthly_price is None or room.monthly_price < query.min_price):
                 continue

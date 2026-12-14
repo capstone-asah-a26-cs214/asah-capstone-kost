@@ -1,0 +1,156 @@
+{
+  "seed": 42,
+  "classes": [
+    "parsed",
+    "ambiguous",
+    "out_of_scope"
+  ],
+  "dev": {
+    "n": 120,
+    "support": {
+      "parsed": 80,
+      "ambiguous": 20,
+      "out_of_scope": 20
+    },
+    "criteria": {
+      "ac": {
+        "support": 50,
+        "predicted": 50,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "bathroom": {
+        "support": 50,
+        "predicted": 50,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "price_limit": {
+        "support": 55,
+        "predicted": 55,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "operator": {
+        "support": 55,
+        "predicted": 55,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "availability": {
+        "support": 45,
+        "predicted": 45,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "accuracy": 1.0,
+    "precision": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "recall": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "macro_f1": 1.0,
+    "confusion": [
+      [
+        80,
+        0,
+        0
+      ],
+      [
+        0,
+        20,
+        0
+      ],
+      [
+        0,
+        0,
+        20
+      ]
+    ],
+    "exact_match": 1.0,
+    "budget_cases": 55,
+    "budget_accuracy": 1.0,
+    "mismatches": []
+  },
+  "test": {
+    "n": 30,
+    "support": {
+      "parsed": 20,
+      "ambiguous": 5,
+      "out_of_scope": 5
+    },
+    "criteria": {
+      "ac": {
+        "support": 10,
+        "predicted": 10,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "bathroom": {
+        "support": 10,
+        "predicted": 10,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "price_limit": {
+        "support": 10,
+        "predicted": 10,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "operator": {
+        "support": 10,
+        "predicted": 10,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "availability": {
+        "support": 5,
+        "predicted": 5,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "accuracy": 1.0,
+    "precision": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "recall": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "macro_f1": 1.0,
+    "confusion": [
+      [
+        20,
+        0,
+        0
+      ],
+      [
+        0,
+        5,
+        0
+      ],
+      [
+        0,
+        0,
+        5
+      ]
+    ],
+    "exact_match": 1.0,
+    "budget_cases": 10,
+    "budget_accuracy": 1.0,
+    "mismatches": []
+  },
+  "is_simulated": true,
+  "label": "SIMULASI — bukan data usaha Kost Umik Susi"
+}

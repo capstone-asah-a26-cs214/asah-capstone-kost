@@ -16,7 +16,7 @@ from fastapi.openapi.utils import get_openapi
 from app.config import Settings
 from app.errors import install_error_handlers
 from app.log import get_logger
-from app.routers import answer_audit, chat, classify, health, predict_price
+from app.routers import answer_audit, catalog_search, chat, classify, health, predict_price
 from app.schemas.health import HealthBody
 from app.services.classifier import (
     DEFAULT_ARTIFACTS_DIR,
@@ -164,5 +164,6 @@ def create_app(
     app.include_router(chat.router)
     app.include_router(predict_price.router)
     app.include_router(answer_audit.router)
+    app.include_router(catalog_search.router)
     _install_contract_openapi(app)
     return app

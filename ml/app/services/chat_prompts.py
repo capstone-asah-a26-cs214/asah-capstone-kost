@@ -478,7 +478,7 @@ def build_computed_context(
     if query.bathroom is not None:
         conditions["kamar_mandi"] = _BATHROOM_TEXT[query.bathroom]
     if query.max_price is not None:
-        conditions["budget_maks"] = format_rupiah(query.max_price)
+        conditions["budget_kurang_dari" if query.exclusive_max else "budget_maks"] = format_rupiah(query.max_price)
     if query.min_price is not None:
         conditions["budget_min"] = format_rupiah(query.min_price)
     if query.sort is not None:

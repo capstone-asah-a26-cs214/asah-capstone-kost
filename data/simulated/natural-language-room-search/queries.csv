@@ -1,0 +1,151 @@
+is_simulated,label,query,expected_status,expected_ac,expected_bathroom,expected_price_limit,expected_operator,expected_availability,paraphrase_group,split
+True,SIMULASI — bukan data usaha Kost Umik Susi,kamar AC,parsed,True,,,,False,parsed-00,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr ber-AC,parsed,True,,,,False,parsed-00,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost pakai AC,parsed,True,,,,False,parsed-00,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar dengan AC,parsed,True,,,,False,parsed-00,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos berAC,parsed,True,,,,False,parsed-00,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,kamar non-AC,parsed,False,,,,False,parsed-01,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr tanpa AC,parsed,False,,,,False,parsed-01,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost gak pake AC,parsed,False,,,,False,parsed-01,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar tidak ada AC,parsed,False,,,,False,parsed-01,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos nonac,parsed,False,,,,False,parsed-01,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,kamar toilet dalam,parsed,,inside,,,False,parsed-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr KM dalam,parsed,,inside,,,False,parsed-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost kamar mandi dalam,parsed,,inside,,,False,parsed-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar KMD,parsed,,inside,,,False,parsed-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos km dalem,parsed,,inside,,,False,parsed-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,kamar toilet luar,parsed,,outside,,,False,parsed-03,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr KM luar,parsed,,outside,,,False,parsed-03,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost kamar mandi di luar,parsed,,outside,,,False,parsed-03,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kamar mandi luar,parsed,,outside,,,False,parsed-03,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos km di luar,parsed,,outside,,,False,parsed-03,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,kamar tersedia,parsed,,,,,True,parsed-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr masih kosong,parsed,,,,,True,parsed-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost ready,parsed,,,,,True,parsed-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kosong,parsed,,,,,True,parsed-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos yang bisa disewa,parsed,,,,,True,parsed-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,kamar tersedia AC toilet dalam,parsed,True,inside,,,True,parsed-05,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr masih kosong ber-AC KM dalam,parsed,True,inside,,,True,parsed-05,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost ready pakai AC kamar mandi dalam,parsed,True,inside,,,True,parsed-05,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kosong dengan AC KMD,parsed,True,inside,,,True,parsed-05,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos yang bisa disewa berAC km dalem,parsed,True,inside,,,True,parsed-05,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,kamar tersedia non-AC toilet luar,parsed,False,outside,,,True,parsed-06,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr masih kosong tanpa AC KM luar,parsed,False,outside,,,True,parsed-06,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost ready gak pake AC kamar mandi di luar,parsed,False,outside,,,True,parsed-06,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kosong tidak ada AC kamar mandi luar,parsed,False,outside,,,True,parsed-06,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos yang bisa disewa nonac km di luar,parsed,False,outside,,,True,parsed-06,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,kamar toilet dalam di bawah 1 juta,parsed,,inside,1000000,lt,False,parsed-07,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr KM dalam kurang dari Rp1.000.000,parsed,,inside,1000000,lt,False,parsed-07,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost kamar mandi dalam dibawah 1000k,parsed,,inside,1000000,lt,False,parsed-07,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar KMD under 1000 rb,parsed,,inside,1000000,lt,False,parsed-07,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos km dalem di bawah 1000 ribu,parsed,,inside,1000000,lt,False,parsed-07,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar tersedia AC maksimal 1,25 juta",parsed,True,,1250000,lte,True,parsed-08,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr masih kosong ber-AC maks Rp1.250.000,parsed,True,,1250000,lte,True,parsed-08,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost ready pakai AC budget 1250k,parsed,True,,1250000,lte,True,parsed-08,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kosong dengan AC sampai 1250 rb,parsed,True,,1250000,lte,True,parsed-08,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos yang bisa disewa berAC max 1250 ribu,parsed,True,,1250000,lte,True,parsed-08,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar non-AC di bawah 0,85 juta",parsed,False,,850000,lt,False,parsed-09,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr tanpa AC kurang dari Rp850.000,parsed,False,,850000,lt,False,parsed-09,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost gak pake AC dibawah 850k,parsed,False,,850000,lt,False,parsed-09,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar tidak ada AC under 850 rb,parsed,False,,850000,lt,False,parsed-09,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos nonac di bawah 850 ribu,parsed,False,,850000,lt,False,parsed-09,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar maksimal 0,925 juta",parsed,,,925000,lte,False,parsed-10,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr maks Rp925.000,parsed,,,925000,lte,False,parsed-10,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost budget 925k,parsed,,,925000,lte,False,parsed-10,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar sampai 925 rb,parsed,,,925000,lte,False,parsed-10,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos max 925 ribu,parsed,,,925000,lte,False,parsed-10,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar tersedia AC toilet dalam di bawah 1,5 juta",parsed,True,inside,1500000,lt,True,parsed-11,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr masih kosong ber-AC KM dalam kurang dari Rp1.500.000,parsed,True,inside,1500000,lt,True,parsed-11,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost ready pakai AC kamar mandi dalam dibawah 1500k,parsed,True,inside,1500000,lt,True,parsed-11,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kosong dengan AC KMD under 1500 rb,parsed,True,inside,1500000,lt,True,parsed-11,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos yang bisa disewa berAC km dalem di bawah 1500 ribu,parsed,True,inside,1500000,lt,True,parsed-11,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar non-AC toilet dalam maksimal 0,9 juta",parsed,False,inside,900000,lte,False,parsed-12,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr tanpa AC KM dalam maks Rp900.000,parsed,False,inside,900000,lte,False,parsed-12,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost gak pake AC kamar mandi dalam budget 900k,parsed,False,inside,900000,lte,False,parsed-12,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar tidak ada AC KMD sampai 900 rb,parsed,False,inside,900000,lte,False,parsed-12,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos nonac km dalem max 900 ribu,parsed,False,inside,900000,lte,False,parsed-12,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar tersedia non-AC toilet luar di bawah 0,75 juta",parsed,False,outside,750000,lt,True,parsed-13,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr masih kosong tanpa AC KM luar kurang dari Rp750.000,parsed,False,outside,750000,lt,True,parsed-13,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost ready gak pake AC kamar mandi di luar dibawah 750k,parsed,False,outside,750000,lt,True,parsed-13,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kosong tidak ada AC kamar mandi luar under 750 rb,parsed,False,outside,750000,lt,True,parsed-13,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos yang bisa disewa nonac km di luar di bawah 750 ribu,parsed,False,outside,750000,lt,True,parsed-13,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar tersedia toilet luar maksimal 0,975 juta",parsed,,outside,975000,lte,True,parsed-14,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr masih kosong KM luar maks Rp975.000,parsed,,outside,975000,lte,True,parsed-14,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost ready kamar mandi di luar budget 975k,parsed,,outside,975000,lte,True,parsed-14,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kosong kamar mandi luar sampai 975 rb,parsed,,outside,975000,lte,True,parsed-14,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos yang bisa disewa km di luar max 975 ribu,parsed,,outside,975000,lte,True,parsed-14,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar AC toilet luar di bawah 1,1 juta",parsed,True,outside,1100000,lt,False,parsed-15,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr ber-AC KM luar kurang dari Rp1.100.000,parsed,True,outside,1100000,lt,False,parsed-15,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost pakai AC kamar mandi di luar dibawah 1100k,parsed,True,outside,1100000,lt,False,parsed-15,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar dengan AC kamar mandi luar under 1100 rb,parsed,True,outside,1100000,lt,False,parsed-15,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos berAC km di luar di bawah 1100 ribu,parsed,True,outside,1100000,lt,False,parsed-15,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar tersedia non-AC maksimal 0,8 juta",parsed,False,,800000,lte,True,parsed-16,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr masih kosong tanpa AC maks Rp800.000,parsed,False,,800000,lte,True,parsed-16,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost ready gak pake AC budget 800k,parsed,False,,800000,lte,True,parsed-16,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kosong tidak ada AC sampai 800 rb,parsed,False,,800000,lte,True,parsed-16,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos yang bisa disewa nonac max 800 ribu,parsed,False,,800000,lte,True,parsed-16,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar AC toilet dalam maksimal 1,3 juta",parsed,True,inside,1300000,lte,False,parsed-17,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr ber-AC KM dalam maks Rp1.300.000,parsed,True,inside,1300000,lte,False,parsed-17,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost pakai AC kamar mandi dalam budget 1300k,parsed,True,inside,1300000,lte,False,parsed-17,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar dengan AC KMD sampai 1300 rb,parsed,True,inside,1300000,lte,False,parsed-17,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos berAC km dalem max 1300 ribu,parsed,True,inside,1300000,lte,False,parsed-17,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar tersedia di bawah 1,2 juta",parsed,,,1200000,lt,True,parsed-18,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr masih kosong kurang dari Rp1.200.000,parsed,,,1200000,lt,True,parsed-18,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost ready dibawah 1200k,parsed,,,1200000,lt,True,parsed-18,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kosong under 1200 rb,parsed,,,1200000,lt,True,parsed-18,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos yang bisa disewa di bawah 1200 ribu,parsed,,,1200000,lt,True,parsed-18,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,"kamar tersedia toilet dalam maksimal 0,875 juta",parsed,,inside,875000,lte,True,parsed-19,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari kmr masih kosong KM dalam maks Rp875.000,parsed,,inside,875000,lte,True,parsed-19,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,butuh kost ready kamar mandi dalam budget 875k,parsed,,inside,875000,lte,True,parsed-19,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,mau kamar kosong KMD sampai 875 rb,parsed,,inside,875000,lte,True,parsed-19,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong carikan kos yang bisa disewa km dalem max 875 ribu,parsed,,inside,875000,lte,True,parsed-19,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,AC atau non-AC,ambiguous,,,,,False,ambiguous-00,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari AC atau non-AC,ambiguous,,,,,False,ambiguous-00,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong AC atau non-AC,ambiguous,,,,,False,ambiguous-00,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,saya mau AC atau non-AC,ambiguous,,,,,False,ambiguous-00,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,AC atau non-AC dong kak,ambiguous,,,,,False,ambiguous-00,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,KM dalam atau KM luar,ambiguous,,,,,False,ambiguous-01,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari KM dalam atau KM luar,ambiguous,,,,,False,ambiguous-01,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong KM dalam atau KM luar,ambiguous,,,,,False,ambiguous-01,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,saya mau KM dalam atau KM luar,ambiguous,,,,,False,ambiguous-01,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,KM dalam atau KM luar dong kak,ambiguous,,,,,False,ambiguous-01,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,harga sekitar 900 ribu,ambiguous,,,,,False,ambiguous-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari harga sekitar 900 ribu,ambiguous,,,,,False,ambiguous-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong harga sekitar 900 ribu,ambiguous,,,,,False,ambiguous-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,saya mau harga sekitar 900 ribu,ambiguous,,,,,False,ambiguous-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,harga sekitar 900 ribu dong kak,ambiguous,,,,,False,ambiguous-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,maksimal,ambiguous,,,,,False,ambiguous-03,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari maksimal,ambiguous,,,,,False,ambiguous-03,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong maksimal,ambiguous,,,,,False,ambiguous-03,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,saya mau maksimal,ambiguous,,,,,False,ambiguous-03,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,maksimal dong kak,ambiguous,,,,,False,ambiguous-03,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,yang murah,ambiguous,,,,,False,ambiguous-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari yang murah,ambiguous,,,,,False,ambiguous-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong yang murah,ambiguous,,,,,False,ambiguous-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,saya mau yang murah,ambiguous,,,,,False,ambiguous-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,yang murah dong kak,ambiguous,,,,,False,ambiguous-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cuaca besok,out_of_scope,,,,,False,out_of_scope-00,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari cuaca besok,out_of_scope,,,,,False,out_of_scope-00,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong cuaca besok,out_of_scope,,,,,False,out_of_scope-00,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,saya mau cuaca besok,out_of_scope,,,,,False,out_of_scope-00,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cuaca besok dong kak,out_of_scope,,,,,False,out_of_scope-00,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,hotel lain,out_of_scope,,,,,False,out_of_scope-01,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari hotel lain,out_of_scope,,,,,False,out_of_scope-01,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong hotel lain,out_of_scope,,,,,False,out_of_scope-01,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,saya mau hotel lain,out_of_scope,,,,,False,out_of_scope-01,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,hotel lain dong kak,out_of_scope,,,,,False,out_of_scope-01,test
+True,SIMULASI — bukan data usaha Kost Umik Susi,aturan hewan,out_of_scope,,,,,False,out_of_scope-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari aturan hewan,out_of_scope,,,,,False,out_of_scope-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong aturan hewan,out_of_scope,,,,,False,out_of_scope-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,saya mau aturan hewan,out_of_scope,,,,,False,out_of_scope-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,aturan hewan dong kak,out_of_scope,,,,,False,out_of_scope-02,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,jadwal bus,out_of_scope,,,,,False,out_of_scope-03,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari jadwal bus,out_of_scope,,,,,False,out_of_scope-03,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong jadwal bus,out_of_scope,,,,,False,out_of_scope-03,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,saya mau jadwal bus,out_of_scope,,,,,False,out_of_scope-03,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,jadwal bus dong kak,out_of_scope,,,,,False,out_of_scope-03,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cara masak nasi,out_of_scope,,,,,False,out_of_scope-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cari cara masak nasi,out_of_scope,,,,,False,out_of_scope-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,tolong cara masak nasi,out_of_scope,,,,,False,out_of_scope-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,saya mau cara masak nasi,out_of_scope,,,,,False,out_of_scope-04,dev
+True,SIMULASI — bukan data usaha Kost Umik Susi,cara masak nasi dong kak,out_of_scope,,,,,False,out_of_scope-04,dev

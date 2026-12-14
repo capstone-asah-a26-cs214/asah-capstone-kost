@@ -235,6 +235,104 @@
         "title": "AuditRoom",
         "type": "object"
       },
+      "CatalogCriteria": {
+        "additionalProperties": false,
+        "properties": {
+          "ac": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ac"
+          },
+          "available_only": {
+            "title": "Available Only",
+            "type": "boolean"
+          },
+          "bathroom": {
+            "anyOf": [
+              {
+                "enum": [
+                  "inside",
+                  "outside"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bathroom"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lt",
+                  "lte"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "price_limit": {
+            "anyOf": [
+              {
+                "maximum": 99999999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Limit"
+          },
+          "status": {
+            "enum": [
+              "parsed",
+              "ambiguous",
+              "out_of_scope"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "ac",
+          "bathroom",
+          "price_limit",
+          "operator",
+          "available_only"
+        ],
+        "title": "CatalogCriteria",
+        "type": "object"
+      },
+      "CatalogSearchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "CatalogSearchRequest",
+        "type": "object"
+      },
       "ChatFaqFact": {
         "additionalProperties": false,
         "properties": {
@@ -1482,6 +1580,54 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/parse-room-query": {
+      "post": {
+        "operationId": "parse_room_query",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogCriteria"
+                }
+              }
+            },
+            "description": "Kriteria atau kebutuhan klarifikasi."
+          },
+          "400": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "JSON rusak atau kosong."
+          },
+          "422": {
+            "content": {
+              "application/json; charset=utf-8": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Masukan tidak sah."
+          }
+        },
+        "summary": "Parse catalogue filters"
       }
     },
     "/predict-price": {

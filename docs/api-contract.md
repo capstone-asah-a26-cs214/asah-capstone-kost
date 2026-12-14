@@ -1,6 +1,6 @@
 # Kontrak API — Katalog Online Kamar Kost Umik Susi (A26-CS214)
 
-> **Status:** v0.24, 14 Desember 2026 (perubahan sejak v0.5 tercatat di bagian 6). Versi 0.5 (17 November 2026, disetujui pemilik repo pada tanggal yang sama) menuliskan lima keputusan pemilik repo dari 16 November 2026 (riwayatnya di bagian 6). Bagian dari spec `project-foundation`. Frontend dan backend satu basis kode Next.js, sehingga kontrak hanya memuat route API `kost-web` dan kontrak `kost-web` ke `kost-ml`.
+> **Status:** v0.25, 14 Desember 2026 (perubahan sejak v0.5 tercatat di bagian 6). Versi 0.5 (17 November 2026, disetujui pemilik repo pada tanggal yang sama) menuliskan lima keputusan pemilik repo dari 16 November 2026 (riwayatnya di bagian 6). Bagian dari spec `project-foundation`. Frontend dan backend satu basis kode Next.js, sehingga kontrak hanya memuat route API `kost-web` dan kontrak `kost-web` ke `kost-ml`.
 >
 > Kolom pemilik menyebut spec yang mengimplementasikan endpoint. Ubah kontrak sebelum kode pemakainya.
 >
@@ -12,9 +12,9 @@
 
 | Kelompok | Pemanggil | Isi |
 | --- | --- | --- |
-| Route API publik `kost-web` | Browser, pemeriksa kesehatan | `GET /health`, `POST /api/chat`, `POST /api/chat/warmup`, `POST /api/whatsapp-clicks`, `POST /api/visits`, `GET /foto/...` |
+| Route API publik `kost-web` | Browser, pemeriksa kesehatan | `GET /health`, `POST /api/chat`, `POST /api/chat/warmup`, `POST /api/whatsapp-clicks`, `POST /api/visits`, `POST /api/parse-room-query`, `GET /foto/...` |
 | Route API pengelola `kost-web` | Browser dengan sesi pengelola | `POST /api/admin/rooms/{code}/photos`, `GET /pengelola/indikator/unduh` |
-| Kontrak `kost-web` ke `kost-ml` | Hanya `kost-web` | `GET /health`, `POST /classify`, `POST /chat`, `POST /chat/suggestions`, `POST /predict-price`, `POST /audit-answer` |
+| Kontrak `kost-web` ke `kost-ml` | Hanya `kost-web` | `GET /health`, `POST /classify`, `POST /chat`, `POST /chat/suggestions`, `POST /predict-price`, `POST /audit-answer`, `POST /parse-room-query` |
 
 Halaman dan Server Action bukan bagian kontrak ini. Keduanya dijelaskan di `design.md`.
 
@@ -52,12 +52,12 @@ Sama untuk kedua layanan:
 | --- | --- | --- | --- |
 | 400 | `BAD_REQUEST` | Body bukan JSON atau multipart yang sah. | Route API, `kost-ml` |
 | 401 | `UNAUTHENTICATED` | Tanpa sesi sah atau tanpa claim admin. | Server Action, route pengelola |
-| 403 | `FORBIDDEN` | Header `Origin` tidak ada, atau tidak cocok dengan host. | Route pengelola |
+| 403 | `FORBIDDEN` | Header `Origin` tidak ada, atau tidak cocok dengan host. | Route pengelola dan 2.7 |
 | 404 | `NOT_FOUND` | Data atau berkas tidak ada. | Route API, Server Action |
 | 409 | `DUPLICATE_ROOM_CODE` | Kode kamar sudah dipakai. | Server Action |
 | 409 | `PHOTO_LIMIT_REACHED` | Jumlah foto kamar sudah mencapai batas. | Route pengelola |
 | 413 | `PAYLOAD_TOO_LARGE` | Ukuran berkas atau body melebihi batas. | Route API, route pengelola |
-| 415 | `UNSUPPORTED_MEDIA_TYPE` | Format berkas tidak diterima. | Route pengelola |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Format berkas tidak diterima. | Route pengelola dan 2.7 |
 | 422 | `VALIDATION_ERROR` | Isi request tidak memenuhi aturan. | Semua |
 | 429 | `RATE_LIMITED` | Pengunjung ini sudah mencapai batas pesan chat hari ini. | `POST /api/chat` |
 | 429 | `CHAT_DAILY_LIMIT_REACHED` | Batas pesan chat hari ini untuk semua pengunjung sudah tercapai. | `POST /api/chat` |
@@ -323,6 +323,21 @@ Catatan:
 - Tidak menyimpan alamat IP, user agent, referrer, atau ID pengunjung, dan tidak mencetaknya ke log.
 - Browser tanpa JavaScript tidak mengirim permintaan ini (batas diterima). Kegagalan pencatatan tidak mengganggu tampilan halaman.
 
+### 2.7 `POST /api/parse-room-query`
+
+Pemilik `natural-language-room-search`. Terbuka tanpa sesi untuk formulir pencarian opsional. Wajib `Origin` dengan host yang cocok. Body JSON tepat satu kolom `query` sesuai 4.8, maksimal 2.048 byte. Pola email atau deret sembilan digit menyerupai telepon ditolak sebelum menghubungi layanan privat. Tidak mencatat teks, menulis cookie, menambah riwayat atau mengirim data kamar.
+
+Respons 200 berisi `data` dengan hasil 4.8, tanpa teks masukan, daftar kamar atau tautan buatan layanan. Semua respons memakai `Cache-Control: no-store`. Browser hanya membuat URL saringan dari kriteria yang divalidasi. GET biasa tetap tersedia.
+
+| HTTP | Kode | Kondisi |
+| --- | --- | --- |
+| 400 | `BAD_REQUEST` | JSON kosong atau rusak |
+| 403 | `FORBIDDEN` | Asal hilang atau tidak cocok |
+| 413 | `PAYLOAD_TOO_LARGE` | Melebihi batas byte |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Format selain `application/json` |
+| 422 | `VALIDATION_ERROR` | Teks atau skema tidak sah, termasuk pola kontak |
+| 503 | `SERVICE_UNAVAILABLE` | Parser belum aktif, gagal, melewati batas waktu atau memberi bentuk tak sah |
+
 ## 3. Route API pengelola (`kost-web`)
 
 ### 3.1 `POST /api/admin/rooms/{code}/photos`
@@ -544,7 +559,7 @@ Catatan:
      - Bila cocok, jawabannya templat "{label} tersedia sebagai fasilitas bersama untuk semua penghuni." (`reply_type: "answer"`, `generated_by: "static_faq"`, `answer_path: "fallback"`, `room_codes: []`).
      - Bila pesan menyebut seluruh kata fasilitas bersama baku yang tidak tercatat (misalnya "parkir mobil" padahal hanya "Parkir motor" yang tercatat), jawabannya `no_data` seperti langkah 5.
      - Pesan yang menyebut kode kamar, AC, kamar mandi, harga, atau kata lain tidak memakai langkah ini.
-  4c. Hitung kamar (kontrak 0.16, spec `chatbot-conversation` R16–R17), setelah pil dan sebelum retrieval, tanpa embedding. Parser deterministik mengenali syarat AC/non-AC (termasuk negasi), kamar mandi dalam/luar, batas budget, urutan (termurah, termahal, terbesar), ketersediaan, dan kata rekomendasi. Bila ada syarat, `kost-ml` menyaring `rooms` (bawaan hanya kamar tersedia terkonfirmasi), mengurutkannya, dan memanggil Gemini dengan hasil hitungan saja (`answer_path: "computed"`, dinilai seperti langkah 8). Bila tidak ada kamar tersedia yang cocok, konteks memuat alternatif terdekat yang tersedia. Jalur ini tidak dipakai bila pesan menyebut kode kamar yang dikenal, menanyakan kamar terisi, atau memuat topik aturan/biaya di luar sewa. Jawaban jalur ini yang menyebut kamar terisi atau belum terkonfirmasi diganti jawaban cadangan (`fallback`, `provider_error`). Sejak 0.18 (`chatbot-conversation` R22.5–R22.6): urutan terkecil, dan pertanyaan ukuran tanpa kode kamar ("ukuran", "luas", "berapa meter") juga memakai jalur ini; urutan terbesar dan terkecil memakai luas dari `length_m` × `width_m`, kamar tanpa ukuran tidak ikut urutan, dan jumlah kamar tersedia yang ukurannya belum tercatat disertakan sebagai catatan.
+  4c. Hitung kamar (kontrak 0.16, spec `chatbot-conversation` R16–R17), setelah pil dan sebelum retrieval, tanpa embedding. Parser deterministik mengenali syarat AC/non-AC (termasuk negasi), kamar mandi dalam/luar, batas budget, urutan (termurah, termahal, terbesar), ketersediaan, dan kata rekomendasi. Bila ada syarat, `kost-ml` menyaring `rooms` (bawaan hanya kamar tersedia terkonfirmasi), mengurutkannya, dan memanggil Gemini dengan hasil hitungan saja (`answer_path: "computed"`, dinilai seperti langkah 8). Bila tidak ada kamar tersedia yang cocok, konteks memuat alternatif terdekat yang tersedia. Jalur ini tidak dipakai bila pesan menyebut kode kamar yang dikenal, menanyakan kamar terisi, atau memuat topik aturan/biaya di luar sewa. Jawaban jalur ini yang menyebut kamar terisi atau belum terkonfirmasi diganti jawaban cadangan (`fallback`, `provider_error`). Sejak 0.18 (`chatbot-conversation` R22.5–R22.6): urutan terkecil, dan pertanyaan ukuran tanpa kode kamar ("ukuran", "luas", "berapa meter") juga memakai jalur ini; urutan terbesar dan terkecil memakai luas dari `length_m` × `width_m`, kamar tanpa ukuran tidak ikut urutan, dan jumlah kamar tersedia yang ukurannya belum tercatat disertakan sebagai catatan. Sejak 0.25, “toilet dalam” juga dikenali. Batas “di bawah”, “kurang dari” dan “under” mengecualikan harga tepat di batas, sedangkan “maksimal” menyertakannya. Perbedaan disampaikan dalam konteks hitung kamar.
   4d. Ringkasan aturan (kontrak 0.17, spec `chatbot-conversation` R20), setelah pil dan sebelum langkah 4c, tanpa embedding. Pertanyaan umum tentang aturan kost ("kost bebas ga?", "aturannya apa aja?", "ketat ga?", "ada larangan apa?") yang tidak menyebut topik aturan tertentu dijawab Gemini dari SEMUA FAQ terverifikasi bertopik `jam_malam`, `tamu`, `merokok`, `hewan`, `sekamar_berdua`, dan `jenis_kost` (ditambah jenis kost dari `profile` bila FAQ `jenis_kost` tidak ada), dengan `answer_path: "retrieval"` dan penilai langkah 8. Gemini merangkum apa adanya, termasuk batasannya, tanpa menyimpulkan "bebas" atau "tidak bebas" sendiri. Bila tidak ada FAQ aturan, alur berlanjut.
   5. Retrieval: `kost-ml` memecah `rooms`, `faq`, dan `profile` menjadi potongan teks. Potongan itu, dan pertanyaan, diubah menjadi embedding lewat Vertex AI (model dari env `EMBEDDING_MODEL`, lokasi dari env `EMBEDDING_LOCATION`, terpisah dari lokasi Gemini). Lalu `kost-ml` mengambil paling banyak `k` potongan dengan kemiripan di atas ambang. Nilai `k` dan ambang berasal dari `ml/artifacts/rag-retrieval-config.json`, yang ditentukan dari set dev `pipelines.rag_evaluation`. `site.address` tidak masuk potongan.
      - Bila ada potongan di atas ambang, Gemini dipanggil dengan konteks yang hanya memuat potongan itu (`answer_path: "retrieval"`). Gemini wajib mengatakan informasinya belum ada bila potongan tidak menjawab pertanyaan. Ini berlaku juga untuk pertanyaan `unknown`, tidak yakin, atau `out_of_scope`.
@@ -672,6 +687,21 @@ Respons 200 JSON dengan `Cache-Control: no-store`. `results` berisi tepat satu h
 
 Galat mengikuti 1.3. JSON kosong atau rusak memberi 400 `BAD_REQUEST`, pelanggaran skema memberi 422 `VALIDATION_ERROR`. Respons tidak sah, layanan lama tanpa endpoint ini atau batas waktu tercapai membuat audit tidak tersedia. Riwayat tetap dapat dibaca.
 
+### 4.8 `POST /parse-room-query`
+
+Pemilik `natural-language-room-search`. Permintaan privat dari `kost-web` sesuai 4.1 dengan JSON `query` berupa teks 1–200 karakter Unicode setelah spasi tepi dibuang. Kolom lain ditolak. Tanpa panggilan Gemini, membaca data kamar, menyimpan atau mencatat teks. Respons 200 berupa objek berikut dengan semua kolom wajib dan `Cache-Control: no-store`.
+
+| Kolom | Nilai |
+| --- | --- |
+| `status` | `parsed`, `ambiguous` atau `out_of_scope` |
+| `ac` | true (AC), false (tanpa AC) atau null |
+| `bathroom` | `inside`, `outside` atau null |
+| `price_limit` | Rupiah per bulan, bilangan bulat 1–99.999.999 atau null |
+| `operator` | `lt` (kurang dari), `lte` (maksimal) atau null bila dan hanya bila `price_limit` null |
+| `available_only` | true bila diminta tersedia, false bila tidak |
+
+`parsed` memerlukan sedikitnya satu kriteria. Hasil lain mengosongkan seluruh kriteria menjadi null dan `available_only` false. Tidak ada penyaringan sebagian atas permintaan yang membingungkan. Galat sesuai 1.3, JSON kosong atau rusak memberi 400 `BAD_REQUEST`, skema tidak sah memberi 422 `VALIDATION_ERROR`.
+
 ## 5. Yang tidak ada di kontrak ini
 
 Dihapus dari v0.2 karena digantikan halaman yang dirender di server dan Server Action:
@@ -683,7 +713,7 @@ Dihapus dari v0.2 karena digantikan halaman yang dirender di server dan Server A
 Tetap tidak ada:
 
 - Endpoint publik prediksi harga di `kost-web`. Prediksi harga hanya berjalan secara internal `kost-web` → `kost-ml` (`POST /predict-price`, bagian 4.5) khusus untuk panel pengelola.
-- Endpoint filter katalog (saringan katalog memakai form GET di halaman `/`, spec `room-filter`).
+- Endpoint pengembali kamar tersaring. Penerjemah 2.7 hanya menghasilkan kriteria. Penyaringan tetap memakai formulir GET di halaman `/`.
 - Endpoint yang membaca hitungan klik WhatsApp untuk publik. Hitungan dibaca halaman yang dirender di server.
 - Endpoint pendaftaran akun, booking, pembayaran, atau data penghuni.
 - Endpoint yang mengirim pesan WhatsApp. Tautan WhatsApp dibuat di `web`.
@@ -724,3 +754,4 @@ Tetap tidak ada:
 | 0.22 | 8 Desember 2026 | Spec `owner-insights` (keputusan pemilik repo, 8 Desember 2026):<br>• respons `POST /chat` (4.4) mendapat field `nearest_topic` (daftar tertutup, diisi juga di bawah ambang) dan `source_ids`; log `chat_answer` diakhiri `nearest_topic=`;<br>• `POST /api/chat` (2.2): `chatEvents` mencatat `nearestTopic`; teks jawaban yang sudah disamarkan disimpan di koleksi baru `chatAnswers` dengan `expiresAt` 90 hari; keduanya tidak dikirim ke browser;<br>• `GET /pengelola/indikator/unduh` (3.2): kolom terakhir baru `masa_uji_coba`.<br>Request tidak berubah. `kost-web` baru menerima respons lama (field tidak ada dibaca `null` dan `[]`) dan baru, jadi `kost-web` di-deploy lebih dulu, lalu `kost-ml`; rollback dalam urutan terbalik. |
 | 0.23 | 8 Desember 2026 | Spec `room-management` R12.10 (keputusan pemilik repo, 8 Desember 2026): `GET /pengelola/indikator/unduh?jenis=status` (3.2) melewati event kamar yang dokumennya sudah dihapus dan, bila ada, diakhiri satu baris keterangan 9 kolom (`jenis` = `keterangan`). Kolom tidak berubah. Hanya `kost-web`. |
 | 0.24 | 14 Desember 2026 | Q8A menambah audit deterministik privat pada 4.7. Layanan lama tetap dapat menyajikan riwayat biasa. |
+| 0.25 | 14 Desember 2026 | Ide 9 menambah 2.7 dan 4.8, menyelaraskan istilah kamar mandi dan plafon eksklusif pada hitung kamar 4.4. Tanpa perubahan bentuk respons chat. |
