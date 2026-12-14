@@ -5,6 +5,7 @@ import { pageTitleClass, sectionTitleClass } from "@/components/ui/form-styles";
 import { RoomCode } from "@/components/ui/room-code";
 import { formatWibCalendarDate } from "@/lib/business-indicators";
 import { maintenanceCategoryRowText } from "@/lib/maintenance-summary";
+import { ownerActionText, type OwnerActionBrief } from "@/lib/owner-action-brief";
 import {
   OWNER_SUMMARY_INVALID_MONTH_MESSAGE,
   OWNER_SUMMARY_TITLE,
@@ -33,18 +34,60 @@ export const OWNER_SUMMARY_TRAFFIC_NOTE =
   "Kunjungan dan klik bukan jumlah penyewa. Hanya tercatat saat JavaScript aktif di HP atau komputer pengunjung.";
 
 const SECTION_CLASS =
-  "space-y-3 rounded-2xl border border-card-line bg-surface p-4 print:break-inside-avoid print:space-y-1.5 print:rounded-lg print:p-3";
+  "space-y-3 rounded-2xl border border-card-line bg-surface p-4 print:break-inside-avoid print:space-y-1 print:rounded-lg print:px-3 print:py-2";
 // The print classes keep the summary on one A4 page (panel-figma-v4 PF26).
-const HEADING_CLASS = `${sectionTitleClass} print:text-base print:leading-6`;
+const HEADING_CLASS = `${sectionTitleClass} print:text-base print:leading-5`;
 const NUMBER_CLASS = "text-4xl leading-none font-bold text-ink print:text-2xl";
 const NAV_LINK_CLASS = buttonClass({ variant: "outline", size: "md" });
+// On paper use the head of each full-width section for its totals, leaving
+// room for every reply type and maintenance category on a dense sheet.
+const WIDE_SECTION_CLASS =
+  `${SECTION_CLASS} print:col-span-2 print:grid print:grid-cols-[1fr_auto] print:items-center print:gap-1 print:space-y-0`;
 
-function BigNumber({ value, label, testId }: { value: number; label: string; testId: string }) {
+function BigNumber({ value, label, testId, inlinePrint }: {
+  value: number; label: string; testId: string; inlinePrint?: boolean;
+}) {
   return (
-    <div data-testid={testId} className="space-y-1">
+    <div data-testid={testId} className={inlinePrint ? "space-y-1 print:flex print:items-baseline print:gap-2 print:space-y-0" : "space-y-1"}>
       <p className={NUMBER_CLASS}>{value}</p>
       <p className="text-sm text-ink-2 print:text-xs">{label}</p>
     </div>
+  );
+}
+
+function ActionBrief({ brief, isCurrent }: { brief: OwnerActionBrief; isCurrent: boolean }) {
+  return (
+    <section
+      aria-labelledby="owner-actions-title"
+      data-testid="owner-action-brief"
+      className={`${SECTION_CLASS} text-sm text-ink print:text-xs`}
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 id="owner-actions-title" className={HEADING_CLASS}>Bahan pertimbangan pemilik</h2>
+        {brief.actions.length > 0 && <p className="font-semibold">Untuk rencana bulan depan</p>}
+      </div>
+      {brief.state === "official" ? (
+        <>
+          <p className="text-ink-2">
+            Data resmi {formatWibCalendarDate(brief.start)} sampai {formatWibCalendarDate(brief.end)} (WIB).
+            {brief.partial && " Angka di sini bisa lebih kecil karena rekap bulanan juga memuat masa uji coba."}
+          </p>
+          {brief.actions.length === 0 ? (
+            <p>Belum ada tindakan yang dapat disarankan dari catatan periode ini.</p>
+          ) : (
+            <ol className="list-decimal space-y-2 pl-5 marker:font-semibold print:space-y-1">
+              {brief.actions.map((action) => (
+                <li key={action.kind}>{ownerActionText(action, isCurrent)}</li>
+              ))}
+            </ol>
+          )}
+        </>
+      ) : (
+        <p>{brief.state === "trial"
+          ? "Catatan sampai tanggal acuan masih dalam masa uji coba. Saran menunggu data resmi."
+          : "Saran menunggu tanggal mulai data resmi yang sah."}</p>
+      )}
+    </section>
   );
 }
 
@@ -56,7 +99,7 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
   const trial = trialNote(summary);
 
   return (
-    <article data-testid="owner-summary" className="space-y-4 print:space-y-2.5">
+    <article data-testid="owner-summary" className="owner-summary space-y-4 print:space-y-2">
       <header className="space-y-1">
         <p className="text-sm font-semibold text-ink-3 print:text-xs">Kost Umik Susi · {OWNER_SUMMARY_TITLE}</p>
         <h1 data-testid="owner-summary-month" className={`${pageTitleClass} print:text-xl print:leading-tight`}>
@@ -75,7 +118,7 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
           role="note"
           data-testid="owner-summary-trial"
           data-trial={summary.trial}
-          className="rounded-xl border border-control-line bg-page p-3 text-sm font-semibold text-ink print:p-2 print:text-xs"
+          className="rounded-xl border border-control-line bg-page p-3 text-sm font-semibold text-ink print:border-0 print:p-0 print:text-xs"
         >
           {trial}
           {summary.trial === "unset" && (
@@ -84,7 +127,7 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
               <Link
                 href={KOST_PROFILE_ROUTE}
                 prefetch={false}
-                className="inline-flex min-h-11 items-center underline underline-offset-4 print:min-h-0 print:no-underline"
+                className="inline-flex min-h-11 items-center underline underline-offset-4 print:hidden"
               >
                 Buka profil kost
               </Link>
@@ -105,7 +148,9 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
         <PrintButton label={OWNER_SUMMARY_PRINT_LABEL} />
       </nav>
 
-      <div className="space-y-4 print:grid print:grid-cols-2 print:gap-2.5 print:space-y-0">
+      <ActionBrief brief={summary.actionBrief} isCurrent={month.isCurrent} />
+
+      <div className="space-y-4 print:grid print:grid-cols-2 print:gap-2 print:space-y-0">
         <section aria-labelledby="summary-rooms-title" className={SECTION_CLASS}>
           <h2 id="summary-rooms-title" className={HEADING_CLASS}>
             Keadaan kamar {referenceText}
@@ -147,7 +192,7 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
               {longestVacant.map((row) => (
                 <li key={row.code} className="text-base text-ink print:text-sm">
                   <span className="font-bold">
-                    Kamar <RoomCode code={row.code} />
+                    Kamar <RoomCode code={row.code} longClass="text-xs" />
                   </span>
                   : kosong{" "}
                   <span className="font-bold">{row.days} hari</span>{" "}
@@ -185,18 +230,18 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
           <p className="text-xs text-ink-3">{OWNER_SUMMARY_TRAFFIC_NOTE}</p>
         </section>
 
-        <section aria-labelledby="summary-chat-title" className={`${SECTION_CLASS} print:col-span-2`}>
+        <section aria-labelledby="summary-chat-title" className={WIDE_SECTION_CLASS}>
           <h2 id="summary-chat-title" className={HEADING_CLASS}>
             Pertanyaan ke chatbot
           </h2>
           {chat.total === 0 ? (
-            <p data-testid="owner-summary-chat-empty" className="text-sm text-ink-2">
+            <p data-testid="owner-summary-chat-empty" className="text-sm text-ink-2 print:col-span-2">
               {OWNER_SUMMARY_NO_CHAT_TEXT}
             </p>
           ) : (
             <>
-              <BigNumber value={chat.total} label="pertanyaan masuk" testId="owner-summary-chat-total" />
-              <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2 print:grid-cols-3" data-testid="owner-summary-chat">
+              <BigNumber value={chat.total} label="pertanyaan masuk" testId="owner-summary-chat-total" inlinePrint />
+              <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2 print:col-span-2 print:grid-cols-3" data-testid="owner-summary-chat">
                 {chat.rows.map((row) => (
                   <li key={row.replyType ?? "none"} className="text-sm text-ink print:text-xs">
                     <span className="font-semibold">{row.label}</span>: {row.count}
@@ -210,31 +255,33 @@ export function OwnerSummaryView({ summary }: { summary: OwnerSummary }) {
         <section
           aria-labelledby="summary-maintenance-title"
           data-testid="owner-summary-maintenance"
-          className={`${SECTION_CLASS} print:col-span-2`}
+          className={WIDE_SECTION_CLASS}
         >
           <h2 id="summary-maintenance-title" className={HEADING_CLASS}>
             {OWNER_SUMMARY_MAINTENANCE_TITLE}
           </h2>
           {maintenance.received === 0 && maintenance.done === 0 ? (
-            <p data-testid="owner-summary-maintenance-empty" className="text-sm text-ink-2">
+            <p data-testid="owner-summary-maintenance-empty" className="text-sm text-ink-2 print:col-span-2">
               {OWNER_SUMMARY_NO_MAINTENANCE_TEXT}
             </p>
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 print:flex print:gap-5">
                 <BigNumber
                   value={maintenance.received}
+                  inlinePrint
                   label="laporan kerusakan masuk"
                   testId="owner-summary-maintenance-received"
                 />
                 <BigNumber
                   value={maintenance.done}
+                  inlinePrint
                   label="perbaikan selesai"
                   testId="owner-summary-maintenance-done"
                 />
               </div>
               <ul
-                className="grid grid-cols-1 gap-1 sm:grid-cols-2 print:grid-cols-2"
+                className="grid grid-cols-1 gap-1 sm:grid-cols-2 print:col-span-2 print:grid-cols-2 print:gap-x-3 print:text-balance"
                 data-testid="owner-summary-maintenance-rows"
               >
                 {maintenance.rows.map((row) => (

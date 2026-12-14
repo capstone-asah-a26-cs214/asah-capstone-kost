@@ -226,4 +226,17 @@ html:has([data-panel-save-bar]) {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+
+  /* Keep the owner's photocopy monochrome, including trial notices and
+     section outlines. Screen colours and the separate poster are unchanged. */
+  .owner-summary,
+  .owner-summary * {
+    color: black;
+    border-color: black;
+    background-color: transparent;
+  }
+
+  .owner-summary {
+    background-color: white;
+  }
 }

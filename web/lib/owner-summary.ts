@@ -21,6 +21,7 @@ import {
 } from "@/lib/business-indicators";
 import { NEAREST_TOPIC_UNKNOWN_LABEL, REPLY_TYPE_LABELS } from "@/lib/chat-topics";
 import { summarizeMaintenanceMonth, type MaintenanceMonthSummary } from "@/lib/maintenance-summary";
+import { buildOwnerActionBrief, type OwnerActionBrief } from "@/lib/owner-action-brief";
 import type { MaintenanceLog } from "@/lib/schemas/maintenance-log";
 import { shownStatus } from "@/lib/room-format";
 import type { RawSearchParams } from "@/lib/room-filter";
@@ -128,6 +129,7 @@ export type SummaryReplyRow = { replyType: string | null; label: string; count: 
 
 export type OwnerSummary = {
   month: SummaryMonth;
+  actionBrief: OwnerActionBrief;
   officialDataFrom: string | null;
   trial: TrialStatus;
   rooms: { counted: number; occupied: number; available: number; unconfirmed: number };
@@ -229,6 +231,7 @@ export function computeOwnerSummary(input: OwnerSummaryInput, month: SummaryMont
 
   return {
     month,
+    actionBrief: buildOwnerActionBrief(input, month, rooms, realCodes),
     officialDataFrom: input.officialDataFrom,
     trial: trialStatusForMonth(month, input.officialDataFrom),
     rooms,

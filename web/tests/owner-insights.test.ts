@@ -347,6 +347,31 @@ describe("computeOwnerSummary (R1.3 to R1.9)", () => {
     expect(summary.trial).toBe("partial");
   });
 
+  it("uses the historical snapshot and only official events for actions, leaving monthly totals intact", () => {
+    const partial = computeOwnerSummary(input(), NOVEMBER);
+    expect(partial.actionBrief).toEqual({
+      state: "official", start: "2026-11-15", end: "2026-11-30", partial: true,
+      actions: [{ kind: "unconfirmed", count: 1 }, { kind: "promotion", count: 1 }],
+    });
+    const official = computeOwnerSummary(input({ officialDataFrom: "2026-11-01" }), NOVEMBER);
+    expect(official.actionBrief.actions).toEqual([...partial.actionBrief.actions, { kind: "faq", count: 1 }]);
+    for (const officialDataFrom of [null, "2026-12-01", "2026-11-01"]) {
+      const summary = computeOwnerSummary(input({ officialDataFrom }), NOVEMBER);
+      if (officialDataFrom !== "2026-11-01") expect(summary.actionBrief.actions).toEqual([]);
+      for (const key of ["rooms", "movements", "longestVacant", "traffic", "chat", "maintenance"] as const) {
+        expect(summary[key]).toEqual(partial[key]);
+      }
+    }
+  });
+
+  it("excludes simulated status changes and rooms from the action counts", () => {
+    const summary = computeOwnerSummary(input({
+      rooms: [room(), room({ code: "SIM", statusSource: "simulated" }), room({ code: "EX", dataSource: "simulated" })],
+      events: [statusEvent("A-01", "available", "occupied", "2026-11-28T15:00:00.000Z", "s", true)],
+    }), NOVEMBER);
+    expect(summary.actionBrief.actions).toEqual([{ kind: "promotion", count: 1 }]);
+  });
+
   it("uses today for the current month", () => {
     const december = parseSummaryMonth(undefined, NOW);
     const summary = computeOwnerSummary(input(), december);
@@ -357,6 +382,10 @@ describe("computeOwnerSummary (R1.3 to R1.9)", () => {
       ["A-01", 5],
     ]);
     expect(summary.trial).toBe("official");
+    expect(summary.actionBrief).toEqual({
+      state: "official", start: "2026-12-01", end: "2026-12-08", partial: false,
+      actions: [{ kind: "unconfirmed", count: 1 }, { kind: "promotion", count: 2 }, { kind: "faq", count: 1 }],
+    });
   });
 
   it("keeps visits, clicks, and chatbot questions inside the month", () => {

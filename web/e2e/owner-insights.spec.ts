@@ -120,6 +120,43 @@ function pdfPageCount(pdf: Buffer): number {
   return (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
 }
 
+async function expectOwnerSheet(page: Page, name: string) {
+  // A4 minus two 12 mm margins on each axis, rounded down to CSS pixels.
+  await page.setViewportSize({ width: 702, height: 1031 });
+  await page.emulateMedia({ media: "print" });
+  await page.evaluate(() => document.fonts.ready);
+  await expectPanelNavigationHidden(page);
+  await expect(page.getByTestId("owner-summary-nav")).toBeHidden();
+  await expect(page.getByTestId("owner-action-brief")).toBeVisible();
+  await expect(page.getByTestId("owner-summary-maintenance")).toBeVisible();
+  const sheet = page.getByTestId("owner-summary");
+  const issues = await sheet.evaluate((root) => {
+    const errors: string[] = [];
+    for (const el of [root, ...root.querySelectorAll("*")]) {
+      if (!el.getClientRects().length) continue;
+      const style = getComputedStyle(el);
+      if (style.color !== "rgb(0, 0, 0)" || !["rgb(255, 255, 255)", "rgba(0, 0, 0, 0)"].includes(style.backgroundColor)) {
+        errors.push(el.tagName + " colour");
+      }
+      if (parseFloat(style.borderTopWidth) && style.borderTopColor !== "rgb(0, 0, 0)") errors.push("border");
+      if (parseFloat(style.fontSize) < 12 || el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0) {
+        errors.push(el.tagName + " size: " + el.textContent?.slice(0, 60));
+      }
+    }
+    return errors;
+  });
+  const pdf = await page.pdf({
+    path: test.info().outputPath(name + ".pdf"), format: "A4", preferCSSPageSize: true, printBackground: true,
+  });
+  expect(issues).toEqual([]);
+  expect(pdfPageCount(pdf)).toBe(1);
+  const box = pdf.toString("latin1").match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);
+  expect(Math.abs(Number(box?.[1]) - 595)).toBeLessThan(2);
+  expect(Math.abs(Number(box?.[2]) - 842)).toBeLessThan(2);
+  await page.emulateMedia({ media: "screen" });
+  await page.setViewportSize({ width: 360, height: 780 });
+}
+
 let firestoreDown: StandaloneProcess | undefined;
 
 test.afterAll(async () => {
@@ -199,12 +236,71 @@ test.describe("access control and resilience (R1.12, R4.9, R5.1)", () => {
       await expect(alert).toBeVisible();
       await expect(alert.getByRole("link", { name: "Muat ulang" })).toHaveAttribute("href", retry);
       await expect(page.getByTestId("owner-summary-rooms-empty")).toHaveCount(0);
+      await expect(page.getByTestId("owner-action-brief")).toHaveCount(0);
       await expect(page.getByTestId("chat-answers-empty")).toHaveCount(0);
     }
   });
 });
 
 test.describe("/pengelola/ringkasan (R1, R2.4, R2.5)", () => {
+  test("owner actions use official evidence and fit a dense mixed month on one A4 without ML", async ({ page, context }) => {
+    await signInAsManager(context);
+    const at = Timestamp.fromDate(new Date("2026-10-31T17:00:00Z"));
+    await db().doc("siteSettings/kostProfile").set({ gender: "putra", officialDataFrom: "2026-11-15" });
+    for (const suffix of ["1", "2", "3"]) {
+      await seedRoom("E2E-OI-WWWWWWWWWWWW" + suffix, { status: "available", statusUpdatedAt: at });
+    }
+    for (const day of ["2026-11-02", "2026-11-30"]) {
+      const sources = { poster: 30, bagikan: 10, tautan: 5, langsung: 3 };
+      await db().doc("visitDays/" + day).set({ sources, pages: { katalog: 48 } });
+      await db().doc("whatsappClickDays/" + day).set({ bySource: sources });
+      for (const replyType of [...REPLY_TYPES, null]) {
+        await db().collection("chatEvents").add({
+          day, replyType, generatedBy: "generative", partial: replyType === "answer", createdAt: at,
+        });
+      }
+    }
+    for (const category of ["electricity", "water", "bathroom", "furniture", "door_lock", "internet", "other"]) {
+      const fields = { category, location: "shared", reportedDay: "2026-11-15", note: "Catatan internal uji." };
+      await db().collection("maintenanceLogs").add({ ...fields, status: "reported" });
+      await db().collection("maintenanceLogs").add({ ...fields, status: "done", doneDay: "2026-11-30" });
+    }
+    await page.goto("/pengelola/ringkasan?bulan=2026-11");
+    const brief = page.getByTestId("owner-action-brief");
+    await expect(brief).toContainText("Bahan pertimbangan pemilik");
+    await expect(brief).toContainText("15 November 2026 sampai 30 November 2026 (WIB)");
+    await expect(brief).toContainText("rekap bulanan juga memuat masa uji coba");
+    await expect(brief.getByRole("listitem")).toHaveText([
+      /7 laporan yang belum tercatat selesai/, /Cek ulang ketersediaan 3 kamar yang saat itu kosong/,
+      /3 pertanyaan yang belum terjawab tuntas atau dialihkan/,
+    ]);
+    await expect(page.getByTestId("owner-summary-trial")).toHaveAttribute("data-trial", "partial");
+    await expect(page.getByTestId("owner-summary-vacant").locator("li")).toHaveCount(3);
+    await expect(page.getByTestId("owner-summary-sources").locator("li")).toHaveCount(4);
+    await expect(page.getByTestId("owner-summary-chat").locator("li")).toHaveCount(11);
+    await expect(page.getByTestId("owner-summary-maintenance-rows").locator("li")).toHaveCount(7);
+    await expect(page.getByTestId("owner-summary")).not.toContainText(/Catatan internal|Rp\d|pembayaran/);
+    await expectFitsPhoneWidth(page);
+    await expectTouchTargets(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expectNoHorizontalOverflow(page, 1280);
+    await expectOwnerSheet(page, "mixed");
+  });
+
+  test("owner actions leave the list out on empty official and trial sheets", async ({ page, context }) => {
+    await signInAsManager(context);
+    await db().doc("siteSettings/kostProfile").set({ gender: "putra", officialDataFrom: "2026-11-01" });
+    await page.goto("/pengelola/ringkasan?bulan=2026-11");
+    const brief = page.getByTestId("owner-action-brief");
+    await expect(brief).toContainText("Belum ada tindakan yang dapat disarankan");
+    await expect(brief.getByRole("listitem")).toHaveCount(0);
+    await expectOwnerSheet(page, "empty");
+    await page.getByRole("link", { name: "← Bulan sebelumnya" }).click();
+    await expect(brief).toContainText("Saran menunggu data resmi");
+    await expect(brief.getByRole("listitem")).toHaveCount(0);
+    await expectOwnerSheet(page, "trial");
+  });
+
   test("opens from the dashboard, shows the month in big numbers, fits 360 px and 1280 px, and prints on one A4 page", async ({
     page,
     context,
@@ -243,6 +339,8 @@ test.describe("/pengelola/ringkasan (R1, R2.4, R2.5)", () => {
     await expect(summary).not.toContainText(/Rp|rupiah|harga|bayar/i);
     // R2.4: no official start date yet, with a link to the profile.
     await expect(page.getByTestId("owner-summary-trial")).toHaveAttribute("data-trial", "unset");
+    await expect(page.getByTestId("owner-action-brief")).toContainText("Saran menunggu tanggal mulai data resmi");
+    await expect(page.getByTestId("owner-action-brief").getByRole("listitem")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Buka profil kost" })).toHaveAttribute("href", "/pengelola/profil-kost");
     await expect(page.getByRole("link", { name: "Bulan berikutnya →" })).toHaveCount(0);
 
