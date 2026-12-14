@@ -1042,6 +1042,49 @@ Izin pemilik repo, 13 Desember 2026, sesudah commit perbaikan pradeploy `11dd405
 10. **Uji asap panel di produksi:** dilakukan pemilik repo sendiri (masuk di `/pengelola/masuk`, periksa beranda, ubah status satu kamar lalu "Urungkan", dan pastikan katalog publik ikut berubah).
 11. Rollback tidak diperlukan. Efek samping sama seperti deploy sebelumnya: uji asap dan Lighthouse bisa ikut terhitung di kunjungan produksi, dan 1 pertanyaan chat masuk ke metadata chat.
 
+### Rilis Q1A ke produksi (14 Desember 2026)
+
+Pemilik repo mengizinkan rilis `feat/q1a-owner-actions` ke `asia-southeast2`. `main` maju dari `89b82a1` ke `bdfdeab` dengan fast-forward dan sudah dikirim ke `origin/main`. Rilis ini mencakup Bagikan, Ringkasan, Indikator, audit jawaban saat diminta dan pencarian kamar dengan kalimat (kontrak 0.25). Simulasi luring dan data demo Q1A tidak ikut online.
+
+| Layanan | Revisi aktif, 100% trafik | Target rollback | Pemakaian rollback |
+| --- | --- | --- | --- |
+| `kost-ml` | `kost-ml-00020-xmn` | `kost-ml-00019-xzt` | Tidak dipakai |
+| `kost-web` | `kost-web-00037-kfh` | `kost-web-00036-nkt` | Sementara sesudah uji asap pertama |
+
+#### Gerbang dan deploy
+
+- Branch bersih. Pemeriksaan 551 berkas web dan 63 berkas ML, termasuk dependensi `/audit-answer` dan `/parse-room-query`, tidak menemukan berkas yang hilang dari Git atau dikecualikan dari build.
+- `npm run lint` lulus. Seluruh 2.165 uji unit dan 853 uji emulator lulus di `npm run test:all`, diikuti 593 uji `npm run test:e2e` dan 986 uji `pytest` yang juga lulus.
+- Build mandiri dari `web/` saja tidak memuat berkas demo. Uji lokal terautentikasi melalui emulator lulus di Ringkasan dan Indikator. Kedua halaman biasa menjawab 200 tanpa tautan demo. Akses langsung dengan `?demo=1` menjawab 200 dengan pemberitahuan bahwa contoh belum tersedia, tanpa data contoh, tombol cetak demo, atau galat halaman.
+- Env disalin dari masing-masing revisi lama ke scratchpad dalam UTF-8 tanpa BOM. Seluruh 7 nilai ML dan 13 nilai web memiliki hash yang sama setelah deploy. Tidak ada variabel baru atau variabel emulator. Kedua pemeriksaan `predeploy-check.ps1` menghasilkan `ALL_PASS=True`. Berkas env tetap di luar Git.
+- `kost-ml` lebih dahulu (B4, 137 detik), lalu `kost-web` (5c, 159 detik). Keduanya memakai akun layanan masing-masing dan maksimum 2 instance. Memori ML 512 MiB dan web 1 GiB. Pemeriksaan awal kedua revisi menunjukkan probe berhasil dan 0 `ERROR`.
+- CLI B4 dengan `--no-allow-unauthenticated` menampilkan `Setting IAM Policy...done`. Pemeriksaan baca-saja memastikan ML privat dengan tepat satu binding `roles/run.invoker` yang hanya berisi akun layanan `kost-web`. Kebijakan web sebelum dan sesudah deploy identik, dengan satu binding publik `roles/run.invoker` untuk `allUsers`.
+
+#### Uji pertama dan rollback sementara
+
+Pada 21.30 WIB, `smoke-q1a.mjs` berhenti di `stage=search` sebelum mencetak `parse_http`. Cloud Run mencatat HTTP 200 untuk `POST /api/parse-room-query` dan `GET /?ac=ya&kmd=1`. Dari 30 entri log sesudah uji pertama, tidak ada `ERROR` atau HTTP 5xx. Trafik web segera dikembalikan 100% ke `kost-web-00036-nkt`. `/health` menjawab 200 dengan `status=ok`. ML tetap di revisi baru.
+
+Penyebab yang dapat direproduksi ada di skrip uji. Playwright mencoba membaca `response.json()` ketika halaman sudah berpindah ke hasil pencarian. Pada simulasi lokal tanpa jaringan, pola lama menghasilkan `Protocol error (Network.getResponseBody): No resource with given identifier found` meskipun klik, navigasi, dan tampilan kriteria berhasil. Pola yang hanya membaca status berhasil. Skrip pertama hanya mencatat `Error` sehingga pesan persis dari percobaan produksi tidak dapat dipastikan. Skrip lama juga menjawab 204 untuk sebagian GET Next.js. Tidak ada bukti bahwa pemblokiran itu sendiri memicu kegagalan.
+
+#### Uji chatbot dan pemulihan trafik
+
+1. Saat `kost-web-00036-nkt` melayani trafik bersama `kost-ml-00020-xmn`, `live-chat-widget.mjs --header` membuka satu panel pada 1280×800. Pertanyaan “Berapa harga kamar AC?” menghasilkan tepat satu `POST /api/chat` (HTTP 200, `reply_type=answer`, `intent=price`, `fallback_reason=null`) dan satu `POST /api/chat/warmup`. Jawaban tampil dalam 3,416 detik. Uji chat tidak diulang.
+2. Pemilik mengizinkan efek otomatis satu pertanyaan di Firestore produksi, yaitu pembaruan penghitung kuota harian dan kuota pengunjung, pencatatan metadata chat, serta penyimpanan jawaban tersamarkan. Seperti pada uji `panel-figma-v4` 13 Desember, aplikasi menjalankan alur chat biasa. Tidak ada pemeriksaan langsung atas dokumen Firestore. Beacon kunjungan dan POST lain diblokir selama uji chat.
+3. Perbaikan `smoke-q1a.mjs` hanya di scratchpad. Skrip meneruskan GET dari origin yang sama, termasuk RSC, `_rsc` dan `/_next/`, serta memeriksa status parser, URL akhir dan kriteria yang terlihat. Jika gagal, skrip mencetak `err.message` yang disamarkan dan langkah terakhir yang berhasil.
+4. Pada 21.45 WIB, `update-traffic` mengarahkan kembali 100% trafik web ke `kost-web-00037-kfh` tanpa deploy ulang. **Uji asap langsung lulus** pada 360×780. Hanya satu POST pencarian diteruskan dalam uji ini dan beacon dinonaktifkan.
+
+| Pemeriksaan pada `kost-web-00037-kfh` | Hasil |
+| --- | --- |
+| `/health` dan `/pengelola` tanpa sesi | 200 dengan `status=ok` dan 307 ke `/pengelola/masuk` |
+| `/`, `/kamar/B-16`, `/biaya-dan-aturan` | Ketiganya 200 dengan satu H1, tautan lewati isi, dan alamat sesuai konfigurasi |
+| “kamar AC kamar mandi dalam” | Parser 200, `/?ac=ya&kmd=1`, “AC · Kamar mandi dalam · Semua status”. Katalog menampilkan hasil kosong (0 kamar), sehingga kecocokan kartu individual belum teruji di produksi. |
+| WhatsApp B-16 | Satu tautan `wa.me` dengan nomor, templat dua baris dan tautan kamar sesuai. Tombol tidak diklik. |
+| Log pascauji revisi web | 126 entri, 0 `ERROR` ke atas, 0 `WARNING`, 0 HTTP 5xx dan 0 `ConfigError`. Empat pesan memuat `MaxListenersExceededWarning`. Kedua percobaan pencarian tercatat 200 untuk parser dan halaman hasil. |
+
+**Menunggu pemilik repo.** Uji panel setelah masuk, termasuk Bagikan, Ringkasan, Indikator dan alur perubahan status kamar lalu “Urungkan” dengan pengecekan katalog publik. Untuk panel produksi, pengujian otomatis hanya memeriksa pengalihan tanpa sesi.
+
+Bukti lokal di `F:\kost-scratch\rilis-q1a\` meliputi log gerbang dan deploy `01–06`, kegagalan dan rollback `07–08`, IAM dan chat `09–10`, pemeriksaan skrip dan trafik `11–12`, `14-web-logs.txt` serta reproduksi lokal `14-mock-navigation-utf8.txt`.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
