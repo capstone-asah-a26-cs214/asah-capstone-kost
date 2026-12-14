@@ -1085,6 +1085,37 @@ Penyebab yang dapat direproduksi ada di skrip uji. Playwright mencoba membaca `r
 
 Bukti lokal di `F:\kost-scratch\rilis-q1a\` meliputi log gerbang dan deploy `01–06`, kegagalan dan rollback `07–08`, IAM dan chat `09–10`, pemeriksaan skrip dan trafik `11–12`, `14-web-logs.txt` serta reproduksi lokal `14-mock-navigation-utf8.txt`.
 
+### Rilis Figma v5 untuk kost-web (15 Desember 2026)
+
+Pemilik repo menyetujui [rancangan v5](../../.kiro/specs/figma-pencarian-dan-panel/design.md), implementasi, pengujian, dan rilis `kost-web` di `kost-umik-susi`, region `asia-southeast2`. Katalog menyatukan pencarian dengan kalimat dan saringan manual. Panel memperbarui Bagikan, Ringkasan, dan Indikator. `kost-ml` tetap pada rilis Q1A. Tidak ada perubahan kontrak API, IAM, Firestore atau Storage.
+
+| Layanan | Sumber | Revisi setelah rilis | Target rollback |
+| --- | --- | --- | --- |
+| `kost-web` | `main` pada `7317f75` | **`kost-web-00038-s22`**, 100% trafik | `kost-web-00037-kfh`, tidak dipakai |
+
+#### Persiapan dan perpindahan trafik
+
+1. [Pengujian lokal](figma-pencarian-dan-panel.md) lulus. Lint bersih, 2.165 uji unit, 853 emulator dan 593 E2E lulus. Tiga uji tambahan pada build dari `web/` saja lulus. Data contoh dan tautan demo Ringkasan serta Indikator tidak ikut online. Akses langsung ke `?demo=1` diuji di build lokal tanpa data demo.
+2. Setelah pemeriksaan 32 berkas yang berubah dan sinkronisasi fast-forward, `origin/main` maju dari `d7a2a64` ke `7317f75`. Pohon kerja bersih. Daftar unggah berisi 557 berkas terlacak dan satu deklarasi tipe buatan Next.js. Lima SVG disertakan. Tidak ditemukan sumber yang hilang, berkas terlarang atau CSV.
+3. Sebelum deploy, 100% trafik terikat ke `kost-web-00037-kfh`. Seluruh 13 variabel disalin dari revisi tersebut ke scratchpad dalam UTF-8 tanpa BOM. Tidak ada variabel emulator. Hasil `predeploy-check.ps1 -Service web` adalah `ALL_PASS=True`. Deploy 5c dari `web/` berlangsung 136 detik dengan akun layanan `kost-web`, memori 1 GiB dan maksimum 2 instans.
+4. Pemeriksaan awal di `t7-ready.log` menghasilkan `OK=False` karena mengharuskan nama revisi terakhir yang siap dan yang dibuat langsung sama. Cloud Run sudah membuat `00038-s22`, sedangkan alokasi trafik tetap di `00037-kfh`. [Alokasi ke revisi tertentu bertahan pada deploy berikutnya](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration). Trafik ditahan selama pemeriksaan langsung. Revisi baru menunjukkan `Ready=True`, `ContainerReady=True` dan `Active=False` dengan alasan `Retired`. Konfigurasi sesuai, 13 nilai env identik berdasarkan SHA-256, kebijakan invoker tetap sama, dan belum ada entri log pada revisi tanpa trafik.
+5. Pada 02.36 WIB, `update-traffic` mengarahkan 100% trafik ke `kost-web-00038-s22` dan uji asap langsung dijalankan. Pemeriksaan sesudahnya memperlihatkan revisi dibuat, siap dan aktif yang sama, 13 nilai env tetap identik, nol variabel emulator dan kebijakan IAM tetap satu binding `roles/run.invoker` untuk `allUsers`. Tidak diperlukan deploy ulang atau rollback.
+
+#### Uji asap publik
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Kesehatan dan akses | `/health` 200 dengan `status=ok`. `/pengelola` tanpa sesi 307 ke `/pengelola/masuk`. |
+| Katalog dan kamar | `/` dan `/kamar/B-16` 200. Satu H1, tautan lewati isi dan alamat sesuai konfigurasi di kedua halaman. Katalog muat di 360 dan 1280 piksel. Ikon pencarian tampil di desktop. |
+| Pencarian | Contoh hanya mengisi isian. Saringan manual tersedia. “kamar AC kamar mandi dalam” menghasilkan satu `POST /api/parse-room-query` 200, URL `/?ac=ya&kmd=1` dan teks “AC · Kamar mandi dalam · Semua status”. Hasil kosong (0 kamar). Kartu dengan kecocokan positif diuji di emulator. |
+| WhatsApp B-16 | Nomor, templat dua baris dan tautan kamar sesuai. Tidak ada klik atau pengiriman pesan. |
+| Batas uji | Beacon dinonaktifkan. Skrip hanya meneruskan satu POST pencarian. Tidak ada chat atau penulisan data produksi dari uji. |
+| Log revisi pada 02.37 WIB | 83 entri, satu respons parser 200, nol `ERROR` ke atas, nol HTTP 5xx dan nol `ConfigError`. Empat pesan `MaxListenersExceededWarning` juga pernah muncul pada rilis Q1A. |
+
+**Menunggu pengelola.** Setelah masuk di perangkat sendiri, periksa urutan prioritas dan pratinjau Bagikan, ganti bulan dan pratinjau cetak Ringkasan, serta buka perbandingan promosi dari bagian atas Indikator. Tampilan bergantung pada tanggal resmi dan jumlah hari yang sudah selesai.
+
+Bukti tersimpan di `F:\kost-scratch\figma-fitur-baru\`. Log `t7-git*`, `t7-before`, `t7-predeploy`, `t7-manifest`, `t7-deploy`, `t7-ready*`, `t7-revision`, `t7-pinned`, `t7-startup`, `t7-traffic`, `t7-smoke`, `t7-active` dan `t7-logs` memakai ekstensi `.log`. Berkas env tetap di luar repo.
+
 ---
 
 ## Bagian C — Demo Bersama PIC/Pengelola UMKM
