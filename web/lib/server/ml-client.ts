@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { normalizeNearestTopic, type NearestTopic } from "@/lib/chat-topics";
 import type { MlPricePrediction, MlPricePredictionPayload } from "@/lib/price-estimate";
+import { auditItemsSchema, readAuditResults, type AuditItem, type AuditResult } from "@/lib/schemas/answer-audit";
 import type { ChatHistoryEntry } from "@/lib/schemas/chat";
 import { type FaqTopic, MAX_CHAT_FAQ_ENTRIES, type PublicFaqEntry } from "@/lib/schemas/faq";
 import {
@@ -17,8 +18,7 @@ import type { PublicRoom } from "./rooms";
 
 // The only module that calls kost-ml (requirement 14, docs/api-contract.md
 // section 4, design.md "Hubungan kost-web ke kost-ml"). Imported only by
-// POST /api/chat, POST /api/chat/warmup, and server-side manager price
-// prediction (lib/server/price-prediction.ts).
+// chat routes and the server modules listed in tests/ml-boundary.test.ts.
 //
 // - ML_BASE_URL empty: the fallback answer, with no network connection at
 //   all (14.5).
@@ -701,6 +701,36 @@ export async function predictKostMlPrice(
     };
   } catch (error) {
     logFailure(`predict price ${kindOf(error, signal)}`);
+    return null;
+  }
+}
+
+// Contract 4.7. Only previously redacted answers and selected facts cross
+// this boundary. Neither the request nor the response is logged or cached.
+export async function auditKostMlAnswers(
+  items: AuditItem[],
+  settings: MlSettings = mlSettings(),
+): Promise<AuditResult[] | null> {
+  if (!settings.baseUrl) return null;
+  const input = auditItemsSchema.safeParse(items);
+  if (!input.success) return null;
+  const signal = AbortSignal.timeout(effectiveTimeoutMs(settings.timeoutMs));
+  try {
+    const headers = await authHeaders(settings.baseUrl, signal);
+    const response = await fetch(`${settings.baseUrl}/audit-answer`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ items: input.data }),
+      signal,
+      cache: "no-store",
+      redirect: "error",
+    });
+    if (response.status !== 200) {
+      await response.body?.cancel().catch(() => undefined);
+      return null;
+    }
+    return readAuditResults(input.data, await response.json());
+  } catch {
     return null;
   }
 }

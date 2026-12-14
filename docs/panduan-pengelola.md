@@ -623,6 +623,15 @@ Halaman ini menampilkan **50 jawaban chatbot terakhir**, supaya Anda bisa memeri
 4. Bila belum ada jawaban, muncul `"Belum ada jawaban chatbot yang tersimpan."`
 5. Bila sebuah jawaban keliru, perbaiki sumbernya: data kamar (bagian 4), profil kost, atau FAQ (bagian 14). Chatbot memakai data terbaru pada pertanyaan berikutnya.
 
+### Memeriksa pernyataan dalam jawaban
+
+Ketuk **Periksa fakta** untuk membandingkan pernyataan eksplisit dengan FAQ hewan dan jam malam atau dengan status, harga bulanan dan fasilitas kamar. Pemeriksaan berjalan hanya atas permintaan. Aturan ini tidak memanggil Gemini dan tidak menyimpan hasil.
+
+- **Perlu diperiksa** menandakan ada pernyataan yang mungkin bertentangan. Baca kembali sumber pembanding di bawah jawaban. Periksa pengecualian seperti jenis hewan sebelum mengubah FAQ.
+- **Sesuai** hanya berlaku untuk klaim yang dikenali. Tetap baca seluruh jawaban.
+- **Bukti tidak cukup** bisa muncul jika konteks kurang jelas. Bila sumber berubah, hilang, atau tidak terverifikasi, Anda akan melihat “Fakta saat jawaban dibuat tidak dapat dipastikan”. Versi lama sumber tidak disimpan.
+- Saat pemeriksaan gagal, riwayat yang sudah dimuat tetap bisa dibaca. Ketuk **Periksa lagi** untuk mengambil data terbaru atau **Tutup hasil** untuk kembali.
+
 ---
 
 ## 19. Catatan perawatan kamar

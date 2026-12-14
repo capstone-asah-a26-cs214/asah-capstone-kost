@@ -5,7 +5,7 @@ Disetujui sekaligus oleh pemilik repo melalui /goal, 14 Desember 2026, tanpa tin
 [Kebutuhan](requirements.md) · [Rancangan](design.md)
 
 - [x] 1. Dokumentasikan kontrak privat, implementasikan aturan dan ekspor OpenAPI, lalu uji dengan pipeline evaluasi sintetis dan laporan (R2–R4).
-- [ ] 2. Sambungkan pemeriksaan sesuai permintaan, jaga privasi dan asal fakta, tampilkan hasil dan panduan di panel, uji regresi dan kegagalan (R1–R3).
+- [x] 2. Sambungkan pemeriksaan sesuai permintaan, jaga privasi dan asal fakta, tampilkan hasil dan panduan di panel, uji regresi dan kegagalan (R1–R3).
 
 ## Pengujian dan bukti
 

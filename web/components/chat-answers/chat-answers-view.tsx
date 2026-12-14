@@ -1,20 +1,79 @@
 import { Fragment } from "react";
-import { pageTitleClass } from "@/components/ui/form-styles";
+import { pageTitleClass, secondaryButtonClass } from "@/components/ui/form-styles";
 import {
   answerPathLabel,
   CHAT_ANSWERS_EMPTY_MESSAGE,
   CHAT_ANSWERS_NOTE,
+  CHAT_ANSWERS_ROUTE,
   CHAT_ANSWERS_TITLE,
   replyTypeLabel,
 } from "@/lib/chat-topics";
 import { formatWibDateTime } from "@/lib/room-format";
 import type { ChatAnswerRecord } from "@/lib/server/chat-answers";
+import type { AnswerAudit, AnswerCheck } from "@/lib/server/answer-audit";
 
 // Mobile-first view of /pengelola/chatbot (spec owner-insights R4.7, R4.8,
 // R4.12): the latest masked chatbot answers, newest first. The text is shown
 // as plain text (React escapes it); the visitor's question is never stored.
 
-export function ChatAnswersView({ answers }: { answers: readonly ChatAnswerRecord[] }) {
+function ClaimCheck({ check }: { check: AnswerCheck }) {
+  if (check.label === "unavailable") return null;
+  if (check.label === "historical" || check.label === "insufficient") {
+    return (
+      <p className="border-t border-card-line pt-2 text-sm text-ink-2" data-testid="audit-unknown">
+        <strong>Bukti tidak cukup</strong>
+        {check.label === "historical" && <span className="block">Fakta saat jawaban dibuat tidak dapat dipastikan</span>}
+      </p>
+    );
+  }
+  if (!("title" in check)) return null;
+  const review = check.label === "review";
+  return (
+    <div
+      data-testid={review ? "audit-review" : "audit-consistent"}
+      className={`space-y-1 rounded-xl p-3 text-sm break-words ${review
+        ? "bg-status-unconfirmed-bg text-status-unconfirmed-ink" : "bg-page text-ink"}`}
+    >
+      <p className="font-bold">{review ? "Perlu diperiksa" : "Sesuai"}</p>
+      <p className="font-semibold">{check.title}</p>
+      <p>{check.detail}</p>
+    </div>
+  );
+}
+
+function AuditControl({ audit }: { audit?: AnswerAudit }) {
+  const review = audit?.rows.filter((item) => item.label === "review").length;
+  const unknown = audit?.rows.filter((item) => item.label === "historical" || item.label === "insufficient").length;
+  return (
+    <section className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 text-sm text-ink-2">
+      <h2 className="text-base font-semibold text-ink">Pemeriksaan fakta</h2>
+      <p>
+        Cocokkan aturan hewan, jam malam, status, harga dan fasilitas dengan sumber terverifikasi.
+        Hasil hanya berlaku untuk pernyataan yang dikenali. Periksa kembali konteksnya.
+      </p>
+      {audit?.unavailable ? (
+        <p role="alert">Pemeriksaan belum tersedia. Riwayat masih bisa dibaca.</p>
+      ) : audit && (
+        <p role="status" className="font-semibold text-ink">
+          {review} dari {audit.rows.length} jawaban perlu diperiksa. Bukti belum cukup untuk {unknown} jawaban.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <form action={CHAT_ANSWERS_ROUTE} method="get">
+          <input type="hidden" name="audit" value="1" />
+          <button type="submit" className={secondaryButtonClass}>{audit ? "Periksa lagi" : "Periksa fakta"}</button>
+        </form>
+        {audit && (
+          <form action={CHAT_ANSWERS_ROUTE} method="get">
+            <button type="submit" className={secondaryButtonClass}>Tutup hasil</button>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function ChatAnswersView({ answers, audit }: { answers: readonly ChatAnswerRecord[]; audit?: AnswerAudit }) {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
@@ -24,6 +83,7 @@ export function ChatAnswersView({ answers }: { answers: readonly ChatAnswerRecor
         </p>
       </header>
 
+      {answers.length > 0 && <AuditControl audit={audit} />}
       {answers.length === 0 ? (
         <p
           data-testid="chat-answers-empty"
@@ -33,7 +93,7 @@ export function ChatAnswersView({ answers }: { answers: readonly ChatAnswerRecor
         </p>
       ) : (
         <ol className="space-y-3" data-testid="chat-answers-list">
-          {answers.map((answer) => (
+          {answers.map((answer, index) => (
             <li
               key={answer.id}
               data-testid="chat-answer"
@@ -67,6 +127,7 @@ export function ChatAnswersView({ answers }: { answers: readonly ChatAnswerRecor
                     : "—"}
                 </span>
               </p>
+              {audit?.rows[index] && <ClaimCheck check={audit.rows[index]} />}
             </li>
           ))}
         </ol>
