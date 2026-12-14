@@ -71,6 +71,27 @@ Tagihan Rp750.000, Rp900.000 atau Rp1.100.000 dipilih terpisah dari pola.
 Skor dan visualisasi hanya menjelaskan data buatan. Tidak dipakai untuk
 menilai orang, mengurutkan kamar atau mengirim pengingat.
 
+## `data/simulated/maintenance-budget-forecast/`
+
+**Data simulasi.** Sumber lokal buatan 14 Desember 2026, tanpa unduhan atau
+lisensi pihak ketiga. Dari `ml/` jalankan `python -m pipelines.maintenance_budget`.
+Seed 42. Setiap baris CSV bertanda `is_simulated` benar dan memuat `label`.
+
+| Berkas | Kolom dan satuan |
+| --- | --- |
+| `assets.csv` | `room_code` kode simulasi, `has_ac` keberadaan AC, `last_service` tanggal servis terakhir, `service_interval_months` interval bulan. |
+| `events.csv` | `event_id` kode pekerjaan, `room_code`, `category`, `reported_day` tanggal laporan, `done_day` tanggal selesai, `cost` rupiah buatan, `maintenance_type` terjadwal atau perbaikan. |
+| `monthly.csv` | `month` bulan selesai, `event_count` jumlah pekerjaan, `maintenance_cost` total rupiah, `scheduled_cost` bagian terjadwal. |
+| `schedule.csv` | `room_code`, `scenario` jadwal aset atau interval AC alternatif, `interval` bulan, `next_due` pemeriksaan berikutnya, `overdue` sudah jatuh tempo, `checks_six_months` kebutuhan pemeriksaan enam bulan. |
+| `results.json` | `pareto` total, porsi, kumulatif per kategori. `forecast` menyimpan batas latihan, prediksi dan aktual tiap bulan uji, MAE dan RMSE rupiah, WAPE sebagai rasio, pilihan ilustrasi dan prediksi berikut. |
+
+**[asumsi]** Desember 2023 hingga November 2026. Dari 20 aset, empat ber-AC.
+Pemeriksaan setiap tiga atau enam bulan. Hingga tercapai 240 kejadian, tambahkan
+perbaikan air, listrik, pintu atau atap berbobot 4, 3, 2, 1. Biaya per jenis
+berasal dari rentang `COSTS` di `ml/pipelines/maintenance_budget/data.py`
+dalam kelipatan Rp5.000, tanpa acuan tarif teknisi. Jadwal fisik dan
+estimasi bulanan hanya untuk demonstrasi.
+
 ## `data/simulated/sample-room.json`
 
 | Hal | Isi |

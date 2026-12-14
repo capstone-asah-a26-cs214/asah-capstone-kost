@@ -1,0 +1,29 @@
+room_code,scenario,interval,next_due,overdue,checks_six_months,is_simulated,label
+SIM-02,AC 3 bulan,3,2026-10-12,True,2,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-04,AC 3 bulan,3,2026-12-07,False,2,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-01,AC 3 bulan,3,2026-12-08,False,2,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-03,AC 3 bulan,3,2027-02-11,False,2,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-02,AC 6 bulan,6,2027-01-12,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-04,AC 6 bulan,6,2027-03-07,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-01,AC 6 bulan,6,2027-03-08,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-03,AC 6 bulan,6,2027-05-11,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-13,aset,6,2026-12-06,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-01,aset,3,2026-12-08,False,2,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-07,aset,6,2026-12-11,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-19,aset,6,2026-12-15,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-20,aset,6,2027-01-07,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-14,aset,6,2027-01-10,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-02,aset,6,2027-01-12,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-08,aset,6,2027-01-22,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-09,aset,6,2027-02-06,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-03,aset,3,2027-02-11,False,2,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-15,aset,6,2027-02-21,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-16,aset,6,2027-03-05,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-04,aset,6,2027-03-07,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-10,aset,6,2027-03-13,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-11,aset,6,2027-04-05,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-05,aset,6,2027-04-16,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-17,aset,6,2027-04-20,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-18,aset,6,2027-05-08,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-12,aset,6,2027-05-16,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi
+SIM-06,aset,6,2027-05-19,False,1,True,SIMULASI — bukan data usaha Kost Umik Susi

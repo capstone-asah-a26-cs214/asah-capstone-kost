@@ -1,0 +1,241 @@
+event_id,room_code,category,reported_day,done_day,maintenance_type,cost,is_simulated,label
+JOB-085,SIM-13,Inspeksi,2023-12-05,2023-12-06,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-001,SIM-01,Servis AC,2023-12-08,2023-12-08,scheduled,145000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-177,SIM-14,Listrik,2023-12-07,2023-12-08,repair,155000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-049,SIM-07,Inspeksi,2023-12-07,2023-12-11,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-121,SIM-19,Inspeksi,2023-12-15,2023-12-15,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-127,SIM-20,Inspeksi,2024-01-04,2024-01-07,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-192,SIM-14,Atap,2024-01-06,2024-01-07,repair,445000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-162,SIM-09,Air,2024-01-07,2024-01-08,repair,260000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-091,SIM-14,Inspeksi,2024-01-08,2024-01-10,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-013,SIM-02,Servis AC,2024-01-09,2024-01-12,scheduled,135000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-209,SIM-11,Air,2024-01-19,2024-01-20,repair,230000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-055,SIM-08,Inspeksi,2024-01-18,2024-01-22,scheduled,35000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-238,SIM-09,Air,2024-01-22,2024-01-26,repair,85000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-196,SIM-08,Air,2024-02-04,2024-02-05,repair,80000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-061,SIM-09,Inspeksi,2024-02-06,2024-02-06,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-019,SIM-03,Servis AC,2024-02-09,2024-02-11,scheduled,95000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-154,SIM-07,Air,2024-02-15,2024-02-16,repair,105000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-202,SIM-18,Pintu,2024-02-13,2024-02-16,repair,155000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-097,SIM-15,Inspeksi,2024-02-18,2024-02-21,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-103,SIM-16,Inspeksi,2024-03-05,2024-03-05,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-031,SIM-04,Servis AC,2024-03-07,2024-03-07,scheduled,140000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-002,SIM-01,Servis AC,2024-03-06,2024-03-08,scheduled,105000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-224,SIM-05,Listrik,2024-03-05,2024-03-09,repair,195000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-067,SIM-10,Inspeksi,2024-03-09,2024-03-13,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-073,SIM-11,Inspeksi,2024-04-03,2024-04-05,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-142,SIM-15,Atap,2024-04-01,2024-04-05,repair,510000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-037,SIM-05,Inspeksi,2024-04-15,2024-04-16,scheduled,35000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-175,SIM-14,Listrik,2024-04-15,2024-04-19,repair,160000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-109,SIM-17,Inspeksi,2024-04-19,2024-04-20,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-143,SIM-07,Atap,2024-04-18,2024-04-22,repair,315000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-115,SIM-18,Inspeksi,2024-05-05,2024-05-08,scheduled,35000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-020,SIM-03,Servis AC,2024-05-11,2024-05-11,scheduled,120000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-213,SIM-08,Pintu,2024-05-11,2024-05-14,repair,160000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-079,SIM-12,Inspeksi,2024-05-15,2024-05-16,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-043,SIM-06,Inspeksi,2024-05-16,2024-05-19,scheduled,35000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-086,SIM-13,Inspeksi,2024-06-06,2024-06-06,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-003,SIM-01,Servis AC,2024-06-07,2024-06-08,scheduled,100000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-050,SIM-07,Inspeksi,2024-06-09,2024-06-11,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-228,SIM-07,Listrik,2024-06-09,2024-06-11,repair,310000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-122,SIM-19,Inspeksi,2024-06-14,2024-06-15,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-158,SIM-02,Pintu,2024-06-14,2024-06-17,repair,85000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-204,SIM-12,Pintu,2024-06-15,2024-06-18,repair,160000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-147,SIM-18,Air,2024-06-27,2024-06-28,repair,160000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-128,SIM-20,Inspeksi,2024-07-07,2024-07-07,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-152,SIM-05,Listrik,2024-07-03,2024-07-07,repair,110000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-092,SIM-14,Inspeksi,2024-07-06,2024-07-10,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-199,SIM-10,Listrik,2024-07-10,2024-07-10,repair,285000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-014,SIM-02,Servis AC,2024-07-10,2024-07-12,scheduled,150000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-179,SIM-05,Atap,2024-07-16,2024-07-19,repair,485000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-056,SIM-08,Inspeksi,2024-07-18,2024-07-22,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-062,SIM-09,Inspeksi,2024-08-05,2024-08-06,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-021,SIM-03,Servis AC,2024-08-11,2024-08-11,scheduled,115000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-220,SIM-02,Pintu,2024-08-13,2024-08-13,repair,135000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-098,SIM-15,Inspeksi,2024-08-20,2024-08-21,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-221,SIM-16,Air,2024-08-25,2024-08-25,repair,75000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-104,SIM-16,Inspeksi,2024-09-05,2024-09-05,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-174,SIM-02,Pintu,2024-09-04,2024-09-05,repair,125000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-032,SIM-04,Servis AC,2024-09-06,2024-09-07,scheduled,150000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-004,SIM-01,Servis AC,2024-09-08,2024-09-08,scheduled,140000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-068,SIM-10,Inspeksi,2024-09-13,2024-09-13,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-185,SIM-07,Air,2024-09-27,2024-09-27,repair,205000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-074,SIM-11,Inspeksi,2024-10-04,2024-10-05,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-234,SIM-20,Air,2024-10-10,2024-10-14,repair,165000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-038,SIM-05,Inspeksi,2024-10-14,2024-10-16,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-110,SIM-17,Inspeksi,2024-10-19,2024-10-20,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-172,SIM-03,Listrik,2024-10-24,2024-10-26,repair,260000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-138,SIM-20,Air,2024-11-07,2024-11-07,repair,150000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-116,SIM-18,Inspeksi,2024-11-05,2024-11-08,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-022,SIM-03,Servis AC,2024-11-09,2024-11-11,scheduled,135000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-217,SIM-07,Pintu,2024-11-08,2024-11-11,repair,90000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-080,SIM-12,Inspeksi,2024-11-12,2024-11-16,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-156,SIM-01,Pintu,2024-11-17,2024-11-18,repair,165000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-044,SIM-06,Inspeksi,2024-11-15,2024-11-19,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-239,SIM-17,Pintu,2024-11-17,2024-11-20,repair,195000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-205,SIM-17,Air,2024-11-26,2024-11-28,repair,270000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-087,SIM-13,Inspeksi,2024-12-03,2024-12-06,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-005,SIM-01,Servis AC,2024-12-04,2024-12-08,scheduled,95000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-051,SIM-07,Inspeksi,2024-12-08,2024-12-11,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-165,SIM-02,Air,2024-12-10,2024-12-13,repair,75000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-123,SIM-19,Inspeksi,2024-12-11,2024-12-15,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-160,SIM-11,Air,2024-12-15,2024-12-17,repair,95000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-129,SIM-20,Inspeksi,2025-01-03,2025-01-07,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-093,SIM-14,Inspeksi,2025-01-09,2025-01-10,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-015,SIM-02,Servis AC,2025-01-12,2025-01-12,scheduled,150000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-057,SIM-08,Inspeksi,2025-01-18,2025-01-22,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-148,SIM-11,Air,2025-01-26,2025-01-27,repair,275000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-063,SIM-09,Inspeksi,2025-02-03,2025-02-06,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-216,SIM-07,Air,2025-02-06,2025-02-08,repair,110000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-023,SIM-03,Servis AC,2025-02-09,2025-02-11,scheduled,150000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-219,SIM-06,Air,2025-02-14,2025-02-16,repair,75000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-099,SIM-15,Inspeksi,2025-02-21,2025-02-21,scheduled,35000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-226,SIM-13,Listrik,2025-02-18,2025-02-21,repair,240000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-233,SIM-05,Air,2025-02-23,2025-02-25,repair,120000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-105,SIM-16,Inspeksi,2025-03-05,2025-03-05,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-033,SIM-04,Servis AC,2025-03-05,2025-03-07,scheduled,95000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-006,SIM-01,Servis AC,2025-03-04,2025-03-08,scheduled,120000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-201,SIM-10,Air,2025-03-04,2025-03-08,repair,110000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-225,SIM-18,Air,2025-03-05,2025-03-08,repair,265000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-197,SIM-16,Listrik,2025-03-09,2025-03-09,repair,280000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-229,SIM-18,Air,2025-03-10,2025-03-10,repair,125000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-069,SIM-10,Inspeksi,2025-03-09,2025-03-13,scheduled,35000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-208,SIM-19,Pintu,2025-03-15,2025-03-19,repair,155000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-139,SIM-20,Listrik,2025-03-23,2025-03-23,repair,295000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-182,SIM-09,Air,2025-03-21,2025-03-25,repair,230000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-075,SIM-11,Inspeksi,2025-04-05,2025-04-05,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-163,SIM-04,Atap,2025-04-02,2025-04-06,repair,425000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-151,SIM-15,Air,2025-04-06,2025-04-10,repair,210000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-210,SIM-09,Air,2025-04-11,2025-04-15,repair,160000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-039,SIM-05,Inspeksi,2025-04-14,2025-04-16,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-193,SIM-11,Air,2025-04-16,2025-04-17,repair,220000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-134,SIM-10,Atap,2025-04-16,2025-04-19,repair,505000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-111,SIM-17,Inspeksi,2025-04-16,2025-04-20,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-223,SIM-04,Atap,2025-04-20,2025-04-20,repair,405000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-232,SIM-19,Listrik,2025-04-24,2025-04-25,repair,235000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-150,SIM-01,Listrik,2025-05-04,2025-05-06,repair,345000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-117,SIM-18,Inspeksi,2025-05-05,2025-05-08,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-024,SIM-03,Servis AC,2025-05-11,2025-05-11,scheduled,145000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-207,SIM-08,Pintu,2025-05-15,2025-05-15,repair,90000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-081,SIM-12,Inspeksi,2025-05-12,2025-05-16,scheduled,35000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-161,SIM-17,Atap,2025-05-13,2025-05-16,repair,490000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-045,SIM-06,Inspeksi,2025-05-17,2025-05-19,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-183,SIM-03,Listrik,2025-05-17,2025-05-19,repair,175000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-088,SIM-13,Inspeksi,2025-06-02,2025-06-06,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-007,SIM-01,Servis AC,2025-06-08,2025-06-08,scheduled,90000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-052,SIM-07,Inspeksi,2025-06-08,2025-06-11,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-124,SIM-19,Inspeksi,2025-06-14,2025-06-15,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-231,SIM-10,Air,2025-06-24,2025-06-27,repair,95000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-130,SIM-20,Inspeksi,2025-07-07,2025-07-07,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-094,SIM-14,Inspeksi,2025-07-09,2025-07-10,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-016,SIM-02,Servis AC,2025-07-11,2025-07-12,scheduled,145000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-058,SIM-08,Inspeksi,2025-07-20,2025-07-22,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-200,SIM-13,Air,2025-07-20,2025-07-23,repair,135000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-064,SIM-09,Inspeksi,2025-08-06,2025-08-06,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-025,SIM-03,Servis AC,2025-08-08,2025-08-11,scheduled,130000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-164,SIM-20,Air,2025-08-14,2025-08-18,repair,110000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-171,SIM-15,Air,2025-08-16,2025-08-19,repair,140000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-180,SIM-20,Atap,2025-08-15,2025-08-19,repair,420000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-100,SIM-15,Inspeksi,2025-08-21,2025-08-21,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-184,SIM-03,Air,2025-08-21,2025-08-22,repair,120000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-237,SIM-09,Pintu,2025-08-24,2025-08-24,repair,60000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-106,SIM-16,Inspeksi,2025-09-03,2025-09-05,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-034,SIM-04,Servis AC,2025-09-06,2025-09-07,scheduled,95000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-173,SIM-08,Listrik,2025-09-05,2025-09-07,repair,170000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-008,SIM-01,Servis AC,2025-09-08,2025-09-08,scheduled,105000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-070,SIM-10,Inspeksi,2025-09-11,2025-09-13,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-167,SIM-11,Air,2025-09-24,2025-09-24,repair,170000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-076,SIM-11,Inspeksi,2025-10-03,2025-10-05,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-144,SIM-08,Air,2025-10-05,2025-10-07,repair,165000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-188,SIM-13,Listrik,2025-10-11,2025-10-14,repair,270000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-040,SIM-05,Inspeksi,2025-10-16,2025-10-16,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-112,SIM-17,Inspeksi,2025-10-17,2025-10-20,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-118,SIM-18,Inspeksi,2025-11-08,2025-11-08,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-026,SIM-03,Servis AC,2025-11-11,2025-11-11,scheduled,120000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-082,SIM-12,Inspeksi,2025-11-13,2025-11-16,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-046,SIM-06,Inspeksi,2025-11-18,2025-11-19,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-214,SIM-18,Air,2025-11-16,2025-11-20,repair,185000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-089,SIM-13,Inspeksi,2025-12-05,2025-12-06,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-009,SIM-01,Servis AC,2025-12-07,2025-12-08,scheduled,130000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-053,SIM-07,Inspeksi,2025-12-09,2025-12-11,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-194,SIM-14,Air,2025-12-11,2025-12-13,repair,100000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-125,SIM-19,Inspeksi,2025-12-14,2025-12-15,scheduled,35000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-176,SIM-13,Pintu,2025-12-19,2025-12-20,repair,70000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-187,SIM-01,Pintu,2025-12-19,2025-12-23,repair,110000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-133,SIM-06,Air,2026-01-03,2026-01-06,repair,75000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-131,SIM-20,Inspeksi,2026-01-06,2026-01-07,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-141,SIM-10,Air,2026-01-06,2026-01-09,repair,175000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-095,SIM-14,Inspeksi,2026-01-08,2026-01-10,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-017,SIM-02,Servis AC,2026-01-09,2026-01-12,scheduled,115000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-059,SIM-08,Inspeksi,2026-01-21,2026-01-22,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-170,SIM-01,Listrik,2026-01-20,2026-01-22,repair,190000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-065,SIM-09,Inspeksi,2026-02-03,2026-02-06,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-027,SIM-03,Servis AC,2026-02-11,2026-02-11,scheduled,130000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-168,SIM-13,Listrik,2026-02-13,2026-02-15,repair,275000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-101,SIM-15,Inspeksi,2026-02-17,2026-02-21,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-157,SIM-08,Atap,2026-02-24,2026-02-26,repair,250000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-169,SIM-13,Air,2026-02-25,2026-02-26,repair,270000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-107,SIM-16,Inspeksi,2026-03-01,2026-03-05,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-035,SIM-04,Servis AC,2026-03-04,2026-03-07,scheduled,110000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-010,SIM-01,Servis AC,2026-03-04,2026-03-08,scheduled,90000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-071,SIM-10,Inspeksi,2026-03-11,2026-03-13,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-227,SIM-19,Air,2026-03-10,2026-03-14,repair,90000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-240,SIM-16,Air,2026-03-25,2026-03-25,repair,225000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-077,SIM-11,Inspeksi,2026-04-01,2026-04-05,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-041,SIM-05,Inspeksi,2026-04-15,2026-04-16,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-113,SIM-17,Inspeksi,2026-04-17,2026-04-20,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-230,SIM-20,Air,2026-04-24,2026-04-27,repair,165000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-119,SIM-18,Inspeksi,2026-05-08,2026-05-08,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-191,SIM-20,Pintu,2026-05-05,2026-05-09,repair,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-028,SIM-03,Servis AC,2026-05-09,2026-05-11,scheduled,140000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-083,SIM-12,Inspeksi,2026-05-16,2026-05-16,scheduled,35000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-159,SIM-10,Air,2026-05-15,2026-05-16,repair,145000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-047,SIM-06,Inspeksi,2026-05-17,2026-05-19,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-198,SIM-09,Atap,2026-05-25,2026-05-27,repair,255000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-235,SIM-10,Listrik,2026-05-24,2026-05-27,repair,185000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-090,SIM-13,Inspeksi,2026-06-03,2026-06-06,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-011,SIM-01,Servis AC,2026-06-04,2026-06-08,scheduled,105000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-054,SIM-07,Inspeksi,2026-06-10,2026-06-11,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-126,SIM-19,Inspeksi,2026-06-12,2026-06-15,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-222,SIM-15,Listrik,2026-06-18,2026-06-20,repair,155000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-190,SIM-13,Air,2026-07-03,2026-07-05,repair,200000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-132,SIM-20,Inspeksi,2026-07-04,2026-07-07,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-135,SIM-07,Listrik,2026-07-07,2026-07-09,repair,165000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-096,SIM-14,Inspeksi,2026-07-08,2026-07-10,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-018,SIM-02,Servis AC,2026-07-10,2026-07-12,scheduled,100000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-236,SIM-03,Listrik,2026-07-15,2026-07-19,repair,110000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-060,SIM-08,Inspeksi,2026-07-19,2026-07-22,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-066,SIM-09,Inspeksi,2026-08-03,2026-08-06,scheduled,45000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-029,SIM-03,Servis AC,2026-08-07,2026-08-11,scheduled,115000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-149,SIM-09,Pintu,2026-08-20,2026-08-20,repair,60000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-102,SIM-15,Inspeksi,2026-08-17,2026-08-21,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-137,SIM-06,Listrik,2026-08-21,2026-08-21,repair,260000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-203,SIM-11,Air,2026-08-25,2026-08-25,repair,205000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-108,SIM-16,Inspeksi,2026-09-03,2026-09-05,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-036,SIM-04,Servis AC,2026-09-04,2026-09-07,scheduled,140000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-012,SIM-01,Servis AC,2026-09-04,2026-09-08,scheduled,120000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-211,SIM-03,Listrik,2026-09-10,2026-09-11,repair,330000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-072,SIM-10,Inspeksi,2026-09-12,2026-09-13,scheduled,40000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-140,SIM-09,Air,2026-09-14,2026-09-15,repair,175000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-178,SIM-02,Pintu,2026-09-15,2026-09-19,repair,85000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-218,SIM-10,Pintu,2026-09-24,2026-09-24,repair,180000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-078,SIM-11,Inspeksi,2026-10-04,2026-10-05,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-136,SIM-11,Atap,2026-10-06,2026-10-06,repair,180000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-195,SIM-12,Listrik,2026-10-05,2026-10-06,repair,305000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-042,SIM-05,Inspeksi,2026-10-15,2026-10-16,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-186,SIM-14,Listrik,2026-10-19,2026-10-19,repair,165000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-114,SIM-17,Inspeksi,2026-10-19,2026-10-20,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-206,SIM-15,Pintu,2026-10-17,2026-10-20,repair,180000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-189,SIM-08,Pintu,2026-10-21,2026-10-24,repair,85000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-166,SIM-07,Listrik,2026-10-24,2026-10-26,repair,235000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-145,SIM-10,Air,2026-10-23,2026-10-27,repair,240000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-120,SIM-18,Inspeksi,2026-11-05,2026-11-08,scheduled,50000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-153,SIM-14,Pintu,2026-11-08,2026-11-09,repair,55000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-030,SIM-03,Servis AC,2026-11-07,2026-11-11,scheduled,105000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-212,SIM-16,Listrik,2026-11-09,2026-11-12,repair,240000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-146,SIM-04,Air,2026-11-13,2026-11-14,repair,155000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-215,SIM-12,Listrik,2026-11-12,2026-11-15,repair,185000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-084,SIM-12,Inspeksi,2026-11-14,2026-11-16,scheduled,30000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-155,SIM-20,Air,2026-11-17,2026-11-18,repair,150000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-048,SIM-06,Inspeksi,2026-11-17,2026-11-19,scheduled,25000,True,SIMULASI — bukan data usaha Kost Umik Susi
+JOB-181,SIM-06,Pintu,2026-11-16,2026-11-19,repair,120000,True,SIMULASI — bukan data usaha Kost Umik Susi
