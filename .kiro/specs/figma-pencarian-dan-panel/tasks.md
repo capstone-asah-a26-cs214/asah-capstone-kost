@@ -7,7 +7,7 @@ Disetujui pemilik repo pada 15 Desember 2026 bersama spesifikasi, implementasi, 
 - [x] 3. Tata kelompok prioritas dan pratinjau Bagikan serta uji kegagalan dan pemisahan informasi internal. R2, R5.
 - [x] 4. Tata tindakan bulanan dan uji periode resmi, kosong, masa percobaan serta cetak padat satu halaman. R3, R5.
 - [x] 5. Tata akses dan perbandingan saluran di Indikator serta uji tiap status, rentang dan data kosong. R4, R5.
-- [ ] 6. Bandingkan hasil dengan frame, verifikasi lint, build web mandiri, uji lengkap dan dokumentasikan bukti lokal. R1–R5, R6.1.
+- [x] 6. Bandingkan hasil dengan frame, verifikasi lint, build web mandiri, uji lengkap dan dokumentasikan bukti lokal. R1–R5, R6.1.
 - [ ] 7. Setelah disetujui, rilis kost-web sesuai rencana, verifikasi, catat hasil dan target pemulihan. R6.2.
 
 Setiap tugas web memerlukan `npm run test:all` dan `npm run test:e2e` lulus dengan log di scratchpad sebelum dicentang. Bila belum dijalankan, tulis “belum dijalankan” dan biarkan kosong. Persetujuan rilis dibatasi pada rencana di rancangan.
