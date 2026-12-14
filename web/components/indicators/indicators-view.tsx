@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { PromotionChannelInsights } from "@/components/indicators/promotion-channel-insights";
+import { CHANNEL_INSIGHTS_ID, PromotionChannelInsights } from "@/components/indicators/promotion-channel-insights";
 import { ROOMS_PAGE_PATH } from "@/components/rooms/room-list";
 import { buttonClass } from "@/components/ui/button-class";
 import { fieldLabelClass, pageTitleClass, sectionTitleClass, textFieldClass } from "@/components/ui/form-styles";
+import { ChevronDownIcon } from "@/components/ui/icons";
 import { RoomCode } from "@/components/ui/room-code";
 import {
   dataRecordedSinceText,
@@ -79,6 +80,15 @@ export function IndicatorsView({ filter, occupancy, traffic, channels, hasChanne
         <p className="text-sm text-ink-2">
           Keterisian kamar asli terverifikasi, rekap 30 hari, perbandingan saluran promosi, dan ekspor CSV.
         </p>
+        {channels && (
+          <a
+            href={`#${CHANNEL_INSIGHTS_ID}`}
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-strong hover:underline print:hidden"
+          >
+            Lihat perbandingan promosi
+            <ChevronDownIcon />
+          </a>
+        )}
       </header>
 
       <form

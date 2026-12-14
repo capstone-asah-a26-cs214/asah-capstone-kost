@@ -396,6 +396,10 @@ test.describe("channel comparison without ML (promotion-channel-insights R1–R3
       const href = "/pengelola/indikator";
       await page.goto(href);
       const comparison = page.getByRole("region", { name: "Perbandingan saluran promosi" });
+      await page.getByRole("link", { name: "Lihat perbandingan promosi" }).click();
+      await expect(page).toHaveURL(/#perbandingan-promosi$/);
+      await expect(comparison).toBeFocused();
+      await expect(comparison.getByRole("heading", { level: 2 })).toBeInViewport();
       const link = comparison.getByRole("link", { name: "Buka profil kost" });
       await expect(link).toHaveAttribute("href", "/pengelola/profil-kost");
       await page.keyboard.press("Tab");
@@ -424,6 +428,8 @@ test.describe("channel comparison without ML (promotion-channel-insights R1–R3
       expect(response?.headers()["cache-control"]).toContain("no-store");
       await expect(comparison.getByRole("table")).toHaveCount(4);
       await expect(comparison).toContainText("Jika poster sudah dipasang");
+      await expect(comparison.locator("dt")).toHaveText(["Sebelumnya", "Terbaru"]);
+      await expect(comparison.locator("dd")).toHaveText([/28 hari, WIB/, /28 hari, WIB/]);
       const share = comparison.getByRole("table", { name: "Teks bagikan" });
       await expect(share.getByRole("row").nth(1).getByRole("cell")).toHaveText(["5", "2"]);
       await expect(share.getByRole("row").nth(2).getByRole("cell")).toHaveText(["0", "3"]);
