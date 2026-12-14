@@ -4,6 +4,7 @@ import { z } from "zod";
 import { normalizeNearestTopic, type NearestTopic } from "@/lib/chat-topics";
 import type { MlPricePrediction, MlPricePredictionPayload } from "@/lib/price-estimate";
 import { auditItemsSchema, readAuditResults, type AuditItem, type AuditResult } from "@/lib/schemas/answer-audit";
+import { criteriaSchema, type CatalogCriteria } from "@/lib/schemas/catalog-search";
 import type { ChatHistoryEntry } from "@/lib/schemas/chat";
 import { type FaqTopic, MAX_CHAT_FAQ_ENTRIES, type PublicFaqEntry } from "@/lib/schemas/faq";
 import {
@@ -705,22 +706,20 @@ export async function predictKostMlPrice(
   }
 }
 
-// Contract 4.7. Only previously redacted answers and selected facts cross
-// this boundary. Neither the request nor the response is logged or cached.
-export async function auditKostMlAnswers(
-  items: AuditItem[],
-  settings: MlSettings = mlSettings(),
-): Promise<AuditResult[] | null> {
+// The two deterministic utilities have no history or text logging.
+async function postForCriteria(
+  path: "/audit-answer" | "/parse-room-query",
+  body: { items: AuditItem[] } | { query: string },
+  settings: MlSettings,
+): Promise<unknown> {
   if (!settings.baseUrl) return null;
-  const input = auditItemsSchema.safeParse(items);
-  if (!input.success) return null;
   const signal = AbortSignal.timeout(effectiveTimeoutMs(settings.timeoutMs));
   try {
     const headers = await authHeaders(settings.baseUrl, signal);
-    const response = await fetch(`${settings.baseUrl}/audit-answer`, {
+    const response = await fetch(`${settings.baseUrl}${path}`, {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({ items: input.data }),
+      body: JSON.stringify(body),
       signal,
       cache: "no-store",
       redirect: "error",
@@ -729,8 +728,26 @@ export async function auditKostMlAnswers(
       await response.body?.cancel().catch(() => undefined);
       return null;
     }
-    return readAuditResults(input.data, await response.json());
+    return await response.json();
   } catch {
     return null;
   }
+}
+
+export async function auditKostMlAnswers(
+  items: AuditItem[],
+  settings: MlSettings = mlSettings(),
+): Promise<AuditResult[] | null> {
+  const input = auditItemsSchema.safeParse(items);
+  if (!input.success) return null;
+  const response = await postForCriteria("/audit-answer", { items: input.data }, settings);
+  return readAuditResults(input.data, response);
+}
+
+export async function parseKostMlRoomQuery(
+  query: string,
+  settings: MlSettings = mlSettings(),
+): Promise<CatalogCriteria | null> {
+  const result = await postForCriteria("/parse-room-query", { query }, settings);
+  return criteriaSchema.safeParse(result).data ?? null;
 }

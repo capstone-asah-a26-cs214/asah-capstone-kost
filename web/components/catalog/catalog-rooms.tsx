@@ -3,6 +3,7 @@ import { ChevronRightIcon, ClockIcon, MessageIcon } from "@/components/ui/icons"
 import { roomsInfoCountText, sortCatalogRooms } from "@/lib/catalog";
 import { shownStatus } from "@/lib/room-format";
 import {
+  activeRoomFilterChips,
   filterPublicRooms,
   filterResultCountText,
   hasActiveRoomFilter,
@@ -16,6 +17,7 @@ import type { PublicRoom } from "@/lib/server/rooms";
 import { getSiteInfo } from "@/lib/server/site";
 import { whatsappGeneralUrl } from "@/lib/whatsapp";
 import { ROOMS_ANCHOR } from "./catalog-header";
+import { CatalogSearch } from "./catalog-search";
 import { LoadingLine, PageStateCard } from "./page-state-card";
 import { publicButtonClass } from "./public-button";
 import { EAGER_CARD_COUNT, RoomCard } from "./room-card";
@@ -109,6 +111,8 @@ export async function CatalogRooms({
   await connection();
   const filter = parseRoomFilter(searchParams ? await searchParams : undefined);
   const active = hasActiveRoomFilter(filter);
+  const criteria = activeRoomFilterChips(filter);
+  const budget = criteria.find((item) => item.key === "budget");
   const query = roomFilterQuery(filter);
   const retryHref = query ? `/${query}` : "/";
 
@@ -170,6 +174,7 @@ export async function CatalogRooms({
         filter={filter}
         className="relative z-10 mx-3 -mt-14 md:col-span-2 md:mx-5 md:-mt-16 lg:col-span-12 lg:mx-8 lg:-mt-[120px]"
       />
+      <CatalogSearch />
       {/* Compact single-line bar for the whole page; each card keeps its own label (R1.12, R6.1). */}
       {hasSimulated && (
         <p
@@ -198,6 +203,17 @@ export async function CatalogRooms({
           <p data-testid="filter-result-count" className="text-[13px] leading-5 text-ink-3">
             {countText}
           </p>
+          {active && (
+            <p data-testid="catalog-criteria" className="text-sm leading-6 text-ink-2">
+              {criteria.map((item) => item.label).join(" · ")}
+              {!filter.availableOnly && " · Semua status"}
+            </p>
+          )}
+          {budget && (
+            <a href={budget.removeHref} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-strong hover:underline">
+              Hapus batas harga
+            </a>
+          )}
           {!active && (
             <a
               href={`#${STATUS_GRID_ANCHOR}`}

@@ -19,7 +19,7 @@ import { publicButtonClass } from "./public-button";
 // removable active chips all work via standard HTML GET navigation without
 // JavaScript (R7.3).
 //
-// The "Cari kamar" card uses only the existing GET parameters (R7.1, R7.2):
+// The "Cari kamar" card uses ordinary GET parameters (R7.1, R7.2):
 // three native <select> rows (pendingin `ac`, rumah `rumah`, kamar mandi
 // `kmd`) with a visible label, a decorative icon, and the `control-line`
 // edge, and one checkbox `tersedia`. There is no room-type select and no
@@ -87,6 +87,12 @@ export function RoomFilterForm({ filter, className }: Props) {
               the search card follows the banner H1 directly (Lighthouse
               heading-order). */}
           <h2 className="sr-only">{FILTER_FORM_TITLE}</h2>
+          {filter.budget && (
+            <>
+              <input type="hidden" name={FILTER_PARAMS.budget} value={filter.budget.limit} />
+              <input type="hidden" name={FILTER_PARAMS.operator} value={filter.budget.operator} />
+            </>
+          )}
 
           <div className="space-y-2.5 md:contents">
             <SelectRow
@@ -118,10 +124,11 @@ export function RoomFilterForm({ filter, className }: Props) {
               name={FILTER_PARAMS.privateBathroom}
               label="Kamar mandi"
               Icon={BathIcon}
-              value={filter.privateBathroom ? FLAG_ENABLED_VALUE : ""}
+              value={filter.privateBathroom ? FLAG_ENABLED_VALUE : filter.outsideBathroom ? "luar" : ""}
               options={[
                 { value: "", label: "Semua" },
                 { value: FLAG_ENABLED_VALUE, label: "Kamar mandi dalam" },
+                { value: "luar", label: "Kamar mandi luar" },
               ]}
             />
 

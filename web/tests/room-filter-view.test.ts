@@ -48,7 +48,7 @@ describe("RoomFilterForm (R2.1–R2.3, R3.3, F6, RP9; public-figma-v4 R7)", () =
     for (const [name, id, label, values] of [
       ["ac", "filter-ac", "Pendingin", ["", "ya", "tidak"]],
       ["rumah", "filter-rumah", "Rumah", ["", "depan", "belakang"]],
-      ["kmd", "filter-kmd", "Kamar mandi", ["", "1"]],
+      ["kmd", "filter-kmd", "Kamar mandi", ["", "1", "luar"]],
     ] as const) {
       expect(html, name).toContain(`<label for="${id}"`);
       expect(html, name).toContain(`>${label}</label>`);

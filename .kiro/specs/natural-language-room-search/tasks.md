@@ -5,7 +5,7 @@ Disetujui sekaligus oleh pemilik repo melalui /goal, 14 Desember 2026, tanpa tin
 [Kebutuhan](requirements.md) · [Rancangan](design.md)
 
 - [x] 1. Ubah kontrak lebih dahulu, buat parser privat dan selaraskan batas chatbot, ekspor OpenAPI, buat dan uji evaluasi luring (R1, R3).
-- [ ] 2. Sambungkan rute penerjemah web dan kolom pencarian, terapkan kriteria lewat katalog, uji privasi, akses publik dan jalur cadangan, perbarui panduan (R1–R2).
+- [x] 2. Sambungkan rute penerjemah web dan kolom pencarian, terapkan kriteria lewat katalog, uji privasi, akses publik dan jalur cadangan, perbarui panduan (R1–R2).
 
 ## Pengujian dan bukti
 

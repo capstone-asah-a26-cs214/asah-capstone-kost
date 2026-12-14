@@ -39,6 +39,7 @@ describe("restricted server imports of ml-client (14.9)", () => {
     expect(importing).toEqual([
       "app/api/chat/route.ts",
       "app/api/chat/warmup/route.ts",
+      "app/api/parse-room-query/route.ts",
       "lib/server/answer-audit.ts",
       "lib/server/price-prediction.ts",
     ]);
